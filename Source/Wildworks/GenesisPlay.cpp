@@ -209,7 +209,7 @@ void UGenesisSession::DropItem()
 	if(!Bag.IsValidIndex(Selected))return;
 	FName K=Bag[Selected].Item;
 	const FVector P=Land(C->GetActorLocation()+C->GetActorForwardVector()*120);
-	if (P.Z<-125||!C->Inventory->Add(K,-1))return;
+	if (P.Z<(Ground?-125.:-1000000.)||!C->Inventory->Add(K,-1))return;
 	if(S->Held==K) S->Held=NAME_None;
 	auto& Drop=S->Drops.AddDefaulted_GetRef();
 	Drop.Id=S->NextId++; Drop.Kind=K; Drop.Pos=P;

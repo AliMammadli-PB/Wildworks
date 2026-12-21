@@ -1,4 +1,6 @@
 #include "WWHUD.h"
+#include "CanvasItem.h"
+#include "Engine/Font.h"
 #include "GenesisSession.h"
 #include "WWCharacter.h"
 #include "WWGameState.h"
@@ -15,13 +17,16 @@
 #include "Engine/Engine.h"
 
 static const FLinearColor Amber(1.f, 0.56f, 0.13f), Dim(0.59f, 0.70f, 0.73f), Good(0.21f, 0.93f, 0.69f), Bad(1.f, 0.45f, 0.35f);
-static const float RowH = 26.f; // row height at 1080p
+static const float WWRowH = 26.f; // row height at 1080p
 
 void AWWHUD::Text(const FString& S, float X, float Y, FLinearColor Color, float Size)
 {
 	const float K = Canvas->ClipY / 1080.f;
-	DrawText(S, FLinearColor(0, 0, 0, 0.8f), (X + 1.5f) * K, (Y + 1.5f) * K, GEngine->GetLargeFont(), Size * K * 1.25f);
-	DrawText(S, Color, X * K, Y * K, GEngine->GetLargeFont(), Size * K * 1.25f);
+	// Rasterize each glyph at the viewport's native resolution.
+ const float Points=FMath::Max(9.f,FMath::RoundToFloat(Size*K*14.f));
+ const FSlateFontInfo Face(GEngine->GetLargeFont(),Points,Size>=1.04f?"Bold":"Regular");
+ FCanvasTextItem Item(FVector2D(FMath::RoundToFloat(X*K),FMath::RoundToFloat(Y*K)),FText::FromString(S),Face,Color);
+ Canvas->DrawItem(Item);
 }
 
 void AWWHUD::Panel(float X, float Y, float W, float H)
@@ -85,7 +90,7 @@ void AWWHUD::DrawHUD()
 	bSeenValid = true;
 	Popups.RemoveAll([Now](const FPopup& P) { return P.Until < Now; });
 	for (int32 i = 0; i < Popups.Num(); ++i)
-		Text(Popups[i].Text, W / 2 + 40, H / 2 - 20 - RowH * (Popups.Num() - 1 - i), Good);
+		Text(Popups[i].Text, W / 2 + 40, H / 2 - 20 - WWRowH * (Popups.Num() - 1 - i), Good);
 
 	// Where the camp's stations are, so nobody has to hunt for the workbench
 	for (TActorIterator<AWWStation> It(GetWorld()); It; ++It)
@@ -178,10 +183,10 @@ void AWWHUD::DrawHUD()
 	else if (const AWWStation* S = C->TargetStation.Get())
 	{
 		const TArray<FString> Options = S->Options(C->Inventory);
-		Panel(W / 2 - 380, H / 2 + 60, 760, 46 + RowH * Options.Num());
+		Panel(W / 2 - 380, H / 2 + 60, 760, 46 + WWRowH * Options.Num());
 		Text(S->Title(), W / 2 - 364, H / 2 + 68, Amber, 0.85f);
 		for (int32 i = 0; i < Options.Num(); ++i)
-			Text(FString::Printf(TEXT("[%d]  %s"), i + 1, *Options[i]), W / 2 - 364, H / 2 + 98 + RowH * i);
+			Text(FString::Printf(TEXT("[%d]  %s"), i + 1, *Options[i]), W / 2 - 364, H / 2 + 98 + WWRowH * i);
 	}
 	else if (const AWWMachine* M = C->TargetMachine.Get(); M && WWRules::Machines().IsValidIndex(M->Def))
 	{
@@ -198,12 +203,12 @@ void AWWHUD::DrawHUD()
 		Lines.Add(WWT(TEXT("[3]  Dismantle (gives the cost back)")));
 		if (D.Kind != EWWMachineKind::Store && !M->bUpgraded)
 			Lines.Add(WWF(TEXT("[4]  Upgrade for {0} marks"), AWWMachine::UpgradeCost));
-		Panel(W / 2 - 380, H / 2 + 60, 760, 46 + RowH * Lines.Num());
+		Panel(W / 2 - 380, H / 2 + 60, 760, 46 + WWRowH * Lines.Num());
 		if (D.Kind != EWWMachineKind::Store)
 			Text(FString::Printf(TEXT("Mk %d    /    %d s"), M->bUpgraded ? 2 : 1, M->CycleSeconds()), W/2+195, H/2+68, Good, 0.85f);
 		Text(WWT(D.Name), W / 2 - 364, H / 2 + 68, Amber, 0.85f);
 		for (int32 i = 0; i < Lines.Num(); ++i)
-			Text(Lines[i], W / 2 - 364, H / 2 + 98 + RowH * i, i == 1 ? (M->State == EWWMachineState::Working || D.Kind == EWWMachineKind::Sell || D.Kind == EWWMachineKind::Store ? Good : Bad) : FLinearColor::White);
+			Text(Lines[i], W / 2 - 364, H / 2 + 98 + WWRowH * i, i == 1 ? (M->State == EWWMachineState::Working || D.Kind == EWWMachineKind::Sell || D.Kind == EWWMachineKind::Store ? Good : Bad) : FLinearColor::White);
 	}
 
 	// Radio / journal line whenever the objective changes (and once at the start)
@@ -216,9 +221,9 @@ void AWWHUD::DrawHUD()
 	{
 		TArray<FString> Lines;
 		WWT(*Objectives[Obj].Radio).ParseIntoArrayLines(Lines);
-		Panel(W / 2 - 520, H - 70 - RowH * Lines.Num() - 20, 875, RowH * Lines.Num() + 24);
+		Panel(W / 2 - 520, H - 70 - WWRowH * Lines.Num() - 20, 875, WWRowH * Lines.Num() + 24);
 		for (int32 i = 0; i < Lines.Num(); ++i)
-			Text(Lines[i], W / 2 - 500, H - 70 - RowH * (Lines.Num() - i) - 8, i == 0 ? Amber : FLinearColor::White, 0.9f);
+			Text(Lines[i], W / 2 - 500, H - 70 - WWRowH * (Lines.Num() - i) - 8, i == 0 ? Amber : FLinearColor::White, 0.9f);
 	}
 
 	if (!bModal)

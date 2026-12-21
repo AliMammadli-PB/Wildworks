@@ -14,10 +14,11 @@ class WILDWORKS_API AWWResourceNode : public AActor
 	GENERATED_BODY()
 
 public:
+	int32 HitsRemaining() const {return HitsLeft;}
 	AWWResourceNode();
 
 	/** Server only. One hit, struck from From. Returns false if the tool is wrong or the node is spent. */
-	bool Hit(class UWWInventoryComponent* Harvester, EWWTool Tool, FVector From = FVector::ZeroVector);
+	bool Hit(class UWWInventoryComponent* Harvester, EWWTool Tool, FVector From = FVector::ZeroVector, FVector At = FVector::ZeroVector);
 
 	UPROPERTY(VisibleAnywhere) TObjectPtr<UStaticMeshComponent> Mesh;
 	/** Blocks walking through a tree trunk; tree meshes carry no collision of their own. */
@@ -46,15 +47,24 @@ public:
 
 private:
 	UFUNCTION() void OnRep_Spent();
-	UFUNCTION(NetMulticast, Unreliable) void MulticastStruck();
+	UFUNCTION(NetMulticast, Unreliable) void MulticastStruck(FVector At);
+	void Say(const TArray<TObjectPtr<USoundBase>>& Set, FVector At, float Volume = 1.f, float Pitch = 1.f);
+	void Throw(FVector At, FVector Out, int32 Count, FLinearColor Color, float Small, float Big, float Speed, float Seconds);
 	void ShowSpent();
 	void Regrow();
 
 	UPROPERTY() TObjectPtr<UStaticMesh> FullMesh;
 	UPROPERTY() TArray<TObjectPtr<USoundBase>> HitSounds;
 	UPROPERTY() TArray<TObjectPtr<USoundBase>> FallSounds;
+	UPROPERTY() TArray<TObjectPtr<USoundBase>> BarkSounds;
+	UPROPERTY() TArray<TObjectPtr<USoundBase>> CrackSounds;
+	UPROPERTY() TArray<TObjectPtr<USoundBase>> BranchSounds;
+	UPROPERTY() TArray<TObjectPtr<USoundBase>> LeafSounds;
+	UPROPERTY() TObjectPtr<UStaticMeshComponent> StumpPart; // stands where the tree stood while the trunk lies beside it
+	FVector RestLocation = FVector::ZeroVector;
 	FRotator RestRotation;
 	int32 HitsLeft = 0;
 	float Shake = 0.f;   // seconds of hit shudder left
-	float Falling = -1.f; // seconds into the fall, or -1
+	float LandingAngle = 87.f;
+ float Falling = -1.f; // seconds into the fall, or -1
 };

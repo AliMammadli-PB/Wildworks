@@ -6,5 +6,6 @@ public class Wildworks : ModuleRules
 	{
 		PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
 		PublicDependencyModuleNames.AddRange(new[] { "Core", "CoreUObject", "Engine", "InputCore", "EnhancedInput", "NetCore", "Slate", "SlateCore", "HTTP", "Json", "RHI", "RenderCore", "UMG", "MoviePlayer", "AnimationCore" });
+		if (Target.bBuildEditor) PrivateDependencyModuleNames.AddRange(new[] { "ChaosClothAssetEngine", "Landscape" }); // GenesisSession::ExportOutfit and MakeLandscape, editor only
 	}
 }

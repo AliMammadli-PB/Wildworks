@@ -12,6 +12,7 @@
 #include "WWText.h"
 #include "WWInventoryComponent.h"
 #include "WWResourceNode.h"
+#include "Engine/StaticMesh.h"
 #include "WWSettings.h"
 #include "WWVersion.h"
 #include "WWStation.h"
@@ -34,6 +35,9 @@
 #include "Net/UnrealNetwork.h"
 #include "Dom/JsonObject.h"
 #include "Engine/StaticMeshActor.h"
+#include "Components/InstancedStaticMeshComponent.h"
+#include "EngineUtils.h"
+#include "PhysicalMaterials/PhysicalMaterial.h"
 #include "Engine/GameViewportClient.h"
 #include "HttpModule.h"
 #include "Interfaces/IHttpRequest.h"
@@ -131,17 +135,25 @@ void AWWCharacter::BeginPlay()
 	Camp = GetActorLocation();
 	AxeMesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Props/wooden_axe_03/StaticMeshes/wooden_axe_03.wooden_axe_03"));
 	PickaxeMesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Props/picke_dirty_01/StaticMeshes/picke_dirty_01.picke_dirty_01"));
-	StepSounds = WWLoadSounds(TEXT("footstep_grass"), 5);
+	ForgeSounds=WWLoadSounds(TEXT("forge"),3);
+ WaterSteps=WWLoadSounds(TEXT("water_step"),3);
+ StoneSteps=WWLoadSounds(TEXT("rock_step"),3);
+ StepSounds = WWLoadSounds(TEXT("footstep_grass"), 5);
 	RunSounds = WWLoadSounds(TEXT("run"), 10);
 	SandSteps = WWLoadSounds(TEXT("footstep_sand"), 5);
 	bSand = UGameplayStatics::GetCurrentLevelName(this) == TEXT("Desert");
 	LandSounds = WWLoadSounds(TEXT("land"), 5);
+	// Nox Sound's footsteps (CC0, Tools/nox_import.py): a set per ground and gait, and the rustle of plants against the legs.
+	for (const TCHAR* Ground : { TEXT("grass"), TEXT("leaves"), TEXT("mud"), TEXT("dirt"), TEXT("gravel"), TEXT("rock"), TEXT("water"), TEXT("wood"), TEXT("metal"), TEXT("sand") })
+		for (const TCHAR* Gait : { TEXT("walk"), TEXT("run"), TEXT("jump") })
+			Steps.Add(*FString::Printf(TEXT("%s_%s"), Ground, Gait)).List = WWLoadSounds(*FString::Printf(TEXT("nox_%s_%s"), Ground, Gait), 8);
+	Steps.Add("brush").List = WWLoadSounds(TEXT("nox_brush"), 9);
 	SlideSounds = WWLoadSounds(TEXT("slide"), 4);
 	PickSounds = WWLoadSounds(TEXT("pickup"), 3);
 	UiMove = WWLoadSounds(TEXT("ui_move"), 1);
 	UiSelect = WWLoadSounds(TEXT("ui_select"), 1);
 	UiBack = WWLoadSounds(TEXT("ui_back"), 1);
-	SwishSounds = WWLoadSounds(TEXT("impact_generic_light"), 3);
+	SwishSounds = WWLoadSounds(TEXT("chop_swing"), 4); // air parting round a tool (Tools/chop_audio.py)
 	FootprintMaterial = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Props/FX/M_Footprint.M_Footprint"));
 	ToolMesh->SetStaticMesh(AxeMesh);
 	USkeletalMesh* Body = LoadObject<USkeletalMesh>(nullptr, TEXT("/Game/Characters/Mannequins/Meshes/SKM_Manny_Simple.SKM_Manny_Simple"));
@@ -196,12 +208,67 @@ void AWWCharacter::Sound(const TArray<TObjectPtr<USoundBase>>& From, float Volum
 void AWWCharacter::Footprint(bool bLeft)
 {
 	if (!FootprintMaterial) return;
-	const FVector Feet = GetActorLocation() - FVector(0, 0, GetCapsuleComponent()->GetScaledCapsuleHalfHeight()) + GetActorRightVector() * (bLeft ? -13.f : 13.f);
-	if (UDecalComponent* D = UGameplayStatics::SpawnDecalAtLocation(this, FootprintMaterial, FVector(10, 6, 13), Feet, FRotator(-90, GetActorRotation().Yaw, 0), 30.f))
+	// Under the body's own feet, which stand a little behind the eyes (GenesisArms).
+	const FVector Feet = GetActorLocation() - FVector(0, 0, GetCapsuleComponent()->GetScaledCapsuleHalfHeight()) + GetActorRightVector() * (bLeft ? -11.f : 11.f) - GetActorForwardVector() * 24.f;
+	if (UDecalComponent* D = UGameplayStatics::SpawnDecalAtLocation(this, FootprintMaterial, FVector(10, 7, 15), Feet, FRotator(-90, GetActorRotation().Yaw, 0), 30.f))
 	{
 		D->SetFadeOut(20.f, 10.f);
 		D->SetFadeScreenSize(0.f); // the engine hides decals this small on screen by default; these are meant to be small
 	}
+}
+
+// What grows around the feet: 0 open ground, 1 a tree overhead, 2 plants at leg height. Trees are the choppable nodes
+// and anything painted with the editor's Foliage mode; which is which goes by the mesh's name.
+int32 AWWCharacter::Greenery()
+{
+	const FVector Feet=GetActorLocation()-FVector(0,0,GetCapsuleComponent()->GetScaledCapsuleHalfHeight());
+	static const TCHAR* Tall[]={TEXT("tree"),TEXT("fir"),TEXT("pine"),TEXT("oak"),TEXT("birch"),TEXT("palm")};
+	static const TCHAR* Low[]={TEXT("bush"),TEXT("shrub"),TEXT("fern"),TEXT("grass"),TEXT("plant"),TEXT("leaf"),TEXT("sapling"),TEXT("flower"),TEXT("weed"),TEXT("reed"),TEXT("ivy")};
+	if(!bPlantsFound)
+	{
+		bPlantsFound=true;
+		for(TObjectIterator<UInstancedStaticMeshComponent> It;It;++It)
+		{
+			if(It->GetWorld()!=GetWorld()||!It->GetStaticMesh())continue;
+			const FString Name=It->GetStaticMesh()->GetName().ToLower();
+			for(auto* Word:Tall)if(Name.Contains(Word)){Trees.Add(*It);break;}
+			if(!Trees.Contains(*It))for(auto* Word:Low)if(Name.Contains(Word)){Plants.Add(*It);break;}
+		}
+	}
+	for(auto& Weak:Plants)if(auto* P=Weak.Get();P&&P->GetInstancesOverlappingSphere(Feet+FVector(0,0,60),80).Num())return 2;
+	for(TActorIterator<AWWResourceNode> It(GetWorld());It;++It)
+		if(It->RequiredTool==EWWTool::Axe&&FVector::DistSquared2D(It->GetActorLocation(),Feet)<FMath::Square(380.f))return FVector::DistSquared2D(It->GetActorLocation(),Feet)<FMath::Square(170.f)?2:1;
+	for(auto& Weak:Trees)if(auto* P=Weak.Get();P&&P->GetInstancesOverlappingSphere(Feet+FVector(0,0,200),380).Num())return 1;
+	return 0;
+}
+
+// One footfall, by what is under the foot. Gait: 0 walk, 1 run, 2 landing. True on hard or wet ground, which takes no print.
+bool AWWCharacter::SurfaceSound(const FHitResult& Floor,float Volume,int32 Gait)
+{
+	const auto* Surface=Cast<UStaticMeshComponent>(Floor.GetComponent());
+	const FString Label=Surface&&Surface->GetStaticMesh()?Surface->GetStaticMesh()->GetName():GetNameSafe(Floor.GetComponent());
+	const auto* Node=Cast<AWWResourceNode>(Floor.GetActor());
+	const bool Water=Label.Contains(TEXT("Water"))||(Genesis&&Genesis->InWater(Floor.ImpactPoint));
+	const bool Stone=(Node&&Node->RequiredTool==EWWTool::Pickaxe)||Label.Contains(TEXT("Rock"))||Label.Contains(TEXT("Cliff"))||Label.Contains(TEXT("Boulder"))||Label.Contains(TEXT("Stone"))||Label.Contains(TEXT("Gravel"));
+	const bool Metal=Label.Contains(TEXT("Metal"))||Label.Contains(TEXT("Steel"))||Label.Contains(TEXT("Machine"));
+	const bool Wood=Label.Contains(TEXT("Wood"))||Label.Contains(TEXT("Plank"))||Label.Contains(TEXT("Floor"))||Label.Contains(TEXT("Log"));
+	const bool Hard=Water||Stone||Metal||Wood;
+	// A landscape says what each patch of it is, through the physical materials its own material writes (Tools/plains_ground.py).
+	FName Soil;
+	if(!Hard&&Floor.GetComponent()&&Floor.GetComponent()->GetClass()->GetName().Contains(TEXT("Landscape")))
+	{
+		FHitResult Under;
+		FCollisionQueryParams Ask(NAME_None,false,this);
+		Ask.bReturnPhysicalMaterial=true;
+		if(GetWorld()->LineTraceSingleByChannel(Under,Floor.ImpactPoint+FVector(0,0,40),Floor.ImpactPoint-FVector(0,0,40),ECC_Visibility,Ask)&&Under.PhysMaterial.IsValid())Soil=Under.PhysMaterial->GetFName();
+	}
+	// Soft ground: mud in the rain and on a bank, fallen leaves under a tree, grass everywhere else.
+	const TCHAR* Ground=Water?TEXT("water"):Stone?TEXT("rock"):Metal?TEXT("metal"):Wood?TEXT("wood"):bSand?TEXT("sand")
+		:Soil=="PM_Mud"||(Genesis&&(Genesis->Wet>.35f||Genesis->InWater(Floor.ImpactPoint-FVector(0,0,45))))?TEXT("mud"):Soil=="PM_Gravel"?TEXT("gravel"):Soil=="PM_Dirt"?TEXT("dirt"):Greenery()==1?TEXT("leaves"):TEXT("grass");
+	static const TCHAR* Gaits[]={TEXT("walk"),TEXT("run"),TEXT("jump")};
+	if(const auto* Set=Steps.Find(*FString::Printf(TEXT("%s_%s"),Ground,Gaits[FMath::Clamp(Gait,0,2)]));Set&&Set->List.Num())Sound(Set->List,Volume);
+	else Sound(Water?WaterSteps:Stone?StoneSteps:Gait==2?LandSounds:bSand?SandSteps:Gait?RunSounds:StepSounds,Volume);
+	return Hard;
 }
 
 void AWWCharacter::Landed(const FHitResult& Hit)
@@ -221,14 +288,14 @@ void AWWCharacter::Landed(const FHitResult& Hit)
 	}
 	if (!IsLocallyControlled()) return;
 	Dip = FMath::GetMappedRangeValueClamped(FVector2D(180, 1400), FVector2D(0, 16), -GetVelocity().Z);
-	Sound(LandSounds, 1.1f);
+	SurfaceSound(Hit,1.1f,2);
 	Footprint(true);
 	Footprint(false);
-	// Bunny hop: Space held on landing jumps again at once, and each hop in the chain is a little faster.
+	// Bunny hop: Space held on landing jumps again at once, and each hop or slide in the chain is faster than the last.
 	OnGround = 0.f;
 	if (bJumpHeld && !bMenu && !bPack)
 	{
-		Hops = FMath::Min(Hops + 1, 3);
+		Hops = FMath::Min(Hops + 1, MaxHops);
 		ApplySpeed();
 		Jump();
 	}
@@ -276,7 +343,7 @@ void AWWCharacter::Tick(float Dt)
 	const float Speed = GetVelocity().Size2D();
 	// Feet on the ground for a moment ends a hop chain. Running spends breath; standing or walking brings it back.
 	OnGround = M->IsMovingOnGround() ? OnGround + Dt : 0.f;
-	if (Hops && OnGround > 0.25f) { Hops = 0; ApplySpeed(); }
+	if (Hops && OnGround > 0.25f && Slide <= 0.f) { Hops = 0; ApplySpeed(); } // a slide is part of the chain: jump out of it to keep going
 	// A slide ends when its time is up, when it has lost its speed, or when the ground is gone.
 	if (Slide > 0.f && ((Slide -= Dt) <= 0.f || Speed < 260.f || !M->IsMovingOnGround()))
 	{
@@ -286,6 +353,17 @@ void AWWCharacter::Tick(float Dt)
 	}
 	Crouch = FMath::FInterpTo(Crouch, Slide > 0.f ? 62.f : bDuck ? 46.f : 0.f, Dt, 11.f);
 	const bool bWalking = M->IsMovingOnGround() && Speed > 40.f && Slide <= 0.f;
+	// Pushing through plants: a rustle about every metre, louder the faster the body goes. Looked up five times a second.
+	if (IsLocallyControlled() && Speed > 40.f && (BrushLook -= Dt) <= 0.f)
+	{
+		BrushLook = .2f;
+		bInPlants = Greenery() == 2;
+	}
+	if (bInPlants && Speed > 40.f && (BrushRun += Speed * Dt) > 110.f)
+	{
+		BrushRun = 0.f;
+		if (const auto* Set = Steps.Find("brush")) Sound(Set->List, FMath::GetMappedRangeValueClamped(FVector2D(100, SprintSpeed), FVector2D(.35f, .8f), Speed));
+	}
 	const UWWUserSettings* Set = UWWUserSettings::Get();
 
 	// Walk cycle: the head bobs, and every half cycle a foot lands.
@@ -297,15 +375,15 @@ void AWWCharacter::Tick(float Dt)
 		if (const int32 Step = FMath::FloorToInt(Stride / PI); Step != FMath::FloorToInt(Before / PI))
 		{
 			const bool bRun = Speed > WalkSpeed + 50.f;
-			Sound(bSand ? SandSounds() : bRun ? RunSounds : StepSounds, bRun ? 0.9f : 0.55f);
-			Footprint(Step % 2 == 0);
+			const auto& Floor=M->CurrentFloor.HitResult;
+			if(!SurfaceSound(Floor,bRun?.9f:.62f,bRun))Footprint(Step%2==0);
 		}
 		const float Amp = FMath::GetMappedRangeValueClamped(FVector2D(0, SprintSpeed), FVector2D(0.f, 3.4f), Speed);
 		if (Set->bHeadBob) Bob = FVector(0, FMath::Cos(Stride) * Amp * 0.6f, -FMath::Abs(FMath::Sin(Stride)) * Amp);
 	}
 	Dip = FMath::FInterpTo(Dip, 0.f, Dt, 9.f);
-	Camera->SetRelativeLocation(EyeHeight + Bob - FVector(0, 0, Dip + Crouch));
-	Camera->SetFieldOfView(FMath::FInterpTo(Camera->FieldOfView, Set->FieldOfView + (Speed > WalkSpeed + 50.f ? 7.f : 0.f), Dt, 6.f));
+	Camera->SetRelativeLocation(EyeHeight + Bob + FVector(BodyDrop.X, 0, -Dip - FMath::Max(Crouch, float(BodyDrop.Z))));
+	Camera->SetFieldOfView(FMath::FInterpTo(Camera->FieldOfView, Set->FieldOfView + (Slide > 0.f ? 14.f : Speed > WalkSpeed + 50.f ? 7.f : 0.f), Dt, Slide > 0.f ? 10.f : 6.f)); // a slide opens the view wide: speed
 
 	Sway = FMath::Vector2DInterpTo(Sway, FVector2D::ZeroVector, Dt, 7.f);
 	// Shift and C are read straight from the keyboard: on a borrowed map another input mapping can swallow the key
@@ -314,7 +392,7 @@ void AWWCharacter::Tick(float Dt)
 	// (its own Esc, back and resume) and bMenu just follows whether one of its screens is up.
 	if (auto* PC = Cast<APlayerController>(Controller))
 	{
-		if (!bOwuiTried)
+		if (!Genesis && !bOwuiTried)
 		{
 			bOwuiTried = true;
 			if (UClass* K = LoadClass<UActorComponent>(nullptr, TEXT("/Game/OWUI/Core/AC_OWUI_Manager.AC_OWUI_Manager_C")))
@@ -433,6 +511,7 @@ void AWWCharacter::SetupPlayerInputComponent(UInputComponent* Input)
 	MapMove(EKeys::A, false, true);
 	Mapping->MapKey(LookAction, EKeys::Mouse2D);
 	Mapping->MapKey(JumpAction, EKeys::SpaceBar);
+	UseAction->bTriggerWhenPaused=true;
 	Mapping->MapKey(UseAction, EKeys::LeftMouseButton);
 	Mapping->MapKey(ToolAction, EKeys::Q);
 	Mapping->MapKey(SprintAction, EKeys::LeftShift);
@@ -452,6 +531,7 @@ void AWWCharacter::SetupPlayerInputComponent(UInputComponent* Input)
 	{
 		UInputAction* A = MakeAction(*FString::Printf(TEXT("IA_%s"), *K.ToString()), EInputActionValueType::Boolean);
 		OptionActions.Add(A);
+		A->bTriggerWhenPaused=K==EKeys::Escape||K==EKeys::F10||K.IsMouseButton()||K==EKeys::Left||K==EKeys::Right||K==EKeys::Up||K==EKeys::Down;
 		Mapping->MapKey(A, K);
 		EIC->BindAction(A, ETriggerEvent::Started, this, Fn, Args...);
 	};
@@ -503,8 +583,11 @@ void AWWCharacter::StartSlide()
 	Slide = 1.0f;
 	M->GroundFriction = 0.35f;
 	M->BrakingDecelerationWalking = 380.f;
-	M->Velocity = GetVelocity().GetSafeNormal2D() * FMath::Max(GetVelocity().Size2D(), SprintSpeed) * 1.3f;
+	// Run, slide, jump, land, slide again: every link adds to the chain, up to MaxHops.
+	if (Hops || OnGround < 0.25f) { Hops = FMath::Min(Hops + 1, MaxHops); ApplySpeed(); }
+	M->Velocity = GetVelocity().GetSafeNormal2D() * FMath::Min(FMath::Max(GetVelocity().Size2D() * 1.08f, SprintSpeed * 1.3f), SprintSpeed * 2.1f);
 	Sound(SlideSounds, 1.2f);
+	Dip += 10.f; // the drop into it jolts the view
 }
 
 void AWWCharacter::Move(const FInputActionValue& V)
@@ -535,23 +618,28 @@ void AWWCharacter::Sprint(bool bOn)
 
 void AWWCharacter::JumpKey(bool bDown)
 {
-	bJumpHeld = bDown;
+	if(bDown&&Genesis&&bPack&&!bMenu&&!Genesis->ShowSuit){Genesis->Command(9);bJumpHeld=false;return;}
+ bJumpHeld = bDown;
 	if (Genesis && (Genesis->Frozen() || Genesis->IsModal())) { bJumpHeld=false; StopJumping(); return; }
-	if (bDown && !bMenu && !bPack) Jump();
+	if (bDown && !bMenu && !bPack)
+	{
+		if (Slide > 0.f) { Hops = FMath::Min(Hops + 1, MaxHops); ApplySpeed(); } // out of a slide: the chain goes on
+		Jump();
+	}
 	if (!bDown) StopJumping();
 }
 
-// Top speed: walking or running, plus 3.5 % for every hop in the current chain.
+// Top speed: walking or running, plus 6 % for every hop or slide in the current chain (twelve at most: +72 %).
 void AWWCharacter::ApplySpeed()
 {
-	const float Max = (bSprint ? SprintSpeed : WalkSpeed) * (1.f + 0.035f * Hops) * (bDuck ? .5f : 1.f);
+	const float Max = (bSprint ? SprintSpeed : WalkSpeed) * (1.f + 0.06f * Hops) * (bDuck ? .5f : 1.f);
 	GetCharacterMovement()->MaxWalkSpeed = Max; // predicted locally
 	ServerSpeed(Max);
 }
 
 void AWWCharacter::ServerSpeed_Implementation(float MaxSpeed)
 {
-	GetCharacterMovement()->MaxWalkSpeed = FMath::Clamp(MaxSpeed, WalkSpeed * .5f, SprintSpeed * 1.105f);
+	GetCharacterMovement()->MaxWalkSpeed = FMath::Clamp(MaxSpeed, WalkSpeed * .5f, SprintSpeed * (1.f + 0.06f * MaxHops) + 1.f);
 }
 
 UObject* AWWCharacter::OwuiCall(const TCHAR* Name, const TCHAR* Spaced, UObject* Arg)
@@ -592,7 +680,7 @@ void AWWCharacter::OwuiWatch(float Dt)
 	UE_LOG(LogTemp, Display, TEXT("WW OWUI menu closed"));
 }
 
-// Esc backs out of the pack or build mode first; with neither open it is the settings menu.
+// Genesis routes Escape directly to pause, even when placing a building.
 void AWWCharacter::ToggleMenu()
 {
 	if (Genesis) { Genesis->Command(15); return; }

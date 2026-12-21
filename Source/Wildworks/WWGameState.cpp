@@ -12,12 +12,12 @@
 
 AWWGameState::AWWGameState() { PrimaryActorTick.bCanEverTick = true; }
 
-// One full day takes 24 minutes and the game starts at eight in the morning.
+// One full day takes 72 minutes and the game starts at eight in the morning.
 float AWWGameState::Hour() const
 {
 	static float Skip = -1.f; // dev: -wwhour=21 starts the clock at nine in the evening
 	if (Skip < 0.f) { Skip = 8.f; FParse::Value(FCommandLine::Get(), TEXT("wwhour="), Skip); }
-	return FMath::Fmod(Skip + GetServerWorldTimeSeconds() / 60.f, 24.f);
+	return FMath::Fmod(Skip + GetServerWorldTimeSeconds() / 180.f, 24.f);
 }
 
 // The level's one directional light is the sun by day and a dim blue moon by night, so the forest is never pitch black.
@@ -28,7 +28,7 @@ void AWWGameState::Tick(float Dt)
 	// that placement (08:00) and turns from it, and brightness is a share of the map's own value, not a number of ours.
 	if (GetWorld()->GetMapName().EndsWith(TEXT("ElectricDreams_Env")))
 	{
-		const float Turn = FMath::RoundToFloat((Hour() - 8.f + 24.f) * 15.f * 2.f) / 2.f; // degrees the sky has turned since 08:00, in half-degree steps
+		const float Turn = FMath::RoundToFloat((Hour() - 8.f + 24.f) * 15.f); // degrees the sky has turned since 08:00, in whole steps: one every 12 seconds. Each step redraws every shadow in the valley, and at a step every two seconds they never looked settled
 		if (Turn == SunHeight) return;
 		SunHeight = Turn;
 		for (TActorIterator<ADirectionalLight> It(GetWorld()); It; ++It) // every one: the map lights with more than a single sun

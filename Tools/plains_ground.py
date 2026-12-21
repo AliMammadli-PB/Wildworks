@@ -1,0 +1,202 @@
+"""The ground of /Game/Maps/Plains: the landscape material /Game/Genesis/Plains/M_PlainsGround, its grass types and its
+physical materials, and puts the material on the map's landscape.
+
+Four scanned surfaces (grass, bare soil, pebbly ground, damp mud) are laid out by a tiling noise texture of our own
+(Art/genesis/GroundNoise.png), each drawn at two sizes that cross-fade with distance so no repeat shows, and tinted by
+a slow change of colour across the plain. Where the material says grass, the landscape grows real grass meshes.
+
+  -wwground=ed    (default) Electric Dreams' Megascans surfaces, Kikuyu grass, clover and ground cover
+  -wwground=cc0   the project's own Poly Haven textures and grass: the same layout, for looking at
+UnrealEditor-Cmd Wildworks.uproject -ExecutePythonScript=<full path, forward slashes>/Tools/plains_ground.py -unattended"""
+import sys
+import unreal as u
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from plains_layout import DEPOSITS
+
+lib, eal, tools = u.MaterialEditingLibrary, u.EditorAssetLibrary, u.AssetToolsHelpers.get_asset_tools()
+DEST = '/Game/Genesis/Plains'
+ED = '-wwground=cc0' not in u.SystemLibrary.get_command_line().lower()
+S, P, T = '/Game/Megascans/Surfaces', '/Game/Megascans/3D_Plants', '/Game/Props/terrain/Textures'
+ms = lambda n: [f'{S}/{n}/T_{n}_01_BC', f'{S}/{n}/T_{n}_01_N', f'{S}/{n}/T_{n}_01_AoRDp']
+ph = lambda n: [f'{T}/{n}_Diffuse', f'{T}/{n}_nor_gl', f'{T}/{n}_arm']
+LAYERS = dict(grass=ms('MossyGrass'), soil=ms('DriedGrassOnDampSoil'), gravel=ms('MossyRockyGround'), mud=ms('JungleGround'), rock=[ms('IcelandicQuarryRock')[0], ms('MossyRockyGround')[1], ms('IcelandicQuarryRock')[2]]) if ED else \
+         dict(grass=ph('forrest_ground_01'), soil=ph('forest_ground_04'), gravel=ph('gravelly_sand'), mud=ph('forest_leaves_04'), rock=ph('gravelly_sand'))
+k = lambda *i: [f'{P}/KikuyuGrass/SM_KikuyuGrass_{j:02d}' for j in i]
+g1 = lambda *s: [f'/Game/Props/grass_medium_01/StaticMeshes/grass_medium_01_{j}' for j in s]
+# name: meshes, tufts per 10 m2, where they start and stop fading out (cm), smallest and largest size
+GRASS = dict(
+    Short=(k(9, 10, 11, 12), 300, 3600, 5200, .8, 1.9), Medium=(k(5, 6, 7, 8), 110, 7000, 9500, .7, 1.6), Clumps=(k(1, 2, 3, 4), 26, 13000, 17000, .7, 1.5),
+    Clover=([f'{P}/CloverVarieties/SM_CloverVarieties_{j:02d}' for j in (1, 2, 3)] + [f'{P}/GroundCover/SM_GroundCover_{j:02d}' for j in (1, 2, 4, 6, 7)], 14, 5000, 7000, .6, 1.3)) if ED else dict(
+    Short=(g1('small_a', 'small_b', 'tiny_a'), 70, 2200, 3200, .9, 1.6), Medium=(g1('tall_a', 'tall_b', 'tall_c'), 16, 4500, 6000, .9, 1.5), Clumps=(g1('mid_b', 'mid_c'), 2.2, 8000, 10000, 1.2, 2.0),
+    Clover=(['/Game/Props/grass_medium_02/StaticMeshes/grass_medium_02_a'], 4, 3500, 5000, .8, 1.3))
+
+
+def make(name, cls, factory):
+    return u.load_asset(f'{DEST}/{name}') or tools.create_asset(name, DEST, cls, factory)
+
+
+# Our own noise: three unrelated tiling fields in R, G and B.
+t = u.AssetImportTask()
+t.filename = str(Path(__file__).resolve().parents[1] / 'Art/genesis/GroundNoise.png'); t.destination_path = DEST
+t.automated = t.replace_existing = t.save = True
+tools.import_asset_tasks([t])
+noise_tex = u.load_asset(f'{DEST}/GroundNoise')
+noise_tex.set_editor_property('srgb', False)
+noise_tex.set_editor_property('compression_settings', u.TextureCompressionSettings.TC_MASKS)
+eal.save_loaded_asset(noise_tex, False)
+
+phys = {}
+for n in ('Grass', 'Dirt', 'Gravel', 'Mud'):   # the footsteps go by these names (WWCharacter::SurfaceSound)
+    phys[n] = make(f'PM_{n}', u.PhysicalMaterial, u.PhysicalMaterialFactoryNew())
+    eal.save_loaded_asset(phys[n], False)
+
+grass = {}
+for n, (meshes, density, near, far, small, big) in GRASS.items():
+    g = make(f'GT_{n}', u.LandscapeGrassType, u.LandscapeGrassTypeFactory())
+    kinds = []
+    for path in meshes:
+        mesh = u.load_asset(path)
+        assert mesh, path
+        v = u.GrassVariety()
+        v.set_editor_property('grass_mesh', mesh)
+        for prop, value in (('grass_density', u.PerPlatformFloat(default=density / len(meshes))), ('start_cull_distance', u.PerPlatformInt(default=near)), ('end_cull_distance', u.PerPlatformInt(default=far)),
+                            ('scaling', u.GrassScaling.UNIFORM), ('scale_x', u.FloatInterval(min=small, max=big)), ('random_rotation', True), ('align_to_surface', True),
+                            ('use_grid', True), ('placement_jitter', 1.0), ('cast_dynamic_shadow', n != 'Short'), ('receives_decals', False)):
+            try: v.set_editor_property(prop, value)
+            except Exception as e: u.log_warning(f'WWG grass {n} {prop}: {e}')
+        kinds.append(v)
+    g.set_editor_property('grass_varieties', kinds)
+    eal.save_loaded_asset(g, False)
+    grass[n] = g
+
+m = make('M_PlainsGround', u.Material, u.MaterialFactoryNew())
+lib.delete_all_material_expressions(m)
+at = [0]
+
+
+def node(cls, **props):
+    at[0] += 1
+    x = lib.create_material_expression(m, cls, -3000 + 120 * (at[0] % 24), 240 * (at[0] // 24))
+    for key, value in props.items():
+        x.set_editor_property(key, value)
+    return x
+
+
+def link(src, dst, pin='', out=''):
+    assert lib.connect_material_expressions(src, out, dst, pin), f'{src.get_name()}.{out} -> {dst.get_name()}.{pin}'
+    return dst
+
+
+def op(cls, a, b):
+    x = node(cls)
+    link(a, x, 'A'), link(b, x, 'B')
+    return x
+
+
+num = lambda v: node(u.MaterialExpressionConstant, r=v)
+mul = lambda a, b: op(u.MaterialExpressionMultiply, a, b)
+add = lambda a, b: op(u.MaterialExpressionAdd, a, b)
+sub = lambda a, b: op(u.MaterialExpressionSubtract, a, b)
+sat = lambda a: link(a, node(u.MaterialExpressionSaturate))
+inv = lambda a: link(a, node(u.MaterialExpressionOneMinus))
+ramp = lambda a, start, width: sat(op(u.MaterialExpressionDivide, sub(a, num(start)), num(width)))   # 0 at start, 1 at start + width
+chan = lambda a, c: link(a, node(u.MaterialExpressionComponentMask, r=c == 'r', g=c == 'g', b=c == 'b', a=False))
+
+
+def lerp(a, b, w):
+    x = node(u.MaterialExpressionLinearInterpolate)
+    link(a, x, 'A'), link(b, x, 'B'), link(w, x, 'Alpha')
+    return x
+
+
+xy = link(node(u.MaterialExpressionWorldPosition), node(u.MaterialExpressionComponentMask, r=True, g=True, b=False, a=False))
+uv = lambda size: op(u.MaterialExpressionDivide, xy, num(size))   # one repeat every `size` cm
+
+
+def sample(tex, size, out='RGB'):
+    comp, K = tex.get_editor_property('compression_settings'), u.MaterialSamplerType
+    name = 'NORMAL' if comp == u.TextureCompressionSettings.TC_NORMALMAP else 'MASKS' if comp == u.TextureCompressionSettings.TC_MASKS else 'COLOR' if tex.get_editor_property('srgb') else 'LINEAR_COLOR'
+    kind = getattr(K, ('SAMPLERTYPE_VIRTUAL_' if tex.get_editor_property('virtual_texture_streaming') else 'SAMPLERTYPE_') + name)   # Megascans surfaces are virtual textures
+    x = node(u.MaterialExpressionTextureSample, texture=tex, sampler_type=kind, sampler_source=u.SamplerSourceMode.SSM_WRAP_WORLD_GROUP_SETTINGS)
+    link(uv(size), x, 'UVs')
+    return link(x, node(u.MaterialExpressionComponentMask, r=True, g=True, b=True, a=False), '', out)
+
+
+n90, n23, n400, n6 = (sample(noise_tex, s) for s in (9000, 2300, 40000, 610))
+far = sat(op(u.MaterialExpressionDivide, sub(node(u.MaterialExpressionPixelDepth), num(1200)), num(4000)))   # 0 at the feet, 1 from 52 m
+
+
+def layer(paths, both):
+    bc, nor, arm = (u.load_asset(p) for p in paths)
+    assert bc and nor and arm, paths
+    c, n, a = sample(bc, 310), sample(nor, 310), sample(arm, 310)
+    if both:   # the same surface seven times larger takes over with distance: the small repeat never gets to show
+        c, n = lerp(c, sample(bc, 2170), far), lerp(n, sample(nor, 2170), far)
+    return c, n, a
+
+
+soil_w = ramp(add(add(mul(chan(n90, 'r'), num(.55)), mul(chan(n23, 'g'), num(.3))), mul(chan(n6, 'b'), num(.15))), .52, .13)
+gravel_w = mul(ramp(add(mul(chan(n23, 'b'), num(.6)), mul(chan(n6, 'r'), num(.4))), .58, .1), soil_w)
+mud_w = ramp(add(mul(chan(n400, 'b'), num(.6)), mul(chan(n90, 'b'), num(.4))), .64, .1)
+# The beds a Miner stands on (plains_layout.py) are bare quarry rock with a ragged edge; the hollows, 60 cm and more
+# under level, are mud.
+ragged = mul(sub(chan(n6, 'g'), num(.5)), num(900))
+beds = {}
+for item, x, y, reach, _ in DEPOSITS:
+    d = op(u.MaterialExpressionDistance, xy, node(u.MaterialExpressionConstant2Vector, r=x, g=y))
+    beds[item] = inv(ramp(add(d, ragged), reach * .8, reach * .2))
+bed = sat(add(add(beds['Stone'], beds['IronOre']), beds['Coal']))
+low = ramp(mul(chan(node(u.MaterialExpressionWorldPosition), 'b'), num(-1)), 60, 70)
+mud_w = mul(sat(add(mud_w, low)), inv(bed))
+soil_w = sat(add(soil_w, bed))
+parts = [layer(LAYERS['grass'], True), layer(LAYERS['soil'], True), layer(LAYERS['gravel'], False), layer(LAYERS['mud'], False), layer(LAYERS['rock'], True)]
+mix = lambda i: lerp(lerp(lerp(lerp(parts[0][i], parts[1][i], soil_w), parts[2][i], gravel_w), parts[3][i], mud_w), parts[4][i], bed)
+tint = mul(lerp(num(.84), num(1.1), add(mul(chan(n400, 'r'), num(.5)), mul(chan(n90, 'g'), num(.5)))),
+           lerp(node(u.MaterialExpressionConstant3Vector, constant=u.LinearColor(1, 1, 1, 1)), node(u.MaterialExpressionConstant3Vector, constant=u.LinearColor(.96, 1.02, .9, 1)), chan(n400, 'g')))
+arm = mix(2)
+rgb = lambda r, g, b: node(u.MaterialExpressionConstant3Vector, constant=u.LinearColor(r, g, b, 1))
+ore = mul(lerp(rgb(1, 1, 1), rgb(.3, .3, .32), beds['Coal']), lerp(rgb(1, 1, 1), rgb(1.3, .74, .5), beds['IronOre']))   # coal black, iron rust
+assert lib.connect_material_property(mul(mul(mix(0), tint), ore), '', u.MaterialProperty.MP_BASE_COLOR)
+assert lib.connect_material_property(link(mix(1), node(u.MaterialExpressionNormalize), 'VectorInput'), '', u.MaterialProperty.MP_NORMAL)
+assert lib.connect_material_property(mul(chan(arm, 'g'), lerp(num(1), num(.55), mud_w)), '', u.MaterialProperty.MP_ROUGHNESS)
+assert lib.connect_material_property(chan(arm, 'r'), '', u.MaterialProperty.MP_AMBIENT_OCCLUSION)
+assert lib.connect_material_property(num(.35), '', u.MaterialProperty.MP_SPECULAR)
+
+green = mul(inv(soil_w), inv(mud_w))
+weights = dict(Short=mul(sat(add(green, mul(soil_w, num(.1)))), inv(bed)), Medium=mul(green, ramp(chan(n23, 'r'), .45, .2)), Clumps=mul(mul(ramp(chan(n90, 'b'), .6, .1), inv(mud_w)), inv(bed)),
+               Clover=mul(green, ramp(add(mul(chan(n90, 'g'), num(.5)), mul(chan(n23, 'b'), num(.5))), .6, .06)))
+out = node(u.MaterialExpressionLandscapeGrassOutput)
+def struct(cls, **props):
+    x = cls()
+    for key, value in props.items():
+        x.set_editor_property(key, value)
+    return x
+
+
+out.set_editor_property('grass_types', [struct(u.GrassInput, name=n, grass_type=grass[n]) for n in weights])
+for n, w in weights.items():
+    link(w, out, n)
+try:
+    surf = dict(Grass=green, Dirt=mul(mul(mul(soil_w, inv(gravel_w)), inv(mud_w)), inv(bed)), Gravel=sat(add(mul(gravel_w, inv(mud_w)), bed)), Mud=mud_w)
+    po = node(u.MaterialExpressionLandscapePhysicalMaterialOutput)
+    po.set_editor_property('inputs', [struct(u.PhysicalMaterialInput, physical_material=phys[n]) for n in surf])
+    for n, w in surf.items():
+        link(w, po, f'PM_{n}')
+    u.log_warning('WWG physical materials by surface: yes')
+except Exception as e:
+    u.log_warning(f'WWG physical materials by surface: NO ({e})')
+m.set_editor_property('phys_material', phys['Grass'])
+lib.recompile_material(m)
+eal.save_loaded_asset(m, False)
+u.log_warning(f'WWG material {"Electric Dreams" if ED else "CC0"}: {lib.get_num_material_expressions(m)} nodes')
+
+# -wwgroundonly stops here: the map file cannot be saved while the game has it open.
+if '-wwgroundonly' not in u.SystemLibrary.get_command_line().lower():
+    assert u.get_editor_subsystem(u.LevelEditorSubsystem).load_level('/Game/Maps/Plains')
+    lands = [a for a in u.get_editor_subsystem(u.EditorActorSubsystem).get_all_level_actors() if isinstance(a, u.Landscape)]
+    assert lands, 'no landscape on Plains'
+    lands[0].set_editor_property('landscape_material', m)
+    assert u.GenesisSession.bake_landscape(lands[0]), 'no grass'
+    assert u.get_editor_subsystem(u.LevelEditorSubsystem).save_current_level()
+    u.log_warning('WWG on the landscape and saved')

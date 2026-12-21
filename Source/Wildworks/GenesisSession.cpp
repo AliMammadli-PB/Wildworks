@@ -12,6 +12,7 @@
 #include "Sound/SoundWave.h"
 #include "Camera/CameraComponent.h"
 #include "EngineUtils.h"
+#include "Engine/TargetPoint.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Kismet/GameplayStatics.h"
 #include "GameFramework/CharacterMovementComponent.h"
@@ -47,9 +48,13 @@ UStaticMesh* UGenesisSession::Model(FName K)
 	FString Path=TEXT("/Game/Genesis/FieldKit/StaticMeshes/GX_")+K.ToString();
 	if (K=="Open"||K=="Grip"||K=="Forearm") Path=TEXT("/Game/Genesis/Hands/StaticMeshes/GX_")+K.ToString(); // real hands, see Art/blender/hands.py
 	if (K=="Cube"||K=="Cylinder") Path=TEXT("/Engine/BasicShapes/")+K.ToString();
-	if (K=="Bench") Path=TEXT("/Game/Props/WoodenTable_03/StaticMeshes/WoodenTable_03");
+	if(K=="TrailStone")Path=TEXT("/Game/Megascans/3D_Assets/SmallStonesPack/SM_SmallStonesPack_03");
+ if(K=="TrailLeaf")Path=TEXT("/Game/Megascans/3D_Plants/DeadLeaves/SM_DeadLeaves_02");
+ if(K=="TrailBranch")Path=TEXT("/Game/Megascans/3D_Assets/WoodenSticksAndTwigs/SM_WoodenSticksAndTwigs_04");
+ if (K=="Bench") Path=TEXT("/Game/Props/WoodenTable_03/StaticMeshes/WoodenTable_03");
 	if (K=="Chest") Path=TEXT("/Game/Props/old_military_crate/StaticMeshes/old_military_crate");
-	if (K=="Axe") return C->AxeMesh;
+	if(K=="Hammer")Path=TEXT("/Game/Genesis/Mining/TrailHammer/StaticMeshes/TrailHammer");
+ if (K=="Axe") return C->AxeMesh;
 	if (K=="Pick") return C->PickaxeMesh;
 	if (K=="Belt"||K=="Wire") return Model("Cable");
 	UStaticMesh* Mesh=LoadObject<UStaticMesh>(nullptr,*(Path+TEXT(".")+FPaths::GetCleanFilename(Path)));
@@ -137,14 +142,23 @@ void UGenesisSession::Begin(AWWCharacter* Owner)
 	const bool Factory=Arg(TEXT("gxfactory"));
 	NoSave=Factory||TestWeather||Arg(TEXT("gxtest"))||FCString::Strifind(Cmd,TEXT("-wwshot="));
 	const FString Level=UGameplayStatics::GetCurrentLevelName(C);
-	Map=Level==TEXT("Desert")?1:0;
-	Slot=Arg(TEXT("gxnew"))?TEXT("Genesis_Test"):Level==TEXT("ElectricDreams_Env")?TEXT("Genesis_Dreams"):Map?TEXT("Genesis_Desert"):TEXT("Genesis");
+	Map=Level==TEXT("Desert")?1:(Level==TEXT("Plains")||Level==TEXT("FirVale"))?2:0; // 2: the flat landscape of Tools/build_plains.py, laid out by hand in the editor
+	Slot=Arg(TEXT("gxnew"))?TEXT("Genesis_Test"):Level==TEXT("ElectricDreams_Env")?TEXT("Genesis_Dreams"):Level==TEXT("FirVale")?TEXT("Genesis_FirVale"):Map==2?TEXT("Genesis_Plains"):Map?TEXT("Genesis_Desert"):TEXT("Genesis");
 	// The game opens on the title screen; choosing there reloads the map with ?gxplay (and ?gxfresh for a new game).
 	const FURL& URL=C->GetWorld()->URL;
 	if (!URL.HasOption(TEXT("gxplay")) && !Factory && !TestWeather && !Arg(TEXT("gxtest")) && !Arg(TEXT("gxnew")) && !Arg(TEXT("gxkit")) && !Arg(TEXT("gxskip"))) Title=1;
 	FParse::Value(Cmd,TEXT("gxtitle="),Title); // dev: open on a given title screen
 	if (URL.HasOption(TEXT("gxfresh")) && !NoSave)
 		for (const FString& Path:{Slot,Slot+TEXT("_backup")}) UGameplayStatics::DeleteGameInSlot(Path,0);
+	Wolf=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Genesis/UI/Wolf.Wolf"));
+	HealthBar=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Genesis/UI/HealthWolf8.HealthWolf8"));
+	SiteKit[0]=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Genesis/UI/SiteKit0.SiteKit0"));
+ SiteKit[1]=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Genesis/UI/SiteKit1.SiteKit1"));
+ CraftActions=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Genesis/UI/CraftActions.CraftActions"));
+	Loot=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Genesis/UI/Loot.Loot"));
+	Kit=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Genesis/UI/Kit.Kit"));
+	Forest=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Genesis/UI/Rainforest.Rainforest"));
+	BuildSupplies=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Genesis/Field/BuildSupplies.BuildSupplies"));
 	auto* Book=LoadObject<UGenesisCatalog>(nullptr,TEXT("/Game/Genesis/Catalog.Catalog"));
 	if (!Book) { UE_LOG(LogTemp,Error,TEXT("Genesis catalog missing")); return; }
 	if (!Factory && !TestWeather && !Arg(TEXT("gxnew")) && !Arg(TEXT("gxtest")))
@@ -161,7 +175,15 @@ void UGenesisSession::Begin(AWWCharacter* Owner)
 	{
 		const auto& D=Book->Entries[I];
 		if (D.Group=="Craft") Recipes.Add(I);
-		if (D.Group=="Build"||D.Group=="Link") Plans.Add(I);
+		if (D.Group=="Build"||D.Group=="Link")
+  {
+   const FName B=D.Item;
+   const int Group=(B=="Bench"||B=="Chest"||B=="Kiln")?0:
+    (B=="Base"||B=="Wall"||B=="Window"||B=="Door"||B=="Floor"||B=="Roof"||B=="Stairs")?1:
+    (B=="Bio"||B=="Pole"||B=="Wire"||B=="CoalGen"||B=="FuelGen")?2:
+    (B=="Pump"||B=="Pipe"||B=="OilRig"||B=="Refinery")?4:3;
+   Shelves[Group].Add(I);
+  }
 		Model(D.Item);
 	}
 	for (TActorIterator<AStaticMeshActor> A(C->GetWorld());A;++A)
@@ -175,7 +197,7 @@ void UGenesisSession::Begin(AWWCharacter* Owner)
 		for (TObjectIterator<UStaticMeshComponent> M; M; ++M)
 			if (M->GetWorld()==C->GetWorld() && M->ShadowCacheInvalidationBehavior==EShadowCacheInvalidationBehavior::Auto)
 			{ M->ShadowCacheInvalidationBehavior=EShadowCacheInvalidationBehavior::Rigid; M->MarkRenderStateDirty(); }
-		auto* Mat=LoadObject<UMaterialInterface>(nullptr,Map?TEXT("/Game/Genesis/M_Sand.M_Sand"):TEXT("/Game/Genesis/M_Soil.M_Soil"));
+		auto* Mat=LoadObject<UMaterialInterface>(nullptr,Map==1?TEXT("/Game/Genesis/M_Sand.M_Sand"):TEXT("/Game/Genesis/M_Soil.M_Soil"));
 		if (Mat) Soil=Ground->CreateDynamicMaterialInstance(0,Mat);
 		if (TActorIterator<AExponentialHeightFog> A(C->GetWorld()); A)
 		{
@@ -185,6 +207,7 @@ void UGenesisSession::Begin(AWWCharacter* Owner)
 	else Origin=C->Camp+FVector(350,0,0); // the old maps put the player start 3.5 m west of their centre
 	C->Inventory->SetStacks(S->Bag);
 	bResumed=S->Awakened;
+ S->Held=NAME_None; // Restore owned items, start with free hands.
 	if (S->Awakened)
 	{
 		C->TeleportTo(S->Location,S->View,true,true);
@@ -202,8 +225,8 @@ void UGenesisSession::Begin(AWWCharacter* Owner)
 	{
 		C->GetCharacterMovement()->DisableMovement();
 		C->ToolMesh->SetVisibility(false);
-		static const TCHAR* Slots[]={TEXT("Genesis_Dreams")}; // one per map on the title screen, same order as Maps in GenesisTitle.cpp
-		static const TCHAR* Art[]={TEXT("/Game/Genesis/UI/Map_Dreams.Map_Dreams")};
+		static const TCHAR* Slots[]={TEXT("Genesis_Dreams"),TEXT("Genesis_FirVale")}; // one per map on the title screen, same order as Maps in GenesisTitle.cpp
+		static const TCHAR* Art[]={TEXT("/Game/Genesis/UI/Map_Genesis.Map_Genesis"),TEXT("/Game/Genesis/UI/Map_Plains.Map_Plains")};
 		for (int32 I=0;I<UE_ARRAY_COUNT(Slots);I++)
 		{
 			const auto* Old=Cast<UGenesisSave>(UGameplayStatics::LoadGameFromSlot(Slots[I],0));
@@ -219,23 +242,26 @@ void UGenesisSession::Begin(AWWCharacter* Owner)
 	}
 	if (TestWeather) Weather=2;
 	bPointer=!IsModal(); // the first Tick then sets the mouse mode: the viewport keeps the last map's "look only while a button is held"
-	for (FName Sound:{FName("Wind"),FName("Rain"),FName("Breath"),FName("StationAZ")})
+	for (FName Sound:{FName("Wind"),FName("Rain"),FName("Breath"),FName("Birds"),FName("Leaves"),FName("Night"),FName("Music"),FName("StationAZ")})
 	{
 		FString Path=TEXT("/Game/Genesis/")+Sound.ToString()+TEXT(".")+Sound.ToString();
 		auto* Wave=LoadObject<USoundWave>(nullptr,*Path);
 		if (Wave) {Wave->bLooping=Sound!="StationAZ";Sounds.Add(Sound,Wave);}
 	}
 	auto Loop=[&](FName Sound){return UGameplayStatics::SpawnSound2D(C,Sounds.FindRef(Sound),.01f,1,0,nullptr,false,false);};
-	WindLoop=Loop("Wind"); RainLoop=Loop("Rain"); BreathLoop=Loop("Breath");
+	WindLoop=Loop("Wind"); RainLoop=Loop("Rain"); BreathLoop=Loop("Breath"); BirdLoop=Loop("Birds"); LeafLoop=Loop("Leaves"); NightLoop=Loop("Night"); MusicLoop=Loop("Music");
 	MakeRig();
 	// Water follows the actual river channel, never a plane over the rest of the valley.
 	auto* Water=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Genesis/M_River.M_River"));
-	for (int32 I=-49;Ground&&I<50;I++)
+	// The plain's river is the same curve drawn large (Art/blender/valley.py): four times as long, 430 m from the camp.
+	const int32 RiverReach=Map==2?199:49; const double RiverAway=Map==2?43000:3400,RiverSwing=Map==2?4000:600,RiverWave=Map==2?16000:2000;
+	for (int32 I=-RiverReach;Ground&&I<=RiverReach;I++)
 	{
-		double X=I*500,Y=3400+600*FMath::Sin(X/2000);
-		auto* A=Spawn("Cube",FVector(X,Y,-130),FMath::RadiansToDegrees(FMath::Atan(.3*FMath::Cos(X/2000))),false);
-		A->SetActorScale3D({5.6,9,.025});
+		double X=I*500,Y=RiverAway+RiverSwing*FMath::Sin(X/RiverWave);
+		auto* A=Spawn("Cube",FVector(X,Y,-130),FMath::RadiansToDegrees(FMath::Atan(RiverSwing/RiverWave*FMath::Cos(X/RiverWave))),false);
+		A->SetActorScale3D({5.6,Map==2?30.:9.,.025});
 		A->GetStaticMeshComponent()->SetMaterial(0,Water);
+		WaterPlanes.Add(A->GetStaticMeshComponent());
 	}
 	if (Arg(TEXT("gxkit")))
 	{
@@ -243,26 +269,89 @@ void UGenesisSession::Begin(AWWCharacter* Owner)
 		for (const auto& D: Book->Entries)
 			if (D.Group=="Craft" || D.Group=="Raw") C->Inventory->Add(D.Item,60);
 		S->Recording=true; S->Milestones.Add("CoalGen"); S->Milestones.Add("Automatic");
-		S->Held=Arg(TEXT("gxpick"))?FName("Pick"):FName("Axe");
+		S->Held=Arg(TEXT("gxpick"))?FName("Pick"):Arg(TEXT("gxhammer"))?FName("Hammer"):FName("Axe");
 	}
-	if (Arg(TEXT("gxpack"))) { C->bPack=true; FParse::Value(Cmd,TEXT("gxcraft="),Craft); } // dev: open on the craft window
+	if(Arg(TEXT("gxtest"))&&FParse::Value(Cmd,TEXT("gxsite="),Shelf)){
+  Shelf=FMath::Clamp(Shelf,0,ShelfCount-1); C->bBuild=true;
+ }
+ if (Arg(TEXT("gxpack"))) { C->bPack=true; FParse::Value(Cmd,TEXT("gxcraft="),Craft); } // dev: open on the craft window
 	bReady=true;
 	UE_LOG(LogTemp,Display,TEXT("GENESIS ready. %d definitions, %d collectibles, %d buildings"),Book->Entries.Num(),Items.Num(),Bodies.Num());
 }
 
-void UGenesisSession::SpawnPickups()
+// Trail cells use a separate save ID range and do not consume the camp RNG.
+void UGenesisSession::RefreshTrail()
 {
-	int32 Id=0;
-	auto Add=[&](FName K,FVector P,int32 N,int32 Key)
-	{
-		auto* A=Spawn(K,P,Random.FRandRange(0,360),false);
-		A->SetActorScale3D(FVector(K=="Branch"?2.4:1.7));
-		auto* M=A->GetStaticMeshComponent();
+ const FVector Here=C->GetActorLocation();
+ constexpr int32 First=1100000000;
+ TSet<int32> Active;
+ for(int I=Items.Num()-1;I>=0;--I)
+ {
+  auto& Item=Items[I];
+  if(Item.Id<First)continue;
+  if(Item.Model.IsValid()&&FVector::DistSquared(Here,Item.Model->GetActorLocation())<2800*2800)
+  {
+   Active.Add(Item.Id);
+   continue;
+  }
+  if(Item.Model.IsValid())Item.Model->Destroy();
+  Items.RemoveAtSwap(I);
+ }
+ FCollisionQueryParams Q;
+ Q.AddIgnoredActor(C);
+ Q.bTraceComplex=true;
+ const FName Types[]={"Stone","Branch","Leaf","Stone"};
+ constexpr int Cell=320;
+ const int CX=FMath::FloorToInt(Here.X/Cell),CY=FMath::FloorToInt(Here.Y/Cell);
+ for(int X=CX-5;X<=CX+5;++X)for(int Y=CY-5;Y<=CY+5;++Y)
+ {
+  if(X<-16000||X>=16000||Y<-16000||Y>=16000)continue;
+  const int Key=First+(X+16000)*32000+Y+16000;
+  if(Key%3==0||Active.Contains(Key)||S->Collected.Contains(Key))continue;
+  FRandomStream R(Key);
+  const FVector Point(X*Cell+R.FRandRange(30,290),Y*Cell+R.FRandRange(30,290),Here.Z);
+  if(FVector::DistSquared2D(Point,C->Camp)<4400*4400)continue;
+  FHitResult Hit;
+  if(C->GetWorld()->LineTraceSingleByChannel(Hit,Point+FVector(0,0,350),Point-FVector(0,0,850),ECC_WorldStatic,Q)
+   &&!Hit.bStartPenetrating&&Hit.ImpactNormal.Z>.72)
+  {
+   const FName Kind=Types[R.RandRange(0,3)];
+   AddPickup(Kind,Hit.ImpactPoint,1,Key,R.FRandRange(0,360));
+  }
+ }
+}
+
+void UGenesisSession::AddPickup(FName K,FVector P,int32 N,int32 Key,float Heading)
+{
+  auto* A=Spawn(K,P,Heading,false);
+  auto* M=A->GetStaticMeshComponent();
+  const FName Skin=K=="Stone"?FName("TrailStone"):K=="Leaf"?FName("TrailLeaf"):K=="Branch"?FName("TrailBranch"):NAME_None;
+  UStaticMesh* Detail=Ground||Skin.IsNone()?nullptr:Model(Skin);
+  if(Detail)
+  {
+   M->SetStaticMesh(Detail);
+   const auto Bounds=Detail->GetBounds();
+   const double Scale=(K=="Branch"?25.:K=="Leaf"?16.:12.)/FMath::Max(1.,Bounds.BoxExtent.GetMax());
+   A->SetActorScale3D(FVector(Scale));
+   // Megascans pivots vary. Put the bottom of the rotated bounds at the trace hit.
+   FVector Offset=Bounds.Origin;
+   Offset.Z-=Bounds.BoxExtent.Z;
+   A->SetActorLocation(P-A->GetActorQuat().RotateVector(Offset*Scale));
+   M->SetCastShadow(true);
+  }
+  else A->SetActorScale3D(FVector(K=="Branch"?2.4:1.7));
 		M->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
 		M->SetCollisionResponseToAllChannels(ECR_Ignore);
 		M->SetCollisionResponseToChannel(ECC_Visibility,ECR_Block);
 		M->SetCullDistance(3200);
 		Items.Add({Key,K,A,N});
+}
+void UGenesisSession::SpawnPickups()
+{
+ int32 Id=0;
+ auto Add=[&](FName K,FVector P,int32 N,int32 Key)
+ {
+  AddPickup(K,P,N,Key,Random.FRandRange(0,360));
 	};
 	const FName Types[]={"Stone","Branch","Leaf","Fiber","Clay","Coal","IronOre"};
 	for (int32 I=0;I<252;I++)
@@ -275,7 +364,20 @@ void UGenesisSession::SpawnPickups()
 		if (P.Z < (Ground?-115.:-1000000.) || S->Collected.Contains(Id)) continue;
 		Add(K,P,K=="Fiber"?4:K=="Leaf"?6:3,Id);
 	}
-	for (const auto& Drop:S->Drops) Add(Drop.Kind,Drop.Pos,1,-Drop.Id);
+	// Separate random stream and IDs preserve existing saves and original spawns.
+ if(!Ground)
+ {
+  FRandomStream Scatter(7819);
+  for(int I=0;I<230;++I)
+  {
+   const float R=I<9?128.f+8*I:Scatter.FRandRange(260,6200);
+   const float A=I*2.399963f;
+   const FVector P=Land(Origin+FVector(-350+R*FMath::Cos(A),R*FMath::Sin(A),0));
+   if(FMath::Abs(P.Z-Origin.Z)>1350||S->Collected.Contains(5000+I))continue;
+   Add(Types[I%3],P,1,5000+I);
+  }
+ }
+ for (const auto& Drop:S->Drops) Add(Drop.Kind,Drop.Pos,1,-Drop.Id);
 }
 
 void UGenesisSession::Demo()
@@ -308,18 +410,60 @@ void UGenesisSession::Populate()
 		else UE_LOG(LogTemp,Error,TEXT("Genesis: no ground under the player at %s"),*P.ToCompactString());
 		if (!bResumed)
 		{
-			// The map's own player start is in a gorge. Camp on the flattest ground within 80 m of it: least height
+			// The map's own player start is in a gorge. Camp on the flattest ground within 112 m of it: least height
 			// difference across a 10 m circle, nearer spots winning a tie.
-			auto Height=[&](double X,double Y,double& Z){ if(!C->GetWorld()->LineTraceSingleByChannel(Hit,FVector(X,Y,C->Camp.Z+3000),FVector(X,Y,C->Camp.Z-8000),ECC_WorldStatic,Q)) return false; Z=Hit.ImpactPoint.Z; return true; };
-			double Best=1e12; FVector Spot=C->Camp;
-			for (int32 I=-10;I<=10;I++) for (int32 J=-10;J<=10;J++)
+			auto Height=[&](double X,double Y,double& Z){ if(!C->GetWorld()->LineTraceSingleByChannel(Hit,FVector(X,Y,C->Camp.Z+3000),FVector(X,Y,C->Camp.Z-8000),ECC_WorldStatic,Q)) return false; Z=Hit.ImpactPoint.Z; return !Hit.bStartPenetrating&&Hit.ImpactNormal.Z>.78; };
+			double Best=1e12; FVector Spot=C->Camp; int BestExits=0;
+			for (int32 I=-14;I<=14;I++) for (int32 J=-14;J<=14;J++)
 			{
-				const double X=C->Camp.X+I*800, Y=C->Camp.Y+J*800; double Z0,Z,Lo,Hi; bool bOk=Height(X,Y,Z0); Lo=Hi=Z0;
-				for (int32 K=0;bOk&&K<8;K++) { bOk=Height(X+500*FMath::Cos(K*PI/4),Y+500*FMath::Sin(K*PI/4),Z); Lo=FMath::Min(Lo,Z); Hi=FMath::Max(Hi,Z); }
-				const double Score=Hi-Lo+FMath::Sqrt(double(I*I+J*J))*4;
-				if (bOk&&Score<Best) { Best=Score; Spot=FVector(X,Y,Z0+120); }
+				const double X=C->Camp.X+I*800, Y=C->Camp.Y+J*800; double Z0;
+				if(!Height(X,Y,Z0))continue;
+				double Lo=Z0,Hi=Z0;
+				bool bOk=true;
+				for(int32 K=0;K<16;K++)
+				{
+					double Z;
+					const double R=K<8?275.:660.;
+     if(!Height(X+R*FMath::Cos(K*PI/4),Y+R*FMath::Sin(K*PI/4),Z)){bOk=false;break;}
+					Lo=FMath::Min(Lo,Z); Hi=FMath::Max(Hi,Z);
+				}
+				double Score=Hi-Lo+FMath::Sqrt(double(I*I+J*J))*4;
+    if(!bOk||Score>=Best)continue;
+    // Prefer a playable clearing over a flat pocket facing a cliff.
+    const FVector Eye(X,Y,Z0+148);
+    for(int Ray=-3;Ray<=3;++Ray){
+     const FVector End=Eye+FRotator(0,Ray*20,0).Vector()*2400;
+     if(C->GetWorld()->LineTraceSingleByChannel(Hit,Eye,End,ECC_WorldStatic,Q))
+      Score+=(1.-Hit.Time)*(Ray==0?220.:80.);
+    }
+				if(!bOk||Score>=Best)continue;
+				const auto* Capsule=C->GetCapsuleComponent();
+				const FVector Candidate(X,Y,Z0+Capsule->GetScaledCapsuleHalfHeight()+6);
+				if(C->GetWorld()->OverlapBlockingTestByChannel(Candidate,FQuat::Identity,ECC_Pawn,Capsule->GetCollisionShape(),Q))continue;
+				// A level patch can still be trapped at the bottom of a ravine.
+    // Check ground continuity and body clearance on twelve routes out.
+    int Exits=0;
+    for(int Ray=0;Ray<12;++Ray)
+    {
+     const FVector Dir=FRotator(0,30*Ray,0).Vector();
+     FVector Previous(X,Y,Z0);
+     int Step=1;
+     for(;Step<=32;++Step)
+     {
+      FVector Next=FVector(X,Y,Z0)+Dir*(Step*100.);
+      if(!Height(Next.X,Next.Y,Next.Z)||FMath::Abs(Next.Z-Previous.Z)>68.)break;
+      const FVector Lift(0,0,98);
+      if(C->GetWorld()->SweepTestByChannel(Previous+Lift,Next+Lift,FQuat::Identity,ECC_Pawn,FCollisionShape::MakeCapsule(32,70),Q))break;
+      Previous=Next;
+     }
+     if(Step>32)++Exits;
+    }
+    Score+=FMath::Max(0,5-Exits)*85.+(Exits<2?900.:0.);
+    if(Score>=Best)continue;
+    Best=Score; Spot=Candidate; BestExits=Exits;
 			}
-			UE_LOG(LogTemp,Display,TEXT("GENESIS camp moved %.0f m to flatter ground (%.0f cm across 10 m)"),FVector::Dist2D(Spot,C->Camp)/100,Best);
+			UE_LOG(LogTemp,Display,TEXT("GENESIS camp moved %.0f m to clearing (score %.0f, exits %d)"),FVector::Dist2D(Spot,C->Camp)/100,Best,BestExits);
+			if(Best==1e12)Spot=C->GetActorLocation();
 			C->Camp=Spot; Origin=Spot+FVector(350,0,0);
 			C->SetActorLocation(Spot,false,nullptr,ETeleportType::TeleportPhysics);
 		}
@@ -331,7 +475,8 @@ void UGenesisSession::Populate()
 		for (TObjectIterator<UStaticMeshComponent> T; T; ++T)
 			if (T->GetWorld()==C->GetWorld() && T->GetStaticMesh())
 			{
-				if (!T->GetStaticMesh()->GetName().Contains(TEXT("MatPreviewMesh"))) continue;
+				if(T->GetStaticMesh()->GetName().Contains(TEXT("WaterPlane")))WaterPlanes.AddUnique(*T);
+    if (!T->GetStaticMesh()->GetName().Contains(TEXT("MatPreviewMesh"))) continue;
 				T->SetVisibility(false,true); T->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 				UE_LOG(LogTemp,Display,TEXT("GENESIS showpiece hidden on %s"),*GetNameSafe(T->GetOwner()));
 			}
@@ -341,7 +486,29 @@ void UGenesisSession::Populate()
 				if (*A!=C && *A!=PC && A->InputComponent) A->DisableInput(PC);
 		for (TObjectIterator<UPrimitiveComponent> T; T; ++T)
 			if (T->GetWorld()==C->GetWorld() && (T->IsA<UTextRenderComponent>() || T->IsA<UWidgetComponent>())) T->SetVisibility(false);
-		SpawnNodes();
+		// Clear a short walking approach without removing trees, terrain or inventory pickups.
+  int Cleared=0;
+  for(auto Weak:SolidDone)
+  {
+   auto* Inst=Weak.Get();
+   if(!Inst||!Inst->GetStaticMesh()||Inst->Bounds.GetBox().ComputeSquaredDistanceToPoint(C->Camp)>1300*1300)continue;
+   const UStaticMesh* Plant=Inst->GetStaticMesh();
+   if(!Plant->GetPathName().Contains(TEXT("/3D_Plants/"))||Plant->GetName().Contains(TEXT("Moss")))continue;
+   TArray<int32> Indices;
+   for(int Index:Inst->GetInstancesOverlappingSphere(C->Camp,1300,true))
+   {
+    FTransform Transform;
+    if(!Inst->GetInstanceTransform(Index,Transform,true))continue;
+    const auto Bounds=Plant->GetBounds().TransformBy(Transform);
+    if(Bounds.BoxExtent.Z>185)continue;
+    const FVector D=Bounds.Origin-C->Camp;
+    if(D.Size2D()<680||(D.X>0&&D.X<1200&&FMath::Abs(D.Y)<360))Indices.Add(Index);
+   }
+   if(!Indices.IsEmpty()){Cleared+=Indices.Num();Inst->RemoveInstances(Indices);}
+  }
+  UE_LOG(LogTemp,Display,TEXT("GENESIS cleared %d low plants at camp"),Cleared);
+  // On the plain these twenty trees and few rocks by the camp are all that grows; the rest is the owner's, in the editor (Tools/editor.bat).
+  SpawnNodes();
 	}
 	for (TActorIterator<AWWResourceNode> A(C->GetWorld());A;++A)
 	{
@@ -394,9 +561,14 @@ void UGenesisSession::SpawnNodes()
 	auto Mesh=[](const TCHAR* Folder,const TCHAR* Name){return LoadObject<UStaticMesh>(nullptr,*FString::Printf(TEXT("/Game/Props/%s/StaticMeshes/%s.%s"),Folder,Name,Name));};
 	struct FKind{FName Item;EWWTool Tool;int32 Hits,Yield,Count;float Near,Far,Trunk,Sink,Small,Big;TArray<UStaticMesh*> Meshes;UStaticMesh* Spent;};
 	const FKind Kinds[]={
-		{"Wood",EWWTool::Axe,6,2,70,1000,12000,28,18,.85f,1.15f,{Mesh(TEXT("fir_tree_01"),TEXT("SM_Fir_A")),Mesh(TEXT("fir_tree_01"),TEXT("SM_Fir_B")),Mesh(TEXT("fir_tree_01"),TEXT("SM_Fir_C"))},Mesh(TEXT("tree_stump_01"),TEXT("tree_stump_01"))},
+		{"Wood",EWWTool::Axe,6,2,70,1000,12000,28,26,.85f,1.15f,{Mesh(TEXT("fir_tree_01"),TEXT("SM_Fir_A")),Mesh(TEXT("fir_tree_01"),TEXT("SM_Fir_B")),Mesh(TEXT("fir_tree_01"),TEXT("SM_Fir_C"))},Mesh(TEXT("tree_stump_01"),TEXT("tree_stump_01"))},
 		{"Stone",EWWTool::Pickaxe,5,2,36,900,10000,0,12,.7f,1.2f,{Mesh(TEXT("rock_moss_set_01"),TEXT("SM_Rock_01")),Mesh(TEXT("rock_moss_set_01"),TEXT("SM_Rock_03")),Mesh(TEXT("rock_moss_set_01"),TEXT("SM_Rock_05"))},nullptr},
 		{"IronOre",EWWTool::Pickaxe,6,1,14,2500,11000,0,20,.5f,.8f,{Mesh(TEXT("namaqualand_boulder_04"),TEXT("namaqualand_boulder_04"))},nullptr}};
+	// The beds a Miner can stand on: target points the map carries, tagged Deposit and what they hold, as wide as their scale in metres.
+	Deposits.Reset();
+	for(TActorIterator<ATargetPoint> A(C->GetWorld());A;++A)
+		if(A->Tags.Num()>1&&A->Tags[0]=="Deposit")Deposits.Add({A->Tags[1],A->GetActorLocation(),float(A->GetActorScale3D().X)*100});
+	const FGXDeposit* Seam=Deposits.FindByPredicate([](const FGXDeposit& D){return D.Item=="IronOre";});
 	FRandomStream R(4107);
 	int32 Made=0;
 	for (const FKind& K:Kinds)
@@ -404,8 +576,13 @@ void UGenesisSession::SpawnNodes()
 		{
 			const float Radius=R.FRandRange(K.Near,K.Far), Angle=R.FRandRange(-PI,PI), Size=R.FRandRange(K.Small,K.Big), Heading=R.FRandRange(0.f,360.f);
 			UStaticMesh* Look=K.Meshes[R.RandHelper(K.Meshes.Num())];
-			const FVector P=Land(Origin+FVector(Radius*FMath::Cos(Angle),Radius*FMath::Sin(Angle),0));
-			if (P.Z<-1000000||!Look) continue;
+			// Ore to start on by hand lies on the iron bed, where the map has one.
+			const FVector Way(FMath::Cos(Angle),FMath::Sin(Angle),0);
+			const FVector P=Land(K.Item=="IronOre"&&Seam?Seam->Pos+Way*(Radius/K.Far*Seam->Radius*.8f):Origin+Way*Radius);
+			if(K.Item=="Stone")continue; // stone is quarried by machine: no rock gives it up to a hammer any more
+			// Keep the original stream sequence so saved node positions stay stable.
+   if((K.Item=="Wood"&&I>=20)||(K.Item=="Stone"&&I>=12)||(K.Item=="IronOre"&&I>=8))continue;
+   if (P.Z<-1000000||!Look) continue;
 			const FTransform At(FRotator(0,Heading,0),P-FVector(0,0,K.Sink*Size),FVector(Size));
 			auto* N=C->GetWorld()->SpawnActorDeferred<AWWResourceNode>(AWWResourceNode::StaticClass(),At,nullptr,nullptr,ESpawnActorCollisionHandlingMethod::AlwaysSpawn);
 			N->Mesh->SetStaticMesh(Look);

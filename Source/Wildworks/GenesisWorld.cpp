@@ -143,7 +143,7 @@ void UGenesisSave::Simulate(float Step)
 		U.Progress=FMath::Max(0.f,U.Progress-D.Seconds);
 		if (!Need.IsNone()) Add(U.Input,Need,-1);
 		FName Result=Need;
-		if (U.Kind=="Miner") Result=U.Open?"Coal":"IronOre";
+		if (U.Kind=="Miner") Result=U.Mined();
 		if (U.Kind=="Smelter") Result="Ingot";
 		if (U.Kind=="Press") Result="Plate";
 		if (U.Kind=="Pump") Result="Water";

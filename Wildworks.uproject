@@ -172,6 +172,14 @@
 			"Enabled": true
 		},
 		{
+			"Name": "ChaosOutfitAsset",
+			"Enabled": true
+		},
+		{
+			"Name": "ChaosClothAssetEditor",
+			"Enabled": true
+		},
+		{
 			"Name": "AllToolsets",
 			"Enabled": true
 		},

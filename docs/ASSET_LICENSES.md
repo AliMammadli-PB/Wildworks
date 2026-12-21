@@ -45,5 +45,53 @@ touches or was asked to touch. This file states facts found; it is not legal adv
 - Licence: CC0 1.0 (public domain), stated in the `License.txt` inside each archive; copies in `Art/third_party/quaternius/`. Commercial use, modification and AI workflows are not restricted; safe in a public repository.
 - In the project: `Art/third_party/quaternius/UAL1.fbx`, `UAL2.glb` -> `/Game/Genesis/Arms` (mannequin mesh, skeleton, 88 clips) via `Tools/arms_import.py`.
 - Used by `Source/Wildworks/GenesisArms.cpp`: the player's own first-person body.
-- The earlier self-made gloves (`/Game/Genesis/Hands/Rig`, Custom Gloves pack) are no longer drawn by default; `-wwoldhands` brings them back.
+- In the default first-person view the mannequin provides the body and legs. The field gloves and jacket replace the visible arms. Use `-wwmannequin` for the mannequin arms and `-wwoldhands` for the original glove rig without the body.
 - Looked at and not used: Epic First Person Template (its arm animations are weapon ones: pistol/rifle), wrad-arms (low-poly; not needed).
+
+## Field equipment
+
+- `Art/genesis/field/FieldHand.fbx` derives from the existing VoxelForge-3D glove listed above. The same licence applies. `Art/blender/field_cuff.py` adds the closed wrist to GX_Hand. The leather uses the project's existing Poly Haven leather_red_02 maps.
+- `Art/blender/field_sleeve.py` generates the jacket geometry. The colour, normal and roughness maps are [Denim Fabric by Rob Tuytel](https://polyhaven.com/a/denim_fabric), CC0, downloaded at 1K.
+- `Art/genesis/field/BuildSupplies.png` is a generated transparent inventory atlas for wood, stone, planks and clay.
+- Run the Blender scripts in background mode, then run `Tools/field_import.py` and `Tools/field_hand_import.py` with Unreal's Python commandlet and `-AllowCommandletRendering`. The imported assets live under `/Game/Genesis/Field`.
+
+## Ambience, music and the health bar (added 2026-12-21)
+
+- `Art/genesis/Birds.wav`, `Leaves.wav`, `Music.wav` (`/Game/Genesis/Birds|Leaves|Music`): synthesised from sines and noise by `Tools/ambient_audio.py`. Nothing recorded or licensed from anyone.
+- `Art/genesis/interface/HealthWolf8.png` (`/Game/Genesis/UI/HealthWolf8`): supplied by the project owner (AI-generated image). Its terms are those of the tool it was made with; not checked here.
+
+## Nox Sound — Essentials Series (footsteps and ambience)
+
+- Source: `Essentials_Series_NOX_SOUND.zip`, supplied by the owner (publisher page: asoundeffect.com/sounddesigner/nox-sound).
+- Licence: CC0, as stated in the pack's own `Essentials_Series_README.pdf` ("All these sounds are under CC0 license").
+- Used: 173 footsteps (grass, leaves, mud, rock, water, wood, metal, sand; walk, run, jump) and 9 tall-grass movements,
+  converted to 16 bit mono in `Art/audio/nox`, imported as `/Game/Audio/nox_*` by `Tools/nox_import.py`;
+  the forest birds, forest wind and night loops as `Art/genesis/Birds.wav`, `Leaves.wav`, `Night.wav`.
+- The synthesised Birds and Leaves loops they replace are gone; `Music.wav` is still made by `Tools/ambient_audio.py`.
+
+## Techwear outfit and body presets (MetaHuman) — licence not yet confirmed
+
+- Source: `oa_techwearoutfit.mhpkg` and `techwearbodypresets.zip`, supplied by the owner from their Downloads folder.
+  Where they were obtained and whether the listing allows use with AI has **not been stated**.
+- In the project: `Content/Outfits/`, `Content/EditableCharacters/` and the converted `Content/Genesis/Outfit/Techwear`
+  (made by `Tools/outfit_import.py`). All three are in `.gitignore` and must not be pushed or released until the
+  licence is confirmed. Without them the game falls back to the Quaternius mannequin.
+- Until the AI-usage status is known, no screenshot showing this outfit is given to an AI model; it was wired in by log only.
+
+## Plains ground (2026-12-21): Electric Dreams Megascans on the game's own map
+
+- `Tools/plains_ground.py` builds `/Game/Genesis/Plains/M_PlainsGround` from Electric Dreams' Megascans surfaces
+  (MossyGrass, DriedGrassOnDampSoil, MossyRockyGround, JungleGround) and grass types from its Kikuyu grass, clover
+  and ground cover meshes, at the owner's request. The noise texture, physical materials and layout are our own.
+- Electric Dreams is marked "Allows usage with AI: No". **From now on screenshots of the Plains map show these assets
+  and are not given to an AI model**; the layout was checked on `/Game/Maps/GroundTest` with the project's CC0
+  textures (`-wwground=cc0`), and the Megascans version by log, frame rate and colour statistics only.
+
+## Tree felling sounds and effects (2026-12-21)
+
+- `Art/audio/src/bsb_0705_ax_on_log.wav` and `bsb_2750_chainsaw_and_falling_tree.wav`: BigSoundBank (Joseph Sardin), CC0,
+  https://bigsoundbank.com/ax-on-log-s0705.html and https://bigsoundbank.com/chainsaw-and-falling-tree-s2750.html.
+  `Tools/chop_audio.py` cuts them into `Art/audio/chop/chop_*.wav`; of the second only the 2.6 s after the saw has
+  stopped is used. `chop_swing_*` (the axe through air) is made by that script from noise: ours.
+- `Art/genesis/chop/*` (cut decals, splinter models) are drawn by `Tools/chop_art.py`: ours.
+- These replace Kenney's `impact_wood_*`, `impact_generic_light_*` and the `creak_*` set for trees; those files stay in the project.

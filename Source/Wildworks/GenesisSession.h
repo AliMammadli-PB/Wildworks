@@ -34,6 +34,12 @@ class UGenesisSession : public UObject
 {
 	GENERATED_BODY()
 public:
+	/** Editor tool, for Tools/outfit_import.py: writes the drawn, skinned part of a cloth or outfit asset into an empty skeletal mesh (one with bones is left as it is) and gives it its skeleton. */
+	UFUNCTION(BlueprintCallable, Category="Genesis") static bool ExportOutfit(UObject* Outfit, class USkeletalMesh* Mesh, class USkeleton* Skeleton);
+	/** Editor tool, for Tools/build_plains.py: a landscape of Components x Components pieces (126 m each), centred on the origin of Context's level: flat, but for gentle swells and hollows Rough cm high. */
+	UFUNCTION(BlueprintCallable, Category="Genesis") static bool MakeLandscape(AActor* Context, class UMaterialInterface* Material, int32 Components, float Rough, float Hills, const TArray<FVector4>& Shapes);
+	/** Editor tool: bakes what the landscape's material says about grass and physical materials into the level Context is in. Do it before saving, or a game run has neither. */
+	UFUNCTION(BlueprintCallable, Category="Genesis") static bool BakeLandscape(AActor* Context);
 	UPROPERTY() TObjectPtr<AWWCharacter> C;
 	UPROPERTY() TObjectPtr<UGenesisSave> S;
 	UPROPERTY() TMap<FName,TObjectPtr<UStaticMesh>> Models;
@@ -45,7 +51,8 @@ public:
 	TSharedPtr<struct FGXBody> Rig;
 	void MakeBody();
 	void PoseBody(float Dt,const FTransform* Grip,const bool* Shown,bool Seen);
-	float Curl[2]={0,0}; // how closed each hand is, 0 open to 1 round a tool
+	float HealthTrail=-1,HealthLast=-1,HealthFlash=0;
+ float Curl[2]={0,0}; // how closed each hand is, 0 open to 1 round a tool
 	UPROPERTY() TObjectPtr<class UInstancedStaticMeshComponent> Rain;
 	UPROPERTY() TObjectPtr<class UExponentialHeightFogComponent> Fog;
 	UPROPERTY() TObjectPtr<class UMaterialInstanceDynamic> Soil;
@@ -54,12 +61,19 @@ public:
 	UPROPERTY() TObjectPtr<class UStaticMeshComponent> Ground;
 	UPROPERTY() TObjectPtr<UAudioComponent> WindLoop;
 	UPROPERTY() TObjectPtr<UAudioComponent> RainLoop;
+	UPROPERTY() TObjectPtr<UAudioComponent> BirdLoop;
+	UPROPERTY() TObjectPtr<UAudioComponent> LeafLoop;
+	UPROPERTY() TObjectPtr<UAudioComponent> MusicLoop;
+	UPROPERTY() TObjectPtr<UAudioComponent> NightLoop;
 	UPROPERTY() TObjectPtr<UAudioComponent> BreathLoop;
 	UPROPERTY() TObjectPtr<UAudioComponent> Radio;
 	TArray<FGXVisual> Bodies;
 	TArray<FGXVisual> Lines;
 	TArray<FGXPickup> Items;
-	TArray<int32> Plans;
+	static constexpr int32 ShelfCount=5;
+ TArray<int32> Shelves[ShelfCount];
+ int32 Shelf=0,BuildHover=-1;
+ UPROPERTY() TObjectPtr<UTexture2D> SiteKit[2];
 	TArray<int32> Recipes;
 	TWeakObjectPtr<AStaticMeshActor> Station;
 	TWeakObjectPtr<AStaticMeshActor> Preview;
@@ -79,14 +93,34 @@ public:
 	FVector Origin=FVector::ZeroVector;
 	bool bPlaced=false, bDemo=false, bResumed=false;
 	float PlaceWait=0;
-	float SolidWait=0; TSet<TWeakObjectPtr<class UInstancedStaticMeshComponent>> SolidDone; void MakeSolid();
+	TArray<TWeakObjectPtr<UStaticMeshComponent>> WaterPlanes;
+ bool InWater(const FVector& Feet) const;
+ float SolidWait=0; TSet<TWeakObjectPtr<class UInstancedStaticMeshComponent>> SolidDone; void MakeSolid();
 	void Populate();
 	void SpawnNodes();
+	void Notch(class AWWResourceNode* Tree, FVector At, FVector Normal);
+	float Halt=0, Bitten=-1; // a blow that lands stops the tool for a moment; seconds since it landed, -1 when it met nothing
+	struct FGXDeposit{FName Item;FVector Pos;float Radius;};
+	TArray<FGXDeposit> Deposits;
+	const FGXDeposit* DepositAt(FVector P) const {return Deposits.FindByPredicate([&](const FGXDeposit& D){return FVector::Dist2D(D.Pos,P)<=D.Radius;});}
 	void Claim(const FHitResult& H);
+	bool Gather();
 	bool IsGround(const FHitResult& H) const;
 	bool TitleConfirm=false;      // a new game on a map that has a save asks once more
 	TArray<FString> SaveInfo;     // per map: stage and time played, empty when it has no save
 	UPROPERTY() TArray<TObjectPtr<class UTexture2D>> MapArt;
+	UPROPERTY() TObjectPtr<UTexture2D> BuildSupplies;
+	UPROPERTY() TObjectPtr<UTexture2D> Wolf;
+	UPROPERTY() TObjectPtr<UTexture2D> HealthBar;
+	UPROPERTY() TObjectPtr<UTexture2D> Kit;
+	UPROPERTY() TObjectPtr<UTexture2D> Forest;
+	TArray<TWeakObjectPtr<UInstancedStaticMeshComponent>> Forage;
+	float ScanAt=0;
+ FVector GrabPoint=FVector::ZeroVector;
+ UPROPERTY() TObjectPtr<UTexture2D> Loot;
+ UPROPERTY() TObjectPtr<UTexture2D> CraftActions;
+ void Icon(AWWHUD& H,FName Item,float X,float Y,float Size,float K);
+	bool JabLeft=false;
 	bool Frozen() const {return Intro>0||Title>0;}
 	// The craft window (GenesisCraft.cpp).
 	int32 Craft=0;        // the chosen row of CraftList()
@@ -97,6 +131,7 @@ public:
 	FVector2D SwayLate=FVector2D::ZeroVector; // the look sway as the off hand feels it, a moment after the leading hand
 	float Run=0; // 0 walking .. 1 at a full sprint, eased
 	FVector Lag=FVector::ZeroVector; // how far the arms trail the body: sideways (Y) and up-down (Z), -1..1
+	int32 HoverCell=-1;
 	float ViewW=1920;     // screen width in 1080-high units, for hanging the item models where the window draws their cells
 	TArray<int32> CraftList();
 	int32 CraftTop(int32 Count) const;
@@ -141,6 +176,8 @@ public:
 	void SpawnUnit(const FGXUnit& U);
 	void SpawnLink(FGXLink& L);
 	void SpawnPickups();
+ void RefreshTrail();
+ void AddPickup(FName K,FVector P,int32 N,int32 Key,float Heading);
 	void DropItem();
 	void Demo();
 	void Checkpoint();

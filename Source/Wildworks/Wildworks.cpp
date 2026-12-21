@@ -1,33 +1,106 @@
 #include "Modules/ModuleManager.h"
 #include "MoviePlayer.h"
+#include "Engine/Texture2D.h"
+#include "Engine/World.h"
+#include "Misc/ConfigCacheIni.h"
+#include "Widgets/Images/SImage.h"
+#include "Widgets/SOverlay.h"
+#include "Widgets/Layout/SBox.h"
 #include "WWSettings.h"
 #include "Engine/Engine.h"
 #include "Widgets/Layout/SBorder.h"
-#include "Widgets/Images/SThrobber.h"
 #include "Widgets/Text/STextBlock.h"
 #include "Widgets/SBoxPanel.h"
+#include <atomic>
+
+// How far the map load has come. The stage is real: the engine reports each one as it starts. The share inside a stage
+// is the clock against how long the last load took on this computer, since the engine gives no count while it works.
+// The load ends at 85 %: the last 15 % is the game furnishing the world, drawn by the HUD (GenesisHUD.cpp).
+static std::atomic<int32> WWStage{0};
+static double WWStart=0;
+static float WWUsual=120;
+static float WWLoadShare()
+{
+	static const float Floor[]={0,.02f,.12f,.82f,.85f};
+	const int32 Stage=FMath::Clamp(WWStage.load(),0,3);
+	return FMath::Clamp(.85f*float(FPlatformTime::Seconds()-WWStart)/FMath::Max(WWUsual,5.f),Floor[Stage],Floor[Stage+1]);
+}
 
 // A loading screen for every map load. Electric Dreams takes about two minutes when started from source, and a black
 // window for that long looks like a hang.
 class FWildworksModule : public FDefaultGameModuleImpl
 {
+	// Slate brushes alone do not keep textures alive across map garbage collection.
+	TStrongObjectPtr<UTexture2D> Landscape,Emblem;
+	FSlateBrush Back,Mark;
 	virtual void StartupModule() override
 	{
-		FCoreUObjectDelegates::PreLoadMap.AddLambda([](const FString&)
+		FWorldDelegates::OnPreWorldInitialization.AddLambda([](UWorld*,const UWorld::InitializationValues){ if(WWStage.load()<1)WWStage=1; });
+		FWorldDelegates::OnPostWorldInitialization.AddLambda([](UWorld*,const UWorld::InitializationValues){ if(WWStage.load()<2)WWStage=2; });
+		FWorldDelegates::OnWorldInitializedActors.AddLambda([](const UWorld::FActorsInitializedParams&){ if(WWStage.load()<3)WWStage=3; });
+		FCoreUObjectDelegates::PostLoadMapWithWorld.AddLambda([](UWorld*)
 		{
+			const float Took=float(FPlatformTime::Seconds()-WWStart);
+			if(Took>20&&GConfig){GConfig->SetFloat(TEXT("Wildworks"),TEXT("LoadSeconds"),Took,GGameUserSettingsIni);GConfig->Flush(false,GGameUserSettingsIni);} // the small title map is not the measure
+		});
+		// This delegate runs before the movie player's PreLoadMap handler, even on first travel.
+		FCoreUObjectDelegates::PreLoadMapWithContext.AddLambda([this](const FWorldContext&,const FString&)
+		{
+			WWStage=0; WWStart=FPlatformTime::Seconds();
+			if(GConfig)GConfig->GetFloat(TEXT("Wildworks"),TEXT("LoadSeconds"),WWUsual,GGameUserSettingsIni);
 			if (!IsMoviePlayerEnabled()) return;
 			const auto* Settings = GEngine ? Cast<UWWUserSettings>(GEngine->GetGameUserSettings()) : nullptr;
-			const int32 Language = Settings ? Settings->Language : 0;
-			const TCHAR* Line[] = { TEXT("Loading the world. The first time takes a minute or two."), TEXT("Dünya yüklənir. İlk dəfə bir-iki dəqiqə çəkir."), TEXT("Dünya yükleniyor. İlk seferde bir iki dakika sürer.") };
+			const int32 Language = FMath::Clamp(Settings ? Settings->Language : 0, 0, 2);
 			FLoadingScreenAttributes Screen;
 			Screen.bAutoCompleteWhenLoadingCompletes = true;
-			Screen.WidgetLoadingScreen = SNew(SBorder).BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush")).BorderBackgroundColor(FLinearColor::FromSRGBColor(FColor(0x0B, 0x11, 0x14)))
-				.HAlign(HAlign_Center).VAlign(VAlign_Center)
+			if(!Landscape.IsValid())Landscape.Reset(LoadObject<UTexture2D>(nullptr,TEXT("/Game/Genesis/UI/Rainforest.Rainforest")));
+			if(!Emblem.IsValid())Emblem.Reset(LoadObject<UTexture2D>(nullptr,TEXT("/Game/Genesis/UI/Wolf.Wolf")));
+			Back.SetResourceObject(Landscape.Get());
+			Mark.SetResourceObject(Emblem.Get());
+			Back.DrawAs=Mark.DrawAs=ESlateBrushDrawType::Image;
+			const FSlateBrush* White=FCoreStyle::Get().GetBrush("WhiteBrush");
+			const FLinearColor Bone=FLinearColor::FromSRGBColor(FColor(0xE6,0xEC,0xE8)),Ember=FLinearColor::FromSRGBColor(FColor(0xF2,0x8A,0x3C));
+			Screen.WidgetLoadingScreen = SNew(SOverlay)
+				+SOverlay::Slot()[SNew(SImage).Image(&Back)]
+				+SOverlay::Slot()[SNew(SBorder).BorderImage(White).BorderBackgroundColor(FLinearColor(.003f,.008f,.01f,.45f)).HAlign(HAlign_Center).VAlign(VAlign_Center)
 				[
-					SNew(SVerticalBox)
-					+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)[SNew(STextBlock).Text(FText::FromString(TEXT("W I L D W O R K S"))).Font(FCoreStyle::GetDefaultFontStyle("Bold", 34)).ColorAndOpacity(FLinearColor::FromSRGBColor(FColor(0xF2, 0x8A, 0x3C)))]
-					+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0, 28)[SNew(SThrobber)]
-					+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)[SNew(STextBlock).Text(FText::FromString(Line[FMath::Clamp(Language, 0, 2)])).Font(FCoreStyle::GetDefaultFontStyle("Regular", 15)).ColorAndOpacity(FLinearColor::FromSRGBColor(FColor(0xE6, 0xEC, 0xE8)))]
+					SNew(SBox).WidthOverride(210).HeightOverride(210)[SNew(SImage).Image(&Mark).ColorAndOpacity_Lambda([](){
+						return FSlateColor(FLinearColor(1,1,1,.82f+.18f*FMath::Sin(FPlatformTime::Seconds()*2.8)));
+					})]
+				]]
+				// The bar: low and centred, wide enough to watch it fill.
+				+SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Bottom).Padding(0,0,0,86)
+				[
+					SNew(SBox).WidthOverride(980)
+					[
+						SNew(SVerticalBox)
+						+SVerticalBox::Slot().AutoHeight()
+						[
+							SNew(SHorizontalBox)
+							+SHorizontalBox::Slot().FillWidth(1)[SNew(STextBlock).Font(FCoreStyle::GetDefaultFontStyle("Bold",20)).ColorAndOpacity(Bone).Text_Lambda([Language]()
+							{
+								static const TCHAR* Stages[4][3]={
+									{TEXT("Opening the map file"),TEXT("Xəritə faylı açılır"),TEXT("Harita dosyası açılıyor")},
+									{TEXT("Laying out the regions of the world"),TEXT("Dünyanın bölgələri qurulur"),TEXT("Dünyanın bölgeleri kuruluyor")},
+									{TEXT("Loading cliffs, trees and plants"),TEXT("Qayalar, ağaclar və bitkilər yüklənir"),TEXT("Kayalar, ağaçlar ve bitkiler yükleniyor")},
+									{TEXT("Waking the world"),TEXT("Dünya oyuna hazırlanır"),TEXT("Dünya oyuna hazırlanıyor")}};
+								return FText::FromString(Stages[FMath::Clamp(WWStage.load(),0,3)][Language]);
+							})]
+							+SHorizontalBox::Slot().AutoWidth()[SNew(STextBlock).Font(FCoreStyle::GetDefaultFontStyle("Bold",24)).ColorAndOpacity(Ember).Text_Lambda([]()
+							{
+								return FText::FromString(FString::Printf(TEXT("%d %%"),FMath::RoundToInt(100*WWLoadShare())));
+							})]
+						]
+						+SVerticalBox::Slot().AutoHeight().Padding(0,12,0,0)
+						[
+							SNew(SBox).HeightOverride(22)
+							[
+								SNew(SOverlay)
+								+SOverlay::Slot()[SNew(SBorder).BorderImage(White).BorderBackgroundColor(FLinearColor::FromSRGBColor(FColor(0x18,0x24,0x2A)))]
+								+SOverlay::Slot().HAlign(HAlign_Left)[SNew(SBox).WidthOverride_Lambda([](){ return FOptionalSize(980*WWLoadShare()); })[SNew(SBorder).BorderImage(White).BorderBackgroundColor(Ember)]]
+							]
+						]
+					]
 				];
 			GetMoviePlayer()->SetupLoadingScreen(Screen);
 		});

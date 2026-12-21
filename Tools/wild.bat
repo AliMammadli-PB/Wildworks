@@ -14,4 +14,4 @@ if "%1"=="factory" set "EXTRA=-gxfactory"
 if not exist Saved\Logs mkdir Saved\Logs
 call "%UE_ROOT%\Engine\Build\BatchFiles\Build.bat" WildworksEditor Win64 Development -project="%CD%\Wildworks.uproject" -NoHotReload -WaitMutex > Saved\Logs\genesis-compile.log 2>&1
 if errorlevel 1 (type Saved\Logs\genesis-compile.log | findstr /i "error" & echo Build failed: Saved\Logs\genesis-compile.log & exit /b 1)
-start "" "%UE_ROOT%\Engine\Binaries\Win64\UnrealEditor.exe" "%CD%\Wildworks.uproject" -genesis -game -NoSplash %EXTRA% -abslog="%CD%\Saved\Logs\Genesis.log"
+start "" "%UE_ROOT%\Engine\Binaries\Win64\UnrealEditor.exe" "%CD%\Wildworks.uproject" -genesis -game %EXTRA% -abslog="%CD%\Saved\Logs\Genesis.log"

@@ -15,6 +15,7 @@ public:
 	UPROPERTY(config) float MouseSensitivity = 0.07f;
 	UPROPERTY(config) float FieldOfView = 90.f;
 	UPROPERTY(config) float MasterVolume = 1.f;
+	UPROPERTY(config) float MusicVolume = .5f;
 	UPROPERTY(config) bool bHeadBob = true;
 	UPROPERTY(config) bool bShowFPS = false;
 	/** NVIDIA DLSS: 0 off, 1 DLAA (native), 2 Quality, 3 Balanced, 4 Performance. Does nothing without the plugin or an RTX card. */

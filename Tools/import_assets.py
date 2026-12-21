@@ -162,24 +162,7 @@ def terrain_material(name="M_Terrain", desert=False):
     return m
 
 
-# Footprint decal: a dark patch that the game presses into the ground under each step.
-if not unreal.EditorAssetLibrary.does_asset_exist(f"{DEST}/FX/M_Footprint"):
-    lib = unreal.MaterialEditingLibrary
-    fp = unreal.AssetToolsHelpers.get_asset_tools().create_asset("M_Footprint", f"{DEST}/FX", unreal.Material, unreal.MaterialFactoryNew())
-    fp.set_editor_property("blend_mode", unreal.BlendMode.BLEND_TRANSLUCENT)  # before the domain: a decal cannot be opaque even for a moment
-    fp.set_editor_property("material_domain", unreal.MaterialDomain.MD_DEFERRED_DECAL)
-    node = lambda cls, x: lib.create_material_expression(fp, cls, x, 0)
-    color = node(unreal.MaterialExpressionConstant3Vector, -300)
-    color.set_editor_property("constant", unreal.LinearColor(0.012, 0.009, 0.006, 1))
-    # ponytail: a plain dark boot-sized patch. Soft-edged masks (from texture coordinates, and from the distance to the
-    # decal's centre) rendered nothing; give it a real boot-print texture when there is one.
-    soft = node(unreal.MaterialExpressionConstant, -600)
-    soft.set_editor_property("r", 0.5)
-    assert lib.connect_material_property(color, "", unreal.MaterialProperty.MP_BASE_COLOR)
-    assert lib.connect_material_property(soft, "", unreal.MaterialProperty.MP_OPACITY)
-    lib.recompile_material(fp)
-    unreal.EditorAssetLibrary.save_asset(f"{DEST}/FX/M_Footprint")
-    unreal.log("WW footprint material made")
+# The footprint decal is made by Tools/footprint_import.py.
 
 sms = unreal.get_editor_subsystem(unreal.StaticMeshEditorSubsystem)
 registry = unreal.AssetRegistryHelpers.get_asset_registry()

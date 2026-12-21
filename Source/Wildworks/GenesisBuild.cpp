@@ -130,6 +130,17 @@ void UGenesisSession::Select(FName K)
 // or a stone to pick up with E, and the instance itself is shrunk away.
 // ponytail: not saved, so a felled tree or a taken stone is back after loading; and only trees the map gave collision
 // can be looked at (its far background trees have none).
+// Path: the mesh's asset path. With it every small plant of the map's plant library counts as leaves, not only the named ones.
+static FName LooseKind(const FString& N,const FString& Path=FString())
+{
+	if(N.Contains(TEXT("Ground"))&&!N.Contains(TEXT("GroundCover")))return NAME_None;
+	if(Path.Contains(TEXT("/3D_Plants/"))&&!N.Contains(TEXT("Hornbeam"))&&!N.Contains(TEXT("Moss"))&&!N.Contains(TEXT("Lichen"))&&!N.Contains(TEXT("Palm")))return "Leaf";
+	if(N.Contains(TEXT("Shamrock")))return "Leaf";
+	if(N.Contains(TEXT("Gravel"))||N.Contains(TEXT("Cobble"))||N.Contains(TEXT("Pebble"))||N.Contains(TEXT("Stone"))||N.Contains(TEXT("Rock"))||N.Contains(TEXT("Boulder")))return "Stone";
+	if(N.Contains(TEXT("Leaves"))||N.Contains(TEXT("Leaf"))||N.Contains(TEXT("Fern"))||N.Contains(TEXT("GroundCover")))return "Leaf";
+	if(N.Contains(TEXT("Stick"))||N.Contains(TEXT("Twig"))||N.Contains(TEXT("Branch")))return "Branch";
+	return NAME_None;
+}
 void UGenesisSession::Claim(const FHitResult& H)
 {
 	auto* Many=Cast<UInstancedStaticMeshComponent>(H.GetComponent());
@@ -139,16 +150,27 @@ void UGenesisSession::Claim(const FHitResult& H)
 	const FString Name=Mesh->GetName();
 	const FVector Size=Mesh->GetBounds().BoxExtent*2*At.GetScale3D();
 	const bool Tree=Name.Contains(TEXT("Hornbeam_Forest"))||Name.Contains(TEXT("Hornbeam_Field"));
-	const bool Stone=(Name.Contains(TEXT("Boulder"))||Name.Contains(TEXT("ForestRock")))&&Size.GetMax()<150;
-	if (!Tree&&!Stone) return;
+	const FName Kind=LooseKind(Name,Mesh->GetPathName());
+	const bool Mine=Kind=="Stone"&&Size.GetAbsMax()>=65&&Size.GetAbsMax()<390
+  &&!Name.Contains(TEXT("Cliff"))&&!Name.Contains(TEXT("Shelf"))&&!Name.Contains(TEXT("Path"))
+  &&Size.GetAbs().Z>35;
+ const bool Stone=!Kind.IsNone()&&Size.GetAbsMax()<(Kind=="Stone"?65:Kind=="Leaf"?420:150)&&Size.GetAbsMax()>1;
+	if ((!Tree&&!Stone&&!Mine)||At.GetScale3D().GetAbsMax()<.005)return;
 	FTransform Gone=At; Gone.SetScale3D(FVector(.001));
-	Many->UpdateInstanceTransform(H.Item,Gone,true,true,true);
-	if (Tree)
-	{
-		auto* N=C->GetWorld()->SpawnActorDeferred<AWWResourceNode>(AWWResourceNode::StaticClass(),At,nullptr,nullptr,ESpawnActorCollisionHandlingMethod::AlwaysSpawn);
+	if(!Many->UpdateInstanceTransform(H.Item,Gone,true,true,true))return;
+	if (Tree||Mine)
+ {
+  if(S->Cut.ContainsByPredicate([&](const FVector& P){return P.Equals(At.GetLocation(),1);}))return;
+  auto* N=C->GetWorld()->SpawnActorDeferred<AWWResourceNode>(AWWResourceNode::StaticClass(),At,nullptr,nullptr,ESpawnActorCollisionHandlingMethod::AlwaysSpawn);
 		N->Mesh->SetStaticMesh(Mesh);
 		for (int32 I=0;I<Many->GetNumMaterials();I++) N->Mesh->SetMaterial(I,Many->GetMaterial(I));
-		N->Item="Wood"; N->RequiredTool=EWWTool::Axe; N->Hits=FMath::Clamp(int32(Size.Z/200),4,10); N->YieldPerHit=2; N->TrunkRadius=28;
+		if(Mine)
+  {
+   N->Item="Stone";N->RequiredTool=EWWTool::Pickaxe;N->Hits=4;N->YieldPerHit=2;
+   N->TrunkRadius=0;N->FallSeconds=0;N->Mesh->SetCollisionProfileName(TEXT("BlockAll"));
+   N->FinishSpawning(At);return;
+  }
+  N->Item="Wood"; N->RequiredTool=EWWTool::Axe; N->Hits=FMath::Clamp(int32(Size.Z/200),4,10); N->YieldPerHit=2; N->TrunkRadius=28;
 		N->SpentMesh=LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Props/tree_stump_01/StaticMeshes/tree_stump_01.tree_stump_01")); N->FallSeconds=2.6f;
 		N->FinishSpawning(At);
 		return;
@@ -158,7 +180,39 @@ void UGenesisSession::Claim(const FHitResult& H)
 	M->SetMobility(EComponentMobility::Movable); M->SetStaticMesh(Mesh); A->SetActorScale3D(At.GetScale3D());
 	for (int32 I=0;I<Many->GetNumMaterials();I++) M->SetMaterial(I,Many->GetMaterial(I));
 	M->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
-	Items.Add({0,"Stone",A,Size.GetMax()>90?2:1});
+	const int32 Id=1000000+int32(GetTypeHash(At.GetLocation())%1000000000u);
+	if(S->Collected.Contains(Id)){A->Destroy();return;}
+	M->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	Items.Add({Id,Kind,A,Size.GetAbsMax()>90?2:1});
+}
+// E held: takes the nearest loose thing within reach of the feet, one after another, without aiming at each. On the forest
+// map the plants around the player are claimed as pickups first. Returns false when nothing is in reach.
+bool UGenesisSession::Gather()
+{
+	const FVector Feet=C->GetActorLocation()-FVector(0,0,60);
+	auto Nearest=[&]{
+		int32 Best=-1; double Near=250*250;
+		for(int32 I=0;I<Items.Num();I++) if(auto* A=Items[I].Model.Get())
+			if(const double D=FVector::DistSquared(A->GetStaticMeshComponent()->Bounds.Origin,Feet);D<Near){Near=D;Best=I;}
+		return Best;};
+	if(Pickup<0)Pickup=Nearest();
+	if(Pickup<0&&!Ground)
+	{
+		double Near=230*230; FHitResult Loose;
+		for(auto Weak:Forage)if(auto* Mesh=Weak.Get();Mesh&&Mesh->GetStaticMesh()&&Mesh->Bounds.GetBox().ComputeSquaredDistanceToPoint(Feet)<230*230)
+			for(int32 Id:Mesh->GetInstancesOverlappingSphere(Feet,230,true))
+			{
+				FTransform At;
+				if(!Mesh->GetInstanceTransform(Id,At,true)||At.GetScale3D().GetAbsMax()<.005)continue;
+				if(const double D=FVector::DistSquared(At.GetLocation(),Feet);D<Near){Near=D;Loose.Component=Mesh;Loose.Item=Id;}
+			}
+		if(Loose.Component.IsValid()){const int32 Before=Items.Num();Claim(Loose);if(Items.Num()>Before)Pickup=Before;}
+	}
+	if(!Items.IsValidIndex(Pickup)||!Items[Pickup].Model.IsValid())return false;
+	Contact=Items[Pickup].Model.Get();
+	GrabPoint=Items[Pickup].Model->GetStaticMeshComponent()->Bounds.Origin;
+	Action=ActionLength=.26f;Pending="Grab";bContact=false; // quicker than a single press: this is a sweep, not a reach
+	return true;
 }
 // Is the thing the player looks at plain ground (and not a building, a pickup, the station or a tree)?
 bool UGenesisSession::IsGround(const FHitResult& H) const
@@ -173,19 +227,48 @@ void UGenesisSession::LookAt()
 	FCollisionQueryParams Q;Q.AddIgnoredActor(C);Q.bTraceComplex=true;
 	const FVector P=C->Camera->GetComponentLocation(), D=C->Camera->GetForwardVector();
 	bool Hit=C->GetWorld()->LineTraceSingleByChannel(H,P,P+D*(C->bBuild?1050:350),ECC_Visibility,Q);
-	if (Hit&&!Ground&&!C->bBuild) Claim(H);
+	if(Hit&&!Ground&&!C->bBuild)
+	{
+		const int Before=Items.Num();
+		Claim(H);
+		if(Items.Num()>Before){Pickup=Before;Focus=Items[Before].Model.Get();Unit=-1;Valid=false;return;}
+	}
 	Focus=Hit?H.GetActor():nullptr;
 	Aim=H.ImpactPoint;
 	Unit=Focus.IsValid()?Bodies.IndexOfByPredicate([&](const FGXVisual& V){return V.Body.Get()==Focus.Get()||V.Light.Get()==Focus.Get()||V.Part.Get()==Focus.Get();}):-1;
 	Pickup=Focus.IsValid()?Items.IndexOfByPredicate([&](const FGXPickup& I){return I.Model.Get()==Focus.Get();}):-1;
 	if(!C->bBuild && Pickup<0 && (!Hit || IsGround(H)))
 	{
-		double Best=24;
+		// Decorative foliage often has no collision. Query nearby instances only.
+		if(!Ground&&S->Time>=ScanAt)
+		{
+			ScanAt=S->Time+.14f;
+			double Nearest=42;
+			UInstancedStaticMeshComponent* SelectedMesh=nullptr;
+			int32 Index=-1;
+			for(auto Weak:Forage)if(auto* Mesh=Weak.Get();Mesh&&Mesh->GetStaticMesh()&&Mesh->Bounds.GetBox().ComputeSquaredDistanceToPoint(P)<360*360)
+			{
+				for(int32 Id:Mesh->GetInstancesOverlappingSphere(P+D*185,186,true))
+				{
+					FTransform At;
+					if(!Mesh->GetInstanceTransform(Id,At,true)||At.GetScale3D().GetAbsMax()<.005)continue;
+					const auto Bounds=Mesh->GetStaticMesh()->GetBounds().TransformBy(At);
+     const FName Kind=LooseKind(Mesh->GetStaticMesh()->GetName(),Mesh->GetStaticMesh()->GetPathName());
+     if(Bounds.BoxExtent.GetMax()>=(Kind=="Leaf"?210:75)||(Bounds.BoxExtent.GetMax()>=32.5&&Kind=="Stone"))continue;
+     const FVector V=Bounds.Origin-P;
+					const double Along=V.Dot(D),Dist=(V-D*Along).Size();
+					if(Along>15&&Along<345&&(!Hit||Along<H.Distance+18)&&Dist<Nearest)
+					{Nearest=Dist;SelectedMesh=Mesh;Index=Id;}
+				}
+			}
+			if(SelectedMesh){FHitResult Loose;Loose.Component=SelectedMesh;Loose.Item=Index;Claim(Loose);}
+		}
+		double Best=42;
 		for(int32 I=0;I<Items.Num();I++) if(auto* A=Items[I].Model.Get())
 		{
-			const FVector V=A->GetActorLocation()-P;
+			const FVector V=A->GetStaticMeshComponent()->Bounds.Origin-P;
 			const double Along=V.Dot(D);
-			if(Along<0||Along>345)continue;
+			if(Along<0||Along>345||(Hit&&Along>H.Distance+20))continue;
 			const double Dist=(V-D*Along).Size();
 			if (Dist<Best){Best=Dist; Pickup=I;}
 		}
@@ -233,7 +316,9 @@ void UGenesisSession::LookAt()
 		if (Valid)
 		{
 			Support=T->Id;
-			Placement=S->Units[S->Index.FindChecked(T->Parent)].Pos+FVector(0,0,300);
+			const int32* Parent=S->Index.Find(T->Parent);
+			if(!Parent||!S->Units.IsValidIndex(*Parent)){Valid=false;Preview->SetActorHiddenInGame(true);return;}
+			Placement=S->Units[*Parent].Pos+FVector(0,0,300);
 			if (T->Kind=="Stairs") Placement=T->Pos+FRotator(0,T->Yaw,0).Vector()*300+FVector(0,0,300);
 		}
 	}
@@ -252,13 +337,14 @@ void UGenesisSession::LookAt()
 		}
 		if (K=="Miner")
 		{
-			bool Seam=false;
-			for(TActorIterator<AWWResourceNode> A(C->GetWorld());A;++A)
+			bool Seam=DepositAt(Placement)!=nullptr;
+			if(Deposits.IsEmpty())for(TActorIterator<AWWResourceNode> A(C->GetWorld());A;++A) // a map without beds: beside hand ore, as before
 				if(A->Item=="IronOre"&&FVector::Dist2D(Placement,A->GetActorLocation())<=2500){Seam=true;break;}
 			Valid&=Seam;
 		}
 	}
 	const FQuat R=FRotator(0,Yaw,0).Quaternion();
+	if(Placement.Z<-1000000){Valid=false;Preview->SetActorHiddenInGame(true);return;}
 	Preview->SetActorLocationAndRotation(Placement,R);
 	const auto Bounds=Model(K)->GetBounds();
 	const FVector Centre=Placement+R.RotateVector(Bounds.Origin);
@@ -295,7 +381,7 @@ void UGenesisSession::Place()
 		if(!Power)
 		{
 			const FName Kind=Source.Kind;
-			const FName Product=Kind=="Miner"?(Source.Open?FName("Coal"):FName("IronOre")):Kind=="Smelter"?FName("Ingot"):Kind=="Press"?FName("Plate"):Kind=="Pump"?FName("Water"):Kind=="OilRig"?FName("Oil"):Kind=="Refinery"?FName("Fuel"):NAME_None;
+			const FName Product=Kind=="Miner"?Source.Mined():Kind=="Smelter"?FName("Ingot"):Kind=="Press"?FName("Plate"):Kind=="Pump"?FName("Water"):Kind=="OilRig"?FName("Oil"):Kind=="Refinery"?FName("Fuel"):NAME_None;
 			const bool Liquid=Product=="Water"||Product=="Oil"||Product=="Fuel";
 			if ((Building=="Pipe")!=Liquid || (Product.IsNone()?(Kind!="Splitter"&&Kind!="Merger"):!S->Accepts(*U,Product)))return;
 			if (Kind!="Splitter" && !S->Routes[S->Index[StartId]].IsEmpty())return;
@@ -307,9 +393,12 @@ void UGenesisSession::Place()
 	else if (Valid&&CanMake(D,true))
 	{
 		AddUnit(Building,Placement,Yaw,Support);
+		if(Building=="Miner")if(auto* Bed=DepositAt(Placement))S->Units.Last().Ore=Bed->Item;
 		S->Milestones.AddUnique(Building);
 		Action=ActionLength=.42f;Pending="Build";
 	}
+	else if(Building=="Miner"&&!Deposits.IsEmpty()&&!DepositAt(Placement))
+		Feedback(Tr(TEXT("Miner yalnız yatağın üstündə qurulur.   C   /   yataqlar"),TEXT("A Miner goes on a deposit.   C   /   deposits"),TEXT("Madenci yalnızca yatağa kurulur.   C   /   yataklar")));
 }
 void UGenesisSession::Remove()
 {
@@ -336,6 +425,28 @@ void UGenesisSession::Remove()
 // touch. Rocks become solid in their true shape, tree trunks get a post. Asked again as more of the map streams in.
 // ponytail: the true-shape collision is built on the spot, which an uncooked build can do; a packaged build needs it
 // cooked into the meshes (or CPU access allowed on them).
+bool UGenesisSession::InWater(const FVector& Feet) const
+{
+ for(auto Weak:WaterPlanes)
+ {
+  auto* Plane=Weak.Get();
+  if(!Plane||!Plane->GetStaticMesh()||Plane->Bounds.GetBox().ComputeSquaredDistanceToPoint(Feet)>95*95)continue;
+  const auto Box=Plane->GetStaticMesh()->GetBoundingBox();
+  auto Touch=[&](const FTransform& X){
+   FVector P=X.InverseTransformPosition(Feet);
+   const double Depth=(Box.Max.Z-P.Z)*X.GetScale3D().Z;
+   return Box.IsInsideXY(P)&&Depth>=-4&&Depth<95;
+  };
+  if(auto* Instances=Cast<UInstancedStaticMeshComponent>(Plane))
+  {
+   for(int Index:Instances->GetInstancesOverlappingSphere(Feet,95,true)){
+    FTransform T;if(Instances->GetInstanceTransform(Index,T,true)&&Touch(T))return true;
+   }
+  }
+  else if(Touch(Plane->GetComponentTransform()))return true;
+ }
+ return false;
+}
 void UGenesisSession::MakeSolid()
 {
 	int32 Made=0;
@@ -343,9 +454,28 @@ void UGenesisSession::MakeSolid()
 	{
 		if (T->GetWorld()!=C->GetWorld() || SolidDone.Contains(*T)) continue;
 		SolidDone.Add(*T);
+		// Wind sway must not throw away the cached shadow maps: left alone, every swaying plant redraws its shadow pages
+		// every frame and the shadows never settle.
+		if(T->ShadowCacheInvalidationBehavior!=EShadowCacheInvalidationBehavior::Rigid){T->ShadowCacheInvalidationBehavior=EShadowCacheInvalidationBehavior::Rigid;T->MarkRenderStateDirty();}
 		UStaticMesh* M=T->GetStaticMesh(); if (!M) continue;
 		const FString N=M->GetName();
 		const FBoxSphereBounds Box=M->GetBounds();
+  if(N.Contains(TEXT("WaterPlane")))WaterPlanes.AddUnique(*T);
+  // Thin decorative instances only. Keep cliffs, terrain and large supports intact.
+  const bool Canopy=N.Contains(TEXT("Hornbeam"))||N.Contains(TEXT("PalmTree"));
+  const bool Understory=M->GetPathName().Contains(TEXT("/3D_Plants/"))&&!N.Contains(TEXT("Moss"))&&Box.BoxExtent.Z<185;
+  const bool Brush=Understory||LooseKind(N)=="Leaf"||N.Contains(TEXT("Grass"))||N.Contains(TEXT("Shrub"))||N.Contains(TEXT("Bush"))||N.Contains(TEXT("Ivy"));
+  const bool Rubble=N.Contains(TEXT("SmallStones"))||N.Contains(TEXT("MossyRock"))||N.Contains(TEXT("BeachRock"));
+  if(Canopy||Brush||Rubble){
+   TArray<int32> Remove;
+   for(int Index=0;Index<T->GetInstanceCount();++Index){
+    FTransform X;if(!T->GetInstanceTransform(Index,X,true))continue;
+    if(Rubble&&(Box.BoxExtent*X.GetScale3D()).GetAbsMax()>105)continue;
+    if(GetTypeHash(X.GetLocation())%100u<(Canopy?55u:Brush?85u:72u))Remove.Add(Index);
+   }
+   if(!Remove.IsEmpty())T->RemoveInstances(Remove);
+  }
+  if(const FName Kind=LooseKind(N,M->GetPathName());!Kind.IsNone()&&Box.BoxExtent.GetMax()<(Kind=="Leaf"?260:170))Forage.Add(*T);
 		const bool Tree=N.Contains(TEXT("Hornbeam"))&&Box.BoxExtent.Z>150;
 		const bool Rock=!Tree&&(N.Contains(TEXT("Boulder"))||N.Contains(TEXT("Rock"))||N.Contains(TEXT("Cliff")))&&Box.BoxExtent.GetMax()>40;
 		if (!Tree&&!Rock) continue;

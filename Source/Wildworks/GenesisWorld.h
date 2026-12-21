@@ -51,6 +51,8 @@ struct FGXUnit
 	UPROPERTY() float Fuel = 0;
 	UPROPERTY() float Progress = 0;
 	UPROPERTY() bool Open = false;
+	UPROPERTY() FName Ore; // a Miner: what the bed under it holds
+	FName Mined() const {return !Ore.IsNone()?Ore:Open?FName("Coal"):FName("IronOre");} // a Miner from before the beds keeps its old switch
 	UPROPERTY() bool Tripped = false;
 	UPROPERTY() bool Upgrade = false;
 	UPROPERTY() int32 Route = 0;

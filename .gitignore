@@ -49,3 +49,11 @@ Art/audio/*.ogg
 /Plugins/SP_HoverDrone
 /Plugins/SP_Interpolators
 /Source/ElectricDreamsSample
+
+# MetaHuman techwear outfit and body presets, supplied by the owner (2026-12-21): third-party, not for the repository
+/Content/Outfits/
+/Content/EditableCharacters/
+/Content/Genesis/Outfit/
+
+# Python bytecode
+__pycache__/

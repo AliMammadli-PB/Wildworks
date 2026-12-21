@@ -12,7 +12,9 @@
 #include "Animation/Skeleton.h"
 #include "Camera/CameraComponent.h"
 #include "Components/CapsuleComponent.h"
+#include "Components/StaticMeshComponent.h"
 #include "Components/PoseableMeshComponent.h"
+#include "Components/SkeletalMeshComponent.h"
 #include "Engine/SkeletalMesh.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Materials/MaterialInstanceDynamic.h"
@@ -28,12 +30,13 @@ struct FGXBody
 {
 	TMap<FName,FGXClip> Clips;
 	TArray<int32> Parent;
-	TArray<FTransform> RestLocal,RestCS,Pose,Next,Fist,Loose;
+	TArray<FTransform> RestLocal,RestCS,Pose,Next,Knuckles,Fist,WideGrip,Loose;
 	TArray<bool> Upper;          // everything above the hips: what an action takes over
 	TArray<int32> Digits[2];
 	int32 Pelvis=-1,Neck=-1,Arm[2][3]={{-1,-1,-1},{-1,-1,-1}};
 	FTransform HandInGrip[2];    // the hand bone in the frame of what it holds
 	float Phase=0,Idle=0,Air=0,AirTime=0,Duck=0,Slide=0,SlideTime=0,Act=0,LandTime=9;
+	float Tall=1;                // the body's hip height over the clips' own
 	FName Doing;
 	bool Fell=false;
 };
@@ -65,7 +68,7 @@ static void Sample(const FGXBody& B,const FGXClip& K,float Time,FGXPose& Out)
 		if(S>=0&&Up>=0)
 		{
 			T.SetRotation((World[S].GetRotation()*K.Rest[S]*B.RestCS[I].GetRotation()).GetNormalized());
-			if(I==B.Pelvis)T.SetTranslation(World[S].GetTranslation());
+			if(I==B.Pelvis)T.SetTranslation(World[S].GetTranslation()*B.Tall);
 		}
 		Mine[I]=T;
 		Out[I]=Up<0?T:T.GetRelativeTransform(Mine[Up]);
@@ -85,8 +88,14 @@ static void Mix(FGXPose& A,const FGXPose& To,float W,const TArray<bool>* Only=nu
 void UGenesisSession::MakeBody()
 {
 	if(FParse::Param(FCommandLine::Get(),TEXT("wwoldhands")))return;
-	auto* Skin=LoadObject<USkeletalMesh>(nullptr,TEXT("/Game/Genesis/Arms/UAL2/UAL2/SkeletalMeshes/UAL2.UAL2"));
+	// The owner's MetaHuman body and its techwear outfit (Content/Outfits, not in the repository; Tools/outfit_import.py
+	// makes the outfit's mesh). Without them, or with -wwmannequin, the library's own mannequin.
+	auto* Skin=FParse::Param(FCommandLine::Get(),TEXT("wwmannequin"))?nullptr:LoadObject<USkeletalMesh>(nullptr,TEXT("/Game/Outfits/techwearOutfit/techwearOutfit/Meshes/bodyShapeG_CombinedSkelMesh.bodyShapeG_CombinedSkelMesh"));
+	auto* Wear=Skin?LoadObject<USkeletalMesh>(nullptr,TEXT("/Game/Genesis/Outfit/Techwear.Techwear")):nullptr;
+	const bool Own=!Skin; // the mannequin is the clips' own rig
+	if(!Skin)Skin=LoadObject<USkeletalMesh>(nullptr,TEXT("/Game/Genesis/Arms/UAL2/UAL2/SkeletalMeshes/UAL2.UAL2"));
 	if(!Skin)return;
+	float Lift=0; // how much lower this body's neck is than the mannequin's, which the view was set up on
 	Rig=MakeShared<FGXBody>();
 	auto& B=*Rig;
 	const auto& Ref=Skin->GetRefSkeleton();
@@ -112,16 +121,42 @@ void UGenesisSession::MakeBody()
 			for(auto& W:World)R.Add(W.GetRotation().Inverse());
 			if(Library==2)
 			{
-				// The body is the second library's mesh: its T pose is the rest everything is laid on.
+				// The second library's T pose is the rest everything is laid on. The mannequin takes it bone for bone.
+				// Another body (a MetaHuman stands with its arms down) keeps its own bones and is bent into it: each
+				// limb bone is turned until it points at its next joint the way the mannequin's does.
 				const auto& Theirs=T->Seq->GetSkeleton()->GetReferenceSkeleton();
 				for(int I=0;I<N;I++)
 				{
 					B.Parent.Add(Ref.GetParentIndex(I));
 					const int Src=T->From[I];
 					FTransform Local=Ref.GetRefBonePose()[I];
-					if(Src>=0)T->Seq->GetBoneTransform(Local,FSkeletonPoseBoneIndex(Src),FAnimExtractContext{0.},false);
+					if(Src>=0&&Own)T->Seq->GetBoneTransform(Local,FSkeletonPoseBoneIndex(Src),FAnimExtractContext{0.},false);
 					B.RestLocal.Add(Local);
 					B.RestCS.Add(B.Parent[I]<0?Local:Local*B.RestCS[B.Parent[I]]);
+					const FString Name=Ref.GetBoneName(I).ToString();
+					if(Own||Src<0||B.Parent[I]<0||Name=="pelvis"||Name.StartsWith("spine"))continue;
+					// The next joint: a bone both rigs have, hanging from this one in both. A hand points along its middle finger.
+					int Next=-1;
+					for(int J=I+1;J<N&&(Next<0||!Ref.GetBoneName(Next).ToString().StartsWith("middle"));J++)
+					{
+						const int Kin=T->From[J];
+						if(Kin<0||Theirs.GetParentIndex(Kin)!=Src)continue;
+						int Up=Ref.GetParentIndex(J);
+						while(Up>=0&&T->From[Up]<0)Up=Ref.GetParentIndex(Up);
+						if(Up==I&&(Next<0||Ref.GetBoneName(J).ToString().StartsWith("middle")))Next=J;
+					}
+					if(Next<0)continue;
+					FTransform Reach=Ref.GetRefBonePose()[Next];
+					for(int Up=Ref.GetParentIndex(Next);Up!=I;Up=Ref.GetParentIndex(Up))Reach=Reach*Ref.GetRefBonePose()[Up];
+					const FVector Mine=(Reach*B.RestCS[I]).GetLocation()-B.RestCS[I].GetLocation(),Want=World[T->From[Next]].GetLocation()-World[Src].GetLocation();
+					if(Mine.IsNearlyZero(.01)||Want.IsNearlyZero(.01))continue;
+					B.RestCS[I].SetRotation((FQuat::FindBetweenVectors(Mine,Want)*B.RestCS[I].GetRotation()).GetNormalized());
+					B.RestLocal[I]=B.RestCS[I].GetRelativeTransform(B.RestCS[B.Parent[I]]);
+				}
+				if(const int Hips=Ref.FindBoneIndex("pelvis"),Nape=Ref.FindBoneIndex("neck_01");!Own&&Hips>=0&&Nape>=0&&T->From[Hips]>=0&&T->From[Nape]>=0)
+				{
+					B.Tall=B.RestCS[Hips].GetLocation().Z/FMath::Max(1.,World[T->From[Hips]].GetLocation().Z);
+					Lift=World[T->From[Nape]].GetLocation().Z-B.RestCS[Nape].GetLocation().Z;
 				}
 			}
 		}
@@ -153,22 +188,53 @@ void UGenesisSession::MakeBody()
 		const FTransform Grip(FRotationMatrix::MakeFromXZ(Along,FVector(0,1,0)).ToQuat(),At+Along*.7f-FVector(0,0,3));
 		B.HandInGrip[Side]=B.RestCS[Hand].GetRelativeTransform(Grip);
 	}
-	// A closed and a loose hand, taken from the clips: the tightest fist either library holds, and the idle's fingers.
+	// The chopping clip has the same tight curl as a punch. Open the base joints
+	// around the handle, especially the shorter little finger. All angles are
+	// about the shaft in hand space, converted to each joint's parent frame.
 	Sample(B,B.Clips["Idle_Loop"],0,B.Loose);
-	B.Fist=B.Loose;
+	B.Knuckles=B.Fist=B.Loose;
+	const FGXClip* Hold=B.Clips.Find("Punch_Jab");
+	if(!Hold)Hold=B.Clips.Find("Sword_Idle");
+	if(!Hold)Hold=B.Clips.Find("TreeChopping_Loop");
+	if(Hold)
+	{
+		FGXPose Closed;
+		Sample(B,*Hold,0,Closed);
+		B.Knuckles=Closed;
+		for(int Side=0;Side<2;Side++)
+		{
+			for(int I:B.Digits[Side])B.Fist[I]=Closed[I];
+			const FVector Axis=B.HandInGrip[Side].InverseTransformVectorNoScale(FVector::UpVector);
+			const int Hand=B.Arm[Side][2];
+			auto OpenJoint=[&](const TCHAR* Finger,double Angle)
+			{
+				const int I=Bone(*FString::Printf(TEXT("%s_01_%s"),Finger,Side?TEXT("l"):TEXT("r")));
+				if(I<0)return;
+				// A MetaHuman finger hangs from a bone in the palm, not from the hand itself.
+				const bool Palm=B.Parent[I]!=Hand;
+				if(Palm&&B.Parent[B.Parent[I]]!=Hand)return;
+				const FQuat Turn(Palm?B.RestLocal[B.Parent[I]].GetRotation().UnrotateVector(Axis):Axis,FMath::DegreesToRadians(Side?-Angle:Angle));
+				B.Fist[I].SetRotation((Turn*Closed[I].GetRotation()).GetNormalized());
+			};
+			OpenJoint(TEXT("index"),8);
+			OpenJoint(TEXT("middle"),7);
+			OpenJoint(TEXT("ring"),12);
+			OpenJoint(TEXT("pinky"),23);
+		}
+	}
+	// The wider pick handle needs extra clearance at the second knuckle.
+	B.WideGrip=B.Fist;
 	for(int Side=0;Side<2;Side++)
 	{
-		float Best=1e9f;
-		const int Tip=Bone(Side?TEXT("middle_03_l"):TEXT("middle_03_r")),Hand=B.Arm[Side][2];
-		for(const TCHAR* Name:{TEXT("Punch_Jab"),TEXT("Punch_Cross"),TEXT("Sword_Idle"),TEXT("TreeChopping_Loop")})
-			if(auto* K=B.Clips.Find(Name))for(int Step=0;Step<5;Step++)
-			{
-				FGXPose P;Sample(B,*K,K->Length*Step/5,P);
-				FTransform T=P[Tip];
-				for(int Up=B.Parent[Tip];Up!=Hand&&Up>=0;Up=B.Parent[Up])T=T*P[Up];
-				if(const float Far=T.GetLocation().Size();Far<Best){Best=Far;for(int I:B.Digits[Side])B.Fist[I]=P[I];}
-			}
-		UE_LOG(LogTemp,Display,TEXT("WW body: %s fist, fingertip %.1f cm from the wrist"),Side?TEXT("left"):TEXT("right"),Best);
+		const FVector Axis=B.HandInGrip[Side].InverseTransformVectorNoScale(FVector::UpVector);
+		for(const TCHAR* Finger:{TEXT("index"),TEXT("middle"),TEXT("ring"),TEXT("pinky")})
+		{
+			const int I=Bone(*FString::Printf(TEXT("%s_02_%s"),Finger,Side?TEXT("l"):TEXT("r")));
+			if(I<0||B.Parent[I]<0)continue;
+			const FQuat Base=B.Fist[B.Parent[I]].GetRotation();
+			const FQuat Turn(Base.UnrotateVector(Axis),FMath::DegreesToRadians(Side?-14.:14.));
+			B.WideGrip[I].SetRotation((Turn*B.Fist[I].GetRotation()).GetNormalized());
+		}
 	}
 	Body=NewObject<UPoseableMeshComponent>(C);
 	Body->SetupAttachment(C->GetCapsuleComponent());
@@ -179,7 +245,7 @@ void UGenesisSession::MakeBody()
 	Body->SetCastShadow(false);
 	Body->SetFirstPersonPrimitiveType(EFirstPersonPrimitiveType::FirstPerson);
 	// The mannequin faces +Y and stands on its origin; the hips sit a little behind the eyes, or the chest fills the view.
-	Body->SetRelativeLocationAndRotation(FVector(-24,0,-C->GetCapsuleComponent()->GetScaledCapsuleHalfHeight()),FRotator(0,-90,0));
+	Body->SetRelativeLocationAndRotation(FVector(-24,0,Lift-C->GetCapsuleComponent()->GetScaledCapsuleHalfHeight()),FRotator(0,-90,0));
 	Body->SetVisibility(false);
 	Body->RegisterComponent();
 	// The mannequin comes in training yellow and pink. It wears the work suit's dark hide instead, the joints a shade lighter.
@@ -190,14 +256,33 @@ void UGenesisSession::MakeBody()
 			Suit->SetVectorParameterValue("Tint",I?FLinearColor(.1f,.1f,.11f):FLinearColor(.06f,.065f,.07f));
 			Body->SetMaterial(I,Suit);
 		}
+	if(!Own)Body->HideBoneByName("head",PBO_None); // the eyes are inside it
+	if(Wear)
+	{
+		// The clothes follow the body bone for bone, by name.
+		auto* Suit=NewObject<USkeletalMeshComponent>(C);
+		Suit->SetupAttachment(Body);
+		Suit->SetSkeletalMeshAsset(Wear);
+		Suit->SetLeaderPoseComponent(Body);
+		Suit->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		Suit->SetGenerateOverlapEvents(false);
+		Suit->SetOnlyOwnerSee(true);
+		Suit->SetCastShadow(false);
+		Suit->SetFirstPersonPrimitiveType(EFirstPersonPrimitiveType::FirstPerson);
+		Suit->SetVisibility(false);
+		Suit->RegisterComponent();
+	}
 	B.Pose=B.RestLocal;
-	UE_LOG(LogTemp,Display,TEXT("WW body: ready, %d bones, %d clips"),N,B.Clips.Num());
+	int Bound=0;
+	for(int I=0;I<N;I++)Bound+=B.Clips["Idle_Loop"].From[I]>=0;
+	const FVector HandR=B.RestCS[B.Arm[0][2]].GetLocation(),HandL=B.RestCS[B.Arm[1][2]].GetLocation();
+	UE_LOG(LogTemp,Display,TEXT("WW body: ready, %s%s, %d bones (%d driven), %d clips, hips x%.2f, lift %.1f, T pose hands %s | %s"),*Skin->GetName(),Wear?TEXT(" + outfit"):TEXT(""),N,Bound,B.Clips.Num(),B.Tall,Lift,*HandR.ToCompactString(),*HandL.ToCompactString());
 }
 
 void UGenesisSession::PoseBody(float Dt,const FTransform* Grip,const bool* Shown,bool Seen)
 {
 	auto& B=*Rig;
-	if(Body->IsVisible()!=Seen)Body->SetVisibility(Seen);
+	if(Body->IsVisible()!=Seen)Body->SetVisibility(Seen,true);
 	if(!Seen)return;
 	auto* M=C->GetCharacterMovement();
 	const float V=C->GetVelocity().Size2D();
@@ -255,7 +340,12 @@ void UGenesisSession::PoseBody(float Dt,const FTransform* Grip,const bool* Shown
 	if(Ease(B.Act,Working,12)>0)
 	{
 		const float Done=Working?1-Action/ActionLength:1;
-		if(B.Doing=="Chop")
+		if(B.Doing=="Punch")
+		{
+			const FName Hit=JabLeft?"Punch_Jab":"Punch_Cross";
+			if(auto* K=Clip(Hit))Lay(Hit,Done*K->Length,B.Act,true);
+		}
+		else if(B.Doing=="Chop")
 		{
 			// The clip strikes at about a quarter of its loop; the tool here strikes at 57 % of the action.
 			if(auto* K=Clip("TreeChopping_Loop"))Lay("TreeChopping_Loop",FMath::Frac(Done<.57f?FMath::Lerp(.7f,1.27f,Done/.57f):FMath::Lerp(.27f,.7f,(Done-.57f)/.43f))*K->Length,B.Act,true);
@@ -267,7 +357,10 @@ void UGenesisSession::PoseBody(float Dt,const FTransform* Grip,const bool* Shown
 		}
 	}
 	// Fingers: loose at rest, closed round a tool or into a running fist.
-	for(int Side=0;Side<2;Side++)for(int I:B.Digits[Side])P[I].SetRotation(FQuat::Slerp(B.Loose[I].GetRotation(),B.Fist[I].GetRotation(),Curl[Side]));
+	const bool UsePick=S->Held=="Pick"&&C->ToolMesh->IsVisible();
+	const FGXPose& Closed=Pending=="Punch"?B.Knuckles:UsePick?B.WideGrip:B.Fist;
+	for(int Side=0;Side<2;Side++)for(int I:B.Digits[Side])
+		P[I].SetRotation(FQuat::Slerp(B.Loose[I].GetRotation(),Closed[I].GetRotation(),Curl[Side]));
 	// The arms: shoulder, elbow and wrist solved to the grip in front of the camera.
 	TArray<FTransform> World;World.SetNum(P.Num());
 	for(int I=0;I<P.Num();I++)World[I]=B.Parent[I]<0?P[I]:P[I]*World[B.Parent[I]];
@@ -277,21 +370,122 @@ void UGenesisSession::PoseBody(float Dt,const FTransform* Grip,const bool* Shown
 		const int *J=B.Arm[Side],Clavicle=B.Parent[J[0]];
 		if(!Shown[Side]){P[J[0]].SetScale3D(FVector(.001));continue;} // an arm out of use is not drawn
 		P[J[0]].SetScale3D(FVector(1));
-		const FTransform Hand=B.HandInGrip[Side]*(Grip[Side]*View);
+		// The centre of the curled fingers sits forward of the relaxed palm.
+		FTransform Palm=B.HandInGrip[Side];
+		const FVector Centre=UsePick?FVector(1.65,Side?-.30:.30,-.85):FVector(1.85,0,-.85);
+		Palm.AddToTranslation(-Centre*Curl[Side]);
+		const FTransform Hand=Palm*(Grip[Side]*View);
 		FTransform Root=World[J[0]],Joint=World[J[1]],End=World[J[2]];
-		// The elbow bends down, out and a little back. (The body faces +Y; its right is -X.)
-		const FVector Pole=Root.GetLocation()+FVector(Side?32:-32,-12,-42);
-		AnimationCore::SolveTwoBoneIK(Root,Joint,End,Pole,Hand.GetLocation(),true,1.,1.3);
+		// The elbow pole follows the camera so pitching down keeps the elbows out of view.
+		// Follow long reaches with the shoulder before the elbow locks. Stretching
+		// the arm used to leave the wrist behind the tool at the end of a strike.
+		const FVector ToHand=Hand.GetLocation()-Root.GetLocation();
+		const double ReachLimit=.96*((Joint.GetLocation()-Root.GetLocation()).Size()+
+			(End.GetLocation()-Joint.GetLocation()).Size());
+		if(ToHand.Size()>ReachLimit)
+		{
+			const FVector Follow=ToHand-ToHand.GetSafeNormal()*ReachLimit;
+			Root.AddToTranslation(Follow);
+			Joint.AddToTranslation(Follow);
+			End.AddToTranslation(Follow);
+		}
+		const FVector Pole=View.TransformPosition(FVector(0,Side?-20:20,-70)); // under the shoulder: out at 47 the forearms came in sideways
+		AnimationCore::SolveTwoBoneIK(Root,Joint,End,Pole,Hand.GetLocation(),false,1.,1.);
 		End.SetRotation(Hand.GetRotation());
 		// A hand turned far round its forearm wrung the wrist flat. The forearm takes most of that turn, as a real one does.
 		FQuat Swing,Twist;
-		(End.GetRotation()*(B.RestCS[J[2]].GetRotation()*B.RestCS[J[1]].GetRotation().Inverse()*Joint.GetRotation()).Inverse()).ToSwingTwist((End.GetLocation()-Joint.GetLocation()).GetSafeNormal(),Swing,Twist);
+		const FQuat Straight=Joint.GetRotation()*B.RestLocal[J[2]].GetRotation(); // the hand in line with the forearm
+		(End.GetRotation()*Straight.Inverse()).ToSwingTwist((End.GetLocation()-Joint.GetLocation()).GetSafeNormal(),Swing,Twist);
+		// A wrist folds about forty degrees before it looks broken. Past that the hand stops and the grip gives a little.
+		if(Swing.W<0)Swing=FQuat(-Swing.X,-Swing.Y,-Swing.Z,-Swing.W);
+		if(Swing.GetAngle()>.68f)End.SetRotation(FQuat(Swing.GetRotationAxis(),.68f)*Twist*Straight);
 		Joint.SetRotation(FQuat::Slerp(FQuat::Identity,Twist,.65f)*Joint.GetRotation());
 		P[J[0]]=Root.GetRelativeTransform(World[Clavicle]);
 		P[J[1]]=Joint.GetRelativeTransform(Root);
 		P[J[2]]=End.GetRelativeTransform(Joint);
 	}
+	// A jump tucks the body, a landing folds it forward and down. The eyes go with the neck, or the chest swallows the view.
+	FVector Sunk=FVector::ZeroVector;
+	if(B.Neck>=0&&(!Landed||B.Fell))
+	{
+		FTransform At=P[B.Neck];
+		for(int Up=B.Parent[B.Neck];Up>=0;Up=B.Parent[Up])At=At*P[Up];
+		const FVector Off=At.GetLocation()-B.RestCS[B.Neck].GetLocation(); // the body faces +Y
+		Sunk=FVector(FMath::Clamp(Off.Y*1.25,0.,60.),0,FMath::Clamp(-Off.Z,0.,80.)); // a little ahead of the neck: the collar stays behind the eyes
+	}
+	C->BodyDrop=FMath::VInterpTo(C->BodyDrop,Sunk,Dt,14);
 	if(B.Neck>=0)P[B.Neck].SetScale3D(FVector(.001)); // the camera is the head
 	for(int I=0;I<P.Num()&&I<Body->BoneSpaceTransforms.Num();I++)Body->BoneSpaceTransforms[I]=P[I];
 	Body->MarkRefreshTransformDirty();
+}
+
+#if WITH_EDITOR
+#include "ChaosClothAsset/ClothAssetBase.h"
+#include "Landscape.h"
+#include "LandscapeInfo.h"
+#include "LandscapeSubsystem.h"
+#include "LandscapeEditTypes.h"
+#endif
+bool UGenesisSession::ExportOutfit(UObject* Outfit, USkeletalMesh* Mesh, USkeleton* Skeleton)
+{
+#if WITH_EDITOR
+	const auto* Cloth = Cast<UChaosClothAssetBase>(Outfit);
+	if (!Mesh || (!Mesh->GetRefSkeleton().GetNum() && !(Cloth && Cloth->ExportToSkeletalMesh(*Mesh)))) return false;
+	if (Skeleton) Mesh->SetSkeleton(Skeleton);
+	return true;
+#else
+	return false;
+#endif
+}
+bool UGenesisSession::MakeLandscape(AActor* Context, UMaterialInterface* Material, int32 Components, float Rough, float Hills, const TArray<FVector4>& Shapes)
+{
+#if WITH_EDITOR
+	UWorld* World = Context ? Context->GetWorld() : nullptr;
+	if (!World || Components < 1) return false;
+	// As the editor's own New Landscape does it: two sections of 63 quads a side per piece, one metre a quad. A height
+	// of 32768 is the actor's own, and 128 steps make a metre. The ground rolls a little: a swell every sixty metres,
+	// a lesser one every fourteen, a ripple every three, together never more than Rough cm from level. Past 150 m from
+	// the middle, where the camp is, it also rises and falls by up to Hills cm over a few hundred metres. Shapes are
+	// hand-set rises and pits: X, Y of the middle and Z the reach in cm, W the height in cm (a pit below zero); flat
+	// across the inner six tenths, then eased out to the rim.
+	const int32 Quads = Components * 126, Size = Quads + 1;
+	TMap<FGuid, TArray<uint16>> Heights;
+	TArray<uint16>& H = Heights.Add(FGuid());
+	H.SetNumUninitialized(Size * Size);
+	for (int32 Y = 0; Y < Size; Y++)
+		for (int32 X = 0; X < Size; X++)
+		{
+			const FVector2D P(X + 31.7, Y + 12.3);
+			const float Lay = .7f * FMath::PerlinNoise2D(P / 60.) + .23f * FMath::PerlinNoise2D(P / 14.) + .07f * FMath::PerlinNoise2D(P / 3.);
+			const FVector2D At((X - Quads / 2) * 100., (Y - Quads / 2) * 100.);
+			float Up = Lay * Rough + Hills * (.75f * FMath::PerlinNoise2D(P / 230.) + .25f * FMath::PerlinNoise2D(P / 90.)) * FMath::SmoothStep(15000., 38000., At.Size());
+			for (const FVector4& S : Shapes)
+				Up += float(S.W) * (1 - FMath::SmoothStep(.6, 1., FVector2D::Distance(At, FVector2D(S.X, S.Y)) / FMath::Max(1., S.Z)));
+			H[Y * Size + X] = uint16(FMath::Clamp(32768 + FMath::RoundToInt(Up * 1.28f), 0, 65535));
+		}
+	TMap<FGuid, TArray<FLandscapeImportLayerInfo>> Paint;
+	Paint.Add(FGuid());
+	ALandscape* Land = World->SpawnActor<ALandscape>(FVector(-50. * Quads, -50. * Quads, 0), FRotator::ZeroRotator);
+	if (!Land) return false;
+	Land->LandscapeMaterial = Material;
+	Land->SetActorRelativeScale3D(FVector(100, 100, 100));
+	Land->Import(FGuid::NewGuid(), 0, 0, Size - 1, Size - 1, 2, 63, Heights, nullptr, Paint, ELandscapeImportAlphamapType::Additive, TArrayView<const FLandscapeLayer>());
+	if (ULandscapeInfo* Info = Land->GetLandscapeInfo()) Info->UpdateLayerInfoMap(Land);
+	Land->SetActorLabel(TEXT("Landscape"));
+	return true;
+#else
+	return false;
+#endif
+}
+bool UGenesisSession::BakeLandscape(AActor* Context)
+{
+#if WITH_EDITOR
+	auto* Lands = Context && Context->GetWorld() ? Context->GetWorld()->GetSubsystem<ULandscapeSubsystem>() : nullptr;
+	if (!Lands) return false;
+	Lands->BuildGrassMaps(UE::Landscape::EBuildFlags::None);
+	Lands->BuildPhysicalMaterial(UE::Landscape::EBuildFlags::None);
+	return true;
+#else
+	return false;
+#endif
 }

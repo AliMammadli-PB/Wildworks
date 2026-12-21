@@ -132,6 +132,7 @@ static const FWWTextRow TextRows[] = {
 	{ TEXT("Field of view"), TEXT("Baxış bucağı"), TEXT("Görüş açısı") },
 	{ TEXT("Head bob"), TEXT("Baş yırğalanması"), TEXT("Kafa sallanması") },
 	{ TEXT("Volume"), TEXT("Səs"), TEXT("Ses") },
+	{ TEXT("Music"), TEXT("Musiqi"), TEXT("Müzik") },
 	{ TEXT("Quit to desktop"), TEXT("Oyundan çıx"), TEXT("Oyundan çık") },
 	{ TEXT("press right arrow"), TEXT("sağ oxu bas"), TEXT("sağ oka bas") },
 	// Story: objectives and the notes that come with them

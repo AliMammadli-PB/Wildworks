@@ -273,8 +273,10 @@ const TArray<FWWSettingRow>& WWSettingRows()
 	Add(TEXT("Head bob"), [S] { return OnOff(S()->bHeadBob); }, [S, Saved](int32) { S()->bHeadBob = !S()->bHeadBob; Saved(); });
 	Add(TEXT("Volume"), [S] { return FString::Printf(TEXT("%d %%"), FMath::RoundToInt(S()->MasterVolume * 100.f)); },
 		[S, Saved](int32 D) { S()->MasterVolume = FMath::Clamp(S()->MasterVolume + D * 0.1f, 0.f, 1.f); FApp::SetVolumeMultiplier(S()->MasterVolume); Saved(); });
+	Add(TEXT("Music"), [S] { return FString::Printf(TEXT("%d %%"), FMath::RoundToInt(S()->MusicVolume * 100.f)); },
+		[S, Saved](int32 D) { S()->MusicVolume = FMath::Clamp(S()->MusicVolume + D * 0.1f, 0.f, 1.f); Saved(); });
 	Add(TEXT("Main menu"), [] { return WWT(TEXT("press right arrow")); },
-		[](int32 D) { if (D > 0 && GWorld) UGameplayStatics::OpenLevel(GWorld, FName(*UWorld::RemovePIEPrefix(GWorld->GetOutermost()->GetName())), true, TEXT("game=/Script/Wildworks.WWGameMode")); });
+		[](int32 D) { if (D > 0 && GWorld) UGameplayStatics::OpenLevel(GWorld, FName(TEXT("/Game/Maps/AnimQA")), true, TEXT("game=/Script/Wildworks.WWGameMode")); });
 	Add(TEXT("Quit to desktop"), [] { return WWT(TEXT("press right arrow")); }, [](int32 D) { if (D > 0) FPlatformMisc::RequestExit(false); });
 	// Ranges: the menu draws these as a bar that the mouse drags. Set applies at once; the menu saves when the drag ends.
 	auto Range = [](const TCHAR* L, TFunction<float()> G, TFunction<void(float)> P)
@@ -288,5 +290,6 @@ const TArray<FWWSettingRow>& WWSettingRows()
 	Range(TEXT("Mouse sensitivity"), [S] { return (S()->MouseSensitivity - 0.01f) / 0.29f; }, [S](float F) { S()->MouseSensitivity = 0.01f + 0.29f * F; });
 	Range(TEXT("Field of view"), [S] { return (S()->FieldOfView - 60.f) / 60.f; }, [S](float F) { S()->FieldOfView = FMath::RoundToFloat(60.f + 60.f * F); });
 	Range(TEXT("Volume"), [S] { return S()->MasterVolume; }, [S](float F) { S()->MasterVolume = FMath::RoundToFloat(F * 20.f) / 20.f; FApp::SetVolumeMultiplier(S()->MasterVolume); });
+	Range(TEXT("Music"), [S] { return S()->MusicVolume; }, [S](float F) { S()->MusicVolume = FMath::RoundToFloat(F * 20.f) / 20.f; });
 	return Rows;
 }

@@ -15,10 +15,13 @@
 namespace
 {
 	struct FGXMap { const TCHAR *Level, *Slot, *Az, *En, *Tr, *AzNote, *EnNote, *TrNote; };
-	// Level is a full package path. One map for now; the card layout still takes two.
+	// Level is a full package path. The card layout takes two. One map for now: the plain the owner lays out in the editor.
 	const FGXMap Maps[] = {
+		// Keep menu order in sync with the save slots and thumbnails.
 		{ TEXT("/Game/Levels/ElectricDreams_Env"), TEXT("Genesis_Dreams"), TEXT("Meşə"), TEXT("Forest"), TEXT("Orman"),
-			TEXT("Sıx tropik meşə, qayalıqlar, çay və mağara. Dörd kvadrat kilometr."), TEXT("Dense rainforest, cliffs, a river and a cave. Four square kilometres."), TEXT("Sık yağmur ormanı, kayalıklar, nehir ve mağara. Dört kilometrekare.") },
+			TEXT("Sıx meşə, qayalar və dərə: oyunun ilk xəritəsi."), TEXT("Dense forest, rock and a river: the game's first map."), TEXT("Sık orman, kayalar ve dere: oyunun ilk haritası.") },
+  { TEXT("/Game/Maps/FirVale"), TEXT("Genesis_FirVale"), TEXT("Küknar dərəsi"), TEXT("Fir Vale"), TEXT("Köknar Vadisi"),
+   TEXT("Açıq düşərgə, küknarlı yamaclar və üç yataq."), TEXT("An open camp, fir groves and three deposits."), TEXT("Açık kamp, köknar yamaçları ve üç maden yatağı.") },
 	};
 	enum { Continue, NewGame, LoadGame, Settings, Quit };
 	// Layout, in 1080-high units. Shared by drawing and clicking.
@@ -41,8 +44,8 @@ TArray<int32> UGenesisSession::TitleRows() const
 void UGenesisSession::Play(int32 Index, bool Fresh)
 {
 	C->Sound(C->UiSelect, .7f);
-	// The title screen already stands in the loaded map with the save applied, so starting needs no second load (two
-	// minutes on Electric Dreams). Only a new game over an existing save reloads, to get a clean world.
+	// The title screen stands in the small test map (GameDefaultMap), so the menu is up in seconds and the two-minute
+	// Electric Dreams load happens once, after the choice. Started straight in a play map, no second load is needed.
 	const bool bHere = UWorld::RemovePIEPrefix(C->GetWorld()->GetOutermost()->GetName()) == Maps[Index].Level;
 	if (bHere && (!Fresh || !SaveInfo.IsValidIndex(Index) || SaveInfo[Index].IsEmpty()))
 	{
@@ -125,6 +128,11 @@ void UGenesisSession::DrawTitle(AWWHUD& H, float W, float K)
 	using namespace GXC;
 	auto Box = [&](float X, float Y, float Width, float Height, FLinearColor Color) { H.DrawRect(Color, X * K, Y * K, Width * K, Height * K); };
 	auto Print = [&](const FString& V, float X, float Y, FLinearColor Color, float Size = 1.f) { H.Text(V, X, Y, Color, Size); };
+	if (Forest && !C->GetWorld()->GetMapName().EndsWith(TEXT("ElectricDreams_Env"))) // the small title map is nothing to look at
+	{
+		const float Scale = FMath::Max(W / 1672.f, 1080.f / 941.f);
+		H.DrawTexture(Forest, (W - 1672 * Scale) * K / 2, (1080 - 941 * Scale) * K / 2, 1672 * Scale * K, 941 * Scale * K, 0, 0, 1, 1);
+	}
 	Box(620, 0, W - 620, 1080, FLinearColor(0, .008, .012, Title == 1 ? .2f : .62f));
 	Box(0, 0, 620, 1080, Ink);
 	Box(620, 0, 3, 1080, Copper);

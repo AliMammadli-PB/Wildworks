@@ -12,6 +12,13 @@ class AWWResourceNode;
 class AWWStation;
 class AWWMachine;
 
+USTRUCT()
+struct FWWSoundSet
+{
+	GENERATED_BODY()
+	UPROPERTY() TArray<TObjectPtr<USoundBase>> List;
+};
+
 UCLASS()
 class WILDWORKS_API AWWCharacter : public ACharacter
 {
@@ -45,6 +52,7 @@ public:
 	void StartSlide();
 	/** Jumps chained by holding Space; each one adds speed. */
 	int32 Hops = 0;
+	static constexpr int32 MaxHops = 12;
 	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
 
 	EWWTool Tool = EWWTool::Axe;
@@ -106,6 +114,8 @@ private:
 	UFUNCTION(Server, Reliable) void ServerUseStation(AWWStation* Station, int32 Index);
 	UFUNCTION(Server, Reliable) void ServerSpeed(float MaxSpeed);
 	void ApplySpeed();
+	bool SurfaceSound(const FHitResult& Floor,float Volume,int32 Gait=0);
+	int32 Greenery();
 	void JumpKey(bool bDown);
 	UFUNCTION(Server, Reliable) void ServerCraft(int32 Recipe);
 	UFUNCTION(Server, Reliable) void ServerUseMachine(AWWMachine* Machine, int32 Index);
@@ -124,7 +134,14 @@ private:
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> Ghost;
 	UPROPERTY() TObjectPtr<UStaticMesh> AxeMesh;
 	UPROPERTY() TObjectPtr<UStaticMesh> PickaxeMesh;
-	UPROPERTY() TArray<TObjectPtr<USoundBase>> StepSounds;
+	UPROPERTY() TArray<TObjectPtr<USoundBase>> ForgeSounds;
+ UPROPERTY() TArray<TObjectPtr<USoundBase>> WaterSteps;
+ UPROPERTY() TArray<TObjectPtr<USoundBase>> StoneSteps;
+ UPROPERTY() TArray<TObjectPtr<USoundBase>> StepSounds;
+	UPROPERTY() TMap<FName, FWWSoundSet> Steps; // "grass_walk", "mud_run", "rock_jump", ..., "brush"
+	TArray<TWeakObjectPtr<class UInstancedStaticMeshComponent>> Trees, Plants; // painted foliage, found on the first step
+	float BrushLook = 0.f, BrushRun = 0.f;
+	bool bPlantsFound = false, bInPlants = false;
 	UPROPERTY() TArray<TObjectPtr<USoundBase>> SwishSounds;
 	UPROPERTY() TArray<TObjectPtr<USoundBase>> RunSounds;
 	UPROPERTY() TArray<TObjectPtr<USoundBase>> LandSounds;
@@ -149,6 +166,7 @@ private:
 	bool bStruck = false;   // this swing already landed
 	float Stride = 0.f;     // walk cycle phase, radians
 	float Dip = 0.f;        // camera drop after landing, cm, springs back to 0
+	FVector BodyDrop = FVector::ZeroVector; // how far the body's own neck has gone forward (X) and down (Z) in a landing: the eyes go with it
 	float Crouch = 0.f;     // camera drop while sliding or ducked, cm
 	bool bDuck = false;     // C held at a walk: ducked
 	FVector2D Sway = FVector2D::ZeroVector; // tool lag behind the mouse

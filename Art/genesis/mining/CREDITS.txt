@@ -1,0 +1,4 @@
+SCI-FI Hammer by Qubzy https://poly.pizza/m/MsNEnPrE69
+Creative Commons Attribution https://creativecommons.org/licenses/by/4.0/
+Adapted grip origin, scale, axes and material names for Wildworks.
+Head proportions and material colors adjusted.

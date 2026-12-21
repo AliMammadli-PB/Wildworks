@@ -528,10 +528,8 @@ void UGenesisSession::Populate()
 		}
 		if (S->Cut.ContainsByPredicate([&](FVector P){return P.Equals(A->GetActorLocation(),1);}))
 		{
-			A->bSpent=true;
+			A->StayFelled();
 			A->SetActorEnableCollision(false);
-			if (A->SpentMesh) A->Mesh->SetStaticMesh(A->SpentMesh);
-			else A->SetActorHiddenInGame(true);
 		}
 	}
 	FVector At(0,0,-2000000);

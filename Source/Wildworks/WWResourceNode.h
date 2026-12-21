@@ -19,6 +19,8 @@ public:
 	bool Carved() const {return CutWay.B > 0.f;}
 	/** The blade is worked loose after a blow: wood lets go of it with a small dry creak. Local, heard by the one who struck. */
 	void Released();
+	/** Felled in an earlier sitting: a stump at once, without the fall. */
+	void StayFelled() {bSpent = true; if (HasActorBegunPlay()) ShowSpent();}
 	AWWResourceNode();
 
 	/** Server only. One hit, struck from From. Returns false if the tool is wrong or the node is spent. */

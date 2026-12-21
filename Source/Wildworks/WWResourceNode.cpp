@@ -67,6 +67,7 @@ void AWWResourceNode::BeginPlay()
 	BranchSounds = WWLoadSounds(TEXT("chop_branch"), 3);
 	FallSounds = WWLoadSounds(TEXT("chop_thud"), 1);
 	LeafSounds = WWLoadSounds(TEXT("nox_brush"), 9);
+	if (bSpent) ShowSpent(); // felled before it began (StayFelled)
 }
 
 bool AWWResourceNode::Hit(UWWInventoryComponent* Harvester, EWWTool Tool, FVector From, FVector At)

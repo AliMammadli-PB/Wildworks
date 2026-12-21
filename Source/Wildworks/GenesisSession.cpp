@@ -106,6 +106,10 @@ void UGenesisSession::Color(UStaticMeshComponent* M,FLinearColor Tint)
 	MID->SetVectorParameterValue("Color",Tint);
 	M->SetMaterial(0,MID);
 }
+void UGenesisSession::SkipUnits(FCollisionQueryParams& Q) const
+{
+	for (const auto& V:Bodies) for (const auto& A:{V.Body,V.Part,V.Light}) if (A.IsValid()) Q.AddIgnoredActor(A.Get());
+}
 FVector UGenesisSession::Land(FVector P) const
 {
 	FHitResult Hit;
@@ -114,7 +118,8 @@ FVector UGenesisSession::Land(FVector P) const
 	if (Ground) return Ground->LineTraceComponent(Hit,P+D,P-D,Q)?Hit.ImpactPoint:FVector(P.X,P.Y,-20000);
 	// No terrain mesh: whatever solid thing lies under the point, looked for from 15 m above the camp's height so that
 	// a point under a cliff overhang still lands on the ground and not on the cliff top. A miss is far below any map.
-	Q.AddIgnoredActor(C);
+	// What the player built is left out, or after a reload the things under a house would lie on its roof.
+	Q.AddIgnoredActor(C); SkipUnits(Q);
 	return C->GetWorld()->LineTraceSingleByChannel(Hit,FVector(P.X,P.Y,Origin.Z+1500),FVector(P.X,P.Y,Origin.Z-6000),ECC_WorldStatic,Q)?Hit.ImpactPoint:FVector(P.X,P.Y,-2000000);
 }
 void UGenesisSession::Save()
@@ -298,7 +303,7 @@ void UGenesisSession::RefreshTrail()
   Items.RemoveAtSwap(I);
  }
  FCollisionQueryParams Q;
- Q.AddIgnoredActor(C);
+ Q.AddIgnoredActor(C); SkipUnits(Q);
  Q.bTraceComplex=true;
  const FName Types[]={"Stone","Branch","Leaf","Stone"};
  constexpr int Cell=320;

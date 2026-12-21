@@ -208,7 +208,10 @@ void UGenesisSession::DropItem()
 	auto& Bag=C->Inventory->GetStacks();
 	if(!Bag.IsValidIndex(Selected))return;
 	FName K=Bag[Selected].Item;
-	const FVector P=Land(C->GetActorLocation()+C->GetActorForwardVector()*120);
+	FVector P=C->GetActorLocation()+C->GetActorForwardVector()*120;
+	FHitResult Below; FCollisionQueryParams Q; Q.AddIgnoredActor(C); Q.bTraceComplex=true;
+	// From the player's own height, so that indoors it lies on the floor and not on the roof.
+	P=!Ground&&C->GetWorld()->LineTraceSingleByChannel(Below,P,P-FVector(0,0,6000),ECC_WorldStatic,Q)?Below.ImpactPoint:Land(P);
 	if (P.Z<(Ground?-125.:-1000000.)||!C->Inventory->Add(K,-1))return;
 	if(S->Held==K) S->Held=NAME_None;
 	auto& Drop=S->Drops.AddDefaulted_GetRef();

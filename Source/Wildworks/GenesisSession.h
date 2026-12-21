@@ -200,6 +200,7 @@ public:
 	FString Cost(const FGenesisDef& D) const;
 	FString Tr(const TCHAR* Az,const TCHAR* En,const TCHAR* TrText) const;
 	FVector Land(FVector P) const;
+	void SkipUnits(FCollisionQueryParams& Q) const; // what the player built is not ground
 	FGXUnit* Target() const {return S && S->Units.IsValidIndex(Unit)? &S->Units[Unit]:nullptr;}
 	UStaticMesh* Model(FName K);
 	AStaticMeshActor* Spawn(FName K,FVector P,float Heading=0,bool Solid=true);

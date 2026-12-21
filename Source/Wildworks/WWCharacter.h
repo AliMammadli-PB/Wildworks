@@ -1,0 +1,148 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "GameFramework/Character.h"
+#include "WWRules.h"
+#include "WWCharacter.generated.h"
+
+struct FInputActionValue;
+class UInputAction;
+class USoundBase;
+class AWWResourceNode;
+class AWWStation;
+class AWWMachine;
+
+UCLASS()
+class WILDWORKS_API AWWCharacter : public ACharacter
+{
+	GENERATED_BODY()
+
+public:
+	AWWCharacter();
+	friend class UGenesisSession;
+	UPROPERTY(Transient) TObjectPtr<class UGenesisSession> Genesis;
+	void FieldKey(int32 Value);
+	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
+
+	UPROPERTY(VisibleAnywhere) TObjectPtr<class UCameraComponent> Camera;
+	UPROPERTY(VisibleAnywhere) TObjectPtr<UStaticMeshComponent> ToolMesh;
+	/** First-person arms: a second copy of the body, frozen in a grip and carried by the tool. */
+	UPROPERTY(VisibleAnywhere) TObjectPtr<USkeletalMeshComponent> Arms;
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly) TObjectPtr<class UWWInventoryComponent> Inventory;
+
+	/** How far the tool reaches, cm. */
+	UPROPERTY(EditAnywhere, Category = Feel) float Reach = 320.f;
+	UPROPERTY(EditAnywhere, Category = Feel) float SwingSeconds = 0.5f;
+	UPROPERTY(EditAnywhere, Category = Feel) float WalkSpeed = 430.f;
+	UPROPERTY(EditAnywhere, Category = Feel) float SprintSpeed = 720.f;
+
+	/** 0..100. Long falls hurt; it mends by itself after a few quiet seconds. At 0 you wake up at camp. */
+	UPROPERTY(Replicated) float Health = 100.f;
+	/** Always full: running does not tire you. Kept because the breathing and old huds read it. */
+	float Stamina = 100.f;
+	/** Shift + C while running: a slide. Seconds left in it, 0 when on your feet. */
+	float Slide = 0.f;
+	void StartSlide();
+	/** Jumps chained by holding Space; each one adds speed. */
+	int32 Hops = 0;
+	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
+
+	EWWTool Tool = EWWTool::Axe;
+	/** What the crosshair is on right now (local player only); the HUD reads these. */
+	TWeakObjectPtr<AWWResourceNode> TargetNode;
+	TWeakObjectPtr<AWWStation> TargetStation;
+	TWeakObjectPtr<AWWMachine> TargetMachine;
+	/** Pack and hand-crafting panel (Tab). */
+	bool bPack = false;
+	/** Build mode (B): the menu while BuildPick is -1, then placing machine number BuildPick. */
+	bool bBuild = false;
+	int32 BuildPick = -1;
+	/** The spot under the crosshair can take the machine. */
+	bool bCanPlace = false;
+	static bool SupportedSite(UWorld* World, const FVector& Base, float Yaw, UStaticMesh* Model, float Scale);
+	/** Settings menu (Esc): open, and the selected row of WWSettingRows(). */
+	bool bMenu = false;
+	/** Bug report box (F8): open, and the last result to show on the HUD. */
+	bool bReporting = false;
+	FString ReportStatus;
+	float ReportStatusUntil = 0.f;
+	int32 MenuRow = 1;
+
+	virtual void Tick(float Dt) override;
+	virtual void BeginPlay() override;
+	virtual void Landed(const FHitResult& Hit) override;
+	/** Knocks the view down by this many cm; it springs back. A hit, a landing, a tree crashing nearby. */
+	void Jolt(float Cm) { Dip = FMath::Min(Dip + Cm, 22.f); }
+
+protected:
+	virtual void SetupPlayerInputComponent(UInputComponent* Input) override;
+
+private:
+	void Move(const FInputActionValue& V);
+	void Look(const FInputActionValue& V);
+	void Use();
+	void Strike();
+	void SwitchTool();
+	void Option(int32 Index);
+	void Sprint(bool bOn);
+	void ToggleMenu();
+	void TogglePack();
+	void ToggleBuild();
+	void TurnGhost();
+	void OpenReport();
+	void CloseReport();
+	void SendReport(const FString& Text);
+	void MenuNav(int32 Rows, int32 Dir);
+	void Sound(const TArray<TObjectPtr<USoundBase>>& From, float Volume = 1.f);
+	void Footprint(bool bLeft);
+
+	UFUNCTION(Server, Reliable) void ServerHit(AWWResourceNode* Node, EWWTool WithTool);
+	UFUNCTION(Server, Reliable) void ServerUseStation(AWWStation* Station, int32 Index);
+	UFUNCTION(Server, Reliable) void ServerSpeed(float MaxSpeed);
+	void ApplySpeed();
+	void JumpKey(bool bDown);
+	UFUNCTION(Server, Reliable) void ServerCraft(int32 Recipe);
+	UFUNCTION(Server, Reliable) void ServerUseMachine(AWWMachine* Machine, int32 Index);
+	UFUNCTION(Server, Reliable) void ServerBuild(int32 Def, FVector Location, float Yaw);
+
+	// Input is built in code so the game does not depend on hand-made input assets.
+	UPROPERTY() TObjectPtr<class UInputMappingContext> Mapping;
+	UPROPERTY() TObjectPtr<UInputAction> MoveAction;
+	UPROPERTY() TObjectPtr<UInputAction> LookAction;
+	UPROPERTY() TObjectPtr<UInputAction> JumpAction;
+	UPROPERTY() TObjectPtr<UInputAction> UseAction;
+	UPROPERTY() TObjectPtr<UInputAction> ToolAction;
+	UPROPERTY() TObjectPtr<UInputAction> SprintAction;
+	UPROPERTY() TArray<TObjectPtr<UInputAction>> OptionActions; // also holds the menu actions
+	/** Shows where the machine being placed will stand. */
+	UPROPERTY() TObjectPtr<UStaticMeshComponent> Ghost;
+	UPROPERTY() TObjectPtr<UStaticMesh> AxeMesh;
+	UPROPERTY() TObjectPtr<UStaticMesh> PickaxeMesh;
+	UPROPERTY() TArray<TObjectPtr<USoundBase>> StepSounds;
+	UPROPERTY() TArray<TObjectPtr<USoundBase>> SwishSounds;
+	UPROPERTY() TArray<TObjectPtr<USoundBase>> RunSounds;
+	UPROPERTY() TArray<TObjectPtr<USoundBase>> LandSounds;
+	UPROPERTY() TArray<TObjectPtr<USoundBase>> SlideSounds;
+	UPROPERTY() TArray<TObjectPtr<USoundBase>> PickSounds;
+	UPROPERTY() TArray<TObjectPtr<USoundBase>> UiMove;
+	UPROPERTY() TArray<TObjectPtr<USoundBase>> UiSelect;
+	UPROPERTY() TArray<TObjectPtr<USoundBase>> UiBack;
+	UPROPERTY() TObjectPtr<UMaterialInterface> FootprintMaterial;
+
+	TSharedPtr<class SWidget> ReportWidget;
+	float GhostYaw = 0.f;
+	FVector Camp = FVector::ZeroVector; // where a fallen player wakes up
+	float SinceHurt = 0.f;
+	float OnGround = 0.f;   // seconds since the last landing
+	bool bSprint = false;
+	bool bSand = false;     // the desert map: steps sound like sand
+	const TArray<TObjectPtr<USoundBase>>& SandSounds() const { return SandSteps; }
+	UPROPERTY() TArray<TObjectPtr<USoundBase>> SandSteps;
+	bool bJumpHeld = false;
+	float Swing = 0.f;      // seconds left in the current swing
+	bool bStruck = false;   // this swing already landed
+	float Stride = 0.f;     // walk cycle phase, radians
+	float Dip = 0.f;        // camera drop after landing, cm, springs back to 0
+	float Crouch = 0.f;     // camera drop while sliding, cm
+	FVector2D Sway = FVector2D::ZeroVector; // tool lag behind the mouse
+};

@@ -1,0 +1,12 @@
+Binaries/
+Intermediate/
+Saved/
+DerivedDataCache/
+.vscode/
+.idea/
+*.sln
+*.code-workspace
+Art/blender/*.blend1
+Art/polyhaven/
+Art/export/
+Art/audio/*.ogg

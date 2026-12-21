@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+set -euo pipefail
+project=$(dirname "$(dirname "$(realpath "$0")")")
+ue=${UE_ROOT:-$HOME/UnrealEngine/UE_5.9}/Engine
+cd "$project"
+args=(/Game/Maps/Desert -genesis -game -NoSplash -wwlang=1)
+case "${1:-}" in
+ new) args+=(-gxnew);;
+ fps) args+=(-gxfps);;
+ factory) args+=(-gxfactory);;
+ weather) args+=(-gxweather);;
+ "") ;;
+ *) echo "wild [new|fps|factory|weather]" >&2; exit 2;;
+esac
+mkdir -p Saved/Logs
+exec 9>Saved/genesis.lock
+flock -n 9 || { echo "GENESIS artıq açıqdır. Mövcud oyun davam edir."; exit 1; }
+module=Binaries/Linux/libUnrealEditor-Wildworks.so
+if [[ ! -e $module || Wildworks.uproject -nt $module || -n $(find Source -type f -newer "$module" -print -quit) ]]; then
+ "$ue/Build/BatchFiles/Linux/Build.sh" WildworksEditor Linux Development -Project="$project/Wildworks.uproject" -NoHotReload -MaxParallelActions=4 2>&1 | tee Saved/Logs/genesis-compile.log
+fi
+exec "$ue/Binaries/Linux/UnrealEditor" "$project/Wildworks.uproject" "${args[@]}" -abslog="$project/Saved/Logs/Genesis.log"

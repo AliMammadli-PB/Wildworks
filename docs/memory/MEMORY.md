@@ -1,0 +1,3 @@
+- [Wildworks project](wildworks-project.md) — UE5 co-op factory game; plan in WILDWORKS_PLAN.md, started on the CachyOS laptop 2026-12-19, project in Wildworks/
+- [Wildworks site](wildworks-site.md) — playmint.tr/game: download, F8 bug reports, admin panel on the pos server
+- [Wildworks: test locally first](wildworks-test-first.md) — user tests by hand via ~/Desktop/Wildworks-Test.sh; release only when asked

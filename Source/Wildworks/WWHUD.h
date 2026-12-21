@@ -1,0 +1,28 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "GameFramework/HUD.h"
+#include "WWHUD.generated.h"
+
+/** Everything on screen, drawn straight to the canvas: objective, money, inventory, prompts, radio. */
+UCLASS()
+class WILDWORKS_API AWWHUD : public AHUD
+{
+	GENERATED_BODY()
+
+public:
+	virtual void DrawHUD() override;
+
+private:
+	friend class UGenesisSession;
+	void Text(const FString& S, float X, float Y, FLinearColor Color = FLinearColor::White, float Size = 1.f);
+	void Panel(float X, float Y, float W, float H);
+
+	struct FPopup { FString Text; float Until; };
+	TArray<FPopup> Popups;
+	TMap<FName, int32> Seen; // inventory as of last frame, to spot what was gained
+	bool bSeenValid = false;
+	int32 ShownObjective = -1;
+	float RadioUntil = 0.f;
+	float SmoothedFrame = 1.f / 60.f;
+};

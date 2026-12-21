@@ -1,0 +1,236 @@
+#include "GenesisSession.h"
+#include "WWCharacter.h"
+#include "Camera/CameraComponent.h"
+#include "Engine/StaticMesh.h"
+#include "Components/StaticMeshComponent.h"
+#include "Components/SkeletalMeshComponent.h"
+#include "Components/AudioComponent.h"
+#include "Components/InstancedStaticMeshComponent.h"
+#include "Components/ExponentialHeightFogComponent.h"
+#include "GameFramework/CharacterMovementComponent.h"
+#include "Materials/MaterialInstanceDynamic.h"
+#include "Components/PointLightComponent.h"
+#include "Engine/StaticMeshActor.h"
+
+enum GXPart {RightHand,LeftHand,RightSleeve,LeftSleeve,Pack,Inspected,Helmet,Torso,LegR,LegL,ShinR,ShinL,BootR,BootL,ArmR,ArmL,Slot0,Sheet=Slot0+12};
+void UGenesisSession::MakeRig()
+{
+	C->Camera->SetEnableFirstPersonFieldOfView(true);
+	C->Camera->SetFirstPersonFieldOfView(90);
+	C->Camera->SetEnableFirstPersonScale(true);
+	C->Camera->SetFirstPersonScale(.52f);
+	C->Arms->SetVisibility(false); C->Arms->SetComponentTickEnabled(false);
+	C->GetMesh()->SetOwnerNoSee(true); // the robot mannequin is gone from your own view; the hands are real ones now
+	C->GetMesh()->SetCastShadow(false); // unseen, it still threw its arms' shadow on the real hands: jagged black patches on the skin
+	C->ToolMesh->SetFirstPersonPrimitiveType(EFirstPersonPrimitiveType::FirstPerson);
+	// First-person parts are drawn scaled towards the camera, but shadows use their unscaled place in the world, so the
+	// tool's shadow landed on the hand and forearm as jagged black patches. Nothing held in the hands casts a shadow.
+	C->ToolMesh->SetCastShadow(false);
+	auto Part=[&](FName K){
+		auto* M=NewObject<UStaticMeshComponent>(C);
+		M->SetupAttachment(C->Camera);
+		M->SetStaticMesh(Model(K));
+		M->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		M->SetGenerateOverlapEvents(false);
+		M->SetOnlyOwnerSee(true);
+		M->SetCastShadow(false);
+		M->SetFirstPersonPrimitiveType(EFirstPersonPrimitiveType::FirstPerson);
+		M->SetVisibility(false);
+		M->RegisterComponent();
+		ViewParts.Add(M);
+	};
+	for(const char* K:{"Open","Open","Forearm","Forearm","Pack","Stone","Helmet","Suit","Leg","Leg","Shin","Shin","Boot","Boot","Sleeve","Sleeve"})Part(FName(K));
+	for(int I=0;I<12;I++)Part("Stone");
+	// Sleeves of the same hide as the gloves, darker: bare forearms ended in a hard line at the glove's edge.
+	if(auto* Hide=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Genesis/Hands/Materials/M_Glove.M_Glove")))
+	{
+		auto* Sleeve=UMaterialInstanceDynamic::Create(Hide,C);
+		Sleeve->SetVectorParameterValue("Tint",FLinearColor(.42f,.2f,.15f));
+		for(int I:{RightSleeve,LeftSleeve})ViewParts[I]->SetMaterial(0,Sleeve);
+	}
+	Part("Cube"); // the craft window's dark background, behind the item models; unlit, or daylight turns it beige
+	ViewParts[Sheet]->SetMaterial(0,LoadObject<UMaterialInterface>(nullptr,TEXT("/Engine/EngineDebugMaterials/BlackUnlitMaterial.BlackUnlitMaterial")));
+	// Independent wrist space: grip, shaft and support hand all inherit the same pivot.
+	C->ToolMesh->AttachToComponent(ViewParts[RightHand],FAttachmentTransformRules::SnapToTargetNotIncludingScale);
+	Rain=NewObject<UInstancedStaticMeshComponent>(C);
+	Rain->SetupAttachment(C->GetRootComponent());
+	Rain->SetUsingAbsoluteRotation(true);
+	Rain->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	Rain->SetGenerateOverlapEvents(false);
+	Rain->SetStaticMesh(Model("Cube"));
+	Rain->SetMaterial(0,LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Genesis/M_Drop.M_Drop")));
+	Rain->SetCastShadow(false);
+	Rain->RegisterComponent();
+	for(int I=0;I<410;I++)
+	{
+		Drops.Emplace(Random.FRandRange(-550,550),Random.FRandRange(-550,550),Random.FRandRange(-160,600));
+		Rain->AddInstance(FTransform(Drops.Last()));
+	}
+	Rain->SetVisibility(false);
+}
+void UGenesisSession::Anim(float Dt)
+{
+	const float T=S->Time;
+	const float Speed=FMath::Clamp(float(C->GetVelocity().Size2D())/720.f,0.f,1.f);
+	const float Exert=1-C->Stamina/100.f;
+	const float Breath=FMath::Sin(T*2.1f)*.48f+Exert*FMath::Sin(T*4.2f);
+	if (BreathLoop){BreathLoop->SetVolumeMultiplier(.08f+.6f*Exert+.3f*Speed+(Intro>0?.55f:0));BreathLoop->SetPitchMultiplier(1+.6f*Exert);}
+	if(Intro>0)
+	{
+		Intro=FMath::Max(0.f,Intro-Dt);
+		const float Up=FMath::SmoothStep(1.3f,8.1f,10-Intro);
+		C->Camera->SetRelativeLocation({12*FMath::Sin(Up*PI),0,-58+122*Up+Breath});
+		C->Camera->SetRelativeRotation(FRotator(-25*(1-Up)-24*FMath::Sin(Up*PI),-20*(1-Up),-62*(1-Up)));
+		if(Intro<=0)
+		{
+			S->Awakened=true;
+			C->Camera->bUsePawnControlRotation=true;
+			C->GetCharacterMovement()->SetMovementMode(MOVE_Walking);
+			C->Camera->SetRelativeRotation(FRotator::ZeroRotator);
+			Save();
+		}
+	}
+	else C->Camera->AddLocalOffset(FVector(0,0,Breath*.28f));
+	OpenAmount=FMath::FInterpConstantTo(OpenAmount,C->bPack?1.f:0.f,Dt,3);
+	const float Open=FMath::SmoothStep(0.f,1.f,OpenAmount);
+	Equip=FMath::Max(0.f,Equip-Dt);
+	const bool Pick=S->Held=="Pick", Carry=!S->Held.IsNone()&&Open<.1f&&!C->bBuild&&Pending!="Grab"&&Intro<=0;
+	const float Progress=Action>0?1-Action/ActionLength:0;
+	const float Reach=FMath::Sin(Progress*PI);
+	const float Arc=Pending!="Chop"?0:Progress<.29f?-.49f*FMath::SmoothStep(0.f,.29f,Progress):
+		Progress<.57f?FMath::Lerp(-.49f,1.f,FMath::SmoothStep(.29f,.57f,Progress)):1-FMath::SmoothStep(.57f,1.f,Progress);
+	const float Rise=Intro>0?FMath::Sin((10-Intro)*PI*.1f):0.f;
+	const float Bob=FMath::Cos(C->Stride)*Speed;
+	// Arms have weight. They trail the body when it strafes, jumps or lands, and pump with the stride at a run.
+	const FVector Local=C->GetActorRotation().UnrotateVector(C->GetVelocity());
+	Lag=FMath::VInterpTo(Lag,FVector(0,FMath::Clamp(Local.Y/420,-1.,1.),FMath::Clamp(Local.Z/520,-1.,1.)),Dt,6);
+	const float Pump=FMath::Sin(C->Stride)*Speed*Speed;
+	const FVector Weight(0,-Lag.Y*3.2f,-Lag.Z*5.5f-3*Speed);
+	FVector Hand(41+Reach*6+Pump*4.5f,21+Bob*2.6f-C->Sway.X,-16+Breath-2.6f*FMath::Abs(Bob)+C->Sway.Y);
+	Hand+=Weight;
+	Hand.Z-=FMath::Sin(PI*Equip/.32f)*21;
+	if(!Carry) Hand+=FVector(-3,-2,-1+Rise*11); // empty hands rest in view, not below the screen
+	if(Pending=="Grab"||Pending=="Build")Hand+=FVector(14,-21,22)*Reach;
+	if(Pick&&Carry) Hand+=FVector(6,0,-1);
+	Hand+=FVector(15,-16,4)*Arc;
+	const FVector Shaft=Pick?FVector(.47,-.17,.87):FVector(.44,-.11,.89);
+	const FQuat Wrist=FRotator(-54*Arc-Pump*6,-14*Arc+Lag.Y*3,(Pick?0:-18*Arc)-Lag.Y*6).Quaternion()*FRotationMatrix::MakeFromZX(Carry?Shaft:FVector(0,0,1),FVector(1,0,0)).ToQuat();
+	auto Show=[&](int I,bool Visible){
+		if(ViewParts[I]->IsVisible()!=Visible)ViewParts[I]->SetVisibility(Visible);
+	};
+	auto Pose=[&](int I,FVector P,FQuat Q,FVector Size){
+		Show(I,true);
+		ViewParts[I]->SetRelativeTransform(FTransform(Q,P,Size));
+	};
+	C->ToolMesh->SetVisibility(Carry&&!C->bMenu&&!C->bPack);
+	if(Carry)
+	{
+		C->ToolMesh->SetStaticMesh(Model(S->Held));
+		C->ToolMesh->SetRelativeLocationAndRotation(FVector(0,0,Pick?-82:-25),FRotator(0,Pick?42:-99,0));
+	}
+	for(int Side=0;Side<2;Side++)
+	{
+		const int Sign=Side?-1:1;
+		const bool Assist=Side&&Carry&&Pick;
+		const bool Visible=!C->bMenu&&!ShowSuit&&(Open<.99f||C->bPack); // the free hand stays in view beside an axe
+		Show(Side,Visible);Show(RightSleeve+Side,Visible);
+		if (!Visible)continue;
+		auto P=Side?FVector(37-Pump*4.5f,-19+Bob*2.6f-C->Sway.X*.6f,-16.5f+Breath-2.6f*FMath::Abs(Bob)+C->Sway.Y*.6f+11*Rise)+Weight:Hand;
+		FQuat Q=Side?FRotator(Pump*6,15+Lag.Y*3,-Lag.Y*6).Quaternion():Wrist;
+		if (Assist){P=Hand+Wrist.RotateVector(FVector(0,0,13));Q=Wrist;}
+		if (Open>0)
+		{
+			P=FMath::Lerp(P,FVector(40,Side?-39:6,-14+Reach*4),Open);
+			Q=FRotator(0,Side?30:-38,0).Quaternion();
+		}
+		ViewParts[Side]->SetStaticMesh(Model(Carry&&(!Side||Assist)?"Grip":"Open"));
+		const FVector Elbow=FVector(9,Sign*33,-33)+FVector(4,Sign*3,5)*Reach;
+		// An empty hand carries on the line of its forearm, palm turned a little down. Posed apart from the arm it sat
+		// at an angle to it, and the wrist showed as an open crack.
+		if(Open<=0&&!(Carry&&(!Side||Assist)))Q=FRotationMatrix::MakeFromXZ(P-Elbow,FVector(0,.6*Sign,1)).ToQuat();
+		Pose(Side,P,Q,FVector(1,Sign,1));
+		const FVector Joint=P+Q.RotateVector(FVector(-7,3.5*Sign,0)); // the wrist of the hand mesh
+		const FVector Fore=Joint-Elbow;
+		Pose(RightSleeve+Side,Elbow,FRotationMatrix::MakeFromZ(Fore).ToQuat(),FVector(1,1,Fore.Size()/29));
+	}
+	Show(Pack,false);
+	Show(Sheet,false);
+	if(C->bPack&&!ShowSuit)
+	{
+		// Exactly behind the window (1700 x 860 of a 1080-high screen, centred), so the world stays in view around it.
+		Pose(Sheet,FVector(90,0,0),FQuat::Identity,FVector(.01,1.8*FMath::Min(1700.f,ViewW-60)/ViewW,1.8*860/ViewW));
+		for(int I=RightHand;I<=LeftSleeve;I++)Show(I,false); // hands off the window
+	}
+	// A point of the craft window (1080-high units) as a place in front of the camera, Depth cm away.
+	auto Hang=[&](FVector2D At,float Depth){return FVector(Depth,(At.X/ViewW-.5)*2*Depth,(540-At.Y)*2*Depth/ViewW-50*(1-Open));};
+	const auto& Bag=C->Inventory->GetStacks();
+	for(int I=0;I<12;I++)
+	{
+		const int N=BagPage*12+I;
+		Show(Slot0+I,false);
+		if(Open<=0||ShowSuit||!Bag.IsValidIndex(N))continue;
+		auto* Mesh=Model(Bag[N].Item); if(!Mesh)continue;
+		auto Bounds=Mesh->GetBounds();
+		float Size=2.3f/FMath::Max(1.,Bounds.BoxExtent.GetMax());
+		FQuat Q=FRotator(-9,11,56).Quaternion();
+		FVector P=Hang(SlotAt(I),46);
+		ViewParts[Slot0+I]->SetStaticMesh(Mesh);
+		Pose(Slot0+I,P-Q.RotateVector(Bounds.Origin*Size),Q,FVector(Size));
+	}
+	Show(Inspected,false);
+	if(Open>0 && !ShowSuit)
+	{
+		// The middle of the craft window: the pack item that was clicked, else what the chosen recipe makes.
+		const TArray<int32> Shown=CraftList();
+		const FName Item=Bag.IsValidIndex(Selected)?Bag[Selected].Item:Shown.IsValidIndex(Craft)?S->Catalog->Entries[Shown[Craft]].Item:NAME_None;
+		if(auto* M=Model(Item))
+		{
+			auto B=M->GetBounds(); const float Size=4.6f/FMath::Max(1.,B.BoxExtent.GetMax());
+			FQuat Q=FRotator(-15,T*32+Spin,16).Quaternion();
+			ViewParts[Inspected]->SetStaticMesh(M);
+			Pose(Inspected,Hang(ShowAt(),32)-Q.RotateVector(B.Origin*Size),Q,FVector(Size));
+		}
+	}
+	const bool Avatar=ShowSuit&&C->bPack;
+	for(int I=Helmet;I<Slot0;I++)Show(I,Avatar);
+	if(Avatar)
+	{
+		const FQuat Q=FRotator(0,168+Spin+FMath::Sin(T)*12,0).Quaternion();
+		auto Gear=[&](int I,FVector Offset){Pose(I,FVector(65,-18,-30)+Q.RotateVector(Offset*.35),Q,FVector(.35));};
+		Gear(Torso,{0,0,91+Breath}); Gear(Helmet,{0,0,161+Breath});
+		for(int J=0;J<2;J++)
+		{
+			const int Sign=J?1:-1;
+			Gear(LegR+J,{0,Sign*11,49});Gear(ShinR+J,{0,Sign*11,10});
+			Gear(BootR+J,{0,Sign*11,0});Gear(ArmR+J,{0,Sign*27,105});
+			Gear(J,{0,Sign*26,77});Gear(RightSleeve+J,{0,Sign*28,80});
+		}
+	}
+}
+void UGenesisSession::WeatherTick(float Dt)
+{
+	const int Phase=Weather<0?int(S->Time/112)%5:Weather;
+	Covered=false;
+	for(const auto& U:S->Units)
+		if ((U.Kind=="Roof"||U.Kind=="Floor")&&U.Pos.Z>C->Camera->GetComponentLocation().Z &&
+			(U.Pos-C->GetActorLocation()).GetAbs().X<150 && FMath::Abs(U.Pos.Y-C->GetActorLocation().Y)<150){Covered=true;break;}
+	Wet=FMath::FInterpTo(Wet,Map==0&&(Phase==2||Intro>0)?1.f:0.f,Dt,.8f); // it does not rain in the desert
+	Gust=(Phase==4?2.4f:1.f)*(.75f+.23f*FMath::Sin(.68f*S->Time));
+	if(Fog)Fog->SetFogDensity(FMath::FInterpTo(Fog->FogDensity,Phase==3?.19f:.027f+Wet*.048f,Dt,.4f));
+	if(Soil){Soil->SetScalarParameterValue("Dryness",1-Wet*.76f);Soil->SetScalarParameterValue("SoilTint",.91f-.45f*Wet);}
+	if(Needle)Needle->SetScalarParameterValue("WindIntensity",Gust*4.8f);
+	if(WindLoop) WindLoop->SetVolumeMultiplier((Covered?.08f:.32f)*Gust);
+	if(RainLoop) RainLoop->SetVolumeMultiplier(Wet*(Covered?.1f:.52f));
+	const bool Show=Wet>.05f&&!Covered;
+	if(Rain->IsVisible()!=Show)Rain->SetVisibility(Show);
+	if(!Show)return;
+	const float Angle=FMath::Sin(S->Time*.08f);
+	for(int I=0;I<Drops.Num();I++)
+	{
+		FVector& D=Drops[I];
+		D.Z-=Dt*(1010+I%210); D.X+=Gust*Dt*135; D.Y+=Angle*Dt*80;
+		if (D.Z<-90 || D.X>600 || FMath::Abs(D.Y)>620)
+			D=FVector(Random.FRandRange(-590,490),Random.FRandRange(-530,530),Random.FRandRange(410,610));
+		Rain->UpdateInstanceTransform(I,FTransform(FRotator(7*Gust,0,Angle*5),D,FVector(.002,.002,.12*Wet)),false,I==Drops.Num()-1,true);
+	}
+}

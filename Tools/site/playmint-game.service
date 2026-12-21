@@ -1,0 +1,12 @@
+[Unit]
+Description=Wildworks bug reports (playmint.tr/game, source /opt/playmint-game)
+After=network.target
+
+[Service]
+ExecStart=/usr/bin/python3 /opt/playmint-game/reports.py
+User=www-data
+StateDirectory=playmint-game
+Restart=always
+
+[Install]
+WantedBy=multi-user.target

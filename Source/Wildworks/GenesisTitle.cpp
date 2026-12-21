@@ -1,0 +1,169 @@
+// The title screen: continue, new game (pick a map), load game, settings, quit. The world keeps turning behind it.
+#include "GenesisSession.h"
+#include "WWCharacter.h"
+#include "WWHUD.h"
+#include "WWText.h"
+#include "WWVersion.h"
+#include "Engine/Texture2D.h"
+#include "HAL/FileManager.h"
+#include "Kismet/GameplayStatics.h"
+#include "Misc/Paths.h"
+
+#define GX(A,E,T) Tr(TEXT(A),TEXT(E),TEXT(T))
+namespace
+{
+	struct FGXMap { const TCHAR *Level, *Slot, *Az, *En, *Tr, *AzNote, *EnNote, *TrNote; };
+	const FGXMap Maps[] = {
+		{ TEXT("Desert"), TEXT("Genesis_Desert"), TEXT("Səhra"), TEXT("Desert"), TEXT("Çöl"),
+			TEXT("Qum təpələri, vadi çayı və çıxıla bilən dağlar. Ağac nadirdir."), TEXT("Dunes, a river in the wadi and mountains you can climb. Trees are rare."), TEXT("Kum tepeleri, vadide nehir ve çıkılabilen dağlar. Ağaç nadirdir.") },
+		{ TEXT("Genesis"), TEXT("Genesis"), TEXT("Meşə vadisi"), TEXT("Forest valley"), TEXT("Orman vadisi"),
+			TEXT("Küknar meşəsi, çay və dağlar. Yağış yağır, ağac boldur."), TEXT("Fir forest, a river and mountains. It rains; wood is plentiful."), TEXT("Köknar ormanı, nehir ve dağlar. Yağmur yağar, odun boldur.") },
+	};
+	enum { Continue, NewGame, LoadGame, Settings, Quit };
+	// Layout, in 1080-high units. Shared by drawing and clicking.
+	FBox2D RowBox(int32 I) { return FBox2D(FVector2D(80, 420 + 68 * I), FVector2D(540, 474 + 68 * I)); }
+	FBox2D CardBox(int32 I, float W)
+	{
+		const float Each = (W - 700 - 70 - 40) / 2;
+		return FBox2D(FVector2D(700 + I * (Each + 40), 210), FVector2D(700 + I * (Each + 40) + Each, 850));
+	}
+}
+
+TArray<int32> UGenesisSession::TitleRows() const
+{
+	TArray<int32> Rows;
+	if (SaveInfo.ContainsByPredicate([](const FString& V) { return !V.IsEmpty(); })) Rows.Add(Continue);
+	Rows.Append({ NewGame, LoadGame, Settings, Quit });
+	return Rows;
+}
+
+void UGenesisSession::Play(int32 Index, bool Fresh)
+{
+	C->Sound(C->UiSelect, .7f);
+	UGameplayStatics::OpenLevel(C, FName(*(FString(TEXT("/Game/Maps/")) + Maps[Index].Level)), true, Fresh ? TEXT("gxplay?gxfresh") : TEXT("gxplay"));
+}
+
+void UGenesisSession::TitleKey(int32 Key)
+{
+	const int32 Count = Title == 1 ? TitleRows().Num() : UE_ARRAY_COUNT(Maps);
+	if (Key == 11 || Key == 12 || (Title > 1 && (Key == 3 || Key == 10)))
+	{
+		TitleRow = (TitleRow + (Key == 12 || Key == 3 ? 1 : -1) + Count) % Count;
+		TitleConfirm = false;
+		C->Sound(C->UiMove, .5f);
+	}
+	else if (Key == 15 && Title > 1) { Title = 1; TitleRow = 0; TitleConfirm = false; C->Sound(C->UiBack, .6f); }
+	else if (Key == 9 || Key == 1) TitleChoose();
+}
+
+void UGenesisSession::TitleChoose()
+{
+	if (Title == 1)
+	{
+		C->Sound(C->UiSelect, .6f);
+		switch (TitleRows()[TitleRow])
+		{
+		case Continue:
+		{
+			// The map that was saved last.
+			int32 Last = -1; FDateTime When(0);
+			for (int32 I = 0; I < UE_ARRAY_COUNT(Maps); I++)
+			{
+				const FDateTime Stamp = IFileManager::Get().GetTimeStamp(*(FPaths::ProjectSavedDir() / TEXT("SaveGames") / Maps[I].Slot + TEXT(".sav")));
+				if (!SaveInfo[I].IsEmpty() && Stamp > When) { When = Stamp; Last = I; }
+			}
+			if (Last >= 0) Play(Last, false);
+			break;
+		}
+		case NewGame: Title = 2; TitleRow = 0; break;
+		case LoadGame: Title = 3; TitleRow = 0; break;
+		case Settings: C->bMenu = true; break;
+		case Quit: FPlatformMisc::RequestExit(false); break;
+		}
+		return;
+	}
+	const bool bSaved = !SaveInfo[TitleRow].IsEmpty();
+	if (Title == 2 && bSaved && !TitleConfirm) { TitleConfirm = true; C->Sound(C->UiMove, .5f); return; } // ask before wiping a save
+	Play(TitleRow, Title == 2 || !bSaved); // a map with no save starts fresh from either screen
+}
+
+void UGenesisSession::TitleClick(float X, float Y, float W)
+{
+	const FVector2D P(X, Y);
+	const int32 Count = Title == 1 ? TitleRows().Num() : UE_ARRAY_COUNT(Maps);
+	for (int32 I = 0; I < Count; I++)
+		if ((Title == 1 ? RowBox(I) : CardBox(I, W)).IsInside(P))
+		{
+			if (TitleRow != I) TitleConfirm = false;
+			TitleRow = I;
+			TitleChoose();
+			return;
+		}
+	if (Title > 1 && X < 620) { Title = 1; TitleRow = 0; TitleConfirm = false; C->Sound(C->UiBack, .6f); } // a click on the side panel goes back
+}
+
+void UGenesisSession::DrawTitle(AWWHUD& H, float W, float K)
+{
+	if (Title == 9) return; // dev: -gxtitle=9 is a bare view of the map, for the pictures on the map cards
+	using namespace GXC;
+	auto Box = [&](float X, float Y, float Width, float Height, FLinearColor Color) { H.DrawRect(Color, X * K, Y * K, Width * K, Height * K); };
+	auto Print = [&](const FString& V, float X, float Y, FLinearColor Color, float Size = 1.f) { H.Text(V, X, Y, Color, Size); };
+	Box(620, 0, W - 620, 1080, FLinearColor(0, .008, .012, Title == 1 ? .2f : .62f));
+	Box(0, 0, 620, 1080, Ink);
+	Box(620, 0, 3, 1080, Copper);
+	Print(TEXT("G E N E S I S"), 80, 150, Copper, 2.5f);
+	Print(TEXT("W I L D W O R K S"), 84, 232, Muted, .9f);
+	Box(84, 286, 56, 3, Green);
+	Print(GX("Boş əllərlə başla. Planeti bərpa et.", "Start with empty hands. Restore the planet.", "Boş ellerle başla. Gezegeni onar."), 84, 312, Text, .92f);
+
+	static const TCHAR* Names[][3] = {
+		{ TEXT("Davam et"), TEXT("Continue"), TEXT("Devam et") }, { TEXT("Yeni oyun"), TEXT("New game"), TEXT("Yeni oyun") },
+		{ TEXT("Oyunu yüklə"), TEXT("Load game"), TEXT("Oyunu yükle") }, { TEXT("Ayarlar"), TEXT("Settings"), TEXT("Ayarlar") },
+		{ TEXT("Çıxış"), TEXT("Quit"), TEXT("Çıkış") } };
+	const TArray<int32> Rows = TitleRows();
+	for (int32 I = 0; I < Rows.Num(); I++)
+	{
+		const FBox2D R = RowBox(I);
+		const int32 What = Rows[I];
+		const bool On = Title == 1 ? I == TitleRow : What == (Title == 2 ? NewGame : LoadGame);
+		Box(R.Min.X, R.Min.Y, R.GetSize().X, R.GetSize().Y, On ? Hot : Soft);
+		if (On) Box(R.Min.X, R.Min.Y, 4, R.GetSize().Y, Copper);
+		Print(Tr(Names[What][0], Names[What][1], Names[What][2]), R.Min.X + 24, R.Min.Y + 12, On ? Text : Muted, 1.1f);
+	}
+	Print(Title == 1 ? GX("↑ ↓  seç      Enter  təsdiq", "Up / Down  select      Enter  confirm", "↑ ↓  seç      Enter  onayla")
+		: GX("← →  xəritə      Enter  başla      Esc  geri", "Left / Right  map      Enter  start      Esc  back", "← →  harita      Enter  başla      Esc  geri"), 84, 1000, Muted, .8f);
+	Print(FString(TEXT("v")) + WW_VERSION, 84, 1036, Muted, .7f);
+	if (ToastTime > 0) { Box(700, 900, 620, 52, Ink); Print(Toast, 724, 913, Red, .95f); }
+	if (Title == 1) return;
+
+	Print(Title == 2 ? GX("YENİ OYUN", "NEW GAME", "YENİ OYUN") : GX("SAXLANMIŞ OYUN", "LOAD GAME", "OYUNU YÜKLE"), 700, 96, Green, .9f);
+	Print(GX("Xəritə seç", "Choose a map", "Harita seç"), 700, 130, Text, 1.7f);
+	for (int32 I = 0; I < UE_ARRAY_COUNT(Maps); I++)
+	{
+		const FBox2D R = CardBox(I, W);
+		const float CW = R.GetSize().X, Picture = CW * 9 / 16;
+		const bool On = I == TitleRow, bSaved = !SaveInfo[I].IsEmpty();
+		Box(R.Min.X, R.Min.Y, CW, R.GetSize().Y, Ink);
+		if (MapArt[I]) H.DrawTexture(MapArt[I], R.Min.X * K, R.Min.Y * K, CW * K, Picture * K, 0, 0, 1, 1, FLinearColor(1, 1, 1, On || Title == 1 ? 1.f : .55f));
+		else Box(R.Min.X, R.Min.Y, CW, Picture, Soft);
+		float Y = R.Min.Y + Picture + 22;
+		Print(FString::Printf(TEXT("%02d"), I + 1), R.Min.X + 24, Y + 6, On ? Copper : Muted, .9f);
+		Print(Tr(Maps[I].Az, Maps[I].En, Maps[I].Tr), R.Min.X + 74, Y, On ? Text : Muted, 1.5f);
+		// The note wraps by hand at the last space that fits the card.
+		FString Note = Tr(Maps[I].AzNote, Maps[I].EnNote, Maps[I].TrNote);
+		const int32 Fit = FMath::Max(18, int32(CW / 8.5f));
+		for (Y += 58; !Note.IsEmpty(); Y += 30)
+		{
+			int32 Cut = Note.Len() <= Fit ? Note.Len() : Note.Left(Fit).Find(TEXT(" "), ESearchCase::IgnoreCase, ESearchDir::FromEnd);
+			if (Cut <= 0) Cut = FMath::Min(Fit, Note.Len());
+			Print(Note.Left(Cut), R.Min.X + 24, Y, Muted, .8f);
+			Note = Note.Mid(Cut).TrimStart();
+		}
+		Y = R.Max.Y - 62;
+		Box(R.Min.X + 24, Y - 14, CW - 48, 1, Soft);
+		if (On && TitleConfirm) Print(GX("Mövcud yaddaş silinəcək. Təsdiq: Enter", "The save here will be erased. Enter to confirm", "Buradaki kayıt silinecek. Onay: Enter"), R.Min.X + 24, Y, Red, .82f);
+		else Print(bSaved ? GX("Yaddaş", "Saved", "Kayıt") + TEXT("     ") + SaveInfo[I] : GX("Yaddaş yoxdur. Klik: yeni oyun", "No save yet. Click starts a new game", "Kayıt yok. Tıkla: yeni oyun"), R.Min.X + 24, Y, bSaved ? Green : Muted, .82f);
+		if (On) { Box(R.Min.X, R.Min.Y, CW, 4, Copper); Box(R.Min.X, R.Max.Y - 4, CW, 4, Copper); Box(R.Min.X, R.Min.Y, 4, R.GetSize().Y, Copper); Box(R.Max.X - 4, R.Min.Y, 4, R.GetSize().Y, Copper); }
+	}
+}
+#undef GX

@@ -1,0 +1,261 @@
+#include "WWSettings.h"
+#include "WWText.h"
+#include "Engine/Engine.h"
+#include "Kismet/KismetSystemLibrary.h"
+#include "Kismet/GameplayStatics.h"
+#include "Misc/App.h"
+#include "HAL/IConsoleManager.h"
+
+UWWUserSettings* UWWUserSettings::Get() { return CastChecked<UWWUserSettings>(GEngine->GetGameUserSettings()); }
+
+static void GeometryDetail(const UGameUserSettings* Settings)
+{
+	// The imported foliage has conventional fallback meshes for modest GPUs.
+	if (auto* Nanite = IConsoleManager::Get().FindConsoleVariable(TEXT("r.Nanite")))
+		Nanite->Set(Settings->GetViewDistanceQuality() >= 2 ? 1 : 0, ECVF_SetByGameSetting);
+	// Temporal super resolution costs about 11 ms a frame on an RTX 3050 even at its lowest quality (measured with
+	// -wwgpu); below High the plain temporal anti-aliasing upscaler does the job for about a tenth of that.
+	if (auto* Method = IConsoleManager::Get().FindConsoleVariable(TEXT("r.AntiAliasingMethod")))
+		Method->Set(Settings->GetAntiAliasingQuality() >= 2 ? 4 : 2, ECVF_SetByGameSetting);
+	// This Nanite variable is not a scalability ini key in UE 5.9.
+	if (auto* Pixels = IConsoleManager::Get().FindConsoleVariable(TEXT("r.Nanite.MaxPixelsPerEdge")))
+	{
+		const float Detail[] = { 4.f, 2.5f, 1.5f, 1.f };
+		Pixels->Set(Detail[FMath::Clamp(Settings->GetViewDistanceQuality(), 0, 3)], ECVF_SetByGameSetting);
+	}
+}
+
+// Adaptive resolution, called about twice a second with the smoothed frame rate. The engine's own dynamic resolution
+// does not run on Vulkan, so this moves the render scale itself: down 5 % when under the target, back up when well over.
+// ponytail: steps on a timer, no GPU-time prediction; switch to r.DynamicRes if the Vulkan RHI ever supports it.
+void UWWUserSettings::Adapt(float FPS)
+{
+	auto* SP = IConsoleManager::Get().FindConsoleVariable(TEXT("r.ScreenPercentage"));
+	if (!SP) return;
+	float N, Mine, Lo, Hi; GetResolutionScaleInformationEx(N, Mine, Lo, Hi);
+	if (AdaptiveFPS <= 0) { if (AdaptiveScale) { AdaptiveScale = 0; SP->Set(Mine, ECVF_SetByGameSetting); } return; }
+	if (!AdaptiveScale) AdaptiveScale = Mine;
+	const float Next = FMath::Clamp(AdaptiveScale + (FPS < AdaptiveFPS * .92f ? -5.f : FPS > AdaptiveFPS * 1.2f ? 5.f : 0.f), FMath::Min(50.f, Mine), Mine);
+	if (Next != AdaptiveScale) SP->Set(AdaptiveScale = Next, ECVF_SetByGameSetting);
+	// Fewer pixels were not enough: after three seconds at the lowest scale and still far under the target, drop every
+	// quality group one level and start over. It only ever steps down; raising is the player's choice in the menu.
+	static int32 Starved = 0;
+	Starved = Next <= FMath::Min(50.f, Mine) && FPS < AdaptiveFPS * .7f ? Starved + 1 : 0;
+	const int32 Level = FMath::Max3(GetShadowQuality(), GetGlobalIlluminationQuality(), GetViewDistanceQuality());
+	if (Starved >= 6 && Level > 0)
+	{
+		Starved = 0; AdaptiveScale = Mine;
+		SetOverallScalabilityLevel(Level - 1);
+		SetResolutionScaleValueEx(Mine);
+		ApplyNonResolutionSettings(); GeometryDetail(this); SaveSettings();
+		SP->Set(Mine, ECVF_SetByGameSetting);
+		UE_LOG(LogTemp, Display, TEXT("WW adaptive: %.0f fps under the %d target, preset lowered to %d"), FPS, AdaptiveFPS, Level - 1);
+	}
+}
+
+// Fits the settings to this computer by measuring the game itself.
+static void AutoPreset(UWWUserSettings* S)
+{
+	// ponytail: not the engine's RunHardwareBenchmark; on this Vulkan laptop it scored an RTX 3050 at 13000 (about 50x
+	// too high) and chose Epic. Start at High and let Adapt() step down from the frame rate the real scene gives.
+	S->SetOverallScalabilityLevel(2);
+	S->SetResolutionScaleValueEx(100.f);
+	S->AdaptiveFPS = 45;
+}
+
+static void PerformancePreset(UGameUserSettings* S)
+{
+	S->SetOverallScalabilityLevel(1);
+	S->SetTextureQuality(2);
+	S->SetResolutionScaleValueEx(67.f);
+}
+
+// Everything at its highest and the picture drawn at the screen's full resolution (4K on a 4K monitor).
+static void RealityPreset(UGameUserSettings* S)
+{
+	S->SetOverallScalabilityLevel(3);
+	S->SetResolutionScaleValueEx(100.f);
+}
+
+void UWWUserSettings::Startup()
+{
+	if (DefaultsVersion < 1)
+	{
+		// Keep expensive lighting below High on first launch. Preserve existing preferences.
+		DefaultsVersion = 1;
+		AutoPreset(this);
+		SetFrameRateLimit(0.f);
+		SetVSyncEnabled(false);
+		ApplyNonResolutionSettings();
+		SaveSettings();
+	}
+	if (DefaultsVersion < 2)
+	{
+		// Start in the computer's own language when the game speaks it.
+		const FString Locale = FPlatformMisc::GetDefaultLocale().Left(2).ToLower();
+		Language = Locale == TEXT("az") ? 1 : Locale == TEXT("tr") ? 2 : 0;
+		DefaultsVersion = 2;
+		SaveSettings();
+	}
+	if (DefaultsVersion < 4)
+	{
+		// Once, for everyone: measure this computer and pick settings it can run (Epic on a 6 GB laptop card gave 3 FPS).
+		// Every row can still be raised by hand afterwards.
+		DefaultsVersion = 4;
+		AutoPreset(this);
+		ApplyNonResolutionSettings();
+		SaveSettings();
+	}
+	FParse::Value(FCommandLine::Get(), TEXT("wwlang="), Language); // dev: force a language for one run
+	if (FParse::Param(FCommandLine::Get(), TEXT("wwperf")))
+	{
+		PerformancePreset(this);
+		ApplyNonResolutionSettings();
+	}
+	int32 Preset = -1; float Scale = 0;
+	if (FParse::Value(FCommandLine::Get(), TEXT("wwpreset="), Preset) && Preset >= 0) // dev: measure one preset for this run only; nothing is saved
+	{
+		SetOverallScalabilityLevel(Preset);
+		if (FParse::Value(FCommandLine::Get(), TEXT("wwscale="), Scale)) SetResolutionScaleValueEx(Scale);
+		ApplyNonResolutionSettings();
+	}
+	GeometryDetail(this);
+	FApp::SetVolumeMultiplier(MasterVolume);
+}
+
+// The detail level all ten graphics groups share, or -1 when they differ. The engine's own
+// GetOverallScalabilityLevel also counts the render scale, so it calls every setup of ours "custom".
+static int32 PresetLevel(const UGameUserSettings* S)
+{
+	const int32 L[] = { S->GetViewDistanceQuality(), S->GetShadowQuality(), S->GetGlobalIlluminationQuality(), S->GetReflectionQuality(), S->GetAntiAliasingQuality(),
+		S->GetTextureQuality(), S->GetVisualEffectQuality(), S->GetPostProcessingQuality(), S->GetFoliageQuality(), S->GetShadingQuality() };
+	for (int32 V : L) if (V != L[0]) return -1;
+	return FMath::Clamp(L[0], 0, 4);
+}
+
+static int32 Wrap(int32 V, int32 N) { return ((V % N) + N) % N; }
+static FString OnOff(bool b) { return WWT(b ? TEXT("On") : TEXT("Off")); }
+
+const TArray<FWWSettingRow>& WWSettingRows()
+{
+	static TArray<FWWSettingRow> Rows;
+	if (!Rows.IsEmpty()) return Rows;
+	auto S = [] { return UWWUserSettings::Get(); };
+	auto Head = [](const TCHAR* L) { Rows.Add({ L, nullptr, nullptr }); };
+	auto Add = [](const TCHAR* L, TFunction<FString()> V, TFunction<void(int32)> C) { Rows.Add({ L, MoveTemp(V), MoveTemp(C) }); };
+	auto Video = [S] { S()->ApplySettings(false); GeometryDetail(S()); };       // applies and saves
+	auto Saved = [S] { S()->SaveSettings(); };
+
+	Head(TEXT("DISPLAY"));
+	Add(TEXT("Window mode"),
+		[S] { const EWindowMode::Type M = S()->GetFullscreenMode(); return WWT(M == EWindowMode::Fullscreen ? TEXT("Fullscreen") : M == EWindowMode::WindowedFullscreen ? TEXT("Borderless") : TEXT("Windowed")); },
+		[S, Video](int32 D) { S()->SetFullscreenMode(EWindowMode::Type(Wrap(int32(S()->GetFullscreenMode()) + D, 3))); Video(); });
+	Add(TEXT("Resolution"),
+		[S] { const FIntPoint R = S()->GetScreenResolution(); return FString::Printf(TEXT("%d x %d"), R.X, R.Y); },
+		[S, Video](int32 D)
+		{
+			TArray<FIntPoint> List;
+			if (!UKismetSystemLibrary::GetSupportedFullscreenResolutions(List) || List.IsEmpty())
+				List = { {1280, 720}, {1366, 768}, {1600, 900}, {1920, 1080}, {2560, 1440}, {3840, 2160} };
+			const FIntPoint Now = S()->GetScreenResolution();
+			int32 At = 0; // the listed mode closest to the current one
+			for (int32 i = 1; i < List.Num(); ++i)
+				if ((List[i] - Now).SizeSquared() < (List[At] - Now).SizeSquared()) At = i;
+			S()->SetScreenResolution(List[Wrap(At + D, List.Num())]);
+			Video();
+		});
+	Add(TEXT("Resolution scale"),
+		[S] { float N, V, Lo, Hi; S()->GetResolutionScaleInformationEx(N, V, Lo, Hi); return FString::Printf(TEXT("%d %%"), FMath::RoundToInt(V)); },
+		[S, Video](int32 D) { float N, V, Lo, Hi; S()->GetResolutionScaleInformationEx(N, V, Lo, Hi); S()->SetResolutionScaleValueEx(FMath::Clamp(FMath::RoundToFloat(V / 5.f) * 5.f + D * 5.f, 35.f, 100.f)); Video(); });
+	Add(TEXT("FPS limit"),
+		[S] { const int32 L = FMath::RoundToInt(S()->GetFrameRateLimit()); return L > 0 ? FString::Printf(TEXT("%d fps"), L) : WWT(TEXT("Unlimited")); },
+		[S, Video](int32 D)
+		{
+			static const int32 Steps[] = { 30, 45, 60, 75, 90, 100, 120, 144, 165, 180, 240, 360, 0 }; // 0 = unlimited
+			const int32 Now = FMath::RoundToInt(S()->GetFrameRateLimit());
+			int32 At = UE_ARRAY_COUNT(Steps) - 1;
+			for (int32 i = 0; i < UE_ARRAY_COUNT(Steps); ++i) if (Steps[i] == Now) At = i;
+			S()->SetFrameRateLimit(Steps[Wrap(At + D, UE_ARRAY_COUNT(Steps))]);
+			Video();
+		});
+	Add(TEXT("VSync (lock to monitor Hz)"), [S] { return OnOff(S()->IsVSyncEnabled()); }, [S, Video](int32) { S()->SetVSyncEnabled(!S()->IsVSyncEnabled()); Video(); });
+	Add(TEXT("Show FPS"), [S] { return OnOff(S()->bShowFPS); }, [S, Saved](int32) { S()->bShowFPS = !S()->bShowFPS; Saved(); });
+
+	Add(TEXT("Adaptive resolution"),
+		[S] { return S()->AdaptiveFPS ? FString::Printf(TEXT("%d fps"), S()->AdaptiveFPS) : OnOff(false); },
+		[S, Saved](int32 D) { static const int32 Steps[] = { 0, 30, 45, 60, 90, 120 }; int32 At = 0; for (int32 i = 0; i < 6; ++i) if (Steps[i] == S()->AdaptiveFPS) At = i; S()->AdaptiveFPS = Steps[Wrap(At + D, 6)]; S()->Adapt(1000); Saved(); });
+
+	Head(TEXT("GRAPHICS"));
+	Add(TEXT("Fit to this computer"), [] { return WWT(TEXT("press right arrow")); },
+		[S, Video](int32 D) { if (D < 0) return; AutoPreset(S()); Video(); });
+	Add(TEXT("Performance mode"), [] { return WWT(TEXT("press right arrow")); },
+		[S, Video](int32 D)
+		{
+			if (D < 0) return;
+			PerformancePreset(S());
+			Video();
+		});
+	Add(TEXT("Reality mode"), [] { return WWT(TEXT("press right arrow")); },
+		[S, Video](int32 D)
+		{
+			if (D < 0) return;
+			RealityPreset(S());
+			Video();
+		});
+	static const TCHAR* Levels[] = { TEXT("Low"), TEXT("Medium"), TEXT("High"), TEXT("Epic"), TEXT("Cinematic") };
+	Add(TEXT("Preset"),
+		[S] { const int32 L = PresetLevel(S()); return WWT(L >= 0 ? Levels[L] : TEXT("Custom")); },
+		[S, Video](int32 D)
+		{
+			float N, Scale, Lo, Hi; S()->GetResolutionScaleInformationEx(N, Scale, Lo, Hi);
+			const int32 Now = PresetLevel(S()); // from a custom mix, step from where the shadows are
+			S()->SetOverallScalabilityLevel(FMath::Clamp((Now < 0 ? FMath::Clamp(S()->GetShadowQuality(), 0, 4) : Now) + D, 0, 4));
+			S()->SetResolutionScaleValueEx(Scale); // the preset is about detail; the render scale stays the player's
+			Video();
+		});
+	using FGet = int32 (UGameUserSettings::*)() const;
+	using FSet = void (UGameUserSettings::*)(int32);
+	auto Quality = [&](const TCHAR* L, FGet G, FSet Set)
+	{
+		Add(L, [S, G] { return WWT(Levels[FMath::Clamp((S()->*G)(), 0, 4)]); },
+			[S, G, Set, Video](int32 D) { (S()->*Set)(FMath::Clamp((S()->*G)() + D, 0, 4)); Video(); });
+	};
+	Quality(TEXT("View distance"), &UGameUserSettings::GetViewDistanceQuality, &UGameUserSettings::SetViewDistanceQuality);
+	Quality(TEXT("Shadows"), &UGameUserSettings::GetShadowQuality, &UGameUserSettings::SetShadowQuality);
+	Quality(TEXT("Global illumination"), &UGameUserSettings::GetGlobalIlluminationQuality, &UGameUserSettings::SetGlobalIlluminationQuality);
+	Quality(TEXT("Reflections"), &UGameUserSettings::GetReflectionQuality, &UGameUserSettings::SetReflectionQuality);
+	Quality(TEXT("Anti-aliasing"), &UGameUserSettings::GetAntiAliasingQuality, &UGameUserSettings::SetAntiAliasingQuality);
+	Quality(TEXT("Textures"), &UGameUserSettings::GetTextureQuality, &UGameUserSettings::SetTextureQuality);
+	Quality(TEXT("Effects"), &UGameUserSettings::GetVisualEffectQuality, &UGameUserSettings::SetVisualEffectQuality);
+	Quality(TEXT("Post-processing"), &UGameUserSettings::GetPostProcessingQuality, &UGameUserSettings::SetPostProcessingQuality);
+	Quality(TEXT("Foliage"), &UGameUserSettings::GetFoliageQuality, &UGameUserSettings::SetFoliageQuality);
+	Quality(TEXT("Shading"), &UGameUserSettings::GetShadingQuality, &UGameUserSettings::SetShadingQuality);
+
+	Head(TEXT("GAME"));
+	static const TCHAR* Languages[] = { TEXT("English"), TEXT("Azərbaycanca"), TEXT("Türkçe") };
+	Add(TEXT("Language"), [S] { return FString(Languages[FMath::Clamp(S()->Language, 0, 2)]); },
+		[S, Saved](int32 D) { S()->Language = Wrap(S()->Language + D, 3); Saved(); });
+	Add(TEXT("Mouse sensitivity"), [S] { return FString::Printf(TEXT("%.0f"), S()->MouseSensitivity * 1000.f); },
+		[S, Saved](int32 D) { S()->MouseSensitivity = FMath::Clamp(S()->MouseSensitivity + D * 0.005f, 0.01f, 0.3f); Saved(); });
+	Add(TEXT("Field of view"), [S] { return FString::Printf(TEXT("%.0f"), S()->FieldOfView); },
+		[S, Saved](int32 D) { S()->FieldOfView = FMath::Clamp(S()->FieldOfView + D * 5.f, 60.f, 120.f); Saved(); });
+	Add(TEXT("Head bob"), [S] { return OnOff(S()->bHeadBob); }, [S, Saved](int32) { S()->bHeadBob = !S()->bHeadBob; Saved(); });
+	Add(TEXT("Volume"), [S] { return FString::Printf(TEXT("%d %%"), FMath::RoundToInt(S()->MasterVolume * 100.f)); },
+		[S, Saved](int32 D) { S()->MasterVolume = FMath::Clamp(S()->MasterVolume + D * 0.1f, 0.f, 1.f); FApp::SetVolumeMultiplier(S()->MasterVolume); Saved(); });
+	Add(TEXT("Main menu"), [] { return WWT(TEXT("press right arrow")); },
+		[](int32 D) { if (D > 0 && GWorld) UGameplayStatics::OpenLevel(GWorld, FName(*(TEXT("/Game/Maps/") + UGameplayStatics::GetCurrentLevelName(GWorld)))); });
+	Add(TEXT("Quit to desktop"), [] { return WWT(TEXT("press right arrow")); }, [](int32 D) { if (D > 0) FPlatformMisc::RequestExit(false); });
+	// Ranges: the menu draws these as a bar that the mouse drags. Set applies at once; the menu saves when the drag ends.
+	auto Range = [](const TCHAR* L, TFunction<float()> G, TFunction<void(float)> P)
+	{
+		FWWSettingRow* Row = Rows.FindByPredicate([L](const FWWSettingRow& R) { return R.Label == L; });
+		check(Row);
+		Row->Get = MoveTemp(G); Row->Set = MoveTemp(P);
+	};
+	Range(TEXT("Resolution scale"), [S] { float N, V, Lo, Hi; S()->GetResolutionScaleInformationEx(N, V, Lo, Hi); return (V - 35.f) / 65.f; },
+		[S](float F) { S()->SetResolutionScaleValueEx(FMath::RoundToFloat(35.f + 65.f * F)); S()->ApplyNonResolutionSettings(); });
+	Range(TEXT("Mouse sensitivity"), [S] { return (S()->MouseSensitivity - 0.01f) / 0.29f; }, [S](float F) { S()->MouseSensitivity = 0.01f + 0.29f * F; });
+	Range(TEXT("Field of view"), [S] { return (S()->FieldOfView - 60.f) / 60.f; }, [S](float F) { S()->FieldOfView = FMath::RoundToFloat(60.f + 60.f * F); });
+	Range(TEXT("Volume"), [S] { return S()->MasterVolume; }, [S](float F) { S()->MasterVolume = FMath::RoundToFloat(F * 20.f) / 20.f; FApp::SetVolumeMultiplier(S()->MasterVolume); });
+	return Rows;
+}

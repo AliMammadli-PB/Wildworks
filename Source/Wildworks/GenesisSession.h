@@ -1,0 +1,139 @@
+#pragma once
+#include "CoreMinimal.h"
+#include "GenesisWorld.h"
+#include "GenesisSession.generated.h"
+
+class AWWCharacter;
+class AWWHUD;
+class AStaticMeshActor;
+class UStaticMeshComponent;
+class UAudioComponent;
+
+// The interface palette, from docs/brand-guidelines.md. One accent (Ember); Moss and Rust only say can / cannot.
+namespace GXC
+{
+	inline FLinearColor Hex(uint32 V, float A = 1.f) { FLinearColor C(FColor((V >> 16) & 255, (V >> 8) & 255, V & 255)); C.A = A; return C; }
+	inline const FLinearColor Ink = Hex(0x0B1114, .94f), Soft = Hex(0x18242A, .92f), Line = Hex(0x2B3D44), Text = Hex(0xE6ECE8), Muted = Hex(0x8FA3A6),
+		Green = Hex(0x5FD3A0), Copper = Hex(0xF28A3C), Red = Hex(0xE5533A), Hot = Hex(0x4A2A14, .96f), OnEmber = Hex(0x0B0703);
+}
+struct FGXVisual
+{
+	TWeakObjectPtr<AStaticMeshActor> Body;
+	TWeakObjectPtr<AStaticMeshActor> Part;
+	TWeakObjectPtr<AStaticMeshActor> Light;
+};
+struct FGXPickup
+{
+	int32 Id;
+	FName Kind;
+	TWeakObjectPtr<AStaticMeshActor> Model;
+	int32 Count;
+};
+UCLASS()
+class UGenesisSession : public UObject
+{
+	GENERATED_BODY()
+public:
+	UPROPERTY() TObjectPtr<AWWCharacter> C;
+	UPROPERTY() TObjectPtr<UGenesisSave> S;
+	UPROPERTY() TMap<FName,TObjectPtr<UStaticMesh>> Models;
+	UPROPERTY() TMap<FName,TObjectPtr<class USoundBase>> Sounds;
+	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> ViewParts;
+	UPROPERTY() TObjectPtr<class UInstancedStaticMeshComponent> Rain;
+	UPROPERTY() TObjectPtr<class UExponentialHeightFogComponent> Fog;
+	UPROPERTY() TObjectPtr<class UMaterialInstanceDynamic> Soil;
+	UPROPERTY() TObjectPtr<class UMaterialInstanceDynamic> Needle;
+	UPROPERTY() TObjectPtr<class UMaterialParameterCollection> Climate;
+	UPROPERTY() TObjectPtr<class UStaticMeshComponent> Ground;
+	UPROPERTY() TObjectPtr<UAudioComponent> WindLoop;
+	UPROPERTY() TObjectPtr<UAudioComponent> RainLoop;
+	UPROPERTY() TObjectPtr<UAudioComponent> BreathLoop;
+	UPROPERTY() TObjectPtr<UAudioComponent> Radio;
+	TArray<FGXVisual> Bodies;
+	TArray<FGXVisual> Lines;
+	TArray<FGXPickup> Items;
+	TArray<int32> Plans;
+	TArray<int32> Recipes;
+	TWeakObjectPtr<AStaticMeshActor> Station;
+	TWeakObjectPtr<AStaticMeshActor> Preview;
+	TWeakObjectPtr<AActor> Focus;
+	TWeakObjectPtr<AActor> Contact;
+	FVector Placement, Aim;
+	FName Building, Pending;
+	int32 Unit=-1, Pickup=-1, StartId=0, Support=0, Page=0, Selected=-1, BagPage=0, Weather=-1;
+	float Yaw=0, Acc=0, Intro=0, Action=0, ActionLength=0, OpenAmount=0, Spin=0, Equip=0;
+	float Wet=0, Gust=0, Voice=0, ToastTime=0, SinceSave=0, Average=.02f, RotationOffset=0;
+	bool Valid=false, ShowFPS=false, NoSave=false, TestWeather=false, Covered=false, ShowSuit=false;
+	bool bPointer=false, bReady=false, bRecorded=false, bContact=false;
+	// The title screen: 0 playing, 1 main rows, 2 new game (pick a map), 3 load game (pick a map).
+	int32 Title=0, TitleRow=0, Map=0;
+	bool TitleConfirm=false;      // a new game on a map that has a save asks once more
+	TArray<FString> SaveInfo;     // per map: stage and time played, empty when it has no save
+	UPROPERTY() TArray<TObjectPtr<class UTexture2D>> MapArt;
+	bool Frozen() const {return Intro>0||Title>0;}
+	// The craft window (GenesisCraft.cpp).
+	int32 Craft=0;        // the chosen row of CraftList()
+	bool OnlyCan=false;   // list only what the pack can pay for
+	float AdaptClock=0;
+	int32 DevClick=0;
+	int32 Drag=-1;        // the settings row whose bar the mouse is dragging
+	FVector Lag=FVector::ZeroVector; // how far the arms trail the body: sideways (Y) and up-down (Z), -1..1
+	float ViewW=1920;     // screen width in 1080-high units, for hanging the item models where the window draws their cells
+	TArray<int32> CraftList();
+	int32 CraftTop(int32 Count) const;
+	FVector2D SlotAt(int32 I) const;
+	FVector2D ShowAt() const;
+	void Make(const FGenesisDef& D);
+	bool CraftKey(int32 Key);
+	void CraftClick(float X,float Y,float W);
+	void DrawCraft(AWWHUD& H,float W,float K);
+	TArray<int32> TitleRows() const;
+	void TitleKey(int32 Key);
+	void TitleChoose();
+	void TitleClick(float X,float Y,float W);
+	void DrawTitle(AWWHUD& H,float W,float K);
+	void Play(int32 Index,bool Fresh);
+	FString Toast,Slot,Hint;
+	FRandomStream Random{8523};
+	TArray<FVector> Drops;
+	TArray<float> Samples;
+	float Benchmark=0;
+	int32 ScaleIndex=2;
+	void Begin(AWWCharacter* Owner);
+	void Tick(float Dt);
+	void Save();
+	void Command(int32 Key);
+	void Option(int32 N);
+	void Click(float X,float Y,float W);
+	void Draw(AWWHUD& H,float W,float Scale);
+	void WeatherTick(float Dt);
+	void Anim(float Dt);
+	void MakeRig();
+	void CycleTool();
+	void Perform();
+	void LookAt();
+	void Select(FName Kind);
+	void Place();
+	void Remove();
+	void Interact();
+	void UpdateVisuals();
+	void AddUnit(FName Kind,FVector Location,float Heading,int32 Parent=0);
+	void AddLink(int32 From,int32 To,FName Kind);
+	void SpawnUnit(const FGXUnit& U);
+	void SpawnLink(FGXLink& L);
+	void SpawnPickups();
+	void DropItem();
+	void Demo();
+	void Checkpoint();
+	void Feedback(const FString& Text) { Toast=Text; ToastTime=3.f; }
+	bool CanMake(const FGenesisDef& D,bool Charge=false);
+	bool IsModal() const;
+	FString Name(FName K) const;
+	FString Cost(const FGenesisDef& D) const;
+	FString Tr(const TCHAR* Az,const TCHAR* En,const TCHAR* TrText) const;
+	FVector Land(FVector P) const;
+	FGXUnit* Target() const {return S && S->Units.IsValidIndex(Unit)? &S->Units[Unit]:nullptr;}
+	UStaticMesh* Model(FName K);
+	AStaticMeshActor* Spawn(FName K,FVector P,float Heading=0,bool Solid=true);
+	void Color(UStaticMeshComponent* Mesh,FLinearColor Tint);
+};

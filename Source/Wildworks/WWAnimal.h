@@ -1,0 +1,38 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "GameFramework/Actor.h"
+#include "WWAnimal.generated.h"
+
+UENUM()
+enum class EWWAnimal : uint8 { Rabbit, Stag, Doe };
+
+/** Forest wildlife: wanders around where it was born and bolts when a player comes close. Nothing to hunt.
+ *  Models and animations: Cestmir Dammer's CC0 animals (kelgar.org), see Art/blender/prep_animals.py. */
+UCLASS()
+class WILDWORKS_API AWWAnimal : public AActor
+{
+	GENERATED_BODY()
+
+public:
+	AWWAnimal();
+
+	/** Set before the spawn finishes. */
+	UPROPERTY(Replicated) EWWAnimal Kind = EWWAnimal::Rabbit;
+
+	virtual void BeginPlay() override;
+	virtual void Tick(float Dt) override;
+	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
+
+private:
+	UPROPERTY() TObjectPtr<USkeletalMeshComponent> Body;
+	UPROPERTY() TObjectPtr<UAnimationAsset> Run;
+	UPROPERTY() TArray<TObjectPtr<UAnimationAsset>> Rests; // standing, looking around, grazing
+	UPROPERTY() TObjectPtr<UAnimationAsset> Playing;
+
+	FVector Home = FVector::ZeroVector, Goal = FVector::ZeroVector, Last = FVector::ZeroVector;
+	float Wait = 0.f;   // seconds of standing still left
+	float Still = 0.f;  // seconds since it last moved
+	float Pace = 0.f;   // current ground speed, cm/s
+	bool bFleeing = false;
+};

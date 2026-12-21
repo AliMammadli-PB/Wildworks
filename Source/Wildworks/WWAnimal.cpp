@@ -1,0 +1,121 @@
+#include "WWAnimal.h"
+#include "Animation/AnimationAsset.h"
+#include "AnimationRuntime.h"
+#include "Components/SkeletalMeshComponent.h"
+#include "Engine/SkeletalMesh.h"
+#include "Engine/StaticMeshActor.h"
+#include "GameFramework/PlayerController.h"
+#include "Net/UnrealNetwork.h"
+
+// Per kind: asset name, size against the model's own units, flee distance, walking and fleeing speed (cm/s),
+// and the ground speed the run animation was made for at that size.
+struct FWWAnimalDef { const TCHAR* Name; float Scale, Fear, Walk, Flee, Gait; const TCHAR* Rests[3]; };
+static const FWWAnimalDef& Def(EWWAnimal Kind)
+{
+	static const FWWAnimalDef Defs[] = {
+		{ TEXT("rabbit"), 0.029f, 450.f, 110.f, 620.f, 330.f, { TEXT("Idle"), TEXT("Look"), TEXT("Idle") } },
+		{ TEXT("stag"), 0.33f, 900.f, 140.f, 900.f, 620.f, { TEXT("Idle"), TEXT("Look"), TEXT("Eat") } },
+		{ TEXT("doe"), 0.30f, 900.f, 140.f, 900.f, 620.f, { TEXT("Idle"), TEXT("Look"), TEXT("Eat") } },
+	};
+	return Defs[int32(Kind)];
+}
+
+AWWAnimal::AWWAnimal()
+{
+	bReplicates = true;
+	SetReplicateMovement(true);
+	PrimaryActorTick.bCanEverTick = true;
+	RootComponent = CreateDefaultSubobject<USceneComponent>("Root");
+	Body = CreateDefaultSubobject<USkeletalMeshComponent>("Body");
+	Body->SetupAttachment(RootComponent);
+	Body->SetCollisionEnabled(ECollisionEnabled::NoCollision); // you walk through them; they are scenery
+}
+
+void AWWAnimal::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
+{
+	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
+	DOREPLIFETIME(AWWAnimal, Kind);
+}
+
+void AWWAnimal::BeginPlay()
+{
+	Super::BeginPlay();
+	const FWWAnimalDef& D = Def(Kind);
+	auto Asset = [&D](const TCHAR* Suffix) { return FString::Printf(TEXT("/Game/Props/%s/SkeletalMeshes/%s%s.%s%s"), D.Name, D.Name, Suffix, D.Name, Suffix); };
+	if (USkeletalMesh* Mesh = LoadObject<USkeletalMesh>(nullptr, *Asset(TEXT(""))))
+	{
+		Body->SetSkeletalMesh(Mesh);
+		Body->SetRelativeScale3D(FVector(D.Scale));
+		// Whichever way the model was drawn, turn it so its head leads along the actor's +X.
+		const int32 Head = Mesh->GetRefSkeleton().FindBoneIndex("Head");
+		if (Head != INDEX_NONE)
+			Body->SetRelativeRotation(FRotator(0, -FAnimationRuntime::GetComponentSpaceTransformRefPose(Mesh->GetRefSkeleton(), Head).GetLocation().Rotation().Yaw, 0));
+	}
+	Run = LoadObject<UAnimationAsset>(nullptr, *Asset(TEXT("Run")));
+	for (const TCHAR* Rest : D.Rests) Rests.Add(LoadObject<UAnimationAsset>(nullptr, *Asset(Rest)));
+	Home = Goal = Last = GetActorLocation();
+	Wait = FMath::FRandRange(0.f, 4.f);
+}
+
+void AWWAnimal::Tick(float Dt)
+{
+	Super::Tick(Dt);
+	const FWWAnimalDef& D = Def(Kind);
+	FVector Loc = GetActorLocation();
+
+	if (HasAuthority())
+	{
+		// Bolt straight away from the nearest player who gets close.
+		for (FConstPlayerControllerIterator It = GetWorld()->GetPlayerControllerIterator(); It; ++It)
+			if (const APawn* P = It->Get() ? It->Get()->GetPawn() : nullptr; P && FVector::Dist2D(P->GetActorLocation(), Loc) < D.Fear)
+			{
+				Goal = Loc + (Loc - P->GetActorLocation()).GetSafeNormal2D() * 1100.f;
+				bFleeing = true;
+				Wait = 0.f;
+			}
+		const FVector To = (Goal - Loc) * FVector(1, 1, 0);
+		if ((Wait -= Dt) > 0.f) {}
+		else if (To.Size() < 70.f)
+		{
+			bFleeing = false;
+			Pace = 0.f;
+			Wait = FMath::FRandRange(1.f, 6.f);
+			Goal = Home + FVector(FMath::FRandRange(-1200.f, 1200.f), FMath::FRandRange(-1200.f, 1200.f), 0);
+		}
+		else
+		{
+			// It gathers speed and loses it, turns in an arc, and goes the way it faces: no sliding sideways to the goal.
+			Pace = FMath::FInterpConstantTo(Pace, bFleeing ? D.Flee : FMath::Min(D.Walk, To.Size() + 40.f), Dt, bFleeing ? D.Flee * 2.2f : D.Walk * 1.6f);
+			const float Yaw = FMath::FixedTurn(GetActorRotation().Yaw, To.Rotation().Yaw, (bFleeing ? 400.f : 170.f) * Dt);
+			const FVector Dir = FRotator(0, Yaw, 0).Vector();
+			Loc += Dir * Pace * Dt;
+			FHitResult Ground; // keep its feet on the terrain; a tree or a machine in the way sends it somewhere else
+			FCollisionQueryParams Params;
+			Params.AddIgnoredActor(this);
+			if (GetWorld()->LineTraceSingleByChannel(Ground, Loc + FVector(0, 0, 400), Loc - FVector(0, 0, 800), ECC_Visibility, Params)
+				&& Ground.GetActor() && Ground.GetActor()->IsA<AStaticMeshActor>() && Ground.ImpactNormal.Z > 0.6f)
+			{
+				Loc.Z = Ground.ImpactPoint.Z;
+				// The body lies along the slope it stands on.
+				FRotator Lie = FMath::RInterpTo(GetActorRotation(), FRotationMatrix::MakeFromZX(Ground.ImpactNormal, Dir).Rotator(), Dt, 5.f);
+				Lie.Yaw = Yaw;
+				SetActorLocationAndRotation(Loc, Lie);
+			}
+			else Goal = Loc;
+		}
+	}
+
+	// Animation follows what the animal is seen to do, on every machine: the run cycle keeps pace with the ground
+	// covered, and after a stop it stands, looks around or grazes.
+	// ponytail: walking is the run cycle slowed down (the models have no walk); add walk cycles when there is art.
+	const float Speed = Dt > 0.f ? FVector::Dist2D(GetActorLocation(), Last) / Dt : 0.f;
+	Last = GetActorLocation();
+	Still = Speed > 15.f ? 0.f : Still + Dt;
+	UAnimationAsset* Want = Still < 0.25f ? Run.Get() : Playing != Run && Playing ? Playing.Get() : Rests[FMath::RandHelper(Rests.Num())].Get();
+	if (Want && Want != Playing)
+	{
+		Body->PlayAnimation(Want, true);
+		Playing = Want;
+	}
+	Body->SetPlayRate(Playing == Run ? FMath::Clamp(Speed / D.Gait, 0.45f, 1.6f) : 1.f);
+}

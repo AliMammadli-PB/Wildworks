@@ -1,0 +1,102 @@
+"""Downloads CC0 models/textures from Poly Haven into Art/polyhaven/<id>/.
+Usage: python3 Tools/fetch_polyhaven.py [--sizes]   (list is below; re-running skips finished files)"""
+import hashlib, json, os, sys, urllib.request
+
+ROOT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "Art", "polyhaven")
+UA = {"User-Agent": "gamedev-asset-fetch/1.0"}
+# id: resolution
+MODELS = {
+    "fir_tree_01": "2k", "fir_sapling": "2k", "pine_sapling_small": "2k", "tree_stump_01": "2k", "dead_tree_trunk": "2k",
+    "rock_moss_set_01": "2k", "rock_moss_set_02": "2k", "boulder_01": "2k", "namaqualand_boulder_04": "2k",
+    "namaqualand_stones_01": "2k", "fern_02": "1k", "dry_branches_medium_01": "1k",
+    "wooden_axe_03": "2k", "picke_dirty_01": "2k", "WoodenTable_03": "2k", "bench_vice_01": "1k",
+    "wooden_crate_02": "2k", "old_military_crate": "2k", "metal_toolbox": "1k", "portable_generator": "2k",
+    "vintage_spacecraft_instrument": "2k", "power_box_01": "2k", "Lantern_01": "1k", "flood_lights": "1k",
+    # mountains and undergrowth
+    "mountainside": "2k", "rock_face_01": "2k", "rock_face_02": "2k", "rock_07": "2k", "rock_09": "2k", "stone_01": "2k",
+    "shrub_01": "1k", "shrub_02": "1k", "shrub_03": "1k", "shrub_04": "1k", "grass_medium_01": "1k", "grass_medium_02": "1k",
+    "moss_01": "1k", "celandine_01": "1k", "dandelion_01": "1k", "periwinkle_plant": "1k", "nettle_plant": "1k",
+    "tree_stump_02": "2k", "dead_tree_trunk_02": "2k", "root_cluster_01": "2k", "single_root": "2k",
+    # desert (the Namaqualand set)
+    "quiver_tree_01": "2k", "quiver_tree_02": "2k", "dead_quiver_trunk": "2k", "dead_quiver_branch_01": "1k",
+    "namaqualand_cliff_01": "2k", "namaqualand_boulder_02": "2k", "namaqualand_boulder_05": "2k", "namaqualand_rocks_01": "2k",
+    "wild_rooibos_bush": "1k", "crystalline_iceplant": "1k",
+}
+TEXTURES = {"aerial_sand": "2k", "gravelly_sand": "2k", "forrest_ground_01": "2k", "forest_ground_04": "2k", "forest_leaves_04": "2k", "rock_face_03": "2k", "snow_02": "2k"}
+
+
+def get(url):
+    return urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=60)
+
+
+def fetch(url, path, md5=None):
+    if os.path.exists(path) and (not md5 or hashlib.md5(open(path, "rb").read()).hexdigest() == md5):
+        return
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    for attempt in range(6):  # the connection stalls now and then; a file is small enough to start over
+        try:
+            with get(url) as r, open(path + ".part", "wb") as f:
+                while chunk := r.read(1 << 20):
+                    f.write(chunk)
+            break
+        except OSError:
+            if attempt == 5:
+                raise
+    os.replace(path + ".part", path)
+
+
+sizes_only = "--sizes" in sys.argv
+total = 0
+for aid, res in {**MODELS, **TEXTURES}.items():
+    files = json.load(get(f"https://api.polyhaven.com/files/{aid}"))
+    jobs = []  # (url, relative path, md5, size)
+    if aid in MODELS:
+        g = files["gltf"][res]["gltf"]
+        jobs.append((g["url"], aid + ".gltf", g.get("md5"), g["size"]))
+        jobs += [(v["url"], rel, v.get("md5"), v["size"]) for rel, v in g.get("include", {}).items()]
+        # The glTF leaves out the opacity maps of leaves and needles; they are separate downloads.
+        for key, maps in files.items():
+            if key.lower() == "alpha" or key.lower().endswith("_alpha"):
+                v = maps[res]["png"]
+                jobs.append((v["url"], "textures/" + v["url"].rsplit("/", 1)[1], v.get("md5"), v["size"]))
+    else:
+        for m in ("Diffuse", "nor_gl", "arm"):
+            v = files[m][res]["jpg"]
+            jobs.append((v["url"], f"{aid}_{m}.jpg", v.get("md5"), v["size"]))
+    size = sum(j[3] for j in jobs)
+    total += size
+    print(f"{size/1e6:8.1f} MB  {aid}", flush=True)
+    if not sizes_only:
+        for url, rel, md5, _ in jobs:
+            fetch(url, os.path.join(ROOT, aid, rel), md5)
+print(f"{total/1e9:.2f} GB total")
+
+# Sounds: Kenney "Impact Sounds" (CC0), from a GitHub mirror of the pack.
+SOUNDS = {"footstep_grass": 5, "impact_wood_medium": 5, "impact_wood_heavy": 5, "impact_mining": 5, "impact_generic_light": 3}
+BASE = "https://raw.githubusercontent.com/Boyquotes/kenney-impact-sounds-for-godot/HEAD/addons/kenney%20impact%20sounds/"
+if not sizes_only:
+    for name, count in SOUNDS.items():
+        for i in range(count):
+            fetch(f"{BASE}{name}_{i:03}.ogg", os.path.join(os.path.dirname(ROOT), "audio", f"{name}_{i:03}.ogg"))
+    # More Kenney packs (all CC0), saved under the names the game loads: <name>_000, _001, ...
+    AUDIO = os.path.join(os.path.dirname(ROOT), "audio")
+    RPG = "https://raw.githubusercontent.com/Boyquotes/kenney-rpg-audio-for-godot/HEAD/addons/kenney%20rpg%20audio/"
+    UI = "https://raw.githubusercontent.com/Calinou/kenney-interface-sounds/HEAD/addons/kenney_interface_sounds/"
+    MORE = {
+        "run": [f"{RPG}footstep_{i}.ogg" for i in range(10)],                   # heavier steps for running
+        "footstep_sand": [f"{BASE}footstep_snow_{i:03}.ogg" for i in range(5)],  # soft and crunchy: the desert
+        "land": [f"{BASE}impact_soft_medium_{i:03}.ogg" for i in range(5)],
+        "slide": [f"{RPG}cloth_{i}.ogg" for i in range(1, 5)],
+        "creak": [f"{RPG}creak_{i}.ogg" for i in range(1, 4)],                   # a trunk starting to go
+        "pickup": [f"{RPG}handle_small_leather.ogg", f"{RPG}handle_small_leather_2.ogg", f"{RPG}drop_leather.ogg"],
+        "ui_move": [f"{UI}click_001.wav"], "ui_select": [f"{UI}confirmation_001.wav"], "ui_back": [f"{UI}back_001.wav"],
+    }
+    for name, urls in MORE.items():
+        for i, url in enumerate(urls):
+            fetch(url, os.path.join(AUDIO, f"{name}_{i:03}{url[-4:]}"))
+    # Unreal imports wav only.
+    import glob, subprocess
+    for f in glob.glob(os.path.join(AUDIO, "*.ogg")):
+        if not os.path.exists(f[:-4] + ".wav"):
+            subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", f, f[:-4] + ".wav"], check=True)
+    print("sounds ok")

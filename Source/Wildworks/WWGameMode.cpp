@@ -49,7 +49,7 @@ void AWWGameMode::InitGameState()
 			UE_LOG(LogTemp, Display, TEXT("WW play-in-editor arguments: %s"), *Extra.TrimStartAndEnd());
 		}
 #endif
-	bNoSave = FParse::Param(FCommandLine::Get(), TEXT("genesis"));
+	bNoSave = UE_BUILD_SHIPPING || FParse::Param(FCommandLine::Get(), TEXT("genesis")); // as in AWWCharacter::BeginPlay
 	Loaded = bNoSave ? nullptr : Cast<UWWSaveGame>(UGameplayStatics::LoadGameFromSlot(SaveSlot, 0));
 	if (AWWGameState* GS = GetGameState<AWWGameState>(); GS && Loaded)
 	{

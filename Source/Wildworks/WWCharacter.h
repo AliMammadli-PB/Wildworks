@@ -34,7 +34,7 @@ public:
 	UPROPERTY(EditAnywhere, Category = Feel) float Reach = 320.f;
 	UPROPERTY(EditAnywhere, Category = Feel) float SwingSeconds = 0.5f;
 	UPROPERTY(EditAnywhere, Category = Feel) float WalkSpeed = 430.f;
-	UPROPERTY(EditAnywhere, Category = Feel) float SprintSpeed = 720.f;
+	UPROPERTY(EditAnywhere, Category = Feel) float SprintSpeed = 900.f;
 
 	/** 0..100. Long falls hurt; it mends by itself after a few quiet seconds. At 0 you wake up at camp. */
 	UPROPERTY(Replicated) float Health = 100.f;
@@ -62,6 +62,9 @@ public:
 	static bool SupportedSite(UWorld* World, const FVector& Base, float Yaw, UStaticMesh* Model, float Scale);
 	/** Settings menu (Esc): open, and the selected row of WWSettingRows(). */
 	bool bMenu = false;
+	// The OWUI menu pack (Content/OWUI, blueprint only), when present, is the pause and settings interface.
+	UPROPERTY() TObjectPtr<UActorComponent> Owui;
+	bool bOwuiOpen = false, bOwuiTried = false;
 	/** Bug report box (F8): open, and the last result to show on the HUD. */
 	bool bReporting = false;
 	FString ReportStatus;

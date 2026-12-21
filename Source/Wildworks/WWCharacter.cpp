@@ -302,6 +302,54 @@ void AWWCharacter::Tick(float Dt)
 	Camera->SetFieldOfView(FMath::FInterpTo(Camera->FieldOfView, Set->FieldOfView + (Speed > WalkSpeed + 50.f ? 7.f : 0.f), Dt, 6.f));
 
 	Sway = FMath::Vector2DInterpTo(Sway, FVector2D::ZeroVector, Dt, 7.f);
+	// Shift and C are read straight from the keyboard: on a borrowed map another input mapping can swallow the key
+	// before the sprint action sees it.
+	// The OWUI pack draws the pause and settings menu. bMenu going true opens it; after that the pack owns the menu
+	// (its own Esc, back and resume) and bMenu just follows whether one of its screens is up.
+	if (auto* PC = Cast<APlayerController>(Controller))
+	{
+		auto Call = [this](const TCHAR* Name, const TCHAR* Spaced, UObject* Arg) -> UObject*
+		{
+			UFunction* F = Owui->FindFunction(Name); if (!F) F = Owui->FindFunction(Spaced); if (!F) return nullptr;
+			TArray<uint8> P; P.SetNumZeroed(F->ParmsSize);
+			if (Arg) *(UObject**)P.GetData() = Arg;
+			Owui->ProcessEvent(F, P.GetData());
+			for (TFieldIterator<FObjectProperty> It(F); It; ++It)
+				if (It->HasAnyPropertyFlags(CPF_OutParm | CPF_ReturnParm)) return It->GetObjectPropertyValue_InContainer(P.GetData());
+			return nullptr;
+		};
+		if (!bOwuiTried)
+		{
+			bOwuiTried = true;
+			if (UClass* K = LoadClass<UActorComponent>(nullptr, TEXT("/Game/OWUI/Core/AC_OWUI_Manager.AC_OWUI_Manager_C")))
+			{
+				Owui = NewObject<UActorComponent>(PC, K);
+				Owui->RegisterComponent();
+			}
+		}
+		if (Owui && bMenu && !bOwuiOpen)
+		{
+			const bool bTitle = Genesis && Genesis->AtTitle();
+			UObject* Screen = LoadObject<UObject>(nullptr, bTitle ? TEXT("/Game/OWUI/Content/Screens/DA_OWUI_Screen_Settings.DA_OWUI_Screen_Settings") : TEXT("/Game/OWUI/Content/Screens/DA_OWUI_Screen_Pause.DA_OWUI_Screen_Pause"));
+			bOwuiOpen = Screen && Call(TEXT("OpenScreen"), TEXT("Open Screen"), Screen);
+			UE_LOG(LogTemp, Display, TEXT("WW OWUI menu %s"), bOwuiOpen ? TEXT("opened") : TEXT("did not open; the built-in menu is used"));
+			if (!bOwuiOpen) Owui = nullptr;
+		}
+		else if (bOwuiOpen)
+		{
+			bMenu = Call(TEXT("GetTopScreen"), TEXT("Get Top Screen"), nullptr) != nullptr;
+			if (!bMenu) { bOwuiOpen = false; PC->SetInputMode(FInputModeGameOnly()); PC->bShowMouseCursor = false; }
+		}
+	}
+	static const bool bDevKeys = FParse::Param(FCommandLine::Get(), TEXT("wwwalk"));
+	if (auto* PC = Cast<APlayerController>(Controller); PC && !bDevKeys)
+	{
+		const bool bShift = PC->IsInputKeyDown(EKeys::LeftShift) || PC->IsInputKeyDown(EKeys::RightShift);
+		if (bShift != bSprint) Sprint(bShift);
+		// C while running slides. C held through a jump slides on from the landing.
+		const bool bLanded = OnGround > 0.f && OnGround < 0.15f;
+		if (bSprint && (PC->WasInputKeyJustPressed(EKeys::C) || (bLanded && PC->IsInputKeyDown(EKeys::C))) && !bMenu && !bPack && !bBuild && !(Genesis && Genesis->IsModal())) StartSlide();
+	}
 	if (Genesis) { Genesis->Tick(Dt); return; }
 	// The tool trails the view a little, rides the walk cycle, and swings.
 	const bool bAxe = Tool == EWWTool::Axe;
@@ -476,7 +524,7 @@ void AWWCharacter::Look(const FInputActionValue& V)
 {
 	if (Genesis && Genesis->Frozen()) return;
 	if (bMenu || bPack || (bBuild && BuildPick < 0)) return;
-	const FVector2D A = V.Get<FVector2D>() * UWWUserSettings::Get()->MouseSensitivity;
+	const FVector2D A = V.Get<FVector2D>() * UWWUserSettings::Get()->MouseSensitivity * 3.f; // three times the old speed at every slider position
 	AddControllerYawInput(A.X);
 	AddControllerPitchInput(A.Y); // mouse forward looks up (legacy input scales are off, so positive pitch is up)
 	Sway = (Sway + A * 0.6f).ClampAxes(-5.f, 5.f);

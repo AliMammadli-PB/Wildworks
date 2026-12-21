@@ -34,6 +34,7 @@ static bool IsAction(const FWWSettingRow& Row){return Row.Value()==WWT(TEXT("pre
 void UGenesisSession::Click(float X,float Y,float W)
 {
 	if(Title && !C->bMenu){TitleClick(X,Y,W);return;}
+	if(C->bOwuiOpen)return;
 	if(C->bMenu)
 	{
 		const auto& Rows=WWSettingRows();
@@ -54,7 +55,7 @@ void UGenesisSession::Click(float X,float Y,float W)
 			if(!SideButton(I,W).IsInside(FVector2D(X,Y)))continue;
 			C->Sound(C->UiSelect,.6f);
 			if(I==0)C->bMenu=false;
-			else if(I==1)UGameplayStatics::OpenLevel(C,FName(*(TEXT("/Game/Maps/")+UGameplayStatics::GetCurrentLevelName(C)))); // no ?gxplay: the title screen
+			else if(I==1)UGameplayStatics::OpenLevel(C,FName(*UWorld::RemovePIEPrefix(C->GetWorld()->GetOutermost()->GetName())),true,TEXT("game=/Script/Wildworks.WWGameMode")); // no ?gxplay: the title screen
 			else FPlatformMisc::RequestExit(false);
 		}
 		return;
@@ -88,6 +89,13 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
 	auto Box=[&](float X,float Y,float Width,float Height,FLinearColor Color){H.DrawRect(Color,X*K,Y*K,Width*K,Height*K);};
 	auto Print=[&](FString V,float X,float Y,FLinearColor Col,float Size=1.f){H.Text(V,X,Y,Col,Size);};
 	if(!bReady){Print(TEXT("GENESIS   /   Data unavailable"),60,70,Red);return;}
+	if(!bPlaced)
+	{
+		// The streamed map is still arriving around the player: cover the half-built world.
+		Box(0,0,W,1080,FLinearColor(Ink.R,Ink.G,Ink.B,1)); Box(W/2-160,560,320,2,Line); Box(W/2-160,560,320*FMath::Fractional(PlaceWait*.5f),2,Copper);
+		Print(GX("Dünya yüklənir","Loading the world","Dünya yükleniyor"),W/2-110,500,Text,1.1f);
+		return;
+	}
 	if(Intro>0)
 	{
 		float Age=10-Intro;
@@ -102,7 +110,7 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
 		}
 		Print(GX("Enter    Keç","Enter    Skip","Enter    Atla"),W-212,1015,Muted,.84);return;
 	}
-	if(C->bMenu)
+	if(C->bMenu&&!C->bOwuiOpen)
 	{
 		Box(0,0,W,1080,FLinearColor(0,.007,.011,.78));
 		Box(W/2-672,54,1344,972,Ink);

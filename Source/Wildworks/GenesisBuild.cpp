@@ -1,4 +1,6 @@
 #include "GenesisSession.h"
+#include "PhysicsEngine/BodySetup.h"
+#include "UObject/UObjectIterator.h"
 #include "WWCharacter.h"
 #include "WWResourceNode.h"
 #include "EngineUtils.h"
@@ -6,6 +8,7 @@
 #include "Engine/StaticMesh.h"
 #include "Camera/CameraComponent.h"
 #include "Components/StaticMeshComponent.h"
+#include "Components/InstancedStaticMeshComponent.h"
 #include "Materials/MaterialInstanceDynamic.h"
 
 static bool WallPiece(FName K){return K=="Wall"||K=="Door"||K=="Window";}
@@ -122,17 +125,60 @@ void UGenesisSession::Select(FName K)
 	(void)M;
 	Preview->ForEachComponent<UStaticMeshComponent>(false,[MID](UStaticMeshComponent* Part){for(int32 I=0;I<Part->GetNumMaterials();I++)Part->SetMaterial(I,MID);});
 }
+// Electric Dreams is built from instanced meshes, which can be neither felled nor carried. The moment the player looks at
+// one of its trees or loose stones from arm's reach, that one instance becomes a real tree (axe, falls, leaves a stump)
+// or a stone to pick up with E, and the instance itself is shrunk away.
+// ponytail: not saved, so a felled tree or a taken stone is back after loading; and only trees the map gave collision
+// can be looked at (its far background trees have none).
+void UGenesisSession::Claim(const FHitResult& H)
+{
+	auto* Many=Cast<UInstancedStaticMeshComponent>(H.GetComponent());
+	FTransform At;
+	if (!Many||!Many->GetStaticMesh()||!Many->GetInstanceTransform(H.Item,At,true)) return;
+	UStaticMesh* Mesh=Many->GetStaticMesh();
+	const FString Name=Mesh->GetName();
+	const FVector Size=Mesh->GetBounds().BoxExtent*2*At.GetScale3D();
+	const bool Tree=Name.Contains(TEXT("Hornbeam_Forest"))||Name.Contains(TEXT("Hornbeam_Field"));
+	const bool Stone=(Name.Contains(TEXT("Boulder"))||Name.Contains(TEXT("ForestRock")))&&Size.GetMax()<150;
+	if (!Tree&&!Stone) return;
+	FTransform Gone=At; Gone.SetScale3D(FVector(.001));
+	Many->UpdateInstanceTransform(H.Item,Gone,true,true,true);
+	if (Tree)
+	{
+		auto* N=C->GetWorld()->SpawnActorDeferred<AWWResourceNode>(AWWResourceNode::StaticClass(),At,nullptr,nullptr,ESpawnActorCollisionHandlingMethod::AlwaysSpawn);
+		N->Mesh->SetStaticMesh(Mesh);
+		for (int32 I=0;I<Many->GetNumMaterials();I++) N->Mesh->SetMaterial(I,Many->GetMaterial(I));
+		N->Item="Wood"; N->RequiredTool=EWWTool::Axe; N->Hits=FMath::Clamp(int32(Size.Z/200),4,10); N->YieldPerHit=2; N->TrunkRadius=28;
+		N->SpentMesh=LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Props/tree_stump_01/StaticMeshes/tree_stump_01.tree_stump_01")); N->FallSeconds=2.6f;
+		N->FinishSpawning(At);
+		return;
+	}
+	auto* A=C->GetWorld()->SpawnActor<AStaticMeshActor>(At.GetLocation(),At.Rotator());
+	auto* M=A->GetStaticMeshComponent();
+	M->SetMobility(EComponentMobility::Movable); M->SetStaticMesh(Mesh); A->SetActorScale3D(At.GetScale3D());
+	for (int32 I=0;I<Many->GetNumMaterials();I++) M->SetMaterial(I,Many->GetMaterial(I));
+	M->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
+	Items.Add({0,"Stone",A,Size.GetMax()>90?2:1});
+}
+// Is the thing the player looks at plain ground (and not a building, a pickup, the station or a tree)?
+bool UGenesisSession::IsGround(const FHitResult& H) const
+{
+	if (Ground) return H.GetComponent()==Ground;
+	const AActor* A=H.GetActor();
+	return A && Unit<0 && Pickup<0 && A!=Station.Get() && !A->IsA<AWWResourceNode>();
+}
 void UGenesisSession::LookAt()
 {
 	FHitResult H;
 	FCollisionQueryParams Q;Q.AddIgnoredActor(C);Q.bTraceComplex=true;
 	const FVector P=C->Camera->GetComponentLocation(), D=C->Camera->GetForwardVector();
 	bool Hit=C->GetWorld()->LineTraceSingleByChannel(H,P,P+D*(C->bBuild?1050:350),ECC_Visibility,Q);
+	if (Hit&&!Ground&&!C->bBuild) Claim(H);
 	Focus=Hit?H.GetActor():nullptr;
 	Aim=H.ImpactPoint;
 	Unit=Focus.IsValid()?Bodies.IndexOfByPredicate([&](const FGXVisual& V){return V.Body.Get()==Focus.Get()||V.Light.Get()==Focus.Get()||V.Part.Get()==Focus.Get();}):-1;
 	Pickup=Focus.IsValid()?Items.IndexOfByPredicate([&](const FGXPickup& I){return I.Model.Get()==Focus.Get();}):-1;
-	if(!C->bBuild && Pickup<0 && (!Hit || H.GetComponent()==Ground))
+	if(!C->bBuild && Pickup<0 && (!Hit || IsGround(H)))
 	{
 		double Best=24;
 		for(int32 I=0;I<Items.Num();I++) if(auto* A=Items[I].Model.Get())
@@ -150,7 +196,7 @@ void UGenesisSession::LookAt()
 	if (!Hit)return;
 	const auto K=Building;
 	const FGXUnit* T=Target();
-	const bool Flat=H.GetComponent()==Ground;
+	const bool Flat=IsGround(H);
 	const bool Floor=T && Deck(T->Kind);
 	Placement=Aim;
 	Valid=(Flat||Floor)&&H.ImpactNormal.Z>.86;
@@ -197,7 +243,7 @@ void UGenesisSession::LookAt()
 		Placement.Y=FMath::GridSnap(Aim.Y,50.);
 		Placement.Z=Floor?T->Pos.Z:Land(Placement).Z;
 		if(Floor) Support=T->Id;
-		if(K=="Pump")Valid=Flat&&Placement.Z<-120;
+		if(K=="Pump")Valid=Flat&&(!Ground||Placement.Z<-120); // ponytail: on a map without the old river a pump goes anywhere flat
 		else if (Flat)
 		{
 			const auto Half=Model(K)->GetBounds().BoxExtent;
@@ -223,6 +269,7 @@ void UGenesisSession::LookAt()
 	Half=(Half-FVector(2)).ComponentMax(FVector(1));
 	FCollisionQueryParams Check;
 	if (Ground)Check.AddIgnoredActor(Ground->GetOwner());
+	else if (H.GetActor())Check.AddIgnoredActor(H.GetActor()); // the piece of ground it stands on
 	if (Support && T) Check.AddIgnoredActor(Bodies[Unit].Body.Get());
 	Valid&=!C->GetWorld()->OverlapBlockingTestByChannel(K=="Base"?Placement-FVector(0,0,5):Centre,R,ECC_Pawn,FCollisionShape::MakeBox(Half),Check);
 	Valid&=FVector::Dist(Placement,P)<1250 && CanMake(*S->Def(K));
@@ -283,4 +330,43 @@ void UGenesisSession::Remove()
 	if(U.Upgrade)C->Inventory->Add("Gear",1);
 	Erase(Bodies[Unit]);Bodies.RemoveAt(Unit);S->Units.RemoveAt(Unit);
 	S->Connect(); Unit=-1;
+}
+
+// The borrowed map was made to be flown through: most of its rocks and trees are instanced meshes that nothing can
+// touch. Rocks become solid in their true shape, tree trunks get a post. Asked again as more of the map streams in.
+// ponytail: the true-shape collision is built on the spot, which an uncooked build can do; a packaged build needs it
+// cooked into the meshes (or CPU access allowed on them).
+void UGenesisSession::MakeSolid()
+{
+	int32 Made=0;
+	for (TObjectIterator<UInstancedStaticMeshComponent> T; T; ++T)
+	{
+		if (T->GetWorld()!=C->GetWorld() || SolidDone.Contains(*T)) continue;
+		SolidDone.Add(*T);
+		UStaticMesh* M=T->GetStaticMesh(); if (!M) continue;
+		const FString N=M->GetName();
+		const FBoxSphereBounds Box=M->GetBounds();
+		const bool Tree=N.Contains(TEXT("Hornbeam"))&&Box.BoxExtent.Z>150;
+		const bool Rock=!Tree&&(N.Contains(TEXT("Boulder"))||N.Contains(TEXT("Rock"))||N.Contains(TEXT("Cliff")))&&Box.BoxExtent.GetMax()>40;
+		if (!Tree&&!Rock) continue;
+		if (!M->GetBodySetup()) M->CreateBodySetup();
+		UBodySetup* B=M->GetBodySetup();
+		if (B->AggGeom.GetElementCount()==0 && B->CollisionTraceFlag!=CTF_UseComplexAsSimple)
+		{
+			if (Tree)
+			{
+				// The trunk: a post at the mesh's own origin, from the ground to six tenths of the tree's height.
+				FKSphylElem Trunk(FMath::Clamp(float(FMath::Min(Box.BoxExtent.X,Box.BoxExtent.Y))*.08f,14.f,45.f),float(Box.BoxExtent.Z)*1.2f);
+				Trunk.Center=FVector(0,0,Box.Origin.Z-Box.BoxExtent.Z+Box.BoxExtent.Z*.6f);
+				B->AggGeom.SphylElems.Add(Trunk);
+			}
+			else B->CollisionTraceFlag=CTF_UseComplexAsSimple;
+			B->InvalidatePhysicsData();
+			B->CreatePhysicsMeshes();
+		}
+		T->SetCollisionProfileName(TEXT("BlockAll"));
+		T->RecreatePhysicsState();
+		Made++;
+	}
+	if (Made) UE_LOG(LogTemp,Display,TEXT("GENESIS solid: %d more rock and tree components"),Made);
 }

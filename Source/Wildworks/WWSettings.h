@@ -17,6 +17,10 @@ public:
 	UPROPERTY(config) float MasterVolume = 1.f;
 	UPROPERTY(config) bool bHeadBob = true;
 	UPROPERTY(config) bool bShowFPS = false;
+	/** NVIDIA DLSS: 0 off, 1 DLAA (native), 2 Quality, 3 Balanced, 4 Performance. Does nothing without the plugin or an RTX card. */
+	UPROPERTY(config) int32 DLSS = 0;
+	/** DLSS frame generation: 0 off, else that many made-up frames per drawn one (1 to 3). Turns NVIDIA Reflex on with it. */
+	UPROPERTY(config) int32 FrameGen = 0;
 	// Adaptive resolution: the frame rate the game holds by drawing fewer pixels when it has to. 0 = off.
 	UPROPERTY(config) int32 AdaptiveFPS = 0;
 	float AdaptiveScale = 0; // the render scale it is using now, in percent; 0 = the player's own

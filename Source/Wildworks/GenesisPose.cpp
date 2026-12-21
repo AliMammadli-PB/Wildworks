@@ -45,8 +45,12 @@ void UGenesisSession::MakeRig()
 	if(auto* Hide=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Genesis/Hands/Materials/M_Glove.M_Glove")))
 	{
 		auto* Sleeve=UMaterialInstanceDynamic::Create(Hide,C);
-		Sleeve->SetVectorParameterValue("Tint",FLinearColor(.42f,.2f,.15f));
+		Sleeve->SetVectorParameterValue("Tint",FLinearColor(.06f,.065f,.07f)); // a dark work jacket's cuff
 		for(int I:{RightSleeve,LeftSleeve})ViewParts[I]->SetMaterial(0,Sleeve);
+		// Black leather work gloves: the same hide as before, tinted. (The red pair read as boxing gloves.)
+		auto* Glove=UMaterialInstanceDynamic::Create(Hide,C);
+		Glove->SetVectorParameterValue("Tint",FLinearColor(.1f,.1f,.11f));
+		for(int I:{RightHand,LeftHand})ViewParts[I]->SetMaterial(0,Glove);
 	}
 	Part("Cube"); // the craft window's dark background, behind the item models; unlit, or daylight turns it beige
 	ViewParts[Sheet]->SetMaterial(0,LoadObject<UMaterialInterface>(nullptr,TEXT("/Engine/EngineDebugMaterials/BlackUnlitMaterial.BlackUnlitMaterial")));
@@ -71,7 +75,9 @@ void UGenesisSession::MakeRig()
 void UGenesisSession::Anim(float Dt)
 {
 	const float T=S->Time;
-	const float Speed=FMath::Clamp(float(C->GetVelocity().Size2D())/720.f,0.f,1.f);
+	const float Speed=FMath::Clamp(float(C->GetVelocity().Size2D())/C->SprintSpeed,0.f,1.f);
+	Run=FMath::FInterpTo(Run,FMath::GetMappedRangeValueClamped(FVector2D(C->WalkSpeed+40,C->SprintSpeed-60),FVector2D(0,1),float(C->GetVelocity().Size2D())),Dt,5);
+	SwayLate=FMath::Vector2DInterpTo(SwayLate,C->Sway,Dt,9); // exponential easing: the same motion at 30, 60 or 120 frames a second
 	const float Exert=1-C->Stamina/100.f;
 	const float Breath=FMath::Sin(T*2.1f)*.48f+Exert*FMath::Sin(T*4.2f);
 	if (BreathLoop){BreathLoop->SetVolumeMultiplier(.08f+.6f*Exert+.3f*Speed+(Intro>0?.55f:0));BreathLoop->SetPitchMultiplier(1+.6f*Exert);}
@@ -108,13 +114,19 @@ void UGenesisSession::Anim(float Dt)
 	const FVector Weight(0,-Lag.Y*3.2f,-Lag.Z*5.5f-3*Speed);
 	FVector Hand(41+Reach*6+Pump*4.5f,21+Bob*2.6f-C->Sway.X,-16+Breath-2.6f*FMath::Abs(Bob)+C->Sway.Y);
 	Hand+=Weight;
+	// At a sprint the arms tuck in a little and pump up and down in turn. (A 4.5 cm drop took the empty hands out of view.)
+	const float Swing=FMath::Sin(C->Stride)*2.5f*Run;
+	Hand+=FVector(-2,1,-1.5f+Swing)*Run;
+	// Turning the head: the hands follow late and lean into the turn, the leading hand first and more.
+	const FQuat Look=FRotator(C->Sway.Y*1.3f,-C->Sway.X*1.7f,-C->Sway.X*1.2f).Quaternion();
+	const FQuat LookLate=FRotator(SwayLate.Y*.9f,-SwayLate.X*1.2f,-SwayLate.X*.8f).Quaternion();
 	Hand.Z-=FMath::Sin(PI*Equip/.32f)*21;
 	if(!Carry) Hand+=FVector(-3,-2,-1+Rise*11); // empty hands rest in view, not below the screen
 	if(Pending=="Grab"||Pending=="Build")Hand+=FVector(14,-21,22)*Reach;
 	if(Pick&&Carry) Hand+=FVector(6,0,-1);
 	Hand+=FVector(15,-16,4)*Arc;
 	const FVector Shaft=Pick?FVector(.47,-.17,.87):FVector(.44,-.11,.89);
-	const FQuat Wrist=FRotator(-54*Arc-Pump*6,-14*Arc+Lag.Y*3,(Pick?0:-18*Arc)-Lag.Y*6).Quaternion()*FRotationMatrix::MakeFromZX(Carry?Shaft:FVector(0,0,1),FVector(1,0,0)).ToQuat();
+	const FQuat Wrist=Look*FRotator(-54*Arc-Pump*6-9*Run,-14*Arc+Lag.Y*3,(Pick?0:-18*Arc)-Lag.Y*6).Quaternion()*FRotationMatrix::MakeFromZX(Carry?Shaft:FVector(0,0,1),FVector(1,0,0)).ToQuat();
 	auto Show=[&](int I,bool Visible){
 		if(ViewParts[I]->IsVisible()!=Visible)ViewParts[I]->SetVisibility(Visible);
 	};
@@ -135,7 +147,9 @@ void UGenesisSession::Anim(float Dt)
 		const bool Visible=!C->bMenu&&!ShowSuit&&(Open<.99f||C->bPack); // the free hand stays in view beside an axe
 		Show(Side,Visible);Show(RightSleeve+Side,Visible);
 		if (!Visible)continue;
-		auto P=Side?FVector(37-Pump*4.5f,-19+Bob*2.6f-C->Sway.X*.6f,-16.5f+Breath-2.6f*FMath::Abs(Bob)+C->Sway.Y*.6f+11*Rise)+Weight:Hand;
+		// The off hand is half a beat behind the leading one and breathes a little apart from it: two arms, not one bar.
+		const float BobLeft=FMath::Cos(C->Stride+.7f)*Speed, BreathLeft=FMath::Sin(T*2.1f+.9f)*.48f+Exert*FMath::Sin(T*4.2f+.5f);
+		auto P=Side?FVector(37-Pump*4.5f-2*Run,-19+BobLeft*2.6f-SwayLate.X*.6f-Run,-16.5f+BreathLeft-2.6f*FMath::Abs(BobLeft)+SwayLate.Y*.6f+11*Rise-(1.5f+Swing)*Run)+Weight:Hand;
 		FQuat Q=Side?FRotator(Pump*6,15+Lag.Y*3,-Lag.Y*6).Quaternion():Wrist;
 		if (Assist){P=Hand+Wrist.RotateVector(FVector(0,0,13));Q=Wrist;}
 		if (Open>0)
@@ -147,7 +161,7 @@ void UGenesisSession::Anim(float Dt)
 		const FVector Elbow=FVector(9,Sign*33,-33)+FVector(4,Sign*3,5)*Reach;
 		// An empty hand carries on the line of its forearm, palm turned a little down. Posed apart from the arm it sat
 		// at an angle to it, and the wrist showed as an open crack.
-		if(Open<=0&&!(Carry&&(!Side||Assist)))Q=FRotationMatrix::MakeFromXZ(P-Elbow,FVector(0,.6*Sign,1)).ToQuat();
+		if(Open<=0&&!(Carry&&(!Side||Assist)))Q=(Side?LookLate:Look)*FRotationMatrix::MakeFromXZ(P-Elbow,FVector(0,.6*Sign,1)).ToQuat();
 		Pose(Side,P,Q,FVector(1,Sign,1));
 		const FVector Joint=P+Q.RotateVector(FVector(-7,3.5*Sign,0)); // the wrist of the hand mesh
 		const FVector Fore=Joint-Elbow;
@@ -200,7 +214,7 @@ void UGenesisSession::Anim(float Dt)
 		Gear(Torso,{0,0,91+Breath}); Gear(Helmet,{0,0,161+Breath});
 		for(int J=0;J<2;J++)
 		{
-			const int Sign=J?1:-1;
+			const double Sign=J?1:-1;
 			Gear(LegR+J,{0,Sign*11,49});Gear(ShinR+J,{0,Sign*11,10});
 			Gear(BootR+J,{0,Sign*11,0});Gear(ArmR+J,{0,Sign*27,105});
 			Gear(J,{0,Sign*26,77});Gear(RightSleeve+J,{0,Sign*28,80});

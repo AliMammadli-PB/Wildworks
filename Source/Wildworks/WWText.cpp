@@ -5,7 +5,7 @@ struct FWWTextRow { const TCHAR* En; const TCHAR* Az; const TCHAR* Tr; };
 
 // Tools/check_text.py fails if a WWT/WWF literal in the code is missing here.
 // Keys are matched without regard to case, so "Axe" and "axe" cannot both be rows.
-static const FWWTextRow Rows[] = {
+static const FWWTextRow TextRows[] = {
 	{ TEXT("[4]  Upgrade for {0} marks"), TEXT("[4]  {0} markaya təkmilləşdir"), TEXT("[4]  {0} mark karşılığı yükselt") },
 	{ TEXT("Main menu"), TEXT("Baş menyu"), TEXT("Ana menü") },
 	{ TEXT("Performance mode"), TEXT("Performans rejimi"), TEXT("Performans modu") },
@@ -99,6 +99,13 @@ static const FWWTextRow Rows[] = {
 	{ TEXT("Show FPS"), TEXT("FPS göstər"), TEXT("FPS göster") },
 	{ TEXT("On"), TEXT("Açıq"), TEXT("Açık") },
 	{ TEXT("Off"), TEXT("Bağlı"), TEXT("Kapalı") },
+	{ TEXT("DLSS"), TEXT("DLSS"), TEXT("DLSS") },
+	{ TEXT("Frame generation"), TEXT("Kadr generasiyası"), TEXT("Kare üretimi") },
+	{ TEXT("DLAA (native)"), TEXT("DLAA (tam ölçü)"), TEXT("DLAA (tam çözünürlük)") },
+	{ TEXT("Quality"), TEXT("Keyfiyyət"), TEXT("Kalite") },
+	{ TEXT("Balanced"), TEXT("Balans"), TEXT("Dengeli") },
+	{ TEXT("Performance"), TEXT("Sürət"), TEXT("Performans") },
+	{ TEXT("not installed"), TEXT("quraşdırılmayıb"), TEXT("kurulu değil") },
 	{ TEXT("GRAPHICS"), TEXT("QRAFİKA"), TEXT("GRAFİK") },
 	{ TEXT("Preset"), TEXT("Hazır ayar"), TEXT("Hazır ayar") },
 	{ TEXT("Low"), TEXT("Aşağı"), TEXT("Düşük") },
@@ -163,7 +170,7 @@ static const FWWTextRow* Find(const TCHAR* English)
 	static const TMap<FString, const FWWTextRow*> Map = []
 	{
 		TMap<FString, const FWWTextRow*> M;
-		for (const FWWTextRow& R : Rows) M.Add(R.En, &R);
+		for (const FWWTextRow& R : TextRows) M.Add(R.En, &R);
 		return M;
 	}();
 	const FWWTextRow* const* R = Map.Find(English);

@@ -1,4 +1,5 @@
 #include "WWSettings.h"
+#include "ShaderCompiler.h"
 #include "WWText.h"
 #include "Engine/Engine.h"
 #include "Kismet/KismetSystemLibrary.h"
@@ -10,9 +11,12 @@ UWWUserSettings* UWWUserSettings::Get() { return CastChecked<UWWUserSettings>(GE
 
 static void GeometryDetail(const UGameUserSettings* Settings)
 {
-	// The imported foliage has conventional fallback meshes for modest GPUs.
+	// Always on: Electric Dreams is built for Nanite, and without it the fallback meshes cost 280 ms a frame on an RTX 5080.
 	if (auto* Nanite = IConsoleManager::Get().FindConsoleVariable(TEXT("r.Nanite")))
-		Nanite->Set(Settings->GetViewDistanceQuality() >= 2 ? 1 : 0, ECVF_SetByGameSetting);
+		Nanite->Set(1, ECVF_SetByGameSetting);
+	// The scalability groups give textures 400 to 1000 MB, and this map then shows blurred rock that sharpens late.
+	if (auto* Pool = IConsoleManager::Get().FindConsoleVariable(TEXT("r.Streaming.PoolSize")))
+		Pool->Set(Settings->GetTextureQuality() >= 3 ? 6000 : Settings->GetTextureQuality() == 2 ? 3000 : 1500, ECVF_SetByGameSetting);
 	// Temporal super resolution costs about 11 ms a frame on an RTX 3050 even at its lowest quality (measured with
 	// -wwgpu); below High the plain temporal anti-aliasing upscaler does the job for about a tenth of that.
 	if (auto* Method = IConsoleManager::Get().FindConsoleVariable(TEXT("r.AntiAliasingMethod")))
@@ -33,14 +37,32 @@ void UWWUserSettings::Adapt(float FPS)
 	auto* SP = IConsoleManager::Get().FindConsoleVariable(TEXT("r.ScreenPercentage"));
 	if (!SP) return;
 	float N, Mine, Lo, Hi; GetResolutionScaleInformationEx(N, Mine, Lo, Hi);
+	if (auto* Gen = IConsoleManager::Get().FindConsoleVariable(TEXT("r.Streamline.DLSSG.Enable")))
+	{
+		const int32 Frames = FMath::Clamp(FrameGen, 0, 3);
+		if (Gen->GetInt() != (Frames > 0)) Gen->Set(Frames > 0 ? 1 : 0, ECVF_SetByGameSetting);
+		if (auto* Count = IConsoleManager::Get().FindConsoleVariable(TEXT("r.Streamline.DLSSG.FramesToGenerate")); Count && Frames) Count->Set(Frames, ECVF_SetByGameSetting);
+		if (auto* Reflex = IConsoleManager::Get().FindConsoleVariable(TEXT("t.Streamline.Reflex.Enable")); Reflex && Frames) Reflex->Set(1, ECVF_SetByGameSetting); // made-up frames add delay; Reflex takes it back
+	}
+	// DLSS draws fewer pixels and rebuilds the rest, so it owns the render scale; the adaptive steps below stand down.
+	if (auto* Enable = IConsoleManager::Get().FindConsoleVariable(TEXT("r.NGX.DLSS.Enable")))
+	{
+		static const float Scale[] = { 0, 100, 66.7f, 58, 50 };
+		const int32 Mode = FMath::Clamp(DLSS, 0, 4);
+		if (Enable->GetInt() != (Mode > 0)) Enable->Set(Mode > 0 ? 1 : 0, ECVF_SetByGameSetting);
+		if (Mode) { if (AdaptiveScale != Scale[Mode]) SP->Set(AdaptiveScale = Scale[Mode], ECVF_SetByGameSetting); return; }
+	}
 	if (AdaptiveFPS <= 0) { if (AdaptiveScale) { AdaptiveScale = 0; SP->Set(Mine, ECVF_SetByGameSetting); } return; }
 	if (!AdaptiveScale) AdaptiveScale = Mine;
-	const float Next = FMath::Clamp(AdaptiveScale + (FPS < AdaptiveFPS * .92f ? -5.f : FPS > AdaptiveFPS * 1.2f ? 5.f : 0.f), FMath::Min(50.f, Mine), Mine);
+	if (GShaderCompilingManager && GShaderCompilingManager->IsCompiling()) return; // slowness that passes by itself must not blur the picture
+	const float Next = FMath::Clamp(AdaptiveScale + (FPS < AdaptiveFPS * .92f ? -5.f : FPS > AdaptiveFPS * 1.2f ? 5.f : 0.f), FMath::Min(67.f, Mine), Mine); // below two thirds the picture is visibly soft
 	if (Next != AdaptiveScale) SP->Set(AdaptiveScale = Next, ECVF_SetByGameSetting);
 	// Fewer pixels were not enough: after three seconds at the lowest scale and still far under the target, drop every
 	// quality group one level and start over. It only ever steps down; raising is the player's choice in the menu.
 	static int32 Starved = 0;
-	Starved = Next <= FMath::Min(50.f, Mine) && FPS < AdaptiveFPS * .7f ? Starved + 1 : 0;
+	// Not while shaders are still being compiled (the first start from source): that slowness passes by itself.
+	const bool bCompiling = GShaderCompilingManager && GShaderCompilingManager->IsCompiling();
+	Starved = !bCompiling && Next <= FMath::Min(67.f, Mine) && FPS < AdaptiveFPS * .7f ? Starved + 1 : 0;
 	const int32 Level = FMath::Max3(GetShadowQuality(), GetGlobalIlluminationQuality(), GetViewDistanceQuality());
 	if (Starved >= 6 && Level > 0)
 	{
@@ -181,6 +203,15 @@ const TArray<FWWSettingRow>& WWSettingRows()
 	Add(TEXT("VSync (lock to monitor Hz)"), [S] { return OnOff(S()->IsVSyncEnabled()); }, [S, Video](int32) { S()->SetVSyncEnabled(!S()->IsVSyncEnabled()); Video(); });
 	Add(TEXT("Show FPS"), [S] { return OnOff(S()->bShowFPS); }, [S, Saved](int32) { S()->bShowFPS = !S()->bShowFPS; Saved(); });
 
+	Add(TEXT("DLSS"),
+		[S] { static const TCHAR* Names[] = { TEXT("Off"), TEXT("DLAA (native)"), TEXT("Quality"), TEXT("Balanced"), TEXT("Performance") };
+			return IConsoleManager::Get().FindConsoleVariable(TEXT("r.NGX.DLSS.Enable")) ? WWT(Names[FMath::Clamp(S()->DLSS, 0, 4)]) : WWT(TEXT("not installed")); },
+		[S, Saved](int32 D) { S()->DLSS = Wrap(S()->DLSS + D, 5); S()->Adapt(1000); Saved(); });
+
+	Add(TEXT("Frame generation"),
+		[S] { return !IConsoleManager::Get().FindConsoleVariable(TEXT("r.Streamline.DLSSG.Enable")) ? WWT(TEXT("not installed")) : S()->FrameGen ? FString::Printf(TEXT("x%d"), S()->FrameGen + 1) : OnOff(false); },
+		[S, Saved](int32 D) { S()->FrameGen = Wrap(S()->FrameGen + D, 4); S()->Adapt(1000); Saved(); });
+
 	Add(TEXT("Adaptive resolution"),
 		[S] { return S()->AdaptiveFPS ? FString::Printf(TEXT("%d fps"), S()->AdaptiveFPS) : OnOff(false); },
 		[S, Saved](int32 D) { static const int32 Steps[] = { 0, 30, 45, 60, 90, 120 }; int32 At = 0; for (int32 i = 0; i < 6; ++i) if (Steps[i] == S()->AdaptiveFPS) At = i; S()->AdaptiveFPS = Steps[Wrap(At + D, 6)]; S()->Adapt(1000); Saved(); });
@@ -243,7 +274,7 @@ const TArray<FWWSettingRow>& WWSettingRows()
 	Add(TEXT("Volume"), [S] { return FString::Printf(TEXT("%d %%"), FMath::RoundToInt(S()->MasterVolume * 100.f)); },
 		[S, Saved](int32 D) { S()->MasterVolume = FMath::Clamp(S()->MasterVolume + D * 0.1f, 0.f, 1.f); FApp::SetVolumeMultiplier(S()->MasterVolume); Saved(); });
 	Add(TEXT("Main menu"), [] { return WWT(TEXT("press right arrow")); },
-		[](int32 D) { if (D > 0 && GWorld) UGameplayStatics::OpenLevel(GWorld, FName(*(TEXT("/Game/Maps/") + UGameplayStatics::GetCurrentLevelName(GWorld)))); });
+		[](int32 D) { if (D > 0 && GWorld) UGameplayStatics::OpenLevel(GWorld, FName(*UWorld::RemovePIEPrefix(GWorld->GetOutermost()->GetName())), true, TEXT("game=/Script/Wildworks.WWGameMode")); });
 	Add(TEXT("Quit to desktop"), [] { return WWT(TEXT("press right arrow")); }, [](int32 D) { if (D > 0) FPlatformMisc::RequestExit(false); });
 	// Ranges: the menu draws these as a bar that the mouse drags. Set applies at once; the menu saves when the drag ends.
 	auto Range = [](const TCHAR* L, TFunction<float()> G, TFunction<void(float)> P)

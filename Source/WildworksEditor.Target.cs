@@ -7,6 +7,6 @@ public class WildworksEditorTarget : TargetRules
 		Type = TargetType.Editor;
 		DefaultBuildSettings = BuildSettingsVersion.Latest;
 		IncludeOrderVersion = EngineIncludeOrderVersion.Latest;
-		ExtraModuleNames.Add("Wildworks");
+		ExtraModuleNames.AddRange(new[] { "Wildworks", "ElectricDreamsSample" }); // the second is Epic's sample module, see Tools/link_electric_dreams.ps1
 	}
 }

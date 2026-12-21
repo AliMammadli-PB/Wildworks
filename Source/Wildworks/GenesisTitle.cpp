@@ -1,4 +1,6 @@
 // The title screen: continue, new game (pick a map), load game, settings, quit. The world keeps turning behind it.
+#include "Camera/CameraComponent.h"
+#include "GameFramework/CharacterMovementComponent.h"
 #include "GenesisSession.h"
 #include "WWCharacter.h"
 #include "WWHUD.h"
@@ -13,11 +15,10 @@
 namespace
 {
 	struct FGXMap { const TCHAR *Level, *Slot, *Az, *En, *Tr, *AzNote, *EnNote, *TrNote; };
+	// Level is a full package path. One map for now; the card layout still takes two.
 	const FGXMap Maps[] = {
-		{ TEXT("Desert"), TEXT("Genesis_Desert"), TEXT("Səhra"), TEXT("Desert"), TEXT("Çöl"),
-			TEXT("Qum təpələri, vadi çayı və çıxıla bilən dağlar. Ağac nadirdir."), TEXT("Dunes, a river in the wadi and mountains you can climb. Trees are rare."), TEXT("Kum tepeleri, vadide nehir ve çıkılabilen dağlar. Ağaç nadirdir.") },
-		{ TEXT("Genesis"), TEXT("Genesis"), TEXT("Meşə vadisi"), TEXT("Forest valley"), TEXT("Orman vadisi"),
-			TEXT("Küknar meşəsi, çay və dağlar. Yağış yağır, ağac boldur."), TEXT("Fir forest, a river and mountains. It rains; wood is plentiful."), TEXT("Köknar ormanı, nehir ve dağlar. Yağmur yağar, odun boldur.") },
+		{ TEXT("/Game/Levels/ElectricDreams_Env"), TEXT("Genesis_Dreams"), TEXT("Meşə"), TEXT("Forest"), TEXT("Orman"),
+			TEXT("Sıx tropik meşə, qayalıqlar, çay və mağara. Dörd kvadrat kilometr."), TEXT("Dense rainforest, cliffs, a river and a cave. Four square kilometres."), TEXT("Sık yağmur ormanı, kayalıklar, nehir ve mağara. Dört kilometrekare.") },
 	};
 	enum { Continue, NewGame, LoadGame, Settings, Quit };
 	// Layout, in 1080-high units. Shared by drawing and clicking.
@@ -40,7 +41,23 @@ TArray<int32> UGenesisSession::TitleRows() const
 void UGenesisSession::Play(int32 Index, bool Fresh)
 {
 	C->Sound(C->UiSelect, .7f);
-	UGameplayStatics::OpenLevel(C, FName(*(FString(TEXT("/Game/Maps/")) + Maps[Index].Level)), true, Fresh ? TEXT("gxplay?gxfresh") : TEXT("gxplay"));
+	// The title screen already stands in the loaded map with the save applied, so starting needs no second load (two
+	// minutes on Electric Dreams). Only a new game over an existing save reloads, to get a clean world.
+	const bool bHere = UWorld::RemovePIEPrefix(C->GetWorld()->GetOutermost()->GetName()) == Maps[Index].Level;
+	if (bHere && (!Fresh || !SaveInfo.IsValidIndex(Index) || SaveInfo[Index].IsEmpty()))
+	{
+		Title = 0;
+		C->ToolMesh->SetVisibility(true);
+		if (S->Awakened)
+		{
+			C->GetCharacterMovement()->SetMovementMode(MOVE_Falling);
+			if (auto* PC = C->GetController()) PC->SetControlRotation(bResumed ? S->View : FRotator(0, PC->GetControlRotation().Yaw, 0));
+		}
+		else { Intro = 10.f; C->Camera->bUsePawnControlRotation = false; }
+		return;
+	}
+	// game=: the map's own world settings name another game mode, and a URL option outranks them.
+	UGameplayStatics::OpenLevel(C, FName(Maps[Index].Level), true, Fresh ? TEXT("game=/Script/Wildworks.WWGameMode?gxplay?gxfresh") : TEXT("game=/Script/Wildworks.WWGameMode?gxplay"));
 }
 
 void UGenesisSession::TitleKey(int32 Key)

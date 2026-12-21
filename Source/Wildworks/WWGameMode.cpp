@@ -17,6 +17,7 @@
 #include "UnrealClient.h"
 #include "Kismet/GameplayStatics.h"
 #include "TimerManager.h"
+#include "Containers/Ticker.h"
 #include "RenderTimer.h"
 #include "RHI.h"
 #include "RHIStats.h"
@@ -61,7 +62,8 @@ void AWWGameMode::InitGameState()
 			SampleStart = FPlatformTime::Seconds();
 			SampleFrame = GFrameCounter;
 		}), FMath::Min(2.f, Seconds * 0.5f), false);
-		GetWorldTimerManager().SetTimer(T3, this, &AWWGameMode::Shot, Seconds);
+		// Real time, not a world timer: a pause menu stops the world's timers and the shot would never come.
+		FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateWeakLambda(this, [this](float) { Shot(); return false; }), Seconds);
 		if (FParse::Param(FCommandLine::Get(), TEXT("wwgpu"))) // dev: a GPU pass breakdown in the log, just before the shot
 		{
 			FTimerHandle Profile;
@@ -97,8 +99,9 @@ void AWWGameMode::StartPlay()
 {
 	Super::StartPlay();
 	// Wildlife: rabbits and deer scattered through the valley, the same ones every run.
+	// Not on Electric Dreams: the animals walk only on the old maps' terrain mesh, and their models do not belong in that forest.
 	FRandomStream Rng(2087);
-	for (int32 i = 0; i < 36; ++i)
+	for (int32 i = 0; i < 36 && UGameplayStatics::GetCurrentLevelName(this) != TEXT("ElectricDreams_Env"); ++i)
 	{
 		const float R = Rng.FRandRange(2500.f, 16000.f), A = Rng.FRandRange(0.f, 2 * PI);
 		const FVector Over(R * FMath::Cos(A), R * FMath::Sin(A), 20000.f);
@@ -150,8 +153,7 @@ void AWWGameMode::Shot()
 	if (const APlayerController* PC = GetWorld()->GetFirstPlayerController(); PC && PC->GetPawn())
 		UE_LOG(LogTemp, Display, TEXT("WW player at %s"), *PC->GetPawn()->GetActorLocation().ToCompactString());
 	FScreenshotRequest::RequestScreenshot(true);
-	FTimerHandle T;
-	GetWorldTimerManager().SetTimer(T, [] { FPlatformMisc::RequestExit(false); }, 2.f, false);
+	FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateLambda([](float) { FPlatformMisc::RequestExit(false); return false; }), 2.f);
 }
 
 void AWWGameMode::SelfTest()

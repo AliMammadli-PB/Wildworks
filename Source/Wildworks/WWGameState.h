@@ -26,6 +26,7 @@ public:
 	float Hour() const;
 
 private:
+	TMap<TWeakObjectPtr<class ADirectionalLight>, FVector> OwnSuns; // a borrowed map's own suns as the game found them: brightness, degrees up, heading
 	float SunHeight = -1000.f; // where the sun was last put, degrees
 
 public:

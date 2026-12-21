@@ -142,7 +142,7 @@ void AWWHUD::DrawHUD()
 	else if (C->bBuild && C->BuildPick < 0)
 	{
 		const TArray<FWWMachineDef>& Machines = WWRules::Machines();
-		const float RowH = 84.f, PH = 132 + RowH * Machines.Num(), X = W / 2 - 520, Y = H / 2 - PH / 2;
+		const float LineH = 84.f, PH = 132 + LineH * Machines.Num(), X = W / 2 - 520, Y = H / 2 - PH / 2;
 		Rect(0, 0, W, H, FLinearColor(0,0,0,0.5f));
 		Panel(X, Y, 1040, PH);
 		Rect(X, Y, 1040, 5, Amber);
@@ -150,10 +150,10 @@ void AWWHUD::DrawHUD()
 		for (int32 i = 0; i < Machines.Num(); ++i)
 		{
 			const FWWMachineDef& D = Machines[i];
-			Rect(X+16, Y+52+RowH*i, 1008, RowH-6, Tile);
+			Rect(X+16, Y+52+LineH*i, 1008, LineH-6, Tile);
 			const bool bCan = GS->Money >= D.Marks && !D.Cost.ContainsByPredicate([&](const FWWIngredient& I) { return C->Inventory->CountOf(I.Item) < I.Count; });
-			Text(FString::Printf(TEXT("[%d]  %s:  %s"), i + 1, *WWT(D.Name), *WWT(D.About)), X + 24, Y + 61 + RowH * i, bCan ? FLinearColor::White : Dim);
-			Text(WWF(TEXT("Cost: {0}"), WWRules::CostLine(D)), X + 74, Y + 61 + RowH * i + 25, bCan ? Good : Bad, 0.8f);
+			Text(FString::Printf(TEXT("[%d]  %s:  %s"), i + 1, *WWT(D.Name), *WWT(D.About)), X + 24, Y + 61 + LineH * i, bCan ? FLinearColor::White : Dim);
+			Text(WWF(TEXT("Cost: {0}"), WWRules::CostLine(D)), X + 74, Y + 61 + LineH * i + 25, bCan ? Good : Bad, 0.8f);
 		}
 		Text(WWT(TEXT("1-8 choose     B close")), X + 24, Y + PH - 36, Dim, 0.75f);
 	}
@@ -243,7 +243,7 @@ void AWWHUD::DrawHUD()
 	}
 	if (Now < C->ReportStatusUntil) Text(C->ReportStatus, W / 2 - 160, H / 2 + 60, Good);
 
-	if (C->bMenu)
+	if (C->bMenu && !C->bOwuiOpen)
 	{
 		const TArray<FWWSettingRow>& Rows = WWSettingRows();
 		const float PW = 1350, PH = 880, X = (W-PW)/2, Y = (H-PH)/2;

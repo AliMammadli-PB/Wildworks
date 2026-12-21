@@ -9,6 +9,7 @@
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Kismet/GameplayStatics.h"
 #include "Sound/SoundBase.h"
+#include "WorldPartition/WorldPartitionSubsystem.h"
 
 #define GXT(A,E,T) Tr(TEXT(A),TEXT(E),TEXT(T))
 bool UGenesisSession::IsModal() const {return Title>0||C->bMenu||C->bPack||(C->bBuild&&Building.IsNone());}
@@ -222,7 +223,16 @@ void UGenesisSession::Tick(float Dt)
 	if(!bReady)return;
 	auto* PC=Cast<APlayerController>(C->GetController()); if(!PC)return;
 	// The ground ends 250 m out. Now that every mountain can be climbed, the walk stops at 238 m instead of at a fall.
-	if(const FVector P=C->GetActorLocation(); P.Size2D()>23800)
+	if(!bPlaced)
+	{
+		// A streamed map: hold the player in the air until the ground has arrived (or a minute has passed), then furnish it.
+		auto* M=C->GetCharacterMovement(); M->GravityScale=0; M->Velocity=FVector::ZeroVector;
+		auto* Streaming=C->GetWorld()->GetSubsystem<UWorldPartitionSubsystem>();
+		PlaceWait+=Dt;
+		if((PlaceWait>1.5f&&(!Streaming||Streaming->IsAllStreamingCompleted()))||PlaceWait>60){ M->GravityScale=1; Populate(); }
+	}
+	if(bPlaced&&!Ground&&(SolidWait+=Dt)>2){ SolidWait=0; MakeSolid(); } // more of the map streams in as the player walks
+	if(const FVector P=C->GetActorLocation(); Ground&&P.Size2D()>23800)
 	{
 		const FVector2D In=FVector2D(P).GetSafeNormal()*23800;
 		C->SetActorLocation(FVector(In.X,In.Y,P.Z));
@@ -255,6 +265,7 @@ void UGenesisSession::Tick(float Dt)
 		// The world turns slowly behind the menu.
 		PC->SetControlRotation(FRotator(-3,PC->GetControlRotation().Yaw+Dt*2.2f,0));
 		ToastTime-=Dt; S->Time+=Dt*.2f; WeatherTick(Dt);
+		if (bPlaced&&Title&&FParse::Param(FCommandLine::Get(),TEXT("gxclick"))) Play(0,SaveInfo[0].IsEmpty()); // dev: as if Continue (or New game, with no save) was clicked
 		return;
 	}
 	Average=FMath::Lerp(Average,Dt,FMath::Min(.2f,Dt*3));

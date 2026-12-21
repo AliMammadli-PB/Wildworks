@@ -67,6 +67,16 @@ public:
 	bool bPointer=false, bReady=false, bRecorded=false, bContact=false;
 	// The title screen: 0 playing, 1 main rows, 2 new game (pick a map), 3 load game (pick a map).
 	int32 Title=0, TitleRow=0, Map=0;
+	// A map with no single "Terrain" mesh (Electric Dreams: landscape, streamed in pieces). Everything the game stands on the
+	// ground is placed around Origin, and only once the pieces around the player have arrived (Populate).
+	FVector Origin=FVector::ZeroVector;
+	bool bPlaced=false, bDemo=false, bResumed=false;
+	float PlaceWait=0;
+	float SolidWait=0; TSet<TWeakObjectPtr<class UInstancedStaticMeshComponent>> SolidDone; void MakeSolid();
+	void Populate();
+	void SpawnNodes();
+	void Claim(const FHitResult& H);
+	bool IsGround(const FHitResult& H) const;
 	bool TitleConfirm=false;      // a new game on a map that has a save asks once more
 	TArray<FString> SaveInfo;     // per map: stage and time played, empty when it has no save
 	UPROPERTY() TArray<TObjectPtr<class UTexture2D>> MapArt;
@@ -77,6 +87,8 @@ public:
 	float AdaptClock=0;
 	int32 DevClick=0;
 	int32 Drag=-1;        // the settings row whose bar the mouse is dragging
+	FVector2D SwayLate=FVector2D::ZeroVector; // the look sway as the off hand feels it, a moment after the leading hand
+	float Run=0; // 0 walking .. 1 at a full sprint, eased
 	FVector Lag=FVector::ZeroVector; // how far the arms trail the body: sideways (Y) and up-down (Z), -1..1
 	float ViewW=1920;     // screen width in 1080-high units, for hanging the item models where the window draws their cells
 	TArray<int32> CraftList();
@@ -128,6 +140,7 @@ public:
 	void Feedback(const FString& Text) { Toast=Text; ToastTime=3.f; }
 	bool CanMake(const FGenesisDef& D,bool Charge=false);
 	bool IsModal() const;
+	bool AtTitle() const { return Title>0; }
 	FString Name(FName K) const;
 	FString Cost(const FGenesisDef& D) const;
 	FString Tr(const TCHAR* Az,const TCHAR* En,const TCHAR* TrText) const;

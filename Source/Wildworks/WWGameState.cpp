@@ -5,17 +5,60 @@
 #include "Net/UnrealNetwork.h"
 #include "Components/DirectionalLightComponent.h"
 #include "Engine/DirectionalLight.h"
+#include "Kismet/GameplayStatics.h"
+#include "Camera/CameraComponent.h"
+#include "WWCharacter.h"
 #include "EngineUtils.h"
 
 AWWGameState::AWWGameState() { PrimaryActorTick.bCanEverTick = true; }
 
 // One full day takes 24 minutes and the game starts at eight in the morning.
-float AWWGameState::Hour() const { return FMath::Fmod(8.f + GetServerWorldTimeSeconds() / 60.f, 24.f); }
+float AWWGameState::Hour() const
+{
+	static float Skip = -1.f; // dev: -wwhour=21 starts the clock at nine in the evening
+	if (Skip < 0.f) { Skip = 8.f; FParse::Value(FCommandLine::Get(), TEXT("wwhour="), Skip); }
+	return FMath::Fmod(Skip + GetServerWorldTimeSeconds() / 60.f, 24.f);
+}
 
 // The level's one directional light is the sun by day and a dim blue moon by night, so the forest is never pitch black.
 void AWWGameState::Tick(float Dt)
 {
 	Super::Tick(Dt);
+	// Electric Dreams lights its sun in real-world units and its artists chose where it stands. The day there starts from
+	// that placement (08:00) and turns from it, and brightness is a share of the map's own value, not a number of ours.
+	if (GetWorld()->GetMapName().EndsWith(TEXT("ElectricDreams_Env")))
+	{
+		const float Turn = FMath::RoundToFloat((Hour() - 8.f + 24.f) * 15.f * 2.f) / 2.f; // degrees the sky has turned since 08:00, in half-degree steps
+		if (Turn == SunHeight) return;
+		SunHeight = Turn;
+		for (TActorIterator<ADirectionalLight> It(GetWorld()); It; ++It) // every one: the map lights with more than a single sun
+		{
+			UDirectionalLightComponent* L = Cast<UDirectionalLightComponent>(It->GetLightComponent());
+			if (!L) continue;
+			FVector& Base = OwnSuns.FindOrAdd(*It, FVector(-1));
+			if (Base.X < 0)
+			{
+				Base = FVector(L->Intensity, FMath::Clamp(-It->GetActorRotation().Pitch, 5.f, 175.f), It->GetActorRotation().Yaw);
+				UE_LOG(LogTemp, Display, TEXT("WW sun %s: %.2f lux, %.0f deg up, heading %.0f, atmosphere %d"), *It->GetName(), Base.X, Base.Y, Base.Z, int32(L->IsUsedAsAtmosphereSunLight()));
+				if (L->Mobility != EComponentMobility::Movable) L->SetMobility(EComponentMobility::Movable);
+			}
+			const float Height = FMath::Fmod(Base.Y + Turn, 360.f);
+			const bool bDay = Height <= 180.f;
+			const float Up = FMath::Sin(FMath::DegreesToRadians(bDay ? Height : Height - 180.f));
+			It->SetActorRotation(FRotator(bDay ? -Height : -(Height - 180.f), Base.Z, 0.f));
+			L->SetIntensity(Base.X * (bDay ? 1.f : 0.00002f) * FMath::Clamp(Up * 5.f, 0.f, 1.f)); // by night the same light is a moon: 2 lux
+			// The eye of this map adapts to any light, so a moonlit forest would look like noon. By night the exposure is
+			// held about a stop and a half under what moonlight needs: dark, with shapes still readable.
+			// ponytail: a hard switch at dusk and dawn; blend the two bounds over the twilight if the pop is noticed.
+			if (auto* Player = Cast<AWWCharacter>(UGameplayStatics::GetPlayerPawn(this, 0)))
+			{
+				auto& View = Player->Camera->PostProcessSettings;
+				View.bOverride_AutoExposureMinBrightness = View.bOverride_AutoExposureMaxBrightness = !bDay;
+				View.AutoExposureMinBrightness = View.AutoExposureMaxBrightness = 1.5f; // 3 was pitch black in a test shot; this value is not yet looked at
+			}
+		}
+		return;
+	}
 	for (TActorIterator<ADirectionalLight> It(GetWorld()); It; ++It)
 	{
 		UDirectionalLightComponent* L = Cast<UDirectionalLightComponent>(It->GetLightComponent());

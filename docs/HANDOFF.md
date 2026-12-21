@@ -45,6 +45,23 @@ Bu faylı yeni Claude sessiyasına ver: "docs/HANDOFF.md oxu və davam et".
 - **Heyvanlar** (`WWAnimal.cpp`): sürət yumşaq dəyişir, dönmə məhduddur, bədən yerə uyğun əyilir.
 - FPS limiti 90, AdaptiveFPS 45 (köhnə kompüterin `GameUserSettings.ini`-sində; repoda yoxdur).
 
+## Windows kompüterinə köçüd (2026-12-20/21, ikinci sessiya)
+- İş indi Windows-dadır (Ryzen 7 9800X3D, RTX 5080). UE 5.9: `C:\Users\Cavidan\Epic Games\UE_5.9`, kompilyator: VS 2022 Build Tools
+  (+ .NET Framework 4.8.1 Developer Pack, onsuz UBT "SwarmInterface" xətası verir).
+- **Xəritə: yalnız Electric Dreams** (`/Game/Levels/ElectricDreams_Env`, slot `Genesis_Dreams`). Köhnə meşə və Səhra menyudan çıxarılıb.
+  Epic-in "Electric Dreams Env" nümunəsi (Fab, 56 GB) repoda **yoxdur**: onu Fab-dan UE 5.9 üçün endir, sonra
+  `powershell -ExecutionPolicy Bypass -File Tools\link_electric_dreams.ps1` işə sal (məzmunu junction/hard link ilə bağlayır, modulunu və
+  3 plaginini kopyalayır). Bunsuz layihə yığılmır.
+- Xəritənin öz oyun rejimi var; bizimki URL seçimi ilə qalib gəlir (`?game=/Script/Wildworks.WWGameMode`, `LocalMapOptions`).
+- Kodda "Terrain" meşi olmayan xəritə yolu: `UGenesisSession::Ground == nullptr` → `Origin`, `Populate()` (axın bitəndən sonra),
+  `SpawnNodes()` (müvəqqəti küknar/daş/filiz), `IsGround()`. Heyvanlar və yağış bu xəritədə söndürülüb.
+- Başlatma: `Tools\wild.bat` (yığır, sonra açır). Pəncərəsiz sınaq: `UnrealEditor.exe Wildworks.uproject -genesis -gxtest -gxskip -game
+  -RenderOffscreen -nosound -wwshot=150 -abslog=...`.
+- **Quraşdırıcı yenidən yazılıb** (`Tools/launcher/launcher.c`, `build.bat`): pəncərəli, ikonlu, fayl yoxlaması, davam edən yükləmə,
+  "yeni versiya çıxıb → Yenilə" soruşması, silmə. Köhnə 0.2.1 setup-ı eyni anda bir neçə dəfə açılanda boş siyahı yadda saxlayıb
+  "Wildworks.exe is missing" verirdi. Yeni setup hələ **sayta qoyulmayıb** (istifadəçi əvvəl görmək istəyir).
+- `Tools/release.sh`, `publish.sh`, `wild`, `bench.sh` hələ Linux üçündür; Windows-da release skripti yazılmayıb.
+
 ## Yoxlanılıb / yoxlanılmayıb
 - Yoxlanılıb: yığma uğurlu, "GENESIS TEST PASS" hər iki xəritədə, şəkillərlə əllər/menyu/xəritələr.
 - Yoxlanılmayıb: dağa əllə çıxmaq, heyvan hərəkəti vizual, siçanla fiziki sürüşdürmə.

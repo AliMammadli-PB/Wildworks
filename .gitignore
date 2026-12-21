@@ -53,3 +53,13 @@ Art/audio/*.ogg
 
 # Python bytecode
 __pycache__/
+
+# AI tools, installed by Tools/ai/setup.mjs
+node_modules/
+/Tools/ai/vendor/
+/Plugins/PlaygroundToolset/
+/.claude/skills/dev/
+/.claude/skills/dev-all/
+/.claude/skills/decompose/
+/.claude/settings.local.json
+/docs/experiments/screenshots/

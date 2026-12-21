@@ -1,5 +1,9 @@
 {
   "mcpServers": {
-    "unreal": { "type": "http", "url": "http://127.0.0.1:8000/mcp" }
+    "unreal": { "type": "http", "url": "http://127.0.0.1:8000/mcp" },
+    "playwright": {
+      "command": "node",
+      "args": ["${CLAUDE_PROJECT_DIR:-.}/Tools/ai/node_modules/@playwright/mcp/cli.js", "--browser", "chromium", "--output-dir", "Saved/Playwright"]
+    }
   }
 }

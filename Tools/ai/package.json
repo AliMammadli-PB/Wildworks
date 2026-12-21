@@ -1,0 +1,13 @@
+{
+  "name": "wildworks-ai-tools",
+  "private": true,
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "setup": "node setup.mjs",
+    "test": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/mcp": "0.0.88",
+    "@playwright/test": "1.66.1"
+  }
+}

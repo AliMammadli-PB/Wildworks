@@ -1,0 +1,12 @@
+{
+  "extraKnownMarketplaces": {
+    "claude-plugins-official": { "source": { "source": "github", "repo": "anthropics/claude-plugins-official" } },
+    "unreal-harness": { "source": { "source": "github", "repo": "oliver-io/unreal-harness" } },
+    "mcp-for-blender": { "source": { "source": "github", "repo": "ahujasid/mcp-for-blender" } }
+  },
+  "enabledPlugins": {
+    "unreal-engine-skills-for-claude-code@claude-plugins-official": true,
+    "unreal-skills@unreal-harness": true,
+    "mcp-for-blender@mcp-for-blender": true
+  }
+}

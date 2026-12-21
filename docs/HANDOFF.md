@@ -22,6 +22,8 @@ Bu faylı yeni Claude sessiyasına ver: "docs/HANDOFF.md oxu və davam et".
 4. Oyunu aç: `Tools/wild` (Linux; `/Game/Maps/Desert` açır). Yol sabitləri köhnə kompüterə
    görədir (`~/UnrealEngine/UE_5.9`), lazım olsa düzəlt.
 
+5. AI alətləri (skill-lər, MCP serverləri, Playwright): `node Tools/ai/setup.mjs`, izahı `docs/AI_TOOLS.md`.
+
 ## Faydalı əmrlər
 - Şəkil sınağı: `UnrealEditor Wildworks.uproject /Game/Maps/<Desert|Genesis> -genesis -gxtest -gxskip -game -windowed -ResX=1600 -ResY=900 -wwlang=1 -wwshot=12`
   → `Saved/Screenshots/`, logda "GENESIS TEST PASS" olmalıdır.

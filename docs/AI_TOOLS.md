@@ -21,8 +21,9 @@ Lazım olanlar: Node 20+, git, Claude Code (`claude`), [Bun](https://bun.sh), [u
 
 ## Məhdudiyyətlər
 - **BlueprintEngine quraşdırılmayıb.** GitHub reposunda yalnız README və LICENSE var, kod yoxdur; plagin Fab-da paylanır (yalnız Windows).
-- **`unreal-harness`-in C++ redaktor plagini (`UnrealMCP`) layihəyə qoşulmayıb.** Müəllif UE 5.7 üçün yazıb, bizdə 5.9-dur; yığılmasa,
-  oyunun yığılması da pozular. Onsuz server açılır, amma redaktora əmr göndərə bilmir.
+- **`unreal-harness`-in C++ redaktor plagini (`UnrealMCP`) layihəyə qoşulmayıb, çünki UE 5.9-da yığılmır.** Müəllif 5.7 üçün yazıb.
+  Sınaq (2026-12-21, Linux, UE 5.9.0, commit 09a6bba): `RunUAT BuildPlugin` 15 xəta verdi; əsas səbəblər yerini dəyişmiş `StructUtils/`
+  başlıqları və JSON açarlarının yeni tipidir. Windows-da sınanmayıb. Onsuz server açılır, amma redaktora əmr göndərə bilmir.
 - `ue-mcp-playground`-un lisenziyası yoxdur, ona görə faylları repoya yazılmır, `setup.mjs` onları hər kompüterdə endirir.
 - `/dev-all` PR-ları özü birləşdirir. Yalnız bunu istəyəndə işlət.
 - Repo-dan gələn versiyalar `Tools/ai/setup.mjs` içində commit ilə sabitlənib. Claude Code plaginləri isə marketplace-dən gəlir.

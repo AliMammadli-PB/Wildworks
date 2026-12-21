@@ -37,6 +37,7 @@
 #include "Engine/StaticMeshActor.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "EngineUtils.h"
+#include "Engine/TargetPoint.h"
 #include "PhysicalMaterials/PhysicalMaterial.h"
 #include "Engine/GameViewportClient.h"
 #include "HttpModule.h"
@@ -251,21 +252,32 @@ bool AWWCharacter::SurfaceSound(const FHitResult& Floor,float Volume,int32 Gait)
 	const bool Water=Label.Contains(TEXT("Water"))||(Genesis&&Genesis->InWater(Floor.ImpactPoint));
 	const bool Stone=(Node&&Node->RequiredTool==EWWTool::Pickaxe)||Label.Contains(TEXT("Rock"))||Label.Contains(TEXT("Cliff"))||Label.Contains(TEXT("Boulder"))||Label.Contains(TEXT("Stone"))||Label.Contains(TEXT("Gravel"));
 	const bool Metal=Label.Contains(TEXT("Metal"))||Label.Contains(TEXT("Steel"))||Label.Contains(TEXT("Machine"));
-	const bool Wood=Label.Contains(TEXT("Wood"))||Label.Contains(TEXT("Plank"))||Label.Contains(TEXT("Floor"))||Label.Contains(TEXT("Log"));
-	const bool Hard=Water||Stone||Metal||Wood;
-	// A landscape says what each patch of it is, through the physical materials its own material writes (Tools/plains_ground.py).
+	// What the surface says it is comes first: the physical material under the foot (a landscape writes one per patch,
+	// Tools/plains_ground.py; any mesh may carry one). Names are only the fallback, and a landscape is never wood, stone
+	// or metal by its name: "forest floor" is soil, and standing beside a tree does not make the ground a plank.
+	const bool Terrain=Floor.GetComponent()&&Floor.GetComponent()->GetClass()->GetName().Contains(TEXT("Landscape"));
+	bool Wood=!Terrain&&(Label.Contains(TEXT("Wood"))||Label.Contains(TEXT("Plank"))||Label.Contains(TEXT("Log"))
+		||(Label.Contains(TEXT("Floor"))&&!Label.Contains(TEXT("Forest"))&&!Label.Contains(TEXT("Ground"))));
 	FName Soil;
-	if(!Hard&&Floor.GetComponent()&&Floor.GetComponent()->GetClass()->GetName().Contains(TEXT("Landscape")))
+	if(Floor.GetComponent())
 	{
 		FHitResult Under;
 		FCollisionQueryParams Ask(NAME_None,false,this);
 		Ask.bReturnPhysicalMaterial=true;
 		if(GetWorld()->LineTraceSingleByChannel(Under,Floor.ImpactPoint+FVector(0,0,40),Floor.ImpactPoint-FVector(0,0,40),ECC_Visibility,Ask)&&Under.PhysMaterial.IsValid())Soil=Under.PhysMaterial->GetFName();
 	}
+	// A map marks its mud with target points tagged Mud, as wide as their scale in metres (a landscape painted by noise
+	// cannot say it of one hollow).
+	for(TActorIterator<ATargetPoint> A(GetWorld());A;++A)
+		if(A->ActorHasTag("Mud")&&FVector::DistSquared2D(A->GetActorLocation(),Floor.ImpactPoint)<FMath::Square(A->GetActorScale3D().X*100.))Soil="PM_Mud";
+	const bool Named=Soil.ToString().StartsWith(TEXT("PM_"));
+	if(Named)Wood=Soil=="PM_Wood";
+	const bool Hard=Water||(Named?Soil=="PM_Rock"||Soil=="PM_Metal"||Soil=="PM_Wood":Stone||Metal||Wood);
 	// Soft ground: mud in the rain and on a bank, fallen leaves under a tree, grass everywhere else.
-	const TCHAR* Ground=Water?TEXT("water"):Stone?TEXT("rock"):Metal?TEXT("metal"):Wood?TEXT("wood"):bSand?TEXT("sand")
+	const TCHAR* Ground=Water?TEXT("water"):Soil=="PM_Rock"||(!Named&&Stone)?TEXT("rock"):Soil=="PM_Metal"||(!Named&&Metal)?TEXT("metal"):Wood?TEXT("wood"):Soil=="PM_Sand"||bSand?TEXT("sand"):Soil=="PM_Leaves"?TEXT("leaves")
 		:Soil=="PM_Mud"||(Genesis&&(Genesis->Wet>.35f||Genesis->InWater(Floor.ImpactPoint-FVector(0,0,45))))?TEXT("mud"):Soil=="PM_Gravel"?TEXT("gravel"):Soil=="PM_Dirt"?TEXT("dirt"):Greenery()==1?TEXT("leaves"):TEXT("grass");
 	static const TCHAR* Gaits[]={TEXT("walk"),TEXT("run"),TEXT("jump")};
+	UE_LOG(LogTemp,VeryVerbose,TEXT("GENESIS step on %s (%s), recordings %d"),Ground,Gaits[FMath::Clamp(Gait,0,2)],Steps.Contains(*FString::Printf(TEXT("%s_%s"),Ground,Gaits[FMath::Clamp(Gait,0,2)]))?1:0);
 	if(const auto* Set=Steps.Find(*FString::Printf(TEXT("%s_%s"),Ground,Gaits[FMath::Clamp(Gait,0,2)]));Set&&Set->List.Num())Sound(Set->List,Volume);
 	else Sound(Water?WaterSteps:Stone?StoneSteps:Gait==2?LandSounds:bSand?SandSteps:Gait?RunSounds:StepSounds,Volume);
 	return Hard;

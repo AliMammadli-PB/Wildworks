@@ -9,6 +9,8 @@
 #include "Components/AudioComponent.h"
 #include "Components/DecalComponent.h"
 #include "EngineUtils.h"
+#include "DrawDebugHelpers.h"
+static const FVector2D GXVale(6000,12000); // the middle of the furnished square of Fir Vale
 #include "Components/StaticMeshComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Kismet/GameplayStatics.h"
@@ -84,31 +86,99 @@ void UGenesisSession::Perform()
 		if(C->GetWorld()->SweepSingleByChannel(H,Eye,Eye+Dir*92,FQuat::Identity,ECC_Visibility,FCollisionShape::MakeSphere(7),FCollisionQueryParams(NAME_None,false,C)))
 			if(auto* Part=H.GetComponent();Part&&Part->IsSimulatingPhysics())Part->AddImpulseAtLocation(Dir*1800,H.ImpactPoint);
 	}
-	if(Pending=="Chop")
+}
+// What each held tool is in the hand: how long a blow takes, the part of it in which the edge can bite, how thick the
+// edge is, how far arm and tool reach from the eye, and how hard it stops. One row per tool; a new tool is a new row.
+const UGenesisSession::FGXTool& UGenesisSession::Tool(FName Held)
+{
+	static const FGXTool Tools[]={
+		{"Axe",   .77f,.30f,.70f,3.f,185.f,2.6f,.07f,.11f},
+		{"Pick",  .92f,.30f,.72f,4.f,200.f,3.2f,.08f,.13f},
+		{"Hammer",.68f,.28f,.70f,4.f,150.f,1.6f,.05f,.06f}};
+	for(const FGXTool& T:Tools)if(T.Name==Held)return T;
+	return Tools[0];
+}
+// The blow itself. The click only starts the swing; wood is given when the tool's edge, followed frame by frame, crosses
+// something. The edge's three points (sockets Blade_Top/Center/Bottom, measured from the mesh by Tools/tool_sockets.py)
+// are taken where the tool is drawn, and each is carried out along its own line of sight to arm's reach: first-person
+// arms are drawn closer and narrower than the world, so the place on screen where the edge meets the trunk and the place
+// the hit is counted are the same point. Between two frames the path is cut into steps of two degrees, so a low frame
+// rate cannot carry the edge through a trunk unnoticed. The first thing in the way is what was hit: never a tree behind it.
+// ponytail: runs on the swinging player's machine; for co-op send SwingId, point and tool to the server and let it
+// repeat this one sweep before it gives anything.
+void UGenesisSession::Strike()
+{
+	if(Pending!="Chop"||bStruck||S->Held.IsNone())return;
+	const FGXTool& T=Tool(S->Held);
+	const float Progress=1-Action/ActionLength;
+	if(!bSwished&&Progress>=T.From-.05f){bSwished=true;C->Sound(C->SwishSounds,.28f);} // the air is cut when the tool speeds up, not at the click
+	if(Progress<T.From){Edge.Reset();return;}
+	const FTransform View=C->Camera->GetComponentTransform();
+	const float Wide=FMath::Tan(FMath::DegreesToRadians(C->Camera->FieldOfView*.5f)); // the arms are drawn with a 90 degree lens, the world with the player's
+	static const FName Points[]={"Blade_Top","Blade_Center","Blade_Bottom"};
+	TArray<FVector,TInlineAllocator<3>> Now;
+	for(FName Point:Points)
 	{
-		LookAt();
-		auto* A=Cast<AWWResourceNode>(Focus.Get());
-		if (!A || A!=Contact.Get() || S->Held.IsNone()){UE_LOG(LogTemp,Verbose,TEXT("GENESIS chop: nothing in front (%s, was %s)"),*GetNameSafe(Focus.Get()),*GetNameSafe(Contact.Get()));return;}
-		// The blade has to reach it: a ball swept out along the blow, as far as an arm and a tool go. Short of the trunk
-		// it is a swing through air: no wood, no sound but the swing's own.
-		FHitResult Bite;
-		const FVector Eye=C->Camera->GetComponentLocation(),Dir=C->Camera->GetForwardVector();
-		bool Met=C->GetWorld()->SweepSingleByChannel(Bite,Eye,Eye+Dir*240,FQuat::Identity,ECC_Visibility,FCollisionShape::MakeSphere(12),FCollisionQueryParams(NAME_None,true,C))&&Bite.GetActor()==A;
-		// A trunk is thin and its mesh is all it has to hit: where the ball slips past, the line the eyes look along decides.
-		if(!Met&&FVector::Dist(Eye,Aim)<=240){Met=true;Bite.ImpactPoint=Aim;Bite.ImpactNormal=-Dir;Bite.Distance=FVector::Dist(Eye,Aim);}
-		UE_LOG(LogTemp,Verbose,TEXT("GENESIS chop: %s, blade met %s at %.0f cm"),*A->GetName(),*GetNameSafe(Bite.GetActor()),Bite.Distance);
-		if(!Met)return;
-		if (A->Hit(C->Inventory,S->Held=="Axe"?EWWTool::Axe:EWWTool::Pickaxe,C->GetActorLocation(),Bite.ImpactPoint))
-		{
-			C->Jolt(2.6f);
-			Halt=.07f;Bitten=0;
-			Feedback(FString::Printf(TEXT("+%d   %s"),A->YieldPerHit,*Name(A->Item)));
-			if(FParse::Param(FCommandLine::Get(),TEXT("gxgripqa")))UE_LOG(LogTemp,Display,TEXT("Grip QA %s remaining %d spent %d"),*A->Item.ToString(),A->HitsRemaining(),int(A->bSpent));
-   if(A->bSpent)S->Cut.AddUnique(A->GetActorLocation());
-			if(A->RequiredTool==EWWTool::Axe)Notch(A,Bite.ImpactPoint,Bite.ImpactNormal);
-		}
-		else Feedback(GXT("Aləti dəyiş   Q","Switch tool   Q","Alet değiştir   Q"));
+		const FVector V=View.InverseTransformPosition(C->ToolMesh->GetSocketLocation(Point));
+		Now.Add(V.X>4?FVector(V.X,V.Y*Wide,V.Z*Wide).GetSafeNormal():FVector::ZeroVector); // behind the eyes during the wind-up: nothing to meet
 	}
+	if(Edge.Num()!=Now.Num())Edge=Now;
+	double Turn=0;
+	for(int32 I=0;I<Now.Num();I++)if(!Now[I].IsZero()&&!Edge[I].IsZero())Turn=FMath::Max(Turn,FMath::Acos(FMath::Clamp(Now[I]|Edge[I],-1.,1.)));
+	const int32 Steps=FMath::Clamp(FMath::CeilToInt32(Turn/FMath::DegreesToRadians(2.)),1,32);
+	const FVector Eye=View.GetLocation();
+	FCollisionQueryParams Ask(NAME_None,true,C);
+	const bool bShow=FParse::Param(FCommandLine::Get(),TEXT("gxblade"));
+	for(int32 Step=1;Step<=Steps;Step++)
+	{
+		FHitResult Best; Best.Distance=1e9f; FVector Way=FVector::ZeroVector;
+		for(int32 I=0;I<Now.Num();I++)
+		{
+			if(Now[I].IsZero()||Edge[I].IsZero())continue;
+			const FVector Dir=View.TransformVectorNoScale(FMath::Lerp(Edge[I],Now[I],double(Step)/Steps).GetSafeNormal());
+			FHitResult H;
+			const bool bMet=C->GetWorld()->SweepSingleByChannel(H,Eye+Dir*25,Eye+Dir*T.Reach,FQuat::Identity,ECC_Visibility,FCollisionShape::MakeSphere(T.Radius),Ask);
+#if !UE_BUILD_SHIPPING
+			if(bShow)DrawDebugLine(C->GetWorld(),Eye+Dir*25,bMet?H.ImpactPoint:Eye+Dir*T.Reach,bMet?FColor::Red:FColor::Green,false,2.f,0,.4f);
+#endif
+			if(bMet&&H.Distance<Best.Distance&&Cast<AWWResourceNode>(H.GetActor())){Best=H;Way=View.TransformVectorNoScale(Now[I]-Edge[I]).GetSafeNormal();}
+		}
+		if(Best.GetActor())
+		{
+#if !UE_BUILD_SHIPPING
+			if(bShow){DrawDebugSphere(C->GetWorld(),Best.ImpactPoint,5,10,FColor::Yellow,false,4.f);DrawDebugLine(C->GetWorld(),Best.ImpactPoint,Best.ImpactPoint+Best.ImpactNormal*30,FColor::Cyan,false,4.f,0,.6f);}
+#endif
+			bStruck=bContact=true; Edge.Reset();
+			Bite(Best,Way,Progress);
+			return;
+		}
+	}
+	Edge=Now;
+	if(Progress>=T.To)
+	{
+		bStruck=true; // through the air: no wood, no mark, no sound but the swing's own
+		UE_LOG(LogTemp,Verbose,TEXT("GENESIS swing %d: %s met nothing"),SwingId,*S->Held.ToString());
+	}
+}
+// The edge is on something that can be harvested. Everything a blow does happens here, once, at that point and moment:
+// the node's count, the mark, the jolt, the stop of the tool. The node itself plays the sound and throws the chips there.
+void UGenesisSession::Bite(const FHitResult& H,FVector Way,float Progress)
+{
+	auto* A=Cast<AWWResourceNode>(H.GetActor());
+	const FGXTool& T=Tool(S->Held);
+	UE_LOG(LogTemp,Verbose,TEXT("GENESIS swing %d: %s edge met %s at %.0f cm, %.0f%% through, %d blows left"),SwingId,*S->Held.ToString(),*A->GetName(),H.Distance+25,Progress*100,A->HitsRemaining());
+	if(A->bSpent)return;
+	if(!A->Hit(C->Inventory,S->Held=="Axe"?EWWTool::Axe:EWWTool::Pickaxe,C->GetActorLocation(),H.ImpactPoint))
+	{
+		Feedback(GXT("Aləti dəyiş   Q","Switch tool   Q","Alet değiştir   Q"));
+		return;
+	}
+	C->Jolt(T.Jolt);
+	Halt=T.Stop; Pull=T.Pull;Contact=A; Bitten=0; // the tool stops dead in the wood, then comes out against it
+	Feedback(FString::Printf(TEXT("+%d   %s"),A->YieldPerHit,*Name(A->Item)));
+	if(FParse::Param(FCommandLine::Get(),TEXT("gxgripqa")))UE_LOG(LogTemp,Display,TEXT("Grip QA %s remaining %d spent %d"),*A->Item.ToString(),A->HitsRemaining(),int(A->bSpent));
+	if(A->bSpent)S->Cut.AddUnique(A->GetActorLocation());
+	if(A->RequiredTool==EWWTool::Axe)Notch(A,H.ImpactPoint,H.ImpactNormal);
 }
 // The axe leaves its mark where it bit: bark scuffed, then bark off, then a notch down into the pale wood, wider and
 // taller with every blow.
@@ -118,7 +188,7 @@ void UGenesisSession::Notch(AWWResourceNode* Tree, FVector At, FVector Normal)
 	Tree->Mesh->GetChildrenComponents(false,Kids);
 	UDecalComponent* Mark=nullptr;
 	for(auto* K:Kids)if(auto* D=Cast<UDecalComponent>(K))Mark=D;
-	if(Tree->bSpent){if(Mark)Mark->DestroyComponent();return;}
+	if(Tree->bSpent||Tree->Carved()){if(Mark)Mark->DestroyComponent();return;} // a real notch needs no painted one
 	const float Girth=Tree->TrunkRadius*Tree->GetActorScale3D().X, Deep=1-float(Tree->HitsRemaining())/FMath::Max(1,Tree->Hits);
 	const int32 Stage=FMath::Clamp(int32((Deep-.01f)*3),0,2);
 	auto* Wood=LoadObject<UMaterialInterface>(nullptr,*FString::Printf(TEXT("/Game/Props/FX/M_Cut_%d.M_Cut_%d"),Stage,Stage));
@@ -278,7 +348,11 @@ void UGenesisSession::Command(int32 Key)
 		}
 		return;
 	}
-	if (Action>0)return;
+	if (Action>0)
+	{
+		if(Key==20&&Pending=="Chop")Queued=.28f; // one more click is remembered for a moment and swings when this blow is over
+		return;
+	}
 	if(C->bBuild)
 	{
 		if(Key==18)Yaw+=90;
@@ -297,8 +371,8 @@ void UGenesisSession::Command(int32 Key)
 			C->Sound(C->SwishSounds,.23f);
 			return;
 		}
-		Action=ActionLength=S->Held=="Hammer"?.68f:S->Held=="Axe"?.77f:.92f;
-		Pending="Chop";Contact=Focus;bContact=false;Bitten=-1;C->Sound(C->SwishSounds,.28f);
+		Action=ActionLength=Tool(S->Held).Length;
+		Pending="Chop";Contact=Focus;bContact=bStruck=bSwished=false;Bitten=-1;Pull=0;Queued=0;Edge.Reset();Swung=S->Held;++SwingId;
 	}
 }
 void UGenesisSession::Checkpoint()
@@ -316,17 +390,34 @@ void UGenesisSession::Tick(float Dt)
 {
 	if(!bReady)return;
 	// dev: -gxfell=N stands at the nearest tree and strikes it N times, for pictures of the cut and of the fall.
+	// -gxfellat=<cm> how far from the trunk (150), -gxfellside=<cm> how far the aim is off to its side (0).
 	static int32 Fell=[]{int32 V=0;FParse::Value(FCommandLine::Get(),TEXT("gxfell="),V);return V;}();
+	static const float FellAt=[]{float V=150;FParse::Value(FCommandLine::Get(),TEXT("gxfellat="),V);return V;}(), FellSide=[]{float V=0;FParse::Value(FCommandLine::Get(),TEXT("gxfellside="),V);return V;}();
+	// dev: -gxnobody hides the player (arms, body, tool) so a test picture shows the world alone.
+	if(static const bool Nobody=FParse::Param(FCommandLine::Get(),TEXT("gxnobody"));Nobody&&bPlaced&&!C->IsHidden())C->SetActorHiddenInGame(true);
+	static const float FellPitch=[]{float V=-4;FParse::Value(FCommandLine::Get(),TEXT("gxfellpitch="),V);return V;}();
+	static const bool FellPick=FParse::Param(FCommandLine::Get(),TEXT("gxfellpick")); // the same with the pickaxe at the nearest rock
 	if(bPlaced&&Fell>0&&Intro<=0&&!Title&&Action<=0)
 	{
 		AWWResourceNode* Near=nullptr;
 		for(TActorIterator<AWWResourceNode> A(C->GetWorld());A;++A)
-			if(A->RequiredTool==EWWTool::Axe&&!A->bSpent&&(!Near||FVector::DistSquared(A->GetActorLocation(),C->GetActorLocation())<FVector::DistSquared(Near->GetActorLocation(),C->GetActorLocation())))Near=*A;
+			if(A->RequiredTool==(FellPick?EWWTool::Pickaxe:EWWTool::Axe)&&!A->bSpent&&(!Near||FVector::DistSquared(A->GetActorLocation(),C->GetActorLocation())<FVector::DistSquared(Near->GetActorLocation(),C->GetActorLocation())))Near=*A;
+		if(!Near&&FellPick)
+			if(UStaticMesh* Mesh=LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Props/rock_moss_set_01/StaticMeshes/SM_Rock_03.SM_Rock_03")))
+			{
+				// the test map has no rock to mine: put one down, sitting on the ground, its middle 75 cm up
+				const double Scale=75./Mesh->GetBounds().BoxExtent.GetMax();
+				const FVector Middle=Land(C->GetActorLocation()+FVector(400,0,0))+FVector(0,0,Mesh->GetBounds().BoxExtent.Z*Scale);
+				Near=C->GetWorld()->SpawnActorDeferred<AWWResourceNode>(AWWResourceNode::StaticClass(),FTransform(FQuat::Identity,Middle-Mesh->GetBounds().Origin*Scale,FVector(Scale)),nullptr,nullptr,ESpawnActorCollisionHandlingMethod::AlwaysSpawn);
+				Near->Item="Stone";Near->RequiredTool=EWWTool::Pickaxe;Near->TrunkRadius=0;Near->Hits=8;Near->YieldPerHit=2;
+				Near->Mesh->SetStaticMesh(Mesh);Near->Mesh->SetCollisionProfileName(TEXT("BlockAll"));
+				Near->FinishSpawning(Near->GetActorTransform());
+			}
 		if(Near)
 		{
-			if(FVector::Dist2D(C->GetActorLocation(),Near->GetActorLocation()+FVector(150,0,0))>20)C->SetActorLocation(Near->GetActorLocation()+FVector(150,0,130));
-			if(auto* PC=Cast<APlayerController>(C->GetController()))PC->SetControlRotation(FRotator(-4,180,0));
-			S->Held="Axe";LookAt();Command(20);Fell--;
+			if(FVector::Dist2D(C->GetActorLocation(),Near->GetActorLocation()+FVector(FellAt,0,0))>20)C->SetActorLocation(Near->GetActorLocation()+FVector(FellAt,0,130));
+			if(auto* PC=Cast<APlayerController>(C->GetController()))PC->SetControlRotation(FRotator(FellPitch,180+FMath::RadiansToDegrees(FMath::Atan2(FellSide,FellAt)),0));
+			S->Held=FellPick?"Pick":"Axe";LookAt();Command(20);Fell--;
 		}
 	}
 	auto* PC=Cast<APlayerController>(C->GetController()); if(!PC)return;
@@ -340,7 +431,13 @@ void UGenesisSession::Tick(float Dt)
 		if((PlaceWait>1.5f&&(!Streaming||Streaming->IsAllStreamingCompleted()))||PlaceWait>60){ M->GravityScale=1; Populate(); }
 	}
 	if(bPlaced&&!Ground&&(SolidWait+=Dt)>2){ SolidWait=0; MakeSolid(); RefreshTrail(); Pickup=-1; } // more of the map streams in as the player walks
-	if(const FVector P=C->GetActorLocation(); Ground&&P.Size2D()>(Map==2?96000:23800))
+	// Fir Vale is a 100 m square for now (the part of the map that is furnished in full), around GXVale.
+	if(Slot==TEXT("Genesis_FirVale"))
+	{
+		const FVector P=C->GetActorLocation(), In(FMath::Clamp(P.X,GXVale.X-5000,GXVale.X+5000),FMath::Clamp(P.Y,GXVale.Y-5000,GXVale.Y+5000),P.Z);
+		if(!In.Equals(P,.5))C->SetActorLocation(In);
+	}
+	else if(const FVector P=C->GetActorLocation(); Ground&&P.Size2D()>(Map==2?96000:23800))
 	{
 		const FVector2D In=FVector2D(P).GetSafeNormal()*(Map==2?96000:23800);
 		C->SetActorLocation(FVector(In.X,In.Y,P.Z));
@@ -463,7 +560,49 @@ void UGenesisSession::Tick(float Dt)
 			Bodies[I].Body->SetActorLocationAndRotation(U.Pos-FRotator(0,U.Yaw,0).RotateVector(Pivot)+R.RotateVector(Pivot),R);
 		}
 	}
-	bool HoldMine=PC->IsInputKeyDown(EKeys::E);
+	bool HoldMine=PC->IsInputKeyDown(EKeys::E), HoldUse=PC->IsInputKeyDown(EKeys::LeftMouseButton);
+#if !UE_BUILD_SHIPPING
+	// dev: -gxplaytest plays the three hold-and-chain features through the same lines the keys go through, and writes what
+	// happened to the log: E held over loose things, the left button held at a tree, then a run of slides and jumps.
+	if(static const bool Play=FParse::Param(FCommandLine::Get(),TEXT("gxplaytest"));Play&&bPlaced&&Intro<=0&&!Title)
+	{
+		static float Clock=0, Top=0; static int32 Had=-1, Wood=0, Swings=0, Most=0, Stage=0; static bool Slid=false;
+		if(Had<0)Had=Items.Num();
+		Clock+=Dt;
+		if(Clock<5)HoldMine=true;
+		else if(Clock<10)
+		{
+			if(Stage==0)
+			{
+				Stage=1;
+				UE_LOG(LogTemp,Display,TEXT("GENESIS PLAYTEST gather: E held 5 s, %d loose things before, %d after"),Had,Items.Num());
+				AWWResourceNode* Near=nullptr;
+				for(TActorIterator<AWWResourceNode> A(C->GetWorld());A;++A)
+					if(A->RequiredTool==EWWTool::Axe&&!A->bSpent&&(!Near||FVector::DistSquared(A->GetActorLocation(),C->GetActorLocation())<FVector::DistSquared(Near->GetActorLocation(),C->GetActorLocation())))Near=*A;
+				if(Near){C->SetActorLocation(Near->GetActorLocation()+FVector(110,0,130));PC->SetControlRotation(FRotator(-4,180,0));}
+				S->Held="Axe";Swings=SwingId;Wood=C->Inventory->CountOf("Wood");
+			}
+			HoldUse=true;
+		}
+		else if(Clock<20)
+		{
+			if(Stage==1)
+			{
+				Stage=2;
+				UE_LOG(LogTemp,Display,TEXT("GENESIS PLAYTEST hold: left button held 5 s, %d swings, %d wood"),SwingId-Swings,C->Inventory->CountOf("Wood")-Wood);
+				S->Held=NAME_None;C->SetActorLocation(C->GetActorLocation()+FVector(600,0,0));PC->SetControlRotation(FRotator(0,0,0));C->Sprint(true);
+			}
+			C->AddMovementInput(FVector::ForwardVector);
+			if(C->GetCharacterMovement()->IsMovingOnGround()){if(!Slid)C->StartSlide();else C->Jump();Slid=!Slid;}
+			Top=FMath::Max(Top,float(C->GetVelocity().Size2D()));Most=FMath::Max(Most,C->Hops);
+		}
+		else if(Stage==2)
+		{
+			Stage=3;C->Sprint(false);
+			UE_LOG(LogTemp,Display,TEXT("GENESIS PLAYTEST chain: 10 s of slide and jump, top speed %.0f cm/s (sprint %.0f), longest chain %d of %d"),Top,C->SprintSpeed,Most,AWWCharacter::MaxHops);
+		}
+	}
+#endif
 	// Space held in the pack keeps making the chosen recipe, one hammer blow each, for as long as the materials last.
 	if(C->bPack&&!C->bMenu&&!ShowSuit&&!Title&&Action<=0&&PC->IsInputKeyDown(EKeys::SpaceBar))
 		if(const TArray<int32> List=CraftList();List.IsValidIndex(Craft)&&CanMake(S->Catalog->Entries[List[Craft]]))Make(S->Catalog->Entries[List[Craft]]);
@@ -552,7 +691,15 @@ void UGenesisSession::Tick(float Dt)
 #endif
 	if (Action>0)
 	{
-		if(Halt>0)Halt-=Dt;else Action=FMath::Max(0.f,Action-Dt);
+		// A tool is put away mid-blow: the blow is over, with nothing of it left to land.
+		if(Pending=="Chop"&&S->Held!=Swung){Action=0;Halt=Pull=Queued=0;bStruck=true;}
+		if(Halt>0)Halt-=Dt;
+		else
+		{
+			Action=FMath::Max(0.f,Action-Dt*(Pull>0?.45f:1.f));
+			if(Pull>0&&Pull<=Dt)if(auto* Bit=Cast<AWWResourceNode>(Contact.Get()))Bit->Released(); // the blade comes free of the wood
+			Pull-=Dt;
+		}
 		if(!bContact&&Action<=ActionLength*.43f){bContact=true;Perform();}
 		if(Action<=0){
    if(Pending=="Craft")C->Sound(C->ForgeSounds,.42f);
@@ -560,6 +707,12 @@ void UGenesisSession::Tick(float Dt)
   }
 	}
 	Anim(Dt); WeatherTick(Dt);
+	Strike(); // after the pose: the edge is where it was just drawn
+	// The button held swings again as each blow ends; a click during a blow is kept for a quarter second. Neither
+	// survives a menu, the pack, building or a change of tool.
+	if(Queued>0)Queued-=Dt;
+	if(IsModal()||C->bMenu||C->bPack||C->bBuild||Frozen()||S->Held!=Swung)Queued=0; // a click meant for another tool or another moment is forgotten
+	if(Action<=0&&!S->Held.IsNone()&&(Queued>0||HoldUse)&&!IsModal()&&!C->bMenu&&!C->bPack&&!C->bBuild&&!Frozen()){Queued=0;Command(20);}
 	if((SinceSave+=Dt)>45.f && !NoSave)Save();
 	if(ShowFPS)
 	{

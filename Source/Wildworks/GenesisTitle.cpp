@@ -17,9 +17,7 @@ namespace
 	struct FGXMap { const TCHAR *Level, *Slot, *Az, *En, *Tr, *AzNote, *EnNote, *TrNote; };
 	// Level is a full package path. The card layout takes two. One map for now: the plain the owner lays out in the editor.
 	const FGXMap Maps[] = {
-		// Keep menu order in sync with the save slots and thumbnails.
-		{ TEXT("/Game/Levels/ElectricDreams_Env"), TEXT("Genesis_Dreams"), TEXT("Meşə"), TEXT("Forest"), TEXT("Orman"),
-			TEXT("Sıx meşə, qayalar və dərə: oyunun ilk xəritəsi."), TEXT("Dense forest, rock and a river: the game's first map."), TEXT("Sık orman, kayalar ve dere: oyunun ilk haritası.") },
+		// Keep menu order in sync with the save slots and thumbnails. The forest and the plain stay in the project, off the menu.
   { TEXT("/Game/Maps/FirVale"), TEXT("Genesis_FirVale"), TEXT("Küknar dərəsi"), TEXT("Fir Vale"), TEXT("Köknar Vadisi"),
    TEXT("Açıq düşərgə, küknarlı yamaclar və üç yataq."), TEXT("An open camp, fir groves and three deposits."), TEXT("Açık kamp, köknar yamaçları ve üç maden yatağı.") },
 	};

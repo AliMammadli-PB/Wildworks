@@ -7,7 +7,7 @@ Bu faylı yeni Claude sessiyasına ver: "docs/HANDOFF.md oxu və davam et".
 - Birinci şəxsdən, döyüşsüz, co-op fabrik oyunu. Unreal Engine 5.9, C++.
 - Hazırkı rejim **Genesis**: ibtidai sağ qalma → fabrik → planetin bərpası.
 - Tam plan: `docs/WILDWORKS_PLAN.md`. Hekayə: `STORY.md`. Yaddaş qeydləri: `docs/memory/`.
-- Sayt: playmint.tr/game (canlı versiya 0.2.1). **İstifadəçi açıq deməyincə release etmə.**
+- Sayt: playmint.tr/game (canlı versiya: Windows 0.3.0, Linux 0.2.1). **İstifadəçi açıq deməyincə release etmə.**
 - Əvvəlki kompüter: CachyOS, i5-12450H, RTX 3050 6 GB, 1080p@144.
 
 ## Yeni kompüterdə qurulum
@@ -79,3 +79,56 @@ Bu faylı yeni Claude sessiyasına ver: "docs/HANDOFF.md oxu və davam et".
 - Əvvəl lokal test, release yalnız xahişlə. İstifadəçinin açıq oyununu bağlama, o oynayarkən yığma.
 - Parol/token daxil etmə, hesabda lisenziya qəbul etmə. Admin panel parolu çatda yazılmır.
 - Minimal kod ("ponytail" rejimi), HUD 1080 vahidində, mətnlər `GX("az","en","tr")` / `WWT()`.
+
+## Alətin real təması, kərtik, fiziki aşma (2026-12-21, commit edilməyib)
+- **Klik artıq zərər vermir.** `UGenesisSession::Strike()` (GenesisPlay.cpp) hər kadr alətin `Blade_Top/Center/Bottom` soketlərini
+  (Tools/tool_sockets.py mesh-dən ölçüb yazır) izləyir, əvvəlki→indiki mövqe arasını ≤2° addımlarla süpürür; ilk toxunduğu
+  `AWWResourceNode` üçün `Bite()` bir dəfə işləyir (zərbə, səs, yonqar, kərtik, dayanma, geri çəkmə eyni anda). Toxunmasa — heç nə.
+  Alət profilləri `Tool()` cədvəlindədir (uzunluq, təmas pəncərəsi, radius, çatma, silkələnmə).
+- **Giriş:** klik = bir zərbə; yellənmə zamanı klik 0.28 s yadda qalır; sol düymə basılı = ardıcıl zərbə; menyu/çanta/tikinti/alət dəyişəndə silinir.
+- **Gövdə ölçüsü:** Tools/tree_sockets.py hər ağac mesh-inə `Trunk` soketi yazır (ox + radius). Toqquşma kapsulu və kərtik bundan götürülür
+  (əvvəl sabit 28 sm idi, real gövdə 9–11 sm).
+- **Kərtik həqiqi həndəsədir:** Tools/notch_fx.py `M_Default_Notch` (gövdədən paz kəsən maska, ağacın lokal fəzasında) + hər gövdə/qabıq
+  materialının `_Cut` əkizi + `M_NotchWood` (təzə odun üzləri) yaradır. `AWWResourceNode::Carve()` hər zərbədə dərinləşdirir; aşan gövdə ilə gedir.
+  Əkizi olmayan ağacda köhnə dekal qalır. Yeni ağac növü əlavə edəndə hər iki skripti yenidən işlət.
+- **Aşma fizikadır:** son zərbədən sonra 0.75 s əyilir, sonra `Release()` gövdəni kapsul cisim kimi buraxır (istiqamət: kəsəndən əks + yamac + təsadüf;
+  maneələrə dəyir). Yerə dəymə hərəkətdən tanınır (`Thud()`): səs, yarpaq, toz, kamera silkələnməsi. 24 s yatır, sonra batır. Kötük gövdə enində.
+  ponytail: hər maşın öz nüsxəsini aşırır; co-op üçün dayanma transformunu replikasiya et.
+- **Addım səsi:** əvvəl fiziki material (PM_*), ad yalnız ehtiyat; landşaft adına görə heç vaxt taxta/daş/metal sayılmır.
+- **Menyu:** yalnız FirVale. Electric Dreams və Plains diskdə qalır, menyuda yoxdur.
+- **Testlər:** `Tools\swing_test.ps1 -Name x -Flags "-gxfell=6 -gxfellat=110"` (əlavə: `-gxfellside`, `-gxfellpitch`, `-gxfellpick`, `-gxnobody`,
+  `-gxblade`, `-Fps 30`); `-gxplaytest` = E basılı toplama + basılı zərbə + sürüşmə/tullanma zənciri. Nəticələr logda `GENESIS swing/tree/PLAYTEST`.
+- **Toxunulmayıb:** GenesisPose.cpp, GenesisArms.cpp (Codex). Yellənmə variasiyaları, çəkic zərbəsi, Niagara tozu, geri çəkmə səsi, FirVale mühiti,
+  paketləmə (MapsToCook hələ yalnız ElectricDreams_Env) — görülməyib.
+
+## Fir Vale 100×100 m, iki əlli balta, toz/palçıq, redaktorda oyun (2026-12-21 gecə, commit edilməyib)
+- **Oynanan sahə:** FirVale-də mərkəzi (6000, 12000) olan 100×100 m kvadrat (`GXVale`, GenesisPlay.cpp; divar kimi saxlayır).
+  Qərb yarısı düz tikinti yeri, cənub-şərqdə 1.9 m çökəklik (palçıq), şərqdə təpə ətəyi. `Tools/vale_square.py` (açıq redaktorda
+  `exec(open(...).read())`) küknar dəstələri, pöhrələr, yıxılmış gövdələr, kötüklər, köklər, budaqlar, kollar, qıjılar, çiçəklər,
+  daşlar yerləşdirir (hamısı `ValeSquare` teqi ilə; təkrar işlədəndə əvvəlkiləri silir), PlayerStart və 3 yatağı kvadrata gətirir.
+- **Xəritənin öz ağacları kəsilir:** `SpawnNodes()` `Trunk` soketi olan hər StaticMeshActor-u `AWWResourceNode`-a çevirir.
+- **Palçıq:** `Mud` teqli TargetPoint (miqyas = radius, metr) → addım səsi palçıq; görünüş `M_MudPatch` dekalı (Poly Haven brown_mud_02, CC0).
+- **Toz:** `WWPuff()` (WWResourceNode.cpp) + `M_DustPuff` — külüng qayaya dəyəndə, balta qabığa dəyəndə, ağac yerə düşəndə. `Tools/mud_dust_fx.py`.
+- **İki əlli balta:** GenesisPose.cpp — sol əl həmişə sapdadır (`Join=1`), dayanarkən balta bədənin qarşısında çəp tutulur, zərbədə əvvəlki xəttə qayıdır.
+- **Redaktorda oyun:** `Saved/PieArgs.txt` (bir sətir, məs. `-genesis -gxtest -gxskip -gxkit`) varsa, Play düyməsi Genesis-i redaktorun
+  pəncərəsində açır (WWGameMode::InitGameState). Redaktor bağlanana qədər qüvvədə qalır; faylı silsən növbəti açılışda adi rejimdir.
+- **DİQQƏT:** bu dəyişikliklər redaktorda Live Coding ilə yığılıb; diskdəki DLL köhnədir. Redaktoru bağlayandan sonra bir dəfə tam yığ
+  (HANDOFF-un əvvəlindəki Build.bat əmri), yoxsa oyun köhnə kodla açılacaq.
+- **Aşma (FirVale-də tapılıb düzəldilən):** (1) ağaclar torpağa basdırıldığı üçün gövdə yerin içindən buraxılır, fizika onu atırdı
+  (18 m hündürlüyə) — indi dib yer səthindən götürülür (`WWFoot`); (2) sərbəst dirək dibini 5 m geri atıb qonşuya ilişirdi — 70°-yə
+  qədər dib kötükdə menteşə kimi qalır (Tick-də əl ilə hesab, `.45` hava müqaviməti), sonra sərbəst cisimdir; (3) dik gövdələrin
+  kapsulu `ECC_Destructible` tipindədir, düşən gövdə onlardan keçir; (4) istiqamət qonşu gövdələrə görə seçilir (`Clear`).
+- **Redaktorda sınaq (MCP, PIE, FirVale):** 197 xəritə ağacı node oldu; balta 6/6 dəydi (3 ağac), kötük qaldı; düşmə 3.3–3.9 s,
+  gövdə kötükdən 8.5–9.8 m aralıda sakit yatır; sol əl sapda (sağdan 11.1 sm, dayananda və zərbədə); külüng filizə 6/6; toz
+  topaları yaranır (`M_DustPuff`); palçıqda addım "mud"; sərhəd (12500,18500)→(11000,17000). ~3 kadr/s-də də zərbə dəyir.
+  Jurnal: `Log LogTemp VeryVerbose` → `GENESIS grip|swing|tree|step`. Arxa planda redaktor 3 kadr/s-ə düşür:
+  `EditorPerformanceSettings.bThrottleCPUWhenNotForeground` (Python-da bu adla) söndürülməlidir, yoxsa fizika sınağı yalandır.
+- **Baxılmayıb:** toz və palçığın oyundakı görünüşü (FirVale yerinin şəklinə baxmaq olmaz; AnimQA-da ayrıca oyunla baxılmalı),
+  çəkic, iki əlli tutuşun görünüşü (yalnız rəqəmlə), yaddaş/yükləmə, çox oyunçu.
+
+## Buraxılış 0.3.0 (2026-12-21, yalnız Windows)
+- `Tools\release.ps1 0.3.0` yığır və `..\Build\Wildworks-Windows`-a paketləyir (redaktor bağlı olmalıdır); lokal sınaqdan sonra
+  `Tools\release.ps1 0.3.0 -Publish` göndərir (`Tools/publish.py`: rsync-siz, faylları serverdə sha256 ilə yoxlayır, manifesti sonda qoyur).
+- Paketdə xəritə: yalnız FirVale (`MapsToCook`); Electric Dreams çıxarılıb. Ölçü 1.9 GB.
+- Yoxlanılıb: paketlənmiş oyun FirVale-də pəncərəsiz 25 s işləyib 0 kodu ilə bağlandı, kadr boş deyil; saytda manifest = lokal, 49 faylın hamısı tam ölçüdə.
+- Linux 0.2.1-də qalıb (bu kompüterdə yığılmır). Yeni Setup.exe sayta qoyulmayıb. Commit/push edilməyib.

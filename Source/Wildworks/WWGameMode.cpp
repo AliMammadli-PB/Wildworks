@@ -12,6 +12,9 @@
 #include "WWSaveGame.h"
 #include "WWStation.h"
 #include "EngineUtils.h"
+#include "Misc/FileHelper.h"
+#include "Misc/Paths.h"
+#include "Misc/CommandLine.h"
 #include "Engine/StaticMeshActor.h"
 #include "Components/StaticMeshComponent.h"
 #include "UnrealClient.h"
@@ -34,6 +37,18 @@ AWWGameMode::AWWGameMode()
 void AWWGameMode::InitGameState()
 {
 	Super::InitGameState();
+#if WITH_EDITOR
+	// Play in the editor has no command line of its own, and the game reads its mode from one. Saved/PieArgs.txt, when it
+	// is there, is added to the editor's (one line, e.g. "-genesis -gxtest -gxskip -gxkit"): Genesis then plays in the
+	// editor's own window. Read once; it stays until the editor is closed.
+	if (static bool Read = false; GIsEditor && !Read)
+		if (FString Extra; FFileHelper::LoadFileToString(Extra, *(FPaths::ProjectSavedDir() / TEXT("PieArgs.txt"))))
+		{
+			Read = true;
+			FCommandLine::Append(*(TEXT(" ") + Extra.TrimStartAndEnd()));
+			UE_LOG(LogTemp, Display, TEXT("WW play-in-editor arguments: %s"), *Extra.TrimStartAndEnd());
+		}
+#endif
 	bNoSave = FParse::Param(FCommandLine::Get(), TEXT("genesis"));
 	Loaded = bNoSave ? nullptr : Cast<UWWSaveGame>(UGameplayStatics::LoadGameFromSlot(SaveSlot, 0));
 	if (AWWGameState* GS = GetGameState<AWWGameState>(); GS && Loaded)

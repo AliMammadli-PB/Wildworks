@@ -11,7 +11,7 @@ if not defined UE_ROOT set "UE_ROOT=%USERPROFILE%\Epic Games\UE_5.9"
 if not exist "%UE_ROOT%\Engine\Binaries\Win64\UnrealEditor.exe" (echo Unreal Engine 5.9 not found. Set UE_ROOT. & pause & exit /b 1)
 tasklist /fi "imagename eq UnrealEditor.exe" | find /i "UnrealEditor.exe" >nul && (echo Unreal is already open. Close the game or the editor first. & pause & exit /b 1)
 set "MAP=%~1"
-if not defined MAP set "MAP=/Game/Levels/ElectricDreams_Env"
+if not defined MAP set "MAP=/Game/Maps/FirVale"
 if not exist Saved\Logs mkdir Saved\Logs
 echo Compiling...
 call "%UE_ROOT%\Engine\Build\BatchFiles\Build.bat" WildworksEditor Win64 Development -project="%CD%\Wildworks.uproject" -NoHotReload -WaitMutex > Saved\Logs\genesis-compile.log 2>&1

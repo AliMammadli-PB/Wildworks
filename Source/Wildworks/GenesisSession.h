@@ -100,6 +100,17 @@ public:
 	void SpawnNodes();
 	void Notch(class AWWResourceNode* Tree, FVector At, FVector Normal);
 	float Halt=0, Bitten=-1; // a blow that lands stops the tool for a moment; seconds since it landed, -1 when it met nothing
+	// One swing of a held tool (GenesisPlay.cpp, Strike): Length of the blow in seconds, From..To the part of it in which the
+	// edge can bite, Radius of the edge and Reach from the eye in cm, Jolt of the view, Stop and Pull: seconds held in the wood and dragged out of it.
+	struct FGXTool{FName Name;float Length,From,To,Radius,Reach,Jolt,Stop,Pull;};
+	static const FGXTool& Tool(FName Held);
+	void Strike();
+	void Bite(const FHitResult& H,FVector Way,float Progress);
+	TArray<FVector,TInlineAllocator<3>> Edge; // where the edge's three points were last frame, as directions from the eye
+	int32 SwingId=0; // every swing has its own number: one swing, one bite
+	float Pull=0, Queued=0;
+	bool bStruck=false, bSwished=false;
+	FName Swung;
 	struct FGXDeposit{FName Item;FVector Pos;float Radius;};
 	TArray<FGXDeposit> Deposits;
 	const FGXDeposit* DepositAt(FVector P) const {return Deposits.FindByPredicate([&](const FGXDeposit& D){return FVector::Dist2D(D.Pos,P)<=D.Radius;});}

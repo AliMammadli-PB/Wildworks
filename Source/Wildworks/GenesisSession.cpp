@@ -225,8 +225,8 @@ void UGenesisSession::Begin(AWWCharacter* Owner)
 	{
 		C->GetCharacterMovement()->DisableMovement();
 		C->ToolMesh->SetVisibility(false);
-		static const TCHAR* Slots[]={TEXT("Genesis_Dreams"),TEXT("Genesis_FirVale")}; // one per map on the title screen, same order as Maps in GenesisTitle.cpp
-		static const TCHAR* Art[]={TEXT("/Game/Genesis/UI/Map_Genesis.Map_Genesis"),TEXT("/Game/Genesis/UI/Map_Plains.Map_Plains")};
+		static const TCHAR* Slots[]={TEXT("Genesis_FirVale")}; // one per map on the title screen, same order as Maps in GenesisTitle.cpp
+		static const TCHAR* Art[]={TEXT("/Game/Genesis/UI/Map_Plains.Map_Plains")};
 		for (int32 I=0;I<UE_ARRAY_COUNT(Slots);I++)
 		{
 			const auto* Old=Cast<UGenesisSave>(UGameplayStatics::LoadGameFromSlot(Slots[I],0));
@@ -570,7 +570,23 @@ void UGenesisSession::SpawnNodes()
 		if(A->Tags.Num()>1&&A->Tags[0]=="Deposit")Deposits.Add({A->Tags[1],A->GetActorLocation(),float(A->GetActorScale3D().X)*100});
 	const FGXDeposit* Seam=Deposits.FindByPredicate([](const FGXDeposit& D){return D.Item=="IronOre";});
 	FRandomStream R(4107);
-	int32 Made=0;
+	int32 Made=0, Own=0;
+	// Trees the map itself carries, placed by hand in the editor, are trees like any other: each becomes a node to fell.
+	// A tree is a mesh that says where its trunk is (the Trunk socket, Tools/tree_sockets.py).
+	TArray<AStaticMeshActor*> Standing;
+	for(TActorIterator<AStaticMeshActor> A(C->GetWorld());A;++A)
+		if(UStaticMesh* M=A->GetStaticMeshComponent()->GetStaticMesh();M&&M->FindSocket("Trunk"))Standing.Add(*A);
+	for(AStaticMeshActor* A:Standing)
+	{
+		auto* Was=A->GetStaticMeshComponent();
+		auto* N=C->GetWorld()->SpawnActorDeferred<AWWResourceNode>(AWWResourceNode::StaticClass(),A->GetActorTransform(),nullptr,nullptr,ESpawnActorCollisionHandlingMethod::AlwaysSpawn);
+		N->Mesh->SetStaticMesh(Was->GetStaticMesh());
+		N->Item="Wood"; N->RequiredTool=EWWTool::Axe; N->Hits=6; N->YieldPerHit=2; N->TrunkRadius=28;
+		N->SpentMesh=Mesh(TEXT("tree_stump_01"),TEXT("tree_stump_01")); N->FallSeconds=2.6f;
+		N->FinishSpawning(A->GetActorTransform());
+		A->Destroy();
+		Own++;
+	}
 	for (const FKind& K:Kinds)
 		for (int32 I=0;I<K.Count;I++)
 		{
@@ -581,6 +597,7 @@ void UGenesisSession::SpawnNodes()
 			const FVector P=Land(K.Item=="IronOre"&&Seam?Seam->Pos+Way*(Radius/K.Far*Seam->Radius*.8f):Origin+Way*Radius);
 			if(K.Item=="Stone")continue; // stone is quarried by machine: no rock gives it up to a hammer any more
 			// Keep the original stream sequence so saved node positions stay stable.
+   if(K.Item=="Wood"&&Own)continue; // the map has its own forest
    if((K.Item=="Wood"&&I>=20)||(K.Item=="Stone"&&I>=12)||(K.Item=="IronOre"&&I>=8))continue;
    if (P.Z<-1000000||!Look) continue;
 			const FTransform At(FRotator(0,Heading,0),P-FVector(0,0,K.Sink*Size),FVector(Size));
@@ -591,5 +608,5 @@ void UGenesisSession::SpawnNodes()
 			N->FinishSpawning(At);
 			Made++;
 		}
-	UE_LOG(LogTemp,Display,TEXT("GENESIS nodes: %d"),Made);
+	UE_LOG(LogTemp,Display,TEXT("GENESIS nodes: %d, and %d of the map's own trees"),Made,Own);
 }

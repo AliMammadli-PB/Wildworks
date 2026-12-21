@@ -15,6 +15,10 @@ class WILDWORKS_API AWWResourceNode : public AActor
 
 public:
 	int32 HitsRemaining() const {return HitsLeft;}
+	/** True once the axe has opened a real notch in the trunk (see Carve). */
+	bool Carved() const {return CutWay.B > 0.f;}
+	/** The blade is worked loose after a blow: wood lets go of it with a small dry creak. Local, heard by the one who struck. */
+	void Released();
 	AWWResourceNode();
 
 	/** Server only. One hit, struck from From. Returns false if the tool is wrong or the node is spent. */
@@ -47,6 +51,12 @@ public:
 
 private:
 	UFUNCTION() void OnRep_Spent();
+	UFUNCTION() void LogHit(UPrimitiveComponent* Self, AActor* Other, UPrimitiveComponent* OtherPart, FVector Impulse, const FHitResult& Hit);
+	void Release();
+	void Carve(FVector At);
+	void Heal();
+	void Thud();
+	void ClearLog();
 	UFUNCTION(NetMulticast, Unreliable) void MulticastStruck(FVector At);
 	void Say(const TArray<TObjectPtr<USoundBase>>& Set, FVector At, float Volume = 1.f, float Pitch = 1.f);
 	void Throw(FVector At, FVector Out, int32 Count, FLinearColor Color, float Small, float Big, float Speed, float Seconds);
@@ -63,8 +73,23 @@ private:
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> StumpPart; // stands where the tree stood while the trunk lies beside it
 	FVector RestLocation = FVector::ZeroVector;
 	FRotator RestRotation;
+	FVector RestScale = FVector::OneVector;
+	void Fit();
 	int32 HitsLeft = 0;
 	float Shake = 0.f;   // seconds of hit shudder left
 	float LandingAngle = 87.f;
+	// The felled trunk: a heavy capsule the physics engine topples, with the tree drawn on it. The actor itself is the stump by then.
+	UPROPERTY() TObjectPtr<class UCapsuleComponent> Body;
+	UPROPERTY() TObjectPtr<UStaticMeshComponent> Log;
+	float Landed = -1.f;  // seconds since the trunk first hit something hard, or -1
+	// The notch, in the mesh's own space: CutAt = the trunk's axis at the cut (xyz) and its radius (a); CutWay = the side
+	// it was cut from (xy), how deep the wedge goes (b) and its half height at the bark (a). Fed to the trunk's material.
+	FLinearColor CutAt = FLinearColor(0, 0, 0, 0), CutWay = FLinearColor(0, 0, 0, 0);
+	UPROPERTY() TArray<TObjectPtr<UMaterialInterface>> Whole; // the materials before the cut
+	UPROPERTY() TArray<TObjectPtr<class UMaterialInstanceDynamic>> CutSkins;
+	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Faces;
+	float TopSpeed = 0.f;
+	float Lean = 0.f;     // degrees the wounded tree already hangs towards FallYaw
+	bool bCracked = false;
  float Falling = -1.f; // seconds into the fall, or -1
 };

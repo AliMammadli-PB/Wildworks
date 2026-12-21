@@ -185,14 +185,16 @@ void UGenesisSession::Anim(float Dt)
  {
   // The head lags the step. Keep the grip quiet through the contact window.
   const float Gait=Speed*(1-Round);
-  Hand+=FVector(3,-7,-1)+FVector(-3*Pump,-1.65*Bob,2.6*FMath::Abs(Bob));
+  Hand+=FVector(3,-7,-1)+FVector(-1,-2,5)*(1-Round)+FVector(-3*Pump,-1.65*Bob,2.6*FMath::Abs(Bob));
   Hand+=FVector(.65*FMath::Sin(C->Stride-.32),.55*FMath::Cos(C->Stride-.4),
                 .88*FMath::Sin(2*C->Stride-.55))*Gait;
  }
 	if(Sweep)Hand+=FMath::Lerp(FVector(-1,1,10),FVector(11,-11,9),Through)*Round+FVector(-4,5,1)*Kick+FVector(1,-8,-2)*Past;
 	else Hand+=(Hammer?FVector(5,-11,3):Body&&Carry&&Pick?FVector(5,-7,-1):FVector(15,-16,4))*Arc;
 	// Carried leaning forward and in across the view, as a hand holds a tool at rest: bolt upright it read as a torch.
-	const FVector Shaft=AxeGrip?FVector(.08,.31,.95):Hammer?FVector(.42,-.20,.89):Body&&Carry?(Pick?FVector(.17,-.42,.90):FVector(.36,-.26,.90)):
+	// At rest the axe lies across the body, head up to the right and the butt down by the left hip, both hands on it;
+	// in the swing it comes back to the line the blow was tuned on.
+	const FVector Shaft=AxeGrip?FMath::Lerp(FVector(.16,.56,.81),FVector(.08,.31,.95),Round):Hammer?FVector(.42,-.20,.89):Body&&Carry?(Pick?FVector(.17,-.42,.90):FVector(.36,-.26,.90)):
 		Pick?FVector(.47,-.17,.87):FVector(.44,-.11,.89);
 	const FQuat Turn=Sweep?Look*FRotator(-6*Round,FMath::Lerp(18.f,-32.f,Through)*Round+9*Kick-12*Past,12*Round).Quaternion(): // laid over to the right, then round
 		Look*FRotator(-44*(Arc-.22f*Kick)-Pump*6-9*Run,-14*Arc+Lag.Y*3,(Pick?0:-18*Arc)-Lag.Y*6).Quaternion(); // the swing, before the grip
@@ -219,7 +221,7 @@ void UGenesisSession::Anim(float Dt)
 	for(int Side=0;Side<2;Side++)
 	{
 		const int Sign=Side?-1:1;
-		const float Join=Pick?1.f:Sweep?FMath::SmoothStep(0.f,.26f,Progress)*(1-FMath::SmoothStep(.72f,1.f,Progress)):0.f;
+		const float Join=Pick||AxeGrip?1.f:0.f; // an axe is a two-handed tool: the left hand never leaves the shaft
 		const bool Assist=Side&&Carry&&Join>.02f&&Pending!="Grab";
 		const bool Visible=!C->bMenu&&!ShowSuit&&(Open<.99f||C->bPack); // the free hand stays in view beside an axe
 		Show(Side,Visible);Show(RightSleeve+Side,Visible&&!BareRig);Show(UpperR+Side,Visible&&!BareRig);
@@ -235,6 +237,7 @@ void UGenesisSession::Anim(float Dt)
   }
   if(Side&&Sweep)P+=FVector(4,-2,4)*FMath::Sin(PI*Join);
   if (Assist){P=FMath::Lerp(P,Hand+Wrist.RotateVector((Pick?FVector(0,0,13):FVector(-.16,.02,-11.1))),Join);Q=FQuat::Slerp(Q,Wrist,Join);}
+  if(Side&&AxeGrip&&UE_LOG_ACTIVE(LogTemp,Verbose)){static double Next=0;const double Now=FPlatformTime::Seconds();if(Now>Next){Next=Now+.5;UE_LOG(LogTemp,Verbose,TEXT("GENESIS grip: left hand %.1f cm from the right, on the shaft %d, swing %.2f"),FVector::Dist(P,Hand),Assist?1:0,Round);}}
 		if (Open>0&&!(Ready&&Carry))
 		{
 			P=FMath::Lerp(P,FVector(40,Side?-39:6,-14+Reach*4),Open);

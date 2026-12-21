@@ -153,3 +153,13 @@ Bu faylı yeni Claude sessiyasına ver: "docs/HANDOFF.md oxu və davam et".
 - Sınaq: saxta yerli serverlə (`WW_UPDATE_URL`, `WW_NO_RUN=1`) quraşdır → Oyna → ayarlar → yeni versiya → Güncəllə; `-windowed` əsl paketdə
   yoxlanıb, `-fullscreen` yoxlanmayıb. Setup-un "QURAŞDIR" düyməsi sınaqda basılmayıb (qısayol və reyestr yazır).
 - Saytdakı `index.html` repodakı `Tools/site/index.html`-dən fərqlidir — üstünə yazma, əvvəl müqayisə et.
+
+## Əllər, tutuş və zərbə yenidən (2026-12-21, fix/hands-axe)
+- **Yalnız bilək:** birinci şəxsdə qolçaq manşeti ilə birgə çəkilir; bazu və qolun qolçağı (Jacket) artıq çəkilmir. Çanta avatarı dəyişməyib.
+- **Tutuş və yellənmə bir cədvəldədir:** `HoldOf()` (GenesisPose.cpp) — hər alət üçün 5 duruş (dayanma, geri çəkmə `.34`, təmas `.57`, keçib getmə
+  `.70`, dayanma): alt əl, sapın istiqaməti, ağzın istiqaməti, sağ əlin sapdakı yeri, hər əlin sap ətrafında dönməsi. Dəyişmək üçün yalnız rəqəmlər.
+  Balta sağ çiyindən üfüqi gəlir, külüng yuxarıdan aşağı, çəkic bir əllə. Sağ əl sapda sürüşür.
+- **Alət kameraya bağlıdır**, ələ yox; əllər sapın üstünə qoyulur, ona görə əl dönəndə balta tərpənmir.
+- **Zərbə:** alət dəydiyi yerdə dayanır (`BiteAt`, yavaş kadrda da) və gəldiyi yolla geri çıxır; dəyməsə, keçib gedir. Səhv alət sıçrayır,
+  içindən keçmir. Təmas pəncərəsi `Tool()`-da `.44`-dən başlayır (geri çəkəndə qonşu ağaca dəyməsin deyə).
+- Sınaq: `-gxhold=0.57` duruşu dondurur (`-gxkit`, `-gxkit -gxpick`, `-gxkit -gxhammer`).

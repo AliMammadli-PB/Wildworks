@@ -92,9 +92,9 @@ void UGenesisSession::Perform()
 const UGenesisSession::FGXTool& UGenesisSession::Tool(FName Held)
 {
 	static const FGXTool Tools[]={
-		{"Axe",   .77f,.30f,.70f,3.f,185.f,2.6f,.07f,.11f},
-		{"Pick",  .92f,.30f,.72f,4.f,200.f,3.2f,.08f,.13f},
-		{"Hammer",.68f,.28f,.70f,4.f,150.f,1.6f,.05f,.06f}};
+		{"Axe",   .77f,.44f,.68f,3.f,185.f,2.6f,.07f,.11f},
+		{"Pick",  .92f,.44f,.70f,4.f,200.f,3.2f,.08f,.13f},
+		{"Hammer",.68f,.44f,.70f,4.f,150.f,1.6f,.05f,.06f}};
 	for(const FGXTool& T:Tools)if(T.Name==Held)return T;
 	return Tools[0];
 }
@@ -112,7 +112,6 @@ void UGenesisSession::Strike()
 	const FGXTool& T=Tool(S->Held);
 	const float Progress=1-Action/ActionLength;
 	if(!bSwished&&Progress>=T.From-.05f){bSwished=true;C->Sound(C->SwishSounds,.28f);} // the air is cut when the tool speeds up, not at the click
-	if(Progress<T.From){Edge.Reset();return;}
 	const FTransform View=C->Camera->GetComponentTransform();
 	const float Wide=FMath::Tan(FMath::DegreesToRadians(C->Camera->FieldOfView*.5f)); // the arms are drawn with a 90 degree lens, the world with the player's
 	static const FName Points[]={"Blade_Top","Blade_Center","Blade_Bottom"};
@@ -122,7 +121,8 @@ void UGenesisSession::Strike()
 		const FVector V=View.InverseTransformPosition(C->ToolMesh->GetSocketLocation(Point));
 		Now.Add(V.X>4?FVector(V.X,V.Y*Wide,V.Z*Wide).GetSafeNormal():FVector::ZeroVector); // behind the eyes during the wind-up: nothing to meet
 	}
-	if(Edge.Num()!=Now.Num())Edge=Now;
+	// Followed from before it can bite, so that even at a few frames a second the first step starts on the near side of the trunk.
+	if(Progress<T.From||Edge.Num()!=Now.Num()){Edge=Now;EdgeAt=Progress;return;}
 	double Turn=0;
 	for(int32 I=0;I<Now.Num();I++)if(!Now[I].IsZero()&&!Edge[I].IsZero())Turn=FMath::Max(Turn,FMath::Acos(FMath::Clamp(Now[I]|Edge[I],-1.,1.)));
 	const int32 Steps=FMath::Clamp(FMath::CeilToInt32(Turn/FMath::DegreesToRadians(2.)),1,32);
@@ -149,11 +149,14 @@ void UGenesisSession::Strike()
 			if(bShow){DrawDebugSphere(C->GetWorld(),Best.ImpactPoint,5,10,FColor::Yellow,false,4.f);DrawDebugLine(C->GetWorld(),Best.ImpactPoint,Best.ImpactPoint+Best.ImpactNormal*30,FColor::Cyan,false,4.f,0,.6f);}
 #endif
 			bStruck=bContact=true; Edge.Reset();
-			Bite(Best,Way,Progress);
+			// The tool stops where the edge met the wood, not where this frame would have carried it: a slow frame left it deep inside.
+			BiteAt=FMath::Lerp(EdgeAt,Progress,float(Step)/Steps);
+			Bite(Best,Way,BiteAt);
+			if(Bitten>=0)Action=ActionLength*(1-BiteAt);
 			return;
 		}
 	}
-	Edge=Now;
+	Edge=Now;EdgeAt=Progress;
 	if(Progress>=T.To)
 	{
 		bStruck=true; // through the air: no wood, no mark, no sound but the swing's own
@@ -171,6 +174,7 @@ void UGenesisSession::Bite(const FHitResult& H,FVector Way,float Progress)
 	if(!A->Hit(C->Inventory,S->Held=="Axe"?EWWTool::Axe:EWWTool::Pickaxe,C->GetActorLocation(),H.ImpactPoint))
 	{
 		Feedback(GXT("Aləti dəyiş   Q","Switch tool   Q","Alet değiştir   Q"));
+		Halt=T.Stop; Bitten=0; // the wrong tool glances off; it does not pass through
 		return;
 	}
 	C->Jolt(T.Jolt);

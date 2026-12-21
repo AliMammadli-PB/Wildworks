@@ -107,6 +107,7 @@ public:
 	void Strike();
 	void Bite(const FHitResult& H,FVector Way,float Progress);
 	TArray<FVector,TInlineAllocator<3>> Edge; // where the edge's three points were last frame, as directions from the eye
+	float EdgeAt=0, BiteAt=0; // how far through the blow the edge was last frame, and where it bit
 	int32 SwingId=0; // every swing has its own number: one swing, one bite
 	float Pull=0, Queued=0;
 	bool bStruck=false, bSwished=false;

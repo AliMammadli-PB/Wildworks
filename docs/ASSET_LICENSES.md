@@ -38,3 +38,12 @@ touches or was asked to touch. This file states facts found; it is not legal adv
 1. Keep Electric Dreams as the shipped map, or return to an own map (the old forest and valley maps are in git history).
 2. Where did `Art/user/hands` come from and what is its licence? If unknown, it needs replacing before release.
 3. Check the Fab flag and licence of the factory models in `Content/Meshes`.
+
+## Quaternius Universal Animation Library 1 and 2 (added 2026-12-21)
+
+- Source: https://opengameart.org/content/universal-animation-library and .../universal-animation-library-2 (author's own uploads; also quaternius.com). Free "Standard" versions only; the paid Pro/Source tiers were not bought.
+- Licence: CC0 1.0 (public domain), stated in the `License.txt` inside each archive; copies in `Art/third_party/quaternius/`. Commercial use, modification and AI workflows are not restricted; safe in a public repository.
+- In the project: `Art/third_party/quaternius/UAL1.fbx`, `UAL2.glb` -> `/Game/Genesis/Arms` (mannequin mesh, skeleton, 88 clips) via `Tools/arms_import.py`.
+- Used by `Source/Wildworks/GenesisArms.cpp`: the player's own first-person body.
+- The earlier self-made gloves (`/Game/Genesis/Hands/Rig`, Custom Gloves pack) are no longer drawn by default; `-wwoldhands` brings them back.
+- Looked at and not used: Epic First Person Template (its arm animations are weapon ones: pistol/rifle), wrad-arms (low-poly; not needed).

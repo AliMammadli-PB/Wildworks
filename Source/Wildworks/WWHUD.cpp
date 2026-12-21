@@ -15,7 +15,7 @@
 #include "Engine/Engine.h"
 
 static const FLinearColor Amber(1.f, 0.56f, 0.13f), Dim(0.59f, 0.70f, 0.73f), Good(0.21f, 0.93f, 0.69f), Bad(1.f, 0.45f, 0.35f);
-static const float Line = 26.f; // row height at 1080p
+static const float RowH = 26.f; // row height at 1080p
 
 void AWWHUD::Text(const FString& S, float X, float Y, FLinearColor Color, float Size)
 {
@@ -85,7 +85,7 @@ void AWWHUD::DrawHUD()
 	bSeenValid = true;
 	Popups.RemoveAll([Now](const FPopup& P) { return P.Until < Now; });
 	for (int32 i = 0; i < Popups.Num(); ++i)
-		Text(Popups[i].Text, W / 2 + 40, H / 2 - 20 - Line * (Popups.Num() - 1 - i), Good);
+		Text(Popups[i].Text, W / 2 + 40, H / 2 - 20 - RowH * (Popups.Num() - 1 - i), Good);
 
 	// Where the camp's stations are, so nobody has to hunt for the workbench
 	for (TActorIterator<AWWStation> It(GetWorld()); It; ++It)
@@ -178,10 +178,10 @@ void AWWHUD::DrawHUD()
 	else if (const AWWStation* S = C->TargetStation.Get())
 	{
 		const TArray<FString> Options = S->Options(C->Inventory);
-		Panel(W / 2 - 380, H / 2 + 60, 760, 46 + Line * Options.Num());
+		Panel(W / 2 - 380, H / 2 + 60, 760, 46 + RowH * Options.Num());
 		Text(S->Title(), W / 2 - 364, H / 2 + 68, Amber, 0.85f);
 		for (int32 i = 0; i < Options.Num(); ++i)
-			Text(FString::Printf(TEXT("[%d]  %s"), i + 1, *Options[i]), W / 2 - 364, H / 2 + 98 + Line * i);
+			Text(FString::Printf(TEXT("[%d]  %s"), i + 1, *Options[i]), W / 2 - 364, H / 2 + 98 + RowH * i);
 	}
 	else if (const AWWMachine* M = C->TargetMachine.Get(); M && WWRules::Machines().IsValidIndex(M->Def))
 	{
@@ -198,12 +198,12 @@ void AWWHUD::DrawHUD()
 		Lines.Add(WWT(TEXT("[3]  Dismantle (gives the cost back)")));
 		if (D.Kind != EWWMachineKind::Store && !M->bUpgraded)
 			Lines.Add(WWF(TEXT("[4]  Upgrade for {0} marks"), AWWMachine::UpgradeCost));
-		Panel(W / 2 - 380, H / 2 + 60, 760, 46 + Line * Lines.Num());
+		Panel(W / 2 - 380, H / 2 + 60, 760, 46 + RowH * Lines.Num());
 		if (D.Kind != EWWMachineKind::Store)
 			Text(FString::Printf(TEXT("Mk %d    /    %d s"), M->bUpgraded ? 2 : 1, M->CycleSeconds()), W/2+195, H/2+68, Good, 0.85f);
 		Text(WWT(D.Name), W / 2 - 364, H / 2 + 68, Amber, 0.85f);
 		for (int32 i = 0; i < Lines.Num(); ++i)
-			Text(Lines[i], W / 2 - 364, H / 2 + 98 + Line * i, i == 1 ? (M->State == EWWMachineState::Working || D.Kind == EWWMachineKind::Sell || D.Kind == EWWMachineKind::Store ? Good : Bad) : FLinearColor::White);
+			Text(Lines[i], W / 2 - 364, H / 2 + 98 + RowH * i, i == 1 ? (M->State == EWWMachineState::Working || D.Kind == EWWMachineKind::Sell || D.Kind == EWWMachineKind::Store ? Good : Bad) : FLinearColor::White);
 	}
 
 	// Radio / journal line whenever the objective changes (and once at the start)
@@ -216,9 +216,9 @@ void AWWHUD::DrawHUD()
 	{
 		TArray<FString> Lines;
 		WWT(*Objectives[Obj].Radio).ParseIntoArrayLines(Lines);
-		Panel(W / 2 - 520, H - 70 - Line * Lines.Num() - 20, 875, Line * Lines.Num() + 24);
+		Panel(W / 2 - 520, H - 70 - RowH * Lines.Num() - 20, 875, RowH * Lines.Num() + 24);
 		for (int32 i = 0; i < Lines.Num(); ++i)
-			Text(Lines[i], W / 2 - 500, H - 70 - Line * (Lines.Num() - i) - 8, i == 0 ? Amber : FLinearColor::White, 0.9f);
+			Text(Lines[i], W / 2 - 500, H - 70 - RowH * (Lines.Num() - i) - 8, i == 0 ? Amber : FLinearColor::White, 0.9f);
 	}
 
 	if (!bModal)

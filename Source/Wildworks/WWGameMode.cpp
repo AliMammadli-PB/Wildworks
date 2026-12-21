@@ -53,7 +53,21 @@ void AWWGameMode::InitGameState()
 		if (AWWGameState* GS = GetGameState<AWWGameState>()) { GS->Money = 0; GS->Objective = 0; GS->bBeaconRepaired = false; }
 		GetWorldTimerManager().SetTimer(T2, this, &AWWGameMode::SelfTest, 3.f);
 	}
-	if (FParse::Value(FCommandLine::Get(), TEXT("wwshot="), Seconds))
+	if (int32 Film = 0; FParse::Value(FCommandLine::Get(), TEXT("wwfilm="), Film))
+	{
+		// dev: every frame from the fourth second of play goes to Saved/AnimQA/film as a picture, then the game closes.
+		// Run with -UseFixedTimeStep -FPS=30 and the pictures are an even thirty a second of game time.
+		bNoSave = true;
+		FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateWeakLambda(this, [this, Film](float)
+		{
+			static int32 Taken = 0;
+			if (GetWorld()->GetTimeSeconds() < 4.f) return true;
+			if (Taken >= Film) { FPlatformMisc::RequestExit(false); return false; }
+			FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir() / FString::Printf(TEXT("AnimQA/film/%04d.png"), Taken++), true, false);
+			return true;
+		}));
+	}
+	else if (FParse::Value(FCommandLine::Get(), TEXT("wwshot="), Seconds))
 	{
 		bNoSave = true;
 		FTimerHandle Warmup;

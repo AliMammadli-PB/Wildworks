@@ -1,4 +1,6 @@
 #include "GenesisSession.h"
+#include "Components/PoseableMeshComponent.h"
+#include "Engine/SkeletalMesh.h"
 #include "WWCharacter.h"
 #include "Camera/CameraComponent.h"
 #include "Engine/StaticMesh.h"
@@ -12,7 +14,7 @@
 #include "Components/PointLightComponent.h"
 #include "Engine/StaticMeshActor.h"
 
-enum GXPart {RightHand,LeftHand,RightSleeve,LeftSleeve,Pack,Inspected,Helmet,Torso,LegR,LegL,ShinR,ShinL,BootR,BootL,ArmR,ArmL,Slot0,Sheet=Slot0+12};
+enum GXPart {RightHand,LeftHand,RightSleeve,LeftSleeve,Pack,Inspected,Helmet,Torso,LegR,LegL,ShinR,ShinL,BootR,BootL,ArmR,ArmL,Slot0,Sheet=Slot0+12,UpperR,UpperL};
 void UGenesisSession::MakeRig()
 {
 	C->Camera->SetEnableFirstPersonFieldOfView(true);
@@ -52,8 +54,30 @@ void UGenesisSession::MakeRig()
 		Glove->SetVectorParameterValue("Tint",FLinearColor(.1f,.1f,.11f));
 		for(int I:{RightHand,LeftHand})ViewParts[I]->SetMaterial(0,Glove);
 	}
+	// The gloves are one skinned mesh each, with three bones a finger (Art/blender/gloves.py), drawn in place of the
+	// static hand. Without the asset the two static poses stay.
+	MakeBody();
+	if(Body)for(int Side=0;Side<2;Side++)ViewParts[Side]->SetStaticMesh(nullptr); // the grips stay, as what the arms reach for and the tool hangs on
+	else if(auto* Skin=LoadObject<USkeletalMesh>(nullptr,TEXT("/Game/Genesis/Hands/Rig/GX_Hand.GX_Hand")))
+		for(int Side=0;Side<2;Side++)
+		{
+			auto* F=NewObject<UPoseableMeshComponent>(C);
+			F->SetupAttachment(ViewParts[Side]);
+			F->SetSkinnedAssetAndUpdate(Skin);
+			F->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+			F->SetOnlyOwnerSee(true);
+			F->SetCastShadow(false);
+			F->SetFirstPersonPrimitiveType(EFirstPersonPrimitiveType::FirstPerson);
+			F->SetVisibility(false);
+			F->RegisterComponent();
+			F->SetMaterial(0,ViewParts[Side]->GetMaterial(0));
+			ViewParts[Side]->SetStaticMesh(nullptr);
+			Fingers[Side]=F;
+		}
 	Part("Cube"); // the craft window's dark background, behind the item models; unlit, or daylight turns it beige
 	ViewParts[Sheet]->SetMaterial(0,LoadObject<UMaterialInterface>(nullptr,TEXT("/Engine/EngineDebugMaterials/BlackUnlitMaterial.BlackUnlitMaterial")));
+	// Upper arms, shoulder to elbow: the same sleeve as the forearm.
+	for(int I:{UpperR,UpperL}){Part("Forearm");ViewParts[I]->SetMaterial(0,ViewParts[RightSleeve]->GetMaterial(0));}
 	// Independent wrist space: grip, shaft and support hand all inherit the same pivot.
 	C->ToolMesh->AttachToComponent(ViewParts[RightHand],FAttachmentTransformRules::SnapToTargetNotIncludingScale);
 	Rain=NewObject<UInstancedStaticMeshComponent>(C);
@@ -126,9 +150,11 @@ void UGenesisSession::Anim(float Dt)
 	if(Pick&&Carry) Hand+=FVector(6,0,-1);
 	Hand+=FVector(15,-16,4)*Arc;
 	const FVector Shaft=Pick?FVector(.47,-.17,.87):FVector(.44,-.11,.89);
-	const FQuat Wrist=Look*FRotator(-54*Arc-Pump*6-9*Run,-14*Arc+Lag.Y*3,(Pick?0:-18*Arc)-Lag.Y*6).Quaternion()*FRotationMatrix::MakeFromZX(Carry?Shaft:FVector(0,0,1),FVector(1,0,0)).ToQuat();
+	const FQuat Turn=Look*FRotator(-54*Arc-Pump*6-9*Run,-14*Arc+Lag.Y*3,(Pick?0:-18*Arc)-Lag.Y*6).Quaternion(); // the swing, before the grip
+	const FQuat Wrist=Turn*FRotationMatrix::MakeFromZX(Carry?Shaft:FVector(0,0,1),FVector(1,0,0)).ToQuat();
 	auto Show=[&](int I,bool Visible){
 		if(ViewParts[I]->IsVisible()!=Visible)ViewParts[I]->SetVisibility(Visible);
+		if(I<2&&Fingers[I]&&Fingers[I]->IsVisible()!=Visible)Fingers[I]->SetVisibility(Visible);
 	};
 	auto Pose=[&](int I,FVector P,FQuat Q,FVector Size){
 		Show(I,true);
@@ -140,12 +166,15 @@ void UGenesisSession::Anim(float Dt)
 		C->ToolMesh->SetStaticMesh(Model(S->Held));
 		C->ToolMesh->SetRelativeLocationAndRotation(FVector(0,0,Pick?-82:-25),FRotator(0,Pick?42:-99,0));
 	}
+	const bool Ready=Body!=nullptr; // the ready-made body: no glove or sleeve parts, its arms follow the grips
+	FTransform Grips[2];bool Reached[2]={false,false};
 	for(int Side=0;Side<2;Side++)
 	{
 		const int Sign=Side?-1:1;
-		const bool Assist=Side&&Carry&&Pick;
+		// ponytail: the ready-made body swings the pick one-handed; its left forearm wrung flat reaching across to the shaft.
+		const bool Assist=Side&&Carry&&Pick&&!Body;
 		const bool Visible=!C->bMenu&&!ShowSuit&&(Open<.99f||C->bPack); // the free hand stays in view beside an axe
-		Show(Side,Visible);Show(RightSleeve+Side,Visible);
+		Show(Side,Visible);Show(RightSleeve+Side,Visible&&!Ready);Show(UpperR+Side,Visible&&!Ready);
 		if (!Visible)continue;
 		// The off hand is half a beat behind the leading one and breathes a little apart from it: two arms, not one bar.
 		const float BobLeft=FMath::Cos(C->Stride+.7f)*Speed, BreathLeft=FMath::Sin(T*2.1f+.9f)*.48f+Exert*FMath::Sin(T*4.2f+.5f);
@@ -157,15 +186,77 @@ void UGenesisSession::Anim(float Dt)
 			P=FMath::Lerp(P,FVector(40,Side?-39:6,-14+Reach*4),Open);
 			Q=FRotator(0,Side?30:-38,0).Quaternion();
 		}
-		ViewParts[Side]->SetStaticMesh(Model(Carry&&(!Side||Assist)?"Grip":"Open"));
-		const FVector Elbow=FVector(9,Sign*33,-33)+FVector(4,Sign*3,5)*Reach;
+		const bool Holds=Carry&&(!Side||Assist);
+		const bool Skinned=Ready||Fingers[Side];
+		// Fingers close round a tool, half close into a running fist, hang a little bent at rest and open to reach.
+		Curl[Side]=FMath::FInterpTo(Curl[Side],Holds?1.f:FMath::Clamp(.16f+.55f*Run-.16f*Reach,0.f,1.f),Dt,11);
+		if(auto* F=Fingers[Side].Get())
+		{
+			const auto& Ref=F->GetSkinnedAsset()->GetRefSkeleton();
+			static const TCHAR* Finger[]={TEXT("index"),TEXT("middle"),TEXT("ring"),TEXT("pinky"),TEXT("thumb")};
+			static const float Across[]={14,30,36}; // the thumb closes across the fingers, about the hand's Y (THUMB_BEND in gloves.py)
+			static const float Bend[]={66,85,50};
+			for(int N=0;N<5;N++)for(int K=0;K<3;K++)
+			{
+				const int B=F->GetBoneIndex(FName(*FString::Printf(TEXT("%s_%d"),Finger[N],K+1)));
+				if(B<0||!F->BoneSpaceTransforms.IsValidIndex(B))continue;
+				FQuat Above=FQuat::Identity; // the parent's turn in the hand's frame: each joint is a hinge about the hand's Z
+				for(int Up=Ref.GetParentIndex(B);Up>=0;Up=Ref.GetParentIndex(Up))Above=Ref.GetRefBonePose()[Up].GetRotation()*Above;
+				const float Late=FMath::Clamp(Curl[Side]*1.25f-.06f*N,0.f,1.f); // the little finger closes last
+				// The thumb only closes on a tool: on an empty or running hand it rests along the first finger.
+				const FQuat Hinge=N==4?FQuat(Above.UnrotateVector(FVector::RightVector),FMath::DegreesToRadians(Across[K]*FMath::Clamp(Curl[Side]*2-1,0.f,1.f)))
+					:FQuat(Above.UnrotateVector(FVector::UpVector),FMath::DegreesToRadians(Bend[K]*Late*(N==3?1.15f:1)));
+				F->BoneSpaceTransforms[B].SetRotation(Hinge*Ref.GetRefBonePose()[B].GetRotation());
+			}
+			F->MarkRefreshTransformDirty();
+		}
+		else if(!Ready)ViewParts[Side]->SetStaticMesh(Model(Holds?"Grip":"Open"));
+		// The arm is a chain: a shoulder that stays put beside the camera, an upper arm and a forearm of fixed lengths, and
+		// an elbow that bends down and out. One stretched tube from a fixed elbow read as a stick when the hand went far.
+		FVector Shoulder(-6,Sign*21,-25);
+		auto Bend=[&](FVector Wrist){
+			const float Upper=31,Lower=27;
+			// A reach past the arm's length leans the shoulder in after the hand; the elbow never locks straight.
+			const float Most=(Upper+Lower)*.93f;
+			Shoulder=FVector(-6,Sign*21,-25);
+			if(const float Over=float((Wrist-Shoulder).Size())-Most;Over>0)Shoulder+=(Wrist-Shoulder).GetSafeNormal()*Over;
+			const FVector To=Wrist-Shoulder; const float Far=FMath::Clamp(float(To.Size()),6.f,Most);
+			const FVector Dir=To.GetSafeNormal();
+			const float Near=(Upper*Upper-Lower*Lower+Far*Far)/(2*Far);
+			const FVector Pole=FVector::VectorPlaneProject(FVector(-.2,Sign*.75,-1),Dir).GetSafeNormal();
+			return Shoulder+Dir*Near+Pole*FMath::Sqrt(FMath::Max(0.f,Upper*Upper-Near*Near));
+		};
+		FVector Elbow=Bend(P-(P-Shoulder).GetSafeNormal()*12); // a first guess: the wrist is about 12 behind the hand's middle
 		// An empty hand carries on the line of its forearm, palm turned a little down. Posed apart from the arm it sat
 		// at an angle to it, and the wrist showed as an open crack.
-		if(Open<=0&&!(Carry&&(!Side||Assist)))Q=(Side?LookLate:Look)*FRotationMatrix::MakeFromXZ(P-Elbow,FVector(0,.6*Sign,1)).ToQuat();
-		Pose(Side,P,Q,FVector(1,Sign,1));
-		const FVector Joint=P+Q.RotateVector(FVector(-7,3.5*Sign,0)); // the wrist of the hand mesh
-		const FVector Fore=Joint-Elbow;
-		Pose(RightSleeve+Side,Elbow,FRotationMatrix::MakeFromZ(Fore).ToQuat(),FVector(1,1,Fore.Size()/29));
+		// The glove model is a left hand: it is the right side that is mirrored (Flip), so each palm faces inwards.
+		// Empty hands are carried thumbs up, leaning a little towards each other.
+		const int Flip=Ready?1:Fingers[Side]?-Sign:Sign;
+		if(Open<=0&&!(Carry&&(!Side||Assist)))Q=(Side?LookLate:Look)*FRotationMatrix::MakeFromXZ(P-Elbow,Skinned?FVector(0,-.4*Sign,1):FVector(0,.6*Sign,1)).ToQuat();
+		if(Holds&&Open<=0&&Skinned)
+		{
+			// The gloved hand is long: it turns about the shaft until it lies along its own forearm, or the wrist reads as
+			// broken. The tool hangs on the right hand, so it is turned back by as much and keeps facing where it did.
+			const FQuat Along=Turn*FRotationMatrix::MakeFromZX(Shaft,Turn.UnrotateVector(P-Elbow)).ToQuat();
+			if(!Side)
+			{
+				// Under the mirrored right hand the tool is mirrored back, and its turn is written in the mirrored frame.
+				const FQuat Back=(Along.Inverse()*Q)*FRotator(0,Pick?42:-99,0).Quaternion();
+				C->ToolMesh->SetRelativeRotation(Ready?Back:FQuat(-Back.X,Back.Y,-Back.Z,Back.W));
+				C->ToolMesh->SetRelativeScale3D(FVector(1,Ready?1:-1,1));
+			}
+			Q=Along;
+		}
+		Pose(Side,P,Q,FVector(1,Flip,1));
+		Grips[Side]=FTransform(Q,P);Reached[Side]=true;
+		if(Ready)continue;
+		// The sleeve (3.3 cm at the wrist) closes over the glove's cuff, whose mouth is drawn in to 1.9 by 2.8 cm about (-16.3, -1.6, 0).
+		const FVector Joint=P+Q.RotateVector(Fingers[Side]?FVector(-13,-1.6*Flip,0):FVector(-7,3.5*Sign,0));
+		Elbow=Bend(Joint);
+		const FVector Fore=Joint-Elbow; // longer than the forearm only when the hand is out of the arm's reach
+		Pose(UpperR+Side,Shoulder,FRotationMatrix::MakeFromZ(Elbow-Shoulder).ToQuat(),FVector(1.3,1.3,(Elbow-Shoulder).Size()/35));
+		const float Thin=1; // the sleeve model is 35 long
+		Pose(RightSleeve+Side,Elbow,FRotationMatrix::MakeFromZ(Fore).ToQuat(),FVector(Thin,Thin,Fore.Size()/(Fingers[Side]?35:29)));
 	}
 	Show(Pack,false);
 	Show(Sheet,false);
@@ -173,8 +264,10 @@ void UGenesisSession::Anim(float Dt)
 	{
 		// Exactly behind the window (1700 x 860 of a 1080-high screen, centred), so the world stays in view around it.
 		Pose(Sheet,FVector(90,0,0),FQuat::Identity,FVector(.01,1.8*FMath::Min(1700.f,ViewW-60)/ViewW,1.8*860/ViewW));
-		for(int I=RightHand;I<=LeftSleeve;I++)Show(I,false); // hands off the window
+		for(int I:{RightHand,LeftHand,RightSleeve,LeftSleeve,UpperR,UpperL})Show(I,false); // hands off the window
+		Reached[0]=Reached[1]=false;
 	}
+	if(Ready)PoseBody(Dt,Grips,Reached,Intro<=0&&!ShowSuit);
 	// A point of the craft window (1080-high units) as a place in front of the camera, Depth cm away.
 	auto Hang=[&](FVector2D At,float Depth){return FVector(Depth,(At.X/ViewW-.5)*2*Depth,(540-At.Y)*2*Depth/ViewW-50*(1-Open));};
 	const auto& Bag=C->Inventory->GetStacks();

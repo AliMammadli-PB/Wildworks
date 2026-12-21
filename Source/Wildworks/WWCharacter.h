@@ -65,6 +65,9 @@ public:
 	// The OWUI menu pack (Content/OWUI, blueprint only), when present, is the pause and settings interface.
 	UPROPERTY() TObjectPtr<UActorComponent> Owui;
 	bool bOwuiOpen = false, bOwuiTried = false;
+	bool bOwuiEsc = false; float OwuiTime = 0, OwuiEscAt = 0;
+	UObject* OwuiCall(const TCHAR* Name, const TCHAR* Spaced, UObject* Arg);
+	void OwuiWatch(float Dt);
 	/** Bug report box (F8): open, and the last result to show on the HUD. */
 	bool bReporting = false;
 	FString ReportStatus;
@@ -146,6 +149,7 @@ private:
 	bool bStruck = false;   // this swing already landed
 	float Stride = 0.f;     // walk cycle phase, radians
 	float Dip = 0.f;        // camera drop after landing, cm, springs back to 0
-	float Crouch = 0.f;     // camera drop while sliding, cm
+	float Crouch = 0.f;     // camera drop while sliding or ducked, cm
+	bool bDuck = false;     // C held at a walk: ducked
 	FVector2D Sway = FVector2D::ZeroVector; // tool lag behind the mouse
 };

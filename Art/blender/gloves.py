@@ -8,7 +8,7 @@ import bpy, bmesh, sys, math
 import numpy as np
 from pathlib import Path
 from mathutils import Matrix, Vector, kdtree
-root = Path(__file__).resolve().parents[1]
+root = root_dir = Path(__file__).resolve().parents[1]
 args = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.gltf(filepath=str(root / 'user/hands/ref/Hands.gltf'))  # the earlier hands: the frame to match, and the forearm
@@ -83,6 +83,13 @@ far = hand[:, 0].max()
 zone = np.where((hand[:, 0] > far - 14) & (hand[:, 0] < far - 6.5) & (hand[:, 2] > np.median(hand[:, 2])))[0]
 thumb_tip = int(zone[np.argmin(hand[zone, 1])])
 from_tip = along_skin(thumb_tip, 12)
+# The glove is a double skin and the lining is not joined to the outside: measure again from the lining's own thumb tip.
+for _ in range(4):
+    lost = np.where(~np.isfinite(from_tip))[0]
+    if not len(lost): break
+    d = np.linalg.norm(hand[lost] - hand[thumb_tip], axis=1)
+    if d.min() > .8: break
+    from_tip = np.minimum(from_tip, along_skin(int(lost[d.argmin()]), 12))
 thumb = 1 - np.clip((from_tip - 6) / 1.5, 0, 1)   # 1 on the thumb, 0 off it
 thumb = thumb * thumb * (3 - 2 * thumb)
 body = thumb < .5
@@ -91,6 +98,16 @@ palm = body & (hand[:, 0] > tip - 13) & (hand[:, 0] < tip - 10)
 # Measured on the fist (the 'gap round the shaft' line below): with the back of the hand at y = 5.6 the palm skin is
 # about 1.7 cm from the middle of the tool shaft.
 hand += (10.3 - tip, 5.6 - np.percentile(hand[palm, 1], 96), -1.4 - (hand[body, 2].max() + hand[body, 2].min()) / 2)
+# The skin distance also reaches the root of the index finger; past the knuckle line only the thumb's own end half counts.
+thumb = thumb * (1 - np.clip((hand[:, 0] - 2.3) / 1.5, 0, 1) * np.clip(from_tip - 4.5, 0, 1))
+# The cuff flares open and showed its hollow inside round the arm. Its mouth is drawn in to 70% about its own middle,
+# so the jacket sleeve (3.3 cm at the wrist, made below) closes over it.
+back = hand[:, 0].min()
+mouth = hand[hand[:, 0] < back + 1.2]
+mid = np.array([0, (mouth[:, 1].max() + mouth[:, 1].min()) / 2, (mouth[:, 2].max() + mouth[:, 2].min()) / 2])
+draw = np.clip((-10.5 - hand[:, 0]) / (-10.5 - back), 0, 1); draw = draw * draw * (3 - 2 * draw)
+hand[:, 1:] = mid[1:] + (hand[:, 1:] - mid[1:]) * (1 - .3 * draw[:, None])
+print('GLOVE cuff mouth middle', mid.round(1), 'half sizes', (np.ptp(hand[hand[:, 0] < back + 1.2][:, 1]) / 2).round(1), (np.ptp(hand[hand[:, 0] < back + 1.2][:, 2]) / 2).round(1))
 print('GLOVE placed: bounds', hand.min(0).round(1), hand.max(0).round(1), 'thumb tip', hand[thumb_tip].round(1), 'thumb verts', int((thumb > .5).sum()))
 
 def build(name, pts):
@@ -137,6 +154,86 @@ def grip(p):
     middle = p[(from_tip > 2.8) & (from_tip < 3.6)].mean(0)
     out = turn(out, smooth(-from_tip, -3.8, -2.6), middle, THUMB_END)
     return turn(out, thumb, root, THUMB_ROOT)
+
+# ---- A skeleton for the glove: Art/genesis/GX_Hand.fbx, a skinned open hand the game bends bone by bone. ----
+# Fingers are found as the four separate tubes past the knuckle line; each gets three bones, the thumb three more.
+x0 = hand[:, 0]; far = hand[body, 0].max(); k1 = far - 9.5
+# The glove is a double skin and its fingers stay webbed for a while, so they are told apart by position: four groups
+# across Z in a slice where even the little finger is free, then followed slice by slice towards the tips and the knuckles.
+fingers = thumb < .5
+def groups(x):
+    cut = np.where(fingers & (np.abs(x0 - x) < .35))[0]
+    z = np.sort(hand[cut, 2]); gaps = np.argsort(np.diff(z))[-3:]
+    edges_z = np.sort((z[gaps] + z[gaps + 1]) / 2)
+    return np.array([hand[cut][np.searchsorted(edges_z, hand[cut, 2]) == f, 2].mean() for f in range(4)])[::-1]   # index first
+start = k1 + 3.6
+centre = groups(start); owner = np.zeros(len(hand), int)
+for direction in (1, -1):
+    c = centre.copy(); x = start
+    while k1 - 3 < x < far + .5:
+        cut = np.where(np.abs(x0 - x) < .26)[0]
+        own = np.argmin(np.abs(hand[cut, 2][:, None] - c[None, :]), 1)
+        if x > k1 + 1.5:
+            for f in range(4):
+                mine = cut[(own == f) & fingers[cut]]
+                if len(mine) > 6: c[f] = hand[mine, 2].mean()
+        owner[cut] = own
+        x += .5 * direction
+tubes = [np.where((owner == f) & fingers & (x0 > k1 + 1.4))[0] for f in range(4)]
+print('GLOVE fingers', [(len(t), round(float(hand[t, 2].mean()), 1), round(float(hand[t, 0].max()), 1)) for t in tubes])
+NAMES = ('index', 'middle', 'ring', 'pinky')
+THUMB_BEND = (14, 30, 36)  # degrees at the thumb's three joints in a grip, about the hand's Y: it closes across the fingers. The game uses the same (GenesisPose.cpp)
+joints, weights = {}, {'hand': np.ones(len(hand))}
+for f, (name, t) in enumerate(zip(NAMES, tubes)):
+    end = hand[t, 0].max()
+    cuts = (k1, k1 + .45 * (end - k1), k1 + .72 * (end - k1))
+    def middle_at(x):
+        m = t[np.abs(hand[t, 0] - max(x, k1 + 1.6)) < .5]
+        return np.array([x, hand[m, 1].mean(), hand[m, 2].mean()])
+    tipmost = t[hand[t, 0] > end - .5]
+    joints[name] = [middle_at(c) for c in cuts] + [hand[tipmost].mean(0)]
+    mine = (owner == f) & (thumb < .5)
+    s = [smooth(x0, c - 1.0, c + 1.0) * mine * (1 - thumb) for c in cuts]
+    for k, w in enumerate((s[0] * (1 - s[1]), s[1] * (1 - s[2]), s[2])): weights['%s_%d' % (name, k + 1)] = w
+    weights['hand'] = weights['hand'] - s[0]
+at = lambda lo, hi: hand[(from_tip > lo) & (from_tip < hi)].mean(0)
+joints['thumb'] = [at(6.2, 7.6), at(4.2, 5.0), at(2.0, 2.8), hand[thumb_tip]]
+t2, t3 = smooth(-from_tip, -5.2, -4.0), smooth(-from_tip, -2.9, -1.9)
+for k, w in enumerate((thumb * (1 - t2), thumb * t2 * (1 - t3), thumb * t3)): weights['thumb_%d' % (k + 1)] = w
+weights['hand'] = np.clip(weights['hand'] - thumb, 0, 1)
+print('GLOVE rig: finger tubes', [len(t) for t in tubes], 'weights add to', round(float(sum(weights.values()).min()), 3), round(float(sum(weights.values()).max()), 3))
+M = .01  # the FBX is written in metres
+skinned = build('GX_Hand', hand * M)
+for bone, w in weights.items():
+    g = skinned.vertex_groups.new(name=bone)
+    for i in np.where(w > .001)[0]: g.add([int(i)], float(w[i]), 'REPLACE')
+arm = bpy.data.objects.new('GX_HandRig', bpy.data.armatures.new('GX_HandRig')); bpy.context.scene.collection.objects.link(arm)
+bpy.context.view_layer.objects.active = arm; bpy.ops.object.mode_set(mode='EDIT')
+eb = arm.data.edit_bones
+wrist = eb.new('hand'); wrist.head = Vector((-8, 3.5, 0)) * M; wrist.tail = Vector((k1 - 1, 3.5, 0)) * M
+for name, js in joints.items():
+    parent = wrist
+    for k in range(3):
+        b = eb.new('%s_%d' % (name, k + 1)); b.head = Vector(js[k]) * M; b.tail = Vector(js[k + 1]) * M; b.parent = parent; parent = b
+bpy.ops.object.mode_set(mode='OBJECT')
+skinned.parent = arm; skinned.modifiers.new('rig', 'ARMATURE').object = arm
+if args:  # preview of the skinning: a fist made by turning the bones, as the game will
+    bpy.context.view_layer.objects.active = arm; bpy.ops.object.mode_set(mode='POSE')
+    for name in NAMES + ('thumb',):
+        for k, deg in enumerate(THUMB_BEND if name == 'thumb' else (66, 85, 50)):
+            pb = arm.pose.bones['%s_%d' % (name, k + 1)]; bpy.context.view_layer.update()
+            m = arm.matrix_world @ pb.matrix; pivot = Matrix.Translation(m.translation)
+            turn = Matrix.Rotation(math.radians(deg), 4, 'Y') if name == 'thumb' else Matrix.Rotation(-math.radians(deg), 4, 'Z')
+            pb.matrix = arm.matrix_world.inverted() @ pivot @ turn @ pivot.inverted() @ m
+    bpy.ops.object.mode_set(mode='OBJECT')
+    arm.scale = (100, 100, 100); arm.location = (68, 0, 0)
+else:
+    bpy.ops.object.select_all(action='DESELECT'); arm.select_set(True); skinned.select_set(True)
+    bpy.ops.export_scene.fbx(filepath=str(root_dir / 'genesis/GX_Hand.fbx'), use_selection=True, object_types={'ARMATURE', 'MESH'},
+                             add_leaf_bones=False, bake_anim=False, mesh_smooth_type='FACE')
+    print('GLOVE wrote GX_Hand.fbx with bones', [b.name for b in arm.data.bones])
+    bpy.data.objects.remove(skinned); bpy.data.objects.remove(arm)
+
 fist = grip(hand)
 # How the fist sits round the tool shaft (the Z axis): the nearest glove skin in each direction, for the two middle fingers.
 slab = fist[(fist[:, 2] > -4.5) & (fist[:, 2] < 0) & (thumb < .5)]
@@ -144,7 +241,19 @@ ang = np.degrees(np.arctan2(slab[:, 1], slab[:, 0])); rad = np.hypot(slab[:, 0],
 print('GLOVE gap round the shaft, cm by direction:', ' '.join('%d:%.1f' % (a, rad[(ang >= a - 15) & (ang < a + 15)].min() if ((ang >= a - 15) & (ang < a + 15)).any() else -1) for a in range(-180, 180, 30)))
 made = [build('GX_Open', hand), build('GX_Grip', fist)]
 refs = [old['GX_Open'], old['GX_Grip']]
-forearm = old['GX_Forearm']
+# The sleeve is our own: a plain tube along Z, 35 cm, 5 cm at the elbow end and 3.3 cm at the wrist, with a turned edge.
+import bmesh
+bm = bmesh.new(); SIDES = 20
+rings = [(0, 5.0), (12, 4.6), (26, 3.7), (33.5, 3.3), (34.6, 3.45), (35, 3.2), (35, 2.2)]   # (height, radius) in cm
+uv = bm.loops.layers.uv.new()
+loops = [[bm.verts.new((r * math.cos(2 * math.pi * i / SIDES) * .01, r * math.sin(2 * math.pi * i / SIDES) * .01, z * .01)) for i in range(SIDES)] for z, r in rings]
+for k in range(len(rings) - 1):
+    for i in range(SIDES):
+        f = bm.faces.new((loops[k][i], loops[k][(i + 1) % SIDES], loops[k + 1][(i + 1) % SIDES], loops[k + 1][i])); f.smooth = True
+        for l, (du, dk) in zip(f.loops, ((0, 0), (1, 0), (1, 1), (0, 1))): l[uv].uv = ((i + du) / SIDES * 2, (rings[k + dk][0]) / 12)
+tube = bpy.data.meshes.new('GX_Forearm'); bm.to_mesh(tube); bm.free()
+bpy.data.objects.remove(old['GX_Forearm'])
+forearm = bpy.data.objects.new('GX_Forearm', tube); bpy.context.scene.collection.objects.link(forearm)
 
 if args:  # preview: new open and fist (grey) beside the old ones (red), from -Y, +Y, +Z and -X... all in cm
     for o in refs + [forearm]: o.data.transform(Matrix.Scale(100, 4) @ o.matrix_world); o.matrix_world = Matrix()
@@ -156,9 +265,9 @@ if args:  # preview: new open and fist (grey) beside the old ones (red), from -Y
     sc = bpy.context.scene
     sc.render.engine = 'BLENDER_WORKBENCH'; sc.display.shading.light = 'STUDIO'; sc.display.shading.color_type = 'MATERIAL'; sc.display.shading.show_cavity = True
     cam = bpy.data.objects.new('Cam', bpy.data.cameras.new('Cam')); sc.collection.objects.link(cam); sc.camera = cam
-    cam.data.type = 'ORTHO'; cam.data.ortho_scale = 78
-    sc.render.resolution_x, sc.render.resolution_y = 1300, 900
-    for tag, loc, rot in (('negY', (17, -200, -13), (math.pi / 2, 0, 0)), ('posY', (17, 200, -13), (math.pi / 2, 0, math.pi)), ('top', (17, 0, 200), (0, 0, 0)), ('tips', (200, 0, -13), (math.pi / 2, 0, math.pi / 2))):
+    cam.data.type = 'ORTHO'; cam.data.ortho_scale = 112
+    sc.render.resolution_x, sc.render.resolution_y = 1700, 900
+    for tag, loc, rot in (('negY', (34, -200, -13), (math.pi / 2, 0, 0)), ('posY', (34, 200, -13), (math.pi / 2, 0, math.pi)), ('top', (34, 0, 200), (0, 0, 0))):
         cam.location, cam.rotation_euler = loc, rot
         sc.render.filepath = args[0].replace('.png', f'_{tag}.png'); bpy.ops.render.render(write_still=True)
     sys.exit(0)  # a preview run writes no model
@@ -171,6 +280,7 @@ for o in made:
     o.data.transform(Matrix.Scale(.01, 4))  # glTF is in metres
 for o in list(bpy.data.objects):
     if o not in made and o is not forearm: bpy.data.objects.remove(o)
+forearm.data.materials.clear(); forearm.data.materials.append(skin)   # without a material the game cannot put the sleeve's leather on it
 for o in made + [forearm]: print('GLOVE out', o.name, len(o.data.polygons))
 bpy.ops.object.select_all(action='SELECT')
 bpy.ops.export_scene.gltf(filepath=str(root / 'genesis/Hands.gltf'), export_format='GLTF_SEPARATE', export_apply=True)

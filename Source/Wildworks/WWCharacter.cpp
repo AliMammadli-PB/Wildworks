@@ -1,4 +1,10 @@
 #include "WWCharacter.h"
+#if PLATFORM_WINDOWS
+#include "Windows/AllowWindowsPlatformTypes.h"
+#include <windows.h>
+#include "Windows/HideWindowsPlatformTypes.h"
+#endif
+#include "Containers/Ticker.h"
 #include "GenesisSession.h"
 #include "WWGameMode.h"
 #include "WWGameState.h"
@@ -278,7 +284,7 @@ void AWWCharacter::Tick(float Dt)
 		GetCharacterMovement()->GroundFriction = 9.f;
 		GetCharacterMovement()->BrakingDecelerationWalking = 2400.f;
 	}
-	Crouch = FMath::FInterpTo(Crouch, Slide > 0.f ? 62.f : 0.f, Dt, 11.f);
+	Crouch = FMath::FInterpTo(Crouch, Slide > 0.f ? 62.f : bDuck ? 46.f : 0.f, Dt, 11.f);
 	const bool bWalking = M->IsMovingOnGround() && Speed > 40.f && Slide <= 0.f;
 	const UWWUserSettings* Set = UWWUserSettings::Get();
 
@@ -308,16 +314,6 @@ void AWWCharacter::Tick(float Dt)
 	// (its own Esc, back and resume) and bMenu just follows whether one of its screens is up.
 	if (auto* PC = Cast<APlayerController>(Controller))
 	{
-		auto Call = [this](const TCHAR* Name, const TCHAR* Spaced, UObject* Arg) -> UObject*
-		{
-			UFunction* F = Owui->FindFunction(Name); if (!F) F = Owui->FindFunction(Spaced); if (!F) return nullptr;
-			TArray<uint8> P; P.SetNumZeroed(F->ParmsSize);
-			if (Arg) *(UObject**)P.GetData() = Arg;
-			Owui->ProcessEvent(F, P.GetData());
-			for (TFieldIterator<FObjectProperty> It(F); It; ++It)
-				if (It->HasAnyPropertyFlags(CPF_OutParm | CPF_ReturnParm)) return It->GetObjectPropertyValue_InContainer(P.GetData());
-			return nullptr;
-		};
 		if (!bOwuiTried)
 		{
 			bOwuiTried = true;
@@ -325,20 +321,18 @@ void AWWCharacter::Tick(float Dt)
 			{
 				Owui = NewObject<UActorComponent>(PC, K);
 				Owui->RegisterComponent();
+				// The pack pauses the game and this Tick stops with it, so the open menu is watched in real time.
+				FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateWeakLambda(this, [this](float Dt) { OwuiWatch(Dt); return true; }));
 			}
 		}
 		if (Owui && bMenu && !bOwuiOpen)
 		{
 			const bool bTitle = Genesis && Genesis->AtTitle();
 			UObject* Screen = LoadObject<UObject>(nullptr, bTitle ? TEXT("/Game/OWUI/Content/Screens/DA_OWUI_Screen_Settings.DA_OWUI_Screen_Settings") : TEXT("/Game/OWUI/Content/Screens/DA_OWUI_Screen_Pause.DA_OWUI_Screen_Pause"));
-			bOwuiOpen = Screen && Call(TEXT("OpenScreen"), TEXT("Open Screen"), Screen);
+			bOwuiOpen = Screen && OwuiCall(TEXT("OpenScreen"), TEXT("Open Screen"), Screen);
+			OwuiTime = 0;
 			UE_LOG(LogTemp, Display, TEXT("WW OWUI menu %s"), bOwuiOpen ? TEXT("opened") : TEXT("did not open; the built-in menu is used"));
 			if (!bOwuiOpen) Owui = nullptr;
-		}
-		else if (bOwuiOpen)
-		{
-			bMenu = Call(TEXT("GetTopScreen"), TEXT("Get Top Screen"), nullptr) != nullptr;
-			if (!bMenu) { bOwuiOpen = false; PC->SetInputMode(FInputModeGameOnly()); PC->bShowMouseCursor = false; }
 		}
 	}
 	static const bool bDevKeys = FParse::Param(FCommandLine::Get(), TEXT("wwwalk"));
@@ -346,9 +340,12 @@ void AWWCharacter::Tick(float Dt)
 	{
 		const bool bShift = PC->IsInputKeyDown(EKeys::LeftShift) || PC->IsInputKeyDown(EKeys::RightShift);
 		if (bShift != bSprint) Sprint(bShift);
-		// C while running slides. C held through a jump slides on from the landing.
+		// C while running slides. C held through a jump slides on from the landing, with or without Shift.
 		const bool bLanded = OnGround > 0.f && OnGround < 0.15f;
-		if (bSprint && (PC->WasInputKeyJustPressed(EKeys::C) || (bLanded && PC->IsInputKeyDown(EKeys::C))) && !bMenu && !bPack && !bBuild && !(Genesis && Genesis->IsModal())) StartSlide();
+		if (((bSprint && PC->WasInputKeyJustPressed(EKeys::C)) || (bLanded && PC->IsInputKeyDown(EKeys::C))) && !bMenu && !bPack && !bBuild && !(Genesis && Genesis->IsModal())) StartSlide();
+		// C held at a walk or standing still ducks: half speed, eyes lower. (Running, C slides.)
+		const bool bDown = PC->IsInputKeyDown(EKeys::C) && Slide <= 0.f && !bSprint && M->IsMovingOnGround() && !bMenu && !bPack && !bBuild && !(Genesis && Genesis->IsModal());
+		if (bDown != bDuck) { bDuck = bDown; ApplySpeed(); }
 	}
 	if (Genesis) { Genesis->Tick(Dt); return; }
 	// The tool trails the view a little, rides the walk cycle, and swings.
@@ -502,7 +499,7 @@ void AWWCharacter::SetupPlayerInputComponent(UInputComponent* Input)
 void AWWCharacter::StartSlide()
 {
 	UCharacterMovementComponent* M = GetCharacterMovement();
-	if (Slide > 0.f || !M->IsMovingOnGround() || GetVelocity().Size2D() < WalkSpeed) return;
+	if (Slide > 0.f || !M->IsMovingOnGround() || GetVelocity().Size2D() < WalkSpeed * .75f) return; // a walking jump lands a little under walking speed
 	Slide = 1.0f;
 	M->GroundFriction = 0.35f;
 	M->BrakingDecelerationWalking = 380.f;
@@ -547,14 +544,52 @@ void AWWCharacter::JumpKey(bool bDown)
 // Top speed: walking or running, plus 3.5 % for every hop in the current chain.
 void AWWCharacter::ApplySpeed()
 {
-	const float Max = (bSprint ? SprintSpeed : WalkSpeed) * (1.f + 0.035f * Hops);
+	const float Max = (bSprint ? SprintSpeed : WalkSpeed) * (1.f + 0.035f * Hops) * (bDuck ? .5f : 1.f);
 	GetCharacterMovement()->MaxWalkSpeed = Max; // predicted locally
 	ServerSpeed(Max);
 }
 
 void AWWCharacter::ServerSpeed_Implementation(float MaxSpeed)
 {
-	GetCharacterMovement()->MaxWalkSpeed = FMath::Clamp(MaxSpeed, WalkSpeed, SprintSpeed * 1.105f);
+	GetCharacterMovement()->MaxWalkSpeed = FMath::Clamp(MaxSpeed, WalkSpeed * .5f, SprintSpeed * 1.105f);
+}
+
+UObject* AWWCharacter::OwuiCall(const TCHAR* Name, const TCHAR* Spaced, UObject* Arg)
+{
+	UFunction* F = Owui->FindFunction(Name); if (!F) F = Owui->FindFunction(Spaced); if (!F) return nullptr;
+	TArray<uint8> P; P.SetNumZeroed(F->ParmsSize);
+	if (Arg) *(UObject**)P.GetData() = Arg;
+	Owui->ProcessEvent(F, P.GetData());
+	for (TFieldIterator<FObjectProperty> It(F); It; ++It)
+		if (It->HasAnyPropertyFlags(CPF_OutParm | CPF_ReturnParm)) return It->GetObjectPropertyValue_InContainer(P.GetData());
+	return nullptr;
+}
+
+// Runs every real frame, paused or not. While a screen of the pack is up it owns the menu: bMenu follows it and
+// nothing else of ours can open under it. When its last screen closes the game is handed back whole: unpaused, mouse
+// captured, no cursor. Esc is read from the keyboard itself: if the pack has not closed its screen a moment after the
+// key, the screen is closed here, so the menu can never trap the player.
+void AWWCharacter::OwuiWatch(float Dt)
+{
+	if (!bOwuiOpen || !Owui) return;
+	auto* PC = Cast<APlayerController>(Controller); if (!PC) return;
+	OwuiTime += Dt;
+	bMenu = true; bPack = bBuild = false;
+#if PLATFORM_WINDOWS
+	const bool bEsc = (::GetAsyncKeyState(VK_ESCAPE) & 0x8000) != 0;
+	if (bEsc && !bOwuiEsc && OwuiTime > .3f) OwuiEscAt = OwuiTime;
+	bOwuiEsc = bEsc;
+	if (OwuiEscAt > 0 && OwuiTime - OwuiEscAt > .25f)
+	{
+		OwuiEscAt = 0;
+		if (OwuiCall(TEXT("GetTopScreen"), TEXT("Get Top Screen"), nullptr)) OwuiCall(TEXT("CloseTopScreen"), TEXT("Close Top Screen"), nullptr);
+	}
+#endif
+	if (OwuiCall(TEXT("GetTopScreen"), TEXT("Get Top Screen"), nullptr)) return;
+	bOwuiOpen = bMenu = false; OwuiEscAt = 0;
+	UGameplayStatics::SetGamePaused(this, false);
+	PC->SetInputMode(FInputModeGameOnly()); PC->bShowMouseCursor = false;
+	UE_LOG(LogTemp, Display, TEXT("WW OWUI menu closed"));
 }
 
 // Esc backs out of the pack or build mode first; with neither open it is the settings menu.

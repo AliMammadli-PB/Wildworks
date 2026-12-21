@@ -269,6 +269,19 @@ void UGenesisSession::Tick(float Dt)
 		return;
 	}
 	Average=FMath::Lerp(Average,Dt,FMath::Min(.2f,Dt*3));
+	// dev: -wwfilm=frames plays a fixed scene for the camera (WWGameMode saves the frames): two axe swings, the pick,
+	// a swing, empty hands, a walk and a run. Tools/anim_film.ps1 makes a video of it.
+	if(static int32 Frames=0;Frames||FParse::Value(FCommandLine::Get(),TEXT("wwfilm="),Frames))
+	{
+		static float Clock=-2; static int Step=0; // two seconds to settle first
+		static const struct{float At;int Key;} Script[]={{1,20},{2.4f,20},{3.8f,19},{5,20},{6.6f,19}}; // 20 uses the tool, 19 takes the next one
+		Clock+=Dt;
+		if(Step<UE_ARRAY_COUNT(Script)&&Clock>Script[Step].At)Command(Script[Step++].Key);
+		const bool Walk=Clock>8&&Clock<14, Fast=Clock>11&&Clock<14;
+		if(Walk)C->AddMovementInput(FVector::ForwardVector);
+		if(Fast!=C->bSprint)C->Sprint(Fast);
+		PC->SetControlRotation(FRotator(-6,0,0));
+	}
 	if((AdaptClock+=Dt)>.5f&&!Title){AdaptClock=0;UWWUserSettings::Get()->Adapt(1/FMath::Max(Average,.001f));}
 	ToastTime-=Dt;Voice-=Dt;
 	if(!C->bMenu)

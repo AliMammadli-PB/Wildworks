@@ -39,6 +39,13 @@ public:
 	UPROPERTY() TMap<FName,TObjectPtr<UStaticMesh>> Models;
 	UPROPERTY() TMap<FName,TObjectPtr<class USoundBase>> Sounds;
 	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> ViewParts;
+	UPROPERTY() TObjectPtr<class UPoseableMeshComponent> Fingers[2]; // the skinned gloves, right then left
+	UPROPERTY() TObjectPtr<class UPoseableMeshComponent> Body; // your own body: the ready-made mannequin (GenesisArms.cpp)
+	UPROPERTY() TArray<TObjectPtr<class UAnimSequence>> BodyClips;
+	TSharedPtr<struct FGXBody> Rig;
+	void MakeBody();
+	void PoseBody(float Dt,const FTransform* Grip,const bool* Shown,bool Seen);
+	float Curl[2]={0,0}; // how closed each hand is, 0 open to 1 round a tool
 	UPROPERTY() TObjectPtr<class UInstancedStaticMeshComponent> Rain;
 	UPROPERTY() TObjectPtr<class UExponentialHeightFogComponent> Fog;
 	UPROPERTY() TObjectPtr<class UMaterialInstanceDynamic> Soil;

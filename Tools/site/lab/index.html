@@ -1,0 +1,349 @@
+<!doctype html>
+<html lang="az">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Wildworks Lab — balta, əllər, ağac</title>
+<!--
+  Wildworks Lab: a sandbox for tuning the axe, the two-handed grip, the swing and the tree fall outside the game.
+  Everything is drawn from primitives. The numbers on the right are the whole state: "JSON" is what goes back to the game.
+  One file; three.js comes from a CDN. Units are centimetres, as in the game. Character space: right, up, forward.
+-->
+<style>
+  :root { --ink:#0B1114; --slate:#18242A; --line:#2B3D44; --bone:#E6ECE8; --mist:#8FA3A6; --ember:#F28A3C; --rust:#E5533A; --ok:#7FD1A0; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--ink); color: var(--bone); font: 14px/1.4 "Segoe UI", system-ui, sans-serif; overflow: hidden; }
+  #view { position: fixed; inset: 0 360px 0 0; }
+  canvas { display: block; width: 100%; height: 100%; cursor: grab; }
+  #hud { position: fixed; left: 16px; top: 14px; pointer-events: none; text-shadow: 0 1px 2px #000; }
+  #hud h1 { margin: 0 0 6px; font-size: 20px; letter-spacing: .12em; }
+  #hud h1 b { color: var(--ember); }
+  #read { font-size: 13px; color: var(--bone); white-space: pre-line; }
+  #read .bad { color: var(--rust); font-weight: 600; } #read .ok { color: var(--ok); }
+  #msg { position: fixed; left: 16px; bottom: 44px; font-size: 16px; font-weight: 600; color: var(--ember); text-shadow: 0 1px 2px #000; pointer-events: none; }
+  #keys { position: fixed; left: 16px; bottom: 14px; font-size: 12px; color: var(--mist); pointer-events: none; }
+  #side { position: fixed; right: 0; top: 0; bottom: 0; width: 360px; background: var(--ink); border-left: 2px solid var(--line); overflow-y: auto; padding: 12px 14px 30px; }
+  .row { display: flex; gap: 8px; margin-bottom: 8px; }
+  button { flex: 1; background: var(--ink); color: var(--bone); border: 2px solid var(--line); padding: 8px 6px; font: inherit; cursor: pointer; }
+  button:hover { background: var(--slate); }
+  button.main { background: var(--ember); border-color: var(--ember); color: #0B0703; font-weight: 700; }
+  details { border-top: 1px solid var(--line); padding: 6px 0; }
+  summary { cursor: pointer; font-weight: 600; padding: 4px 0; color: var(--ember); }
+  label { display: grid; grid-template-columns: 1fr 58px; align-items: center; gap: 2px 8px; margin: 5px 0; font-size: 13px; color: var(--mist); }
+  label input[type=range] { grid-column: 1 / 3; width: 100%; accent-color: var(--ember); margin: 0; }
+  label input[type=number] { background: var(--slate); color: var(--bone); border: 1px solid var(--line); width: 58px; padding: 2px 4px; font: inherit; font-size: 12px; text-align: right; }
+  textarea { width: 100%; height: 120px; background: var(--slate); color: var(--bone); border: 1px solid var(--line); font: 11px/1.3 Consolas, monospace; resize: vertical; }
+  .note { font-size: 12px; color: var(--mist); margin: 6px 0; }
+</style>
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }</script>
+</head>
+<body>
+<div id="view"></div>
+<div id="hud"><h1>WILDWORKS <b>LAB</b></h1><div id="read"></div></div>
+<div id="msg"></div>
+<div id="keys">W A S D — gəz · Q E və ya siçanla sürüklə — dön · Boşluq — balta vur · C — kamera · R — yeni ağac · təkər — yaxın/uzaq</div>
+<div id="side">
+  <div class="row"><button class="main" id="bSwing">BALTA VUR</button><button id="bTree">Yeni ağac</button><button id="bCam">Kamera</button></div>
+  <label>Zaman sürəti <input type="number" id="nTime" value="1" step="0.05"><input type="range" id="rTime" min="0.05" max="1" step="0.05" value="1"></label>
+  <label>Vuruşu əllə sürüşdür (0 = sərbəst) <input type="number" id="nScrub" value="0" step="0.01"><input type="range" id="rScrub" min="0" max="1" step="0.01" value="0"></label>
+  <div id="groups"></div>
+  <details open><summary>Nəticəni ver (JSON)</summary>
+    <p class="note">Bəyəndiyin halı kopyala və Claude-a göndər — oyundakı dəyərlər buna görə dəyişdiriləcək. Dəyişikliklər bu brauzerdə özü yadda qalır.</p>
+    <textarea id="json" spellcheck="false"></textarea>
+    <div class="row" style="margin-top:8px"><button id="bCopy">Kopyala</button><button id="bSave">Fayl kimi yüklə</button></div>
+    <div class="row"><button id="bLoad">Mətndən daxil et</button><button id="bReset">Sıfırla</button></div>
+  </details>
+</div>
+<script type="module">
+import * as T from 'three';
+
+// ---------------------------------------------------------------- the numbers (key, name, min, max, step, default)
+const GROUPS = [
+  ['Balta', [
+    ['shaftLen', 'Sapın uzunluğu, sm', 40, 110, 1, 75], ['shaftR', 'Sapın radiusu, sm', 1, 3, .1, 1.7],
+    ['headLen', 'Başlığın hündürlüyü, sm', 8, 28, 1, 16], ['headDepth', 'Başlığın dərinliyi (tiyəyə qədər), sm', 8, 26, 1, 15], ['headThick', 'Başlığın qalınlığı, sm', 1.5, 6, .5, 3]]],
+  ['İki əlli tutuş', [
+    ['gripL', 'Sol (aşağı) əl: sapın ucundan, sm', 2, 40, .5, 8], ['gap', 'Sağ əl sol əldən, sm (oyunda 11.1)', 6, 40, .1, 11.1],
+    ['slideIdle', 'Sağ əl yuxarı sürüşür: gəzərkən, sm', 0, 50, 1, 20], ['slideWind', 'Sağ əl yuxarı sürüşür: qaldıranda, sm', 0, 50, 1, 32],
+    ['wrist', 'Bilək sapdan, sm', 3, 12, .5, 6.5], ['armUpper', 'Bazu uzunluğu, sm', 22, 40, .5, 31], ['armFore', 'Said uzunluğu, sm (oyunda 27)', 20, 36, .5, 28], ['shoulderW', 'Çiyin yarım eni, sm', 12, 26, .5, 19]]],
+  ...[['idle', 'Poza: gəzərkən', [8, 100, 30, 18, 0, 38, 0, 0, 0]], ['wind', 'Poza: qaldırma', [20, 126, 10, -28, -30, 50, 20, -32, -4]], ['hit', 'Poza: zərbə', [-4, 96, 56, 104, 22, 0, 90, 22, 30]]].map(([p, name, d]) => [name, [
+    [p + 'X', 'Sol əl: sağa, sm', -60, 60, 1, d[0]], [p + 'Y', 'Sol əl: yerdən, sm', 40, 200, 1, d[1]], [p + 'Z', 'Sol əl: irəli, sm', -30, 80, 1, d[2]],
+    [p + 'Pitch', 'Sap irəli əyilir, °', -120, 150, 1, d[3]], [p + 'Yaw', 'Sap sola dönür, °', -120, 120, 1, d[4]], [p + 'Roll', 'Sap sağa əyilir, °', -90, 120, 1, d[5]], [p + 'Twist', 'Tiyə sap ətrafında dönür, °', -180, 180, 1, d[6]],
+    [p + 'Chest', 'Sinə sola dönür, °', -60, 60, 1, d[7]], [p + 'Lean', 'Gövdə irəli əyilir, °', -15, 45, 1, d[8]]]]),
+  ['Vuruş', [
+    ['swingDur', 'Vuruşun müddəti, s', .4, 2.5, .05, .95], ['windEnd', 'Qaldırma bitir (0–1)', .15, .7, .01, .42], ['hitAt', 'Zərbə anı (0–1, oyunda 0.57)', .3, .9, .01, .57],
+    ['bite', 'Tiyə ağacda qalır, s', 0, .5, .01, .12]]],
+  ['Ağac və düşmə', [
+    ['treeH', 'Hündürlük, sm', 250, 1400, 10, 620], ['treeR', 'Gövdənin radiusu, sm', 6, 40, 1, 14], ['hits', 'Neçə zərbəyə düşür (oyunda 6)', 1, 12, 1, 6],
+    ['torque', 'Düşmə sürəti əmsalı (oyunda 0.45)', .1, 1.5, .05, .45], ['spin', 'İlk təkan, rad/s (oyunda 0.3)', 0, 1.5, .05, .3], ['damp', 'Sönmə (oyunda 0.45)', 0, 2, .05, .45],
+    ['spread', 'İstiqamətdə təsadüfilik, ±°', 0, 60, 1, 18], ['bounce', 'Yerə dəyəndə sıçrama (0–1)', 0, .6, .05, .22]]],
+  ['Gəzmək', [
+    ['walk', 'Sürət, sm/s', 80, 600, 10, 300], ['stride', 'Addım uzunluğu, sm', 10, 60, 1, 34], ['bob', 'Baltanın yellənməsi, sm', 0, 8, .5, 2.5]]],
+];
+const DEF = {}; for (const [, rows] of GROUPS) for (const r of rows) DEF[r[0]] = r[5];
+const P = { ...DEF };
+try { Object.assign(P, JSON.parse(localStorage.getItem('wwlab') || '{}')); } catch (e) {}
+const $ = id => document.getElementById(id);
+const inputs = {};
+function exported() { return JSON.stringify({ tool: 'wildworks-lab', version: 1, params: P }, null, 1); }
+function changed() { localStorage.setItem('wwlab', JSON.stringify(P)); $('json').value = exported(); buildAxe(); if (!tree.cut) layTree(); }
+function setAll(v) { for (const k in DEF) { P[k] = typeof v[k] === 'number' ? v[k] : DEF[k]; if (inputs[k]) inputs[k][0].value = inputs[k][1].value = P[k]; } changed(); }
+function pair(range, number, on) { range.oninput = () => { number.value = range.value; on(+range.value); }; number.onchange = () => { range.value = number.value; on(+number.value); }; }
+for (const [name, rows] of GROUPS) {
+  const d = document.createElement('details'); d.innerHTML = `<summary>${name}</summary>`; d.open = name === 'İki əlli tutuş';
+  for (const [k, label, min, max, step] of rows) {
+    const l = document.createElement('label'); l.append(label);
+    const n = Object.assign(document.createElement('input'), { type: 'number', step, value: P[k] }), r = Object.assign(document.createElement('input'), { type: 'range', min, max, step, value: P[k] });
+    pair(r, n, v => { P[k] = v; changed(); }); inputs[k] = [r, n]; l.append(n, r); d.append(l);
+  }
+  $('groups').append(d);
+}
+
+// ---------------------------------------------------------------- scene
+const view = $('view'), renderer = new T.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.shadowMap.enabled = true; view.append(renderer.domElement);
+const scene = new T.Scene(); scene.background = new T.Color(0x9DB7C4); scene.fog = new T.Fog(0x9DB7C4, 2500, 9000);
+const cam = new T.PerspectiveCamera(60, 1, 5, 20000);
+scene.add(new T.HemisphereLight(0xDDEBFF, 0x4A5A3A, 1.1));
+const sun = new T.DirectionalLight(0xFFF0D8, 1.6); sun.position.set(-600, 1100, -500); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -1600, right: 1600, top: 1600, bottom: -1600, near: 10, far: 4000 }); scene.add(sun, sun.target);
+const mat = (c, o = {}) => new T.MeshStandardMaterial({ color: c, roughness: .85, ...o });
+const ground = new T.Mesh(new T.PlaneGeometry(20000, 20000), mat(0x66784A)); ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
+const grid = new T.GridHelper(4000, 40, 0x44552F, 0x556A3A); grid.position.y = .5; scene.add(grid);   // one square is a metre
+const V = (right, up, fwd) => new T.Vector3(-right, up, fwd), UP = new T.Vector3(0, 1, 0), rad = d => d * Math.PI / 180;
+const smooth = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
+function shadow(m) { m.castShadow = true; return m; }
+
+// ---------------------------------------------------------------- the character: a skeleton of bones and joints
+const body = new T.Group(); scene.add(body);
+const boneGeo = new T.CylinderGeometry(1, 1, 1, 10), jointGeo = new T.SphereGeometry(1, 14, 10);
+const boneMat = mat(0xD8DDD2), jointMat = mat(0xF28A3C), handMat = mat(0xC9A27E);
+const pool = { bone: [], joint: [], n: 0, j: 0 };
+function bone(a, b, r = 2.4, m = boneMat) {
+  let o = pool.bone[pool.n++]; if (!o) { o = shadow(new T.Mesh(boneGeo, m)); body.add(o); pool.bone.push(o); }
+  const d = b.clone().sub(a), len = d.length() || .001; o.material = m; o.position.copy(a).addScaledVector(d, .5); o.scale.set(r, len, r); o.quaternion.setFromUnitVectors(UP, d.divideScalar(len));
+}
+function joint(p, r = 3.4) { let o = pool.joint[pool.j++]; if (!o) { o = shadow(new T.Mesh(jointGeo, jointMat)); body.add(o); pool.joint.push(o); } o.position.copy(p); o.scale.setScalar(r); }
+const head = shadow(new T.Mesh(new T.SphereGeometry(10, 20, 14), mat(0xD8DDD2))); body.add(head);
+// Two bones from a to the target: returns the middle joint and the end (pulled back when the target is out of reach).
+function reach(a, target, l1, l2, pole) {
+  const d = target.clone().sub(a), far = d.length(), len = Math.min(far, l1 + l2 - .01); d.normalize();
+  const x = (l1 * l1 - l2 * l2 + len * len) / (2 * len), h = Math.sqrt(Math.max(0, l1 * l1 - x * x));
+  const side = pole.clone().addScaledVector(d, -pole.dot(d)).normalize();
+  return { mid: a.clone().addScaledVector(d, x).addScaledVector(side, h), end: a.clone().addScaledVector(d, len), short: Math.max(0, far - l1 - l2) };
+}
+
+// ---------------------------------------------------------------- the axe (origin at the butt of the shaft, shaft along +Y, blade towards +Z)
+const axe = new T.Group(); body.add(axe);
+const fists = [0, 1].map(() => { const g = shadow(new T.Mesh(new T.TorusGeometry(1, .42, 10, 22), handMat)); body.add(g); return g; });
+function buildAxe() {
+  axe.clear();
+  const shaft = shadow(new T.Mesh(new T.CylinderGeometry(P.shaftR, P.shaftR * 1.15, P.shaftLen, 12), mat(0x8A5A2B))); shaft.position.y = P.shaftLen / 2;
+  const iron = shadow(new T.Mesh(new T.BoxGeometry(P.headThick, P.headLen, P.headDepth), mat(0x4A5158, { metalness: .6, roughness: .45 }))); iron.position.set(0, P.shaftLen - P.headLen / 2, P.headDepth / 2 - 3);
+  const edge = new T.Mesh(new T.BoxGeometry(P.headThick * .35, P.headLen * 1.12, 2.4), mat(0xC9D2D6, { metalness: .8, roughness: .25 })); edge.position.set(0, P.shaftLen - P.headLen / 2, P.headDepth - 3);
+  axe.add(shaft, iron, edge);
+}
+const blade = () => new T.Vector3(0, P.shaftLen - P.headLen / 2, P.headDepth - 2);
+
+// ---------------------------------------------------------------- the tree: a stump and a top that tips over a hinge on the stump's rim
+const tree = { at: new T.Vector3(0, 0, 0), g: new T.Group(), hinge: new T.Group(), top: new T.Group(), left: 0, cut: 0, th: 0, w: 0, state: 'stand', dir: new T.Vector3(0, 0, 1), t: 0 };
+scene.add(tree.g); tree.g.add(tree.hinge); tree.hinge.add(tree.top);
+const barkMat = mat(0x5B4330), leafMat = mat(0x2F5A3A), woodMat = mat(0xD9B98A);
+function layTree() {
+  const cut = tree.cut || 70, H = P.treeH, r = P.treeR;
+  tree.g.position.copy(tree.at);
+  for (const o of [...tree.g.children]) if (o !== tree.hinge) tree.g.remove(o);
+  tree.top.clear();
+  const stump = shadow(new T.Mesh(new T.CylinderGeometry(r, r * 1.25, cut, 16), barkMat)); stump.position.y = cut / 2; stump.receiveShadow = true; tree.g.add(stump);
+  const ring = new T.Mesh(new T.CylinderGeometry(r * .98, r * .98, .6, 16), woodMat); ring.position.y = cut + .3; tree.g.add(ring);
+  const trunk = shadow(new T.Mesh(new T.CylinderGeometry(r * .45, r, H - cut, 16), barkMat)); trunk.position.y = (H - cut) / 2; tree.top.add(trunk);
+  for (let i = 0; i < 4; ++i) { const c = shadow(new T.Mesh(new T.ConeGeometry(H * (.15 - .028 * i), H * .24, 12), leafMat)); c.position.y = H * (.5 + .14 * i) - cut; tree.top.add(c); }
+  tree.notch = new T.Mesh(new T.BoxGeometry(1, 1, 1), woodMat); tree.notch.visible = false; tree.g.add(tree.notch);
+  place();
+}
+function place() {   // the hinge sits on the stump's far rim; the top hangs from it
+  const cut = tree.cut || 70, r = P.treeR;
+  tree.hinge.position.set(tree.dir.x * r, cut, tree.dir.z * r); tree.top.position.set(-tree.dir.x * r, 0, -tree.dir.z * r);
+  tree.hinge.quaternion.setFromAxisAngle(new T.Vector3(tree.dir.z, 0, -tree.dir.x), tree.th);
+}
+function newTree(at) { if (at) tree.at.copy(at); Object.assign(tree, { left: P.hits, cut: 0, th: 0, w: 0, state: 'stand', t: 0 }); tree.dir.set(0, 0, 1); layTree(); say(''); }
+
+// ---------------------------------------------------------------- chips, dust, sound
+const bits = [];
+function burst(at, n, color, speed, size, life, up = 1) {
+  for (let i = 0; i < n; ++i) {
+    const m = new T.Mesh(size > 8 ? jointGeo : new T.BoxGeometry(1, .4, .6), new T.MeshStandardMaterial({ color, transparent: size > 8, opacity: size > 8 ? .5 : 1, roughness: 1 }));
+    m.position.copy(at); m.scale.setScalar(size * (.6 + Math.random() * .8)); scene.add(m);
+    bits.push({ m, v: new T.Vector3((Math.random() - .5) * speed, Math.random() * speed * up, (Math.random() - .5) * speed), life, age: 0, dust: size > 8 });
+  }
+}
+let audio;
+function sound(kind) {
+  if (!audio) return;
+  const t = audio.currentTime, len = kind === 'thud' ? .7 : kind === 'creak' ? .9 : .16, buf = audio.createBuffer(1, audio.sampleRate * len, audio.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < d.length; ++i) { const x = i / d.length; d[i] = kind === 'creak' ? Math.sin(i * (.05 + .03 * Math.sin(x * 40))) * (1 - x) * .25 : (Math.random() * 2 - 1) * Math.pow(1 - x, kind === 'thud' ? 2 : 5); }
+  const src = audio.createBufferSource(), f = audio.createBiquadFilter(), g = audio.createGain(); src.buffer = buf; f.type = 'lowpass'; f.frequency.value = kind === 'thud' ? 220 : kind === 'chop' ? 1800 : 900; g.gain.value = kind === 'thud' ? 1.4 : .8;
+  src.connect(f).connect(g).connect(audio.destination); src.start(t);
+}
+let msgUntil = 0; function say(s, secs = 3) { $('msg').textContent = s; msgUntil = performance.now() + secs * 1000; }
+
+// ---------------------------------------------------------------- state and input
+const me = { pos: new T.Vector3(0, 0, -112), yaw: 0, phase: 0, moving: 0, swing: -1, hitThisSwing: false, biteLeft: 0, from: null };
+const keys = {}; let camMode = 0, camPitch = .22, camDist = 300, shake = 0, timeScale = 1, scrub = 0;
+addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+  keys[e.code] = true; audio ||= new AudioContext();
+  if (e.code === 'Space') { e.preventDefault(); swing(); } else if (e.code === 'KeyC') camMode = (camMode + 1) % 3; else if (e.code === 'KeyR') plant();
+});
+addEventListener('keyup', e => keys[e.code] = false);
+let drag = null;
+renderer.domElement.addEventListener('pointerdown', e => { drag = [e.clientX, e.clientY]; renderer.domElement.setPointerCapture(e.pointerId); audio ||= new AudioContext(); });
+renderer.domElement.addEventListener('pointermove', e => { if (!drag) return; me.yaw -= (e.clientX - drag[0]) * .005; camPitch = Math.min(1.2, Math.max(-.6, camPitch + (e.clientY - drag[1]) * .004)); drag = [e.clientX, e.clientY]; });
+renderer.domElement.addEventListener('pointerup', () => drag = null);
+renderer.domElement.addEventListener('wheel', e => { camDist = Math.min(900, Math.max(120, camDist + e.deltaY * .4)); e.preventDefault(); }, { passive: false });
+function swing() { if (me.swing < 0 && !scrub) { me.swing = 0; me.hitThisSwing = false; me.from = null; } }
+function plant() { const f = new T.Vector3(Math.sin(me.yaw), 0, Math.cos(me.yaw)); newTree(me.pos.clone().addScaledVector(f, 112)); }
+$('bSwing').onclick = () => { audio ||= new AudioContext(); swing(); }; $('bTree').onclick = plant; $('bCam').onclick = () => camMode = (camMode + 1) % 3;
+pair($('rTime'), $('nTime'), v => timeScale = v); pair($('rScrub'), $('nScrub'), v => scrub = v);
+$('bCopy').onclick = () => navigator.clipboard.writeText(exported()).then(() => say('Kopyalandı — Claude-a yapışdır'), () => { $('json').select(); say('Mətni seç və Ctrl+C bas'); });
+$('bSave').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([exported()], { type: 'application/json' })); a.download = 'wildworks-lab.json'; a.click(); };
+$('bLoad').onclick = () => { try { const v = JSON.parse($('json').value); setAll(v.params || v); say('Daxil edildi'); } catch (e) { say('JSON oxunmadı'); } };
+$('bReset').onclick = () => { setAll({}); say('İlkin dəyərlər'); };
+
+// ---------------------------------------------------------------- the pose at swing progress p (-1: carrying)
+const key = n => ({ pos: V(P[n + 'X'], P[n + 'Y'], P[n + 'Z']), q: new T.Quaternion().setFromEuler(new T.Euler(rad(P[n + 'Pitch']), rad(P[n + 'Yaw']), rad(P[n + 'Roll']), 'YXZ')).multiply(new T.Quaternion().setFromAxisAngle(UP, rad(P[n + 'Twist']))), chest: rad(P[n + 'Chest']), lean: rad(P[n + 'Lean']) });
+function blend(a, b, k) { return { pos: a.pos.clone().lerp(b.pos, k), q: a.q.clone().slerp(b.q, k), chest: a.chest + (b.chest - a.chest) * k, lean: a.lean + (b.lean - a.lean) * k, slide: a.slide + (b.slide - a.slide) * k }; }
+function poseAt(p) {
+  const idle = { ...key('idle'), slide: P.slideIdle }, wind = { ...key('wind'), slide: P.slideWind }, hit = { ...key('hit'), slide: 0 };
+  if (p < 0) return idle;
+  if (p < P.windEnd) return blend(idle, wind, smooth(0, P.windEnd, p));
+  if (p < P.hitAt) { const k = (p - P.windEnd) / (P.hitAt - P.windEnd); return blend(wind, hit, k * k); }   // it speeds up into the wood
+  return blend(me.from || hit, idle, smooth(P.hitAt, 1, p));
+}
+// Lays the axe from a pose and returns the blade's edge in world space.
+function layAxe(s) {
+  const dir = UP.clone().applyQuaternion(s.q);
+  axe.quaternion.copy(s.q); axe.position.copy(s.pos).addScaledVector(dir, -P.gripL);
+  body.updateMatrixWorld(true);
+  return axe.localToWorld(blade());
+}
+
+// ---------------------------------------------------------------- one frame
+const clock = new T.Clock(); let info = {};
+function step(dt) {
+  // walking
+  const f = new T.Vector3(Math.sin(me.yaw), 0, Math.cos(me.yaw)), r = new T.Vector3(-f.z, 0, f.x), go = new T.Vector3();
+  if (keys.KeyW) go.add(f); if (keys.KeyS) go.sub(f); if (keys.KeyD) go.add(r); if (keys.KeyA) go.sub(r);
+  if (keys.KeyQ) me.yaw += 1.8 * dt; if (keys.KeyE) me.yaw -= 1.8 * dt;
+  const walking = go.lengthSq() > 0 && me.swing < 0;
+  if (walking) {
+    me.pos.addScaledVector(go.normalize(), P.walk * dt); me.phase += P.walk * dt / P.stride * 1.6;
+    const d = me.pos.clone().sub(tree.at); d.y = 0; const keep = P.treeR + 28;   // nobody walks through a trunk
+    if (tree.state !== 'down' && d.length() < keep) me.pos.copy(tree.at).addScaledVector(d.normalize(), keep).setY(0);
+  }
+  me.moving += ((walking ? 1 : 0) - me.moving) * Math.min(1, dt * 8);
+  body.position.copy(me.pos); body.rotation.y = me.yaw;
+
+  // the swing: small steps, so a fast blade cannot pass through the trunk between two frames
+  let s;
+  if (scrub > 0) s = poseAt(scrub);
+  else if (me.swing >= 0) {
+    if (me.biteLeft > 0) { me.biteLeft -= dt; s = me.from; }
+    else for (let i = 0; i < 6 && me.swing >= 0; ++i) {
+      me.swing += dt / 6 / P.swingDur; s = poseAt(me.swing);
+      if (!me.hitThisSwing && me.swing > P.windEnd && me.swing < P.hitAt + .12 && tree.state === 'stand') {
+        const b = layAxe(s), d = Math.hypot(b.x - tree.at.x, b.z - tree.at.z);
+        if (d < P.treeR + 1.5 && b.y > 12 && b.y < 220) { me.hitThisSwing = true; me.from = s; me.biteLeft = P.bite; me.swing = Math.max(me.swing, P.hitAt); chop(b); break; }
+      }
+      if (me.swing >= 1) { me.swing = -1; if (!me.hitThisSwing) say(tree.state === 'stand' ? 'Balta ağaca dəymədi — yaxınlaş və ya pozanı düzəlt' : ''); s = poseAt(-1); }
+    }
+  }
+  s ||= poseAt(-1);
+  const sway = Math.sin(me.phase) * P.bob * me.moving;
+  s = { ...s, pos: s.pos.clone().add(V(0, -Math.abs(sway) * .6, 0)).add(V(sway * .4, 0, 0)) };
+  const edge = layAxe(s);
+
+  // the skeleton
+  pool.n = pool.j = 0;
+  const pelvis = V(0, 94 - Math.abs(Math.sin(me.phase)) * 2.5 * me.moving, 0), spineQ = new T.Quaternion().setFromEuler(new T.Euler(s.lean, s.chest, 0, 'YXZ'));
+  const up = (v) => pelvis.clone().add(v.applyQuaternion(spineQ));
+  const chest = up(V(0, 46, 0)), neck = up(V(0, 58, 0)); head.position.copy(up(V(0, 71, 2))); head.visible = camMode !== 1;
+  bone(pelvis, chest, 3.4); bone(chest, neck, 2.6); joint(pelvis, 4.4); joint(chest, 4);
+  const dir = UP.clone().applyQuaternion(s.q), butt = axe.position.clone();
+  const along = [P.gripL, P.gripL + P.gap + s.slide]; info.short = [0, 0];
+  for (const side of [0, 1]) {   // 0 left, 1 right
+    const sign = side ? 1 : -1, shoulder = up(V(sign * P.shoulderW, 48, 0)), grip = butt.clone().addScaledVector(dir, Math.min(along[side], P.shaftLen - P.headLen - 3));
+    const to = shoulder.clone().sub(grip); to.addScaledVector(dir, -to.dot(dir)).normalize();
+    const wrist = grip.clone().addScaledVector(to, P.wrist), arm = reach(shoulder, wrist, P.armUpper, P.armFore, V(sign * .7, -1, -.25));
+    bone(chest, shoulder, 2.6); bone(shoulder, arm.mid, 2.5); bone(arm.mid, arm.end, 2.2); joint(shoulder); joint(arm.mid, 3); joint(arm.end, 2.6);
+    bone(arm.end, arm.end.clone().lerp(grip, arm.short ? .5 : 1), 2.6, handMat);   // the palm
+    fists[side].position.copy(arm.short ? arm.end : grip); fists[side].quaternion.copy(s.q).multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(1, 0, 0), Math.PI / 2)); fists[side].scale.setScalar(P.shaftR + 1.5);
+    info.short[side] = arm.short;
+    const hip = pelvis.clone().add(V(sign * 10, 0, 0)), ph = me.phase + side * Math.PI;
+    const foot = V(sign * 11, 4 + Math.max(0, Math.cos(ph)) * 12 * me.moving, Math.sin(ph) * P.stride * .5 * me.moving), leg = reach(hip, foot, 46, 46, V(0, .2, 1));
+    bone(pelvis, hip, 2.8); bone(hip, leg.mid, 3); bone(leg.mid, leg.end, 2.6); bone(leg.end, leg.end.clone().add(V(0, -3, 13)), 2.4); joint(hip); joint(leg.mid, 3.2); joint(leg.end, 2.8);
+  }
+  for (let i = pool.n; i < pool.bone.length; ++i) pool.bone[i].scale.setScalar(0);
+  info.edge = Math.hypot(edge.x - tree.at.x, edge.z - tree.at.z) - P.treeR; info.edgeY = edge.y; info.gap = along[1] - along[0];
+
+  // the tree
+  if (tree.state === 'fall') {
+    const half = (P.treeH - tree.cut) / 2, k = P.torque * 1.5 * 980 / (2 * half), limit = rad(88);
+    tree.t += dt; tree.w += (k * Math.sin(tree.th) - P.damp * tree.w) * dt; tree.th += tree.w * dt;
+    if (tree.th >= limit) {
+      tree.th = limit;
+      if (tree.w > .5) {
+        const tip = tree.at.clone().addScaledVector(tree.dir, P.treeH * .6); tip.y = 20;
+        sound('thud'); shake = Math.min(1, tree.w * .5); burst(tip, 5, 0xB8A888, 160, 46, 2.2, .25); burst(tree.at.clone().addScaledVector(tree.dir, P.treeH * .3).setY(20), 4, 0xB8A888, 120, 38, 2, .25);
+        if (!tree.landed) { tree.landed = tree.t; say(`Ağac ${tree.t.toFixed(1)} saniyəyə düşdü — R: yeni ağac`, 6); }
+      }
+      tree.w = tree.w > .5 ? -tree.w * P.bounce : 0; if (tree.w === 0) tree.state = 'down';
+    }
+    place();
+  }
+  for (let i = bits.length - 1; i >= 0; --i) {
+    const b = bits[i]; b.age += dt;
+    if (b.dust) { b.m.scale.multiplyScalar(1 + dt * .9); b.m.material.opacity = .5 * (1 - b.age / b.life); b.v.multiplyScalar(1 - dt * 1.5); } else { b.v.y -= 980 * dt; b.m.rotation.x += dt * 9; b.m.rotation.z += dt * 7; }
+    b.m.position.addScaledVector(b.v, dt); if (!b.dust && b.m.position.y < 1) { b.m.position.y = 1; b.v.set(0, 0, 0); }
+    if (b.age > b.life) { scene.remove(b.m); bits.splice(i, 1); }
+  }
+
+  // camera
+  const local = camMode === 1 ? V(0, 168, 6) : camMode === 2 ? V(-camDist * 1.05, 120, 50) : V(46, 150 + Math.sin(camPitch) * camDist * .8, -Math.cos(camPitch) * camDist * .8);
+  const look = camMode === 1 ? V(0, 168 - Math.sin(camPitch) * 100, 106) : camMode === 2 ? V(0, 105, 55) : V(10, 115, 70);
+  cam.position.copy(body.localToWorld(local)); cam.lookAt(body.localToWorld(look)); cam.fov = camMode === 1 ? 84 : 60; cam.updateProjectionMatrix();
+  if (shake > .01) { cam.position.y += (Math.random() - .5) * 14 * shake; shake *= 1 - dt * 5; }
+  sun.target.position.copy(me.pos); sun.position.copy(me.pos).add(new T.Vector3(-600, 1100, -500));
+
+  const far = Math.max(...info.short), mode = ['arxadan', 'birinci şəxs', 'yandan'][camMode];
+  $('read').innerHTML = `Zərbə: ${P.hits - tree.left} / ${P.hits}   ·   kamera: ${mode}\nSağ əl sol əldən: ${info.gap.toFixed(1)} sm\n` +
+    (far > .05 ? `<span class="bad">Əl sapa çatmır: ${info.short[0] > .05 ? 'sol ' + info.short[0].toFixed(1) + ' sm ' : ''}${info.short[1] > .05 ? 'sağ ' + info.short[1].toFixed(1) + ' sm' : ''}</span>` : `<span class="ok">Hər iki əl sapdadır</span>`) +
+    `\nTiyə gövdədən: ${info.edge.toFixed(0)} sm, yerdən ${info.edgeY.toFixed(0)} sm` + (tree.state === 'fall' ? `\nDüşür: ${(tree.th * 57.3).toFixed(0)}° · ${tree.t.toFixed(1)} s` : tree.landed && tree.state === 'down' ? `\nDüşmə müddəti: ${tree.landed.toFixed(1)} s` : '');
+  if (performance.now() > msgUntil) $('msg').textContent = '';
+}
+function chop(at) {
+  const out = at.clone().sub(tree.at).setY(0).normalize();
+  sound('chop'); burst(at, tree.left * 2 > P.hits ? 4 : 8, tree.left * 2 > P.hits ? 0x6B5138 : 0xD9B98A, 260, 3.2, 1.6);
+  if (!tree.cut) { tree.cut = Math.min(130, Math.max(30, at.y)); layTree(); }
+  --tree.left;
+  const deep = (P.hits - tree.left) / P.hits, n = tree.notch;   // the notch opens on the cutter's side
+  const depth = P.treeR * (.3 + deep * .9);
+  n.visible = true; n.scale.set(P.treeR * 1.5, 3 + deep * 14, depth); n.position.copy(out).multiplyScalar(P.treeR - depth / 2 + .8).setY(tree.cut); n.rotation.set(0, Math.atan2(out.x, out.z), 0);
+  if (tree.left === 1) { sound('creak'); say('Bir zərbə qaldı — ağac cırıldayır'); }
+  if (tree.left <= 0) {   // it goes away from the cutter, give or take
+    const a = Math.atan2(-out.x, -out.z) + rad((Math.random() * 2 - 1) * P.spread);
+    tree.dir.set(Math.sin(a), 0, Math.cos(a)); tree.state = 'fall'; tree.th = .02; tree.w = P.spin; tree.t = 0; tree.landed = 0; n.visible = false; sound('creak'); place();
+  }
+}
+function frame() {
+  const w = view.clientWidth, h = view.clientHeight;
+  if (renderer.domElement.width !== Math.floor(w * renderer.getPixelRatio())) { renderer.setSize(w, h, false); cam.aspect = w / h; }
+  step(Math.min(.05, clock.getDelta()) * timeScale); renderer.render(scene, cam); requestAnimationFrame(frame);
+}
+buildAxe(); newTree(); $('json').value = exported();
+window.lab = { P, me, tree, swing, plant, poseAt, info: () => info, step, setAll };   // for checking from the console
+frame();
+</script>
+</body>
+</html>

@@ -123,6 +123,9 @@ void UGenesisSession::TitleClick(float X, float Y, float W)
 void UGenesisSession::DrawTitle(AWWHUD& H, float W, float K)
 {
 	if (Title == 9) return; // dev: -gxtitle=9 is a bare view of the map, for the pictures on the map cards
+	// dev: -gxstart chooses "new game" on the first map by itself, through the call a click makes. A packaged game takes no
+	// map on its command line, so this is how the road from the menu into the map is tried there (with -wwshot: no save).
+	if (static bool bAuto = FParse::Param(FCommandLine::Get(), TEXT("gxstart")); bAuto && C->GetWorld()->GetTimeSeconds() > 3.f) { bAuto = false; Play(0, true); return; }
 	using namespace GXC;
 	auto Box = [&](float X, float Y, float Width, float Height, FLinearColor Color) { H.DrawRect(Color, X * K, Y * K, Width * K, Height * K); };
 	auto Print = [&](const FString& V, float X, float Y, FLinearColor Color, float Size = 1.f) { H.Text(V, X, Y, Color, Size); };

@@ -181,7 +181,9 @@ void AWWCharacter::BeginPlay()
 	FString Probe; // dev: -wwreport="text" sends a report at start, to test the whole path without typing
 	if (IsLocallyControlled() && FParse::Value(FCommandLine::Get(), TEXT("wwreport="), Probe)) SendReport(Probe);
 	Camera->SetFieldOfView(UWWUserSettings::Get()->FieldOfView);
-	if (IsLocallyControlled() && FParse::Param(FCommandLine::Get(),TEXT("genesis")))
+	// Genesis is the game. The packaged game is started with no arguments at all, so there it needs no asking for:
+	// 0.3.0 went out as the old chapter mode on the title map because only -genesis turned this on.
+	if (IsLocallyControlled() && (UE_BUILD_SHIPPING || FParse::Param(FCommandLine::Get(),TEXT("genesis"))))
 	{
 		Genesis=NewObject<UGenesisSession>(this);
 		Genesis->Begin(this);

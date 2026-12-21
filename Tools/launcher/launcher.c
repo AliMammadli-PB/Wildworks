@@ -1,6 +1,7 @@
 // Wildworks setup and launcher for Windows. One program, three jobs:
 //   Wildworks-Setup.exe      asks once, installs itself to %LOCALAPPDATA%\Programs\Wildworks (no admin rights), then updates
-//   WildworksLauncher.exe    repairs missing files, asks before downloading a new version, then starts the game
+//   WildworksLauncher.exe    a window with one big button: Play, or Update while the files are not the published version;
+//                            a settings page (language, how the game opens); never downloads unasked
 //   ... --uninstall          removes the game, its shortcuts and its "Installed apps" entry (saves are kept)
 // Update protocol, shared with Wildworks.sh: <base>/manifest.txt is "version X" then "sha256 mode path" per file;
 // each file is at <base>/objects/<sha256>.
@@ -22,6 +23,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <math.h>
 #include <wchar.h>
 
 #define APP L"Wildworks"
@@ -30,12 +32,13 @@
 #define MAX_FILES 4096
 
 // ---------------------------------------------------------------- text (en, az, tr always together)
-enum { T_TAG, T_WHERE, T_NEEDS, T_DESKTOP, T_INSTALL, T_CANCEL, T_RETRY, T_CLOSE, T_PLAY, T_CONNECT, T_CHECK, T_GET, T_START,
-	T_READY, T_NEW, T_NEW_SIZE, T_UPDATE, T_LATER, T_E_NET, T_E_LIST, T_E_DISK, T_E_DAMAGED, T_E_START, T_E_BUSY, T_UN_ASK, T_UN_DONE, T_UN_LEFT, T_COUNT };
+enum { T_TAG, T_WHERE, T_NEEDS, T_DESKTOP, T_INSTALL, T_CANCEL, T_RETRY, T_CLOSE, T_PLAY, T_CONNECT, T_CHECK, T_GET,
+	T_NEW, T_NEW_SIZE, T_UPDATE, T_UPTODATE, T_OFFLINE, T_REPAIR, T_SETTINGS, T_BACK,
+	T_S_LANG, T_S_SCREEN, T_S_AFTER, T_S_VERIFY, T_S_FOLDER, T_SCREEN0, T_SCREEN1, T_SCREEN2, T_AFTER0, T_AFTER1, T_E_NET, T_E_LIST, T_E_DISK, T_E_DAMAGED, T_E_START, T_E_BUSY, T_UN_ASK, T_UN_DONE, T_UN_LEFT, T_COUNT };
 static const WCHAR* Text[T_COUNT][3] = {
 	{ L"Co-op factory game · test build", L"Birgə oynanan fabrik oyunu · test versiyası", L"Birlikte oynanan fabrika oyunu · test sürümü" },
 	{ L"Wildworks will be installed here:", L"Wildworks bura quraşdırılacaq:", L"Wildworks buraya kurulacak:" },
-	{ L"Needs about 1 GB of disk space and an internet connection.", L"Təxminən 1 GB boş yer və internet bağlantısı lazımdır.", L"Yaklaşık 1 GB boş alan ve internet bağlantısı gerekir." },
+	{ L"Needs about 2 GB of disk space and an internet connection.", L"Təxminən 2 GB boş yer və internet bağlantısı lazımdır.", L"Yaklaşık 2 GB boş alan ve internet bağlantısı gerekir." },
 	{ L"Create a desktop shortcut", L"Masaüstündə qısayol yarat", L"Masaüstü kısayolu oluştur" },
 	{ L"INSTALL", L"QURAŞDIR", L"KUR" },
 	{ L"Cancel", L"Ləğv et", L"İptal" },
@@ -45,12 +48,24 @@ static const WCHAR* Text[T_COUNT][3] = {
 	{ L"Connecting to playmint.tr", L"playmint.tr ilə bağlantı qurulur", L"playmint.tr bağlantısı kuruluyor" },
 	{ L"Checking files", L"Fayllar yoxlanılır", L"Dosyalar denetleniyor" },
 	{ L"Downloading Wildworks %hs", L"Wildworks %hs yüklənir", L"Wildworks %hs indiriliyor" },
-	{ L"Starting the game", L"Oyun açılır", L"Oyun açılıyor" },
-	{ L"Wildworks %hs is installed.", L"Wildworks %hs quraşdırıldı.", L"Wildworks %hs kuruldu." },
 	{ L"A new version of Wildworks is out", L"Wildworks-un yeni versiyası çıxıb", L"Wildworks'ün yeni sürümü çıktı" },
 	{ L"%hs  →  %hs      download: %s", L"%hs  →  %hs      yüklənəcək: %s", L"%hs  →  %hs      indirilecek: %s" },
-	{ L"UPDATE", L"YENİLƏ", L"GÜNCELLE" },
-	{ L"Later", L"Sonra", L"Sonra" },
+	{ L"UPDATE", L"GÜNCƏLLƏ", L"GÜNCELLE" },
+	{ L"Wildworks %hs is up to date.", L"Wildworks %hs · ən son versiyadır.", L"Wildworks %hs · güncel." },
+	{ L"No connection: the installed version will open.", L"Bağlantı yoxdur: quraşdırılmış versiya açılacaq.", L"Bağlantı yok: kurulu sürüm açılacak." },
+	{ L"Some game files are missing or damaged", L"Bəzi oyun faylları çatışmır və ya zədələnib", L"Bazı oyun dosyaları eksik veya bozuk" },
+	{ L"Settings", L"Ayarlar", L"Ayarlar" },
+	{ L"BACK", L"GERİ", L"GERİ" },
+	{ L"Language", L"Dil", L"Dil" },
+	{ L"Display", L"Ekran", L"Ekran" },
+	{ L"When the game starts", L"Oyun açılanda", L"Oyun açılınca" },
+	{ L"Check the game files", L"Oyun fayllarını yoxla", L"Oyun dosyalarını denetle" },
+	{ L"Open the game folder", L"Oyun qovluğunu aç", L"Oyun klasörünü aç" },
+	{ L"As set in the game", L"Oyundakı ayar kimi", L"Oyundaki ayar gibi" },
+	{ L"Full screen", L"Tam ekran", L"Tam ekran" },
+	{ L"Window", L"Pəncərə", L"Pencere" },
+	{ L"Close this window", L"Bu pəncərəni bağla", L"Bu pencereyi kapat" },
+	{ L"Keep it open", L"Açıq saxla", L"Açık tut" },
 	{ L"No connection to playmint.tr. Check your internet and try again.", L"playmint.tr ilə bağlantı yoxdur. İnterneti yoxla və yenidən cəhd et.", L"playmint.tr bağlantısı yok. İnterneti denetle ve tekrar dene." },
 	{ L"The update list on the server is not valid. Try again in a few minutes.", L"Serverdəki yeniləmə siyahısı yararsızdır. Bir neçə dəqiqədən sonra yenidən cəhd et.", L"Sunucudaki güncelleme listesi geçersiz. Birkaç dakika sonra tekrar dene." },
 	{ L"Cannot write this file. Check free disk space:", L"Bu fayl yazıla bilmir. Diskdə boş yeri yoxla:", L"Bu dosya yazılamıyor. Boş disk alanını denetle:" },
@@ -70,14 +85,16 @@ typedef struct { char sum[65]; WCHAR path[400]; INT64 size, mtime; } Known;     
 static Entry Files[MAX_FILES]; static int NFiles;
 static Known Seen[MAX_FILES]; static int NSeen;
 static char Version[64] = "", OldVersion[64] = "", ManifestText[1 << 20];
-static int Agreed;   // the player pressed Update on the "new version" page
+static int Agreed;   // the player pressed Update
+static int Offline;  // the server did not answer and the installed game stands in
 static const char* Base = "https://playmint.tr/game/builds/windows";
 static WCHAR Dir[MAX_PATH], Self[MAX_PATH];
 static HINTERNET Net;
 static FILE* Log;
 
-enum { PAGE_WELCOME, PAGE_WORK, PAGE_ERROR, PAGE_DONE, PAGE_ASK };
-static HWND Wnd; static int Page, SetupMode, WantDesktop = 1, Hover = -1, Dpi = 96;
+enum { PAGE_WELCOME, PAGE_WORK, PAGE_ERROR, PAGE_READY, PAGE_ASK };
+static HWND Wnd; static int Page, SetupMode, Silent, WantDesktop = 1, Hover = -1, Dpi = 96;
+static int Opt, OptScreen, OptKeep;   // the settings page is up; display: 0 as the game has it, 1 full screen, 2 window; keep the launcher open
 static volatile LONG Cancel;
 static CRITICAL_SECTION Lock;                     // guards Status, Detail, ErrorText
 static WCHAR Status[256], Detail[512], ErrorText[768];
@@ -109,6 +126,21 @@ static int Fail(int text, const WCHAR* about, DWORD code)
 
 // ---------------------------------------------------------------- files
 static void Full(const WCHAR* rel, WCHAR out[600]) { _snwprintf(out, 599, L"%s\\%s", Dir, rel); out[599] = 0; }
+
+// launcher.ini beside the game: the launcher's own settings.
+static void Options(int save)
+{
+	WCHAR p[600], v[8]; Full(L"launcher.ini", p);
+	if (!save)
+	{
+		const int lang = GetPrivateProfileIntW(L"Launcher", L"Language", -1, p);
+		if (lang >= 0 && lang < 3) Lang = lang;
+		OptScreen = GetPrivateProfileIntW(L"Launcher", L"Display", 0, p) % 3u; OptKeep = GetPrivateProfileIntW(L"Launcher", L"KeepOpen", 0, p) != 0;
+		return;
+	}
+	const WCHAR* key[3] = { L"Language", L"Display", L"KeepOpen" }; const int value[3] = { Lang, OptScreen, OptKeep };
+	for (int i = 0; i < 3; ++i) { _snwprintf(v, 7, L"%d", value[i]); WritePrivateProfileStringW(L"Launcher", key[i], v, p); }
+}
 
 static int Stat(const WCHAR* path, INT64* size, INT64* mtime)
 {
@@ -295,7 +327,7 @@ static void Register(void);
 static int Update(void)
 {
 	WCHAR text[300];
-	LoadSeen();
+	LoadSeen(); Offline = 0;
 	{ WCHAR p[600]; Full(L"manifest.txt", p); FILE* f = _wfopen(p, L"rb"); OldVersion[0] = 0; if (f) { if (fscanf(f, "version %63s", OldVersion) != 1) OldVersion[0] = 0; fclose(f); } }
 	Say(T(T_CONNECT), 0);
 	int listed = -1;
@@ -308,7 +340,7 @@ static int Update(void)
 	if (Cancel) return 0;
 	if (listed <= 0)
 	{
-		if (Installed()) { Note("offline: starting the installed version"); return 1; }
+		if (Installed()) { Note("offline: the installed version stands in"); Offline = 1; return 1; }
 		return Fail(ManifestText[0] ? T_E_LIST : T_E_NET, 0, 0);
 	}
 	Say(T(T_CHECK), 0);
@@ -329,8 +361,8 @@ static int Update(void)
 		}
 		InterlockedExchange64(&DoneBytes, 0); InterlockedExchange64(&TotalBytes, total > 0 ? total : 0);
 		if (Cancel) return 0;
-		// Missing or damaged files of the same version are simply repaired; a different version is the player's call.
-		if (!SetupMode && !Agreed && OldVersion[0] && strcmp(OldVersion, Version) && Installed()) { Note("new version %s over %s: asking", Version, OldVersion); return 2; }
+		// Downloading is the player's call: the button reads Update until they press it.
+		if (!SetupMode && !Agreed) { Note("version %s over %s: waiting for the player", Version, OldVersion); return 2; }
 		_snwprintf(text, 299, T(T_GET), Version); Say(text, 0);
 		int done = 0;
 		for (int i = 0; i < NFiles; ++i) if (Files[i].need)
@@ -359,9 +391,11 @@ static int Update(void)
 
 static int StartGame(void)
 {
-	WCHAR exe[600]; STARTUPINFOW si = { sizeof si }; PROCESS_INFORMATION pi; Full(L"Wildworks.exe", exe);
+	WCHAR exe[600], cmd[700]; STARTUPINFOW si = { sizeof si }; PROCESS_INFORMATION pi; Full(L"Wildworks.exe", exe);
+	_snwprintf(cmd, 699, L"\"%s\"%s", exe, OptScreen == 1 ? L" -fullscreen" : OptScreen == 2 ? L" -windowed" : L""); cmd[699] = 0;
+	Note("starting %ls", cmd);
 	if (_wgetenv(L"WW_NO_RUN")) return 1;
-	if (!CreateProcessW(exe, 0, 0, 0, FALSE, 0, 0, Dir, &si, &pi)) return Fail(T_E_START, exe, GetLastError());
+	if (!CreateProcessW(exe, cmd, 0, 0, FALSE, 0, 0, Dir, &si, &pi)) return Fail(T_E_START, exe, GetLastError());
 	CloseHandle(pi.hThread); CloseHandle(pi.hProcess);
 	return 1;
 }
@@ -369,9 +403,7 @@ static int StartGame(void)
 static DWORD WINAPI Work(void* unused)
 {
 	(void)unused;
-	int ok = Update();
-	if (ok == 1 && !SetupMode) { Say(T(T_START), 0); ok = StartGame(); }
-	PostMessageW(Wnd, WM_DONE, ok, 0);
+	PostMessageW(Wnd, WM_DONE, Update(), 0);
 	return 0;
 }
 
@@ -456,11 +488,14 @@ static int Uninstall(const WCHAR* dir)
 #define EMBER RGB(0xF2, 0x8A, 0x3C)
 #define RUST RGB(0xE5, 0x53, 0x3A)
 #define ON_EMBER RGB(0x0B, 0x07, 0x03)
-#define W 560
-#define H 316
+#define W 880
+#define H 500
+#define BAR 104   // the strip along the bottom: status on the left, the one big button on the right
 static int S(int v) { return MulDiv(v, Dpi, 96); }
-enum { B_MAIN, B_SIDE, B_CHECK, B_COUNT };
+static int Sd(double v) { return (int)(v * Dpi / 96.0); }
+enum { B_MAIN, B_SIDE, B_CHECK, B_GEAR, B_ROW, B_COUNT = B_ROW + 5 };
 static RECT Hit[B_COUNT];
+static ULONGLONG Born;
 
 static HFONT Font(int px, int weight)
 {
@@ -476,93 +511,178 @@ static void Label(HDC dc, const WCHAR* s, int x, int y, int w, int h, int px, in
 	SetTextColor(dc, c); SetBkMode(dc, TRANSPARENT); DrawTextW(dc, s, -1, &r, how | DT_NOPREFIX);
 	SelectObject(dc, old); DeleteObject(f);
 }
-static void Button(HDC dc, int id, const WCHAR* s, int x, int primary)
+static void Button(HDC dc, int id, const WCHAR* s, int x, int y, int w, int h, int primary)
 {
-	const int w = 148, y = H - 64, h = 40;
 	SetRect(&Hit[id], S(x), S(y), S(x + w), S(y + h));
 	if (primary) Fill(dc, x, y, w, h, Hover == id ? RGB(0xFF, 0xA2, 0x5C) : EMBER);
 	else { Fill(dc, x, y, w, h, LINE); Fill(dc, x + 2, y + 2, w - 4, h - 4, Hover == id ? SLATE : INK); }
-	Label(dc, s, x, y, w, h, 14, primary ? 700 : 400, primary ? ON_EMBER : BONE, DT_CENTER | DT_VCENTER | DT_SINGLELINE);
+	Label(dc, s, x, y, w, h, primary ? 18 : 14, primary ? 700 : 400, primary ? ON_EMBER : BONE, DT_CENTER | DT_VCENTER | DT_SINGLELINE);
 }
 static void Size(LONGLONG bytes, WCHAR out[32])
 {
 	if (bytes >= 1 << 30) _snwprintf(out, 31, L"%.2f GB", bytes / 1073741824.0); else _snwprintf(out, 31, L"%.0f MB", bytes / 1048576.0);
 }
 
+// The picture behind everything: dusk over three rows of firs drifting past, with sparks rising. Drawn, not shipped.
+static double Frac(unsigned n) { n ^= n >> 15; n *= 0x2C1B3C6Du; n ^= n >> 12; n *= 0x297A2D39u; n ^= n >> 15; return (n & 0xFFFF) / 65536.0; }
+static COLORREF Mix(COLORREF a, COLORREF b, double k)
+{
+	return RGB(GetRValue(a) + (GetRValue(b) - GetRValue(a)) * k, GetGValue(a) + (GetGValue(b) - GetGValue(a)) * k, GetBValue(a) + (GetBValue(b) - GetBValue(a)) * k);
+}
+static void Grad(HDC dc, int y0, int y1, COLORREF a, COLORREF b)
+{
+	TRIVERTEX v[2] = { { 0, S(y0), (COLOR16)(GetRValue(a) << 8), (COLOR16)(GetGValue(a) << 8), (COLOR16)(GetBValue(a) << 8), 0 },
+		{ S(W), S(y1), (COLOR16)(GetRValue(b) << 8), (COLOR16)(GetGValue(b) << 8), (COLOR16)(GetBValue(b) << 8), 0 } };
+	GRADIENT_RECT r = { 0, 1 }; GradientFill(dc, v, 2, &r, 1, GRADIENT_FILL_RECT_V);
+}
+static void Scene(HDC dc, double t)
+{
+	static const COLORREF tone[3] = { RGB(0x1B, 0x30, 0x35), RGB(0x10, 0x1D, 0x21), RGB(0x08, 0x0E, 0x11) };
+	const COLORREF dusk = RGB(0x13, 0x25, 0x2C);
+	const int ground = H - BAR;
+	Grad(dc, 0, 230, RGB(0x06, 0x0B, 0x0E), dusk); Grad(dc, 230, ground, dusk, RGB(0x7A, 0x42, 0x24));
+	HGDIOBJ pen = SelectObject(dc, GetStockObject(NULL_PEN));
+	for (int l = 0; l < 3; ++l)   // far to near: bigger, darker, faster
+	{
+		const double gap = 44 + 30 * l, tall = 110 + 70 * l, off = t * (5 + 9 * l), base = ground - 46 + 24 * l;
+		HBRUSH b = CreateSolidBrush(tone[l]); HGDIOBJ old = SelectObject(dc, b);
+		for (int i = (int)floor(off / gap) - 1; i * gap - off < W + gap; ++i)
+		{
+			const unsigned seed = (unsigned)i * 7919u + l * 104729u;
+			const double x = i * gap - off + Frac(seed) * gap * .5, h = tall * (.6 + .6 * Frac(seed + 1)), w = h * .34;
+			for (int k = 0; k < 3; ++k)   // a fir is three tiers
+			{
+				const double top = base - h + h * .26 * k, bottom = base - h + h * (.48 + .26 * k), half = w * (.42 + .29 * k);
+				POINT p[3] = { { Sd(x), Sd(top) }, { Sd(x - half), Sd(bottom) }, { Sd(x + half), Sd(bottom) } };
+				Polygon(dc, p, 3);
+			}
+		}
+		SelectObject(dc, old); DeleteObject(b);
+		if (base < ground) Fill(dc, 0, (int)base - 1, W, ground - (int)base + 1, tone[l]);
+	}
+	SelectObject(dc, pen);
+	for (int i = 0; i < 46; ++i)
+	{
+		const double life = 7 + 9 * Frac(i * 31 + 5), clock = t + life * Frac(i * 31 + 6), age = fmod(clock, life) / life;
+		const double x = W * Frac(i * 131 + (unsigned)(clock / life) * 977) + sin(t * .7 + i) * 18 + age * 30, y = ground - age * ground * .9;
+		const double glow = (1 - age) * (.6 + .4 * sin(t * 5 + i * 1.7));
+		const int px = Sd(1.6 + i % 3);
+		RECT r = { Sd(x), Sd(y), Sd(x) + px, Sd(y) + px }; HBRUSH b = CreateSolidBrush(Mix(dusk, RGB(0xFF, 0xB4, 0x64), glow));
+		if (glow > .05) FillRect(dc, &r, b);
+		DeleteObject(b);
+	}
+}
+
 static void Paint(HDC dc)
 {
+	static const WCHAR* LangName[3] = { L"English", L"Azərbaycanca", L"Türkçe" };
 	WCHAR status[256], detail[512], error[768], s[900], a[32], b[32];
 	EnterCriticalSection(&Lock); wcscpy(status, Status); wcscpy(detail, Detail); wcscpy(error, ErrorText); LeaveCriticalSection(&Lock);
-	Fill(dc, 0, 0, W, H, INK);
-	DrawIconEx(dc, S(32), S(28), (HICON)LoadImageW(GetModuleHandleW(0), MAKEINTRESOURCEW(1), IMAGE_ICON, S(48), S(48), LR_SHARED), S(48), S(48), 0, 0, DI_NORMAL);
-	Label(dc, APP, 96, 24, 400, 34, 26, 600, BONE, DT_SINGLELINE);
-	Label(dc, T(T_TAG), 97, 58, 430, 20, 13, 400, MIST, DT_SINGLELINE);
-	Fill(dc, 32, 98, W - 64, 2, LINE);
+	const int bar = H - BAR, left = 40, bw = 220, bh = 52, bx = W - 40 - bw, by = bar + 26, sw = 120, sx = bx - 12 - sw, wide = bx - left - 24;
+	Scene(dc, (GetTickCount64() - Born) / 1000.0);
+	Fill(dc, 0, bar, W, BAR, INK); Fill(dc, 0, bar, W, 2, LINE);
+	DrawIconEx(dc, S(40), S(32), (HICON)LoadImageW(GetModuleHandleW(0), MAKEINTRESOURCEW(1), IMAGE_ICON, S(56), S(56), LR_SHARED), S(56), S(56), 0, 0, DI_NORMAL);
+	Label(dc, L"WILDWORKS", 112, 28, 500, 44, 34, 700, BONE, DT_SINGLELINE);
+	Label(dc, T(T_TAG), 114, 72, 500, 20, 13, 400, MIST, DT_SINGLELINE);
 	for (int i = 0; i < B_COUNT; ++i) SetRectEmpty(&Hit[i]);
+	if (Opt)
+	{
+		const int px = 200, py = 112, pw = W - 400, rh = 42;
+		const WCHAR* value[5] = { LangName[Lang], T(T_SCREEN0 + OptScreen), T(T_AFTER0 + OptKeep), L"›", L"›" };
+		Fill(dc, px, py, pw, 66 + 5 * rh, LINE); Fill(dc, px + 2, py + 2, pw - 4, 62 + 5 * rh, INK);
+		Label(dc, T(T_SETTINGS), px + 24, py + 14, 300, 28, 19, 600, BONE, DT_SINGLELINE);
+		for (int i = 0; i < 5; ++i)
+		{
+			const int y = py + 54 + i * rh;
+			SetRect(&Hit[B_ROW + i], S(px + 2), S(y), S(px + pw - 2), S(y + rh));
+			if (Hover == B_ROW + i) Fill(dc, px + 2, y, pw - 4, rh, SLATE);
+			Label(dc, T(T_S_LANG + i), px + 24, y, 240, rh, 14, 400, BONE, DT_SINGLELINE | DT_VCENTER);
+			Label(dc, value[i], px + pw - 24 - 220, y, 220, rh, 14, 600, EMBER, DT_SINGLELINE | DT_VCENTER | DT_RIGHT);
+		}
+		Label(dc, Dir, left, bar + 42, wide, 20, 13, 400, MIST, DT_SINGLELINE | DT_PATH_ELLIPSIS);
+		Button(dc, B_MAIN, T(T_BACK), bx, by, bw, bh, 0);
+		return;
+	}
+	if (Page == PAGE_READY || Page == PAGE_ASK) Button(dc, B_GEAR, T(T_SETTINGS), W - 40 - 120, 38, 120, 36, 0);
 	if (Page == PAGE_WELCOME)
 	{
-		Label(dc, T(T_WHERE), 32, 116, W - 64, 22, 15, 400, BONE, DT_SINGLELINE);
-		Label(dc, Dir, 32, 140, W - 64, 20, 13, 400, MIST, DT_SINGLELINE | DT_PATH_ELLIPSIS);
-		Label(dc, T(T_NEEDS), 32, 164, W - 64, 20, 13, 400, MIST, DT_SINGLELINE);
-		SetRect(&Hit[B_CHECK], S(32), S(196), S(360), S(220));
-		Fill(dc, 32, 198, 18, 18, Hover == B_CHECK ? BONE : MIST); Fill(dc, 34, 200, 14, 14, INK);
-		if (WantDesktop) Fill(dc, 37, 203, 8, 8, EMBER);
-		Label(dc, T(T_DESKTOP), 60, 196, 300, 22, 14, 400, BONE, DT_SINGLELINE | DT_VCENTER);
-		Button(dc, B_SIDE, T(T_CANCEL), W - 32 - 148 - 12 - 148, 0); Button(dc, B_MAIN, T(T_INSTALL), W - 32 - 148, 1);
+		SetRect(&Hit[B_CHECK], S(left), S(bar - 44), S(left + 340), S(bar - 16));
+		Fill(dc, left, bar - 40, 18, 18, Hover == B_CHECK ? BONE : MIST); Fill(dc, left + 2, bar - 38, 14, 14, INK);
+		if (WantDesktop) Fill(dc, left + 5, bar - 35, 8, 8, EMBER);
+		Label(dc, T(T_DESKTOP), left + 28, bar - 42, 320, 22, 14, 400, BONE, DT_SINGLELINE | DT_VCENTER);
+		Label(dc, T(T_WHERE), left, bar + 16, sx - left - 16, 22, 15, 400, BONE, DT_SINGLELINE);
+		Label(dc, Dir, left, bar + 42, sx - left - 16, 20, 13, 400, MIST, DT_SINGLELINE | DT_PATH_ELLIPSIS);
+		Label(dc, T(T_NEEDS), left, bar + 66, sx - left - 16, 20, 13, 400, MIST, DT_SINGLELINE | DT_END_ELLIPSIS);
+		Button(dc, B_SIDE, T(T_CANCEL), sx, by, sw, bh, 0); Button(dc, B_MAIN, T(T_INSTALL), bx, by, bw, bh, 1);
 	}
 	else if (Page == PAGE_WORK)
 	{
 		const LONGLONG done = DoneBytes, total = TotalBytes;
-		Label(dc, status, 32, 116, W - 64, 22, 15, 400, BONE, DT_SINGLELINE | DT_END_ELLIPSIS);
-		Label(dc, detail, 32, 142, W - 64, 20, 13, 400, MIST, DT_SINGLELINE | DT_END_ELLIPSIS);
-		Fill(dc, 32, 176, W - 64, 8, SLATE);
-		if (total > 0) Fill(dc, 32, 176, (int)((W - 64) * (double)(done > total ? total : done) / total), 8, EMBER);
+		Label(dc, status, left, bar + 16, wide, 22, 15, 400, BONE, DT_SINGLELINE | DT_END_ELLIPSIS);
 		if (total > MAX_FILES)   // bytes, not a file count
 		{
-			Size(done, a); Size(total, b); _snwprintf(s, 899, L"%s / %s", a, b);
-			Label(dc, s, 32, 192, 260, 20, 13, 400, MIST, DT_SINGLELINE);
-			if (Speed > 0) { _snwprintf(s, 899, L"%.1f MB/s", Speed / 1048576.0); Label(dc, s, W - 32 - 200, 192, 200, 20, 13, 400, MIST, DT_SINGLELINE | DT_RIGHT); }
+			Size(done, a); Size(total, b);
+			if (Speed > 0) _snwprintf(s, 899, L"%s / %s  ·  %.1f MB/s  ·  %s", a, b, Speed / 1048576.0, detail); else _snwprintf(s, 899, L"%s / %s  ·  %s", a, b, detail);
+			Label(dc, s, left, bar + 42, wide, 20, 13, 400, MIST, DT_SINGLELINE | DT_END_ELLIPSIS);
 		}
-		Button(dc, B_SIDE, T(T_CANCEL), W - 32 - 148, 0);
+		else Label(dc, detail, left, bar + 42, wide, 20, 13, 400, MIST, DT_SINGLELINE | DT_END_ELLIPSIS);
+		Fill(dc, left, bar + 74, wide, 8, SLATE);
+		if (total > 0) Fill(dc, left, bar + 74, (int)(wide * (double)(done > total ? total : done) / total), 8, EMBER);
+		Button(dc, B_SIDE, T(T_CANCEL), bx, by, bw, bh, 0);
 	}
 	else if (Page == PAGE_ERROR)
 	{
-		Fill(dc, 32, 116, 4, 76, RUST);
-		Label(dc, error, 48, 114, W - 80, 84, 14, 400, BONE, DT_WORDBREAK | DT_PATH_ELLIPSIS);
-		Button(dc, B_SIDE, T(T_CLOSE), W - 32 - 148 - 12 - 148, 0); Button(dc, B_MAIN, T(T_RETRY), W - 32 - 148, 1);
+		Fill(dc, left, bar + 18, 4, 70, RUST);
+		Label(dc, error, left + 16, bar + 16, sx - left - 32, 74, 13, 400, BONE, DT_WORDBREAK | DT_PATH_ELLIPSIS);
+		Button(dc, B_SIDE, T(T_CLOSE), sx, by, sw, bh, 0); Button(dc, B_MAIN, T(T_RETRY), bx, by, bw, bh, 1);
 	}
-	else if (Page == PAGE_ASK)
+	else if (Page == PAGE_ASK)   // the big button reads Update (or Install) until the files are the published version
 	{
-		Fill(dc, 32, 116, 4, 48, EMBER);
-		Label(dc, T(T_NEW), 48, 114, W - 80, 24, 16, 600, BONE, DT_SINGLELINE);
-		Size(TotalBytes, a); _snwprintf(s, 899, T(T_NEW_SIZE), OldVersion, Version, TotalBytes > 0 ? a : L"?");
-		Label(dc, s, 48, 142, W - 80, 20, 13, 400, MIST, DT_SINGLELINE);
-		Button(dc, B_SIDE, T(T_LATER), W - 32 - 148 - 12 - 148, 0); Button(dc, B_MAIN, T(T_UPDATE), W - 32 - 148, 1);
+		const int fresh = !OldVersion[0] || strcmp(OldVersion, Version);
+		Fill(dc, left, bar + 18, 4, 46, EMBER);
+		Label(dc, T(fresh ? T_NEW : T_REPAIR), left + 16, bar + 16, wide - 16, 24, 16, 600, BONE, DT_SINGLELINE | DT_END_ELLIPSIS);
+		Size(TotalBytes, a); _snwprintf(s, 899, T(T_NEW_SIZE), fresh ? OldVersion : Version, Version, TotalBytes > 0 ? a : L"?");
+		Label(dc, s, left + 16, bar + 44, wide - 16, 20, 13, 400, MIST, DT_SINGLELINE | DT_END_ELLIPSIS);
+		Button(dc, B_MAIN, T(Installed() ? T_UPDATE : T_INSTALL), bx, by, bw, bh, 1);
 	}
 	else
 	{
-		_snwprintf(s, 899, T(T_READY), Version[0] ? Version : "");
-		Label(dc, s, 32, 116, W - 64, 22, 15, 400, BONE, DT_SINGLELINE);
-		Label(dc, Dir, 32, 142, W - 64, 20, 13, 400, MIST, DT_SINGLELINE | DT_PATH_ELLIPSIS);
-		Button(dc, B_SIDE, T(T_CLOSE), W - 32 - 148 - 12 - 148, 0); Button(dc, B_MAIN, T(T_PLAY), W - 32 - 148, 1);
+		_snwprintf(s, 899, T(T_UPTODATE), Version[0] ? Version : OldVersion);
+		Label(dc, Offline ? T(T_OFFLINE) : s, left, bar + 16, wide, 22, 15, 400, BONE, DT_SINGLELINE | DT_END_ELLIPSIS);
+		Label(dc, Dir, left, bar + 42, wide, 20, 13, 400, MIST, DT_SINGLELINE | DT_PATH_ELLIPSIS);
+		Button(dc, B_MAIN, T(T_PLAY), bx, by, bw, bh, 1);
 	}
 }
 
 static void Begin(void)
 {
 	Cancel = 0; DoneBytes = TotalBytes = 0; Speed = 0; Page = PAGE_WORK; Say(T(T_CONNECT), 0);
-	if (SetupMode && !Install()) { Page = PAGE_ERROR; InvalidateRect(Wnd, 0, FALSE); return; }
+	if (SetupMode && !Install()) { Page = PAGE_ERROR; return; }
 	CloseHandle(CreateThread(0, 0, Work, 0, 0, 0));
-	InvalidateRect(Wnd, 0, FALSE);
 }
 static void Press(int id)
 {
-	if (id == B_CHECK && Page == PAGE_WELCOME) { WantDesktop = !WantDesktop; InvalidateRect(Wnd, 0, FALSE); }
-	else if (id == B_SIDE && Page == PAGE_ASK) { if (StartGame()) DestroyWindow(Wnd); else { Page = PAGE_ERROR; InvalidateRect(Wnd, 0, FALSE); } }   // "Later": play what is installed
+	if (Opt)   // every row is one click: a choice steps to its next value
+	{
+		if (id == B_MAIN) Opt = 0;
+		else if (id == B_ROW) Lang = (Lang + 1) % 3;
+		else if (id == B_ROW + 1) OptScreen = (OptScreen + 1) % 3;
+		else if (id == B_ROW + 2) OptKeep = !OptKeep;
+		else if (id == B_ROW + 3) { WCHAR p[600]; Full(L"installed.txt", p); DeleteFileW(p); Opt = 0; Begin(); }   // nothing is trusted: every file is hashed again
+		else if (id == B_ROW + 4) ShellExecuteW(0, L"open", Dir, 0, 0, SW_SHOWNORMAL);
+		Options(1);
+	}
+	else if (id == B_GEAR) Opt = 1;
+	else if (id == B_CHECK && Page == PAGE_WELCOME) WantDesktop = !WantDesktop;
 	else if (id == B_MAIN && Page == PAGE_ASK) { Agreed = 1; Begin(); }
 	else if (id == B_SIDE) SendMessageW(Wnd, WM_CLOSE, 0, 0);
 	else if (id == B_MAIN && (Page == PAGE_WELCOME || Page == PAGE_ERROR)) Begin();
-	else if (id == B_MAIN && Page == PAGE_DONE) { if (StartGame()) DestroyWindow(Wnd); else { Page = PAGE_ERROR; InvalidateRect(Wnd, 0, FALSE); } }
+	else if (id == B_MAIN && Page == PAGE_READY)
+	{
+		if (!StartGame()) Page = PAGE_ERROR;
+		else if (OptKeep) ShowWindow(Wnd, SW_MINIMIZE);
+		else DestroyWindow(Wnd);
+	}
 }
 
 static LRESULT CALLBACK Proc(HWND w, UINT m, WPARAM wp, LPARAM lp)
@@ -588,37 +708,35 @@ static LRESULT CALLBACK Proc(HWND w, UINT m, WPARAM wp, LPARAM lp)
 				const double rate = done >= last && TotalBytes > MAX_FILES ? (done - last) * 1000.0 / (now - lastTick) : 0;
 				Speed = Speed > 0 && rate > 0 ? Speed * .7 + rate * .3 : rate; last = done; lastTick = now;
 			}
-			InvalidateRect(w, 0, FALSE);
 		}
+		if (!IsIconic(w)) InvalidateRect(w, 0, FALSE);   // the picture moves, so every tick is a frame
 		return 0;
 	case WM_MOUSEMOVE:
 	{
-		POINT p = { GET_X_LPARAM(lp), GET_Y_LPARAM(lp) }; int over = -1;
-		for (int i = 0; i < B_COUNT; ++i) if (PtInRect(&Hit[i], p)) over = i;
-		if (over != Hover) { Hover = over; InvalidateRect(w, 0, FALSE); }
+		POINT p = { GET_X_LPARAM(lp), GET_Y_LPARAM(lp) }; Hover = -1;
+		for (int i = 0; i < B_COUNT; ++i) if (PtInRect(&Hit[i], p)) Hover = i;
 		return 0;
 	}
 	case WM_SETCURSOR:
 		if (LOWORD(lp) == HTCLIENT) { SetCursor(LoadCursorW(0, Hover >= 0 ? IDC_HAND : IDC_ARROW)); return 1; }
 		break;
-	case WM_LBUTTONUP:
+	case WM_LBUTTONDOWN: case WM_LBUTTONUP:   // a click is down and up on the same button: a button released over a window that has only just come up is not one
 	{
+		static int down = -1; int over = -1;
 		POINT p = { GET_X_LPARAM(lp), GET_Y_LPARAM(lp) };
-		for (int i = 0; i < B_COUNT; ++i) if (PtInRect(&Hit[i], p)) { Press(i); break; }
+		for (int i = 0; i < B_COUNT; ++i) if (PtInRect(&Hit[i], p)) over = i;
+		if (m == WM_LBUTTONDOWN) down = over; else { if (over >= 0 && over == down) Press(over); down = -1; }
 		return 0;
 	}
 	case WM_KEYDOWN:
 		if (wp == VK_RETURN && !IsRectEmpty(&Hit[B_MAIN])) Press(B_MAIN);
-		else if (wp == VK_ESCAPE) Press(B_SIDE);
+		else if (wp == VK_ESCAPE) { if (Opt) Press(B_MAIN); else SendMessageW(w, WM_CLOSE, 0, 0); }
 		else if (wp == VK_SPACE) Press(B_CHECK);
 		return 0;
 	case WM_DONE:
-		if (Cancel) { DestroyWindow(w); return 0; }
-		if (!wp) Page = PAGE_ERROR;
-		else if (wp == 2) Page = PAGE_ASK;
-		else if (SetupMode && !_wgetenv(L"WW_NO_RUN")) Page = PAGE_DONE;
-		else { DestroyWindow(w); return 0; }
-		FlashWindow(w, TRUE); InvalidateRect(w, 0, FALSE);
+		if (Cancel || (wp == 1 && Silent)) { DestroyWindow(w); return 0; }
+		Page = !wp ? PAGE_ERROR : wp == 2 ? PAGE_ASK : PAGE_READY;
+		FlashWindow(w, TRUE);
 		return 0;
 	case WM_CLOSE:
 		if (Page == PAGE_WORK) { Cancel = 1; Say(T(T_CANCEL), 0); return 0; }   // the worker answers with WM_DONE; parts stay for next time
@@ -655,8 +773,8 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE prev, PWSTR line, int show)
 	if (argc > 2 && !wcscmp(argv[1], L"--uninstall-from")) { CoInitialize(0); return Uninstall(argv[2]); }
 
 	const WCHAR* name = wcsrchr(Self, L'\\');
-	int silent = argc > 1 && !wcscmp(argv[1], L"--install");
-	SetupMode = silent || StrStrIW(name, L"Setup") != 0;
+	Silent = argc > 1 && !wcscmp(argv[1], L"--install");
+	SetupMode = Silent || StrStrIW(name, L"Setup") != 0;
 	if (SetupMode)
 	{
 		if (_wgetenv(L"WW_INSTALL_DIR")) wcsncpy(Dir, _wgetenv(L"WW_INSTALL_DIR"), MAX_PATH - 1);   // for testing
@@ -672,7 +790,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE prev, PWSTR line, int show)
 		if (other) { ShowWindow(other, SW_RESTORE); SetForegroundWindow(other); }
 		return 0;
 	}
-	CoInitialize(0);
+	CoInitialize(0); Options(0);
 	static char base[600];
 	if (_wgetenv(L"WW_UPDATE_URL")) { WideCharToMultiByte(CP_UTF8, 0, _wgetenv(L"WW_UPDATE_URL"), -1, base, 600, 0, 0); Base = base; }
 	Net = InternetOpenA("WildworksLauncher", INTERNET_OPEN_TYPE_PRECONFIG, 0, 0, 0);
@@ -687,8 +805,8 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE prev, PWSTR line, int show)
 	RECT r = { 0, 0, S(W), S(H) }, area; AdjustWindowRectExForDpi(&r, style, FALSE, 0, Dpi);
 	SystemParametersInfoW(SPI_GETWORKAREA, 0, &area, 0);
 	SetWindowPos(Wnd, 0, (area.left + area.right - (r.right - r.left)) / 2, (area.top + area.bottom - (r.bottom - r.top)) / 2, r.right - r.left, r.bottom - r.top, SWP_NOZORDER);
-	SetTimer(Wnd, 1, 100, 0);
-	if (SetupMode && !silent) Page = PAGE_WELCOME;
+	SetTimer(Wnd, 1, 33, 0); Born = GetTickCount64();
+	if (SetupMode && !Silent) Page = PAGE_WELCOME;
 	else Begin();
 	ShowWindow(Wnd, SW_SHOW); SetForegroundWindow(Wnd);
 	MSG msg;

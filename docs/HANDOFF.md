@@ -7,7 +7,7 @@ Bu faylı yeni Claude sessiyasına ver: "docs/HANDOFF.md oxu və davam et".
 - Birinci şəxsdən, döyüşsüz, co-op fabrik oyunu. Unreal Engine 5.9, C++.
 - Hazırkı rejim **Genesis**: ibtidai sağ qalma → fabrik → planetin bərpası.
 - Tam plan: `docs/WILDWORKS_PLAN.md`. Hekayə: `STORY.md`. Yaddaş qeydləri: `docs/memory/`.
-- Sayt: playmint.tr/game (canlı versiya: Windows 0.3.0, Linux 0.2.1). **İstifadəçi açıq deməyincə release etmə.**
+- Sayt: playmint.tr/game (canlı versiya: Windows 0.3.1, Linux 0.2.1). **İstifadəçi açıq deməyincə release etmə.**
 - Əvvəlki kompüter: CachyOS, i5-12450H, RTX 3050 6 GB, 1080p@144.
 
 ## Yeni kompüterdə qurulum
@@ -132,3 +132,22 @@ Bu faylı yeni Claude sessiyasına ver: "docs/HANDOFF.md oxu və davam et".
 - Paketdə xəritə: yalnız FirVale (`MapsToCook`); Electric Dreams çıxarılıb. Ölçü 1.9 GB.
 - Yoxlanılıb: paketlənmiş oyun FirVale-də pəncərəsiz 25 s işləyib 0 kodu ilə bağlandı, kadr boş deyil; saytda manifest = lokal, 49 faylın hamısı tam ölçüdə.
 - Linux 0.2.1-də qalıb (bu kompüterdə yığılmır). Yeni Setup.exe sayta qoyulmayıb. Commit/push edilməyib.
+
+## Buraxılış 0.3.1 (2026-12-21) — 0.3.0-ın səhvi
+- 0.3.0 oyunçuya köhnə fəsil rejimini AnimQA sınaq xəritəsində göstərdi: Genesis yalnız `-genesis` ilə açılırdı, başladıcı isə oyunu
+  arqumentsiz açır. İndi Shipping yığmasında Genesis susmaya görə açıqdır (WWCharacter.cpp).
+- **Paket sınağının qaydası:** Shipping əmr sətrindən xəritə QƏBUL ETMİR və jurnal yazmır. Oyunçu kimi sına: arqumentsiz (yalnız
+  `-wwshot=N -RenderOffscreen -nosound`), menyudan xəritəyə keçid üçün `-gxstart` (menyunun öz `Play(0,true)` çağırışı; `-wwshot` ilə yaddaş yazılmır).
+  Kadr `%LOCALAPPDATA%\Wildworks\Saved\Screenshots`-a düşür; sınaqdan sonra `GameUserSettings.ini`-ni geri qaytar.
+- Yoxlanılıb: arqumentsiz → Genesis menyusu (v0.3.1); `-gxstart` → Küknar dərəsi açıldı, 0 kodu; saytda manifest = lokal, 49 fayl tam.
+
+## Yeni başladıcı (2026-12-21)
+- `Tools/launcher/launcher.c`: 880×500 pəncərə, arxada çəkilən animasiya (küknarlar, qığılcımlar), bir böyük düymə — OYNA, fayllar
+  saytdakı versiya deyilsə GÜNCƏLLƏ (özü heç vaxt yükləmir). Ayarlar (`launcher.ini`, oyun qovluğunda): dil, ekran
+  (oyundakı kimi / `-fullscreen` / `-windowed`), oyun açılanda pəncərəni bağla/saxla, faylları yoxla, qovluğu aç.
+- Yığma: `Tools\launcher\build.bat`. Sayta: `scp Tools/launcher/WildworksLauncher.exe pos:/var/www/playmint-game/downloads/Wildworks-Setup.exe`
+  (köhnəsi serverdə `/root/Wildworks-Setup-before-launcher2.exe`). **Başladıcı özünü yeniləmir**: köhnə quraşdırma yeni pəncərəni
+  yalnız Setup-u yenidən işə salanda alır.
+- Sınaq: saxta yerli serverlə (`WW_UPDATE_URL`, `WW_NO_RUN=1`) quraşdır → Oyna → ayarlar → yeni versiya → Güncəllə; `-windowed` əsl paketdə
+  yoxlanıb, `-fullscreen` yoxlanmayıb. Setup-un "QURAŞDIR" düyməsi sınaqda basılmayıb (qısayol və reyestr yazır).
+- Saytdakı `index.html` repodakı `Tools/site/index.html`-dən fərqlidir — üstünə yazma, əvvəl müqayisə et.

@@ -349,20 +349,19 @@ void UGenesisSession::AddPickup(FName K,FVector P,int32 N,int32 Key,float Headin
 void UGenesisSession::SpawnPickups()
 {
  int32 Id=0;
- auto Add=[&](FName K,FVector P,int32 N,int32 Key)
- {
-  AddPickup(K,P,N,Key,Random.FRandRange(0,360));
-	};
+ // Its own stream, and a heading drawn for every id, taken or not: where a thing lies must not depend on the weather
+ // effects (they draw from Random before a streamed map is furnished) or on what was already picked up.
+ FRandomStream Place(8523);
 	const FName Types[]={"Stone","Branch","Leaf","Fiber","Clay","Coal","IronOre"};
 	for (int32 I=0;I<252;I++)
 	{
-		float Radius=I<8?165.f+I*15.f:Random.FRandRange(520,5100);
-		float Angle=I<8?-.81f+.22f*I:Random.FRandRange(-PI,PI);
+		float Radius=I<8?165.f+I*15.f:Place.FRandRange(520,5100);
+		float Angle=I<8?-.81f+.22f*I:Place.FRandRange(-PI,PI), Heading=Place.FRandRange(0,360);
 		FVector P=Land(Origin+FVector(-350+Radius*FMath::Cos(Angle),Radius*FMath::Sin(Angle),0));
 		FName K=Types[I<8?I%4:I%7];
 		++Id; // before the height test: an id must not depend on which pieces of a streamed map happen to be loaded
 		if (P.Z < (Ground?-115.:-1000000.) || S->Collected.Contains(Id)) continue;
-		Add(K,P,K=="Fiber"?4:K=="Leaf"?6:3,Id);
+		AddPickup(K,P,K=="Fiber"?4:K=="Leaf"?6:3,Id,Heading);
 	}
 	// Separate random stream and IDs preserve existing saves and original spawns.
  if(!Ground)
@@ -373,11 +372,12 @@ void UGenesisSession::SpawnPickups()
    const float R=I<9?128.f+8*I:Scatter.FRandRange(260,6200);
    const float A=I*2.399963f;
    const FVector P=Land(Origin+FVector(-350+R*FMath::Cos(A),R*FMath::Sin(A),0));
+   const float Heading=Place.FRandRange(0,360);
    if(FMath::Abs(P.Z-Origin.Z)>1350||S->Collected.Contains(5000+I))continue;
-   Add(Types[I%3],P,1,5000+I);
+   AddPickup(Types[I%3],P,1,5000+I,Heading);
   }
  }
- for (const auto& Drop:S->Drops) Add(Drop.Kind,Drop.Pos,1,-Drop.Id);
+ for (const auto& Drop:S->Drops) AddPickup(Drop.Kind,Drop.Pos,1,-Drop.Id,Place.FRandRange(0,360));
 }
 
 void UGenesisSession::Demo()

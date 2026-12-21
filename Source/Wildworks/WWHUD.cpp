@@ -16,7 +16,7 @@
 #include "Engine/Canvas.h"
 #include "Engine/Engine.h"
 
-static const FLinearColor Amber(1.f, 0.56f, 0.13f), Dim(0.59f, 0.70f, 0.73f), Good(0.21f, 0.93f, 0.69f), Bad(1.f, 0.45f, 0.35f);
+static const FLinearColor Amber(1.f, 0.56f, 0.13f), Faded(0.59f, 0.70f, 0.73f), Good(0.21f, 0.93f, 0.69f), Bad(1.f, 0.45f, 0.35f);
 static const float WWRowH = 26.f; // row height at 1080p
 
 void AWWHUD::Text(const FString& S, float X, float Y, FLinearColor Color, float Size)
@@ -76,7 +76,7 @@ void AWWHUD::DrawHUD()
 			Rect(640 + i * 32, 50, 27, 4, i <= Obj ? Amber : Tile);
 		Panel(W - 275, 30, 245, 55);
 		Text(WWF(TEXT("{0} marks"), GS->Money), W - 257, 42, Amber, 1.1f);
-		Text(FString::Printf(TEXT("%02d:%02d"), int32(GS->Hour()), int32(FMath::Frac(GS->Hour()) * 60.f)), W - 105, 46, Dim, 0.85f);
+		Text(FString::Printf(TEXT("%02d:%02d"), int32(GS->Hour()), int32(FMath::Frac(GS->Hour()) * 60.f)), W - 105, 46, Faded, 0.85f);
 	}
 
 	// "+1 Wood" popups: compare with last frame
@@ -123,17 +123,17 @@ void AWWHUD::DrawHUD()
 			const float SX = X + 32 + (i % 2)*254, SY = Y + 96 + (i/2)*112;
 			Rect(SX, SY, 244, 102, i < Stacks.Num() ? Tile : FLinearColor(0.02f,0.036f,0.046f));
 			if (!Stacks.IsValidIndex(i)) continue;
-			Text(WWRules::Label(Stacks[i].Item), SX+16, SY+12, Dim, 0.9f);
+			Text(WWRules::Label(Stacks[i].Item), SX+16, SY+12, Faded, 0.9f);
 			Text(FString::FromInt(Stacks[i].Count), SX+16, SY+43, FLinearColor::White, 1.55f);
 		}
-		if (Stacks.IsEmpty()) Text(WWT(TEXT("empty")), X+46, Y+110, Dim);
+		if (Stacks.IsEmpty()) Text(WWT(TEXT("empty")), X+46, Y+110, Faded);
 		for (int32 i = 0; i < Recipes.Num(); ++i)
 		{
 			const float RX = X+580, RY = Y+96+i*112;
 			const auto& R = Recipes[i];
 			const bool bCan = !R.Inputs.ContainsByPredicate([&](const FWWIngredient& I) { return C->Inventory->CountOf(I.Item) < I.Count; });
 			Rect(RX, RY, 656, 102, Tile);
-			Rect(RX, RY, 4, 102, bCan ? Good : Dim);
+			Rect(RX, RY, 4, 102, bCan ? Good : Faded);
 			Text(FString::Printf(TEXT("[%d]    %s"), i+1, *WWRules::Label(R.Output)), RX+20, RY+12, bCan ? Good : FLinearColor::White, 1.05f);
 			for (int32 j = 0; j < R.Inputs.Num(); ++j)
 			{
@@ -142,7 +142,7 @@ void AWWHUD::DrawHUD()
 				Text(FString::Printf(TEXT("%s  %d/%d"), *WWRules::Label(I.Item), Have, I.Count), RX+20+j*208, RY+58, Have >= I.Count ? Good : Bad, 0.78f);
 			}
 		}
-		Text(WWT(TEXT("1-4 craft     Tab close")), X+32, Y+566, Dim, 0.95f);
+		Text(WWT(TEXT("1-4 craft     Tab close")), X+32, Y+566, Faded, 0.95f);
 	}
 	else if (C->bBuild && C->BuildPick < 0)
 	{
@@ -157,10 +157,10 @@ void AWWHUD::DrawHUD()
 			const FWWMachineDef& D = Machines[i];
 			Rect(X+16, Y+52+LineH*i, 1008, LineH-6, Tile);
 			const bool bCan = GS->Money >= D.Marks && !D.Cost.ContainsByPredicate([&](const FWWIngredient& I) { return C->Inventory->CountOf(I.Item) < I.Count; });
-			Text(FString::Printf(TEXT("[%d]  %s:  %s"), i + 1, *WWT(D.Name), *WWT(D.About)), X + 24, Y + 61 + LineH * i, bCan ? FLinearColor::White : Dim);
+			Text(FString::Printf(TEXT("[%d]  %s:  %s"), i + 1, *WWT(D.Name), *WWT(D.About)), X + 24, Y + 61 + LineH * i, bCan ? FLinearColor::White : Faded);
 			Text(WWF(TEXT("Cost: {0}"), WWRules::CostLine(D)), X + 74, Y + 61 + LineH * i + 25, bCan ? Good : Bad, 0.8f);
 		}
-		Text(WWT(TEXT("1-8 choose     B close")), X + 24, Y + PH - 36, Dim, 0.75f);
+		Text(WWT(TEXT("1-8 choose     B close")), X + 24, Y + PH - 36, Faded, 0.75f);
 	}
 	else if (C->bBuild)
 	{
@@ -232,7 +232,7 @@ void AWWHUD::DrawHUD()
 		Text(WWF(TEXT("PACK      [Q] {0}"), WWT(C->Tool == EWWTool::Axe ? TEXT("Axe") : TEXT("Pickaxe"))), 46, H-118, Amber, 0.88f);
 		Rect(46, H-78, 274, 12, Tile);
 		Rect(46, H-78, 2.74f*C->Health, 12, Bad);
-		if (Now < 20.f) Text(WWT(TEXT("WASD move   Shift run   Space jump   Left mouse use tool   Q switch tool   Tab pack and crafting   B build   Esc settings   F8 report a bug")), 354, H-44, Dim, 0.73f);
+		if (Now < 20.f) Text(WWT(TEXT("WASD move   Shift run   Space jump   Left mouse use tool   Q switch tool   Tab pack and crafting   B build   Esc settings   F8 report a bug")), 354, H-44, Faded, 0.73f);
 	}
 
 	if (UWWUserSettings::Get()->bShowFPS)
@@ -256,7 +256,7 @@ void AWWHUD::DrawHUD()
 		Panel(X, Y, PW, PH);
 		Rect(X, Y, PW, 5, Amber);
 		Text(WWT(TEXT("SETTINGS")), X+28, Y+24, Amber, 1.4f);
-		Text(TEXT("Wildworks ") WW_VERSION, X+PW-190, Y+34, Dim, 0.8f);
+		Text(TEXT("Wildworks ") WW_VERSION, X+PW-190, Y+34, Faded, 0.8f);
 		float Left = X+24, Top = Y+90, Right = Y+90;
 		bool bGraphics = false;
 		for (int32 i = 0; i < Rows.Num(); ++i)
@@ -275,9 +275,9 @@ void AWWHUD::DrawHUD()
 			const bool bOn = i == C->MenuRow;
 			Rect(Left, RY, 640, 42, bOn ? FLinearColor(0.16f,0.098f,0.035f) : Tile);
 			if (bOn) Rect(Left, RY, 5, 42, Amber);
-			Text(WWT(*Row.Label), Left+16, RY+9, bOn ? FLinearColor::White : Dim, 0.88f);
+			Text(WWT(*Row.Label), Left+16, RY+9, bOn ? FLinearColor::White : Faded, 0.88f);
 			Text(bOn ? FString::Printf(TEXT("<  %s  >"), *Row.Value()) : Row.Value(), Left+386, RY+9, bOn ? Amber : FLinearColor::White, 0.87f);
 		}
-		Text(WWT(TEXT("Up / Down select     Left / Right change     Esc close")), X + 28, Y + PH - 38, Dim, 0.75f);
+		Text(WWT(TEXT("Up / Down select     Left / Right change     Esc close")), X + 28, Y + PH - 38, Faded, 0.75f);
 	}
 }

@@ -74,8 +74,9 @@ touches or was asked to touch. This file states facts found; it is not legal adv
 - Source: `oa_techwearoutfit.mhpkg` and `techwearbodypresets.zip`, supplied by the owner from their Downloads folder.
   Where they were obtained and whether the listing allows use with AI has **not been stated**.
 - In the project: `Content/Outfits/`, `Content/EditableCharacters/` and the converted `Content/Genesis/Outfit/Techwear`
-  (made by `Tools/outfit_import.py`). All three are in `.gitignore` and must not be pushed or released until the
-  licence is confirmed. Without them the game falls back to the Quaternius mannequin.
+  (made by `Tools/outfit_import.py`). Without them the game falls back to the Quaternius mannequin.
+- 2026-12-21: committed and pushed to the public GitHub repository on the owner's instruction, so the designer can see
+  the body, skeleton and outfit. The licence is still unconfirmed: confirm it, or take the folders out again.
 - Until the AI-usage status is known, no screenshot showing this outfit is given to an AI model; it was wired in by log only.
 
 ## Plains ground (2026-12-21): Electric Dreams Megascans on the game's own map

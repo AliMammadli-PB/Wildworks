@@ -86,6 +86,7 @@ public:
 	UPROPERTY() bool Awakened = false;
 	UPROPERTY() float Time = 0;
 	UPROPERTY() FVector Location = FVector::ZeroVector;
+	UPROPERTY() FVector Camp = FVector::ZeroVector; // the clearing a landscape map was furnished around; zero in older saves
 	UPROPERTY() FRotator View = FRotator::ZeroRotator;
 	UPROPERTY() TArray<FWWStack> Bag;
 	UPROPERTY() FName Held;

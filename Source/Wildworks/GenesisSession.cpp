@@ -465,11 +465,12 @@ void UGenesisSession::Populate()
 			}
 			UE_LOG(LogTemp,Display,TEXT("GENESIS camp moved %.0f m to clearing (score %.0f, exits %d)"),FVector::Dist2D(Spot,C->Camp)/100,Best,BestExits);
 			if(Best==1e12)Spot=C->GetActorLocation();
-			C->Camp=Spot; Origin=Spot+FVector(350,0,0);
+			C->Camp=S->Camp=Spot; Origin=Spot+FVector(350,0,0);
 			C->SetActorLocation(Spot,false,nullptr,ETeleportType::TeleportPhysics);
 		}
+		else if (!S->Camp.IsZero()) { C->Camp=S->Camp; Origin=S->Camp+FVector(350,0,0); }
 		// The camp's height is the ground under the player start, which itself may hang high in the air.
-		if (C->GetWorld()->LineTraceSingleByChannel(Hit,C->Camp+FVector(0,0,300),C->Camp-FVector(0,0,8000),ECC_WorldStatic,Q)) Origin.Z=Hit.ImpactPoint.Z;
+		if (C->GetWorld()->LineTraceSingleByChannel(Hit,C->Camp+FVector(0,0,S->Camp.IsZero()?300:0),C->Camp-FVector(0,0,8000),ECC_WorldStatic,Q)) Origin.Z=Hit.ImpactPoint.Z;
 		// The borrowed map shows its own help ("drone controls") on the screen and in the world; this game draws no widgets.
 		UWidgetLayoutLibrary::RemoveAllWidgets(C);
 		// The map's showpiece (a ball with the engine's logo) is not part of this game's world.

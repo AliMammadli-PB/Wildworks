@@ -351,12 +351,12 @@ void UGenesisSession::SpawnPickups()
  int32 Id=0;
  // Its own stream, and a heading drawn for every id, taken or not: where a thing lies must not depend on the weather
  // effects (they draw from Random before a streamed map is furnished) or on what was already picked up.
- FRandomStream Place(8523);
+ FRandomStream Lay(8523);
 	const FName Types[]={"Stone","Branch","Leaf","Fiber","Clay","Coal","IronOre"};
 	for (int32 I=0;I<252;I++)
 	{
-		float Radius=I<8?165.f+I*15.f:Place.FRandRange(520,5100);
-		float Angle=I<8?-.81f+.22f*I:Place.FRandRange(-PI,PI), Heading=Place.FRandRange(0,360);
+		float Radius=I<8?165.f+I*15.f:Lay.FRandRange(520,5100);
+		float Angle=I<8?-.81f+.22f*I:Lay.FRandRange(-PI,PI), Heading=Lay.FRandRange(0,360);
 		FVector P=Land(Origin+FVector(-350+Radius*FMath::Cos(Angle),Radius*FMath::Sin(Angle),0));
 		FName K=Types[I<8?I%4:I%7];
 		++Id; // before the height test: an id must not depend on which pieces of a streamed map happen to be loaded
@@ -372,12 +372,12 @@ void UGenesisSession::SpawnPickups()
    const float R=I<9?128.f+8*I:Scatter.FRandRange(260,6200);
    const float A=I*2.399963f;
    const FVector P=Land(Origin+FVector(-350+R*FMath::Cos(A),R*FMath::Sin(A),0));
-   const float Heading=Place.FRandRange(0,360);
+   const float Heading=Lay.FRandRange(0,360);
    if(FMath::Abs(P.Z-Origin.Z)>1350||S->Collected.Contains(5000+I))continue;
    AddPickup(Types[I%3],P,1,5000+I,Heading);
   }
  }
- for (const auto& Drop:S->Drops) AddPickup(Drop.Kind,Drop.Pos,1,-Drop.Id,Place.FRandRange(0,360));
+ for (const auto& Drop:S->Drops) AddPickup(Drop.Kind,Drop.Pos,1,-Drop.Id,Lay.FRandRange(0,360));
 }
 
 void UGenesisSession::Demo()

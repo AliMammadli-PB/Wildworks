@@ -117,6 +117,7 @@ Bu faylı yeni Claude sessiyasına ver: "docs/HANDOFF.md oxu və davam et".
 - **Əsl səs yazıları** (hamısı CC0): bütöv yazılar `assets/real-sounds` budağında (284 MB, main-ə qoyulmur), kəsim siyahısı `Art/audio/src/real/cuts.json`, `python Tools/real_audio.py` → `Art/audio/real` (66 səs) → `Tools/real_import.py`.
   `chop_import.py` işlədilsə, ondan sonra yenə `real_import.py` işlədilməlidir (eyni adlar). Balta zərbəsi: yaxından yazılmış zərbə + dayanan ağaca vurulan zərbənin alçaq səsi. Maşınların dövrələri köhnə sintez səslərini əvəz edir.
 - **Bitkilər**: `MakeSolid` Fir Vale-də qıjı, kol və otun 85 %-ni silirdi (Electric Dreams xəritəsi üçün yazılmışdı); indi yalnız o biri xəritədə silir. FPS yenidən ölçülməlidir.
+- **Kömür generatoru** (`Full`): kömür və su hərəsi öz yerini tutur (16+16). Əvvəl kömür konveyeri borudan qabaq çəkiləndə 32 yerin hamısını kömür tuturdu, su girə bilmirdi və generator heç işə düşmürdü.
 
 ## 0.6.0: maye axını, köçürmə, seçimli sonluq (feature/0.6.0)
 - **0.4.2 videosundakı 7 qeyd** (22 dekabr) bu versiyada düzəlib:

@@ -193,6 +193,7 @@ bool UGenesisSave::Full(const FGXUnit& U,FName K) const
 {
 	if (Store(U.Kind)) return Amount(U.Input)>=ChestRoom;
 	if (U.Kind=="Tank") return Amount(U.Input)>=TankRoom;
+	if (U.Kind=="CoalGen") return WWStacks::Count(U.Input,K)>=16; // or the coal, there first, leaves no room for the water
 	if (U.Kind=="Sorter") return WWStacks::Count(U.Input,K)>=4; // a thing with nowhere to go must not stop the others
 	// Each part of a recipe has its own room, so that one part arriving fast cannot shut the others out.
 	if (const auto* R=Recipe(U)) return WWStacks::Count(U.Input,K)>=FMath::Max(8,4*WWStacks::Count(R->Feed,K));
@@ -493,6 +494,17 @@ void UGenesisSave::Test()
 		for(int I=0;I<120;I++)Shop->Simulate(.1);
 		Expect(WWStacks::Count(Hand.Output,"Motor")==2&&WWStacks::Count(Hand.Input,"Cable")==4&&WWStacks::Count(Shop->Auto,"Motor")==2,TEXT("two parts, one motor"));
 		Expect(Shop->Adopt(Shop->Units[2],"Copper")&&Shop->Units[2].Recipe=="Cable",TEXT("takes up a recipe"));
+		{
+			// The belt is laid before the pipe: a plant already full of coal must still take its water.
+			auto* Coal=NewObject<UGenesisSave>();
+			Coal->Catalog=Catalog; Coal->Era=LastEra;
+			for(const char* K:{"CoalGen","Tank","Lamp"}){auto& U=Coal->Units.AddDefaulted_GetRef();U.Kind=FName(K);U.Id=Coal->NextId++;}
+			Coal->Units[0].Input={{"Coal",32}};Coal->Units[1].Input={{"Water",50}};
+			Tie(Coal,0,2);Tie(Coal,1,0);Coal->Links[1].Kind="Pipe";Coal->Links[1].Length=600;
+			Coal->Validate();Coal->Connect();
+			for(int I=0;I<200;I++)Coal->Simulate(.1);
+			Expect(Coal->Units[2].Live,TEXT("water finds room beside the coal"));
+		}
 		{
 			// Switch and battery: wind 12 kW, two assemblers 20 kW behind a switch, one full battery.
 			auto* Net=NewObject<UGenesisSave>();

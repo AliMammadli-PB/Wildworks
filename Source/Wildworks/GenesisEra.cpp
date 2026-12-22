@@ -165,7 +165,7 @@ void UGenesisSession::DrawGoals(AWWHUD& H,float W,float K)
 		Y+=34;
 	}
 	Box(X+12,Y+2,506,1,Line);
-	const FString Way=Now?Tr(Now->Az,Now->En,Now->Turk):GX("GENESIS sifariş verir. Hər sifariş maşınları 5 % sürətləndirir, 50 %-ə qədər","GENESIS sends orders. Each one makes all machines 5 % faster, up to 50 %","GENESIS sipariş veriyor. Her sipariş makineleri %5 hızlandırır, %50'ye kadar");
+	const FString Way=Now&&!Ended?Tr(Now->Az,Now->En,Now->Turk):GX("GENESIS sifariş verir. Hər sifariş maşınları 5 % sürətləndirir, 50 %-ə qədər","GENESIS sends orders. Each one makes all machines 5 % faster, up to 50 %","GENESIS sipariş veriyor. Her sipariş makineleri %5 hızlandırır, %50'ye kadar");
 	// Two lines at most, broken at a word.
 	int32 Cut=Way.Len();
 	if (Cut>58) {Cut=58;while (Cut>20&&Way[Cut]!=' ') Cut--;}
@@ -319,7 +319,7 @@ void UGenesisSession::EraTest()
 		Expect(S->OrderDone[1]==Done[1]+1&&S->OrderDone[0]==Done[0]&&S->Boost()>Pace&&Filled(1)==0,TEXT("an order is filled once and speeds the machines up"));
 		S->OrderDone=Done;S->OrderFrom=From;S->Auto=Machined;if (!Ended) S->Milestones.Remove("Genesis");
 		Speak(3);
-		Expect(Speech==3&&Voice>9&&Radio,TEXT("a radio message speaks"));
+		Expect(Speech==3&&Voice>9&&(Radio||!C->GetWorld()->GetAudioDeviceRaw()),TEXT("a radio message speaks")); // -nosound has no device to speak through
 		Voice=0;Speech=-1;if (Radio) Radio->Stop();
 		Unit=Old;C->Inventory->SetStacks(Bag);bEndless=Was;
 	}

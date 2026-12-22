@@ -60,6 +60,12 @@ void UGenesisSession::Icon(AWWHUD& H,FName Item,float X,float Y,float Size,float
  if(Item=="Belt"&&SiteKit[1]){H.DrawTexture(SiteKit[1],(X-Size/2)*K,(Y-Size/2)*K,Size*K,Size*K,.001f,.001f,.248f,.248f);return;} // the belt is number 16 of the build sheets
  if(!Icons.Contains(Item))Icons.Add(Item,LoadObject<UTexture2D>(nullptr,*FString::Printf(TEXT("/Game/Genesis/UI/Icon_%s.Icon_%s"),*Item.ToString(),*Item.ToString()),nullptr,LOAD_NoWarn|LOAD_Quiet));
  if(auto* Own=Icons.FindRef(Item).Get()){H.DrawTexture(Own,(X-Size/2)*K,(Y-Size/2)*K,Size*K,Size*K,0,0,1,1);return;} // its own picture, made from its model
+ // These have no picture of their own, only a tile on the build sheets; without it their name was drawn over the text beside.
+ if(const int32 Tile=Item=="Bench"?0:Item=="Chest"?1:Item=="Wire"?12:Item=="Pipe"?21:-1;Tile>=0&&SiteKit[Tile/16])
+ {
+  H.DrawTexture(SiteKit[Tile/16],(X-Size/2)*K,(Y-Size/2)*K,Size*K,Size*K,(Tile%4)*.25f+.001f,(Tile%16/4)*.25f+.001f,.248f,.248f);
+  return;
+ }
  static const TArray<FName> Atlas={"Rope","Axe","Pick","Branch","Fiber","Biomass","Cable","Plate","Gear","Filter","Ingot","IronOre","Coal","Oil","Fuel","Water"};
  static const TArray<FName> Base={"Wood","Stone","Plank","Clay"};
  int I=Atlas.IndexOfByKey(Item), N=4;

@@ -256,19 +256,22 @@ void UGenesisSave::Simulate(float Step)
 	for (auto& L:Links)
 	{
 		if (L.Load.IsEmpty() || !Units[L.A].Live) continue;
-		float End=FMath::Max(L.Length,1.f);
-		for (auto& Item:L.Load)
-		{
-			Item.At=FMath::Max(Item.At,FMath::Min(End,Item.At+Step*Speed(L)));
-			End=Item.At-BeltGap;
-		}
+		// What reaches the end goes in before the rest move up: stopping it at the edge first held up all that came behind it,
+		// and the faster belts carried far less than they say.
+		const float Go=Step*Speed(L);
 		auto& B=Units[L.B];
 		const FName K=L.Load[0].Item;
-		if (L.Load[0].At>=L.Length && Accepts(B,K) && !Full(B,K))
+		if (L.Load[0].At+Go>=L.Length && Accepts(B,K) && !Full(B,K))
 		{
 			Add(B.Input,K,1);
 			if (B.Kind=="Chest" && K=="Plate") Milestones.AddUnique("Delivered");
 			L.Load.RemoveAt(0);
+		}
+		float End=FMath::Max(L.Length,1.f);
+		for (auto& Item:L.Load)
+		{
+			Item.At=FMath::Max(Item.At,FMath::Min(End,Item.At+Go));
+			End=Item.At-BeltGap;
 		}
 	}
 	for (int32 I:Machines)

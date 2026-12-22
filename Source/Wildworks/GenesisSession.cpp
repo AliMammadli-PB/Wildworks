@@ -254,6 +254,8 @@ void UGenesisSession::Begin(AWWCharacter* Owner)
  }
  bLedger=Arg(TEXT("gxledger")); // dev: open on the factory window
  if (Arg(TEXT("gxpack"))) { C->bPack=true; FParse::Value(Cmd,TEXT("gxcraft="),Craft); } // dev: open on the craft window
+	if (Arg(TEXT("gxended"))) S->Milestones.AddUnique("Genesis"); // dev: after the end, with the orders
+	if (int32 Tale=0;FParse::Value(Cmd,TEXT("gxtale="),Tale)) Speak(Tale); // dev: that radio message at once
 	bReady=true;
 	UE_LOG(LogTemp,Display,TEXT("GENESIS ready. %d definitions, %d collectibles, %d buildings"),Book->Entries.Num(),Items.Num(),Bodies.Num());
 }

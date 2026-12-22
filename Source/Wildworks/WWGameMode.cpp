@@ -187,7 +187,7 @@ void AWWGameMode::Shot()
 	int32 Tufts = 0, Beds = 0;
 	for (TObjectIterator<UHierarchicalInstancedStaticMeshComponent> G; G; ++G) if (G->GetWorld() == GetWorld() && G->GetClass()->GetName().Contains(TEXT("Grass"))) { ++Beds; Tufts += G->NumBuiltRenderInstances; UE_LOG(LogTemp, Verbose, TEXT("WW grass patch %s: %d, cull %d-%d, seen %d, registered %d, at %s size %.0f"), *GetNameSafe(G->GetStaticMesh()), G->NumBuiltRenderInstances, G->InstanceStartCullDistance, G->InstanceEndCullDistance, G->IsVisible(), G->IsRegistered(), *G->Bounds.Origin.ToCompactString(), G->Bounds.SphereRadius); }
 	UE_LOG(LogTemp, Display, TEXT("WW grass: %d tufts in %d patches"), Tufts, Beds);
-	if (FString Line; FParse::Value(FCommandLine::Get(), TEXT("wwexec="), Line)) GEngine->Exec(GetWorld(), *Line); // dev: a console command just before the shot
+	if (FString Line; FParse::Value(FCommandLine::Get(), TEXT("wwexec="), Line)) GetWorld()->GetFirstPlayerController()->ConsoleCommand(Line); // dev: a console command just before the shot
 	// dev: -wwshotname=<name> says what the picture is called, so several runs at once do not take each other's number
 	if (FString Name; FParse::Value(FCommandLine::Get(), TEXT("wwshotname="), Name)) FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir() / TEXT("Screenshots") / Name + TEXT(".png"), true, false);
 	else FScreenshotRequest::RequestScreenshot(true);

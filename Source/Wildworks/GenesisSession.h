@@ -291,6 +291,7 @@ public:
 	float HumClock=0;
 	UPROPERTY() TArray<TObjectPtr<UAudioComponent>> Voices;
 	TArray<int64> VoiceOf;
+	TMap<int64,float> LastRan; // when each machine and belt was last at work, for its sound
 	UPROPERTY() TObjectPtr<class USoundAttenuation> Earshot;
 	void BigFactory(int32 N);
 	UPROPERTY() TObjectPtr<class UPointLightComponent> HandLight;

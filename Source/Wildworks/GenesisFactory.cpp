@@ -46,15 +46,15 @@ void UGenesisSession::DrawLedger(AWWHUD& H,float W,float K)
 		if (Old) continue;
 		const auto& G=S->Grids[U.Circuit];Supply+=G.Supply;Demand+=G.Demand;Firm+=G.Firm;
 	}
-	H.Text(FString::Printf(TEXT("%s   %d / %d"),*GX("İşləyən maşın","Machines working","Çalışan makine"),Busy,All),L+240,T+34,Text,.9f);
-	H.Text(FString::Printf(TEXT("%s   %.0f / %.0f kW"),*GX("Sərfiyyat","Power used","Tüketim"),Demand,Supply),L+500,T+34,Demand>Supply?Red:Text,.9f);
-	H.Text(FString::Printf(TEXT("%s   %.0f kW"),*GX("Küləksiz","Without wind","Rüzgârsız"),Firm),L+760,T+34,Muted,.9f);
+	H.Text(FString::Printf(TEXT("%s   %d / %d"),*GX("İşləyən maşın","Machines working","Çalışan makine"),Busy,All),L+200,T+36,Text,.84f);
+	H.Text(FString::Printf(TEXT("%s   %.0f / %.0f kW"),*GX("Sərfiyyat","Power used","Tüketim"),Demand,Supply),L+450,T+36,Demand>Supply?Red:Text,.84f);
+	H.Text(FString::Printf(TEXT("%s   %.0f kW"),*GX("Küləksiz","Without wind","Rüzgârsız"),Firm),L+730,T+36,Muted,.84f);
 	Box(L+30,T+78,890,1,Line);
 	// ---- made and used a minute
 	const float Minutes=FMath::Max(1,FlowPast.Num())/12.f;
 	TMap<FName,FIntPoint> Sum;
 	for (const auto& Slice:FlowPast) for (const auto& P:Slice) Sum.FindOrAdd(P.Key,FIntPoint(0,0))+=P.Value;
-	for (int32 Side=0;Side<2;Side++)
+	for (int32 Side=0;Side<(Sum.Num()>17?2:1);Side++)
 	{
 		const float X=L+30+455*Side;
 		H.Text(GX("Dəqiqədə","A minute","Dakikada"),X+6,T+90,Copper,.84f);
@@ -179,19 +179,25 @@ void UGenesisSession::Hum(float Dt)
 	TArray<FHeard> List,Belts;
 	const FVector Ear=C->Camera->GetComponentLocation();
 	constexpr double Reach=2600.*2600;
+	// A belt is empty for a moment between two things and a press waits for the next plate: the sound goes on for a while, and
+	// one already heard gives way only to another clearly nearer. Without this they broke off and began again twice a second.
+	const float Clock1=C->GetWorld()->GetTimeSeconds();
+	auto Goes=[&](int64 Key,bool Now){if (Now) {LastRan.Add(Key,Clock1);return true;} const float* T=LastRan.Find(Key);return T&&Clock1-*T<4;};
+	auto Rank=[&](int64 Key,double Far){return VoiceOf.Contains(Key)?Far*.6:Far;};
 	for (int32 I:S->Machines)
 	{
 		const auto& U=S->Units[I];
-		const auto* T=U.Live&&U.Busy?GXTrade(U.Kind):nullptr;
-		if (const double D=FVector::DistSquared(U.Pos,Ear);T&&D<Reach) List.Add({D,U.Id,T->Sound,T->Loud,U.Pos+FVector(0,0,T->Flue.Z>400?T->Flue.Z:100)});
+		const auto* T=GXTrade(U.Kind)&&Goes(U.Id,U.Live&&U.Busy)?GXTrade(U.Kind):nullptr;
+		if (const double D=FVector::DistSquared(U.Pos,Ear);T&&D<Reach) List.Add({Rank(U.Id,D),U.Id,T->Sound,T->Loud,U.Pos+FVector(0,0,T->Flue.Z>400?T->Flue.Z:100)});
 	}
 	for (int32 I=0;I<Lines.Num()&&I<S->Links.Num();I++)
 	{
 		const auto& Link1=S->Links[I];
-		if (!UGenesisSave::IsBelt(Link1.Kind)||Link1.Load.IsEmpty()||!S->Units[Link1.A].Live) continue;
+		const int64 Key=(int64(Link1.From)<<32)|int64(Link1.To);
+		if (!UGenesisSave::IsBelt(Link1.Kind)||!Goes(Key,!Link1.Load.IsEmpty()&&S->Units[Link1.A].Live)) continue;
 		double Best=1200.*1200;FVector At;bool Close=false;
 		for (int32 J=0;J<Lines[I].Path.Num();J+=4) if (const double D=FVector::DistSquared(Lines[I].Path[J],Ear);D<Best) {Best=D;At=Lines[I].Path[J];Close=true;}
-		if (Close) Belts.Add({Best,(int64(Link1.From)<<32)|int64(Link1.To),"LoopBelt",.3f,At});
+		if (Close) Belts.Add({Rank(Key,Best),Key,"LoopBelt",.3f,At});
 	}
 	auto Nearer=[](const FHeard& A,const FHeard& B){return A.Far<B.Far;};
 	List.Sort(Nearer);Belts.Sort(Nearer);
@@ -234,6 +240,12 @@ void UGenesisSession::Hum(float Dt)
 		Say->SetPitchMultiplier(.94f+.12f*(GetTypeHash(Heard.Key)%97)/96.f); // no two of a kind in step
 		Say->FadeIn(.6f,Heard.Loud,Wave->GetDuration()<100?FMath::FRandRange(0.f,Wave->GetDuration()*.9f):0.f);
 	}
+	if (UE_LOG_ACTIVE(LogTemp,VeryVerbose)) // dev: what is heard now
+	{
+		FString Now;
+		for (int32 I=0;I<Voices.Num();I++) if (Voices[I]->IsPlaying()) Now+=FString::Printf(TEXT(" %s@%.0fm%s"),*GetNameSafe(Voices[I]->Sound),FVector::Dist(Voices[I]->GetComponentLocation(),Ear)/100,VoiceOf[I]?TEXT(""):TEXT("(fading)"));
+		UE_LOG(LogTemp,VeryVerbose,TEXT("GENESIS hum:%s | music %s %d"),*Now,MusicLoop?*GetNameSafe(MusicLoop->Sound):TEXT("none"),MusicLoop&&MusicLoop->IsPlaying());
+	}
 }
 void UGenesisSession::Smoke()
 {
@@ -256,7 +268,7 @@ void UGenesisSession::Smoke()
 		const auto& U=S->Units[Lit[N].Value];
 		const auto* T=GXTrade(U.Kind);
 		const FVector At=U.Pos+(T?FRotator(0,U.Yaw,0).RotateVector(T->Flue):FVector(0,0,85));
-		const FLinearColor Tint=!T?FLinearColor(.5f,.5f,.5f,.05f):U.Kind=="CoalGen"?FLinearColor(.09f,.085f,.08f,.34f):U.Kind=="Refinery"?FLinearColor(.7f,.7f,.7f,.16f):FLinearColor(.26f,.25f,.24f,.2f);
+		const FLinearColor Tint=!T?FLinearColor(.5f,.5f,.5f,.05f):U.Kind=="CoalGen"?FLinearColor(.06f,.065f,.075f,.6f):U.Kind=="Refinery"?FLinearColor(.66f,.7f,.76f,.32f):FLinearColor(.2f,.22f,.25f,.42f); // a little blue: the low sun turned it red
 		WWPuff(Bodies[Lit[N].Value].Body.Get(),At,Tint,T?T->Puff:.8f,1,85+15*Gust);
 	}
 }
@@ -265,11 +277,12 @@ void UGenesisSession::Smoke()
 void UGenesisSession::BigFactory(int32 N)
 {
 #if !UE_BUILD_SHIPPING
-	const FName Chain[]={"FuelGen","Miner","Smelter","Press","Chest"};
+	FName Chain[]={"FuelGen","Miner","Smelter","Press","Chest"};
 	for (int32 I=0;I<N/5;I++)
 	{
 		const FVector At=Origin+FVector(900+520*(I%12),-1700+1500*(I/12),0);
 		const int32 First=S->Units.Num();
+		Chain[0]=I%2?"CoalGen":"FuelGen";
 		for (int32 J=0;J<5;J++) AddUnit(Chain[J],Land(At+FVector(J?0:200,J?J*300:0,0)),90);
 		S->Units[First].Fuel=1e7f;S->Units[First+1].Ore="IronOre";
 		auto Id=[&](int32 J){return S->Units[First+J].Id;};

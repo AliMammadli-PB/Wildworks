@@ -57,6 +57,10 @@ Bu faylı yeni Claude sessiyasına ver: "docs/HANDOFF.md oxu və davam et".
 - **Hekayə** `Tools/tales.json` → `Tools/tale_voice.py` (səslər və `GenesisTales.inl`) → `Tools/audio_import.py`. Hər dövrə bir mesaj, onuncusu sonluqdan sonra.
 - **Zavod pəncərəsi** (P) və maşın səsləri, tüstü: `GenesisFactory.cpp`. Səslər `Tools/machine_audio.py`.
 - **Sonluqdan sonra** üç sifariş xətti (`Order`): hər sifariş maşınları 5 % sürətləndirir, 50 %-ə qədər.
+- **PC-də yoxlanıb (2026-12-22)**: bütün testlər hər iki bədənlə keçir; 48 səs idxal olunub. FPS (RTX 5080, tam keyfiyyət, redaktor yığması, tək oyun):
+  adi səhnə 1440p 89, 1600x900 142; `-gxbig=300` 85 və 135, maşınların qarşısında 76 və 125; `-wwlight` 1440p 220, zavodla 197.
+  Üç oyunu birdən işlətmək `-gxplaytest`-i yalançı zəif göstərir. `-wwlight` ayarı faylda saxlayır: sonra `GameUserSettings.ini`-ni bərpa et.
+- **Sınaq üçün**: `-gxtale=N` (radio mesajı), `-gxended` (sonluqdan sonra), `LogTemp VeryVerbose` → `GENESIS hum:` (indi eşidilən səslər).
 - **Yeni bayraqlar**: `-gxbig=300` (böyük zavod, FPS üçün), `-gxledger` (zavod pəncərəsi açıq), `-wwlight` (yüngül rejim).
 
 ## Buraxılış 0.4.1 (2026-12-22, yalnız Windows)

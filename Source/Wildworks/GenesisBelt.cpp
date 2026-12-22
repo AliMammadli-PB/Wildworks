@@ -126,12 +126,12 @@ void UGenesisSession::SpawnLink(FGXLink& L)
 		return;
 	}
 	const bool Pipe=L.Kind=="Pipe";
-	// The faster belts carry their colour on plates at their legs.
+	// The faster belts carry their colour on plates along both sides; a short one has no legs to hang them on.
 	UMaterialInstanceDynamic* Badge=nullptr;
 	if (L.Kind=="Belt2"||L.Kind=="Belt3")
 	{
 		Badge=UMaterialInstanceDynamic::Create(LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Genesis/M_Signal.M_Signal")),A);
-		if (Badge) Badge->SetVectorParameterValue("Color",L.Kind=="Belt2"?FLinearColor(.9f,.22f,.02f):FLinearColor(.02f,.55f,.8f));
+		if (Badge) Badge->SetVectorParameterValue("Color",L.Kind=="Belt2"?FLinearColor(.16f,.03f,.002f):FLinearColor(.002f,.05f,.14f));
 	}
 	FVector WayA,WayB;
 	const FVector P=Gate(U,true,L.Out,WayA),Q=Gate(W,false,L.In,WayB);
@@ -155,15 +155,19 @@ void UGenesisSession::SpawnLink(FGXLink& L)
 		{
 			const double T0=double(I)/N,T1=double(I+1)/N;
 			GXBend(A,Model(Pipe?"PipeSeg":"BeltSeg"),On(G,T0),Along(G,T0)/N,On(G,T1),Along(G,T1)/N);
-			if ((SinceLeg+=Size/N)<240&&!(N==1&&V.Path.IsEmpty())) continue;
 			const double Mid=(T0+T1)*.5;
+			if (Badge&&I%2==0)
+			{
+				const FRotator Lie=Along(G,Mid).Rotation();
+				for (int32 Side:{-1,1}) GXPiece(A,Model("Cube"),FTransform(Lie,On(G,Mid)+Lie.RotateVector(FVector(0,Side*31,-6)),FVector(.34,.012,.07)),false)->SetMaterial(0,Badge);
+			}
+			if ((SinceLeg+=Size/N)<240&&!(N==1&&V.Path.IsEmpty())) continue;
 			const FVector Here=On(G,Mid)-FVector(0,0,Pipe?0:14);
 			if (const double Down=Under(Here);Down>8&&Down<3000)
 			{
 				SinceLeg=0;
-				const FRotator Run(0,Along(G,Mid).Rotation().Yaw,0);
-				GXPiece(A,Model(Pipe?"PipeLeg":"BeltLeg"),FTransform(Run,Here,FVector(1,1,Down/100+.02)));
-				if (Badge) for (int32 Side:{-1,1}) GXPiece(A,Model("Cube"),FTransform(Run,On(G,Mid)+Run.RotateVector(FVector(0,Side*31,-6)),FVector(.34,.012,.07)),false)->SetMaterial(0,Badge);
+				const FRotator Lie(0,Along(G,Mid).Rotation().Yaw,0);
+				GXPiece(A,Model(Pipe?"PipeLeg":"BeltLeg"),FTransform(Lie,Here,FVector(1,1,Down/100+.02)));
 			}
 		}
 		const int32 M=FMath::Max(1,FMath::CeilToInt32(Size/30));

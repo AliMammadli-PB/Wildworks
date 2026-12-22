@@ -1,5 +1,5 @@
 """Downloads CC0 models/textures from Poly Haven into Art/polyhaven/<id>/.
-Usage: python3 Tools/fetch_polyhaven.py [--sizes]   (list is below; re-running skips finished files)"""
+Usage: python3 Tools/fetch_polyhaven.py [--sizes] [names]   (list is below; re-running skips finished files; with names only those, and no sounds)"""
 import hashlib, json, os, sys, urllib.request
 
 ROOT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "Art", "polyhaven")
@@ -24,7 +24,9 @@ MODELS = {
 }
 TEXTURES = {"aerial_sand": "2k", "gravelly_sand": "2k", "forrest_ground_01": "2k", "forest_ground_04": "2k", "forest_leaves_04": "2k", "rock_face_03": "2k", "snow_02": "2k",
     # what the factory is built of (Art/blender/factory.py)
-    "concrete_floor_02": "2k", "green_metal_rust": "2k", "weathered_brown_planks": "2k", "brown_planks_03": "2k", "castle_wall_slates": "2k", "roof_09": "2k"}
+    "concrete_floor_02": "2k", "green_metal_rust": "2k", "weathered_brown_planks": "2k", "brown_planks_03": "2k", "castle_wall_slates": "2k", "roof_09": "2k",
+    # the bed of the stream (Tools/vale_stream.py)
+    "ganges_river_pebbles": "2k"}
 
 
 def get(url):
@@ -48,8 +50,10 @@ def fetch(url, path, md5=None):
 
 
 sizes_only = "--sizes" in sys.argv
+only = [a for a in sys.argv[1:] if not a.startswith("-")]
 total = 0
 for aid, res in {**MODELS, **TEXTURES}.items():
+    if only and aid not in only: continue
     files = json.load(get(f"https://api.polyhaven.com/files/{aid}"))
     jobs = []  # (url, relative path, md5, size)
     if aid in MODELS:
@@ -72,6 +76,7 @@ for aid, res in {**MODELS, **TEXTURES}.items():
         for url, rel, md5, _ in jobs:
             fetch(url, os.path.join(ROOT, aid, rel), md5)
 print(f"{total/1e9:.2f} GB total")
+if only: sys.exit()
 
 # Sounds: Kenney "Impact Sounds" (CC0), from a GitHub mirror of the pack.
 SOUNDS = {"footstep_grass": 5, "impact_wood_medium": 5, "impact_wood_heavy": 5, "impact_mining": 5, "impact_generic_light": 3}

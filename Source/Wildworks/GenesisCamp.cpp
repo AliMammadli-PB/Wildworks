@@ -7,6 +7,7 @@
 #include "WWGameState.h"
 #include "WWInventoryComponent.h"
 #include "WWResourceNode.h"
+#include "WWStream.h"
 #include "WWSettings.h"
 #include "Camera/CameraComponent.h"
 #include "Components/AudioComponent.h"
@@ -434,8 +435,10 @@ void UGenesisSession::FindBeds()
 		Put(NAME_None,"Wood",P,Size,26,Firs[I%3]);
 	}
 	int32 Trees=0;
+	const auto* Brook=AWWStream::Of(C);
 	for(const auto& T:Stands)
 	{
+		if(Brook&&Brook->By(T.At.GetLocation(),170))continue; // none in the stream; the rest stand where every save knows them
 		if(T.Item.IsNone()){Spawn(T.Look,T.At.GetLocation(),T.At.Rotator().Yaw)->SetActorScale3D(T.At.GetScale3D());continue;}
 		const bool Tree=T.Item=="Wood"; Trees+=Tree;
 		auto* N=C->GetWorld()->SpawnActorDeferred<AWWResourceNode>(AWWResourceNode::StaticClass(),T.At,nullptr,nullptr,ESpawnActorCollisionHandlingMethod::AlwaysSpawn);
@@ -596,6 +599,26 @@ void UGenesisSession::CampTest()
 	UE_LOG(LogTemp,Display,TEXT("GENESIS CAMP places: %d for a pump in %d hollows, %d for a well"),Wet2,Mud.Num(),Wells);
 	Expect(Mud.IsEmpty()||Wet2>=12,TEXT("a pump has somewhere to stand"));
 	Expect(Deposits.IsEmpty()||Slot!=TEXT("Genesis_FirVale")||Wells>=8,TEXT("a well has somewhere to stand"));
+
+	// The stream: wet in the middle, dry on the bank, and a place for a pump along it.
+	if(const auto* Brook=AWWStream::Of(C))
+	{
+		int32 Wetter=0,Drier=0,Pumps=0,Rows=0;
+		for(int32 I=20;I<Brook->Path.Num()-20;I+=20,Rows++)
+		{
+			const FVector P(Brook->Path[I]),Along=(FVector(Brook->Path[I+2])-FVector(Brook->Path[I-2])).GetSafeNormal2D(),Over(-Along.Y,Along.X,0);
+			const FVector Middle=Land(P);
+			Wetter+=InWater(Middle)&&P.Z-Middle.Z<90;
+			for(double Side:{-1.,1.})
+			{
+				const FVector Bank=Land(P+Over*Side*(Brook->Path[I].W+FMath::Max(Brook->Banks[I].X,Brook->Banks[I].Y)+90));
+				Drier+=!InWater(Bank)&&Bank.Z>P.Z;
+				Pumps+=Wetland(Bank)&&Level(Bank,0,"Pump",26);
+			}
+		}
+		UE_LOG(LogTemp,Display,TEXT("GENESIS CAMP stream: %d of %d places wet in the middle, %d of %d banks dry, %d for a pump"),Wetter,Rows,Drier,Rows*2,Pumps);
+		Expect(Wetter>=Rows*.95&&Drier>=Rows*1.8&&Pumps>=6,TEXT("the stream runs in its bed"));
+	}
 
 	// The end of the story.
 	S->Era=UGenesisSave::LastEra;

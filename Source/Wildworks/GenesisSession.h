@@ -164,7 +164,7 @@ public:
 	void Shades();
 	bool bTripped=false;
 	TArray<FVector4> Mud; // wet hollows the map marks: middle and radius. Where there are any, a pump goes there and nowhere else
-	bool Wetland(FVector P) const {return Mud.IsEmpty()||Mud.ContainsByPredicate([&](const FVector4& M){return FVector::Dist2D(FVector(M),P)<=M.W;});}
+	bool Wetland(FVector P) const; // a pump finds water here: in a hollow, or beside the stream
 	bool Level(FVector P,float Heading,FName K,float Slack) const;
 	void FindOil();
 	void FindBeds();
@@ -263,6 +263,9 @@ public:
 	void Click(float X,float Y,float W);
 	void Draw(AWWHUD& H,float W,float Scale);
 	void WeatherTick(float Dt);
+	int32 Indoors=-1; // what WWRoom was told last: 0 the open, 1 a roof
+	float Groan=9; // until the next trunk creaks in the wind
+	UPROPERTY() TArray<TObjectPtr<class USoundBase>> Trunks;
 	void Anim(float Dt);
 	void MakeRig();
 	void CycleTool();

@@ -4,6 +4,7 @@
 #include "WWInventoryComponent.h"
 #include "WWResourceNode.h"
 #include "WWSettings.h"
+#include "WWStream.h"
 #include "WWText.h"
 #include "WWHUD.h"
 #include "Engine/StaticMeshActor.h"
@@ -578,6 +579,7 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
     Spots.Add({GX("Naməlum siqnal","Unknown signal","Bilinmeyen sinyal"),S->Places[N].Pos});
    }
    if(!Mud.IsEmpty())Spots.Add({GX("Su","Water","Su"),FVector(Mud[0])});
+   if(const auto* Brook=AWWStream::Of(C)){double Across;const int32 I=Brook->Near(C->GetActorLocation(),Across);if(I>=0&&Across>900)Spots.Add({GX("Dərə","Stream","Dere"),FVector(Brook->Path[I])});}
    const float Facing=C->GetControlRotation().Yaw,Half=390;
    Box(W/2-Half-70,24,2*Half+140,170,Ink);
    Box(W/2-Half,178,2*Half,2,Line);

@@ -5,6 +5,7 @@
 #include "Kismet/KismetSystemLibrary.h"
 #include "Kismet/GameplayStatics.h"
 #include "Misc/App.h"
+#include "RHIGlobals.h"
 #include "HAL/IConsoleManager.h"
 
 UWWUserSettings* UWWUserSettings::Get() { return CastChecked<UWWUserSettings>(GEngine->GetGameUserSettings()); }
@@ -136,6 +137,15 @@ void UWWUserSettings::Startup()
 		Language = 0;
 		SaveSettings();
 	}
+	if (DefaultsVersion < 6)
+	{
+		// An RTX card has DLSS, and with it the same picture costs a good third less. Once, and only where it was never touched.
+		DefaultsVersion = 6;
+		if (!DLSS && GRHIAdapterName.Contains(TEXT("RTX")) && IConsoleManager::Get().FindConsoleVariable(TEXT("r.NGX.DLSS.Enable"))) DLSS = 2;
+		SaveSettings();
+	}
+	UE_LOG(LogTemp, Display, TEXT("WW picture: %s, DLSS %s, set to %d, frame generation %s, set to %d"), *GRHIAdapterName, IConsoleManager::Get().FindConsoleVariable(TEXT("r.NGX.DLSS.Enable")) ? TEXT("here") : TEXT("not installed"), DLSS,
+		IConsoleManager::Get().FindConsoleVariable(TEXT("r.Streamline.DLSSG.Enable")) ? TEXT("here") : TEXT("not installed"), FrameGen);
 	FParse::Value(FCommandLine::Get(), TEXT("wwlang="), Language); // dev: force a language for one run
 	if (FParse::Param(FCommandLine::Get(), TEXT("wwperf")))
 	{

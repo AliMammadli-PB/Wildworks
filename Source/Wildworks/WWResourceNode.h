@@ -98,7 +98,7 @@ private:
 	void Thud();
 	void ClearLog();
 	UFUNCTION(NetMulticast, Unreliable) void MulticastStruck(FVector At, FVector From);
-	void Say(const TArray<TObjectPtr<USoundBase>>& Set, FVector At, float Volume = 1.f, float Pitch = 1.f);
+	void Say(const TArray<TObjectPtr<USoundBase>>& Set, FVector At, float Volume = 1.f, float Pitch = 1.f, bool bFar = false, USceneComponent* On = nullptr);
 	void Throw(FVector At, FVector Out, int32 Count, FLinearColor Color, float Small, float Big, float Speed, float Seconds);
 	void ShowSpent();
 
@@ -109,6 +109,7 @@ private:
 	UPROPERTY() TArray<TObjectPtr<USoundBase>> CrackSounds;
 	UPROPERTY() TArray<TObjectPtr<USoundBase>> BranchSounds;
 	UPROPERTY() TArray<TObjectPtr<USoundBase>> LeafSounds;
+	UPROPERTY() TArray<TObjectPtr<USoundBase>> SplashSounds;
 	FVector RestLocation = FVector::ZeroVector;
 	FRotator RestRotation;
 	FVector RestScale = FVector::OneVector;
@@ -136,5 +137,6 @@ private:
 	float TopSpeed = 0.f;
 	float Lean = 0.f;     // degrees the wounded tree already hangs towards FallYaw
 	bool bCracked = false;
+	float Rush = 0.f, Groan = 1.f; // how far the crown has swept since the air was last heard in it (cm), and the Up.Z the fibres last cried out at
  float Falling = -1.f; // seconds into the fall, or -1
 };

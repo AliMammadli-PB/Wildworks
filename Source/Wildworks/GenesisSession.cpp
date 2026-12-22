@@ -1,6 +1,8 @@
 #include "GenesisSession.h"
 #include "WWCharacter.h"
 #include "WWResourceNode.h"
+#include "WWSound.h"
+#include "Sound/SoundBase.h"
 #include "WWSettings.h"
 #include "Engine/StaticMeshActor.h"
 #include "Engine/StaticMesh.h"
@@ -21,6 +23,8 @@
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/TextRenderComponent.h"
 #include "Components/WidgetComponent.h"
+
+TArray<TObjectPtr<USoundBase>> WWLoadSounds(const TCHAR* Prefix, int32 Count);
 
 FString UGenesisSession::Tr(const TCHAR* Az,const TCHAR* En,const TCHAR* Turkish) const
 {
@@ -233,6 +237,8 @@ void UGenesisSession::Begin(AWWCharacter* Owner)
 		if (Wave) {Wave->bLooping=!Sound.ToString().StartsWith(TEXT("Station"))&&!Sound.ToString().StartsWith(TEXT("Music"));Sounds.Add(Sound,Wave);}
 	}
 	auto Loop=[&](FName Sound){return UGameplayStatics::SpawnSound2D(C,Sounds.FindRef(Sound),.01f,1,0,nullptr,false,false);};
+	Trunks=WWLoadSounds(TEXT("chop_crack"),4);
+	WWListen(C);
 	WindLoop=Loop("Wind"); RainLoop=Loop("Rain"); BreathLoop=Loop("Breath"); BirdLoop=Loop("Birds"); LeafLoop=Loop("Leaves"); NightLoop=Loop("Night"); MusicLoop=Loop("Music");
 	MakeRig();
 	// Water follows the actual river channel, never a plane over the rest of the valley.

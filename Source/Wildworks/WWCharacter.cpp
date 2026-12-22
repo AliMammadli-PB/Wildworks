@@ -14,6 +14,8 @@
 #include "WWResourceNode.h"
 #include "Engine/StaticMesh.h"
 #include "WWSettings.h"
+#include "WWSound.h"
+#include "WWStream.h"
 #include "WWVersion.h"
 #include "WWStation.h"
 #include "Animation/AnimSingleNodeInstance.h"
@@ -213,6 +215,18 @@ void AWWCharacter::Sound(const TArray<TObjectPtr<USoundBase>>& From, float Volum
 		UGameplayStatics::PlaySoundAtLocation(this, From[FMath::RandHelper(From.Num())], GetActorLocation(), Volume, FMath::FRandRange(0.92f, 1.08f));
 }
 
+// A footfall is heard at the foot, left and right in turn, never the same recording twice running.
+void AWWCharacter::Foot(const TArray<TObjectPtr<USoundBase>>& From, FVector At, float Volume, float Pitch)
+{
+	if (From.IsEmpty()) return;
+	static int32 Before = -1;
+	int32 I = FMath::RandHelper(From.Num());
+	if (From.Num() > 1 && I == Before) I = (I + 1 + FMath::RandHelper(From.Num() - 1)) % From.Num();
+	Before = I;
+	bLeftFoot = !bLeftFoot;
+	WWSay(this, From[I], At + GetActorRightVector() * (bLeftFoot ? -16.f : 16.f), EWWReach::Step, Volume * FMath::FRandRange(.85f, 1.f), Pitch * FMath::FRandRange(.94f, 1.06f));
+}
+
 // A dark print pressed into the forest floor under the foot that just landed; it fades after half a minute.
 // ponytail: only the walker sees their own prints; send them to everyone when co-op is on screen
 void AWWCharacter::Footprint(bool bLeft)
@@ -288,8 +302,13 @@ bool AWWCharacter::SurfaceSound(const FHitResult& Floor,float Volume,int32 Gait)
 		:Soil=="PM_Mud"||(Genesis&&(Genesis->Wet>.35f||Genesis->InWater(Floor.ImpactPoint-FVector(0,0,45))))?TEXT("mud"):Soil=="PM_Gravel"?TEXT("gravel"):Soil=="PM_Dirt"?TEXT("dirt"):Greenery()==1?TEXT("leaves"):TEXT("grass");
 	static const TCHAR* Gaits[]={TEXT("walk"),TEXT("run"),TEXT("jump")};
 	UE_LOG(LogTemp,VeryVerbose,TEXT("GENESIS step on %s (%s), recordings %d"),Ground,Gaits[FMath::Clamp(Gait,0,2)],Steps.Contains(*FString::Printf(TEXT("%s_%s"),Ground,Gaits[FMath::Clamp(Gait,0,2)]))?1:0);
-	if(const auto* Set=Steps.Find(*FString::Printf(TEXT("%s_%s"),Ground,Gaits[FMath::Clamp(Gait,0,2)]));Set&&Set->List.Num())Sound(Set->List,Volume);
-	else Sound(Water?WaterSteps:Stone?StoneSteps:Gait==2?LandSounds:bSand?SandSteps:Gait?RunSounds:StepSounds,Volume);
+	if(const auto* Set=Steps.Find(*FString::Printf(TEXT("%s_%s"),Ground,Gaits[FMath::Clamp(Gait,0,2)]));Set&&Set->List.Num())Foot(Set->List,Floor.ImpactPoint,Volume*(Water?FMath::GetMappedRangeValueClamped(FVector2f(4,45),FVector2f(.8f,1.25f),Wade):1.f),Water?FMath::GetMappedRangeValueClamped(FVector2f(4,45),FVector2f(1.12f,.82f),Wade):1.f); // deep water answers louder and lower
+	else Foot(Water?WaterSteps:Stone?StoneSteps:Gait==2?LandSounds:bSand?SandSteps:Gait?RunSounds:StepSounds,Floor.ImpactPoint,Volume);
+	if(const auto* Brook=Water?AWWStream::Of(this):nullptr)
+	{
+		Brook->Splash(this,Floor.ImpactPoint+GetVelocity().GetSafeNormal2D()*18,Gait==2?10:Gait?6:3,Gait==2?1.6f:Gait?1.f:.6f);
+		if(Wade>16)if(const auto* Under=Steps.Find("gravel_walk"))Foot(Under->List,Floor.ImpactPoint,Volume*.22f,.7f); // the stones shift under it, dull through the water
+	}
 	return Hard;
 }
 
@@ -379,6 +398,12 @@ void AWWCharacter::Tick(float Dt)
 		GetCharacterMovement()->GroundFriction = 9.f;
 		GetCharacterMovement()->BrakingDecelerationWalking = 2400.f;
 	}
+	// Water holds the legs: knee deep, a run is a slow walk.
+	if (const auto* Brook = AWWStream::Of(this))
+	{
+		const FVector Feet = GetActorLocation() - FVector(0, 0, GetCapsuleComponent()->GetScaledCapsuleHalfHeight());
+		if (const float Now = Brook->Depth(Feet); FMath::Abs(Now - Wade) > 3.f || (Now <= 0.f) != (Wade <= 0.f)) { Wade = Now; ApplySpeed(); }
+	}
 	Crouch = FMath::FInterpTo(Crouch, Slide > 0.f ? 62.f : bDuck ? 46.f : 0.f, Dt, 11.f);
 	const bool bWalking = M->IsMovingOnGround() && Speed > 40.f && Slide <= 0.f;
 	// Pushing through plants: a rustle about every metre, louder the faster the body goes. Looked up five times a second.
@@ -390,7 +415,7 @@ void AWWCharacter::Tick(float Dt)
 	if (bInPlants && Speed > 40.f && (BrushRun += Speed * Dt) > 110.f)
 	{
 		BrushRun = 0.f;
-		if (const auto* Set = Steps.Find("brush")) Sound(Set->List, FMath::GetMappedRangeValueClamped(FVector2D(100, SprintSpeed), FVector2D(.35f, .8f), Speed));
+		if (const auto* Set = Steps.Find("brush")) Foot(Set->List, GetActorLocation() - FVector(0, 0, 40), FMath::GetMappedRangeValueClamped(FVector2D(100, SprintSpeed), FVector2D(.35f, .8f), Speed));
 	}
 	const UWWUserSettings* Set = UWWUserSettings::Get();
 
@@ -686,7 +711,7 @@ void AWWCharacter::JumpKey(bool bDown)
 // Top speed: walking or running, plus 6 % for every hop or slide in the current chain (twelve at most: +72 %).
 void AWWCharacter::ApplySpeed()
 {
-	const float Max = (Genesis && Genesis->bHeavy ? WalkSpeed * .6f : (bSprint ? SprintSpeed : WalkSpeed) * (1.f + 0.06f * Hops)) * (bDuck ? .5f : 1.f); // a pack too full to run with
+	const float Max = (Genesis && Genesis->bHeavy ? WalkSpeed * .6f : (bSprint ? SprintSpeed : WalkSpeed) * (1.f + 0.06f * Hops)) * (bDuck ? .5f : 1.f) * FMath::GetMappedRangeValueClamped(FVector2f(8.f, 60.f), FVector2f(1.f, .5f), Wade); // a pack too full to run with; water round the legs
 	GetCharacterMovement()->MaxWalkSpeed = Max; // predicted locally
 	ServerSpeed(Max);
 }

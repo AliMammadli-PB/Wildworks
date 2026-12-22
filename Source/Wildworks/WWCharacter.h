@@ -114,6 +114,7 @@ private:
 	void SendReport(const FString& Text);
 	void MenuNav(int32 Rows, int32 Dir);
 	void Sound(const TArray<TObjectPtr<USoundBase>>& From, float Volume = 1.f);
+	void Foot(const TArray<TObjectPtr<USoundBase>>& From, FVector At, float Volume, float Pitch = 1.f);
 	void Footprint(bool bLeft);
 
 	UFUNCTION(Server, Reliable) void ServerHit(AWWResourceNode* Node, EWWTool WithTool);
@@ -121,6 +122,8 @@ private:
 	UFUNCTION(Server, Reliable) void ServerSpeed(float MaxSpeed);
 	void ApplySpeed();
 	bool SurfaceSound(const FHitResult& Floor,float Volume,int32 Gait=0);
+	float Wade=0; // how deep the feet stand in water, cm
+	bool bLeftFoot=false; // the foot that landed last
 	int32 Greenery();
 	void JumpKey(bool bDown);
 	UFUNCTION(Server, Reliable) void ServerCraft(int32 Recipe);

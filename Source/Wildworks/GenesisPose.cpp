@@ -8,6 +8,8 @@
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/AudioComponent.h"
 #include "WWSettings.h"
+#include "WWSound.h"
+#include "WWStream.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/ExponentialHeightFogComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
@@ -423,6 +425,8 @@ void UGenesisSession::WeatherTick(float Dt)
 		if ((U.Kind=="Roof"||U.Kind=="Floor")&&U.Pos.Z>C->Camera->GetComponentLocation().Z &&
 			(U.Pos-C->GetActorLocation()).GetAbs().X<150 && FMath::Abs(U.Pos.Y-C->GetActorLocation().Y)<150){Covered=true;break;}
 	Wet=FMath::FInterpTo(Wet,Map!=1&&(Phase==2||Intro>0)?1.f:0.f,Dt,.8f); // it does not rain in the desert
+	if(auto* Brook=AWWStream::Of(C))Brook->Rain(Wet);
+	if(const int32 Now=Covered?1:0;Indoors!=Now){Indoors=Now;WWRoom(C,Covered);} // under a roof every sound has walls round it
 	Gust=(Phase==4?2.4f:1.f)*(.75f+.23f*FMath::Sin(.68f*S->Time));
 	if(Fog)Fog->SetFogDensity(FMath::FInterpTo(Fog->FogDensity,Phase==3?.19f:.027f+Wet*.048f,Dt,.4f));
 	if(Soil){Soil->SetScalarParameterValue("Dryness",1-Wet*.76f);Soil->SetScalarParameterValue("SoilTint",.91f-.45f*Wet);}
@@ -433,6 +437,13 @@ void UGenesisSession::WeatherTick(float Dt)
 	const float Clock=FMath::Fmod(8+S->Time/180,24.f),Daylight=FMath::Clamp(Clock-5.5f,0.f,1.f)*FMath::Clamp(19.5f-Clock,0.f,1.f);
 	if(BirdLoop) BirdLoop->SetVolumeMultiplier(FMath::Max(.001f,Daylight*(1-Wet)*(Covered?.15f:.55f)));
 	if(LeafLoop) LeafLoop->SetVolumeMultiplier((Covered?.07f:.36f)*Gust);
+	// When the wind leans on the wood, a trunk somewhere near groans, now to one side, now behind.
+	if((Groan-=Dt*FMath::Max(0.f,Gust-.7f))<=0&&!Title)
+	{
+		const FVector Side=FRotator(0,FMath::FRandRange(0.f,360.f),0).Vector()*FMath::FRandRange(1400.f,4200.f);
+		if(Groan>-1&&!Trunks.IsEmpty())WWSay(C,Trunks[FMath::RandHelper(Trunks.Num())],C->GetActorLocation()+Side+FVector(0,0,350),EWWReach::Tree,FMath::FRandRange(.16f,.34f),FMath::FRandRange(.6f,.95f));
+		Groan=FMath::FRandRange(6.f,22.f);
+	}
 	if(NightLoop) NightLoop->SetVolumeMultiplier(FMath::Max(.001f,(1-Daylight)*(1-Wet)*(Covered?.15f:.45f)));
 	if(MusicLoop)
 	{

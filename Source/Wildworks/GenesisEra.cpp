@@ -40,7 +40,7 @@ const TArray<UGenesisSession::FGXEra>& UGenesisSession::Eras()
 			{"Plate",60,true,SAY("Zəncir: mədən, əritmə sobası, pres, sandıq","The chain: miner, smelter, press, chest","Zincir: maden, dökümcü, pres, sandık")}}},
 		{SAY("Sənaye inqilabı","Industrial Revolution","Sanayi Devrimi"),{
 			{"Coal",100,true,SAY("Kömür yatağında mədən qur","Place a miner on the coal bed","Kömür yatağına maden kur")},
-			{"Pump",1,false,SAY("Palçıqlı çökəklikdə su nasosu qur","Place a pump in the muddy hollow","Çamurlu çukura su pompası kur")},
+			{"Pump",1,false,SAY("Palçıqlı çökəklikdə və ya dərənin kənarında su nasosu qur","Place a pump in the muddy hollow or beside the stream","Çamurlu çukura ya da derenin kenarına su pompası kur")},
 			{"CoalGen",1,false,SAY("Kömür generatoruna kömür konveyerlə, su boru ilə gəlir","The coal plant takes coal by belt and water by pipe","Santrale kömür bantla, su boruyla gelir"),"Bio",3},
 			{"Concrete",8,false,SAY("İş masasında daşdan beton hazırla","Make concrete from stone at the workbench","Tezgahta taştan beton yap")},
 			{"Platform",4,false,SAY("Havada düz meydança qur. Təkər: hündürlük","Build a level deck above the ground. Wheel: height","Havada düz zemin kur. Teker: yükseklik")}}},

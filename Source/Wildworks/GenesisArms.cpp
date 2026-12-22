@@ -7,6 +7,7 @@
 // without the editor open. Move it to a Blueprint if designers need to edit it.
 #include "GenesisSession.h"
 #include "WWCharacter.h"
+#include "WWStream.h"
 #include "TwoBoneIK.h"
 #include "Animation/AnimSequence.h"
 #include "Animation/Skeleton.h"
@@ -771,6 +772,7 @@ bool UGenesisSession::BakeLandscape(AActor* Context)
 		FPlatformProcess::Sleep(.1f);
 	}
 	UE_LOG(LogTemp, Warning, TEXT("WW landscape bake: %d pieces left undone"), Left);
+	const auto* Brook = AWWStream::Of(Context);
 	// UE 5.9 reads the ground's height for the grass right in the first quarter of a piece only (2 x 2 subsections): in the
 	// other three the grass stood metres over the ground or under it. So the heights are written from the ground itself.
 	for (TActorIterator<ALandscapeProxy> A(Context->GetWorld()); A; ++A)
@@ -787,8 +789,11 @@ bool UGenesisSession::BakeLandscape(AActor* Context)
 			// the wrong height: grass in the mud and bald dry ground. No grass there, and half the litter.
 			for (const auto& Kind : Grass.WeightOffsets) for (int32 I = 0; I < Side * Side; I++)
 			{
-				const double Low = FMath::Clamp((-Piece->GetComponentTransform().TransformPosition(FVector(0, 0, LandscapeDataAccess::GetLocalHeight(Kept[I]))).Z - 60) / 70, 0., 1.);
+				const FVector There = Piece->GetComponentTransform().TransformPosition(FVector(I % Side, I / Side, LandscapeDataAccess::GetLocalHeight(Kept[I])));
+				const double Low = FMath::Clamp((-There.Z - 60) / 70, 0., 1.);
 				uint8& Much = Grass.HeightWeightData[Kind.Value + I];
+				double Across;
+				if (const int32 Row = Brook ? Brook->Near(There, Across) : INDEX_NONE; Row >= 0 && Across < Brook->Path[Row].W + Brook->Bank(Row, There) * .7) { Much = 0; continue; } // none in the stream, nor on its bare bank
 				Much = uint8(Much * (1 - Low * (Kind.Key == "Litter" ? .5 : 1.)));
 			}
 			Piece->MarkPackageDirty();

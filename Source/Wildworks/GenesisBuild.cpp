@@ -3,6 +3,7 @@
 #include "UObject/UObjectIterator.h"
 #include "WWCharacter.h"
 #include "WWResourceNode.h"
+#include "WWStream.h"
 #include "EngineUtils.h"
 #include "Engine/StaticMeshActor.h"
 #include "Engine/StaticMesh.h"
@@ -301,6 +302,7 @@ void UGenesisSession::LookAt()
 		Placement.Y=FMath::GridSnap(Aim.Y,50.);
 		Placement.Z=Floor?T->Pos.Z:Land(Placement).Z;
 		if(Floor) Support=T->Id;
+		if(const auto* Brook=AWWStream::Of(C);Brook&&!Floor&&Flat&&Brook->By(Placement,30))Valid=false; // nothing is set down in running water; a deck goes over it
 		if(K=="Pump")Valid=Flat&&(Ground?Placement.Z<-120:Wetland(Placement)&&Level(Placement,Yaw,K,26));
 		else if (Flat) Valid&=Level(Placement,Yaw,K,K=="OilRig"?20:13);
 		if (K=="Miner"||K=="OilRig"||K=="Pump") Valid&=Flat; // these reach into the ground: a deck is in the way
@@ -411,7 +413,7 @@ void UGenesisSession::Place()
 		Action=ActionLength=.42f;Pending="Build";
 	}
 	else if(Building=="Pump"&&!Ground&&!Wetland(Placement))
-		Feedback(Tr(TEXT("Nasos yalnız palçıqlı çökəklikdə su tapır.   C   /   su"),TEXT("A pump finds water only in the muddy hollow.   C   /   water"),TEXT("Pompa yalnızca çamurlu çukurda su bulur.   C   /   su")));
+		Feedback(Tr(TEXT("Nasos palçıqlı çökəklikdə və dərənin kənarında su tapır.   C   /   su"),TEXT("A pump finds water in the muddy hollow and beside the stream.   C   /   water"),TEXT("Pompa çamurlu çukurda ve derenin kenarında su bulur.   C   /   su")));
 	else if(Building=="OilRig"&&!Valid&&CanMake(D)&&Deposits.ContainsByPredicate([](const FGXDeposit& B){return B.Item=="Oil";}))
 		Feedback(Tr(TEXT("Neft quyusu neft gölməçəsinin yanında qurulur.   C   /   yataqlar"),TEXT("An oil well goes by the oil seep.   C   /   deposits"),TEXT("Petrol kuyusu petrol sızıntısının yanına kurulur.   C   /   yataklar")));
 	else if(Building=="Miner"&&!Deposits.IsEmpty()&&!DepositAt(Placement))
@@ -478,8 +480,15 @@ bool UGenesisSession::Level(FVector P,float Heading,FName K,float Slack) const
 // touch. Rocks become solid in their true shape, tree trunks get a post. Asked again as more of the map streams in.
 // ponytail: the true-shape collision is built on the spot, which an uncooked build can do; a packaged build needs it
 // cooked into the meshes (or CPU access allowed on them).
+bool UGenesisSession::Wetland(FVector P) const
+{
+	if(Mud.IsEmpty()||Mud.ContainsByPredicate([&](const FVector4& M){return FVector::Dist2D(FVector(M),P)<=M.W;}))return true;
+	const auto* Brook=AWWStream::Of(C);
+	return Brook&&Brook->By(P,480);
+}
 bool UGenesisSession::InWater(const FVector& Feet) const
 {
+ if(const auto* Brook=AWWStream::Of(C);Brook&&Brook->Depth(Feet)>2)return true;
  for(auto Weak:WaterPlanes)
  {
   auto* Plane=Weak.Get();
@@ -514,12 +523,14 @@ void UGenesisSession::MakeSolid()
 		const FString N=M->GetName();
 		const FBoxSphereBounds Box=M->GetBounds();
   if(N.Contains(TEXT("WaterPlane")))WaterPlanes.AddUnique(*T);
-  // Thin decorative instances only. Keep cliffs, terrain and large supports intact.
+  // Thin decorative instances only. Keep cliffs, terrain and large supports intact. Not in Fir Vale: what grows there was
+  // planted for the game, as thick as it should be, and lost six ferns in seven to this.
+  const bool Borrowed=Slot!=TEXT("Genesis_FirVale");
   const bool Canopy=N.Contains(TEXT("Hornbeam"))||N.Contains(TEXT("PalmTree"));
   const bool Understory=M->GetPathName().Contains(TEXT("/3D_Plants/"))&&!N.Contains(TEXT("Moss"))&&Box.BoxExtent.Z<185;
   const bool Brush=Understory||LooseKind(N)=="Leaf"||N.Contains(TEXT("Grass"))||N.Contains(TEXT("Shrub"))||N.Contains(TEXT("Bush"))||N.Contains(TEXT("Ivy"));
   const bool Rubble=N.Contains(TEXT("SmallStones"))||N.Contains(TEXT("MossyRock"))||N.Contains(TEXT("BeachRock"));
-  if(Canopy||Brush||Rubble){
+  if(Borrowed&&(Canopy||Brush||Rubble)){
    TArray<int32> Remove;
    for(int Index=0;Index<T->GetInstanceCount();++Index){
     FTransform X;if(!T->GetInstanceTransform(Index,X,true))continue;

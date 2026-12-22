@@ -3,6 +3,8 @@
 #include "Engine/StaticMeshSocket.h"
 #include "WWInventoryComponent.h"
 #include "WWCharacter.h"
+#include "WWSound.h"
+#include "WWStream.h"
 #include "Engine/StaticMesh.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Components/CapsuleComponent.h"
@@ -68,12 +70,13 @@ void AWWResourceNode::BeginPlay()
 		Hits = FMath::Max(Hits, FMath::Clamp(FMath::RoundToInt32(6.f * FMath::Pow(Girth / 34.f, 1.25f)), 7, 26));
 	HitsLeft = Hits;
 	// Real recordings (BigSoundBank, CC0; Tools/chop_audio.py): an axe on a log, a tree coming down.
-	HitSounds = RequiredTool == EWWTool::Axe ? WWLoadSounds(TEXT("chop_hit"), 12) : WWLoadSounds(TEXT("impact_mining"), 5);
+	HitSounds = RequiredTool == EWWTool::Axe ? WWLoadSounds(TEXT("chop_hit"), 20) : WWLoadSounds(TEXT("impact_mining"), 5);
 	BarkSounds = WWLoadSounds(TEXT("chop_bark"), 4);
-	CrackSounds = WWLoadSounds(TEXT("chop_crack"), 1);
-	BranchSounds = WWLoadSounds(TEXT("chop_branch"), 3);
-	FallSounds = WWLoadSounds(TEXT("chop_thud"), 1);
+	CrackSounds = WWLoadSounds(TEXT("chop_crack"), 4);
+	BranchSounds = WWLoadSounds(TEXT("chop_branch"), 6);
+	FallSounds = WWLoadSounds(TEXT("chop_thud"), 3);
 	LeafSounds = WWLoadSounds(TEXT("nox_brush"), 9);
+	SplashSounds = WWLoadSounds(TEXT("nox_water_jump"), 6);
 	if (bSpent) ShowSpent(); // felled before it began (StayFelled)
 }
 
@@ -120,7 +123,7 @@ bool AWWResourceNode::Hit(UWWInventoryComponent* Harvester, EWWTool Tool, FVecto
 		}
 		if (!Cuts.IsEmpty())
 			UE_LOG(LogTemp, Display, TEXT("GENESIS tree will go %.0f, its deepest cut looks %.0f, %d cuts, %d blows"), FRotator::NormalizeAxis(FallYaw), GetActorTransform().TransformVectorNoScale(FVector(Cuts[Main()].Way.R, Cuts[Main()].Way.G, 0)).Rotation().Yaw, Cuts.Num(), Hits - HitsLeft);
-		if (HitsLeft == 1) { Lean = 1.f; Say(CrackSounds, GetActorLocation() + FVector(0, 0, 150), .45f, 1.25f); } // one blow from going: it hangs and creaks
+		if (HitsLeft == 1) { Lean = 1.f; Say(CrackSounds, GetActorLocation() + FVector(0, 0, 150), .45f, 1.25f, true); } // one blow from going: it hangs and creaks
 	}
 	if (HitsLeft <= 0)
 	{
@@ -132,14 +135,15 @@ bool AWWResourceNode::Hit(UWWInventoryComponent* Harvester, EWWTool Tool, FVecto
 }
 
 // One of a set, never the one heard last, a little higher or lower and louder or softer each time.
-void AWWResourceNode::Say(const TArray<TObjectPtr<USoundBase>>& Set, FVector At, float Volume, float Pitch)
+// It comes from its place and carries as far as such a thing does: bFar for what a whole tree does. On: it stays on that part and moves with it.
+void AWWResourceNode::Say(const TArray<TObjectPtr<USoundBase>>& Set, FVector At, float Volume, float Pitch, bool bFar, USceneComponent* On)
 {
 	if (Set.IsEmpty()) return;
 	static int32 Before = -1;
 	int32 I = FMath::RandHelper(Set.Num());
 	if (Set.Num() > 1 && I == Before) I = (I + 1 + FMath::RandHelper(Set.Num() - 1)) % Set.Num();
 	Before = I;
-	UGameplayStatics::PlaySoundAtLocation(this, Set[I], At, Volume * FMath::FRandRange(.88f, 1.f), Pitch * FMath::FRandRange(.94f, 1.06f));
+	WWSay(this, Set[I], At, bFar ? EWWReach::Tree : EWWReach::Blow, Volume * FMath::FRandRange(.88f, 1.f), Pitch * FMath::FRandRange(.94f, 1.06f), On);
 }
 
 // Dust: soft balls that swell, drift up and thin out by themselves (M_DustPuff, Tools/mud_dust_fx.py), each born now.
@@ -246,11 +250,24 @@ void AWWResourceNode::Tick(float Dt)
 		}
 		const FVector Up = Body->GetUpVector();
 		const FVector Crown = Body->GetComponentLocation() + Up * Body->GetScaledCapsuleHalfHeight() * .5f;
-		if (!bCracked && Up.Z < .64f) { bCracked = true; Say(BranchSounds, Crown, .8f); } // past fifty degrees the branches start to go
+		const float Deep = FMath::GetMappedRangeValueClamped(FVector2f(18.f, 95.f), FVector2f(1.08f, .7f), Body->GetScaledCapsuleRadius()); // a thick tree does all of it lower
+		if (!bCracked && Up.Z < .64f) { bCracked = true; Say(BranchSounds, Crown, .8f, Deep, true, Body); } // past fifty degrees the branches start to go
 		// The landing is read from the trunk itself: well over, its top moving fast, and then suddenly not.
 		const float Speed = Body->GetPhysicsLinearVelocityAtPoint(Crown).Size();
 		if (Landed < 0.f && Up.Z < .5f && TopSpeed > 250.f && Speed < TopSpeed * .6f) Thud();
 		TopSpeed = Speed;
+		// It is heard where it is. The fibres cry out at the hinge as it goes over, and the air is heard in the needles of the
+		// crown, louder the faster it sweeps: a tree that falls away from the ear takes its sound with it.
+		if (Landed < 0.f && Up.Z > .5f && Up.Z < Groan - .07f)
+		{
+			Groan = Up.Z;
+			Say(CrackSounds, Pivot + FVector(0, 0, 30), .5f, Deep * FMath::FRandRange(.8f, 1.3f), true);
+		}
+		if (Landed < 1.2f && Speed > 160.f && (Rush += Speed * Dt) > 260.f)
+		{
+			Rush = 0.f;
+			Say(LeafSounds, Crown + FMath::VRand() * 150.f, FMath::GetMappedRangeValueClamped(FVector2f(160.f, 1700.f), FVector2f(.25f, 1.5f), Speed), Deep * FMath::GetMappedRangeValueClamped(FVector2f(160.f, 1700.f), FVector2f(.7f, 1.05f), Speed), true, Body);
+		}
 		// The last fibres are a hinge: until it is seventy degrees over, the butt stays on the stump and the trunk turns
 		// about it under its own weight, so it comes down where it was sent. Left free from the start, a pole kicks its
 		// foot five metres back, takes another lane than the one picked for it and hangs in a neighbour for half a minute.
@@ -315,8 +332,8 @@ void AWWResourceNode::OnRep_Spent()
 	{
 		Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision); // a falling tree does not block or get chopped
 		Shake = 0.f;
-		Falling = 0.f; Landed = -1.f; bCracked = false;
-		Say(CrackSounds, GetActorLocation() + FVector(0, 0, 200), 1.4f); // the trunk cracks as it starts to go
+		Falling = 0.f; Landed = -1.f; bCracked = false; Rush = 0.f; Groan = 1.f;
+		Say(CrackSounds, GetActorLocation() + FVector(0, 0, 110), 1.4f, FMath::GetMappedRangeValueClamped(FVector2f(18.f, 95.f), FVector2f(1.08f, .7f), float(TrunkRadius * RestScale.X)), true); // the trunk cracks as it starts to go
 		SetActorTickEnabled(true);
 		return;
 	}
@@ -701,9 +718,20 @@ void AWWResourceNode::Thud()
 	const FVector Up = Body->GetUpVector(), Middle = Body->GetComponentLocation();
 	const float Half = Body->GetScaledCapsuleHalfHeight();
 	const FVector Crown = Middle + Up * Half * .5f;
-	Say(FallSounds, Crown, 1.2f, FMath::GetMappedRangeValueClamped(FVector2f(18.f, 95.f), FVector2f(1.05f, .72f), Body->GetScaledCapsuleRadius()));
-	Say(LeafSounds, Crown, 1.3f, .8f);
-	Say(BranchSounds, Crown, .9f, .9f);
+	// The weight is heard where the trunk lies, the needles and the branches out where the crown came down.
+	const float Deep = FMath::GetMappedRangeValueClamped(FVector2f(18.f, 95.f), FVector2f(1.05f, .72f), Body->GetScaledCapsuleRadius());
+	Say(FallSounds, Middle, 1.3f, Deep, true);
+	Say(LeafSounds, Crown, 1.3f, .8f, true);
+	Say(BranchSounds, Crown, .9f, Deep, true);
+	Say(BranchSounds, Middle + Up * Half * .8f, .6f, Deep * 1.2f, true);
+	if (const auto* Brook = AWWStream::Of(this))
+		for (float Far : { -.5f, 0.f, .5f })
+			if (const FVector At = Middle + Up * Far * Half; Brook->Depth(FVector(At.X, At.Y, At.Z - Body->GetScaledCapsuleRadius() - 40.)) > 0.f)
+			{
+				Say(SplashSounds, At, 1.4f, .7f, true);
+				Brook->Splash(this, At, 14, 2.2f);
+				break;
+			}
 	for (float Far : { -.8f, -.5f, -.2f, .1f, .4f, .7f })
 	{
 		const FVector At = Middle + Up * Far * Half + FVector(0, 0, 30);

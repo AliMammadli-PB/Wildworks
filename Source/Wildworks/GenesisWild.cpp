@@ -6,6 +6,7 @@
 #include "WWInventoryComponent.h"
 #include "WWResourceNode.h"
 #include "WWSettings.h"
+#include "WWStream.h"
 #include "Camera/CameraComponent.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/PointLightComponent.h"
@@ -14,6 +15,8 @@
 #include "Engine/StaticMeshActor.h"
 #include "EngineUtils.h"
 #include "Materials/MaterialInstanceDynamic.h"
+#include "Misc/FileHelper.h"
+#include "Misc/Paths.h"
 #include "UObject/UObjectIterator.h"
 #define GX(A,E,T) Tr(TEXT(A),TEXT(E),TEXT(T))
 
@@ -92,9 +95,10 @@ void UGenesisSession::FindWild()
 		if (Name1.StartsWith(TEXT("SM_Fir_"))) Woods.Add(*T);
 		else if (const FString Path=T->GetStaticMesh()->GetPathName();Path.Contains(TEXT("sapling"))||Path.Contains(TEXT("rock_moss"))) Thicket.Add(*T);
 	}
+	const auto* Brook=AWWStream::Of(C);
 	auto Free=[&](FVector P,double Room)
 	{
-		return !Deposits.ContainsByPredicate([&](const FGXDeposit& D){return FVector::Dist2D(D.Pos,P)<D.Radius+Room+600;})
+		return !(Brook&&Brook->By(P,Room+400))&&!Deposits.ContainsByPredicate([&](const FGXDeposit& D){return FVector::Dist2D(D.Pos,P)<D.Radius+Room+600;})
 			&&!S->Outer.ContainsByPredicate([&](const FGXBed& B){return FVector::Dist2D(B.Pos,P)<B.Radius+Room+600;})
 			&&!S->Places.ContainsByPredicate([&](const FGXBed& B){return FVector::Dist2D(B.Pos,P)<B.Radius+Room+600;})
 			&&!S->Units.ContainsByPredicate([&](const FGXUnit& U){return FVector::Dist2D(U.Pos,P)<Room+600;});
@@ -154,6 +158,13 @@ void UGenesisSession::FindWild()
 			const FVector P=Land(B.Pos+FRotator(0,22.5f*I+R.FRandRange(-8.f,8.f),0).Vector()*B.Radius*R.FRandRange(.96f,1.12f));
 			if (P.Z>-1000000) Spawn(Look,P-FVector(0,0,14*Size),Heading)->SetActorScale3D(FVector(Size));
 		}
+	}
+	if (FParse::Param(FCommandLine::Get(),TEXT("gxplaces"))) // dev: every place a save keeps, for Tools/vale_stream.py to go round
+	{
+		FString Out;
+		for (const auto* List:{&S->Beds,&S->Outer,&S->Places}) for (const auto& B:*List) if (B.Radius>0) Out+=FString::Printf(TEXT("%s[%.0f,%.0f,%.0f]"),Out.IsEmpty()?TEXT(""):TEXT(","),B.Pos.X,B.Pos.Y,B.Radius);
+		for (const auto& D:Deposits) Out+=FString::Printf(TEXT("%s[%.0f,%.0f,%.0f]"),Out.IsEmpty()?TEXT(""):TEXT(","),D.Pos.X,D.Pos.Y,D.Radius);
+		FFileHelper::SaveStringToFile(TEXT("[")+Out+TEXT("]"),*(FPaths::ProjectSavedDir()/TEXT("vale_places.json")));
 	}
 	Camps();
 	FRandomStream R(2087);
@@ -258,7 +269,7 @@ AWWAnimal* UGenesisSession::SpawnBeast(FRandomStream& R,double Away)
 		const FVector P=Land(FVector(ValeX+R.FRandRange(-ValeHalf+400,ValeHalf-400),ValeY+R.FRandRange(-ValeHalf+400,ValeHalf-400),0));
 		const float Heading=R.FRandRange(0.f,360.f);
 		const int32 Which=R.RandRange(0,5);
-		if (P.Z<-1000000||FVector::Dist2D(P,C->GetActorLocation())<Away||FVector::Dist2D(P,Origin)<2500) continue;
+		if (P.Z<-1000000||FVector::Dist2D(P,C->GetActorLocation())<Away||FVector::Dist2D(P,Origin)<2500||InWater(P)) continue;
 		const FTransform At(FRotator(0,Heading,0),P);
 		auto* A=C->GetWorld()->SpawnActorDeferred<AWWAnimal>(AWWAnimal::StaticClass(),At,nullptr,nullptr,ESpawnActorCollisionHandlingMethod::AlwaysSpawn);
 		A->Kind=Which<3?EWWAnimal::Rabbit:Which<5?EWWAnimal::Doe:EWWAnimal::Stag;
@@ -310,7 +321,7 @@ void UGenesisSession::Berries()
 		const FVector Wide(ValeX+R.FRandRange(-ValeHalf+300,ValeHalf-300),ValeY+R.FRandRange(-ValeHalf+300,ValeHalf-300),0);
 		const float Heading=R.FRandRange(0.f,360.f);
 		const FVector P=Land(I%3?Wide:Near);
-		if (P.Z>-1000000&&!S->Collected.Contains(From+I)) AddPickup("Berry",P,4,From+I,Heading);
+		if (P.Z>-1000000&&!InWater(P)&&!S->Collected.Contains(From+I)) AddPickup("Berry",P,4,From+I,Heading);
 	}
 }
 

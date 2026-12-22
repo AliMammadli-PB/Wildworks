@@ -18,7 +18,7 @@
 USoundAttenuation* WWReach(EWWReach Reach)
 {
 	struct FWay { float Full, Fade, Dull, Round; bool bBlocked; }; // full strength up to here, silent this much further, the highest note left at the end, no side of its own closer than this, dulled by what stands between
-	static const FWay Ways[] = { { 170.f, 3500.f, 2600.f, 260.f, false }, { 220.f, 14000.f, 1500.f, 90.f, false }, { 900.f, 32000.f, 700.f, 200.f, true }, { 320.f, 5200.f, 1400.f, 420.f, true } };
+	static const FWay Ways[] = { { 170.f, 3500.f, 2600.f, 260.f, false }, { 220.f, 14000.f, 1500.f, 90.f, false }, { 900.f, 32000.f, 700.f, 200.f, true }, { 320.f, 5200.f, 1400.f, 420.f, true }, { 170.f, 3600.f, 1100.f, 200.f, false } };
 	static TStrongObjectPtr<USoundAttenuation> Made[int32(EWWReach::Count)];
 	auto& Mine = Made[int32(Reach)];
 	if (Mine) return Mine.Get();

@@ -124,6 +124,10 @@ touches or was asked to touch. This file states facts found; it is not legal adv
   voice am_michael. Turkish: Piper voice tr_TR-fahrettin-medium (recordings CC0, NabuCasa voice-datasets; fine-tuned from
   Piper's English "lessac" voice). The models themselves are not in the project.
 
+## 0.7.0
+- `Content/Genesis/Stream`: the bed, the water and their materials are our own (`Tools/stream_shape.py`, `Tools/vale_stream.py`), with the pebbles of Poly Haven's `ganges_river_pebbles` (CC0)
+  and our own `Art/genesis/StreamNoise.png` (`Tools/stream_textures.py`). The stones and plants along it are the Poly Haven models already in the project (CC0).
+
 ## 0.6.0
 - Tank, booster pump, fusion reactor, molecular assembler, forest capsule and their icons: our own, `Art/blender/factory.py`.
 - `Art/genesis/tale/Tale*14-18.flac`: our own text, the same free voices as the messages before them.

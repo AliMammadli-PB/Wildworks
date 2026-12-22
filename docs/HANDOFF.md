@@ -94,7 +94,21 @@ Bu faylı yeni Claude sessiyasına ver: "docs/HANDOFF.md oxu və davam et".
   **Əllər ağ görünür** (0.4.2-dəki kimi): 0.6.0-da düzəldilir.
 - **Yoxlanmayıb**: paketdə düşərgə qeydini götürmək, Linux, yeni səslərin qulaqla dinlənməsi, əl ilə başdan-sona oyun.
 
-## 0.6.0: maye axını, köçürmə, seçimli sonluq (feature/0.6.0, hələ yığılmayıb)
+## 0.7.0: səsin fizikası, dərə, DLSS (feature/0.7.0, hələ yığılmayıb)
+- **Səs öz yerindən gəlir** (`WWSound.h/.cpp`): `WWSay(dünya, səs, yer, WWReach, həcm, ton, üstündə olduğu hissə)`. Məsafə ilə zəifləyir, yüksək notları itir, əks-sədası artır
+  və 343 m/s ilə gecikir. Növlər: `Step` 35 m, `Blow` 140 m, `Tree` 320 m, `Water`, `Machine`. `WWRoom` meşənin və dam altının əks-sədasını dəyişir.
+  Yıxılan ağac: liflərin çatırtısı kəsikdə, iynələrin xışıltısı tacla birlikdə gedir, zərbə gövdənin düşdüyü yerdə eşidilir (`WWResourceNode.cpp`, `Tick`, `Thud`).
+  Ayaq səsi ayağın yerindən, sol-sağ növbə ilə (`AWWCharacter::Foot`). Güclü küləkdə yaxın gövdələr cırıldayır (`WeatherTick`).
+  - Yoxlama: `-wwlisten=30,8,ad` qulağın eşitdiyini `Saved/Listen/ad.wav`-a yazır, `python Tools/listen.py` səsin tərəfini, gücünü, tonunu ölçür.
+- **Dərə** (`AWWStream`, `Tools/vale_stream.py`, forması `Tools/stream_shape.py`: Unreal-sız işləyir, `python3 Tools/stream_shape.py`): cənub-şərq təpəsindən pillələrlə enir,
+  start yerinin 35 m yanından keçib qərbə gedir. Bir dəfə qazılır; yenidən qazmaq üçün əvvəl `FirVale.umap` git-dən qaytarılmalıdır. Əvvəl `-gxplaces` ilə yeni oyun
+  (yaddaşdakı yerlərin siyahısı), `Tools/stream_textures.py`, `Tools/fetch_polyhaven.py ganges_river_pebbles`. `-wwlook` yalnız materialları qurur.
+  Su: Single Layer Water, axın toxumanın öz koordinatları ilə gedir (hər yerdə öz sürəti), köpük, yağış halqaları (`Rain`). Suda sürət azalır (`Wade`), addım səsi və sıçrantı var,
+  nasos dərənin kənarında da işləyir (`Wetland`), C pusulasında «Dərə» görünür. Sınaq: `-gxcamptest` ("the stream runs in its bed").
+- **DLSS**: RTX kartda ilk açılışda «Quality» özü seçilir (`DefaultsVersion` 6). Logda "WW picture: …" plaginin olub-olmadığını yazır.
+- **Bitkilər**: `MakeSolid` Fir Vale-də qıjı, kol və otun 85 %-ni silirdi (Electric Dreams xəritəsi üçün yazılmışdı); indi yalnız o biri xəritədə silir. FPS yenidən ölçülməlidir.
+
+## 0.6.0: maye axını, köçürmə, seçimli sonluq (feature/0.6.0)
 - **0.4.2 videosundakı 7 qeyd** (22 dekabr) bu versiyada düzəlib:
   - Ağ əllər: `HandLight` (GenesisFactory.cpp) əllərdə günəşdən dörd dəfə güclü idi, indi təxminən yarım lüks. `-gxhandlight=0` söndürür.
   - Ayarlarda düymə: menyu oyunu dayandırır, `Tick` işləmir; dinləmə indi `Listen()`-dədir, ekran çəkiləndə. Sınaq: `-gxkeytest` ("GENESIS KEYS PASS").

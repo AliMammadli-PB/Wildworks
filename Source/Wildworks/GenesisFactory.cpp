@@ -6,6 +6,7 @@
 #include "WWInventoryComponent.h"
 #include "WWResourceNode.h"
 #include "WWSettings.h"
+#include "WWSound.h"
 #include "Camera/CameraComponent.h"
 #include "Components/AudioComponent.h"
 #include "Components/PointLightComponent.h"
@@ -214,13 +215,7 @@ void UGenesisSession::Hum(float Dt)
 	List.Sort(Nearer);Belts.Sort(Nearer);
 	List.SetNum(FMath::Min(List.Num(),13));Belts.SetNum(FMath::Min(Belts.Num(),3));
 	List.Append(Belts);
-	if (!Earshot)
-	{
-		Earshot=NewObject<USoundAttenuation>(this);
-		Earshot->Attenuation.AttenuationShapeExtents=FVector(160);
-		Earshot->Attenuation.FalloffDistance=2300;
-		Earshot->Attenuation.DistanceAlgorithm=EAttenuationDistanceModel::NaturalSound;
-	}
+	if (!Earshot) Earshot=WWReach(EWWReach::Machine);
 	for (int32 I=0;I<Voices.Num();I++)
 	{
 		if (!VoiceOf[I]) continue;

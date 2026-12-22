@@ -14,6 +14,7 @@ enum class EWWReach : uint8
 	Blow,  // an axe on a trunk, a pick on rock: heard through the wood for 140 m
 	Tree,  // a trunk that breaks and comes down: 320 m
 	Water, // a stream: one ear on it at five metres, a whisper at fifty
+	Machine, // a machine at work: its place in a hall by ear, a hum over the hill
 	Count
 };
 

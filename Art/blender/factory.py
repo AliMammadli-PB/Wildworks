@@ -251,7 +251,8 @@ def f(): # on a wall; it looks along X
         for s in (-1, 1): C(6.3, y + s * 2.2, 0, .8, .5, 'black', 'x', 10)
     P([(2, 0, 11), (2, 0, 26)], 1.2, 'rubber', 0)
 @piece('Plug', 512)
-def f(): # on every machine: the box its wire goes into, and a lamp over it. Looks along X
+def f(): # by every machine: the box its wire goes into, on a post of its own, and a lamp over it. Looks along X
+    B(0, 0, -72, 5, 5, 126, 'grey', .5); B(0, 0, -110.5, 15, 15, 3, 'grey', .5) # the post goes on under the ground, for a slope
     B(2, 0, 0, 7, 17, 20, 'grey', 1); C(7, 0, -2, 5, 5, 'black', 'x', 20); R(9.4, 0, -2, 4.4, .7, 'steel', 'x')
     C(6.4, 0, 14, 2.9, 2.4, 'steel', 'x', 16)
     ball = tube((8.2, 0, 14), 2.4, 2.4, lamp, 16, 1.4, (0, pi / 2, 0))
@@ -323,7 +324,10 @@ def f():
     C(44, 0, 44, 22, 38, 'grey', 'x', 36, bev=1.6); P([(20, 24, 96), (44, 24, 96), (44, 18, 60)], 4.6, 'steel', 9); gauge(-34, -34, 92, 'y', -1)
 @piece('CoalGen', 2048)
 def f(): # a locomotive boiler on a base: coal in at the front, water by the side gate, steam to a turbine
-    skid(134, 190, 12); C(-6, -8, 78, 38, 112, 'dark', 'x', 48, bev=2)
+    skid(134, 190, 12)
+    for x in (-38, 0, 38): B(x, 0, 6, 9, 174, 11, 'dark', .8)
+    for x in (-38, 38): B(x, -8, 31, 9, 56, 40, 'dark', 1) # the saddles it lies in
+    C(-6, -8, 78, 38, 112, 'dark', 'x', 48, bev=2)
     for x in (-58, -30, 0, 30, 48): R(x, -8, 78, 38.4, 1.4, 'steel', 'x')
     C(-63, -8, 78, 34, 5, 'dark', 'x', 40, bev=1); bolts(-66, -8, 78, 30, 14)
     mouth(-1, 0, 'dark'); C(-34, -8, 132, 12, 44, 'dark', bev=1); C(-34, -8, 170, 8.5, 90, 'rusty', bev=.8); C(-34, -8, 214, 11, 6, 'rusty', top=9)
@@ -331,7 +335,7 @@ def f(): # a locomotive boiler on a base: coal in at the front, water by the sid
     C(14, 58, 58, 28, 56, 'green', 'x', 44, bev=2); C(50, 58, 58, 20, 26, 'grey', 'x', 36, bev=1.4); C(-20, 58, 58, 14, 14, 'steel', 'x', 30)
     for x in (-4, 32): R(x, 58, 58, 28.4, 1.4, 'steel', 'x')
     B(14, 58, 22, 70, 40, 20, 'dark', 1.4); spout(-1, 64); P([(-50, 64, 62), (-44, 64, 62), (-44, 34, 62), (-30, 26, 62)], 6, 'steel', 10)
-    gauge(20, -47, 92, 'y', -1); P([(-50, -44, 40), (40, -44, 40)], 2, 'copper', 0); C(-20, -47, 40, 6, 1.6, 'red', 'y', 20)
+    gauge(20, -47, 92, 'y', -1); P([(-50, -34, 64), (-50, -51, 64), (-50, -51, 40), (40, -51, 40), (40, -51, 64), (40, -34, 64)], 2, 'copper', 5); C(-20, -54, 40, 6, 1.6, 'red', 'y', 20)
 
 # ---- machines
 @piece('Miner', 2048)

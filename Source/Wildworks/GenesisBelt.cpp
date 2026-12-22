@@ -16,9 +16,12 @@ static bool GXDeck(FName K){return K=="Platform"||K=="Ramp";}
 // ---- ports
 FVector UGenesisSession::Socket(const FGXUnit& U) const
 {
+	const FRotator Face(0,U.Yaw,0);
+	if (U.Kind=="Lamp") return U.Pos+Face.RotateVector(FVector(10,0,131)); // the iron box on its post
+	if (U.Kind=="Splitter"||U.Kind=="Merger") return U.Pos+Face.RotateVector(FVector(-50,57,82)); // on a corner: belts pass at the sides
 	const double Z=U.Kind=="Pole"?252:U.Kind=="Tower"?905:U.Kind=="Socket"?0:U.Kind=="Switch"?118:112;
 	const double Y=UGenesisSave::Grid(U.Kind)&&U.Kind!="Battery"?0:67; // poles hold a wire at the top; a machine has its socket on its left side
-	return U.Pos+FRotator(0,U.Yaw,0).RotateVector(FVector(U.Kind=="Socket"?7:0,Y,Z));
+	return U.Pos+Face.RotateVector(FVector(U.Kind=="Socket"?7:0,Y,Z));
 }
 // Where a belt or pipe leaves (Out) or enters U, and Way: the direction things move there. A splitter gives to three
 // sides, a merger takes from three; a machine that takes several parts takes them side by side.

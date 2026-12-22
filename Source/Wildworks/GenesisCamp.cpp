@@ -161,7 +161,8 @@ void UGenesisSession::CampTick(float Dt)
 	if(!TestWeather&&S->Milestones.Contains("Genesis")){const int32 Spell=int32(S->Time/112);Weather=Spell%5==2&&Spell%15!=2?0:-1;}
 #if !UE_BUILD_SHIPPING
 	if(static bool bTested=false;!bTested&&NoSave&&FParse::Param(FCommandLine::Get(),TEXT("gxcamptest"))){bTested=true;CampTest();}
-	// dev: -gxcampview=N sets a scene for -wwshot: 1 the camp things in front of the player, 2 the oil seep, 3 the running observatory.
+	// dev: -gxcampview=N sets a scene for -wwshot: 1 the camp things in front of the player, 2 the oil seep, 3 the running observatory,
+	// 4 a line from ore to plates, 5 a deck with its ramp and a lifted belt, 6 pumps, pipes and plants, 7 the other machines, 8 a house and the grid.
 	if(static int32 View=[]{int32 V=0;FParse::Value(FCommandLine::Get(),TEXT("gxcampview="),V);return V;}();View&&NoSave)
 	{
 		auto Stand=[&](FVector At,FVector To){At=Land(At);C->SetActorLocation(At+FVector(0,0,105));if(auto* PC=C->GetController())PC->SetControlRotation((To-At-FVector(0,0,165)).Rotation());};
@@ -175,6 +176,64 @@ void UGenesisSession::CampTick(float Dt)
 		}
 		if(View==2)Stand(S->Oil+FVector(-420,0,0),S->Oil);
 		if(View==3&&Station.IsValid()){Awaken(true);Stand(Station->GetActorLocation()+FVector(-1100,250,0),Station->GetActorLocation()+FVector(0,0,520));}
+		if(View>3)
+		{
+			const int32 N=S->Units.Num();
+			auto Put=[&](const char* K,double X,double Y,double Up=0,float Turn=0){const FVector P=Land(Here+FVector(X,Y,0));AddUnit(K,FVector(P.X,P.Y,P.Z+Up),Turn);return S->Units.Last().Id;};
+			auto Tie=[&](int32 A,int32 B,const char* K="Wire"){AddLink(A,B,K);};
+			auto Give=[&](int32 Id,const char* K,int32 Count){S->Units[S->Index[Id]].Input.Add({K,Count});};
+			FVector Eye(700,-1000,0),To(700,0,60);
+			if(View==4)
+			{
+				const int32 Gen=Put("Bio",-350,300),Pole=Put("Pole",450,260),Mine=Put("Miner",0,0),Melt=Put("Smelter",470,0),Press=Put("Press",940,0),Box=Put("Chest",1410,0);
+				S->Units[S->Index[Mine]].Ore="IronOre";Give(Gen,"Wood",30);
+				Tie(Gen,Pole);Tie(Pole,Mine);Tie(Pole,Melt);Tie(Pole,Press);Tie(Mine,Melt,"Belt");Tie(Melt,Press,"Belt");Tie(Press,Box,"Belt");
+			}
+			if(View==5)
+			{
+				const double Deck=Land(Here+FVector(1700,0,0)).Z-Land(Here).Z+456;
+				const int32 Wind=Put("Windmill",-500,900),Pole=Put("Pole",-100,500),Mine=Put("Miner",300,700);
+				Put("Ramp",900,0,56);AddUnit("Platform",S->Units.Last().Pos+FVector(800,0,400),0);AddUnit("Platform",S->Units.Last().Pos+FVector(0,800,0),0);
+				AddUnit("Chest",S->Units.Last().Pos+FVector(-150,-150,0),0);
+				const int32 Box=S->Units.Last().Id;S->Units[S->Index[Mine]].Ore="CopperOre";
+				Tie(Wind,Pole);Tie(Pole,Mine);Tie(Mine,Box,"Belt");
+				Eye=FVector(300,-1300,0);To=FVector(1300,300,Deck*.6);
+			}
+			if(View==6)
+			{
+				const int32 Pump=Put("Pump",0,0),Coal=Put("CoalGen",600,0),Well=Put("OilRig",0,600),Still=Put("Refinery",600,600),Fuel=Put("FuelGen",1200,600),Pole=Put("Pole",300,330),Wind=Put("Windmill",1500,1500);
+				Give(Coal,"Coal",30);Give(Coal,"Water",8);Give(Fuel,"Fuel",8);
+				Tie(Coal,Pole);Tie(Pole,Pump);Tie(Pole,Well);Tie(Pole,Still);Tie(Wind,Fuel);Tie(Pump,Coal,"Pipe");Tie(Well,Still,"Pipe");Tie(Still,Fuel,"Pipe");
+				Eye=FVector(500,-900,0);To=FVector(600,300,80);
+			}
+			if(View==7)
+			{
+				const char* Kinds[]={"Assembler","Server","Splitter","Merger","Kiln","Battery","Switch","Bench"};
+				for(int32 I=0;I<8;I++)Put(Kinds[I],(I%4)*400,(I/4)*450);
+				Eye=FVector(600,-800,0);To=FVector(600,200,60);
+			}
+			if(View==8)
+			{
+				const FVector At=Land(Here+FVector(500,0,0))+FVector(0,0,30);
+				AddUnit("Base",At,0);
+				AddUnit("Door",At+FVector(-150,0,0),0);AddUnit("Window",At+FVector(0,-150,0),90);AddUnit("Wall",At+FVector(150,0,0),0);AddUnit("Wall",At+FVector(0,150,0),90);
+				const int32 T0=Put("Tower",1300,-200),T1=Put("Tower",1500,2200),Pole=Put("Pole",900,-300),Wind=Put("Windmill",1900,500),Lamp=Put("Lamp",250,-420);
+				Tie(Wind,T0);Tie(T0,T1);Tie(T0,Pole);Tie(Pole,Lamp);
+				Eye=FVector(-300,-800,0);To=FVector(700,0,180);
+			}
+			for(int32 I=0;I<450;I++)S->Simulate(.1f);
+			for(int32 I=N;I<S->Units.Num();I++)UE_LOG(LogTemp,Display,TEXT("GENESIS VIEW %s live %d, in %d kinds, out %d kinds"),*S->Units[I].Kind.ToString(),S->Units[I].Live,S->Units[I].Input.Num(),S->Units[I].Output.Num());
+			for(const auto& L:S->Links)UE_LOG(LogTemp,Display,TEXT("GENESIS VIEW %s %.0f cm carries %d"),*L.Kind.ToString(),L.Length,L.Load.Num());
+			// -gxviewfrom=x,y,z,tox,toy,toz: another place to look from, in cm from where the scene was laid out; z over the eyes.
+			FString From;TArray<FString> V;
+			double Lift=0;
+			if(FParse::Value(FCommandLine::Get(),TEXT("gxviewfrom="),From,false)&&From.ParseIntoArray(V,TEXT(","))==6)
+			{Eye=FVector(FCString::Atod(*V[0]),FCString::Atod(*V[1]),0);Lift=FCString::Atod(*V[2]);To=FVector(FCString::Atod(*V[3]),FCString::Atod(*V[4]),FCString::Atod(*V[5]));}
+			const FVector Foot=Land(Here+Eye),Aim3=Land(Here+To)+FVector(0,0,To.Z);
+			if(Lift>0)C->GetCharacterMovement()->DisableMovement(); // held up there for the picture
+			C->SetActorLocation(Foot+FVector(0,0,105+Lift));
+			if(auto* PC=C->GetController())PC->SetControlRotation((Aim3-Foot-FVector(0,0,165+Lift)).Rotation());
+		}
 		S->Held=NAME_None;View=0;
 	}
 #endif

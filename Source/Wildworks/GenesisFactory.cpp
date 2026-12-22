@@ -26,7 +26,7 @@ void UGenesisSession::Tally()
 	S->Flow.Reset();
 	if (FlowPast.Num()>12) FlowPast.RemoveAt(0);
 }
-namespace {constexpr float GXLedgerW=1560,GXLedgerH=884,GXTaleTop=520,GXTaleRow=24;}
+namespace {constexpr float GXLedgerW=1560,GXLedgerH=884,GXTaleTop=520,GXTaleRow=24,GXGiftTop=64,GXGiftRow=36;}
 void UGenesisSession::DrawLedger(AWWHUD& H,float W,float K)
 {
 	using namespace GXC;
@@ -92,6 +92,17 @@ void UGenesisSession::DrawLedger(AWWHUD& H,float W,float K)
 	// ---- side goals, or the orders once the road has ended
 	Box(Mid-20,T+24,1,GXLedgerH-48,Line);
 	float Y=T+34;
+	if (const int32 Gift=S->OpenGift();Gift>=0)
+	{
+		H.Text(GX("Dövrün hədiyyəsi: birini seç","A gift of the age: choose one","Çağın hediyesi: birini seç"),Mid,Y,Copper,.96f);
+		for (int32 Way=0;Way<2;Way++)
+		{
+			const auto& Line1=GiftText(Gift,Way);const float At=T+GXGiftTop+GXGiftRow*Way;
+			Box(Mid,At,570,GXGiftRow-4,Hot);Box(Mid,At,3,GXGiftRow-4,Copper);
+			H.Text(FString::Printf(TEXT("%d     "),Way+1)+Tr(Line1[0],Line1[1],Line1[2]),Mid+16,At+7,Text,.9f);
+		}
+		Y+=GXGiftRow*2+40;
+	}
 	if (S->Milestones.Contains("Genesis"))
 	{
 		H.Text(FString::Printf(TEXT("%s      %s   +%.0f %%"),*GX("Sifarişlər","Orders","Siparişler"),*GX("Maşınlar","Machines","Makineler"),100*(S->Boost()-1)),Mid,Y,Copper,.96f);
@@ -137,6 +148,7 @@ void UGenesisSession::LedgerClick(float X,float Y,float W)
 {
 	const float L=(W-GXLedgerW)/2,T=(1080-GXLedgerH)/2;
 	if (X<L||X>L+GXLedgerW||Y<T||Y>T+GXLedgerH) {Command(22);return;}
+	if (S->OpenGift()>=0&&X>L+960&&X<L+1530&&Y>=T+GXGiftTop&&Y<T+GXGiftTop+2*GXGiftRow) {TakeGift(int32((Y-T-GXGiftTop)/GXGiftRow));return;}
 	const int32 I=FMath::FloorToInt32((Y-T-GXTaleTop)/GXTaleRow);
 	if (X>L+960&&X<L+1530&&I>=0&&I<RadioTales) Speak(I+(X>L+1246?RadioTales:0));
 }

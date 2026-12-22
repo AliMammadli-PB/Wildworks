@@ -251,7 +251,7 @@ void UGenesisSave::Simulate(float Step)
 {
 	using namespace WWStacks;
 	for (auto& G:Grids) G={};
-	const float Breeze=Wind(),Skill=Boost(),Less=Thrift();
+	const float Less=Thrift(),Lasts=Gift(2)==2?1/.75f:1; // how much further a unit of fuel goes
 	for (int32 I:Machines)
 	{
 		auto& U=Units[I];
@@ -260,7 +260,7 @@ void UGenesisSave::Simulate(float Step)
 		G.Tripped|=U.Tripped;
 		if (U.Kind=="Battery") {G.Stored+=U.Fuel; G.Room+=BatterySize-U.Fuel; ++G.Cells;}
 		if (KW<0) G.Demand-=KW*U.Rate()*Less;
-		if (U.Kind=="Windmill") G.Supply+=KW*Breeze*U.Calm;
+		if (U.Kind=="Windmill") G.Supply+=KW*Gale(U);
 		else if (KW>0 && (U.Fuel>=KW*Step || Charge(U)>0)) {G.Supply+=KW;G.Firm+=KW;}
 	}
 	for (auto& L:Links)
@@ -290,7 +290,7 @@ void UGenesisSave::Simulate(float Step)
 		{
 			if (U.Fuel<D.Power*Step && Charge(U)<=0) { U.Live=false; continue; }
 			const float Draw=Step*D.Power*FMath::Min(1.f,(G.Demand+(G.Room>0?FMath::Min(G.Cells*BatteryRate,FMath::Max(0.f,-Lack)):0.f))/G.Supply);
-			if (U.Fuel<Draw) U.Fuel+=Charge(U,&Flow);
+			if (U.Fuel<Draw) U.Fuel+=Lasts*Charge(U,&Flow);
 			U.Fuel-=Draw; U.Busy=Draw>0;
 			continue;
 		}
@@ -308,7 +308,7 @@ void UGenesisSave::Simulate(float Step)
 		}
 		const float Length=R&&R->Time>0?R->Time:D.Seconds;
 		U.Busy=!Pass;
-		U.Progress+=Step*U.Rate()*Skill*U.Rich;
+		U.Progress+=Step*Pace(U)*U.Rich;
 		if (U.Progress+0.00001f<Length) continue;
 		U.Progress=FMath::Max(0.f,U.Progress-Length);
 		const FName Result=Pass?Turn->Item:Product(U);
@@ -505,6 +505,29 @@ void UGenesisSave::Test()
 			Coal->Validate();Coal->Connect();
 			for(int I=0;I<200;I++)Coal->Simulate(.1);
 			Expect(Coal->Units[2].Live,TEXT("water finds room beside the coal"));
+		}
+		{
+			// The gifts of the ages, each by the number it changes: a miner, an assembler and a full generator for 20 s, a turbine by itself.
+			auto Run=[&](int Which,int Way)
+			{
+				auto* Try=NewObject<UGenesisSave>();
+				Try->Catalog=Catalog; Try->Era=LastEra; Try->Gifts.SetNumZeroed(4);
+				if(Way)Try->Gifts[Which]=Way;
+				for(const char* K:{"FuelGen","Miner","Assembler","Windmill"}){auto& U=Try->Units.AddDefaulted_GetRef();U.Kind=FName(K);U.Id=Try->NextId++;U.Pos=FVector(U.Id*3000.,0,0);}
+				Try->Units[0].Input={{"Fuel",9}};Try->Units[2].Recipe="Gear";Try->Units[2].Input={{"Plate",60}};
+				Tie(Try,0,1);Tie(Try,0,2);
+				Try->Validate();Try->Connect();
+				for(int I=0;I<202;I++)Try->Simulate(.1);
+				return Try;
+			};
+			auto* Plain=Run(0,0);
+			auto Wins=[&](UGenesisSave* A,int I,float By){return FMath::Abs(WWStacks::Count(A->Units[I].Output,A->Product(A->Units[I]))-By*WWStacks::Count(Plain->Units[I].Output,Plain->Product(Plain->Units[I])))<1.01f&&WWStacks::Count(A->Units[I].Output,A->Product(A->Units[I]))>WWStacks::Count(Plain->Units[I].Output,Plain->Product(Plain->Units[I]));};
+			Expect(Plain->OpenGift()==0&&Run(0,1)->OpenGift()==1,TEXT("a gift waits until it is taken"));
+			Expect(Wins(Run(1,1),1,1.2f)&&!Wins(Run(1,1),2,1.2f),TEXT("miners a fifth faster"));
+			Expect(FMath::Abs(Run(1,2)->Units[3].Supply/Plain->Units[3].Supply-1.25f)<.01f,TEXT("turbines a quarter stronger"));
+			Expect(FMath::Abs(Run(2,1)->Units[0].Demand/Plain->Units[0].Demand-.85f)<.01f,TEXT("machines draw less"));
+			Expect(FMath::Abs(Run(2,2)->Units[0].Fuel-Plain->Units[0].Fuel-1450/3.f)<5,TEXT("generators burn a quarter less"));
+			Expect(Wins(Run(3,1),2,1.2f)&&!Wins(Run(3,1),1,1.2f),TEXT("assemblers a fifth faster"));
 		}
 		for(int Plants:{5,8})
 		{

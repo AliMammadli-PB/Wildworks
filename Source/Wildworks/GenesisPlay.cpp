@@ -205,10 +205,12 @@ void UGenesisSession::Bite(const FHitResult& H,FVector Way,float Progress)
 		Halt=T.Stop; Bitten=0; // the wrong tool glances off; it does not pass through
 		return;
 	}
-	S->Did(A->Item,A->YieldPerHit);
+	const int32 More=S->Gift(0)==2?(A->YieldPerHit+(SwingId&1))/2:0; // half as much again: every other blow where one gives one
+	C->Inventory->Add(A->Item,More);
+	S->Did(A->Item,A->YieldPerHit+More);
 	C->Jolt(T.Jolt);
 	Halt=T.Stop; Pull=T.Pull;Contact=A; Bitten=0; // the tool stops dead in the wood, then comes out against it
-	Feedback(FString::Printf(TEXT("+%d   %s"),A->YieldPerHit,*Name(A->Item)));
+	Feedback(FString::Printf(TEXT("+%d   %s"),A->YieldPerHit+More,*Name(A->Item)));
 	if(FParse::Param(FCommandLine::Get(),TEXT("gxgripqa")))UE_LOG(LogTemp,Display,TEXT("Grip QA %s remaining %d spent %d"),*A->Item.ToString(),A->HitsRemaining(),int(A->bSpent));
 	if(A->RequiredTool==EWWTool::Axe)
 	{
@@ -228,7 +230,7 @@ void UGenesisSession::Bite(const FHitResult& H,FVector Way,float Progress)
 		{
 			const int32 Big=FMath::Max(1,A->Hits/6); // an old giant has a crown to match
 			C->Inventory->Add("Branch",2*Big);C->Inventory->Add("Leaf",3*Big);C->Inventory->Add("Fiber",2*Big);
-			Feedback(FString::Printf(TEXT("+%d   %s      +%d   %s      +%d   %s"),A->YieldPerHit,*Name(A->Item),2*Big,*Name("Branch"),3*Big,*Name("Leaf")));
+			Feedback(FString::Printf(TEXT("+%d   %s      +%d   %s      +%d   %s"),A->YieldPerHit+More,*Name(A->Item),2*Big,*Name("Branch"),3*Big,*Name("Leaf")));
 		}
 	}
 	if(A->RequiredTool==EWWTool::Axe)Notch(A,H.ImpactPoint,H.ImpactNormal);
@@ -282,7 +284,7 @@ void UGenesisSession::DropItem()
 void UGenesisSession::Option(int32 N)
 {
 	if (!bReady||Intro>0||Sleep>0||Title||C->bMenu||Action>0)return;
-	if(bLedger){Speak(N);return;}
+	if(bLedger){if(N<2&&S->OpenGift()>=0)TakeGift(N);else Speak(N);return;}
 	if(bAsk){if(N<2)Choose(N);return;}
 	if(IsModal())
 	{

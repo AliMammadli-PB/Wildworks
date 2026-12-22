@@ -148,7 +148,8 @@ void UGenesisSession::DrawGoals(AWWHUD& H,float W,float K)
 	const auto* Now=NextGoal();
 	const auto* Beside=NextSide();
 	const bool Ended=S->Milestones.Contains("Genesis");
-	const float Tall=48+34*(Ended?3:E.Goals.Num())+(Now||Ended?66:40)+(Beside?32:0);
+	const bool Gift=S->OpenGift()>=0; // it stands in the side goal's line until it is taken
+	const float Tall=48+34*(Ended?3:E.Goals.Num())+(Now||Ended?66:40)+(Beside||Gift?32:0);
 	Box(X,36,530,Tall,Ink);Box(X,36,530,36,Soft);
 	H.Text(FString::Printf(TEXT("%d / %d   %s"),S->Era+1,UGenesisSave::LastEra+1,*Tr(E.Az,E.En,E.Turk)),X+16,42,Copper,.96f);
 	H.Text(FString::Printf(TEXT("%02d:%02d"),int(HourNow),int(HourNow*60)%60),X+445,40,Text,1.04f);
@@ -181,11 +182,12 @@ void UGenesisSession::DrawGoals(AWWHUD& H,float W,float K)
 	if (Cut>58) {Cut=58;while (Cut>20&&Way[Cut]!=' ') Cut--;}
 	H.Text(Way.Left(Cut),X+16,Y+10,Text,.84f);
 	if (Cut<Way.Len()) H.Text(Way.Mid(Cut+1),X+16,Y+32,Text,.84f);
-	if (Beside)
+	if (Beside||Gift)
 	{
 		const float At=36+Tall-32;
-		Box(X,At,530,32,Soft);
+		Box(X,At,530,32,Gift?Hot:Soft);
 		H.Text(WWKeyName(WWKey("Ledger")),X+12,At+7,Copper,.84f);
+		if (Gift) {H.Text(GX("Dövrün hədiyyəsi: ikisindən birini seç","A gift of the age: choose one of two","Çağın hediyesi: ikisinden birini seç"),X+36,At+7,Text,.84f);return;}
 		H.Text(Tr(Beside->Az,Beside->En,Beside->Turk).Left(50),X+36,At+7,Muted,.82f);
 		H.Text(FString::Printf(TEXT("%d / %d"),Reached(*Beside),Beside->Count),X+450,At+7,Muted,.82f);
 	}
@@ -332,6 +334,16 @@ void UGenesisSession::EraTest()
 			for (auto& P:Aside) S->Units[P.Key].Input=P.Value;
 			S->Units[Box].Input.Reset();S->Did("Chest");Unit=Box;Remove();
 			C->Inventory->SetStacks(Pack);StoresAt=0;
+		}
+		{
+			// The gifts wait in the factory window, one after the other, and the keys 1 and 2 take them.
+			const auto Taken=S->Gifts;const bool Window=bLedger;S->Gifts.Reset();
+			const int32 Room=PackRoom();
+			bLedger=true;Option(1);Expect(S->Gift(0)==2&&PackRoom()==Room&&S->OpenGift()==1,TEXT("the second gift of the Copper Age"));
+			S->Gifts[0]=0;Option(0);Expect(S->Gift(0)==1&&PackRoom()==Room+75,TEXT("or the first: a wider pack"));
+			Option(0);Option(0);Option(1);Expect(S->OpenGift()==-1&&S->Gift(3)==2,TEXT("and then none is left"));
+			S->Gifts=Taken;bLedger=Window;StoresAt=0;Voice=0;Speech=-1;if (Radio) Radio->Stop();
+			Expect(S->Signals(4)&&S->SignalFrom[0]==2,TEXT("signals open by era"));
 		}
 		const int32 Links=S->Links.Num();
 		{const FName Kept=Building;const int32 KeptStart=StartId;const bool Built=C->bBuild;

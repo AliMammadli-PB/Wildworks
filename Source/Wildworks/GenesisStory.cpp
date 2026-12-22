@@ -14,7 +14,7 @@
 // ---- the pack
 int32 UGenesisSession::PackRoom() const
 {
-	int32 N=200+50*S->Era;
+	int32 N=200+50*S->Era+(S->Gift(0)==1?75:0);
 	for (const auto& Side:SideGoals()) N+=Reached(Side.Goal)>=Side.Goal.Count?25:0;
 	return N;
 }
@@ -130,6 +130,32 @@ void UGenesisSession::Tales(float Dt)
 	if ((TaleWait+=Dt)<5) return;
 	TaleWait=0;S->Heard++;
 	Speak(S->Heard-1);
+	for (int32 N=0;N<S->Places.Num();N++)
+		if (S->Places[N].Radius>0&&!S->Found.Contains(N)&&S->SignalFrom[N]==S->Heard-1)
+		{
+			Feedback(GX("Yeni siqnal var, yerini pusula göstərir:   ","A new signal, the compass shows where:   ","Yeni bir sinyal var, yerini pusula gösterir:   ")+WWKeyName(WWKey("Page")));ToastTime=9;
+			break;
+		}
+}
+// ---- the gifts of four ages: one of two, taken in the factory window
+const TCHAR* const (&UGenesisSession::GiftText(int32 I,int32 Way))[3]
+{
+	static const TCHAR* const Text[4][2][3]={
+		{{SAY("Çantaya 75 əşya çox sığır","The pack holds 75 more","Çantaya 75 eşya fazla sığar")},{SAY("Balta və külüng 50 % çox verir","Axe and pick give 50 % more","Balta ve kazma %50 fazla verir")}},
+		{{SAY("Mədənlər 20 % sürətli işləyir","Miners work 20 % faster","Madenler %20 hızlı çalışır")},{SAY("Külək generatorları 25 % çox güc verir","Wind turbines give 25 % more power","Rüzgâr türbinleri %25 fazla güç verir")}},
+		{{SAY("Maşınlar 15 % az elektrik işlədir","Machines draw 15 % less power","Makineler %15 az elektrik harcar")},{SAY("Generatorlar 25 % az yandırır","Generators burn 25 % less","Jeneratörler %25 az yakıt yakar")}},
+		{{SAY("Yığım maşınları 20 % sürətli işləyir","Assemblers work 20 % faster","Montaj makineleri %20 hızlı çalışır")},{SAY("Tikinti 60 m uzaqdakı sandıqlardan da götürür","Building takes from chests up to 60 m away","İnşaat 60 m uzaktaki sandıklardan da alır")}}};
+	return Text[I][Way];
+}
+void UGenesisSession::TakeGift(int32 Way)
+{
+	const int32 I=S->OpenGift();
+	if (I<0||Way<0||Way>1) return;
+	S->Gifts.SetNumZeroed(4);S->Gifts[I]=Way+1;
+	StoresAt=0;
+	const auto& Line=GiftText(I,Way);
+	Feedback(Tr(Line[0],Line[1],Line[2]));C->Sound(C->UiSelect,.9f);
+	Save();
 }
 #undef SAY
 #undef GX

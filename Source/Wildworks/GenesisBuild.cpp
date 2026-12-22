@@ -75,9 +75,10 @@ const TArray<int32>& UGenesisSession::NearChests() const
 	if (StoresAt==GFrameCounter) return Stores;
 	StoresAt=GFrameCounter;
 	const FVector Here=C->GetActorLocation();
+	const double Reach=ChestReach*(S->Gift(3)==2?2:1);
 	TArray<TPair<double,int32>> Found;
 	for (const auto& U:S->Units)
-		if (const double Far=FVector::DistSquared(U.Pos,Here);U.Kind=="Chest"&&Far<double(ChestReach)*ChestReach) Found.Emplace(Far,U.Id);
+		if (const double Far=FVector::DistSquared(U.Pos,Here);U.Kind=="Chest"&&Far<Reach*Reach) Found.Emplace(Far,U.Id);
 	Found.Sort([](const TPair<double,int32>& A,const TPair<double,int32>& B){return A.Key<B.Key;});
 	Stores.Reset();
 	for (const auto& F:Found) Stores.Add(F.Value);

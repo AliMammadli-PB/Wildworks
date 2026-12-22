@@ -327,6 +327,8 @@ public:
 	// The radio: one message for each era and one after the end.
 	struct FGXTale{const TCHAR* Name[3];const TCHAR* Line[3][3];float Slot;}; // English, Azerbaijani, Turkish; Slot: seconds each line has
 	static const TArray<FGXTale>& TaleList();
+	static const TCHAR* const (&GiftText(int32 I,int32 Way))[3];
+	void TakeGift(int32 Way); // 0 or 1
 	void Speak(int32 N);
 	void Tales(float Dt);
 	int32 Speech=-1; // which message Voice counts down; -1 the observatory's own recording

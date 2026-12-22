@@ -164,6 +164,7 @@ public:
 	UPROPERTY() float Food = 100;
 	UPROPERTY() float Strong = 0; // seconds a hot meal still carries the player: quicker blows, wounds that close twice as fast
 	UPROPERTY() int32 Path = 0; // how GENESIS was woken: 1 it leads the machines, 2 it obeys the hand
+	UPROPERTY() TArray<int32> Gifts; // at each of GiftEra: 0 not chosen yet, 1 or 2 which of the two was taken
 	UPROPERTY() int32 Heard = 0; // how many of the radio messages have been played (GenesisStory.cpp)
 	UPROPERTY() TArray<int32> OrderDone; // after the end: orders filled on each of the three lines,
 	UPROPERTY() TArray<int32> OrderFrom; // and what had been made of the thing when the open one began
@@ -186,6 +187,11 @@ public:
 	static float Volume(const FGXLink& L) {return FMath::Max(4.f,L.Length/50);}
 	int32 Age() const {return Milestones.Contains("Genesis")?LastEra+1:Era;} // what may be built: after the end there is one shelf more
 	static constexpr int32 LastEra=8;
+	static constexpr int32 GiftEra[4]={2,4,6,8}; // copper, industry, oil, artificial intelligence
+	int32 Gift(int32 I) const {return Gifts.IsValidIndex(I)?Gifts[I]:0;}
+	int32 OpenGift() const {for (int32 I=0;I<4;I++) if (Era>=GiftEra[I]&&!Gift(I)) return I;return -1;} // the one that waits for an answer
+	static constexpr int32 SignalFrom[8]={2,5,6,7,4,5,6,8}; // the era from which each of the crew's places is heard
+	bool Signals(int32 Place) const {return Place<8&&Era>=SignalFrom[Place];}
 	static constexpr float BeltGap=110; // cm between two things on a belt
 	static constexpr int32 ChestRoom=400;
 	static bool IsBelt(FName K) {return K=="Belt"||K=="Belt2"||K=="Belt3";}
@@ -200,7 +206,9 @@ public:
 	static float PerMinute(const FGXLink& L) {return 60*Speed(L)/BeltGap;}
 	float Wind() const {return .85f+.1f*FMath::Cos(Time/97)+.05f*FMath::Cos(Time/41);} // .7 to 1 of what a turbine can give
 	float Boost() const {int32 N=0;for (int32 D:OrderDone) N+=D;return 1+.05f*FMath::Min(N,10)+(Path==1?.25f:0);} // every order filled makes all machines a little faster
-	float Thrift() const {return Path==2?.7f:1;} // what machines draw when the hand leads
+	float Thrift() const {return (Path==2?.7f:1)*(Gift(2)==1?.85f:1);} // what machines draw: less when the hand leads
+	float Pace(const FGXUnit& U) const {return U.Rate()*Boost()*((U.Kind=="Miner"&&Gift(1)==1)||(U.Kind=="Assembler"&&Gift(3)==1)?1.2f:1);}
+	float Gale(const FGXUnit& U) const {return Wind()*U.Calm*(Gift(1)==2?1.25f:1);} // what of its power a turbine gives now
 	static TArray<FWWStack> MarkCost(int32 Mark);
 	static constexpr float BatterySize=18000, BatteryRate=50; // kW seconds held, and kW given or taken at most
 	static int32 Sockets(FName K) {return K=="Pole"||K=="Socket"?4:K=="Tower"?8:K=="Switch"||K=="Battery"?2:1;} // how many wires a thing takes

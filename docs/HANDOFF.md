@@ -100,6 +100,8 @@ Plan: oyun dizaynerinin yazısı `design/spec-after-0.7.0.md` (layihə qovluğun
   Dövrlərin say məqsədləri iki dəfəyə yaxın artıb, soba 12 daşdır. `Tools/balance.py` eyni saylarla: təcrübəli oyunçu üçün cəmi təxminən 122 dəqiqə.
 - **Dövrlərin müddəti** yaddaşda saxlanır (`EraAt`) və zavod pəncərəsinin altında dəqiqə ilə görünür: balansı həqiqi oyundan düzəltmək üçün.
 - **Yaxın sandıqlar** (`Has`, `Pay`, `ChestReach` 30 m): tikmək, köçürmək, nişan artırmaq və əl ilə hazırlamaq əvvəl çantadan, sonra ən yaxın sandıqdan götürür. Dron meydançasından və maşından götürmür.
+- **Siqnallar** (`SignalFrom`): səkkiz naməlum yer pusulada öz dövründə görünür, radio mesajından sonra bir sətir deyilir. Gəzib tapılan yer əvvəlki kimi sayılır.
+- **Dövrlərin hədiyyələri** (`Gifts`, `GiftText`, `TakeGift`): Mis, Sənaye, Neft və Süni intellekt dövründə ikisindən biri seçilir (zavod pəncərəsi, 1 və ya 2, yaxud klik). Köhnə yaddaşdan keçilmiş dövrlər üçün də soruşulur. Rəqəmlər `Pace`, `Gale`, `Thrift`, `PackRoom`, `Bite`, `NearChests` içindədir.
 
 ## 0.7.0: səsin fizikası, dərə, DLSS (feature/0.7.0, hələ yığılmayıb)
 - **Səs öz yerindən gəlir** (`WWSound.h/.cpp`): `WWSay(dünya, səs, yer, WWReach, həcm, ton, üstündə olduğu hissə)`. Məsafə ilə zəifləyir, yüksək notları itir, əks-sədası artır

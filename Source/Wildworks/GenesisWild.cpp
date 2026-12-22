@@ -85,7 +85,7 @@ void UGenesisSession::FindWild()
 		if (T->GetWorld()!=C->GetWorld()||!T->GetStaticMesh()) continue;
 		const FString Name1=T->GetStaticMesh()->GetName();
 		if (Name1.StartsWith(TEXT("SM_Fir_"))) Woods.Add(*T);
-		else if (T->GetStaticMesh()->GetPathName().Contains(TEXT("sapling"))) Thicket.Add(*T);
+		else if (const FString Path=T->GetStaticMesh()->GetPathName();Path.Contains(TEXT("sapling"))||Path.Contains(TEXT("rock_moss"))) Thicket.Add(*T);
 	}
 	auto Free=[&](FVector P,double Room)
 	{
@@ -225,7 +225,7 @@ void UGenesisSession::Listen(int32 Site)
 	static const TArray<FWWStack> Left[]={{{"Roast",4},{"Rope",6},{"Plank",20}},{{"Copper",20},{"Cable",12},{"Gear",6}},{{"Plate",30},{"Filter",4},{"Concrete",20}},{{"Motor",6},{"Circuit",6},{"Battery",0}}};
 	FString Got;
 	if (Site>=0&&Site<UE_ARRAY_COUNT(Left))
-		for (const auto& T:Left[Place]) if (T.Count>0) {C->Inventory->Add(T.Item,T.Count);Got+=FString::Printf(TEXT("+%d %s   "),T.Count,*Name(T.Item));}
+		for (const auto& T:Left[Site]) if (T.Count>0) {C->Inventory->Add(T.Item,T.Count);Got+=FString::Printf(TEXT("+%d %s   "),T.Count,*Name(T.Item));}
 	for (const auto& D:S->Catalog->Entries) if (D.Page==Site+1) Got+=FString::Printf(TEXT("%s: %s"),*GX("Yeni resept","New recipe","Yeni tarif"),*Name(D.Item));
 	Feedback(Got);ToastTime=9;
 	C->Sound(C->UiSelect,1.f);

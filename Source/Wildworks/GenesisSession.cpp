@@ -45,6 +45,8 @@ UStaticMesh* UGenesisSession::Model(FName K)
 {
 	if (K.IsNone()) return nullptr;
 	if (auto* M=Models.Find(K)) return M->Get();
+	static const bool Free=FParse::Param(FCommandLine::Get(),TEXT("wwmannequin")); // dev: pictures anyone may look at show none of the bought models
+	if (Free&&K.ToString().StartsWith(TEXT("Trail"))) return Model(K=="TrailStone"?FName("Stone"):FName("Wood"));
 	FString Path=TEXT("/Game/Genesis/FieldKit/StaticMeshes/GX_")+K.ToString();
 	if (K=="Open"||K=="Grip"||K=="Forearm") Path=TEXT("/Game/Genesis/Hands/StaticMeshes/GX_")+K.ToString(); // real hands, see Art/blender/hands.py
 	if (K=="Cube"||K=="Cylinder") Path=TEXT("/Engine/BasicShapes/")+K.ToString();
@@ -536,6 +538,10 @@ void UGenesisSession::Populate()
 		UE_LOG(LogTemp,Display,TEXT("GENESIS claim test: %d trees, %d stones"),Trees,Items.Num()-Was);
 	}
 	UE_LOG(LogTemp,Display,TEXT("GENESIS placed. %d collectibles, station at %s"),Items.Num(),*At.ToCompactString());
+	int32 Standing=0,Things=0;
+	for (const auto& B:Bodies) Standing+=B.Body.IsValid();
+	for (const auto& T:C->Inventory->GetStacks()) Things+=T.Count;
+	UE_LOG(LogTemp,Display,TEXT("GENESIS save: era %d, %d buildings (%d standing), %d links, %d things in the pack, %d beds, %d trees cut, %.0f s"),S->Era,S->Units.Num(),Standing,S->Links.Num(),Things,S->Beds.Num(),S->Cut.Num(),S->Time);
 }
 
 // ponytail: on Electric Dreams the map's own trees and rocks are scenery. These stand-in firs and boulders are what the

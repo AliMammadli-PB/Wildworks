@@ -3,7 +3,7 @@
 Writes the manifest ("version X", then "sha256 mode path" per file), uploads as objects/<sha256> only the files the
 server lacks, checks their sums there, and puts the manifest up last: that is the moment the version goes live.
 --dry stops before anything is sent and says what would be."""
-import hashlib, io, subprocess, sys, tarfile
+import datetime, hashlib, io, json, subprocess, sys, tarfile
 from pathlib import Path
 
 game, platform, version = Path(sys.argv[1]).resolve(), sys.argv[2], sys.argv[3]
@@ -64,4 +64,7 @@ if need:
     ssh(f'mv {BASE}/incoming/* {BASE}/objects/ && rmdir {BASE}/incoming')
 subprocess.run(['ssh', '-o', 'BatchMode=yes', 'pos', f'cat > {BASE}/manifest.new && mv {BASE}/manifest.new {BASE}/manifest.txt && chmod -R a+rX /var/www/playmint-game'],
                input=manifest.encode(), check=True)
+# For the web page: what is live, since when and how much there is to download.
+info = json.dumps({'version': version, 'date': datetime.date.today().isoformat(), 'bytes': sum(p.stat().st_size for p in by_sum.values()), 'files': len(files)})
+subprocess.run(['ssh', '-o', 'BatchMode=yes', 'pos', f'cat > {BASE}/info.new && chmod a+r {BASE}/info.new && mv {BASE}/info.new {BASE}/info.json'], input=info.encode(), check=True)
 print(f'published {platform} {version}')

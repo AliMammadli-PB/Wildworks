@@ -1,8 +1,8 @@
 [
 {"file":"fs_445782_axe_firewood_thud.flac","as":"chop_hit","kind":"hits","first":0,"most":6,"low":90,"long":0.8,"loud":-15,"at":[0.92,3.47,6.73,9.79,11.89,16.95],
- "under":{"file":"fs_150203_falling_gumtree.flac","at":[3.15,4.0,4.91,2.34,5.76],"low":55,"high":1200,"gain":-1}},
+ "under":{"file":"fs_150203_falling_gumtree.flac","at":[3.15,4.0,4.91,2.34,5.76],"low":55,"high":1200,"gain":-4}},
 {"file":"fs_378879_axe_cutting_log.flac","as":"chop_hit","kind":"hits","first":6,"most":14,"low":90,"long":0.5,"loud":-15,"at":[4.72,36.37,38.83,40.55,51.11,54.28,55.16,59.29,61.70,66.86,71.36,76.36,98.63,112.05],
- "under":{"file":"fs_150203_falling_gumtree.flac","at":[4.0,3.15,5.76,4.91,2.34],"low":55,"high":1200,"gain":-1}},
+ "under":{"file":"fs_150203_falling_gumtree.flac","at":[4.0,3.15,5.76,4.91,2.34],"low":55,"high":1200,"gain":-4}},
 {"file":"fs_869103_tall_dead_tree_falling.flac","as":"chop_crack_000","kind":"piece","from":2.62,"to":5.7,"low":60,"in":0.004,"out":0.5,"loud":-22},
 {"file":"fs_494071_big_tree_fall.flac","as":"chop_crack_001","kind":"piece","from":0.2,"to":2.0,"low":80,"in":0.01,"out":0.4,"loud":-22},
 {"file":"fs_867720_dead_tree_falling_2.flac","as":"chop_crack_002","kind":"piece","from":0.75,"to":2.95,"low":80,"in":0.01,"out":0.3,"loud":-22},

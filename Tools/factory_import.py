@@ -1,9 +1,12 @@
 """Brings Art/genesis/factory (Art/blender/factory.py) into the game: /Game/Genesis/Factory and the icons. Needs a renderer:
   UnrealEditor-Cmd Wildworks.uproject /Engine/Maps/Entry -ExecutePythonScript=<repo>/Tools/factory_import.py -unattended -RenderOffscreen -nosound
+With -wwfield it brings only Field.glb, the newest pieces, to /Game/Genesis/Field
+(blender -b -P Art/blender/factory.py -- Sorter DronePort Drone Blades Trap Meat Roast Berry).
 Then run Tools/genesis_catalog.py the same way."""
 import unreal as u
 from pathlib import Path
 src = Path(__file__).resolve().parents[1] / 'Art/genesis/factory'
+field = '-wwfield' in u.SystemLibrary.get_command_line().lower()
 lib, tools, eal = u.MaterialEditingLibrary, u.AssetToolsHelpers.get_asset_tools(), u.EditorAssetLibrary
 
 def bring(f, where):
@@ -12,8 +15,9 @@ def bring(f, where):
     t.automated = t.replace_existing = t.save = True
     tools.import_asset_tasks([t])
 
-bring(src / 'Factory.glb', '/Game/Genesis')
-for f in sorted(src.glob('Icon_*.png')):
+bring(src / ('Field.glb' if field else 'Factory.glb'), '/Game/Genesis')
+FIELD = ('Sorter', 'DronePort', 'Drone', 'Trap', 'Meat', 'Roast', 'Berry')
+for f in [src / f'Icon_{k}.png' for k in FIELD] if field else sorted(src.glob('Icon_*.png')):
     bring(f, '/Game/Genesis/UI')
     x = u.load_asset('/Game/Genesis/UI/' + f.stem)
     x.set_editor_property('lod_group', u.TextureGroup.TEXTUREGROUP_UI); x.set_editor_property('never_stream', True)
@@ -26,6 +30,22 @@ def material(path):
         m = tools.create_asset(name, folder, u.Material, u.MaterialFactoryNew())
     lib.delete_all_material_expressions(m)
     return m
+
+if field:
+    sms, n = u.get_editor_subsystem(u.StaticMeshEditorSubsystem), 0
+    for data in u.AssetRegistryHelpers.get_asset_registry().get_assets_by_path('/Game/Genesis/Field', recursive=True):
+        name = str(data.asset_name)
+        if str(data.asset_class_path.asset_name) != 'StaticMesh' or not name.startswith('GX_'): continue
+        mesh = data.get_asset(); n += 1
+        s = sms.get_nanite_settings(mesh)
+        if s.enabled: s.enabled = False; sms.set_nanite_settings(mesh, s, apply_changes=True)
+        sms.remove_collisions(mesh)
+        if name not in ('GX_Drone', 'GX_Blades'): mesh.get_editor_property('body_setup').set_editor_property('collision_trace_flag', u.CollisionTraceFlag.CTF_USE_COMPLEX_AS_SIMPLE)
+        eal.save_loaded_asset(mesh, False)
+        e = mesh.get_bounds().box_extent
+        u.log_warning(f'WW field {name}: {e.x:.0f} x {e.y:.0f} x {e.z:.0f}, {mesh.get_num_sections(0)} parts')
+    u.log_warning(f'WW field import done: {n} models')
+    raise SystemExit
 
 # A lamp on a machine: only light, of the colour the game gives it.
 m = material('/Game/Genesis/M_Signal')

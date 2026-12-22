@@ -18,7 +18,7 @@ FVector UGenesisSession::Socket(const FGXUnit& U) const
 {
 	const FRotator Face(0,U.Yaw,0);
 	if (U.Kind=="Lamp") return U.Pos+Face.RotateVector(FVector(10,0,131)); // the iron box on its post
-	if (U.Kind=="Splitter"||U.Kind=="Merger") return U.Pos+Face.RotateVector(FVector(-50,57,82)); // on a corner: belts pass at the sides
+	if (UGenesisSave::Relay(U.Kind)) return U.Pos+Face.RotateVector(FVector(-50,57,82)); // on a corner: belts pass at the sides
 	const double Z=U.Kind=="Pole"?252:U.Kind=="Tower"?905:U.Kind=="Socket"?0:U.Kind=="Switch"?118:112;
 	const double Y=UGenesisSave::Grid(U.Kind)&&U.Kind!="Battery"?0:67; // poles hold a wire at the top; a machine has its socket on its left side
 	return U.Pos+Face.RotateVector(FVector(U.Kind=="Socket"?7:0,Y,Z));
@@ -41,11 +41,11 @@ FVector UGenesisSession::Gate(const FGXUnit& U,bool Out,int32 N,FVector& Way) co
 }
 int32 UGenesisSession::FreeGate(const FGXUnit& U,bool Out,bool Pipe) const
 {
-	const bool Wide=Out?U.Kind=="Splitter":U.Kind=="Merger"||U.Kind=="Smelter"||U.Kind=="Assembler"||U.Kind=="Chest";
+	const bool Wide=Out?U.Kind=="Splitter"||U.Kind=="Sorter":U.Kind=="Merger"||U.Kind=="Smelter"||U.Kind=="Assembler"||UGenesisSave::Store(U.Kind);
 	const bool Boiler=U.Kind=="CoalGen"&&!Out; // coal by the hatch, water by the pipe beside it
 	const int32 First=Boiler&&Pipe?1:0;
 	for (int32 I=First;I<(Wide?3:First+1);I++)
-		if (!S->Links.ContainsByPredicate([&](const FGXLink& L){return L.Kind!="Wire"&&(Out?L.From==U.Id&&L.Out==I:L.To==U.Id&&L.In==I);})) return I;
+		if (!S->Links.ContainsByPredicate([&](const FGXLink& L){return UGenesisSave::Laid(L.Kind)&&(Out?L.From==U.Id&&L.Out==I:L.To==U.Id&&L.In==I);})) return I;
 	return -1;
 }
 // ---- the way between two ports
@@ -95,6 +95,15 @@ static void GXBend(AActor* A,UStaticMesh* Mesh,FVector P0,FVector T0,FVector P1,
 	M->SetStartAndEnd(P0-O,T0,P1-O,T1,true);
 	M->RegisterComponent();
 }
+// Up from one pad, over the trees, down on the other. Travel runs there and back.
+FVector UGenesisSession::DroneAt(const FGXLink& L,float Travel,float& Heading) const
+{
+	const FVector Pad(0,0,176),P=S->Units[L.A].Pos+Pad,Q=S->Units[L.B].Pos+Pad;
+	const double Far=FMath::Max(1.f,L.Length),Way=Travel<=Far?Travel:2*Far-Travel;
+	const double High=FMath::Min(2600.,Far*.5)*FMath::SmoothStep(0.,FMath::Min(1800.,Far*.5),FMath::Min(Way,Far-Way));
+	Heading=(Travel<=Far?Q-P:P-Q).Rotation().Yaw;
+	return FMath::Lerp(P,Q,FMath::Clamp(Way/Far,0.,1.))+FVector(0,0,High);
+}
 // Down to what a leg can stand on: the ground or a deck, not a machine it happens to pass over.
 double UGenesisSession::Under(FVector P) const
 {
@@ -123,6 +132,16 @@ void UGenesisSession::SpawnLink(FGXLink& L)
 		const auto At=[&](double T){return FMath::Lerp(P,Q,T)-FVector(0,0,4*Sag*T*(1-T));};
 		const auto Way=[&](double T){return ((Q-P)-FVector(0,0,4*Sag*(1-2*T)))/N;};
 		for (int32 I=0;I<N;I++) GXBend(A,Model("WireSeg"),At(double(I)/N),Way(double(I)/N),At(double(I+1)/N),Way(double(I+1)/N));
+		return;
+	}
+	if (L.Kind=="Air")
+	{
+		L.Length=FVector::Dist(U.Pos,W.Pos);
+		float Heading=0;
+		const FVector At=DroneAt(L,L.Travel,Heading);
+		V.Part=Spawn("Drone",At,Heading,false);
+		V.Part->GetStaticMeshComponent()->SetCastShadow(true);
+		for (int32 I=0;I<4;I++) GXPiece(V.Part.Get(),Model("Blades"),FTransform(FRotator(0,40*I,0),At+FRotator(0,Heading,0).RotateVector(FVector(I&1?52:-52,I&2?52:-52,31))),false);
 		return;
 	}
 	const bool Pipe=L.Kind=="Pipe";
@@ -221,13 +240,25 @@ void UGenesisSession::Ride(float Dt)
 			A->SetActorHiddenInGame(false);
 		}
 	}
+	for (int32 I=0;I<Lines.Num()&&I<S->Links.Num();I++)
+	{
+		const auto& L=S->Links[I];
+		auto* A=L.Kind=="Air"?Lines[I].Part.Get():nullptr;
+		if (!A) continue;
+		// On the pad it stands still; on the way it hangs in the air when either port has lost its power.
+		const bool Powered=S->Units[L.A].Live&&S->Units[L.B].Live,Flying=L.Travel>0,Goes=Powered&&Flying&&(L.Travel!=L.Length||L.Load.IsEmpty());
+		float Heading=0;
+		const FVector At=DroneAt(L,FMath::Min(L.Travel+(Goes?Acc*UGenesisSave::DroneSpeed:0.f),L.Travel<L.Length?L.Length:2*L.Length),Heading);
+		A->SetActorLocationAndRotation(At,FRotator(Goes&&FMath::Abs(At.Z-A->GetActorLocation().Z)<20?-9:0,FMath::FixedTurn(A->GetActorRotation().Yaw,Heading,260*Dt),0));
+		if (Flying||!L.Load.IsEmpty()) for (const auto& Blade:A->GetStaticMeshComponent()->GetAttachChildren()) if (Blade) Blade->AddLocalRotation(FRotator(0,Dt*1700,0));
+	}
 	for (int32 I=Used;I<Riders.Num();I++) if (Riders[I].IsValid()) Riders[I]->SetActorHiddenInGame(true);
 	// The parts of machines that move.
 	for (int32 I:S->Machines)
 	{
 		auto* Part=Bodies.IsValidIndex(I)?Bodies[I].Part.Get():nullptr;
 		const auto& U=S->Units[I];
-		if (!Part||U.Kind=="Chest") continue;
+		if (!Part||UGenesisSave::Store(U.Kind)) continue;
 		if (U.Kind=="Windmill") Part->AddActorLocalRotation(FRotator(0,0,Dt*(U.Live||U.Demand<=0?95:20))); // it turns with the wind, whether or not anyone uses it
 		else if (!U.Live) continue;
 		else if (U.Kind=="OilRig") Part->SetActorRotation(FRotator(11*FMath::Sin(S->Time*1.9f+U.Id),U.Yaw,0));

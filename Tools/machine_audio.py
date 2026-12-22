@@ -1,6 +1,7 @@
 """The sound of the factory and the music, all made here from sines and noise, so nothing is licensed from anyone:
 Art/genesis/machine/Loop<machine>.flac (seamless loops, mono) and Art/genesis/machine/Music*.flac (three pieces, stereo, each with an end).
-  python3 Tools/machine_audio.py        needs: numpy scipy soundfile.        Then run Tools/audio_import.py."""
+  python3 Tools/machine_audio.py        needs: numpy scipy soundfile.   With the word drone only that one is made.   Then run Tools/audio_import.py."""
+import sys
 from pathlib import Path
 import numpy as np, soundfile as sf
 from scipy.signal import fftconvolve
@@ -84,6 +85,9 @@ def pad(midis, seconds, loud):
     return loud * y * (np.sin(np.pi * np.clip(t / seconds, 0, 1)) ** .8)[:, None] * (1 + .12 * np.sin(2 * np.pi * .13 * t))[:, None]
 room_t = np.arange(int(3.6 * MR)) / MR
 room = np.stack([np.convolve(rng.normal(0, 1, len(room_t)), np.ones(5) / 5, 'same') * np.exp(-room_t * 1.75) * np.minimum(1, room_t * 60) for _ in (0, 1)], 1)
+# Last, so that the sounds above stay as they are: four small propellers, a little out of step.
+if 'drone' in sys.argv: rng = np.random.default_rng(77); Loop(4).tone(182, .5, .5).tone(187.5, .42, .8).tone(364, .3, .7).tone(377, .22, .4).tone(561, .1).tone(748, .06).hiss(500, 6000, .3, .3, 12, .35).save('Drone', .42); sys.exit()
+
 def piece(name, beat, chords, bars, density, high):
     """chords: a bass note and the notes above it, a bar of eight beats each; the tune walks through the chord's own notes and the scale."""
     length = int((len(chords) * bars * 8 * beat + 8) * MR); y = np.zeros((length, 2)); last = high

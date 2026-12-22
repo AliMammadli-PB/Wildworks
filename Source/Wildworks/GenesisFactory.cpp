@@ -25,7 +25,7 @@ void UGenesisSession::Tally()
 	S->Flow.Reset();
 	if (FlowPast.Num()>12) FlowPast.RemoveAt(0);
 }
-namespace {constexpr float GXLedgerW=1560,GXLedgerH=884,GXTaleTop=520,GXTaleRow=33;}
+namespace {constexpr float GXLedgerW=1560,GXLedgerH=884,GXTaleTop=520,GXTaleRow=24;}
 void UGenesisSession::DrawLedger(AWWHUD& H,float W,float K)
 {
 	using namespace GXC;
@@ -100,9 +100,9 @@ void UGenesisSession::DrawLedger(AWWHUD& H,float W,float K)
 		H.Text(FString::Printf(TEXT("%s      %s   %d / %d"),*GX("Əlavə məqsədlər: hərəsi çantaya +25 yer","Side goals: each makes the pack hold 25 more","Yan hedefler: her biri çantaya +25 yer"),*GX("Çanta","Pack","Çanta"),Carried(),PackRoom()),Mid,Y,Copper,.84f);
 		Y+=34;
 	}
-	for (const auto& Side:SideGoals())
+	for (int32 Pass=0;Pass<2;Pass++) for (const auto& Side:SideGoals()) // what is still open first
 	{
-		if (Side.Era>S->Era||Y>T+GXTaleTop-66) continue;
+		if (Side.Era>S->Era||Y>T+GXTaleTop-66||(Reached(Side.Goal)>=Side.Goal.Count)!=(Pass==1)) continue;
 		const auto& G=Side.Goal;const int32 Have=Reached(G);const bool Done=Have>=G.Count;
 		if (Done&&S->Milestones.Contains("Genesis")) continue;
 		Icon(H,G.Item,Mid+16,Y+15,28,K);
@@ -111,15 +111,15 @@ void UGenesisSession::DrawLedger(AWWHUD& H,float W,float K)
 		Y+=34;
 	}
 	// ---- the messages heard so far
-	H.Text(GX("Radio mesajları: rəqəm və ya klik yenidən səsləndirir","Radio messages: a number or a click plays one again","Radyo mesajları: rakam veya tık yeniden çalar"),Mid,T+GXTaleTop-30,Copper,.84f);
+	H.Text(GX("Radio mesajları və tapılan qeydlər: klik yenidən səsləndirir","Radio messages and notes found: a click plays one again","Radyo mesajları ve bulunan notlar: tık yeniden çalar"),Mid,T+GXTaleTop-30,Copper,.84f);
 	for (int32 I=0;I<TaleList().Num();I++)
 	{
 		const float At=T+GXTaleTop+GXTaleRow*I;
-		const bool Known=I<S->Heard,On=Known&&Voice>0&&Speech==I;
-		Box(Mid,At,570,GXTaleRow-4,On?Hot:Soft);
-		H.Text(FString::FromInt(I+1),Mid+12,At+4,Known?Copper:Muted,.84f);
+		const bool Known=Told(I),On=Known&&Voice>0&&Speech==I;
+		Box(Mid,At,570,GXTaleRow-2,On?Hot:Soft);
+		H.Text(I<RadioTales?FString::FromInt(I+1):FString(TEXT("*")),Mid+12,At+1,Known?Copper:Muted,.82f);
 		const auto& Tale=TaleList()[I];
-		H.Text(Known?Tr(Tale.Name[1],Tale.Name[0],Tale.Name[2]):FString(TEXT(". . .")),Mid+50,At+4,Known?Text:Muted,.86f);
+		H.Text(Known?Tr(Tale.Name[1],Tale.Name[0],Tale.Name[2]):FString(TEXT(". . .")),Mid+50,At+1,Known?Text:Muted,.82f);
 	}
 	H.Text(FString::Printf(TEXT("%s / Esc   %s"),*WWKeyName(WWKey("Ledger")),*GX("Bağla","Close","Kapat")),L+30,T+GXLedgerH-34,Muted,.84f);
 }
@@ -199,6 +199,13 @@ void UGenesisSession::Hum(float Dt)
 		for (int32 J=0;J<Lines[I].Path.Num();J+=4) if (const double D=FVector::DistSquared(Lines[I].Path[J],Ear);D<Best) {Best=D;At=Lines[I].Path[J];Close=true;}
 		if (Close) Belts.Add({Rank(Key,Best),Key,"LoopBelt",.3f,At});
 	}
+	for (int32 I=0;I<Lines.Num()&&I<S->Links.Num();I++)
+		if (const auto& Way=S->Links[I];Way.Kind=="Air"&&Lines[I].Part.IsValid())
+		{
+			const int64 Key=(int64(Way.From)<<32)|int64(Way.To);
+			const FVector At=Lines[I].Part->GetActorLocation();
+			if (const double D=FVector::DistSquared(At,Ear);D<Reach&&Way.Travel>0&&S->Units[Way.A].Live&&S->Units[Way.B].Live) List.Add({Rank(Key,D),Key,"LoopDrone",.55f,At});
+		}
 	auto Nearer=[](const FHeard& A,const FHeard& B){return A.Far<B.Far;};
 	List.Sort(Nearer);Belts.Sort(Nearer);
 	List.SetNum(FMath::Min(List.Num(),13));Belts.SetNum(FMath::Min(Belts.Num(),3));
@@ -214,7 +221,7 @@ void UGenesisSession::Hum(float Dt)
 	{
 		if (!VoiceOf[I]) continue;
 		const auto* Still=List.FindByPredicate([&](const FHeard& Heard){return Heard.Key==VoiceOf[I];});
-		if (Still&&Voices[I]->Sound==Sounds.FindRef(Still->Sound)) {if (Still->Sound=="LoopBelt") Voices[I]->SetWorldLocation(Still->At);continue;}
+		if (Still&&Voices[I]->Sound==Sounds.FindRef(Still->Sound)) {if (Still->Sound=="LoopBelt"||Still->Sound=="LoopDrone") Voices[I]->SetWorldLocation(Still->At);continue;}
 		Voices[I]->FadeOut(.7f,0);VoiceOf[I]=0;
 	}
 	for (const auto& Heard:List)

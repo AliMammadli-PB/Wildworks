@@ -121,7 +121,7 @@ public:
 	float Pull=0, Queued=0;
 	bool bStruck=false, bSwished=false;
 	FName Swung;
-	struct FGXDeposit{FName Item;FVector Pos;float Radius;};
+	struct FGXDeposit{FName Item;FVector Pos;float Radius;float Rich=1;}; // Rich: how many times faster a miner fills on it
 	TArray<FGXDeposit> Deposits;
 	const FGXDeposit* DepositAt(FVector P) const {return Deposits.FindByPredicate([&](const FGXDeposit& D){return FVector::Dist2D(D.Pos,P)<=D.Radius;});}
 	void Claim(const FHitResult& H);
@@ -144,7 +144,7 @@ public:
 	bool JabLeft=false;
 	bool Frozen() const {return Intro>0||Title>0||Sleep>0;}
 	// Night, camp and the end of the story (GenesisCamp.cpp).
-	static constexpr double ValeX=6000,ValeY=12000,ValeHalf=10000; // the 200 m square of Fir Vale played on; its middle 100 m were furnished by hand
+	static constexpr double ValeX=6000,ValeY=12000,ValeNear=10000,ValeHalf=26000; // Fir Vale is played on a square of 520 m; the inner 200 m are the first wood and its beds, the middle 100 m were furnished by hand
 	static constexpr float CorePowerNeed=200; // kW to spare at the observatory, and not from the wind
 	float Hour() const; // of the day, 0..24: the one clock the sun, the screen and the bed go by
 	bool Night() const {const float H=Hour();return H>=19||H<5.5f;}
@@ -167,6 +167,31 @@ public:
 	bool Level(FVector P,float Heading,FName K,float Slack) const;
 	void FindOil();
 	void FindBeds();
+	// GenesisWild.cpp: the wide valley round the first wood, what lives in it, hunger, and what the crew left there.
+	void WildTick(float Dt);
+	void FindWild();
+	void Eat();
+	void Hunt(class AWWAnimal* A);
+	bool Prey(FVector Eye,FVector Way,double Far); // strikes the animal that stands in the way of a blow
+	class AWWAnimal* SpawnBeast(FRandomStream& R,double Away);
+	void Berries();
+	void Lend(FVector At,double Reach,int32 Most);
+	void ClearWood(FVector At,double Reach);
+	void Dress(class AWWResourceNode* Tree);
+	void Camps();
+	int32 PlaceOf(const AActor* A) const; // which of the crew's places it belongs to, or -1
+	void Listen(int32 Place);
+	void WildTest();
+	TArray<TWeakObjectPtr<class AWWAnimal>> Beasts;
+	struct FGXLoan{TWeakObjectPtr<class AWWResourceNode> Tree;TWeakObjectPtr<UInstancedStaticMeshComponent> From;int32 At;FTransform Was;};
+	TArray<FGXLoan> Loans; // trees of the wide wood that are real ones while the player is near
+	TArray<TWeakObjectPtr<UInstancedStaticMeshComponent>> Woods,Thicket;
+	float WildClock=0,BeastClock=0;
+	int32 BerryDay=-1;
+	bool bHungry=false;
+	FRandomStream Wilds{2087};
+	static constexpr int32 RadioTales=UGenesisSave::LastEra+2; // of TaleList(); what follows them are the notes of the places
+	bool Told(int32 N) const {return N<RadioTales?N<S->Heard:S->Found.Contains(N-RadioTales);}
 	int32 Link=-1; // the belt, pipe or wire under the crosshair, when nothing else is
 	void FindLink(FVector Eye,FVector Way,float Far);
 	void EraseLink(int32 I);
@@ -238,6 +263,7 @@ public:
 	FVector Gate(const FGXUnit& U,bool Out,int32 N,FVector& Way) const;
 	int32 FreeGate(const FGXUnit& U,bool Out,bool Pipe=false) const; // -1: all taken
 	double Under(FVector P) const;
+	FVector DroneAt(const FGXLink& L,float Travel,float& Heading) const;
 	void Ride(float Dt);
 	void Prop(const FGXUnit& U,FGXVisual& V);
 	void ShowValid();

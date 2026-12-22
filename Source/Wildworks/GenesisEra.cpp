@@ -84,9 +84,9 @@ void UGenesisSession::Sort()
 	for (auto& List:Shelves) List.Reset();
 	static const TMap<FName,int32> Where=[]{
 		TMap<FName,int32> M;
-		const TArray<FName> Sets[ShelfCount]={{"Campfire","Bench","Chest","Kiln","Bed"},{"Base","Wall","Window","Door","Floor","Roof","Stairs"},{"Platform","Ramp"},
+		const TArray<FName> Sets[ShelfCount]={{"Campfire","Trap","Bench","Chest","Kiln","Bed"},{"Base","Wall","Window","Door","Floor","Roof","Stairs"},{"Platform","Ramp","DronePort","Air"},
 			{"Windmill","Bio","CoalGen","FuelGen","Battery"},{"Pole","Wire","Socket","Switch","Tower","Lamp"},
-			{"Miner","Smelter","Press","Assembler","Pump","OilRig","Refinery","Server"},{"Belt","Belt2","Belt3","Pipe","Splitter","Merger"}};
+			{"Miner","Smelter","Press","Assembler","Pump","OilRig","Refinery","Server"},{"Belt","Belt2","Belt3","Pipe","Splitter","Sorter","Merger"}};
 		for (int32 I=0;I<ShelfCount;I++) for (FName K:Sets[I]) M.Add(K,I);
 		return M;}();
 	for (int32 I=0;I<S->Catalog->Entries.Num();I++)
@@ -114,10 +114,19 @@ void UGenesisSession::Discover()
 void UGenesisSession::Cycle()
 {
 	auto* U=Target();
+	if (U&&U->Kind=="Sorter")
+	{
+		// All things pass, then one thing after another of what machines have made so far.
+		int32 At1=S->Auto.IndexOfByPredicate([&](const FWWStack& T){return T.Item==U->Recipe;});
+		while (S->Auto.IsValidIndex(++At1)&&UGenesisSave::Liquid(S->Auto[At1].Item)) {}
+		U->Recipe=S->Auto.IsValidIndex(At1)?S->Auto[At1].Item:NAME_None;
+		C->Sound(C->UiMove,.5f);
+		return;
+	}
 	const auto* List=U?S->Makes.Find(U->Kind):nullptr;
 	if (!List) return;
 	TArray<int32> Known;
-	for (int32 I:*List) if (S->Catalog->Entries[I].Era<=S->Era) Known.Add(I);
+	for (int32 I:*List) if (S->Knows(S->Catalog->Entries[I])) Known.Add(I);
 	if (Known.Num()<2) return;
 	const auto* Now=S->Recipe(*U);
 	const int32 At=Known.IndexOfByPredicate([&](int32 I){return &S->Catalog->Entries[I]==Now;});
@@ -125,7 +134,7 @@ void UGenesisSession::Cycle()
 	U->Input.Reset();U->Output.Reset();U->Progress=0;
 	U->Recipe=S->Catalog->Entries[Known[(At+1)%Known.Num()]].Item;
 	// A pipe cannot carry the new thing if it is solid, nor a belt if it flows.
-	const int32 Id=U->Id;const bool Wet2=UGenesisSave::Liquid(U->Recipe);const FName Made=U->Recipe;
+	const int32 Id=U->Id;const bool Wet2=UGenesisSave::Liquid(S->Product(*U));const FName Made=U->Recipe;
 	for (int32 I=S->Links.Num()-1;I>=0;I--) if (S->Links[I].From==Id&&S->Links[I].Kind!="Wire"&&(S->Links[I].Kind=="Pipe")!=Wet2) EraseLink(I);
 	Feedback(Name(Made));C->Sound(C->UiMove,.5f);
 }
@@ -189,7 +198,7 @@ void UGenesisSession::DrawEra(AWWHUD& H,float W,float K)
 	auto Box=[&](float X,float Y,float P,float Q,FLinearColor Tint){H.DrawRect(Fade(Tint),X*K,Y*K,P*K,Q*K);};
 	const auto& E=Eras()[S->Era];
 	TArray<FName> New;
-	for (const auto& D:S->Catalog->Entries) if (D.Era==S->Era&&D.Group!="Raw"&&New.Num()<9) New.Add(D.Item);
+	for (const auto& D:S->Catalog->Entries) if (D.Era==S->Era&&D.Group!="Raw"&&D.Group!="Alt"&&New.Num()<9) New.Add(D.Item);
 	const float Wide=FMath::Max(560.f,New.Num()*92.f+60),X=(W-Wide)/2;
 	Box(X,150,Wide,216,Ink);Box(X,150,Wide,4,Copper);
 	H.Text(FString::Printf(TEXT("%s   %d / %d"),*GX("YENI DÖVR","NEW ERA","YENI ÇAĞ"),S->Era+1,UGenesisSave::LastEra+1),X+30,170,Fade(Copper),.9f);
@@ -236,7 +245,7 @@ void UGenesisSession::EraTest()
 	int32 Fail=0;
 	auto Expect=[&](bool Good,const TCHAR* What){UE_LOG(LogTemp,Display,TEXT("GENESIS ERA %s: %s"),Good?TEXT("ok"):TEXT("FAIL"),What);Fail+=!Good;};
 	auto Work=[&](float Seconds){for (int32 I=0;I<int32(Seconds*10);I++) S->Simulate(.1f);};
-	for (const auto& D:S->Catalog->Entries) if (D.Item!="Wire"&&!UGenesisSave::IsBelt(D.Item)&&!Model(D.Item)) {Fail++;UE_LOG(LogTemp,Error,TEXT("GENESIS ERA no model for %s"),*D.Item.ToString());}
+	for (const auto& D:S->Catalog->Entries) if (D.Item!="Wire"&&!UGenesisSave::IsBelt(D.Item)&&D.Gives.IsNone()&&!Model(D.Item)) {Fail++;UE_LOG(LogTemp,Error,TEXT("GENESIS ERA no model for %s"),*D.Item.ToString());}
 	for (FName K:{FName("Column"),FName("BeltSeg"),FName("BeltLeg"),FName("LiftSeg"),FName("PipeSeg"),FName("PipeLeg"),FName("PipeRise"),FName("WireSeg"),FName("Plug"),FName("Rotor"),FName("Drill"),FName("Beam")}) Expect(Model(K)!=nullptr,*FString::Printf(TEXT("model %s"),*K.ToString()));
 	Expect(Eras().Num()==UGenesisSave::LastEra+1,TEXT("nine eras"));
 	for (int32 E=0;E<Eras().Num();E++) for (const auto& G:Eras()[E].Goals)
@@ -323,6 +332,7 @@ void UGenesisSession::EraTest()
 		Voice=0;Speech=-1;if (Radio) Radio->Stop();
 		Unit=Old;C->Inventory->SetStacks(Bag);bEndless=Was;
 	}
+	WildTest();
 	UE_LOG(LogTemp,Display,TEXT("GENESIS ERA TEST %s (%d failed)"),Fail?TEXT("FAIL"):TEXT("PASS"),Fail);
 #endif
 }

@@ -162,7 +162,7 @@ void UGenesisSession::CampTick(float Dt)
 #if !UE_BUILD_SHIPPING
 	if(static bool bTested=false;!bTested&&NoSave&&FParse::Param(FCommandLine::Get(),TEXT("gxcamptest"))){bTested=true;CampTest();}
 	// dev: -gxcampview=N sets a scene for -wwshot: 1 the camp things in front of the player, 2 the oil seep, 3 the running observatory,
-	// 4 a line from ore to plates, 5 a deck with its ramp and a lifted belt, 6 pumps, pipes and plants, 7 the other machines, 8 a house and the grid, 9 a belt that needs a lift.
+	// 4 a line from ore to plates, 5 a deck with its ramp and a lifted belt, 6 pumps, pipes and plants, 7 the other machines, 8 a house and the grid, 9 a belt that needs a lift, 10 a sorter, drones, a trap and a roast, 11-14 the places, 15-18 the rich beds.
 	if(static int32 View=[]{int32 V=0;FParse::Value(FCommandLine::Get(),TEXT("gxcampview="),V);return V;}();View&&NoSave)
 	{
 		auto Stand=[&](FVector At,FVector To){At=Land(At);C->SetActorLocation(At+FVector(0,0,105));if(auto* PC=C->GetController())PC->SetControlRotation((To-At-FVector(0,0,165)).Rotation());};
@@ -229,6 +229,18 @@ void UGenesisSession::CampTick(float Dt)
 				Tie(Wind,Mine);Tie(Mine,Box,"Belt");
 				Eye=FVector(250,-1000,0);To=FVector(450,0,220);
 			}
+			if(View==10)
+			{
+				// A mixed chest sorted, one half flown away by a drone; a trap and a fire with meat on it beside them.
+				const int32 Gen=Put("FuelGen",-300,500),Box=Put("Chest",0,0),Sort1=Put("Sorter",420,0),Far1=Put("Chest",420,520),Port=Put("DronePort",880,0),End=Put("DronePort",880,2600);
+				Give(Gen,"Fuel",20);Give(Box,"IronOre",80);Give(Box,"CopperOre",80);S->Units[S->Index[Sort1]].Recipe="CopperOre";
+				Tie(Gen,Sort1);Tie(Sort1,Port);Tie(Box,Sort1,"Belt2");Tie(Sort1,Port,"Belt2");Tie(Sort1,Far1,"Belt");Tie(End,Gen);Tie(Port,End,"Air");
+				Put("Trap",150,-420);Put("Campfire",500,-420);S->Units.Last().Input={{"Wood",4},{"Meat",3}};
+				Eye=FVector(300,-1100,0);To=FVector(550,0,150);
+			}
+			// 11 to 14: the crew's places. 15 to 18: the rich beds.
+			const auto& Spots=View>14?S->Outer:S->Places;
+			if(const int32 At1=View>14?View-15:View-11;View>10&&Spots.IsValidIndex(At1)){const FVector D=Spots[At1].Pos-Here;const double Off=View>14?2600:950;Eye=FVector(D.X-Off,D.Y-Off*.5,0);To=FVector(D.X,D.Y,120);}
 			for(int32 I=0;I<450;I++)S->Simulate(.1f);
 			for(int32 I=N;I<S->Units.Num();I++)UE_LOG(LogTemp,Display,TEXT("GENESIS VIEW %s live %d, in %d kinds, out %d kinds"),*S->Units[I].Kind.ToString(),S->Units[I].Live,S->Units[I].Input.Num(),S->Units[I].Output.Num());
 			for(const auto& L:S->Links)UE_LOG(LogTemp,Display,TEXT("GENESIS VIEW %s %.0f cm carries %d"),*L.Kind.ToString(),L.Length,L.Load.Num());
@@ -263,7 +275,7 @@ void UGenesisSession::PassNight()
 	// ponytail: a factory of thousands would hold the black screen for long, so past two seconds the rest of the night is not worked.
 	for(int32 I=0,N=int32(Seconds*10);I<N&&((I&255)||FPlatformTime::Seconds()-Start<2);I++)S->Simulate(.1f);
 	S->Time+=Seconds;
-	C->Health=100;
+	C->Health=100;S->Food=FMath::Max(0.f,S->Food-22);
 	Checkpoint();GrowBack();Save();
 	Feedback(GX("Sabahın xeyir","Good morning","Günaydın"));
 }
@@ -335,7 +347,7 @@ void UGenesisSession::FindBeds()
 		for(const auto& Want:Wants)
 		{
 			FGXBed Best; int32 Most=3;
-			const double Reach=Want.Far?ValeHalf-1600:4300;
+			const double Reach=Want.Far?ValeNear-1600:4300;
 			for(int32 Try=0;Try<260&&Most<13;Try++)
 			{
 				const FVector Flat(ValeX+R.FRandRange(-Reach,Reach),ValeY+R.FRandRange(-Reach,Reach),Origin.Z);
@@ -382,7 +394,7 @@ void UGenesisSession::FindBeds()
 	UStaticMesh* Firs[]={Prop(TEXT("fir_tree_01"),TEXT("SM_Fir_A")),Prop(TEXT("fir_tree_01"),TEXT("SM_Fir_B")),Prop(TEXT("fir_tree_01"),TEXT("SM_Fir_C"))};
 	for(int32 I=0;I<260;I++)
 	{
-		const FVector P(ValeX+R.FRandRange(-ValeHalf-1500,ValeHalf+1500),ValeY+R.FRandRange(-ValeHalf-1500,ValeHalf+1500),Origin.Z);
+		const FVector P(ValeX+R.FRandRange(-ValeNear-1500,ValeNear+1500),ValeY+R.FRandRange(-ValeNear-1500,ValeNear+1500),Origin.Z);
 		const float Size=R.FRandRange(.8f,1.25f);
 		if(FMath::Max(FMath::Abs(P.X-ValeX),FMath::Abs(P.Y-ValeY))<5200)continue; // the middle has its own wood
 		if(FMath::PerlinNoise2D(FVector2D(P)/3400.)<-.08)continue; // in stands, with clearings between to build in

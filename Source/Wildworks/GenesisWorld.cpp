@@ -55,7 +55,7 @@ void UGenesisSave::Connect()
 		Index.Add(Units[I].Id,I);
 		Roots.Add(I);
 		Units[I].Live=false;
-		if (Def(Units[I].Kind)->Power || Grid(Units[I].Kind) || Units[I].Kind=="Chest") Machines.Add(I);
+		if (Def(Units[I].Kind)->Power || Grid(Units[I].Kind) || Store(Units[I].Kind)) Machines.Add(I);
 	}
 	auto Root=[&](int32 I){while(Roots[I]!=I){ Roots[I]=Roots[Roots[I]]; I=Roots[I]; } return I;};
 	for (int32 I=0;I<Links.Num();I++)
@@ -66,7 +66,7 @@ void UGenesisSave::Connect()
 		const auto Off=[&](int32 U){return Units[U].Kind=="Switch"&&Units[U].Open;}; // an open switch breaks the line
 		L.Rise=Units[L.B].Pos.Z-Units[L.A].Pos.Z;
 		if (L.Kind=="Wire") {if (!Off(L.A)&&!Off(L.B)) Roots[Root(L.A)]=Root(L.B);}
-		else Routes[L.A].Add(I);
+		else if (L.Kind!="Air") Routes[L.A].Add(I);
 	}
 	Grids.SetNum(Units.Num());
 	for (int32 I=0;I<Units.Num();I++)
@@ -74,6 +74,11 @@ void UGenesisSave::Connect()
 		auto& U=Units[I];
 		U.Circuit=Root(I);
 		U.Route=U.Route%FMath::Max(1,Routes[I].Num());
+		if (U.Kind=="Trap")
+		{
+			U.Calm=1;
+			for (const auto& W:Units) if (Def(W.Kind)->Power!=0&&FVector::DistSquared2D(W.Pos,U.Pos)<3000*3000) {U.Calm=.2f;break;}
+		}
 		if (U.Kind!="Windmill") continue;
 		// Turbines closer than 12 m stand in each other's wind.
 		int32 Near=0;
@@ -118,7 +123,7 @@ FName UGenesisSave::Product(const FGXUnit& U) const
 {
 	if (U.Kind=="Miner") return U.Mined();
 	const auto* R=Recipe(U);
-	return R?R->Item:NAME_None;
+	return !R?NAME_None:R->Gives.IsNone()?R->Item:R->Gives;
 }
 bool UGenesisSave::Adopt(FGXUnit& U,FName K)
 {
@@ -127,7 +132,7 @@ bool UGenesisSave::Adopt(FGXUnit& U,FName K)
 	for (int32 I:*List)
 	{
 		const auto& D=Catalog->Entries[I];
-		if (D.Era<=Era && WWStacks::Count(D.Feed,K)) {U.Recipe=D.Item; return true;}
+		if (Knows(D) && WWStacks::Count(D.Feed,K)) {U.Recipe=D.Item; return true;}
 	}
 	return false;
 }
@@ -137,8 +142,8 @@ bool UGenesisSave::Accepts(const FGXUnit& U,FName K) const
 	if (U.Kind=="Bio") return K=="Leaf"||K=="Wood"||K=="Biomass";
 	if (U.Kind=="CoalGen") return K=="Coal"||K=="Water";
 	if (U.Kind=="FuelGen") return K=="Fuel";
-	if (U.Kind=="Campfire") return K=="Branch"||K=="Wood";
-	if (U.Kind=="Chest"||U.Kind=="Splitter"||U.Kind=="Merger") return true;
+	if (U.Kind=="Campfire") return K=="Branch"||K=="Wood"||K=="Meat";
+	if (Store(U.Kind)||Relay(U.Kind)) return true;
 	const auto* R=Recipe(U);
 	return R&&WWStacks::Count(R->Feed,K)>0;
 }
@@ -151,7 +156,8 @@ static int32 Amount(const TArray<FWWStack>& Stacks)
 }
 bool UGenesisSave::Full(const FGXUnit& U,FName K) const
 {
-	if (U.Kind=="Chest") return Amount(U.Input)>=ChestRoom;
+	if (Store(U.Kind)) return Amount(U.Input)>=ChestRoom;
+	if (U.Kind=="Sorter") return WWStacks::Count(U.Input,K)>=4; // a thing with nowhere to go must not stop the others
 	// Each part of a recipe has its own room, so that one part arriving fast cannot shut the others out.
 	if (const auto* R=Recipe(U)) return WWStacks::Count(U.Input,K)>=FMath::Max(8,4*WWStacks::Count(R->Feed,K));
 	return Amount(U.Input)>=32;
@@ -173,6 +179,35 @@ static float Charge(FGXUnit& U,TMap<FName,FIntPoint>* Used=nullptr) // Used: bur
 	if (U.Kind=="FuelGen" && Has("Fuel")) return Use("Fuel",4350);
 	return 0;
 }
+// A drone goes with a full load as soon as there is one, or with what there is after a short wait, and comes back empty.
+// Travel is how far along the way there and back it is, in cm; Load is what it carries.
+void UGenesisSave::Fly(FGXLink& L,float Step)
+{
+	auto& A=Units[L.A];
+	auto& B=Units[L.B];
+	if (!A.Live || !B.Live) return; // it hangs over the way until both ports have power
+	const float Far=FMath::Max(L.Length,1.f);
+	if (L.Travel<=0 && L.Load.Num()<DroneLoad)
+	{
+		L.Wait=L.Load.IsEmpty()?0:L.Wait+Step;
+		// It is loaded a thing at a time, the kind there is most of first.
+		const FWWStack* Most=nullptr;
+		for (const auto& T:A.Input) if (!Liquid(T.Item) && (!Most||T.Count>Most->Count)) Most=&T;
+		if (Most) {const FName K=Most->Item;L.Load.Add({K,0.f});WWStacks::Add(A.Input,K,-1);}
+		if (L.Load.Num()<DroneLoad && (L.Load.IsEmpty() || L.Wait<30)) return;
+	}
+	L.Wait=0;
+	if (L.Travel<Far) {L.Travel=FMath::Min(Far,L.Travel+DroneSpeed*Step);return;}
+	if (!L.Load.IsEmpty())
+	{
+		const FName K=L.Load.Last().Item;
+		if (!Full(B,K)) {WWStacks::Add(B.Input,K,1);L.Load.Pop();}
+		return;
+	}
+	L.Travel+=DroneSpeed*Step;
+	if (L.Travel>=2*Far) L.Travel=0;
+}
+
 void UGenesisSave::Simulate(float Step)
 {
 	using namespace WWStacks;
@@ -190,7 +225,7 @@ void UGenesisSave::Simulate(float Step)
 		else if (KW>0 && (U.Fuel>=KW*Step || Charge(U)>0)) {G.Supply+=KW;G.Firm+=KW;}
 	}
 	for (auto& L:Links)
-		if (L.Kind!="Wire" && Units[L.A].Kind!="Chest") Grids[Units[L.A].Circuit].Demand+=1;
+		if (Laid(L.Kind) && Units[L.A].Kind!="Chest") Grids[Units[L.A].Circuit].Demand+=1;
 	for (int32 I:Machines)
 	{
 		auto& U=Units[I];
@@ -220,9 +255,11 @@ void UGenesisSave::Simulate(float Step)
 			U.Fuel-=Draw; U.Busy=Draw>0;
 			continue;
 		}
-		if (!D.Seconds || Amount(U.Output)>=16) continue;
+		if (!D.Seconds || (Amount(U.Output)>=16 && U.Kind!="Sorter")) continue;
 		const bool Pass=Relay(U.Kind);
-		if (Pass && U.Input.IsEmpty()) continue;
+		// What a sorter lets through next: the first thing that is not already queueing behind a full belt.
+		const FWWStack* Turn=Pass?U.Input.FindByPredicate([&](const FWWStack& T){return U.Kind!="Sorter"||Count(U.Output,T.Item)<4;}):nullptr;
+		if (Pass && !Turn) continue;
 		const FGenesisDef* R=Pass?nullptr:Recipe(U);
 		if (R)
 		{
@@ -232,10 +269,10 @@ void UGenesisSave::Simulate(float Step)
 		}
 		const float Length=R&&R->Time>0?R->Time:D.Seconds;
 		U.Busy=!Pass;
-		U.Progress+=Step*U.Rate()*Skill;
+		U.Progress+=Step*U.Rate()*Skill*U.Rich;
 		if (U.Progress+0.00001f<Length) continue;
 		U.Progress=FMath::Max(0.f,U.Progress-Length);
-		const FName Result=Pass?U.Input[0].Item:Product(U);
+		const FName Result=Pass?Turn->Item:Product(U);
 		if (Pass) Add(U.Input,Result,-1);
 		if (R) for (const auto& F:R->Feed) {Add(U.Input,F.Item,-F.Count);Flow.FindOrAdd(F.Item,FIntPoint(0,0)).Y+=F.Count;}
 		if (Result.IsNone()) continue;
@@ -245,16 +282,25 @@ void UGenesisSave::Simulate(float Step)
 	}
 	for (auto& U:Units)
 	{
+		if (U.Kind=="Trap" && Amount(U.Output)<2)
+		{
+			U.Progress+=Step*U.Calm;
+			if (U.Progress>=TrapSeconds) {U.Progress=0;Add(U.Output,"Meat",1);}
+		}
 		if (U.Kind!="Campfire") continue;
 		if (U.Fuel<=0)
 			for (FName K:{FName("Branch"),FName("Wood")})
 				if (Add(U.Input,K,-1)) { U.Fuel+=BurnSeconds(K); break; }
 		U.Fuel=FMath::Max(0.f,U.Fuel-Step);
 		U.Live=U.Fuel>0;
+		if (!U.Live || !Count(U.Input,"Meat")) {U.Progress=0;continue;}
+		U.Progress+=Step;
+		if (U.Progress>=CookSeconds) {U.Progress=0;Add(U.Input,"Meat",-1);Add(U.Output,"Roast",1);Did("Roast");}
 	}
 	// Cargo is owned by exactly one buffer or one link. Things ride one behind the other and queue at the far port.
 	for (auto& L:Links)
 	{
+		if (L.Kind=="Air") {Fly(L,Step);continue;}
 		if (L.Load.IsEmpty() || !Units[L.A].Live) continue;
 		// What reaches the end goes in before the rest move up: stopping it at the edge first held up all that came behind it,
 		// and the faster belts carried far less than they say.
@@ -278,7 +324,7 @@ void UGenesisSave::Simulate(float Step)
 	{
 		auto& A=Units[I];
 		const auto& Ports=Routes[I];
-		auto& From=A.Kind=="Chest"?A.Input:A.Output;
+		auto& From=Store(A.Kind)?A.Input:A.Output;
 		if (!A.Live || From.IsEmpty() || Ports.IsEmpty()) continue;
 		for (int32 J=0;J<Ports.Num();J++)
 		{
@@ -293,6 +339,7 @@ void UGenesisSave::Simulate(float Step)
 			for (const auto& T:From)
 			{
 				if ((L.Kind=="Pipe")!=Liquid(T.Item) || !Accepts(Units[L.B],T.Item)) continue;
+				if (A.Kind=="Sorter" && !A.Recipe.IsNone() && (L.Out==0)!=(T.Item==A.Recipe)) continue; // the chosen thing goes out in front, all else at the sides
 				int32 There=WWStacks::Count(Units[L.B].Input,T.Item);
 				for (const auto& On:L.Load) There+=On.Item==T.Item;
 				if (There<Least) { Least=There; Take=&T; }
@@ -363,6 +410,32 @@ void UGenesisSave::Test()
 	Chest.Input.Reset();
 	for(int I=0;I<25;I++)Sim->Simulate(.1);
 	Expect(Amount(Chest.Input)>0&&Amount(Sim->Units[3].Output)<=Before,TEXT("unblock"));
+	{
+		// A sorter sends the chosen thing out in front and the rest at the side, and one full side does not hold up the other.
+		// Two drone ports carry it on, 600 m away, and nothing is lost on the way.
+		auto* Way=NewObject<UGenesisSave>();
+		Way->Catalog=Catalog; Way->Era=LastEra;
+		for(const char* K:{"CoalGen","Chest","Sorter","DronePort","Chest","DronePort","Trap","Campfire"}){auto& U=Way->Units.AddDefaulted_GetRef();U.Kind=FName(K);U.Id=Way->NextId++;U.Pos=FVector(U.Id*9000.,0,0);}
+		auto Tie=[&](int A,int B,const char* K,int Gate,float Long){auto& L=Way->Links.AddDefaulted_GetRef();L.From=Way->Units[A].Id;L.To=Way->Units[B].Id;L.Kind=FName(K);L.Out=Gate;L.Length=Long;};
+		Tie(0,2,"Wire",0,0);Tie(0,3,"Wire",0,0);Tie(0,5,"Wire",0,0);
+		Tie(1,2,"Belt",0,300);Tie(2,3,"Belt",0,300);Tie(2,4,"Belt",1,300);Tie(3,5,"Air",0,60000);
+		auto& U=Way->Units;
+		U[0].Input={{"Coal",16},{"Water",16}};
+		U[1].Input={{"IronOre",60},{"Coal",60}};
+		U[2].Recipe="Coal";
+		U[4].Input={{"Stone",ChestRoom}};
+		U[6].Progress=TrapSeconds-1;U[6].Pos=U[5].Pos+FVector(1000,0,0);
+		U[7].Input={{"Wood",1},{"Meat",1}};
+		Way->Validate();Way->Connect();
+		Expect(U[6].Calm<1,TEXT("machines frighten the game"));
+		U[6].Calm=1;
+		auto Sum=[&](FName K){int N=0;for(const auto& X:U)N+=WWStacks::Count(X.Input,K)+WWStacks::Count(X.Output,K);for(const auto& L:Way->Links)for(const auto& T:L.Load)N+=T.Item==K;return N;};
+		for(int I=0;I<1500;I++)Way->Simulate(.1f);
+		Expect(WWStacks::Count(U[4].Input,"Coal")==0&&WWStacks::Count(U[3].Input,"IronOre")==0&&WWStacks::Count(U[5].Input,"IronOre")==0,TEXT("sorted"));
+		Expect(WWStacks::Count(U[5].Input,"Coal")>0,TEXT("a drone delivers"));
+		Expect(Sum("IronOre")==60&&Sum("Coal")>=60,TEXT("nothing lost on the way"));
+		Expect(WWStacks::Count(U[6].Output,"Meat")==1&&WWStacks::Count(U[7].Output,"Roast")==1,TEXT("trap and roast"));
+	}
 	{
 		// An assembler takes two parts and neither crowds the other out.
 		auto* Shop=NewObject<UGenesisSave>();

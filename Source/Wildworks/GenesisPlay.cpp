@@ -51,13 +51,15 @@ void UGenesisSession::Interact()
 		Save();
 		return;
 	}
+	if(const int32 Site=PlaceOf(Focus.Get());Site>=0){Listen(Site);return;}
 	auto* U=Target();
 	if (!U)return;
 	if (U->Kind=="Bench"||U->Kind=="Kiln"){Command(16);Page=U->Kind=="Bench"?0:0;return;}
 	if (U->Kind=="Bed"){LieDown();return;}
 	if (U->Kind=="Campfire")
 	{
-		if(C->Inventory->CountOf("Branch")+C->Inventory->CountOf("Wood")<=0)Feedback(GXT("Budaq və ya odun lazımdır","It needs branches or wood","Dal veya odun gerekli"));
+		if(!U->Output.IsEmpty())Unload(U->Output); // the meat is done
+		else if(C->Inventory->CountOf("Branch")+C->Inventory->CountOf("Wood")+C->Inventory->CountOf("Meat")<=0)Feedback(GXT("Budaq və ya odun lazımdır","It needs branches or wood","Dal veya odun gerekli"));
 		else {Option(1);C->Sound(C->PickSounds,.6f);}
 		return;
 	}
@@ -132,10 +134,16 @@ void UGenesisSession::Strike()
 	}
 	// Followed from before it can bite, so that even at a few frames a second the first step starts on the near side of the trunk.
 	if(Progress<T.From||Edge.Num()!=Now.Num()){Edge=Now;EdgeAt=Progress;return;}
+	const FVector Eye0=View.GetLocation();
 	double Turn=0;
 	for(int32 I=0;I<Now.Num();I++)if(!Now[I].IsZero()&&!Edge[I].IsZero())Turn=FMath::Max(Turn,FMath::Acos(FMath::Clamp(Now[I]|Edge[I],-1.,1.)));
+	if(!Now[1].IsZero()&&Prey(Eye0,View.TransformVectorNoScale(Now[1]),T.Reach))
+	{
+		bStruck=bContact=true;Edge.Reset();Bitten=0;Halt=T.Stop;
+		return;
+	}
 	const int32 Steps=FMath::Clamp(FMath::CeilToInt32(Turn/FMath::DegreesToRadians(2.)),1,32);
-	const FVector Eye=View.GetLocation();
+	const FVector Eye=Eye0;
 	FCollisionQueryParams Ask(NAME_None,true,C);
 	const bool bShow=FParse::Param(FCommandLine::Get(),TEXT("gxblade"));
 	for(int32 Step=1;Step<=Steps;Step++)
@@ -290,7 +298,7 @@ void UGenesisSession::Option(int32 N)
 	}
 	if(N==0)
 	{
-		Unload(U->Kind=="Chest"?U->Input:U->Output);
+		Unload(UGenesisSave::Store(U->Kind)?U->Input:U->Output);
 	}
 	else if(N==1)
 	{
@@ -319,6 +327,7 @@ void UGenesisSession::Command(int32 Key)
 	if(bLedger&&Key!=20&&Key!=14&&Key!=13){bLedger=false;C->Sound(C->UiBack,.35f);if(Key!=16&&Key!=17)return;}
 	if(Key==22){if(!IsModal()&&!C->bBuild&&!Title){bLedger=true;C->Sound(C->UiSelect,.55f);}return;}
 	if(Key==21){if(!IsModal())Lantern();return;}
+	if(Key==23){if(!C->bMenu&&!Title)Eat();return;}
 	if(Key==13 && !Title) {Save();Feedback(NoSave?GXT("Sınaq rejimi","Test mode","Deneme modu"):GXT("Saxlanıldı","Saved","Kaydedildi"));return;}
 	if(Key==14){ShowFPS=!ShowFPS;return;}
 	if(Key==7 && TestWeather) {Weather=(Weather+1)%5;return;}
@@ -775,6 +784,7 @@ void UGenesisSession::Tick(float Dt)
   }
 	}
 	CampTick(Dt);
+	WildTick(Dt);
 	Tales(Dt);
 	Hum(Dt);
 	Anim(Dt); WeatherTick(Dt);

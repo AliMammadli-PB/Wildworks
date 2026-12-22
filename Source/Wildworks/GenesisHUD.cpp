@@ -371,6 +371,7 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
    Icon(H,Kind,W/2+20,628,58,K);
   }
 		else if(Station.IsValid()&&Focus.Get()==Station.Get())Msg=TEXT("E    /    ")+(!bCoreAsk()||S->Milestones.Contains("Genesis")?Name("Station"):!CoreFull()?GX("Nüvəyə hissələri ver","Give parts to the core","Çekirdeğe parça ver")+[&]{FString R;for(const auto& N:CoreNeeds())R+=FString::Printf(TEXT("    %s %d/%d"),*Name(N.Item),WWStacks::Count(S->Core,N.Item),N.Count);return R;}():GX("GENESIS-i işə sal","Start GENESIS","GENESIS'i başlat"));
+		else if(PlaceOf(Focus.Get())>=0)Msg=GX("E    /    Tapılan qeydi dinlə","E    /    Play the note left here","E    /    Bırakılan notu dinle");
 		else if(auto* Node=Cast<AWWResourceNode>(Focus.Get());Node&&!Node->bSpent&&Pending!="Chop")
   {
    Msg=Node->RequiredTool==EWWTool::Pickaxe?
@@ -384,10 +385,13 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
 			if(U->Kind=="Campfire")
 			{
 				const int Left=U->Fuel+WWStacks::Count(U->Input,"Branch")*UGenesisSave::BurnSeconds("Branch")+WWStacks::Count(U->Input,"Wood")*UGenesisSave::BurnSeconds("Wood");
-				Msg=Name(U->Kind)+FString::Printf(TEXT("   %d:%02d"),Left/60,Left%60)+GX("     E   Odun at     X   Sök","     E   Add wood     X   Take down","     E   Odun at     X   Sök");
+				Msg=Name(U->Kind)+FString::Printf(TEXT("   %d:%02d"),Left/60,Left%60)+GX("     E   Odun və ya ət qoy     X   Sök","     E   Add wood or meat     X   Take down","     E   Odun veya et koy     X   Sök");
+				if(const int32 Raw=WWStacks::Count(U->Input,"Meat"))Msg+=FString::Printf(TEXT("     %s %d   %.0f %%"),*Name("Meat"),Raw,100*U->Progress/UGenesisSave::CookSeconds);
+				if(const int32 Done=WWStacks::Count(U->Output,"Roast"))Msg=Name("Roast")+FString::Printf(TEXT("   %d     E"),Done);
 			}
 			const auto& Def=*S->Def(U->Kind);
 			if(U->Kind=="Switch")Msg=Name(U->Kind)+(U->Open?GX("     E   Qoş","     E   Switch on","     E   Aç"):GX("     E   Söndür","     E   Switch off","     E   Kapat"))+GX("     X   Sök","     X   Take down","     X   Sök");
+			if(U->Kind=="Trap")Msg=Name(U->Kind)+(U->Output.IsEmpty()?FString::Printf(TEXT("   %.0f %%"),100*U->Progress/UGenesisSave::TrapSeconds)+(U->Calm<1?GX("   maşınlar heyvanları qorxudur","   machines near by scare the game away","   yakındaki makineler hayvanları ürkütüyor"):FString()):FString::Printf(TEXT("   %s %d     E"),*Name("Meat"),WWStacks::Count(U->Output,"Meat")))+GX("     X   Sök","     X   Take down","     X   Sök");
 			if(U->Kind=="Windmill")Msg=Name(U->Kind)+FString::Printf(TEXT("   %.1f / %.0f kW"),Def.Power*S->Wind()*U->Calm,Def.Power)+(U->Calm<1?GX("   qonşu turbin küləyi kəsir","   a turbine near by takes its wind","   yakındaki türbin rüzgârı kesiyor"):FString())+GX("     X   Sök","     X   Take down","     X   Sök");
 			if(U->Kind=="Chest"||(Def.Power!=0&&U->Kind!="Lamp"&&U->Kind!="Windmill"))
 			{
@@ -397,13 +401,32 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
 				const float Pace=U->Rate()*S->Boost();
 				const bool Marked=Def.Seconds>0&&!UGenesisSave::Relay(U->Kind);
 				Print(Name(U->Kind)+(!Marked?TEXT(""):U->Mark==3?TEXT("  III"):U->Mark==2?TEXT("  II"):TEXT("  I")),X+16,Y+8,Copper,1.1f);
-				if(U->Kind=="Chest"){int32 N=0;for(const auto& Held1:U->Input)N+=Held1.Count;Print(FString::Printf(TEXT("%d / %d"),N,UGenesisSave::ChestRoom),X+420,Y+9,Muted,.92f);}
+				if(UGenesisSave::Store(U->Kind)){int32 N=0;for(const auto& Held1:U->Input)N+=Held1.Count;Print(FString::Printf(TEXT("%d / %d"),N,UGenesisSave::ChestRoom),X+(Def.Power?290:420),Y+9,Muted,.92f);}
 				if(Def.Power)Print(FString::Printf(TEXT("%+.0f kW"),Def.Power*(Def.Power<0?U->Rate():1.f)),X+420,Y+9,Def.Power>0?Green:Muted,.92f);
 				Y+=54;
-				if(U->Kind=="Miner")
+				if(U->Kind=="Sorter")
+				{
+					if(!U->Recipe.IsNone())Icon(H,U->Recipe,X+46,Y+26,52,K);
+					Print(U->Recipe.IsNone()?GX("Süzgəc yoxdur: hər şey hər yana","No filter: anything goes anywhere","Filtre yok: her şey her yöne"):Name(U->Recipe)+GX("   önə, qalanı yanlara","   to the front, the rest to the sides","   öne, kalanı yanlara"),X+(U->Recipe.IsNone()?16:86),Y+16,Text,.92f);
+				}
+				else if(U->Kind=="DronePort")
+				{
+					// The drones that leave from here and those that come.
+					float Line1=Y;
+					for(const auto& L:S->Links)
+					{
+						if(L.Kind!="Air"||(L.From!=U->Id&&L.To!=U->Id)||Line1>Y+50)continue;
+						const bool Out=L.From==U->Id;
+						const float Round=2*L.Length/UGenesisSave::DroneSpeed+.2f*UGenesisSave::DroneLoad;
+						Print(FString::Printf(TEXT("%s   %.0f m   %d / %d   %.0f / %s"),*(Out?GX("Gedən dron","Drone out","Giden dron"):GX("Gələn dron","Drone in","Gelen dron")),L.Length/100,L.Load.Num(),UGenesisSave::DroneLoad,60*UGenesisSave::DroneLoad/Round,*GX("dəq","min","dk")),X+16,Line1,Text,.86f);
+						Line1+=25;
+					}
+					if(Line1==Y)Print(GX("Dron yoxdur. B: Dron seç, iki meydançanı göstər","No drone. B: choose Drone, point at two ports","Dron yok. B: Dron seç, iki istasyonu göster"),X+16,Y,Muted,.86f);
+				}
+				else if(U->Kind=="Miner")
 				{
 					Icon(H,U->Mined(),X+46,Y+26,52,K);
-					Print(FString::Printf(TEXT("%s   %.0f / %s"),*Name(U->Mined()),60/Def.Seconds*Pace,*GX("dəq","min","dk")),X+86,Y+16,Text,.96f);
+					Print(FString::Printf(TEXT("%s%s   %.0f / %s"),*Name(U->Mined()),U->Rich>1?TEXT("  x2"):TEXT(""),60/Def.Seconds*Pace*U->Rich,*GX("dəq","min","dk")),X+86,Y+16,Text,.96f);
 				}
 				else if(Now)
 				{
@@ -411,7 +434,7 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
 					float At=X+40;
 					for(const auto& F:Now->Feed){Icon(H,F.Item,At,Y+22,48,K);Print(FString::Printf(TEXT("%d/%d"),WWStacks::Count(U->Input,F.Item),F.Count),At-18,Y+48,WWStacks::Count(U->Input,F.Item)>=F.Count?Green:Red,.82f);At+=66;}
 					if(!Now->Feed.IsEmpty()){Print(TEXT(">"),At-14,Y+12,Copper,1.1f);At+=34;}
-					Icon(H,Now->Item,At,Y+22,54,K);
+					Icon(H,S->Product(*U),At,Y+22,54,K);
 					Print(Name(Now->Item),At+38,Y+4,Text,.96f);
 					Print(FString::Printf(TEXT("%.0f / %s"),60/(Now->Time>0?Now->Time:Def.Seconds)*Pace,*GX("dəq","min","dk")),At+38,Y+28,Muted,.84f);
 				}
@@ -422,7 +445,7 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
 				}
 				auto List=[&](const TArray<FWWStack>& V){FString R;for(const auto& T:V)R+=FString::Printf(TEXT("%s %d   "),*Name(T.Item),T.Count);return R.Left(46);};
 				Print(GX("Giriş     ","In     ","Giriş     ")+List(U->Input),X+16,Y+94,Text,.86f);
-				if(Def.Power<0)Print(GX("Çıxış     ","Out   ","Çıkış     ")+List(U->Output),X+16,Y+120,Text,.86f);
+				if(Def.Power<0&&!UGenesisSave::Store(U->Kind))Print(GX("Çıxış     ","Out   ","Çıkış     ")+List(U->Output),X+16,Y+120,Text,.86f);
 				Print(GX("1   Götür    2   Yüklə    3   Boşalt","1   Take    2   Load    3   Empty","1   Al    2   Yükle    3   Boşalt"),X+16,Y+156,Green,.86f);
 				FString More;
 				if(Marked&&U->Mark<(S->Era>=7?3:2))
@@ -431,6 +454,7 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
 					for(const auto& Part:UGenesisSave::MarkCost(U->Mark+1))More+=FString::Printf(TEXT(" %d %s "),Part.Count,*Name(Part.Item));
 					More+=TEXT(")    ");
 				}
+				if(U->Kind=="Sorter")More+=GX("5   Süzgəci dəyiş","5   Change the filter","5   Filtreyi değiştir");
 				if(const auto* Can=S->Makes.Find(U->Kind);Can&&Can->Num()>1)More+=GX("5   Resepti dəyiş","5   Change recipe","5   Tarifi değiştir");
 				Print(More,X+16,Y+184,Muted,.86f);
 				if(U->Tripped)Print(GX("E   Qoruyucunu qaldır","E   Reset the fuse","E   Sigortayı kaldır"),X+16,Y+208,Red,.86f);
@@ -477,6 +501,10 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
     Box(X,Y,37*Fill,2,Hex(0xf2fff9,.48f));
    }
   }
+  // Hunger: one line under the cells.
+  Box(Left,BarY+34,345,7,Hex(0x304047));
+  Box(Left,BarY+34,3.45f*S->Food,7,S->Food<25?Red:Copper);
+  if(S->Food<25)Print(WWKeyName(WWKey("Eat")),451,BarY+24,Red,.82f);
   Print(FString::FromInt(FMath::RoundToInt(Life)),451,BarY+3,Life<30?Red:Text,1.f);
   static const FName Belt[]={NAME_None,"Axe","Pick"};
   for(int I=0;I<UE_ARRAY_COUNT(Belt);I++)
@@ -500,15 +528,22 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
   if(auto* Own=Cast<APlayerController>(C->GetController());Own&&Own->IsInputKeyDown(WWKey("Page"))&&!C->bBuild)
   {
    // The compass key held: where things are, set along the top of the screen by their bearing, with how far.
-   struct FSpot{FString Label;FVector At;};
+   struct FSpot{FString Label;FVector At;bool Rich=false;};
    TArray<FSpot> Spots;
    if(Station.IsValid())Spots.Add({Name("Station"),Station->GetActorLocation()});
-   for(const auto& D:Deposits)Spots.Add({D.Item=="Stone"?GX("Daş karxanası","Stone quarry","Taş ocağı"):D.Item=="Oil"?GX("Neft gölməçəsi","Oil seep","Petrol sızıntısı"):D.Item=="Coal"?GX("Kömür yatağı","Coal deposit","Kömür yatağı"):D.Item=="CopperOre"?GX("Mis yatağı","Copper deposit","Bakır yatağı"):GX("Dəmir yatağı","Iron deposit","Demir yatağı"),D.Pos});
+   for(const auto& D:Deposits)Spots.Add({D.Item=="Stone"?GX("Daş karxanası","Stone quarry","Taş ocağı"):D.Item=="Oil"?GX("Neft gölməçəsi","Oil seep","Petrol sızıntısı"):D.Item=="Coal"?GX("Kömür yatağı","Coal deposit","Kömür yatağı"):D.Item=="CopperOre"?GX("Mis yatağı","Copper deposit","Bakır yatağı"):GX("Dəmir yatağı","Iron deposit","Demir yatağı"),D.Pos,D.Rich>1});
+   for(int32 N=0;N<S->Places.Num();N++)if(S->Places[N].Radius>0)
+   {
+    const int32 Tale=RadioTales+N;
+    Spots.Add({Told(Tale)&&TaleList().IsValidIndex(Tale)?Tr(TaleList()[Tale].Name[1],TaleList()[Tale].Name[0],TaleList()[Tale].Name[2]):GX("Naməlum siqnal","Unknown signal","Bilinmeyen sinyal"),S->Places[N].Pos});
+   }
    if(!Mud.IsEmpty())Spots.Add({GX("Su","Water","Su"),FVector(Mud[0])});
    const float Facing=C->GetControlRotation().Yaw,Half=390;
-   Box(W/2-Half-70,24,2*Half+140,92,Ink);
-   Box(W/2-Half,100,2*Half,2,Line);
-   Box(W/2-1,92,2,16,Muted);
+   Box(W/2-Half-70,24,2*Half+140,144,Ink);
+   Box(W/2-Half,152,2*Half,2,Line);
+   Box(W/2-1,144,2,16,Muted);
+   // What lies ahead, from left to right, each name on the next of four lines; what lies behind is only a mark at the edge.
+   Spots.Sort([&](const FSpot& A,const FSpot& B){auto Turned=[&](const FSpot& P){return FMath::FindDeltaAngleDegrees(Facing,float((P.At-C->GetActorLocation()).Rotation().Yaw));};return Turned(A)<Turned(B);});
    int Row=0;
    for(const auto& P:Spots)
    {
@@ -516,9 +551,10 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
     const float Turn=FMath::FindDeltaAngleDegrees(Facing,float(To.Rotation().Yaw));
     const bool Ahead=FMath::Abs(Turn)<65;
     const float X=W/2+FMath::Clamp(Turn/65,-1.f,1.f)*Half;
-    const FString Far=FString::Printf(TEXT("%s%s   %d m%s"),!Ahead&&Turn<0?TEXT("<   "):TEXT(""),*P.Label,FMath::RoundToInt(float(To.Size2D())/100),!Ahead&&Turn>0?TEXT("   >"):TEXT(""));
-    Box(X-2,88,4,24,Ahead?Copper:Muted);
-    H.Text(Far,FMath::Clamp(X-Far.Len()*3.5f,W/2-Half-60,W/2+Half+60-Far.Len()*7.f),32+26*(Row++%2),Ahead?Text:Muted,.82f);
+    Box(X-2,140,4,24,Ahead?Copper:Muted);
+    if(!Ahead)continue;
+    const FString Far=FString::Printf(TEXT("%s%s   %d m"),*P.Label,P.Rich?TEXT("  x2"):TEXT(""),FMath::RoundToInt(float(To.Size2D())/100));
+    H.Text(Far,FMath::Clamp(X-Far.Len()*3.5f,W/2-Half-60,W/2+Half+60-Far.Len()*7.5f),32+26*(Row++%4),P.Rich?Copper:Text,.82f);
    }
   }
   if(Voice>0)

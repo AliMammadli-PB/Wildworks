@@ -47,6 +47,7 @@ void UGenesisSession::Unload(TArray<FWWStack>& From)
 const TArray<UGenesisSession::FGXSide>& UGenesisSession::SideGoals()
 {
 	static const TArray<FGXSide> List={
+		{0,{"Roast",1,false,SAY("Ov et, əti tonqalda qızart","Hunt, and roast the meat on a campfire","Avlan, eti kamp ateşinde kızart")}},
 		{1,{"Lantern",1,false,SAY("Fənər düzəlt: gecə yol görünsün","Make a lantern to see by at night","Fener yap: gece yolu göster")}},
 		{1,{"Chest",3,false,SAY("Üç sandıq qur","Build three chests","Üç sandık kur")}},
 		{3,{"IronOre",200,true,SAY("Mədənlər 200 dəmir filizi çıxarsın","Let miners dig 200 iron ore","Madenler 200 demir cevheri çıkarsın")}},
@@ -55,8 +56,10 @@ const TArray<UGenesisSession::FGXSide>& UGenesisSession::SideGoals()
 		{5,{"Lamp",6,false,SAY("Zavodu altı lampa ilə işıqlandır","Light the factory with six lamps","Fabrikayı altı lambayla aydınlat")}},
 		{5,{"Battery",4,false,SAY("Külək zəifləyəndə güc versin: dörd batareya","Four batteries for when the wind drops","Rüzgâr düşünce için dört batarya")}},
 		{5,{"Concrete",100,true,SAY("Yığım maşını 100 beton hazırlasın","Let an assembler make 100 concrete","Montaj makinesi 100 beton yapsın")}},
+		{5,{"Sorter",2,false,SAY("İki süzgəcli bölücü ilə yükü çeşidlə","Sort a mixed belt with two filter splitters","Karışık bandı iki filtreli ayırıcıyla ayır")}},
 		{6,{"Filter",40,true,SAY("Maşınlar 40 filtr yığsın","Let machines make 40 filters","Makineler 40 filtre yapsın")}},
 		{7,{"Belt3",6,false,SAY("Altı ekspres konveyer çək","Lay six express belts","Altı ekspres bant çek")}},
+		{7,{"Air",2,false,SAY("Uzaq yataqdan iki dronla yük daşı","Fly loads from a far bed with two drones","Uzak yataktan iki dronla yük taşı")}},
 		{8,{"Circuit",400,true,SAY("Cəmi 400 mikrosxem yığ","Make 400 circuits in all","Toplam 400 mikroçip yap")}}};
 	return List;
 }
@@ -100,7 +103,7 @@ const TArray<UGenesisSession::FGXTale>& UGenesisSession::TaleList()
 }
 void UGenesisSession::Speak(int32 N)
 {
-	if (!TaleList().IsValidIndex(N)||N>=S->Heard) return;
+	if (!TaleList().IsValidIndex(N)||!Told(N)) return;
 	Speech=N;Voice=3*TaleList()[N].Slot;
 	if (Radio) Radio->Stop();
 	Radio=nullptr;

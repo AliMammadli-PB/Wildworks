@@ -1,0 +1,408 @@
+// The wide valley round the first wood: its trees, the rich beds far out, the animals and berries that feed the player, hunger,
+// and the four places the crew left behind, each with a note by Sevda Quliyeva and another way to make something.
+#include "GenesisSession.h"
+#include "WWAnimal.h"
+#include "WWCharacter.h"
+#include "WWInventoryComponent.h"
+#include "WWResourceNode.h"
+#include "WWSettings.h"
+#include "Camera/CameraComponent.h"
+#include "Components/InstancedStaticMeshComponent.h"
+#include "Components/PointLightComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "Engine/StaticMesh.h"
+#include "Engine/StaticMeshActor.h"
+#include "EngineUtils.h"
+#include "Materials/MaterialInstanceDynamic.h"
+#include "UObject/UObjectIterator.h"
+#define GX(A,E,T) Tr(TEXT(A),TEXT(E),TEXT(T))
+
+static constexpr int32 GXHerd=36,GXBerries=48,GXBerryId=6000;
+static const TCHAR* GXVale=TEXT("Genesis_FirVale");
+
+// ---- the wood. Beyond the first 200 m the firs are foliage, which is cheap and cannot be felled. The ones near the player
+// are lent out as real trees and go back when the player has gone, unless the axe has touched them.
+void UGenesisSession::Dress(AWWResourceNode* Tree)
+{
+	for (int32 I=0;I<Tree->Mesh->GetNumMaterials();I++)
+	{
+		auto* Material=Tree->Mesh->GetMaterial(I);
+		if (!Material||!Material->GetName().Contains(TEXT("twig"))) continue;
+		if (!Needle) Needle=UMaterialInstanceDynamic::Create(Material,this);
+		Tree->Mesh->SetMaterial(I,Needle);
+	}
+}
+void UGenesisSession::Lend(FVector At,double Reach,int32 Most)
+{
+	for (const auto& Weak:Woods)
+	{
+		auto* Wood=Weak.Get();
+		if (!Wood||!Wood->GetStaticMesh()) continue;
+		for (int32 I:Wood->GetInstancesOverlappingSphere(At,Reach,true))
+		{
+			FTransform Was;
+			if (!Wood->GetInstanceTransform(I,Was,true)||Was.GetScale3D().GetAbsMax()<.005||FVector::Dist2D(Was.GetLocation(),At)>Reach) continue;
+			if (Most--<=0) return;
+			FTransform Gone=Was;Gone.SetScale3D(FVector(.001));
+			if (!Wood->UpdateInstanceTransform(I,Gone,true,true,true)) continue;
+			auto* N=C->GetWorld()->SpawnActorDeferred<AWWResourceNode>(AWWResourceNode::StaticClass(),Was,nullptr,nullptr,ESpawnActorCollisionHandlingMethod::AlwaysSpawn);
+			N->Mesh->SetStaticMesh(Wood->GetStaticMesh());
+			N->Item="Wood";N->RequiredTool=EWWTool::Axe;N->Hits=6;N->YieldPerHit=2;N->TrunkRadius=28;N->FallSeconds=2.6f;
+			N->SpentMesh=LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Props/tree_stump_01/StaticMeshes/tree_stump_01.tree_stump_01"));
+			N->FinishSpawning(Was);
+			Dress(N);
+			Loans.Add({N,Wood,I,Was});
+			if (const int32 Felled=S->Cut.IndexOfByPredicate([&](const FVector& P){return P.Equals(Was.GetLocation(),1);});Felled>=0)
+			{
+				N->StayFelled(S->CutWhere.IsValidIndex(Felled)?S->CutWhere[Felled]:FVector::ZeroVector);
+				if (!N->OwnStump()) N->SetActorEnableCollision(false);
+			}
+		}
+	}
+}
+void UGenesisSession::ClearWood(FVector At,double Reach) // open ground: for a bed or a camp
+{
+	for (const auto* List:{&Woods,&Thicket}) for (const auto& Weak:*List)
+	{
+		auto* Wood=Weak.Get();
+		if (!Wood) continue;
+		for (int32 I:Wood->GetInstancesOverlappingSphere(At,Reach,true))
+		{
+			FTransform T;
+			if (!Wood->GetInstanceTransform(I,T,true)||T.GetScale3D().GetAbsMax()<.005||FVector::Dist2D(T.GetLocation(),At)>Reach) continue;
+			T.SetScale3D(FVector(.001));
+			Wood->UpdateInstanceTransform(I,T,true,true,true);
+		}
+	}
+}
+
+// ---- what is found far out: once, kept in the save, like the beds near by
+void UGenesisSession::FindWild()
+{
+	if (Slot!=GXVale) return;
+	for (TObjectIterator<UInstancedStaticMeshComponent> T;T;++T)
+	{
+		if (T->GetWorld()!=C->GetWorld()||!T->GetStaticMesh()) continue;
+		const FString Name1=T->GetStaticMesh()->GetName();
+		if (Name1.StartsWith(TEXT("SM_Fir_"))) Woods.Add(*T);
+		else if (T->GetStaticMesh()->GetPathName().Contains(TEXT("sapling"))) Thicket.Add(*T);
+	}
+	auto Free=[&](FVector P,double Room)
+	{
+		return !Deposits.ContainsByPredicate([&](const FGXDeposit& D){return FVector::Dist2D(D.Pos,P)<D.Radius+Room+600;})
+			&&!S->Outer.ContainsByPredicate([&](const FGXBed& B){return FVector::Dist2D(B.Pos,P)<B.Radius+Room+600;})
+			&&!S->Places.ContainsByPredicate([&](const FGXBed& B){return FVector::Dist2D(B.Pos,P)<B.Radius+Room+600;})
+			&&!S->Units.ContainsByPredicate([&](const FGXUnit& U){return FVector::Dist2D(U.Pos,P)<Room+600;});
+	};
+	auto Edge1=[](FVector P){return FMath::Max(FMath::Abs(P.X-ValeX),FMath::Abs(P.Y-ValeY));};
+	if (S->Outer.IsEmpty())
+	{
+		FRandomStream R(7411);
+		for (FName Item:{FName("IronOre"),FName("CopperOre"),FName("Coal"),FName("Stone")})
+		{
+			FGXBed Best;int32 Most=5;
+			constexpr double Wide=1800;
+			for (int32 Try=0;Try<400&&Most<19;Try++)
+			{
+				const FVector Flat(ValeX+R.FRandRange(-ValeHalf+2400,ValeHalf-2400),ValeY+R.FRandRange(-ValeHalf+2400,ValeHalf-2400),Origin.Z);
+				if (Edge1(Flat)<ValeNear+Wide+1500||!Free(Flat,Wide)) continue;
+				const FVector P=Land(Flat);
+				if (P.Z<-1000000) continue;
+				int32 Room=Level(P,0,"Miner",13);
+				for (int32 I=0;I<18;I++) Room+=Level(Land(P+FRotator(0,20*I,0).Vector()*Wide*(I%3==0?.25:I%3==1?.5:.75)),0,"Miner",13);
+				if (Room>Most) {Most=Room;Best.Item=Item;Best.Pos=P;Best.Radius=Wide;}
+			}
+			if (Best.Radius>0) S->Outer.Add(Best);
+			else UE_LOG(LogTemp,Warning,TEXT("GENESIS no level place far out for a bed of %s"),*Item.ToString());
+		}
+	}
+	if (S->Places.IsEmpty())
+	{
+		FRandomStream R(9127);
+		for (int32 N=0;N<4;N++) // one to each side of the first wood
+		{
+			FGXBed Best;double Least=1e9;
+			for (int32 Try=0;Try<260;Try++)
+			{
+				const FVector Flat=FVector(ValeX,ValeY,Origin.Z)+FRotator(0,90*N+20+R.FRandRange(-36.f,36.f),0).Vector()*R.FRandRange(13500.f,23500.f);
+				if (Edge1(Flat)>ValeHalf-1200||!Free(Flat,700)) continue;
+				const FVector P=Land(Flat);
+				if (P.Z<-1000000) continue;
+				double Lo=P.Z,Hi=P.Z;
+				for (int32 I=0;I<8;I++) {const double Z=Land(P+FRotator(0,45*I,0).Vector()*(I%2?260:520)).Z;Lo=FMath::Min(Lo,Z);Hi=FMath::Max(Hi,Z);}
+				if (Hi-Lo<Least) {Least=Hi-Lo;Best.Pos=P;Best.Radius=700;}
+			}
+			S->Places.Add(Best); // its number is its note: one that found no ground keeps its line, empty
+			if (Best.Radius<=0) UE_LOG(LogTemp,Warning,TEXT("GENESIS no ground for place %d"),N);
+		}
+	}
+	for (const auto& B:S->Outer)
+	{
+		Deposits.Add({B.Item,B.Pos,B.Radius,2});
+		ClearWood(B.Pos,B.Radius+150);
+		UE_LOG(LogTemp,Display,TEXT("GENESIS rich bed of %s at %s"),*B.Item.ToString(),*B.Pos.ToCompactString());
+		FRandomStream R(int32(B.Pos.X));
+		const FName Look(*(TEXT("Outcrop")+B.Item.ToString()));
+		for (int32 I=0;I<16;I++)
+		{
+			const float Size=R.FRandRange(.9f,1.9f),Heading=R.FRandRange(0.f,360.f);
+			const FVector P=Land(B.Pos+FRotator(0,22.5f*I+R.FRandRange(-8.f,8.f),0).Vector()*B.Radius*R.FRandRange(.96f,1.12f));
+			if (P.Z>-1000000) Spawn(Look,P-FVector(0,0,14*Size),Heading)->SetActorScale3D(FVector(Size));
+		}
+	}
+	Camps();
+	FRandomStream R(2087);
+	for (int32 I=0;I<GXHerd;I++) SpawnBeast(R,2500);
+	UE_LOG(LogTemp,Display,TEXT("GENESIS wild: %d kinds of far firs, %d rich beds, %d places, %d animals"),Woods.Num(),S->Outer.Num(),S->Places.Num(),Beasts.Num());
+}
+
+// ---- the crew's places
+void UGenesisSession::Camps()
+{
+	struct FBit{const TCHAR* What;FVector At;FRotator Turn;float Size;}; // What: a model of ours, or /folder/mesh of the props
+	static const TArray<TArray<FBit>> Sets={
+		{ // where the last seven slept
+			{TEXT("Campfire"),{0,0,0},{0,20,0},1},{TEXT("Bed"),{260,-190,0},{0,115,0},1},{TEXT("Bed"),{330,150,0},{0,70,0},1},{TEXT("Bed"),{-60,330,0},{0,8,0},1},
+			{TEXT("/dead_tree_trunk/dead_tree_trunk"),{-300,-60,0},{0,80,0},.8f},{TEXT("/wooden_crate_02/wooden_crate_02"),{-170,-250,0},{0,33,0},1},{TEXT("/Lantern_01/Lantern_01"),{-90,-290,0},{0,0,0},1}},
+		{ // the first turbine, blown over
+			{TEXT("Windmill"),{420,0,60},{-86,24,0},1},{TEXT("/metal_toolbox/metal_toolbox"),{-60,-210,0},{0,60,0},1},{TEXT("/power_box_01/power_box_01"),{-190,150,0},{0,-30,0},1},
+			{TEXT("Pole"),{-330,-60,-25},{9,0,14},1},{TEXT("/wooden_crate_02/wooden_crate_02"),{60,-300,0},{0,12,0},1}},
+		{ // the filter house, or what stands of it
+			{TEXT("Base"),{0,0,24},{0,0,0},1},{TEXT("Base"),{300,0,24},{0,0,0},1},{TEXT("Wall"),{450,0,24},{0,0,0},1},{TEXT("Window"),{0,150,24},{0,90,0},1},{TEXT("Wall"),{300,150,24},{0,90,0},1},
+			{TEXT("Roof"),{420,-330,40},{0,18,38},1},{TEXT("/portable_generator/portable_generator"),{330,60,24},{0,200,0},1},{TEXT("/metal_toolbox/metal_toolbox"),{40,-60,24},{0,15,0},1}},
+		{ // the listening post
+			{TEXT("Tower"),{260,120,-30},{0,30,4},1},{TEXT("/power_box_01/power_box_01"),{150,-140,0},{0,75,0},1},{TEXT("/portable_generator/portable_generator"),{-240,150,0},{0,40,0},1},
+			{TEXT("/wooden_crate_02/wooden_crate_02"),{-160,-230,0},{0,-20,0},1},{TEXT("/dead_tree_trunk/dead_tree_trunk"),{-60,300,0},{0,5,0},.7f}}};
+	for (int32 N=0;N<S->Places.Num()&&N<Sets.Num();N++)
+	{
+		const auto& Site=S->Places[N];
+		if (Site.Radius<=0) continue;
+		ClearWood(Site.Pos,Site.Radius+100);
+		auto Put=[&](const TCHAR* What,FVector At,FRotator Turn,float Size)
+		{
+			const FVector Foot=Land(Site.Pos+FVector(At.X,At.Y,0));
+			if (Foot.Z<-1000000) return (AStaticMeshActor*)nullptr;
+			const bool Own=*What!='/';
+			auto* A=Spawn(Own?FName(What):FName("Cube"),Foot+FVector(0,0,At.Z),0);
+			FString Folder,Mesh;
+			if (!Own&&FString(What+1).Split(TEXT("/"),&Folder,&Mesh)) A->GetStaticMeshComponent()->SetStaticMesh(LoadObject<UStaticMesh>(nullptr,*FString::Printf(TEXT("/Game/Props/%s/StaticMeshes/%s.%s"),*Folder,*Mesh,*Mesh)));
+			A->SetActorRotation(Turn);A->SetActorScale3D(FVector(Size));
+			A->Tags={"Place",FName(*FString::FromInt(N))};
+			return A;
+		};
+		for (const auto& Bit:Sets[N]) Put(Bit.What,Bit.At,Bit.Turn,Bit.Size);
+		// The recorder, on its crate, and a lamp that still blinks: at night it is seen from far.
+		auto* Crate=Put(TEXT("/old_military_crate/old_military_crate"),FVector(-20,-120,0),FRotator(0,40,0),1);
+		if (!Crate) continue;
+		const FBox Top=Crate->GetStaticMeshComponent()->Bounds.GetBox();
+		if (auto* Set=Put(TEXT("/vintage_spacecraft_instrument/vintage_spacecraft_instrument"),FVector(-20,-120,0),FRotator(0,40,0),1))
+		{
+			const FBox Own=Set->GetStaticMeshComponent()->Bounds.GetBox();
+			const FVector Mid=Top.GetCenter()-Own.GetCenter();
+			Set->AddActorWorldOffset(FVector(Mid.X,Mid.Y,Top.Max.Z-Own.Min.Z));
+			auto* L=NewObject<UPointLightComponent>(Set);
+			L->SetMobility(EComponentMobility::Movable);
+			L->SetupAttachment(Set->GetRootComponent());
+			L->SetRelativeLocation(FVector(0,0,60));
+			L->SetIntensityUnits(ELightUnits::Candelas);L->SetIntensity(S->Found.Contains(N)?0:9);
+			L->SetAttenuationRadius(1400);L->SetLightColor(FLinearColor(1,.32f,.06f));L->SetCastShadows(false);
+			L->ComponentTags.Add("Signal");
+			L->RegisterComponent();
+			Set->Tags.Add("Recorder");
+		}
+	}
+}
+int32 UGenesisSession::PlaceOf(const AActor* A) const
+{
+	return A&&A->Tags.Num()>1&&A->Tags[0]=="Place"?FCString::Atoi(*A->Tags[1].ToString()):-1;
+}
+void UGenesisSession::Listen(int32 Site)
+{
+	const bool First=!S->Found.Contains(Site);
+	S->Found.AddUnique(Site);
+	Speak(RadioTales+Site);
+	if (!First) return;
+	static const TArray<FWWStack> Left[]={{{"Roast",4},{"Rope",6},{"Plank",20}},{{"Copper",20},{"Cable",12},{"Gear",6}},{{"Plate",30},{"Filter",4},{"Concrete",20}},{{"Motor",6},{"Circuit",6},{"Battery",0}}};
+	FString Got;
+	if (Site>=0&&Site<UE_ARRAY_COUNT(Left))
+		for (const auto& T:Left[Place]) if (T.Count>0) {C->Inventory->Add(T.Item,T.Count);Got+=FString::Printf(TEXT("+%d %s   "),T.Count,*Name(T.Item));}
+	for (const auto& D:S->Catalog->Entries) if (D.Page==Site+1) Got+=FString::Printf(TEXT("%s: %s"),*GX("Yeni resept","New recipe","Yeni tarif"),*Name(D.Item));
+	Feedback(Got);ToastTime=9;
+	C->Sound(C->UiSelect,1.f);
+	Save();
+}
+
+// ---- animals and berries
+AWWAnimal* UGenesisSession::SpawnBeast(FRandomStream& R,double Away)
+{
+	for (int32 Try=0;Try<12;Try++)
+	{
+		const FVector P=Land(FVector(ValeX+R.FRandRange(-ValeHalf+400,ValeHalf-400),ValeY+R.FRandRange(-ValeHalf+400,ValeHalf-400),0));
+		const float Heading=R.FRandRange(0.f,360.f);
+		const int32 Which=R.RandRange(0,5);
+		if (P.Z<-1000000||FVector::Dist2D(P,C->GetActorLocation())<Away||FVector::Dist2D(P,Origin)<2500) continue;
+		const FTransform At(FRotator(0,Heading,0),P);
+		auto* A=C->GetWorld()->SpawnActorDeferred<AWWAnimal>(AWWAnimal::StaticClass(),At,nullptr,nullptr,ESpawnActorCollisionHandlingMethod::AlwaysSpawn);
+		A->Kind=Which<3?EWWAnimal::Rabbit:Which<5?EWWAnimal::Doe:EWWAnimal::Stag;
+		A->bWild=true;
+		A->FinishSpawning(At);
+		Beasts.Add(A);
+		return A;
+	}
+	return nullptr;
+}
+// The blow does not have to meet a mesh: an animal has no body to touch, so it is its middle that has to be near the edge.
+bool UGenesisSession::Prey(FVector Eye,FVector Way,double Far)
+{
+	for (const auto& Weak:Beasts)
+	{
+		auto* A=Weak.Get();
+		if (!A||A->bDead) continue;
+		const bool Small=A->Kind==EWWAnimal::Rabbit;
+		const FVector Middle=A->GetActorLocation()+FVector(0,0,Small?14:75);
+		if (FMath::PointDistToSegment(Middle,Eye,Eye+Way*Far)>(Small?42:68)) continue;
+		Hunt(A);
+		return true;
+	}
+	return false;
+}
+void UGenesisSession::Hunt(AWWAnimal* A)
+{
+	C->Jolt(1.8f);C->Sound(C->SwishSounds,.6f);
+	if (!A->Struck(C->GetActorLocation())) return; // it runs, wounded
+	const int32 N=A->Kind==EWWAnimal::Rabbit?1:A->Kind==EWWAnimal::Doe?3:4;
+	C->Inventory->Add("Meat",N);
+	S->Did("Meat",N);
+	C->Sound(C->PickSounds,.9f);
+	Feedback(FString::Printf(TEXT("+%d   %s      %s"),N,*Name("Meat"),*GX("Tonqalda E ilə qızart","Roast it at a campfire with E","Kamp ateşinde E ile kızart")));
+}
+void UGenesisSession::Berries()
+{
+	const int32 Day=int32((S->Time/180+8)/24);
+	if (Slot!=GXVale||Day==BerryDay) return;
+	BerryDay=Day;
+	for (int32 I=Items.Num()-1;I>=0;I--) if (Items[I].Kind=="Berry"&&Items[I].Id>0) {if (Items[I].Model.IsValid()) Items[I].Model->Destroy();Items.RemoveAt(I);}
+	Pickup=-1;
+	FRandomStream R(501+Day);
+	const int32 From=GXBerryId+(Day%500)*GXBerries;
+	for (int32 I=0;I<GXBerries;I++)
+	{
+		// Every third bush is within a short walk of the camp.
+		const FVector Near=Origin+FRotator(0,R.FRandRange(0.f,360.f),0).Vector()*R.FRandRange(900.f,5200.f);
+		const FVector Wide(ValeX+R.FRandRange(-ValeHalf+300,ValeHalf-300),ValeY+R.FRandRange(-ValeHalf+300,ValeHalf-300),0);
+		const float Heading=R.FRandRange(0.f,360.f);
+		const FVector P=Land(I%3?Wide:Near);
+		if (P.Z>-1000000&&!S->Collected.Contains(From+I)) AddPickup("Berry",P,4,From+I,Heading);
+	}
+}
+
+// ---- hunger. It never kills: an empty stomach only stops wounds from closing and wears health down to a third.
+void UGenesisSession::Eat()
+{
+	struct FMeal{FName Item;float Food,Health;};
+	static const FMeal Meals[]={{"Roast",45,12},{"Berry",7,0},{"Meat",12,-8}};
+	if (S->Food>94) {Feedback(GX("Ac deyilsən","You are not hungry","Aç değilsin"));return;}
+	for (const auto& M:Meals)
+	{
+		if (!C->Inventory->Add(M.Item,-1)) continue;
+		S->Food=FMath::Min(100.f,S->Food+M.Food);
+		C->Health=FMath::Clamp(C->Health+M.Health,20.f,100.f);
+		if (M.Health<0) C->SinceHurt=0;
+		C->Sound(C->PickSounds,.6f);
+		Feedback(Name(M.Item)+FString::Printf(TEXT("   +%.0f"),M.Food)+(M.Health<0?GX("   Çiy ət mədəni ağrıdır, tonqalda qızart","   Raw meat makes you sick, roast it","   Çiğ et mideyi bozar, ateşte kızart"):FString()));
+		return;
+	}
+	Feedback(GX("Yeməyə heç nə yoxdur. Giləmeyvə yığ və ya ov et","Nothing to eat. Pick berries or hunt","Yiyecek yok. Böğürtlen topla ya da avlan"));
+}
+void UGenesisSession::WildTick(float Dt)
+{
+	if (!bPlaced||Title||Intro>0) return;
+	S->Food=FMath::Max(0.f,S->Food-Dt*(C->bSprint?1.5f:1.f)/30); // fifty minutes from full to empty
+	C->Heal=S->Food>25?1.f:S->Food>0?.35f:0.f;
+	if (S->Food<=0&&C->Health>34) C->Health=FMath::Max(34.f,C->Health-.5f*Dt);
+	if (const bool Now=S->Food<25;Now!=bHungry)
+	{
+		bHungry=Now;
+		if (Now) {Feedback(FString::Printf(TEXT("%s   %s"),*WWKeyName(WWKey("Eat")),*GX("Ye. Aclıq yaraların sağalmasını ləngidir","Eat. Hunger keeps wounds from closing","Ye. Açlık yaraların kapanmasını yavaşlatır")));ToastTime=6;}
+	}
+	if ((WildClock+=Dt)<1) return;
+	WildClock=0;
+	Berries();
+	if (Slot!=GXVale) return;
+	const FVector Here=C->GetActorLocation();
+	Lend(Here,3500,8);
+	int32 Back=0;
+	for (int32 I=Loans.Num()-1;I>=0&&Back<8;I--)
+	{
+		auto* Tree=Loans[I].Tree.Get();
+		if (Tree&&(Tree->bSpent||Tree->HitsRemaining()<Tree->Hits||FVector::DistSquared2D(Loans[I].Was.GetLocation(),Here)<7000.*7000)) continue;
+		if (Tree)
+		{
+			if (auto* Wood=Loans[I].From.Get()) Wood->UpdateInstanceTransform(Loans[I].At,Loans[I].Was,true,true,true);
+			Tree->Destroy();Back++;
+		}
+		Loans.RemoveAtSwap(I);
+	}
+	const float Clock=C->GetWorld()->GetTimeSeconds();
+	for (TActorIterator<AStaticMeshActor> A(C->GetWorld());A;++A)
+		if (A->Tags.Num()>2&&A->Tags[2]=="Recorder")
+			if (auto* L=A->FindComponentByClass<UPointLightComponent>()) L->SetIntensity(S->Found.Contains(PlaceOf(*A))?0:int32(Clock)%2?14:1);
+	Beasts.RemoveAll([](const TWeakObjectPtr<AWWAnimal>& A){return !A.IsValid();});
+	if ((BeastClock+=1)>20) {BeastClock=0;if (Beasts.Num()<GXHerd) SpawnBeast(Wilds,9000);}
+}
+
+// Part of -gxeratest: the wide valley through the lines the keys use.
+void UGenesisSession::WildTest()
+{
+#if !UE_BUILD_SHIPPING
+	auto Expect=[&](bool Good,const TCHAR* What){if (Good) {UE_LOG(LogTemp,Display,TEXT("GENESIS WILD ok: %s"),What);} else {UE_LOG(LogTemp,Error,TEXT("GENESIS WILD FAIL: %s"),What);}};
+	const auto Bag=C->Inventory->GetStacks();
+	const float Food=S->Food,Health=C->Health;
+	C->Inventory->SetStacks({});
+	S->Food=10;Eat();Expect(S->Food==10,TEXT("nothing to eat, nothing eaten"));
+	C->Inventory->Add("Meat",1);C->Inventory->Add("Roast",1);C->Health=60;
+	Eat();Expect(S->Food==55&&C->Inventory->CountOf("Roast")==0&&C->Inventory->CountOf("Meat")==1&&C->Health==72,TEXT("the best thing first"));
+	Eat();Expect(S->Food==67&&C->Health==64,TEXT("raw meat makes sick"));
+	if (Slot==GXVale)
+	{
+		Expect(S->Outer.Num()==4,TEXT("four rich beds"));
+		for (const auto& B:S->Outer)
+		{
+			int32 Room=0;
+			for (double X=-B.Radius;X<=B.Radius;X+=300) for (double Y=-B.Radius;Y<=B.Radius;Y+=300) if (X*X+Y*Y<B.Radius*B.Radius) Room+=Level(Land(B.Pos+FVector(X,Y,0)),0,"Miner",13);
+			UE_LOG(LogTemp,Display,TEXT("GENESIS WILD rich bed of %s: %d places for a miner, %.0f m from the camp"),*B.Item.ToString(),Room,FVector::Dist2D(B.Pos,Origin)/100);
+			Expect(Room>=14,TEXT("a rich bed has room"));
+			const auto* Bed=DepositAt(B.Pos);
+			Expect(Bed&&Bed->Rich==2,TEXT("and is rich"));
+		}
+		int32 Set=0;
+		for (TActorIterator<AStaticMeshActor> A(C->GetWorld());A;++A)
+			if (A->Tags.Num()>2&&A->Tags[2]=="Recorder") {Set++;UE_LOG(LogTemp,Display,TEXT("GENESIS WILD recorder %d at %s, %.0f cm over the ground"),PlaceOf(*A),*A->GetActorLocation().ToCompactString(),A->GetActorLocation().Z-S->Places[PlaceOf(*A)].Pos.Z);}
+		Expect(Set==4&&TaleList().Num()==RadioTales+4,TEXT("four places, four notes"));
+		const auto Found=S->Found;S->Found.Reset();
+		const auto* Coke=S->Def("CokeIron");
+		Expect(Coke&&!S->Knows(*Coke),TEXT("another way is not known before its note"));
+		Listen(0);
+		Expect(Coke&&S->Knows(*Coke)&&Speech==RadioTales&&C->Inventory->CountOf("Rope")==6,TEXT("a note teaches it, once"));
+		Listen(0);Expect(C->Inventory->CountOf("Rope")==6,TEXT("and gives its things only once"));
+		S->Found=Found;Voice=0;Speech=-1;
+		Expect(Beasts.Num()>=GXHerd*3/4,TEXT("animals in the valley"));
+		if (Beasts.Num()&&Beasts[0].IsValid())
+		{
+			auto* A=Beasts[0].Get();const int32 Had=C->Inventory->CountOf("Meat");
+			const FVector Middle=A->GetActorLocation()+FVector(0,0,A->Kind==EWWAnimal::Rabbit?14:75),Eye=Middle+FVector(100,0,90);
+			int32 Blows=0;while (!A->bDead&&Blows<9) {Prey(Eye,(Middle-Eye).GetSafeNormal(),185);Blows++;}
+			Expect(A->bDead&&Blows<=3&&C->Inventory->CountOf("Meat")>Had,TEXT("hunted, and it gives meat"));
+			Expect(!Prey(Eye,(Middle-Eye).GetSafeNormal(),185),TEXT("not twice"));
+		}
+		// A far tree is lent, felled, and the same place knows it.
+		const FVector Out=Land(FVector(ValeX+ValeNear+2500,ValeY,0));
+		const int32 Had=Loans.Num();
+		Lend(Out,2500,6);
+		UE_LOG(LogTemp,Display,TEXT("GENESIS WILD %d far trees lent, %d before"),Loans.Num(),Had);
+		Expect(Loans.Num()>Had&&Loans.Last().Tree.IsValid()&&Loans.Last().Tree->Mesh->GetStaticMesh(),TEXT("a far fir becomes a tree to fell"));
+	}
+	C->Inventory->SetStacks(Bag);S->Food=Food;C->Health=Health;
+#endif
+}
+#undef GX

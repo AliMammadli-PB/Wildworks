@@ -38,5 +38,21 @@
 {"name":["A new voice","Yeni səs","Yeni ses"],
  "en":["This page was not written by Ilkin Rahimov. I found his voice and borrowed it.","The air over the valley is cleaner today than yesterday.","I have work for your machines. What shall we build next?"],
  "az":["Bu səhifəni İlkin Rəhimov yazmayıb. Səsini tapdım və borc götürdüm.","Vadinin havası bu gün dünənkindən təmizdir.","Maşınların üçün işim var. Bundan sonra nə tikək?"],
- "tr":["Bu sayfayı İlkin Rahimov yazmadı. Sesini buldum ve ödünç aldım.","Vadinin havası bugün dünden daha temiz.","Makinelerin için işim var. Şimdi ne inşa edelim?"]}
+ "tr":["Bu sayfayı İlkin Rahimov yazmadı. Sesini buldum ve ödünç aldım.","Vadinin havası bugün dünden daha temiz.","Makinelerin için işim var. Şimdi ne inşa edelim?"]},
+{"name":["Seven beds","Yeddi yataq","Yedi yatak"],"who":"Sevda",
+ "en":["Sevda Guliyeva, biologist. Seven of us slept by this fire.","I counted the deer every morning. The year we came there were two hundred.","The coal in the rock melts iron twice as fast. I wrote down how."],
+ "az":["Mən Sevda Quliyeva, bioloq. Yeddimiz bu tonqalın yanında yatırdıq.","Hər səhər maralları sayırdım. Gəldiyimiz il iki yüz idi.","Qayadakı kömür dəmiri iki dəfə tez əridir. Necə olduğunu yazmışam."],
+ "tr":["Ben Sevda Guliyeva, biyolog. Yedimiz bu ateşin yanında uyurduk.","Her sabah geyikleri sayardım. Geldiğimiz yıl iki yüz taneydi.","Kayadaki kömür demiri iki kat hızlı eritir. Nasıl olduğunu yazdım."]},
+{"name":["The first turbine","İlk turbin","İlk türbin"],"who":"Sevda",
+ "en":["Ilkin built this one with his own hands, and the wind took it in one night.","He laughed. Then he sat here until morning and said nothing.","We had no copper left, so we drew the next cable out of iron."],
+ "az":["Bunu İlkin öz əlləri ilə qurmuşdu, külək bir gecədə yıxdı.","O güldü. Sonra səhərə qədər burada oturub heç nə demədi.","Misimiz qalmamışdı, növbəti kabeli dəmirdən çəkdik."],
+ "tr":["Bunu İlkin kendi elleriyle kurmuştu, rüzgâr bir gecede yıktı.","Güldü. Sonra sabaha kadar burada oturup hiçbir şey demedi.","Bakırımız kalmamıştı, sonraki kabloyu demirden çektik."]},
+{"name":["The filter house","Filtr evi","Filtre evi"],"who":"Sevda",
+ "en":["The company's filters stood in this house. I had the key.","I saw who came that night to switch them off. I wrote the name in my report, and nobody read it.","Oil belongs to them. Plastic can be made of coal. Remember that."],
+ "az":["Şirkətin filtrləri bu evdə idi. Açar məndə idi.","O gecə onları kimin söndürdüyünü gördüm. Adını hesabatda yazdım, heç kim oxumadı.","Neft onlarındır. Plastiki kömürdən də düzəltmək olur. Bunu yadda saxla."],
+ "tr":["Şirketin filtreleri bu evdeydi. Anahtar bendeydi.","O gece onları kimin kapattığını gördüm. Adını rapora yazdım, kimse okumadı.","Petrol onların. Plastik kömürden de yapılır. Bunu unutma."]},
+{"name":["The listening post","Dinləmə məntəqəsi","Dinleme noktası"],"who":"Sevda",
+ "en":["From here we listened for an answer. None ever came.","Ilkin still speaks into the radio every evening. I never told him the mast was broken.","If you hear us both, then someone has mended it. Finish what we began."],
+ "az":["Buradan cavab gözləyirdik. Heç vaxt gəlmədi.","İlkin hələ də hər axşam radioya danışır. Ona dirəyin sındığını demədim.","İkimizi də eşidirsənsə, deməli kimsə onu düzəldib. Başladığımızı bitir."],
+ "tr":["Buradan bir yanıt beklerdik. Hiç gelmedi.","İlkin hâlâ her akşam telsize konuşuyor. Ona direğin kırıldığını söylemedim.","İkimizi de duyuyorsan biri onu onarmış demektir. Başladığımızı bitir."]}
 ]

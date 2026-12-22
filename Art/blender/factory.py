@@ -71,7 +71,9 @@ M.update(
     gold=worn('brass_gold', (.75, .47, .14), (.8, .5, .16), 0, 0, (.2, .35), .9), wafer=worn('steel_wafer', (.16, .19, .27), (.2, .23, .3), .1, 0, (.06, .16), .9),
     beton=worn('concrete', (.37, .36, .34), (.42, .41, .39), .5, 0, (.8, .97)), wood=M['plank'],
     iron_ore=material('iron_ore', (.10, .042, .025), (.36, .17, .10), (24, 24, 24), rough=(.55, .95), bump=1.), copper_ore=material('copper_ore', (.055, .15, .115), (.33, .20, .11), (17, 17, 17), rough=(.45, .9), bump=1., contrast=(.42, .6)),
-    gravel=material('gravel', (.075, .072, .068), (.27, .26, .245), (19, 19, 19), rough=(.7, .97), bump=1.), coal=material('coal', (.006, .006, .007), (.045, .046, .05), (26, 26, 26), rough=(.18, .7), bump=1.), clay=material('clay', (.15, .07, .036), (.30, .155, .085), (15, 15, 15), bump=.8))
+    gravel=material('gravel', (.075, .072, .068), (.27, .26, .245), (19, 19, 19), rough=(.7, .97), bump=1.), coal=material('coal', (.006, .006, .007), (.045, .046, .05), (26, 26, 26), rough=(.18, .7), bump=1.), meat=material('meat', (.20, .018, .016), (.46, .085, .07), (22, 40, 22), rough=(.28, .5), bump=.3), fat=material('fat', (.50, .33, .26), (.74, .60, .50), (18, 18, 18), rough=(.35, .6), bump=.3), bone=material('bone', (.50, .43, .32), (.72, .66, .54), (30, 30, 30), rough=(.5, .7), bump=.2), roast=material('roast', (.045, .016, .007), (.26, .105, .04), (20, 20, 20), rough=(.3, .65), bump=.8),
+    berry=material('berry', (.16, .006, .012), (.42, .02, .03), (30, 30, 30), rough=(.12, .3), bump=.1), leafy=material('leafy', (.025, .06, .012), (.09, .17, .035), (40, 40, 40), rough=(.5, .75), bump=.4),
+    clay=material('clay', (.15, .07, .036), (.30, .155, .085), (15, 15, 15), bump=.8))
 screen = plain('GX_Screen', (.08, .55, .42), 2.5); amber = plain('GX_Amber', (1., .36, .06), 3.); lamp = plain('GX_Signal', (.4, .4, .4), .2)
 
 def tiled(name, ids, color, rough):
@@ -452,6 +454,64 @@ def junction(paint, outs):
 def f(): junction('blue', ((1, 0), (0, -1), (0, 1)))
 @piece('Merger', 1024)
 def f(): junction('green', ((1, 0),))
+@piece('Sorter', 1024)
+def f(): # a splitter that looks at what passes under its eye
+    junction('red', ((1, 0), (0, -1), (0, 1)))
+    for s in (-1, 1): B(-20, s * 40, 84, 8, 6, 52, 'dark', .8)
+    B(-20, 0, 113, 22, 92, 16, 'red', 1.6); C(-6, 0, 112, 7, 8, 'dark', 'x', 30); C(-1.4, 0, 112, 5, 1.4, screen, 'x', 30); B(-20, 0, 122, 14, 30, 3, 'steel', .4)
+    for y in (-30, 30): C(-8, y, 113, 2.4, 2, amber, 'x', 16)
+    P([(-20, 44, 112), (-20, 54, 104), (-34, 56, 80), (-44, 52, 66)], 1.3, 'rubber', 7)
+@piece('DronePort', 2048)
+def f(): # belts go in below, the drone stands on the deck above
+    skid(136, 136, 10); B(0, 0, 60, 112, 112, 100, 'grey', 2); mouth(1); mouth(-1)
+    for s in (-1, 1): louvre(0, s * 57, 66, 66, 46, 'y', 8); cabinet(-34, s * 57, 96, 26, 6, 26, 'yellow', s)
+    B(0, 0, 118, 122, 122, 16, 'yellow', 1.5)
+    for x in (-1, 1):
+        for y in (-1, 1): P([(x * 50, y * 50, 116), (x * 50, y * 50, 140), (x * 98, y * 98, 166)], 4, 'steel', 14); C(x * 50, y * 50, 124, 9, 4, 'dark', bev=.5)
+    B(0, 0, 171, 240, 240, 8, 'dark', 1.2)
+    for s in (-1, 1): B(0, s * 119, 172, 244, 5, 14, 'steel', .6); B(s * 119, 0, 172, 5, 234, 14, 'steel', .6)
+    R(0, 0, 175.6, 84, 2.4, 'yellow'); R(0, 0, 175.4, 58, 1.2, 'white')
+    for s in (-1, 1): B(s * 20, 0, 175.6, 9, 60, 1, 'white', .1)
+    B(0, 0, 175.6, 32, 9, 1, 'white', .1)
+    for x in (-1, 1):
+        for y in (-1, 1): C(x * 110, y * 110, 180, 4, 9, 'dark'); C(x * 110, y * 110, 186, 3.2, 5, amber)
+    P([(-112, 60, 174), (-112, 60, 262)], 2.2, 'steel'); C(-112, 60, 262, 5, 4, 'dark'); [B(-112 + 13 * cos(a), 60 + 13 * sin(a), 264, 22, 2, 2, 'steel', .3, (0, 0, a)) for a in (0, 2.1, 4.2)]
+@piece('Drone', 1024)
+def f(): # a carrier: a frame of tubes, four motors, a net of cargo under it. It stands on its skids at 0
+    B(0, 0, 21, 62, 34, 12, 'grey', 3); B(4, 0, 29, 40, 24, 7, 'dark', 2); B(-22, 0, 28.5, 16, 20, 6, 'yellow', 1.4); C(33, 0, 19, 5, 5, 'black', 'x', 24, bev=.5); C(36, 0, 19, 3.2, 1, screen, 'x', 20)
+    for x in (-1, 1):
+        for y in (-1, 1):
+            P([(x * 16, y * 10, 22), (x * 52, y * 52, 25)], 2.3, 'dark'); C(x * 52, y * 52, 25, 5.4, 9, 'steel', bev=.5); C(x * 52, y * 52, 30, 2, 5, 'shaft')
+            R(x * 52, y * 52, 27, 34, 1.1, 'dark'); [P([(x * 52, y * 52, 25), (x * 52 + 34 * cos(a), y * 52 + 34 * sin(a), 27)], .7, 'dark') for a in (0, 2.09, 4.19)]
+    for y in (-1, 1):
+        P([(-30, y * 22, 1.6), (30, y * 22, 1.6)], 1.6, 'steel'); [P([(x, y * 12, 17), (x, y * 22, 1.6)], 1.2, 'steel') for x in (-18, 18)]
+    B(0, 0, 9, 34, 26, 11, 'wood', .8); [B(x, 0, 9, 2.4, 27, 12, 'steel', .2) for x in (-10, 10)]
+    C(-26, 17, 33, 1.6, 2, amber); C(-26, -17, 33, 1.6, 2, amber)
+@piece('Blades', 256)
+def f():
+    C(0, 0, 0, 3, 3, 'dark', n=20)
+    for s in (-1, 1): B(s * 16, 0, .4, 30, 4.2, .7, 'black', .2, (.16 * s, 0, 0))
+@piece('Trap', 1024)
+def f(): # a deadfall: a slab held up by a notched stick, bait at its foot, a fence of twigs that leads in
+    o = stone((-12, 0, 22), 44, .3, 'stone'); o.rotation_euler = (0, -.5, 0); bpy.ops.object.transform_apply(rotation=True)
+    log((34, 0, -3), (30, 0, 50), 2.6); log((30, 0, 34), (8, 0, 22), 1.6); log((8, 0, 24), (14, 2, 1), 1.3); [C(8, 0, 22 + i, 2.4, .8, 'rope') for i in (0, 1.6)]
+    for i in range(9):
+        a = .75 + i * (2 * pi - 1.5) / 8; x, y = 50 * cos(a), 46 * sin(a); log((x, y, -6), (x * 1.06, y * 1.06, random.uniform(22, 34)), 1.7)
+    P([(50 * cos(.75 + i * (2 * pi - 1.5) / 8) * 1.03, 46 * sin(.75 + i * (2 * pi - 1.5) / 8) * 1.03, 15 + (i % 2) * 2) for i in range(9)], .9, 'rope', 6)
+    [stone((random.uniform(-8, 8) + 12, random.uniform(-9, 9), 1.6), 2.2, .8, 'berry') for _ in range(5)]
+@piece('Meat', 512)
+def f():
+    o = stone((0, 0, 5), 9.5, .55, 'meat'); o = stone((6, 3, 5), 7, .6, 'meat'); stone((-5, -2, 6.4), 6.4, .5, 'fat'); log((8, 2, 5), (19, 5, 6), 1.5, 'bone', 'bone', taper=.9); [stone((19.6, 5 + s * 1.3, 6.2), 2.1, .9, 'bone') for s in (-1, 1)]
+@piece('Roast', 512)
+def f():
+    log((-20, 0, 6), (20, 0, 7), 1.1); stone((-6, 0, 6.4), 7.4, .8, 'roast'); stone((5, 0, 6.6), 6.6, .85, 'roast'); stone((-1, 1, 8), 5, .8, 'roast')
+@piece('Berry', 512)
+def f(): # a branch of a low bush, with fruit
+    for i in range(7):
+        a = i * 2 * pi / 7 + random.uniform(-.3, .3); r = random.uniform(10, 17); tip = (r * cos(a), r * sin(a), random.uniform(9, 19)); log((0, 0, -1), tip, .45, 'bark', 'bark', bent=.08, sides=8)
+        for k in range(6):
+            t = .4 + .12 * k; b = a + (1 if k % 2 else -1) * .8; B(tip[0] * t + 3 * cos(b), tip[1] * t + 3 * sin(b), tip[2] * t + 1, 5, 3.2, .25, 'leafy', .1, (random.uniform(-.5, .5), random.uniform(-.5, .5), b))
+        for k in range(3): stone((tip[0] * (.65 + .15 * k) + random.uniform(-1.6, 1.6), tip[1] * (.65 + .15 * k) + random.uniform(-1.6, 1.6), tip[2] * (.65 + .15 * k) - 1.4), 1.25, .95, 'berry')
 @piece('Kiln', 2048)
 def f(): # a clay and fieldstone kiln with a fire mouth and a chimney
     for z, r, n in ((8, 58, 15), (25, 56, 14), (42, 53, 13), (59, 48, 12), (75, 41, 10), (90, 32, 8), (103, 23, 6)):
@@ -624,6 +684,6 @@ for name, (make, size) in pieces.items():
         finish(name, size)
 
 SHOWN['Windmill'] = {'Rotor': (62, 0, 742)}; SHOWN['Miner'] = {'Drill': (0, 0, 120)}; SHOWN['OilRig'] = {'Beam': (0, 0, 252)}
-hidden = ('Column', 'BeltLeg', 'LiftSeg', 'PipeSeg', 'PipeLeg', 'PipeRise', 'WireSeg', 'Plug', 'Rotor', 'Drill', 'Beam', 'DoorFrame', 'BeltSeg', 'OutcropStone', 'OutcropIronOre', 'OutcropCopperOre', 'OutcropCoal')
+hidden = ('Blades', 'Column', 'BeltLeg', 'LiftSeg', 'PipeSeg', 'PipeLeg', 'PipeRise', 'WireSeg', 'Plug', 'Rotor', 'Drill', 'Beam', 'DoorFrame', 'BeltSeg', 'OutcropStone', 'OutcropIronOre', 'OutcropCopperOre', 'OutcropCoal')
 icons(out, skip=hidden)
-export(out / 'Factory.glb')
+export(out / ('Field.glb' if only else 'Factory.glb'))   # a few pieces by name: a kit of their own, so that the big one need not be made again

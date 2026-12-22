@@ -348,7 +348,7 @@ bool AWWCharacter::SupportedSite(UWorld* World, const FVector& Base, float Yaw, 
 void AWWCharacter::Tick(float Dt)
 {
 	Super::Tick(Dt);
-	if (HasAuthority() && (SinceHurt += Dt) > 5.f) Health = FMath::Min(100.f, Health + 6.f * Dt);
+	if (HasAuthority() && (SinceHurt += Dt) > 5.f) Health = FMath::Min(100.f, Health + 6.f * Heal * Dt);
 	if (UAnimSingleNodeInstance* Legs = GetMesh()->GetSingleNodeInstance())
 		Legs->SetBlendSpacePosition(FVector(GetVelocity().Size2D(), 0, 0));
 	if (!IsLocallyControlled()) return;
@@ -558,6 +558,7 @@ void AWWCharacter::SetupPlayerInputComponent(UInputComponent* Input)
 	Own("Pocket", &AWWCharacter::FieldKey, 6);
 	Own("Lamp", &AWWCharacter::FieldKey, 21);
 	Own("Ledger", &AWWCharacter::FieldKey, 22);
+	Own("Eat", &AWWCharacter::FieldKey, 23);
 	Own("Save", &AWWCharacter::FieldKey, 13);
 	Own("Rate", &AWWCharacter::FieldKey, 14);
 	Own("Report", &AWWCharacter::OpenReport);

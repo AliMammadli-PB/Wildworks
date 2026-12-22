@@ -7,7 +7,8 @@
 UENUM()
 enum class EWWAnimal : uint8 { Rabbit, Stag, Doe };
 
-/** Forest wildlife: wanders around where it was born and bolts when a player comes close. Nothing to hunt.
+/** Forest wildlife: wanders around where it was born and bolts when a player comes close, later when they come crouched.
+ *  In the Genesis valley it can be hunted (GenesisWild.cpp).
  *  Models and animations: Cestmir Dammer's CC0 animals (kelgar.org), see Art/blender/prep_animals.py. */
 UCLASS()
 class WILDWORKS_API AWWAnimal : public AActor
@@ -19,6 +20,12 @@ public:
 
 	/** Set before the spawn finishes. */
 	UPROPERTY(Replicated) EWWAnimal Kind = EWWAnimal::Rabbit;
+
+	/** Lives on a landscape, and keeps to it. */
+	bool bWild = false;
+	bool bDead = false;
+	/** One blow. True when it was the last; otherwise it runs. */
+	bool Struck(FVector From);
 
 	virtual void BeginPlay() override;
 	virtual void Tick(float Dt) override;
@@ -35,4 +42,6 @@ private:
 	float Still = 0.f;  // seconds since it last moved
 	float Pace = 0.f;   // current ground speed, cm/s
 	bool bFleeing = false;
+	int32 Wounds = 0;
+	float Lying = 0.f;  // seconds since it died
 };

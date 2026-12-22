@@ -172,7 +172,7 @@ const TArray<FWWKey>& WWKeys()
 		{ "Strike", TEXT("Use the tool"), EKeys::LeftMouseButton }, { "Take", TEXT("Take and use"), EKeys::E }, { "Tool", TEXT("Change tool"), EKeys::Q }, { "Lamp", TEXT("Lantern"), EKeys::L },
 		{ "Pack", TEXT("Pack and crafting"), EKeys::Tab }, { "Build", TEXT("Build menu"), EKeys::B }, { "Turn", TEXT("Turn what you build"), EKeys::R }, { "Undo", TEXT("Take down"), EKeys::X },
 		{ "Drop", TEXT("Drop"), EKeys::G }, { "Suit", TEXT("Suit"), EKeys::V }, { "Pocket", TEXT("Next pocket"), EKeys::F }, { "Page", TEXT("Next page and compass"), EKeys::C },
-		{ "Ledger", TEXT("Factory window"), EKeys::P }, { "Save", TEXT("Save the game"), EKeys::F5 }, { "Rate", TEXT("Show FPS"), EKeys::F6 }, { "Report", TEXT("Report a bug"), EKeys::F8 } };
+		{ "Eat", TEXT("Eat"), EKeys::H }, { "Ledger", TEXT("Factory window"), EKeys::P }, { "Save", TEXT("Save the game"), EKeys::F5 }, { "Rate", TEXT("Show FPS"), EKeys::F6 }, { "Report", TEXT("Report a bug"), EKeys::F8 } };
 	return Keys;
 }
 FName WWKeyWait;

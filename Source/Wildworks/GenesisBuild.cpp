@@ -46,7 +46,7 @@ void UGenesisSession::AddLink(int32 From,int32 To,FName Kind)
 	auto& L=S->Links.AddDefaulted_GetRef();
 	L.From=From;L.To=To;L.Kind=Kind;
 	S->Connect();
-	if (Kind!="Wire") {L.Out=-1;L.In=-1;L.Out=FMath::Max(0,FreeGate(S->Units[L.A],true));L.In=FMath::Max(0,FreeGate(S->Units[L.B],false,Kind=="Pipe"));}
+	if (UGenesisSave::Laid(Kind)) {L.Out=-1;L.In=-1;L.Out=FMath::Max(0,FreeGate(S->Units[L.A],true));L.In=FMath::Max(0,FreeGate(S->Units[L.B],false,Kind=="Pipe"));}
 	SpawnLink(L);
 }
 void UGenesisSession::UpdateVisuals()
@@ -177,7 +177,7 @@ bool UGenesisSession::IsGround(const FHitResult& H) const
 {
 	if (Ground) return H.GetComponent()==Ground;
 	const AActor* A=H.GetActor();
-	return A && Unit<0 && Pickup<0 && A!=Station.Get() && !A->IsA<AWWResourceNode>();
+	return A && PlaceOf(A)<0 && Unit<0 && Pickup<0 && A!=Station.Get() && !A->IsA<AWWResourceNode>();
 }
 void UGenesisSession::LookAt()
 {
@@ -344,7 +344,8 @@ void UGenesisSession::Place()
 	{
 		auto* U=Target();
 		if(!U)return;
-		const bool Power=Building=="Wire";
+		const bool Power=Building=="Wire",Air=Building=="Air";
+		if (Air&&U->Kind!="DronePort") {Feedback(Tr(TEXT("Dron iki dron meydançası arasında uçur"),TEXT("A drone flies between two drone ports"),TEXT("Dron iki dron istasyonu arasında uçar")));return;}
 		if (Power?S->Def(U->Kind)->Power==0&&!UGenesisSave::Grid(U->Kind):S->Def(U->Kind)->Power==0&&U->Kind!="Chest")return;
 		if (Power&&S->Wires(U->Id)>=UGenesisSave::Sockets(U->Kind))
 		{
@@ -360,23 +361,24 @@ void UGenesisSession::Place()
 			const int32 Old=S->Links.IndexOfByPredicate([&](const FGXLink& L){return UGenesisSave::IsBelt(L.Kind)&&L.Kind!=Building&&L.From==StartId&&L.To==U->Id;});
 			if (Old>=0&&CanMake(D)) EraseLink(Old);
 		}
-		const double Reach=!Power?2500:Source.Kind=="Tower"&&U->Kind=="Tower"?10000:3000;
+		if (Air&&S->Links.ContainsByPredicate([&](const FGXLink& L){return L.Kind=="Air"&&L.From==StartId;})) {Feedback(Tr(TEXT("Bu meydançanın dronu var"),TEXT("This port has its drone"),TEXT("Bu istasyonun dronu var")));StartId=0;return;}
+		const double Reach=Air?100000:!Power?2500:Source.Kind=="Tower"&&U->Kind=="Tower"?10000:3000;
 		if (StartId==U->Id || S->Links.ContainsByPredicate([&](const FGXLink& L){return L.Kind==Building && ((L.From==StartId&&L.To==U->Id)||(Power&&L.To==StartId&&L.From==U->Id));}))return;
 		if (FVector::Dist(Source.Pos,U->Pos)>Reach)
 		{
 			Feedback(Tr(TEXT("Çox uzaqdır"),TEXT("Too far"),TEXT("Çok uzak"))+FString::Printf(TEXT("   %.0f / %.0f m"),FVector::Dist(Source.Pos,U->Pos)/100,Reach/100));
 			return;
 		}
-		if(!Power)
+		if(!Power&&!Air)
 		{
 			const FName Kind=Source.Kind,Product=S->Product(Source);
-			const bool Relay=Kind=="Splitter"||Kind=="Merger"||Kind=="Chest";
+			const bool Relay=UGenesisSave::Relay(Kind)||UGenesisSave::Store(Kind);
 			if (!Relay&&(Building=="Pipe")!=UGenesisSave::Liquid(Product))
 			{
 				Feedback(Building=="Pipe"?Tr(TEXT("Boru yalnız maye aparır"),TEXT("A pipe carries only liquids"),TEXT("Boru yalnızca sıvı taşır")):Tr(TEXT("Maye üçün boru lazımdır"),TEXT("Liquids need a pipe"),TEXT("Sıvı için boru gerekir")));
 				return;
 			}
-			if (Relay&&Building=="Pipe"&&Kind!="Chest")return;
+			if (Relay&&Building=="Pipe"&&!UGenesisSave::Store(Kind))return;
 			if (!Relay&&!S->Accepts(*U,Product)&&!S->Adopt(*U,Product))
 			{
 				Feedback(Name(U->Kind)+Tr(TEXT("   bunu qəbul etmir: "),TEXT("   does not take: "),TEXT("   bunu almıyor: "))+Name(Product));
@@ -398,7 +400,7 @@ void UGenesisSession::Place()
 	{
 		AddUnit(Building,Placement,Building=="Platform"||Building=="Ramp"?DeckYaw:Yaw,Support);
 		S->Did(Building);
-		if(Building=="Miner")if(auto* Bed=DepositAt(Placement))S->Units.Last().Ore=Bed->Item;
+		if(Building=="Miner")if(auto* Bed=DepositAt(Placement)){S->Units.Last().Ore=Bed->Item;S->Units.Last().Rich=Bed->Rich;}
 		S->Milestones.AddUnique(Building);
 		Action=ActionLength=.42f;Pending="Build";
 	}

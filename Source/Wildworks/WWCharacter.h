@@ -50,6 +50,10 @@ public:
 	/** Shift + C while running: a slide. Seconds left in it, 0 when on your feet. */
 	float Slide = 0.f;
 	void StartSlide();
+	/** How well a wound mends: the Genesis session lowers it with hunger. */
+	float Heal = 1.f;
+	/** Down low: an animal sees it late. */
+	bool Low() const { return bDuck || Slide > 0.f; }
 	/** Jumps chained by holding Space; each one adds speed. */
 	int32 Hops = 0;
 	static constexpr int32 MaxHops = 12;

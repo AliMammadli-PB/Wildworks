@@ -124,6 +124,12 @@ touches or was asked to touch. This file states facts found; it is not legal adv
   voice am_michael. Turkish: Piper voice tr_TR-fahrettin-medium (recordings CC0, NabuCasa voice-datasets; fine-tuned from
   Piper's English "lessac" voice). The models themselves are not in the project.
 
+## 0.5.0
+- `Art/genesis/factory/Field.glb` and its icons (sorter, drone port, drone, trap, meat, roast, berries): our own, `Art/blender/factory.py`.
+- `Art/genesis/machine/LoopDrone.flac`: synthesised by `Tools/machine_audio.py drone`.
+- `Art/genesis/tale/Tale*10-13.flac` (Sevda's notes): our own text. English: Kokoro v1.0 `af_kore` (Apache 2.0). Turkish and Azerbaijani: Piper `tr_TR-fahrettin-medium` (CC0 recordings), raised in pitch. The Turkish voice `dfki` was not used: its recordings are CC BY-NC-SA.
+- The rabbit, stag and doe now also live in Fir Vale: Cestmir Dammer's CC0 animals, as before.
+
 ## 0.4.2 sound
 - `Art/genesis/machine/*.flac` (twelve machine loops, three pieces of music): synthesised by `Tools/machine_audio.py`. Nothing recorded or licensed from anyone. The old `Music.wav` is no longer imported.
 - `Art/genesis/tale/*.flac`, `Art/genesis/StationAZ.flac`: our own text (`Tools/tales.json`, `Tools/station_voice.py`). English: Kokoro v1.0 (Apache 2.0). Turkish and Azerbaijani: Piper `tr_TR-fahrettin-medium` (CC0 recordings).

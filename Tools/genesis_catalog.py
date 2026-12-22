@@ -7,15 +7,19 @@ def make(cls, **values):
     return row
 def stacks(text): return [make(u.WWStack,item=i,count=int(n)) for n,i in (p.split('*') for p in text.split())]
 # hand: what it costs; station: where it is made; era: the age that discovers it (0 Mesolithic .. 8 artificial intelligence)
+# gives, page: another way to make the thing it gives, known once that note of the crew has been found
 # by: the machine that makes it alone, feed: what that machine takes, time: seconds for one
-def add(key, names, group='Raw', costs='', station='', power=0, seconds=0, era=0, by='', feed='', time=0):
+def add(key, names, group='Raw', costs='', station='', power=0, seconds=0, era=0, by='', feed='', time=0, gives='', page=0):
     az,en,tr=names.split('/')
     rows.append(make(u.GenesisDef,item=key,title=az,english=en,turkish=tr,group=group,cost=stacks(costs),requires=station or 'None',
-        power=power,seconds=seconds,era=era,machine=by or 'None',feed=stacks(feed),time=time))
+        power=power,seconds=seconds,era=era,machine=by or 'None',feed=stacks(feed),time=time,gives=gives or 'None',page=page))
 
 # ---- raw
 for k,v in zip('Stone Branch Fiber Leaf Clay IronOre CopperOre Coal Wood'.split(),
     ['Daş/Stone/Taş','Budaq/Branch/Dal','Lif/Fibre/Lif','Yarpaq/Leaves/Yaprak','Gil/Clay/Kil','Dəmir filizi/Iron ore/Demir cevheri','Mis filizi/Copper ore/Bakır cevheri','Kömür/Coal/Kömür','Odun/Wood/Odun']):add(k,v)
+add('Berry','Giləmeyvə/Berries/Böğürtlen')
+add('Meat','Çiy ət/Raw meat/Çiğ et')
+add('Roast','Qızardılmış ət/Roast meat/Kızarmış et')
 add('Water','Su/Water/Su',era=4,by='Pump',time=2)
 add('Oil','Neft/Oil/Petrol',era=6,by='OilRig',time=3)
 add('Fuel','Yanacaq/Fuel/Yakıt','Part',era=6,by='Refinery',feed='1*Oil',time=4)
@@ -41,6 +45,7 @@ add('NeuralChip','Neyron çipi/Neural chip/Nöral çip','Part',era=8,by='Assembl
 add('Model','Öyrədilmiş model/Trained model/Eğitilmiş model','Part',era=8,by='Server',feed='2*NeuralChip',time=20)
 # ---- built
 add('Campfire','Tonqal/Campfire/Kamp ateşi','Build','4*Stone 3*Branch')
+add('Trap','Tələ/Trap/Tuzak','Build','4*Branch 2*Rope')
 add('Bench','İş masası/Workbench/Tezgah','Build','8*Wood 4*Stone',era=1)
 add('Chest','Sandıq/Storage/Sandık','Build','6*Plank',era=1)
 add('Kiln','Odun sobası/Kiln/Ocak','Build','20*Stone 5*Clay',era=1)
@@ -67,6 +72,9 @@ add('Platform','Platforma/Platform/Platform','Build','4*Concrete 1*Plate',era=4)
 add('Ramp','Maili platforma/Ramp/Rampa','Build','4*Concrete 1*Plate',era=4)
 add('Splitter','Bölücü/Splitter/Ayırıcı','Build','2*Plate',power=-1,seconds=.1,era=4)
 add('Merger','Birləşdirici/Merger/Birleştirici','Build','2*Plate',power=-1,seconds=.1,era=4)
+add('Sorter','Süzgəcli bölücü/Filter splitter/Filtreli ayırıcı','Build','2*Plate 1*Gear 1*Cable',power=-1,seconds=.1,era=5)
+add('DronePort','Dron meydançası/Drone port/Dron istasyonu','Build','6*Plate 4*Concrete 2*Motor 2*Circuit',power=-20,era=7)
+add('Air','Dron/Drone/Dron','Link','4*Motor 2*Circuit 4*Plastic',era=7)
 add('CoalGen','Kömür generatoru/Coal plant/Kömür santrali','Build','4*Plate 2*Gear 2*Coal',power=75,era=4)
 add('Pump','Su nasosu/Water pump/Su pompası','Build','1*Gear 1*Plate',power=-4,seconds=2,era=4)
 add('Pipe','Boru/Pipe/Boru','Link','1*Copper',era=4)
@@ -80,6 +88,11 @@ add('OilRig','Neft quyusu/Oil well/Petrol kuyusu','Build','4*Plate 2*Motor',powe
 add('Refinery','Neft emalı/Refinery/Rafineri','Build','5*Plate 1*Motor',power=-15,seconds=4,era=6)
 add('FuelGen','Yanacaq generatoru/Fuel plant/Yakıt jeneratörü','Build','4*Gear 6*Plate 1*Motor',power=145,era=6)
 add('Server','Server/Server rack/Sunucu','Build','2*Computer 6*Plate 4*Cable',power=-40,seconds=20,era=8)
+# ---- other ways to the same thing, from the notes the crew left in the valley
+add('CokeIron','Kokslu dəmir/Coke iron/Koklu demir','Alt',era=3,by='Smelter',feed='1*IronOre 1*Coal',time=1.5,gives='Ingot',page=1)
+add('IronCable','Dəmir kabel/Iron cable/Demir kablo','Alt',era=5,by='Assembler',feed='1*Ingot',time=3,gives='Cable',page=2)
+add('CoalPlastic','Kömür plastiki/Coal plastic/Kömür plastiği','Alt',era=6,by='Refinery',feed='3*Coal',time=6,gives='Plastic',page=3)
+add('BareCircuit','Plastiksiz mikrosxem/Bare circuit/Plastiksiz mikroçip','Alt',era=7,by='Assembler',feed='2*Silicon 2*Cable',time=8,gives='Circuit',page=4)
 add('Station','Müşahidə stansiyası/Observatory/Gözlem istasyonu')
 path='/Game/Genesis/Catalog'
 if u.EditorAssetLibrary.does_asset_exist(path): asset=u.load_asset(path)

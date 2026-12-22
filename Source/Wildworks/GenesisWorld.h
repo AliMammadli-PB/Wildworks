@@ -32,6 +32,9 @@ struct FGenesisDef
 	UPROPERTY(EditAnywhere) FName Machine;
 	UPROPERTY(EditAnywhere) TArray<FWWStack> Feed;
 	UPROPERTY(EditAnywhere) float Time = 0;
+	// Another way to make the thing it gives, known once that note of the crew (1..) has been found (GenesisWild.cpp).
+	UPROPERTY(EditAnywhere) FName Gives;
+	UPROPERTY(EditAnywhere) int32 Page = 0;
 };
 
 UCLASS(BlueprintType)
@@ -64,9 +67,10 @@ struct FGXUnit
 	UPROPERTY() int32 Mark = 1; // I, II or III
 	float Rate() const {return Mark>=3?2.25f:Mark==2?1.5f:1.f;} // how much faster it works, and how much more power it draws
 	UPROPERTY() int32 Route = 0;
+	UPROPERTY() float Rich = 1; // a miner or a well on one of the wide outer beds gives more
 	bool Live = false;
 	bool Busy = false; // it did something in the last step
-	float Calm = 1; // a turbine: what its neighbours leave of the wind
+	float Calm = 1; // a turbine: what its neighbours leave of the wind. A trap: how little the machines near by frighten the game away
 	float Demand = 0, Supply = 0, Stored = 0; // of its grid
 	int32 Circuit = -1;
 };
@@ -90,6 +94,7 @@ struct FGXLink
 	UPROPERTY() float Travel = 0;
 	UPROPERTY() TArray<FGXCargo> Load; // the first is the furthest along
 	UPROPERTY() float Length = 0;
+	UPROPERTY() float Wait = 0; // a drone: seconds it has stood at home for a load
 	UPROPERTY() int32 Out = 0; // which gate of each end it uses
 	UPROPERTY() int32 In = 0;
 	int32 A = -1, B = -1;
@@ -135,6 +140,10 @@ public:
 	UPROPERTY() TArray<int32> Collected;
 	UPROPERTY() TArray<FGXUnit> Drops;
 	UPROPERTY() TArray<FName> Milestones;
+	UPROPERTY() TArray<FGXBed> Outer; // the rich beds far out, found once like the others
+	UPROPERTY() TArray<FGXBed> Places; // what the crew left behind; Item is not used
+	UPROPERTY() TArray<int32> Found; // which of them have been listened to
+	UPROPERTY() float Food = 100;
 	UPROPERTY() int32 Heard = 0; // how many of the radio messages have been played (GenesisStory.cpp)
 	UPROPERTY() TArray<int32> OrderDone; // after the end: orders filled on each of the three lines,
 	UPROPERTY() TArray<int32> OrderFrom; // and what had been made of the thing when the open one began
@@ -151,11 +160,16 @@ public:
 	void Connect();
 	bool Accepts(const FGXUnit& U,FName K) const;
 	void Simulate(float Step);
+	void Fly(FGXLink& L,float Step);
 	static constexpr int32 LastEra=8;
 	static constexpr float BeltGap=110; // cm between two things on a belt
 	static constexpr int32 ChestRoom=400;
 	static bool IsBelt(FName K) {return K=="Belt"||K=="Belt2"||K=="Belt3";}
-	static bool Relay(FName K) {return K=="Splitter"||K=="Merger";}
+	static bool Relay(FName K) {return K=="Splitter"||K=="Merger"||K=="Sorter";}
+	static bool Store(FName K) {return K=="Chest"||K=="DronePort";} // it holds anything and gives anything back
+	static bool Laid(FName K) {return K=="Pipe"||IsBelt(K);} // between gates; a wire and a drone's way are not
+	static constexpr float DroneSpeed=2000, TrapSeconds=240, CookSeconds=20;
+	static constexpr int32 DroneLoad=100;
 	static float Speed(const FGXLink& L); // cm a second. A belt by its mark; a pipe by how high and how far it has to push
 	static float PerMinute(const FGXLink& L) {return 60*Speed(L)/BeltGap;}
 	float Wind() const {return .85f+.1f*FMath::Cos(Time/97)+.05f*FMath::Cos(Time/41);} // .7 to 1 of what a turbine can give
@@ -168,6 +182,7 @@ public:
 	void Did(FName K,int32 N=1) {WWStacks::Add(Made,K,N);}
 	void Migrate(); // a save from before the eras is put in the era it had reached
 	const FGenesisDef* Recipe(const FGXUnit& U) const;
+	bool Knows(const FGenesisDef& D) const {return D.Era<=Era&&(!D.Page||Found.Contains(D.Page-1));}
 	FName Product(const FGXUnit& U) const; // what comes out of it; none for a chest, a splitter or a generator
 	bool Full(const FGXUnit& U,FName K) const; // no room for one more K
 	bool Adopt(FGXUnit& U,FName K); // an idle machine takes up a known recipe that uses K

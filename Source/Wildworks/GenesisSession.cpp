@@ -57,12 +57,15 @@ UStaticMesh* UGenesisSession::Model(FName K)
 		"FuelGen","CoalGen","Bio","Smelter","Press","Pump","Refinery","Pole","Tower","Socket","Switch","Battery","Assembler","Server","Splitter","Merger","Kiln","Stone","Clay","IronOre","CopperOre","Coal","Copper","Ingot","Plate","Gear",
 		"Cable","Motor","Filter","Concrete","Plastic","Silicon","Circuit","Computer","NeuralChip","Model","Biomass","Plank","Wood","Rope","Fuel","Oil","Water","Base","Wall","Window","Door","DoorFrame","OutcropStone","OutcropIronOre","OutcropCopperOre","OutcropCoal","Floor","Roof","Stairs","Station"};
 	if(Factory.Contains(K))Path=TEXT("/Game/Genesis/Factory/StaticMeshes/GX_")+K.ToString();
+	static const TSet<FName> Fields={"Sorter","DronePort","Drone","Blades","Trap","Meat","Roast","Berry"}; // the newest pieces of that kit, brought in by themselves
+	if(Fields.Contains(K))Path=TEXT("/Game/Genesis/Field/StaticMeshes/GX_")+K.ToString();
 	if (K=="Bench") Path=TEXT("/Game/Props/WoodenTable_03/StaticMeshes/WoodenTable_03");
 	if (K=="Chest") Path=TEXT("/Game/Props/old_military_crate/StaticMeshes/old_military_crate");
 	if(K=="Hammer")Path=TEXT("/Game/Genesis/Mining/TrailHammer/StaticMeshes/TrailHammer");
  if (K=="Axe") return C->AxeMesh;
 	if (K=="Pick") return C->PickaxeMesh;
 	if (UGenesisSave::IsBelt(K)||K=="Wire") return Model("Cable");
+	if (K=="Air") return Model("Drone");
 	UStaticMesh* Mesh=LoadObject<UStaticMesh>(nullptr,*(Path+TEXT(".")+FPaths::GetCleanFilename(Path)));
 	if (!Mesh&&Factory.Contains(K)) Mesh=LoadObject<UStaticMesh>(nullptr,*FString::Printf(TEXT("/Game/Genesis/FieldKit/StaticMeshes/GX_%s.GX_%s"),*K.ToString(),*K.ToString())); // the older plain one
 	if (!Mesh) UE_LOG(LogTemp, Error,TEXT("Genesis missing mesh %s"),*Path);
@@ -101,7 +104,8 @@ FVector UGenesisSession::Land(FVector P) const
 	// a point under a cliff overhang still lands on the ground and not on the cliff top. A miss is far below any map.
 	// What the player built is left out, or after a reload the things under a house would lie on its roof.
 	Q.AddIgnoredActor(C); SkipUnits(Q);
-	return C->GetWorld()->LineTraceSingleByChannel(Hit,FVector(P.X,P.Y,Origin.Z+1500),FVector(P.X,P.Y,Origin.Z-6000),ECC_WorldStatic,Q)?Hit.ImpactPoint:FVector(P.X,P.Y,-2000000);
+	// The hills of Fir Vale stand higher than that, and nothing hangs over its ground.
+	return C->GetWorld()->LineTraceSingleByChannel(Hit,FVector(P.X,P.Y,Origin.Z+(Slot==TEXT("Genesis_FirVale")?9000:1500)),FVector(P.X,P.Y,Origin.Z-6000),ECC_WorldStatic,Q)?Hit.ImpactPoint:FVector(P.X,P.Y,-2000000);
 }
 void UGenesisSession::Save()
 {
@@ -160,7 +164,7 @@ void UGenesisSession::Begin(AWWCharacter* Owner)
 	for (int32 I=0;I<Book->Entries.Num();I++)
 	{
 		const auto& D=Book->Entries[I];
-		Model(D.Item);
+		if (D.Gives.IsNone()) Model(D.Item);
 	}
 	Sort();
 	for (TActorIterator<AStaticMeshActor> A(C->GetWorld());A;++A)
@@ -220,7 +224,7 @@ void UGenesisSession::Begin(AWWCharacter* Owner)
 	}
 	if (TestWeather) Weather=2;
 	bPointer=!IsModal(); // the first Tick then sets the mouse mode: the viewport keeps the last map's "look only while a button is held"
-	for (FName Sound:{FName("Wind"),FName("Rain"),FName("Breath"),FName("Birds"),FName("Leaves"),FName("Night"),FName("Music"),FName("Music2"),FName("Music3"),FName("Fire"),FName("LoopMiner"),FName("LoopSmelter"),FName("LoopPress"),FName("LoopAssembler"),FName("LoopPump"),FName("LoopOilRig"),FName("LoopRefinery"),FName("LoopCoalGen"),FName("LoopFuelGen"),FName("LoopWindmill"),FName("LoopServer"),FName("LoopBelt"),FName("StationEN"),FName("StationAZ"),FName("StationTR")})
+	for (FName Sound:{FName("Wind"),FName("Rain"),FName("Breath"),FName("Birds"),FName("Leaves"),FName("Night"),FName("Music"),FName("Music2"),FName("Music3"),FName("Fire"),FName("LoopMiner"),FName("LoopSmelter"),FName("LoopPress"),FName("LoopAssembler"),FName("LoopPump"),FName("LoopOilRig"),FName("LoopRefinery"),FName("LoopCoalGen"),FName("LoopFuelGen"),FName("LoopWindmill"),FName("LoopServer"),FName("LoopBelt"),FName("StationEN"),FName("StationAZ"),FName("StationTR"),FName("LoopDrone")})
 	{
 		FString Path=TEXT("/Game/Genesis/")+Sound.ToString()+TEXT(".")+Sound.ToString();
 		auto* Wave=LoadObject<USoundWave>(nullptr,*Path);
@@ -501,18 +505,7 @@ void UGenesisSession::Populate()
 	}
 	for (TActorIterator<AWWResourceNode> A(C->GetWorld());A;++A)
 	{
-		if (A->Item=="Wood")
-		{
-			for (int32 I=0;I<A->Mesh->GetNumMaterials();I++)
-			{
-				auto* Material=A->Mesh->GetMaterial(I);
-				if (Material && Material->GetName().Contains(TEXT("twig")))
-				{
-					if (!Needle) Needle=UMaterialInstanceDynamic::Create(Material,this);
-					A->Mesh->SetMaterial(I,Needle);
-				}
-			}
-		}
+		if (A->Item=="Wood") Dress(*A);
 		if (const int32 I=S->Cut.IndexOfByPredicate([&](FVector P){return P.Equals(A->GetActorLocation(),1);});I>=0)
 		{
 			A->StayFelled(S->CutWhere.IsValidIndex(I)?S->CutWhere[I]:FVector::ZeroVector);
@@ -524,6 +517,9 @@ void UGenesisSession::Populate()
 	Station=Spawn("Station",At);
 	if (S->Milestones.Contains("Genesis")) Awaken(false);
 	SpawnPickups();
+	for (const FVector& P:TArray<FVector>(S->Cut)) Lend(P,60,1); // felled out there: its stump stands from the start
+	Lend(C->GetActorLocation(),3500,999);
+	Berries();
 	if (bDemo) Demo();
 	if (int32 Big=0;FParse::Value(FCommandLine::Get(),TEXT("gxbig="),Big)) BigFactory(Big);
 	if (!Ground&&FParse::Param(FCommandLine::Get(),TEXT("gxclaim"))) // dev: claim what a ring of looks around the camp hits, to test without a player
@@ -601,5 +597,6 @@ void UGenesisSession::SpawnNodes()
 		}
 	FindOil();
 	FindBeds();
+	FindWild();
 	UE_LOG(LogTemp,Display,TEXT("GENESIS nodes: %d, and %d of the map's own trees"),Made,Own);
 }

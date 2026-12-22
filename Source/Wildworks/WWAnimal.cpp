@@ -1,4 +1,5 @@
 #include "WWAnimal.h"
+#include "WWCharacter.h"
 #include "Animation/AnimationAsset.h"
 #include "AnimationRuntime.h"
 #include "Components/SkeletalMeshComponent.h"
@@ -57,9 +58,35 @@ void AWWAnimal::BeginPlay()
 	Wait = FMath::FRandRange(0.f, 4.f);
 }
 
+bool AWWAnimal::Struck(FVector From)
+{
+	if (bDead) return false;
+	if (++Wounds >= (Kind == EWWAnimal::Rabbit ? 1 : 3))
+	{
+		bDead = true;
+		Body->Stop();
+		return true;
+	}
+	Goal = GetActorLocation() + (GetActorLocation() - From).GetSafeNormal2D() * 1600.f;
+	bFleeing = true;
+	Wait = 0.f;
+	Pace = Def(Kind).Flee * .6f;
+	return false;
+}
+
 void AWWAnimal::Tick(float Dt)
 {
 	Super::Tick(Dt);
+	if (bDead)
+	{
+		// It goes down on its side, and is gone after a while.
+		const float Was = FMath::Min(1.f, Lying / .45f);
+		Lying += Dt;
+		const float Now = FMath::Min(1.f, Lying / .45f);
+		AddActorLocalRotation(FRotator(0, 0, 86.f * (Now * Now - Was * Was)));
+		if (Lying > 25.f) Destroy();
+		return;
+	}
 	const FWWAnimalDef& D = Def(Kind);
 	FVector Loc = GetActorLocation();
 
@@ -67,7 +94,7 @@ void AWWAnimal::Tick(float Dt)
 	{
 		// Bolt straight away from the nearest player who gets close.
 		for (FConstPlayerControllerIterator It = GetWorld()->GetPlayerControllerIterator(); It; ++It)
-			if (const APawn* P = It->Get() ? It->Get()->GetPawn() : nullptr; P && FVector::Dist2D(P->GetActorLocation(), Loc) < D.Fear)
+			if (const APawn* P = It->Get() ? It->Get()->GetPawn() : nullptr; P && FVector::Dist2D(P->GetActorLocation(), Loc) < D.Fear * (Cast<AWWCharacter>(P) && CastChecked<AWWCharacter>(P)->Low() ? .2f : 1.f))
 			{
 				Goal = Loc + (Loc - P->GetActorLocation()).GetSafeNormal2D() * 1100.f;
 				bFleeing = true;
@@ -93,7 +120,7 @@ void AWWAnimal::Tick(float Dt)
 			FCollisionQueryParams Params;
 			Params.AddIgnoredActor(this);
 			if (GetWorld()->LineTraceSingleByChannel(Ground, Loc + FVector(0, 0, 400), Loc - FVector(0, 0, 800), ECC_Visibility, Params)
-				&& Ground.GetActor() && Ground.GetActor()->IsA<AStaticMeshActor>() && Ground.ImpactNormal.Z > 0.6f)
+				&& Ground.GetActor() && (bWild ? Ground.GetActor()->GetClass()->GetName().Contains(TEXT("Landscape")) : Ground.GetActor()->IsA<AStaticMeshActor>()) && Ground.ImpactNormal.Z > 0.6f)
 			{
 				Loc.Z = Ground.ImpactPoint.Z;
 				// The body lies along the slope it stands on.
@@ -108,6 +135,11 @@ void AWWAnimal::Tick(float Dt)
 	// Animation follows what the animal is seen to do, on every machine: the run cycle keeps pace with the ground
 	// covered, and after a stop it stands, looks around or grazes.
 	// ponytail: walking is the run cycle slowed down (the models have no walk); add walk cycles when there is art.
+	if (bWild) // far ones think five times a second
+	{
+		const APawn* Near = GetWorld()->GetFirstPlayerController() ? GetWorld()->GetFirstPlayerController()->GetPawn() : nullptr;
+		SetActorTickInterval(Near && FVector::DistSquared2D(Near->GetActorLocation(), Loc) > 9000.f * 9000.f ? .2f : 0.f);
+	}
 	const float Speed = Dt > 0.f ? FVector::Dist2D(GetActorLocation(), Last) / Dt : 0.f;
 	Last = GetActorLocation();
 	Still = Speed > 15.f ? 0.f : Still + Dt;

@@ -192,7 +192,8 @@ void UGenesisSession::Anim(float Dt)
 	Equip=FMath::Max(0.f,Equip-Dt);
 	const bool Carry=!S->Held.IsNone()&&Open<.1f&&!C->bBuild&&Intro<=0;
 	// dev: -gxhold=0.57 holds a strike still at that point of it, for a picture of the pose.
-	static const float Held=[]{float V=-1;FParse::Value(FCommandLine::Get(),TEXT("gxhold="),V);return V;}();
+	static float Held=[]{float V=-1;FParse::Value(FCommandLine::Get(),TEXT("gxhold="),V);return V;}();
+	MeasureHands(Held);
 	if(Held>=0&&Intro<=0){Pending="Chop";ActionLength=1;Action=FMath::Max(.001f,1-Held);}
 	const float Progress=Action>0?1-Action/ActionLength:0;
 	const float Reach=FMath::Sin(Progress*PI);

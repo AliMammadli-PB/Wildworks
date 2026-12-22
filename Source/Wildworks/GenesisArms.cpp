@@ -18,6 +18,12 @@
 #include "Engine/SkeletalMesh.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Materials/MaterialInstanceDynamic.h"
+#include "Misc/FileHelper.h"
+#include "StaticMeshResources.h"
+#if WITH_EDITOR
+#include "Rendering/SkeletalMeshModel.h"
+#include "Rendering/SkeletalMeshLODModel.h"
+#endif
 
 struct FGXClip
 {
@@ -510,6 +516,80 @@ void UGenesisSession::PoseBody(float Dt,const FTransform* Grip,const bool* Shown
 	if(B.Neck>=0)P[B.Neck].SetScale3D(FVector(.001)); // the camera is the head
 	for(int I=0;I<P.Num()&&I<Body->BoneSpaceTransforms.Num();I++)Body->BoneSpaceTransforms[I]=P[I];
 	Body->MarkRefreshTransformDirty();
+}
+
+// dev: -gxhands goes through the stances (empty, axe, pick; at rest, drawn back, at the bite, past it, ducked, looking
+// down and up) and writes each one's body and tool, vertex by vertex as the camera has them, to Saved/Hands for
+// Tools/check_hands.py. The supplied character may not be looked at by an AI, so its grip is judged by numbers.
+void UGenesisSession::MeasureHands(float& Held)
+{
+#if WITH_EDITOR
+	static const bool bOn=FParse::Param(FCommandLine::Get(),TEXT("gxhands"));
+	if(!bOn||!Body||!bPlaced||Intro>0||C->GetWorld()->GetTimeSeconds()<6)return;
+	struct FStance{const TCHAR* Name;const TCHAR* Tool;float At;bool Duck;float Pitch;};
+	static const FStance All[]={{TEXT("empty_idle"),TEXT(""),-1,false,0},{TEXT("empty_duck"),TEXT(""),-1,true,0},{TEXT("empty_down"),TEXT(""),-1,false,-60},{TEXT("empty_up"),TEXT(""),-1,false,50},
+		{TEXT("axe_idle"),TEXT("Axe"),-1,false,0},{TEXT("axe_back"),TEXT("Axe"),.34f,false,0},{TEXT("axe_bite"),TEXT("Axe"),.57f,false,0},{TEXT("axe_past"),TEXT("Axe"),.70f,false,0},{TEXT("axe_duck"),TEXT("Axe"),-1,true,0},{TEXT("axe_down"),TEXT("Axe"),-1,false,-60},
+		{TEXT("pick_idle"),TEXT("Pick"),-1,false,0},{TEXT("pick_back"),TEXT("Pick"),.34f,false,0},{TEXT("pick_bite"),TEXT("Pick"),.57f,false,0},{TEXT("pick_past"),TEXT("Pick"),.70f,false,0},{TEXT("pick_duck"),TEXT("Pick"),-1,true,0},{TEXT("pick_down"),TEXT("Pick"),-1,false,-60}};
+	static int32 N=0;static double Since=0;
+	const double Now=C->GetWorld()->GetTimeSeconds();
+	if(N>=UE_ARRAY_COUNT(All))return;
+	if(Since<=0)Since=Now;
+	const FStance& Q=All[N];
+	S->Held=FName(Q.Tool);Held=Q.At;C->bDuck=Q.Duck;Bitten=-1;
+	if(Q.At<0&&Pending=="Chop"){Action=0;Pending=NAME_None;}
+	if(C->Controller)C->Controller->SetControlRotation(FRotator(Q.Pitch,C->Controller->GetControlRotation().Yaw,0));
+	if(Now-Since<1.3)return;
+	Body->RefreshBoneTransforms();
+	const FTransform Eye=C->Camera->GetComponentTransform();
+	FString Out=TEXT("{\"slots\":[");
+	auto* Skin=CastChecked<USkeletalMesh>(Body->GetSkinnedAsset());
+	for(int I=0;I<Body->GetNumMaterials();I++)Out+=FString::Printf(TEXT("%s[\"%s\",\"%s\"]"),I?TEXT(","):TEXT(""),*Skin->GetMaterials()[I].MaterialSlotName.ToString(),*GetNameSafe(Body->GetMaterial(I)));
+	Out+=TEXT("],\"bones\":[");
+	const auto& Ref=Skin->GetRefSkeleton();
+	for(int I=0;I<Ref.GetNum();I++)
+	{
+		const FVector P=Eye.InverseTransformPosition((Body->GetComponentSpaceTransforms()[I]*Body->GetComponentTransform()).GetLocation());
+		Out+=FString::Printf(TEXT("%s[\"%s\",%.3f,%.3f,%.3f]"),I?TEXT(","):TEXT(""),*Ref.GetBoneName(I).ToString(),P.X,P.Y,P.Z);
+	}
+	Out+=TEXT("],\"verts\":[");
+	TArray<FMatrix44f> To;Body->CacheRefToLocalMatrices(To);
+	const auto& Lod=Skin->GetImportedModel()->LODModels[0];
+	bool bFirst=true;
+	for(const auto& Part:Lod.Sections)for(const auto& V:Part.SoftVertices)
+	{
+		FVector3f P(0);int Most=0;double Sum=0;
+		for(int K=0;K<MAX_TOTAL_INFLUENCES;K++)
+		{
+			if(!V.InfluenceWeights[K])continue;
+			P+=FVector3f(To[Part.BoneMap[V.InfluenceBones[K]]].TransformPosition(V.Position))*float(V.InfluenceWeights[K]);
+			Sum+=V.InfluenceWeights[K];
+			if(V.InfluenceWeights[K]>V.InfluenceWeights[Most])Most=K;
+		}
+		const FVector E=Eye.InverseTransformPosition(Body->GetComponentTransform().TransformPosition(FVector(P/float(FMath::Max(1.,Sum)))));
+		Out+=FString::Printf(TEXT("%s%.2f,%.2f,%.2f,%d,%d"),bFirst?TEXT(""):TEXT(","),E.X,E.Y,E.Z,int(Part.BoneMap[V.InfluenceBones[Most]]),int(Part.MaterialIndex));
+		bFirst=false;
+	}
+	Out+=TEXT("],\"tris\":[");
+	for(int I=0;I<Lod.IndexBuffer.Num();I++)Out+=FString::Printf(TEXT("%s%d"),I?TEXT(","):TEXT(""),Lod.IndexBuffer[I]);
+	Out+=TEXT("],\"tool\":[");
+	FString Faces;
+	if(UStaticMesh* T=C->ToolMesh->IsVisible()?C->ToolMesh->GetStaticMesh():nullptr)
+	{
+		const auto& R=T->GetRenderData()->LODResources[0];
+		for(uint32 I=0;I<R.VertexBuffers.PositionVertexBuffer.GetNumVertices();I++)
+		{
+			const FVector E=Eye.InverseTransformPosition(C->ToolMesh->GetComponentTransform().TransformPosition(FVector(R.VertexBuffers.PositionVertexBuffer.VertexPosition(I))));
+			Out+=FString::Printf(TEXT("%s%.3f,%.3f,%.3f"),I?TEXT(","):TEXT(""),E.X,E.Y,E.Z);
+		}
+		for(int I=0;I<R.IndexBuffer.GetNumIndices();I++)Faces+=FString::Printf(TEXT("%s%d"),I?TEXT(","):TEXT(""),R.IndexBuffer.GetIndex(I));
+	}
+	const FVector A=Eye.InverseTransformPosition(ViewParts[0]->GetComponentLocation()),L=Eye.InverseTransformPosition(ViewParts[1]->GetComponentLocation());
+	const FVector Up=C->Camera->GetComponentQuat().UnrotateVector(C->ToolMesh->GetUpVector());
+	Out+=TEXT("],\"faces\":[")+Faces+FString::Printf(TEXT("],\"grip\":[[%.3f,%.3f,%.3f],[%.3f,%.3f,%.3f]],\"shaft\":[%.4f,%.4f,%.4f]}"),A.X,A.Y,A.Z,L.X,L.Y,L.Z,Up.X,Up.Y,Up.Z);
+	FFileHelper::SaveStringToFile(Out,*(FPaths::ProjectSavedDir()/TEXT("Hands")/FString(Q.Name)+TEXT(".json")));
+	UE_LOG(LogTemp,Display,TEXT("GENESIS hands: %s written"),Q.Name);
+	N++;Since=Now;
+#endif
 }
 
 #if WITH_EDITOR

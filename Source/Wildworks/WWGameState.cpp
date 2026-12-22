@@ -73,16 +73,21 @@ void AWWGameState::Tick(float Dt)
 		static const bool bHold = FParse::Param(FCommandLine::Get(), TEXT("wwnosun")); // dev: the sun stands still, to measure what its steps cost
 		if (Height == SunHeight || (bHold && SunHeight > -1000.f)) break;
 		SunHeight = Height;
-		const bool bDay = Height >= 0.f && Height <= 180.f;
-		const float Up = FMath::Sin(FMath::DegreesToRadians(bDay ? Height : Height - 180.f)); // 0 at the horizon, 1 overhead
-		It->SetActorRotation(FRotator(bDay ? -Height : -(Height - 180.f), 40.f, 0.f));
-		L->SetIntensity((bDay ? 7.f : 0.35f) * FMath::Clamp(Up * 5.f, 0.f, 1.f));
+		// The moon takes over while the sun is still four degrees up and keeps between 35 degrees and overhead. Both used to
+		// fade to nothing at the horizon: at six in the evening the screen was black for minutes.
+		const bool bDay = Height >= 4.f && Height <= 176.f;
+		const float Up = FMath::Sin(FMath::DegreesToRadians(Height)); // 0 at the horizon, 1 overhead
+		const float Moon = 35.f + 110.f * FMath::Fmod(Height + 184.f, 360.f) / 188.f;
+		It->SetActorRotation(FRotator(bDay ? -Height : -Moon, 40.f, 0.f));
+		L->SetIntensity(bDay ? 7.f * FMath::Clamp(Up * 5.f, 0.f, 1.f) : 0.35f);
 		L->SetLightColor(bDay ? FLinearColor(1.f, FMath::Lerp(0.62f, 0.96f, Up), FMath::Lerp(0.38f, 0.9f, Up)) : FLinearColor(0.55f, 0.68f, 1.f));
 		// The eye may open only so far (EV100). Without a limit it makes noon of moonlight, and a fire burns out to white.
 		// By day the light is always above it, so it needs no switch at dusk.
 		if (auto* Player = Cast<AWWCharacter>(UGameplayStatics::GetPlayerPawn(this, 0)))
 		{
-			static const float Darkest = [] { float V = -1.2f; FParse::Value(FCommandLine::Get(), TEXT("wwev="), V); return V; }(); // dev: -wwev=
+			static const float Asked = [] { float V = -99.f; FParse::Value(FCommandLine::Get(), TEXT("wwev="), V); return V; }(); // dev: -wwev=
+			// Fir Vale's dark soil and closed wood give back a third of the light its sand-coloured ground did: half a stop more.
+			const float Darkest = Asked > -99.f ? Asked : GetWorld()->GetMapName().EndsWith(TEXT("FirVale")) ? -1.7f : -1.2f;
 			auto& View = Player->Camera->PostProcessSettings;
 			View.bOverride_AutoExposureMinBrightness = true;
 			View.AutoExposureMinBrightness = Darkest;

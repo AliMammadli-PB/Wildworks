@@ -46,8 +46,19 @@ Bu faylı yeni Claude sessiyasına ver: "docs/HANDOFF.md oxu və davam et".
 - **Torpağın rəngi** `plains_ground.py` → `WANT`: hər səth öz orta rənginə gətirilir. Səthləri redaktorda yox, oyunda yoxla: redaktor izləməsi köhnədir.
 - **Yataqlar** `vale_forest.py` → `FOUND`: oyunun özünün tapdığı yerlərdə ağac əkilmir (25/68/56/56/56 qalmalıdır).
 - **Kərtik** `WWResourceNode.cpp` → `MeasureCut`, `Face`: gövdənin həqiqi konturu şüalarla ölçülür, üzlər o kontura görə qurulur.
-- **FPS** (RTX 5080, `-gxkit -wwshot=45`, tək oyun): 1440p 92, 4K 52 (0.4.0: 102 / 58). Yük dumanda və yaxın ağaclardadır, uzaq halqada yox.
+- **FPS** (RTX 5080, redaktor yığması, `-gxkit -wwshot=45`, tək oyun): 1440p 92, 4K 52 (0.4.0: 102 / 58). Yük dumanda və yaxın ağaclardadır, uzaq halqada yox.
 - **Yeni bayraqlar**: `-wwshotname=<ad>`, `-wwexec="<konsol əmri>"`; `-wwlang=0|1|2` (EN/AZ/TR).
+
+## Buraxılış 0.4.1 (2026-12-22, yalnız Windows)
+- **Vəziyyət:** paket `..\Build\Wildworks-Windows`-dadır və sınaqdan keçib; **saytda hələ 0.4.0-dır**, dərc sahibinin icazəsini gözləyir:
+  `Tools\release.ps1 0.4.1 -Publish`. Linux 0.4.0-dır, 0.4.1 noutbukda paketlənməlidir.
+- **Ehtiyat nüsxə:** serverdə `/root/wildworks-backup-0.4.0-2026-12-22/` (`windows-manifest-0.4.0.txt`, `Wildworks-Setup-0.4.0.exe`); geri qayıtmaq:
+  bu manifesti `builds/windows/manifest.txt`-ə köçür. PC-də `..\Build\Wildworks-Windows-0.4.0-2026-12-22`.
+- **Personaj faylları heç vaxt git-ə düşmür** (`Content/Genesis/Character/`, `Art/user/survival_character/`): onlarsız yığılan paketdə maneken olur.
+- **Əllər rəqəmlə:** `-gxkit -gxhands -wwshot=45` 16 duruşu `Saved/Hands`-ə yazır, `python Tools/check_hands.py` ölçür (barmaq/sap, yaxın müstəvi, gövdə).
+- **Axşam:** `WWGameState.cpp`: ay günəş 4 dərəcədə olanda əvəz edir və 35 dərəcədən aşağı enmir; əvvəl saat 18:00-da ekran tam qara idi.
+- **Paketi oyunçunun yaddaşına toxunmadan sınamaq:** `-saveddirsuffix=ad` ayrıca `Saved_ad` qovluğu verir. Tiresiz `wwshot=100` şəkil çəkib bağlayır,
+  amma yaddaşı söndürmür; `-gxstart` yeni oyun, `-gxclick` davam. Paketdə FPS: 1440p 112, 4K 59.
 
 ## Faydalı əmrlər
 - Şəkil sınağı: `UnrealEditor Wildworks.uproject /Game/Maps/<Desert|Genesis> -genesis -gxtest -gxskip -game -windowed -ResX=1600 -ResY=900 -wwlang=1 -wwshot=12`

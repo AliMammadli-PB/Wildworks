@@ -669,7 +669,7 @@ void AWWResourceNode::Face(UDynamicMeshComponent* On, bool bUpper)
 		auto S = [&](int32 I) { return FMath::Lerp(Back, R, float(I) / N); };
 		for (int32 I = 0; I <= N; I++) if (In(V, S(I))) { if (First < 0) First = I; Last = I; }
 		if (First < 0) return false;
-		auto Edge = [&](float Good, float Bad) { for (int32 I = 0; I < 8; I++) { const float M = (Good + Bad) * .5f; (In(V, M) ? Good : Bad) = M; } return Good; };
+		auto Edge = [&](float Inside, float Outside) { for (int32 I = 0; I < 8; I++) { const float M = (Inside + Outside) * .5f; (In(V, M) ? Inside : Outside) = M; } return Inside; };
 		From = First ? Edge(S(First), S(First - 1)) : Back;
 		To = Last < N ? Edge(S(Last), S(Last + 1)) : R;
 		return true;

@@ -5,6 +5,7 @@
 #include "WWGameState.h"
 #include "WWInventoryComponent.h"
 #include "WWResourceNode.h"
+#include "WWSettings.h"
 #include "Camera/CameraComponent.h"
 #include "Components/AudioComponent.h"
 #include "Components/DecalComponent.h"
@@ -40,7 +41,7 @@ static UPointLightComponent* GXLight(AActor* On,USceneComponent* To,FVector At,f
 	L->SetAttenuationRadius(Reach);
 	L->SetLightColor(Tint);
 	L->SetSourceRadius(6);
-	L->SetCastShadows(false); // ponytail: a dozen small lights with shadows is more than the target card has to spare
+	L->SetCastShadows(false); // the nearest ones get theirs in Shades
 	L->RegisterComponent();
 	return L;
 }
@@ -86,10 +87,33 @@ void UGenesisSession::Lantern()
 	C->Sound(C->UiSelect,.35f);
 }
 
+// Each shadowed lamp costs the card six faces of shadow map, so only the lit ones nearest to the eye throw shadows: as many
+// as the shadow setting pays for.
+void UGenesisSession::Shades()
+{
+	const int32 Quality=UWWUserSettings::Get()->GetShadowQuality();
+	const int32 Most=Quality>=4?14:Quality==3?6:Quality==2?2:0;
+	TArray<TPair<double,UPointLightComponent*>> Lit;
+	for(int32 I=0;I<S->Units.Num()&&I<Bodies.Num();I++)
+	{
+		if((S->Units[I].Kind!="Campfire"&&S->Units[I].Kind!="Lamp")||!Bodies[I].Body.IsValid())continue;
+		if(auto* L=Bodies[I].Body->FindComponentByClass<UPointLightComponent>())
+			Lit.Emplace(S->Units[I].Live?FVector::DistSquared(L->GetComponentLocation(),C->GetActorLocation()):MAX_dbl,L);
+	}
+	Lit.Sort([](const auto& X,const auto& Y){return X.Key<Y.Key;});
+	for(int32 I=0;I<Lit.Num();I++)
+	{
+		const bool Throws=I<Most&&Lit[I].Key<3500.*3500;
+		if(bool(Lit[I].Value->CastShadows)!=Throws)Lit[I].Value->SetCastShadows(Throws);
+	}
+	if(LanternLight&&bool(LanternLight->CastShadows)!=(Quality>=3))LanternLight->SetCastShadows(Quality>=3);
+}
+
 // ---- every frame
 void UGenesisSession::CampTick(float Dt)
 {
 	if(!bPlaced)return;
+	if((ShadeClock+=Dt)>.5f){ShadeClock=0;Shades();}
 	const float Clock=C->GetWorld()->GetTimeSeconds();
 	for(int32 I=0;I<S->Units.Num()&&I<Bodies.Num();I++)
 	{

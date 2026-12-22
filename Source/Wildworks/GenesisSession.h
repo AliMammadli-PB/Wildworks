@@ -152,6 +152,8 @@ public:
 	void GrowBack();
 	void Fell(FVector At); // remembers that what stood there is gone, and since when
 	float GrowClock=0;
+	float ShadeClock=0;
+	void Shades();
 	bool bTripped=false;
 	TArray<FVector4> Mud; // wet hollows the map marks: middle and radius. Where there are any, a pump goes there and nowhere else
 	bool Wetland(FVector P) const {return Mud.IsEmpty()||Mud.ContainsByPredicate([&](const FVector4& M){return FVector::Dist2D(FVector(M),P)<=M.W;});}

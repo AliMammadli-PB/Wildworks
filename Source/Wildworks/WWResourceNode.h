@@ -6,9 +6,23 @@
 #include "WWResourceNode.generated.h"
 
 class USoundBase;
+namespace UE::Geometry { class FDynamicMesh3; }
 
 /** Soft balls of dust. With Rise (cm a second) it is smoke: it goes up from a chimney and lasts longer. */
 void WWPuff(AActor* Owner, FVector At, FLinearColor Color, float Size, int32 Count, float Rise = 0.f);
+
+/** One cut in a trunk, in the mesh's own space. */
+struct FWWCut
+{
+	FVector Place = FVector::ZeroVector;       // where its first blow landed
+	FLinearColor At = FLinearColor(0, 0, 0, 0);  // the trunk's axis at the cut (xyz) and its radius (a)
+	FLinearColor Way = FLinearColor(0, 0, 0, 0); // the side it was cut from (xy), how deep the wedge goes (b), its half height at the bark (a)
+	TArray<float> Around;                      // the trunk's real outline there: below the cut, at it and above it, the radius every few degrees
+	float Step = 1.f;                          // how far below and above
+	int32 Blows = 0;
+	/** The outline in the direction of Q, Up above the cut. */
+	float Rim(const FVector2D& Q, float Up) const;
+};
 
 /** A tree, rock or ore boulder: hit it with the right tool, it gives items, then it is spent until it regrows. */
 UCLASS()
@@ -19,7 +33,7 @@ class WILDWORKS_API AWWResourceNode : public AActor
 public:
 	int32 HitsRemaining() const {return HitsLeft;}
 	/** True once the axe has opened a real notch in the trunk (see Carve). */
-	bool Carved() const {return CutWay.B > 0.f;}
+	bool Carved() const {return !Cuts.IsEmpty() && !CutSkins.IsEmpty();}
 	/** The blade is worked loose after a blow: wood lets go of it with a small dry creak. Local, heard by the one who struck. */
 	void Released();
 	/** Stands again, whole. Called by its own timer, or by the Genesis session, which keeps its own clock. */
@@ -27,7 +41,10 @@ public:
 	/** Felled in an earlier sitting: a stump at once, without the fall. */
 	void StayFelled(FVector Where = FVector::ZeroVector) {bSpent = true; Blow = Where; if (HasActorBegunPlay()) ShowSpent();}
 	/** Where it was cut, in its own space: goes into the save, so the stump is as high after loading as it was left. */
-	FVector CutPlace() const {return Blow;}
+	FVector CutPlace() const {return Cuts.IsEmpty() ? Blow : Cuts[Main()].Place;}
+	/** Every cut in a trunk that still stands and the blows in it; and the same put back after loading. */
+	void Wounds(TArray<FVector>& Places, TArray<int32>& Blows) const;
+	void Wound(const TArray<FVector>& Places, const TArray<int32>& Blows);
 	/** Its own foot stands where it was felled, not the stump model. */
 	bool OwnStump() const {return bStump;}
 	AWWResourceNode();
@@ -65,13 +82,18 @@ private:
 	UFUNCTION() void OnRep_Spent();
 	UFUNCTION() void LogHit(UPrimitiveComponent* Self, AActor* Other, UPrimitiveComponent* OtherPart, FVector Impulse, const FHitResult& Hit);
 	void Release();
-	void Carve(FVector At, FVector From);
+	void Carve(FVector At);
 	bool Open();
 	bool Stump();
 	void Deepen();
-	void MeasureCut();
+	void Tell(class UMaterialInstanceDynamic* Skin) const;
+	int32 Main() const;
+	FWWCut& NewCut(FVector Place);
+	void MeasureCut(FWWCut& Cut);
+	class UDynamicMeshComponent* Wood(USceneComponent* On, UE::Geometry::FDynamicMesh3&& M);
+	void Trim(UE::Geometry::FDynamicMesh3& M, int32 Own, float Side) const;
 	class UDynamicMeshComponent* Cap(UStaticMeshComponent* On, bool bLog);
-	void Face(class UDynamicMeshComponent* On, bool bUpper);
+	class UDynamicMeshComponent* Face(USceneComponent* On, int32 Which, bool bUpper, float Side);
 	void Heal();
 	void Thud();
 	void ClearLog();
@@ -98,15 +120,16 @@ private:
 	UPROPERTY() TObjectPtr<class UCapsuleComponent> Body;
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> Log;
 	float Landed = -1.f;  // seconds since the trunk first hit something hard, or -1
-	// The notch, in the mesh's own space: CutAt = the trunk's axis at the cut (xyz) and its radius (a); CutWay = the side
-	// it was cut from (xy), how deep the wedge goes (b) and its half height at the bark (a). Fed to the trunk's material.
-	FLinearColor CutAt = FLinearColor(0, 0, 0, 0), CutWay = FLinearColor(0, 0, 0, 0);
+	TArray<FWWCut> Cuts;  // up to four, each fed to the trunk's material, which stops drawing its wedge
+	int32 Last = 0;       // the one the last blow went into
 	UPROPERTY() TArray<TObjectPtr<UMaterialInterface>> Whole; // the materials before the cut
 	UPROPERTY() TArray<TObjectPtr<class UMaterialInstanceDynamic>> CutSkins;
 	TArray<int32> CutSlots; // the material slots CutSkins are in
 	UPROPERTY() TArray<TObjectPtr<class UDynamicMeshComponent>> Faces;
-	FVector Blow = FVector::ZeroVector; // where the first blow went in, own space
-	TArray<float> Around;   // the trunk's real outline at the cut: its radius every few degrees
+	FVector Blow = FVector::ZeroVector; // where it was cut, for a stump that was loaded
+	UPROPERTY() TArray<TObjectPtr<class UDynamicMeshComponent>> LogFaces; // bared wood on the felled trunk
+	float Closed = 0.f;     // how far over (radians) the mouth of the cut has shut and the trunk turns on its lip instead
+	FVector Lip = FVector::ZeroVector;
 	UPROPERTY() TObjectPtr<class UDynamicMeshComponent> StumpTop; // the cut wood on the stump that stays
 	bool bStump = false;    // the mesh is drawn only up to the cut
 	FVector Pivot = FVector::ZeroVector, ArmLocal = FVector::ZeroVector; // the hinge the trunk goes over on, and the body's middle from it

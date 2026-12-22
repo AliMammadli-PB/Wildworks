@@ -109,6 +109,15 @@ struct FGXLink
 };
 
 USTRUCT()
+struct FGXWound // a tree that was cut and still stands
+{
+	GENERATED_BODY()
+	UPROPERTY() FVector Tree = FVector::ZeroVector;
+	UPROPERTY() TArray<FVector> Places;
+	UPROPERTY() TArray<int32> Blows;
+};
+
+USTRUCT()
 struct FGXBed // a seam a Miner stands on, found once by the game where the map marks none
 {
 	GENERATED_BODY()
@@ -138,6 +147,7 @@ public:
 	UPROPERTY() TArray<FVector> Cut;
 	UPROPERTY() TArray<float> CutAt; // when each of Cut was felled or mined out, in Time; it grows back from there
 	UPROPERTY() TArray<FVector> CutWhere; // where on each trunk the axe went in, in the tree's own space; empty in older saves
+	UPROPERTY() TArray<FGXWound> Wounds; // the marks of the axe on trees that still stand
 	UPROPERTY() FVector Oil = FVector::ZeroVector; // where the oil seeps out, once found (GenesisCamp.cpp)
 	UPROPERTY() TArray<FWWStack> Core; // what the observatory has been given for the GENESIS core
 	UPROPERTY() int32 Era = 0; // 0 Mesolithic .. LastEra artificial intelligence

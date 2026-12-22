@@ -86,6 +86,32 @@ def scatter(name, pool, n, size, cull, shadow=True, by_tree=.6, clump=1, slope=.
     planted[name] += total
 
 scatter('WideFir', firs, 1100, (900, 2100, 1450), 120000, by_tree=0, apart=420, slope=.78, sink=22, woods=True)
+
+def giants(n, near):
+    """The old ones: firs of 30 to 45 m, half as thick again for their height as the rest, so the trunk is well over a metre through.
+    Most stand in the old wood; a few (near) in the first 200 m, away from the start and every bed, to be seen on the first day."""
+    beds = [(a.get_actor_location(), a.get_actor_scale3d().x * 100) for a in acts.get_all_level_actors() if isinstance(a, u.TargetPoint) and len(a.tags) and str(a.tags[0]) in ('Deposit', 'Mud')]
+    beds = [(b.x, b.y, r) for b, r in beds] + [(8511, 8012, 900), (3965, 5051, 1400), (-1854, 19715, 1300), (7376, 4917, 1300), (-2299, 7925, 1300), (4854, 12368, 700)]   # FOUND in vale_forest.py
+    things = [(a.get_actor_location(), a.get_actor_bounds(False)[1]) for a in solid]
+    got, stood = collections.defaultdict(list), []
+    for close in (True, False):
+        want = near if close else n; tries = 0
+        while want and tries < 6000:
+            tries += 1
+            if close: a, d = rnd.uniform(0, 6.28), rnd.uniform(4200, 9400); x, y = CX + math.cos(a) * d, CY + math.sin(a) * d
+            else: x, y = CX + rnd.uniform(-1, 1) * HALF, CY + rnd.uniform(-1, 1) * HALF
+            if not close and (not out(x, y, 300) or rnd.random() > here('WideFir', x, y)): continue
+            if (1100 < x < 5900 and 7700 < y < 12700) or any(math.hypot(x - a, y - b) < r + 500 for a, b, r in beds): continue   # the meadow and the beds
+            if not room(x, y, 330) or any(math.hypot(x - a, y - b) < (1800 if close else 1300) for a, b in stood): continue
+            if any(abs(x - p.x) < e.x + 160 and abs(y - p.y) < e.y + 160 and e.x < 2500 for p, e in things): continue
+            p, q = ground(x, y)
+            if p is None or q.z < .86: continue
+            i = rnd.randrange(3); b = firs[i].get_bounds(); s = rnd.triangular(3000, 4500, 3600) / (2 * b.box_extent.z); w = s * rnd.uniform(1.4, 1.65)
+            got[i].append(u.Transform(u.Vector(x, y, p.z - (b.origin.z - b.box_extent.z) * s - 45), u.Rotator(0, 0, rnd.uniform(0, 360)), u.Vector(w, w, s)))
+            note(x, y); stood.append((x, y)); want -= 1; planted['Giant'] += 1
+            if close: u.log_warning(f'WWW giant near the start at {x:.0f} {y:.0f}')
+    for i, l in got.items(): IFA.add_instances(world, kind(f'WideGiant{i}', firs[i], 150000), l)
+giants(70, 9)
 scatter('WideYoung', meshes('fir_sapling'), 1000, (180, 480, 290), 24000, by_tree=.7, apart=170, sink=6, woods=True)
 scatter('WideRock', meshes('rock_moss_set_01', 'rock_moss_set_02'), 700, (.5, 1.9), 26000, by_tree=.35, clump=3, slope=.6, sink=18)
 scatter('WideFern', meshes('fern_02'), 6000, (.8, 1.7), 5000, False, .75, 4)

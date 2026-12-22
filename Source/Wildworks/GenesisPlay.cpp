@@ -200,13 +200,25 @@ void UGenesisSession::Bite(const FHitResult& H,FVector Way,float Progress)
 	Halt=T.Stop; Pull=T.Pull;Contact=A; Bitten=0; // the tool stops dead in the wood, then comes out against it
 	Feedback(FString::Printf(TEXT("+%d   %s"),A->YieldPerHit,*Name(A->Item)));
 	if(FParse::Param(FCommandLine::Get(),TEXT("gxgripqa")))UE_LOG(LogTemp,Display,TEXT("Grip QA %s remaining %d spent %d"),*A->Item.ToString(),A->HitsRemaining(),int(A->bSpent));
+	if(A->RequiredTool==EWWTool::Axe)
+	{
+		const FVector Foot=A->GetActorLocation();
+		const int32 Old=S->Wounds.IndexOfByPredicate([&](const FGXWound& W){return W.Tree.Equals(Foot,1);});
+		if(A->bSpent){if(Old>=0)S->Wounds.RemoveAtSwap(Old);}
+		else if(A->Carved())
+		{
+			auto& W=Old>=0?S->Wounds[Old]:S->Wounds.AddDefaulted_GetRef();
+			W.Tree=Foot;A->Wounds(W.Places,W.Blows);
+		}
+	}
 	if(A->bSpent)
 	{
 		Fell(A->GetActorLocation(),A->CutPlace());
 		if(A->Item=="Wood") // the crown comes with the trunk
 		{
-			C->Inventory->Add("Branch",2);C->Inventory->Add("Leaf",3);C->Inventory->Add("Fiber",2);
-			Feedback(FString::Printf(TEXT("+%d   %s      +2   %s      +3   %s"),A->YieldPerHit,*Name(A->Item),*Name("Branch"),*Name("Leaf")));
+			const int32 Big=FMath::Max(1,A->Hits/6); // an old giant has a crown to match
+			C->Inventory->Add("Branch",2*Big);C->Inventory->Add("Leaf",3*Big);C->Inventory->Add("Fiber",2*Big);
+			Feedback(FString::Printf(TEXT("+%d   %s      +%d   %s      +%d   %s"),A->YieldPerHit,*Name(A->Item),2*Big,*Name("Branch"),3*Big,*Name("Leaf")));
 		}
 	}
 	if(A->RequiredTool==EWWTool::Axe)Notch(A,H.ImpactPoint,H.ImpactNormal);
@@ -429,6 +441,49 @@ void UGenesisSession::Command(int32 Key)
 		Pending="Chop";Contact=Focus;bContact=bStruck=bSwished=false;Bitten=-1;Pull=0;Queued=0;Edge.Reset();Swung=S->Held;++SwingId;
 	}
 }
+// What the menus need every frame. Called while the screen is drawn (Draw), not from Tick: the menu stops the world and the
+// player's Tick with it, so a row that waited for a key there waited for ever, and a bar that was dragged stood still.
+void UGenesisSession::Listen()
+{
+	auto* PC=Cast<APlayerController>(C->GetController());
+	if(!PC)return;
+#if !UE_BUILD_SHIPPING
+	// dev: -gxkeytest opens the menu in the stopped game, waits on the crouch row and presses K, as a player does.
+	static int32 Stage=FParse::Param(FCommandLine::Get(),TEXT("gxkeytest"))?0:9;
+	static double Then=0;
+	static TArray<FString> Mine;
+	if(Stage<3&&bPlaced&&Intro<=0&&!Title&&FPlatformTime::Seconds()-Then>1)
+	{
+		Then=FPlatformTime::Seconds();
+		if(Stage==0){Mine=UWWUserSettings::Get()->KeyBinds;Command(15);WWKeyWait="Crouch";}
+		else if(Stage==1)PC->InputKey(FInputKeyEventArgs::CreateSimulated(EKeys::K,IE_Pressed,1.f));
+		else
+		{
+			UE_LOG(LogTemp,Display,TEXT("GENESIS KEYS %s: paused %d, crouch is on %s"),WWKey("Crouch")==EKeys::K?TEXT("PASS"):TEXT("FAIL"),int32(C->GetWorld()->IsPaused()),*WWKey("Crouch").ToString());
+			UWWUserSettings::Get()->KeyBinds=Mine;UWWUserSettings::Get()->KeysChanged=true;UWWUserSettings::Get()->SaveSettings();
+			FPlatformMisc::RequestExit(false);
+		}
+		Stage++;
+	}
+#endif
+	// A key's row in the settings waits for the next key pressed. The click that opened it is over before it listens.
+	if(UWWUserSettings::Get()->KeysChanged)C->ApplyKeys();
+	static double Asked=0;
+	if(WWKeyWait.IsNone()||!C->bMenu){WWKeyWait=NAME_None;Asked=0;}
+	else if(Asked==0)Asked=FPlatformTime::Seconds();
+	else if(FPlatformTime::Seconds()-Asked>.15)
+	{
+		static const TArray<FKey> Every=[]{TArray<FKey> K;EKeys::GetAllKeys(K);return K;}();
+		for(const FKey& K:Every)if(PC->WasInputKeyJustPressed(K)&&WWBind(WWKeyWait,K)){WWKeyWait=NAME_None;C->Sound(C->UiSelect,.6f);break;}
+	}
+	if(Drag>=0)
+	{
+		const auto& Rows=WWSettingRows();
+		float X,Y; int32 VW,VH; PC->GetViewportSize(VW,VH);
+		if(!C->bMenu||!PC->IsInputKeyDown(EKeys::LeftMouseButton)||!Rows.IsValidIndex(Drag)){Drag=-1;UWWUserSettings::Get()->SaveSettings();}
+		else if(VH&&PC->GetMousePosition(X,Y))Rows[Drag].Set(FMath::Clamp((X*1080/VH-(VW*540.f/VH-272+540))/240,0.f,1.f)); // the bar of GenesisHUD.cpp: 240 wide from the row's +540
+	}
+}
 void UGenesisSession::Checkpoint() {if(!Title){Discover();Orders();}}
 static bool GXClicked=false; // once per run: a click that loads a map must not click again in the new map
 void UGenesisSession::Tick(float Dt)
@@ -442,11 +497,14 @@ void UGenesisSession::Tick(float Dt)
 	if(static const bool Nobody=FParse::Param(FCommandLine::Get(),TEXT("gxnobody"));Nobody&&bPlaced&&!C->IsHidden())C->SetActorHiddenInGame(true);
 	static const float FellPitch=[]{float V=-4;FParse::Value(FCommandLine::Get(),TEXT("gxfellpitch="),V);return V;}();
 	static const bool FellPick=FParse::Param(FCommandLine::Get(),TEXT("gxfellpick")); // the same with the pickaxe at the nearest rock
+	static const float FellRound=[]{float V=0;FParse::Value(FCommandLine::Get(),TEXT("gxfellround="),V);return V;}(); // each blow so many degrees further round the trunk
+	static const bool FellBig=FParse::Param(FCommandLine::Get(),TEXT("gxfellbig")); // only a trunk over 40 cm in radius (stand near one with -wwat)
+	static float FellTurn=0;
 	if(bPlaced&&Fell>0&&Intro<=0&&!Title&&Action<=0)
 	{
 		AWWResourceNode* Near=nullptr;
 		for(TActorIterator<AWWResourceNode> A(C->GetWorld());A;++A)
-			if(A->RequiredTool==(FellPick?EWWTool::Pickaxe:EWWTool::Axe)&&!A->bSpent&&(!Near||FVector::DistSquared(A->GetActorLocation(),C->GetActorLocation())<FVector::DistSquared(Near->GetActorLocation(),C->GetActorLocation())))Near=*A;
+			if(A->RequiredTool==(FellPick?EWWTool::Pickaxe:EWWTool::Axe)&&!A->bSpent&&(!FellBig||A->TrunkRadius*A->GetActorScale3D().X>40)&&(!Near||FVector::DistSquared(A->GetActorLocation(),C->GetActorLocation())<FVector::DistSquared(Near->GetActorLocation(),C->GetActorLocation())))Near=*A;
 		if(!Near&&FellPick)
 			if(UStaticMesh* Mesh=LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Props/rock_moss_set_01/StaticMeshes/SM_Rock_03.SM_Rock_03")))
 			{
@@ -460,9 +518,10 @@ void UGenesisSession::Tick(float Dt)
 			}
 		if(Near)
 		{
-			if(FVector::Dist2D(C->GetActorLocation(),Near->GetActorLocation()+FVector(FellAt,0,0))>20)C->SetActorLocation(Near->GetActorLocation()+FVector(FellAt,0,130));
-			if(auto* PC=Cast<APlayerController>(C->GetController()))PC->SetControlRotation(FRotator(FellPitch,180+FMath::RadiansToDegrees(FMath::Atan2(FellSide,FellAt)),0));
-			S->Held=FellPick?"Pick":"Axe";LookAt();Command(20);Fell--;
+			const FVector From=FRotator(0,FellTurn,0).RotateVector(FVector(FellAt,0,0));
+			if(FVector::Dist2D(C->GetActorLocation(),Near->GetActorLocation()+From)>20)C->SetActorLocation(Near->GetActorLocation()+From+FVector(0,0,130));
+			if(auto* PC=Cast<APlayerController>(C->GetController()))PC->SetControlRotation(FRotator(FellPitch,FellTurn+180+FMath::RadiansToDegrees(FMath::Atan2(FellSide,FellAt)),0));
+			S->Held=FellPick?"Pick":"Axe";LookAt();Command(20);Fell--;FellTurn+=FellRound;
 		}
 	}
 	auto* PC=Cast<APlayerController>(C->GetController()); if(!PC)return;
@@ -506,23 +565,6 @@ void UGenesisSession::Tick(float Dt)
 		const float Spin360=(1-Fly)*290+Hop*(1-Hop)*50;
 		What->SetActorLocationAndRotation(At,FQuat((T.To-T.From).GetSafeNormal2D()^FVector::DownVector,FMath::DegreesToRadians(Spin360))*T.Turn);
 		if(T.Way>=1.45f){What->SetActorLocationAndRotation(T.To,T.Turn);Tosses.RemoveAtSwap(I);}
-	}
-	// A key's row in the settings waits for the next key pressed. The click that opened it is over before it listens.
-	if(UWWUserSettings::Get()->KeysChanged)C->ApplyKeys();
-	static double Asked=0;
-	if(WWKeyWait.IsNone()||!C->bMenu){WWKeyWait=NAME_None;Asked=0;}
-	else if(Asked==0)Asked=FPlatformTime::Seconds();
-	else if(FPlatformTime::Seconds()-Asked>.15)
-	{
-		static const TArray<FKey> Every=[]{TArray<FKey> K;EKeys::GetAllKeys(K);return K;}();
-		for(const FKey& K:Every)if(PC->WasInputKeyJustPressed(K)&&WWBind(WWKeyWait,K)){WWKeyWait=NAME_None;C->Sound(C->UiSelect,.6f);break;}
-	}
-	if(Drag>=0)
-	{
-		const auto& Rows=WWSettingRows();
-		float X,Y; int32 VW,VH; PC->GetViewportSize(VW,VH);
-		if(!C->bMenu||!PC->IsInputKeyDown(EKeys::LeftMouseButton)||!Rows.IsValidIndex(Drag)){Drag=-1;UWWUserSettings::Get()->SaveSettings();}
-		else if(VH&&PC->GetMousePosition(X,Y))Rows[Drag].Set(FMath::Clamp((X*1080/VH-(VW*540.f/VH-272+540))/240,0.f,1.f)); // the bar of GenesisHUD.cpp: 240 wide from the row's +540
 	}
 	// Automated regression check for Escape during construction (test worlds only).
 	if(DevClick==0&&C->GetWorld()->GetTimeSeconds()>2&&FParse::Param(FCommandLine::Get(),TEXT("gxtest"))&&FParse::Param(FCommandLine::Get(),TEXT("gxescbuild")))

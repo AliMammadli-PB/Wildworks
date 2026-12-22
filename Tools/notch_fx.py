@@ -1,7 +1,7 @@
 """The axe's cut as real geometry. Run headless (Tools are run with UnrealEditor-Cmd -ExecutePythonScript).
-  M_Default_Notch  a copy of M_Default that stops drawing a wedge of the trunk (CutAt, CutWay: set per tree by
+  M_Default_Notch  a copy of M_Default that stops drawing up to four wedges of the trunk (CutAt0-3, CutWay0-3: set per tree by
                    AWWResourceNode::Carve, in the tree's own local space, so the notch stays on a trunk that falls).
-                   Keep: 1 draws only what is above the cut (the felled trunk), -1 only what is below (the stump).
+                   Keep: 1 draws only what is above KeepAt (the felled trunk), -1 only what is below (the stump).
                    The inside of the bark, seen past the edge of the cut wood, is wood too.
   <trunk>_Cut      a twin of every trunk and bark material instance under /Game/Props, on that parent
   M_CutWood        the bared wood of a stump and of the butt of its trunk: rings, bark at the rim, torn fibres
@@ -44,19 +44,27 @@ m = u.load_asset(DST)
 m.set_editor_property('blend_mode', u.BlendMode.BLEND_MASKED)
 m.set_editor_property('opacity_mask_clip_value', .5)
 m.set_editor_property('two_sided', True)   # with a wedge gone the inside of the trunk can be seen past the faces' edges
-mask = custom(m, '''if(K!=0&&(LP.z-A.z)*K<0)return -1;
-if(W.z<=0)return 1;
-float2 q=LP.xy-A.xy;
-if(dot(q,q)>A.w*A.w*4)return 1;
-float t=dot(q,W.xy)-(A.w-W.z);
-if(t<=0)return 1;
-return abs(LP.z-A.z)<W.w*t/W.z?-1:1;''', u.CustomMaterialOutputType.CMOT_FLOAT1, ['LP', 'A', 'W', 'K'], -900, 1400)
+mask = custom(m, '''if(K!=0&&(LP.z-H)*K<0)return -1;
+float4 a[4]={A0,A1,A2,A3},w[4]={W0,W1,W2,W3};
+for(int i=0;i<4;i++)
+{
+  if(w[i].z<=0)continue;
+  float2 q=LP.xy-a[i].xy;
+  if(dot(q,q)>a[i].w*a[i].w*4)continue;
+  float t=dot(q,w[i].xy)-(a[i].w-w[i].z);
+  if(t>0&&abs(LP.z-a[i].z)<w[i].w*t/w[i].z)return -1;
+}
+return 1;''', u.CustomMaterialOutputType.CMOT_FLOAT1, ['LP', 'K', 'H'] + [f'{k}{i}' for i in range(4) for k in 'AW'], -900, 1400)
 keep = lib.create_material_expression(m, u.MaterialExpressionScalarParameter, -1500, 2100)
 keep.set_editor_property('parameter_name', 'Keep'); keep.set_editor_property('default_value', 0.)
 assert lib.connect_material_expressions(keep, '', mask, 'K')
+keepat = lib.create_material_expression(m, u.MaterialExpressionScalarParameter, -1500, 2200)
+keepat.set_editor_property('parameter_name', 'KeepAt'); keepat.set_editor_property('default_value', 0.)
+assert lib.connect_material_expressions(keepat, '', mask, 'H')
 assert lib.connect_material_expressions(local(m, -1300, 1400), '', mask, 'LP')
-assert lib.connect_material_expressions(vec(m, 'CutAt', -1500, 1600), '', mask, 'A')
-assert lib.connect_material_expressions(vec(m, 'CutWay', -1500, 1850), '', mask, 'W')
+for i in range(4):
+    assert lib.connect_material_expressions(vec(m, f'CutAt{i}', -2100, 1400 + 420 * i), '', mask, f'A{i}')
+    assert lib.connect_material_expressions(vec(m, f'CutWay{i}', -2100, 1600 + 420 * i), '', mask, f'W{i}')
 assert lib.connect_material_property(mask, '', u.MaterialProperty.MP_OPACITY_MASK)
 was, out = lib.get_material_property_input_node(m, u.MaterialProperty.MP_BASE_COLOR), lib.get_material_property_input_node_output_name(m, u.MaterialProperty.MP_BASE_COLOR)
 if was:
@@ -116,7 +124,9 @@ float saw=F.n(float2(a*30,r*9)); float crack=smoothstep(.965,1.,F.n(float2(a*5.5
 '''
 wcol = custom(cut, NOISE + '''float3 c=lerp(float3(.50,.31,.155),float3(.74,.56,.33),smoothstep(.15,.75,r));
 c*=lerp(.76,1.06,ring)*(.88+.2*saw); c*=1-.6*crack;
-c=lerp(c,float3(.075,.05,.035),smoothstep(.925,.965,r+wob*.2)); return c;''', u.CustomMaterialOutputType.CMOT_FLOAT3, ['UV', 'LP'], -500, 0)
+c=lerp(c,float3(.83,.70,.47),smoothstep(.86,.90,r+wob*.25)*.6);              // the pale young wood under the bark
+float bark=smoothstep(.955,.985,r+wob*.3+(F.n(q*14)-.5)*.03);
+c=lerp(c,float3(.20,.125,.075)*(.75+.5*F.n(q*40)),bark); return c;''', u.CustomMaterialOutputType.CMOT_FLOAT3, ['UV', 'LP'], -500, 0)
 wrgh = custom(cut, NOISE + 'return lerp(.62,.95,r)+.1*(ring-.5);', u.CustomMaterialOutputType.CMOT_FLOAT1, ['UV', 'LP'], -500, 300)
 for n in (wcol, wrgh): assert lib.connect_material_expressions(uv, '', n, 'UV') and lib.connect_material_expressions(up, '', n, 'LP')
 assert lib.connect_material_property(wcol, '', u.MaterialProperty.MP_BASE_COLOR) and lib.connect_material_property(wrgh, '', u.MaterialProperty.MP_ROUGHNESS)

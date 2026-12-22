@@ -123,6 +123,7 @@ void UGenesisSession::Click(float X,float Y,float W)
 void UGenesisSession::Draw(AWWHUD& H,float W,float K)
 {
 	using namespace GXC;
+	if(bReady)Listen();
 	auto Box=[&](float X,float Y,float Width,float Height,FLinearColor Color){H.DrawRect(Color,X*K,Y*K,Width*K,Height*K);};
 	auto Print=[&](const FString& V,float X,float Y,FLinearColor Col,float Size=1.f)
 	{

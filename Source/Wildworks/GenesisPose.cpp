@@ -427,13 +427,13 @@ void UGenesisSession::WeatherTick(float Dt)
 	if(Fog)Fog->SetFogDensity(FMath::FInterpTo(Fog->FogDensity,Phase==3?.19f:.027f+Wet*.048f,Dt,.4f));
 	if(Soil){Soil->SetScalarParameterValue("Dryness",1-Wet*.76f);Soil->SetScalarParameterValue("SoilTint",.91f-.45f*Wet);}
 	if(Needle)Needle->SetScalarParameterValue("WindIntensity",Gust*4.8f);
-	if(WindLoop) WindLoop->SetVolumeMultiplier((Covered?.08f:.32f)*Gust);
+	if(WindLoop) WindLoop->SetVolumeMultiplier((Covered?.1f:.42f)*Gust);
 	if(RainLoop) RainLoop->SetVolumeMultiplier(Wet*(Covered?.1f:.52f));
 	// Birds sing by day and fall silent in the rain; the canopy hisses with the gusts; the music sits far behind it all.
 	const float Clock=FMath::Fmod(8+S->Time/180,24.f),Daylight=FMath::Clamp(Clock-5.5f,0.f,1.f)*FMath::Clamp(19.5f-Clock,0.f,1.f);
-	if(BirdLoop) BirdLoop->SetVolumeMultiplier(FMath::Max(.001f,Daylight*(1-Wet)*(Covered?.12f:.34f)));
-	if(LeafLoop) LeafLoop->SetVolumeMultiplier((Covered?.04f:.2f)*Gust);
-	if(NightLoop) NightLoop->SetVolumeMultiplier(FMath::Max(.001f,(1-Daylight)*(1-Wet)*(Covered?.1f:.3f)));
+	if(BirdLoop) BirdLoop->SetVolumeMultiplier(FMath::Max(.001f,Daylight*(1-Wet)*(Covered?.15f:.55f)));
+	if(LeafLoop) LeafLoop->SetVolumeMultiplier((Covered?.07f:.36f)*Gust);
+	if(NightLoop) NightLoop->SetVolumeMultiplier(FMath::Max(.001f,(1-Daylight)*(1-Wet)*(Covered?.15f:.45f)));
 	if(MusicLoop)
 	{
 		MusicLoop->SetVolumeMultiplier(FMath::Max(.001f,(Voice>0?.12f:.4f)*UWWUserSettings::Get()->MusicVolume)); // it steps back while someone speaks

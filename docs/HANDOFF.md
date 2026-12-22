@@ -91,6 +91,14 @@ Bu faylı yeni Claude sessiyasına ver: "docs/HANDOFF.md oxu və davam et".
 - **Yoxlanmayıb**: paket (Shipping), Linux, yeni səslərin qulaqla dinlənməsi, əl ilə başdan-sona oyun.
 
 ## 0.6.0: maye axını, köçürmə, seçimli sonluq (feature/0.6.0, hələ yığılmayıb)
+- **0.4.2 videosundakı 7 qeyd** (22 dekabr) bu versiyada düzəlib:
+  - Ağ əllər: `HandLight` (GenesisFactory.cpp) əllərdə günəşdən dörd dəfə güclü idi, indi təxminən yarım lüks. `-gxhandlight=0` söndürür.
+  - Ayarlarda düymə: menyu oyunu dayandırır, `Tick` işləmir; dinləmə indi `Listen()`-dədir, ekran çəkiləndə. Sınaq: `-gxkeytest` ("GENESIS KEYS PASS").
+  - Kəsik (`WWResourceNode.cpp`, `FWWCut`): hər zərbə dəydiyi yerdə iz açır, bir ağacda dördə qədər; `Tools/notch_fx.py` materialı yenidən qurur
+    (`CutAt0-3`, `CutWay0-3`, `KeepAt`). Ağac ən dərin kəsiyin tərəfinə düşür. Yarımçıq kəsiklər yaddaşda qalır (`Wounds`).
+  - Səs: `Tools/chop_audio.py` balta, külüng, düşmə, götürmə səslərini `.flac` kimi düzəldir, `Tools/chop_import.py` gətirir.
+  - Nəhəng küknarlar: `giants` (`Tools/vale_wide.py`), 30-45 m, zərbə sayı gövdənin qalınlığına görə (`BeginPlay`), 26-ya qədər.
+  - Sınaq: `-gxfell=N -gxfellround=90` (hər zərbə 90 dərəcə yandan), `-gxfellbig` (yalnız qalın ağac).
 - **Borular** `GenesisWorld.cpp` → `Pour`, `Head`: boruda `Fluid` və `Fill` var; dolu boru tez verir, yavaş alır. Maşın mayeni 20 m, təzyiq nasosu (`Booster`)
   40 m qaldırır, çən (`Tank`, 400) öz səviyyəsi qədər; iki çən arasında axın hər iki tərəfə gedir. Köhnə yaddaşda borunun yükü `Fill`-ə keçir.
 - **Köçürmə** `GenesisPlan.cpp`: maşına bax, Z: 12 m ətrafı (40 hissəyə qədər) xətləri ilə birlikdə surət olur; sol düymə qurur, R döndərir. Dəmir dövründən.

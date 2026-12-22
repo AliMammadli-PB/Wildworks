@@ -227,6 +227,8 @@ public:
 	bool OnlyCan=false;   // list only what the pack can pay for
 	float AdaptClock=0;
 	int32 DevClick=0;
+	void Listen();
+	void Scar(AWWResourceNode* Tree); // puts back the marks a standing tree had when it was saved
 	int32 Drag=-1;        // the settings row whose bar the mouse is dragging
 	FVector2D SwayLate=FVector2D::ZeroVector; // the look sway as the off hand feels it, a moment after the leading hand
 	float Run=0; // 0 walking .. 1 at a full sprint, eased

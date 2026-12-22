@@ -32,6 +32,10 @@ void UGenesisSession::Dress(AWWResourceNode* Tree)
 		Tree->Mesh->SetMaterial(I,Needle);
 	}
 }
+void UGenesisSession::Scar(AWWResourceNode* Tree)
+{
+	if (const FGXWound* Was=S->Wounds.FindByPredicate([&](const FGXWound& W){return W.Tree.Equals(Tree->GetActorLocation(),1);})) Tree->Wound(Was->Places,Was->Blows);
+}
 void UGenesisSession::Lend(FVector At,double Reach,int32 Most)
 {
 	for (const auto& Weak:Woods)
@@ -57,6 +61,7 @@ void UGenesisSession::Lend(FVector At,double Reach,int32 Most)
 				N->StayFelled(S->CutWhere.IsValidIndex(Felled)?S->CutWhere[Felled]:FVector::ZeroVector);
 				if (!N->OwnStump()) N->SetActorEnableCollision(false);
 			}
+			else Scar(N);
 		}
 	}
 }

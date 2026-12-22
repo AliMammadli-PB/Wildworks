@@ -154,9 +154,11 @@ void UGenesisSession::Hum(float Dt)
 		HandLight=NewObject<UPointLightComponent>(C);
 		HandLight->SetMobility(EComponentMobility::Movable);
 		HandLight->SetupAttachment(C->Camera);
-		HandLight->SetRelativeLocation(FVector(2,0,14));
+		// Behind and above the eyes, so that the sleeves and the fingers get the same. At arm's length it was four times the sun
+		// (which is 7 lux here) and burned gloves and sleeves out to white.
+		HandLight->SetRelativeLocation(FVector(-30,0,35));
 		HandLight->SetIntensityUnits(ELightUnits::Candelas);
-		HandLight->SetAttenuationRadius(150);
+		HandLight->SetAttenuationRadius(260);
 		HandLight->SetSourceRadius(18);
 		HandLight->SetCastShadows(false);
 		HandLight->SetLightingChannels(false,true,false);
@@ -172,7 +174,8 @@ void UGenesisSession::Hum(float Dt)
 		for (auto* P:Near) if (P) P->SetLightingChannels(true,true,false);
 	}
 	const float Clock=Hour(),Day=FMath::Clamp(Clock-5.5f,0.f,1.f)*FMath::Clamp(19.5f-Clock,0.f,1.f);
-	HandLight->SetIntensity(FMath::Lerp(.06f,.55f,Day));
+	static const float Asked=[]{float V=-1;FParse::Value(FCommandLine::Get(),TEXT("gxhandlight="),V);return V;}(); // dev: 0 turns it off
+	HandLight->SetIntensity(Asked>=0?Asked:FMath::Lerp(.3f,.5f,Day)); // about half a lux at the hands
 
 	Smoke();
 	// The nearest machines at work, and the three nearest belts that carry something, each with a voice of its own.

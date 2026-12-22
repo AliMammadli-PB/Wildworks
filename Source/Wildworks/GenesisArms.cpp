@@ -518,6 +518,9 @@ void UGenesisSession::PoseBody(float Dt,const FTransform* Grip,const bool* Shown
 #include "LandscapeInfo.h"
 #include "LandscapeSubsystem.h"
 #include "LandscapeEditTypes.h"
+#include "ShaderCompiler.h"
+#include "RenderingThread.h"
+#include "EngineUtils.h"
 #endif
 bool UGenesisSession::ExportOutfit(UObject* Outfit, USkeletalMesh* Mesh, USkeleton* Skeleton)
 {
@@ -575,9 +578,31 @@ bool UGenesisSession::BakeLandscape(AActor* Context)
 #if WITH_EDITOR
 	auto* Lands = Context && Context->GetWorld() ? Context->GetWorld()->GetSubsystem<ULandscapeSubsystem>() : nullptr;
 	if (!Lands) return false;
-	Lands->BuildGrassMaps(UE::Landscape::EBuildFlags::None);
-	Lands->BuildPhysicalMaterial(UE::Landscape::EBuildFlags::None);
-	return true;
+	// Both are drawn by the ground's own shaders, and the engine only asks for those when it first draws with them. Straight
+	// after the material was made they were not there: the map was saved with old footstep surfaces and no grass. So ask,
+	// wait until they are compiled, and ask again.
+	// A changed material alone does not make a surface count as old, so once all is drawn, it is drawn again by force.
+	int32 Left = 0;
+	bool bForced = false;
+	for (int32 Try = 0; Try < 40; Try++)
+	{
+		Lands->BuildGrassMaps(UE::Landscape::EBuildFlags::None);
+		Lands->BuildPhysicalMaterial(UE::Landscape::EBuildFlags::None);
+		if (GShaderCompilingManager) GShaderCompilingManager->FinishAllCompilation();
+		FlushRenderingCommands();
+		Left = 0;
+		for (TActorIterator<ALandscapeProxy> A(Context->GetWorld()); A; ++A) Left += A->GetOudatedPhysicalMaterialComponentsCount() + A->GetOutdatedGrassMapCount();
+		if (!Left && Try > 1)
+		{
+			if (bForced) break;
+			bForced = true;
+			Lands->BuildPhysicalMaterial(UE::Landscape::EBuildFlags::ForceRebuild);
+			FlushRenderingCommands();
+		}
+		FPlatformProcess::Sleep(.1f);
+	}
+	UE_LOG(LogTemp, Warning, TEXT("WW landscape bake: %d pieces left undone"), Left);
+	return Left == 0;
 #else
 	return false;
 #endif

@@ -62,16 +62,17 @@ private:
 	UFUNCTION() void OnRep_Spent();
 	UFUNCTION() void LogHit(UPrimitiveComponent* Self, AActor* Other, UPrimitiveComponent* OtherPart, FVector Impulse, const FHitResult& Hit);
 	void Release();
-	void Carve(FVector At);
+	void Carve(FVector At, FVector From);
 	bool Open();
 	bool Stump();
 	void Deepen();
 	void MeasureCut();
 	class UDynamicMeshComponent* Cap(UStaticMeshComponent* On, bool bLog);
+	void Face(class UDynamicMeshComponent* On, bool bUpper);
 	void Heal();
 	void Thud();
 	void ClearLog();
-	UFUNCTION(NetMulticast, Unreliable) void MulticastStruck(FVector At);
+	UFUNCTION(NetMulticast, Unreliable) void MulticastStruck(FVector At, FVector From);
 	void Say(const TArray<TObjectPtr<USoundBase>>& Set, FVector At, float Volume = 1.f, float Pitch = 1.f);
 	void Throw(FVector At, FVector Out, int32 Count, FLinearColor Color, float Small, float Big, float Speed, float Seconds);
 	void ShowSpent();
@@ -100,7 +101,7 @@ private:
 	UPROPERTY() TArray<TObjectPtr<UMaterialInterface>> Whole; // the materials before the cut
 	UPROPERTY() TArray<TObjectPtr<class UMaterialInstanceDynamic>> CutSkins;
 	TArray<int32> CutSlots; // the material slots CutSkins are in
-	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Faces;
+	UPROPERTY() TArray<TObjectPtr<class UDynamicMeshComponent>> Faces;
 	FVector Blow = FVector::ZeroVector; // where the first blow went in, own space
 	TArray<float> Around;   // the trunk's real outline at the cut: its radius every few degrees
 	UPROPERTY() TObjectPtr<class UDynamicMeshComponent> StumpTop; // the cut wood on the stump that stays

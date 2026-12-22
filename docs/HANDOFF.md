@@ -38,6 +38,17 @@ Bu faylı yeni Claude sessiyasına ver: "docs/HANDOFF.md oxu və davam et".
 - **Setup**: qovluq seçilir, boş yer yoxlanır, oyun açıqdırsa silmir. Windows olmadan sınaq: mingw ilə yığ, Wine-da aç,
   `WW_UPDATE_URL` ilə yerli serverə yönəlt. 2026-12-22: Windows-da sınandı, saytdadır.
 
+## 0.4.1: Fir Vale meşəsi və kəsim (2026-12-22, Windows PC-də yığılıb, hələ release olunmayıb)
+- **Xəritəni yenidən qurmaq**: `git checkout -- Content/Maps/FirVale.umap`, `Tools/plains_ground.py`, sonra `Tools/vale_forest.py`. İkisi də
+  `UnrealEditor-Cmd ... -RenderOffscreen -AllowCommandletRendering` istəyir (`-nullrhi` yox). Logda "0 pieces left undone" olmalıdır.
+- **Şəkilə baxmaq üçün** `plains_ground.py -wwground=cc0 -wwgroundonly`: Electric Dreams/Megascans və personaj "no AI"-dir, onlar açılmır,
+  yalnız skriptlə ölçülür. Commit-ə həmişə ED variantı gedir.
+- **Torpağın rəngi** `plains_ground.py` → `WANT`: hər səth öz orta rənginə gətirilir. Səthləri redaktorda yox, oyunda yoxla: redaktor izləməsi köhnədir.
+- **Yataqlar** `vale_forest.py` → `FOUND`: oyunun özünün tapdığı yerlərdə ağac əkilmir (25/68/56/56/56 qalmalıdır).
+- **Kərtik** `WWResourceNode.cpp` → `MeasureCut`, `Face`: gövdənin həqiqi konturu şüalarla ölçülür, üzlər o kontura görə qurulur.
+- **FPS** (RTX 5080, `-gxkit -wwshot=45`, tək oyun): 1440p 92, 4K 52 (0.4.0: 102 / 58). Yük dumanda və yaxın ağaclardadır, uzaq halqada yox.
+- **Yeni bayraqlar**: `-wwshotname=<ad>`, `-wwexec="<konsol əmri>"`; `-wwlang=0|1|2` (EN/AZ/TR).
+
 ## Faydalı əmrlər
 - Şəkil sınağı: `UnrealEditor Wildworks.uproject /Game/Maps/<Desert|Genesis> -genesis -gxtest -gxskip -game -windowed -ResX=1600 -ResY=900 -wwlang=1 -wwshot=12`
   → `Saved/Screenshots/`, logda "GENESIS TEST PASS" olmalıdır.

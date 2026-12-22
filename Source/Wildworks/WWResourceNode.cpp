@@ -78,7 +78,7 @@ bool AWWResourceNode::Hit(UWWInventoryComponent* Harvester, EWWTool Tool, FVecto
 {
 	if (!HasAuthority() || !Harvester || bSpent || Tool != RequiredTool) return false;
 	Harvester->Add(Item, YieldPerHit);
-	MulticastStruck(At);
+	MulticastStruck(At, From);
 	--HitsLeft;
 	if (HitsLeft <= 1 && FallSeconds > 0.f && Lean <= 0.f)
 	{
@@ -199,7 +199,7 @@ void AWWResourceNode::Throw(FVector At, FVector Out, int32 Count, FLinearColor C
 	}
 }
 
-void AWWResourceNode::MulticastStruck_Implementation(FVector At)
+void AWWResourceNode::MulticastStruck_Implementation(FVector At, FVector From)
 {
 	// The blow, the sound and the splinters are one moment, at the place the blade met the trunk.
 	const bool bWood = RequiredTool == EWWTool::Axe;
@@ -207,7 +207,7 @@ void AWWResourceNode::MulticastStruck_Implementation(FVector At)
 	FVector Out = (Where - GetActorLocation()).GetSafeNormal2D();
 	if (Out.IsZero()) Out = FVector::UpVector;
 	Say(HitSounds, Where);
-	Carve(At);
+	Carve(At, From);
 	Shake = 0.22f;
 	SetActorTickEnabled(true);
 	WWPuff(this, Where + Out * 6.f, bWood ? FLinearColor(.74f, .62f, .44f, .07f) : FLinearColor(.56f, .53f, .5f, .3f), bWood ? .35f : .8f, bWood ? 2 : 5);
@@ -418,29 +418,44 @@ void AWWResourceNode::MeasureCut()
 	Mesh->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
 	FCollisionQueryParams Ask; Ask.bTraceComplex = true;
 	int32 Met = 0;
-	for (int32 Pass = 0; Pass < 2; Pass++)
+	// The trunk may stand well to one side of the tree's own middle (it leans), so the middle is sought in a few steps, each
+	// to the middle of what two opposite rays feel. An average of the rays stuck at the bark, where the far side looks like a twig.
+	const int32 Last = 6;
+	for (int32 Pass = 0; Pass <= Last; Pass++)
 	{
 		const FVector Heart(CutAt.R, CutAt.G, CutAt.B);
-		TArray<float> Far; TArray<FVector2D> Rim;
+		TArray<float> Far;
 		Around.Init(-1.f, Sides); Met = 0;
 		for (int32 I = 0; I < Sides; I++)
 		{
 			const float A = 2.f * PI * I / Sides;
 			const FVector Way(FMath::Cos(A), FMath::Sin(A), 0);
 			FHitResult H;
-			if (!Mesh->LineTraceComponent(H, T.TransformPosition(Heart + Way * CutAt.A * (Pass ? 1.8f : 3.5f)), T.TransformPosition(Heart), Ask)) continue;
+			if (!Mesh->LineTraceComponent(H, T.TransformPosition(Heart + Way * CutAt.A * (Pass == Last ? 1.8f : 3.5f)), T.TransformPosition(Heart), Ask)) continue;
 			const FVector2D Q(T.InverseTransformPosition(H.ImpactPoint) - Heart);
-			Around[I] = Q.Size(); Far.Add(Q.Size()); Rim.Add(Q); Met++;
+			Around[I] = Q.Size(); Far.Add(Q.Size()); Met++;
 		}
 		if (Met < Sides / 2) { Around.Init(CutAt.A, Sides); break; } // nothing to feel: the collision's own circle
+		const TArray<float> Felt = Around;
 		Far.Sort();
 		const float Mid = Far[Far.Num() / 2]; // a twig in the way of one ray does not count
 		for (float& R : Around) if (R < Mid * .5f || R > Mid * 1.6f) R = Mid;
-		if (Pass == 0)
+		if (Pass < Last)
 		{
+			TArray<float> Across;
+			for (int32 I = 0; I < Sides / 2; I++) if (Felt[I] >= 0 && Felt[I + Sides / 2] >= 0) Across.Add(Felt[I] + Felt[I + Sides / 2]);
+			Across.Sort();
+			const float Wide = Across.IsEmpty() ? Mid * 2.f : Across[Across.Num() / 2];
 			FVector2D Sum(0, 0); int32 N = 0;
-			for (const FVector2D& Q : Rim) if (Q.Size() < Mid * 1.6f) { Sum += Q; N++; }
-			CutAt.R += Sum.X / N; CutAt.G += Sum.Y / N; CutAt.A = Mid * 1.05f;
+			for (int32 I = 0; I < Sides / 2; I++)
+			{
+				const float A = 2.f * PI * I / Sides, Here = Felt[I], There = Felt[I + Sides / 2];
+				if (Here < 0 && There < 0 || Here + There > Wide * 1.6f) continue;
+				Sum += FVector2D(FMath::Cos(A), FMath::Sin(A)) * (Here < 0 ? -There : There < 0 ? Here : (Here - There) / 2); N++;
+			}
+			if (!N) break;
+			CutAt.R += Sum.X / N; CutAt.G += Sum.Y / N; CutAt.A = FMath::Max(Wide / 2, Mid) * 1.05f;
+			UE_LOG(LogTemp, VeryVerbose, TEXT("GENESIS tree outline step %d: %d felt, middle moved %.1f %.1f, half as thick %.1f"), Pass, Met, Sum.X / N, Sum.Y / N, Mid);
 		}
 		else CutAt.A = FMath::Max(FMath::Max(Around) * 1.02f, 3.f);
 	}
@@ -567,12 +582,16 @@ void AWWResourceNode::Thud()
 // pale fresh wood close the wound, so it has depth, a silhouette and shadow from any side. One notch per tree, where the
 // first blow went in; every blow after deepens and widens it, and it stays on the trunk when the tree comes down.
 // ponytail: blows left are not replicated, so a co-op client would see the depth lag; replicate HitsLeft when co-op is done.
-void AWWResourceNode::Carve(FVector At)
+void AWWResourceNode::Carve(FVector At, FVector From)
 {
 	if (RequiredTool != EWWTool::Axe || bSpent || At.IsZero() || !Mesh->GetStaticMesh()) return;
 	if (Whole.IsEmpty())
 	{
-		Blow = Mesh->GetComponentTransform().InverseTransformPosition(At);
+		// The blade comes in from the right and meets the side of the trunk, but a cutter works the face in front of them: the
+		// mouth is turned most of the way towards whoever struck, with the place that was hit still inside it.
+		const FVector Axis(Trunk->GetComponentLocation().X, Trunk->GetComponentLocation().Y, At.Z);
+		const FVector Way = ((At - Axis).GetSafeNormal2D() + (From - Axis).GetSafeNormal2D() * 1.6f).GetSafeNormal2D();
+		Blow = Mesh->GetComponentTransform().InverseTransformPosition(Way.IsZero() ? At : Axis + Way * FVector::Dist2D(At, Axis));
 		Open();
 	}
 	if (!CutSkins.IsEmpty()) Deepen();
@@ -599,18 +618,16 @@ bool AWWResourceNode::Open()
 		CutSkins.Add(Mesh->CreateDynamicMaterialInstance(I, Cut)); CutSlots.Add(I);
 		Any = true;
 	}
-	UStaticMesh* Plane = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Plane.Plane"));
-	UMaterialInterface* Wood = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Props/FX/M_NotchWood.M_NotchWood"));
-	if (!Any || !Plane || !Wood) { Heal(); Whole.Add(nullptr); return false; } // this kind of tree has no twin: the old painted mark stays in charge
+	UMaterialInterface* Wood = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Props/FX/M_CutWood.M_CutWood"));
+	if (!Any || !Wood) { Heal(); Whole.Add(nullptr); return false; } // this kind of tree has no twin: the old painted mark stays in charge
 	for (int32 I = 0; I < 2; I++)
 	{
-		auto* F = NewObject<UStaticMeshComponent>(this);
-		F->SetStaticMesh(Plane);
+		auto* F = NewObject<UDynamicMeshComponent>(this);
 		F->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 		F->SetCastShadow(false);
 		F->SetupAttachment(Mesh);
 		F->RegisterComponent();
-		F->CreateDynamicMaterialInstance(0, Wood);
+		F->SetMaterial(0, Wood);
 		Faces.Add(F);
 	}
 	return true;
@@ -626,15 +643,74 @@ void AWWResourceNode::Deepen()
 	for (auto& Skin : CutSkins) if (Skin) { Skin->SetVectorParameterValue("CutAt", CutAt); Skin->SetVectorParameterValue("CutWay", CutWay); }
 	UE_LOG(LogTemp, Verbose, TEXT("GENESIS tree notch on %s: heart %.1f %.1f %.1f radius %.1f, from %.2f %.2f, deep %.1f tall %.1f, %d skins, shown %s"), *GetName(), CutAt.R, CutAt.G, CutAt.B, CutAt.A, CutWay.R, CutWay.G, CutWay.B, CutWay.A, CutSkins.Num(), *GetNameSafe(Mesh->GetMaterial(1)));
 	if (Faces.Num() < 2) return;
-	// The two faces meet at the back of the wedge and open towards the bark, a little past it; their material trims them to the trunk.
-	const FVector Heart(CutAt.R, CutAt.G, CutAt.B), Side(CutWay.R, CutWay.G, 0), Across = FVector::UpVector ^ Side;
-	const float Run = Deep + R * .3f, Wide = R * 2.6f;
-	for (int32 I = 0; I < 2; I++)
+	for (int32 I = 0; I < 2; I++) Face(Faces[I], I == 0);
+}
+
+// One of the two faces of the wound: from the back of the wedge out to the bark, and no further. Its edge is the outline
+// that was felt out (MeasureCut), so nothing stands out past a trunk that is not round.
+void AWWResourceNode::Face(UDynamicMeshComponent* On, bool bUpper)
+{
+	using namespace UE::Geometry;
+	const int32 Sides = Around.Num(), Across = 24, Rows = 6;
+	if (!On || Sides < 3 || CutWay.B <= 0.f) return;
+	const FVector2D Side(CutWay.R, CutWay.G), Wing(-Side.Y, Side.X);
+	const float R = CutAt.A, Back = R - CutWay.B, Size = FMath::Max(float(Mesh->GetComponentScale().X), .01f);
+	auto Rim = [&](const FVector2D& Q)
 	{
-		const FVector Along = Side * Run + FVector(0, 0, (I ? -1.f : 1.f) * Tall * Run / Deep);
-		Faces[I]->SetRelativeTransform(FTransform(FRotationMatrix::MakeFromXY(Along, Across).ToQuat(), Heart + Side * (R - Deep) + Along * .5f, FVector(Along.Size() / 100.f, Wide / 100.f, 1.f)));
-		if (auto* Skin = Cast<UMaterialInstanceDynamic>(Faces[I]->GetMaterial(0))) Skin->SetVectorParameterValue("Face", FLinearColor(R - Deep, Run, Wide, R));
+		float A = FMath::Atan2(Q.Y, Q.X) / (2.f * PI); A = (A - FMath::FloorToFloat(A)) * Sides;
+		const int32 I = FMath::FloorToInt(A);
+		return FMath::Lerp(Around[I % Sides], Around[(I + 1) % Sides], A - I) * .995f;
+	};
+	auto In = [&](float V, float S) { const FVector2D Q = Wing * V + Side * S; return Q.Size() <= Rim(Q); };
+	// Along one line towards the mouth: the first and the last place that is wood.
+	auto Span = [&](float V, float& From, float& To)
+	{
+		const int32 N = 60; int32 First = -1, Last = -1;
+		auto S = [&](int32 I) { return FMath::Lerp(Back, R, float(I) / N); };
+		for (int32 I = 0; I <= N; I++) if (In(V, S(I))) { if (First < 0) First = I; Last = I; }
+		if (First < 0) return false;
+		auto Edge = [&](float Good, float Bad) { for (int32 I = 0; I < 8; I++) { const float M = (Good + Bad) * .5f; (In(V, M) ? Good : Bad) = M; } return Good; };
+		From = First ? Edge(S(First), S(First - 1)) : Back;
+		To = Last < N ? Edge(S(Last), S(Last + 1)) : R;
+		return true;
+	};
+	float Ends[2] = { 0, 0 }, A, B;
+	for (int32 E = 0; E < 2; E++)
+	{
+		const float Way = E ? 1.f : -1.f;
+		for (int32 I = 100; I > 0; I--) if (Span(Way * R * I / 100.f, A, B)) { Ends[E] = Way * R * I / 100.f; break; }
 	}
+	FDynamicMesh3 M;
+	M.EnableAttributes();
+	auto* UV = M.Attributes()->PrimaryUV();
+	for (int32 I = 0; I <= Across; I++)
+	{
+		const float V = FMath::Lerp(Ends[0], Ends[1], .5f - .5f * FMath::Cos(PI * I / Across));
+		if (!Span(V, A, B)) A = B = Back;
+		for (int32 K = 0; K <= Rows; K++)
+		{
+			const FVector2D Q = Wing * V + Side * FMath::Lerp(A, B, float(K) / Rows);
+			const float Past = float(Q | Side) - Back, Rho = Q.Size() / FMath::Max(Rim(Q), .01f);
+			const float Rough = K && K < Rows ? (FMath::PerlinNoise2D(Q * Size * .55) + .6f * FMath::PerlinNoise2D(Q * Size * 1.7)) * .3f / Size : 0.f;
+			M.AppendVertex(FVector3d(CutAt.R + Q.X, CutAt.G + Q.Y, CutAt.B + (bUpper ? 1.f : -1.f) * CutWay.A * Past / CutWay.B + Rough * FMath::Min(1.f, Past * Size / 3.f)));
+			const FVector2D To = Q.GetSafeNormal() * Rho * .5;
+			UV->AppendElement(FVector2f(.5f + To.X, .5f + To.Y));
+		}
+	}
+	auto Tri = [&](int32 P, int32 Q, int32 S)
+	{
+		const FIndex3i T = bUpper ? FIndex3i(P, Q, S) : FIndex3i(P, S, Q); // the upper one looks down, the lower one up
+		const int32 Id = M.AppendTriangle(T);
+		if (Id >= 0) UV->SetTriangle(Id, T);
+	};
+	for (int32 I = 0; I < Across; I++)
+		for (int32 K = 0; K < Rows; K++)
+		{
+			const int32 P = I * (Rows + 1) + K, Q = P + Rows + 1;
+			Tri(P, P + 1, Q + 1); Tri(P, Q + 1, Q);
+		}
+	FMeshNormals::InitializeOverlayToPerVertexNormals(M.Attributes()->PrimaryNormals());
+	On->SetMesh(MoveTemp(M));
 }
 
 // The tree is whole again (or is a stump now): its own materials back, the wound forgotten.

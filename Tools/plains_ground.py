@@ -28,14 +28,14 @@ def pool(folder, most, word=''):   # a pack's own small plants, whatever it name
     found = sorted(str(d.package_name) for d in u.AssetRegistryHelpers.get_asset_registry().get_assets_by_path(folder, recursive=True) if str(d.asset_class_path.asset_name) == 'StaticMesh' and word in str(d.asset_name))
     assert found, folder
     return found[:most]
-# name: meshes, tufts per 10 m2, where they start and stop fading out (cm), smallest and largest size
+# name: meshes, tufts per 100 m2, where they start and stop fading out (cm), smallest and largest size
 GRASS = dict(
     Short=(k(9, 10, 11, 12), 300, 3600, 5200, .8, 1.9), Medium=(k(5, 6, 7, 8), 110, 7000, 9500, .7, 1.6), Clumps=(k(1, 2, 3, 4), 26, 13000, 17000, .7, 1.5),
     Clover=([f'{P}/CloverVarieties/SM_CloverVarieties_{j:02d}' for j in (1, 2, 3)] + [f'{P}/GroundCover/SM_GroundCover_{j:02d}' for j in (1, 2, 4, 6, 7)], 14, 5000, 7000, .6, 1.3),
     Fern=(pool(f'{P}/BeechFern', 4) + pool(f'{P}/SilverLadyFern', 2), 2.6, 5000, 7500, .7, 1.4), Litter=(pool(f'{P}/DeadLeaves', 5), 34, 2200, 3200, .8, 1.5)) if ED else dict(
-    Short=(g1('small_a', 'small_b', 'tiny_a'), 70, 2200, 3200, .9, 1.6), Medium=(g1('tall_a', 'tall_b', 'tall_c'), 16, 4500, 6000, .9, 1.5), Clumps=(g1('mid_b', 'mid_c'), 2.2, 8000, 10000, 1.2, 2.0),
-    Clover=(['/Game/Props/grass_medium_02/StaticMeshes/grass_medium_02_a'], 4, 3500, 5000, .8, 1.3),
-    Fern=(pool('/Game/Props/fern_02', 4), 1.3, 4000, 5500, .8, 1.4), Litter=(pool('/Game/Props/dry_branches_medium_01', 3), .5, 2200, 3200, .4, .8))
+    Short=(g1('small_a', 'small_b', 'tiny_a'), 700, 3600, 5200, 1.4, 2.4), Medium=(g1('tall_a', 'tall_b', 'tall_c'), 500, 4500, 6000, 1.5, 2.2), Clumps=(g1('mid_b', 'mid_c'), 60, 8000, 10000, 1.4, 2.4),
+    Clover=(['/Game/Props/grass_medium_02/StaticMeshes/grass_medium_02_a'], 60, 3500, 5000, .9, 1.5),
+    Fern=(pool('/Game/Props/fern_02', 4), 1.3, 4000, 5500, .8, 1.4), Litter=(pool('/Game/Props/dry_branches_medium_01', 3), 4, 2200, 3200, .4, .8))   # the small CC0 tufts stand closer, to cover the ground as the scanned ones do
 
 
 def make(name, cls, factory):
@@ -133,18 +133,42 @@ n90, n23, n400, n6 = (sample(noise_tex, s) for s in (9000, 2300, 40000, 610))
 far = sat(op(u.MaterialExpressionDivide, sub(node(u.MaterialExpressionPixelDepth), num(1200)), num(4000)))   # 0 at the feet, 1 from 52 m
 
 
-def layer(paths, both):
+# Seen in play, the soil was desert orange and the grass straw: the scans are of dry ground. A fir wood stands on dark
+# brown humus and moss. So each surface is brought to the colour it has here (linear, the mean over the whole picture)
+# whichever scan it is made of; what the scan says of light and dark within it stays.
+WANT = dict(grass=(.075, .088, .034), soil=(.074, .052, .034), gravel=(.105, .094, .078), mud=(.088, .064, .043), rock=(.092, .086, .078))
+def mean(tex):   # a picture's average colour, by drawing it small; nobody has to look at it
+    world = u.get_editor_subsystem(u.UnrealEditorSubsystem).get_editor_world()
+    rt = u.RenderingLibrary.create_render_target2d(world, 64, 64, u.TextureRenderTargetFormat.RTF_RGBA32F)
+    look = make('M_GroundMean', u.Material, u.MaterialFactoryNew())
+    lib.delete_all_material_expressions(look)
+    look.set_editor_property('shading_model', u.MaterialShadingModel.MSM_UNLIT)
+    s = lib.create_material_expression(look, u.MaterialExpressionTextureSample, 0, 0)
+    s.set_editor_property('texture', tex)
+    s.set_editor_property('sampler_type', u.MaterialSamplerType.SAMPLERTYPE_VIRTUAL_COLOR if tex.get_editor_property('virtual_texture_streaming') else u.MaterialSamplerType.SAMPLERTYPE_COLOR)
+    assert lib.connect_material_property(s, 'RGB', u.MaterialProperty.MP_EMISSIVE_COLOR)
+    lib.recompile_material(look)
+    for _ in range(3): u.RenderingLibrary.draw_material_to_render_target(world, rt, look)
+    px = u.RenderingLibrary.read_render_target_raw(world, rt)
+    px = px[1] if isinstance(px, tuple) else px
+    assert px, 'nothing drawn'
+    return [sum(getattr(p, c) for p in px) / len(px) for c in 'rgb']
+def layer(paths, both, want=None):
     bc, nor, arm = (u.load_asset(p) for p in paths)
     assert bc and nor and arm, paths
     c, n, a = sample(bc, 310), sample(nor, 310), sample(arm, 310)
     if both:   # the same surface seven times larger takes over with distance: the small repeat never gets to show
         c, n = lerp(c, sample(bc, 2170), far), lerp(n, sample(nor, 2170), far)
+    if want:
+        is_ = mean(bc); gain = [min(max(w / max(i, .004), .2), 2.5) for w, i in zip(want, is_)]
+        u.log_warning(f'WWG {paths[0].rsplit("/", 1)[1]}: mean {[round(i, 3) for i in is_]}, brought to {want} by {[round(g, 2) for g in gain]}')
+        c = mul(c, node(u.MaterialExpressionConstant3Vector, constant=u.LinearColor(*gain, 1)))
     return c, n, a
 
 
 soil_w = ramp(add(add(mul(chan(n90, 'r'), num(.55)), mul(chan(n23, 'g'), num(.3))), mul(chan(n6, 'b'), num(.15))), .53, .13)
 gravel_w = mul(ramp(add(mul(chan(n23, 'b'), num(.6)), mul(chan(n6, 'r'), num(.4))), .58, .1), soil_w)
-mud_w = ramp(add(mul(chan(n400, 'b'), num(.6)), mul(chan(n90, 'b'), num(.4))), .64, .1)
+mud_w = ramp(add(mul(chan(n400, 'b'), num(.6)), mul(chan(n90, 'b'), num(.4))), .72, .08)   # patches: at .64 the whole camp stood in it
 # The beds a Miner stands on (plains_layout.py) are bare quarry rock with a ragged edge; the hollows, 60 cm and more
 # under level, are mud.
 ragged = mul(sub(chan(n6, 'g'), num(.5)), num(900))
@@ -157,9 +181,9 @@ low = ramp(mul(chan(node(u.MaterialExpressionWorldPosition), 'b'), num(-1)), 60,
 mud_w = mul(sat(add(mud_w, low)), inv(bed))
 soil_w = sat(add(soil_w, bed))
 # The mud's own wetness: standing water where it lies lowest, wet earth to its rim and a little past it.
-puddle = mul(ramp(add(mul(chan(n23, 'g'), num(.55)), mul(chan(n6, 'g'), num(.45))), .5, .07), ramp(mud_w, .55, .3))
+puddle = mul(ramp(add(mul(chan(n23, 'g'), num(.55)), mul(chan(n6, 'g'), num(.45))), .57, .06), ramp(mud_w, .7, .25))
 damp = sat(mul(mud_w, num(1.6)))
-parts = [layer(LAYERS['grass'], True), layer(LAYERS['soil'], True), layer(LAYERS['gravel'], False), layer(LAYERS['mud'], False), layer(LAYERS['rock'], True)]
+parts = [layer(LAYERS['grass'], True, WANT['grass']), layer(LAYERS['soil'], True, WANT['soil']), layer(LAYERS['gravel'], False, WANT['gravel']), layer(LAYERS['mud'], False, WANT['mud']), layer(LAYERS['rock'], True, WANT['rock'])]
 # Where two surfaces meet, the one that stands higher there shows through the other: grass between clods, stones out of the
 # mud, not a fade between two pictures. Height is in blue on the scanned surfaces; the CC0 ones have none and just fade.
 high = [chan(p[2], 'b') for p in parts]
@@ -180,11 +204,7 @@ rgb = lambda r, g, b: node(u.MaterialExpressionConstant3Vector, constant=u.Linea
 ore = mul(lerp(rgb(1, 1, 1), rgb(.3, .3, .32), beds['Coal']), lerp(rgb(1, 1, 1), rgb(1.3, .74, .5), beds['IronOre']))   # coal black, iron rust
 wet = lerp(rgb(1, 1, 1), rgb(.5, .45, .39), damp)   # wet earth is darker and browner; under water darker still
 wet = lerp(wet, rgb(.26, .23, .19), puddle)
-# Seen in play, the soil was desert orange and the grass straw: the scans are of dry ground. A fir wood stands on dark
-# brown humus and moss.
-shade = lerp(rgb(.60, .74, .46), rgb(.40, .47, .50), sat(sub(soil_h, mul(mud_h, num(.6))))) if ED else rgb(1, 1, 1)
-shade = lerp(shade, rgb(1, 1, 1), bed_h)
-assert lib.connect_material_property(mul(mul(mul(mul(mix(0), shade), tint), ore), wet), '', u.MaterialProperty.MP_BASE_COLOR)
+assert lib.connect_material_property(mul(mul(mul(mix(0), tint), ore), wet), '', u.MaterialProperty.MP_BASE_COLOR)
 still = lerp(link(mix(1), node(u.MaterialExpressionNormalize), 'VectorInput'), rgb(0, 0, 1), puddle)   # water lies flat
 assert lib.connect_material_property(link(still, node(u.MaterialExpressionNormalize), 'VectorInput'), '', u.MaterialProperty.MP_NORMAL)
 assert lib.connect_material_property(lerp(mul(chan(arm, 'g'), lerp(num(1), num(.5), damp)), num(.06), puddle), '', u.MaterialProperty.MP_ROUGHNESS)
@@ -219,6 +239,8 @@ m.set_editor_property('phys_material', phys['Grass'])
 lib.recompile_material(m)
 eal.save_loaded_asset(m, False)
 u.log_warning(f'WWG material {"Electric Dreams" if ED else "CC0"}: {lib.get_num_material_expressions(m)} nodes')
+
+eal.delete_asset(f'{DEST}/M_GroundMean')
 
 # -wwgroundonly stops here: the map file cannot be saved while the game has it open.
 if '-wwgroundonly' not in u.SystemLibrary.get_command_line().lower():

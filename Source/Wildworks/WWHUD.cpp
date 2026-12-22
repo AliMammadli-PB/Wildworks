@@ -25,7 +25,9 @@ void AWWHUD::Text(const FString& S, float X, float Y, FLinearColor Color, float 
 	// Rasterize each glyph at the viewport's native resolution.
  const float Points=FMath::Max(9.f,FMath::RoundToFloat(Size*K*14.f));
  const FSlateFontInfo Face(GEngine->GetLargeFont(),Points,Size>=1.04f?"Bold":"Regular");
- FCanvasTextItem Item(FVector2D(FMath::RoundToFloat(X*K),FMath::RoundToFloat(Y*K)),FText::FromString(WWKeyed(S)),Face,Color);
+ // The font has no capital of the Azerbaijani schwa and drew a box; its Cyrillic twin looks the same and is there.
+ const FString Said=WWKeyed(S).Replace(TEXT("\x018F"),TEXT("\x04D8"),ESearchCase::CaseSensitive);
+ FCanvasTextItem Item(FVector2D(FMath::RoundToFloat(X*K),FMath::RoundToFloat(Y*K)),FText::FromString(Said),Face,Color);
  Canvas->DrawItem(Item);
 }
 

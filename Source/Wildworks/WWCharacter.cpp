@@ -192,11 +192,18 @@ void AWWCharacter::BeginPlay()
 	TArray<FString> P;
 	if (HasAuthority() && FParse::Value(FCommandLine::Get(), TEXT("wwat="), Spot, false) && Spot.ParseIntoArray(P, TEXT(",")) >= 2)
 	{
-		FHitResult Ground;
-		const FVector Over(FCString::Atof(*P[0]), FCString::Atof(*P[1]), 30000.f);
-		if (GetWorld()->LineTraceSingleByChannel(Ground, Over, Over - FVector(0, 0, 60000), ECC_Visibility))
-			SetActorLocation(Ground.ImpactPoint + FVector(0, 0, 120));
-		if (GetController()) GetController()->SetControlRotation(FRotator(P.IsValidIndex(3) ? FCString::Atof(*P[3]) : 0.f, P.IsValidIndex(2) ? FCString::Atof(*P[2]) : 0.f, 0));
+		// Now, and again once Genesis has put the player beside the camp, which would undo it.
+		auto Stand = [this, P]
+		{
+			FHitResult Ground;
+			const FVector Over(FCString::Atof(*P[0]), FCString::Atof(*P[1]), 30000.f);
+			if (GetWorld()->LineTraceSingleByChannel(Ground, Over, Over - FVector(0, 0, 60000), ECC_WorldStatic))
+				SetActorLocation(Ground.ImpactPoint + FVector(0, 0, 120), false, nullptr, ETeleportType::TeleportPhysics);
+			if (GetController()) GetController()->SetControlRotation(FRotator(P.IsValidIndex(3) ? FCString::Atof(*P[3]) : 0.f, P.IsValidIndex(2) ? FCString::Atof(*P[2]) : 0.f, 0));
+		};
+		Stand();
+		FTimerHandle Again;
+		GetWorldTimerManager().SetTimer(Again, FTimerDelegate::CreateWeakLambda(this, Stand), 3.f, false);
 	}
 }
 

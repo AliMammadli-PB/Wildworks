@@ -127,5 +127,9 @@ lib.delete_all_material_expressions(gone)
 gone.set_editor_property('blend_mode', u.BlendMode.BLEND_MASKED)
 zero = lib.create_material_expression(gone, u.MaterialExpressionConstant, -300, 0); zero.set_editor_property('r', 0.)
 assert lib.connect_material_property(zero, '', u.MaterialProperty.MP_OPACITY_MASK)
-lib.recompile_material(gone); eal.save_loaded_asset(gone, False)
+# The trees and the chips are Nanite: without the flag the packaged game draws both in the engine's grey default.
+chip = u.load_asset(f'{FX}/M_Chip')
+for x in (gone, chip):
+    x.set_editor_property('used_with_nanite', True)
+    lib.recompile_material(x); eal.save_loaded_asset(x, False)
 u.log_warning(f'WW notch fx: {twins} trunk twins on {DST}')

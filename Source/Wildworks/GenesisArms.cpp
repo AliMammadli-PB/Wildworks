@@ -700,6 +700,8 @@ int32 UGenesisSession::CheckGrass(AActor* Context)
 	int32 Bad = 0;
 #if WITH_EDITOR
 	int32 All = 0;
+	TMap<FName, FVector4> Kinds; // how thick each kind stands in the hollows and elsewhere
+	TMap<FString, int32> Under; // what a foot finds in the hollows
 	for (TActorIterator<ALandscapeProxy> A(Context->GetWorld()); A; ++A)
 		for (ULandscapeComponent* Piece : A->LandscapeComponents)
 		{
@@ -716,10 +718,25 @@ int32 UGenesisSession::CheckGrass(AActor* Context)
 				const double Off = (LandscapeDataAccess::GetLocalHeight(Kept[Y * Side + X]) - Data.GetLocalHeight(X, Y)) * A->GetActorScale3D().Z;
 				Sum += Off; Most = FMath::Max(Most, FMath::Abs(Off));
 			}
+			for (int32 I = 0; I < Side * Side; I++)
+			{
+				const FVector P = Piece->GetComponentTransform().TransformPosition(FVector(I % Side, I / Side, Data.GetLocalHeight(I % Side, I / Side)));
+				if (P.Z > -130 && P.Z < -60) continue;
+				for (const auto& Kind : Grass.WeightOffsets)
+				{
+					auto& K = Kinds.FindOrAdd(Kind.Key);
+					(P.Z < -100 ? K.X : K.Z) += Grass.HeightWeightData[Kind.Value + I]; (P.Z < -100 ? K.Y : K.W)++;
+				}
+				FHitResult H; FCollisionQueryParams Q; Q.bReturnPhysicalMaterial = true;
+				if (P.Z < -100 && I % 97 == 0 && Context->GetWorld()->LineTraceSingleByObjectType(H, P + FVector(0, 0, 50), P - FVector(0, 0, 50), FCollisionObjectQueryParams(ECC_WorldStatic), Q) && Cast<ALandscapeProxy>(H.GetActor()))
+					Under.FindOrAdd(GetNameSafe(H.PhysMaterial.Get()))++;
+			}
 			if (Most < 5) continue;
 			Bad++;
 			UE_LOG(LogTemp, Warning, TEXT("WW grass: piece at %s stands %.0f cm off, %.0f at most"), *Piece->GetComponentLocation().ToCompactString(), Sum / (Side * Side), Most);
 		}
+	for (const auto& K : Kinds) UE_LOG(LogTemp, Warning, TEXT("WW grass: %s stands %.1f thick in the hollows, %.1f elsewhere"), *K.Key.ToString(), K.Value.X / FMath::Max(1., K.Value.Y), K.Value.Z / FMath::Max(1., K.Value.W));
+	for (const auto& K : Under) UE_LOG(LogTemp, Warning, TEXT("WW grass: a foot in the hollows finds %s %d times"), *K.Key, K.Value);
 	UE_LOG(LogTemp, Warning, TEXT("WW grass: %d of %d pieces off their ground"), Bad, All);
 #endif
 	return Bad;
@@ -733,6 +750,7 @@ bool UGenesisSession::BakeLandscape(AActor* Context)
 	// after the material was made they were not there: the map was saved with old footstep surfaces and no grass. So ask,
 	// wait until they are compiled, and ask again.
 	// A changed material alone does not make a surface count as old, so once all is drawn, it is drawn again by force.
+	for (TActorIterator<ALandscapeProxy> A(Context->GetWorld()); A; ++A) A->FlushGrassComponents(nullptr, true); // drawn anew: what is written below must not be written twice
 	int32 Left = 0;
 	bool bForced = false;
 	for (int32 Try = 0; Try < 40; Try++)
@@ -765,6 +783,14 @@ bool UGenesisSession::BakeLandscape(AActor* Context)
 			uint16* Kept = reinterpret_cast<uint16*>(Grass.HeightWeightData.GetData());
 			FLandscapeComponentDataInterface Data(Piece);
 			for (int32 Y = 0; Y < Side; Y++) for (int32 X = 0; X < Side; X++) Kept[Y * Side + X] = Data.GetHeight(X, Y);
+			// The hollows are mud (`low` in plains_ground.py: from 60 cm under level, wholly at 130). That too was read from
+			// the wrong height: grass in the mud and bald dry ground. No grass there, and half the litter.
+			for (const auto& Kind : Grass.WeightOffsets) for (int32 I = 0; I < Side * Side; I++)
+			{
+				const double Low = FMath::Clamp((-Piece->GetComponentTransform().TransformPosition(FVector(0, 0, LandscapeDataAccess::GetLocalHeight(Kept[I]))).Z - 60) / 70, 0., 1.);
+				uint8& Much = Grass.HeightWeightData[Kind.Value + I];
+				Much = uint8(Much * (1 - Low * (Kind.Key == "Litter" ? .5 : 1.)));
+			}
 			Piece->MarkPackageDirty();
 		}
 	return Left == 0 && CheckGrass(Context) == 0;

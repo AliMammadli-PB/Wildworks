@@ -79,7 +79,8 @@ Bu faylı yeni Claude sessiyasına ver: "docs/HANDOFF.md oxu və davam et".
 - **Sınaq**: `-gxtest`, `-gxeratest` (sonunda `GENESIS WILD`), `-gxcampview=10` (süzgəc, dron, tələ), 11-14 (düşərgələr), 15-18 (zəngin yataqlar).
 - **Landşaft otu** `Tools/vale_grass.py`: UE 5.9 otun hündürlüyünü 2x2 alt hissəli parçanın yalnız birinci dörddəbirində düz oxuyur. `BakeLandscape` indi
   hündürlüyü torpağın özündən yazır, `CheckGrass` fərqi sayır (əvvəl 256 parçadan 256-sı, indi 0). Landşaft və ya material dəyişəndən sonra yenidən işlət.
-  Otun növü (palçıqda ot olmasın deyə) hələ həmin səhv hündürlüklə seçilir: bəzi yerlərdə palçıqda ot, çuxurdan kənarda keçəllik ola bilər.
+  Çuxurlarda (səviyyədən 60-130 sm aşağı) ot yoxdur, xəzəl yarıya qədərdir: bunu material yox, `BakeLandscape` əsl hündürlüklə hesablayır. Ayaq səsi də
+  oranı palçıq sayır (`WWCharacter.cpp`), əvvəl çox vaxt ot səsi çıxırdı.
 - **PC-də yoxlanıb (2026-12-22)**: `-gxtest`, `-gxeratest`, `-gxcamptest`, `-gxplaytest`, `check_text.py` keçir; 0.4.0, 0.4.1 və 0.4.2 yaddaşlarının surətləri açılır və yenidən saxlanır.
   FPS (RTX 5080, redaktor yığması, tək oyun; mötərizədə 0.4.2): 1440p 91 (89), 1600x900 147 (142); `-gxbig=300` 88 (85) və 138 (135); `-wwlight` 215 (220) və 307 (321);
   geniş hissənin kənarında, dəmir yatağının yanında, 1440p-də xaricə 101, meşəyə 85.

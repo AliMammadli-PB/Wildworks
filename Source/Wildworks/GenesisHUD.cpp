@@ -347,7 +347,10 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
 	}
 	else
 	{
-		DrawGoals(H,W,K);
+		static const bool bShown=FParse::Param(FCommandLine::Get(),TEXT("gxcompass")); // dev: the compass as if its key were held
+		auto* Own=Cast<APlayerController>(C->GetController());
+		const bool bCompass=Own&&(Own->IsInputKeyDown(WWKey("Page"))||bShown)&&!C->bBuild;
+		if(!bCompass)DrawGoals(H,W,K); // the compass needs its corner
 		const auto* Open=NextGoal();
   if(Open&&(Open->Item=="Station"||Open->Item=="Genesis")&&Station.IsValid())
 		{
@@ -525,7 +528,7 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
    Icon(H,"Lantern",X+28,Y+30,46,K);
    H.Text(WWKeyName(WWKey("Lamp")),X+4,Y+1,bLantern?Copper:Muted,.82f);
   }
-  if(auto* Own=Cast<APlayerController>(C->GetController());Own&&Own->IsInputKeyDown(WWKey("Page"))&&!C->bBuild)
+  if(bCompass)
   {
    // The compass key held: where things are, set along the top of the screen by their bearing, with how far.
    struct FSpot{FString Label;FVector At;bool Rich=false;};
@@ -539,22 +542,28 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
    }
    if(!Mud.IsEmpty())Spots.Add({GX("Su","Water","Su"),FVector(Mud[0])});
    const float Facing=C->GetControlRotation().Yaw,Half=390;
-   Box(W/2-Half-70,24,2*Half+140,144,Ink);
-   Box(W/2-Half,152,2*Half,2,Line);
-   Box(W/2-1,144,2,16,Muted);
-   // What lies ahead, from left to right, each name on the next of four lines; what lies behind is only a mark at the edge.
+   Box(W/2-Half-70,24,2*Half+140,170,Ink);
+   Box(W/2-Half,178,2*Half,2,Line);
+   Box(W/2-1,170,2,16,Muted);
+   // What lies ahead, from left to right, each name on the first of five lines with room for it; what lies behind is only a mark at the edge.
    Spots.Sort([&](const FSpot& A,const FSpot& B){auto Turned=[&](const FSpot& P){return FMath::FindDeltaAngleDegrees(Facing,float((P.At-C->GetActorLocation()).Rotation().Yaw));};return Turned(A)<Turned(B);});
-   int Row=0;
+   float Ends[5];for(float& E:Ends)E=W/2-Half-60;
    for(const auto& P:Spots)
    {
     const FVector To=P.At-C->GetActorLocation();
     const float Turn=FMath::FindDeltaAngleDegrees(Facing,float(To.Rotation().Yaw));
     const bool Ahead=FMath::Abs(Turn)<65;
     const float X=W/2+FMath::Clamp(Turn/65,-1.f,1.f)*Half;
-    Box(X-2,140,4,24,Ahead?Copper:Muted);
+    Box(X-2,166,4,24,Ahead?Copper:Muted);
     if(!Ahead)continue;
     const FString Far=FString::Printf(TEXT("%s%s   %d m"),*P.Label,P.Rich?TEXT("  x2"):TEXT(""),FMath::RoundToInt(float(To.Size2D())/100));
-    H.Text(Far,FMath::Clamp(X-Far.Len()*3.5f,W/2-Half-60,W/2+Half+60-Far.Len()*7.5f),32+26*(Row++%4),P.Rich?Copper:Text,.82f);
+    const float Wide=Far.Len()*8.f+14,Want=FMath::Clamp(X-Wide/2,W/2-Half-60,W/2+Half+60-Wide);
+    int32 Row=0;
+    for(int32 R=1;R<5&&Ends[Row]>Want;R++)if(Ends[R]<Ends[Row])Row=R;
+    if(Ends[Row]+Wide>W/2+Half+64)continue; // no room: its mark still shows
+    const float At=FMath::Max(Want,Ends[Row]);
+    H.Text(Far,At,32+26*Row,P.Rich?Copper:Text,.82f);
+    Ends[Row]=At+Wide;
    }
   }
   if(Voice>0)

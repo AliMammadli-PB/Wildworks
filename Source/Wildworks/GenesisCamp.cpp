@@ -1,6 +1,8 @@
 // Night and camp (lantern, campfire, lamp, bed), what grows back, where water and oil are, and the end of the story:
 // the GENESIS core in the observatory.
 #include "GenesisSession.h"
+#include "Components/InstancedStaticMeshComponent.h"
+#include "UObject/UObjectIterator.h"
 #include "WWCharacter.h"
 #include "WWGameState.h"
 #include "WWInventoryComponent.h"
@@ -160,7 +162,25 @@ void UGenesisSession::CampTick(float Dt)
 	// With the core running, two rains out of three no longer come.
 	if(!TestWeather&&S->Milestones.Contains("Genesis")){const int32 Spell=int32(S->Time/112);Weather=Spell%5==2&&Spell%15!=2?0:-1;}
 #if !UE_BUILD_SHIPPING
-	if(static bool bTested=false;!bTested&&NoSave&&FParse::Param(FCommandLine::Get(),TEXT("gxcamptest"))){bTested=true;CampTest();}
+	if(static bool bTested=false;!bTested&&NoSave){bTested=true;if(FParse::Param(FCommandLine::Get(),TEXT("gxcamptest")))CampTest();else if(FParse::Param(FCommandLine::Get(),TEXT("gxeratest")))EraTest();} // the camp test ends with the era test
+	// dev: after a -gxcampview, how high each kind of plant round the player stands over the ground.
+	static double Afloat=0;
+	if(Afloat>0&&C->GetWorld()->GetTimeSeconds()>Afloat)
+	{
+		Afloat=0;
+		TMap<FString,FVector4> Kinds;
+		for(TObjectIterator<UInstancedStaticMeshComponent> T;T;++T)
+			if(T->GetWorld()==C->GetWorld()&&T->GetStaticMesh())
+				for(int32 I:T->GetInstancesOverlappingSphere(C->GetActorLocation(),3000,true))
+				{
+					FTransform At;
+					if(!T->GetInstanceTransform(I,At,true)||At.GetScale3D().GetAbsMax()<.01)continue;
+					const double Up=At.GetLocation().Z-Land(At.GetLocation()).Z;
+					auto& K1=Kinds.FindOrAdd(T->GetClass()->GetName()+TEXT(" ")+T->GetStaticMesh()->GetName(),FVector4(0,0,1e9,-1e9));
+					K1.X++;K1.Y+=Up;K1.Z=FMath::Min(K1.Z,Up);K1.W=FMath::Max(K1.W,Up);
+				}
+		for(const auto& K1:Kinds)UE_LOG(LogTemp,Display,TEXT("GENESIS VIEW plants %s: %.0f, over the ground %.0f (%.0f to %.0f) cm"),*K1.Key,K1.Value.X,K1.Value.Y/K1.Value.X,K1.Value.Z,K1.Value.W);
+	}
 	// dev: -gxcampview=N sets a scene for -wwshot: 1 the camp things in front of the player, 2 the oil seep, 3 the running observatory,
 	// 4 a line from ore to plates, 5 a deck with its ramp and a lifted belt, 6 pumps, pipes and plants, 7 the other machines, 8 a house and the grid, 9 a belt that needs a lift, 10 a sorter, drones, a trap and a roast, 11-14 the places, 15-18 the rich beds.
 	if(static int32 View=[]{int32 V=0;FParse::Value(FCommandLine::Get(),TEXT("gxcampview="),V);return V;}();View&&NoSave)
@@ -254,6 +274,7 @@ void UGenesisSession::CampTick(float Dt)
 			C->SetActorLocation(Foot+FVector(0,0,105+Lift));
 			if(auto* PC=C->GetController())PC->SetControlRotation((Aim3-Foot-FVector(0,0,165+Lift)).Rotation());
 		}
+		Afloat=C->GetWorld()->GetTimeSeconds()+4; // once the grass has grown there
 		S->Held=NAME_None;View=0;
 	}
 #endif

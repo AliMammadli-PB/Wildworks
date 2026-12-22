@@ -636,6 +636,8 @@ void UGenesisSession::MeasureHands(float& Held)
 #include "ChaosClothAsset/ClothAssetBase.h"
 #include "Landscape.h"
 #include "LandscapeInfo.h"
+#include "LandscapeComponent.h"
+#include "LandscapeDataAccess.h"
 #include "LandscapeSubsystem.h"
 #include "LandscapeEditTypes.h"
 #include "ShaderCompiler.h"
@@ -693,6 +695,35 @@ bool UGenesisSession::MakeLandscape(AActor* Context, UMaterialInterface* Materia
 	return false;
 #endif
 }
+int32 UGenesisSession::CheckGrass(AActor* Context)
+{
+	int32 Bad = 0;
+#if WITH_EDITOR
+	int32 All = 0;
+	for (TActorIterator<ALandscapeProxy> A(Context->GetWorld()); A; ++A)
+		for (ULandscapeComponent* Piece : A->LandscapeComponents)
+		{
+			if (!Piece) continue;
+			All++;
+			const auto& Grass = Piece->GrassData.Get();
+			const int32 Side = Piece->ComponentSizeQuads + 1;
+			if (Grass.NumElements != Side * Side || Grass.HeightWeightData.Num() < Side * Side * 2) { if (Grass.NumElements) UE_LOG(LogTemp, Warning, TEXT("WW grass: piece %s has %d of %d heights"), *Piece->GetSectionBase().ToString(), Grass.NumElements, Side * Side); continue; }
+			const uint16* Kept = reinterpret_cast<const uint16*>(Grass.HeightWeightData.GetData());
+			FLandscapeComponentDataInterface Data(Piece);
+			double Sum = 0, Most = 0;
+			for (int32 Y = 0; Y < Side; Y++) for (int32 X = 0; X < Side; X++)
+			{
+				const double Off = (LandscapeDataAccess::GetLocalHeight(Kept[Y * Side + X]) - Data.GetLocalHeight(X, Y)) * A->GetActorScale3D().Z;
+				Sum += Off; Most = FMath::Max(Most, FMath::Abs(Off));
+			}
+			if (Most < 5) continue;
+			Bad++;
+			UE_LOG(LogTemp, Warning, TEXT("WW grass: piece at %s stands %.0f cm off, %.0f at most"), *Piece->GetComponentLocation().ToCompactString(), Sum / (Side * Side), Most);
+		}
+	UE_LOG(LogTemp, Warning, TEXT("WW grass: %d of %d pieces off their ground"), Bad, All);
+#endif
+	return Bad;
+}
 bool UGenesisSession::BakeLandscape(AActor* Context)
 {
 #if WITH_EDITOR
@@ -722,7 +753,21 @@ bool UGenesisSession::BakeLandscape(AActor* Context)
 		FPlatformProcess::Sleep(.1f);
 	}
 	UE_LOG(LogTemp, Warning, TEXT("WW landscape bake: %d pieces left undone"), Left);
-	return Left == 0;
+	// UE 5.9 reads the ground's height for the grass right in the first quarter of a piece only (2 x 2 subsections): in the
+	// other three the grass stood metres over the ground or under it. So the heights are written from the ground itself.
+	for (TActorIterator<ALandscapeProxy> A(Context->GetWorld()); A; ++A)
+		for (ULandscapeComponent* Piece : A->LandscapeComponents)
+		{
+			if (!Piece) continue;
+			auto& Grass = Piece->GrassData.Get();
+			const int32 Side = Piece->ComponentSizeQuads + 1;
+			if (Grass.NumElements != Side * Side || Grass.HeightWeightData.Num() < Side * Side * 2) continue; // a piece without grass
+			uint16* Kept = reinterpret_cast<uint16*>(Grass.HeightWeightData.GetData());
+			FLandscapeComponentDataInterface Data(Piece);
+			for (int32 Y = 0; Y < Side; Y++) for (int32 X = 0; X < Side; X++) Kept[Y * Side + X] = Data.GetHeight(X, Y);
+			Piece->MarkPackageDirty();
+		}
+	return Left == 0 && CheckGrass(Context) == 0;
 #else
 	return false;
 #endif

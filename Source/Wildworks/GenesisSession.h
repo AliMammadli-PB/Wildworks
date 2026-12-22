@@ -42,6 +42,7 @@ public:
 	UFUNCTION(BlueprintCallable, Category="Genesis") static bool MakeLandscape(AActor* Context, class UMaterialInterface* Material, int32 Components, float Rough, float Hills, const TArray<FVector4>& Shapes);
 	/** Editor tool: bakes what the landscape's material says about grass and physical materials into the level Context is in. Do it before saving, or a game run has neither. */
 	UFUNCTION(BlueprintCallable, Category="Genesis") static bool BakeLandscape(AActor* Context);
+	UFUNCTION(BlueprintCallable, Category="Genesis") static int32 CheckGrass(AActor* Context); // editor: how many pieces of the landscape keep their grass at another height than their ground
 	UPROPERTY() TObjectPtr<AWWCharacter> C;
 	UPROPERTY() TObjectPtr<UGenesisSave> S;
 	UPROPERTY() TMap<FName,TObjectPtr<UStaticMesh>> Models;

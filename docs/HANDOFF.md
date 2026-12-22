@@ -49,7 +49,7 @@ Bu faylı yeni Claude sessiyasına ver: "docs/HANDOFF.md oxu və davam et".
 - **FPS** (RTX 5080, redaktor yığması, `-gxkit -wwshot=45`, tək oyun): 1440p 92, 4K 52 (0.4.0: 102 / 58). Yük dumanda və yaxın ağaclardadır, uzaq halqada yox.
 - **Yeni bayraqlar**: `-wwshotname=<ad>`, `-wwexec="<konsol əmri>"`; `-wwlang=0|1|2` (EN/AZ/TR).
 
-## 0.4.2: balans, səs, statistika, radio (feature/0.4.2, hələ release olunmayıb)
+## 0.4.2: balans, səs, statistika, radio (Windows üçün saytdadır, main = `a8ec337`)
 - **Balans** `GenesisWorld.h`: külək 0,7-1 arası dəyişir (`Wind`), 12 m-dən yaxın turbinlər bir-birinə mane olur (`Calm`), `FGrid::Firm` küləksiz gücdür;
   nüvə 200 kW küləksiz güc istəyir. Konveyerlərin arası 110 sm: I 120, II 240, III 480 əşya/dəq (`Speed`). Borunun axını hündürlük və uzunluqla azalır.
   Maşının üç nişanı var (`Mark`, `MarkCost`); köhnə `Upgrade` yaddaşdan `Mark`-a keçir. Sandıq 400.
@@ -60,12 +60,14 @@ Bu faylı yeni Claude sessiyasına ver: "docs/HANDOFF.md oxu və davam et".
 - **PC-də yoxlanıb (2026-12-22)**: bütün testlər hər iki bədənlə keçir; 48 səs idxal olunub. FPS (RTX 5080, tam keyfiyyət, redaktor yığması, tək oyun):
   adi səhnə 1440p 89, 1600x900 142; `-gxbig=300` 85 və 135, maşınların qarşısında 76 və 125; `-wwlight` 1440p 220, zavodla 197.
   Üç oyunu birdən işlətmək `-gxplaytest`-i yalançı zəif göstərir. `-wwlight` ayarı faylda saxlayır: sonra `GameUserSettings.ini`-ni bərpa et.
-- **Windows paketi hazırdır, saytda deyil**: `..\Build\Wildworks-Windows` (49 fayl, 2612 MB). Yoxlanıb: yeni oyun, yaddaş, 0.4.0 və 0.4.1 yaddaşlarının surəti,
-  zavod pəncərəsi, 48 səs; 1440p-də 109 FPS. Dərc sahibinin icazəsini gözləyir: `Tools\release.ps1 0.4.2 -Publish`. 0.4.1 paketi: `..\Build\Wildworks-Windows-0.4.1-2026-12-22`.
+- **2026-12-22-də Windows üçün dərc olunub** (paket `..\Build\Wildworks-Windows`, 49 fayl, 2612 MB; 1440p-də 109 FPS). Kənardan yoxlanıb: manifest = lokal,
+  başladıcı ilə təmiz quraşdırma və 0.4.1-dən yeniləmə (49 faylın hash-i düzdür), hər iki nüsxə açılır. Linux 0.4.0-dır, Setup və index.html dəyişməyib.
+  Geri qayıtmaq: serverdə `/root/wildworks-backup-0.4.1-2026-12-22/windows-manifest-0.4.1.txt` → `builds/windows/manifest.txt`. PC-də 0.4.1: `..\Build\Wildworks-Windows-0.4.1-2026-12-22`.
+- **Bilinən nöqsan (0.5.0-da düzəlib)**: landşaft otu yerin dörddə üçündə torpaqdan metrlərlə yuxarıda və ya altında idi (aşağıya bax).
 - **Sınaq üçün**: `-gxtale=N` (radio mesajı), `-gxended` (sonluqdan sonra), `-gxkit -gxtale=8 -gxtalesheet` (bütün radio yazıları bir şəkildə), `LogTemp VeryVerbose` → `GENESIS hum:` (indi eşidilən səslər).
 - **Yeni bayraqlar**: `-gxbig=300` (böyük zavod, FPS üçün), `-gxledger` (zavod pəncərəsi açıq), `-wwlight` (yüngül rejim).
 
-## 0.5.0: geniş vadi, ov, kəşf, dron (feature/0.5.0, hələ yığılmayıb)
+## 0.5.0: geniş vadi, ov, kəşf, dron (feature/0.5.0, PC-də yığılıb və yoxlanıb, paketlənməyib)
 - **Xəritə** `ValeHalf` 26000: 520 m-lik kvadrat (əvvəl 200 m, `ValeNear`). Köhnə yataqlar öz yerindədir. Uzaq küknarlar foliage-dır: oyunçuya 35 m-dən yaxın
   olanı oyun əsl ağaca çevirir (`Lend`), 70 m-dən uzaqda geri qaytarır. Uzaq hissənin otu və kolu: `Tools/vale_wide.py` (umap dəyişir, LFS).
 - **Yeni yerlər** `GenesisWild.cpp`: 4 zəngin yataq (`Outer`, mədən iki dəfə tez), 4 düşərgə (`Places`, `Camps`). Hər birində Sevda Quliyevanın səs qeydi və
@@ -75,6 +77,18 @@ Bu faylı yeni Claude sessiyasına ver: "docs/HANDOFF.md oxu və davam et".
 - **Avtomatlaşdırma**: `Sorter` (5: süzgəc; seçilən önə, qalanı yanlara), `DronePort` və `Air` (`Fly`: 100 əşya, 20 m/s, 1 km-ə qədər).
 - **Modellər**: `blender -b -P Art/blender/factory.py -- Sorter DronePort Drone Blades Trap Meat Roast Berry` → `Tools/factory_import.py ... -wwfield` → `Tools/genesis_catalog.py`.
 - **Sınaq**: `-gxtest`, `-gxeratest` (sonunda `GENESIS WILD`), `-gxcampview=10` (süzgəc, dron, tələ), 11-14 (düşərgələr), 15-18 (zəngin yataqlar).
+- **Landşaft otu** `Tools/vale_grass.py`: UE 5.9 otun hündürlüyünü 2x2 alt hissəli parçanın yalnız birinci dörddəbirində düz oxuyur. `BakeLandscape` indi
+  hündürlüyü torpağın özündən yazır, `CheckGrass` fərqi sayır (əvvəl 256 parçadan 256-sı, indi 0). Landşaft və ya material dəyişəndən sonra yenidən işlət.
+  Otun növü (palçıqda ot olmasın deyə) hələ həmin səhv hündürlüklə seçilir: bəzi yerlərdə palçıqda ot, çuxurdan kənarda keçəllik ola bilər.
+- **PC-də yoxlanıb (2026-12-22)**: `-gxtest`, `-gxeratest`, `-gxcamptest`, `-gxplaytest`, `check_text.py` keçir; 0.4.0, 0.4.1 və 0.4.2 yaddaşlarının surətləri açılır və yenidən saxlanır.
+  FPS (RTX 5080, redaktor yığması, tək oyun; mötərizədə 0.4.2): 1440p 91 (89), 1600x900 147 (142); `-gxbig=300` 88 (85) və 138 (135); `-wwlight` 215 (220) və 307 (321);
+  geniş hissənin kənarında, dəmir yatağının yanında, 1440p-də xaricə 101, meşəyə 85.
+- **PC-də düzələnlər**: `Left[Site]` yığma səhvi; zəngin yataqdan mamırlı qayalar da təmizlənir; kompasın yazıları üst-üstə düşmür və tapşırıq pəncərəsinə minmir;
+  `-gxeratest` təkbaşına da işləyir (əvvəl yalnız `-gxcamptest`-in içində işləyirdi).
+- **Balans** `python Tools/balance.py` (reseptlərdən təxmini hesab, ölçü deyil; yolu bilən oyunçu), dəqiqə: Mezolit 4, Neolit 8, Mis 8, Dəmir 13, Sənaye 12, Elektrik 16, Neft 11,
+  Kompüter 15, Süni intellekt 14, cəmi 100-ə yaxın.
+- **Yeni sınaq bayrağı**: `-gxcompass` (kompas açıq). `-gxcampview` jurnala bitkilərin yerdən hündürlüyünü də yazır (`GENESIS VIEW plants`).
+- **Yoxlanmayıb**: paket (Shipping), Linux, yeni səslərin qulaqla dinlənməsi, əl ilə başdan-sona oyun.
 
 ## Buraxılış 0.4.1 (2026-12-22, yalnız Windows)
 - **Vəziyyət:** **0.4.1 Windows üçün saytdadır** (paket: `..\Build\Wildworks-Windows`, commit `33ae76e`). Linux 0.4.0-dır, 0.4.1 noutbukda

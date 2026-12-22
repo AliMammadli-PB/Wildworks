@@ -1,0 +1,2 @@
+# Plain files, not LFS: the page is copied to the server straight from here.
+img/* -filter -diff -merge -text

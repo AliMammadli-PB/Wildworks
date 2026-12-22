@@ -23,13 +23,19 @@ def digest(path):
     return h.hexdigest()
 
 
+def runs(path):
+    """Must the launcher make it executable? Told by what the file is: on Windows there is no such mark on it."""
+    with open(path, 'rb') as f:
+        return path.suffix in ('.exe', '.sh') or f.read(4) == b'\x7fELF'
+
+
 files = sorted(p for p in game.rglob('*') if p.is_file() and p.name != 'manifest.txt')
 lines, by_sum = [f'version {version}'], {}
 for p in files:
     rel = p.relative_to(game).as_posix()
     s = digest(p)
     by_sum.setdefault(s, p)
-    lines.append(f"{s} {'x' if p.suffix == '.exe' or p.suffix == '.sh' else '-'} {rel}")
+    lines.append(f"{s} {'x' if runs(p) else '-'} {rel}")
 manifest = '\n'.join(lines) + '\n'
 (game.parent / f'manifest-{platform}.txt').write_text(manifest, encoding='utf-8', newline='\n')
 (game / 'manifest.txt').write_text(manifest, encoding='utf-8', newline='\n')

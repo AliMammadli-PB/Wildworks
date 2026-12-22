@@ -7,7 +7,7 @@ Bu faylı yeni Claude sessiyasına ver: "docs/HANDOFF.md oxu və davam et".
 - Birinci şəxsdən, döyüşsüz, co-op fabrik oyunu. Unreal Engine 5.9, C++.
 - Hazırkı rejim **Genesis**: ibtidai sağ qalma → fabrik → planetin bərpası.
 - Tam plan: `docs/WILDWORKS_PLAN.md`. Hekayə: `STORY.md`. Yaddaş qeydləri: `docs/memory/`.
-- Sayt: playmint.tr/game (canlı versiya: Windows 0.3.1, Linux 0.2.1). **İstifadəçi açıq deməyincə release etmə.**
+- Sayt: playmint.tr/game (canlı versiya: Windows 0.4.0, Linux 0.4.0, 2026-12-22). **İstifadəçi açıq deməyincə release etmə.**
 - Əvvəlki kompüter: CachyOS, i5-12450H, RTX 3050 6 GB, 1080p@144.
 
 ## Yeni kompüterdə qurulum
@@ -36,7 +36,7 @@ Bu faylı yeni Claude sessiyasına ver: "docs/HANDOFF.md oxu və davam et".
   Tez baxış: `WW_QUICK=1 WW_OUT=/tmp/x python3 Art/blender/factory.py -- Miner Press`.
 - **Sınaq**: `-gxtest`, `-gxcamptest` ("GENESIS ERA" sətirləri də buradadır), `-gxplaytest`.
 - **Setup**: qovluq seçilir, boş yer yoxlanır, oyun açıqdırsa silmir. Windows olmadan sınaq: mingw ilə yığ, Wine-da aç,
-  `WW_UPDATE_URL` ilə yerli serverə yönəlt. Əsl Windows-da hələ yoxlanmayıb, sayta qoyulmayıb.
+  `WW_UPDATE_URL` ilə yerli serverə yönəlt. 2026-12-22: Windows-da sınandı, saytdadır.
 
 ## Faydalı əmrlər
 - Şəkil sınağı: `UnrealEditor Wildworks.uproject /Game/Maps/<Desert|Genesis> -genesis -gxtest -gxskip -game -windowed -ResX=1600 -ResY=900 -wwlang=1 -wwshot=12`

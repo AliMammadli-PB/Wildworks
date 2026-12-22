@@ -135,10 +135,10 @@ bool AWWResourceNode::Hit(UWWInventoryComponent* Harvester, EWWTool Tool, FVecto
 void AWWResourceNode::Say(const TArray<TObjectPtr<USoundBase>>& Set, FVector At, float Volume, float Pitch)
 {
 	if (Set.IsEmpty()) return;
-	static int32 Last = -1;
+	static int32 Before = -1;
 	int32 I = FMath::RandHelper(Set.Num());
-	if (Set.Num() > 1 && I == Last) I = (I + 1 + FMath::RandHelper(Set.Num() - 1)) % Set.Num();
-	Last = I;
+	if (Set.Num() > 1 && I == Before) I = (I + 1 + FMath::RandHelper(Set.Num() - 1)) % Set.Num();
+	Before = I;
 	UGameplayStatics::PlaySoundAtLocation(this, Set[I], At, Volume * FMath::FRandRange(.88f, 1.f), Pitch * FMath::FRandRange(.94f, 1.06f));
 }
 
@@ -730,7 +730,6 @@ void AWWResourceNode::Carve(FVector At)
 	if (CutSkins.IsEmpty()) return;
 	int32 Into = INDEX_NONE, Near = 0;
 	float Best = 1e9f, Nearest = 1e9f;
-	FVector2D Side;
 	for (int32 I = 0; I < Cuts.Num(); I++)
 	{
 		const FWWCut& Cut = Cuts[I];

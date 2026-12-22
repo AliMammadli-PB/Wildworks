@@ -69,9 +69,9 @@ bool UGenesisSession::PlanSpot(int32 I,FVector& At) const
 	const FName K=U.Kind;
 	const FRotator Turn(0,PlanTurn,0);
 	At=PlanAt+Turn.RotateVector(U.Pos);
-	const FVector Soil=Land(At);
-	if (Soil.Z<-1000000) return false;
-	if (PlanLow[I]) At.Z=Soil.Z;
+	const FVector Floor=Land(At);
+	if (Floor.Z<-1000000) return false;
+	if (PlanLow[I]) At.Z=Floor.Z;
 	const float Heading=U.Yaw+PlanTurn;
 	bool Good=true;
 	if (PlanLow[I]) Good=Level(At,Heading,K,K=="Pump"?26:K=="OilRig"?20:13);

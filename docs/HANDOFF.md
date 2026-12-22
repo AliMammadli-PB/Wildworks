@@ -7,7 +7,7 @@ Bu faylı yeni Claude sessiyasına ver: "docs/HANDOFF.md oxu və davam et".
 - Birinci şəxsdən, döyüşsüz, co-op fabrik oyunu. Unreal Engine 5.9, C++.
 - Hazırkı rejim **Genesis**: ibtidai sağ qalma → fabrik → planetin bərpası.
 - Tam plan: `docs/WILDWORKS_PLAN.md`. Hekayə: `STORY.md`. Yaddaş qeydləri: `docs/memory/`.
-- Sayt: playmint.tr/game (canlı versiya: Windows 0.4.0, Linux 0.4.0, 2026-12-22). **İstifadəçi açıq deməyincə release etmə.**
+- Sayt: playmint.tr/game (canlı versiya: Windows 0.4.1, Linux 0.4.0, 2026-12-22). **İstifadəçi açıq deməyincə release etmə.**
 - Əvvəlki kompüter: CachyOS, i5-12450H, RTX 3050 6 GB, 1080p@144.
 
 ## Yeni kompüterdə qurulum
@@ -38,7 +38,7 @@ Bu faylı yeni Claude sessiyasına ver: "docs/HANDOFF.md oxu və davam et".
 - **Setup**: qovluq seçilir, boş yer yoxlanır, oyun açıqdırsa silmir. Windows olmadan sınaq: mingw ilə yığ, Wine-da aç,
   `WW_UPDATE_URL` ilə yerli serverə yönəlt. 2026-12-22: Windows-da sınandı, saytdadır.
 
-## 0.4.1: Fir Vale meşəsi və kəsim (2026-12-22, Windows PC-də yığılıb, hələ release olunmayıb)
+## 0.4.1: Fir Vale meşəsi və kəsim (2026-12-22, Windows PC-də yığılıb, release olunub)
 - **Xəritəni yenidən qurmaq**: `git checkout -- Content/Maps/FirVale.umap`, `Tools/plains_ground.py`, sonra `Tools/vale_forest.py`. İkisi də
   `UnrealEditor-Cmd ... -RenderOffscreen -AllowCommandletRendering` istəyir (`-nullrhi` yox). Logda "0 pieces left undone" olmalıdır.
 - **Şəkilə baxmaq üçün** `plains_ground.py -wwground=cc0 -wwgroundonly`: Electric Dreams/Megascans və personaj "no AI"-dir, onlar açılmır,
@@ -50,8 +50,9 @@ Bu faylı yeni Claude sessiyasına ver: "docs/HANDOFF.md oxu və davam et".
 - **Yeni bayraqlar**: `-wwshotname=<ad>`, `-wwexec="<konsol əmri>"`; `-wwlang=0|1|2` (EN/AZ/TR).
 
 ## Buraxılış 0.4.1 (2026-12-22, yalnız Windows)
-- **Vəziyyət:** paket `..\Build\Wildworks-Windows`-dadır və sınaqdan keçib; **saytda hələ 0.4.0-dır**, dərc sahibinin icazəsini gözləyir:
-  `Tools\release.ps1 0.4.1 -Publish`. Linux 0.4.0-dır, 0.4.1 noutbukda paketlənməlidir.
+- **Vəziyyət:** **0.4.1 Windows üçün saytdadır** (paket: `..\Build\Wildworks-Windows`, commit `33ae76e`). Linux 0.4.0-dır, 0.4.1 noutbukda
+  paketlənməlidir. Setup dəyişməyib. Kənardan yoxlanıb: manifest = lokal, başladıcı ilə təmiz quraşdırma və 0.4.0-dan yeniləmə (4 fayl, 2,4 GB)
+  saytdan endi, 49 faylın hash-i düzdür, hər iki nüsxə açılıb 0 kodu ilə bağlandı.
 - **Ehtiyat nüsxə:** serverdə `/root/wildworks-backup-0.4.0-2026-12-22/` (`windows-manifest-0.4.0.txt`, `Wildworks-Setup-0.4.0.exe`); geri qayıtmaq:
   bu manifesti `builds/windows/manifest.txt`-ə köçür. PC-də `..\Build\Wildworks-Windows-0.4.0-2026-12-22`.
 - **Personaj faylları heç vaxt git-ə düşmür** (`Content/Genesis/Character/`, `Art/user/survival_character/`): onlarsız yığılan paketdə maneken olur.

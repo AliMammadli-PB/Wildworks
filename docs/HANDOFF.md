@@ -89,7 +89,10 @@ Bu faylı yeni Claude sessiyasına ver: "docs/HANDOFF.md oxu və davam et".
 - **Balans** `python Tools/balance.py` (reseptlərdən təxmini hesab, ölçü deyil; yolu bilən oyunçu), dəqiqə: Mezolit 4, Neolit 8, Mis 8, Dəmir 13, Sənaye 12, Elektrik 16, Neft 11,
   Kompüter 15, Süni intellekt 14, cəmi 100-ə yaxın.
 - **Yeni sınaq bayrağı**: `-gxcompass` (kompas açıq). `-gxcampview` jurnala bitkilərin yerdən hündürlüyünü də yazır (`GENESIS VIEW plants`).
-- **Yoxlanmayıb**: paket (Shipping), Linux, yeni səslərin qulaqla dinlənməsi, əl ilə başdan-sona oyun.
+- **Windows paketi yığılıb, dərc olunmayıb** (`..\Build\Wildworks-Windows-0.5.0-2026-12-22`, 2636 MB, commit `c0e82b3`). Yoxlanıb: yeni oyun və ilk radio mesajı, 0.4.0, 0.4.1, 0.4.2 və
+  0.5.0 yaddaşları açılıb yenidən saxlanır, 15-dən çox işə salmada çökmə yoxdur, kompas düşərgələri göstərir. FPS 1440p 109, 1600x900 181, geniş hissədə 1440p 103; yaddaş 2 GB, kartda 5 GB-a yaxın.
+  **Əllər ağ görünür** (0.4.2-dəki kimi): 0.6.0-da düzəldilir.
+- **Yoxlanmayıb**: paketdə düşərgə qeydini götürmək, Linux, yeni səslərin qulaqla dinlənməsi, əl ilə başdan-sona oyun.
 
 ## Buraxılış 0.4.1 (2026-12-22, yalnız Windows)
 - **Vəziyyət:** **0.4.1 Windows üçün saytdadır** (paket: `..\Build\Wildworks-Windows`, commit `33ae76e`). Linux 0.4.0-dır, 0.4.1 noutbukda

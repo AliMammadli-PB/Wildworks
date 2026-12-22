@@ -24,12 +24,18 @@ LAYERS = dict(grass=ms('MossyGrass'), soil=ms('DriedGrassOnDampSoil'), gravel=ms
          dict(grass=ph('forrest_ground_01'), soil=ph('forest_ground_04'), gravel=ph('gravelly_sand'), mud=ph('forest_leaves_04'), rock=ph('gravelly_sand'))
 k = lambda *i: [f'{P}/KikuyuGrass/SM_KikuyuGrass_{j:02d}' for j in i]
 g1 = lambda *s: [f'/Game/Props/grass_medium_01/StaticMeshes/grass_medium_01_{j}' for j in s]
+def pool(folder, most, word=''):   # a pack's own small plants, whatever it named them
+    found = sorted(str(d.package_name) for d in u.AssetRegistryHelpers.get_asset_registry().get_assets_by_path(folder, recursive=True) if str(d.asset_class_path.asset_name) == 'StaticMesh' and word in str(d.asset_name))
+    assert found, folder
+    return found[:most]
 # name: meshes, tufts per 10 m2, where they start and stop fading out (cm), smallest and largest size
 GRASS = dict(
     Short=(k(9, 10, 11, 12), 300, 3600, 5200, .8, 1.9), Medium=(k(5, 6, 7, 8), 110, 7000, 9500, .7, 1.6), Clumps=(k(1, 2, 3, 4), 26, 13000, 17000, .7, 1.5),
-    Clover=([f'{P}/CloverVarieties/SM_CloverVarieties_{j:02d}' for j in (1, 2, 3)] + [f'{P}/GroundCover/SM_GroundCover_{j:02d}' for j in (1, 2, 4, 6, 7)], 14, 5000, 7000, .6, 1.3)) if ED else dict(
+    Clover=([f'{P}/CloverVarieties/SM_CloverVarieties_{j:02d}' for j in (1, 2, 3)] + [f'{P}/GroundCover/SM_GroundCover_{j:02d}' for j in (1, 2, 4, 6, 7)], 14, 5000, 7000, .6, 1.3),
+    Fern=(pool(f'{P}/BeechFern', 4) + pool(f'{P}/SilverLadyFern', 2), 2.6, 5000, 7500, .7, 1.4), Litter=(pool(f'{P}/DeadLeaves', 5), 34, 2200, 3200, .8, 1.5)) if ED else dict(
     Short=(g1('small_a', 'small_b', 'tiny_a'), 70, 2200, 3200, .9, 1.6), Medium=(g1('tall_a', 'tall_b', 'tall_c'), 16, 4500, 6000, .9, 1.5), Clumps=(g1('mid_b', 'mid_c'), 2.2, 8000, 10000, 1.2, 2.0),
-    Clover=(['/Game/Props/grass_medium_02/StaticMeshes/grass_medium_02_a'], 4, 3500, 5000, .8, 1.3))
+    Clover=(['/Game/Props/grass_medium_02/StaticMeshes/grass_medium_02_a'], 4, 3500, 5000, .8, 1.3),
+    Fern=(pool('/Game/Props/fern_02', 4), 1.3, 4000, 5500, .8, 1.4), Litter=(pool('/Game/Props/dry_branches_medium_01', 3), .5, 2200, 3200, .4, .8))
 
 
 def make(name, cls, factory):
@@ -62,7 +68,7 @@ for n, (meshes, density, near, far, small, big) in GRASS.items():
         v.set_editor_property('grass_mesh', mesh)
         for prop, value in (('grass_density', u.PerPlatformFloat(default=density / len(meshes))), ('start_cull_distance', u.PerPlatformInt(default=near)), ('end_cull_distance', u.PerPlatformInt(default=far)),
                             ('scaling', u.GrassScaling.UNIFORM), ('scale_x', u.FloatInterval(min=small, max=big)), ('random_rotation', True), ('align_to_surface', True),
-                            ('use_grid', True), ('placement_jitter', 1.0), ('cast_dynamic_shadow', n != 'Short'), ('receives_decals', False)):
+                            ('use_grid', True), ('placement_jitter', 1.0), ('cast_dynamic_shadow', n not in ('Short', 'Litter', 'Fern')), ('receives_decals', False)):
             try: v.set_editor_property(prop, value)
             except Exception as e: u.log_warning(f'WWG grass {n} {prop}: {e}')
         kinds.append(v)
@@ -183,7 +189,8 @@ assert lib.connect_material_property(num(.35), '', u.MaterialProperty.MP_SPECULA
 
 green = mul(inv(soil_w), inv(mud_w))
 weights = dict(Short=mul(sat(add(green, mul(soil_w, num(.1)))), inv(bed)), Medium=mul(green, ramp(chan(n23, 'r'), .45, .2)), Clumps=mul(mul(ramp(chan(n90, 'b'), .6, .1), inv(mud_w)), inv(bed)),
-               Clover=mul(green, ramp(add(mul(chan(n90, 'g'), num(.5)), mul(chan(n23, 'b'), num(.5))), .6, .06)))
+               Clover=mul(green, ramp(add(mul(chan(n90, 'g'), num(.5)), mul(chan(n23, 'b'), num(.5))), .6, .06)),
+               Fern=mul(mul(soil_w, inv(bed)), mul(inv(mud_w), ramp(chan(n23, 'b'), .44, .12))), Litter=mul(mul(soil_w, inv(bed)), inv(puddle)))   # the forest floor
 out = node(u.MaterialExpressionLandscapeGrassOutput)
 def struct(cls, **props):
     x = cls()

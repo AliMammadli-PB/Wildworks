@@ -3,7 +3,7 @@ the 200 m square the game is played in and the land that is seen around it. The 
 keep their open ground, and everything placed by hand stays where it is (only rocks are taken).
 Trees inside the square are actors, so each can be felled; the wood beyond it and the undergrowth are foliage, which is cheap.
 Run again it first removes what it planted before (tag ValeForest, foliage types under /Game/Genesis/Vale). Poly Haven (CC0).
-UnrealEditor-Cmd Wildworks.uproject -ExecutePythonScript=<full path, forward slashes>/Tools/vale_forest.py -unattended [-wwlist]"""
+UnrealEditor-Cmd Wildworks.uproject -ExecutePythonScript=<full path, forward slashes>/Tools/vale_forest.py -unattended -AllowCommandletRendering [-wwlist]"""
 import collections, math, random
 import unreal as u
 
@@ -148,5 +148,6 @@ if not LIST:
         for k, v in dict(enable_volumetric_fog=True, volumetric_fog_scattering_distribution=.55, volumetric_fog_extinction_scale=.55, volumetric_fog_distance=9000.).items():
             try: c.set_editor_property(k, v)
             except Exception as e: u.log_warning(f'WWF fog {k}: {e}')
+    assert u.GenesisSession.bake_landscape(next(a for a in every if isinstance(a, u.Landscape))), 'no grass'   # by the material as it is now
     assert les.save_current_level()
     u.log_warning(f'WWF planted {dict(planted)}; {len(trunks)} trees near the square')

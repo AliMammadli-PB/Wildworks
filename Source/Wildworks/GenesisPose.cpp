@@ -47,22 +47,22 @@ namespace
 			{"Axe",-90,{-4.41,-.036},1.02f,8,8,{
 				{0,   0,    {35,-8,-20}, {.25,.86,.45}, {1,-.2,-.15},  27,-49,-17},
 				{.34f,0,    {37,4,-15},  {-.30,.72,.62},{1,.3,.1},     35,-61,-5},
-				{.57f,1.7f, {38,-6,-22}, {.88,.20,.42}, {.35,-1,.08},  24,-38,-100},
-				{.70f,.5f,  {34,-13,-22},{.80,-.36,.42},{-.4,-1,.05},  24,-42,-115},
+				{.57f,1.7f, {37,-5,-23}, {.88,.20,.42}, {.35,-1,.08},  24,-72,-100},
+				{.70f,.5f,  {34,-13,-22},{.80,-.36,.42},{-.4,-1,.05},  24,-78,-115},
 				{1,   0,    {35,-8,-20}, {.25,.86,.45}, {1,-.2,-.15},  27,-49,-17}}},
-			// The pick goes up and comes down on its point.
-			{"Pick",0,{-1.177,-.88},.59f,48,15,{
+			// The pick goes up and comes down on its point. Met by nothing at eye level it goes on down, to a low rock before the feet.
+			{"Pick",0,{-1.177,-.88},.50f,48,6,{
 				{0,   0,    {35,-8,-20}, {.25,.80,.55}, {1,-.2,-.15},  67,-58,-5},
-				{.34f,0,    {36,-3,-14}, {-.10,.34,.93},{1,.1,.1},     74,-62,12},
-				{.57f,1.7f, {37,-2,-20}, {.87,.06,.50}, {.5,-.05,-.87},64,-95,80},
-				{.70f,.5f,  {36,-3,-23}, {.93,.04,.36}, {.36,-.05,-.93},64,-100,85},
+				{.34f,0,    {35,4,-23},  {-.12,.52,.85},{1,.1,.1},     68,-60,5},
+				{.57f,1.7f, {36,0,-26},  {.84,.04,.55}, {.55,-.05,-.84},62,-135,120},
+				{.70f,.8f,  {37,-3,-34}, {.80,.03,-.60},{-.60,-.05,-.80},62,-80,0},
 				{1,   0,    {35,-8,-20}, {.25,.80,.55}, {1,-.2,-.15},  67,-58,-5}}},
-			{"Hammer",90,{0,0},.86f,-1,15,{
-				{0,   0,    {42,15,-15}, {.30,-.25,.90},{1,.1,-.3},    0,-48,0},
-				{.34f,0,    {37,19,-7},  {-.35,.05,.93},{1,-.1,.35},   0,-30,0},
-				{.57f,1.7f, {48,10,-14}, {.78,-.24,.58},{.55,-.1,-.78},0,-88,0},
-				{.70f,.5f,  {48,9,-17},  {.86,-.24,.42},{.4,-.1,-.86}, 0,-92,0},
-				{1,   0,    {42,15,-15}, {.30,-.25,.90},{1,.1,-.3},    0,-48,0}}}};
+			{"Hammer",90,{0,0},.84f,-1,6,{
+				{0,   0,    {38,18,-17}, {.30,-.25,.90},{1,.1,-.3},    0,-62,0},
+				{.34f,0,    {36,23,-11}, {-.35,.05,.93},{1,-.1,.35},   0,-30,0},
+				{.57f,1.7f, {42,16,-20}, {.76,-.52,.62},{.55,-.1,-.78},0,-125,0},
+				{.70f,.5f,  {42,15,-23}, {.84,-.52,.44},{.4,-.1,-.86}, 0,-130,0},
+				{1,   0,    {38,18,-17}, {.30,-.25,.90},{1,.1,-.3},    0,-62,0}}}};
 		for(const FGXHold& H:Table)if(H.Name==Tool)return H;
 		return Table[0];
 	}
@@ -190,7 +190,7 @@ void UGenesisSession::Anim(float Dt)
 	OpenAmount=FMath::FInterpConstantTo(OpenAmount,C->bPack?1.f:0.f,Dt,3);
 	const float Open=FMath::SmoothStep(0.f,1.f,OpenAmount);
 	Equip=FMath::Max(0.f,Equip-Dt);
-	const bool Pick=S->Held=="Pick", Carry=!S->Held.IsNone()&&Open<.1f&&!C->bBuild&&Intro<=0;
+	const bool Carry=!S->Held.IsNone()&&Open<.1f&&!C->bBuild&&Intro<=0;
 	// dev: -gxhold=0.57 holds a strike still at that point of it, for a picture of the pose.
 	static const float Held=[]{float V=-1;FParse::Value(FCommandLine::Get(),TEXT("gxhold="),V);return V;}();
 	if(Held>=0&&Intro<=0){Pending="Chop";ActionLength=1;Action=FMath::Max(.001f,1-Held);}
@@ -311,7 +311,10 @@ void UGenesisSession::Anim(float Dt)
    static const float AxeBend[2][5][3]={
     {{47,85,31},{52,57,39},{48,46,43},{44,45,51},{16,34,39}},
     {{47,86,32},{53,58,40},{49,47,44},{43,45,51},{19,37,40}}};
-   const float GripAlpha=OnShaft&&!Pick&&Two?1.f:0.f;
+   // The pick's and the hammer's round handles, 1.5 cm in radius: each joint closed until its own part of the finger touches.
+   static const float RoundBend[5][3]={{18,90,22},{40,58,20},{32,50,28},{32,52,40},{16,34,39}};
+   const auto& Close=S->Held=="Axe"?AxeBend[Side]:RoundBend;
+   const float GripAlpha=OnShaft?1.f:0.f;
    // The FBX root carries the unit conversion. Apply palm offsets in centimetres.
    const float RootScale=FMath::Max(.01f,float(Ref.GetRefBonePose()[0].GetScale3D().X));
    for(int N=0;N<5;N++)for(int K=0;K<3;K++)
@@ -322,8 +325,8 @@ void UGenesisSession::Anim(float Dt)
 				for(int Up=Ref.GetParentIndex(B);Up>=0;Up=Ref.GetParentIndex(Up))Above=Ref.GetRefBonePose()[Up].GetRotation()*Above;
 				const float Late=FMath::Clamp(Curl[Side]*1.25f-.06f*N,0.f,1.f); // the little finger closes last
 				// The thumb only closes on a tool: on an empty or running hand it rests along the first finger.
-				const FQuat Hinge=N==4?FQuat(Above.UnrotateVector(FVector::RightVector),FMath::DegreesToRadians(FMath::Lerp(Across[K],AxeBend[Side][N][K],GripAlpha)*FMath::Clamp(Curl[Side]*2-1,0.f,1.f)))
-					:FQuat(Above.UnrotateVector(FVector::UpVector),FMath::DegreesToRadians(FMath::Lerp(Punch?FistBend[K]:Bend[N][K],AxeBend[Side][N][K],GripAlpha)*Late*(Pick&&Holding?.97f:1.f)));
+				const FQuat Hinge=N==4?FQuat(Above.UnrotateVector(FVector::RightVector),FMath::DegreesToRadians(FMath::Lerp(Across[K],Close[N][K],GripAlpha)*FMath::Clamp(Curl[Side]*2-1,0.f,1.f)))
+					:FQuat(Above.UnrotateVector(FVector::UpVector),FMath::DegreesToRadians(FMath::Lerp(Punch?FistBend[K]:Bend[N][K],Close[N][K],GripAlpha)*Late));
 				FTransform LocalBone=Ref.GetRefBonePose()[B];
     // Close the spread at the metacarpals without scaling the cuff.
     if(K==0&&N<4){

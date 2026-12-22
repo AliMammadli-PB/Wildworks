@@ -163,3 +163,5 @@ Bu faylı yeni Claude sessiyasına ver: "docs/HANDOFF.md oxu və davam et".
 - **Zərbə:** alət dəydiyi yerdə dayanır (`BiteAt`, yavaş kadrda da) və gəldiyi yolla geri çıxır; dəyməsə, keçib gedir. Səhv alət sıçrayır,
   içindən keçmir. Təmas pəncərəsi `Tool()`-da `.44`-dən başlayır (geri çəkəndə qonşu ağaca dəyməsin deyə).
 - Sınaq: `-gxhold=0.57` duruşu dondurur (`-gxkit`, `-gxkit -gxpick`, `-gxkit -gxhammer`).
+- Külüng düz baxanda heç nəyə dəyməsə, aşağı, ayaq qabağındakı alçaq daşa qədər enir (pəncərə `.74`-ə qədər). Külüng və çəkicin yumru sapı üçün
+  barmaq bucaqları ayrıca ölçülüb (`RoundBend`). Manşetin ucu yelləmənin bəzi anlarında ekranda görünür: yalnız bilək çəkildiyi üçündür.

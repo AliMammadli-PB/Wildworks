@@ -104,3 +104,22 @@ touches or was asked to touch. This file states facts found; it is not legal adv
 - The larger surfaces use Poly Haven photographs (CC0, https://polyhaven.com/license), fetched by `Tools/fetch_polyhaven.py`:
   concrete_floor_02, green_metal_rust, weathered_brown_planks, brown_planks_03, castle_wall_slates, roof_09.
 - They replace the Epic Electric Dreams skins the machines wore before.
+
+## The player's character (2026-12-22): "Survival Character FREE" by Arberry — no AI use, no redistribution
+
+- Supplied by the project owner (`survival_character.fbx/.blend/.mb`, `textures.zip` from their Downloads folder, from fab.com).
+  The same set is listed at https://www.fab.com/listings/11d20d01-b764-4936-8163-cb20d05c369e ("Allows usage with AI: No")
+  and https://www.cgtrader.com/free-3d-models/character/man/survival-character ("Royalty Free License (no AI)"). Matched by
+  name, parts, formats and texture sizes; the owner has not yet confirmed which page and which licence tier it was.
+- **The files are not in this public repository** (`.gitignore`: `Art/user/survival_character/`, `Content/Genesis/Character/`).
+  Only the packaged game carries them. `Tools/character_import.py` makes the assets from the owner's files. Without them the
+  game falls back to the earlier body.
+- **No picture that shows this character and none of its textures is given to an AI model.** Bone names, vertex counts, texture
+  coordinates' tiles and sizes were read by script; its look has to be checked by a person. The hands' grip is worked out by
+  measuring (`Wrap`, GenesisArms.cpp) and checked on the CC0 mannequin (`-wwmannequin`).
+
+## The observatory's recording in English and Turkish (2026-12-22)
+
+- `Art/genesis/StationEN.flac`, `StationTR.flac`: spoken by `Tools/station_voice.py`, our own text. English: Kokoro v1.0 (Apache 2.0),
+  voice am_michael. Turkish: Piper voice tr_TR-fahrettin-medium (recordings CC0, NabuCasa voice-datasets; fine-tuned from
+  Piper's English "lessac" voice). The models themselves are not in the project.

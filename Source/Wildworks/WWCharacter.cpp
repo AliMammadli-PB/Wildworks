@@ -274,6 +274,7 @@ bool AWWCharacter::SurfaceSound(const FHitResult& Floor,float Volume,int32 Gait)
 		FCollisionQueryParams Ask(NAME_None,false,this);
 		Ask.bReturnPhysicalMaterial=true;
 		if(GetWorld()->LineTraceSingleByChannel(Under,Floor.ImpactPoint+FVector(0,0,40),Floor.ImpactPoint-FVector(0,0,40),ECC_Visibility,Ask)&&Under.PhysMaterial.IsValid())Soil=Under.PhysMaterial->GetFName();
+		if(Under.ImpactPoint.Z<-95&&(Soil=="PM_Grass"||Soil=="PM_Dirt"))Soil="PM_Mud"; // the hollows, half way into the mud the ground shows there (`low` in plains_ground.py)
 	}
 	// A map marks its mud with target points tagged Mud, as wide as their scale in metres (a landscape painted by noise
 	// cannot say it of one hollow).

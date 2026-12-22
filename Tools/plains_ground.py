@@ -178,10 +178,12 @@ for item, x, y, reach, _ in DEPOSITS:
     beds[item] = inv(ramp(add(d, ragged), reach * .8, reach * .2))
 bed = sat(add(add(beds['Stone'], beds['IronOre']), beds['Coal']))
 low = ramp(mul(chan(node(u.MaterialExpressionWorldPosition), 'b'), num(-1)), 60, 70)
+mud_g = mul(mud_w, inv(bed))   # for the grass: without the hollows, which BakeLandscape (GenesisArms.cpp) takes out by the ground's own height
 mud_w = mul(sat(add(mud_w, low)), inv(bed))
 soil_w = sat(add(soil_w, bed))
 # The mud's own wetness: standing water where it lies lowest, wet earth to its rim and a little past it.
 puddle = mul(ramp(add(mul(chan(n23, 'g'), num(.55)), mul(chan(n6, 'g'), num(.45))), .57, .06), ramp(mud_w, .7, .25))
+pool_g = mul(ramp(add(mul(chan(n23, 'g'), num(.55)), mul(chan(n6, 'g'), num(.45))), .57, .06), ramp(mud_g, .7, .25))
 damp = sat(mul(mud_w, num(1.6)))
 parts = [layer(LAYERS['grass'], True, WANT['grass']), layer(LAYERS['soil'], True, WANT['soil']), layer(LAYERS['gravel'], False, WANT['gravel']), layer(LAYERS['mud'], False, WANT['mud']), layer(LAYERS['rock'], True, WANT['rock'])]
 # Where two surfaces meet, the one that stands higher there shows through the other: grass between clods, stones out of the
@@ -211,10 +213,10 @@ assert lib.connect_material_property(lerp(mul(chan(arm, 'g'), lerp(num(1), num(.
 assert lib.connect_material_property(chan(arm, 'r'), '', u.MaterialProperty.MP_AMBIENT_OCCLUSION)
 assert lib.connect_material_property(num(.35), '', u.MaterialProperty.MP_SPECULAR)
 
-green = mul(inv(soil_w), inv(mud_w))
-weights = dict(Short=mul(sat(add(green, mul(soil_w, num(.1)))), inv(bed)), Medium=mul(green, ramp(chan(n23, 'r'), .45, .2)), Clumps=mul(mul(ramp(chan(n90, 'b'), .6, .1), inv(mud_w)), inv(bed)),
-               Clover=mul(green, ramp(add(mul(chan(n90, 'g'), num(.5)), mul(chan(n23, 'b'), num(.5))), .6, .06)),
-               Fern=mul(mul(soil_w, inv(bed)), mul(inv(mud_w), ramp(chan(n23, 'b'), .44, .12))), Litter=mul(mul(soil_w, inv(bed)), inv(puddle)))   # the forest floor
+green, green_g = mul(inv(soil_w), inv(mud_w)), mul(inv(soil_w), inv(mud_g))
+weights = dict(Short=mul(sat(add(green_g, mul(soil_w, num(.1)))), inv(bed)), Medium=mul(green_g, ramp(chan(n23, 'r'), .45, .2)), Clumps=mul(mul(ramp(chan(n90, 'b'), .6, .1), inv(mud_g)), inv(bed)),
+               Clover=mul(green_g, ramp(add(mul(chan(n90, 'g'), num(.5)), mul(chan(n23, 'b'), num(.5))), .6, .06)),
+               Fern=mul(mul(soil_w, inv(bed)), mul(inv(mud_g), ramp(chan(n23, 'b'), .44, .12))), Litter=mul(mul(soil_w, inv(bed)), inv(pool_g)))   # the forest floor
 out = node(u.MaterialExpressionLandscapeGrassOutput)
 def struct(cls, **props):
     x = cls()
@@ -227,7 +229,8 @@ out.set_editor_property('grass_types', [struct(u.GrassInput, name=n, grass_type=
 for n, w in weights.items():
     link(w, out, n)
 try:
-    surf = dict(Grass=green, Dirt=mul(mul(mul(soil_w, inv(gravel_w)), inv(mud_w)), inv(bed)), Gravel=sat(add(mul(gravel_w, inv(mud_w)), bed)), Mud=mud_w)
+    # the hollows are found by the foot itself (WWCharacter.cpp), for the same reason as with the grass
+    surf = dict(Grass=green_g, Dirt=mul(mul(mul(soil_w, inv(gravel_w)), inv(mud_g)), inv(bed)), Gravel=sat(add(mul(gravel_w, inv(mud_g)), bed)), Mud=mud_g)
     po = node(u.MaterialExpressionLandscapePhysicalMaterialOutput)
     po.set_editor_property('inputs', [struct(u.PhysicalMaterialInput, physical_material=phys[n]) for n in surf])
     for n, w in surf.items():

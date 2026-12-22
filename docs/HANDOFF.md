@@ -79,7 +79,8 @@ Bu faylı yeni Claude sessiyasına ver: "docs/HANDOFF.md oxu və davam et".
 - **Sınaq**: `-gxtest`, `-gxeratest` (sonunda `GENESIS WILD`), `-gxcampview=10` (süzgəc, dron, tələ), 11-14 (düşərgələr), 15-18 (zəngin yataqlar).
 - **Landşaft otu** `Tools/vale_grass.py`: UE 5.9 otun hündürlüyünü 2x2 alt hissəli parçanın yalnız birinci dörddəbirində düz oxuyur. `BakeLandscape` indi
   hündürlüyü torpağın özündən yazır, `CheckGrass` fərqi sayır (əvvəl 256 parçadan 256-sı, indi 0). Landşaft və ya material dəyişəndən sonra yenidən işlət.
-  Otun növü (palçıqda ot olmasın deyə) hələ həmin səhv hündürlüklə seçilir: bəzi yerlərdə palçıqda ot, çuxurdan kənarda keçəllik ola bilər.
+  Çuxurlarda (səviyyədən 60-130 sm aşağı) ot yoxdur, xəzəl yarıya qədərdir: bunu material yox, `BakeLandscape` əsl hündürlüklə hesablayır. Ayaq səsi də
+  oranı palçıq sayır (`WWCharacter.cpp`), əvvəl çox vaxt ot səsi çıxırdı.
 - **PC-də yoxlanıb (2026-12-22)**: `-gxtest`, `-gxeratest`, `-gxcamptest`, `-gxplaytest`, `check_text.py` keçir; 0.4.0, 0.4.1 və 0.4.2 yaddaşlarının surətləri açılır və yenidən saxlanır.
   FPS (RTX 5080, redaktor yığması, tək oyun; mötərizədə 0.4.2): 1440p 91 (89), 1600x900 147 (142); `-gxbig=300` 88 (85) və 138 (135); `-wwlight` 215 (220) və 307 (321);
   geniş hissənin kənarında, dəmir yatağının yanında, 1440p-də xaricə 101, meşəyə 85.
@@ -88,7 +89,10 @@ Bu faylı yeni Claude sessiyasına ver: "docs/HANDOFF.md oxu və davam et".
 - **Balans** `python Tools/balance.py` (reseptlərdən təxmini hesab, ölçü deyil; yolu bilən oyunçu), dəqiqə: Mezolit 4, Neolit 8, Mis 8, Dəmir 13, Sənaye 12, Elektrik 16, Neft 11,
   Kompüter 15, Süni intellekt 14, cəmi 100-ə yaxın.
 - **Yeni sınaq bayrağı**: `-gxcompass` (kompas açıq). `-gxcampview` jurnala bitkilərin yerdən hündürlüyünü də yazır (`GENESIS VIEW plants`).
-- **Yoxlanmayıb**: paket (Shipping), Linux, yeni səslərin qulaqla dinlənməsi, əl ilə başdan-sona oyun.
+- **Windows paketi yığılıb, dərc olunmayıb** (`..\Build\Wildworks-Windows-0.5.0-2026-12-22`, 2636 MB, commit `c0e82b3`). Yoxlanıb: yeni oyun və ilk radio mesajı, 0.4.0, 0.4.1, 0.4.2 və
+  0.5.0 yaddaşları açılıb yenidən saxlanır, 15-dən çox işə salmada çökmə yoxdur, kompas düşərgələri göstərir. FPS 1440p 109, 1600x900 181, geniş hissədə 1440p 103; yaddaş 2 GB, kartda 5 GB-a yaxın.
+  **Əllər ağ görünür** (0.4.2-dəki kimi): 0.6.0-da düzəldilir.
+- **Yoxlanmayıb**: paketdə düşərgə qeydini götürmək, Linux, yeni səslərin qulaqla dinlənməsi, əl ilə başdan-sona oyun.
 
 ## 0.6.0: maye axını, köçürmə, seçimli sonluq (feature/0.6.0, hələ yığılmayıb)
 - **0.4.2 videosundakı 7 qeyd** (22 dekabr) bu versiyada düzəlib:

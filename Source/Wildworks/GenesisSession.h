@@ -262,6 +262,8 @@ public:
 	void SpawnPickups();
  void RefreshTrail();
  void AddPickup(FName K,FVector P,int32 N,int32 Key,float Heading);
+	struct FToss{TWeakObjectPtr<AActor> What;FVector From,To;FQuat Turn;float Way=0;};
+	TArray<FToss> Tosses; // dropped things on their way from the hand to the ground
 	void DropItem();
 	void Demo();
 	void Checkpoint();

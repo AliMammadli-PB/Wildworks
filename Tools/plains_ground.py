@@ -136,7 +136,7 @@ def layer(paths, both):
     return c, n, a
 
 
-soil_w = ramp(add(add(mul(chan(n90, 'r'), num(.55)), mul(chan(n23, 'g'), num(.3))), mul(chan(n6, 'b'), num(.15))), .52, .13)
+soil_w = ramp(add(add(mul(chan(n90, 'r'), num(.55)), mul(chan(n23, 'g'), num(.3))), mul(chan(n6, 'b'), num(.15))), .46, .13)   # half of it bare forest floor
 gravel_w = mul(ramp(add(mul(chan(n23, 'b'), num(.6)), mul(chan(n6, 'r'), num(.4))), .58, .1), soil_w)
 mud_w = ramp(add(mul(chan(n400, 'b'), num(.6)), mul(chan(n90, 'b'), num(.4))), .64, .1)
 # The beds a Miner stands on (plains_layout.py) are bare quarry rock with a ragged edge; the hollows, 60 cm and more
@@ -150,16 +150,34 @@ bed = sat(add(add(beds['Stone'], beds['IronOre']), beds['Coal']))
 low = ramp(mul(chan(node(u.MaterialExpressionWorldPosition), 'b'), num(-1)), 60, 70)
 mud_w = mul(sat(add(mud_w, low)), inv(bed))
 soil_w = sat(add(soil_w, bed))
+# The mud's own wetness: standing water where it lies lowest, wet earth to its rim and a little past it.
+puddle = mul(ramp(add(mul(chan(n23, 'g'), num(.55)), mul(chan(n6, 'g'), num(.45))), .5, .07), ramp(mud_w, .55, .3))
+damp = sat(mul(mud_w, num(1.6)))
 parts = [layer(LAYERS['grass'], True), layer(LAYERS['soil'], True), layer(LAYERS['gravel'], False), layer(LAYERS['mud'], False), layer(LAYERS['rock'], True)]
-mix = lambda i: lerp(lerp(lerp(lerp(parts[0][i], parts[1][i], soil_w), parts[2][i], gravel_w), parts[3][i], mud_w), parts[4][i], bed)
+# Where two surfaces meet, the one that stands higher there shows through the other: grass between clods, stones out of the
+# mud, not a fade between two pictures. Height is in blue on the scanned surfaces; the CC0 ones have none and just fade.
+high = [chan(p[2], 'b') for p in parts]
+def settle(below, above, w):   # w, pushed to one side or the other by which of the two is higher
+    edge = mul(mul(w, inv(w)), num(4))
+    return sat(add(w, mul(mul(sub(above, below), num(1.5)), edge)))
+def stack():
+    out, h = [], high[0]
+    for part, w in zip(high[1:], (soil_w, gravel_w, mud_w, bed)):
+        out.append(settle(h, part, w)); h = lerp(h, part, out[-1])
+    return out
+soil_h, gravel_h, mud_h, bed_h = stack()
+mix = lambda i: lerp(lerp(lerp(lerp(parts[0][i], parts[1][i], soil_h), parts[2][i], gravel_h), parts[3][i], mud_h), parts[4][i], bed_h)
 tint = mul(lerp(num(.84), num(1.1), add(mul(chan(n400, 'r'), num(.5)), mul(chan(n90, 'g'), num(.5)))),
            lerp(node(u.MaterialExpressionConstant3Vector, constant=u.LinearColor(1, 1, 1, 1)), node(u.MaterialExpressionConstant3Vector, constant=u.LinearColor(.96, 1.02, .9, 1)), chan(n400, 'g')))
 arm = mix(2)
 rgb = lambda r, g, b: node(u.MaterialExpressionConstant3Vector, constant=u.LinearColor(r, g, b, 1))
 ore = mul(lerp(rgb(1, 1, 1), rgb(.3, .3, .32), beds['Coal']), lerp(rgb(1, 1, 1), rgb(1.3, .74, .5), beds['IronOre']))   # coal black, iron rust
-assert lib.connect_material_property(mul(mul(mix(0), tint), ore), '', u.MaterialProperty.MP_BASE_COLOR)
-assert lib.connect_material_property(link(mix(1), node(u.MaterialExpressionNormalize), 'VectorInput'), '', u.MaterialProperty.MP_NORMAL)
-assert lib.connect_material_property(mul(chan(arm, 'g'), lerp(num(1), num(.55), mud_w)), '', u.MaterialProperty.MP_ROUGHNESS)
+wet = lerp(rgb(1, 1, 1), rgb(.5, .45, .39), damp)   # wet earth is darker and browner; under water darker still
+wet = lerp(wet, rgb(.26, .23, .19), puddle)
+assert lib.connect_material_property(mul(mul(mul(mix(0), tint), ore), wet), '', u.MaterialProperty.MP_BASE_COLOR)
+still = lerp(link(mix(1), node(u.MaterialExpressionNormalize), 'VectorInput'), rgb(0, 0, 1), puddle)   # water lies flat
+assert lib.connect_material_property(link(still, node(u.MaterialExpressionNormalize), 'VectorInput'), '', u.MaterialProperty.MP_NORMAL)
+assert lib.connect_material_property(lerp(mul(chan(arm, 'g'), lerp(num(1), num(.5), damp)), num(.06), puddle), '', u.MaterialProperty.MP_ROUGHNESS)
 assert lib.connect_material_property(chan(arm, 'r'), '', u.MaterialProperty.MP_AMBIENT_OCCLUSION)
 assert lib.connect_material_property(num(.35), '', u.MaterialProperty.MP_SPECULAR)
 

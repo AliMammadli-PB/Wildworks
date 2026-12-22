@@ -245,6 +245,9 @@ void UGenesisSession::DropItem()
 	M->SetCollisionResponseToAllChannels(ECR_Ignore);
 	M->SetCollisionResponseToChannel(ECC_Visibility,ECR_Block);
 	Items.Add({-Drop.Id,K,A,1}); Selected=-1;
+	const FTransform Eye=C->Camera->GetComponentTransform();
+	Tosses.Add({A,Eye.TransformPosition(FVector(45,18,-22)),A->GetActorLocation(),A->GetActorQuat()});
+	A->GetRootComponent()->SetMobility(EComponentMobility::Movable);
 }
 void UGenesisSession::Option(int32 N)
 {
@@ -465,6 +468,20 @@ void UGenesisSession::Tick(float Dt)
 		bPointer=IsModal(); PC->bShowMouseCursor=bPointer;
 		if(bPointer) PC->SetInputMode(FInputModeGameAndUI().SetHideCursorDuringCapture(false).SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock));
 		else PC->SetInputMode(FInputModeGameOnly());
+	}
+	for(int32 I=Tosses.Num()-1;I>=0;I--)
+	{
+		// Thrown from the hand it falls in an arc, tumbling, touches down, hops once and lies still.
+		auto& T=Tosses[I];
+		T.Way+=Dt/(.28f+.0009f*float(FVector::Dist(T.From,T.To)));
+		auto* What=T.What.Get();
+		if(!What){Tosses.RemoveAtSwap(I);continue;}
+		const float Fly=FMath::Min(1.f,T.Way),Hop=FMath::Clamp((T.Way-1)/.45f,0.f,1.f);
+		FVector At=FMath::Lerp(T.From,T.To,Fly);
+		At.Z=FMath::Lerp(T.From.Z,T.To.Z,double(Fly*Fly))+30*Fly*(1-Fly)+14*4*Hop*(1-Hop);
+		const float Spin360=(1-Fly)*290+Hop*(1-Hop)*50;
+		What->SetActorLocationAndRotation(At,FQuat((T.To-T.From).GetSafeNormal2D()^FVector::DownVector,FMath::DegreesToRadians(Spin360))*T.Turn);
+		if(T.Way>=1.45f){What->SetActorLocationAndRotation(T.To,T.Turn);Tosses.RemoveAtSwap(I);}
 	}
 	// A key's row in the settings waits for the next key pressed. The click that opened it is over before it listens.
 	if(UWWUserSettings::Get()->KeysChanged)C->ApplyKeys();

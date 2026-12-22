@@ -227,7 +227,7 @@ void AWWResourceNode::Tick(float Dt)
 		// The trunk parts at the cut and goes over on the last fibres, slowly at first; the stump under the cut never moves.
 		// From there it is a body like any other: gravity takes it, it meets whatever stands in its way, bounces and rolls
 		// to rest. It lies beside its stump for a while and only then sinks away.
-		const float Lie = 24.f, Sink = 4.f;
+		const float Lie = 75.f, Sink = 6.f;
 		Falling += Dt;
 		if (!Body)
 		{
@@ -260,9 +260,16 @@ void AWWResourceNode::Tick(float Dt)
 		if (Landed >= 0.f)
 		{
 			Landed += Dt;
+			// Once it lies still it is as solid as it looks: something to climb over or go round.
+			if (Landed > 1.f && Speed < 20.f && Landed < Lie && Body->GetCollisionResponseToChannel(ECC_Pawn) != ECR_Block)
+				if (const auto* Near = UGameplayStatics::GetPlayerPawn(this, 0); Near && FMath::PointDistToSegment(Near->GetActorLocation(), Body->GetComponentLocation() - Up * Body->GetScaledCapsuleHalfHeight(), Body->GetComponentLocation() + Up * Body->GetScaledCapsuleHalfHeight()) > Body->GetScaledCapsuleRadius() + 110.f)
+				{
+					Body->SetCollisionResponseToChannel(ECC_Pawn, ECR_Block);
+					Body->SetSimulatePhysics(false); // and the player's weight does not roll a tonne of wood
+				}
 			if (Landed > Lie)
 			{
-				if (Body->IsSimulatingPhysics()) { Body->SetSimulatePhysics(false); Body->SetCollisionEnabled(ECollisionEnabled::NoCollision); }
+				if (Body->GetCollisionEnabled() != ECollisionEnabled::NoCollision) { Body->SetSimulatePhysics(false); Body->SetCollisionEnabled(ECollisionEnabled::NoCollision); }
 				Body->AddWorldOffset(FVector(0, 0, -420.f * Dt / Sink));
 			}
 			if (Landed > Lie + Sink) { Falling = -1.f; ShowSpent(); }

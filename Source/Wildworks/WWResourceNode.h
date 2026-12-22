@@ -88,6 +88,11 @@ private:
 	void Deepen();
 	void Tell(class UMaterialInstanceDynamic* Skin) const;
 	int32 Main() const;
+	float DepthOf(const FWWCut& Cut, int32 Blows) const;
+	/** The share of the trunk that still holds at its deepest cut, after More blows more in it. */
+	float Held(int32 More) const;
+	/** Blows left in the deepest cut before the rest cannot carry the tree. */
+	int32 Left() const;
 	FWWCut& NewCut(FVector Place);
 	void MeasureCut(FWWCut& Cut);
 	class UDynamicMeshComponent* Wood(USceneComponent* On, UE::Geometry::FDynamicMesh3&& M);

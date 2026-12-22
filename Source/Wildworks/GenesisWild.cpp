@@ -349,17 +349,32 @@ void UGenesisSession::Eat()
 	}
 	Feedback(GX("Yeməyə heç nə yoxdur. Giləmeyvə yığ və ya ov et","Nothing to eat. Pick berries or hunt","Yiyecek yok. Böğürtlen topla ya da avlan"));
 }
+// Down: by a stag, a fall or an empty stomach. The player wakes at the camp, and what they carried lies where they fell, all but
+// the tools. It waits there for good and the compass shows it: a way back to walk, not a loss.
+void UGenesisSession::Faint()
+{
+	FGXUnit Bag;
+	for (const auto& I:C->Inventory->GetStacks()) if (I.Item!="Axe"&&I.Item!="Pick"&&I.Item!="Lantern"&&I.Count>0) Bag.Output.Add(I);
+	for (const auto& I:Bag.Output) C->Inventory->Add(I.Item,-I.Count);
+	const bool Full=!Bag.Output.IsEmpty();
+	if (Full)
+	{
+		Bag.Id=S->NextId++;Bag.Kind="Bag";Bag.Pos=Land(C->GetActorLocation());
+		if (Bag.Pos.Z<-1000000) Bag.Pos=C->GetActorLocation();
+		S->Drops.Add(Bag);
+		AddPickup("Bag",Bag.Pos,1,-Bag.Id,C->GetActorRotation().Yaw);
+	}
+	const FString Where=Full?FString::Printf(TEXT("   %s   /   %s"),*GX("Çantan yıxıldığın yerdə qaldı","Your bag lies where you fell","Çantan düştüğün yerde kaldı"),*WWKeyName(WWKey("Page"))):FString();
+	Feedback((S->Food<=0?GX("Aclıqdan huşunu itirdin.","You fainted from hunger.","Açlıktan bayıldın."):GX("Huşunu itirdin.","You passed out.","Bayıldın."))+Where);ToastTime=10;
+	if (S->Food<=0) S->Food=30;
+}
 void UGenesisSession::WildTick(float Dt)
 {
 	if (!bPlaced||Title||Intro>0) return;
 	S->Food=FMath::Max(0.f,S->Food-Dt*(C->bSprint?1.4f:1.f)/27); // three quarters of an hour from full to empty
 	S->Strong=FMath::Max(0.f,S->Strong-Dt);
 	C->Heal=S->Strong>0?2.f:S->Food>25?1.f:S->Food>0?.35f:0.f;
-	if (S->Food<=0&&C->Hurt(.5f*Dt))
-	{
-		S->Food=30;
-		Feedback(GX("Aclıqdan huşunu itirdin","You fainted from hunger","Açlıktan bayıldın"));ToastTime=8;
-	}
+	if (S->Food<=0) C->Hurt(.5f*Dt);
 	if (bAsk&&Focus.Get()!=Station.Get()) bAsk=false;
 	if (const bool Now=S->Food<25;Now!=bHungry)
 	{

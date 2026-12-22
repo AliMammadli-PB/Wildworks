@@ -117,7 +117,10 @@ void AWWAnimal::Tick(float Dt)
 			bFleeing = true;
 			Wait = 0.f;
 			AWWCharacter* Man = Cast<AWWCharacter>(Foe);
-			const bool bMet = Man && Gap < 150.f && Pace > 250.f && FMath::Abs(Man->GetActorLocation().Z - Loc.Z) < 220.f;
+			FCollisionQueryParams Way(NAME_None, false, this);
+			if (Man) Way.AddIgnoredActor(Man);
+			const bool bMet = Man && Gap < 150.f && Pace > 250.f && FMath::Abs(Man->GetActorLocation().Z - Loc.Z) < 220.f
+				&& !GetWorld()->LineTraceTestByChannel(Loc + FVector(0, 0, 80), Man->GetActorLocation(), ECC_WorldStatic, Way); // antlers do not go through a wall
 			if (bMet) Man->Hurt(24.f, (Man->GetActorLocation() - Loc).GetSafeNormal2D() * 620.f + FVector(0, 0, 260));
 			if (bMet || Rage <= 0.f)
 			{

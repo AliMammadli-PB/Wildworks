@@ -186,6 +186,8 @@ public:
 	// GenesisPlan.cpp: a piece of the factory copied whole and set down again.
 	TArray<FGXUnit> PlanUnits;TArray<FGXLink> PlanLinks;TArray<bool> PlanLow; // Low: it stood on the ground
 	TArray<FWWStack> PlanCost;
+	TArray<bool> PlanFine; // which parts can stand where the plan hangs now: only those are built and paid for
+	void PricePlan();
 	TArray<TWeakObjectPtr<AStaticMeshActor>> Ghosts;
 	FVector PlanAt=FVector::ZeroVector;float PlanTurn=0,PlanNext=0;bool PlanGood=false;
 	bool Planning() const {return !PlanUnits.IsEmpty();}
@@ -194,6 +196,7 @@ public:
 	bool PlanSpot(int32 I,FVector& At) const; // where its unit I goes; false: it cannot stand there
 	void PlacePlan(); // the button: where the crosshair is
 	void SetPlan();   // at PlanAt
+	void Faint();
 	void DropPlan();
 	void PlanTest();
 	bool bAsk=false; // the observatory waits for an answer: who leads

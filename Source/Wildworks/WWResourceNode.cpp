@@ -93,7 +93,7 @@ bool AWWResourceNode::Hit(UWWInventoryComponent* Harvester, EWWTool Tool, FVecto
 	if (!HasAuthority() || !Harvester || bSpent || Tool != RequiredTool) return false;
 	Harvester->Add(Item, YieldPerHit);
 	MulticastStruck(At, From);
-	--HitsLeft;
+	HitsLeft = Cuts.IsEmpty() ? HitsLeft - 1 : Left(); // it is not the count that fells it but the wood that is gone
 	// The last blow may make another cut the deepest: then it is settled anew.
 	if (HitsLeft <= 1 && FallSeconds > 0.f && (Lean <= 0.f || (!Cuts.IsEmpty() && Main() != Settled)))
 	{
@@ -855,14 +855,51 @@ void AWWResourceNode::Tell(UMaterialInstanceDynamic* Skin) const
 
 // The wounds as deep as the blows so far have made them: the first goes in a hand's breadth, and all of a tree's blows in
 // one place leave a fifth of the trunk holding.
+float AWWResourceNode::DepthOf(const FWWCut& Cut, int32 Blows) const
+{
+	const float Size = FMath::Max(float(Mesh->GetComponentScale().X), .01f);
+	const float First = FMath::Min(.4f * Cut.At.A, 9.f / Size), Full = 1.6f * Cut.At.A;
+	return FMath::Min(Full, First + (Full - First) * FMath::Max(Blows - 1, 0) / FMath::Max(Hits - 1, 1));
+}
+
+// Cuts at one height take wood from the same ring: four shallow ones all round weaken a trunk, but by far less than the same
+// blows in one place. A mark well above or below the deepest cut takes nothing from it.
+float AWWResourceNode::Held(int32 More) const
+{
+	const int32 M = Main(), N = 24;
+	int32 All = 0, Wood = 0;
+	for (int32 X = -N; X <= N; X++) for (int32 Y = -N; Y <= N; Y++)
+	{
+		const FVector2f P(float(X) / N, float(Y) / N);
+		if (P.SizeSquared() > 1.f) continue;
+		All++;
+		bool bGone = false;
+		for (int32 I = 0; I < Cuts.Num() && !bGone; I++)
+		{
+			const FWWCut& Cut = Cuts[I];
+			if (FMath::Abs(Cut.At.B - Cuts[M].At.B) * Mesh->GetComponentScale().Z > 45.f) continue;
+			bGone = P.X * Cut.Way.R + P.Y * Cut.Way.G > 1.f - (I == M ? DepthOf(Cut, Cut.Blows + More) : Cut.Way.B) / Cut.At.A;
+		}
+		Wood += !bGone;
+	}
+	return float(Wood) / All;
+}
+
+int32 AWWResourceNode::Left() const
+{
+	// One cut worked four fifths through leaves a seventh of the trunk, and that much does not carry it.
+	int32 More = 0;
+	while (More < Hits && Held(More) > .155f) More++;
+	return More;
+}
+
 void AWWResourceNode::Deepen()
 {
 	const FVector Scale = Mesh->GetComponentScale();
 	const float Size = FMath::Max(float(Scale.X), .01f);
 	for (FWWCut& Cut : Cuts)
 	{
-		const float First = FMath::Min(.4f * Cut.At.A, 9.f / Size), Full = 1.6f * Cut.At.A;
-		Cut.Way.B = FMath::Min(Full, First + (Full - First) * FMath::Max(Cut.Blows - 1, 0) / FMath::Max(Hits - 1, 1));
+		Cut.Way.B = DepthOf(Cut, Cut.Blows);
 		Cut.Way.A = OpenTall(Cut.Way.B * Size) / FMath::Max(float(Scale.Z), .01f);
 		UE_LOG(LogTemp, Verbose, TEXT("GENESIS tree cut on %s: at %.1f, radius %.1f, from %.2f %.2f, %d blows, deep %.1f tall %.1f"), *GetName(), Cut.At.B, Cut.At.A, Cut.Way.R, Cut.Way.G, Cut.Blows, Cut.Way.B, Cut.Way.A);
 	}
@@ -948,9 +985,9 @@ void AWWResourceNode::Wound(const TArray<FVector>& Places, const TArray<int32>& 
 	if (bSpent || Places.IsEmpty() || !Cuts.IsEmpty() || RequiredTool != EWWTool::Axe) return;
 	Blow = Places[0];
 	if (!Open()) return;
-	for (int32 I = 0; I < Places.Num() && I < GCuts && I < Blows.Num(); I++) { NewCut(Places[I]).Blows = Blows[I]; HitsLeft -= Blows[I]; }
-	HitsLeft = FMath::Max(HitsLeft, 1);
+	for (int32 I = 0; I < Places.Num() && I < GCuts && I < Blows.Num(); I++) NewCut(Places[I]).Blows = Blows[I];
 	Deepen();
+	HitsLeft = FMath::Max(Left(), 1);
 }
 
 // The tree is whole again (or is a stump now): its own materials back, the wound forgotten.

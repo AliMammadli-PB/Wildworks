@@ -317,9 +317,14 @@ bool AWWCharacter::Hurt(float Points, FVector Push)
 	if (!HasAuthority()) return false;
 	Health -= Points;
 	SinceHurt = 0.f;
-	if (!Push.IsNearlyZero()) LaunchCharacter(Push, true, true);
-	if (Health > 0.f) return false;
+	if (Health > 0.f)
+	{
+		if (!Push.IsNearlyZero()) LaunchCharacter(Push, true, true);
+		return false;
+	}
 	Health = 100.f;
+	if (Genesis) Genesis->Faint(); // while the player is still where it happened
+	GetCharacterMovement()->PendingLaunchVelocity = FVector::ZeroVector; // a push from the last frame must not throw them about the camp
 	GetCharacterMovement()->StopMovementImmediately();
 	TeleportTo(Camp, GetActorRotation());
 	return true;

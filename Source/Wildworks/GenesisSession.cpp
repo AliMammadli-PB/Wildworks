@@ -316,7 +316,7 @@ void UGenesisSession::RefreshTrail()
 
 void UGenesisSession::AddPickup(FName K,FVector P,int32 N,int32 Key,float Heading)
 {
-  auto* A=Spawn(K,P,Heading,false);
+  auto* A=Spawn(K=="Bag"?FName("Chest"):K,P,Heading,false);
   auto* M=A->GetStaticMeshComponent();
   const FName Skin=K=="Stone"?FName("TrailStone"):K=="Leaf"?FName("TrailLeaf"):K=="Branch"?FName("TrailBranch"):NAME_None;
   UStaticMesh* Detail=Ground||Skin.IsNone()?nullptr:Model(Skin);
@@ -332,7 +332,7 @@ void UGenesisSession::AddPickup(FName K,FVector P,int32 N,int32 Key,float Headin
    A->SetActorLocation(P-A->GetActorQuat().RotateVector(Offset*Scale));
    M->SetCastShadow(true);
   }
-  else A->SetActorScale3D(FVector(K=="Branch"?2.4:1.7));
+  else A->SetActorScale3D(FVector(K=="Bag"?.5:K=="Branch"?2.4:1.7));
 		M->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
 		M->SetCollisionResponseToAllChannels(ECR_Ignore);
 		M->SetCollisionResponseToChannel(ECC_Visibility,ECR_Block);

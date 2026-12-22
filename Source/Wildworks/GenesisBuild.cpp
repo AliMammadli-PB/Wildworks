@@ -432,6 +432,7 @@ void UGenesisSession::Remove()
 		if(S->Links[I].To==U.Id||S->Links[I].From==U.Id)EraseLink(I);
 	}
 	Return(S->Def(U.Kind)->Cost);
+	S->Did(U.Kind,-1); // a goal counts what stands: one trap set three times is one trap
 	if(!UGenesisSave::Valve(U.Kind)){Return(U.Input);Return(U.Output);} // what stood in a tank runs out on the ground
 	for(int32 I=2;I<=U.Mark;I++)Return(UGenesisSave::MarkCost(I));
 	Erase(Bodies[Unit]);Bodies.RemoveAt(Unit);S->Units.RemoveAt(Unit);
@@ -445,6 +446,7 @@ void UGenesisSession::EraseLink(int32 I)
 	if(!S->Links.IsValidIndex(I))return;
 	const auto L=S->Links[I];
 	for(const auto& T:S->Def(L.Kind)->Cost)C->Inventory->Add(T.Item,T.Count);
+	S->Did(L.Kind,-1);
 	for(const auto& Item:L.Load)C->Inventory->Add(Item.Item,1); // a liquid is lost with its pipe
 	for(auto A:{Lines[I].Body,Lines[I].Part,Lines[I].Light})if(A.IsValid())A->Destroy();
 	Lines.RemoveAt(I);S->Links.RemoveAt(I);

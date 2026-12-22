@@ -80,12 +80,22 @@ void UGenesisSession::Perform()
 		const int32 I=Items.IndexOfByPredicate([&](auto& P){return P.Model.IsValid()&&P.Model.Get()==Contact.Get();});
 		if(I<0 || FVector::Dist(Items[I].Model->GetStaticMeshComponent()->Bounds.Origin,C->GetActorLocation())>440)return;
 		const auto P=Items[I];
+		if (P.Kind=="Bag") // what was left where the player fell: all of it, or as much as there is room for
+		{
+			auto* Left=S->Drops.FindByPredicate([&](const FGXUnit& U){return U.Id==-P.Id;});
+			if (!Left) return;
+			Unload(Left->Output);
+			if (!Left->Output.IsEmpty()) return;
+			S->Drops.RemoveAll([&](const FGXUnit& U){return U.Id==-P.Id;});
+			P.Model->Destroy();Items.RemoveAt(I);Pickup=-1;
+			return;
+		}
 		if (!Fits(P.Count)||!C->Inventory->Add(P.Kind,P.Count))return;
-		S->Did(P.Kind,P.Count);
+		if (P.Id>0) S->Did(P.Kind,P.Count); // taking up again what one put down is not gathering
 		if(P.Id>0)S->Collected.Add(P.Id);
 		else S->Drops.RemoveAll([&](const FGXUnit& U){return U.Id==-P.Id;});
 		// Leaves are stripped for fibre on the spot: fibre alone was too rare to make the first rope.
-		const int32 Strands=P.Kind=="Leaf"&&C->Inventory->Add("Fiber",2)?2:0;
+		const int32 Strands=P.Id>0&&P.Kind=="Leaf"&&C->Inventory->Add("Fiber",2)?2:0;
 		Feedback(FString::Printf(TEXT("+%d   %s"),P.Count,*Name(P.Kind))+(Strands?FString::Printf(TEXT("      +%d   %s"),Strands,*Name("Fiber")):FString()));
 		C->Sound(C->PickSounds,.8f);
 		P.Model->Destroy(); Items.RemoveAt(I); Pickup=-1;

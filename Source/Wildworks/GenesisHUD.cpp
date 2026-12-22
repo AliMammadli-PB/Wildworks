@@ -373,7 +373,7 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
 			const auto Kind=Items[Pickup].Kind;
 			H.DrawRect(GXC::Ink,(W/2-58)*K,593*K,116*K,70*K);
    H.Text(WWKeyName(WWKey("Take")),W/2-43,611,GXC::Copper,1.3f);
-   Icon(H,Kind,W/2+20,628,58,K);
+   Icon(H,Kind=="Bag"?FName("Chest"):Kind,W/2+20,628,58,K);
   }
 		else if(Station.IsValid()&&Focus.Get()==Station.Get())Msg=TEXT("E    /    ")+(!bCoreAsk()||S->Milestones.Contains("Genesis")?Name("Station"):!CoreFull()?GX("Nüvəyə hissələri ver","Give parts to the core","Çekirdeğe parça ver")+[&]{FString R;for(const auto& N:CoreNeeds())R+=FString::Printf(TEXT("    %s %d/%d"),*Name(N.Item),WWStacks::Count(S->Core,N.Item),N.Count);return R;}():GX("GENESIS-i işə sal","Start GENESIS","GENESIS'i başlat"));
 		else if(PlaceOf(Focus.Get())>=0)Msg=GX("E    /    Tapılan qeydi dinlə","E    /    Play the note left here","E    /    Bırakılan notu dinle");
@@ -579,6 +579,7 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
    {
     Spots.Add({GX("Naməlum siqnal","Unknown signal","Bilinmeyen sinyal"),S->Places[N].Pos});
    }
+   for(const auto& D:S->Drops)if(D.Kind=="Bag")Spots.Add({GX("Çantan","Your bag","Çantan"),D.Pos});
    if(!Mud.IsEmpty())Spots.Add({GX("Su","Water","Su"),FVector(Mud[0])});
    if(const auto* Brook=AWWStream::Of(C)){double Across;const int32 I=Brook->Near(C->GetActorLocation(),Across);if(I>=0&&Across>900)Spots.Add({GX("Dərə","Stream","Dere"),FVector(Brook->Path[I])});}
    const float Facing=C->GetControlRotation().Yaw,Half=390;

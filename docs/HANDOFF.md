@@ -108,6 +108,11 @@ Bu faylı yeni Claude sessiyasına ver: "docs/HANDOFF.md oxu və davam et".
 - **DLSS**: RTX kartda ilk açılışda «Quality» özü seçilir (`DefaultsVersion` 6). Logda "WW picture: …" plaginin olub-olmadığını yazır.
 - **İşıq** (`WWGameState.cpp`): günəş başın üstünə yox, 60 dərəcəyə qalxır və cənubdan dolanır; yaxın kölgələr, rəng və kontrast yalnız Fir Vale-də. `-wwplain` köhnə işığı verir (müqayisə üçün).
 - **Yemək** (`GenesisWild.cpp`, `Eat`): qızardılmış ət 8 dəqiqə güc verir (`Strong`: alət 18 % cəld, yara iki dəfə tez sağalır); aclıq 45 dəqiqəyə gəlir (əvvəl 33).
+- **Testerin oxuyub tapdıqları** (0.6.0 kodu, d11a2cb), burada düzəlib:
+  - Köçürmə (`PlanFine`, `PricePlan`): yerində dura bilməyən hissə (yataqsız miner, quru yerdə nasos) buraxılır, qalanı qurulur və yalnız onun qiyməti ödənir; baxılan maşın durmalıdır. 40-dan çoxdursa deyilir.
+  - Ağac zərbə sayına görə yox, qalan oduna görə yıxılır (`Held`, `Left`): bir yerə 6 zərbə bəs edir, dövrə boyu paylananda təxminən yarım dəfə çox lazımdır.
+  - Huşunu itirəndə çanta (alətlərdən başqa) yıxıldığın yerdə qalır (`Faint`, `Drops`-da `Bag`), pusula göstərir; maral divardan vurmur; son zərbənin itələməsi düşərgəyə keçmir.
+  - Sökülən şey tapşırıqda sayılmır (`Did(…,-1)`), yerə qoyub götürmək yığmaq sayılmır; köhnə yaddaşdakı «yanacaq» sifarişinin sayı kapsula keçmir (`Orders`).
 - **Kəsik**: oduncağın və qabığın toxuması ilk zərbədən tam ölçüdə saxlanır (`Sharp`).
 - **Əsl səs yazıları** (hamısı CC0): bütöv yazılar `assets/real-sounds` budağında (284 MB, main-ə qoyulmur), kəsim siyahısı `Art/audio/src/real/cuts.json`, `python Tools/real_audio.py` → `Art/audio/real` (66 səs) → `Tools/real_import.py`.
   `chop_import.py` işlədilsə, ondan sonra yenə `real_import.py` işlədilməlidir (eyni adlar). Balta zərbəsi: yaxından yazılmış zərbə + dayanan ağaca vurulan zərbənin alçaq səsi. Maşınların dövrələri köhnə sintez səslərini əvəz edir.

@@ -17,7 +17,7 @@ static bool GXRaised(FName K){return K=="Platform"||K=="Ramp";}
 void UGenesisSession::DropPlan()
 {
 	for (auto& G:Ghosts) if (G.IsValid()) G->Destroy();
-	Ghosts.Reset();PlanUnits.Reset();PlanLinks.Reset();PlanLow.Reset();PlanCost.Reset();
+	Ghosts.Reset();PlanUnits.Reset();PlanLinks.Reset();PlanLow.Reset();PlanCost.Reset();PlanFine.Reset();
 	PlanGood=false;
 }
 void UGenesisSession::CopyAround()
@@ -32,10 +32,10 @@ void UGenesisSession::CopyAround()
 	TArray<int32> Near;
 	for (int32 I=0;I<S->Units.Num();I++) if (Part(S->Units[I])&&FVector::Dist2D(S->Units[I].Pos,From)<GXPlanReach) Near.Add(I);
 	Near.Sort([&](int32 A,int32 B){return FVector::DistSquared(S->Units[A].Pos,From)<FVector::DistSquared(S->Units[B].Pos,From);});
-	if (Near.Num()>GXPlanMost) Near.SetNum(GXPlanMost);
+	const int32 Over=Near.Num()-GXPlanMost;
+	if (Over>0) Near.SetNum(GXPlanMost);
 	const double Floor=Land(From).Z;
 	TSet<int32> In;
-	auto Pay=[&](const TArray<FWWStack>& Cost1){for (const auto& T:Cost1) WWStacks::Add(PlanCost,T.Item,T.Count);};
 	auto* Skin=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Genesis/M_Preview.M_Preview"));
 	for (int32 I:Near)
 	{
@@ -46,8 +46,6 @@ void UGenesisSession::CopyAround()
 		U.Pos=Was.Pos-FVector(From.X,From.Y,Floor);
 		PlanUnits.Add(U);
 		PlanLow.Add(!GXRaised(U.Kind)&&FMath::Abs(Was.Pos.Z-Land(Was.Pos).Z)<40);
-		Pay(S->Def(U.Kind)->Cost);
-		for (int32 M=2;M<=U.Mark;M++) Pay(UGenesisSave::MarkCost(M));
 		auto* Ghost=Spawn(U.Kind,Was.Pos,U.Yaw,false);
 		for (int32 M=0;M<Ghost->GetStaticMeshComponent()->GetNumMaterials();M++) Ghost->GetStaticMeshComponent()->CreateDynamicMaterialInstance(M,Skin);
 		Ghosts.Add(Ghost);
@@ -58,10 +56,26 @@ void UGenesisSession::CopyAround()
 		FGXLink L;
 		L.From=Was.From;L.To=Was.To;L.Kind=Was.Kind;L.Out=Was.Out;L.In=Was.In;
 		PlanLinks.Add(L);
-		Pay(S->Def(L.Kind)->Cost);
 	}
+	PlanFine.Init(true,PlanUnits.Num());
+	PricePlan();
 	PlanTurn=0;PlanNext=0;
 	C->Sound(C->UiSelect,.6f);
+	if (Over>0) {Feedback(FString::Printf(TEXT("%s   %d / %d"),*GX("Ən yaxın hissələr götürüldü:","The nearest parts were taken:","En yakın parçalar alındı:"),GXPlanMost,GXPlanMost+Over));ToastTime=5;}
+}
+// What can stand here, with the links between, and what that costs.
+void UGenesisSession::PricePlan()
+{
+	PlanCost.Reset();
+	auto Pay=[&](const TArray<FWWStack>& Cost1){for (const auto& T:Cost1) WWStacks::Add(PlanCost,T.Item,T.Count);};
+	TSet<int32> In;
+	for (int32 I=0;I<PlanUnits.Num();I++) if (PlanFine[I])
+	{
+		In.Add(PlanUnits[I].Id);
+		Pay(S->Def(PlanUnits[I].Kind)->Cost);
+		for (int32 M=2;M<=PlanUnits[I].Mark;M++) Pay(UGenesisSave::MarkCost(M));
+	}
+	for (const auto& L:PlanLinks) if (In.Contains(L.From)&&In.Contains(L.To)) Pay(S->Def(L.Kind)->Cost);
 }
 bool UGenesisSession::PlanSpot(int32 I,FVector& At) const
 {
@@ -98,12 +112,22 @@ void UGenesisSession::AimPlan()
 	FVector At=C->GetWorld()->LineTraceSingleByChannel(H,Eye,Eye+Way*3000,ECC_WorldStatic,Q)?H.ImpactPoint:Eye+Way*2000;
 	At=FVector(FMath::GridSnap(At.X,50.),FMath::GridSnap(At.Y,50.),0);
 	PlanAt=At;PlanAt.Z=Land(At).Z;
-	PlanGood=PlanAt.Z>-1000000;
+	TArray<FVector> Spots;Spots.SetNum(PlanUnits.Num());
+	for (int32 I=0;I<PlanUnits.Num();I++) PlanFine[I]=PlanSpot(I,Spots[I]);
+	// What stood on a deck that cannot stand here does not stand either.
+	for (bool More=true;More;)
+	{
+		More=false;
+		for (int32 I=0;I<PlanUnits.Num();I++) if (PlanFine[I]&&PlanUnits[I].Parent)
+			if (const int32 Under=PlanUnits.IndexOfByPredicate([&](const FGXUnit& U){return U.Id==PlanUnits[I].Parent;});Under>=0&&!PlanFine[Under]) {PlanFine[I]=false;More=true;}
+	}
+	// A miner off its bed or a pump on dry ground is left out, and the rest is built. The machine that was looked at must stand.
+	PlanGood=PlanAt.Z>-1000000&&PlanFine[0];
+	PricePlan();
 	for (int32 I=0;I<PlanUnits.Num();I++)
 	{
-		FVector Spot;
-		const bool Fine=PlanSpot(I,Spot);
-		PlanGood&=Fine;
+		const FVector Spot=Spots[I];
+		const bool Fine=PlanFine[I];
 		auto* Ghost=Ghosts[I].Get();
 		if (!Ghost) continue;
 		Ghost->SetActorHiddenInGame(Spot.Z<-1000000);
@@ -120,7 +144,7 @@ void UGenesisSession::PlacePlan()
 }
 void UGenesisSession::SetPlan()
 {
-	if (!PlanGood) {Feedback(GX("Qırmızı hissələr burada dura bilmir","The red parts cannot stand there","Kırmızı parçalar orada duramaz"));return;}
+	if (!PlanGood) {Feedback(GX("Baxdığın maşın burada dura bilmir","The machine you copied cannot stand there","Kopyaladığın makine orada duramaz"));return;}
 	FGenesisDef Whole;Whole.Cost=PlanCost;
 	if (!CanMake(Whole,true))
 	{
@@ -133,8 +157,9 @@ void UGenesisSession::SetPlan()
 	TArray<FVector> Spots;Spots.SetNum(PlanUnits.Num());
 	for (int32 I=0;I<PlanUnits.Num();I++) PlanSpot(I,Spots[I]);
 	TMap<int32,int32> New;
-	for (int32 I=0;I<PlanUnits.Num();I++) New.Add(PlanUnits[I].Id,S->NextId+I);
-	for (int32 I=0;I<PlanUnits.Num();I++)
+	int32 Set=0;
+	for (int32 I=0;I<PlanUnits.Num();I++) if (PlanFine[I]) New.Add(PlanUnits[I].Id,S->NextId+Set++);
+	for (int32 I=0;I<PlanUnits.Num();I++) if (PlanFine[I])
 	{
 		const auto& U=PlanUnits[I];
 		AddUnit(U.Kind,Spots[I],FRotator::NormalizeAxis(U.Yaw+PlanTurn),New.FindRef(U.Parent));
@@ -143,7 +168,7 @@ void UGenesisSession::SetPlan()
 		if (U.Kind=="Miner") if (const auto* Bed=DepositAt(Spots[I])) {Made.Ore=Bed->Item;Made.Rich=Bed->Rich;}
 		S->Did(U.Kind);S->Milestones.AddUnique(U.Kind);
 	}
-	for (const auto& Was:PlanLinks)
+	for (const auto& Was:PlanLinks) if (New.Contains(Was.From)&&New.Contains(Was.To))
 	{
 		FGXLink L=Was;
 		L.From=New[Was.From];L.To=New[Was.To];
@@ -153,7 +178,9 @@ void UGenesisSession::SetPlan()
 		S->Did(L.Kind);
 	}
 	C->Sound(C->ForgeSounds,.7f);
-	Feedback(FString::Printf(TEXT("%s   %d"),*GX("Quruldu","Built","Kuruldu"),PlanUnits.Num()));
+	const int32 Off=PlanUnits.Num()-Set;
+	Feedback(FString::Printf(TEXT("%s   %d"),*GX("Quruldu","Built","Kuruldu"),Set)+(Off?FString::Printf(TEXT("      %s   %d"),*GX("Burada dura bilməyən:","Could not stand here:","Burada duramayan:"),Off):FString()));
+	if (Off) ToastTime=5;
 }
 // Part of -gxeratest: the chain that test has just built is copied and set down beside itself.
 void UGenesisSession::PlanTest()
@@ -186,6 +213,11 @@ void UGenesisSession::PlanTest()
 		PlanGood=true;SetPlan();
 		Expect(S->Units.Num()==Had+Parts&&S->Links.Num()==HadLinks+Ties&&Lines.Num()==S->Links.Num()&&Bodies.Num()==S->Units.Num(),TEXT("set down whole, with its links"));
 		Expect(C->Inventory->GetStacks().IsEmpty(),TEXT("and paid for exactly"));
+		// Again with the last part left out, as a miner off its bed is. Nothing asks here whether the place is free.
+		const int32 Now=S->Units.Num();
+		PlanFine.Last()=false;PricePlan();
+		C->Inventory->SetStacks(PlanCost);SetPlan();
+		Expect(S->Units.Num()==Now+Parts-1&&Lines.Num()==S->Links.Num()&&C->Inventory->GetStacks().IsEmpty(),TEXT("a part that cannot stand is left out and not paid for"));
 	}
 	DropPlan();
 	Expect(!Planning()&&Ghosts.IsEmpty(),TEXT("and put away"));

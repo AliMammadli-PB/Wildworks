@@ -142,7 +142,7 @@ def layer(paths, both):
     return c, n, a
 
 
-soil_w = ramp(add(add(mul(chan(n90, 'r'), num(.55)), mul(chan(n23, 'g'), num(.3))), mul(chan(n6, 'b'), num(.15))), .46, .13)   # half of it bare forest floor
+soil_w = ramp(add(add(mul(chan(n90, 'r'), num(.55)), mul(chan(n23, 'g'), num(.3))), mul(chan(n6, 'b'), num(.15))), .53, .13)
 gravel_w = mul(ramp(add(mul(chan(n23, 'b'), num(.6)), mul(chan(n6, 'r'), num(.4))), .58, .1), soil_w)
 mud_w = ramp(add(mul(chan(n400, 'b'), num(.6)), mul(chan(n90, 'b'), num(.4))), .64, .1)
 # The beds a Miner stands on (plains_layout.py) are bare quarry rock with a ragged edge; the hollows, 60 cm and more
@@ -180,7 +180,11 @@ rgb = lambda r, g, b: node(u.MaterialExpressionConstant3Vector, constant=u.Linea
 ore = mul(lerp(rgb(1, 1, 1), rgb(.3, .3, .32), beds['Coal']), lerp(rgb(1, 1, 1), rgb(1.3, .74, .5), beds['IronOre']))   # coal black, iron rust
 wet = lerp(rgb(1, 1, 1), rgb(.5, .45, .39), damp)   # wet earth is darker and browner; under water darker still
 wet = lerp(wet, rgb(.26, .23, .19), puddle)
-assert lib.connect_material_property(mul(mul(mul(mix(0), tint), ore), wet), '', u.MaterialProperty.MP_BASE_COLOR)
+# Seen in play, the soil was desert orange and the grass straw: the scans are of dry ground. A fir wood stands on dark
+# brown humus and moss.
+shade = lerp(rgb(.60, .74, .46), rgb(.40, .47, .50), sat(sub(soil_h, mul(mud_h, num(.6))))) if ED else rgb(1, 1, 1)
+shade = lerp(shade, rgb(1, 1, 1), bed_h)
+assert lib.connect_material_property(mul(mul(mul(mul(mix(0), shade), tint), ore), wet), '', u.MaterialProperty.MP_BASE_COLOR)
 still = lerp(link(mix(1), node(u.MaterialExpressionNormalize), 'VectorInput'), rgb(0, 0, 1), puddle)   # water lies flat
 assert lib.connect_material_property(link(still, node(u.MaterialExpressionNormalize), 'VectorInput'), '', u.MaterialProperty.MP_NORMAL)
 assert lib.connect_material_property(lerp(mul(chan(arm, 'g'), lerp(num(1), num(.5), damp)), num(.06), puddle), '', u.MaterialProperty.MP_ROUGHNESS)

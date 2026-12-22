@@ -103,15 +103,18 @@ if not LIST:
         a.set_actor_scale3d(at.scale3d); a.tags = [TAG, 'Fir']; a.set_folder_path(f'{TAG}/Fir')
         a.static_mesh_component.set_mobility(u.ComponentMobility.STATIC)
         near[(int(x // 600), int(y // 600))].append((x, y)); trunks.append((x, y)); fix.append(a); planted['Fir'] += 1
-    # Around it, out of reach: the same firs as foliage, close enough together that the horizon is trees.
+    # Around it, out of reach: the same firs as foliage, so that wherever the land shows there is a wood on it. Close by the
+    # trees stand near enough to hide the plain; further off they thin out, up to 450 m.
     out = collections.defaultdict(list)
-    for _ in range(9000):
-        if sum(map(len, out.values())) >= 620: break
-        x, y = CX + rnd.uniform(-1, 1) * (HALF + 7000), CY + rnd.uniform(-1, 1) * (HALF + 7000)
-        if inside(x, y, 100) or not room(x, y, 430): continue
-        i = rnd.randrange(3); at = upright(firs[i], x, y, scale_of(firs[i]), 22)
-        if at: out[i].append(at); near[(int(x // 600), int(y // 600))].append((x, y))
-    for i, l in out.items(): IFA.add_instances(world, kind(f'FarFir{i}', firs[i], 60000), l); planted['FarFir'] += len(l)
+    for reach, most, apart in ((7000, 620, 430), (38000, 2400, 620)):
+        made = tries = 0
+        while made < most and tries < most * 12:
+            tries += 1
+            x, y = CX + rnd.uniform(-1, 1) * (HALF + reach), CY + rnd.uniform(-1, 1) * (HALF + reach)
+            if inside(x, y, 100) or not room(x, y, apart) or reach > 7000 and (inside(x, y, 6500) or thick(x / 3, y / 3) < .3): continue
+            i = rnd.randrange(3); at = upright(firs[i], x, y, scale_of(firs[i]), 22)
+            if at: out[i].append(at); near[(int(x // 600), int(y // 600))].append((x, y)); made += 1
+    for i, l in out.items(): IFA.add_instances(world, kind(f'FarFir{i}', firs[i], 120000), l); planted['FarFir'] += len(l)
     # Undergrowth, thickest under the trees and round the mud.
     reg = u.AssetRegistryHelpers.get_asset_registry()
     meshes = lambda *f: [d.get_asset() for n in f for d in reg.get_assets_by_path(f'/Game/Props/{n}', recursive=True) if str(d.asset_class_path.asset_name) == 'StaticMesh']

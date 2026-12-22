@@ -72,7 +72,9 @@ assert lib.connect_material_expressions(age, '', swell, 'Age') and lib.connect_m
 assert lib.connect_material_expressions(node(d, u.MaterialExpressionPixelNormalWS, -1000, 350), '', thin, 'N')
 assert lib.connect_material_expressions(node(d, u.MaterialExpressionCameraVectorWS, -1000, 500), '', thin, 'V')
 assert lib.connect_material_expressions(age, '', thin, 'Age') and lib.connect_material_expressions(life, '', thin, 'L') and lib.connect_material_expressions(color, 'A', thin, 'A')
-assert lib.connect_material_property(color, '', u.MaterialProperty.MP_BASE_COLOR) and lib.connect_material_property(thin, '', u.MaterialProperty.MP_OPACITY)
+soft = node(d, u.MaterialExpressionDepthFade, -300, 400, fade_distance_default=45.0)   # no hard line where it meets a trunk or the ground
+assert lib.connect_material_expressions(thin, '', soft, 'Opacity')
+assert lib.connect_material_property(color, '', u.MaterialProperty.MP_BASE_COLOR) and lib.connect_material_property(soft, '', u.MaterialProperty.MP_OPACITY)
 assert lib.connect_material_property(swell, '', u.MaterialProperty.MP_WORLD_POSITION_OFFSET)
 rough1 = node(d, u.MaterialExpressionConstant, -600, 700, r=1.0)
 assert lib.connect_material_property(rough1, '', u.MaterialProperty.MP_ROUGHNESS)

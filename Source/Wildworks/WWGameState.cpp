@@ -76,9 +76,16 @@ void AWWGameState::Tick(float Dt)
 		// The moon takes over while the sun is still four degrees up and keeps between 35 degrees and overhead. Both used to
 		// fade to nothing at the horizon: at six in the evening the screen was black for minutes.
 		const bool bDay = Height >= 4.f && Height <= 176.f;
-		const float Up = FMath::Sin(FMath::DegreesToRadians(Height)); // 0 at the horizon, 1 overhead
 		const float Moon = 35.f + 110.f * FMath::Fmod(Height + 184.f, 360.f) / 188.f;
-		It->SetActorRotation(FRotator(bDay ? -Height : -Moon, 40.f, 0.f));
+		// Britain is no place for a sun overhead: it climbs to 60 degrees and goes round by the south. At noon the light still
+		// comes in between the trunks with long shadows, where a sun in the zenith lit nothing but the tops.
+		static const bool bPlain = FParse::Param(FCommandLine::Get(), TEXT("wwplain")); // dev: the light as it was up to 0.6.0, to compare
+		const float Turn = FMath::DegreesToRadians(Height), Lean = FMath::DegreesToRadians(bPlain ? 0.f : 30.f);
+		const FVector Rise = FRotator(0.f, 220.f, 0.f).Vector(), South = FRotator(0.f, 310.f, 0.f).Vector();
+		const FVector Sun = Rise * FMath::Cos(Turn) + (FVector::UpVector * FMath::Cos(Lean) + South * FMath::Sin(Lean)) * FMath::Sin(Turn);
+		const float Up = float(Sun.Z); // 0 at the horizon, 1 overhead
+		It->SetActorRotation(bDay ? (-Sun).Rotation() : FRotator(-Moon, 40.f, 0.f));
+		if (!bPlain && L->ContactShadowLength == 0.f) { L->ContactShadowLength = .018f; L->LightSourceAngle = .54f; L->MarkRenderStateDirty(); } // a blade of grass and a twig meet their shadow; the sun's own half degree softens the far ones
 		L->SetIntensity(bDay ? 7.f * FMath::Clamp(Up * 5.f, 0.f, 1.f) : 0.35f);
 		L->SetLightColor(bDay ? FLinearColor(1.f, FMath::Lerp(0.62f, 0.96f, Up), FMath::Lerp(0.38f, 0.9f, Up)) : FLinearColor(0.55f, 0.68f, 1.f));
 		// The eye may open only so far (EV100). Without a limit it makes noon of moonlight, and a fire burns out to white.
@@ -91,6 +98,18 @@ void AWWGameState::Tick(float Dt)
 			auto& View = Player->Camera->PostProcessSettings;
 			View.bOverride_AutoExposureMinBrightness = true;
 			View.AutoExposureMinBrightness = Darkest;
+			if (!bPlain && GetWorld()->GetMapName().EndsWith(TEXT("FirVale")))
+			{
+				// A photograph of a wood: greens a little greyer than the engine paints them, deep shadow under the crowns, and
+				// neither the sky's holes nor the black under a fern lose their drawing (local exposure).
+				View.bOverride_ColorSaturation = View.bOverride_ColorContrast = View.bOverride_LocalExposureHighlightContrastScale = View.bOverride_LocalExposureShadowContrastScale = true;
+				View.ColorSaturation = FVector4(1.f, 1.f, 1.f, .92f);
+				View.ColorContrast = FVector4(1.f, 1.f, 1.f, 1.06f);
+				View.LocalExposureHighlightContrastScale = .8f;
+				View.LocalExposureShadowContrastScale = .85f;
+				View.bOverride_VignetteIntensity = View.bOverride_SceneFringeIntensity = true;
+				View.VignetteIntensity = .25f; View.SceneFringeIntensity = 0.f;
+			}
 		}
 		else SunHeight = -10000.f; // no eye yet: again next frame
 		break;

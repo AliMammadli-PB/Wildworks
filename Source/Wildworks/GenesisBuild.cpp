@@ -12,12 +12,7 @@
 #include "Materials/MaterialInstanceDynamic.h"
 
 static bool WallPiece(FName K){return K=="Wall"||K=="Door"||K=="Window";}
-static bool Deck(FName K){return K=="Floor"||K=="Base"||K=="Roof";}
-static FVector Port(const FGXUnit& U,bool Wire,bool Output)
-{
-	if (Wire) return U.Pos+FVector(0,0,U.Kind=="Pole"?252:92);
-	return U.Pos+FRotator(0,U.Yaw,0).RotateVector(FVector(Output?58:-58,0,47));
-}
+static bool Deck(FName K){return K=="Floor"||K=="Base"||K=="Roof"||K=="Platform";}
 void UGenesisSession::AddUnit(FName K,FVector Where,float Heading,int32 Parent)
 {
 	auto& U=S->Units.AddDefaulted_GetRef();
@@ -30,82 +25,44 @@ void UGenesisSession::SpawnUnit(const FGXUnit& U)
 	auto& V=Bodies.AddDefaulted_GetRef();
 	V.Body=Spawn(U.Kind,U.Pos,U.Yaw);
 	Furnish(U,V);
-	if (S->Def(U.Kind)->Power!=0&&U.Kind!="Lamp")
+	const FRotator Face(0,U.Yaw,0);
+	const bool Plugged=S->Def(U.Kind)->Power!=0||U.Kind=="Battery";
+	if (Plugged&&U.Kind!="Lamp")
 	{
-		V.Part=Spawn("Gear",U.Pos+FVector(0,0,90),0,false);
-		V.Part->SetActorScale3D(FVector(2.8));
-		V.Part->SetActorLocation(U.Pos+FRotator(0,U.Yaw,0).RotateVector(FVector(0,-65,51)));
-		V.Part->SetActorRotation(FRotator(0,U.Yaw,90));
-		V.Light=Spawn("Cube",U.Pos+FRotator(0,U.Yaw,0).RotateVector(FVector(0,-65,81)),U.Yaw,false);
-		V.Light->SetActorScale3D({.48,.06,.08});
-		Color(V.Light->GetStaticMeshComponent(),FLinearColor::Red);
+		// The socket its wire goes into, and a lamp above it: green while it works.
+		V.Light=Spawn("Plug",Socket(U),U.Yaw+90,false);
+		Color(V.Light->GetStaticMeshComponent(),FLinearColor::Red,V.Light->GetStaticMeshComponent()->GetNumMaterials()-1);
 	}
-	if (U.Kind=="Door")
-	{
-		for (int Sign:{-1,1})
-		{
-			auto* Frame=Spawn("Cube",U.Pos+FRotator(0,U.Yaw,0).RotateVector({0.,85.*Sign+22.5*Sign,150}),U.Yaw);
-			Frame->SetActorScale3D({.13,.85,3});
-			Color(Frame->GetStaticMeshComponent(),FLinearColor(.18,.082,.03));
-			(Sign<0?V.Part:V.Light)=Frame;
-		}
-	}
+	if (U.Kind=="Platform") Prop(U,V);
+	// The part that moves (GenesisBelt.cpp, Ride).
+	if (U.Kind=="Windmill") V.Part=Spawn("Rotor",U.Pos+Face.RotateVector(FVector(62,0,742)),U.Yaw,false);
+	if (U.Kind=="Miner") V.Part=Spawn("Drill",U.Pos+FVector(0,0,120),U.Yaw,false);
+	if (U.Kind=="OilRig") V.Part=Spawn("Beam",U.Pos+FVector(0,0,252),U.Yaw,false);
+	if (V.Part.IsValid()) V.Part->GetStaticMeshComponent()->SetCastShadow(true);
+	if (U.Kind=="Door") V.Part=Spawn("DoorFrame",U.Pos,U.Yaw); // stays while the leaf swings
 }
 void UGenesisSession::AddLink(int32 From,int32 To,FName Kind)
 {
 	auto& L=S->Links.AddDefaulted_GetRef();
 	L.From=From;L.To=To;L.Kind=Kind;
 	S->Connect();
+	if (Kind!="Wire") {L.Out=-1;L.In=-1;L.Out=FMath::Max(0,FreeGate(S->Units[L.A],true));L.In=FMath::Max(0,FreeGate(S->Units[L.B],false,Kind=="Pipe"));}
 	SpawnLink(L);
-}
-void UGenesisSession::SpawnLink(FGXLink& L)
-{
-	auto& V=Lines.AddDefaulted_GetRef();
-	const bool Wire=L.Kind=="Wire", Pipe=L.Kind=="Pipe";
-	const FVector A=Port(S->Units[L.A],Wire,true),B=Port(S->Units[L.B],Wire,false);
-	const FVector D=B-A;
-	L.Length=D.Size();
-	V.Body=Spawn("Cube",(A+B)*.5,0,false);
-	V.Body->SetActorRotation(D.Rotation());
-	V.Body->SetActorScale3D(FVector(D.Size()/100.,Wire?.026:Pipe?.12:.43,Wire?.026:Pipe?.12:.07));
-	Color(V.Body->GetStaticMeshComponent(),Wire?FLinearColor(.75,.29,.036):Pipe?FLinearColor(.04,.24,.3):FLinearColor(.045,.055,.058));
-	if (!Wire)
-	{
-		V.Part=Spawn("Cube",A,0,false);
-		V.Part->SetActorHiddenInGame(true);
-		V.Light=Spawn("Cube",(A+B)*.5-FVector(0,0,6),0,false);
-		V.Light->SetActorRotation(D.Rotation());
-		V.Light->SetActorScale3D({D.Size()/100.,Pipe?.09:.46,.04});
-		Color(V.Light->GetStaticMeshComponent(),FLinearColor(.78,.32,.035));
-	}
 }
 void UGenesisSession::UpdateVisuals()
 {
 	for(int32 I:S->Machines)
 	{
 		const auto& U=S->Units[I];auto& V=Bodies[I];
-		if(!V.Part.IsValid())continue;
-		if (U.Live) V.Part->AddActorLocalRotation(FRotator(0,12,0));
-		if (auto* M=Cast<UMaterialInstanceDynamic>(V.Light->GetStaticMeshComponent()->GetMaterial(0)))
-			M->SetVectorParameterValue("Color",U.Live?FLinearColor(.03,2,.45):FLinearColor(1,.065,.025));
-	}
-	for(int32 I=0;I<Lines.Num();++I)
-	{
-		auto& V=Lines[I];const auto& L=S->Links[I];
-		if(!V.Part.IsValid())continue;
-		auto* Part=V.Part.Get();
-		Part->SetActorHiddenInGame(L.Cargo.IsNone());
-		if (L.Cargo.IsNone()) continue;
-		Part->GetStaticMeshComponent()->SetStaticMesh(Model(L.Cargo));
-		Part->SetActorLocation(FMath::Lerp(Port(S->Units[L.A],false,true),Port(S->Units[L.B],false,false),L.Travel)+FVector(0,0,5));
+		if(!V.Light.IsValid()||U.Kind=="Lamp")continue;
+		if (auto* M=Cast<UMaterialInstanceDynamic>(V.Light->GetStaticMeshComponent()->GetMaterial(V.Light->GetStaticMeshComponent()->GetNumMaterials()-1)))
+			M->SetVectorParameterValue("Color",U.Live?FLinearColor(.03,2,.45):U.Tripped?FLinearColor(2,.065,.025):FLinearColor(.35,.03,.01));
 	}
 }
 bool UGenesisSession::CanMake(const FGenesisDef& D,bool Charge)
 {
 	const FName R=D.Requires;
-	if (R=="Station"&&!S->Recording) return false;
-	if (R=="Plate"&&!S->Milestones.Contains("Automatic")) return false;
-	if (R=="CoalGen"&&!S->Milestones.Contains("CoalGen")) return false;
+	if (D.Era>S->Era) return false;
 	if ((R=="Bench"||R=="Kiln")&&!S->Units.ContainsByPredicate([&](const FGXUnit& U){return U.Kind==R && FVector::Dist(U.Pos,C->GetActorLocation())<440;})) return false;
 	if ((D.Item=="Pick"||D.Item=="Axe"||D.Item=="Lantern")&&C->Inventory->CountOf(D.Item)) return false;
 	for (auto T:D.Cost) if(C->Inventory->CountOf(T.Item)<T.Count)return false;
@@ -278,6 +235,7 @@ void UGenesisSession::LookAt()
 	if(!C->bBuild&&Pickup<0&&Unit<0&&!Cast<AWWResourceNode>(Focus.Get())&&Focus.Get()!=Station.Get())FindLink(P,D,Hit?H.Distance+20:350);
 	Valid=false; Support=0;
 	if (!Preview.IsValid())return;
+	if (Building=="Platform"||Building=="Ramp"){AimDeck(Hit,H);return;}
 	Preview->SetActorHiddenInGame(!Hit);
 	if (!Hit)return;
 	const auto K=Building;
@@ -286,7 +244,18 @@ void UGenesisSession::LookAt()
 	const bool Floor=T && Deck(T->Kind);
 	Placement=Aim;
 	Valid=(Flat||Floor)&&H.ImpactNormal.Z>.86;
-	if (K=="Base")
+	if (K=="Socket")
+	{
+		// On a wall, on the side the player stands on.
+		Valid=T&&(T->Kind=="Wall"||T->Kind=="Window")&&FMath::Abs(H.ImpactNormal.Z)<.3;
+		if (Valid) {Support=T->Id;Yaw=H.ImpactNormal.Rotation().Yaw;}
+	}
+	else if (K=="Base"&&T&&T->Kind=="Platform")
+	{
+		Placement=FVector(FMath::GridSnap(Aim.X,50.),FMath::GridSnap(Aim.Y,50.),T->Pos.Z+30); // a house on a deck
+		Support=T->Id;
+	}
+	else if (K=="Base")
 	{
 		Placement.X=FMath::GridSnap(Aim.X,300.);
 		Placement.Y=FMath::GridSnap(Aim.Y,300.);
@@ -305,8 +274,8 @@ void UGenesisSession::LookAt()
 	}
 	else if (WallPiece(K)||K=="Stairs")
 	{
-		Valid=Floor;
-		if (Floor)
+		Valid=Floor&&T->Kind!="Platform"; // walls stand on the house's own floor
+		if (Valid)
 		{
 			Support=T->Id;
 			const FVector Side=FRotator(0,Yaw,0).Vector();
@@ -333,6 +302,7 @@ void UGenesisSession::LookAt()
 		if(Floor) Support=T->Id;
 		if(K=="Pump")Valid=Flat&&(Ground?Placement.Z<-120:Wetland(Placement)&&Level(Placement,Yaw,K,26));
 		else if (Flat) Valid&=Level(Placement,Yaw,K,K=="OilRig"?20:13);
+		if (K=="Miner"||K=="OilRig"||K=="Pump") Valid&=Flat; // these reach into the ground: a deck is in the way
 		if (K=="Miner")
 		{
 			const auto* Bed=DepositAt(Placement);
@@ -361,10 +331,9 @@ void UGenesisSession::LookAt()
 	if (Ground)Check.AddIgnoredActor(Ground->GetOwner());
 	else if (H.GetActor())Check.AddIgnoredActor(H.GetActor()); // the piece of ground it stands on
 	if (Support && T) Check.AddIgnoredActor(Bodies[Unit].Body.Get());
-	Valid&=!C->GetWorld()->OverlapBlockingTestByChannel(K=="Base"?Placement-FVector(0,0,5):Centre,R,ECC_Pawn,FCollisionShape::MakeBox(Half),Check);
+	Valid&=!Blocked(K=="Base"?Placement-FVector(0,0,5):Centre,R,Half,Check);
 	Valid&=FVector::Dist(Placement,P)<1250 && CanMake(*S->Def(K));
-	if (auto* M=Cast<UMaterialInstanceDynamic>(Preview->GetStaticMeshComponent()->GetMaterial(0)))
-		M->SetVectorParameterValue("Color",Valid?FLinearColor(.02,.94,.59):FLinearColor(1,.04,.01));
+	ShowValid();
 }
 void UGenesisSession::Place()
 {
@@ -376,27 +345,53 @@ void UGenesisSession::Place()
 		auto* U=Target();
 		if(!U)return;
 		const bool Power=Building=="Wire";
-		if (S->Def(U->Kind)->Power==0 && !(Power?U->Kind=="Pole":U->Kind=="Chest"))return;
+		if (Power?S->Def(U->Kind)->Power==0&&!UGenesisSave::Grid(U->Kind):S->Def(U->Kind)->Power==0&&U->Kind!="Chest")return;
+		if (Power&&S->Wires(U->Id)>=UGenesisSave::Sockets(U->Kind))
+		{
+			Feedback(Name(U->Kind)+FString::Printf(TEXT("   %d / %d   "),S->Wires(U->Id),UGenesisSave::Sockets(U->Kind))+Tr(TEXT("Boş yuva yoxdur. Dirək qoy"),TEXT("No free socket. Add a pole"),TEXT("Boş priz yok. Direk koy")));
+			return;
+		}
 		if(!StartId){StartId=U->Id;return;}
 		if(!S->Index.Contains(StartId)){StartId=0;return;}
 		const auto& Source=S->Units[S->Index[StartId]];
-		if (StartId==U->Id || FVector::Dist(Source.Pos,U->Pos)>1800 ||
-			S->Links.ContainsByPredicate([&](const FGXLink& L){return L.Kind==Building && ((L.From==StartId&&L.To==U->Id)||(Power&&L.To==StartId&&L.From==U->Id));}))return;
+		const double Reach=!Power?2500:Source.Kind=="Tower"&&U->Kind=="Tower"?10000:3000;
+		if (StartId==U->Id || S->Links.ContainsByPredicate([&](const FGXLink& L){return L.Kind==Building && ((L.From==StartId&&L.To==U->Id)||(Power&&L.To==StartId&&L.From==U->Id));}))return;
+		if (FVector::Dist(Source.Pos,U->Pos)>Reach)
+		{
+			Feedback(Tr(TEXT("Çox uzaqdır"),TEXT("Too far"),TEXT("Çok uzak"))+FString::Printf(TEXT("   %.0f / %.0f m"),FVector::Dist(Source.Pos,U->Pos)/100,Reach/100));
+			return;
+		}
 		if(!Power)
 		{
-			const FName Kind=Source.Kind;
-			const FName Product=Kind=="Miner"?Source.Mined():Kind=="Smelter"?FName("Ingot"):Kind=="Press"?FName("Plate"):Kind=="Pump"?FName("Water"):Kind=="OilRig"?FName("Oil"):Kind=="Refinery"?FName("Fuel"):NAME_None;
-			const bool Liquid=Product=="Water"||Product=="Oil"||Product=="Fuel";
-			if ((Building=="Pipe")!=Liquid || (Product.IsNone()?(Kind!="Splitter"&&Kind!="Merger"):!S->Accepts(*U,Product)))return;
-			if (Kind!="Splitter" && !S->Routes[S->Index[StartId]].IsEmpty())return;
+			const FName Kind=Source.Kind,Product=S->Product(Source);
+			const bool Relay=Kind=="Splitter"||Kind=="Merger"||Kind=="Chest";
+			if (!Relay&&(Building=="Pipe")!=UGenesisSave::Liquid(Product))
+			{
+				Feedback(Building=="Pipe"?Tr(TEXT("Boru yalnız maye aparır"),TEXT("A pipe carries only liquids"),TEXT("Boru yalnızca sıvı taşır")):Tr(TEXT("Maye üçün boru lazımdır"),TEXT("Liquids need a pipe"),TEXT("Sıvı için boru gerekir")));
+				return;
+			}
+			if (Relay&&Building=="Pipe"&&Kind!="Chest")return;
+			if (!Relay&&!S->Accepts(*U,Product)&&!S->Adopt(*U,Product))
+			{
+				Feedback(Name(U->Kind)+Tr(TEXT("   bunu qəbul etmir: "),TEXT("   does not take: "),TEXT("   bunu almıyor: "))+Name(Product));
+				return;
+			}
+			if (FreeGate(Source,true)<0||FreeGate(*U,false,Building=="Pipe")<0)
+			{
+				Feedback(Tr(TEXT("Boş çıxış və ya giriş yoxdur. Bölücü və ya birləşdirici qoy"),TEXT("No free port. Add a splitter or a merger"),TEXT("Boş giriş veya çıkış yok. Ayırıcı veya birleştirici koy")));
+				return;
+			}
 		}
 		if (!CanMake(D,true))return;
 		AddLink(StartId,U->Id,Building);
 		StartId=0;
+		S->Did(Building);
+		C->Sound(C->UiSelect,.5f);
 	}
 	else if (Valid&&CanMake(D,true))
 	{
-		AddUnit(Building,Placement,Yaw,Support);
+		AddUnit(Building,Placement,Building=="Platform"||Building=="Ramp"?DeckYaw:Yaw,Support);
+		S->Did(Building);
 		if(Building=="Miner")if(auto* Bed=DepositAt(Placement))S->Units.Last().Ore=Bed->Item;
 		S->Milestones.AddUnique(Building);
 		Action=ActionLength=.42f;Pending="Build";
@@ -433,7 +428,7 @@ void UGenesisSession::EraseLink(int32 I)
 	if(!S->Links.IsValidIndex(I))return;
 	const auto L=S->Links[I];
 	for(const auto& T:S->Def(L.Kind)->Cost)C->Inventory->Add(T.Item,T.Count);
-	if(!L.Cargo.IsNone())C->Inventory->Add(L.Cargo,1);
+	for(const auto& Item:L.Load)C->Inventory->Add(Item.Item,1);
 	for(auto A:{Lines[I].Body,Lines[I].Part,Lines[I].Light})if(A.IsValid())A->Destroy();
 	Lines.RemoveAt(I);S->Links.RemoveAt(I);
 	S->Connect();
@@ -446,10 +441,12 @@ void UGenesisSession::FindLink(FVector Eye,FVector Way,float Far)
 	{
 		const auto& L=S->Links[I];
 		const bool Wire=L.Kind=="Wire";
-		FVector On,At;
-		FMath::SegmentDistToSegmentSafe(Eye,Eye+Way*Far,Port(S->Units[L.A],Wire,true),Port(S->Units[L.B],Wire,false),On,At);
-		const double D=FVector::Dist(On,At);
-		if(D<(L.Kind=="Belt"?26:14)&&D<Near){Near=D;Link=I;}
+		double D=1e9;
+		auto Pass=[&](FVector P,FVector Q){FVector On,At;FMath::SegmentDistToSegmentSafe(Eye,Eye+Way*Far,P,Q,On,At);D=FMath::Min(D,FVector::Dist(On,At));};
+		const auto& Path=Lines[I].Path;
+		if(Wire)Pass(Socket(S->Units[L.A]),Socket(S->Units[L.B]));
+		else for(int32 J=1;J<Path.Num();J++)Pass(Path[J-1],Path[J]);
+		if(D<(L.Kind=="Belt"?32:18)&&D<Near){Near=D;Link=I;}
 	}
 }
 // Do the four corners of a thing's footprint meet the ground at one height, give or take Slack?

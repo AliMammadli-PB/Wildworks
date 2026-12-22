@@ -32,7 +32,7 @@ code.set_editor_property('output_type', u.CustomMaterialOutputType.CMOT_FLOAT3)
 code.set_editor_property('code', 'float h=saturate(P.z/46); float3 c=lerp(float3(1,.42,.09),float3(1,.10,.008),h); return c*pow(saturate(1-F),1.6)*(1-.65*h)*Power;')
 move = lib.create_material_expression(m, u.MaterialExpressionCustom, -500, 400)
 move.set_editor_property('output_type', u.CustomMaterialOutputType.CMOT_FLOAT3)
-move.set_editor_property('code', 'float h=saturate(P.z/46); return float3(sin(T*9-P.z*.16+P.x),cos(T*7.3-P.z*.13+P.y),.8*sin(T*13+P.x*.4))*h*h*5;')
+move.set_editor_property('code', 'float h=saturate(P.z/46); return float3(sin(T*9-P.z*.16),cos(T*7.3-P.z*.13),.5*sin(T*13))*h*h*5;')
 def pin(name):
     i = u.CustomInput(); i.set_editor_property('input_name', name); return i
 code.set_editor_property('inputs', [pin('P'), pin('F'), pin('Power')])

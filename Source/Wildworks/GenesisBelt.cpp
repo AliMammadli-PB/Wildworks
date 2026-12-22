@@ -1,0 +1,300 @@
+// What runs between machines, and the decks they stand on: belts and pipes that bend from port to port and climb by a lift,
+// wires that hang, the things that ride, and raised platforms with their columns. The rules of it are in GenesisWorld.cpp.
+#include "GenesisSession.h"
+#include "WWCharacter.h"
+#include "Camera/CameraComponent.h"
+#include "Components/SplineMeshComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "Engine/OverlapResult.h"
+#include "Engine/StaticMesh.h"
+#include "Engine/StaticMeshActor.h"
+#include "Materials/MaterialInstanceDynamic.h"
+
+static constexpr double GXCell=800, GXSlab=50, GXRise=400; // a platform's side and thickness, and how high a ramp climbs
+static bool GXDeck(FName K){return K=="Platform"||K=="Ramp";}
+
+// ---- ports
+FVector UGenesisSession::Socket(const FGXUnit& U) const
+{
+	const double Z=U.Kind=="Pole"?252:U.Kind=="Tower"?905:U.Kind=="Socket"?0:U.Kind=="Switch"?118:112;
+	const double Y=UGenesisSave::Grid(U.Kind)&&U.Kind!="Battery"?0:67; // poles hold a wire at the top; a machine has its socket on its left side
+	return U.Pos+FRotator(0,U.Yaw,0).RotateVector(FVector(U.Kind=="Socket"?7:0,Y,Z));
+}
+// Where a belt or pipe leaves (Out) or enters U, and Way: the direction things move there. A splitter gives to three
+// sides, a merger takes from three; a machine that takes several parts takes them side by side.
+FVector UGenesisSession::Gate(const FGXUnit& U,bool Out,int32 N,FVector& Way) const
+{
+	const FRotator R(0,U.Yaw,0);
+	FVector At(Out?68:-68,0,62), Dir(1,0,0);
+	if (N>0)
+	{
+		const double Side=N==1?1:-1;
+		if (Out||U.Kind=="Merger"){At=FVector(0,Side*68,62);Dir=FVector(0,Out?Side:-Side,0);}
+		else At.Y=Side*64;
+	}
+	if (U.Kind=="FuelGen"&&!Out) At.Y=44; // its filler pipe
+	Way=R.RotateVector(Dir);
+	return U.Pos+R.RotateVector(At);
+}
+int32 UGenesisSession::FreeGate(const FGXUnit& U,bool Out,bool Pipe) const
+{
+	const bool Wide=Out?U.Kind=="Splitter":U.Kind=="Merger"||U.Kind=="Smelter"||U.Kind=="Assembler"||U.Kind=="Chest";
+	const bool Boiler=U.Kind=="CoalGen"&&!Out; // coal by the hatch, water by the pipe beside it
+	const int32 First=Boiler&&Pipe?1:0;
+	for (int32 I=First;I<(Wide?3:First+1);I++)
+		if (!S->Links.ContainsByPredicate([&](const FGXLink& L){return L.Kind!="Wire"&&(Out?L.From==U.Id&&L.Out==I:L.To==U.Id&&L.In==I);})) return I;
+	return -1;
+}
+// ---- the way between two ports
+namespace
+{
+	struct FSpan{FVector P0,T0,P1,T1;bool Lift=false;};
+	double Bend(const FSpan& G){return FMath::Clamp(FVector::Dist(G.P0,G.P1),60.,520.);}
+	FVector On(const FSpan& G,double T){const double B=Bend(G);return FMath::CubicInterp(G.P0,G.T0*B,G.P1,G.T1*B,T);}
+	FVector Along(const FSpan& G,double T){const double B=Bend(G);return FMath::CubicInterpDerivative(G.P0,G.T0*B,G.P1,G.T1*B,T);}
+	TArray<FSpan,TInlineAllocator<3>> Spans(FVector A,FVector WayA,FVector B,FVector WayB)
+	{
+		TArray<FSpan,TInlineAllocator<3>> Out;
+		const double Up=B.Z-A.Z, Flat=FVector::Dist2D(A,B);
+		if (FMath::Abs(Up)<=FMath::Max(25.,Flat*.45)) {Out.Add({A,WayA,B,WayB});return Out;} // what a belt can climb by itself
+		// Too steep: level to the foot of a lift in front of the far port, straight up or down, then in.
+		const FVector Top=B-WayB*75, Foot(Top.X,Top.Y,A.Z);
+		Out.Add({A,WayA,Foot,WayB});
+		Out.Add({Foot,FVector(0,0,FMath::Sign(Up)),Top,FVector(0,0,FMath::Sign(Up)),true});
+		Out.Add({Top,WayB,B,WayB});
+		return Out;
+	}
+}
+static UStaticMeshComponent* GXPiece(AActor* A,UStaticMesh* Mesh,const FTransform& At,bool Shadow=true)
+{
+	auto* M=NewObject<UStaticMeshComponent>(A);
+	M->SetMobility(EComponentMobility::Movable);
+	M->SetStaticMesh(Mesh);
+	M->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	M->SetGenerateOverlapEvents(false);
+	M->SetCastShadow(Shadow);
+	M->SetupAttachment(A->GetRootComponent());
+	M->SetWorldTransform(At);
+	M->RegisterComponent();
+	return M;
+}
+static void GXBend(AActor* A,UStaticMesh* Mesh,FVector P0,FVector T0,FVector P1,FVector T1,double Wide=1)
+{
+	auto* M=NewObject<USplineMeshComponent>(A);
+	M->SetMobility(EComponentMobility::Movable);
+	M->SetStaticMesh(Mesh);
+	M->SetForwardAxis(ESplineMeshAxis::X,false);
+	M->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	M->SetGenerateOverlapEvents(false);
+	M->SetupAttachment(A->GetRootComponent());
+	M->SetStartScale(FVector2D(Wide),false);M->SetEndScale(FVector2D(Wide),false);
+	const FVector O=A->GetActorLocation();
+	M->SetStartAndEnd(P0-O,T0,P1-O,T1,true);
+	M->RegisterComponent();
+}
+// Down to what a leg can stand on: the ground or a deck, not a machine it happens to pass over.
+double UGenesisSession::Under(FVector P) const
+{
+	FHitResult H;
+	FCollisionQueryParams Q;Q.bTraceComplex=true;Q.AddIgnoredActor(C);
+	for (int32 I=0;I<Bodies.Num()&&I<S->Units.Num();I++)
+		if (const FName K=S->Units[I].Kind;!GXDeck(K)&&K!="Base"&&K!="Floor")
+			for (const auto& A:{Bodies[I].Body,Bodies[I].Part,Bodies[I].Light}) if (A.IsValid()) Q.AddIgnoredActor(A.Get());
+	return C->GetWorld()->LineTraceSingleByChannel(H,P,P-FVector(0,0,8000),ECC_WorldStatic,Q)?H.Distance:-1;
+}
+void UGenesisSession::SpawnLink(FGXLink& L)
+{
+	auto& V=Lines.AddDefaulted_GetRef();
+	const auto &U=S->Units[L.A],&W=S->Units[L.B];
+	auto* A=C->GetWorld()->SpawnActor<AStaticMeshActor>(U.Pos,FRotator::ZeroRotator);
+	A->GetStaticMeshComponent()->SetMobility(EComponentMobility::Movable);
+	A->GetStaticMeshComponent()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	V.Body=A;
+	if (L.Kind=="Wire")
+	{
+		// It hangs: the longer the span, the deeper, but never into the ground a pole keeps it from.
+		const FVector P=Socket(U),Q=Socket(W);
+		const double Far=FVector::Dist(P,Q),Sag=FMath::Min(Far*.05,120.);
+		L.Length=Far;
+		const int32 N=FMath::Clamp(FMath::CeilToInt32(Far/220),2,16);
+		const auto At=[&](double T){return FMath::Lerp(P,Q,T)-FVector(0,0,4*Sag*T*(1-T));};
+		const auto Way=[&](double T){return ((Q-P)-FVector(0,0,4*Sag*(1-2*T)))/N;};
+		for (int32 I=0;I<N;I++) GXBend(A,Model("WireSeg"),At(double(I)/N),Way(double(I)/N),At(double(I+1)/N),Way(double(I+1)/N));
+		return;
+	}
+	const bool Pipe=L.Kind=="Pipe";
+	FVector WayA,WayB;
+	const FVector P=Gate(U,true,L.Out,WayA),Q=Gate(W,false,L.In,WayB);
+	V.Path.Reset();
+	double SinceLeg=0;
+	for (const FSpan& G:Spans(P,WayA,Q,WayB))
+	{
+		if (G.Lift)
+		{
+			const double Tall=FMath::Abs(G.P1.Z-G.P0.Z);
+			const FVector Low=G.P0.Z<G.P1.Z?G.P0:G.P1;
+			GXPiece(A,Model(Pipe?"PipeRise":"LiftSeg"),FTransform(WayB.Rotation(),Low-FVector(0,0,Pipe?0:30),FVector(1,1,(Tall+(Pipe?0:60))/100)));
+			if (!Pipe) if (const double Down=Under(Low-FVector(0,0,32));Down>4) GXPiece(A,Model("BeltLeg"),FTransform(WayB.Rotation(),Low-FVector(0,0,30),FVector(1,1,Down/100+.02)));
+			V.Path.Add(G.P0);V.Path.Add(G.P1);
+			continue;
+		}
+		double Size=0;
+		for (int32 I=0;I<24;I++) Size+=FVector::Dist(On(G,I/24.),On(G,(I+1)/24.));
+		const int32 N=FMath::Max(1,FMath::CeilToInt32(Size/120));
+		for (int32 I=0;I<N;I++)
+		{
+			const double T0=double(I)/N,T1=double(I+1)/N;
+			GXBend(A,Model(Pipe?"PipeSeg":"BeltSeg"),On(G,T0),Along(G,T0)/N,On(G,T1),Along(G,T1)/N);
+			if ((SinceLeg+=Size/N)<240&&!(N==1&&V.Path.IsEmpty())) continue;
+			const double Mid=(T0+T1)*.5;
+			const FVector Here=On(G,Mid)-FVector(0,0,Pipe?0:14);
+			if (const double Down=Under(Here);Down>8&&Down<3000)
+			{
+				SinceLeg=0;
+				GXPiece(A,Model(Pipe?"PipeLeg":"BeltLeg"),FTransform(FRotator(0,Along(G,Mid).Rotation().Yaw,0),Here,FVector(1,1,Down/100+.02)));
+			}
+		}
+		const int32 M=FMath::Max(1,FMath::CeilToInt32(Size/30));
+		for (int32 I=0;I<=M;I++) V.Path.Add(On(G,double(I)/M));
+	}
+	L.Length=0;
+	V.Along={0};
+	for (int32 I=1;I<V.Path.Num();I++) V.Along.Add(L.Length+=FVector::Dist(V.Path[I-1],V.Path[I]));
+	for (auto& Item:L.Load) Item.At=FMath::Min(Item.At,L.Length);
+}
+// What rides the belts, every frame: the simulation runs ten times a second, so between two of its steps things are carried on.
+void UGenesisSession::Ride(float Dt)
+{
+	int32 Used=0;
+	const FVector Eye=C->Camera->GetComponentLocation();
+	for (int32 I=0;I<Lines.Num()&&I<S->Links.Num();I++)
+	{
+		const auto& V=Lines[I];const auto& L=S->Links[I];
+		if (L.Kind!="Belt"||V.Path.Num()<2||L.Load.IsEmpty()) continue; // a pipe shows nothing: what it carries is inside
+		if (!V.Body.IsValid()||FVector::DistSquared(Eye,V.Body->GetActorLocation())>9000*9000) continue;
+		const float Ahead=S->Units[L.A].Live?Acc*UGenesisSave::BeltSpeed:0;
+		float End=L.Length;
+		int32 K=V.Path.Num()-2;
+		for (const auto& Item:L.Load)
+		{
+			const float At=FMath::Clamp(FMath::Min(End,Item.At+Ahead),FMath::Min(Item.At,L.Length),L.Length);
+			End=At-UGenesisSave::BeltGap;
+			while (K>0&&V.Along[K]>At) K--;
+			const FVector From=V.Path[K],To=V.Path[K+1];
+			const float Part=(At-V.Along[K])/FMath::Max(1.f,V.Along[K+1]-V.Along[K]);
+			if (!Riders.IsValidIndex(Used))
+			{
+				auto* A=C->GetWorld()->SpawnActor<AStaticMeshActor>(From,FRotator::ZeroRotator);
+				A->GetStaticMeshComponent()->SetMobility(EComponentMobility::Movable);
+				A->GetStaticMeshComponent()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+				Riders.Add(A);
+			}
+			auto* A=Riders[Used++].Get();
+			if (!A) continue;
+			auto* M=A->GetStaticMeshComponent();
+			UStaticMesh* Mesh=Model(Item.Item);
+			if (M->GetStaticMesh()!=Mesh)
+			{
+				M->EmptyOverrideMaterials();M->SetStaticMesh(Mesh);
+				if (Mesh) A->SetActorScale3D(FVector(17/FMath::Max(1.,Mesh->GetBounds().BoxExtent.GetMax()))); // nothing on a belt is smaller than a loaf of bread
+			}
+			const FVector Way=To-From;
+			const FRotator Turn(0,Way.SizeSquared2D()>1?Way.Rotation().Yaw+float(GetTypeHash(Item.Item)%40)-20:A->GetActorRotation().Yaw,0);
+			const FBoxSphereBounds B=Mesh?Mesh->GetBounds():FBoxSphereBounds(ForceInit);
+			A->SetActorLocationAndRotation(FMath::Lerp(From,To,Part)-FVector(0,0,(B.Origin.Z-B.BoxExtent.Z)*A->GetActorScale3D().Z),Turn);
+			A->SetActorHiddenInGame(false);
+		}
+	}
+	for (int32 I=Used;I<Riders.Num();I++) if (Riders[I].IsValid()) Riders[I]->SetActorHiddenInGame(true);
+	// The parts of machines that move.
+	for (int32 I:S->Machines)
+	{
+		auto* Part=Bodies.IsValidIndex(I)?Bodies[I].Part.Get():nullptr;
+		const auto& U=S->Units[I];
+		if (!Part||U.Kind=="Chest") continue;
+		if (U.Kind=="Windmill") Part->AddActorLocalRotation(FRotator(0,0,Dt*(U.Live||U.Demand<=0?95:20))); // it turns with the wind, whether or not anyone uses it
+		else if (!U.Live) continue;
+		else if (U.Kind=="OilRig") Part->SetActorRotation(FRotator(11*FMath::Sin(S->Time*1.9f+U.Id),U.Yaw,0));
+		else if (U.Kind=="Miner") Part->AddActorLocalRotation(FRotator(0,Dt*300,0));
+	}
+}
+// ---- decks
+void UGenesisSession::Prop(const FGXUnit& U,FGXVisual& V) // the column that carries a platform
+{
+	const double Down=Under(U.Pos-FVector(0,0,GXSlab+4));
+	if (Down<20) return;
+	GXPiece(V.Body.Get(),Model("Column"),FTransform(FRotator(0,U.Yaw,0),U.Pos-FVector(0,0,GXSlab),FVector(1,1,(Down+10)/100)));
+}
+void UGenesisSession::ShowValid()
+{
+	if (auto* M=Cast<UMaterialInstanceDynamic>(Preview->GetStaticMeshComponent()->GetMaterial(0)))
+		M->SetVectorParameterValue("Color",Valid?FLinearColor(.02,.94,.59):FLinearColor(1,.04,.01));
+}
+bool UGenesisSession::Blocked(FVector Centre,FQuat R,FVector Half,const FCollisionQueryParams& Q) const
+{
+	TArray<FOverlapResult> Met;
+	C->GetWorld()->OverlapMultiByChannel(Met,Centre,R,ECC_Pawn,FCollisionShape::MakeBox(Half),Q);
+	for (const auto& O:Met)
+		if (O.bBlockingHit&&O.GetActor()&&!O.GetActor()->GetClass()->GetName().Contains(TEXT("Landscape"))) return true;
+	return false;
+}
+// Where the next platform or ramp goes: on the free side of a deck the player looks at (or past), above one when raised by
+// the wheel, or by itself over the ground.
+void UGenesisSession::AimDeck(bool Hit,const FHitResult& H)
+{
+	const bool Slope=Building=="Ramp";
+	const FVector Eye=C->Camera->GetComponentLocation(),Dir=C->Camera->GetForwardVector();
+	const bool Lower=Slope&&FMath::RoundToInt(Yaw/90)%2!=0; // R: the ramp goes down instead of up
+	double Near=1600; bool Found=false; float Turn=Yaw;
+	auto Taken=[&](FVector P){return S->Units.ContainsByPredicate([&](const FGXUnit& U){return GXDeck(U.Kind)&&FVector::DistSquared(U.Pos,P)<100*100;});};
+	for (const auto& U:S->Units)
+	{
+		if (!GXDeck(U.Kind)||FVector::DistSquared(U.Pos,Eye)>3200*3200) continue;
+		for (int32 I=0;I<4;I++)
+		{
+			if (U.Kind=="Ramp"&&I%2) continue;
+			const FRotator Face(0,U.Yaw+90*I,0);
+			const FVector Way=Face.Vector();
+			FVector Cell=U.Pos+Way*GXCell;
+			if (U.Kind=="Ramp"&&I==0) Cell.Z+=GXRise;
+			if (FMath::Abs(Dir.Z)<.01) continue;
+			const double T=(Cell.Z-Eye.Z)/Dir.Z;
+			if (T<=0||T>=Near) continue;
+			const FVector On=FRotator(0,U.Yaw,0).UnrotateVector(Eye+Dir*T-Cell);
+			if (FMath::Abs(On.X)>GXCell/2||FMath::Abs(On.Y)>GXCell/2) continue;
+			if (Lower) Cell.Z-=GXRise;
+			if (Taken(Cell)) continue;
+			Near=T;Found=true;Placement=Cell;
+			Turn=Slope?Face.Yaw+(Lower?180:0):U.Yaw;
+		}
+	}
+	const FGXUnit* Over=Hit?Target():nullptr;
+	bool Good=Found;
+	if (!Found&&Over&&Over->Kind=="Platform"&&!Slope)
+	{
+		Placement=Over->Pos+FVector(0,0,FMath::Max(300,Raise));Turn=Over->Yaw;
+		Good=!Taken(Placement);
+	}
+	else if (!Found&&Hit&&IsGround(H))
+	{
+		Placement=FVector(FMath::GridSnap(Aim.X,100.),FMath::GridSnap(Aim.Y,100.),0);
+		double High=-1e9;
+		if (Slope) High=Land(Placement-FRotator(0,Turn,0).Vector()*GXCell/2).Z-GXSlab; // the low edge lies on the ground
+		else for (int X:{-1,0,1}) for (int Y:{-1,0,1}) High=FMath::Max(High,Land(Placement+FRotator(0,Turn,0).RotateVector(FVector(X,Y,0)*GXCell/2)).Z);
+		Placement.Z=High+GXSlab+6+(Slope?0:Raise);
+		Good=High>-1000000;
+	}
+	Preview->SetActorHiddenInGame(!Good);
+	Valid=Good;
+	if (!Good) return;
+	const FQuat R=FRotator(0,Turn,0).Quaternion();
+	DeckYaw=FRotator::NormalizeAxis(Turn);
+	Preview->SetActorLocationAndRotation(Placement,R);
+	if (!Slope) // a slab with the hill coming up through it is no floor
+		for (int X:{-1,0,1}) for (int Y:{-1,0,1}) Valid&=Land(Placement+R.RotateVector(FVector(X,Y,0)*GXCell*.48)).Z<Placement.Z-8;
+	FCollisionQueryParams Q;Q.AddIgnoredActor(C);
+	const double Tall=Slope?GXRise:GXSlab;
+	Valid&=!Blocked(Placement+FVector(0,0,Slope?Tall/2+12:-Tall/2),R,FVector(GXCell/2-6,GXCell/2-6,Tall/2-(Slope?14:4)),Q);
+	Valid&=FVector::Dist(Placement,Eye)<2000&&CanMake(*S->Def(Building));
+	ShowValid();
+}

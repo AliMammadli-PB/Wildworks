@@ -21,6 +21,8 @@ struct FGXVisual
 	TWeakObjectPtr<AStaticMeshActor> Body;
 	TWeakObjectPtr<AStaticMeshActor> Part;
 	TWeakObjectPtr<AStaticMeshActor> Light;
+	TArray<FVector> Path; // a belt: the way things ride, and how far along each point is
+	TArray<float> Along;
 };
 struct FGXPickup
 {
@@ -70,7 +72,7 @@ public:
 	TArray<FGXVisual> Bodies;
 	TArray<FGXVisual> Lines;
 	TArray<FGXPickup> Items;
-	static constexpr int32 ShelfCount=5;
+	static constexpr int32 ShelfCount=7;
  TArray<int32> Shelves[ShelfCount];
  int32 Shelf=0,BuildHover=-1;
  UPROPERTY() TObjectPtr<UTexture2D> SiteKit[2];
@@ -135,7 +137,7 @@ public:
 	bool JabLeft=false;
 	bool Frozen() const {return Intro>0||Title>0||Sleep>0;}
 	// Night, camp and the end of the story (GenesisCamp.cpp).
-	static constexpr double ValeX=6000,ValeY=12000; // the middle of the furnished 100 m square of Fir Vale
+	static constexpr double ValeX=6000,ValeY=12000,ValeHalf=10000; // the 200 m square of Fir Vale played on; its middle 100 m were furnished by hand
 	static constexpr float CorePowerNeed=100; // kW to spare at the observatory
 	float Hour() const; // of the day, 0..24: the one clock the sun, the screen and the bed go by
 	bool Night() const {const float H=Hour();return H>=19||H<5.5f;}
@@ -155,13 +157,14 @@ public:
 	bool Wetland(FVector P) const {return Mud.IsEmpty()||Mud.ContainsByPredicate([&](const FVector4& M){return FVector::Dist2D(FVector(M),P)<=M.W;});}
 	bool Level(FVector P,float Heading,FName K,float Slack) const;
 	void FindOil();
+	void FindBeds();
 	int32 Link=-1; // the belt, pipe or wire under the crosshair, when nothing else is
 	void FindLink(FVector Eye,FVector Way,float Far);
 	void EraseLink(int32 I);
 	static const TArray<FWWStack>& CoreNeeds();
 	bool CoreFull() const;
 	float CorePower() const; // the most any live grid with a pole by the observatory has to spare; below zero with no pole there
-	bool bCoreAsk() const {return S&&S->Milestones.Contains("FuelGen");}
+	bool bCoreAsk() const {return S&&S->Era>=UGenesisSave::LastEra;}
 	void FeedCore();
 	void Awaken(bool bNow);
 	float Finale=0;
@@ -221,6 +224,35 @@ public:
 	void AddLink(int32 From,int32 To,FName Kind);
 	void SpawnUnit(const FGXUnit& U);
 	void SpawnLink(FGXLink& L);
+	// GenesisBelt.cpp
+	FVector Socket(const FGXUnit& U) const; // where a wire goes in
+	FVector Gate(const FGXUnit& U,bool Out,int32 N,FVector& Way) const;
+	int32 FreeGate(const FGXUnit& U,bool Out,bool Pipe=false) const; // -1: all taken
+	double Under(FVector P) const;
+	void Ride(float Dt);
+	void Prop(const FGXUnit& U,FGXVisual& V);
+	void ShowValid();
+	bool Blocked(FVector Centre,FQuat R,FVector Half,const FCollisionQueryParams& Q) const;
+	void AimDeck(bool Hit,const FHitResult& H);
+	int32 Raise=0; // cm a new platform is lifted, by the wheel
+	float DeckYaw=0;
+	TArray<TWeakObjectPtr<AStaticMeshActor>> Riders;
+	// GenesisEra.cpp
+	struct FGXGoal{FName Item;int32 Count;bool Auto;const TCHAR* Az;const TCHAR* En;const TCHAR* Turk;}; // Auto: made by machines. The words say how to begin
+	struct FGXEra{const TCHAR* Az;const TCHAR* En;const TCHAR* Turk;TArray<FGXGoal> Goals;};
+	static const TArray<FGXEra>& Eras();
+	int32 Reached(const FGXGoal& G) const;
+	const FGXGoal* NextGoal() const; // the first goal of this era still open
+	void Sort(); // recipes and shelves hold what has been discovered
+	void DrawGoals(AWWHUD& H,float W,float K);
+	void DrawEra(AWWHUD& H,float W,float K);
+	void DrawPower(AWWHUD& H,float W,float K);
+	void Cycle(); // the machine looked at takes its next recipe
+	void Discover();
+	void EraTest();
+	float EraShow=0;
+	TMap<int32,TArray<FVector2f>> Meter; // power used and given, a point a second, per grid
+	float MeterClock=0;
 	void SpawnPickups();
  void RefreshTrail();
  void AddPickup(FName K,FVector P,int32 N,int32 Key,float Heading);
@@ -239,5 +271,5 @@ public:
 	FGXUnit* Target() const {return S && S->Units.IsValidIndex(Unit)? &S->Units[Unit]:nullptr;}
 	UStaticMesh* Model(FName K);
 	AStaticMeshActor* Spawn(FName K,FVector P,float Heading=0,bool Solid=true);
-	void Color(UStaticMeshComponent* Mesh,FLinearColor Tint);
+	void Color(UStaticMeshComponent* Mesh,FLinearColor Tint,int32 Index=0);
 };

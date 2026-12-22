@@ -52,13 +52,19 @@ UStaticMesh* UGenesisSession::Model(FName K)
  if(K=="TrailLeaf")Path=TEXT("/Game/Megascans/3D_Plants/DeadLeaves/SM_DeadLeaves_02");
  if(K=="TrailBranch")Path=TEXT("/Game/Megascans/3D_Assets/WoodenSticksAndTwigs/SM_WoodenSticksAndTwigs_04");
  if(K=="Campfire"||K=="Bed"||K=="Lamp"||K=="Lantern"||K=="Flame"||K=="Seep")Path=TEXT("/Game/Genesis/CampKit/StaticMeshes/GX_")+K.ToString();
- if (K=="Bench") Path=TEXT("/Game/Props/WoodenTable_03/StaticMeshes/WoodenTable_03");
+	// The factory kit (Art/blender/factory.py) takes the place of the old plain models, one by one as it grows.
+	static const TSet<FName> Factory={"Platform","Ramp","Column","BeltSeg","BeltLeg","LiftSeg","PipeSeg","PipeLeg","PipeRise","WireSeg","Plug","Windmill","Rotor","Miner","Drill","OilRig","Beam",
+		"FuelGen","CoalGen","Bio","Smelter","Press","Pump","Refinery","Pole","Tower","Socket","Switch","Battery","Assembler","Server","Splitter","Merger","Kiln","Stone","Clay","IronOre","CopperOre","Coal","Copper","Ingot","Plate","Gear",
+		"Cable","Motor","Filter","Concrete","Plastic","Silicon","Circuit","Computer","NeuralChip","Model","Biomass","Plank","Wood","Rope","Fuel","Oil","Water","Base","Wall","Window","Door","DoorFrame","OutcropStone","OutcropIronOre","OutcropCopperOre","OutcropCoal","Floor","Roof","Stairs","Station"};
+	if(Factory.Contains(K))Path=TEXT("/Game/Genesis/Factory/StaticMeshes/GX_")+K.ToString();
+	if (K=="Bench") Path=TEXT("/Game/Props/WoodenTable_03/StaticMeshes/WoodenTable_03");
 	if (K=="Chest") Path=TEXT("/Game/Props/old_military_crate/StaticMeshes/old_military_crate");
 	if(K=="Hammer")Path=TEXT("/Game/Genesis/Mining/TrailHammer/StaticMeshes/TrailHammer");
  if (K=="Axe") return C->AxeMesh;
 	if (K=="Pick") return C->PickaxeMesh;
 	if (K=="Belt"||K=="Wire") return Model("Cable");
 	UStaticMesh* Mesh=LoadObject<UStaticMesh>(nullptr,*(Path+TEXT(".")+FPaths::GetCleanFilename(Path)));
+	if (!Mesh&&Factory.Contains(K)) Mesh=LoadObject<UStaticMesh>(nullptr,*FString::Printf(TEXT("/Game/Genesis/FieldKit/StaticMeshes/GX_%s.GX_%s"),*K.ToString(),*K.ToString())); // the older plain one
 	if (!Mesh) UE_LOG(LogTemp, Error,TEXT("Genesis missing mesh %s"),*Path);
 	Models.Add(K,Mesh);
 	return Mesh;
@@ -72,40 +78,14 @@ AStaticMeshActor* UGenesisSession::Spawn(FName K,FVector P,float Heading,bool So
 	M->SetGenerateOverlapEvents(false);
 	M->SetCollisionProfileName(Solid?"BlockAll":"NoCollision");
 	if (!Solid) M->SetCastShadow(false);
-	// A machine keeps its plain kit mesh for size, collision and placement. A model from Epic's Factory Environment
-	// Collection (Content/Meshes) is shown in its place, turned and scaled to stand on the same footprint.
-	static const TMap<FName,const TCHAR*> Looks={
-		{"Bio",TEXT("SM_EngineWithContainer")},{"CoalGen",TEXT("SM_TrainEngine01")},{"Smelter",TEXT("SM_Boiler_01")},
-		{"Press",TEXT("SM_IndustrialRobot01_01")},{"Pump",TEXT("SM_WaterContainer02")},
-		{"Refinery",TEXT("SM_AirConditioning_01")}}; // not the pole: wires attach at its top, and the pack has no mast
-	const TCHAR* const* Look=Looks.Find(K);
-	UStaticMesh* Skin=Look?LoadObject<UStaticMesh>(nullptr,*FString::Printf(TEXT("/Game/Meshes/%s.%s"),*Look,*Look)):nullptr;
-	if (Skin && M->GetStaticMesh())
-	{
-		const FBoxSphereBounds B=M->GetStaticMesh()->GetBounds(), F=Skin->GetBounds();
-		const double Straight=FMath::Min(B.BoxExtent.X/F.BoxExtent.X,B.BoxExtent.Y/F.BoxExtent.Y), Turned=FMath::Min(B.BoxExtent.X/F.BoxExtent.Y,B.BoxExtent.Y/F.BoxExtent.X);
-		const FRotator Turn(0,Turned>Straight?90:0,0);
-		const double Scale=FMath::Max(Straight,Turned);
-		auto* V=NewObject<UStaticMeshComponent>(A);
-		V->SetMobility(EComponentMobility::Movable);
-		V->SetStaticMesh(Skin);
-		V->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-		V->SetGenerateOverlapEvents(false);
-		V->SetCastShadow(Solid);
-		V->SetupAttachment(M);
-		V->RegisterComponent();
-		// Bottom centre on bottom centre.
-		V->SetRelativeTransform(FTransform(Turn,B.Origin-FVector(0,0,B.BoxExtent.Z)-Turn.RotateVector(F.Origin-FVector(0,0,F.BoxExtent.Z))*Scale,FVector(Scale)));
-		M->SetVisibility(false,false);
-	}
 	return A;
 }
-void UGenesisSession::Color(UStaticMeshComponent* M,FLinearColor Tint)
+void UGenesisSession::Color(UStaticMeshComponent* M,FLinearColor Tint,int32 Index)
 {
-	auto* Mat=LoadObject<UMaterialInterface>(nullptr,TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
+	auto* Mat=LoadObject<UMaterialInterface>(nullptr,Index>0?TEXT("/Game/Genesis/M_Signal.M_Signal"):TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial")); // a lamp shines
 	auto* MID=UMaterialInstanceDynamic::Create(Mat,M);
 	MID->SetVectorParameterValue("Color",Tint);
-	M->SetMaterial(0,MID);
+	M->SetMaterial(Index,MID);
 }
 void UGenesisSession::SkipUnits(FCollisionQueryParams& Q) const
 {
@@ -180,18 +160,9 @@ void UGenesisSession::Begin(AWWCharacter* Owner)
 	for (int32 I=0;I<Book->Entries.Num();I++)
 	{
 		const auto& D=Book->Entries[I];
-		if (D.Group=="Craft") Recipes.Add(I);
-		if (D.Group=="Build"||D.Group=="Link")
-  {
-   const FName B=D.Item;
-   const int Group=(B=="Bench"||B=="Chest"||B=="Kiln"||B=="Campfire"||B=="Bed")?0:
-    (B=="Base"||B=="Wall"||B=="Window"||B=="Door"||B=="Floor"||B=="Roof"||B=="Stairs")?1:
-    (B=="Bio"||B=="Pole"||B=="Wire"||B=="CoalGen"||B=="FuelGen"||B=="Lamp")?2:
-    (B=="Pump"||B=="Pipe"||B=="OilRig"||B=="Refinery")?4:3;
-   Shelves[Group].Add(I);
-  }
 		Model(D.Item);
 	}
+	Sort();
 	for (TActorIterator<AStaticMeshActor> A(C->GetWorld());A;++A)
 		if (A->ActorHasTag("Terrain")) {Ground=A->GetStaticMeshComponent(); break;}
 	if (Ground)
@@ -235,8 +206,9 @@ void UGenesisSession::Begin(AWWCharacter* Owner)
 		static const TCHAR* Art[]={TEXT("/Game/Genesis/UI/Map_Plains.Map_Plains")};
 		for (int32 I=0;I<UE_ARRAY_COUNT(Slots);I++)
 		{
-			const auto* Old=Cast<UGenesisSave>(UGameplayStatics::LoadGameFromSlot(Slots[I],0));
-			SaveInfo.Add(Old?FString::Printf(TEXT("%s %02d     %d:%02d"),*Tr(TEXT("Mərhələ"),TEXT("Stage"),TEXT("Aşama")),Old->Chapter+1,int32(Old->Time)/3600,int32(Old->Time)/60%60):FString());
+			auto* Old=Cast<UGenesisSave>(UGameplayStatics::LoadGameFromSlot(Slots[I],0));
+			if (Old) Old->Migrate();
+			SaveInfo.Add(Old?FString::Printf(TEXT("%s %02d     %d:%02d"),*Tr(TEXT("Dövr"),TEXT("Era"),TEXT("Çağ")),Old->Era+1,int32(Old->Time)/3600,int32(Old->Time)/60%60):FString());
 			MapArt.Add(LoadObject<UTexture2D>(nullptr,Art[I]));
 		}
 	}
@@ -274,7 +246,7 @@ void UGenesisSession::Begin(AWWCharacter* Owner)
 		NoSave=true;
 		for (const auto& D: Book->Entries)
 			if (D.Group=="Craft" || D.Group=="Raw") C->Inventory->Add(D.Item,60);
-		S->Recording=true; S->Milestones.Add("CoalGen"); S->Milestones.Add("Automatic");
+		S->Recording=true; S->Milestones.Add("CoalGen"); S->Milestones.Add("Automatic"); S->Era=UGenesisSave::LastEra; Sort();
 		S->Held=Arg(TEXT("gxpick"))?FName("Pick"):Arg(TEXT("gxhammer"))?FName("Hammer"):FName("Axe");
 	}
 	if(Arg(TEXT("gxtest"))&&FParse::Value(Cmd,TEXT("gxsite="),Shelf)){
@@ -383,13 +355,19 @@ void UGenesisSession::SpawnPickups()
    AddPickup(Types[I%3],P,1,5000+I,Heading);
   }
  }
+ if(const auto* Bed=Deposits.FindByPredicate([](const FGXDeposit& D){return D.Item=="CopperOre";})) // green stones lying about the first copper bed
+  for(int32 I=0;I<16;I++)if(!S->Collected.Contains(5300+I))
+  {
+   const FVector P=Land(Bed->Pos+FRotator(0,137.5f*I,0).Vector()*Bed->Radius*(.25f+.045f*I));
+   if(P.Z>-1000000)AddPickup("CopperOre",P,1,5300+I,53.f*I);
+  }
  for (const auto& Drop:S->Drops) AddPickup(Drop.Kind,Drop.Pos,1,-Drop.Id,Lay.FRandRange(0,360));
 }
 
 void UGenesisSession::Demo()
 {
 	S->Recording=true;
-	S->Milestones.Add("CoalGen");
+	S->Era=UGenesisSave::LastEra; Sort();
 	const FName Keys[]={"Bio","Miner","Smelter","Press","Chest","Pole"};
 	for (int32 I=0;I<6;I++) AddUnit(Keys[I],Land(Origin+FVector(I==0?220:500,I==0?-420:I==5?-660:-600+I*220,0)),90);
 	S->Units[0].Input.Add({"Biomass",24});
@@ -618,5 +596,6 @@ void UGenesisSession::SpawnNodes()
 			Made++;
 		}
 	FindOil();
+	FindBeds();
 	UE_LOG(LogTemp,Display,TEXT("GENESIS nodes: %d, and %d of the map's own trees"),Made,Own);
 }

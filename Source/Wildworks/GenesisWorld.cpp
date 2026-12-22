@@ -20,7 +20,13 @@ bool UGenesisSave::Validate()
 {
 	if (!Catalog || Version!=1 || Location.ContainsNaN() || Camp.ContainsNaN() || View.ContainsNaN()) return false;
 	Lookup.Reset();
-	for (int32 I=0;I<Catalog->Entries.Num();++I) Lookup.Add(Catalog->Entries[I].Item,I);
+	Makes.Reset();
+	for (int32 I=0;I<Catalog->Entries.Num();++I)
+	{
+		const auto& D=Catalog->Entries[I];
+		Lookup.Add(D.Item,I);
+		if (!D.Machine.IsNone()) Makes.FindOrAdd(D.Machine).Add(I);
+	}
 	TSet<int32> IDs;
 	for (auto& U:Units)
 	{
@@ -32,6 +38,7 @@ bool UGenesisSave::Validate()
 	// Saves from before things grew back: their clock starts now.
 	while (CutAt.Num()<Cut.Num()) CutAt.Add(Time);
 	CutAt.SetNum(Cut.Num());
+	Migrate();
 	return Def("Bio") && Def("Miner") && Def("Belt");
 }
 
@@ -46,14 +53,16 @@ void UGenesisSave::Connect()
 		Index.Add(Units[I].Id,I);
 		Roots.Add(I);
 		Units[I].Live=false;
-		if (Def(Units[I].Kind)->Power || Units[I].Kind=="Pole") Machines.Add(I);
+		if (Def(Units[I].Kind)->Power || Grid(Units[I].Kind) || Units[I].Kind=="Chest") Machines.Add(I);
 	}
 	auto Root=[&](int32 I){while(Roots[I]!=I){ Roots[I]=Roots[Roots[I]]; I=Roots[I]; } return I;};
 	for (int32 I=0;I<Links.Num();I++)
 	{
 		auto& L=Links[I];
 		L.A=Index.FindChecked(L.From); L.B=Index.FindChecked(L.To);
-		if (L.Kind=="Wire") Roots[Root(L.A)]=Root(L.B);
+		if (!L.Cargo.IsNone()) {L.Load.Add({L.Cargo,L.Travel*L.Length});L.Cargo=NAME_None;}
+		const auto Off=[&](int32 U){return Units[U].Kind=="Switch"&&Units[U].Open;}; // an open switch breaks the line
+		if (L.Kind=="Wire") {if (!Off(L.A)&&!Off(L.B)) Roots[Root(L.A)]=Root(L.B);}
 		else Routes[L.A].Add(I);
 	}
 	Grids.SetNum(Units.Num());
@@ -65,12 +74,39 @@ void UGenesisSave::Connect()
 	}
 }
 
-static FName GXFeed(FName K)
+void UGenesisSave::Migrate()
 {
-	if (K=="Smelter") return "IronOre";
-	if (K=="Press") return "Ingot";
-	if (K=="Refinery") return "Oil";
-	return NAME_None;
+	Era=FMath::Clamp(Era,0,LastEra);
+	if (Era>0||!Made.IsEmpty()||Milestones.IsEmpty()) return;
+	const auto Has=[&](const char* K){return Milestones.Contains(FName(K));};
+	for (FName K:Milestones) Did(K,50);
+	for (FName K:{FName("Wood"),FName("Rope"),FName("Campfire"),FName("Bed"),FName("Copper"),FName("Windmill")}) Did(K,50);
+	if (Has("Automatic")) for (FName K:{FName("IronOre"),FName("Ingot"),FName("Plate"),FName("CopperOre"),FName("Coal")}) WWStacks::Add(Auto,K,100);
+	Era=Has("FuelGen")?7:Has("CoalGen")?5:Has("Automatic")?4:Has("Ingot")?3:Has("Roof")||Has("Kiln")?2:Has("Axe")?1:0;
+}
+const FGenesisDef* UGenesisSave::Recipe(const FGXUnit& U) const
+{
+	const auto* List=Makes.Find(U.Kind);
+	if (!List) return nullptr;
+	for (int32 I:*List) if (Catalog->Entries[I].Item==U.Recipe) return &Catalog->Entries[I];
+	return &Catalog->Entries[(*List)[0]];
+}
+FName UGenesisSave::Product(const FGXUnit& U) const
+{
+	if (U.Kind=="Miner") return U.Mined();
+	const auto* R=Recipe(U);
+	return R?R->Item:NAME_None;
+}
+bool UGenesisSave::Adopt(FGXUnit& U,FName K)
+{
+	const auto* List=Makes.Find(U.Kind);
+	if (!List||!U.Recipe.IsNone()||!U.Input.IsEmpty()||!U.Output.IsEmpty()) return false;
+	for (int32 I:*List)
+	{
+		const auto& D=Catalog->Entries[I];
+		if (D.Era<=Era && WWStacks::Count(D.Feed,K)) {U.Recipe=D.Item; return true;}
+	}
+	return false;
 }
 bool UGenesisSave::Accepts(const FGXUnit& U,FName K) const
 {
@@ -79,7 +115,9 @@ bool UGenesisSave::Accepts(const FGXUnit& U,FName K) const
 	if (U.Kind=="CoalGen") return K=="Coal"||K=="Water";
 	if (U.Kind=="FuelGen") return K=="Fuel";
 	if (U.Kind=="Campfire") return K=="Branch"||K=="Wood";
-	return U.Kind=="Chest"||U.Kind=="Splitter"||U.Kind=="Merger"||GXFeed(U.Kind)==K;
+	if (U.Kind=="Chest"||U.Kind=="Splitter"||U.Kind=="Merger") return true;
+	const auto* R=Recipe(U);
+	return R&&WWStacks::Count(R->Feed,K)>0;
 }
 
 static int32 Amount(const TArray<FWWStack>& Stacks)
@@ -87,6 +125,13 @@ static int32 Amount(const TArray<FWWStack>& Stacks)
 	int32 N=0;
 	for (const auto& S:Stacks) N+=S.Count;
 	return N;
+}
+bool UGenesisSave::Full(const FGXUnit& U,FName K) const
+{
+	if (U.Kind=="Chest") return Amount(U.Input)>=200;
+	// Each part of a recipe has its own room, so that one part arriving fast cannot shut the others out.
+	if (const auto* R=Recipe(U)) return WWStacks::Count(U.Input,K)>=FMath::Max(8,4*WWStacks::Count(R->Feed,K));
+	return Amount(U.Input)>=32;
 }
 static float Charge(FGXUnit& U,bool Consume)
 {
@@ -108,31 +153,44 @@ static float Charge(FGXUnit& U,bool Consume)
 void UGenesisSave::Simulate(float Step)
 {
 	using namespace WWStacks;
-	for (auto& Grid:Grids) Grid={};
+	for (auto& G:Grids) G={};
 	for (int32 I:Machines)
 	{
 		auto& U=Units[I];
 		auto& G=Grids[U.Circuit];
 		const float KW=Def(U.Kind)->Power;
 		G.Tripped|=U.Tripped;
+		if (U.Kind=="Battery") {G.Stored+=U.Fuel; G.Room+=BatterySize-U.Fuel; ++G.Cells;}
 		if (KW<0) G.Demand-=KW*(U.Upgrade?1.5f:1.f);
-		if (KW>0 && (U.Fuel>=KW*Step || Charge(U,false)>0)) G.Supply+=KW;
+		if (KW>0 && (U.Kind=="Windmill" || U.Fuel>=KW*Step || Charge(U,false)>0)) G.Supply+=KW;
 	}
 	for (auto& L:Links)
-		if (L.Kind!="Wire") Grids[Units[L.A].Circuit].Demand+=1;
+		if (L.Kind!="Wire" && Units[L.A].Kind!="Chest") Grids[Units[L.A].Circuit].Demand+=1;
 	for (int32 I:Machines)
 	{
 		auto& U=Units[I];
 		const auto& G=Grids[U.Circuit];
 		const auto& D=*Def(U.Kind);
-		U.Tripped=G.Tripped || (G.Supply>0 && G.Demand>G.Supply);
-		U.Live=!U.Tripped && G.Supply>0;
-		U.Demand=G.Demand; U.Supply=G.Supply;
+		U.Demand=G.Demand; U.Supply=G.Supply; U.Stored=G.Stored;
+		if (U.Kind=="Chest") {U.Live=true; U.Tripped=false; continue;} // its belt runs by its own weight
+		// Batteries cover what the generators cannot, for as long as they last; then the fuse goes.
+		const float Lack=G.Demand-G.Supply;
+		const float Help=G.Cells&&G.Stored>FMath::Max(0.f,Lack)*Step?G.Cells*BatteryRate:0.f;
+		U.Tripped=G.Tripped || (G.Supply>0 && Lack>Help);
+		U.Live=!U.Tripped && G.Supply+Help>0 && Lack<=Help;
+		if (U.Kind=="Battery" && !U.Tripped)
+		{
+			// Every battery takes or gives in proportion to its own room or charge, so none is left behind.
+			if (Lack>0 && Help>0) U.Fuel=FMath::Max(0.f,U.Fuel-Lack*Step*U.Fuel/G.Stored);
+			else if (Lack<0 && G.Room>0) U.Fuel=FMath::Min(BatterySize,U.Fuel+FMath::Min(-Lack,G.Cells*BatteryRate)*Step*(BatterySize-U.Fuel)/G.Room);
+			continue;
+		}
 		if (!U.Live) continue;
+		if (U.Kind=="Windmill") continue;
 		if (D.Power>0)
 		{
 			if (U.Fuel<D.Power*Step && !Charge(U,false)) { U.Live=false; continue; }
-			const float Draw=Step*D.Power*G.Demand/G.Supply;
+			const float Draw=Step*D.Power*FMath::Min(1.f,(G.Demand+(G.Room>0?FMath::Min(G.Cells*BatteryRate,FMath::Max(0.f,-Lack)):0.f))/G.Supply);
 			if (U.Fuel<Draw) U.Fuel+=Charge(U,true);
 			U.Fuel-=Draw;
 			continue;
@@ -140,20 +198,23 @@ void UGenesisSave::Simulate(float Step)
 		if (!D.Seconds || Amount(U.Output)>=16) continue;
 		const bool Relay=U.Kind=="Splitter"||U.Kind=="Merger";
 		if (Relay && U.Input.IsEmpty()) continue;
-		const FName Need=Relay?U.Input[0].Item:GXFeed(U.Kind);
-		if (!Need.IsNone() && !Count(U.Input,Need)) continue;
+		const FGenesisDef* R=Relay?nullptr:Recipe(U);
+		if (R)
+		{
+			bool Ready=true;
+			for (const auto& F:R->Feed) Ready&=Count(U.Input,F.Item)>=F.Count;
+			if (!Ready) continue;
+		}
+		const float Length=R&&R->Time>0?R->Time:D.Seconds;
 		U.Progress+=Step*(U.Upgrade?1.5f:1.f);
-		if (U.Progress+0.00001f<D.Seconds) continue;
-		U.Progress=FMath::Max(0.f,U.Progress-D.Seconds);
-		if (!Need.IsNone()) Add(U.Input,Need,-1);
-		FName Result=Need;
-		if (U.Kind=="Miner") Result=U.Mined();
-		if (U.Kind=="Smelter") Result="Ingot";
-		if (U.Kind=="Press") Result="Plate";
-		if (U.Kind=="Pump") Result="Water";
-		if (U.Kind=="OilRig") Result="Oil";
-		if (U.Kind=="Refinery") Result="Fuel";
+		if (U.Progress+0.00001f<Length) continue;
+		U.Progress=FMath::Max(0.f,U.Progress-Length);
+		const FName Result=Relay?U.Input[0].Item:Product(U);
+		if (Relay) Add(U.Input,Result,-1);
+		if (R) for (const auto& F:R->Feed) Add(U.Input,F.Item,-F.Count);
+		if (Result.IsNone()) continue;
 		Add(U.Output,Result,1);
+		if (!Relay) Add(Auto,Result,1);
 		if (U.Kind=="Press") Milestones.AddUnique("Automatic");
 	}
 	for (auto& U:Units)
@@ -165,34 +226,42 @@ void UGenesisSave::Simulate(float Step)
 		U.Fuel=FMath::Max(0.f,U.Fuel-Step);
 		U.Live=U.Fuel>0;
 	}
-	// Cargo is owned by exactly one buffer or one link. Backpressure holds it at the far port.
+	// Cargo is owned by exactly one buffer or one link. Things ride one behind the other and queue at the far port.
 	for (auto& L:Links)
 	{
-		if (L.Kind=="Wire" || L.Cargo.IsNone() || !Units[L.A].Live) continue;
-		L.Travel=FMath::Min(1.f,L.Travel+Step*220.f/FMath::Max(L.Length,1.f));
-		auto& B=Units[L.B];
-		if (L.Travel>=1 && Amount(B.Input)<(B.Kind=="Chest"?200:32) && Accepts(B,L.Cargo))
+		if (L.Load.IsEmpty() || !Units[L.A].Live) continue;
+		float End=FMath::Max(L.Length,1.f);
+		for (auto& Item:L.Load)
 		{
-			Add(B.Input,L.Cargo,1);
-			if (B.Kind=="Chest" && L.Cargo=="Plate") Milestones.AddUnique("Delivered");
-			L.Travel=0; L.Cargo=NAME_None;
+			Item.At=FMath::Max(Item.At,FMath::Min(End,Item.At+Step*BeltSpeed));
+			End=Item.At-BeltGap;
+		}
+		auto& B=Units[L.B];
+		const FName K=L.Load[0].Item;
+		if (L.Load[0].At>=L.Length && Accepts(B,K) && !Full(B,K))
+		{
+			Add(B.Input,K,1);
+			if (B.Kind=="Chest" && K=="Plate") Milestones.AddUnique("Delivered");
+			L.Load.RemoveAt(0);
 		}
 	}
 	for (int32 I:Machines)
 	{
 		auto& A=Units[I];
-		if (!A.Live || A.Output.IsEmpty()) continue;
 		const auto& Ports=Routes[I];
+		auto& From=A.Kind=="Chest"?A.Input:A.Output;
+		if (!A.Live || From.IsEmpty() || Ports.IsEmpty()) continue;
 		for (int32 J=0;J<Ports.Num();J++)
 		{
 			const int32 Next=(A.Route+J)%Ports.Num();
 			auto& L=Links[Ports[Next]];
-			const FName K=A.Output[0].Item;
-			const bool Liquid=K=="Water"||K=="Oil"||K=="Fuel";
-			if ((L.Kind=="Pipe")!=Liquid || !L.Cargo.IsNone() || !Accepts(Units[L.B],K)) continue;
-			if (Amount(Units[L.B].Input)>=(Units[L.B].Kind=="Chest"?200:32)) continue;
-			L.Cargo=K;
-			Add(A.Output,K,-1);
+			if (!L.Load.IsEmpty() && L.Load.Last().At<BeltGap) continue;
+			// A chest gives whatever the far end can use; a machine gives what it made.
+			const auto* Take=From.FindByPredicate([&](const FWWStack& T){return (L.Kind=="Pipe")==Liquid(T.Item) && Accepts(Units[L.B],T.Item);});
+			if (!Take || (L.Load.IsEmpty() && Full(Units[L.B],Take->Item))) continue;
+			const FName K=Take->Item;
+			L.Load.Add({K,0.f});
+			Add(From,K,-1);
 			A.Route=(Next+1)%Ports.Num();
 			break;
 		}
@@ -230,19 +299,20 @@ void UGenesisSave::Test()
 	Expect(!Sim->Units[1].Live&&Sim->Units[1].Progress==0,TEXT("no power"));
 	Gen.Input.Add({"Leaf",10});
 	for(int I=0;I<24;I++)Sim->Simulate(.1);
-	Expect(Sim->Links[1].Cargo=="IronOre",TEXT("in flight"));
+	Expect(Sim->Links[1].Load.Num()==1&&Sim->Links[1].Load[0].Item=="IronOre",TEXT("in flight"));
+	if(Sim->Links[1].Load.IsEmpty()){UE_LOG(LogTemp,Display,TEXT("GENESIS TEST FAIL"));return;}
 	Gen.Fuel=0;Gen.Input.Reset();
-	float At=Sim->Links[1].Travel;
+	float At=Sim->Links[1].Load[0].At;
 	Sim->Simulate(.1);
-	Expect(Sim->Links[1].Travel==At,TEXT("blackout"));
+	Expect(Sim->Links[1].Load[0].At==At,TEXT("blackout"));
 	TArray<uint8> Bytes;
 	UGameplayStatics::SaveGameToMemory(Sim,Bytes);
 	auto* Read=Cast<UGenesisSave>(UGameplayStatics::LoadGameFromMemory(Bytes));
-	Expect(Read && Read->Links.Num()==6 && Read->Links[1].Travel==At && Read->Links[1].Cargo=="IronOre",TEXT("round trip"));
+	Expect(Read && Read->Links.Num()==6 && Read->Links[1].Load.Num()==1 && Read->Links[1].Load[0].At==At && Read->Links[1].Load[0].Item=="IronOre",TEXT("round trip"));
 	Gen.Input.Add({"Wood",40});
 	Chest.Input.Add({"Stone",200});
 	for(int I=0;I<430;I++)Sim->Simulate(.1);
-	Expect(WWStacks::Count(Sim->Units[3].Output,"Plate")>0&&Amount(Chest.Input)==200,TEXT("backpressure"));
+	Expect(WWStacks::Count(Sim->Units[3].Output,"Plate")>0&&Amount(Chest.Input)==200&&Sim->Links[5].Load.Num()>=5,TEXT("backpressure, belt full"));
 	FGXUnit Fire; Fire.Kind="Campfire"; Fire.Id=Sim->NextId++; Fire.Input.Add({"Branch",1});
 	Sim->Units.Add(Fire); Sim->Connect();
 	Sim->Simulate(.1);
@@ -254,6 +324,56 @@ void UGenesisSave::Test()
 	Chest.Input.Reset();
 	for(int I=0;I<25;I++)Sim->Simulate(.1);
 	Expect(Amount(Chest.Input)>0&&Amount(Sim->Units[3].Output)<=Before,TEXT("unblock"));
+	{
+		// An assembler takes two parts and neither crowds the other out.
+		auto* Shop=NewObject<UGenesisSave>();
+		Shop->Catalog=Catalog; Shop->Era=LastEra;
+		auto Put=[&](const char* K,double X){auto& U=Shop->Units.AddDefaulted_GetRef();U.Kind=FName(K);U.Id=Shop->NextId++;U.Pos=FVector(X,0,0);};
+		Put("Windmill",0);Put("Assembler",600);Put("Assembler",9000);
+		auto Tie=[&](UGenesisSave* In,int A,int B){auto& L=In->Links.AddDefaulted_GetRef();L.From=In->Units[A].Id;L.To=In->Units[B].Id;L.Kind="Wire";};
+		Tie(Shop,0,1);
+		Expect(Shop->Validate(),TEXT("eras catalog"));
+		Shop->Connect();
+		auto& Hand=Shop->Units[1];
+		Hand.Recipe="Motor";Hand.Input.Add({"Cable",8});
+		Expect(Shop->Full(Hand,"Cable")&&!Shop->Full(Hand,"Gear")&&!Shop->Accepts(Hand,"Leaf"),TEXT("room for each part"));
+		for(int I=0;I<100;I++)Shop->Simulate(.1);
+		Expect(Hand.Output.IsEmpty()&&Hand.Live&&!Shop->Units[2].Live,TEXT("waits for the second part"));
+		Hand.Input.Add({"Gear",2});
+		for(int I=0;I<120;I++)Shop->Simulate(.1);
+		Expect(WWStacks::Count(Hand.Output,"Motor")==2&&WWStacks::Count(Hand.Input,"Cable")==4&&WWStacks::Count(Shop->Auto,"Motor")==2,TEXT("two parts, one motor"));
+		Expect(Shop->Adopt(Shop->Units[2],"Copper")&&Shop->Units[2].Recipe=="Cable",TEXT("takes up a recipe"));
+		{
+			// Switch and battery: wind 12 kW, two assemblers 20 kW behind a switch, one full battery.
+			auto* Net=NewObject<UGenesisSave>();
+			Net->Catalog=Catalog; Net->Era=LastEra;
+			for(const char* K:{"Windmill","Pole","Battery","Switch","Assembler","Assembler"}){auto& U=Net->Units.AddDefaulted_GetRef();U.Kind=FName(K);U.Id=Net->NextId++;}
+			Tie(Net,0,1);Tie(Net,1,2);Tie(Net,1,3);Tie(Net,3,4);Tie(Net,1,5);
+			Net->Units[2].Fuel=100;Net->Units[3].Open=true;
+			Net->Validate();Net->Connect();
+			for(int I=0;I<100;I++)Net->Simulate(.1);
+			Expect(Net->Units[5].Live&&!Net->Units[4].Live&&Net->Units[2].Fuel>115,TEXT("open switch cuts, battery charges"));
+			Net->Units[3].Open=false;Net->Connect();
+			for(int I=0;I<50;I++)Net->Simulate(.1);
+			Expect(Net->Units[4].Live&&Net->Units[5].Live&&Net->Units[2].Fuel<100,TEXT("battery covers the lack"));
+			for(int I=0;I<400;I++)Net->Simulate(.1);
+			Expect(Net->Units[4].Tripped&&!Net->Units[5].Live,TEXT("flat battery, fuse goes"));
+			Expect(Net->Wires(Net->Units[1].Id)==4&&Sockets("Pole")==4,TEXT("wires counted"));
+		}
+		auto* Old=NewObject<UGenesisSave>();
+		Old->Milestones={"Rope","Axe","Bench","Pick","Kiln","Ingot"};Old->Migrate();
+		Expect(Old->Era==3&&WWStacks::Count(Old->Made,"Axe")>0,TEXT("old save finds its era"));
+		// Everything the last era needs can be traced back to something a bed, a plant or a pump gives.
+		TSet<FName> Have;
+		for(const auto& D:Catalog->Entries)if(D.Group=="Raw"&&(D.Machine.IsNone()||D.Feed.IsEmpty()))Have.Add(D.Item);
+		for(int32 E=0;E<=LastEra;E++)for(int32 Pass=0;Pass<9;Pass++)for(const auto& D:Catalog->Entries)
+		{
+			if(D.Era>E||Have.Contains(D.Item))continue;
+			auto All=[&](const TArray<FWWStack>& V){for(const auto& F:V)if(!Have.Contains(F.Item))return false;return !V.IsEmpty();};
+			if(((D.Group!="Raw"&&D.Group!="Part")&&All(D.Cost)&&(D.Requires.IsNone()||Have.Contains(D.Requires)))||(!D.Machine.IsNone()&&Have.Contains(D.Machine)&&All(D.Feed)))Have.Add(D.Item);
+			else if(Pass==8){++Fail;UE_LOG(LogTemp,Error,TEXT("GENESIS TEST %s cannot be reached in era %d"),*D.Item.ToString(),E);}
+		}
+	}
 	for (auto& U:Sim->Units) U.Upgrade=true;
 	Sim->Simulate(.1);
 	Expect(Gen.Tripped && !Gen.Live,TEXT("overload"));

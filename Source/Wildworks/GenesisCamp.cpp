@@ -44,7 +44,7 @@ static UPointLightComponent* GXLight(AActor* On,USceneComponent* To,FVector At,f
 	L->RegisterComponent();
 	return L;
 }
-static constexpr float GXFire=26,GXLampLight=34;
+static constexpr float GXFire=8,GXLampLight=11;
 void UGenesisSession::Furnish(const FGXUnit& U,FGXVisual& V)
 {
 	const bool Fire=U.Kind=="Campfire";
@@ -230,10 +230,92 @@ void UGenesisSession::FindOil()
 	UE_LOG(LogTemp,Display,TEXT("GENESIS oil seep at %s"),*S->Oil.ToCompactString());
 }
 
+// The map marks no copper, and its beds hold a machine or two. The game finds the rest itself: copper near the camp, and
+// wide level beds further out with room for a row of miners. Found once and kept in the save, like the oil.
+void UGenesisSession::FindBeds()
+{
+	if(Deposits.IsEmpty()||Slot!=TEXT("Genesis_FirVale"))return;
+	struct FWant{FName Item;float Radius;bool Far;};
+	const FWant Wants[]={{"CopperOre",900,false},{"IronOre",1400,true},{"CopperOre",1300,true},{"Coal",1300,true},{"Stone",1300,true}};
+	if(S->Beds.IsEmpty())
+	{
+		FRandomStream R(6143);
+		for(const auto& Want:Wants)
+		{
+			FGXBed Best; int32 Most=3;
+			const double Reach=Want.Far?ValeHalf-1600:4300;
+			for(int32 Try=0;Try<260&&Most<13;Try++)
+			{
+				const FVector Flat(ValeX+R.FRandRange(-Reach,Reach),ValeY+R.FRandRange(-Reach,Reach),Origin.Z);
+				if(Want.Far&&FMath::Max(FMath::Abs(Flat.X-ValeX),FMath::Abs(Flat.Y-ValeY))<5000+Want.Radius)continue;
+				if(FVector::Dist2D(Flat,Origin)<1800||(!Mud.IsEmpty()&&Wetland(Flat)))continue;
+				if(Deposits.ContainsByPredicate([&](const FGXDeposit& D){return FVector::Dist2D(D.Pos,Flat)<D.Radius+Want.Radius+300;}))continue;
+				if(S->Beds.ContainsByPredicate([&](const FGXBed& B){return FVector::Dist2D(B.Pos,Flat)<B.Radius+Want.Radius+300;}))continue;
+				if(S->Units.ContainsByPredicate([&](const FGXUnit& U){return FVector::Dist2D(U.Pos,Flat)<Want.Radius+300;}))continue;
+				const FVector P=Land(Flat);
+				if(P.Z<-1000000)continue;
+				int32 Room=Level(P,0,"Miner",13);
+				for(int32 I=0;I<12;I++)Room+=Level(Land(P+FRotator(0,30*I,0).Vector()*Want.Radius*(I%2?.35f:.7f)),0,"Miner",13);
+				if(Room>Most){Most=Room;Best.Item=Want.Item;Best.Pos=P;Best.Radius=Want.Radius;}
+			}
+			if(Most>3)S->Beds.Add(Best);
+			else UE_LOG(LogTemp,Warning,TEXT("GENESIS no level place for a bed of %s"),*Want.Item.ToString());
+		}
+	}
+	for(const auto& B:S->Beds)
+	{
+		Deposits.Add({B.Item,B.Pos,B.Radius});
+		UE_LOG(LogTemp,Display,TEXT("GENESIS bed of %s at %s, %.0f m"),*B.Item.ToString(),*B.Pos.ToCompactString(),B.Radius/100);
+	}
+	// What stands on them: outcrops along the rim, the ones nearer the middle small enough to break up by hand; and a wood
+	// between the beds. Every place is looked up before anything is put down, or one stone would lie on another.
+	struct FStand{FName Look;FName Item;FTransform At;UStaticMesh* Mesh;};
+	TArray<FStand> Stands;
+	FRandomStream R(3371);
+	auto Put=[&](FName Look,FName Item,FVector P,float Size,float Sink,UStaticMesh* Mesh)
+	{
+		const float Heading=R.FRandRange(0.f,360.f);
+		P=Land(P);
+		if(P.Z>-1000000&&Mesh)Stands.Add({Look,Item,FTransform(FRotator(0,Heading,0),P-FVector(0,0,Sink*Size),FVector(Size)),Mesh});
+	};
+	for(const auto& B:S->Beds)
+	{
+		const FName Look(*(TEXT("Outcrop")+B.Item.ToString()));
+		const bool ByHand=B.Item=="CopperOre"||B.Item=="IronOre";
+		const int32 Rim=B.Radius>1000?11:7;
+		for(int32 I=0;I<Rim;I++)Put(Look,NAME_None,B.Pos+FRotator(0,360.f*I/Rim+R.FRandRange(-12.f,12.f),0).Vector()*B.Radius*R.FRandRange(.94f,1.1f),R.FRandRange(.7f,1.35f),14,Model(Look));
+		for(int32 I=0;I<(ByHand?6:0);I++)Put(Look,B.Item,B.Pos+FRotator(0,60.f*I+R.FRandRange(-20.f,20.f),0).Vector()*B.Radius*R.FRandRange(.72f,.84f),R.FRandRange(.42f,.6f),14,Model(Look));
+	}
+	auto Prop=[](const TCHAR* Folder,const TCHAR* Mesh){return LoadObject<UStaticMesh>(nullptr,*FString::Printf(TEXT("/Game/Props/%s/StaticMeshes/%s.%s"),Folder,Mesh,Mesh));};
+	UStaticMesh* Firs[]={Prop(TEXT("fir_tree_01"),TEXT("SM_Fir_A")),Prop(TEXT("fir_tree_01"),TEXT("SM_Fir_B")),Prop(TEXT("fir_tree_01"),TEXT("SM_Fir_C"))};
+	for(int32 I=0;I<260;I++)
+	{
+		const FVector P(ValeX+R.FRandRange(-ValeHalf-1500,ValeHalf+1500),ValeY+R.FRandRange(-ValeHalf-1500,ValeHalf+1500),Origin.Z);
+		const float Size=R.FRandRange(.8f,1.25f);
+		if(FMath::Max(FMath::Abs(P.X-ValeX),FMath::Abs(P.Y-ValeY))<5200)continue; // the middle has its own wood
+		if(FMath::PerlinNoise2D(FVector2D(P)/3400.)<-.08)continue; // in stands, with clearings between to build in
+		if(S->Beds.ContainsByPredicate([&](const FGXBed& B){return FVector::Dist2D(B.Pos,P)<B.Radius+500;}))continue;
+		Put(NAME_None,"Wood",P,Size,26,Firs[I%3]);
+	}
+	int32 Trees=0;
+	for(const auto& T:Stands)
+	{
+		if(T.Item.IsNone()){Spawn(T.Look,T.At.GetLocation(),T.At.Rotator().Yaw)->SetActorScale3D(T.At.GetScale3D());continue;}
+		const bool Tree=T.Item=="Wood"; Trees+=Tree;
+		auto* N=C->GetWorld()->SpawnActorDeferred<AWWResourceNode>(AWWResourceNode::StaticClass(),T.At,nullptr,nullptr,ESpawnActorCollisionHandlingMethod::AlwaysSpawn);
+		N->Mesh->SetStaticMesh(T.Mesh);
+		N->Item=T.Item; N->RequiredTool=Tree?EWWTool::Axe:EWWTool::Pickaxe; N->Hits=6; N->YieldPerHit=Tree?2:1; N->TrunkRadius=Tree?28:0;
+		if(Tree)N->SpentMesh=Prop(TEXT("tree_stump_01"),TEXT("tree_stump_01"));
+		N->FallSeconds=Tree?2.6f:0.f;
+		N->FinishSpawning(T.At);
+	}
+	UE_LOG(LogTemp,Display,TEXT("GENESIS %d beds found, %d stones and %d trees set out"),S->Beds.Num(),Stands.Num()-Trees,Trees);
+}
+
 // ---- the core
 const TArray<FWWStack>& UGenesisSession::CoreNeeds()
 {
-	static const TArray<FWWStack> List={{"Plate",20},{"Gear",10},{"Filter",5},{"Fuel",10}};
+	static const TArray<FWWStack> List={{"NeuralChip",10},{"Model",5},{"Computer",5},{"Filter",5}};
 	return List;
 }
 bool UGenesisSession::CoreFull() const
@@ -370,10 +452,10 @@ void UGenesisSession::CampTest()
 	Expect(Deposits.IsEmpty()||Slot!=TEXT("Genesis_FirVale")||Wells>=8,TEXT("a well has somewhere to stand"));
 
 	// The end of the story.
-	S->Milestones.AddUnique("FuelGen");
+	S->Era=UGenesisSave::LastEra;
 	for(const auto& N:CoreNeeds()){C->Inventory->Add(N.Item,N.Count);}
 	C->Inventory->Add("Filter",-C->Inventory->CountOf("Filter"));
-	FeedCore();Expect(!CoreFull()&&WWStacks::Count(S->Core,"Plate")==20,TEXT("core takes what there is"));
+	FeedCore();Expect(!CoreFull()&&WWStacks::Count(S->Core,"NeuralChip")==10,TEXT("core takes what there is"));
 	C->Inventory->Add("Filter",5);FeedCore();Expect(CoreFull()&&S->Milestones.Contains("CoreFilled"),TEXT("core full"));
 	FeedCore();Expect(!S->Milestones.Contains("Genesis"),TEXT("no start without power"));
 	const FVector By=Station->GetActorLocation();
@@ -383,6 +465,7 @@ void UGenesisSession::CampTest()
 	Work(1);
 	UE_LOG(LogTemp,Display,TEXT("GENESIS CAMP spare power %.0f kW"),CorePower());
 	FeedCore();Expect(S->Milestones.Contains("Genesis")&&Beam&&Finale>0,TEXT("GENESIS started"));
+	EraTest();
 	UE_LOG(LogTemp,Display,TEXT("GENESIS CAMP TEST %s (%d failed)"),Fail?TEXT("FAIL"):TEXT("PASS"),Fail);
 #endif
 }

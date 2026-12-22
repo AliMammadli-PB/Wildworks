@@ -62,6 +62,7 @@ void UGenesisSession::Interact()
 		return;
 	}
 	if (U->Kind=="Door"){U->Open=!U->Open;return;}
+	if (U->Kind=="Switch"){U->Open=!U->Open;S->Connect();C->Sound(C->UiSelect,.7f);return;}
 	if(U->Tripped)
 	{
 		for(auto& Peer:S->Units)if(Peer.Circuit==U->Circuit)Peer.Tripped=false;
@@ -78,6 +79,7 @@ void UGenesisSession::Perform()
 		if(I<0 || FVector::Dist(Items[I].Model->GetStaticMeshComponent()->Bounds.Origin,C->GetActorLocation())>440)return;
 		const auto P=Items[I];
 		if (!C->Inventory->Add(P.Kind,P.Count))return;
+		S->Did(P.Kind,P.Count);
 		if(P.Id>0)S->Collected.Add(P.Id);
 		else S->Drops.RemoveAll([&](const FGXUnit& U){return U.Id==-P.Id;});
 		// Leaves are stripped for fibre on the spot: fibre alone was too rare to make the first rope.
@@ -185,6 +187,7 @@ void UGenesisSession::Bite(const FHitResult& H,FVector Way,float Progress)
 		Halt=T.Stop; Bitten=0; // the wrong tool glances off; it does not pass through
 		return;
 	}
+	S->Did(A->Item,A->YieldPerHit);
 	C->Jolt(T.Jolt);
 	Halt=T.Stop; Pull=T.Pull;Contact=A; Bitten=0; // the tool stops dead in the wood, then comes out against it
 	Feedback(FString::Printf(TEXT("+%d   %s"),A->YieldPerHit,*Name(A->Item)));
@@ -265,7 +268,7 @@ void UGenesisSession::Option(int32 N)
   if(!Recipes.IsValidIndex(Page*8+N))return;
   const FGenesisDef& D=S->Catalog->Entries[Recipes[Page*8+N]];
 		if (!CanMake(D,true)){Feedback(Cost(D));return;}
-		C->Inventory->Add(D.Item,1); S->Milestones.AddUnique(D.Item);
+		C->Inventory->Add(D.Item,1); S->Milestones.AddUnique(D.Item);S->Did(D.Item);
 		if(D.Item=="Axe"||D.Item=="Pick"){S->Held=D.Item;Equip=.36f;}
 		Feedback(TEXT("+1   ")+Name(D.Item));
 		C->Sound(C->PickSounds,.8f);
@@ -290,17 +293,15 @@ void UGenesisSession::Option(int32 N)
 	else if(N==1)
 	{
 		const auto Copy=C->Inventory->GetStacks();
-		int32 Room=U->Kind=="Chest"?200:32;
-		for(auto I:U->Input)Room-=I.Count;
 		for(auto I:Copy)
 		{
 			if(!S->Accepts(*U,I.Item)||I.Item=="Axe"||I.Item=="Pick"||I.Item=="Lantern") continue; // tools stay with their owner
-			int32 Amount=FMath::Min3(Room,I.Count,5);
-			if(Amount>0 && C->Inventory->Add(I.Item,-Amount)){WWStacks::Add(U->Input,I.Item,Amount);Room-=Amount;}
+			for(int32 J=0;J<5&&!S->Full(*U,I.Item)&&C->Inventory->Add(I.Item,-1);J++)WWStacks::Add(U->Input,I.Item,1);
 		}
 	}
 	else if(N==2){for(auto I:U->Input)C->Inventory->Add(I.Item,I.Count); U->Input.Reset();}
 	else if(N==3 && S->Def(U->Kind)->Seconds>0&&!U->Upgrade && C->Inventory->Add("Gear",-1))U->Upgrade=true;
+	else if(N==4)Cycle();
 }
 void UGenesisSession::Command(int32 Key)
 {
@@ -381,6 +382,7 @@ void UGenesisSession::Command(int32 Key)
 	if(C->bBuild)
 	{
 		if(Key==18)Yaw+=90;
+		if((Key==11||Key==12)&&Building=="Platform"){Raise=FMath::Clamp(Raise+(Key==11?100:-100),0,3000);C->Sound(C->UiMove,.3f);}
 		if(Key==20)Place();
 		return;
 	}
@@ -400,16 +402,7 @@ void UGenesisSession::Command(int32 Key)
 		Pending="Chop";Contact=Focus;bContact=bStruck=bSwished=false;Bitten=-1;Pull=0;Queued=0;Edge.Reset();Swung=S->Held;++SwingId;
 	}
 }
-void UGenesisSession::Checkpoint()
-{
-	int32& I=S->Chapter;
-	const auto Has=[&](FName K){return S->Milestones.Contains(K);};
-	const bool Met[]={
-		C->Inventory->CountOf("Fiber")>=3||Has("Rope"),Has("Rope"),Has("Axe"),C->Inventory->CountOf("Wood")>=8||Has("Bench"),
-		Has("Bench")&&Has("Pick"),Has("Base")&&Has("Roof")&&Has("Door"),S->Recording,Has("Kiln"),Has("Ingot"),
-		Has("Bio"),Has("Delivered"),Has("CoalGen"),Has("FuelGen"),Has("CoreFilled"),Has("Genesis"),false};
-	while(I<UE_ARRAY_COUNT(Met)-1 && Met[I])I++;
-}
+void UGenesisSession::Checkpoint() {if(!Title)Discover();}
 static bool GXClicked=false; // once per run: a click that loads a map must not click again in the new map
 void UGenesisSession::Tick(float Dt)
 {
@@ -456,10 +449,10 @@ void UGenesisSession::Tick(float Dt)
 		if((PlaceWait>1.5f&&(!Streaming||Streaming->IsAllStreamingCompleted()))||PlaceWait>60){ M->GravityScale=1; Populate(); }
 	}
 	if(bPlaced&&!Ground&&(SolidWait+=Dt)>2){ SolidWait=0; MakeSolid(); RefreshTrail(); Pickup=-1; } // more of the map streams in as the player walks
-	// Fir Vale is a 100 m square for now (the part of the map that is furnished in full), around ValeX, ValeY.
+	// Fir Vale is played on a square around ValeX, ValeY.
 	if(Slot==TEXT("Genesis_FirVale"))
 	{
-		const FVector P=C->GetActorLocation(), In(FMath::Clamp(P.X,ValeX-5000,ValeX+5000),FMath::Clamp(P.Y,ValeY-5000,ValeY+5000),P.Z);
+		const FVector P=C->GetActorLocation(), In(FMath::Clamp(P.X,ValeX-ValeHalf,ValeX+ValeHalf),FMath::Clamp(P.Y,ValeY-ValeHalf,ValeY+ValeHalf),P.Z);
 		if(!In.Equals(P,.5))C->SetActorLocation(In);
 	}
 	else if(const FVector P=C->GetActorLocation(); Ground&&P.Size2D()>(Map==2?96000:23800))
@@ -572,6 +565,21 @@ void UGenesisSession::Tick(float Dt)
 		S->Time+=Dt;
 		Acc+=Dt;
 		while (Acc>=.1f){Acc-=.1f; S->Simulate(.1f);UpdateVisuals();Checkpoint();}
+		Ride(Dt);
+		EraShow-=Dt;
+		if((MeterClock+=Dt)>=1)
+		{
+			MeterClock=0;
+			TSet<int32> Seen;
+			for(int32 I:S->Machines)
+			{
+				const int32 Net=S->Units[I].Circuit;
+				bool Old=false;Seen.Add(Net,&Old);if(Old)continue;
+				auto& Past=Meter.FindOrAdd(Net);
+				Past.Add(FVector2f(S->Grids[Net].Demand,S->Grids[Net].Supply));
+				if(Past.Num()>60)Past.RemoveAt(0);
+			}
+		}
 	}
 	for(int32 I=0;I<S->Units.Num();I++)
 	{

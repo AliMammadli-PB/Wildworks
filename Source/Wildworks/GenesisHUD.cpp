@@ -27,7 +27,7 @@ namespace
   {
    X=(X-Left)/Scale;Y=(Y-Top)/Scale;
    if(X<0||X>=1540||Y<0||Y>=816||(X>=1450&&Y<83))return 99;
-   if(X>=18&&X<144&&Y>=28&&Y<788&&int(Y-28)%152<134)return 10+int(Y-28)/152;
+   if(X>=18&&X<144&&Y>=22&&Y<799&&int(Y-22)%111<101)return 10+int(Y-22)/111;
    X-=OffsetX(Count);Y-=OffsetY(Count);
    if(X<184||Y<102)return -1;
    const int Col=int(X-184)/334,Row=int(Y-102)/350;
@@ -265,12 +265,15 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
   Box(0,0,W,1080,Hex(0x061015,.32f));
   Panel(0,0,1540,816,Ink);
   Panel(0,0,162,816,Hex(0x101a1d));
+  static const FName Face[ShelfCount]={"Campfire","Base","Platform","Windmill","Pole","Smelter","Belt"};
+  auto Draw1=[&](FName K1,float X,float Y,float Size){const int Id=Art.IndexOfByKey(K1);if(Id>=0)Tile(Id,X,Y,Size);else Icon(H,K1,L.Left+X*Z,L.Top+Y*Z,Size*.95f*Z,K);};
   for(int I=0;I<ShelfCount;I++){
-   const float Y=28+152*I;
-   Panel(18,Y,126,134,I==Shelf?Hot:Hit==10+I?Line:Soft);
-   if(I==Shelf)Panel(18,Y,5,134,Copper);
-   Tile(25+I,81,Y+67,I==Shelf?98:82);
+   const float Y=22+111*I;
+   Panel(18,Y,126,101,I==Shelf?Hot:Hit==10+I?Line:Soft);
+   if(I==Shelf)Panel(18,Y,5,101,Copper);
+   if(!Shelves[I].IsEmpty())Draw1(Face[I],81,Y+50,I==Shelf?88:76);
   }
+  if(Entries.IsEmpty())H.Text(GX("Bu bölmə sonrakı dövrlərdə açılır","This shelf opens in a later era","Bu bölüm sonraki çağlarda açılır"),L.Left+560*Z,L.Top+390*Z,Muted,1.1f*Z);
   for(int I=0;I<Entries.Num();I++)
    Panel(186+I*30,42,22,5,Copper);
   Panel(184,81,1320,1,Line);
@@ -281,9 +284,9 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
    const bool On=Hit==I,Ready=CanMake(D);
    Panel(X,Y,318,334,On?Copper:Line);
    Panel(X+2,Y+2,314,330,On?Hex(0x304043):Hex(0x1b272b));
-   const int Id=Art.IndexOfByKey(D.Item);
-   if(Id>=0)Tile(Id,X+159,Y+118,On?214:194);
-   else Icon(H,D.Item,L.Left+(X+159)*Z,L.Top+(Y+118)*Z,190*Z,K);
+   Draw1(D.Item,X+159,Y+112,On?200:184);
+   H.Text(Name(D.Item),L.Left+(X+14)*Z,L.Top+(Y+206)*Z,Text,.88f*Z);
+   if(D.Power)H.Text(FString::Printf(TEXT("%+.0f kW"),D.Power),L.Left+(X+228)*Z,L.Top+(Y+206)*Z,D.Power>0?Green:Muted,.84f*Z);
    Tile(Ready?30:31,X+293,Y+25,31);
    H.Text(FString::FromInt(I+1),L.Left+(X+14)*Z,L.Top+(Y+10)*Z,On?Copper:Muted,.88f*Z);
    Panel(X+2,Y+234,314,98,Hex(0x10191c));
@@ -342,51 +345,9 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
 	}
 	else
 	{
-		// The core's list, as the observatory still wants it.
-		auto CoreText=[&]{FString R;for(const auto& N:CoreNeeds())R+=FString::Printf(TEXT("%s %d/%d   "),*Name(N.Item),WWStacks::Count(S->Core,N.Item),N.Count);return R;};
-		const FString Tasks[]={
-			GX("E ilə yerdən 3 lif topla","Collect 3 fibre with E","E ile 3 lif topla"),
-			GX("Tab ilə çantanı aç və ip hazırla","Open your pack with Tab and make rope","Tab ile ip yap"),
-			GX("Daş və budaq topla, balta hazırla","Gather stone and sticks, craft an axe","Taş ve dal topla, balta yap"),
-			GX("Balta ilə 8 odun topla","Chop 8 wood","Baltayla 8 odun topla"),
-			GX("İş masası qur və külüng hazırla","Place a bench and craft a pickaxe","Tezgah kur ve kazma yap"),
-			GX("Sığınacaq tik. Bünövrə, divar, qapı və dam","Build a shelter with walls, door and roof","Temel, duvar, kapı ve çatı kur"),
-			GX("Stansiyanın qeydini dinlə","Play the station recording","İstasyon kaydını dinle"),
-			GX("Gil və daşdan soba tik","Build a kiln with clay and stone","Kil ve taşla ocak kur"),
-			GX("Sobanın yanında külçə hazırla","Craft an ingot near the kiln","Ocağın yanında külçe yap"),
-			GX("İş masasında kabel hazırla, generator qur","Make cable near the bench, build a generator","Tezgahta kablo yap, jeneratör kur"),
-			GX("Mədən, soba, pres və sandığı birləşdir","Link a miner, smelter, press and storage","Maden, ocak, pres ve sandığı bağla"),
-			GX("Su nasosu və kömür generatoru qur","Build a pump and coal plant","Pompa ve kömür santrali kur"),
-			GX("Nefti emal et və enerji istehsal et","Refine oil and generate electricity","Petrol işle ve enerji üret"),
-			CoreText(),
-			GX("Stansiyanı şəbəkəyə bağla və GENESIS-i işə sal","Power the observatory and start GENESIS","İstasyona güç ver ve GENESIS'i başlat"),
-			GX("GENESIS işləyir. Hava təmizlənir. Zavodu genişləndir","GENESIS runs. The air clears. Expand your factory","GENESIS çalışıyor. Hava temizleniyor. Fabrikayı büyüt")};
-		constexpr int Last=UE_ARRAY_COUNT(Tasks)-1;
-		const int Step=FMath::Clamp(S->Chapter,0,Last);
-  const float TaskX=W-566;
-  const float HourNow=Hour();
-  Box(TaskX,36,530,118,Ink);
-  Box(TaskX,36,530,36,Soft);
-  Print(FString::Printf(TEXT("%s   %02d / %d"),*GX("TAPŞIRIQ","OBJECTIVE","GÖREV"),FMath::Min(Step+1,Last),Last),TaskX+16,42,Copper,.87f);
-  Print(Covered?GX("Sığınacaq","Shelter","Barınak"):Wet>.15f?GX("Yağış","Rain","Yağmur"):(Map==1?GX("Səhra","Desert","Çöl"):Slot==TEXT("Genesis_FirVale")?GX("Küknar dərəsi","Fir Vale","Köknar Vadisi"):Map==2?GX("Düzənlik","Plains","Ova"):GX("Meşə","Forest","Orman")),TaskX+310,42,Muted,.87f);
-  Print(FString::Printf(TEXT("%02d:%02d"),int(HourNow),int(HourNow*60)%60),TaskX+445,40,Text,1.04f);
-  if(Step==0||Step==3)
-  {
-   const FName Goal=Step==0?"Fiber":"Wood";
-   const int Need=Step==0?3:8,Have=C->Inventory->CountOf(Goal);
-   Icon(H,Goal,TaskX+41,110,56,K);
-   Print(Step==0?GX("Yerdən lif topla","Gather fibre","Yerden lif topla"):GX("Balta ilə odun topla","Chop wood","Odun kes"),TaskX+83,90,Text,1.1f);
-   Box(TaskX+338,92,76,32,Line);
-   Print(Step==0?TEXT("E"):TEXT("LMB"),TaskX+(Step==0?370:356),96,Copper,1.04f);
-   Print(FString::Printf(TEXT("%d / %d"),Have,Need),TaskX+442,93,Text,1.06f);
-   for(int I=0;I<Need;I++)Box(TaskX+12+I*506.f/Need,144,506.f/Need-4,4,I<Have?Green:Line);
-  }
-  else
-  {
-   Print(Tasks[Step],TaskX+16,94,Text,Tasks[Step].Len()>44?.84f:1.f);
-   for(int I=0;I<Last;I++)Box(TaskX+12+I*506.f/Last,144,506.f/Last-4,4,I<Step?Copper:Line);
-  }
-  if((!S->Recording||Step==13||Step==14)&&Station.IsValid())
+		DrawGoals(H,W,K);
+		const auto* Open=NextGoal();
+  if(Open&&(Open->Item=="Station"||Open->Item=="Genesis")&&Station.IsValid())
 		{
 			auto P=H.Project(Station->GetActorLocation()+FVector(0,0,295));
 			if(P.Z>0)Print(FString::Printf(TEXT("  /  %dm"),int(FVector::Dist(C->GetActorLocation(),Station->GetActorLocation())/100)),P.X/K,P.Y/K,Copper,.94);
@@ -396,6 +357,8 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
 		if(C->bBuild)
 		{
 			Msg=Name(Building)+(Preview.IsValid()?GX("    R   Döndər    LMB   Qur","    R   Rotate    LMB   Build","    R   Döndür   LMB   Kur"):StartId?GX("    Giriş seç","    Select input","    Giriş seç"):GX("    Çıxış seç","    Select output","    Çıkış seç"));
+			if(Building=="Platform"&&Raise>0)Msg+=FString::Printf(TEXT("    +%d m"),Raise/100);
+			if(Building=="Platform")Msg+=GX("    Təkər   Hündürlük","    Wheel   Height","    Teker   Yükseklik");
 			if(auto* Def=S->Def(Building))Msg+=TEXT("    ")+Cost(*Def);
 		}
 		else if(Items.IsValidIndex(Pickup)&&Pending!="Grab")
@@ -405,7 +368,7 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
    H.Text(TEXT("E"),W/2-43,611,GXC::Copper,1.3f);
    Icon(H,Kind,W/2+20,628,58,K);
   }
-		else if(Station.IsValid()&&Focus.Get()==Station.Get())Msg=TEXT("E    /    ")+(!bCoreAsk()||S->Milestones.Contains("Genesis")?Name("Station"):!CoreFull()?GX("Nüvəyə hissələri ver","Give parts to the core","Çekirdeğe parça ver"):GX("GENESIS-i işə sal","Start GENESIS","GENESIS'i başlat"));
+		else if(Station.IsValid()&&Focus.Get()==Station.Get())Msg=TEXT("E    /    ")+(!bCoreAsk()||S->Milestones.Contains("Genesis")?Name("Station"):!CoreFull()?GX("Nüvəyə hissələri ver","Give parts to the core","Çekirdeğe parça ver")+[&]{FString R;for(const auto& N:CoreNeeds())R+=FString::Printf(TEXT("    %s %d/%d"),*Name(N.Item),WWStacks::Count(S->Core,N.Item),N.Count);return R;}():GX("GENESIS-i işə sal","Start GENESIS","GENESIS'i başlat"));
 		else if(auto* Node=Cast<AWWResourceNode>(Focus.Get());Node&&!Node->bSpent&&Pending!="Chop")
   {
    Msg=Node->RequiredTool==EWWTool::Pickaxe?
@@ -414,25 +377,54 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
   }
 		else if(auto* U=Target())
 		{
-			Msg=Name(U->Kind)+(S->Def(U->Kind)->Group=="Build"&&(U->Kind=="Base"||U->Kind=="Wall"||U->Kind=="Window"||U->Kind=="Floor"||U->Kind=="Roof"||U->Kind=="Stairs"||U->Kind=="Lamp")?GX("     X   Sök","     X   Take down","     X   Sök"):TEXT("     E   /   X"));
+			Msg=Name(U->Kind)+(S->Def(U->Kind)->Group=="Build"&&(U->Kind=="Base"||U->Kind=="Wall"||U->Kind=="Window"||U->Kind=="Floor"||U->Kind=="Roof"||U->Kind=="Stairs"||U->Kind=="Lamp"||U->Kind=="Platform"||U->Kind=="Ramp"||U->Kind=="Pole"||U->Kind=="Tower"||U->Kind=="Socket"||U->Kind=="Battery")?GX("     X   Sök","     X   Take down","     X   Sök"):TEXT("     E   /   X"));
 			if(U->Kind=="Bed")Msg=Name(U->Kind)+GX("     E   Səhərə qədər yat     X   Sök","     E   Sleep until morning     X   Take down","     E   Sabaha kadar uyu     X   Sök");
 			if(U->Kind=="Campfire")
 			{
 				const int Left=U->Fuel+WWStacks::Count(U->Input,"Branch")*UGenesisSave::BurnSeconds("Branch")+WWStacks::Count(U->Input,"Wood")*UGenesisSave::BurnSeconds("Wood");
 				Msg=Name(U->Kind)+FString::Printf(TEXT("   %d:%02d"),Left/60,Left%60)+GX("     E   Odun at     X   Sök","     E   Add wood     X   Take down","     E   Odun at     X   Sök");
 			}
-			if (U->Kind=="Chest"||S->Def(U->Kind)->Power!=0||U->Kind=="Pole")
+			const auto& Def=*S->Def(U->Kind);
+			if(U->Kind=="Switch")Msg=Name(U->Kind)+(U->Open?GX("     E   Qoş","     E   Switch on","     E   Aç"):GX("     E   Söndür","     E   Switch off","     E   Kapat"))+GX("     X   Sök","     X   Take down","     X   Sök");
+			if(U->Kind=="Chest"||(Def.Power!=0&&U->Kind!="Lamp"&&U->Kind!="Windmill"))
 			{
-				Box(W-534,194,494,324,Ink);
-				Print(Name(U->Kind)+(U->Upgrade?TEXT("  II"):TEXT("  I")),W-505,216,Copper,1.24);
-				Print(FString::Printf(TEXT("%.0f / %.0f kW   %s"),U->Demand,U->Supply,*(U->Tripped?GX("E   Yenidən qoş","E   Reset","E   Sıfırla"):U->Live?GX("İşləyir","On","Açık"):GX("Sönülü","Off","Kapalı"))),W-505,269,U->Live?Green:Red);
-				auto List=[&](const TArray<FWWStack>& V){FString R;for(auto I:V)R+=FString::Printf(TEXT("%s ×%d   "),*Name(I.Item),I.Count);return R.Left(45);};
-				Print(GX("Giriş     ","In     ","Giriş     ")+List(U->Input),W-505,311,Text,.8);
-				Print(GX("Çıxış     ","Out   ","Çıkış     ")+List(U->Output),W-505,343,Text,.8);
-				Print(GX("1   Götür    2   Yüklə    3   Boşalt","1   Take    2   Load    3   Empty","1   Al    2   Yükle    3   Boşalt"),W-505,393,Green,.84);
-				if(S->Def(U->Kind)->Seconds) Print(TEXT("4   Mk II   /   1 × ")+Name("Gear"),W-505,429,Muted,.82);
-				if(U->Kind=="Miner")Print(Name(U->Mined()),W-505,465,Copper,.85);
+				const float X=W-566;float Y=400;
+				const auto* Now=S->Recipe(*U);
+				Box(X,Y,530,290,Ink);Box(X,Y,530,40,Soft);
+				Print(Name(U->Kind)+(Def.Seconds?U->Upgrade?TEXT("  II"):TEXT("  I"):TEXT("")),X+16,Y+8,Copper,1.1f);
+				if(Def.Power)Print(FString::Printf(TEXT("%+.0f kW"),Def.Power*(U->Upgrade?1.5f:1)),X+420,Y+9,Def.Power>0?Green:Muted,.92f);
+				Y+=54;
+				if(U->Kind=="Miner")
+				{
+					Icon(H,U->Mined(),X+46,Y+26,52,K);
+					Print(FString::Printf(TEXT("%s   %.0f / %s"),*Name(U->Mined()),60/Def.Seconds*(U->Upgrade?1.5f:1),*GX("dəq","min","dk")),X+86,Y+16,Text,.96f);
+				}
+				else if(Now)
+				{
+					// Parts, an arrow, what comes out and how fast.
+					float At=X+40;
+					for(const auto& F:Now->Feed){Icon(H,F.Item,At,Y+22,48,K);Print(FString::Printf(TEXT("%d/%d"),WWStacks::Count(U->Input,F.Item),F.Count),At-18,Y+48,WWStacks::Count(U->Input,F.Item)>=F.Count?Green:Red,.82f);At+=66;}
+					if(!Now->Feed.IsEmpty()){Print(TEXT(">"),At-14,Y+12,Copper,1.1f);At+=34;}
+					Icon(H,Now->Item,At,Y+22,54,K);
+					Print(Name(Now->Item),At+38,Y+4,Text,.96f);
+					Print(FString::Printf(TEXT("%.0f / %s"),60/(Now->Time>0?Now->Time:Def.Seconds)*(U->Upgrade?1.5f:1),*GX("dəq","min","dk")),At+38,Y+28,Muted,.84f);
+				}
+				if(Def.Seconds)
+				{
+					const float Full=Now&&Now->Time>0?Now->Time:Def.Seconds;
+					Box(X+16,Y+76,498,5,Line);Box(X+16,Y+76,498*FMath::Clamp(U->Progress/Full,0.f,1.f),5,U->Live?Copper:Muted);
+				}
+				auto List=[&](const TArray<FWWStack>& V){FString R;for(const auto& T:V)R+=FString::Printf(TEXT("%s %d   "),*Name(T.Item),T.Count);return R.Left(46);};
+				Print(GX("Giriş     ","In     ","Giriş     ")+List(U->Input),X+16,Y+94,Text,.86f);
+				if(Def.Power<0)Print(GX("Çıxış     ","Out   ","Çıkış     ")+List(U->Output),X+16,Y+120,Text,.86f);
+				Print(GX("1   Götür    2   Yüklə    3   Boşalt","1   Take    2   Load    3   Empty","1   Al    2   Yükle    3   Boşalt"),X+16,Y+156,Green,.86f);
+				FString More;
+				if(Def.Seconds&&!U->Upgrade)More=TEXT("4   Mk II   (1 ")+Name("Gear")+TEXT(")    ");
+				if(const auto* Can=S->Makes.Find(U->Kind);Can&&Can->Num()>1)More+=GX("5   Resepti dəyiş","5   Change recipe","5   Tarifi değiştir");
+				Print(More,X+16,Y+184,Muted,.86f);
+				if(U->Tripped)Print(GX("E   Qoruyucunu qaldır","E   Reset the fuse","E   Sigortayı kaldır"),X+16,Y+208,Red,.86f);
 			}
+			if(U->Kind!="Chest"&&(Def.Power!=0||UGenesisSave::Grid(U->Kind)))DrawPower(H,W,K);
 		}
 		else if(S->Links.IsValidIndex(Link))Msg=Name(S->Links[Link].Kind)+GX("     X   Sök","     X   Take down","     X   Sök");
 		if(!Msg.IsEmpty())
@@ -500,7 +492,7 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
    struct FSpot{FString Label;FVector At;};
    TArray<FSpot> Spots;
    if(Station.IsValid())Spots.Add({Name("Station"),Station->GetActorLocation()});
-   for(const auto& D:Deposits)Spots.Add({D.Item=="Stone"?GX("Daş karxanası","Stone quarry","Taş ocağı"):D.Item=="Oil"?GX("Neft gölməçəsi","Oil seep","Petrol sızıntısı"):D.Item=="Coal"?GX("Kömür yatağı","Coal deposit","Kömür yatağı"):GX("Dəmir yatağı","Iron deposit","Demir yatağı"),D.Pos});
+   for(const auto& D:Deposits)Spots.Add({D.Item=="Stone"?GX("Daş karxanası","Stone quarry","Taş ocağı"):D.Item=="Oil"?GX("Neft gölməçəsi","Oil seep","Petrol sızıntısı"):D.Item=="Coal"?GX("Kömür yatağı","Coal deposit","Kömür yatağı"):D.Item=="CopperOre"?GX("Mis yatağı","Copper deposit","Bakır yatağı"):GX("Dəmir yatağı","Iron deposit","Demir yatağı"),D.Pos});
    if(!Mud.IsEmpty())Spots.Add({GX("Su","Water","Su"),FVector(Mud[0])});
    const float Facing=C->GetControlRotation().Yaw,Half=390;
    Box(W/2-Half-70,24,2*Half+140,92,Ink);
@@ -542,6 +534,7 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
 			}
 		}
 	}
+	if(EraShow>0&&Finale<=0&&!C->bBuild)DrawEra(H,W,K);
 	if(Finale>0)
 	{
 		// The end of the story, told where the recording was: under the view, which stays clear.

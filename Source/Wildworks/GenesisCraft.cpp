@@ -20,11 +20,9 @@ TArray<int32> UGenesisSession::CraftList()
 {
 	TArray<int32> Out;
 	for (int32 I : Recipes) if (!OnlyCan || CanMake(S->Catalog->Entries[I])) Out.Add(I);
-	// By where it is made: by hand first, then each workplace.
-	Out.StableSort([&](int32 X, int32 Y) { const FName P = S->Catalog->Entries[X].Requires, Q = S->Catalog->Entries[Y].Requires; return P != Q && (P.IsNone() || (!Q.IsNone() && P.LexicalLess(Q))); });
 	return Out;
 }
-int32 UGenesisSession::CraftTop(int32 Count) const { return FMath::Clamp(Craft - 6, 0, FMath::Max(0, Count - 11)); }
+int32 UGenesisSession::CraftTop(int32 Count) const { return Count <= 12 ? 0 : FMath::Clamp(Craft / 12, 0, (Count - 1) / 12) * 12; } // twelve cells to a page
 FVector2D UGenesisSession::SlotAt(int32 I) const
 {
 	const FLay P = Lay(ViewW);
@@ -35,7 +33,7 @@ void UGenesisSession::Make(const FGenesisDef& D)
 {
 	if (Action > 0) return;
 	if (!CanMake(D, true)) { Feedback(Cost(D)); C->Sound(C->UiBack, .5f); return; }
-	C->Inventory->Add(D.Item, 1); S->Milestones.AddUnique(D.Item);
+	C->Inventory->Add(D.Item, 1); S->Milestones.AddUnique(D.Item); S->Did(D.Item);
 	if (D.Item == "Lantern" && !bLantern) Lantern();
 	if (D.Item == "Axe" || D.Item == "Pick") { S->Held = D.Item; Equip = .36f; }
 	Feedback(TEXT("+1   ") + Name(D.Item));
@@ -58,18 +56,14 @@ bool UGenesisSession::CraftKey(int32 Key)
 }
 void UGenesisSession::Icon(AWWHUD& H,FName Item,float X,float Y,float Size,float K)
 {
+ if(!Icons.Contains(Item))Icons.Add(Item,LoadObject<UTexture2D>(nullptr,*FString::Printf(TEXT("/Game/Genesis/UI/Icon_%s.Icon_%s"),*Item.ToString(),*Item.ToString()),nullptr,LOAD_NoWarn|LOAD_Quiet));
+ if(auto* Own=Icons.FindRef(Item).Get()){H.DrawTexture(Own,(X-Size/2)*K,(Y-Size/2)*K,Size*K,Size*K,0,0,1,1);return;} // its own picture, made from its model
  static const TArray<FName> Atlas={"Rope","Axe","Pick","Branch","Fiber","Biomass","Cable","Plate","Gear","Filter","Ingot","IronOre","Coal","Oil","Fuel","Water"};
  static const TArray<FName> Base={"Wood","Stone","Plank","Clay"};
  int I=Atlas.IndexOfByKey(Item), N=4;
  UTexture2D* Tex=Loot;
  if(I<0){I=Base.IndexOfByKey(Item);Tex=BuildSupplies;N=2;}
  if(Item=="Leaf"){I=3;Tex=Kit;}
- if(I<0)
- {
-  // Drawn from its own picture (Art/blender/camp.py renders one per model).
-  if(!Icons.Contains(Item))Icons.Add(Item,LoadObject<UTexture2D>(nullptr,*FString::Printf(TEXT("/Game/Genesis/UI/Icon_%s.Icon_%s"),*Item.ToString(),*Item.ToString())));
-  if(auto* Own=Icons.FindRef(Item).Get()){H.DrawTexture(Own,(X-Size/2)*K,(Y-Size/2)*K,Size*K,Size*K,0,0,1,1);return;}
- }
  if(I<0||!Tex){H.Text(Name(Item),X,Y,GXC::Text,.7f);return;}
  const float U=1.f/N;
  H.DrawTexture(Tex,(X-Size/2)*K,(Y-Size/2)*K,Size*K,Size*K,(I%N)*U,(I/N)*U,U,U);
@@ -86,9 +80,10 @@ void UGenesisSession::CraftClick(float X, float Y, float W)
 		if (Y > P.T + 90 && Y < P.T + 146) { CraftKey(3); return; }
 		const float DX=X-P.L-20,DY=Y-P.T-168,D=Cell(P);
   if(DX>=0&&DX<3*D&&DY>=0&&DY<4*D){
-   const int I=int(DY/D)*3+int(DX/D);
+   const int I=CraftTop(List.Num())+int(DY/D)*3+int(DX/D);
    if(List.IsValidIndex(I)){Craft=I;Selected=-1;C->Sound(C->UiMove,.4f);}
   }
+  else if(DY>=4*D+4&&DY<4*D+60&&List.Num()>12){const int Pages=(List.Num()+11)/12;Craft=((Craft/12+1)%Pages)*12;Selected=-1;C->Sound(C->UiMove,.4f);}
  }
 	else if (X < P.B)
 	{
@@ -162,11 +157,19 @@ void UGenesisSession::DrawCraft(AWWHUD& H, float W, float K)
  Symbol(4,(P.L+P.A)/2-24,P.T+118,48);
  Symbol(12,(P.L+P.A)/2+24,P.T+118,OnlyCan?45:28);
  if(OnlyCan)Frame(P.L+20,P.T+90,P.A-P.L-47,56,Green);
-	for(int I=0;I<List.Num()&&I<12;I++)
+	const int Top=CraftTop(List.Num());
+ if(List.Num()>12)
  {
-  const auto& D=S->Catalog->Entries[List[I]];
+  const float Y=P.T+172+4*Cell(P);
+  const bool Lit=Over(P.L+20,Y,P.A-P.L-47,52,106);
+  Box(P.L+20,Y,P.A-P.L-47,52,Lit?Line:Soft);
+  Print(FString::Printf(TEXT("%d / %d     >"),Top/12+1,(List.Num()+11)/12),(P.L+P.A)/2-44,Y+15,Lit?Copper:Text,.96f);
+ }
+ for(int I=0;I+Top<List.Num()&&I<12;I++)
+ {
+  const auto& D=S->Catalog->Entries[List[I+Top]];
   const float Size=Cell(P), X=P.L+20+(I%3)*Size,Y=P.T+168+(I/3)*Size;
-  const bool Active=I==Craft&&Selected<0;
+  const bool Active=I+Top==Craft&&Selected<0;
   const bool Focused=Over(X,Y,Size-7,Size-7,I);
   Box(X,Y,Size-7,Size-7,Active?Hot:Focused?Line:Soft);
   Frame(X,Y,Size-7,Size-7,Active||Focused?Copper:Line);
@@ -196,7 +199,7 @@ void UGenesisSession::DrawCraft(AWWHUD& H, float W, float K)
   const float Phase=Busy?1-Action/ActionLength:0;
   Icon(H,D.Item,(P.A+P.B)/2,P.T+250+4*FMath::Sin(Clock*2),FMath::Min(232.f+16*FMath::Sin(Phase*PI),MW),K);
   Symbol(D.Requires.IsNone()?8:D.Requires=="Kiln"?10:9,MX+30,P.T+446,54);
-  Print(TEXT("× 1"),MX+MW-65,P.T+432,Copper,1.1f);
+  Print(Name(D.Item),MX+68,P.T+434,Text,1.04f);
   Box(MX,P.T+475,MW,3,Line);
   if(Busy)Box(MX,P.T+475,MW*Phase,4,Copper);
   const float Pitch=FMath::Min(164.f,MW/FMath::Max(1,D.Cost.Num()));

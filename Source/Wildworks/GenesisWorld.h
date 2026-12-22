@@ -27,6 +27,11 @@ struct FGenesisDef
 	UPROPERTY(EditAnywhere) TArray<FWWStack> Cost;
 	UPROPERTY(EditAnywhere) float Power = 0;
 	UPROPERTY(EditAnywhere) float Seconds = 0;
+	UPROPERTY(EditAnywhere) int32 Era = 0; // the age that discovers it (GenesisEra.cpp)
+	// How a machine makes this item by itself: which one, from what, in how many seconds. Cost is what the hand pays.
+	UPROPERTY(EditAnywhere) FName Machine;
+	UPROPERTY(EditAnywhere) TArray<FWWStack> Feed;
+	UPROPERTY(EditAnywhere) float Time = 0;
 };
 
 UCLASS(BlueprintType)
@@ -53,12 +58,21 @@ struct FGXUnit
 	UPROPERTY() bool Open = false;
 	UPROPERTY() FName Ore; // a Miner: what the bed under it holds
 	FName Mined() const {return !Ore.IsNone()?Ore:Open?FName("Coal"):FName("IronOre");} // a Miner from before the beds keeps its old switch
+	UPROPERTY() FName Recipe; // what a machine with a choice makes; none: the first it knows
 	UPROPERTY() bool Tripped = false;
 	UPROPERTY() bool Upgrade = false;
 	UPROPERTY() int32 Route = 0;
 	bool Live = false;
-	float Demand = 0, Supply = 0;
+	float Demand = 0, Supply = 0, Stored = 0; // of its grid
 	int32 Circuit = -1;
+};
+
+USTRUCT()
+struct FGXCargo // one thing riding a belt or a pipe
+{
+	GENERATED_BODY()
+	UPROPERTY() FName Item;
+	UPROPERTY() float At = 0; // cm from the start
 };
 
 USTRUCT()
@@ -68,10 +82,22 @@ struct FGXLink
 	UPROPERTY() int32 From = 0;
 	UPROPERTY() int32 To = 0;
 	UPROPERTY() FName Kind;
-	UPROPERTY() FName Cargo;
+	UPROPERTY() FName Cargo; // saves from when a belt held one thing: moved into Load by Connect
 	UPROPERTY() float Travel = 0;
+	UPROPERTY() TArray<FGXCargo> Load; // the first is the furthest along
 	UPROPERTY() float Length = 0;
+	UPROPERTY() int32 Out = 0; // which gate of each end it uses
+	UPROPERTY() int32 In = 0;
 	int32 A = -1, B = -1;
+};
+
+USTRUCT()
+struct FGXBed // a seam a Miner stands on, found once by the game where the map marks none
+{
+	GENERATED_BODY()
+	UPROPERTY() FName Item;
+	UPROPERTY() FVector Pos = FVector::ZeroVector;
+	UPROPERTY() float Radius = 0;
 };
 
 UCLASS()
@@ -96,20 +122,38 @@ public:
 	UPROPERTY() TArray<float> CutAt; // when each of Cut was felled or mined out, in Time; it grows back from there
 	UPROPERTY() FVector Oil = FVector::ZeroVector; // where the oil seeps out, once found (GenesisCamp.cpp)
 	UPROPERTY() TArray<FWWStack> Core; // what the observatory has been given for the GENESIS core
+	UPROPERTY() int32 Era = 0; // 0 Mesolithic .. LastEra artificial intelligence
+	UPROPERTY() TArray<FWWStack> Made; // gathered, crafted and built by hand, ever
+	UPROPERTY() TArray<FWWStack> Auto; // made by machines, ever
+	UPROPERTY() TArray<FGXBed> Beds;
 	UPROPERTY() TArray<int32> Collected;
 	UPROPERTY() TArray<FGXUnit> Drops;
 	UPROPERTY() TArray<FName> Milestones;
 	UPROPERTY(Transient) TObjectPtr<UGenesisCatalog> Catalog;
 	TMap<FName,int32> Lookup;
+	TMap<FName,TArray<int32>> Makes; // machine: the entries it can make, in catalogue order
 	TMap<int32,int32> Index;
 	TArray<TArray<int32>> Routes;
 	TArray<int32> Machines;
-	struct FGrid {float Supply=0, Demand=0; bool Tripped=false;};
+	struct FGrid {float Supply=0, Demand=0, Stored=0, Room=0; int32 Cells=0; bool Tripped=false;}; // Supply is what the generators can give
 	TArray<FGrid> Grids;
 	const FGenesisDef* Def(FName Key) const;
 	void Connect();
 	bool Accepts(const FGXUnit& U,FName K) const;
 	void Simulate(float Step);
+	static constexpr int32 LastEra=8;
+	static constexpr float BeltSpeed=220, BeltGap=60; // cm a second; cm between two things on a belt
+	static constexpr float BatterySize=18000, BatteryRate=50; // kW seconds held, and kW given or taken at most
+	static int32 Sockets(FName K) {return K=="Pole"||K=="Socket"?4:K=="Tower"?8:K=="Switch"||K=="Battery"?2:1;} // how many wires a thing takes
+	int32 Wires(int32 Id) const {int32 N=0;for(const auto& L:Links)N+=L.Kind=="Wire"&&(L.From==Id||L.To==Id);return N;}
+	static bool Grid(FName K) {return K=="Pole"||K=="Tower"||K=="Socket"||K=="Switch"||K=="Battery";} // carries power, makes and uses none
+	void Did(FName K,int32 N=1) {WWStacks::Add(Made,K,N);}
+	void Migrate(); // a save from before the eras is put in the era it had reached
+	const FGenesisDef* Recipe(const FGXUnit& U) const;
+	FName Product(const FGXUnit& U) const; // what comes out of it; none for a chest, a splitter or a generator
+	bool Full(const FGXUnit& U,FName K) const; // no room for one more K
+	bool Adopt(FGXUnit& U,FName K); // an idle machine takes up a known recipe that uses K
+	static bool Liquid(FName K) {return K=="Water"||K=="Oil"||K=="Fuel";}
 	static float BurnSeconds(FName K) {return K=="Wood"?300.f:120.f;} // one log or one branch on a campfire
 	bool Validate();
 	void Test();

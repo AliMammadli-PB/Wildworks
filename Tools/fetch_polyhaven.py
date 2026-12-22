@@ -22,7 +22,9 @@ MODELS = {
     "namaqualand_cliff_01": "2k", "namaqualand_boulder_02": "2k", "namaqualand_boulder_05": "2k", "namaqualand_rocks_01": "2k",
     "wild_rooibos_bush": "1k", "crystalline_iceplant": "1k",
 }
-TEXTURES = {"aerial_sand": "2k", "gravelly_sand": "2k", "forrest_ground_01": "2k", "forest_ground_04": "2k", "forest_leaves_04": "2k", "rock_face_03": "2k", "snow_02": "2k"}
+TEXTURES = {"aerial_sand": "2k", "gravelly_sand": "2k", "forrest_ground_01": "2k", "forest_ground_04": "2k", "forest_leaves_04": "2k", "rock_face_03": "2k", "snow_02": "2k",
+    # what the factory is built of (Art/blender/factory.py)
+    "concrete_floor_02": "2k", "green_metal_rust": "2k", "weathered_brown_planks": "2k", "brown_planks_03": "2k", "castle_wall_slates": "2k", "roof_09": "2k"}
 
 
 def get(url):

@@ -312,7 +312,7 @@ void UGenesisSession::CampTest()
 #if !UE_BUILD_SHIPPING
 	int32 Fail=0;
 	auto Expect=[&](bool Good,const TCHAR* What){UE_LOG(LogTemp,Display,TEXT("GENESIS CAMP %s: %s"),Good?TEXT("ok"):TEXT("FAIL"),What);Fail+=!Good;};
-	auto Run=[&](float Seconds){for(int32 I=0;I<int32(Seconds*10);I++)S->Simulate(.1f);};
+	auto Work=[&](float Seconds){for(int32 I=0;I<int32(Seconds*10);I++)S->Simulate(.1f);};
 	auto SetHour=[&](float H){S->Time+=FMath::Fmod(H-Hour()+24.f,24.f)*180.f;};
 	const FVector Home=C->GetActorLocation();
 	for(FName K:{FName("Lantern"),FName("Campfire"),FName("Bed"),FName("Lamp"),FName("Flame"),FName("Seep")})Expect(Model(K)!=nullptr,*FString::Printf(TEXT("model %s"),*K.ToString()));
@@ -329,8 +329,8 @@ void UGenesisSession::CampTest()
 	AddUnit("Bio",Home+FVector(900,-900,0),0);AddUnit("Lamp",Home+FVector(900,-600,0),0);AddUnit("Campfire",Home+FVector(900,-300,0),0);AddUnit("Bed",Home+FVector(900,0,0),0);
 	const int32 Gen=S->Units[First].Id,Lamp=S->Units[First+1].Id;
 	S->Units[First].Input.Add({"Wood",30});S->Units[First+2].Input.Add({"Branch",2});
-	Run(1);Expect(!S->Units[First+1].Live,TEXT("lamp dark without a wire"));
-	AddLink(Gen,Lamp,"Wire");Run(1);
+	Work(1);Expect(!S->Units[First+1].Live,TEXT("lamp dark without a wire"));
+	AddLink(Gen,Lamp,"Wire");Work(1);
 	Expect(S->Units[First+1].Live,TEXT("lamp lit by the grid"));
 	Expect(S->Units[First+2].Live,TEXT("campfire burns"));
 	LieDown();Expect(Sleep>0&&Frozen(),TEXT("bed takes a sleeper at night"));
@@ -357,17 +357,17 @@ void UGenesisSession::CampTest()
 	}
 
 	// Water and oil: is there really ground a pump and a well can stand on?
-	int32 Wet2=0,Rig=0;
+	int32 Wet2=0,Wells=0;
 	for(const auto& M:Mud)for(double X=-M.W;X<=M.W;X+=100)for(double Y=-M.W;Y<=M.W;Y+=100)
 	{
 		const FVector P=Land(FVector(M)+FVector(X,Y,0));
 		Wet2+=Wetland(P)&&Level(P,0,"Pump",26);
 	}
 	if(const auto* Bed=Deposits.FindByPredicate([](const FGXDeposit& D){return D.Item=="Oil";}))
-		for(double X=-600;X<=600;X+=100)for(double Y=-600;Y<=600;Y+=100){const FVector P=Land(Bed->Pos+FVector(X,Y,0));Rig+=FVector::Dist2D(P,Bed->Pos)<=600&&Level(P,0,"OilRig",20);}
-	UE_LOG(LogTemp,Display,TEXT("GENESIS CAMP places: %d for a pump in %d hollows, %d for a well"),Wet2,Mud.Num(),Rig);
+		for(double X=-600;X<=600;X+=100)for(double Y=-600;Y<=600;Y+=100){const FVector P=Land(Bed->Pos+FVector(X,Y,0));Wells+=FVector::Dist2D(P,Bed->Pos)<=600&&Level(P,0,"OilRig",20);}
+	UE_LOG(LogTemp,Display,TEXT("GENESIS CAMP places: %d for a pump in %d hollows, %d for a well"),Wet2,Mud.Num(),Wells);
 	Expect(Mud.IsEmpty()||Wet2>=12,TEXT("a pump has somewhere to stand"));
-	Expect(Deposits.IsEmpty()||Slot!=TEXT("Genesis_FirVale")||Rig>=8,TEXT("a well has somewhere to stand"));
+	Expect(Deposits.IsEmpty()||Slot!=TEXT("Genesis_FirVale")||Wells>=8,TEXT("a well has somewhere to stand"));
 
 	// The end of the story.
 	S->Milestones.AddUnique("FuelGen");
@@ -380,7 +380,7 @@ void UGenesisSession::CampTest()
 	const int32 P0=S->Units.Num();
 	AddUnit("FuelGen",By+FVector(1500,0,0),0);AddUnit("Pole",By+FVector(700,0,0),0);
 	S->Units[P0].Input.Add({"Fuel",20});AddLink(S->Units[P0].Id,S->Units[P0+1].Id,"Wire");
-	Run(1);
+	Work(1);
 	UE_LOG(LogTemp,Display,TEXT("GENESIS CAMP spare power %.0f kW"),CorePower());
 	FeedCore();Expect(S->Milestones.Contains("Genesis")&&Beam&&Finale>0,TEXT("GENESIS started"));
 	UE_LOG(LogTemp,Display,TEXT("GENESIS CAMP TEST %s (%d failed)"),Fail?TEXT("FAIL"):TEXT("PASS"),Fail);

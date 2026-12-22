@@ -437,7 +437,7 @@ void UGenesisSession::Command(int32 Key)
 			C->Sound(C->SwishSounds,.23f);
 			return;
 		}
-		Action=ActionLength=Tool(S->Held).Length;
+		Action=ActionLength=Tool(S->Held).Length*(S->Strong>0?.82f:1.f);
 		Pending="Chop";Contact=Focus;bContact=bStruck=bSwished=false;Bitten=-1;Pull=0;Queued=0;Edge.Reset();Swung=S->Held;++SwingId;
 	}
 }

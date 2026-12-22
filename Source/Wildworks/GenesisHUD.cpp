@@ -545,7 +545,8 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
   }
   // Hunger: one line under the cells.
   Box(Left,BarY+34,345,7,Hex(0x304047));
-  Box(Left,BarY+34,3.45f*S->Food,7,S->Food<25?Red:Copper);
+  Box(Left,BarY+34,3.45f*S->Food,7,S->Food<25?Red:S->Strong>0?Hex(0xffd27a):Copper);
+  if(S->Strong>0&&S->Food>=25)Print(FString::Printf(TEXT("%s %d:%02d"),*Tr(TEXT("Güc"),TEXT("Strength"),TEXT("Güç")),int32(S->Strong)/60,int32(S->Strong)%60),451,BarY+24,Hex(0xffd27a),.72f);
   if(S->Food<25)Print(WWKeyName(WWKey("Eat")),451,BarY+24,Red,.82f);
   Print(FString::FromInt(FMath::RoundToInt(Life)),451,BarY+3,Life<30?Red:Text,1.f);
   static const FName Belt[]={NAME_None,"Axe","Pick"};

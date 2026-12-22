@@ -326,19 +326,25 @@ void UGenesisSession::Berries()
 }
 
 // ---- hunger. An empty stomach stops wounds from closing, and then takes the health too: the player faints and wakes at the camp.
+// Food is a gain before it is a duty: a hot meal gives eight minutes of strength, so a camp with a fire is worth going back to,
+// and nobody who is busy building has to eat more than once in three quarters of an hour.
+static constexpr float HotMeal=480;
 void UGenesisSession::Eat()
 {
 	struct FMeal{FName Item;float Food,Health;};
 	static const FMeal Meals[]={{"Roast",45,12},{"Berry",7,0},{"Meat",12,-8}};
-	if (S->Food>94) {Feedback(GX("Ac deyilsən","You are not hungry","Aç değilsin"));return;}
+	const bool Hot=S->Strong<60&&C->Inventory->CountOf("Roast")>0; // a full stomach still has room for strength
+	if (S->Food>94&&!Hot) {Feedback(GX("Ac deyilsən","You are not hungry","Aç değilsin"));return;}
 	for (const auto& M:Meals)
 	{
 		if (!C->Inventory->Add(M.Item,-1)) continue;
 		S->Food=FMath::Min(100.f,S->Food+M.Food);
 		C->Health=FMath::Clamp(C->Health+M.Health,20.f,100.f);
 		if (M.Health<0) C->SinceHurt=0;
+		const bool Roast=M.Item=="Roast";
+		if (Roast) S->Strong=HotMeal;
 		C->Sound(C->PickSounds,.6f);
-		Feedback(Name(M.Item)+FString::Printf(TEXT("   +%.0f"),M.Food)+(M.Health<0?GX("   Çiy ət mədəni ağrıdır, tonqalda qızart","   Raw meat makes you sick, roast it","   Çiğ et mideyi bozar, ateşte kızart"):FString()));
+		Feedback(Name(M.Item)+FString::Printf(TEXT("   +%.0f"),M.Food)+(M.Health<0?GX("   Çiy ət mədəni ağrıdır, tonqalda qızart","   Raw meat makes you sick, roast it","   Çiğ et mideyi bozar, ateşte kızart"):Roast?GX("   Güc gəldi: 8 dəqiqə alət cəld işləyir, yara tez sağalır","   Strength: for 8 minutes tools work quicker and wounds close faster","   Güç geldi: 8 dakika alet hızlı çalışır, yara çabuk kapanır"):FString()));if (Roast) ToastTime=5;
 		return;
 	}
 	Feedback(GX("Yeməyə heç nə yoxdur. Giləmeyvə yığ və ya ov et","Nothing to eat. Pick berries or hunt","Yiyecek yok. Böğürtlen topla ya da avlan"));
@@ -346,8 +352,9 @@ void UGenesisSession::Eat()
 void UGenesisSession::WildTick(float Dt)
 {
 	if (!bPlaced||Title||Intro>0) return;
-	S->Food=FMath::Max(0.f,S->Food-Dt*(C->bSprint?1.5f:1.f)/20); // half an hour from full to empty
-	C->Heal=S->Food>25?1.f:S->Food>0?.35f:0.f;
+	S->Food=FMath::Max(0.f,S->Food-Dt*(C->bSprint?1.4f:1.f)/27); // three quarters of an hour from full to empty
+	S->Strong=FMath::Max(0.f,S->Strong-Dt);
+	C->Heal=S->Strong>0?2.f:S->Food>25?1.f:S->Food>0?.35f:0.f;
 	if (S->Food<=0&&C->Hurt(.5f*Dt))
 	{
 		S->Food=30;
@@ -391,11 +398,11 @@ void UGenesisSession::WildTest()
 #if !UE_BUILD_SHIPPING
 	auto Expect=[&](bool Good,const TCHAR* What){if (Good) {UE_LOG(LogTemp,Display,TEXT("GENESIS WILD ok: %s"),What);} else {UE_LOG(LogTemp,Error,TEXT("GENESIS WILD FAIL: %s"),What);}};
 	const auto Bag=C->Inventory->GetStacks();
-	const float Food=S->Food,Health=C->Health;
+	const float Food=S->Food,Health=C->Health,Strong=S->Strong;
 	C->Inventory->SetStacks({});
 	S->Food=10;Eat();Expect(S->Food==10,TEXT("nothing to eat, nothing eaten"));
 	C->Inventory->Add("Meat",1);C->Inventory->Add("Roast",1);C->Health=60;
-	Eat();Expect(S->Food==55&&C->Inventory->CountOf("Roast")==0&&C->Inventory->CountOf("Meat")==1&&C->Health==72,TEXT("the best thing first"));
+	Eat();Expect(S->Food==55&&C->Inventory->CountOf("Roast")==0&&C->Inventory->CountOf("Meat")==1&&C->Health==72&&S->Strong==HotMeal,TEXT("the best thing first, and it gives strength"));
 	Eat();Expect(S->Food==67&&C->Health==64,TEXT("raw meat makes sick"));
 	if (Slot==GXVale)
 	{
@@ -437,7 +444,7 @@ void UGenesisSession::WildTest()
 		UE_LOG(LogTemp,Display,TEXT("GENESIS WILD %d far trees lent, %d before"),Loans.Num(),Had);
 		Expect(Loans.Num()>Had&&Loans.Last().Tree.IsValid()&&Loans.Last().Tree->Mesh->GetStaticMesh(),TEXT("a far fir becomes a tree to fell"));
 	}
-	C->Inventory->SetStacks(Bag);S->Food=Food;C->Health=Health;
+	C->Inventory->SetStacks(Bag);S->Food=Food;C->Health=Health;S->Strong=Strong;
 #endif
 }
 #undef GX

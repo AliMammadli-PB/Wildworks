@@ -106,6 +106,10 @@ Bu faylı yeni Claude sessiyasına ver: "docs/HANDOFF.md oxu və davam et".
   Su: Single Layer Water, axın toxumanın öz koordinatları ilə gedir (hər yerdə öz sürəti), köpük, yağış halqaları (`Rain`). Suda sürət azalır (`Wade`), addım səsi və sıçrantı var,
   nasos dərənin kənarında da işləyir (`Wetland`), C pusulasında «Dərə» görünür. Sınaq: `-gxcamptest` ("the stream runs in its bed").
 - **DLSS**: RTX kartda ilk açılışda «Quality» özü seçilir (`DefaultsVersion` 6). Logda "WW picture: …" plaginin olub-olmadığını yazır.
+- **İşıq** (`WWGameState.cpp`): günəş başın üstünə yox, 60 dərəcəyə qalxır və cənubdan dolanır; yaxın kölgələr, rəng və kontrast yalnız Fir Vale-də. `-wwplain` köhnə işığı verir (müqayisə üçün).
+- **Yemək** (`GenesisWild.cpp`, `Eat`): qızardılmış ət 8 dəqiqə güc verir (`Strong`: alət 18 % cəld, yara iki dəfə tez sağalır); aclıq 45 dəqiqəyə gəlir (əvvəl 33).
+- **Kəsik**: oduncağın və qabığın toxuması ilk zərbədən tam ölçüdə saxlanır (`Sharp`).
+- **Əsl səs yazıları**: `Art/audio/src/real` + `cuts.json` → `python Tools/real_audio.py` → `Tools/real_import.py`.
 - **Bitkilər**: `MakeSolid` Fir Vale-də qıjı, kol və otun 85 %-ni silirdi (Electric Dreams xəritəsi üçün yazılmışdı); indi yalnız o biri xəritədə silir. FPS yenidən ölçülməlidir.
 
 ## 0.6.0: maye axını, köçürmə, seçimli sonluq (feature/0.6.0)

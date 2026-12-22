@@ -161,6 +161,7 @@ public:
 	UPROPERTY() TArray<FGXBed> Places; // what the crew left behind; Item is not used
 	UPROPERTY() TArray<int32> Found; // which of them have been listened to
 	UPROPERTY() float Food = 100;
+	UPROPERTY() float Strong = 0; // seconds a hot meal still carries the player: quicker blows, wounds that close twice as fast
 	UPROPERTY() int32 Path = 0; // how GENESIS was woken: 1 it leads the machines, 2 it obeys the hand
 	UPROPERTY() int32 Heard = 0; // how many of the radio messages have been played (GenesisStory.cpp)
 	UPROPERTY() TArray<int32> OrderDone; // after the end: orders filled on each of the three lines,

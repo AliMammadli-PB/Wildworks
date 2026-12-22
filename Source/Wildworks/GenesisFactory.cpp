@@ -102,7 +102,7 @@ void UGenesisSession::DrawLedger(AWWHUD& H,float W,float K)
 	}
 	for (int32 Pass=0;Pass<2;Pass++) for (const auto& Side:SideGoals()) // what is still open first
 	{
-		if (Side.Era>S->Era||Y>T+GXTaleTop-66||(Reached(Side.Goal)>=Side.Goal.Count)!=(Pass==1)) continue;
+		if (Side.Era>S->Age()||Y>T+GXTaleTop-66||(Reached(Side.Goal)>=Side.Goal.Count)!=(Pass==1)) continue;
 		const auto& G=Side.Goal;const int32 Have=Reached(G);const bool Done=Have>=G.Count;
 		if (Done&&S->Milestones.Contains("Genesis")) continue;
 		Icon(H,G.Item,Mid+16,Y+15,28,K);
@@ -112,14 +112,14 @@ void UGenesisSession::DrawLedger(AWWHUD& H,float W,float K)
 	}
 	// ---- the messages heard so far
 	H.Text(GX("Radio mesajları və tapılan qeydlər: klik yenidən səsləndirir","Radio messages and notes found: a click plays one again","Radyo mesajları ve bulunan notlar: tık yeniden çalar"),Mid,T+GXTaleTop-30,Copper,.84f);
-	for (int32 I=0;I<TaleList().Num();I++)
+	for (int32 I=0;I+1<TaleList().Num();I++) // in two columns: the radio, the notes
 	{
-		const float At=T+GXTaleTop+GXTaleRow*I;
-		const bool Known=Told(I),On=Known&&Voice>0&&Speech==I;
-		Box(Mid,At,570,GXTaleRow-2,On?Hot:Soft);
-		H.Text(I<RadioTales?FString::FromInt(I+1):FString(TEXT("*")),Mid+12,At+1,Known?Copper:Muted,.82f);
-		const auto& Tale=TaleList()[I];
-		H.Text(Known?Tr(Tale.Name[1],Tale.Name[0],Tale.Name[2]):FString(TEXT(". . .")),Mid+50,At+1,Known?Text:Muted,.82f);
+		const float At=T+GXTaleTop+GXTaleRow*(I%RadioTales),Mid1=Mid+288*(I/RadioTales);
+		const bool Known=Told(I),On=Known&&Voice>0&&Speech==TaleOf(I);
+		Box(Mid1,At,282,GXTaleRow-2,On?Hot:Soft);
+		H.Text(I<RadioTales?FString::FromInt(I+1):FString(TEXT("*")),Mid1+12,At+1,Known?Copper:Muted,.82f);
+		const auto& Tale=TaleList()[TaleOf(I)];
+		H.Text(Known?Tr(Tale.Name[1],Tale.Name[0],Tale.Name[2]):FString(TEXT(". . .")),Mid1+42,At+1,Known?Text:Muted,.82f);
 	}
 	H.Text(FString::Printf(TEXT("%s / Esc   %s"),*WWKeyName(WWKey("Ledger")),*GX("Bağla","Close","Kapat")),L+30,T+GXLedgerH-34,Muted,.84f);
 }
@@ -128,7 +128,7 @@ void UGenesisSession::LedgerClick(float X,float Y,float W)
 	const float L=(W-GXLedgerW)/2,T=(1080-GXLedgerH)/2;
 	if (X<L||X>L+GXLedgerW||Y<T||Y>T+GXLedgerH) {Command(22);return;}
 	const int32 I=FMath::FloorToInt32((Y-T-GXTaleTop)/GXTaleRow);
-	if (X>L+960&&X<L+1530&&I>=0) Speak(I);
+	if (X>L+960&&X<L+1530&&I>=0&&I<RadioTales) Speak(I+(X>L+1246?RadioTales:0));
 }
 
 // ---- what a machine sounds like, and how far its chimney is from its foot
@@ -139,7 +139,8 @@ static const FGXTrade* GXTrade(FName Kind)
 		{"Miner","LoopMiner",.55f,FVector::ZeroVector,0},{"Smelter","LoopSmelter",.6f,FVector(0,0,190),1.1f},{"Press","LoopPress",.6f,FVector::ZeroVector,0},
 		{"Assembler","LoopAssembler",.45f,FVector::ZeroVector,0},{"Pump","LoopPump",.45f,FVector::ZeroVector,0},{"OilRig","LoopOilRig",.55f,FVector::ZeroVector,0},
 		{"Refinery","LoopRefinery",.5f,FVector(-18,-14,276),1.2f},{"CoalGen","LoopCoalGen",.7f,FVector(-34,-8,220),1.7f},{"Bio","LoopCoalGen",.4f,FVector(-10,0,203),1.1f},
-		{"FuelGen","LoopFuelGen",.6f,FVector(14,0,176),1.2f},{"Windmill","LoopWindmill",.4f,FVector(0,0,700),0},{"Server","LoopServer",.45f,FVector::ZeroVector,0}};
+		{"FuelGen","LoopFuelGen",.6f,FVector(14,0,176),1.2f},{"Windmill","LoopWindmill",.4f,FVector(0,0,700),0},{"Server","LoopServer",.45f,FVector::ZeroVector,0},
+		{"Booster","LoopPump",.4f,FVector::ZeroVector,0},{"Synth","LoopAssembler",.5f,FVector::ZeroVector,0},{"Fusion","LoopServer",.7f,FVector::ZeroVector,0}};
 	for (const auto& T:List) if (T.Kind==Kind) return &T;
 	return nullptr;
 }

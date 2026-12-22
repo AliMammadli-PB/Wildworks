@@ -182,7 +182,7 @@ void UGenesisSession::CampTick(float Dt)
 		for(const auto& K1:Kinds)UE_LOG(LogTemp,Display,TEXT("GENESIS VIEW plants %s: %.0f, over the ground %.0f (%.0f to %.0f) cm"),*K1.Key,K1.Value.X,K1.Value.Y/K1.Value.X,K1.Value.Z,K1.Value.W);
 	}
 	// dev: -gxcampview=N sets a scene for -wwshot: 1 the camp things in front of the player, 2 the oil seep, 3 the running observatory,
-	// 4 a line from ore to plates, 5 a deck with its ramp and a lifted belt, 6 pumps, pipes and plants, 7 the other machines, 8 a house and the grid, 9 a belt that needs a lift, 10 a sorter, drones, a trap and a roast, 11-14 the places, 15-18 the rich beds.
+	// 4 a line from ore to plates, 5 a deck with its ramp and a lifted belt, 6 pumps, pipes and plants, 7 the other machines, 8 a house and the grid, 9 a belt that needs a lift, 10 a sorter, drones, a trap and a roast, 11-14 the places, 15-18 the rich beds, 19-22 the four farther places, 23 water on two levels and what comes after the end.
 	if(static int32 View=[]{int32 V=0;FParse::Value(FCommandLine::Get(),TEXT("gxcampview="),V);return V;}();View&&NoSave)
 	{
 		auto Stand=[&](FVector At,FVector To){At=Land(At);C->SetActorLocation(At+FVector(0,0,105));if(auto* PC=C->GetController())PC->SetControlRotation((To-At-FVector(0,0,165)).Rotation());};
@@ -258,9 +258,20 @@ void UGenesisSession::CampTick(float Dt)
 				Put("Trap",150,-420);Put("Campfire",500,-420);S->Units.Last().Input={{"Wood",4},{"Meat",3}};
 				Eye=FVector(300,-1100,0);To=FVector(550,0,150);
 			}
+			if(View==23)
+			{
+				// Water pushed up to a tank on a deck by a booster, and the machines GENESIS gives.
+				S->Milestones.AddUnique("Genesis");
+				const int32 Fus=Put("Fusion",900,700),Pump=Put("Pump",-400,0),Boost1=Put("Booster",0,0),Low=Put("Tank",0,500),Syn=Put("Synth",1300,0);
+				Put("Platform",700,0,556);AddUnit("Tank",S->Units.Last().Pos,0);
+				const int32 High=S->Units.Last().Id;
+				Give(Fus,"Water",20);S->Units[S->Index[Low]].Input={{"Water",250}};
+				Tie(Fus,Pump);Tie(Fus,Boost1);Tie(Fus,Syn);Tie(Pump,Boost1,"Pipe");Tie(Boost1,High,"Pipe");Tie(Low,Fus,"Pipe");
+				Eye=FVector(300,-1500,0);To=FVector(700,200,250);
+			}
 			// 11 to 14: the crew's places. 15 to 18: the rich beds.
-			const auto& Spots=View>14?S->Outer:S->Places;
-			if(const int32 At1=View>14?View-15:View-11;View>10&&Spots.IsValidIndex(At1)){const FVector D=Spots[At1].Pos-Here;const double Off=View>14?2600:950;Eye=FVector(D.X-Off,D.Y-Off*.5,0);To=FVector(D.X,D.Y,120);}
+			const auto& Spots=View>14&&View<19?S->Outer:S->Places;
+			if(const int32 At1=View>18?View-15:View>14?View-15:View-11;View>10&&Spots.IsValidIndex(At1)){const FVector D=Spots[At1].Pos-Here;const double Off=View>14?2600:950;Eye=FVector(D.X-Off,D.Y-Off*.5,0);To=FVector(D.X,D.Y,120);}
 			for(int32 I=0;I<450;I++)S->Simulate(.1f);
 			for(int32 I=N;I<S->Units.Num();I++)UE_LOG(LogTemp,Display,TEXT("GENESIS VIEW %s live %d, in %d kinds, out %d kinds"),*S->Units[I].Kind.ToString(),S->Units[I].Live,S->Units[I].Input.Num(),S->Units[I].Output.Num());
 			for(const auto& L:S->Links)UE_LOG(LogTemp,Display,TEXT("GENESIS VIEW %s %.0f cm carries %d"),*L.Kind.ToString(),L.Length,L.Load.Num());
@@ -486,7 +497,15 @@ void UGenesisSession::FeedCore()
 			:FString::Printf(TEXT("%s   %.0f / %.0f kW"),*GX("Küləkdən asılı olmayan boş güc çatmır","Not enough spare power that does not hang on the wind","Rüzgâra bağlı olmayan boş güç yetersiz"),Spare,CorePowerNeed));
 		ToastTime=6;return;
 	}
+	bAsk=true;C->Sound(C->UiSelect,.8f); // 1 or 2 answers it (Option)
+}
+void UGenesisSession::Choose(int32 Way)
+{
+	bAsk=false;
+	if(S->Milestones.Contains("Genesis")||!CoreFull())return;
+	S->Path=Way==1?2:1;
 	Awaken(true);
+	Sort();
 }
 // bNow: the player has just started it. Otherwise a loaded game, where it has long been running.
 void UGenesisSession::Awaken(bool bNow)
@@ -597,7 +616,10 @@ void UGenesisSession::CampTest()
 	AddLink(S->Units[P0+2].Id,S->Units[P0+1].Id,"Wire");
 	Work(1);
 	UE_LOG(LogTemp,Display,TEXT("GENESIS CAMP spare power %.0f kW"),CorePower());
-	FeedCore();Expect(S->Milestones.Contains("Genesis")&&Beam&&Finale>0,TEXT("GENESIS started"));
+	FeedCore();Expect(bAsk&&!S->Milestones.Contains("Genesis"),TEXT("the core asks who leads"));
+	Choose(1);Expect(S->Milestones.Contains("Genesis")&&Beam&&Finale>0&&!bAsk,TEXT("GENESIS started"));
+	Expect(S->Path==2&&S->Thrift()<1&&S->Boost()<1.01f&&TaleOf(RadioTales-1)==TaleList().Num()-1,TEXT("and the answer counts"));
+	Expect(Shelves[3].ContainsByPredicate([&](int32 I){return S->Catalog->Entries[I].Item=="Fusion";}),TEXT("new machines after the end"));
 	EraTest();
 	UE_LOG(LogTemp,Display,TEXT("GENESIS CAMP TEST %s (%d failed)"),Fail?TEXT("FAIL"):TEXT("PASS"),Fail);
 #endif

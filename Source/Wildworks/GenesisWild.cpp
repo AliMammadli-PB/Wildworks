@@ -1,5 +1,5 @@
 // The wide valley round the first wood: its trees, the rich beds far out, the animals and berries that feed the player, hunger,
-// and the four places the crew left behind, each with a note by Sevda Quliyeva and another way to make something.
+// and the eight places the crew left behind, each with a note by Sevda Quliyeva and another way to make something.
 #include "GenesisSession.h"
 #include "WWAnimal.h"
 #include "WWCharacter.h"
@@ -116,15 +116,15 @@ void UGenesisSession::FindWild()
 			else UE_LOG(LogTemp,Warning,TEXT("GENESIS no level place far out for a bed of %s"),*Item.ToString());
 		}
 	}
-	if (S->Places.IsEmpty())
+	if (const int32 Known=S->Places.Num();Known<8) // four in saves from 0.5
 	{
-		FRandomStream R(9127);
-		for (int32 N=0;N<4;N++) // one to each side of the first wood
+		FRandomStream R(9127+Known*77);
+		for (int32 N=Known;N<8;N++) // one to each side of the first wood, and one to each corner
 		{
 			FGXBed Best;double Least=1e9;
 			for (int32 Try=0;Try<260;Try++)
 			{
-				const FVector Flat=FVector(ValeX,ValeY,Origin.Z)+FRotator(0,90*N+20+R.FRandRange(-36.f,36.f),0).Vector()*R.FRandRange(13500.f,23500.f);
+				const FVector Flat=FVector(ValeX,ValeY,Origin.Z)+FRotator(0,90*(N%4)+(N<4?20:55)+R.FRandRange(-36.f,36.f)*(N<4?1:.6f),0).Vector()*R.FRandRange(N<4?13500.f:20000.f,N<4?23500.f:32000.f);
 				if (Edge1(Flat)>ValeHalf-1200||!Free(Flat,700)) continue;
 				const FVector P=Land(Flat);
 				if (P.Z<-1000000) continue;
@@ -172,7 +172,19 @@ void UGenesisSession::Camps()
 			{TEXT("Roof"),{420,-330,40},{0,18,38},1},{TEXT("/portable_generator/portable_generator"),{330,60,24},{0,200,0},1},{TEXT("/metal_toolbox/metal_toolbox"),{40,-60,24},{0,15,0},1}},
 		{ // the listening post
 			{TEXT("Tower"),{260,120,-30},{0,30,4},1},{TEXT("/power_box_01/power_box_01"),{150,-140,0},{0,75,0},1},{TEXT("/portable_generator/portable_generator"),{-240,150,0},{0,40,0},1},
-			{TEXT("/wooden_crate_02/wooden_crate_02"),{-160,-230,0},{0,-20,0},1},{TEXT("/dead_tree_trunk/dead_tree_trunk"),{-60,300,0},{0,5,0},.7f}}};
+			{TEXT("/wooden_crate_02/wooden_crate_02"),{-160,-230,0},{0,-20,0},1},{TEXT("/dead_tree_trunk/dead_tree_trunk"),{-60,300,0},{0,5,0},.7f}},
+		{ // the tower that was never finished
+			{TEXT("Base"),{260,120,24},{0,0,0},1},{TEXT("Stairs"),{260,120,24},{0,0,0},1},{TEXT("Kiln"),{-260,160,0},{0,-40,0},1},{TEXT("Tower"),{520,-260,30},{-84,60,0},.8f},
+			{TEXT("/metal_toolbox/metal_toolbox"),{-160,-230,0},{0,20,0},1},{TEXT("/wooden_crate_02/wooden_crate_02"),{40,330,0},{0,65,0},1}},
+		{ // the mine that took a man
+			{TEXT("Miner"),{270,90,-46},{14,30,17},1},{TEXT("OutcropIronOre"),{420,220,-20},{0,0,0},1.5f},{TEXT("OutcropIronOre"),{180,300,-16},{0,120,0},1.2f},{TEXT("OutcropStone"),{60,240,-16},{0,60,0},1.3f},
+			{TEXT("/Lantern_01/Lantern_01"),{120,-40,0},{0,0,84},1},{TEXT("/wooden_crate_02/wooden_crate_02"),{-230,60,0},{0,28,0},1}},
+		{ // the still in the wood
+			{TEXT("Refinery"),{280,60,-22},{5,20,-9},1},{TEXT("Fuel"),{60,250,0},{0,0,0},3},{TEXT("Oil"),{-20,300,8},{88,40,0},3},{TEXT("Oil"),{120,320,0},{0,90,0},3},
+			{TEXT("/portable_generator/portable_generator"),{-240,90,0},{0,130,0},1},{TEXT("/dead_tree_trunk/dead_tree_trunk"),{-120,-330,0},{0,30,0},.7f}},
+		{ // the room where the first core was taught
+			{TEXT("Base"),{0,0,24},{0,0,0},1},{TEXT("Base"),{300,0,24},{0,0,0},1},{TEXT("Server"),{320,30,24},{0,90,0},1},{TEXT("Wall"),{450,0,24},{0,0,0},1},{TEXT("Wall"),{300,150,24},{0,90,0},1},
+			{TEXT("Window"),{0,150,24},{0,90,0},1},{TEXT("/power_box_01/power_box_01"),{180,90,24},{0,180,0},1},{TEXT("Computer"),{60,60,24},{0,30,0},1}}};
 	for (int32 N=0;N<S->Places.Num()&&N<Sets.Num();N++)
 	{
 		const auto& Site=S->Places[N];
@@ -222,7 +234,8 @@ void UGenesisSession::Listen(int32 Site)
 	S->Found.AddUnique(Site);
 	Speak(RadioTales+Site);
 	if (!First) return;
-	static const TArray<FWWStack> Left[]={{{"Roast",4},{"Rope",6},{"Plank",20}},{{"Copper",20},{"Cable",12},{"Gear",6}},{{"Plate",30},{"Filter",4},{"Concrete",20}},{{"Motor",6},{"Circuit",6},{"Battery",0}}};
+	static const TArray<FWWStack> Left[]={{{"Roast",4},{"Rope",6},{"Plank",20}},{{"Copper",20},{"Cable",12},{"Gear",6}},{{"Plate",30},{"Filter",4},{"Concrete",20}},{{"Motor",6},{"Circuit",6}},
+		{{"Concrete",40},{"Plank",30}},{{"IronOre",40},{"Gear",10},{"Lantern",0}},{{"Fuel",12},{"Plastic",20},{"Filter",4}},{{"Computer",2},{"Silicon",30},{"NeuralChip",4}}};
 	FString Got;
 	if (Site>=0&&Site<UE_ARRAY_COUNT(Left))
 		for (const auto& T:Left[Site]) if (T.Count>0) {C->Inventory->Add(T.Item,T.Count);Got+=FString::Printf(TEXT("+%d %s   "),T.Count,*Name(T.Item));}
@@ -296,7 +309,7 @@ void UGenesisSession::Berries()
 	}
 }
 
-// ---- hunger. It never kills: an empty stomach only stops wounds from closing and wears health down to a third.
+// ---- hunger. An empty stomach stops wounds from closing, and then takes the health too: the player faints and wakes at the camp.
 void UGenesisSession::Eat()
 {
 	struct FMeal{FName Item;float Food,Health;};
@@ -317,13 +330,18 @@ void UGenesisSession::Eat()
 void UGenesisSession::WildTick(float Dt)
 {
 	if (!bPlaced||Title||Intro>0) return;
-	S->Food=FMath::Max(0.f,S->Food-Dt*(C->bSprint?1.5f:1.f)/30); // fifty minutes from full to empty
+	S->Food=FMath::Max(0.f,S->Food-Dt*(C->bSprint?1.5f:1.f)/20); // half an hour from full to empty
 	C->Heal=S->Food>25?1.f:S->Food>0?.35f:0.f;
-	if (S->Food<=0&&C->Health>34) C->Health=FMath::Max(34.f,C->Health-.5f*Dt);
+	if (S->Food<=0&&C->Hurt(.5f*Dt))
+	{
+		S->Food=30;
+		Feedback(GX("Aclıqdan huşunu itirdin","You fainted from hunger","Açlıktan bayıldın"));ToastTime=8;
+	}
+	if (bAsk&&Focus.Get()!=Station.Get()) bAsk=false;
 	if (const bool Now=S->Food<25;Now!=bHungry)
 	{
 		bHungry=Now;
-		if (Now) {Feedback(FString::Printf(TEXT("%s   %s"),*WWKeyName(WWKey("Eat")),*GX("Ye. Aclıq yaraların sağalmasını ləngidir","Eat. Hunger keeps wounds from closing","Ye. Açlık yaraların kapanmasını yavaşlatır")));ToastTime=6;}
+		if (Now) {Feedback(FString::Printf(TEXT("%s   %s"),*WWKeyName(WWKey("Eat")),*GX("Ye. Aclıq yaraları sağaltmır, sonra canını alır","Eat. Hunger keeps wounds from closing, then it takes your health","Ye. Açlık yaraları kapatmaz, sonra canını alır")));ToastTime=6;}
 	}
 	if ((WildClock+=Dt)<1) return;
 	WildClock=0;
@@ -378,7 +396,7 @@ void UGenesisSession::WildTest()
 		int32 Set=0;
 		for (TActorIterator<AStaticMeshActor> A(C->GetWorld());A;++A)
 			if (A->Tags.Num()>2&&A->Tags[2]=="Recorder") {Set++;UE_LOG(LogTemp,Display,TEXT("GENESIS WILD recorder %d at %s, %.0f cm over the ground"),PlaceOf(*A),*A->GetActorLocation().ToCompactString(),A->GetActorLocation().Z-S->Places[PlaceOf(*A)].Pos.Z);}
-		Expect(Set==4&&TaleList().Num()==RadioTales+4,TEXT("four places, four notes"));
+		Expect(Set==8&&TaleList().Num()==RadioTales+9,TEXT("eight places, eight notes and two endings"));
 		const auto Found=S->Found;S->Found.Reset();
 		const auto* Coke=S->Def("CokeIron");
 		Expect(Coke&&!S->Knows(*Coke),TEXT("another way is not known before its note"));
@@ -394,6 +412,7 @@ void UGenesisSession::WildTest()
 			int32 Blows=0;while (!A->bDead&&Blows<9) {Prey(Eye,(Middle-Eye).GetSafeNormal(),185);Blows++;}
 			Expect(A->bDead&&Blows<=3&&C->Inventory->CountOf("Meat")>Had,TEXT("hunted, and it gives meat"));
 			Expect(!Prey(Eye,(Middle-Eye).GetSafeNormal(),185),TEXT("not twice"));
+			C->Health=60;Expect(!C->Hurt(24)&&C->Health==36,TEXT("antlers hurt"));
 		}
 		// A far tree is lent, felled, and the same place knows it.
 		const FVector Out=Land(FVector(ValeX+ValeNear+2500,ValeY,0));

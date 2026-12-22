@@ -52,6 +52,8 @@ public:
 	void StartSlide();
 	/** How well a wound mends: the Genesis session lowers it with hunger. */
 	float Heal = 1.f;
+	/** Takes health away. True when that was the last of it: the player wakes up at the camp. */
+	bool Hurt(float Points, FVector Push = FVector::ZeroVector);
 	/** Down low: an animal sees it late. */
 	bool Low() const { return bDuck || Slide > 0.f; }
 	/** Jumps chained by holding Space; each one adds speed. */

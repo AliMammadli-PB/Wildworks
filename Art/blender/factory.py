@@ -491,6 +491,50 @@ def f(): # a carrier: a frame of tubes, four motors, a net of cargo under it. It
 def f():
     C(0, 0, 0, 3, 3, 'dark', n=20)
     for s in (-1, 1): B(s * 16, 0, .4, 30, 4.2, .7, 'black', .2, (.16 * s, 0, 0))
+@piece('Tank', 2048)
+def f(): # a standing tank for liquids: a ring main at its foot with six flanges, a ladder, a sight glass
+    skid(128, 128, 10); C(0, 0, 176, 50, 316, 'white', n=56, bev=9); [R(0, 0, z, 50.6, 1.5, 'steel') for z in (24, 100, 176, 252, 328)]
+    C(0, 0, 340, 40, 14, 'white', n=48, top=14, bev=2); C(0, 0, 352, 7, 14, 'steel'); P([(0, 0, 356), (0, 0, 370), (16, 0, 370), (16, 0, 362)], 2.6, 'steel', 5)
+    spout(1); spout(-1)
+    for s in (-1, 1): P([(-66, s * 64, 62), (-48, s * 64, 62), (-34, s * 40, 62)], 8, 'steel', 9); flange(-64, s * 64, 62, 9); P([(0, s * 66, 62), (0, s * 44, 62)], 9, 'steel', 0); flange(0, s * 64, 62, 10, 'y')
+    for i in range(24): P([(44, -40, 26 + i * 13), (44, -24, 26 + i * 13)], .9, 'yellow', 0, 2)
+    for y in (-40, -24): P([(44, y, 12), (44, y, 350), (30, y, 356)], 1.6, 'yellow', 4, 3)
+    P([(-20, 47, 40), (-20, 56, 46), (-20, 56, 306), (-20, 47, 312)], 2.2, 'steel', 5); C(-20, 56, 176, 3, 220, screen, n=20); gauge(20, 50, 120, 'y', 1); B(0, -50.6, 200, 34, 1.2, 60, 'blue', .4)
+@piece('Booster', 1024)
+def f(): # a pump in the line: a volute between two flanges, its motor above
+    skid(126, 96, 10); C(0, 0, 62, 24, 26, 'blue', 'y', 44, bev=3); C(0, 0, 62, 15, 38, 'steel', 'y', 36, bev=1); P([(-66, 0, 62), (0, 0, 62)], 10, 'steel', 0); P([(0, 0, 62), (66, 0, 62)], 10, 'steel', 0); flange(-64, 0, 62, 11); flange(62, 0, 62, 11); flange(-30, 0, 62, 11); flange(28, 0, 62, 11)
+    C(0, 0, 100, 17, 46, 'yellow', n=40, bev=2); C(0, 0, 126, 18, 8, 'dark', bev=1.5); [B(17.4 * cos(k * pi / 8), 17.4 * sin(k * pi / 8), 100, 1.4, 1.4, 38, 'yellow', .2) for k in range(16)]
+    for s in (-1, 1): B(0, s * 22, 26, 30, 7, 34, 'dark', 1); B(s * 46, 0, 32, 8, 22, 44, 'dark', 1)
+    gauge(-46, 9, 84, 'y', 1); P([(-46, 0, 70), (-46, 9, 84)], 1.3, 'copper', 0); P([(12, 14, 110), (24, 40, 100), (10, 60, 86)], 1.3, 'rubber', 8)
+@piece('Fusion', 4096)
+def f(): # a small tokamak: a ring in a cage of coils, a column through its middle, water in at the front
+    B(0, 0, 8, 134, 188, 16, 'beton', 3); C(0, 0, 100, 13, 176, 'copper', n=40, bev=1); C(0, 0, 192, 26, 12, 'dark', n=48, bev=2); C(0, 0, 22, 30, 14, 'dark', n=48, bev=2)
+    R(0, 0, 104, 42, 19, 'white'); R(0, 0, 104, 61.4, 2.2, screen); [R(0, 0, z, 46, 3.4, 'copper') for z in (74, 134)]
+    for i in range(12):
+        a = i * pi / 6; c, s = cos(a), sin(a); P([(c * 18, s * 18, 62), (c * 40, s * 40, 58), (c * 66, s * 66, 76), (c * 70, s * 70, 104), (c * 66, s * 66, 132), (c * 40, s * 40, 150), (c * 18, s * 18, 146)], 5, 'dark', 14)
+    for x in (-1, 1):
+        for y in (-1, 1): P([(x * 58, y * 80, 16), (x * 58, y * 80, 196), (x * 20, y * 26, 204)], 4, 'yellow', 16); C(x * 58, y * 80, 20, 8, 5, 'steel', bev=.5)
+    spout(-1); P([(-52, 0, 62), (-40, 0, 40), (-24, 0, 28)], 7, 'steel', 9); C(30, 78, 60, 13, 76, 'blue', n=36, bev=4); C(-2, 82, 60, 13, 76, 'blue', n=36, bev=4); P([(30, 78, 98), (30, 78, 112), (30, 60, 116)], 3, 'steel', 6)
+    cabinet(34, -80, 66, 48, 18, 98, 'grey', -1); B(34, -91, 88, 26, 1.4, 18, screen, .2); [C(20 + 7 * k, -91.4, 62, 1.6, 1.4, amber, 'y', 14) for k in range(4)]
+    B(0, 60, 24, 22, 14, 16, 'dark', 1); gauge(-44, 26, 88, 'y', 1)
+@piece('Synth', 4096)
+def f(): # a clean box: glass over a bed of light, a gantry with needles, gas bottles behind
+    skid(136, 136, 12); B(0, 0, 34, 116, 116, 44, 'white', 2); mouth(1); mouth(-1); [B(-58, s * 64, 58, 20, 22, 5, 'steel', .5) for s in (-1, 1)]
+    B(0, 0, 98, 78, 104, 4, 'dark', .8); B(0, 0, 100.6, 62, 84, 1, screen, .2)
+    for x in (-1, 1):
+        for y in (-1, 1): B(x * 41, y * 54, 134, 5, 5, 150, 'steel', .7)
+    B(0, 0, 212, 92, 118, 14, 'white', 2.4); [louvre(0, s * 60, 200, 60, 16, 'y', 3) for s in (-1, 1)]
+    for s in (-1, 1): B(0, s * 48, 172, 78, 5, 6, 'dark', .8)
+    B(-8, 0, 172, 12, 96, 9, 'yellow', 1); B(-8, 10, 158, 18, 22, 24, 'grey', 1.6); [C(-8 + 5 * k, 10, 134 - abs(k) * 3, 1.3, 30, 'gold', n=14, top=.3) for k in (-1, 0, 1)]
+    for i in range(5):
+        for j in range(4): B(-20 + 10 * i, -24 + 16 * j, 103, 6, 6, 3.4, 'wafer', .3)
+    for i in range(3): C(-20 + 20 * i, 66, 58, 8, 88, ('red', 'blue', 'green')[i], n=28, bev=3); C(-20 + 20 * i, 66, 106, 2.4, 9, 'steel'); P([(-20 + 20 * i, 66, 110), (-20 + 20 * i, 62, 128), (-20 + 20 * i, 56, 138)], 1.1, 'copper', 5)
+    cabinet(30, -62, 66, 34, 10, 58, 'grey', -1); B(30, -68.6, 78, 20, 1.2, 14, screen, .2)
+@piece('Seed', 512)
+def f(): # a capsule with a seedling under glass-green light
+    C(0, 0, 7, 8, 14, 'white', n=40, bev=2); R(0, 0, 13.6, 7.6, .8, 'steel'); C(0, 0, 15, 6.6, 2.4, 'coal', n=32); [B(8.1 * cos(a), 8.1 * sin(a), 7, 1, 1, 7, screen, .1) for a in (0, 2.09, 4.19)]
+    log((0, 0, 15), (.6, .3, 25), .5, 'bark', 'bark', bent=.05, sides=8)
+    for i in range(9): a = i * 2.4; z = 18 + i * .9; r = 5.4 - i * .42; log((0, 0, z), (r * cos(a), r * sin(a), z + 2.2), .5, 'leafy', 'leafy', sides=6)
 @piece('Trap', 1024)
 def f(): # a deadfall: a slab held up by a notched stick, bait at its foot, a fence of twigs that leads in
     o = stone((-12, 0, 22), 44, .3, 'stone'); o.rotation_euler = (0, -.5, 0); bpy.ops.object.transform_apply(rotation=True)

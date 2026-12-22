@@ -90,6 +90,18 @@ Bu faylı yeni Claude sessiyasına ver: "docs/HANDOFF.md oxu və davam et".
 - **Yeni sınaq bayrağı**: `-gxcompass` (kompas açıq). `-gxcampview` jurnala bitkilərin yerdən hündürlüyünü də yazır (`GENESIS VIEW plants`).
 - **Yoxlanmayıb**: paket (Shipping), Linux, yeni səslərin qulaqla dinlənməsi, əl ilə başdan-sona oyun.
 
+## 0.6.0: maye axını, köçürmə, seçimli sonluq (feature/0.6.0, hələ yığılmayıb)
+- **Borular** `GenesisWorld.cpp` → `Pour`, `Head`: boruda `Fluid` və `Fill` var; dolu boru tez verir, yavaş alır. Maşın mayeni 20 m, təzyiq nasosu (`Booster`)
+  40 m qaldırır, çən (`Tank`, 400) öz səviyyəsi qədər; iki çən arasında axın hər iki tərəfə gedir. Köhnə yaddaşda borunun yükü `Fill`-ə keçir.
+- **Köçürmə** `GenesisPlan.cpp`: maşına bax, Z: 12 m ətrafı (40 hissəyə qədər) xətləri ilə birlikdə surət olur; sol düymə qurur, R döndərir. Dəmir dövründən.
+- **Sonluq**: nüvə hazır olanda `bAsk`, 1 və ya 2 (`Choose`): `Path` 1 maşınlar +25 % sürət, 2 elektrik -30 %. Sonuncu mesaj da fərqlidir (`TaleOf`).
+- **Sonluqdan sonra** (`Age()` = 9): `Fusion` (600 kW, su), `Synth` (kapsul, mühərrik, kompüter), `Seed`.
+- **Dövrlərdə ikinci yol**: `FGXGoal::Or`, `OrCount`.
+- **Vadi**: 8 kəşf yeri (köhnə yaddaşa 4-ü əlavə olunur), dörd fərqli meşə (`Tools/vale_wide.py`, `WANT`). Marallar: yaralı erkək hücum edir, bəziləri özü də
+  (`Rage`, `bBold`). Aclıq: 33 dəqiqə, sonra sağlamlığı aparır, oyunçu düşərgədə ayılır (`AWWCharacter::Hurt`).
+- **Modellər**: `factory.py -- Sorter DronePort Drone Blades Trap Meat Roast Berry Tank Booster Fusion Synth Seed` (hamısı birlikdə, `Field.glb` bütöv yazılır).
+- **Sınaq**: `-gxtest` (su), `-gxeratest` (sonunda `GENESIS PLAN`), `-gxcamptest` (seçim), `-gxcampview=19..22` (yeni yerlər), `23` (su və yeni maşınlar).
+
 ## Buraxılış 0.4.1 (2026-12-22, yalnız Windows)
 - **Vəziyyət:** **0.4.1 Windows üçün saytdadır** (paket: `..\Build\Wildworks-Windows`, commit `33ae76e`). Linux 0.4.0-dır, 0.4.1 noutbukda
   paketlənməlidir. Setup dəyişməyib. Kənardan yoxlanıb: manifest = lokal, başladıcı ilə təmiz quraşdırma və 0.4.0-dan yeniləmə (4 fayl, 2,4 GB)

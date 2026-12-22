@@ -51,18 +51,27 @@ def room(x, y, d):
     return all(math.hypot(x - a, y - b) > d for p in (-1, 0, 1) for q in (-1, 0, 1) for a, b in near[(i + p, j + q)])
 waves = [(rnd.uniform(-1, 1), rnd.uniform(-1, 1), rnd.uniform(0, 6.28)) for _ in range(9)]
 thick = lambda x, y: .5 + .5 * math.sin(sum(math.sin((x * a + y * b) / 2600 + c) for a, b, c in waves) * .9)
+# Four woods, one to each side, that run into one another: a stony heath to the east, a tall old wood to the south (+Y), a wet hollow full of
+# ferns to the west, a meadow with flowers and lone trees to the north. How much of each planting a side carries, against the count asked for:
+SIDES = ('heath', 'old', 'fen', 'meadow')
+WANT = dict(WideFir=(.25, 1, .45, .12), WideYoung=(.7, .5, .6, .25), WideRock=(1, .15, .1, .12), WideFern=(.06, .5, 1, .05), WideNettle=(.1, .3, 1, .2),
+            WideShrub=(.8, .2, .7, .5), WideTwigs=(.4, 1, .6, .1), WideRoots=(.3, 1, .7, 0), WideFlower=(.15, .05, .3, 1))
+def here(name, x, y):
+    """The chance that a plant of this kind is wanted at a place: between two sides it is a mix of both."""
+    a = (math.degrees(math.atan2(y - CY, x - CX)) + 14 * math.sin((x + 2 * y) / 3100)) % 360 / 90; i = int(a); f = a - i; f = f * f * (3 - 2 * f); w = WANT[name]
+    return w[i % 4] * (1 - f) + w[(i + 1) % 4] * f
 firs = [u.load_asset(f'/Game/Props/fir_tree_01/StaticMeshes/SM_Fir_{k}') for k in 'ABC']
 planted = collections.Counter()
 
 def scatter(name, pool, n, size, cull, shadow=True, by_tree=.6, clump=1, slope=.72, apart=0, lie=False, sink=2, woods=None):
     """size: a scale's low and high, or with woods the height in cm of a tree."""
     got = collections.defaultdict(list); total = tries = 0
-    while total < n and tries < n * 14:
+    while total < n and tries < n * 30:
         tries += 1
         if rnd.random() < by_tree: a, d = rnd.uniform(0, 6.28), rnd.uniform(80, 520); x, y = rnd.choice(trunks); x, y = x + math.cos(a) * d, y + math.sin(a) * d
         else: x, y = CX + rnd.uniform(-1, 1) * (HALF + 1500), CY + rnd.uniform(-1, 1) * (HALF + 1500)
-        if max(abs(x - CX), abs(y - CY)) > HALF + 1500 or not out(x, y, 120): continue
-        if woods and (thick(x, y) < .45 or not room(x, y, apart)): continue
+        if max(abs(x - CX), abs(y - CY)) > HALF + 1500 or not out(x, y, 120) or rnd.random() > here(name, x, y): continue
+        if woods and (thick(x, y) < .3 or not room(x, y, apart)): continue
         for _ in range(rnd.randint(1, clump)):
             px, py = x + rnd.gauss(0, 85) * (clump > 1), y + rnd.gauss(0, 85) * (clump > 1)
             p, q = ground(px, py)
@@ -76,14 +85,14 @@ def scatter(name, pool, n, size, cull, shadow=True, by_tree=.6, clump=1, slope=.
     for i, l in got.items(): IFA.add_instances(world, kind(f'{name}{i}', pool[i], cull, shadow), l)
     planted[name] += total
 
-scatter('WideFir', firs, 900, (900, 1900, 1350), 120000, by_tree=0, apart=420, slope=.78, sink=22, woods=True)
-scatter('WideYoung', meshes('fir_sapling'), 900, (180, 480, 290), 24000, by_tree=.7, apart=170, sink=6, woods=True)
-scatter('WideRock', meshes('rock_moss_set_01', 'rock_moss_set_02'), 420, (.5, 1.5), 26000, by_tree=.35, clump=3, slope=.6, sink=18)
-scatter('WideFern', meshes('fern_02'), 5200, (.8, 1.7), 5000, False, .75, 4)
-scatter('WideNettle', meshes('nettle_plant'), 1300, (.8, 1.4), 4200, False, .4, 5)
+scatter('WideFir', firs, 1100, (900, 2100, 1450), 120000, by_tree=0, apart=420, slope=.78, sink=22, woods=True)
+scatter('WideYoung', meshes('fir_sapling'), 1000, (180, 480, 290), 24000, by_tree=.7, apart=170, sink=6, woods=True)
+scatter('WideRock', meshes('rock_moss_set_01', 'rock_moss_set_02'), 700, (.5, 1.9), 26000, by_tree=.35, clump=3, slope=.6, sink=18)
+scatter('WideFern', meshes('fern_02'), 6000, (.8, 1.7), 5000, False, .75, 4)
+scatter('WideNettle', meshes('nettle_plant'), 1600, (.8, 1.4), 4200, False, .4, 5)
 scatter('WideShrub', meshes('shrub_02', 'shrub_03', 'shrub_04'), 1300, (.8, 1.7), 8000, True, .5, 2)
 scatter('WideTwigs', meshes('dry_branches_medium_01'), 1100, (.7, 1.4), 4600, False, .85, lie=True)
 scatter('WideRoots', meshes('single_root', 'root_cluster_01'), 200, (.6, 1.1), 6500, by_tree=.9, lie=True)
-scatter('WideFlower', meshes('celandine_01', 'periwinkle_plant', 'dandelion_01'), 1700, (.8, 1.4), 3300, False, .25, 6)
+scatter('WideFlower', meshes('celandine_01', 'periwinkle_plant', 'dandelion_01'), 3600, (.8, 1.4), 3300, False, .12, 7)
 assert les.save_current_level()
 u.log_warning(f'WWW planted {dict(planted)}')

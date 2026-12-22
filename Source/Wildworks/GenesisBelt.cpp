@@ -41,7 +41,7 @@ FVector UGenesisSession::Gate(const FGXUnit& U,bool Out,int32 N,FVector& Way) co
 }
 int32 UGenesisSession::FreeGate(const FGXUnit& U,bool Out,bool Pipe) const
 {
-	const bool Wide=Out?U.Kind=="Splitter"||U.Kind=="Sorter":U.Kind=="Merger"||U.Kind=="Smelter"||U.Kind=="Assembler"||UGenesisSave::Store(U.Kind);
+	const bool Wide=U.Kind=="Tank"||(Out?U.Kind=="Splitter"||U.Kind=="Sorter":U.Kind=="Merger"||U.Kind=="Smelter"||U.Kind=="Assembler"||U.Kind=="Synth"||UGenesisSave::Store(U.Kind));
 	const bool Boiler=U.Kind=="CoalGen"&&!Out; // coal by the hatch, water by the pipe beside it
 	const int32 First=Boiler&&Pipe?1:0;
 	for (int32 I=First;I<(Wide?3:First+1);I++)

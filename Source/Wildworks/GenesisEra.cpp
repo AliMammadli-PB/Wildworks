@@ -23,7 +23,7 @@ const TArray<UGenesisSession::FGXEra>& UGenesisSession::Eras()
 		{SAY("Neolit dövrü","Neolithic","Neolitik Çağ"),{
 			{"Bench",1,false,SAY("B: iş masası qur","B: build a workbench","B: tezgah kur")},
 			{"Pick",1,false,SAY("Külüng filiz qazmaq üçündür","A pickaxe breaks ore out of the rock","Kazma, kayadan cevher çıkarır")},
-			{"Roof",1,false,SAY("Ev tik: bünövrə, divar, qapı, dam","Build a house: foundation, walls, door, roof","Ev kur: temel, duvar, kapı, çatı")},
+			{"Roof",1,false,SAY("Ev tik: bünövrə, divar, qapı, dam. Və ya ovçu ol: üç tələ","Build a house: foundation, walls, door, roof. Or live by the hunt: three traps","Ev kur: temel, duvar, kapı, çatı. Ya da avcı ol: üç tuzak"),"Trap",3},
 			{"Bed",1,false,SAY("Çarpayı qur. Gecə E ilə səhərə qədər yat","Build a bed. At night E sleeps until morning","Yatak kur. Gece E ile sabaha kadar uyu")},
 			{"Kiln",1,false,SAY("Gil və daşdan soba tik","Build a kiln of clay and stone","Kil ve taştan ocak kur")}}},
 		{SAY("Mis dövrü","Copper Age","Bakır Çağı"),{
@@ -41,21 +41,21 @@ const TArray<UGenesisSession::FGXEra>& UGenesisSession::Eras()
 		{SAY("Sənaye inqilabı","Industrial Revolution","Sanayi Devrimi"),{
 			{"Coal",100,true,SAY("Kömür yatağında mədən qur","Place a miner on the coal bed","Kömür yatağına maden kur")},
 			{"Pump",1,false,SAY("Palçıqlı çökəklikdə su nasosu qur","Place a pump in the muddy hollow","Çamurlu çukura su pompası kur")},
-			{"CoalGen",1,false,SAY("Kömür generatoruna kömür konveyerlə, su boru ilə gəlir","The coal plant takes coal by belt and water by pipe","Santrale kömür bantla, su boruyla gelir")},
+			{"CoalGen",1,false,SAY("Kömür generatoruna kömür konveyerlə, su boru ilə gəlir","The coal plant takes coal by belt and water by pipe","Santrale kömür bantla, su boruyla gelir"),"Bio",3},
 			{"Concrete",8,false,SAY("İş masasında daşdan beton hazırla","Make concrete from stone at the workbench","Tezgahta taştan beton yap")},
 			{"Platform",4,false,SAY("Havada düz meydança qur. Təkər: hündürlük","Build a level deck above the ground. Wheel: height","Havada düz zemin kur. Teker: yükseklik")}}},
 		{SAY("Elektrik dövrü","Electric Age","Elektrik Çağı"),{
 			{"Assembler",1,false,SAY("Yığım maşını hissələri birləşdirir. 5: resept","An assembler puts parts together. 5: recipe","Montaj makinesi parçaları birleştirir. 5: tarif")},
 			{"Gear",60,true,SAY("Yığım maşınına lövhə ver: dişli özü hazırlanır","Feed an assembler plates: gears make themselves","Montaj makinesine levha ver: dişli kendi yapılır")},
 			{"Cable",100,true,SAY("Mis külçə verilən yığım maşını kabel hazırlayır","An assembler fed with copper makes cable","Bakır verilen montaj makinesi kablo yapar")},
-			{"Battery",1,false,SAY("Batareya artıq gücü saxlayır, çatmayanda verir","A battery keeps spare power and gives it back","Batarya fazla gücü saklar, gerekince verir")},
+			{"Battery",1,false,SAY("Batareya artıq gücü saxlayır, çatmayanda verir","A battery keeps spare power and gives it back","Batarya fazla gücü saklar, gerekince verir"),"CoalGen",3},
 			{"Motor",30,true,SAY("Dişli və kabeldən mühərrik yığ","Assemble motors from gears and cable","Dişli ve kablodan motor yap")},
 			{"Station",1,false,SAY("Stansiyanın qeydini dinlə","Play the observatory's recording","İstasyonun kaydını dinle")}}},
 		{SAY("Neft dövrü","Oil Age","Petrol Çağı"),{
-			{"OilRig",1,false,SAY("Neft gölməçəsinin yanında quyu qur. C: yeri","Place a well by the oil seep. C: where","Petrol sızıntısının yanına kuyu kur. C: yeri")},
+			{"OilRig",1,false,SAY("Neft gölməçəsinin yanında quyu qur. C: yeri. Neftsiz yol: iki emal, kömür","Place a well by the oil seep. C: where. Without oil: two refineries on coal","Petrol sızıntısının yanına kuyu kur. C: yeri. Petrolsüz: iki rafineri, kömür"),"Refinery",2},
 			{"Refinery",1,false,SAY("Neft borusunu neft emalına çək","Pipe the oil to a refinery","Petrol borusunu rafineriye çek")},
 			{"Plastic",100,true,SAY("Neft emalında 5 ilə plastik reseptini seç","Choose the plastic recipe at a refinery with 5","Rafineride 5 ile plastik tarifini seç")},
-			{"FuelGen",1,false,SAY("İkinci emaldan yanacaqla güclü generator işlət","Run a strong generator on a second refinery's fuel","İkinci rafinerinin yakıtıyla güçlü jeneratör çalıştır")}}},
+			{"FuelGen",1,false,SAY("İkinci emaldan yanacaqla güclü generator işlət","Run a strong generator on a second refinery's fuel","İkinci rafinerinin yakıtıyla güçlü jeneratör çalıştır"),"CoalGen",4}}},
 		{SAY("Kompüter dövrü","Computer Age","Bilgisayar Çağı"),{
 			{"Silicon",100,true,SAY("Əritmə sobasına daş və kömür ver: silisium","Feed a smelter stone and coal: silicon","Dökümcüye taş ve kömür ver: silisyum")},
 			{"Circuit",100,true,SAY("Silisium, kabel və plastikdən mikrosxem yığ","Assemble circuits from silicon, cable and plastic","Silisyum, kablo ve plastikten mikroçip yap")},
@@ -71,7 +71,8 @@ int32 UGenesisSession::Reached(const FGXGoal& G) const
 {
 	if (G.Item=="Station") return S->Recording;
 	if (G.Item=="Genesis") return S->Milestones.Contains("Genesis");
-	return FMath::Min(G.Count,WWStacks::Count(G.Auto?S->Auto:S->Made,G.Item));
+	const auto& Done=G.Auto?S->Auto:S->Made;
+	return FMath::Min(G.Count,FMath::Max(WWStacks::Count(Done,G.Item),G.Or.IsNone()?0:G.Count*WWStacks::Count(Done,G.Or)/G.OrCount));
 }
 const UGenesisSession::FGXGoal* UGenesisSession::NextGoal() const
 {
@@ -85,14 +86,14 @@ void UGenesisSession::Sort()
 	static const TMap<FName,int32> Where=[]{
 		TMap<FName,int32> M;
 		const TArray<FName> Sets[ShelfCount]={{"Campfire","Trap","Bench","Chest","Kiln","Bed"},{"Base","Wall","Window","Door","Floor","Roof","Stairs"},{"Platform","Ramp","DronePort","Air"},
-			{"Windmill","Bio","CoalGen","FuelGen","Battery"},{"Pole","Wire","Socket","Switch","Tower","Lamp"},
-			{"Miner","Smelter","Press","Assembler","Pump","OilRig","Refinery","Server"},{"Belt","Belt2","Belt3","Pipe","Splitter","Sorter","Merger"}};
+			{"Windmill","Bio","CoalGen","FuelGen","Battery","Fusion"},{"Pole","Wire","Socket","Switch","Tower","Lamp"},
+			{"Miner","Smelter","Press","Assembler","OilRig","Refinery","Server","Synth"},{"Belt","Belt2","Belt3","Splitter","Sorter","Merger"},{"Pump","Pipe","Tank","Booster"}};
 		for (int32 I=0;I<ShelfCount;I++) for (FName K:Sets[I]) M.Add(K,I);
 		return M;}();
 	for (int32 I=0;I<S->Catalog->Entries.Num();I++)
 	{
 		const auto& D=S->Catalog->Entries[I];
-		if (D.Era>S->Era) continue;
+		if (D.Era>S->Age()) continue;
 		if (D.Group=="Craft") Recipes.Add(I);
 		if (const int32* At=Where.Find(D.Item);At&&(D.Group=="Build"||D.Group=="Link")) Shelves[*At].Add(I);
 	}
@@ -168,7 +169,7 @@ void UGenesisSession::DrawGoals(AWWHUD& H,float W,float K)
 		if (On) Box(X+4,Y-2,522,32,Hot);
 		if (On) Box(X+4,Y-2,3,32,Copper);
 		Icon(H,G.Item=="Genesis"?FName("Station"):G.Item,X+34,Y+14,30,K);
-		H.Text(G.Item=="Genesis"?FString(TEXT("GENESIS")):Name(G.Item),X+62,Y+4,Done?Muted:Text,.92f);
+		H.Text(G.Item=="Genesis"?FString(TEXT("GENESIS")):Name(G.Item)+(G.Or.IsNone()?FString():FString::Printf(TEXT(" / %d %s"),G.OrCount,*Name(G.Or))),X+62,Y+4,Done?Muted:Text,.92f);
 		if (G.Auto) H.Text(GX("maşınla","by machine","makineyle"),X+300,Y+5,Done?Muted:Copper,.82f);
 		H.Text(Done?GX("Hazır","Done","Tamam"):FString::Printf(TEXT("%d / %d"),Have,G.Count),X+438,Y+4,Done?Green:Text,.92f);
 		Y+=34;
@@ -265,7 +266,7 @@ void UGenesisSession::EraTest()
 	int32 Shown=0;
 	for (const auto& List:Shelves) {Shown+=List.Num();if (List.Num()>8) {Fail++;UE_LOG(LogTemp,Error,TEXT("GENESIS ERA a shelf holds %d"),List.Num());}}
 	int32 Things=0;
-	for (const auto& D:S->Catalog->Entries) Things+=D.Group=="Build"||D.Group=="Link";
+	for (const auto& D:S->Catalog->Entries) Things+=(D.Group=="Build"||D.Group=="Link")&&D.Era<=S->Age();
 	Expect(Shown==Things,TEXT("everything that can be built is on a shelf"));
 	if (Slot==TEXT("Genesis_FirVale"))
 	{
@@ -333,6 +334,7 @@ void UGenesisSession::EraTest()
 		Unit=Old;C->Inventory->SetStacks(Bag);bEndless=Was;
 	}
 	WildTest();
+	PlanTest();
 	UE_LOG(LogTemp,Display,TEXT("GENESIS ERA TEST %s (%d failed)"),Fail?TEXT("FAIL"):TEXT("PASS"),Fail);
 #endif
 }

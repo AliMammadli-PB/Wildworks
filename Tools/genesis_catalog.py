@@ -6,7 +6,7 @@ def make(cls, **values):
     row.set_editor_properties(values)
     return row
 def stacks(text): return [make(u.WWStack,item=i,count=int(n)) for n,i in (p.split('*') for p in text.split())]
-# hand: what it costs; station: where it is made; era: the age that discovers it (0 Mesolithic .. 8 artificial intelligence)
+# hand: what it costs; station: where it is made; era: the age that discovers it (0 Mesolithic .. 8 artificial intelligence, 9 what GENESIS gives after the end)
 # gives, page: another way to make the thing it gives, known once that note of the crew has been found
 # by: the machine that makes it alone, feed: what that machine takes, time: seconds for one
 def add(key, names, group='Raw', costs='', station='', power=0, seconds=0, era=0, by='', feed='', time=0, gives='', page=0):
@@ -78,6 +78,8 @@ add('Air','Dron/Drone/Dron','Link','4*Motor 2*Circuit 4*Plastic',era=7)
 add('CoalGen','Kömür generatoru/Coal plant/Kömür santrali','Build','4*Plate 2*Gear 2*Coal',power=75,era=4)
 add('Pump','Su nasosu/Water pump/Su pompası','Build','1*Gear 1*Plate',power=-4,seconds=2,era=4)
 add('Pipe','Boru/Pipe/Boru','Link','1*Copper',era=4)
+add('Tank','Maye çəni/Fluid tank/Sıvı tankı','Build','6*Plate 2*Concrete',era=5)
+add('Booster','Təzyiq nasosu/Booster pump/Basınç pompası','Build','2*Plate 1*Motor',power=-6,seconds=.1,era=5)
 add('Lamp','Elektrik lampası/Lamp/Elektrik lambası','Build','1*Cable 1*Plate',power=-1,era=5)
 add('Socket','Elektrik yuvası/Power socket/Elektrik prizi','Build','1*Plate 1*Cable',era=5)
 add('Switch','Elektrik açarı/Power switch/Elektrik şalteri','Build','1*Plate 2*Cable',era=5)
@@ -88,11 +90,21 @@ add('OilRig','Neft quyusu/Oil well/Petrol kuyusu','Build','4*Plate 2*Motor',powe
 add('Refinery','Neft emalı/Refinery/Rafineri','Build','5*Plate 1*Motor',power=-15,seconds=4,era=6)
 add('FuelGen','Yanacaq generatoru/Fuel plant/Yakıt jeneratörü','Build','4*Gear 6*Plate 1*Motor',power=145,era=6)
 add('Server','Server/Server rack/Sunucu','Build','2*Computer 6*Plate 4*Cable',power=-40,seconds=20,era=8)
+# ---- after the end: GENESIS draws these itself
+add('Seed','Meşə kapsulu/Forest capsule/Orman kapsülü','Part',era=9,by='Synth',feed='1*Filter 1*Circuit 2*Water',time=6)
+add('Fusion','Sintez reaktoru/Fusion reactor/Füzyon reaktörü','Build','20*Concrete 30*Plate 10*Computer 2*Model',power=600,era=9)
+add('Synth','Molekulyar yığıcı/Molecular assembler/Moleküler birleştirici','Build','20*Plate 6*Motor 6*Computer 4*NeuralChip',power=-120,seconds=4,era=9)
+add('SynthMotor','Molekulyar mühərrik/Molecular motor/Moleküler motor','Alt',era=9,by='Synth',feed='2*Ingot 1*Copper',time=1.5,gives='Motor')
+add('SynthComputer','Molekulyar kompüter/Molecular computer/Moleküler bilgisayar','Alt',era=9,by='Synth',feed='3*Silicon 2*Copper 1*Plastic',time=4,gives='Computer')
 # ---- other ways to the same thing, from the notes the crew left in the valley
 add('CokeIron','Kokslu dəmir/Coke iron/Koklu demir','Alt',era=3,by='Smelter',feed='1*IronOre 1*Coal',time=1.5,gives='Ingot',page=1)
 add('IronCable','Dəmir kabel/Iron cable/Demir kablo','Alt',era=5,by='Assembler',feed='1*Ingot',time=3,gives='Cable',page=2)
 add('CoalPlastic','Kömür plastiki/Coal plastic/Kömür plastiği','Alt',era=6,by='Refinery',feed='3*Coal',time=6,gives='Plastic',page=3)
 add('BareCircuit','Plastiksiz mikrosxem/Bare circuit/Plastiksiz mikroçip','Alt',era=7,by='Assembler',feed='2*Silicon 2*Cable',time=8,gives='Circuit',page=4)
+add('WetConcrete','Sulu beton/Wet concrete/Sulu beton','Alt',era=4,by='Assembler',feed='1*Stone 1*Water',time=1.5,gives='Concrete',page=5)
+add('CopperMotor','Mis mühərrik/Copper motor/Bakır motor','Alt',era=5,by='Assembler',feed='1*Gear 2*Copper',time=5,gives='Motor',page=6)
+add('CoalFuel','Kömür yanacağı/Coal fuel/Kömür yakıtı','Alt',era=6,by='Refinery',feed='3*Coal',time=5,gives='Fuel',page=7)
+add('LeanChip','Qənaətli neyron çipi/Lean neural chip/Tutumlu nöral çip','Alt',era=8,by='Assembler',feed='1*Circuit 4*Silicon',time=10,gives='NeuralChip',page=8)
 add('Station','Müşahidə stansiyası/Observatory/Gözlem istasyonu')
 path='/Game/Genesis/Catalog'
 if u.EditorAssetLibrary.does_asset_exist(path): asset=u.load_asset(path)

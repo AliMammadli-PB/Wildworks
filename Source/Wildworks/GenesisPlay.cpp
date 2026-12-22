@@ -261,6 +261,7 @@ void UGenesisSession::Option(int32 N)
 {
 	if (!bReady||Intro>0||Sleep>0||Title||C->bMenu||Action>0)return;
 	if(bLedger){Speak(N);return;}
+	if(bAsk){if(N<2)Choose(N);return;}
 	if(IsModal())
 	{
 		if(C->bPack&&!ShowSuit)
@@ -325,6 +326,14 @@ void UGenesisSession::Command(int32 Key)
 	if (Intro>0) { if(Key==15||Key==9||Key==20)Intro=.001f;return; }
 	if(Sleep>0)return;
 	if(bLedger&&Key!=20&&Key!=14&&Key!=13){bLedger=false;C->Sound(C->UiBack,.35f);if(Key!=16&&Key!=17)return;}
+	if(bAsk&&Key!=20&&Key!=14){bAsk=false;if(Key==1||Key==10||Key==15)return;}
+	if(Planning())
+	{
+		if(Key==18){PlanTurn+=90;PlanNext=0;C->Sound(C->UiMove,.3f);return;}
+		if(Key==20){PlacePlan();return;}
+		if(Key!=13&&Key!=14&&Key!=21&&Key!=23){DropPlan();C->Sound(C->UiBack,.35f);if(Key==24||Key==10||Key==15)return;}
+	}
+	if(Key==24){if(!IsModal()&&!C->bBuild&&Action<=0)CopyAround();return;}
 	if(Key==22){if(!IsModal()&&!C->bBuild&&!Title){bLedger=true;C->Sound(C->UiSelect,.55f);}return;}
 	if(Key==21){if(!IsModal())Lantern();return;}
 	if(Key==23){if(!C->bMenu&&!Title)Eat();return;}

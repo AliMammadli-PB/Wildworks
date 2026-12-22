@@ -24,6 +24,8 @@ public:
 	/** Lives on a landscape, and keeps to it. */
 	bool bWild = false;
 	bool bDead = false;
+	/** Seconds a stag still means to gore the player: when it has been struck, or by itself when a bold one is crowded. */
+	float Rage = 0.f;
 	/** One blow. True when it was the last; otherwise it runs. */
 	bool Struck(FVector From);
 
@@ -43,5 +45,7 @@ private:
 	float Pace = 0.f;   // current ground speed, cm/s
 	bool bFleeing = false;
 	int32 Wounds = 0;
+	bool bBold = false; // it stands its ground instead of running
+	float Shy = 0.f;    // seconds before it dares again
 	float Lying = 0.f;  // seconds since it died
 };

@@ -292,20 +292,26 @@ bool AWWCharacter::SurfaceSound(const FHitResult& Floor,float Volume,int32 Gait)
 	return Hard;
 }
 
+bool AWWCharacter::Hurt(float Points, FVector Push)
+{
+	if (!HasAuthority()) return false;
+	Health -= Points;
+	SinceHurt = 0.f;
+	if (!Push.IsNearlyZero()) LaunchCharacter(Push, true, true);
+	if (Health > 0.f) return false;
+	Health = 100.f;
+	GetCharacterMovement()->StopMovementImmediately();
+	TeleportTo(Camp, GetActorRotation());
+	return true;
+}
+
 void AWWCharacter::Landed(const FHitResult& Hit)
 {
 	Super::Landed(Hit);
 	// A drop of more than about four metres hurts; about eighteen is the end, and you wake up at camp.
 	if (const float Fall = -GetVelocity().Z; HasAuthority() && Fall > 1000.f)
 	{
-		Health -= (Fall - 1000.f) * 0.09f;
-		SinceHurt = 0.f;
-		if (Health <= 0.f)
-		{
-			Health = 100.f;
-			GetCharacterMovement()->StopMovementImmediately();
-			TeleportTo(Camp, GetActorRotation());
-		}
+		Hurt((Fall - 1000.f) * 0.09f);
 	}
 	if (!IsLocallyControlled()) return;
 	Dip = FMath::GetMappedRangeValueClamped(FVector2D(180, 1400), FVector2D(0, 16), -GetVelocity().Z);
@@ -559,6 +565,7 @@ void AWWCharacter::SetupPlayerInputComponent(UInputComponent* Input)
 	Own("Lamp", &AWWCharacter::FieldKey, 21);
 	Own("Ledger", &AWWCharacter::FieldKey, 22);
 	Own("Eat", &AWWCharacter::FieldKey, 23);
+	Own("Copy", &AWWCharacter::FieldKey, 24);
 	Own("Save", &AWWCharacter::FieldKey, 13);
 	Own("Rate", &AWWCharacter::FieldKey, 14);
 	Own("Report", &AWWCharacter::OpenReport);

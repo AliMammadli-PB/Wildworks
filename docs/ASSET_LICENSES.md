@@ -124,6 +124,10 @@ touches or was asked to touch. This file states facts found; it is not legal adv
   voice am_michael. Turkish: Piper voice tr_TR-fahrettin-medium (recordings CC0, NabuCasa voice-datasets; fine-tuned from
   Piper's English "lessac" voice). The models themselves are not in the project.
 
+## 0.6.0
+- Tank, booster pump, fusion reactor, molecular assembler, forest capsule and their icons: our own, `Art/blender/factory.py`.
+- `Art/genesis/tale/Tale*14-18.flac`: our own text, the same free voices as the messages before them.
+
 ## 0.5.0
 - `Art/genesis/factory/Field.glb` and its icons (sorter, drone port, drone, trap, meat, roast, berries): our own, `Art/blender/factory.py`.
 - `Art/genesis/machine/LoopDrone.flac`: synthesised by `Tools/machine_audio.py drone`.

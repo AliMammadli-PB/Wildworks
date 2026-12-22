@@ -57,22 +57,25 @@ const TArray<UGenesisSession::FGXSide>& UGenesisSession::SideGoals()
 		{5,{"Battery",4,false,SAY("Külək zəifləyəndə güc versin: dörd batareya","Four batteries for when the wind drops","Rüzgâr düşünce için dört batarya")}},
 		{5,{"Concrete",100,true,SAY("Yığım maşını 100 beton hazırlasın","Let an assembler make 100 concrete","Montaj makinesi 100 beton yapsın")}},
 		{5,{"Sorter",2,false,SAY("İki süzgəcli bölücü ilə yükü çeşidlə","Sort a mixed belt with two filter splitters","Karışık bandı iki filtreli ayırıcıyla ayır")}},
+		{5,{"Tank",2,false,SAY("İki maye çəni qur: su ehtiyatı","Build two tanks to keep water in reserve","İki sıvı tankı kur: su yedeği")}},
 		{6,{"Filter",40,true,SAY("Maşınlar 40 filtr yığsın","Let machines make 40 filters","Makineler 40 filtre yapsın")}},
 		{7,{"Belt3",6,false,SAY("Altı ekspres konveyer çək","Lay six express belts","Altı ekspres bant çek")}},
 		{7,{"Air",2,false,SAY("Uzaq yataqdan iki dronla yük daşı","Fly loads from a far bed with two drones","Uzak yataktan iki dronla yük taşı")}},
-		{8,{"Circuit",400,true,SAY("Cəmi 400 mikrosxem yığ","Make 400 circuits in all","Toplam 400 mikroçip yap")}}};
+		{8,{"Circuit",400,true,SAY("Cəmi 400 mikrosxem yığ","Make 400 circuits in all","Toplam 400 mikroçip yap")}},
+		{9,{"Fusion",1,false,SAY("Sintez reaktoru qur: sudan 600 kW","Build a fusion reactor: 600 kW out of water","Füzyon reaktörü kur: sudan 600 kW")}},
+		{9,{"Seed",60,true,SAY("60 meşə kapsulu yığ: vadi yenidən əkilsin","Make 60 forest capsules to plant the valley again","60 orman kapsülü yap: vadi yeniden ekilsin")}}};
 	return List;
 }
 const UGenesisSession::FGXGoal* UGenesisSession::NextSide() const
 {
-	for (const auto& Side:SideGoals()) if (Side.Era<=S->Era&&Reached(Side.Goal)<Side.Goal.Count) return &Side.Goal;
+	for (const auto& Side:SideGoals()) if (Side.Era<=S->Age()&&Reached(Side.Goal)<Side.Goal.Count) return &Side.Goal;
 	return nullptr;
 }
 // Metal, chemistry, electronics: each line asks for the next thing on it, and half as much again every time round.
 UGenesisSession::FGXGoal UGenesisSession::Order(int32 Line) const
 {
-	static const FName What[3][4]={{"Plate","Gear","Cable","Motor"},{"Concrete","Plastic","Filter","Fuel"},{"Silicon","Circuit","Computer","NeuralChip"}};
-	static const int32 Many[3][4]={{300,200,300,120},{300,300,100,300},{300,250,60,100}};
+	static const FName What[3][4]={{"Plate","Gear","Cable","Motor"},{"Concrete","Plastic","Filter","Seed"},{"Silicon","Circuit","Computer","NeuralChip"}};
+	static const int32 Many[3][4]={{300,200,300,120},{300,300,100,40},{300,250,60,100}};
 	const int32 N=S->OrderDone[Line];
 	return {What[Line][N%4],Many[Line][N%4]*(2+N/4)/2,true,TEXT(""),TEXT(""),TEXT("")};
 }
@@ -104,6 +107,7 @@ const TArray<UGenesisSession::FGXTale>& UGenesisSession::TaleList()
 void UGenesisSession::Speak(int32 N)
 {
 	if (!TaleList().IsValidIndex(N)||!Told(N)) return;
+	N=TaleOf(N);
 	Speech=N;Voice=3*TaleList()[N].Slot;
 	if (Radio) Radio->Stop();
 	Radio=nullptr;

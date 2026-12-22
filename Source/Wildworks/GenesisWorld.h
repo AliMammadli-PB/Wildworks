@@ -95,6 +95,13 @@ struct FGXLink
 	UPROPERTY() TArray<FGXCargo> Load; // the first is the furthest along
 	UPROPERTY() float Length = 0;
 	UPROPERTY() float Wait = 0; // a drone: seconds it has stood at home for a load
+	// A pipe holds a liquid, not things one behind the other: how much of what is in it, in the units the machines count.
+	UPROPERTY() FName Fluid;
+	UPROPERTY() float Fill = 0;
+	UPROPERTY() float Draw = 0; // part of the next unit in at one end,
+	UPROPERTY() float Drip = 0; // and out at the other
+	float Rate = 0; // units a minute that reach the far end
+	bool Weak = false; // the far end is higher than the pressure lifts it
 	UPROPERTY() int32 Out = 0; // which gate of each end it uses
 	UPROPERTY() int32 In = 0;
 	int32 A = -1, B = -1;
@@ -144,6 +151,7 @@ public:
 	UPROPERTY() TArray<FGXBed> Places; // what the crew left behind; Item is not used
 	UPROPERTY() TArray<int32> Found; // which of them have been listened to
 	UPROPERTY() float Food = 100;
+	UPROPERTY() int32 Path = 0; // how GENESIS was woken: 1 it leads the machines, 2 it obeys the hand
 	UPROPERTY() int32 Heard = 0; // how many of the radio messages have been played (GenesisStory.cpp)
 	UPROPERTY() TArray<int32> OrderDone; // after the end: orders filled on each of the three lines,
 	UPROPERTY() TArray<int32> OrderFrom; // and what had been made of the thing when the open one began
@@ -161,19 +169,26 @@ public:
 	bool Accepts(const FGXUnit& U,FName K) const;
 	void Simulate(float Step);
 	void Fly(FGXLink& L,float Step);
+	void Pour(FGXLink& L,float Step);
+	double Head(const FGXUnit& U,bool Lift) const; // how high the liquid in it stands; Lift: how high it can push
+	static float Volume(const FGXLink& L) {return FMath::Max(4.f,L.Length/50);}
+	int32 Age() const {return Milestones.Contains("Genesis")?LastEra+1:Era;} // what may be built: after the end there is one shelf more
 	static constexpr int32 LastEra=8;
 	static constexpr float BeltGap=110; // cm between two things on a belt
 	static constexpr int32 ChestRoom=400;
 	static bool IsBelt(FName K) {return K=="Belt"||K=="Belt2"||K=="Belt3";}
-	static bool Relay(FName K) {return K=="Splitter"||K=="Merger"||K=="Sorter";}
+	static bool Relay(FName K) {return K=="Splitter"||K=="Merger"||K=="Sorter"||K=="Booster";}
+	static bool Valve(FName K) {return K=="Tank"||K=="Booster";} // liquids stand in it or pass through
 	static bool Store(FName K) {return K=="Chest"||K=="DronePort";} // it holds anything and gives anything back
 	static bool Laid(FName K) {return K=="Pipe"||IsBelt(K);} // between gates; a wire and a drone's way are not
 	static constexpr float DroneSpeed=2000, TrapSeconds=240, CookSeconds=20;
-	static constexpr int32 DroneLoad=100;
-	static float Speed(const FGXLink& L); // cm a second. A belt by its mark; a pipe by how high and how far it has to push
+	static constexpr int32 DroneLoad=100,TankRoom=400;
+	static constexpr float PipeMost=10; // units a second through a short full pipe
+	static float Speed(const FGXLink& L); // cm a second of a belt, by its mark
 	static float PerMinute(const FGXLink& L) {return 60*Speed(L)/BeltGap;}
 	float Wind() const {return .85f+.1f*FMath::Cos(Time/97)+.05f*FMath::Cos(Time/41);} // .7 to 1 of what a turbine can give
-	float Boost() const {int32 N=0;for (int32 D:OrderDone) N+=D;return 1+.05f*FMath::Min(N,10);} // every order filled makes all machines a little faster
+	float Boost() const {int32 N=0;for (int32 D:OrderDone) N+=D;return 1+.05f*FMath::Min(N,10)+(Path==1?.25f:0);} // every order filled makes all machines a little faster
+	float Thrift() const {return Path==2?.7f:1;} // what machines draw when the hand leads
 	static TArray<FWWStack> MarkCost(int32 Mark);
 	static constexpr float BatterySize=18000, BatteryRate=50; // kW seconds held, and kW given or taken at most
 	static int32 Sockets(FName K) {return K=="Pole"||K=="Socket"?4:K=="Tower"?8:K=="Switch"||K=="Battery"?2:1;} // how many wires a thing takes
@@ -182,7 +197,7 @@ public:
 	void Did(FName K,int32 N=1) {WWStacks::Add(Made,K,N);}
 	void Migrate(); // a save from before the eras is put in the era it had reached
 	const FGenesisDef* Recipe(const FGXUnit& U) const;
-	bool Knows(const FGenesisDef& D) const {return D.Era<=Era&&(!D.Page||Found.Contains(D.Page-1));}
+	bool Knows(const FGenesisDef& D) const {return D.Era<=Age()&&(!D.Page||Found.Contains(D.Page-1));}
 	FName Product(const FGXUnit& U) const; // what comes out of it; none for a chest, a splitter or a generator
 	bool Full(const FGXUnit& U,FName K) const; // no room for one more K
 	bool Adopt(FGXUnit& U,FName K); // an idle machine takes up a known recipe that uses K

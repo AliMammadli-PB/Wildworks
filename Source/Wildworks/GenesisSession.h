@@ -78,7 +78,7 @@ public:
 	TArray<FGXVisual> Bodies;
 	TArray<FGXVisual> Lines;
 	TArray<FGXPickup> Items;
-	static constexpr int32 ShelfCount=7;
+	static constexpr int32 ShelfCount=8;
  TArray<int32> Shelves[ShelfCount];
  int32 Shelf=0,BuildHover=-1;
  UPROPERTY() TObjectPtr<UTexture2D> SiteKit[2];
@@ -183,6 +183,22 @@ public:
 	int32 PlaceOf(const AActor* A) const; // which of the crew's places it belongs to, or -1
 	void Listen(int32 Place);
 	void WildTest();
+	// GenesisPlan.cpp: a piece of the factory copied whole and set down again.
+	TArray<FGXUnit> PlanUnits;TArray<FGXLink> PlanLinks;TArray<bool> PlanLow; // Low: it stood on the ground
+	TArray<FWWStack> PlanCost;
+	TArray<TWeakObjectPtr<AStaticMeshActor>> Ghosts;
+	FVector PlanAt=FVector::ZeroVector;float PlanTurn=0,PlanNext=0;bool PlanGood=false;
+	bool Planning() const {return !PlanUnits.IsEmpty();}
+	void CopyAround();
+	void AimPlan();
+	bool PlanSpot(int32 I,FVector& At) const; // where its unit I goes; false: it cannot stand there
+	void PlacePlan(); // the button: where the crosshair is
+	void SetPlan();   // at PlanAt
+	void DropPlan();
+	void PlanTest();
+	bool bAsk=false; // the observatory waits for an answer: who leads
+	void Choose(int32 Way);
+	int32 TaleOf(int32 N) const {return N==RadioTales-1&&S->Path==2?TaleList().Num()-1:N;} // the last message hangs on that answer
 	TArray<TWeakObjectPtr<class AWWAnimal>> Beasts;
 	struct FGXLoan{TWeakObjectPtr<class AWWResourceNode> Tree;TWeakObjectPtr<UInstancedStaticMeshComponent> From;int32 At;FTransform Was;};
 	TArray<FGXLoan> Loans; // trees of the wide wood that are real ones while the player is near
@@ -191,7 +207,7 @@ public:
 	int32 BerryDay=-1;
 	bool bHungry=false;
 	FRandomStream Wilds{2087};
-	static constexpr int32 RadioTales=UGenesisSave::LastEra+2; // of TaleList(); what follows them are the notes of the places
+	static constexpr int32 RadioTales=UGenesisSave::LastEra+2; // of TaleList(); what follows them are the notes of the places, and the other last message
 	bool Told(int32 N) const {return N<RadioTales?N<S->Heard:S->Found.Contains(N-RadioTales);}
 	int32 Link=-1; // the belt, pipe or wire under the crosshair, when nothing else is
 	void FindLink(FVector Eye,FVector Way,float Far);
@@ -274,7 +290,7 @@ public:
 	float DeckYaw=0;
 	TArray<TWeakObjectPtr<AStaticMeshActor>> Riders;
 	// GenesisEra.cpp
-	struct FGXGoal{FName Item;int32 Count;bool Auto;const TCHAR* Az;const TCHAR* En;const TCHAR* Turk;}; // Auto: made by machines. The words say how to begin
+	struct FGXGoal{FName Item;int32 Count;bool Auto;const TCHAR* Az;const TCHAR* En;const TCHAR* Turk;FName Or=NAME_None;int32 OrCount=1;}; // Or: another way to meet it, that many of the other thing. Auto: made by machines. The words say how to begin
 	struct FGXEra{const TCHAR* Az;const TCHAR* En;const TCHAR* Turk;TArray<FGXGoal> Goals;};
 	static const TArray<FGXEra>& Eras();
 	int32 Reached(const FGXGoal& G) const;

@@ -62,7 +62,7 @@ void UGenesisSession::UpdateVisuals()
 bool UGenesisSession::CanMake(const FGenesisDef& D,bool Charge)
 {
 	const FName R=D.Requires;
-	if (D.Era>S->Era) return false;
+	if (D.Era>S->Age()) return false;
 	if ((R=="Bench"||R=="Kiln")&&!S->Units.ContainsByPredicate([&](const FGXUnit& U){return U.Kind==R && FVector::Dist(U.Pos,C->GetActorLocation())<440;})) return false;
 	if ((D.Item=="Pick"||D.Item=="Axe"||D.Item=="Lantern")&&C->Inventory->CountOf(D.Item)) return false;
 	for (auto T:D.Cost) if(C->Inventory->CountOf(T.Item)<T.Count)return false;
@@ -181,6 +181,7 @@ bool UGenesisSession::IsGround(const FHitResult& H) const
 }
 void UGenesisSession::LookAt()
 {
+	if(Planning()){Unit=Pickup=Link=-1;Focus=nullptr;AimPlan();return;}
 	Link=-1;
 	FHitResult H;
 	FCollisionQueryParams Q;Q.AddIgnoredActor(C);Q.bTraceComplex=true;
@@ -346,7 +347,7 @@ void UGenesisSession::Place()
 		if(!U)return;
 		const bool Power=Building=="Wire",Air=Building=="Air";
 		if (Air&&U->Kind!="DronePort") {Feedback(Tr(TEXT("Dron iki dron meydançası arasında uçur"),TEXT("A drone flies between two drone ports"),TEXT("Dron iki dron istasyonu arasında uçar")));return;}
-		if (Power?S->Def(U->Kind)->Power==0&&!UGenesisSave::Grid(U->Kind):S->Def(U->Kind)->Power==0&&U->Kind!="Chest")return;
+		if (Power?S->Def(U->Kind)->Power==0&&!UGenesisSave::Grid(U->Kind):S->Def(U->Kind)->Power==0&&U->Kind!="Chest"&&U->Kind!="Tank")return;
 		if (Power&&S->Wires(U->Id)>=UGenesisSave::Sockets(U->Kind))
 		{
 			Feedback(Name(U->Kind)+FString::Printf(TEXT("   %d / %d   "),S->Wires(U->Id),UGenesisSave::Sockets(U->Kind))+Tr(TEXT("Boş yuva yoxdur. Dirək qoy"),TEXT("No free socket. Add a pole"),TEXT("Boş priz yok. Direk koy")));
@@ -372,13 +373,18 @@ void UGenesisSession::Place()
 		if(!Power&&!Air)
 		{
 			const FName Kind=Source.Kind,Product=S->Product(Source);
-			const bool Relay=UGenesisSave::Relay(Kind)||UGenesisSave::Store(Kind);
+			const bool Relay=UGenesisSave::Relay(Kind)||UGenesisSave::Store(Kind)||UGenesisSave::Valve(Kind);
+			if (Building!="Pipe"&&(UGenesisSave::Valve(Kind)||UGenesisSave::Valve(U->Kind)))
+			{
+				Feedback(Tr(TEXT("Maye üçün boru lazımdır"),TEXT("Liquids need a pipe"),TEXT("Sıvı için boru gerekir")));
+				return;
+			}
 			if (!Relay&&(Building=="Pipe")!=UGenesisSave::Liquid(Product))
 			{
 				Feedback(Building=="Pipe"?Tr(TEXT("Boru yalnız maye aparır"),TEXT("A pipe carries only liquids"),TEXT("Boru yalnızca sıvı taşır")):Tr(TEXT("Maye üçün boru lazımdır"),TEXT("Liquids need a pipe"),TEXT("Sıvı için boru gerekir")));
 				return;
 			}
-			if (Relay&&Building=="Pipe"&&!UGenesisSave::Store(Kind))return;
+			if (Relay&&Building=="Pipe"&&!UGenesisSave::Valve(Kind)&&!UGenesisSave::Store(Kind))return;
 			if (!Relay&&!S->Accepts(*U,Product)&&!S->Adopt(*U,Product))
 			{
 				Feedback(Name(U->Kind)+Tr(TEXT("   bunu qəbul etmir: "),TEXT("   does not take: "),TEXT("   bunu almıyor: "))+Name(Product));
@@ -423,7 +429,8 @@ void UGenesisSession::Remove()
 	{
 		if(S->Links[I].To==U.Id||S->Links[I].From==U.Id)EraseLink(I);
 	}
-	Return(S->Def(U.Kind)->Cost); Return(U.Input);Return(U.Output);
+	Return(S->Def(U.Kind)->Cost);
+	if(!UGenesisSave::Valve(U.Kind)){Return(U.Input);Return(U.Output);} // what stood in a tank runs out on the ground
 	for(int32 I=2;I<=U.Mark;I++)Return(UGenesisSave::MarkCost(I));
 	Erase(Bodies[Unit]);Bodies.RemoveAt(Unit);S->Units.RemoveAt(Unit);
 	S->Connect(); Unit=-1;
@@ -436,7 +443,7 @@ void UGenesisSession::EraseLink(int32 I)
 	if(!S->Links.IsValidIndex(I))return;
 	const auto L=S->Links[I];
 	for(const auto& T:S->Def(L.Kind)->Cost)C->Inventory->Add(T.Item,T.Count);
-	for(const auto& Item:L.Load)C->Inventory->Add(Item.Item,1);
+	for(const auto& Item:L.Load)C->Inventory->Add(Item.Item,1); // a liquid is lost with its pipe
 	for(auto A:{Lines[I].Body,Lines[I].Part,Lines[I].Light})if(A.IsValid())A->Destroy();
 	Lines.RemoveAt(I);S->Links.RemoveAt(I);
 	S->Connect();

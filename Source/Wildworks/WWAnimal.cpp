@@ -55,6 +55,7 @@ void AWWAnimal::BeginPlay()
 	Run = LoadObject<UAnimationAsset>(nullptr, *Asset(TEXT("Run")));
 	for (const TCHAR* Rest : D.Rests) Rests.Add(LoadObject<UAnimationAsset>(nullptr, *Asset(Rest)));
 	Home = Goal = Last = GetActorLocation();
+	bBold = bWild && Kind == EWWAnimal::Stag && FMath::RandBool();
 	Wait = FMath::FRandRange(0.f, 4.f);
 }
 
@@ -66,6 +67,12 @@ bool AWWAnimal::Struck(FVector From)
 		bDead = true;
 		Body->Stop();
 		return true;
+	}
+	if (Kind == EWWAnimal::Stag && bWild)
+	{
+		Rage = 7.f; // a wounded stag turns on the hunter
+		Wait = 0.f;
+		return false;
 	}
 	Goal = GetActorLocation() + (GetActorLocation() - From).GetSafeNormal2D() * 1600.f;
 	bFleeing = true;
@@ -92,8 +99,34 @@ void AWWAnimal::Tick(float Dt)
 
 	if (HasAuthority())
 	{
+		APawn* Foe = GetWorld()->GetFirstPlayerController() ? GetWorld()->GetFirstPlayerController()->GetPawn() : nullptr;
+		const float Gap = Foe ? FVector::Dist2D(Foe->GetActorLocation(), Loc) : 1.e6f;
+		Shy = FMath::Max(0.f, Shy - Dt);
+		const bool bStand = bBold && Shy <= 0.f && Rage <= 0.f && Gap < 1000.f;
+		if (bStand)
+		{
+			// The warning: it stops and turns its antlers to the one who comes. Come nearer and it charges.
+			Goal = Loc; Wait = .5f; bFleeing = false; Pace = 0.f;
+			SetActorRotation(FMath::RInterpConstantTo(GetActorRotation(), FRotator(0, (Foe->GetActorLocation() - Loc).Rotation().Yaw, 0), Dt, 160.f));
+			if (Gap < 480.f) Rage = 5.f;
+		}
+		if (Rage > 0.f && Foe)
+		{
+			Rage -= Dt;
+			Goal = Foe->GetActorLocation() + (Foe->GetActorLocation() - Loc).GetSafeNormal2D() * 300.f; // through, not up to
+			bFleeing = true;
+			Wait = 0.f;
+			AWWCharacter* Man = Cast<AWWCharacter>(Foe);
+			const bool bMet = Man && Gap < 150.f && Pace > 250.f && FMath::Abs(Man->GetActorLocation().Z - Loc.Z) < 220.f;
+			if (bMet) Man->Hurt(24.f, (Man->GetActorLocation() - Loc).GetSafeNormal2D() * 620.f + FVector(0, 0, 260));
+			if (bMet || Rage <= 0.f)
+			{
+				Rage = 0.f; Shy = 25.f;
+				Goal = Loc + GetActorForwardVector().GetSafeNormal2D() * 1800.f;
+			}
+		}
 		// Bolt straight away from the nearest player who gets close.
-		for (FConstPlayerControllerIterator It = GetWorld()->GetPlayerControllerIterator(); It; ++It)
+		else if (!bStand) for (FConstPlayerControllerIterator It = GetWorld()->GetPlayerControllerIterator(); It; ++It)
 			if (const APawn* P = It->Get() ? It->Get()->GetPawn() : nullptr; P && FVector::Dist2D(P->GetActorLocation(), Loc) < D.Fear * (Cast<AWWCharacter>(P) && CastChecked<AWWCharacter>(P)->Low() ? .2f : 1.f))
 			{
 				Goal = Loc + (Loc - P->GetActorLocation()).GetSafeNormal2D() * 1100.f;
@@ -113,7 +146,7 @@ void AWWAnimal::Tick(float Dt)
 		{
 			// It gathers speed and loses it, turns in an arc, and goes the way it faces: no sliding sideways to the goal.
 			Pace = FMath::FInterpConstantTo(Pace, bFleeing ? D.Flee : FMath::Min(D.Walk, To.Size() + 40.f), Dt, bFleeing ? D.Flee * 2.2f : D.Walk * 1.6f);
-			const float Yaw = FMath::FixedTurn(GetActorRotation().Yaw, To.Rotation().Yaw, (bFleeing ? 400.f : 170.f) * Dt);
+			const float Yaw = FMath::FixedTurn(GetActorRotation().Yaw, To.Rotation().Yaw, (Rage > 0.f ? 105.f : bFleeing ? 400.f : 170.f) * Dt /* a charge can be sidestepped */);
 			const FVector Dir = FRotator(0, Yaw, 0).Vector();
 			Loc += Dir * Pace * Dt;
 			FHitResult Ground; // keep its feet on the terrain; a tree or a machine in the way sends it somewhere else

@@ -55,7 +55,7 @@ void UGenesisSave::Connect()
 		Index.Add(Units[I].Id,I);
 		Roots.Add(I);
 		Units[I].Live=false;
-		if (Def(Units[I].Kind)->Power || Grid(Units[I].Kind) || Store(Units[I].Kind)) Machines.Add(I);
+		if (Def(Units[I].Kind)->Power || Grid(Units[I].Kind) || Store(Units[I].Kind) || Valve(Units[I].Kind)) Machines.Add(I);
 	}
 	auto Root=[&](int32 I){while(Roots[I]!=I){ Roots[I]=Roots[Roots[I]]; I=Roots[I]; } return I;};
 	for (int32 I=0;I<Links.Num();I++)
@@ -63,6 +63,7 @@ void UGenesisSave::Connect()
 		auto& L=Links[I];
 		L.A=Index.FindChecked(L.From); L.B=Index.FindChecked(L.To);
 		if (!L.Cargo.IsNone()) {L.Load.Add({L.Cargo,L.Travel*L.Length});L.Cargo=NAME_None;}
+		if (L.Kind=="Pipe" && !L.Load.IsEmpty()) {L.Fluid=L.Load[0].Item;L.Fill=L.Load.Num();L.Load.Reset();} // saves from when a pipe was a belt
 		const auto Off=[&](int32 U){return Units[U].Kind=="Switch"&&Units[U].Open;}; // an open switch breaks the line
 		L.Rise=Units[L.B].Pos.Z-Units[L.A].Pos.Z;
 		if (L.Kind=="Wire") {if (!Off(L.A)&&!Off(L.B)) Roots[Root(L.A)]=Root(L.B);}
@@ -90,8 +91,39 @@ float UGenesisSave::Speed(const FGXLink& L)
 {
 	if (L.Kind=="Belt2") return 440;
 	if (L.Kind=="Belt3") return 880;
-	if (L.Kind!="Pipe") return 220;
-	return 440*FMath::Clamp(1-L.Rise/2400,.1f,1.2f)/(1+L.Length/6000);
+	return 220;
+}
+// A machine pushes its liquid 20 m up, a tank only as high as it is full, a booster 40 m; all in cm over the sea.
+double UGenesisSave::Head(const FGXUnit& U,bool Lift) const
+{
+	if (U.Kind=="Tank") return U.Pos.Z+100+500.*WWStacks::Count(U.Input,U.Input.IsEmpty()?FName():U.Input[0].Item)/TankRoom;
+	return U.Pos.Z+(!Lift?0:U.Kind=="Booster"?4000:2000);
+}
+// The fuller a pipe, the faster it gives and the slower it takes, so in the end as much leaves it as comes in. How hard the
+// liquid is pushed hangs on how much higher it stands at one end than at the other. Between two tanks it runs either way.
+void UGenesisSave::Pour(FGXLink& L,float Step)
+{
+	using namespace WWStacks;
+	auto *A=&Units[L.A],*B=&Units[L.B];
+	if (A->Kind=="Tank" && B->Kind=="Tank" && Head(*B,true)>Head(*A,true)) Swap(A,B);
+	const double Push=Head(*A,true)-Head(*B,false);
+	L.Weak=Push<=0;
+	const float Room=Volume(L),Most=PipeMost*FMath::Clamp(Push/1000,0.,1.)/(1+L.Length/6000);
+	int32 Gone=0;
+	if (L.Fill>=1)
+	{
+		L.Drip=FMath::Min(L.Drip+Most*Step*FMath::Min(1.f,L.Fill/Room),3.f);
+		while (L.Drip>=1 && L.Fill>=1 && Accepts(*B,L.Fluid) && !Full(*B,L.Fluid)) {Add(B->Input,L.Fluid,1);L.Fill-=1;L.Drip-=1;Gone++;}
+	}
+	else L.Fluid=NAME_None;
+	L.Rate=FMath::Lerp(L.Rate,60*Gone/Step,FMath::Min(1.f,Step*.15f));
+	if (!A->Live || L.Weak) return;
+	auto& From=Store(A->Kind)||A->Kind=="Tank"?A->Input:A->Output;
+	const auto* Take=From.FindByPredicate([&](const FWWStack& T){return Liquid(T.Item)&&(L.Fluid.IsNone()||L.Fluid==T.Item)&&Accepts(*B,T.Item);});
+	if (!Take) {L.Draw=0;return;}
+	const FName K=Take->Item;
+	L.Draw=FMath::Min(L.Draw+Most*Step*(1-FMath::Min(1.f,L.Fill/Room)),3.f);
+	while (L.Draw>=1 && L.Fill+1<=Room && Add(From,K,-1)) {L.Fluid=K;L.Fill+=1;L.Draw-=1;}
 }
 TArray<FWWStack> UGenesisSave::MarkCost(int32 Mark)
 {
@@ -105,6 +137,7 @@ void UGenesisSave::Migrate()
 	Era=FMath::Clamp(Era,0,LastEra);
 	OrderDone.SetNumZeroed(3);OrderFrom.SetNumZeroed(3);
 	if (!Heard&&Era>0) Heard=Era+1; // a save from before the messages: they can be played again, but do not all speak at once
+	if (!Path&&Milestones.Contains("Genesis")) Path=1;
 	if (Era>0||!Made.IsEmpty()||Milestones.IsEmpty()) return;
 	const auto Has=[&](const char* K){return Milestones.Contains(FName(K));};
 	for (FName K:Milestones) Did(K,50);
@@ -142,6 +175,8 @@ bool UGenesisSave::Accepts(const FGXUnit& U,FName K) const
 	if (U.Kind=="Bio") return K=="Leaf"||K=="Wood"||K=="Biomass";
 	if (U.Kind=="CoalGen") return K=="Coal"||K=="Water";
 	if (U.Kind=="FuelGen") return K=="Fuel";
+	if (U.Kind=="Fusion") return K=="Water";
+	if (Valve(U.Kind)) return Liquid(K)&&(U.Input.IsEmpty()||U.Input[0].Item==K)&&(U.Output.IsEmpty()||U.Output[0].Item==K); // two liquids never mix
 	if (U.Kind=="Campfire") return K=="Branch"||K=="Wood"||K=="Meat";
 	if (Store(U.Kind)||Relay(U.Kind)) return true;
 	const auto* R=Recipe(U);
@@ -157,6 +192,7 @@ static int32 Amount(const TArray<FWWStack>& Stacks)
 bool UGenesisSave::Full(const FGXUnit& U,FName K) const
 {
 	if (Store(U.Kind)) return Amount(U.Input)>=ChestRoom;
+	if (U.Kind=="Tank") return Amount(U.Input)>=TankRoom;
 	if (U.Kind=="Sorter") return WWStacks::Count(U.Input,K)>=4; // a thing with nowhere to go must not stop the others
 	// Each part of a recipe has its own room, so that one part arriving fast cannot shut the others out.
 	if (const auto* R=Recipe(U)) return WWStacks::Count(U.Input,K)>=FMath::Max(8,4*WWStacks::Count(R->Feed,K));
@@ -177,6 +213,7 @@ static float Charge(FGXUnit& U,TMap<FName,FIntPoint>* Used=nullptr) // Used: bur
 		Use("Water",0); return Use("Coal",2250);
 	}
 	if (U.Kind=="FuelGen" && Has("Fuel")) return Use("Fuel",4350);
+	if (U.Kind=="Fusion" && Has("Water")) return Use("Water",1200); // of 600 kW: half a unit a second
 	return 0;
 }
 // A drone goes with a full load as soon as there is one, or with what there is after a short wait, and comes back empty.
@@ -212,7 +249,7 @@ void UGenesisSave::Simulate(float Step)
 {
 	using namespace WWStacks;
 	for (auto& G:Grids) G={};
-	const float Breeze=Wind(),Skill=Boost();
+	const float Breeze=Wind(),Skill=Boost(),Less=Thrift();
 	for (int32 I:Machines)
 	{
 		auto& U=Units[I];
@@ -220,19 +257,19 @@ void UGenesisSave::Simulate(float Step)
 		const float KW=Def(U.Kind)->Power;
 		G.Tripped|=U.Tripped;
 		if (U.Kind=="Battery") {G.Stored+=U.Fuel; G.Room+=BatterySize-U.Fuel; ++G.Cells;}
-		if (KW<0) G.Demand-=KW*U.Rate();
+		if (KW<0) G.Demand-=KW*U.Rate()*Less;
 		if (U.Kind=="Windmill") G.Supply+=KW*Breeze*U.Calm;
 		else if (KW>0 && (U.Fuel>=KW*Step || Charge(U)>0)) {G.Supply+=KW;G.Firm+=KW;}
 	}
 	for (auto& L:Links)
-		if (Laid(L.Kind) && Units[L.A].Kind!="Chest") Grids[Units[L.A].Circuit].Demand+=1;
+		if (Laid(L.Kind) && Units[L.A].Kind!="Chest" && Units[L.A].Kind!="Tank") Grids[Units[L.A].Circuit].Demand+=1;
 	for (int32 I:Machines)
 	{
 		auto& U=Units[I];
 		const auto& G=Grids[U.Circuit];
 		const auto& D=*Def(U.Kind);
 		U.Demand=G.Demand; U.Supply=G.Supply; U.Stored=G.Stored; U.Busy=false;
-		if (U.Kind=="Chest") {U.Live=true; U.Tripped=false; continue;} // its belt runs by its own weight
+		if (U.Kind=="Chest"||U.Kind=="Tank") {U.Live=true; U.Tripped=false; continue;} // what leaves it runs by its own weight
 		// Batteries cover what the generators cannot, for as long as they last; then the fuse goes.
 		const float Lack=G.Demand-G.Supply;
 		const float Help=G.Cells&&G.Stored>FMath::Max(0.f,Lack)*Step?G.Cells*BatteryRate:0.f;
@@ -255,7 +292,7 @@ void UGenesisSave::Simulate(float Step)
 			U.Fuel-=Draw; U.Busy=Draw>0;
 			continue;
 		}
-		if (!D.Seconds || (Amount(U.Output)>=16 && U.Kind!="Sorter")) continue;
+		if (!D.Seconds || (Amount(U.Output)>=(U.Kind=="Booster"?4:16) && U.Kind!="Sorter")) continue;
 		const bool Pass=Relay(U.Kind);
 		// What a sorter lets through next: the first thing that is not already queueing behind a full belt.
 		const FWWStack* Turn=Pass?U.Input.FindByPredicate([&](const FWWStack& T){return U.Kind!="Sorter"||Count(U.Output,T.Item)<4;}):nullptr;
@@ -301,6 +338,7 @@ void UGenesisSave::Simulate(float Step)
 	for (auto& L:Links)
 	{
 		if (L.Kind=="Air") {Fly(L,Step);continue;}
+		if (L.Kind=="Pipe") {Pour(L,Step);continue;}
 		if (L.Load.IsEmpty() || !Units[L.A].Live) continue;
 		// What reaches the end goes in before the rest move up: stopping it at the edge first held up all that came behind it,
 		// and the faster belts carried far less than they say.
@@ -324,13 +362,13 @@ void UGenesisSave::Simulate(float Step)
 	{
 		auto& A=Units[I];
 		const auto& Ports=Routes[I];
-		auto& From=Store(A.Kind)?A.Input:A.Output;
+		auto& From=Store(A.Kind)?A.Input:A.Output; // belts only: a pipe fills itself
 		if (!A.Live || From.IsEmpty() || Ports.IsEmpty()) continue;
 		for (int32 J=0;J<Ports.Num();J++)
 		{
 			const int32 Next=(A.Route+J)%Ports.Num();
 			auto& L=Links[Ports[Next]];
-			if (!L.Load.IsEmpty() && L.Load.Last().At<BeltGap) continue;
+			if (L.Kind=="Pipe" || (!L.Load.IsEmpty() && L.Load.Last().At<BeltGap)) continue;
 			// A chest gives whatever the far end can use; a machine gives what it made.
 			// Of several it sends what is shortest there, counting what is already on the way, or one part would fill the belt
 			// while the machine waits for the other.
@@ -338,7 +376,7 @@ void UGenesisSave::Simulate(float Step)
 			int32 Least=MAX_int32;
 			for (const auto& T:From)
 			{
-				if ((L.Kind=="Pipe")!=Liquid(T.Item) || !Accepts(Units[L.B],T.Item)) continue;
+				if (Liquid(T.Item) || !Accepts(Units[L.B],T.Item)) continue;
 				if (A.Kind=="Sorter" && !A.Recipe.IsNone() && (L.Out==0)!=(T.Item==A.Recipe)) continue; // the chosen thing goes out in front, all else at the sides
 				int32 There=WWStacks::Count(Units[L.B].Input,T.Item);
 				for (const auto& On:L.Load) There+=On.Item==T.Item;
@@ -478,7 +516,7 @@ void UGenesisSave::Test()
 		// Everything the last era needs can be traced back to something a bed, a plant or a pump gives.
 		TSet<FName> Have;
 		for(const auto& D:Catalog->Entries)if(D.Group=="Raw"&&(D.Machine.IsNone()||D.Feed.IsEmpty()))Have.Add(D.Item);
-		for(int32 E=0;E<=LastEra;E++)for(int32 Pass=0;Pass<9;Pass++)for(const auto& D:Catalog->Entries)
+		for(int32 E=0;E<=LastEra+1;E++)for(int32 Pass=0;Pass<9;Pass++)for(const auto& D:Catalog->Entries)
 		{
 			if(D.Era>E||Have.Contains(D.Item))continue;
 			auto All=[&](const TArray<FWWStack>& V){for(const auto& F:V)if(!Have.Contains(F.Item))return false;return !V.IsEmpty();};
@@ -503,8 +541,29 @@ void UGenesisSave::Test()
 			UE_LOG(LogTemp,Display,TEXT("GENESIS %s carries %d a minute of %.0f"),*FString(K),Line->OrderFrom[0],PerMinute(L));
 			Expect(FMath::Abs(Line->OrderFrom[0]-PerMinute(L))<=PerMinute(L)*.06f,TEXT("a belt carries what it says"));
 		}
-		FGXLink Low,High;Low.Kind=High.Kind="Pipe";Low.Length=High.Length=1000;High.Rise=1200;
-		Expect(Speed(High)<Speed(Low)*.6f&&Speed(High)>0,TEXT("a pipe going up gives less"));
+		{
+			// Water: a pump gives half a unit a second through a pipe that settles nearly empty; nothing climbs 24 m without a
+			// booster; two tanks come to stand at one level; and not a unit is lost.
+			auto* Wet=NewObject<UGenesisSave>();
+			Wet->Catalog=Catalog;Wet->Era=LastEra;
+			auto Put1=[&](const char* K,double Z){auto& U=Wet->Units.AddDefaulted_GetRef();U.Kind=FName(K);U.Id=Wet->NextId++;U.Pos=FVector(U.Id*900.,0,Z);};
+			auto Lay=[&](int A,int B,const char* K="Pipe"){auto& L=Wet->Links.AddDefaulted_GetRef();L.From=Wet->Units[A].Id;L.To=Wet->Units[B].Id;L.Kind=FName(K);L.Length=1500;};
+			Put1("FuelGen",0);Put1("Pump",0);Put1("Tank",0);Put1("Pump",0);Put1("Tank",2400);Put1("Booster",0);Put1("Tank",2400);Put1("Pump",0);Put1("Tank",0);Put1("Tank",0);
+			for(int I:{1,3,5,7})Lay(0,I,"Wire");
+			Lay(1,2);Lay(3,4);Lay(7,5);Lay(5,6);Lay(9,8);
+			auto& U=Wet->Units;
+			U[0].Input={{"Fuel",32}};U[8].Input={{"Oil",300}};
+			Expect(Wet->Validate(),TEXT("the kinds of the water test"));Wet->Connect();
+			for(int I=0;I<2400;I++)Wet->Simulate(.1f);
+			auto Holds=[&](int I){return Amount(U[I].Input);};
+			UE_LOG(LogTemp,Display,TEXT("GENESIS water: level %d, high %d, boosted %d, pipe %.1f of %.0f at %.0f a minute, tanks %d and %d"),Holds(2),Holds(4),Holds(6),Wet->Links[4].Fill,Volume(Wet->Links[4]),Wet->Links[4].Rate,Holds(8),Holds(9));
+			Expect(Holds(2)>=100&&Holds(2)<=121,TEXT("a pipe carries what the pump gives"));
+			Expect(Holds(4)==0&&Wet->Links[5].Weak,TEXT("water does not climb 24 m by itself"));
+			Expect(Holds(6)>=80,TEXT("a booster lifts it"));
+			Expect(FMath::Abs(Holds(8)-Holds(9))<=70&&Holds(9)>100,TEXT("two tanks come to one level"));
+			Expect(Holds(8)+Holds(9)+FMath::RoundToInt(Wet->Links[8].Fill)==300,TEXT("nothing leaks"));
+			Expect(!Wet->Accepts(U[8],"Water")&&Wet->Accepts(U[8],"Oil"),TEXT("two liquids do not mix"));
+		}
 		auto* Farm=NewObject<UGenesisSave>();
 		Farm->Catalog=Catalog;
 		for(int I=0;I<3;I++){auto& U=Farm->Units.AddDefaulted_GetRef();U.Kind="Windmill";U.Id=Farm->NextId++;U.Pos=FVector(I<2?I*600:9000,0,0);}

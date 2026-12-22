@@ -98,6 +98,7 @@ static const FWWTextRow TextRows[] = {
 	{ TEXT("Unlimited"), TEXT("Limitsiz"), TEXT("Sınırsız") },
 	{ TEXT("VSync (lock to monitor Hz)"), TEXT("VSync (monitorun Hz-inə bağla)"), TEXT("VSync (monitör Hz'ine kilitle)") },
 	{ TEXT("Eat"), TEXT("Yemək"), TEXT("Ye") },
+	{ TEXT("Copy part of the factory"), TEXT("Zavod hissəsini köçür"), TEXT("Fabrika parçasını kopyala") },
 	{ TEXT("Factory window"), TEXT("Zavod pəncərəsi"), TEXT("Fabrika penceresi") },
 	{ TEXT("Show FPS"), TEXT("FPS göstər"), TEXT("FPS göster") },
 	{ TEXT("On"), TEXT("Açıq"), TEXT("Açık") },

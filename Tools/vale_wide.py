@@ -88,12 +88,13 @@ def scatter(name, pool, n, size, cull, shadow=True, by_tree=.6, clump=1, slope=.
 scatter('WideFir', firs, 1100, (900, 2100, 1450), 120000, by_tree=0, apart=420, slope=.78, sink=22, woods=True)
 
 def giants(n, near):
-    """The old ones: firs of 30 to 45 m, half as thick again for their height as the rest, so the trunk is well over a metre through.
+    """The old ones: firs of 30 to 45 m, more than twice as thick for their height as the rest, so the trunk is one to one and a half metres through.
     Most stand in the old wood; a few (near) in the first 200 m, away from the start and every bed, to be seen on the first day."""
     beds = [(a.get_actor_location(), a.get_actor_scale3d().x * 100) for a in acts.get_all_level_actors() if isinstance(a, u.TargetPoint) and len(a.tags) and str(a.tags[0]) in ('Deposit', 'Mud')]
     beds = [(b.x, b.y, r) for b, r in beds] + [(8511, 8012, 900), (3965, 5051, 1400), (-1854, 19715, 1300), (7376, 4917, 1300), (-2299, 7925, 1300), (4854, 12368, 700)]   # FOUND in vale_forest.py
     things = [(a.get_actor_location(), a.get_actor_bounds(False)[1]) for a in solid]
     got, stood = collections.defaultdict(list), []
+    # Not the third fir: its scan has a piece of the ground round the foot, which stands up like a mat at this size.
     for close in (True, False):
         want = near if close else n; tries = 0
         while want and tries < 6000:
@@ -106,7 +107,7 @@ def giants(n, near):
             if any(abs(x - p.x) < e.x + 160 and abs(y - p.y) < e.y + 160 and e.x < 2500 for p, e in things): continue
             p, q = ground(x, y)
             if p is None or q.z < .86: continue
-            i = rnd.randrange(3); b = firs[i].get_bounds(); s = rnd.triangular(3000, 4500, 3600) / (2 * b.box_extent.z); w = s * rnd.uniform(1.4, 1.65)
+            i = rnd.randrange(2); b = firs[i].get_bounds(); s = rnd.triangular(3000, 4500, 3600) / (2 * b.box_extent.z); w = s * rnd.uniform(2.1, 2.6)   # the model's trunk is only 11 cm in radius for its 12 to 17 m
             got[i].append(u.Transform(u.Vector(x, y, p.z - (b.origin.z - b.box_extent.z) * s - 45), u.Rotator(0, 0, rnd.uniform(0, 360)), u.Vector(w, w, s)))
             note(x, y); stood.append((x, y)); want -= 1; planted['Giant'] += 1
             if close: u.log_warning(f'WWW giant near the start at {x:.0f} {y:.0f}')

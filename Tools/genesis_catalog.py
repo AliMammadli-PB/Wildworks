@@ -101,7 +101,7 @@ add('CokeIron','Kokslu dəmir/Coke iron/Koklu demir','Alt',era=3,by='Smelter',fe
 add('IronCable','Dəmir kabel/Iron cable/Demir kablo','Alt',era=5,by='Assembler',feed='1*Ingot',time=3,gives='Cable',page=2)
 add('CoalPlastic','Kömür plastiki/Coal plastic/Kömür plastiği','Alt',era=6,by='Refinery',feed='3*Coal',time=6,gives='Plastic',page=3)
 add('BareCircuit','Plastiksiz mikrosxem/Bare circuit/Plastiksiz mikroçip','Alt',era=7,by='Assembler',feed='2*Silicon 2*Cable',time=8,gives='Circuit',page=4)
-add('WetConcrete','Sulu beton/Wet concrete/Sulu beton','Alt',era=4,by='Assembler',feed='1*Stone 1*Water',time=1.5,gives='Concrete',page=5)
+add('WetConcrete','Sulu beton/Wet concrete/Sulu beton','Alt',era=5,by='Assembler',feed='1*Stone 1*Water',time=1.5,gives='Concrete',page=5)
 add('CopperMotor','Mis mühərrik/Copper motor/Bakır motor','Alt',era=5,by='Assembler',feed='1*Gear 2*Copper',time=5,gives='Motor',page=6)
 add('CoalFuel','Kömür yanacağı/Coal fuel/Kömür yakıtı','Alt',era=6,by='Refinery',feed='3*Coal',time=5,gives='Fuel',page=7)
 add('LeanChip','Qənaətli neyron çipi/Lean neural chip/Tutumlu nöral çip','Alt',era=8,by='Assembler',feed='1*Circuit 4*Silicon',time=10,gives='NeuralChip',page=8)

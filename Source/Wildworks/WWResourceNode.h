@@ -124,6 +124,7 @@ private:
 	float Landed = -1.f;  // seconds since the trunk first hit something hard, or -1
 	TArray<FWWCut> Cuts;  // up to four, each fed to the trunk's material, which stops drawing its wedge
 	int32 Last = 0;       // the one the last blow went into
+	int32 Settled = -1;   // the one that decided which way it goes
 	UPROPERTY() TArray<TObjectPtr<UMaterialInterface>> Whole; // the materials before the cut
 	UPROPERTY() TArray<TObjectPtr<class UMaterialInstanceDynamic>> CutSkins;
 	TArray<int32> CutSlots; // the material slots CutSkins are in

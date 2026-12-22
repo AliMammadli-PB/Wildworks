@@ -66,8 +66,15 @@ void AWWResourceNode::BeginPlay()
 	RestRotation = GetActorRotation();
 	RestLocation = GetActorLocation(); RestScale = GetActorScale3D();
 	// A thick trunk takes as many blows as it is thick: six for a common fir, over twenty for an old giant of two metres.
-	if (const float Girth = TrunkRadius * RestScale.X; RequiredTool == EWWTool::Axe && Girth > 40.f)
-		Hits = FMath::Max(Hits, FMath::Clamp(FMath::RoundToInt32(6.f * FMath::Pow(Girth / 34.f, 1.25f)), 7, 26));
+	// What stands at the height of the chest counts: on a giant that is the flare of the model's foot, half as thick again.
+	if (RequiredTool == EWWTool::Axe && !bSpent && TrunkRadius * RestScale.X > 40.f)
+	{
+		FWWCut Chest;
+		Chest.At = FLinearColor(Trunk->GetRelativeLocation().X, Trunk->GetRelativeLocation().Y, 140.f / FMath::Max(float(RestScale.Z), .01f), TrunkRadius);
+		MeasureCut(Chest);
+		Hits = FMath::Max(Hits, FMath::Clamp(FMath::RoundToInt32(6.f * FMath::Pow(Chest.At.A * RestScale.X / 34.f, 1.25f)), 7, 26));
+		Trunk->SetCapsuleRadius(FMath::Max(TrunkRadius, Chest.At.A * .92f)); // nobody walks into the wood
+	}
 	HitsLeft = Hits;
 	// Real recordings, CC0 (Art/audio/src/real, Tools/real_audio.py): axes on logs and on a standing trunk, seven trees coming down.
 	HitSounds = RequiredTool == EWWTool::Axe ? WWLoadSounds(TEXT("chop_hit"), 20) : WWLoadSounds(TEXT("impact_mining"), 5);
@@ -87,17 +94,21 @@ bool AWWResourceNode::Hit(UWWInventoryComponent* Harvester, EWWTool Tool, FVecto
 	Harvester->Add(Item, YieldPerHit);
 	MulticastStruck(At, From);
 	--HitsLeft;
-	if (HitsLeft <= 1 && FallSeconds > 0.f && Lean <= 0.f)
+	// The last blow may make another cut the deepest: then it is settled anew.
+	if (HitsLeft <= 1 && FallSeconds > 0.f && (Lean <= 0.f || (!Cuts.IsEmpty() && Main() != Settled)))
 	{
 		// Which way it will go is settled when the cut is nearly through, by the wood that is gone: it goes over on the side
-		// the mouth of the cut is on, the deepest most of all, pulled a little downhill by the slope it stands on.
+		// the mouth of the deepest cut is on, pulled a little by the other cuts and by the slope it stands on.
 		// Whatever stands in the way is the physics' business.
 		FVector Way = FVector::ZeroVector;
-		for (const FWWCut& Cut : Cuts) Way += GetActorTransform().TransformVectorNoScale(FVector(Cut.Way.R, Cut.Way.G, 0)) * FMath::Square(Cut.Way.B / FMath::Max(Cut.At.A, 1.f));
+		Settled = Cuts.IsEmpty() ? INDEX_NONE : Main();
+		for (int32 I = 0; I < Cuts.Num(); I++)
+			Way += GetActorTransform().TransformVectorNoScale(FVector(Cuts[I].Way.R, Cuts[I].Way.G, 0)).GetSafeNormal2D()
+				* (I == Settled ? 1.f : .3f * FMath::Square(Cuts[I].Way.B * Cuts[Settled].At.A / FMath::Max(Cuts[Settled].Way.B * Cuts[I].At.A, .01f)));
 		Way = Way.IsNearlyZero(.05) ? (GetActorLocation() - From).GetSafeNormal2D() : Way.GetSafeNormal2D();
 		FHitResult Floor;
 		if (GetWorld()->LineTraceSingleByChannel(Floor, GetActorLocation() + FVector(0, 0, 150), GetActorLocation() - FVector(0, 0, 300), ECC_WorldStatic, FCollisionQueryParams(NAME_None, false, this)))
-			Way += FVector(Floor.ImpactNormal.X, Floor.ImpactNormal.Y, 0) * .9f;
+			Way += FVector(Floor.ImpactNormal.X, Floor.ImpactNormal.Y, 0) * .5f;
 		Way += FRotator(0, FMath::FRandRange(0.f, 360.f), 0).Vector() * .06f;
 		FallYaw = Way.GetSafeNormal2D().Rotation().Yaw;
 		// A tree goes down where there is room for it: of the ways near the one it wants, the first with no trunk standing
@@ -121,6 +132,11 @@ bool AWWResourceNode::Hit(UWWInventoryComponent* Harvester, EWWTool Tool, FVecto
 			if (Off != 0.f) UE_LOG(LogTemp, Verbose, TEXT("GENESIS tree turns %.0f degrees to fall clear of its neighbours"), Off);
 			FallYaw += Off;
 			break;
+		}
+		if (Settled != INDEX_NONE) // whatever pulls at it, it goes where it was cut to
+		{
+			const float Mouth = GetActorTransform().TransformVectorNoScale(FVector(Cuts[Settled].Way.R, Cuts[Settled].Way.G, 0)).Rotation().Yaw;
+			FallYaw = Mouth + FMath::Clamp(FRotator::NormalizeAxis(FallYaw - Mouth), -38.f, 38.f);
 		}
 		if (!Cuts.IsEmpty())
 			UE_LOG(LogTemp, Display, TEXT("GENESIS tree will go %.0f, its deepest cut looks %.0f, %d cuts, %d blows"), FRotator::NormalizeAxis(FallYaw), GetActorTransform().TransformVectorNoScale(FVector(Cuts[Main()].Way.R, Cuts[Main()].Way.G, 0)).Rotation().Yaw, Cuts.Num(), Hits - HitsLeft);

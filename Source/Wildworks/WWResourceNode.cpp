@@ -69,14 +69,15 @@ void AWWResourceNode::BeginPlay()
 	if (const float Girth = TrunkRadius * RestScale.X; RequiredTool == EWWTool::Axe && Girth > 40.f)
 		Hits = FMath::Max(Hits, FMath::Clamp(FMath::RoundToInt32(6.f * FMath::Pow(Girth / 34.f, 1.25f)), 7, 26));
 	HitsLeft = Hits;
-	// Real recordings (BigSoundBank, CC0; Tools/chop_audio.py): an axe on a log, a tree coming down.
+	// Real recordings, CC0 (Art/audio/src/real, Tools/real_audio.py): axes on logs and on a standing trunk, seven trees coming down.
 	HitSounds = RequiredTool == EWWTool::Axe ? WWLoadSounds(TEXT("chop_hit"), 20) : WWLoadSounds(TEXT("impact_mining"), 5);
 	BarkSounds = WWLoadSounds(TEXT("chop_bark"), 4);
 	CrackSounds = WWLoadSounds(TEXT("chop_crack"), 4);
 	BranchSounds = WWLoadSounds(TEXT("chop_branch"), 6);
-	FallSounds = WWLoadSounds(TEXT("chop_thud"), 3);
+	FallSounds = WWLoadSounds(TEXT("chop_thud"), 5);
 	LeafSounds = WWLoadSounds(TEXT("nox_brush"), 9);
-	SplashSounds = WWLoadSounds(TEXT("nox_water_jump"), 6);
+	SplashSounds = WWLoadSounds(TEXT("splash_big"), 2);
+	RushSounds = WWLoadSounds(TEXT("chop_rush"), 3);
 	if (bSpent) ShowSpent(); // felled before it began (StayFelled)
 }
 
@@ -258,7 +259,8 @@ void AWWResourceNode::Tick(float Dt)
 		TopSpeed = Speed;
 		// It is heard where it is. The fibres cry out at the hinge as it goes over, and the air is heard in the needles of the
 		// crown, louder the faster it sweeps: a tree that falls away from the ear takes its sound with it.
-		if (Landed < 0.f && Up.Z > .5f && Up.Z < Groan - .07f)
+		if (!bSwept && Up.Z < .95f) { bSwept = true; Say(RushSounds, Crown, .9f, Deep, true, Body); } // two or three seconds that swell to the landing
+		if (Landed < 0.f && Up.Z > .5f && Up.Z < Groan - .2f) // each cry is a second or two of breaking fibres
 		{
 			Groan = Up.Z;
 			Say(CrackSounds, Pivot + FVector(0, 0, 30), .5f, Deep * FMath::FRandRange(.8f, 1.3f), true);
@@ -266,7 +268,7 @@ void AWWResourceNode::Tick(float Dt)
 		if (Landed < 1.2f && Speed > 160.f && (Rush += Speed * Dt) > 260.f)
 		{
 			Rush = 0.f;
-			Say(LeafSounds, Crown + FMath::VRand() * 150.f, FMath::GetMappedRangeValueClamped(FVector2f(160.f, 1700.f), FVector2f(.25f, 1.5f), Speed), Deep * FMath::GetMappedRangeValueClamped(FVector2f(160.f, 1700.f), FVector2f(.7f, 1.05f), Speed), true, Body);
+			Say(LeafSounds, Crown + FMath::VRand() * 150.f, FMath::GetMappedRangeValueClamped(FVector2f(160.f, 1700.f), FVector2f(.15f, .8f), Speed), Deep * FMath::GetMappedRangeValueClamped(FVector2f(160.f, 1700.f), FVector2f(.7f, 1.05f), Speed), true, Body);
 		}
 		// The last fibres are a hinge: until it is seventy degrees over, the butt stays on the stump and the trunk turns
 		// about it under its own weight, so it comes down where it was sent. Left free from the start, a pole kicks its
@@ -332,7 +334,7 @@ void AWWResourceNode::OnRep_Spent()
 	{
 		Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision); // a falling tree does not block or get chopped
 		Shake = 0.f;
-		Falling = 0.f; Landed = -1.f; bCracked = false; Rush = 0.f; Groan = 1.f;
+		Falling = 0.f; Landed = -1.f; bCracked = false; Rush = 0.f; Groan = 1.f; bSwept = false;
 		Say(CrackSounds, GetActorLocation() + FVector(0, 0, 110), 1.4f, FMath::GetMappedRangeValueClamped(FVector2f(18.f, 95.f), FVector2f(1.08f, .7f), float(TrunkRadius * RestScale.X)), true); // the trunk cracks as it starts to go
 		SetActorTickEnabled(true);
 		return;
@@ -734,7 +736,7 @@ void AWWResourceNode::Thud()
 		for (float Far : { -.5f, 0.f, .5f })
 			if (const FVector At = Middle + Up * Far * Half; Brook->Depth(FVector(At.X, At.Y, At.Z - Body->GetScaledCapsuleRadius() - 40.)) > 0.f)
 			{
-				Say(SplashSounds, At, 1.4f, .7f, true);
+				Say(SplashSounds, At, 1.4f, .85f, true);
 				Brook->Splash(this, At, 14, 2.2f);
 				break;
 			}

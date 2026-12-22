@@ -5,7 +5,12 @@ One line of cuts.json: {"file":"axe_oak.flac","as":"chop_hit","kind":"hits","lon
   kind hits: every clean blow becomes its own file (as_000, as_001 ... from "first"), all equally loud. Two blows in one cut are left out.
   kind piece: one stretch, "from" and "to" in seconds.
   kind loop: a stretch that goes round without a seam; "long" seconds, taken where the recording is steadiest, unless "from" says where.
-  low, high: the band that is kept (Hz). Wind rumble under 40 Hz always goes. loud: RMS in dB, over the first 120 ms of a blow.
+    beat: the machine has a rhythm: the loop is as long as a whole number of its strokes. times: a loop that is one already, said again.
+  at: the blows by hand, in seconds. under: a second recording laid under each blow, start on start, "gain" dB against it (its own "at", low, high).
+  with: more recordings under a loop, each with "gain" dB against the first.
+  low, high: the band that is kept (Hz). Wind rumble under 40 Hz always goes.
+  loud: dB. A blow: RMS over its first 120 ms. A loop: as the ear weighs it (A-weighting), so a hum and a hiss come out equally loud.
+  Everything is one channel, the louder of the two: these sounds have a place in the world, and two microphones mixed into one sound hollow.
 Plain Python with numpy and soundfile."""
 import json, sys
 from pathlib import Path
@@ -16,13 +21,13 @@ SRC, OUT = ART / 'src/real', ART / 'real'
 RATE = 48000
 
 
-def load(p, wide=False):
+def load(p):
     a, sr = sf.read(str(p), always_2d=True)
-    a = a if wide and a.shape[1] > 1 else a.mean(1, keepdims=True)
+    a = a[:, [int((a ** 2).mean(0).argmax())]]
     if sr != RATE:   # the spectrum cut or padded: exact for a whole file
         n = int(round(len(a) * RATE / sr)); f = np.fft.rfft(a, axis=0); g = np.zeros((n // 2 + 1, a.shape[1]), complex)
         k = min(len(f), len(g)); g[:k] = f[:k]; a = np.fft.irfft(g, n, axis=0) * n / len(a)
-    return a[:, :2]
+    return a
 
 
 def band(a, low, high):   # soft shoulders: a brick wall rings
@@ -57,8 +62,17 @@ def edges(a, first=.002, last=.12):
 def level(a, db, over=None):
     now = np.sqrt((a[:int(over * RATE)] ** 2).mean() if over else (a ** 2).mean())
     a = a * 10 ** (db / 20) / max(now, 1e-9)
-    top = np.abs(a).max()
-    return a if top < .89 else np.where(np.abs(a) < .6, a, np.sign(a) * (.6 + .33 * np.tanh((np.abs(a) - .6) / .33)))   # rounded, not cut
+    if np.abs(a).max() < .89: return a
+    # The peaks are turned down for the few milliseconds they last, never cut flat: a cut peak crackles.
+    n = int(.0015 * RATE); m = np.abs(a).max(1); high = np.lib.stride_tricks.sliding_window_view(np.pad(m, (2 * n, 2 * n)), 4 * n + 1).max(1)
+    turn = np.minimum(1, .88 / np.maximum(high, 1e-9)); w = np.hanning(2 * n + 3)[1:-1]; w /= w.sum()
+    return a * np.convolve(np.pad(turn, (n, n), 'edge'), w, 'valid')[:, None]
+
+
+def heard(a):   # how loud the ear finds it, dB
+    f = np.fft.rfft(a, axis=0); q = np.maximum(np.fft.rfftfreq(len(a), 1 / RATE), 1); q2 = q * q
+    w = 1.2589 * 12194 ** 2 * q2 * q2 / ((q2 + 20.6 ** 2) * np.sqrt((q2 + 107.7 ** 2) * (q2 + 737.9 ** 2)) * (q2 + 12194 ** 2))
+    return 10 * np.log10((np.fft.irfft(f * w[:, None], len(a), axis=0) ** 2).mean() + 1e-12)
 
 
 def save(name, a):
@@ -84,23 +98,49 @@ def ring(a, long, blend=1.5):
     return y
 
 
+def stroke(a, start, long):
+    """The length nearest to `long` after which the recording is most like itself: whole strokes of the machine."""
+    e = loudness(a[int(start * RATE):], 10); e = e / np.convolve(e, np.ones(400) / 400, 'same') - 1; n = min(600, len(e) // 3)
+    lags = [k for k in range(int(max(.6 * long, 1) * 100), int(1.25 * long * 100)) if k + n < len(e)]
+    like = [np.corrcoef(e[:n], e[k:k + n])[0, 1] for k in lags]
+    print(f'  strokes: {lags[int(np.argmax(like))] / 100:.2f} s, alike {max(like):.2f}')
+    return lags[int(np.argmax(like))] / 100
+
+
 def cut(c):
-    a = band(load(SRC / c['file'], c.get('wide', False)), max(40, c.get('low', 40)), c.get('high', 18000))
+    own = lambda d: band(load(SRC / d['file']), max(40, d.get('low', 40)), d.get('high', 18000))
+    a = own(c)
     if 'from' in c and c['kind'] != 'loop' or 'to' in c: a = a[int(c.get('from', 0) * RATE):int(c.get('to', 1e6) * RATE)]
     if c['kind'] == 'hits':
-        long = c.get('long', .9); at = blows(a, c.get('share', .22), c.get('apart', .16)); n = c.get('first', 0)
+        long = c.get('long', .9); at = c.get('at') or blows(a, c.get('share', .22), c.get('apart', .16)); n = c.get('first', 0)
+        under = c.get('under'); body = own(under) if under else None
+        def onset(x, t):   # the moment itself, to the sample: where it passes a quarter of its height
+            i = max(0, int((t - .03) * RATE)); y = np.abs(x[i:i + int(.12 * RATE), 0]); return i + int(np.argmax(y > .25 * y.max()))
         for i, s in enumerate(at):
             if n >= c.get('first', 0) + c.get('most', 8): break
             end = min(s + long, (at[i + 1] - .02) if i + 1 < len(at) else 1e9)
             if end - s < c.get('least', .3): continue
-            y = a[max(0, int((s - .003) * RATE)):int(end * RATE)]
+            s = onset(a, s); y = a[max(0, s - 140):int(end * RATE)]
             if len(y) < .25 * RATE: continue
+            if under:
+                b = onset(body, under['at'][i % len(under['at'])]); b = body[b - 140:][:len(y)]; k = int(.12 * RATE); y = y.copy()
+                y[:len(b)] += edges(b) * 10 ** (under.get('gain', 0) / 20) * np.sqrt((y[:k] ** 2).mean() / max((b[:k] ** 2).mean(), 1e-12))
             save(f"{c['as']}_{n:03d}", level(edges(y), c.get('loud', -15), .12)); n += 1
         if n == c.get('first', 0): print('NOTHING CUT', c)
     elif c['kind'] == 'piece': save(c['as'], level(edges(a, c.get('in', .01), c.get('out', .3)), c.get('loud', -20)))
     elif c['kind'] == 'loop':
-        long = min(c.get('long', 12), len(a) / RATE - .4); start = c['from'] if 'from' in c else steady(a, long + 1.5)
-        save(c['as'], level(ring(a[int(start * RATE):int((start + long + 1.5) * RATE)], long), c.get('loud', -23)))
+        def turn(d, a, long=None):
+            if 'times' in d: return np.tile(a, (d['times'], 1)) if long is None else np.resize(a[:, 0], long)[:, None]
+            want = long / RATE if long else min(d.get('long', 12), len(a) / RATE - .4)
+            start = d['from'] if 'from' in d else steady(a, want + 1.5)
+            if d.get('beat') and not long: want = stroke(a, start, want)
+            return ring(a[int(start * RATE):int((start + want + 1.5) * RATE) + 1], want)
+        y = turn(c, a)
+        for d in c.get('with', []):
+            z = turn(d, own(d), len(y)); z = np.resize(z[:, 0], len(y))[:, None] if len(z) < len(y) else z[:len(y)]
+            y = y + z * 10 ** ((heard(y) - heard(z) + d.get('gain', -6)) / 20)
+        y = y * 10 ** ((c.get('loud', -26) - heard(y)) / 20)
+        save(c['as'], y if np.abs(y).max() < .89 else level(y, 20 * np.log10(np.sqrt((y ** 2).mean()))))
 
 
 def look(p):

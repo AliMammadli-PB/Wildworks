@@ -13,6 +13,8 @@ Art/blender/*.blend1
 Art/polyhaven/
 Art/export/
 Art/audio/*.ogg
+# the whole recordings (284 MB) live on the branch assets/real-sounds; what the game uses is cut from them into Art/audio/real
+Art/audio/src/real/*.flac
 # --- Electric Dreams, linked by Tools/link_electric_dreams.ps1 (do not edit below) ---
 /Config/DefaultGameplayTags.ini
 /Content/__ExternalActors__

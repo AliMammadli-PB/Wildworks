@@ -110,6 +110,7 @@ private:
 	UPROPERTY() TArray<TObjectPtr<USoundBase>> BranchSounds;
 	UPROPERTY() TArray<TObjectPtr<USoundBase>> LeafSounds;
 	UPROPERTY() TArray<TObjectPtr<USoundBase>> SplashSounds;
+	UPROPERTY() TArray<TObjectPtr<USoundBase>> RushSounds; // a whole crown going through the air, two or three seconds
 	FVector RestLocation = FVector::ZeroVector;
 	FRotator RestRotation;
 	FVector RestScale = FVector::OneVector;
@@ -136,7 +137,7 @@ private:
 	FVector Pivot = FVector::ZeroVector, ArmLocal = FVector::ZeroVector; // the hinge the trunk goes over on, and the body's middle from it
 	float TopSpeed = 0.f;
 	float Lean = 0.f;     // degrees the wounded tree already hangs towards FallYaw
-	bool bCracked = false;
+	bool bCracked = false, bSwept = false; // the branches have gone; the crown's long rush has been heard
 	float Rush = 0.f, Groan = 1.f; // how far the crown has swept since the air was last heard in it (cm), and the Up.Z the fibres last cried out at
  float Falling = -1.f; // seconds into the fall, or -1
 };

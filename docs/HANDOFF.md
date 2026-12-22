@@ -109,7 +109,8 @@ Bu faylı yeni Claude sessiyasına ver: "docs/HANDOFF.md oxu və davam et".
 - **İşıq** (`WWGameState.cpp`): günəş başın üstünə yox, 60 dərəcəyə qalxır və cənubdan dolanır; yaxın kölgələr, rəng və kontrast yalnız Fir Vale-də. `-wwplain` köhnə işığı verir (müqayisə üçün).
 - **Yemək** (`GenesisWild.cpp`, `Eat`): qızardılmış ət 8 dəqiqə güc verir (`Strong`: alət 18 % cəld, yara iki dəfə tez sağalır); aclıq 45 dəqiqəyə gəlir (əvvəl 33).
 - **Kəsik**: oduncağın və qabığın toxuması ilk zərbədən tam ölçüdə saxlanır (`Sharp`).
-- **Əsl səs yazıları**: `Art/audio/src/real` + `cuts.json` → `python Tools/real_audio.py` → `Tools/real_import.py`.
+- **Əsl səs yazıları** (hamısı CC0): bütöv yazılar `assets/real-sounds` budağında (284 MB, main-ə qoyulmur), kəsim siyahısı `Art/audio/src/real/cuts.json`, `python Tools/real_audio.py` → `Art/audio/real` (66 səs) → `Tools/real_import.py`.
+  `chop_import.py` işlədilsə, ondan sonra yenə `real_import.py` işlədilməlidir (eyni adlar). Balta zərbəsi: yaxından yazılmış zərbə + dayanan ağaca vurulan zərbənin alçaq səsi. Maşınların dövrələri köhnə sintez səslərini əvəz edir.
 - **Bitkilər**: `MakeSolid` Fir Vale-də qıjı, kol və otun 85 %-ni silirdi (Electric Dreams xəritəsi üçün yazılmışdı); indi yalnız o biri xəritədə silir. FPS yenidən ölçülməlidir.
 
 ## 0.6.0: maye axını, köçürmə, seçimli sonluq (feature/0.6.0)

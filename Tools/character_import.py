@@ -3,7 +3,8 @@
 packaged game carries it; docs/ASSET_LICENSES.md).
 Expects Art/user/survival_character/survival_character.fbx and, beside it, maps/<name>.png|jpg made by --maps:
   python3 Tools/character_import.py --maps <folder with Textures/Textures>     (needs Pillow; sizes the maps for the game)
-  UnrealEditor-Cmd Wildworks.uproject -ExecutePythonScript=<full path>/Tools/character_import.py -unattended -AllowCommandletRendering"""
+  UnrealEditor-Cmd Wildworks.uproject -ExecutePythonScript=<full path>/Tools/character_import.py -unattended -AllowCommandletRendering
+With -wwslots it only puts the materials back on the mesh that is there already."""
 import sys
 from pathlib import Path
 SRC, DEST = Path(__file__).resolve().parents[1] / 'Art/user/survival_character', '/Game/Genesis/Character'
@@ -39,7 +40,7 @@ def bring(file, dest, name):
     t.filename, t.destination_path, t.destination_name = str(file), dest, name
     t.automated = t.replace_existing = t.save = True
     return t
-tools.import_asset_tasks([bring(SRC / 'maps' / f'{n}.png', f'{DEST}/Maps', n) for n in MAPS])
+if '-wwslots' not in u.SystemLibrary.get_command_line(): tools.import_asset_tasks([bring(SRC / 'maps' / f'{n}.png', f'{DEST}/Maps', n) for n in MAPS])
 T = u.MaterialSamplerType
 for n in MAPS:
     x = u.load_asset(f'{DEST}/Maps/{n}'); assert x, n
@@ -82,12 +83,13 @@ def flat(name, color, alpha=None, rough=.55, normal=None):
     lib.recompile_material(m); eal.save_loaded_asset(m, False); made[name] = m
 flat('Hair', 'Hair_C', 'Hair_A', .5, 'Hair_N'); flat('Brow', 'Brow_C', 'Brow_A', .7); flat('Eye', 'Eye_C', None, .12)
 
-for a in ('Survivor', 'Survivor_Skeleton', 'Survivor_PhysicsAsset'):
+slots_only = '-wwslots' in u.SystemLibrary.get_command_line()
+for a in () if slots_only else ('Survivor', 'Survivor_Skeleton', 'Survivor_PhysicsAsset'):
     if eal.does_asset_exist(f'{DEST}/{a}'): eal.delete_asset(f'{DEST}/{a}')
 before = set(eal.list_assets(DEST))
-tools.import_asset_tasks([bring(SRC / 'survival_character.fbx', DEST, 'Survivor')])
+if not slots_only: tools.import_asset_tasks([bring(SRC / 'survival_character.fbx', DEST, 'Survivor')])
 new = [p.split('.')[0] for p in eal.list_assets(DEST) if p not in before]
-meshes = [x for x in (u.load_asset(p) for p in new) if isinstance(x, u.SkeletalMesh)]
+meshes = [x for x in (u.load_asset(p) for p in ([f'{DEST}/Survivor'] if slots_only else new)) if isinstance(x, u.SkeletalMesh)]
 u.log_warning(f'WWC imported {[(m.get_name(), len(m.materials)) for m in meshes]} of {len(new)} new assets')
 assert len(meshes) == 1, 'the parts must come in as one skeletal mesh'
 mesh = meshes[0]
@@ -95,13 +97,17 @@ if mesh.get_name() != 'Survivor' or mesh.get_path_name().rsplit('/', 1)[0] != DE
 # Head, trunk and arms of the body each use their own picture tile (1001 to 1003).
 SLOTS = {'Head': 'Body1001', 'Body2': 'Body1002', 'Arms': 'Body1003', 'Backpack2': 'Backpack', 'Jacket1': 'Jacket', 'Gloves1': 'Gloves', 'Jeans1': 'Jeans', 'Shoes1': 'Shoes',
          'Mouth': 'Mouth', 'Hair3': 'Hair', 'Brows_Leashes': 'Brow', 'Eye': 'Eye'}
-slots = mesh.materials
-for s in slots:
+# A new list: what the loop hands out are copies, and writing to them left the mesh in the file's own blank white (0.4.1 to 0.5.0).
+slots = []
+for s in mesh.materials:
     name = str(s.material_slot_name)
     key = next((k for k in sorted(SLOTS, key=len, reverse=True) if k.lower() in name.lower()), None)
     u.log_warning(f'WWC slot {name} -> {key and SLOTS[key]}')
-    if key: s.material_interface = made[SLOTS[key]]
+    assert key, f'no material for the slot {name}'
+    slots.append(u.SkeletalMaterial(material_interface=made[SLOTS[key]], material_slot_name=s.material_slot_name, uv_channel_data=s.uv_channel_data))
 mesh.set_editor_property('materials', slots)
 eal.save_loaded_asset(mesh, False)
+worn = [s.material_interface.get_path_name() for s in u.load_asset(f'{DEST}/Survivor').materials]
+assert all(w.startswith(f'{DEST}/M_') for w in worn), worn
 b = mesh.get_bounds()
 u.log_warning(f'WWC Survivor extent {b.box_extent} origin {b.origin}, {len(slots)} slots')

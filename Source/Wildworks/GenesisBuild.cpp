@@ -66,9 +66,43 @@ bool UGenesisSession::CanMake(const FGenesisDef& D,bool Charge)
 	if (D.Era>S->Age()) return false;
 	if ((R=="Bench"||R=="Kiln")&&!S->Units.ContainsByPredicate([&](const FGXUnit& U){return U.Kind==R && FVector::Dist(U.Pos,C->GetActorLocation())<440;})) return false;
 	if ((D.Item=="Pick"||D.Item=="Axe"||D.Item=="Lantern")&&C->Inventory->CountOf(D.Item)) return false;
-	for (auto T:D.Cost) if(C->Inventory->CountOf(T.Item)<T.Count)return false;
-	if(Charge) for(auto T:D.Cost) C->Inventory->Add(T.Item,-T.Count);
+	for (const auto& T:D.Cost) if (Has(T.Item)<T.Count) return false;
+	if (Charge) Pay(D.Cost);
 	return true;
+}
+const TArray<int32>& UGenesisSession::NearChests() const
+{
+	if (StoresAt==GFrameCounter) return Stores;
+	StoresAt=GFrameCounter;
+	const FVector Here=C->GetActorLocation();
+	TArray<TPair<double,int32>> Found;
+	for (const auto& U:S->Units)
+		if (const double Far=FVector::DistSquared(U.Pos,Here);U.Kind=="Chest"&&Far<double(ChestReach)*ChestReach) Found.Emplace(Far,U.Id);
+	Found.Sort([](const TPair<double,int32>& A,const TPair<double,int32>& B){return A.Key<B.Key;});
+	Stores.Reset();
+	for (const auto& F:Found) Stores.Add(F.Value);
+	return Stores;
+}
+int32 UGenesisSession::Has(FName K) const
+{
+	int32 N=C->Inventory->CountOf(K);
+	for (int32 Id:NearChests()) if (const int32* At=S->Index.Find(Id)) N+=WWStacks::Count(S->Units[*At].Input,K);
+	return N;
+}
+void UGenesisSession::Pay(const TArray<FWWStack>& Cost)
+{
+	for (const auto& T:Cost)
+	{
+		int32 Left=T.Count;
+		auto Take=[&](int32 There){const int32 N=FMath::Min(There,Left);Left-=N;return -N;};
+		C->Inventory->Add(T.Item,Take(C->Inventory->CountOf(T.Item)));
+		for (int32 Id:NearChests()) if (const int32* At=S->Index.Find(Id)) WWStacks::Add(S->Units[*At].Input,T.Item,Take(WWStacks::Count(S->Units[*At].Input,T.Item)));
+	}
+}
+FString UGenesisSession::Sources() const
+{
+	const int32 N=NearChests().Num();
+	return N?Tr(TEXT("Çanta"),TEXT("Pack"),TEXT("Çanta"))+FString::Printf(TEXT(" + %d "),N)+Tr(TEXT("sandıq"),N>1?TEXT("chests"):TEXT("chest"),TEXT("sandık")):FString();
 }
 void UGenesisSession::Select(FName K)
 {

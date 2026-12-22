@@ -135,6 +135,7 @@ TArray<FWWStack> UGenesisSave::MarkCost(int32 Mark)
 void UGenesisSave::Migrate()
 {
 	Era=FMath::Clamp(Era,0,LastEra);
+	EraAt.SetNumZeroed(LastEra+2);
 	OrderDone.SetNumZeroed(3);OrderFrom.SetNumZeroed(3);
 	if (!Heard&&Era>0) Heard=Era+1; // a save from before the messages: they can be played again, but do not all speak at once
 	if (!Path&&Milestones.Contains("Genesis")) Path=1;
@@ -211,9 +212,9 @@ static float Charge(FGXUnit& U,TMap<FName,FIntPoint>* Used=nullptr) // Used: bur
 	}
 	if (U.Kind=="CoalGen" && Has("Water") && Has("Coal"))
 	{
-		Use("Water",0); return Use("Coal",2250);
+		Use("Water",0); return Use("Coal",750); // six of each a minute at full load: a miner and a pump feed five
 	}
-	if (U.Kind=="FuelGen" && Has("Fuel")) return Use("Fuel",4350);
+	if (U.Kind=="FuelGen" && Has("Fuel")) return Use("Fuel",1450);
 	if (U.Kind=="Fusion" && Has("Water")) return Use("Water",1200); // of 600 kW: half a unit a second
 	return 0;
 }
@@ -504,6 +505,30 @@ void UGenesisSave::Test()
 			Coal->Validate();Coal->Connect();
 			for(int I=0;I<200;I++)Coal->Simulate(.1);
 			Expect(Coal->Units[2].Live,TEXT("water finds room beside the coal"));
+		}
+		for(int Plants:{5,8})
+		{
+			// One miner and one pump feed five coal plants at full load, and not eight. They stand on a grid of their own.
+			auto* Coal=NewObject<UGenesisSave>();
+			Coal->Catalog=Catalog; Coal->Era=LastEra;
+			auto Set=[&](const char* K){auto& U=Coal->Units.AddDefaulted_GetRef();U.Kind=FName(K);U.Id=Coal->NextId++;U.Pos=FVector(U.Id*900.,0,0);};
+			Set("Fusion");Set("Miner");Set("Pump");Set("Switch");
+			Coal->Units[0].Input={{"Water",32}};Coal->Units[0].Fuel=100000;Coal->Units[1].Ore="Coal";Coal->Units[3].Open=true;
+			Tie(Coal,0,1);Tie(Coal,0,2);
+			for(int I=0;I<Plants;I++)
+			{
+				Set("CoalGen");
+				Tie(Coal,3,4+I);
+				for(int Way:{1,2}){Tie(Coal,Way,4+I);auto& L=Coal->Links.Last();L.Kind=Way==1?"Belt":"Pipe";L.Length=600;}
+			}
+			for(int I=0;I<Plants*75/40;I++){Set("Server");Tie(Coal,3,4+Plants+I);}
+			Coal->Validate();Coal->Connect();
+			for(int I=0;I<6000;I++)Coal->Simulate(.1);
+			Coal->Units[3].Open=false;Coal->Connect();
+			int Lived=0;
+			for(;Lived<18000&&(Lived<2||Coal->Units.Last().Live);Lived++)Coal->Simulate(.1);
+			UE_LOG(LogTemp,Display,TEXT("GENESIS %d coal plants on one miner and one pump: %d s"),Plants,Lived/10);
+			Expect((Lived==18000)==(Plants==5),TEXT("a miner and a pump feed five coal plants, not eight"));
 		}
 		{
 			// Switch and battery: wind 12 kW, two assemblers 20 kW behind a switch, one full battery.

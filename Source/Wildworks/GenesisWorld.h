@@ -151,6 +151,7 @@ public:
 	UPROPERTY() FVector Oil = FVector::ZeroVector; // where the oil seeps out, once found (GenesisCamp.cpp)
 	UPROPERTY() TArray<FWWStack> Core; // what the observatory has been given for the GENESIS core
 	UPROPERTY() int32 Era = 0; // 0 Mesolithic .. LastEra artificial intelligence
+	UPROPERTY() TArray<float> EraAt; // Time when each era began, and last the end; 0: not known (saves from before it was kept)
 	UPROPERTY() TArray<FWWStack> Made; // gathered, crafted and built by hand, ever
 	UPROPERTY() TArray<FWWStack> Auto; // made by machines, ever
 	UPROPERTY() TArray<FGXBed> Beds;

@@ -281,6 +281,7 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
   for(int I=0;I<Entries.Num();I++)
    Panel(186+I*30,42,22,5,Copper);
   Panel(184,81,1320,1,Line);
+  H.Text(Sources(),L.Left+186*Z,L.Top+54*Z,Muted,.9f*Z);
   if(CraftActions)H.DrawTexture(CraftActions,(L.Left+1464*Z)*K,(L.Top+20*Z)*K,44*Z*K,44*Z*K,.75,0,.25,.25);
   for(int I=0;I<Entries.Num();I++){
    const auto& D=S->Catalog->Entries[Entries[I]];
@@ -297,7 +298,7 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
    const float Pitch=310.f/FMath::Max(1,D.Cost.Num());
    int J=0;
    for(const auto& Need:D.Cost){
-    const int Have=C->Inventory->CountOf(Need.Item);
+    const int Have=Has(Need.Item);
     const float CX=X+159+Pitch*(J++-.5f*(D.Cost.Num()-1));
     Icon(H,Need.Item,L.Left+CX*Z,L.Top+(Y+266)*Z,52*Z,K);
     const FString Count=FString::Printf(TEXT("%d/%d"),Have,Need.Count);
@@ -488,7 +489,7 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
 			Box(From,570,Wide,86,Ink);
 			for(int32 I=0;I<PlanCost.Num();I++)
 			{
-				const int32 Have=C->Inventory->CountOf(PlanCost[I].Item);
+				const int32 Have=Has(PlanCost[I].Item);
 				Icon(H,PlanCost[I].Item,From+41+62*I,602,46,K);
 				Print(FString::FromInt(PlanCost[I].Count),From+30+62*I,628,Have>=PlanCost[I].Count?Green:Red,.8f);
 			}

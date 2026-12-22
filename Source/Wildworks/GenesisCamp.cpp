@@ -513,7 +513,11 @@ void UGenesisSession::Choose(int32 Way)
 // bNow: the player has just started it. Otherwise a loaded game, where it has long been running.
 void UGenesisSession::Awaken(bool bNow)
 {
-	if(bNow)for(int32 I=0;I<3;I++)S->OrderFrom[I]=WWStacks::Count(S->Auto,Order(I).Item); // the orders count from here
+	if(bNow)
+	{
+		for(int32 I=0;I<3;I++)S->OrderFrom[I]=WWStacks::Count(S->Auto,Order(I).Item); // the orders count from here
+		S->EraAt.Last()=S->Time;
+	}
 	S->Milestones.AddUnique("Genesis");
 	if(!Beam&&Station.IsValid())
 	{

@@ -40,7 +40,7 @@ FString UGenesisSession::Cost(const FGenesisDef& D) const
 {
 	FString Result;
 	for (auto I:D.Cost)
-		Result+=FString::Printf(TEXT("%s %d/%d    "),*Name(I.Item),C->Inventory->CountOf(I.Item),I.Count);
+		Result+=FString::Printf(TEXT("%s %d/%d    "),*Name(I.Item),Has(I.Item),I.Count);
 	if (!D.Requires.IsNone()) Result+=TEXT(" / ")+Name(D.Requires);
 	return Result;
 }

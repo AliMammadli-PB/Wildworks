@@ -359,6 +359,14 @@ public:
 	void Checkpoint();
 	void Feedback(const FString& Text) { Toast=Text; ToastTime=3.f; }
 	bool CanMake(const FGenesisDef& D,bool Charge=false);
+	// What is built or made by hand may be paid for out of the chests near by: the pack first, then the nearest chest.
+	float ChestReach=3000; // cm
+	mutable TArray<int32> Stores; // their ids, nearest first, looked up once a frame
+	mutable uint64 StoresAt=0;
+	const TArray<int32>& NearChests() const;
+	int32 Has(FName K) const;
+	void Pay(const TArray<FWWStack>& Cost);
+	FString Sources() const; // "Pack + 3 chests", or nothing
 	bool IsModal() const;
 	bool AtTitle() const { return Title>0; }
 	FString Name(FName K) const;

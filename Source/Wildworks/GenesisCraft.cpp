@@ -214,7 +214,7 @@ void UGenesisSession::DrawCraft(AWWHUD& H, float W, float K)
   float X=MX+MW/2-Pitch*(D.Cost.Num()-1)*.5f;
 		for (const FWWStack& T : D.Cost)
 		{
-   const int Have=C->Inventory->CountOf(T.Item);
+   const int Have=Has(T.Item);
    Box(X-Pitch/2+5,P.T+505,Pitch-10,190,Soft);
    Box(X-Pitch/2+5,P.T+691,Pitch-10,4,Have>=T.Count?Green:Red);
 
@@ -222,6 +222,7 @@ void UGenesisSession::DrawCraft(AWWHUD& H, float W, float K)
    Print(FString::Printf(TEXT("%d / %d"),Have,T.Count),X-32,P.T+647,Have>=T.Count?Green:Red,1.04f);
    X+=Pitch;
 		}
+		Print(Sources(),MX,P.T+703,Muted,.84f);
 		const float BY=P.T+P.H-130;
   const bool Lit=Over(MX,BY,MW,80,100);
   Box(MX,BY,MW,80,Busy?Hot:OK?(Lit?Hex(0xffbc68):Copper):Soft);

@@ -94,6 +94,13 @@ Bu faylı yeni Claude sessiyasına ver: "docs/HANDOFF.md oxu və davam et".
   **Əllər ağ görünür** (0.4.2-dəki kimi): 0.6.0-da düzəldilir.
 - **Yoxlanmayıb**: paketdə düşərgə qeydini götürmək, Linux, yeni səslərin qulaqla dinlənməsi, əl ilə başdan-sona oyun.
 
+## 0.8.0: balans, yaxın sandıqlar (feature/0.8.0, hələ yığılmayıb)
+Plan: oyun dizaynerinin yazısı `design/spec-after-0.7.0.md` (layihə qovluğunda, repoda yox). Hissələr 1 və 2 buradadır.
+- **Balans** (`Charge`, `Eras`): kömür generatoru tam yükdə dəqiqədə 6 kömür və 6 su yandırır (əvvəl 2), yəni bir mədən və bir nasos beş generator saxlayır; yanacaq generatoru 6 yanacaq.
+  Dövrlərin say məqsədləri iki dəfəyə yaxın artıb, soba 12 daşdır. `Tools/balance.py` eyni saylarla: təcrübəli oyunçu üçün cəmi təxminən 122 dəqiqə.
+- **Dövrlərin müddəti** yaddaşda saxlanır (`EraAt`) və zavod pəncərəsinin altında dəqiqə ilə görünür: balansı həqiqi oyundan düzəltmək üçün.
+- **Yaxın sandıqlar** (`Has`, `Pay`, `ChestReach` 30 m): tikmək, köçürmək, nişan artırmaq və əl ilə hazırlamaq əvvəl çantadan, sonra ən yaxın sandıqdan götürür. Dron meydançasından və maşından götürmür.
+
 ## 0.7.0: səsin fizikası, dərə, DLSS (feature/0.7.0, hələ yığılmayıb)
 - **Səs öz yerindən gəlir** (`WWSound.h/.cpp`): `WWSay(dünya, səs, yer, WWReach, həcm, ton, üstündə olduğu hissə)`. Məsafə ilə zəifləyir, yüksək notları itir, əks-sədası artır
   və 343 m/s ilə gecikir. Növlər: `Step` 35 m, `Blow` 140 m, `Tree` 320 m, `Water`, `Machine`. `WWRoom` meşənin və dam altının əks-sədasını dəyişir.

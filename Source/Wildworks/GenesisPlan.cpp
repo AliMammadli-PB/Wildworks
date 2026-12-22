@@ -149,7 +149,7 @@ void UGenesisSession::SetPlan()
 	if (!CanMake(Whole,true))
 	{
 		FString Short;
-		for (const auto& T:PlanCost) if (const int32 Lack=T.Count-C->Inventory->CountOf(T.Item);Lack>0) Short+=FString::Printf(TEXT("%d %s   "),Lack,*Name(T.Item));
+		for (const auto& T:PlanCost) if (const int32 Lack=T.Count-Has(T.Item);Lack>0) Short+=FString::Printf(TEXT("%d %s   "),Lack,*Name(T.Item));
 		Feedback(GX("Çatmır:   ","Missing:   ","Eksik:   ")+Short);ToastTime=5;
 		return;
 	}
@@ -205,6 +205,7 @@ void UGenesisSession::PlanTest()
 	}
 	UE_LOG(LogTemp,Display,TEXT("GENESIS PLAN %d parts, %d links, a place for it: %d"),Parts,Ties,Found);
 	C->Inventory->SetStacks({});
+	const float Reach=ChestReach;ChestReach=0;StoresAt=0; // the camp's chests are not to pay for it
 	FGenesisDef Whole;Whole.Cost=PlanCost;
 	Expect(!CanMake(Whole),TEXT("it has a price"));
 	if (Found)
@@ -221,7 +222,7 @@ void UGenesisSession::PlanTest()
 	}
 	DropPlan();
 	Expect(!Planning()&&Ghosts.IsEmpty(),TEXT("and put away"));
-	Unit=Old;C->Inventory->SetStacks(Bag);
+	Unit=Old;C->Inventory->SetStacks(Bag);ChestReach=Reach;StoresAt=0;
 #endif
 }
 #undef GX

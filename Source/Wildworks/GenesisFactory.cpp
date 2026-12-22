@@ -80,6 +80,15 @@ void UGenesisSession::DrawLedger(AWWHUD& H,float W,float K)
 		Row++;
 	}
 	if (!Row) H.Text(GX("Hələ heç bir maşın işləmir. Mədən, sandıq və generatordan başla","No machine is at work yet. Begin with a miner, a chest and a turbine","Henüz çalışan makine yok. Maden, sandık ve türbinle başla"),L+36,T+130,Muted,.9f);
+	// How many minutes each era took, and how long this one has lasted.
+	FString Took;
+	for (int32 E=0;E<=UGenesisSave::LastEra&&E<=S->Era;E++)
+	{
+		const float From=S->EraAt[E],To=S->EraAt[E+1]>0?S->EraAt[E+1]:S->Time;
+		if ((E&&From<=0)||(E<S->Era&&S->EraAt[E+1]<=0)) continue; // not written down at the time
+		Took+=FString::Printf(TEXT("      %d:  %.0f"),E+1,(To-From)/60);
+	}
+	H.Text(GX("Dövrlər, dəqiqə","Eras, minutes","Çağlar, dakika")+Took,L+230,T+GXLedgerH-34,Muted,.84f);
 	// ---- side goals, or the orders once the road has ended
 	Box(Mid-20,T+24,1,GXLedgerH-48,Line);
 	float Y=T+34;

@@ -31,39 +31,39 @@ const TArray<UGenesisSession::FGXEra>& UGenesisSession::Eras()
 			{"Cable",2,false,SAY("İş masasının yanında misdən kabel hazırla","Make copper cable at the workbench","Tezgahta bakırdan kablo yap")},
 			{"Windmill",1,false,SAY("Külək generatoru qur: ilk elektrik","Build a wind turbine: the first electricity","Rüzgâr türbini kur: ilk elektrik")},
 			{"Miner",1,false,SAY("Mədəni mis yatağının üstündə qur, xətlə generatora qoş","Place a miner on the copper bed and wire it to the turbine","Madeni bakır yatağına kur, hatla türbine bağla")},
-			{"CopperOre",40,true,SAY("Mədəndən sandığa konveyer çək, filiz özü yığılsın","Run a belt from the miner to a chest and let it fill","Madenden sandığa bant çek, cevher kendi biriksin")}}},
+			{"CopperOre",60,true,SAY("Mədəndən sandığa konveyer çək, filiz özü yığılsın","Run a belt from the miner to a chest and let it fill","Madenden sandığa bant çek, cevher kendi biriksin")}}},
 		{SAY("Dəmir dövrü","Iron Age","Demir Çağı"),{
 			{"Ingot",4,false,SAY("Dəmir filizini qaz və sobanın yanında ərit","Mine iron ore and smelt it by the kiln","Demir cevheri kaz ve ocağın yanında erit")},
 			{"Gear",2,false,SAY("Külçədən lövhə, lövhədən dişli hazırla","Turn ingots into plates and plates into gears","Külçeden levha, levhadan dişli yap")},
 			{"Smelter",1,false,SAY("Əritmə sobası qur. Güc çatmırsa, 12 m aralı daha bir generator","Build a smelter. Short of power, add a turbine 12 m away","Dökümcü kur. Güç yetmezse 12 m öteye bir türbin daha")},
 			{"Press",1,false,SAY("Pres külçəni özü lövhə edir","A press turns ingots into plates by itself","Pres külçeyi kendisi levha yapar")},
-			{"Plate",60,true,SAY("Zəncir: mədən, əritmə sobası, pres, sandıq","The chain: miner, smelter, press, chest","Zincir: maden, dökümcü, pres, sandık")}}},
+			{"Plate",150,true,SAY("Zəncir: mədən, əritmə sobası, pres, sandıq","The chain: miner, smelter, press, chest","Zincir: maden, dökümcü, pres, sandık")}}},
 		{SAY("Sənaye inqilabı","Industrial Revolution","Sanayi Devrimi"),{
-			{"Coal",100,true,SAY("Kömür yatağında mədən qur","Place a miner on the coal bed","Kömür yatağına maden kur")},
+			{"Coal",200,true,SAY("Kömür yatağında mədən qur","Place a miner on the coal bed","Kömür yatağına maden kur")},
 			{"Pump",1,false,SAY("Palçıqlı çökəklikdə və ya dərənin kənarında su nasosu qur","Place a pump in the muddy hollow or beside the stream","Çamurlu çukura ya da derenin kenarına su pompası kur")},
 			{"CoalGen",1,false,SAY("Kömür generatoruna kömür konveyerlə, su boru ilə gəlir","The coal plant takes coal by belt and water by pipe","Santrale kömür bantla, su boruyla gelir"),"Bio",3},
 			{"Concrete",8,false,SAY("İş masasında daşdan beton hazırla","Make concrete from stone at the workbench","Tezgahta taştan beton yap")},
 			{"Platform",4,false,SAY("Havada düz meydança qur. Təkər: hündürlük","Build a level deck above the ground. Wheel: height","Havada düz zemin kur. Teker: yükseklik")}}},
 		{SAY("Elektrik dövrü","Electric Age","Elektrik Çağı"),{
 			{"Assembler",1,false,SAY("Yığım maşını hissələri birləşdirir. 5: resept","An assembler puts parts together. 5: recipe","Montaj makinesi parçaları birleştirir. 5: tarif")},
-			{"Gear",60,true,SAY("Yığım maşınına lövhə ver: dişli özü hazırlanır","Feed an assembler plates: gears make themselves","Montaj makinesine levha ver: dişli kendi yapılır")},
-			{"Cable",100,true,SAY("Mis külçə verilən yığım maşını kabel hazırlayır","An assembler fed with copper makes cable","Bakır verilen montaj makinesi kablo yapar")},
+			{"Gear",120,true,SAY("Yığım maşınına lövhə ver: dişli özü hazırlanır","Feed an assembler plates: gears make themselves","Montaj makinesine levha ver: dişli kendi yapılır")},
+			{"Cable",200,true,SAY("Mis külçə verilən yığım maşını kabel hazırlayır","An assembler fed with copper makes cable","Bakır verilen montaj makinesi kablo yapar")},
 			{"Battery",1,false,SAY("Batareya artıq gücü saxlayır, çatmayanda verir","A battery keeps spare power and gives it back","Batarya fazla gücü saklar, gerekince verir"),"CoalGen",3},
-			{"Motor",30,true,SAY("Dişli və kabeldən mühərrik yığ","Assemble motors from gears and cable","Dişli ve kablodan motor yap")},
+			{"Motor",60,true,SAY("Dişli və kabeldən mühərrik yığ","Assemble motors from gears and cable","Dişli ve kablodan motor yap")},
 			{"Station",1,false,SAY("Stansiyanın qeydini dinlə","Play the observatory's recording","İstasyonun kaydını dinle")}}},
 		{SAY("Neft dövrü","Oil Age","Petrol Çağı"),{
 			{"OilRig",1,false,SAY("Neft gölməçəsinin yanında quyu qur. C: yeri. Neftsiz yol: iki emal, kömür","Place a well by the oil seep. C: where. Without oil: two refineries on coal","Petrol sızıntısının yanına kuyu kur. C: yeri. Petrolsüz: iki rafineri, kömür"),"Refinery",2},
 			{"Refinery",1,false,SAY("Neft borusunu neft emalına çək","Pipe the oil to a refinery","Petrol borusunu rafineriye çek")},
-			{"Plastic",100,true,SAY("Neft emalında 5 ilə plastik reseptini seç","Choose the plastic recipe at a refinery with 5","Rafineride 5 ile plastik tarifini seç")},
+			{"Plastic",200,true,SAY("Neft emalında 5 ilə plastik reseptini seç","Choose the plastic recipe at a refinery with 5","Rafineride 5 ile plastik tarifini seç")},
 			{"FuelGen",1,false,SAY("İkinci emaldan yanacaqla güclü generator işlət","Run a strong generator on a second refinery's fuel","İkinci rafinerinin yakıtıyla güçlü jeneratör çalıştır"),"CoalGen",4}}},
 		{SAY("Kompüter dövrü","Computer Age","Bilgisayar Çağı"),{
-			{"Silicon",100,true,SAY("Əritmə sobasına daş və kömür ver: silisium","Feed a smelter stone and coal: silicon","Dökümcüye taş ve kömür ver: silisyum")},
-			{"Circuit",100,true,SAY("Silisium, kabel və plastikdən mikrosxem yığ","Assemble circuits from silicon, cable and plastic","Silisyum, kablo ve plastikten mikroçip yap")},
-			{"Computer",20,true,SAY("Mikrosxem, plastik və lövhədən kompüter yığ","Assemble computers from circuits, plastic and plates","Mikroçip, plastik ve levhadan bilgisayar yap")}}},
+			{"Silicon",200,true,SAY("Əritmə sobasına daş və kömür ver: silisium","Feed a smelter stone and coal: silicon","Dökümcüye taş ve kömür ver: silisyum")},
+			{"Circuit",200,true,SAY("Silisium, kabel və plastikdən mikrosxem yığ","Assemble circuits from silicon, cable and plastic","Silisyum, kablo ve plastikten mikroçip yap")},
+			{"Computer",40,true,SAY("Mikrosxem, plastik və lövhədən kompüter yığ","Assemble computers from circuits, plastic and plates","Mikroçip, plastik ve levhadan bilgisayar yap")}}},
 		{SAY("Süni intellekt dövrü","Age of Artificial Intelligence","Yapay Zekâ Çağı"),{
-			{"NeuralChip",50,true,SAY("Mikrosxem və silisiumdan neyron çipi yığ","Assemble neural chips from circuits and silicon","Mikroçip ve silisyumdan nöral çip yap")},
+			{"NeuralChip",80,true,SAY("Mikrosxem və silisiumdan neyron çipi yığ","Assemble neural chips from circuits and silicon","Mikroçip ve silisyumdan nöral çip yap")},
 			{"Server",1,false,SAY("Server qur: neyron çipləri ilə model öyrədir","Build a server rack: it trains a model on neural chips","Sunucu kur: nöral çiplerle model eğitir")},
-			{"Model",10,true,SAY("Serverə çip və 40 kW güc ver, model öyrənsin","Give the server chips and 40 kW and let it learn","Sunucuya çip ve 40 kW güç ver, model öğrensin")},
+			{"Model",15,true,SAY("Serverə çip və 40 kW güc ver, model öyrənsin","Give the server chips and 40 kW and let it learn","Sunucuya çip ve 40 kW güç ver, model öğrensin")},
 			{"Genesis",1,false,SAY("Stansiyaya hissələri ver, dirəklə 200 kW çək (külək sayılmır), GENESIS-i oyat","Bring the parts, wire the observatory 200 kW (wind does not count), wake GENESIS","İstasyona parçaları ver, 200 kW çek (rüzgâr sayılmaz), GENESIS'i uyandır")}}}};
 	return List;
 }
@@ -103,7 +103,7 @@ void UGenesisSession::Sort()
 void UGenesisSession::Discover()
 {
 	bool Grew=false;
-	while (S->Era<UGenesisSave::LastEra&&!NextGoal()) {S->Era++;Grew=true;}
+	while (S->Era<UGenesisSave::LastEra&&!NextGoal()) {S->Era++;S->EraAt[S->Era]=S->Time;Grew=true;}
 	S->Chapter=S->Era;
 	if (!Grew) return;
 	Sort();
@@ -252,7 +252,7 @@ void UGenesisSession::EraTest()
 	for (int32 E=0;E<Eras().Num();E++) for (const auto& G:Eras()[E].Goals)
 		if (G.Item!="Genesis") if (const auto* D=S->Def(G.Item);!D||D->Era>E||(G.Auto&&G.Item!="Coal"&&G.Item!="CopperOre"&&D->Machine.IsNone())) {Fail++;UE_LOG(LogTemp,Error,TEXT("GENESIS ERA goal %s of era %d cannot be met"),*G.Item.ToString(),E);}
 	// Walk the whole road: meeting the goals of each era opens the next, and nothing opens early.
-	const auto Made=S->Made,Auto=S->Auto;
+	const auto Made=S->Made,Auto=S->Auto;const auto Began=S->EraAt;
 	S->Made.Reset();S->Auto.Reset();S->Milestones.Remove("Genesis");S->Era=0;S->Recording=false;Sort(); // the camp test comes here with the game won
 	Expect(!Recipes.ContainsByPredicate([&](int32 I){return S->Catalog->Entries[I].Item=="Computer";}),TEXT("no computer in the Mesolithic"));
 	for (int32 E=0;E<UGenesisSave::LastEra;E++)
@@ -280,7 +280,8 @@ void UGenesisSession::EraTest()
 			Expect(Room>=(B.Radius>1000?12:4),TEXT("a bed has room for its miners"));
 		}
 	}
-	S->Made=Made;S->Auto=Auto;EraShow=0;
+	Expect(S->EraAt.Num()==UGenesisSave::LastEra+2&&S->EraAt[UGenesisSave::LastEra]>=S->EraAt[1]&&S->EraAt[1]>0,TEXT("each era knows when it began"));
+	S->Made=Made;S->Auto=Auto;S->EraAt=Began;EraShow=0;
 
 	// A chain on two levels: miner on the ground, chest on a deck, a belt with a lift between them; wires by poles.
 	const FVector Home=Land(C->GetActorLocation()+FVector(-600,-1400,0));
@@ -314,6 +315,24 @@ void UGenesisSession::EraTest()
 		Unit=First+2;Action=0;
 		Option(3);Option(3);Option(3);
 		Expect(S->Units[First+2].Mark==3&&C->Inventory->CountOf("Motor")==18,TEXT("a machine goes to its third mark and no further"));
+		{
+			// Planks in a chest 20 m off build another chest; the same at 40 m do not. Bag first, and nothing is paid for twice.
+			AddUnit("Chest",C->GetActorLocation()+FVector(2000,0,0),0);
+			const int32 Box=S->Units.Num()-1;
+			const auto& Chest=*S->Def("Chest");const FName Plank=Chest.Cost[0].Item;const int32 Need=Chest.Cost[0].Count;
+			auto Fresh=[&](double Far){S->Units[Box].Pos=C->GetActorLocation()+FVector(Far,0,0);S->Units[Box].Input={{Plank,Need+1}};StoresAt=0;};
+			auto Inside=[&]{return WWStacks::Count(S->Units[Box].Input,Plank);};
+			const auto Pack=C->Inventory->GetStacks();
+			TMap<int32,TArray<FWWStack>> Aside; // what the camp's own chests hold
+			for (int32 I=0;I<Box;I++) if (S->Units[I].Kind=="Chest") {Aside.Add(I,S->Units[I].Input);S->Units[I].Input.Reset();}
+			Clear();Fresh(4000);Expect(!CanMake(Chest),TEXT("a chest 40 m off is too far to build from"));
+			Fresh(2000);Expect(CanMake(Chest)&&Inside()==Need+1&&CanMake(Chest,true)&&Inside()==1&&!CanMake(Chest),TEXT("a chest 20 m off pays, once"));
+			Fresh(2000);C->Inventory->Add(Plank,2);
+			Expect(CanMake(Chest,true)&&C->Inventory->CountOf(Plank)==0&&Inside()==3,TEXT("the pack pays first"));
+			for (auto& P:Aside) S->Units[P.Key].Input=P.Value;
+			S->Units[Box].Input.Reset();S->Did("Chest");Unit=Box;Remove();
+			C->Inventory->SetStacks(Pack);StoresAt=0;
+		}
 		const int32 Links=S->Links.Num();
 		{const FName Kept=Building;const int32 KeptStart=StartId;const bool Built=C->bBuild;
 		C->bBuild=true;Building="Belt3";StartId=Id(2);

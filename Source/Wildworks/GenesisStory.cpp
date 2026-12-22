@@ -50,7 +50,7 @@ const TArray<UGenesisSession::FGXSide>& UGenesisSession::SideGoals()
 		{0,{"Roast",1,false,SAY("Ov et, əti tonqalda qızart","Hunt, and roast the meat on a campfire","Avlan, eti kamp ateşinde kızart")}},
 		{1,{"Lantern",1,false,SAY("Fənər düzəlt: gecə yol görünsün","Make a lantern to see by at night","Fener yap: gece yolu göster")}},
 		{1,{"Chest",3,false,SAY("Üç sandıq qur","Build three chests","Üç sandık kur")}},
-		{3,{"IronOre",200,true,SAY("Mədənlər 200 dəmir filizi çıxarsın","Let miners dig 200 iron ore","Madenler 200 demir cevheri çıkarsın")}},
+		{3,{"IronOre",400,true,SAY("Mədənlər 400 dəmir filizi çıxarsın","Let miners dig 400 iron ore","Madenler 400 demir cevheri çıkarsın")}},
 		{4,{"Belt2",6,false,SAY("Altı sürətli konveyer çək","Lay six fast belts","Altı hızlı bant çek")}},
 		{4,{"Platform",12,false,SAY("Havada on iki meydança qur","Raise a deck of twelve platforms","On iki platform kur")}},
 		{5,{"Lamp",6,false,SAY("Zavodu altı lampa ilə işıqlandır","Light the factory with six lamps","Fabrikayı altı lambayla aydınlat")}},
@@ -61,7 +61,7 @@ const TArray<UGenesisSession::FGXSide>& UGenesisSession::SideGoals()
 		{6,{"Filter",40,true,SAY("Maşınlar 40 filtr yığsın","Let machines make 40 filters","Makineler 40 filtre yapsın")}},
 		{7,{"Belt3",6,false,SAY("Altı ekspres konveyer çək","Lay six express belts","Altı ekspres bant çek")}},
 		{7,{"Air",2,false,SAY("Uzaq yataqdan iki dronla yük daşı","Fly loads from a far bed with two drones","Uzak yataktan iki dronla yük taşı")}},
-		{8,{"Circuit",400,true,SAY("Cəmi 400 mikrosxem yığ","Make 400 circuits in all","Toplam 400 mikroçip yap")}},
+		{8,{"Circuit",600,true,SAY("Cəmi 600 mikrosxem yığ","Make 600 circuits in all","Toplam 600 mikroçip yap")}},
 		{9,{"Fusion",1,false,SAY("Sintez reaktoru qur: sudan 600 kW","Build a fusion reactor: 600 kW out of water","Füzyon reaktörü kur: sudan 600 kW")}},
 		{9,{"Seed",60,true,SAY("60 meşə kapsulu yığ: vadi yenidən əkilsin","Make 60 forest capsules to plant the valley again","60 orman kapsülü yap: vadi yeniden ekilsin")}}};
 	return List;

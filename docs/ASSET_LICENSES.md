@@ -96,3 +96,11 @@ touches or was asked to touch. This file states facts found; it is not legal adv
   stopped is used. `chop_swing_*` (the axe through air) is made by that script from noise: ours.
 - `Art/genesis/chop/*` (cut decals, splinter models) are drawn by `Tools/chop_art.py`: ours.
 - These replace Kenney's `impact_wood_*`, `impact_generic_light_*` and the `creak_*` set for trees; those files stay in the project.
+
+## Factory, power grid and ore models (2026-12-22)
+
+- `Art/genesis/factory/*` and `Content/Genesis/Factory/*` (machines, belts, pipes, wires, poles, decks, house parts, ore
+  outcrops, items and their icons): modelled and baked by `Art/blender/factory.py` and `Art/blender/kit.py`. Ours.
+- The larger surfaces use Poly Haven photographs (CC0, https://polyhaven.com/license), fetched by `Tools/fetch_polyhaven.py`:
+  concrete_floor_02, green_metal_rust, weathered_brown_planks, brown_planks_03, castle_wall_slates, roof_09.
+- They replace the Epic Electric Dreams skins the machines wore before.

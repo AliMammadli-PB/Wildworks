@@ -24,6 +24,20 @@ Bu faylı yeni Claude sessiyasına ver: "docs/HANDOFF.md oxu və davam et".
 
 5. AI alətləri (skill-lər, MCP serverləri, Playwright): `node Tools/ai/setup.mjs`, izahı `docs/AI_TOOLS.md`.
 
+## Dövrlər və avtomatlaşdırma (2026-12-22)
+- **Məqsəd**: 9 dövr, Mezolitdən süni intellektə. Cədvəl `GenesisEra.cpp` → `Eras()`. Dövrün məqsədləri bitəndə növbəti dövr və onun
+  tikililəri, reseptləri açılır. Kataloq (əşya, bina, resept, dövr): `Tools/genesis_catalog.py`, dəyişəndən sonra yenidən işə sal.
+- **Elektrik**: `GenesisWorld.cpp` → `Wires`, `Grid`. Dirək, qüllə, yuva, açar, batareya, qoruyucu; şəbəkə artıq yüklənəndə atır.
+- **Konveyer, boru, naqil, platforma**: `GenesisBelt.cpp`. Hündürlük fərqi böyükdürsə konveyer özü qaldırıcı qurur. Platforma 8 × 8 m,
+  siçan təkəri hündürlüyü, R rampanın istiqamətini dəyişir. 5 düyməsi maşının reseptini dəyişir.
+- **Yataqlar**: `GenesisCamp.cpp` → `FindBeds`. FirVale 200 × 200 m oynanır; mis yaxınlıqda, geniş dəmir, mis, kömür və daş kənarda.
+  Yerlər bir dəfə tapılıb yaddaşda saxlanır; `.umap` dəyişmir.
+- **Modellər**: `Art/blender/factory.py` (`kit.py` ortaq hissələr) → `Tools/factory_import.py` → `Tools/genesis_catalog.py`.
+  Tez baxış: `WW_QUICK=1 WW_OUT=/tmp/x python3 Art/blender/factory.py -- Miner Press`.
+- **Sınaq**: `-gxtest`, `-gxcamptest` ("GENESIS ERA" sətirləri də buradadır), `-gxplaytest`.
+- **Setup**: qovluq seçilir, boş yer yoxlanır, oyun açıqdırsa silmir. Windows olmadan sınaq: mingw ilə yığ, Wine-da aç,
+  `WW_UPDATE_URL` ilə yerli serverə yönəlt. Əsl Windows-da hələ yoxlanmayıb, sayta qoyulmayıb.
+
 ## Faydalı əmrlər
 - Şəkil sınağı: `UnrealEditor Wildworks.uproject /Game/Maps/<Desert|Genesis> -genesis -gxtest -gxskip -game -windowed -ResX=1600 -ResY=900 -wwlang=1 -wwshot=12`
   → `Saved/Screenshots/`, logda "GENESIS TEST PASS" olmalıdır.

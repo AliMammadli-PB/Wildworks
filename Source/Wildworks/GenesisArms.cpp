@@ -42,6 +42,7 @@ struct FGXBody
 	int32 Pelvis=-1,Neck=-1,Arm[2][3]={{-1,-1,-1},{-1,-1,-1}};
 	FTransform HandInGrip[2];    // the hand bone in the frame of what it holds
 	float Phase=0,Idle=0,Air=0,AirTime=0,Duck=0,Slide=0,SlideTime=0,Act=0,LandTime=9;
+	double Turn[2]={0,0},Out[2]={0,0}; // how far each hand has slid round the shaft and its elbow has swung out, radians
 	float Tall=1;                // the body's hip height over the clips' own
 	FName Doing;
 	bool Fell=false;
@@ -372,7 +373,7 @@ void UGenesisSession::PoseFigure(const FQuat& Turn)
 	Figure->SetRelativeTransform(FTransform(Turn,FVector(65,-18,-30),FVector(.35)));
 }
 
-void UGenesisSession::PoseBody(float Dt,const FTransform* Grip,const bool* Shown,bool Seen)
+void UGenesisSession::PoseBody(float Dt,const FTransform* Grip,const bool* Shown,const bool* OnShaft,bool Seen)
 {
 	auto& B=*Rig;
 	if(Body->IsVisible()!=Seen)Body->SetVisibility(Seen,true);
@@ -467,8 +468,17 @@ void UGenesisSession::PoseBody(float Dt,const FTransform* Grip,const bool* Shown
 		FTransform Palm=B.HandInGrip[Side];
 		const FVector Centre=UsePick?FVector(1.65,Side?-.30:.30,-.85):FVector(1.85,0,-.85);
 		Palm.AddToTranslation(-Centre*Curl[Side]);
-		const FTransform Hand=Palm*(Grip[Side]*View);
-		FTransform Root=World[J[0]],Joint=World[J[1]],End=World[J[2]];
+		const FVector Hold=(Grip[Side]*View).GetLocation(),Shaft=View.TransformVectorNoScale(C->ToolMesh->GetRelativeRotation().Quaternion().GetUpVector());
+		const FVector Pole=View.TransformPosition(FVector(0,Side?-20:20,-70)); // under the shoulder: out at 47 the forearms came in sideways
+		FTransform Hand,Root,Joint,End;
+		FQuat Swing,Twist,Straight;
+		// The arm for a hand turned by Turn round the shaft and an elbow swung by Out about the line from shoulder to hand.
+		auto Solve=[&](double Turn,double Out,const FQuat& Give)
+		{
+			Hand=Palm*(Grip[Side]*View);
+			const FQuat Slid=Give*FQuat(Shaft,Turn);
+			Hand=FTransform(Slid*Hand.GetRotation(),Hold+Slid.RotateVector(Hand.GetLocation()-Hold));
+			Root=World[J[0]];Joint=World[J[1]];End=World[J[2]];
 		// The elbow pole follows the camera so pitching down keeps the elbows out of view.
 		// Follow long reaches with the shoulder before the elbow locks. Stretching
 		// the arm used to leave the wrist behind the tool at the end of a strike.
@@ -482,16 +492,46 @@ void UGenesisSession::PoseBody(float Dt,const FTransform* Grip,const bool* Shown
 			Joint.AddToTranslation(Follow);
 			End.AddToTranslation(Follow);
 		}
-		const FVector Pole=View.TransformPosition(FVector(0,Side?-20:20,-70)); // under the shoulder: out at 47 the forearms came in sideways
-		AnimationCore::SolveTwoBoneIK(Root,Joint,End,Pole,Hand.GetLocation(),false,1.,1.);
+		const FQuat Aside((Hand.GetLocation()-Root.GetLocation()).GetSafeNormal(),Out);
+		AnimationCore::SolveTwoBoneIK(Root,Joint,End,Root.GetLocation()+Aside.RotateVector(Pole-Root.GetLocation()),Hand.GetLocation(),false,1.,1.);
 		End.SetRotation(Hand.GetRotation());
 		// A hand turned far round its forearm wrung the wrist flat. The forearm takes most of that turn, as a real one does.
-		FQuat Swing,Twist;
-		const FQuat Straight=Joint.GetRotation()*B.RestLocal[J[2]].GetRotation(); // the hand in line with the forearm
+		Straight=Joint.GetRotation()*B.RestLocal[J[2]].GetRotation(); // the hand in line with the forearm
 		(End.GetRotation()*Straight.Inverse()).ToSwingTwist((End.GetLocation()-Joint.GetLocation()).GetSafeNormal(),Swing,Twist);
-		// A wrist folds about forty degrees before it looks broken. Past that the hand stops and the grip gives a little.
 		if(Swing.W<0)Swing=FQuat(-Swing.X,-Swing.Y,-Swing.Z,-Swing.W);
-		if(Swing.GetAngle()>.68f)End.SetRotation(FQuat(Swing.GetRotationAxis(),.68f)*Twist*Straight);
+		if(Twist.W<0)Twist=FQuat(-Twist.X,-Twist.Y,-Twist.Z,-Twist.W);
+		};
+		// A wrist folds about forty degrees before it looks broken. The hand used to stop there and leave the shaft: at the
+		// bite the fingers stood centimetres off it. A closed hand is free to slide round the shaft, and the elbow to swing
+		// out, so both look for the place where the wrist need not fold that far.
+		static constexpr double Fold=.68;
+		double &Turn=B.Turn[Side],&Out=B.Out[Side];
+		if(OnShaft[Side])
+		{
+			auto Cost=[&](double T,double O)
+			{
+				Solve(T,O,FQuat::Identity);
+				const double Over=FMath::Max(0.,Swing.GetAngle()-Fold+.06),Wrung=FMath::Max(0.,Twist.GetAngle()-1.6);
+				return 40*Over*Over+4*Wrung*Wrung+.25*T*T+.5*O*O+(FMath::Abs(T)>1.6?9:0)+(FMath::Abs(O)>1.1?9:0);
+			};
+			// The whole range is looked over each time, or after a blow the hand would stay where the nearest good place was;
+			// a place near the present one wins a tie. Then the hand goes there, no faster than a hand does.
+			double T=0,O=0,Best=1e9;const double Began=FPlatformTime::Seconds();
+			auto Try=[&](double T2,double O2){const double Now=Cost(T2,O2)+.05*(FMath::Square(T2-Turn)+FMath::Square(O2-Out));if(Now<Best){Best=Now;T=T2;O=O2;}};
+			for(int I=-6;I<=6;I++)for(int K=-4;K<=4;K++)Try(I*.26,K*.26);
+			for(double Step:{.13,.065,.03,.015}){const double T1=T,O1=O;Try(T1+Step,O1);Try(T1-Step,O1);Try(T1,O1+Step);Try(T1,O1-Step);}
+			const float Soft=FMath::Min(Dt,.025f);Turn=FMath::FInterpTo(Turn,T,Soft,22);Out=FMath::FInterpTo(Out,O,Soft,22); // a slow frame must not snap the hand round
+			UE_LOG(LogTemp,VeryVerbose,TEXT("GENESIS slide %d blow %.2f turn %.0f to %.0f, elbow %.0f to %.0f, %.0f us"),Side,Action>0?1-Action/ActionLength:0.f,FMath::RadiansToDegrees(Turn),FMath::RadiansToDegrees(T),FMath::RadiansToDegrees(Out),FMath::RadiansToDegrees(O),(FPlatformTime::Seconds()-Began)*1e6);
+		}
+		else{Turn=FMath::FInterpTo(Turn,0.,Dt,12);Out=FMath::FInterpTo(Out,0.,Dt,12);}
+		Solve(OnShaft[Side]?Turn:0,Out,FQuat::Identity);
+		if(Swing.GetAngle()>Fold)
+		{
+			// What is still too much: the grip gives, about the point of the shaft in the palm and not about the wrist.
+			const FQuat Stopped=FQuat(Swing.GetRotationAxis(),Fold)*Twist*Straight;
+			if(OnShaft[Side])Solve(Turn,Out,Stopped*End.GetRotation().Inverse());
+			else End.SetRotation(Stopped);
+		}
 		Joint.SetRotation(FQuat::Slerp(FQuat::Identity,Twist,.65f)*Joint.GetRotation());
 		P[J[0]]=Root.GetRelativeTransform(World[Clavicle]);
 		P[J[1]]=Joint.GetRelativeTransform(Root);
@@ -528,8 +568,8 @@ void UGenesisSession::MeasureHands(float& Held)
 	if(!bOn||!Body||!bPlaced||Intro>0||C->GetWorld()->GetTimeSeconds()<6)return;
 	struct FStance{const TCHAR* Name;const TCHAR* Tool;float At;bool Duck;float Pitch;};
 	static const FStance All[]={{TEXT("empty_idle"),TEXT(""),-1,false,0},{TEXT("empty_duck"),TEXT(""),-1,true,0},{TEXT("empty_down"),TEXT(""),-1,false,-60},{TEXT("empty_up"),TEXT(""),-1,false,50},
-		{TEXT("axe_idle"),TEXT("Axe"),-1,false,0},{TEXT("axe_back"),TEXT("Axe"),.34f,false,0},{TEXT("axe_bite"),TEXT("Axe"),.57f,false,0},{TEXT("axe_past"),TEXT("Axe"),.70f,false,0},{TEXT("axe_duck"),TEXT("Axe"),-1,true,0},{TEXT("axe_down"),TEXT("Axe"),-1,false,-60},
-		{TEXT("pick_idle"),TEXT("Pick"),-1,false,0},{TEXT("pick_back"),TEXT("Pick"),.34f,false,0},{TEXT("pick_bite"),TEXT("Pick"),.57f,false,0},{TEXT("pick_past"),TEXT("Pick"),.70f,false,0},{TEXT("pick_duck"),TEXT("Pick"),-1,true,0},{TEXT("pick_down"),TEXT("Pick"),-1,false,-60}};
+		{TEXT("axe_idle"),TEXT("Axe"),-1,false,0},{TEXT("axe_back"),TEXT("Axe"),.34f,false,0},{TEXT("axe_bite"),TEXT("Axe"),.57f,false,0},{TEXT("axe_past"),TEXT("Axe"),.70f,false,0},{TEXT("axe_t20"),TEXT("Axe"),.20f,false,0},{TEXT("axe_t45"),TEXT("Axe"),.45f,false,0},{TEXT("axe_t52"),TEXT("Axe"),.52f,false,0},{TEXT("axe_t85"),TEXT("Axe"),.85f,false,0},{TEXT("axe_duck"),TEXT("Axe"),-1,true,0},{TEXT("axe_down"),TEXT("Axe"),-1,false,-60},
+		{TEXT("pick_idle"),TEXT("Pick"),-1,false,0},{TEXT("pick_back"),TEXT("Pick"),.34f,false,0},{TEXT("pick_bite"),TEXT("Pick"),.57f,false,0},{TEXT("pick_past"),TEXT("Pick"),.70f,false,0},{TEXT("pick_t20"),TEXT("Pick"),.20f,false,0},{TEXT("pick_t45"),TEXT("Pick"),.45f,false,0},{TEXT("pick_t52"),TEXT("Pick"),.52f,false,0},{TEXT("pick_t85"),TEXT("Pick"),.85f,false,0},{TEXT("pick_duck"),TEXT("Pick"),-1,true,0},{TEXT("pick_down"),TEXT("Pick"),-1,false,-60}};
 	static int32 N=0;static double Since=0;
 	const double Now=C->GetWorld()->GetTimeSeconds();
 	if(N>=UE_ARRAY_COUNT(All))return;
@@ -587,7 +627,7 @@ void UGenesisSession::MeasureHands(float& Held)
 	const FVector Up=C->Camera->GetComponentQuat().UnrotateVector(C->ToolMesh->GetUpVector());
 	Out+=TEXT("],\"faces\":[")+Faces+FString::Printf(TEXT("],\"grip\":[[%.3f,%.3f,%.3f],[%.3f,%.3f,%.3f]],\"shaft\":[%.4f,%.4f,%.4f]}"),A.X,A.Y,A.Z,L.X,L.Y,L.Z,Up.X,Up.Y,Up.Z);
 	FFileHelper::SaveStringToFile(Out,*(FPaths::ProjectSavedDir()/TEXT("Hands")/FString(Q.Name)+TEXT(".json")));
-	UE_LOG(LogTemp,Display,TEXT("GENESIS hands: %s written"),Q.Name);
+	UE_LOG(LogTemp,Display,TEXT("GENESIS hands: %s written, slid %.0f | %.0f, elbows out %.0f | %.0f deg"),Q.Name,FMath::RadiansToDegrees(Rig->Turn[0]),FMath::RadiansToDegrees(Rig->Turn[1]),FMath::RadiansToDegrees(Rig->Out[0]),FMath::RadiansToDegrees(Rig->Out[1]));
 	N++;Since=Now;
 #endif
 }

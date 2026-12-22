@@ -252,7 +252,7 @@ void UGenesisSession::Anim(float Dt)
 		const FVector Gripped(Hold.Centre.X*Hold.Width,Hold.Centre.Y*Hold.Width,Stance.Upper); // the point of the shaft in the right hand
 		C->ToolMesh->SetRelativeTransform(FTransform(Stance.Frame*FRotator(0,Hold.Yaw,0).Quaternion(),High-Stance.Frame.RotateVector(Gripped),FVector(Hold.Width,Hold.Width,1)));
 	}
-	FTransform Grips[2];bool Reached[2]={false,false};
+	FTransform Grips[2];bool Reached[2]={false,false},Shafted[2]={false,false};
 	for(int Side=0;Side<2;Side++)
 	{
 		const int Sign=Side?-1:1;
@@ -352,7 +352,7 @@ void UGenesisSession::Anim(float Dt)
    Q=FQuat::Slerp(Q,FRotationMatrix::MakeFromXZ(Axis,FVector(0,-Sign,.1)).ToQuat(),Extend);
   }
 		Pose(Side,P,Q,FVector(1,Flip,1));
-		Grips[Side]=FTransform(Q,P);Reached[Side]=BareRig;
+		Grips[Side]=FTransform(Q,P);Reached[Side]=BareRig;Shafted[Side]=Holding;
 	}
 	Show(Pack,false);
 	Show(Sheet,false);
@@ -363,7 +363,7 @@ void UGenesisSession::Anim(float Dt)
 		for(int I:{RightHand,LeftHand})Show(I,false); // hands off the window
 		Reached[0]=Reached[1]=false;
 	}
-	if(Ready)PoseBody(Dt,Grips,Reached,Intro<=0&&!ShowSuit);
+	if(Ready)PoseBody(Dt,Grips,Reached,Shafted,Intro<=0&&!ShowSuit);
 	// A point of the craft window (1080-high units) as a place in front of the camera, Depth cm away.
 	auto Hang=[&](FVector2D At,float Depth){return FVector(Depth,(At.X/ViewW-.5)*2*Depth,(540-At.Y)*2*Depth/ViewW-50*(1-Open));};
 	const auto& Bag=C->Inventory->GetStacks();

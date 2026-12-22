@@ -56,7 +56,7 @@ public:
 	bool bOwnHands=false; // the supplied character: its own gloved hands hold the tools
 	void MakeBody();
 	void PoseFigure(const FQuat& Turn);
-	void PoseBody(float Dt,const FTransform* Grip,const bool* Shown,bool Seen);
+	void PoseBody(float Dt,const FTransform* Grip,const bool* Shown,const bool* OnShaft,bool Seen);
 	void MeasureHands(float& Held);
 	float HealthTrail=-1,HealthLast=-1,HealthFlash=0;
  float Curl[2]={0,0}; // how closed each hand is, 0 open to 1 round a tool

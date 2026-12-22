@@ -2,31 +2,222 @@
 <html lang="az">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Wildworks — test versiyası</title>
+<title>Wildworks: fabrik qurma oyunu</title>
+<meta name="description" content="Boş əllə vadiyə gəlirsən, fabrik qurursan və planeti sağaldırsan. Windows və Linux üçün pulsuz test versiyası.">
+<meta property="og:title" content="Wildworks">
+<meta property="og:description" content="Boş əllə vadiyə gəlirsən, fabrik qurursan və planeti sağaldırsan. Pulsuz test versiyası.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://playmint.tr/game/">
+<meta property="og:image" content="https://playmint.tr/game/img/og-1.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="img/icon-1.png">
+<link rel="preload" as="image" href="img/hero-1.webp" media="(min-width:701px)">
 <style>
-  body{margin:0;font:17px/1.6 Georgia,"Times New Roman",serif;background:#14181a;color:#e6e6e0}
-  main{max-width:680px;margin:0 auto;padding:72px 24px}
-  h1{font-size:54px;margin:0 0 6px;letter-spacing:.5px}
-  .tag{color:#f0b84a;margin:0 0 28px}
-  a.get{display:inline-block;background:#f0b84a;color:#14181a;font:600 17px system-ui,sans-serif;padding:14px 26px;border-radius:4px;text-decoration:none;margin:8px 12px 8px 0}
-  a.get:hover{background:#ffd27a}
-  .off{display:inline-block;font:15px system-ui,sans-serif;color:#9aa3a3;border:1px solid #333b3d;padding:13px 22px;border-radius:4px}
-  h2{font-size:20px;margin:40px 0 8px;color:#f0b84a;font-weight:normal}
-  code{background:#1f2527;padding:2px 6px;border-radius:3px;font-size:15px}
-  small{color:#9aa3a3}
+@font-face{font-family:Roboto;src:url(fonts/roboto-latin-wdth-normal.woff2) format("woff2");font-weight:100 900;font-stretch:75% 100%;font-display:swap}
+@font-face{font-family:Roboto;src:url(fonts/roboto-latin-ext-wdth-normal.woff2) format("woff2");font-weight:100 900;font-stretch:75% 100%;font-display:swap;unicode-range:U+0100-02BA,U+1E00-1E9F,U+20A0-20C0}
+:root{color-scheme:light;--ink:#0b1114;--slate:#18242a;--line:#2b3d44;--bone:#e6ece8;--mist:#8fa3a6;--ember:#f28a3c;--soft:#46575b;--fog:#f3eee1}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:16px}
+body{margin:0;background:var(--fog);color:var(--ink);font:17px/1.55 Roboto,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-stretch:78%;font-weight:700;line-height:1.06;margin:0;text-wrap:balance}
+h2{font-size:clamp(32px,4vw,46px)}h3{font-size:23px}p{margin:0}a{color:inherit}
+.band{padding:clamp(48px,6vw,88px) max(5vw,18px)}.in{max-width:1240px;margin:0 auto}
+:focus-visible{outline:3px solid var(--ink);outline-offset:3px}.dark :focus-visible{outline-color:var(--bone)}
+.hero{position:relative;min-height:min(820px,94vh);display:flex;flex-direction:column;padding:0 max(5vw,18px);background:#e9e5d8;overflow:hidden}
+.hero picture,.hero img{position:absolute;inset:0;width:100%;height:100%}.hero img{object-fit:cover;object-position:62% 100%}
+.hero>:not(picture){position:relative;width:100%;max-width:1240px;margin-inline:auto}
+nav{display:flex;align-items:center;gap:8px 26px;padding:14px 0}
+nav b{font-size:21px;font-stretch:78%;margin-right:auto}
+nav a{text-decoration:none;padding:10px 0;font-weight:500}nav a:hover{text-decoration:underline;text-underline-offset:5px}
+.lang{display:flex}.lang button{font:500 15px Roboto,sans-serif;min-width:44px;height:44px;border:0;background:none;color:var(--ink);cursor:pointer}
+.lang [aria-pressed=true]{box-shadow:inset 0 -3px var(--ink);font-weight:700}
+.pitch{padding:clamp(20px,5vh,56px) 0 0}
+h1{font-size:clamp(56px,8.4vw,112px);letter-spacing:-.02em}
+.pitch p{font-size:clamp(18px,1.7vw,22px);line-height:1.42;max-width:25em;margin:12px 0 24px;font-weight:500}
+.get{display:flex;flex-wrap:wrap;gap:12px}
+.get a{display:block;padding:13px 24px 12px;text-decoration:none;font-weight:700;font-size:18px;line-height:1.3;background:var(--ink);color:var(--bone)}
+.get a:first-child{background:var(--ember);color:#0b0703}.get a:hover{filter:brightness(1.12)}
+.get small{display:block;font-weight:500;font-size:14px;min-height:1.3em}
+.dark{background:var(--ink);color:var(--bone)}.dark .sub{color:#a9babc}.sub{color:var(--soft);max-width:60ch;margin-top:12px}
+.eras{list-style:none;margin:36px calc(-1*max(5vw,18px)) 0;padding:0 max(5vw,18px) 14px;display:grid;grid-template-columns:repeat(9,minmax(128px,1fr));overflow-x:auto;scrollbar-color:var(--line) transparent}
+.eras li{padding:0}.eras img{display:block;width:88%;height:auto;aspect-ratio:1;margin:0 auto -8px;object-fit:contain}
+.eras i{display:block;height:20px;border-block:3px solid var(--mist);background:repeating-linear-gradient(90deg,var(--slate) 0 14px,var(--line) 14px 16px)}
+.eras h3{font-size:19px;margin:16px 14px 5px 0}.eras p{font-size:15px;line-height:1.4;color:#a9babc;padding-right:14px}
+.news{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,8fr);gap:32px 56px}
+.news ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:40px}
+.news li{padding:15px 0;border-top:2px solid #cbc8ba}.news li b{display:block;font-size:19px;font-stretch:88%}.news li span{color:var(--soft);font-size:16px}
+.shots{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:8px;margin-top:40px}.shots img{width:100%;height:auto;display:block}
+.pale{background:#dfe4dc}.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:40px 72px}
+dl{margin:24px 0 0}dl div{display:grid;grid-template-columns:8.5em minmax(0,1fr);gap:4px 16px;padding:12px 0;border-top:2px solid #bfc8bf}dt{font-weight:700}dd{margin:0}
+.bar{margin-top:22px}.bar p{display:flex;justify-content:space-between;gap:16px;align-items:end;line-height:1.35}.bar p b{font-size:32px;font-stretch:78%;line-height:1;white-space:nowrap}
+.bar div{height:16px;margin-top:8px;background:#c6cec5}.bar div i{display:block;height:100%;background:var(--slate)}
+.note{margin-top:22px;font-size:16px;color:var(--soft)}
+ol{margin:22px 0 0;padding:0 0 0 1.3em}ol li{padding:5px 0 5px 6px}code{background:#e0dccd;padding:2px 7px;font-size:15px;overflow-wrap:anywhere}
+.keys{list-style:none;margin:30px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:0 36px}
+.keys li{display:flex;align-items:center;gap:14px;padding:9px 0;border-top:1px solid var(--line)}
+kbd{font:700 15px Roboto,sans-serif;min-width:92px;text-align:center;border:2px solid var(--mist);padding:4px 8px;white-space:nowrap}
+footer{padding:30px max(5vw,18px);background:var(--ink);color:#a9babc;font-size:15px;border-top:2px solid var(--line)}
+footer div{max-width:1240px;margin:0 auto;display:flex;flex-wrap:wrap;gap:8px 32px;justify-content:space-between}
+[hidden]{display:none!important}
+@media(max-width:900px){.two,.news{grid-template-columns:minmax(0,1fr)}nav a{display:none}}
+@media(max-width:700px){.hero{min-height:760px;padding-bottom:340px}.hero img{object-position:50% 100%}.news ul{grid-template-columns:minmax(0,1fr)}.eras{grid-template-columns:repeat(9,136px)}.get a{flex:1 1 100%}dl div{grid-template-columns:minmax(0,1fr)}.bar p{flex-direction:column;align-items:start;gap:6px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 </style>
+
+<header class="hero">
+  <picture><source media="(max-width:700px)" srcset="img/hero-m-1.webp"><img src="img/hero-1.webp" width="2400" height="1200" alt="" fetchpriority="high"></picture>
+  <nav><b>Wildworks</b><a href="#new" data-t="nNew">Yeniliklər</a><a href="#pc" data-t="nPc">Kompüter tələbi</a><a href="#install" data-t="nHow">Quraşdırma</a>
+    <span class="lang" role="group" aria-label="Dil / Language"><button type="button" data-l="az" lang="az" aria-label="Azərbaycanca">AZ</button><button type="button" data-l="en" lang="en" aria-label="English">EN</button><button type="button" data-l="tr" lang="tr" aria-label="Türkçe">TR</button></span></nav>
+  <div class="pitch">
+    <h1>Wildworks</h1>
+    <p data-t="pitch">Boş əllə vadiyə gəlirsən. Bir daş və bir ipdən başlayıb fabrik qurursan və planeti sağaldırsan.</p>
+    <div class="get">
+      <a href="downloads/Wildworks-Setup.exe?v=2"><span data-t="win">Windows üçün yüklə</span><small id="vWin" data-t="test">Pulsuz test versiyası</small></a>
+      <a href="downloads/Wildworks-Linux.tar.gz"><span data-t="lin">Linux üçün yüklə</span><small id="vLin" data-t="test">Pulsuz test versiyası</small></a>
+    </div>
+  </div>
+</header>
+
 <main>
-  <h1>Wildworks</h1>
-  <p class="tag">Döyüşsüz, birgə oynanan fabrik qurma oyunu. Test versiyası 0.1 — Fəsil 0: “Yalın əllər”.</p>
-  <p>Meşədə balta və külünglə başlayırsan: ağac kəs, daş və dəmir filizi çıxar, dəzgahda emal et, bazarda sat və köhnə mayakı təmir et.</p>
-  <a class="get" href="downloads/Wildworks-Setup.exe">Windows üçün yüklə (Setup)</a>
-  <a class="get" href="downloads/Wildworks-Linux.tar.gz">Linux üçün yüklə (≈ 0.9 GB)</a>
-  <h2>Necə açılır</h2>
-  <p><b>Windows:</b> <code>Wildworks-Setup.exe</code> faylını işə sal. Özü qurulur, iş masasına qısayol qoyur, oyunu (≈ 0.9 GB) endirir və açır. Windows 10/11 və DirectX 12 dəstəkləyən video kart lazımdır. Fayl imzalanmadığı üçün Windows xəbərdarlıq göstərə bilər: “Ətraflı məlumat” → “Yenə də işə sal”.</p>
-  <p><b>Linux:</b> arxivi aç, sonra <code>./Wildworks.sh</code> faylını işə sal. Vulkan dəstəkləyən video kart lazımdır.</p>
-  <p>Oyun hər açılışda özü yenilənir: yeni versiya çıxanda yalnız dəyişən fayllar endirilir, yenidən yükləməyə ehtiyac yoxdur.</p>
-  <h2>İdarəetmə</h2>
-  <p>WASD — hərəkət · Shift — qaçış · Boşluq — tullanma · Sol düymə — alət · Q — aləti dəyiş · 1–6 — dəzgah seçimləri · Esc — ayarlar · <b>F8 — xəta bildir</b></p>
-  <p><small>F8 ilə yazdığın hesabat bu sayta göndərilir; mətnlə birlikdə oyunun versiyası, video kart, prosessor, ekran ölçüsü, FPS və oyundakı mövqe də göndərilir.</small></p>
+<section class="band dark"><div class="in">
+  <h2 data-t="erasH">Doqquz dövr, bir vadi</h2>
+  <p class="sub" data-t="erasP">Dövrün tapşırıqlarını bitirəndə növbəti dövrün maşınları və reseptləri açılır.</p>
+  <ol class="eras" id="eras" tabindex="0"></ol>
+</div></section>
+
+<section class="band" id="new"><div class="in">
+  <div class="news"><div><h2 id="newsH" data-t="nNew">Yeniliklər</h2><p class="sub" data-t="newsP">Oyun açılanda yeni versiyanı özü tapır. Yalnız dəyişən fayllar endirilir.</p></div><ul id="news"></ul></div>
+  <div class="shots" id="shots" hidden></div>
+</div></section>
+
+<section class="band pale" id="pc"><div class="in two">
+  <div><h2 data-t="pcH">Hansı kompüter lazımdır</h2>
+    <dl>
+      <div><dt>Windows</dt><dd data-t="pcWin">Windows 10 və ya 11, DirectX 12 dəstəkləyən video kart</dd></div>
+      <div><dt>Linux</dt><dd data-t="pcLin">Vulkan dəstəkləyən video kart</dd></div>
+      <div id="disk" hidden><dt data-t="disk">Diskdə yer</dt><dd id="diskV"></dd></div>
+      <div><dt data-t="langs">Dillər</dt><dd data-t="langsV">İngilis, Azərbaycan və Türk</dd></div>
+    </dl></div>
+  <div><h3 data-t="fpsH">Ölçdüyümüz sürət</h3>
+    <div class="bar"><p><span data-t="fps1">RTX 5080, 2560×1440, tam keyfiyyət</span><b data-t="fps1v">90 FPS-ə yaxın</b></p><div><i style="width:90%"></i></div></div>
+    <div class="bar"><p><span data-t="fps2">RTX 3050 noutbuk, 1920×1080, 0.4.0 versiyası</span><b>10–26 FPS</b></p><div><i style="width:26%;background:linear-gradient(90deg,var(--slate) 38.5%,#6b7d80 38.5%)"></i></div></div>
+    <p class="note" data-t="fpsN">Oyun hələ ağırdır. Zəif kompüterdə ayarlardan “Yüngül rejim” seç: RTX 5080-də sürəti iki dəfədən çox artırır. Rəsmi minimum tələb hələ yoxdur.</p></div>
+</div></section>
+
+<section class="band" id="install"><div class="in two">
+  <div><h2>Windows</h2><ol>
+    <li data-t="w1">Yüklədiyin Wildworks-Setup.exe faylını aç və qovluğu seç.</li>
+    <li data-t="w2">Windows xəbərdarlıq göstərsə, “Ətraflı məlumat”, sonra “Yenə də işə sal” seç. Fayl hələ imzalanmayıb.</li>
+    <li data-t="w3">Quraşdırıcı oyunu endirir və iş masasına qısayol qoyur.</li></ol></div>
+  <div><h2>Linux</h2><ol>
+    <li data-t="l1">Arxivi aç.</li>
+    <li><span data-t="l2">Qovluqda bu faylı işə sal:</span> <code>./Wildworks.sh</code></li>
+    <li data-t="l3">Oyun hər açılışda yeni versiyanı özü yoxlayır.</li></ol></div>
+</div></section>
+
+<section class="band dark"><div class="in">
+  <h2 data-t="keysH">İdarəetmə</h2><p class="sub" data-t="keysP">Düymələrin çoxunu ayarlarda dəyişmək olar.</p>
+  <ul class="keys" id="keys"></ul>
+  <p class="sub" style="margin-top:32px" data-t="f8">Xəta görsən, oyunda F8 bas və yaz. Hesabatla birlikdə oyunun versiyası, video kart, prosessor, ekran ölçüsü, FPS, oyundakı yerin və IP ünvanın bu sayta göndərilir.</p>
+</div></section>
 </main>
+<footer><div><span data-t="foot">Wildworks test versiyasıdır, hər şey dəyişə bilər.</span><span data-t="art">Bu səhifədəki şəkillər oyunun öz maşın modellərindən çəkilib, oyun ekranı deyil.</span></div></footer>
+
+<script>
+{
+// Game pictures: put the files in img/ and name them here, e.g. ['img/stream-1.webp']. Empty: the gallery stays hidden.
+const SHOTS=[];
+const T={
+az:{},
+en:{title:'Wildworks: a factory building game',nNew:'What’s new',nPc:'PC needed',nHow:'Installing',pitch:'You arrive in a valley with empty hands. From one stone and one rope you build a factory, and heal a planet.',win:'Download for Windows',lin:'Download for Linux',test:'Free test version',
+erasH:'Nine eras, one valley',erasP:'Finish the goals of an era and the machines and recipes of the next one open up.',newsP:'The game finds a new version by itself when it starts. Only the files that changed are downloaded.',newIn:'New in {v}',
+pcH:'What PC you need',pcWin:'Windows 10 or 11, a graphics card with DirectX 12',pcLin:'A graphics card with Vulkan',disk:'Disk space',langs:'Languages',langsV:'English, Azerbaijani and Turkish',fpsH:'Speed we measured',fps1:'RTX 5080, 2560×1440, full quality',fps1v:'about 90 FPS',fps2:'RTX 3050 laptop, 1920×1080, version 0.4.0',
+fpsN:'The game is still heavy. On a weak PC choose “Light mode” in the settings: on the RTX 5080 it more than doubles the speed. There is no official minimum yet.',
+w1:'Open the Wildworks-Setup.exe you downloaded and choose a folder.',w2:'If Windows shows a warning, choose “More info”, then “Run anyway”. The file is not signed yet.',w3:'The installer downloads the game and puts a shortcut on your desktop.',l1:'Unpack the archive.',l2:'In the folder, run this file:',l3:'The game checks for a new version each time it starts.',
+keysH:'Controls',keysP:'Most keys can be changed in the settings.',f8:'If you find a bug, press F8 in the game and describe it. The game version, graphics card, processor, screen size, FPS, your place in the game and your IP address are sent to this site with the report.',
+foot:'Wildworks is a test version and anything may change.',art:'The pictures on this page are made from the game’s own machine models. They are not screenshots.'},
+tr:{title:'Wildworks: fabrika kurma oyunu',nNew:'Yenilikler',nPc:'Sistem gereksinimi',nHow:'Kurulum',pitch:'Vadiye boş ellerle geliyorsun. Bir taş ve bir iple başlayıp fabrika kuruyor, gezegeni iyileştiriyorsun.',win:'Windows için indir',lin:'Linux için indir',test:'Ücretsiz test sürümü',
+erasH:'Dokuz çağ, bir vadi',erasP:'Bir çağın görevlerini bitirince sonraki çağın makineleri ve tarifleri açılır.',newsP:'Oyun açılırken yeni sürümü kendisi bulur. Yalnızca değişen dosyalar indirilir.',newIn:'{v} sürümündeki yenilikler',
+pcH:'Hangi bilgisayar gerekli',pcWin:'Windows 10 veya 11, DirectX 12 destekleyen ekran kartı',pcLin:'Vulkan destekleyen ekran kartı',disk:'Disk alanı',langs:'Diller',langsV:'İngilizce, Azerbaycanca ve Türkçe',fpsH:'Ölçtüğümüz hız',fps1:'RTX 5080, 2560×1440, tam kalite',fps1v:'90 FPS’e yakın',fps2:'RTX 3050 dizüstü, 1920×1080, 0.4.0 sürümü',
+fpsN:'Oyun hâlâ ağır. Zayıf bilgisayarda ayarlardan “Hafif mod” seç: RTX 5080’de hızı iki kattan fazla artırıyor. Resmî minimum gereksinim henüz yok.',
+w1:'İndirdiğin Wildworks-Setup.exe dosyasını aç ve klasörü seç.',w2:'Windows uyarı gösterirse “Ek bilgi”, sonra “Yine de çalıştır” seç. Dosya henüz imzalı değil.',w3:'Kurulum oyunu indirir ve masaüstüne kısayol koyar.',l1:'Arşivi aç.',l2:'Klasörde bu dosyayı çalıştır:',l3:'Oyun her açılışta yeni sürümü kendisi denetler.',
+keysH:'Kontroller',keysP:'Tuşların çoğu ayarlardan değiştirilebilir.',f8:'Hata görürsen oyunda F8’e bas ve yaz. Raporla birlikte oyunun sürümü, ekran kartı, işlemci, ekran boyutu, FPS, oyundaki yerin ve IP adresin bu siteye gönderilir.',
+foot:'Wildworks bir test sürümüdür, her şey değişebilir.',art:'Bu sayfadaki resimler oyunun kendi makine modellerinden yapıldı, oyun ekranı değildir.'}};
+document.querySelectorAll('[data-t]').forEach(e=>T.az[e.dataset.t]=e.textContent);
+Object.assign(T.az,{title:document.title,nNew:'Yeniliklər',newIn:'{v} versiyasında yeni'});
+const L=['az','en','tr'];
+// picture, then [name, line] in az, en, tr. Names are the game's own (GenesisEra.cpp).
+const ERAS=[
+['Wood',['Mezolit','İp, balta, tonqal'],['Mesolithic','Rope, an axe, a campfire'],['Mezolitik','İp, balta, kamp ateşi']],
+['Kiln',['Neolit','Ev, çarpayı, soba'],['Neolithic','A house, a bed, a kiln'],['Neolitik','Ev, yatak, ocak']],
+['Windmill',['Mis','İlk külək generatoru və mədən'],['Copper','The first turbine and miner'],['Bakır','İlk türbin ve maden']],
+['Smelter',['Dəmir','Əritmə sobası və pres'],['Iron','Smelter and press'],['Demir','Dökümcü ve pres']],
+['CoalGen',['Sənaye','Kömür, su və boru'],['Industrial','Coal, water and pipes'],['Sanayi','Kömür, su ve boru']],
+['Assembler',['Elektrik','Yığım maşını, batareya, mühərrik'],['Electric','Assembler, battery, motors'],['Elektrik','Montaj makinesi, batarya, motor']],
+['OilRig',['Neft','Yanacaq və plastik'],['Oil','Fuel and plastic'],['Petrol','Yakıt ve plastik']],
+['Computer',['Kompüter','Silisium və mikrosxem'],['Computer','Silicon and circuits'],['Bilgisayar','Silisyum ve mikroçip']],
+['Server',['Süni intellekt','GENESIS oyanır'],['Artificial intelligence','GENESIS wakes'],['Yapay zekâ','GENESIS uyanır']]];
+// The page shows the newest entry that is not newer than the Windows version on the site: write a release's list here
+// before it goes out, and it appears by itself when the release does.
+const NEWS=[
+['0.6.0',
+ ['Geniş vadi','520 metr, dörd fərqli meşə, nəhəng küknarlar'],['A wide valley','520 metres, four different woods, giant firs'],['Geniş vadi','520 metre, dört farklı orman, dev ladinler'],
+ ['Ağac kəsməyin yeni yolu','İz baltanın dəydiyi yerdə qalır, ağac ən dərin kəsiyə tərəf yıxılır'],['Felling works anew','The cut stays where the axe lands, the tree falls towards the deepest one'],['Yeni ağaç kesimi','İz baltanın değdiği yerde kalır, ağaç en derin kesiğe doğru devrilir'],
+ ['Ov və yemək','Tələ, giləmeyvə, tonqalda ət. İndi aclıq da var'],['Hunting and food','Traps, berries, meat on the fire. Hunger is here too'],['Av ve yemek','Tuzak, yemiş, ateşte et. Artık açlık da var'],
+ ['Səkkiz kəşf yeri','Hər birində bir səs yazısı səni gözləyir'],['Eight places to find','A voice note waits in each'],['Sekiz keşif yeri','Her birinde bir ses kaydı seni bekliyor'],
+ ['Çeşidləyici və yük dronları','Əşyaları ayırır və havadan daşıyır'],['Sorters and cargo drones','They sort your items and fly them over'],['Ayırıcı ve yük dronları','Eşyaları ayırır ve havadan taşır'],
+ ['Həqiqi axan borular','Çən və təzyiq nasosu ilə'],['Pipes that really flow','With tanks and a booster pump'],['Gerçekten akan borular','Tank ve basınç pompasıyla'],
+ ['Fabrikin surəti','Z ilə bir hissəni köçür, başqa yerdə qur'],['Copy your factory','Take a part with Z and build it elsewhere'],['Fabrikanı kopyala','Z ile bir bölümü al, başka yerde kur'],
+ ['İki sonluq','Seçim sənindir. Sonra termonüvə enerjisi gəlir'],['Two endings','The choice is yours. Fusion power comes after'],['İki son','Seçim senin. Sonra füzyon enerjisi geliyor']],
+['0.4.2',
+ ['Üç növ konveyer','Dəqiqədə 120, 240 və 480 əşya'],['Three kinds of belt','120, 240 and 480 items a minute'],['Üç tür bant','Dakikada 120, 240 ve 480 eşya'],
+ ['Maşınların üç səviyyəsi','Köhnə maşını sökmədən gücləndir'],['Three marks of machine','Improve one without taking it down'],['Makinelerin üç seviyesi','Eski makineyi sökmeden güçlendir'],
+ ['Fabrik pəncərəsi','P ilə istehsalı bir yerdə gör'],['Factory window','See all your production with P'],['Fabrika penceresi','P ile üretimi tek yerde gör'],
+ ['Radio mesajları','Hər dövrdə stansiyanın mühəndisi danışır'],['Radio messages','The station’s engineer speaks in every era'],['Radyo mesajları','Her çağda istasyonun mühendisi konuşur'],
+ ['Dəyişən külək','Generatorların gücü küləklə artıb azalır'],['Changing wind','Turbines give more or less with it'],['Değişen rüzgâr','Türbinlerin gücü rüzgârla artıp azalır'],
+ ['Sonluqdan sonra sifarişlər','Hər sifariş bütün maşınları sürətləndirir'],['Orders after the end','Each one makes every machine faster'],['Sondan sonra siparişler','Her sipariş bütün makineleri hızlandırır']]];
+const KEYS=[['W A S D','Hərəkət','Move','Hareket'],['Shift','Qaçış','Run','Koş'],['Space','Tullanma','Jump','Zıpla'],['Ctrl','Əyilmə','Crouch','Eğil'],['LMB','Alətlə vur (sol düymə)','Use the tool (left button)','Aleti kullan (sol tuş)'],['E','Götür, işlət','Take, use','Al, kullan'],['Q','Aləti dəyiş','Change tool','Alet değiştir'],['Tab','Çanta və hazırlama','Pack and crafting','Çanta ve üretim'],['B','Tikinti','Build','Yapı'],['R','Tikilini döndər','Turn what you build','Yapıyı döndür'],['X','Sök','Take down','Sök'],['C','Yataqların yeri','Where the beds are','Yatakların yeri'],['P','Fabrik pəncərəsi','Factory window','Fabrika penceresi'],['H','Ye','Eat','Ye','0.6.0'],['Z','Fabrikin surəti','Copy part of the factory','Fabrikayı kopyala','0.6.0'],['F5','Yadda saxla','Save','Kaydet'],['F8','Xəta bildir','Report a bug','Hata bildir']];
+
+const $=i=>document.getElementById(i),el=(n,t)=>{const e=document.createElement(n);if(t)e.textContent=t;return e};
+const cmp=(a,b)=>{const x=a.split('.'),y=b.split('.');for(let i=0;i<3;i++){const d=(+x[i]||0)-(+y[i]||0);if(d)return d}return 0};
+const live={windows:null,linux:null};
+let lang='az';
+const gb=n=>{const s=(n/2**30).toFixed(1);return (lang==='en'?s:s.replace('.',','))+' GB'};
+function draw(){
+  const t=T[lang],i=L.indexOf(lang),W=live.windows,X=live.linux;
+  document.documentElement.lang=lang;document.title=t.title;
+  document.querySelectorAll('[data-t]').forEach(e=>e.textContent=t[e.dataset.t]);
+  document.querySelectorAll('[data-l]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.l===lang));
+  for(const [id,v] of [['vWin',W],['vLin',X]])if(v)$(id).textContent=v.version+(v.bytes?' · '+gb(v.bytes):'');
+  $('disk').hidden=!(W&&W.bytes);if(W&&W.bytes)$('diskV').textContent=gb(W.bytes)+' (Windows)';
+  $('eras').replaceChildren(...ERAS.map(e=>{const li=el('li'),im=el('img');im.src='img/'+e[0]+'-1.webp';im.alt='';im.width=im.height=360;im.loading='lazy';li.append(im,el('i'),el('h3',e[1+i][0]),el('p',e[1+i][1]));return li}));
+  const n=W&&NEWS.find(n=>cmp(n[0],W.version)<=0)||NEWS[NEWS.length-1];
+  $('newsH').textContent=t.newIn.replace('{v}',n[0]);
+  $('news').replaceChildren(...n.slice(1).filter((_,k)=>k%3===i).map(([a,b])=>{const li=el('li');li.append(el('b',a),el('span',b));return li}));
+  $('keys').replaceChildren(...KEYS.filter(k=>!k[4]||W&&cmp(W.version,k[4])>=0).map(k=>{const li=el('li');li.append(el('kbd',k[0]),el('span',k[1+i]));return li}));
+}
+function say(l,keep){lang=L.includes(l)?l:'az';if(keep)try{localStorage.setItem('ww-lang',lang)}catch{}draw()}
+document.querySelectorAll('[data-l]').forEach(b=>b.addEventListener('click',()=>say(b.dataset.l,true)));
+
+// Version and size come from what is published, so a release needs no edit here. info.json (0.7.0 on) says both;
+// without it the version is the manifest's first line and the size is asked from the server.
+const head=async u=>{const r=await fetch(u,{method:'HEAD'});return r.ok&&+r.headers.get('content-length')||0};
+async function look(p){
+  const base='builds/'+p+'/',r=await fetch(base+'manifest.txt',{cache:'no-cache'});if(!r.ok)return;
+  const lines=(await r.text()).trim().split('\n'),version=(lines[0].match(/^version (\d[\w.-]*)$/)||[])[1];if(!version)return;
+  live[p]={version,bytes:0};draw();
+  if(p==='linux')live[p].bytes=await head('downloads/Wildworks-Linux.tar.gz');   // what the button gives is the archive
+  else{
+    const key='ww-size-'+version;let n=0;
+    try{const i=await fetch(base+'info.json',{cache:'no-cache'});if(i.ok){const j=await i.json();if(j.version===version)n=+j.bytes||0}}catch{}
+    if(!n)try{n=+localStorage.getItem(key)||0}catch{}
+    if(!n){const todo=lines.slice(1).map(l=>l.split(' ')[0]),got=[];await Promise.all(Array.from({length:6},async()=>{while(todo.length)got.push(await head(base+'objects/'+todo.pop()))}));
+      if(got.every(Boolean)){n=got.reduce((a,b)=>a+b,0);try{localStorage.setItem(key,n)}catch{}}}
+    live[p].bytes=n}
+  draw()}
+if(SHOTS.length){$('shots').hidden=false;$('shots').append(...SHOTS.map(s=>{const i=el('img');i.src=s;i.alt='';i.loading='lazy';return i}))}
+let first='az';try{first=localStorage.getItem('ww-lang')||(/^tr/i.test(navigator.language)?'tr':'az')}catch{}
+say(first);for(const p of['windows','linux'])look(p).catch(()=>{});
+}
+</script>
 </html>

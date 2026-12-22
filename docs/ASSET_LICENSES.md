@@ -175,3 +175,7 @@ touches or was asked to touch. This file states facts found; it is not legal adv
 ## 0.4.2 sound
 - `Art/genesis/machine/*.flac` (twelve machine loops, three pieces of music): synthesised by `Tools/machine_audio.py`. Nothing recorded or licensed from anyone. The old `Music.wav` is no longer imported.
 - `Art/genesis/tale/*.flac`, `Art/genesis/StationAZ.flac`: our own text (`Tools/tales.json`, `Tools/station_voice.py`). English: Kokoro v1.0 (Apache 2.0). Turkish and Azerbaijani: Piper `tr_TR-fahrettin-medium` (CC0 recordings).
+
+## Web page (Tools/site)
+- `img/hero-*`, `img/og-*` and the nine era pictures: rendered from our own machine models (`Art/blender/factory.py`), with trees, grass and ground made by script. No Electric Dreams/Megascans, no character, not game screenshots.
+- `fonts/roboto-*.woff2`: Roboto (SIL Open Font License 1.1, `fonts/OFL.txt`), from `@fontsource-variable/roboto` 5.3.1.

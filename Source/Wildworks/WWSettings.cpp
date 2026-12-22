@@ -111,14 +111,6 @@ void UWWUserSettings::Startup()
 		ApplyNonResolutionSettings();
 		SaveSettings();
 	}
-	if (DefaultsVersion < 2)
-	{
-		// Start in the computer's own language when the game speaks it.
-		const FString Locale = FPlatformMisc::GetDefaultLocale().Left(2).ToLower();
-		Language = Locale == TEXT("az") ? 1 : Locale == TEXT("tr") ? 2 : 0;
-		DefaultsVersion = 2;
-		SaveSettings();
-	}
 	if (DefaultsVersion < 4)
 	{
 		// Once, for everyone: measure this computer and pick settings it can run (Epic on a 6 GB laptop card gave 3 FPS).
@@ -126,6 +118,13 @@ void UWWUserSettings::Startup()
 		DefaultsVersion = 4;
 		AutoPreset(this);
 		ApplyNonResolutionSettings();
+		SaveSettings();
+	}
+	if (DefaultsVersion < 5)
+	{
+		// The game speaks English until the player picks another language, whatever the computer's own is. Once, for everyone.
+		DefaultsVersion = 5;
+		Language = 0;
 		SaveSettings();
 	}
 	FParse::Value(FCommandLine::Get(), TEXT("wwlang="), Language); // dev: force a language for one run
@@ -153,6 +152,75 @@ static int32 PresetLevel(const UGameUserSettings* S)
 		S->GetTextureQuality(), S->GetVisualEffectQuality(), S->GetPostProcessingQuality(), S->GetFoliageQuality(), S->GetShadingQuality() };
 	for (int32 V : L) if (V != L[0]) return -1;
 	return FMath::Clamp(L[0], 0, 4);
+}
+
+const TArray<FWWKey>& WWKeys()
+{
+	static const TArray<FWWKey> Keys = {
+		{ "Forward", TEXT("Walk forward"), EKeys::W }, { "Back", TEXT("Walk back"), EKeys::S }, { "Left", TEXT("Walk left"), EKeys::A }, { "Right", TEXT("Walk right"), EKeys::D },
+		{ "Jump", TEXT("Jump"), EKeys::SpaceBar }, { "Run", TEXT("Run"), EKeys::LeftShift }, { "Crouch", TEXT("Crouch and slide"), EKeys::LeftControl },
+		{ "Strike", TEXT("Use the tool"), EKeys::LeftMouseButton }, { "Take", TEXT("Take and use"), EKeys::E }, { "Tool", TEXT("Change tool"), EKeys::Q }, { "Lamp", TEXT("Lantern"), EKeys::L },
+		{ "Pack", TEXT("Pack and crafting"), EKeys::Tab }, { "Build", TEXT("Build menu"), EKeys::B }, { "Turn", TEXT("Turn what you build"), EKeys::R }, { "Undo", TEXT("Take down"), EKeys::X },
+		{ "Drop", TEXT("Drop"), EKeys::G }, { "Suit", TEXT("Suit"), EKeys::V }, { "Pocket", TEXT("Next pocket"), EKeys::F }, { "Page", TEXT("Next page and compass"), EKeys::C },
+		{ "Save", TEXT("Save the game"), EKeys::F5 }, { "Rate", TEXT("Show FPS"), EKeys::F6 }, { "Report", TEXT("Report a bug"), EKeys::F8 } };
+	return Keys;
+}
+FName WWKeyWait;
+FKey WWKey(FName Id)
+{
+	for (const FString& Line : UWWUserSettings::Get()->KeyBinds)
+		if (FString Name, Key; Line.Split(TEXT("="), &Name, &Key) && Id == *Name)
+			if (const FKey Mine(*Key); Mine.IsValid()) return Mine;
+	const FWWKey* Row = WWKeys().FindByPredicate([Id](const FWWKey& K) { return K.Id == Id; });
+	return Row ? Row->Default : EKeys::Invalid;
+}
+FString WWKeyName(const FKey& Key)
+{
+	static const TMap<FKey, const TCHAR*> Short = {
+		{ EKeys::LeftMouseButton, TEXT("LMB") }, { EKeys::RightMouseButton, TEXT("RMB") }, { EKeys::MiddleMouseButton, TEXT("MMB") }, { EKeys::ThumbMouseButton, TEXT("M4") }, { EKeys::ThumbMouseButton2, TEXT("M5") },
+		{ EKeys::LeftControl, TEXT("Ctrl") }, { EKeys::RightControl, TEXT("R Ctrl") }, { EKeys::LeftShift, TEXT("Shift") }, { EKeys::RightShift, TEXT("R Shift") }, { EKeys::LeftAlt, TEXT("Alt") }, { EKeys::RightAlt, TEXT("R Alt") },
+		{ EKeys::SpaceBar, TEXT("Space") }, { EKeys::CapsLock, TEXT("Caps") } };
+	if (const TCHAR* const* Name = Short.Find(Key)) return *Name;
+	return Key.GetDisplayName(false).ToString();
+}
+bool WWBind(FName Id, const FKey& Key)
+{
+	// The menus themselves stand on these, so no action can take them.
+	static const FKey Kept[] = { EKeys::Escape, EKeys::F10, EKeys::Enter, EKeys::Up, EKeys::Down, EKeys::Left, EKeys::Right, EKeys::RightMouseButton, EKeys::MouseScrollUp, EKeys::MouseScrollDown,
+		EKeys::One, EKeys::Two, EKeys::Three, EKeys::Four, EKeys::Five, EKeys::Six, EKeys::Seven, EKeys::Eight };
+	if (!Key.IsValid() || Key.IsAnalog() || Key.IsGamepadKey() || Key.IsTouch() || Key == EKeys::AnyKey) return false;
+	for (const FKey& K : Kept) if (K == Key) return false;
+	TMap<FName, FKey> Now;
+	for (const FWWKey& K : WWKeys()) Now.Add(K.Id, WWKey(K.Id));
+	if (!Now.Contains(Id)) return false;
+	for (auto& [Other, Its] : Now) if (Other != Id && Its == Key) Its = Now[Id]; // the two change places, so nothing is ever left without a key
+	Now[Id] = Key;
+	UWWUserSettings* S = UWWUserSettings::Get();
+	S->KeyBinds.Reset();
+	for (const FWWKey& K : WWKeys()) if (Now[K.Id] != K.Default) S->KeyBinds.Add(K.Id.ToString() + TEXT("=") + Now[K.Id].ToString());
+	S->KeysChanged = true;
+	S->SaveSettings();
+	return true;
+}
+FString WWKeyed(const FString& Line)
+{
+	if (Line.Len() < 2 || UWWUserSettings::Get()->KeyBinds.IsEmpty()) return Line;
+	// A key stands apart in our lines: at an end or between wide gaps ("X   Take down"), or beside the word for holding it.
+	FString Out;
+	int32 I = 0;
+	while (I < Line.Len())
+	{
+		int32 End = I;
+		while (End < Line.Len() && !FChar::IsWhitespace(Line[End])) End++;
+		if (End == I) { Out += Line[I++]; continue; }
+		const FString Word = Line.Mid(I, End - I), Before = Line.Left(I), After = Line.Mid(End);
+		const bool bHeld = Before.EndsWith(TEXT("Hold ")) || After.TrimStart().StartsWith(TEXT("basılı"));
+		const bool bApart = (Before.IsEmpty() || Before.EndsWith(TEXT("  "))) && (After.IsEmpty() || After.StartsWith(TEXT("  ")));
+		const FWWKey* Row = bHeld || bApart ? WWKeys().FindByPredicate([&](const FWWKey& K) { return WWKeyName(K.Default) == Word; }) : nullptr;
+		Out += Row ? WWKeyName(WWKey(Row->Id)) : Word;
+		I = End;
+	}
+	return Out;
 }
 
 static int32 Wrap(int32 V, int32 N) { return ((V % N) + N) % N; }
@@ -278,6 +346,16 @@ const TArray<FWWSettingRow>& WWSettingRows()
 	Add(TEXT("Main menu"), [] { return WWT(TEXT("press right arrow")); },
 		[](int32 D) { if (D > 0 && GWorld) UGameplayStatics::OpenLevel(GWorld, FName(TEXT("/Game/Maps/AnimQA")), true, TEXT("game=/Script/Wildworks.WWGameMode")); });
 	Add(TEXT("Quit to desktop"), [] { return WWT(TEXT("press right arrow")); }, [](int32 D) { if (D > 0) FPlatformMisc::RequestExit(false); });
+	auto Keys = [&](const TCHAR* Title, int32 From, int32 To)
+	{
+		Head(Title);
+		for (int32 I = From; I < To; I++)
+			Add(WWKeys()[I].Label, [Id = WWKeys()[I].Id] { return WWKeyWait == Id ? WWT(TEXT("press a key")) : WWKeyName(WWKey(Id)); },
+				[Id = WWKeys()[I].Id](int32) { WWKeyWait = Id; });
+	};
+	Keys(TEXT("KEYS: MOVEMENT"), 0, 11);
+	Keys(TEXT("KEYS: WORK"), 11, WWKeys().Num());
+	Add(TEXT("Default keys"), [] { return WWT(TEXT("press right arrow")); }, [S, Saved](int32 D) { if (D > 0) { S()->KeyBinds.Reset(); S()->KeysChanged = true; Saved(); } });
 	// Ranges: the menu draws these as a bar that the mouse drags. Set applies at once; the menu saves when the drag ends.
 	auto Range = [](const TCHAR* L, TFunction<float()> G, TFunction<void(float)> P)
 	{

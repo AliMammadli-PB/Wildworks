@@ -120,6 +120,7 @@ public:
 	UPROPERTY() TArray<FGXLink> Links;
 	UPROPERTY() TArray<FVector> Cut;
 	UPROPERTY() TArray<float> CutAt; // when each of Cut was felled or mined out, in Time; it grows back from there
+	UPROPERTY() TArray<FVector> CutWhere; // where on each trunk the axe went in, in the tree's own space; empty in older saves
 	UPROPERTY() FVector Oil = FVector::ZeroVector; // where the oil seeps out, once found (GenesisCamp.cpp)
 	UPROPERTY() TArray<FWWStack> Core; // what the observatory has been given for the GENESIS core
 	UPROPERTY() int32 Era = 0; // 0 Mesolithic .. LastEra artificial intelligence

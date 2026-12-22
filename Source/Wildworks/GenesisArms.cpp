@@ -85,13 +85,58 @@ static void Mix(FGXPose& A,const FGXPose& To,float W,const TArray<bool>* Only=nu
 	}
 }
 
+// Closes four fingers round a handle: each joint bends about the handle's own line until its piece of the finger lies on
+// the wood, then the next one does. Measured, not drawn, so it holds for any body put here. The thumb keeps the clip's place.
+static void Wrap(const FGXBody& B,float Handle,FGXPose& To,FVector2D Centre)
+{
+	const float Clear=Handle+.85f; // half a gloved finger between bone and wood
+	for(int Side=0;Side<2;Side++)
+	{
+		const FVector2D Axis(Centre.X,Side?-Centre.Y:Centre.Y);
+		float Gap[4]={0,0,0,0};
+		for(int F=0;F<4&&F*3+2<B.Digits[Side].Num();F++)
+		{
+			const int* J=&B.Digits[Side][F*3];
+			FTransform Up=FTransform::Identity; // the finger's root in the frame of the handle
+			for(int I=B.Parent[J[0]];I>=0;I=B.Parent[I])
+			{
+				if(I==B.Arm[Side][2]){Up=Up*B.HandInGrip[Side];break;}
+				Up=Up*B.RestLocal[I];
+			}
+			for(int K=0;K<3;K++)
+			{
+				const FTransform Now=B.RestLocal[J[K]]*Up;
+				const FVector Bone=K<2?B.RestLocal[J[K+1]].GetTranslation():B.RestLocal[J[2]].GetTranslation()*.85;
+				static const int Most[]={95,110,85};
+				FQuat Best=Now.GetRotation();
+				for(int Bend=0;Bend<=Most[K];Bend++)
+				{
+					const FQuat Q=FQuat(FVector::UpVector,FMath::DegreesToRadians(Side?double(Bend):-double(Bend)))*Now.GetRotation();
+					const FVector2D From(Now.GetTranslation()),End(Now.GetTranslation()+Q.RotateVector(Bone));
+					const float Away=FVector2D::Distance(FMath::ClosestPointOnSegment2D(Axis,From,End),Axis);
+					if(Bend&&Away<Clear)break;
+					Best=Q;Gap[F]=Away-Clear;
+				}
+				const FTransform Set(Best,Now.GetTranslation(),Now.GetScale3D());
+				To[J[K]]=Set.GetRelativeTransform(Up);
+				Up=Set;
+			}
+		}
+		UE_LOG(LogTemp,Display,TEXT("WW body: %s hand round a %.1f cm handle, the fingertips %.2f %.2f %.2f %.2f cm off it"),Side?TEXT("left"):TEXT("right"),Handle,Gap[0],Gap[1],Gap[2],Gap[3]);
+	}
+}
+
 void UGenesisSession::MakeBody()
 {
 	if(FParse::Param(FCommandLine::Get(),TEXT("wwoldhands")))return;
-	// The owner's MetaHuman body and its techwear outfit (Content/Outfits, not in the repository; Tools/outfit_import.py
+	// The player's character (Tools/character_import.py; its licence keeps it out of the repository) brings its own clothes,
+	// gloves and hands. Without it, the owner's MetaHuman body and its techwear outfit (Content/Outfits, not in the repository; Tools/outfit_import.py
 	// makes the outfit's mesh). Without them, or with -wwmannequin, the library's own mannequin.
-	auto* Skin=FParse::Param(FCommandLine::Get(),TEXT("wwmannequin"))?nullptr:LoadObject<USkeletalMesh>(nullptr,TEXT("/Game/Outfits/techwearOutfit/techwearOutfit/Meshes/bodyShapeG_CombinedSkelMesh.bodyShapeG_CombinedSkelMesh"));
-	auto* Wear=Skin?LoadObject<USkeletalMesh>(nullptr,TEXT("/Game/Genesis/Outfit/Techwear.Techwear")):nullptr;
+	const bool Plain=FParse::Param(FCommandLine::Get(),TEXT("wwmannequin"));
+	auto* Skin=Plain?nullptr:LoadObject<USkeletalMesh>(nullptr,TEXT("/Game/Genesis/Character/Survivor.Survivor"),nullptr,LOAD_NoWarn|LOAD_Quiet);
+	bOwnHands=Skin!=nullptr;
+	if(!Skin&&!Plain)Skin=LoadObject<USkeletalMesh>(nullptr,TEXT("/Game/Outfits/techwearOutfit/techwearOutfit/Meshes/bodyShapeG_CombinedSkelMesh.bodyShapeG_CombinedSkelMesh"));
+	auto* Wear=Skin&&!bOwnHands?LoadObject<USkeletalMesh>(nullptr,TEXT("/Game/Genesis/Outfit/Techwear.Techwear")):nullptr;
 	const bool Own=!Skin; // the mannequin is the clips' own rig
 	if(!Skin)Skin=LoadObject<USkeletalMesh>(nullptr,TEXT("/Game/Genesis/Arms/UAL2/UAL2/SkeletalMeshes/UAL2.UAL2"));
 	if(!Skin)return;
@@ -236,6 +281,8 @@ void UGenesisSession::MakeBody()
 			B.WideGrip[I].SetRotation((Turn*B.Fist[I].GetRotation()).GetNormalized());
 		}
 	}
+	Wrap(B,1.5f,B.Fist,FVector2D(1.85,0));
+	Wrap(B,1.5f,B.WideGrip,FVector2D(1.65,.30));
 	Body=NewObject<UPoseableMeshComponent>(C);
 	Body->SetupAttachment(C->GetCapsuleComponent());
 	Body->SetSkinnedAssetAndUpdate(Skin);
@@ -249,7 +296,7 @@ void UGenesisSession::MakeBody()
 	Body->SetVisibility(false);
 	Body->RegisterComponent();
 	// The mannequin comes in training yellow and pink. It wears the work suit's dark hide instead, the joints a shade lighter.
-	if(auto* Hide=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Genesis/Hands/Materials/M_Glove.M_Glove")))
+	if(auto* Hide=bOwnHands?nullptr:LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Genesis/Hands/Materials/M_Glove.M_Glove")))
 		for(int I=0;I<Body->GetNumMaterials();I++)
 		{
 			auto* Suit=UMaterialInstanceDynamic::Create(Hide,C);
@@ -272,11 +319,51 @@ void UGenesisSession::MakeBody()
 		Suit->SetVisibility(false);
 		Suit->RegisterComponent();
 	}
+	// Two more of the same body, both whole: one nobody sees throws the player's shadow on the ground, the other stands in
+	// the suit window.
+	auto Copy=[&]
+	{
+		auto* K=NewObject<UPoseableMeshComponent>(C);
+		K->SetSkinnedAssetAndUpdate(Skin);
+		K->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		K->SetGenerateOverlapEvents(false);
+		for(int I=0;I<Body->GetNumMaterials();I++)K->SetMaterial(I,Body->GetMaterial(I));
+		return K;
+	};
+	Shade=Copy();
+	Shade->SetupAttachment(C->GetCapsuleComponent());
+	Shade->SetRelativeTransform(Body->GetRelativeTransform());
+	Shade->SetOwnerNoSee(true);
+	Shade->SetCastShadow(true);
+	Shade->bCastHiddenShadow=true;
+	Shade->SetFirstPersonPrimitiveType(EFirstPersonPrimitiveType::WorldSpaceRepresentation);
+	Shade->RegisterComponent();
+	if(bOwnHands)
+	{
+		Figure=Copy();
+		Figure->SetupAttachment(C->Camera);
+		Figure->SetOnlyOwnerSee(true);
+		Figure->SetCastShadow(false);
+		Figure->SetFirstPersonPrimitiveType(EFirstPersonPrimitiveType::FirstPerson);
+		Figure->SetVisibility(false);
+		Figure->RegisterComponent();
+	}
 	B.Pose=B.RestLocal;
 	int Bound=0;
 	for(int I=0;I<N;I++)Bound+=B.Clips["Idle_Loop"].From[I]>=0;
 	const FVector HandR=B.RestCS[B.Arm[0][2]].GetLocation(),HandL=B.RestCS[B.Arm[1][2]].GetLocation();
 	UE_LOG(LogTemp,Display,TEXT("WW body: ready, %s%s, %d bones (%d driven), %d clips, hips x%.2f, lift %.1f, T pose hands %s | %s"),*Skin->GetName(),Wear?TEXT(" + outfit"):TEXT(""),N,Bound,B.Clips.Num(),B.Tall,Lift,*HandR.ToCompactString(),*HandL.ToCompactString());
+}
+
+// The suit window: the character at ease, as tall as the window, turned by the mouse.
+void UGenesisSession::PoseFigure(const FQuat& Turn)
+{
+	auto& B=*Rig;
+	const FGXClip& K=B.Clips["Idle_Loop"];
+	Sample(B,K,FMath::Fmod(S->Time,K.Length),B.Next);
+	for(int I=0;I<B.Next.Num()&&I<Figure->BoneSpaceTransforms.Num();I++)Figure->BoneSpaceTransforms[I]=B.Next[I];
+	Figure->MarkRefreshTransformDirty();
+	Figure->SetRelativeTransform(FTransform(Turn,FVector(65,-18,-30),FVector(.35)));
 }
 
 void UGenesisSession::PoseBody(float Dt,const FTransform* Grip,const bool* Shown,bool Seen)
@@ -305,7 +392,7 @@ void UGenesisSession::PoseBody(float Dt,const FTransform* Grip,const bool* Shown
 		if(auto* K=Clip(Name)){Sample(B,*K,Time,B.Next);Mix(P,B.Next,Weight,Top?&B.Upper:nullptr);}
 	};
 	auto Ease=[&](float& Now,bool On,float Rate){Now=FMath::FInterpTo(Now,On?1.f:0.f,Dt,Rate);return Now;};
-	// Ducked (C held at a walk or standing).
+	// Ducked (crouch held at a walk or standing).
 	if(Ease(B.Duck,C->bDuck,9)>0)
 		{
 		const FName Name=V>40?"Crouch_Fwd_Loop":"Crouch_Idle_Loop";
@@ -414,6 +501,12 @@ void UGenesisSession::PoseBody(float Dt,const FTransform* Grip,const bool* Shown
 		Sunk=FVector(FMath::Clamp(Off.Y*1.25,0.,60.),0,FMath::Clamp(-Off.Z,0.,80.)); // a little ahead of the neck: the collar stays behind the eyes
 	}
 	C->BodyDrop=FMath::VInterpTo(C->BodyDrop,Sunk,Dt,14);
+	if(Shade)
+	{
+		for(int I=0;I<P.Num()&&I<Shade->BoneSpaceTransforms.Num();I++)Shade->BoneSpaceTransforms[I]=P[I];
+		for(int Side=0;Side<2;Side++)Shade->BoneSpaceTransforms[B.Arm[Side][0]].SetScale3D(FVector(1)); // an arm out of view still has a shadow
+		Shade->MarkRefreshTransformDirty();
+	}
 	if(B.Neck>=0)P[B.Neck].SetScale3D(FVector(.001)); // the camera is the head
 	for(int I=0;I<P.Num()&&I<Body->BoneSpaceTransforms.Num();I++)Body->BoneSpaceTransforms[I]=P[I];
 	Body->MarkRefreshTransformDirty();

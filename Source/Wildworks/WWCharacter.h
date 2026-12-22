@@ -130,6 +130,9 @@ private:
 	UPROPERTY() TObjectPtr<UInputAction> ToolAction;
 	UPROPERTY() TObjectPtr<UInputAction> SprintAction;
 	UPROPERTY() TArray<TObjectPtr<UInputAction>> OptionActions; // also holds the menu actions
+	TArray<TPair<FKey, UInputAction*>> FixedKeys; // kept alive by OptionActions
+	TArray<TPair<FName, UInputAction*>> OwnKeys;  // by WWKeys' names
+	void ApplyKeys();
 	/** Shows where the machine being placed will stand. */
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> Ghost;
 	UPROPERTY() TObjectPtr<UStaticMesh> AxeMesh;
@@ -168,6 +171,6 @@ private:
 	float Dip = 0.f;        // camera drop after landing, cm, springs back to 0
 	FVector BodyDrop = FVector::ZeroVector; // how far the body's own neck has gone forward (X) and down (Z) in a landing: the eyes go with it
 	float Crouch = 0.f;     // camera drop while sliding or ducked, cm
-	bool bDuck = false;     // C held at a walk: ducked
+	bool bDuck = false;     // crouch held at a walk
 	FVector2D Sway = FVector2D::ZeroVector; // tool lag behind the mouse
 };

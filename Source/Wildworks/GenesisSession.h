@@ -51,7 +51,11 @@ public:
 	UPROPERTY() TObjectPtr<class UPoseableMeshComponent> Body; // your own body: the ready-made mannequin (GenesisArms.cpp)
 	UPROPERTY() TArray<TObjectPtr<class UAnimSequence>> BodyClips;
 	TSharedPtr<struct FGXBody> Rig;
+	UPROPERTY() TObjectPtr<class UPoseableMeshComponent> Shade;  // the same body, unseen: the player's shadow on the ground
+	UPROPERTY() TObjectPtr<class UPoseableMeshComponent> Figure; // and whole, in the suit window; only the supplied character
+	bool bOwnHands=false; // the supplied character: its own gloved hands hold the tools
 	void MakeBody();
+	void PoseFigure(const FQuat& Turn);
 	void PoseBody(float Dt,const FTransform* Grip,const bool* Shown,bool Seen);
 	float HealthTrail=-1,HealthLast=-1,HealthFlash=0;
  float Curl[2]={0,0}; // how closed each hand is, 0 open to 1 round a tool
@@ -150,7 +154,7 @@ public:
 	void Furnish(const FGXUnit& U,FGXVisual& V); // the light, flame and sound of a campfire or a lamp
 	void CampTick(float Dt);
 	void GrowBack();
-	void Fell(FVector At); // remembers that what stood there is gone, and since when
+	void Fell(FVector At,FVector Where=FVector::ZeroVector); // remembers that what stood there is gone, and since when
 	float GrowClock=0;
 	float ShadeClock=0;
 	void Shades();

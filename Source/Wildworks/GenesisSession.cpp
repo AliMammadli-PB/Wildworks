@@ -220,11 +220,11 @@ void UGenesisSession::Begin(AWWCharacter* Owner)
 	}
 	if (TestWeather) Weather=2;
 	bPointer=!IsModal(); // the first Tick then sets the mouse mode: the viewport keeps the last map's "look only while a button is held"
-	for (FName Sound:{FName("Wind"),FName("Rain"),FName("Breath"),FName("Birds"),FName("Leaves"),FName("Night"),FName("Music"),FName("Fire"),FName("StationAZ")})
+	for (FName Sound:{FName("Wind"),FName("Rain"),FName("Breath"),FName("Birds"),FName("Leaves"),FName("Night"),FName("Music"),FName("Fire"),FName("StationEN"),FName("StationAZ"),FName("StationTR")})
 	{
 		FString Path=TEXT("/Game/Genesis/")+Sound.ToString()+TEXT(".")+Sound.ToString();
 		auto* Wave=LoadObject<USoundWave>(nullptr,*Path);
-		if (Wave) {Wave->bLooping=Sound!="StationAZ";Sounds.Add(Sound,Wave);}
+		if (Wave) {Wave->bLooping=!Sound.ToString().StartsWith(TEXT("Station"));Sounds.Add(Sound,Wave);}
 	}
 	auto Loop=[&](FName Sound){return UGameplayStatics::SpawnSound2D(C,Sounds.FindRef(Sound),.01f,1,0,nullptr,false,false);};
 	WindLoop=Loop("Wind"); RainLoop=Loop("Rain"); BreathLoop=Loop("Breath"); BirdLoop=Loop("Birds"); LeafLoop=Loop("Leaves"); NightLoop=Loop("Night"); MusicLoop=Loop("Music");
@@ -510,10 +510,10 @@ void UGenesisSession::Populate()
 				}
 			}
 		}
-		if (S->Cut.ContainsByPredicate([&](FVector P){return P.Equals(A->GetActorLocation(),1);}))
+		if (const int32 I=S->Cut.IndexOfByPredicate([&](FVector P){return P.Equals(A->GetActorLocation(),1);});I>=0)
 		{
-			A->StayFelled();
-			A->SetActorEnableCollision(false);
+			A->StayFelled(S->CutWhere.IsValidIndex(I)?S->CutWhere[I]:FVector::ZeroVector);
+			if(!A->OwnStump())A->SetActorEnableCollision(false);
 		}
 	}
 	FVector At(0,0,-2000000);

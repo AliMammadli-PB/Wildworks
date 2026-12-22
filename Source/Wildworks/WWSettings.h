@@ -28,6 +28,9 @@ public:
 	void Adapt(float FPS);
 	/** 0 English, 1 Azerbaijani, 2 Turkish. */
 	UPROPERTY(config) int32 Language = 0;
+	/** Keys the player moved, as "Crouch=LeftControl"; an action that is not listed is on its default key. */
+	UPROPERTY(config) TArray<FString> KeyBinds;
+	bool KeysChanged = false; // the character maps its keys again
 	/** 0 until the first-run defaults have been written. */
 	UPROPERTY(config) int32 DefaultsVersion = 0;
 
@@ -35,6 +38,25 @@ public:
 	/** Call once when the local player starts: writes first-run defaults, applies volume. */
 	void Startup();
 };
+
+/** Something the player does with a key. The settings menu lists these; the character maps them (AWWCharacter::ApplyKeys). */
+struct FWWKey
+{
+	FName Id;
+	const TCHAR* Label;
+	FKey Default;
+};
+const TArray<FWWKey>& WWKeys();
+/** The key an action is on now. */
+FKey WWKey(FName Id);
+/** What a key is called on screen: "Ctrl", "LMB", "E". */
+FString WWKeyName(const FKey& Key);
+/** Puts an action on a key and saves; the action that had that key takes this one's old key. False for a key the menus need. */
+bool WWBind(FName Id, const FKey& Key);
+/** A line of screen text written with the default keys ("E   Equip"), with the player's own keys in their place. */
+FString WWKeyed(const FString& Line);
+/** The action whose row in the menu is waiting for a key, or none. */
+extern FName WWKeyWait;
 
 /** One line of the settings menu. A row without Change is a section heading. */
 struct FWWSettingRow

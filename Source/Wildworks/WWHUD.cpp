@@ -25,7 +25,7 @@ void AWWHUD::Text(const FString& S, float X, float Y, FLinearColor Color, float 
 	// Rasterize each glyph at the viewport's native resolution.
  const float Points=FMath::Max(9.f,FMath::RoundToFloat(Size*K*14.f));
  const FSlateFontInfo Face(GEngine->GetLargeFont(),Points,Size>=1.04f?"Bold":"Regular");
- FCanvasTextItem Item(FVector2D(FMath::RoundToFloat(X*K),FMath::RoundToFloat(Y*K)),FText::FromString(S),Face,Color);
+ FCanvasTextItem Item(FVector2D(FMath::RoundToFloat(X*K),FMath::RoundToFloat(Y*K)),FText::FromString(WWKeyed(S)),Face,Color);
  Canvas->DrawItem(Item);
 }
 

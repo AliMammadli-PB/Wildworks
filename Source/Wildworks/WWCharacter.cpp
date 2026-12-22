@@ -400,7 +400,7 @@ void AWWCharacter::Tick(float Dt)
 	Camera->SetFieldOfView(FMath::FInterpTo(Camera->FieldOfView, Set->FieldOfView + (Slide > 0.f ? 14.f : Speed > WalkSpeed + 50.f ? 7.f : 0.f), Dt, Slide > 0.f ? 10.f : 6.f)); // a slide opens the view wide: speed
 
 	Sway = FMath::Vector2DInterpTo(Sway, FVector2D::ZeroVector, Dt, 7.f);
-	// Shift and C are read straight from the keyboard: on a borrowed map another input mapping can swallow the key
+	// Run and crouch are read straight from the keyboard: on a borrowed map another input mapping can swallow the key
 	// before the sprint action sees it.
 	// The OWUI pack draws the pause and settings menu. bMenu going true opens it; after that the pack owns the menu
 	// (its own Esc, back and resume) and bMenu just follows whether one of its screens is up.
@@ -430,13 +430,14 @@ void AWWCharacter::Tick(float Dt)
 	static const bool bDevKeys = FParse::Param(FCommandLine::Get(), TEXT("wwwalk"));
 	if (auto* PC = Cast<APlayerController>(Controller); PC && !bDevKeys)
 	{
-		const bool bShift = PC->IsInputKeyDown(EKeys::LeftShift) || PC->IsInputKeyDown(EKeys::RightShift);
+		const FKey Low = WWKey("Crouch");
+		const bool bShift = PC->IsInputKeyDown(WWKey("Run"));
 		if (bShift != bSprint) Sprint(bShift);
-		// C while running slides. C held through a jump slides on from the landing, with or without Shift.
+		// Crouch while running slides. Held through a jump slides on from the landing, with or without Shift.
 		const bool bLanded = OnGround > 0.f && OnGround < 0.15f;
-		if (((bSprint && PC->WasInputKeyJustPressed(EKeys::C)) || (bLanded && PC->IsInputKeyDown(EKeys::C))) && !bMenu && !bPack && !bBuild && !(Genesis && Genesis->IsModal())) StartSlide();
-		// C held at a walk or standing still ducks: half speed, eyes lower. (Running, C slides.)
-		const bool bDown = PC->IsInputKeyDown(EKeys::C) && Slide <= 0.f && !bSprint && M->IsMovingOnGround() && !bMenu && !bPack && !bBuild && !(Genesis && Genesis->IsModal());
+		if (((bSprint && PC->WasInputKeyJustPressed(Low)) || (bLanded && PC->IsInputKeyDown(Low))) && !bMenu && !bPack && !bBuild && !(Genesis && Genesis->IsModal())) StartSlide();
+		// Held at a walk or standing still it ducks: half speed, eyes lower.
+		const bool bDown = PC->IsInputKeyDown(Low) && Slide <= 0.f && !bSprint && M->IsMovingOnGround() && !bMenu && !bPack && !bBuild && !(Genesis && Genesis->IsModal());
 		if (bDown != bDuck) { bDuck = bDown; ApplySpeed(); }
 	}
 	if (Genesis) { Genesis->Tick(Dt); return; }
@@ -511,69 +512,63 @@ void AWWCharacter::SetupPlayerInputComponent(UInputComponent* Input)
 	ToolAction = MakeAction("IA_Tool", EInputActionValueType::Boolean);
 	SprintAction = MakeAction("IA_Sprint", EInputActionValueType::Boolean);
 
-	// Move is (X = right, Y = forward). Keys give +X, so W/S are swizzled onto Y and S/A negated.
 	Mapping = NewObject<UInputMappingContext>(this, "IMC_Default");
-	auto MapMove = [this](FKey Key, bool bSwizzle, bool bNegate)
-	{
-		FEnhancedActionKeyMapping& M = Mapping->MapKey(MoveAction, Key);
-		if (bSwizzle) M.Modifiers.Add(NewObject<UInputModifierSwizzleAxis>(Mapping));
-		if (bNegate) M.Modifiers.Add(NewObject<UInputModifierNegate>(Mapping));
-	};
-	MapMove(EKeys::W, true, false);
-	MapMove(EKeys::S, true, true);
-	MapMove(EKeys::D, false, false);
-	MapMove(EKeys::A, false, true);
-	Mapping->MapKey(LookAction, EKeys::Mouse2D);
-	Mapping->MapKey(JumpAction, EKeys::SpaceBar);
-	UseAction->bTriggerWhenPaused=true;
-	Mapping->MapKey(UseAction, EKeys::LeftMouseButton);
-	Mapping->MapKey(ToolAction, EKeys::Q);
-	Mapping->MapKey(SprintAction, EKeys::LeftShift);
-
 	UEnhancedInputComponent* EIC = CastChecked<UEnhancedInputComponent>(Input);
+	UseAction->bTriggerWhenPaused = true;
+	OptionActions.Reset(); FixedKeys.Reset(); OwnKeys.Reset();
+	OwnKeys = { { "Jump", JumpAction }, { "Strike", UseAction }, { "Tool", ToolAction }, { "Run", SprintAction } };
 	static const FKey OptionKeys[] = { EKeys::One, EKeys::Two, EKeys::Three, EKeys::Four, EKeys::Five, EKeys::Six, EKeys::Seven, EKeys::Eight };
 	for (int32 i = 0; i < UE_ARRAY_COUNT(OptionKeys); ++i)
 	{
 		UInputAction* A = MakeAction(*FString::Printf(TEXT("IA_Option%d"), i + 1), EInputActionValueType::Boolean);
 		OptionActions.Add(A);
-		Mapping->MapKey(A, OptionKeys[i]);
+		FixedKeys.Emplace(OptionKeys[i], A);
 		EIC->BindAction(A, ETriggerEvent::Started, this, &AWWCharacter::Option, i);
 	}
 
-	// Settings menu: Esc (or F10) opens it, arrow keys move and change.
+	// Keys the menus stand on stay where they are; Esc (or F10) opens the settings, arrow keys move and change.
 	auto Key = [&](FKey K, auto Fn, auto... Args)
 	{
 		UInputAction* A = MakeAction(*FString::Printf(TEXT("IA_%s"), *K.ToString()), EInputActionValueType::Boolean);
 		OptionActions.Add(A);
 		A->bTriggerWhenPaused=K==EKeys::Escape||K==EKeys::F10||K.IsMouseButton()||K==EKeys::Left||K==EKeys::Right||K==EKeys::Up||K==EKeys::Down;
-		Mapping->MapKey(A, K);
+		FixedKeys.Emplace(K, A);
 		EIC->BindAction(A, ETriggerEvent::Started, this, Fn, Args...);
 	};
-	Key(EKeys::E, &AWWCharacter::FieldKey, 1);
-	Key(EKeys::X, &AWWCharacter::FieldKey, 2);
-	Key(EKeys::C, &AWWCharacter::FieldKey, 3);
-	Key(EKeys::V, &AWWCharacter::FieldKey, 4);
-	Key(EKeys::G, &AWWCharacter::FieldKey, 5);
-	Key(EKeys::F, &AWWCharacter::FieldKey, 6);
-	Key(EKeys::T, &AWWCharacter::FieldKey, 7);
+	// The rest are the player's to move (WWKeys, the settings menu).
+	auto Own = [&](FName Id, auto Fn, auto... Args)
+	{
+		UInputAction* A = MakeAction(*(TEXT("IA_Own") + Id.ToString()), EInputActionValueType::Boolean);
+		OptionActions.Add(A);
+		OwnKeys.Emplace(Id, A);
+		EIC->BindAction(A, ETriggerEvent::Started, this, Fn, Args...);
+	};
+	Own("Take", &AWWCharacter::FieldKey, 1);
+	Own("Undo", &AWWCharacter::FieldKey, 2);
+	Own("Page", &AWWCharacter::FieldKey, 3);
+	Own("Suit", &AWWCharacter::FieldKey, 4);
+	Own("Drop", &AWWCharacter::FieldKey, 5);
+	Own("Pocket", &AWWCharacter::FieldKey, 6);
+	Own("Lamp", &AWWCharacter::FieldKey, 21);
+	Own("Save", &AWWCharacter::FieldKey, 13);
+	Own("Rate", &AWWCharacter::FieldKey, 14);
+	Own("Report", &AWWCharacter::OpenReport);
+	Own("Pack", &AWWCharacter::TogglePack);
+	Own("Build", &AWWCharacter::ToggleBuild);
+	Own("Turn", &AWWCharacter::TurnGhost);
+	Key(EKeys::T, &AWWCharacter::FieldKey, 7); // test worlds only: the next weather
 	Key(EKeys::Y, &AWWCharacter::FieldKey, 8);
 	Key(EKeys::Enter, &AWWCharacter::FieldKey, 9);
-	Key(EKeys::L, &AWWCharacter::FieldKey, 21);
 	Key(EKeys::RightMouseButton, &AWWCharacter::FieldKey, 10);
 	Key(EKeys::MouseScrollUp, &AWWCharacter::FieldKey, 11);
 	Key(EKeys::MouseScrollDown, &AWWCharacter::FieldKey, 12);
-	Key(EKeys::F5, &AWWCharacter::FieldKey, 13);
-	Key(EKeys::F6, &AWWCharacter::FieldKey, 14);
 	Key(EKeys::Escape, &AWWCharacter::ToggleMenu);
 	Key(EKeys::F10, &AWWCharacter::ToggleMenu);
-	Key(EKeys::F8, &AWWCharacter::OpenReport);
-	Key(EKeys::Tab, &AWWCharacter::TogglePack);
-	Key(EKeys::B, &AWWCharacter::ToggleBuild);
-	Key(EKeys::R, &AWWCharacter::TurnGhost);
 	Key(EKeys::Up, &AWWCharacter::MenuNav, -1, 0);
 	Key(EKeys::Down, &AWWCharacter::MenuNav, 1, 0);
 	Key(EKeys::Left, &AWWCharacter::MenuNav, 0, -1);
 	Key(EKeys::Right, &AWWCharacter::MenuNav, 0, 1);
+	ApplyKeys();
 
 	if (const APlayerController* PC = Cast<APlayerController>(GetController()))
 		if (auto* Sub = ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(PC->GetLocalPlayer()))
@@ -589,7 +584,34 @@ void AWWCharacter::SetupPlayerInputComponent(UInputComponent* Input)
 	EIC->BindAction(SprintAction, ETriggerEvent::Completed, this, &AWWCharacter::Sprint, false);
 }
 
-// Shift + C: drop and slide the way you are running. Friction is nearly off for its second, so a slope carries you.
+// Lays every action on the key it has now. Called at the start and whenever a key is moved in the settings.
+void AWWCharacter::ApplyKeys()
+{
+	UWWUserSettings::Get()->KeysChanged = false;
+	Mapping->UnmapAll();
+	// Move is (X = right, Y = forward). Keys give +X, so forward and back are swizzled onto Y and back and left negated.
+	auto MapMove = [this](FName Id, bool bSwizzle, bool bNegate)
+	{
+		FEnhancedActionKeyMapping& M = Mapping->MapKey(MoveAction, WWKey(Id));
+		if (bSwizzle) M.Modifiers.Add(NewObject<UInputModifierSwizzleAxis>(Mapping));
+		if (bNegate) M.Modifiers.Add(NewObject<UInputModifierNegate>(Mapping));
+	};
+	MapMove("Forward", true, false);
+	MapMove("Back", true, true);
+	MapMove("Right", false, false);
+	MapMove("Left", false, true);
+	Mapping->MapKey(LookAction, EKeys::Mouse2D);
+	TSet<FKey> Taken;
+	for (const FWWKey& K : WWKeys()) Taken.Add(WWKey(K.Id));
+	for (const auto& [Key, Action] : FixedKeys) if (!Taken.Contains(Key)) Mapping->MapKey(Action, Key);
+	for (const auto& [Id, Action] : OwnKeys) Mapping->MapKey(Action, WWKey(Id));
+	if (!Taken.Contains(EKeys::LeftMouseButton)) Mapping->MapKey(UseAction, EKeys::LeftMouseButton); // the menus are clicked with it whatever the tool is on
+	if (const APlayerController* PC = Cast<APlayerController>(GetController()))
+		if (auto* Sub = ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(PC->GetLocalPlayer()))
+			Sub->RequestRebuildControlMappings();
+}
+
+// Running + crouch: drop and slide the way you are running. Friction is nearly off for its second, so a slope carries you.
 // ponytail: the capsule keeps its height (no sliding under things), and the push is local; replicate it when co-op is back.
 void AWWCharacter::StartSlide()
 {
@@ -698,6 +720,7 @@ void AWWCharacter::OwuiWatch(float Dt)
 // Genesis routes Escape directly to pause, even when placing a building.
 void AWWCharacter::ToggleMenu()
 {
+	if (!WWKeyWait.IsNone()) { WWKeyWait = NAME_None; return; } // Esc: the row keeps the key it had
 	if (Genesis) { Genesis->Command(15); return; }
 	if (bPack || bBuild) bPack = bBuild = false;
 	else bMenu = !bMenu;
@@ -799,6 +822,7 @@ void AWWCharacter::SendReport(const FString& Text)
 
 void AWWCharacter::MenuNav(int32 Rows, int32 Dir)
 {
+	if (!WWKeyWait.IsNone()) return;
 	if (Genesis && !bMenu) { Genesis->Command(Rows ? (Rows>0 ? 12:11) : (Dir>0 ? 3:10)); return; }
 	if (!bMenu) return;
 	const TArray<FWWSettingRow>& All = WWSettingRows();
@@ -903,7 +927,6 @@ void AWWCharacter::ServerUseMachine_Implementation(AWWMachine* Machine, int32 In
 
 void AWWCharacter::FieldKey(int32 Value)
 {
-	if (Value == 3 && bSprint && !bMenu && !bPack && !bBuild && !(Genesis && Genesis->IsModal())) { StartSlide(); return; } // C with Shift held
 	if (Genesis) Genesis->Command(Value);
 }
 

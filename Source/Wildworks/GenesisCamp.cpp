@@ -270,10 +270,11 @@ void UGenesisSession::PassNight()
 
 // ---- what grows back
 static constexpr float GXTreeSeconds=2160,GXOreSeconds=900; // half a day, and a fifth of one
-void UGenesisSession::Fell(FVector At)
+void UGenesisSession::Fell(FVector At,FVector Where)
 {
 	if(S->Cut.ContainsByPredicate([&](const FVector& P){return P.Equals(At,1);}))return;
 	S->Cut.Add(At);S->CutAt.Add(S->Time);
+	S->CutWhere.SetNum(S->Cut.Num());S->CutWhere.Last()=Where;
 }
 // A tree or an ore boulder is back when its time has come, nobody is near enough to see it appear, and nothing was
 // built where it stood.
@@ -289,7 +290,7 @@ void UGenesisSession::GrowBack()
 		if(FVector::DistSquared2D(At,C->GetActorLocation())<1500*1500)continue;
 		if(S->Units.ContainsByPredicate([&](const FGXUnit& U){return FVector::DistSquared2D(U.Pos,At)<330*330;}))continue;
 		A->Regrow();
-		S->Cut.RemoveAt(I);S->CutAt.RemoveAt(I);
+		S->Cut.RemoveAt(I);S->CutAt.RemoveAt(I);if(S->CutWhere.IsValidIndex(I))S->CutWhere.RemoveAt(I);
 	}
 }
 

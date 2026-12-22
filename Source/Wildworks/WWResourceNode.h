@@ -22,7 +22,11 @@ public:
 	/** Stands again, whole. Called by its own timer, or by the Genesis session, which keeps its own clock. */
 	void Regrow();
 	/** Felled in an earlier sitting: a stump at once, without the fall. */
-	void StayFelled() {bSpent = true; if (HasActorBegunPlay()) ShowSpent();}
+	void StayFelled(FVector Where = FVector::ZeroVector) {bSpent = true; Blow = Where; if (HasActorBegunPlay()) ShowSpent();}
+	/** Where it was cut, in its own space: goes into the save, so the stump is as high after loading as it was left. */
+	FVector CutPlace() const {return Blow;}
+	/** Its own foot stands where it was felled, not the stump model. */
+	bool OwnStump() const {return bStump;}
 	AWWResourceNode();
 
 	/** Server only. One hit, struck from From. Returns false if the tool is wrong or the node is spent. */
@@ -59,6 +63,11 @@ private:
 	UFUNCTION() void LogHit(UPrimitiveComponent* Self, AActor* Other, UPrimitiveComponent* OtherPart, FVector Impulse, const FHitResult& Hit);
 	void Release();
 	void Carve(FVector At);
+	bool Open();
+	bool Stump();
+	void Deepen();
+	void MeasureCut();
+	class UDynamicMeshComponent* Cap(UStaticMeshComponent* On, bool bLog);
 	void Heal();
 	void Thud();
 	void ClearLog();
@@ -74,7 +83,6 @@ private:
 	UPROPERTY() TArray<TObjectPtr<USoundBase>> CrackSounds;
 	UPROPERTY() TArray<TObjectPtr<USoundBase>> BranchSounds;
 	UPROPERTY() TArray<TObjectPtr<USoundBase>> LeafSounds;
-	UPROPERTY() TObjectPtr<UStaticMeshComponent> StumpPart; // stands where the tree stood while the trunk lies beside it
 	FVector RestLocation = FVector::ZeroVector;
 	FRotator RestRotation;
 	FVector RestScale = FVector::OneVector;
@@ -91,7 +99,13 @@ private:
 	FLinearColor CutAt = FLinearColor(0, 0, 0, 0), CutWay = FLinearColor(0, 0, 0, 0);
 	UPROPERTY() TArray<TObjectPtr<UMaterialInterface>> Whole; // the materials before the cut
 	UPROPERTY() TArray<TObjectPtr<class UMaterialInstanceDynamic>> CutSkins;
+	TArray<int32> CutSlots; // the material slots CutSkins are in
 	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Faces;
+	FVector Blow = FVector::ZeroVector; // where the first blow went in, own space
+	TArray<float> Around;   // the trunk's real outline at the cut: its radius every few degrees
+	UPROPERTY() TObjectPtr<class UDynamicMeshComponent> StumpTop; // the cut wood on the stump that stays
+	bool bStump = false;    // the mesh is drawn only up to the cut
+	FVector Pivot = FVector::ZeroVector, ArmLocal = FVector::ZeroVector; // the hinge the trunk goes over on, and the body's middle from it
 	float TopSpeed = 0.f;
 	float Lean = 0.f;     // degrees the wounded tree already hangs towards FallYaw
 	bool bCracked = false;

@@ -62,7 +62,7 @@ static bool IsAction(const FWWSettingRow& Row){return Row.Value()==WWT(TEXT("pre
 void UGenesisSession::Click(float X,float Y,float W)
 {
 	if(Title && !C->bMenu){TitleClick(X,Y,W);return;}
-	if(C->bOwuiOpen)return;
+	if(C->bOwuiOpen||!WWKeyWait.IsNone())return;
 	if(C->bMenu)
 	{
 		const auto& Rows=WWSettingRows();
@@ -365,7 +365,7 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
 		{
 			const auto Kind=Items[Pickup].Kind;
 			H.DrawRect(GXC::Ink,(W/2-58)*K,593*K,116*K,70*K);
-   H.Text(TEXT("E"),W/2-43,611,GXC::Copper,1.3f);
+   H.Text(WWKeyName(WWKey("Take")),W/2-43,611,GXC::Copper,1.3f);
    Icon(H,Kind,W/2+20,628,58,K);
   }
 		else if(Station.IsValid()&&Focus.Get()==Station.Get())Msg=TEXT("E    /    ")+(!bCoreAsk()||S->Milestones.Contains("Genesis")?Name("Station"):!CoreFull()?GX("Nüvəyə hissələri ver","Give parts to the core","Çekirdeğe parça ver")+[&]{FString R;for(const auto& N:CoreNeeds())R+=FString::Printf(TEXT("    %s %d/%d"),*Name(N.Item),WWStacks::Count(S->Core,N.Item),N.Count);return R;}():GX("GENESIS-i işə sal","Start GENESIS","GENESIS'i başlat"));
@@ -484,11 +484,11 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
    Box(X,Y,56,56,Ink);
    if(bLantern)Box(X,Y+52,56,4,Copper);
    Icon(H,"Lantern",X+28,Y+30,46,K);
-   H.Text(TEXT("L"),X+4,Y+1,bLantern?Copper:Muted,.82f);
+   H.Text(WWKeyName(WWKey("Lamp")),X+4,Y+1,bLantern?Copper:Muted,.82f);
   }
-  if(C->bDuck&&!C->bBuild)
+  if(auto* Own=Cast<APlayerController>(C->GetController());Own&&Own->IsInputKeyDown(WWKey("Page"))&&!C->bBuild)
   {
-   // C held: where things are, set along the top of the screen by their bearing, with how far.
+   // The compass key held: where things are, set along the top of the screen by their bearing, with how far.
    struct FSpot{FString Label;FVector At;};
    TArray<FSpot> Spots;
    if(Station.IsValid())Spots.Add({Name("Station"),Station->GetActorLocation()});
@@ -518,7 +518,7 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
 		}
 		if(S->Time<45&&!C->bBuild&&Voice<=0)
 		{
-			const FString Keys[]={TEXT("E"),TEXT("Q"),TEXT("Tab"),TEXT("B"),TEXT("Esc")};
+			const FString Keys[]={WWKeyName(WWKey("Take")),WWKeyName(WWKey("Tool")),WWKeyName(WWKey("Pack")),WWKeyName(WWKey("Build")),TEXT("Esc")};
 			const FString Labels[]={GX("Götür","Use","Al"),GX("Alət","Tool","Alet"),GX("Çanta","Pack","Çanta"),GX("Tikinti","Build","Yapı"),GX("Menyu","Menu","Menü")};
 			const float L=FMath::Max(392.f,W*.5f-350);
 			if(L+700<W)

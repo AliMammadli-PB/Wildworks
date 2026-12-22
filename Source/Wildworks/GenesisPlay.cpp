@@ -47,7 +47,7 @@ void UGenesisSession::Interact()
 		S->Recording=true;
 		Voice=16.67f;
 		if(Radio)Radio->Stop();
-		Radio=UGameplayStatics::SpawnSound2D(C,Sounds.FindRef("StationAZ"),1,1,0,nullptr,false,false);
+		Radio=UGameplayStatics::SpawnSound2D(C,Sounds.FindRef(FName(Tr(TEXT("StationAZ"),TEXT("StationEN"),TEXT("StationTR")))),1,1,0,nullptr,false,false);
 		Save();
 		return;
 	}
@@ -194,7 +194,7 @@ void UGenesisSession::Bite(const FHitResult& H,FVector Way,float Progress)
 	if(FParse::Param(FCommandLine::Get(),TEXT("gxgripqa")))UE_LOG(LogTemp,Display,TEXT("Grip QA %s remaining %d spent %d"),*A->Item.ToString(),A->HitsRemaining(),int(A->bSpent));
 	if(A->bSpent)
 	{
-		Fell(A->GetActorLocation());
+		Fell(A->GetActorLocation(),A->CutPlace());
 		if(A->Item=="Wood") // the crown comes with the trunk
 		{
 			C->Inventory->Add("Branch",2);C->Inventory->Add("Leaf",3);C->Inventory->Add("Fiber",2);
@@ -466,6 +466,16 @@ void UGenesisSession::Tick(float Dt)
 		if(bPointer) PC->SetInputMode(FInputModeGameAndUI().SetHideCursorDuringCapture(false).SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock));
 		else PC->SetInputMode(FInputModeGameOnly());
 	}
+	// A key's row in the settings waits for the next key pressed. The click that opened it is over before it listens.
+	if(UWWUserSettings::Get()->KeysChanged)C->ApplyKeys();
+	static double Asked=0;
+	if(WWKeyWait.IsNone()||!C->bMenu){WWKeyWait=NAME_None;Asked=0;}
+	else if(Asked==0)Asked=FPlatformTime::Seconds();
+	else if(FPlatformTime::Seconds()-Asked>.15)
+	{
+		static const TArray<FKey> Every=[]{TArray<FKey> K;EKeys::GetAllKeys(K);return K;}();
+		for(const FKey& K:Every)if(PC->WasInputKeyJustPressed(K)&&WWBind(WWKeyWait,K)){WWKeyWait=NAME_None;C->Sound(C->UiSelect,.6f);break;}
+	}
 	if(Drag>=0)
 	{
 		const auto& Rows=WWSettingRows();
@@ -594,7 +604,7 @@ void UGenesisSession::Tick(float Dt)
 			Bodies[I].Body->SetActorLocationAndRotation(U.Pos-FRotator(0,U.Yaw,0).RotateVector(Pivot)+R.RotateVector(Pivot),R);
 		}
 	}
-	bool HoldMine=PC->IsInputKeyDown(EKeys::E), HoldUse=PC->IsInputKeyDown(EKeys::LeftMouseButton);
+	bool HoldMine=PC->IsInputKeyDown(WWKey("Take")), HoldUse=PC->IsInputKeyDown(WWKey("Strike"));
 #if !UE_BUILD_SHIPPING
 	// dev: -gxplaytest plays the three hold-and-chain features through the same lines the keys go through, and writes what
 	// happened to the log: E held over loose things, the left button held at a tree, then a run of slides and jumps.
@@ -638,7 +648,7 @@ void UGenesisSession::Tick(float Dt)
 	}
 #endif
 	// Space held in the pack keeps making the chosen recipe, one hammer blow each, for as long as the materials last.
-	if(C->bPack&&!C->bMenu&&!ShowSuit&&!Title&&Action<=0&&PC->IsInputKeyDown(EKeys::SpaceBar))
+	if(C->bPack&&!C->bMenu&&!ShowSuit&&!Title&&Action<=0&&PC->IsInputKeyDown(WWKey("Jump")))
 		if(const TArray<int32> List=CraftList();List.IsValidIndex(Craft)&&CanMake(S->Catalog->Entries[List[Craft]]))Make(S->Catalog->Entries[List[Craft]]);
 #if !UE_BUILD_SHIPPING
  if(bPlaced&&NoSave&&FParse::Param(FCommandLine::Get(),TEXT("gxminetest")))

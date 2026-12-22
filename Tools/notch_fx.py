@@ -1,7 +1,11 @@
 """The axe's cut as real geometry. Run headless (Tools are run with UnrealEditor-Cmd -ExecutePythonScript).
   M_Default_Notch  a copy of M_Default that stops drawing a wedge of the trunk (CutAt, CutWay: set per tree by
-                   AWWResourceNode::Carve, in the tree's own local space, so the notch stays on a trunk that falls)
+                   AWWResourceNode::Carve, in the tree's own local space, so the notch stays on a trunk that falls).
+                   Keep: 1 draws only what is above the cut (the felled trunk), -1 only what is below (the stump).
+                   The inside of the bark, seen past the edge of the cut wood, is wood too.
   <trunk>_Cut      a twin of every trunk and bark material instance under /Game/Props, on that parent
+  M_CutWood        the bared wood of a stump and of the butt of its trunk: rings, bark at the rim, torn fibres
+  M_Gone           draws nothing: the needles and twigs of a tree that is now a stump
   M_NotchWood      the fresh pale wood of the two faces that close the wound"""
 import unreal as u
 lib, tools, eal = u.MaterialEditingLibrary, u.AssetToolsHelpers.get_asset_tools(), u.EditorAssetLibrary
@@ -40,16 +44,26 @@ m = u.load_asset(DST)
 m.set_editor_property('blend_mode', u.BlendMode.BLEND_MASKED)
 m.set_editor_property('opacity_mask_clip_value', .5)
 m.set_editor_property('two_sided', True)   # with a wedge gone the inside of the trunk can be seen past the faces' edges
-mask = custom(m, '''if(W.z<=0)return 1;
+mask = custom(m, '''if(K!=0&&(LP.z-A.z)*K<0)return -1;
+if(W.z<=0)return 1;
 float2 q=LP.xy-A.xy;
 if(dot(q,q)>A.w*A.w*4)return 1;
 float t=dot(q,W.xy)-(A.w-W.z);
 if(t<=0)return 1;
-return abs(LP.z-A.z)<W.w*t/W.z?-1:1;''', u.CustomMaterialOutputType.CMOT_FLOAT1, ['LP', 'A', 'W'], -900, 1400)
+return abs(LP.z-A.z)<W.w*t/W.z?-1:1;''', u.CustomMaterialOutputType.CMOT_FLOAT1, ['LP', 'A', 'W', 'K'], -900, 1400)
+keep = lib.create_material_expression(m, u.MaterialExpressionScalarParameter, -1500, 2100)
+keep.set_editor_property('parameter_name', 'Keep'); keep.set_editor_property('default_value', 0.)
+assert lib.connect_material_expressions(keep, '', mask, 'K')
 assert lib.connect_material_expressions(local(m, -1300, 1400), '', mask, 'LP')
 assert lib.connect_material_expressions(vec(m, 'CutAt', -1500, 1600), '', mask, 'A')
 assert lib.connect_material_expressions(vec(m, 'CutWay', -1500, 1850), '', mask, 'W')
 assert lib.connect_material_property(mask, '', u.MaterialProperty.MP_OPACITY_MASK)
+was, out = lib.get_material_property_input_node(m, u.MaterialProperty.MP_BASE_COLOR), lib.get_material_property_input_node_output_name(m, u.MaterialProperty.MP_BASE_COLOR)
+if was:
+    inner = custom(m, 'return S<0?float3(.42,.28,.15):C;', u.CustomMaterialOutputType.CMOT_FLOAT3, ['C', 'S'], -300, 1100)
+    assert lib.connect_material_expressions(was, out, inner, 'C')
+    assert lib.connect_material_expressions(lib.create_material_expression(m, u.MaterialExpressionTwoSidedSign, -600, 1200), '', inner, 'S')
+    assert lib.connect_material_property(inner, '', u.MaterialProperty.MP_BASE_COLOR)
 lib.recompile_material(m); eal.save_loaded_asset(m, False)
 
 twins = 0
@@ -87,4 +101,31 @@ rough = lib.create_material_expression(wood, u.MaterialExpressionConstant, -600,
 assert lib.connect_material_property(color, '', u.MaterialProperty.MP_BASE_COLOR) and lib.connect_material_property(inside, '', u.MaterialProperty.MP_OPACITY_MASK)
 assert lib.connect_material_property(rough, '', u.MaterialProperty.MP_ROUGHNESS)
 lib.recompile_material(wood); eal.save_loaded_asset(wood, False)
+
+# The bared wood. UV: the place on the round, .5 .5 the heart, .5 away from it the bark.
+cut = u.load_asset(f'{FX}/M_CutWood') or tools.create_asset('M_CutWood', FX, u.Material, u.MaterialFactoryNew())
+lib.delete_all_material_expressions(cut)
+cut.set_editor_property('two_sided', True)
+uv, up = lib.create_material_expression(cut, u.MaterialExpressionTextureCoordinate, -1000, 0), local(cut, -1000, 300)
+NOISE = '''struct FN{float h(float2 p){return frac(sin(dot(p,float2(127.1,311.7)))*43758.5453);}
+float n(float2 p){float2 i=floor(p),f=frac(p);f=f*f*(3-2*f);return lerp(lerp(h(i),h(i+float2(1,0)),f.x),lerp(h(i+float2(0,1)),h(i+1),f.x),f.y);}} F;
+float2 q=UV*2-1; float r=length(q),a=atan2(q.y,q.x);
+float wob=(F.n(q*2.3+7)-.5)*.16+(F.n(q*6+3)-.5)*.035;
+float ring=.5+.5*sin((r+wob*r)*78+F.n(q*3)*2);
+float saw=F.n(float2(a*30,r*9)); float crack=smoothstep(.965,1.,F.n(float2(a*5.5,1.3)))*smoothstep(.95,.2,r);
+'''
+wcol = custom(cut, NOISE + '''float3 c=lerp(float3(.50,.31,.155),float3(.74,.56,.33),smoothstep(.15,.75,r));
+c*=lerp(.76,1.06,ring)*(.88+.2*saw); c*=1-.6*crack;
+c=lerp(c,float3(.075,.05,.035),smoothstep(.925,.965,r+wob*.2)); return c;''', u.CustomMaterialOutputType.CMOT_FLOAT3, ['UV', 'LP'], -500, 0)
+wrgh = custom(cut, NOISE + 'return lerp(.62,.95,r)+.1*(ring-.5);', u.CustomMaterialOutputType.CMOT_FLOAT1, ['UV', 'LP'], -500, 300)
+for n in (wcol, wrgh): assert lib.connect_material_expressions(uv, '', n, 'UV') and lib.connect_material_expressions(up, '', n, 'LP')
+assert lib.connect_material_property(wcol, '', u.MaterialProperty.MP_BASE_COLOR) and lib.connect_material_property(wrgh, '', u.MaterialProperty.MP_ROUGHNESS)
+lib.recompile_material(cut); eal.save_loaded_asset(cut, False)
+
+gone = u.load_asset(f'{FX}/M_Gone') or tools.create_asset('M_Gone', FX, u.Material, u.MaterialFactoryNew())
+lib.delete_all_material_expressions(gone)
+gone.set_editor_property('blend_mode', u.BlendMode.BLEND_MASKED)
+zero = lib.create_material_expression(gone, u.MaterialExpressionConstant, -300, 0); zero.set_editor_property('r', 0.)
+assert lib.connect_material_property(zero, '', u.MaterialProperty.MP_OPACITY_MASK)
+lib.recompile_material(gone); eal.save_loaded_asset(gone, False)
 u.log_warning(f'WW notch fx: {twins} trunk twins on {DST}')

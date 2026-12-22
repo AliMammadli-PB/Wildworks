@@ -123,7 +123,7 @@ void UGenesisSession::MakeRig()
 	MakeBody();
 	if(Body)for(int Side=0;Side<2;Side++)ViewParts[Side]->SetStaticMesh(nullptr); // the grips stay, as what the arms reach for and the tool hangs on
 	const TCHAR* GlovePath=Body?TEXT("/Game/Genesis/Field/Rig/FieldHand.FieldHand"):TEXT("/Game/Genesis/Hands/Rig/GX_Hand.GX_Hand");
-	auto* Skin=FParse::Param(FCommandLine::Get(),TEXT("wwmannequin"))?nullptr:LoadObject<USkeletalMesh>(nullptr,GlovePath);
+	auto* Skin=bOwnHands||FParse::Param(FCommandLine::Get(),TEXT("wwmannequin"))?nullptr:LoadObject<USkeletalMesh>(nullptr,GlovePath);
 	if(Skin)
 		for(int Side=0;Side<2;Side++)
 		{
@@ -394,8 +394,13 @@ void UGenesisSession::Anim(float Dt)
 		}
 	}
 	const bool Avatar=ShowSuit&&C->bPack;
-	for(int I=Helmet;I<Slot0;I++)Show(I,Avatar);
-	if(Avatar)
+	if(Figure)
+	{
+		if(Figure->IsVisible()!=Avatar)Figure->SetVisibility(Avatar);
+		if(Avatar)PoseFigure(FRotator(0,78+Spin+FMath::Sin(T)*12,0).Quaternion());
+	}
+	for(int I=Helmet;I<Slot0;I++)Show(I,Avatar&&!Figure);
+	if(Avatar&&!Figure)
 	{
 		const FQuat Q=FRotator(0,168+Spin+FMath::Sin(T)*12,0).Quaternion();
 		auto Gear=[&](int I,FVector Offset){Pose(I,FVector(65,-18,-30)+Q.RotateVector(Offset*.35),Q,FVector(.35));};

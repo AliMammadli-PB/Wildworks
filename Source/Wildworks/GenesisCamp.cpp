@@ -162,7 +162,7 @@ void UGenesisSession::CampTick(float Dt)
 #if !UE_BUILD_SHIPPING
 	if(static bool bTested=false;!bTested&&NoSave&&FParse::Param(FCommandLine::Get(),TEXT("gxcamptest"))){bTested=true;CampTest();}
 	// dev: -gxcampview=N sets a scene for -wwshot: 1 the camp things in front of the player, 2 the oil seep, 3 the running observatory,
-	// 4 a line from ore to plates, 5 a deck with its ramp and a lifted belt, 6 pumps, pipes and plants, 7 the other machines, 8 a house and the grid.
+	// 4 a line from ore to plates, 5 a deck with its ramp and a lifted belt, 6 pumps, pipes and plants, 7 the other machines, 8 a house and the grid, 9 a belt that needs a lift.
 	if(static int32 View=[]{int32 V=0;FParse::Value(FCommandLine::Get(),TEXT("gxcampview="),V);return V;}();View&&NoSave)
 	{
 		auto Stand=[&](FVector At,FVector To){At=Land(At);C->SetActorLocation(At+FVector(0,0,105));if(auto* PC=C->GetController())PC->SetControlRotation((To-At-FVector(0,0,165)).Rotation());};
@@ -220,6 +220,14 @@ void UGenesisSession::CampTick(float Dt)
 				const int32 T0=Put("Tower",1300,-200),T1=Put("Tower",1500,2200),Pole=Put("Pole",900,-300),Wind=Put("Windmill",1900,500),Lamp=Put("Lamp",250,-420);
 				Tie(Wind,T0);Tie(T0,T1);Tie(T0,Pole);Tie(Pole,Lamp);
 				Eye=FVector(-300,-800,0);To=FVector(700,0,180);
+			}
+			if(View==9)
+			{
+				const int32 Wind=Put("Windmill",-700,600),Mine=Put("Miner",0,0);
+				Put("Platform",900,0,456);AddUnit("Chest",S->Units.Last().Pos+FVector(-250,0,0),0);
+				const int32 Box=S->Units.Last().Id;S->Units[S->Index[Mine]].Ore="IronOre";
+				Tie(Wind,Mine);Tie(Mine,Box,"Belt");
+				Eye=FVector(250,-1000,0);To=FVector(450,0,220);
 			}
 			for(int32 I=0;I<450;I++)S->Simulate(.1f);
 			for(int32 I=N;I<S->Units.Num();I++)UE_LOG(LogTemp,Display,TEXT("GENESIS VIEW %s live %d, in %d kinds, out %d kinds"),*S->Units[I].Kind.ToString(),S->Units[I].Live,S->Units[I].Input.Num(),S->Units[I].Output.Num());

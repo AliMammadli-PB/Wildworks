@@ -82,7 +82,7 @@ void AWWGameState::Tick(float Dt)
 		// By day the light is always above it, so it needs no switch at dusk.
 		if (auto* Player = Cast<AWWCharacter>(UGameplayStatics::GetPlayerPawn(this, 0)))
 		{
-			static const float Darkest = [] { float V = -0.7f; FParse::Value(FCommandLine::Get(), TEXT("wwev="), V); return V; }(); // dev: -wwev=
+			static const float Darkest = [] { float V = -1.2f; FParse::Value(FCommandLine::Get(), TEXT("wwev="), V); return V; }(); // dev: -wwev=
 			auto& View = Player->Camera->PostProcessSettings;
 			View.bOverride_AutoExposureMinBrightness = true;
 			View.AutoExposureMinBrightness = Darkest;

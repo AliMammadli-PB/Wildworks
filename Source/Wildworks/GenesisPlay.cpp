@@ -551,12 +551,13 @@ void UGenesisSession::Tick(float Dt)
 	{
 		static float Clock=-2; static int Step=0; // two seconds to settle first
 		static const struct{float At;int Key;} Script[]={{1,20},{2.4f,20},{3.8f,19},{5,20},{6.6f,19},{7.1f,20},{7.6f,20}}; // 20 uses the tool, 19 takes the next one
+		static const float Pan=[]{float V=0;FParse::Value(FCommandLine::Get(),TEXT("gxpan="),V);return V;}(); // dev: -gxpan=degrees a second only turns the view, over a -gxcampview scene
 		Clock+=Dt;
-		if(Step<UE_ARRAY_COUNT(Script)&&Clock>Script[Step].At)Command(Script[Step++].Key);
-		const bool Walk=Clock>8&&Clock<14, Fast=Clock>11&&Clock<14;
+		if(Pan==0&&Step<UE_ARRAY_COUNT(Script)&&Clock>Script[Step].At)Command(Script[Step++].Key);
+		const bool Walk=Pan==0&&Clock>8&&Clock<14, Fast=Walk&&Clock>11&&Clock<14;
 		if(Walk)C->AddMovementInput(FVector::ForwardVector);
 		if(Fast!=C->bSprint)C->Sprint(Fast);
-		PC->SetControlRotation(FRotator(-6,0,0));
+		PC->SetControlRotation(Pan==0?FRotator(-6,0,0):PC->GetControlRotation()+FRotator(0,Pan*Dt,0));
 	}
 	if((AdaptClock+=Dt)>.5f&&!Title){AdaptClock=0;UWWUserSettings::Get()->Adapt(1/FMath::Max(Average,.001f));}
 	ToastTime-=Dt;Voice-=Dt;

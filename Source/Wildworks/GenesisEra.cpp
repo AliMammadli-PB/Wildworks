@@ -5,6 +5,8 @@
 #include "WWCharacter.h"
 #include "WWHUD.h"
 #include "WWInventoryComponent.h"
+#include "WWSettings.h"
+#include "Components/AudioComponent.h"
 #include "Engine/StaticMeshActor.h"
 #include "Engine/Texture2D.h"
 #define GX(A,E,T) Tr(TEXT(A),TEXT(E),TEXT(T))
@@ -29,40 +31,40 @@ const TArray<UGenesisSession::FGXEra>& UGenesisSession::Eras()
 			{"Cable",2,false,SAY("İş masasının yanında misdən kabel hazırla","Make copper cable at the workbench","Tezgahta bakırdan kablo yap")},
 			{"Windmill",1,false,SAY("Külək generatoru qur: ilk elektrik","Build a wind turbine: the first electricity","Rüzgâr türbini kur: ilk elektrik")},
 			{"Miner",1,false,SAY("Mədəni mis yatağının üstündə qur, xətlə generatora qoş","Place a miner on the copper bed and wire it to the turbine","Madeni bakır yatağına kur, hatla türbine bağla")},
-			{"CopperOre",20,true,SAY("Mədəndən sandığa konveyer çək, filiz özü yığılsın","Run a belt from the miner to a chest and let it fill","Madenden sandığa bant çek, cevher kendi biriksin")}}},
+			{"CopperOre",40,true,SAY("Mədəndən sandığa konveyer çək, filiz özü yığılsın","Run a belt from the miner to a chest and let it fill","Madenden sandığa bant çek, cevher kendi biriksin")}}},
 		{SAY("Dəmir dövrü","Iron Age","Demir Çağı"),{
 			{"Ingot",4,false,SAY("Dəmir filizini qaz və sobanın yanında ərit","Mine iron ore and smelt it by the kiln","Demir cevheri kaz ve ocağın yanında erit")},
 			{"Gear",2,false,SAY("Külçədən lövhə, lövhədən dişli hazırla","Turn ingots into plates and plates into gears","Külçeden levha, levhadan dişli yap")},
-			{"Smelter",1,false,SAY("Əritmə sobası qur. Güc çatmırsa, daha bir generator","Build a smelter. Short of power, add a turbine","Dökümcü kur. Güç yetmezse bir türbin daha")},
+			{"Smelter",1,false,SAY("Əritmə sobası qur. Güc çatmırsa, 12 m aralı daha bir generator","Build a smelter. Short of power, add a turbine 12 m away","Dökümcü kur. Güç yetmezse 12 m öteye bir türbin daha")},
 			{"Press",1,false,SAY("Pres külçəni özü lövhə edir","A press turns ingots into plates by itself","Pres külçeyi kendisi levha yapar")},
-			{"Plate",20,true,SAY("Zəncir: mədən, əritmə sobası, pres, sandıq","The chain: miner, smelter, press, chest","Zincir: maden, dökümcü, pres, sandık")}}},
+			{"Plate",60,true,SAY("Zəncir: mədən, əritmə sobası, pres, sandıq","The chain: miner, smelter, press, chest","Zincir: maden, dökümcü, pres, sandık")}}},
 		{SAY("Sənaye inqilabı","Industrial Revolution","Sanayi Devrimi"),{
-			{"Coal",20,true,SAY("Kömür yatağında mədən qur","Place a miner on the coal bed","Kömür yatağına maden kur")},
+			{"Coal",100,true,SAY("Kömür yatağında mədən qur","Place a miner on the coal bed","Kömür yatağına maden kur")},
 			{"Pump",1,false,SAY("Palçıqlı çökəklikdə su nasosu qur","Place a pump in the muddy hollow","Çamurlu çukura su pompası kur")},
 			{"CoalGen",1,false,SAY("Kömür generatoruna kömür konveyerlə, su boru ilə gəlir","The coal plant takes coal by belt and water by pipe","Santrale kömür bantla, su boruyla gelir")},
 			{"Concrete",8,false,SAY("İş masasında daşdan beton hazırla","Make concrete from stone at the workbench","Tezgahta taştan beton yap")},
 			{"Platform",4,false,SAY("Havada düz meydança qur. Təkər: hündürlük","Build a level deck above the ground. Wheel: height","Havada düz zemin kur. Teker: yükseklik")}}},
 		{SAY("Elektrik dövrü","Electric Age","Elektrik Çağı"),{
 			{"Assembler",1,false,SAY("Yığım maşını hissələri birləşdirir. 5: resept","An assembler puts parts together. 5: recipe","Montaj makinesi parçaları birleştirir. 5: tarif")},
-			{"Gear",20,true,SAY("Yığım maşınına lövhə ver: dişli özü hazırlanır","Feed an assembler plates: gears make themselves","Montaj makinesine levha ver: dişli kendi yapılır")},
-			{"Cable",20,true,SAY("Mis külçə verilən yığım maşını kabel hazırlayır","An assembler fed with copper makes cable","Bakır verilen montaj makinesi kablo yapar")},
+			{"Gear",60,true,SAY("Yığım maşınına lövhə ver: dişli özü hazırlanır","Feed an assembler plates: gears make themselves","Montaj makinesine levha ver: dişli kendi yapılır")},
+			{"Cable",100,true,SAY("Mis külçə verilən yığım maşını kabel hazırlayır","An assembler fed with copper makes cable","Bakır verilen montaj makinesi kablo yapar")},
 			{"Battery",1,false,SAY("Batareya artıq gücü saxlayır, çatmayanda verir","A battery keeps spare power and gives it back","Batarya fazla gücü saklar, gerekince verir")},
-			{"Motor",10,true,SAY("Dişli və kabeldən mühərrik yığ","Assemble motors from gears and cable","Dişli ve kablodan motor yap")},
+			{"Motor",30,true,SAY("Dişli və kabeldən mühərrik yığ","Assemble motors from gears and cable","Dişli ve kablodan motor yap")},
 			{"Station",1,false,SAY("Stansiyanın qeydini dinlə","Play the observatory's recording","İstasyonun kaydını dinle")}}},
 		{SAY("Neft dövrü","Oil Age","Petrol Çağı"),{
 			{"OilRig",1,false,SAY("Neft gölməçəsinin yanında quyu qur. C: yeri","Place a well by the oil seep. C: where","Petrol sızıntısının yanına kuyu kur. C: yeri")},
 			{"Refinery",1,false,SAY("Neft borusunu neft emalına çək","Pipe the oil to a refinery","Petrol borusunu rafineriye çek")},
-			{"Plastic",20,true,SAY("Neft emalında 5 ilə plastik reseptini seç","Choose the plastic recipe at a refinery with 5","Rafineride 5 ile plastik tarifini seç")},
+			{"Plastic",100,true,SAY("Neft emalında 5 ilə plastik reseptini seç","Choose the plastic recipe at a refinery with 5","Rafineride 5 ile plastik tarifini seç")},
 			{"FuelGen",1,false,SAY("İkinci emaldan yanacaqla güclü generator işlət","Run a strong generator on a second refinery's fuel","İkinci rafinerinin yakıtıyla güçlü jeneratör çalıştır")}}},
 		{SAY("Kompüter dövrü","Computer Age","Bilgisayar Çağı"),{
-			{"Silicon",20,true,SAY("Əritmə sobasına daş və kömür ver: silisium","Feed a smelter stone and coal: silicon","Dökümcüye taş ve kömür ver: silisyum")},
-			{"Circuit",20,true,SAY("Silisium, kabel və plastikdən mikrosxem yığ","Assemble circuits from silicon, cable and plastic","Silisyum, kablo ve plastikten mikroçip yap")},
-			{"Computer",5,true,SAY("Mikrosxem, plastik və lövhədən kompüter yığ","Assemble computers from circuits, plastic and plates","Mikroçip, plastik ve levhadan bilgisayar yap")}}},
+			{"Silicon",100,true,SAY("Əritmə sobasına daş və kömür ver: silisium","Feed a smelter stone and coal: silicon","Dökümcüye taş ve kömür ver: silisyum")},
+			{"Circuit",100,true,SAY("Silisium, kabel və plastikdən mikrosxem yığ","Assemble circuits from silicon, cable and plastic","Silisyum, kablo ve plastikten mikroçip yap")},
+			{"Computer",20,true,SAY("Mikrosxem, plastik və lövhədən kompüter yığ","Assemble computers from circuits, plastic and plates","Mikroçip, plastik ve levhadan bilgisayar yap")}}},
 		{SAY("Süni intellekt dövrü","Age of Artificial Intelligence","Yapay Zekâ Çağı"),{
-			{"NeuralChip",20,true,SAY("Mikrosxem və silisiumdan neyron çipi yığ","Assemble neural chips from circuits and silicon","Mikroçip ve silisyumdan nöral çip yap")},
+			{"NeuralChip",50,true,SAY("Mikrosxem və silisiumdan neyron çipi yığ","Assemble neural chips from circuits and silicon","Mikroçip ve silisyumdan nöral çip yap")},
 			{"Server",1,false,SAY("Server qur: neyron çipləri ilə model öyrədir","Build a server rack: it trains a model on neural chips","Sunucu kur: nöral çiplerle model eğitir")},
-			{"Model",5,true,SAY("Serverə çip və 40 kW güc ver, model öyrənsin","Give the server chips and 40 kW and let it learn","Sunucuya çip ve 40 kW güç ver, model öğrensin")},
-			{"Genesis",1,false,SAY("Stansiyaya hissələri ver, dirəklə 100 kW çək, GENESIS-i oyat","Bring the parts to the observatory, wire it 100 kW, wake GENESIS","İstasyona parçaları ver, 100 kW çek, GENESIS'i uyandır")}}}};
+			{"Model",10,true,SAY("Serverə çip və 40 kW güc ver, model öyrənsin","Give the server chips and 40 kW and let it learn","Sunucuya çip ve 40 kW güç ver, model öğrensin")},
+			{"Genesis",1,false,SAY("Stansiyaya hissələri ver, dirəklə 200 kW çək (külək sayılmır), GENESIS-i oyat","Bring the parts, wire the observatory 200 kW (wind does not count), wake GENESIS","İstasyona parçaları ver, 200 kW çek (rüzgâr sayılmaz), GENESIS'i uyandır")}}}};
 	return List;
 }
 int32 UGenesisSession::Reached(const FGXGoal& G) const
@@ -84,7 +86,7 @@ void UGenesisSession::Sort()
 		TMap<FName,int32> M;
 		const TArray<FName> Sets[ShelfCount]={{"Campfire","Bench","Chest","Kiln","Bed"},{"Base","Wall","Window","Door","Floor","Roof","Stairs"},{"Platform","Ramp"},
 			{"Windmill","Bio","CoalGen","FuelGen","Battery"},{"Pole","Wire","Socket","Switch","Tower","Lamp"},
-			{"Miner","Smelter","Press","Assembler","Pump","OilRig","Refinery","Server"},{"Belt","Pipe","Splitter","Merger"}};
+			{"Miner","Smelter","Press","Assembler","Pump","OilRig","Refinery","Server"},{"Belt","Belt2","Belt3","Pipe","Splitter","Merger"}};
 		for (int32 I=0;I<ShelfCount;I++) for (FName K:Sets[I]) M.Add(K,I);
 		return M;}();
 	for (int32 I=0;I<S->Catalog->Entries.Num();I++)
@@ -119,7 +121,7 @@ void UGenesisSession::Cycle()
 	if (Known.Num()<2) return;
 	const auto* Now=S->Recipe(*U);
 	const int32 At=Known.IndexOfByPredicate([&](int32 I){return &S->Catalog->Entries[I]==Now;});
-	for (const auto* Bag:{&U->Input,&U->Output}) for (const auto& T:*Bag) C->Inventory->Add(T.Item,T.Count);
+	for (const auto* Bag:{&U->Input,&U->Output}) for (const auto& T:*Bag) C->Inventory->Add(T.Item,T.Count); // like what is taken down, it always comes back
 	U->Input.Reset();U->Output.Reset();U->Progress=0;
 	U->Recipe=S->Catalog->Entries[Known[(At+1)%Known.Num()]].Item;
 	// A pipe cannot carry the new thing if it is solid, nor a belt if it flows.
@@ -134,12 +136,23 @@ void UGenesisSession::DrawGoals(AWWHUD& H,float W,float K)
 	const auto& E=Eras()[S->Era];
 	const float X=W-566,HourNow=Hour();
 	const auto* Now=NextGoal();
-	const float Tall=48+34*E.Goals.Num()+(Now?66:40);
+	const auto* Beside=NextSide();
+	const bool Ended=S->Milestones.Contains("Genesis");
+	const float Tall=48+34*(Ended?3:E.Goals.Num())+(Now||Ended?66:40)+(Beside?32:0);
 	Box(X,36,530,Tall,Ink);Box(X,36,530,36,Soft);
 	H.Text(FString::Printf(TEXT("%d / %d   %s"),S->Era+1,UGenesisSave::LastEra+1,*Tr(E.Az,E.En,E.Turk)),X+16,42,Copper,.96f);
 	H.Text(FString::Printf(TEXT("%02d:%02d"),int(HourNow),int(HourNow*60)%60),X+445,40,Text,1.04f);
 	float Y=80;
-	for (const auto& G:E.Goals)
+	if (Ended) for (int32 I=0;I<3;I++,Y+=34)
+	{
+		const FGXGoal Open=Order(I);
+		const int32 Have=FMath::Min(Filled(I),Open.Count);
+		Icon(H,Open.Item,X+34,Y+14,30,K);
+		H.Text(Name(Open.Item),X+62,Y+4,Text,.92f);
+		H.Text(FString::Printf(TEXT("%d / %d"),Have,Open.Count),X+438,Y+4,Text,.92f);
+		Box(X+62,Y+28,438,2,Line);Box(X+62,Y+28,438.f*Have/Open.Count,2,Copper);
+	}
+	else for (const auto& G:E.Goals)
 	{
 		const int32 Have=Reached(G);
 		const bool Done=Have>=G.Count,On=&G==Now;
@@ -152,12 +165,20 @@ void UGenesisSession::DrawGoals(AWWHUD& H,float W,float K)
 		Y+=34;
 	}
 	Box(X+12,Y+2,506,1,Line);
-	const FString Way=Now?Tr(Now->Az,Now->En,Now->Turk):GX("GENESIS işləyir. Zavodu genişləndir","GENESIS runs. Expand your factory","GENESIS çalışıyor. Fabrikayı büyüt");
+	const FString Way=Now?Tr(Now->Az,Now->En,Now->Turk):GX("GENESIS sifariş verir. Hər sifariş maşınları 5 % sürətləndirir, 50 %-ə qədər","GENESIS sends orders. Each one makes all machines 5 % faster, up to 50 %","GENESIS sipariş veriyor. Her sipariş makineleri %5 hızlandırır, %50'ye kadar");
 	// Two lines at most, broken at a word.
 	int32 Cut=Way.Len();
 	if (Cut>58) {Cut=58;while (Cut>20&&Way[Cut]!=' ') Cut--;}
 	H.Text(Way.Left(Cut),X+16,Y+10,Text,.84f);
 	if (Cut<Way.Len()) H.Text(Way.Mid(Cut+1),X+16,Y+32,Text,.84f);
+	if (Beside)
+	{
+		const float At=36+Tall-32;
+		Box(X,At,530,32,Soft);
+		H.Text(WWKeyName(WWKey("Ledger")),X+12,At+7,Copper,.84f);
+		H.Text(Tr(Beside->Az,Beside->En,Beside->Turk).Left(50),X+36,At+7,Muted,.82f);
+		H.Text(FString::Printf(TEXT("%d / %d"),Reached(*Beside),Beside->Count),X+450,At+7,Muted,.82f);
+	}
 }
 // A new era: its name and what it lets the player make, across the top, out of the way of the view.
 void UGenesisSession::DrawEra(AWWHUD& H,float W,float K)
@@ -192,7 +213,9 @@ void UGenesisSession::DrawPower(AWWHUD& H,float W,float K)
 	H.Text(FString::Printf(TEXT("%s   %.0f kW"),*GX("Sərfiyyat","Consumption","Tüketim"),G.Demand),X+270,Y+44,G.Demand>G.Supply?Red:Text,.86f);
 	if (G.Cells) H.Text(FString::Printf(TEXT("%s   %.0f %%"),*GX("Batareya","Battery","Batarya"),100*G.Stored/(G.Cells*UGenesisSave::BatterySize)),X+16,Y+68,Text,.86f);
 	H.Text(FString::Printf(TEXT("%s   %d / %d"),*GX("Yuva","Sockets","Priz"),S->Wires(U->Id),UGenesisSave::Sockets(U->Kind)),X+270,Y+68,Muted,.86f);
-	Box(X+16,Y+96,498,100,Hex(0x081014));
+	const bool Windy=G.Supply>G.Firm;
+	if (Windy) H.Text(FString::Printf(TEXT("%s   %.0f kW      %s   %.0f %%"),*GX("Küləksiz","Without wind","Rüzgârsız"),G.Firm,*GX("Külək indi","Wind now","Rüzgâr şimdi"),100*S->Wind()),X+16,Y+91,Muted,.84f);
+	Box(X+16,Y+118,498,78,Hex(0x081014));
 	if (const auto* Past=Meter.Find(U->Circuit))
 	{
 		float Most=10;
@@ -201,8 +224,8 @@ void UGenesisSession::DrawPower(AWWHUD& H,float W,float K)
 		{
 			const auto& P=(*Past)[I];
 			const float At=X+16+I*8.3f;
-			Box(At,Y+196-96*P.X/Most,7.3f,96*P.X/Most,P.X>P.Y?Red:Copper);
-			Box(At,Y+195-96*P.Y/Most,8.3f,2,Green);
+			Box(At,Y+196-75*P.X/Most,7.3f,75*P.X/Most,P.X>P.Y?Red:Copper);
+			Box(At,Y+195-75*P.Y/Most,8.3f,2,Green);
 		}
 	}
 }
@@ -213,7 +236,7 @@ void UGenesisSession::EraTest()
 	int32 Fail=0;
 	auto Expect=[&](bool Good,const TCHAR* What){UE_LOG(LogTemp,Display,TEXT("GENESIS ERA %s: %s"),Good?TEXT("ok"):TEXT("FAIL"),What);Fail+=!Good;};
 	auto Work=[&](float Seconds){for (int32 I=0;I<int32(Seconds*10);I++) S->Simulate(.1f);};
-	for (const auto& D:S->Catalog->Entries) if (D.Item!="Wire"&&D.Item!="Belt"&&!Model(D.Item)) {Fail++;UE_LOG(LogTemp,Error,TEXT("GENESIS ERA no model for %s"),*D.Item.ToString());}
+	for (const auto& D:S->Catalog->Entries) if (D.Item!="Wire"&&!UGenesisSave::IsBelt(D.Item)&&!Model(D.Item)) {Fail++;UE_LOG(LogTemp,Error,TEXT("GENESIS ERA no model for %s"),*D.Item.ToString());}
 	for (FName K:{FName("Column"),FName("BeltSeg"),FName("BeltLeg"),FName("LiftSeg"),FName("PipeSeg"),FName("PipeLeg"),FName("PipeRise"),FName("WireSeg"),FName("Plug"),FName("Rotor"),FName("Drill"),FName("Beam")}) Expect(Model(K)!=nullptr,*FString::Printf(TEXT("model %s"),*K.ToString()));
 	Expect(Eras().Num()==UGenesisSave::LastEra+1,TEXT("nine eras"));
 	for (int32 E=0;E<Eras().Num();E++) for (const auto& G:Eras()[E].Goals)
@@ -266,6 +289,40 @@ void UGenesisSession::EraTest()
 	Expect(Belt.Load.Num()>=2,TEXT("many things ride one belt"));
 	Ride(.01f);
 	Expect(Riders.Num()>=2&&Riders[0].IsValid()&&!Riders[0]->IsHidden(),TEXT("and are seen on it"));
+	{
+		// The pack, the marks, the faster belt laid over the old one, the side goals, the orders and the messages.
+		const auto Bag=C->Inventory->GetStacks();const bool Was=bEndless;const int32 Old=Unit;
+		auto Clear=[&]{C->Inventory->SetStacks({});};
+		bEndless=false;Clear();
+		const int32 Holds=PackRoom();
+		TArray<FWWStack> Heap;Heap.Add({"Stone",Holds+70});
+		Unload(Heap);
+		Expect(Carried()==Holds&&WWStacks::Count(Heap,"Stone")==70&&!Fits(1),TEXT("a pack holds so much and no more"));
+		C->Inventory->Add("Stone",5);Tales(0);Expect(bHeavy,TEXT("too much is too heavy to run with"));
+		Clear();Tales(0);Expect(!bHeavy&&Holds>=200+50*S->Era,TEXT("and light again"));
+		for (FName Item:{FName("Gear"),FName("Plate"),FName("Motor"),FName("Circuit"),FName("Plastic")}) C->Inventory->Add(Item,20);
+		Unit=First+2;Action=0;
+		Option(3);Option(3);Option(3);
+		Expect(S->Units[First+2].Mark==3&&C->Inventory->CountOf("Motor")==18,TEXT("a machine goes to its third mark and no further"));
+		const int32 Links=S->Links.Num();
+		{const FName Kept=Building;const int32 KeptStart=StartId;const bool Built=C->bBuild;
+		C->bBuild=true;Building="Belt3";StartId=Id(2);
+		const int32 At3=S->Links.IndexOfByPredicate([&](const FGXLink& L){return L.Kind=="Belt"&&L.From==Id(2);});
+		if (At3>=0) {EraseLink(At3);AddLink(Id(2),Id(4),"Belt3");}
+		Building=Kept;StartId=KeptStart;C->bBuild=Built;}
+		Expect(S->Links.Num()==Links&&S->Links.Last().Kind=="Belt3"&&Lines.Num()==Links,TEXT("an express belt in the old one's place"));
+		const bool Ended=S->Milestones.Contains("Genesis");S->Milestones.AddUnique("Genesis");
+		const auto Done=S->OrderDone,From=S->OrderFrom;const auto Machined=S->Auto;
+		for (int32 I=0;I<3;I++) S->OrderFrom[I]=WWStacks::Count(S->Auto,Order(I).Item);
+		const float Pace=S->Boost();
+		WWStacks::Add(S->Auto,Order(1).Item,Order(1).Count);Orders();Orders();
+		Expect(S->OrderDone[1]==Done[1]+1&&S->OrderDone[0]==Done[0]&&S->Boost()>Pace&&Filled(1)==0,TEXT("an order is filled once and speeds the machines up"));
+		S->OrderDone=Done;S->OrderFrom=From;S->Auto=Machined;if (!Ended) S->Milestones.Remove("Genesis");
+		Speak(3);
+		Expect(Speech==3&&Voice>9&&Radio,TEXT("a radio message speaks"));
+		Voice=0;Speech=-1;if (Radio) Radio->Stop();
+		Unit=Old;C->Inventory->SetStacks(Bag);bEndless=Was;
+	}
 	UE_LOG(LogTemp,Display,TEXT("GENESIS ERA TEST %s (%d failed)"),Fail?TEXT("FAIL"):TEXT("PASS"),Fail);
 #endif
 }

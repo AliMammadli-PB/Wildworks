@@ -56,6 +56,8 @@ bool UGenesisSession::CraftKey(int32 Key)
 }
 void UGenesisSession::Icon(AWWHUD& H,FName Item,float X,float Y,float Size,float K)
 {
+ if(Item=="Belt2"||Item=="Belt3"){Icon(H,"Belt",X,Y,Size,K);H.Text(Item=="Belt2"?TEXT("II"):TEXT("III"),X+Size*.22f,Y+Size*.1f,GXC::Copper,.9f);return;}
+ if(Item=="Belt"&&SiteKit[1]){H.DrawTexture(SiteKit[1],(X-Size/2)*K,(Y-Size/2)*K,Size*K,Size*K,.001f,.001f,.248f,.248f);return;} // the belt is number 16 of the build sheets
  if(!Icons.Contains(Item))Icons.Add(Item,LoadObject<UTexture2D>(nullptr,*FString::Printf(TEXT("/Game/Genesis/UI/Icon_%s.Icon_%s"),*Item.ToString(),*Item.ToString()),nullptr,LOAD_NoWarn|LOAD_Quiet));
  if(auto* Own=Icons.FindRef(Item).Get()){H.DrawTexture(Own,(X-Size/2)*K,(Y-Size/2)*K,Size*K,Size*K,0,0,1,1);return;} // its own picture, made from its model
  static const TArray<FName> Atlas={"Rope","Axe","Pick","Branch","Fiber","Biomass","Cable","Plate","Gear","Filter","Ingot","IronOre","Coal","Oil","Fuel","Water"};
@@ -231,6 +233,7 @@ void UGenesisSession::DrawCraft(AWWHUD& H, float W, float K)
  Symbol(5,P.B+20+Button/2,P.T+712,52);
  Symbol(6,P.B+20+Button*1.5f,P.T+712,52);
 	Print(FString::Printf(TEXT("%d / %d"), BagPage + 1, Pockets), P.L + P.Wd - 92, P.T + 84, Muted, .78f);
+	Print(FString::Printf(TEXT("%s   %d / %d"), *GX("Yer", "Room", "Yer"), Carried(), PackRoom()), P.B + 22, P.T + 84, bEndless || Carried() <= PackRoom() ? Text : Red, .92f);
 	for (int32 I = 0; I < 12; I++)
 	{
 		const FVector2D At = SlotAt(I);

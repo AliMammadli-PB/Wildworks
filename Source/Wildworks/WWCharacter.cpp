@@ -557,6 +557,7 @@ void AWWCharacter::SetupPlayerInputComponent(UInputComponent* Input)
 	Own("Drop", &AWWCharacter::FieldKey, 5);
 	Own("Pocket", &AWWCharacter::FieldKey, 6);
 	Own("Lamp", &AWWCharacter::FieldKey, 21);
+	Own("Ledger", &AWWCharacter::FieldKey, 22);
 	Own("Save", &AWWCharacter::FieldKey, 13);
 	Own("Rate", &AWWCharacter::FieldKey, 14);
 	Own("Report", &AWWCharacter::OpenReport);
@@ -676,7 +677,7 @@ void AWWCharacter::JumpKey(bool bDown)
 // Top speed: walking or running, plus 6 % for every hop or slide in the current chain (twelve at most: +72 %).
 void AWWCharacter::ApplySpeed()
 {
-	const float Max = (bSprint ? SprintSpeed : WalkSpeed) * (1.f + 0.06f * Hops) * (bDuck ? .5f : 1.f);
+	const float Max = (Genesis && Genesis->bHeavy ? WalkSpeed * .6f : (bSprint ? SprintSpeed : WalkSpeed) * (1.f + 0.06f * Hops)) * (bDuck ? .5f : 1.f); // a pack too full to run with
 	GetCharacterMovement()->MaxWalkSpeed = Max; // predicted locally
 	ServerSpeed(Max);
 }

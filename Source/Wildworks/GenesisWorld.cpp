@@ -32,6 +32,8 @@ bool UGenesisSave::Validate()
 	{
 		if (!Def(U.Kind) || U.Pos.ContainsNaN() || IDs.Contains(U.Id) || U.Id<=0 || U.Id>=NextId) return false;
 		IDs.Add(U.Id);
+		if (U.Upgrade) {U.Mark=FMath::Max(U.Mark,2);U.Upgrade=false;}
+		U.Mark=FMath::Clamp(U.Mark,1,3);
 	}
 	for (auto& L:Links)
 		if (!IDs.Contains(L.From) || !IDs.Contains(L.To) || !Def(L.Kind) || L.From==L.To) return false;
@@ -62,6 +64,7 @@ void UGenesisSave::Connect()
 		L.A=Index.FindChecked(L.From); L.B=Index.FindChecked(L.To);
 		if (!L.Cargo.IsNone()) {L.Load.Add({L.Cargo,L.Travel*L.Length});L.Cargo=NAME_None;}
 		const auto Off=[&](int32 U){return Units[U].Kind=="Switch"&&Units[U].Open;}; // an open switch breaks the line
+		L.Rise=Units[L.B].Pos.Z-Units[L.A].Pos.Z;
 		if (L.Kind=="Wire") {if (!Off(L.A)&&!Off(L.B)) Roots[Root(L.A)]=Root(L.B);}
 		else Routes[L.A].Add(I);
 	}
@@ -71,12 +74,32 @@ void UGenesisSave::Connect()
 		auto& U=Units[I];
 		U.Circuit=Root(I);
 		U.Route=U.Route%FMath::Max(1,Routes[I].Num());
+		if (U.Kind!="Windmill") continue;
+		// Turbines closer than 12 m stand in each other's wind.
+		int32 Near=0;
+		for (const auto& W:Units) Near+=W.Kind=="Windmill"&&W.Id!=U.Id&&FVector::DistSquared2D(W.Pos,U.Pos)<1200*1200;
+		U.Calm=FMath::Max(.5f,1-.15f*Near);
 	}
+}
+float UGenesisSave::Speed(const FGXLink& L)
+{
+	if (L.Kind=="Belt2") return 440;
+	if (L.Kind=="Belt3") return 880;
+	if (L.Kind!="Pipe") return 220;
+	return 440*FMath::Clamp(1-L.Rise/2400,.1f,1.2f)/(1+L.Length/6000);
+}
+TArray<FWWStack> UGenesisSave::MarkCost(int32 Mark)
+{
+	if (Mark==2) return {{"Gear",2},{"Plate",2}};
+	if (Mark==3) return {{"Motor",2},{"Circuit",2}};
+	return {};
 }
 
 void UGenesisSave::Migrate()
 {
 	Era=FMath::Clamp(Era,0,LastEra);
+	OrderDone.SetNumZeroed(3);OrderFrom.SetNumZeroed(3);
+	if (!Heard&&Era>0) Heard=Era+1; // a save from before the messages: they can be played again, but do not all speak at once
 	if (Era>0||!Made.IsEmpty()||Milestones.IsEmpty()) return;
 	const auto Has=[&](const char* K){return Milestones.Contains(FName(K));};
 	for (FName K:Milestones) Did(K,50);
@@ -128,15 +151,15 @@ static int32 Amount(const TArray<FWWStack>& Stacks)
 }
 bool UGenesisSave::Full(const FGXUnit& U,FName K) const
 {
-	if (U.Kind=="Chest") return Amount(U.Input)>=200;
+	if (U.Kind=="Chest") return Amount(U.Input)>=ChestRoom;
 	// Each part of a recipe has its own room, so that one part arriving fast cannot shut the others out.
 	if (const auto* R=Recipe(U)) return WWStacks::Count(U.Input,K)>=FMath::Max(8,4*WWStacks::Count(R->Feed,K));
 	return Amount(U.Input)>=32;
 }
-static float Charge(FGXUnit& U,bool Consume)
+static float Charge(FGXUnit& U,TMap<FName,FIntPoint>* Used=nullptr) // Used: burn it, and write it down there
 {
 	auto Has=[&](FName K){return WWStacks::Count(U.Input,K)>0;};
-	auto Use=[&](FName K,float Energy){if (Consume) WWStacks::Add(U.Input,K,-1);return Energy;};
+	auto Use=[&](FName K,float Energy){if (Used) {WWStacks::Add(U.Input,K,-1);Used->FindOrAdd(K,FIntPoint(0,0)).Y++;}return Energy;};
 	if (U.Kind=="Bio")
 	{
 		if (Has("Biomass")) return Use("Biomass",1500);
@@ -154,6 +177,7 @@ void UGenesisSave::Simulate(float Step)
 {
 	using namespace WWStacks;
 	for (auto& G:Grids) G={};
+	const float Breeze=Wind(),Skill=Boost();
 	for (int32 I:Machines)
 	{
 		auto& U=Units[I];
@@ -161,8 +185,9 @@ void UGenesisSave::Simulate(float Step)
 		const float KW=Def(U.Kind)->Power;
 		G.Tripped|=U.Tripped;
 		if (U.Kind=="Battery") {G.Stored+=U.Fuel; G.Room+=BatterySize-U.Fuel; ++G.Cells;}
-		if (KW<0) G.Demand-=KW*(U.Upgrade?1.5f:1.f);
-		if (KW>0 && (U.Kind=="Windmill" || U.Fuel>=KW*Step || Charge(U,false)>0)) G.Supply+=KW;
+		if (KW<0) G.Demand-=KW*U.Rate();
+		if (U.Kind=="Windmill") G.Supply+=KW*Breeze*U.Calm;
+		else if (KW>0 && (U.Fuel>=KW*Step || Charge(U)>0)) {G.Supply+=KW;G.Firm+=KW;}
 	}
 	for (auto& L:Links)
 		if (L.Kind!="Wire" && Units[L.A].Kind!="Chest") Grids[Units[L.A].Circuit].Demand+=1;
@@ -171,7 +196,7 @@ void UGenesisSave::Simulate(float Step)
 		auto& U=Units[I];
 		const auto& G=Grids[U.Circuit];
 		const auto& D=*Def(U.Kind);
-		U.Demand=G.Demand; U.Supply=G.Supply; U.Stored=G.Stored;
+		U.Demand=G.Demand; U.Supply=G.Supply; U.Stored=G.Stored; U.Busy=false;
 		if (U.Kind=="Chest") {U.Live=true; U.Tripped=false; continue;} // its belt runs by its own weight
 		// Batteries cover what the generators cannot, for as long as they last; then the fuse goes.
 		const float Lack=G.Demand-G.Supply;
@@ -186,19 +211,19 @@ void UGenesisSave::Simulate(float Step)
 			continue;
 		}
 		if (!U.Live) continue;
-		if (U.Kind=="Windmill") continue;
+		if (U.Kind=="Windmill") {U.Busy=true;continue;}
 		if (D.Power>0)
 		{
-			if (U.Fuel<D.Power*Step && !Charge(U,false)) { U.Live=false; continue; }
+			if (U.Fuel<D.Power*Step && Charge(U)<=0) { U.Live=false; continue; }
 			const float Draw=Step*D.Power*FMath::Min(1.f,(G.Demand+(G.Room>0?FMath::Min(G.Cells*BatteryRate,FMath::Max(0.f,-Lack)):0.f))/G.Supply);
-			if (U.Fuel<Draw) U.Fuel+=Charge(U,true);
-			U.Fuel-=Draw;
+			if (U.Fuel<Draw) U.Fuel+=Charge(U,&Flow);
+			U.Fuel-=Draw; U.Busy=Draw>0;
 			continue;
 		}
 		if (!D.Seconds || Amount(U.Output)>=16) continue;
-		const bool Relay=U.Kind=="Splitter"||U.Kind=="Merger";
-		if (Relay && U.Input.IsEmpty()) continue;
-		const FGenesisDef* R=Relay?nullptr:Recipe(U);
+		const bool Pass=Relay(U.Kind);
+		if (Pass && U.Input.IsEmpty()) continue;
+		const FGenesisDef* R=Pass?nullptr:Recipe(U);
 		if (R)
 		{
 			bool Ready=true;
@@ -206,15 +231,16 @@ void UGenesisSave::Simulate(float Step)
 			if (!Ready) continue;
 		}
 		const float Length=R&&R->Time>0?R->Time:D.Seconds;
-		U.Progress+=Step*(U.Upgrade?1.5f:1.f);
+		U.Busy=!Pass;
+		U.Progress+=Step*U.Rate()*Skill;
 		if (U.Progress+0.00001f<Length) continue;
 		U.Progress=FMath::Max(0.f,U.Progress-Length);
-		const FName Result=Relay?U.Input[0].Item:Product(U);
-		if (Relay) Add(U.Input,Result,-1);
-		if (R) for (const auto& F:R->Feed) Add(U.Input,F.Item,-F.Count);
+		const FName Result=Pass?U.Input[0].Item:Product(U);
+		if (Pass) Add(U.Input,Result,-1);
+		if (R) for (const auto& F:R->Feed) {Add(U.Input,F.Item,-F.Count);Flow.FindOrAdd(F.Item,FIntPoint(0,0)).Y+=F.Count;}
 		if (Result.IsNone()) continue;
 		Add(U.Output,Result,1);
-		if (!Relay) Add(Auto,Result,1);
+		if (!Pass) {Add(Auto,Result,1);Flow.FindOrAdd(Result,FIntPoint(0,0)).X++;}
 		if (U.Kind=="Press") Milestones.AddUnique("Automatic");
 	}
 	for (auto& U:Units)
@@ -233,7 +259,7 @@ void UGenesisSave::Simulate(float Step)
 		float End=FMath::Max(L.Length,1.f);
 		for (auto& Item:L.Load)
 		{
-			Item.At=FMath::Max(Item.At,FMath::Min(End,Item.At+Step*BeltSpeed));
+			Item.At=FMath::Max(Item.At,FMath::Min(End,Item.At+Step*Speed(L)));
 			End=Item.At-BeltGap;
 		}
 		auto& B=Units[L.B];
@@ -270,7 +296,7 @@ void UGenesisSave::Simulate(float Step)
 			}
 			if (!Take) continue;
 			const FName K=Take->Item;
-			L.Load.Add({K,0.f});
+			L.Load.Add({K,L.Load.IsEmpty()?0.f:FMath::Clamp(L.Load.Last().At-BeltGap,0.f,Step*Speed(L))}); // no gap grows wider than it has to
 			Add(From,K,-1);
 			A.Route=(Next+1)%Ports.Num();
 			break;
@@ -320,9 +346,9 @@ void UGenesisSave::Test()
 	auto* Read=Cast<UGenesisSave>(UGameplayStatics::LoadGameFromMemory(Bytes));
 	Expect(Read && Read->Links.Num()==6 && Read->Links[1].Load.Num()==1 && Read->Links[1].Load[0].At==At && Read->Links[1].Load[0].Item=="IronOre",TEXT("round trip"));
 	Gen.Input.Add({"Wood",40});
-	Chest.Input.Add({"Stone",200});
+	Chest.Input.Add({"Stone",ChestRoom});
 	for(int I=0;I<430;I++)Sim->Simulate(.1);
-	Expect(WWStacks::Count(Sim->Units[3].Output,"Plate")>0&&Amount(Chest.Input)==200&&Sim->Links[5].Load.Num()>=5,TEXT("backpressure, belt full"));
+	Expect(WWStacks::Count(Sim->Units[3].Output,"Plate")>0&&Amount(Chest.Input)==ChestRoom&&Sim->Links[5].Load.Num()==3,TEXT("backpressure, belt full"));
 	FGXUnit Fire; Fire.Kind="Campfire"; Fire.Id=Sim->NextId++; Fire.Input.Add({"Branch",1});
 	Sim->Units.Add(Fire); Sim->Connect();
 	Sim->Simulate(.1);
@@ -384,9 +410,33 @@ void UGenesisSave::Test()
 			else if(Pass==8){++Fail;UE_LOG(LogTemp,Error,TEXT("GENESIS TEST %s cannot be reached in era %d"),*D.Item.ToString(),E);}
 		}
 	}
-	for (auto& U:Sim->Units) U.Upgrade=true;
+	for (auto& U:Sim->Units) U.Mark=3;
 	Sim->Simulate(.1);
 	Expect(Gen.Tripped && !Gen.Live,TEXT("overload"));
+	{
+		// How much each kind of belt really carries in a minute, and what height does to a pipe.
+		for(const char* K:{"Belt","Belt2","Belt3"})
+		{
+			auto* Line=NewObject<UGenesisSave>();
+			Line->Catalog=Catalog;
+			for(int I=0;I<2;I++){auto& U=Line->Units.AddDefaulted_GetRef();U.Kind="Chest";U.Id=Line->NextId++;}
+			auto& L=Line->Links.AddDefaulted_GetRef();L.From=1;L.To=2;L.Kind=FName(K);L.Length=900;
+			if(!Line->Validate()){++Fail;UE_LOG(LogTemp,Error,TEXT("GENESIS TEST no %s in the catalog"),*FString(K));continue;}
+			Line->Connect();
+			for(int I=0;I<900;I++){Line->Units[0].Input.Reset();Line->Units[0].Input.Add({"Stone",50});Line->Units[1].Input.Reset();if(I==300)Line->OrderFrom[0]=0;Line->Simulate(.1);if(I>=300)Line->OrderFrom[0]+=Amount(Line->Units[1].Input);}
+			UE_LOG(LogTemp,Display,TEXT("GENESIS %s carries %d a minute of %.0f"),*FString(K),Line->OrderFrom[0],PerMinute(L));
+			Expect(FMath::Abs(Line->OrderFrom[0]-PerMinute(L))<=PerMinute(L)*.06f,TEXT("a belt carries what it says"));
+		}
+		FGXLink Low,High;Low.Kind=High.Kind="Pipe";Low.Length=High.Length=1000;High.Rise=1200;
+		Expect(Speed(High)<Speed(Low)*.6f&&Speed(High)>0,TEXT("a pipe going up gives less"));
+		auto* Farm=NewObject<UGenesisSave>();
+		Farm->Catalog=Catalog;
+		for(int I=0;I<3;I++){auto& U=Farm->Units.AddDefaulted_GetRef();U.Kind="Windmill";U.Id=Farm->NextId++;U.Pos=FVector(I<2?I*600:9000,0,0);}
+		Farm->Units[0].Upgrade=true;
+		Farm->Validate();Farm->Connect();Farm->Simulate(.1);
+		Expect(Farm->Units[0].Calm<1&&Farm->Units[2].Calm==1&&Farm->Units[0].Supply<12&&Farm->Grids[Farm->Units[2].Circuit].Firm==0,TEXT("turbines shade each other, wind is never firm"));
+		Expect(Farm->Units[0].Mark==2&&!Farm->Units[0].Upgrade,TEXT("an old second mark is kept"));
+	}
 	for(int Count:{100,1000})
 	{
 		while(Sim->Units.Num()<Count)AddChain();

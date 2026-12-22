@@ -88,6 +88,7 @@ void UGenesisSession::Click(float X,float Y,float W)
 		}
 		return;
 	}
+	if(bLedger){LedgerClick(X,Y,W);return;}
 	if(C->bPack&&!ShowSuit){CraftClick(X,Y,W);return;}
 	if(C->bBuild&&Building.IsNone())
 	{
@@ -240,6 +241,7 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
 		return;
 	}
 	if(Title){DrawTitle(H,W,K);return;}
+	if(bLedger){DrawLedger(H,W,K);return;}
 	if(C->bPack&&!ShowSuit){DrawCraft(H,W,K);return;}
 	// Pause, pack and construction have separate input and drawing paths.
 	if(C->bBuild&&Building.IsNone())
@@ -386,18 +388,22 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
 			}
 			const auto& Def=*S->Def(U->Kind);
 			if(U->Kind=="Switch")Msg=Name(U->Kind)+(U->Open?GX("     E   Qoş","     E   Switch on","     E   Aç"):GX("     E   Söndür","     E   Switch off","     E   Kapat"))+GX("     X   Sök","     X   Take down","     X   Sök");
+			if(U->Kind=="Windmill")Msg=Name(U->Kind)+FString::Printf(TEXT("   %.1f / %.0f kW"),Def.Power*S->Wind()*U->Calm,Def.Power)+(U->Calm<1?GX("   qonşu turbin küləyi kəsir","   a turbine near by takes its wind","   yakındaki türbin rüzgârı kesiyor"):FString())+GX("     X   Sök","     X   Take down","     X   Sök");
 			if(U->Kind=="Chest"||(Def.Power!=0&&U->Kind!="Lamp"&&U->Kind!="Windmill"))
 			{
 				const float X=W-566;float Y=400;
 				const auto* Now=S->Recipe(*U);
 				Box(X,Y,530,290,Ink);Box(X,Y,530,40,Soft);
-				Print(Name(U->Kind)+(Def.Seconds?U->Upgrade?TEXT("  II"):TEXT("  I"):TEXT("")),X+16,Y+8,Copper,1.1f);
-				if(Def.Power)Print(FString::Printf(TEXT("%+.0f kW"),Def.Power*(U->Upgrade?1.5f:1)),X+420,Y+9,Def.Power>0?Green:Muted,.92f);
+				const float Pace=U->Rate()*S->Boost();
+				const bool Marked=Def.Seconds>0&&!UGenesisSave::Relay(U->Kind);
+				Print(Name(U->Kind)+(!Marked?TEXT(""):U->Mark==3?TEXT("  III"):U->Mark==2?TEXT("  II"):TEXT("  I")),X+16,Y+8,Copper,1.1f);
+				if(U->Kind=="Chest"){int32 N=0;for(const auto& Held1:U->Input)N+=Held1.Count;Print(FString::Printf(TEXT("%d / %d"),N,UGenesisSave::ChestRoom),X+420,Y+9,Muted,.92f);}
+				if(Def.Power)Print(FString::Printf(TEXT("%+.0f kW"),Def.Power*(Def.Power<0?U->Rate():1.f)),X+420,Y+9,Def.Power>0?Green:Muted,.92f);
 				Y+=54;
 				if(U->Kind=="Miner")
 				{
 					Icon(H,U->Mined(),X+46,Y+26,52,K);
-					Print(FString::Printf(TEXT("%s   %.0f / %s"),*Name(U->Mined()),60/Def.Seconds*(U->Upgrade?1.5f:1),*GX("dəq","min","dk")),X+86,Y+16,Text,.96f);
+					Print(FString::Printf(TEXT("%s   %.0f / %s"),*Name(U->Mined()),60/Def.Seconds*Pace,*GX("dəq","min","dk")),X+86,Y+16,Text,.96f);
 				}
 				else if(Now)
 				{
@@ -407,7 +413,7 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
 					if(!Now->Feed.IsEmpty()){Print(TEXT(">"),At-14,Y+12,Copper,1.1f);At+=34;}
 					Icon(H,Now->Item,At,Y+22,54,K);
 					Print(Name(Now->Item),At+38,Y+4,Text,.96f);
-					Print(FString::Printf(TEXT("%.0f / %s"),60/(Now->Time>0?Now->Time:Def.Seconds)*(U->Upgrade?1.5f:1),*GX("dəq","min","dk")),At+38,Y+28,Muted,.84f);
+					Print(FString::Printf(TEXT("%.0f / %s"),60/(Now->Time>0?Now->Time:Def.Seconds)*Pace,*GX("dəq","min","dk")),At+38,Y+28,Muted,.84f);
 				}
 				if(Def.Seconds)
 				{
@@ -419,14 +425,19 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
 				if(Def.Power<0)Print(GX("Çıxış     ","Out   ","Çıkış     ")+List(U->Output),X+16,Y+120,Text,.86f);
 				Print(GX("1   Götür    2   Yüklə    3   Boşalt","1   Take    2   Load    3   Empty","1   Al    2   Yükle    3   Boşalt"),X+16,Y+156,Green,.86f);
 				FString More;
-				if(Def.Seconds&&!U->Upgrade)More=TEXT("4   Mk II   (1 ")+Name("Gear")+TEXT(")    ");
+				if(Marked&&U->Mark<(S->Era>=7?3:2))
+				{
+					More=U->Mark==1?TEXT("4   Mk II   ("):TEXT("4   Mk III   (");
+					for(const auto& Part:UGenesisSave::MarkCost(U->Mark+1))More+=FString::Printf(TEXT(" %d %s "),Part.Count,*Name(Part.Item));
+					More+=TEXT(")    ");
+				}
 				if(const auto* Can=S->Makes.Find(U->Kind);Can&&Can->Num()>1)More+=GX("5   Resepti dəyiş","5   Change recipe","5   Tarifi değiştir");
 				Print(More,X+16,Y+184,Muted,.86f);
 				if(U->Tripped)Print(GX("E   Qoruyucunu qaldır","E   Reset the fuse","E   Sigortayı kaldır"),X+16,Y+208,Red,.86f);
 			}
 			if(U->Kind!="Chest"&&(Def.Power!=0||UGenesisSave::Grid(U->Kind)))DrawPower(H,W,K);
 		}
-		else if(S->Links.IsValidIndex(Link))Msg=Name(S->Links[Link].Kind)+GX("     X   Sök","     X   Take down","     X   Sök");
+		else if(S->Links.IsValidIndex(Link))Msg=Name(S->Links[Link].Kind)+(S->Links[Link].Kind=="Wire"?FString():FString::Printf(TEXT("   %.0f / %s"),UGenesisSave::PerMinute(S->Links[Link]),*GX("dəq","min","dk"))+(S->Links[Link].Kind=="Pipe"&&S->Links[Link].Rise>400?GX("   hündürlük təzyiqi azaldır","   height lowers the pressure","   yükseklik basıncı azaltır"):FString()))+GX("     X   Sök","     X   Take down","     X   Sök");
 		if(!Msg.IsEmpty())
 		{
 			const float Span=FMath::Clamp(Msg.Len()*13.f+64,240.f,W-96);
@@ -513,10 +524,14 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
   if(Voice>0)
 		{
 			int N=Voice>12?0:Voice>8?1:Voice>4?2:3;
+			const FGXTale* Tale=TaleList().IsValidIndex(Speech)?&TaleList()[Speech]:nullptr;
+			if(Tale)N=FMath::Clamp(int(3-Voice/Tale->Slot),0,2);
 			const FString LinesAZ[]={GX("Bu qeydi eşidirsənsə, müşahidə stansiyası hələ də işləyir.","If you hear this, the observatory is still running.","Bu kaydı duyuyorsan istasyon hâlâ çalışıyor."),GX("Atmosferdəki dəyişiklik təbii deyil.","The atmospheric change is unnatural.","Atmosferdeki değişim doğal değil."),GX("Biz onu dayandıra biləcək sistemi qurmuşduq.","We built a system that could stop it.","Bunu durdurabilecek sistemi kurduk."),GX("Amma GENESIS-i işə salmağa vaxtımız çatmadı.","But we ran out of time to activate GENESIS.","Ama GENESIS'i başlatmaya zaman kalmadı.")};
-			Box(W/2-430,850,860,70,Ink);Print(LinesAZ[N],W/2-407,868,Text);
+			Box(W/2-430,850,860,70,Ink);
+			if(Tale){Box(W/2-430,850,4,70,Copper);Print(Tr(Tale->Name[1],Tale->Name[0],Tale->Name[2]),W/2-407,855,Copper,.82f);Print(Tr(Tale->Line[1][N],Tale->Line[0][N],Tale->Line[2][N]),W/2-407,884,Text,.96f);}
+			else Print(LinesAZ[N],W/2-407,868,Text);
 		}
-		if(S->Time<45&&!C->bBuild&&Voice<=0)
+		if(S->Time<45&&!C->bBuild&&(Voice<=0||Speech>=0))
 		{
 			const FString Keys[]={WWKeyName(WWKey("Take")),WWKeyName(WWKey("Tool")),WWKeyName(WWKey("Pack")),WWKeyName(WWKey("Build")),TEXT("Esc")};
 			const FString Labels[]={GX("Götür","Use","Al"),GX("Alət","Tool","Alet"),GX("Çanta","Pack","Çanta"),GX("Tikinti","Build","Yapı"),GX("Menyu","Menu","Menü")};
@@ -549,6 +564,7 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
 	}
 	if(Sleep>0)Box(0,0,W,1080,FLinearColor(0,0,0,FMath::Clamp(1.6f-FMath::Abs(Sleep-1.6f)*1.3f,0.f,1.f)));
 	if(ToastTime>0){Box(36,52,FMath::Max(460.f,Toast.Len()*8.6f+48),51,Ink);Box(36,52,4,51,Green);Print(Toast,58,64,Text,.84);}
+	if(bHeavy&&!IsModal()){const FString Load=FString::Printf(TEXT("%s   %d / %d"),*GX("Çanta ağırdır","Pack too heavy","Çanta ağır"),Carried(),PackRoom());Box(33,860,300,36,Ink);Box(33,860,4,36,Red);Print(Load,48,867,Red,.86f);}
 	if(!IsModal()&&(ShowFPS||UWWUserSettings::Get()->bShowFPS))Print(FString::Printf(TEXT("%.0f FPS   %.1f ms"),1.f/Average,Average*1000),W-268,10,Green,.82); // over the goals, not on them
 }
 #undef GX

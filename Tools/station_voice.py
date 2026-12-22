@@ -1,5 +1,5 @@
-"""The observatory's recorded message in English and Turkish: Art/genesis/StationEN.flac and StationTR.flac (the Azerbaijani one
-is made by genesis_audio.py). Each line starts where its subtitle appears (GenesisHUD.cpp: 0, 4.67, 8.67, 12.67 s).
+"""The observatory's recorded message in English and Turkish, and in Azerbaijani by the Turkish voice
+(as in tale_voice.py): Art/genesis/StationEN.flac, StationTR.flac, StationAZ.flac. Each line starts where its subtitle appears (GenesisHUD.cpp: 0, 4.67, 8.67, 12.67 s).
   python3 Tools/station_voice.py <folder with the models>       needs: pip install kokoro-onnx piper-tts soundfile scipy
 Models, both free to use: Kokoro v1.0 (Apache 2.0, github.com/thewh1teagle/kokoro-onnx releases: kokoro-v1.0.onnx, voices-v1.0.bin)
 and Piper's tr_TR-fahrettin-medium (CC0 recordings, github.com/k2-fsa/sherpa-onnx releases, tts-models)."""
@@ -12,6 +12,9 @@ EN = ['If you hear this, the observatory is still running.', 'The atmospheric ch
       'We built a system that could stop it.', 'But we ran out of time to activate Genesis.']
 TR = ['Bu kaydı duyuyorsan, istasyon hâlâ çalışıyor.', 'Atmosferdeki değişim doğal değil.', 'Bunu durdurabilecek sistemi kurduk.',
       'Ama Cenesisi başlatmaya zaman kalmadı.']
+AZ = ['Bu qeydi eşidirsənsə, müşahidə stansiyası hələ də işləyir.', 'Atmosferdəki dəyişiklik təbii deyil.',
+      'Biz onu dayandıra biləcək sistemi qurmuşduq.', 'Amma Cenesisi işə salmağa vaxtımız çatmadı.']
+NEAR = {'x': 'h', 'c': 'k', 'ə': 'ɯ', 'ˌ': '', '\u0327': ''}
 START = [.25, 4.75, 8.75, 12.75]
 
 def english():
@@ -19,13 +22,17 @@ def english():
     k = Kokoro(str(models / 'kokoro-v1.0.onnx'), str(models / 'voices-v1.0.bin'))
     return [k.create(line, voice='am_michael', speed=.88, lang='en-us') for line in EN]
 
-def turkish():
+def turkish(lines, az=False):
     from piper import PiperVoice, SynthesisConfig
     v = PiperVoice.load(str(models / 'vits-piper-tr_TR-fahrettin-medium/tr_TR-fahrettin-medium.onnx'))
-    return [(np.concatenate([c.audio_float_array for c in v.synthesize(line, SynthesisConfig(length_scale=1.12))]), v.config.sample_rate) for line in TR]
+    slow = SynthesisConfig(length_scale=1.12)
+    if not az: return [(np.concatenate([c.audio_float_array for c in v.synthesize(line, slow)]), v.config.sample_rate) for line in lines]
+    from piper.phonemize_espeak import EspeakPhonemizer
+    sounds = lambda line: [p for s in EspeakPhonemizer().phonemize('az', line) for p in (NEAR.get(p, p) for p in s) if p]
+    return [(np.ravel(v.phoneme_ids_to_audio(v.phonemes_to_ids(sounds(line)), slow)), v.config.sample_rate) for line in lines]
 
 rng = np.random.default_rng(81)
-for name, lines in (('StationEN', english()), ('StationTR', turkish())):
+for name, lines in (('StationEN', english()), ('StationTR', turkish(TR)), ('StationAZ', turkish(AZ, True))):
     y = np.zeros(int(RATE * 16.6))
     for at, (a, rate) in zip(START, lines):
         a = resample_poly(np.asarray(a, float), RATE, rate); i = int(at * RATE)

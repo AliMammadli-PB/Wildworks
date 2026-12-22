@@ -8,6 +8,7 @@ struct FWWTextRow { const TCHAR* En; const TCHAR* Az; const TCHAR* Tr; };
 static const FWWTextRow TextRows[] = {
 	{ TEXT("[4]  Upgrade for {0} marks"), TEXT("[4]  {0} markaya təkmilləşdir"), TEXT("[4]  {0} mark karşılığı yükselt") },
 	{ TEXT("Main menu"), TEXT("Baş menyu"), TEXT("Ana menü") },
+	{ TEXT("Light mode (weak PC)"), TEXT("Yüngül rejim (zəif kompüter)"), TEXT("Hafif mod (zayıf bilgisayar)") },
 	{ TEXT("Performance mode"), TEXT("Performans rejimi"), TEXT("Performans modu") },
 	{ TEXT("Reality mode"), TEXT("Reallıq rejimi (ən yüksək)"), TEXT("Gerçeklik modu (en yüksek)") },
 	// HUD
@@ -96,6 +97,7 @@ static const FWWTextRow TextRows[] = {
 	{ TEXT("FPS limit"), TEXT("FPS limiti"), TEXT("FPS sınırı") },
 	{ TEXT("Unlimited"), TEXT("Limitsiz"), TEXT("Sınırsız") },
 	{ TEXT("VSync (lock to monitor Hz)"), TEXT("VSync (monitorun Hz-inə bağla)"), TEXT("VSync (monitör Hz'ine kilitle)") },
+	{ TEXT("Factory window"), TEXT("Zavod pəncərəsi"), TEXT("Fabrika penceresi") },
 	{ TEXT("Show FPS"), TEXT("FPS göstər"), TEXT("FPS göster") },
 	{ TEXT("On"), TEXT("Açıq"), TEXT("Açık") },
 	{ TEXT("Off"), TEXT("Bağlı"), TEXT("Kapalı") },

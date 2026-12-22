@@ -92,6 +92,15 @@ static void PerformancePreset(UGameUserSettings* S)
 	S->SetResolutionScaleValueEx(67.f);
 }
 
+// For a weak card: no bounced light and plain shadows, but the grass stays, or the forest floor would be bare.
+static void LightPreset(UGameUserSettings* S)
+{
+	S->SetOverallScalabilityLevel(0);
+	S->SetTextureQuality(1);
+	S->SetFoliageQuality(1);
+	S->SetResolutionScaleValueEx(67.f);
+}
+
 // Everything at its highest and the picture drawn at the screen's full resolution (4K on a 4K monitor).
 static void RealityPreset(UGameUserSettings* S)
 {
@@ -133,6 +142,7 @@ void UWWUserSettings::Startup()
 		PerformancePreset(this);
 		ApplyNonResolutionSettings();
 	}
+	if (FParse::Param(FCommandLine::Get(), TEXT("wwlight"))) { LightPreset(this); ApplyNonResolutionSettings(); } // dev: the light mode for this run
 	int32 Preset = -1; float Scale = 0;
 	if (FParse::Value(FCommandLine::Get(), TEXT("wwpreset="), Preset) && Preset >= 0) // dev: measure one preset for this run only; nothing is saved
 	{
@@ -162,7 +172,7 @@ const TArray<FWWKey>& WWKeys()
 		{ "Strike", TEXT("Use the tool"), EKeys::LeftMouseButton }, { "Take", TEXT("Take and use"), EKeys::E }, { "Tool", TEXT("Change tool"), EKeys::Q }, { "Lamp", TEXT("Lantern"), EKeys::L },
 		{ "Pack", TEXT("Pack and crafting"), EKeys::Tab }, { "Build", TEXT("Build menu"), EKeys::B }, { "Turn", TEXT("Turn what you build"), EKeys::R }, { "Undo", TEXT("Take down"), EKeys::X },
 		{ "Drop", TEXT("Drop"), EKeys::G }, { "Suit", TEXT("Suit"), EKeys::V }, { "Pocket", TEXT("Next pocket"), EKeys::F }, { "Page", TEXT("Next page and compass"), EKeys::C },
-		{ "Save", TEXT("Save the game"), EKeys::F5 }, { "Rate", TEXT("Show FPS"), EKeys::F6 }, { "Report", TEXT("Report a bug"), EKeys::F8 } };
+		{ "Ledger", TEXT("Factory window"), EKeys::P }, { "Save", TEXT("Save the game"), EKeys::F5 }, { "Rate", TEXT("Show FPS"), EKeys::F6 }, { "Report", TEXT("Report a bug"), EKeys::F8 } };
 	return Keys;
 }
 FName WWKeyWait;
@@ -287,6 +297,13 @@ const TArray<FWWSettingRow>& WWSettingRows()
 	Head(TEXT("GRAPHICS"));
 	Add(TEXT("Fit to this computer"), [] { return WWT(TEXT("press right arrow")); },
 		[S, Video](int32 D) { if (D < 0) return; AutoPreset(S()); Video(); });
+	Add(TEXT("Light mode (weak PC)"), [] { return WWT(TEXT("press right arrow")); },
+		[S, Video](int32 D)
+		{
+			if (D < 0) return;
+			LightPreset(S());
+			Video();
+		});
 	Add(TEXT("Performance mode"), [] { return WWT(TEXT("press right arrow")); },
 		[S, Video](int32 D)
 		{

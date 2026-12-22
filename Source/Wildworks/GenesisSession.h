@@ -92,6 +92,8 @@ public:
 	float Yaw=0, Acc=0, Intro=0, Action=0, ActionLength=0, OpenAmount=0, Spin=0, Equip=0;
 	float Wet=0, Gust=0, Voice=0, ToastTime=0, SinceSave=0, Average=.02f, RotationOffset=0;
 	bool Valid=false, ShowFPS=false, NoSave=false, TestWeather=false, Covered=false, ShowSuit=false;
+	bool bEndless=false; // dev, -gxkit: the pack has no bottom
+	bool bLedger=false;  // the factory window is open
 	bool bPointer=false, bReady=false, bRecorded=false, bContact=false;
 	// The title screen: 0 playing, 1 main rows, 2 new game (pick a map), 3 load game (pick a map).
 	int32 Title=0, TitleRow=0, Map=0;
@@ -143,7 +145,7 @@ public:
 	bool Frozen() const {return Intro>0||Title>0||Sleep>0;}
 	// Night, camp and the end of the story (GenesisCamp.cpp).
 	static constexpr double ValeX=6000,ValeY=12000,ValeHalf=10000; // the 200 m square of Fir Vale played on; its middle 100 m were furnished by hand
-	static constexpr float CorePowerNeed=100; // kW to spare at the observatory
+	static constexpr float CorePowerNeed=200; // kW to spare at the observatory, and not from the wind
 	float Hour() const; // of the day, 0..24: the one clock the sun, the screen and the bed go by
 	bool Night() const {const float H=Hour();return H>=19||H<5.5f;}
 	float Sleep=0; bool bSlept=false; // seconds left of lying down and getting up; the night passes in the middle of it
@@ -258,6 +260,41 @@ public:
 	void Discover();
 	void EraTest();
 	float EraShow=0;
+	// Beside the road: things worth making that no era waits for, and after the end three lines of orders without end.
+	struct FGXSide{int32 Era;FGXGoal Goal;};
+	static const TArray<FGXSide>& SideGoals();
+	const FGXGoal* NextSide() const;
+	FGXGoal Order(int32 Line) const;
+	int32 Filled(int32 Line) const; // how much of the open order has been made
+	void Orders();
+	// What the pack holds: GenesisStory.cpp
+	int32 PackRoom() const;
+	int32 Carried() const;
+	bool Fits(int32 N);
+	void Unload(TArray<FWWStack>& From); // into the pack, as much as goes in
+	bool bHeavy=false;
+	// The radio: one message for each era and one after the end.
+	struct FGXTale{const TCHAR* Name[3];const TCHAR* Line[3][3];float Slot;}; // English, Azerbaijani, Turkish; Slot: seconds each line has
+	static const TArray<FGXTale>& TaleList();
+	void Speak(int32 N);
+	void Tales(float Dt);
+	int32 Speech=-1; // which message Voice counts down; -1 the observatory's own recording
+	float TaleWait=0;
+	// GenesisFactory.cpp: the factory window, the sound and smoke of machines at work
+	void Tally(); // once a second
+	void DrawLedger(AWWHUD& H,float W,float K);
+	void LedgerClick(float X,float Y,float W);
+	TArray<TMap<FName,FIntPoint>> FlowPast; // made and used, five seconds each, the last minute
+	int32 PastClock=0;
+	void Hum(float Dt);
+	void Smoke();
+	float HumClock=0;
+	UPROPERTY() TArray<TObjectPtr<UAudioComponent>> Voices;
+	TArray<int64> VoiceOf;
+	UPROPERTY() TObjectPtr<class USoundAttenuation> Earshot;
+	void BigFactory(int32 N);
+	UPROPERTY() TObjectPtr<class UPointLightComponent> HandLight;
+	int32 Track=0;float Quiet=0; // the music: which piece, and how long it has been quiet
 	TMap<int32,TArray<FVector2f>> Meter; // power used and given, a point a second, per grid
 	float MeterClock=0;
 	void SpawnPickups();

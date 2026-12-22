@@ -136,7 +136,7 @@ void AWWResourceNode::Say(const TArray<TObjectPtr<USoundBase>>& Set, FVector At,
 
 // Dust: soft balls that swell, drift up and thin out by themselves (M_DustPuff, Tools/mud_dust_fx.py), each born now.
 // What a pick knocks off a rock, an axe off dry bark, and a falling trunk throws up from the ground.
-static void WWPuff(AActor* Owner, FVector At, FLinearColor Color, float Size, int32 Count)
+void WWPuff(AActor* Owner, FVector At, FLinearColor Color, float Size, int32 Count, float Rise)
 {
 	UStaticMesh* Ball = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Sphere.Sphere"));
 	UMaterialInterface* Smoke = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Props/FX/M_DustPuff.M_DustPuff"));
@@ -151,12 +151,13 @@ static void WWPuff(AActor* Owner, FVector At, FLinearColor Color, float Size, in
 		P->SetupAttachment(Owner->GetRootComponent());
 		P->SetBoundsScale(4.f); // it swells in the material
 		P->RegisterComponent();
-		P->SetWorldLocation(At + FMath::VRand() * Size * 22.f);
+		P->SetWorldLocation(At + FMath::VRand() * Size * (Rise > 0.f ? 5.f : 22.f));
 		P->SetWorldScale3D(FVector(Size * FMath::FRandRange(.22f, .4f)));
 		if (auto* Skin = P->CreateDynamicMaterialInstance(0, Smoke))
 		{
 			Skin->SetScalarParameterValue("Born", Owner->GetWorld()->GetTimeSeconds() + I * .03f);
-			Skin->SetScalarParameterValue("Life", FMath::FRandRange(1.f, 1.5f) * (Size > 1.5f ? 2.f : 1.f));
+			Skin->SetScalarParameterValue("Life", Rise > 0.f ? FMath::FRandRange(2.6f, 3.2f) : FMath::FRandRange(1.f, 1.5f) * (Size > 1.5f ? 2.f : 1.f));
+			if (Rise > 0.f) Skin->SetScalarParameterValue("Rise", Rise);
 			Skin->SetScalarParameterValue("Grow", 55.f * Size);
 			Skin->SetVectorParameterValue("Color", Color);
 		}

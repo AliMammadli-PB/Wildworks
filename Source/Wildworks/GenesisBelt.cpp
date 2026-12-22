@@ -126,6 +126,13 @@ void UGenesisSession::SpawnLink(FGXLink& L)
 		return;
 	}
 	const bool Pipe=L.Kind=="Pipe";
+	// The faster belts carry their colour on plates at their legs.
+	UMaterialInstanceDynamic* Badge=nullptr;
+	if (L.Kind=="Belt2"||L.Kind=="Belt3")
+	{
+		Badge=UMaterialInstanceDynamic::Create(LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Genesis/M_Signal.M_Signal")),A);
+		if (Badge) Badge->SetVectorParameterValue("Color",L.Kind=="Belt2"?FLinearColor(.9f,.22f,.02f):FLinearColor(.02f,.55f,.8f));
+	}
 	FVector WayA,WayB;
 	const FVector P=Gate(U,true,L.Out,WayA),Q=Gate(W,false,L.In,WayB);
 	V.Path.Reset();
@@ -154,7 +161,9 @@ void UGenesisSession::SpawnLink(FGXLink& L)
 			if (const double Down=Under(Here);Down>8&&Down<3000)
 			{
 				SinceLeg=0;
-				GXPiece(A,Model(Pipe?"PipeLeg":"BeltLeg"),FTransform(FRotator(0,Along(G,Mid).Rotation().Yaw,0),Here,FVector(1,1,Down/100+.02)));
+				const FRotator Run(0,Along(G,Mid).Rotation().Yaw,0);
+				GXPiece(A,Model(Pipe?"PipeLeg":"BeltLeg"),FTransform(Run,Here,FVector(1,1,Down/100+.02)));
+				if (Badge) for (int32 Side:{-1,1}) GXPiece(A,Model("Cube"),FTransform(Run,On(G,Mid)+Run.RotateVector(FVector(0,Side*31,-6)),FVector(.34,.012,.07)),false)->SetMaterial(0,Badge);
 			}
 		}
 		const int32 M=FMath::Max(1,FMath::CeilToInt32(Size/30));
@@ -173,9 +182,9 @@ void UGenesisSession::Ride(float Dt)
 	for (int32 I=0;I<Lines.Num()&&I<S->Links.Num();I++)
 	{
 		const auto& V=Lines[I];const auto& L=S->Links[I];
-		if (L.Kind!="Belt"||V.Path.Num()<2||L.Load.IsEmpty()) continue; // a pipe shows nothing: what it carries is inside
+		if (!UGenesisSave::IsBelt(L.Kind)||V.Path.Num()<2||L.Load.IsEmpty()) continue; // a pipe shows nothing: what it carries is inside
 		if (!V.Body.IsValid()||FVector::DistSquared(Eye,V.Body->GetActorLocation())>9000*9000) continue;
-		const float Ahead=S->Units[L.A].Live?Acc*UGenesisSave::BeltSpeed:0;
+		const float Ahead=S->Units[L.A].Live?Acc*UGenesisSave::Speed(L):0;
 		float End=L.Length;
 		int32 K=V.Path.Num()-2;
 		for (const auto& Item:L.Load)

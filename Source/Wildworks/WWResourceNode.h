@@ -7,6 +7,9 @@
 
 class USoundBase;
 
+/** Soft balls of dust. With Rise (cm a second) it is smoke: it goes up from a chimney and lasts longer. */
+void WWPuff(AActor* Owner, FVector At, FLinearColor Color, float Size, int32 Count, float Rise = 0.f);
+
 /** A tree, rock or ore boulder: hit it with the right tool, it gives items, then it is spent until it regrows. */
 UCLASS()
 class WILDWORKS_API AWWResourceNode : public AActor

@@ -60,9 +60,13 @@ struct FGXUnit
 	FName Mined() const {return !Ore.IsNone()?Ore:Open?FName("Coal"):FName("IronOre");} // a Miner from before the beds keeps its old switch
 	UPROPERTY() FName Recipe; // what a machine with a choice makes; none: the first it knows
 	UPROPERTY() bool Tripped = false;
-	UPROPERTY() bool Upgrade = false;
+	UPROPERTY() bool Upgrade = false; // saves from when there were two marks: moved into Mark by Validate
+	UPROPERTY() int32 Mark = 1; // I, II or III
+	float Rate() const {return Mark>=3?2.25f:Mark==2?1.5f:1.f;} // how much faster it works, and how much more power it draws
 	UPROPERTY() int32 Route = 0;
 	bool Live = false;
+	bool Busy = false; // it did something in the last step
+	float Calm = 1; // a turbine: what its neighbours leave of the wind
 	float Demand = 0, Supply = 0, Stored = 0; // of its grid
 	int32 Circuit = -1;
 };
@@ -89,6 +93,7 @@ struct FGXLink
 	UPROPERTY() int32 Out = 0; // which gate of each end it uses
 	UPROPERTY() int32 In = 0;
 	int32 A = -1, B = -1;
+	float Rise = 0; // cm from one end up to the other
 };
 
 USTRUCT()
@@ -130,20 +135,32 @@ public:
 	UPROPERTY() TArray<int32> Collected;
 	UPROPERTY() TArray<FGXUnit> Drops;
 	UPROPERTY() TArray<FName> Milestones;
+	UPROPERTY() int32 Heard = 0; // how many of the radio messages have been played (GenesisStory.cpp)
+	UPROPERTY() TArray<int32> OrderDone; // after the end: orders filled on each of the three lines,
+	UPROPERTY() TArray<int32> OrderFrom; // and what had been made of the thing when the open one began
+	TMap<FName,FIntPoint> Flow; // made and used by machines since the statistics last looked
 	UPROPERTY(Transient) TObjectPtr<UGenesisCatalog> Catalog;
 	TMap<FName,int32> Lookup;
 	TMap<FName,TArray<int32>> Makes; // machine: the entries it can make, in catalogue order
 	TMap<int32,int32> Index;
 	TArray<TArray<int32>> Routes;
 	TArray<int32> Machines;
-	struct FGrid {float Supply=0, Demand=0, Stored=0, Room=0; int32 Cells=0; bool Tripped=false;}; // Supply is what the generators can give
+	struct FGrid {float Supply=0, Firm=0, Demand=0, Stored=0, Room=0; int32 Cells=0; bool Tripped=false;}; // Supply is what the generators can give, Firm what of it does not hang on the wind
 	TArray<FGrid> Grids;
 	const FGenesisDef* Def(FName Key) const;
 	void Connect();
 	bool Accepts(const FGXUnit& U,FName K) const;
 	void Simulate(float Step);
 	static constexpr int32 LastEra=8;
-	static constexpr float BeltSpeed=220, BeltGap=60; // cm a second; cm between two things on a belt
+	static constexpr float BeltGap=110; // cm between two things on a belt
+	static constexpr int32 ChestRoom=400;
+	static bool IsBelt(FName K) {return K=="Belt"||K=="Belt2"||K=="Belt3";}
+	static bool Relay(FName K) {return K=="Splitter"||K=="Merger";}
+	static float Speed(const FGXLink& L); // cm a second. A belt by its mark; a pipe by how high and how far it has to push
+	static float PerMinute(const FGXLink& L) {return 60*Speed(L)/BeltGap;}
+	float Wind() const {return .85f+.1f*FMath::Cos(Time/97)+.05f*FMath::Cos(Time/41);} // .7 to 1 of what a turbine can give
+	float Boost() const {int32 N=0;for (int32 D:OrderDone) N+=D;return 1+.05f*FMath::Min(N,10);} // every order filled makes all machines a little faster
+	static TArray<FWWStack> MarkCost(int32 Mark);
 	static constexpr float BatterySize=18000, BatteryRate=50; // kW seconds held, and kW given or taken at most
 	static int32 Sockets(FName K) {return K=="Pole"||K=="Socket"?4:K=="Tower"?8:K=="Switch"||K=="Battery"?2:1;} // how many wires a thing takes
 	int32 Wires(int32 Id) const {int32 N=0;for(const auto& L:Links)N+=L.Kind=="Wire"&&(L.From==Id||L.To==Id);return N;}

@@ -62,7 +62,7 @@ UStaticMesh* UGenesisSession::Model(FName K)
 	if(K=="Hammer")Path=TEXT("/Game/Genesis/Mining/TrailHammer/StaticMeshes/TrailHammer");
  if (K=="Axe") return C->AxeMesh;
 	if (K=="Pick") return C->PickaxeMesh;
-	if (K=="Belt"||K=="Wire") return Model("Cable");
+	if (UGenesisSave::IsBelt(K)||K=="Wire") return Model("Cable");
 	UStaticMesh* Mesh=LoadObject<UStaticMesh>(nullptr,*(Path+TEXT(".")+FPaths::GetCleanFilename(Path)));
 	if (!Mesh&&Factory.Contains(K)) Mesh=LoadObject<UStaticMesh>(nullptr,*FString::Printf(TEXT("/Game/Genesis/FieldKit/StaticMeshes/GX_%s.GX_%s"),*K.ToString(),*K.ToString())); // the older plain one
 	if (!Mesh) UE_LOG(LogTemp, Error,TEXT("Genesis missing mesh %s"),*Path);
@@ -220,11 +220,11 @@ void UGenesisSession::Begin(AWWCharacter* Owner)
 	}
 	if (TestWeather) Weather=2;
 	bPointer=!IsModal(); // the first Tick then sets the mouse mode: the viewport keeps the last map's "look only while a button is held"
-	for (FName Sound:{FName("Wind"),FName("Rain"),FName("Breath"),FName("Birds"),FName("Leaves"),FName("Night"),FName("Music"),FName("Fire"),FName("StationEN"),FName("StationAZ"),FName("StationTR")})
+	for (FName Sound:{FName("Wind"),FName("Rain"),FName("Breath"),FName("Birds"),FName("Leaves"),FName("Night"),FName("Music"),FName("Music2"),FName("Music3"),FName("Fire"),FName("LoopMiner"),FName("LoopSmelter"),FName("LoopPress"),FName("LoopAssembler"),FName("LoopPump"),FName("LoopOilRig"),FName("LoopRefinery"),FName("LoopCoalGen"),FName("LoopFuelGen"),FName("LoopWindmill"),FName("LoopServer"),FName("LoopBelt"),FName("StationEN"),FName("StationAZ"),FName("StationTR")})
 	{
 		FString Path=TEXT("/Game/Genesis/")+Sound.ToString()+TEXT(".")+Sound.ToString();
 		auto* Wave=LoadObject<USoundWave>(nullptr,*Path);
-		if (Wave) {Wave->bLooping=!Sound.ToString().StartsWith(TEXT("Station"));Sounds.Add(Sound,Wave);}
+		if (Wave) {Wave->bLooping=!Sound.ToString().StartsWith(TEXT("Station"))&&!Sound.ToString().StartsWith(TEXT("Music"));Sounds.Add(Sound,Wave);}
 	}
 	auto Loop=[&](FName Sound){return UGameplayStatics::SpawnSound2D(C,Sounds.FindRef(Sound),.01f,1,0,nullptr,false,false);};
 	WindLoop=Loop("Wind"); RainLoop=Loop("Rain"); BreathLoop=Loop("Breath"); BirdLoop=Loop("Birds"); LeafLoop=Loop("Leaves"); NightLoop=Loop("Night"); MusicLoop=Loop("Music");
@@ -243,7 +243,7 @@ void UGenesisSession::Begin(AWWCharacter* Owner)
 	}
 	if (Arg(TEXT("gxkit")))
 	{
-		NoSave=true;
+		NoSave=bEndless=true;S->Heard=1+UGenesisSave::LastEra;
 		for (const auto& D: Book->Entries)
 			if (D.Group=="Craft" || D.Group=="Raw") C->Inventory->Add(D.Item,60);
 		S->Recording=true; S->Milestones.Add("CoalGen"); S->Milestones.Add("Automatic"); S->Era=UGenesisSave::LastEra; Sort();
@@ -252,6 +252,7 @@ void UGenesisSession::Begin(AWWCharacter* Owner)
 	if(Arg(TEXT("gxtest"))&&FParse::Value(Cmd,TEXT("gxsite="),Shelf)){
   Shelf=FMath::Clamp(Shelf,0,ShelfCount-1); C->bBuild=true;
  }
+ bLedger=Arg(TEXT("gxledger")); // dev: open on the factory window
  if (Arg(TEXT("gxpack"))) { C->bPack=true; FParse::Value(Cmd,TEXT("gxcraft="),Craft); } // dev: open on the craft window
 	bReady=true;
 	UE_LOG(LogTemp,Display,TEXT("GENESIS ready. %d definitions, %d collectibles, %d buildings"),Book->Entries.Num(),Items.Num(),Bodies.Num());
@@ -522,6 +523,7 @@ void UGenesisSession::Populate()
 	if (S->Milestones.Contains("Genesis")) Awaken(false);
 	SpawnPickups();
 	if (bDemo) Demo();
+	if (int32 Big=0;FParse::Value(FCommandLine::Get(),TEXT("gxbig="),Big)) BigFactory(Big);
 	if (!Ground&&FParse::Param(FCommandLine::Get(),TEXT("gxclaim"))) // dev: claim what a ring of looks around the camp hits, to test without a player
 	{
 		const int32 Was=Items.Num(); int32 Trees=0;

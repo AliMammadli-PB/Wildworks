@@ -434,7 +434,16 @@ void UGenesisSession::WeatherTick(float Dt)
 	if(BirdLoop) BirdLoop->SetVolumeMultiplier(FMath::Max(.001f,Daylight*(1-Wet)*(Covered?.12f:.34f)));
 	if(LeafLoop) LeafLoop->SetVolumeMultiplier((Covered?.04f:.2f)*Gust);
 	if(NightLoop) NightLoop->SetVolumeMultiplier(FMath::Max(.001f,(1-Daylight)*(1-Wet)*(Covered?.1f:.3f)));
-	if(MusicLoop) MusicLoop->SetVolumeMultiplier(FMath::Max(.001f,.3f*UWWUserSettings::Get()->MusicVolume));
+	if(MusicLoop)
+	{
+		MusicLoop->SetVolumeMultiplier(FMath::Max(.001f,(Voice>0?.12f:.4f)*UWWUserSettings::Get()->MusicVolume)); // it steps back while someone speaks
+		if(!MusicLoop->IsPlaying()&&(Quiet+=Dt)>50) // a piece, a quiet minute, the next
+		{
+			static const FName Pieces[]={"Music","Music2","Music3"};
+			Quiet=0;Track=(Track+1)%3;
+			if(auto* Next=Sounds.FindRef(Pieces[Track]).Get()){MusicLoop->SetSound(Next);MusicLoop->Play();}
+		}
+	}
 	const bool Show=Wet>.05f&&!Covered;
 	if(Rain->IsVisible()!=Show)Rain->SetVisibility(Show);
 	if(!Show)return;

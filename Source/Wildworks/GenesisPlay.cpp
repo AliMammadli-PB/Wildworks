@@ -17,7 +17,7 @@
 #include "WorldPartition/WorldPartitionSubsystem.h"
 
 #define GXT(A,E,T) Tr(TEXT(A),TEXT(E),TEXT(T))
-bool UGenesisSession::IsModal() const {return Title>0||C->bMenu||C->bPack||(C->bBuild&&Building.IsNone());}
+bool UGenesisSession::IsModal() const {return bLedger||Title>0||C->bMenu||C->bPack||(C->bBuild&&Building.IsNone());}
 void UGenesisSession::CycleTool()
 {
 	const bool Axe=C->Inventory->CountOf("Axe")>0,Pick=C->Inventory->CountOf("Pick")>0;
@@ -45,7 +45,7 @@ void UGenesisSession::Interact()
 	{
 		if(bCoreAsk()&&S->Recording&&Voice<=0){FeedCore();return;}
 		S->Recording=true;
-		Voice=16.67f;
+		Speech=-1;Voice=16.67f;
 		if(Radio)Radio->Stop();
 		Radio=UGameplayStatics::SpawnSound2D(C,Sounds.FindRef(FName(Tr(TEXT("StationAZ"),TEXT("StationEN"),TEXT("StationTR")))),1,1,0,nullptr,false,false);
 		Save();
@@ -78,7 +78,7 @@ void UGenesisSession::Perform()
 		const int32 I=Items.IndexOfByPredicate([&](auto& P){return P.Model.IsValid()&&P.Model.Get()==Contact.Get();});
 		if(I<0 || FVector::Dist(Items[I].Model->GetStaticMeshComponent()->Bounds.Origin,C->GetActorLocation())>440)return;
 		const auto P=Items[I];
-		if (!C->Inventory->Add(P.Kind,P.Count))return;
+		if (!Fits(P.Count)||!C->Inventory->Add(P.Kind,P.Count))return;
 		S->Did(P.Kind,P.Count);
 		if(P.Id>0)S->Collected.Add(P.Id);
 		else S->Drops.RemoveAll([&](const FGXUnit& U){return U.Id==-P.Id;});
@@ -252,6 +252,7 @@ void UGenesisSession::DropItem()
 void UGenesisSession::Option(int32 N)
 {
 	if (!bReady||Intro>0||Sleep>0||Title||C->bMenu||Action>0)return;
+	if(bLedger){Speak(N);return;}
 	if(IsModal())
 	{
 		if(C->bPack&&!ShowSuit)
@@ -289,9 +290,7 @@ void UGenesisSession::Option(int32 N)
 	}
 	if(N==0)
 	{
-		auto& Source=U->Kind=="Chest"?U->Input:U->Output;
-		for(auto I:Source) C->Inventory->Add(I.Item,I.Count);
-		Source.Reset();
+		Unload(U->Kind=="Chest"?U->Input:U->Output);
 	}
 	else if(N==1)
 	{
@@ -299,11 +298,16 @@ void UGenesisSession::Option(int32 N)
 		for(auto I:Copy)
 		{
 			if(!S->Accepts(*U,I.Item)||I.Item=="Axe"||I.Item=="Pick"||I.Item=="Lantern") continue; // tools stay with their owner
-			for(int32 J=0;J<5&&!S->Full(*U,I.Item)&&C->Inventory->Add(I.Item,-1);J++)WWStacks::Add(U->Input,I.Item,1);
+			for(int32 J=0;J<(U->Kind=="Campfire"?5:20)&&!S->Full(*U,I.Item)&&C->Inventory->Add(I.Item,-1);J++)WWStacks::Add(U->Input,I.Item,1);
 		}
 	}
-	else if(N==2){for(auto I:U->Input)C->Inventory->Add(I.Item,I.Count); U->Input.Reset();}
-	else if(N==3 && S->Def(U->Kind)->Seconds>0&&!U->Upgrade && C->Inventory->Add("Gear",-1))U->Upgrade=true;
+	else if(N==2)Unload(U->Input);
+	else if(N==3 && S->Def(U->Kind)->Seconds>0&&!UGenesisSave::Relay(U->Kind)&&U->Mark<(S->Era>=7?3:2))
+	{
+		FGenesisDef Next;Next.Cost=UGenesisSave::MarkCost(U->Mark+1);
+		if(CanMake(Next,true)){U->Mark++;C->Sound(C->ForgeSounds,.8f);}
+		else Feedback(Cost(Next));
+	}
 	else if(N==4)Cycle();
 }
 void UGenesisSession::Command(int32 Key)
@@ -312,6 +316,8 @@ void UGenesisSession::Command(int32 Key)
 	if (Title && !C->bMenu && Key!=20) { TitleKey(Key); return; }
 	if (Intro>0) { if(Key==15||Key==9||Key==20)Intro=.001f;return; }
 	if(Sleep>0)return;
+	if(bLedger&&Key!=20&&Key!=14&&Key!=13){bLedger=false;C->Sound(C->UiBack,.35f);if(Key!=16&&Key!=17)return;}
+	if(Key==22){if(!IsModal()&&!C->bBuild&&!Title){bLedger=true;C->Sound(C->UiSelect,.55f);}return;}
 	if(Key==21){if(!IsModal())Lantern();return;}
 	if(Key==13 && !Title) {Save();Feedback(NoSave?GXT("Sınaq rejimi","Test mode","Deneme modu"):GXT("Saxlanıldı","Saved","Kaydedildi"));return;}
 	if(Key==14){ShowFPS=!ShowFPS;return;}
@@ -405,7 +411,7 @@ void UGenesisSession::Command(int32 Key)
 		Pending="Chop";Contact=Focus;bContact=bStruck=bSwished=false;Bitten=-1;Pull=0;Queued=0;Edge.Reset();Swung=S->Held;++SwingId;
 	}
 }
-void UGenesisSession::Checkpoint() {if(!Title)Discover();}
+void UGenesisSession::Checkpoint() {if(!Title){Discover();Orders();}}
 static bool GXClicked=false; // once per run: a click that loads a map must not click again in the new map
 void UGenesisSession::Tick(float Dt)
 {
@@ -598,6 +604,7 @@ void UGenesisSession::Tick(float Dt)
 		if((MeterClock+=Dt)>=1)
 		{
 			MeterClock=0;
+			Tally();
 			TSet<int32> Seen;
 			for(int32 I:S->Machines)
 			{
@@ -768,6 +775,8 @@ void UGenesisSession::Tick(float Dt)
   }
 	}
 	CampTick(Dt);
+	Tales(Dt);
+	Hum(Dt);
 	Anim(Dt); WeatherTick(Dt);
 	Strike(); // after the pose: the edge is where it was just drawn
 	// The button held swings again as each blow ends; a click during a blow is kept for a quarter second. Neither

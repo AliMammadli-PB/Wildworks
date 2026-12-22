@@ -407,7 +407,7 @@ void UGenesisSession::FindBeds()
 // ---- the core
 const TArray<FWWStack>& UGenesisSession::CoreNeeds()
 {
-	static const TArray<FWWStack> List={{"NeuralChip",10},{"Model",5},{"Computer",5},{"Filter",5}};
+	static const TArray<FWWStack> List={{"NeuralChip",25},{"Model",10},{"Computer",10},{"Filter",10}};
 	return List;
 }
 bool UGenesisSession::CoreFull() const
@@ -417,13 +417,14 @@ bool UGenesisSession::CoreFull() const
 }
 float UGenesisSession::CorePower() const
 {
+	// The core must not stop when the wind drops: turbines may carry the rest of the grid, but not it.
 	float Best=-1;
 	if(Station.IsValid())
 		for(const auto& U:S->Units)
 			if(U.Kind=="Pole"&&S->Grids.IsValidIndex(U.Circuit)&&FVector::Dist2D(U.Pos,Station->GetActorLocation())<2000)
 			{
 				const auto& G=S->Grids[U.Circuit];
-				Best=FMath::Max(Best,G.Tripped?0.f:FMath::Max(0.f,G.Supply-G.Demand));
+				Best=FMath::Max(Best,G.Tripped?0.f:FMath::Max(0.f,FMath::Min(G.Supply-G.Demand,G.Firm)));
 			}
 	return Best;
 }
@@ -449,7 +450,7 @@ void UGenesisSession::FeedCore()
 	if(Spare<CorePowerNeed)
 	{
 		Feedback(Spare<0?GX("Stansiyaya 20 m-dən yaxın elektrik dirəyi qoy və şəbəkəyə bağla","Put a power pole within 20 m of the observatory and wire it","İstasyona 20 m içinde bir elektrik direği koy ve bağla")
-			:FString::Printf(TEXT("%s   %.0f / %.0f kW"),*GX("Boş güc çatmır","Not enough spare power","Boş güç yetersiz"),Spare,CorePowerNeed));
+			:FString::Printf(TEXT("%s   %.0f / %.0f kW"),*GX("Küləkdən asılı olmayan boş güc çatmır","Not enough spare power that does not hang on the wind","Rüzgâra bağlı olmayan boş güç yetersiz"),Spare,CorePowerNeed));
 		ToastTime=6;return;
 	}
 	Awaken(true);
@@ -457,6 +458,7 @@ void UGenesisSession::FeedCore()
 // bNow: the player has just started it. Otherwise a loaded game, where it has long been running.
 void UGenesisSession::Awaken(bool bNow)
 {
+	if(bNow)for(int32 I=0;I<3;I++)S->OrderFrom[I]=WWStacks::Count(S->Auto,Order(I).Item); // the orders count from here
 	S->Milestones.AddUnique("Genesis");
 	if(!Beam&&Station.IsValid())
 	{
@@ -547,13 +549,19 @@ void UGenesisSession::CampTest()
 	S->Era=UGenesisSave::LastEra;
 	for(const auto& N:CoreNeeds()){C->Inventory->Add(N.Item,N.Count);}
 	C->Inventory->Add("Filter",-C->Inventory->CountOf("Filter"));
-	FeedCore();Expect(!CoreFull()&&WWStacks::Count(S->Core,"NeuralChip")==10,TEXT("core takes what there is"));
-	C->Inventory->Add("Filter",5);FeedCore();Expect(CoreFull()&&S->Milestones.Contains("CoreFilled"),TEXT("core full"));
+	FeedCore();Expect(!CoreFull()&&WWStacks::Count(S->Core,"NeuralChip")==25,TEXT("core takes what there is"));
+	C->Inventory->Add("Filter",10);FeedCore();Expect(CoreFull()&&S->Milestones.Contains("CoreFilled"),TEXT("core full"));
 	FeedCore();Expect(!S->Milestones.Contains("Genesis"),TEXT("no start without power"));
 	const FVector By=Station->GetActorLocation();
 	const int32 P0=S->Units.Num();
 	AddUnit("FuelGen",By+FVector(1500,0,0),0);AddUnit("Pole",By+FVector(700,0,0),0);
 	S->Units[P0].Input.Add({"Fuel",20});AddLink(S->Units[P0].Id,S->Units[P0+1].Id,"Wire");
+	for(int32 I=0;I<20;I++){AddUnit("Windmill",By+FVector(1500,2000+1300*I,0),0);if(I<3)AddLink(S->Units.Last().Id,S->Units[P0+1].Id,"Wire");else AddLink(S->Units.Last().Id,S->Units[S->Units.Num()-2].Id,"Wire");}
+	Work(1);
+	FeedCore();Expect(!S->Milestones.Contains("Genesis")&&CorePower()<CorePowerNeed,TEXT("a field of turbines does not wake the core"));
+	AddUnit("FuelGen",By+FVector(1900,0,0),0);S->Units.Last().Input.Add({"Fuel",20});
+	while(S->Units.Num()>P0+3){const int32 I=S->Units.Num()-2;Unit=I;Remove();}
+	AddLink(S->Units[P0+2].Id,S->Units[P0+1].Id,"Wire");
 	Work(1);
 	UE_LOG(LogTemp,Display,TEXT("GENESIS CAMP spare power %.0f kW"),CorePower());
 	FeedCore();Expect(S->Milestones.Contains("Genesis")&&Beam&&Finale>0,TEXT("GENESIS started"));

@@ -49,6 +49,16 @@ Bu faylı yeni Claude sessiyasına ver: "docs/HANDOFF.md oxu və davam et".
 - **FPS** (RTX 5080, redaktor yığması, `-gxkit -wwshot=45`, tək oyun): 1440p 92, 4K 52 (0.4.0: 102 / 58). Yük dumanda və yaxın ağaclardadır, uzaq halqada yox.
 - **Yeni bayraqlar**: `-wwshotname=<ad>`, `-wwexec="<konsol əmri>"`; `-wwlang=0|1|2` (EN/AZ/TR).
 
+## 0.4.2: balans, səs, statistika, radio (feature/0.4.2, hələ release olunmayıb)
+- **Balans** `GenesisWorld.h`: külək 0,7-1 arası dəyişir (`Wind`), 12 m-dən yaxın turbinlər bir-birinə mane olur (`Calm`), `FGrid::Firm` küləksiz gücdür;
+  nüvə 200 kW küləksiz güc istəyir. Konveyerlərin arası 110 sm: I 120, II 240, III 480 əşya/dəq (`Speed`). Borunun axını hündürlük və uzunluqla azalır.
+  Maşının üç nişanı var (`Mark`, `MarkCost`); köhnə `Upgrade` yaddaşdan `Mark`-a keçir. Sandıq 400.
+- **Çanta** `GenesisStory.cpp` → `PackRoom`: 200 + 50 × dövr + 25 × əlavə məqsəd. Artığı ilə qaçmaq olmur.
+- **Hekayə** `Tools/tales.json` → `Tools/tale_voice.py` (səslər və `GenesisTales.inl`) → `Tools/audio_import.py`. Hər dövrə bir mesaj, onuncusu sonluqdan sonra.
+- **Zavod pəncərəsi** (P) və maşın səsləri, tüstü: `GenesisFactory.cpp`. Səslər `Tools/machine_audio.py`.
+- **Sonluqdan sonra** üç sifariş xətti (`Order`): hər sifariş maşınları 5 % sürətləndirir, 50 %-ə qədər.
+- **Yeni bayraqlar**: `-gxbig=300` (böyük zavod, FPS üçün), `-gxledger` (zavod pəncərəsi açıq), `-wwlight` (yüngül rejim).
+
 ## Buraxılış 0.4.1 (2026-12-22, yalnız Windows)
 - **Vəziyyət:** **0.4.1 Windows üçün saytdadır** (paket: `..\Build\Wildworks-Windows`, commit `33ae76e`). Linux 0.4.0-dır, 0.4.1 noutbukda
   paketlənməlidir. Setup dəyişməyib. Kənardan yoxlanıb: manifest = lokal, başladıcı ilə təmiz quraşdırma və 0.4.0-dan yeniləmə (4 fayl, 2,4 GB)

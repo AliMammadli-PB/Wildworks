@@ -354,6 +354,12 @@ void UGenesisSession::Place()
 		if(!StartId){StartId=U->Id;return;}
 		if(!S->Index.Contains(StartId)){StartId=0;return;}
 		const auto& Source=S->Units[S->Index[StartId]];
+		// A belt laid over another between the same two things takes its place.
+		if (UGenesisSave::IsBelt(Building))
+		{
+			const int32 Old=S->Links.IndexOfByPredicate([&](const FGXLink& L){return UGenesisSave::IsBelt(L.Kind)&&L.Kind!=Building&&L.From==StartId&&L.To==U->Id;});
+			if (Old>=0&&CanMake(D)) EraseLink(Old);
+		}
 		const double Reach=!Power?2500:Source.Kind=="Tower"&&U->Kind=="Tower"?10000:3000;
 		if (StartId==U->Id || S->Links.ContainsByPredicate([&](const FGXLink& L){return L.Kind==Building && ((L.From==StartId&&L.To==U->Id)||(Power&&L.To==StartId&&L.From==U->Id));}))return;
 		if (FVector::Dist(Source.Pos,U->Pos)>Reach)
@@ -416,7 +422,7 @@ void UGenesisSession::Remove()
 		if(S->Links[I].To==U.Id||S->Links[I].From==U.Id)EraseLink(I);
 	}
 	Return(S->Def(U.Kind)->Cost); Return(U.Input);Return(U.Output);
-	if(U.Upgrade)C->Inventory->Add("Gear",1);
+	for(int32 I=2;I<=U.Mark;I++)Return(UGenesisSave::MarkCost(I));
 	Erase(Bodies[Unit]);Bodies.RemoveAt(Unit);S->Units.RemoveAt(Unit);
 	S->Connect(); Unit=-1;
 }
@@ -446,7 +452,7 @@ void UGenesisSession::FindLink(FVector Eye,FVector Way,float Far)
 		const auto& Path=Lines[I].Path;
 		if(Wire)Pass(Socket(S->Units[L.A]),Socket(S->Units[L.B]));
 		else for(int32 J=1;J<Path.Num();J++)Pass(Path[J-1],Path[J]);
-		if(D<(L.Kind=="Belt"?32:18)&&D<Near){Near=D;Link=I;}
+		if(D<(UGenesisSave::IsBelt(L.Kind)?32:18)&&D<Near){Near=D;Link=I;}
 	}
 }
 // Do the four corners of a thing's footprint meet the ground at one height, give or take Slack?

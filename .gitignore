@@ -63,3 +63,6 @@ node_modules/
 /.claude/skills/decompose/
 /.claude/settings.local.json
 /docs/experiments/screenshots/
+
+# 344 MB, made again by Art/blender/factory.py; the imported models are in Content/Genesis/Factory
+Art/genesis/factory/Factory.glb

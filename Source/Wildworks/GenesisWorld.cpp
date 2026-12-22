@@ -257,8 +257,18 @@ void UGenesisSave::Simulate(float Step)
 			auto& L=Links[Ports[Next]];
 			if (!L.Load.IsEmpty() && L.Load.Last().At<BeltGap) continue;
 			// A chest gives whatever the far end can use; a machine gives what it made.
-			const auto* Take=From.FindByPredicate([&](const FWWStack& T){return (L.Kind=="Pipe")==Liquid(T.Item) && Accepts(Units[L.B],T.Item);});
-			if (!Take || (L.Load.IsEmpty() && Full(Units[L.B],Take->Item))) continue;
+			// Of several it sends what is shortest there, counting what is already on the way, or one part would fill the belt
+			// while the machine waits for the other.
+			const FWWStack* Take=nullptr;
+			int32 Least=MAX_int32;
+			for (const auto& T:From)
+			{
+				if ((L.Kind=="Pipe")!=Liquid(T.Item) || !Accepts(Units[L.B],T.Item)) continue;
+				int32 There=WWStacks::Count(Units[L.B].Input,T.Item);
+				for (const auto& On:L.Load) There+=On.Item==T.Item;
+				if (There<Least) { Least=There; Take=&T; }
+			}
+			if (!Take) continue;
 			const FName K=Take->Item;
 			L.Load.Add({K,0.f});
 			Add(From,K,-1);

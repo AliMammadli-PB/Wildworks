@@ -253,14 +253,14 @@ void UGenesisSession::EraTest()
 	const FVector Home=Land(C->GetActorLocation()+FVector(-600,-1400,0));
 	const int32 First=S->Units.Num(),Lifts=S->Links.Num();
 	AddUnit("Windmill",Home+FVector(-900,0,0),0);AddUnit("Pole",Home+FVector(-500,300,0),0);AddUnit("Miner",Home,0);
-	AddUnit("Platform",Home+FVector(1200,0,400),0);AddUnit("Chest",Home+FVector(1200,0,400),0);
+	AddUnit("Platform",Home+FVector(1200,0,500),0);AddUnit("Chest",Home+FVector(1200,0,500),0);
 	auto Id=[&](int32 I){return S->Units[First+I].Id;};
 	AddLink(Id(0),Id(1),"Wire");AddLink(Id(1),Id(2),"Wire");AddLink(Id(2),Id(4),"Belt");
 	S->Units[First+2].Ore="CopperOre";
 	const auto& Belt=S->Links[Lifts+2];
 	UE_LOG(LogTemp,Display,TEXT("GENESIS ERA belt with a lift is %.0f cm long, %d points"),Belt.Length,Lines[Lifts+2].Path.Num());
 	Expect(Belt.Length>1300&&Belt.Length<2400&&Lines[Lifts+2].Path.Num()>10,TEXT("belt climbs by a lift"));
-	Expect(Under(Home+FVector(1200,0,340))>200,TEXT("deck stands clear of the ground"));
+	Expect(Under(Home+FVector(1200,0,440))>200,TEXT("deck stands clear of the ground"));
 	Work(40);
 	Expect(S->Units[First+2].Live&&WWStacks::Count(S->Units[First+4].Input,"CopperOre")>5,TEXT("ore reaches the deck by itself"));
 	Expect(Belt.Load.Num()>=2,TEXT("many things ride one belt"));

@@ -78,6 +78,16 @@ void AWWGameState::Tick(float Dt)
 		It->SetActorRotation(FRotator(bDay ? -Height : -(Height - 180.f), 40.f, 0.f));
 		L->SetIntensity((bDay ? 7.f : 0.35f) * FMath::Clamp(Up * 5.f, 0.f, 1.f));
 		L->SetLightColor(bDay ? FLinearColor(1.f, FMath::Lerp(0.62f, 0.96f, Up), FMath::Lerp(0.38f, 0.9f, Up)) : FLinearColor(0.55f, 0.68f, 1.f));
+		// The eye may open only so far (EV100). Without a limit it makes noon of moonlight, and a fire burns out to white.
+		// By day the light is always above it, so it needs no switch at dusk.
+		if (auto* Player = Cast<AWWCharacter>(UGameplayStatics::GetPlayerPawn(this, 0)))
+		{
+			static const float Darkest = [] { float V = -0.7f; FParse::Value(FCommandLine::Get(), TEXT("wwev="), V); return V; }(); // dev: -wwev=
+			auto& View = Player->Camera->PostProcessSettings;
+			View.bOverride_AutoExposureMinBrightness = true;
+			View.AutoExposureMinBrightness = Darkest;
+		}
+		else SunHeight = -10000.f; // no eye yet: again next frame
 		break;
 	}
 }

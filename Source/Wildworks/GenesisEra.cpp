@@ -145,7 +145,7 @@ void UGenesisSession::DrawGoals(AWWHUD& H,float W,float K)
 		const bool Done=Have>=G.Count,On=&G==Now;
 		if (On) Box(X+4,Y-2,522,32,Hot);
 		if (On) Box(X+4,Y-2,3,32,Copper);
-		if (G.Item!="Station"&&G.Item!="Genesis") Icon(H,G.Item,X+34,Y+14,30,K);
+		Icon(H,G.Item=="Genesis"?FName("Station"):G.Item,X+34,Y+14,30,K);
 		H.Text(G.Item=="Genesis"?FString(TEXT("GENESIS")):Name(G.Item),X+62,Y+4,Done?Muted:Text,.92f);
 		if (G.Auto) H.Text(GX("maşınla","by machine","makineyle"),X+300,Y+5,Done?Muted:Copper,.82f);
 		H.Text(Done?GX("Hazır","Done","Tamam"):FString::Printf(TEXT("%d / %d"),Have,G.Count),X+438,Y+4,Done?Green:Text,.92f);

@@ -65,6 +65,17 @@ Bu faylı yeni Claude sessiyasına ver: "docs/HANDOFF.md oxu və davam et".
 - **Sınaq üçün**: `-gxtale=N` (radio mesajı), `-gxended` (sonluqdan sonra), `-gxkit -gxtale=8 -gxtalesheet` (bütün radio yazıları bir şəkildə), `LogTemp VeryVerbose` → `GENESIS hum:` (indi eşidilən səslər).
 - **Yeni bayraqlar**: `-gxbig=300` (böyük zavod, FPS üçün), `-gxledger` (zavod pəncərəsi açıq), `-wwlight` (yüngül rejim).
 
+## 0.5.0: geniş vadi, ov, kəşf, dron (feature/0.5.0, hələ yığılmayıb)
+- **Xəritə** `ValeHalf` 26000: 520 m-lik kvadrat (əvvəl 200 m, `ValeNear`). Köhnə yataqlar öz yerindədir. Uzaq küknarlar foliage-dır: oyunçuya 35 m-dən yaxın
+  olanı oyun əsl ağaca çevirir (`Lend`), 70 m-dən uzaqda geri qaytarır. Uzaq hissənin otu və kolu: `Tools/vale_wide.py` (umap dəyişir, LFS).
+- **Yeni yerlər** `GenesisWild.cpp`: 4 zəngin yataq (`Outer`, mədən iki dəfə tez), 4 düşərgə (`Places`, `Camps`). Hər birində Sevda Quliyevanın səs qeydi və
+  alternativ resept var (`FGenesisDef::Gives`, `Page`; `Knows`). Bir dəfə tapılır, yaddaşda qalır.
+- **Heyvan, yemək**: `AWWAnimal` (Ctrl ilə yaxınlaşanda gec hiss edir), balta və külüng ilə ov, tələ, tonqalda qızartma, giləmeyvə hər gün təzədən çıxır.
+  `Food` 50 dəqiqəyə bitir, öldürmür: yaralar sağalmır, sağlamlıq 34-ə düşür. H: ye.
+- **Avtomatlaşdırma**: `Sorter` (5: süzgəc; seçilən önə, qalanı yanlara), `DronePort` və `Air` (`Fly`: 100 əşya, 20 m/s, 1 km-ə qədər).
+- **Modellər**: `blender -b -P Art/blender/factory.py -- Sorter DronePort Drone Blades Trap Meat Roast Berry` → `Tools/factory_import.py ... -wwfield` → `Tools/genesis_catalog.py`.
+- **Sınaq**: `-gxtest`, `-gxeratest` (sonunda `GENESIS WILD`), `-gxcampview=10` (süzgəc, dron, tələ), 11-14 (düşərgələr), 15-18 (zəngin yataqlar).
+
 ## Buraxılış 0.4.1 (2026-12-22, yalnız Windows)
 - **Vəziyyət:** **0.4.1 Windows üçün saytdadır** (paket: `..\Build\Wildworks-Windows`, commit `33ae76e`). Linux 0.4.0-dır, 0.4.1 noutbukda
   paketlənməlidir. Setup dəyişməyib. Kənardan yoxlanıb: manifest = lokal, başladıcı ilə təmiz quraşdırma və 0.4.0-dan yeniləmə (4 fayl, 2,4 GB)

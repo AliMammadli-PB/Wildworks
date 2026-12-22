@@ -171,7 +171,7 @@ void UGenesisSession::Hum(float Dt)
 		for (auto* P:Near) if (P) P->SetLightingChannels(true,true,false);
 	}
 	const float Clock=Hour(),Day=FMath::Clamp(Clock-5.5f,0.f,1.f)*FMath::Clamp(19.5f-Clock,0.f,1.f);
-	HandLight->SetIntensity(FMath::Lerp(.03f,.55f,Day));
+	HandLight->SetIntensity(FMath::Lerp(.06f,.55f,Day));
 
 	Smoke();
 	// The nearest machines at work, and the three nearest belts that carry something, each with a voice of its own.

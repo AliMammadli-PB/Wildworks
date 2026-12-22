@@ -60,7 +60,9 @@ Bu faylı yeni Claude sessiyasına ver: "docs/HANDOFF.md oxu və davam et".
 - **PC-də yoxlanıb (2026-12-22)**: bütün testlər hər iki bədənlə keçir; 48 səs idxal olunub. FPS (RTX 5080, tam keyfiyyət, redaktor yığması, tək oyun):
   adi səhnə 1440p 89, 1600x900 142; `-gxbig=300` 85 və 135, maşınların qarşısında 76 və 125; `-wwlight` 1440p 220, zavodla 197.
   Üç oyunu birdən işlətmək `-gxplaytest`-i yalançı zəif göstərir. `-wwlight` ayarı faylda saxlayır: sonra `GameUserSettings.ini`-ni bərpa et.
-- **Sınaq üçün**: `-gxtale=N` (radio mesajı), `-gxended` (sonluqdan sonra), `LogTemp VeryVerbose` → `GENESIS hum:` (indi eşidilən səslər).
+- **Windows paketi hazırdır, saytda deyil**: `..\Build\Wildworks-Windows` (49 fayl, 2612 MB). Yoxlanıb: yeni oyun, yaddaş, 0.4.0 və 0.4.1 yaddaşlarının surəti,
+  zavod pəncərəsi, 48 səs; 1440p-də 109 FPS. Dərc sahibinin icazəsini gözləyir: `Tools\release.ps1 0.4.2 -Publish`. 0.4.1 paketi: `..\Build\Wildworks-Windows-0.4.1-2026-12-22`.
+- **Sınaq üçün**: `-gxtale=N` (radio mesajı), `-gxended` (sonluqdan sonra), `-gxkit -gxtale=8 -gxtalesheet` (bütün radio yazıları bir şəkildə), `LogTemp VeryVerbose` → `GENESIS hum:` (indi eşidilən səslər).
 - **Yeni bayraqlar**: `-gxbig=300` (böyük zavod, FPS üçün), `-gxledger` (zavod pəncərəsi açıq), `-wwlight` (yüngül rejim).
 
 ## Buraxılış 0.4.1 (2026-12-22, yalnız Windows)

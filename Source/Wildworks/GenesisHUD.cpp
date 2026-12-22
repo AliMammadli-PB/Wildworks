@@ -527,9 +527,15 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
 			const FGXTale* Tale=TaleList().IsValidIndex(Speech)?&TaleList()[Speech]:nullptr;
 			if(Tale)N=FMath::Clamp(int(3-Voice/Tale->Slot),0,2);
 			const FString LinesAZ[]={GX("Bu qeydi eşidirsənsə, müşahidə stansiyası hələ də işləyir.","If you hear this, the observatory is still running.","Bu kaydı duyuyorsan istasyon hâlâ çalışıyor."),GX("Atmosferdəki dəyişiklik təbii deyil.","The atmospheric change is unnatural.","Atmosferdeki değişim doğal değil."),GX("Biz onu dayandıra biləcək sistemi qurmuşduq.","We built a system that could stop it.","Bunu durdurabilecek sistemi kurduk."),GX("Amma GENESIS-i işə salmağa vaxtımız çatmadı.","But we ran out of time to activate GENESIS.","Ama GENESIS'i başlatmaya zaman kalmadı.")};
-			Box(W/2-430,850,860,70,Ink);
-			if(Tale){Box(W/2-430,850,4,70,Copper);Print(Tr(Tale->Name[1],Tale->Name[0],Tale->Name[2]),W/2-407,855,Copper,.82f);Print(Tr(Tale->Line[1][N],Tale->Line[0][N],Tale->Line[2][N]),W/2-407,884,Text,.96f);}
-			else Print(LinesAZ[N],W/2-407,868,Text);
+			auto Say=[&](const FGXTale& T1,int32 Line1,float X,float Y)
+			{
+				Box(X,Y,860,70,Ink);Box(X,Y,4,70,Copper);
+				Print(Tr(T1.Name[1],T1.Name[0],T1.Name[2]),X+23,Y+5,Copper,.82f);Print(Tr(T1.Line[1][Line1],T1.Line[0][Line1],T1.Line[2][Line1]).Replace(TEXT("Cenesis"),TEXT("GENESIS")).Replace(TEXT("Genesis"),TEXT("GENESIS"),ESearchCase::CaseSensitive),X+23,Y+34,Text,.96f); // the lines spell it as it is spoken
+			};
+			if(Tale)Say(*Tale,N,W/2-430,850);
+			else{Box(W/2-430,850,860,70,Ink);Print(LinesAZ[N],W/2-407,868,Text);}
+			static const bool Sheet=FParse::Param(FCommandLine::Get(),TEXT("gxtalesheet")); // dev: every message at once, to see that none is cut
+			if(Sheet)for(int32 I=0;I<3*TaleList().Num();I++)Say(TaleList()[I/3],I%3,W/2-880+900*(I/15),1+72*(I%15));
 		}
 		if(S->Time<45&&!C->bBuild&&(Voice<=0||Speech>=0))
 		{

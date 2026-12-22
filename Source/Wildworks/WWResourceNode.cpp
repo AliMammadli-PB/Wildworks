@@ -607,6 +607,10 @@ void AWWResourceNode::Trim(UE::Geometry::FDynamicMesh3& M, int32 Own, float Side
 	}
 }
 
+// The textures of something the player stands in front of, at full size for the next minutes. A mesh made in the game tells
+// the texture streamer nothing about itself: its wood, and the bark round it, could stay a flat brown smear.
+static void Sharp(UMaterialInterface* M) { if (M) M->SetForceMipLevelsToBeResident(false, false, 180.f); }
+
 UDynamicMeshComponent* AWWResourceNode::Wood(USceneComponent* On, UE::Geometry::FDynamicMesh3&& M)
 {
 	UE::Geometry::FMeshNormals::InitializeOverlayToPerVertexNormals(M.Attributes()->PrimaryNormals());
@@ -617,6 +621,8 @@ UDynamicMeshComponent* AWWResourceNode::Wood(USceneComponent* On, UE::Geometry::
 	F->RegisterComponent();
 	F->SetMesh(MoveTemp(M));
 	F->SetMaterial(0, LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Props/FX/M_CutWood.M_CutWood")));
+	Sharp(F->GetMaterial(0));
+	for (int32 I : CutSlots) Sharp(Mesh->GetMaterial(I));
 	return F;
 }
 

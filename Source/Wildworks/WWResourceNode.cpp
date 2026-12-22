@@ -114,8 +114,7 @@ bool AWWResourceNode::Hit(UWWInventoryComponent* Harvester, EWWTool Tool, FVecto
 	{
 		bSpent = true;
 		OnRep_Spent();
-		FTimerHandle T;
-		GetWorldTimerManager().SetTimer(T, this, &AWWResourceNode::Regrow, RegrowSeconds);
+		if (FTimerHandle T; RegrowSeconds > 0.f) GetWorldTimerManager().SetTimer(T, this, &AWWResourceNode::Regrow, RegrowSeconds);
 	}
 	return true;
 }
@@ -299,6 +298,8 @@ void AWWResourceNode::Regrow()
 {
 	HitsLeft = Hits;
 	bSpent = false;
+	Falling = -1.f;
+	SetActorEnableCollision(true); // off for one that was loaded as a stump
 	OnRep_Spent();
 }
 

@@ -558,6 +558,7 @@ void AWWCharacter::SetupPlayerInputComponent(UInputComponent* Input)
 	Key(EKeys::T, &AWWCharacter::FieldKey, 7);
 	Key(EKeys::Y, &AWWCharacter::FieldKey, 8);
 	Key(EKeys::Enter, &AWWCharacter::FieldKey, 9);
+	Key(EKeys::L, &AWWCharacter::FieldKey, 21);
 	Key(EKeys::RightMouseButton, &AWWCharacter::FieldKey, 10);
 	Key(EKeys::MouseScrollUp, &AWWCharacter::FieldKey, 11);
 	Key(EKeys::MouseScrollDown, &AWWCharacter::FieldKey, 12);

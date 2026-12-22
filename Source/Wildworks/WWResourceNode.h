@@ -19,6 +19,8 @@ public:
 	bool Carved() const {return CutWay.B > 0.f;}
 	/** The blade is worked loose after a blow: wood lets go of it with a small dry creak. Local, heard by the one who struck. */
 	void Released();
+	/** Stands again, whole. Called by its own timer, or by the Genesis session, which keeps its own clock. */
+	void Regrow();
 	/** Felled in an earlier sitting: a stump at once, without the fall. */
 	void StayFelled() {bSpent = true; if (HasActorBegunPlay()) ShowSpent();}
 	AWWResourceNode();
@@ -38,6 +40,7 @@ public:
 	UPROPERTY(EditAnywhere, Category = Resource) int32 Hits = 5;
 	/** Shown while spent (a stump). Empty = the node disappears. */
 	UPROPERTY(EditAnywhere, Category = Resource) TObjectPtr<UStaticMesh> SpentMesh;
+	/** 0 = something else decides when. */
 	UPROPERTY(EditAnywhere, Category = Resource) float RegrowSeconds = 420.f;
 	/** Trees topple over before they turn into a stump. */
 	UPROPERTY(EditAnywhere, Category = Resource) float FallSeconds = 0.f;
@@ -63,7 +66,6 @@ private:
 	void Say(const TArray<TObjectPtr<USoundBase>>& Set, FVector At, float Volume = 1.f, float Pitch = 1.f);
 	void Throw(FVector At, FVector Out, int32 Count, FLinearColor Color, float Small, float Big, float Speed, float Seconds);
 	void ShowSpent();
-	void Regrow();
 
 	UPROPERTY() TObjectPtr<UStaticMesh> FullMesh;
 	UPROPERTY() TArray<TObjectPtr<USoundBase>> HitSounds;

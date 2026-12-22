@@ -93,6 +93,9 @@ public:
 	UPROPERTY() TArray<FGXUnit> Units;
 	UPROPERTY() TArray<FGXLink> Links;
 	UPROPERTY() TArray<FVector> Cut;
+	UPROPERTY() TArray<float> CutAt; // when each of Cut was felled or mined out, in Time; it grows back from there
+	UPROPERTY() FVector Oil = FVector::ZeroVector; // where the oil seeps out, once found (GenesisCamp.cpp)
+	UPROPERTY() TArray<FWWStack> Core; // what the observatory has been given for the GENESIS core
 	UPROPERTY() TArray<int32> Collected;
 	UPROPERTY() TArray<FGXUnit> Drops;
 	UPROPERTY() TArray<FName> Milestones;
@@ -107,6 +110,7 @@ public:
 	void Connect();
 	bool Accepts(const FGXUnit& U,FName K) const;
 	void Simulate(float Step);
+	static float BurnSeconds(FName K) {return K=="Wood"?300.f:120.f;} // one log or one branch on a campfire
 	bool Validate();
 	void Test();
 };

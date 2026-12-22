@@ -29,6 +29,9 @@ bool UGenesisSave::Validate()
 	}
 	for (auto& L:Links)
 		if (!IDs.Contains(L.From) || !IDs.Contains(L.To) || !Def(L.Kind) || L.From==L.To) return false;
+	// Saves from before things grew back: their clock starts now.
+	while (CutAt.Num()<Cut.Num()) CutAt.Add(Time);
+	CutAt.SetNum(Cut.Num());
 	return Def("Bio") && Def("Miner") && Def("Belt");
 }
 
@@ -75,6 +78,7 @@ bool UGenesisSave::Accepts(const FGXUnit& U,FName K) const
 	if (U.Kind=="Bio") return K=="Leaf"||K=="Wood"||K=="Biomass";
 	if (U.Kind=="CoalGen") return K=="Coal"||K=="Water";
 	if (U.Kind=="FuelGen") return K=="Fuel";
+	if (U.Kind=="Campfire") return K=="Branch"||K=="Wood";
 	return U.Kind=="Chest"||U.Kind=="Splitter"||U.Kind=="Merger"||GXFeed(U.Kind)==K;
 }
 
@@ -151,6 +155,15 @@ void UGenesisSave::Simulate(float Step)
 		if (U.Kind=="Refinery") Result="Fuel";
 		Add(U.Output,Result,1);
 		if (U.Kind=="Press") Milestones.AddUnique("Automatic");
+	}
+	for (auto& U:Units)
+	{
+		if (U.Kind!="Campfire") continue;
+		if (U.Fuel<=0)
+			for (FName K:{FName("Branch"),FName("Wood")})
+				if (Add(U.Input,K,-1)) { U.Fuel+=BurnSeconds(K); break; }
+		U.Fuel=FMath::Max(0.f,U.Fuel-Step);
+		U.Live=U.Fuel>0;
 	}
 	// Cargo is owned by exactly one buffer or one link. Backpressure holds it at the far port.
 	for (auto& L:Links)
@@ -230,6 +243,13 @@ void UGenesisSave::Test()
 	Chest.Input.Add({"Stone",200});
 	for(int I=0;I<430;I++)Sim->Simulate(.1);
 	Expect(WWStacks::Count(Sim->Units[3].Output,"Plate")>0&&Amount(Chest.Input)==200,TEXT("backpressure"));
+	FGXUnit Fire; Fire.Kind="Campfire"; Fire.Id=Sim->NextId++; Fire.Input.Add({"Branch",1});
+	Sim->Units.Add(Fire); Sim->Connect();
+	Sim->Simulate(.1);
+	Expect(Sim->Units.Last().Live&&Sim->Units.Last().Input.IsEmpty(),TEXT("fire lit"));
+	for(int I=0;I<int(BurnSeconds("Branch")*10)+5;I++)Sim->Simulate(.1);
+	Expect(!Sim->Units.Last().Live,TEXT("fire out"));
+	Sim->Units.Pop(); Sim->Connect();
 	int Before=Amount(Sim->Units[3].Output);
 	Chest.Input.Reset();
 	for(int I=0;I<25;I++)Sim->Simulate(.1);

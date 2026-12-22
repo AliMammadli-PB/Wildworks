@@ -10,7 +10,6 @@
 #include "Components/DecalComponent.h"
 #include "EngineUtils.h"
 #include "DrawDebugHelpers.h"
-static const FVector2D GXVale(6000,12000); // the middle of the furnished square of Fir Vale
 #include "Components/StaticMeshComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Kismet/GameplayStatics.h"
@@ -44,6 +43,7 @@ void UGenesisSession::Interact()
 	}
 	if (Station.IsValid()&&Focus.Get()==Station.Get())
 	{
+		if(bCoreAsk()&&S->Recording&&Voice<=0){FeedCore();return;}
 		S->Recording=true;
 		Voice=16.67f;
 		if(Radio)Radio->Stop();
@@ -54,6 +54,13 @@ void UGenesisSession::Interact()
 	auto* U=Target();
 	if (!U)return;
 	if (U->Kind=="Bench"||U->Kind=="Kiln"){Command(16);Page=U->Kind=="Bench"?0:0;return;}
+	if (U->Kind=="Bed"){LieDown();return;}
+	if (U->Kind=="Campfire")
+	{
+		if(C->Inventory->CountOf("Branch")+C->Inventory->CountOf("Wood")<=0)Feedback(GXT("Budaq və ya odun lazımdır","It needs branches or wood","Dal veya odun gerekli"));
+		else {Option(1);C->Sound(C->PickSounds,.6f);}
+		return;
+	}
 	if (U->Kind=="Door"){U->Open=!U->Open;return;}
 	if(U->Tripped)
 	{
@@ -171,6 +178,7 @@ void UGenesisSession::Bite(const FHitResult& H,FVector Way,float Progress)
 	const FGXTool& T=Tool(S->Held);
 	UE_LOG(LogTemp,Verbose,TEXT("GENESIS swing %d: %s edge met %s at %.0f cm, %.0f%% through, %d blows left"),SwingId,*S->Held.ToString(),*A->GetName(),H.Distance+25,Progress*100,A->HitsRemaining());
 	if(A->bSpent)return;
+	A->RegrowSeconds=0; // the session's own clock brings it back (GrowBack), so that it holds through a save and a night's sleep
 	if(!A->Hit(C->Inventory,S->Held=="Axe"?EWWTool::Axe:EWWTool::Pickaxe,C->GetActorLocation(),H.ImpactPoint))
 	{
 		Feedback(GXT("Aləti dəyiş   Q","Switch tool   Q","Alet değiştir   Q"));
@@ -181,7 +189,15 @@ void UGenesisSession::Bite(const FHitResult& H,FVector Way,float Progress)
 	Halt=T.Stop; Pull=T.Pull;Contact=A; Bitten=0; // the tool stops dead in the wood, then comes out against it
 	Feedback(FString::Printf(TEXT("+%d   %s"),A->YieldPerHit,*Name(A->Item)));
 	if(FParse::Param(FCommandLine::Get(),TEXT("gxgripqa")))UE_LOG(LogTemp,Display,TEXT("Grip QA %s remaining %d spent %d"),*A->Item.ToString(),A->HitsRemaining(),int(A->bSpent));
-	if(A->bSpent)S->Cut.AddUnique(A->GetActorLocation());
+	if(A->bSpent)
+	{
+		Fell(A->GetActorLocation());
+		if(A->Item=="Wood") // the crown comes with the trunk
+		{
+			C->Inventory->Add("Branch",2);C->Inventory->Add("Leaf",3);C->Inventory->Add("Fiber",2);
+			Feedback(FString::Printf(TEXT("+%d   %s      +2   %s      +3   %s"),A->YieldPerHit,*Name(A->Item),*Name("Branch"),*Name("Leaf")));
+		}
+	}
 	if(A->RequiredTool==EWWTool::Axe)Notch(A,H.ImpactPoint,H.ImpactNormal);
 }
 // The axe leaves its mark where it bit: bark scuffed, then bark off, then a notch down into the pale wood, wider and
@@ -229,7 +245,7 @@ void UGenesisSession::DropItem()
 }
 void UGenesisSession::Option(int32 N)
 {
-	if (!bReady||Intro>0||Title||C->bMenu||Action>0)return;
+	if (!bReady||Intro>0||Sleep>0||Title||C->bMenu||Action>0)return;
 	if(IsModal())
 	{
 		if(C->bPack&&!ShowSuit)
@@ -278,7 +294,7 @@ void UGenesisSession::Option(int32 N)
 		for(auto I:U->Input)Room-=I.Count;
 		for(auto I:Copy)
 		{
-			if(!S->Accepts(*U,I.Item)) continue;
+			if(!S->Accepts(*U,I.Item)||I.Item=="Axe"||I.Item=="Pick"||I.Item=="Lantern") continue; // tools stay with their owner
 			int32 Amount=FMath::Min3(Room,I.Count,5);
 			if(Amount>0 && C->Inventory->Add(I.Item,-Amount)){WWStacks::Add(U->Input,I.Item,Amount);Room-=Amount;}
 		}
@@ -291,6 +307,8 @@ void UGenesisSession::Command(int32 Key)
 	if(!bReady)return;
 	if (Title && !C->bMenu && Key!=20) { TitleKey(Key); return; }
 	if (Intro>0) { if(Key==15||Key==9||Key==20)Intro=.001f;return; }
+	if(Sleep>0)return;
+	if(Key==21){if(!IsModal())Lantern();return;}
 	if(Key==13 && !Title) {Save();Feedback(NoSave?GXT("Sınaq rejimi","Test mode","Deneme modu"):GXT("Saxlanıldı","Saved","Kaydedildi"));return;}
 	if(Key==14){ShowFPS=!ShowFPS;return;}
 	if(Key==7 && TestWeather) {Weather=(Weather+1)%5;return;}
@@ -389,7 +407,7 @@ void UGenesisSession::Checkpoint()
 	const bool Met[]={
 		C->Inventory->CountOf("Fiber")>=3||Has("Rope"),Has("Rope"),Has("Axe"),C->Inventory->CountOf("Wood")>=8||Has("Bench"),
 		Has("Bench")&&Has("Pick"),Has("Base")&&Has("Roof")&&Has("Door"),S->Recording,Has("Kiln"),Has("Ingot"),
-		Has("Bio"),Has("Delivered"),Has("CoalGen"),Has("FuelGen"),false};
+		Has("Bio"),Has("Delivered"),Has("CoalGen"),Has("FuelGen"),Has("CoreFilled"),Has("Genesis"),false};
 	while(I<UE_ARRAY_COUNT(Met)-1 && Met[I])I++;
 }
 static bool GXClicked=false; // once per run: a click that loads a map must not click again in the new map
@@ -438,10 +456,10 @@ void UGenesisSession::Tick(float Dt)
 		if((PlaceWait>1.5f&&(!Streaming||Streaming->IsAllStreamingCompleted()))||PlaceWait>60){ M->GravityScale=1; Populate(); }
 	}
 	if(bPlaced&&!Ground&&(SolidWait+=Dt)>2){ SolidWait=0; MakeSolid(); RefreshTrail(); Pickup=-1; } // more of the map streams in as the player walks
-	// Fir Vale is a 100 m square for now (the part of the map that is furnished in full), around GXVale.
+	// Fir Vale is a 100 m square for now (the part of the map that is furnished in full), around ValeX, ValeY.
 	if(Slot==TEXT("Genesis_FirVale"))
 	{
-		const FVector P=C->GetActorLocation(), In(FMath::Clamp(P.X,GXVale.X-5000,GXVale.X+5000),FMath::Clamp(P.Y,GXVale.Y-5000,GXVale.Y+5000),P.Z);
+		const FVector P=C->GetActorLocation(), In(FMath::Clamp(P.X,ValeX-5000,ValeX+5000),FMath::Clamp(P.Y,ValeY-5000,ValeY+5000),P.Z);
 		if(!In.Equals(P,.5))C->SetActorLocation(In);
 	}
 	else if(const FVector P=C->GetActorLocation(); Ground&&P.Size2D()>(Map==2?96000:23800))
@@ -713,6 +731,7 @@ void UGenesisSession::Tick(float Dt)
    Pending=NAME_None;
   }
 	}
+	CampTick(Dt);
 	Anim(Dt); WeatherTick(Dt);
 	Strike(); // after the pose: the edge is where it was just drawn
 	// The button held swings again as each blow ends; a click during a blow is kept for a quarter second. Neither

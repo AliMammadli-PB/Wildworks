@@ -133,7 +133,41 @@ public:
  UPROPERTY() TObjectPtr<UTexture2D> CraftActions;
  void Icon(AWWHUD& H,FName Item,float X,float Y,float Size,float K);
 	bool JabLeft=false;
-	bool Frozen() const {return Intro>0||Title>0;}
+	bool Frozen() const {return Intro>0||Title>0||Sleep>0;}
+	// Night, camp and the end of the story (GenesisCamp.cpp).
+	static constexpr double ValeX=6000,ValeY=12000; // the middle of the furnished 100 m square of Fir Vale
+	static constexpr float CorePowerNeed=100; // kW to spare at the observatory
+	float Hour() const; // of the day, 0..24: the one clock the sun, the screen and the bed go by
+	bool Night() const {const float H=Hour();return H>=19||H<5.5f;}
+	float Sleep=0; bool bSlept=false; // seconds left of lying down and getting up; the night passes in the middle of it
+	void LieDown();
+	void PassNight();
+	bool bLantern=false;
+	UPROPERTY() TObjectPtr<class UPointLightComponent> LanternLight;
+	void Lantern();
+	void Furnish(const FGXUnit& U,FGXVisual& V); // the light, flame and sound of a campfire or a lamp
+	void CampTick(float Dt);
+	void GrowBack();
+	void Fell(FVector At); // remembers that what stood there is gone, and since when
+	float GrowClock=0;
+	bool bTripped=false;
+	TArray<FVector4> Mud; // wet hollows the map marks: middle and radius. Where there are any, a pump goes there and nowhere else
+	bool Wetland(FVector P) const {return Mud.IsEmpty()||Mud.ContainsByPredicate([&](const FVector4& M){return FVector::Dist2D(FVector(M),P)<=M.W;});}
+	bool Level(FVector P,float Heading,FName K,float Slack) const;
+	void FindOil();
+	int32 Link=-1; // the belt, pipe or wire under the crosshair, when nothing else is
+	void FindLink(FVector Eye,FVector Way,float Far);
+	void EraseLink(int32 I);
+	static const TArray<FWWStack>& CoreNeeds();
+	bool CoreFull() const;
+	float CorePower() const; // the most any live grid with a pole by the observatory has to spare; below zero with no pole there
+	bool bCoreAsk() const {return S&&S->Milestones.Contains("FuelGen");}
+	void FeedCore();
+	void Awaken(bool bNow);
+	float Finale=0;
+	UPROPERTY() TObjectPtr<UStaticMeshComponent> Beam;
+	UPROPERTY() TMap<FName,TObjectPtr<UTexture2D>> Icons;
+	void CampTest();
 	// The craft window (GenesisCraft.cpp).
 	int32 Craft=0;        // the chosen row of CraftList()
 	bool OnlyCan=false;   // list only what the pack can pay for

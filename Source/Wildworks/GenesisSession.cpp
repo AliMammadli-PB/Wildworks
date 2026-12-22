@@ -51,6 +51,7 @@ UStaticMesh* UGenesisSession::Model(FName K)
 	if(K=="TrailStone")Path=TEXT("/Game/Megascans/3D_Assets/SmallStonesPack/SM_SmallStonesPack_03");
  if(K=="TrailLeaf")Path=TEXT("/Game/Megascans/3D_Plants/DeadLeaves/SM_DeadLeaves_02");
  if(K=="TrailBranch")Path=TEXT("/Game/Megascans/3D_Assets/WoodenSticksAndTwigs/SM_WoodenSticksAndTwigs_04");
+ if(K=="Campfire"||K=="Bed"||K=="Lamp"||K=="Lantern"||K=="Flame"||K=="Seep")Path=TEXT("/Game/Genesis/CampKit/StaticMeshes/GX_")+K.ToString();
  if (K=="Bench") Path=TEXT("/Game/Props/WoodenTable_03/StaticMeshes/WoodenTable_03");
 	if (K=="Chest") Path=TEXT("/Game/Props/old_military_crate/StaticMeshes/old_military_crate");
 	if(K=="Hammer")Path=TEXT("/Game/Genesis/Mining/TrailHammer/StaticMeshes/TrailHammer");
@@ -183,9 +184,9 @@ void UGenesisSession::Begin(AWWCharacter* Owner)
 		if (D.Group=="Build"||D.Group=="Link")
   {
    const FName B=D.Item;
-   const int Group=(B=="Bench"||B=="Chest"||B=="Kiln")?0:
+   const int Group=(B=="Bench"||B=="Chest"||B=="Kiln"||B=="Campfire"||B=="Bed")?0:
     (B=="Base"||B=="Wall"||B=="Window"||B=="Door"||B=="Floor"||B=="Roof"||B=="Stairs")?1:
-    (B=="Bio"||B=="Pole"||B=="Wire"||B=="CoalGen"||B=="FuelGen")?2:
+    (B=="Bio"||B=="Pole"||B=="Wire"||B=="CoalGen"||B=="FuelGen"||B=="Lamp")?2:
     (B=="Pump"||B=="Pipe"||B=="OilRig"||B=="Refinery")?4:3;
    Shelves[Group].Add(I);
   }
@@ -247,7 +248,7 @@ void UGenesisSession::Begin(AWWCharacter* Owner)
 	}
 	if (TestWeather) Weather=2;
 	bPointer=!IsModal(); // the first Tick then sets the mouse mode: the viewport keeps the last map's "look only while a button is held"
-	for (FName Sound:{FName("Wind"),FName("Rain"),FName("Breath"),FName("Birds"),FName("Leaves"),FName("Night"),FName("Music"),FName("StationAZ")})
+	for (FName Sound:{FName("Wind"),FName("Rain"),FName("Breath"),FName("Birds"),FName("Leaves"),FName("Night"),FName("Music"),FName("Fire"),FName("StationAZ")})
 	{
 		FString Path=TEXT("/Game/Genesis/")+Sound.ToString()+TEXT(".")+Sound.ToString();
 		auto* Wave=LoadObject<USoundWave>(nullptr,*Path);
@@ -540,6 +541,7 @@ void UGenesisSession::Populate()
 	FVector At(0,0,-2000000);
 	for (int32 I=0;I<8&&At.Z<-1000000;I++) At=Land(Origin+FVector(1360,420,0).RotateAngleAxis(45*I,FVector::UpVector)); // the next spot round the camp if this one has no ground
 	Station=Spawn("Station",At);
+	if (S->Milestones.Contains("Genesis")) Awaken(false);
 	SpawnPickups();
 	if (bDemo) Demo();
 	if (!Ground&&FParse::Param(FCommandLine::Get(),TEXT("gxclaim"))) // dev: claim what a ring of looks around the camp hits, to test without a player
@@ -573,6 +575,8 @@ void UGenesisSession::SpawnNodes()
 	Deposits.Reset();
 	for(TActorIterator<ATargetPoint> A(C->GetWorld());A;++A)
 		if(A->Tags.Num()>1&&A->Tags[0]=="Deposit")Deposits.Add({A->Tags[1],A->GetActorLocation(),float(A->GetActorScale3D().X)*100});
+	for(TActorIterator<ATargetPoint> A(C->GetWorld());A;++A)
+		if(A->ActorHasTag("Mud"))Mud.Add(FVector4(A->GetActorLocation(),A->GetActorScale3D().X*100));
 	const FGXDeposit* Seam=Deposits.FindByPredicate([](const FGXDeposit& D){return D.Item=="IronOre";});
 	FRandomStream R(4107);
 	int32 Made=0, Own=0;
@@ -613,5 +617,6 @@ void UGenesisSession::SpawnNodes()
 			N->FinishSpawning(At);
 			Made++;
 		}
+	FindOil();
 	UE_LOG(LogTemp,Display,TEXT("GENESIS nodes: %d, and %d of the map's own trees"),Made,Own);
 }

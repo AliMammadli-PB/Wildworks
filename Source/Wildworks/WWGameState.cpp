@@ -8,6 +8,7 @@
 #include "Kismet/GameplayStatics.h"
 #include "Camera/CameraComponent.h"
 #include "WWCharacter.h"
+#include "GenesisSession.h"
 #include "EngineUtils.h"
 
 AWWGameState::AWWGameState() { PrimaryActorTick.bCanEverTick = true; }
@@ -15,6 +16,8 @@ AWWGameState::AWWGameState() { PrimaryActorTick.bCanEverTick = true; }
 // One full day takes 72 minutes and the game starts at eight in the morning.
 float AWWGameState::Hour() const
 {
+	// Genesis saves its clock; this world's own starts again at eight with every load, and the sun must follow the saved one.
+	if (const auto* Player = Cast<AWWCharacter>(UGameplayStatics::GetPlayerPawn(this, 0)); Player && Player->Genesis && Player->Genesis->S) return Player->Genesis->Hour();
 	static float Skip = -1.f; // dev: -wwhour=21 starts the clock at nine in the evening
 	if (Skip < 0.f) { Skip = 8.f; FParse::Value(FCommandLine::Get(), TEXT("wwhour="), Skip); }
 	return FMath::Fmod(Skip + GetServerWorldTimeSeconds() / 180.f, 24.f);

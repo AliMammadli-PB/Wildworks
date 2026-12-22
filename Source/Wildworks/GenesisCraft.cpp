@@ -36,6 +36,7 @@ void UGenesisSession::Make(const FGenesisDef& D)
 	if (Action > 0) return;
 	if (!CanMake(D, true)) { Feedback(Cost(D)); C->Sound(C->UiBack, .5f); return; }
 	C->Inventory->Add(D.Item, 1); S->Milestones.AddUnique(D.Item);
+	if (D.Item == "Lantern" && !bLantern) Lantern();
 	if (D.Item == "Axe" || D.Item == "Pick") { S->Held = D.Item; Equip = .36f; }
 	Feedback(TEXT("+1   ") + Name(D.Item));
 	C->Sound(C->UiSelect,.8f);
@@ -63,6 +64,12 @@ void UGenesisSession::Icon(AWWHUD& H,FName Item,float X,float Y,float Size,float
  UTexture2D* Tex=Loot;
  if(I<0){I=Base.IndexOfByKey(Item);Tex=BuildSupplies;N=2;}
  if(Item=="Leaf"){I=3;Tex=Kit;}
+ if(I<0)
+ {
+  // Drawn from its own picture (Art/blender/camp.py renders one per model).
+  if(!Icons.Contains(Item))Icons.Add(Item,LoadObject<UTexture2D>(nullptr,*FString::Printf(TEXT("/Game/Genesis/UI/Icon_%s.Icon_%s"),*Item.ToString(),*Item.ToString())));
+  if(auto* Own=Icons.FindRef(Item).Get()){H.DrawTexture(Own,(X-Size/2)*K,(Y-Size/2)*K,Size*K,Size*K,0,0,1,1);return;}
+ }
  if(I<0||!Tex){H.Text(Name(Item),X,Y,GXC::Text,.7f);return;}
  const float U=1.f/N;
  H.DrawTexture(Tex,(X-Size/2)*K,(Y-Size/2)*K,Size*K,Size*K,(I%N)*U,(I/N)*U,U,U);

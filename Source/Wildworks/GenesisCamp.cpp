@@ -1,0 +1,389 @@
+// Night and camp (lantern, campfire, lamp, bed), what grows back, where water and oil are, and the end of the story:
+// the GENESIS core in the observatory.
+#include "GenesisSession.h"
+#include "WWCharacter.h"
+#include "WWGameState.h"
+#include "WWInventoryComponent.h"
+#include "WWResourceNode.h"
+#include "Camera/CameraComponent.h"
+#include "Components/AudioComponent.h"
+#include "Components/DecalComponent.h"
+#include "Components/PointLightComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "Engine/StaticMesh.h"
+#include "Engine/StaticMeshActor.h"
+#include "EngineUtils.h"
+#include "GameFramework/CharacterMovementComponent.h"
+#include "Kismet/GameplayStatics.h"
+#include "Materials/MaterialInstanceDynamic.h"
+#include "Sound/SoundAttenuation.h"
+#include "Sound/SoundWave.h"
+
+#define GX(A,E,T) Tr(TEXT(A),TEXT(E),TEXT(T))
+
+// One full day takes 72 minutes and the game starts at eight in the morning.
+float UGenesisSession::Hour() const
+{
+	static const float Skip=[]{float V=8;FParse::Value(FCommandLine::Get(),TEXT("wwhour="),V);return V;}(); // dev: -wwhour=21 starts at nine in the evening
+	return FMath::Fmod(Skip+S->Time/180.f,24.f);
+}
+
+// ---- light
+static UPointLightComponent* GXLight(AActor* On,USceneComponent* To,FVector At,float Candela,float Reach,FLinearColor Tint)
+{
+	auto* L=NewObject<UPointLightComponent>(On);
+	L->SetMobility(EComponentMobility::Movable);
+	L->SetupAttachment(To);
+	L->SetRelativeLocation(At);
+	L->SetIntensityUnits(ELightUnits::Candelas);
+	L->SetIntensity(Candela);
+	L->SetAttenuationRadius(Reach);
+	L->SetLightColor(Tint);
+	L->SetSourceRadius(6);
+	L->SetCastShadows(false); // ponytail: a dozen small lights with shadows is more than the target card has to spare
+	L->RegisterComponent();
+	return L;
+}
+static constexpr float GXFire=26,GXLampLight=34;
+void UGenesisSession::Furnish(const FGXUnit& U,FGXVisual& V)
+{
+	const bool Fire=U.Kind=="Campfire";
+	if((!Fire&&U.Kind!="Lamp")||!V.Body.IsValid())return;
+	AStaticMeshActor* A=V.Body.Get();
+	auto* Root=A->GetStaticMeshComponent();
+	GXLight(A,Root,Fire?FVector(0,0,48):FVector(44,0,190),Fire?GXFire:GXLampLight,Fire?1300:1500,Fire?FLinearColor(1,.46f,.16f):FLinearColor(1,.72f,.42f))->SetVisibility(false);
+	if(!Fire)return;
+	auto* Flame=NewObject<UStaticMeshComponent>(A);
+	Flame->SetMobility(EComponentMobility::Movable);
+	Flame->SetStaticMesh(Model("Flame"));
+	Flame->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	Flame->SetCastShadow(false);
+	Flame->SetupAttachment(Root);
+	Flame->SetRelativeLocation(FVector(0,0,8));
+	Flame->ComponentTags.Add("Flame");
+	Flame->RegisterComponent();
+	Flame->SetVisibility(false);
+	if(auto* Wave=Sounds.FindRef("Fire").Get())
+	{
+		auto* Near=NewObject<USoundAttenuation>(A);
+		Near->Attenuation.AttenuationShapeExtents=FVector(120);
+		Near->Attenuation.FalloffDistance=1400;
+		auto* Crackle=NewObject<UAudioComponent>(A);
+		Crackle->SetupAttachment(Root);
+		Crackle->bAutoActivate=false;
+		Crackle->SetSound(Wave);
+		Crackle->AttenuationSettings=Near;
+		Crackle->SetVolumeMultiplier(.7f);
+		Crackle->RegisterComponent();
+	}
+}
+void UGenesisSession::Lantern()
+{
+	if(!bLantern&&C->Inventory->CountOf("Lantern")<=0)return;
+	bLantern=!bLantern;
+	if(!LanternLight)LanternLight=GXLight(C,C->Camera,FVector(24,26,-34),11,1600,FLinearColor(1,.66f,.34f));
+	LanternLight->SetVisibility(bLantern);
+	C->Sound(C->UiSelect,.35f);
+}
+
+// ---- every frame
+void UGenesisSession::CampTick(float Dt)
+{
+	if(!bPlaced)return;
+	const float Clock=C->GetWorld()->GetTimeSeconds();
+	for(int32 I=0;I<S->Units.Num()&&I<Bodies.Num();I++)
+	{
+		const auto& U=S->Units[I];
+		const bool Fire=U.Kind=="Campfire";
+		if((!Fire&&U.Kind!="Lamp")||!Bodies[I].Body.IsValid())continue;
+		auto* L=Bodies[I].Body->FindComponentByClass<UPointLightComponent>();
+		if(!L)continue;
+		if(L->IsVisible()!=U.Live)
+		{
+			L->SetVisibility(U.Live);
+			if(auto* Crackle=Bodies[I].Body->FindComponentByClass<UAudioComponent>()){if(U.Live)Crackle->Play(FMath::FRandRange(0.f,5.f));else Crackle->FadeOut(1.2f,0);}
+			for(auto* Part:Bodies[I].Body->GetComponentsByTag(UStaticMeshComponent::StaticClass(),"Flame"))Cast<UStaticMeshComponent>(Part)->SetVisibility(U.Live);
+		}
+		if(!Fire||!U.Live)continue;
+		// A fire breathes: two slow swells and a quick flutter. It sinks in its last half minute, when nothing is left to add.
+		const float Low=U.Input.IsEmpty()?FMath::Clamp(U.Fuel/30.f,.3f,1.f):1.f;
+		const float Flick=(1+.13f*FMath::PerlinNoise1D(Clock*7+I*9.7f)+.1f*FMath::PerlinNoise1D(Clock*2.3f+I*3.1f))*Low;
+		L->SetIntensity(GXFire*Flick);
+		for(auto* Part:Bodies[I].Body->GetComponentsByTag(UStaticMeshComponent::StaticClass(),"Flame"))Cast<UStaticMeshComponent>(Part)->SetRelativeScale3D(FVector(.75f+.25f*Low,.75f+.25f*Low,Flick));
+	}
+	if(bLantern)
+	{
+		if(C->Inventory->CountOf("Lantern")<=0)Lantern(); // dropped
+		else LanternLight->SetIntensity(11*(1+.05f*FMath::PerlinNoise1D(Clock*5)));
+	}
+	if(Sleep>0)
+	{
+		Sleep-=Dt;
+		if(!bSlept&&Sleep<1.6f){bSlept=true;PassNight();}
+	}
+	if(Finale>0)Finale-=Dt;
+	if((GrowClock+=Dt)>3){GrowClock=0;GrowBack();}
+	// The first dusk says what helps against it.
+	if(const float H=Hour();H>18&&H<19.5f&&!S->Milestones.Contains("Dusk"))
+	{
+		S->Milestones.Add("Dusk");
+		if(C->Inventory->CountOf("Lantern")<=0){Feedback(GX("Qaranlıq düşür. Fənər, tonqal və ya çarpayı hazırla","It is getting dark. Make a lantern, a campfire or a bed","Hava kararıyor. Fener, kamp ateşi veya yatak yap"));ToastTime=8;}
+	}
+	bool Trip=false;
+	for(int32 I:S->Machines)Trip|=S->Units[I].Tripped;
+	if(Trip&&!bTripped){Feedback(GX("Şəbəkə yükləndi və söndü. Generator əlavə et","Grid overloaded and off. Add a generator","Şebeke aşırı yüklendi. Jeneratör ekle"));ToastTime=6;C->Sound(C->UiBack,.6f);}
+	bTripped=Trip;
+	// With the core running, two rains out of three no longer come.
+	if(!TestWeather&&S->Milestones.Contains("Genesis")){const int32 Spell=int32(S->Time/112);Weather=Spell%5==2&&Spell%15!=2?0:-1;}
+#if !UE_BUILD_SHIPPING
+	if(static bool bTested=false;!bTested&&NoSave&&FParse::Param(FCommandLine::Get(),TEXT("gxcamptest"))){bTested=true;CampTest();}
+	// dev: -gxcampview=N sets a scene for -wwshot: 1 the camp things in front of the player, 2 the oil seep, 3 the running observatory.
+	if(static int32 View=[]{int32 V=0;FParse::Value(FCommandLine::Get(),TEXT("gxcampview="),V);return V;}();View&&NoSave)
+	{
+		auto Stand=[&](FVector At,FVector To){At=Land(At);C->SetActorLocation(At+FVector(0,0,105));if(auto* PC=C->GetController())PC->SetControlRotation((To-At-FVector(0,0,165)).Rotation());};
+		const FVector Here=C->GetActorLocation();
+		if(View==1)
+		{
+			const int32 N=S->Units.Num();
+			AddUnit("Campfire",Land(Here+FVector(330,-60,0)),0);AddUnit("Bed",Land(Here+FVector(430,170,0)),70);AddUnit("Lamp",Land(Here+FVector(560,-230,0)),120);AddUnit("Bio",Land(Here+FVector(1100,-500,0)),0);
+			S->Units[N].Input.Add({"Wood",5});S->Units[N+3].Input.Add({"Wood",20});AddLink(S->Units[N+3].Id,S->Units[N+2].Id,"Wire");
+			Stand(Here,Land(Here+FVector(430,0,0))+FVector(0,0,50));
+		}
+		if(View==2)Stand(S->Oil+FVector(-420,0,0),S->Oil);
+		if(View==3&&Station.IsValid()){Awaken(true);Stand(Station->GetActorLocation()+FVector(-1100,250,0),Station->GetActorLocation()+FVector(0,0,520));}
+		S->Held=NAME_None;View=0;
+	}
+#endif
+}
+
+// ---- sleep
+void UGenesisSession::LieDown()
+{
+	if(Sleep>0)return;
+	if(!Night()){Feedback(GX("Yalnız gecə yatmaq olar.   19:00 – 05:30","You can sleep only at night.   19:00 – 05:30","Yalnızca gece uyunur.   19:00 – 05:30"));return;}
+	Sleep=3.2f;bSlept=false;
+	C->GetCharacterMovement()->StopMovementImmediately();
+}
+// To half past six. The factory works through the night, fires burn down and trees grow, as if it had been waited out.
+void UGenesisSession::PassNight()
+{
+	const float Seconds=FMath::Fmod(6.5f-Hour()+24.f,24.f)*180.f;
+	const double Start=FPlatformTime::Seconds();
+	// ponytail: a factory of thousands would hold the black screen for long, so past two seconds the rest of the night is not worked.
+	for(int32 I=0,N=int32(Seconds*10);I<N&&((I&255)||FPlatformTime::Seconds()-Start<2);I++)S->Simulate(.1f);
+	S->Time+=Seconds;
+	C->Health=100;
+	Checkpoint();GrowBack();Save();
+	Feedback(GX("Sabahın xeyir","Good morning","Günaydın"));
+}
+
+// ---- what grows back
+static constexpr float GXTreeSeconds=2160,GXOreSeconds=900; // half a day, and a fifth of one
+void UGenesisSession::Fell(FVector At)
+{
+	if(S->Cut.ContainsByPredicate([&](const FVector& P){return P.Equals(At,1);}))return;
+	S->Cut.Add(At);S->CutAt.Add(S->Time);
+}
+// A tree or an ore boulder is back when its time has come, nobody is near enough to see it appear, and nothing was
+// built where it stood.
+void UGenesisSession::GrowBack()
+{
+	if(S->Cut.IsEmpty()||S->CutAt.Num()!=S->Cut.Num())return;
+	for(TActorIterator<AWWResourceNode> A(C->GetWorld());A;++A)
+	{
+		if(!A->bSpent)continue;
+		const FVector At=A->GetActorLocation();
+		const int32 I=S->Cut.IndexOfByPredicate([&](const FVector& P){return P.Equals(At,1);});
+		if(I<0||S->Time-S->CutAt[I]<(A->Item=="Wood"?GXTreeSeconds:GXOreSeconds))continue;
+		if(FVector::DistSquared2D(At,C->GetActorLocation())<1500*1500)continue;
+		if(S->Units.ContainsByPredicate([&](const FGXUnit& U){return FVector::DistSquared2D(U.Pos,At)<330*330;}))continue;
+		A->Regrow();
+		S->Cut.RemoveAt(I);S->CutAt.RemoveAt(I);
+	}
+}
+
+// ---- oil
+// The maps mark beds of stone, coal and iron, but no oil. One seep is found on level ground away from the camp and the
+// beds, once, and kept in the save: what stands around must not move it.
+void UGenesisSession::FindOil()
+{
+	if(Deposits.IsEmpty()||Slot!=TEXT("Genesis_FirVale")||Deposits.ContainsByPredicate([](const FGXDeposit& D){return D.Item=="Oil";}))return;
+	FRandomStream R(9021);
+	for(int32 Try=0;Try<900&&S->Oil.IsZero();Try++)
+	{
+		const FVector P=Land(FVector(ValeX+R.FRandRange(-4300,4300),ValeY+R.FRandRange(-4300,4300),Origin.Z));
+		if(P.Z<-1000000||FVector::Dist2D(P,Origin)<1800||(!Mud.IsEmpty()&&Wetland(P)))continue;
+		if(Deposits.ContainsByPredicate([&](const FGXDeposit& D){return FVector::Dist2D(D.Pos,P)<D.Radius+900;}))continue;
+		if(S->Units.ContainsByPredicate([&](const FGXUnit& U){return FVector::Dist2D(U.Pos,P)<700;}))continue;
+		// Room for the well on at least three sides of the pool.
+		int32 Sides=0;
+		for(int32 I=0;I<8;I++)
+		{
+			const FVector At=Land(P+FRotator(0,45*I,0).Vector()*330);
+			Sides+=FMath::Abs(At.Z-P.Z)<60&&Level(At,0,"OilRig",20);
+		}
+		if(Sides>=3&&Level(P,0,"OilRig",14))S->Oil=P;
+	}
+	if(S->Oil.IsZero()){UE_LOG(LogTemp,Warning,TEXT("GENESIS no place for the oil seep; wells may stand anywhere"));return;}
+	Deposits.Add({"Oil",S->Oil,600});
+	Spawn("Seep",S->Oil,float(int32(S->Oil.X)%360),false);
+	UE_LOG(LogTemp,Display,TEXT("GENESIS oil seep at %s"),*S->Oil.ToCompactString());
+}
+
+// ---- the core
+const TArray<FWWStack>& UGenesisSession::CoreNeeds()
+{
+	static const TArray<FWWStack> List={{"Plate",20},{"Gear",10},{"Filter",5},{"Fuel",10}};
+	return List;
+}
+bool UGenesisSession::CoreFull() const
+{
+	for(const auto& N:CoreNeeds())if(WWStacks::Count(S->Core,N.Item)<N.Count)return false;
+	return true;
+}
+float UGenesisSession::CorePower() const
+{
+	float Best=-1;
+	if(Station.IsValid())
+		for(const auto& U:S->Units)
+			if(U.Kind=="Pole"&&S->Grids.IsValidIndex(U.Circuit)&&FVector::Dist2D(U.Pos,Station->GetActorLocation())<2000)
+			{
+				const auto& G=S->Grids[U.Circuit];
+				Best=FMath::Max(Best,G.Tripped?0.f:FMath::Max(0.f,G.Supply-G.Demand));
+			}
+	return Best;
+}
+void UGenesisSession::FeedCore()
+{
+	if(S->Milestones.Contains("Genesis")){Feedback(GX("GENESIS işləyir. Hava təmizlənir","GENESIS is running. The air clears","GENESIS çalışıyor. Hava temizleniyor"));return;}
+	if(!CoreFull())
+	{
+		FString Given,Short;
+		for(const auto& N:CoreNeeds())
+		{
+			const int32 Want=N.Count-WWStacks::Count(S->Core,N.Item),Give=FMath::Min(Want,C->Inventory->CountOf(N.Item));
+			if(Give>0){C->Inventory->Add(N.Item,-Give);WWStacks::Add(S->Core,N.Item,Give);Given+=FString::Printf(TEXT("+%d %s   "),Give,*Name(N.Item));}
+			if(Want>Give)Short+=FString::Printf(TEXT("%s %d/%d   "),*Name(N.Item),N.Count-Want+Give,N.Count);
+		}
+		if(!Given.IsEmpty())C->Sound(C->ForgeSounds,.8f);
+		Feedback(Given.IsEmpty()?Short:Given);ToastTime=5;
+		if(CoreFull())S->Milestones.AddUnique("CoreFilled");
+		Save();
+		return;
+	}
+	const float Spare=CorePower();
+	if(Spare<CorePowerNeed)
+	{
+		Feedback(Spare<0?GX("Stansiyaya 20 m-dən yaxın elektrik dirəyi qoy və şəbəkəyə bağla","Put a power pole within 20 m of the observatory and wire it","İstasyona 20 m içinde bir elektrik direği koy ve bağla")
+			:FString::Printf(TEXT("%s   %.0f / %.0f kW"),*GX("Boş güc çatmır","Not enough spare power","Boş güç yetersiz"),Spare,CorePowerNeed));
+		ToastTime=6;return;
+	}
+	Awaken(true);
+}
+// bNow: the player has just started it. Otherwise a loaded game, where it has long been running.
+void UGenesisSession::Awaken(bool bNow)
+{
+	S->Milestones.AddUnique("Genesis");
+	if(!Beam&&Station.IsValid())
+	{
+		auto* Root=Station->GetStaticMeshComponent();
+		Beam=NewObject<UStaticMeshComponent>(Station.Get());
+		Beam->SetMobility(EComponentMobility::Movable);
+		Beam->SetStaticMesh(Model("Cylinder"));
+		Beam->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		Beam->SetCastShadow(false);
+		Beam->SetupAttachment(Root);
+		Beam->SetRelativeLocation(FVector(0,0,20500));
+		Beam->SetRelativeScale3D(FVector(.16,.16,400)); // from the mast 400 m up
+		Beam->RegisterComponent();
+		if(auto* Glow=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Genesis/M_Preview.M_Preview")))
+			if(auto* Skin=Beam->CreateDynamicMaterialInstance(0,Glow))Skin->SetVectorParameterValue("Color",FLinearColor(.25f,2.6f,1.7f));
+		GXLight(Station.Get(),Root,FVector(0,0,520),60,2600,FLinearColor(.35f,1,.8f));
+	}
+	if(!bNow)return;
+	Finale=18;Voice=0;
+	C->Jolt(5);C->Sound(C->ForgeSounds,1.f);
+	Checkpoint();Save();
+}
+
+// dev: -genesis -gxtest -gxskip -gxkit -gxcamptest plays every rule of this file through the lines the keys go through.
+void UGenesisSession::CampTest()
+{
+#if !UE_BUILD_SHIPPING
+	int32 Fail=0;
+	auto Expect=[&](bool Good,const TCHAR* What){UE_LOG(LogTemp,Display,TEXT("GENESIS CAMP %s: %s"),Good?TEXT("ok"):TEXT("FAIL"),What);Fail+=!Good;};
+	auto Run=[&](float Seconds){for(int32 I=0;I<int32(Seconds*10);I++)S->Simulate(.1f);};
+	auto SetHour=[&](float H){S->Time+=FMath::Fmod(H-Hour()+24.f,24.f)*180.f;};
+	const FVector Home=C->GetActorLocation();
+	for(FName K:{FName("Lantern"),FName("Campfire"),FName("Bed"),FName("Lamp"),FName("Flame"),FName("Seep")})Expect(Model(K)!=nullptr,*FString::Printf(TEXT("model %s"),*K.ToString()));
+	for(FName K:{FName("Lantern"),FName("Campfire"),FName("Bed"),FName("Lamp")})Expect(S->Def(K)!=nullptr,*FString::Printf(TEXT("recipe %s"),*K.ToString()));
+	if(!S->Def("Lamp")||!S->Def("Campfire")||!S->Def("Bed")){UE_LOG(LogTemp,Error,TEXT("GENESIS CAMP TEST FAIL: catalog is old, run Tools/genesis_catalog.py"));return;}
+
+	SetHour(21);
+	const auto* State=C->GetWorld()->GetGameState<AWWGameState>();
+	Expect(State&&FMath::Abs(State->Hour()-Hour())<.01f,TEXT("sun and clock agree"));
+	Expect(bLantern||C->Inventory->CountOf("Lantern")>0,TEXT("lantern owned"));
+	const bool Was=bLantern;Lantern();Expect(bLantern!=Was&&LanternLight,TEXT("lantern switches"));
+
+	const int32 First=S->Units.Num();
+	AddUnit("Bio",Home+FVector(900,-900,0),0);AddUnit("Lamp",Home+FVector(900,-600,0),0);AddUnit("Campfire",Home+FVector(900,-300,0),0);AddUnit("Bed",Home+FVector(900,0,0),0);
+	const int32 Gen=S->Units[First].Id,Lamp=S->Units[First+1].Id;
+	S->Units[First].Input.Add({"Wood",30});S->Units[First+2].Input.Add({"Branch",2});
+	Run(1);Expect(!S->Units[First+1].Live,TEXT("lamp dark without a wire"));
+	AddLink(Gen,Lamp,"Wire");Run(1);
+	Expect(S->Units[First+1].Live,TEXT("lamp lit by the grid"));
+	Expect(S->Units[First+2].Live,TEXT("campfire burns"));
+	LieDown();Expect(Sleep>0&&Frozen(),TEXT("bed takes a sleeper at night"));
+	PassNight();Sleep=0;
+	Expect(FMath::Abs(Hour()-6.5f)<.05f,TEXT("awake at half past six"));
+	Expect(!S->Units[First+2].Live,TEXT("campfire burnt out overnight"));
+	SetHour(12);LieDown();Expect(Sleep<=0,TEXT("no sleep at noon"));
+
+	const int32 Wires=S->Links.Num(),Cable=C->Inventory->CountOf("Cable");
+	EraseLink(Wires-1);
+	Expect(S->Links.Num()==Wires-1&&Lines.Num()==S->Links.Num()&&C->Inventory->CountOf("Cable")==Cable+1,TEXT("one wire taken down, cable back"));
+
+	AWWResourceNode* Tree=nullptr;
+	for(TActorIterator<AWWResourceNode> A(C->GetWorld());A;++A)if(A->Item=="Wood"&&!A->bSpent&&FVector::Dist2D(A->GetActorLocation(),Home)>1800){Tree=*A;break;}
+	Expect(Tree!=nullptr,TEXT("a tree away from the camp"));
+	if(Tree)
+	{
+		const FVector At=Tree->GetActorLocation();
+		auto Down=[&]{Tree->RegrowSeconds=0;for(int32 I=0;I<20&&!Tree->bSpent;I++)Tree->Hit(C->Inventory,EWWTool::Axe,Home);Fell(At);};
+		Down();GrowBack();Expect(Tree->bSpent,TEXT("a tree felled just now stays down"));
+		S->Time+=GXTreeSeconds+5;
+		AddUnit("Chest",At,0);GrowBack();Expect(Tree->bSpent,TEXT("no tree grows through a building"));
+		Unit=S->Units.Num()-1;Remove();GrowBack();Expect(!Tree->bSpent&&S->Cut.IsEmpty()&&S->CutAt.IsEmpty(),TEXT("then it stands again"));
+	}
+
+	// Water and oil: is there really ground a pump and a well can stand on?
+	int32 Wet2=0,Rig=0;
+	for(const auto& M:Mud)for(double X=-M.W;X<=M.W;X+=100)for(double Y=-M.W;Y<=M.W;Y+=100)
+	{
+		const FVector P=Land(FVector(M)+FVector(X,Y,0));
+		Wet2+=Wetland(P)&&Level(P,0,"Pump",26);
+	}
+	if(const auto* Bed=Deposits.FindByPredicate([](const FGXDeposit& D){return D.Item=="Oil";}))
+		for(double X=-600;X<=600;X+=100)for(double Y=-600;Y<=600;Y+=100){const FVector P=Land(Bed->Pos+FVector(X,Y,0));Rig+=FVector::Dist2D(P,Bed->Pos)<=600&&Level(P,0,"OilRig",20);}
+	UE_LOG(LogTemp,Display,TEXT("GENESIS CAMP places: %d for a pump in %d hollows, %d for a well"),Wet2,Mud.Num(),Rig);
+	Expect(Mud.IsEmpty()||Wet2>=12,TEXT("a pump has somewhere to stand"));
+	Expect(Deposits.IsEmpty()||Slot!=TEXT("Genesis_FirVale")||Rig>=8,TEXT("a well has somewhere to stand"));
+
+	// The end of the story.
+	S->Milestones.AddUnique("FuelGen");
+	for(const auto& N:CoreNeeds()){C->Inventory->Add(N.Item,N.Count);}
+	C->Inventory->Add("Filter",-C->Inventory->CountOf("Filter"));
+	FeedCore();Expect(!CoreFull()&&WWStacks::Count(S->Core,"Plate")==20,TEXT("core takes what there is"));
+	C->Inventory->Add("Filter",5);FeedCore();Expect(CoreFull()&&S->Milestones.Contains("CoreFilled"),TEXT("core full"));
+	FeedCore();Expect(!S->Milestones.Contains("Genesis"),TEXT("no start without power"));
+	const FVector By=Station->GetActorLocation();
+	const int32 P0=S->Units.Num();
+	AddUnit("FuelGen",By+FVector(1500,0,0),0);AddUnit("Pole",By+FVector(700,0,0),0);
+	S->Units[P0].Input.Add({"Fuel",20});AddLink(S->Units[P0].Id,S->Units[P0+1].Id,"Wire");
+	Run(1);
+	UE_LOG(LogTemp,Display,TEXT("GENESIS CAMP spare power %.0f kW"),CorePower());
+	FeedCore();Expect(S->Milestones.Contains("Genesis")&&Beam&&Finale>0,TEXT("GENESIS started"));
+	UE_LOG(LogTemp,Display,TEXT("GENESIS CAMP TEST %s (%d failed)"),Fail?TEXT("FAIL"):TEXT("PASS"),Fail);
+#endif
+}
+#undef GX

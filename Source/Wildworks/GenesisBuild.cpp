@@ -29,7 +29,8 @@ void UGenesisSession::SpawnUnit(const FGXUnit& U)
 {
 	auto& V=Bodies.AddDefaulted_GetRef();
 	V.Body=Spawn(U.Kind,U.Pos,U.Yaw);
-	if (S->Def(U.Kind)->Power!=0)
+	Furnish(U,V);
+	if (S->Def(U.Kind)->Power!=0&&U.Kind!="Lamp")
 	{
 		V.Part=Spawn("Gear",U.Pos+FVector(0,0,90),0,false);
 		V.Part->SetActorScale3D(FVector(2.8));
@@ -106,7 +107,7 @@ bool UGenesisSession::CanMake(const FGenesisDef& D,bool Charge)
 	if (R=="Plate"&&!S->Milestones.Contains("Automatic")) return false;
 	if (R=="CoalGen"&&!S->Milestones.Contains("CoalGen")) return false;
 	if ((R=="Bench"||R=="Kiln")&&!S->Units.ContainsByPredicate([&](const FGXUnit& U){return U.Kind==R && FVector::Dist(U.Pos,C->GetActorLocation())<440;})) return false;
-	if ((D.Item=="Pick"||D.Item=="Axe")&&C->Inventory->CountOf(D.Item)) return false;
+	if ((D.Item=="Pick"||D.Item=="Axe"||D.Item=="Lantern")&&C->Inventory->CountOf(D.Item)) return false;
 	for (auto T:D.Cost) if(C->Inventory->CountOf(T.Item)<T.Count)return false;
 	if(Charge) for(auto T:D.Cost) C->Inventory->Add(T.Item,-T.Count);
 	return true;
@@ -223,6 +224,7 @@ bool UGenesisSession::IsGround(const FHitResult& H) const
 }
 void UGenesisSession::LookAt()
 {
+	Link=-1;
 	FHitResult H;
 	FCollisionQueryParams Q;Q.AddIgnoredActor(C);Q.bTraceComplex=true;
 	const FVector P=C->Camera->GetComponentLocation(), D=C->Camera->GetForwardVector();
@@ -273,6 +275,7 @@ void UGenesisSession::LookAt()
 			if (Dist<Best){Best=Dist; Pickup=I;}
 		}
 	}
+	if(!C->bBuild&&Pickup<0&&Unit<0&&!Cast<AWWResourceNode>(Focus.Get())&&Focus.Get()!=Station.Get())FindLink(P,D,Hit?H.Distance+20:350);
 	Valid=false; Support=0;
 	if (!Preview.IsValid())return;
 	Preview->SetActorHiddenInGame(!Hit);
@@ -328,19 +331,20 @@ void UGenesisSession::LookAt()
 		Placement.Y=FMath::GridSnap(Aim.Y,50.);
 		Placement.Z=Floor?T->Pos.Z:Land(Placement).Z;
 		if(Floor) Support=T->Id;
-		if(K=="Pump")Valid=Flat&&(!Ground||Placement.Z<-120); // ponytail: on a map without the old river a pump goes anywhere flat
-		else if (Flat)
-		{
-			const auto Half=Model(K)->GetBounds().BoxExtent;
-			for(int X:{-1,1}) for(int Y:{-1,1})
-				Valid&=FMath::Abs(Land(Placement+FRotator(0,Yaw,0).RotateVector(FVector(Half.X*X,Half.Y*Y,0))).Z-Placement.Z)<13;
-		}
+		if(K=="Pump")Valid=Flat&&(Ground?Placement.Z<-120:Wetland(Placement)&&Level(Placement,Yaw,K,26));
+		else if (Flat) Valid&=Level(Placement,Yaw,K,K=="OilRig"?20:13);
 		if (K=="Miner")
 		{
-			bool Seam=DepositAt(Placement)!=nullptr;
+			const auto* Bed=DepositAt(Placement);
+			bool Seam=Bed&&Bed->Item!="Oil";
 			if(Deposits.IsEmpty())for(TActorIterator<AWWResourceNode> A(C->GetWorld());A;++A) // a map without beds: beside hand ore, as before
 				if(A->Item=="IronOre"&&FVector::Dist2D(Placement,A->GetActorLocation())<=2500){Seam=true;break;}
 			Valid&=Seam;
+		}
+		if (K=="OilRig"&&Deposits.ContainsByPredicate([](const FGXDeposit& B){return B.Item=="Oil";}))
+		{
+			const auto* Bed=DepositAt(Placement);
+			Valid&=Bed&&Bed->Item=="Oil";
 		}
 	}
 	const FQuat R=FRotator(0,Yaw,0).Quaternion();
@@ -397,12 +401,16 @@ void UGenesisSession::Place()
 		S->Milestones.AddUnique(Building);
 		Action=ActionLength=.42f;Pending="Build";
 	}
+	else if(Building=="Pump"&&!Ground&&!Wetland(Placement))
+		Feedback(Tr(TEXT("Nasos yalnız palçıqlı çökəklikdə su tapır.   C   /   su"),TEXT("A pump finds water only in the muddy hollow.   C   /   water"),TEXT("Pompa yalnızca çamurlu çukurda su bulur.   C   /   su")));
+	else if(Building=="OilRig"&&!Valid&&CanMake(D)&&Deposits.ContainsByPredicate([](const FGXDeposit& B){return B.Item=="Oil";}))
+		Feedback(Tr(TEXT("Neft quyusu neft gölməçəsinin yanında qurulur.   C   /   yataqlar"),TEXT("An oil well goes by the oil seep.   C   /   deposits"),TEXT("Petrol kuyusu petrol sızıntısının yanına kurulur.   C   /   yataklar")));
 	else if(Building=="Miner"&&!Deposits.IsEmpty()&&!DepositAt(Placement))
 		Feedback(Tr(TEXT("Miner yalnız yatağın üstündə qurulur.   C   /   yataqlar"),TEXT("A Miner goes on a deposit.   C   /   deposits"),TEXT("Madenci yalnızca yatağa kurulur.   C   /   yataklar")));
 }
 void UGenesisSession::Remove()
 {
-	if (!Target())return;
+	if (!Target()){EraseLink(Link);return;}
 	const auto U=*Target();
 	if (S->Units.ContainsByPredicate([&](const FGXUnit& B){return B.Parent==U.Id;}))
 	{Feedback(Tr(TEXT("İlk öncə dayanan hissələri sök"),TEXT("Remove supported pieces first"),TEXT("Önce üst parçaları sök")));return;}
@@ -410,10 +418,7 @@ void UGenesisSession::Remove()
 	auto Erase=[](FGXVisual& V){for(auto A:{V.Body,V.Part,V.Light}) if(A.IsValid())A->Destroy();};
 	for(int32 I=S->Links.Num()-1;I>=0;I--)
 	{
-		auto& L=S->Links[I];if(L.To!=U.Id&&L.From!=U.Id)continue;
-		Return(S->Def(L.Kind)->Cost);
-		if(!L.Cargo.IsNone())C->Inventory->Add(L.Cargo,1);
-		Erase(Lines[I]); Lines.RemoveAt(I);S->Links.RemoveAt(I);
+		if(S->Links[I].To==U.Id||S->Links[I].From==U.Id)EraseLink(I);
 	}
 	Return(S->Def(U.Kind)->Cost); Return(U.Input);Return(U.Output);
 	if(U.Upgrade)C->Inventory->Add("Gear",1);
@@ -421,6 +426,42 @@ void UGenesisSession::Remove()
 	S->Connect(); Unit=-1;
 }
 
+// One belt, pipe or wire, with what it carries: back into the pack.
+void UGenesisSession::EraseLink(int32 I)
+{
+	Link=-1;
+	if(!S->Links.IsValidIndex(I))return;
+	const auto L=S->Links[I];
+	for(const auto& T:S->Def(L.Kind)->Cost)C->Inventory->Add(T.Item,T.Count);
+	if(!L.Cargo.IsNone())C->Inventory->Add(L.Cargo,1);
+	for(auto A:{Lines[I].Body,Lines[I].Part,Lines[I].Light})if(A.IsValid())A->Destroy();
+	Lines.RemoveAt(I);S->Links.RemoveAt(I);
+	S->Connect();
+}
+// Links have no body to look at: the one that passes closest to the line of sight, within a hand of it.
+void UGenesisSession::FindLink(FVector Eye,FVector Way,float Far)
+{
+	double Near=1e9;
+	for(int32 I=0;I<S->Links.Num();I++)
+	{
+		const auto& L=S->Links[I];
+		const bool Wire=L.Kind=="Wire";
+		FVector On,At;
+		FMath::SegmentDistToSegmentSafe(Eye,Eye+Way*Far,Port(S->Units[L.A],Wire,true),Port(S->Units[L.B],Wire,false),On,At);
+		const double D=FVector::Dist(On,At);
+		if(D<(L.Kind=="Belt"?26:14)&&D<Near){Near=D;Link=I;}
+	}
+}
+// Do the four corners of a thing's footprint meet the ground at one height, give or take Slack?
+bool UGenesisSession::Level(FVector P,float Heading,FName K,float Slack) const
+{
+	const auto* M=Models.Find(K);
+	if(!M||!*M)return false;
+	const auto Half=(*M)->GetBounds().BoxExtent;
+	for(int X:{-1,1}) for(int Y:{-1,1})
+		if(FMath::Abs(Land(P+FRotator(0,Heading,0).RotateVector(FVector(Half.X*X,Half.Y*Y,0))).Z-P.Z)>=Slack)return false;
+	return true;
+}
 // The borrowed map was made to be flown through: most of its rocks and trees are instanced meshes that nothing can
 // touch. Rocks become solid in their true shape, tree trunks get a post. Asked again as more of the map streams in.
 // ponytail: the true-shape collision is built on the spot, which an uncooked build can do; a packaged build needs it

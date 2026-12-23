@@ -95,7 +95,9 @@ float cl=RAMP(1-N.z+(b-.5)*.14,.23,.1)*(1-sand);
 {
   float e=dry>.4?12:10, z=420; float2 k2=pow(abs(N.xy)+1e-3,4); k2/=k2.x+k2.y;
   float2 u1=float2(P.y,-Z)/z, u2=float2(P.x,-Z)/z, x1=float2(DX.y,-DZ.x)/z, y1=float2(DY.y,-DZ.y)/z, x2=float2(DX.x,-DZ.x)/z, y2=float2(DY.x,-DZ.y)/z;
-  float3 c1=C.SampleGrad(CSampler,float3(u1,e),x1,y1).rgb*k2.x+C.SampleGrad(CSampler,float3(u2,e),x2,y2).rgb*k2.y;
+  float3 c1=0;   // from afar five times larger here too, and bent: the same four metres one under the other drew grey stripes down the mountain
+  [branch] if(far<1) c1+=(C.SampleGrad(CSampler,float3(u1,e),x1,y1).rgb*k2.x+C.SampleGrad(CSampler,float3(u2,e),x2,y2).rgb*k2.y)*(1-far);
+  [branch] if(far>0) { const float big=.183; float2 sway=(n60.rg-.5)*.9+.37; c1+=(C.SampleGrad(CSampler,float3(u1*big+sway,e),x1*big,y1*big).rgb*k2.x+C.SampleGrad(CSampler,float3(u2*big+sway,e),x2*big,y2*big).rgb*k2.y)*far; }
   float3 r1=A.SampleGrad(ASampler,float3(u1,e),x1,y1).rgb*k2.x+A.SampleGrad(ASampler,float3(u2,e),x2,y2).rgb*k2.y;
   float3 b1=UnpackNormalMap(B.SampleGrad(BSampler,float3(u1,e),x1,y1)).xyz, b2=UnpackNormalMap(B.SampleGrad(BSampler,float3(u2,e),x2,y2)).xyz;
   float3 b3=normalize(float3(b1.y*-sign(N.x)*k2.x+b2.x*k2.y, b1.x*k2.x+b2.y*-sign(N.y)*k2.y, b1.z*k2.x+b2.z*k2.y));

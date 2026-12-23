@@ -10,6 +10,7 @@
 #include "Components/SkeletalMeshComponent.h"
 #include "Engine/SkeletalMesh.h"
 #include "Engine/StaticMeshActor.h"
+#include "EngineUtils.h"
 #include "GameFramework/PlayerController.h"
 #include "Net/UnrealNetwork.h"
 #include "Sound/SoundBase.h"
@@ -150,6 +151,22 @@ bool AWWAnimal::Stalk(AWWCharacter* Man, float Gap)
 	return true;
 }
 
+void AWWAnimal::Alarm(FVector From)
+{
+	auto Deer = [](EWWAnimal K) { return K == EWWAnimal::Stag || K == EWWAnimal::Doe; };
+	const FVector Here = GetActorLocation();
+	for (TActorIterator<AWWAnimal> A(GetWorld()); A; ++A)
+	{
+		if (*A == this || A->bDead || A->bTame || A->bFleeing || A->Rage > 0.f || !(A->Kind == Kind || (Deer(A->Kind) && Deer(Kind))) || A->Kind == EWWAnimal::Wolf) continue;
+		const FVector There = A->GetActorLocation();
+		if (FVector::DistSquared2D(There, Here) > 2600.f * 2600.f) continue;
+		// Away from the danger, and with the others rather than each its own way.
+		A->Goal = There + ((There - From).GetSafeNormal2D() + (Here - From).GetSafeNormal2D()).GetSafeNormal2D() * FMath::FRandRange(1500.f, 2300.f);
+		A->bFleeing = true;
+		A->Wait = FMath::FRandRange(.1f, .55f);
+	}
+}
+
 bool AWWAnimal::Struck(FVector From)
 {
 	if (bDead) return false;
@@ -172,6 +189,7 @@ bool AWWAnimal::Struck(FVector From)
 	}
 	if (Kind == EWWAnimal::Wolf) Leave(18.f);
 	Goal = GetActorLocation() + (GetActorLocation() - From).GetSafeNormal2D() * 1600.f;
+	Alarm(From);
 	bFleeing = true;
 	Wait = 0.f;
 	Pace = Def(Kind).Flee * .6f;
@@ -242,6 +260,7 @@ void AWWAnimal::Tick(float Dt)
 			if (const APawn* P = It->Get() ? It->Get()->GetPawn() : nullptr; P && FVector::Dist2D(P->GetActorLocation(), Loc) < D.Fear * (Cast<AWWCharacter>(P) && CastChecked<AWWCharacter>(P)->Low() ? .2f : 1.f))
 			{
 				Goal = Loc + (Loc - P->GetActorLocation()).GetSafeNormal2D() * 1100.f;
+				if (!bFleeing) Alarm(P->GetActorLocation());
 				bFleeing = true;
 				Wait = 0.f;
 			}

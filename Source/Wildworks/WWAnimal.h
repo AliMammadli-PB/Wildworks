@@ -70,6 +70,7 @@ private:
 	float Still = 0.f;  // seconds since it last moved
 	float Pace = 0.f;   // current ground speed, cm/s
 	bool bFleeing = false;
+	void Alarm(FVector From); // one bolts, and those that graze with it are off a moment later
 	int32 Wounds = 0;
 	bool bBold = false; // it stands its ground instead of running
 	float Shy = 0.f;    // seconds before it dares again

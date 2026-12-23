@@ -257,7 +257,7 @@ class Body:
             import bmesh
             o = next(o for o in q.values() if o.type == 'MESH'); b = bmesh.new(); b.from_mesh(o.data); bmesh.ops.delete(b, geom=[v for v in b.verts if v.co.z > 1.475 and abs(v.co.y) < .17], context='VERTS'); b.to_mesh(o.data); b.free()
         s.rider = None
-        if not mine and who in RIDER and (ROOT / f'Art/film/Rider{RIDER[who]}.blend').exists():
+        if not mine and (who in RIDER and NOW < 100 or NOW in WORKS and who in WORK or NOW > 300) and (ROOT / f'Art/film/Rider{RIDER[who]}.blend').exists():
             for o in q.values():
                 if o.type == 'MESH': o.hide_render = o.hide_viewport = True
             s.rider = Rider(s)
@@ -393,7 +393,7 @@ def s07():
         return out
     return go
 def s08():
-    light(SUN_AIR); e = plane('Holed', prop='dead'); n, r = seated(e, 'Nigar', 'Rauf'); camera(24); island(4); sea(); rivers(); firs(much=.5); fe = feathers(46, 9, e); c = chart(e, True); craze(e, True); p = PARTS[e.name]['Plane_Propeller']; p.rotation_mode = 'QUATERNION'
+    light(SUN_AIR); e = plane('Holed', prop='dead'); n, r = seated(e, 'Nigar', 'Rauf'); camera(24); island(4); sea(); rivers(); firs(much=.5); fe = feathers(46, 9, e); c = chart(e, True); craze(e, True); n.rider.mood = r.rider.mood = .7; p = PARTS[e.name]['Plane_Propeller']; p.rotation_mode = 'QUATERNION'
     def go(t, f):
         T = 1.4 + t; calm = math.exp(-1.1 * t); put_plane(e, T - 62, -.22 * calm + .06 * wobble(3, t, .8), .10 * calm + .07); e.rotation_quaternion = Euler((0, 0, .40)).to_quaternion() @ e.rotation_quaternion; d = shake(t, .035 * calm + .004); m = e.matrix_basis; look(m @ (Vector((-.55, .06, 1.03)) + d), m @ Vector((3, .0 - .9 * ease((t - 2.1) / .7), .92)), 0, .7 + 5 * calm, t, 17, 1 + 3 * calm)
         p.rotation_quaternion = Euler((6 * (1 - math.exp(-1.6 * t)) - .15, 0, 0)).to_quaternion(); c.location = (.62 - .95 * ease(t / 2.4) + .1 * wobble(5, t, 2), -.1 + .25 * wobble(6, t, 1.3), .98 + .12 * wobble(7, t, 1.6)); c.scale = [.8] * 3; c.rotation_quaternion = Euler((1.7 * wobble(8, t, 1.2), 2 * t, 1.6 * wobble(9, t, 1.1))).to_quaternion(); go_ = ease((t - 1.9) / .45); both = steer(n, .4 * d)
@@ -412,7 +412,7 @@ def s09():
         return out
     return go
 def s10():
-    light(SUN_AIR); e = plane('Holed', door=False, prop='dead'); n, = seated(e, 'Nigar'); r = Body('Rauf'); camera(20); island(4); sea(); rivers(); firs(much=.6); c = canopy('Blue'); thicker(c, .010); step = 3.25; LATER = 45.; ON = np.array([*(WAY * SPEED * LATER), 0.])   # set further along, as high as he jumped: the whole island under him and behind him
+    light(SUN_AIR); e = plane('Holed', door=False, prop='dead'); n, = seated(e, 'Nigar'); r = Body('Rauf'); n.rider.mood = r.rider.mood = .6; r.rider.bare = True; camera(20); island(4); sea(); rivers(); firs(much=.6); c = canopy('Blue'); thicker(c, .010); step = 3.25; LATER = 45.; ON = np.array([*(WAY * SPEED * LATER), 0.])   # set further along, as high as he jumped: the whole island under him and behind him
     T0 = 7.86 - step; r.curl('L', .6, .5); r.curl('R', .2, .2)
     def go(t, f):
         T = T0 + t; put_plane(e, T, -.05 + .04 * wobble(3, t, .6), .05); e.location += B(ON); m = e.matrix_basis.copy(); d = shake(t, .006); lean = ease((t - step) / .9); at = m @ (Vector((-.62, .46 - 1.22 * lean, 1.02 - .06 * lean)) + d); turn = ease((t - .4) / .5) * (1 - ease((t - 2.6) / .4)); crouch = ease((t - step + .5) / .5)
@@ -507,7 +507,7 @@ def s16():
         w = [you.hand(k, p + q @ Vector((.42 + .05 * wobble(8 + s, t, 2), s * .14, .74)), q @ Vector((.2, -s * .7, .8)), q @ Vector((1, s * .4, .1)), .15) for k, s in (('L', 1), ('R', -1))]; look(p + q @ Vector((.165, 0, .69)), p + q @ Vector((1.4, .2 * wobble(8, t, 1), -.55)), 0, 5, t, 25, 2.2); return [you.root, *w]
     return go
 def s17():
-    light(SUN, 5.); wood(); camera(35, 2.); g = soil(*LAND_); F_ = Vector((LAND_[0], -LAND_[1], g)); you = Body('You'); r, _, _ = receiver(); hung(2.8, .3, 1.); at = F_ + Vector((-1.50, .55, 0)); at.z = soil(at.x, -at.y) + .12; rest = F_ + Vector((-.62, .12, 0)); rest.z = soil(rest.x, -rest.y) + .030
+    light(SUN, 5.); wood(); camera(35, 2.); g = soil(*LAND_); F_ = Vector((LAND_[0], -LAND_[1], g)); you = Body('You'); you.rider.bare, you.rider.mood = True, .8; r, _, _ = receiver(); hung(2.8, .3, 1.); at = F_ + Vector((-1.50, .55, 0)); at.z = soil(at.x, -at.y) + .12; rest = F_ + Vector((-.62, .12, 0)); rest.z = soil(rest.x, -rest.y) + .030
     def go(t, f):
         hit = .85; q = max(0, t - hit); k = ease(q / .35); you.root.location = F_ + Vector((.10 - .10 * k, 0, .93 + (max(0, 4.9 * (hit - t) * 1.5) if t < hit else 0) - .50 * k)); you.root.rotation_quaternion = Euler((0, .15 + .55 * k, .6)).to_quaternion(); you.pose(f, Hang=1 - k, Sit=k * .75, Stand=k * .25); R = you.root.rotation_quaternion
         w = [you.hand(h, you.root.location + R @ Vector((.45, s * .32, .45)).lerp(Vector((.50, s * .22, .06)), k), R @ Vector((.7, 0, -.7)), R @ Vector((.6, 0, .8)), .15) for h, s in (('L', 1), ('R', -1))]
@@ -545,7 +545,7 @@ def settings(n):
     except Exception as e: print('on the processor:', e, flush=True)
 def shoot(n):
     global FAR
-    FAR = {4: 30000.}.get(n, 11000.); clear(); mats.clear(); PARTS.clear(); BODIES.clear(); go = SHOTS[n](); settings(n); count = round(SECONDS[n] * FPS); S.frame_start, S.frame_end = 1, count; asked = [int(f) for f in A.frames.split(',')] if A.frames else list(range(1, count + 1, A.step)); keyed = set()
+    globals()['NOW'] = n; FAR = {4: 30000.}.get(n, 11000.); clear(); mats.clear(); PARTS.clear(); BODIES.clear(); go = SHOTS[n](); settings(n); count = round(SECONDS[n] * FPS); S.frame_start, S.frame_end = 1, count; asked = [int(f) for f in A.frames.split(',')] if A.frames else list(range(1, count + 1, A.step)); keyed = set()
     for f in sorted({q for a in asked for q in (a - 1, a, a + 1)}):   # its neighbours too, for the blur
         for o in go((f - 1) / FPS, f) + [cam]: key(o, f, 'location', 'rotation_euler' if o.rotation_mode == 'XYZ' else 'rotation_quaternion', 'scale')
         if cam.data.dof.use_dof: cam.data.dof.keyframe_insert('focus_distance', frame=f)

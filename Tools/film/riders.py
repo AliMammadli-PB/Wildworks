@@ -1,10 +1,11 @@
 # The friends themselves on the bones of the film's figures: a figure goes on being posed and led by the hands, its body is not drawn, and what its bones do is carried over to theirs. Read by film.py.
-RIDER = dict(Nigar='Nigar', Rauf='Rauf', You='Eli')
+RIDER = dict(Nigar='Nigar', Rauf='Rauf', You='Eli', NigarWork='Nigar', RaufWork='Rauf', YouWork='Eli')
+NOW, WORK, WORKS = 0, ('NigarWork', 'RaufWork', 'YouWork'), (101, 104, 109)   # on the ground, where more than their hands is seen: without harness and headset; the near hands of the other shots are crew.py's, made for that
 def _bare(d, b): d = d.normalized(); b = (b - d * b.dot(d)).normalized(); return Matrix((d, b, d.cross(b))).transposed()
 class Rider:
     ONE = {'Pelvis': 'root', 'Spine': 'spine04', 'Spine1': 'spine03', 'Spine2': 'spine01', 'Neck': 'neck01', 'Head': 'head'}
     def __init__(s, fig):
-        s.fig = fig; name = RIDER[fig.who]; _, q = bring('Rider' + name, fig.root, (-.014, 0, -.889)); s.arm = q['Rider_Bones_' + name]; s.mesh = [o for o in q.values() if o.type == 'MESH']; s.headset = next((o for o in s.mesh if o.name.startswith('Headset')), None); D = {b.name: b.head_local.copy() for b in fig.arm.data.bones}; P = {b.name[6:]: b.head_local.copy() for b in s.arm.data.bones}; s.map = dict(s.ONE); A_ = {k: Matrix.Identity(3) for k in s.ONE}; s.D, s.P = D, P
+        s.fig = fig; name = RIDER[fig.who]; _, q = bring('Rider' + name, fig.root, (-.014, 0, -.889)); s.arm = q['Rider_Bones_' + name]; s.mesh = [o for o in q.values() if o.type == 'MESH']; [o.__setattr__('hide_render', True) for o in s.mesh if o.name.startswith('Rig_') and fig.who in WORK]; s.headset = next((o for o in s.mesh if o.name.startswith('Headset')), None); D = {b.name: b.head_local.copy() for b in fig.arm.data.bones}; P = {b.name[6:]: b.head_local.copy() for b in s.arm.data.bones}; s.map = dict(s.ONE); A_ = {k: Matrix.Identity(3) for k in s.ONE}; s.D, s.P = D, P
         for k in 'LR':
             two = {f'{k} Clavicle': (f'clavicle.{k}', f'upperarm01.{k}', f'{k} UpperArm'), f'{k} UpperArm': (f'upperarm02.{k}', f'lowerarm01.{k}', f'{k} Forearm'), f'{k} Forearm': (f'lowerarm02.{k}', f'wrist.{k}', f'{k} Hand'), f'{k} Thigh': (f'upperleg02.{k}', f'lowerleg01.{k}', f'{k} Calf'), f'{k} Calf': (f'lowerleg02.{k}', f'foot.{k}', f'{k} Foot')}; first = {'clavicle': 'clavicle.', 'upperarm02': 'upperarm01.', 'lowerarm02': 'lowerarm01.', 'upperleg02': 'upperleg01.', 'lowerleg02': 'lowerleg01.'}
             for u, (d, e, v) in two.items(): s.map[u] = d; a = D[first[d.split('.')[0]] + k]; A_[u] = (P[v] - P[u]).normalized().rotation_difference((D[e] - a).normalized()).to_matrix()
@@ -15,7 +16,7 @@ class Rider:
                     u = f'{k} Finger{f}{j or ""}'; d = f'finger{f + 1}-{j + 1}.{k}'; s.map[u] = d
                     if j < 2: way = (H @ (P[f'{k} Finger{f}{j + 1}'] - P[u])).normalized().rotation_difference((D[f'finger{f + 1}-{j + 2}.{k}'] - D[d]).normalized()).to_matrix() @ H
                     A_[u] = way
-        s.A = A_; s.order = [b.name[6:] for b in s.arm.data.bones]; s.up = {b.name[6:]: b.parent.name[6:] if b.parent else None for b in s.arm.data.bones}; s.rest = {b.name[6:]: b.matrix_local.copy() for b in s.arm.data.bones}; s.hip = (P['L Thigh'] + P['R Thigh']) / 2; s.look = (0., 0.); s.mood, s.bare = 0., False; s.seed = {'Nigar': 3, 'Rauf': 8, 'You': 14}[fig.who]; s.eyes = {}
+        s.A = A_; s.order = [b.name[6:] for b in s.arm.data.bones]; s.up = {b.name[6:]: b.parent.name[6:] if b.parent else None for b in s.arm.data.bones}; s.rest = {b.name[6:]: b.matrix_local.copy() for b in s.arm.data.bones}; s.hip = (P['L Thigh'] + P['R Thigh']) / 2; s.look = (0., 0.); s.mood, s.bare = 0., fig.who in WORK; s.seed = {'Nigar': 3, 'Rauf': 8, 'Eli': 14}[name]; s.eyes = {}
         for k in 'LR': S0, E0, W0 = (P[f'{k} {n}'] for n in ('UpperArm', 'Forearm', 'Hand')); s.A[f'{k} hinge'] = (E0 - S0).cross(W0 - E0).normalized()
         
         for b in s.arm.pose.bones: b.rotation_mode = 'QUATERNION'
@@ -58,7 +59,7 @@ def _face(s, f, R, at):
     return out
 Rider.face = _face
 def riser_grip(b, much=1.25):   # both fists round the front risers, as on the ropes of a swing: the palms look at each other, the first finger is uppermost
-    out = []; b.curl('L', much, .75); b.curl('R', much, .75)
+    out = []; b.curl('L', much, .75); b.curl('R', much, .75); [b.bend(f'finger1-1.{k_}', b.side[k_][0], (.55) * c_) for k_, c_ in (('L', 1), ('R', -1))]
     for k, c in (('L', 1), ('R', -1)): d = Vector((.90, -c * .12, .42)).normalized(); back = Vector((0, c, .10)); back = (back - d * back.dot(d)).normalized(); q = b.root.matrix_basis; p = Vector((.052, c * .188, .90)) + back * .030 + d * (.15 - .086); m = q.to_3x3().normalized(); out.append(b.hand(k, q @ p, m @ d, m @ back, .15))
     return out
 def settle_riders(frames):

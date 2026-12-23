@@ -482,7 +482,7 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
 					Print(U->Open?GX("Yük maşını burada boşalır","A truck is emptied here","Kamyon burada boşaltılır"):GX("Yük maşını burada dolur","A truck is loaded here","Kamyon burada yüklenir"),X+16,Y,Text,.92f);
 					int32 Calls=0,Aboard1=0;
 					for(const auto& T:S->Trucks)if(T.Knows&&T.Halts.ContainsByPredicate([&](const FGXHalt& Stop){return Stop.Id==U->Id;})){Calls++;for(const auto& In:T.Load)Aboard1+=In.Count;}
-					Print(Calls?FString::Printf(TEXT("%s %d     %d / %d"),*GX("Gələn maşın:","Trucks that call:","Uğrayan kamyon:"),Calls,Aboard1,Calls*UGenesisSave::TruckRoom):GX("Maşın yoxdur. Yığ, bura qoy, o biri dayanacağa sürüb qayıt","No truck. Craft one, put it here, drive to the other stop and back","Kamyon yok. Üret, buraya koy, diğer durağa sürüp dön"),X+16,Y+27,Muted,.82f);
+					Print(Calls?FString::Printf(TEXT("%s %d     %d / %d"),*GX("Gələn yük maşını:","Trucks that call:","Uğrayan kamyon:"),Calls,Aboard1,Calls*UGenesisSave::TruckRoom):GX("Yük maşını yoxdur. Düzəlt, bura qoy, o biri dayanacağa sürüb qayıt","No truck. Craft one, put it here, drive to the other stop and back","Kamyon yok. Üret, buraya koy, diğer durağa sürüp dön"),X+16,Y+27,Muted,.82f);
 				}
 				else if(U->Kind=="Miner")
 				{
@@ -516,7 +516,7 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
 					for(const auto& Part:UGenesisSave::MarkCost(U->Mark+1,Has("Titanium")>=4))More+=FString::Printf(TEXT(" %d %s "),Part.Count,*Name(Part.Item));
 					More+=TEXT(")    ");
 				}
-				if(U->Kind=="TruckStop")More+=U->Open?GX("5   Maşını doldursun","5   Load trucks instead","5   Kamyonu yüklesin"):GX("5   Maşını boşaltsın","5   Empty trucks instead","5   Kamyonu boşaltsın");
+				if(U->Kind=="TruckStop")More+=U->Open?GX("5   Yük maşınını doldursun","5   Load trucks instead","5   Kamyonu yüklesin"):GX("5   Yük maşınını boşaltsın","5   Empty trucks instead","5   Kamyonu boşaltsın");
 				if(U->Kind=="Sorter")More+=GX("5   Süzgəci dəyiş","5   Change the filter","5   Filtreyi değiştir");
 				if(const auto* Can=S->Makes.Find(U->Kind);Can&&Can->FilterByPredicate([&](int32 I){return S->Knows(S->Catalog->Entries[I]);}).Num()>1)More+=GX("5   Resepti dəyiş","5   Change recipe","5   Tarifi değiştir");
 				Print(More,X+16,Y+184,Muted,.86f);

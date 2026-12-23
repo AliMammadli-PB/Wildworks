@@ -135,10 +135,10 @@ void UGenesisSession::FindIsland()
 		for (int32 N=0;N<S->Units.Num();N++)
 		{
 			const double Off=FVector::DistSquaredXY(S->Units[N].Pos,P);
-			if (Off<FMath::Square(double(Room+110))) return true;
+			if (Off<FMath::Square(double(Room+110))) return true; // and see ByRope below
 			if (Off<FMath::Square(1600.)&&Bodies.IsValidIndex(N)&&Bodies[N].Body.IsValid()&&Bodies[N].Body->GetComponentsBoundingBox(true).ExpandBy(FVector(Room*.5,Room*.5,0)).IsInsideXY(P)) return true; // a wide machine
 		}
-		return false;
+		return Room>=200&&ByRope(P,520); // no tree grows into a cable way
 	};
 	Isle->OnTile=[this](UInstancedStaticMeshComponent* T){Sprout(T);};
 	int32 Clay=0;

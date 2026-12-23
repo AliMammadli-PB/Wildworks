@@ -98,6 +98,8 @@ add('Socket','Elektrik yuvası/Power socket/Elektrik prizi','Build','1*Plate 1*C
 add('Switch','Elektrik açarı/Power switch/Elektrik şalteri','Build','1*Plate 2*Cable',era=5)
 add('Battery','Batareya/Battery/Batarya','Build','4*Plate 4*Copper 2*Cable',era=5)
 add('Tower','Yüksək gərginlik dirəyi/Power tower/Yüksek gerilim direği','Build','6*Plate 2*Cable 2*Concrete',era=5)
+add('CableTower','Kanat dirəyi/Cable tower/Teleferik direği','Build','8*Plate 4*Concrete 2*Gear 1*Motor',power=-8,era=5)
+add('Ropeway','Kanat yolu/Cable way/Teleferik hattı','Link','6*Cable 4*Plate 2*Gear',era=5)
 add('Assembler','Yığım maşını/Assembler/Montaj makinesi','Build','4*Plate 3*Gear 2*Cable',power=-10,seconds=4,era=5)
 add('OilRig','Neft quyusu/Oil well/Petrol kuyusu','Build','4*Plate 2*Motor',power=-12,seconds=3,era=6)
 add('Refinery','Neft emalı/Refinery/Rafineri','Build','5*Plate 1*Motor',power=-15,seconds=4,era=6)

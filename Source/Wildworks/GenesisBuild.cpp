@@ -375,7 +375,7 @@ void UGenesisSession::LookAt()
 			Valid=Flat&&!Floor&&Deep>22&&Deep<115&&Level(Placement,Yaw,K,45);
 		}
 		else if(K=="Pump")Valid=Flat&&(Ground?Placement.Z<-120:Wetland(Placement)&&Level(Placement,Yaw,K,26));
-		else if (Flat) Valid&=Level(Placement,Yaw,K,K=="OilRig"?20:13);
+		else if (Flat) Valid&=Level(Placement,Yaw,K,K=="CableTower"?70:K=="OilRig"?20:13); // a tower's foot goes deep
 		if (K=="Miner"||K=="OilRig"||K=="Pump"||K=="Forester") Valid&=Flat; // these reach into the ground: a deck is in the way
 		if (K=="Forester") Valid&=Grove(Placement)>=GroveFirs;
 		if (K=="Miner")
@@ -426,8 +426,9 @@ void UGenesisSession::Place()
 	{
 		auto* U=Target();
 		if(!U)return;
-		const bool Power=Building=="Wire",Air=Building=="Air";
-		if (Air&&U->Kind!="DronePort") {Feedback(Tr(TEXT("Dron iki dron meydançası arasında uçur"),TEXT("A drone flies between two drone ports"),TEXT("Dron iki dron istasyonu arasında uçar")));return;}
+		const bool Power=Building=="Wire",Rope=Building=="Ropeway",Air=Building=="Air"||Rope;
+		if (Rope&&U->Kind!="CableTower") {Feedback(Tr(TEXT("Kanat iki kanat dirəyi arasında çəkilir"),TEXT("A cable way runs between two cable towers"),TEXT("Teleferik hattı iki teleferik direği arasına çekilir")));return;}
+		if (Air&&!Rope&&U->Kind!="DronePort") {Feedback(Tr(TEXT("Dron iki dron meydançası arasında uçur"),TEXT("A drone flies between two drone ports"),TEXT("Dron iki dron istasyonu arasında uçar")));return;}
 		if (Power?S->Def(U->Kind)->Power==0&&!UGenesisSave::Grid(U->Kind):S->Def(U->Kind)->Power==0&&U->Kind!="Chest"&&U->Kind!="Tank")return;
 		if (Power&&S->Wires(U->Id)>=UGenesisSave::Sockets(U->Kind))
 		{
@@ -443,13 +444,22 @@ void UGenesisSession::Place()
 			const int32 Old=S->Links.IndexOfByPredicate([&](const FGXLink& L){return UGenesisSave::IsBelt(L.Kind)&&L.Kind!=Building&&L.From==StartId&&L.To==U->Id;});
 			if (Old>=0&&CanMake(D)) EraseLink(Old);
 		}
-		if (Air&&S->Links.ContainsByPredicate([&](const FGXLink& L){return L.Kind=="Air"&&L.From==StartId;})) {Feedback(Tr(TEXT("Bu meydançanın dronu var"),TEXT("This port has its drone"),TEXT("Bu istasyonun dronu var")));StartId=0;return;}
-		const double Reach=Air?100000:!Power?2500:Source.Kind=="Tower"&&U->Kind=="Tower"?10000:3000;
-		if (StartId==U->Id || S->Links.ContainsByPredicate([&](const FGXLink& L){return L.Kind==Building && ((L.From==StartId&&L.To==U->Id)||(Power&&L.To==StartId&&L.From==U->Id));}))return;
+		if (Air&&!Rope&&S->Links.ContainsByPredicate([&](const FGXLink& L){return L.Kind=="Air"&&L.From==StartId;})) {Feedback(Tr(TEXT("Bu meydançanın dronu var"),TEXT("This port has its drone"),TEXT("Bu istasyonun dronu var")));StartId=0;return;}
+		const double Reach=Rope?60000:Air?100000:!Power?2500:Source.Kind=="Tower"&&U->Kind=="Tower"?10000:3000;
+		if (StartId==U->Id || S->Links.ContainsByPredicate([&](const FGXLink& L){return L.Kind==Building && ((L.From==StartId&&L.To==U->Id)||((Power||Rope)&&L.To==StartId&&L.From==U->Id));}))return;
 		if (FVector::Dist(Source.Pos,U->Pos)>Reach)
 		{
 			Feedback(Tr(TEXT("Çox uzaqdır"),TEXT("Too far"),TEXT("Çok uzak"))+FString::Printf(TEXT("   %.0f / %.0f m"),FVector::Dist(Source.Pos,U->Pos)/100,Reach/100));
 			return;
+		}
+		if (Rope)
+		{
+			if (FVector::Dist2D(Source.Pos,U->Pos)<3000) {Feedback(Tr(TEXT("Dirəklər arasında ən azı 30 m olmalıdır"),TEXT("The towers must stand at least 30 m apart"),TEXT("Direkler arasında en az 30 m olmalı")));return;}
+			if (const double Room=RopeRoom(Source.Pos,U->Pos);Room<60)
+			{
+				Feedback(Tr(TEXT("Kabina yolda yerə dəyir. Araya, təpənin üstünə bir dirək də qoy"),TEXT("The cabin would touch the ground on the way. Put one more tower on the hill between"),TEXT("Kabin yolda yere değiyor. Araya, tepenin üstüne bir direk daha koy")));
+				return;
+			}
 		}
 		if(!Power&&!Air)
 		{
@@ -478,6 +488,19 @@ void UGenesisSession::Place()
 			}
 		}
 		if (!CanMake(D,true))return;
+		if (Rope)
+		{
+			// A tower that carries no rope yet turns its wheels to the other one.
+			for (const auto& End:{TPair<int32,int32>(StartId,U->Id),TPair<int32,int32>(U->Id,StartId)})
+			{
+				const int32 N=S->Index[End.Key];
+				if (S->Links.ContainsByPredicate([&](const FGXLink& L){return L.Kind=="Ropeway"&&(L.From==End.Key||L.To==End.Key);})) continue;
+				S->Units[N].Yaw=float((S->Units[S->Index[End.Value]].Pos-S->Units[N].Pos).Rotation().Yaw);
+				if (Bodies[N].Body.IsValid()) Bodies[N].Body->SetActorRotation(FRotator(0,S->Units[N].Yaw,0));
+				if (Bodies[N].Light.IsValid()) Bodies[N].Light->SetActorLocationAndRotation(Socket(S->Units[N]),FRotator(0,S->Units[N].Yaw+90,0));
+			}
+			ClearAisle(S->Units[S->Index[StartId]].Pos,U->Pos);
+		}
 		AddLink(StartId,U->Id,Building);
 		StartId=0;
 		S->Did(Building);
@@ -569,9 +592,10 @@ void UGenesisSession::FindLink(FVector Eye,FVector Way,float Far)
 		double D=1e9;
 		auto Pass=[&](FVector P,FVector Q){FVector On,At;FMath::SegmentDistToSegmentSafe(Eye,Eye+Way*Far,P,Q,On,At);D=FMath::Min(D,FVector::Dist(On,At));};
 		const auto& Path=Lines[I].Path;
-		if(Wire)Pass(Socket(S->Units[L.A]),Socket(S->Units[L.B]));
+		if(L.Kind=="Ropeway"){const FVector P=S->Units[L.A].Pos,Q=S->Units[L.B].Pos;for(int32 J=0;J<24;J++)for(double Side:{-170.,170.})Pass(RopeAt(P,Q,J/24.,Side),RopeAt(P,Q,(J+1)/24.,Side));}
+		else if(Wire)Pass(Socket(S->Units[L.A]),Socket(S->Units[L.B]));
 		else for(int32 J=1;J<Path.Num();J++)Pass(Path[J-1],Path[J]);
-		if(D<(UGenesisSave::IsBelt(L.Kind)?32:18)&&D<Near){Near=D;Link=I;}
+		if(D<(L.Kind=="Ropeway"?60:UGenesisSave::IsBelt(L.Kind)?32:18)&&D<Near){Near=D;Link=I;}
 	}
 }
 // Do the four corners of a thing's footprint meet the ground at one height, give or take Slack?

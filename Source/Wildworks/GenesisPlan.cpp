@@ -52,7 +52,7 @@ void UGenesisSession::CopyAround()
 	}
 	for (const auto& Was:S->Links)
 	{
-		if (Was.Kind=="Air"||!In.Contains(Was.From)||!In.Contains(Was.To)) continue;
+		if (UGenesisSave::Flies(Was.Kind)||!In.Contains(Was.From)||!In.Contains(Was.To)) continue;
 		FGXLink L;
 		L.From=Was.From;L.To=Was.To;L.Kind=Was.Kind;L.Out=Was.Out;L.In=Was.In;
 		PlanLinks.Add(L);

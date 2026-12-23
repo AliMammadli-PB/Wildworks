@@ -67,7 +67,7 @@ void UGenesisSave::Connect()
 		const auto Off=[&](int32 U){return Units[U].Kind=="Switch"&&Units[U].Open;}; // an open switch breaks the line
 		L.Rise=Units[L.B].Pos.Z-Units[L.A].Pos.Z;
 		if (L.Kind=="Wire") {if (!Off(L.A)&&!Off(L.B)) Roots[Root(L.A)]=Root(L.B);}
-		else if (L.Kind!="Air") Routes[L.A].Add(I);
+		else if (!Flies(L.Kind)) Routes[L.A].Add(I);
 	}
 	Grids.SetNum(Units.Num());
 	for (int32 I=0;I<Units.Num();I++)
@@ -227,32 +227,34 @@ static float Charge(FGXUnit& U,TMap<FName,FIntPoint>* Used=nullptr) // Used: bur
 	if (U.Kind=="Fusion" && Has("Water")) return Use("Water",1200); // of 600 kW: half a unit a second
 	return 0;
 }
-// A drone goes with a full load as soon as there is one, or with what there is after a short wait, and comes back empty.
+// A drone, or a cabin on its rope, goes with a full load as soon as there is one, or with what there is after a short wait, and comes back empty.
 // Travel is how far along the way there and back it is, in cm; Load is what it carries.
 void UGenesisSave::Fly(FGXLink& L,float Step)
 {
 	auto& A=Units[L.A];
 	auto& B=Units[L.B];
 	if (!A.Live || !B.Live) return; // it hangs over the way until both ports have power
+	const float Pace=FlySpeed(L.Kind);
+	const int32 Room=FlyLoad(L.Kind);
 	const float Far=FMath::Max(L.Length,1.f);
-	if (L.Travel<=0 && L.Load.Num()<DroneLoad)
+	if (L.Travel<=0 && L.Load.Num()<Room)
 	{
 		L.Wait=L.Load.IsEmpty()?0:L.Wait+Step;
 		// It is loaded a thing at a time, the kind there is most of first.
 		const FWWStack* Most=nullptr;
 		for (const auto& T:A.Input) if (!Liquid(T.Item) && (!Most||T.Count>Most->Count)) Most=&T;
 		if (Most) {const FName K=Most->Item;L.Load.Add({K,0.f});WWStacks::Add(A.Input,K,-1);}
-		if (L.Load.Num()<DroneLoad && (L.Load.IsEmpty() || L.Wait<30)) return;
+		if (L.Load.Num()<Room && (L.Load.IsEmpty() || L.Wait<30)) return;
 	}
 	L.Wait=0;
-	if (L.Travel<Far) {L.Travel=FMath::Min(Far,L.Travel+DroneSpeed*Step);return;}
+	if (L.Travel<Far) {L.Travel=FMath::Min(Far,L.Travel+Pace*Step);return;}
 	if (!L.Load.IsEmpty())
 	{
 		const FName K=L.Load.Last().Item;
 		if (!Full(B,K)) {WWStacks::Add(B.Input,K,1);L.Load.Pop();}
 		return;
 	}
-	L.Travel+=DroneSpeed*Step;
+	L.Travel+=Pace*Step;
 	if (L.Travel>=2*Far) L.Travel=0;
 }
 
@@ -368,7 +370,7 @@ void UGenesisSave::Simulate(float Step)
 	// Cargo is owned by exactly one buffer or one link. Things ride one behind the other and queue at the far port.
 	for (auto& L:Links)
 	{
-		if (L.Kind=="Air") {Fly(L,Step);continue;}
+		if (Flies(L.Kind)) {Fly(L,Step);continue;}
 		if (L.Kind=="Pipe") {Pour(L,Step);continue;}
 		if (L.Load.IsEmpty() || !Units[L.A].Live) continue;
 		// What reaches the end goes in before the rest move up: stopping it at the edge first held up all that came behind it,
@@ -515,6 +517,20 @@ void UGenesisSave::Test()
 		for(int I=0;I<2100;I++)Bay->Simulate(.1f);
 		Expect(WWStacks::Count(Bay->Units[0].Output,"Fish")==0&&WWStacks::Count(Bay->Units[1].Output,"Fish")==0&&WWStacks::Count(Bay->Units[2].Output,"Fish")==1,TEXT("a basket catches a fish, two side by side half as many"));
 		Expect(WWStacks::Count(Bay->Units[3].Output,"FishRoast")==2&&WWStacks::Count(Bay->Units[3].Input,"Fish")==0,TEXT("fish is roasted"));
+	}
+	{
+		// A cable way carries ore half a kilometre over a ridge, and what it has brought goes on over the next one.
+		auto* Peak=NewObject<UGenesisSave>();
+		Peak->Catalog=Catalog; Peak->Era=LastEra;
+		for(const char* K:{"CoalGen","CableTower","CableTower","CableTower"}){auto& U=Peak->Units.AddDefaulted_GetRef();U.Kind=FName(K);U.Id=Peak->NextId++;U.Pos=FVector(U.Id*50000.,0,0);}
+		for(int I=1;I<4;I++){auto& L=Peak->Links.AddDefaulted_GetRef();L.From=Peak->Units[0].Id;L.To=Peak->Units[I].Id;L.Kind="Wire";}
+		for(int I=1;I<3;I++){auto& L=Peak->Links.AddDefaulted_GetRef();L.From=Peak->Units[I].Id;L.To=Peak->Units[I+1].Id;L.Kind="Ropeway";L.Length=50000;}
+		Peak->Units[0].Input={{"Coal",16},{"Water",16}};
+		Peak->Units[1].Input={{"IronOre",200}};
+		Peak->Validate();Peak->Connect();
+		int32 Last=0;
+		for(int I=0;I<9000&&Last<200;I++){Peak->Units[0].Input={{"Coal",16},{"Water",16}};Peak->Simulate(.1f);Last=WWStacks::Count(Peak->Units[3].Input,"IronOre");}
+		Expect(Last==200&&WWStacks::Count(Peak->Units[1].Input,"IronOre")==0,TEXT("ore goes over two ridges by rope"));
 	}
 	{
 		// An assembler takes two parts and neither crowds the other out.

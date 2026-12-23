@@ -327,12 +327,12 @@ void AWWIsland::Settle(FVector At)
 	while (!Queue.IsEmpty()) { const auto Next = Queue.Pop(EAllowShrinking::No); Plant(Next.Key, Next.Value); }
 }
 
-void AWWIsland::Mow(const FBox& Under)
+void AWWIsland::Mow(const FBox& Under, bool bTrees)
 {
 	using namespace WWPlanting;
 	for (int32 K = 0; K < Tiles.Num(); K++)
 	{
-		if (Kinds()[K].Cull <= 0 || Kinds()[K].Ways & (Hard | Tree | Many)) continue;
+		if (Kinds()[K].Ways & (Hard | Many) || (!bTrees && (Kinds()[K].Cull <= 0 || Kinds()[K].Ways & Tree))) continue;
 		const double W = Wide(Kinds()[K]);
 		for (int32 Y = FMath::FloorToInt32(Under.Min.Y / W); Y <= FMath::FloorToInt32(Under.Max.Y / W); Y++) for (int32 X = FMath::FloorToInt32(Under.Min.X / W); X <= FMath::FloorToInt32(Under.Max.X / W); X++)
 			if (const FTile* Here = Tiles[K].Find(FIntPoint(X, Y))) for (const auto& C : *Here) if (C.IsValid())

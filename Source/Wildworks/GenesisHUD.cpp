@@ -455,19 +455,22 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
 					if(!U->Recipe.IsNone())Icon(H,U->Recipe,X+46,Y+26,52,K);
 					Print(U->Recipe.IsNone()?GX("Süzgəc yoxdur: hər şey hər yana","No filter: anything goes anywhere","Filtre yok: her şey her yöne"):Name(U->Recipe)+GX("   önə, qalanı yanlara","   to the front, the rest to the sides","   öne, kalanı yanlara"),X+(U->Recipe.IsNone()?16:86),Y+16,Text,.92f);
 				}
-				else if(U->Kind=="DronePort")
+				else if(U->Kind=="DronePort"||U->Kind=="CableTower")
 				{
-					// The drones that leave from here and those that come.
+					// The drones or cabins that leave from here and those that come.
+					const bool Roped=U->Kind=="CableTower";
 					float Line1=Y;
 					for(const auto& L:S->Links)
 					{
-						if(L.Kind!="Air"||(L.From!=U->Id&&L.To!=U->Id)||Line1>Y+50)continue;
+						if(!UGenesisSave::Flies(L.Kind)||(L.From!=U->Id&&L.To!=U->Id)||Line1>Y+50)continue;
 						const bool Out=L.From==U->Id;
-						const float Round=2*L.Length/UGenesisSave::DroneSpeed+.2f*UGenesisSave::DroneLoad;
-						Print(FString::Printf(TEXT("%s   %.0f m   %d / %d   %.0f / %s"),*(Out?GX("Gedən dron","Drone out","Giden dron"):GX("Gələn dron","Drone in","Gelen dron")),L.Length/100,L.Load.Num(),UGenesisSave::DroneLoad,60*UGenesisSave::DroneLoad/Round,*GX("dəq","min","dk")),X+16,Line1,Text,.86f);
+						const int32 Most=UGenesisSave::FlyLoad(L.Kind);
+						const float Round=2*L.Length/UGenesisSave::FlySpeed(L.Kind)+.2f*Most;
+						Print(FString::Printf(TEXT("%s   %.0f m   %d / %d   %.0f / %s"),*(Roped?Out?GX("Gedən kabina","Cabin out","Giden kabin"):GX("Gələn kabina","Cabin in","Gelen kabin"):Out?GX("Gedən dron","Drone out","Giden dron"):GX("Gələn dron","Drone in","Gelen dron")),L.Length/100,L.Load.Num(),Most,60*Most/Round,*GX("dəq","min","dk")),X+16,Line1,Text,.86f);
 						Line1+=25;
 					}
-					if(Line1==Y)Print(GX("Dron yoxdur. B: Dron seç, iki meydançanı göstər","No drone. B: choose Drone, point at two ports","Dron yok. B: Dron seç, iki istasyonu göster"),X+16,Y,Muted,.86f);
+					if(Line1==Y&&Roped)Print(GX("Kanat yoxdur. B: Kanat yolu seç, iki dirəyi göstər","No rope. B: choose Cable way, point at two towers","Halat yok. B: Teleferik hattı seç, iki direği göster"),X+16,Y,Muted,.86f);
+					else if(Line1==Y)Print(GX("Dron yoxdur. B: Dron seç, iki meydançanı göstər","No drone. B: choose Drone, point at two ports","Dron yok. B: Dron seç, iki istasyonu göster"),X+16,Y,Muted,.86f);
 				}
 				else if(U->Kind=="Miner")
 				{

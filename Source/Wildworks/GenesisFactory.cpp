@@ -233,11 +233,11 @@ void UGenesisSession::Hum(float Dt)
 		if (Close) Belts.Add({Rank(Key,Best),Key,"LoopBelt",.3f,At});
 	}
 	for (int32 I=0;I<Lines.Num()&&I<S->Links.Num();I++)
-		if (const auto& Way=S->Links[I];Way.Kind=="Air"&&Lines[I].Part.IsValid())
+		if (const auto& Way=S->Links[I];UGenesisSave::Flies(Way.Kind)&&Lines[I].Part.IsValid())
 		{
 			const int64 Key=(int64(Way.From)<<32)|int64(Way.To);
 			const FVector At=Lines[I].Part->GetActorLocation();
-			if (const double D=FVector::DistSquared(At,Ear);D<Reach&&Way.Travel>0&&S->Units[Way.A].Live&&S->Units[Way.B].Live) List.Add({Rank(Key,D),Key,"LoopDrone",.55f,At});
+			if (const double D=FVector::DistSquared(At,Ear);D<Reach&&Way.Travel>0&&S->Units[Way.A].Live&&S->Units[Way.B].Live) List.Add({Rank(Key,D),Key,Way.Kind=="Air"?FName("LoopDrone"):FName("LoopWindmill"),Way.Kind=="Air"?.55f:.4f,At});
 		}
 	auto Nearer=[](const FHeard& A,const FHeard& B){return A.Far<B.Far;};
 	List.Sort(Nearer);Belts.Sort(Nearer);

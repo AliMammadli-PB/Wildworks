@@ -225,8 +225,11 @@ public:
 	static bool IsBelt(FName K) {return K=="Belt"||K=="Belt2"||K=="Belt3";}
 	static bool Relay(FName K) {return K=="Splitter"||K=="Merger"||K=="Sorter"||K=="Booster";}
 	static bool Valve(FName K) {return K=="Tank"||K=="Booster";} // liquids stand in it or pass through
-	static bool Store(FName K) {return K=="Chest"||K=="DronePort";} // it holds anything and gives anything back
+	static bool Store(FName K) {return K=="Chest"||K=="DronePort"||K=="CableTower";} // it holds anything and gives anything back
 	static bool Laid(FName K) {return K=="Pipe"||IsBelt(K);} // between gates; a wire and a drone's way are not
+	static bool Flies(FName K) {return K=="Air"||K=="Ropeway";} // goes there and back over the ground: a drone, or the cabin of a cable way
+	static float FlySpeed(FName K) {return K=="Air"?DroneSpeed:600.f;}
+	static int32 FlyLoad(FName K) {return K=="Air"?DroneLoad:200;}
 	static constexpr float DroneSpeed=2000, TrapSeconds=240, FishSeconds=200, CookSeconds=20;
 	static constexpr int32 DroneLoad=100,TankRoom=400;
 	static constexpr float PipeMost=10; // units a second through a short full pipe

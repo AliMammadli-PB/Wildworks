@@ -425,6 +425,11 @@ public:
 	int32 FreeGate(const FGXUnit& U,bool Out,bool Pipe=false) const; // -1: all taken
 	double Under(FVector P) const;
 	FVector DroneAt(const FGXLink& L,float Travel,float& Heading) const;
+	FVector RopeAt(FVector P,FVector Q,double T,double Side) const; // GenesisRoad.cpp: the ropes between two cable towers at P and Q
+	double RopeRoom(FVector P,FVector Q) const; // the least room under a cabin on the way, cm
+	bool ByRope(FVector P,double Room) const; // is that place in the aisle of a cable way?
+	void ClearAisle(FVector P,FVector Q);
+	void StringRopes(const FGXLink& L,AStaticMeshActor* A);
 	void Ride(float Dt);
 	void Prop(const FGXUnit& U,FGXVisual& V);
 	void ShowValid();

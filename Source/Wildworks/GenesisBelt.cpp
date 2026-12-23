@@ -107,6 +107,14 @@ static void GXBend(AActor* A,UStaticMesh* Mesh,FVector P0,FVector T0,FVector P1,
 // Up from one pad, over the trees, down on the other. Travel runs there and back.
 FVector UGenesisSession::DroneAt(const FGXLink& L,float Travel,float& Heading) const
 {
+	if (L.Kind=="Ropeway")
+	{
+		// One cabin goes out and comes back on the same rope; the other hangs from the second one and does the opposite.
+		const FVector From=S->Units[L.A].Pos,To=S->Units[L.B].Pos;
+		const double All=FMath::Max(1.f,L.Length);
+		Heading=(To-From).Rotation().Yaw;
+		return RopeAt(From,To,FMath::Clamp((Travel<=All?Travel:2*All-Travel)/All,0.,1.),170);
+	}
 	const FVector Pad(0,0,176),P=S->Units[L.A].Pos+Pad,Q=S->Units[L.B].Pos+Pad;
 	const double Far=FMath::Max(1.f,L.Length),Way=Travel<=Far?Travel:2*Far-Travel;
 	const double High=FMath::Min(2600.,Far*.5)*FMath::SmoothStep(0.,FMath::Min(1800.,Far*.5),FMath::Min(Way,Far-Way));
@@ -141,6 +149,17 @@ void UGenesisSession::SpawnLink(FGXLink& L)
 		const auto At=[&](double T){return FMath::Lerp(P,Q,T)-FVector(0,0,4*Sag*T*(1-T));};
 		const auto Way=[&](double T){return ((Q-P)-FVector(0,0,4*Sag*(1-2*T)))/N;};
 		for (int32 I=0;I<N;I++) GXBend(A,Model("WireSeg"),At(double(I)/N),Way(double(I)/N),At(double(I+1)/N),Way(double(I+1)/N));
+		return;
+	}
+	if (L.Kind=="Ropeway")
+	{
+		L.Length=FVector::Dist(U.Pos,W.Pos);
+		StringRopes(L,A);
+		float Heading=0;
+		const FVector At=DroneAt(L,L.Travel,Heading);
+		V.Part=Spawn("CableCabin",At,Heading,false);
+		V.Light=Spawn("CableCabin",At,Heading+180,false);
+		for (const auto& Cabin:{V.Part,V.Light}) if (Cabin.IsValid()) Cabin->GetStaticMeshComponent()->SetCastShadow(true);
 		return;
 	}
 	if (L.Kind=="Air")
@@ -254,12 +273,21 @@ void UGenesisSession::Ride(float Dt)
 	for (int32 I=0;I<Lines.Num()&&I<S->Links.Num();I++)
 	{
 		const auto& L=S->Links[I];
-		auto* A=L.Kind=="Air"?Lines[I].Part.Get():nullptr;
+		auto* A=UGenesisSave::Flies(L.Kind)?Lines[I].Part.Get():nullptr;
 		if (!A) continue;
 		// On the pad it stands still; on the way it hangs in the air when either port has lost its power.
 		const bool Powered=S->Units[L.A].Live&&S->Units[L.B].Live,Flying=L.Travel>0,Goes=Powered&&Flying&&(L.Travel!=L.Length||L.Load.IsEmpty());
 		float Heading=0;
-		const FVector At=DroneAt(L,FMath::Min(L.Travel+(Goes?Acc*UGenesisSave::DroneSpeed:0.f),L.Travel<L.Length?L.Length:2*L.Length),Heading);
+		const FVector At=DroneAt(L,FMath::Min(L.Travel+(Goes?Acc*UGenesisSave::FlySpeed(L.Kind):0.f),L.Travel<L.Length?L.Length:2*L.Length),Heading);
+		if (L.Kind=="Ropeway")
+		{
+			const FVector From=S->Units[L.A].Pos,To=S->Units[L.B].Pos;
+			const double Part=FVector::Dist2D(At,RopeAt(From,To,0,170))/FMath::Max(1.,FVector::Dist2D(From,To));
+			const float Rock=Goes?1.6f*FMath::Sin(S->Time*1.1f+I):0; // it sways a little on the way
+			A->SetActorLocationAndRotation(At,FRotator(Rock,Heading,0));
+			if (auto* Other=Lines[I].Light.Get()) Other->SetActorLocationAndRotation(RopeAt(From,To,FMath::Clamp(1-Part,0.,1.),-170),FRotator(-Rock,Heading+180,0));
+			continue;
+		}
 		A->SetActorLocationAndRotation(At,FRotator(Goes&&FMath::Abs(At.Z-A->GetActorLocation().Z)<20?-9:0,FMath::FixedTurn(A->GetActorRotation().Yaw,Heading,260*Dt),0));
 		if (Flying||!L.Load.IsEmpty()) for (const auto& Blade:A->GetStaticMeshComponent()->GetAttachChildren()) if (Blade) Blade->AddLocalRotation(FRotator(0,Dt*1700,0));
 	}

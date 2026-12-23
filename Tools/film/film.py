@@ -12,7 +12,7 @@ from mathutils import Euler, Matrix, Quaternion, Vector
 ROOT = Path(__file__).resolve().parents[2]
 ap = argparse.ArgumentParser()
 for a, d in (('--shot', '14'), ('--out', '/tmp/film'), ('--mode', 'grey'), ('--size', '960x540'), ('--frames', ''), ('--save', ''), ('--device', 'auto')): ap.add_argument(a, default=d)
-ap.add_argument('--samples', type=int, default=0); ap.add_argument('--step', type=int, default=1); ap.add_argument('--short', action='store_true')
+ap.add_argument('--samples', type=int, default=0); ap.add_argument('--step', type=int, default=1); ap.add_argument('--check', action='store_true')
 A = ap.parse_args(sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else sys.argv[1:])
 FINAL, FPS = A.mode == 'final', 24
 SECONDS = {1: 4, 2: 4, 3: 5, 4: 6, 5: 4, 6: 2.5, 7: 2, 8: 3.5, 9: 3.5, 10: 5, 11: 4, 12: 4.5, 13: 4, 14: 7, 15: 4, 16: 2, 17: 4, 18: 6}
@@ -168,111 +168,106 @@ def light(sun=SUN, strength=4.2, sky=.55):
         except AttributeError: pass
     l.new(t.outputs[0], bg.inputs[0]); bg.inputs[1].default_value = sky * (.35 if FINAL else .35)
 
-# ---------------------------------------------------------------- who and what. Stand-ins; a finished model of the same name in Art/film/ is used instead.
+# ---------------------------------------------------------------- who and what: the models of Art/blender/film.py, taken from Art/film/<name>.blend
 ORANGE, BLUE, OLIVE = (.62, .19, .03), (.05, .16, .42), (.15, .16, .065)
-def finished(name):
-    f = ROOT / f'Art/film/{name}.glb'
-    if not f.exists() or f.stat().st_size < 2000: return None
-    was = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=str(f)); new = [o for o in bpy.data.objects if o not in was]; e = empty(name)
-    for o in new:
-        if o.parent is None: o.parent = e
+def bring(name, parent=None, at=(0, 0, 0)):
+    """The model under an empty at `at` from it; returns the empty and the parts by their names"""
+    with bpy.data.libraries.load(str(ROOT / f'Art/film/{name}.blend')) as (have, want): names = tuple(have.objects); want.objects = list(names)
+    e = empty(name, parent); h = empty(name + 'At', e); h.location = at; got = dict(zip(names, want.objects))
+    for o in got.values():
+        S.collection.objects.link(o)
+        if o.parent is None: o.parent = h
+    return e, got
+def plane(glass='Whole', door=True, prop='turning'):
+    """Nose to +X, left wing to +Y; the origin 17 cm over the cabin's floor. The door is on the right, x -1.04 to -.03; seats at x .37 and -.57, y -.285 and .285, their tops at z .26; the step at (-.40, -.80, -.41)."""
+    e, q = bring('Plane', at=(.15, 0, -1.255)); e['q'] = 0; PARTS[e.name] = q; show_glass(e, glass); q['Plane_Door'].hide_render = not door
+    if prop == 'turning':   # no shutter sees the blades: the disc they make
+        p = q['Plane_Propeller']; clear_ = paint('Unseen', (0, 0, 0), alpha=0.); p.data.materials[[m.name.split('.')[0] for m in p.data.materials].index('GX_Blade')] = clear_; n = 48; v = [(0, r * math.cos(6.2832 * i / n), r * math.sin(6.2832 * i / n)) for r in (.15, .88, .99) for i in range(n)]
+        mesh('Disc', v, [(k * n + i, k * n + (i + 1) % n, (k + 1) * n + (i + 1) % n, (k + 1) * n + i) for k in (0,) for i in range(n)], paint('Disc', (.03, .03, .03), .6, alpha=.13), parent=e).location = (2.75, 0, .345); mesh('DiscTip', v, [(n + i, n + (i + 1) % n, 2 * n + (i + 1) % n, 2 * n + i) for i in range(n)], paint('DiscTip', (.55, .38, .05), .6, alpha=.16), parent=e).location = (2.75, 0, .345)
     return e
-def plane(glass='whole', door=True, prop='turning'):
-    """Nose to +X, left wing to +Y, the origin under the wing at the cabin's floor. Cabin: x -1.3 to 1.1, y -.62 to .62, z 0 to 1.25; the door is on the right, behind the front seats."""
-    e = finished('Plane') or empty('Plane'); e['prop'] = None
-    if e.children: return e
-    white, red, dark, metal = paint('Skin', (.62, .60, .54), .45), paint('Stripe', (.33, .06, .04), .5), paint('Inside', (.17, .16, .14), .85), paint('Metal', (.35, .35, .36), .35, 1.)
-    rings = [(-6.2, .10, .16, .95), (-4.5, .24, .34, .78), (-2.6, .46, .58, .60), (-1.45, .62, .68, .55)]   # x, half width, half height, middle z: the tail
-    def hull(rs, n=16): v = [(x, w * math.copysign(abs(math.cos(a)) ** .6, math.cos(a)), z + h * math.copysign(abs(math.sin(a)) ** .6, math.sin(a))) for x, w, h, z in rs for a in (2 * math.pi * i / n for i in range(n))]; return v, [(k * n + i, k * n + (i + 1) % n, (k + 1) * n + (i + 1) % n, (k + 1) * n + i) for k in range(len(rs) - 1) for i in range(n)] + [tuple(range(n))[::-1], tuple(range((len(rs) - 1) * n, len(rs) * n))]
-    mesh('Tail', *hull(rings), white, parent=e); mesh('Cowl', *hull([(1.45, .60, .42, .30), (2.3, .52, .40, .32), (2.75, .34, .32, .34)]), white, parent=e)
-    mesh('Fin', *join([([(-6.3, 0, 1.), (-5.1, 0, 1.05), (-6.0, 0, 2.5), (-6.5, 0, 2.5)], [(0, 1, 2, 3)]), box(-6.3, -5.5, -1.7, 1.7, .98, 1.04)]), red, False, e)
-    mesh('Wing', *join([box(-.75, .85, -5.5, 5.5, 1.30, 1.46), tube([(.1, 1.0 * s, .02) if k == 0 else (.1, 2.6 * s, 1.32) for s in (1,) for k in (0, 1)], .04), tube([(.1, -1.0, .02), (.1, -2.6, 1.32)], .04)]), white, False, e)
-    # the cabin is a cage, so that there is something to look out of
-    bars = [box(-1.45, 1.45, -.62, .62, -.07, 0.), box(-1.45, .9, -.62, .62, 1.24, 1.30), box(-1.45, 1.45, .59, .64, 0, .52), box(.55, 1.45, -.64, -.59, 0, .52), box(-1.45, -.85, -.64, -.59, 0, .52), box(-1.47, -1.40, -.62, .62, 0, 1.25),
-            box(1.02, 1.45, -.60, .60, 0, .60), box(-.55, .30, -.96, -.66, -.50, -.46), tube([(-.45, -.62, -.05), (-.45, -.80, -.48)], .02, 6), tube([(.2, -.62, -.05), (.2, -.80, -.48)], .02, 6), *[tube([(x, s * .61, .5), (x - (.42 if x > .8 else 0), s * .58, 1.27)], .028, 6) for x in (1.32, .5, -.55, -1.4) for s in (-1, 1) if (x, s) != (-.55, -1)], tube([(1.4, 0, .58), (.92, 0, 1.27)], .016, 6)]
-    mesh('Cabin', *join(bars), dark, False, e)
-    if not door: pass
-    else: mesh('Door', *join([box(-.85, .5, -.65, -.61, .0, .52), box(-.85, .5, -.65, -.61, 1.16, 1.24), box(-.85, -.78, -.65, -.61, .5, 1.2), box(.43, .5, -.65, -.61, .5, 1.2)]), white, False, e)
-    mesh('Seats', *join([box(*q) for x in (.05,) for s in (-1, 1) for q in ((x - .22, x + .24, s * .33 - .21, s * .33 + .21, .22, .32), (x - .30, x - .20, s * .33 - .20, s * .33 + .20, .3, .82))] + [box(-1.32, -.9, -.55, .55, .20, .30), box(-1.40, -1.30, -.55, .55, .28, .80)]), paint('Seat', (.10, .075, .05), .8), False, e)
-    mesh('Gear', *join([tube([(.35, s * .55, 0), (.35, s * 1.15, -.62)], .035) for s in (-1, 1)] + [ball((.35, s * 1.2, -.72), .22, (1, .35, 1), 8) for s in (-1, 1)] + [ball((2.1, 0, -.72), .19, (1, .35, 1), 8), tube([(2.1, 0, 0), (2.1, 0, -.6)], .03)]), paint('Tyre', (.02, .02, .02), .8), parent=e)
-    p = empty('Prop', e); p.location = (2.85, 0, .34); mesh('Blades', *join([ball((.02, 0, 0), .15, (1.3, 1, 1), 8)] + ([box(-.02, .02, -.09, .09, -1.0, 1.0)] if prop == 'dead' else [])), metal, parent=p)
-    if prop == 'turning': n = 28; mesh('Disc', [(0, 0, 0)] + [(0, math.cos(2 * math.pi * i / n), math.sin(2 * math.pi * i / n)) for i in range(n)], [(0, i + 1, (i + 1) % n + 1) for i in range(n)], paint('Disc', (.12, .12, .12), .5, alpha=.22), parent=p)
-    if glass != 'none':
-        m = paint('Glass_' + glass, (.75, .82, .85) if glass == 'whole' else (.85, .88, .9), .05 if glass == 'whole' else .8, alpha=.07 if glass == 'whole' else .62); q = [(1.33, .57, .60), (1.33, -.57, .60), (.90, -.55, 1.25), (.90, .55, 1.25)]
-        if glass == 'holed': k = [(1.17, .25, .84), (1.17, -.12, .84), (1.06, -.10, 1.02), (1.06, .22, 1.02)]; mesh('Screen', q + k, [(0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)], m, False, e)
-        else: mesh('Screen', q, [(0, 1, 2, 3)], m, False, e)
-    return e
-def figure(jacket, pose='sit', name='Figure'):
-    """Helmet, goggles, gloves, boots; the origin at the hips, looking to +X."""
-    e = finished(f'Figure_{name}_{pose}') or empty(name)
-    if e.children: return e
-    j, d, h, g = paint('Jacket' + name, jacket, .75), paint('Trousers', (.05, .05, .055), .9), paint('Helmet', (.42, .40, .35), .35), paint('Goggles', (.015, .015, .02), .12)
-    mesh('Body', *join([tube([(0, 0, -.05), (0, 0, .25), (.01, 0, .46), (0, 0, .55)], [.155, .175, .19, .08], 14), tube([(0, .19, .45), (0, -.19, .45)], .075, 10)]), j, parent=e); mesh('Head', *join([ball((.02, 0, .72), .135, (1.05, .92, 1.1)), tube([(0, 0, .52), (.01, 0, .64)], .06)]), h, parent=e); mesh('Eyes', *ball((.10, 0, .72), .075, (.75, 1.25, .62)), g, parent=e)
-    P_ = dict(sit=([((0, .20, .45), (.17, .25, .22), (.42, .17, .30)), ((0, -.20, .45), (.17, -.25, .22), (.42, -.17, .30))], [((0, .09, -.02), (.42, .11, .02), (.50, .11, -.40)), ((0, -.09, -.02), (.42, -.11, .02), (.50, -.11, -.40))]),
-              door=([((0, .20, .45), (.05, .46, .50), (.02, .62, .74)), ((0, -.20, .45), (.08, -.44, .30), (.16, -.60, .22))], [((0, .09, -.02), (.05, .12, -.42), (-.05, .13, -.82)), ((0, -.09, -.02), (.16, -.12, -.38), (.02, -.13, -.80))]),
-              hang=([((0, .20, .45), (.02, .27, .70), (.05, .19, .95)), ((0, -.20, .45), (.02, -.27, .70), (.05, -.19, .95))], [((0, .09, -.02), (.10, .12, -.42), (-.02, .13, -.84)), ((0, -.09, -.02), (.06, -.12, -.43), (-.10, -.13, -.82))]),
-              point=([((0, .20, .45), (.17, .25, .22), (.42, .17, .30)), ((0, -.20, .45), (-.12, -.42, .42), (-.44, -.50, .46))], [((0, .09, -.02), (.42, .11, .02), (.50, .11, -.40)), ((0, -.09, -.02), (.42, -.11, .02), (.50, -.11, -.40))]))[pose]
-    mesh('Arms', *join([tube(a, [.065, .055, .045], 10) for a in P_[0]]), j, parent=e); mesh('Hands', *join([ball(a[-1], .052, (1.3, .9, .8), 8) for a in P_[0]]), g, parent=e)
-    mesh('Legs', *join([tube(a, [.085, .07, .055], 10) for a in P_[1]]), d, parent=e); mesh('Boots', *join([ball((a[-1][0] + .06, a[-1][1], a[-1][2] - .03), .085, (1.6, .75, .75), 8) for a in P_[1]]), g, parent=e)
-    if pose in ('door', 'hang'): mesh('Pack', *box(-.30, -.15, -.16, .16, .05, .48), paint('Pack', OLIVE, .9), False, e)
-    return e
-def canopy(cloth, torn=(), name='Canopy', grow=0.):
-    """A round canopy of 24 gores, 7.3 m, its harness at the origin and 6.6 m of line above it. torn: the gores that are open; grow: how far the last of them is."""
-    e = finished(name) or empty(name)
-    if e.children: return e
-    n, R, up = 24, 3.65, 6.0; prof = [(.09, 2.10), (.30, 2.02), (.55, 1.78), (.78, 1.36), (.93, .82), (1.0, .28), (.965, 0.)]; v, f = [], []
-    sub_ = 4   # points across one gore, so that it bellies out between its lines
-    for r, z in prof:
-        for i in range(n * sub_): a = 2 * math.pi * i / (n * sub_); b = 1 + .035 * math.sin(math.pi * (i % sub_) / sub_) * r; v.append((R * r * b * math.cos(a), R * r * b * math.sin(a), up + z * (1 + .02 * math.sin(math.pi * (i % sub_) / sub_))))
-    N = n * sub_
-    for k in range(len(prof) - 1):
-        for i in range(N):
-            gore = i // sub_
-            if gore in torn and (gore != torn[-1] or k >= (len(prof) - 1) * (1 - grow) or not grow): continue
-            f.append((k * N + i, k * N + (i + 1) % N, (k + 1) * N + (i + 1) % N, (k + 1) * N + i))
-    mesh(name + 'Cloth', v, f, paint('Cloth' + name, cloth, .85, through=.5), parent=e)
-    rnd = random.Random(5); rag = []   # strips of the torn cloth
-    for q in torn:
-        for w in range(3): a = 2 * math.pi * (q + .25 + .25 * w) / n; rag.append(([(R * .98 * math.cos(a), R * .98 * math.sin(a), up + .2), (R * 1.0 * math.cos(a + .035), R * math.sin(a + .035), up + .2), (R * .98 * math.cos(a + .02), R * .98 * math.sin(a + .02), up + 1.1 + rnd.random())], [(0, 1, 2)]))
-    if rag: mesh(name + 'Rags', *join(rag), paint('Cloth' + name, cloth), False, e)
-    lines = []
-    for i in range(n):
-        a = 2 * math.pi * i / n; foot = (.02, .19 if math.sin(a) > 0 else -.19, 1.0); rim = (R * .965 * math.cos(a), R * .965 * math.sin(a), up)
-        if i == (torn[0] if torn else -1): lines.append(tube([rim, (rim[0] * 1.15, rim[1] * 1.15, up - .9), (rim[0] * .95, rim[1] * 1.3, up - 1.9), (rim[0] * 1.2, rim[1] * 1.25, up - 2.8)], .007, 4)); continue   # one that broke
-        lines.append(tube([foot, rim], .007, 4))
-    lines += [tube([(0, s * .17, .30), (.02, s * .19, 1.0)], .022, 5) for s in (-1, 1)]
-    mesh(name + 'Lines', *join(lines), paint('Line', (.50, .48, .40), .9), parent=e)
-    return e
-def goose(k=0):
-    """Wings of two parts that beat; the origin in the breast, flying to +X."""
-    e = empty(f'Goose{k}'); g = paint('Goose', (.36, .31, .26), .8); mesh('GBody', *join([tube([(-.42, 0, .02), (-.25, 0, 0), (.05, 0, 0), (.24, 0, .03), (.42, 0, .05), (.66, 0, .07), (.76, 0, .07)], [.02, .09, .125, .10, .045, .04, .05], 10), ([(-.42, .07, .02), (-.42, -.07, .02), (-.60, 0, .02)], [(0, 1, 2)])]), g, parent=e)
-    for s in (-1, 1):
-        a = empty(f'GIn{s}', e); a.location = (.05, s * .09, .05); b = empty(f'GOut{s}', a); b.location = (0, s * .36, 0)
-        mesh('GW1', [(.13, 0, 0), (-.17, 0, 0), (-.20, s * .37, 0), (.12, s * .37, 0)], [(0, 1, 2, 3)], g, False, a); mesh('GW2', [(.12, 0, 0), (-.20, 0, 0), (-.24, s * .34, 0), (-.13, s * .48, 0), (.03, s * .36, 0)], [(0, 1, 2, 3, 4)], paint('GooseTip', (.10, .085, .075), .8), False, b)
-    e.rotation_mode = 'QUATERNION'; return e
-def flap(g, t, phase):
-    w = math.sin(2 * math.pi * 4.2 * t + phase); 
-    for s in (-1, 1): a = next(c for c in g.children if c.name.startswith(f'GIn{s}')); a.rotation_mode = 'XYZ'; a.rotation_euler = (s * (.12 + .62 * w), 0, 0); b = next(c for c in a.children if c.name.startswith(f'GOut{s}')); b.rotation_mode = 'XYZ'; b.rotation_euler = (s * (.05 + .45 * math.sin(2 * math.pi * 4.2 * t + phase - .9)), 0, 0); yield a; yield b
-def receiver(parent=None):
-    e = finished('Receiver') or empty('Receiver', parent)
-    if e.children: return e
-    mesh('Case', *box(-.017, .017, -.032, .032, -.06, .06), paint('Case', (.09, .10, .075), .55), False, e); mesh('Face', *box(.0171, .0175, -.022, .022, .012, .048), paint('Face', (.55, .48, .28), .5, glow=.35), False, e); mesh('Aerial', *tube([(-.008, .024, .06), (-.008, .028, .30)], .0022, 6), paint('Metal', (.35, .35, .36), .35, 1.), parent=e)
-    k = empty('Knob', e); k.location = (.017, 0, -.022); mesh('KnobM', *join([tube([(0, 0, 0), (.011, 0, 0)], .0125, 16), box(.0105, .0125, -.0015, .0015, 0, .012)]), paint('KnobP', (.03, .03, .03), .4), parent=k); n = empty('Needle', e); n.location = (.0178, 0, .014); mesh('NeedleM', *box(0, .0006, -.0007, .0007, 0, .028), paint('NeedleP', (.45, .04, .02), .5), False, n)
-    return e
-def glove(parent, side=1, name='Hand'):   # a fist or an open hand, fingers to +X, thumb to the side
-    m = paint('Glove', (.085, .055, .035), .8); parts = [ball((0, 0, 0), .048, (1.05, .95, .5), 10)] + [tube([(.035, y, 0), (.075, y * 1.06, -.006), (.105, y * 1.08, -.022)], [.0115, .0105, .009], 8) for y in (-.032, -.011, .011, .032)] + [tube([(-.005, side * .042, 0), (.03, side * .066, -.006), (.058, side * .062, -.012)], [.013, .012, .010], 8), tube([(-.03, 0, 0), (-.10, 0, .004)], [.036, .044], 12)]
-    return mesh(name, *join(parts), m, parent=parent)
-def reach(h, tip, shoulder, back=Vector((0, 0, 1)), palm=.10):   # put a hand so that its fingertips are at tip, its arm coming from shoulder, the back of the hand towards `back`
-    x = (Vector(tip) - Vector(shoulder)).normalized(); y = Vector(back).cross(x).normalized(); z = x.cross(y); h.rotation_quaternion = Matrix((x, y, z)).transposed().to_quaternion(); h.location = Vector(tip) - x * palm + z * .02
-def sleeve(parent, rgb, length=.42, name='Sleeve'): return mesh(name, *tube([(-.09, 0, .004), (-.2, 0, .01), (-.09 - length, 0, .03)], [.052, .062, .075], 14), paint('Cloth_' + name, rgb, .85), parent=parent)
-def arms(parent, reach=.55):   # the player's own: two gloves and sleeves before the eye
-    out = []
-    for s in (1, -1): h = empty(f'Arm{s}', parent); glove(h, -s, f'Hand{s}'); sleeve(h, OLIVE, .5, f'Sl{s}'); h.location = (reach, s * .24, -.26); out.append(h)
+PARTS = {}
+def show_glass(e, which, f=None):
+    for g in ('Whole', 'Cracked', 'Holed'):
+        o = PARTS[e.name]['Plane_Screen' + g]; o.hide_render = g != which
+        if f is not None: o.keyframe_insert('hide_render', frame=f)
+BODIES = []
+class Body:
+    """A figure. root: its hips, looking to +X. Hands follow what hand() says, in the space of `parent` (or the world)."""
+    LOOK = dict(Nigar='FigureOrange', Rauf='FigureBlue', You='FigureOlive')
+    def __init__(s, who, parent=None):
+        BODIES.append(s); s.who = who; s.root, q = bring(s.LOOK[who], parent, (-.014, 0, -.889)); s.arm = q['Figure_Bones']; s.parent = parent; s.poses, s.to, s.extra = {}, {}, {}; B_ = s.arm.pose.bones
+        for t in list(s.arm.animation_data.nla_tracks): s.arm.animation_data.nla_tracks.remove(t)
+        for a in [a for a in bpy.data.actions if a.name.startswith('Pose_') and a.name.count('.') == bpy.data.actions[-1].name.count('.') or a.name.startswith('Pose_')]:
+            n = a.name.split('.')[0][5:]
+            if n in s.poses: continue
+            s.arm.animation_data.action = a
+            if s.arm.animation_data.action_slot is None: s.arm.animation_data.action_slot = a.slots[0]
+            S.frame_set(1); s.poses[n] = {b.name: b.rotation_quaternion.copy() for b in B_}
+        s.arm.animation_data_clear(); s.rest = {b.name: b.matrix_local.to_3x3() for b in s.arm.data.bones}; at = {b.name: b.head_local.copy() for b in s.arm.data.bones}; s.side = {}
+        for k, sign in (('L', -1), ('R', 1)):
+            w = at['wrist.' + k]; d = (at['finger3-1.' + k] - w).normalized(); a = (at['finger2-1.' + k] - at['finger5-1.' + k]); back = (d.cross(a) * sign).normalized(); back = (back - d * back.dot(d)).normalized(); s.side[k] = (d, back)
+        s.pose(Sit=1)
+    def pose(s, f=None, **mix_):
+        for b in s.arm.pose.bones:
+            q = Quaternion((0, 0, 0, 0)); first = None
+            for n, w in mix_.items(): p = s.poses[n][b.name]; first = first or p; q += p * (w if p.dot(first) >= 0 else -w)
+            b.rotation_quaternion = q.normalized() @ s.extra.get(b.name, Quaternion())
+            if f: b.keyframe_insert('rotation_quaternion', frame=f)
+    def bend(s, bone, axis, turn): M_ = s.rest[bone]; s.extra[bone] = (M_.inverted() @ Matrix.Rotation(turn, 3, Vector(axis)) @ M_).to_quaternion()   # call pose() after it
+    def curl(s, k, much, thumb=.3):   # fingers towards the palm, radians a joint
+        d, back = s.side[k]; ax = d.cross(-back)
+        for n in (2, 3, 4, 5):
+            for j in (1, 2, 3): s.bend(f'finger{n}-{j}.{k}', ax, much * (1. if j > 1 else .7))
+        for j in (2, 3): s.bend(f'finger1-{j}.{k}', ax, thumb)
+    def hand(s, k, tip, way, back, grip=.15):
+        """The fingertips at tip, the hand pointing along way, its back towards back. Returns what has to be keyed."""
+        if k not in s.to:
+            w = s.to[k] = empty('Wrist' + k, s.parent); c = s.arm.pose.bones['lowerarm02.' + k].constraints.new('IK'); c.target = w; c.chain_count = 4; c.iterations = 60; r = s.arm.pose.bones['wrist.' + k].constraints.new('COPY_ROTATION'); r.target = w
+        d0, b0 = s.side[k]; d = Vector(way).normalized(); b = Vector(back); b = (b - d * b.dot(d)).normalized(); R0, R1 = (Matrix((d_, b_.cross(d_), b_)).transposed() for d_, b_ in ((d0, b0), (d, b)))
+        w = s.to[k]; w.rotation_quaternion = (R1 @ R0.transposed() @ s.rest['wrist.' + k]).to_quaternion(); w.location = Vector(tip) - d * grip; return w
+    def eye(s): return s.root.matrix_basis @ Vector((.165, 0, .69))
+def canopy(name):
+    """Hangs its man from the origin (his hips): the harness at his shoulders, the cloth 6 to 8 m up."""
+    e, q = bring('Canopy' + name, at=(-.02, 0, .45)); PARTS[e.name] = q; return e
+def opened(e, k, f):   # 0 a streamer, 1 full
+    q = PARTS[e.name]; key_ = q['Canopy_Cloth'].data.shape_keys.key_blocks['Closed']; key_.value = min(1, max(0, 1 - k)); key_.keyframe_insert('value', frame=f); s = mix(.12, 1, min(1.1, k)); q['Canopy_Lines'].scale = (s, s, 1); q['Canopy_Lines'].keyframe_insert('scale', frame=f)
+def geese(n, spread, seed=3):
+    """n geese that beat their wings each in its own time: [(root, place in the flock, a number of its own, yaw)]"""
+    e, q = bring('Goose'); arm, m = q['Goose_Bones'], q['Goose']; act = next(a for a in bpy.data.actions if a.name.startswith('WingBeat')); r = random.Random(seed); out = []
+    for k in range(n):
+        g = empty(f'Goose{k}'); a, b = arm.copy(), m.copy(); a.animation_data_clear(); [S.collection.objects.link(o) for o in (a, b)]; a.parent = g; b.parent = a; b.modifiers[0].object = a; t = a.animation_data_create().nla_tracks.new(); s = t.strips.new('Beat', 1, act); s.scale = r.uniform(.92, 1.15); s.repeat = 60; s.frame_start = -r.uniform(8, 16)
+        out.append((g, Vector([r.gauss(0, k_) for k_ in spread]), r.uniform(0, 6.28), r.uniform(-.2, .2)))
+    arm.hide_render = m.hide_render = True; return out
+def feathers(n, seed=6, parent=None):
+    """[(object, a direction, turning speeds, how late)]"""
+    e, q = bring('Feathers'); kinds = list(q.values()); r = random.Random(seed); out = []
+    for k in range(n): o = bpy.data.objects.new(f'Fe{k}', r.choice(kinds).data); S.collection.objects.link(o); o.parent = parent; out.append((o, Vector((r.gauss(0, 1), r.gauss(0, 1), r.gauss(0, .8))), [r.uniform(-9, 9) for _ in range(3)], r.uniform(0, .5)))
+    for o in kinds: o.hide_render = True
     return out
-def boots(parent):
-    d, g = paint('Trousers', (.05, .05, .055), .9), paint('BootP', (.045, .032, .024), .6); out = []
-    for s in (1, -1): b = empty(f'Boot{s}', parent); mesh('Shin', *tube([(0, 0, 0), (.02, 0, .22), (.03, 0, .42), (-.12, 0, .62), (-.30, 0, .80)], [.058, .075, .075, .09, .10], 12), d, parent=b); mesh('BootM', *join([ball((.07, 0, -.06), .10, (1.55, .62, .62), 10), tube([(0, 0, -.06), (0, 0, .13)], [.062, .07], 12)]), g, parent=b); out.append(b)
-    return out
+def receiver(parent=None): e, q = bring('Receiver', parent, (0, 0, -.06)); PARTS[e.name] = q; return e, q['Receiver_Knob'], q['Receiver_Needle']
+def chart(parent):
+    """A sheet of sea chart, .48 x .34 m: water, depths, no land"""
+    from PIL import Image, ImageDraw, ImageFont
+    r = random.Random(4); im = Image.new('RGB', (1440, 1020), (196, 208, 200)); d = ImageDraw.Draw(im); ink = (70, 92, 104)
+    for k in range(0, 1440, 160): d.line([(k, 0), (k, 1020)], fill=(140, 158, 160), width=2)
+    for k in range(0, 1020, 160): d.line([(0, k), (1440, k)], fill=(140, 158, 160), width=2)
+    for k in range(5): d.line([(0, 140 + 190 * k + 60 * math.sin(k)), *[(x, 140 + 190 * k + 60 * math.sin(k + x / 190.) + 24 * math.sin(x / 57.)) for x in range(20, 1441, 20)]], fill=(120, 150, 165), width=2)
+    try: font = ImageFont.load_default(20)
+    except TypeError: font = None
+    for _ in range(260): d.text((r.uniform(20, 1400), r.uniform(20, 990)), str(r.randint(38, 410)), fill=ink, font=font)
+    c = (1130, 260); [d.ellipse([c[0] - q, c[1] - q, c[0] + q, c[1] + q], outline=ink, width=3) for q in (120, 96)]; [d.line([c, (c[0] + 118 * math.cos(a * math.pi / 8), c[1] + 118 * math.sin(a * math.pi / 8))], fill=ink, width=3 if a % 4 == 0 else 1) for a in range(16)]
+    d.line([(130, 860), (760, 480)], fill=(150, 40, 30), width=5); d.ellipse([738, 458, 782, 502], outline=(150, 40, 30), width=5); [d.line([(x, 0), (x + r.randint(-4, 4), 1020)], fill=(170, 182, 174), width=5) for x in (480, 960)]
+    p = Path(bpy.app.tempdir) / 'chart.png'; im.save(p); n = 13; v, f = [], []
+    for j in range(n):
+        for i in range(n): x, y = i / (n - 1) - .5, j / (n - 1) - .5; v.append((x * .48, y * .34, .018 * math.sin(6.2 * x + 2 * y) + .012 * abs(math.sin(9.42 * (x + .5)))))
+    f = [(j * n + i, j * n + i + 1, (j + 1) * n + i + 1, (j + 1) * n + i) for j in range(n - 1) for i in range(n - 1)]; m = paint('Chart', (1, 1, 1), .9, through=.25); t = m.node_tree; tex = t.nodes.new('ShaderNodeTexImage'); tex.image = bpy.data.images.load(str(p)); t.links.new(tex.outputs[0], t.nodes['Principled BSDF'].inputs['Base Color'])
+    o = mesh('Chart', v, f, m, parent=parent); uv = o.data.uv_layers.new().data
+    for poly in o.data.polygons:
+        for l in poly.loop_indices: c = o.data.vertices[o.data.loops[l].vertex_index].co; uv[l].uv = (c.x / .48 + .5, c.y / .34 + .5)
+    o.rotation_mode = 'QUATERNION'; return o
+def wreck():
+    x, y, z = [a / 100 for a in next(p['pos'] for p in isle['places'] if p['kind'] == 'Wreck')]; e = empty('Sevil'); m = paint('Rust', (.16, .07, .035), .9, haze=True)
+    mesh('Hull', *join([([(-19, -3, 0), (-19, 3, 0), (14, 3.4, 0), (20, 0, 2), (14, -3.4, 0), (-19, -4.2, 6), (-19, 4.2, 6), (14, 4.6, 6.6), (21.5, 0, 8.2), (14, -4.6, 6.6)], [(0, 1, 6, 5), (1, 2, 7, 6), (2, 3, 8, 7), (3, 4, 9, 8), (4, 0, 5, 9), (5, 6, 7, 8, 9)]), box(-15, -7, -2.8, 2.8, 6, 11.5), tube([(6, 0, 6), (6, 0, 14)], .16)]), m, False, e); e.location = (x, -y, z - 1.2); e.rotation_quaternion = Euler((.13, -.07, math.radians(-48))).to_quaternion(); return e
 
 # ---------------------------------------------------------------- keys
 cam = None
@@ -290,143 +285,154 @@ def put_plane(e, T, bank=0., pitch=0.): e.location = B(plane_at(T)); e.rotation_
 def shake(t, much, seed=40): return Vector([much * wobble(seed + k, t, 6.) for k in range(3)])
 def ring_of(T_open, T):   # how a canopy bursts open: 0 a streamer, 1 full
     q = (T - T_open) / .9; return .06 if q < 0 else min(1.12 - .12 * ease((q - 1) / 1.2), .06 + 1.06 * ease(q)) if q < 2.2 else 1.
-def hang(e, fig, n, T, sway=6., seed=9):   # a jumper under a canopy: swings, the cloth breathes
+def hang(e, fig, n, T, f, sway=6., seed=9):   # a jumper under a canopy: swings, the cloth breathes
     p = B(who_at(n, T)); w = Euler((math.radians(sway) * wobble(seed, T, .7), math.radians(sway) * wobble(seed + 1, T, .7), .4 + .25 * wobble(seed + 2, T, .15))).to_quaternion(); k = ring_of(OPEN[n], T)
-    e.location = p; e.rotation_quaternion = w; b = 1 + .02 * wobble(seed + 3, T, 1.6); e.scale = (k * b, k * b, .75 + .25 * k)
+    e.location = p; e.rotation_quaternion = w; b = 1 + .02 * wobble(seed + 3, T, 1.6); e.scale = (b, b, 1); opened(e, k, f)
     if fig: fig.location = p; fig.rotation_quaternion = w
 
 
-# ---------------------------------------------------------------- the shots. Each builds its scene and returns a function that sets everything for a time t in it.
-def s02():
-    light(SUN_AIR); e = plane(); L = camera(85, 2.); knee = mesh('Knee', *tube([(-.45, -.05, .30), (-.05, -.05, .34), (.02, -.05, .28), (.05, -.05, -.05)], [.085, .078, .072, .06], 14), paint('Trousers', (.05, .05, .055), .9), parent=e)
-    r = receiver(e); r.parent = e; h = empty('HandE', e); glove(h, 1); sleeve(h, OLIVE); k = next(c for c in r.children if c.name.startswith('Knob')); n = next(c for c in r.children if c.name.startswith('Needle')); knee.location = (-.62, 0, .10); island(8); sea(); clouds(n=160)
-    def go(t):
-        T = -142 + t; put_plane(e, T, .03 * wobble(3, t), .01 * wobble(4, t)); d = shake(t, .0012); r.location = Vector((-.62, -.05, .535)) + d; r.rotation_quaternion = Euler((0, -.95, math.pi + .15)).to_quaternion(); turn = ease((t - 1.3) / .35) * .55; k.rotation_quaternion = Euler((turn, 0, 0)).to_quaternion()
-        n.rotation_quaternion = Euler((.25 + .12 * wobble(7, t, 3) + .3 * ease((t - 1.4) / .5), 0, 0)).to_quaternion(); knob = r.location + r.rotation_quaternion @ Vector((.030, 0, -.022)); reach(h, knob, knob + Vector((-.22, -.40, .16)), Vector((-.5 + turn * .5, .25, .8)), .112)
-        at = e.matrix_basis @ Vector((-1.12 + .05 * ease(t / 4), .24, .93)); to = e.matrix_basis @ Vector((-.61, -.06, .54)); look(at, to, .05, .25, t, 11); L.data.dof.focus_distance = (to - at).length; return [e, r, k, n, h]
-    return go
-def s03():
-    light(SUN_AIR); e = plane(); camera(35); clouds(z=800, n=520, box_=(-9000, -2600, -5100, 800), big=1.3); clouds(z=770, n=300, box_=(-9000, -2600, -5400, 800), seed=8, big=1.7); island(8); sea(); p = next(c for c in e.children if c.name.startswith('Prop'))
-    def go(t):
-        T = -138 + t; put_plane(e, T, .05 * wobble(3, t, .6), .012 * wobble(4, t, .6)); e.location.z += .5 * wobble(5, t, .5); at = e.location + e.rotation_quaternion @ Vector((4.5 - 4 * ease(t / 5), 25, 3.2 + .3 * wobble(6, t, .5))); look(at, e.location + e.rotation_quaternion @ Vector((-.6 - .8 * t / 5, 0, .4)), 0, .5, t, 12); return [e]
-    return go
-def seated(e, front=True, point=False):
+# ---------------------------------------------------------------- the shots. Each builds its scene and returns a function that sets everything for a time t in it (frame f) and gives back what has moved.
+EXPOSE = {2: 1.1, 4: .8, 5: .5, 6: .6, 8: .9, 10: .7, 11: .3}   # stops: the cabin is darker than the sky
+SEAT = {'Nigar': (.35, .285, .37), 'Rauf': (.28, -.285, .37), 'You': (-.66, .285, .37)}
+def window(e, at, to, watts):   # what comes in through a side window: the wing keeps the sun itself out
+    q = bpy.data.lights.new('Window', 'AREA'); q.shape = 'RECTANGLE'; q.size, q.size_y = .55, .32; q.energy = watts; q.color = (1., .93, .82); o = bpy.data.objects.new('Window', q); S.collection.objects.link(o); o.parent = e; o.rotation_mode = 'QUATERNION'; o['at'] = at; o.location = at; o.rotation_quaternion = (Vector(to) - Vector(at)).to_track_quat('-Z', 'Y'); return o
+def seated(e, *who):
     out = []
-    if front:
-        a = figure(ORANGE, 'point' if point else 'sit', 'Nigar'); a.parent = e; a.location = (.05, .33, .36); b = figure(BLUE, 'sit', 'Rauf'); b.parent = e; b.location = (.05, -.33, .36); out += [a, b]
+    for w in who: b = Body(w, e); b.root.location = SEAT[w]; out.append(b)
     return out
+def steer(n, d=Vector()):   # both hands on the yoke
+    return [n.hand('L', Vector((.86, .285 + .135, .60)) + d, (.75, -.25, -.1), (.2, .8, .5)), n.hand('R', Vector((.86, .285 - .135, .60)) + d, (.75, .25, -.1), (.2, -.8, .5))]
+def hold(r, sheet, spread=.17):   # both hands under the edges of the chart
+    m = sheet.matrix_basis; return [r.hand(k, m @ Vector((s * spread, -.10, -.01)), m.to_3x3() @ Vector((-s * .45, .8, .15)), m.to_3x3() @ Vector((s * .6, 0, -1))) for k, s in (('L', -1), ('R', 1))]
+def s02():
+    light(SUN_AIR); e = plane(); g = window(e, (.15, .72, 1.12), (-.30, .2, .6), 16); you, = seated(e, 'You'); L = camera(70, 2.8); r, k, n = receiver(e); island(8); sea(); clouds(n=160)
+    def go(t, f):
+        T = -142 + t; put_plane(e, T, .10 * wobble(3, t, .5), .01 * wobble(4, t)); d = shake(t, .0011); r.location = Vector((-.30, .205, .585)) + d; r.rotation_quaternion = Euler((0, -.75, math.pi)).to_quaternion(); turn = ease((t - 1.5) / .3) * .5; k.rotation_quaternion = Euler((turn, 0, 0)).to_quaternion()
+        n.rotation_quaternion = Euler((.35 + .10 * wobble(7, t, 3) - .35 * ease((t - 1.6) / .5), 0, 0)).to_quaternion(); rot = r.matrix_basis if False else Matrix.LocRotScale(r.location, r.rotation_quaternion, None); knob = rot @ Vector((.032, .023, -.020)); left = rot @ Vector((.0, -.045, -.01))
+        w = you.hand('R', knob, (.62, .50, -.35), (-.25 + turn * .5, -.35, 1), .165); u = you.hand('L', left + Vector((.05, -.01, .0)), (.75, -.55, .05), (-.2, .75, .45), .13); at = e.matrix_basis @ Vector((-.56 + .05 * ease(t / 4), .26, 1.03)); to = e.matrix_basis @ (r.location + Vector((.0, -.01, -.005))); look(at, to, .05, .25, t, 11); L.data.dof.focus_distance = (to - at).length; g.location = Vector(g['at']) + Vector((.22 * wobble(6, t, .5), 0, .05 * wobble(5, t, .5))); return [e, r, k, n, w, u, g]
+    you.curl('R', .45, .35); you.curl('L', .55, .4); you.pose(Sit=1); return go
+def s03():
+    light(SUN_AIR); e = plane(); n, r = seated(e, 'Nigar', 'Rauf'); n.pose(Fly=1); camera(35); clouds(z=800, n=520, box_=(-9000, -2600, -5100, 800), big=1.3); clouds(z=770, n=300, box_=(-9000, -2600, -5400, 800), seed=8, big=1.7); island(8); sea()
+    def go(t, f):
+        T = -138 + t; put_plane(e, T, .05 * wobble(3, t, .6), .012 * wobble(4, t, .6)); e.location.z += .5 * wobble(5, t, .5); at = e.location + e.rotation_quaternion @ Vector((4.5 - 4 * ease(t / 5), 15, 2.4 + .3 * wobble(6, t, .5))); look(at, e.location + e.rotation_quaternion @ Vector((-.8 - .6 * t / 5, 0, .5)), 0, .5, t, 12); return [e, *steer(n)]
+    return go
 def s04():
-    light(SUN_AIR); e = plane(); n, r = seated(e); camera(28); island(4); sea(); rivers(); firs(much=.6); clouds(z=745, n=240, box_=(-8200, -2700, -5830, -300)); clouds(z=760, n=120, box_=(-5600, -3200, -2600, -2300), seed=9, big=1.4); clouds(z=760, n=90, box_=(-5600, 600, -2600, 1700), seed=10, big=1.4); chart = mesh('Chart', [(.38, -.58, .66), (.38, -.10, .66), (.62, -.10, .84), (.62, -.58, .84)], [(0, 1, 2, 3)], paint('Chart', (.60, .55, .42), .9), False, e)
-    def go(t):
-        T = -134 + t; put_plane(e, T, .03 * wobble(3, t, .5), .078 + .010 * wobble(4, t, .6)); d = shake(t, .004); at = e.matrix_basis @ (Vector((-1.18, .02, 1.02)) + d); to = e.matrix_basis @ Vector((3., -.02 - .05 * ease(t / 6), .86)); look(at, to, 0, .5, t, 13)
-        tilt = ease((t - 4.1) / .5) * .35; n.rotation_quaternion = Euler((tilt * .3, .02 * wobble(8, t), -.05 - tilt)).to_quaternion(); r.rotation_quaternion = Euler((0, .10 + .02 * wobble(9, t), .05 + .25 * ease((t - 1.5) / .8) * (1 - ease((t - 3.6) / .6)))).to_quaternion(); return [e, n, r]
+    light(SUN_AIR); e = plane(); n, r = seated(e, 'Nigar', 'Rauf'); camera(24); c = chart(e); island(4); sea(); rivers(); firs(much=.6); clouds(z=735, n=240, box_=(-8200, -2700, -6000, -300)); clouds(z=760, n=120, box_=(-5600, -3200, -2600, -2300), seed=9, big=1.4); clouds(z=760, n=90, box_=(-5600, 600, -2600, 1700), seed=10, big=1.4)
+    def go(t, f):
+        T = -134 + t; put_plane(e, T, .03 * wobble(3, t, .5), .078 + .010 * wobble(4, t, .6)); d = shake(t, .004); at = e.matrix_basis @ (Vector((-.46, .02, 1.12)) + d); to = e.matrix_basis @ Vector((3., -.02 - .10 * ease(t / 6), .90)); look(at, to, 0, .5, t, 13)
+        tilt = ease((t - 4.1) / .5); turn = ease((t - 1.0) / .8) * (1 - ease((t - 4.0) / .6)); c.location = Vector((.55, -.25, .60)) + .4 * d; c.rotation_quaternion = Euler((-.15, -.85, -.10)).to_quaternion() @ Euler((0, 0, -math.pi / 2)).to_quaternion()
+        n.bend('head', (.4, 0, 1), -.45 * tilt + .06 * wobble(8, t)); n.bend('neck01', (0, 1, 0), .10 * tilt); n.pose(f, Fly=1); r.bend('head', (0, .5, 1), .75 * turn + .06 * wobble(9, t)); r.pose(f, Sit=1); return [e, c, *steer(n, .3 * d), *hold(r, c)]
     return go
 def s05():
-    light(SUN_AIR); e = plane(); camera(60, 2.8); mesh('PackBig', *join([box(-.19, .19, -.15, .15, 0, .17), box(-.20, .20, -.02, .02, .165, .178)]), paint('Pack', OLIVE, .9), parent=e).location = (-.55, -.08, 0); seam = mesh('Seam', *box(-.12, .12, -.004, .004, 0, .004), paint('Thread', (.62, .58, .46), .9), False, e); seam.location = (-.55, .07, .172)
-    card = empty('Card', e); mesh('CardM', *box(-.055, .055, -.038, .038, 0, .0012), paint('Paper', (.62, .52, .34), .9), False, card); mesh('Ink', *join([box(-.045, .02, .030 - .0078 * k, .0325 - .0078 * k, .0013, .0015) for k in range(9)]), paint('InkP', (.09, .05, .025), .9), False, card); h = empty('HandR', e); glove(h, 1); sleeve(h, BLUE); island(8); sea()
-    def go(t):
-        put_plane(e, -20 + t, .06 * wobble(3, t, .5), 0); d = shake(t, .002); up = ease(t / .9) * (1 - ease((t - 1.9) / .5)); card.location = Vector((-.52, -.10, .185 + .085 * up)) + d; card.rotation_quaternion = Euler((-.75 * up, .1, 1.45 + .1 * wobble(5, t))).to_quaternion(); pull = ease((t - 2.2) / .9)
-        h.location = Vector((mix(-.44, -.50, pull), mix(-.145, .035, pull), mix(.262, .205, pull))) + d; h.rotation_quaternion = Euler((-.3, .5, mix(2.2, 2.7, pull))).to_quaternion(); at = e.matrix_basis @ Vector((-1.02, .10, .72)); to = e.matrix_basis @ Vector((-.53, -.06 + .06 * pull, .20)); look(at, to, 0, .45, t, 14); cam.data.dof.focus_distance = (e.matrix_basis @ card.location - at).length; return [e, card, h]
+    light(SUN_AIR); e = plane(); g = window(e, (-.35, .72, 1.12), (-.58, -.3, .5), 34); r = Body('Rauf', e); r.root.location = (-.11, -.12, .46); r.root.rotation_quaternion = Euler((0, .35, 2.75)).to_quaternion(); r.curl('L', .35, .3); r.curl('R', .5, .45); r.pose(Sit=1); L = camera(50, 2.8); p, q = bring('Pack', e); PARTS[p.name] = q; card, stitch = q['Pack_Card'], q['Pack_Stitches']; card.rotation_mode = 'QUATERNION'; island(8); sea()
+    thread = mesh('Pulled', *tube([(0, .05 * math.sin(k * 1.1) * (k / 9), .16 * k / 9) for k in range(10)], .0011, 6), paint('Thread', (.62, .58, .46), .9), parent=e)
+    def go(t, f):
+        put_plane(e, -128 + t, .16 * wobble(3, t, .45), 0); d = shake(t, .002); up = ease(t / .8) * (1 - ease((t - 2.0) / .5)); p.location = Vector((-.60, -.33, .29)) + d; p.rotation_quaternion = Euler((0, 0, .10)).to_quaternion(); card.rotation_quaternion = Euler((-.95 * up, 0, 0)).to_quaternion() @ Euler((0, 0, math.pi)).to_quaternion(); card.location = Vector((-.06, -.03, .262 + .040 * up)) + Euler((-.95 * up, 0, 0)).to_matrix() @ Vector((.148, -.018, 0)); m = Matrix.LocRotScale(p.location, p.rotation_quaternion, None); c = Euler((-.95 * up, 0, 0)).to_matrix()
+        edge = m @ (Vector((-.06, -.03, .262 + .040 * up)) + c @ Vector((.150, -.03, .012))); tail = m @ Vector((.02, .245, .085)); pull = ease((t - 2.5) / 1.0); hold_ = ease((t - 2.0) / .5); tip = edge.lerp(tail + Vector((.10, .07, .10)) * pull, hold_); w = r.hand('L', tip, Vector((-.75, -.25, -.45)).lerp(Vector((-.7, -.1, -.7)), hold_), (.1, .75, .65), .145)
+        stitch.scale = (1 - .55 * pull, 1, 1); a = tail + Vector((-.05 * pull, 0, 0)); v = tip - a; thread.location = a; thread.rotation_mode = 'QUATERNION'; thread.rotation_quaternion = v.to_track_quat('Z', 'Y'); thread.scale = (1 - pull * .7, 1 - pull * .7, max(.001, hold_) * max(.05, v.length / .16))
+        at = e.matrix_basis @ Vector((-.42, .30, .92)); to = e.matrix_basis @ (Vector((-.55, -.34 + .16 * hold_, .56 - .10 * hold_)) + d); look(at, to, 0, .45, t, 14); L.data.dof.focus_distance = (e.matrix_basis @ tip - at).length; g.location = Vector(g['at']) + Vector((.25 * wobble(6, t, .5), 0, .05 * wobble(5, t, .5))); return [e, p, card, stitch, thread, w, g]
     return go
-def flock(n=30, seed=3, spread=(16, 9, 5)):
-    r = random.Random(seed); return [(goose(k), Vector((r.gauss(0, spread[0]), r.gauss(0, spread[1]), r.gauss(0, spread[2]))), r.uniform(0, 6.28), r.uniform(-.2, .2)) for k in range(n)]
-def fly(fl, t, mid, way, out):
-    for g, off, ph, yaw in fl: g.location = mid + off + Vector((0, 0, .06 * math.sin(26 * t + ph))); g.rotation_quaternion = Euler((0, -.08, way + yaw)).to_quaternion(); out.append(g); out += list(flap(g, t, ph))
+def fly(fl, mid, way, t, out):
+    for g, off, ph, yaw in fl: g.location = mid + off + Vector((0, 0, .06 * math.sin(26 * t + ph))); g.rotation_quaternion = Euler((0, -.08, way + yaw)).to_quaternion(); out.append(g)
 def s06():
-    light(SUN_AIR); e = plane(); n, r = seated(e); camera(35); clouds(z=850, n=260, box_=(-1900, -500, 200, 1200)); island(8); sea(); fl = flock(30, spread=(13, 8, 4.5))
-    def go(t):
-        T = -2.62 + t; bank = -.5 * ease((t - 1.7) / .8); put_plane(e, T, bank, 0); d = shake(t, .004); rot = e.matrix_basis; look(rot @ (Vector((-.62, .0, 1.0)) + d), rot @ Vector((3, .02, .95)), 0, .6, t, 15); n.rotation_quaternion = Euler((0, 0, 0)).to_quaternion(); out = [e, n, r]
-        rise = -26 * (1 - ease(t / 1.9)); mid = B(STRIKE) + Vector((9 * math.cos(HEAD), 9 * math.sin(HEAD), .5 + rise)) + (2.62 - t) * Vector((-6 * math.cos(HEAD) - 5, 9, 0)); fly(fl, t, mid, HEAD + math.pi * .8, out); return out
+    light(SUN_AIR); e = plane(); n, r = seated(e, 'Nigar', 'Rauf'); camera(28); clouds(z=850, n=260, box_=(-1900, -500, 200, 1200)); island(8); sea(); fl = geese(30, (13, 8, 4.5))
+    def go(t, f):
+        T = -2.62 + t; bank = -.5 * ease((t - 1.7) / .8); put_plane(e, T, bank, 0); d = shake(t, .004); rot = e.matrix_basis; look(rot @ (Vector((-.28, .0, 1.06)) + d), rot @ Vector((3, .02, 1.02)), 0, .6, t, 15); out = [e, *steer(n, Vector((0, 0, -.05)) * ease((t - 1.6) / .4))]; n.bend('head', (0, 0, 1), -.12 * ease((t - 1.4) / .3)); n.pose(f, Fly=1); r.bend('head', (0, 0, 1), .15 * ease((t - 1.2) / .3)); r.pose(f, Sit=1)
+        rise = -26 * (1 - ease(t / 1.9)); mid = B(STRIKE) + Vector((9 * math.cos(HEAD), 9 * math.sin(HEAD), .5 + rise)) + (2.62 - t) * Vector((-6 * math.cos(HEAD) - 5, 9, 0)); fly(fl, mid, HEAD + math.pi * .8, t, out); return out
     return go
-def feathers(n, seed=6): m = paint('Feather', (.72, .68, .62), .9); r = random.Random(seed); return [(mesh(f'Fe{k}', [(-.07, 0, 0), (0, .014, .004), (.08, 0, .008), (0, -.014, .004)], [(0, 1, 2, 3)], m, False), Vector((r.gauss(0, 1), r.gauss(0, 1), r.gauss(0, .8))), [r.uniform(-9, 9) for _ in range(3)], r.uniform(.0, .5)) for k in range(n)]
 def s07():
-    light(SUN_AIR); e = plane('whole'); holed = paint('Glass_holed', (.85, .88, .9), .8, alpha=.62); screen = next(c for c in e.children if c.name.startswith('Screen')); camera(24); seated(e); clouds(z=780, n=260, box_=(-3400, -900, -600, 1500)); sea(); fl = flock(24, spread=(9, 4.2, 2.6)); fe = feathers(200); hit = .92
-    def go(t):
-        T = t - hit; put_plane(e, T, -.35 + .25 * ease((t - hit) / .6), .02 + .1 * ease((t - hit) / .7)); nose = B(plane_at(0)) + Vector((2.9 * math.cos(HEAD), 2.9 * math.sin(HEAD), .5)); f = Vector((math.cos(HEAD), math.sin(HEAD), 0)); s = Vector((-f.y, f.x, 0)); out = [e]
-        now = e.location + f * 2.9 + Vector((0, 0, .4)); far = 6 + 30 * (hit - t) if t < hit else 6 - 2.2 * (t - hit); at = now + f * far + s * 2.6 + Vector((0, 0, -.7)); big = 1.5 + 6 * math.exp(-3 * max(0, t - hit)) * (t > hit); look(at, now + Vector((0, 0, .25)), 0, big, t, 16, 5.); screen.data.materials[0] = holed if t > hit + .08 else mats['Glass_whole']
-        fly(fl, t, nose + f * 3 - s * 1.6 + (t - hit) * (-f * 9 + s * 4), HEAD + math.pi * .85, out)
-        for o, v, w, late in fe: q = max(0, t - hit - late * .3); o.location = nose + v * .25 + (v * 5 * (1 - math.exp(-2.2 * q)) + f * (SPEED * q - 38 * (1 - math.exp(-1.1 * q)) * .8)); o.rotation_mode = 'XYZ'; o.rotation_euler = [a * q * 2 for a in w]; o.scale = [0. if t < hit + late * .3 else 1.] * 3; out.append(o)
+    light(SUN_AIR); e = plane(); n, r = seated(e, 'Nigar', 'Rauf'); n.pose(Fly=1); r.pose(Sit=1); camera(24); clouds(z=780, n=260, box_=(-3400, -900, -600, 1500)); sea(); fl = geese(24, (9, 4.2, 2.6)); fe = feathers(200); hit = .92
+    def go(t, f):
+        T = t - hit; put_plane(e, T, -.35 + .25 * ease((t - hit) / .6), .02 + .1 * ease((t - hit) / .7)); nose = B(plane_at(0)) + Vector((2.9 * math.cos(HEAD), 2.9 * math.sin(HEAD), .5)); w = Vector((math.cos(HEAD), math.sin(HEAD), 0)); s = Vector((-w.y, w.x, 0)); out = [e, *steer(n)]
+        now = e.location + w * 2.9 + Vector((0, 0, .4)); far = 6 + 30 * (hit - t) if t < hit else 6 - 2.2 * (t - hit); at = now + w * far + s * 2.6 + Vector((0, 0, -.7)); big = 1.5 + 6 * math.exp(-3 * max(0, t - hit)) * (t > hit); look(at, now + Vector((0, 0, .25)), 0, big, t, 16, 5.); show_glass(e, 'Cracked' if t > hit + .08 else 'Whole', f); fly(fl, nose + w * 3 - s * 1.6 + (t - hit) * (-w * 9 + s * 4), HEAD + math.pi * .85, t, out)
+        for o, v, turn, late in fe: q = max(0, t - hit - late * .3); o.location = nose + v * .25 + (v * 5 * (1 - math.exp(-2.2 * q)) + w * (SPEED * q - 38 * (1 - math.exp(-1.1 * q)) * .8)); o.rotation_euler = [a * q * 2 for a in turn]; o.scale = [0. if t < hit + late * .3 else 1.] * 3; out.append(o)
         return out
     return go
 def s08():
-    light(SUN_AIR); e = plane('holed', prop='dead'); n, r = seated(e, point=True); camera(24); island(4); sea(); rivers(); firs(much=.5); fe = feathers(46, 9); chart = mesh('Chart', [(-.24, -.17, 0), (.24, -.17, .02), (.24, .17, -.02), (-.24, .17, .03)], [(0, 1, 2, 3)], paint('Chart', (.60, .55, .42), .9), False, e); p = next(c for c in e.children if c.name.startswith('Prop'))
-    def go(t):
-        T = 1.4 + t; calm = math.exp(-1.1 * t); put_plane(e, T, -.22 * calm + .06 * wobble(3, t, .8), .10 * calm + .05); d = shake(t, .035 * calm + .004); m = e.matrix_basis; look(m @ (Vector((-1.10, .06, .98)) + d), m @ Vector((3, .0 - .5 * ease((t - 2.1) / .7), .80)), 0, .7 + 5 * calm, t, 17, 1 + 3 * calm)
-        p.rotation_quaternion = Euler((6 * (1 - math.exp(-1.6 * t)) - .15, 0, 0)).to_quaternion(); chart.location = (.45 - .95 * ease(t / 2.4) + .1 * wobble(5, t, 2), -.1 + .3 * wobble(6, t, 1.3), .92 + .14 * wobble(7, t, 1.6)); chart.rotation_mode = 'QUATERNION'; chart.rotation_quaternion = Euler((1.7 * wobble(8, t, 1.2), 2 * t, 1.6 * wobble(9, t, 1.1))).to_quaternion(); out = [e, p, chart, n, r]
-        n.rotation_quaternion = Euler((0, 0, -.35 * ease((t - 1.9) / .5))).to_quaternion()
-        for k, (o, v, w, late) in enumerate(fe): o.parent = e; q = (t * .9 + late * 5) % 2.2; o.location = (1.05 - 2.2 * q / 2.2, .45 * wobble(k, q, 1.2), .95 + .32 * wobble(k + 99, q, 1.4)); o.rotation_mode = 'XYZ'; o.rotation_euler = [a * q for a in w]; out.append(o)
-        return out
-    return go
+    light(SUN_AIR); e = plane('Holed', prop='dead'); n, r = seated(e, 'Nigar', 'Rauf'); camera(24); island(4); sea(); rivers(); firs(much=.5); fe = feathers(46, 9, e); c = chart(e); p = PARTS[e.name]['Plane_Propeller']; p.rotation_mode = 'QUATERNION'
+    def go(t, f):
+        T = 1.4 + t; calm = math.exp(-1.1 * t); put_plane(e, T, -.22 * calm + .06 * wobble(3, t, .8), .10 * calm + .05); d = shake(t, .035 * calm + .004); m = e.matrix_basis; look(m @ (Vector((-.55, .06, 1.03)) + d), m @ Vector((3, .0 - .9 * ease((t - 2.1) / .7), .92)), 0, .7 + 5 * calm, t, 17, 1 + 3 * calm)
+        p.rotation_quaternion = Euler((6 * (1 - math.exp(-1.6 * t)) - .15, 0, 0)).to_quaternion(); c.location = (.62 - .95 * ease(t / 2.4) + .1 * wobble(5, t, 2), -.1 + .25 * wobble(6, t, 1.3), .98 + .12 * wobble(7, t, 1.6)); c.scale = [.8] * 3; c.rotation_quaternion = Euler((1.7 * wobble(8, t, 1.2), 2 * t, 1.6 * wobble(9, t, 1.1))).to_quaternion(); go_ = ease((t - 1.9) / .45); both = steer(n, .4 * d)
+        n.bend('head', (0, 0, 1), -.75 * go_); n.bend('spine02', (0, 0, 1), -.25 * go_); n.pose(f, Fly=1); r.bend('head', (0, 0, 1), .5 * ease((t - 1.0) / .3) - .9 * ease((t - 2.4) / .4)); r.pose(f, Sit=1)
+        if go_: tip = Vector((.86, .15, .60)).lerp(Vector((-.22, -.06, .86)), go_); both[1] = n.hand('R', tip, Vector((.75, .25, -.1)).lerp(Vector((-.85, -.5, .05)), go_), (.1, -.5, .85))
+        for k, (o, v, turn, late) in enumerate(fe): q = (t * .9 + late * 5) % 2.2; o.location = (1.05 - 1.15 * q / 2.2, .45 * wobble(k, q, 1.2), .95 + .30 * wobble(k + 99, q, 1.4)); o.rotation_euler = [a * q for a in turn]
+        return [e, p, c, *both, *[q[0] for q in fe]]
+    n.curl('R', .25, .2); return go
 def smoke(e, n=130):
     m = paint('Smoke', (.42, .42, .43), 1., alpha=.10); return [mesh(f'Sm{k}', *ball((0, 0, 0), 1, n=7), m) for k in range(n)]
 def s09():
-    light(SUN_AIR); e = plane('holed', prop='dead'); seated(e); camera(50); island(4); sea(); rivers(); firs(much=.5); wreck(); sm = smoke(e); T0 = 5.2; spot = B(plane_at(T0 + 1.9)) + Vector((14, 26, -34))
-    def go(t):
-        T = T0 + t; put_plane(e, T, .10 + .05 * wobble(3, t, .5), .07); to = e.location.copy(); lag = B(plane_at(T - .12)); look(spot, lag + Vector((0, 0, .5)), .06 * wobble(5, t, .3), .35, t, 18); out = [e]
-        for k, o in enumerate(sm): q = k * .024; o.location = B(plane_at(T - q)) + Vector((0, 0, .55 + .5 * q)) + Vector((WIND[0], -WIND[1], 0)) * q * .5 - 2 * Vector((math.cos(HEAD), math.sin(HEAD), 0)); o.scale = [.38 + q * .7] * 3; out.append(o)
+    light(SUN_AIR); e = plane('Holed', prop='dead'); n, r = seated(e, 'Nigar', 'Rauf'); n.pose(Fly=1); r.pose(Sit=1); camera(50); island(4); sea(); rivers(); firs(much=.5); wreck(); sm = smoke(e); T0 = 5.2; spot = B(plane_at(T0 + 1.9)) + Vector((14, 26, -34))
+    def go(t, f):
+        T = T0 + t; put_plane(e, T, .10 + .05 * wobble(3, t, .5), .07); lag = B(plane_at(T - .12)); look(spot, lag + Vector((0, 0, .5)), .06 * wobble(5, t, .3), .35, t, 18); out = [e, *steer(n)]
+        for k, o in enumerate(sm): q = k * .024; o.location = B(plane_at(T - q)) + Vector((0, 0, .1 + .5 * q)) + Vector((WIND[0], -WIND[1], 0)) * q * .5 - 2 * Vector((math.cos(HEAD), math.sin(HEAD), 0)); o.scale = [.38 + q * .7] * 3; out.append(o)
         return out
     return go
-def wreck():
-    x, y, z = [a / 100 for a in next(p['pos'] for p in isle['places'] if p['kind'] == 'Wreck')]; e = empty('Sevil'); m = paint('Rust', (.16, .07, .035), .9, haze=True)
-    mesh('Hull', *join([([(-19, -3, 0), (-19, 3, 0), (14, 3.4, 0), (20, 0, 2), (14, -3.4, 0), (-19, -4.2, 6), (-19, 4.2, 6), (14, 4.6, 6.6), (21.5, 0, 8.2), (14, -4.6, 6.6)], [(0, 1, 6, 5), (1, 2, 7, 6), (2, 3, 8, 7), (3, 4, 9, 8), (4, 0, 5, 9), (5, 6, 7, 8, 9)]), box(-15, -7, -2.8, 2.8, 6, 11.5), tube([(6, 0, 6), (6, 0, 14)], .16)]), m, False, e); e.location = (x, -y, z - 1.2); e.rotation_quaternion = Euler((.13, -.07, math.radians(-48))).to_quaternion(); return e
 def s10():
-    light(SUN_AIR); e = plane('holed', door=False, prop='dead'); n = figure(ORANGE, 'sit', 'Nigar'); n.parent = e; n.location = (.05, .33, .36); r = figure(BLUE, 'door', 'Rauf'); camera(20); island(4); sea(); rivers(); firs(much=.6); c = canopy(BLUE, name='Blue'); T0 = 7.86 - 3.25; step = 3.25
-    def go(t):
-        T = T0 + t; put_plane(e, T, -.05 + .04 * wobble(3, t, .6), .05); m = e.matrix_basis; d = shake(t, .006); lean = ease((t - step) / .9); at = m @ (Vector((-.62, .50 - 1.32 * lean, .90 + .04 * lean)) + d); out = [e, n, r, c]
-        if t < step: crouch = ease((t - step + .5) / .5); r.location = m @ Vector((-.42, -.78 - .08 * crouch, .40 - .12 * crouch)); r.rotation_quaternion = e.rotation_quaternion @ Euler((0, 0, -math.pi / 2 + mix(0, 2.2, ease((t - .5) / .5)) * (1 - ease((t - 2.6) / .4)))).to_quaternion()
-        else: q = t - step; r.location = B(who_at('Rauf', 7.86 + q)) + m.to_3x3() @ Vector((-.42, -.86 - 1.6 * q, .28)); late = max(0, q - .75); r.location -= Vector((WAY[0], -WAY[1], 0)) * 30 * (late - .5 * (1 - math.exp(-late / .5))); r.rotation_quaternion = e.rotation_quaternion @ Euler((1.4 * q, .7 * q, -math.pi / 2 + q)).to_quaternion()
-        show = max(0, t - step - .75); c.location = r.location; c.scale = [.001] * 3 if show == 0 else [ring_of(0, show * 1.6)] * 3; c.rotation_quaternion = Euler((.5 * math.exp(-show), -.6 * math.exp(-show), 0)).to_quaternion()
-        aim = m @ Vector((-.46, -3, .82)); far = r.location + Vector((0, 0, 2 * (show > 0))); look(at, aim.lerp(far, ease((t - step) / .5)), 0, .8, t, 19); return out
+    light(SUN_AIR); e = plane('Holed', door=False, prop='dead'); n, = seated(e, 'Nigar'); r = Body('Rauf'); camera(20); island(4); sea(); rivers(); firs(much=.6); c = canopy('Blue'); step = 3.25; T0 = 7.86 - step; r.curl('L', .6, .5); r.curl('R', .2, .2)
+    def go(t, f):
+        T = T0 + t; put_plane(e, T, -.05 + .04 * wobble(3, t, .6), .05); m = e.matrix_basis.copy(); d = shake(t, .006); lean = ease((t - step) / .9); at = m @ (Vector((-.62, .46 - 1.22 * lean, 1.02 - .06 * lean)) + d); turn = ease((t - .4) / .5) * (1 - ease((t - 2.6) / .4)); crouch = ease((t - step + .5) / .5)
+        if t < step: r.root.location = m @ Vector((-.42, -.86 - .05 * crouch, .40 - .10 * crouch)); r.root.rotation_quaternion = e.rotation_quaternion @ Euler((0, .08 + .15 * crouch, mix(-.25, .45, turn) - .9 * crouch)).to_quaternion()
+        else: q = t - step; r.root.location = B(who_at('Rauf', 7.86 + q)) + m.to_3x3() @ Vector((-.42, -.91 - 1.6 * q, .30)); late = max(0, q - .75); r.root.location -= Vector((WAY[0], -WAY[1], 0)) * 30 * (late - .5 * (1 - math.exp(-late / .5))); r.root.rotation_quaternion = e.rotation_quaternion @ Euler((1.4 * q, .23 + .7 * q, -1.15 + q)).to_quaternion()
+        r.bend('head', (0, 0, 1), .55 * turn); r.pose(f, Door=1 - .5 * crouch, Sit=.35 * crouch, Hang=.4 * crouch); w = []
+        if t < step: M3 = m.to_3x3(); w = [r.hand('L', m @ Vector((-.02, -.58, .98)), M3 @ Vector((.45, .8, .25)), M3 @ Vector((.5, -.4, .8)), .11)]
+        else: w = [r.hand('L', r.root.location + r.root.rotation_quaternion @ Vector((.45, .62, .35)), r.root.rotation_quaternion @ Vector((.4, 1, 0)), r.root.rotation_quaternion @ Vector((0, 0, 1)))]
+        show = max(0, t - step - .75); c.location = r.root.location; c.scale = [.001 if show == 0 else 1.] * 3; opened(c, ring_of(0, show * 1.6) if show else 0, f); c.rotation_quaternion = Euler((.5 * math.exp(-show), -.6 * math.exp(-show), 0)).to_quaternion(); n.bend('head', (0, 0, 1), -.9 * (1 - ease((t - 2.2) / .5))); n.pose(f, Fly=1)
+        aim = m @ Vector((-.42, -3, .95)); far = r.root.location + Vector((0, 0, 2.6 * ease(show / .4))); look(at, aim.lerp(far, ease((t - step) / .5)), 0, .8, t, 19); return [e, r.root, c, *w, *steer(n)]
     return go
+def fall_apart(b, q, much=1.):   # arms thrown up and out by the wind, in the body's own space
+    R, o = b.root.rotation_quaternion, b.root.location; out = []
+    for k, s in (('L', 1), ('R', -1)): out.append(b.hand(k, o + R @ Vector((.42, s * (.55 + .05 * wobble(80 + s, q, 1.3)), .52 + .06 * wobble(90 + s, q, 1.1))), R @ Vector((.55, s * .6, .35)), R @ Vector((-.3, 0, 1)), .17))
+    return out
 def s11():
-    light(SUN_AIR); e = plane('holed', door=False, prop='dead'); island(4); island(2, (-500, 300, 100, 900), 'Near'); sea(); rivers(); firs(much=.9); camera(18); a = arms(e); b = boots(e); leave = 2.9
-    def go(t):
-        T = 22.46 - leave + t; put_plane(e, T, .04 * wobble(3, t, .6), .05); m = e.matrix_basis; d = shake(t, .005); out = [e, *a, *b]; q = max(0, t - leave); breath = .02 * math.sin(2 * math.pi * t / 2.6); eye = Vector((-.55, .16 - .60 * ease((t - .5) / 1.3), .88 + breath)) + d
-        reach(a[0], (-.08, -.66, .70), eye + Vector((.24, .16, -.36)), (-.6, .2, .7)); reach(a[1], (-.90, -.66, .70), eye + Vector((-.24, .16, -.36)), (.6, .2, .7))
-        for k, o in enumerate(b): o.location = (-.40 - .24 * k, -.80, -.37); o.rotation_quaternion = Euler((.12, 0, -math.pi / 2)).to_quaternion()
-        at = m @ eye
-        if q: at = m @ eye + (B(who_at('You', 22.46 + q)) - B(plane_at(22.46 + q))) + m.to_3x3() @ Vector((-.4 * q, -2.4 * q, 0)); drop = m.inverted() @ at - eye; [setattr(o, 'location', Vector(o.location) + drop * (.9 if o in b else ease(q / .3))) for o in a + b]
-        down = m @ (eye + Vector((.05, -1.0, mix(-.42, -1.45, ease((t - .6) / 1.1)) + .35 * ease((t - 1.9) / .9)))) if not q else (m @ (eye + Vector((.05, -1.0, -1.1)))).lerp(m @ Vector((0, 0, .5)), ease(q / .55)); look(at, down, .15 * q, .9, t, 20); return out
+    light(SUN_AIR); e = plane('Holed', door=False, prop='dead'); n, = seated(e, 'Nigar'); n.pose(Fly=1); island(4); island(2, (-500, 300, 100, 900), 'Near'); sea(); rivers(); firs(much=.9); camera(18, near=.2); you = Body('You'); leave = 2.9; you.curl('L', .55, .4); you.curl('R', .55, .4)
+    def go(t, f):
+        T = 22.46 - leave + t; put_plane(e, T, .04 * wobble(3, t, .6), .05); m = e.matrix_basis.copy(); M3 = m.to_3x3(); d = shake(t, .005); q = max(0, t - leave); breath = .012 * math.sin(2 * math.pi * t / 2.6); out_ = ease((t - .6) / 1.2)
+        sit = Vector((-.53, -.05 - .27 * out_, .16 + .10 * out_ + breath)); yaw = -math.pi / 2; pos = m @ sit; rot = e.rotation_quaternion @ Euler((0, .10 + .05 * out_, yaw)).to_quaternion()
+        if q: pos = pos + (B(who_at('You', 22.46 + q)) - B(plane_at(22.46 + q))) + M3 @ Vector((-.4 * q, -2.6 * q, 0)); rot = e.rotation_quaternion @ Euler((.3 * q, .15 - .9 * q, yaw + .2 * q)).to_quaternion()
+        you.root.location, you.root.rotation_quaternion = pos, rot; you.pose(f, Sit=1 - .35 * out_, Stand=.35 * out_)
+        if not q: w = [you.hand('L', m @ Vector((-.08, -.60, .62)), M3 @ Vector((.45, -.85, .1)), M3 @ Vector((-.75, -.55, .3)), .13), you.hand('R', m @ Vector((-.98, -.60, .62)), M3 @ Vector((-.45, -.85, .1)), M3 @ Vector((.75, -.55, .3)), .13)]
+        else: w = fall_apart(you, t)
+        at = pos + rot @ Vector((mix(.0, .165, out_), 0, .69)) + d; down = at + M3 @ Vector((.02, -1.0, mix(-.50, -2.7, ease((t - .6) / 1.1)) + .9 * ease((t - 2.1) / .8)))
+        if q: down = down.lerp(m @ Vector((0, 0, .5)), ease(q / .55))
+        look(at, down, .15 * q, .9, t, 20); return [e, you.root, *w, *steer(n)]
     return go
-def tumbling(e, T): r = random.Random(2); return Euler((2.1 * T + .6 * wobble(31, T, .5), 1.1 * T, .7 * T)).to_quaternion()
 def body_eye(q, at):   # the camera at a body's eyes: the body looks to +X, its feet to -Z
     cam.location = at; cam.rotation_quaternion = q @ Euler((math.radians(90), 0, math.radians(-90))).to_quaternion()
 def s12():
-    light(SUN_AIR); island(4); island(2, (-450, 250, 150, 850), 'Near', None); sea(); rivers(); firs(much=.9); camera(20); you = empty('You'); a = arms(you); b = boots(you); rag = mesh('Streamer', *tube([(-.2 - .35 * k, .05 * math.sin(k), .5 + .55 * k) for k in range(9)], [.05, .10, .16, .13, .2, .16, .22, .17, .08], 8), paint('ClothOlive', OLIVE, .9, through=.4), parent=you); T0 = 26.3
-    def go(t):
-        T = T0 + t; p = B(who_at('You', T)); turn = mix(0, 1.5 * 2 * math.pi, ease(t / 4.6) * .55 + .45 * t / 4.6); q = Euler((.35 * wobble(5, t, .6), .75 + turn, HEAD + .5 * t)).to_quaternion(); you.location = p; you.rotation_quaternion = q; d = shake(t, .012); out = [you, *a, *b, rag]; body_eye(q @ Euler((0, .32, 0)).to_quaternion() @ Euler([math.radians(1.6) * wobble(50 + k, t, 3.5) for k in range(3)]).to_quaternion(), p + q @ (Vector((.12, 0, .72)) + d))
-        one, two = ease((t - 1.3) / .35), ease((t - 2.9) / .3); jerk = .05 * (ease((t - 1.8) / .1) - ease((t - 2.05) / .25)) + .07 * (ease((t - 3.4) / .1) - ease((t - 3.7) / .3)); a[1].location = Vector((.60, -.42, .30)).lerp(Vector((.47 + jerk, -.09, .44 - jerk)), one); a[1].rotation_quaternion = Euler((0, .5 - .3 * one, .2 + .9 * one)).to_quaternion(); a[0].location = Vector((.55, .46, .34)).lerp(Vector((.48 + jerk, .07, .41 - jerk)), two); a[0].rotation_quaternion = Euler((0, .5, -.3 - .8 * two)).to_quaternion()
-        for k, o in enumerate(b): o.location = (.35 + .1 * wobble(60 + k, t, .8), .16 - .32 * k, -.72); o.rotation_quaternion = Euler((0, -.9, 0)).to_quaternion()
-        rag.scale = [ease((t - 3.5) / .3)] * 3; rag.rotation_mode = 'QUATERNION'; rag.rotation_quaternion = Euler((.3 * wobble(70, t, 2), .3 * wobble(71, t, 2) - .5, 0)).to_quaternion(); return out
+    light(SUN_AIR); island(4); island(2, (-450, 250, 150, 850), 'Near'); sea(); rivers(); firs(much=.9); camera(18); you = Body('You'); you.curl('L', .5, .4); you.curl('R', .5, .4); T0 = 26.3; c = canopy('Torn')
+    def go(t, f):
+        T = T0 + t; p = B(who_at('You', T)); turn = 1.5 * 2 * math.pi * (ease(t / 4.6) * .55 + .45 * t / 4.6); q = Euler((.35 * wobble(5, t, .6), .75 + turn, HEAD + .5 * t)).to_quaternion(); you.root.location = p; you.root.rotation_quaternion = q; you.pose(f, Hang=.7, Sit=.3); d = shake(t, .012); body_eye(q @ Euler((0, mix(.42, 1.05, ease((t - 1.1) / .4) * (1 - ease((t - 3.5) / .3))), 0)).to_quaternion() @ Euler([math.radians(1.6) * wobble(50 + k, t, 3.5) for k in range(3)]).to_quaternion(), p + q @ (Vector((.165, 0, .69)) + d))
+        free = fall_apart(you, t); grip = Vector((.24, .10, .27)); jerk = Vector((.05, -.02, .03)) * (ease((t - 1.8) / .1) - ease((t - 2.05) / .25)) + Vector((.08, -.02, .05)) * (ease((t - 3.4) / .1) - ease((t - 3.7) / .3))
+        for k, s, on in (('R', -1, ease((t - 1.3) / .35)), ('L', 1, ease((t - 2.9) / .3))):
+            w = you.to[k]; l0, r0 = w.location.copy(), w.rotation_quaternion.copy(); you.hand(k, p + q @ (grip + jerk + Vector((0, s * .02, .03 * s))), q @ Vector((.25, -s * 1., -.25)), q @ Vector((1, 0, .25)), .13); w.location = l0.lerp(w.location, on); w.rotation_quaternion = r0.slerp(w.rotation_quaternion, on)
+        out = ease((t - 3.5) / .5); c.location = p + q @ Vector((-.25, 0, 0)); c.rotation_quaternion = q @ Euler((.2 * wobble(70, t, 2), -.7 + .3 * wobble(71, t, 2), 0)).to_quaternion(); c.scale = [max(.001, out)] * 3; opened(c, .10, f); return [you.root, *free, c]
     return go
 def s13():
-    light(SUN_AIR); camera(18); island(8); sea(); c = canopy(OLIVE, (5, 6, 17), 'OliveTorn', .3); c2 = None; you = empty('You'); a = arms(you); T0 = OPEN['You'] - .35
-    def go(t):
-        T = T0 + t; hang(c, None, 'You', T, 9 * math.exp(-.3 * t) + 3); p = c.location; q = Euler((0, 0, 1.2 + .15 * wobble(5, t, .3))).to_quaternion(); you.location = p; you.rotation_quaternion = c.rotation_quaternion; jolt = 9 * math.exp(-3.5 * max(0, t - .5)) * (t > .35); at = p + c.rotation_quaternion @ Vector((.10, 0, .74)); to = p + c.rotation_quaternion @ Vector((.75, .25 * wobble(8, t, .4), 7.2)); look(at, to, .6, 1. + jolt, t, 22, 1 + jolt * .4)
-        for k, o in enumerate(a): s = 1 - 2 * k; o.location = Vector((.10, s * .22, 1.22)).lerp(Vector((.45, s * .30, .5)), 1 - ease((t - .7) / .5)); o.rotation_quaternion = Euler((0, -1.45, s * .15)).to_quaternion()
-        return [c, you, *a]
+    light(SUN_AIR); camera(18); island(8); sea(); c = canopy('Torn'); you = Body('You'); you.curl('L', .7, .6); you.curl('R', .7, .6); T0 = OPEN['You'] - .35
+    def go(t, f):
+        T = T0 + t; hang(c, None, 'You', T, f, 9 * math.exp(-.3 * t) + 3); p, q = c.location, c.rotation_quaternion; you.root.location = p; you.root.rotation_quaternion = q; you.pose(f, Hang=1); up = ease((t - .7) / .5); jolt = 9 * math.exp(-3.5 * max(0, t - .5)) * (t > .35); at = p + q @ Vector((.10, 0, .80)); to = p + q @ Vector((.75, .25 * wobble(8, t, .4), 7.2)); look(at, to, .6, 1. + jolt, t, 22, 1 + jolt * .4)
+        w = [you.hand(k, p + q @ Vector((.45, s * .30, .5)).lerp(Vector((.12, s * .20, 1.0)), up), q @ Vector((.1, -s * .15, 1)), q @ Vector((.5, s, 0)), .10) for k, s in (('L', 1), ('R', -1))]; return [c, you.root, *w]
     return go
 def s14():
-    light(SUN_AIR, 4.); island(3); sea(); rivers(); firs(much=1.); camera(30); T0 = 41.2; C = {n: canopy(k, w, n + 'C') for n, k, w in (('You', OLIVE, (16, 17)), ('Rauf', BLUE, ()), ('Nigar', ORANGE, ()))}; F_ = {n: figure(k, 'hang', n) for n, k in (('You', OLIVE), ('Rauf', BLUE), ('Nigar', ORANGE))}; e = plane('holed', door=False, prop='dead')
-    r = random.Random(7); sh = [(r.uniform(-900, 900), r.uniform(-900, 700)) for _ in range(9)]
+    light(SUN_AIR, 4.); island(3); sea(); rivers(); firs(much=1.); camera(30); T0 = 41.2; C = {n: canopy(k) for n, k in (('You', 'Torn'), ('Rauf', 'Blue'), ('Nigar', 'Orange'))}; F_ = {n: Body(n) for n in C}; [b.pose(Hang=1) for b in F_.values()]; e = plane('Holed', door=False, prop='dead')
     # The three are strung out along one line, half a kilometre from each other: no lens holds them all, and a canopy at that distance is a dot. So the other two are
     # set where they are seen, nearer than reckoned: Rauf 210 m off, high on the left; Nigar and the plane 190 to 260 m off on the right. They move the way they do.
-    you0 = B(who_at('You', T0)); base = you0 + Vector((-10, -36, 5))
-    seen = lambda az, up, far: base + Vector((math.sin(math.radians(az)) * far, math.cos(math.radians(az)) * far, far * math.tan(math.radians(up))))
-    def go(t):
+    you0 = B(who_at('You', T0)); base = you0 + Vector((-5.5, -19, 5.)); seen = lambda az, up, far: base + Vector((math.sin(math.radians(az)) * far, math.cos(math.radians(az)) * far, far * math.tan(math.radians(up))))
+    def go(t, f):
         T = T0 + t; out = []
-        for n in C: hang(C[n], F_[n], n, T, 5, 9 + len(n)); out += [C[n], F_[n]]
-        C['Rauf'].location = F_['Rauf'].location = seen(-14, 5, 210) + Vector((-4.5 * t, 9 * t, -5. * t)); C['Nigar'].location = F_['Nigar'].location = seen(46, 1.5, 190) + Vector((3 * t, 5 * t, -6. * t))
-        e.location = seen(38, 5, 170) + Vector((20 * t, 9 * t, -5.5 * t)); e.rotation_quaternion = Euler((-.30 - .04 * t, .12, .42 - .06 * t)).to_quaternion(); out.append(e)
+        for n in C: hang(C[n], F_[n].root, n, T, f, 5, 9 + len(n)); out += [C[n], F_[n].root]
+        r = C['You'].rotation_quaternion.to_euler(); r.z = -.65 + .12 * wobble(5, t, .4); C['You'].rotation_quaternion = F_['You'].root.rotation_quaternion = r.to_quaternion()   # its tear towards us
+        C['Rauf'].location = F_['Rauf'].root.location = seen(-14, 5, 170) + Vector((-4.5 * t, 9 * t, -5. * t)); C['Nigar'].location = F_['Nigar'].root.location = seen(46, 1.5, 150) + Vector((3 * t, 5 * t, -6. * t))
+        e.location = seen(38, 5, 140) + Vector((20 * t, 9 * t, -5.5 * t)); e.rotation_quaternion = Euler((-.30 - .04 * t, .12, .42 - .06 * t)).to_quaternion(); out.append(e)
         at = base + (B(who_at('You', T)) - you0) * .8 + Vector((.6 * t, 0, 0)); az = math.radians(mix(4, 33, ease(t / 7))); look(at, at + Vector((math.sin(az), math.cos(az), -.07)) * 100, 0, .25, t, 23); return out
     return go
 LAND_ = np.array([92., 98.])
 def s15():
-    light(SUN); island(4, skip=(-160, -160, 344, 344)); island(1, (-160, -160, 344, 344), 'Near'); sea(); rivers(); firs((-300, -250, 500, 450), 1.); stream(); camp(); camera(20); you = empty('You'); b = boots(you); T0 = DOWN['You'] - 6.1
-    def go(t):
-        T = T0 + t; p = B(who_at('You', T)); q = Euler((.05 * wobble(5, t, .7), .06 * wobble(6, t, .7), 1.3)).to_quaternion(); you.location = p; you.rotation_quaternion = q; knees = ease((t - 2.8) / .8)
-        for k, o in enumerate(b): s = 1 - 2 * k; o.location = (.16 + .16 * knees + .02 * wobble(9 + k, t), s * mix(.17, .075, knees), -.86 + .10 * knees); o.rotation_quaternion = Euler((0, -.25 - .35 * knees, 0)).to_quaternion()
-        at = p + q @ Vector((.13, 0, .70)); look(at, p + q @ Vector((.62 - .1 * knees, 0, -1.3)), 0, 1.1, t, 24); return [you, *b]
+    light(SUN); island(4, skip=(-160, -160, 344, 344)); island(1, (-160, -160, 344, 344), 'Near'); sea(); rivers(); firs((-300, -250, 500, 450), 1.); stream(); camp(); camera(20); you = Body('You'); T0 = DOWN['You'] - 6.1
+    def go(t, f):
+        T = T0 + t; p = B(who_at('You', T)); q = Euler((.05 * wobble(5, t, .7), .06 * wobble(6, t, .7), 1.3)).to_quaternion(); you.root.location = p; you.root.rotation_quaternion = q; knees = ease((t - 2.8) / .8)
+        for k, s in (('L', 1), ('R', -1)): you.bend('upperleg01.' + k, (1, 0, 0), -s * .13 * knees); you.bend('upperleg02.' + k, (0, 1, 0), .05 * wobble(9 + s, t))
+        you.pose(f, Hang=1 - .3 * knees, Sit=.3 * knees); at = p + q @ Vector((.27, 0, .66)); look(at, p + q @ Vector((.60 - .1 * knees, 0, -1.3)), 0, 1.1, t, 24); return [you.root]
     return go
 def camp():
     x, y = 60., 120.; z = land(x, y); m = paint('Plank', (.12, .085, .055), .9)
@@ -442,38 +448,40 @@ def wood(r=26):
         if math.hypot(x - LAND_[0] + .4, y - LAND_[1] - .4) < 2.1: continue   # nothing right before the lens in 17 and 18
         for k in range(6): a = 6.283 * k / 6 + rnd.random(); parts.append(([(x, -y, z), (x + s * .6 * math.cos(a - .15), -y + s * .6 * math.sin(a - .15), z + s * .55), (x + s * 1.1 * math.cos(a), -y + s * 1.1 * math.sin(a), z + s * .35), (x + s * .6 * math.cos(a + .15), -y + s * .6 * math.sin(a + .15), z + s * .55)], [(0, 1, 2, 3)]))
     mesh('Ferns', *join(parts), m); return trees
+def hung(x, y, turn=0.):   # the torn canopy over the ends of the branches; x, y from the place of landing, Blender's way
+    e, q = bring('CanopyHung'); p = Vector((LAND_[0] + x, -LAND_[1] + y, 0)); p.z = land(p.x, -p.y); e.location = p; e.rotation_quaternion = Euler((0, 0, turn)).to_quaternion(); return e
 def s16():
-    light(SUN, 5.); trees = wood(); camera(20); you = empty('You'); b = boots(you); T1 = DOWN['You']; rnd = random.Random(3); br = []; g = land(*LAND_)
+    light(SUN, 5.); wood(); camera(20); you = Body('You'); rnd = random.Random(3); br = []; g = land(*LAND_)
     for k in range(60): z = g + rnd.uniform(2.5, 17); a = rnd.uniform(0, 6.28); c = Vector((LAND_[0] + .9 * math.cos(a), -LAND_[1] + .9 * math.sin(a), z)); d = Vector((math.cos(a + 1.6 + rnd.gauss(0, .5)), math.sin(a + 1.6 + rnd.gauss(0, .5)), -.15)); br += [tube([c - d * 1.6, c, c + d * 1.4], [.03, .018, .006], 5)] + [([c + d * u, c + d * u + Vector((rnd.gauss(0, .22), rnd.gauss(0, .22), -.12)), c + d * (u + .09)], [(0, 1, 2)]) for u in [rnd.uniform(-1.4, 1.4) for _ in range(34)]]
     mesh('Branches', *join(br), paint('Fir', (.022, .040, .018), .85))
-    def go(t):
-        fall = 17 - 9.5 * t if t < 1.15 else 6.1 + .35 * math.exp(-5 * (t - 1.15)) * math.sin(14 * (t - 1.15)) if t < 1.55 else 6.1 - 4.9 * (t - 1.55) ** 2 * 1.6; p = Vector((LAND_[0], -LAND_[1], g + fall)); you.location = p; q = Euler((.2 * wobble(5, t, 1.5), .15 * wobble(6, t, 1.5), 1.3 + .5 * t)).to_quaternion(); you.rotation_quaternion = q
-        for k, o in enumerate(b): s = 1 - 2 * k; o.location = (.30, s * .09, -.76); o.rotation_quaternion = Euler((0, -.6, 0)).to_quaternion()
-        look(p + q @ Vector((.13, 0, .7)), p + q @ Vector((1.4, .2 * wobble(8, t, 1), -.55)), 0, 5, t, 25, 2.2); return [you, *b]
+    def go(t, f):
+        fall = 17 - 9.5 * t if t < 1.15 else 6.1 + .35 * math.exp(-5 * (t - 1.15)) * math.sin(14 * (t - 1.15)) if t < 1.55 else 6.1 - 4.9 * (t - 1.55) ** 2 * 1.6; p = Vector((LAND_[0], -LAND_[1], g + fall)); q = Euler((.2 * wobble(5, t, 1.5), .15 * wobble(6, t, 1.5), 1.3 + .5 * t)).to_quaternion(); you.root.location = p; you.root.rotation_quaternion = q; you.pose(f, Hang=.6, Sit=.4)
+        w = [you.hand(k, p + q @ Vector((.42 + .05 * wobble(8 + s, t, 2), s * .14, .74)), q @ Vector((.2, -s * .7, .8)), q @ Vector((1, s * .4, .1)), .15) for k, s in (('L', 1), ('R', -1))]; look(p + q @ Vector((.165, 0, .69)), p + q @ Vector((1.4, .2 * wobble(8, t, 1), -.55)), 0, 5, t, 25, 2.2); return [you.root, *w]
     return go
 def s17():
-    light(SUN, 5.); wood(); camera(35, 2.); g = land(*LAND_); f = Vector((LAND_[0], -LAND_[1], g)); b = boots(empty('You')); r = receiver(); c = canopy(OLIVE, (5, 6), 'OliveHung'); at = f + Vector((-1.5, -1.0, 0)); at.z = land(at.x, -at.y) + .10; rest = f + Vector((-.62, -.50, 0)); rest.z = land(rest.x, -rest.y) + .035
-    def go(t):
-        hit = .85; q = max(0, t - hit)
-        for k, o in enumerate(b): s = 1 - 2 * k; drop = max(0, 4.9 * (hit - t) * 1.5) if t < hit else 0; o.location = f + Vector((.05 + .1 * k, s * .12, .12 + drop)); o.rotation_quaternion = Euler((0, .15 + .75 * ease(q / .3), .6)).to_quaternion()
-        u = max(0, t - hit - .15); d = ease(u / .8); r.location = (f + Vector((-.25, -.28, .75))).lerp(rest, d) + Vector((0, 0, .16 * math.sin(math.pi * min(1, u / .8)) - .55 * d * (1 - d))); r.rotation_quaternion = Euler((1.45 * d + 6.283 * ease((u - .55) / .8), .15, .7)).to_quaternion(); c.location = f + Vector((1.6, 2.2, 1.2 - .5 * ease((t - 1.2) / 2.4))); c.rotation_quaternion = Euler((.5, .25 + .03 * wobble(4, t, .5), 0)).to_quaternion()
-        look(at, f + Vector((.0, .05, .30)), 0, .1 + 1.6 * math.exp(-6 * q) * (t > hit), t, 26, 2); cam.data.dof.focus_distance = (r.location - at).length if t > hit + .4 else 1.9; return [*b, r, c]
+    light(SUN, 5.); wood(); camera(35, 2.); g = land(*LAND_); F_ = Vector((LAND_[0], -LAND_[1], g)); you = Body('You'); r, _, _ = receiver(); hung(1.7, 2.6, 1.); at = F_ + Vector((-1.5, -1.0, 0)); at.z = land(at.x, -at.y) + .10; rest = F_ + Vector((-.62, -.50, 0)); rest.z = land(rest.x, -rest.y) + .030
+    def go(t, f):
+        hit = .85; q = max(0, t - hit); k = ease(q / .35); you.root.location = F_ + Vector((.10 - .10 * k, 0, .93 + (max(0, 4.9 * (hit - t) * 1.5) if t < hit else 0) - .50 * k)); you.root.rotation_quaternion = Euler((0, .15 + .55 * k, .6)).to_quaternion(); you.pose(f, Hang=1 - k, Sit=k * .75, Stand=k * .25); R = you.root.rotation_quaternion
+        w = [you.hand(h, you.root.location + R @ Vector((.45, s * .32, .45)).lerp(Vector((.50, s * .22, .06)), k), R @ Vector((.7, 0, -.7)), R @ Vector((.6, 0, .8)), .15) for h, s in (('L', 1), ('R', -1))]
+        u = max(0, t - hit - .15); d = ease(u / .8); r.location = (F_ + Vector((-.25, -.28, .75))).lerp(rest, d) + Vector((0, 0, .16 * math.sin(math.pi * min(1, u / .8)) - .55 * d * (1 - d))); r.rotation_quaternion = Euler((0, -1.5 * d, .7)).to_quaternion() @ Euler((0, 0, 6.283 * ease((u - .55) / .8))).to_quaternion()
+        look(at, F_ + Vector((.0, .05, .30)), 0, .1 + 1.6 * math.exp(-6 * q) * (t > hit), t, 26, 2); cam.data.dof.focus_distance = (r.location - at).length if t > hit + .4 else 1.9; return [you.root, r, *w]
     return go
 def s18():
-    light(SUN, 5.); wood(); L = camera(bpy.data.cameras.new('x').sensor_width / 2 / math.tan(math.radians(45))); g = land(*LAND_); f = Vector((LAND_[0], -LAND_[1], g)); c = canopy(OLIVE, (5, 6), 'OliveHung'); c.location = f + Vector((.6, .8, 3.4)); c.rotation_quaternion = Euler((.35, .22, .4)).to_quaternion(); far = canopy(ORANGE, (), 'NigarC'); r = receiver(); h = empty('HandE'); glove(h, 1); sleeve(h, OLIVE); eye = f + Vector((0, 0, .22)); r.location = f + Vector((.05, -.50, .05)); r.location.z = land(r.location.x, -r.location.y) + .045; r.rotation_quaternion = (eye + Vector((0, 0, .5)) - r.location).to_track_quat('X', 'Y') @ Euler((1.9, 0, 0)).to_quaternion()
-    lids = [mesh(f'Lid{k}', [(-1, 0, 0), (1, 0, 0), (1, 1, 0), (-1, 1, 0)], [(0, 1, 2, 3)], paint('Lid', (.002, .001, .001), 1.), False) for k in (0, 1)]
-    def go(t):
-        up = Vector((.10, .16, 1)).normalized(); side = r.location + Vector((.0, 0, .05)) - eye; turn = ease((t - 3.7) / 1.1); to = eye + up.lerp(side.normalized(), turn) * 3; look(eye, to, .3 * (1 - turn), .5, t, 27); shut = max(1 - ease((t - .25) / .5), ease((t - 1.0) / .22) * (1 - ease((t - 1.32) / .45)), .0)
-        for k, o in enumerate(lids): o.parent = cam; o.location = (0, 0, -.05); o.scale = (.2, .2, 1); o.location.y = (.0 + (1 - shut) * .075) if k else (-.2 - (1 - shut) * .075)
-        far.location = eye + Vector((-60 + 24 * t, 120, 420)); far.scale = [1.6] * 3 if t < 3.2 else [.001] * 3; go_ = ease((t - 4.3) / 1.); reach(h, (r.location + Vector((-.30, .10, -.12))).lerp(r.location + Vector((-.02, .01, .05)), go_), eye + Vector((-.45, -.05, -.12)), (0, .35, 1)); return [far, h, *lids]
+    light(SUN, 5.); wood(); L = camera(18, near=.2); g = land(*LAND_); F_ = Vector((LAND_[0], -LAND_[1], g)); hung(-.35, .55, .4); far = canopy('Orange'); opened(far, 1, 1); you = Body('You'); you.root.location = F_ + Vector((0, .62, .16)); lie = Euler((0, 0, math.pi / 2)).to_quaternion() @ Euler((0, -math.pi / 2 + .12, 0)).to_quaternion(); you.root.rotation_quaternion = lie; you.curl('R', .3, .3)
+    r, _, _ = receiver(); eye = you.root.location + lie @ Vector((.165, 0, .69)); r.location = F_ + Vector((.46, .06, 0)); r.location.z = land(r.location.x, -r.location.y) + .035; r.rotation_quaternion = Euler((0, -1.35, .5)).to_quaternion()
+    lids = [mesh(f'Lid{k}', [(-1, 0, 0), (1, 0, 0), (1, 1, 0), (-1, 1, 0)], [(0, 1, 2, 3)], paint('Lid', (.002, .001, .001), 1.), False, cam) for k in (0, 1)]
+    def go(t, f):
+        up = Vector((-.05, .10, 1)).normalized(); side = r.location + Vector((0, 0, .04)) - eye; turn = ease((t - 3.7) / 1.1); look(eye, eye + up.lerp(side.normalized(), turn) * 3, 0, .5, t, 27); shut = max(1 - ease((t - .25) / .5), ease((t - 1.0) / .22) * (1 - ease((t - 1.32) / .45)), .0)
+        for k, o in enumerate(lids): o.scale = (.9, .9, 1); o.location = (0, .0 + (1 - shut) * .32, -.21) if k else (0, -.9 - (1 - shut) * .32, -.21)
+        far.location = eye + Vector((-60 + 24 * t, 120, 420)); far.scale = [1.6] * 3 if t < 3.2 else [.001] * 3; reach_ = ease((t - 4.3) / 1.); tip = (r.location + Vector((-.02, .34, .02))).lerp(r.location + Vector((0, .03, .035)), reach_); w = you.hand('R', tip, (.35, -.85, -.12), (-.1, -.1, 1), .15); you.pose(f, Stand=1); return [far, w, *lids]
     return go
-SHOTS = {n: globals().get(f's{n:02d}') for n in range(2, 19)}
+SHOTS = {n: globals()[f's{n:02d}'] for n in range(2, 19)}
 
 
 # ---------------------------------------------------------------- render
-def settings():
+def settings(n):
     r = S.render; w, h = map(int, A.size.split('x')); r.resolution_x, r.resolution_y, r.resolution_percentage, r.fps = w, h, 100, FPS; r.image_settings.file_format = 'PNG'; r.engine = 'CYCLES'; c = S.cycles; c.samples = A.samples or (128 if FINAL else 8); c.use_adaptive_sampling = True; c.adaptive_threshold = .03 if FINAL else .1
-    c.use_denoising = True; c.denoiser = 'OPENIMAGEDENOISE'; c.max_bounces = 8 if FINAL else 3; c.transparent_max_bounces = 16; r.use_persistent_data = True; r.use_motion_blur = FINAL; r.motion_blur_shutter = .5; S.view_settings.view_transform = 'AgX'; S.view_settings.exposure = 0.
+    c.use_denoising = True; c.denoiser = 'OPENIMAGEDENOISE'; c.max_bounces = 8 if FINAL else 3; c.transparent_max_bounces = 16; r.use_persistent_data = True; r.use_motion_blur = FINAL; r.motion_blur_shutter = .5; S.view_settings.view_transform = 'AgX'; S.view_settings.exposure = EXPOSE.get(n, 0.)
     try:
         p = bpy.context.preferences.addons['cycles'].preferences
         for kind in ('OPTIX', 'CUDA'):
@@ -486,16 +494,23 @@ def settings():
                 c.device = 'GPU'; print('renders on', use[0].name, flush=True); break
     except Exception as e: print('on the processor:', e, flush=True)
 def shoot(n):
-    clear(); mats.clear(); go = SHOTS[n](); settings(); count = round(SECONDS[n] * FPS); S.frame_start, S.frame_end = 1, count; asked = [int(f) for f in A.frames.split(',')] if A.frames else list(range(1, count + 1, A.step)); keyed = set()
+    clear(); mats.clear(); PARTS.clear(); BODIES.clear(); go = SHOTS[n](); settings(n); count = round(SECONDS[n] * FPS); S.frame_start, S.frame_end = 1, count; asked = [int(f) for f in A.frames.split(',')] if A.frames else list(range(1, count + 1, A.step)); keyed = set()
     for f in sorted({q for a in asked for q in (a - 1, a, a + 1)}):   # its neighbours too, for the blur
-        for o in go((f - 1) / FPS) + [cam]: key(o, f, 'location', 'rotation_euler' if o.rotation_mode == 'XYZ' else 'rotation_quaternion', 'scale')
+        for o in go((f - 1) / FPS, f) + [cam]: key(o, f, 'location', 'rotation_euler' if o.rotation_mode == 'XYZ' else 'rotation_quaternion', 'scale')
         if cam.data.dof.use_dof: cam.data.dof.keyframe_insert('focus_distance', frame=f)
     if A.save: bpy.ops.wm.save_as_mainfile(filepath=A.save)
+    if A.check:   # does every hand get to where it was sent?
+        for f in asked:
+            S.frame_set(f); dg = bpy.context.evaluated_depsgraph_get()
+            for b in BODIES:
+                a = b.arm.evaluated_get(dg)
+                for k, w in b.to.items(): miss = ((a.matrix_world @ a.pose.bones['wrist.' + k].head) - w.evaluated_get(dg).matrix_world.translation).length; miss > .02 and print(f'shot {n} frame {f}: the {k} hand of {b.who} is {miss * 100:.0f} cm short', flush=True)
+        return
     out = Path(A.out) / f's{n:02d}'; out.mkdir(parents=True, exist_ok=True); import time
     for f in asked:
         p = out / f'{f:04d}.png'
         if p.exists(): continue
-        t = time.time(); S.frame_set(f); go((f - 1) / FPS) if n == 7 else None; S.render.filepath = str(p); bpy.ops.render.render(write_still=True); print(f'shot {n} frame {f} of {count}: {time.time() - t:.1f} s', flush=True)
+        t = time.time(); S.frame_set(f); S.render.filepath = str(p); bpy.ops.render.render(write_still=True); print(f'shot {n} frame {f} of {count}: {time.time() - t:.1f} s', flush=True)
 
 
 if __name__ == '__main__':

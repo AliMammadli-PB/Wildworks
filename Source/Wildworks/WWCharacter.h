@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Character.h"
+#include "GameFramework/CharacterMovementComponent.h"
 #include "WWRules.h"
 #include "WWCharacter.generated.h"
 
@@ -19,13 +20,24 @@ struct FWWSoundSet
 	UPROPERTY() TArray<TObjectPtr<USoundBase>> List;
 };
 
+// Going up a step is moving up, on and down again, and the engine takes it back when "on" was under 0.15 cm: too near the edge to stand.
+// Whoever stands against a riser starts from rest, and above some hundred frames a second that first bit is always shorter: the player
+// stood before a stair and did not go up. A step that failed for so little is tried once more with a whole centimetre.
+UCLASS()
+class WILDWORKS_API UWWMovement : public UCharacterMovementComponent
+{
+	GENERATED_BODY()
+public:
+	virtual bool StepUp(const FVector& GravDir, const FVector& Delta, const FHitResult& Riser, FStepDownResult* OutStepDownResult = nullptr) override;
+};
+
 UCLASS()
 class WILDWORKS_API AWWCharacter : public ACharacter
 {
 	GENERATED_BODY()
 
 public:
-	AWWCharacter();
+	AWWCharacter(const FObjectInitializer& ObjectInitializer);
 	friend class UGenesisSession;
 	friend class FGXCoop;
 	UPROPERTY(Transient) TObjectPtr<class UGenesisSession> Genesis;

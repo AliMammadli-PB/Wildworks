@@ -15,6 +15,8 @@ touches or was asked to touch. This file states facts found; it is not legal adv
 - `GX_*Patch*` (`Art/blender/cover.py`): ground cover, our own shapes and a picture drawn by the script.
 - `GX_Spruce*`, `GX_SnowSpruce*`, `GX_SnowDrift*` (`Art/blender/spruce.py`): our own shapes; bark and snow from Poly Haven (CC0).
 - `GX_WoodWild*` (`Art/blender/wildwood.py`): our own shapes and moss; bark from Poly Haven (CC0).
+- `GX_SeaRock*`, `GX_SeaStack`, `GX_MountainRock*` (`Art/blender/cliffs.py`): cliff scans and surfaces from Poly Haven (CC0), bent and closed by us.
+- `GX_StreamBank*`, `GX_GravelSpit`, `GX_WetStones*` (`Art/blender/banks.py`): our own shapes, grass and roots; stones and surfaces from Poly Haven (CC0).
 - `Wood.blend` (`Art/blender/wood.py`): Poly Haven `fir_sapling`, `dry_branches_medium_01`, `bark_debris_01`, `pine_roots`, `forest_ground_06`, `forest_leaves_02`, our moss and sorrel clumps (all CC0).
 - Surfaces: Poly Haven `brown_leather`, `rough_linen`, `rusty_metal_04`, `rusty_metal_05` and ambientCG `Leather026` (all CC0); the rest is made by the script. Letters on the pack's card and the dials: DejaVu Sans (free font licence, only the drawn picture is included).
 - `Art/genesis/found/GX_Plane*.glb` (the wreck in the dry pan): the same plane, bent and aged by `Art/blender/wreck.py`; the same sources.

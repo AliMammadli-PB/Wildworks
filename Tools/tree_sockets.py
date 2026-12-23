@@ -4,7 +4,7 @@ so the axe meets the bark and not a guessed cylinder around it. Run headless aft
 import unreal as u
 eal = u.EditorAssetLibrary
 reg = u.AssetRegistryHelpers.get_asset_registry()
-for d in [*reg.get_assets_by_path('/Game/Props', recursive=True), *(d for d in reg.get_assets_by_path('/Game/Genesis/Found', recursive=True) if str(d.asset_name).startswith(('GX_Pine', 'GX_Spruce', 'GX_SnowSpruceA')) and 'Young' not in str(d.asset_name))]:
+for d in [*reg.get_assets_by_path('/Game/Props', recursive=True), *(d for d in reg.get_assets_by_path('/Game/Genesis/Found', recursive=True) if str(d.asset_name).startswith(('GX_Pine', 'GX_Spruce', 'GX_SnowSpruceA', 'GX_Tree_')) and 'Young' not in str(d.asset_name))]:
     name = str(d.asset_name).lower()
     if str(d.asset_class_path.asset_name) != 'StaticMesh' or not any(k in name for k in ('fir', 'tree', 'pine', 'birch', 'oak', 'spruce')) or 'stump' in name: continue
     m = d.get_asset()

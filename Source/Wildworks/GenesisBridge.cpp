@@ -94,12 +94,12 @@ void UGenesisSession::BridgeTick(float Dt)
 		const FVector Go=(Goal-Feet).GetSafeNormal2D();
 		C->AddMovementInput(Go,.5f);
 		const bool bThere=FVector::Dist2D(Goal,Feet)<22&&FMath::Abs(Goal.Z-Feet.Z)<60;
-		if (!bThere&&Clock>3&&!bDucked) {bDucked=true;C->Crouch();}
+		if (!bThere&&Clock>3&&!bDucked) {bDucked=true;C->ACharacter::Crouch();}
 		if (bThere||Clock>7)
 		{
 			Shut+=!bThere;
 			UE_LOG(LogTemp,Display,TEXT("GENESIS CLIMB %d: %s in %.1f s%s, feet at %s"),To,bThere?TEXT("reached"):TEXT("NOT REACHED"),Clock,bDucked?TEXT(", bent down"):TEXT(""),*ShipAt.InverseTransformPosition(Feet).ToCompactString());
-			if (bDucked) {bDucked=false;C->UnCrouch();}
+			if (bDucked) {bDucked=false;C->ACharacter::UnCrouch();}
 			if (!bThere) {C->SetActorLocation(Goal+FVector(0,0,Half+12),false,nullptr,ETeleportType::TeleportPhysics);C->GetCharacterMovement()->StopMovementImmediately();}
 			Clock=0;To++;
 			if (To==N) {ShipFall=ShipSwing=1;BridgePose();}

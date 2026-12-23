@@ -315,5 +315,9 @@
  "Tree_DragonTree": {"place": "dry: odd ones, far apart", "bump": "block", "axe": false, "triangles": 20386},
  "Tree_Baobab": {"place": "dry: a landmark: some five or six on the whole island", "bump": "block", "axe": false, "triangles": 115528},
  "Tree_AcaciaDead": {"place": "dry: instead of the bare quiver pole", "bump": "block", "axe": false, "triangles": 56578},
- "Tree_SaxaulDead": {"place": "dry: instead of the bare quiver pole", "bump": "block", "axe": false, "triangles": 46398}
+ "Tree_SaxaulDead": {"place": "dry: instead of the bare quiver pole", "bump": "block", "axe": false, "triangles": 46398},
+ "HangFiber": {"place": "on trunks, 110-170 cm", "bump": "", "axe": false, "note": "origin at the bark, +X outwards", "triangles": 697},
+ "HangBranch": {"place": "on trunks", "bump": "", "axe": false, "note": "origin at the bark, +X outwards", "triangles": 2542},
+ "HangLeaf": {"place": "on trunks", "bump": "", "axe": false, "note": "origin at the bark, +X outwards", "triangles": 1202},
+ "HangBerry": {"place": "on trunks", "bump": "", "axe": false, "note": "origin at the bark, +X outwards", "triangles": 4290}
 }

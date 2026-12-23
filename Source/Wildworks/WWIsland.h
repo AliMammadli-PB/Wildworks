@@ -106,6 +106,8 @@ public:
 	void Mow(const FBox& Under, bool bTrees = false);
 	/** How rough the sea is: 0 calm, 1 a storm. */
 	float Rough = .35f;
+	/** How hard it rains on the water, and how much sun falls on it, 0 to 1. */
+	float Rain = 0.f, Sun = 1.f;
 
 	/** Editor: reads the maps (Art/island/out/maps.bin). */
 	UFUNCTION(BlueprintCallable, Category = Island) bool TakeMaps(const FString& File);

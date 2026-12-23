@@ -261,7 +261,7 @@ void AWWIsland::Tick(float Dt)
 {
 	Super::Tick(Dt);
 	SeaClock += Dt;
-	for (auto& S : Skins) if (S) { S->SetScalarParameterValue("Clock", SeaClock); S->SetScalarParameterValue("Rough", Rough); }
+	for (auto& S : Skins) if (S) { S->SetScalarParameterValue("Clock", SeaClock); S->SetScalarParameterValue("Rough", Rough); S->SetScalarParameterValue("Rain", Rain); S->SetScalarParameterValue("Sun", Sun); }
 	const APlayerCameraManager* Eye = UGameplayStatics::GetPlayerCameraManager(this, 0);
 	if (!Eye) return;
 	const FVector At = Eye->GetCameraLocation();

@@ -66,6 +66,13 @@ public:
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> Veil; // rain or snow in the air
 	UPROPERTY() TObjectPtr<class UMaterialInstanceDynamic> VeilLook;
 	UPROPERTY() TObjectPtr<class UInstancedStaticMeshComponent> Rings; // where drops meet the ground
+	UPROPERTY() TObjectPtr<class UInstancedStaticMeshComponent> Crowns; // and what they throw up
+	UPROPERTY() TObjectPtr<class UDecalComponent> SoakOver[2]; // the wet on all that stands in the rain
+	UPROPERTY() TObjectPtr<class UMaterialInstanceDynamic> Soaks[2];
+	UPROPERTY() TObjectPtr<UStaticMeshComponent> Stroke; // the last lightning, seen
+	UPROPERTY() TObjectPtr<class UMaterialInstanceDynamic> StrokeLook;
+	bool bStroke=false;
+	float Roofed=0;
 	UPROPERTY() TObjectPtr<class UMaterialParameterCollection> Skies; // Wet: how wet the ground is
 	TArray<float> RingAge;
 	float Flurry=0,Damp=0,Cloud=0,Mist=0,Windy=0,SnowSpell=0,Icy=0; // all 0 to 1, and slow

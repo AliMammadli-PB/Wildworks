@@ -15,6 +15,7 @@
 #include "Kismet/KismetMaterialLibrary.h"
 #include "Materials/MaterialParameterCollection.h"
 #include "Components/InstancedStaticMeshComponent.h"
+#include "Components/DecalComponent.h"
 #include "Components/ExponentialHeightFogComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Materials/MaterialInstanceDynamic.h"
@@ -174,9 +175,49 @@ void UGenesisSession::MakeRig()
 	Rings->bVisibleInRayTracing=false;
 	Rings->NumCustomDataFloats=1;
 	Rings->RegisterComponent();
-	RingAge.Init(9,110);
+	RingAge.Init(9,190);
 	for(int32 I=0;I<RingAge.Num();I++)Rings->AddInstance(FTransform(FQuat::Identity,FVector::ZeroVector,FVector::ZeroVector),true);
 	Rings->SetVisibility(false);
+	// and throw up a few drops, on a card that stands on its edge and faces the eye
+	auto* Card=LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Genesis/SM_RainCard.SM_RainCard"));
+	Crowns=NewObject<UInstancedStaticMeshComponent>(Rings->GetOwner());
+	Crowns->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	Crowns->SetStaticMesh(Card);
+	Crowns->SetMaterial(0,LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Genesis/M_SplashDrops.M_SplashDrops")));
+	Crowns->SetCastShadow(false);
+	Crowns->bVisibleInRayTracing=false;
+	Crowns->NumCustomDataFloats=2;
+	Crowns->RegisterComponent();
+	for(int32 I=0;I<RingAge.Num();I++){Crowns->AddInstance(FTransform(FQuat::Identity,FVector::ZeroVector,FVector::ZeroVector),true);Crowns->SetCustomDataValue(I,1,Random.FRand(),false);}
+	Crowns->SetVisibility(false);
+	// What stands in the rain is wet: one decal darkens it and makes it shine, one has the drops on it and the threads that run down.
+	for(int32 I=0;I<2;I++)
+	{
+		auto* Look=LoadObject<UMaterialInterface>(nullptr,I?TEXT("/Game/Genesis/M_WetRuns.M_WetRuns"):TEXT("/Game/Genesis/M_WetSkin.M_WetSkin"));
+		if(!Look)continue;
+		auto* Over=NewObject<UDecalComponent>(C);
+		Over->SetupAttachment(C->GetRootComponent());
+		Over->SetUsingAbsoluteRotation(true);
+		Over->SetRelativeRotation(FRotator(-90,0,0));
+		Over->DecalSize=FVector(1800,4000,4000);
+		Over->SortOrder=I;
+		Soaks[I]=UMaterialInstanceDynamic::Create(Look,C);
+		Over->SetDecalMaterial(Soaks[I]);
+		Over->RegisterComponent();
+		Over->SetVisibility(false);
+		SoakOver[I]=Over;
+	}
+	if(auto* Look=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Genesis/M_Bolt.M_Bolt"));Look&&Card)
+	{
+		Stroke=NewObject<UStaticMeshComponent>(Rings->GetOwner());
+		Stroke->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		Stroke->SetStaticMesh(Card);
+		Stroke->SetMaterial(0,StrokeLook=UMaterialInstanceDynamic::Create(Look,C));
+		Stroke->SetCastShadow(false);
+		Stroke->bVisibleInRayTracing=false;
+		Stroke->RegisterComponent();
+		Stroke->SetVisibility(false);
+	}
 	Skies=LoadObject<UMaterialParameterCollection>(nullptr,TEXT("/Game/Genesis/MPC_Weather.MPC_Weather"));
 }
 void UGenesisSession::Anim(float Dt)
@@ -511,7 +552,12 @@ void UGenesisSession::WeatherTick(float Dt)
 	const float Snows=FMath::SmoothStep(.15f,.85f,Icy);
 	Wet=FMath::SmoothStep(.45f,1.f,Cloud)*(1-Snows);
 	for(const auto& Brook:AWWStream::All(C))if(Brook.IsValid())Brook->Rain(Wet);
-	if(auto* Shores=AWWIsland::Of(C))Shores->Rough=FMath::FInterpTo(Shores->Rough,FMath::Max(.75f*Windy,.3f+.4f*Wet),Dt,.05f); // the sea rises with the weather, and is slow to lie down again
+	if(auto* Shores=AWWIsland::Of(C))
+	{
+		Shores->Rain=Wet;
+		if(const auto* Sky=C->GetWorld()->GetGameState<AWWGameState>())Shores->Sun=Sky->Sunny();
+		Shores->Rough=FMath::FInterpTo(Shores->Rough,FMath::Max(.75f*Windy,.3f+.4f*Wet),Dt,.05f); // the sea rises with the weather, and is slow to lie down again
+	}
 	if(const int32 Now=Covered?1:0;Indoors!=Now){Indoors=Now;WWRoom(C,Covered);} // under a roof every sound has walls round it
 	Gust=FMath::Lerp(1.f,2.4f,Windy)*(.75f+.23f*FMath::Sin(.68f*S->Time));
 	const float Blow=Gust*Here(1.7f,.5f,.6f,1);
@@ -559,12 +605,29 @@ void UGenesisSession::WeatherTick(float Dt)
 		Bolt=FMath::FRandRange(9.f,32.f)*(Weather==2||(Spell()/5)%2==1?1.f:2.6f);BoltAge=0;
 		const float Off=FMath::Lerp(500.f,6000.f,FMath::Pow(FMath::FRand(),.8f)); // metres
 		BoltNear=FMath::GetMappedRangeValueClamped(FVector2f(500,6000),FVector2f(1,.16f),Off);
-		Rolls.Add({Off/343,FRotator(0,FMath::FRandRange(0.f,360.f),0).Vector()*Off});
+		const float Side=FMath::FRand()<.6f?C->GetControlRotation().Yaw+FMath::FRandRange(-38.f,38.f):FMath::FRandRange(0.f,360.f); // most of them where they can be seen
+		const FVector Out=FRotator(0,Side,0).Vector();
+		Rolls.Add({Off/343,Out*Off});
+		if(Stroke) // the stroke itself: eleven hundred metres from the cloud to the ground, unless it stays up in the cloud
+		{
+			const float Stands=FMath::Min(Off,1800.f)*100,Tall=1100.f*Stands/(Off*100);
+			const FVector Eye=C->Camera->GetComponentLocation();
+			Stroke->SetWorldTransform(FTransform(FRotator(0,Side+90,0),FVector(Eye.X+Out.X*Stands,Eye.Y+Out.Y*Stands,FMath::Min(Eye.Z-.02f*Stands,double(Eye.Z)-400)),FVector(Tall)));
+			StrokeLook->SetScalarParameterValue("Seed",FMath::FRandRange(0.f,40.f));
+			bStroke=FMath::FRand()<.75f;
+		}
 	}
 	if(BoltAge<.7f)
 	{
 		BoltAge+=Dt;
-		if(auto* Sky=C->GetWorld()->GetGameState<AWWGameState>())Sky->Flash(BoltAge>=.7f?0.f:BoltNear*(BoltAge<.07f?1.f:BoltAge<.13f?.2f:.75f*FMath::Exp(-8*(BoltAge-.13f))));
+		const float Now=BoltAge>=.7f?0.f:BoltAge<.07f?1.f:BoltAge<.13f?.2f:.75f*FMath::Exp(-8*(BoltAge-.13f));
+		if(auto* Sky=C->GetWorld()->GetGameState<AWWGameState>())Sky->Flash(BoltNear*Now);
+		if(Stroke)
+		{
+			const bool Lit=bStroke&&Now>.12f&&!Below1;
+			if(Stroke->IsVisible()!=Lit)Stroke->SetVisibility(Lit);
+			if(Lit)StrokeLook->SetScalarParameterValue("Bright",30*Now);
+		}
 	}
 	for(int32 I=Rolls.Num()-1;I>=0;I--)if((Rolls[I].Key-=Dt)<=0)
 	{
@@ -574,9 +637,23 @@ void UGenesisSession::WeatherTick(float Dt)
 		if(!From.IsEmpty())WWSay(C,From[FMath::RandHelper(From.Num())],C->GetActorLocation()+Rolls[I].Value.GetSafeNormal()*7000+FVector(0,0,5000),EWWReach::Tree,(Covered?.6f:1.f)*FMath::GetMappedRangeValueClamped(FVector2f(500,6000),FVector2f(1.9f,.7f),Off),FMath::FRandRange(.88f,1.04f));
 		Rolls.RemoveAt(I);
 	}
+	Roofed=FMath::FInterpTo(Roofed,Covered?1.f:0.f,Dt,3);
+	for(int32 I=0;I<2;I++)if(auto* Over=SoakOver[I].Get())
+	{
+		const bool On=Damp>.02f&&!Below1&&Map!=1;
+		if(Over->IsVisible()!=On)
+		{
+			Over->SetVisibility(On);
+			if(On)C->ForEachComponent<UPrimitiveComponent>(false,[](UPrimitiveComponent* Own){Own->SetReceivesDecals(false);}); // the player's own hands have a wetness of their own (Soaked)
+		}
+		if(!On)continue;
+		Soaks[I]->SetScalarParameterValue("Wet",Damp);
+		Soaks[I]->SetScalarParameterValue("Roof",Roofed);
+		if(I)Soaks[I]->SetScalarParameterValue("Rain",Wet);
+	}
 	const bool Show=Falls>.04f;
 	if(Veil->IsVisible()!=(Show&&VeilLook))Veil->SetVisibility(Show&&VeilLook);
-	if(Rings->IsVisible()!=(Wet>.2f))Rings->SetVisibility(Wet>.2f);
+	if(Rings->IsVisible()!=(Wet>.2f)){Rings->SetVisibility(Wet>.2f);Crowns->SetVisibility(Wet>.2f);}
 	if(!Show)return;
 	const FVector Going=C->GetVelocity();
 	if(VeilLook)
@@ -590,7 +667,8 @@ void UGenesisSession::WeatherTick(float Dt)
 		VeilLook->SetVectorParameterValue("Lean",FLinearColor((Going.X-Gust*135)/Fall,(Going.Y-Angle*80)/Fall,0));
 	}
 	if(Wet<=.2f)return;
-	int32 Looks=7; // of the ground, in one frame
+	int32 Looks=12; // of the ground, in one frame
+	const FVector Eye=C->Camera->GetComponentLocation();
 	for(int32 I=0;I<RingAge.Num();I++)
 	{
 		RingAge[I]+=Dt/.3f;
@@ -598,11 +676,18 @@ void UGenesisSession::WeatherTick(float Dt)
 		{
 			const FVector P=C->GetActorLocation()+FRotator(0,C->GetControlRotation().Yaw+Random.FRandRange(-75.f,75.f),0).Vector()*(70+750*FMath::Square(Random.FRand()));
 			FHitResult Hit;FCollisionQueryParams Q(NAME_None,true,C);
-			const bool Open=!Covered&&C->GetWorld()->LineTraceSingleByChannel(Hit,P+FVector(0,0,420),P-FVector(0,0,350),ECC_Visibility,Q)&&Hit.ImpactNormal.Z>.6f;
-			Rings->UpdateInstanceTransform(I,FTransform(FRotationMatrix::MakeFromZ(Hit.ImpactNormal).ToQuat(),Hit.ImpactPoint+FVector(0,0,.6),FVector(Open?Random.FRandRange(.05f,.09f)*Wet:0)),true,false,true);
+			const bool Open=!Covered&&C->GetWorld()->LineTraceSingleByChannel(Hit,P+FVector(0,0,420),P-FVector(0,0,350),ECC_Visibility,Q)&&Hit.ImpactNormal.Z>.3f;
+			FVector At=Hit.ImpactPoint;
+			const double Level=Open?AWWIsland::Over(C,At):AWWIsland::Nowhere; // on water its own skin draws the ring
+			const bool Afloat1=Level>At.Z+1;
+			if(Afloat1)At.Z=Level;
+			Rings->UpdateInstanceTransform(I,FTransform(FRotationMatrix::MakeFromZ(Hit.ImpactNormal).ToQuat(),At+FVector(0,0,.6),FVector(Open&&!Afloat1&&Hit.ImpactNormal.Z>.6f?Random.FRandRange(.05f,.09f)*Wet:0)),true,false,true);
+			Crowns->UpdateInstanceTransform(I,FTransform(FRotator(0,(Eye-At).Rotation().Yaw+90,0),At,FVector(Open?Random.FRandRange(.05f,.12f)*Wet:0)),true,false,true);
 			RingAge[I]=0;
 		}
 		Rings->SetCustomDataValue(I,0,FMath::Min(RingAge[I],1.f),false);
+		Crowns->SetCustomDataValue(I,0,FMath::Min(RingAge[I],1.f),false);
 	}
 	Rings->MarkRenderStateDirty();
+	Crowns->MarkRenderStateDirty();
 }

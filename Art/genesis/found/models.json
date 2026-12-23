@@ -185,5 +185,10 @@
  "SeaRock2": {"place": "coast, sea", "bump": "mesh", "axe": false, "note": "whole from all sides and above; zero level 3.2 m over the foot; the scan surface is that of SeaCliff1", "triangles": 126695},
  "SeaStack": {"place": "in the water before the coast", "bump": "mesh", "axe": false, "note": "whole; zero level 4.5 m over the foot is the water line, where the sea has eaten it thinner; the scan surface is that of SeaCliff2", "triangles": 140142},
  "MountainRock1": {"place": "Mountain, DryLand, Heath", "bump": "mesh", "axe": false, "note": "whole from all sides and above; zero level 4.2 m over the foot", "triangles": 156476},
- "MountainRock2": {"place": "Mountain, DryLand, Heath", "bump": "mesh", "axe": false, "note": "whole from all sides and above; zero level 3.1 m over the foot", "triangles": 97383}
+ "MountainRock2": {"place": "Mountain, DryLand, Heath", "bump": "mesh", "axe": false, "note": "whole from all sides and above; zero level 3.1 m over the foot", "triangles": 97383},
+ "StreamBank1": {"place": "stream, outside of a bend", "bump": "mesh", "axe": false, "note": "6 m; zero level is the water, turf 75 cm above it; +X looks to the middle of the stream, long along Y; its ends and its back run into the land; two sided grass, its own normals", "triangles": 90588},
+ "StreamBank2": {"place": "stream, outside of a bend", "bump": "mesh", "axe": false, "note": "4.3 m; zero level is the water, turf 75 cm above it; +X looks to the middle of the stream, long along Y; its ends and its back run into the land; two sided grass, its own normals", "triangles": 74383},
+ "GravelSpit": {"place": "stream, inside of a bend", "bump": "mesh", "axe": false, "note": "5.6 m; zero level is the water, 17 cm high; its edge runs under", "triangles": 72184},
+ "WetStones1": {"place": "in and beside the stream", "bump": "mesh", "axe": false, "note": "zero level is the water: up to 6 cm they are dark and wet", "triangles": 174347},
+ "WetStones2": {"place": "in and beside the stream", "bump": "mesh", "axe": false, "note": "zero level is the water: up to 6 cm they are dark and wet", "triangles": 134593}
 }

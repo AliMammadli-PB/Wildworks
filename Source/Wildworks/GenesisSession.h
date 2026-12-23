@@ -197,7 +197,7 @@ public:
 	TArray<FGXFlight> Flights; // taken, and on its way into the hand
 	void HangUp(FGXPickup& I,int32 Key);
 	void HangTick(const AActor* Shaken=nullptr);
-	bool Frozen() const {return Intro>0||Title>0||Sleep>0||bFilm||bPhoto||bTracks||bReturn||DarkFor>0||!Alive();}
+	bool Frozen() const {return Intro>0||Title>0||Sleep>0||bFilm||bPhoto||bTracks||bShore||bReturn||DarkFor>0||!Alive();}
 	// GenesisFilm.cpp: the films, and lying where the opening one leaves the player
 	UPROPERTY() TObjectPtr<class UMediaPlayer> FilmPlayer;
 	UPROPERTY() TObjectPtr<class UMediaTexture> FilmPicture;
@@ -580,7 +580,8 @@ public:
 	void SelfTest();
 	UPROPERTY() TObjectPtr<UAudioComponent> SelfVoice;
 	int32 SelfLine=-1,SelfNow=9,SelfEra=-1,SelfPart=-1,Missed=0; // SelfNow: the rank of what he said last
-	double SelfEnd=-1000,SelfBlow=-1000;
+	double SelfEnd=-1000,SelfBlow=-1000,SelfQuiet=-1000; // SelfQuiet: until then no lesson and no chatter, a scene of the story has just been told
+	bool bGrave=false; // what is on the air is such a scene
 	TMap<FName,double> SelfAt;
 	TMap<FName,TPair<int32,double>> SelfErr; // how often in a row, and when last
 	TMap<FName,int32> SelfFault;             // how much stood when he said it
@@ -721,6 +722,8 @@ public:
 	bool EndKnock();
 	void Answer(bool bVoice);
 	bool TrackKey(int32 Key);
+	bool ShoreKey(int32 Key);
+	void Depart(bool bLeave);
 	void DrawEnd(AWWHUD& H,float W,float K);
 	void TowerTick(float Dt);
 	static void Stillness(bool bOn);
@@ -803,8 +806,9 @@ public:
 	UPROPERTY() TArray<TObjectPtr<class UMaterialInstanceDynamic>> BoardGlass; // the main line, the reserve, the six
 	UPROPERTY() TArray<TObjectPtr<class UPointLightComponent>> BoardShine;
 	TArray<TWeakObjectPtr<AActor>> LayerBanks;
-	int32 BoardWas=-1,Trial=0,Sure=0,DarkDo=0; // Trial: 1 the tape plays, 2 it waits before the order, 3 the line is cut. Sure: the choice pressed once. DarkDo: what happens when the screen is dark
+	int32 BoardWas=-1,Trial=0,Sure=0,DarkDo=0; // Trial: 1 the tape plays, 2 it waits before the order, 3 the line is cut. Sure: which way is picked on the shore, 0 with them, 1 here, 2 not yet. DarkDo: what happens when the screen is dark
 	float TrialFor=0,SureFor=0,DarkFor=0,ClearFor=0,Tear=0,LayerWas=-1,LastTalk=0,TowerOpen=0,SwitchAt=0,ArmAt=0,SwitchShown=-1,ArmShown=-1; // ClearFor: seconds the weather stays as it was in the film
+	bool bShore=false,bSure=false; // the choice on the shore is open; it is being asked for once more
 	bool bTracks=false,bReturn=false; // the two tracks lie before the player; an ending is over and the island waits
 	float TrackOff=0,TrackFor=0,TrackBeat=0;
 	void SeaTest();
@@ -891,7 +895,6 @@ public:
 	void DrawCoop(AWWHUD& H,float W,float K);
 	void Picked(FName What,int32 Way);
 	FString PickSays(FName What,int32 Way) const;
-	void Part(bool bLeave);
 	void CoopTest();
 	void CoopPlay(float Dt);
 	TWeakObjectPtr<AActor> Mate; // the friend, as they are seen here (GenesisArms.cpp)

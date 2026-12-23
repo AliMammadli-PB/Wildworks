@@ -165,7 +165,7 @@ void UGenesisSession::RestTick(float Dt)
 		UE_LOG(LogTemp,Display,TEXT("GENESIS REST: down on his heels after %.0f s"),AfkFor);
 	}
 	const auto* Set=UWWUserSettings::Get();
-	if (AfkFor<28||(YawnIn-=Dt*Fast)>0||Set->SelfTalk<=0||Set->SelfVolume<=0||Hushed()||Now1<SelfEnd+1.5) return;
+	if (AfkFor<28||(YawnIn-=Dt*Fast)>0||Set->SelfTalk<=0||Set->SelfVolume<=0||Hushed()||Now1<SelfEnd+1.5||Now1<SelfQuiet) return;
 	YawnIn=FMath::FRandRange(38.f,75.f);
 	bYawned=!bYawned||Night(); // at night he only yawns
 	const auto Of=bYawned?WWLoadSounds(TEXT("yawn"),4):WWLoadSounds(TEXT("hum"),4);

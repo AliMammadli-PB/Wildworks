@@ -575,7 +575,8 @@ void UGenesisSession::Awaken(bool bNow)
 		Beam->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 		Beam->SetCastShadow(false);
 		Beam->SetupAttachment(Root);
-		Beam->SetRelativeLocation(FVector(0,0,20500));
+		const bool bTall=Root->GetStaticMesh()&&Root->GetStaticMesh()->GetBoundingBox().Max.Z>1000; // the hut with the lattice mast on a corner of its roof (Art/blender/items.py); the old one had it in the middle
+		Beam->SetRelativeLocation(bTall?FVector(-80,-60,21740):FVector(0,0,20500));
 		Beam->SetRelativeScale3D(FVector(.16,.16,400)); // from the mast 400 m up
 		Beam->RegisterComponent();
 		if(auto* Glow=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Genesis/M_Preview.M_Preview")))

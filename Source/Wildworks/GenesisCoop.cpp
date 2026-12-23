@@ -237,7 +237,7 @@ bool UGenesisSession::MateDrives(FVector Seat) const
 void UGenesisSession::Picked(FName What,int32 Way)
 {
 	if (What=="Core") Choose(Way);
-	else if (What=="Boat") Part(!Way);
+	else if (What=="Boat") {bShore=bSure=false;Depart(!Way);}
 	else TakeGift(Way);
 }
 FString UGenesisSession::PickSays(FName What,int32 Way) const

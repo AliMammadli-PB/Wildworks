@@ -100,7 +100,7 @@ bool UGenesisSession::Self(FName On)
 		if (SelfWait.Num()>3) SelfWait.RemoveAt(0);
 		return false;
 	}
-	if (Rank==3&&(Much<2||!SelfWait.IsEmpty())) return false; // what he has to teach goes before chatter
+	if (Rank==3&&(Much<2||!SelfWait.IsEmpty()||Now<SelfQuiet)) return false; // what he has to teach goes before chatter
 	const bool bBusy=Now<SelfEnd;
 	if (Rank>0&&(Hushed()||(bBusy&&(Rank>=SelfNow||SelfNow==0)))) return false;
 	if (Rank==0&&(Title>0||bFilm)) return false;
@@ -164,6 +164,7 @@ void UGenesisSession::SelfTick(float Dt)
 {
 	if (!bPlaced||!S||SelfLines().IsEmpty()||Title>0||(NoSave&&!bSelfTest)) return;
 	const double Now=C->GetWorld()->GetTimeSeconds();
+	if (Voice>0&&bGrave) SelfQuiet=FMath::Max(SelfQuiet,Now+60);
 	if (Hushed()&&Now<SelfEnd&&SelfNow>0) SelfBreak(.3f); // the radio, a note: he listens
 	const FVector Me=C->GetActorLocation();
 	const FRotator Eyes=C->GetControlRotation();
@@ -173,7 +174,7 @@ void UGenesisSession::SelfTick(float Dt)
 	SelfLook=.5f;
 	const auto* Want=NextGoal();
 	const FString ThisGoal=Want&&!bEndless?TEXT("goal.")+Want->Item.ToString():FString();
-	if (!SelfWait.IsEmpty()&&!Hushed()&&!IsModal()&&!Planning()&&Now-SelfEnd>(SelfNow==2?2.5:1.))
+	if (!SelfWait.IsEmpty()&&Now>SelfQuiet&&!Hushed()&&!IsModal()&&!Planning()&&Now-SelfEnd>(SelfNow==2?2.5:1.))
 	{
 		const FName Next=SelfWait[0];SelfWait.RemoveAt(0);
 		const FString Told=Next.ToString();

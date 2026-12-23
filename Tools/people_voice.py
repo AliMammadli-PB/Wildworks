@@ -8,10 +8,10 @@ from pathlib import Path
 import numpy as np, onnxruntime as ort
 
 RATE = 24000
-# Who speaks with which voice, and how fast. The Turkish model has one man and one woman.
+# Who speaks with which voice, how fast, and how much higher than the voice is. The Turkish model has one man and one woman.
 CAST = {
     'AZ': {'Ilkin': ('am_elchin', .92), 'Rauf': ('am_tural', 1.02), 'Sevda': ('af_nigar', .92), 'Nigar': ('af_aynur', 1.)},
-    'TR': {'Ilkin': ('emre', .92), 'Rauf': ('emre', 1.08), 'Sevda': ('elif', 1.02), 'Nigar': ('elif', 1.08)},
+    'TR': {'Ilkin': ('emre', .92), 'Rauf': ('emre', 1.08, 1.08), 'Sevda': ('elif', 1.02), 'Nigar': ('elif', 1.08)},
 }
 
 
@@ -30,10 +30,12 @@ class People:
         return self.have[lang]
 
     def speak(self, lang, who, text, pace=1.):
-        sounds, ids, net, voices = self.model(lang); voice, speed = CAST[lang][who]
+        sounds, ids, net, voices = self.model(lang); voice, speed, up = (*CAST[lang][who], 1.)[:3]
         style = np.fromfile(voices / f'{voice}.bin', np.float32).reshape(-1, 1, 256); out = []
         for ipa in sounds(text):
             n = [ids[p] for p in ipa if p in ids]
-            out.append(net.run(None, {'input_ids': np.array([[0, *n, 0]], np.int64), 'style': style[min(len(n), len(style)) - 1], 'speed': np.array([speed * pace], np.float32)})[0].ravel())
-        a = np.concatenate(out).astype(float); loud = np.flatnonzero(np.abs(a) > .02 * np.abs(a).max())
+            out.append(net.run(None, {'input_ids': np.array([[0, *n, 0]], np.int64), 'style': style[min(len(n), len(style)) - 1], 'speed': np.array([speed * pace / up], np.float32)})[0].ravel())
+        a = np.concatenate(out).astype(float)
+        if up != 1: a = np.interp(np.arange(0, len(a) - 1, up), np.arange(len(a)), a)   # played faster: higher, from a smaller throat
+        loud = np.flatnonzero(np.abs(a) > .02 * np.abs(a).max())
         return a[max(0, loud[0] - 240):loud[-1] + 720]   # the first consonant and the last breath are quieter than that

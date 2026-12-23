@@ -148,7 +148,7 @@ void UGenesisSession::RoadUse(int32 What)
 		const auto& U=S->Units[Stop];
 		FVector On;FRotator Lean;
 		const FVector At=U.Pos+FRotator(0,U.Yaw,0).Vector()*GXDock;
-		if (!Rest(nullptr,At,U.Yaw,On,Lean)||FMath::Abs(Lean.Pitch)>25||FMath::Abs(Lean.Roll)>25) {Feedback(GX("Dayanacağın önü maşın üçün hamar deyil","The ground in front of the stop is too steep for it","Durağın önü araç için düz değil"));return;}
+		if (!Rest(nullptr,At,U.Yaw,On,Lean)||FMath::Abs(Lean.Pitch)>25||FMath::Abs(Lean.Roll)>25) {Feedback(GX("Dayanacağın önü yük maşını üçün çox dikdir","The ground in front of the stop is too steep for it","Durağın önü kamyon için fazla dik"));return;}
 		C->Inventory->Add("Truck",-1);
 		auto& T=S->Trucks.AddDefaulted_GetRef();
 		T.Pos=On;T.Yaw=U.Yaw;
@@ -188,7 +188,7 @@ void UGenesisSession::GetOut()
 		if (T.Knows&&FVector::Dist2D(T.Pos,FVector(T.Spot(T.Travel)))<1500)
 		{
 			T.Runs=true;
-			Feedback(GX("Maşın yolu özü gedir","The truck goes on by itself","Kamyon yola kendisi devam ediyor"));
+			Feedback(GX("Yük maşını yolu özü gedir","The truck goes on by itself","Kamyon yola kendisi devam ediyor"));
 		}
 		Driving=-1;
 		C->SetActorLocation(P+FVector(0,0,Half+6),false,nullptr,ETeleportType::TeleportPhysics);

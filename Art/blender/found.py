@@ -279,15 +279,16 @@ def f(): crag('namaqualand_boulder_03', iron, 'IronOre', (.8, .72, 1.02))
 def f(): crag('namaqualand_boulder_04', copper, 'CopperOre', 1.)
 @piece('OutcropCoal')
 def f(): crag('boulder_01', coal, 'Coal', (1.2, 1.2, 1.15), 2.)
-@piece('OutcropClay')
-def f(): # a low bank where clay has been dug: a slumped mound with a cut face and clods at its foot
-    off = Vector((3, 7, 1))
+def dug(how, name, normal, clods=1., off=(3, 7, 1), high=74): # a low bank that has been dug: a slumped mound with a cut face and clods at its foot
+    off = Vector(off)
     def bank(d):
-        a = math.atan2(d.y, d.x); r = 105 + 16 * noise.noise(Vector((cos(a), sin(a), 0)) * 1.6 + off); z = max(d.z, -.12); p = Vector((d.x * r, d.y * r * .85, z * 74 * (1 - .15 * abs(d.x)))); p += d * (7 * noise.noise(d * 3.2 + off) + 2.2 * noise.noise(d * 9 + off))
+        a = math.atan2(d.y, d.x); r = 105 + 16 * noise.noise(Vector((cos(a), sin(a), 0)) * 1.6 + off); z = max(d.z, -.12); p = Vector((d.x * r, d.y * r * .85, z * high * (1 - .15 * abs(d.x)))); p += d * (7 * noise.noise(d * 3.2 + off) + 2.2 * noise.noise(d * 9 + off))
         if p.x > 34: k = p.x - 34; p.x = 34 + k * .22 + 1.6 * sin(p.y * .45 + 2 * noise.noise(p * .05)) * min(1, k / 9) + max(0, 26 - p.z) * .35   # the face the spade left, with the marks of its blade
         return p
-    o = lump(bank, None, (110, 60)); more = [spit((74 + rnd(-8, 20), y, 7), (rnd(22, 30), rnd(17, 24), rnd(13, 17)), (rnd(-.2, .2), rnd(-.2, .2), rnd(0, 3)), 1.) for y in (-52, -14, 26, 58)]
-    paint([o] + more, wet, 'OutcropClay', 2048, own=False, normal=picture(SRC / 'clay_plaster/clay_plaster_nor_gl.jpg', data=True), big=4.5)
+    o = lump(bank, None, (110, 60)); more = [spit((74 + rnd(-8, 20), y, 7), (rnd(22, 30), rnd(17, 24), rnd(13, 17)), (rnd(-.2, .2), rnd(-.2, .2), rnd(0, 3)), 1.) for y in (-52, -14, 26, 58)] if clods else []
+    return paint([o] + more, how, name, 2048, own=False, normal=picture(SRC / normal, data=True), big=4.5)
+@piece('OutcropClay')
+def f(): dug(wet, 'OutcropClay', 'clay_plaster/clay_plaster_nor_gl.jpg')
 
 # ---- the foot of a tree: roots that leave the trunk, fork and go into the ground. For a trunk of 13 cm radius: scale by the tree's own
 def roots(n, seed):
@@ -409,19 +410,22 @@ def finish(name):
     bpy.ops.object.select_all(action='DESELECT'); o.select_set(True)
     bpy.ops.export_scene.gltf(filepath=str(OUT / f'GX_{name}.glb'), export_format='GLB', use_selection=True, export_apply=True, export_yup=True, export_image_format='AUTO' if any('LeafSet' in m.name for m in order) else 'JPEG', export_jpeg_quality=90)
     o.hide_render = True; o.hide_set(True); finished.append(o)
-for name, make in pieces.items():
-    if only and name not in only: continue
-    random.seed(sum(map(ord, name))); noise.seed_set(5); make(); finish(name)
+def run(plain=('Outcrop', 'Roots')):
+    """Makes the pieces asked for. plain: those that need no picture for the interface"""
+    for name, make in pieces.items():
+        if only and name not in only: continue
+        random.seed(sum(map(ord, name))); noise.seed_set(5); make(); finish(name)
 
-# ---- a picture of each thing for the interface, on nothing, seen as the others are (kit.icons)
-sc.render.film_transparent = True; sc.render.resolution_x = sc.render.resolution_y = 256; sc.cycles.samples = 64; sc.view_settings.view_transform = 'Standard'
-w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; w.node_tree.nodes['Background'].inputs[0].default_value = (.75, .85, 1, 1); w.node_tree.nodes['Background'].inputs[1].default_value = .9
-sun = bpy.data.objects.new('sun', bpy.data.lights.new('sun', 'SUN')); sun.data.energy = 4.5; sun.data.angle = .15; sun.rotation_euler = (.75, .15, .6); sc.collection.objects.link(sun)
-cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam')); sc.collection.objects.link(cam); sc.camera = cam; cam.data.lens = 70
-for o in bpy.data.objects:
-    if o.type == 'MESH': o.hide_render = True
-for o in finished:
-    if o.name[3:].startswith(('Outcrop', 'Roots')): continue
-    o.hide_render = False; b = [Vector(c) for c in o.bound_box]; lo, hi = (Vector([f(p[i] for p in b) for i in range(3)]) for f in (min, max)); way = Vector((.75, -1, .62)).normalized()
-    cam.data.clip_start = .01; cam.location = (lo + hi) / 2 + way * 3.7 * (hi - lo).length / 2; cam.rotation_euler = way.to_track_quat('Z', 'Y').to_euler()
-    sc.render.filepath = str(OUT / f'Icon_{o.name[3:]}.png'); bpy.ops.render.render(write_still=True); o.hide_render = True
+    # ---- a picture of each thing for the interface, on nothing, seen as the others are (kit.icons)
+    sc.render.film_transparent = True; sc.render.resolution_x = sc.render.resolution_y = 256; sc.cycles.samples = 64; sc.view_settings.view_transform = 'Standard'
+    w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; w.node_tree.nodes['Background'].inputs[0].default_value = (.75, .85, 1, 1); w.node_tree.nodes['Background'].inputs[1].default_value = .9
+    sun = bpy.data.objects.new('sun', bpy.data.lights.new('sun', 'SUN')); sun.data.energy = 4.5; sun.data.angle = .15; sun.rotation_euler = (.75, .15, .6); sc.collection.objects.link(sun)
+    cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam')); sc.collection.objects.link(cam); sc.camera = cam; cam.data.lens = 70
+    for o in bpy.data.objects:
+        if o.type == 'MESH': o.hide_render = True
+    for o in finished:
+        if o.name[3:].startswith(plain): continue
+        o.hide_render = False; b = [Vector(c) for c in o.bound_box]; lo, hi = (Vector([f(p[i] for p in b) for i in range(3)]) for f in (min, max)); way = Vector((.75, -1, .62)).normalized()
+        cam.data.clip_start = .01; cam.location = (lo + hi) / 2 + way * 3.7 * (hi - lo).length / 2; cam.rotation_euler = way.to_track_quat('Z', 'Y').to_euler()
+        sc.render.filepath = str(OUT / f'Icon_{o.name[3:]}.png'); bpy.ops.render.render(write_still=True); o.hide_render = True
+if __name__ == '__main__': run()

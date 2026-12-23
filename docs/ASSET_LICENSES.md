@@ -3,6 +3,17 @@
 Checked on fab.com on 2026-12-20. Fab's listing field "Allows usage with AI" was read for every Fab pack this project
 touches or was asked to touch. This file states facts found; it is not legal advice. Open decisions are at the end.
 
+## Pines, saplings and small things of the island
+- `GX_Pine*`, `GX_FirYoung*` (`Art/blender/trees.py`): Poly Haven `pine_tree_01`, `pine_sapling_medium`, `fir_sapling_medium` (CC0), thinned, their needles made anew.
+- `GX_StoneGroup*`, `GX_Shell`, `GX_DryLeaf*`, `GX_DryBranch`: Poly Haven `namaqualand_stones_01`, `lambis_shell`, `dry_quiver_leaf`, `dead_quiver_branch_02` (CC0). `GX_MeadowTuft*`, `GX_Tussock*`, `GX_Reeds*`: our own (`Art/blender/nature.py`).
+
+## Opening film (Art/film)
+- Plane, canopies (in the air and fallen), pack, receiver, goose, feathers, the three figures: our own, `Art/blender/film.py`. No real maker's name or registration.
+- Under the figures' clothes: MakeHuman's base mesh, default skeleton and weights (`Art/makehuman`), released as CC0 by the MakeHuman team / Data Collection AB; each file says so. Not the supplied main character.
+- `Wood.blend` (`Art/blender/wood.py`): Poly Haven `fir_sapling`, `dry_branches_medium_01`, `bark_debris_01`, `pine_roots`, `forest_ground_06`, `forest_leaves_02`, our moss and sorrel clumps (all CC0).
+- Surfaces: Poly Haven `brown_leather`, `rough_linen`, `rusty_metal_04`, `rusty_metal_05` and ambientCG `Leather026` (all CC0); the rest is made by the script. Letters on the pack's card and the dials: DejaVu Sans (free font licence, only the drawn picture is included).
+- `Art/genesis/found/GX_Plane*.glb` (the wreck in the dry pan): the same plane, bent and aged by `Art/blender/wreck.py`; the same sources.
+
 ## Fab packs marked "Allows usage with AI: No"
 
 | Pack | Publisher | In the project? | How it is used |
@@ -106,9 +117,13 @@ touches or was asked to touch. This file states facts found; it is not legal adv
 - They replace the Epic Electric Dreams skins the machines wore before.
 
 ## Models from scans and photographed surfaces (2026-12-23)
-`Art/genesis/found/GX_*.glb`, put together by `Art/blender/found.py` from what `Tools/fetch_polyhaven.py` and `Tools/fetch_ambientcg.py` download. Everything they use is CC0 (https://polyhaven.com/license, https://docs.ambientcg.com/license); the shapes that are not scans are our own.
+`Art/genesis/found/GX_*.glb`, put together by `Art/blender/found.py` and `Art/blender/island.py` from what `Tools/fetch_polyhaven.py` and `Tools/fetch_ambientcg.py` download. Everything they use is CC0 (https://polyhaven.com/license, https://docs.ambientcg.com/license); the shapes that are not scans are our own.
 - Poly Haven models: cross_pein_hammer, wooden_table_02, bench_vice_01, wooden_crate_02, cement_bag, wooden_bucket_01, barrel_03, metal_jerrycan_green, compost_bag_02, classic_laptop, dry_branches_medium_01, namaqualand_rocks_01, namaqualand_boulder_03, namaqualand_boulder_04, boulder_01, and the bark of fir_tree_01.
 - Poly Haven surfaces: clay_plaster, bark_brown_02, weathered_brown_planks. ambientCG surfaces: LeafSet001, Rope001, ThatchedRoof001A, TreeEnd001, Clay005.
+- The wreck and what lies on the beach (`island.py`): Poly Haven models lifebuoy, life_jacket, plastic_container, barrel_03, wooden_crate_02, dead_tree_trunk, dead_quiver_trunk, dry_branches_medium_01; surfaces rusty_metal_04, rusty_metal_05, weathered_planks; Rope001. The ship and the containers are our own; the name on the hull is drawn with DejaVu Sans Bold.
+- The beds of the far biomes (`island.py`): Poly Haven models namaqualand_boulder_02, _04, _05, namaqualand_rocks_01; surfaces sand_01, mud_cracked_dry_03, brown_mud_03, clay_plaster; the crystals are our own.
+- Rock, coast, fen and wood floor (`Art/blender/nature.py`): Poly Haven models coastal_cliff_01, _02, _04, namaqualand_cliff_02, coast_rocks_03, _05, coast_land_rocks_02, _03, sand_rocks_small_01, pine_roots, root_cluster_02, bark_debris_01, fern_02, moss_01, shrub_sorrel_01, weed_plant_02, dry_branches_medium_01; LeafSet001. Reeds, tussock and dead trees are our own.
+- The island's ground (`Art/island/surfaces`, made by `Tools/ground_surfaces.py`): 19 surfaces from Poly Haven and Ground037 from ambientCG, named as there; all CC0.
 - `GX_Hammer` can take the place of the CC BY hammer in `Art/genesis/mining`; its credit has to stay for as long as that one is in the game.
 
 ## The player's character (2026-12-22): "Survival Character FREE" by Arberry — no AI use, no redistribution
@@ -211,3 +226,21 @@ touches or was asked to touch. This file states facts found; it is not legal adv
 ## Web page (Tools/site)
 - `img/hero-*`, `img/og-*` and the nine era pictures: rendered from our own machine models (`Art/blender/factory.py`), with trees, grass and ground made by script. No Electric Dreams/Megascans, no character, not game screenshots.
 - `fonts/roboto-*.woff2`: Roboto (SIL Open Font License 1.1, `fonts/OFL.txt`), from `@fontsource-variable/roboto` 5.3.1.
+
+## The house and the power line (Art/blender/house.py, Art/blender/power.py)
+Our own shapes. Their surfaces are CC0 photographs of Poly Haven: weathered_brown_planks, brown_planks_03, castle_wall_slates, rusty_metal_04, rusty_metal_05 (https://polyhaven.com/license).
+
+## The places on the island and the boats (Art/blender/places.py)
+Our own shapes. Surfaces, all CC0: Poly Haven castle_wall_slates, weathered_brown_planks, brown_planks_03, bark_brown_02, concrete_floor_02, brown_mud_03, rusty_metal_04, rusty_metal_05; ambientCG Rope001, TreeEnd001, ThatchedRoof001A. Scans inside them, CC0 of Poly Haven: wooden_crate_02, barrel_03, boulder_01, namaqualand_boulder_03, _04, _05, namaqualand_rocks_01.
+
+## Hide, coat, paper (Art/blender/things.py)
+Our own shapes; fur and paper are drawn by the script. CC0 surfaces of Poly Haven: brown_leather, rough_linen; ambientCG Rope001. The stone on the note: namaqualand_boulder_04 (Poly Haven, CC0).
+
+## The machines (Art/blender/factory.py, Art/blender/machines.py)
+Our own shapes. Surfaces, all CC0: Poly Haven rusty_metal_04, rusty_metal_05, concrete_floor_02, rough_linen, weathered_brown_planks and the others named above; ambientCG Rope001. The receiver for the hand is the one of our own film (Art/film/Receiver.blend).
+
+## Stag and doe (Art/blender/animals.py)
+The CC0 animals of Cestmir Dammer (kelgar.org, OpenGameArt; Art/oga/deer1, Art/oga/doe): their bodies, bones, clips and pictures. The coat, its hair and the colours are made by our script.
+
+## Wolf and boar (Art/blender/beasts.py)
+All our own: bodies, skeletons, clips, coats and hair are made by the script. No outside model, scan or picture is in them.

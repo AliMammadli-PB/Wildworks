@@ -4,7 +4,8 @@ import io, os, sys, urllib.request, zipfile
 
 ROOT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "Art", "polyhaven")
 UA = {"User-Agent": "gamedev-asset-fetch/1.0"}
-SURFACES = {"LeafSet001": "1K-JPG", "Rope001": "1K-JPG", "ThatchedRoof001A": "1K-JPG", "TreeEnd001": "1K-JPG", "Clay005": "1K-JPG"}
+SURFACES = {"LeafSet001": "1K-JPG", "Rope001": "1K-JPG", "ThatchedRoof001A": "1K-JPG", "TreeEnd001": "1K-JPG", "Clay005": "1K-JPG",
+            "Leather026": "1K-JPG"}
 
 for name, res in SURFACES.items():
     if sys.argv[1:] and name not in sys.argv[1:]: continue

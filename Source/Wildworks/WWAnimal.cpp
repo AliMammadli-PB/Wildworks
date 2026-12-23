@@ -251,32 +251,59 @@ void AWWAnimal::Tick(float Dt)
 			// It gathers speed and loses it, turns in an arc, and goes the way it faces: no sliding sideways to the goal.
 			Pace = FMath::FInterpConstantTo(Pace, bFleeing ? D.Flee : FMath::Min(FMath::Max(Haste, D.Walk), To.Size() + 40.f), Dt, bFleeing ? D.Flee * 2.2f : FMath::Max(Haste, D.Walk) * 1.6f);
 			const float Yaw = FMath::FixedTurn(GetActorRotation().Yaw, To.Rotation().Yaw + (Dodge > 0.f ? 75.f * Veer : 0.f), (Rage > 0.f ? 105.f : bFleeing ? 400.f : 170.f) * Dt /* a charge can be sidestepped */);
-			const FVector Dir = FRotator(0, Yaw, 0).Vector();
-			Loc += Dir * Pace * Dt;
-			FHitResult Ground; // keep its feet on the terrain; a tree or a machine in the way sends it somewhere else
+			// A trunk, a stone, a machine or a bank in the way: one that is driven goes round it on the nearer free side, one that only
+			// wanders thinks of another place. Asked as something that walks: a stick that can only be picked up is no obstacle.
 			FCollisionQueryParams Params;
 			Params.AddIgnoredActor(this);
-			const auto* Isle = AWWIsland::Of(this);
 			if (Foe) Params.AddIgnoredActor(Foe);
-			// Asked as something that walks: a stick or a stone that can only be picked up is no obstacle, nor is a bough over its back.
-			if ((GetWorld()->LineTraceSingleByChannel(Ground, Loc + FVector(0, 0, 130), Loc - FVector(0, 0, 800), ECC_Pawn, Params)
-				|| GetWorld()->LineTraceSingleByChannel(Ground, Loc + FVector(0, 0, 400), Loc - FVector(0, 0, 800), ECC_Pawn, Params))
-				&& Ground.GetActor() && (bWild ? Ground.GetActor()->GetClass()->GetName().Contains(TEXT("Landscape")) : Ground.GetActor()->IsA<AStaticMeshActor>()) && Ground.ImpactNormal.Z > 0.6f
-				&& (!Isle || Isle->Depth(Ground.ImpactPoint) < 35.f)) // and it does not go into deep water
+			const auto* Isle = AWWIsland::Of(this);
+			const float Steep = Rage > 0.f ? .45f : .6f;
+			auto Open = [&](const FVector& At, FHitResult& Hit)
+			{
+				return (GetWorld()->LineTraceSingleByChannel(Hit, At + FVector(0, 0, 130), At - FVector(0, 0, 800), ECC_Pawn, Params)
+						|| GetWorld()->LineTraceSingleByChannel(Hit, At + FVector(0, 0, 400), At - FVector(0, 0, 800), ECC_Pawn, Params))
+					&& Hit.GetActor() && (bWild ? Hit.GetActor()->GetClass()->GetName().Contains(TEXT("Landscape")) : Hit.GetActor()->IsA<AStaticMeshActor>())
+					&& Hit.ImpactNormal.Z > Steep && (!Isle || Isle->Depth(Hit.ImpactPoint) < 35.f); // and it does not go into deep water
+			};
+			const bool bDriven = bStalk || bFleeing || Rage > 0.f;
+			const FVector Was = Loc;
+			const float Stride = Pace * Dt;
+			float Course = Yaw;
+			bool bFree = false;
+			FHitResult Ground; // keeps its feet on the terrain
+			for (const float Off : { 0.f, 40.f, -40.f, 80.f, -80.f })
+			{
+				if (Off != 0.f && !bDriven) break;
+				Course = Yaw + Off * Veer;
+				const FVector Dir = FRotator(0, Course, 0).Vector();
+				FHitResult Ahead;
+				if (!Open(Was + Dir * FMath::Max(Stride, 60.f), Ahead)) continue;
+				Loc = Was + Dir * Stride;
+				if (!Open(Loc, Ground)) Ground = Ahead; // it stood in the thing already: out of it
+				if (Off < 0.f) Veer = -Veer;             // and on round it on that side
+				bFree = true;
+				break;
+			}
+			if (bFree)
 			{
 				Loc.Z = Ground.ImpactPoint.Z;
 				// The body lies along the slope it stands on.
-				FRotator Lie = FMath::RInterpTo(GetActorRotation(), FRotationMatrix::MakeFromZX(Ground.ImpactNormal, Dir).Rotator(), Dt, 5.f);
-				Lie.Yaw = Yaw;
+				const float Head = Yaw + FMath::FindDeltaAngleDegrees(Yaw, Course) * FMath::Min(1.f, 7.f * Dt);
+				FRotator Lie = FMath::RInterpTo(GetActorRotation(), FRotationMatrix::MakeFromZX(Ground.ImpactNormal, FRotator(0, Head, 0).Vector()).Rotator(), Dt, 5.f);
+				Lie.Yaw = Head;
 				SetActorLocationAndRotation(Loc, Lie);
 			}
-			else if (bStalk || Rage > 0.f)
+			else
 			{
-				if (Dodge <= 0.f) Veer = -Veer;
-				Dodge = .9f; Pace *= .5f;
-				SetActorRotation(FRotator(0, Yaw, 0));
+				Loc = Was;
+				if (bStalk || Rage > 0.f)
+				{
+					if (Dodge <= 0.f) { Veer = -Veer; Dodge = .9f; } // shut in on all sides: it turns away for a moment, then the other way
+					Pace = FMath::Max(Pace * .92f, 160.f);
+					SetActorRotation(FRotator(0, Yaw, 0));
+				}
+				else Goal = Loc;
 			}
-			else Goal = Loc;
 		}
 	}
 

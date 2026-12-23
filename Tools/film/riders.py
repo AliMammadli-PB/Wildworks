@@ -4,7 +4,7 @@ def _bare(d, b): d = d.normalized(); b = (b - d * b.dot(d)).normalized(); return
 class Rider:
     ONE = {'Pelvis': 'root', 'Spine': 'spine04', 'Spine1': 'spine03', 'Spine2': 'spine01', 'Neck': 'neck01', 'Head': 'head'}
     def __init__(s, fig):
-        s.fig = fig; name = RIDER[fig.who]; _, q = bring('Rider' + name, fig.root, (-.014, 0, -.889)); s.arm = q['Rider_Bones_' + name]; s.mesh = [o for o in q.values() if o.type == 'MESH']; D = {b.name: b.head_local.copy() for b in fig.arm.data.bones}; P = {b.name[6:]: b.head_local.copy() for b in s.arm.data.bones}; s.map = dict(s.ONE); A_ = {k: Matrix.Identity(3) for k in s.ONE}; s.D, s.P = D, P
+        s.fig = fig; name = RIDER[fig.who]; _, q = bring('Rider' + name, fig.root, (-.014, 0, -.889)); s.arm = q['Rider_Bones_' + name]; s.mesh = [o for o in q.values() if o.type == 'MESH']; s.headset = next((o for o in s.mesh if o.name.startswith('Headset')), None); D = {b.name: b.head_local.copy() for b in fig.arm.data.bones}; P = {b.name[6:]: b.head_local.copy() for b in s.arm.data.bones}; s.map = dict(s.ONE); A_ = {k: Matrix.Identity(3) for k in s.ONE}; s.D, s.P = D, P
         for k in 'LR':
             two = {f'{k} Clavicle': (f'clavicle.{k}', f'upperarm01.{k}', f'{k} UpperArm'), f'{k} UpperArm': (f'upperarm02.{k}', f'lowerarm01.{k}', f'{k} Forearm'), f'{k} Forearm': (f'lowerarm02.{k}', f'wrist.{k}', f'{k} Hand'), f'{k} Thigh': (f'upperleg02.{k}', f'lowerleg01.{k}', f'{k} Calf'), f'{k} Calf': (f'lowerleg02.{k}', f'foot.{k}', f'{k} Foot')}; first = {'clavicle': 'clavicle.', 'upperarm02': 'upperarm01.', 'lowerarm02': 'lowerarm01.', 'upperleg02': 'upperleg01.', 'lowerleg02': 'lowerleg01.'}
             for u, (d, e, v) in two.items(): s.map[u] = d; a = D[first[d.split('.')[0]] + k]; A_[u] = (P[v] - P[u]).normalized().rotation_difference((D[e] - a).normalized()).to_matrix()
@@ -15,13 +15,18 @@ class Rider:
                     u = f'{k} Finger{f}{j or ""}'; d = f'finger{f + 1}-{j + 1}.{k}'; s.map[u] = d
                     if j < 2: way = (H @ (P[f'{k} Finger{f}{j + 1}'] - P[u])).normalized().rotation_difference((D[f'finger{f + 1}-{j + 2}.{k}'] - D[d]).normalized()).to_matrix() @ H
                     A_[u] = way
-        s.A = A_; s.order = [b.name[6:] for b in s.arm.data.bones]; s.up = {b.name[6:]: b.parent.name[6:] if b.parent else None for b in s.arm.data.bones}; s.rest = {b.name[6:]: b.matrix_local.copy() for b in s.arm.data.bones}; s.hip = (P['L Thigh'] + P['R Thigh']) / 2; s.look = (0., 0.)
+        s.A = A_; s.order = [b.name[6:] for b in s.arm.data.bones]; s.up = {b.name[6:]: b.parent.name[6:] if b.parent else None for b in s.arm.data.bones}; s.rest = {b.name[6:]: b.matrix_local.copy() for b in s.arm.data.bones}; s.hip = (P['L Thigh'] + P['R Thigh']) / 2; s.look = (0., 0.); s.mood, s.bare = 0., False; s.seed = {'Nigar': 3, 'Rauf': 8, 'You': 14}[fig.who]; s.eyes = {}
+        for k in 'LR': S0, E0, W0 = (P[f'{k} {n}'] for n in ('UpperArm', 'Forearm', 'Hand')); s.A[f'{k} hinge'] = (E0 - S0).cross(W0 - E0).normalized()
+        
         for b in s.arm.pose.bones: b.rotation_mode = 'QUATERNION'
+    def tell(s, f, look=None, mood=None): s.eyes[f] = (look or s.look, s.mood if mood is None else mood)   # where the eyes go at a frame
     def settle(s, f, dg):
         a = s.fig.arm.evaluated_get(dg); B = a.pose.bones; R = {}; at = {}; dr = lambda n: (B[n].matrix.to_3x3().normalized() @ s.fig.rest[n].transposed()); hipd = (B['upperleg01.L'].head + B['upperleg01.R'].head) / 2
         for u, d in s.map.items(): R[u] = dr(d) @ s.A[u]
         for k in 'LR':   # half of the hand's turn about the forearm is the forearm's own
             ax = (R[f'{k} Forearm'] @ (s.P[f'{k} Hand'] - s.P[f'{k} Forearm'])).normalized(); q = (R[f'{k} Hand'] @ R[f'{k} Forearm'].transposed()).to_quaternion(); tw = (2 * math.atan2(Vector((q.x, q.y, q.z)).dot(ax), q.w) + math.pi) % (2 * math.pi) - math.pi; R[f'{k} Forearm'] = Matrix.Rotation(tw * .5, 3, ax) @ R[f'{k} Forearm']
+        for k in 'LR':   # an arm put up takes its shoulder with it
+            d = B[f'lowerarm01.{k}'].head - B[f'upperarm01.{k}'].head; up_ = R['Spine2'] @ Vector((0, 0, 1)); h = d.normalized().dot(up_); lift = .42 * ease((h + .15) / .95); R[f'{k} Clavicle'] = Matrix.Rotation(lift * (1 if k == 'L' else -1), 3, R['Spine2'] @ Vector((1, 0, 0))) @ R[f'{k} Clavicle']
         M_ = {}
         for u in s.order:
             p = s.up[u]
@@ -30,16 +35,36 @@ class Rider:
             if u not in R: R[u] = R[p] if p else Matrix.Identity(3)
             if u.endswith('UpperArm') and u[0] in s.fig.to:   # the hand goes where the figure's hand is, whatever the length of the arm
                 k = u[0]; w = B[f'wrist.{k}'].head.copy(); w = w + R[f'{k} Hand'] @ Vector(); S0 = at[u]; el = B[f'lowerarm01.{k}'].head; l1, l2 = (s.P[f'{k} Forearm'] - s.P[u]).length, (s.P[f'{k} Hand'] - s.P[f'{k} Forearm']).length; v = w - S0; d = max(abs(l1 - l2) + .002, min(l1 + l2 - .002, v.length)); v.normalize(); ca = (l1 * l1 + d * d - l2 * l2) / (2 * l1 * d); side = el - S0; side = (side - v * side.dot(v)).normalized(); E = S0 + v * (l1 * ca) + side * (l1 * math.sqrt(max(0, 1 - ca * ca)))
-                R[u] = (R[u] @ (s.P[f'{k} Forearm'] - s.P[u])).normalized().rotation_difference((E - S0).normalized()).to_matrix() @ R[u]; g = f'{k} Forearm'; R[g] = (R[g] @ (s.P[f'{k} Hand'] - s.P[g])).normalized().rotation_difference((S0 + v * d - E).normalized()).to_matrix() @ R[g]
+                n_ = (E - S0).cross(S0 + v * d - E); n_ = n_.normalized() if n_.length > 1e-5 else side.cross(v); hinge = s.A[f'{k} hinge']; g = f'{k} Forearm'; h0 = s.P[f'{k} Hand'] - s.P[g]   # an elbow bends one way only: the sleeve must not be wrung there
+                R[u] = _bare(E - S0, n_) @ _bare(s.P[g] - s.P[u], hinge).transposed(); R[g] = _bare(S0 + v * d - E, n_) @ _bare(h0, hinge).transposed(); ax = (S0 + v * d - E).normalized(); q = (R[f'{k} Hand'] @ R[g].transposed()).to_quaternion(); tw = (2 * math.atan2(Vector((q.x, q.y, q.z)).dot(ax), q.w) + math.pi) % (2 * math.pi) - math.pi; R[g] = Matrix.Rotation(tw * .5, 3, ax) @ R[g]
+        s.look, s.mood = s.eyes.get(f, (s.look, s.mood)); self_ = s.face(f, R, at)
         for u in s.order:
             m = (R[u] @ s.rest[u].to_3x3()).to_4x4(); m.translation = at[u]; M_[u] = m; p = s.up[u]; b = s.arm.pose.bones['Bip01 ' + u]; basis = s.rest[u].inverted() @ (s.rest[p] @ M_[p].inverted() if p else Matrix()) @ m; q = basis.to_quaternion()
             if b.rotation_quaternion.dot(q) < 0: q.negate()
-            if 'EyeBlinkTop' in u: basis.translation = basis.translation + s.rest[u].to_3x3().inverted() @ Vector((0, 0, -.0016))
+            if u in self_: basis.translation = basis.translation + s.rest[u].to_3x3().inverted() @ Vector(self_[u])
             b.rotation_quaternion = q; b.keyframe_insert('rotation_quaternion', frame=f)
-            if p is None or 'EyeBlinkTop' in u: b.location = basis.translation; b.keyframe_insert('location', frame=f)
+            if p is None or u in self_: b.location = basis.translation; b.keyframe_insert('location', frame=f)
+def _face(s, f, R, at):
+    """Eyes that go ahead of the head, lids that blink, a face that is not a mask. mood: 0 calm, 1 afraid"""
+    t = f / FPS; r = random.Random(s.seed); k = 0.; b = r.uniform(.3, 1.6)
+    while b < t + 1:   # one blink every two to four seconds
+        k = max(k, 1 - min(1, abs(t - b) / .085)); b += r.uniform(1.6, 3.8) * (1 - .35 * s.mood)
+    hold_ = int(t / .75 + s.seed); j = random.Random(hold_ * 7 + s.seed); yaw, pitch = s.look[0] + j.uniform(-.045, .045), s.look[1] + j.uniform(-.03, .02); H = R['Head']
+    for e in ('LEye', 'REye'): R[e] = H @ Matrix.Rotation(yaw, 3, 'Z') @ Matrix.Rotation(-pitch, 3, 'Y')
+    m = s.mood; down = mix(.0034, .0006, m) + (.0100 - mix(.0034, .0006, m)) * ease(k) - .0022 * min(0, pitch) / -.3 * -1; out = {}
+    for q in 'LR':
+        c = 1 if q == 'L' else -1; out[f'{q}EyeBlinkTop'] = (0, 0, -down); out[f'{q}EyeBlinkBottom'] = (0, 0, mix(.0010, .0014, m)); out[f'{q}InnerEyebrow'] = (0, -c * .0016 * m, .0042 * m - .0008 * (1 - m)); out[f'{q}OuterEyebrow'] = (0, 0, .0010 * m); out[f'{q}MouthCorner'] = (-.0010 * m, c * .0022 * m, -.0022 * m); out[f'{q}Caninus'] = (0, c * .0005 * m, .0012 * m)
+    if m: R['MJaw'] = H @ Matrix.Rotation(.085 * m, 3, 'Y'); [R.__setitem__(u, R['MJaw']) for u in ('MBottomLip', 'LMouthBottom', 'RMouthBottom', 'MTongue') if u in s.P]
+    return out
+Rider.face = _face
+def riser_grip(b, much=1.25):   # both fists round the front risers, as on the ropes of a swing: the palms look at each other, the first finger is uppermost
+    out = []; b.curl('L', much, .75); b.curl('R', much, .75)
+    for k, c in (('L', 1), ('R', -1)): d = Vector((.90, -c * .12, .42)).normalized(); back = Vector((0, c, .10)); back = (back - d * back.dot(d)).normalized(); q = b.root.matrix_basis; p = Vector((.052, c * .188, .90)) + back * .030 + d * (.15 - .086); m = q.to_3x3().normalized(); out.append(b.hand(k, q @ p, m @ d, m @ back, .15))
+    return out
 def settle_riders(frames):
     who = [b.rider for b in BODIES if getattr(b, 'rider', None)]
     if not who: return
+    for b in who: b.headset and b.bare and setattr(b.headset, 'hide_render', True)
     hid = [(m, m.show_viewport) for o in S.objects for m in o.modifiers if o.type == 'MESH']; [setattr(m, 'show_viewport', False) for m, _ in hid]
     for f in frames:
         S.frame_set(f); dg = bpy.context.evaluated_depsgraph_get(); [r.settle(f, dg) for r in who]

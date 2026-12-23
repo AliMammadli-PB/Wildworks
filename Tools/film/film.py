@@ -347,7 +347,7 @@ def seated(e, *who):
 def steer(n, d=Vector()):   # both hands on the yoke
     return [n.hand('L', Vector((.86, .285 + .135, .60)) + d, (.75, -.25, -.1), (.2, .8, .5)), n.hand('R', Vector((.86, .285 - .135, .60)) + d, (.75, .25, -.1), (.2, -.8, .5))]
 def hold(r, sheet, spread=.17):   # both hands under the edges of the chart
-    m = sheet.matrix_basis; return [r.hand(k, m @ Vector((s * spread, -.10, -.01)), m.to_3x3() @ Vector((-s * .45, .8, .15)), m.to_3x3() @ Vector((s * .6, 0, -1))) for k, s in (('L', -1), ('R', 1))]
+    m = sheet.matrix_basis; fat = .012 if getattr(r, 'rider', None) else 0.; return [r.hand(k, m @ Vector((s * spread, -.10 + fat, -.01 - fat)), m.to_3x3() @ Vector((-s * .45, .8, .15)), m.to_3x3() @ Vector((s * .6, 0, -1))) for k, s in (('L', -1), ('R', 1))]
 def s02():
     light(SUN_AIR); e = plane(); g = window(e, (.15, .72, 1.12), (-.30, .2, .6), 16); you, = seated(e, 'You'); L = camera(70, 2.8); r, k, n = receiver(e); island(8); sea(); clouds(n=160)
     def go(t, f):
@@ -469,6 +469,7 @@ def s14():
         r = C['You'].rotation_quaternion.to_euler(); r.z = -.65 + .12 * wobble(5, t, .4); C['You'].rotation_quaternion = F_['You'].root.rotation_quaternion = r.to_quaternion()   # its tear towards us
         C['Rauf'].location = F_['Rauf'].root.location = seen(-15, 7.5, 68) + Vector((3.9 * t, 10.9 * t, -6.7 * t)); C['Nigar'].location = F_['Nigar'].root.location = seen(44, 5, 100) + Vector((4.4 * t, 10.6 * t, -6.7 * t))
         e.location = seen(33, 6, 150) + Vector((16 * t, 32 * t, -8.5 * t)); e.rotation_quaternion = Euler((-.30 - .04 * t, .12, .42 - .06 * t)).to_quaternion(); out.append(e)
+        for b in F_.values(): b.rider.bare, b.rider.mood = True, .8; out += riser_grip(b); b.pose(f, Hang=1)
         at = base + (B(who_at('You', T)) - you0) * .93 + Vector((.6 * t, 0, 0)); az = math.radians(mix(11, 18, ease(t / 7))); look(at, at + Vector((math.sin(az), math.cos(az), mix(.09, -.02, ease(t / 7)))) * 100, 0, .25, t, 23); return out
     return go
 LAND_ = np.array([92., 98.])

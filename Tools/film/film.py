@@ -343,7 +343,7 @@ def s03():
 def s04():
     light(SUN_AIR); e = plane(); n, r = seated(e, 'Nigar', 'Rauf'); camera(27); c = chart(e); T1 = -58.; mist(T1, 14, 172); island(4); sea(); rivers(); firs(much=.6); clouds(z=735, n=240, box_=(-8200, -2700, -6000, -300)); clouds(z=760, n=120, box_=(-5600, -3200, -2600, -2300), seed=9, big=1.4); clouds(z=760, n=90, box_=(-5600, 600, -2600, 1700), seed=10, big=1.4)
     def go(t, f):
-        T = T1 + t; put_plane(e, T, .03 * wobble(3, t, .5), .11 + .010 * wobble(4, t, .6)); e.rotation_quaternion = Euler((0, 0, .46)).to_quaternion() @ e.rotation_quaternion; d = shake(t, .004); at = e.matrix_basis @ (Vector((-.46, .02, 1.12)) + d); to = e.matrix_basis @ Vector((3., -.02 - .10 * ease(t / 6), .62)); look(at, to, 0, .5, t, 13)
+        T = T1 + t; put_plane(e, T, .03 * wobble(3, t, .5), .11 + .010 * wobble(4, t, .6)); e.rotation_quaternion = Euler((0, 0, .55)).to_quaternion() @ e.rotation_quaternion; d = shake(t, .004); at = e.matrix_basis @ (Vector((-.46, .02, 1.12)) + d); to = e.matrix_basis @ Vector((3., -.02 - .10 * ease(t / 6), .62)); look(at, to, 0, .5, t, 13)
         tilt = ease((t - 4.1) / .5); turn = ease((t - 1.0) / .8) * (1 - ease((t - 4.0) / .6)); c.location = Vector((.55, -.25, .60)) + .4 * d; c.rotation_quaternion = Euler((-.15, -.85, -.10)).to_quaternion() @ Euler((0, 0, -math.pi / 2)).to_quaternion()
         n.bend('head', (.4, 0, 1), -.45 * tilt + .06 * wobble(8, t)); n.bend('neck01', (0, 1, 0), .10 * tilt); n.pose(f, Fly=1); r.bend('head', (0, .5, 1), .75 * turn + .06 * wobble(9, t)); r.pose(f, Sit=1); return [e, c, *steer(n, .3 * d), *hold(r, c)]
     return go
@@ -397,11 +397,11 @@ def s10():
     def go(t, f):
         T = T0 + t; put_plane(e, T, -.05 + .04 * wobble(3, t, .6), .05); e.location += B(ON); m = e.matrix_basis.copy(); d = shake(t, .006); lean = ease((t - step) / .9); at = m @ (Vector((-.62, .46 - 1.22 * lean, 1.02 - .06 * lean)) + d); turn = ease((t - .4) / .5) * (1 - ease((t - 2.6) / .4)); crouch = ease((t - step + .5) / .5)
         if t < step: r.root.location = m @ Vector((-.42, -.86 - .05 * crouch, .40 - .10 * crouch)); r.root.rotation_quaternion = e.rotation_quaternion @ Euler((0, .08 + .15 * crouch, mix(-.25, .45, turn) - .9 * crouch)).to_quaternion()
-        else: q = t - step; r.root.location = B(who_at('Rauf', 7.86 + q) + ON) + m.to_3x3() @ Vector((-.42, -.91 - 1.6 * q, .30)); late = max(0, q - .75); r.root.location -= Vector((WAY[0], -WAY[1], 0)) * 36 * (late - .5 * (1 - math.exp(-late / .5))); r.root.rotation_quaternion = e.rotation_quaternion @ Euler((1.4 * q, .23 + .7 * q, -1.15 + q)).to_quaternion()
+        else: q = t - step; r.root.location = B(who_at('Rauf', 7.86 + q) + ON) + m.to_3x3() @ Vector((-.42, -.91 - 1.6 * q, .30 - 2.6 * q * q)); late = max(0, q - 1.1); r.root.location -= Vector((WAY[0], -WAY[1], 0)) * 36 * (late - .5 * (1 - math.exp(-late / .5))); r.root.rotation_quaternion = e.rotation_quaternion @ Euler((1.4 * q, .23 + .7 * q, -1.15 + q)).to_quaternion()
         r.bend('head', (0, 0, 1), .55 * turn); r.pose(f, Door=1 - .5 * crouch, Sit=.35 * crouch, Hang=.4 * crouch); w = []
         if t < step: M3 = m.to_3x3(); w = [r.hand('L', m @ Vector((-.02, -.58, .98)), M3 @ Vector((.45, .8, .25)), M3 @ Vector((.5, -.4, .8)), .11)]
         else: w = [r.hand('L', r.root.location + r.root.rotation_quaternion @ Vector((.45, .62, .35)), r.root.rotation_quaternion @ Vector((.4, 1, 0)), r.root.rotation_quaternion @ Vector((0, 0, 1)))]
-        show = max(0, t - step - .75); c.location = r.root.location; c.scale = [.001 if show == 0 else 1.] * 3; opened(c, ring_of(0, show * 1.4) if show else 0, f); gone = 1 - math.exp(-show / .8); c.rotation_quaternion = (Vector((-WAY[0], WAY[1], 0)) * 1.3 * (1 - gone) + Vector((0, 0, .3 + .7 * gone))).to_track_quat('Z', 'Y'); r.root.rotation_quaternion = r.root.rotation_quaternion.slerp(c.rotation_quaternion, ease(show / .5)); n.bend('head', (0, 0, 1), -.9 * (1 - ease((t - 2.2) / .5))); n.pose(f, Fly=1)
+        show = max(0, t - step - 1.15); c.location = r.root.location; c.scale = [.001 if show == 0 else 1.] * 3; opened(c, ring_of(0, show * 1.4) if show else 0, f); gone = 1 - math.exp(-show / .8); c.rotation_quaternion = (Vector((-WAY[0], WAY[1], 0)) * 1.3 * (1 - gone) + Vector((0, 0, .3 + .7 * gone))).to_track_quat('Z', 'Y'); r.root.rotation_quaternion = r.root.rotation_quaternion.slerp(c.rotation_quaternion, ease(show / .5)); n.bend('head', (0, 0, 1), -.9 * (1 - ease((t - 2.2) / .5))); n.pose(f, Fly=1)
         aim = m @ Vector((-.42, -3, .95)); far = r.root.location + c.rotation_quaternion @ Vector((0, 0, 3.2 * ease(show / .5))); look(at, aim.lerp(far, ease((t - step + .1) / .6)), 0, .8, t, 19); return [e, r.root, c, *w, *steer(n)]
     return go
 def fall_apart(b, q, much=1.):   # arms thrown up and out by the wind, in the body's own space
@@ -413,7 +413,7 @@ def s11():
     def go(t, f):
         T = 22.46 - leave + t; put_plane(e, T, .04 * wobble(3, t, .6), .05); m = e.matrix_basis.copy(); M3 = m.to_3x3(); d = shake(t, .005); q = max(0, t - leave); breath = .012 * math.sin(2 * math.pi * t / 2.6); out_ = ease((t - .6) / 1.2)
         sit = Vector((-.53, -.05 - .27 * out_, .16 + .10 * out_ + breath)); yaw = -math.pi / 2; pos = m @ sit; rot = e.rotation_quaternion @ Euler((0, .10 + .05 * out_, yaw)).to_quaternion()
-        if q: pos = pos + (B(who_at('You', 22.46 + q)) - B(plane_at(22.46 + q))) + M3 @ Vector((-.4 * q, -2.6 * q, 0)); rot = e.rotation_quaternion @ Euler((.3 * q, .15 - .9 * q, yaw + .2 * q)).to_quaternion()
+        if q: pos = pos + M3 @ Vector((-4. * q * q, -3. * q, -1.6 * q - 3. * q * q)); rot = e.rotation_quaternion @ Euler((.3 * q, .15 - .9 * q, yaw + .2 * q)).to_quaternion()
         you.root.location, you.root.rotation_quaternion = pos, rot; you.pose(f, Sit=1 - .35 * out_, Stand=.35 * out_)
         if not q: w = [you.hand('L', m @ Vector((-.15, -.60, .43)), M3 @ Vector((.45, -.85, .1)), M3 @ Vector((-.75, -.55, .3)), .13), you.hand('R', m @ Vector((-.91, -.60, .43)), M3 @ Vector((-.45, -.85, .1)), M3 @ Vector((.75, -.55, .3)), .13)]
         else: w = fall_apart(you, t)

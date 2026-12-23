@@ -26,15 +26,15 @@ namespace WWMine
 	constexpr double Deep=2200,Cell=400;      // cm: how far under the entrance, and one piece of tunnel
 	constexpr int32 Left=41500;               // ids of what lies there to be picked up, after those of GenesisIsland.cpp
 	enum : int32 { Props=1, Rails=2 };
-	struct FCell{const TCHAR* Model;int32 X,Y,Turn,With;}; // Turn: quarter turns, X to Y. The pieces and the sides they open to are in Art/genesis/found/models.json
+	struct FCell{const TCHAR* Model;int32 X,Y,Turn,With;}; // Turn: quarter turns, X to Y. The pieces and the sides they open to are in Art/genesis/found/models.json, in Blender's axes: +Y there is -Y here
 	// Two rooms and a round way between them, so that nobody has to walk back the way they came, and one more behind the dam. Tools/mine_check.py looks that no opening leads into the bare rock.
 	const FCell Cells[]={
-		{TEXT("MineShaft"),0,0,0,0},{TEXT("MineEnd"),-1,0,2,0},{TEXT("MineStraight"),1,0,0,Props|Rails},{TEXT("MineJunction"),2,0,0,Rails},{TEXT("MineStraight2"),3,0,0,Props|Rails},
-		{TEXT("MineRoom"),5,0,0,0},{TEXT("MineEnd"),7,0,0,0},{TEXT("MineStraight2"),5,-2,1,0},
-		{TEXT("MineRoom"),5,-4,0,0},{TEXT("MineEnd"),7,-4,0,0},{TEXT("MineEnd"),5,-6,3,0},{TEXT("MineEnd"),3,-4,2,0},
+		{TEXT("MineShaft"),0,0,0,0},{TEXT("MineEnd"),-1,0,2,0},{TEXT("MineStraight"),1,0,0,Props|Rails},{TEXT("MineJunction"),2,0,2,Rails},{TEXT("MineStraight2"),3,0,0,Props|Rails},
+		{TEXT("MineRoom"),5,0,1,0},{TEXT("MineEnd"),7,0,0,0},{TEXT("MineStraight2"),5,-2,1,0},
+		{TEXT("MineRoom"),5,-4,1,0},{TEXT("MineEnd"),7,-4,0,0},{TEXT("MineEnd"),5,-6,3,0},{TEXT("MineEnd"),3,-4,2,0},
 		{TEXT("MineStraight"),5,2,1,Props},{TEXT("MineStraight2"),5,3,1,Props},
-		{TEXT("MineRoom"),5,5,0,0},{TEXT("MineEnd"),7,5,0,0},{TEXT("MineEnd"),5,7,1,0},{TEXT("MineStraight"),3,5,0,Props},
-		{TEXT("MineStraight2"),2,1,1,Props},{TEXT("MineStraight"),2,2,1,0},{TEXT("MineStraight2"),2,3,1,Props},{TEXT("MineStraight"),2,4,1,Props},{TEXT("MineBend"),2,5,2,0}};
+		{TEXT("MineRoom"),5,5,1,0},{TEXT("MineEnd"),7,5,0,0},{TEXT("MineEnd"),5,7,1,0},{TEXT("MineStraight"),3,5,0,Props},
+		{TEXT("MineStraight2"),2,1,1,Props},{TEXT("MineStraight"),2,2,1,0},{TEXT("MineStraight2"),2,3,1,Props},{TEXT("MineStraight"),2,4,1,Props},{TEXT("MineBend"),2,5,1,0}};
 	struct FThing{const TCHAR* Model;FVector At;float Yaw,Size;bool Solid;}; // in the mine's own measure, cm
 	const FThing Things[]={
 		{TEXT("MineLift"),{0,0,0},0,1,true},
@@ -48,15 +48,15 @@ namespace WWMine
 		{TEXT("OutcropTitanium"),{2440,-1960,-20},15,1.8f,true},{TEXT("OutcropTitanium"),{1570,-1930,-25},140,1.6f,true},{TEXT("OutcropTitanium"),{2460,-1330,-25},260,1.4f,true},{TEXT("OutcropQuartz"),{1560,-1290,-20},80,1.6f,true},
 		{TEXT("OutcropQuartz"),{2150,-2050,-20},200,1.3f,true},{TEXT("CrateAshore"),{1840,-2010,18},35,.8f,true}};
 	struct FFind{FName Item;int32 Count;FVector2D At;};
-	const FFind Finds[]={{"Titanium",40,{2010,2080}},{"Titanium",12,{2300,1800}},{"Titanium",12,{2290,2330}},{"Quartz",20,{1730,1700}},{"Quartz",20,{1720,2290}},{"Coal",24,{850,1010}},{"Gear",6,{2290,300}},{"Cable",10,{1790,340}},{"Rope",4,{1010,120}},
-		{"Titanium",60,{2250,-1830}},{"Titanium",40,{1720,-1780}},{"Quartz",40,{1700,-1420}},{"Sulfur",20,{2300,-1500}},{"Filter",10,{1960,-1960}}}; // only added to: the save knows them by number
+	const FFind Finds[]={{"Titanium",40,{2010,2080}},{"Titanium",12,{2345,1815}},{"Titanium",12,{2290,2330}},{"Quartz",20,{1730,1700}},{"Quartz",20,{1680,2340}},{"Coal",24,{850,1010}},{"Gear",6,{2290,300}},{"Cable",10,{1845,395}},{"Rope",4,{1010,82}},
+		{"Titanium",60,{2335,-1795}},{"Titanium",40,{1720,-1780}},{"Quartz",40,{1640,-1445}},{"Sulfur",20,{2300,-1500}},{"Filter",10,{1960,-1960}}}; // only added to: the save knows them by number
 	const TPair<FName,int32> Way[]={{"Plank",8},{"Rope",4}};
 	const FVector Foot(400,0,0),Load(2130,2160,0),Pump(1650,400,0),Dam(2000,-800,0),Crate(1840,-2010,0); // where one comes down; his cart
 	const TPair<FName,int32> Mend[]={{"Motor",2},{"Cable",6},{"Plate",4}}; // what the pump needs
 	constexpr float Needs=15;                 // kW to spare on a pole by the entrance
 	constexpr double Top=1600;                // the lift: how far up it goes before the dark
 	const FVector Hinge(9.5,54,0);constexpr float Swing=96; // of the door in the dam, which opens towards the water (Art/genesis/found/models.json, MineGateDoor; Blender's Y the other way round)
-	const FVector Lamps[]={{520,120,215},{1210,-110,215},{1760,-420,235},{2400,380,235},{1650,2300,235},{2350,1720,235},{800,1400,205},{1720,-1300,235},{2300,-1900,235}};
+	const FVector Lamps[]={{520,120,215},{1210,-110,215},{1760,-420,235},{2400,380,235},{1650,2300,235},{2350,1720,235},{800,1400,205},{1640,-1290,235},{2300,-1900,235}};
 }
 
 // Sets it all out, once, when the world is furnished. Without the models (Tools/found_import.py) the shaft stays closed.
@@ -321,16 +321,18 @@ void UGenesisSession::MineTick(float Dt)
 	}
 }
 // -gxeratest: the way through it is free, from piece to piece, for someone of the player's size.
+void GXSettle(UWorld* World); // GenesisBody.cpp
 void UGenesisSession::MineTest()
 {
 #if !UE_BUILD_SHIPPING
 	using namespace WWMine;
 	auto Expect=[&](bool Good,const FString& What){if (Good) {UE_LOG(LogTemp,Display,TEXT("GENESIS MINE ok: %s"),*What);} else {UE_LOG(LogTemp,Error,TEXT("GENESIS MINE FAIL: %s"),*What);}};
 	if (!AWWIsland::Of(C)) return;
+	GXSettle(C->GetWorld());
 	Expect(bMine,TEXT("the tunnels stand"));
 	if (!bMine) return;
 	const float Wide=C->GetCapsuleComponent()->GetScaledCapsuleRadius(),Half=C->GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
-	const FVector2D Path[]={{1,0},{2,0},{3,0},{4.1,0},{5,.9},{5,2},{5,3},{5,4.1},{4.1,5},{3,5},{2,5},{2,4},{2,3},{2,2},{2,1},{2,0}};
+	const FVector2D Path[]={{1,0},{2,0},{3,0},{4,0},{5,0},{5,2},{5,3},{5,5},{4,5},{3,5},{2.5,5},{2.15,4.85},{2,4.5},{2,4},{2,3},{2,2},{2,1},{2,0}};
 	FCollisionQueryParams Q(NAME_None,false,C);
 	int32 Shut=0,Bare=0;
 	for (int32 I=0;I<UE_ARRAY_COUNT(Path);I++)

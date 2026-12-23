@@ -24,7 +24,7 @@ for d in [*reg.get_assets_by_path('/Game/Props', recursive=True), *(d for d in r
         leafy = slot.isdigit() and int(slot) < len(slots) and any(w in str(slots[int(slot)].material_slot_name) for w in ('Needle', 'Blade', 'Leaf', 'Leaves', 'Rib', 'Twig', 'Flower'))
         (rest if leafy else wood).append((points, corners))
     found = trunk_shape.trunk(wood) or trunk_shape.trunk(rest)
-    if not found: u.log_warning(f'WW trunk {d.asset_name}: no trunk found, what it had stays'); continue
+    if not found: u.log_warning(f'WW trunk {d.asset_name}: no trunk found, taken for a bush of thin stems'); found = 8, 0, 0, 0
     r, cx, cy, n = found
     for old in [k for k in m.get_sockets_by_tag('ww')]: m.remove_socket(old)
     k = u.StaticMeshSocket(m)

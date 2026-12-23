@@ -454,9 +454,11 @@ void UGenesisSession::SwimTest(float Dt)
 {
 #if !UE_BUILD_SHIPPING
 	static const bool bSwimTest=FParse::Param(FCommandLine::Get(),TEXT("gxswimtest"));
-	if (!bSwimTest||!bPlaced||Title||Intro>0) return;
+	if (!bSwimTest) return;
+	if (static float Told=0;(Told+=Dt)>10) {Told=0;UE_LOG(LogTemp,Verbose,TEXT("GENESIS SWIM alive: placed %d, title %d, intro %.1f, menu %d, frozen %d, health %.0f, at %s"),bPlaced,int32(Title),Intro,C->bMenu,Frozen(),C->Health,*C->GetActorLocation().ToCompactString());}
+	if (!bPlaced||Title||Intro>0) return;
 	struct FTry{FVector From,Way;FString Where;float Long=15;};
-	static TArray<FTry> Tries;static int32 Now=-1,Bad=0,Pulled=0;static float Clock=0;static bool bPulled=false;
+	static TArray<FTry> Tries;static int32 Now=-1,Bad=0,Pulled=0;static float Clock=0,Idle=0;static double Got=0;static bool bPulled=false;
 	const auto* Isle=AWWIsland::Of(C);if (!Isle||Now>=1000) return;
 	const float Half=C->GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
 	auto Deep=[&](FVector P){double Level=0,Under=0;return Afloat(P,Level,Under)?Under:0.;};
@@ -472,11 +474,11 @@ void UGenesisSession::SwimTest(float Dt)
 		for (int32 A=0;A<16;A++)
 		{
 			const FVector Way=FRotator(0,22.5f*A+5,0).Vector();double Out=0;
-			for (double R=195000;R>30000&&Out<=0;R-=100) if (Deep(Way*R)<150) Out=R;
+			bool bSea=false;for (double R=195000;R>30000&&Out<=0;R-=100) {if (Deep(Way*R)>=150) bSea=true;else if (bSea) Out=R;} // beyond the map there is no water to start from
 			if (Out>0) Tries.Add({Way*(Out+400),-Way,FString::Printf(TEXT("the sea, from %.0f"),Way.Rotation().Yaw)});
 			if (Out>0&&A%8==0) Tries.Add({Way*(Out+9000),-Way,FString::Printf(TEXT("far out at sea, from %.0f"),Way.Rotation().Yaw),75}); // the current has to help
 		}
-		Now=0;Clock=0;UGameplayStatics::SetGlobalTimeDilation(C,3);UE_LOG(LogTemp,Display,TEXT("GENESIS SWIM %d places to try"),Tries.Num());
+		Now=0;FParse::Value(FCommandLine::Get(),TEXT("gxswimfirst="),Now);Clock=0;UGameplayStatics::SetGlobalTimeDilation(C,3); // -gxswimfirst=31: only the last onesUE_LOG(LogTemp,Display,TEXT("GENESIS SWIM %d places to try"),Tries.Num());
 	}
 	if (!Tries.IsValidIndex(Now)) {Now=1000;UGameplayStatics::SetGlobalTimeDilation(C,1);UE_LOG(LogTemp,Display,TEXT("GENESIS SWIM TEST %s (%d of %d stuck, %d pulled out by the arms)"),Bad||!Tries.Num()?TEXT("FAIL"):TEXT("PASS"),Bad,Tries.Num(),Pulled);return;}
 	const FTry& X=Tries[Now];
@@ -486,11 +488,19 @@ void UGenesisSession::SwimTest(float Dt)
 		C->SetActorLocation(FVector(X.From.X,X.From.Y,Level-150+Half),false,nullptr,ETeleportType::TeleportPhysics);C->GetCharacterMovement()->SetMovementMode(MOVE_Falling);
 		if (auto* PC=C->GetController()) PC->SetControlRotation(X.Way.Rotation());
 	}
-	if ((Clock+=Dt)<.5f) return;
+	if ((Clock+=Dt)<.5f) {Got=Idle=0;return;}
+	Idle+=Dt;if (const double On=(C->GetActorLocation()-X.From)|X.Way;On>Got+100) {Got=On;Idle=0;} // a shelf can be thirty metres wide: who still gets on is not stuck
 	bPulled|=C->Haul>0;
 	C->AddMovementInput(X.Way);
+	if (int32(Clock)!=int32(Clock-Dt)) // -LogCmds="LogTemp Verbose": where a stuck one spent the seconds
+	{
+		double Level=0,Under=0;const FVector At=C->GetActorLocation();Afloat(At,Level,Under);FHitResult Bed;FCollisionQueryParams Ask(NAME_None,false,C);
+		const bool bBed=C->GetWorld()->LineTraceSingleByChannel(Bed,At,At-FVector(0,0,Half+300),ECC_Pawn,Ask);
+		UE_LOG(LogTemp,Verbose,TEXT("GENESIS SWIM at %.0f s: %.0f cm on, swims %d worn %d mode %d, speed %.0f of %.0f, feet %.0f under, water %.0f deep, bed %.0f under of %s slope %.2f, stuck %.1f"),Clock,(At-X.From)|X.Way,C->bSwim,C->bWorn,
+			int32(C->GetCharacterMovement()->MovementMode.GetValue()),C->GetVelocity().Size2D(),C->GetCharacterMovement()->GetMaxSpeed(),Level-(At.Z-Half),Under,bBed?Level-Bed.ImpactPoint.Z:-1.,*GetNameSafe(Bed.GetActor()),Bed.ImpactNormal.Z,C->Stuck);
+	}
 	const bool Out=!C->bSwim&&C->GetCharacterMovement()->IsMovingOnGround()&&Deep(C->GetActorLocation())<100;
-	if (!Out&&Clock<X.Long) return;
+	if (!Out&&(Clock<X.Long||(Idle<3&&Clock<90))) return;
 	UE_LOG(LogTemp,Display,TEXT("GENESIS SWIM %s: %s, %.1f s%s, at %s"),Out?TEXT("ok"):TEXT("FAIL"),*X.Where,Clock,bPulled?TEXT(", pulled out"):TEXT(""),*C->GetActorLocation().ToCompactString());
 	Bad+=!Out;Pulled+=bPulled;Now++;Clock=0;
 #endif

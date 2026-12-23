@@ -12,27 +12,50 @@ def boat():
     bmesh.ops.delete(b, geom=[f for f in b.faces if o.data.materials[f.material_index].name.startswith(WORN)], context='FACES'); b.to_mesh(o.data); b.free(); names = [m.name for m in o.data.materials]
     for k in reversed([k for k, n in enumerate(names) if n.startswith(WORN)]): m = o.data.materials[k]; o.data.materials.pop(index=k); bpy.data.materials.remove(m)
     return o
-def sit(b, thigh, shin, foot, out):   # knees up, feet on the boards; degrees for left and right
-    for k, s in (('L', 1), ('R', -1)):
-        i = 'LR'.index(k); b.bend('upperleg01.' + k, (0, 1, 0), math.radians(-thigh[i])); b.bend('upperleg01.' + k, (1, 0, 0), math.radians(-s * out[i])); b.bend('lowerleg01.' + k, (0, 1, 0), math.radians(shin[i])); b.bend('foot.' + k, (0, 1, 0), math.radians(foot[i]))
+FLOOR = .07   # the bottom boards
+def bone(b, u): return b.rider.arm.pose.bones['Bip01 ' + u]
+def turned(b, u, R):   # a bone turned from its rest, about its own joint; R in the boat's directions
+    a = b.rider.arm; bpy.context.view_layer.update(); q = bone(b, u); at = q.head.copy(); m = (a.matrix_world.to_3x3().normalized().transposed() @ R @ b.rider.rest[u].to_3x3()).to_4x4(); m.translation = at; q.matrix = m; q.keyframe_insert('rotation_quaternion', frame=1); bpy.context.view_layer.update()
+def leg(b, k, ankle, knee, toes, out=0.):   # the ankle comes to a place in the boat, the knee points towards knee; toes: degrees up
+    P, a = b.rider.P, b.rider.arm; T, C, F = (P[f'{k} {n}'] for n in ('Thigh', 'Calf', 'Foot')); l1, l2 = (C - T).length, (F - C).length; bpy.context.view_layer.update(); h = a.matrix_world @ bone(b, f'{k} Thigh').head; v = Vector(ankle) - h; d = min(v.length, l1 + l2 - .003); v.normalize(); ca = (l1 * l1 + d * d - l2 * l2) / (2 * l1 * d)
+    side = Vector(knee); side = (side - v * side.dot(v)).normalized(); E = h + v * l1 * ca + side * l1 * math.sqrt(max(0, 1 - ca * ca)); n = side.cross(v).normalized(); B = lambda d_, b_: G['_bare'](d_, b_); Y = Vector((0, 1, 0))
+    turned(b, f'{k} Thigh', B(E - h, n) @ B(C - T, Y).transposed()); turned(b, f'{k} Calf', B(h + v * d - E, n) @ B(F - C, Y).transposed()); turned(b, f'{k} Foot', Matrix.Rotation(math.radians(out), 3, 'Z') @ Matrix.Rotation(-math.radians(toes), 3, 'Y'))
 def people():
     G['NOW'] = 290; B = G['Body']
-    r = B('Rauf'); r.root.location = (-1.56, -.30, .32); r.root.rotation_quaternion = Euler((0, .10, .12)).to_quaternion(); sit(r, (22, -4), (14, -58), (0, 0), (4, 0)); r.bend('spine03', (0, 0, 1), -.10); r.bend('head', (0, 1, 0), -.10); r.curl('L', .8, .5); r.curl('R', .30, .25); r.pose(1, Sit=1)
-    r.hand('L', Vector((-1.64, .10, .635)), (-.35, .85, -.38), (-.1, .35, .92), .125); r.hand('R', Vector((-1.17, -.36, .455)), (.93, .10, -.34), (.30, -.10, .94), .15)
-    n = B('Nigar'); n.root.location = (.84, .0, .34); n.root.rotation_quaternion = Euler((0, .14, 0)).to_quaternion(); sit(n, (22, 16), (16, 2), (0, 0), (6, 6)); n.bend('spine01', (0, 1, 0), .05); n.bend('head', (0, 1, 0), -.34); n.curl('L', .75, .5); n.curl('R', .35, .3); n.pose(1, Sit=1)
-    n.hand('L', Vector((1.15, .60, .615)), (.55, .80, -.22), (-.05, .25, .97), .115); n.hand('R', Vector((1.18, -.13, .50)), (.93, .14, -.30), (.28, -.10, .95), .15); return r, n
+    r = B('Rauf'); r.root.location = (-1.56, -.30, .32); r.root.rotation_quaternion = Euler((0, .10, .12)).to_quaternion(); r.bend('spine03', (0, 0, 1), -.10); r.bend('head', (0, 1, 0), -.10); r.curl('L', .8, .5); r.curl('R', .30, .25); r.pose(1, Sit=1)
+    n = B('Nigar'); n.root.location = (.84, .0, .34); n.root.rotation_quaternion = Euler((0, .14, 0)).to_quaternion(); n.bend('spine01', (0, 1, 0), .05); n.bend('head', (0, 1, 0), -.34); n.curl('L', .75, .5); n.curl('R', .35, .3); n.pose(1, Sit=1); return r, n
+HANDS = {('Rauf', 'L'): ((-1.64, .10, .635), (-.35, .85, -.38), (-.1, .35, .92), .125, 0), ('Rauf', 'R'): ((-1.17, -.36, .40), (.95, .05, -.22), (.20, -.10, .97), .15, 1),
+         ('Nigar', 'L'): ((1.15, .60, .615), (.55, .80, -.22), (-.05, .25, .97), .115, 0), ('Nigar', 'R'): ((1.20, -.13, .56), (.88, .10, .12), (-.12, -.10, .98), .15, 1)}   # fingertips, their way, the back of the hand, its length; 1: it lies on his own leg
+def seated(who):
+    from mathutils.bvhtree import BVHTree
+    S = G['S']; at = {k: Vector(v[0]) for k, v in HANDS.items()}; soles = {}
+    for turn in range(4):
+        for b in who:
+            for k in 'LR': _, way, back, grip, _ = HANDS[b.who[:-4], k]; b.hand(k, at[b.who[:-4], k], way, back, grip)
+        S.frame_set(1); bpy.context.view_layer.update(); G['settle_riders']([1]); S.frame_set(1); r, n = who; h = {b.who: b.rider.P['L Foot'].z - soles.setdefault(b.who, min(v.co.z for o in b.rider.mesh for v in o.data.vertices)) for b in who}
+        leg(r, 'L', (-1.03, -.03, FLOOR + h[r.who]), (.1, .12, 1), 0, 6); leg(r, 'R', (-.83, -.21, FLOOR + .075), (0, 0, 1), 72, -8)
+        leg(n, 'L', (1.34, .13, FLOOR + h[n.who]), (.1, .10, 1), 0, 6); leg(n, 'R', (1.27, -.13, FLOOR + h[n.who]), (.1, -.05, 1), 0, -5); S.frame_set(1); bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get()
+        for b in who:   # a hand that lies on a leg goes down until it touches
+            o = next(o for o in b.rider.mesh if o.name.startswith('Rider')); names = {g.index: g.name for g in o.vertex_groups}; e = o.evaluated_get(dg); me = e.to_mesh(); W = e.matrix_world; co = [W @ v.co for v in me.vertices]; of = [names[max(v.groups, key=lambda g: g.weight).group] if v.groups else '' for v in o.data.vertices]
+            legs = BVHTree.FromPolygons(co, [p.vertices for p in me.polygons if any(w in of[p.vertices[0]] for w in ('Thigh', 'Calf'))])
+            for k in 'LR':
+                if not HANDS[b.who[:-4], k][4]: continue
+                over = sorted(c.z - t[0].z for c, w in zip(co, of) if f'{k} Hand' in w or f'{k} Finger' in w for t in [legs.ray_cast(Vector((c.x, c.y, 2)), Vector((0, 0, -1)))] if t[0]); print('hand', b.who, k, 'over the leg', len(over), over and round(over[len(over) // 50], 3))
+                if over: at[b.who[:-4], k].z -= over[len(over) // 50] + .003
+            e.to_mesh_clear()
 def splint(b, body):   # the bad leg: two straight sticks bound to it with strips of cloth
-    T = G['bpy'].data; a = b.rider.arm; e = lambda n: a.matrix_world @ a.pose.bones['Bip01 R ' + n].head; hip, knee, foot = e('Thigh'), e('Calf'), e('Foot'); d = (foot - hip).normalized(); side = d.cross(Vector((0, 0, 1))).normalized(); top = side.cross(d); wood, strip_ = G['paint']('GX_SplintWood', (.20, .135, .085), .85), G['paint']('GX_SplintCloth', (.17, .14, .11), .95); out = []; on = lambda u: hip.lerp(knee, u / .5) if u < .5 else knee.lerp(foot, (u - .5) / .5)
+    T = G['bpy'].data; a = b.rider.arm; e = lambda n: a.matrix_world @ a.pose.bones['Bip01 R ' + n].head; hip, knee, foot = e('Thigh'), e('Calf'), e('Foot'); d = (foot - hip).normalized(); side = d.cross(Vector((0, 0, 1))).normalized(); top = side.cross(d); wood, strip_ = G['paint']('GX_SplintWood', (.20, .135, .085), .85), G['paint']('GX_SplintCloth', (.20, .175, .135), .95); out = []; on = lambda u: hip.lerp(knee, u / .5) if u < .5 else knee.lerp(foot, (u - .5) / .5)
     from mathutils.bvhtree import BVHTree
     B = BVHTree.FromPolygons([v.co for v in body.data.vertices], [p.vertices for p in body.data.polygons]); skin = lambda c, w, off: (lambda h: (h[0] if h[0] else c + w * .06) + w * off)(B.ray_cast(c + w * .16, -w, .16))
     for s_ in (1, -1): out.append(G['mesh']('GX_SplintStick', *G['tube']([skin(on(u), side * s_, .012) + top * .004 * math.sin(9 * u) for u in (.30, .45, .60, .75, .92)], [.013, .0125, .0135, .012, .0125], 12), wood))
-    for u in (.36, .47, .62, .74, .86):
-        ring = []
-        for i in range(25): q = 2 * math.pi * i / 24; w = side * math.cos(q) + top * math.sin(q); ring.append(skin(on(u), w, .006 + .021 * abs(math.cos(q)) ** 6) + d * .006 * math.sin(q))
-        for k in (-.012, 0, .012): out.append(G['mesh']('GX_SplintBand', *G['tube']([c + d * k for c in ring], [.0062] * 25, 6), strip_))
+    for u in (.43, .53, .65, .76, .87):
+        rows = []
+        for j, (k, lift) in enumerate(((-.026, .001), (-.022, .006), (-.008, .0075), (.008, .0065), (.022, .006), (.026, .001))):   # a torn strip, wound flat, a little askew
+            for i in range(32): q = 2 * math.pi * i / 32; w = side * math.cos(q) + top * math.sin(q); rows.append(skin(on(u), w, lift + .021 * abs(math.cos(q)) ** 6) + d * (k * (1 + .12 * math.sin(3 * q + 9 * u)) + .010 * math.sin(q + 7 * u)))
+        out.append(G['mesh']('GX_SplintBand', rows, [(j * 32 + i, j * 32 + (i + 1) % 32, (j + 1) * 32 + (i + 1) % 32, (j + 1) * 32 + i) for j in range(5) for i in range(32)], strip_))
     return out
 def main():
-    G['clear'](); G['S'].frame_start, G['S'].frame_end = 1, 2; bt = boat(); who = people(); S = G['S']; S.frame_set(1); bpy.context.view_layer.update(); G['settle_riders']([1]); S.frame_set(1); bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get(); made = [bt]
+    G['clear'](); G['S'].frame_start, G['S'].frame_end = 1, 2; bt = boat(); who = people(); S = G['S']; seated(who); dg = bpy.context.evaluated_depsgraph_get(); made = [bt]
     for b in who:
         src = [o for o in b.rider.mesh if not o.hide_render and not o.name.startswith('Headset')]
         for o in src: e = o.evaluated_get(dg); me = bpy.data.meshes.new_from_object(e, depsgraph=dg); me.transform(e.matrix_world); q = bpy.data.objects.new(o.name + '_Still', me); S.collection.objects.link(q); made.append(q); print('person', o.name, len(me.polygons), sum(len(p.vertices) - 2 for p in me.polygons), [m.name for m in me.materials])

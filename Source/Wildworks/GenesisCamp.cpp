@@ -213,7 +213,7 @@ void UGenesisSession::CampTick(float Dt)
 	}
 	// dev: -gxcampview=N sets a scene for -wwshot: 1 the camp things in front of the player, 2 the oil seep, 3 the running observatory,
 	// 4 a line from ore to plates, 5 a deck with its ramp and a lifted belt, 6 pumps, pipes and plants, 7 the other machines, 8 a house and the grid, 9 a belt that needs a lift, 10 a sorter, drones, a trap and a roast, 11-14 the places, 15-18 the rich beds, 19-22 the four farther places, 23 water on two levels and what comes after the end.
-	if(static int32 View=[]{int32 V=0;FParse::Value(FCommandLine::Get(),TEXT("gxcampview="),V);return V;}();View&&NoSave)
+	if(static int32 View=[]{int32 V=0;FParse::Value(FCommandLine::Get(),TEXT("gxcampview="),V);return V;}();View&&NoSave&&C->GetWorld()->GetTimeSeconds()>6) // after -wwat has stood him in his place
 	{
 		auto Stand=[&](FVector At,FVector To){At=Land(At);C->SetActorLocation(At+FVector(0,0,105));if(auto* PC=C->GetController())PC->SetControlRotation((To-At-FVector(0,0,165)).Rotation());};
 		const FVector Here=C->GetActorLocation();

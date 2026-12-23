@@ -591,7 +591,8 @@ void UGenesisSession::Tick(float Dt)
 	static const bool FellBig=FParse::Param(FCommandLine::Get(),TEXT("gxfellbig")); // only a trunk over 40 cm in radius (stand near one with -wwat)
 	static float FellTurn=[]{float V=0;FParse::Value(FCommandLine::Get(),TEXT("gxfellfrom="),V);return V;}(); // the side one stands on at first, degrees
 	DevLook();
-	if(bPlaced&&Fell>0&&Intro<=0&&!Title&&Action<=0)
+	static const float FellWait=[]{float V=0;FParse::Value(FCommandLine::Get(),TEXT("gxfellwait="),V);return V;}(); // not before this second: -wwat stands him there at three, and what hangs is hung after that
+	if(bPlaced&&Fell>0&&Intro<=0&&!Title&&Action<=0&&C->GetWorld()->GetTimeSeconds()>FellWait)
 	{
 		AWWResourceNode* Near=nullptr;
 		for(TActorIterator<AWWResourceNode> A(C->GetWorld());A;++A)

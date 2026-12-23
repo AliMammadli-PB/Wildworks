@@ -130,5 +130,14 @@
  "PaperMap": {"place": "in the hand, on a table", "bump": "none", "axe": false, "note": "60 x 45 cm, top edge to +X, face up; MapFace has UV 0 to 1 over the whole front, as one reads it; MapBack is plain paper. MapFace's own picture is blank old paper with the folds: multiply the drawn map with it", "triangles": 3888},
  "Note": {"place": "left by the friends", "bump": "none", "axe": false, "note": "a stone on a folded sheet", "triangles": 1860},
  "NoteOrange": {"place": "left by the friends", "bump": "none", "axe": false, "note": "rolled, tied with a strip of the orange canopy", "triangles": 2368},
- "Receiver": {"place": "in the hand", "bump": "none", "axe": false, "note": "stands upright, face to +X; material ReceiverScreen has UV 0 to 1 over the screen (2:1) and a picture until the game draws its own", "triangles": 7244}
+ "Receiver": {"place": "in the hand", "bump": "none", "axe": false, "note": "stands upright, face to +X; material ReceiverScreen has UV 0 to 1 over the screen (2:1) and a picture until the game draws its own", "triangles": 7244},
+ "Campfire": {"place": "built by the player", "bump": "none", "axe": false, "note": "takes the place of CampKit's; the flame stands at its middle, z 6; the surface GX_Ember glows by itself", "triangles": 28204},
+ "Embers": {"place": "in the mouth of a kiln or a forge", "bump": "none", "axe": false, "note": "a heap of live coals 40 cm across", "triangles": 3888},
+ "CookPot": {"place": "over a Campfire", "bump": "none", "axe": false, "note": "both at one place; the soup is at z 65", "triangles": 6970},
+ "Bottle": {"place": "in the hand, in the bag", "bump": "none", "axe": false, "note": "a canteen 22 cm tall", "triangles": 3796},
+ "BlanketRoll": {"place": "carried, on a bench", "bump": "none", "axe": false, "note": "62 cm, lies along Y", "triangles": 7104},
+ "Blanket": {"place": "on the ground at a camp", "bump": "none", "axe": false, "note": "190 x 78, its head at -X", "triangles": 13776},
+ "DryRack": {"place": "built by the player", "bump": "box", "axe": false, "note": "170 long along X; the poles go 4 cm into the ground", "triangles": 17740},
+ "Bed": {"place": "built by the player", "bump": "box", "axe": false, "note": "takes the place of CampKit's, same size and way", "triangles": 32480},
+ "Kiln": {"place": "built by the player", "bump": "box", "axe": false, "note": "mouth to +X; soot round the mouth and on the chimney; the live coals are the surface Fire", "triangles": 39970}
 }

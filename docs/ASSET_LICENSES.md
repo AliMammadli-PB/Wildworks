@@ -218,3 +218,6 @@ The CC0 animals of Cestmir Dammer (kelgar.org, OpenGameArt; Art/oga/deer1, Art/o
 
 ## Wolf and boar (Art/blender/beasts.py)
 All our own: bodies, skeletons, clips, coats and hair are made by the script. No outside model, scan or picture is in them.
+
+## The camp (Art/blender/camping.py)
+Our own shapes; embers, ash, wool, felt and the soot stains are drawn by the script. CC0 surfaces of Poly Haven: bark_brown_02, brown_leather, rough_linen, brown_planks_03, rusty_metal_04, rusty_metal_05, the stones of namaqualand_rocks_01; ambientCG Rope001, TreeEnd001.

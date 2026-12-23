@@ -19,6 +19,6 @@ for t in tasks:
     wave = u.load_asset(path) if u.EditorAssetLibrary.does_asset_exist(path) else None
     if not wave: u.log_error(f'WW not imported: {path}'); continue
     there += 1
-    if wave.get_name().startswith(('Loop', 'stream_', 'wind_', 'sea_', 'ship_creak', 'ship_engine')):
+    if wave.get_name().startswith(('Loop', 'stream_', 'wind_', 'sea_', 'ship_creak', 'ship_engine', 'rain')):
         wave.set_editor_property('looping', True); u.EditorAssetLibrary.save_loaded_asset(wave)
 u.log_warning(f'WW real sounds imported {there} of {len(tasks)}')

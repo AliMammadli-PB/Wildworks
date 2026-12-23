@@ -348,8 +348,10 @@ const TArray<FWWSettingRow>& WWSettingRows()
 	{
 		if (auto* Man = WWMan()) Man->OpenBox(WWT(TEXT("Your name, up to 16 letters, then Enter")), S()->Nickname, [S, Saved](const FString& Name)
 		{
-			S()->Nickname = UWWUserSettings::Clean(Name); Saved();
 			auto& Far = FWWLine::Get();
+			const bool bNone = Name.TrimStartAndEnd().IsEmpty(); // nothing written: the name is given back, and with it goes all our server knows of this player
+			S()->Nickname = bNone ? FString() : UWWUserSettings::Clean(Name); Saved();
+			if (bNone) { Far.Tell(TEXT("forget")); return; }
 			Far.Said.Reset(); FGXCoop::Get().Watch();
 			if (Far.Up()) Far.Hello(); else Far.Want();
 		});
@@ -360,10 +362,17 @@ const TArray<FWWSettingRow>& WWSettingRows()
 		[](int32) { if (const auto& Far = FWWLine::Get(); !Far.Code.IsEmpty()) { FPlatformApplicationMisc::ClipboardCopy(*Far.Code); CodeCopied = FPlatformTime::Seconds(); } });
 	for (const FString& Who : FWWLine::Get().Asks)
 		Add(*Who, [] { return WWT(TEXT("wants to be friends")); }, [Who](int32 D) { FWWLine::Get().Tell(D > 0 ? TEXT("yes") : TEXT("no"), TEXT("name"), Who); });
+	static FString Parting;
+	static double PartingAt = -9;
 	for (const auto& F : FWWLine::Get().Friends)
-		Add(*F.Name, [F] { return WWT(F.bOpen ? TEXT("world open: right joins") : F.bOn ? TEXT("in the game: right calls") : TEXT("not in the game")); }, [F](int32 D)
+		Add(*F.Name, [F] { return WWT(Parting == F.Name && FPlatformTime::Seconds() - PartingAt < 4 ? TEXT("left once more ends the friendship") : F.bOpen ? TEXT("world open: right joins") : F.bOn ? TEXT("in the game: right calls") : TEXT("not in the game")); }, [F](int32 D)
 		{
-			if (D <= 0) return;
+			if (D < 0) // not by one slip of the finger
+			{
+				if (Parting == F.Name && FPlatformTime::Seconds() - PartingAt < 4) FWWLine::Get().Tell(TEXT("end"), TEXT("name"), F.Name);
+				Parting = F.Name; PartingAt = FPlatformTime::Seconds();
+				return;
+			}
 			if (F.bOpen) FGXCoop::Get().Call(F.Name);
 			else if (F.bOn && FGXCoop::Get().Open()) { FWWLine::Get().Tell(TEXT("call"), TEXT("name"), F.Name); if (auto* G = FGXCoop::Get().Here.Get()) G->Feedback(WWT(TEXT("Called"))); }
 		});

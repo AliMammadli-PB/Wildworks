@@ -1,0 +1,24 @@
+# /etc/systemd/system/wildworks-line.service: the switchboard of the game (line.py), as a user of its own that owns nothing but its little database.
+[Unit]
+Description=Wildworks switchboard
+After=network.target
+
+[Service]
+ExecStart=/usr/bin/python3 -I /opt/wildworks-line/line.py 8790 /var/lib/wildworks-line/line.db
+DynamicUser=yes
+StateDirectory=wildworks-line
+Restart=always
+RestartSec=3
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_UNIX
+MemoryMax=300M
+LimitNOFILE=8192
+
+[Install]
+WantedBy=multi-user.target

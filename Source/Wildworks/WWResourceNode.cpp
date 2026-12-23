@@ -115,6 +115,9 @@ void AWWResourceNode::Root()
 	MeasureCut(Low);
 	const FVector Middle = Stands.TransformPosition(FVector(Low.At.R, Low.At.G, Up));
 	const float Wide = FMath::Clamp(Low.At.A, TrunkRadius * .9f, TrunkRadius * 1.9f) * RestScale.X;
+	// An old giant's scanned foot swells by itself. The common roots grown to its size stood round it like a sawn stump, so it has lower ones.
+	if (Wide > 62.f)
+		if (UStaticMesh* Old = LoadObject<UStaticMesh>(nullptr, *FString::Printf(TEXT("/Game/Props/fir_roots/Roots_%d.Roots_%d"), Kind + 3, Kind + 3))) Shape = Old;
 	Feet = NewObject<UStaticMeshComponent>(this);
 	Feet->SetStaticMesh(Shape);
 	Feet->SetMaterial(0, Mesh->GetMaterial(Skin));

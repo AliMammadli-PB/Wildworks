@@ -41,7 +41,8 @@ növbəti versiya yalnız Testerin tapdıqlarının düzəlişi olsun. `feature/
 - **Yamac.** `AWWIsland::Tilt/Hangs`: enli altlığı olan hər şey yamaca görə yatır və kənarına qədər torpağa girir, ya da qoyulmur.
 - **Balaca ağaclar** yol kəsmir, əyilib düzəlir (`Bend`, GenesisWild.cpp). **66 ağac** (`Art/blender/species.py`) `Kinds()` siyahısında yerinə görədir; gövdəsi olanlar yol kəsir və kəsilir (`Woods`).
 - **E basılı**: nişanın üstündən keçdiyi hər şey növbə ilə yığılır (`Gather`, `Swept`). Bəzi şeylər gövdədən asılır (`HangUp`, GX_HangFiber/Branch/Leaf/Berry; model yoxdursa yerdə qalır).
-- **Əllər**: `Fidget` (altı hərəkət), `Blow1` (dörd zərbə), `Loll` (sallanma). Şəkil üçün `-gxhabit=0..5`, `-gxhold=0.45 -gxblow=0..3`.
+- **Boş dayananda və xırda effektlər**: `GenesisRest.cpp`. `RestTick`: 6 saniyədən sonra aləti gözdən keçirir (`Toy`, GenesisPose.cpp), 28-dən sonra əsnəyir və zümzümə edir, 50-dən sonra yerə çömbəlir; canavar və ya qaban yaxındadırsa qalxır. `Shed`: çətirdən tökülən iynə, yarpaq, qar, külüngdən qığılcım, ocaqdan köz (72 hissə, 35 m, ən aşağı effekt keyfiyyətində yoxdur). Səslər `Tools/fx_audio.py`; `yawn_*` və `hum_*` Ali dinləyəndən sonra (`fx_audio.py voice`), o vaxta qədər əsnəmə səssiz ötürülür. Yoxlamaq üçün `-gxafk=10` (səbri on dəfə qısa), log: `GENESIS REST`.
+- **Əllər**: `Fidget` (yeddi hərəkət), `Blow1` (dörd zərbə), `Loll` (sallanma). Şəkil üçün `-gxhabit=0..6`, `-gxhold=0.45 -gxblow=0..3`.
 - **Kompas və Alt halqası**: `GenesisSeek.cpp`, dizayn `design/axtaris-paneli/spec.md`. Seçim yaddaşda `Seek`. Şəkil üçün `-gxcompass`, `-gxseek`.
 - **Səhra**: 11.8 m-ə qədər təpələr (`island_make.py`), qum, dənələr, yağışda palçıq (`island_ground.py`).
 - **Ağac kəsmək (14:59).** 0.8.0-da yalnız vadinin küknarlarının qabığı kəsilə bilirdi (`_Cut` materialı), şam, ladin və qalan ağaclar zərbənin sayına görə yıxılırdı. İndi hər kəsiyin öz

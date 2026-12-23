@@ -745,6 +745,11 @@ void UGenesisSession::Hunt(AWWAnimal* A)
 {
 	C->Jolt(1.8f);C->Sound(C->SwishSounds,.6f);
 	if (A->bEcho) FGXCoop::Get().Claim(*A); // whoever strikes it has it from now on
+	{
+		const FVector Side1=A->GetActorLocation()+FVector(0,0,A->Middle())+(C->GetActorLocation()-A->GetActorLocation()).GetSafeNormal2D()*A->Girth()*.4f;
+		Clatter(TEXT("hide_hit"),3,TEXT("impact_generic_light"),3,Side1,.8f,1.f,true);
+		Shed(Side1,8,9,A->Kind==EWWAnimal::Wolf?FLinearColor(.2f,.19f,.18f):A->Kind==EWWAnimal::Boar?FLinearColor(.07f,.05f,.04f):FLinearColor(.24f,.15f,.08f),4); // hair of its coat, no blood
+	}
 	if (!A->Struck(C->GetActorLocation())) {Self("hunt.hit");return;} // it runs, wounded
 	if (A->Kind==EWWAnimal::Wolf) for (const auto& B:Beasts) if (B.IsValid()&&B->Kind==EWWAnimal::Wolf) B->Leave(120); // the others have seen enough for tonight
 	Self("first.kill");Self("hunt.kill");
@@ -805,7 +810,7 @@ void UGenesisSession::Eat()
 		const bool Roast=M.Item=="Roast"||M.Item=="FishRoast";
 		if (Roast) S->Strong=HotMeal;
 		if (M.Item=="DriedMeat") S->Fed=900;
-		C->Sound(C->PickSounds,.6f);
+		Clatter(TEXT("eat"),3,TEXT("pickup"),3,C->Camera->GetComponentLocation()-FVector(0,0,12),.6f,1.f,false);
 		Feedback(Name(M.Item)+FString::Printf(TEXT("   +%.0f"),M.Food)+(M.Health<0?GX("   Çiy ət mədəni ağrıdır, tonqalda qızart","   Raw meat makes you sick, roast it","   Çiğ et mideyi bozar, ateşte kızart"):Roast?GX("   Güc gəldi: 8 dəqiqə alət cəld işləyir, yara tez sağalır","   Strength: for 8 minutes tools work quicker and wounds close faster","   Güç geldi: 8 dakika alet hızlı çalışır, yara çabuk kapanır"):FString()));if (Roast) ToastTime=5;
 		return;
 	}

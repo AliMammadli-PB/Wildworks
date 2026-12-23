@@ -210,6 +210,7 @@ private:
 	float Dip = 0.f;        // camera drop after landing, cm, springs back to 0
 	FVector BodyDrop = FVector::ZeroVector; // how far the body's own neck has gone forward (X) and down (Z) in a landing: the eyes go with it
 	float Crouch = 0.f;     // camera drop while sliding or ducked, cm
+	float Stoop = 0.f;      // how much lower the body is made in tight places, cm; the eyes stay up
 	bool bDuck = false;     // crouch held at a walk
 	FVector2D Sway = FVector2D::ZeroVector; // tool lag behind the mouse
 };

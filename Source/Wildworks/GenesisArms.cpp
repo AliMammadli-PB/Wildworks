@@ -417,7 +417,7 @@ void UGenesisSession::PoseBody(float Dt,const FTransform* Grip,const bool* Shown
 	};
 	auto Ease=[&](float& Now,bool On,float Rate){Now=FMath::FInterpTo(Now,On?1.f:0.f,Dt,Rate);return Now;};
 	// Ducked (crouch held at a walk or standing).
-	if(Ease(B.Duck,C->bDuck,9)>0)
+	if(Ease(B.Duck,C->bDuck||bResting,bResting?3.f:9.f)>0)
 		{
 		const FName Name=V>40?"Crouch_Fwd_Loop":"Crouch_Idle_Loop";
 		if(auto* K=Clip(Name))Lay(Name,FMath::Fmod(B.Idle,K->Length),B.Duck);

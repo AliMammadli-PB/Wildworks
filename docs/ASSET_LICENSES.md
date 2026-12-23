@@ -308,6 +308,7 @@ Voices that were tried. Up to 0.9.0 the game had others (Piper `fahrettin`, Koko
 - `Art/genesis/self/*_AZ.flac` (Ali's own thoughts, `Tools/ali.json`) and `Art/genesis/tale/<id>_AZ.flac` (everybody in the story, `Tools/talk.json`, taken over by `Tools/talk_voices.py`):
   our own text, spoken by synthetic voices made for this project in ElevenLabs on the owner's paid account. No real person's voice. Azerbaijani only; English and Turkish are read.
 - `Art/genesis/tale/knock_*_AZ.flac`: synthesised by `Tools/talk_voices.py`.
+- `Art/audio/src/fx/*.mp3`, and what `Tools/fx_audio.py` cuts from them into `Art/audio/real` (`needle_fall`, `hands_rub`, `tool_touch`, `sit`, `eat`, `build_set`, `door_creak`, `door_shut`, `hide_hit`, `yawn`, `hum`): made for this project with ElevenLabs sound effects on the owner's account. No recording of a real person.
 
 ## Web page (Tools/site)
 - `img/hero-*`, `img/og-*` and the nine era pictures: rendered from our own machine models (`Art/blender/factory.py`), with trees, grass and ground made by script. No Electric Dreams/Megascans, no character, not game screenshots.

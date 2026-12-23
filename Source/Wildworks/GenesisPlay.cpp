@@ -32,6 +32,7 @@ void UGenesisSession::CycleTool()
 	const bool Axe=C->Inventory->CountOf("Axe")>0,Pick=C->Inventory->CountOf("Pick")>0;
 	S->Held=S->Held.IsNone()&&Axe?FName("Axe"):
   (S->Held.IsNone()||S->Held=="Axe")&&Pick?FName("Pick"):NAME_None;
+ if(Axe||Pick)Clatter(TEXT("tool_touch"),4,nullptr,0,C->GetActorLocation()+FVector(0,0,30),.4f,1.1f,false);
  Equip=.32f;
 }
 void UGenesisSession::Interact()
@@ -66,7 +67,7 @@ void UGenesisSession::Interact()
 	{
 		if(!U->Output.IsEmpty())Unload(U->Output); // the meat is done
 		else if(C->Inventory->CountOf("Branch")+C->Inventory->CountOf("Wood")+C->Inventory->CountOf("Meat")+C->Inventory->CountOf("Fish")<=0)Feedback(GXT("Budaq və ya odun lazımdır","It needs branches or wood","Dal veya odun gerekli"));
-		else {if(C->Inventory->CountOf("Meat")+C->Inventory->CountOf("Fish")>0)Self("roast");Option(1);C->Sound(C->PickSounds,.6f);}
+		else {if(C->Inventory->CountOf("Meat")+C->Inventory->CountOf("Fish")>0)Self("roast");Option(1);C->Sound(C->PickSounds,.6f);if(U->Live)Shed(U->Pos+FVector(0,0,45),16,10,FLinearColor(1,.38f,.06f),3);}
 		return;
 	}
 	if (U->Kind=="SaltRack")
@@ -76,7 +77,7 @@ void UGenesisSession::Interact()
 		else {Option(1);C->Sound(C->PickSounds,.6f);}
 		return;
 	}
-	if (U->Kind=="Door"){U->Open=!U->Open;return;}
+	if (U->Kind=="Door"){U->Open=!U->Open;Clatter(TEXT("door_creak"),2,TEXT("creak"),3,U->Pos+FVector(0,0,110),.5f,1.f,false);return;}
 	if (U->Kind=="Switch"){U->Open=!U->Open;S->Connect();C->Sound(C->UiSelect,.7f);return;}
 	if(U->Tripped)
 	{
@@ -130,7 +131,11 @@ void UGenesisSession::Perform()
 		const FVector Eye=C->Camera->GetComponentLocation(),Dir=C->Camera->GetForwardVector();
 		if(C->GetWorld()->SweepSingleByChannel(H,Eye,Eye+Dir*92,FQuat::Identity,ECC_Visibility,FCollisionShape::MakeSphere(7),FCollisionQueryParams(NAME_None,false,C)))
 		{
-			if(auto* Tree=Cast<AWWResourceNode>(H.GetActor());Tree&&Tree->RequiredTool==EWWTool::Axe)Self("wrong.fist");
+			auto* Tree=Cast<AWWResourceNode>(H.GetActor());
+			const bool bTrunk=Tree&&Tree->RequiredTool==EWWTool::Axe;
+			if(bTrunk)Self("wrong.fist");
+			Clatter(bTrunk?TEXT("impact_wood_medium"):TEXT("impact_generic_light"),bTrunk?5:3,nullptr,0,H.ImpactPoint,bTrunk?.45f:.35f,1.f,false);
+			C->Jolt(.6f);
 			if(auto* Part=H.GetComponent();Part&&Part->IsSimulatingPhysics())Part->AddImpulseAtLocation(Dir*1800,H.ImpactPoint);
 		}
 	}
@@ -234,6 +239,7 @@ void UGenesisSession::Bite(const FHitResult& H,FVector Way,float Progress)
 	{
 		if(const auto Of=WWLoadSounds(TEXT("impact_mining"),5);!Of.IsEmpty())WWSay(C,Of[FMath::RandHelper(Of.Num())],H.ImpactPoint,EWWReach::Blow,.8f,FMath::FRandRange(.56f,.64f));
 		C->Jolt(T.Jolt*.6f);
+		Shed(H.ImpactPoint+H.ImpactNormal*3,2,9,FLinearColor(1,.62f,.22f),2);
 		Halt=T.Stop; Bitten=0;
 		Feedback(H.GetActor()->ActorHasTag("Small")?
 			GXT("Külüng üçün çox böyükdür. Bu yatağı mədən maşını qazar, kiçik daşları özün sındıra bilərsən","Too big for a pickaxe. A miner can work this bed, the smaller stones you can break","Kazma için çok büyük. Bu yatağı maden makinesi kazar, küçük taşları kendin kırabilirsin"):
@@ -371,7 +377,7 @@ void UGenesisSession::Option(int32 N)
 		// No machine in front: the number keys are the tool belt. 1 bare hands, 2 crafted axe, 3 crafted pick.
 		static const FName Belt[]={NAME_None,"Axe","Pick"};
 		if(C->bSwim)return;
-		if(N>=0&&N<UE_ARRAY_COUNT(Belt)&&(N==0||C->Inventory->CountOf(Belt[N])>0)&&S->Held!=Belt[N]){S->Held=Belt[N];Equip=.32f;}
+		if(N>=0&&N<UE_ARRAY_COUNT(Belt)&&(N==0||C->Inventory->CountOf(Belt[N])>0)&&S->Held!=Belt[N]){S->Held=Belt[N];Equip=.32f;Clatter(TEXT("tool_touch"),4,nullptr,0,C->GetActorLocation()+FVector(0,0,30),.4f,1.1f,false);}
 		return;
 	}
 	if(N==0)
@@ -804,6 +810,7 @@ void UGenesisSession::Tick(float Dt)
 		auto& U=S->Units[I];if(U.Kind!="Door")continue;
 		const float Old=U.Progress;
 		U.Progress=FMath::FInterpConstantTo(U.Progress,U.Open?1.f:0.f,Dt,2.2f);
+		if(Old>0&&U.Progress<=0)Clatter(TEXT("door_shut"),3,TEXT("impact_wood_heavy"),5,U.Pos+FVector(0,0,110),.55f,1.f,false);
 		if(Old!=U.Progress||U.Open)
 		{
 			const FRotator R(0,U.Yaw+U.Progress*95,0);
@@ -972,6 +979,7 @@ void UGenesisSession::Tick(float Dt)
 	SwimTest(Dt);
 	Tales(Dt);
 	Hum(Dt);
+	RestTick(Dt);
 	Anim(Dt); MateTick(Dt); CoopPlay(Dt); WeatherTick(Dt);
 	if (bScout||ScoutBody.IsValid()) ScoutTick(Dt);
 	PhotoTick();

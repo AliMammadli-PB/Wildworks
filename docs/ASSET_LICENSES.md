@@ -320,3 +320,6 @@ Our own shapes; metal, circuits, silicon and the screen are drawn by the script.
 
 ## Birds, fish, frog and the fish trap (Art/blender/life.py)
 GX_Grouse, GX_Gull, GX_Duck, GX_DuckSwim, GX_Fish, GX_FishRoast, GX_Frog, GX_FishTrap: our own shapes, and our own drawn feathers, scales and skin. The bark of the trap and the fine grain of the frog's skin are Poly Haven surfaces (CC0): bark_brown_02, clay_plaster.
+
+## The truck's load and its tracks (Art/blender/cargo.py, tracks.py)
+GX_TruckCrate1, 2, 3: Poly Haven models (CC0): wooden_crate_02, old_military_crate. GX_TruckOre, GX_TruckOreFull: Poly Haven namaqualand_rocks_01 and ganges_river_pebbles (CC0), recoloured. Art/genesis/ground/TruckTrackMud_*, TruckTrackSnow_*: drawn by our script; the mud's grain is Poly Haven brown_mud_03 (CC0).

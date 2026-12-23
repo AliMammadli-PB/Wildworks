@@ -48,6 +48,7 @@ const TArray<UGenesisSession::FGXSide>& UGenesisSession::SideGoals()
 {
 	static const TArray<FGXSide> List={
 		{0,{"Roast",1,false,SAY("Ov et, əti tonqalda qızart","Hunt, and roast the meat on a campfire","Avlan, eti kamp ateşinde kızart")}},
+		{0,{"FishTrap",1,false,SAY("Balıq səbətini dayaz suya qoy","Set a fish basket in shallow water","Balık sepetini sığ suya koy")}},
 		{1,{"Lantern",1,false,SAY("Fənər düzəlt: gecə yol görünsün","Make a lantern to see by at night","Fener yap: gece yolu göster")}},
 		{1,{"Chest",3,false,SAY("Üç sandıq qur","Build three chests","Üç sandık kur")}},
 		{3,{"IronOre",400,true,SAY("Mədənlər 400 dəmir filizi çıxarsın","Let miners dig 400 iron ore","Madenler 400 demir cevheri çıkarsın")}},

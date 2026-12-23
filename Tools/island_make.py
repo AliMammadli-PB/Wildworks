@@ -1,0 +1,161 @@
+"""The island as the game gets it: the plan (Tools/island_shape.py) with the real Fir Vale set into it, river beds dug where the land lets water run,
+and the pictures and tables Unreal reads. Numbers only (numpy, scipy, pillow), no Unreal. Everything in cm, X east, Y south.
+    python3 Tools/island_make.py                     reads Art/island/plan.xz and Art/island/vale.xz, writes Art/island/out/ (not in the repository)
+    python3 Tools/island_make.py -- pack <folder>    makes plan.xz from what island_shape.py wrote there
+out/height.r16      4033 x 4033, 16 bits: 32768 is Z 0, 128 steps a metre
+out/ground1.png     1024 x 1024, how much of each ground there is: R old wood, G heath, B dry land, A sand
+out/ground2.png     R wet, G rock, B snow, A river stones
+out/shore.png       1024 x 1024, one channel: 128 is the sea's level, 4 cm a step up and 20 cm a step down (what the waves feel)
+out/maps.bin        1008 x 1008 bytes each: the biome's number, snow, wet (AWWIsland::Take)
+out/island.json     rivers, lakes, beds, places"""
+import json, lzma, sys
+from pathlib import Path
+import numpy as np
+from PIL import Image
+from scipy import ndimage as nd
+
+ROOT = Path(__file__).resolve().parents[1] / 'Art/island'
+SIZE, SEA = 4033, -1400.
+CX, CY, HALF = 6000., 12000., 26000.        # the square of Fir Vale, whose ground stays as it is
+BIOMES = ['Sea', 'Beach', 'FirVale', 'OldWood', 'Fen', 'PineMeadow', 'Heath', 'DryLand', 'Mountain', 'Snow']
+
+
+def ease(t): t = np.clip(t, 0, 1); return t * t * (3 - 2 * t)
+def squeeze(h):   # 16-bit heights: the differences between neighbours, high and low bytes apart
+    d = np.diff(np.diff(h.astype(np.int32), axis=1, prepend=0), axis=0, prepend=0).astype(np.uint16)
+    return (d & 255).astype(np.uint8).tobytes() + (d >> 8).astype(np.uint8).tobytes()
+def spread(b, shape):
+    n = shape[0] * shape[1]; a = np.frombuffer(b, np.uint8, 2 * n)
+    d = a[:n].astype(np.uint16) + (a[n:].astype(np.uint16) << 8)
+    return np.cumsum(np.cumsum(d.reshape(shape), axis=0, dtype=np.uint16), axis=1, dtype=np.uint16)
+
+
+if 'pack' in sys.argv:
+    src = Path(sys.argv[sys.argv.index('pack') + 1])
+    h = np.fromfile(src / 'island_height.r16', '<u2').reshape(SIZE, SIZE)
+    head = json.dumps(json.loads((src / 'island_places.json').read_text()), ensure_ascii=False).encode() + b'\n'
+    pics = b''.join(np.diff(np.asarray(Image.open(src / f'island_{n}.png')).astype(np.int16), axis=1, prepend=0).astype(np.uint8).tobytes() for n in ('biome', 'wet', 'snow'))
+    ROOT.mkdir(parents=True, exist_ok=True); (ROOT / 'plan.xz').write_bytes(lzma.compress(head + squeeze(h) + pics, preset=6))
+    assert (spread(squeeze(h), h.shape) == h).all()
+    print('plan.xz', (ROOT / 'plan.xz').stat().st_size); sys.exit()
+
+raw = lzma.decompress((ROOT / 'plan.xz').read_bytes()); cut = raw.index(b'\n'); plan = json.loads(raw[:cut]); raw = raw[cut + 1:]
+N2 = SIZE * SIZE
+h = (spread(raw, (SIZE, SIZE)).astype(np.float32) - 32768) / 1.28
+biome, wet, snow = (np.cumsum(np.frombuffer(raw, np.uint8, N2, (2 + k) * N2).reshape(SIZE, SIZE), axis=1, dtype=np.uint8) for k in range(3))
+ax = (np.arange(SIZE, dtype=np.float32) - SIZE // 2) * 100; X, Y = np.meshgrid(ax, ax)
+say = lambda *a: print(*a, flush=True)
+
+
+def at(a, x, y):   # between the metres
+    return nd.map_coordinates(a, [np.atleast_1d(y) / 100 + SIZE // 2, np.atleast_1d(x) / 100 + SIZE // 2], order=1, mode='nearest')
+def even(p, step):
+    p = np.asarray(p, float); s = np.r_[0, np.cumsum(np.hypot(*np.diff(p[:, :2], axis=0).T))]; t = np.arange(0, s[-1], step)
+    return np.stack([np.interp(t, s, p[:, k]) for k in range(p.shape[1])], 1)
+def near(line, reach):   # for every metre within reach of a line: how far from it, and which of its points is nearest
+    x0, x1, y0, y1 = (int(np.clip(v / 100 + SIZE // 2, 0, SIZE)) for v in (line[:, 0].min() - reach, line[:, 0].max() + reach + 200, line[:, 1].min() - reach, line[:, 1].max() + reach + 200))
+    mark = np.ones((y1 - y0, x1 - x0), bool); who = np.zeros(mark.shape, np.int32)
+    i, j = np.round(line[:, 0] / 100 + SIZE // 2 - x0).astype(int), np.round(line[:, 1] / 100 + SIZE // 2 - y0).astype(int)
+    ok = (i >= 0) & (j >= 0) & (i < mark.shape[1]) & (j < mark.shape[0]); mark[j[ok], i[ok]] = False; who[j[ok], i[ok]] = np.flatnonzero(ok)
+    a, b = nd.distance_transform_edt(mark, return_distances=False, return_indices=True); w = who[a, b]
+    xs, ys = X[y0:y1, x0:x1], Y[y0:y1, x0:x1]; best = np.full(w.shape, 1e9); row = w.copy()
+    for k in (-3, -2, -1, 0, 1, 2, 3):   # the nearest mark is a metre's guess: the points beside it are tried too
+        q = np.clip(w + k, 0, len(line) - 1); d = np.hypot(xs - line[q, 0], ys - line[q, 1]); m = d < best; best[m] = d[m]; row[m] = q[m]
+    return (slice(y0, y1), slice(x0, x1)), best, row
+
+
+# ---------------------------------------------------------------- the real vale
+stream = None
+if (ROOT / 'vale.xz').exists():
+    raw = lzma.decompress((ROOT / 'vale.xz').read_bytes()); cut = raw.index(b'\n'); vale = json.loads(raw[:cut]); n = vale['side']
+    b = np.frombuffer(raw, np.uint8, 2 * n * n, cut + 1); d = b[:n * n].astype(np.uint16) + (b[n * n:].astype(np.uint16) << 8)
+    real = (np.cumsum(d, dtype=np.uint16).reshape(n, n).astype(np.float32) - 32768) / 1.28
+    i, j = int(vale['x0'] / 100) + SIZE // 2, int(vale['y0'] / 100) + SIZE // 2; box = (slice(j, j + n), slice(i, i + n))
+    out = np.maximum(np.maximum(np.abs(X[box] - CX), np.abs(Y[box] - CY)) - HALF, 0)
+    keep = 1 - ease(out / 12000)
+    stream = np.array(vale['path'], float); banks = np.array(vale['banks'], float)
+    where, dist, row = near(stream, 6000); full = np.zeros((SIZE, SIZE), np.float32); full[where] = 1 - ease((dist - stream[row, 3] - banks[row].max(1) - 150) / 2200)
+    keep = np.maximum(keep, full[box]); edge = (out == 0)
+    say('vale: %.0f to %.0f cm within its square, %.0f to %.0f along its edge; the plan there %.0f to %.0f' % (real[edge].min(), real[edge].max(), real[(out > 0) & (out < 200)].min(), real[(out > 0) & (out < 200)].max(), h[box][edge].min(), h[box][edge].max()))
+    h[box] = h[box] * (1 - keep) + real * keep; mine = np.zeros((SIZE, SIZE), bool); mine[box] = out == 0
+else:
+    say('NO vale.xz: the plan alone, to look at'); mine = np.maximum(np.abs(X - CX), np.abs(Y - CY)) <= HALF
+
+# ---------------------------------------------------------------- lakes, then the rivers, dug where the ground lets them run
+stones = np.zeros((SIZE, SIZE), np.float32); water = np.full((SIZE, SIZE), -1e6, np.float32)
+lakes = []
+for l in plan['lakes']:
+    x, y, z = l['pos']; lab, _ = nd.label((h < z) & (np.hypot(X - x, Y - y) < l['radius'] * 1.3)); i, j = int(x / 100) + SIZE // 2, int(y / 100) + SIZE // 2; m = lab == lab[j, i]
+    size = m.sum() / 1e4; assert lab[j, i] and size < 40, (l['name'], size)
+    d = np.hypot(X - x, Y - y); m &= d < l['radius'] * 1.12; dam = z + 30 - np.maximum(d - l['radius'] * 1.12, 0) * .3   # the land that lets it out is raised; its brook is cut through that below
+    h = np.where((d < l['radius'] * 1.6) & ~m & (h < dam) & (d > l['radius'] * .8), dam, h).astype(np.float32)
+    m = nd.binary_dilation(m, iterations=3); ys, xs = np.nonzero(m)
+    mid = (float(ax[xs].mean()), float(ax[ys].mean())); reach = float(np.hypot(ax[xs] - mid[0], ax[ys] - mid[1]).max())
+    water[m] = z; stones = np.maximum(stones, m * 1.); lakes.append(dict(name=l['name'], pos=[round(mid[0]), round(mid[1]), z], reach=round(reach + 200), hectares=round(size, 1)))
+    say(l['name'], '%.1f ha, %.1f m deep' % (size, (z - h[m].min()) / 100))
+
+rivers = []
+for r in plan['rivers']:
+    p = even(np.array(r['points'], float)[:, [0, 1, 3]], 100); name = r['name']
+    if name == 'Vale River' and stream is not None:   # it takes over where the stream ends, in its direction and as wide
+        tip, way = stream[-1], stream[-1, :2] - stream[-24, :2]; way /= np.hypot(*way)
+        head = [[*(tip[:2] + way * 100 * k), 2 * tip[3]] for k in range(0, 9)]; rest = p[np.hypot(p[:, 0] - tip[0], p[:, 1] - tip[1]) > 3000]
+        rest = rest[rest[:, 0] < tip[0] - 2200]; p = even(np.vstack([head, rest]), 100)
+    for k in (0, 1): p[:, k] = np.r_[p[:2, k], nd.gaussian_filter1d(p[:, k], 5, mode='nearest')[2:]]
+    p = even(p, 100); i, j = np.round(p[:, 0] / 100 + SIZE // 2).astype(int).clip(0, SIZE - 1), np.round(p[:, 1] / 100 + SIZE // 2).astype(int).clip(0, SIZE - 1)
+    inside = water[j, i] > h[j, i] + 5; inside[400:] = False                             # one that comes out of a lake begins at its shore
+    if inside.any(): p = p[max(0, np.flatnonzero(inside)[-1] - 5):]
+    half = nd.gaussian_filter1d(p[:, 2] / 2, 8, mode='nearest'); n = len(p)
+    way = np.gradient(p[:, :2], axis=0); way /= np.hypot(*way.T)[:, None]; side = np.stack([-way[:, 1], way[:, 0]], 1)
+    low = np.min([at(h, p[:, 0] + side[:, 0] * half * f, p[:, 1] + side[:, 1] * half * f) for f in (-.6, -.3, 0, .3, .6)], 0)
+    start = stream[-1, 2] if name == 'Vale River' and stream is not None else r['points'][0][2]
+    want = nd.gaussian_filter1d(low, 6, mode='nearest') + 45                              # water as high over the lowest ground as it is deep there
+    level = np.minimum.accumulate(np.r_[start, np.minimum(want[1:], start)])              # and never uphill
+    level = nd.gaussian_filter1d(np.r_[np.full(40, level[0]), level], 7, mode='nearest')[40:]
+    lip = ease((np.arange(n) - 6) / 12); level = start * (1 - lip) + level * lip          # it leaves the lake at the lake's own level
+    level = np.minimum.accumulate(level - np.arange(n) * .12); mouth = int(np.argmax(level <= SEA + 2)) if (level <= SEA + 2).any() else n - 1
+    level = np.maximum(level, SEA + 1)
+    fall = np.clip(-np.gradient(nd.gaussian_filter1d(level, 3)) / 100, 0, .5); deep = np.clip(34 + half * .09 - 260 * fall, 16, 130)
+    white = np.clip((nd.gaussian_filter1d(fall, 2) - .012) / .07, 0, 1); speed = np.clip(45 + 900 * np.sqrt(np.maximum(fall, 0) * .06), 25, 260) * (1 - .6 * ease((np.arange(n) - mouth + 60) / 60))
+    where, dist, row = near(p, 2600); g = h[where]; hf, lv, dp = half[row], level[row], deep[row]
+    bed = lv - dp * (1 - np.clip(dist / hf, 0, 1) ** 2.2); out = np.clip((dist - hf) / (260 + hf * .5), 0, 1)
+    dry = np.maximum(g, lv + 22 + 14 * np.sin(X[where] / 310) * np.sin(Y[where] / 270))  # nothing beside the water lies lower than it
+    new = np.where(dist < hf, bed, lv + (dry - lv) * ease(out * .92 + .08 * (out > 0)))
+    past = ease((dist - hf - 900) / 900); new = np.where(dist < hf + 260 + hf * .5, new, dry * (1 - past) + g * past)
+    lake = water[where] > g + 5; sea = g < SEA - 20; hold = mine[where] | lake | sea      # not in the vale's own square, nor in standing water
+    end = row >= n - 2; new = np.where(hold | end, g, new)
+    h[where] = new; soft = nd.gaussian_filter(h[where], 1.3); h[where] = np.where((dist > hf + 80) & (dist < hf + 1400) & ~hold, soft, h[where])
+    stones[where] = np.maximum(stones[where], 1 - ease((dist - hf - 120) / 420)); wet[where] = np.maximum(wet[where], 255 * (1 - ease((dist - hf) / 1200))).astype(np.uint8)
+    last = min(n, mouth + 25); q = slice(0, last)
+    rows = [dict(x=round(float(a), 1), y=round(float(b), 1), z=round(float(c), 1), half=round(float(d)), deep=round(float(e)), white=round(float(f), 2), speed=round(float(s))) for (a, b, _), c, d, e, f, s in zip(p[q], level[q], half[q], deep[q], white[q], speed[q])]
+    under = level[q] - at(h, p[q, 0], p[q, 1]); rivers.append(dict(name=name, rows=rows))
+    rim = np.min([at(h, p[:mouth, 0] + side[:mouth, 0] * k * (half[:mouth] + 300), p[:mouth, 1] + side[:mouth, 1] * k * (half[:mouth] + 300)) - level[:mouth] for k in (-1, 1)], 0) if mouth > 5 else np.zeros(1)
+    say(f"{name}: {last} m, {level[0]:.0f} to {level[last - 1]:.0f} cm, {under.min():.0f} to {under.max():.0f} cm deep in the middle, steepest {fall.max() * 100:.0f} %, white {np.mean(white > .3) * 100:.0f} %, cut {np.percentile(low[:mouth] - level[:mouth], 99):.0f} cm into the land at most, lowest bank {rim.min():.0f} cm over it")
+
+# ---------------------------------------------------------------- pictures and tables
+O = ROOT / 'out'; O.mkdir(parents=True, exist_ok=True)
+np.clip(np.round(32768 + h * 1.28), 0, 65535).astype('<u2').tofile(O / 'height.r16')
+gy, gx = np.gradient(h, 100.); steep = np.hypot(gx, gy)
+B = {n: k for k, n in enumerate(BIOMES)}
+def small(a, blur): a = nd.gaussian_filter(a.astype(np.float32), blur); return nd.map_coordinates(a, np.meshgrid(*[np.linspace(.5, 1023.5, 1024) * 4032 / 1024] * 2, indexing='ij'), order=1)
+sand = np.maximum((biome == B['Beach']) * 1., (h < SEA + 120) * (h > SEA - 4000) * (steep < .5) * (biome != B['Fen']) * 1.)
+g1 = [biome == B['OldWood'], biome == B['Heath'], biome == B['DryLand'], sand]
+g2 = [np.maximum(wet / 255., (biome == B['Fen']) * .35), np.maximum((biome == B['Mountain']) * .75, ease((steep - .62) / .35) * ~mine), snow / 255., stones]
+for name, g in (('ground1', g1), ('ground2', g2)):
+    Image.fromarray(np.stack([np.clip(small(a, 2.5) * 255 + .5, 0, 255).astype(np.uint8) for a in g], -1), 'RGBA').save(O / f'{name}.png')
+deep = small(h, 1.) - SEA
+Image.fromarray(np.clip(np.where(deep > 0, 128 + deep / 4, 128 + deep / 20), 0, 255).astype(np.uint8)).save(O / 'shore.png')
+q = np.arange(1008) * 4 + 2
+b4 = biome[np.ix_(q, q)].copy(); h4 = h[np.ix_(q, q)]; b4[(h4 < SEA + 5)] = 0
+(O / 'maps.bin').write_bytes(b4.tobytes() + snow[np.ix_(q, q)].tobytes() + np.maximum(wet[np.ix_(q, q)], (water[np.ix_(q, q)] > h4) * 255).astype(np.uint8).tobytes())
+def seat(x, y): return round(float(at(h, x, y)[0]))
+beds = [dict(b, pos=[b['pos'][0], b['pos'][1], seat(*b['pos'][:2])]) for b in plan['beds']]; places = [dict(b, pos=[b['pos'][0], b['pos'][1], seat(*b['pos'][:2])]) for b in plan['places']]
+(O / 'island.json').write_text(json.dumps(dict(sea=SEA, biomes=BIOMES, rivers=rivers, lakes=lakes, beds=beds, places=places, flats=plan['flats']), ensure_ascii=False))
+land = h > SEA; say('land %.2f km2, highest %.0f m over the sea' % (land.sum() / 1e6, (h.max() - SEA) / 100))
+if '--look' in sys.argv:   # a shaded picture of it for people
+    s = np.clip(.62 + (gx * .75 + gy * .5) * -.9, .15, 1.25)[..., None]
+    c = np.array([[24, 60, 92], [214, 196, 150], [52, 92, 50], [38, 70, 40], [92, 96, 56], [104, 128, 62], [128, 118, 84], [198, 146, 92], [128, 124, 118], [236, 240, 246]], np.float32)[biome]
+    c[water > h] = (54, 116, 150); c[(h < SEA)] = (24, 60, 92); c = c * np.where((h < SEA)[..., None], 1, s)
+    for r in rivers:
+        for a in r['rows']: i, j = int(a['x'] / 100 + 2016.5), int(a['y'] / 100 + 2016.5); w = max(1, int(a['half'] / 100)); c[max(0, j - w):j + w, max(0, i - w):i + w] = (190, 214, 226) if a['white'] > .3 else (54, 116, 150)
+    Image.fromarray(np.clip(c, 0, 255).astype(np.uint8)).save(O / 'look.png')

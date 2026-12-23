@@ -4,7 +4,10 @@ def strip(name, a, b, w, mat, h=0.):   # a flat line whose origin is where it be
 def pencil_(rgb=(.42, .06, .035)):   # its point is the origin, it stands along +Z
     e = empty('PencilP'); w = paint('PencilWood', (.62, .42, .24), .7); mesh('Lead', *lathe([(.0001, 0), (.0011, .004)], 12), paint('Graphite', (.05, .05, .055), .35), parent=e); mesh('Cone', *lathe([(.0011, .004), (.0036, .020)], 6), w, False, e); mesh('Shaft', *lathe([(.0037, .020), (.0037, .158), (.0002, .158)], 6), paint('PencilRed', rgb, .3), False, e); mesh('Cap', *lathe([(.0039, .150), (.0040, .162), (.0030, .168), (.0002, .169)], 16), paint('Gilt', (.62, .40, .13), .28, 1.), parent=e); return e
 def writes(b, k, pen, at, lean=(.28, -.42, .86), grip=.125, way=(-.45, .80, -.40), back=(.35, .1, .9)):   # a hand that holds a pencil whose point is at `at`
-    up = Vector(lean).normalized(); pen.location = at; pen.rotation_quaternion = up.to_track_quat('Z', 'Y'); return [pen, b.hand(k, Vector(at) + up * .034 + Vector((.004, .0, .004)), way, back, grip)]
+    if b.rider and 200 <= NOW < 300: b.rider.grasp[k] = pen; at = Vector(at); near = NEAR_PEN
+    else: near = Vector()
+    up = Vector(lean).normalized(); pen.location = at; pen.rotation_quaternion = up.to_track_quat('Z', 'Y'); return [pen, b.hand(k, Vector(at) + up * .034 + Vector((.004, .0, .004)) + near, way, back, grip)]
+NEAR_PEN = Vector((.010, .030, .012))   # the hand itself a little nearer, so that three fingers can close on the pen
 def s110():
     """From each of the three places a pencil line runs out to sea; between them a small triangle stays"""
     got = light_table(True, 3, False, 14.); L = camera(60, 4.); ink = paint('GraphiteLine', (.045, .045, .05), .55); lines = []

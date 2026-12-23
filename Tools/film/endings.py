@@ -72,7 +72,7 @@ def s241():
     """In the boat, by the light of the instruments: he opens his hand, the marks of the nails have gone white"""
     e, b = boat(); y_ = b['You']; L = camera(62, 2.8); P = Vector((-1.62, .30, .80))
     def go(t, f):
-        m = rides(e, t); k = ease((t - 1.0) / 1.5); y_.curl('L', mix(1.15, .16, k), mix(.8, .2, k)); y_.pose(f, Sit=1); out = [e, y_.hand('L', P + Vector((.075 * k, 0, .0)), (.93, -.16, .12), (.10, .05, -1.), .165)]; at = m @ Vector((-1.96, .30, 1.20)); to = m @ (P + Vector((-.03, 0, 0))); look(at, to, 0, .30, t, 71); L.data.dof.focus_distance = (at - to).length; return out
+        m = rides(e, t); k = ease((t - 1.0) / 1.5); y_.curl('L', mix(1.15, .16, k), mix(.8, .2, k)); y_.pose(f, Sit=1); out = [e, y_.hand('L', P + Vector((.075 * k, 0, .0)), (.93, -.16, .12), (.10, .05, -1.), .165)]; at = m @ Vector((-1.96, .30, 1.20)); to = m @ (P + Vector((.0, 0, 0)) + Vector((.045 * k, 0, 0))); look(at, to, 0, .30, t, 71); L.data.dof.focus_distance = (at - to).length; return out
     return go
 def s242(clean=False):
     """Over the stern the lights of the factory grow small; one light under the fourth chimney goes out"""
@@ -103,4 +103,4 @@ def s254():
         for k, o in enumerate(far): row = 4 if k >= 36 else 3 - k // 9; o.scale = (1e-4,) * 3 if t > (.7 + .75 * row + .05 * (k % 9)) else (1, 1, 1); out.append(o)
         d = Vector((math.cos(a), math.sin(a), -.030)).normalized(); bm.rotation_quaternion = d.to_track_quat('Z', 'Y'); keyed(m_, .55, f); turn = mix(.02, -.16, ease((t - 1.5) / 4.5)); at = m @ Vector((-.95, .20, 1.24)); look(at, at + Vector((-math.cos(turn), -math.sin(turn), -.025)) * 10, 0, .25, t, 75); L.data.dof.focus_distance = 60.; return out
     return go
-for q in (241, 242, 243, 244, 245, 252, 254, 255): SHOTS[q] = globals()[f's{q}']; EXPOSE[q] = {241: 3., 242: .5, 243: 2.6, 244: 2., 245: .8, 254: .6}.get(q, .3)
+for q in (241, 242, 243, 244, 245, 252, 254, 255): SHOTS[q] = globals()[f's{q}']; EXPOSE[q] = {241: 3.2, 242: .5, 243: 3., 244: 2.6, 245: .8, 254: .6}.get(q, .3)

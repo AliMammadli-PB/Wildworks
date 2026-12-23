@@ -16,7 +16,7 @@ class Rider:
                     u = f'{k} Finger{f}{j or ""}'; d = f'finger{f + 1}-{j + 1}.{k}'; s.map[u] = d
                     if j < 2: way = (H @ (P[f'{k} Finger{f}{j + 1}'] - P[u])).normalized().rotation_difference((D[f'finger{f + 1}-{j + 2}.{k}'] - D[d]).normalized()).to_matrix() @ H
                     A_[u] = way
-        s.A = A_; s.order = [b.name[6:] for b in s.arm.data.bones]; s.up = {b.name[6:]: b.parent.name[6:] if b.parent else None for b in s.arm.data.bones}; s.rest = {b.name[6:]: b.matrix_local.copy() for b in s.arm.data.bones}; s.hip = (P['L Thigh'] + P['R Thigh']) / 2; s.look = (0., 0.); s.mood, s.bare = 0., fig.who in WORK; s.seed = {'Nigar': 3, 'Rauf': 8, 'Eli': 14}[name]; s.eyes = {}
+        s.A = A_; s.order = [b.name[6:] for b in s.arm.data.bones]; s.up = {b.name[6:]: b.parent.name[6:] if b.parent else None for b in s.arm.data.bones}; s.rest = {b.name[6:]: b.matrix_local.copy() for b in s.arm.data.bones}; s.hip = (P['L Thigh'] + P['R Thigh']) / 2; s.look = (0., 0.); s.mood, s.bare = 0., fig.who in WORK; s.seed = {'Nigar': 3, 'Rauf': 8, 'Eli': 14}[name]; s.eyes = {}; s.grasp = {}
         for k in 'LR': S0, E0, W0 = (P[f'{k} {n}'] for n in ('UpperArm', 'Forearm', 'Hand')); s.A[f'{k} hinge'] = (E0 - S0).cross(W0 - E0).normalized()
         
         for b in s.arm.pose.bones: b.rotation_mode = 'QUATERNION'
@@ -44,6 +44,7 @@ class Rider:
                 k = u[0]; w = B[f'wrist.{k}'].head.copy(); w = w + R[f'{k} Hand'] @ Vector(); S0 = at[u]; el = B[f'lowerarm01.{k}'].head; l1, l2 = (s.P[f'{k} Forearm'] - s.P[u]).length, (s.P[f'{k} Hand'] - s.P[f'{k} Forearm']).length; v = w - S0; d = max(abs(l1 - l2) + .002, min(l1 + l2 - .002, v.length)); v.normalize(); ca = (l1 * l1 + d * d - l2 * l2) / (2 * l1 * d); side = el - S0; side = (side - v * side.dot(v)).normalized(); E = S0 + v * (l1 * ca) + side * (l1 * math.sqrt(max(0, 1 - ca * ca)))
                 n_ = (E - S0).cross(S0 + v * d - E); n_ = n_.normalized() if n_.length > 1e-5 else side.cross(v); hinge = s.A[f'{k} hinge']; g = f'{k} Forearm'; h0 = s.P[f'{k} Hand'] - s.P[g]   # an elbow bends one way only: the sleeve must not be wrung there
                 R[u] = _bare(E - S0, n_) @ _bare(s.P[g] - s.P[u], hinge).transposed(); R[g] = _bare(S0 + v * d - E, n_) @ _bare(h0, hinge).transposed(); ax = (S0 + v * d - E).normalized(); q = (R[f'{k} Hand'] @ R[g].transposed()).to_quaternion(); tw = (2 * math.atan2(Vector((q.x, q.y, q.z)).dot(ax), q.w) + math.pi) % (2 * math.pi) - math.pi; R[g] = Matrix.Rotation(tw * .5, 3, ax) @ R[g]
+        for k, pen in s.grasp.items(): s.hold(k, a.matrix_world.inverted() @ pen.evaluated_get(dg).matrix_world, R, at)
         s.look, s.mood = s.eyes.get(f, (s.look, s.mood)); self_ = s.face(f, R, at)
         for u in s.order:
             m = (R[u] @ s.rest[u].to_3x3()).to_4x4(); m.translation = at[u]; M_[u] = m; p = s.up[u]; b = s.arm.pose.bones['Bip01 ' + u]; basis = s.rest[u].inverted() @ (s.rest[p] @ M_[p].inverted() if p else Matrix()) @ m; q = basis.to_quaternion()
@@ -51,6 +52,18 @@ class Rider:
             if u in self_: basis.translation = basis.translation + s.rest[u].to_3x3().inverted() @ Vector(self_[u])
             b.rotation_quaternion = q; b.keyframe_insert('rotation_quaternion', frame=f)
             if p is None or u in self_: b.location = basis.translation; b.keyframe_insert('location', frame=f)
+def _hold(s, k, M, R, at):
+    """Thumb, first and middle finger close on a pen (M: its point at the origin, its body along Z), each with its pad on the pen's side"""
+    t, ax = M.translation, (M.to_3x3() @ Vector((0, 0, 1))).normalized(); off = lambda p: ((p - t) - ax * (p - t).dot(ax)).normalized(); d0 = off(at[f'{k} Finger01']); two = [Matrix.Rotation(q, 3, ax) @ d0 for q in (1.9, -1.9)]; two.sort(key=lambda d: d.dot(off(at[f'{k} Finger1']) - off(at[f'{k} Finger2'])))
+    for n, d, along in ((0, d0, .036), (1, two[1], .031), (2, two[0], .023)):
+        U = [f'{k} Finger{n}{j}' for j in ('', '1', '2')]; pad = s.P[U[2]] + (s.P[U[2]] - s.P[U[1]]).normalized() * .017; to = t + ax * along + d * .0105
+        for _ in range(60):
+            for j in (0, 1, 2):
+                tip = at[U[2]] + R[U[2]] @ (pad - s.P[U[2]]); q = Matrix.Identity(3) if (to - tip).length < 4e-4 else Quaternion().slerp((tip - at[U[j]]).rotation_difference(to - at[U[j]]), (.6, .45, .25)[j]).to_matrix()
+                for i in range(j, 3):
+                    R[U[i]] = q @ R[U[i]]
+                    if i > j: at[U[i]] = at[U[i - 1]] + R[U[i - 1]] @ (s.P[U[i]] - s.P[U[i - 1]])
+Rider.hold = _hold
 def _face(s, f, R, at):
     """Eyes that go ahead of the head, lids that blink, a face that is not a mask. mood: 0 calm, 1 afraid"""
     t = f / FPS; r = random.Random(s.seed); k = 0.; b = r.uniform(.3, 1.6)

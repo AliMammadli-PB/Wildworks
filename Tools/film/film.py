@@ -241,6 +241,7 @@ class Body:
     """A figure. root: its hips, looking to +X. Hands follow what hand() says, in the space of `parent` (or the world)."""
     LOOK = dict(Nigar='FigureOrange', Rauf='FigureBlue', You='FigureOlive')
     def __init__(s, who, parent=None, mine=False):   # mine: seen through its own eyes, so its head is taken off
+        late = 200 <= NOW < 300; who += 'Work' if late and who + 'Work' in s.LOOK else ''   # at the lighthouse and in the endings: their own clothes, no harness
         BODIES.append(s); s.who = who; s.root, q = bring(s.LOOK[who], parent, (-.014, 0, -.889)); s.arm = q['Figure_Bones']; s.parent = parent; s.poses, s.to, s.extra = {}, {}, {}; B_ = s.arm.pose.bones
         for t in list(s.arm.animation_data.nla_tracks): s.arm.animation_data.nla_tracks.remove(t)
         for a in [a for a in bpy.data.actions if a.name.startswith('Pose_') and a.name.count('.') == bpy.data.actions[-1].name.count('.') or a.name.startswith('Pose_')]:
@@ -270,7 +271,7 @@ class Body:
             import bmesh
             o = next(o for o in q.values() if o.type == 'MESH'); b = bmesh.new(); b.from_mesh(o.data); bmesh.ops.delete(b, geom=[v for v in b.verts if v.co.z > 1.475 and abs(v.co.y) < .17], context='VERTS'); b.to_mesh(o.data); b.free()
         s.rider = None
-        if (not mine or NOW < 100 and who == 'You') and (who in RIDER and (NOW < 100 or NOW == 122) or NOW in WORKS and who in WORK or NOW > 300) and (ROOT / f'Art/film/Rider{RIDER[who]}.blend').exists():
+        if (not mine or late or NOW < 100 and who == 'You') and (late and who in RIDER or who in RIDER and (NOW < 100 or NOW == 122) or NOW in WORKS and who in WORK or NOW > 300) and (ROOT / f'Art/film/Rider{RIDER[who]}.blend').exists():
             for o in q.values():
                 if o.type == 'MESH': o.hide_render = o.hide_viewport = True
             s.rider = Rider(s); mine and s.rider.headless()

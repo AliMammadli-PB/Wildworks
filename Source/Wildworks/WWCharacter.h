@@ -27,6 +27,7 @@ class WILDWORKS_API AWWCharacter : public ACharacter
 public:
 	AWWCharacter();
 	friend class UGenesisSession;
+	friend class FGXCoop;
 	UPROPERTY(Transient) TObjectPtr<class UGenesisSession> Genesis;
 	void FieldKey(int32 Value);
 	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
@@ -98,6 +99,8 @@ public:
 	virtual void Landed(const FHitResult& Hit) override;
 	/** Knocks the view down by this many cm; it springs back. A hit, a landing, a tree crashing nearby. */
 	void Jolt(float Cm) { Dip = FMath::Min(Dip + Cm, 22.f); }
+	/** One line to type into, over whatever is on the screen. Done gets what was typed, if Enter was pressed on anything. */
+	void OpenBox(const FString& Hint, const FString& Was, TFunction<void(const FString&)> Done);
 
 protected:
 	virtual void SetupPlayerInputComponent(UInputComponent* Input) override;

@@ -2,6 +2,7 @@
 // The compass key held: a sign for every kind of thing around, by its bearing. The seek key held: a ring of all that is known, chosen with
 // the mouse while the view holds still; the middle is everything. Afterwards the compass and a mark in the world show only what was chosen.
 #include "GenesisSession.h"
+#include "GenesisCoop.h"
 #include "WWCharacter.h"
 #include "WWHUD.h"
 #include "WWIsland.h"
@@ -106,6 +107,7 @@ TArray<UGenesisSession::FGXSpot> UGenesisSession::Spots() const
 		const bool bChart=A->Tags[1]=="chart";
 		Put(bChart?"Chart":"Note",bChart?GX("Xəritə","A chart","Harita"):GX("Qeyd","A note","Not"),A->GetActorLocation(),bChart?"Chart":"Note",1);
 	}
+	if (Mate.IsValid()) Put("Mate",FGXCoop::Get().Friend,Mate->GetActorLocation(),"Friends",2);
 	if (Friends.IsValid()) Put("Friends",GX("Nigar və Rauf","Nigar and Rauf","Nigar ve Rauf"),Friends->GetActorLocation(),"Friends",2);
 	if (Vessel.IsValid()&&!Aboard) Put("Boat",Name(S->Boat),Vessel->GetActorLocation(),"Boat",2);
 	for (int32 N=0;N<S->Trucks.Num();N++) if (N!=Driving) Put("Truck",Name("Truck"),S->Trucks[N].Pos,"Truck",2);
@@ -178,7 +180,7 @@ void UGenesisSession::DrawSeek(AWWHUD& H,float W,float K,bool bHeld)
 		auto Group=[&](FName Kind){return All.FindByPredicate([&](const FGXSpot& P){return P.Kind==Kind;})->Group;};
 		for (int32 I=SeekRing.Num()-1;I>=0&&SeekRing.Num()>14;I--) if (Group(SeekRing[I])==1&&SeekRing[I]!=S->Seek) SeekRing.RemoveAt(I); // no room for all: the farthest places are left out
 		if (SeekRing.Num()>14) SeekRing.SetNum(14);
-		static const FName First[]={"CopperOre","IronOre","Clay","Coal","Oil","Stone"},After[]={"Water","Stream","Station","Side1","FirRing"},Last[]={"Boat","Truck","Friends","Bag","Mark"};
+		static const FName First[]={"CopperOre","IronOre","Clay","Coal","Oil","Stone"},After[]={"Water","Stream","Station","Side1","FirRing"},Last[]={"Mate","Boat","Truck","Friends","Bag","Mark"};
 		auto Place=[&](FName Kind)
 		{
 			for (int32 I=0;I<UE_ARRAY_COUNT(First);I++) if (First[I]==Kind) return I;

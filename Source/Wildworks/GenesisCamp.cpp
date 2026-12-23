@@ -1,6 +1,7 @@
 // Night and camp (lantern, campfire, lamp, bed), what grows back, where water and oil are, and the end of the story:
 // the GENESIS core in the observatory.
 #include "GenesisSession.h"
+#include "GenesisCoop.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "UObject/UObjectIterator.h"
 #include "WWCharacter.h"
@@ -33,7 +34,7 @@ float UGenesisSession::Hour() const
 }
 
 // ---- light
-static UPointLightComponent* GXLight(AActor* On,USceneComponent* To,FVector At,float Candela,float Reach,FLinearColor Tint)
+UPointLightComponent* GXLight(AActor* On,USceneComponent* To,FVector At,float Candela,float Reach,FLinearColor Tint)
 {
 	auto* L=NewObject<UPointLightComponent>(On);
 	L->SetMobility(EComponentMobility::Movable);
@@ -177,7 +178,7 @@ void UGenesisSession::CampTick(float Dt)
 	// With the core running, two rains out of three no longer come.
 	if(!TestWeather&&S->Milestones.Contains("Genesis"))Weather=Spell()%5==2&&Spell()%15!=2?0:-1;
 #if !UE_BUILD_SHIPPING
-	if(static bool bTested=false;!bTested&&NoSave){bTested=true;if(FParse::Param(FCommandLine::Get(),TEXT("gxcamptest")))CampTest();else if(FParse::Param(FCommandLine::Get(),TEXT("gxeratest")))EraTest();} // the camp test ends with the era test
+	if(static bool bTested=false;!bTested&&NoSave){bTested=true;if(FParse::Param(FCommandLine::Get(),TEXT("gxcamptest")))CampTest();else if(FParse::Param(FCommandLine::Get(),TEXT("gxeratest")))EraTest();else if(FParse::Param(FCommandLine::Get(),TEXT("gxcooptest")))CoopTest();} // the camp test ends with the era test
 	// dev: after a -gxcampview, how high each kind of plant round the player stands over the ground.
 	static double Afloat=0;
 	if(Afloat>0&&C->GetWorld()->GetTimeSeconds()>Afloat)
@@ -317,14 +318,23 @@ void UGenesisSession::LieDown()
 // To half past six. The factory works through the night, fires burn down and trees grow, as if it had been waited out.
 void UGenesisSession::PassNight()
 {
+	const bool Morning=FGXCoop::Get().Night(); // with two, it passes when both have lain down
+	if(Morning)SkipNight();
+	C->Health=100;S->Food=FMath::Max(0.f,S->Food-22*S->Need());
+	SavePoint();Checkpoint();Save();
+	Feedback(Morning?GX("Sabahın xeyir","Good morning","Günaydın"):GX("Dincəldin. Dostun da uzananda gecə keçəcək","You have rested. The night passes once your friend lies down too","Dinlendin. Arkadaşın da uzanınca gece geçecek"));
+}
+void UGenesisSession::SkipNight()
+{
+	auto& Co=FGXCoop::Get();
+	Co.Gather();
 	const float Seconds=FMath::Fmod(6.5f-Hour()+24.f,24.f)*180.f;
 	const double Start=FPlatformTime::Seconds();
 	// ponytail: a factory of thousands would hold the black screen for long, so past two seconds the rest of the night is not worked.
 	for(int32 I=0,N=int32(Seconds*10);I<N&&((I&255)||FPlatformTime::Seconds()-Start<2);I++)S->Simulate(.1f);
+	Co.Settle();
 	S->Time+=Seconds;
-	C->Health=100;S->Food=FMath::Max(0.f,S->Food-22*S->Need());
-	SavePoint();Checkpoint();GrowBack();Save();
-	Feedback(GX("Sabahın xeyir","Good morning","Günaydın"));
+	GrowBack();
 }
 
 // ---- what grows back
@@ -339,14 +349,15 @@ void UGenesisSession::Fell(FVector At,FVector Where)
 // built where it stood.
 void UGenesisSession::GrowBack()
 {
-	if(S->Cut.IsEmpty()||S->CutAt.Num()!=S->Cut.Num())return;
+	if(bGuest||S->Cut.IsEmpty()||S->CutAt.Num()!=S->Cut.Num())return;
+	const auto& Co=FGXCoop::Get();
 	for(TActorIterator<AWWResourceNode> A(C->GetWorld());A;++A)
 	{
 		if(!A->bSpent)continue;
 		const FVector At=A->GetActorLocation();
 		const int32 I=S->Cut.IndexOfByPredicate([&](const FVector& P){return P.Equals(At,1);});
 		if(I<0||S->Time-S->CutAt[I]<(A->Item=="Wood"?GXTreeSeconds:GXOreSeconds))continue;
-		if(FVector::DistSquared2D(At,C->GetActorLocation())<1500*1500)continue;
+		if(FVector::DistSquared2D(At,C->GetActorLocation())<1500*1500||(Co.Two()&&FVector::DistSquared2D(At,Co.They.At)<1500*1500))continue;
 		if(S->Units.ContainsByPredicate([&](const FGXUnit& U){return FVector::DistSquared2D(U.Pos,At)<330*330;}))continue;
 		A->Regrow();
 		S->Cut.RemoveAt(I);S->CutAt.RemoveAt(I);if(S->CutWhere.IsValidIndex(I))S->CutWhere.RemoveAt(I);

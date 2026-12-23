@@ -34,6 +34,13 @@ public:
 	/** Keys the player moved, as "Crouch=LeftControl"; an action that is not listed is on its default key. */
 	UPROPERTY(config) TArray<FString> KeyBinds;
 	bool KeysChanged = false; // the character maps its keys again
+	/** Two in one world: what the friend reads over this player's head, the address called last, and by what a friend's save knows this PC. */
+	UPROPERTY(config) FString Nickname;
+	UPROPERTY(config) FString LastCall;
+	UPROPERTY(config) FString CoopKey;
+	FString Nick() const;
+	const FString& PersonKey();
+	static FString Clean(const FString& Name);
 	/** 0 until the first-run defaults have been written. */
 	UPROPERTY(config) int32 DefaultsVersion = 0;
 
@@ -71,3 +78,5 @@ struct FWWSettingRow
 	TFunction<void(float)> Set;        // a range only: put it there (applies at once; the menu saves when the drag ends)
 };
 const TArray<FWWSettingRow>& WWSettingRows();
+/** Asks for a friend's address and calls it. */
+void WWAskCall();

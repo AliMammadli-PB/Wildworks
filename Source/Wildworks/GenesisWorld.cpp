@@ -30,11 +30,13 @@ bool UGenesisSave::Validate()
 	TSet<int32> IDs;
 	for (auto& U:Units)
 	{
-		if (!Def(U.Kind) || U.Pos.ContainsNaN() || IDs.Contains(U.Id) || U.Id<=0 || U.Id>=NextId) return false;
+		if (!Def(U.Kind) || U.Pos.ContainsNaN() || IDs.Contains(U.Id) || U.Id<=0) return false;
 		IDs.Add(U.Id);
+		NextId=FMath::Max(NextId,U.Id+1); // what a friend has built is numbered far ahead (WorldFor)
 		if (U.Upgrade) {U.Mark=FMath::Max(U.Mark,2);U.Upgrade=false;}
 		U.Mark=FMath::Clamp(U.Mark,1,3);
 	}
+	for (const auto& D:Drops) NextId=FMath::Max(NextId,D.Id+1);
 	for (auto& L:Links)
 		if (!IDs.Contains(L.From) || !IDs.Contains(L.To) || !Def(L.Kind) || L.From==L.To) return false;
 	// Saves from before things grew back: their clock starts now.

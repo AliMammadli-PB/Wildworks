@@ -156,6 +156,31 @@ struct FGXBed // a seam a Miner stands on, found once by the game where the map 
 	UPROPERTY() float Radius = 0;
 };
 
+USTRUCT()
+struct FGXPerson // of the save, what belongs to the one who plays and not to the world: a friend has their own
+{
+	GENERATED_BODY()
+	UPROPERTY() FString Key; // who it is: made once on their PC. Names change, and two may choose the same one
+	UPROPERTY() FString Name;
+	UPROPERTY() FVector Location = FVector::ZeroVector;
+	UPROPERTY() FRotator View = FRotator::ZeroRotator;
+	UPROPERTY() TArray<FWWStack> Bag;
+	UPROPERTY() FName Held;
+	UPROPERTY() float Fed = 0;
+	UPROPERTY() float Food = 100;
+	UPROPERTY() float Warmth = 100;
+	UPROPERTY() float Strong = 0;
+	UPROPERTY() FName Seek;
+	UPROPERTY() TArray<FName> Notes;
+	UPROPERTY() int32 Heard = 0;
+	UPROPERTY() int32 HomeBed = 0;
+	UPROPERTY() int32 LastFire = 0;
+	UPROPERTY() FVector SavedAt = FVector::ZeroVector;
+	UPROPERTY() FRotator SavedView = FRotator::ZeroRotator;
+	UPROPERTY() float SavedTime = 0;
+	UPROPERTY() bool Down = false;
+};
+
 UCLASS()
 class UGenesisSave : public USaveGame
 {
@@ -221,6 +246,9 @@ public:
 	UPROPERTY() float Air = 60; // the valley's, 15 to 100: smoke brings it down, it comes back by itself. It is seen and heard, and slows nothing
 	UPROPERTY() int32 AirSaid = 0; // which of the two lines about it have been said
 	float AirRate = 0; // what it gains a minute now
+	UPROPERTY() TArray<FGXPerson> Guests; // friends who have played in this world (GenesisCoop.cpp)
+	FGXPerson Person() const;
+	void Be(const FGXPerson& P);
 	UPROPERTY() int32 Path = 0; // how GENESIS was woken: 1 it leads the machines, 2 it obeys the hand
 	UPROPERTY() TArray<int32> Gifts; // at each of GiftEra: 0 not chosen yet, 1 or 2 which of the two was taken
 	UPROPERTY() int32 Heard = 0; // how many of the radio messages have been played (GenesisStory.cpp)

@@ -1,4 +1,5 @@
 #include "GenesisSession.h"
+#include "GenesisCoop.h"
 #include "UnrealClient.h"
 #include "Engine/GameViewportClient.h"
 #include "WWCharacter.h"
@@ -99,6 +100,7 @@ void UGenesisSession::Perform()
 		{
 			auto* Left=S->Drops.FindByPredicate([&](const FGXUnit& U){return U.Id==-P.Id;});
 			if (!Left) return;
+			if (auto& Co=FGXCoop::Get();Co.Two()&&!bGuest) Co.Buried.Add(P.Id,Left->Output);
 			Unload(Left->Output);
 			C->Sound(C->PickSounds,.9f);
 			if (!Left->Output.IsEmpty()) {Fits(1);return;}
@@ -110,7 +112,11 @@ void UGenesisSession::Perform()
 		if (!Fits(P.Count)||!C->Inventory->Add(P.Kind,P.Count))return;
 		if (P.Id>0) S->Did(P.Kind,P.Count); // taking up again what one put down is not gathering
 		if(P.Id>0)S->Collected.Add(P.Id);
-		else S->Drops.RemoveAll([&](const FGXUnit& U){return U.Id==-P.Id;});
+		else
+		{
+			S->Drops.RemoveAll([&](const FGXUnit& U){return U.Id==-P.Id;});
+			if (auto& Co=FGXCoop::Get();Co.Two()&&!bGuest) Co.Buried.Add(P.Id,TArray<FWWStack>{FWWStack{P.Kind,P.Count}});
+		}
 		// Leaves are stripped for fibre on the spot: fibre alone was too rare to make the first rope.
 		const int32 Strands=P.Id>0&&P.Kind=="Leaf"&&C->Inventory->Add("Fiber",2)?2:0;
 		Feedback(FString::Printf(TEXT("+%d   %s"),P.Count,*Name(P.Kind))+(Strands?FString::Printf(TEXT("      +%d   %s"),Strands,*Name("Fiber")):FString()));
@@ -239,6 +245,7 @@ void UGenesisSession::Bite(const FHitResult& H,FVector Way,float Progress)
 		Halt=T.Stop; Bitten=0; // the wrong tool glances off; it does not pass through
 		return;
 	}
+	FGXCoop::Get().Blow(A->GetActorLocation(),H.ImpactPoint,C->GetActorLocation());
 	const int32 More=S->Gift(0)==2?(A->YieldPerHit+(SwingId&1))/2:0; // half as much again: every other blow where one gives one
 	C->Inventory->Add(A->Item,More);
 	S->Did(A->Item,A->YieldPerHit+More);
@@ -320,6 +327,7 @@ void UGenesisSession::DropItem()
 }
 void UGenesisSession::Option(int32 N)
 {
+	if (auto& Co=FGXCoop::Get();Co.Asks()&&N<2&&!C->bMenu) {Co.Answer(N==0);return;}
 	if (!bReady||bFilm||Intro>0||Sleep>0||Title||C->bMenu||Action>0||bPhoto||!Alive())return;
 	if(bLedger){if(N<2&&S->OpenGift()>=0)TakeGift(N);else Speak(N);return;}
 	if(bAsk){if(N<2)Choose(N);return;}
@@ -408,7 +416,7 @@ void UGenesisSession::Command(int32 Key)
 	if(Key==22){if(!IsModal()&&!C->bBuild&&!Title){bLedger=true;C->Sound(C->UiSelect,.55f);}return;}
 	if(Key==21){if(!IsModal())Lantern();return;}
 	if(Key==23){if(!C->bMenu&&!Title)Eat();return;}
-	if(Key==13 && !Title) {SavePoint();Save();Feedback(NoSave?GXT("Sınaq rejimi","Test mode","Deneme modu"):GXT("Saxlanıldı. Ölsən, bu yerdə doğulacaqsan","Saved. If you die, you come back here","Kaydedildi. Ölürsen burada doğacaksın"));return;}
+	if(Key==13 && !Title) {SavePoint();Save();Feedback(NoSave&&!bGuest?GXT("Sınaq rejimi","Test mode","Deneme modu"):GXT("Saxlanıldı. Ölsən, bu yerdə doğulacaqsan","Saved. If you die, you come back here","Kaydedildi. Ölürsen burada doğacaksın"));return;}
 	if(Key==14){ShowFPS=!ShowFPS;return;}
 	if(Key==7 && TestWeather) {Weather=(Weather+1)%5;return;}
 	if(Key==20 && IsModal())
@@ -442,7 +450,7 @@ void UGenesisSession::Command(int32 Key)
 				if(Menu)PC->SetInputMode(FInputModeGameAndUI().SetHideCursorDuringCapture(false));
 				else PC->SetInputMode(FInputModeGameOnly().SetConsumeCaptureMouseDown(false)); // the click that brings the window back is a blow too
 			}
-			UGameplayStatics::SetGamePaused(C,Menu);
+			UGameplayStatics::SetGamePaused(C,Menu&&!FGXCoop::Get().Two()); // with a friend in it the world goes on
 		}
 		return;
 	}
@@ -547,7 +555,7 @@ void UGenesisSession::Listen()
 		else if(VH&&PC->GetMousePosition(X,Y))Rows[Drag].Set(FMath::Clamp((X*1080/VH-(VW*540.f/VH-272+540))/240,0.f,1.f)); // the bar of GenesisHUD.cpp: 240 wide from the row's +540
 	}
 }
-void UGenesisSession::Checkpoint() {if(!Title){Discover();Orders();}}
+void UGenesisSession::Checkpoint() {if(!Title&&!bGuest){Discover();Orders();}} // a guest hears of a new era from the host
 static bool GXClicked=false; // once per run: a click that loads a map must not click again in the new map
 void UGenesisSession::Tick(float Dt)
 {
@@ -678,6 +686,7 @@ void UGenesisSession::Tick(float Dt)
 		// The world turns slowly behind the menu.
 		PC->SetControlRotation(FRotator(-3,PC->GetControlRotation().Yaw+Dt*2.2f,0));
 		ToastTime-=Dt; S->Time+=Dt*.2f; WeatherTick(Dt);
+		if (static FString Where;Where.IsEmpty()&&FParse::Value(FCommandLine::Get(),TEXT("gxcoopjoin="),Where)) FGXCoop::Get().Call(Where); // dev: joins that friend at once, as if the address had been typed
 		if (bPlaced&&Title&&FParse::Param(FCommandLine::Get(),TEXT("gxclick"))) Play(0,SaveInfo[0].IsEmpty()); // dev: as if Continue (or New game, with no save) was clicked
 		return;
 	}
@@ -743,11 +752,12 @@ void UGenesisSession::Tick(float Dt)
 	}
 	if((AdaptClock+=Dt)>.5f&&!Title){AdaptClock=0;UWWUserSettings::Get()->Adapt(1/FMath::Max(Average,.001f));}
 	ToastTime-=Dt;Voice-=Dt;
-	if(!C->bMenu)
+	if(!C->bMenu||FGXCoop::Get().Two())
 	{
 		S->Time+=Dt;
 		Acc+=Dt;
-		while (Acc>=.1f){Acc-=.1f; S->Simulate(.1f);UpdateVisuals();Checkpoint();}
+		auto& Co=FGXCoop::Get();
+		while (Acc>=.1f){Acc-=.1f;Co.Gather();S->Simulate(.1f);Co.Settle();UpdateVisuals();Checkpoint();}
 		Ride(Dt);
 		EraShow-=Dt;
 		if((MeterClock+=Dt)>=1)
@@ -931,7 +941,7 @@ void UGenesisSession::Tick(float Dt)
 	SwimTest(Dt);
 	Tales(Dt);
 	Hum(Dt);
-	Anim(Dt); WeatherTick(Dt);
+	Anim(Dt); MateTick(Dt); CoopPlay(Dt); WeatherTick(Dt);
 	PhotoTick();
 	if(!C->bMenu)DeadTick(Dt); // after the pose: it moves the eye
 	Strike(); // after the pose: the edge is where it was just drawn

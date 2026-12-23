@@ -6,6 +6,7 @@
 #endif
 #include "Containers/Ticker.h"
 #include "GenesisSession.h"
+#include "GenesisCoop.h"
 #include "WWGameMode.h"
 #include "WWGameState.h"
 #include "WWMachine.h"
@@ -998,6 +999,11 @@ void AWWCharacter::TurnGhost() { if (Genesis) { Genesis->Command(18); return; } 
 // A one-line text box in the middle of the screen: Enter sends, Esc cancels.
 void AWWCharacter::OpenReport()
 {
+	OpenBox(WWT(TEXT("What went wrong? Type it here and press Enter")), FString(), [this](const FString& Text) { SendReport(Text); });
+}
+
+void AWWCharacter::OpenBox(const FString& Hint, const FString& Was, TFunction<void(const FString&)> Done)
+{
 	APlayerController* PC = Cast<APlayerController>(GetController());
 	if (bReporting || !PC || !GEngine->GameViewport) return;
 	TSharedPtr<SEditableTextBox> Box;
@@ -1006,10 +1012,10 @@ void AWWCharacter::OpenReport()
 		SNew(SBox).WidthOverride(1000.f)
 		[
 			SAssignNew(Box, SEditableTextBox)
-			.HintText(FText::FromString(WWT(TEXT("What went wrong? Type it here and press Enter"))))
-			.OnTextCommitted_Lambda([this](const FText& T, ETextCommit::Type How)
+			.HintText(FText::FromString(Hint)).Text(FText::FromString(Was)).SelectAllTextWhenFocused(true)
+			.OnTextCommitted_Lambda([this, Done](const FText& T, ETextCommit::Type How)
 			{
-				if (How == ETextCommit::OnEnter && !T.ToString().TrimStartAndEnd().IsEmpty()) SendReport(T.ToString());
+				if (How == ETextCommit::OnEnter && !T.ToString().TrimStartAndEnd().IsEmpty()) Done(T.ToString().TrimStartAndEnd());
 				if (How == ETextCommit::OnEnter || How == ETextCommit::OnCleared) CloseReport();
 			})
 		]
@@ -1025,7 +1031,11 @@ void AWWCharacter::CloseReport()
 	bReporting = false;
 	if (GEngine->GameViewport && ReportWidget.IsValid()) GEngine->GameViewport->RemoveViewportWidgetContent(ReportWidget.ToSharedRef());
 	ReportWidget.Reset();
-	if (APlayerController* PC = Cast<APlayerController>(GetController())) PC->SetInputMode(FInputModeGameOnly());
+	if (APlayerController* PC = Cast<APlayerController>(GetController()))
+	{
+		if (bMenu || (Genesis && Genesis->AtTitle())) PC->SetInputMode(FInputModeGameAndUI().SetHideCursorDuringCapture(false)); // opened out of a menu: back to it
+		else PC->SetInputMode(FInputModeGameOnly());
+	}
 }
 
 // The text plus what is needed to reproduce it: build, machine, where the player stood.
@@ -1180,6 +1190,6 @@ void AWWCharacter::FieldKey(int32 Value)
 
 void AWWCharacter::EndPlay(const EEndPlayReason::Type Reason)
 {
-	if (Genesis) Genesis->Save(true);
+	if (Genesis) { Genesis->Save(true); FGXCoop::Get().Closing(Genesis); }
 	Super::EndPlay(Reason);
 }

@@ -25,6 +25,10 @@ struct FGXVisual
 	TArray<FVector> Path; // a belt: the way things ride, and how far along each point is
 	TArray<float> Along;
 };
+struct FGXNews;
+struct FGXTruth;
+struct FGXStand;
+struct FGXMate;
 struct FGXPickup
 {
 	int32 Id;
@@ -660,6 +664,26 @@ public:
 	float BoatGo=0,OarRun=0,OarSide=1,LampFor=0,RayDark=-1,Coming=0,Leaving=0;
 	int32 LensLook=0;
 	FVector BerthAt=FVector::ZeroVector,BerthFrom=FVector::ZeroVector;
+	// Two in one world (GenesisCoop.cpp). A guest plays in the friend's world: it is kept on the friend's PC, and nothing of it here.
+	bool bGuest=false;
+	TArray<uint8> WorldFor(const FString& Who,const FString& Called);
+	void Learn(FGXNews& N,TArray<FWWStack>& Owe);
+	void Right(FGXTruth& T);
+	void Replay(FVector Tree,FVector At,FVector From);
+	void PruneAt(FVector P);
+	void DropUnit(int32 I);
+	void DropLink(int32 I);
+	FGXStand Standing() const;
+	void SkipNight();
+	void DrawCoop(AWWHUD& H,float W,float K);
+	void CoopTest();
+	void CoopPlay(float Dt);
+	TWeakObjectPtr<AActor> Mate; // the friend, as they are seen here (GenesisArms.cpp)
+	UPROPERTY() TObjectPtr<class UPoseableMeshComponent> MateBody;
+	UPROPERTY() TObjectPtr<UStaticMeshComponent> MateTool;
+	UPROPERTY() TObjectPtr<class UPointLightComponent> MateLamp;
+	TSharedPtr<FGXMate> MateRig;
+	void MateTick(float Dt);
 	void Feedback(const FString& Text) { Toast=Text; ToastTime=3.f; }
 	bool CanMake(const FGenesisDef& D,bool Charge=false);
 	// What is built or made by hand may be paid for out of the chests near by: the pack first, then the nearest chest.

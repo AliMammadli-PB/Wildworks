@@ -1,0 +1,165 @@
+#pragma once
+#include "CoreMinimal.h"
+#include "GenesisWorld.h"
+#include "WWWire.h"
+
+class UGenesisSession;
+
+// Two players in one world. Each PC runs its own game on the same island; the host's save is the world, and what one of the two changes is told to
+// the other as news. Nothing in the rest of the game has to know: ten times a second the save is held against a copy of how it stood at the last word,
+// and what differs is what the player on this side has done. The machines run on both sides alike, and the host's truth sets the guest's right.
+
+/** The parts of the save that belong to both, as they stood when the other side last heard of them. */
+struct FGXWorld
+{
+	TArray<FGXUnit> Units,Drops;
+	TArray<FGXLink> Links;
+	TArray<FGXTruck> Trucks;
+	TArray<FVector> Cut,CutWhere,Pruned;
+	TArray<float> CutAt;
+	TArray<FGXWound> Wounds;
+	TArray<int32> Collected,Found;
+	TArray<FName> Milestones;
+	TArray<FWWStack> Made,Core;
+	TArray<uint8> Walked;
+	// The story: small enough to be told whole.
+	struct FTale
+	{
+		int32 Path=0;
+		bool Recording=false;
+		TArray<int32> Gifts;
+		FVector CampNote=FVector::ZeroVector,BoatAt=FVector::ZeroVector;
+		FName Boat;
+		float BoatYaw=0;
+		bool operator==(const FTale& B) const
+		{
+			return Path==B.Path&&Recording==B.Recording&&Gifts==B.Gifts&&CampNote==B.CampNote&&BoatAt==B.BoatAt&&Boat==B.Boat&&BoatYaw==B.BoatYaw;
+		}
+	} Tale;
+	void Take(const UGenesisSave& S);
+	static FTale TaleOf(const UGenesisSave& S);
+};
+
+/** What one side has done since the last word. How many of a thing there are is told as a difference: two hands in one chest do not undo each other. */
+struct FGXNews
+{
+	enum EKind : uint8 {Recipe=1,Open=2,Trip=4,Better=8,Burns=16,Filter=32};
+	struct FUnit {int32 Id=0; uint8 What=0; TArray<FWWStack> In,Out; FGXUnit Is;}; // Is: only what What says is to be looked at
+	struct FFelled {FVector At,Where; float When=0;};
+	int32 Number=0; // counted by the one who tells
+	TArray<FGXUnit> Built,Dropped;
+	TArray<int32> Gone,Lifted;
+	TArray<FUnit> Units;
+	TArray<FGXLink> Laid,Cut;
+	struct FRig {int32 I=0; bool bWay=false; FGXTruck Is;}; // the way it knows is long: told only when it has changed
+	bool bTrucks=false,bTale=false; // bTrucks: the whole list, one has come or gone
+	TArray<FGXTruck> Trucks;
+	TArray<FRig> Rigs;
+	TArray<FFelled> Felled;
+	TArray<FVector> Grown,Pruned;
+	TArray<FGXWound> Wounds;
+	TArray<int32> Collected,Back,Found;
+	TArray<FName> Milestones;
+	TArray<FWWStack> Made,Core;
+	TArray<TPair<int32,uint8>> Walked;
+	FGXWorld::FTale Tale;
+
+	static FGXNews Between(const FGXWorld& Was,const UGenesisSave& S);
+	bool Empty() const;
+	void Talk(FArchive& Ar);
+};
+
+/** How the machines and belts stand on the host's side, a handful at a time. */
+struct FGXTruth
+{
+	int32 Heard=0; // the last news of the guest that is in it
+	float Time=0,Air=100;
+	TArray<FWWStack> Auto;
+	TArray<FGXUnit> Units;
+	TArray<FGXLink> Links;
+	TArray<FGXTruck> Trucks;
+	bool bSums=false; // Auto, Trucks, the era and the orders are in it
+	int32 Era=0;
+	TArray<float> EraAt;
+	TArray<int32> OrderDone,OrderFrom;
+	void Talk(FArchive& Ar);
+};
+
+FArchive& operator<<(FArchive& Ar,FWWStack& T);
+FArchive& operator<<(FArchive& Ar,FGXUnit& U);
+FArchive& operator<<(FArchive& Ar,FGXLink& L);
+FArchive& operator<<(FArchive& Ar,FGXTruck& T);
+FArchive& operator<<(FArchive& Ar,FGXWound& W);
+FArchive& operator<<(FArchive& Ar,FGXPerson& P);
+
+/** How the other one stands, twenty times a second. */
+struct FGXStand
+{
+	enum EBit : uint8 {Duck=1,Swim=2,Air=4,Lamp=8,Lies=16,Busy=32};
+	FVector At=FVector::ZeroVector,Go=FVector::ZeroVector; // the feet, and how fast they go
+	float Yaw=0,Pitch=0;
+	uint8 Bits=0;
+	FName Held,Doing; // what is in the hand, and what the hands are at
+	float Done=0,Long=0; // seconds since that began, and how many it takes
+	void Talk(FArchive& Ar);
+};
+
+/** The line to the friend, and who says what on it. There is one for the whole run of the game: it goes on while a map is loaded. */
+class FGXCoop
+{
+public:
+	enum class ERole : uint8 {Alone,Host,Guest};
+	enum class EStage : uint8 {Idle,Calling,Asking,Loading,In}; // Idle on the host's side: open, and nobody has come yet
+	static FGXCoop& Get();
+
+	TWeakObjectPtr<UGenesisSession> Here; // the game that is up now
+	ERole Role=ERole::Alone;
+	EStage Stage=EStage::Idle;
+	FString Friend; // the name of the other one
+	FGXStand They;
+	double TheyAt=0; // when that was heard
+	TArray<uint8> World; // the host's world, for the guest whose map is being loaded
+
+	bool Two() const {return Stage==EStage::In;} // the friend is in the world
+	bool Guest() const {return Role==ERole::Guest;}
+	bool Open() const {return Role==ERole::Host;}
+	bool Asks() const {return Role==ERole::Host&&Stage==EStage::Asking;} // somebody stands at the door
+	float AsksFor() const; // seconds left to answer
+	bool TheirNight() const {return bTheirNight;}
+	/** The player has lain down. True when the night is to pass now, here. */
+	bool Night();
+	void Switch(); // the row of the menu: lets friends in, or no longer
+	void Call(const FString& Where);
+	void Answer(bool bYes);
+	void Leave(const FString& Why=FString()); // ends it, on either side
+	void Closing(const UGenesisSession* G); // that game is going down
+	FString Says() const; // how it stands, in a line for the menus
+	FString Address() const;
+	/** Before the machines take their step: what the player here has done since the last one goes out. */
+	void Gather();
+	/** And after it: what the machines did is no news, the friend's do the same. */
+	void Settle();
+	void Blow(FVector Tree,FVector At,FVector From);
+	void Me(); // the guest's person, for the host's save
+	int32 Mine=0; // the last news told
+	TMap<int32,int32> Touched; // by the guest: the unit, and the news it was in
+	TMap<int32,TArray<FWWStack>> Buried; // by the host: what has been taken down or up here, and what came back for it
+
+private:
+	enum class EWord : uint8 {Hello,No,World,Ready,News,Truth,Stand,Blow,Me,Owe,Night,Bye};
+	TSharedPtr<FWWWire> Wire;
+	FGXWorld Shadow;
+	FString Key,Told; // who they are to the save; the last thing there was to say
+	double Since=0,Shut=0; // when this stage began; when a refused caller is hung up on
+	float StandIn=0,TruthIn=0,SumsIn=0,MeIn=0;
+	int32 Heard=0,UnitAt=0,LinkAt=0;
+	bool bMeStale=false,bMyNight=false,bTheirNight=false,bWatching=false;
+
+	void Watch();
+	bool Tick(float Dt);
+	void Tell(EWord Word,TFunctionRef<void(FArchive&)> Fill);
+	void Hear(TArray<uint8>& Message);
+	void Refuse(int32 Why);
+	void Truth(UGenesisSession& G,bool bSums);
+	void Go(EStage To) {Stage=To;Since=FPlatformTime::Seconds();}
+};

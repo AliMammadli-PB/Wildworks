@@ -6,14 +6,17 @@
 // ponytail: the states are blended here in code, not in an Animation Blueprint asset; an anim graph cannot be built
 // without the editor open. Move it to a Blueprint if designers need to edit it.
 #include "GenesisSession.h"
+#include "GenesisCoop.h"
 #include "WWCharacter.h"
 #include "WWIsland.h"
+#include "WWSound.h"
 #include "WWStream.h"
 #include "TwoBoneIK.h"
 #include "Animation/AnimSequence.h"
 #include "Animation/Skeleton.h"
 #include "Camera/CameraComponent.h"
 #include "Components/CapsuleComponent.h"
+#include "Components/PointLightComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Components/PoseableMeshComponent.h"
 #include "Components/SkeletalMeshComponent.h"
@@ -573,6 +576,125 @@ void UGenesisSession::PoseBody(float Dt,const FTransform* Grip,const bool* Shown
 	if(B.Neck>=0)P[B.Neck].SetScale3D(FVector(.001)); // the camera is the head
 	for(int I=0;I<P.Num()&&I<Body->BoneSpaceTransforms.Num();I++)Body->BoneSpaceTransforms[I]=P[I];
 	Body->MarkRefreshTransformDirty();
+}
+
+// ---- the friend (GenesisCoop.cpp): the same body and the same clips, moved by what their PC tells twenty times a second
+extern FTransform GXInHand(FName Tool);
+extern UPointLightComponent* GXLight(AActor* On,USceneComponent* To,FVector At,float Candela,float Reach,FLinearColor Tint);
+struct FGXMate
+{
+	FVector At=FVector::ZeroVector;
+	float Yaw=0,Phase=0,Idle=0,Duck=0,Swim=0,Air=0,Act=0,Lie=0,Pitch=0;
+	FName Doing,Tool;
+	FGXPose Pose,Next;
+};
+void UGenesisSession::MateTick(float Dt)
+{
+	const auto& Co=FGXCoop::Get();
+	if (!Co.Two()||Co.TheyAt<=0||!Rig||!Shade)
+	{
+		if (Mate.IsValid()) Mate->Destroy();
+		Mate.Reset();MateRig.Reset();MateBody=nullptr;MateTool=nullptr;MateLamp=nullptr;
+		return;
+	}
+	const auto& They=Co.They;
+	const auto& B=*Rig;
+	if (!Mate.IsValid())
+	{
+		auto* A=C->GetWorld()->SpawnActor<AActor>();
+		if (!A) return;
+		auto* Root=NewObject<USceneComponent>(A);
+		A->SetRootComponent(Root);Root->RegisterComponent();
+		MateBody=NewObject<UPoseableMeshComponent>(A);
+		MateBody->SetSkinnedAssetAndUpdate(Shade->GetSkinnedAsset());
+		for (int32 I=0;I<Shade->GetNumMaterials();I++) MateBody->SetMaterial(I,Shade->GetMaterial(I));
+		MateBody->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		MateBody->SetGenerateOverlapEvents(false);
+		MateBody->SetupAttachment(Root);
+		MateBody->SetRelativeRotation(FRotator(0,-90,0)); // it faces +Y and stands on its origin
+		MateBody->RegisterComponent();
+		MateTool=NewObject<UStaticMeshComponent>(A);
+		MateTool->SetMobility(EComponentMobility::Movable);
+		MateTool->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		MateTool->SetupAttachment(MateBody);
+		MateTool->RegisterComponent();
+		MateLamp=GXLight(A,Root,FVector(34,30,95),11,1600,FLinearColor(1,.66f,.34f));
+		Mate=A;
+		MateRig=MakeShared<FGXMate>();
+		MateRig->At=They.At;MateRig->Yaw=They.Yaw;
+	}
+	auto& M=*MateRig;
+	// Where they are by now, from where they were and how they went; what is still off is made good over a few frames.
+	const double Old=FMath::Min(FPlatformTime::Seconds()-Co.TheyAt,.25);
+	const FVector Want=They.At+They.Go*Old;
+	M.At=FVector::DistSquared(M.At,Want)>600.*600?Want:FMath::VInterpTo(M.At,Want,Dt,14);
+	M.Yaw+=FMath::FindDeltaAngleDegrees(M.Yaw,They.Yaw)*FMath::Min(1.f,Dt*12);
+	M.Pitch=FMath::FInterpTo(M.Pitch,FMath::Clamp(They.Pitch,-60.f,55.f),Dt,12);
+	auto Is=[&](uint8 Bit){return (They.Bits&Bit)!=0;};
+	auto Ease=[&](float& Now,bool On,float Rate){Now=FMath::FInterpTo(Now,On?1.f:0.f,Dt,Rate);return Now;};
+	Ease(M.Lie,Is(FGXStand::Lies),4);
+	Mate->SetActorLocationAndRotation(M.At+FVector(0,0,14*M.Lie),FRotator(88*M.Lie,M.Yaw,0));
+	if (MateLamp->IsVisible()!=Is(FGXStand::Lamp)) MateLamp->SetVisibility(Is(FGXStand::Lamp));
+	if (FVector::DistSquared(M.At,C->GetActorLocation())>25000.*25000) return; // a dot on a hillside: it stands as it stood
+
+	const float V=float(They.Go.Size2D());
+	auto Clip=[&](FName Name){return B.Clips.Find(Name);};
+	const float Stops[]={0,.45f*C->WalkSpeed,C->WalkSpeed,C->SprintSpeed};
+	static const FName Gait[]={"Idle_Loop","Walk_Loop","Jog_Fwd_Loop","Sprint_Loop"};
+	int32 G=0;while (G<2&&V>Stops[G+1]) G++;
+	const float W=FMath::Clamp((V-Stops[G])/(Stops[G+1]-Stops[G]),0.f,1.f);
+	const FGXClip *A=Clip(Gait[G]),*Z=Clip(Gait[G+1]);
+	M.Idle+=Dt;
+	const float Before=M.Phase;
+	M.Phase=FMath::Frac(M.Phase+Dt*(Z?FMath::Lerp(G&&A?1/A->Length:1/Z->Length,1/Z->Length,W):1));
+	auto Looped=[&](const FGXClip& K){return &K==Clip(Gait[0])?FMath::Fmod(M.Idle,K.Length):M.Phase*K.Length;};
+	auto& P=M.Pose;
+	P=B.RestLocal;
+	if (A) Sample(B,*A,Looped(*A),P);
+	if (Z&&W>0) {Sample(B,*Z,Looped(*Z),M.Next);Mix(P,M.Next,W);}
+	auto Lay=[&](FName Name,float Time,float Weight,bool Top=false)
+	{
+		if (Weight<=.001f) return;
+		if (const auto* K=Clip(Name)) {Sample(B,*K,Time,M.Next);Mix(P,M.Next,Weight,Top?&B.Upper:nullptr);}
+	};
+	auto Round=[&](FName Name,float Weight){if (const auto* K=Clip(Name)) Lay(Name,FMath::Fmod(M.Idle,K->Length),Weight);};
+	Round(V>40?"Crouch_Fwd_Loop":"Crouch_Idle_Loop",Ease(M.Duck,Is(FGXStand::Duck),9));
+	Round("Jump_Loop",Ease(M.Air,Is(FGXStand::Air),11));
+	Round(V>40?"Swim_Fwd_Loop":"Swim_Idle_Loop",Ease(M.Swim,Is(FGXStand::Swim),6));
+	const bool Works=They.Long>0&&!They.Doing.IsNone();
+	if (Works) M.Doing=They.Doing;
+	if (Ease(M.Act,Works,12)>0)
+	{
+		const float Part=Works?FMath::Clamp(float(They.Done+FPlatformTime::Seconds()-Co.TheyAt)/They.Long,0.f,1.f):1;
+		const bool Chops=M.Doing=="Chop";
+		const FName Name1=Chops?"TreeChopping_Loop":M.Doing=="Punch"?"Punch_Jab":M.Doing=="Grab"?"PickUp_Table":"Interact";
+		if (const auto* K=Clip(Name1)) // the clip strikes at a quarter of its loop, the tool at 57 % of the blow
+			Lay(Name1,(Chops?FMath::Frac(Part<.57f?FMath::Lerp(.7f,1.27f,Part/.57f):FMath::Lerp(.27f,.7f,(Part-.57f)/.43f)):Part)*K->Length,M.Act,true);
+	}
+	// The head follows the eyes, and the fingers close round what is held.
+	if (B.Neck>=0&&M.Lie<.1f)
+	{
+		FQuat Above=FQuat::Identity;
+		for (int32 Up=B.Parent[B.Neck];Up>=0;Up=B.Parent[Up]) Above=P[Up].GetRotation()*Above;
+		const FQuat Nod(FVector::ForwardVector,FMath::DegreesToRadians(M.Pitch*.7f)); // the body faces +Y: its left and right lie along X
+		P[B.Neck].SetRotation((Above.Inverse()*Nod*Above*P[B.Neck].GetRotation()).GetNormalized());
+	}
+	const bool Tool1=They.Held=="Axe"||They.Held=="Pick"||They.Held=="Hammer",Holds=Tool1&&!Is(FGXStand::Swim)&&!Is(FGXStand::Lies);
+	if (Holds) for (int32 I:B.Digits[0]) P[I].SetRotation((They.Held=="Pick"?B.WideGrip:B.Fist)[I].GetRotation());
+	for (int32 I=0;I<P.Num()&&I<MateBody->BoneSpaceTransforms.Num();I++) MateBody->BoneSpaceTransforms[I]=P[I];
+	MateBody->MarkRefreshTransformDirty();
+	if (MateTool->IsVisible()!=Holds) MateTool->SetVisibility(Holds);
+	if (Holds)
+	{
+		if (M.Tool!=They.Held) {M.Tool=They.Held;MateTool->SetStaticMesh(Model(M.Tool));}
+		FTransform Hand=P[B.Arm[0][2]];
+		for (int32 Up=B.Parent[B.Arm[0][2]];Up>=0;Up=B.Parent[Up]) Hand=Hand*P[Up];
+		FTransform Palm=B.HandInGrip[0];
+		Palm.AddToTranslation(-FVector(1.85,0,-.85));
+		MateTool->SetRelativeTransform(GXInHand(M.Tool)*(Palm.Inverse()*Hand));
+	}
+	if (V>60&&!Is(FGXStand::Air)&&!Is(FGXStand::Swim)&&((Before<.5f)!=(M.Phase<.5f)))
+		if (const auto& Set=V>C->WalkSpeed*1.1f?C->RunSounds:C->StepSounds;!Set.IsEmpty()) WWSay(C,Set[FMath::RandHelper(Set.Num())],M.At,EWWReach::Step,Is(FGXStand::Duck)?.25f:.6f,FMath::FRandRange(.94f,1.06f));
 }
 
 // dev: -gxhands goes through the stances (empty, axe, pick; at rest, drawn back, at the bite, past it, ducked, looking

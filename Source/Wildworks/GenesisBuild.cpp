@@ -1,4 +1,5 @@
 #include "GenesisSession.h"
+#include "GenesisCoop.h"
 #include "PhysicsEngine/BodySetup.h"
 #include "UObject/UObjectIterator.h"
 #include "WWCharacter.h"
@@ -588,8 +589,8 @@ void UGenesisSession::Remove()
 	const auto U=*Target();
 	if (S->Units.ContainsByPredicate([&](const FGXUnit& B){return B.Parent==U.Id;}))
 	{Feedback(Tr(TEXT("Əvvəlcə bunun üstündə duranları sök"),TEXT("First take down what stands on it"),TEXT("Önce bunun üstünde duranları sök")));return;}
-	auto Return=[&](const TArray<FWWStack>& V){for(auto I:V) C->Inventory->Add(I.Item,I.Count);};
-	auto Erase=[](FGXVisual& V){for(auto A:{V.Body,V.Part,V.Light}) if(A.IsValid())A->Destroy();};
+	TArray<FWWStack> Back;
+	auto Return=[&](const TArray<FWWStack>& V){for(auto I:V) C->Inventory->Add(I.Item,I.Count);Back.Append(V);};
 	for(int32 I=S->Links.Num()-1;I>=0;I--)
 	{
 		if(S->Links[I].To==U.Id||S->Links[I].From==U.Id)EraseLink(I);
@@ -598,8 +599,8 @@ void UGenesisSession::Remove()
 	S->Did(U.Kind,-1); // a goal counts what stands: one trap set three times is one trap
 	if(!UGenesisSave::Valve(U.Kind)){Return(U.Input);Return(U.Output);} // what stood in a tank runs out on the ground
 	for(int32 I=2;I<=U.Mark;I++)Return(UGenesisSave::MarkCost(I,U.Light));
-	Erase(Bodies[Unit]);Bodies.RemoveAt(Unit);S->Units.RemoveAt(Unit);
-	S->Connect(); Unit=-1;
+	if(auto& Co=FGXCoop::Get();Co.Two()&&!bGuest)Co.Buried.Add(U.Id,Back); // the friend may be taking it down in the same moment
+	DropUnit(Unit); Unit=-1;
 }
 
 // One belt, pipe or wire, with what it carries: back into the pack.
@@ -611,9 +612,7 @@ void UGenesisSession::EraseLink(int32 I)
 	for(const auto& T:S->Def(L.Kind)->Cost)C->Inventory->Add(T.Item,T.Count);
 	S->Did(L.Kind,-1);
 	for(const auto& Item:L.Load)C->Inventory->Add(Item.Item,1); // a liquid is lost with its pipe
-	for(auto A:{Lines[I].Body,Lines[I].Part,Lines[I].Light})if(A.IsValid())A->Destroy();
-	Lines.RemoveAt(I);S->Links.RemoveAt(I);
-	S->Connect();
+	DropLink(I);
 }
 // Links have no body to look at: the one that passes closest to the line of sight, within a hand of it.
 void UGenesisSession::FindLink(FVector Eye,FVector Way,float Far)

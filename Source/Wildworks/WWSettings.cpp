@@ -1,6 +1,9 @@
 #include "WWSettings.h"
 #include "ShaderCompiler.h"
 #include "WWText.h"
+#include "GenesisCoop.h"
+#include "WWCharacter.h"
+#include "HAL/PlatformApplicationMisc.h"
 #include "Engine/Engine.h"
 #include "Kismet/KismetSystemLibrary.h"
 #include "Kismet/GameplayStatics.h"
@@ -291,6 +294,33 @@ FString WWKeyed(const FString& Line)
 static int32 Wrap(int32 V, int32 N) { return ((V % N) + N) % N; }
 static FString OnOff(bool b) { return WWT(b ? TEXT("On") : TEXT("Off")); }
 
+// Two in one world: who is asked, and what (GenesisCoop.cpp)
+static AWWCharacter* WWMan() { return GWorld ? Cast<AWWCharacter>(UGameplayStatics::GetPlayerCharacter(GWorld, 0)) : nullptr; }
+void WWAskCall()
+{
+	auto* Man = WWMan();
+	if (!Man) return;
+	Man->OpenBox(WWT(TEXT("Your friend's IP address, then Enter")), UWWUserSettings::Get()->LastCall, [](const FString& Where)
+	{
+		UWWUserSettings::Get()->LastCall = Where;
+		UWWUserSettings::Get()->SaveSettings();
+		FGXCoop::Get().Call(Where);
+	});
+}
+FString UWWUserSettings::Clean(const FString& Name)
+{
+	FString Out;
+	for (const TCHAR T : Name) if (FChar::IsAlnum(T) || T > 160 || T == ' ' || T == '-' || T == '_') Out += T;
+	Out = Out.TrimStartAndEnd().Left(16);
+	return Out.IsEmpty() ? WWT(TEXT("Player")) : Out;
+}
+FString UWWUserSettings::Nick() const { return Clean(Nickname); }
+const FString& UWWUserSettings::PersonKey()
+{
+	if (CoopKey.IsEmpty()) { CoopKey = FGuid::NewGuid().ToString(); SaveSettings(); }
+	return CoopKey;
+}
+
 const TArray<FWWSettingRow>& WWSettingRows()
 {
 	static TArray<FWWSettingRow> Rows;
@@ -300,6 +330,18 @@ const TArray<FWWSettingRow>& WWSettingRows()
 	auto Add = [](const TCHAR* L, TFunction<FString()> V, TFunction<void(int32)> C) { Rows.Add({ L, MoveTemp(V), MoveTemp(C) }); };
 	auto Video = [S] { S()->ApplySettings(false); GeometryDetail(S()); };       // applies and saves
 	auto Saved = [S] { S()->SaveSettings(); };
+
+	Head(TEXT("CO-OP"));
+	Add(TEXT("Play with a friend"), [] { return OnOff(FGXCoop::Get().Role != FGXCoop::ERole::Alone); }, [](int32) { FGXCoop::Get().Switch(); });
+	static double Copied = -9;
+	Add(TEXT("Your address (IP)"), [] { return FPlatformTime::Seconds() - Copied < 2 ? WWT(TEXT("copied")) : FGXCoop::Get().Address(); },
+		[](int32) { FPlatformApplicationMisc::ClipboardCopy(*FGXCoop::Get().Address()); Copied = FPlatformTime::Seconds(); });
+	Add(TEXT("Friend"), [] { return FGXCoop::Get().Says(); }, [](int32 D) { FGXCoop::Get().Answer(D > 0); }); // somebody at the door: right lets in, left refuses
+	Add(TEXT("Join a friend by address"), [] { return WWT(TEXT("press right arrow")); }, [](int32 D) { if (D > 0) WWAskCall(); });
+	Add(TEXT("Your name"), [S] { return S()->Nick(); }, [S, Saved](int32)
+	{
+		if (auto* Man = WWMan()) Man->OpenBox(WWT(TEXT("Your name, up to 16 letters, then Enter")), S()->Nickname, [S, Saved](const FString& Name) { S()->Nickname = UWWUserSettings::Clean(Name); Saved(); });
+	});
 
 	Head(TEXT("DISPLAY"));
 	Add(TEXT("Window mode"),

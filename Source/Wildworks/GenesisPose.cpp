@@ -87,6 +87,13 @@ namespace
 		return GXBlend(Of(From),Of(To),To.Ease>0?FMath::Pow(T,To.Ease):FMath::SmoothStep(0.f,1.f,T));
 	}
 }
+// How a tool lies in a hand that is closed round it: in the frame of the grip, X along the fingers and Z out of the fist.
+FTransform GXInHand(FName Tool)
+{
+	const FGXHold& Hold=HoldOf(Tool);
+	const FTransform Hand(FQuat(FVector::UpVector,FMath::DegreesToRadians(Hold.Keys[0].RollR))*FRotator(Hold.Slant,0,0).Quaternion());
+	return FTransform(FRotator(0,Hold.Yaw,0).Quaternion(),-FVector(Hold.Centre.X*Hold.Width,Hold.Centre.Y*Hold.Width,Hold.Keys[0].Upper),FVector(Hold.Width,Hold.Width,1)).GetRelativeTransform(Hand);
+}
 void UGenesisSession::MakeRig()
 {
 	C->Camera->SetEnableFirstPersonFieldOfView(true);

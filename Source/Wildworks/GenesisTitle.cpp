@@ -5,6 +5,8 @@
 #include "WWCharacter.h"
 #include "WWHUD.h"
 #include "WWText.h"
+#include "WWSettings.h"
+#include "GenesisCoop.h"
 #include "WWVersion.h"
 #include "Engine/Texture2D.h"
 #include "HAL/FileManager.h"
@@ -21,7 +23,7 @@ namespace
   { TEXT("/Game/Maps/Island"), TEXT("Genesis_FirVale"), TEXT("Ada"), TEXT("The island"), TEXT("Ada"),
    TEXT("Küknar dərəsi, çaylar, bataqlıq, quru torpaq və qarlı dağ."), TEXT("Fir Vale, rivers, a fen, dry land and a snowy mountain."), TEXT("Köknar vadisi, nehirler, bataklık, kurak topraklar ve karlı dağ.") },
 	};
-	enum { Continue, NewGame, LoadGame, Settings, Quit };
+	enum { Continue, NewGame, LoadGame, Join, Settings, Quit };
 	// Layout, in 1080-high units. Shared by drawing and clicking.
 	FBox2D RowBox(int32 I) { return FBox2D(FVector2D(80, 420 + 68 * I), FVector2D(540, 474 + 68 * I)); }
 	FBox2D CardBox(int32 I, float W)
@@ -43,7 +45,7 @@ TArray<int32> UGenesisSession::TitleRows() const
 {
 	TArray<int32> Rows;
 	if (SaveInfo.ContainsByPredicate([](const FString& V) { return !V.IsEmpty(); })) Rows.Add(Continue);
-	Rows.Append({ NewGame, LoadGame, Settings, Quit });
+	Rows.Append({ NewGame, LoadGame, Join, Settings, Quit });
 	return Rows;
 }
 
@@ -89,6 +91,7 @@ void UGenesisSession::TitleKey(int32 Key)
 		TitleConfirm = false;
 		C->Sound(C->UiMove, .5f);
 	}
+	else if (Key == 15 && Title == 1 && FGXCoop::Get().Guest()) FGXCoop::Get().Leave(); // no longer waits for the friend
 	else if (Key == 15 && Title > 1) { Title = 1; TitleRow = 0; TitleConfirm = false; C->Sound(C->UiBack, .6f); }
 	else if (Key == 9 || Key == 1) TitleChoose();
 }
@@ -114,6 +117,7 @@ void UGenesisSession::TitleChoose()
 		}
 		case NewGame: Title = 2; TitleRow = 0; break;
 		case LoadGame: Title = 3; TitleRow = 0; break;
+		case Join: WWAskCall(); break;
 		case Settings: C->bMenu = true; break;
 		case Quit: FPlatformMisc::RequestExit(false); break;
 		}
@@ -176,7 +180,8 @@ void UGenesisSession::DrawTitle(AWWHUD& H, float W, float K)
 
 	static const TCHAR* Names[][3] = {
 		{ TEXT("Davam et"), TEXT("Continue"), TEXT("Devam et") }, { TEXT("Yeni oyun"), TEXT("New game"), TEXT("Yeni oyun") },
-		{ TEXT("Oyunu yüklə"), TEXT("Load game"), TEXT("Oyunu yükle") }, { TEXT("Ayarlar"), TEXT("Settings"), TEXT("Ayarlar") },
+		{ TEXT("Oyunu yüklə"), TEXT("Load game"), TEXT("Oyunu yükle") }, { TEXT("Dostuna qoşul"), TEXT("Join a friend"), TEXT("Arkadaşına katıl") },
+		{ TEXT("Ayarlar"), TEXT("Settings"), TEXT("Ayarlar") },
 		{ TEXT("Çıxış"), TEXT("Quit"), TEXT("Çıkış") } };
 	const TArray<int32> Rows = TitleRows();
 	for (int32 I = 0; I < Rows.Num(); I++)
@@ -192,6 +197,7 @@ void UGenesisSession::DrawTitle(AWWHUD& H, float W, float K)
 		: Title == 2 ? GX("↑ ↓  çətinlik      Enter  başla      Esc  geri", "Up / Down  difficulty      Enter  start      Esc  back", "↑ ↓  zorluk      Enter  başla      Esc  geri")
 		: GX("Enter  davam et      Esc  geri", "Enter  continue      Esc  back", "Enter  devam et      Esc  geri"), 84, 1000, Muted, .8f);
 	Print(FString(TEXT("v")) + WW_VERSION, 84, 1036, Muted, .7f);
+	if (const FString How = FGXCoop::Get().Says(); How.Len() > 1) Print(How, 84, 380, Copper, .84f);
 	if (ToastTime > 0) { Box(700, 900, 620, 52, Ink); Print(Toast, 724, 913, Red, .95f); }
 	if (Title == 1) return;
 

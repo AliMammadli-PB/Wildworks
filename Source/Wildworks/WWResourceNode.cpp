@@ -174,7 +174,7 @@ bool AWWResourceNode::Hit(UWWInventoryComponent* Harvester, EWWTool Tool, FVecto
 		FHitResult Floor;
 		if (GetWorld()->LineTraceSingleByChannel(Floor, GetActorLocation() + FVector(0, 0, 150), GetActorLocation() - FVector(0, 0, 300), ECC_WorldStatic, FCollisionQueryParams(NAME_None, false, this)))
 			Way += FVector(Floor.ImpactNormal.X, Floor.ImpactNormal.Y, 0) * .5f;
-		Way += FRotator(0, FMath::FRandRange(0.f, 360.f), 0).Vector() * .06f;
+		Way += FRotator(0, FRandomStream(FMath::RoundToInt32(RestLocation.X * 7 + RestLocation.Y * 13)).FRandRange(0.f, 360.f), 0).Vector() * .06f; // chance, but the same on a friend's screen
 		FallYaw = Way.GetSafeNormal2D().Rotation().Yaw;
 		// A tree goes down where there is room for it: of the ways near the one it wants, the first with no trunk standing
 		// in it. Sent into a neighbour it hung on that trunk and rocked there for half a minute.

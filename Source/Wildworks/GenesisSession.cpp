@@ -1,4 +1,6 @@
 #include "GenesisSession.h"
+#include "GenesisCoop.h"
+#include "WWText.h"
 #include "Async/Async.h"
 #include "WWCharacter.h"
 #include "WWIsland.h"
@@ -160,6 +162,7 @@ static bool GXWritten() // waits for the one under way; did it go well?
 }
 void UGenesisSession::Save(bool Wait)
 {
+	if (bGuest) {FGXCoop::Get().Me();return;} // the friend's PC keeps it
 	if (!bReady||NoSave||Title||!S||!IsValid(C->Inventory)) return;
 	S->Bag=C->Inventory->GetStacks();
 	S->Location=S->Down?SafePlace():C->bSwim&&!C->Stood.IsZero()?C->Stood:Above(C->GetActorLocation()); // nobody wakes in deep water
@@ -204,7 +207,16 @@ void UGenesisSession::Begin(AWWCharacter* Owner)
 	auto* Book=LoadObject<UGenesisCatalog>(nullptr,TEXT("/Game/Genesis/Catalog.Catalog"));
 	if (!Book) { UE_LOG(LogTemp,Error,TEXT("Genesis catalog missing")); return; }
 	if (URL.HasOption(TEXT("gxfresh")) && !NoSave) WipeSave(Slot,Book);
-	if (!Factory && !TestWeather && !Arg(TEXT("gxnew")) && !Arg(TEXT("gxtest")))
+	auto& Co=FGXCoop::Get();
+	Co.Here=this;
+	if (URL.HasOption(TEXT("gxguest")))
+	{
+		bGuest=NoSave=true;
+		S=Cast<UGenesisSave>(UGameplayStatics::LoadGameFromMemory(Co.World));
+		if (S) S->Catalog=Book;
+		if (!S||!S->Validate()) {S=nullptr;UE_LOG(LogTemp,Error,TEXT("GENESIS co-op: the friend's world cannot be read"));Co.Leave(WWT(TEXT("The friend's world could not be read")));return;}
+	}
+	else if (!Factory && !TestWeather && !Arg(TEXT("gxnew")) && !Arg(TEXT("gxtest")))
 	{
 		S=ReadSave(Slot,Book);
 		if (!S && HasSave(Slot)) NoSave=true;

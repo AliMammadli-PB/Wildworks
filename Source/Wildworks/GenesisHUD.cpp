@@ -720,6 +720,7 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
 			}
 		}
 	}
+	DrawCoop(H,W,K);
 	if(EraShow>0&&Finale<=0&&!C->bBuild)DrawEra(H,W,K);
 	else if(SideShow>0&&Finale<=0&&!C->bBuild)DrawSide(H,W,K);
 	if(Finale>0)

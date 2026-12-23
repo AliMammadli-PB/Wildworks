@@ -132,7 +132,7 @@ void UGenesisSession::Tales(float Dt)
 		if (bHeavy) {Feedback(GX("Çanta çox ağırdır: qaçmaq olmur","The pack is too heavy to run with","Çanta çok ağır: koşamazsın"));ToastTime=5;}
 	}
 	// What the valley's air has come to is said once each way.
-	if (const int32 Bit=S->Air>80?1:S->Air<35?2:0;Bit&&!(S->AirSaid&Bit)&&!NoSave&&Intro<=0&&Voice<=0&&ToastTime<=0&&!IsModal())
+	if (const int32 Bit=S->Air>80?1:S->Air<35?2:0;Bit&&!(S->AirSaid&Bit)&&(!NoSave||bGuest)&&Intro<=0&&Voice<=0&&ToastTime<=0&&!IsModal())
 	{
 		S->AirSaid|=Bit;
 		Feedback(Bit==1?GX("Sevda:   Hava təmizlənib, quşlar qayıdıb. Biz bunu görə bilmədik","Sevda:   The air is clean and the birds are back. We never got to see this","Sevda:   Hava temizlendi, kuşlar döndü. Biz bunu göremedik")
@@ -141,7 +141,7 @@ void UGenesisSession::Tales(float Dt)
 	}
 	// The next message comes a few seconds after its era has begun, once nothing else is being said or shown.
 	const bool Due=S->Heard<=S->Era||(S->Heard==UGenesisSave::LastEra+1&&S->Milestones.Contains("Genesis"));
-	if (!Due||NoSave||Intro>0||Voice>0||Finale>0||EraShow>3||IsModal()||C->bMenu) {TaleWait=0;return;}
+	if (!Due||(NoSave&&!bGuest)||Intro>0||Voice>0||Finale>0||EraShow>3||IsModal()||C->bMenu) {TaleWait=0;return;}
 	if ((TaleWait+=Dt)<5) return;
 	TaleWait=0;S->Heard++;
 	Speak(S->Heard-1);

@@ -105,6 +105,12 @@ touches or was asked to touch. This file states facts found; it is not legal adv
   concrete_floor_02, green_metal_rust, weathered_brown_planks, brown_planks_03, castle_wall_slates, roof_09.
 - They replace the Epic Electric Dreams skins the machines wore before.
 
+## Models from scans and photographed surfaces (2026-12-23)
+`Art/genesis/found/GX_*.glb`, put together by `Art/blender/found.py` from what `Tools/fetch_polyhaven.py` and `Tools/fetch_ambientcg.py` download. Everything they use is CC0 (https://polyhaven.com/license, https://docs.ambientcg.com/license); the shapes that are not scans are our own.
+- Poly Haven models: cross_pein_hammer, wooden_table_02, bench_vice_01, wooden_crate_02, cement_bag, wooden_bucket_01, barrel_03, metal_jerrycan_green, compost_bag_02, classic_laptop, dry_branches_medium_01, namaqualand_rocks_01, namaqualand_boulder_03, namaqualand_boulder_04, boulder_01, and the bark of fir_tree_01.
+- Poly Haven surfaces: clay_plaster, bark_brown_02, weathered_brown_planks. ambientCG surfaces: LeafSet001, Rope001, ThatchedRoof001A, TreeEnd001, Clay005.
+- `GX_Hammer` can take the place of the CC BY hammer in `Art/genesis/mining`; its credit has to stay for as long as that one is in the game.
+
 ## The player's character (2026-12-22): "Survival Character FREE" by Arberry — no AI use, no redistribution
 
 - Supplied by the project owner (`survival_character.fbx/.blend/.mb`, `textures.zip` from their Downloads folder, from fab.com).

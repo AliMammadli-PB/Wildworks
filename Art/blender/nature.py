@@ -143,4 +143,38 @@ def sorrel_(n):
 for i in range(3):
     for name, make in (('FernClump', lambda i=i: fern_((13, 9, 17)[i])), ('MossClump', lambda i=i: moss_((150, 110, 190)[i])), ('TwigClump', lambda i=i: twigs_((5, 4, 7)[i])), ('SorrelClump', lambda i=i: sorrel_((38, 26, 52)[i]))): pieces[name + str(i + 1)] = make
 
+# ---- small things: grass for the meadow, stones, what lies on the shore and in the dry land
+def among(kind, picks, tris, spot, size, foot=0., tilt=.12):
+    """One piece of a scan, set down at spot (cm); all pieces of a scan share one material"""
+    for o in scan(kind, random.choice(picks), tris=tris)[:1]: m = once_(kind, lambda: o.data.materials[0]); o.data.materials.clear(); o.data.materials.append(m); put(middle(o, (.5, .5, foot)), (*spot, 0), (rnd(-tilt, tilt), rnd(-tilt, tilt), rnd(0, 6.28)), size)
+def tuft(n, h, r, heads, dry): # meadow grass: thin blades that fan out and bow, last year's among them, a few stalks in seed
+    fresh, old = straw('MeadowBlade', (.36, .38, .17), (.20, .33, .085)), straw('MeadowOld', (.42, .36, .22), (.62, .54, .34)); hub = [patch(r * .6) for _ in range(3)]
+    for i in range(n): x, y = random.choice(hub); a, q = rnd(0, 6.28), r * .45 * math.sqrt(random.random()); b = a + rnd(-.8, .8); o = i < n * dry; blade((x + q * cos(a), y + q * sin(a), -2), (cos(b), sin(b), 0), h * rnd(.4, 1.) * (.7 if o else 1), rnd(.35, .75), rnd(.5, 2.1) + (.7 if o else 0), old if o else fresh, 4)
+    for _ in range(heads):
+        x, y = random.choice(hub); a = rnd(0, 6.28); H = h * rnd(1.05, 1.5); l = rnd(3, 11); way = path((x, y, -2), (x + l * .3 * cos(a), y + l * .3 * sin(a), H * .55), (x + l * cos(a), y + l * sin(a), H), n=3); pipe(way, lambda t: .12 - .05 * t, old, 3, (.02, 90)); e, d = way[-1], (way[-1] - way[-2]).normalized()
+        for k in range(16): c = k * 2.4; u = d.orthogonal().normalized(); w = d.cross(u); o = u * cos(c) + w * sin(c); f = e - d * (k * .62); L = 1.5 + .9 * sin(pi * k / 16); s_ = d.cross(o) * .22; m_ = f + o * .35 + d * .5; parts.append(mesh('seed', [f, m_ + s_, f + o * .55 + d * L, m_ - s_], [(0, 1, 2, 3)], old, [(.3, .4), (.32, .5), (.3, .6), (.28, .5)]))
+for i, a in enumerate(((70, 34, 9, 5, .2), (95, 26, 14, 3, .3), (55, 44, 8, 8, .25), (110, 18, 17, 0, .35), (120, 38, 16, 9, .3))): pieces[f'MeadowTuft{i + 1}'] = lambda a=a: tuft(*a)
+def stones(n, r, big): # a few that rolled together: the largest first, the others against it
+    laid = []
+    for i in range(n):
+        k = big * (1 if not i else rnd(.28, .7)); R = k * 5.2
+        for _ in range(60):
+            x, y = patch(r) if i else (0, 0)
+            if all(math.hypot(x - a, y - b) > (R + c) * .85 for a, b, c in laid): break
+        laid.append((x, y, R)); among('namaqualand_stones_01', tuple(f'stones_01_{c}' for c in 'abcde'), int(760 if not i else 420), (x, y), k, .30, .25)
+for i, a in enumerate(((6, 26, 2.2), (8, 34, 1.7), (5, 40, 3.2), (9, 22, 1.2))): pieces[f'StoneGroup{i + 1}'] = lambda a=a: stones(*a)
+def lies(kind, tris, pick=None): o = one(kind, tris, pick=pick); put(o, rot=(pi / 2, 0, 0)); o.data.update(); bpy.context.view_layer.update(); middle(o, (.5, .5, .12))
+pieces['Shell'] = lambda: rock('lambis_shell', 1100, sink=.12)
+for i, c in enumerate('ab'): pieces[f'DryLeaf{i + 1}'] = lambda c=c: lies('dry_quiver_leaf', 2400, 'leaf_' + c)
+pieces['DryBranch'] = lambda: lies('dead_quiver_branch_02', 3000)
+def tussock(seed, n, h, r, dead_):
+    random.seed(seed); m, old = straw('Sedge', (.40, .33, .17), (.44, .42, .17)), straw('SedgeOld', (.36, .29, .17), (.58, .50, .33)); mud = ph('brown_mud_03', (.6, .55, .45)); lump(lambda d: Vector((d.x * r, d.y * r * .9, max(-.2, d.z) * h)) + d * 2.5 * noise.noise(d * 3), mud, (14, 8), 1)
+    for i in range(n): a, q = rnd(0, 6.28), r * .9 * math.sqrt(random.random()); hang = i < n * dead_; blade((q * cos(a), q * sin(a), h * .88 - q * q * .035), (cos(a + rnd(-.5, .5)), sin(a + rnd(-.5, .5)), 0), rnd(26, 46) if hang else rnd(32, 66), rnd(.7, 1.3), (1.5 if hang else .4) + q * .09 + rnd(-.2, .4), old if hang else m, 3)
+pieces['Tussock2'] = lambda: tussock(4, 130, 12, 16, .35); pieces['Tussock3'] = lambda: tussock(8, 210, 23, 25, .5)
+def broken(n, h, heads, spread, share): # a stand the wind has been in: some stalks snapped, their ends down
+    reeds(n, h, heads, spread); g = straw('ReedOld', (.42, .35, .22), (.60, .52, .34))
+    for _ in range(int(n * share)):
+        x, y = patch(spread); a = rnd(0, 6.28); H = h * rnd(.25, .5); d = Vector((cos(a), sin(a), 0)); k = Vector((x, y, H)) + d * rnd(3, 10); pipe([Vector((x, y, -4)), k], .5, g, 4, (.05, 200)); pipe([k, k + d * h * rnd(.3, .45) + Vector((0, 0, -H * rnd(.6, .98)))], lambda t: .5 - .3 * t, g, 4, (.05, 200))
+pieces['Reeds4'] = lambda: broken(55, 170, 6, 44, .45); pieces['Reeds5'] = lambda: broken(38, 130, 3, 34, .8)
+
 if __name__ == '__main__': run(tuple(pieces))

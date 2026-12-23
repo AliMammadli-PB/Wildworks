@@ -619,6 +619,7 @@ void UGenesisSession::Anim(float Dt)
 bool UGenesisSession::Overhead() const
 {
 	const FVector Eye=C->Camera->GetComponentLocation();
+	if(bTower)if(const FVector In=TowerAt.InverseTransformPosition(Eye);In.Size2D()<300&&In.Z>0&&In.Z<1470)return true; // the lighthouse is open up to the lamp
 	FCollisionQueryParams Q(NAME_None,false,C);
 	int32 Met=0;
 	for(int32 I=0;I<5;I++)

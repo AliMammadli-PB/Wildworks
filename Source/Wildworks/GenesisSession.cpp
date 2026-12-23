@@ -151,9 +151,7 @@ void UGenesisSession::Save(bool Wait)
 	bool Good=GXWritten();
 	GXWriting=Async(EAsyncExecution::ThreadPool,[Out=MoveTemp(Out),To=Slot]()
 	{
-		TArray<uint8> Previous;
-		if (UGameplayStatics::LoadDataFromSlot(Previous,To,0)) UGameplayStatics::SaveDataToSlot(Previous,To+TEXT("_backup"),0);
-		return UGameplayStatics::SaveDataToSlot(Out,To,0);
+		return WriteSave(To,Out);
 	});
 	if (Wait) Good&=GXWritten();
 	if (!Good) Feedback(Tr(TEXT("Yaddaş xətası"),TEXT("Save failed"),TEXT("Kayıt hatası")));
@@ -176,8 +174,7 @@ void UGenesisSession::Begin(AWWCharacter* Owner)
 	const FURL& URL=C->GetWorld()->URL;
 	if (!URL.HasOption(TEXT("gxplay")) && !Factory && !TestWeather && !Arg(TEXT("gxtest")) && !Arg(TEXT("gxnew")) && !Arg(TEXT("gxkit")) && !Arg(TEXT("gxskip"))) Title=1;
 	FParse::Value(Cmd,TEXT("gxtitle="),Title); // dev: open on a given title screen
-	if (URL.HasOption(TEXT("gxfresh")) && !NoSave)
-		for (const FString& Path:{Slot,Slot+TEXT("_backup")}) UGameplayStatics::DeleteGameInSlot(Path,0);
+	if (URL.HasOption(TEXT("gxfresh")) && !NoSave) WipeSave(Slot);
 	Wolf=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Genesis/UI/Wolf.Wolf"));
 	HealthBar=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Genesis/UI/HealthWolf8.HealthWolf8"));
 	SiteKit[0]=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Genesis/UI/SiteKit0.SiteKit0"));
@@ -191,12 +188,8 @@ void UGenesisSession::Begin(AWWCharacter* Owner)
 	if (!Book) { UE_LOG(LogTemp,Error,TEXT("Genesis catalog missing")); return; }
 	if (!Factory && !TestWeather && !Arg(TEXT("gxnew")) && !Arg(TEXT("gxtest")))
 	{
-		for (const FString& Path:{Slot,Slot+TEXT("_backup")})
-		{
-			auto* Loaded=Cast<UGenesisSave>(UGameplayStatics::LoadGameFromSlot(Path,0));
-			if (Loaded) { Loaded->Catalog=Book; if (Loaded->Validate()) { S=Loaded;break; } }
-		}
-		if (!S && UGameplayStatics::DoesSaveGameExist(Slot,0)) NoSave=true;
+		S=ReadSave(Slot,Book);
+		if (!S && HasSave(Slot)) NoSave=true;
 	}
 	if (!S) { S=NewObject<UGenesisSave>(this); S->Catalog=Book; if(!S->Validate())return; }
 	for (int32 I=0;I<Book->Entries.Num();I++)
@@ -248,8 +241,8 @@ void UGenesisSession::Begin(AWWCharacter* Owner)
 		static const TCHAR* Art[]={TEXT("/Game/Genesis/UI/Map_Plains.Map_Plains")};
 		for (int32 I=0;I<UE_ARRAY_COUNT(Slots);I++)
 		{
-			auto* Old=Cast<UGenesisSave>(UGameplayStatics::LoadGameFromSlot(Slots[I],0));
-			if (Old) Old->Migrate();
+			auto* Old=ReadSave(Slots[I],Book);
+			SaveLost|=!Old&&HasSave(Slots[I]);
 			SaveInfo.Add(Old?FString::Printf(TEXT("%s %02d     %d:%02d"),*Tr(TEXT("Dövr"),TEXT("Era"),TEXT("Çağ")),Old->Era+1,int32(Old->Time)/3600,int32(Old->Time)/60%60):FString());
 			MapArt.Add(LoadObject<UTexture2D>(nullptr,Art[I]));
 		}

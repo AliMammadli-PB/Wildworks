@@ -430,7 +430,9 @@ void AWWIsland::Plant(int32 Kind, FIntPoint Tile)
 		const FBoxSphereBounds Box = Models[Which]->GetBounds();
 		const float High = Here == EWWBiome::Snow || Here == EWWBiome::Mountain ? .55f : 1.f; // the cold keeps trees low
 		float Size = K.Small + (K.Big - K.Small) * .5f * (R() + R());
-		if (K.Small > 20) Size *= (K.Ways & Tree ? High : 1.f) / float(2 * Box.BoxExtent.Z);
+		// A tree stands on its origin: what of its foot reaches deeper than a hand is meant to be in the ground (Tools/fir_bark.py).
+		auto Bottom = [&](const FBoxSphereBounds& B) { const double Z0 = B.Origin.Z - B.BoxExtent.Z; return K.Ways & Tree ? FMath::Max(Z0, -20.) : Z0; };
+		if (K.Small > 20) Size *= (K.Ways & Tree ? High : 1.f) / float(Box.Origin.Z + Box.BoxExtent.Z - Bottom(Box));
 		const float Thick = K.Ways & Old ? Size * R.In(2.1f, 2.6f) : Size;
 		const float Yaw = K.Ways & Faces ? float(FMath::RadiansToDegrees(FMath::Atan2(Up.Y, Up.X))) + R.In(-14, 14) : K.Ways & Blown ? R.In(-12, 12) : R.In(0, 360); // the wind that heaps the snow comes from the west
 		const float Lean = K.Ways & Leans ? 11.f : K.Ways & Faces ? 4.f : 2.5f;
@@ -443,7 +445,7 @@ void AWWIsland::Plant(int32 Kind, FIntPoint Tile)
 		{
 			const FBoxSphereBounds B = Models[M]->GetBounds();
 			const float Tall = Size * Times, Wide1 = Thick * Times;
-			Out = FTransform(Turn, P - Turn.GetUpVector() * (B.Origin.Z - B.BoxExtent.Z) * Tall - FVector(0, 0, K.Sink * (K.Small > 20 ? 1.f : Tall) + (1 - Up.Z) * (K.Ways & Tree ? 60 : 0)), FVector(Wide1, Wide1, Tall));
+			Out = FTransform(Turn, P - Turn.GetUpVector() * Bottom(B) * Tall - FVector(0, 0, K.Sink * (K.Small > 20 ? 1.f : Tall) + (1 - Up.Z) * (K.Ways & Tree ? 60 : 0)), FVector(Wide1, Wide1, Tall));
 			if (!(K.Ways & Hard) || (K.Ways & Tree) || B.BoxExtent.Size2D() * Wide1 < 220) return true;
 			if (Whole(M)) Out.SetLocation(FVector(P.X, P.Y, K.Ways & Coast ? SeaLevel : P.Z - 40. * Tall));
 			const double Height = 2 * B.BoxExtent.Z * Tall;

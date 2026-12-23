@@ -180,5 +180,10 @@
  "WoodWild1": {"place": "wood, meadow, lake side", "bump": "none", "axe": false, "note": "to pick up; two sided, its own normals; the upper side is mossy, so turn it only about the upright axis", "triangles": 8963},
  "WoodWild2": {"place": "wood, meadow, lake side", "bump": "none", "axe": false, "note": "to pick up; two sided, its own normals; the upper side is mossy, so turn it only about the upright axis", "triangles": 9570},
  "WoodWild3": {"place": "wood, meadow, lake side", "bump": "none", "axe": false, "note": "to pick up; two sided, its own normals; the upper side is mossy, so turn it only about the upright axis", "triangles": 11391},
- "WoodWild4": {"place": "wood, meadow, lake side", "bump": "none", "axe": false, "note": "to pick up; two sided, its own normals; the upper side is mossy, so turn it only about the upright axis (thin sticks for a fire)", "triangles": 5243}
+ "WoodWild4": {"place": "wood, meadow, lake side", "bump": "none", "axe": false, "note": "to pick up; two sided, its own normals; the upper side is mossy, so turn it only about the upright axis (thin sticks for a fire)", "triangles": 5243},
+ "SeaRock1": {"place": "coast, sea", "bump": "mesh", "axe": false, "note": "whole from all sides and above; zero level 4 m over the foot; the scan surface is that of SeaCliff2", "triangles": 199055},
+ "SeaRock2": {"place": "coast, sea", "bump": "mesh", "axe": false, "note": "whole from all sides and above; zero level 3.2 m over the foot; the scan surface is that of SeaCliff1", "triangles": 126695},
+ "SeaStack": {"place": "in the water before the coast", "bump": "mesh", "axe": false, "note": "whole; zero level 4.5 m over the foot is the water line, where the sea has eaten it thinner; the scan surface is that of SeaCliff2", "triangles": 140142},
+ "MountainRock1": {"place": "Mountain, DryLand, Heath", "bump": "mesh", "axe": false, "note": "whole from all sides and above; zero level 4.2 m over the foot", "triangles": 156476},
+ "MountainRock2": {"place": "Mountain, DryLand, Heath", "bump": "mesh", "axe": false, "note": "whole from all sides and above; zero level 3.1 m over the foot", "triangles": 97383}
 }

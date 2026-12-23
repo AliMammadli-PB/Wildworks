@@ -660,7 +660,7 @@ void UGenesisSession::WeatherTick(float Dt)
 	// Weather comes and goes over most of a minute. The cloud is there before the first drop, and the rain has stopped before the sun is back.
 	const float Turning=First?1.f:Dt/(TestWeather?4.f:45.f);
 	auto Ease=[&](float& V,bool On){V=FMath::FInterpConstantTo(V,On?1.f:0.f,1,Turning);};
-	Ease(Cloud,Map!=1&&(Phase==2||Intro>0));Ease(Mist,Phase==3);Ease(Windy,Phase==4);Ease(SnowSpell,Phase!=0&&Phase!=3);
+	Ease(Cloud,Map!=1&&Phase==2);Ease(Mist,Phase==3);Ease(Windy,Phase==4);Ease(SnowSpell,Phase!=0&&Phase!=3);
 	// Rain turns to snow along the way into the cold land, over a hundred metres and more: it is one sky over all of the island.
 	float High=0;
 	if(const auto* Isle=AWWIsland::Of(C))

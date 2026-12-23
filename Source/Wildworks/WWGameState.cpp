@@ -6,6 +6,8 @@
 #include "Components/DirectionalLightComponent.h"
 #include "Components/SkyAtmosphereComponent.h"
 #include "Components/SkyLightComponent.h"
+#include "Components/InstancedStaticMeshComponent.h"
+#include "LandscapeProxy.h"
 #include "Engine/SkyLight.h"
 #include "Engine/DirectionalLight.h"
 #include "Kismet/GameplayStatics.h"
@@ -88,7 +90,13 @@ void AWWGameState::Tick(float Dt)
 		const FVector Way = Rise * FMath::Cos(Turn) + (FVector::UpVector * FMath::Cos(Lean) + South * FMath::Sin(Lean)) * FMath::Sin(Turn);
 		const float Up = float(Way.Z); // 0 at the horizon, 1 overhead
 		It->SetActorRotation(bDay ? (-Way).Rotation() : FRotator(-Moon, 180.f, 0.f));
-		if (!bPlain && L->ContactShadowLength == 0.f) { L->ContactShadowLength = .018f; L->LightSourceAngle = .54f; L->MarkRenderStateDirty(); } // a blade of grass and a twig meet their shadow; the sun's own half degree softens the far ones
+		if (!bPlain && L->ContactShadowLength == 0.f)
+		{
+			L->ContactShadowLength = .018f; L->LightSourceAngle = .54f; L->MarkRenderStateDirty(); // a blade of grass and a twig meet their shadow; the sun's own half degree softens the far ones
+			// The land itself throws none: in a low sun its own pixels drew a comb over sand and snow. What stands on it still does.
+			for (TActorIterator<ALandscapeProxy> Land(GetWorld()); Land; ++Land)
+				Land->ForEachComponent<UPrimitiveComponent>(false, [](UPrimitiveComponent* Piece) { if (!Piece->IsA<UInstancedStaticMeshComponent>()) Piece->SetCastContactShadow(false); });
+		}
 		Sun = L;
 		SunFull = bDay ? 7.f * FMath::Clamp(Up * 5.f, 0.f, 1.f) : 0.35f;
 		SunColor = bDay ? FLinearColor(1.f, FMath::Lerp(0.62f, 0.96f, Up), FMath::Lerp(0.38f, 0.9f, Up)) : FLinearColor(0.55f, 0.68f, 1.f);

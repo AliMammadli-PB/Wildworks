@@ -86,6 +86,26 @@ namespace WWPlanting // named, and opened only in the functions that use it: oth
 			{ { TEXT("GX_Shell") }, 260, { 0, .1f, 0, 0, 0, 0, 0, 0, 0, 0 }, .5f, 1.1f, 2200, .8f, 1, Lies },
 			{ { TEXT("GX_DryLeaf1"), TEXT("GX_DryLeaf2"), TEXT("GX_DryBranch") }, 320, { 0, 0, 0, 0, 0, 0, 0, .26f, 0, 0 }, .8f, 1.4f, 3000, .75f, 0, Lies | Clumps },
 			{ { TEXT("GX_Reeds1"), TEXT("GX_Reeds2"), TEXT("GX_Reeds3"), TEXT("GX_Reeds4"), TEXT("GX_Reeds5") }, 230, { 0, 0, 0, 0, .55f, 0, 0, 0, 0, 0 }, .55f, 1.f, 9000, .8f, 8, Shade | Clumps }, // beds of reed in the fen
+			// sixty-six looks of some forty-five kinds (Art/blender/species.py), each where it would grow
+			{ { TEXT("GX_Tree_Oak"), TEXT("GX_Tree_OakAutumn"), TEXT("GX_Tree_Beech"), TEXT("GX_Tree_BeechAutumn"), TEXT("GX_Tree_Hornbeam"), TEXT("GX_Tree_Elm") }, 1500, { 0, 0, 0, .22f, 0, .06f, 0, 0, 0, 0 }, .75f, 1.3f, 0, .78f, 14, Tree | Shade | Clumps }, // broad trees among the firs of the old wood
+			{ { TEXT("GX_Tree_Linden"), TEXT("GX_Tree_Ash"), TEXT("GX_Tree_Chestnut"), TEXT("GX_Tree_Walnut"), TEXT("GX_Tree_Plane"), TEXT("GX_Tree_Ivied") }, 2300, { 0, 0, 0, .14f, 0, .1f, 0, 0, 0, 0 }, .75f, 1.2f, 0, .82f, 14, Tree | Shade | Clumps }, // single large ones
+			{ { TEXT("GX_Tree_Maple"), TEXT("GX_Tree_MapleAutumn"), TEXT("GX_Tree_MapleRed"), TEXT("GX_Tree_SweetgumAutumn"), TEXT("GX_Tree_RedOak"), TEXT("GX_Tree_BeechCopper") }, 1900, { 0, 0, 0, .1f, 0, .1f, .04f, 0, 0, 0 }, .75f, 1.2f, 0, .78f, 12, Tree | Shade | Clumps }, // the coloured ones
+			{ { TEXT("GX_Tree_Birch"), TEXT("GX_Tree_BirchAutumn"), TEXT("GX_Tree_Aspen"), TEXT("GX_Tree_AspenAutumn") }, 900, { 0, 0, 0, .08f, .1f, .14f, .16f, 0, .03f, 0 }, .6f, 1.2f, 0, .72f, 8, Tree | Shade | Clumps }, // light woods, in groups
+			{ { TEXT("GX_Tree_Rowan"), TEXT("GX_Tree_Hawthorn"), TEXT("GX_Tree_Apple"), TEXT("GX_Tree_Hazel"), TEXT("GX_Tree_CherryBloom"), TEXT("GX_Tree_Magnolia") }, 1300, { 0, 0, 0, .1f, .03f, .12f, .1f, 0, 0, 0 }, .7f, 1.2f, 0, .76f, 6, Tree | Shade | Clumps }, // low trees at the edges
+			{ { TEXT("GX_Tree_Alder"), TEXT("GX_Tree_Willow"), TEXT("GX_Tree_WeepingWillow"), TEXT("GX_Tree_Poplar") }, 1300, { 0, 0, 0, 0, .24f, .05f, 0, 0, 0, 0 }, .7f, 1.2f, 0, .84f, 10, Tree | Shade | Clumps }, // wet ground
+			{ { TEXT("GX_Tree_Larch"), TEXT("GX_Tree_LarchAutumn"), TEXT("GX_Tree_Cedar"), TEXT("GX_Tree_BlackPine") }, 1400, { 0, 0, 0, 0, 0, .04f, .1f, 0, .12f, 0 }, .65f, 1.2f, 0, .68f, 14, Tree | Shade | Clumps }, // high ground
+			{ { TEXT("GX_Tree_Yew"), TEXT("GX_Tree_Juniper"), TEXT("GX_Tree_Thuja"), TEXT("GX_Tree_Cypress") }, 1700, { 0, 0, 0, .06f, 0, .04f, .12f, 0, .05f, 0 }, .6f, 1.1f, 0, .72f, 6, Tree | Shade | Clumps }, // dark evergreens
+			{ { TEXT("GX_Tree_StonePine"), TEXT("GX_Tree_Olive") }, 1500, { 0, .03f, 0, 0, 0, 0, .05f, .05f, 0, 0 }, .7f, 1.15f, 0, .8f, 10, Tree | Shade | Clumps }, // warm slopes above the shore
+			{ { TEXT("GX_Tree_LarchSnow"), TEXT("GX_Tree_BirchSnow"), TEXT("GX_Tree_OakSnow"), TEXT("GX_Tree_RowanSnow"), TEXT("GX_Tree_ThujaSnow") }, 1000, { 0, 0, 0, 0, 0, 0, 0, 0, .02f, .24f }, .6f, 1.15f, 0, .7f, 10, Tree | Shade | Clumps }, // under snow: only where snow lies
+			{ { TEXT("GX_Tree_BareOld") }, 3200, { 0, 0, 0, .08f, .12f, 0, 0, 0, .06f, 0 }, .7f, 1.1f, 0, .8f, 14, Tree | Shade | Clumps }, // bare
+			{ { TEXT("GX_Tree_CoconutPalm") }, 1600, { 0, .12f, 0, 0, 0, 0, 0, 0, 0, 0 }, .7f, 1.1f, 0, .86f, 10, Tree | Shade | Clumps }, // the shore
+			{ { TEXT("GX_Tree_DatePalm"), TEXT("GX_Tree_DatePalmClump"), TEXT("GX_Tree_DoumPalm"), TEXT("GX_Tree_FanPalm") }, 1900, { 0, .05f, 0, 0, 0, 0, 0, .16f, 0, 0 }, .75f, 1.15f, 0, .86f, 10, Tree | Shade | Clumps }, // the desert; thicker near the oil pools and the brook
+			{ { TEXT("GX_Tree_DwarfPalm") }, 1100, { 0, .08f, 0, 0, 0, 0, 0, .12f, 0, 0 }, .7f, 1.3f, 0, .8f, 6, Shade | Clumps }, // low
+			{ { TEXT("GX_Tree_Acacia"), TEXT("GX_Tree_AcaciaYoung"), TEXT("GX_Tree_Mesquite"), TEXT("GX_Tree_PaloVerde") }, 1700, { 0, 0, 0, 0, 0, 0, 0, .2f, 0, 0 }, .7f, 1.2f, 0, .84f, 8, Tree | Shade | Clumps }, // the desert
+			{ { TEXT("GX_Tree_Tamarisk"), TEXT("GX_Tree_Saxaul"), TEXT("GX_Tree_Mulga") }, 1100, { 0, 0, 0, 0, 0, 0, 0, .2f, 0, 0 }, .6f, 1.2f, 0, .78f, 6, Shade | Clumps }, // desert shrubs, also on the dunes
+			{ { TEXT("GX_Tree_Joshua"), TEXT("GX_Tree_DragonTree") }, 2600, { 0, 0, 0, 0, 0, 0, 0, .16f, 0, 0 }, .8f, 1.2f, 0, .84f, 8, Tree | Shade | Clumps }, // odd ones, far apart
+			{ { TEXT("GX_Tree_Baobab") }, 9000, { 0, 0, 0, 0, 0, 0, 0, .35f, 0, 0 }, .8f, 1.15f, 0, .93f, 30, Tree | Shade | Clumps }, // a landmark: some five or six on the whole island
+			{ { TEXT("GX_Tree_AcaciaDead"), TEXT("GX_Tree_SaxaulDead") }, 2100, { 0, 0, 0, 0, 0, 0, 0, .18f, 0, 0 }, .7f, 1.15f, 0, .8f, 8, Tree | Shade | Clumps }, // instead of the bare quiver pole
 			// and the groups
 			{ {}, 2500, {}, 1, 1, 26000, .78f, 0, Many },
 		};

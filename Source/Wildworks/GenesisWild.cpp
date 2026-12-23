@@ -26,7 +26,7 @@
 
 static constexpr int32 GXBerries=48,GXBerryId=6000,GXClayId=4000;
 TArray<TObjectPtr<USoundBase>> WWLoadSounds(const TCHAR* Prefix, int32 Count);
-bool WWYoung(const FString& Mesh) { return Mesh.Contains(TEXT("sapling")) || Mesh.Contains(TEXT("Young")) || Mesh.Contains(TEXT("SnowSpruceB")) || Mesh.Contains(TEXT("SnowSpruceC")); } // a tree that is no thicker than a wrist yet
+bool WWYoung(const FString& Mesh) { return Mesh.Contains(TEXT("sapling")) || (Mesh.Contains(TEXT("Young")) && !Mesh.Contains(TEXT("GX_Tree_"))) || Mesh.Contains(TEXT("SnowSpruceB")) || Mesh.Contains(TEXT("SnowSpruceC")); } // a tree that is no thicker than a wrist yet
 static const TCHAR* GXVale=TEXT("Genesis_FirVale");
 // The island has hundreds of handfuls of plants: only the ones that reach this far are asked for theirs. Their boxes tell, height aside.
 static bool Close(const UInstancedStaticMeshComponent* T,FVector P,double Reach) {return FBox2D(FVector2D(T->Bounds.GetBox().Min),FVector2D(T->Bounds.GetBox().Max)).ComputeSquaredDistanceToPoint(FVector2D(P))<=Reach*Reach;}
@@ -412,11 +412,12 @@ void UGenesisSession::FindClay()
 void UGenesisSession::FindWild()
 {
 	if (Slot!=GXVale) return;
+	auto Bushy=[](const FString& N){for (const TCHAR* Word:{TEXT("Tamarisk"),TEXT("Saxaul"),TEXT("Mulga"),TEXT("DwarfPalm")}) if (N.Contains(Word)) return true;return false;}; // no trunk to fell
 	for (TObjectIterator<UInstancedStaticMeshComponent> T;T;++T)
 	{
 		if (T->GetWorld()!=C->GetWorld()||!T->GetStaticMesh()) continue;
 		const FString Name1=T->GetStaticMesh()->GetName();
-		if (Name1.StartsWith(TEXT("SM_Fir_"))||((Name1.StartsWith(TEXT("GX_Pine"))||Name1.Contains(TEXT("Spruce")))&&!WWYoung(Name1))) Woods.Add(*T);
+		if (Name1.StartsWith(TEXT("SM_Fir_"))||((Name1.StartsWith(TEXT("GX_Pine"))||Name1.Contains(TEXT("Spruce"))||(Name1.StartsWith(TEXT("GX_Tree_"))&&!Bushy(Name1)))&&!WWYoung(Name1))) Woods.Add(*T);
 		else if (const FString Path=T->GetStaticMesh()->GetPathName();WWYoung(Path)||Path.Contains(TEXT("rock_moss"))) Thicket.Add(*T);
 	}
 	for (TActorIterator<AStaticMeshActor> A(C->GetWorld());A;++A)

@@ -24,7 +24,9 @@ def rubber():
         for i in range(L): c = int(x0 + s * i); marks[(y0 + i) % H, c % W:(c % W) + rub.integers(1, 3)] = np.maximum(marks[(y0 + i) % H, c % W:(c % W) + 2][:1], a * sin(pi * i / L))
     dust = np.clip(.10 + .62 * edge * (.35 + f) + .30 * sm(big, .45, .8) + .22 * sm(g, .52, .8), 0, 1); worn = track * sm(g, .35, .7)
     c = np.array((.034, .034, .035), 'f') * (.75 + .5 * f)[..., None] * (.80 + .28 * weave)[..., None]; c += np.array((.030, .029, .028), 'f') * worn[..., None]; c = c * (1 - .42 * dust[..., None]) + np.array((.21, .18, .14), 'f') * .42 * dust[..., None] * (.6 + .4 * weave)[..., None]; c += marks[..., None] * .05
-    h = weave * (1 - .55 * worn) * .9 + f * .5 - marks * .9; k = 2.2 * W / 1024; dx, dy = (np.roll(h, -1, 1) - np.roll(h, 1, 1)) * k, (np.roll(h, -1, 0) - np.roll(h, 1, 0)) * k; n = np.dstack([-dx, dy, np.ones_like(h)]); n /= np.linalg.norm(n, axis=-1, keepdims=True)
+    t = (v * 8 + 1.1 * abs(u - .5)) % 1; rib = sm(t, .04, .12) * sm(t, .42, .30) * sm(abs(u - .5), .47, .43); foot = (sm(t, .0, .05) * sm(t, .16, .06) + sm(t, .30, .40) * sm(t, .56, .44)) * (1 - rib)   # eight ribs to the metre, in a shallow V; worn pale on top, dust at their feet
+    c = c * (1 - .35 * foot[..., None]) + np.array((.20, .165, .12), 'f') * .55 * (foot * (.4 + .9 * f))[..., None]; c += np.array((.085, .082, .076), 'f') * (rib * (.35 + .9 * g) * (.4 + .6 * track))[..., None]
+    h = weave * (1 - .55 * worn) * .9 + f * .5 - marks * .9 + rib * 7; k = 2.2 * W / 1024; dx, dy = (np.roll(h, -1, 1) - np.roll(h, 1, 1)) * k, (np.roll(h, -1, 0) - np.roll(h, 1, 0)) * k; n = np.dstack([-dx, dy, np.ones_like(h)]); n /= np.linalg.norm(n, axis=-1, keepdims=True)
     r = np.clip(.80 - .20 * worn + .12 * dust - .08 * marks, 0, 1); srgb = lambda a: np.where(a < .0031308, a * 12.92, 1.055 * np.clip(a, 1e-6, 1) ** (1 / 2.4) - .055); keep = lambda a, k: Image.fromarray((np.clip(a, 0, 1) * 255).astype('u1')).save(OUT / f'sheets/BeltRubber_{k}.jpg', quality=93)
     keep(srgb(c), 'Color'); keep(n * .5 + .5, 'Normal'); keep(np.dstack([np.ones_like(r), r, np.zeros_like(r)]), 'ORM'); keep(np.repeat(clouds(512, 512, 1.5, 1, 5)[..., None], 3, -1), 'x'); (OUT / 'sheets/BeltRubber_x.jpg').replace(OUT / 'BeltGrime_Mask.jpg'); return sheet('BeltRubber', OUT / 'sheets')
 
@@ -34,11 +36,11 @@ def seg():
     group = lambda name: (lambda o: (parts.clear(), o)[1])(join(list(parts), name)); parts.clear()
     # the side, once: a channel open outwards, its splices, the nuts of the rollers
     beam([(30.8, .7), (30.8, 2), (26.6, 2), (26.6, -15), (30.8, -15), (30.8, -13.7), (30.3, -13.7), (30.3, -14.5), (27.1, -14.5), (27.1, 1.5), (30.3, 1.5), (30.3, .7)], -50, 50, S('paint'), CUT)
-    for s in (-1, 1): box((s * 46.5, 27.35, -6.3), (7, .5, 13.4), S('zinc')); [bolt((s * 45.4, 27.6, z), 'y', S('zinc'), .75) for z in (-10.6, -2)]
+    for s in (-1, 1): box((s * 46.5, 27.35, -6.3), (7, .5, 13.4), S('blue')); [bolt((s * 45.4, 27.6, z), 'y', S('zinc'), .75) for z in (-10.6, -2)]
     for x in (-37.5, -12.5, 12.5, 37.5): lathe((x, 27.1, -3.7), [(1.5, 0), (1.5, .3), (1.1, .3), (1.1, 1.2), (.6, 1.2), (.6, 1.8)], S('zinc'), 'y', 6, .4)
     lathe((0, 27.1, -12), [(1.1, 0), (1.1, 1.)], S('zinc'), 'y', 6, .4)
     # the guide rail: a strip of slippery plastic in a steel holder
-    beam([(24.6, 6.8), (25.5, 6.8), (25.5, 7.3), (27, 7.3), (27, 10.1), (25.5, 10.1), (25.5, 10.6), (24.6, 10.6)], -50, 50, S('zinc'), CUT)
+    beam([(24.6, 6.8), (25.5, 6.8), (25.5, 7.3), (27, 7.3), (27, 10.1), (25.5, 10.1), (25.5, 10.6), (24.6, 10.6)], -50, 50, S('yellow'), CUT)
     me = parts[-1].data; me.materials.append(S('strip')); [setattr(p, 'material_index', 1) for p in me.polygons if p.center.y < .2551 and abs(p.normal.x) < .5]
     side = group('side')
     box((-25, 29, 3.1), (4.2, 3.4, 2.2), S('black')); lathe((-25, 29, 2.4), [(.65, 0), (.65, 8.4)], S('steel'), 'z', 6); lathe((-25, 26.9, 8.7), [(.55, 0), (.55, 1.2), (1.25, 1.2), (1.25, 3.3)], S('black'), 'y', 6); lathe((-25, 30.2, 8.7), [(1.6, 0), (1.9, 1.), (1.5, 1.9)], S('black'), 'y', 8)

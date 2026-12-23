@@ -21,7 +21,7 @@ cmd = u.SystemLibrary.get_command_line().lower(); began = time.time()
 say = lambda t: u.log_warning(f'WWI {time.time() - began:.0f} s: {t}')
 isle = json.loads((OUT / 'island.json').read_text(encoding='utf-8'))
 load = lambda p: u.load_asset(p) or (_ for _ in ()).throw(AssertionError(f'{p} is missing'))
-ground, rim = load(f'{DEST}/M_IslandGround'), load(f'{DEST}/M_ValeOnIsland')
+ground, rim = load(f'{DEST}/M_IslandGround'), load('/Game/Genesis/Plains/M_ValeOnIsland')
 stream_skin, sea_skin, lake_skin = load('/Game/Genesis/Stream/M_StreamWater'), load(f'{DEST}/M_Sea'), load(f'{DEST}/M_Lake')
 raw = (OUT / 'height.r16').stat().st_size; SIDE = int(round(math.sqrt(raw / 2))); COMPONENTS = (SIDE - 1) // 126; assert (COMPONENTS * 126 + 1) ** 2 * 2 == raw
 found = lambda n: load('/Game/Genesis/Found/{0}/StaticMeshes/{0}'.format(n if n.startswith('Canopy') else 'GX_' + n))

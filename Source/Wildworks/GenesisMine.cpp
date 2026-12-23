@@ -83,7 +83,7 @@ void UGenesisSession::LayMine()
 	bMine=true;
 	UE_LOG(LogTemp,Display,TEXT("GENESIS mine: %d pieces at %s, %d models missing"),int32(UE_ARRAY_COUNT(Cells)),*MineFoot.GetLocation().ToCompactString(),Missing);
 }
-bool UGenesisSession::Under(FVector P) const // in the tunnels, or fallen out of them
+bool UGenesisSession::InMine(FVector P) const // in the tunnels, or fallen out of them
 {
 	if (!bMine) return false;
 	const FVector In=MineFoot.InverseTransformPosition(P);
@@ -91,14 +91,14 @@ bool UGenesisSession::Under(FVector P) const // in the tunnels, or fallen out of
 }
 FVector UGenesisSession::Above(FVector P) const
 {
-	return Under(P)?Land(MineMouth+FRotator(0,40,0).Vector()*330)+FVector(0,0,C->GetCapsuleComponent()->GetScaledCapsuleHalfHeight()+6):P;
+	return InMine(P)?Land(MineMouth+FRotator(0,40,0).Vector()*330)+FVector(0,0,C->GetCapsuleComponent()->GetScaledCapsuleHalfHeight()+6):P;
 }
 // What E means at the shaft: 6 the way in, 7 the way out.
 int32 UGenesisSession::MineKey() const
 {
 	if (!bMine||MineGo!=0) return 0;
 	const FVector Me=C->GetActorLocation();
-	if (Under(Me)) return MineFoot.InverseTransformPosition(Me).Size2D()<560?7:0;
+	if (InMine(Me)) return MineFoot.InverseTransformPosition(Me).Size2D()<560?7:0;
 	return FVector::DistSquared2D(Me,MineMouth)<420.*420&&FMath::Abs(Me.Z-MineMouth.Z)<320?6:0;
 }
 FString UGenesisSession::MineSays(int32 What) const
@@ -149,7 +149,7 @@ void UGenesisSession::MineTick(float Dt)
 		return;
 	}
 	const FVector Me=C->GetActorLocation();
-	if (!Under(Me)) return;
+	if (!InMine(Me)) return;
 	const FVector In=MineFoot.InverseTransformPosition(Me);
 	if (In.Z<-200) {Stand1(MineFoot.TransformPosition(Foot),40);UE_LOG(LogTemp,Warning,TEXT("GENESIS mine: fell out of it at %s"),*In.ToCompactString());return;} // nobody is lost down here
 	if (!S->Milestones.Contains("Tofig")&&FVector::DistSquared2D(In,Load)<330.*330)
@@ -185,6 +185,6 @@ void UGenesisSession::MineTest()
 	double Least=1e9;
 	for (double X=-1000;X<=3400;X+=200) for (double Y=-1400;Y<=3400;Y+=200) {const FVector P=MineFoot.TransformPosition(FVector(X,Y,0));Least=FMath::Min(Least,Land(P).Z-P.Z);}
 	Expect(Least>700,FString::Printf(TEXT("the mountain covers it by %.0f m at the least"),Least/100));
-	Expect(Under(MineFoot.TransformPosition(Foot))&&!Under(MineMouth)&&!Under(MineMouth-FVector(0,0,50)),TEXT("below is below, and the entrance is not"));
+	Expect(InMine(MineFoot.TransformPosition(Foot))&&!InMine(MineMouth)&&!InMine(MineMouth-FVector(0,0,50)),TEXT("below is below, and the entrance is not"));
 #endif
 }

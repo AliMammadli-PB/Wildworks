@@ -47,8 +47,9 @@ namespace WWPlanting // named, and opened only in the functions that use it: oth
 			{ { TEXT("dead_quiver_trunk/dead_quiver_trunk") }, 3600, { 0, 0, 0, 0, 0, 0, 0, .25f, 0, 0 }, .9f, 1.6f, 40000, .85f, 4, Hard | Shade },
 			{ { TEXT("GX_DeadTree1"), TEXT("GX_DeadTree2"), TEXT("GX_DeadTree3") }, 1300, { 0, 0, 0, .03f, .36f, 0, .02f, 0, .02f, .02f }, .9f, 1.5f, 60000, .8f, 0, Hard | Shade | Leans },
 			// the bones of the land: cliffs that face down the slope, sunk into it, and big rock
-			{ { TEXT("GX_SeaCliff2"), TEXT("GX_SeaCliff1"), TEXT("GX_SeaCliff3") }, 4400, { 0, .3f, 0, .7f, .3f, .7f, .8f, .8f, .8f, .8f }, .8f, 1.15f, 0, .1f, 130, Hard | Shade | Faces | Coast, .86f },
-			{ { TEXT("GX_RockCliff") }, 2400, { 0, 0, 0, .3f, 0, .2f, .5f, .6f, .75f, .6f }, .7f, 1.5f, 0, .1f, 190, Hard | Shade | Faces, .8f },
+			{ { TEXT("GX_SeaCliff2"), TEXT("GX_SeaCliff1"), TEXT("GX_SeaCliff3"), TEXT("GX_SeaRock1"), TEXT("GX_SeaRock2") }, 4400, { 0, .3f, 0, .7f, .3f, .7f, .8f, .8f, .8f, .8f }, .8f, 1.15f, 0, .1f, 130, Hard | Shade | Faces | Coast, .86f },
+			{ { TEXT("GX_SeaStack"), TEXT("GX_SeaRock2") }, 5600, { .16f, 0, 0, 0, 0, 0, 0, 0, 0, 0 }, .7f, 1.3f, 0, .3f, 0, Hard | Shade | Coast },
+			{ { TEXT("GX_RockCliff"), TEXT("GX_MountainRock1"), TEXT("GX_MountainRock2") }, 2400, { 0, 0, 0, .3f, 0, .2f, .5f, .6f, .75f, .6f }, .7f, 1.5f, 0, .1f, 190, Hard | Shade | Faces, .8f },
 			{ { TEXT("GX_Rubble1"), TEXT("GX_Rubble2") }, 3000, { 0, .1f, 0, 0, 0, 0, .14f, .06f, .4f, .16f }, .7f, 1.4f, 90000, .6f, 14, Hard | Shade | Lies },
 			{ { TEXT("GX_ShoreRock1"), TEXT("GX_ShoreRock2"), TEXT("GX_Rubble3") }, 2600, { 0, .3f, 0, 0, 0, 0, 0, 0, 0, 0 }, .5f, 1.f, 90000, .6f, 25, Hard | Shade | Lies },
 			{ { TEXT("namaqualand_boulder_02/namaqualand_boulder_02"), TEXT("namaqualand_boulder_04/namaqualand_boulder_04"), TEXT("namaqualand_boulder_05/namaqualand_boulder_05") }, 1700, { 0, 0, 0, 0, 0, 0, 0, .3f, 0, 0 }, .9f, 3.2f, 90000, .6f, 18, Hard | Shade | Lies | Clumps },
@@ -388,6 +389,7 @@ void AWWIsland::Plant(int32 Kind, FIntPoint Tile)
 	if (Models.IsEmpty()) { UE_LOG(LogTemp, Error, TEXT("WW island: no model for plant %d"), Kind); return; }
 	TArray<TArray<FTransform>, TInlineAllocator<8>> Mesh;
 	Mesh.SetNum(Models.Num());
+	auto Whole = [&](int32 M) { const FString Is = Models[M]->GetName(); return Is.Contains(TEXT("SeaRock")) || Is.Contains(TEXT("MountainRock")) || Is.Contains(TEXT("SeaStack")); }; // closed all round, with a foot some metres under its zero
 	const bool bBig = (K.Ways & (Tree | Hard)) != 0;
 	const int32 Rich = K.Ways & Covers ? Scalability::GetQualityLevels().FoliageQuality : 3; // a weak computer has half of the cover, the weakest none
 	if (Rich <= 0) return;
@@ -417,7 +419,11 @@ void AWWIsland::Plant(int32 Kind, FIntPoint Tile)
 			if (!Lake || !Lakes.IsValidIndex(Lake - 1) || Lakes[Lake - 1].Z - Z > 55 || Z - Lakes[Lake - 1].Z > 25) continue;
 			if (FMath::PerlinNoise2D(FVector2D(X, Y) / 2600.) < -.08f) continue; // here and there the shore is open
 		}
-		else if (K.Ways & Coast) { if (Z > SeaLevel + 1300 || Z < SeaLevel - 500) continue; }
+		else if (K.Ways & Coast)
+		{
+			if (Z > SeaLevel + 1300 || Z < SeaLevel - 500) continue;
+			if (Here == EWWBiome::Sea && PlaceAt.ContainsByPredicate([&](const FVector& Q) { return FVector::DistSquared2D(Q, P) < FMath::Square(20000.); })) continue; // clear water where the boats come in
+		}
 		else if (Z < SeaLevel + 40 || Read(3, P) || Wet(P) > (bBig ? .55f : .93f)) continue; // on dry land, and no trunk in a river
 		if (!Open(P, bBig)) continue;
 		const int32 Which = FMath::Min(Models.Num() - 1, int32(R() * Models.Num()));
@@ -439,6 +445,7 @@ void AWWIsland::Plant(int32 Kind, FIntPoint Tile)
 			const float Tall = Size * Times, Wide1 = Thick * Times;
 			Out = FTransform(Turn, P - Turn.GetUpVector() * (B.Origin.Z - B.BoxExtent.Z) * Tall - FVector(0, 0, K.Sink * (K.Small > 20 ? 1.f : Tall) + (1 - Up.Z) * (K.Ways & Tree ? 60 : 0)), FVector(Wide1, Wide1, Tall));
 			if (!(K.Ways & Hard) || (K.Ways & Tree) || B.BoxExtent.Size2D() * Wide1 < 220) return true;
+			if (Whole(M)) Out.SetLocation(FVector(P.X, P.Y, K.Ways & Coast ? SeaLevel : P.Z - 40. * Tall));
 			const double Height = 2 * B.BoxExtent.Z * Tall;
 			auto Over = [&](double Front, double Aside) // so high is that point of its foot above the ground; below 0: under it
 			{
@@ -453,7 +460,7 @@ void AWWIsland::Plant(int32 Kind, FIntPoint Tile)
 				if (Hangs > Height * .62) return false;
 				Out.AddToTranslation(FVector(0, 0, -Hangs));
 			}
-			if (K.Ways & Faces) for (double Aside : { -.8, -.4, 0., .4, .8 }) if (Over(-.8, Aside) > -.5 * Height) return false; // land must lie behind it, all along
+			if (K.Ways & Faces && !Whole(M)) for (double Aside : { -.8, -.4, 0., .4, .8 }) if (Over(-.8, Aside) > -.5 * Height) return false; // land must lie behind it, all along
 			return true;
 		};
 		FTransform Spot;

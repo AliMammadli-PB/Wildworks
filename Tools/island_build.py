@@ -156,6 +156,23 @@ for k, (f, r) in enumerate(((-300, 40), (310, -50), (30, -330))):   # the firs i
     x, y = HX + c * f - s_ * r, HY + s_ * f + c * r; a = acts.spawn_actor_from_object(load('/Game/Props/fir_tree_01/StaticMeshes/SM_Fir_' + 'ABC'[k]), u.Vector(x, y, height(x, y) - 8), u.Rotator(pitch=0, yaw=97. * k, roll=0)); a.set_actor_label(f'ChuteFir{k}'); placed.append(a); a.tags = [TAG]; a.set_folder_path(TAG); a.static_mesh_component.set_mobility(u.ComponentMobility.STATIC)
 say('the plane and the three parachutes are down')
 
+# ---- the banks of the rivers: undercut with turf and roots where the water runs against them, gravel on the inside of a bend, wet stones where it is quick
+rnd, along = random.Random(21), {}
+for r in isle['rivers']:
+    rows, k = r['rows'], 14
+    while k < len(rows) - 14 and rows[k]['z'] > isle['sea'] + 60:
+        q, a, b = rows[k], rows[k - 5], rows[k + 5]; ax, ay, bx, by_ = q['x'] - a['x'], q['y'] - a['y'], b['x'] - q['x'], b['y'] - q['y']
+        l = math.hypot(ax + bx, ay + by_) or 1; sx, sy = -(ay + by_) / l, (ax + bx) / l; turn = math.degrees(math.atan2(ax * by_ - ay * bx, ax * bx + ay * by_)); outer = -1 if turn > 0 else 1   # turn > 0: it bends to the side s points to
+        def bank(name, side, off, size):   # +X of the piece looks to the middle, its zero is the water
+            d = side * (q['half'] + off); thing(name, q['x'] + sx * d, q['y'] + sy * d, math.degrees(math.atan2(-side * sy, -side * sx)) + rnd.uniform(-7, 7), size=size, z=q['z']); along[name] = along.get(name, 0) + 1
+        if abs(turn) > 4:
+            bank(rnd.choice(('StreamBank1', 'StreamBank2')), outer, 95, rnd.uniform(.9, 1.1))
+            if rnd.random() < .7: bank('GravelSpit', -outer, 10, rnd.uniform(.85, 1.3))
+        elif rnd.random() < .5: bank(rnd.choice(('StreamBank1', 'StreamBank2', 'GravelSpit')), rnd.choice((-1, 1)), 95, rnd.uniform(.85, 1.1))
+        if rnd.random() < .25 + q['white']: bank(rnd.choice(('WetStones1', 'WetStones2')), rnd.choice((-1, 1)), -rnd.uniform(0, q['half'] * .8), rnd.uniform(.8, 1.3))
+        k += rnd.randint(6, 13)
+say(f'along the rivers: {along}')
+
 # ---- what people had built here before (what lies about it to be taken is in UGenesisSession::Ruins). Every one of these places is level.
 def stand(name, kind, f=0., r=0., yaw=0., way=0., lift=0.):   # f and r cm from the middle of the place, along and across the way it looks
     x, y = spot[kind][:2]; c, s_ = math.cos(math.radians(way)), math.sin(math.radians(way)); x, y = x + c * f - s_ * r, y + s_ * f + c * r

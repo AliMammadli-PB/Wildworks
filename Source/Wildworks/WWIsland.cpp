@@ -13,6 +13,7 @@
 #include "LandscapeProxy.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Misc/FileHelper.h"
+#include "Scalability.h"
 #include "Sound/SoundWave.h"
 #include "WWResourceNode.h"
 #include "WWSound.h"
@@ -21,7 +22,7 @@
 // ---------------------------------------------------------------- what grows where
 namespace WWPlanting // named, and opened only in the functions that use it: other files have their own words for Hard and Tree
 {
-	enum : uint16 { Hard = 1, Shade = 2, Lies = 4, Clumps = 8, Old = 16, Tree = 32, Many = 64, Faces = 128, Coast = 256, Wades = 512, Leans = 1024 };
+	enum : uint16 { Hard = 1, Shade = 2, Lies = 4, Clumps = 8, Old = 16, Tree = 32, Many = 64, Faces = 128, Coast = 256, Wades = 512, Leans = 1024, Covers = 2048 };
 	/** One sort of plant or stone. The land is ruled into squares of Pitch; each may hold one, by the chance its ground gives it. */
 	struct FWWKind
 	{
@@ -66,7 +67,12 @@ namespace WWPlanting // named, and opened only in the functions that use it: oth
 			{ { TEXT("single_root/single_root"), TEXT("root_cluster_01/root_cluster_01") }, 1300, { 0, .1f, 0, .25f, .25f, 0, 0, 0, 0, 0 }, .6f, 1.1f, 6500, .75f, 2, Lies },
 			{ { TEXT("celandine_01/celandine_01_a"), TEXT("celandine_01/celandine_01_c"), TEXT("periwinkle_plant/periwinkle_plant_02"), TEXT("dandelion_01/dandelion_01_b"), TEXT("dandelion_01/dandelion_01_d") }, 130, { 0, 0, 0, .02f, 0, .22f, .02f, 0, 0, 0 }, .9f, 1.6f, 3300, .7f, 2, Clumps },
 			{ { TEXT("crystalline_iceplant/crystalline_iceplant_a"), TEXT("crystalline_iceplant/crystalline_iceplant_d"), TEXT("crystalline_iceplant/crystalline_iceplant_g") }, 260, { 0, .02f, 0, 0, 0, 0, 0, .14f, 0, 0 }, .8f, 1.6f, 4000, .7f, 1, Clumps },
-			{ { TEXT("GX_MeadowTuft1"), TEXT("GX_MeadowTuft2"), TEXT("GX_MeadowTuft3"), TEXT("GX_MeadowTuft4"), TEXT("GX_MeadowTuft5") }, 150, { 0, 0, 0, .06f, .08f, .5f, .2f, 0, .03f, 0 }, .8f, 1.5f, 4200, .7f, 2, Clumps },
+			{ { TEXT("GX_MeadowTuft1"), TEXT("GX_MeadowTuft2"), TEXT("GX_MeadowTuft3"), TEXT("GX_MeadowTuft4"), TEXT("GX_MeadowTuft5") }, 150, { 0, 0, 0, .06f, .08f, .3f, .15f, 0, .03f, 0 }, .8f, 1.5f, 4200, .7f, 2, Clumps },
+			// the cover of the ground, edge to edge but for the glades
+			{ { TEXT("GX_MeadowPatch1"), TEXT("GX_MeadowPatch2"), TEXT("GX_MeadowPatch3") }, 145, { 0, 0, 0, .1f, .12f, 1.9f, .3f, 0, .05f, 0 }, .85f, 1.1f, 5200, .72f, 1, Clumps | Covers },
+			{ { TEXT("GX_HeathPatch1"), TEXT("GX_HeathPatch2"), TEXT("GX_HeathPatch3") }, 145, { 0, 0, 0, 0, .06f, .12f, 1.7f, .04f, .3f, 0 }, .85f, 1.1f, 5200, .68f, 1, Clumps | Covers },
+			{ { TEXT("GX_SedgePatch1"), TEXT("GX_SedgePatch2") }, 145, { 0, 0, 0, 0, 1.6f, 0, 0, 0, 0, 0 }, .85f, 1.1f, 5200, .8f, 1, Clumps | Covers },
+			{ { TEXT("GX_WoodPatch1"), TEXT("GX_WoodPatch2") }, 190, { 0, 0, 0, 1.4f, .15f, .06f, 0, 0, 0, 0 }, .85f, 1.1f, 4800, .7f, 1, Clumps | Covers },
 			{ { TEXT("GX_StoneGroup1"), TEXT("GX_StoneGroup2"), TEXT("GX_StoneGroup3"), TEXT("GX_StoneGroup4") }, 420, { 0, .14f, 0, 0, 0, .02f, .14f, .3f, .3f, .05f }, .7f, 1.5f, 4500, .6f, 3, Lies | Clumps },
 			{ { TEXT("GX_Shell") }, 260, { 0, .1f, 0, 0, 0, 0, 0, 0, 0, 0 }, .5f, 1.1f, 2200, .8f, 1, Lies },
 			{ { TEXT("GX_DryLeaf1"), TEXT("GX_DryLeaf2"), TEXT("GX_DryBranch") }, 320, { 0, 0, 0, 0, 0, 0, 0, .26f, 0, 0 }, .8f, 1.4f, 3000, .75f, 0, Lies | Clumps },
@@ -312,6 +318,20 @@ void AWWIsland::Settle(FVector At)
 	while (!Queue.IsEmpty()) { const auto Next = Queue.Pop(EAllowShrinking::No); Plant(Next.Key, Next.Value); }
 }
 
+void AWWIsland::Mow(const FBox& Under)
+{
+	using namespace WWPlanting;
+	for (int32 K = 0; K < Tiles.Num(); K++)
+	{
+		if (Kinds()[K].Cull <= 0 || Kinds()[K].Ways & (Hard | Tree | Many)) continue;
+		const double W = Wide(Kinds()[K]);
+		for (int32 Y = FMath::FloorToInt32(Under.Min.Y / W); Y <= FMath::FloorToInt32(Under.Max.Y / W); Y++) for (int32 X = FMath::FloorToInt32(Under.Min.X / W); X <= FMath::FloorToInt32(Under.Max.X / W); X++)
+			if (const FTile* Here = Tiles[K].Find(FIntPoint(X, Y))) for (const auto& C : *Here) if (C.IsValid())
+				for (int32 I : C->GetInstancesOverlappingBox(Under, true))
+					if (FTransform At; C->GetInstanceTransform(I, At, true)) { At.SetScale3D(FVector(.001)); C->UpdateInstanceTransform(I, At, true, true, true); }
+	}
+}
+
 bool AWWIsland::Open(FVector P, bool bBig) const
 {
 	if (bBig)
@@ -361,16 +381,20 @@ void AWWIsland::Plant(int32 Kind, FIntPoint Tile)
 	TArray<TArray<FTransform>, TInlineAllocator<8>> Mesh;
 	Mesh.SetNum(Models.Num());
 	const bool bBig = (K.Ways & (Tree | Hard)) != 0;
+	const int32 Rich = K.Ways & Covers ? Scalability::GetQualityLevels().FoliageQuality : 3; // a weak computer has half of the cover, the weakest none
+	if (Rich <= 0) return;
+	const double Stray = K.Ways & Covers ? .4 : .74;
 	for (int32 J = Tile.Y * N; J < (Tile.Y + 1) * N; J++) for (int32 I = Tile.X * N; I < (Tile.X + 1) * N; I++)
 	{
 		FWWChance R(Kind + 1, I, J);
-		const double X = (I + .5 + .74 * (R() - .5f)) * K.Pitch, Y = (J + .5 + .74 * (R() - .5f)) * K.Pitch;
+		const double X = (I + .5 + Stray * (R() - .5f)) * K.Pitch, Y = (J + .5 + Stray * (R() - .5f)) * K.Pitch;
 		if (FMath::Max(FMath::Abs(X - CX), FMath::Abs(Y - CY)) < Half + (K.Ways & Faces ? 2500 : 60)) continue;
 		FVector P(X, Y, 0);
 		const EWWBiome Here = Biome(P);
 		float Chance = K.Want[int32(Here)];
 		if (Chance <= 0) continue;
 		if (K.Ways & Clumps) Chance *= FMath::SmoothStep(-.42f, .38f, FMath::PerlinNoise2D(FVector2D(X + 777. * Kind, Y) / 3300.) + .35f * FMath::PerlinNoise2D(FVector2D(X, Y + 991. * Kind) / 900.)) * 1.5f; // in stands, with glades between
+		if (Rich == 1) Chance *= .5f;
 		if (bBig) for (const FVector& F : Flats) if (FMath::Square(X - F.X) + FMath::Square(Y - F.Y) < FMath::Square(F.Z * .85)) { Chance *= .22f; break; } // room to build
 		if (R() >= Chance) continue;
 		const double Far = K.Ways & Faces ? 450 : 90; // what is large asks the land at large

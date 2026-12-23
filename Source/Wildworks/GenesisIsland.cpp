@@ -132,7 +132,12 @@ void UGenesisSession::FindIsland()
 	if (!Isle||Slot!=TEXT("Genesis_FirVale")) return;
 	Isle->Taken=[this](FVector P,float Room)
 	{
-		for (const auto& U:S->Units) if (FMath::Square(U.Pos.X-P.X)+FMath::Square(U.Pos.Y-P.Y)<FMath::Square(double(Room+110))) return true;
+		for (int32 N=0;N<S->Units.Num();N++)
+		{
+			const double Off=FVector::DistSquaredXY(S->Units[N].Pos,P);
+			if (Off<FMath::Square(double(Room+110))) return true;
+			if (Off<FMath::Square(1600.)&&Bodies.IsValidIndex(N)&&Bodies[N].Body.IsValid()&&Bodies[N].Body->GetComponentsBoundingBox(true).ExpandBy(FVector(Room*.5,Room*.5,0)).IsInsideXY(P)) return true; // a wide machine
+		}
 		return false;
 	};
 	Isle->OnTile=[this](UInstancedStaticMeshComponent* T){Sprout(T);};

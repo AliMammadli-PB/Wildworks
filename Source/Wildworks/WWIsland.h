@@ -102,6 +102,8 @@ public:
 	TFunction<void(UInstancedStaticMeshComponent*)> OnTile;
 	/** Sets out everything round a place at once, however long it takes. */
 	void Settle(FVector At);
+	/** Something is built here: the low plants under it go. */
+	void Mow(const FBox& Under);
 	/** How rough the sea is: 0 calm, 1 a storm. */
 	float Rough = .35f;
 

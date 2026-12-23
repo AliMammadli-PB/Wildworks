@@ -10,8 +10,8 @@ SOFT = ('Branch', 'Leaf', 'Fiber', 'Rope', 'Berry', 'Meat', 'Roast')   # carried
 KIND = json.loads((SRC / 'models.json').read_text(encoding='utf-8'))   # where each of the island's belongs, and whether one bumps into it
 SOFT += tuple(n for n, k in KIND.items() if k['bump'] not in ('block', 'mesh') and k['place'] != 'built by the player')   # what the player builds is aimed at, so it is solid
 CLOTH = {f'GX_{n}': SRC.parents[1] / f'film/{n}.glb' for n in ('CanopyHung', 'CanopySnow', 'CanopyHeath')}   # the three parachutes, where the film left them
-DENSE = ('Cliff', 'Rubble', 'ShoreRock', 'Clump', 'RootGround', 'DeadTree', 'Wreck', 'Driftwood', 'Pine', 'FirYoung', 'StoneGroup', 'PlaneHull', 'MineEntrance')   # many triangles or many of them: Nanite
-undergrowth = None   # the clumps' one material
+DENSE = ('Cliff', 'Rubble', 'ShoreRock', 'Clump', 'RootGround', 'DeadTree', 'Wreck', 'Driftwood', 'Pine', 'FirYoung', 'StoneGroup', 'Patch', 'PlaneHull', 'MineEntrance')   # many triangles or many of them: Nanite
+shared = {}   # one material for all clumps, one for all patches
 tools, eal, lib = u.AssetToolsHelpers.get_asset_tools(), u.EditorAssetLibrary, u.MaterialEditingLibrary
 sms, reg = u.get_editor_subsystem(u.StaticMeshEditorSubsystem), u.AssetRegistryHelpers.get_asset_registry()
 
@@ -19,6 +19,25 @@ def bring(f, where):
     t = u.AssetImportTask(); t.filename, t.destination_path = str(f), where
     t.automated = t.replace_existing = t.save = True
     tools.import_asset_tasks([t])
+
+def cover(folder):   # what the patches of ground cover are made of: light comes through the blades, and their tips stir
+    pic = next(d.get_asset() for d in reg.get_assets_by_path(folder, recursive=True) if str(d.asset_class_path.asset_name) == 'Texture2D'); at = f'{DEST}/M_GroundCover'
+    if eal.does_asset_exist(at): lib.delete_all_material_expressions(m := u.load_asset(at))
+    else: m = tools.create_asset('M_GroundCover', DEST, u.Material, u.MaterialFactoryNew())
+    for k, v in dict(two_sided=True, shading_model=u.MaterialShadingModel.MSM_TWO_SIDED_FOLIAGE, used_with_nanite=True, used_with_instanced_static_meshes=True).items(): m.set_editor_property(k, v)
+    P = u.MaterialProperty
+    def new(kind, x, y, **kw):
+        e = lib.create_material_expression(m, getattr(u, 'MaterialExpression' + kind), x, y)
+        for k, v in kw.items(): e.set_editor_property(k, v)
+        return e
+    def wire(a, out, b, into): assert lib.connect_material_expressions(a, out, b, into), f'{a.get_name()} to {into}'
+    def pin(a, out, p): assert lib.connect_material_property(a, out, p), p
+    t = new('TextureSample', -700, 0, texture=pic); pin(t, 'RGB', P.MP_BASE_COLOR); pin(new('Constant', -300, 150, r=.86), '', P.MP_ROUGHNESS); pin(new('Constant', -300, 220, r=.3), '', P.MP_SPECULAR)
+    through, tint = new('Multiply', -300, 300), new('Constant3Vector', -500, 380, constant=u.LinearColor(.46, .46, .22)); wire(t, 'RGB', through, 'A'); wire(tint, '', through, 'B'); pin(through, '', P.MP_SUBSURFACE_COLOR)
+    uv, v, tip = new('TextureCoordinate', -1300, 600), new('ComponentMask', -1100, 600, r=False, g=True, b=False, a=False), new('OneMinus', -900, 600); wire(uv, '', v, ''); wire(v, '', tip, '')   # its picture has the foot below, the tip above
+    wind = new('MaterialFunctionCall', -500, 600); wind.set_material_function(u.load_asset('/Engine/Functions/Engine_MaterialFunctions01/WorldPositionOffset/SimpleGrassWind'))
+    for e, into in ((new('ScalarParameter', -800, 520, parameter_name='WindIntensity', default_value=.3), 'WindIntensity'), (tip, 'WindWeight'), (new('Constant', -800, 700, r=.12), 'WindSpeed'), (new('Constant3Vector', -800, 780), 'AdditionalWPO')): wire(e, '', wind, into)
+    pin(wind, '', P.MP_WORLD_POSITION_OFFSET); lib.recompile_material(m); eal.save_loaded_asset(m, False); return m
 
 n = 0
 for f in sorted(SRC.glob('GX_*.glb')) + sorted(CLOTH.values()):
@@ -42,12 +61,14 @@ for f in sorted(SRC.glob('GX_*.glb')) + sorted(CLOTH.values()):
             for p in lib.get_scalar_parameter_names(m):
                 if 'EmissiveStrength' in str(p): lib.set_material_instance_scalar_parameter_value(m, p, 0.); u.log_warning(f'WW ember: {p} on {m.get_name()}')
             lib.update_material_instance(m); eal.save_loaded_asset(m, False)
-    if 'Clump' in name:   # twelve models, one picture: the first brings it, the others drop their copies
-        if undergrowth is None:
-            undergrowth = mesh.static_materials[0].material_interface; o = undergrowth.get_editor_property('base_property_overrides') if isinstance(undergrowth, u.MaterialInstanceConstant) else None
-            if o: o.set_editor_property('override_two_sided', True); o.set_editor_property('two_sided', True); undergrowth.set_editor_property('base_property_overrides', o); lib.update_material_instance(undergrowth); eal.save_loaded_asset(undergrowth, False)
-        elif mesh.static_materials[0].material_interface != undergrowth:
-            mesh.set_material(0, undergrowth); eal.save_loaded_asset(mesh, False)
+    kin = next((k for k in ('Clump', 'Patch') if k in name), '')
+    if kin:   # many models, one picture: the first brings it, the others drop their copies
+        if kin not in shared:
+            shared[kin] = mesh.static_materials[0].material_interface; o = shared[kin].get_editor_property('base_property_overrides') if isinstance(shared[kin], u.MaterialInstanceConstant) else None
+            if kin == 'Patch': shared[kin] = cover(f'{DEST}/{f.stem}'); mesh.set_material(0, shared[kin])
+            elif o: o.set_editor_property('override_two_sided', True); o.set_editor_property('two_sided', True); shared[kin].set_editor_property('base_property_overrides', o); lib.update_material_instance(shared[kin]); eal.save_loaded_asset(shared[kin], False)
+        elif mesh.static_materials[0].material_interface != shared[kin]:
+            mesh.set_material(0, shared[kin]); eal.save_loaded_asset(mesh, False)
             for d in reg.get_assets_by_path(f'{DEST}/{f.stem}', recursive=True):
                 if str(d.asset_class_path.asset_name) != 'StaticMesh': eal.delete_asset(str(d.package_name))
     s = sms.get_nanite_settings(mesh); dense = any(w in name for w in DENSE)
@@ -59,7 +80,7 @@ for f in sorted(SRC.glob('GX_*.glb')) + sorted(CLOTH.values()):
             except Exception as e: u.log_warning(f'WW nanite fallback: {e}')
         grown = needles or name.startswith('DeadTree')   # kept by area, their trunks and boughs became black boards ten metres long from forty metres off
         if grown: s.shape_preservation = u.NaniteShapePreservation.NONE
-        elif dense and 'Clump' in name:
+        elif dense and kin:
             try: s.shape_preservation = u.NaniteShapePreservation.PRESERVE_AREA   # leaves stay full far away
             except Exception:
                 try: s.preserve_area = True

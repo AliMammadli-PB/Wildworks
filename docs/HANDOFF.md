@@ -9,6 +9,8 @@ Bu faylı yeni Claude sessiyasına ver: "docs/HANDOFF.md oxu və davam et".
 - Doğulma yeri `S->SavedAt`: F5, yatmaq, 15 dəqiqədən bir avtomatik saxlama, ya da yüklənən oyunun başladığı yer. 45 saniyədən bir səssiz yazılma yalnız qəza üçündür, bu yeri dəyişmir.
 - Yoxlama: `-gxeratest` içində `GENESIS DEATH` sətirləri.
 - Yeni oyunda üç yol (`S->Mode`): normal, sakit (aclıq, soyuq, hücum yoxdur), çətin (1,5 dəfə). Köhnə yaddaşlar normaldır. Sınaq: `-gxmode=0..2`.
+- Ada: `Tools/island_make.py` göllərə buxta və yumşaq sahil verir, dərələr artıq kanal kimi düz deyil. Bundan sonra `island_ground.py`, `island_water.py`, `island_build.py` yenidən işləməlidir.
+- Yer örtüyü: `GX_MeadowPatch/HeathPatch/SedgePatch/WoodPatch` (`Tools/found_import.py`, material `M_GroundCover`), əkilmə `WWIsland.cpp`-də `Covers`. Zəif kompüterdə yarısı, ən aşağı keyfiyyətdə heç biri əkilmir.
 
 ## Layihə
 - Birinci şəxsdən, döyüşsüz, co-op fabrik oyunu. Unreal Engine 5.9, C++.

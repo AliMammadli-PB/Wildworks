@@ -25,6 +25,9 @@ USoundAttenuation* WWReach(EWWReach Reach);
 /** Makes a sound at a place. What is far off is heard late, at 343 m a second. With On it stays on that thing and moves with it. */
 void WWSay(const UObject* World, USoundBase* Sound, FVector At, EWWReach Reach, float Volume = 1.f, float Pitch = 1.f, USceneComponent* On = nullptr);
 
+/** While someone speaks, wind, rain, birds and water step back: the share of their loudness that is left (UGenesisSession::WeatherTick). */
+inline float WWDuck = 1.f;
+
 /** The sound of the place itself: an open wood answers late and softly, a roof close and short. Call it when that changes. */
 void WWRoom(const UObject* World, bool bRoof);
 

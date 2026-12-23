@@ -176,7 +176,7 @@ void AWWStream::Tick(float Dt)
 		const int32 I = FMath::Clamp(Here + (V == 0 ? 0 : V == 1 ? -16 : 16), 0, Path.Num() - 1);
 		const float Quick = FMath::GetMappedRangeValueClamped(FVector2D(15., 90.), FVector2D(.34, 1.), Flow[I].Z);
 		Voices[V]->SetWorldLocation(FMath::VInterpTo(Voices[V]->GetComponentLocation(), FVector(Path[I]), Across > 9000. ? 0.f : Dt, 6.f));
-		Voices[V]->SetVolumeMultiplier(Across > 9000. ? .001f : Quick * (V == 0 ? .7f : .5f));
+		Voices[V]->SetVolumeMultiplier(Across > 9000. ? .001f : WWDuck * Quick * (V == 0 ? .7f : .5f));
 	}
 	// The white water that is loudest from here. It has one place: it fades, moves, and comes back.
 	int32 Best = White;
@@ -186,7 +186,7 @@ void AWWStream::Tick(float Dt)
 			if (const double Loud = Flow[I].Y / FMath::Max(300., FVector::Dist(FVector(Path[I]), E)) * (FMath::Abs(I - White) < 6 ? 1.25 : 1.); Loud > Most) { Most = Loud; Best = I; }
 	if (Best != White && WhiteLoud < .01f) { White = Best; Voices[3]->SetWorldLocation(FVector(Path[White])); }
 	WhiteLoud = FMath::FInterpConstantTo(WhiteLoud, Best == White && White >= 0 ? float(Flow[White].Y) : 0.f, Dt, 1.6f);
-	Voices[3]->SetVolumeMultiplier(FMath::Max(.001f, WhiteLoud * 1.1f));
+	Voices[3]->SetVolumeMultiplier(FMath::Max(.001f, WWDuck * WhiteLoud * 1.1f));
 }
 
 #if WITH_EDITOR

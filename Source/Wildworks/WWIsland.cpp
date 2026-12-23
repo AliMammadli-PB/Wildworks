@@ -312,7 +312,7 @@ void AWWIsland::Tick(float Dt)
 	{
 		const float Loud = (I ? .5f + Rough : .8f) * FMath::GetMappedRangeValueClamped(FVector2f(1500.f, I ? 12000.f : 26000.f), FVector2f(1.f, 0.f), Near + .5f * float(FMath::Abs(At.Z - SeaLevel)));
 		Voices[I]->SetWorldLocation(FMath::VInterpTo(Voices[I]->GetComponentLocation(), ShoreAt, Dt, 2.f));
-		Voices[I]->SetVolumeMultiplier(FMath::Max(.001f, Loud));
+		Voices[I]->SetVolumeMultiplier(FMath::Max(.001f, WWDuck * Loud));
 	}
 }
 

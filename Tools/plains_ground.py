@@ -206,8 +206,8 @@ tint = mul(lerp(num(.84), num(1.1), add(mul(chan(n400, 'r'), num(.5)), mul(chan(
 arm = mix(2)
 rgb = lambda r, g, b: node(u.MaterialExpressionConstant3Vector, constant=u.LinearColor(r, g, b, 1))
 ore = mul(lerp(rgb(1, 1, 1), rgb(.3, .3, .32), beds['Coal']), lerp(rgb(1, 1, 1), rgb(1.3, .74, .5), beds['IronOre']))   # coal black, iron rust
-wet = lerp(rgb(1, 1, 1), rgb(.5, .45, .39), damp)   # wet earth is darker and browner; under water darker still
-wet = lerp(wet, rgb(.26, .23, .19), puddle)
+wet = lerp(rgb(1, 1, 1), rgb(.4, .35, .29), damp)   # wet earth is darker and browner; under water darker still
+wet = lerp(wet, rgb(.22, .19, .155), puddle)
 colour = mul(mul(mul(mix(0), tint), ore), wet)
 if ISLAND:   # over forty metres outside the square, along a ragged line, the vale's ground gives way to the island's
     import island_ground as isle
@@ -221,9 +221,10 @@ rained = rain_fx.wetness(m)   # rain darkens the ground and makes it shine (UGen
 assert lib.connect_material_property(mul(cross(colour, 'colour'), lerp(num(1), num(.56), rained)), '', u.MaterialProperty.MP_BASE_COLOR)
 still = lerp(link(mix(1), node(u.MaterialExpressionNormalize), 'VectorInput'), rgb(0, 0, 1), puddle)   # water lies flat
 assert lib.connect_material_property(link(cross(still, 'normal'), node(u.MaterialExpressionNormalize), 'VectorInput'), '', u.MaterialProperty.MP_NORMAL)
-assert lib.connect_material_property(mul(cross(lerp(mul(chan(arm, 'g'), lerp(num(1), num(.5), damp)), num(.06), puddle), 'arh', 'g'), lerp(num(1), num(.42), rained)), '', u.MaterialProperty.MP_ROUGHNESS)
+assert lib.connect_material_property(mul(cross(lerp(mul(chan(arm, 'g'), lerp(num(1), num(.86), damp)), num(.06), puddle), 'arh', 'g'), lerp(num(1), num(.42), rained)), '', u.MaterialProperty.MP_ROUGHNESS)
 assert lib.connect_material_property(cross(chan(arm, 'r'), 'arh', 'r'), '', u.MaterialProperty.MP_AMBIENT_OCCLUSION)
-assert lib.connect_material_property(num(.35), '', u.MaterialProperty.MP_SPECULAR)
+# Damp earth has no skin of water: until 0.8.0 the whole patch shone white against the sky. Only what stands in the hollows does.
+assert lib.connect_material_property(lerp(num(.35), num(.22), mul(damp, inv(puddle))), '', u.MaterialProperty.MP_SPECULAR)
 
 green, green_g = mul(inv(soil_w), inv(mud_w)), mul(inv(soil_w), inv(mud_g))
 weights = dict(Short=mul(sat(add(green_g, mul(soil_w, num(.1)))), inv(bed)), Medium=mul(green_g, ramp(chan(n23, 'r'), .45, .2)), Clumps=mul(mul(ramp(chan(n90, 'b'), .6, .1), inv(mud_g)), inv(bed)),

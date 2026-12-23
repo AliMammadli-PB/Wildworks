@@ -209,3 +209,9 @@ Our own shapes. Surfaces, all CC0: Poly Haven castle_wall_slates, weathered_brow
 
 ## Hide, coat, paper (Art/blender/things.py)
 Our own shapes; fur and paper are drawn by the script. CC0 surfaces of Poly Haven: brown_leather, rough_linen; ambientCG Rope001. The stone on the note: namaqualand_boulder_04 (Poly Haven, CC0).
+
+## The machines (Art/blender/factory.py, Art/blender/machines.py)
+Our own shapes. Surfaces, all CC0: Poly Haven rusty_metal_04, rusty_metal_05, concrete_floor_02, rough_linen, weathered_brown_planks and the others named above; ambientCG Rope001. The receiver for the hand is the one of our own film (Art/film/Receiver.blend).
+
+## Stag and doe (Art/blender/animals.py)
+The CC0 animals of Cestmir Dammer (kelgar.org, OpenGameArt; Art/oga/deer1, Art/oga/doe): their bodies, bones, clips and pictures. The coat, its hair and the colours are made by our script.

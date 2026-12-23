@@ -129,5 +129,6 @@
  "Coat": {"place": "carried; lies on the ground", "bump": "none", "axe": false, "note": "collar to +X, front up", "triangles": 57820},
  "PaperMap": {"place": "in the hand, on a table", "bump": "none", "axe": false, "note": "60 x 45 cm, top edge to +X, face up; MapFace has UV 0 to 1 over the whole front, as one reads it; MapBack is plain paper. MapFace's own picture is blank old paper with the folds: multiply the drawn map with it", "triangles": 3888},
  "Note": {"place": "left by the friends", "bump": "none", "axe": false, "note": "a stone on a folded sheet", "triangles": 1860},
- "NoteOrange": {"place": "left by the friends", "bump": "none", "axe": false, "note": "rolled, tied with a strip of the orange canopy", "triangles": 2368}
+ "NoteOrange": {"place": "left by the friends", "bump": "none", "axe": false, "note": "rolled, tied with a strip of the orange canopy", "triangles": 2368},
+ "Receiver": {"place": "in the hand", "bump": "none", "axe": false, "note": "stands upright, face to +X; material ReceiverScreen has UV 0 to 1 over the screen (2:1) and a picture until the game draws its own", "triangles": 7244}
 }

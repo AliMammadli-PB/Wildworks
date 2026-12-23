@@ -19,6 +19,8 @@ FVector UGenesisSession::Socket(const FGXUnit& U) const
 	const FRotator Face(0,U.Yaw,0);
 	if (U.Kind=="Lamp") return U.Pos+Face.RotateVector(FVector(10,0,131)); // the iron box on its post
 	if (UGenesisSave::Relay(U.Kind)) return U.Pos+Face.RotateVector(FVector(-50,57,82)); // on a corner: belts pass at the sides
+	if (U.Kind=="TruckStop") return U.Pos+Face.RotateVector(FVector(-197,16,112)); // on the post at its back
+	if (U.Kind=="CableTower") return U.Pos+Face.RotateVector(FVector(-114,118,112)); // on a leg
 	const double Z=U.Kind=="Pole"?742:U.Kind=="Tower"?TowerWire:U.Kind=="Socket"?0:U.Kind=="Switch"?118:112;
 	const double Y=UGenesisSave::Grid(U.Kind)&&U.Kind!="Battery"?0:67; // poles hold a wire at the top; a machine has its socket on its left side
 	return U.Pos+Face.RotateVector(FVector(U.Kind=="Socket"?5:0,Y,Z));
@@ -36,6 +38,8 @@ FVector UGenesisSession::Gate(const FGXUnit& U,bool Out,int32 N,FVector& Way) co
 		else At.Y=Side*64;
 	}
 	if (U.Kind=="FuelGen"&&!Out&&N==0) At.Y=44; // its filler pipe
+	if (U.Kind=="CableTower") At.X=Out?122:-134; // between its legs
+	if (U.Kind=="TruckStop") {At=FVector(-206,Out?-225:N==0?75:N==1?225:-75,62);Dir=FVector(Out?-1:1,0,0);} // all at its back: the truck stands before it
 	Way=R.RotateVector(Dir);
 	return U.Pos+R.RotateVector(At);
 }

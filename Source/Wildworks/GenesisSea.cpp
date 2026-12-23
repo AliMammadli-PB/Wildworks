@@ -430,7 +430,9 @@ void UGenesisSession::SwimTest(float Dt)
 {
 #if !UE_BUILD_SHIPPING
 	static const bool bSwimTest=FParse::Param(FCommandLine::Get(),TEXT("gxswimtest"));
-	if (!bSwimTest||!bPlaced||Title||Intro>0) return;
+	if (!bSwimTest) return;
+	if (static float Told=0;(Told+=Dt)>10) {Told=0;UE_LOG(LogTemp,Verbose,TEXT("GENESIS SWIM alive: placed %d, title %d, intro %.1f, menu %d, frozen %d, health %.0f, at %s"),bPlaced,int32(Title),Intro,C->bMenu,Frozen(),C->Health,*C->GetActorLocation().ToCompactString());}
+	if (!bPlaced||Title||Intro>0) return;
 	struct FTry{FVector From,Way;FString Where;float Long=15;};
 	static TArray<FTry> Tries;static int32 Now=-1,Bad=0,Pulled=0;static float Clock=0,Idle=0;static double Got=0;static bool bPulled=false;
 	const auto* Isle=AWWIsland::Of(C);if (!Isle||Now>=1000) return;
@@ -448,11 +450,11 @@ void UGenesisSession::SwimTest(float Dt)
 		for (int32 A=0;A<16;A++)
 		{
 			const FVector Way=FRotator(0,22.5f*A+5,0).Vector();double Out=0;
-			for (double R=195000;R>30000&&Out<=0;R-=100) if (Deep(Way*R)<150) Out=R;
+			bool bSea=false;for (double R=195000;R>30000&&Out<=0;R-=100) {if (Deep(Way*R)>=150) bSea=true;else if (bSea) Out=R;} // beyond the map there is no water to start from
 			if (Out>0) Tries.Add({Way*(Out+400),-Way,FString::Printf(TEXT("the sea, from %.0f"),Way.Rotation().Yaw)});
 			if (Out>0&&A%8==0) Tries.Add({Way*(Out+9000),-Way,FString::Printf(TEXT("far out at sea, from %.0f"),Way.Rotation().Yaw),75}); // the current has to help
 		}
-		Now=0;Clock=0;UGameplayStatics::SetGlobalTimeDilation(C,3);UE_LOG(LogTemp,Display,TEXT("GENESIS SWIM %d places to try"),Tries.Num());
+		Now=0;FParse::Value(FCommandLine::Get(),TEXT("gxswimfirst="),Now);Clock=0;UGameplayStatics::SetGlobalTimeDilation(C,3); // -gxswimfirst=31: only the last onesUE_LOG(LogTemp,Display,TEXT("GENESIS SWIM %d places to try"),Tries.Num());
 	}
 	if (!Tries.IsValidIndex(Now)) {Now=1000;UGameplayStatics::SetGlobalTimeDilation(C,1);UE_LOG(LogTemp,Display,TEXT("GENESIS SWIM TEST %s (%d of %d stuck, %d pulled out by the arms)"),Bad||!Tries.Num()?TEXT("FAIL"):TEXT("PASS"),Bad,Tries.Num(),Pulled);return;}
 	const FTry& X=Tries[Now];

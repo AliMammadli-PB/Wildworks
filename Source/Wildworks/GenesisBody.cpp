@@ -38,7 +38,6 @@ void UGenesisSession::BodyTest(float Dt)
 	static const FString Show=[]{FString V;FParse::Value(FCommandLine::Get(),TEXT("gxshow="),V);return V;}();
 	if ((!bBody&&!Cut&&Show.IsEmpty())||!bPlaced||Title||Intro>0) return;
 	static const int32 Last=[]{int32 V=7;FParse::Value(FCommandLine::Get(),TEXT("gxbodylast="),V);return V;}(); // -gxbodyfirst=4 -gxbodylast=5: only the trees
-	if (static bool bSettled=false;!bSettled) {bSettled=true;GXSettle(C->GetWorld());}
 	static float Clock=0,Over=0;static int32 Case=[]{int32 V=0;FParse::Value(FCommandLine::Get(),TEXT("gxbodyfirst="),V);return V;}(),Try=0,Fail=0;static bool bBegun=false;
 	static FVector Mark,Way;static float Close=0,Before=0,Red=0,Low=0;static FString Told;static FName What;
 	static TWeakObjectPtr<AWWResourceNode> Tree;static TArray<TWeakObjectPtr<AWWResourceNode>> Used;
@@ -135,6 +134,7 @@ void UGenesisSession::BodyTest(float Dt)
 	if (!bBegun&&!Try&&C->GetWorld()->GetTimeSeconds()<6) return; // trees made this second do not fall, they are felled
 	C->Inventory->Add("Axe",C->Inventory->CountOf("Axe")?0:1);
 	S->Food=90;
+	if (static int32 Settled=-1;Settled!=Case) {Settled=Case;GXSettle(C->GetWorld());} // each case may set out models of its own
 	auto Next=[&]{Case++;Try=0;Clock=0;bBegun=false;};
 	// 0-3: a sapling, which bends and lets one through; a stone, a fallen trunk, a fir, which do not. Up to four of each, from the first side that is free.
 	if (Case<4)

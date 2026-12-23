@@ -18,6 +18,7 @@ touches or was asked to touch. This file states facts found; it is not legal adv
 - `GX_*Patch*` (`Art/blender/cover.py`): ground cover, our own shapes and a picture drawn by the script.
 - `GX_Spruce*`, `GX_SnowSpruce*`, `GX_SnowDrift*` (`Art/blender/spruce.py`): our own shapes; bark and snow from Poly Haven (CC0).
 - `GX_WoodWild*` (`Art/blender/wildwood.py`): our own shapes and moss; bark from Poly Haven (CC0).
+- `GX_Wood`, `GX_WoodPile1-4` (`Art/blender/firewood.py`), `GX_TrunkTwigs1-3` (`Art/blender/trunks.py`): our own shapes; bark `bark_brown_02` from Poly Haven (CC0), log ends after ambientCG `TreeEnd001` (CC0) with our own rings and cracks, split wood drawn by the script.
 - `GX_SeaRock*`, `GX_SeaStack`, `GX_MountainRock*` (`Art/blender/cliffs.py`): cliff scans and surfaces from Poly Haven (CC0), bent and closed by us.
 - `GX_StreamBank*`, `GX_GravelSpit`, `GX_WetStones*` (`Art/blender/banks.py`): our own shapes, grass and roots; stones and surfaces from Poly Haven (CC0).
 - `GX_Mine*` (`Art/blender/mine.py`): our own shapes; the fallen rocks are scans, the surfaces photographs from Poly Haven and ambientCG (CC0).

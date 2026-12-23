@@ -341,7 +341,10 @@ void UGenesisSession::MineTest()
 		FHitResult H;
 		if (I+1<UE_ARRAY_COUNT(Path)&&C->GetWorld()->SweepSingleByChannel(H,A,B,FQuat::Identity,ECC_Pawn,FCollisionShape::MakeCapsule(Wide,Half),Q))
 		{Shut++;UE_LOG(LogTemp,Display,TEXT("GENESIS MINE from %d to %d: %s in the way at %s"),I,I+1,H.GetComponent()&&Cast<UStaticMeshComponent>(H.GetComponent())?*GetNameSafe(Cast<UStaticMeshComponent>(H.GetComponent())->GetStaticMesh()):TEXT("something"),*MineFoot.InverseTransformPosition(H.ImpactPoint).ToCompactString());}
-		Bare+=!C->GetWorld()->LineTraceTestByChannel(A,A-FVector(0,0,400),ECC_Visibility,Q);
+		// A body, not a thread: a thread falls between two pieces where they meet.
+		FHitResult F;
+		if (!C->GetWorld()->SweepSingleByChannel(F,A,A-FVector(0,0,400),FQuat::Identity,ECC_Pawn,FCollisionShape::MakeSphere(Wide),Q)||FMath::Abs(MineFoot.InverseTransformPosition(F.ImpactPoint).Z)>45)
+		{Bare++;UE_LOG(LogTemp,Display,TEXT("GENESIS MINE no floor under point %d (%.2f, %.2f)"),I,Path[I].X,Path[I].Y);}
 	}
 	Expect(!Shut,FString::Printf(TEXT("the way round is free: %d of %d stretches shut"),Shut,int32(UE_ARRAY_COUNT(Path))-1));
 	Expect(!Bare,FString::Printf(TEXT("there is a floor everywhere: %d places without"),Bare));
@@ -354,8 +357,8 @@ void UGenesisSession::MineTest()
 		const auto Miles=S->Milestones;const auto Beds=Deposits;const auto Saw=S->Seen;const auto Bag=C->Inventory->GetStacks();
 		const float Door=MineDoorAt;const int32 First=S->Units.Num(),Aimed=Unit;const FVector Here=C->GetActorLocation();
 		auto Passes=[&]{
-			for (double Y=0;Y>-1200;Y-=400)
-				if (FHitResult H;C->GetWorld()->SweepSingleByChannel(H,MineFoot.TransformPosition(FVector(2000,Y,Half+32)),MineFoot.TransformPosition(FVector(2000,Y-400,Half+32)),FQuat::Identity,ECC_Pawn,FCollisionShape::MakeCapsule(Wide,Half),Q))
+			for (double Y=0;Y>-1200;Y-=400) // 8: the open leaf hangs at 203
+				if (FHitResult H;C->GetWorld()->SweepSingleByChannel(H,MineFoot.TransformPosition(FVector(2000,Y,Half+8)),MineFoot.TransformPosition(FVector(2000,Y-400,Half+8)),FQuat::Identity,ECC_Pawn,FCollisionShape::MakeCapsule(Wide,Half),Q))
 				{UE_LOG(LogTemp,Display,TEXT("GENESIS MINE dam: %s at %s"),*GetNameSafe(H.GetActor()),*MineFoot.InverseTransformPosition(H.ImpactPoint).ToCompactString());return false;}
 			return true;};
 		for (FName K:{FName("MineDry"),FName("PumpMended")}) S->Milestones.Remove(K);

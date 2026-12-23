@@ -1,4 +1,4 @@
-"""The feet of the firs: roots that leave the trunk as low ridges, wind out over the ground and go under. Three kinds, each made
+"""The feet of the firs: roots that leave the trunk as low ridges, wind out over the ground and go under, deep enough to hold on a slope. Three kinds, each made
 for a trunk 30 cm in radius that stands on z = 0; the game scales one to every tree (AWWResourceNode::Root). They wear the
 tree's own bark: the picture has one clean panel of it (Tools/fir_bark.py), and the mapping stays inside that.
   blender -b -P Art/blender/roots.py            writes Art/genesis/roots/Roots.glb
@@ -24,9 +24,9 @@ def root(rnd, verts, faces, uvs, a, length, thick, start=None, sub=False):
         r = (R * .55 + (length - R * .55) * t) if not start else length * t
         turn = a + bend * t ** 1.6 + sway * math.sin(t * 5 + seed)
         hill = noise.noise((seed, t * 3.2, 0)) * R * .10 * min(1, t * 4) * (1 - t)
-        high = thick * (1.3 * math.exp(-t * 7) + .22 * (1 - t) + .3 * noise.noise((seed, t * 5, 7)) * min(1, t * 5) - .75 * t ** 2.4)   # its middle over the ground: it dips under and comes up again
+        high = thick * (1.3 * math.exp(-t * 7) + .22 * (1 - t) + .3 * noise.noise((seed, t * 5, 7)) * min(1, t * 5) - .75 * t ** 2.4) - R * .85 * max(0, (t - .5) / .5) ** 1.7   # its end goes well under: on a slope the ground falls away from it. Its middle over the ground: it dips under and comes up again
         at = Vector((math.cos(turn) * r, math.sin(turn) * r, high + hill))
-        if start: at = start[0] + Vector((math.cos(turn) * r, math.sin(turn) * r, 0)); at.z = start[0].z * (1 - t) ** .8 - thick * 1.6 * t ** 1.5 + hill
+        if start: at = start[0] + Vector((math.cos(turn) * r, math.sin(turn) * r, 0)); at.z = start[0].z * (1 - t) ** .8 - thick * 1.6 * t ** 1.5 - R * .6 * t ** 2.2 + hill
         path.append((at, t))
     along, kept = 0., []
     for i, (at, t) in enumerate(path):
@@ -35,10 +35,11 @@ def root(rnd, verts, faces, uvs, a, length, thick, start=None, sub=False):
         wide = thick * ((1 - t) ** 1.25 * .88 + .12)
         tall = wide * (1 + (0 if sub else .9 * math.exp(-t * 8)))
         if i: along += (at - path[i - 1][0]).length
+        keel = 1 + (.62 if not sub else .4) * R * (1 - .55 * t) / tall   # its underside reaches down into the soil, so that no light shows under it on uneven ground
         for j in range(SIDES + 1):
             q = 2 * math.pi * j / SIDES
             rough = 1 + .34 * noise.noise((seed + at.x * .08, at.y * .08 + math.cos(q) * .9, at.z * .08 + math.sin(q) * .9)) + .2 * noise.noise((seed + along * .16, math.cos(q) * 2.4, math.sin(q) * 2.4))
-            verts.append(at + side * math.cos(q) * wide * rough + up * math.sin(q) * tall * rough)
+            verts.append(at + side * math.cos(q) * wide * rough + up * math.sin(q) * tall * rough * (keel if math.sin(q) < 0 else 1))
             v = abs((along / TALL + seed + 1) % 2 - 1)
             part = min(1., 2 * math.pi * wide / 70)
             uvs.append((LEFT + (RIGHT - LEFT) * (.5 + (j / SIDES - .5) * part), 1 - (BOTTOM - (BOTTOM - TOP) * v)))   # Blender counts v from below
@@ -54,7 +55,7 @@ def flare(rnd, verts, faces, uvs, ways):
     height of the knee, low enough to leave the axe its cut, and goes into the ground. Without it the roots look stuck on."""
     first, seed, high, around, up = len(verts), rnd.uniform(0, 99), R * 1.55, 56, 16
     for i in range(up + 1):
-        z = high * (1 - i / up) ** 1.35 - 9 * (i / up) ** 6
+        z = high * (1 - i / up) ** 1.35 - 42 * (i / up) ** 6
         t = 1 - max(z, 0) / high
         for j in range(around + 1):
             q = 2 * math.pi * j / around

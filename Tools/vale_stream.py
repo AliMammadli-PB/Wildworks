@@ -94,17 +94,22 @@ if(Rain>.02) [unroll] for(int k=0;k<2;k++)
   float2 q=frac(g)-.5-.3*(float2(h,frac(h*57.3))-.5); float r=length(q), e=r-t*.42;
   slope+=q/max(r,.02)*sin(e*70)*exp(-abs(e)*22)*(1-t)*Rain*.45;
 }
-float bubbles=lerp(Texture2DSample(F,FSampler,ua/.95).r,Texture2DSample(F,FSampler,ub/.95).r,swap);
-float streaks=lerp(Texture2DSample(F,FSampler,ua*float2(.9,.22)).b,Texture2DSample(F,FSampler,ub*float2(.9,.22)).b,swap);
-float foam=saturate((white*(.95+.7*streaks)-(1-bubbles)*.92)*2.1);
+// White water is torn: threads of bubbles that lie along the flow, thickest at the steps of the bed (those stay where they are), dark water
+// between them however steep it runs. One even sheet of white looked like snow.
+#define WWCARRIED(su,sv,c) lerp(Texture2DSample(F,FSampler,ua*float2(su,sv)).c,Texture2DSample(F,FSampler,ub*float2(su,sv)).c,swap)
+float bubbles=max(WWCARRIED(1.25,.67,r),WWCARRIED(2.4,1.25,r)*.8);
+float torn=.42*WWCARRIED(.45,.11,b)+.33*WWCARRIED(.9,.2,b)+.45*Texture2DSample(F,FSampler,UV*float2(.125,.32)).b;
+float foam=smoothstep(.87-.52*white,1.17-.52*white,torn)*saturate(white*2.5)*(.3+.75*bubbles);
+foam=saturate(foam+smoothstep(.67-.44*white,.95-.44*white,torn)*saturate(white*2)*.45*smoothstep(.35,.9,bubbles))*.92;
+bubbles=WWCARRIED(1.05,1.05,r);
 foam=max(foam,saturate((bubbles-.62)*3)*smoothstep(.05,.005,deep)*.4*saturate(speed*3)); // a thin line of it along the edge
 return float4(normalize(float3(slope,1)),foam);''', KIND.CMOT_FLOAT4, ['UV', 'T', 'VC', 'W', 'F', 'Rain'], -1000, 0)
 for a, n in ((uv, 'UV'), (time, 'T'), (vc, 'VC'), (picture(w, waves, -1500, 600, normal=True), 'W'), (picture(w, noise, -1500, 800, linear=True), 'F'), (rain, 'Rain')): link(a, surface, n)
 foam = part(w, surface, -700, 250, 'a')
 pin(part(w, surface, -700, 0, 'rgb'), P.MP_NORMAL)
-pin(link(foam, custom(w, 'return float3(.74,.79,.78)*F;', KIND.CMOT_FLOAT3, ['F'], -400, -200), 'F'), P.MP_BASE_COLOR)
+pin(link(foam, custom(w, 'return float3(.60,.67,.66)*F;', KIND.CMOT_FLOAT3, ['F'], -400, -200), 'F'), P.MP_BASE_COLOR)
 pin(link(foam, custom(w, 'return lerp(.045,.75,F);', KIND.CMOT_FLOAT1, ['F'], -400, 0), 'F'), P.MP_ROUGHNESS)
-pin(link(foam, custom(w, 'return F*.93;', KIND.CMOT_FLOAT1, ['F'], -400, 200), 'F'), P.MP_OPACITY)
+pin(link(foam, custom(w, 'return F*.9;', KIND.CMOT_FLOAT1, ['F'], -400, 200), 'F'), P.MP_OPACITY)
 pin(node(w, u.MaterialExpressionConstant, -400, 350, r=.255), P.MP_SPECULAR)
 pin(node(w, u.MaterialExpressionConstant, -400, 450, r=1.333), P.MP_REFRACTION)
 body = node(w, u.MaterialExpressionSingleLayerWaterMaterialOutput, -300, 700)

@@ -10,7 +10,7 @@ Yığmazdan əvvəl PC-də ardıcıllıqla: `git lfs pull`, sonra `make_world.ps
 - **Binaların ikinci dəsti** (`assets/buildings-2`): `GX_LakeHouse` 451 min üçbucaqdır, Nanite olmalıdır (`DENSE` siyahısındadır). Vaqonun və göl evinin içinə 78x20 bədənlə girmək olur, modeldə ölçülüb.
 - **Əşyalar** (`assets/items-1`, sonra `items-2`: 13 əşya yenidən düzəldilib). `GX_Quartz`-ın kristalları şəffafdır (`GX_QuartzGlass`): bir-birinin arxasında düz görünməsini və konveyerdə çox olanda qiymətini yoxla, pisdirsə əşyalar işinə yaz, qeyri-şəffaf edəcək. Fənər (`GX_Lantern`), qayıqda Nigar və Rauf (`Tools/people_import.py`, `FriendsIn`/`FriendsAt` GenesisSea.cpp).
 - **Giriş filminin sözləri** `Tools/opening_cut.json`-dan (film 0.9.3-dədir; onsuz heç nə dəyişmir).
-- Qalan: qalın meşə 4K-da yüngülləşsin (baq 4), `dead_tree_trunk_02` bədən sınağı (baq 106), sahil (qrafika planı, 6), `stone.py` hələ heç vaxt işləməyib.
+- Qalan: qalın meşə 4K-da yüngülləşsin (baq 4), sahil (qrafika planı, 6), `stone.py` hələ heç vaxt işləməyib.
 
 ## 0.9.1: Əli öz-özünə danışır (`feature/0.9.1`, hələ yığılmayıb)
 Ali 23 dekabrda (16:43 və 16:52 UTC) istədi: oynanan personaj **Əli**dir (İlkin yalnız radiodakı mühəndisdir), bütün oyun boyu öz-özünə danışır: götürdüyünün və düzəltdiyinin adını çəkir, növbəti işi deyir, ağrıyanda qışqırır və söyür, səhv edəndə özünü danlayır.

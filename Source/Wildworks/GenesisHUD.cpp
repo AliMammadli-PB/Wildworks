@@ -404,6 +404,7 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
    Icon(H,Kind=="Bag"?FName("Chest"):Kind,W/2+20,628,58,K);
   }
 		else if(Station.IsValid()&&Focus.Get()==Station.Get())Msg=TEXT("E    /    ")+(!bCoreAsk()||S->Milestones.Contains("Genesis")?Name("Station"):!CoreFull()?GX("Nüvəyə hissələri ver","Give parts to the core","Çekirdeğe parça ver")+[&]{FString R;for(const auto& N:CoreNeeds())R+=FString::Printf(TEXT("    %s %d/%d"),*Name(N.Item),WWStacks::Count(S->Core,N.Item),N.Count);return R;}():GX("GENESIS-i işə sal","Start GENESIS","GENESIS'i başlat"));
+		else if(!NoteOf(Focus.Get()).IsNone())Msg=bNote?FString():WWKeyName(WWKey("Take"))+(NoteOf(Focus.Get())=="chart"?GX("    /    Xəritəyə bax","    /    Look at the chart","    /    Haritaya bak"):GX("    /    Qeydi oxu","    /    Read the note","    /    Notu oku"));
 		else if(PlaceOf(Focus.Get())>=0)Msg=GX("E    /    Tapılan qeydi dinlə","E    /    Play the note left here","E    /    Bırakılan notu dinle");
 		else if(auto* Node=Cast<AWWResourceNode>(Focus.Get());Node&&!Node->bSpent&&Pending!="Chop")
   {
@@ -635,6 +636,7 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
    if(Station.IsValid())Spots.Add({Name("Station"),Station->GetActorLocation()});
    for(const auto& D:Deposits)if(D.Key.IsNone()||S->Seen.Contains(D.Key))Spots.Add({DepositName(D.Item),D.Pos,D.Rich>1,DepositTint(D.Item)});
    if(const auto* Isle=AWWIsland::Of(C))for(int32 N=0;N<Isle->PlaceAt.Num();N++)if(S->Seen.Contains(Isle->PlaceKind[N]))Spots.Add({PlaceName(Isle->PlaceKind[N]),Isle->PlaceAt[N]});
+   for(const auto& Laid:NotesLaid)if(const auto* A=Laid.Get();A&&!S->Notes.Contains(A->Tags[1])&&FVector::DistSquared2D(A->GetActorLocation(),C->GetActorLocation())<4500.*4500)Spots.Add({A->Tags[1]=="chart"?GX("Xəritə","A chart","Harita"):GX("Qeyd","A note","Not"),A->GetActorLocation()});
    for(const FVector& Pin:S->Pins)Spots.Add({GX("Sənin nişanın","Your mark","Senin işaretin"),Pin,false,Red});
    for(int32 N=0;N<S->Places.Num();N++)if(S->Places[N].Radius>0&&!S->Found.Contains(N)&&S->Signals(N)) // what has been found needs no pointer
    {
@@ -671,7 +673,22 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
     Ends[Row]=At+Wide;
    }
   }
-  if(Voice>0)
+  if(bNote&&NoteUp>.55f)
+  {
+   // The page is in their own hand; below it the same words in plain letters.
+   TArray<FString> Words,Rows;NoteText(NoteId).ParseIntoArray(Words,TEXT(" "));
+   Rows.AddDefaulted();
+   for(const FString& Word:Words)
+   {
+    if(Word==TEXT("/")){Rows.AddDefaulted();continue;}
+    if(Rows.Last().Len()+Word.Len()>78)Rows.AddDefaulted();
+    Rows.Last()+=(Rows.Last().IsEmpty()?TEXT(""):TEXT(" "))+Word;
+   }
+   const float High=22+27*Rows.Num(),Top=962-High;
+   Box(W/2-400,Top,800,High,Ink);Box(W/2-400,Top,4,High,Copper);
+   for(int32 R=0;R<Rows.Num();R++)Print(Rows[R],W/2-378,Top+9+27*R,Text,.96f);
+  }
+  else if(Voice>0)
 		{
 			int N=Voice>12?0:Voice>8?1:Voice>4?2:3;
 			const FGXTale* Tale=TaleList().IsValidIndex(Speech)?&TaleList()[Speech]:nullptr;
@@ -683,6 +700,7 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
 				Print(Tr(T1.Name[1],T1.Name[0],T1.Name[2]),X+23,Y+5,Copper,.82f);Print(Tr(T1.Line[1][Line1],T1.Line[0][Line1],T1.Line[2][Line1]).Replace(TEXT("Cenesis"),TEXT("GENESIS")).Replace(TEXT("Genesis"),TEXT("GENESIS"),ESearchCase::CaseSensitive),X+23,Y+34,Text,.96f); // the lines spell it as it is spoken
 			};
 			if(Tale)Say(*Tale,N,W/2-430,850);
+			else if(Speech==-2){Box(W/2-430,850,860,70,Ink);Box(W/2-430,850,4,70,Copper);Print(GX("Qəbuledici   /   Nigar","Receiver   /   Nigar","Alıcı   /   Nigar"),W/2-407,855,Copper,.82f);Print(NoteText(Said),W/2-407,884,Text,.96f);}
 			else{Box(W/2-430,850,860,70,Ink);Print(LinesAZ[N],W/2-407,868,Text);}
 			static const bool Sheet=FParse::Param(FCommandLine::Get(),TEXT("gxtalesheet")); // dev: every message at once, to see that none is cut
 			if(Sheet)for(int32 I=0;I<3*TaleList().Num();I++)Say(TaleList()[I/3],I%3,W/2-880+900*(I/15),1+72*(I%15));

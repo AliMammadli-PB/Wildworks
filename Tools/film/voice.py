@@ -41,13 +41,14 @@ def through(a, who, shout):   # Ilkin and line 8 through the little receiver, th
     elif shout: a = np.tanh(sosfilt(b(180, 8000), a) * 1.9)
     else: a = np.tanh(sosfilt(b(240, 5200), a) * 1.5)
     return .8 * a / np.abs(a).max()
-starts = lambda table, n: sum(s for k, s in table.items() if k < n); found = {}
-for i, lang in enumerate(('EN', 'AZ', 'TR')):
-    found[lang] = []
-    for n, (who, shot, at, most, *text) in LINES.items():
-        a = speak(lang, who, text[i]); long = len(a) / RATE
-        if long > most: a = speak(lang, who, text[i], min(1.35, long / most * 1.02))
-        a = through(a, who, n in (6, 7)); sf.write(out / f'line{n}{lang}.flac', a, RATE, subtype='PCM_16')
-        short = starts(SHORT, 4) - .4 if n == 2 else starts(SHORT, shot) + min(at, SHORT[shot] * at / FULL[shot]); found[lang].append([n, round(starts(FULL, shot) + at, 2), round(short, 2), round(len(a) / RATE, 2)])
-        print(lang, n, 'long', round(long, 2), '->', round(len(a) / RATE, 2), 'of', most, flush=True)
-(out / 'lines.json').write_text(json.dumps(found, indent=1))
+if __name__ == '__main__':
+    starts = lambda table, n: sum(s for k, s in table.items() if k < n); found = {}
+    for i, lang in enumerate(('EN', 'AZ', 'TR')):
+        found[lang] = []
+        for n, (who, shot, at, most, *text) in LINES.items():
+            a = speak(lang, who, text[i]); long = len(a) / RATE
+            if long > most: a = speak(lang, who, text[i], min(1.35, long / most * 1.02))
+            a = through(a, who, n in (6, 7)); sf.write(out / f'line{n}{lang}.flac', a, RATE, subtype='PCM_16')
+            short = starts(SHORT, 4) - .4 if n == 2 else starts(SHORT, shot) + min(at, SHORT[shot] * at / FULL[shot]); found[lang].append([n, round(starts(FULL, shot) + at, 2), round(short, 2), round(len(a) / RATE, 2)])
+            print(lang, n, 'long', round(long, 2), '->', round(len(a) / RATE, 2), 'of', most, flush=True)
+    (out / 'lines.json').write_text(json.dumps(found, indent=1))

@@ -629,6 +629,7 @@ void UGenesisSession::WildTick(float Dt)
 	if (Slot!=GXVale) return;
 	IsleTick();
 	MapWalk();
+	NotesTick();
 	const FVector Here=C->GetActorLocation();
 	Lend(Here,3500,8);
 	int32 Back=0;

@@ -198,8 +198,10 @@ void UGenesisSession::Anim(float Dt)
 	const float Open=FMath::SmoothStep(0.f,1.f,OpenAmount);
 	Equip=FMath::Max(0.f,Equip-Dt);
 	MapTick(Dt);
+	NoteTick(Dt);
 	const float Paper=FMath::SmoothStep(0.f,1.f,MapUp); // both hands hold the map
-	const bool Carry=!S->Held.IsNone()&&Open<.1f&&!C->bBuild&&Intro<=0&&MapUp<.12f;
+	const float Leaf=FMath::SmoothStep(0.f,1.f,NoteUp); // or a page
+	const bool Carry=!S->Held.IsNone()&&Open<.1f&&!C->bBuild&&Intro<=0&&MapUp<.12f&&NoteUp<.12f;
 	// dev: -gxhold=0.57 holds a strike still at that point of it, for a picture of the pose.
 	static float Held=[]{float V=-1;FParse::Value(FCommandLine::Get(),TEXT("gxhold="),V);return V;}();
 	MeasureHands(Held);
@@ -292,6 +294,7 @@ void UGenesisSession::Anim(float Dt)
 			Q=FRotator(0,Side?30:-38,0).Quaternion();
 		}
 		if (Paper>0&&!OnShaft) P=FMath::Lerp(P,FVector(34,Sign*29.5f,-20.5f)+FVector(0,-C->Sway.X*.35f,C->Sway.Y*.35f+Breath*.7f),Paper*(1-MapNear));
+		if (Leaf>0&&!OnShaft) P=FMath::Lerp(P,(NoteId=="chart"?FVector(31,Sign*29.5f,-21.5f):FVector(20.5f,Sign*12.5f,-12.5f))+FVector(0,-C->Sway.X*.35f,C->Sway.Y*.35f+Breath*.7f),Leaf);
 		if (Paper>0&&!OnShaft&&MapNear>0) P=FMath::Lerp(P,FVector(26,Sign*34.f,-30),Paper*MapNear); // held near, it hides them
 		const bool Punch=Pending=="Punch"&&bool(Side)==JabLeft;
 		if(Punch)

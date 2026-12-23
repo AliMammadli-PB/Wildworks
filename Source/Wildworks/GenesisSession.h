@@ -238,6 +238,24 @@ public:
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> MapSheet;
 	UPROPERTY() TObjectPtr<class UTextureRenderTarget2D> MapInk;
 	UPROPERTY() TObjectPtr<UTexture2D> MapWalked;
+	// What the two friends left behind, as pages in the hand (GenesisNotes.cpp)
+	FName NoteOf(const AActor* A) const; // which of them this thing is, or none
+	FString NoteText(FName Id) const;
+	void LayNotes();
+	void LayNote(FName Id,FVector At,float Turn);
+	class UMaterialInstanceDynamic* NoteSkin(UStaticMeshComponent* M,FName Id);
+	bool Visit();
+	void NotesTick();
+	void NoteTick(float Dt);
+	bool NoteKey(int32 Key);
+	void ReadNote(FName Id);
+	void Call(const TCHAR* Wave,FName Text,float Long);
+	void NotesTest();
+	bool bNote=false,bNotesTest=false;
+	float NoteUp=0,CallAt=20; // how far the page is up; seconds until the last call
+	FName NoteId,Said; // the page in the hands; the words of what the receiver says now, with Speech -2
+	UPROPERTY() TObjectPtr<UStaticMeshComponent> NoteSheet;
+	TArray<TWeakObjectPtr<AStaticMeshActor>> NotesLaid;
 	FVector WakeAt(FVector Camp);
 	float Numb=0; // 0 to 1: how stiff the cold has made the player
 	void Danger(FName By,bool bSoon); // says in a line what hurt the player, or is about to
@@ -409,7 +427,7 @@ public:
 	void TakeGift(int32 Way); // 0 or 1
 	void Speak(int32 N);
 	void Tales(float Dt);
-	int32 Speech=-1; // which message Voice counts down; -1 the observatory's own recording
+	int32 Speech=-1; // which message Voice counts down; -1 the observatory's own recording, -2 a voice over the sea (Said)
 	float TaleWait=0;
 	// GenesisFactory.cpp: the factory window, the sound and smoke of machines at work
 	void Tally(); // once a second

@@ -59,6 +59,7 @@ bool UGenesisSession::MapKey(int32 Key)
 	{
 		if (!bMap&&(IsModal()||C->bBuild||Planning()||C->bSwim||Action>0)) return true;
 		if (!HasMap()) return true;
+		bNote=false;
 		bMap=!bMap;MapDraw=0;MapWalk();
 		C->Sound(C->PickSounds,.35f);
 		return true;
@@ -113,7 +114,11 @@ void UGenesisSession::MapTick(float Dt)
 		auto* Whole=new FUpdateTextureRegion2D(0,0,0,0,GXCells,GXCells);
 		MapWalked->UpdateTextureRegions(0,1,Whole,GXCells*4,4,Pixels,[](uint8* Data,const FUpdateTextureRegion2D* Area){delete[] Data;delete Area;});
 	}
-	if ((MapDraw-=Dt)<=0) {MapDraw=.1f;DrawMap();}
+	if ((MapDraw-=Dt)<=0)
+	{
+		MapDraw=.1f;DrawMap();
+		if (auto* Skin=Cast<UMaterialInstanceDynamic>(MapSheet->GetMaterial(0))) Skin->SetScalarParameterValue("Chart",S->Notes.Contains("chart")?1:0); // Rauf's sketch of the coast
+	}
 	// It comes up from below, tilted towards the eyes. Held near, the place where the player stands is before them.
 	const float Up=FMath::SmoothStep(0.f,1.f,MapUp);
 	MapNear=FMath::FInterpTo(MapNear,MapZoom,Dt,6);

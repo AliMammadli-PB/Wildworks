@@ -1,4 +1,4 @@
-"""The paper map as a thing in the hands: /Game/Genesis/UI/SM_PaperMap, a sheet of 60 x 45 cm that has been folded in nine, and M_PaperMap on it.
+"""The paper map and the friends' notes as things in the hands: /Game/Genesis/UI/SM_PaperMap, a sheet of 60 x 45 cm that has been folded in nine, and M_PaperMap on it.
 Before it: python3 Tools/island_map.py (the pictures) and Tools/ui_import.py. Run headless like the others. GenesisMap.cpp gives the material its
 two living pictures: Walked, where the player has been, and Ink, what is written on the sheet."""
 import math
@@ -49,4 +49,29 @@ for j in range(B):
     for i in range(A): q = j * (A + 1) + i; corners += [q, q + 1, q + A + 1, q + 1, q + A + 2, q + A + 1]
 s = u.WWStream.make_sheet(f'{UI}/SM_PaperMap', points, uv, [u.LinearColor(1, 1, 1, 1)] * len(points), corners, m, False); assert s
 eal.save_loaded_asset(s, False); b = s.get_bounds()
+
+# ---- a page of the friends' notes (Tools/notes_art.py), 21 x 15 cm: M_NoteSheet, whose Page GenesisNotes.cpp sets, on SM_NoteSheet
+path = f'{UI}/M_NoteSheet'; n = u.load_asset(path) if eal.does_asset_exist(path) else u.AssetToolsHelpers.get_asset_tools().create_asset('M_NoteSheet', UI, u.Material, u.MaterialFactoryNew())
+lib.delete_all_material_expressions(n); n.set_editor_property('two_sided', True); n.set_editor_property('blend_mode', u.BlendMode.BLEND_MASKED)
+page = lib.create_material_expression(n, u.MaterialExpressionTextureSampleParameter2D, -700, 0); page.set_editor_property('parameter_name', 'Page'); page.set_editor_property('texture', pic('Note_mastEN'))
+back = lib.create_material_expression(n, u.MaterialExpressionConstant3Vector, -700, 300); back.set_editor_property('constant', u.LinearColor(.74, .70, .60))
+face = lib.create_material_expression(n, u.MaterialExpressionTwoSidedSign, -700, 420); pick = lib.create_material_expression(n, u.MaterialExpressionCustom, -300, 0)
+pick.set_editor_property('output_type', u.CustomMaterialOutputType.CMOT_FLOAT3); pick.set_editor_property('code', 'return Side>0?Front.rgb:Back.rgb;')
+rows = []
+for name in ('Side', 'Front', 'Back'): i = u.CustomInput(); i.set_editor_property('input_name', name); rows.append(i)
+pick.set_editor_property('inputs', rows)
+for e, out, pin in ((face, '', 'Side'), (page, 'RGB', 'Front'), (back, '', 'Back')): assert lib.connect_material_expressions(e, out, pick, pin), pin
+assert lib.connect_material_property(pick, '', u.MaterialProperty.MP_BASE_COLOR) and lib.connect_material_property(page, 'A', u.MaterialProperty.MP_OPACITY_MASK)
+for v, prop in ((.88, u.MaterialProperty.MP_ROUGHNESS), (.2, u.MaterialProperty.MP_SPECULAR)):
+    k = lib.create_material_expression(n, u.MaterialExpressionConstant, -300, int(400 + 100 * v)); k.set_editor_property('r', v); assert lib.connect_material_property(k, '', prop)
+lib.recompile_material(n); eal.save_loaded_asset(n, False)
+A, B = 28, 20; points, uv, corners = [], [], []
+for j in range(B + 1):
+    for i in range(A + 1):
+        s1, t = i / A, j / B; x, y = 7.5 - 15 * t, -10.5 + 21 * s1
+        z = .35 * abs(2 * s1 - 1) ** 1.3 + .22 * abs(2 * t - 1) - .5 * max(0, t - .72) ** 2 * 4 + .5 * (2 * s1 - 1) ** 6 + .07 * math.sin(s1 * 19 + t * 7) * math.sin(t * 13)   # opened out again, still bent where it was folded
+        points.append(u.Vector(x, y, z)); uv.append(u.Vector2D(s1, t))
+for j in range(B):
+    for i in range(A): q = j * (A + 1) + i; corners += [q, q + 1, q + A + 1, q + 1, q + A + 2, q + A + 1]
+leaf = u.WWStream.make_sheet(f'{UI}/SM_NoteSheet', points, uv, [u.LinearColor(1, 1, 1, 1)] * len(points), corners, n, False); assert leaf; eal.save_loaded_asset(leaf, False)
 u.log_warning(f'WW paper map: {2 * b.box_extent.y:.0f} x {2 * b.box_extent.x:.0f} cm, {s.get_num_triangles(0)} triangles')

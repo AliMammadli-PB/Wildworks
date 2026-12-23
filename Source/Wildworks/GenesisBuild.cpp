@@ -217,7 +217,7 @@ bool UGenesisSession::IsGround(const FHitResult& H) const
 {
 	if (Ground) return H.GetComponent()==Ground;
 	const AActor* A=H.GetActor();
-	return A && PlaceOf(A)<0 && Unit<0 && Pickup<0 && A!=Station.Get() && !A->IsA<AWWResourceNode>();
+	return A && PlaceOf(A)<0 && NoteOf(A).IsNone() && Unit<0 && Pickup<0 && A!=Station.Get() && !A->IsA<AWWResourceNode>();
 }
 void UGenesisSession::LookAt()
 {

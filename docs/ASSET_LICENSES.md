@@ -10,7 +10,7 @@ touches or was asked to touch. This file states facts found; it is not legal adv
 ## Opening film (Art/film)
 - Plane, canopies (in the air and fallen), pack, receiver, goose, feathers, the three figures: our own, `Art/blender/film.py`. No real maker's name or registration.
 - Under the figures' clothes: MakeHuman's base mesh, default skeleton and weights (`Art/makehuman`), released as CC0 by the MakeHuman team / Data Collection AB; each file says so. Not the supplied main character.
-- `GX_Friends` (`Art/blender/friends.py`): the same base body, CC0, under our own clothes, with a face in plain colours; the boat is our own.
+- `GX_Friends` (`Art/blender/friends.py`, then `Art/blender/friends_boat.py`): the boat is our own; Rauf and Nigar are the film's people, Microsoft Rocketbox avatars, MIT (see "People: Microsoft Rocketbox avatars" below).
 - `GX_Bag` (`Art/blender/bag.py`): our own shape; surfaces drawn by the script or CC0 (Poly Haven linen and leather). Not the survival character's rucksack.
 - `GX_OutcropClay` (`Art/blender/clay.py`): our own shape; surfaces mud_cracked_dry_riverbed_002 and brown_mud_03 (Poly Haven, CC0).
 - `GX_Tree_*` (`Art/blender/species.py`): our own shapes; leaves cut from ambientCG LeafSet001-030, bark from ambientCG Bark001-016, all CC0; birch and palm bark and snow are our own pictures.

@@ -45,8 +45,42 @@ def material(name, low, high, scale=(8, 8, 8), detail=8, rough=(.7, .95), bump=.
     b.inputs['Metallic'].default_value = metal
     return m
 
+def bark_of(name):
+    """The bark of a fir: long plates with dark cracks between them, that follow the wood wherever it points (the grain
+    attribute: metres across, across and along the piece, written by log and keep)."""
+    m = bpy.data.materials.new(name); m.use_nodes = True
+    t = m.node_tree; b = t.nodes['Principled BSDF']; new, l = t.nodes.new, t.links.new
+    at = new('ShaderNodeAttribute'); at.attribute_name = 'grain'
+    def noise1(scale, detail=6):
+        mp = new('ShaderNodeMapping'); mp.inputs['Scale'].default_value = scale; l(at.outputs['Vector'], mp.inputs['Vector'])
+        n = new('ShaderNodeTexNoise'); n.inputs['Scale'].default_value = 1; n.inputs['Detail'].default_value = detail; n.inputs['Roughness'].default_value = .65; l(mp.outputs['Vector'], n.inputs['Vector']); return n
+    def do(op, a, c, clamp=True):
+        n = new('ShaderNodeMath'); n.operation = op; n.use_clamp = clamp
+        for i, v in enumerate((a, c)): l(v, n.inputs[i]) if not isinstance(v, (int, float)) else setattr(n.inputs[i], 'default_value', v)
+        return n.outputs['Value']
+    def cracks(scale, wide, bend):
+        mp = new('ShaderNodeMapping'); mp.inputs['Scale'].default_value = scale; l(at.outputs['Vector'], mp.inputs['Vector'])
+        warp = new('ShaderNodeVectorMath'); warp.operation = 'MULTIPLY_ADD'; warp.inputs[1].default_value = (bend,) * 3; l(noise1((26, 26, 14), 4).outputs['Color'], warp.inputs[0]); l(mp.outputs['Vector'], warp.inputs[2])
+        v = new('ShaderNodeTexVoronoi'); v.feature = 'DISTANCE_TO_EDGE'; v.inputs['Scale'].default_value = 1; l(warp.outputs['Vector'], v.inputs['Vector'])
+        k = new('ShaderNodeMapRange'); k.interpolation_type = 'SMOOTHSTEP'; k.inputs['From Max'].default_value = wide; l(v.outputs['Distance'], k.inputs['Value']); return k.outputs['Result']
+    plates = do('MULTIPLY', cracks((30, 30, 8), .22, 1.1), do('ADD', do('MULTIPLY', cracks((75, 75, 26), .2, 1.4), .45), .55))
+    flakes = noise1((160, 160, 45), 5).outputs['Fac']
+    high = do('MULTIPLY', plates, do('ADD', do('MULTIPLY', flakes, .7), .45))
+    ramp = new('ShaderNodeValToRGB'); e = ramp.color_ramp.elements
+    e[0].position, e[0].color = .04, (.012, .008, .006, 1); e[1].position, e[1].color = .86, (.27, .20, .15, 1)
+    mid = e.new(.42); mid.color = (.105, .062, .040, 1)
+    l(high, ramp.inputs['Fac'])
+    grey = new('ShaderNodeMix'); grey.data_type = 'RGBA'; grey.inputs[7].default_value = (.17, .18, .14, 1); l(ramp.outputs['Color'], grey.inputs[6])   # thin lichen here and there
+    k = new('ShaderNodeMapRange'); k.inputs['From Min'].default_value, k.inputs['From Max'].default_value, k.inputs['To Max'].default_value = .52, .75, .55; l(noise1((9, 9, 5), 8).outputs['Fac'], k.inputs['Value'])
+    l(do('MULTIPLY', k.outputs['Result'], plates), grey.inputs['Factor']); l(grey.outputs[2], b.inputs['Base Color'])
+    b.inputs['Roughness'].default_value = .92
+    bp = new('ShaderNodeBump'); bp.inputs['Strength'].default_value = 1.; bp.inputs['Distance'].default_value = .012; l(high, bp.inputs['Height']); l(bp.outputs['Normal'], b.inputs['Normal'])
+    return m
+def grain(o, off=0.):
+    a = o.data.attributes.new('grain', 'FLOAT_VECTOR', 'POINT')
+    for v, d in zip(o.data.vertices, a.data): d.vector = v.co + Vector((0, 0, off))
 M = dict(
-    bark=material('bark', (.045, .028, .018), (.21, .135, .085), (30, 30, 5), bump=.9),
+    bark=bark_of('bark'),
     cut=material('cut', (.36, .22, .11), (.62, .44, .25), (40, 40, 40), bump=.15),
     plank=material('plank', (.16, .09, .045), (.36, .23, .125), (4, 45, 45), bump=.4),
     char=material('char', (.006, .005, .005), (.06, .052, .048), (22, 22, 22), bump=1., contrast=(.45, .8)),
@@ -59,6 +93,15 @@ M = dict(
     oil=material('oil', (.0022, .002, .0018), (.012, .009, .006), (6, 6, 6), rough=(.03, .09), bump=.04),
     rope=material('rope', (.22, .15, .075), (.46, .34, .19), (50, 50, 90), rough=(.9, 1.), bump=.7),
 )
+def rings(m):
+    """The year rings of a sawn end, round the heart of its log."""
+    t = m.node_tree; b = t.nodes['Principled BSDF']; new, l = t.nodes.new, t.links.new
+    at = new('ShaderNodeAttribute'); at.attribute_name = 'grain'
+    w = new('ShaderNodeTexWave'); w.wave_type = 'RINGS'; w.rings_direction = 'Z'; w.wave_profile = 'SAW'; w.inputs['Scale'].default_value = 34; w.inputs['Distortion'].default_value = 1.6; w.inputs['Detail Scale'].default_value = .6; l(at.outputs['Vector'], w.inputs['Vector'])
+    k = new('ShaderNodeMix'); k.data_type = 'RGBA'; k.blend_type = 'MULTIPLY'; k.inputs['Factor'].default_value = 1.
+    c = new('ShaderNodeValToRGB'); c.color_ramp.elements[0].color, c.color_ramp.elements[1].color = (1, 1, 1, 1), (.50, .36, .25, 1); c.color_ramp.elements[0].position = .45; l(w.outputs['Fac'], c.inputs['Fac'])
+    old = b.inputs['Base Color'].links[0].from_socket; l(old, k.inputs[6]); l(c.outputs['Color'], k.inputs[7]); l(k.outputs[2], b.inputs['Base Color'])
+rings(M['cut'])
 def plain(name, color, strength):
     m = bpy.data.materials.new(name); m.use_nodes = True
     b = m.node_tree.nodes['Principled BSDF']
@@ -107,6 +150,7 @@ def log(a, b, r, mat='bark', end='cut', bent=.03, taper=.9, sides=18):
         k = r * (1 + (taper - 1) * t) * (1 + .16 * noise.noise(Vector((v.co.x * 1.6, v.co.y * 1.6, t * n / r * .35 + off))))
         s = sin(t * pi) * bent * n
         v.co = Vector((v.co.x * k + cos(lean) * s, v.co.y * k + sin(lean) * s, t * n))
+    grain(o, off)
     o.data.materials.append(M[mat]); o.data.materials.append(M[end])
     for p in o.data.polygons:
         cap = len(p.vertices) > 4

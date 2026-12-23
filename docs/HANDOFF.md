@@ -108,7 +108,8 @@ Plan: oyun dizaynerinin yazısı `design/spec-after-0.7.0.md` (layihə qovluğun
   - `MakeWay`: yeni xəritə oyunçunun tikdiyi şeyin içində ağac əkibsə, ağac yox olur.
 - **Baltasız odun** (`Forester`, IV dövr, 8 kW, dəqiqədə 15 odun): 20 m içində 6 dayanan küknar istəyir (`Grove`), heç birini kəsmir, ikisi 20 m-dən yaxın durmur. Pres odundan taxta da düzəldir
   (`PressPlank`, kataloqda lövhədən **sonra** yazılmalıdır: köhnə preslər siyahının birincisini düzəldir). Konveyer indi 1 taxtadır, lifsiz. Neft quyusu tikinti rəfində nasosun yanına keçib (rəfdə səkkiz yer var).
-  - Model yalnız `factory.py`-dədir, `Field.glb` və ikonlar **yenidən yazılmalıdır**: `factory.py -- Sorter DronePort Drone Blades Trap Meat Roast Berry Tank Booster Fusion Synth Seed Forester Grab` → `factory_import.py ... -wwfield` → `genesis_catalog.py`.
+  - Model yalnız `factory.py`-dədir, `Field.glb` və ikonlar **yenidən yazılmalıdır**: `factory.py -- Sorter DronePort Drone Blades Trap Meat Roast Berry Tank Booster Fusion Synth Seed Forester Grab Wood` → `factory_import.py ... -wwfield` → `genesis_catalog.py`.
+  - `kit.py`: qabıq (`bark_of`, uzun lövhələr və çatlar) və kəsilmiş ucun illik halqaları (`rings`) odunun öz istiqaməti ilə gedir (`grain`). Köhnə modellər yenidən yığılanda onlar da bunu alır.
 - **Vadinin havası** (`Air`, 15-100, 60-dan başlayır, `Fume`): özü dəqiqədə 0,3 qalxır; tam işləyən kömür generatoru 0,3, yanacaq generatoru və neft emalı 0,2 aparır. Bacaya qoyulan `Filter` 5 dəqiqə tüstünü tamam saxlayır (8 yer; konveyerlə ayrıca üçüncü girişdən, `FreeGate`, və ya əllə).
   Sonluqdan sonra hər meşə kapsulu 0,5 verir. Heç bir maşın yavaşımır: duman, rəng, quş səsi, heyvanların sayı (`Herd`, 14-48) və tüstünün rəngi dəyişir; say zavod pəncərəsindədir. 80-dən yuxarı və 35-dən aşağı bir dəfə Sevdanın sətri çıxır.
 

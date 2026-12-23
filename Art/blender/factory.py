@@ -72,7 +72,7 @@ M.update(
     beton=worn('concrete', (.37, .36, .34), (.42, .41, .39), .5, 0, (.8, .97)), wood=M['plank'],
     iron_ore=material('iron_ore', (.10, .042, .025), (.36, .17, .10), (24, 24, 24), rough=(.55, .95), bump=1.), copper_ore=material('copper_ore', (.055, .15, .115), (.33, .20, .11), (17, 17, 17), rough=(.45, .9), bump=1., contrast=(.42, .6)),
     gravel=material('gravel', (.075, .072, .068), (.27, .26, .245), (19, 19, 19), rough=(.7, .97), bump=1.), coal=material('coal', (.006, .006, .007), (.045, .046, .05), (26, 26, 26), rough=(.18, .7), bump=1.), meat=material('meat', (.20, .018, .016), (.46, .085, .07), (22, 40, 22), rough=(.28, .5), bump=.3), fat=material('fat', (.50, .33, .26), (.74, .60, .50), (18, 18, 18), rough=(.35, .6), bump=.3), bone=material('bone', (.50, .43, .32), (.72, .66, .54), (30, 30, 30), rough=(.5, .7), bump=.2), roast=material('roast', (.045, .016, .007), (.26, .105, .04), (20, 20, 20), rough=(.3, .65), bump=.8),
-    berry=material('berry', (.16, .006, .012), (.42, .02, .03), (30, 30, 30), rough=(.12, .3), bump=.1), leafy=material('leafy', (.025, .06, .012), (.09, .17, .035), (40, 40, 40), rough=(.5, .75), bump=.4),
+    berry=material('berry', (.16, .006, .012), (.42, .02, .03), (30, 30, 30), rough=(.12, .3), bump=.1), needles=material('needles', (.012, .035, .012), (.045, .10, .028), (60, 60, 60), rough=(.5, .7), bump=0.), leafy=material('leafy', (.025, .06, .012), (.09, .17, .035), (40, 40, 40), rough=(.5, .75), bump=.4),
     clay=material('clay', (.15, .07, .036), (.30, .155, .085), (15, 15, 15), bump=.8))
 screen = plain('GX_Screen', (.08, .55, .42), 2.5); amber = plain('GX_Amber', (1., .36, .06), 3.); lamp = plain('GX_Signal', (.4, .4, .4), .2)
 
@@ -151,6 +151,17 @@ def mouth(side, y=0, mat='yellow'):
     B(x, y, 58, 18, 66, 5, 'steel', .5); B(x, y, 96, 18, 72, 5, mat, .8)
     for s in (-1, 1): B(x, y + s * 34, 77, 18, 5, 37, mat, .8)
     for i in range(6): B(x - side * 7, y - 26 + i * 10.4, 77, 1.4, 9.6, 31, 'rubber', .3)
+def sapling(x, y, z, h):
+    """A young fir of h cm: whorls of twigs, each a flat comb of needles."""
+    log((x, -y, z), (x, -y, z + h), h * .022, taper=.3, bent=.01, sides=7); verts, faces = [], []
+    for k in range(6):
+        at, r = z + h * (.22 + .14 * k), h * (.34 - .05 * k)
+        for i in range(5):
+            a = i * 2 * pi / 5 + k * .7 + random.uniform(-.2, .2); up = random.uniform(.05, .35); way = Vector((cos(a), sin(a), up)); side = Vector((-sin(a), cos(a), 0))
+            for j in range(9):
+                t = .12 + .11 * j; o = Vector((x, -y, at)) + way * r * t; n = 2.6 * (1.1 - t * .6)
+                for d in (-1, 1): m = len(verts); verts += [(o + way * -.35) * .01, (o + way * .35) * .01, (o + side * d * n + way * n * .7 + Vector((0, 0, .5))) * .01]; faces.append((m, m + 1, m + 2) if d < 0 else (m + 1, m, m + 2))
+    me = bpy.data.meshes.new('fir'); me.from_pydata(verts, [], faces); o = bpy.data.objects.new('fir', me); sc.collection.objects.link(o); keep(o, 'needles', False)
 def spout(side, y=0): # where a pipe goes in or out
     C(side * 58, y, 62, 11, 18, 'steel', 'x', 28); flange(side * 66, y, 62, 11)
 def cabinet(x, y, z, w, d, h, mat='grey', face=1):
@@ -378,19 +389,18 @@ def f(): # an electric furnace: a banded shell, three electrodes, a glowing tap
 def f(): # a sawyer's stand (a log's y runs the other way, as in the kit): a log on the bench under the blade, the pile it is fed from, young firs to plant in their place
     skid(134, 190, 12); B(0, 0, 13, 124, 178, 3, 'steel', .4)
     B(-2, 0, 34, 112, 58, 40, 'green', 2.2); B(0, 0, 59, 132, 46, 3, 'rubber', .3); mouth(1, 0, 'yellow'); louvre(-20, -29.6, 34, 46, 22, 'y', 6); louvre(-20, 29.6, 34, 46, 22, 'y', 6)
-    log((-66, 0, 71), (6, 0, 71), 10.5, bent=.008); [B(x, s * 14, 66, 7, 6, 16, 'steel', .6) for x in (-52, -22) for s in (-1, 1)]
-    C(12, 0, 88, 25, 1.4, 'shaft', 'y', 44); C(12, 0, 88, 6, 5, 'dark', 'y'); C(12, 21, 88, 8, 38, 'grey', 'y', bev=1); [B(12 + 25.4 * cos(a), 0, 88 + 25.4 * sin(a), 2.4, 1.2, 2.4, 'steel', .1, (0, .5 - a, 0)) for a in [i * 2 * pi / 26 for i in range(26)]]
-    for s in (-1, 1): B(14, s * 5, 102, 46, 1.4, 26, 'yellow', .5)
-    B(14, 0, 115.6, 48, 12, 2.4, 'yellow', .6); P([(34, 0, 114), (34, 26, 114), (34, 44, 100), (34, 52, 72)], 5, 'grey', 16)   # the hood, and the pipe the sawdust leaves by
+    log((-66, 0, 71), (-2, 0, 71), 10.5, bent=.008); [B(x, s * 14, 66, 7, 6, 16, 'steel', .6) for x in (-52, -22) for s in (-1, 1)]
+    C(16, 0, 94, 31, 1.2, 'shaft', 'y', 48); C(16, 0, 94, 7, 5, 'dark', 'y'); C(16, 21, 94, 8, 38, 'grey', 'y', bev=1); [B(16 + 32 * cos(a), 0, 94 + 32 * sin(a), 4.4, 1.6, 4.4, 'steel', .1, (0, .5 - a, 0)) for a in [i * 2 * pi / 30 for i in range(30)]]
+    for s in (-1, 1): B(36, s * 5, 112, 26, 1.4, 34, 'yellow', .5)
+    B(36, 0, 129.6, 28, 12, 2.4, 'yellow', .6); P([(40, 0, 128), (40, 26, 128), (40, 44, 112), (40, 48, 66)], 5, 'grey', 16)   # a hood over the back of the blade only, and the pipe the sawdust leaves by
     for x in (-48, 40): [B(x, -y, 52, 6, 6, 78, 'yellow', .8) for y in (38, 90)]; B(x, -64, 17, 6, 58, 6, 'yellow', .8)
     random.seed(5); [log((-60 + random.uniform(-3, 3), y, 28 + 16.4 * r), (50 + random.uniform(-6, 6), y, 28 + 16.4 * r), 8.6 + random.uniform(-.7, .4), bent=.008) for r in range(3) for y in [50 + 9 * r + 18 * i for i in range(3 - r)]]
-    B(-26, 66, 62, 58, 42, 96, 'green', 2); B(-26, 66, 112, 64, 48, 5, 'dark', 1); louvre(-26, 87.6, 74, 40, 40, 'y', 7); cabinet(-56, 66, 70, 5, 26, 40, 'grey'); B(2.6, 66, 86, 1.4, 26, 18, screen, .3); B(3, 66, 62, 1.6, 26, 18, 'grey', .4); C(4, 58, 62, 2.4, 2, 'red', 'x'); C(4, 72, 62, 2.4, 2, amber, 'x')
+    B(-26, 66, 62, 58, 42, 96, 'green', 2); B(-26, 66, 112, 64, 48, 5, 'dark', 1); louvre(-26, 87.6, 74, 40, 40, 'y', 7); cabinet(-56, 66, 70, 5, 26, 40, 'grey'); B(2.6, 66, 86, 1.6, 28, 20, 'black', .5); [B(3.5, 57 + w / 2, 92.4 - 3.2 * i, .4, w, 1.1, screen, 0) for i, w in enumerate((14, 9, 17, 6, 11))]; B(3, 66, 62, 1.6, 26, 18, 'grey', .4); C(4, 58, 62, 2.4, 2, 'red', 'x'); C(4, 72, 62, 2.4, 2, amber, 'x')
     C(-46, 34, 104, 9, 184, 'yellow', n=32, bev=1); C(-46, 34, 18, 16, 10, 'dark', bev=1); bolts(-46, 34, 23.6, 13, 8, 'z'); R(-46, 34, 194, 10, 2, 'steel')   # the mast its grab turns on
     B(33, 70, 34, 46, 40, 5, 'steel', .5); [B(33 + a * 20, 70 + c * 17, 24, 4, 4, 18, 'steel', .4) for a in (-1, 1) for c in (-1, 1)]; B(33, 70, 40, 44, 38, 9, 'dark', .8)
     for i in range(3):
         for j in range(3):
-            x, y = 19 + 14 * i, 58 + 12 * j; C(x, y, 45, 4.4, 4, 'coal', n=14); h = random.uniform(19, 26); log((x, -y, 44), (x, -y, 46 + h), .7, bent=.02, sides=7)
-            for k in range(11): a = k * 2.4 + i; z = 50 + h * k / 12; r = 6.4 * (1 - k / 13); log((x, -y, z), (x + r * cos(a), r * sin(a) - y, z + 1.4), .85, 'leafy', 'leafy', sides=5)
+            x, y = 19 + 14 * i, 58 + 12 * j; C(x, y, 45, 4.4, 4, 'coal', n=14); sapling(x, y, 45, random.uniform(24, 33))
 @piece('Grab', 1024)
 def f(): # turns about Z on the mast of the sawyer's stand, from log to log
     C(0, 0, 4, 12, 12, 'dark', bev=1); P([(0, 0, 8), (34, 0, 26), (104, 0, 14)], 5.4, 'yellow', 20); P([(8, 0, 4), (44, 0, 18)], 2.6, 'shaft', 0); P([(4, 0, 4), (24, 0, 11)], 4, 'dark', 0)

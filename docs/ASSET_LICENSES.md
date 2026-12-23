@@ -25,7 +25,7 @@ touches or was asked to touch. This file states facts found; it is not legal adv
 - `Wood.blend` (`Art/blender/wood.py`): Poly Haven `fir_sapling`, `dry_branches_medium_01`, `bark_debris_01`, `pine_roots`, `forest_ground_06`, `forest_leaves_02`, our moss and sorrel clumps (all CC0).
 - Surfaces: Poly Haven `brown_leather`, `rough_linen`, `rusty_metal_04`, `rusty_metal_05` and ambientCG `Leather026` (all CC0); the rest is made by the script. Letters on the pack's card and the dials: DejaVu Sans (free font licence, only the drawn picture is included).
 - `Art/genesis/found/GX_Plane*.glb` (the wreck in the dry pan): the same plane, bent and aged by `Art/blender/wreck.py`; the same sources.
-- Voices of the film (`Tools/film/voice.py`): Kokoro-82M (Apache 2.0) `am_michael`, `bm_george`, `af_heart`; Piper `tr_TR-fettah-medium` and `tr_TR-fahrettin-medium` (voices trained on CC0 recordings) for Turkish and Azerbaijani, Nigar's raised in pitch. Everything they say was written for this game.
+- Voices of the film (`Tools/film/voice.py`): Kokoro-82M (Apache 2.0) `am_michael`, `bm_george`, `af_heart`; Turkish and Azerbaijani: see "Azerbaijani and Turkish voices". Everything they say was written for this game.
 
 ## Fab packs marked "Allows usage with AI: No"
 
@@ -155,8 +155,7 @@ touches or was asked to touch. This file states facts found; it is not legal adv
 ## The observatory's recording in English and Turkish (2026-12-22)
 
 - `Art/genesis/StationEN.flac`, `StationTR.flac`: spoken by `Tools/station_voice.py`, our own text. English: Kokoro v1.0 (Apache 2.0),
-  voice am_michael. Turkish: Piper voice tr_TR-fahrettin-medium (recordings CC0, NabuCasa voice-datasets; fine-tuned from
-  Piper's English "lessac" voice). The models themselves are not in the project.
+  voice am_michael. Turkish: see "Azerbaijani and Turkish voices". The models themselves are not in the project.
 
 ## 0.7.0
 - `Content/Genesis/Stream`: the bed, the water and their materials are our own (`Tools/stream_shape.py`, `Tools/vale_stream.py`), with the pebbles of Poly Haven's `ganges_river_pebbles` (CC0)
@@ -171,6 +170,19 @@ touches or was asked to touch. This file states facts found; it is not legal adv
   - stream_calm: "Ambiance_Stream_Moderate_Skogafoss_Close_Loop_Stereo_01", Nox Sound, Essentials Series pack
   - stream_fast: "Ambiance_Stream_Moderate_Skogafoss_Close_Loop_Stereo_02", Nox Sound, Essentials Series pack
   - stream_fast: "Ambiance_Waterfall_Calm_Loop_Stereo", Nox Sound, Essentials Series pack
+
+## Azerbaijani and Turkish voices, 2026-12-23 (Tools/people_voice.py)
+All spoken lines in these languages (`Art/genesis/tale/*AZ*`, `*TR*`, `StationAZ/TR.flac`) are our own text. Model cards read on 2026-12-23. The models are not in the project.
+- Azerbaijani: https://huggingface.co/mammadsh/kokoro-82m-az (Apache 2.0, from Kokoro-82M). Voices `am_elchin` (Ilkin), `af_nigar` (Sevda), `af_aynur` (Nigar), `am_tural` (Rauf). Its card names the speech it was taught with: `Vaqif0000/sara-az-tts` and `CavidanZ/Cleaned_Audiobook` (Apache 2.0), `ughurabbasov/azerbaijani-tts-dataset-audio` (MIT), `sarulab-speech/yodas2_sidon` (CC BY 3.0). These are the card's statements; they were not checked at the source. The men's voices and `af_aynur` come from the last one, public speech of real people: credit it as the card does.
+- Turkish: https://huggingface.co/empiriolabsai/canora-turkish (Apache 2.0, EmpirioLabs.ai LLC, from Kokoro-82M). Voices `emre` (Ilkin, Rauf), `elif` (Sevda, Nigar): by its card designed voices, no real person's.
+- Not used: the voices of Windows. There is one Turkish man (Tolga) and no Azerbaijani voice, and no clear permission to publish what they say in a game was found.
+
+## Rain, 2026-12-23 (Tools/archive_audio.py)
+`Art/audio/real/rain_light, rain, rain_heavy, rain_roof.flac`: film studio recordings (USC Cinema / Sunset Editorial libraries on archive.org), CC0 1.0.
+  - rain_light: "G39-22-Rain on Concrete", https://archive.org/details/GOLD_TAPE_39_Miscellaneous
+  - rain: "R30-25-Strange Rain into Water", "R22-16-Rain on Hard Surface", https://archive.org/details/Red_Library_Nature_Rain
+  - rain_heavy: "R30-25a-Steady Heavy Rain", "R23-32-Rain Downpour", https://archive.org/details/Red_Library_Nature_Rain
+  - rain_roof: "RAINInt_Rain on a flat roof_CS_USC", https://archive.org/details/SSE_Library_RAIN
 
 ## Opening film sounds, 2026-12-23
 - `Art/film/sound/*.flac`, cut by `Tools/film_audio.py`. Licences read on each archive.org item on 2026-12-23.
@@ -278,12 +290,12 @@ touches or was asked to touch. This file states facts found; it is not legal adv
 ## 0.5.0
 - `Art/genesis/factory/Field.glb` and its icons (sorter, drone port, drone, trap, meat, roast, berries): our own, `Art/blender/factory.py`.
 - `Art/genesis/machine/LoopDrone.flac`: synthesised by `Tools/machine_audio.py drone`.
-- `Art/genesis/tale/Tale*10-13.flac` (Sevda's notes): our own text. English: Kokoro v1.0 `af_kore` (Apache 2.0). Turkish and Azerbaijani: Piper `tr_TR-fahrettin-medium` (CC0 recordings), raised in pitch. The Turkish voice `dfki` was not used: its recordings are CC BY-NC-SA.
+- `Art/genesis/tale/Tale*10-13.flac` (Sevda's notes): our own text. English: Kokoro v1.0 `af_kore` (Apache 2.0). Turkish and Azerbaijani: see "Azerbaijani and Turkish voices".
 - The rabbit, stag and doe now also live in Fir Vale: Cestmir Dammer's CC0 animals, as before.
 
 ## 0.4.2 sound
 - `Art/genesis/machine/*.flac` (twelve machine loops, three pieces of music): synthesised by `Tools/machine_audio.py`. Nothing recorded or licensed from anyone. The old `Music.wav` is no longer imported.
-- `Art/genesis/tale/*.flac`, `Art/genesis/StationAZ.flac`: our own text (`Tools/tales.json`, `Tools/station_voice.py`). English: Kokoro v1.0 (Apache 2.0). Turkish and Azerbaijani: Piper `tr_TR-fahrettin-medium` (CC0 recordings).
+- `Art/genesis/tale/*.flac`, `Art/genesis/StationAZ.flac`: our own text (`Tools/tales.json`, `Tools/station_voice.py`). English: Kokoro v1.0 (Apache 2.0). Turkish and Azerbaijani: see "Azerbaijani and Turkish voices".
 
 ## Web page (Tools/site)
 - `img/hero-*`, `img/og-*` and the nine era pictures: rendered from our own machine models (`Art/blender/factory.py`), with trees, grass and ground made by script. No Electric Dreams/Megascans, no character, not game screenshots.
@@ -299,7 +311,7 @@ Our own shapes. Surfaces, all CC0: Poly Haven castle_wall_slates, weathered_brow
 Our own shapes; fur and paper are drawn by the script. CC0 surfaces of Poly Haven: brown_leather, rough_linen; ambientCG Rope001. The stone on the note: namaqualand_boulder_04 (Poly Haven, CC0).
 
 ## The pages Rauf and Nigar left (Tools/notes_art.py, Tools/call_voice.py)
-Paper, stains and the sea chart are drawn by the script. Handwriting set from three fonts, Bad Script (The Bad Script Project Authors), Caveat (The Caveat Project Authors) and Licorice (The Licorice Project Authors), all SIL Open Font License 1.1, whose files and licences are in Art/genesis/fonts. Nigar's voice as in the opening film: Kokoro (Apache 2.0) and Piper tr_TR-fahrettin-medium (CC0 recordings).
+Paper, stains and the sea chart are drawn by the script. Handwriting set from three fonts, Bad Script (The Bad Script Project Authors), Caveat (The Caveat Project Authors) and Licorice (The Licorice Project Authors), all SIL Open Font License 1.1, whose files and licences are in Art/genesis/fonts. Nigar's voice as in the opening film: Kokoro (Apache 2.0) and, in Turkish and Azerbaijani, the voices below.
 
 ## The machines (Art/blender/factory.py, Art/blender/machines.py)
 Our own shapes. Surfaces, all CC0: Poly Haven rusty_metal_04, rusty_metal_05, concrete_floor_02, rough_linen, weathered_brown_planks and the others named above; ambientCG Rope001. The receiver for the hand is the one of our own film (Art/film/Receiver.blend).

@@ -1,5 +1,6 @@
 """Cuts sounds for the game from old film studio recordings: the USC / Sunset Editorial sound effects libraries on archive.org, CC0.
   python Tools/archive_audio.py            downloads what is missing into Saved/archive_audio and writes Art/audio/real/*.flac
+  python Tools/archive_audio.py rain rain_light       only these loops
   python Tools/archive_audio.py sources    prints the list for docs/ASSET_LICENSES.md
 Many of these tapes start with a spoken title or a test tone: the times below keep clear of them. The cutting itself is real_audio.py's."""
 import json, sys, urllib.parse, urllib.request
@@ -71,6 +72,12 @@ SOURCES = {
     'frogs_two': ('Red_Library_Animals_Misc', 'R28-20-Two Frogs Chirping.wav'),
     'cricket': ('Red_Library_Animals_Misc', 'R24-14-Cricket Chirps Outside.wav'),
     'gurgle': ('Red_Library_Water_1', 'R13-57-Heavy Water Gurgles.wav'),
+    'rain_concrete': ('GOLD_TAPE_39_Miscellaneous', 'G39-22-Rain on Concrete.wav'),
+    'rain_pool': ('Red_Library_Nature_Rain', 'R30-25-Strange Rain into Water.wav'),
+    'rain_hard': ('Red_Library_Nature_Rain', 'R22-16-Rain on Hard Surface.wav'),
+    'rain_steady': ('Red_Library_Nature_Rain', 'R30-25a-Steady Heavy Rain.wav'),
+    'rain_pour': ('Red_Library_Nature_Rain', 'R23-32-Rain Downpour.wav'),
+    'rain_flat_roof': ('SSE_Library_RAIN', 'INTERIOR/RAINInt_Rain on a flat roof' + CC),
 }
 # Blows: (name, source, [starts], longest)
 HITS = [
@@ -130,7 +137,13 @@ LOOPS = [
     ('sea_rocks', -26, 2.5, [('rocks', [(52, 92)], 0)]),
     ('ship_creak', -28, 2, [('ship', [(18, 50)], 0)]),
     ('ship_engine', -26, 1, [('steamboat', [(10, 25)], 0)]),
+    ('rain_light', -27, 3, [('rain_concrete', [(27, 67)], 0)]),                                    # single drops can be told apart; how loud each rain is, the game says
+    # (a second layer goes round a whole number of times in the first, or it would jump at the seam)
+    ('rain', -27, 3, [('rain_pool', [(1.5, 40.5)], 0), ('rain_hard', [(3.7, 24.7)], -5)]),
+    ('rain_heavy', -27, 3, [('rain_steady', [(13.5, 43.5)], 0), ('rain_pour', [(9, 25.5)], -3)]),
+    ('rain_roof', -27, 2.5, [('rain_flat_roof', [(.4, 24.4)], 0)]),                                 # heard from under a roof
 ]
+LOW = {'rain_concrete': 250, 'rain_pool': 120, 'rain_hard': 120, 'rain_steady': 120, 'rain_pour': 120}  # Hz: traffic and tape rumble under the rain goes; 60 for all others
 have = {}
 
 
@@ -140,7 +153,7 @@ def sound(name):
     if not p.exists():
         KEEP.mkdir(parents=True, exist_ok=True); print('download', item, file)
         p.write_bytes(urllib.request.urlopen(f'{SITE}/cors/{item}/{urllib.parse.quote(file)}', timeout=300).read())
-    have[name] = R.band(R.load(p), 60, 18000)
+    have[name] = R.band(R.load(p), LOW.get(name, 60), 18000)
     return have[name]
 
 
@@ -158,7 +171,9 @@ def steps(a):   # the steps of a walk: far enough apart, clear of the ends
 
 
 def main():
+    only = sys.argv[1:]   # names of loops: only those are cut
     count = {}
+    if only: HITS.clear(); PIECES.clear(); LOOPS[:] = [l for l in LOOPS if l[0] in only]
     for name, src, at, long in HITS:
         a = sound(src); at = at or steps(a)
         for i, s in enumerate(at):

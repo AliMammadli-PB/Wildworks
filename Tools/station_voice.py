@@ -1,12 +1,11 @@
-"""The observatory's recorded message in English and Turkish, and in Azerbaijani by the Turkish voice
-(as in tale_voice.py): Art/genesis/StationEN.flac, StationTR.flac, StationAZ.flac. Each line starts where its subtitle appears (GenesisHUD.cpp: 0, 4.67, 8.67, 12.67 s).
-  python3 Tools/station_voice.py <folder with the models>       needs: pip install kokoro-onnx piper-tts soundfile scipy
-Models, both free to use: Kokoro v1.0 (Apache 2.0, github.com/thewh1teagle/kokoro-onnx releases: kokoro-v1.0.onnx, voices-v1.0.bin)
-and Piper's tr_TR-fahrettin-medium (CC0 recordings, github.com/k2-fsa/sherpa-onnx releases, tts-models)."""
+"""The observatory's recorded message in English and Turkish, and in Azerbaijani: Art/genesis/StationEN.flac, StationTR.flac, StationAZ.flac. Each line starts where its subtitle appears (GenesisHUD.cpp: 0, 4.67, 8.67, 12.67 s).
+  python3 Tools/station_voice.py <folder with the models> [TR AZ]      needs: pip install kokoro-onnx soundfile scipy
+English: Kokoro v1.0 (Apache 2.0, github.com/thewh1teagle/kokoro-onnx releases: kokoro-v1.0.onnx, voices-v1.0.bin). The others: people_voice.py."""
 import sys
 from pathlib import Path
 import numpy as np, soundfile as sf
 from scipy.signal import butter, sosfilt, resample_poly
+from people_voice import People
 models, out, RATE = Path(sys.argv[1]), Path(__file__).resolve().parents[1] / 'Art/genesis', 22050
 EN = ['If you hear this, the observatory is still running.', 'The atmospheric change is unnatural.',
       'We built a system that could stop it.', 'But we ran out of time to activate Genesis.']
@@ -14,7 +13,6 @@ TR = ['Bu kaydı duyuyorsan, istasyon hâlâ çalışıyor.', 'Atmosferdeki değ
       'Ama Cenesisi başlatmaya zaman kalmadı.']
 AZ = ['Bu qeydi eşidirsənsə, müşahidə stansiyası hələ də işləyir.', 'Atmosferdəki dəyişiklik təbii deyil.',
       'Biz onu dayandıra biləcək sistemi qurmuşduq.', 'Amma Cenesisi işə salmağa vaxtımız çatmadı.']
-NEAR = {'x': 'h', 'c': 'k', 'ə': 'ɯ', 'ˌ': '', '\u0327': ''}
 START = [.25, 4.75, 8.75, 12.75]
 
 def english():
@@ -22,17 +20,12 @@ def english():
     k = Kokoro(str(models / 'kokoro-v1.0.onnx'), str(models / 'voices-v1.0.bin'))
     return [k.create(line, voice='am_michael', speed=.88, lang='en-us') for line in EN]
 
-def turkish(lines, az=False):
-    from piper import PiperVoice, SynthesisConfig
-    v = PiperVoice.load(str(models / 'vits-piper-tr_TR-fahrettin-medium/tr_TR-fahrettin-medium.onnx'))
-    slow = SynthesisConfig(length_scale=1.12)
-    if not az: return [(np.concatenate([c.audio_float_array for c in v.synthesize(line, slow)]), v.config.sample_rate) for line in lines]
-    from piper.phonemize_espeak import EspeakPhonemizer
-    sounds = lambda line: [p for s in EspeakPhonemizer().phonemize('az', line) for p in (NEAR.get(p, p) for p in s) if p]
-    return [(np.ravel(v.phoneme_ids_to_audio(v.phonemes_to_ids(sounds(line)), slow)), v.config.sample_rate) for line in lines]
+people, only = People(models), sys.argv[2:] or ['EN', 'TR', 'AZ']
+def spoken(lang, lines): return [(people.speak(lang, 'Ilkin', line), 24000) for line in lines]
 
 rng = np.random.default_rng(81)
-for name, lines in (('StationEN', english()), ('StationTR', turkish(TR)), ('StationAZ', turkish(AZ, True))):
+for lang in only:
+    name, lines = 'Station' + lang, english() if lang == 'EN' else spoken(lang, TR if lang == 'TR' else AZ)
     y = np.zeros(int(RATE * 16.6))
     for at, (a, rate) in zip(START, lines):
         a = resample_poly(np.asarray(a, float), RATE, rate); i = int(at * RATE)

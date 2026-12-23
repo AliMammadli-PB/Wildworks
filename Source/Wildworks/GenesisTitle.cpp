@@ -233,7 +233,7 @@ void UGenesisSession::DrawTitle(AWWHUD& H, float W, float K)
 		if (I == 3)
 		{
 			Box(R.Min.X, R.Min.Y, MW, 112, Copper);
-			Print(TitleConfirm ? GX("Köhnəni sil və başla", "Erase the old one and start", "Eskisini sil ve başla") : GX("Başla", "Start", "Başla"), R.Min.X + 28, R.Min.Y + 38, OnEmber, 1.5f);
+			Print(TitleConfirm ? SaveLost ? GX("Köhnəni kənara qoy və başla", "Put the old one aside and start", "Eskisini kenara koy ve başla") : GX("Köhnəni sil və başla", "Erase the old one and start", "Eskisini sil ve başla") : GX("Başla", "Start", "Başla"), R.Min.X + 28, R.Min.Y + 38, OnEmber, 1.5f);
 			break;
 		}
 		Box(R.Min.X, R.Min.Y, MW, 106, On ? Hot : Ink);

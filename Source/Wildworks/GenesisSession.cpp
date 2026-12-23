@@ -267,7 +267,7 @@ void UGenesisSession::Begin(AWWCharacter* Owner)
 		C->GetCharacterMovement()->DisableMovement();
 		C->ToolMesh->SetVisibility(false);
 		static const TCHAR* Slots[]={TEXT("Genesis_FirVale")}; // one per map on the title screen, same order as Maps in GenesisTitle.cpp
-		static const TCHAR* Art[]={TEXT("/Game/Genesis/UI/Map_Plains.Map_Plains")};
+		static const TCHAR* Art[]={TEXT("/Game/Genesis/UI/Map_Island.Map_Island")};
 		for (int32 I=0;I<UE_ARRAY_COUNT(Slots);I++)
 		{
 			auto* Old=ReadSave(Slots[I],Book);

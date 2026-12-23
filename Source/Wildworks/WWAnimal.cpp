@@ -1,5 +1,6 @@
 #include "WWAnimal.h"
 #include "WWCharacter.h"
+#include "WWIsland.h"
 #include "GenesisSession.h"
 #include "WWSound.h"
 #include "Animation/AnimationAsset.h"
@@ -181,8 +182,10 @@ void AWWAnimal::Tick(float Dt)
 			FHitResult Ground; // keep its feet on the terrain; a tree or a machine in the way sends it somewhere else
 			FCollisionQueryParams Params;
 			Params.AddIgnoredActor(this);
+			const auto* Isle = AWWIsland::Of(this);
 			if (GetWorld()->LineTraceSingleByChannel(Ground, Loc + FVector(0, 0, 400), Loc - FVector(0, 0, 800), ECC_Visibility, Params)
-				&& Ground.GetActor() && (bWild ? Ground.GetActor()->GetClass()->GetName().Contains(TEXT("Landscape")) : Ground.GetActor()->IsA<AStaticMeshActor>()) && Ground.ImpactNormal.Z > 0.6f)
+				&& Ground.GetActor() && (bWild ? Ground.GetActor()->GetClass()->GetName().Contains(TEXT("Landscape")) : Ground.GetActor()->IsA<AStaticMeshActor>()) && Ground.ImpactNormal.Z > 0.6f
+				&& (!Isle || Isle->Depth(Ground.ImpactPoint) < 35.f)) // and it does not go into deep water
 			{
 				Loc.Z = Ground.ImpactPoint.Z;
 				// The body lies along the slope it stands on.

@@ -133,7 +133,7 @@ void AWWGameMode::StartPlay()
 	// Not on Electric Dreams: the animals walk only on the old maps' terrain mesh, and their models do not belong in that forest.
 	FRandomStream Rng(2087);
 	const FString Here = UGameplayStatics::GetCurrentLevelName(this);
-	for (int32 i = 0; i < 36 && Here != TEXT("ElectricDreams_Env") && Here != TEXT("Plains") && Here != TEXT("FirVale"); ++i) // nor on the plain: no animals for now
+	for (int32 i = 0; i < 36 && Here != TEXT("ElectricDreams_Env") && Here != TEXT("Plains") && Here != TEXT("FirVale") && Here != TEXT("Island"); ++i) // nor on the plain: no animals for now
 	{
 		const float R = Rng.FRandRange(2500.f, 16000.f), A = Rng.FRandRange(0.f, 2 * PI);
 		const FVector Over(R * FMath::Cos(A), R * FMath::Sin(A), 20000.f);

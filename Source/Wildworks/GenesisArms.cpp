@@ -7,6 +7,7 @@
 // without the editor open. Move it to a Blueprint if designers need to edit it.
 #include "GenesisSession.h"
 #include "WWCharacter.h"
+#include "WWIsland.h"
 #include "WWStream.h"
 #include "TwoBoneIK.h"
 #include "Animation/AnimSequence.h"
@@ -772,7 +773,8 @@ bool UGenesisSession::BakeLandscape(AActor* Context)
 		FPlatformProcess::Sleep(.1f);
 	}
 	UE_LOG(LogTemp, Warning, TEXT("WW landscape bake: %d pieces left undone"), Left);
-	const auto* Brook = AWWStream::Of(Context);
+	const auto& Brooks = AWWStream::All(Context);
+	const auto* Isle = AWWIsland::Of(Context);
 	// UE 5.9 reads the ground's height for the grass right in the first quarter of a piece only (2 x 2 subsections): in the
 	// other three the grass stood metres over the ground or under it. So the heights are written from the ground itself.
 	for (TActorIterator<ALandscapeProxy> A(Context->GetWorld()); A; ++A)
@@ -785,15 +787,23 @@ bool UGenesisSession::BakeLandscape(AActor* Context)
 			uint16* Kept = reinterpret_cast<uint16*>(Grass.HeightWeightData.GetData());
 			FLandscapeComponentDataInterface Data(Piece);
 			for (int32 Y = 0; Y < Side; Y++) for (int32 X = 0; X < Side; X++) Kept[Y * Side + X] = Data.GetHeight(X, Y);
+			// Only the water that comes near this piece is asked about at each of its sixteen thousand places.
+			TArray<TPair<const AWWStream*, int32>> Close;
+			const FVector Mid = Piece->Bounds.Origin;
+			for (const auto& B : Brooks) for (int32 I = 0; B.IsValid() && I < B->Path.Num(); I++)
+				if (FMath::Max(FMath::Abs(B->Path[I].X - Mid.X), FMath::Abs(B->Path[I].Y - Mid.Y)) < Piece->Bounds.BoxExtent.X + 1500) Close.Add({ B.Get(), I });
 			// The hollows are mud (`low` in plains_ground.py: from 60 cm under level, wholly at 130). That too was read from
 			// the wrong height: grass in the mud and bald dry ground. No grass there, and half the litter.
 			for (const auto& Kind : Grass.WeightOffsets) for (int32 I = 0; I < Side * Side; I++)
 			{
 				const FVector There = Piece->GetComponentTransform().TransformPosition(FVector(I % Side, I / Side, LandscapeDataAccess::GetLocalHeight(Kept[I])));
-				const double Low = FMath::Clamp((-There.Z - 60) / 70, 0., 1.);
+				const double Low = Isle && !AWWIsland::InVale(There) ? 0. : FMath::Clamp((-There.Z - 60) / 70, 0., 1.);
 				uint8& Much = Grass.HeightWeightData[Kind.Value + I];
-				double Across;
-				if (const int32 Row = Brook ? Brook->Near(There, Across) : INDEX_NONE; Row >= 0 && Across < Brook->Path[Row].W + Brook->Bank(Row, There) * .7) { Much = 0; continue; } // none in the stream, nor on its bare bank
+				if (!Much) continue;
+				double Least = 1e12; const TPair<const AWWStream*, int32>* Row = nullptr;
+				for (const auto& R : Close) if (const double D = FMath::Square(R.Key->Path[R.Value].X - There.X) + FMath::Square(R.Key->Path[R.Value].Y - There.Y); D < Least) { Least = D; Row = &R; }
+				if (Row && FMath::Sqrt(Least) < Row->Key->Path[Row->Value].W + Row->Key->Bank(Row->Value, There) * .7) { Much = 0; continue; } // none in a stream, nor on its bare bank
+				if (Isle && !AWWIsland::InVale(There) && (There.Z < Isle->SeaLevel + 70 || Isle->Surface(There) > There.Z - 15)) { Much = 0; continue; } // nor in the sea or a lake
 				Much = uint8(Much * (1 - Low * (Kind.Key == "Litter" ? .5 : 1.)));
 			}
 			Piece->MarkPackageDirty();

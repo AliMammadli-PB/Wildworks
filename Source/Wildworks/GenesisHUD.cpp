@@ -4,6 +4,7 @@
 #include "WWInventoryComponent.h"
 #include "WWResourceNode.h"
 #include "WWSettings.h"
+#include "WWIsland.h"
 #include "WWStream.h"
 #include "WWText.h"
 #include "WWHUD.h"
@@ -136,6 +137,7 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
 		H.Text(V,X,Y,Col,FMath::Max(.82f,Size));
 	};
 	if(!bReady){Print(TEXT("GENESIS   /   Data unavailable"),60,70,Red);return;}
+	if(C->Dive>0)Box(0,0,W,1080,FLinearColor(.006f,.035f,.04f,FMath::Min(.9f,C->Dive/14))); // the eye is under the water
 	if(!bPlaced||FParse::Param(FCommandLine::Get(),TEXT("gxloadpreview")))
 	{
 		// The streamed map is still arriving around the player: cover the half-built world.
@@ -609,7 +611,8 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
    struct FSpot{FString Label;FVector At;bool Rich=false;FLinearColor Tint=Copper;};
    TArray<FSpot> Spots;
    if(Station.IsValid())Spots.Add({Name("Station"),Station->GetActorLocation()});
-   for(const auto& D:Deposits)Spots.Add({D.Item=="Stone"?GX("Daş karxanası","Stone quarry","Taş ocağı"):D.Item=="Oil"?GX("Neft gölməçəsi","Oil seep","Petrol sızıntısı"):D.Item=="Coal"?GX("Kömür yatağı","Coal deposit","Kömür yatağı"):D.Item=="CopperOre"?GX("Mis yatağı","Copper deposit","Bakır yatağı"):GX("Dəmir yatağı","Iron deposit","Demir yatağı"),D.Pos,D.Rich>1,DepositTint(D.Item)});
+   for(const auto& D:Deposits)if(D.Key.IsNone()||S->Seen.Contains(D.Key))Spots.Add({DepositName(D.Item),D.Pos,D.Rich>1,DepositTint(D.Item)});
+   if(const auto* Isle=AWWIsland::Of(C))for(int32 N=0;N<Isle->PlaceAt.Num();N++)if(S->Seen.Contains(Isle->PlaceKind[N]))Spots.Add({PlaceName(Isle->PlaceKind[N]),Isle->PlaceAt[N]});
    for(int32 N=0;N<S->Places.Num();N++)if(S->Places[N].Radius>0&&!S->Found.Contains(N)&&S->Signals(N)) // what has been found needs no pointer
    {
     Spots.Add({GX("Naməlum siqnal","Unknown signal","Bilinmeyen sinyal"),S->Places[N].Pos});
@@ -619,7 +622,7 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
    if(!Mud.IsEmpty())Spots.Add({GX("Su","Water","Su"),FVector(Mud[0])});
    // The nearest clay by the water, as long as any is left there.
    if(const FVector* Near=NearClay())Spots.Add({GX("Gil yatağı","Clay bank","Kil yatağı"),*Near,false,DepositTint("Clay")});
-   if(const auto* Brook=AWWStream::Of(C)){double Across;const int32 I=Brook->Near(C->GetActorLocation(),Across);if(I>=0&&Across>900)Spots.Add({GX("Dərə","Stream","Dere"),FVector(Brook->Path[I])});}
+   if(const auto* Brook=AWWStream::Of(C,C->GetActorLocation())){double Across;const int32 I=Brook->Near(C->GetActorLocation(),Across);if(I>=0&&Across>900)Spots.Add({GX("Dərə","Stream","Dere"),FVector(Brook->Path[I])});}
    const float Facing=C->GetControlRotation().Yaw,Half=390;
    Box(W/2-Half-70,24,2*Half+140,170,Ink);
    Box(W/2-Half,178,2*Half,2,Line);

@@ -1,5 +1,7 @@
 #include "GenesisSession.h"
+#include "Async/Async.h"
 #include "WWCharacter.h"
+#include "WWIsland.h"
 #include "WWResourceNode.h"
 #include "WWSound.h"
 #include "Sound/SoundBase.h"
@@ -116,25 +118,39 @@ FVector UGenesisSession::Land(FVector P) const
 	// What the player built is left out, or after a reload the things under a house would lie on its roof.
 	Q.AddIgnoredActor(C); SkipUnits(Q);
 	// The hills of Fir Vale stand higher than that, and nothing hangs over its ground.
-	return C->GetWorld()->LineTraceSingleByChannel(Hit,FVector(P.X,P.Y,Origin.Z+(Slot==TEXT("Genesis_FirVale")?9000:1500)),FVector(P.X,P.Y,Origin.Z-6000),ECC_WorldStatic,Q)?Hit.ImpactPoint:FVector(P.X,P.Y,-2000000);
+	return C->GetWorld()->LineTraceSingleByChannel(Hit,FVector(P.X,P.Y,Origin.Z+(AWWIsland::Of(C)?32000:Slot==TEXT("Genesis_FirVale")?9000:1500)),FVector(P.X,P.Y,Origin.Z-(AWWIsland::Of(C)?12000:6000)),ECC_WorldStatic,Q)?Hit.ImpactPoint:FVector(P.X,P.Y,-2000000);
 }
-void UGenesisSession::Save()
+// The files are written aside, one save after the other: a big world takes long enough to be felt.
+static TFuture<bool> GXWriting;
+static bool GXWritten() // waits for the one under way; did it go well?
+{
+	if (!GXWriting.IsValid()) return true;
+	const bool Good=GXWriting.Get();
+	GXWriting=TFuture<bool>();
+	return Good;
+}
+void UGenesisSession::Save(bool Wait)
 {
 	if (!bReady||NoSave||Title||!S||!IsValid(C->Inventory)) return;
 	S->Bag=C->Inventory->GetStacks();
-	S->Location=C->GetActorLocation();
+	S->Location=C->bSwim&&!C->Stood.IsZero()?C->Stood:C->GetActorLocation(); // nobody wakes in deep water
 	S->View=C->GetControlRotation();
 	TArray<uint8> Out;
 	if (!UGameplayStatics::SaveGameToMemory(S,Out)) return;
-	TArray<uint8> Previous;
-	if (UGameplayStatics::LoadDataFromSlot(Previous,Slot,0))
-		UGameplayStatics::SaveDataToSlot(Previous,Slot+TEXT("_backup"),0);
-	if (!UGameplayStatics::SaveDataToSlot(Out,Slot,0))
-		Feedback(Tr(TEXT("Yaddaş xətası"),TEXT("Save failed"),TEXT("Kayıt hatası")));
+	bool Good=GXWritten();
+	GXWriting=Async(EAsyncExecution::ThreadPool,[Out=MoveTemp(Out),To=Slot]()
+	{
+		TArray<uint8> Previous;
+		if (UGameplayStatics::LoadDataFromSlot(Previous,To,0)) UGameplayStatics::SaveDataToSlot(Previous,To+TEXT("_backup"),0);
+		return UGameplayStatics::SaveDataToSlot(Out,To,0);
+	});
+	if (Wait) Good&=GXWritten();
+	if (!Good) Feedback(Tr(TEXT("Yaddaş xətası"),TEXT("Save failed"),TEXT("Kayıt hatası")));
 	SinceSave=0;
 }
 void UGenesisSession::Begin(AWWCharacter* Owner)
 {
+	GXWritten(); // the map before this one may still be writing
 	C=Owner;
 	const TCHAR* Cmd=FCommandLine::Get();
 	auto Arg=[&](const TCHAR* Key){return FParse::Param(Cmd,Key);};
@@ -143,8 +159,8 @@ void UGenesisSession::Begin(AWWCharacter* Owner)
 	const bool Factory=Arg(TEXT("gxfactory"));
 	NoSave=Factory||TestWeather||Arg(TEXT("gxtest"))||FCString::Strifind(Cmd,TEXT("-wwshot="));
 	const FString Level=UGameplayStatics::GetCurrentLevelName(C);
-	Map=Level==TEXT("Desert")?1:(Level==TEXT("Plains")||Level==TEXT("FirVale"))?2:0; // 2: the flat landscape of Tools/build_plains.py, laid out by hand in the editor
-	Slot=Arg(TEXT("gxnew"))?TEXT("Genesis_Test"):Level==TEXT("ElectricDreams_Env")?TEXT("Genesis_Dreams"):Level==TEXT("FirVale")?TEXT("Genesis_FirVale"):Map==2?TEXT("Genesis_Plains"):Map?TEXT("Genesis_Desert"):TEXT("Genesis");
+	Map=Level==TEXT("Desert")?1:(Level==TEXT("Plains")||Level==TEXT("FirVale")||Level==TEXT("Island"))?2:0; // 2: the flat landscape of Tools/build_plains.py, laid out by hand in the editor
+	Slot=Arg(TEXT("gxnew"))?TEXT("Genesis_Test"):Level==TEXT("ElectricDreams_Env")?TEXT("Genesis_Dreams"):Level==TEXT("FirVale")||Level==TEXT("Island")?TEXT("Genesis_FirVale"):Map==2?TEXT("Genesis_Plains"):Map?TEXT("Genesis_Desert"):TEXT("Genesis");
 	// The game opens on the title screen; choosing there reloads the map with ?gxplay (and ?gxfresh for a new game).
 	const FURL& URL=C->GetWorld()->URL;
 	if (!URL.HasOption(TEXT("gxplay")) && !Factory && !TestWeather && !Arg(TEXT("gxtest")) && !Arg(TEXT("gxnew")) && !Arg(TEXT("gxkit")) && !Arg(TEXT("gxskip"))) Title=1;
@@ -299,7 +315,9 @@ void UGenesisSession::RefreshTrail()
  FCollisionQueryParams Q;
  Q.AddIgnoredActor(C); SkipUnits(Q);
  Q.bTraceComplex=true;
- const FName Types[]={"Stone","Branch","Leaf","Stone"};
+ // What lies about: the first row where the wood grows, then the shore, dry land, and the bare high ground and snow.
+ const FName Types[][4]={{"Stone","Branch","Leaf","Stone"},{"Branch","Stone","Branch","Stone"},{"Stone","Stone","Branch","Stone"},{"Stone","Stone","Stone","Stone"}};
+ const int32 G=GroundAt(Here),Row=G==4?1:G==5?2:G>=6?3:0;
  constexpr int Cell=320;
  const int CX=FMath::FloorToInt(Here.X/Cell),CY=FMath::FloorToInt(Here.Y/Cell);
  for(int X=CX-5;X<=CX+5;++X)for(int Y=CY-5;Y<=CY+5;++Y)
@@ -312,9 +330,9 @@ void UGenesisSession::RefreshTrail()
   if(FVector::DistSquared2D(Point,C->Camp)<4400*4400)continue;
   FHitResult Hit;
   if(C->GetWorld()->LineTraceSingleByChannel(Hit,Point+FVector(0,0,350),Point-FVector(0,0,850),ECC_WorldStatic,Q)
-   &&!Hit.bStartPenetrating&&Hit.ImpactNormal.Z>.72)
+   &&!Hit.bStartPenetrating&&Hit.ImpactNormal.Z>.72&&!InWater(Hit.ImpactPoint))
   {
-   const FName Kind=Types[R.RandRange(0,3)];
+   const FName Kind=Types[Row][R.RandRange(0,3)];
    AddPickup(Kind,Hit.ImpactPoint,1,Key,R.FRandRange(0,360));
   }
  }

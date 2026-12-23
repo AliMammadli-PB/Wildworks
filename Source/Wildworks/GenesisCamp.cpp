@@ -435,9 +435,9 @@ void UGenesisSession::FindBeds()
 		Put(NAME_None,"Wood",P,Size,26,Firs[I%3]);
 	}
 	int32 Trees=0;
-	const auto* Brook=AWWStream::Of(C);
 	for(const auto& T:Stands)
 	{
+		const auto* Brook=AWWStream::Of(C,T.At.GetLocation());
 		if(Brook&&Brook->By(T.At.GetLocation(),170))continue; // none in the stream; the rest stand where every save knows them
 		if(T.Item.IsNone()){Spawn(T.Look,T.At.GetLocation(),T.At.Rotator().Yaw)->SetActorScale3D(T.At.GetScale3D());continue;}
 		const bool Tree=T.Item=="Wood"; Trees+=Tree;
@@ -605,7 +605,7 @@ void UGenesisSession::CampTest()
 	Expect(Deposits.IsEmpty()||Slot!=TEXT("Genesis_FirVale")||Wells>=8,TEXT("a well has somewhere to stand"));
 
 	// The stream: wet in the middle, dry on the bank, and a place for a pump along it.
-	if(const auto* Brook=AWWStream::Of(C))
+	if(const auto* Brook=AWWStream::Of(C,Origin))
 	{
 		int32 Wetter=0,Drier=0,Pumps=0,Rows=0;
 		for(int32 I=20;I<Brook->Path.Num()-20;I+=20,Rows++)

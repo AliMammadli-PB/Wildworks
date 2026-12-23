@@ -14,7 +14,9 @@
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Misc/FileHelper.h"
 #include "Sound/SoundWave.h"
+#include "WWResourceNode.h"
 #include "WWSound.h"
+#include "WWStream.h"
 
 // ---------------------------------------------------------------- what grows where
 namespace
@@ -122,6 +124,30 @@ double AWWIsland::Surface(FVector P) const
 {
 	if (const int32 Lake = Read(3, P); Lake > 0 && Lakes.IsValidIndex(Lake - 1)) return Lakes[Lake - 1].Z;
 	return P.Z < SeaLevel + 90 ? SeaLevel + Wave(P) : Nowhere;
+}
+
+double AWWIsland::Over(const UObject* World, FVector P)
+{
+	double Level = Nowhere;
+	if (const auto* Brook = AWWStream::Of(World, P)) if (const float Deep = Brook->Depth(P); Deep > 0.f) Level = P.Z + Deep;
+	if (const auto* Isle = Of(World)) if (const double Still = Isle->Surface(P); Still > P.Z) Level = FMath::Max(Level, Still);
+	return Level;
+}
+
+void AWWIsland::Splash(AActor* Whose, FVector At, int32 Drops, float Size)
+{
+	WWPuff(Whose, At, FLinearColor(.78f, .85f, .88f, .16f), Size, Drops);                // the sheet that is thrown up
+	WWPuff(Whose, At, FLinearColor(.92f, .96f, 1.f, .5f), Size * .16f, Drops * 2, 1.f); // and the drops out of it
+}
+
+bool AWWIsland::ByLake(FVector P, double Room) const
+{
+	for (int32 I = 0; I < 9; I++)
+	{
+		const FVector Q = P + (I ? FRotator(0, 45. * I, 0).Vector() * Room : FVector::ZeroVector);
+		if (const int32 Lake = Read(3, Q); Lake > 0 && Lakes.IsValidIndex(Lake - 1) && P.Z - Lakes[Lake - 1].Z < 150. && P.Z > Lakes[Lake - 1].Z - 60.) return true;
+	}
+	return false;
 }
 
 bool AWWIsland::Ground(double X, double Y, double& Z) const

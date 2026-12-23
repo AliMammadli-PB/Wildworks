@@ -1,6 +1,7 @@
 #include "GenesisSession.h"
 #include "UnrealClient.h"
 #include "WWCharacter.h"
+#include "WWIsland.h"
 #include "WWSettings.h"
 #include "WWResourceNode.h"
 #include "Engine/StaticMeshActor.h"
@@ -323,6 +324,7 @@ void UGenesisSession::Option(int32 N)
 	{
 		// No machine in front: the number keys are the tool belt. 1 bare hands, 2 crafted axe, 3 crafted pick.
 		static const FName Belt[]={NAME_None,"Axe","Pick"};
+		if(C->bSwim)return;
 		if(N>=0&&N<UE_ARRAY_COUNT(Belt)&&(N==0||C->Inventory->CountOf(Belt[N])>0)&&S->Held!=Belt[N]){S->Held=Belt[N];Equip=.32f;}
 		return;
 	}
@@ -354,6 +356,7 @@ void UGenesisSession::Command(int32 Key)
 	if (Title && !C->bMenu && Key!=20) { TitleKey(Key); return; }
 	if (Intro>0) { if(Key==15||Key==9||Key==20)Intro=.001f;return; }
 	if(Sleep>0)return;
+	if(C->bSwim&&!IsModal()&&(Key==17||Key==19||Key==24||(Key==20&&!Title))){Feedback(GXT("Üzərkən əllərin boş deyil","Your hands are busy swimming","Yüzerken ellerin dolu"));return;}
 	if(bLedger&&Key!=20&&Key!=14&&Key!=13){bLedger=false;C->Sound(C->UiBack,.35f);if(Key!=16&&Key!=17)return;}
 	if(bAsk&&Key!=20&&Key!=14){bAsk=false;if(Key==1||Key==10||Key==15)return;}
 	if(Planning())
@@ -552,10 +555,11 @@ void UGenesisSession::Tick(float Dt)
 		if((PlaceWait>1.5f&&(!Streaming||Streaming->IsAllStreamingCompleted()))||PlaceWait>60){ M->GravityScale=1; Populate(); }
 	}
 	if(bPlaced&&!Ground&&(SolidWait+=Dt)>2){ SolidWait=0; MakeSolid(); RefreshTrail(); Pickup=-1; } // more of the map streams in as the player walks
-	// Fir Vale is played on a square around ValeX, ValeY.
+	// Fir Vale alone is played on a square around ValeX, ValeY. Round the island there is the sea.
 	if(Slot==TEXT("Genesis_FirVale"))
 	{
-		const FVector P=C->GetActorLocation(), In(FMath::Clamp(P.X,ValeX-ValeHalf,ValeX+ValeHalf),FMath::Clamp(P.Y,ValeY-ValeHalf,ValeY+ValeHalf),P.Z);
+		const bool Isle=AWWIsland::Of(C)!=nullptr;
+		const FVector P=C->GetActorLocation(), In=Isle?FVector(FMath::Clamp(P.X,-200500.,200500.),FMath::Clamp(P.Y,-200500.,200500.),P.Z):FVector(FMath::Clamp(P.X,ValeX-ValeHalf,ValeX+ValeHalf),FMath::Clamp(P.Y,ValeY-ValeHalf,ValeY+ValeHalf),P.Z);
 		if(!In.Equals(P,.5))C->SetActorLocation(In);
 	}
 	else if(const FVector P=C->GetActorLocation(); Ground&&P.Size2D()>(Map==2?96000:23800))

@@ -122,7 +122,7 @@ public:
 	float Pull=0, Queued=0;
 	bool bStruck=false, bSwished=false;
 	FName Swung;
-	struct FGXDeposit{FName Item;FVector Pos;float Radius;float Rich=1;}; // Rich: how many times faster a miner fills on it
+	struct FGXDeposit{FName Item;FVector Pos;float Radius;float Rich=1;FName Key;}; // Rich: how many times faster a miner fills on it. Key: one of the island's, by which the save knows it was seen
 	TArray<FGXDeposit> Deposits;
 	const FGXDeposit* DepositAt(FVector P) const {return Deposits.FindByPredicate([&](const FGXDeposit& D){return FVector::Dist2D(D.Pos,P)<=D.Radius;});}
 	void Claim(const FHitResult& H);
@@ -221,6 +221,18 @@ public:
 	TArray<FVector> ClayAt; // where clay lies by the water, for the compass
 	const FVector* NearClay() const; // the nearest of them that still has some
 	void FindClay();
+	// GenesisIsland.cpp: the land round the vale
+	void FindIsland();
+	void Ruins();
+	void IsleTick();
+	void IsleTest();
+	void IsleShare(FVector P,float (&Share)[4]) const;
+	int32 GroundAt(FVector P) const; // the number SideName knows its ground by; -1 in the vale and at sea
+	void Sprout(UInstancedStaticMeshComponent* T); // a handful of plants has been set out: what they are to the game
+	FString PlaceName(FName K) const;
+	FString DepositName(FName K) const;
+	float Winds[4]={0,0,0,0}; // the shares WeatherTick goes by, eased from one ground to the next
+	int32 GroundWas=-1; float GroundFor=0;
 	void DropPlan();
 	void PlanTest();
 	bool bAsk=false; // the observatory waits for an answer: who leads
@@ -284,7 +296,7 @@ public:
 	int32 ScaleIndex=2;
 	void Begin(AWWCharacter* Owner);
 	void Tick(float Dt);
-	void Save();
+	void Save(bool Wait=false); // the file is written aside; Wait: be back only when it lies on the disk
 	void Command(int32 Key);
 	void Option(int32 N);
 	void Click(float X,float Y,float W);

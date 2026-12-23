@@ -15,7 +15,7 @@
 #include "Engine/StaticMesh.h"
 #include "WWSettings.h"
 #include "WWSound.h"
-#include "WWStream.h"
+#include "WWIsland.h"
 #include "WWVersion.h"
 #include "WWStation.h"
 #include "Animation/AnimSingleNodeInstance.h"
@@ -289,7 +289,7 @@ bool AWWCharacter::SurfaceSound(const FHitResult& Floor,float Volume,int32 Gait)
 		FCollisionQueryParams Ask(NAME_None,false,this);
 		Ask.bReturnPhysicalMaterial=true;
 		if(GetWorld()->LineTraceSingleByChannel(Under,Floor.ImpactPoint+FVector(0,0,40),Floor.ImpactPoint-FVector(0,0,40),ECC_Visibility,Ask)&&Under.PhysMaterial.IsValid())Soil=Under.PhysMaterial->GetFName();
-		if(Under.ImpactPoint.Z<-95&&(Soil=="PM_Grass"||Soil=="PM_Dirt"))Soil="PM_Mud"; // the hollows, half way into the mud the ground shows there (`low` in plains_ground.py)
+		if(Under.ImpactPoint.Z<-95&&(!AWWIsland::Of(this)||AWWIsland::InVale(Under.ImpactPoint))&&(Soil=="PM_Grass"||Soil=="PM_Dirt"))Soil="PM_Mud"; // the hollows, half way into the mud the ground shows there (`low` in plains_ground.py)
 	}
 	// A map marks its mud with target points tagged Mud, as wide as their scale in metres (a landscape painted by noise
 	// cannot say it of one hollow).
@@ -305,9 +305,10 @@ bool AWWCharacter::SurfaceSound(const FHitResult& Floor,float Volume,int32 Gait)
 	UE_LOG(LogTemp,VeryVerbose,TEXT("GENESIS step on %s (%s), recordings %d"),Ground,Gaits[FMath::Clamp(Gait,0,2)],Steps.Contains(*FString::Printf(TEXT("%s_%s"),Ground,Gaits[FMath::Clamp(Gait,0,2)]))?1:0);
 	if(const auto* Set=Steps.Find(*FString::Printf(TEXT("%s_%s"),Ground,Gaits[FMath::Clamp(Gait,0,2)]));Set&&Set->List.Num())Foot(Set->List,Floor.ImpactPoint,Volume*(Water?FMath::GetMappedRangeValueClamped(FVector2f(4,45),FVector2f(.8f,1.25f),Wade):1.f),Water?FMath::GetMappedRangeValueClamped(FVector2f(4,45),FVector2f(1.12f,.82f),Wade):1.f); // deep water answers louder and lower
 	else Foot(Water?WaterSteps:Stone?StoneSteps:Gait==2?LandSounds:bSand?SandSteps:Gait?RunSounds:StepSounds,Floor.ImpactPoint,Volume);
-	if(const auto* Brook=Water?AWWStream::Of(this):nullptr)
+	if(const double Level=Water?AWWIsland::Over(this,Floor.ImpactPoint):AWWIsland::Nowhere;Level>AWWIsland::Nowhere)
 	{
-		Brook->Splash(this,Floor.ImpactPoint+GetVelocity().GetSafeNormal2D()*18,Gait==2?10:Gait?6:3,Gait==2?1.6f:Gait?1.f:.6f);
+		FVector At=Floor.ImpactPoint+GetVelocity().GetSafeNormal2D()*18;At.Z=Level+4;
+		AWWIsland::Splash(this,At,Gait==2?10:Gait?6:3,Gait==2?1.6f:Gait?1.f:.6f);
 		if(Wade>16)if(const auto* Under=Steps.Find("gravel_walk"))Foot(Under->List,Floor.ImpactPoint,Volume*.22f,.7f); // the stones shift under it, dull through the water
 	}
 	return Hard;
@@ -422,12 +423,7 @@ void AWWCharacter::Tick(float Dt)
 		GetCharacterMovement()->GroundFriction = 9.f;
 		GetCharacterMovement()->BrakingDecelerationWalking = 2400.f;
 	}
-	// Water holds the legs: knee deep, a run is a slow walk.
-	if (const auto* Brook = AWWStream::Of(this))
-	{
-		const FVector Feet = GetActorLocation() - FVector(0, 0, GetCapsuleComponent()->GetScaledCapsuleHalfHeight());
-		if (const float Now = Brook->Depth(Feet); FMath::Abs(Now - Wade) > 3.f || (Now <= 0.f) != (Wade <= 0.f)) { Wade = Now; ApplySpeed(); }
-	}
+	Swim(Dt);
 	Crouch = FMath::FInterpTo(Crouch, Slide > 0.f ? 62.f : bDuck ? 46.f : 0.f, Dt, 11.f);
 	const bool bWalking = M->IsMovingOnGround() && Speed > 40.f && Slide <= 0.f;
 	// Pushing through plants: a rustle about every metre, louder the faster the body goes. Looked up five times a second.
@@ -556,6 +552,70 @@ void AWWCharacter::Tick(float Dt)
 		&& SupportedSite(GetWorld(), Spot.ImpactPoint, GhostYaw, Ghost->GetStaticMesh(), Ghost->GetComponentScale().X);
 	Ghost->SetVisibility(bCanPlace);
 	if (bCanPlace) Ghost->SetWorldLocationAndRotation(Spot.ImpactPoint, FRotator(0, GhostYaw, 0));
+}
+
+void AWWCharacter::Swim(float Dt)
+{
+	UCharacterMovementComponent* M = GetCharacterMovement();
+	const float Half = GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
+	const FVector Feet = GetActorLocation() - FVector(0, 0, Half);
+	const double Level = AWWIsland::Over(this, Feet);
+	const float Deep = float(FMath::Max(0., Level - Feet.Z));
+	Dive = Level > AWWIsland::Nowhere ? float(FMath::Max(0., Level - Camera->GetComponentLocation().Z)) : 0.f;
+	// Water holds the legs: knee deep, a run is a slow walk.
+	if (const float Now = bSwim ? 0.f : Deep; FMath::Abs(Now - Wade) > 3.f || (Now <= 0.f) != (Wade <= 0.f)) { Wade = Now; ApplySpeed(); }
+	if (M->IsMovingOnGround() && Deep < 120.f) Stood = GetActorLocation();
+	const auto* Waves = Steps.Find("water_walk");
+	if (!bSwim)
+	{
+		if (Deep < 142.f || M->MovementMode == MOVE_None || (Genesis && (Genesis->Frozen() || !Genesis->bPlaced))) return;
+		if (Stood.IsZero()) Stood = Camp;
+		if (const float Fall = -GetVelocity().Z; Fall > 250.f) // in with a splash, and not far under
+		{
+			AWWIsland::Splash(this, FVector(Feet.X, Feet.Y, Level + 4.), 18, 2.4f);
+			if (const auto* Plunge = Steps.Find("water_jump")) Foot(Plunge->List, FVector(Feet.X, Feet.Y, Level), 1.3f, .8f);
+		}
+		bSwim = true; bWorn = false; Afloat = Stroke = 0.f; Hops = 0; bDuck = false;
+		if (Slide > 0.f) { Slide = 0.f; M->GroundFriction = 9.f; M->BrakingDecelerationWalking = 2400.f; }
+		if (Genesis) { HeldDry = Genesis->S->Held; Genesis->S->Held = NAME_None; } // both hands are needed
+		M->SetMovementMode(MOVE_Flying);
+		M->MaxAcceleration = 520.f;
+		M->BrakingDecelerationFlying = 170.f;
+		M->Velocity *= FVector(.5, .5, .2);
+	}
+	FHitResult Floor;
+	FCollisionQueryParams Ask(NAME_None, false, this);
+	const bool bFloor = GetWorld()->LineTraceSingleByChannel(Floor, GetActorLocation(), GetActorLocation() - FVector(0, 0, Half + 60), ECC_Pawn, Ask);
+	if (Level <= AWWIsland::Nowhere || M->MovementMode != MOVE_Flying || (bFloor && Level - Floor.ImpactPoint.Z < 126.))
+	{
+		bSwim = bWorn = false; Dive = 0.f;
+		M->MaxAcceleration = 2600.f;
+		M->Velocity.Z = FMath::Min(0., M->Velocity.Z);
+		if (M->MovementMode == MOVE_Flying) M->SetMovementMode(MOVE_Falling);
+		if (Genesis) { if (Genesis->S->Held.IsNone()) Genesis->S->Held = HeldDry; }
+		ApplySpeed();
+		return;
+	}
+	// The eyes a hand over the water, up and down with the waves.
+	M->Velocity.Z = FMath::Clamp((Level - 138. - Feet.Z) * 4., -160., 260.);
+	if (!bWorn && FVector::Dist2D(Stood, Feet) > 6000.)
+	{
+		bWorn = true;
+		if (Genesis) Genesis->Danger("Water", false);
+	}
+	M->MaxFlySpeed = bWorn ? 330.f : bSprint ? 235.f : 165.f;
+	if (bWorn)
+	{
+		AddMovementInput((Stood - GetActorLocation()).GetSafeNormal2D(), 1.f);
+		if ((Afloat += Dt) > 45.f) TeleportTo(Stood + FVector(0, 0, 10), GetActorRotation()); // something stands in the way
+	}
+	if ((Stroke += GetVelocity().Size2D() * Dt) > 125.f)
+	{
+		Stroke = 0.f;
+		const FVector At = FVector(Feet.X, Feet.Y, Level) + GetActorForwardVector() * 45.;
+		if (Waves) Foot(Waves->List, At, .55f, .8f);
+		AWWIsland::Splash(this, At + GetActorRightVector() * (bLeftFoot ? -38. : 38.), 3, .8f);
+	}
 }
 
 void AWWCharacter::SetupPlayerInputComponent(UInputComponent* Input)
@@ -695,7 +755,7 @@ void AWWCharacter::StartSlide()
 
 void AWWCharacter::Move(const FInputActionValue& V)
 {
-	if (Slide > 0.f) return; // a slide goes where it was started
+	if (Slide > 0.f || bWorn) return; // a slide goes where it was started, and a worn swimmer where the water goes
 	if (Genesis && Genesis->Frozen()) return;
 	if (bMenu || bPack || (bBuild && BuildPick < 0)) return;
 	const FVector2D A = V.Get<FVector2D>();
@@ -998,6 +1058,6 @@ void AWWCharacter::FieldKey(int32 Value)
 
 void AWWCharacter::EndPlay(const EEndPlayReason::Type Reason)
 {
-	if (Genesis) Genesis->Save();
+	if (Genesis) Genesis->Save(true);
 	Super::EndPlay(Reason);
 }

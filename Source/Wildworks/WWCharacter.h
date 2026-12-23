@@ -128,6 +128,14 @@ private:
 	void ApplySpeed();
 	bool SurfaceSound(const FHitResult& Floor,float Volume,int32 Gait=0);
 	float Wade=0; // how deep the feet stand in water, cm
+	/** Deeper than the chest the ground lets go and the player swims. Some sixty metres from the last footing the strength is gone and the
+	 *  current carries them back to it. Water never kills. */
+	void Swim(float Dt);
+	bool bSwim=false, bWorn=false;
+	float Dive=0;                        // how far the eye is under the water, cm
+	FVector Stood=FVector::ZeroVector;   // the last place the feet stood on ground
+	float Stroke=0, Afloat=0;            // cm since the last stroke was heard, seconds since the strength went
+	FName HeldDry;                       // what the hand held on land
 	bool bLeftFoot=false; // the foot that landed last
 	int32 Greenery();
 	void JumpKey(bool bDown);

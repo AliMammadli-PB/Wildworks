@@ -18,17 +18,36 @@ AWWStream::AWWStream()
 	RootComponent->SetMobility(EComponentMobility::Static);
 }
 
-AWWStream* AWWStream::Of(const UObject* World)
+const TArray<TWeakObjectPtr<AWWStream>>& AWWStream::All(const UObject* World)
 {
-	static TWeakObjectPtr<AWWStream> Last;
+	static TArray<TWeakObjectPtr<AWWStream>> List;
+	static TWeakObjectPtr<UWorld> Asked; // a map in play is searched once
 	UWorld* W = World ? World->GetWorld() : nullptr;
-	if (!W) return nullptr;
-	if (Last.IsValid() && Last->GetWorld() == W) return Last.Get();
-	static TWeakObjectPtr<UWorld> Asked; // a map without one is not searched again
-	if (Asked == W) return nullptr;
-	for (TActorIterator<AWWStream> A(W); A; ++A) { Last = *A; return *A; }
-	if (W->HasBegunPlay()) Asked = W;
-	return nullptr;
+	if (!W || Asked != W)
+	{
+		List.Reset();
+		Asked = W && W->HasBegunPlay() ? W : nullptr;
+		if (W) for (TActorIterator<AWWStream> A(W); A; ++A) if (A->Path.Num()) List.Add(*A);
+	}
+	return List;
+}
+
+AWWStream* AWWStream::Of(const UObject* World, FVector P)
+{
+	const auto& List = All(World);
+	AWWStream* Best = nullptr;
+	double Least = TNumericLimits<double>::Max(), Across;
+	for (const auto& Weak : List)
+	{
+		auto* S = Weak.Get();
+		if (!S) continue;
+		if (List.Num() == 1) return S;
+		if (!S->Reach.bIsValid) for (const FVector4& Q : S->Path) S->Reach += FVector2D(Q.X, Q.Y);
+		if (S->Reach.ComputeSquaredDistanceToPoint(FVector2D(P)) >= Least) continue;
+		S->Near(P, Across);
+		if (Across * Across < Least) { Least = Across * Across; Best = S; }
+	}
+	return Best;
 }
 
 int32 AWWStream::Near(FVector P, double& Across) const
@@ -54,7 +73,7 @@ float AWWStream::Depth(FVector P) const
 	const int32 I = Near(P, Across);
 	if (I < 0 || Across > Path[I].W + 25.) return 0.f;
 	const double Under = Path[I].Z - P.Z;
-	return Under > 0. && Under < 160. ? float(Under) : 0.f;
+	return Under > 0. && Under < 130. + (Flow.IsValidIndex(I) ? Flow[I].X : 30.) ? float(Under) : 0.f; // further down is another place: the foot of a fall
 }
 
 bool AWWStream::By(FVector P, double Room) const

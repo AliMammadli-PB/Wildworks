@@ -40,6 +40,8 @@ public:
 	/** What can be mined, where, and in W how wide it lies. */
 	UPROPERTY(EditAnywhere, Category = Island) TArray<FName> BedItem;
 	UPROPERTY(EditAnywhere, Category = Island) TArray<FVector4> BedAt;
+	/** How many times faster a machine fills there. */
+	UPROPERTY(EditAnywhere, Category = Island) TArray<float> BedRich;
 	/** What stands on it: the wreck, the ruins, the peak. */
 	UPROPERTY(EditAnywhere, Category = Island) TArray<FName> PlaceKind;
 	UPROPERTY(EditAnywhere, Category = Island) TArray<FVector> PlaceAt;
@@ -57,6 +59,14 @@ public:
 	double Surface(FVector P) const;
 	/** How far under it a point is, cm; 0 when it is dry. */
 	float Depth(FVector P) const { return float(FMath::Max(0., Surface(P) - P.Z)); }
+	/** The level of whatever water stands or runs over a point, streams too; Nowhere when it is dry. */
+	static double Over(const UObject* World, FVector P);
+	/** Water thrown up at a place on it. */
+	static void Splash(AActor* Whose, FVector At, int32 Drops, float Size);
+	/** Is it still water, or closer than Room to its shore, and no more than a step under this place? */
+	bool ByLake(FVector P, double Room) const;
+	/** Fir Vale's own square, whose ground, wood and rules are as they were before the island. */
+	static bool InVale(FVector P) { return FMath::Max(FMath::Abs(P.X - 6000.), FMath::Abs(P.Y - 12000.)) < 26000.; }
 	/** The land's own height, without anything on it. */
 	bool Ground(double X, double Y, double& Z) const;
 	/** How high the sea stands over its level at a place just now, cm (the same sum as in the sea's material). */

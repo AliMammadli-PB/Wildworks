@@ -3,6 +3,7 @@
 #include "UObject/UObjectIterator.h"
 #include "WWCharacter.h"
 #include "WWResourceNode.h"
+#include "WWIsland.h"
 #include "WWStream.h"
 #include "EngineUtils.h"
 #include "Engine/StaticMeshActor.h"
@@ -338,7 +339,8 @@ void UGenesisSession::LookAt()
 		Placement.Y=FMath::GridSnap(Aim.Y,50.);
 		Placement.Z=Floor?T->Pos.Z:Land(Placement).Z;
 		if(Floor) Support=T->Id;
-		if(const auto* Brook=AWWStream::Of(C);Brook&&!Floor&&Flat&&Brook->By(Placement,30))Valid=false; // nothing is set down in running water; a deck goes over it
+		if(const auto* Brook=AWWStream::Of(C,Placement);Brook&&!Floor&&Flat&&Brook->By(Placement,30))Valid=false; // nothing is set down in running water; a deck goes over it
+		if(const auto* Isle=AWWIsland::Of(C);Isle&&!Floor&&Flat&&Isle->Depth(Placement)>25)Valid=false; // nor in a lake or the sea
 		if(K=="Pump")Valid=Flat&&(Ground?Placement.Z<-120:Wetland(Placement)&&Level(Placement,Yaw,K,26));
 		else if (Flat) Valid&=Level(Placement,Yaw,K,K=="OilRig"?20:13);
 		if (K=="Miner"||K=="OilRig"||K=="Pump"||K=="Forester") Valid&=Flat; // these reach into the ground: a deck is in the way
@@ -525,12 +527,14 @@ bool UGenesisSession::Level(FVector P,float Heading,FName K,float Slack) const
 bool UGenesisSession::Wetland(FVector P) const
 {
 	if(Mud.IsEmpty()||Mud.ContainsByPredicate([&](const FVector4& M){return FVector::Dist2D(FVector(M),P)<=M.W;}))return true;
-	const auto* Brook=AWWStream::Of(C);
-	return Brook&&Brook->By(P,480);
+	const auto* Brook=AWWStream::Of(C,P);
+	const auto* Isle=AWWIsland::Of(C);
+	return (Brook&&Brook->By(P,480))||(Isle&&!AWWIsland::InVale(P)&&(Isle->Biome(P)==EWWBiome::Fen||Isle->ByLake(P,600)));
 }
 bool UGenesisSession::InWater(const FVector& Feet) const
 {
- if(const auto* Brook=AWWStream::Of(C);Brook&&Brook->Depth(Feet)>2)return true;
+ if(const auto* Brook=AWWStream::Of(C,Feet);Brook&&Brook->Depth(Feet)>2)return true;
+ if(const auto* Isle=AWWIsland::Of(C);Isle&&Isle->Depth(Feet)>2)return true;
  for(auto Weak:WaterPlanes)
  {
   auto* Plane=Weak.Get();
@@ -558,6 +562,7 @@ void UGenesisSession::MakeSolid()
 	{
 		if (T->GetWorld()!=C->GetWorld() || SolidDone.Contains(*T)) continue;
 		SolidDone.Add(*T);
+		if (T->GetOwner()&&T->GetOwner()->IsA<AWWIsland>()) continue; // it makes its own as they should be
 		// Wind sway must not throw away the cached shadow maps: left alone, every swaying plant redraws its shadow pages
 		// every frame and the shadows never settle.
 		if(T->ShadowCacheInvalidationBehavior!=EShadowCacheInvalidationBehavior::Rigid){T->ShadowCacheInvalidationBehavior=EShadowCacheInvalidationBehavior::Rigid;T->MarkRenderStateDirty();}

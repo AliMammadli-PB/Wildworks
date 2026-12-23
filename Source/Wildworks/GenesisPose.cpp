@@ -9,6 +9,7 @@
 #include "Components/AudioComponent.h"
 #include "WWSettings.h"
 #include "WWSound.h"
+#include "WWIsland.h"
 #include "WWStream.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/ExponentialHeightFogComponent.h"
@@ -426,14 +427,21 @@ void UGenesisSession::WeatherTick(float Dt)
 			(U.Pos-C->GetActorLocation()).GetAbs().X<150 && FMath::Abs(U.Pos.Y-C->GetActorLocation().Y)<150){Covered=true;break;}
 	// Each side of the valley has its own air: these are how much more or less of a thing there is where the player stands.
 	float Share[4];const float Out=SideShare(C->GetActorLocation(),Share);
-	auto Here=[&](float Heath,float Old,float Fen,float Meadow){return FMath::Lerp(1.f,Share[0]*Heath+Share[1]*Old+Share[2]*Fen+Share[3]*Meadow,Out);};
+	const int32 GroundNow=GroundAt(C->GetActorLocation()); // the island's, else -1
+	const bool First=Winds[0]+Winds[1]+Winds[2]+Winds[3]<=0;
+	for(int32 I=0;I<4;I++)Winds[I]=First?Share[I]:FMath::FInterpTo(Winds[I],Share[I],Dt,.5f);
+	auto Here=[&](float Heath,float Old,float Fen,float Meadow){return FMath::Lerp(1.f,Winds[0]*Heath+Winds[1]*Old+Winds[2]*Fen+Winds[3]*Meadow,Out);};
 	if(!Title&&Intro<=0)
 	{
-		for(int32 I=0;I<4;I++)if(Out>.9f&&Share[I]>.75f&&I!=SideAt){SideAt=I;if(!(S->Sides&(1<<I))){S->Sides|=1<<I;SideShow=6;C->Sound(C->UiSelect,.35f);}}
+		// Come to a new ground: its name is shown the first time, once the player has been on it for a moment.
+		int32 On=GroundNow;
+		if(On<0)for(int32 I=0;I<4;I++)if(Out>.9f&&Share[I]>.75f&&(!AWWIsland::Of(C)||AWWIsland::InVale(C->GetActorLocation())))On=I;
+		GroundFor=On==GroundWas?GroundFor+Dt:0;GroundWas=On;
+		if(On>=0&&On!=SideAt&&GroundFor>1.5f){SideAt=On;if(!(S->Sides&(1<<On))){S->Sides|=1<<On;SideShow=6;C->Sound(C->UiSelect,.35f);}}
 		SideShow-=Dt;
 	}
-	Wet=FMath::FInterpTo(Wet,Map!=1&&(Phase==2||Intro>0)?1.f:0.f,Dt,.8f); // it does not rain in the desert
-	if(auto* Brook=AWWStream::Of(C))Brook->Rain(Wet);
+	Wet=FMath::FInterpTo(Wet,Map!=1&&GroundNow!=5&&GroundNow!=7&&(Phase==2||Intro>0)?1.f:0.f,Dt,.8f); // it does not rain in the desert
+	for(const auto& Brook:AWWStream::All(C))if(Brook.IsValid())Brook->Rain(Wet);
 	if(const int32 Now=Covered?1:0;Indoors!=Now){Indoors=Now;WWRoom(C,Covered);} // under a roof every sound has walls round it
 	Gust=(Phase==4?2.4f:1.f)*(.75f+.23f*FMath::Sin(.68f*S->Time));
 	const float Blow=Gust*Here(1.7f,.5f,.6f,1);

@@ -28,8 +28,10 @@ public:
 	UPROPERTY(EditAnywhere, Category = Stream) TArray<TObjectPtr<UStaticMesh>> Water;
 	UPROPERTY(EditAnywhere, Category = Stream) TArray<TObjectPtr<UStaticMesh>> Bed;
 
-	/** The one in this world, or none. */
-	static AWWStream* Of(const UObject* World);
+	/** The one that runs nearest to a place, or none. */
+	static AWWStream* Of(const UObject* World, FVector P);
+	/** Every one in this world. */
+	static const TArray<TWeakObjectPtr<AWWStream>>& All(const UObject* World);
 	/** The place on the path nearest to a point, and how far from the middle of the water that is. */
 	int32 Near(FVector P, double& Across) const;
 	/** How far under the water's surface a point is, in cm; 0 when it is dry. */
@@ -56,6 +58,7 @@ public:
 
 private:
 	void Lay();
+	FBox2D Reach = FBox2D(ForceInit); // round the whole of it, made when it is first asked for
 	UPROPERTY(Transient) TArray<TObjectPtr<UStaticMeshComponent>> Sheets;
 	UPROPERTY(Transient) TArray<TObjectPtr<UMaterialInstanceDynamic>> Skins;
 	/** A line of water is heard from all along it: at its nearest place, some way up and down from there, and at the nearest white water. */

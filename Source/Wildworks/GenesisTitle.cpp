@@ -18,8 +18,8 @@ namespace
 	// Level is a full package path. The card layout takes two. One map for now: the plain the owner lays out in the editor.
 	const FGXMap Maps[] = {
 		// Keep menu order in sync with the save slots and thumbnails. The forest and the plain stay in the project, off the menu.
-  { TEXT("/Game/Maps/FirVale"), TEXT("Genesis_FirVale"), TEXT("Küknar dərəsi"), TEXT("Fir Vale"), TEXT("Köknar Vadisi"),
-   TEXT("Açıq düşərgə, küknarlı yamaclar və üç yataq."), TEXT("An open camp, fir groves and three deposits."), TEXT("Açık kamp, köknar yamaçları ve üç maden yatağı.") },
+  { TEXT("/Game/Maps/Island"), TEXT("Genesis_FirVale"), TEXT("Ada"), TEXT("The island"), TEXT("Ada"),
+   TEXT("Küknar dərəsi, çaylar, bataqlıq, quru torpaq və qarlı dağ."), TEXT("Fir Vale, rivers, a fen, dry land and a snowy mountain."), TEXT("Köknar vadisi, nehirler, bataklık, kurak topraklar ve karlı dağ.") },
 	};
 	enum { Continue, NewGame, LoadGame, Settings, Quit };
 	// Layout, in 1080-high units. Shared by drawing and clicking.

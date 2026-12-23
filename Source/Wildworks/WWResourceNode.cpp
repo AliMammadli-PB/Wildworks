@@ -5,7 +5,7 @@
 #include "WWCharacter.h"
 #include "GenesisSession.h"
 #include "WWSound.h"
-#include "WWStream.h"
+#include "WWIsland.h"
 #include "Engine/StaticMesh.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Components/CapsuleComponent.h"
@@ -793,14 +793,15 @@ void AWWResourceNode::Thud()
 	Say(LeafSounds, Crown, 1.3f, .8f, true);
 	Say(BranchSounds, Crown, .9f, Deep, true);
 	Say(BranchSounds, Middle + Up * Half * .8f, .6f, Deep * 1.2f, true);
-	if (const auto* Brook = AWWStream::Of(this))
-		for (float Far : { -.5f, 0.f, .5f })
-			if (const FVector At = Middle + Up * Far * Half; Brook->Depth(FVector(At.X, At.Y, At.Z - Body->GetScaledCapsuleRadius() - 40.)) > 0.f)
-			{
-				Say(SplashSounds, At, 1.4f, .85f, true);
-				Brook->Splash(this, At, 14, 2.2f);
-				break;
-			}
+	for (float Far : { -.5f, 0.f, .5f })
+		{
+			const FVector At = Middle + Up * Far * Half;
+			const double Level = AWWIsland::Over(this, FVector(At.X, At.Y, At.Z - Body->GetScaledCapsuleRadius() - 40.));
+			if (Level <= AWWIsland::Nowhere) continue;
+			Say(SplashSounds, At, 1.4f, .85f, true);
+			AWWIsland::Splash(this, FVector(At.X, At.Y, Level + 4.), 14, 2.2f);
+			break;
+		}
 	for (float Far : { -.8f, -.5f, -.2f, .1f, .4f, .7f })
 	{
 		const FVector At = Middle + Up * Far * Half + FVector(0, 0, 30);

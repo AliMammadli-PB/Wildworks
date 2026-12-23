@@ -7,6 +7,7 @@
 #include "WWResourceNode.h"
 #include "WWSettings.h"
 #include "WWSound.h"
+#include "WWIsland.h"
 #include "WWStream.h"
 #include "Camera/CameraComponent.h"
 #include "Components/CapsuleComponent.h"
@@ -26,6 +27,8 @@
 static constexpr int32 GXBerries=48,GXBerryId=6000,GXClayId=4000;
 TArray<TObjectPtr<USoundBase>> WWLoadSounds(const TCHAR* Prefix, int32 Count);
 static const TCHAR* GXVale=TEXT("Genesis_FirVale");
+// The island has hundreds of handfuls of plants: only the ones that reach this far are asked for theirs. Their boxes tell, height aside.
+static bool Close(const UInstancedStaticMeshComponent* T,FVector P,double Reach) {return FBox2D(FVector2D(T->Bounds.GetBox().Min),FVector2D(T->Bounds.GetBox().Max)).ComputeSquaredDistanceToPoint(FVector2D(P))<=Reach*Reach;}
 
 // ---- the wood. Beyond the first 200 m the firs are foliage, which is cheap and cannot be felled. The ones near the player
 // are lent out as real trees and go back when the player has gone, unless the axe has touched them.
@@ -48,7 +51,7 @@ void UGenesisSession::Lend(FVector At,double Reach,int32 Most)
 	for (const auto& Weak:Woods)
 	{
 		auto* Wood=Weak.Get();
-		if (!Wood||!Wood->GetStaticMesh()) continue;
+		if (!Wood||!Wood->GetStaticMesh()||!Close(Wood,At,Reach)) continue;
 		for (int32 I:Wood->GetInstancesOverlappingSphere(At,Reach,true))
 		{
 			FTransform Was;
@@ -77,7 +80,7 @@ void UGenesisSession::ClearWood(FVector At,double Reach) // open ground: for a b
 	for (const auto* List:{&Woods,&Thicket}) for (const auto& Weak:*List)
 	{
 		auto* Wood=Weak.Get();
-		if (!Wood) continue;
+		if (!Wood||!Close(Wood,At,Reach)) continue;
 		for (int32 I:Wood->GetInstancesOverlappingSphere(At,Reach,true))
 		{
 			FTransform T;
@@ -106,7 +109,7 @@ int32 UGenesisSession::Grove(FVector P) const
 	{
 		if (Firs>=GroveFirs) break;
 		const auto* Wood=Weak.Get();
-		if (Wood) for (int32 I:Wood->GetInstancesOverlappingSphere(P,GroveReach,true))
+		if (Wood&&Close(Wood,P,GroveReach)) for (int32 I:Wood->GetInstancesOverlappingSphere(P,GroveReach,true))
 		{
 			FTransform T; // one lent out as a real tree is shrunk to nothing here, and was counted above
 			Firs+=Wood->GetInstanceTransform(I,T,true)&&T.GetScale3D().GetAbsMax()>=.005&&FVector::Dist2D(T.GetLocation(),P)<=GroveReach;
@@ -123,11 +126,13 @@ float UGenesisSession::SideShare(FVector P,float (&Share)[4]) const
 	const int32 I=int32(A)%4;
 	const float F=FMath::SmoothStep(.3f,.7f,float(A-FMath::FloorToDouble(A)));
 	for (int32 J=0;J<4;J++) Share[J]=(J==I?1-F:0)+(J==(I+1)%4?F:0);
+	if (AWWIsland::Of(C)&&!AWWIsland::InVale(P)) {IsleShare(P,Share);return 1;}
 	return Slot==GXVale?FMath::Clamp(float(FMath::Sqrt(X*X+Y*Y)-9000)/4000,0.f,1.f):0;
 }
 FString UGenesisSession::SideName(int32 I) const
 {
-	return I==0?GX("Daşlı çöl","Stony heath","Taşlı bozkır"):I==1?GX("Qoca meşə","Old wood","Yaşlı orman"):I==2?GX("Bataqlıq","The fen","Bataklık"):GX("Çəmən","The meadow","Çayır");
+	return I==0?GX("Daşlı çöl","Stony heath","Taşlı bozkır"):I==1?GX("Qoca meşə","Old wood","Yaşlı orman"):I==2?GX("Bataqlıq","The fen","Bataklık"):I==3?GX("Çəmən","The meadow","Çayır")
+		:I==4?GX("Sahil","The shore","Kıyı"):I==5?GX("Quru torpaq","Dry land","Kurak topraklar"):I==6?GX("Dağ","The mountain","Dağ"):GX("Qarlıq","The snow","Karlık");
 }
 // ---- what is painted on the land and yet stands in the way: a stem as thick as the young tree is tall, a stone its own size.
 // What does not come up to the hip is pushed through, with a rustle (AWWCharacter::Greenery).
@@ -173,7 +178,7 @@ void UGenesisSession::Stand(FVector Here)
 	for (const auto& Weak:Thicket)
 	{
 		const auto* Painted=Weak.Get();
-		if (!Painted||!Painted->GetStaticMesh()) continue;
+		if (!Painted||!Painted->GetStaticMesh()||!Close(Painted,Here,1500)) continue;
 		for (int32 I:Painted->GetInstancesOverlappingSphere(Here,1500,true)) if (FTransform T;Painted->GetInstanceTransform(I,T,true)) Set(Painted->GetStaticMesh(),T);
 	}
 	for (const auto& Weak:Young) if (const auto* A=Weak.Get();A&&FVector::DistSquared2D(A->GetActorLocation(),Here)<1500.*1500) Set(A->GetStaticMeshComponent()->GetStaticMesh(),A->GetActorTransform());
@@ -196,7 +201,7 @@ bool UGenesisSession::Prune(FVector Eye,FVector Way,double Far)
 		if (FVector::DistSquared(OnRay,OnStem)>18.*18||Off>=Best) return;
 		Best=Off;From=Painted;Which=I;One=A;Was=T;Look=M;
 	};
-	for (const auto& Weak:Thicket) if (auto* Painted=Weak.Get())
+	for (const auto& Weak:Thicket) if (auto* Painted=Weak.Get();Painted&&Close(Painted,Eye,Far+60))
 		for (int32 I:Painted->GetInstancesOverlappingSphere(Eye+Way*Far*.5,Far*.5+60,true)) if (FTransform T;Painted->GetInstanceTransform(I,T,true)) Try(Painted,T,Painted,I,nullptr);
 	for (const auto& Weak:Young) if (auto* A=Weak.Get();A&&FVector::DistSquared2D(A->GetActorLocation(),Eye)<FMath::Square(Far+100)) Try(A->GetStaticMeshComponent(),A->GetActorTransform(),nullptr,-1,A);
 	if (!Look) return false;
@@ -236,7 +241,7 @@ void UGenesisSession::FindClay()
 {
 	FRandomStream R(3301);
 	ClayAt.Reset();
-	const auto* Brook=AWWStream::Of(C);
+	const auto* Brook=AWWStream::Of(C,Origin);
 	TArray<FVector> Spots;
 	double Across=0;
 	if (Brook&&Brook->Path.Num()>60)
@@ -308,9 +313,9 @@ void UGenesisSession::FindWild()
 				if (FTransform T;Painted->GetInstanceTransform(I,T,true)&&T.GetLocation().Equals(P,2)) {T.SetScale3D(FVector(.001));Painted->UpdateInstanceTransform(I,T,true,true,true);}
 		for (const auto& Weak:Young) if (auto* A=Weak.Get();A&&A->GetActorLocation().Equals(P,2)) A->Destroy();
 	}
-	const auto* Brook=AWWStream::Of(C);
 	auto Free=[&](FVector P,double Room)
 	{
+		const auto* Brook=AWWStream::Of(C,P);
 		return !(Brook&&Brook->By(P,Room+400))&&!Deposits.ContainsByPredicate([&](const FGXDeposit& D){return FVector::Dist2D(D.Pos,P)<D.Radius+Room+600;})
 			&&!S->Outer.ContainsByPredicate([&](const FGXBed& B){return FVector::Dist2D(B.Pos,P)<B.Radius+Room+600;})
 			&&!S->Places.ContainsByPredicate([&](const FGXBed& B){return FVector::Dist2D(B.Pos,P)<B.Radius+Room+600;})
@@ -382,6 +387,7 @@ void UGenesisSession::FindWild()
 	Camps();
 	MakeWay();
 	FindClay();
+	FindIsland();
 	FRandomStream R(2087);
 	for (int32 I=0;I<Herd();I++) SpawnBeast(R,2500);
 	UE_LOG(LogTemp,Display,TEXT("GENESIS wild: %d kinds of far firs, %d rich beds, %d places, %d animals"),Woods.Num(),S->Outer.Num(),S->Places.Num(),Beasts.Num());
@@ -481,10 +487,13 @@ AWWAnimal* UGenesisSession::SpawnBeast(FRandomStream& R,double Away)
 {
 	for (int32 Try=0;Try<12;Try++)
 	{
-		const FVector P=Land(FVector(ValeX+R.FRandRange(-ValeHalf+400,ValeHalf-400),ValeY+R.FRandRange(-ValeHalf+400,ValeHalf-400),0));
+		const auto* Isle=AWWIsland::Of(C);
+		const FVector Round=C->GetActorLocation()+FRotator(0,R.FRandRange(0.f,360.f),0).Vector()*R.FRandRange(float(Away),24000.f);
+		const FVector P=Land(Isle?FVector(Round.X,Round.Y,0):FVector(ValeX+R.FRandRange(-ValeHalf+400,ValeHalf-400),ValeY+R.FRandRange(-ValeHalf+400,ValeHalf-400),0));
 		const float Heading=R.FRandRange(0.f,360.f);
 		const int32 Which=R.RandRange(0,5);
 		if (P.Z<-1000000||FVector::Dist2D(P,C->GetActorLocation())<Away||FVector::Dist2D(P,Origin)<2500||InWater(P)) continue;
+		if (const int32 G=GroundAt(P);G==4||G==5||(Isle&&G<0&&!AWWIsland::InVale(P))||(G==7&&Which>=3)) continue; // none on the sand, no deer on the snow
 		const FTransform At(FRotator(0,Heading,0),P);
 		auto* A=C->GetWorld()->SpawnActorDeferred<AWWAnimal>(AWWAnimal::StaticClass(),At,nullptr,nullptr,ESpawnActorCollisionHandlingMethod::AlwaysSpawn);
 		A->Kind=Which<3?EWWAnimal::Rabbit:Which<5?EWWAnimal::Doe:EWWAnimal::Stag;
@@ -569,6 +578,7 @@ void UGenesisSession::Danger(FName By,bool bSoon)
 {
 	if (By=="Stag") Feedback(bSoon?GX("Maral geri çəkilmir. Yaxın getsən, buynuzla vuracaq","The stag stands its ground. Come closer and it will gore you","Geyik geri çekilmiyor. Yaklaşırsan boynuzlar"):GX("Maral buynuzla vurdu. Yana qaç","The stag gored you. Step aside","Geyik boynuzladı. Yana kaç"));
 	else if (By=="Tree") Feedback(bSoon?GX("Ağac sənə tərəf düşəcək. Son zərbədən sonra yana çəkil","The tree will fall your way. Step aside after the last blow","Ağaç sana doğru düşecek. Son vuruştan sonra yana çekil"):GX("Ağac üstünə düşdü","The tree fell on you","Ağaç üstüne düştü"));
+	else if (By=="Water") Feedback(GX("Gücün tükəndi. Axın səni sahilə qaytarır","Your strength is gone. The current carries you back to the shore","Gücün tükendi. Akıntı seni kıyıya geri götürüyor"));
 	else if (By=="Fall") Feedback(GX("Hündürdən düşdün","You fell from too high","Yüksekten düştün"));
 	else return;
 	ToastTime=4.5f;
@@ -623,6 +633,7 @@ void UGenesisSession::WildTick(float Dt)
 	WildClock=0;
 	Berries();
 	if (Slot!=GXVale) return;
+	IsleTick();
 	const FVector Here=C->GetActorLocation();
 	Lend(Here,3500,8);
 	int32 Back=0;
@@ -646,6 +657,8 @@ void UGenesisSession::WildTick(float Dt)
 	{
 		// They come and go with the air, one at a time and out of sight.
 		BeastClock=0;
+		if (AWWIsland::Of(C)) for (int32 I=Beasts.Num()-1;I>=0;I--) if (Beasts[I].IsValid()&&!Beasts[I]->bDead&&FVector::Dist2D(Beasts[I]->GetActorLocation(),C->GetActorLocation())>32000) {Beasts[I]->Destroy();Beasts.RemoveAt(I);} // left behind
+		for (int32 More=Herd()-Beasts.Num();AWWIsland::Of(C)&&More>3;More-=2) SpawnBeast(Wilds,9000);
 		if (Beasts.Num()<Herd()) SpawnBeast(Wilds,9000);
 		else if (Beasts.Num()>Herd())
 			for (int32 I=0;I<Beasts.Num();I++) if (Beasts[I].IsValid()&&!Beasts[I]->bDead&&FVector::Dist2D(Beasts[I]->GetActorLocation(),C->GetActorLocation())>9000) {Beasts[I]->Destroy();Beasts.RemoveAt(I);break;}

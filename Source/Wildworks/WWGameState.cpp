@@ -94,11 +94,11 @@ void AWWGameState::Tick(float Dt)
 		{
 			static const float Asked = [] { float V = -99.f; FParse::Value(FCommandLine::Get(), TEXT("wwev="), V); return V; }(); // dev: -wwev=
 			// Fir Vale's dark soil and closed wood give back a third of the light its sand-coloured ground did: half a stop more.
-			const float Darkest = Asked > -99.f ? Asked : GetWorld()->GetMapName().EndsWith(TEXT("FirVale")) ? -1.7f : -1.2f;
+			const float Darkest = Asked > -99.f ? Asked : GetWorld()->GetMapName().EndsWith(TEXT("FirVale")) || GetWorld()->GetMapName().EndsWith(TEXT("Island")) ? -1.7f : -1.2f;
 			auto& View = Player->Camera->PostProcessSettings;
 			View.bOverride_AutoExposureMinBrightness = true;
 			View.AutoExposureMinBrightness = Darkest;
-			if (!bPlain && GetWorld()->GetMapName().EndsWith(TEXT("FirVale")))
+			if (!bPlain && (GetWorld()->GetMapName().EndsWith(TEXT("FirVale")) || GetWorld()->GetMapName().EndsWith(TEXT("Island"))))
 			{
 				// A photograph of a wood: greens a little greyer than the engine paints them, deep shadow under the crowns, and
 				// neither the sky's holes nor the black under a fern lose their drawing (local exposure).

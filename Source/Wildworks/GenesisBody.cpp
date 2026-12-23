@@ -193,6 +193,7 @@ void UGenesisSession::BodyTest(float Dt)
 		if (Case==4&&Try==0&&!bBegun)
 		{
 			AWWResourceNode* Old=nullptr;
+			Lend(Land(FVector(5950,6290,0)),900,6); // the giants of the vale are part of the wood until somebody comes near: one stands there
 			for (TActorIterator<AWWResourceNode> A(C->GetWorld());A;++A)
 				if (A->Item=="Wood"&&!A->bSpent&&A->HitsRemaining()==A->Hits&&A->TrunkRadius*A->GetActorScale3D().X>60&&FVector::Dist2D(A->GetActorLocation(),C->GetActorLocation())>7000&&(!Old||A->Hits>Old->Hits)) Old=*A;
 			if (Old)

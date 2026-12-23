@@ -279,15 +279,16 @@ def f(): crag('namaqualand_boulder_03', iron, 'IronOre', (.8, .72, 1.02))
 def f(): crag('namaqualand_boulder_04', copper, 'CopperOre', 1.)
 @piece('OutcropCoal')
 def f(): crag('boulder_01', coal, 'Coal', (1.2, 1.2, 1.15), 2.)
-@piece('OutcropClay')
-def f(): # a low bank where clay has been dug: a slumped mound with a cut face and clods at its foot
-    off = Vector((3, 7, 1))
+def dug(how, name, normal, clods=1., off=(3, 7, 1), high=74): # a low bank that has been dug: a slumped mound with a cut face and clods at its foot
+    off = Vector(off)
     def bank(d):
-        a = math.atan2(d.y, d.x); r = 105 + 16 * noise.noise(Vector((cos(a), sin(a), 0)) * 1.6 + off); z = max(d.z, -.12); p = Vector((d.x * r, d.y * r * .85, z * 74 * (1 - .15 * abs(d.x)))); p += d * (7 * noise.noise(d * 3.2 + off) + 2.2 * noise.noise(d * 9 + off))
+        a = math.atan2(d.y, d.x); r = 105 + 16 * noise.noise(Vector((cos(a), sin(a), 0)) * 1.6 + off); z = max(d.z, -.12); p = Vector((d.x * r, d.y * r * .85, z * high * (1 - .15 * abs(d.x)))); p += d * (7 * noise.noise(d * 3.2 + off) + 2.2 * noise.noise(d * 9 + off))
         if p.x > 34: k = p.x - 34; p.x = 34 + k * .22 + 1.6 * sin(p.y * .45 + 2 * noise.noise(p * .05)) * min(1, k / 9) + max(0, 26 - p.z) * .35   # the face the spade left, with the marks of its blade
         return p
-    o = lump(bank, None, (110, 60)); more = [spit((74 + rnd(-8, 20), y, 7), (rnd(22, 30), rnd(17, 24), rnd(13, 17)), (rnd(-.2, .2), rnd(-.2, .2), rnd(0, 3)), 1.) for y in (-52, -14, 26, 58)]
-    paint([o] + more, wet, 'OutcropClay', 2048, own=False, normal=picture(SRC / 'clay_plaster/clay_plaster_nor_gl.jpg', data=True), big=4.5)
+    o = lump(bank, None, (110, 60)); more = [spit((74 + rnd(-8, 20), y, 7), (rnd(22, 30), rnd(17, 24), rnd(13, 17)), (rnd(-.2, .2), rnd(-.2, .2), rnd(0, 3)), 1.) for y in (-52, -14, 26, 58)] if clods else []
+    return paint([o] + more, how, name, 2048, own=False, normal=picture(SRC / normal, data=True), big=4.5)
+@piece('OutcropClay')
+def f(): dug(wet, 'OutcropClay', 'clay_plaster/clay_plaster_nor_gl.jpg')
 
 # ---- the foot of a tree: roots that leave the trunk, fork and go into the ground. For a trunk of 13 cm radius: scale by the tree's own
 def roots(n, seed):

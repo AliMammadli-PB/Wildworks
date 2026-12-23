@@ -180,6 +180,7 @@ public:
 	// GenesisWild.cpp: the wide valley round the first wood, what lives in it, hunger, and what the crew left there.
 	void WildTick(float Dt);
 	void FindWild();
+	int32 Herd() const {return FMath::RoundToInt32(14+34*(S->Air-15)/85);} // animals the valley's air keeps
 	void Eat();
 	void Hunt(class AWWAnimal* A);
 	bool Prey(FVector Eye,FVector Way,double Far); // strikes the animal that stands in the way of a blow

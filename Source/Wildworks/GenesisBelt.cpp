@@ -35,16 +35,25 @@ FVector UGenesisSession::Gate(const FGXUnit& U,bool Out,int32 N,FVector& Way) co
 		if (Out||U.Kind=="Merger"){At=FVector(0,Side*68,62);Dir=FVector(0,Out?Side:-Side,0);}
 		else At.Y=Side*64;
 	}
-	if (U.Kind=="FuelGen"&&!Out) At.Y=44; // its filler pipe
+	if (U.Kind=="FuelGen"&&!Out&&N==0) At.Y=44; // its filler pipe
 	Way=R.RotateVector(Dir);
 	return U.Pos+R.RotateVector(At);
 }
 int32 UGenesisSession::FreeGate(const FGXUnit& U,bool Out,bool Pipe) const
 {
 	const bool Wide=U.Kind=="Tank"||(Out?U.Kind=="Splitter"||U.Kind=="Sorter":U.Kind=="Merger"||U.Kind=="Smelter"||U.Kind=="Assembler"||U.Kind=="Synth"||UGenesisSave::Store(U.Kind));
-	const bool Boiler=U.Kind=="CoalGen"&&!Out; // coal by the hatch, water by the pipe beside it
-	const int32 First=Boiler&&Pipe?1:0;
-	for (int32 I=First;I<(Wide?3:First+1);I++)
+	TArray<int32,TInlineAllocator<3>> Doors={0};
+	if (Wide) Doors={0,1,2};
+	else if (!Out&&UGenesisSave::Smoky(U.Kind))
+	{
+		// A plant has its hatch in the middle, a pipe for water beside it, and a third door for filters. A belt leaves the middle to
+		// the pipe where the machine lives on a liquid.
+		const auto* R=S->Recipe(U);
+		if (Pipe) Doors={U.Kind=="CoalGen"?1:0};
+		else if (U.Kind=="CoalGen"||(R&&!R->Feed.IsEmpty()&&!UGenesisSave::Liquid(R->Feed[0].Item))) Doors={0,2};
+		else Doors={2};
+	}
+	for (int32 I:Doors)
 		if (!S->Links.ContainsByPredicate([&](const FGXLink& L){return UGenesisSave::Laid(L.Kind)&&(Out?L.From==U.Id&&L.Out==I:L.To==U.Id&&L.In==I);})) return I;
 	return -1;
 }

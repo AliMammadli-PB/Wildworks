@@ -174,6 +174,7 @@ bool UGenesisSave::Accepts(const FGXUnit& U,FName K) const
 {
 	if (K.IsNone()) return false;
 	if (U.Kind=="Bio") return K=="Leaf"||K=="Wood"||K=="Biomass";
+	if (K=="Filter"&&Smoky(U.Kind)) return true;
 	if (U.Kind=="CoalGen") return K=="Coal"||K=="Water";
 	if (U.Kind=="FuelGen") return K=="Fuel";
 	if (U.Kind=="Fusion") return K=="Water";
@@ -194,6 +195,7 @@ bool UGenesisSave::Full(const FGXUnit& U,FName K) const
 {
 	if (Store(U.Kind)) return Amount(U.Input)>=ChestRoom;
 	if (U.Kind=="Tank") return Amount(U.Input)>=TankRoom;
+	if (K=="Filter"&&Smoky(U.Kind)) return WWStacks::Count(U.Input,K)>=8;
 	if (U.Kind=="CoalGen") return WWStacks::Count(U.Input,K)>=16; // or the coal, there first, leaves no room for the water
 	if (U.Kind=="Sorter") return WWStacks::Count(U.Input,K)>=4; // a thing with nowhere to go must not stop the others
 	// Each part of a recipe has its own room, so that one part arriving fast cannot shut the others out.
@@ -247,9 +249,18 @@ void UGenesisSave::Fly(FGXLink& L,float Step)
 	if (L.Travel>=2*Far) L.Travel=0;
 }
 
+// What a chimney takes from the air in a minute of such work, given Work: seconds at full load. A filter in it holds all of that back.
+float UGenesisSave::Fume(FGXUnit& U,float Work)
+{
+	if (!Smoky(U.Kind)) return 0;
+	if (U.Clean<=0 && WWStacks::Add(U.Input,"Filter",-1)) {U.Clean+=FilterSeconds;Flow.FindOrAdd(FName("Filter"),FIntPoint(0,0)).Y++;}
+	if (U.Clean>0) {U.Clean-=Work;return 0;}
+	return Work*(U.Kind=="CoalGen"?.3f:.2f);
+}
 void UGenesisSave::Simulate(float Step)
 {
 	using namespace WWStacks;
+	float Foul=0;
 	for (auto& G:Grids) G={};
 	const float Less=Thrift(),Lasts=Gift(2)==2?1/.75f:1; // how much further a unit of fuel goes
 	for (int32 I:Machines)
@@ -292,6 +303,7 @@ void UGenesisSave::Simulate(float Step)
 			const float Draw=Step*D.Power*FMath::Min(1.f,(G.Demand+(G.Room>0?FMath::Min(G.Cells*BatteryRate,FMath::Max(0.f,-Lack)):0.f))/G.Supply);
 			if (U.Fuel<Draw) U.Fuel+=Lasts*Charge(U,&Flow);
 			U.Fuel-=Draw; U.Busy=Draw>0;
+			Foul+=Fume(U,Draw/D.Power);
 			continue;
 		}
 		if (!D.Seconds || (Amount(U.Output)>=(U.Kind=="Booster"?4:16) && U.Kind!="Sorter")) continue;
@@ -308,6 +320,7 @@ void UGenesisSave::Simulate(float Step)
 		}
 		const float Length=R&&R->Time>0?R->Time:D.Seconds;
 		U.Busy=!Pass;
+		Foul+=Fume(U,Step);
 		U.Progress+=Step*Pace(U)*U.Rich;
 		if (U.Progress+0.00001f<Length) continue;
 		U.Progress=FMath::Max(0.f,U.Progress-Length);
@@ -318,7 +331,10 @@ void UGenesisSave::Simulate(float Step)
 		Add(U.Output,Result,1);
 		if (!Pass) {Add(Auto,Result,1);Flow.FindOrAdd(Result,FIntPoint(0,0)).X++;}
 		if (U.Kind=="Press") Milestones.AddUnique("Automatic");
+		if (Result=="Seed") Air+=.5f; // planted as soon as it is made
 	}
+	AirRate=.3f-Foul/Step;
+	Air=FMath::Clamp(Air+AirRate*Step/60,15.f,100.f);
 	for (auto& U:Units)
 	{
 		if (U.Kind=="Trap" && Amount(U.Output)<2)
@@ -519,6 +535,25 @@ void UGenesisSave::Test()
 			UE_LOG(LogTemp,Display,TEXT("GENESIS a forester gives %d planks in two minutes"),WWStacks::Count(Mill->Units[3].Input,"Plank"));
 			Expect(WWStacks::Count(Mill->Units[3].Input,"Plank")>=26&&WWStacks::Count(Mill->Units[3].Input,"Plank")<=30,TEXT("planks fill the chest by themselves"));
 			Expect(Mill->Product(Mill->Units[4])=="Plate",TEXT("an old press still makes plates"));
+		}
+		{
+			// Four coal plants at full load for twenty minutes: without filters the air goes down, with them it comes back.
+			for(int Filters:{0,1})
+			{
+				auto* Smoke=NewObject<UGenesisSave>();
+				Smoke->Catalog=Catalog; Smoke->Era=LastEra;
+				for(int I=0;I<4;I++){auto& U=Smoke->Units.AddDefaulted_GetRef();U.Kind="CoalGen";U.Id=Smoke->NextId++;}
+				for(int I=0;I<9;I++){auto& U=Smoke->Units.AddDefaulted_GetRef();U.Kind=I<7?"Server":"Assembler";U.Id=Smoke->NextId++;}
+				for(int I=1;I<13;I++)Tie(Smoke,0,I);
+				Smoke->Validate();Smoke->Connect();
+				for(int I=0;I<12000;I++)
+				{
+					if(I%600==0)for(int J=0;J<4;J++){Smoke->Units[J].Input={{"Coal",16},{"Water",16}};if(Filters)Smoke->Units[J].Input.Add({"Filter",1});}
+					Smoke->Simulate(.1);
+				}
+				UE_LOG(LogTemp,Display,TEXT("GENESIS air after twenty minutes %s: %.1f, %+.2f a minute"),Filters?TEXT("with filters"):TEXT("of plain smoke"),Smoke->Air,Smoke->AirRate);
+				Expect(Filters?FMath::Abs(Smoke->Air-66)<.5f:FMath::Abs(Smoke->Air-42)<1,TEXT("smoke spoils the air, filters give it back"));
+			}
 		}
 		{
 			// The gifts of the ages, each by the number it changes: a miner, an assembler and a full generator for 20 s, a turbine by itself.

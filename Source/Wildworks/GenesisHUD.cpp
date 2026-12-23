@@ -458,6 +458,7 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
 				}
 				auto List=[&](const TArray<FWWStack>& V){FString R;for(const auto& T:V)R+=FString::Printf(TEXT("%s %d   "),*Name(T.Item),T.Count);return R.Left(46);};
 				Print(GX("Giriş     ","In     ","Giriş     ")+List(U->Input),X+16,Y+94,Text,.86f);
+				if(UGenesisSave::Smoky(U->Kind))Print(U->Clean>0?FString::Printf(TEXT("%s   %d:%02d"),*Name("Filter"),int32(U->Clean)/60,int32(U->Clean)%60):GX("Filtrsiz","No filter","Filtresiz"),X+350,Y+120,U->Clean>0?Green:Muted,.86f);
 				if(Def.Power<0&&!UGenesisSave::Store(U->Kind))Print(GX("Çıxış     ","Out   ","Çıkış     ")+List(U->Output),X+16,Y+120,Text,.86f);
 				Print(GX("1   Götür    2   Yüklə    3   Boşalt","1   Take    2   Load    3   Empty","1   Al    2   Yükle    3   Boşalt"),X+16,Y+156,Green,.86f);
 				FString More;

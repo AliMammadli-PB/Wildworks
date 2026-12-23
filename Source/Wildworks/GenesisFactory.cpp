@@ -142,6 +142,13 @@ void UGenesisSession::DrawLedger(AWWHUD& H,float W,float K)
 		const auto& Tale=TaleList()[TaleOf(I)];
 		H.Text(Known?Tr(Tale.Name[1],Tale.Name[0],Tale.Name[2]):FString(TEXT(". . .")),Mid1+42,At+1,Known?Text:Muted,.82f);
 	}
+	{
+		const float At=T+GXTaleTop+GXTaleRow*RadioTales+22;
+		H.Text(FString::Printf(TEXT("%s   %.0f / 100"),*GX("Vadinin havası","The valley's air","Vadinin havası"),S->Air),Mid,At,Copper,.9f);
+		H.Text(FString::Printf(TEXT("%+.1f / %s"),S->AirRate,*GX("dəq","min","dk")),Mid+250,At,S->AirRate<0?Red:Green,.86f);
+		if (S->AirRate<0) H.Text(GX("Filtr tüstünü saxlayır","A filter holds the smoke back","Filtre dumanı tutar"),Mid+340,At,Muted,.84f);
+		Box(Mid,At+26,570,4,Line);Box(Mid,At+26,5.7f*S->Air,4,S->Air<35?Red:Copper);
+	}
 	H.Text(FString::Printf(TEXT("%s / Esc   %s"),*WWKeyName(WWKey("Ledger")),*GX("Bağla","Close","Kapat")),L+30,T+GXLedgerH-34,Muted,.84f);
 }
 void UGenesisSession::LedgerClick(float X,float Y,float W)
@@ -295,7 +302,7 @@ void UGenesisSession::Smoke()
 		const auto& U=S->Units[Lit[N].Value];
 		const auto* T=GXTrade(U.Kind);
 		const FVector At=U.Pos+(T?FRotator(0,U.Yaw,0).RotateVector(T->Flue):FVector(0,0,85));
-		const FLinearColor Tint=!T?FLinearColor(.5f,.5f,.5f,.05f):U.Kind=="CoalGen"?FLinearColor(.06f,.065f,.075f,.6f):U.Kind=="Refinery"?FLinearColor(.66f,.7f,.76f,.32f):FLinearColor(.2f,.22f,.25f,.42f); // a little blue: the low sun turned it red
+		const FLinearColor Tint=!T?FLinearColor(.5f,.5f,.5f,.05f):U.Clean>0?FLinearColor(.7f,.74f,.8f,.14f):U.Kind=="CoalGen"?FLinearColor(.06f,.065f,.075f,.6f):U.Kind=="Refinery"?FLinearColor(.66f,.7f,.76f,.32f):FLinearColor(.2f,.22f,.25f,.42f); // a little blue: the low sun turned it red
 		WWPuff(Bodies[Lit[N].Value].Body.Get(),At,Tint,T?T->Puff:.8f,1,85+15*Gust);
 	}
 }

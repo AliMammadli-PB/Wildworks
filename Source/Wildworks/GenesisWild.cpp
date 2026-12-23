@@ -20,7 +20,7 @@
 #include "UObject/UObjectIterator.h"
 #define GX(A,E,T) Tr(TEXT(A),TEXT(E),TEXT(T))
 
-static constexpr int32 GXHerd=36,GXBerries=48,GXBerryId=6000;
+static constexpr int32 GXBerries=48,GXBerryId=6000;
 static const TCHAR* GXVale=TEXT("Genesis_FirVale");
 
 // ---- the wood. Beyond the first 200 m the firs are foliage, which is cheap and cannot be felled. The ones near the player
@@ -211,7 +211,7 @@ void UGenesisSession::FindWild()
 	Camps();
 	MakeWay();
 	FRandomStream R(2087);
-	for (int32 I=0;I<GXHerd;I++) SpawnBeast(R,2500);
+	for (int32 I=0;I<Herd();I++) SpawnBeast(R,2500);
 	UE_LOG(LogTemp,Display,TEXT("GENESIS wild: %d kinds of far firs, %d rich beds, %d places, %d animals"),Woods.Num(),S->Outer.Num(),S->Places.Num(),Beasts.Num());
 }
 
@@ -447,7 +447,14 @@ void UGenesisSession::WildTick(float Dt)
 		if (A->Tags.Num()>2&&A->Tags[2]=="Recorder")
 			if (auto* L=A->FindComponentByClass<UPointLightComponent>()) L->SetIntensity(S->Found.Contains(PlaceOf(*A))?0:int32(Clock)%2?14:1);
 	Beasts.RemoveAll([](const TWeakObjectPtr<AWWAnimal>& A){return !A.IsValid();});
-	if ((BeastClock+=1)>20) {BeastClock=0;if (Beasts.Num()<GXHerd) SpawnBeast(Wilds,9000);}
+	if ((BeastClock+=1)>20)
+	{
+		// They come and go with the air, one at a time and out of sight.
+		BeastClock=0;
+		if (Beasts.Num()<Herd()) SpawnBeast(Wilds,9000);
+		else if (Beasts.Num()>Herd())
+			for (int32 I=0;I<Beasts.Num();I++) if (Beasts[I].IsValid()&&!Beasts[I]->bDead&&FVector::Dist2D(Beasts[I]->GetActorLocation(),C->GetActorLocation())>9000) {Beasts[I]->Destroy();Beasts.RemoveAt(I);break;}
+	}
 }
 
 // Part of -gxeratest: the wide valley through the lines the keys use.
@@ -491,7 +498,7 @@ void UGenesisSession::WildTest()
 		Expect(Coke&&S->Knows(*Coke)&&Speech==RadioTales&&C->Inventory->CountOf("Rope")==6,TEXT("a note teaches it, once"));
 		Listen(0);Expect(C->Inventory->CountOf("Rope")==6,TEXT("and gives its things only once"));
 		S->Found=Found;Voice=0;Speech=-1;
-		Expect(Beasts.Num()>=GXHerd*3/4,TEXT("animals in the valley"));
+		Expect(Beasts.Num()>=Herd()*3/4,TEXT("animals in the valley"));
 		if (Beasts.Num()&&Beasts[0].IsValid())
 		{
 			auto* A=Beasts[0].Get();const int32 Had=C->Inventory->CountOf("Meat");

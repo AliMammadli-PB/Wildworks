@@ -68,6 +68,7 @@ struct FGXUnit
 	float Rate() const {return Mark>=3?2.25f:Mark==2?1.5f:1.f;} // how much faster it works, and how much more power it draws
 	UPROPERTY() int32 Route = 0;
 	UPROPERTY() float Rich = 1; // a miner or a well on one of the wide outer beds gives more
+	UPROPERTY() float Clean = 0; // seconds the filter in its chimney still lasts
 	bool Live = false;
 	bool Busy = false; // it did something in the last step
 	float Calm = 1; // a turbine: what its neighbours leave of the wind. A trap: how little the machines near by frighten the game away
@@ -164,6 +165,9 @@ public:
 	UPROPERTY() int32 Sides = 0; // a bit for each side of the valley that has been walked into
 	UPROPERTY() float Food = 100;
 	UPROPERTY() float Strong = 0; // seconds a hot meal still carries the player: quicker blows, wounds that close twice as fast
+	UPROPERTY() float Air = 60; // the valley's, 15 to 100: smoke brings it down, it comes back by itself. It is seen and heard, and slows nothing
+	UPROPERTY() int32 AirSaid = 0; // which of the two lines about it have been said
+	float AirRate = 0; // what it gains a minute now
 	UPROPERTY() int32 Path = 0; // how GENESIS was woken: 1 it leads the machines, 2 it obeys the hand
 	UPROPERTY() TArray<int32> Gifts; // at each of GiftEra: 0 not chosen yet, 1 or 2 which of the two was taken
 	UPROPERTY() int32 Heard = 0; // how many of the radio messages have been played (GenesisStory.cpp)
@@ -184,6 +188,9 @@ public:
 	void Simulate(float Step);
 	void Fly(FGXLink& L,float Step);
 	void Pour(FGXLink& L,float Step);
+	static bool Smoky(FName K) {return K=="CoalGen"||K=="FuelGen"||K=="Refinery";}
+	static constexpr float FilterSeconds=300;
+	float Fume(FGXUnit& U,float Work);
 	double Head(const FGXUnit& U,bool Lift) const; // how high the liquid in it stands; Lift: how high it can push
 	static float Volume(const FGXLink& L) {return FMath::Max(4.f,L.Length/50);}
 	int32 Age() const {return Milestones.Contains("Genesis")?LastEra+1:Era;} // what may be built: after the end there is one shelf more

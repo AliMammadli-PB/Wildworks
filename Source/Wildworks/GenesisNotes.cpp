@@ -98,7 +98,7 @@ void UGenesisSession::LayNotes()
 // Nigar comes to the camp once, while the player is far off: a page tied with orange cloth beside the fire used last.
 bool UGenesisSession::Visit()
 {
-	if (!S->CampNote.IsZero()||S->Age()<2) return false;
+	if (!S->CampNote.IsZero()||S->Age()<2||S->Milestones.Contains("LampLit")) return false; // once the lamp is lit they come themselves
 	const FGXUnit* Fire=S->Units.FindByPredicate([&](const FGXUnit& U){return U.Id==S->LastFire&&U.Kind=="Campfire";});
 	if (!Fire) return false;
 	if (FVector::DistSquared2D(Fire->Pos,C->GetActorLocation())<25000.*25000) return false;

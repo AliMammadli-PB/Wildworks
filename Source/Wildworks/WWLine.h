@@ -35,6 +35,7 @@ public:
 	TSharedPtr<FWWWire> Wire;
 	FString Partner;
 	bool bFriend = false;
+	bool bReach = false; // our world's own door answers from outside
 
 private:
 	TSharedPtr<IWebSocket> Socket;

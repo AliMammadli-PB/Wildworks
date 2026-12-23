@@ -50,7 +50,7 @@ void FWWLine::Gone()
 	// The socket is in the middle of telling us: it goes a moment later.
 	if (TSharedPtr<IWebSocket> Old = MoveTemp(Socket)) FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateLambda([Old](float) { return false; }));
 	Socket.Reset();
-	bKnown = false; Code.Reset(); Friends.Reset(); Asks.Reset(); Joining.Reset();
+	bKnown = bReach = false; Code.Reset(); Friends.Reset(); Asks.Reset(); Joining.Reset();
 	Changed();
 }
 
@@ -81,7 +81,7 @@ void FWWLine::Hello()
 void FWWLine::Open(bool bYes)
 {
 	bOpen = bYes;
-	if (!bYes) { Code.Reset(); Tell(TEXT("shut")); Changed(); }
+	if (!bYes) { Code.Reset(); bReach = false; Tell(TEXT("shut")); Changed(); }
 	else if (bKnown) Tell(TEXT("open"));
 	else Want();
 }
@@ -115,7 +115,7 @@ void FWWLine::Heard(const FString& Text)
 		if (bFirst && bOpen) Tell(TEXT("open"));
 		if (!Joining.IsEmpty()) Join(FString(Joining));
 	}
-	else if (Word == TEXT("code")) { Code = M->GetStringField(TEXT("code")); UE_LOG(LogTemp, Display, TEXT("WW line: our world is %s"), *Code); }
+	else if (Word == TEXT("code")) { Code = M->GetStringField(TEXT("code")); bReach = false; M->TryGetBoolField(TEXT("reach"), bReach); UE_LOG(LogTemp, Display, TEXT("WW line: our world is %s"), *Code); }
 	else if (Word == TEXT("taken")) Said = WWT(TEXT("Somebody else has that name"));
 	else if (Word == TEXT("line"))
 	{

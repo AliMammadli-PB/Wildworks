@@ -339,7 +339,7 @@ const TArray<FWWSettingRow>& WWSettingRows()
 	Head(TEXT("CO-OP"));
 	Add(TEXT("Play with a friend"), [] { return OnOff(FGXCoop::Get().Role != FGXCoop::ERole::Alone); }, [](int32) { FGXCoop::Get().Switch(); });
 	static double Copied = -9;
-	Add(TEXT("Your address (IP)"), [] { return FPlatformTime::Seconds() - Copied < 2 ? WWT(TEXT("copied")) : FGXCoop::Get().Address(); },
+	Add(TEXT("Your address (IP)"), [] { return FPlatformTime::Seconds() - Copied < 2 ? WWT(TEXT("copied")) : FGXCoop::Get().Address() + (FWWLine::Get().bReach || !FGXCoop::Get().Open() ? FString() : TEXT("   ") + WWT(TEXT("at home only; from afar give the code"))); },
 		[](int32) { FPlatformApplicationMisc::ClipboardCopy(*FGXCoop::Get().Address()); Copied = FPlatformTime::Seconds(); });
 	Add(TEXT("Friend"), [] { return FGXCoop::Get().Says(); }, [](int32 D) { FGXCoop::Get().Answer(D > 0); }); // somebody at the door: right lets in, left refuses
 	Add(TEXT("Take a break"), [] { return OnOff(FGXCoop::Get().bBreak); }, [](int32) { FGXCoop::Get().Break(!FGXCoop::Get().bBreak); }); // the world stands still for both

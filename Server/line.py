@@ -16,7 +16,7 @@ address, no voice, no word of what is said.
                  forget             my name and everything with it is deleted
   here -> game   you name ip friends asks      after hi, and whenever any of it changes; friends: [{name, on, open}]
                  taken              somebody else has that name
-                 code code          of my open world
+                 code code reach    of my open world; reach: its own door (port 7787) answers from outside, so its address can be given to a friend too
                  line name          linked; from now on binary goes through
                  gone               the other one hung up
                  no why             nobody (no such world), full, busy (tried too often), who (no such name), name (not a name)
@@ -25,6 +25,7 @@ address, no voice, no word of what is said.
 import asyncio, base64, hashlib, json, os, secrets, sqlite3, struct, sys, time
 
 LETTERS = "23456789ABCDEFGHJKMNPQRTUVWXYZ"  # none that is taken for another one
+DOOR = 7787                                 # where a game listens for one that calls its address
 MOST, HOME = 1 << 17, 12                    # bytes in one frame; games from one address
 day = lambda: int(time.time() // 86400)
 check = lambda key: hashlib.sha256(("wildworks:" + key).encode()).hexdigest()
@@ -165,7 +166,17 @@ class Game:
             while not self.code or self.code in self.hall.open: self.code = "".join(secrets.choice(LETTERS) for _ in range(6))
             self.hall.open[self.code] = self
             await self.others()
-        await self.say("code", code=self.code[:3] + "-" + self.code[3:])
+        code = self.code[:3] + "-" + self.code[3:]
+        await self.say("code", code=code, reach=False)
+        if not self.hall.often(self.ip, "knock", 6, 60): self.knocks = asyncio.ensure_future(self.knock(code))
+
+    async def knock(self, code):
+        """At the caller's own address and nowhere else."""
+        try:
+            _, w = await asyncio.wait_for(asyncio.open_connection(self.ip, DOOR), 4)
+            w.close()
+        except (OSError, asyncio.TimeoutError): return
+        if self.code: await self.say("code", code=code, reach=True)
 
     async def do_shut(self, m):
         if self.hall.open.pop(self.code, None): self.code = None; await self.others()

@@ -503,7 +503,7 @@ void FGXCoop::Watch()
 	FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateLambda([](float Dt){return Get().Tick(Dt);}));
 	FCoreDelegates::OnPreExit.AddLambda([]{Get().Here.Reset();Get().Leave();FWWTalk::Get().Close();});
 }
-FString FGXCoop::Address() const {const FString Home=FWWWire::Home();return Home.IsEmpty()?FString(TEXT("-")):Home;}
+FString FGXCoop::Address() const {if (const auto& Far=FWWLine::Get();Far.bReach) return Far.Ip;const FString Home=FWWWire::Home();return Home.IsEmpty()?FString(TEXT("-")):Home;}
 float FGXCoop::AsksFor() const {return float(30-(FPlatformTime::Seconds()-Since));}
 FString FGXCoop::Says() const
 {

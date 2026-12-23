@@ -86,6 +86,9 @@ async def play():
     d = await Client().up("10.0.0.4"); d.say("hi", key="d" * 32, name="Leyla"); ok((await d.until("you"))["name"] == "Leyla", "and is free again")
     for i in range(14): d.say("join", code="333333")
     whys = [(await d.until("no"))["why"] for i in range(14)]; ok(whys[0] == "nobody" and whys[-1] == "busy", "guessing codes is soon over")
+    door = await asyncio.start_server(lambda r, w: w.close(), "127.0.0.1", 7787)
+    e = await Client().up("127.0.0.1"); e.say("hi", key="e" * 32); await e.until("you"); e.say("open")
+    ok([(await e.until("code"))["reach"] for i in range(2)] == [False, True], "it is told when its own door answers from outside"); door.close()
     many = [await Client().up("10.0.0.9") for _ in range(13)]; ok(b"429" in many[-1].head, "one address has only so many games")
     d.put(2, b"x" * 200000); ok(await d.quiet_end(), "a frame that is too long ends the talk")
 

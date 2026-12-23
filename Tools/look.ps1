@@ -16,7 +16,7 @@ $root = Split-Path $PSScriptRoot; $out = Join-Path $root 'Saved\look'; New-Item 
 $at = [ordered]@{ landing = 92, 98, 0, -4; stream = 101, 122, 0, -10; camp = 60, 120, 0, -4; lakehouse = -700, -480, 0, -4; wreck = -980, 394, 0, -4; fen = -610, 790, 0, -4
     arch = 1290, 480, 0, 0; ice = -330, -780, 0, -4; peak = 116, -942, 0, -8; wood = 184, 978, 0, 2 }
 $set = @{ old = '-wwpreset=2 -wwscale=67'; high = '-wwpreset=2 -wwscale=100'; epic = '-wwpreset=3 -wwscale=100'; epic125 = '-wwpreset=3 -wwscale=125'; epic150 = '-wwpreset=3 -wwscale=150'
-    dlaa = '-wwpreset=3 -wwdlss=1'; dlss = '-wwpreset=3 -wwdlss=2'
+    dlaa = '-wwpreset=3 -wwdlss=1'; dlss = '-wwpreset=3 -wwdlss=2'; hold = '-wwpreset=3 -wwdlss=2 -wwhold=60'; holdall = '-wwpreset=3 -wwdlss=1 -wwhold=45'   # the last two: as it is played, DLSS goes down a mode where the card falls behind
     native = '-wwpreset=3 -wwscale=100' }
 $try = @{ px1 = 'r.Nanite.MaxPixelsPerEdge 1'; fog = 'r.VolumetricFog.GridPixelSize 8,r.VolumetricFog.GridSizeZ 128'
     shadow = 'r.Shadow.Virtual.MaxPhysicalPages 8192,r.Shadow.Virtual.ResolutionLodBiasDirectional -0.5,r.Shadow.Virtual.ResolutionLodBiasDirectionalMoving -0.5'

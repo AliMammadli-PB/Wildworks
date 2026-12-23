@@ -47,13 +47,35 @@ void UWWUserSettings::Adapt(float FPS)
 		if (auto* Count = IConsoleManager::Get().FindConsoleVariable(TEXT("r.Streamline.DLSSG.FramesToGenerate")); Count && Frames) Count->Set(Frames, ECVF_SetByGameSetting);
 		if (auto* Reflex = IConsoleManager::Get().FindConsoleVariable(TEXT("t.Streamline.Reflex.Enable")); Reflex && Frames) Reflex->Set(1, ECVF_SetByGameSetting); // made-up frames add delay; Reflex takes it back
 	}
-	// DLSS draws fewer pixels and rebuilds the rest, so it owns the render scale; the adaptive steps below stand down.
+	// DLSS draws fewer pixels and rebuilds the rest, so it owns the render scale; the adaptive steps below stand down. With a frame rate to hold,
+	// it goes from the player's own mode to the next one down where the card falls behind (thick wood on a 4K screen), and back where there is room.
 	if (auto* Enable = IConsoleManager::Get().FindConsoleVariable(TEXT("r.NGX.DLSS.Enable")))
 	{
 		static const float Scale[] = { 0, 100, 66.7f, 58, 50 };
 		const int32 Mode = FMath::Clamp(DLSS, 0, 4);
 		if (Enable->GetInt() != (Mode > 0)) Enable->Set(Mode > 0 ? 1 : 0, ECVF_SetByGameSetting);
-		if (Mode) { if (AdaptiveScale != Scale[Mode]) SP->Set(AdaptiveScale = Scale[Mode], ECVF_SetByGameSetting); return; }
+		if (Mode)
+		{
+			static int32 Down = 0, Chosen = 0, Late = 0, Room = 0;
+			if (Chosen != Mode || AdaptiveFPS <= 0) { Chosen = Mode; Down = Late = Room = 0; }
+			if (AdaptiveFPS > 0 && !(GShaderCompilingManager && GShaderCompilingManager->IsCompiling()))
+			{
+				const int32 Lowest = FMath::Max(Mode, (GetScreenResolution().Y > 0 ? GetScreenResolution().Y : GetDesktopResolution().Y) > 1440 ? 4 : 3); // half the pixels' width is enough only on a 4K screen
+				const float Took = FPlatformTime::ToMilliseconds(RHIGetGPUFrameCycles()), Able = Took > .5f ? FMath::Max(FPS, 1000.f / Took) : FPS;
+				// How much longer a frame would take one mode up: six tenths of its time go with the number of pixels.
+				const float Dearer = Down ? 1 + .6f * (FMath::Square(Scale[Mode + Down - 1] / Scale[Mode + Down]) - 1) : 1;
+				Late = Able < AdaptiveFPS * .92f ? Late + 1 : 0;
+				Room = Down && Able > AdaptiveFPS * 1.1f * Dearer ? Room + 1 : 0;
+				if (Late >= 4 && Mode + Down < Lowest) { Down++; Late = Room = 0; }
+				else if (Room >= 12) { Down--; Late = Room = 0; }
+			}
+			if (const float Share = Scale[Mode + Down]; AdaptiveScale != Share)
+			{
+				SP->Set(AdaptiveScale = Share, ECVF_SetByGameSetting);
+				UE_LOG(LogTemp, Display, TEXT("WW DLSS: %.0f %% of the screen's width, %.0f fps, %d to hold"), Share, FPS, AdaptiveFPS);
+			}
+			return;
+		}
 	}
 	if (AdaptiveFPS <= 0) { if (AdaptiveScale != Mine) SP->Set(AdaptiveScale = Mine, ECVF_SetByGameSetting); return; }
 	if (!AdaptiveScale) AdaptiveScale = Mine;
@@ -102,7 +124,7 @@ static void RealityPreset(UWWUserSettings* S)
 	S->Fine = !StrongCard() || High > 1440 ? 100 : High > 1080 ? 125 : 150;
 	// DLSS draws fewer pixels and this mode wants them all: only its native mode (DLAA) goes with it, and not over 100 %.
 	S->DLSS = S->Fine == 100 && IConsoleManager::Get().FindConsoleVariable(TEXT("r.NGX.DLSS.Enable")) ? 1 : 0;
-	S->AdaptiveFPS = S->Fine > 100 ? 90 : 0; // only the pixels beyond the screen's own are given back for speed (Adapt)
+	S->AdaptiveFPS = S->Fine > 100 ? 90 : S->DLSS ? 45 : 0; // only the pixels beyond the screen's own are given back for speed; with DLSS all of them are drawn as long as that is no crawl (Adapt)
 }
 
 // Fits the settings to this computer by measuring the game itself.
@@ -112,7 +134,7 @@ static void AutoPreset(UWWUserSettings* S)
 	{
 		RealityPreset(S);
 		// All the pixels of a 4K screen are more than the thick wood can pay for: DLSS draws them from fewer. The menu still offers them all.
-		if (S->DLSS == 1 && (S->GetScreenResolution().Y > 0 ? S->GetScreenResolution().Y : S->GetDesktopResolution().Y) > 1440) S->DLSS = 2;
+		if (S->DLSS == 1 && (S->GetScreenResolution().Y > 0 ? S->GetScreenResolution().Y : S->GetDesktopResolution().Y) > 1440) { S->DLSS = 2; S->AdaptiveFPS = 60; }
 		return;
 	}
 	S->Fine = 100;
@@ -192,6 +214,13 @@ void UWWUserSettings::Startup()
 		}
 		SaveSettings();
 	}
+	if (DefaultsVersion < 8)
+	{
+		// A 4K screen drew the thick wood at thirty frames, and nothing gave way: DLSS had no frame rate to hold. Once, and only where none was chosen.
+		DefaultsVersion = 8;
+		if (StrongCard() && DLSS && !AdaptiveFPS && GetDesktopResolution().Y > 1440) AdaptiveFPS = DLSS == 1 ? 45 : 60; // who asked for every pixel keeps them wherever that is no crawl
+		SaveSettings();
+	}
 	UE_LOG(LogTemp, Display, TEXT("WW picture: preset %d, drawn at %d %%, holds %d fps"), PresetLevel(this), Fine, AdaptiveFPS);
 	UE_LOG(LogTemp, Display, TEXT("WW picture: %s, DLSS %s, set to %d, frame generation %s, set to %d"), *GRHIAdapterName, IConsoleManager::Get().FindConsoleVariable(TEXT("r.NGX.DLSS.Enable")) ? TEXT("here") : TEXT("not installed"), DLSS,
 		IConsoleManager::Get().FindConsoleVariable(TEXT("r.Streamline.DLSSG.Enable")) ? TEXT("here") : TEXT("not installed"), FrameGen);
@@ -208,6 +237,7 @@ void UWWUserSettings::Startup()
 		SetOverallScalabilityLevel(Preset);
 		AdaptiveFPS = 0; DLSS = 0; Fine = 100;
 		FParse::Value(FCommandLine::Get(), TEXT("wwdlss="), DLSS); // 1 the screen's own pixels, 2 to 4 fewer and fewer
+		FParse::Value(FCommandLine::Get(), TEXT("wwhold="), AdaptiveFPS); // the frames DLSS holds by going down (Adapt)
 		if (FParse::Value(FCommandLine::Get(), TEXT("wwscale="), Scale)) { SetResolutionScaleValueEx(FMath::Min(Scale, 100.f)); Fine = FMath::Clamp(FMath::RoundToInt(Scale), 100, 200); }
 		ApplyNonResolutionSettings();
 	}

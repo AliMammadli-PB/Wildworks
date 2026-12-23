@@ -109,11 +109,11 @@ FVector UGenesisSession::DroneAt(const FGXLink& L,float Travel,float& Heading) c
 {
 	if (L.Kind=="Ropeway")
 	{
-		// One cabin goes out and comes back on the same rope; the other hangs from the second one and does the opposite.
+		// One cabin goes out and comes back on the same rope; the other hangs from the second one and does the opposite. Its arm is on its left.
 		const FVector From=S->Units[L.A].Pos,To=S->Units[L.B].Pos;
 		const double All=FMath::Max(1.f,L.Length);
 		Heading=(To-From).Rotation().Yaw;
-		return RopeAt(From,To,FMath::Clamp((Travel<=All?Travel:2*All-Travel)/All,0.,1.),170);
+		return RopeAt(From,To,FMath::Clamp((Travel<=All?Travel:2*All-Travel)/All,0.,1.),-170);
 	}
 	const FVector Pad(0,0,176),P=S->Units[L.A].Pos+Pad,Q=S->Units[L.B].Pos+Pad;
 	const double Far=FMath::Max(1.f,L.Length),Way=Travel<=Far?Travel:2*Far-Travel;
@@ -282,10 +282,10 @@ void UGenesisSession::Ride(float Dt)
 		if (L.Kind=="Ropeway")
 		{
 			const FVector From=S->Units[L.A].Pos,To=S->Units[L.B].Pos;
-			const double Part=FVector::Dist2D(At,RopeAt(From,To,0,170))/FMath::Max(1.,FVector::Dist2D(From,To));
+			const double Part=FVector::Dist2D(At,RopeAt(From,To,0,-170))/FMath::Max(1.,FVector::Dist2D(From,To));
 			const float Rock=Goes?1.6f*FMath::Sin(S->Time*1.1f+I):0; // it sways a little on the way
 			A->SetActorLocationAndRotation(At,FRotator(Rock,Heading,0));
-			if (auto* Other=Lines[I].Light.Get()) Other->SetActorLocationAndRotation(RopeAt(From,To,FMath::Clamp(1-Part,0.,1.),-170),FRotator(-Rock,Heading+180,0));
+			if (auto* Other=Lines[I].Light.Get()) Other->SetActorLocationAndRotation(RopeAt(From,To,FMath::Clamp(1-Part,0.,1.),170),FRotator(-Rock,Heading+180,0));
 			continue;
 		}
 		A->SetActorLocationAndRotation(At,FRotator(Goes&&FMath::Abs(At.Z-A->GetActorLocation().Z)<20?-9:0,FMath::FixedTurn(A->GetActorRotation().Yaw,Heading,260*Dt),0));

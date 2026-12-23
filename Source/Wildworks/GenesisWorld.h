@@ -111,6 +111,34 @@ struct FGXLink
 };
 
 USTRUCT()
+struct FGXHalt // where a truck's way passes a truck stop
+{
+	GENERATED_BODY()
+	UPROPERTY() int32 Id = 0; // the stop
+	UPROPERTY() int32 At = 0; // the point of the way
+};
+
+USTRUCT()
+struct FGXTruck
+{
+	GENERATED_BODY()
+	UPROPERTY() FVector Pos = FVector::ZeroVector; // on the road between its axles
+	UPROPERTY() float Yaw = 0;
+	UPROPERTY() TArray<FWWStack> Load;
+	UPROPERTY() TArray<FVector4> Way; // as the player drove it once, a point every few metres; W: which way it faced
+	UPROPERTY() TArray<FGXHalt> Halts; // the first and the last are the same stop
+	UPROPERTY() bool Knows = false; // the way is closed
+	UPROPERTY() bool Runs = false; // it drives itself
+	UPROPERTY() bool Stands = false; // at Halts[Next], loading or unloading
+	UPROPERTY() int32 Next = 0; // the halt it goes to
+	UPROPERTY() float Travel = 0; // how far along, in points of the way
+	UPROPERTY() float Idle = 0; // seconds since the last thing went on or off
+	float Beat = 0, Go = 0; // cm a second
+	bool Blocked = false; // somebody stands in its way
+	FVector4 Spot(float T) const;
+};
+
+USTRUCT()
 struct FGXWound // a tree that was cut and still stands
 {
 	GENERATED_BODY()
@@ -146,6 +174,7 @@ public:
 	UPROPERTY() FName Held;
 	UPROPERTY() TArray<FGXUnit> Units;
 	UPROPERTY() TArray<FGXLink> Links;
+	UPROPERTY() TArray<FGXTruck> Trucks;
 	UPROPERTY() TArray<FVector> Cut;
 	UPROPERTY() TArray<float> CutAt; // when each of Cut was felled or mined out, in Time; it grows back from there
 	UPROPERTY() TArray<FVector> CutWhere; // where on each trunk the axe went in, in the tree's own space; empty in older saves
@@ -225,10 +254,13 @@ public:
 	static bool IsBelt(FName K) {return K=="Belt"||K=="Belt2"||K=="Belt3";}
 	static bool Relay(FName K) {return K=="Splitter"||K=="Merger"||K=="Sorter"||K=="Booster";}
 	static bool Valve(FName K) {return K=="Tank"||K=="Booster";} // liquids stand in it or pass through
-	static bool Store(FName K) {return K=="Chest"||K=="DronePort"||K=="CableTower";} // it holds anything and gives anything back
+	static bool Store(FName K) {return K=="Chest"||K=="DronePort"||K=="CableTower"||K=="TruckStop";} // a TruckStop that is Open is where a truck is emptied // it holds anything and gives anything back
 	static bool Laid(FName K) {return K=="Pipe"||IsBelt(K);} // between gates; a wire and a drone's way are not
 	static bool Flies(FName K) {return K=="Air"||K=="Ropeway";} // goes there and back over the ground: a drone, or the cabin of a cable way
 	static float FlySpeed(FName K) {return K=="Air"?DroneSpeed:600.f;}
+	static constexpr int32 TruckRoom=200;
+	static constexpr float TruckPace=750;
+	void Haul(FGXTruck& T,float Step);
 	static int32 FlyLoad(FName K) {return K=="Air"?DroneLoad:200;}
 	static constexpr float DroneSpeed=2000, TrapSeconds=240, FishSeconds=200, CookSeconds=20;
 	static constexpr int32 DroneLoad=100,TankRoom=400;

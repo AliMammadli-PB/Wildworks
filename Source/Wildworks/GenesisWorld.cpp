@@ -227,6 +227,71 @@ static float Charge(FGXUnit& U,TMap<FName,FIntPoint>* Used=nullptr) // Used: bur
 	if (U.Kind=="Fusion" && Has("Water")) return Use("Water",1200); // of 600 kW: half a unit a second
 	return 0;
 }
+FVector4 FGXTruck::Spot(float T) const
+{
+	const int32 I=FMath::Clamp(int32(T),0,FMath::Max(0,Way.Num()-2));
+	if (Way.Num()<2) return FVector4(Pos,Yaw);
+	const float F=FMath::Clamp(T-I,0.f,1.f);
+	return FVector4(FMath::Lerp(FVector(Way[I]),FVector(Way[I+1]),F),Way[I].W+F*FMath::FindDeltaAngleDegrees(float(Way[I].W),float(Way[I+1].W)));
+}
+// A truck goes round the way it was shown. At a stop it takes on what is there, or gives what it has, and leaves when it is full or empty or when
+// nothing has moved for a while.
+void UGenesisSave::Haul(FGXTruck& T,float Step)
+{
+	using namespace WWStacks;
+	if (!T.Runs||!T.Knows||T.Halts.Num()<3||T.Way.Num()<4) {T.Go=0;return;}
+	const int32 Last=T.Halts.Num()-1;
+	T.Next=FMath::Clamp(T.Next,1,Last);
+	if (T.Stands)
+	{
+		T.Go=0;
+		bool Off=true; // the stop may be gone
+		if (const int32* At=Index.Find(T.Halts[T.Next].Id))
+		{
+			auto& U=Units[*At];
+			if (!U.Live) return;
+			T.Idle+=Step;
+			for (T.Beat=FMath::Min(T.Beat+8*Step,8.f);T.Beat>=1;T.Beat-=1)
+			{
+				const FWWStack* Take=U.Open?(Full(U,NAME_None)||T.Load.IsEmpty()?nullptr:&T.Load.Last()):Amount(T.Load)<TruckRoom?U.Input.FindByPredicate([](const FWWStack& In){return !Liquid(In.Item);}):nullptr;
+				if (!Take) break;
+				const FName K=Take->Item;
+				Add(U.Open?T.Load:U.Input,K,-1);
+				Add(U.Open?U.Input:T.Load,K,1);
+				T.Idle=0;
+			}
+			U.Busy=T.Idle<1;
+			Off=T.Idle>20||(U.Open?T.Load.IsEmpty():Amount(T.Load)>=TruckRoom);
+		}
+		if (!Off) return;
+		T.Stands=false;T.Idle=0;
+		if (T.Next<Last) T.Next++;
+		else {T.Next=1;T.Travel=0;}
+		return;
+	}
+	if (T.Blocked) {T.Go=0;return;}
+	const float End=T.Halts[T.Next].At;
+	auto Long=[&](int32 I){return FMath::Max(1.,FVector::Dist(FVector(T.Way[I]),FVector(T.Way[I+1])));};
+	double Left=0; // cm to the stop, as far as it matters for the brakes
+	for (int32 I=int32(T.Travel);I<End&&I+1<T.Way.Num()&&Left<2500;I++) Left+=Long(I)*(I<T.Travel?1-(T.Travel-I):1.);
+	// Slower in a bend, and slowest where it was backed up.
+	const int32 Here=FMath::Min(int32(T.Travel),T.Way.Num()-2),Far=FMath::Min(Here+2,T.Way.Num()-1);
+	const FVector Along=FVector(T.Way[Here+1])-FVector(T.Way[Here]);
+	const bool Back=(Along|FRotator(0,T.Way[Here].W,0).Vector())<0;
+	const float Bend=FMath::Abs(FMath::FindDeltaAngleDegrees(float(T.Way[Here].W),float(T.Way[Far].W)));
+	const float Cap=FMath::Min(Back?260.f:TruckPace/(1+Bend/28),FMath::Sqrt(2*260*float(Left))+60);
+	T.Go=FMath::Min(T.Go+240*Step,FMath::Max(Cap,T.Go-520*Step));
+	for (double Way1=T.Go*Step;Way1>0&&T.Travel<End;)
+	{
+		const int32 I=FMath::Min(int32(T.Travel),T.Way.Num()-2);
+		const double Rest=(I+1-T.Travel)*Long(I);
+		if (Way1<Rest) {T.Travel+=float(Way1/Long(I));Way1=0;}
+		else {T.Travel=I+1;Way1-=Rest;}
+	}
+	const FVector4 Now=T.Spot(T.Travel);
+	T.Pos=FVector(Now);T.Yaw=FRotator::NormalizeAxis(Now.W);
+	if (T.Travel>=End-.001f) {T.Travel=End;T.Stands=true;T.Go=T.Beat=T.Idle=0;}
+}
 // A drone, or a cabin on its rope, goes with a full load as soon as there is one, or with what there is after a short wait, and comes back empty.
 // Travel is how far along the way there and back it is, in cm; Load is what it carries.
 void UGenesisSave::Fly(FGXLink& L,float Step)
@@ -367,6 +432,7 @@ void UGenesisSave::Simulate(float Step)
 		U.Progress+=Step;
 		if (U.Progress>=CookSeconds) {U.Progress=0;Add(U.Input,Raw,-1);Add(U.Output,Raw=="Meat"?FName("Roast"):FName("FishRoast"),1);Did("Roast");}
 	}
+	for (auto& T:Trucks) Haul(T,Step);
 	// Cargo is owned by exactly one buffer or one link. Things ride one behind the other and queue at the far port.
 	for (auto& L:Links)
 	{
@@ -531,6 +597,28 @@ void UGenesisSave::Test()
 		int32 Last=0;
 		for(int I=0;I<9000&&Last<200;I++){Peak->Units[0].Input={{"Coal",16},{"Water",16}};Peak->Simulate(.1f);Last=WWStacks::Count(Peak->Units[3].Input,"IronOre");}
 		Expect(Last==200&&WWStacks::Count(Peak->Units[1].Input,"IronOre")==0,TEXT("ore goes over two ridges by rope"));
+	}
+	{
+		// A truck was driven from one stop to another and back once: it goes on by itself, and nothing is lost on the way.
+		auto* Road=NewObject<UGenesisSave>();
+		Road->Catalog=Catalog; Road->Era=LastEra;
+		for(const char* K:{"CoalGen","TruckStop","TruckStop"}){auto& U=Road->Units.AddDefaulted_GetRef();U.Kind=FName(K);U.Id=Road->NextId++;U.Pos=FVector(U.Id*20000.,0,0);}
+		for(int I=1;I<3;I++){auto& L=Road->Links.AddDefaulted_GetRef();L.From=Road->Units[0].Id;L.To=Road->Units[I].Id;L.Kind="Wire";}
+		Road->Units[1].Input={{"IronOre",300}};Road->Units[2].Open=true;
+		auto& T=Road->Trucks.AddDefaulted_GetRef();
+		for(int I=0;I<=80;I++) T.Way.Add(FVector4(40000+500.*FMath::Min(I,80-I),I>40?800:0,0,I>40?180:0));
+		T.Halts.SetNum(3);T.Halts[0].Id=T.Halts[2].Id=Road->Units[1].Id;T.Halts[1].Id=Road->Units[2].Id;T.Halts[1].At=40;T.Halts[2].At=80;
+		T.Next=2;T.Travel=80;T.Stands=T.Knows=T.Runs=true;
+		Road->Validate();Road->Connect();
+		bool Whole=true;int32 Came=0;float Took=0;
+		for(int I=0;I<6000&&Came<300;I++)
+		{
+			Road->Units[0].Input={{"Coal",16},{"Water",16}};Road->Simulate(.1f);
+			Came=WWStacks::Count(Road->Units[2].Input,"IronOre");Took=Road->Trucks[0].Go>0?Took+.1f:Took;
+			Whole&=Came+WWStacks::Count(Road->Units[1].Input,"IronOre")+WWStacks::Count(Road->Trucks[0].Load,"IronOre")==300;
+		}
+		Expect(Whole&&Came==300,TEXT("a truck that knows the way brings all of it"));
+		Expect(FMath::IsWithin(Took,70.f,220.f),TEXT("three lengths of 200 m at a truck's pace"));
 	}
 	{
 		// An assembler takes two parts and neither crowds the other out.

@@ -34,6 +34,7 @@ static const TArray<FGXLies>& GXLies()
 		{"davits","Wreck",{-141,-1084},150,0,20,NAME_None,{{"Rope",6},{"Plate",8}}},                 // on the sand under them
 		{"transfer","Rig",{-300,-260},150,0,70,NAME_None,{}},                                        // on the crate their wages were counted out on
 		{"captain","Wreck",{900,1420},150,0,40,NAME_None,{}},                                        // on the crate that came ashore from the bridge
+		{"mechanic","ReedHuts",{-170,-330},150,0,25,NAME_None,{}},                                   // on the crate between the huts, the back of a photograph
 		{"chart","Plane",{-37,13},62,1,110,"StoneArch",{{"Cable",4},{"Plate",6}}}};                // on the floor, just inside the door
 	return List;
 }

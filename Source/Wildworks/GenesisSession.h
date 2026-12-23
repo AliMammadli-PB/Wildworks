@@ -698,6 +698,26 @@ public:
 	FString ThingSays(int32 What) const;
 	void ThingUse(int32 What);
 	void ThingTest();
+	// GenesisAfter.cpp: the count, the young tree, and what comes after the end
+	void LayAfter();
+	void RaiseSapling();
+	FVector FirstStump() const;
+	class AWWAnimal* Aimed() const;
+	int32 AfterKey() const;
+	FString AfterSays(int32 What) const;
+	void AfterUse(int32 What);
+	void Graze();
+	void CensusEnd();
+	void AfterTick(float Dt);
+	FString AfterGoal() const;
+	void DrawAfter(AWWHUD& H,float W);
+	void AfterTest();
+	bool bLookout=false,bLonely=false,bAfterTest=false;
+	FTransform LookoutAt; // it looks to +X
+	TWeakObjectPtr<AStaticMeshActor> HandCount,AerialCard,Sapling;
+	float CensusFor=0,NightLook=0; // seconds of counting left; until the grid is looked at again
+	TArray<TWeakObjectPtr<class AWWAnimal>> Tallied; // deer counted this morning
+	int32 TallyFawn=0,Grazed=-1; // the day whose herd has come
 	// GenesisOldCamp.cpp: seven beds, and the box the tapes come from
 	bool ClearSpot(FVector P,double Room,double Near) const;
 	void LayOldCamp(FVector Camp);

@@ -71,7 +71,7 @@ void UGenesisSession::UpdateVisuals()
 bool UGenesisSession::CanMake(const FGenesisDef& D,bool Charge)
 {
 	const FName R=D.Requires;
-	if (D.Era>S->Age()) return false;
+	if (D.Era>S->Age()||S->Kept(D.Item)) return false;
 	if ((R=="Bench"||R=="Kiln")&&!S->Units.ContainsByPredicate([&](const FGXUnit& U){return U.Kind==R && FVector::Dist(U.Pos,C->GetActorLocation())<440;})) return false;
 	if ((D.Item=="Pick"||D.Item=="Axe"||D.Item=="Lantern")&&C->Inventory->CountOf(D.Item)) return false;
 	for (const auto& T:D.Cost) if (Has(T.Item)<T.Count) return false;

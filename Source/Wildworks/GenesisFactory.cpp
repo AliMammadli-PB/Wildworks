@@ -123,7 +123,7 @@ void UGenesisSession::DrawLedger(AWWHUD& H,float W,float K)
 	}
 	for (int32 Pass=0;Pass<2;Pass++) for (const auto& Side:SideGoals()) // what is still open first
 	{
-		if (Side.Era>S->Age()||Y>T+GXTaleTop-66||(Reached(Side.Goal)>=Side.Goal.Count)!=(Pass==1)) continue;
+		if (Side.Era>S->Age()||S->Kept(Side.Goal.Item)||Y>T+GXTaleTop-66||(Reached(Side.Goal)>=Side.Goal.Count)!=(Pass==1)) continue;
 		const auto& G=Side.Goal;const int32 Have=Reached(G);const bool Done=Have>=G.Count;
 		if (Done&&S->Milestones.Contains("Genesis")) continue;
 		Icon(H,G.Item,Mid+16,Y+15,28,K);

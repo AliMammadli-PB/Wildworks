@@ -208,6 +208,15 @@ public:
 	UPROPERTY() TArray<uint8> Walked; // the paper map: a bit for each 16 m of the island that has been seen from near (GenesisMap.cpp)
 	UPROPERTY() TArray<FVector> Pins; // and the player's own marks on it
 	UPROPERTY() TArray<FName> Notes; // which pages of the two friends have been read, and last_call once it was heard (GenesisNotes.cpp)
+	UPROPERTY() FVector FirstCut = FVector::ZeroVector; // the first tree that was felled
+	UPROPERTY() FVector SaplingAt = FVector::ZeroVector; // the young one planted beside its stump, and when (GenesisAfter.cpp)
+	UPROPERTY() float SaplingTime = 0;
+	UPROPERTY() int32 Counted = 0; // deer of the last morning that was counted, and that day
+	UPROPERTY() int32 CountDay = -1;
+	UPROPERTY() float JobAt = 0; // when the end had been seen
+	UPROPERTY() int32 Nights = 0; // without a break in the core's grid; the one that is on, and whether it is spoilt
+	UPROPERTY() int32 NightOn = -1;
+	UPROPERTY() bool NightBad = false;
 	UPROPERTY() float ShipAt = 0; // when the ship was first heard on the receiver
 	UPROPERTY() FVector CampNote = FVector::ZeroVector; // where Nigar left hers by the player's fire; zero: she has not come yet
 	UPROPERTY() int32 LastFire = 0; // the fire the player sat by last
@@ -291,7 +300,9 @@ public:
 	void Did(FName K,int32 N=1) {WWStacks::Add(Made,K,N);}
 	void Migrate(); // a save from before the eras is put in the era it had reached
 	const FGenesisDef* Recipe(const FGXUnit& U) const;
-	bool Knows(const FGenesisDef& D) const {return D.Era<=Age()&&(!D.Page||Found.Contains(D.Page-1));}
+	// The two drawings that are earned after the end; a world whose GENESIS was woken before that was so has them.
+	bool Kept(FName K) const {return (K=="Seed"&&!Milestones.Contains("Capsule")&&Milestones.Contains("AfterStory"))||(K=="Fusion"&&!Milestones.Contains("Reactor")&&Milestones.Contains("AfterStory"));}
+	bool Knows(const FGenesisDef& D) const {return D.Era<=Age()&&(!D.Page||Found.Contains(D.Page-1))&&!Kept(D.Item);}
 	FName Product(const FGXUnit& U) const; // what comes out of it; none for a chest, a splitter or a generator
 	bool Full(const FGXUnit& U,FName K) const; // no room for one more K
 	bool Adopt(FGXUnit& U,FName K); // an idle machine takes up a known recipe that uses K

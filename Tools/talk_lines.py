@@ -3,7 +3,7 @@
 Source/Wildworks/GenesisTalk.inl (every part of every scene) and GenesisTales.inl (the names of the tapes, Tools/tales.json);
 the pages' words go to Tools/notes.json (then Tools/notes_art.py). Lists what is to be recorded: Art/genesis/tale/<id>_<AZ|EN|TR>.flac.
 Tools/films.json (the shots of the films, from the project's design/kino) gives GenesisFilms.inl: when each line of a film begins.
-  python3 Tools/talk_lines.py [<dialoq.json> <yerler.json> <sesler.json> [the last step whose texts are in the game: 2]]"""
+  python3 Tools/talk_lines.py [<dialoq.json> <yerler.json> <sesler.json> [the last step whose texts are in the game: 5]]"""
 import json, sys
 from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]; SRC = ROOT / 'Source/Wildworks'; FILE = ROOT / 'Tools/talk.json'
@@ -20,10 +20,12 @@ SCENES = {
     'voice': 'story_answer_1', 'knocked': 'knock_one story_answer_1', 'live': 'D137 D138 D139 D140 D141 story_everynight_1 D143 D144 D145',
     'shore': 'D146 D148 D149', 'shore_boot': 'D146 D147 D149', 'wait': 'D150 D151', 'wait_cold': 'D150 X011', 'flash': 'D092 D093 D094', 'ship': 'X003',
     'hello': 'D033', 'cup': 'D034 story_cup_1', 'boot': 'story_boot_1', 'sugarless': 'story_sugarless_1',   # GenesisThings.cpp
+    'census_two': 'D101', 'census_none': 'D100', 'census_zero': 'D206', 'census_fawn': 'D207', 'aerial': 'D104', 'aerial_early': 'X006',   # GenesisAfter.cpp
+    'job': 'D203 D204 D205', 'night': 'D208 D209 D210',
     'early_boat': 'D176', 'early_snow': 'D177', 'early_lamp': 'D178'}
 if len(sys.argv) > 3:
     said, places, own = {x['id']: x for x in load(sys.argv[1])}, load(sys.argv[2]), {x['id']: x for x in load(sys.argv[3])}
-    upto = int(sys.argv[4]) if len(sys.argv) > 4 else 2
+    upto = int(sys.argv[4]) if len(sys.argv) > 4 else 5
     due = lambda e: e.get('step', 99) <= upto
     whole = own['story_genesis_1']; cut = {k: whole[k].split(' ', 1) for k in LANGS}   # GENESIS speaks between its two halves
     for n, half in enumerate('ab'): own['story_genesis_1' + half] = {'id': 'story_genesis_1' + half, 'rude': False, **{k: cut[k][n] for k in LANGS}}
@@ -34,7 +36,7 @@ if len(sys.argv) > 3:
         return {'id': i, 'who': 'Ali' if i in own else WHO[x['who']], 'after': after, **{k: x[k] for k in LANGS}, **more}
     scenes = {}
     for e in places:
-        if not due(e) or e['kind'] not in ('tale', 'note', 'page', 'call'): continue
+        if not due(e) or e['kind'] not in ('tale', 'note', 'page', 'call') or not e['play']: continue
         row = scenes.setdefault(f"{'note' if e['kind'] == 'page' else e['kind']}.{e['id']}", [])
         first = e['after'][:e['after'].index('|')] if '|' in e['after'] else e['after']   # of two answers the one that needs nothing not yet built
         if (e['kind'], e['id']) == ('tale', '1'): first = ['X002', 'D047']   # which of them: Fits, GenesisTalk.cpp
@@ -52,7 +54,7 @@ if len(sys.argv) > 3:
     if 'call.start' in scenes: s = scenes['call.start']; s.insert(0, s.pop(next(n for n, p in enumerate(s) if p['id'] == 'D029')))
     for p in scenes.get('call.start', []): p['after'] = False
     if 'note.orange_canopy' in scenes: scenes['note.orange_canopy'].insert(0, part('story_knot_1', True))
-    pages, notes = {e['id']: e['play'] for e in places if e['kind'] in ('note', 'page') and due(e)}, {n['id']: n for n in load(ROOT / 'Tools/notes.json')}
+    pages, notes = {e['id']: e['play'] for e in places if e['kind'] in ('note', 'page') and e['play'] and due(e)}, {n['id']: n for n in load(ROOT / 'Tools/notes.json')}
     sign = {'NİGAR': ' N.', 'RAUF': ' R.'}
     for name, ids in pages.items():
         if name == 'captain' and name in notes: continue   # its nights are counted there

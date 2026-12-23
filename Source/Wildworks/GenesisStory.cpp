@@ -75,7 +75,7 @@ const TArray<UGenesisSession::FGXSide>& UGenesisSession::SideGoals()
 }
 const UGenesisSession::FGXGoal* UGenesisSession::NextSide() const
 {
-	for (const auto& Side:SideGoals()) if (Side.Era<=S->Age()&&Reached(Side.Goal)<Side.Goal.Count) return &Side.Goal;
+	for (const auto& Side:SideGoals()) if (Side.Era<=S->Age()&&!S->Kept(Side.Goal.Item)&&Reached(Side.Goal)<Side.Goal.Count) return &Side.Goal;
 	return nullptr;
 }
 // Metal, chemistry, electronics: each line asks for the next thing on it, and half as much again every time round.
@@ -83,8 +83,8 @@ UGenesisSession::FGXGoal UGenesisSession::Order(int32 Line) const
 {
 	static const FName What[3][4]={{"Plate","Gear","Cable","Motor"},{"Concrete","Plastic","Filter","Seed"},{"Silicon","Circuit","Computer","NeuralChip"}};
 	static const int32 Many[3][4]={{300,200,300,120},{300,300,100,40},{300,250,60,100}};
-	const int32 N=S->OrderDone[Line];
-	return {What[Line][N%4],Many[Line][N%4]*(2+N/4)/2,true,TEXT(""),TEXT(""),TEXT("")};
+	const int32 N=S->OrderDone[Line],At=N%4==3&&S->Kept(What[Line][3])?0:N%4; // what is not known yet is not asked for
+	return {What[Line][At],Many[Line][At]*(2+N/4)/2,true,TEXT(""),TEXT(""),TEXT("")};
 }
 int32 UGenesisSession::Filled(int32 Line) const {return FMath::Max(0,WWStacks::Count(S->Auto,Order(Line).Item)-S->OrderFrom[Line]);}
 void UGenesisSession::Orders()

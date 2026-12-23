@@ -158,6 +158,7 @@ const FGenesisDef* UGenesisSave::Recipe(const FGXUnit& U) const
 	const auto* List=Makes.Find(U.Kind);
 	if (!List) return nullptr;
 	for (int32 I:*List) if (Catalog->Entries[I].Item==U.Recipe) return &Catalog->Entries[I];
+	for (int32 I:*List) if (!Kept(Catalog->Entries[I].Item)) return &Catalog->Entries[I];
 	return &Catalog->Entries[(*List)[0]];
 }
 FName UGenesisSave::Product(const FGXUnit& U) const

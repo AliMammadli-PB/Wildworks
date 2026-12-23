@@ -253,6 +253,7 @@ void UGenesisSession::DrawEnd(AWWHUD& H,float W,float K)
 {
 	using namespace GXC;
 	auto Box=[&](float X,float Y,float A,float B,FLinearColor Tint){H.DrawRect(Tint,X*K,Y*K,A*K,B*K);};
+	DrawAfter(H,W);
 	if (bTracks)
 	{
 		const float X=W/2-460,Y=330;
@@ -484,7 +485,8 @@ void UGenesisSession::FilmOver(FName Which)
 FString UGenesisSession::EndGoal() const
 {
 	auto Is=[&](const TCHAR* K){return S->Milestones.Contains(FName(K));};
-	if (!bTower||EndSeen()) return FString();
+	if (!bTower) return FString();
+	if (EndSeen()) return AfterGoal();
 	if (!Is(TEXT("ClearPass"))) return Is(TEXT("Genesis"))||!S->Seen.Contains("LampRock")||S->Era<5||Is(TEXT("TestFlash"))?FString():Is(TEXT("LampMended"))?GX("Mayakın işığını qaranlıqda sına","Try the lighthouse lamp in the dark","Fenerin ışığını karanlıkta dene")
 		:GX("Mayakın lampasını düzəlt","Mend the lamp of the lighthouse","Fenerin lambasını onar");
 	if (Is(TEXT("Left"))||Is(TEXT("Stayed"))) return FString(); // an old save that has had its end: this one waits to be found

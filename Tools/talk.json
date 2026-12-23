@@ -489,6 +489,16 @@
  ],
  "note.accounts": [],
  "note.transfer": [],
+ "note.mechanic": [
+  {
+   "id": "D103",
+   "who": "Ali",
+   "after": true,
+   "az": "Adamları... Hansı adamları?",
+   "en": "Everyone... Who exactly?",
+   "tr": "Adamları... Hangi adamları?"
+  }
+ ],
  "scene.confession": [
   {
    "id": "D083",
@@ -1017,6 +1027,118 @@
    "az": "Şəkərsiz.",
    "en": "No sugar.",
    "tr": "Şekersiz."
+  }
+ ],
+ "scene.census_two": [
+  {
+   "id": "D101",
+   "who": "Ali",
+   "after": false,
+   "az": "Bir. ...İki. Səni görmədim, bağışla.",
+   "en": "One. ...Two. Missed you. Sorry.",
+   "tr": "Bir. ...İki. Seni görmemişim, kusura bakma."
+  }
+ ],
+ "scene.census_none": [
+  {
+   "id": "D100",
+   "who": "Ali",
+   "after": false,
+   "az": "Bir dənə gəl. Birini görüm gedim.",
+   "en": "Come on. Just let me see one and I'll go.",
+   "tr": "Biriniz gelin. Bir tane göreyim, gideceğim."
+  }
+ ],
+ "scene.census_zero": [
+  {
+   "id": "D206",
+   "who": "Sevda",
+   "after": false,
+   "az": "Sıfırı silmə. Bir gün bir yazanda fərqini bilək.",
+   "en": "Keep the zero. When you write one, we'll know the difference.",
+   "tr": "Sıfırı silme. Bir gün bir yazınca farkı bilelim."
+  }
+ ],
+ "scene.census_fawn": [
+  {
+   "id": "D207",
+   "who": "Sevda",
+   "after": false,
+   "az": "İkisini ayrı yaz. Balaca həmişə anasının arxasında gizlənir.",
+   "en": "Count them separately. The fawn always hides behind its mother.",
+   "tr": "İkisini ayrı say. Yavru hep annesinin arkasına saklanır."
+  }
+ ],
+ "scene.aerial": [
+  {
+   "id": "D104",
+   "who": "Ali",
+   "after": false,
+   "az": "Bunu keçən həftə kim qoşub?",
+   "en": "Who hooked this up last week?",
+   "tr": "Bunu geçen hafta kim bağladı?"
+  }
+ ],
+ "scene.aerial_early": [
+  {
+   "id": "X006",
+   "who": "Ali",
+   "after": false,
+   "az": "Bu kağız təzədi.",
+   "en": "This paper's new.",
+   "tr": "Bu kâğıt yeni."
+  }
+ ],
+ "scene.job": [
+  {
+   "id": "D203",
+   "who": "Sevda",
+   "after": false,
+   "az": "Əli, səni işə götürmək istəyirəm. Maaş məsələsini bu dəfə əvvəldən danışarıq.",
+   "en": "Ali, I have a job for you. Let's agree on pay first this time.",
+   "tr": "Ali, sana iş teklif edeceğim. Bu kez maaşı baştan konuşalım."
+  },
+  {
+   "id": "D204",
+   "who": "Ali",
+   "after": false,
+   "az": "İki stəkan çay. Biri açıq olsun.",
+   "en": "Two glasses of tea. One weak.",
+   "tr": "İki bardak çay. Biri açık."
+  },
+  {
+   "id": "D205",
+   "who": "Sevda",
+   "after": false,
+   "az": "Razılaşdıq. Köhnə sayğac hələ ordadı?",
+   "en": "Deal. Is the old counter still there?",
+   "tr": "Anlaştık. Eski sayaç hâlâ orada mı?"
+  }
+ ],
+ "scene.night": [
+  {
+   "id": "D208",
+   "who": "GENESIS",
+   "after": false,
+   "az": "Növbəni kimə təhvil verim?",
+   "en": "Who takes the next shift?",
+   "tr": "Nöbeti kime devredeyim?"
+  },
+  {
+   "id": "D209",
+   "who": "Ali",
+   "after": false,
+   "az": "Adları yazmışam. Siyahının başından başla.",
+   "en": "Wrote the names down. Start at the top.",
+   "tr": "Adları yazdım. Listenin başından başla."
+  },
+  {
+   "id": "D210",
+   "who": "Ilkin",
+   "after": false,
+   "az": "Mən yenə birinciyəm? Ay Sevda, əlifba sırası ilə yaz da!",
+   "en": "Me first again? Sevda, put us in alphabetical order!",
+   "tr": "Yine ilk ben mi? Sevda, alfabetik yazsana!"
   }
  ],
  "scene.early_boat": [

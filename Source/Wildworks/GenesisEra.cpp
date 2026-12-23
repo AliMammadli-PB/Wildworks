@@ -95,7 +95,7 @@ void UGenesisSession::Sort()
 	for (int32 I=0;I<S->Catalog->Entries.Num();I++)
 	{
 		const auto& D=S->Catalog->Entries[I];
-		if (D.Era>S->Age()) continue;
+		if (D.Era>S->Age()||S->Kept(D.Item)) continue;
 		if (D.Group=="Craft") Recipes.Add(I);
 		if (const int32* At=Where.Find(D.Item);At&&(D.Group=="Build"||D.Group=="Link")) Shelves[*At].Add(I);
 	}
@@ -447,6 +447,7 @@ void UGenesisSession::EraTest()
 	EndTest();
 	ThingTest();
 	FilterTest();
+	AfterTest();
 	DeathTest();
 	PlanTest();
 	UE_LOG(LogTemp,Display,TEXT("GENESIS ERA TEST %s (%d failed)"),Fail?TEXT("FAIL"):TEXT("PASS"),Fail);

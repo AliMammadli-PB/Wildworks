@@ -331,6 +331,7 @@ void UGenesisSession::Fell(FVector At,FVector Where)
 {
 	if(S->Cut.ContainsByPredicate([&](const FVector& P){return P.Equals(At,1);}))return;
 	S->Cut.Add(At);S->CutAt.Add(S->Time);
+	if(S->FirstCut.IsZero())S->FirstCut=S->Cut[0];
 	Self("first.fell");Self("fell");
 	S->CutWhere.SetNum(S->Cut.Num());S->CutWhere.Last()=Where;
 }
@@ -527,7 +528,7 @@ void UGenesisSession::Choose(int32 Way)
 	bAsk=false;
 	if(S->Milestones.Contains("Genesis")||!CoreFull())return;
 	S->Path=Way==1?2:1;
-	S->Milestones.AddUnique("Reins"); // what the question says about dirty machines was agreed to: UGenesisSave::Rein
+	S->Milestones.AddUnique("AfterStory");S->Milestones.AddUnique("Reins"); // what the question says about dirty machines was agreed to: UGenesisSave::Rein
 	Awaken(true);
 	Sort();
 }

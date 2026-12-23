@@ -151,4 +151,29 @@ def wood(r=26):
         a_, l = rn.uniform(0, 6.28, count), np.abs(rn.normal(0, spread, count)); px, py = x0 + l * np.cos(a_), y0 + l * np.sin(a_); ok = (np.hypot(px - x0 + .5, py - y0 - .4) > keep) & (l < 12.5) & clear_of(px, py) & (l > (0 if big_ else 2.5)); px, py = px[ok], py[ok]; fx, fy = np.clip((px - x0 + 13) / 26 * (n - 1), 0, n - 1).astype(int), np.clip((py - y0 + 13) / 26 * (n - 1), 0, n - 1).astype(int); s = rn.uniform(*size, len(px)); return scatter(name, np.stack([px, -py, Z[fy, fx] - low], -1), rn.uniform(0, 6.28, len(px)), s, kinds, rn.integers(0, len(kinds), len(px)), rn.normal(0, .10, (len(px), 2)))
     strew('FernA', haven('fern_02'), 420, 8, (.55, 1.15), 2.0, .02, True); a_, l = rn.uniform(0, 6.28, 3200), rn.uniform(11, 46, 3200); px, py = x0 + l * np.cos(a_), y0 + l * np.sin(a_); far = haven('GX_FernClump1') + haven('GX_FernClump2') + haven('fern_02'); scatter('FernB', np.stack([px, -py, [land(a, b) - .03 for a, b in zip(px, py)]], -1), rn.uniform(0, 6.28, len(px)), rn.uniform(.7, 1.3, len(px)), far, rn.integers(0, len(far), len(px)))
     strew('Moss', [o_ for k_ in (1, 2, 3) for o_ in haven(f'GX_MossClump{k_}')], 520, 7, (.6, 1.3), .30, .01); strew('Twigs', [o_ for k_ in (1, 2, 3) for o_ in haven(f'GX_TwigClump{k_}')], 420, 7, (.6, 1.2), .25, .0); strew('Sorrel', [o_ for k_ in (1, 2, 3) for o_ in haven(f'GX_SorrelClump{k_}')], 520, 7, (.6, 1.1), .8, .0); strew('Sapling', haven('fir_sapling')[:2], 14, 9, (.5, 1.1), 3.2, .02); strew('Grass', haven('grass_medium_01')[:11], 500, 8, (.7, 1.3), 1.0, .01)
+# ---- the last forty metres of the way down (shot 15)
+def brook(): import lzma; return np.array(json.loads(lzma.decompress((ROOT / 'Art/island/vale.xz').read_bytes()).split(b'\n', 1)[0])['path']) / 100
+def descent():
+    x0, y0, near = 78., 130., 90.; firs((-300, -250, 500, 450), 1.3, None, (x0, y0, near)); w = brook()[:, :2]; wet = lambda x, y: np.sqrt(((np.stack([x, y], -1)[:, None] - w[None]) ** 2).sum(-1)).min(1)
+    x, y, z, h, rn = stand((x0 - near, y0 - near, x0 + near, y0 + near), 2.1); T = np.linspace(DOWN['You'] - 6.1, DOWN['You'] - 2., 12); way = np.array([who_at('You', t)[:2] for t in T]); off = np.sqrt(((np.stack([x, y], -1)[:, None] - way[None]) ** 2).sum(-1)).min(1)
+    k = (np.hypot(x - x0, y - y0) < near) & (wet(x, y) > 3.2) & (off > 2.8); x, y, z, h = x[k], y[k], z[k], h[k]
+    big = haven('fir_tree_01', FIRS); which = rn.integers(0, len(big), len(x)); scatter('Fir', np.stack([x, -y, z - .12], -1), rn.uniform(0, 6.28, len(x)), h / np.array([o['tall'] for o in big])[which], big, which)
+    def strew(name, kinds, count, reach, size, dry=2.2, low=.03):
+        a, r = rn.uniform(0, 6.28, count), reach * np.sqrt(rn.random(count)); px, py = x0 + r * np.cos(a), y0 + r * np.sin(a); d = wet(px, py); k = (d > dry) & (np.hypot(px - 60, py - 120) > 4); px, py = px[k], py[k]
+        scatter(name, np.stack([px, -py, [land(a, b) - low for a, b in zip(px, py)]], -1), rn.uniform(0, 6.28, len(px)), rn.uniform(*size, len(px)), kinds, rn.integers(0, len(kinds), len(px)))
+    strew('Ferns', haven('GX_FernClump1') + haven('GX_FernClump2'), 5200, 55, (.9, 1.7)); strew('Twigs', haven('GX_TwigClump1') + haven('GX_MossClump1'), 2600, 45, (1., 1.9)); strew('Young', [o for q in 'ABC' for o in haven(f'GX_FirYoung{q}')], 90, 80, (.25, .8), 4.)
+    p = brook(); p = p[np.hypot(p[:, 0] - x0, p[:, 1] - y0) < 110]; j = rn.integers(1, len(p) - 1, 1000); d = p[j + 1, :2] - p[j - 1, :2]; d /= np.hypot(*d.T)[:, None]; s = rn.choice([-1, 1], len(j)) * (p[j, 3] + rn.normal(.15, .6, len(j))); px, py = p[j, 0] - d[:, 1] * s, p[j, 1] + d[:, 0] * s
+    kinds = [o for q in (1, 2, 3, 4) for o in haven(f'GX_StoneGroup{q}')]
+    for m in {s.material for o in kinds for s in o.material_slots}:   # wet, grey river stones
+        t = m.node_tree; b = t.nodes['Principled BSDF']; l = b.inputs['Base Color'].links; c = node(t, 'ShaderNodeMix'); c.data_type = 'RGBA'; c.blend_type = 'MULTIPLY'; c.inputs[0].default_value = 1.; s = [q for q in c.inputs if q.type == 'RGBA']; s[1].default_value = (.34, .33, .30, 1)
+        if l: t.links.new(l[0].from_socket, s[0]); t.links.new(next(q for q in c.outputs if q.type == 'RGBA'), b.inputs['Base Color'])
+    scatter('Stones', np.stack([px, -py, [land(a, b) - .04 for a, b in zip(px, py)]], -1), rn.uniform(0, 6.28, len(px)), 1.1 * np.exp(rn.normal(.35, .5, len(px))), kinds, rn.integers(0, len(kinds), len(px)))
+grey_stream = stream
+def stream():
+    grey_stream(); m = bpy.data.materials.new('BrookF'); m.use_nodes = True; t = m.node_tree; p = t.nodes['Principled BSDF']; g = node(t, 'ShaderNodeNewGeometry'); p.inputs['Roughness'].default_value = .07
+    n = node(t, 'ShaderNodeTexNoise', Scale=2.6, Detail=7., Roughness=.65); t.links.new(g.outputs['Position'], n.inputs['Vector']); b = node(t, 'ShaderNodeBump', Strength=.55, Distance=.05); t.links.new(n.outputs[0], b.inputs['Height']); t.links.new(b.outputs[0], p.inputs['Normal'])
+    f = node(t, 'ShaderNodeTexNoise', Scale=.55, Detail=9., Roughness=.72); t.links.new(g.outputs['Position'], f.inputs['Vector']); r = node(t, 'ShaderNodeValToRGB'); e = r.color_ramp.elements; e[0].position, e[1].position = .56, .70; e[0].color, e[1].color = (.022, .030, .022, 1), (.55, .62, .62, 1); t.links.new(f.outputs[0], r.inputs[0]); t.links.new(r.outputs[0], p.inputs['Base Color'])
+    o = bpy.data.objects['Brook']; o.data.materials.clear(); o.data.materials.append(m)
+def camp():   # the observatory, as it stands in the game
+    for o in haven('GX_Station'): o.rotation_mode = 'XYZ'; o.location = (60, -120, land(60, 120) - .03); o.rotation_euler = (0, 0, math.radians(-197))
 FIRS = ['_c_'] if A.light else None   # --light: only the smallest of the three great firs, for a computer with little memory

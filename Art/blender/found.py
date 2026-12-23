@@ -316,13 +316,6 @@ def one(name, tris=None, **kw): # a scan as one body
     return bpy.context.object
 @piece('Hammer')
 def f(): put(middle(one('cross_pein_hammer'), (.5, .5, 0)), (0, 0, 0), (0, 0, pi / 2), 1.45)
-@piece('Bench')
-def f(): # a table with a vice, a hammer, a board that is being worked and what fell off it
-    top = 83.5; put(middle(one('wooden_table_02'), (.5, .5, 0)), (0, 0, 0), (0, 0, 0), (1.18, .92, 1.045)); put(middle(one('bench_vice_01'), (.5, .5, 0)), (47, 14, top - 14.6), (0, 0, pi / 2), 1.)
-    put(middle(one('cross_pein_hammer')), (4, -17, top + 1.6), (pi / 2, .0, .5), 1.); board = ph('weathered_brown_planks')
-    for x, y, z, w, d, h, a in ((-22, 6, 1.5, 62, 13, 3, .12), (-30, 7, 4.2, 44, 11, 2.2, -.1)):
-        c = Vector((x, y, top + z)); v = [c + Vector((sx * w / 2 * cos(a) - sy * d / 2 * sin(a), sx * w / 2 * sin(a) + sy * d / 2 * cos(a), sz * h / 2)) for sz in (-1, 1) for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
-        fs = [(4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)]; parts.append(mesh('board', v, fs, board, [q for k in fs for q in ((.03, 0), (.03, w / 120), (.03 + d / 120, w / 120), (.03 + d / 120, 0))], False))
 @piece('Chest')
 def f(): put(middle(one('wooden_crate_02'), (.5, .5, 0)), (0, 0, 0), (0, 0, pi / 2), .85)
 @piece('Concrete')
@@ -449,7 +442,7 @@ def run(plain=('Outcrop', 'Roots')):
         if o.type == 'MESH': o.hide_render = True
     for o in finished:
         if o.name[3:].startswith(plain): continue
-        o.hide_render = False; b = [Vector(c) for c in o.bound_box]; lo, hi = (Vector([f(p[i] for p in b) for i in range(3)]) for f in (min, max)); way = Vector((.75, -1, .62)).normalized()
+        o.hide_render = False; b = [Vector(c) for c in o.bound_box]; lo, hi = (Vector([f(p[i] for p in b) for i in range(3)]) for f in (min, max)); way = Vector((-.75 if o.name == 'GX_RoofSlope' else .75, -1, .62)).normalized()   # the slope faces the other way
         cam.data.clip_start = .01; cam.location = (lo + hi) / 2 + way * 3.7 * (hi - lo).length / 2; cam.rotation_euler = way.to_track_quat('Z', 'Y').to_euler()
         sc.render.filepath = str(OUT / f'Icon_{o.name[3:]}.png'); bpy.ops.render.render(write_still=True); o.hide_render = True
 if __name__ == '__main__': run()

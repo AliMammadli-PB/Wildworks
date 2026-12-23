@@ -240,5 +240,7 @@
  "BatteryS": {"place": "built by the player", "bump": "block", "axe": false, "note": "201 x 109, 251 cm with the insulators; made as Battery, three floors of jars; the lead goes on at z 245, y 20 and -20", "triangles": 30936},
  "Bench": {"place": "built by the player", "bump": "block", "axe": false, "note": "a carpenter's bench of planks and beams, a shelf below; same foot and top (83.5) as before", "triangles": 11199},
  "RoofBack": {"place": "built by the player", "bump": "block", "axe": false, "note": "NEW. closes the high side of a RoofSlope that meets no other slope or peak: same place and turn as the slope itself", "triangles": 2396},
- "Footing": {"place": "built by the player", "bump": "block", "axe": false, "note": "under a Base on a slope, set where the Base is; the next one 200 lower", "triangles": 1728}
+ "Footing": {"place": "built by the player", "bump": "block", "axe": false, "note": "under a Base on a slope, set where the Base is; the next one 200 lower", "triangles": 1728},
+ "Lizard": {"place": "dry land: on sunny rocks and stones, by day", "bump": "none", "axe": false, "note": "NEW. rock agama, 32 cm, basking. Point colour 'Flap' (red, linear): 0 to the hips, 1 at the tail's tip", "triangles": 9383},
+ "LizardRun": {"place": "the same animal while it runs", "bump": "none", "axe": false, "note": "NEW. one half of the step; the other half is the same model with its Y scale at -1. Change them 8 to 10 times a second while it moves", "triangles": 9384}
 }

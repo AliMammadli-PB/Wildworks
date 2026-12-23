@@ -1,7 +1,7 @@
-"""Small life of the island: grouse, gull and duck on the wing, a duck on the water, a trout and the same one roasted on a stick.
+"""Small life of the island: grouse, gull and duck on the wing, a duck on the water, a trout and the same one roasted on a stick, a frog, a lizard.
   blender -b -P Art/blender/life.py [-- names]      writes Art/genesis/found/GX_<Name>.glb, as found.py does. Centimetres, front to +X.
 Every feather and scale is drawn by this script; no picture from outside. The red of the point colours (linear, 'Flap') says how far a point swings:
-on birds 0 on the body and 0..1 from shoulder to wing tip, on the trout 0 at the nose and 1 at the tail."""
+on birds 0 on the body and 0..1 from shoulder to wing tip, on the trout 0 at the nose and 1 at the tail, on the lizard 0 from the hips forward and 1 at the tail's tip."""
 import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -268,4 +268,50 @@ def f(): # a common frog at rest, eight centimetres long
     skin = paint([o], lambda old, fog, mix: (mix(fog(520, 5, lo=.60, hi=.72), mix(fog(160, 6), mix(.55, old, (.55, .55, .55), 'MULTIPLY'), old), (.15, .10, .045)), .42), 'Frog', 1024, own=False, normal=picture(SRC / 'clay_plaster/clay_plaster_nor_gl.jpg', data=True)); skin.data.color_attributes.remove(skin.data.color_attributes['raw'])
     gold, black = flat('FrogEye', (.23, .125, .022), .06), flat('FrogPupil', (.004, .004, .004), .04)
     for s in (1, -1): c_ = Vector((1.85, s * 1.17, 3.24)); lump(lambda d: c_ + d * .37, gold, (14, 10)); lump(lambda d: c_ + Vector((.05, s * .125, .02)) + Vector((d.x * .23, d.y * .27, d.z * .15)), black, (12, 8))
-if __name__ == '__main__': run(('Grouse', 'Gull', 'Duck', 'Frog'))
+
+# ---- the lizard
+def scales(): # the relief of a lizard's skin: small scales that meet in a net, each a little domed; it repeats
+    p = SRC / 'made/lizard_scales_nor.png'
+    if p.exists(): return p
+    n, k = 1024, 150; r = N.random.default_rng(3); c = (N.stack(N.meshgrid(N.arange(k), N.arange(k)), -1) + .5 + r.uniform(-.24, .24, (k, k, 2))); c[1::2, :, 0] += .5; c = (c.reshape(-1, 2) % k) / k * n
+    from scipy.spatial import cKDTree
+    q = N.stack(N.meshgrid(N.arange(n), N.arange(n)), -1).reshape(-1, 2) + .5; d, _ = cKDTree(c, boxsize=n).query(q, 2); H = (N.clip((d[:, 1] - d[:, 0]) / 3.2, 0, 1) ** .8).reshape(n, n).astype('f4'); w = N.pad(H, 4, mode='wrap'); gx, gy = (cv2.Sobel(w, cv2.CV_32F, *q)[4:-4, 4:-4] for q in ((1, 0), (0, 1)))
+    v = N.dstack([gy * .16, -gx * .16, N.ones_like(gx)])[..., [1, 0, 2]] * 1.; v /= N.linalg.norm(v, axis=2, keepdims=True); p.parent.mkdir(exist_ok=True); cv2.imwrite(str(p), ((v * .5 + .5) * 255).astype(N.uint8)[..., ::-1]); return p
+def lizard(run): # a rock agama of the dry hills, 32 cm with its tail. At rest it props its chest up in the sun; at a run it is bent like an S
+    from skimage.measure import marching_cubes
+    h = .085; lo = N.array([-23.6, -6.4, -.3]); X, Y, Z = N.meshgrid(*[N.arange(a, b, h) for a, b in zip(lo, (10.6, 6.4, 5.4))], indexing='ij'); Q = N.stack([X, Y, Z], -1); soft = lambda q: N.clip(q, 0, 1) ** 2 * (3 - 2 * N.clip(q, 0, 1))
+    bend = (lambda x: 1.0 * N.sin((x + 1.) * .40) * (1 + 1.1 * soft((-x - 4) / 12)) * (1 - .55 * soft((x - 3) / 5))) if run else (lambda x: 2.4 * soft((-x - 5) / 15) ** 1.3 + .5 * soft((x - 4) / 5))
+    lift = (lambda x: 1.75 + .35 * soft((x - 3) / 5) - .55 * soft((-x - 8) / 14)) if run else (lambda x: 1.2 + 1.5 * soft((x + 3.5) / 8) + 1.05 * soft((x - 4) / 4) - .95 * soft((-x - 4) / 7))
+    x_ = [-23.4, -14, -7, -5, -4, -1, 2, 4, 5.3, 6.3, 7.2, 8.4, 9.3, 9.9]; f = lambda *a: PchipInterpolator(x_, a, extrapolate=True)
+    wide = f(.13, .42, .82, 1.1, 1.5, 2.15, 1.95, 1.5, 1.08, 1.38, 1.52, 1.05, .62, .16); tall = f(.13, .40, .74, .92, 1.05, 1.18, 1.12, 1.0, .80, .92, .98, .74, .46, .12); w, t = (N.maximum(g(N.clip(X, x_[0], x_[-1])), .08) for g in (wide, tall)); ys, zs = Y - bend(X), Z - lift(X)
+    D = (N.sqrt((ys / w) ** 2 + (zs / t) ** 2) - 1) * N.minimum(w, t); D = N.maximum(D, N.maximum(X - 9.9, -23.4 - X)); a = N.abs(ys)
+    def limb(p, q, r, R): p, q = N.array(p, float), N.array(q, float); k = N.clip(((Q - p) @ (q - p)) / ((q - p) @ (q - p)), 0, 1); return N.linalg.norm(Q - p - k[..., None] * (q - p), axis=-1) - (r + (R - r) * k)
+    def join(p, q, k): e = N.clip(.5 + .5 * (q - p) / k, 0, 1); return q + (p - q) * e - k * e * (1 - e)
+    def leg(at, side, knee, foot, toes, r): # knee and foot from the place on the body, sideways positive to the outside
+        nonlocal D
+        o = N.array([at, bend(at) + side * wide(at) * .62, lift(at) - .15]); k, e = (N.array([at + q[0], bend(at) + side * q[1], q[2]]) for q in (knee, foot)); D = join(D, limb(o, k, r, r * .72), .35); D = join(D, limb(k, e, r * .70, r * .44), .12)
+        for q in toes: g = e + N.array([q[0], side * q[1], 0]); g[2] = .02 if e[2] < .4 else e[2] - .2; m = (e + g) / 2 + N.array([0, 0, .16]); D = join(D, limb(e, m, .16, .12), .1); D = join(D, limb(m, g, .12, .05), .05)
+    fore, hind = ((1.5, .35), (1.3, .9), (.9, 1.25), (.35, 1.3), (-.3, 1.0)), ((.7, .5), (1.3, .8), (1.7, 1.2), (1.6, 1.7), (.2, 1.3))
+    for s in (1, -1):
+        if run: go = s; leg(3.7, s, (.4 + .9 * go, 2.7, 1.9), (1.2 + 2.2 * go, 3.5 - .3 * go, .3 if go > 0 else .9), fore, .58); leg(-3.9, s, (1.3 - 1.3 * go, 3.0, 2.0), (-.2 - 3.0 * go, 3.9 + .2 * go, .3 if go < 0 else .8), hind, .80)
+        else: leg(3.7, s, (-1.0, 2.7, 1.9), (.4 + .5 * s, 3.3, .22), fore, .60); leg(-3.9, s, (1.9 - .3 * s, 3.1, 1.7), (-.5 - .5 * s, 3.5, .22), hind, .82)
+    D -= .055 * N.cos(2 * pi * X / .62) * soft((-X - 5.2) / 1.5) * soft((X + 23) / 6)   # the tail is ringed
+    D += .09 * N.exp(-((zs + .18 - .05 * (X - 8)) / .055) ** 2) * (X > 6.6) * (a > .1); D -= .16 * N.exp(-((X - 7.75) / .42) ** 2 - ((a - .72) / .24) ** 2) * (zs > .3)   # mouth, brow
+    V, F, _, _ = marching_cubes(D, 0., spacing=(h,) * 3); V = V + lo; e = V[F]
+    if N.einsum('ij,ij->i', N.cross(e[:, 1] - e[:, 0], e[:, 2] - e[:, 0]), e.mean(1) - V.mean(0)).sum() < 0: F = F[:, ::-1]
+    m = bpy.data.materials.new('raw'); m.use_nodes = True; o = mesh('lizard', V.tolist(), F.tolist(), m); thin(o, 9000 / len(F)); me = o.data; v = N.array([q.co for q in me.vertices]) * 100; nz = N.array([q.normal[2] for q in me.vertices]); x = v[:, 0]; y = v[:, 1] - bend(x); z = v[:, 2] - lift(x); g = lambda q: N.clip(q, 0, 1)
+    c = N.tile([.165, .110, .058], (len(v), 1)); put_ = lambda k, to: c.__setitem__(slice(None), c * (1 - k[:, None]) + N.array(to) * k[:, None]); trunk = g((wide(N.clip(x, -23, 9.8)) * 1.12 - N.abs(y)) * 5) * (z > -1.4); rng = N.random.default_rng(6)
+    put_(trunk * (x < -5) * g((N.sin(2 * pi * x / 2.05) - .15) * 3) * .9, (.040, .027, .017)); put_((1 - trunk) * g((N.sin((x + N.abs(y)) * 3.6) - .3) * 3) * .7, (.048, .033, .020))   # bands on the tail and the legs
+    for i, x0 in enumerate(N.arange(-3.6, 5.2, 1.25)): # dark saddles over the back with pale dots in them
+        put_(trunk * g((.42 - N.abs(x - x0 - .25 * N.abs(y))) * 5) * (z > .1) * .92, (.034, .022, .014))
+        for y0 in (-1.1, -.4, .4, 1.1): put_(g((.20 - N.hypot(x - x0 - .3 * abs(y0) + rng.normal(0, .06), y - y0 + rng.normal(0, .06))) * 9) * (z > .1) * .9, (.46, .37, .23))
+    put_(g((x - 5.6) * 1.5) * trunk * .5, (.185, .150, .105)); put_(g((-nz - .15) * 2.4) * .85, (.36, .30, .21)); put_(g((.09 - N.abs(z + .18 - .05 * (x - 8))) * 14) * (x > 6.7) * .6, (.045, .032, .022))
+    q = me.color_attributes.new('raw', 'FLOAT_COLOR', 'POINT'); q.data.foreach_set('color', N.c_[c, N.ones(len(c))].ravel()); t_ = m.node_tree; n = t_.nodes.new('ShaderNodeAttribute'); n.attribute_name = 'raw'; t_.links.new(n.outputs['Color'], t_.nodes['Principled BSDF'].inputs['Base Color']); parts.append(o)
+    skin = paint([o], lambda old, fog, mix: (mix(fog(420, 5, lo=.62, hi=.74), mix(fog(90, 6), mix(.35, old, (.6, .6, .6), 'MULTIPLY'), old), (.20, .15, .09)), .68), 'Lizard', 1024, own=False, normal=picture(scales(), data=True)); skin.data.color_attributes.remove(skin.data.color_attributes['raw'])
+    eye = flat('LizardEye', (.020, .012, .006), .05); [lump(lambda d, s=s: Vector((7.75, float(bend(7.75)) + s * 1.10, float(lift(7.75)) + .36)) + d * .27, eye, (12, 8)) for s in (1, -1)]
+    for o in parts: me = o.data; x = N.array([q.co[0] for q in me.vertices]) * 100; k = g((-x - 4) / 19) ** 1.4; me.color_attributes.new('Flap', 'FLOAT_COLOR', 'POINT').data.foreach_set('color', N.c_[k, k * 0, k * 0, k * 0 + 1].ravel())
+@piece('Lizard')
+def f(): lizard(False)
+@piece('LizardRun')
+def f(): lizard(True)
+if __name__ == '__main__': run(('Grouse', 'Gull', 'Duck', 'Frog', 'Lizard'))

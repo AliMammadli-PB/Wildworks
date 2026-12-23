@@ -124,7 +124,7 @@ def f(): # goes at the same place as the tower and turns about its middle; its t
 def glassy(): m = window_glass(); m.name = 'GX_ClearLens'; b = m.node_tree.nodes['Principled BSDF']; b.inputs['Base Color'].default_value = (.60, .78, .72, 1); b.inputs['Alpha'].default_value = .42; b.inputs['Roughness'].default_value = .05; return m
 
 # ---- the test board at the foot of the lighthouse. Its origin is on the floor, its back to the wall at -X; whoever reads it looks to -X, so +Y is on the right
-BOARD_LAMPS = [(y, 184.) for y in (-46, -33, -20, 20, 33, 46)]
+BOARD_LAMPS = [(y, 184.) for y in (-33, 33)]; CREW_LAMPS = [((i - 2.5) * 4.6, 123.4) for i in range(6)]   # one over each plate; under the relay six small white ones, the six in the boat
 def bakelite(): return once('bakelite', lambda: flat('Bakelite', (.020, .017, .015), .38))
 def china(): return once('china', lambda: flat('Porcelain', (.62, .60, .54), .25))
 def copper_(): return once('copper_', lambda: flat('CopperBar', (.52, .25, .13), .36, 1.))
@@ -142,7 +142,8 @@ def slate(): # the slab all of it is screwed to: old electrician's slate, dusty,
 def f():
     box((14, 0, 142), (4, 124, 108), slate()); parts.pop(); solid([(12, -62, 88), (12, 62, 88), (12, 62, 196), (12, -62, 196), (16, -62, 88), (16, 62, 88), (16, 62, 196), (16, -62, 196)], [(3, 2, 1, 0), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)], bakelite()); shape('slab', [(16, -62, 88), (16, 62, 88), (16, 62, 196), (16, -62, 196)], [(0, 1, 2, 3)], slate(), [[(0, 0), (1, 0), (1, 1), (0, 1)]])
     m = tread(); [(box((9.6, s_ * 55, 101), (4.6, 5, 202), m), box((1, s_ * 55, 206), (22, 5, 1.2), m), box((1, s_ * 55, 94), (22, 5, 1.2), m), box((9, s_ * 55, .6), (16, 12, 1.2), m)) for s_ in (-1, 1)]; [turned((16, y, z), [(2., 0), (2., .5), (1.4, 1.1), (.1, 1.2)], brass(), (1, 0, 0), 12) for y in (-57.5, 57.5) for z in (92.5, 191.5)]
-    for y, z in BOARD_LAMPS: turned((16, y, z), [(3.3, 0), (3.3, 1.), (2.7, 1.6), (2.5, 2.4), (2.1, 2.4)], brass(), (1, 0, 0), 20)
+    for y, z in BOARD_LAMPS: turned((16, y, z), [(5., 0), (5., 1.), (4.1, 1.8), (3.8, 3.), (3.2, 3.)], brass(), (1, 0, 0), 28)
+    for y, z in CREW_LAMPS: turned((16, y, z), [(1.75, 0), (1.75, .7), (1.45, 1.1), (1.2, 1.1)], brass(), (1, 0, 0), 16)
     # the relay behind its glass
     [box((21, y, 143), (10, 1.4, 26), bakelite()) for y in (-15.3, 15.3)]; [box((21, 0, z), (10, 32, 1.4), bakelite()) for z in (130.7, 155.3)]; [box((26.2, y, 143), (.8, 2.6, 26), brass()) for y in (-14.7, 14.7)]; [box((26.2, 0, z), (.8, 32, 2.6), brass()) for z in (131.3, 154.7)]
     shape('pane', [(26, -13.6, 132.4), (26, 13.6, 132.4), (26, 13.6, 153.6), (26, -13.6, 153.6)], [(0, 1, 2, 3)], once('pane', window_glass), [[(0, 0), (1, 0), (1, 1), (0, 1)]])
@@ -164,9 +165,12 @@ def f(): # the blade: hinge at the origin, upright; it looks to +X, straight out
 def f(): # the piece of iron the coil pulls down: hinge at the origin, along Y; it reaches to -Y. At rest it stands 6 degrees up
     box((0, -8, 0), (3.6, 17, .7), iron()); box((0, -18.4, 0), (2.2, 4, .5), brass()); turned((0, -20, .2), [(.8, 0), (.8, .6), (.1, .7)], copper_(), n=10)
 @piece('BoardLamp')
-def f(): # one small lamp, its foot at the origin, glass to +X; six of them stand on the board
-    turned((0, 0, 0), [(1.95, 0), (2.05, .6), (1.95, 1.7), (1.4, 2.7), (.6, 3.2), (.05, 3.3)], once('lampglass', lambda: flat('BoardLampGlass', (.36, .16, .05), .12)), (1, 0, 0), 24)
+def f(): # the lamp of one side, its foot at the origin, glass to +X; one stands over each plate
+    turned((0, 0, 0), [(3.1, 0), (3.25, .9), (3.1, 2.6), (2.2, 4.1), (1., 4.9), (.05, 5.)], once('lampglass', lambda: flat('BoardLampGlass', (.36, .16, .05), .12)), (1, 0, 0), 24)
 
+@piece('CrewLamp')
+def f(): # a small white one; six stand in a row under the relay
+    turned((0, 0, 0), [(1.1, 0), (1.15, .5), (1., 1.2), (.6, 1.7), (.05, 1.9)], once('crewglass', lambda: flat('CrewLampGlass', (.62, .60, .54), .12)), (1, 0, 0), 18)
 # ---- boats. The waterline is at 0
 def lash(at, r, way, turns=4, g=1.5): # a rope round something
     at, w = Vector(at), Vector(way).normalized(); u = w.orthogonal().normalized(); v = w.cross(u); pipe([at + (u * cos(a) + v * sin(a)) * (r[0] if isinstance(r, tuple) else r) + w * (a / 2 / pi - turns / 2) * g * 2 for a in [i * pi / 6 for i in range(turns * 12 + 1)]], g, rope_(), 6, (1, 14))

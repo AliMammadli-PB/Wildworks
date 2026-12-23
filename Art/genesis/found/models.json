@@ -328,8 +328,9 @@
  "TrunkTwigs2": {"place": "FirVale, OldWood, as TrunkTwigs1", "bump": "none", "axe": false, "note": "fewer, longer, little lichen", "triangles": 36758},
  "TrunkTwigs3": {"place": "FirVale by the stream, OldWood, Fen edge, as TrunkTwigs1", "bump": "none", "axe": false, "note": "shorter, most lichen: damp places", "triangles": 78550},
  "LighthouseDoor": {"place": "in the Lighthouse at (344, -52, 15)", "bump": "mesh", "axe": false, "note": "hinge at the origin, shut it reaches to +Y; opens inwards by turning about Z, 83 degrees at most (Blender's axes: in Unreal Y and the turn have the other sign)", "triangles": 1508},
- "RelayBoard": {"place": "in the Lighthouse at (-262, 0, 14), facing the door", "bump": "mesh", "axe": false, "note": "six BoardLamps at x 18, z 184, y -46 -33 -20 20 33 46; ESAS at -Y, which is the reader's left; RelaySwitch at (21, 0, 109); RelayArm at (19.6, 8.4, 148)", "triangles": 6474},
+ "RelayBoard": {"place": "in the Lighthouse at (-262, 0, 14), facing the door", "bump": "mesh", "axe": false, "note": "BoardLamp at (18.6, -33, 184) over ESAS, the reader's left, and (18.6, 33, 184) over EHTIYAT; six CrewLamps at x 16.9, z 123.4, y -11.5 -6.9 -2.3 2.3 6.9 11.5; RelaySwitch at (21, 0, 109); RelayArm at (19.6, 8.4, 148)", "triangles": 6594},
  "RelaySwitch": {"place": "on RelayBoard", "bump": "none", "axe": false, "note": "hinge at the origin, along Z; at rest straight out; 80 degrees to either side is a throw", "triangles": 248},
  "RelayArm": {"place": "in RelayBoard, behind its glass", "bump": "none", "axe": false, "note": "hinge at the origin, about X; it reaches to -Y; 6 degrees up at rest, 0 when the relay pulls", "triangles": 80},
- "BoardLamp": {"place": "on RelayBoard, six times", "bump": "none", "axe": false, "note": "glass to +X; material BoardLampGlass is what lights", "triangles": 284}
+ "BoardLamp": {"place": "on RelayBoard, one over each plate", "bump": "none", "axe": false, "note": "glass to +X; material BoardLampGlass is what lights", "triangles": 284},
+ "CrewLamp": {"place": "on RelayBoard, six in a row under the relay", "bump": "none", "axe": false, "note": "the six in the boat; glass to +X, white; material CrewLampGlass is what lights", "triangles": 176}
 }

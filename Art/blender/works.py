@@ -218,15 +218,15 @@ def f(): # a camera and a scanner look at what passes under them
 @piece('LiftSeg', 1024)
 def f(): # a metre of the tower a belt climbs in: angle steel, crossed flats, two chains with their carriers. Open along X, where the belts come in
     for x in (-1, 1):
-        for y in (-1, 1): strut((x * 35, y * 37, 0), (x * 35, y * 37, 100), [(a * y, -b * x) for a, b in angle(7, .8)][::-x * y], S('paint'), (1, 0, 0)); [bolt((x * 31, y * 37.4, z), 'y', S('zinc'), .8, y) for z in (3, 48, 53, 97)]
+        for y in (-1, 1): strut((x * 35, y * 37, 0), (x * 35, y * 37, 100), [(a * y, -b * x) for a, b in angle(7, .8)][::-x * y], S('blue2'), (1, 0, 0)); [bolt((x * 31, y * 37.4, z), 'y', S('zinc2'), .8, y) for z in (3, 48, 53, 97)]
     for s in (-1, 1):
-        for z in (3, 50, 97): box((0, s * 36.7, z), (68, .8, 5), S('paint'))
-        for z, k in ((3, 1), (50, -1)): strut((-31 * k, s * 36, z + 1), (31 * k, s * 36, z + 46), sq(.7, 4), S('paint'))
+        for z in (3, 50, 97): box((0, s * 36.7, z), (68, .8, 5), S('blue2'))
+        for z, k in ((3, 1), (50, -1)): strut((-31 * k, s * 36, z + 1), (31 * k, s * 36, z + 46), sq(.7, 4), S('blue2'))
         soft(box((0, s * 31, 50), (9, 3, 100), S('dark')), .3); [box((x, s * 28.8, 50), (2.6, 1.6, 100), S('strip')) for x in (-7, 7)]
         for x in (-7, 7):
             for i in range(20): soft(box((x, s * (27.2 if i % 2 else 26.2), i * 5 + 2.5), (2, .6, 6), S('steel')), .3); lathe((x, s * 25.6 if s > 0 else -28., i * 5 + (.01 if i == 0 else 0)), [(.8, 0), (.8, 2.4)], S('steel'), 'y', 6)
     for i, x in ((0, 1), (1, -1)):
-        z = 22 + i * 50; soft(box((x * 19, 0, z), (23, 50, 1.2), S('zinc')), .2); box((x * 30, 0, z + 3.6), (1, 50, 8), S('zinc')); [plate([(x * 8, z), (x * 30, z), (x * 30, z + 8), (x * 8, z + 13)], s * 25.4, s * 24.6, S('zinc')) for s in (-1, 1)]; [soft(box((x * 8, s * 25.6, z + 6), (5, 2, 10), S('cast')), .3) for s in (-1, 1)]
+        z = 22 + i * 50; soft(box((x * 19, 0, z), (23, 50, 1.2), S('zinc2')), .2); box((x * 30, 0, z + 3.6), (1, 50, 8), S('zinc2')); [plate([(x * 8, z), (x * 30, z), (x * 30, z + 8), (x * 8, z + 13)], s * 25.4, s * 24.6, S('zinc2')) for s in (-1, 1)]; [soft(box((x * 8, s * 25.6, z + 6), (5, 2, 10), S('cast')), .3) for s in (-1, 1)]
 
 def go():
     for name, (make, size) in pieces.items():

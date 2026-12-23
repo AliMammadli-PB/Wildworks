@@ -209,7 +209,14 @@ void UGenesisSession::BodyTest(float Dt)
 		if (Case==4&&Try==0&&!bBegun)
 		{
 			AWWResourceNode* Old=nullptr;
-			Lend(Land(FVector(5950,6290,0)),900,6); // the giants of the vale are part of the wood until somebody comes near: one stands there
+			// The giants of the vale are part of the wood until somebody comes near: the nearest of them that is out of the way is fetched.
+			FVector Giant=FVector::ZeroVector;double Least=1e12;
+			for (const auto& Weak:Woods)
+				if (const auto* Wood=Weak.Get();Wood&&Wood->GetStaticMesh())
+					for (int32 I=0;I<Wood->GetInstanceCount();I++)
+						if (FTransform Was;Wood->GetInstanceTransform(I,Was,true)&&Was.GetScale3D().X>6)
+							if (const double Off=FVector::Dist2D(Was.GetLocation(),C->GetActorLocation());Off>7100&&Off<Least) {Least=Off;Giant=Was.GetLocation();}
+			if (Least<1e12) Lend(Giant,60,1);
 			for (TActorIterator<AWWResourceNode> A(C->GetWorld());A;++A)
 				if (A->Item=="Wood"&&!A->bSpent&&A->HitsRemaining()==A->Hits&&A->TrunkRadius*A->GetActorScale3D().X>60&&FVector::Dist2D(A->GetActorLocation(),C->GetActorLocation())>7000&&(!Old||A->Hits>Old->Hits)) Old=*A;
 			if (Old)
@@ -220,7 +227,7 @@ void UGenesisSession::BodyTest(float Dt)
 				for (UActorComponent* X:Old->GetComponents()) if (auto* Part=Cast<UStaticMeshComponent>(X);Part&&Part->GetStaticMesh()&&Part->GetStaticMesh()->GetName().StartsWith(TEXT("Roots_"))&&Part->GetStaticMesh()->GetName()<TEXT("Roots_3")) Roots=FMath::RoundToInt32(46.5*Part->GetComponentScale().Z);
 				Expect(Old->bSpent&&Blows<=Old->Hits+1&&Roots<80,FString::Printf(TEXT("a giant %.0f cm in radius falls after %d blows of %d, its roots reach %d cm up the trunk"),Old->TrunkRadius*Old->GetActorScale3D().X,Blows,Old->Hits,Roots));
 			}
-			else UE_LOG(LogTemp,Display,TEXT("GENESIS BODY: no giant stands further than 70 m from here"));
+			else UE_LOG(LogTemp,Display,TEXT("GENESIS BODY: no giant stands further than 70 m from here (the nearest %.0f m)"),Least/100);
 		}
 		if (!bBegun)
 		{

@@ -46,7 +46,7 @@ h1{font-size:clamp(56px,8.4vw,112px);letter-spacing:-.02em}
 .news{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,8fr);gap:32px 56px}
 .news ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:40px}
 .news li{padding:15px 0;border-top:2px solid #cbc8ba}.news li b{display:block;font-size:19px;font-stretch:88%}.news li span{color:var(--soft);font-size:16px}
-.shots{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:8px;margin-top:40px}.shots img{width:100%;height:auto;display:block}
+.shots{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:8px;margin-top:40px}.shots{gap:24px 16px}.shots figure{margin:0}.shots img{width:100%;height:auto;display:block}.shots figcaption{margin-top:8px}
 .pale{background:#dfe4dc}.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:40px 72px}
 dl{margin:24px 0 0}dl div{display:grid;grid-template-columns:8.5em minmax(0,1fr);gap:4px 16px;padding:12px 0;border-top:2px solid #bfc8bf}dt{font-weight:700}dd{margin:0}
 .bar{margin-top:22px}.bar p{display:flex;justify-content:space-between;gap:16px;align-items:end;line-height:1.35}.bar p b{font-size:32px;font-stretch:78%;line-height:1;white-space:nowrap}
@@ -125,26 +125,32 @@ footer div{max-width:1240px;margin:0 auto;display:flex;flex-wrap:wrap;gap:8px 32
 
 <script>
 {
-// Game pictures: put the files in img/ and name them here, e.g. ['img/stream-1.webp']. Empty: the gallery stays hidden.
-const SHOTS=[];
+// Game pictures: file, the version they show, then the line under it in az, en, tr. Hidden until that version is live.
+const SHOTS=[
+['wreck','0.8.0','Sahildə gəmi qalığı','A wreck on the beach','Kumsaldaki gemi enkazı'],
+['lakehouse','0.8.0','Göl kənarında ev','The house by the lake','Göl kenarındaki ev'],
+['icestation','0.8.0','Buz stansiyası','The ice station','Buz istasyonu'],
+['cove','0.8.0','Dənizdən sahilə baxış','The shore from the sea','Denizden kıyı'],
+['lighthouse','0.8.0','Gecə mayak','The lighthouse at night','Gece deniz feneri'],
+['lake','0.8.0','Dağ gölü','A mountain lake','Dağ gölü']];
 const T={
 az:{},
 en:{title:'Wildworks: a factory building game',nNew:'What’s new',nPc:'PC needed',nHow:'Installing',pitch:'You arrive in a valley with empty hands. From one stone and one rope you build a factory, and heal a planet.',win:'Download for Windows',lin:'Download for Linux',test:'Free test version',
-erasH:'Nine eras, one valley',erasH8:'Nine eras, one island',pitch8:'You come down on an island with empty hands. From one stone and one rope you build a factory, and heal a planet.',keysP8:'Every key can be changed in the settings.',erasP:'Finish the goals of an era and the machines and recipes of the next one open up.',newsP:'The game finds a new version by itself when it starts. Only the files that changed are downloaded.',newIn:'New in {v}',
+erasH:'Nine eras, one valley',erasH8:'Nine eras, one island',pitch8:'You come down on an island with empty hands. From one stone and one rope you build a factory, and heal a planet.',keysP8:'Every key can be changed in the settings.',art8:'The pictures of places are from the game, version 0.8.0; the player’s hands look different in the game. The machine pictures are made from the game’s own models.',erasP:'Finish the goals of an era and the machines and recipes of the next one open up.',newsP:'The game finds a new version by itself when it starts. Only the files that changed are downloaded.',newIn:'New in {v}',
 pcH:'What PC you need',pcWin:'Windows 10 or 11, a graphics card with DirectX 12',pcLin:'A graphics card with Vulkan',disk:'Disk space',langs:'Languages',langsV:'English, Azerbaijani and Turkish',fpsH:'Speed we measured',fps1:'RTX 5080, 2560×1440, full quality',fps1v:'about 90 FPS',fps2:'RTX 3050 laptop, 1920×1080, version 0.4.0',
 fpsN:'The game is still heavy. On a weak PC choose “Light mode” in the settings: on the RTX 5080 it more than doubles the speed. There is no official minimum yet.',
 w1:'Open the Wildworks-Setup.exe you downloaded and choose a folder.',w2:'If Windows shows a warning, choose “More info”, then “Run anyway”. The file is not signed yet.',w3:'The installer downloads the game and puts a shortcut on your desktop.',l1:'Unpack the archive.',l2:'In the folder, run this file:',l3:'The game checks for a new version each time it starts.',
 keysH:'Controls',keysP:'Most keys can be changed in the settings.',f8:'If you find a bug, press F8 in the game and describe it. The game version, graphics card, processor, screen size, FPS, your place in the game and your IP address are sent to this site with the report.',
 foot:'Wildworks is a test version and anything may change.',art:'The pictures on this page are made from the game’s own machine models. They are not screenshots.'},
 tr:{title:'Wildworks: fabrika kurma oyunu',nNew:'Yenilikler',nPc:'Sistem gereksinimi',nHow:'Kurulum',pitch:'Vadiye boş ellerle geliyorsun. Bir taş ve bir iple başlayıp fabrika kuruyor, gezegeni iyileştiriyorsun.',win:'Windows için indir',lin:'Linux için indir',test:'Ücretsiz test sürümü',
-erasH:'Dokuz çağ, bir vadi',erasH8:'Dokuz çağ, bir ada',pitch8:'Adaya boş ellerle düşüyorsun. Bir taş ve bir iple başlayıp fabrika kuruyor, gezegeni iyileştiriyorsun.',keysP8:'Bütün tuşlar ayarlardan değiştirilebilir.',erasP:'Bir çağın görevlerini bitirince sonraki çağın makineleri ve tarifleri açılır.',newsP:'Oyun açılırken yeni sürümü kendisi bulur. Yalnızca değişen dosyalar indirilir.',newIn:'{v} sürümündeki yenilikler',
+erasH:'Dokuz çağ, bir vadi',erasH8:'Dokuz çağ, bir ada',pitch8:'Adaya boş ellerle düşüyorsun. Bir taş ve bir iple başlayıp fabrika kuruyor, gezegeni iyileştiriyorsun.',keysP8:'Bütün tuşlar ayarlardan değiştirilebilir.',art8:'Yer resimleri oyunun 0.8.0 sürümünden, oyuncunun elleri oyunda farklı görünür. Makine resimleri oyunun kendi modellerinden yapıldı.',erasP:'Bir çağın görevlerini bitirince sonraki çağın makineleri ve tarifleri açılır.',newsP:'Oyun açılırken yeni sürümü kendisi bulur. Yalnızca değişen dosyalar indirilir.',newIn:'{v} sürümündeki yenilikler',
 pcH:'Hangi bilgisayar gerekli',pcWin:'Windows 10 veya 11, DirectX 12 destekleyen ekran kartı',pcLin:'Vulkan destekleyen ekran kartı',disk:'Disk alanı',langs:'Diller',langsV:'İngilizce, Azerbaycanca ve Türkçe',fpsH:'Ölçtüğümüz hız',fps1:'RTX 5080, 2560×1440, tam kalite',fps1v:'90 FPS’e yakın',fps2:'RTX 3050 dizüstü, 1920×1080, 0.4.0 sürümü',
 fpsN:'Oyun hâlâ ağır. Zayıf bilgisayarda ayarlardan “Hafif mod” seç: RTX 5080’de hızı iki kattan fazla artırıyor. Resmî minimum gereksinim henüz yok.',
 w1:'İndirdiğin Wildworks-Setup.exe dosyasını aç ve klasörü seç.',w2:'Windows uyarı gösterirse “Ek bilgi”, sonra “Yine de çalıştır” seç. Dosya henüz imzalı değil.',w3:'Kurulum oyunu indirir ve masaüstüne kısayol koyar.',l1:'Arşivi aç.',l2:'Klasörde bu dosyayı çalıştır:',l3:'Oyun her açılışta yeni sürümü kendisi denetler.',
 keysH:'Kontroller',keysP:'Tuşların çoğu ayarlardan değiştirilebilir.',f8:'Hata görürsen oyunda F8’e bas ve yaz. Raporla birlikte oyunun sürümü, ekran kartı, işlemci, ekran boyutu, FPS, oyundaki yerin ve IP adresin bu siteye gönderilir.',
 foot:'Wildworks bir test sürümüdür, her şey değişebilir.',art:'Bu sayfadaki resimler oyunun kendi makine modellerinden yapıldı, oyun ekranı değildir.'}};
 document.querySelectorAll('[data-t]').forEach(e=>T.az[e.dataset.t]=e.textContent);
-Object.assign(T.az,{title:document.title,nNew:'Yeniliklər',newIn:'{v} versiyasında yeni',erasH8:'Doqquz dövr, bir ada',pitch8:'Boş əllə adaya düşürsən. Bir daş və bir ipdən başlayıb fabrik qurursan və planeti sağaldırsan.',keysP8:'Bütün düymələri ayarlarda dəyişmək olar.'});
+Object.assign(T.az,{title:document.title,nNew:'Yeniliklər',newIn:'{v} versiyasında yeni',erasH8:'Doqquz dövr, bir ada',pitch8:'Boş əllə adaya düşürsən. Bir daş və bir ipdən başlayıb fabrik qurursan və planeti sağaldırsan.',keysP8:'Bütün düymələri ayarlarda dəyişmək olar.',art8:'Yerlərin şəkilləri 0.8.0 oyunundandır, oyunçunun əlləri oyunda başqa cür görünür. Maşın şəkilləri oyunun öz modellərindən çəkilib.'});
 const L=['az','en','tr'];
 // picture, then [name, line] in az, en, tr. Names are the game's own (GenesisEra.cpp).
 const ERAS=[
@@ -212,6 +218,8 @@ function draw(){
   const n=W&&NEWS.find(n=>cmp(n[0],W.version)<=0)||NEWS[NEWS.length-1];
   $('newsH').textContent=t.newIn.replace('{v}',n[0]);
   $('news').replaceChildren(...n.slice(1).filter((_,k)=>k%3===i).map(([a,b])=>{const li=el('li');li.append(el('b',a),el('span',b));return li}));
+  const shots=SHOTS.filter(s=>W&&cmp(W.version,s[1])>=0);$('shots').hidden=!shots.length;
+  $('shots').replaceChildren(...shots.map(s=>{const f=el('figure'),im=el('img');im.src='img/shot-'+s[0]+'-1.webp';im.alt='';im.width=1280;im.height=640;im.loading='lazy';f.append(im,el('figcaption',s[2+i]));return f}));
   $('keys').replaceChildren(...KEYS.filter(k=>!k[4]||W&&cmp(W.version,k[4])>=0).map(k=>{const li=el('li');li.append(el('kbd',k[0]),el('span',k[1+i]));return li}));
 }
 function say(l,keep){lang=L.includes(l)?l:'az';if(keep)try{localStorage.setItem('ww-lang',lang)}catch{}draw()}
@@ -233,7 +241,6 @@ async function look(p){
       if(got.every(Boolean)){n=got.reduce((a,b)=>a+b,0);try{localStorage.setItem(key,n)}catch{}}}
     live[p].bytes=n}
   draw()}
-if(SHOTS.length){$('shots').hidden=false;$('shots').append(...SHOTS.map(s=>{const i=el('img');i.src=s;i.alt='';i.loading='lazy';return i}))}
 let first='az';try{first=localStorage.getItem('ww-lang')||(/^tr/i.test(navigator.language)?'tr':'az')}catch{}
 say(first);for(const p of['windows','linux'])look(p).catch(()=>{});
 }

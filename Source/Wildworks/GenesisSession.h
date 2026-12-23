@@ -823,7 +823,8 @@ public:
 	float Bolt=14,BoltAge=9,BoltNear=0;TArray<TPair<float,FVector>> Rolls; // the next lightning, how old and how bright the last one is, and the thunder still on its way (WeatherTick)
 	UPROPERTY() TArray<TObjectPtr<USoundBase>> Claps;
 	UPROPERTY() TArray<TObjectPtr<USoundBase>> Rumbles;
-	float BoatGo=0,OarRun=0,OarSide=1,RayDark=-1,Coming=0;
+	float BoatGo=0,OarRun=0,OarSide=1,RayDark=-1,Coming=0,FriendsAt=0;
+	TArray<TWeakObjectPtr<USkeletalMeshComponent>> FriendsIn; // Nigar and Rauf in their boat; FriendsAt: where in their clip
 	int32 LensLook=0;
 	FVector BerthAt=FVector::ZeroVector,BerthFrom=FVector::ZeroVector;
 	void Feedback(const FString& Text) { Toast=Text; ToastTime=3.f; }

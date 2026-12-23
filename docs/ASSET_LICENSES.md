@@ -359,6 +359,7 @@ GX_OutcropSulfur, OutcropSalt, OutcropSand, Sulfur, Sand, DriedMeat, SaltRack, S
 ## People: Microsoft Rocketbox avatars, 2026-12-23
 - https://github.com/microsoft/Microsoft-Rocketbox, licence read there in LICENSE.md: MIT, "Copyright (c) 2020 Microsoft". Free, also in a game that is given away or sold and in this repository, as long as the copyright line and the MIT text go with it: name "Microsoft Rocketbox" in the credits.
 - Used by `Art/blender/people.py`: Male_Adult_07 (Eli), Female_Adult_07 (Nigar), Male_Adult_17 (Rauf), Male_Adult_05 (Ilkin), Male_Adult_20 (Mate, the co-op friend). On the bones of UAL2 (Quaternius, CC0). The licence text lies beside the models in Art/genesis/people. Jackets recoloured, the mark on Rauf's jacket painted over.
+- `GX_NigarAfloat`, `GX_RaufAfloat` (`Art/blender/afloat.py`): the same Nigar and Rauf, seated, moved by our own clip. The linen round Rauf's foot: Poly Haven `rough_linen` (CC0).
 
 ## Poly Haven for the film's scenes before the flight, 2026-12-23
 - CC0. The list is in `Tools/film/fetch.py`; the files are fetched, not kept here.

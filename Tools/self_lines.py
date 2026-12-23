@@ -1,8 +1,8 @@
-"""What Ilkin says to himself, from Tools/ilkin.json to Source/Wildworks/GenesisSelf.inl. The triggers are the ones the game tells of.
+"""What Ali, the one who is played, says to himself, from Tools/ali.json to Source/Wildworks/GenesisSelf.inl. The triggers are the ones the game tells of.
   python3 Tools/self_lines.py [<sesler.json to take over first>]"""
 import json, re, shutil, sys
 from pathlib import Path
-ROOT = Path(__file__).resolve().parents[1]; SRC = ROOT / 'Source/Wildworks'; FILE = ROOT / 'Tools/ilkin.json'
+ROOT = Path(__file__).resolve().parents[1]; SRC = ROOT / 'Source/Wildworks'; FILE = ROOT / 'Tools/ali.json'
 if len(sys.argv) > 1: shutil.copyfile(sys.argv[1], FILE)
 rows = json.loads(FILE.read_text(encoding='utf-8')) if FILE.exists() else []
 code = ''.join(f.read_text(encoding='utf-8') for f in SRC.glob('*.cpp'))
@@ -22,7 +22,7 @@ for r in rows:
 clean = {}
 for r in rows: clean.setdefault(r['on'], []).append(not r.get('rude'))
 dirty = [k for k, v in clean.items() if not any(v)]
-(SRC / 'GenesisSelf.inl').write_text('// Written by Tools/self_lines.py from Tools/ilkin.json. Do not edit.\n' + '\n'.join(out) + ('\n' if out else ''), encoding='utf-8')
+(SRC / 'GenesisSelf.inl').write_text('// Written by Tools/self_lines.py from Tools/ali.json. Do not edit.\n' + '\n'.join(out) + ('\n' if out else ''), encoding='utf-8')
 print(len(rows), 'lines for', len(clean), 'triggers;', len(known - set(clean)), 'triggers have none')
 if dirty: print('only with swearing:', ', '.join(dirty))
 if wrong: print('\n'.join(wrong)); sys.exit(1)

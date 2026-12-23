@@ -1,6 +1,6 @@
-// Ilkin talks to himself: he names what he picks up and makes, says what comes next, warns, swears when it hurts and when he has done
+// Ali talks to himself: he names what he picks up and makes, says what comes next, warns, swears when it hurts and when he has done
 // something stupid. The game only tells that something happened (Self("full")); what he says, and whether he says anything, is decided here.
-// The lines are Tools/ilkin.json, brought in by Tools/self_lines.py (GenesisSelf.inl); a recording of each, where there is one, is
+// The lines are Tools/ali.json, brought in by Tools/self_lines.py (GenesisSelf.inl); a recording of each, where there is one, is
 // /Game/Genesis/Self/<id>_<AZ|EN|TR>. Without one the words are only read. The triggers are listed in design/ilkin/hadiseler.md.
 #include "GenesisSession.h"
 #include "WWAnimal.h"

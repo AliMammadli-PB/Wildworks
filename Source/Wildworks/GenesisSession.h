@@ -509,7 +509,7 @@ public:
 	UPROPERTY() TArray<TObjectPtr<class UMaterialInterface>> TyreMarks; // on earth, on snow
 	TArray<FGXRig> Rigs; // one for each of S->Trucks
 	int32 Driving=-1;
-	// GenesisSelf.cpp: Ilkin talks to himself
+	// GenesisSelf.cpp: Ali, the one who is played, talks to himself
 	struct FGXSelf{const TCHAR* Id;const TCHAR* On;bool Once;bool Rude;const TCHAR* Az;const TCHAR* En;const TCHAR* Tr;};
 	static const TArray<FGXSelf>& SelfLines();
 	static int32 SelfRank(FName On);

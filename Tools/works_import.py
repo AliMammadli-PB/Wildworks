@@ -18,7 +18,7 @@ for f in sorted((art / 'works').glob('Icon_*.png')): # for the building menu; af
 for f in sorted((art / 'works').glob('Stain_*.png')): # what machines leave on the ground: a decal each, laid by UGenesisSession::Furnish
     bring(f, works); at = f'{works}/M_{f.stem}'
     if eal.does_asset_exist(at): eal.delete_asset(at)
-    m = tools.create_asset(f'M_{f.stem}', works, u.Material, u.MaterialFactoryNew()); m.set_editor_property('material_domain', u.MaterialDomain.MD_DEFERRED_DECAL); m.set_editor_property('blend_mode', u.BlendMode.BLEND_TRANSLUCENT)
+    m = tools.create_asset(f'M_{f.stem}', works, u.Material, u.MaterialFactoryNew()); m.set_editor_property('blend_mode', u.BlendMode.BLEND_TRANSLUCENT); m.set_editor_property('material_domain', u.MaterialDomain.MD_DEFERRED_DECAL)   # in this order: a decal cannot be opaque even for a moment
     t = lib.create_material_expression(m, u.MaterialExpressionTextureSample, -500, 0); t.set_editor_property('texture', u.load_asset(f'{works}/{f.stem}')); r = lib.create_material_expression(m, u.MaterialExpressionConstant, -300, 200); r.set_editor_property('r', {'Stain_Oil': .45, 'Stain_Damp': .5}.get(f.stem, .92))
     lib.connect_material_property(t, 'RGB', u.MaterialProperty.MP_BASE_COLOR); lib.connect_material_property(t, 'A', u.MaterialProperty.MP_OPACITY); lib.connect_material_property(r, '', u.MaterialProperty.MP_ROUGHNESS); lib.recompile_material(m); eal.save_loaded_asset(m, False)
 reg = u.AssetRegistryHelpers.get_asset_registry(); found = [a for h in (belts, works) for a in reg.get_assets_by_path(h, recursive=True)]; kind_of = lambda a: str(a.asset_class_path.asset_name)

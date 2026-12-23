@@ -453,12 +453,13 @@ def s14():
     return go
 LAND_ = np.array([92., 98.])
 def s15():
-    light(SUN); island(4, skip=(-160, -160, 344, 344)); island(1, (-160, -160, 344, 344), 'Near'); sea(); rivers(); firs((-300, -250, 500, 450), 1.); stream(); camp(); camera(20); you = Body('You', None, True); T0 = DOWN['You'] - 6.1
+    light(SUN); island(4, skip=(-160, -160, 344, 344)); island(1, (-160, -160, 344, 344), 'Near'); sea(); rivers(); descent(); stream(); camp(); camera(20); you = Body('You', None, True); T0 = DOWN['You'] - 6.1
     def go(t, f):
         T = T0 + t; p = B(who_at('You', T)); q = Euler((.05 * wobble(5, t, .7), .06 * wobble(6, t, .7), 1.3)).to_quaternion(); you.root.location = p; you.root.rotation_quaternion = q; knees = ease((t - 2.8) / .8)
         for k, s in (('L', 1), ('R', -1)): you.bend('upperleg01.' + k, (1, 0, 0), -s * .13 * knees); you.bend('upperleg02.' + k, (0, 1, 0), .05 * wobble(9 + s, t))
         you.pose(f, Hang=1 - .3 * knees, Sit=.3 * knees); at = p + q @ Vector((.27, 0, .66)); look(at, p + q @ Vector((.60 - .1 * knees, 0, -1.3)), 0, 1.1, t, 24); return [you.root]
     return go
+def descent(): firs((-300, -250, 500, 450), 1.)
 def camp():
     x, y = 60., 120.; z = land(x, y); m = paint('Plank', (.12, .085, .055), .9)
     mesh('Hut', *join([box(x - 2.4, x + 2.4, -y - 1.8, -y + 1.8, z, z + 2.1), ([(x - 2.8, -y - 2.2, z + 2.), (x + 2.8, -y - 2.2, z + 2.), (x + 2.8, -y, z + 3.5), (x - 2.8, -y, z + 3.5), (x + 2.8, -y + 2.2, z + 2.), (x - 2.8, -y + 2.2, z + 2.)], [(0, 1, 2, 3), (3, 2, 4, 5)])]), m, False)

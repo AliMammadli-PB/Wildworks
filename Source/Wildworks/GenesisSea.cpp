@@ -164,7 +164,8 @@ void UGenesisSession::SeaTick(float Dt)
 		{
 			const FVector Push=IsModal()||Frozen()?FVector::ZeroVector:C->GetLastMovementInputVector().GetClampedToMaxSize2D(1);
 			const FVector Bow=FRotator(0,Course,0).Vector();
-			const float Along=float(Push|Bow),Want=Push.IsNearlyZero(.05)?0.f:Along<-.6f?-.35f*X->Go:(C->bSprint?X->Fast:X->Go)*FMath::Clamp(.35f+Along,.15f,1.f);
+			const bool Back=(Push|FRotator(0,C->GetControlRotation().Yaw,0).Vector())<-.5; // S: astern, without turning
+			const float Along=float(Push|Bow),Want=Push.IsNearlyZero(.05)?0.f:Back?-.35f*X->Go:(C->bSprint?X->Fast:X->Go)*FMath::Clamp(.35f+Along,.15f,1.f);
 			BoatGo=FMath::FInterpConstantTo(BoatGo,Want,Dt,X->Go*(Want>BoatGo?.55f:.4f));
 			if (Want>0) Course=FMath::FixedTurn(Course,float(Push.Rotation().Yaw),X->Turn*Dt);
 			const FVector Way=FRotator(0,Course,0).Vector()*(BoatGo<0?-1:1),Next=At+Way*FMath::Abs(BoatGo)*Dt;
@@ -183,7 +184,7 @@ void UGenesisSession::SeaTick(float Dt)
 			}
 		}
 		// It lies on the waves: its height and its tilt from the water under its four sides.
-		double L[4],Deep=0;
+		double L[4]={},Deep=0;
 		const FVector F=FRotator(0,Course,0).Vector()*X->Bow*.8,R=FRotator(0,Course+90,0).Vector()*X->Beam*.8;
 		bool Wet1=true;
 		const FVector Under[4]={At+F,At-F,At+R,At-R};
@@ -358,6 +359,7 @@ void UGenesisSession::SeaTest()
 		C->SetActorLocation(S->BoatAt+FVector(0,0,120),false,nullptr,ETeleportType::TeleportPhysics);
 		Expect(SeaKey()==2,TEXT("E gets on the raft"));SeaUse();
 		Expect(Aboard,TEXT("and one is on it"));
+		if (C->Controller) C->Controller->SetControlRotation(Home.Rotation());
 		const FVector From=S->BoatAt;
 		for (int32 I=0;I<600;I++) {C->AddMovementInput(Home,1,true);C->ConsumeMovementInputVector();SeaTick(1/30.f);}
 		UE_LOG(LogTemp,Display,TEXT("GENESIS SEA the raft went %.0f m in 20 s, %.0f m still to the island's shore"),FVector::Dist2D(From,S->BoatAt)/100,FVector::Dist2D(S->BoatAt,FVector::ZeroVector)/100);

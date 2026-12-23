@@ -22,6 +22,7 @@
 #include "Animation/AnimSingleNodeInstance.h"
 #include "Animation/AnimationAsset.h"
 #include "Camera/CameraComponent.h"
+#include "Camera/CameraTypes.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Engine/SkeletalMesh.h"
 #include "Components/CapsuleComponent.h"
@@ -680,6 +681,13 @@ bool AWWCharacter::Shore(double Level, float From, float To, FVector& At) const
 	return false;
 }
 
+void AWWCharacter::CalcCamera(float Dt, FMinimalViewInfo& Out)
+{
+	Super::CalcCamera(Dt, Out);
+	// The eyes are a hand over the water, and what is nearer than ten centimetres is not drawn: the surface under the chin was cut off there, and the bed lay dry below a straight line.
+	static const float Near1 = [] { float V = 2.f; FParse::Value(FCommandLine::Get(), TEXT("gxnear="), V); return V; }(); // dev: 10 as it was
+	if (bSwim) Out.PerspectiveNearClipPlane = Near1;
+}
 void AWWCharacter::LeaveWater()
 {
 	UCharacterMovementComponent* M = GetCharacterMovement();
@@ -763,10 +771,10 @@ void AWWCharacter::Swim(float Dt)
 			return;
 		}
 	}
-	// The eyes a hand over the water, up and down with the waves. Over a shallow bed the legs are drawn up: where it lay between 126 and 138 cm deep
+	// The eyes a hand over the water (20 cm), up and down with the waves. Over a shallow bed the legs are drawn up: where it lay a little deeper than 126 cm
 	// (too deep to stand, too shallow to hang) the feet were pressed onto it and the swimmer crept along at a tenth of the speed, metres from the shore.
-	const double Bed = bFloor ? Floor.ImpactPoint.Z + 8. + GetCapsuleComponent()->GetScaledCapsuleRadius() * (1. / FMath::Max(.5, Floor.ImpactNormal.Z) - 1.) : Level - 138.;
-	M->Velocity.Z = FMath::Clamp((FMath::Max(Level - 138., Bed) - Feet.Z) * 4., -160., 260.);
+	const double Bed = bFloor ? Floor.ImpactPoint.Z + 8. + GetCapsuleComponent()->GetScaledCapsuleRadius() * (1. / FMath::Max(.5, Floor.ImpactNormal.Z) - 1.) : Level - 132.;
+	M->Velocity.Z = FMath::Clamp((FMath::Max(Level - 132., Bed) - Feet.Z) * 4., -160., 260.);
 	// How far the nearest shore is, whichever it is: across a lake that is the other bank, not the one the player came from.
 	if ((ShoreIn -= Dt) <= 0.f)
 	{
@@ -780,6 +788,9 @@ void AWWCharacter::Swim(float Dt)
 			if (Genesis) Genesis->Danger("Water", false); // it stays up as long as the current draws
 		}
 	}
+#if !UE_BUILD_SHIPPING
+	if (static float Told = 0; (Told -= Dt) <= 0.f) { Told = 3.f; UE_LOG(LogTemp, Display, TEXT("WW swim: eyes %.1f cm over the water at %.0f, bed %.0f under it"), Camera->GetComponentLocation().Z - Level, Level, bFloor ? Level - Floor.ImpactPoint.Z : -1.); }
+#endif
 	M->MaxFlySpeed = bWorn ? 330.f : bSprint ? 235.f : 165.f;
 	if (bWorn)
 	{

@@ -2,7 +2,7 @@
 exec(compile((Path(__file__).parent / 'props.py').read_text(encoding='utf-8'), 'props.py', 'exec'), globals())
 exec(compile((Path(__file__).parent / 'papers.py').read_text(encoding='utf-8'), 'papers.py', 'exec'), globals())
 Body.LOOK.update({k + 'Work': 'Crew' + k for k in ('Rauf', 'Nigar', 'You')})
-SECONDS.update({101: 7, 102: 4, 103: 6, 104: 5, 105: 6.5, 106: 3.5, 107: 4, 108: 6, 109: 6, 110: 5, 111: 5.5, 112: 3.5, 113: 11, 114: 6, 115: 4.5, 116: 5, 117: 6.5, 118: 5, 119: 4.5, 120: 5, 121: 6, 122: 7.5})
+SECONDS.update({101: 7, 102: 4, 103: 6, 104: 5, 105: 6.5, 106: 3.5, 107: 4, 108: 6, 109: 6, 110: 5, 111: 5.5, 112: 3.5, 113: 11, 114: 6, 115: 4.5, 116: 5, 117: 6.5, 118: 5, 119: 4.5, 120: 5, 121: 6, 122: 7.5, 123: 5})
 KNOCK = (0., .22, .97, 2.07)   # two quick, one apart, the answer
 
 # ---- the workshop: the bench along its north wall, the door in the south one. X east, Y north; the bench's top at .80
@@ -115,5 +115,6 @@ def s116():
     return go
 exec(compile((Path(__file__).parent / 'before.py').read_text(encoding='utf-8'), 'before.py', 'exec'), globals())
 exec(compile((Path(__file__).parent / 'before2.py').read_text(encoding='utf-8'), 'before2.py', 'exec'), globals())
-SHOTS.update({n: globals()[f's{n}'] for n in range(101, 123) if f's{n}' in globals()})
-EXPOSE.update({n: 1. for n in range(101, 123)}); EXPOSE.update({109: .4, 110: .3, 111: .3, 112: .3, 114: .2, 116: .7})
+exec(compile((Path(__file__).parent / 'before3.py').read_text(encoding='utf-8'), 'before3.py', 'exec'), globals())
+SHOTS.update({n: globals()[f's{n}'] for n in range(101, 124) if f's{n}' in globals()})
+EXPOSE.update({n: 1. for n in range(101, 124)}); EXPOSE.update({109: .4, 110: .3, 111: .3, 112: .3, 114: .2, 116: .7, 120: .32, 121: .4, 122: .4})

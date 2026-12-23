@@ -168,4 +168,50 @@ def pump(): # a motor turns a wheel in a snail of iron; the water comes from bel
     turned((-60, 33, 113), [(1.4, 0), (1.4, 6)], bare(), n=10); turned((-60, 28.5, 126), [(7, 0), (7.4, .6), (7.4, 4), (6.6, 4.8)][::1], bare(), (0, 1, 0), 24); turned((-60, 28.2, 126), [(6.4, 0), (6.4, .4)], once('dial', lambda: flat('Dial', (.62, .60, .52), .4)), (0, 1, 0), 24); box((-58.5, 27.9, 127.5), (5, .3, .7), black_(), (0, -.8, 0))
     [rod((-36 + e * 60, 33, 14 if e else 12), (-36 + e * 60, 33, 96), 2.2, bare()) for e in (-1, 0)]
 pieces['MinePump'] = pump
+
+# ---- the dam: heavy timbers across a gallery that held back the water of the last room, a door in it, and the key to the pump's filter
+WET = 171.   # so high the water stood
+def rusted(): return once('minerust', lambda: ph('rusty_metal_05', (.62, .56, .52)))
+def drowned(o, k=1.): # its wood by height: dry and grey over the water's line, a crust of rust along it, black with water below
+    import bmesh
+    me = o.data; z = [v.co.z * 100 for v in me.vertices]; line = WET + rnd(-2., 2.); cuts_ = [c for c in (line - 5 - rnd(0, 4), line, line + rnd(5, 13)) if min(z) < c < max(z)]; b = bmesh.new(); b.from_mesh(me)
+    for c in cuts_: bmesh.ops.bisect_plane(b, geom=b.verts[:] + b.edges[:] + b.faces[:], plane_co=(0, 0, c * .01), plane_no=(rnd(-.05, .05), rnd(-.09, .09), 1))
+    b.to_mesh(me); b.free(); base = me.materials[0]; at_ = (line - 7, line + .5, line + 7); me.materials.clear(); [me.materials.append(m) for m in (dark(base, .24 * k), crusted(base), dark(base, .55 * k), dark(base, .85 * k))]
+    for f in me.polygons: f.material_index = sum(f.center.z * 100 > q for q in at_)
+def crusted(m): # rust and lime that the water left
+    n = m.name + '_Crust'
+    if n not in mats: mats[n] = c = dark(m, .8001).copy(); c.name = n; q = next(q for q in c.node_tree.nodes if q.type == 'MIX'); q.inputs[7].default_value = (.62, .37, .22, 1)
+    return mats[n]
+def strap(a, b, w, face, n=4): # a flat iron with bolts through the timber
+    a, b, up = Vector(a), Vector(b), Vector(face).normalized(); way = (b - a).normalized(); side = up.cross(way); t = .5; V = [p + side * e * w / 2 + up * h for p in (a, b) for e, h in ((-1, -t), (1, -t), (1, t), (-1, t))]; L = (b - a).length / 200; q = rnd(0, 1)
+    shape('strap', V, [(0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7), (3, 2, 1, 0), (4, 5, 6, 7)], rusted(), [[(q, e), (q + .05, e), (q + .05, e + L), (q, e + L)] for e in (0, .1, .2, .3)] + [[(q, 0), (q + .05, 0), (q + .05, .01), (q, .01)]] * 2); [turned(a.lerp(b, (i + .5) / n) + up * t, [(1.7, 0), (1.7, .9), (1.1, 1.5)], rusted(), up, 6) for i in range(n)]
+def gate(): # in the plane x = 0; the water stood on the side of +X
+    beam_ = lambda *q, **k: drowned(board(*q, 'Beam', 1.1, .5), **k); z = -10.; row = 0
+    while z < 286: # timbers laid on one another from wall to wall, left out where the door is
+        d = min(rnd(21, 27), 290 - z); m = z + d / 2; out = 172 - max(0, z + d - 205) * .45
+        for y0, y1 in (((-out, -57), (57, out)) if z < 203 else ((-out, out),)): beam_((rnd(-.7, .7), y0, m), (rnd(-.7, .7), y1, m + rnd(-.6, .6)), d - rnd(.2, .9), 13.5, (1, 0, 0))
+        z += d; row += 1
+        if z < 203 < z + 27: z_ = z; z = max(z, 203.) if 203 - z < 6 else z
+    [box((0, s * 112, 118), (5, 106, 250), black_()) for s in (-1, 1)]; box((0, 0, 240), (5, 210, 44), black_())   # clay and tar between the timbers: no light comes through
+    for s in (-1, 1): # posts at the door and by the walls, on both sides, held by irons; struts on the dry side against the push
+        beam_((0, s * 64.5, -8), (0, s * 64.5, 226), 17, 23, (1, 0, 0)); [beam_((x, s * 121, -8), (x, s * 121, 246), 17, 12, (1, 0, 0)) for x in (-13, 13)]; beam_((-104, s * 121, -6), (-20, s * 121, 168), 15, 15, (1, 0, -.5)); beam_((-112, s * 121, 3), (-18, s * 121, 3), 17, 12, (0, 0, 1))
+        for h in (34, 112, 188): strap((-7.4, s * 74, h), (-7.4, s * 113, h + rnd(-1, 1)), 6, (-1, 0, 0), 3); strap((7.4, s * 74, h), (7.4, s * 113, h + rnd(-1, 1)), 6, (1, 0, 0), 3)
+        [strap((s2 * 12.1, s * 64.5, 40), (s2 * 12.1, s * 64.5, 196), 5, (s2, 0, 0), 6) for s2 in (-1, 1)]
+    beam_((0, -80, 214.), (0, 80, 214.), 22, 25, (1, 0, 0)); [strap((s * 13.1, -76, 214), (s * 13.1, 76, 214), 6, (s, 0, 0), 6) for s in (-1, 1)]
+    for h in (40, 160): turned((9.5, -55.2, h - 6), [(1.7, 0), (1.7, 4.4)], rusted(), (0, 0, 1), 12); box((6.5, -55.8, h - 3.8), (7, 2.2, 4), rusted())   # the pins the door hangs on
+    box((-2, 55.6, 104), (14, 1.2, 12), rusted()); r = random.Random(4)
+    for i in range(16): y = r.choice((-1, 1)) * r.uniform(62, 150); fallen_ = r.uniform(9, 20); o = fieldstone((r.uniform(6, 40), y, 1), fallen_, r.uniform(0, 6), .7); m = dark(o.data.materials[0], .3); o.data = o.data.copy(); o.data.materials.clear(); o.data.materials.append(m)   # silt and stones the water left at its foot
+def leaf_(): # the door alone: its hinge is the origin, closed it reaches to y 109 at x -11..-2, and swings to +X (from +Y towards +X)
+    for y, d in widths(-1., 109., 18): drowned(board((-6, y, 1.6), (-6, y, 201.), d - .4, 6.4, (1, 0, 0), 'Beam', .7, .2), k=.9)
+    for h in (40, 160): strap((-2.2, 0, h), (-2.2, 101, h), 7.5, (1, 0, 0), 6); turned((0, 0, h - 4), [(2.9, 0), (2.9, 8)], rusted(), (0, 0, 1), 14)
+    for h in (22, 100, 178): drowned(board((-10.6, 4, h), (-10.6, 106, h), 15, 3.6, (1, 0, 0), 'Beam', .7, .2), k=.9); [turned((-12.4, y, h), [(1.6, 0), (1.6, .8), (1., 1.4)], rusted(), (-1, 0, 0), 6) for y in (14, 38, 72, 96)]
+    for s, x in ((-1, -12.6), (1, -2.4)): strap((x, 100, 112), (x, 100, 142), 6, (s, 0, 0), 2); pipe(path((x, 100, 116), (x + s * 6, 100, 119), (x + s * 6, 100, 135), (x, 100, 138), n=5), 1.05, rusted(), 10, (.1, 40))
+def key(): # it opens the filter's valve: a T handle, a square socket. Old, but oiled every week
+    iron_ = once('keyiron', lambda: ph('metal_plate', (.40, .39, .38), .7)) if (SRC / 'metal_plate').exists() else bare(); R = 1.25; z = 2.05
+    turned((-14.6, 0, z), [(1.55, 0), (R, 1.2), (R, 26), (1.5, 27)], iron_, (1, 0, 0), 20)
+    turned((-16.4, -9.6, z), [(.55, 0), (1.0, .35), (1.18, 1.1), (1.0, 2.2), (.98, 7.2), (1.75, 8.3), (1.9, 9.6), (1.75, 10.9), (.98, 12), (1.0, 17), (1.18, 18.1), (1.0, 18.85), (.55, 19.2)], iron_, (0, 1, 0), 20)
+    a, b, w, i = 11.6, 17.6, 2.05, 1.25; q = [(-1, -1), (1, -1), (1, 1), (-1, 1)]; V = [(a - 1.4, y * 1.2, z + h * 1.2) for y, h in q] + [(a, y * w, z + h * w) for y, h in q] + [(b, y * w, z + h * w) for y, h in q] + [(b, y * i, z + h * i) for y, h in q] + [(a + 1.2, y * i, z + h * i) for y, h in q]
+    F = [(3, 2, 1, 0)] + [(k * 4 + j, k * 4 + (j + 1) % 4, k * 4 + 4 + (j + 1) % 4, k * 4 + 4 + j) for k in range(4) for j in range(4)] + [(16, 17, 18, 19)]; o = shape('socket', V, F, iron_, [[(V[k][0] / 60 + V[k][1] / 60, V[k][2] / 60) for k in f] for f in F]); m = o.modifiers.new('b', 'BEVEL'); m.width = .0022; m.segments = 2; bpy.context.view_layer.objects.active = o; bpy.ops.object.modifier_apply(modifier='b'); sharp(o)
+    turned((9.6, 0, z), [(1.3, 0), (1.62, .3), (1.62, 1.3), (1.3, 1.6)], iron_, (1, 0, 0), 20)
+pieces['MineGate'], pieces['MineGateDoor'], pieces['FilterKey'] = gate, leaf_, key
 if __name__ == '__main__': run(('Mine',))

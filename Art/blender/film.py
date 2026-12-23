@@ -451,7 +451,12 @@ def skeleton(o):
     def up(b):
         while b not in keep: b = B[b][2] or 'root'
         return b
+    names = [m.name for m in o.data.materials]; pack = [False] * len(o.data.vertices)
+    for p in o.data.polygons:
+        if 'PackCanvas' in names[p.material_index] or ('Webbing' in names[p.material_index] and p.center.x < -.262):
+            for i in p.vertices: pack[i] = True
     for v in o.data.vertices:
+        if v.co.x < -.118 and abs(v.co.y) < .175 and .915 < v.co.z < 1.365 and pack[v.index]: groups['spine02'].add([v.index], 1, 'REPLACE'); continue      # the pack stays a box
         g = {}
         for _, i, d in kd.find_n(v.co, 3):
             for b, w in W.get(i, {}).items(): q = up(b); g[q] = g.get(q, 0) + w / (d + .004)

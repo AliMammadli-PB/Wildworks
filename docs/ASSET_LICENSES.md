@@ -3,9 +3,14 @@
 Checked on fab.com on 2026-12-20. Fab's listing field "Allows usage with AI" was read for every Fab pack this project
 touches or was asked to touch. This file states facts found; it is not legal advice. Open decisions are at the end.
 
+## Pines, saplings and small things of the island
+- `GX_Pine*`, `GX_FirYoung*` (`Art/blender/trees.py`): Poly Haven `pine_tree_01`, `pine_sapling_medium`, `fir_sapling_medium` (CC0), thinned, their needles made anew.
+- `GX_StoneGroup*`, `GX_Shell`, `GX_DryLeaf*`, `GX_DryBranch`: Poly Haven `namaqualand_stones_01`, `lambis_shell`, `dry_quiver_leaf`, `dead_quiver_branch_02` (CC0). `GX_MeadowTuft*`, `GX_Tussock*`, `GX_Reeds*`: our own (`Art/blender/nature.py`).
+
 ## Opening film (Art/film)
 - Plane, canopies (in the air and fallen), pack, receiver, goose, feathers, the three figures: our own, `Art/blender/film.py`. No real maker's name or registration.
 - Under the figures' clothes: MakeHuman's base mesh, default skeleton and weights (`Art/makehuman`), released as CC0 by the MakeHuman team / Data Collection AB; each file says so. Not the supplied main character.
+- `Wood.blend` (`Art/blender/wood.py`): Poly Haven `fir_sapling`, `dry_branches_medium_01`, `bark_debris_01`, `pine_roots`, `forest_ground_06`, `forest_leaves_02`, our moss and sorrel clumps (all CC0).
 - Surfaces: Poly Haven `brown_leather`, `rough_linen`, `rusty_metal_04`, `rusty_metal_05` and ambientCG `Leather026` (all CC0); the rest is made by the script. Letters on the pack's card and the dials: DejaVu Sans (free font licence, only the drawn picture is included).
 - `Art/genesis/found/GX_Plane*.glb` (the wreck in the dry pan): the same plane, bent and aged by `Art/blender/wreck.py`; the same sources.
 

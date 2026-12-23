@@ -112,7 +112,7 @@ touches or was asked to touch. This file states facts found; it is not legal adv
 - The wreck and what lies on the beach (`island.py`): Poly Haven models lifebuoy, life_jacket, plastic_container, barrel_03, wooden_crate_02, dead_tree_trunk, dead_quiver_trunk, dry_branches_medium_01; surfaces rusty_metal_04, rusty_metal_05, weathered_planks; Rope001. The ship and the containers are our own; the name on the hull is drawn with DejaVu Sans Bold.
 - The beds of the far biomes (`island.py`): Poly Haven models namaqualand_boulder_02, _04, _05, namaqualand_rocks_01; surfaces sand_01, mud_cracked_dry_03, brown_mud_03, clay_plaster; the crystals are our own.
 - Rock, coast, fen and wood floor (`Art/blender/nature.py`): Poly Haven models coastal_cliff_01, _02, _04, namaqualand_cliff_02, coast_rocks_03, _05, coast_land_rocks_02, _03, sand_rocks_small_01, pine_roots, root_cluster_02, bark_debris_01, fern_02, moss_01, shrub_sorrel_01, weed_plant_02, dry_branches_medium_01; LeafSet001. Reeds, tussock and dead trees are our own.
-- The island's ground (`Art/genesis/ground`, made by `Tools/ground_surfaces.py`): 19 surfaces from Poly Haven and Ground037 from ambientCG, named as there; all CC0.
+- The island's ground (`Art/island/surfaces`, made by `Tools/ground_surfaces.py`): 19 surfaces from Poly Haven and Ground037 from ambientCG, named as there; all CC0.
 - `GX_Hammer` can take the place of the CC BY hammer in `Art/genesis/mining`; its credit has to stay for as long as that one is in the game.
 
 ## The player's character (2026-12-22): "Survival Character FREE" by Arberry — no AI use, no redistribution

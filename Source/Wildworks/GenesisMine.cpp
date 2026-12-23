@@ -231,7 +231,7 @@ void UGenesisSession::MineRide(int32 Way)
 	MineGo=Way;MineFade=0;MineLift=Way>0?WWMine::Top:0;
 	C->GetCharacterMovement()->SetMovementMode(MOVE_None);
 	C->Sound(C->ForgeSounds,.5f);
-	if (auto* Hum=Sounds.FindRef("LoopPress").Get()) MineHum=UGameplayStatics::SpawnSound2D(C,Hum,.22f,.8f);
+	if (auto* Hum=Sounds.FindRef("LoopAssembler").Get()) MineHum=UGameplayStatics::SpawnSound2D(C,Hum,.22f,.8f);
 }
 void UGenesisSession::MineTick(float Dt)
 {
@@ -277,7 +277,7 @@ void UGenesisSession::MineTick(float Dt)
 		MineCage->SetActorLocation(MineFoot.TransformPosition(FVector(0,0,MineLift)));
 		C->SetActorLocation(MineFoot.TransformPosition(FVector(0,0,MineLift+10))+FVector(0,0,Half+2),false,nullptr,ETeleportType::TeleportPhysics);
 		if (MineGo<0&&Was<Top-190&&MineLift>=Top-190) Dark(0,1,.55f,true);
-		if (MineLift>0&&MineLift<Top) return;
+		if (MineGo>0?MineLift>0:MineLift<Top) return;
 		if (MineHum) {MineHum->FadeOut(.7f,0);MineHum=nullptr;}
 		C->GetCharacterMovement()->SetMovementMode(MOVE_Walking);
 		C->Sound(C->ForgeSounds,.4f);
@@ -361,7 +361,8 @@ void UGenesisSession::MineTest()
 		Expect(MineDoor.IsValid()&&!Passes(),TEXT("the dam is shut"));
 		C->Inventory->SetStacks({});MineUse(11);
 		Expect(!S->Milestones.Contains("PumpMended"),TEXT("the pump asks for its parts"));
-		C->Inventory->SetStacks({{"Motor",2},{"Cable",6},{"Plate",4}});MineUse(11);
+		for (const auto& N:Mend) C->Inventory->Add(N.Key,N.Value);
+		MineUse(11);
 		Expect(S->Milestones.Contains("PumpMended")&&C->Inventory->CountOf("Motor")==0&&MineDrain<=0,TEXT("mended, it waits for power"));
 		AddUnit("FuelGen",Land(MineMouth+FVector(-900,900,0)),0);S->Units.Last().Input.Add({"Fuel",20});
 		AddUnit("Pole",Land(MineMouth+FVector(-300,900,0)),0);

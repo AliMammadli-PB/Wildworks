@@ -63,7 +63,7 @@ int32 UGenesisSession::SeaKey() const
 	if (Friends.IsValid()&&Coming>=1&&FVector::DistSquared2D(Friends->GetActorLocation(),Me)<700.*700) return 5;
 	if (Vessel.IsValid()&&FVector::DistSquared2D(Vessel->GetActorLocation(),Me)<340.*340&&FMath::Abs(Vessel->GetActorLocation().Z-Me.Z)<260) return 2;
 	const int32 Rock=Isle->PlaceKind.IndexOfByKey(FName("LampRock"));
-	if (Rock>=0&&!S->Milestones.Contains("Lamp")&&FVector::DistSquared2D(Isle->PlaceAt[Rock],Me)<800.*800) return 4;
+	if (Rock>=0&&!S->Milestones.Contains("LampLit")&&FVector::DistSquared2D(Isle->PlaceAt[Rock],Me)<800.*800) return 4;
 	double Level=0,Deep=0;
 	if (!Pocket().IsNone()&&Afloat(Me+Ahead*330,Level,Deep)&&Deep>55&&Me.Z-Level<420) return 1;
 	return 0;
@@ -81,7 +81,7 @@ FString UGenesisSession::SeaSays() const
 			for (const auto& N:GXMend()) Need+=FString::Printf(TEXT("    %s %d/%d"),*Name(N.Key),FMath::Min(C->Inventory->CountOf(N.Key),N.Value),N.Value);
 			return GX("    /    Mayakı işə sal","    /    Mend the lighthouse","    /    Feneri çalıştır")+Need;
 		}
-		case 5: return GX("    /    Onlarla get","    /    Go with them","    /    Onlarla git");
+		case 5: return GX("    /    Onlarla get","    /    Leave with them","    /    Onlarla git");
 		default: return FString();
 	}
 }
@@ -116,9 +116,9 @@ bool UGenesisSession::SeaUse()
 	{
 		for (const auto& N:GXMend()) if (C->Inventory->CountOf(N.Key)<N.Value) {Feedback(GX("Mayakı işə salmaq üçün:","To mend the lighthouse:","Feneri çalıştırmak için:")+SeaSays().RightChop(GX("    /    Mayakı işə sal","    /    Mend the lighthouse","    /    Feneri çalıştır").Len()));ToastTime=5;return true;}
 		for (const auto& N:GXMend()) C->Inventory->Add(N.Key,-N.Value);
-		S->Milestones.Add("Lamp");S->Notes.AddUnique("last_call");
+		S->Milestones.Add("LampLit");S->Notes.AddUnique("last_call");
 		LampFor=0;C->Jolt(2);C->Sound(C->ForgeSounds,1.f);
-		Feedback(GX("Mayak yanır","The lighthouse is burning","Fener yanıyor"));ToastTime=6;
+		Feedback(GX("Mayak işıq saçır","The lamp is lit","Fener yanıyor"));ToastTime=6;
 		Checkpoint();Save();
 	}
 	else if (What==5) {Leaving=11;C->Sound(C->PickSounds,.4f);}
@@ -224,7 +224,7 @@ void UGenesisSession::LampTick(float Dt)
 			Save();
 		}
 	}
-	if (!S->Milestones.Contains("Lamp")) return;
+	if (!S->Milestones.Contains("LampLit")) return;
 	const int32 Rock=Isle->PlaceKind.IndexOfByKey(FName("LampRock"));
 	if (Rock<0) return;
 	const FVector Foot=Isle->PlaceAt[Rock];
@@ -281,12 +281,12 @@ void UGenesisSession::LampTick(float Dt)
 	if (!Friends.IsValid())
 	{
 		FVector Berth=FVector::ZeroVector;
-		double Near=1e12,Level=0,Deep=0;
+		double Closest=1e12,Level=0,Deep=0;
 		for (int32 K=0;K<48;K++) for (double Out=1500;Out<16000;Out+=150) // the nearest water that carries a boat and has land one can stand on beside it
 		{
 			const FVector P=Foot+FRotator(0,7.5f*K,0).Vector()*Out;
 			if (!Afloat(P,Level,Deep)||Deep<70) continue;
-			if (Out<Near) {Near=Out;Berth=FVector(P.X,P.Y,Level);}
+			if (Out<Closest) {Closest=Out;Berth=FVector(P.X,P.Y,Level);}
 			break;
 		}
 		if (Berth.IsZero()) return;
@@ -312,8 +312,20 @@ void UGenesisSession::LampTick(float Dt)
 	if (Was<1&&Coming>=1&&!S->Milestones.Contains("Friends"))
 	{
 		S->Milestones.Add("Friends");
-		Feedback(GX("Nigar və Rauf gəldi. Onlarla gedə və ya qala bilərsən","Nigar and Rauf are here. Go with them, or stay","Nigar ve Rauf geldi. Onlarla gidebilir veya kalabilirsin"));ToastTime=10;
+		Feedback(GX("Nigar və Rauf gəliblər. Onlarla gedə də bilərsən, qala da","Nigar and Rauf are here. Leave with them, or stay","Nigar ile Rauf geldi. Onlarla gidebilirsin ya da kalabilirsin"));ToastTime=10;
 		S->Seen.AddUnique("LampRock");Save();
+	}
+	// Walks away from them: stays.
+	const double Off=FVector::DistSquared2D(C->GetActorLocation(),Friends->GetActorLocation());
+	if (Coming>=1&&Off<900.*900) ByFriends=true;
+	else if (ByFriends&&Off>2500.*2500)
+	{
+		ByFriends=false;
+		if (!S->Milestones.Contains("Stayed"))
+		{
+			S->Milestones.Add("Stayed");
+			Feedback(GX("Onda işığı söndürmə. Yenə gələcəyik.","Then keep the light on. We will come again.","O zaman ışığı söndürme. Yine geleceğiz."));ToastTime=8;
+		}
 	}
 }
 // The ending on the dark screen; the HUD draws it over everything.
@@ -321,7 +333,7 @@ bool UGenesisSession::LeaveWords(float& Dark,FString& Line) const
 {
 	if (Leaving<=0) return false;
 	Dark=FMath::Clamp(FMath::Min((11-Leaving)/2.f,Leaving/2.f),0.f,1.f);
-	Line=Leaving>5?GX("Üç nəfər uçmuşdu. Üç nəfər qayıtdı.","Three flew out. Three came home.","Üç kişi uçtu. Üç kişi döndü."):GX("Mayak hələ yanır. Ada səni tanıyır.","The lamp is still burning. The island knows you.","Fener hâlâ yanıyor. Ada seni tanıyor.");
+	Line=Leaving>5?GX("Üç nəfər uçmuşdu. Üç nəfər qayıtdı.","Three flew out. Three came home.","Üç kişi havalanmıştı. Üç kişi döndü."):GX("Mayak hələ yanır. Yolu bilirsən.","The lamp is still lit. You know the way.","Fener hâlâ yanıyor. Yolu biliyorsun.");
 	return true;
 }
 // dev: part of -gxeratest on the island.
@@ -352,12 +364,12 @@ void UGenesisSession::SeaTest()
 		Expect(FVector::Dist2D(From,S->BoatAt)>2500,TEXT("it goes where one looks"));
 		Aboard=false;C->GetCharacterMovement()->SetMovementMode(MOVE_Falling);
 		C->SetActorLocation(Foot+FVector(0,0,150)-Home*500,false,nullptr,ETeleportType::TeleportPhysics);
-		S->Milestones.Remove("Lamp");S->Milestones.Remove("Answered");S->Milestones.Remove("Friends");S->Milestones.Remove("Left");
+		S->Milestones.Remove("LampLit");S->Milestones.Remove("Answered");S->Milestones.Remove("Friends");S->Milestones.Remove("Left");
 		C->Inventory->SetStacks({});
 		Expect(SeaKey()==4,TEXT("the lamp can be mended"));SeaUse();
-		Expect(!S->Milestones.Contains("Lamp"),TEXT("not for nothing"));
+		Expect(!S->Milestones.Contains("LampLit"),TEXT("not for nothing"));
 		for (const auto& N:GXMend()) C->Inventory->Add(N.Key,N.Value);
-		SeaUse();Expect(S->Milestones.Contains("Lamp")&&C->Inventory->CountOf("Motor")==0,TEXT("it burns, and took its parts"));
+		SeaUse();Expect(S->Milestones.Contains("LampLit")&&C->Inventory->CountOf("Motor")==0,TEXT("it burns, and took its parts"));
 		Voice=0;EraShow=0;for (int32 I=0;I<200;I++) LampTick(.1f);
 		Expect(LampLens.IsValid()&&S->Milestones.Contains("Answered"),TEXT("the lens turns and somebody answers"));
 		Voice=0;for (int32 I=0;I<1000;I++) LampTick(.1f);

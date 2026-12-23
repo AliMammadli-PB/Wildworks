@@ -6,12 +6,13 @@ Before it, in this order:
   2. python Tools/island_make.py                    heights, maps, rivers
   3. python Tools/island_surfaces.py                the ground's pictures
   4. Tools/found_import.py, Tools/real_import.py    the models and the sounds of the sea
-  5. Tools/island_ground.py, then Tools/plains_ground.py -wwisland, then Tools/island_water.py
+  5. Tools/island_ground.py, then Tools/plains_ground.py -wwisland, then Tools/island_water.py, then Tools/stone.py
 UnrealEditor-Cmd Wildworks.uproject -ExecutePythonScript=<full path, forward slashes>/Tools/island_build.py -unattended -RenderOffscreen -AllowCommandletRendering
   -wwnobake   leaves out the grass and footstep maps (minutes), to look at the land first"""
-import collections, json, math, random, time
+import collections, json, math, random, sys, time
 from pathlib import Path
 import unreal as u
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 ROOT = Path(__file__).resolve().parents[1]; OUT = ROOT / 'Art/island/out'
 DEST, TAG, MAP = '/Game/Genesis/Island', 'Island', '/Game/Maps/Island'
@@ -51,6 +52,7 @@ say(f'{COMPONENTS * COMPONENTS} pieces of land, {inner} of them the vale and its
 for prop, value in (('cast_shadow', True), ('static_lighting_resolution', 0.), ('lod0_screen_size', 1.2)):
     try: land.set_editor_property(prop, value)
     except Exception as e: u.log_warning(f'WWI land {prop}: {e}')
+import ground_vt; ground_vt.lay(land)
 def height(x, y):
     r = u.SystemLibrary.line_trace_single(world, u.Vector(x, y, 60000), u.Vector(x, y, -20000), u.TraceTypeQuery.TRACE_TYPE_QUERY1, False, [a for a in placed], u.DrawDebugTrace.NONE, True)
     return r.to_tuple()[4].z if r else None

@@ -220,6 +220,10 @@ import rain_fx
 rained = rain_fx.wetness(m)   # rain darkens the ground and makes it shine (UGenesisSession::WeatherTick)
 assert lib.connect_material_property(mul(cross(colour, 'colour'), lerp(num(1), num(.56), rained)), '', u.MaterialProperty.MP_BASE_COLOR)
 still = lerp(link(mix(1), node(u.MaterialExpressionNormalize), 'VectorInput'), rgb(0, 0, 1), puddle)   # water lies flat
+if ISLAND:   # what stands on the ground takes it on at the foot (stone.py)
+    import ground_vt
+    ground_vt.write(m, (cross(colour, 'colour'), ''), (link(cross(still, 'normal'), node(u.MaterialExpressionNormalize), 'VectorInput'), ''), (cross(lerp(mul(chan(arm, 'g'), lerp(num(1), num(.5), damp)), num(.06), puddle), 'arh', 'g'), ''),
+                    chan(isle.near(m), 'b'), isle.custom, node(u.MaterialExpressionVertexNormalWS))
 assert lib.connect_material_property(link(cross(still, 'normal'), node(u.MaterialExpressionNormalize), 'VectorInput'), '', u.MaterialProperty.MP_NORMAL)
 assert lib.connect_material_property(mul(cross(lerp(mul(chan(arm, 'g'), lerp(num(1), num(.5), damp)), num(.06), puddle), 'arh', 'g'), lerp(num(1), num(.42), rained)), '', u.MaterialProperty.MP_ROUGHNESS)
 assert lib.connect_material_property(cross(chan(arm, 'r'), 'arh', 'r'), '', u.MaterialProperty.MP_AMBIENT_OCCLUSION)

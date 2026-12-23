@@ -679,6 +679,7 @@ void AWWCharacter::SetupPlayerInputComponent(UInputComponent* Input)
 	Own("Ledger", &AWWCharacter::FieldKey, 22);
 	Own("Eat", &AWWCharacter::FieldKey, 23);
 	Own("Copy", &AWWCharacter::FieldKey, 24);
+	Own("Map", &AWWCharacter::FieldKey, 25);
 	Own("Save", &AWWCharacter::FieldKey, 13);
 	Own("Rate", &AWWCharacter::FieldKey, 14);
 	Own("Report", &AWWCharacter::OpenReport);

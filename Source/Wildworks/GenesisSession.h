@@ -226,7 +226,18 @@ public:
 	FString Why(const FGXUnit& U) const;
 	float Soaked=0,ColdLook=0,BreathIn=2; // how wet the clothes are; until the fires near by are looked for again; until the next breath is seen
 	bool bByFire=false;
-public:
+	// The paper map (GenesisMap.cpp)
+	bool HasMap() const;
+	void MapWalk();
+	bool MapKey(int32 Key);
+	void MapTick(float Dt);
+	void DrawMap();
+	FVector2D OnPage(FVector P) const;
+	bool bMap=false,bMapStale=true;
+	float MapUp=0,MapZoom=0,MapNear=0,MapDraw=0;
+	UPROPERTY() TObjectPtr<UStaticMeshComponent> MapSheet;
+	UPROPERTY() TObjectPtr<class UTextureRenderTarget2D> MapInk;
+	UPROPERTY() TObjectPtr<UTexture2D> MapWalked;
 	FVector WakeAt(FVector Camp);
 	float Numb=0; // 0 to 1: how stiff the cold has made the player
 	void Danger(FName By,bool bSoon); // says in a line what hurt the player, or is about to

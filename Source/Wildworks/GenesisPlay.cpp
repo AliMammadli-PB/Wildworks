@@ -357,6 +357,7 @@ void UGenesisSession::Command(int32 Key)
 	if (Title && !C->bMenu && Key!=20) { TitleKey(Key); return; }
 	if (Intro>0) { if(Key==15||Key==9||Key==20)Intro=.001f;return; }
 	if(Sleep>0)return;
+	if(MapKey(Key))return;
 	if(C->bSwim&&!IsModal()&&(Key==17||Key==19||Key==24||(Key==20&&!Title))){Feedback(GXT("Üzərkən əllərin boş deyil","Your hands are busy swimming","Yüzerken ellerin dolu"));return;}
 	if(bLedger&&Key!=20&&Key!=14&&Key!=13){bLedger=false;C->Sound(C->UiBack,.35f);if(Key!=16&&Key!=17)return;}
 	if(bAsk&&Key!=20&&Key!=14){bAsk=false;if(Key==1||Key==10||Key==15)return;}
@@ -869,7 +870,7 @@ void UGenesisSession::Tick(float Dt)
 	// survives a menu, the pack, building or a change of tool.
 	if(Queued>0)Queued-=Dt;
 	if(IsModal()||C->bMenu||C->bPack||C->bBuild||Frozen()||S->Held!=Swung)Queued=0; // a click meant for another tool or another moment is forgotten
-	if(Action<=0&&!S->Held.IsNone()&&(Queued>0||HoldUse)&&!IsModal()&&!C->bMenu&&!C->bPack&&!C->bBuild&&!Frozen()){Queued=0;Command(20);}
+	if(Action<=0&&!S->Held.IsNone()&&(Queued>0||HoldUse)&&!bMap&&!IsModal()&&!C->bMenu&&!C->bPack&&!C->bBuild&&!Frozen()){Queued=0;Command(20);}
 	if((SinceSave+=Dt)>45.f && !NoSave)Save();
 	if(ShowFPS)
 	{

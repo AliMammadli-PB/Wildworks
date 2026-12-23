@@ -167,6 +167,8 @@ public:
 	UPROPERTY() TArray<FName> Seen; // beds and places of the island that the player has come near to: only those are on the compass
 	UPROPERTY() float Food = 100;
 	UPROPERTY() float Warmth = 100; // 0 to 100: snow, the high ground and wet clothes at night take it, a fire gives it back (GenesisCold.cpp)
+	UPROPERTY() TArray<uint8> Walked; // the paper map: a bit for each 16 m of the island that has been seen from near (GenesisMap.cpp)
+	UPROPERTY() TArray<FVector> Pins; // and the player's own marks on it
 	UPROPERTY() int32 HomeBed = 0; // the bed slept in last: that is where the player wakes after a fall
 	UPROPERTY() float Strong = 0; // seconds a hot meal still carries the player: quicker blows, wounds that close twice as fast
 	UPROPERTY() float Air = 60; // the valley's, 15 to 100: smoke brings it down, it comes back by itself. It is seen and heard, and slows nothing

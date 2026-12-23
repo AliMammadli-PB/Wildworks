@@ -100,6 +100,7 @@ static const FWWTextRow TextRows[] = {
 	{ TEXT("Eat"), TEXT("Yemək"), TEXT("Ye") },
 	{ TEXT("Copy part of the factory"), TEXT("Zavod hissəsini köçür"), TEXT("Fabrika parçasını kopyala") },
 	{ TEXT("Factory window"), TEXT("Zavod pəncərəsi"), TEXT("Fabrika penceresi") },
+	{ TEXT("Paper map"), TEXT("Kağız xəritə"), TEXT("Kâğıt harita") },
 	{ TEXT("Show FPS"), TEXT("FPS göstər"), TEXT("FPS göster") },
 	{ TEXT("On"), TEXT("Açıq"), TEXT("Açık") },
 	{ TEXT("Off"), TEXT("Bağlı"), TEXT("Kapalı") },

@@ -39,7 +39,7 @@ namespace
  };
 }
 // A bed's own colour on the compass.
-static FLinearColor DepositTint(FName Item)
+FLinearColor DepositTint(FName Item)
 {
  return Item=="Clay"?FLinearColor(.62f,.2f,.09f):Item=="Coal"?FLinearColor(.02f,.02f,.025f):Item=="CopperOre"?FLinearColor(.08f,.5f,.34f):Item=="IronOre"?FLinearColor(.42f,.1f,.05f):Item=="Oil"?FLinearColor(.16f,.08f,.36f):FLinearColor(.45f,.45f,.42f);
 }
@@ -635,6 +635,7 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
    if(Station.IsValid())Spots.Add({Name("Station"),Station->GetActorLocation()});
    for(const auto& D:Deposits)if(D.Key.IsNone()||S->Seen.Contains(D.Key))Spots.Add({DepositName(D.Item),D.Pos,D.Rich>1,DepositTint(D.Item)});
    if(const auto* Isle=AWWIsland::Of(C))for(int32 N=0;N<Isle->PlaceAt.Num();N++)if(S->Seen.Contains(Isle->PlaceKind[N]))Spots.Add({PlaceName(Isle->PlaceKind[N]),Isle->PlaceAt[N]});
+   for(const FVector& Pin:S->Pins)Spots.Add({GX("Sənin nişanın","Your mark","Senin işaretin"),Pin,false,Red});
    for(int32 N=0;N<S->Places.Num();N++)if(S->Places[N].Radius>0&&!S->Found.Contains(N)&&S->Signals(N)) // what has been found needs no pointer
    {
     Spots.Add({GX("Naməlum siqnal","Unknown signal","Bilinmeyen sinyal"),S->Places[N].Pos});

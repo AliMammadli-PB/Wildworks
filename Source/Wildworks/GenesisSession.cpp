@@ -63,7 +63,7 @@ UStaticMesh* UGenesisSession::Model(FName K)
 		"FuelGen","CoalGen","Bio","Smelter","Press","Pump","Refinery","Pole","Tower","Socket","Switch","Battery","Assembler","Server","Splitter","Merger","Kiln","Stone","Clay","IronOre","CopperOre","Coal","Copper","Ingot","Plate","Gear",
 		"Cable","Motor","Filter","Concrete","Plastic","Silicon","Circuit","Computer","NeuralChip","Model","Biomass","Plank","Wood","Rope","Fuel","Oil","Water","Base","Wall","Window","Door","DoorFrame","OutcropStone","OutcropIronOre","OutcropCopperOre","OutcropCoal","Floor","Roof","Stairs","Station"};
 	if(Factory.Contains(K))Path=TEXT("/Game/Genesis/Factory/StaticMeshes/GX_")+K.ToString();
-	static const TSet<FName> Fields={"Sorter","DronePort","Drone","Blades","Trap","Meat","Roast","Berry","Tank","Booster","Fusion","Synth","Seed"}; // the newest pieces of that kit, brought in by themselves
+	static const TSet<FName> Fields={"Sorter","DronePort","Drone","Blades","Trap","Meat","Roast","Berry","Tank","Booster","Fusion","Synth","Seed","Forester","Grab"}; // the newest pieces of that kit, brought in by themselves
 	if(Fields.Contains(K))Path=TEXT("/Game/Genesis/Field/StaticMeshes/GX_")+K.ToString();
 	if (K=="Bench") Path=TEXT("/Game/Props/WoodenTable_03/StaticMeshes/WoodenTable_03");
 	if (K=="Chest") Path=TEXT("/Game/Props/old_military_crate/StaticMeshes/old_military_crate");

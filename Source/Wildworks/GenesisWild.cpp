@@ -92,6 +92,24 @@ void UGenesisSession::MakeWay()
 	for (int32 J=0;J<Lines.Num()&&J<S->Links.Num();J++)
 		if (UGenesisSave::Laid(S->Links[J].Kind)) for (int32 I=0;I<Lines[J].Path.Num();I+=2) ClearWood(Lines[J].Path[I],60);
 }
+// A forester thins and plants again: it only needs a wood to stand in.
+int32 UGenesisSession::Grove(FVector P) const
+{
+	if (S->Units.ContainsByPredicate([&](const FGXUnit& U){return U.Kind=="Forester"&&FVector::Dist2D(U.Pos,P)<GroveReach;})) return -1;
+	int32 Firs=0;
+	for (TActorIterator<AWWResourceNode> A(C->GetWorld());A;++A) Firs+=A->Item=="Wood"&&!A->bSpent&&FVector::Dist2D(A->GetActorLocation(),P)<=GroveReach;
+	for (const auto& Weak:Woods)
+	{
+		if (Firs>=GroveFirs) break;
+		const auto* Wood=Weak.Get();
+		if (Wood) for (int32 I:Wood->GetInstancesOverlappingSphere(P,GroveReach,true))
+		{
+			FTransform T; // one lent out as a real tree is shrunk to nothing here, and was counted above
+			Firs+=Wood->GetInstanceTransform(I,T,true)&&T.GetScale3D().GetAbsMax()>=.005&&FVector::Dist2D(T.GetLocation(),P)<=GroveReach;
+		}
+	}
+	return Firs;
+}
 // ---- the four sides: what grows there is Tools/vale_wide.py's, and this is the same sum as its `shares`
 float UGenesisSession::SideShare(FVector P,float (&Share)[4]) const
 {
@@ -485,6 +503,11 @@ void UGenesisSession::WildTest()
 		}
 		// A far tree is lent, felled, and the same place knows it.
 		const FVector Out=Land(FVector(ValeX+ValeNear+2500,ValeY,0));
+		const int32 Here=Grove(Origin),There=Grove(FVector(ValeX,ValeY+20000,0)),New=S->Units.Num();
+		AddUnit("Forester",Origin,0);
+		UE_LOG(LogTemp,Display,TEXT("GENESIS WILD firs for a forester: %d at the camp, %d in the old wood"),Here,There);
+		Expect(There>=GroveFirs&&Grove(Origin+FVector(GroveReach/2,0,0))<0,TEXT("a forester stands among firs, and not beside another"));
+		Unit=New;Remove();
 		const int32 Had=Loans.Num();
 		Lend(Out,2500,6);
 		UE_LOG(LogTemp,Display,TEXT("GENESIS WILD %d far trees lent, %d before"),Loans.Num(),Had);

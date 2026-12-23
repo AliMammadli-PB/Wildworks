@@ -52,6 +52,7 @@ const TArray<UGenesisSession::FGXSide>& UGenesisSession::SideGoals()
 		{1,{"Chest",3,false,SAY("Üç sandıq qur","Build three chests","Üç sandık kur")}},
 		{3,{"IronOre",400,true,SAY("Mədənlər 400 dəmir filizi çıxarsın","Let miners dig 400 iron ore","Madenler 400 demir cevheri çıkarsın")}},
 		{4,{"Belt2",6,false,SAY("Altı sürətli konveyer çək","Lay six fast belts","Altı hızlı bant çek")}},
+		{4,{"Forester",1,false,SAY("Ağaclığın içində meşə stansiyası qur: odun baltasız gəlsin","Build a forester among the firs: wood without the axe","Köknarların arasına orman istasyonu kur: baltasız odun")}},
 		{4,{"Platform",12,false,SAY("Havada on iki meydança qur","Raise a deck of twelve platforms","On iki platform kur")}},
 		{5,{"Lamp",6,false,SAY("Zavodu altı lampa ilə işıqlandır","Light the factory with six lamps","Fabrikayı altı lambayla aydınlat")}},
 		{5,{"Battery",4,false,SAY("Külək zəifləyəndə güc versin: dörd batareya","Four batteries for when the wind drops","Rüzgâr düşünce için dört batarya")}},

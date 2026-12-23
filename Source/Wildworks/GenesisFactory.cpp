@@ -162,7 +162,7 @@ static const FGXTrade* GXTrade(FName Kind)
 		{"Assembler","LoopAssembler",.45f,FVector::ZeroVector,0},{"Pump","LoopPump",.45f,FVector::ZeroVector,0},{"OilRig","LoopOilRig",.55f,FVector::ZeroVector,0},
 		{"Refinery","LoopRefinery",.5f,FVector(-18,-14,276),1.2f},{"CoalGen","LoopCoalGen",.7f,FVector(-34,-8,220),1.7f},{"Bio","LoopCoalGen",.4f,FVector(-10,0,203),1.1f},
 		{"FuelGen","LoopFuelGen",.6f,FVector(14,0,176),1.2f},{"Windmill","LoopWindmill",.4f,FVector(0,0,700),0},{"Server","LoopServer",.45f,FVector::ZeroVector,0},
-		{"Booster","LoopPump",.4f,FVector::ZeroVector,0},{"Synth","LoopAssembler",.5f,FVector::ZeroVector,0},{"Fusion","LoopServer",.7f,FVector::ZeroVector,0}};
+		{"Booster","LoopPump",.4f,FVector::ZeroVector,0},{"Synth","LoopAssembler",.5f,FVector::ZeroVector,0},{"Forester","LoopAssembler",.4f,FVector::ZeroVector,0},{"Fusion","LoopServer",.7f,FVector::ZeroVector,0}};
 	for (const auto& T:List) if (T.Kind==Kind) return &T;
 	return nullptr;
 }

@@ -39,6 +39,7 @@ void UGenesisSession::SpawnUnit(const FGXUnit& U)
 	if (U.Kind=="Windmill") V.Part=Spawn("Rotor",U.Pos+Face.RotateVector(FVector(62,0,742)),U.Yaw,false);
 	if (U.Kind=="Miner") V.Part=Spawn("Drill",U.Pos+FVector(0,0,120),U.Yaw,false);
 	if (U.Kind=="OilRig") V.Part=Spawn("Beam",U.Pos+FVector(0,0,252),U.Yaw,false);
+	if (U.Kind=="Forester") V.Part=Spawn("Grab",U.Pos+Face.RotateVector(FVector(-46,34,197)),U.Yaw-67,false);
 	if (V.Part.IsValid()) V.Part->GetStaticMeshComponent()->SetCastShadow(true);
 	if (U.Kind=="Door") V.Part=Spawn("DoorFrame",U.Pos,U.Yaw); // stays while the leaf swings
 }
@@ -340,7 +341,8 @@ void UGenesisSession::LookAt()
 		if(const auto* Brook=AWWStream::Of(C);Brook&&!Floor&&Flat&&Brook->By(Placement,30))Valid=false; // nothing is set down in running water; a deck goes over it
 		if(K=="Pump")Valid=Flat&&(Ground?Placement.Z<-120:Wetland(Placement)&&Level(Placement,Yaw,K,26));
 		else if (Flat) Valid&=Level(Placement,Yaw,K,K=="OilRig"?20:13);
-		if (K=="Miner"||K=="OilRig"||K=="Pump") Valid&=Flat; // these reach into the ground: a deck is in the way
+		if (K=="Miner"||K=="OilRig"||K=="Pump"||K=="Forester") Valid&=Flat; // these reach into the ground: a deck is in the way
+		if (K=="Forester") Valid&=Grove(Placement)>=GroveFirs;
 		if (K=="Miner")
 		{
 			const auto* Bed=DepositAt(Placement);
@@ -451,6 +453,9 @@ void UGenesisSession::Place()
 		Feedback(Tr(TEXT("Nasos palçıqlı çökəklikdə və dərənin kənarında su tapır.   C   /   su"),TEXT("A pump finds water in the muddy hollow and beside the stream.   C   /   water"),TEXT("Pompa çamurlu çukurda ve derenin kenarında su bulur.   C   /   su")));
 	else if(Building=="OilRig"&&!Valid&&CanMake(D)&&Deposits.ContainsByPredicate([](const FGXDeposit& B){return B.Item=="Oil";}))
 		Feedback(Tr(TEXT("Neft quyusu neft gölməçəsinin yanında qurulur.   C   /   yataqlar"),TEXT("An oil well goes by the oil seep.   C   /   deposits"),TEXT("Petrol kuyusu petrol sızıntısının yanına kurulur.   C   /   yataklar")));
+	else if(const int32 Firs=Building=="Forester"&&!Valid&&CanMake(D)?Grove(Placement):GroveFirs;Firs<GroveFirs)
+		Feedback(Firs<0?Tr(TEXT("İki meşə stansiyası arasında 20 m olmalıdır"),TEXT("Two foresters stand at least 20 m apart"),TEXT("İki orman istasyonu arasında 20 m olmalı"))
+			:FString::Printf(TEXT("%s   %d / %d"),*Tr(TEXT("Yaxında dayanan küknar lazımdır (20 m)"),TEXT("It needs standing firs near by (20 m)"),TEXT("Yakında ayakta köknar gerekir (20 m)")),Firs,GroveFirs));
 	else if(Building=="Miner"&&!Deposits.IsEmpty()&&!DepositAt(Placement))
 		Feedback(Tr(TEXT("Miner yalnız yatağın üstündə qurulur.   C   /   yataqlar"),TEXT("A Miner goes on a deposit.   C   /   deposits"),TEXT("Madenci yalnızca yatağa kurulur.   C   /   yataklar")));
 }

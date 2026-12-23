@@ -263,6 +263,7 @@ void UGenesisSession::Ride(float Dt)
 		else if (!U.Live) continue;
 		else if (U.Kind=="OilRig") Part->SetActorRotation(FRotator(11*FMath::Sin(S->Time*1.9f+U.Id),U.Yaw,0));
 		else if (U.Kind=="Miner") Part->AddActorLocalRotation(FRotator(0,Dt*300,0));
+		else if (U.Kind=="Forester"&&U.Busy) Part->SetActorRotation(FRotator(0,U.Yaw-43-24*FMath::Cos(U.Progress*PI/2),0)); // from the pile to the bench and back, once for every log
 	}
 }
 // ---- decks

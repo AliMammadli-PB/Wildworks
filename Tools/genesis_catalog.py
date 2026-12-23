@@ -15,8 +15,9 @@ def add(key, names, group='Raw', costs='', station='', power=0, seconds=0, era=0
         power=power,seconds=seconds,era=era,machine=by or 'None',feed=stacks(feed),time=time,gives=gives or 'None',page=page))
 
 # ---- raw
-for k,v in zip('Stone Branch Fiber Leaf Clay IronOre CopperOre Coal Wood'.split(),
-    ['Daş/Stone/Taş','Budaq/Branch/Dal','Lif/Fibre/Lif','Yarpaq/Leaves/Yaprak','Gil/Clay/Kil','Dəmir filizi/Iron ore/Demir cevheri','Mis filizi/Copper ore/Bakır cevheri','Kömür/Coal/Kömür','Odun/Wood/Odun']):add(k,v)
+for k,v in zip('Stone Branch Fiber Leaf Clay IronOre CopperOre Coal'.split(),
+    ['Daş/Stone/Taş','Budaq/Branch/Dal','Lif/Fibre/Lif','Yarpaq/Leaves/Yaprak','Gil/Clay/Kil','Dəmir filizi/Iron ore/Demir cevheri','Mis filizi/Copper ore/Bakır cevheri','Kömür/Coal/Kömür']):add(k,v)
+add('Wood','Odun/Wood/Odun',by='Forester',time=4)
 add('Berry','Giləmeyvə/Berries/Böğürtlen')
 add('Meat','Çiy ət/Raw meat/Çiğ et')
 add('Roast','Qızardılmış ət/Roast meat/Kızarmış et')
@@ -61,11 +62,12 @@ add('Windmill','Külək generatoru/Wind turbine/Rüzgâr türbini','Build','6*Pl
 add('Pole','Elektrik dirəyi/Power pole/Elektrik direği','Build','1*Wood 1*Cable',era=2)
 add('Wire','Elektrik xətti/Power line/Elektrik hattı','Link','1*Cable',era=2)
 add('Miner','Mədən/Miner/Maden','Build','4*Plank 2*Copper',power=-5,seconds=2,era=2)
-add('Belt','Konveyer/Belt/Bant','Link','1*Plank 1*Fiber',era=2)
+add('Belt','Konveyer/Belt/Bant','Link','1*Plank',era=2)
 add('Belt2','Sürətli konveyer/Fast belt/Hızlı bant','Link','2*Plate 1*Gear',era=4)
 add('Belt3','Ekspres konveyer/Express belt/Ekspres bant','Link','2*Plate 1*Motor 1*Plastic',era=7)
 add('Smelter','Əritmə sobası/Smelter/Dökümcü','Build','4*Stone 2*Plate',power=-8,seconds=3,era=3)
 add('Press','Pres/Press/Pres','Build','1*Gear 1*Plate',power=-6,seconds=3,era=3)
+add('Forester','Meşə stansiyası/Forester/Orman istasyonu','Build','4*Plate 2*Gear 2*Plank',power=-8,seconds=4,era=4)
 add('Bio','Biogenerator/Biomass burner/Biyojeneratör','Build','2*Plate 1*Cable 2*Stone',power=30,era=4)
 add('Concrete','Beton/Concrete/Beton','Craft','3*Stone','Bench',era=4,by='Assembler',feed='3*Stone',time=4)
 add('Platform','Platforma/Platform/Platform','Build','4*Concrete 1*Plate',era=4)
@@ -96,7 +98,9 @@ add('Fusion','Sintez reaktoru/Fusion reactor/Füzyon reaktörü','Build','20*Con
 add('Synth','Molekulyar yığıcı/Molecular assembler/Moleküler birleştirici','Build','20*Plate 6*Motor 6*Computer 4*NeuralChip',power=-120,seconds=4,era=9)
 add('SynthMotor','Molekulyar mühərrik/Molecular motor/Moleküler motor','Alt',era=9,by='Synth',feed='2*Ingot 1*Copper',time=1.5,gives='Motor')
 add('SynthComputer','Molekulyar kompüter/Molecular computer/Moleküler bilgisayar','Alt',era=9,by='Synth',feed='3*Silicon 2*Copper 1*Plastic',time=4,gives='Computer')
-# ---- other ways to the same thing, from the notes the crew left in the valley
+# ---- other ways to the same thing. After the plain way: a press from an older save goes on making plates
+add('PressPlank','Pres taxtası/Pressed plank/Pres tahtası','Alt',era=4,by='Press',feed='1*Wood',time=2,gives='Plank')
+# from the notes the crew left in the valley
 add('CokeIron','Kokslu dəmir/Coke iron/Koklu demir','Alt',era=3,by='Smelter',feed='1*IronOre 1*Coal',time=1.5,gives='Ingot',page=1)
 add('IronCable','Dəmir kabel/Iron cable/Demir kablo','Alt',era=5,by='Assembler',feed='1*Ingot',time=3,gives='Cable',page=2)
 add('CoalPlastic','Kömür plastiki/Coal plastic/Kömür plastiği','Alt',era=6,by='Refinery',feed='3*Coal',time=6,gives='Plastic',page=3)

@@ -95,7 +95,7 @@ Bu faylı yeni Claude sessiyasına ver: "docs/HANDOFF.md oxu və davam et".
 - **Yoxlanmayıb**: paketdə düşərgə qeydini götürmək, Linux, yeni səslərin qulaqla dinlənməsi, əl ilə başdan-sona oyun.
 
 ## 0.8.0: balans, yaxın sandıqlar (feature/0.8.0, hələ yığılmayıb)
-Plan: oyun dizaynerinin yazısı `design/spec-after-0.7.0.md` (layihə qovluğunda, repoda yox). Hissələr 1 və 2 buradadır.
+Plan: oyun dizaynerinin yazısı `design/spec-after-0.7.0.md` (layihə qovluğunda, repoda yox). Hissələr 1-5 buradadır.
 - **Balans** (`Charge`, `Eras`): kömür generatoru tam yükdə dəqiqədə 6 kömür və 6 su yandırır (əvvəl 2), yəni bir mədən və bir nasos beş generator saxlayır; yanacaq generatoru 6 yanacaq.
   Dövrlərin say məqsədləri iki dəfəyə yaxın artıb, soba 12 daşdır. `Tools/balance.py` eyni saylarla: təcrübəli oyunçu üçün cəmi təxminən 122 dəqiqə.
 - **Dövrlərin müddəti** yaddaşda saxlanır (`EraAt`) və zavod pəncərəsinin altında dəqiqə ilə görünür: balansı həqiqi oyundan düzəltmək üçün.
@@ -106,6 +106,9 @@ Plan: oyun dizaynerinin yazısı `design/spec-after-0.7.0.md` (layihə qovluğun
   (tək nəhəng, gül ləkələri). Uzaq küknarlar da çöldə və çəməndə seyrəlir. Duman, rəng, quş, yarpaq və külək hər tərəfdə başqadır, 90 m-dən 130 m-ə qədər yavaş-yavaş dəyişir. İlk girişdə ad yazılır, sonra pusulada görünür (`Sides`).
   - Xəritə: 0.7.0-ın dərəli `FirVale.umap`-ı üstündə, əvvəl `-gxplaces` (yeni oyun), sonra `vale_wide.py`. Dərəyə toxunmur; yenidən işə salmaq olar. Logda dörd "landmark at" sətri olmalıdır.
   - `MakeWay`: yeni xəritə oyunçunun tikdiyi şeyin içində ağac əkibsə, ağac yox olur.
+- **Baltasız odun** (`Forester`, IV dövr, 8 kW, dəqiqədə 15 odun): 20 m içində 6 dayanan küknar istəyir (`Grove`), heç birini kəsmir, ikisi 20 m-dən yaxın durmur. Pres odundan taxta da düzəldir
+  (`PressPlank`, kataloqda lövhədən **sonra** yazılmalıdır: köhnə preslər siyahının birincisini düzəldir). Konveyer indi 1 taxtadır, lifsiz. Neft quyusu tikinti rəfində nasosun yanına keçib (rəfdə səkkiz yer var).
+  - Model yalnız `factory.py`-dədir, `Field.glb` və ikonlar **yenidən yazılmalıdır**: `factory.py -- Sorter DronePort Drone Blades Trap Meat Roast Berry Tank Booster Fusion Synth Seed Forester Grab` → `factory_import.py ... -wwfield` → `genesis_catalog.py`.
 
 ## 0.7.0: səsin fizikası, dərə, DLSS (feature/0.7.0, hələ yığılmayıb)
 - **Səs öz yerindən gəlir** (`WWSound.h/.cpp`): `WWSay(dünya, səs, yer, WWReach, həcm, ton, üstündə olduğu hissə)`. Məsafə ilə zəifləyir, yüksək notları itir, əks-sədası artır

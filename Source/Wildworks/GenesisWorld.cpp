@@ -507,6 +507,20 @@ void UGenesisSave::Test()
 			Expect(Coal->Units[2].Live,TEXT("water finds room beside the coal"));
 		}
 		{
+			// Wood without the axe: a forester, a press that the wood teaches to make planks, a chest. An old press goes on making plates.
+			auto* Mill=NewObject<UGenesisSave>();
+			Mill->Catalog=Catalog; Mill->Era=4;
+			for(const char* K:{"CoalGen","Forester","Press","Chest","Press"}){auto& U=Mill->Units.AddDefaulted_GetRef();U.Kind=FName(K);U.Id=Mill->NextId++;}
+			Mill->Units[0].Input={{"Coal",16},{"Water",16}};
+			for(int I:{1,2,4})Tie(Mill,0,I);
+			for(int I:{1,2}){Tie(Mill,I,I+1);Mill->Links.Last().Kind="Belt";Mill->Links.Last().Length=300;}
+			Expect(Mill->Validate()&&Mill->Adopt(Mill->Units[2],"Wood"),TEXT("wood teaches a press"));Mill->Connect();
+			for(int I=0;I<1200;I++)Mill->Simulate(.1);
+			UE_LOG(LogTemp,Display,TEXT("GENESIS a forester gives %d planks in two minutes"),WWStacks::Count(Mill->Units[3].Input,"Plank"));
+			Expect(WWStacks::Count(Mill->Units[3].Input,"Plank")>=26&&WWStacks::Count(Mill->Units[3].Input,"Plank")<=30,TEXT("planks fill the chest by themselves"));
+			Expect(Mill->Product(Mill->Units[4])=="Plate",TEXT("an old press still makes plates"));
+		}
+		{
 			// The gifts of the ages, each by the number it changes: a miner, an assembler and a full generator for 20 s, a turbine by itself.
 			auto Run=[&](int Which,int Way)
 			{

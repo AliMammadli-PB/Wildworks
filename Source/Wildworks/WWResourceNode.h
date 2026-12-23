@@ -101,6 +101,9 @@ private:
 	int32 Left() const;
 	FWWCut& NewCut(FVector Place);
 	void MeasureCut(FWWCut& Cut);
+public:
+	bool SkirtGap(float& Most, float& Mean) const; // dev: how far the top of the roots stands off the bark, cm
+private:
 	class UDynamicMeshComponent* Wood(USceneComponent* On, UE::Geometry::FDynamicMesh3&& M);
 	void Trim(UE::Geometry::FDynamicMesh3& M, int32 Own, float Side) const;
 	class UDynamicMeshComponent* Cap(UStaticMeshComponent* On, bool bLog);

@@ -93,7 +93,7 @@ row = lambda key, p: '\t{%s,%s,%s,%s,%d,{%s}},' % (q(key), q(p['id']), q(p['who'
 (SRC / 'GenesisTalk.inl').write_text('// Written by Tools/talk_lines.py from Tools/talk.json. Azerbaijani, English, Turkish. Do not edit.\n' + '\n'.join(row(k, p) for k, s in scenes.items() for p in s) + '\n', encoding='utf-8')
 (SRC / 'GenesisTales.inl').write_text('// Written by Tools/talk_lines.py from Tools/tales.json. English, Azerbaijani, Turkish.\n' + '\n'.join('\t\t{{%s}},' % ','.join(q(n) for n in t['name']) for t in load(ROOT / 'Tools/tales.json')) + '\n', encoding='utf-8')
 (SRC / 'GenesisFilms.inl').write_text('// Written by Tools/talk_lines.py from Tools/films.json. A film, a line of it, and the second it may begin at. Azerbaijani, English, Turkish.\n' + '\n'.join(
-    '\t{%s,%s,%s,%gf,{%s}},' % (q(n), q(p['id']), q(p['who']), p['at'], ','.join(q(p[k]) for k in LANGS)) for n, f in films.items() for p in f['lines']) + '\n', encoding='utf-8')
+    '\t{%s,%s,%s,%sf,{%s}},' % (q(n), q(p['id']), q(p['who']), float(p['at']), ','.join(q(p[k]) for k in LANGS)) for n, f in films.items() for p in f['lines']) + '\n', encoding='utf-8')
 parts = {p['id']: p for s in [*scenes.values(), *(f['lines'] for f in films.values())] for p in s}
 left = [i for i in parts if not i.startswith(('story_', 'knock_', 'D034')) and any(not (ROOT / f'Art/genesis/tale/{i}_{k.upper()}.flac').exists() for k in LANGS)]
 print(len(scenes), 'scenes,', len(parts), 'parts;', len(left), 'still to be recorded:', ' '.join(left))

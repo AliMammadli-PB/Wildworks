@@ -183,5 +183,6 @@ private:
 	void Stop(bool bOn);
 	FName MyPick,TheirPick;
 	int32 MyWay=0,TheirWay=0;
+	TArray<int32> Away; // what the world has gained since this friend was last in it: eras, goals, places
 	bool bAgreed=false,bFirst=false; // bFirst: the friend has never been in this world
 };

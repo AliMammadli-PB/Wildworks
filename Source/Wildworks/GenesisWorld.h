@@ -179,6 +179,9 @@ struct FGXPerson // of the save, what belongs to the one who plays and not to th
 	UPROPERTY() FRotator SavedView = FRotator::ZeroRotator;
 	UPROPERTY() float SavedTime = 0;
 	UPROPERTY() bool Down = false;
+	UPROPERTY() int32 Era = -1; // how far the world was when they left it: era, goals reached, places found
+	UPROPERTY() int32 Goals = 0;
+	UPROPERTY() int32 Places = 0;
 };
 
 UCLASS()

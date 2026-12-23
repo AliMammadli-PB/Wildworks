@@ -361,7 +361,6 @@ public:
 	void EraseLink(int32 I);
 	static const TArray<FWWStack>& CoreNeeds();
 	bool CoreFull() const;
-	float SpareAt(FVector At,bool Firm) const; // kW to spare on the poles within 20 m, -1 without a pole; Firm: that do not hang on the wind
 	float SpareAt(FVector At,bool Firm) const; // the most any live grid with a pole within 20 m has to spare, in kW; below zero with no pole there. Firm: what does not hang on the wind
 	float CorePower() const;
 	bool bCoreAsk() const {return S&&S->Era>=UGenesisSave::LastEra;}

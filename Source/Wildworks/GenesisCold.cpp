@@ -5,6 +5,7 @@
 #include "WWInventoryComponent.h"
 #include "WWIsland.h"
 #include "Camera/CameraComponent.h"
+#include "Components/PoseableMeshComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Engine/World.h"
 #include "GameFramework/CharacterMovementComponent.h"

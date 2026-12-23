@@ -203,3 +203,6 @@ touches or was asked to touch. This file states facts found; it is not legal adv
 
 ## The house and the power line (Art/blender/house.py, Art/blender/power.py)
 Our own shapes. Their surfaces are CC0 photographs of Poly Haven: weathered_brown_planks, brown_planks_03, castle_wall_slates, rusty_metal_04, rusty_metal_05 (https://polyhaven.com/license).
+
+## The places on the island and the boats (Art/blender/places.py)
+Our own shapes. Surfaces, all CC0: Poly Haven castle_wall_slates, weathered_brown_planks, brown_planks_03, bark_brown_02, concrete_floor_02, brown_mud_03, rusty_metal_04, rusty_metal_05; ambientCG Rope001, TreeEnd001, ThatchedRoof001A. Scans inside them, CC0 of Poly Haven: wooden_crate_02, barrel_03, boulder_01, namaqualand_boulder_03, _04, _05, namaqualand_rocks_01.

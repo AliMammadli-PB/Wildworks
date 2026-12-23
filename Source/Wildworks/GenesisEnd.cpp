@@ -189,7 +189,7 @@ void UGenesisSession::EndUse(int32 What)
 			M.Add("LampMended");C->Jolt(1.5f);C->Sound(C->ForgeSounds,1.f);
 			Feedback(M.Contains("ClearPass")?GX("Lampa hazırdır","The lamp is ready","Lamba hazır"):GX("Lampa hazırdır. Qaranlıqda sına","The lamp is ready. Try it in the dark","Lamba hazır. Karanlıkta dene"));ToastTime=5;
 			Checkpoint();Save();break;
-		case WWEnd::Flash: DarkFor=1.5f;DarkDo=1;C->Sound(C->PickSounds,.5f);break;
+		case WWEnd::Flash: SelfBreak(.5f);DarkFor=1.5f;DarkDo=1;C->Sound(C->PickSounds,.5f);break;
 		case WWEnd::Steady:
 			M.Add("LampLit");C->Jolt(2);C->Sound(C->ForgeSounds,1.f);
 			Feedback(GX("Qərb işığı yanır. Aşağıda köhnə sınaq lövhəsi də oyandı","The west light burns. Below, the old test board has woken too","Batı ışığı yanıyor. Aşağıdaki eski test panosu da uyandı"));ToastTime=8;
@@ -217,7 +217,7 @@ void UGenesisSession::Depart(bool bLeave)
 	auto& M=S->Milestones;
 	Save(true,TEXT("_BeforeDeparture"));
 	M.Remove("Going");M.Remove("Staying");M.Add(bLeave?FName("Going"):FName("Staying"));
-	DarkFor=1.8f;DarkDo=2;C->Sound(C->UiSelect,.6f);
+	SelfBreak(.5f);DarkFor=1.8f;DarkDo=2;C->Sound(C->UiSelect,.6f); // no word about concrete under the first picture
 }
 // The choice on the shore: go, stay, or let the boat wait a little (once). What was picked is said in full and asked for once more; only E or Enter,
 // and not in the same moment, makes it final.

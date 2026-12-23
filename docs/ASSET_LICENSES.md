@@ -221,3 +221,6 @@ All our own: bodies, skeletons, clips, coats and hair are made by the script. No
 
 ## The camp (Art/blender/camping.py)
 Our own shapes; embers, ash, wool, felt and the soot stains are drawn by the script. CC0 surfaces of Poly Haven: bark_brown_02, brown_leather, rough_linen, brown_planks_03, rusty_metal_04, rusty_metal_05, the stones of namaqualand_rocks_01; ambientCG Rope001, TreeEnd001.
+
+## Things that are made and carried, the platform, the observatory (Art/blender/items.py)
+Our own shapes; metal, circuits, silicon and the screen are drawn by the script. CC0 surfaces of Poly Haven: bark_brown_02, brown_planks_03, weathered_brown_planks, concrete_floor_02, castle_wall_slates, brown_mud_03, rusty_metal_04, rusty_metal_05; ambientCG Rope001, TreeEnd001, Clay005. The young pine in the pot: pine_sapling_small (Poly Haven, CC0).

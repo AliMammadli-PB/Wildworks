@@ -258,6 +258,46 @@ void UGenesisSession::DrawPower(AWWHUD& H,float W,float K)
 		}
 	}
 }
+void UGenesisSession::Meet(int32 E)
+{
+	for (const auto& G:Eras()[E].Goals)
+	{
+		if (G.Item=="Station") S->Recording=true;
+		else if (G.Item=="House") for (FName K:{FName("Base"),FName("Wall"),FName("Door"),FName("Roof")}) WWStacks::Add(S->Made,K,K=="Wall"?3:1);
+		else WWStacks::Add(G.Auto?S->Auto:S->Made,G.Item,G.Count);
+	}
+}
+// For the tester, in the packaged game too: -gxskip -gxera=4 begins a new game in that era, by the camp, with the goals of the ones before it met
+// and chests that hold what they make. It saves like any other; where there is a save already the switch does nothing.
+void UGenesisSession::Grown(int32 N)
+{
+	N=FMath::Min(N,UGenesisSave::LastEra);
+	S->Time=FMath::Max(S->Time,1.f);
+	for (int32 E=0;E<N;E++) {Meet(E);S->EraAt[E+1]=S->Time;}
+	S->Era=S->Chapter=S->Heard=N;
+	Sort();EraShow=9;
+	for (FName K:{FName("Axe"),FName("Pick"),FName("Lantern"),FName("Coat")}) C->Inventory->Add(K,1);
+	C->Inventory->Add("Roast",6);
+	// Two hundred of each thing that something known by now is made of. What lies in the ground only if an era before this one has dug it.
+	TArray<FWWStack> Goods;
+	for (const auto& D:S->Catalog->Entries)
+	{
+		const bool Raw=D.Group=="Raw";
+		if ((!Raw&&D.Group!="Craft"&&D.Group!="Part")||D.Era>=N||!D.Gives.IsNone()||UGenesisSave::Liquid(D.Item)) continue;
+		if (S->Catalog->Entries.ContainsByPredicate([&](const FGenesisDef& For){return For.Era<(Raw?N:N+1)&&WWStacks::Count(For.Cost,D.Item)>0;})) Goods.Add({D.Item,200});
+	}
+	FCollisionQueryParams Q;Q.AddIgnoredActor(C);
+	int32 Put=0;
+	for (int32 I=0;I<64&&Put<Goods.Num();I++)
+	{
+		const float Way=I*22.5f;
+		const FVector At=Land(C->Camp+FRotator(0,Way,0).RotateVector(FVector(700+250*(I/16),0,0)));
+		if (!Level(At,Way,"Chest",13)||C->GetWorld()->OverlapBlockingTestByChannel(At+FVector(0,0,75),FQuat::Identity,ECC_Pawn,FCollisionShape::MakeSphere(60),Q)) continue;
+		AddUnit("Chest",At,Way);
+		for (int32 K=0;K<2&&Put<Goods.Num();K++) S->Units.Last().Input.Add(Goods[Put++]);
+	}
+	UE_LOG(LogTemp,Display,TEXT("GENESIS begun in era %d: %d of %d kinds of goods in chests"),N,Put,Goods.Num());
+}
 // dev: -genesis -gxtest -gxskip -gxkit -gxeratest: the eras, the shelves, decks, wires, belts and lifts through the lines the keys use.
 void UGenesisSession::EraTest()
 {
@@ -278,7 +318,7 @@ void UGenesisSession::EraTest()
 	{
 		Discover();
 		if (S->Era!=E) {Fail++;UE_LOG(LogTemp,Error,TEXT("GENESIS ERA %d opened early"),S->Era);}
-		for (const auto& G:Eras()[E].Goals) {if (G.Item=="Station") S->Recording=true;else if (G.Item=="House") {for (FName K:{FName("Base"),FName("Wall"),FName("Door"),FName("Roof")}) WWStacks::Add(S->Made,K,K=="Wall"?3:1);}else WWStacks::Add(G.Auto?S->Auto:S->Made,G.Item,G.Count);}
+		Meet(E);
 		Discover();
 		if (S->Era!=E+1) {Fail++;UE_LOG(LogTemp,Error,TEXT("GENESIS ERA %d did not open"),E+1);}
 	}
@@ -300,6 +340,18 @@ void UGenesisSession::EraTest()
 		}
 	}
 	Expect(S->EraAt.Num()==UGenesisSave::LastEra+2&&S->EraAt[UGenesisSave::LastEra]>=S->EraAt[1]&&S->EraAt[1]>0,TEXT("each era knows when it began"));
+	{
+		// A game begun in the Oil Age: its first goal is open, and the chests by the camp hold what it asks for and nothing of the ages to come.
+		const auto Bag=C->Inventory->GetStacks();const int32 Before=S->Units.Num(),Old=Unit,Told=S->Heard;
+		S->Made.Reset();S->Auto.Reset();S->Era=0;
+		Grown(6);
+		TArray<FWWStack> Held;
+		for (int32 I=Before;I<S->Units.Num();I++) Held.Append(S->Units[I].Input);
+		Expect(S->Era==6&&NextGoal()==&Eras()[6].Goals[0]&&C->Inventory->CountOf("Axe")==1,TEXT("a game can begin in a later era"));
+		Expect(WWStacks::Count(Held,"Plate")>=200&&WWStacks::Count(Held,"Motor")>=200&&!WWStacks::Count(Held,"Circuit")&&!WWStacks::Count(Held,"Oil"),TEXT("with the goods of the ones before it"));
+		while (S->Units.Num()>Before) {Unit=S->Units.Num()-1;Remove();}
+		C->Inventory->SetStacks(Bag);Unit=Old;S->Heard=Told;S->Era=UGenesisSave::LastEra;Sort();
+	}
 	S->Made=Made;S->Auto=Auto;S->EraAt=Began;EraShow=0;
 
 	// A chain on two levels: miner on the ground, chest on a deck, a belt with a lift between them; wires by poles.

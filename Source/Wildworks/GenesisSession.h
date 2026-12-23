@@ -488,6 +488,9 @@ public:
 	void DrawPower(AWWHUD& H,float W,float K);
 	void Cycle(); // the machine looked at takes its next recipe
 	void Discover();
+	void Meet(int32 E); // its goals, as if they had been played
+	void Grown(int32 N); // -gxera=N
+	int32 BeginEra=0;
 	void EraTest();
 	float EraShow=0;
 	// Beside the road: things worth making that no era waits for, and after the end three lines of orders without end.

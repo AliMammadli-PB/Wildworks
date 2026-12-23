@@ -14,7 +14,22 @@
 #include "EngineUtils.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/PlayerController.h"
+#if WITH_EDITOR
+#include "StaticMeshCompiler.h"
+#endif
 
+// Uncooked, a model comes in while the game runs already, and whatever was set out with it before then stays without a body: the tests
+// then walk through a trunk and find no floor in the mine. A packaged game loads them whole. The tests call this before they begin.
+void GXSettle(UWorld* World)
+{
+#if WITH_EDITOR
+	FStaticMeshCompilingManager::Get().FinishAllCompilation();
+	for (TActorIterator<AActor> A(World);A;++A) A->ForEachComponent<UStaticMeshComponent>(false,[](UStaticMeshComponent* M)
+	{
+		if (M->IsRegistered()&&M->GetStaticMesh()&&M->GetCollisionEnabled()!=ECollisionEnabled::NoCollision) M->RecreatePhysicsState();
+	});
+#endif
+}
 void UGenesisSession::BodyTest(float Dt)
 {
 #if !UE_BUILD_SHIPPING
@@ -23,6 +38,7 @@ void UGenesisSession::BodyTest(float Dt)
 	static const FString Show=[]{FString V;FParse::Value(FCommandLine::Get(),TEXT("gxshow="),V);return V;}();
 	if ((!bBody&&!Cut&&Show.IsEmpty())||!bPlaced||Title||Intro>0) return;
 	static const int32 Last=[]{int32 V=7;FParse::Value(FCommandLine::Get(),TEXT("gxbodylast="),V);return V;}(); // -gxbodyfirst=4 -gxbodylast=5: only the trees
+	if (static bool bSettled=false;!bSettled) {bSettled=true;GXSettle(C->GetWorld());}
 	static float Clock=0,Over=0;static int32 Case=[]{int32 V=0;FParse::Value(FCommandLine::Get(),TEXT("gxbodyfirst="),V);return V;}(),Try=0,Fail=0;static bool bBegun=false;
 	static FVector Mark,Way;static float Close=0,Before=0,Red=0,Low=0;static FString Told;static FName What;
 	static TWeakObjectPtr<AWWResourceNode> Tree;static TArray<TWeakObjectPtr<AWWResourceNode>> Used;

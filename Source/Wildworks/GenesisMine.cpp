@@ -321,12 +321,14 @@ void UGenesisSession::MineTick(float Dt)
 	}
 }
 // -gxeratest: the way through it is free, from piece to piece, for someone of the player's size.
+void GXSettle(UWorld* World); // GenesisBody.cpp
 void UGenesisSession::MineTest()
 {
 #if !UE_BUILD_SHIPPING
 	using namespace WWMine;
 	auto Expect=[&](bool Good,const FString& What){if (Good) {UE_LOG(LogTemp,Display,TEXT("GENESIS MINE ok: %s"),*What);} else {UE_LOG(LogTemp,Error,TEXT("GENESIS MINE FAIL: %s"),*What);}};
 	if (!AWWIsland::Of(C)) return;
+	GXSettle(C->GetWorld());
 	Expect(bMine,TEXT("the tunnels stand"));
 	if (!bMine) return;
 	const float Wide=C->GetCapsuleComponent()->GetScaledCapsuleRadius(),Half=C->GetCapsuleComponent()->GetScaledCapsuleHalfHeight();

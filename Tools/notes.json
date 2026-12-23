@@ -56,6 +56,14 @@
   "tr": "Harita diyor ki: su. Ben diyorum ki: ada. Akşam yemeğine geç kalırsak suç adanın. R."
  },
  {
+  "id": "filter_key",
+  "where": "Closed shaft, third room, on the crate beside the key",
+  "kind": "note, unsigned, a third handwriting (Ilkin, never named here)",
+  "en": "Tofig went down because the wages had not come. After that I turned this key, and they came. I have brought it to him. The pumps stop tonight, and the water will keep it. If it ever lets you in, turn the key the other way.",
+  "az": "Tofiq aşağı maaş gəlmədiyi üçün endi. Ondan sonra bu açarı çevirdim və maaş gəldi. Açarı ona gətirdim. Nasoslar bu gecə dayanır, onu su qoruyacaq. Su bir gün səni bura buraxsa, açarı o biri tərəfə çevir.",
+  "tr": "Tofig aşağıya maaşlar gelmediği için indi. Ondan sonra bu anahtarı çevirdim ve maaşlar geldi. Anahtarı ona getirdim. Pompalar bu gece duruyor, onu su koruyacak. Su bir gün seni buraya bırakırsa, anahtarı öbür yana çevir."
+ },
+ {
   "id": "last_call",
   "where": "Receiver, after the last find",
   "kind": "voice, Nigar, broken by noise",

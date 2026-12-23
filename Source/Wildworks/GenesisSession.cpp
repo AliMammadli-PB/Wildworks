@@ -63,7 +63,7 @@ UStaticMesh* UGenesisSession::Model(FName K)
 	if (Free&&K.ToString().StartsWith(TEXT("Trail"))) return Model(K=="TrailStone"?FName("Stone"):FName("Wood"));
 	FString Path=TEXT("/Game/Genesis/FieldKit/StaticMeshes/GX_")+K.ToString();
 	if (K=="Open"||K=="Grip"||K=="Forearm") Path=TEXT("/Game/Genesis/Hands/StaticMeshes/GX_")+K.ToString(); // real hands, see Art/blender/hands.py
-	if (K=="Cube"||K=="Cylinder") Path=TEXT("/Engine/BasicShapes/")+K.ToString();
+	if (K=="Cube"||K=="Cylinder"||K=="Sphere") Path=TEXT("/Engine/BasicShapes/")+K.ToString();
 	if(K=="TrailStone")Path=TEXT("/Game/Megascans/3D_Assets/SmallStonesPack/SM_SmallStonesPack_03");
  if(K=="TrailLeaf")Path=TEXT("/Game/Megascans/3D_Plants/DeadLeaves/SM_DeadLeaves_02");
  if(K=="TrailBranch")Path=TEXT("/Game/Megascans/3D_Assets/WoodenSticksAndTwigs/SM_WoodenSticksAndTwigs_04");

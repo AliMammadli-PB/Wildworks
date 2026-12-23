@@ -7,6 +7,8 @@ Bu faylı yeni Claude sessiyasına ver: "docs/HANDOFF.md oxu və davam et".
 Ali 23 dekabrda (11:21 UTC) dedi: yol xəritəsinin hamısı (0.15.0-a qədər) 0.9.0-ın içində olsun, Tester A-dan Z-yə oynasın, kod xətası Kodlayana, görünüş Dizaynerə getsin,
 növbəti versiya yalnız Testerin tapdıqlarının düzəlişi olsun. `feature/0.10.0`–`0.12.0` budaqları buraya birləşdirilib, onlarda artıq iş görülmür. Aşağıdakı bölmələr 0.9.0-ın hissələridir.
 
+Tester üçün: `-gxskip -gxera=N` boş yaddaşda oyunu N-ci dövrdə başladır (`Grown`, `GenesisEra.cpp`), paketdə də işləyir; yerlər `/mnt/project-files/test/0.9.0-qisa-yollar.md`.
+
 ### Duz, kükürd, qum, yamacda ev, od yanı
 - Kükürd, duz və qum yataqları (adada onsuz da var idi, indi əşyaları var): `SaltRack` (et/balıq + duz, 60 s, 2 `DriedMeat`; yeyəndə 15 dəq aclıq iki dəfə yavaş, `Fed`), `Glass`, `Greenhouse` (su borusu ilə: giləmeyvə, lif, yarpaq), `BatteryS` (3 batareya, `UGenesisSave::Packs`).
 - Yeni oyunda tikinti qiyməti və maşınların gücü x0.5 / x1 / x2 (`CostX`, `PowerX`; `UGenesisSession::Price` kataloqun surətini çıxarıb qiymətləri dəyişir).
@@ -24,6 +26,8 @@ növbəti versiya yalnız Testerin tapdıqlarının düzəlişi olsun. `feature/
 ### Canlı ada, şaxta, balıq səbəti
 - Yıxılan ağac altındakı cavan ağacları əzir (`Crush`, `Topple`; sınaq `-gxkit -gxbodytest=1 -gxprune=1`). Əzilənlər `Pruned` siyahısındadır, bitmir.
 - **Şaxta** (`GenesisMine.cpp`): bağlı şaxtanı külüng, 8 taxta və 4 ip açır, aşağıda fənər lazımdır. 19 parça girişdən 22 m aşağıda durur (dağ üstünü örtür), E ilə enilir və qalxılır.
+  Nasos (`Pump`, 2 mühərrik, 6 kabel, 4 lövhə) və girişin 20 m-dən yaxınında dirəkdə 15 kW boş güc olanda su çəkilir (`MineDry`): bəndin qapısı açılır (`MineDoorTo`), lampalar yanır, lift işləyir (`MineRide`),
+  üçüncü otaqda ən yaxşı filiz və filtr açarı (`FilterKey`, qeyd `filter_key`: filtr iki dəfə çox işləyir), girişin ətrafı isə titan yatağı olur (`ShaftBed`, x2). Modellər: `MineGate`, `MineGateDoor`, `FilterKey` (Dizayner).
   Orada titan, kvars, Tofiqin son yükü (`Tofig`). Yerin altında tikmək olmur, saxlanan yer həmişə girişdir (`Above`). Plan `Cells`: dəyişəndən sonra `python3 Tools/mine_check.py`. Sınaq: `-gxeratest`, `GENESIS MINE` sətirləri.
 - Qarda dovşan ağdır (`hare`, `animals_import.py`).
 - **Canlı ada** (`GenesisLife.cpp`): otdan qalxan quşlar, sahildə qağayılar, göldə ördəklər, dayazda balıqlar, gecə qurbağalar. Modellər `GX_Grouse/Gull/Duck/DuckSwim/Fish`: qanad `wings()` materialında çırpılır (`found_import.py`), model yoxdursa quş da yoxdur. `-gxlife`: hər on addımdan bir quş qalxır.

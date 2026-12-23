@@ -328,7 +328,7 @@ void UGenesisSave::Fly(FGXLink& L,float Step)
 float UGenesisSave::Fume(FGXUnit& U,float Work)
 {
 	if (!Smoky(U.Kind)) return 0;
-	if (U.Clean<=0 && WWStacks::Add(U.Input,"Filter",-1)) {U.Clean+=FilterSeconds;Flow.FindOrAdd(FName("Filter"),FIntPoint(0,0)).Y++;}
+	if (U.Clean<=0 && WWStacks::Add(U.Input,"Filter",-1)) {U.Clean+=FilterSeconds*(Milestones.Contains("FilterKey")?2:1);Flow.FindOrAdd(FName("Filter"),FIntPoint(0,0)).Y++;}
 	if (U.Clean>0) {U.Clean-=Work;return 0;}
 	return Work*(U.Kind=="CoalGen"?.3f:.2f);
 }

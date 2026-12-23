@@ -357,7 +357,9 @@ public:
 	void EraseLink(int32 I);
 	static const TArray<FWWStack>& CoreNeeds();
 	bool CoreFull() const;
-	float CorePower() const; // the most any live grid with a pole by the observatory has to spare; below zero with no pole there
+	float SpareAt(FVector At,bool Firm) const; // kW to spare on the poles within 20 m, -1 without a pole; Firm: that do not hang on the wind
+	float SpareAt(FVector At,bool Firm) const; // the most any live grid with a pole within 20 m has to spare, in kW; below zero with no pole there. Firm: what does not hang on the wind
+	float CorePower() const;
 	bool bCoreAsk() const {return S&&S->Era>=UGenesisSave::LastEra;}
 	void FeedCore();
 	void Awaken(bool bNow);
@@ -557,7 +559,15 @@ public:
 	// GenesisMine.cpp: the closed shaft and what lies under it
 	bool bMine=false;
 	FTransform MineFoot;FVector MineMouth=FVector::ZeroVector; // the foot of the shaft; the entrance on the ground
-	int32 MineGo=0;float MineFade=0; // on the way: 1 down, -1 up
+	int32 MineGo=0;float MineFade=0; // on the way: 1 down, -1 up; 2 and -2 in the lift
+	bool bMineLit=false;float MineLook=0,MineDrain=0,MineDoorAt=0;double MineLift=0; // power below; the seconds the pump still needs; how far the door is open; how high the cage hangs
+	TWeakObjectPtr<AStaticMeshActor> MineCage,MineDoor,MineRelic;
+	TArray<TWeakObjectPtr<class UPointLightComponent>> MineLamps;
+	UPROPERTY() TObjectPtr<UAudioComponent> MineHum;
+	UPROPERTY() TObjectPtr<UAudioComponent> MinePumps;
+	void MineBed();
+	void MineDoorTo(float Open);
+	void MineRide(int32 Way);
 	void LayMine();
 	bool InMine(FVector P) const;
 	FVector Above(FVector P) const; // the same place, or the entrance for one in the mine: nobody wakes under the ground

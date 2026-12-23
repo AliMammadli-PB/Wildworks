@@ -166,6 +166,13 @@ void UGenesisSession::ReadNote(FName Id)
 		S->Seen.Add(Next);
 		Got+=GX("Pusulada:   ","On the compass:   ","Pusulada:   ")+PlaceName(Next);
 	}
+	if (Id=="filter_key")
+	{
+		S->Milestones.AddUnique("FilterKey");
+		if (MineRelic.IsValid()) MineRelic->SetActorHiddenInGame(true);
+		C->Sound(C->PickSounds,.7f);
+		Got+=GX("Filtrlər iki dəfə çox işləyir","Filters last twice as long","Filtreler iki kat uzun dayanır");
+	}
 	if (Id=="chart") Got+=GX("Sahil xətti xəritənə köçürüldü","The coast is copied onto your map","Kıyı çizgisi haritana geçirildi");
 	if (!Got.IsEmpty()) {Feedback(Got);ToastTime=9;}
 	Save();

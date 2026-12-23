@@ -85,7 +85,7 @@ FString UGenesisSession::SeaSays() const
 			for (const auto& N:GXMend()) Need+=FString::Printf(TEXT("    %s %d/%d"),*Name(N.Key),FMath::Min(C->Inventory->CountOf(N.Key),N.Value),N.Value);
 			return GX("    /    Mayakı işə sal","    /    Mend the lighthouse","    /    Feneri çalıştır")+Need;
 		}
-		case 6: case 7: return MineSays(SeaKey());
+		case 6: case 7: case 11: return MineSays(SeaKey());
 		case 8: case 9: case 10: return RoadSays(SeaKey());
 		case 5: return GX("    /    Onlarla get","    /    Leave with them","    /    Onlarla git");
 		default: return FString();
@@ -127,7 +127,7 @@ bool UGenesisSession::SeaUse()
 		Feedback(GX("Mayak işıq saçır","The lamp is lit","Fener yanıyor"));ToastTime=6;
 		Checkpoint();Save();
 	}
-	else if (What==6||What==7) MineUse(What);
+	else if (What==6||What==7||What==11) MineUse(What);
 	else if (What>=8) RoadUse(What);
 	else if (What==5) {Leaving=11;C->Sound(C->PickSounds,.4f);}
 	return What>0;

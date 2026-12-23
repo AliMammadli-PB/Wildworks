@@ -476,19 +476,19 @@ bool UGenesisSession::CoreFull() const
 	for(const auto& N:CoreNeeds())if(WWStacks::Count(S->Core,N.Item)<N.Count)return false;
 	return true;
 }
-float UGenesisSession::CorePower() const
+float UGenesisSession::SpareAt(FVector At,bool Firm) const
 {
-	// The core must not stop when the wind drops: turbines may carry the rest of the grid, but not it.
 	float Best=-1;
-	if(Station.IsValid())
-		for(const auto& U:S->Units)
-			if(U.Kind=="Pole"&&S->Grids.IsValidIndex(U.Circuit)&&FVector::Dist2D(U.Pos,Station->GetActorLocation())<2000)
-			{
-				const auto& G=S->Grids[U.Circuit];
-				Best=FMath::Max(Best,G.Tripped?0.f:FMath::Max(0.f,FMath::Min(G.Supply-G.Demand,G.Firm)));
-			}
+	for(const auto& U:S->Units)
+		if(U.Kind=="Pole"&&S->Grids.IsValidIndex(U.Circuit)&&FVector::Dist2D(U.Pos,At)<2000)
+		{
+			const auto& G=S->Grids[U.Circuit];
+			Best=FMath::Max(Best,G.Tripped?0.f:FMath::Max(0.f,Firm?FMath::Min(G.Supply-G.Demand,G.Firm):G.Supply-G.Demand));
+		}
 	return Best;
 }
+// The core must not stop when the wind drops: turbines may carry the rest of the grid, but not it.
+float UGenesisSession::CorePower() const {return Station.IsValid()?SpareAt(Station->GetActorLocation(),true):-1;}
 void UGenesisSession::FeedCore()
 {
 	if(S->Milestones.Contains("Genesis")){Feedback(GX("GENESIS işləyir. Hava təmizlənir","GENESIS is running. The air clears","GENESIS çalışıyor. Hava temizleniyor"));return;}

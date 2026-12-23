@@ -662,7 +662,7 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
    if(Vessel.IsValid()&&!Aboard)Spots.Add({Name(S->Boat),Vessel->GetActorLocation()});
    for(int32 N=0;N<S->Trucks.Num();N++)if(N!=Driving)Spots.Add({Name("Truck"),S->Trucks[N].Pos});
    if(Friends.IsValid())Spots.Add({GX("Nigar və Rauf","Nigar and Rauf","Nigar ve Rauf"),Friends->GetActorLocation()});
-   for(const auto& Laid:NotesLaid)if(const auto* A=Laid.Get();A&&!S->Notes.Contains(A->Tags[1])&&FVector::DistSquared2D(A->GetActorLocation(),C->GetActorLocation())<4500.*4500)Spots.Add({A->Tags[1]=="chart"?GX("Xəritə","A chart","Harita"):GX("Qeyd","A note","Not"),A->GetActorLocation()});
+   for(const auto& Laid:NotesLaid)if(const auto* A=Laid.Get();A&&!S->Notes.Contains(A->Tags[1])&&FVector::DistSquared2D(A->GetActorLocation(),C->GetActorLocation())<4500.*4500&&InMine(A->GetActorLocation())==InMine(C->GetActorLocation()))Spots.Add({A->Tags[1]=="chart"?GX("Xəritə","A chart","Harita"):GX("Qeyd","A note","Not"),A->GetActorLocation()});
    for(const FVector& Pin:S->Pins)Spots.Add({GX("Sənin nişanın","Your mark","Senin işaretin"),Pin,false,Red});
    for(int32 N=0;N<S->Places.Num();N++)if(S->Places[N].Radius>0&&!S->Found.Contains(N)&&S->Signals(N)) // what has been found needs no pointer
    {

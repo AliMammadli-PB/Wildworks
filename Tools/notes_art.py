@@ -1,7 +1,8 @@
 """What Rauf and Nigar wrote, as pages to be read in the hand: Art/genesis/ui/Note_<id><AZ|EN|TR>.png from the texts of Tools/notes.json, and the
-table the game shows them from (Source/Wildworks/GenesisNotes.inl). Nigar writes with a ballpoint on her knee pad, Rauf with a pencil.
+table the game shows them from (Source/Wildworks/GenesisNotes.inl). Nigar writes with a ballpoint on her knee pad, Rauf with a pencil;
+the page in the mine is older and in another's hand, a fountain pen.
 After Tools/island_make.py and island_map.py (the chart carries his sketch of the coast); then Tools/ui_import.py and Tools/map_import.py.   python3 Tools/notes_art.py [id ...]
-Fonts: Bad Script and Caveat, both SIL Open Font License (Art/genesis/fonts)."""
+Fonts: Bad Script, Caveat and Licorice, all SIL Open Font License (Art/genesis/fonts)."""
 import json, math, sys
 from pathlib import Path
 import numpy as np
@@ -9,7 +10,7 @@ from PIL import Image, ImageDraw, ImageFont
 from scipy import ndimage as nd
 ROOT = Path(__file__).resolve().parents[1]; UI = ROOT / 'Art/genesis/ui'; FONTS = ROOT / 'Art/genesis/fonts'
 notes = {n['id']: n for n in json.loads((ROOT / 'Tools/notes.json').read_text(encoding='utf-8'))}
-HAND = {'N': ('BadScript-Regular.ttf', (28, 36, 74), .93), 'R': ('Caveat.ttf', (58, 56, 58), .8)}   # font, what it is written with, how dark
+HAND = {'N': ('BadScript-Regular.ttf', (28, 36, 74), .93), 'R': ('Caveat.ttf', (58, 56, 58), .8), 'I': ('Licorice-Regular.ttf', (34, 30, 52), .95)}   # font, what it is written with, how dark
 def noise(rng, h, w, r): c = nd.zoom(nd.gaussian_filter(rng.normal(size=(h // 8 + 2, w // 8 + 2)).astype(np.float32), r), 8, order=1)[:h, :w]; return (c - c.mean()) / c.std()
 
 def write(ink, text, who, at, wide, size, rng, lead=1.42, up=0., tilt=0.):
@@ -103,7 +104,7 @@ def chart(rng):
     lead = np.asarray(sheet, np.float32) / 255; part = lead[CY - 165:CY + 165, CX - 165:CX + 165]; np.maximum(part, np.clip(rim * 1.5, 0, 1), out=part)
     return img, lead, np.ones((H, W), np.float32)
 
-LOOK = {'orange_canopy': 'wet', 'mast': 'wet', 'blue_canopy': 'wet', 'camp': 'rolled', 'lake_house': 'dry', 'davits': 'wet', 'chart': 'chart'}
+LOOK = {'orange_canopy': 'wet', 'mast': 'wet', 'blue_canopy': 'wet', 'camp': 'rolled', 'lake_house': 'dry', 'davits': 'wet', 'chart': 'chart', 'filter_key': 'wet'}
 if __name__ == '__main__':
     for n, (name, look) in enumerate(LOOK.items()):
         if len(sys.argv) > 1 and name not in sys.argv[1:]: continue
@@ -113,7 +114,8 @@ if __name__ == '__main__':
                 img, lead, alpha = chart(rng); write(lead, text, 'R', (1420, 400), 520, 58, rng, 1.12); pen(img, lead, 'R', rng)
             else:
                 img, alpha = page(rng, look); top = 260 if len(text) < 100 else 210
-                for part in text.split(' / '):
+                if name == 'filter_key': ink = np.zeros(alpha.shape, np.float32); write(ink, text, 'I', (170, 200), 1690, 158, rng, 1.2); pen(img, ink, 'I', rng); text = ''   # nobody signed it
+                for part in filter(None, text.split(' / ')):
                     who = 'R' if part.endswith('R.') else 'N'; ink = np.zeros(alpha.shape, np.float32); size = {'N': 118, 'R': 138}[who] - (26 if len(text) > 130 else 10 if len(text) > 100 else 0)
                     both = ' / ' in text; top = write(ink, part if both else part[:-2].strip(), who, (170, top), 1690, size, rng)
                     if not both: write(ink, part[-2:], who, (1560, top - size * .25), 400, int(size * 1.25), rng)

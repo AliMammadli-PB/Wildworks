@@ -76,9 +76,17 @@ void UGenesisSession::BridgeTick(float Dt)
 		auto Within=[&](FName Kind,double Far){const int32 N=Isle?Isle->PlaceKind.IndexOfByKey(Kind):INDEX_NONE;return N!=INDEX_NONE&&FVector::DistSquared2D(Me,Isle->PlaceAt[N])<Far*Far;};
 		const bool bTight=(bShip&&In.X>-1700&&In.X<-250&&In.Y>-800&&In.Y<200)||Within("LakeHouse",900)||Within("IceStation",900)||Within("Rig",1700);
 		auto* Bulk1=C->GetCapsuleComponent();
-		const float Full=GetDefault<AWWCharacter>(C->GetClass())->GetCapsuleComponent()->GetUnscaledCapsuleRadius(),Want=bTight?FMath::Min(24.f,Full):Full;
+		const auto* Whole=GetDefault<AWWCharacter>(C->GetClass())->GetCapsuleComponent();
+		const float Full=Whole->GetUnscaledCapsuleRadius(),Tall=Whole->GetUnscaledCapsuleHalfHeight(),Want=bTight?FMath::Min(24.f,Full):Full;
+		// The ship's lintel hangs 168 over the sill and a body is 176: there one also takes the head in. Feet and eyes stay where they are.
+		const float High=bTight?FMath::Min(78.f,Tall):Tall,Now=Bulk1->GetUnscaledCapsuleHalfHeight();
 		FCollisionQueryParams Q;Q.AddIgnoredActor(C);
-		if (Bulk1->GetUnscaledCapsuleRadius()!=Want&&(bTight||!C->GetWorld()->OverlapBlockingTestByChannel(Me+FVector(0,0,8),FQuat::Identity,ECC_Pawn,FCollisionShape::MakeCapsule(Full,FMath::Max(Full,Bulk1->GetScaledCapsuleHalfHeight()-4)),Q))) Bulk1->SetCapsuleRadius(Want);
+		if ((Bulk1->GetUnscaledCapsuleRadius()!=Want||Now!=High)&&(bTight||!C->GetWorld()->OverlapBlockingTestByChannel(Me+FVector(0,0,High-Now+8),FQuat::Identity,ECC_Pawn,FCollisionShape::MakeCapsule(Full,FMath::Max(Full,High-4)),Q)))
+		{
+			if (High<Now) {Bulk1->SetCapsuleSize(Want,High);C->SetActorLocation(Me+FVector(0,0,High-Now),false,nullptr,ETeleportType::TeleportPhysics);}
+			else {C->SetActorLocation(Me+FVector(0,0,High-Now),false,nullptr,ETeleportType::TeleportPhysics);Bulk1->SetCapsuleSize(Want,High);}
+			C->Stoop=Tall-High;
+		}
 	}
 #if !UE_BUILD_SHIPPING
 	// -gxclimb: the player's own body walks that way, by the keys' own means, opens the door and goes in; bending down where it has to.
@@ -99,6 +107,18 @@ void UGenesisSession::BridgeTick(float Dt)
 		{
 			Shut+=!bThere;
 			UE_LOG(LogTemp,Display,TEXT("GENESIS CLIMB %d: %s in %.1f s%s, feet at %s"),To,bThere?TEXT("reached"):TEXT("NOT REACHED"),Clock,bDucked?TEXT(", bent down"):TEXT(""),*ShipAt.InverseTransformPosition(Feet).ToCompactString());
+			if (!bThere)
+			{
+				// What holds it: the body as it is now, pushed on at four heights.
+				auto* Bulk2=C->GetCapsuleComponent();FCollisionQueryParams Q;Q.AddIgnoredActor(C);
+				for (float Up:{2.f,20.f,44.f,60.f})
+				{
+					FHitResult H;const FVector A=C->GetActorLocation()+FVector(0,0,Up);
+					const bool bHit=C->GetWorld()->SweepSingleByChannel(H,A,A+Go*60,FQuat::Identity,ECC_Pawn,FCollisionShape::MakeCapsule(Bulk2->GetScaledCapsuleRadius(),Half),Q);
+					const auto* M=Cast<UStaticMeshComponent>(H.GetComponent());
+					UE_LOG(LogTemp,Display,TEXT("GENESIS CLIMB held, %.0f up (body %.0f x %.0f): %s after %.0f cm at %s, face %s%s"),Up,Bulk2->GetScaledCapsuleRadius(),Half,bHit?(M?*GetNameSafe(M->GetStaticMesh()):*GetNameSafe(H.GetActor())):TEXT("nothing"),H.Distance,*ShipAt.InverseTransformPosition(H.ImpactPoint).ToCompactString(),*H.ImpactNormal.ToCompactString(),H.bStartPenetrating?TEXT(", from inside it"):TEXT(""));
+				}
+			}
 			if (bDucked) {bDucked=false;C->ACharacter::UnCrouch();}
 			if (!bThere) {C->SetActorLocation(Goal+FVector(0,0,Half+12),false,nullptr,ETeleportType::TeleportPhysics);C->GetCharacterMovement()->StopMovementImmediately();}
 			Clock=0;To++;

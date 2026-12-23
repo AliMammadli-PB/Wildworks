@@ -137,7 +137,8 @@ void AWWCharacter::BeginPlay()
 {
 	Super::BeginPlay();
 	Camp = GetActorLocation();
-	if (!FParse::Param(FCommandLine::Get(), TEXT("gxoldaxe"))) AxeMesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Genesis/Found/GX_StoneAxe/StaticMeshes/GX_StoneAxe.GX_StoneAxe"), nullptr, LOAD_NoWarn | LOAD_Quiet);
+	// The stone axe does not lie in the hands yet (Tools/check_hands.py: the left one round 54 of 360 degrees, the old one 350); -gxnewaxe shows it.
+	if (FParse::Param(FCommandLine::Get(), TEXT("gxnewaxe"))) AxeMesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Genesis/Found/GX_StoneAxe/StaticMeshes/GX_StoneAxe.GX_StoneAxe"), nullptr, LOAD_NoWarn | LOAD_Quiet);
 	if (!AxeMesh) AxeMesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Props/wooden_axe_03/StaticMeshes/wooden_axe_03.wooden_axe_03")); // the same shaft, with an iron head
 	PickaxeMesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Props/picke_dirty_01/StaticMeshes/picke_dirty_01.picke_dirty_01"));
 	ForgeSounds=WWLoadSounds(TEXT("forge"),3);
@@ -493,7 +494,7 @@ void AWWCharacter::Tick(float Dt)
 	}
 	Dip = FMath::FInterpTo(Dip, 0.f, Dt, 9.f);
 	if (const float Weak = FMath::Min(1.f, Stumble); Weak > 0.f) Bob += FVector(0, Set->bHeadBob ? 6.f * Weak * FMath::Sin(Stumble * 7.f) : 0.f, -8.f * Weak); // down on the knees and up again, a step to the side
-	Camera->SetRelativeLocation(EyeHeight + Bob + FVector(BodyDrop.X, 0, -Dip - FMath::Max(Crouch, float(BodyDrop.Z))));
+	Camera->SetRelativeLocation(EyeHeight + Bob + FVector(BodyDrop.X, 0, Stoop - Dip - FMath::Max(Crouch, float(BodyDrop.Z))));
 	Camera->SetFieldOfView(FMath::FInterpTo(Camera->FieldOfView, Set->FieldOfView + (Slide > 0.f ? 14.f : Speed > WalkSpeed + 50.f ? 7.f : 0.f), Dt, Slide > 0.f ? 10.f : 6.f)); // a slide opens the view wide: speed
 
 	Sway = FMath::Vector2DInterpTo(Sway, FVector2D::ZeroVector, Dt, 7.f);

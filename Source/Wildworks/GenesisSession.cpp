@@ -139,6 +139,13 @@ FVector UGenesisSession::Land(FVector P) const
 	// The hills of Fir Vale stand higher than that, and nothing hangs over its ground.
 	return C->GetWorld()->LineTraceSingleByChannel(Hit,FVector(P.X,P.Y,Origin.Z+(AWWIsland::Of(C)?32000:Slot==TEXT("Genesis_FirVale")?9000:1500)),FVector(P.X,P.Y,Origin.Z-(AWWIsland::Of(C)?12000:6000)),ECC_WorldStatic,Q)?Hit.ImpactPoint:FVector(P.X,P.Y,-2000000);
 }
+double UGenesisSession::Dip(FVector P, double Reach) const
+{
+	double Low=0;
+	for (int32 I=0;I<6;I++)
+		if (const double Z=Land(P+FRotator(0,60.f*I,0).Vector()*Reach).Z;Z>P.Z-Reach*2) Low=FMath::Max(Low,P.Z-Z);
+	return FMath::Min(Low,Reach*.6);
+}
 // The files are written aside, one save after the other: a big world takes long enough to be felt.
 static TFuture<bool> GXWriting;
 static bool GXWritten() // waits for the one under way; did it go well?
@@ -661,7 +668,9 @@ void UGenesisSession::SpawnNodes()
    if(K.Item=="Wood"&&Own)continue; // the map has its own forest
    if((K.Item=="Wood"&&I>=20)||(K.Item=="Stone"&&I>=12)||(K.Item=="IronOre"&&I>=8))continue;
    if (P.Z<-1000000||!Look) continue;
-			const FTransform At(FRotator(0,Heading,0),P-FVector(0,0,K.Sink*Size),FVector(Size));
+			// The scanned boulder is open below and showed it on a slope; the ore of the beds is whole.
+			if (UStaticMesh* Ore=K.Item=="IronOre"?Model("OutcropIronOre"):nullptr) Look=Ore;
+			const FTransform At(FRotator(0,Heading,0),P-FVector(0,0,K.Sink*Size+(K.Item=="IronOre"?Dip(P,85*Size):0)),FVector(Size));
 			auto* N=C->GetWorld()->SpawnActorDeferred<AWWResourceNode>(AWWResourceNode::StaticClass(),At,nullptr,nullptr,ESpawnActorCollisionHandlingMethod::AlwaysSpawn);
 			N->Mesh->SetStaticMesh(Look);
 			N->Item=K.Item; N->RequiredTool=K.Tool; N->Hits=K.Hits; N->YieldPerHit=K.Yield; N->TrunkRadius=K.Trunk;

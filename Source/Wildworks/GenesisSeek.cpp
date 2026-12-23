@@ -111,7 +111,11 @@ TArray<UGenesisSession::FGXSpot> UGenesisSession::Spots() const
 	if (Friends.IsValid()) Put("Friends",GX("Nigar və Rauf","Nigar and Rauf","Nigar ve Rauf"),Friends->GetActorLocation(),"Friends",2);
 	if (Vessel.IsValid()&&!Aboard) Put("Boat",Name(S->Boat),Vessel->GetActorLocation(),"Boat",2);
 	for (int32 N=0;N<S->Trucks.Num();N++) if (N!=Driving) Put("Truck",Name("Truck"),S->Trucks[N].Pos,"Truck",2);
-	for (const auto& D:S->Drops) if (D.Kind=="Bag") Put("Bag",GX("Çantan","Your bag","Çantan"),D.Pos,"Bag",2);
+	for (const auto& D:S->Drops) if (D.Kind=="Bag")
+	{
+		const FString Who=WhoseBag(D);
+		Put("Bag",Who.IsEmpty()?GX("Çantan","Your bag","Çantan"):GX("Çanta: ","The bag of ","Çanta: ")+Who,D.Pos,"Bag",2);
+	}
 	for (const FVector& Pin:S->Pins) Put("Mark",GX("Sənin nişanın","Your mark","Senin işaretin"),Pin,"Mark",2);
 	return Out;
 }

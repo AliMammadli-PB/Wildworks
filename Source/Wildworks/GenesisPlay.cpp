@@ -100,7 +100,8 @@ void UGenesisSession::Perform()
 			Unload(Left->Output);
 			C->Sound(C->PickSounds,.9f);
 			if (!Left->Output.IsEmpty()) {Fits(1);return;}
-			Self("bag");Feedback(GXT("Hər şeyin geri qayıtdı","You have your things back","Eşyaların geri döndü"));
+			if (const FString Who=WhoseBag(*Left);!Who.IsEmpty()) Feedback(GXT("Əşyaları səndədir: ","You carry the things of ","Eşyaları sende: ")+Who);
+			else {Self("bag");Feedback(GXT("Hər şeyin geri qayıtdı","You have your things back","Eşyaların geri döndü"));}
 			S->Drops.RemoveAll([&](const FGXUnit& U){return U.Id==-P.Id;});
 			P.Model->Destroy();Items.RemoveAt(I);Pickup=-1;
 			return;

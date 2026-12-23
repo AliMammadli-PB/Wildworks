@@ -420,6 +420,7 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
 			H.DrawRect(GXC::Ink,(W/2-58)*K,593*K,116*K,70*K);
    H.Text(WWKeyName(WWKey("Take")),W/2-43,611,GXC::Copper,1.3f);
    Icon(H,Kind,W/2+20,628,58,K);
+			if (Kind=="Bag") if (const auto* Left=S->Drops.FindByPredicate([&](const FGXUnit& U){return U.Id==-Items[Pickup].Id;})) H.Middle(WhoseBag(*Left),W/2,572,GXC::Text,.95f);
   }
 		else if(Station.IsValid()&&Focus.Get()==Station.Get())Msg=TEXT("E    /    ")+(!bCoreAsk()||S->Milestones.Contains("Genesis")?Name("Station"):!CoreFull()?GX("Nüvəyə hissələri ver","Give parts to the core","Çekirdeğe parça ver")+[&]{FString R;for(const auto& N:CoreNeeds())R+=FString::Printf(TEXT("    %s %d/%d"),*Name(N.Item),WWStacks::Count(S->Core,N.Item),N.Count);return R;}():GX("GENESIS-i işə sal","Start GENESIS","GENESIS'i başlat"));
 		else if(!NoteOf(Focus.Get()).IsNone())Msg=bNote?FString():WWKeyName(WWKey("Take"))+(NoteOf(Focus.Get())=="chart"?GX("    /    Xəritəyə bax","    /    Look at the chart","    /    Haritaya bak"):GX("    /    Qeydi oxu","    /    Read the note","    /    Notu oku"));

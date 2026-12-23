@@ -139,23 +139,12 @@ static void Wrap(const FGXBody& B,float Handle,FGXPose& To,FVector2D Centre)
 	}
 }
 
-void UGenesisSession::MakeBody()
+/** The bones of a body as the clips move them: how it stands in the T pose, where its hands and fingers are, and how they close. Own: the clips' own mannequin.
+Lift: how much lower its neck is than the mannequin's, which the view was set up on. */
+TSharedPtr<FGXBody> UGenesisSession::BonesOf(USkeletalMesh* Skin,bool Own,float& Lift)
 {
-	if(FParse::Param(FCommandLine::Get(),TEXT("wwoldhands")))return;
-	// The player's character (Tools/character_import.py; its licence keeps it out of the repository) brings its own clothes,
-	// gloves and hands. Without it, the owner's MetaHuman body and its techwear outfit (Content/Outfits, not in the repository; Tools/outfit_import.py
-	// makes the outfit's mesh). Without them, or with -wwmannequin, the library's own mannequin.
-	const bool Plain=FParse::Param(FCommandLine::Get(),TEXT("wwmannequin"));
-	auto* Skin=Plain?nullptr:LoadObject<USkeletalMesh>(nullptr,TEXT("/Game/Genesis/Character/Survivor.Survivor"),nullptr,LOAD_NoWarn|LOAD_Quiet);
-	bOwnHands=Skin!=nullptr;
-	if(!Skin&&!Plain)Skin=LoadObject<USkeletalMesh>(nullptr,TEXT("/Game/Outfits/techwearOutfit/techwearOutfit/Meshes/bodyShapeG_CombinedSkelMesh.bodyShapeG_CombinedSkelMesh"));
-	auto* Wear=Skin&&!bOwnHands?LoadObject<USkeletalMesh>(nullptr,TEXT("/Game/Genesis/Outfit/Techwear.Techwear")):nullptr;
-	const bool Own=!Skin; // the mannequin is the clips' own rig
-	if(!Skin)Skin=LoadObject<USkeletalMesh>(nullptr,TEXT("/Game/Genesis/Arms/UAL2/UAL2/SkeletalMeshes/UAL2.UAL2"));
-	if(!Skin)return;
-	float Lift=0; // how much lower this body's neck is than the mannequin's, which the view was set up on
-	Rig=MakeShared<FGXBody>();
-	auto& B=*Rig;
+	auto Made=MakeShared<FGXBody>();
+	auto& B=*Made;
 	const auto& Ref=Skin->GetRefSkeleton();
 	const int N=Ref.GetNum();
 	TMap<const USkeleton*,TArray<FQuat>> Rests; // one T pose per library
@@ -218,7 +207,7 @@ void UGenesisSession::MakeBody()
 				}
 			}
 		}
-	if(B.RestCS.Num()!=N){Rig.Reset();return;}
+	if(B.RestCS.Num()!=N)return nullptr;
 	static const TCHAR* First[]={TEXT("Idle_Loop"),TEXT("Walk_Loop"),TEXT("Jog_Fwd_Loop"),TEXT("Sprint_Loop"),TEXT("Jump_Start"),TEXT("Jump_Loop"),TEXT("Jump_Land"),
 		TEXT("Crouch_Idle_Loop"),TEXT("Crouch_Fwd_Loop"),TEXT("PickUp_Table"),TEXT("Interact"),TEXT("Punch_Jab"),TEXT("Punch_Cross"),TEXT("Sword_Idle"),TEXT("Swim_Idle_Loop"),TEXT("Swim_Fwd_Loop")};
 	static const TCHAR* Second[]={TEXT("Slide_Start"),TEXT("Slide_Loop"),TEXT("TreeChopping_Loop"),TEXT("Farm_Harvest")};
@@ -226,7 +215,7 @@ void UGenesisSession::MakeBody()
 	for(auto* Name:Second)Load(2,Name);
 	for(auto& [Name,K]:B.Clips)if(auto* R=Rests.Find(K.Seq->GetSkeleton()))K.Rest=*R;
 	for(auto It=B.Clips.CreateIterator();It;++It)if(!It.Value().Rest.Num())It.RemoveCurrent();
-	if(!B.Clips.Contains("Idle_Loop")){Rig.Reset();return;}
+	if(!B.Clips.Contains("Idle_Loop"))return nullptr;
 	auto Bone=[&](const TCHAR* Name){return Ref.FindBoneIndex(Name);};
 	B.Pelvis=Bone(TEXT("pelvis"));B.Neck=Bone(TEXT("neck_01"));
 	const int Spine=Bone(TEXT("spine_01"));
@@ -239,7 +228,7 @@ void UGenesisSession::MakeBody()
 		for(auto* Name:{TEXT("index"),TEXT("middle"),TEXT("ring"),TEXT("pinky"),TEXT("thumb")})
 			for(int K=1;K<4;K++)if(const int I=Bone(*FString::Printf(TEXT("%s_%02d_%s"),Name,K,E));I>=0)B.Digits[Side].Add(I);
 		const int Hand=B.Arm[Side][2],Knuckle=Bone(*FString::Printf(TEXT("middle_01_%s"),E));
-		if(Hand<0||Knuckle<0||B.Arm[Side][0]<0||B.Arm[Side][1]<0){Rig.Reset();return;}
+		if(Hand<0||Knuckle<0||B.Arm[Side][0]<0||B.Arm[Side][1]<0)return nullptr;
 		// What a hand holds, in the T pose: X along the fingers, Z out of the fist on the first finger's side, the
 		// middle of the palm 3 cm under the knuckles' line. GenesisPose gives each grip in this same frame.
 		const FVector At=B.RestCS[Hand].GetLocation(),Along=B.RestCS[Knuckle].GetLocation()-At;
@@ -296,6 +285,28 @@ void UGenesisSession::MakeBody()
 	}
 	Wrap(B,1.5f,B.Fist,FVector2D(1.85,0));
 	Wrap(B,1.5f,B.WideGrip,FVector2D(1.65,.30));
+	return Made;
+}
+
+void UGenesisSession::MakeBody()
+{
+	if(FParse::Param(FCommandLine::Get(),TEXT("wwoldhands")))return;
+	// The player's character (Tools/character_import.py; its licence keeps it out of the repository) brings its own clothes,
+	// gloves and hands. Without it, the owner's MetaHuman body and its techwear outfit (Content/Outfits, not in the repository; Tools/outfit_import.py
+	// makes the outfit's mesh). Without them, or with -wwmannequin, the library's own mannequin.
+	const bool Plain=FParse::Param(FCommandLine::Get(),TEXT("wwmannequin"));
+	auto* Skin=Plain?nullptr:LoadObject<USkeletalMesh>(nullptr,TEXT("/Game/Genesis/Character/Survivor.Survivor"),nullptr,LOAD_NoWarn|LOAD_Quiet);
+	bOwnHands=Skin!=nullptr;
+	if(!Skin&&!Plain)Skin=LoadObject<USkeletalMesh>(nullptr,TEXT("/Game/Outfits/techwearOutfit/techwearOutfit/Meshes/bodyShapeG_CombinedSkelMesh.bodyShapeG_CombinedSkelMesh"));
+	auto* Wear=Skin&&!bOwnHands?LoadObject<USkeletalMesh>(nullptr,TEXT("/Game/Genesis/Outfit/Techwear.Techwear")):nullptr;
+	const bool Own=!Skin; // the mannequin is the clips' own rig
+	if(!Skin)Skin=LoadObject<USkeletalMesh>(nullptr,TEXT("/Game/Genesis/Arms/UAL2/UAL2/SkeletalMeshes/UAL2.UAL2"));
+	if(!Skin)return;
+	float Lift=0;
+	Rig=BonesOf(Skin,Own,Lift);
+	if(!Rig)return;
+	auto& B=*Rig;
+	const int N=B.Parent.Num();
 	Body=NewObject<UPoseableMeshComponent>(C);
 	Body->SetupAttachment(C->GetCapsuleComponent());
 	Body->SetSkinnedAssetAndUpdate(Skin);
@@ -588,7 +599,11 @@ struct FGXMate
 	float Yaw=0,Phase=0,Idle=0,Duck=0,Swim=0,Air=0,Act=0,Lie=0,Pitch=0;
 	FName Doing,Tool;
 	FGXPose Pose,Next;
+	TSharedPtr<FGXBody> Bones; // their own; none while they wear the player's body
 };
+// The jackets (UWWUserSettings::Jacket). Orange and blue are not among them: those are Nigar's and Rauf's.
+// The cloth in the picture is grey, .28 on the mean: each is the colour wanted over that.
+static const FLinearColor GXJackets[]={{.36f,.61f,.18f},{1.07f,.125f,.107f},{1.64f,.96f,.125f},{.71f,.71f,.75f},{.46f,.25f,.125f},{.46f,.16f,.71f}};
 void UGenesisSession::MateTick(float Dt)
 {
 	const auto& Co=FGXCoop::Get();
@@ -599,16 +614,29 @@ void UGenesisSession::MateTick(float Dt)
 		return;
 	}
 	const auto& They=Co.They;
-	const auto& B=*Rig;
 	if (!Mate.IsValid())
 	{
+		// A person of their own (Tools/people_import.py), in the jacket they chose. Without it: the player's body once more.
+		auto* Look=LoadObject<USkeletalMesh>(nullptr,TEXT("/Game/Genesis/People/GX_Mate.GX_Mate"),nullptr,LOAD_NoWarn|LOAD_Quiet);
+		float Lower=0;
+		TSharedPtr<FGXBody> Bones;
+		if (Look) Bones=BonesOf(Look,false,Lower);
+		USkinnedAsset* Wears=Shade->GetSkinnedAsset();
+		if (Bones) Wears=Look;
 		auto* A=C->GetWorld()->SpawnActor<AActor>();
 		if (!A) return;
 		auto* Root=NewObject<USceneComponent>(A);
 		A->SetRootComponent(Root);Root->RegisterComponent();
 		MateBody=NewObject<UPoseableMeshComponent>(A);
-		MateBody->SetSkinnedAssetAndUpdate(Shade->GetSkinnedAsset());
-		for (int32 I=0;I<Shade->GetNumMaterials();I++) MateBody->SetMaterial(I,Shade->GetMaterial(I));
+		MateBody->SetSkinnedAssetAndUpdate(Wears);
+		if (!Bones) for (int32 I=0;I<Shade->GetNumMaterials();I++) MateBody->SetMaterial(I,Shade->GetMaterial(I));
+		else for (int32 I=0;I<MateBody->GetNumMaterials();I++)
+			if (auto* Cloth=MateBody->GetMaterial(I);Cloth&&Cloth->GetName().Contains(TEXT("Jacket")))
+			{
+				auto* Dyed=UMaterialInstanceDynamic::Create(Cloth,A);
+				Dyed->SetVectorParameterValue("Tint",GXJackets[FMath::Clamp(Co.Jacket,0,int32(UE_ARRAY_COUNT(GXJackets))-1)]);
+				MateBody->SetMaterial(I,Dyed);
+			}
 		MateBody->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 		MateBody->SetGenerateOverlapEvents(false);
 		MateBody->SetupAttachment(Root);
@@ -622,9 +650,11 @@ void UGenesisSession::MateTick(float Dt)
 		MateLamp=GXLight(A,Root,FVector(34,30,95),11,1600,FLinearColor(1,.66f,.34f));
 		Mate=A;
 		MateRig=MakeShared<FGXMate>();
-		MateRig->At=They.At;MateRig->Yaw=They.Yaw;
+		MateRig->At=They.At;MateRig->Yaw=They.Yaw;MateRig->Bones=Bones;
+		UE_LOG(LogTemp,Display,TEXT("GENESIS friend's body: %s, %d bones, jacket %d"),*Wears->GetName(),Bones?Bones->Parent.Num():Rig->Parent.Num(),Co.Jacket);
 	}
 	auto& M=*MateRig;
+	const auto& B=M.Bones?*M.Bones:*Rig;
 	// Where they are by now, from where they were and how they went; what is still off is made good over a few frames.
 	const double Old=FMath::Min(FPlatformTime::Seconds()-Co.TheyAt,.25);
 	const FVector Want=They.At+They.Go*Old;

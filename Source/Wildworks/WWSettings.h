@@ -41,6 +41,7 @@ public:
 	bool KeysChanged = false; // the character maps its keys again
 	/** Two in one world: what the friend reads over this player's head, the address called last, and by what a friend's save knows this PC. */
 	UPROPERTY(config) FString Nickname;
+	UPROPERTY(config) int32 Jacket = 0; // 0 to 5: what the friend sees this player in (GXJackets)
 	UPROPERTY(config) FString LastCall;
 	UPROPERTY(config) FString CoopKey;
 	/** Talking to them: 0 while the key is held, 1 always, 2 not at all. */

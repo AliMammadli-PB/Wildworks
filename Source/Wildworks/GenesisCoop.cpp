@@ -497,7 +497,7 @@ struct FGXReader : FMemoryReader // nothing in a message can be longer than the 
 {
 	explicit FGXReader(const TArray<uint8>& From):FMemoryReader(From) {ArMaxSerializeSize=From.Num();}
 };
-static constexpr int32 GXMagic=0x43575757,GXSpeech=1; // GXSpeech goes up when the words change
+static constexpr int32 GXMagic=0x43575757,GXSpeech=2; // GXSpeech goes up when the words change
 static const TCHAR* GXTitleMap=TEXT("/Game/Maps/AnimQA");
 static const TCHAR* GXMode1=TEXT("game=/Script/Wildworks.WWGameMode");
 
@@ -589,7 +589,8 @@ void FGXCoop::Answer(bool bYes)
 		if (Old&&Old->Era>=0) Away={G->S->Era-Old->Era,G->S->Milestones.Num()-Old->Goals,G->S->Found.Num()-Old->Places};
 		TArray<uint8> Blob=G->WorldFor(Key,Friend);
 		FString Name=UWWUserSettings::Get()->Nick();
-		Ar<<Name<<Blob<<bFirst<<Away;
+		int32 Coat=UWWUserSettings::Get()->Jacket;
+		Ar<<Name<<Blob<<bFirst<<Away<<Coat;
 	});
 	Shadow.Take(*G->S);
 	UGameplayStatics::SetGamePaused(G->C,false); // from here on the world does not stop for a menu
@@ -714,7 +715,7 @@ void FGXCoop::Hear(TArray<uint8>& Message)
 		Ar<<Magic<<Speech;
 		if (Ar.IsError()||Magic!=GXMagic) {Hang();return;}
 		if (Speech!=GXSpeech) {Refuse(1);return;}
-		Ar<<Theirs<<Who<<Name;
+		Ar<<Theirs<<Who<<Name<<Jacket;
 		if (Ar.IsError()||Who.IsEmpty()) {Hang();return;}
 		Key=Who.Left(64);Friend=UWWUserSettings::Clean(Name);
 		if (Theirs!=WW_VERSION) {Refuse(1);Told=WWF(TEXT("{0} has another version of the game"),Friend);return;}
@@ -733,7 +734,7 @@ void FGXCoop::Hear(TArray<uint8>& Message)
 	}
 	case EWord::World:
 		if (!Guest()||Stage!=EStage::Asking||!G) return;
-		Ar<<Friend<<World<<bFirst<<Away;
+		Ar<<Friend<<World<<bFirst<<Away<<Jacket;
 		if (Ar.IsError()||World.IsEmpty()) {Leave(WWT(TEXT("The line broke")));return;}
 		Friend=UWWUserSettings::Clean(Friend);
 		Mine=Heard=0;Touched.Reset();bMyNight=bTheirNight=false;
@@ -1033,7 +1034,8 @@ bool FGXCoop::Tick(float Dt)
 			{
 				int32 Magic=GXMagic,Speech=GXSpeech;
 				FString Ours=WW_VERSION,Who=UWWUserSettings::Get()->PersonId(),Name=UWWUserSettings::Get()->Nick();
-				Ar<<Magic<<Speech<<Ours<<Who<<Name;
+				int32 Coat=UWWUserSettings::Get()->Jacket;
+				Ar<<Magic<<Speech<<Ours<<Who<<Name<<Coat;
 			});
 			Go(EStage::Asking);
 		}

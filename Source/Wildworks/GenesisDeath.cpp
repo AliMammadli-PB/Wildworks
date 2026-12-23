@@ -91,6 +91,7 @@ void UGenesisSession::Die(FName By)
 	{
 		auto& Drop=S->Drops.AddDefaulted_GetRef();
 		Drop.Id=S->NextId++;Drop.Kind="Bag";Drop.Pos=At;Drop.Output=C->Inventory->GetStacks();
+		if (FGXCoop::Get().Two()) Drop.Recipe=FName(*UWWUserSettings::Get()->Nick()); // whose it is; without a name it is the player's own
 		AddPickup("Bag",At,1,-Drop.Id,C->GetActorRotation().Yaw+70);
 		C->Inventory->SetStacks({});
 	}
@@ -167,7 +168,7 @@ void UGenesisSession::DeadTick(float Dt)
 	if (bTellBag&&FadeIn<=0)
 	{
 		bTellBag=false;
-		if (S->Drops.ContainsByPredicate([](const FGXUnit& U){return U.Kind=="Bag";}))
+		if (S->Drops.ContainsByPredicate([&](const FGXUnit& U){return U.Kind=="Bag"&&WhoseBag(U).IsEmpty();}))
 		{
 			Feedback(FString::Printf(TEXT("%s   %s"),*WWKeyName(WWKey("Page")),*GX("Saxla: çantanın harada qaldığını göstərir","Hold it: it shows where your bag was left","Basılı tut: çantanın nerede kaldığını gösterir")));
 			ToastTime=7;
@@ -211,6 +212,11 @@ void UGenesisSession::DrawFaint(AWWHUD& H,float W,float K)
 	H.DrawRect(Line,(W/2-230)*K,540*K,460*K,8*K);
 	H.DrawRect(Copper,(W/2-230)*K,540*K,460*K*Faint/GXFaint,8*K);
 	H.Middle(GX("Enter   Gözləmə","Enter   Do not wait","Enter   Bekleme"),W/2,570,Muted,1.f);
+}
+FString UGenesisSession::WhoseBag(const FGXUnit& D) const
+{
+	const FString Who=D.Recipe.IsNone()?FString():D.Recipe.ToString();
+	return Who==UWWUserSettings::Get()->Nick()?FString():Who;
 }
 bool UGenesisSession::DrawDead(AWWHUD& H,float W,float K)
 {

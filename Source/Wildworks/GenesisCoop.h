@@ -117,6 +117,7 @@ public:
 	ERole Role=ERole::Alone;
 	EStage Stage=EStage::Idle;
 	FString Friend; // the name of the other one
+	int32 Jacket=0; // and the colour of what they wear
 	FGXStand They;
 	double TheyAt=0; // when that was heard
 	TArray<uint8> World; // the host's world, for the guest whose map is being loaded

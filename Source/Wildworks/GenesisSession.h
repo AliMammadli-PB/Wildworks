@@ -66,6 +66,7 @@ public:
 	UPROPERTY() TObjectPtr<class UPoseableMeshComponent> Figure; // and whole, in the suit window; only the supplied character
 	bool bOwnHands=false; // the supplied character: its own gloved hands hold the tools
 	void MakeBody();
+	TSharedPtr<FGXBody> BonesOf(class USkeletalMesh* Skin,bool Own,float& Lift);
 	void PoseFigure(const FQuat& Turn);
 	void PoseBody(float Dt,const FTransform* Grip,const bool* Shown,const bool* OnShaft,bool Seen);
 	void MeasureHands(float& Held);
@@ -312,6 +313,7 @@ public:
 	void DeadClick(float X,float Y,float W);
 	void DeadChoose(int32 Row);
 	bool DrawDead(AWWHUD& H,float W,float K);
+	FString WhoseBag(const FGXUnit& D) const; // the friend's name, if it is not the player's own
 	void DeathTest();
 	// With a friend in the world one lies for a minute first, and can be helped up.
 	bool Faints(FName By);

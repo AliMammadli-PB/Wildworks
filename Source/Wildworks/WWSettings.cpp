@@ -362,6 +362,8 @@ const TArray<FWWSettingRow>& WWSettingRows()
 			if (Far.Up()) Far.Hello(); else Far.Want();
 		});
 	});
+	Add(TEXT("Your jacket, as the friend sees it"), [S] { static const TCHAR* Names[] = { TEXT("green"), TEXT("red"), TEXT("yellow"), TEXT("grey"), TEXT("brown"), TEXT("purple") }; return WWT(Names[FMath::Clamp(S()->Jacket, 0, 5)]); },
+		[S, Saved](int32 D) { S()->Jacket = (FMath::Clamp(S()->Jacket, 0, 5) + (D < 0 ? 5 : 1)) % 6; Saved(); }); // seen from the next time the two come together
 	// Friends, over our switchboard: those who ask, those who have been accepted, and a way to ask.
 	static double CodeCopied = -9;
 	Add(TEXT("Code for a friend"), [] { const auto& Far = FWWLine::Get(); return FPlatformTime::Seconds() - CodeCopied < 2 ? WWT(TEXT("copied")) : !Far.Code.IsEmpty() ? Far.Code : !Far.Said.IsEmpty() ? Far.Said : FString(TEXT("-")); },

@@ -49,7 +49,7 @@ def stuff(name, period=None):
         for i, (v, q) in enumerate(zip((x0, y, z), squash)): l(do('MULTIPLY', v, f * q), c.inputs[i])
         l(c.outputs[0], n.inputs['Vector']); l(do('MULTIPLY_ADD', w0, f * squash[0], off), n.inputs['W']) if period else setattr(n.inputs['W'], 'default_value', off); return n.outputs['Fac']
     bev = new('ShaderNodeBevel'); bev.samples = 4 if QUICK else 8; bev.inputs['Radius'].default_value = .0022; geo = new('ShaderNodeNewGeometry')
-    wide = new('ShaderNodeBevel'); wide.samples = 4 if QUICK else 8; wide.inputs['Radius'].default_value = .0065
+    wide = new('ShaderNodeBevel'); wide.samples = 4 if QUICK else 8; wide.inputs['Radius'].default_value = .011
     def off_flat(b): d = new('ShaderNodeVectorMath'); d.operation = 'DOT_PRODUCT'; l(b.outputs[0], d.inputs[0]); l(geo.outputs['True Normal'], d.inputs[1]); return do('SUBTRACT', 1., d.outputs['Value'])
     ao = new('ShaderNodeAmbientOcclusion'); ao.samples = 6 if QUICK else 12; ao.inputs['Distance'].default_value = .06; near = do('SUBTRACT', 1., ao.outputs['AO'])
     far = new('ShaderNodeAmbientOcclusion'); far.samples = 6 if QUICK else 12; far.inputs['Distance'].default_value = .30
@@ -66,8 +66,9 @@ def stuff(name, period=None):
         v = new('ShaderNodeTexVoronoi'); v.inputs['Scale'].default_value = 1; v.voronoi_dimensions = '4D'; c = new('ShaderNodeCombineXYZ'); [l(do('MULTIPLY', q, 100 / 1.5), c.inputs[i]) for i, q in enumerate((x0, y, z))]; l(c.outputs[0], v.inputs['Vector']); period and l(do('MULTIPLY', w0, 100 / 1.5), v.inputs['W'])
         g = new('ShaderNodeSeparateColor'); l(v.outputs['Color'], g.inputs[0]); base = mix(do('MULTIPLY', g.outputs[0], .22), base, (.24, .25, .26)); rough = do('MULTIPLY_ADD', g.outputs[1], .12, rough)
     if k['worn']: # rubbed edges, small chips; grey primer round the bare steel, rust in the older ones
-        w = k['worn']; edge = do('MULTIPLY', convex, step(do('ADD', do('MULTIPLY', fog(1.1, 5, off=7.), .6), do('MULTIPLY', fog(9, 4, off=9.), .4)), .60 - .22 * w, .66 - .22 * w)); spots = do('MULTIPLY', step(fog(1.6, 6, off=17.), .70 - .05 * w, .712 - .05 * w), step(fog(18, 4, off=21.), .48, .62)); bare = do('MAXIMUM', edge, spots, clamp=True)
-        halo = do('MAXIMUM', do('MULTIPLY', convex, step(fog(3.5, 6, off=31.), .5, .72)), step(fog(1.6, 6, off=17.), .665 - .05 * w, .712 - .05 * w)); halo = do('MULTIPLY', halo, step(fog(18, 4, off=21.), .46, .60)); old = step(fog(7, 5, off=41.), .42, .60)
+        w = k['worn']; edge = do('MULTIPLY', convex, step(do('ADD', do('MULTIPLY', fog(1.1, 5, off=7.), .6), do('MULTIPLY', fog(9, 4, off=9.), .4)), .60 - .22 * w, .66 - .22 * w)); spots = do('MULTIPLY', step(fog(1.6, 6, off=17.), .70 - .085 * w, .712 - .085 * w), step(fog(18, 4, off=21.), .44, .60)); bare = do('MAXIMUM', edge, spots, clamp=True)
+        halo = do('MAXIMUM', do('MULTIPLY', convex, step(fog(3.5, 6, off=31.), .5, .72)), step(fog(1.6, 6, off=17.), .655 - .085 * w, .712 - .085 * w)); halo = do('MULTIPLY', halo, step(fog(18, 4, off=21.), .42, .58)); weep = do('MULTIPLY', do('MULTIPLY', step(fog(1.3, 4, (1, 1, .07), 171.), .50, .68), step(fog(15, 4, off=181.), .50, .66)), side); halo = do('MAXIMUM', halo, do('MULTIPLY', weep, min(1., .8 * w)))   # rust weeps down from the bolts and chips
+        old = step(fog(7, 5, off=41.), .42, .60)
         base = mix(do('MULTIPLY', halo, .55), base, (.16, .085, .045)); base = mix(bare, base, mix(old, (.30, .29, .275), (.115, .050, .024)))
         shine = do('MULTIPLY', bare, do('SUBTRACT', 1., old)); metal = do('MULTIPLY_ADD', shine, .9, metal, clamp=True); rough = do('ADD', do('MULTIPLY', rough, do('SUBTRACT', 1., bare)), do('MULTIPLY', bare, do('MULTIPLY_ADD', old, .42, .36))); high = do('SUBTRACT', high, do('MULTIPLY', bare, .5))
     else:

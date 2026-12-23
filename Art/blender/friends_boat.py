@@ -9,7 +9,9 @@ from mathutils import Euler, Matrix, Vector
 BOAT = HERE.parents[1] / 'genesis/found/GX_Friends.glb'; WORN = ('GX_Jacket', 'GX_Trousers', 'GX_Scarf', 'GX_Black', 'GX_Skin', 'GX_Eye', 'GX_Iris', 'GX_Hair', 'GX_Cap', 'GX_GloveHide', 'GX_bark', 'GX_Friend', 'GX_Splint')
 def boat():
     old = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=str(BOAT)); o = next(q for q in bpy.data.objects if q not in old and q.type == 'MESH'); o.data.transform(o.matrix_world); o.parent = None; o.matrix_world = Matrix(); b = bmesh.new(); b.from_mesh(o.data)
-    bmesh.ops.delete(b, geom=[f for f in b.faces if o.data.materials[f.material_index].name.startswith(WORN)], context='FACES'); b.to_mesh(o.data); b.free(); return o
+    bmesh.ops.delete(b, geom=[f for f in b.faces if o.data.materials[f.material_index].name.startswith(WORN)], context='FACES'); b.to_mesh(o.data); b.free(); names = [m.name for m in o.data.materials]
+    for k in reversed([k for k, n in enumerate(names) if n.startswith(WORN)]): m = o.data.materials[k]; o.data.materials.pop(index=k); bpy.data.materials.remove(m)
+    return o
 def sit(b, thigh, shin, foot, out):   # knees up, feet on the boards; degrees for left and right
     for k, s in (('L', 1), ('R', -1)):
         i = 'LR'.index(k); b.bend('upperleg01.' + k, (0, 1, 0), math.radians(-thigh[i])); b.bend('upperleg01.' + k, (1, 0, 0), math.radians(-s * out[i])); b.bend('lowerleg01.' + k, (0, 1, 0), math.radians(shin[i])); b.bend('foot.' + k, (0, 1, 0), math.radians(foot[i]))

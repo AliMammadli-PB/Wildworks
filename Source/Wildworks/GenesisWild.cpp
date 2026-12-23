@@ -133,7 +133,7 @@ float UGenesisSession::SideShare(FVector P,float (&Share)[4]) const
 FString UGenesisSession::SideName(int32 I) const
 {
 	return I==0?GX("Daşlı çöl","Stony heath","Taşlı bozkır"):I==1?GX("Qoca meşə","Old wood","Yaşlı orman"):I==2?GX("Bataqlıq","The fen","Bataklık"):I==3?GX("Çəmən","The meadow","Çayır")
-		:I==4?GX("Sahil","The shore","Kıyı"):I==5?GX("Quru torpaq","Dry land","Kurak topraklar"):I==6?GX("Dağ","The mountain","Dağ"):GX("Qarlıq","The snow","Karlık");
+		:I==4?GX("Sahil","The shore","Kıyı"):I==5?GX("Quru torpaq","Dry land","Kurak topraklar"):I==6?GX("Dağ","The mountain","Dağ"):GX("Qarlıq","The snow","Karlı topraklar");
 }
 bool UGenesisSession::Prowl() const {return Night()&&Alive()&&!Title&&!bFilm&&Intro<=0&&!C->bSwim&&FVector::DistSquared2D(C->GetActorLocation(),Origin)>9000.*9000;}
 // ---- what is painted on the land and yet stands in the way: a stem as thick as the young tree is tall, a stone its own size.
@@ -592,7 +592,7 @@ void UGenesisSession::Eat()
 // A loss that nobody explains looks like a fault of the game. Soon: it has not happened yet and can still be helped.
 void UGenesisSession::Danger(FName By,bool bSoon)
 {
-	if (By=="Stag") Feedback(bSoon?GX("Maral geri çəkilmir. Yaxın getsən, buynuzla vuracaq","The stag stands its ground. Come closer and it will gore you","Geyik geri çekilmiyor. Yaklaşırsan boynuzlar"):GX("Maral buynuzla vurdu. Yana qaç","The stag gored you. Step aside","Geyik boynuzladı. Yana kaç"));
+	if (By=="Stag") Feedback(bSoon?GX("Maral geri çəkilmir. Yaxın getsən, buynuzla vuracaq","The stag stands its ground. Come closer and it will gore you","Geyik geri çekilmiyor. Yaklaşırsan boynuz vurur"):GX("Maral buynuzla vurdu. Yana qaç","The stag gored you. Step aside","Geyik boynuz vurdu. Yana kaç"));
 	else if (By=="Boar") Feedback(bSoon?GX("Qaban yolunu kəsir. Yavaş-yavaş geri çəkil","The boar holds its ground. Back away slowly","Yaban domuzu yolunu kesiyor. Yavaşça geri çekil"):GX("Qaban dişi ilə vurdu. Yana qaç","The boar gored you. Step aside","Yaban domuzu seni yaraladı. Yana kaç"));
 	else if (By=="Wolf") Feedback(bSoon?bLantern||bByLamp?GX("Canavarlar ətrafında dolanır, amma işığa girmirlər","Wolves circle you, but they will not come into the light","Kurtlar çevrende dolanıyor ama ışığa girmiyorlar"):GX("Canavarlar ətrafında dolanır. Fənəri yandır və ya oda yaxın dur","Wolves circle you. Light the lantern or stay by a fire","Kurtlar çevrende dolanıyor. Feneri yak ya da ateşin yanında dur"):GX("Canavar dişlədi. İşıq onları yaxın buraxmır","A wolf bit you. Light keeps them off","Kurt ısırdı. Işık onları uzak tutar"));
 	else if (By=="Tree") Feedback(bSoon?GX("Ağac sənə tərəf düşəcək. Son zərbədən sonra yana çəkil","The tree will fall your way. Step aside after the last blow","Ağaç sana doğru düşecek. Son vuruştan sonra yana çekil"):GX("Ağac üstünə düşdü","The tree fell on you","Ağaç üstüne düştü"));

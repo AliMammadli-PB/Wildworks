@@ -54,7 +54,7 @@ add('Model','Öyrədilmiş model/Trained model/Eğitilmiş model','Part',era=8,b
 add('Campfire','Tonqal/Campfire/Kamp ateşi','Build','4*Stone 3*Branch')
 add('Trap','Tələ/Trap/Tuzak','Build','4*Branch 2*Rope')
 add('Bench','İş masası/Workbench/Tezgah','Build','8*Wood 4*Stone',era=1)
-add('Chest','Sandıq/Storage/Sandık','Build','6*Plank',era=1)
+add('Chest','Sandıq/Chest/Sandık','Build','6*Plank',era=1)
 add('Kiln','Odun sobası/Kiln/Ocak','Build','12*Stone 5*Clay',era=1)
 add('Bed','Çarpayı/Bed/Yatak','Build','4*Plank 8*Leaf',era=1)
 add('Base','Bünövrə/Foundation/Temel','Build','3*Plank 2*Stone',era=1)

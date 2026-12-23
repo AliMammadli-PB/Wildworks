@@ -494,7 +494,7 @@ void UGenesisSession::Place()
 		Feedback(Firs<0?Tr(TEXT("İki meşə stansiyası arasında 20 m olmalıdır"),TEXT("Two foresters stand at least 20 m apart"),TEXT("İki orman istasyonu arasında 20 m olmalı"))
 			:FString::Printf(TEXT("%s   %d / %d"),*Tr(TEXT("Yaxında dayanan küknar lazımdır (20 m)"),TEXT("It needs standing firs near by (20 m)"),TEXT("Yakında ayakta köknar gerekir (20 m)")),Firs,GroveFirs));
 	else if(Building=="Miner"&&!Deposits.IsEmpty()&&!DepositAt(Placement))
-		Feedback(Tr(TEXT("Miner yalnız yatağın üstündə qurulur.   C   /   yataqlar"),TEXT("A Miner goes on a deposit.   C   /   deposits"),TEXT("Madenci yalnızca yatağa kurulur.   C   /   yataklar")));
+		Feedback(Tr(TEXT("Mədən yalnız yatağın üstündə qurulur.   C   /   yataqlar"),TEXT("A miner goes on a deposit.   C   /   deposits"),TEXT("Maden yalnızca yatağa kurulur.   C   /   yataklar")));
 }
 // The ridge where two slopes meet and the boards that close a roof's ends are nobody's to place, pay for or take down: they are
 // set again whenever something was built or removed.
@@ -522,7 +522,7 @@ void UGenesisSession::Remove()
 	if (!Target()){EraseLink(Link);return;}
 	const auto U=*Target();
 	if (S->Units.ContainsByPredicate([&](const FGXUnit& B){return B.Parent==U.Id;}))
-	{Feedback(Tr(TEXT("İlk öncə dayanan hissələri sök"),TEXT("Remove supported pieces first"),TEXT("Önce üst parçaları sök")));return;}
+	{Feedback(Tr(TEXT("Əvvəlcə bunun üstündə duranları sök"),TEXT("First take down what stands on it"),TEXT("Önce bunun üstünde duranları sök")));return;}
 	auto Return=[&](const TArray<FWWStack>& V){for(auto I:V) C->Inventory->Add(I.Item,I.Count);};
 	auto Erase=[](FGXVisual& V){for(auto A:{V.Body,V.Part,V.Light}) if(A.IsValid())A->Destroy();};
 	for(int32 I=S->Links.Num()-1;I>=0;I--)

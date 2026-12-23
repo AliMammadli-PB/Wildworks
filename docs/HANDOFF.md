@@ -135,7 +135,7 @@ Tester üçün: `-gxskip -gxera=N` boş yaddaşda oyunu N-ci dövrdə başladır
   nüvə 200 kW küləksiz güc istəyir. Konveyerlərin arası 110 sm: I 120, II 240, III 480 əşya/dəq (`Speed`). Borunun axını hündürlük və uzunluqla azalır.
   Maşının üç nişanı var (`Mark`, `MarkCost`); köhnə `Upgrade` yaddaşdan `Mark`-a keçir. Sandıq 400.
 - **Çanta** `GenesisStory.cpp` → `PackRoom`: 200 + 50 × dövr + 25 × əlavə məqsəd. Artığı ilə qaçmaq olmur.
-- **Hekayə** `Tools/tales.json` → `Tools/tale_voice.py` (səslər və `GenesisTales.inl`) → `Tools/audio_import.py`. Hər dövrə bir mesaj, onuncusu sonluqdan sonra.
+- **Hekayə** (0.9.1-dən): `dialoq.json` → `Tools/talk_lines.py` (`GenesisTalk.inl`, `GenesisFilms.inl`, `GenesisTales.inl`); səslər `Tools/talk_voices.py` → `Tools/audio_import.py`.
 - **Zavod pəncərəsi** (P) və maşın səsləri, tüstü: `GenesisFactory.cpp`. Səslər `Tools/machine_audio.py`.
 - **Sonluqdan sonra** üç sifariş xətti (`Order`): hər sifariş maşınları 5 % sürətləndirir, 50 %-ə qədər.
 - **PC-də yoxlanıb (2026-12-22)**: bütün testlər hər iki bədənlə keçir; 48 səs idxal olunub. FPS (RTX 5080, tam keyfiyyət, redaktor yığması, tək oyun):

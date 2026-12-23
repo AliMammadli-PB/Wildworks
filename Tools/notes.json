@@ -64,27 +64,19 @@
   "tr": "Anahtarı çevirdim, para geldi. Senin payını nereye koyayım, Tofiq?"
  },
  {
-  "id": "last_call",
-  "where": "Receiver, after the last find",
-  "kind": "voice, Nigar, broken by noise",
-  "en": "...we are west of you... fog, and reefs on every side... the lamp on the rock... light it...",
-  "az": "...səndən qərbdəyik... duman, hər tərəf rifdir... qayadakı mayak... onu yandır...",
-  "tr": "...senin batındayız... sis, her taraf kayalık... kayadaki fener... onu yak..."
- },
- {
-  "id": "lighthouse",
-  "where": "Lamp Rock, 0.15.0",
-  "kind": "voice, Nigar",
-  "en": "Light on the west rock, we see you. It is Nigar. Rauf is with me, and he is still complaining. Shall we come in?",
-  "az": "Qərb qayasındakı işıq, səni görürük. Nigardır. Rauf yanımdadır, hələ də deyinir. Yaxınlaşaqmı?",
-  "tr": "Batı kayasındaki ışık, seni görüyoruz. Ben Nigar. Rauf yanımda, hâlâ söyleniyor. Yanaşalım mı?"
- },
- {
   "id": "camp_cold",
   "where": "The old camp, where no fire was ever built",
   "kind": "note, Nigar, tied up with a strip of orange cloth",
   "en": "I saw your parachute. Found Rauf at the lake house with a fever. I hate that I couldn't stay with him longer. N.",
   "az": "Sənin paraşütünü gördüm. Raufu göl evində tapdım, qızdırması var, yanında çox qala bilmədiyimə görə özümü söyürəm. N.",
   "tr": "Paraşütünü gördüm. Rauf'u göl evinde buldum, ateşi var. Yanında uzun kalamadım, kendime kızıyorum. N."
+ },
+ {
+  "id": "shift_log",
+  "where": "The observatory",
+  "kind": "log",
+  "az": "23:16. Xətt ayrıldı. Əmr sahildən icra edildi.",
+  "en": "23:16. Line disconnected. Command executed from shore.",
+  "tr": "23.16. Hat ayrıldı. Emir kıyıdan uygulandı."
  }
 ]

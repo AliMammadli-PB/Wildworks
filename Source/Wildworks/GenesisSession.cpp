@@ -286,7 +286,7 @@ void UGenesisSession::Begin(AWWCharacter* Owner)
 	}
 	if (TestWeather) Weather=2;
 	bPointer=!IsModal(); // the first Tick then sets the mouse mode: the viewport keeps the last map's "look only while a button is held"
-	for (FName Sound:{FName("Wind"),FName("Rain"),FName("Breath"),FName("Birds"),FName("Leaves"),FName("Night"),FName("Music"),FName("Music2"),FName("Music3"),FName("Fire"),FName("LoopMiner"),FName("LoopSmelter"),FName("LoopPress"),FName("LoopAssembler"),FName("LoopPump"),FName("LoopOilRig"),FName("LoopRefinery"),FName("LoopCoalGen"),FName("LoopFuelGen"),FName("LoopWindmill"),FName("LoopServer"),FName("LoopBelt"),FName("StationEN"),FName("StationAZ"),FName("StationTR"),FName("LoopDrone")})
+	for (FName Sound:{FName("Wind"),FName("Rain"),FName("Breath"),FName("Birds"),FName("Leaves"),FName("Night"),FName("Music"),FName("Music2"),FName("Music3"),FName("Fire"),FName("LoopMiner"),FName("LoopSmelter"),FName("LoopPress"),FName("LoopAssembler"),FName("LoopPump"),FName("LoopOilRig"),FName("LoopRefinery"),FName("LoopCoalGen"),FName("LoopFuelGen"),FName("LoopWindmill"),FName("LoopServer"),FName("LoopBelt"),FName("LoopDrone")})
 	{
 		FString Path=TEXT("/Game/Genesis/")+Sound.ToString()+TEXT(".")+Sound.ToString();
 		auto* Wave=LoadObject<USoundWave>(nullptr,*Path);

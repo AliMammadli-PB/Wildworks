@@ -10,12 +10,12 @@ from PIL import Image, ImageDraw, ImageFont
 from scipy import ndimage as nd
 ROOT = Path(__file__).resolve().parents[1]; UI = ROOT / 'Art/genesis/ui'; FONTS = ROOT / 'Art/genesis/fonts'
 notes = {n['id']: n for n in json.loads((ROOT / 'Tools/notes.json').read_text(encoding='utf-8'))}
-HAND = {'N': ('BadScript-Regular.ttf', (28, 36, 74), .93), 'R': ('Caveat.ttf', (58, 56, 58), .8), 'I': ('Licorice-Regular.ttf', (34, 30, 52), .95)}   # font, what it is written with, how dark
+HAND = {'N': ('BadScript-Regular.ttf', (28, 36, 74), .93), 'R': ('Caveat.ttf', (58, 56, 58), .8), 'I': ('Licorice-Regular.ttf', (34, 30, 52), .95), 'P': ('', (44, 46, 52), .9)}   # P: a machine typed it; font, what it is written with, how dark
 def noise(rng, h, w, r): c = nd.zoom(nd.gaussian_filter(rng.normal(size=(h // 8 + 2, w // 8 + 2)).astype(np.float32), r), 8, order=1)[:h, :w]; return (c - c.mean()) / c.std()
 
 def write(ink, text, who, at, wide, size, rng, lead=1.42, up=0., tilt=0.):
     """Puts the words down one by one, as a hand does: the line climbs a little, no two words sit quite alike. Returns where it ended."""
-    font = ImageFont.truetype(str(FONTS / HAND[who][0]), size)
+    font = ImageFont.truetype(str(FONTS / HAND[who][0]), size) if HAND[who][0] else ImageFont.load_default(size)
     if who == 'R': font.set_variation_by_axes([560])
     x, y = at; line = 0.
     for word in text.split():
@@ -104,7 +104,7 @@ def chart(rng):
     lead = np.asarray(sheet, np.float32) / 255; part = lead[CY - 165:CY + 165, CX - 165:CX + 165]; np.maximum(part, np.clip(rim * 1.5, 0, 1), out=part)
     return img, lead, np.ones((H, W), np.float32)
 
-LOOK = {'orange_canopy': 'wet', 'mast': 'wet', 'blue_canopy': 'wet', 'camp': 'rolled', 'lake_house': 'dry', 'davits': 'wet', 'chart': 'chart', 'filter_key': 'wet', 'camp_cold': 'rolled'}
+LOOK = {'orange_canopy': 'wet', 'mast': 'wet', 'blue_canopy': 'wet', 'camp': 'rolled', 'lake_house': 'dry', 'davits': 'wet', 'chart': 'chart', 'filter_key': 'wet', 'camp_cold': 'rolled', 'shift_log': 'dry'}
 if __name__ == '__main__':
     for n, (name, look) in enumerate(LOOK.items()):   # a new one goes to the end, or every leaf after it changes its stains
         if len(sys.argv) > 1 and name not in sys.argv[1:]: continue
@@ -115,6 +115,7 @@ if __name__ == '__main__':
             else:
                 img, alpha = page(rng, look); top = 260 if len(text) < 100 else 210
                 if name == 'filter_key': ink = np.zeros(alpha.shape, np.float32); write(ink, text, 'I', (170, 200), 1690, 158, rng, 1.2); pen(img, ink, 'I', rng); text = ''   # nobody signed it
+                if name == 'shift_log': ink = np.zeros(alpha.shape, np.float32); write(ink, text, 'P', (170, 300), 1690, 112, rng, 1.6); pen(img, ink, 'P', rng); text = ''   # the log of the shore, printed out here
                 for part in filter(None, text.split(' / ')):
                     who = 'R' if part.endswith('R.') else 'N'; ink = np.zeros(alpha.shape, np.float32); size = {'N': 118, 'R': 138}[who] - (26 if len(text) > 130 else 10 if len(text) > 100 else 0)
                     both = ' / ' in text; top = write(ink, part if both else part[:-2].strip(), who, (170, top), 1690, size, rng)

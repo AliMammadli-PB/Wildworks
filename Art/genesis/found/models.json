@@ -245,5 +245,9 @@
  "LizardRun": {"place": "the same animal while it runs", "bump": "none", "axe": false, "note": "NEW. one half of the step; the other half is the same model with its Y scale at -1. Change them 8 to 10 times a second while it moves", "triangles": 9384},
  "MineGate": {"place": "mine", "bump": "mesh", "axe": false, "note": "NEW. stands at x 0 of a MineStraight or MineStraight2, from wall to wall; the water stood on the side of +X, the struts are on the dry side (-X, to x -112); doorway y -56..56, 203 high, no sill", "triangles": 8786},
  "MineGateDoor": {"place": "mine", "bump": "mesh", "axe": false, "note": "NEW. the leaf alone, origin at the foot of its hinge: put it at x 9.5, y -54, z 0 of MineGate, turn 0 is closed. It opens to the side of the water: its free edge goes from +Y towards +X, 90 degrees and more are free (in Blender's axes, turn -90 about Z)", "triangles": 2248},
- "FilterKey": {"place": "in the hand, and on the floor of the last room", "bump": "none", "axe": false, "note": "NEW. 36 x 19 cm, lying flat; the socket points to +X, the T handle to -X", "triangles": 1120}
+ "FilterKey": {"place": "in the hand, and on the floor of the last room", "bump": "none", "axe": false, "note": "NEW. 36 x 19 cm, lying flat; the socket points to +X, the T handle to -X", "triangles": 1120},
+ "FirCarpet1": {"place": "FirVale, OldWood: edge to edge, 145 cm apart, size .85-1.1, any turn", "bump": "none", "axe": false, "note": "relief of its own: its rim lies under the ground, set it on the ground height, laid to the slope", "triangles": 47853},
+ "FirCarpet2": {"place": "FirVale, OldWood, as FirCarpet1", "bump": "none", "axe": false, "note": "more grass, twigs, cones", "triangles": 45300},
+ "FirCarpet3": {"place": "FirVale, OldWood, as FirCarpet1", "bump": "none", "axe": false, "note": "more moss and sorrel", "triangles": 44699},
+ "RootBank": {"place": "goes into /Game/Props/root_cluster_01 (Tools/roots_import.py)", "bump": "mesh", "axe": false, "note": "level; the old scan was a sheet 35 degrees up", "triangles": 26000}
 }

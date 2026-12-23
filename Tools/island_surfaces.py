@@ -78,6 +78,26 @@ def fetched(name):
     return colour, one('nor_dx'), one('AO', 'ao', grey=True) or Image.new('L', (N, N), 235), one('Rough', 'rough', grey=True), one('Displacement', 'disp', grey=True)
 
 
+def soft(a, s):   # blurred over s of the picture's width; its edges meet, so the blur goes round them
+    n = a.shape[0]; q = np.asarray(a, np.float32); q = q if q.ndim == 3 else q[..., None]; f = np.fft.fftfreq(n); g = np.exp(-2 * (np.pi * s * n) ** 2 * (f[:, None] ** 2 + f[None] ** 2))
+    return np.dstack([np.fft.ifft2(np.fft.fft2(q[..., i]) * g).real.astype(np.float32) for i in range(q.shape[2])]).reshape(a.shape)
+def even(a, how=.9, s=.08):   # what is darker or greener over a hand's breadth and more goes: laid side by side it was a chessboard from any height. The large changes are the island's own (island_ground.py)
+    b = soft(a, s); return a * (b.mean((0, 1)) / np.maximum(b, 1e-3)) ** how
+def mended(name, pics):   # the beach had a ridge across it and one down it, and somebody has walked over the snow: other parts of the same picture lie over them, in colour, normals and height alike
+    grey = np.asarray(pics[0].convert('L')).astype(np.float32); at = np.arange(N) / N
+    if name == 'coast_sand_03': bad = (np.abs(at - .195)[:, None] < .075) | (np.abs(at - .47)[None] < .075); over = .07
+    elif name == 'snow_02': bad = soft((np.abs(soft(grey, .004) - soft(grey, .12)) > 7).astype(np.float32), .012) > .04; over = .012
+    else: return pics
+    A = [np.asarray(p).astype(np.float32) for p in pics]; A[0] = even(A[0], s=.045); B = [a.copy() for a in A]; left = bad.copy(); r = np.random.default_rng(3); near = soft(bad.astype(np.float32), over / 2) > .01
+    for k in range(60):
+        if not left.any(): break
+        s = (N // 2, N // 2) if not k else tuple(int(v) for v in r.integers(N // 8, N * 7 // 8, 2)); good = ~np.roll(near, s, (0, 1)); now = left & good
+        if now.sum() < min(400, left.sum()): continue
+        w = np.clip(soft(now.astype(np.float32), over / 2) * 2, 0, 1) * good; w = np.where(now, 1, w * ~(bad & ~left & ~now))[..., None]
+        for b, a in zip(B, A): b += (np.roll(a, s, (0, 1)) - b) * w
+        left &= ~now
+    print(f'{name}: {bad.mean() * 100:.0f} % laid over, {left.mean() * 100:.1f} % left', flush=True)
+    return [Image.fromarray(np.clip(b + .5, 0, 255).astype(np.uint8)) for b in B]
 def stretch(a): a = a.astype(np.float32); lo, hi = np.percentile(a, (.5, 99.5)); return np.clip((a - lo) / max(hi - lo, 1) * 255, 0, 255)
 def ready(k, name, want):
     out = ROOT / 'ready'; out.mkdir(parents=True, exist_ok=True); files = [out / f'{k:02d}_{name}_{p}.png' for p in ('c', 'n', 'arh')]
@@ -86,7 +106,9 @@ def ready(k, name, want):
     if all(mine): c, n, arh = (picture(f.read_bytes()) for f in mine)
     else:
         c, n, ao, rough, high = fetched(name); arh = Image.merge('RGB', (ao, rough, Image.fromarray(stretch(np.asarray(high if high else c.convert('L'))).astype(np.uint8))))
-    a = line(np.asarray(c)); is_ = a.reshape(-1, 3).mean(0)
+    c, n, arh = mended(name, (c, n, arh)); a = line(np.asarray(c))
+    if name != 'sand_grains': a = even(a, s=.045 if name == 'coast_sand_03' else .08).astype(np.float32)
+    is_ = a.reshape(-1, 3).mean(0)
     if want:
         gain = np.clip(np.array(want) / np.maximum(is_, .004), .2, 3.); b = a * gain; over = np.percentile(b, 99.5)
         if over > .9: b = np.where(b > .7, .7 + (b - .7) * .3, b)   # the lightest grains are held back, not cut off

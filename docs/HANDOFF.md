@@ -4,12 +4,16 @@ Bu faylı yeni Claude sessiyasına ver: "docs/HANDOFF.md oxu və davam et".
 İstifadəçi Azərbaycan/Türk dilində yazır; Azərbaycanca cavab ver.
 
 ## 0.9.2: növbəti (`feature/0.9.2`, hələ yığılmayıb və mühərrikdə heç nə yoxlanmayıb)
-Yığmazdan əvvəl PC-də ardıcıllıqla: `git lfs pull`, sonra `make_world.ps1 -Only people_import,found_import,found_skins,works_import,tool_sockets,stone`. `works_import` MÜTLƏQDİR: birinci maşın dəsti (`/Game/Genesis/Works`, `/Game/Genesis/Belts`) bu budaqdan silinib.
+Yığmazdan əvvəl PC-də ardıcıllıqla: `git lfs pull`, `Art/island/ready` qovluğunu sil, `python Tools/island_surfaces.py`, sonra `make_world.ps1 -Only people_import,found_import,found_skins,works_import,tool_sockets,island_ground,stone`. `works_import` MÜTLƏQDİR: birinci maşın dəsti (`/Game/Genesis/Works`, `/Game/Genesis/Belts`) bu budaqdan silinib.
 - **Daş balta** əldədir (`GX_StoneAxe`, müqayisə `-gxoldaxe`). Yoxlama: `-gxhands` + `Tools/check_hands.py`, əl sapı köhnə baltadakı kimi tutmalıdır (350 dərəcə).
 - **Maşınların və konveyerlərin ikinci dəsti** (`assets/machines-2`): işıqlar bir materialdadır (`GX_Glow`, gücü `Art/blender/glow.py` `STRENGTH`). Yoxla: ekrandakı rəqəmlər düz və güzgüsüz görünsün, işıq bloom ilə çox güclü olmasın, dönən hissələr, tüstü və elektrik xətləri yerində olsun.
 - **Binaların ikinci dəsti** (`assets/buildings-2`): `GX_LakeHouse` 451 min üçbucaqdır, Nanite olmalıdır (`DENSE` siyahısındadır). Vaqonun və göl evinin içinə 78x20 bədənlə girmək olur, modeldə ölçülüb.
 - **Əşyalar** (`assets/items-1`, sonra `items-2`: 13 əşya yenidən düzəldilib). `GX_Quartz`-ın kristalları şəffafdır (`GX_QuartzGlass`): bir-birinin arxasında düz görünməsini və konveyerdə çox olanda qiymətini yoxla, pisdirsə əşyalar işinə yaz, qeyri-şəffaf edəcək. Fənər (`GX_Lantern`), qayıqda Nigar və Rauf (`Tools/people_import.py`, `FriendsIn`/`FriendsAt` GenesisSea.cpp).
 - **Giriş filminin sözləri** `Tools/opening_cut.json`-dan (film 0.9.3-dədir; onsuz heç nə dəyişmir).
+- **Sınayanın 0.9.1-də tapdıqları** (hamısı koddadır, oyunda yoxlanmalıdır): balta yerdə/gövdədə duran quru budağın içindən keçir, ilk zərbə budağı yerə salır (`Strike`, `HangTick(Shaken)`), divara dəyən zərbə "boşa" sayılmır;
+  adanın öz damı da damdır (`Overhead`: göl evi, buz vaqonu, gəminin göyərtəsi; qar yağmır, soyuq dörddə bir); gündüz dam altında göz daha geniş açılır və bir az göy işığı girir (`-gxeye=1.6`, `-gxleak=.05` ilə tənzimlənir, şaxtaya aid deyil);
+  kökün ətəyi gövdənin yuxarıdakı eninə uyğunlaşır (`AWWResourceNode::Root`); oyun filmdəki kimi günəşli açılır; sahildəki kvadratlar `coast_sand_03` şəklinin öz tikişi idi, bütün torpaq şəkilləri hamarlandı, qardan ayaq izləri götürüldü (`island_surfaces.py`, `even`, `mended`);
+  içində gəzilən Nanite modellərinin toqquşması santimetr dəqiqliyindədir (`found_import.py`). `-gxera=9`: GENESIS indicə cavab verib, sonu oynamaq üçün (`-wwat=-155600,133900` ilə mayakın yanında).
 - Qalan: qalın meşə 4K-da yüngülləşsin (baq 4), sahil (qrafika planı, 6), `stone.py` hələ heç vaxt işləməyib.
 
 ## 0.9.1: Əli öz-özünə danışır (`feature/0.9.1`, hələ yığılmayıb)

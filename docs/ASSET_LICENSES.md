@@ -138,6 +138,56 @@ touches or was asked to touch. This file states facts found; it is not legal adv
   - stream_fast: "Ambiance_Stream_Moderate_Skogafoss_Close_Loop_Stereo_02", Nox Sound, Essentials Series pack
   - stream_fast: "Ambiance_Waterfall_Calm_Loop_Stereo", Nox Sound, Essentials Series pack
 
+## Film studio sound effects (USC / Sunset Editorial), 2026-12-23
+- Sounds in `Art/audio/real` cut by `Tools/archive_audio.py` from the "Red Library", "Gold Tape" and "SSE Library" collections on archive.org: old film studio effects from the USC Cinema
+  and Sunset Editorial collections. Licence: CC0 1.0, as set on every one of these archive.org items (read on 2026-12-23). No single recordist is named there. No credit is required.
+- They replace the hurt_* and stag_snort_* of the same names. stream_calm and stream_fast are not touched.
+  - chop_hit: "R15-11-Axe Thuds", https://archive.org/details/Red_Library_Tools
+  - chop_hit: "WOODImpt_Two people chopping a tree with axes_CS_USC", https://archive.org/details/SSE_Library_WOOD
+  - chop_crack: "R27-16-Wood Splinters and Creaks", https://archive.org/details/Red_Library_Creaks
+  - chop_crack: "R22-32-Chop and Smash Wood Objects", https://archive.org/details/Red_Library_Foley_Props_2
+  - chop_branch: "R27-14-Break Sticks and Twigs", https://archive.org/details/Red_Library_Foley_Props_5
+  - chop_rush: "R22-33-Tree Falls and Hits Ground", https://archive.org/details/Red_Library_Nature_Rain
+  - chop_rush, chop_thud: "R22-44-Tree Falls and Hits Ground", https://archive.org/details/Red_Library_Nature_Rain
+  - chop_thud: "G26-24-Tree Crashes", https://archive.org/details/GOLD_TAPE_26_Crashes
+  - tree_creak: "R22-45-Big Wood Creaks", https://archive.org/details/Red_Library_Foley_Props_3
+  - splash_big: "R23-45-Jumping Into Water", https://archive.org/details/Red_Library_Water_2
+  - splash_big: "R23-06-Man Splashing", https://archive.org/details/Red_Library_Water_1
+  - hurt: "R19-16-Male Grunts", https://archive.org/details/Red_Library_Voices_Men_2
+  - pain: "R15-29-Man Grunting in Pain", https://archive.org/details/Red_Library_Fights
+  - effort: "R27-23-Man Grunts and Strains", https://archive.org/details/Red_Library_Voices_Men_2
+  - stag_snort: "R13-04-Horse Snort", https://archive.org/details/Red_Library_Animals_Horses_1
+  - stag_snort: "G38-16-Four Horse Snorts", https://archive.org/details/GOLD_TAPE_38_Horses
+  - boar: "R01-56-Pig Snorts and Squeals", https://archive.org/details/Red_Library_Animals_Farm
+  - bear_roar: "R19-13-Bear Roaring", https://archive.org/details/Red_Library_Animals_Misc
+  - gull: "R01-71-Close up Seagull", https://archive.org/details/Red_Library_Animals_Birds
+  - wolf_howl: "ANMLWdog_Wolf howls with reverb_CS_USC", https://archive.org/details/SSE_Library_ANIMALS
+  - snow_step: "R10-35-Footsteps in Deep Snow", https://archive.org/details/Red_Library_Footsteps_2
+  - snow_fall: "SNOWImpt_Body falls in hard snow_CS_USC", https://archive.org/details/SSE_Library_SNOW
+  - wind_winter: "R27-28-Big Cold Winter Wind", https://archive.org/details/Red_Library_Nature_Wind
+  - wind_arctic: "WIND_Cold Arctic wind_CS_USC", https://archive.org/details/SSE_Library_WIND
+  - sea_surf: "WATRSurf_Surf; medium distance; loopable_CS_USC", https://archive.org/details/SSE_Library_WATER
+  - sea_rocks: "G53-10-Surf on Rocks", https://archive.org/details/GOLD_TAPE_53_54_Water
+  - ship_creak: "R28-03-Large Wood Ship Creaking", https://archive.org/details/Red_Library_Creaks
+  - ship_horn: "G37-08-Ship Horn", https://archive.org/details/GOLD_TAPE_37_Horns
+  - ship_horn: "HORNAir_Fog horn with echo_CS_USC", https://archive.org/details/SSE_Library_HORNS
+  - ship_engine: "G22-24-Steam Boat or Barge", https://archive.org/details/GOLD_TAPE_22_Boats
+  - LoopMiner: "TOOLPneu_Pneumatic jack hammer; not much detail_CS_USC", https://archive.org/details/SSE_Library_TOOLS
+  - LoopPress: "MACHInd_Metallic pounding in factory_CS_USC", https://archive.org/details/SSE_Library_MACHINES
+  - LoopAssembler: "G40-08-Large Clattering Machines", https://archive.org/details/GOLD_TAPE_40_Motors
+  - LoopBelt: "R29-19-Conveyor Belt with Workers or Large Machine", https://archive.org/details/Red_Library_Machines_2
+  - LoopPump: "G39-12-Noisy Water Pump", https://archive.org/details/GOLD_TAPE_39_Miscellaneous
+  - LoopRefinery: "G39-25-Oil Boil", https://archive.org/details/GOLD_TAPE_39_Miscellaneous
+  - LoopSmelter: "R22-40-Factory Ambience - Large Furnace", https://archive.org/details/Red_Library_Ambience_3
+  - LoopCoalGen: "R09-60-Furnace Flame", https://archive.org/details/Red_Library_Fire
+  - LoopCoalGen: "TRNSteam_Old steam engine train idling and pumping_CS_USC", https://archive.org/details/SSE_Library_TRAINS
+  - LoopRefinery: "MACHInd_Generator building_CS_USC", https://archive.org/details/SSE_Library_MACHINES
+  - LoopFuelGen: "G40-14-Diesel Engine", https://archive.org/details/GOLD_TAPE_40_Motors
+  - LoopOilRig: "AMBInd-OIL FIELD_Oil field background_CS_USC", https://archive.org/details/SSE_Library_AMBIENCE
+  - LoopWindmill: "MACHAntq-WINDMILL_Windmill turning and creaking_CS_USC", https://archive.org/details/SSE_Library_MACHINES
+  - LoopDrone: "R29-06-Mechanical Machine Constant High-Speed Running", https://archive.org/details/Red_Library_Machines_2
+  - LoopServer: "MACHHvac_Loud exhaust fan in large interior space_CS_USC", https://archive.org/details/SSE_Library_MACHINES
+
 ## 0.6.0
 - Tank, booster pump, fusion reactor, molecular assembler, forest capsule and their icons: our own, `Art/blender/factory.py`.
 - `Art/genesis/tale/Tale*14-18.flac`: our own text, the same free voices as the messages before them.

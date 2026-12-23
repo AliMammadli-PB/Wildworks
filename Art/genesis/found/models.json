@@ -207,5 +207,11 @@
  "MineCartAxle": {"place": "mine", "bump": "none", "axe": false, "note": "one axle with two wheels, its middle is the origin: at x -38 and +38 of MineCart, 32.5 cm up; turns about Y", "triangles": 1188},
  "MineCartLoad": {"place": "mine", "bump": "none", "axe": false, "note": "broken rock in the tub, same origin as MineCart", "triangles": 5196},
  "MineLift": {"place": "mine", "bump": "mesh", "axe": false, "note": "the cage; its floor 10 cm up, open to -X and +X, runs between the guides of the shaft", "triangles": 6412},
- "MinePump": {"place": "mine", "bump": "mesh", "axe": false, "note": "motor to -X, water from below at x 108; the pipe goes up at x -108", "triangles": 17196}
+ "MinePump": {"place": "mine", "bump": "mesh", "axe": false, "note": "motor to -X, water from below at x 108; the pipe goes up at x -108", "triangles": 17196},
+ "Truck": {"place": "road, cable way, coast", "bump": "mesh", "axe": false, "note": "without its wheels; the origin is on the road between the axles; TruckWheel goes to x 135 and -135, y 74 and -74, z 37. Bed 75 cm high. The driver sits at y 34; steering wheel, doors and glass are part of the body", "triangles": 76530},
+ "TruckWheel": {"place": "road, cable way, coast", "bump": "none", "axe": false, "note": "its middle is the origin, it turns about Y; its outer side is +Y: turn it by 180 degrees on the right side", "triangles": 25496},
+ "TruckStop": {"place": "road, cable way, coast", "bump": "mesh", "axe": false, "note": "floor at 75 cm, as the bed of the truck; the truck comes with its back to +X, 22 cm off for the tyres; way up from -Y", "triangles": 92856},
+ "CableTower": {"place": "road, cable way, coast", "bump": "mesh", "axe": false, "note": "9.3 m; the ropes run along X at z 930, y 170 and -170; foot 90 cm in the ground", "triangles": 14628},
+ "CableCabin": {"place": "road, cable way, coast", "bump": "mesh", "axe": false, "note": "the rope is the origin, it rides along X, its arm is on +Y: on a tower it goes to y 170 as it is and to y -170 turned by 180 degrees; floor 340 cm under the rope; leave 4 m under the rope free", "triangles": 39760},
+ "MotorBoat": {"place": "road, cable way, coast", "bump": "mesh", "axe": false, "note": "water at zero, bow to +X; floor over the water; the driver sits at y 36, x 14", "triangles": 55208}
 }

@@ -594,7 +594,7 @@ void UGenesisSession::MateTick(float Dt)
 	if (!Co.Two()||Co.TheyAt<=0||!Rig||!Shade)
 	{
 		if (Mate.IsValid()) Mate->Destroy();
-		Mate.Reset();MateRig.Reset();MateBody=nullptr;MateTool=nullptr;MateLamp=nullptr;
+		bFellThere=false;Mate.Reset();MateRig.Reset();MateBody=nullptr;MateTool=nullptr;MateLamp=nullptr;
 		return;
 	}
 	const auto& They=Co.They;
@@ -632,7 +632,16 @@ void UGenesisSession::MateTick(float Dt)
 	M.Pitch=FMath::FInterpTo(M.Pitch,FMath::Clamp(They.Pitch,-60.f,55.f),Dt,12);
 	auto Is=[&](uint8 Bit){return (They.Bits&Bit)!=0;};
 	auto Ease=[&](float& Now,bool On,float Rate){Now=FMath::FInterpTo(Now,On?1.f:0.f,Dt,Rate);return Now;};
-	Ease(M.Lie,Is(FGXStand::Lies),4);
+	Ease(M.Lie,Is(FGXStand::Lies)||Is(FGXStand::Hurt),4);
+	if (const bool bNow=Is(FGXStand::Hurt);bNow!=bFellThere)
+	{
+		bFellThere=bNow;
+		if (bNow&&Alive())
+		{
+			Feedback(FString::Printf(TEXT("%s %s"),*Co.Friend,*Tr(TEXT("yerə yıxıldı. Yanına çat və E düyməsini basılı saxla"),TEXT("is down. Get there and hold E"),TEXT("yere yığıldı. Yanına git ve E tuşunu basılı tut"))));ToastTime=8;
+			C->Sound(C->UiSelect,1.f);
+		}
+	}
 	Mate->SetActorLocationAndRotation(M.At+FVector(0,0,14*M.Lie),FRotator(88*M.Lie,M.Yaw,0));
 	if (MateLamp->IsVisible()!=Is(FGXStand::Lamp)) MateLamp->SetVisibility(Is(FGXStand::Lamp));
 	if (FVector::DistSquared(M.At,C->GetActorLocation())>25000.*25000) return; // a dot on a hillside: it stands as it stood

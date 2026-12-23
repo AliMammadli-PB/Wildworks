@@ -25,7 +25,7 @@
 TArray<TObjectPtr<USoundBase>> WWLoadSounds(const TCHAR* Prefix, int32 Count);
 
 #define GXT(A,E,T) Tr(TEXT(A),TEXT(E),TEXT(T))
-bool UGenesisSession::IsModal() const {return bLedger||Dead>0||Title>0||C->bMenu||C->bPack||(C->bBuild&&Building.IsNone());}
+bool UGenesisSession::IsModal() const {return bLedger||Dead>0||Faint>0||Title>0||C->bMenu||C->bPack||(C->bBuild&&Building.IsNone());}
 void UGenesisSession::CycleTool()
 {
 	const bool Axe=C->Inventory->CountOf("Axe")>0,Pick=C->Inventory->CountOf("Pick")>0;
@@ -397,7 +397,9 @@ void UGenesisSession::Command(int32 Key)
 	if (Title && !C->bMenu && Key!=20) { TitleKey(Key); return; }
 	if (Intro>0) { if(Key==15||Key==9||Key==20)Intro=.001f;return; }
 	if(Sleep>0||Waking>0)return;
+	if(Faint>0){if(Key==9){bLost=true;Faint=0;Die(FaintBy);}return;}
 	if(Dead>0&&Key!=20){DeadKey(Key);return;}
+	if(Key==1&&ByFallen())return; // the hands go to the friend first
 	if(PhotoKey(Key))return;
 	if(NoteKey(Key))return;
 	if(MapKey(Key))return;
@@ -451,7 +453,7 @@ void UGenesisSession::Command(int32 Key)
 				if(Menu)PC->SetInputMode(FInputModeGameAndUI().SetHideCursorDuringCapture(false));
 				else PC->SetInputMode(FInputModeGameOnly().SetConsumeCaptureMouseDown(false)); // the click that brings the window back is a blow too
 			}
-			UGameplayStatics::SetGamePaused(C,Menu&&!FGXCoop::Get().Two()); // with a friend in it the world goes on
+			UGameplayStatics::SetGamePaused(C,FGXCoop::Get().Two()?FGXCoop::Get().bBreak:Menu); // with a friend in it the world goes on
 		}
 		return;
 	}
@@ -789,6 +791,12 @@ void UGenesisSession::Tick(float Dt)
 		}
 	}
 	bool HoldMine=PC->IsInputKeyDown(WWKey("Take")), HoldUse=PC->IsInputKeyDown(WWKey("Strike"));
+	if(ByFallen())
+	{
+		Lifting=HoldMine?Lifting+Dt:0;HoldMine=false;
+		if(Lifting>=4){Lifting=0;FGXCoop::Get().Raise();}
+	}
+	else Lifting=0;
 #if !UE_BUILD_SHIPPING
 	// dev: -gxplaytest plays the three hold-and-chain features through the same lines the keys go through, and writes what
 	// happened to the log: E held over loose things, the left button held at a tree, then a run of slides and jumps.
@@ -944,7 +952,7 @@ void UGenesisSession::Tick(float Dt)
 	Hum(Dt);
 	Anim(Dt); MateTick(Dt); CoopPlay(Dt); WeatherTick(Dt);
 	PhotoTick();
-	if(!C->bMenu)DeadTick(Dt); // after the pose: it moves the eye
+	if(!C->bMenu||FGXCoop::Get().Two())DeadTick(Dt); // after the pose: it moves the eye
 	Strike(); // after the pose: the edge is where it was just drawn
 	// The button held swings again as each blow ends; a click during a blow is kept for a quarter second. Neither
 	// survives a menu, the pack, building or a change of tool.

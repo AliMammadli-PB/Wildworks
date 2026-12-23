@@ -1,6 +1,7 @@
 // Two in one world: what the two sides say to each other, and how it is put into the game (GenesisCoop.h tells how it works).
 #include "GenesisSession.h"
 #include "GenesisCoop.h"
+#include "WWAnimal.h"
 #include "WWCharacter.h"
 #include "WWHUD.h"
 #include "WWInventoryComponent.h"
@@ -12,6 +13,7 @@
 #include "WWText.h"
 #include "WWVersion.h"
 #include "Camera/CameraComponent.h"
+#include "Components/AudioComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -456,7 +458,7 @@ FGXStand UGenesisSession::Standing() const
 	T.Held=S->Held;
 	if (Action>0&&ActionLength>0) {T.Doing=Pending;T.Long=ActionLength;T.Done=ActionLength-Action;}
 	const bool Falls=C->GetCharacterMovement()->IsFalling()&&!C->bSwim;
-	T.Bits=uint8((C->bDuck?FGXStand::Duck:0)|(C->bSwim?FGXStand::Swim:0)|(Falls?FGXStand::Air:0)|(bLantern?FGXStand::Lamp:0)|(Dead>0||Sleep>0?FGXStand::Lies:0)|(IsModal()?FGXStand::Busy:0));
+	T.Bits=uint8((C->bDuck?FGXStand::Duck:0)|(C->bSwim?FGXStand::Swim:0)|(Falls?FGXStand::Air:0)|(bLantern?FGXStand::Lamp:0)|(Dead>0||Sleep>0?FGXStand::Lies:0)|(Faint>0?FGXStand::Hurt:0)|(IsModal()?FGXStand::Busy:0));
 	return T;
 }
 
@@ -778,6 +780,31 @@ void FGXCoop::Hear(TArray<uint8>& Message)
 		G->C->Sound(G->C->UiSelect,.7f);
 		return;
 	}
+	case EWord::Beasts:
+	{
+		int32 N=0;Ar<<N;
+		if (!bIn||Ar.IsError()||N<0||N>64) return;
+		TSet<int32> Told1;
+		for (int32 I=0;I<N&&!Ar.IsError();I++) {int32 Tag=0;Ar<<Tag;Told1.Add(Tag);AWWAnimal::Hear(*G,Ar,Tag);}
+		for (const auto& B:G->Beasts) if (B.IsValid()&&B->bEcho&&!B->bDead&&!Told1.Contains(B->Tag)) B->Destroy(); // out of sight, or gone
+		return;
+	}
+	case EWord::Lead:
+	{
+		int32 Tag=0;bool bYours=false;Ar<<Tag<<bYours;
+		if (bIn&&!Ar.IsError()) for (const auto& B:G->Beasts) if (B.IsValid()&&B->Tag==Tag) B->Lead(bYours);
+		return;
+	}
+	case EWord::Raise:
+		if (bIn) G->Raised();
+		return;
+	case EWord::Break:
+	{
+		bool bOn=false;Ar<<bOn;
+		if (!bIn||Ar.IsError()) return;
+		BreakBy=Friend;Stop(bOn);
+		return;
+	}
 	case EWord::Bye:
 		if (Guest()) Leave(WWT(TEXT("The world was closed. Everything is kept on your friend's PC")));
 		else Hang();
@@ -803,6 +830,50 @@ void FGXCoop::Talk()
 		if (Set->TalkMode==0||Ear.Speaks()) Tell(EWord::Voice,[&](FArchive& Ar){Ar<<Piece;});
 	});
 }
+void FGXCoop::Claim(AWWAnimal& A)
+{
+	A.Lead(true);
+	int32 Tag=A.Tag;bool bYours=false;
+	Tell(EWord::Lead,[&](FArchive& Ar){Ar<<Tag<<bYours;});
+}
+void FGXCoop::Herd(UGenesisSession& G,float Dt)
+{
+	const FVector Us=G.C->GetActorLocation();
+	const double Reach=16000; // farther from the friend than this, a beast is none of theirs
+	if ((GiveIn-=Dt)<=0) // whoever is clearly nearer leads it, so that it shies from them and comes for them without waiting for the line
+	{
+		GiveIn=1;
+		for (const auto& B:G.Beasts)
+			if (B.IsValid()&&B->Tag&&!B->bEcho&&!B->bTame&&B->Calm()&&FPlatformTime::Seconds()-B->Since>4&&FVector::Dist2D(B->GetActorLocation(),They.At)*1.6+300<FVector::Dist2D(B->GetActorLocation(),Us))
+			{
+				B->Lead(false);
+				int32 Tag=B->Tag;bool bYours=true;
+				Tell(EWord::Lead,[&](FArchive& Ar){Ar<<Tag<<bYours;});
+			}
+	}
+	if ((HerdIn-=Dt)>0) return;
+	HerdIn=.1f;
+	TArray<AWWAnimal*> Ours;
+	for (const auto& B:G.Beasts) if (B.IsValid()&&!B->bEcho&&!B->bTame&&B->Fresh()&&Ours.Num()<64&&FVector::Dist2D(B->GetActorLocation(),They.At)<Reach) Ours.Add(B.Get());
+	Tell(EWord::Beasts,[&](FArchive& Ar)
+	{
+		int32 N=Ours.Num();Ar<<N;
+		for (auto* A:Ours) {if (!A->Tag) A->Tag=++Tags*2+(Guest()?1:0);Ar<<A->Tag;A->Talk(Ar);}
+	});
+}
+void FGXCoop::Raise() {Tell(EWord::Raise,[](FArchive&){});}
+void FGXCoop::Stop(bool bOn)
+{
+	bBreak=bOn;
+	if (auto* G=Here.Get()) UGameplayStatics::SetGamePaused(G->C,bOn||(G->C->bMenu&&!Two()));
+}
+void FGXCoop::Break(bool bOn)
+{
+	if (!Two()) return;
+	BreakBy=UWWUserSettings::Get()->Nick();
+	Stop(bOn);
+	Tell(EWord::Break,[&](FArchive& Ar){Ar<<bOn;});
+}
 void FGXCoop::Write()
 {
 	if (auto* G=Here.Get();G&&Two()) G->C->OpenBox(WWF(TEXT("A line to {0}, then Enter"),Friend),FString(),[](const FString& Text)
@@ -810,6 +881,14 @@ void FGXCoop::Write()
 		FString Line=Text.TrimStartAndEnd().Left(160);
 		if (Get().Two()&&!Line.IsEmpty()) Get().Tell(EWord::Line,[&](FArchive& Ar){Ar<<Line;});
 	});
+}
+void FGXCoop::Go(EStage To)
+{
+	if (Stage==EStage::In&&To!=EStage::In&&Here.IsValid()) // the friend is gone, and what their PC led goes with them
+		for (const auto& B:Here->Beasts) if (B.IsValid()) {B->Tag=0;if (B->bEcho) {B->bEcho=false;B->Destroy();}}
+	const bool bWent=Stage==EStage::In&&To!=EStage::In&&bBreak;
+	Stage=To;Since=FPlatformTime::Seconds();
+	if (bWent) Stop(false);
 }
 void FGXCoop::Hang()
 {
@@ -895,6 +974,7 @@ bool FGXCoop::Tick(float Dt)
 		FGXStand Now=G->Standing();
 		Tell(EWord::Stand,[&](FArchive& Ar){Now.Talk(Ar);});
 	}
+	if (TheyAt>0) Herd(*G,Dt);
 	if (Open()&&(TruthIn-=Dt)<=0)
 	{
 		TruthIn=.2f;
@@ -921,6 +1001,12 @@ void UGenesisSession::DrawCoop(AWWHUD& H,float W,float K)
 		H.Text(Line2,W/2-272,210,Muted,.95f);
 	}
 	if (!Co.Two()) return;
+	if (Co.bBreak)
+	{
+		H.DrawRect(Ink,(W/2-380)*K,120*K,760*K,96*K);
+		H.Middle(GX("FASİLƏ","A BREAK","MOLA")+TEXT("   ")+Co.BreakBy,W/2,134,Copper,1.3f);
+		H.Middle(GX("Davam etmək üçün: ESC, sonra Fasilə","To go on: ESC, then Take a break","Devam etmek için: ESC, sonra Mola"),W/2,178,Muted,.95f);
+	}
 	const auto& Ear=FWWTalk::Get();
 	const FString Key1=WWKeyName(WWKey("Talk"));
 	if (Ear.Heard()) {H.DrawRect(Copper,34*K,500*K,4*K,26*K);H.Text(Co.Friend,48,502,Text,1.f);}
@@ -932,7 +1018,15 @@ void UGenesisSession::DrawCoop(AWWHUD& H,float W,float K)
 	const FVector Head=Mate->GetActorLocation()+FVector(0,0,205);
 	const double Far=FVector::Dist(Head,C->Camera->GetComponentLocation());
 	FVector2D P;
-	if (!PC||Far>4000||!PC->ProjectWorldLocationToScreen(Head,P)) return;
+	const bool bHurts=(Co.They.Bits&FGXStand::Hurt)!=0;
+	if (ByFallen())
+	{
+		H.Middle(FString::Printf(TEXT("%s   %s"),*WWKeyName(WWKey("Take")),*GX("Basılı tut: ayağa qaldır","Hold: help them up","Basılı tut: ayağa kaldır")),W/2,700,Text,1.2f);
+		H.DrawRect(Line,(W/2-150)*K,744*K,300*K,6*K);
+		H.DrawRect(Copper,(W/2-150)*K,744*K,300*K*FMath::Clamp(Lifting/4,0.f,1.f),6*K);
+	}
+	if (!PC||(Far>4000&&!bHurts)||!PC->ProjectWorldLocationToScreen(Head,P)) return;
+	if (bHurts) {H.Middle(FString::Printf(TEXT("%s   %d m"),*Co.Friend,int32(Far/100)),float(P.X/K),float(P.Y/K)-26,Red,1.05f);return;}
 	FLinearColor Tint=Text;Tint.A*=float(FMath::Clamp((4000-Far)/800,0.,1.));
 	H.Text(Co.Friend,float(P.X/K)-Co.Friend.Len()*5.2f,float(P.Y/K)-26,Tint,.95f);
 }

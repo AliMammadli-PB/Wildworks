@@ -342,6 +342,7 @@ const TArray<FWWSettingRow>& WWSettingRows()
 	Add(TEXT("Your address (IP)"), [] { return FPlatformTime::Seconds() - Copied < 2 ? WWT(TEXT("copied")) : FGXCoop::Get().Address(); },
 		[](int32) { FPlatformApplicationMisc::ClipboardCopy(*FGXCoop::Get().Address()); Copied = FPlatformTime::Seconds(); });
 	Add(TEXT("Friend"), [] { return FGXCoop::Get().Says(); }, [](int32 D) { FGXCoop::Get().Answer(D > 0); }); // somebody at the door: right lets in, left refuses
+	Add(TEXT("Take a break"), [] { return OnOff(FGXCoop::Get().bBreak); }, [](int32) { FGXCoop::Get().Break(!FGXCoop::Get().bBreak); }); // the world stands still for both
 	Add(TEXT("Join a friend by address or code"), [] { return WWT(TEXT("press right arrow")); }, [](int32 D) { if (D > 0) WWAskCall(); });
 	Add(TEXT("Your name"), [S] { return S()->Nick(); }, [S, Saved](int32)
 	{

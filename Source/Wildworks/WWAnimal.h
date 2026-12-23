@@ -26,6 +26,16 @@ public:
 	bool bWild = false;
 	TWeakObjectPtr<AWWAnimal> Mother; // a fawn stays by her, and runs when she runs. Set before the spawn finishes
 	bool bTame = false; // dev: it stays where it is, to be looked at
+	bool bYoung = false; // a fawn whose mother is not known here. Set before the spawn finishes
+	// Two in one world (GenesisCoop.cpp): each beast is led by the PC of whoever is nearer to it, and only shown on the other.
+	int32 Tag = 0;      // by which both know it
+	bool bEcho = false; // it is the friend's PC that leads this one
+	double Since = 0;   // when it became ours
+	void Talk(FArchive& Ar);    // how it stands: written by the one who leads it
+	static AWWAnimal* Hear(class UGenesisSession& G, FArchive& Ar, int32 Tag); // and shown by the other
+	void Lead(bool bOurs);
+	bool Calm() const {return Rage <= 0.f && !bDead && Act <= 0.f;}
+	bool Fresh() const {return !bDead || Lying < 18.f;} // a carcass is told of until it is about to go
 	bool bDead = false;
 	/** Seconds a stag still means to gore the player: when it has been struck, or by itself when a bold one is crowded. */
 	float Rage = 0.f;
@@ -81,4 +91,9 @@ private:
 	int32 Drank = -1;                    // the day it last went
 	float Shy = 0.f;    // seconds before it dares again
 	float Lying = 0.f;  // seconds since it died
+	FVector EchoAt = FVector::ZeroVector, EchoGo = FVector::ZeroVector;
+	FRotator EchoLook = FRotator::ZeroRotator;
+	double EchoTime = 0;
+	uint8 Doing = 0;    // 1 it strikes, 2 it has been hurt: a number that grows with each, so that none is shown twice
+	uint8 Shown = 0;
 };

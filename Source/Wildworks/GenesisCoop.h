@@ -95,7 +95,7 @@ FArchive& operator<<(FArchive& Ar,FGXPerson& P);
 /** How the other one stands, twenty times a second. */
 struct FGXStand
 {
-	enum EBit : uint8 {Duck=1,Swim=2,Air=4,Lamp=8,Lies=16,Busy=32};
+	enum EBit : uint8 {Duck=1,Swim=2,Air=4,Lamp=8,Lies=16,Busy=32,Hurt=64}; // Lies: dead or asleep; Hurt: down, and to be helped up
 	FVector At=FVector::ZeroVector,Go=FVector::ZeroVector; // the feet, and how fast they go
 	float Yaw=0,Pitch=0;
 	uint8 Bits=0;
@@ -142,6 +142,11 @@ public:
 	/** And after it: what the machines did is no news, the friend's do the same. */
 	void Settle();
 	void Blow(FVector Tree,FVector At,FVector From);
+	void Claim(class AWWAnimal& A); // the friend's PC led it, now this one does
+	void Raise(); // helps the friend up
+	void Break(bool bOn); // the world stands still for both, or goes on
+	bool bBreak=false;
+	FString BreakBy;
 	void Write(); // a line of text to the friend, for those without a microphone
 	void Me(); // the guest's person, for the host's save
 	int32 Mine=0; // the last news told
@@ -149,11 +154,13 @@ public:
 	TMap<int32,TArray<FWWStack>> Buried; // by the host: what has been taken down or up here, and what came back for it
 
 private:
-	enum class EWord : uint8 {Hello,No,World,Ready,News,Truth,Stand,Blow,Me,Owe,Night,Bye,Voice,Line};
+	enum class EWord : uint8 {Hello,No,World,Ready,News,Truth,Stand,Blow,Me,Owe,Night,Bye,Voice,Line,Beasts,Lead,Raise,Break};
 	TSharedPtr<FWWWire> Wire,Door; // Door: where the host listens, while the friend is on the line of our own switchboard
 	FGXWorld Shadow;
 	FString Key,Told; // who they are to the save; the last thing there was to say
 	double Since=0,Shut=0; // when this stage began; when a refused caller is hung up on
+	float HerdIn=0,GiveIn=0;
+	int32 Tags=0;
 	float StandIn=0,TruthIn=0,SumsIn=0,MeIn=0;
 	int32 Heard=0,UnitAt=0,LinkAt=0;
 	bool bFar=false,bMeStale=false,bMyNight=false,bTheirNight=false,bWatching=false;
@@ -163,7 +170,9 @@ private:
 	void Hear(TArray<uint8>& Message);
 	void Refuse(int32 Why);
 	void Truth(UGenesisSession& G,bool bSums);
+	void Herd(UGenesisSession& G,float Dt); // the beasts each side leads
 	void Talk(); // the microphone and the key that opens it
 	void Hang(); // lets go of the line, not of the door
-	void Go(EStage To) {Stage=To;Since=FPlatformTime::Seconds();}
+	void Go(EStage To);
+	void Stop(bool bOn);
 };

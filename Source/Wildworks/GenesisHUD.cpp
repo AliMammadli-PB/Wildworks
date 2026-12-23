@@ -75,6 +75,7 @@ static bool IsAction(const FWWSettingRow& Row){return Row.Value()==WWT(TEXT("pre
 void UGenesisSession::Click(float X,float Y,float W)
 {
 	if(Title && !C->bMenu){TitleClick(X,Y,W);return;}
+	if(Faint>0)return;
 	if(Dead>0){DeadClick(X,Y,W);return;}
 	if(C->bOwuiOpen||!WWKeyWait.IsNone())return;
 	if(C->bMenu)

@@ -243,7 +243,7 @@ public:
 	void Hunt(class AWWAnimal* A);
 	bool Prey(FVector Eye,FVector Way,double Far); // strikes the animal that stands in the way of a blow
 	class AWWAnimal* SpawnBeast(FRandomStream& R,double Away);
-	class AWWAnimal* Breed(EWWAnimal Kind,FVector P,float Heading,class AWWAnimal* Dam=nullptr);
+	class AWWAnimal* Breed(EWWAnimal Kind,FVector P,float Heading,class AWWAnimal* Dam=nullptr,bool bKid=false);
 	void Berries();
 	void Lend(FVector At,double Reach,int32 Most);
 	void ValeTrees();
@@ -280,7 +280,7 @@ public:
 	int32 PhotoShot=0; // frames since the button: the words leave the screen before the picture is taken
 	FString PhotoFile;
 	// GenesisDeath.cpp: the end, the bag that is left there, and the way back to the last save.
-	bool Alive() const {return Dead<=0&&Waking<=0;}
+	bool Alive() const {return Dead<=0&&Waking<=0&&Faint<=0;}
 	void Die(FName By);
 	void Restore();
 	void Revive();
@@ -292,6 +292,15 @@ public:
 	void DeadChoose(int32 Row);
 	bool DrawDead(AWWHUD& H,float W,float K);
 	void DeathTest();
+	// With a friend in the world one lies for a minute first, and can be helped up.
+	bool Faints(FName By);
+	void LetGo(); // of everything the hands were at
+	void Raised();
+	bool ByFallen() const; // the friend lies within reach
+	void DrawFaint(AWWHUD& H,float W,float K);
+	float Faint=0,Lifting=0;
+	FName FaintBy;
+	bool bLost=false,bFellThere=false; // nobody comes; the friend is known to lie
 	float Dead=0,Waking=0,FadeIn=0; // seconds since the fall; seconds in the dark on the way back; how much of the dark is left
 	float SinceAuto=0;
 	int32 DeadRow=0,Dropped=0; // the button chosen; how many things the bag holds

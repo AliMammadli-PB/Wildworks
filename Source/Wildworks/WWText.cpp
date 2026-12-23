@@ -21,6 +21,7 @@ static const FWWTextRow TextRows[] = {
 	{ TEXT("no microphone found"), TEXT("mikrofon tapılmadı"), TEXT("mikrofon bulunamadı") },
 	{ TEXT("The microphone is open only while you hold the key. Nothing is recorded or kept"), TEXT("Mikrofon yalnız düyməni basılı tutanda açıqdır. Heç nə yazılmır və saxlanmır"), TEXT("Mikrofon yalnız tuşu basılı tutarken açık. Hiçbir şey kaydedilmez ve saklanmaz") },
 	{ TEXT("A line to {0}, then Enter"), TEXT("{0} üçün bir sətir, sonra Enter"), TEXT("{0} için bir satır, sonra Enter") },
+	{ TEXT("Take a break"), TEXT("Fasilə"), TEXT("Mola") },
 	{ TEXT("Code for a friend"), TEXT("Dostun üçün kod"), TEXT("Arkadaşın için kod") },
 	{ TEXT("Add a friend by name"), TEXT("Adla dost əlavə et"), TEXT("Adıyla arkadaş ekle") },
 	{ TEXT("Your friend's name, then Enter"), TEXT("Dostunun adı, sonra Enter"), TEXT("Arkadaşının adı, sonra Enter") },

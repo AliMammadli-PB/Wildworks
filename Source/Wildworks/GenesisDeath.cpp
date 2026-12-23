@@ -3,6 +3,7 @@
 // "Last saved" is a place the player knows of: the save key, a night slept through, the save every quarter of an hour, or where a loaded game
 // began. The quiet writing of the file every 45 seconds (GenesisPlay.cpp) is only there for a crash and does not move it.
 #include "GenesisSession.h"
+#include "GenesisCoop.h"
 #include "WWCharacter.h"
 #include "WWAnimal.h"
 #include "WWHUD.h"
@@ -38,9 +39,46 @@ FVector UGenesisSession::SafePlace()
 	return S->SavedAt.IsZero()?WakeAt(C->Camp):S->SavedAt;
 }
 
+void UGenesisSession::LetGo()
+{
+	Action=0;Pending=NAME_None;Queued=0;bLedger=bAsk=bMap=bNote=false;
+	if (Planning()) DropPlan();
+	C->bPack=C->bBuild=false;Building=NAME_None;Selected=-1;
+	if (Preview.IsValid()) Preview->Destroy();
+	Preview.Reset();
+	C->Sprint(false);C->bJumpHeld=false;
+}
+// Two in the world: whoever goes down lies for a minute, and the other can help them up. In the water, or when the other lies too, there is no help.
+static constexpr float GXFaint=60;
+bool UGenesisSession::Faints(FName By)
+{
+	const auto& Co=FGXCoop::Get();
+	if (bLost||!Co.Two()||Co.TheyAt<=0||Aboard||C->bSwim||(Co.They.Bits&(FGXStand::Lies|FGXStand::Hurt))) return false;
+	if (C->bMenu) C->ToggleMenu();
+	Faint=GXFaint;FaintBy=By;Lifting=0;
+	LetGo();
+	C->Cry(true);
+	return true;
+}
+void UGenesisSession::Raised()
+{
+	if (Faint<=0) return;
+	Faint=0;
+	C->Health=30;C->Heal=1;S->Food=FMath::Max(S->Food,10.f);S->Warmth=FMath::Max(S->Warmth,30.f);
+	C->Camera->bUsePawnControlRotation=true;C->Camera->SetRelativeRotation(FRotator::ZeroRotator);
+	for (const auto& B:Beasts) if (B.IsValid()&&FVector::DistSquared2D(B->GetActorLocation(),C->GetActorLocation())<5000.*5000) B->Leave(25);
+	Feedback(FString::Printf(TEXT("%s %s"),*FGXCoop::Get().Friend,*GX("səni ayağa qaldırdı","helped you up","seni ayağa kaldırdı")));ToastTime=5;
+}
+bool UGenesisSession::ByFallen() const
+{
+	const auto& Co=FGXCoop::Get();
+	return Co.Two()&&(Co.They.Bits&FGXStand::Hurt)&&Alive()&&!IsModal()&&FVector::Dist(Co.They.At,C->GetActorLocation())<260;
+}
 void UGenesisSession::Die(FName By)
 {
-	if (!Alive()) return;
+	if (!Alive()||Faints(By)) return;
+	const bool bLay=bLost; // on the ground already
+	bLost=false;
 	// The bag lies on what is under the player: a floor if there is one. Off the shore it is washed to where the feet last had ground.
 	const bool Afloat1=Aboard||C->bSwim;
 	const FVector Here=Afloat1&&!C->Stood.IsZero()?C->Stood:C->GetActorLocation();
@@ -57,13 +95,9 @@ void UGenesisSession::Die(FName By)
 	}
 	S->Held=NAME_None;C->HeldDry=NAME_None;
 	S->Down=true;C->Cry(true);
-	Dead=.001f;DeadRow=0;DiedOf=By.IsNone()&&S->Food<=0?FName("Hunger"):By;
-	Action=0;Pending=NAME_None;Queued=0;bLantern=false;bLedger=bAsk=bMap=bNote=false;
-	if (Planning()) DropPlan();
-	C->bPack=C->bBuild=false;Building=NAME_None;Selected=-1;
-	if (Preview.IsValid()) Preview->Destroy();
-	Preview.Reset();
-	C->Sprint(false);C->bJumpHeld=false;
+	Dead=bLay?.9f:.001f;DeadRow=0;DiedOf=By.IsNone()&&S->Food<=0?FName("Hunger"):By;
+	bLantern=false;
+	LetGo();
 	Save();
 	UE_LOG(LogTemp,Display,TEXT("GENESIS dead of %s at %s, %d things in the bag"),*DiedOf.ToString(),*At.ToCompactString(),Dropped);
 }
@@ -91,11 +125,18 @@ void UGenesisSession::Revive()
 }
 void UGenesisSession::DeadTick(float Dt)
 {
-	if (Dead>0)
+	if (Faint>0)
 	{
-		Dead+=Dt;C->Health=0;C->Heal=0;
+		const auto& Co=FGXCoop::Get();
+		Faint-=Dt;
+		if (Faint<=0||!Co.Two()||(Co.They.Bits&(FGXStand::Lies|FGXStand::Hurt))) {Faint=0;bLost=true;Die(FaintBy);} // nobody is left to come
+	}
+	if (Dead>0||Faint>0)
+	{
+		const float Age=Dead>0?(Dead+=Dt):GXFaint-Faint;
+		C->Health=0;C->Heal=0;
 		// The knees give, the view goes down on its side and jolts once as the head meets the ground.
-		const float Way=FMath::Min(1.f,Dead/.85f),Fall=Way*Way,Hop=Dead>.85f&&Dead<1.15f?FMath::Sin((Dead-.85f)/.3f*PI)*4:0;
+		const float Way=FMath::Min(1.f,Age/.85f),Fall=Way*Way,Hop=Age>.85f&&Age<1.15f?FMath::Sin((Age-.85f)/.3f*PI)*4:0;
 		C->Camera->bUsePawnControlRotation=false;
 		C->Camera->SetRelativeLocation({20*Fall,10*Fall,FMath::Lerp(64.f,26.f-C->GetCapsuleComponent()->GetScaledCapsuleHalfHeight(),Fall)+Hop});
 		C->Camera->SetRelativeRotation(FRotator(FMath::Lerp(FRotator::NormalizeAxis(C->GetControlRotation().Pitch),6.,double(Fall)),0,66*Fall-Hop));
@@ -159,12 +200,24 @@ void UGenesisSession::DeadClick(float X,float Y,float W)
 {
 	for (int32 I=0;I<2;I++) if (GXDeadBox(I,W).IsInside(FVector2D(X,Y))) {DeadChoose(I);return;}
 }
+void UGenesisSession::DrawFaint(AWWHUD& H,float W,float K)
+{
+	using namespace GXC;
+	const auto& Co=FGXCoop::Get();
+	H.DrawRect(FLinearColor(.05f,.004f,.002f,.5f*FMath::SmoothStep(.2f,1.6f,GXFaint-Faint)),0,0,W*K,1080*K);
+	H.Middle(GX("YERƏ YIXILDIN","YOU ARE DOWN","YERE YIĞILDIN"),W/2,380,Red,2.4f);
+	H.Middle(FString::Printf(TEXT("%s: %s   %d %s"),*Co.Friend,*GX("səni ayağa qaldıra bilər","can help you up","seni ayağa kaldırabilir"),int32(FVector::Dist2D(Co.They.At,C->GetActorLocation())/100),*GX("m uzaqda","m away","m uzakta")),W/2,476,Text,1.2f);
+	H.DrawRect(Line,(W/2-230)*K,540*K,460*K,8*K);
+	H.DrawRect(Copper,(W/2-230)*K,540*K,460*K*Faint/GXFaint,8*K);
+	H.Middle(GX("Enter   Gözləmə","Enter   Do not wait","Enter   Bekleme"),W/2,570,Muted,1.f);
+}
 bool UGenesisSession::DrawDead(AWWHUD& H,float W,float K)
 {
 	using namespace GXC;
 	auto Box=[&](float X,float Y,float Width,float Height,FLinearColor Color){H.DrawRect(Color,X*K,Y*K,Width*K,Height*K);};
 	if (Waking>0) {Box(0,0,W,1080,FLinearColor::Black);return true;}
 	if (FadeIn>0) Box(0,0,W,1080,FLinearColor(0,0,0,FMath::SmoothStep(0.f,1.f,FadeIn))); // and the game is drawn over it as always
+	if (Faint>0) {DrawFaint(H,W,K);return true;}
 	if (Dead<=0) return false;
 	Box(0,0,W,1080,FLinearColor(.05f,.004f,.002f,.74f*FMath::SmoothStep(.2f,1.6f,Dead)));
 	const float Show=FMath::SmoothStep(.8f,GXDeadWait+.5f,Dead);

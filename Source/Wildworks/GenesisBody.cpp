@@ -120,7 +120,7 @@ void UGenesisSession::BodyTest(float Dt)
 	C->Inventory->Add("Axe",C->Inventory->CountOf("Axe")?0:1);
 	S->Food=90;
 	auto Next=[&]{Case++;Try=0;Clock=0;bBegun=false;};
-	// 0-3: a sapling, a stone, a fallen trunk, a fir. Up to four of each, from the first side that is free.
+	// 0-3: a sapling, which bends and lets one through; a stone, a fallen trunk, a fir, which do not. Up to four of each, from the first side that is free.
 	if (Case<4)
 	{
 		static const TCHAR* Kinds[]={TEXT("sapling"),TEXT("rock"),TEXT("dead_tree_trunk"),TEXT("fir")};
@@ -147,7 +147,7 @@ void UGenesisSession::BodyTest(float Dt)
 					Clear=!C->GetWorld()->SweepTestByChannel(From+FVector(0,0,Half+20),To+FVector(0,0,Half+20),FQuat::Identity,ECC_Pawn,FCollisionShape::MakeCapsule(Wide,Half),Q);
 				}
 				if (!Clear||Skip-->0) continue;
-				Mark=X.At;Told=X.Name;Close=1e6f;bBegun=true;Clock=0;
+				Mark=X.At;Told=X.Name;Close=1e6f;Red=0;bBegun=true;Clock=0;
 				Put(Mark-Way*330,Mark);break;
 			}
 			if (!bBegun) {Expect(false,FString::Printf(TEXT("%s number %d: none to walk into (%d on the map)"),Kinds[Case],Try,Spots.Num()));Next();}
@@ -157,11 +157,13 @@ void UGenesisSession::BodyTest(float Dt)
 		C->AddMovementInput(Way);
 		const FVector P=C->GetActorLocation();
 		const double Along=(P-Mark)|Way,Off=FMath::Abs((P-Mark)|FVector(-Way.Y,Way.X,0));
+		for (const auto& X:Bends) if (!Case&&X.Was.GetLocation().Equals(Mark,30)) Red=FMath::Max(Red,float(X.At.Size()));
 		if (Case==2?(Off<60&&FMath::Abs(Along)<Close):FVector::Dist2D(P,Mark)<Close) {Close=Case==2?FMath::Abs(Along):FVector::Dist2D(P,Mark);Over=P.Z-Half-Bare(P);}
 		if (Clock<3.6f) return;
 		const float Feet=P.Z-Half-Bare(P);
 		// Past the middle in a straight line and never held off is walked through; round it or over it is not.
-		Expect(Close>Wide*.9f||Over>25,FString::Printf(TEXT("%s stops a walker: never nearer than %.0f cm (body %.0f), ends %.0f cm along, %.0f aside, feet %.0f over the ground when nearest, %.0f at the end"),*Told,Close,Wide,Along,Off,Over,Feet));
+		if (!Case) Expect(Along>40&&Red>8,FString::Printf(TEXT("%s bends and lets a walker through: ends %.0f cm past it, bent %.0f cm at the chest"),*Told,Along,Red));
+		else Expect(Close>Wide*.9f||Over>25,FString::Printf(TEXT("%s stops a walker: never nearer than %.0f cm (body %.0f), ends %.0f cm along, %.0f aside, feet %.0f over the ground when nearest, %.0f at the end"),*Told,Close,Wide,Along,Off,Over,Feet));
 		bBegun=false;Clock=0;if (++Try>=4) Next();
 		return;
 	}

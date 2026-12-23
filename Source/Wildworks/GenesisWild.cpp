@@ -136,7 +136,7 @@ FString UGenesisSession::SideName(int32 I) const
 		:I==4?GX("Sahil","The shore","Kıyı"):I==5?GX("Quru torpaq","Dry land","Kurak topraklar"):I==6?GX("Dağ","The mountain","Dağ"):GX("Qarlıq","The snow","Karlı topraklar");
 }
 bool UGenesisSession::Prowl() const {return Night()&&Alive()&&!Title&&!bFilm&&Intro<=0&&!C->bSwim&&FVector::DistSquared2D(C->GetActorLocation(),Origin)>9000.*9000;}
-// ---- what is painted on the land and yet stands in the way: a stem as thick as the young tree is tall, a stone its own size.
+// ---- what is painted on the land and yet stands in the way: a stone its own size. Young trees do not: they bend (Bend).
 // What does not come up to the hip is pushed through, with a rustle (AWWCharacter::Greenery).
 void UGenesisSession::Stand(FVector Here)
 {
@@ -154,11 +154,9 @@ void UGenesisSession::Stand(FVector Here)
 		if (!M||Used>=200||T.GetScale3D().GetAbsMax()<.005) return;
 		const FBoxSphereBounds B=M->GetBounds();
 		const FVector Size=B.BoxExtent*T.GetScale3D().GetAbs();
-		const bool Stone=M->GetPathName().Contains(TEXT("rock"));
-		if (Size.Z*2<(Stone?45:110)) return;
-		const float Stout=Stone?float(FMath::Min(Size.X,Size.Y))*.85f:FMath::Clamp(float(Size.Z)*.05f,5.f,14.f);
-		const float Half=FMath::Max(Stout,float(Size.Z)*(Stone?1.f:.7f));
-		const FVector At=Stone?T.TransformPosition(B.Origin):T.GetLocation()+FVector(0,0,Half-8);
+		if (Size.Z*2<45) return;
+		const float Stout=float(FMath::Min(Size.X,Size.Y))*.85f,Half=FMath::Max(Stout,float(Size.Z));
+		const FVector At=T.TransformPosition(B.Origin);
 		if (!Stems.IsValidIndex(Used))
 		{
 			auto* New=NewObject<UCapsuleComponent>(Posts);
@@ -180,11 +178,86 @@ void UGenesisSession::Stand(FVector Here)
 	for (const auto& Weak:Thicket)
 	{
 		const auto* Painted=Weak.Get();
-		if (!Painted||!Painted->GetStaticMesh()||!Close(Painted,Here,1500)) continue;
+		if (!Painted||!Painted->GetStaticMesh()||!Painted->GetStaticMesh()->GetPathName().Contains(TEXT("rock"))||!Close(Painted,Here,1500)) continue;
 		for (int32 I:Painted->GetInstancesOverlappingSphere(Here,1500,true)) if (FTransform T;Painted->GetInstanceTransform(I,T,true)) Set(Painted->GetStaticMesh(),T);
 	}
-	for (const auto& Weak:Young) if (const auto* A=Weak.Get();A&&FVector::DistSquared2D(A->GetActorLocation(),Here)<1500.*1500) Set(A->GetStaticMeshComponent()->GetStaticMesh(),A->GetActorTransform());
 	for (int32 I=Used;I<Stems.Num();I++) if (Stems[I]->GetCollisionEnabled()!=ECollisionEnabled::NoCollision) Stems[I]->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+}
+// A young tree gives way to whoever walks into it, and springs back behind them. The painted one is taken out and a loose one stands in for it
+// until it is still again: the same shape at the same place, so that nobody sees the change.
+void UGenesisSession::Bend(float Dt)
+{
+	const FVector Me=C->GetActorLocation()-FVector(0,0,C->GetCapsuleComponent()->GetScaledCapsuleHalfHeight());
+	if ((BendClock+=Dt)>.1f)
+	{
+		BendClock=0;
+		auto Take=[&](const UStaticMeshComponent* M,const FTransform& T,UInstancedStaticMeshComponent* Painted,int32 I,AStaticMeshActor* A)
+		{
+			if (Bends.Num()>=12||!Posts||!M->GetStaticMesh()||!WWYoung(M->GetStaticMesh()->GetPathName())||T.GetScale3D().GetAbsMax()<.005) return;
+			if (FVector::DistSquared2D(T.GetLocation(),Me)>130*130||FMath::Abs(T.GetLocation().Z-Me.Z)>150) return;
+			if (A&&Bends.ContainsByPredicate([&](const FGXBend& X){return X.One==A;})) return;
+			auto* Loose=NewObject<UStaticMeshComponent>(Posts);
+			Loose->SetStaticMesh(M->GetStaticMesh());
+			for (int32 K=0;K<M->GetNumMaterials();K++) Loose->SetMaterial(K,M->GetMaterial(K));
+			Loose->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+			Loose->SetupAttachment(Posts->GetRootComponent());
+			Loose->RegisterComponent();
+			Loose->SetWorldTransform(T);
+			auto& X=Bends.AddDefaulted_GetRef();
+			X.Model=Loose;X.From=Painted;X.Which=I;X.One=A;X.Was=T;X.High=FMath::Max(80.,M->GetStaticMesh()->GetBounds().BoxExtent.Z*2*T.GetScale3D().Z);
+			if (A) A->GetStaticMeshComponent()->SetVisibility(false);
+			else {FTransform Gone=T;Gone.SetScale3D(FVector(.001));Painted->UpdateInstanceTransform(I,Gone,true,true,true);}
+		};
+		for (const auto& Weak:Thicket) if (auto* Painted=Weak.Get();Painted&&Close(Painted,Me,130))
+			for (int32 I:Painted->GetInstancesOverlappingSphere(Me+FVector(0,0,60),160,true)) if (FTransform T;Painted->GetInstanceTransform(I,T,true)) Take(Painted,T,Painted,I,nullptr);
+		for (const auto& Weak:Young) if (auto* A=Weak.Get();A&&FVector::DistSquared2D(A->GetActorLocation(),Me)<130*130) Take(A->GetStaticMeshComponent(),A->GetActorTransform(),nullptr,-1,A);
+	}
+	const FVector2D Going(C->GetVelocity());
+	for (int32 I=Bends.Num()-1;I>=0;I--)
+	{
+		auto& X=Bends[I];
+		auto* Loose=X.Model.Get();
+		if (!Loose||(!X.From.IsValid()&&!X.One.IsValid())) {if (Loose) Loose->DestroyComponent();Bends.RemoveAtSwap(I);continue;}
+		const FVector2D D(X.Was.GetLocation()-Me);
+		const double Off=D.Size(),Reach=40;
+		if (Off<Reach&&!X.bHeld)
+		{
+			// It goes ahead of the body and out to the side it stands on, and keeps to that way until the body is past.
+			const FVector2D Step=Going.GetSafeNormal(),Side(-Step.Y,Step.X);
+			X.bHeld=true;
+			X.Way=(D.GetSafeNormal()*.5+Side*((D|Side)<0?-1.:1.)).GetSafeNormal();
+			if (X.Way.IsZero()) X.Way=FVector2D(1,0);
+			if (const auto* Set=C->Steps.Find("brush");Set&&Set->List.Num()&&Going.Size()>40) WWSay(C,Set->List[FMath::RandHelper(Set->List.Num())],X.Was.GetLocation()+FVector(0,0,90),EWWReach::Step,float(FMath::GetMappedRangeValueClamped(FVector2D(60,520),FVector2D(.3,.8),Going.Size())),FMath::FRandRange(.9f,1.1f));
+		}
+		if (Off>Reach+6) X.bHeld=false;
+		if (X.bHeld)
+		{
+			// So far along its way, at the height of the chest, that the stem lies against the body.
+			const double Along=D|X.Way,Out=FMath::Clamp(-Along+FMath::Sqrt(FMath::Max(0.,Along*Along+Reach*Reach-Off*Off)),0.,72.);
+			const FVector2D Next=FMath::Vector2DInterpTo(X.At,X.Way*Out,Dt,16);
+			X.Speed=FMath::Lerp(X.Speed,(Next-X.At)/FMath::Max(Dt,.001f),.4);X.At=Next;
+		}
+		else
+		{
+			const double W=2*PI*1.9/FMath::Sqrt(X.High/100); // the taller, the slower it swings
+			for (float Left=Dt;Left>0;Left-=.008f) {const double H=FMath::Min(Left,.008f);X.Speed+=(X.At*(-W*W)-X.Speed*(2*.11*W))*H;X.At+=X.Speed*H;}
+		}
+		const double Far=X.At.Size();
+		const FVector Axis=FVector::CrossProduct(FVector::UpVector,FVector(X.At,0)).GetSafeNormal();
+		Loose->SetWorldRotation(Far>.05?FQuat(Axis,FMath::Atan2(Far,110.))*X.Was.GetRotation():X.Was.GetRotation());
+		if (!X.bHeld&&Off>170&&Far<.5&&X.Speed.Size()<2) Unbend(I);
+	}
+}
+void UGenesisSession::Unbend(int32 I) // the painted one stands there again; -1: all of them
+{
+	for (int32 J=Bends.Num()-1;J>=0;J--)
+	{
+		if (I>=0&&I!=J) continue;
+		if (auto* From=Bends[J].From.Get()) From->UpdateInstanceTransform(Bends[J].Which,Bends[J].Was,true,true,true);
+		if (auto* A=Bends[J].One.Get()) A->GetStaticMeshComponent()->SetVisibility(true);
+		if (auto* Loose=Bends[J].Model.Get()) Loose->DestroyComponent();
+		Bends.RemoveAt(J);
+	}
 }
 // A young tree is no thicker than a wrist: the axe takes it in one blow, whole, and it gives branches. Aimed with the crosshair.
 // A young tree goes over along Way. It is number Which of the painted ones in From, or One, set down by itself.
@@ -208,6 +281,7 @@ void UGenesisSession::Topple(const UStaticMeshComponent* Look,const FTransform& 
 // A tree has come down from Butt to Top, so thick: the young ones under it break and are pressed aside. How many.
 int32 UGenesisSession::Crush(FVector Butt,FVector Top,double Thick)
 {
+	Unbend();
 	int32 Broke=0;
 	const FVector Along=(Top-Butt).GetSafeNormal2D(),Mid=(Butt+Top)/2;
 	const double Half=FVector::Dist(Butt,Top)/2,Reach=Thick+45;
@@ -229,6 +303,7 @@ int32 UGenesisSession::Crush(FVector Butt,FVector Top,double Thick)
 }
 bool UGenesisSession::Prune(FVector Eye,FVector Way,double Far)
 {
+	Unbend(); // the axe looks for the painted ones
 	UInstancedStaticMeshComponent* From=nullptr;AStaticMeshActor* One=nullptr;
 	const UStaticMeshComponent* Look=nullptr;
 	int32 Which=-1;FTransform Was;double Best=Far;
@@ -702,6 +777,7 @@ void UGenesisSession::WildTick(float Dt)
 		Stick->SetWorldRotation(FQuat(Down.Axis,FMath::DegreesToRadians(84.f*FMath::Square(FMath::Min(1.f,Down.Age/.9f))))*Down.From);
 		if (Down.Age>7) Stick->AddWorldOffset(FVector(0,0,-40*Dt)); // and the ground takes it
 	}
+	if (Slot==GXVale) Bend(Dt);
 	if (Slot==GXVale&&(PostClock+=Dt)>.35f) {PostClock=0;Stand(C->GetActorLocation());}
 	if (bAsk&&Focus.Get()!=Station.Get()) bAsk=false;
 	if (const bool Now=S->Food<25;Now!=bHungry)

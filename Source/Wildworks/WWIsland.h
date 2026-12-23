@@ -129,6 +129,10 @@ private:
 	void Plant(int32 Kind, FIntPoint Tile);
 	void PlantGroups(int32 Kind, FIntPoint Tile, FTile& Mine);
 	void Set(UStaticMesh* Mesh, const TArray<FTransform>& At, bool bHard, bool bShade, float Cull, FTile& Mine);
+	/** The way up from ground this wide, not from one step of it: a slab laid by one step hangs over the next. */
+	FVector Tilt(FVector P, double Reach) const;
+	/** How high the rim of something's foot is above the ground where it is highest, cm; 0 when all of it is in. bLevel: over a floor at 0. */
+	double Hangs(const FBoxSphereBounds& B, const FTransform& At, bool bLevel = false) const;
 	bool Open(FVector P, bool bBig) const; // may something stand here, as far as beds, places, flats and buildings go?
 	void Look(FVector At);
 	bool WaitsFor(int32 Kind, FIntPoint Tile, FVector At) const;

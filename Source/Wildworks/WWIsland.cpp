@@ -43,8 +43,8 @@ namespace WWPlanting // named, and opened only in the functions that use it: oth
 			{ { TEXT("fir_tree_01/SM_Fir_A"), TEXT("fir_tree_01/SM_Fir_B"), TEXT("fir_tree_01/SM_Fir_C") }, 560, { 0, 0, 0, .8f, .1f, .07f, .02f, 0, .05f, .02f }, 900, 2100, 0, .74f, 22, Tree | Shade | Clumps },
 			{ { TEXT("fir_tree_01/SM_Fir_A"), TEXT("fir_tree_01/SM_Fir_B") }, 2600, { 0, 0, 0, .6f, 0, .03f, 0, 0, 0, 0 }, 3000, 4500, 0, .86f, 45, Tree | Shade | Old },
 			{ { TEXT("GX_PineA"), TEXT("GX_PineB"), TEXT("GX_PineC") }, 640, { 0, 0, 0, .06f, 0, .30f, .12f, 0, .04f, 0 }, 1100, 2400, 0, .72f, 14, Tree | Shade | Clumps },
-			{ { TEXT("quiver_tree_01/quiver_tree_01"), TEXT("quiver_tree_02/quiver_tree_02") }, 2200, { 0, 0, 0, 0, 0, 0, 0, .3f, 0, 0 }, 1.3f, 2.3f, 0, .8f, 8, Hard | Shade | Clumps },
-			{ { TEXT("dead_quiver_trunk/dead_quiver_trunk") }, 3600, { 0, 0, 0, 0, 0, 0, 0, .25f, 0, 0 }, .9f, 1.6f, 40000, .85f, 4, Hard | Shade },
+			{ { TEXT("quiver_tree_01/quiver_tree_01"), TEXT("quiver_tree_02/quiver_tree_02") }, 2200, { 0, 0, 0, 0, 0, 0, 0, .3f, 0, 0 }, 1.3f, 2.3f, 0, .88f, 22, Hard | Shade | Clumps },
+			{ { TEXT("dead_quiver_trunk/dead_quiver_trunk") }, 3600, { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }, .9f, 1.6f, 40000, .85f, 4, Hard | Shade },
 			{ { TEXT("GX_DeadTree1"), TEXT("GX_DeadTree2"), TEXT("GX_DeadTree3") }, 1300, { 0, 0, 0, .03f, .36f, 0, .02f, 0, .02f, .02f }, .9f, 1.5f, 60000, .8f, 0, Hard | Shade | Leans },
 			// the bones of the land: cliffs that face down the slope, sunk into it, and big rock
 			{ { TEXT("GX_SeaCliff2"), TEXT("GX_SeaCliff1"), TEXT("GX_SeaCliff3"), TEXT("GX_SeaRock1"), TEXT("GX_SeaRock2") }, 4400, { 0, .3f, 0, .7f, .3f, .7f, .8f, .8f, .8f, .8f }, .8f, 1.15f, 0, .1f, 130, Hard | Shade | Faces | Coast, .86f },
@@ -372,6 +372,26 @@ void AWWIsland::Set(UStaticMesh* Mesh, const TArray<FTransform>& At, bool bHard,
 	if (OnTile) OnTile(C);
 }
 
+FVector AWWIsland::Tilt(FVector P, double Reach) const
+{
+	double East, West, South, North;
+	if (!Ground(P.X + Reach, P.Y, East) || !Ground(P.X - Reach, P.Y, West) || !Ground(P.X, P.Y + Reach, South) || !Ground(P.X, P.Y - Reach, North)) return FVector::UpVector;
+	return FVector(West - East, North - South, 2 * Reach).GetSafeNormal();
+}
+
+double AWWIsland::Hangs(const FBoxSphereBounds& B, const FTransform& At, bool bLevel) const
+{
+	double Most = 0;
+	for (int32 I = 0; I < 8; I++)
+	{
+		const double A = I * PI / 4, Out1 = .84;
+		const FVector Edge = At.TransformPosition(B.Origin + FVector(Out1 * FMath::Cos(A) * B.BoxExtent.X, Out1 * FMath::Sin(A) * B.BoxExtent.Y, -B.BoxExtent.Z));
+		double Under = 0;
+		if (bLevel || Ground(Edge.X, Edge.Y, Under)) Most = FMath::Max(Most, Edge.Z - Under);
+	}
+	return Most;
+}
+
 void AWWIsland::Plant(int32 Kind, FIntPoint Tile)
 {
 	using namespace WWPlanting;
@@ -437,7 +457,7 @@ void AWWIsland::Plant(int32 Kind, FIntPoint Tile)
 		const float Yaw = K.Ways & Faces ? float(FMath::RadiansToDegrees(FMath::Atan2(Up.Y, Up.X))) + R.In(-14, 14) : K.Ways & Blown ? R.In(-12, 12) : R.In(0, 360); // the wind that heaps the snow comes from the west
 		const float Lean = K.Ways & Leans ? 11.f : K.Ways & Faces ? 4.f : 2.5f;
 		FQuat Turn = FQuat(FVector::UpVector, FMath::DegreesToRadians(Yaw));
-		if (K.Ways & Lies) Turn = FQuat::FindBetweenNormals(FVector::UpVector, Up) * Turn;
+		if (K.Ways & Lies) Turn = FQuat::FindBetweenNormals(FVector::UpVector, Tilt(P, FMath::Clamp(.6 * Box.BoxExtent.Size2D() * Thick, 40., 900.))) * Turn;
 		else Turn = FRotator(R.In(-Lean, Lean), 0, R.In(-Lean, Lean)).Quaternion() * Turn;
 		if (K.Ways & Coast) P.Z = SeaLevel + 60; // the sea cliffs stand in the water
 		// How model M stands here at so many times its size. False: it would hang in the air, or show the open back of a scanned cliff.
@@ -446,9 +466,18 @@ void AWWIsland::Plant(int32 Kind, FIntPoint Tile)
 			const FBoxSphereBounds B = Models[M]->GetBounds();
 			const float Tall = Size * Times, Wide1 = Thick * Times;
 			Out = FTransform(Turn, P - Turn.GetUpVector() * Bottom(B) * Tall - FVector(0, 0, K.Sink * (K.Small > 20 ? 1.f : Tall) + (1 - Up.Z) * (K.Ways & Tree ? 60 : 0)), FVector(Wide1, Wide1, Tall));
-			if (!(K.Ways & Hard) || (K.Ways & Tree) || B.BoxExtent.Size2D() * Wide1 < 220) return true;
-			if (Whole(M)) Out.SetLocation(FVector(P.X, P.Y, K.Ways & Coast ? SeaLevel : P.Z - 40. * Tall));
 			const double Height = 2 * B.BoxExtent.Z * Tall;
+			// Whatever lies on a broad foot, a stone, a root, a fallen trunk: its whole rim goes into the ground. What stands on a stem has a box as wide as its crown, and is left alone.
+			if (K.Ways & Tree || Height > 2.4 * B.BoxExtent.Size2D() * Wide1 || B.BoxExtent.Size2D() * Wide1 < 35) return true;
+			if (!(K.Ways & (Hard | Lies))) return true;
+			if (K.Ways & Lies || B.BoxExtent.Size2D() * Wide1 < 220)
+			{
+				const double Gap = Hangs(B, Out);
+				if (Gap > FMath::Max(12., Height * .62)) return false;
+				Out.AddToTranslation(FVector(0, 0, -Gap));
+				return true;
+			}
+			if (Whole(M)) Out.SetLocation(FVector(P.X, P.Y, K.Ways & Coast ? SeaLevel : P.Z - 40. * Tall));
 			auto Over = [&](double Front, double Aside) // so high is that point of its foot above the ground; below 0: under it
 			{
 				const FVector Edge = Out.TransformPosition(B.Origin + FVector(Front * B.BoxExtent.X, Aside * B.BoxExtent.Y, -B.BoxExtent.Z));
@@ -458,9 +487,9 @@ void AWWIsland::Plant(int32 Kind, FIntPoint Tile)
 			};
 			if (!(K.Ways & Coast)) // a slab on a ridge goes down until its foot is in the ground, unless that would bury it
 			{
-				const double Hangs = FMath::Max(0., FMath::Max(FMath::Max(Over(.62, .62), Over(.62, -.62)), FMath::Max(Over(-.62, .62), Over(-.62, -.62))));
-				if (Hangs > Height * .62) return false;
-				Out.AddToTranslation(FVector(0, 0, -Hangs));
+				const double Gap = Hangs(B, Out);
+				if (Gap > Height * .62) return false;
+				Out.AddToTranslation(FVector(0, 0, -Gap));
 			}
 			if (K.Ways & Faces && !Whole(M)) for (double Aside : { -.8, -.4, 0., .4, .8 }) if (Over(-.8, Aside) > -.5 * Height) return false; // land must lie behind it, all along
 			return true;
@@ -513,10 +542,20 @@ void AWWIsland::PlantGroups(int32 Kind, FIntPoint Tile, FTile& Mine)
 			FVector Stand = P + Off;
 			if (!Ground(Stand.X, Stand.Y, Stand.Z) || FMath::Abs(Stand.Z - (Z - (Off.X * Up.X + Off.Y * Up.Y) / Up.Z)) > 40 || (Piece.bHard && Taken && Taken(Stand, 150.f))) continue;
 			Kept[Q] = true;
-			const FQuat Turn = (Piece.bUpright ? FQuat::Identity : FQuat::FindBetweenNormals(FVector::UpVector, Up)) * Way * Piece.Turn.Quaternion();
-			const float Scale = Piece.Size * Size, Tall = float(Piece.Mesh->GetBounds().SphereRadius) * Scale;
+			const float Scale = Piece.Size * Size;
+			const double Broad = Piece.Mesh->GetBounds().BoxExtent.Size2D() * Scale;
+			const FQuat Turn = (Piece.bUpright ? FQuat::Identity : FQuat::FindBetweenNormals(FVector::UpVector, Broad > 60 ? Tilt(Stand, FMath::Min(.6 * Broad, 600.)) : Up)) * Way * Piece.Turn.Quaternion();
+			const float Tall = float(Piece.Mesh->GetBounds().SphereRadius) * Scale;
 			FHeap& Heap = Heaps.FindOrAdd(TPair<UStaticMesh*, bool>(Piece.Mesh.Get(), Piece.bHard));
-			(Tall < 30 ? Heap.Near : Tall < 90 ? Heap.Mid : Heap.Far).Add(FTransform(Turn, Stand + Turn.GetUpVector() * Piece.At.Z * Size, FVector(Scale)));
+			FTransform Spot(Turn, Stand + Turn.GetUpVector() * Piece.At.Z * Size, FVector(Scale));
+			// The group was laid out on level ground: how far a piece hangs there is meant, what the slope adds is not.
+			if (!Piece.bUpright && Broad > 60)
+			{
+				const FBoxSphereBounds B = Piece.Mesh->GetBounds();
+				const double Meant = Hangs(B, FTransform(Piece.Turn.Quaternion(), FVector(0, 0, Piece.At.Z * Size), FVector(Scale)), true);
+				Spot.AddToTranslation(FVector(0, 0, -FMath::Clamp(Hangs(B, Spot) - Meant, 0., .7 * Tall)));
+			}
+			(Tall < 30 ? Heap.Near : Tall < 90 ? Heap.Mid : Heap.Far).Add(Spot);
 		}
 	}
 	for (const auto& H : Heaps)

@@ -476,7 +476,7 @@ void UGenesisSession::Anim(float Dt)
 }
 void UGenesisSession::WeatherTick(float Dt)
 {
-	const int Phase=Weather<0?int(S->Time/112)%5:Weather;
+	const int32 Phase=Weather<0?Spell()%5:Weather; // 0 clear, 1 clear with a breeze in the hills' snow, 2 rain, 3 fog, 4 wind
 	Covered=false;
 	for(const auto& U:S->Units)
 		if ((U.Kind=="Roof"||U.Kind=="Floor"||U.Kind=="RoofSlope"||U.Kind=="RoofPeak")&&U.Pos.Z+(U.Kind=="Roof"||U.Kind=="Floor"?0:150)>C->Camera->GetComponentLocation().Z &&
@@ -499,15 +499,25 @@ void UGenesisSession::WeatherTick(float Dt)
 		if(On>=0&&On!=SideAt&&GroundFor>1.5f){SideAt=On;if(!(S->Sides&(1<<On))){S->Sides|=1<<On;SideShow=6;C->Sound(C->UiSelect,.35f);}}
 		SideShow-=Dt;
 	}
-	Wet=FMath::FInterpTo(Wet,Map!=1&&GroundNow!=5&&GroundNow!=7&&(Phase==2||Intro>0)?1.f:0.f,Dt,.8f); // it does not rain in the desert
+	// Weather comes and goes over most of a minute. The cloud is there before the first drop, and the rain has stopped before the sun is back.
+	const float Turning=First?1.f:Dt/(TestWeather?4.f:45.f);
+	auto Ease=[&](float& V,bool On){V=FMath::FInterpConstantTo(V,On?1.f:0.f,1,Turning);};
+	Ease(Cloud,Map!=1&&(Phase==2||Intro>0));Ease(Mist,Phase==3);Ease(Windy,Phase==4);Ease(SnowSpell,Phase!=0&&Phase!=3);
+	// Rain turns to snow along the way into the cold land, over a hundred metres and more: it is one sky over all of the island.
+	float High=0;
+	if(const auto* Isle=AWWIsland::Of(C))
+		for(int32 I=0;I<17;I++)High+=(Isle->Biome(C->GetActorLocation()+FRotator(0,45.f*I,0).Vector()*(I<16?4500.*(1+I/8):0.))==EWWBiome::Snow)/17.f;
+	Icy=First?High:FMath::FInterpTo(Icy,High,Dt,.5f);
+	const float Snows=FMath::SmoothStep(.15f,.85f,Icy);
+	Wet=FMath::SmoothStep(.45f,1.f,Cloud)*(1-Snows);
 	for(const auto& Brook:AWWStream::All(C))if(Brook.IsValid())Brook->Rain(Wet);
-	if(auto* Shores=AWWIsland::Of(C))Shores->Rough=FMath::FInterpTo(Shores->Rough,Phase==4?.75f:.3f+.4f*Wet,Dt,.05f); // the sea rises with the weather, and is slow to lie down again
+	if(auto* Shores=AWWIsland::Of(C))Shores->Rough=FMath::FInterpTo(Shores->Rough,FMath::Max(.75f*Windy,.3f+.4f*Wet),Dt,.05f); // the sea rises with the weather, and is slow to lie down again
 	if(const int32 Now=Covered?1:0;Indoors!=Now){Indoors=Now;WWRoom(C,Covered);} // under a roof every sound has walls round it
-	Gust=(Phase==4?2.4f:1.f)*(.75f+.23f*FMath::Sin(.68f*S->Time));
+	Gust=FMath::Lerp(1.f,2.4f,Windy)*(.75f+.23f*FMath::Sin(.68f*S->Time));
 	const float Blow=Gust*Here(1.7f,.5f,.6f,1);
 	const float Murk=FMath::Clamp((60-S->Air)/45,-1.f,1.f); // 1: smoke lies over the valley; below 0 it is cleaner than it was found
 	const float Haze=GroundNow>=0?IsleHaze(GroundNow):Here(.5f,1.4f,2.6f,.6f);
-	if(Fog)Fog->SetFogDensity(FMath::FInterpTo(Fog->FogDensity,(1+(Murk>0?.9f:.2f)*Murk)*(Phase==3?.19f*FMath::Clamp(Haze,.7f,1.2f):.027f*Haze+Wet*(GroundNow>=0?.02f:.048f)),Dt,First?0.f:.4f));
+	if(Fog)Fog->SetFogDensity(FMath::FInterpTo(Fog->FogDensity,(1+(Murk>0?.9f:.2f)*Murk)*(FMath::Lerp(.027f*Haze,.19f*FMath::Clamp(Haze,.7f,1.2f),Mist)+Wet*(GroundNow>=0?.02f:.048f)),Dt,First?0.f:.4f));
 	if(auto& View=C->Camera->PostProcessSettings;Slot==TEXT("Genesis_FirVale")&&View.bOverride_ColorSaturation)View.ColorSaturation=FVector4(1,1,1,.92f*Here(.85f,.9f,.8f,1.08f)*(1-(Murk>0?.18f:.05f)*Murk)); // WWGameState sets the .92 and leaves it
 	if(Soil){Soil->SetScalarParameterValue("Dryness",1-Wet*.76f);Soil->SetScalarParameterValue("SoilTint",.91f-.45f*Wet);}
 	if(Needle)Needle->SetScalarParameterValue("WindIntensity",Blow*4.8f);
@@ -536,18 +546,17 @@ void UGenesisSession::WeatherTick(float Dt)
 			if(auto* Next=Sounds.FindRef(Pieces[Track]).Get()){MusicLoop->SetSound(Next);MusicLoop->Play();}
 		}
 	}
-	// Snow falls where it lies, whenever the vale has a grey or a windy spell.
-	Flurry=FMath::FInterpTo(Flurry,GroundNow==7&&Phase!=0&&Phase!=3?1.f:0.f,Dt,.4f);
+	Flurry=SnowSpell*Snows; // snow falls where it lies, whenever the vale has a grey or a windy spell
 	const float Falls=FMath::Max(Wet,Flurry);
-	if(auto* Sky=C->GetWorld()->GetGameState<AWWGameState>())Sky->Overcast(FMath::Max(Wet,Flurry*.55f));
+	if(auto* Sky=C->GetWorld()->GetGameState<AWWGameState>())Sky->Overcast(FMath::Max(FMath::SmoothStep(0.f,.8f,Cloud),Flurry*.55f));
 	// The ground is wet within a minute and takes three to dry.
 	const float Was=Damp;
 	Damp=FMath::Clamp(Damp+Dt*(Wet>.3f?Wet/40:-1/180.f),0.f,1.f);
 	if(Skies&&(int32(Was*250)!=int32(Damp*250)||First))UKismetMaterialLibrary::SetScalarParameterValue(C,Skies,"Wet",Damp);
-	// Every other rain is a thunderstorm. The light is there at once, the sound comes at 343 m a second: count, and you know how far.
-	if(Wet>.7f&&!Title&&!bFilm&&(Weather==2||(int(S->Time/112)/5)%2==1)&&(Bolt-=Dt)<=0)
+	// Every rain has its lightning, and every other one is a thunderstorm. The light is there at once, the sound comes at 343 m a second: count, and you know how far.
+	if(Cloud>.8f&&!Title&&!bFilm&&(Bolt-=Dt)<=0)
 	{
-		Bolt=FMath::FRandRange(9.f,32.f);BoltAge=0;
+		Bolt=FMath::FRandRange(9.f,32.f)*(Weather==2||(Spell()/5)%2==1?1.f:2.6f);BoltAge=0;
 		const float Off=FMath::Lerp(500.f,6000.f,FMath::Pow(FMath::FRand(),.8f)); // metres
 		BoltNear=FMath::GetMappedRangeValueClamped(FVector2f(500,6000),FVector2f(1,.16f),Off);
 		Rolls.Add({Off/343,FRotator(0,FMath::FRandRange(0.f,360.f),0).Vector()*Off});
@@ -573,11 +582,11 @@ void UGenesisSession::WeatherTick(float Dt)
 	if(VeilLook)
 	{
 		const float Angle=FMath::Sin(S->Time*.08f);
-		const bool bSnow=Flurry>Wet;
+		const float Flakes=Flurry/FMath::Max(Flurry+Wet,.01f);
 		VeilLook->SetScalarParameterValue("Amount",Falls);
 		VeilLook->SetScalarParameterValue("Near",Covered?0:1); // from under a roof only the rain outside is seen
-		VeilLook->SetScalarParameterValue("Snow",bSnow?1:0);
-		const float Fall=bSnow?260:950; // the wind and the walker's own way lean it
+		VeilLook->SetScalarParameterValue("Snow",Flakes);
+		const float Fall=FMath::Lerp(950.f,260.f,Flakes); // the wind and the walker's own way lean it
 		VeilLook->SetVectorParameterValue("Lean",FLinearColor((Going.X-Gust*135)/Fall,(Going.Y-Angle*80)/Fall,0));
 	}
 	if(Wet<=.2f)return;

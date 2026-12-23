@@ -68,7 +68,8 @@ public:
 	UPROPERTY() TObjectPtr<class UInstancedStaticMeshComponent> Rings; // where drops meet the ground
 	UPROPERTY() TObjectPtr<class UMaterialParameterCollection> Skies; // Wet: how wet the ground is
 	TArray<float> RingAge;
-	float Flurry=0,Damp=0;
+	float Flurry=0,Damp=0,Cloud=0,Mist=0,Windy=0,SnowSpell=0,Icy=0; // all 0 to 1, and slow
+	int32 Spell() const {return int32(S->Time/420);} // seven minutes of one weather, nearly two and a half hours of the day
 	UPROPERTY() TObjectPtr<class UExponentialHeightFogComponent> Fog;
 	UPROPERTY() TObjectPtr<class UMaterialInstanceDynamic> Soil;
 	UPROPERTY() TObjectPtr<class UMaterialInstanceDynamic> Needle;
@@ -313,12 +314,18 @@ public:
 	float Numb=0; // 0 to 1: how stiff the cold has made the player
 	void Danger(FName By,bool bSoon); // says in a line what hurt the player, or is about to
 	float GroanClock=0;
-	// Young trees and mossy stones are painted on the land, and paint has no body: the ones near the player are lent one.
+	// Mossy stones are painted on the land, and paint has no body: the ones near the player are lent one.
 	UPROPERTY() TObjectPtr<AActor> Posts;
 	UPROPERTY() TArray<TObjectPtr<class UCapsuleComponent>> Stems;
 	TArray<TWeakObjectPtr<AStaticMeshActor>> Young; // the ones that were set down one by one
 	float PostClock=0;
 	void Stand(FVector Here);
+	// Young trees bend out of the player's way. At: how far the stem is pushed at the height of the chest, cm.
+	struct FGXBend{TWeakObjectPtr<UStaticMeshComponent> Model;TWeakObjectPtr<UInstancedStaticMeshComponent> From;TWeakObjectPtr<AStaticMeshActor> One;int32 Which=-1;FTransform Was;double High=100;FVector2D At{0,0},Speed{0,0},Way{0,0};bool bHeld=false;};
+	TArray<FGXBend> Bends;
+	float BendClock=0;
+	void Bend(float Dt);
+	void Unbend(int32 I=-1);
 	void BodyTest(float Dt); // GenesisBody.cpp, dev
 	bool Prune(FVector Eye,FVector Way,double Far); // the axe takes a young tree in one blow
 	void Topple(const UStaticMeshComponent* Look,const FTransform& Was,UInstancedStaticMeshComponent* From,int32 Which,AStaticMeshActor* One,FVector Way);

@@ -30,10 +30,11 @@ public:
 
 private:
 	TMap<TWeakObjectPtr<class ADirectionalLight>, FVector> OwnSuns; // a borrowed map's own suns as the game found them: brightness, degrees up, heading
-	TWeakObjectPtr<class UDirectionalLightComponent> Sun;
+	TWeakObjectPtr<class UDirectionalLightComponent> Sun, Moon; // the moon is made by the game, after the level's sun
+	void Shine(float Bright = 0.f); // sets both as bright as the hour, the cloud and the lightning have them
 	TWeakObjectPtr<class USkyLightComponent> SkyLight;
 	TWeakObjectPtr<class USkyAtmosphereComponent> Air;
-	float SunFull = -1.f, SkyFull = 1.f, GreyNow = 0.f; // as they shine from a clear sky
+	float SunFull = -1.f, MoonFull = 0.f, SkyFull = 1.f, GreyNow = 0.f; // as they shine from a clear sky
 	FLinearColor SunColor = FLinearColor::White, AirColor = FLinearColor::White;
 	float SunHeight = -1000.f; // where the sun was last put, degrees
 

@@ -185,9 +185,17 @@ wind = np.radians(24.); along, across = X * np.cos(wind) + Y * np.sin(wind), Y *
 def ridges(wide, high, lee, seed):   # their crests wander, swell and die out
     t = along / wide + .55 * drift(wide / 100 * .9, seed) + .1 * drift(wide / 100 * .22, seed + 1); t -= np.floor(t); size = np.clip(.62 + .42 * drift(wide / 100 * .8, seed + 2), .08, 1.35)
     return high * size * np.where(t < 1 - lee, ease(t / (1 - lee)) ** .85, 1 - ease((t - 1 + lee) / lee))
-heap = dune * ((1 - calm) * (ridges(8800, 780, .24, 90) + ridges(3100, 150, .26, 94)) + (.25 + .75 * (1 - calm)) * ridges(1300, 42, .3, 97)); heap = nd.gaussian_filter(heap, .8); h += heap
+heap = dune * ((1 - calm) * (ridges(8800, 780, .24, 90) + ridges(3100, 150, .26, 94)) + (.25 + .75 * (1 - calm)) * ridges(1300, 42, .3, 97)); heap = nd.gaussian_filter(heap, .8)
+def slid(a):   # what is steeper than sand can stand, 32 degrees, has run down: no point is higher over another than that
+    a = a.copy()
+    for _ in range(26):
+        for by in ((1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (1, -1), (-1, 1), (-1, -1)): np.minimum(a, np.roll(a, by, (0, 1)) + 62.5 * np.hypot(*by), out=a)
+    return a
+ys, xs = np.nonzero(heap > 1); part = np.s_[ys.min() - 30:ys.max() + 31, xs.min() - 30:xs.max() + 31]; sand, rock = heap[part], h[part]
+sand = (slid(sand) - slid(-sand)) / 2   # as much heaped up at the foot as came down from the crest
+heap[part] = nd.gaussian_filter(np.maximum(slid(rock + sand) - rock, 0), .6) * ~mine[part]; h += heap
 if stream is not None: assert not heap[box][edge].any()
-say('dunes over %.0f ha, %.1f m high at most, steepest %.0f degrees' % ((heap > 30).sum() / 1e4, heap.max() / 100, np.degrees(np.arctan(np.percentile(np.hypot(*np.gradient(h, 100.))[heap > 150], 99.8))))); del gx, gy, calm, along, across
+say('dunes over %.0f ha, %.1f m high at most, steepest %.0f degrees' % ((heap > 30).sum() / 1e4, heap.max() / 100, np.degrees(np.arctan(np.percentile(np.hypot(*np.gradient(h, 100.))[heap > 150], 99))))); del gx, gy, calm, along, across
 
 # ---------------------------------------------------------------- pictures and tables
 O = ROOT / 'out'; O.mkdir(parents=True, exist_ok=True)

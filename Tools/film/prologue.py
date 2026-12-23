@@ -1,5 +1,6 @@
 # The 123 s before the flight, shots P1 to P22 of design/kino/kadrlar-0.9.1.md, here as 101 to 122. Read into film.py's own names after its other shots.
 exec(compile((Path(__file__).parent / 'props.py').read_text(encoding='utf-8'), 'props.py', 'exec'), globals())
+exec(compile((Path(__file__).parent / 'papers.py').read_text(encoding='utf-8'), 'papers.py', 'exec'), globals())
 Body.LOOK.update({k + 'Work': 'Crew' + k for k in ('Rauf', 'Nigar', 'You')})
 SECONDS.update({101: 7, 102: 4, 103: 6, 104: 5, 105: 6.5, 106: 3.5, 107: 4, 108: 6, 109: 6, 110: 5, 111: 5.5, 112: 3.5, 113: 11, 114: 6, 115: 4.5, 116: 5, 117: 6.5, 118: 5, 119: 4.5, 120: 5, 121: 6, 122: 7.5})
 KNOCK = (0., .22, .97, 2.07)   # two quick, one apart, the answer
@@ -41,6 +42,76 @@ def s102():
     for k, o in enumerate(screws(17)): a, q = r.uniform(0, 6.28), .022 * math.sqrt(r.random()); o.location = (-.40 + q * math.cos(a), 1.40 + q * math.sin(a), TOP + .0072 + .0032 * (k % 3) * (q < .014)); o.rotation_quaternion = Euler((math.pi / 2 + r.uniform(-.15, .15), 0, r.uniform(0, 6.28))).to_quaternion()
     def go(t, f):
         toy.rotation_quaternion = Euler((.10 * math.sin(1.9 * t + .4), .05 * math.sin(2.3 * t), 1.9 + .75 * math.sin(1.25 * t))).to_quaternion(); bl.rotation_quaternion = Euler((29. * t, 0, 0)).to_quaternion(); [reels_at(q, t) for q in m[:1]]; w = needles(m[0], .45 + .2 * wobble(3, t, 3)); at = Vector((mix(-1.02, -.45, ease(t / 4.4)), .22, 1.22)); to = Vector((mix(-.52, -.20, ease(t / 4.4)), 1.55, 1.02)); look(at, to, 0, .12, t, 5); L.data.dof.focus_distance = (Vector((-.2, 1.45, .9)) - at).length; return [toy, bl, *m[0][1], *w]
+    return go
+
+# ---- the light table in the middle of the same room: its glass at .90, the chart's middle at x 0, y -.55
+TABLE = Vector((0, -.55, .90))
+def on_chart(p, z=0.): return TABLE + Vector(((p[0] - .5) * .84, (.5 - p[1]) * .60, z))   # a part of the chart, from its upper left, to the room
+def folds(at_, axis, deep=.004, wide=.006): return lambda c: sum(d * math.exp(-abs(c[axis] - a) / wide) for a, d in zip(at_, (deep, -deep * .5, deep, -deep * .5)))
+def light_table(chart_=True, sheets=3, lines=True, over=.0):
+    """over: how much of the room's lamp is on"""
+    workshop(); dark((.03, .045, .08), .06); x, y, z = TABLE; iron = surf('TableIron', 'rusty_painted_metal', .9, (.40, .47, .47), None, .4); lit = paint('OpalLit', (1., .93, .80), .4, glow=3.4 if chart_ else 1.8)
+    mesh('Opal', *box(x - .50, x + .50, y - .36, y + .36, z - .012, z - .0015), lit, False); rounded(mesh('Frame', *join([box(x - .56, x + .56, y - .42, y - .36, z - .09, z + .004), box(x - .56, x + .56, y + .36, y + .42, z - .09, z + .004), box(x - .56, x - .50, y - .36, y + .36, z - .09, z + .004), box(x + .50, x + .56, y - .36, y + .36, z - .09, z + .004)]), iron, True), .003); mesh('Under', *box(x - .55, x + .55, y - .41, y + .41, z - .12, z - .09), iron, False); mesh('Legs', *join([box(x + a - .025, x + a + .025, y + b - .025, y + b + .025, 0, z - .1) for a in (-.52, .52) for b in (-.38, .38)]), iron, False)
+    if over: lamp('AREA', (x - .7, y + 1.1, 2.1), (x, y, z), over, .5, (1., .66, .38))
+    out = {}
+    if chart_: c = sheet('NewChart', .84, .60, picture_on('NewChart', kept('chart', new_chart), .75, through=.8), None, 60, lambda a, b: .0022 + .0016 * math.sin(9 * a + 2) * math.sin(7 * b) + .0012 * math.exp(-abs(a) / .006) + .0012 * math.exp(-abs(b) / .006)); c.location = TABLE; out['chart'] = c
+    for k in range(sheets): m = picture_on(f'Clear{k}', kept(f'clear{k}', lambda k=k: clear_sheet(k)), .12, alpha=True); film_(m); s = sheet(f'Film{k}', .84, .60, m, None, 40, lambda a, b, k=k: .0035 + .0012 * k + .0006 * math.sin(6 * a + 2.2 * k)); s.location = TABLE; out[f'film{k}'] = s
+    if lines: s = sheet('Pencil', .84, .60, picture_on('Pencil', kept('pencil', pencil), .5, alpha=True), None, 4); s.location = TABLE + Vector((0, 0, .0072)); s.visible_shadow = False; out['pencil'] = s
+    return out
+def film_(m):   # clear film: what is not drawn on it is a faint shine and nothing else
+    t = m.node_tree; b = t.nodes['Principled BSDF']; g = t.nodes.new('ShaderNodeBsdfGlossy'); g.inputs[0].default_value = (1, 1, 1, 1); g.inputs[1].default_value = .06; tr = t.nodes.new('ShaderNodeBsdfTransparent'); tr.inputs[0].default_value = (.965, .97, .975, 1); a = t.nodes.new('ShaderNodeMixShader'); a.inputs[0].default_value = .035; t.links.new(tr.outputs[0], a.inputs[1]); t.links.new(g.outputs[0], a.inputs[2]); m2 = t.nodes.new('ShaderNodeMixShader'); x = next(n for n in t.nodes if n.type == 'TEX_IMAGE'); t.links.remove(b.inputs['Alpha'].links[0]); b.inputs['Alpha'].default_value = 1.; t.links.new(x.outputs[1], m2.inputs[0]); t.links.new(a.outputs[0], m2.inputs[1]); t.links.new(b.outputs[0], m2.inputs[2]); t.links.new(m2.outputs[0], t.nodes['Material Output'].inputs[0])
+def beside(who, x, y, turn, lean=.35, high=.98):   # one who stands bent over the table
+    b = Body(who + 'Work'); b.root.location = (x, y, high); b.root.rotation_quaternion = (Euler((0, 0, turn)).to_quaternion() @ Euler((0, lean, 0)).to_quaternion()); return b
+def s109():
+    got = light_table(True, 3, False, 6.); L = camera(35, 5.6); r = beside('Rauf', 0, TABLE.y - .80, math.pi / 2, .30); r.curl('L', .35, .35); r.curl('R', .35, .35); come = (1.1, 2.5, 3.9)
+    def go(t, f):
+        out = []; low = Vector((0, -.24, 0)); hold_ = None
+        for k in range(3):
+            q = ease((t - come[k]) / .9); s = got[f'film{k}']; s.location = TABLE + Vector((.10 * (1 - q) * (1 if k % 2 else -1), -.80 * (1 - q), .16 * (1 - q) * math.sin(math.pi * min(1, q + .25)))); s.rotation_quaternion = Euler((.35 * (1 - q), 0, .12 * (1 - q) * (1 if k % 2 else -1))).to_quaternion(); out.append(s)
+            if t > come[k] - .25: hold_ = s
+        flat = ease((t + .3) / .9); base = hold_.location if hold_ else TABLE + Vector((0, -.10 * (1 - flat), 0)); off = ease((t - come[2] - 1.) / .7)
+        for k, s in (('L', -1), ('R', 1)): tip = base + Vector((s * (.30 + .03 * wobble(4, t, .6)), -.19 + (0 if hold_ else .10 * flat), .012)) + Vector((s * .10, -.16, .03)) * off; out.append(r.hand(k, tip, Vector((-s * .28, .95, -.22)), Vector((s * .15, .20, 1)), .165))
+        look(TABLE + Vector((.0, .03, 1.02)), TABLE + Vector((0, .031, 0)), 0, .10, t, 6); cam.rotation_quaternion = Euler((0, 0, 0)).to_quaternion(); L.data.dof.focus_distance = 1.02; return out
+    r.pose(Stand=1); return go
+def s114():
+    got = light_table(True, 0, True, 26.); L = camera(85, 4.); m = picture_on('Shore', kept('sahil', shore_sheet), .92, through=.35, alpha=True); w, h = .14, .20; crease = lambda a, b: .003 + .0035 * math.exp(-abs(a) / .004) + sum(d * math.exp(-abs(b - c) / .0045) for c, d in ((h / 4, .0032), (0, -.0015), (-h / 4, .0034))) + .0022 * math.sin(30 * a + 9 * b) * abs(a / w) + .004 * max(0, abs(b) - .08) / .02 * (.5 + .5 * math.sin(40 * a))
+    p = sheet('Shore', w, h, m, None, 90, crease); q = on_chart(MEET); cy = (.5 - 1500 / 2400) * h; rest = Vector((q.x - w / 2 + .0045, q.y - cy, TABLE.z + .0045)); y_ = beside('You', TABLE.x + .10, TABLE.y - .86, math.pi / 2, .32); r = beside('Rauf', TABLE.x + .86, TABLE.y + .10, math.pi, .30); y_.curl('R', .45, .5); y_.curl('L', .5, .5); r.curl('L', .28, .2); r.curl('R', .28, .2); y_.pose(Stand=1); r.pose(Stand=1)
+    def go(t, f):
+        d = ease(t / 1.5); a = Vector((.02, -.26, .06)) * (1 - d); p.location = rest + a; p.rotation_quaternion = Euler((.18 * (1 - d), 0, -.25 * (1 - d))).to_quaternion(); go_ = ease((t - 1.7) / .8); tip = p.location + Vector((.012, -.074, .008)) + Vector((.05, -.17, .03)) * go_; out = [p, y_.hand('R', tip, Vector((-.10, .95, -.25)), Vector((.25, .1, 1)), .165)]; near = ease((t - 2.5) / .9) * (1 - .75 * ease((t - 3.9) / .8)); tip2 = rest + Vector((.30, .075, .10)).lerp(Vector((.082, .052, .030)), near); out.append(r.hand('L' if False else 'R', tip2, Vector((-.95, -.22, -.22)), Vector((0, .1, 1)), .165))
+        at = rest + Vector((.05, -.17, .78 - .08 * ease(t / 6))); to = rest + Vector((.012, -.012, 0)); look(at, to, 0, .12, t, 7); L.data.dof.focus_distance = (at - to).length; return out
+    return go
+
+# ---- the hangar at dawn: its door in the east wall, the plane looks out of it
+def hangar(open_=1.):
+    iron = surf('HallIron', 'worn_corrugated_iron', 3., (.62, .68, .70), None, .7, metal=.3); floor = surf('HallFloor', 'hangar_concrete_floor', 4., (.70, .68, .64), .42, .35); beam = surf('HallBeam', 'rusty_painted_metal', 1.6, (.45, .38, .34), None, .4); L_, W, Hh = 15., 14., 5.2
+    mesh('HallFloor', *box(-8, 8.6, -W / 2, W / 2, -.2, 0), floor, False); mesh('Apron', *box(8.6, 160, -60, 60, -.25, -.02), surf('Apron', 'asphalt_track', 6., (.55, .56, .58), None, .5), False)
+    def ribbed(name, a, b, z0, z1, n):   # a wall of ribbed iron from a to b (x, y)
+        a, b = Vector(a), Vector(b); d = (b - a); s = Vector((-d.y, d.x)).normalized(); v, f = [], []
+        for i in range(n * 4 + 1): u = i / (n * 4); q = a + d * u + s * (.018 if i % 4 in (1, 2) else -.018); v += [(q.x, q.y, z0), (q.x, q.y, z1)]; f += [(2 * i - 2, 2 * i, 2 * i + 1, 2 * i - 1)] if i else []
+        return mesh(name, v, f, iron, False)
+    ribbed('Back', (-7.5, -W / 2), (-7.5, W / 2), 0, Hh + 2, 70); ribbed('SideS', (-7.5, -W / 2), (7.5, -W / 2), 0, Hh, 75); ribbed('SideN', (7.5, W / 2), (-7.5, W / 2), 0, Hh, 75); v = []; top = lambda y: Hh + 1.7 * (1 - (2 * y / W) ** 2)
+    ys = np.linspace(-W / 2, W / 2, 25); v = [(x, y, top(y)) for y in ys for x in (-7.6, 7.7)]; mesh('Roof', v, [(2 * i, 2 * i + 1, 2 * i + 3, 2 * i + 2) for i in range(24)], iron)
+    for x in np.linspace(-7.2, 7.2, 6):
+        a = [(x, y, top(y) - .12) for y in ys]; b_ = [(x, y, top(y) - .62) for y in ys]; parts = [tube(a, .045, 6), tube(b_, .045, 6)] + [tube([a[i], b_[i + 1]] if i % 2 else [b_[i], a[i + 1]], .022, 5) for i in range(24)] + [box(x - .08, x + .08, s * (W / 2 - .12) - .08, s * (W / 2 - .12) + .08, 0, Hh) for s in (-1, 1)]; mesh('Truss', *join(parts), beam, False)
+    mesh('Lintel', *box(7.45, 7.7, -W / 2, W / 2, 3.9, 4.15), beam, False); ribbed('Gable', (7.6, -W / 2), (7.6, W / 2), 4.1, Hh + 1.6, 70); doors = []
+    for s in (-1, 1):
+        o = ribbed(f'Door{s}', (7.62, 0), (7.62, s * W / 2), .03, 4.0, 35); bars = mesh('DoorBars', *join([box(7.50, 7.60, min(0, s * W / 2), max(0, s * W / 2), z, z + .10) for z in (.06, 1.9, 3.85)] + [box(7.5, 7.6, min(y, y + s * .1), max(y, y + s * .1), .06, 3.9) for y in (0, s * W / 4, s * (W / 2 - .1))]), beam, False, o); doors.append(o)
+    mesh('Rail', *box(7.55, 7.75, -W, W, 3.95, 4.05), beam, False); return doors
+def dawn(sun=Vector((.94, .28, .115)), strength=5.5, sky=.55):   # the sun just over the edge of the sea, cool sky round it
+    s = bpy.data.lights.new('Sun', 'SUN'); s.energy = strength; s.angle = math.radians(1.2); s.color = (1., .66, .40); o = bpy.data.objects.new('Sun', s); S.collection.objects.link(o); o.rotation_euler = (-sun).to_track_quat('-Z', 'Y').to_euler(); w = S.world; w.use_nodes = True; n, l = w.node_tree.nodes, w.node_tree.links; t = n.new('ShaderNodeTexSky'); kinds = [i.identifier for i in t.bl_rna.properties['sky_type'].enum_items]; t.sky_type = next(k for k in ('MULTIPLE_SCATTERING', 'NISHITA', 'HOSEK_WILKIE') if k in kinds)
+    for k, v in (('sun_disc', False), ('sun_elevation', math.radians(5)), ('sun_rotation', math.atan2(sun.x, sun.y)), ('altitude', 20.), ('air_density', 1.2), ('aerosol_density', 2.), ('dust_density', 2.)):
+        try: setattr(t, k, v)
+        except AttributeError: pass
+    l.new(t.outputs[0], n['Background'].inputs[0]); n['Background'].inputs[1].default_value = sky
+def parked(at=(1.2, 0, 0), prop='still'):   # the plane on its three wheels, looking to +X
+    e = plane(prop=prop); PARTS[e.name]; bpy.context.view_layer.update(); low = min((o.matrix_world @ Vector(c)).z for o in PARTS[e.name].values() if o.type == 'MESH' for c in o.bound_box); e.location = Vector(at) + Vector((0, 0, -low)); return e
+def hall_things():
+    thing('industrial_storage_cart', (-3.2, 5.4, 0), .2); thing('metal_jerrycan', (-1.7, 5.9, 0), .8); thing('metal_jerrycan', (-1.2, 6.1, 0), -.3); thing('worn_metal_rack', (-5.6, 6.5, 0), 0); thing('old_military_crate', (2.8, -5.9, 0), .1, 1.2); thing('wooden_ladder', (-2.5, -5.6, 0), .6, 1.4); thing('propane_tank', (3.6, 6.2, 0)); thing('cardboard_box_01', (-5.5, 6.45, .45), .3)
+def s116():
+    doors = hangar(); hall_things(); dawn(); e = parked(); L = camera(28, 4.); FINAL and dusty((16, 14, 6.4), (0, 0, 3.2), .010); wheel_ = e.location + Vector((1.05, 1.25, 0))
+    def go(t, f):
+        for o, s in zip(doors, (-1, 1)): o.location.y = s * mix(.55, 5.6, ease((t + .6) / 4.6))
+        k = ease((t - 1.) / 3.8); at = Vector((-.9, 4.3, .42)).lerp(Vector((-1.5, 4.9, 1.75)), k); to = Vector((2.4, .9, .55)).lerp(Vector((2.6, .8, 1.75)), k); look(at, to, 0, .12, t, 8); L.data.dof.focus_distance = (at - Vector((2.2, 1.2, .5))).length; return doors
     return go
 SHOTS.update({n: globals()[f's{n}'] for n in range(101, 123) if f's{n}' in globals()})
 EXPOSE.update({n: 1. for n in range(101, 123)})

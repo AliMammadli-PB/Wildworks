@@ -57,12 +57,16 @@ def dark(rgb=(.02, .03, .05), much=.05): w = S.world; w.use_nodes = True; b = w.
 def dusty(size=(8, 8, 3.2), at=(0, 0, 1.6), much=.012):   # the air of a room, so that a lamp has a cone
     o = mesh('Air', *box(-size[0] / 2, size[0] / 2, -size[1] / 2, size[1] / 2, -size[2] / 2, size[2] / 2)); o.location = at; m = bpy.data.materials.new('Air'); m.use_nodes = True; t = m.node_tree; t.nodes.remove(t.nodes['Principled BSDF']); v = t.nodes.new('ShaderNodeVolumeScatter'); v.inputs['Density'].default_value = much; v.inputs['Anisotropy'].default_value = .5; t.links.new(v.outputs[0], t.nodes['Material Output'].inputs['Volume']); o.data.materials.append(m); return o
 
+def through(xs, ys):   # a smooth line through points, never swinging past them (Fritsch and Carlson)
+    x, y = np.asarray(xs, float), np.asarray(ys, float); h = np.diff(x); d = np.diff(y, axis=0) / (h if y.ndim == 1 else h[:, None]); m = np.concatenate([d[:1], np.where(d[:-1] * d[1:] > 0, 2 * d[:-1] * d[1:] / np.where(d[:-1] + d[1:] == 0, 1, d[:-1] + d[1:]), 0), d[-1:]])
+    def at(q): q = np.asarray(q, float); i = np.clip(np.searchsorted(x, q) - 1, 0, len(x) - 2); w = h[i]; t = (q - x[i]) / w; (t, w) = (t, w) if y.ndim == 1 else (t[:, None], w[:, None]); return (2 * t ** 3 - 3 * t * t + 1) * y[i] + (t ** 3 - 2 * t * t + t) * w * m[i] + (3 * t * t - 2 * t ** 3) * y[i + 1] + (t ** 3 - t * t) * w * m[i + 1]
+    return at
+
 # ---- on the bench
 def tea_glass(at, tea=.8, parent=None, saucer_=True):
     """The pear-shaped glass tea is drunk from here, 9 cm high, on its saucer"""
-    e = empty('Tea', parent); e.location = at; out = [(.0, .0), (.021, .0), (.0235, .002), (.0235, .006), (.021, .012), (.0255, .022), (.0285, .032), (.0275, .044), (.0235, .055), (.0215, .062), (.0225, .072), (.0265, .084), (.0285, .091)]; q = np.array(out); t = np.linspace(0, len(q) - 1, 60); p = [(float(np.interp(k, range(len(q)), q[:, 0])), float(np.interp(k, range(len(q)), q[:, 1]))) for k in t]
-    from scipy.interpolate import PchipInterpolator as P_
-    z = np.r_[np.linspace(.002, .091, 46)]; r = P_(q[2:, 1], q[2:, 0])(z); prof = [(.0005, 0.), (.021, 0.)] + list(zip(r, z)); inner = [(float(a) - .0013, float(b)) for a, b in zip(r, z) if b > .0115][::-1]; o = mesh('Armudu', *lathe(prof + [(r[-1] - .0004, .0916)] + inner + [(.012, .0098), (.0005, .0092)]), glass('GlassTea'), parent=e); base = .006 if saucer_ else 0; o.location.z = base
+    e = empty('Tea', parent); e.location = at; out = [(.0, .0), (.021, .0), (.0235, .002), (.0235, .006), (.021, .012), (.0255, .022), (.0285, .032), (.0275, .044), (.0235, .055), (.0215, .062), (.0225, .072), (.0265, .084), (.0285, .091)]; q = np.array(out)
+    z = np.r_[np.linspace(.002, .091, 46)]; r = through(q[2:, 1], q[2:, 0])(z); prof = [(.0005, 0.), (.021, 0.)] + list(zip(r, z)); inner = [(float(a) - .0013, float(b)) for a, b in zip(r, z) if b > .0115][::-1]; o = mesh('Armudu', *lathe(prof + [(r[-1] - .0004, .0916)] + inner + [(.012, .0098), (.0005, .0092)]), glass('GlassTea'), parent=e); base = .006 if saucer_ else 0; o.location.z = base
     top = .0115 + (.086 - .0115) * tea; tz = np.linspace(.0100, top, 30); tr = np.interp(tz, z, r) - .00115; tr[0] = .012; tm = glass('TeaLiquid', (.80, .26, .035), 0., 1.34); s = mesh('TeaIn', *lathe([(.0005, .0095)] + list(zip(tr, tz)) + [(.0005, top)]), tm, parent=e); s.location.z = base
     if saucer_: saucer((0, 0, 0), e)
     return e
@@ -89,8 +93,8 @@ def headphones(parent=None):
         ring = [(.027 * math.cos(a), 0, .027 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 41)]; mesh('Pad', *shifted(tube(ring, .0105, 12, False), (0, s * .064, -.018)), pad, parent=e); mesh('Arm', *join([tube([(d, s * .080, .02), (d, s * .080, -.004)], .0017, 8) for d in (.008, -.008)]), al, parent=e)
     return e
 def wire(pts, r=.0022, mat=None, parent=None, n=80):   # a cable that sags through these points
-    p = np.array(pts, float); from scipy.interpolate import CubicSpline
-    q = CubicSpline(np.r_[0, np.cumsum(np.linalg.norm(np.diff(p, axis=0), axis=1))], p)(np.linspace(0, np.linalg.norm(np.diff(p, axis=0), axis=1).sum(), n)); return mesh('Wire', *tube(q, r, 8), mat or paint('Cable', (.015, .014, .014), .5), parent=parent)
+    p = np.array(pts, float)
+    q = through(np.r_[0, np.cumsum(np.linalg.norm(np.diff(p, axis=0), axis=1))], p)(np.linspace(0, np.linalg.norm(np.diff(p, axis=0), axis=1).sum(), n)); return mesh('Wire', *tube(q, r, 8), mat or paint('Cable', (.015, .014, .014), .5), parent=parent)
 def font(size, bold=False):
     from PIL import ImageFont
     for f in ([f'/usr/share/fonts/truetype/dejavu/DejaVuSans{"-Bold" if bold else ""}.ttf', f'C:/Windows/Fonts/{"arialbd" if bold else "arial"}.ttf']):

@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.append(str(ROOT / 'Art/film/cache/py'))   # Blender's own Python has no Pillow: python -m pip install --target Art/film/cache/py pillow
 ap = argparse.ArgumentParser()
 for a, d in (('--shot', '14'), ('--out', '/tmp/film'), ('--mode', 'grey'), ('--size', '960x540'), ('--frames', ''), ('--save', ''), ('--device', 'auto')): ap.add_argument(a, default=d)
-ap.add_argument('--samples', type=int, default=0); ap.add_argument('--step', type=int, default=1); ap.add_argument('--check', action='store_true'); ap.add_argument('--fit', action='store_true'); ap.add_argument('--light', action='store_true')
+ap.add_argument('--samples', type=int, default=0); ap.add_argument('--step', type=int, default=1); ap.add_argument('--still', action='store_true', help='one picture to be looked at: nothing smeared'); ap.add_argument('--lift', type=float, default=0., help='stops brighter'); ap.add_argument('--check', action='store_true'); ap.add_argument('--fit', action='store_true'); ap.add_argument('--light', action='store_true')
 A = ap.parse_args(sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else sys.argv[1:]); A.check = A.check or A.fit
 import json; STAND = json.loads((Path(__file__).parent / 'stand.json').read_text()) if (Path(__file__).parent / 'stand.json').exists() else {}
 FINAL, FPS = A.mode == 'final', 24
@@ -559,7 +559,7 @@ def settings(n):
     except Exception as e: print('on the processor:', e, flush=True)
 def shoot(n):
     global FAR
-    globals()['NOW'] = n; FAR = {4: 30000.}.get(n, 11000.); clear(); mats.clear(); PARTS.clear(); BODIES.clear(); go = SHOTS[n](); settings(n); count = round(SECONDS[n] * FPS); S.frame_start, S.frame_end = 1, count; asked = [int(f) for f in A.frames.split(',')] if A.frames else list(range(1, count + 1, A.step)); keyed = set()
+    globals()['NOW'] = n; FAR = {4: 30000.}.get(n, 11000.); clear(); mats.clear(); PARTS.clear(); BODIES.clear(); go = SHOTS[n](); settings(n); S.view_settings.exposure += A.lift; S.render.use_motion_blur = S.render.use_motion_blur and not A.still; count = round(SECONDS[n] * FPS); S.frame_start, S.frame_end = 1, count; asked = [int(f) for f in A.frames.split(',')] if A.frames else list(range(1, count + 1, A.step)); keyed = set()
     for f in sorted({q for a in asked for q in (a - 1, a, a + 1)}):   # its neighbours too, for the blur
         for o in go((f - 1) / FPS, f) + [cam]: key(o, f, 'location', 'rotation_euler' if o.rotation_mode == 'XYZ' else 'rotation_quaternion', 'scale')
         if cam.data.dof.use_dof: cam.data.dof.keyframe_insert('focus_distance', frame=f)

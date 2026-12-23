@@ -49,6 +49,16 @@ static UPointLightComponent* GXLight(AActor* On,USceneComponent* To,FVector At,f
 	return L;
 }
 static constexpr float GXFire=8,GXLampLight=11;
+// The live coals among the ash: they glow while the fire burns.
+static void GXEmber(UStaticMeshComponent* M,bool Live)
+{
+	const int32 I=M->GetMaterialIndex("GX_Ember");
+	auto* Coal=I<0?nullptr:M->CreateDynamicMaterialInstance(I);
+	if(!Coal)return;
+	TArray<FMaterialParameterInfo> Names;TArray<FGuid> Ids;
+	Coal->GetAllScalarParameterInfo(Names,Ids);
+	for(const auto& N:Names)if(N.Name.ToString().Contains(TEXT("EmissiveStrength")))Coal->SetScalarParameterValueByInfo(N,Live?5.f:0.f);
+}
 void UGenesisSession::Furnish(const FGXUnit& U,FGXVisual& V)
 {
 	const bool Fire=U.Kind=="Campfire";
@@ -57,6 +67,9 @@ void UGenesisSession::Furnish(const FGXUnit& U,FGXVisual& V)
 	auto* Root=A->GetStaticMeshComponent();
 	GXLight(A,Root,Fire?FVector(0,0,48):FVector(44,0,190),Fire?GXFire:GXLampLight,Fire?1300:1500,Fire?FLinearColor(1,.46f,.16f):FLinearColor(1,.72f,.42f))->SetVisibility(false);
 	if(!Fire)return;
+	GXEmber(Root,false);
+	if(auto* Soot=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Genesis/Found/M_SootGround.M_SootGround"),nullptr,LOAD_NoWarn|LOAD_Quiet))
+		if(auto* Mark=UGameplayStatics::SpawnDecalAttached(Soot,FVector(24,92,92),Root,NAME_None,A->GetActorLocation(),FRotator(-90,U.Id*57.f,0),EAttachLocation::KeepWorldPosition))Mark->SetFadeScreenSize(.004f);
 	auto* Flame=NewObject<UStaticMeshComponent>(A);
 	Flame->SetMobility(EComponentMobility::Movable);
 	Flame->SetStaticMesh(Model("Flame"));
@@ -128,6 +141,7 @@ void UGenesisSession::CampTick(float Dt)
 		if(L->IsVisible()!=U.Live)
 		{
 			L->SetVisibility(U.Live);
+			GXEmber(Bodies[I].Body->GetStaticMeshComponent(),U.Live);
 			if(auto* Crackle=Bodies[I].Body->FindComponentByClass<UAudioComponent>()){if(U.Live)Crackle->Play(FMath::FRandRange(0.f,5.f));else Crackle->FadeOut(1.2f,0);}
 			for(auto* Part:Bodies[I].Body->GetComponentsByTag(UStaticMeshComponent::StaticClass(),"Flame"))Cast<UStaticMeshComponent>(Part)->SetVisibility(U.Live);
 		}

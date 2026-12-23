@@ -68,7 +68,7 @@ UStaticMesh* UGenesisSession::Model(FName K)
 	static const TSet<FName> Fields={"Sorter","DronePort","Drone","Blades","Trap","Meat","Roast","Berry","Tank","Booster","Fusion","Synth","Seed","Forester","Grab","Wood"}; // the newest pieces of that kit, brought in by themselves
 	if(Fields.Contains(K))Path=TEXT("/Game/Genesis/Field/StaticMeshes/GX_")+K.ToString();
 	// Put together from scans and photographs (Art/blender/found.py): they go before all of these.
-	static const TSet<FName> Scanned={"Branch","Leaf","Fiber","Stone","Clay","IronOre","CopperOre","Coal","Rope","Berry","Meat","Roast","Concrete","Biomass","Water","Oil","Fuel","Computer","Kiln","Trap",
+	static const TSet<FName> Scanned={"Branch","Leaf","Fiber","Stone","Clay","IronOre","CopperOre","Coal","Rope","Berry","Meat","Roast","Concrete","Biomass","Water","Oil","Fuel","Computer","Kiln","Trap","Campfire","Bed","CookPot","Embers","Bottle","Blanket","BlanketRoll","DryRack",
 		"OutcropStone","OutcropIronOre","OutcropCopperOre","OutcropCoal","OutcropClay","OutcropQuartz","OutcropTitanium","Quartz","Titanium","Bench","Chest","Hide","Coat","Note","NoteOrange",
 		"Base","Wall","Window","Door","DoorFrame","Floor","Roof","RoofSlope","RoofPeak","RoofRidge","GableSlope","GablePeak","Stairs","Pole","Socket","Battery","LiftSeg","PipeSeg","PipeLeg","PipeRise","Splitter","Merger"};
 	// The machines with real paint and rust (Tools/machines_import.py), where they have been brought in.

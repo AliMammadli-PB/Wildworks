@@ -400,7 +400,7 @@ void UGenesisSession::Camps()
 	struct FBit{const TCHAR* What;FVector At;FRotator Turn;float Size;}; // What: a model of ours, or /folder/mesh of the props
 	static const TArray<TArray<FBit>> Sets={
 		{ // where the last seven slept
-			{TEXT("Campfire"),{0,0,0},{0,20,0},1},{TEXT("Bed"),{260,-190,0},{0,115,0},1},{TEXT("Bed"),{330,150,0},{0,70,0},1},{TEXT("Bed"),{-60,330,0},{0,8,0},1},
+			{TEXT("Campfire"),{0,0,0},{0,20,0},1},{TEXT("CookPot"),{0,0,0},{0,50,0},1},{TEXT("DryRack"),{120,-420,0},{0,12,0},1},{TEXT("BlanketRoll"),{-250,-130,0},{0,70,0},1},{TEXT("Bed"),{260,-190,0},{0,115,0},1},{TEXT("Bed"),{330,150,0},{0,70,0},1},{TEXT("Bed"),{-60,330,0},{0,8,0},1},
 			{TEXT("/dead_tree_trunk/dead_tree_trunk"),{-300,-60,0},{0,80,0},.8f},{TEXT("/wooden_crate_02/wooden_crate_02"),{-170,-250,0},{0,33,0},1},{TEXT("/Lantern_01/Lantern_01"),{-90,-290,0},{0,0,0},1}},
 		{ // the first turbine, blown over
 			{TEXT("Windmill"),{420,0,60},{-86,24,0},1},{TEXT("/metal_toolbox/metal_toolbox"),{-60,-210,0},{0,60,0},1},{TEXT("/power_box_01/power_box_01"),{-190,150,0},{0,-30,0},1},

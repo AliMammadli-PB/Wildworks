@@ -226,3 +226,6 @@ touches or was asked to touch. This file states facts found; it is not legal adv
 ## Web page (Tools/site)
 - `img/hero-*`, `img/og-*` and the nine era pictures: rendered from our own machine models (`Art/blender/factory.py`), with trees, grass and ground made by script. No Electric Dreams/Megascans, no character, not game screenshots.
 - `fonts/roboto-*.woff2`: Roboto (SIL Open Font License 1.1, `fonts/OFL.txt`), from `@fontsource-variable/roboto` 5.3.1.
+
+## The house and the power line (Art/blender/house.py, Art/blender/power.py)
+Our own shapes. Their surfaces are CC0 photographs of Poly Haven: weathered_brown_planks, brown_planks_03, castle_wall_slates, rusty_metal_04, rusty_metal_05 (https://polyhaven.com/license).

@@ -9,6 +9,12 @@ növbəti versiya yalnız Testerin tapdıqlarının düzəlişi olsun. `feature/
 
 Tester üçün: `-gxskip -gxera=N` boş yaddaşda oyunu N-ci dövrdə başladır (`Grown`, `GenesisEra.cpp`), paketdə də işləyir; yerlər `/mnt/project-files/test/0.9.0-qisa-yollar.md`.
 
+### Şəkil keyfiyyəti (əsas plan qrafikadır, Ali 23 dekabr 14:08 UTC)
+- Güclü kart (`StrongCard`, adına görə: RTX 5070/5080/5090, 4070/4080/4090, 3080/3090, RX 9070/7800/7900/6900) ilk açılışda Epic keyfiyyətlə başlayır və Full HD ekranda ekrandan çox piksel çəkir
+  (`Fine` 150 %, 1440p-də 125 %, 4K-da 100 %; menyuda "Əlavə kəskinlik"). 90 FPS-dən düşəndə yalnız bu əlavə pikselləri geri verir, 100 %-dən aşağı düşmür (`Adapt`).
+- Əvvəl hər kart High ilə, DLSS olan RTX kartda isə 66.7 % miqyasla (Full HD-də 1280x720) başlayırdı. `DefaultsVersion` 7 bunu bir dəfə qaldırır, əgər oyunçu ayarı əl ilə dəyişməyibsə.
+- Jurnalda `WW picture: preset N, drawn at M %, holds K fps`. Ölçü və şəkil üçün `-wwpreset=3 -wwscale=100` (özü dəyişmir); `-wwscale` 200-ə qədər gedir. Qapı: 1920x1080, Epic, 100 %: adi yerdə 90, heç yerdə 60-dan aşağı deyil.
+
 ### Duz, kükürd, qum, yamacda ev, od yanı
 - Kükürd, duz və qum yataqları (adada onsuz da var idi, indi əşyaları var): `SaltRack` (et/balıq + duz, 60 s, 2 `DriedMeat`; yeyəndə 15 dəq aclıq iki dəfə yavaş, `Fed`), `Glass`, `Greenhouse` (su borusu ilə: giləmeyvə, lif, yarpaq), `BatteryS` (3 batareya, `UGenesisSave::Packs`).
 - Yeni oyunda tikinti qiyməti və maşınların gücü x0.5 / x1 / x2 (`CostX`, `PowerX`; `UGenesisSession::Price` kataloqun surətini çıxarıb qiymətləri dəyişir).

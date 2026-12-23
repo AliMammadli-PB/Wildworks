@@ -6,6 +6,7 @@
 #include "Kismet/GameplayStatics.h"
 #include "Misc/App.h"
 #include "RHIGlobals.h"
+#include "DynamicRHI.h"
 #include "HAL/IConsoleManager.h"
 
 UWWUserSettings* UWWUserSettings::Get() { return CastChecked<UWWUserSettings>(GEngine->GetGameUserSettings()); }
@@ -38,6 +39,7 @@ void UWWUserSettings::Adapt(float FPS)
 	auto* SP = IConsoleManager::Get().FindConsoleVariable(TEXT("r.ScreenPercentage"));
 	if (!SP) return;
 	float N, Mine, Lo, Hi; GetResolutionScaleInformationEx(N, Mine, Lo, Hi);
+	Mine *= FMath::Clamp(Fine, 100, 200) / 100.f; // the upscaler gathers up to twice the screen's width and height
 	if (auto* Gen = IConsoleManager::Get().FindConsoleVariable(TEXT("r.Streamline.DLSSG.Enable")))
 	{
 		const int32 Frames = FMath::Clamp(FrameGen, 0, 3);
@@ -53,32 +55,61 @@ void UWWUserSettings::Adapt(float FPS)
 		if (Enable->GetInt() != (Mode > 0)) Enable->Set(Mode > 0 ? 1 : 0, ECVF_SetByGameSetting);
 		if (Mode) { if (AdaptiveScale != Scale[Mode]) SP->Set(AdaptiveScale = Scale[Mode], ECVF_SetByGameSetting); return; }
 	}
-	if (AdaptiveFPS <= 0) { if (AdaptiveScale) { AdaptiveScale = 0; SP->Set(Mine, ECVF_SetByGameSetting); } return; }
+	if (AdaptiveFPS <= 0) { if (AdaptiveScale != Mine) SP->Set(AdaptiveScale = Mine, ECVF_SetByGameSetting); return; }
 	if (!AdaptiveScale) AdaptiveScale = Mine;
 	if (GShaderCompilingManager && GShaderCompilingManager->IsCompiling()) return; // slowness that passes by itself must not blur the picture
-	const float Next = FMath::Clamp(AdaptiveScale + (FPS < AdaptiveFPS * .92f ? -5.f : FPS > AdaptiveFPS * 1.2f ? 5.f : 0.f), FMath::Min(67.f, Mine), Mine); // below two thirds the picture is visibly soft
+	const float Least = Fine > 100 ? Mine * 100.f / Fine : FMath::Min(67.f, Mine); // below two thirds the picture is visibly soft
+	// What the card alone could do: where the monitor, the FPS limit or the processor holds the frames back, fewer pixels would give nothing.
+	const float Card = FPlatformTime::ToMilliseconds(RHIGetGPUFrameCycles()), Could = Card > .5f ? FMath::Max(FPS, 1000.f / Card) : FPS;
+	const float Next = FMath::Clamp(AdaptiveScale + (Could < AdaptiveFPS * .92f ? -5.f : Could > AdaptiveFPS * 1.2f ? 5.f : 0.f), Least, Mine);
 	if (Next != AdaptiveScale) SP->Set(AdaptiveScale = Next, ECVF_SetByGameSetting);
 	// Fewer pixels were not enough: after three seconds at the lowest scale and still far under the target, drop every
 	// quality group one level and start over. It only ever steps down; raising is the player's choice in the menu.
 	static int32 Starved = 0;
 	// Not while shaders are still being compiled (the first start from source): that slowness passes by itself.
 	const bool bCompiling = GShaderCompilingManager && GShaderCompilingManager->IsCompiling();
-	Starved = !bCompiling && Next <= FMath::Min(67.f, Mine) && FPS < AdaptiveFPS * .7f ? Starved + 1 : 0;
+	const bool bMorePixels = Next > Least && Could < AdaptiveFPS * .92f; // still something to give back before the quality goes
+	const bool bLimited = GetFrameRateLimit() > 0.f && FPS > GetFrameRateLimit() * .9f; // the player's own limit is not slowness
+	Starved = !bCompiling && !bMorePixels && !bLimited && FPS < FMath::Min(AdaptiveFPS * .7f, 40.f) ? Starved + 1 : 0;
 	const int32 Level = FMath::Max3(GetShadowQuality(), GetGlobalIlluminationQuality(), GetViewDistanceQuality());
 	if (Starved >= 6 && Level > 0)
 	{
 		Starved = 0; AdaptiveScale = Mine;
 		SetOverallScalabilityLevel(Level - 1);
-		SetResolutionScaleValueEx(Mine);
+		SetResolutionScaleValueEx(FMath::Min(Mine, 100.f));
+		if (Fine > 100) { Fine = 100; Mine = FMath::Min(Mine, 100.f); }
 		ApplyNonResolutionSettings(); GeometryDetail(this); SaveSettings();
 		SP->Set(Mine, ECVF_SetByGameSetting);
 		UE_LOG(LogTemp, Display, TEXT("WW adaptive: %.0f fps under the %d target, preset lowered to %d"), FPS, AdaptiveFPS, Level - 1);
 	}
 }
 
+// A card that holds the full detail with pixels to spare. By its name: the engine's own benchmark cannot be trusted (below).
+static bool StrongCard()
+{
+	static const TCHAR* Names[] = { TEXT("RTX 5070"), TEXT("RTX 5080"), TEXT("RTX 5090"), TEXT("RTX 4070"), TEXT("RTX 4080"), TEXT("RTX 4090"), TEXT("RTX 3080"), TEXT("RTX 3090"), TEXT("RX 9070"), TEXT("RX 7800"), TEXT("RX 7900"), TEXT("RX 6900"), TEXT("RX 6950") };
+	for (const TCHAR* Name : Names) if (GRHIAdapterName.Contains(Name)) return !GRHIAdapterName.Contains(TEXT("Laptop")) || GRHIAdapterName.Contains(TEXT("90"));
+	return false;
+}
+
+// Everything at its highest. On a screen of few pixels a strong card draws more than the screen has: leaves and needles
+// far off are thinner than one pixel of Full HD, and only this keeps them from breaking up.
+static void RealityPreset(UWWUserSettings* S)
+{
+	S->SetOverallScalabilityLevel(3);
+	S->SetResolutionScaleValueEx(100.f);
+	const int32 High = S->GetScreenResolution().Y > 0 ? S->GetScreenResolution().Y : S->GetDesktopResolution().Y;
+	S->Fine = !StrongCard() || High > 1440 ? 100 : High > 1080 ? 125 : 150;
+	// DLSS draws fewer pixels and this mode wants them all: only its native mode (DLAA) goes with it, and not over 100 %.
+	S->DLSS = S->Fine == 100 && IConsoleManager::Get().FindConsoleVariable(TEXT("r.NGX.DLSS.Enable")) ? 1 : 0;
+	S->AdaptiveFPS = S->Fine > 100 ? 90 : 0; // only the pixels beyond the screen's own are given back for speed (Adapt)
+}
+
 // Fits the settings to this computer by measuring the game itself.
 static void AutoPreset(UWWUserSettings* S)
 {
+	if (StrongCard()) { RealityPreset(S); return; }
+	S->Fine = 100;
 	// ponytail: not the engine's RunHardwareBenchmark; on this Vulkan laptop it scored an RTX 3050 at 13000 (about 50x
 	// too high) and chose Epic. Start at High and let Adapt() step down from the frame rate the real scene gives.
 	S->SetOverallScalabilityLevel(2);
@@ -86,28 +117,25 @@ static void AutoPreset(UWWUserSettings* S)
 	S->AdaptiveFPS = 45;
 }
 
-static void PerformancePreset(UGameUserSettings* S)
+static void PerformancePreset(UWWUserSettings* S)
 {
+	S->Fine = 100;
 	S->SetOverallScalabilityLevel(1);
 	S->SetTextureQuality(2);
 	S->SetResolutionScaleValueEx(67.f);
 }
 
 // For a weak card: no bounced light and plain shadows, but the grass stays, or the forest floor would be bare.
-static void LightPreset(UGameUserSettings* S)
+static void LightPreset(UWWUserSettings* S)
 {
+	S->Fine = 100;
 	S->SetOverallScalabilityLevel(0);
 	S->SetTextureQuality(1);
 	S->SetFoliageQuality(1);
 	S->SetResolutionScaleValueEx(67.f);
 }
 
-// Everything at its highest and the picture drawn at the screen's full resolution (4K on a 4K monitor).
-static void RealityPreset(UGameUserSettings* S)
-{
-	S->SetOverallScalabilityLevel(3);
-	S->SetResolutionScaleValueEx(100.f);
-}
+static int32 PresetLevel(const UGameUserSettings* S);
 
 void UWWUserSettings::Startup()
 {
@@ -144,6 +172,20 @@ void UWWUserSettings::Startup()
 		if (!DLSS && GRHIAdapterName.Contains(TEXT("RTX")) && IConsoleManager::Get().FindConsoleVariable(TEXT("r.NGX.DLSS.Enable"))) DLSS = 2;
 		SaveSettings();
 	}
+	if (DefaultsVersion < 7)
+	{
+		// The first start gave every card the picture of a middling one, and an RTX card two thirds of the pixels besides.
+		// Once, and only where nobody has changed it since.
+		DefaultsVersion = 7;
+		float N, Mine, Lo, Hi; GetResolutionScaleInformationEx(N, Mine, Lo, Hi);
+		if (StrongCard() && PresetLevel(this) == 2 && Mine >= 99.f && AdaptiveFPS == 45 && (DLSS == 0 || DLSS == 2))
+		{
+			AutoPreset(this);
+			ApplyNonResolutionSettings();
+		}
+		SaveSettings();
+	}
+	UE_LOG(LogTemp, Display, TEXT("WW picture: preset %d, drawn at %d %%, holds %d fps"), PresetLevel(this), Fine, AdaptiveFPS);
 	UE_LOG(LogTemp, Display, TEXT("WW picture: %s, DLSS %s, set to %d, frame generation %s, set to %d"), *GRHIAdapterName, IConsoleManager::Get().FindConsoleVariable(TEXT("r.NGX.DLSS.Enable")) ? TEXT("here") : TEXT("not installed"), DLSS,
 		IConsoleManager::Get().FindConsoleVariable(TEXT("r.Streamline.DLSSG.Enable")) ? TEXT("here") : TEXT("not installed"), FrameGen);
 	FParse::Value(FCommandLine::Get(), TEXT("wwlang="), Language); // dev: force a language for one run
@@ -157,7 +199,8 @@ void UWWUserSettings::Startup()
 	if (FParse::Value(FCommandLine::Get(), TEXT("wwpreset="), Preset) && Preset >= 0) // dev: measure one preset for this run only; nothing is saved
 	{
 		SetOverallScalabilityLevel(Preset);
-		if (FParse::Value(FCommandLine::Get(), TEXT("wwscale="), Scale)) SetResolutionScaleValueEx(Scale);
+		AdaptiveFPS = 0; DLSS = 0; Fine = 100;
+		if (FParse::Value(FCommandLine::Get(), TEXT("wwscale="), Scale)) { SetResolutionScaleValueEx(FMath::Min(Scale, 100.f)); Fine = FMath::Clamp(FMath::RoundToInt(Scale), 100, 200); }
 		ApplyNonResolutionSettings();
 	}
 	GeometryDetail(this);
@@ -277,6 +320,9 @@ const TArray<FWWSettingRow>& WWSettingRows()
 	Add(TEXT("Resolution scale"),
 		[S] { float N, V, Lo, Hi; S()->GetResolutionScaleInformationEx(N, V, Lo, Hi); return FString::Printf(TEXT("%d %%"), FMath::RoundToInt(V)); },
 		[S, Video](int32 D) { float N, V, Lo, Hi; S()->GetResolutionScaleInformationEx(N, V, Lo, Hi); S()->SetResolutionScaleValueEx(FMath::Clamp(FMath::RoundToFloat(V / 5.f) * 5.f + D * 5.f, 35.f, 100.f)); Video(); });
+	Add(TEXT("Extra sharpness"),
+		[S] { return S()->Fine > 100 ? FString::Printf(TEXT("%d %%"), S()->Fine) : OnOff(false); },
+		[S, Saved](int32 D) { S()->Fine = 100 + 25 * Wrap(FMath::RoundToInt((S()->Fine - 100) / 25.f) + D, 5); if (S()->Fine > 100) S()->DLSS = 0; S()->Adapt(1000); Saved(); });
 	Add(TEXT("FPS limit"),
 		[S] { const int32 L = FMath::RoundToInt(S()->GetFrameRateLimit()); return L > 0 ? FString::Printf(TEXT("%d fps"), L) : WWT(TEXT("Unlimited")); },
 		[S, Video](int32 D)
@@ -294,7 +340,7 @@ const TArray<FWWSettingRow>& WWSettingRows()
 	Add(TEXT("DLSS"),
 		[S] { static const TCHAR* Names[] = { TEXT("Off"), TEXT("DLAA (native)"), TEXT("Quality"), TEXT("Balanced"), TEXT("Performance") };
 			return IConsoleManager::Get().FindConsoleVariable(TEXT("r.NGX.DLSS.Enable")) ? WWT(Names[FMath::Clamp(S()->DLSS, 0, 4)]) : WWT(TEXT("not installed")); },
-		[S, Saved](int32 D) { S()->DLSS = Wrap(S()->DLSS + D, 5); S()->Adapt(1000); Saved(); });
+		[S, Saved](int32 D) { S()->DLSS = Wrap(S()->DLSS + D, 5); if (S()->DLSS) S()->Fine = 100; S()->Adapt(1000); Saved(); });
 
 	Add(TEXT("Frame generation"),
 		[S] { return !IConsoleManager::Get().FindConsoleVariable(TEXT("r.Streamline.DLSSG.Enable")) ? WWT(TEXT("not installed")) : S()->FrameGen ? FString::Printf(TEXT("x%d"), S()->FrameGen + 1) : OnOff(false); },

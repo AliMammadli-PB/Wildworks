@@ -94,6 +94,7 @@ static const FWWTextRow TextRows[] = {
 	{ TEXT("Windowed"), TEXT("Pəncərədə"), TEXT("Pencereli") },
 	{ TEXT("Resolution"), TEXT("Ölçü"), TEXT("Çözünürlük") },
 	{ TEXT("Resolution scale"), TEXT("Render miqyası"), TEXT("Çözünürlük ölçeği") },
+	{ TEXT("Extra sharpness"), TEXT("Əlavə kəskinlik"), TEXT("Ek keskinlik") },
 	{ TEXT("FPS limit"), TEXT("FPS limiti"), TEXT("FPS sınırı") },
 	{ TEXT("Unlimited"), TEXT("Limitsiz"), TEXT("Sınırsız") },
 	{ TEXT("VSync (lock to monitor Hz)"), TEXT("VSync (monitorun Hz-inə bağla)"), TEXT("VSync (monitör Hz'ine kilitle)") },

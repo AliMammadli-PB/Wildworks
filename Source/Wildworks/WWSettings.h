@@ -23,6 +23,8 @@ public:
 	UPROPERTY(config) int32 DLSS = 0;
 	/** DLSS frame generation: 0 off, else that many made-up frames per drawn one (1 to 3). Turns NVIDIA Reflex on with it. */
 	UPROPERTY(config) int32 FrameGen = 0;
+	/** How finely the picture is drawn, in percent of the resolution above: over 100 it has more pixels than the screen, and every one shown is made of several. */
+	UPROPERTY(config) int32 Fine = 100;
 	// Adaptive resolution: the frame rate the game holds by drawing fewer pixels when it has to. 0 = off.
 	UPROPERTY(config) int32 AdaptiveFPS = 0;
 	float AdaptiveScale = 0; // the render scale it is using now, in percent; 0 = the player's own

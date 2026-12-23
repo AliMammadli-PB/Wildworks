@@ -138,6 +138,11 @@ for r in plan['rivers']:
     rim = np.min([at(h, p[:mouth, 0] + side[:mouth, 0] * k * (half[:mouth] + 300), p[:mouth, 1] + side[:mouth, 1] * k * (half[:mouth] + 300)) - level[:mouth] for k in (-1, 1)], 0) if mouth > 5 else np.zeros(1)
     say(f"{name}: {last} m, {level[0]:.0f} to {level[last - 1]:.0f} cm, {under.min():.0f} to {under.max():.0f} cm deep in the middle, steepest {fall.max() * 100:.0f} %, white {np.mean(white > .3) * 100:.0f} %, cut {np.percentile(low[:mouth] - level[:mouth], 99):.0f} cm into the land at most, lowest bank {rim.min():.0f} cm over it")
 
+# ---------------------------------------------------------------- the closed shaft goes into a knoll: the plateau it stands on is flat
+x, y = next(p['pos'][:2] for p in plan['places'] if p['kind'] == 'Shaft'); a = np.radians(40.)   # the way it opens, as in island_build.py
+f, r = (X - x) * np.cos(a) + (Y - y) * np.sin(a), (Y - y) * np.cos(a) - (X - x) * np.sin(a); rough = 60 * np.sin(f / 330 + 1) * np.sin(r / 410)
+h += (430 + rough) * ease((-f - 40 - .22 * np.abs(r)) / 380) * (1 - ease((np.abs(r) - 550) / 1500)) * (1 - ease((-f - 1300) / 2600))
+
 # ---------------------------------------------------------------- pictures and tables
 O = ROOT / 'out'; O.mkdir(parents=True, exist_ok=True)
 np.clip(np.round(32768 + h * 1.28), 0, 65535).astype('<u2').tofile(O / 'height.r16')

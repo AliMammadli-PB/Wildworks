@@ -155,6 +155,20 @@ for k, (f, r) in enumerate(((-300, 40), (310, -50), (30, -330))):   # the firs i
     x, y = HX + c * f - s_ * r, HY + s_ * f + c * r; a = acts.spawn_actor_from_object(load('/Game/Props/fir_tree_01/StaticMeshes/SM_Fir_' + 'ABC'[k]), u.Vector(x, y, height(x, y) - 8), u.Rotator(pitch=0, yaw=97. * k, roll=0)); a.set_actor_label(f'ChuteFir{k}'); a.tags = [TAG]; a.set_folder_path(TAG); a.static_mesh_component.set_mobility(u.ComponentMobility.STATIC)
 say('the plane and the three parachutes are down')
 
+# ---- what people had built here before (what lies about it to be taken is in UGenesisSession::Ruins). Every one of these places is level.
+def stand(name, kind, f=0., r=0., yaw=0., way=0., lift=0.):   # f and r cm from the middle of the place, along and across the way it looks
+    x, y = spot[kind][:2]; c, s_ = math.cos(math.radians(way)), math.sin(math.radians(way)); x, y = x + c * f - s_ * r, y + s_ * f + c * r
+    a = thing(name, x, y, way + yaw, z=height(x, y) + lift); a.tags = [TAG, 'Left', kind]; return a
+stand('WeatherMast', 'Mast')
+stand('IceCabin', 'IceStation'); stand('IceShed', 'IceStation', 60, 760, 180)
+stand('MineEntrance', 'Shaft', way=40.)   # island_make.py raised a knoll behind it, for this same way
+home = math.degrees(math.atan2(-spot['LampRock'][1], -spot['LampRock'][0]))   # its door looks to the island, its lens to the sea
+stand('Lighthouse', 'LampRock', way=home); lens = stand('LighthouseLens', 'LampRock', way=home); lens.static_mesh_component.set_mobility(u.ComponentMobility.MOVABLE); lens.static_mesh_component.set_collision_profile_name('NoCollision')
+stand('ReedHut1', 'ReedHuts', -560, -60); stand('ReedHut2', 'ReedHuts', 380, -470, 14)
+fen = min(isle['lakes'], key=lambda l: math.dist(l['pos'][:2], spot['ReedHuts'][:2]))['pos']; way = math.degrees(math.atan2(fen[1] - spot['ReedHuts'][1], fen[0] - spot['ReedHuts'][0]))
+for k in range(7): stand('ReedWalk', 'ReedHuts', 620 + 296 * k, 0, way=way, lift=-(k % 3) * 2)   # the boards they walked on, out towards the lake
+say(f'mast, ice station, shaft, lighthouse and reed huts stand; the boards run {way:.0f} degrees')
+
 if '-wwnobake' not in cmd:
     assert les.save_current_level()
     assert u.GenesisSession.bake_landscape(land), 'no grass'

@@ -147,27 +147,26 @@ void UGenesisSession::FindIsland()
 	UE_LOG(LogTemp,Display,TEXT("GENESIS island: %d deposits in all, %d places, %d of them seen"),Deposits.Num(),Isle->PlaceAt.Num(),S->Seen.Num());
 }
 
-// What was left standing at the places the map names, and what can still be used of it. The wreck, its containers and the driftwood are in the map.
+// What lies about the places the map names, and what can still be used of it. The larger things that stand there are in the map (Tools/island_build.py).
 void UGenesisSession::Ruins()
 {
 	struct FBit{const TCHAR* What;FVector At;FRotator Turn;float Size;}; // as in Camps()
 	struct FLeft{FName Item;int32 Count;FVector2D At;};
 	struct FSite{FName Kind;TArray<FBit> Bits;TArray<FLeft> Lying;};
 	static const TArray<FSite> Sites={
-		{"Mast",{{TEXT("Tower"),{0,0,-20},{0,20,2},1.3f},{TEXT("Windmill"),{520,300,-20},{0,70,3},1},{TEXT("/power_box_01/power_box_01"),{180,-150,0},{0,60,0},1},{TEXT("/metal_toolbox/metal_toolbox"),{-210,120,0},{0,25,0},1},{TEXT("/wooden_crate_02/wooden_crate_02"),{-260,-140,0},{0,10,0},1}},
-			{{"Copper",12,{140,-240}},{"Cable",6,{230,-60}},{"Rope",3,{-190,-60}}}},
+		{"Mast",{{TEXT("/power_box_01/power_box_01"),{180,-190,0},{0,60,0},1},{TEXT("/metal_toolbox/metal_toolbox"),{-210,190,0},{0,25,0},1},{TEXT("/wooden_crate_02/wooden_crate_02"),{-260,-240,0},{0,10,0},1}},
+			{{"Copper",12,{140,-300}},{"Cable",6,{230,-90}},{"Rope",3,{-190,-160}}}},
 		{"Rig",{{TEXT("OilRig"),{0,0,-30},{4,15,7},1},{TEXT("Refinery"),{620,-340,-40},{-5,40,8},1},{TEXT("Tank"),{-520,360,-30},{0,0,-11},1},{TEXT("/portable_generator/portable_generator"),{310,280,0},{0,140,0},1},{TEXT("/old_military_crate/old_military_crate"),{-300,-260,0},{0,75,0},1},{TEXT("PipeSeg"),{260,-190,8},{0,30,0},1}},
 			{{"Gear",6,{-230,-170}},{"Plate",10,{260,120}},{"Motor",1,{360,190}}}},
-		{"IceStation",{{TEXT("Base"),{0,0,24},{0,0,0},1},{TEXT("Base"),{300,0,24},{0,0,0},1},{TEXT("Wall"),{-150,0,24},{0,0,0},1},{TEXT("Wall"),{450,0,24},{0,0,0},1},{TEXT("Wall"),{0,-150,24},{0,90,0},1},{TEXT("Window"),{300,-150,24},{0,90,0},1},{TEXT("DoorFrame"),{0,150,24},{0,90,0},1},{TEXT("Wall"),{300,150,24},{0,90,0},1},
-			{TEXT("Roof"),{0,0,324},{0,0,0},1},{TEXT("Roof"),{300,0,324},{0,0,0},1},{TEXT("Bed"),{340,60,24},{0,90,0},1},{TEXT("/Lantern_01/Lantern_01"),{60,-90,24},{0,0,0},1},{TEXT("/wooden_crate_02/wooden_crate_02"),{390,-90,24},{0,12,0},1},{TEXT("Windmill"),{-620,380,-20},{-82,40,0},1}},
-			{{"Coal",20,{-240,260}},{"Rope",4,{-260,80}},{"Plank",10,{120,320}}}},
+		{"IceStation",{{TEXT("/wooden_crate_02/wooden_crate_02"),{640,190,0},{0,12,0},1},{TEXT("/wooden_crate_02/wooden_crate_02"),{700,280,0},{0,55,0},1},{TEXT("Windmill"),{-820,-520,-20},{-82,40,0},1}},
+			{{"Coal",20,{-240,300}},{"Rope",4,{660,-190}},{"Plank",10,{120,350}}}},
 		{"LakeHouse",{{TEXT("Base"),{0,0,24},{0,0,0},1},{TEXT("Base"),{0,300,24},{0,0,0},1},{TEXT("Wall"),{-150,0,24},{0,0,0},1},{TEXT("Window"),{-150,300,24},{0,0,0},1},{TEXT("DoorFrame"),{150,0,24},{0,0,0},1},{TEXT("Window"),{150,300,24},{0,0,0},1},{TEXT("Wall"),{0,-150,24},{0,90,0},1},{TEXT("Wall"),{0,450,24},{0,90,0},1},
 			{TEXT("Roof"),{0,0,324},{0,0,0},1},{TEXT("Bench"),{-60,320,24},{0,0,0},1},{TEXT("Campfire"),{520,120,0},{0,0,0},1},{TEXT("/dead_tree_trunk/dead_tree_trunk"),{560,-160,0},{0,100,0},.7f}},
 			{{"Plank",14,{330,-120}},{"Roast",3,{420,40}},{"Rope",3,{300,240}}}},
-		{"ReedHuts",{{TEXT("Bed"),{240,-160,0},{0,115,0},1},{TEXT("Bed"),{-220,260,0},{0,20,0},1},{TEXT("Campfire"),{0,0,0},{0,0,0},1},{TEXT("/wooden_crate_02/wooden_crate_02"),{-310,-120,0},{0,40,0},1},{TEXT("/dead_tree_trunk/dead_tree_trunk"),{60,320,0},{0,0,0},.7f}},
-			{{"Fiber",20,{-240,-40}},{"Clay",12,{160,160}},{"Rope",4,{120,-260}}}},
-		{"Shaft",{{TEXT("Miner"),{260,120,-50},{12,30,14},1},{TEXT("Beam"),{-120,40,-10},{0,0,0},1},{TEXT("OutcropStone"),{-260,120,-20},{0,20,0},2.2f},{TEXT("OutcropStone"),{-330,-160,-20},{0,130,0},2.6f},{TEXT("OutcropIronOre"),{-160,-320,-20},{0,60,0},1.6f},{TEXT("/Lantern_01/Lantern_01"),{40,-90,0},{0,0,84},1},{TEXT("/old_military_crate/old_military_crate"),{190,-230,0},{0,33,0},1}},
-			{{"IronOre",20,{60,-250}},{"Plank",8,{260,-90}},{"Gear",4,{140,-140}}}},
+		{"ReedHuts",{{TEXT("Bed"),{-640,60,46},{0,0,0},1},{TEXT("Bed"),{380,-440,0},{0,14,0},1},{TEXT("Campfire"),{40,20,0},{0,0,0},1},{TEXT("/wooden_crate_02/wooden_crate_02"),{-170,-330,0},{0,40,0},1},{TEXT("/dead_tree_trunk/dead_tree_trunk"),{60,330,0},{0,0,0},.7f}},
+			{{"Fiber",20,{-120,160}},{"Clay",12,{190,190}},{"Rope",4,{120,-260}}}},
+		{"Shaft",{{TEXT("Miner"),{-63,624,-50},{12,30,14},1},{TEXT("/Lantern_01/Lantern_01"),{262,-81,0},{0,0,84},1},{TEXT("/old_military_crate/old_military_crate"),{500,-131,0},{0,33,0},1}},
+			{{"IronOre",20,{304,448}},{"Plank",8,{483,77}},{"Gear",4,{560,350}}}},
 		{"Wreck",{},{{"Rope",5,{300,1500}},{"Plate",6,{900,1300}},{"Cable",4,{-500,1700}}}}};
 	const auto* Isle=AWWIsland::Of(C);
 	for (int32 N=0;N<Isle->PlaceAt.Num();N++)

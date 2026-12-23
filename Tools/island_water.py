@@ -66,11 +66,18 @@ float calm=saturate((Depth-9000)/60000), wind=.35+.9*Rough;   // far out the pic
 slope=slope*wind*lerp(1,.35,calm);
 float up=dot(H,sin(ph))/43.2;                                 // -1 in the troughs, 1 where all the crests meet
 float3 s=Shore.SampleLevel(ShoreSampler,P/403200+.5,0).rgb; float deep=(128-s.r*255)*4+dot(H,sin(ph))*rise;   // cm of water here
-float bub=min(F.SampleGrad(FSampler,q/1.9+slope*.1,DX/190,DY/190).r,F.SampleGrad(FSampler,q/3.1+float2(.01,.02)*Clock,DX/310,DY/310).r*1.25), cloud=F.SampleGrad(FSampler,q/23,DX/2300,DY/2300).b;
-// waves run up the shore one after the other: a white edge that goes in and thins out behind
-float run=frac(deep/210+Clock*.085+cloud*.5), wash=smoothstep(1,.86,run)*smoothstep(.25,1,run)*smoothstep(240,40,deep);
-float rim=smoothstep(26,4,deep)*(.45+.55*sin(Clock*.55+cloud*9)), caps=smoothstep(.62-.35*Rough,1.05,up+(cloud-.5)*.5)*saturate(Rough*2.2-.25)*(1-calm);
-Foam=saturate((max(max(wash*1.25,rim),caps)-(1-bub)*.75)*2.1)*saturate(1-Depth/90000);
+#define WWBED(x,y) Shore.SampleLevel(ShoreSampler,(P+float2(x,y))/403200+.5,0).r
+#define WWFOAM(size,go) F.SampleGrad(FSampler,q/size+go*Clock,DX/(100*size),DY/(100*size))
+float steep=length(float2(WWBED(400,0)-WWBED(-400,0),WWBED(0,400)-WWBED(0,-400)))*127.5, away=deep/max(steep,1.5);   // the bed's fall, cm a metre; so many metres from the waterline: told by depth alone, a flat shoal was one white sheet
+float cloud=WWFOAM(23,0).b, gust=WWFOAM(7,float2(.02,0)).b;
+float lace=saturate((WWFOAM(1.3,float2(.013,0)).r*.55+WWFOAM(3.7,float2(0,.02)).r*.45-.12)/.62);
+// waves run up the shore one after the other: a thin front that goes in, and torn lace behind it
+float run=frac((away+(cloud-.5)*5)/11+Clock*.075+WWFOAM(61,0).b*.8), wash=smoothstep(.02,.10,run)*(1-smoothstep(.10,.62,run));
+wash=pow(wash,1.5)*smoothstep(17,3,away)*smoothstep(-1,.6,away);
+float rim=smoothstep(1.6,.1,away)*(.5+.35*sin(Clock*.55+cloud*9));
+float caps=smoothstep(.86-.3*Rough,1.1,up+(cloud-.5)*.55+(gust-.5)*.5)*saturate(Rough*1.5-.35)*smoothstep(60,320,deep);
+float white=max(max(wash*.95,rim*.85),caps*.8)*(1-calm);
+Foam=smoothstep(1-white,1.32-white,lace)*saturate(white*4)*saturate(1-Depth/90000);
 Shine=lerp(lerp(.05,.2,calm),.7,Foam);
 return normalize(float3(-g*1.0-slope,1));''', KIND.CMOT_FLOAT3, ['P', 'Clock', 'Rough', 'Shore', 'W', 'F', 'DX', 'DY', 'Depth'], [('Foam', KIND.CMOT_FLOAT1), ('Shine', KIND.CMOT_FLOAT1)])
     for a, n in ((xy, 'P'), (clock, 'Clock'), (rough, 'Rough'), (shore, 'Shore'), (w, 'W'), (foam_, 'F'), (link(xy, node(m, u.MaterialExpressionDDX)), 'DX'), (link(xy, node(m, u.MaterialExpressionDDY)), 'DY'), (node(m, u.MaterialExpressionPixelDepth), 'Depth')): link(a, face, n)

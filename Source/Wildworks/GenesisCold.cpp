@@ -54,7 +54,7 @@ void UGenesisSession::ColdTick(float Dt)
 	{
 		BreathIn=FMath::FRandRange(2.8f,3.6f);
 		const FRotator Look=C->GetControlRotation();
-		WWPuff(C,C->Camera->GetComponentLocation()+Look.Vector()*26-FVector(0,0,12)+C->GetVelocity()*.12f,FLinearColor(.78f,.84f,.9f),.2f,2,0);
+		WWPuff(C,C->Camera->GetComponentLocation()+Look.Vector()*48-FVector(0,0,17)+C->GetVelocity()*.12f,FLinearColor(.78f,.84f,.9f,.11f),.2f,2,0); // thin: at full strength it was a grey sheet over half the picture
 	}
 }
 // Beside the bed slept in last, or any bed that still stands, else at the camp: for whoever has not saved yet, and after the friends have left.

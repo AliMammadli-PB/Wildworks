@@ -400,7 +400,21 @@ void AWWIsland::Plant(int32 Kind, FIntPoint Tile)
 		else Turn = FRotator(R.In(-Lean, Lean), 0, R.In(-Lean, Lean)).Quaternion() * Turn;
 		if (K.Ways & Coast) P.Z = SeaLevel + 60; // the sea cliffs stand in the water
 		const double Foot = (Box.Origin.Z - Box.BoxExtent.Z) * Size;
-		Mesh[Which].Add(FTransform(Turn, P - Turn.GetUpVector() * Foot - FVector(0, 0, K.Sink * (K.Small > 20 ? 1.f : Size) + (1 - Up.Z) * (K.Ways & Tree ? 60 : 0)), FVector(Thick, Thick, Size)));
+		FTransform Stands(Turn, P - Turn.GetUpVector() * Foot - FVector(0, 0, K.Sink * (K.Small > 20 ? 1.f : Size) + (1 - Up.Z) * (K.Ways & Tree ? 60 : 0)), FVector(Thick, Thick, Size));
+		if ((K.Ways & Hard) && !(K.Ways & (Tree | Coast)) && Box.BoxExtent.Size2D() * Size > 220) // a great slab on a ridge or a hilltop stuck out into the air: it goes down until its foot is in the ground, and is left out where that would bury it
+		{
+			double Hangs = 0;
+			for (int32 Q = 0; Q < 4; Q++)
+			{
+				const FVector Edge = Stands.TransformPosition(FVector(Box.Origin.X + (Q & 1 ? .62 : -.62) * Box.BoxExtent.X, Box.Origin.Y + (Q & 2 ? .62 : -.62) * Box.BoxExtent.Y, Box.Origin.Z - Box.BoxExtent.Z));
+				double Under;
+				if (Ground(Edge.X, Edge.Y, Under)) Hangs = FMath::Max(Hangs, Edge.Z - Under);
+			}
+			const double High2 = 2 * Box.BoxExtent.Z * Size;
+			if (Hangs > High2 * .62) continue;
+			Stands.AddToTranslation(FVector(0, 0, -Hangs));
+		}
+		Mesh[Which].Add(Stands);
 	}
 	for (int32 I = 0; I < Models.Num(); I++) Set(Models[I], Mesh[I], (K.Ways & Hard) != 0, (K.Ways & Shade) != 0, K.Cull, Mine);
 }

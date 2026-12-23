@@ -185,7 +185,7 @@
  ["GX_BarkBitD",42,75,0,0,214,0,0.91,-1,""],
  ["GX_BarkBitB",-82,-8,0,0,8,0,1.13,-1,""],
  ["GX_BarkBitD",30,-146,0,0,355,0,1.15,-1,""]]},
-{"name":"FernBed","want":{"OldWood":10,"Fen":8},"pieces":[
+{"name":"FernBed","want":{"OldWood":10,"Fen":0},"pieces":[
  ["fern_02/SM_Fern_B",0,0,2.0,0,251,0,2.2,-1,""],
  ["fern_02/SM_Fern_C",117,22,2,0,198,0,2.39,-1,""],
  ["fern_02/SM_Fern_D",108,56,2,0,8,0,2.48,-1,""],

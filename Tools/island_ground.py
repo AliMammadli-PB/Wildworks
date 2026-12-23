@@ -15,7 +15,7 @@ DEST = '/Game/Genesis/Island'
 lib, eal, tools = u.MaterialEditingLibrary, u.EditorAssetLibrary, u.AssetToolsHelpers.get_asset_tools()
 TC, ST, P = u.TextureCompressionSettings, u.MaterialSamplerType, u.MaterialProperty
 KIND = u.CustomMaterialOutputType
-SIZES = [300, 210, 240, 260, 320, 200, 230, 130, 1500, 300, 200, 300, 400, 200, 300, 200, 200, 300, 200, 220]   # cm, as in island_surfaces.py
+SIZES = [300, 210, 240, 260, 320, 200, 230, 130, 1500, 300, 200, 300, 400, 200, 300, 340, 290, 300, 200, 220]   # cm, as in island_surfaces.py
 
 
 def new(name, cls, factory, dest=DEST):
@@ -90,23 +90,25 @@ float3 col=0, nor=0, o=0;
   col+=c*f[q]; o+=arh[q]*f[q];
   nor+=UnpackNormalMap(B.SampleGrad(BSampler,float3(P/z,id[q]),DX/z,DY/z)).xyz*f[q];
 }
+{ float3 sc=saturate(col*1.22); col=lerp(col,lerp(dot(sc,.3333)*float3(.96,1,1.05),sc,.35),sn); }   // snow is white, blue in its hollows; the scans carry a brown grain
 float cl=RAMP(1-N.z+(b-.5)*.14,.23,.1)*(1-sand);
 [branch] if(cl>.01)   // steep: rock, from the east and from the south
 {
   float e=dry>.4?12:10, z=420; float2 k2=pow(abs(N.xy)+1e-3,4); k2/=k2.x+k2.y;
   float2 u1=float2(P.y,-Z)/z, u2=float2(P.x,-Z)/z, x1=float2(DX.y,-DZ.x)/z, y1=float2(DY.y,-DZ.y)/z, x2=float2(DX.x,-DZ.x)/z, y2=float2(DY.x,-DZ.y)/z;
-  float3 c1=0;   // from afar five times larger here too, and bent: the same four metres one under the other drew grey stripes down the mountain
-  [branch] if(far<1) c1+=(C.SampleGrad(CSampler,float3(u1,e),x1,y1).rgb*k2.x+C.SampleGrad(CSampler,float3(u2,e),x2,y2).rgb*k2.y)*(1-far);
-  [branch] if(far>0) { const float big=.183; float2 sway=(n60.rg-.5)*.9+.37; c1+=(C.SampleGrad(CSampler,float3(u1*big+sway,e),x1*big,y1*big).rgb*k2.x+C.SampleGrad(CSampler,float3(u2*big+sway,e),x2*big,y2*big).rgb*k2.y)*far; }
+  float2 wave=(n60.rg-.5)*.9+(n12.rg-.5)*.22; u1+=wave; u2+=wave;   // the beds of the rock rise and sink: dead level, the same four metres drew stripes round every hill
+  float3 c1=0; float farc=saturate((Depth-700)/3500);   // from afar five times larger here too, and sooner
+  [branch] if(farc<1) c1+=(C.SampleGrad(CSampler,float3(u1,e),x1,y1).rgb*k2.x+C.SampleGrad(CSampler,float3(u2,e),x2,y2).rgb*k2.y)*(1-farc);
+  [branch] if(farc>0) { const float big=.183; float2 sway=.37; c1+=(C.SampleGrad(CSampler,float3(u1*big+sway,e),x1*big,y1*big).rgb*k2.x+C.SampleGrad(CSampler,float3(u2*big+sway,e),x2*big,y2*big).rgb*k2.y)*farc; }
   float3 r1=A.SampleGrad(ASampler,float3(u1,e),x1,y1).rgb*k2.x+A.SampleGrad(ASampler,float3(u2,e),x2,y2).rgb*k2.y;
   float3 b1=UnpackNormalMap(B.SampleGrad(BSampler,float3(u1,e),x1,y1)).xyz, b2=UnpackNormalMap(B.SampleGrad(BSampler,float3(u2,e),x2,y2)).xyz;
   float3 b3=normalize(float3(b1.y*-sign(N.x)*k2.x+b2.x*k2.y, b1.x*k2.x+b2.y*-sign(N.y)*k2.y, b1.z*k2.x+b2.z*k2.y));
   float g=saturate(cl+(r1.b-o.b)*2*cl*(1-cl));
   col=lerp(col,c1*lerp(.8,1.12,n60.r),g); nor=lerp(nor,b3*float3(1.3,1.3,1),g); o=lerp(o,r1,g);
 }
-col*=lerp(.84,1.12,Nz.SampleGrad(NzSampler,P/41000,DX/41000,DY/41000).r*.6+n60.g*.4);
+col*=lerp(lerp(.84,1,sn),lerp(1.12,1.03,sn),Nz.SampleGrad(NzSampler,P/41000,DX/41000,DY/41000).r*.6+n60.g*.4);
 float soak=saturate(max(max(bank,fen*.75*RAMP(wet,.3,.3)),sand*RAMP(-Z,1330,50)))*(1-sn);   // wet ground is darker and shines
-float pool=fen*RAMP(.55-o.b+wet*.25,.42,.08)*RAMP(n12.g,.5,.1);
+float pool=fen*RAMP(.55-o.b+wet*.25,.38,.08)*RAMP(n12.g,.44,.1);
 col*=lerp(1,.52,soak); col=lerp(col,float3(.012,.011,.008),pool*.8);
 nor=lerp(nor,float3(0,0,1),max(pool,far*.45));
 Nor=normalize(nor); Arh=float3(o.r,lerp(lerp(o.g,o.g*.55,soak),.06,pool),1);

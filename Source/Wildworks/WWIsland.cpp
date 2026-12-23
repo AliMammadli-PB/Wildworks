@@ -61,7 +61,7 @@ namespace WWPlanting // named, and opened only in the functions that use it: oth
 			{ { TEXT("wild_rooibos_bush/wild_rooibos_bush_a"), TEXT("wild_rooibos_bush/wild_rooibos_bush_c"), TEXT("wild_rooibos_bush/wild_rooibos_bush_e") }, 480, { 0, 0, 0, 0, 0, 0, .03f, .26f, 0, 0 }, .8f, 1.6f, 10000, .7f, 2, Shade | Clumps },
 			{ { TEXT("GX_Reeds1"), TEXT("GX_Reeds2"), TEXT("GX_Reeds3"), TEXT("GX_Reeds4"), TEXT("GX_Reeds5") }, 190, { .8f, .3f, 0, .8f, .8f, .6f, .3f, 0, 0, 0 }, .7f, 1.1f, 9000, .8f, 6, Shade | Wades },
 			{ { TEXT("GX_Tussock"), TEXT("GX_Tussock2"), TEXT("GX_Tussock3") }, 260, { 0, 0, 0, 0, .5f, 0, 0, 0, 0, 0 }, .7f, 1.4f, 7000, .8f, 6, Shade | Clumps },
-			{ { TEXT("fern_02/SM_Fern_A"), TEXT("fern_02/SM_Fern_B"), TEXT("fern_02/SM_Fern_C"), TEXT("fern_02/SM_Fern_D") }, 170, { 0, 0, 0, .42f, .25f, .02f, 0, 0, 0, 0 }, 1.f, 2.2f, 5200, .7f, 2, Clumps },
+			{ { TEXT("fern_02/SM_Fern_A"), TEXT("fern_02/SM_Fern_B"), TEXT("fern_02/SM_Fern_C"), TEXT("fern_02/SM_Fern_D") }, 170, { 0, 0, 0, .42f, .02f, .02f, 0, 0, 0, 0 }, 1.f, 2.2f, 5200, .7f, 2, Clumps },
 			{ { TEXT("nettle_plant/nettle_plant_tall_a"), TEXT("nettle_plant/nettle_plant_tall_b"), TEXT("nettle_plant/nettle_plant_medium_a") }, 210, { 0, 0, 0, .03f, .22f, .06f, 0, 0, 0, 0 }, 1.4f, 2.6f, 4200, .7f, 2, Clumps },
 			{ { TEXT("single_root/single_root"), TEXT("root_cluster_01/root_cluster_01") }, 1300, { 0, .1f, 0, .25f, .25f, 0, 0, 0, 0, 0 }, .6f, 1.1f, 6500, .75f, 2, Lies },
 			{ { TEXT("celandine_01/celandine_01_a"), TEXT("celandine_01/celandine_01_c"), TEXT("periwinkle_plant/periwinkle_plant_02"), TEXT("dandelion_01/dandelion_01_b"), TEXT("dandelion_01/dandelion_01_d") }, 130, { 0, 0, 0, .02f, 0, .22f, .02f, 0, 0, 0 }, .9f, 1.6f, 3300, .7f, 2, Clumps },
@@ -70,6 +70,7 @@ namespace WWPlanting // named, and opened only in the functions that use it: oth
 			{ { TEXT("GX_StoneGroup1"), TEXT("GX_StoneGroup2"), TEXT("GX_StoneGroup3"), TEXT("GX_StoneGroup4") }, 420, { 0, .14f, 0, 0, 0, .02f, .14f, .3f, .3f, .05f }, .7f, 1.5f, 4500, .6f, 3, Lies | Clumps },
 			{ { TEXT("GX_Shell") }, 260, { 0, .1f, 0, 0, 0, 0, 0, 0, 0, 0 }, .5f, 1.1f, 2200, .8f, 1, Lies },
 			{ { TEXT("GX_DryLeaf1"), TEXT("GX_DryLeaf2"), TEXT("GX_DryBranch") }, 320, { 0, 0, 0, 0, 0, 0, 0, .26f, 0, 0 }, .8f, 1.4f, 3000, .75f, 0, Lies | Clumps },
+			{ { TEXT("GX_Reeds1"), TEXT("GX_Reeds2"), TEXT("GX_Reeds3"), TEXT("GX_Reeds4"), TEXT("GX_Reeds5") }, 230, { 0, 0, 0, 0, .55f, 0, 0, 0, 0, 0 }, .55f, 1.f, 9000, .8f, 8, Shade | Clumps }, // beds of reed in the fen
 			// and the groups
 			{ {}, 2500, {}, 1, 1, 26000, .78f, 0, Many },
 		};
@@ -399,22 +400,35 @@ void AWWIsland::Plant(int32 Kind, FIntPoint Tile)
 		if (K.Ways & Lies) Turn = FQuat::FindBetweenNormals(FVector::UpVector, Up) * Turn;
 		else Turn = FRotator(R.In(-Lean, Lean), 0, R.In(-Lean, Lean)).Quaternion() * Turn;
 		if (K.Ways & Coast) P.Z = SeaLevel + 60; // the sea cliffs stand in the water
-		const double Foot = (Box.Origin.Z - Box.BoxExtent.Z) * Size;
-		FTransform Stands(Turn, P - Turn.GetUpVector() * Foot - FVector(0, 0, K.Sink * (K.Small > 20 ? 1.f : Size) + (1 - Up.Z) * (K.Ways & Tree ? 60 : 0)), FVector(Thick, Thick, Size));
-		if ((K.Ways & Hard) && !(K.Ways & (Tree | Coast)) && Box.BoxExtent.Size2D() * Size > 220) // a great slab on a ridge or a hilltop stuck out into the air: it goes down until its foot is in the ground, and is left out where that would bury it
+		// How model M stands here at so many times its size. False: it would hang in the air, or show the open back of a scanned cliff.
+		auto Stands = [&](int32 M, float Times, FTransform& Out)
 		{
-			double Hangs = 0;
-			for (int32 Q = 0; Q < 4; Q++)
+			const FBoxSphereBounds B = Models[M]->GetBounds();
+			const float Tall = Size * Times, Wide1 = Thick * Times;
+			Out = FTransform(Turn, P - Turn.GetUpVector() * (B.Origin.Z - B.BoxExtent.Z) * Tall - FVector(0, 0, K.Sink * (K.Small > 20 ? 1.f : Tall) + (1 - Up.Z) * (K.Ways & Tree ? 60 : 0)), FVector(Wide1, Wide1, Tall));
+			if (!(K.Ways & Hard) || (K.Ways & Tree) || B.BoxExtent.Size2D() * Wide1 < 220) return true;
+			const double Height = 2 * B.BoxExtent.Z * Tall;
+			auto Over = [&](double Front, double Aside) // so high is that point of its foot above the ground; below 0: under it
 			{
-				const FVector Edge = Stands.TransformPosition(FVector(Box.Origin.X + (Q & 1 ? .62 : -.62) * Box.BoxExtent.X, Box.Origin.Y + (Q & 2 ? .62 : -.62) * Box.BoxExtent.Y, Box.Origin.Z - Box.BoxExtent.Z));
-				double Under;
-				if (Ground(Edge.X, Edge.Y, Under)) Hangs = FMath::Max(Hangs, Edge.Z - Under);
+				const FVector Edge = Out.TransformPosition(B.Origin + FVector(Front * B.BoxExtent.X, Aside * B.BoxExtent.Y, -B.BoxExtent.Z));
+				double Under = Edge.Z;
+				Ground(Edge.X, Edge.Y, Under);
+				return Edge.Z - Under;
+			};
+			if (!(K.Ways & Coast)) // a slab on a ridge goes down until its foot is in the ground, unless that would bury it
+			{
+				const double Hangs = FMath::Max(0., FMath::Max(FMath::Max(Over(.62, .62), Over(.62, -.62)), FMath::Max(Over(-.62, .62), Over(-.62, -.62))));
+				if (Hangs > Height * .62) return false;
+				Out.AddToTranslation(FVector(0, 0, -Hangs));
 			}
-			const double High2 = 2 * Box.BoxExtent.Z * Size;
-			if (Hangs > High2 * .62) continue;
-			Stands.AddToTranslation(FVector(0, 0, -Hangs));
-		}
-		Mesh[Which].Add(Stands);
+			if (K.Ways & Faces) for (double Aside : { -.8, -.4, 0., .4, .8 }) if (Over(-.8, Aside) > -.5 * Height) return false; // land must lie behind it, all along
+			return true;
+		};
+		FTransform Spot;
+		if (!(K.Ways & Faces)) { if (Stands(Which, 1.f, Spot)) Mesh[Which].Add(Spot); continue; }
+		bool bFits = false;
+		for (float Times : { 1.f, .7f, .5f }) for (int32 M = 0; M < Models.Num() && !bFits; M++) // a long cliff seldom fits a crooked coast: then another, or a smaller one
+			if (const int32 One = (Which + M) % Models.Num(); Stands(One, Times, Spot)) { bFits = true; Mesh[One].Add(Spot); }
 	}
 	for (int32 I = 0; I < Models.Num(); I++) Set(Models[I], Mesh[I], (K.Ways & Hard) != 0, (K.Ways & Shade) != 0, K.Cull, Mine);
 }

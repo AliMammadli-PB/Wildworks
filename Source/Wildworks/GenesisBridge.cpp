@@ -104,6 +104,8 @@ void UGenesisSession::BridgeTick(float Dt)
 		const FVector Go=(Goal-Feet).GetSafeNormal2D();
 		static const float Push=[]{float V=.5f;FParse::Value(FCommandLine::Get(),TEXT("gxpush="),V);return V;}();
 		C->AddMovementInput(Go,Push);
+		static double Fastest=0;static int32 FastAt=0;
+		if (const double V=C->GetVelocity().Size2D();V>Fastest) {Fastest=V;FastAt=To;}
 		if (static int32 Told=0;Clock>1.5f&&Told<To) {Told=To;if (auto* Mo=Cast<UWWMovement>(C->GetCharacterMovement())) Mo->Tell=12;}
 		const bool bThere=FVector::Dist2D(Goal,Feet)<22&&FMath::Abs(Goal.Z-Feet.Z)<60;
 		if (!bThere&&Clock>3&&!bDucked) {bDucked=true;C->ACharacter::Crouch();}
@@ -133,7 +135,7 @@ void UGenesisSession::BridgeTick(float Dt)
 			if (!bThere) {C->SetActorLocation(Goal+FVector(0,0,Half+12),false,nullptr,ETeleportType::TeleportPhysics);C->GetCharacterMovement()->StopMovementImmediately();}
 			Clock=0;To++;
 			if (To==N) {ShipFall=ShipSwing=1;BridgePose();}
-			if (To>N) {Climb=0;Save(true);UE_LOG(LogTemp,Display,TEXT("GENESIS CLIMB saved in the bridge: feet at %s, body %.0f, eyes kept up %.0f, kept as %s"),*(C->GetActorLocation()-FVector(0,0,Half)).ToCompactString(),Half*2,C->Stoop,*S->Location.ToCompactString());UE_LOG(LogTemp,Display,TEXT("GENESIS CLIMB done: %d of %d not reached"),Shut,N);}
+			if (To>N) {Climb=0;Save(true);UE_LOG(LogTemp,Display,TEXT("GENESIS CLIMB saved in the bridge: feet at %s, body %.0f, eyes kept up %.0f, kept as %s"),*(C->GetActorLocation()-FVector(0,0,Half)).ToCompactString(),Half*2,C->Stoop,*S->Location.ToCompactString());UE_LOG(LogTemp,Display,TEXT("GENESIS CLIMB fastest: %.0f cm/s on the way to %d, frame %.1f ms, a walk is %.0f"),Fastest,FastAt,Dt*1000,C->GetCharacterMovement()->MaxWalkSpeed);UE_LOG(LogTemp,Display,TEXT("GENESIS CLIMB done: %d of %d not reached"),Shut,N);}
 		}
 	}
 #endif

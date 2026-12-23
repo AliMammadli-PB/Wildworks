@@ -88,11 +88,27 @@ bool UWWMovement::StepUp(const FVector& GravDir, const FVector& Delta, const FHi
 	const bool bFirst = Super::StepUp(GravDir, Delta, Riser, OutStepDownResult);
 	bool bUp = bFirst;
 	float Tried = 0.f;
-	if (!bUp && Far > 1e-4) for (const float On : { 1.f, 3.f, 6.f, 10.f })
+	auto Again = [&]
 	{
-		if (On <= Far) continue;
-		Tried = On;
-		if (Super::StepUp(GravDir, FVector(Delta.X / Far * On, Delta.Y / Far * On, Delta.Z), Riser, OutStepDownResult)) { bUp = bJustTeleported = true; break; } // these centimetres are not his speed: read as such, ten in one frame would throw him up the stair
+		for (const float On : { 1.f, 3.f, 6.f, 10.f })
+		{
+			if (On <= Far) continue;
+			Tried = On;
+			if (Super::StepUp(GravDir, FVector(Delta.X / Far * On, Delta.Y / Far * On, Delta.Z), Riser, OutStepDownResult)) { bJustTeleported = true; return true; } // these centimetres are not his speed: read as such, ten in one frame would throw him up the stair
+		}
+		return false;
+	};
+	if (!bUp && Far > 1e-4 && Far < 10. && IsMovingOnGround() && !(bUp = Again()))
+	{
+		// A leaning rail beside him that hangs over his shoulder stops the lift: a little aside from it, and once more.
+		FHitResult Rail; FCollisionQueryParams Ask(NAME_None, false, CharacterOwner);
+		const bool bRail = GetWorld()->SweepSingleByChannel(Rail, Was, Was + FVector(0, 0, MaxStepHeight), FQuat::Identity, ECC_Pawn, FCollisionShape::MakeCapsule(CharacterOwner->GetSimpleCollisionRadius(), CharacterOwner->GetSimpleCollisionHalfHeight()), Ask);
+		if (bRail && !Rail.bStartPenetrating && Rail.ImpactNormal.Size2D() > .3)
+		{
+			const FQuat Turn = UpdatedComponent->GetComponentQuat();
+			MoveUpdatedComponent(Rail.ImpactNormal.GetSafeNormal2D() * 5., Turn, true);
+			if (!(bUp = Again())) MoveUpdatedComponent(Was - UpdatedComponent->GetComponentLocation(), Turn, false);
+		}
 	}
 #if !UE_BUILD_SHIPPING
 	if (Tell > 0)

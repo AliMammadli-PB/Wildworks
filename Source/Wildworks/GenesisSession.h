@@ -240,6 +240,7 @@ public:
 	class AWWAnimal* Breed(EWWAnimal Kind,FVector P,float Heading,class AWWAnimal* Dam=nullptr);
 	void Berries();
 	void Lend(FVector At,double Reach,int32 Most);
+	void ValeTrees();
 	void ClearWood(FVector At,double Reach);
 	void Dress(class AWWResourceNode* Tree);
 	void Camps();

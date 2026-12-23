@@ -452,13 +452,13 @@ void UGenesisSession::SwimTest(float Dt)
 			if (Out>0) Tries.Add({Way*(Out+400),-Way,FString::Printf(TEXT("the sea, from %.0f"),Way.Rotation().Yaw)});
 			if (Out>0&&A%8==0) Tries.Add({Way*(Out+9000),-Way,FString::Printf(TEXT("far out at sea, from %.0f"),Way.Rotation().Yaw),75}); // the current has to help
 		}
-		Now=0;Clock=0;UE_LOG(LogTemp,Display,TEXT("GENESIS SWIM %d places to try"),Tries.Num());
+		Now=0;Clock=0;UGameplayStatics::SetGlobalTimeDilation(C,3);UE_LOG(LogTemp,Display,TEXT("GENESIS SWIM %d places to try"),Tries.Num());
 	}
-	if (!Tries.IsValidIndex(Now)) {Now=1000;UE_LOG(LogTemp,Display,TEXT("GENESIS SWIM TEST %s (%d of %d stuck, %d pulled out by the arms)"),Bad||!Tries.Num()?TEXT("FAIL"):TEXT("PASS"),Bad,Tries.Num(),Pulled);return;}
+	if (!Tries.IsValidIndex(Now)) {Now=1000;UGameplayStatics::SetGlobalTimeDilation(C,1);UE_LOG(LogTemp,Display,TEXT("GENESIS SWIM TEST %s (%d of %d stuck, %d pulled out by the arms)"),Bad||!Tries.Num()?TEXT("FAIL"):TEXT("PASS"),Bad,Tries.Num(),Pulled);return;}
 	const FTry& X=Tries[Now];
 	if (Clock<=0)
 	{
-		double Level=0,Under=0;Afloat(X.From,Level,Under);C->GetCharacterMovement()->StopMovementImmediately();C->bSwim=false;C->Haul=0;C->Health=100;bPulled=false;
+		double Level=0,Under=0;Afloat(X.From,Level,Under);C->GetCharacterMovement()->StopMovementImmediately();C->bSwim=C->bWorn=false;C->Haul=0;C->Health=100;bPulled=false;C->Stood=X.From+X.Way*(X.Long>15?9000:400);
 		C->SetActorLocation(FVector(X.From.X,X.From.Y,Level-150+Half),false,nullptr,ETeleportType::TeleportPhysics);C->GetCharacterMovement()->SetMovementMode(MOVE_Falling);
 		if (auto* PC=C->GetController()) PC->SetControlRotation(X.Way.Rotation());
 	}

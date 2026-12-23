@@ -113,5 +113,6 @@ def s116():
         for o, s in zip(doors, (-1, 1)): o.location.y = s * mix(.55, 5.6, ease((t + .6) / 4.6))
         k = ease((t - 1.) / 3.8); at = Vector((-.9, 4.3, .42)).lerp(Vector((-1.5, 4.9, 1.75)), k); to = Vector((2.4, .9, .55)).lerp(Vector((2.6, .8, 1.75)), k); look(at, to, 0, .12, t, 8); L.data.dof.focus_distance = (at - Vector((2.2, 1.2, .5))).length; return doors
     return go
+exec(compile((Path(__file__).parent / 'before.py').read_text(encoding='utf-8'), 'before.py', 'exec'), globals())
 SHOTS.update({n: globals()[f's{n}'] for n in range(101, 123) if f's{n}' in globals()})
 EXPOSE.update({n: 1. for n in range(101, 123)}); EXPOSE.update({109: .4, 110: .3, 111: .3, 112: .3, 114: .2, 116: .7})

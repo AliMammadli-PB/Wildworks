@@ -13,8 +13,9 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.append(str(ROOT / 'Art/film/cache/py'))   # Blender's own Python has no Pillow: python -m pip install --target Art/film/cache/py pillow
 ap = argparse.ArgumentParser()
 for a, d in (('--shot', '14'), ('--out', '/tmp/film'), ('--mode', 'grey'), ('--size', '960x540'), ('--frames', ''), ('--save', ''), ('--device', 'auto')): ap.add_argument(a, default=d)
-ap.add_argument('--samples', type=int, default=0); ap.add_argument('--step', type=int, default=1); ap.add_argument('--check', action='store_true'); ap.add_argument('--light', action='store_true')
-A = ap.parse_args(sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else sys.argv[1:])
+ap.add_argument('--samples', type=int, default=0); ap.add_argument('--step', type=int, default=1); ap.add_argument('--check', action='store_true'); ap.add_argument('--fit', action='store_true'); ap.add_argument('--light', action='store_true')
+A = ap.parse_args(sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else sys.argv[1:]); A.check = A.check or A.fit
+import json; STAND = json.loads((Path(__file__).parent / 'stand.json').read_text()) if (Path(__file__).parent / 'stand.json').exists() else {}
 FINAL, FPS = A.mode == 'final', 24
 SECONDS = {1: 4, 2: 4, 3: 5, 4: 6, 5: 4, 6: 2.5, 7: 2, 8: 3.5, 9: 3.5, 10: 5.5, 11: 4, 12: 4.5, 13: 4, 14: 7, 15: 4, 16: 2, 17: 4, 18: 6}
 
@@ -542,6 +543,20 @@ def shoot(n):
         for o in go((f - 1) / FPS, f) + [cam]: key(o, f, 'location', 'rotation_euler' if o.rotation_mode == 'XYZ' else 'rotation_quaternion', 'scale')
         if cam.data.dof.use_dof: cam.data.dof.keyframe_insert('focus_distance', frame=f)
     if A.save: bpy.ops.wm.save_as_mainfile(filepath=A.save)
+    stood = {b.who: empty('Stand') for b in BODIES if n > 100 and b.parent is None}   # each stands a little nearer than it was put, so that its arms reach: stand.json, found by --fit
+    for b in BODIES:
+        if b.who in stood: stood[b.who].location = STAND.get(f'{n} {b.who}', (0, 0, 0)); b.root.parent = stood[b.who]
+    if A.fit:
+        for turn in range(14):
+            worst = {}
+            for f in asked:
+                S.frame_set(f); dg = bpy.context.evaluated_depsgraph_get()
+                for b in BODIES:
+                    a = b.arm.evaluated_get(dg)
+                    for k, w in b.to.items(): d = w.evaluated_get(dg).matrix_world.translation - (a.matrix_world @ a.pose.bones['wrist.' + k].head); worst.setdefault(b.who, []).append(d.copy())
+            for who, ds in worst.items():
+                if who in stood: ds = sorted(ds, key=lambda d: -d.length)[:3]; m = sum(ds, Vector()) / len(ds); stood[who].location += Vector((m.x, m.y, m.z * .35)) * .7
+        STAND.update({f'{n} {w}': [round(v, 3) for v in e.location] for w, e in stood.items()}); (Path(__file__).parent / 'stand.json').write_text(json.dumps(STAND, indent=1) + '\n')
     if A.check:   # does every hand get to where it was sent?
         for f in asked:
             S.frame_set(f); dg = bpy.context.evaluated_depsgraph_get()

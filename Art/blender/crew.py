@@ -73,7 +73,7 @@ def pictures_(who, k, tone, grime, marks):
             p, t = J[1, 3], T[1]; d = (t - p) / np.linalg.norm(t - p); s = np.array([-d[1], d[0]]); m_ = p + d * 1.5 * mm; q = [m_ - s * 9 * mm - d * 5 * mm, m_ - s * 2 * mm + d * 1 * mm, m_ + s * 8 * mm + d * 7 * mm]; L = stroke(q, 1.5, .25); h += L * .5; L.blend(c, .75, (.80, .60, .52)); red += stroke(q, 4.5, 1.2) * .3
             for i in range(5): u = i / 4; e = np.array(q[0]) * (1 - u) + np.array(q[2]) * u; L2 = stroke([e - d * 2.6 * mm, e + d * 2.6 * mm], .55, .2); h += L2 * .2; L2.blend(c, .4, (.78, .58, .5))
         h, red, dark = (np.asarray(q) for q in (h, red, dark)); rd = np.clip(red, -.6, 1.6)[..., None]; c = c * (1 + rd * np.array([.10, -.16, -.18], 'f')); c *= 1 - np.clip(dark, 0, 1)[..., None] * np.array([.35, .55, .60], 'f') * (1 + .5 * grime); c *= (.93 + .14 * cl)[..., None]
-        if grime: g = np.clip((cloudy(60, 9) * .6 + cloudy(240, 10) * .4 - .52) * 3.2, 0, 1) * grime; c = c * (1 - g[..., None] * .55) + np.array([.05, .042, .036], 'f') * g[..., None] * .55
+        if grime: g = np.clip((cloudy(34, 9) * .7 + cloudy(240, 10) * .3 - .5) * 1.8, 0, 1) * grime; c = c * (1 - g[..., None] * .22) + np.array([.05, .042, .036], 'f') * g[..., None] * .22
         h += (cloudy(700, 21) - .5) * .10 + (cloudy(1400, 22) - .5) * .10;
         out[side] = (c, h)
     return out
@@ -100,8 +100,8 @@ def crew(who, top, tex, tone, grime=0., marks=False, sleeve=.62, thin=0., hair=(
     V, _, B, _ = body(); shirt = cloth('Shirt' + who, top[0], top[1], tex); pants = cloth('Work' + who, (.34, .33, .33), .2, 'denim_fabric' if (ROOT / 'Art/polyhaven/denim_fabric').exists() else 'rough_linen')
     def on_arm(p):
         k = 'L' if p[1] > 0 else 'R'; a, b = Vector(B['lowerarm01.' + k][0]), Vector(B['wrist.' + k][0]); return (Vector(p) - a).dot(b - a) / (b - a).length_squared
-    garment(lambda p, k: (k == 'trunk' and p[2] > .87) or (k == 'arm' and on_arm(p) < sleeve) or (k == 'head' and p[2] < 1.435), .012, shirt, .008, 5, 2, 'shirt', fold=(9, 9, 16), tile=.22, thick=.003)
-    garment(lambda p, k: k in ('leg', 'trunk') and .1 < p[2] < .985, .012, pants, .006, 5, 1, 'trousers', fold=(9, 9, 13)); T = tree([p for p in parts if p.name.startswith('shirt')])
+    garment(lambda p, k: (k == 'trunk' and p[2] > .87) or (k == 'arm' and on_arm(p) < sleeve) or (k == 'head' and p[2] < 1.435), .019, shirt, .008, 5, 2, 'shirt', fold=(9, 9, 16), tile=.22, thick=.003)
+    garment(lambda p, k: k in ('leg', 'trunk') and .1 < p[2] < .985, .007, pants, .006, 5, 1, 'trousers', fold=(9, 9, 13)); T = tree([p for p in parts if p.name.startswith('shirt')])
     for s, k in ((1, 'L'), (-1, 'R')):
         a, b = Vector(B['lowerarm01.' + k][0]), Vector(B['wrist.' + k][0]); d = (b - a).normalized(); c = a.lerp(b, sleeve - .02); u = d.orthogonal().normalized(); w = d.cross(u); ring = []
         for i in range(39): v = u * math.cos(i * math.pi / 18) + w * math.sin(i * math.pi / 18); hit = T.ray_cast(c + v * .12, -v); ring.append((hit[0] if hit[0] and (hit[0] - c).length < .09 else c + v * .046) * 100)

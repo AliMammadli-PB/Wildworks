@@ -35,6 +35,10 @@ public:
 
 private:
 	UPROPERTY() TObjectPtr<USkeletalMeshComponent> Body;
+	UPROPERTY() TObjectPtr<class UCapsuleComponent> Bulk; // a deer is walked round, not through; a rabbit has none
+	UPROPERTY() TArray<TObjectPtr<class USoundBase>> Snorts;
+	void Snort(FName Why, APawn* To);
+	bool bTold = false; // it has given its warning
 	UPROPERTY() TObjectPtr<UAnimationAsset> Run;
 	UPROPERTY() TArray<TObjectPtr<UAnimationAsset>> Rests; // standing, looking around, grazing
 	UPROPERTY() TObjectPtr<UAnimationAsset> Playing;

@@ -143,6 +143,10 @@ private:
 	FVector Pivot = FVector::ZeroVector, ArmLocal = FVector::ZeroVector; // the hinge the trunk goes over on, and the body's middle from it
 	float TopSpeed = 0.f;
 	float Lean = 0.f;     // degrees the wounded tree already hangs towards FallYaw
+	UPROPERTY() TObjectPtr<UStaticMeshComponent> Feet; // the roots: they stay as they are when the tree sways, falls or is a stump
+	void Root();
+	bool bMetMan = false; // this fall has already come down on the player
+	void Strike(const FVector& Up);
 	bool bCracked = false, bSwept = false; // the branches have gone; the crown's long rush has been heard
 	float Rush = 0.f, Groan = 1.f; // how far the crown has swept since the air was last heard in it (cm), and the Up.Z the fibres last cried out at
  float Falling = -1.f; // seconds into the fall, or -1

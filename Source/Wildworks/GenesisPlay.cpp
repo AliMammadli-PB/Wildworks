@@ -152,6 +152,11 @@ void UGenesisSession::Strike()
 		bStruck=bContact=true;Edge.Reset();Bitten=0;Halt=T.Stop;
 		return;
 	}
+	if(S->Held=="Axe"&&Prune(Eye0,View.GetUnitAxis(EAxis::X),T.Reach))
+	{
+		bStruck=bContact=true;Edge.Reset();Bitten=0;Halt=T.Stop*.5f;
+		return;
+	}
 	const int32 Steps=FMath::Clamp(FMath::CeilToInt32(Turn/FMath::DegreesToRadians(2.)),1,32);
 	const FVector Eye=Eye0;
 	FCollisionQueryParams Ask(NAME_None,true,C);

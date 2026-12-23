@@ -228,6 +228,9 @@ The CC0 animals of Cestmir Dammer (kelgar.org, OpenGameArt; Art/oga/deer1, Art/o
 ## Rabbit and white hare (Art/blender/hare.py)
 The CC0 rabbit of Cestmir Dammer (kelgar.org, OpenGameArt; Art/oga/rabbit): its body, bones, clips and picture. The coat, its hair, the hare's colours, nose and ear tips are made by our script.
 
+## Mountain goat (Art/blender/goat.py)
+Grown out of the CC0 doe of Cestmir Dammer (kelgar.org, OpenGameArt; Art/oga/doe): its body, bones and clips, with other proportions. Horns, beard, coat, hair and colours are our own.
+
 ## Wolf and boar (Art/blender/beasts.py)
 All our own: bodies, skeletons, clips, coats and hair are made by the script. No outside model, scan or picture is in them.
 

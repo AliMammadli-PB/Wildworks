@@ -119,4 +119,5 @@ exec(compile((Path(__file__).parent / 'before3.py').read_text(encoding='utf-8'),
 SHOTS.update({n: globals()[f's{n}'] for n in range(101, 124) if f's{n}' in globals()})
 exec(compile((Path(__file__).parent / 'crash.py').read_text(encoding='utf-8'), 'crash.py', 'exec'), globals())
 exec(compile((Path(__file__).parent / 'lamp.py').read_text(encoding='utf-8'), 'lamp.py', 'exec'), globals())
+exec(compile((Path(__file__).parent / 'closeups.py').read_text(encoding='utf-8'), 'closeups.py', 'exec'), globals())
 EXPOSE.update({n: 1. for n in range(101, 124)}); EXPOSE.update({109: .4, 110: .3, 111: .3, 112: .3, 114: .2, 116: .7, 120: .32, 121: .4, 122: .4})

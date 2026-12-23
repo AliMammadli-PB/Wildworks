@@ -223,6 +223,7 @@ def mist(T, first, last, n=26, dim=.19, bright=.78):
 def thicker(e, much): q = PARTS[e.name]['Canopy_Lines'].modifiers.new('Thick', 'DISPLACE'); q.strength = much; q.mid_level = 0.   # a line of 4 mm is lost at thirty metres
 BODIES = []
 soil = land   # the ground a thing lies on: the finished wood has a floor of its own
+exec(compile((Path(__file__).parent / 'riders.py').read_text(encoding='utf-8'), 'riders.py', 'exec'), globals())
 class Body:
     """A figure. root: its hips, looking to +X. Hands follow what hand() says, in the space of `parent` (or the world)."""
     LOOK = dict(Nigar='FigureOrange', Rauf='FigureBlue', You='FigureOlive')
@@ -255,6 +256,11 @@ class Body:
         if mine:
             import bmesh
             o = next(o for o in q.values() if o.type == 'MESH'); b = bmesh.new(); b.from_mesh(o.data); bmesh.ops.delete(b, geom=[v for v in b.verts if v.co.z > 1.475 and abs(v.co.y) < .17], context='VERTS'); b.to_mesh(o.data); b.free()
+        s.rider = None
+        if not mine and who in RIDER and (ROOT / f'Art/film/Rider{RIDER[who]}.blend').exists():
+            for o in q.values():
+                if o.type == 'MESH': o.hide_render = o.hide_viewport = True
+            s.rider = Rider(s)
     def pose(s, f=None, **mix_):
         for b in s.arm.pose.bones:
             q = Quaternion((0, 0, 0, 0)); first = None
@@ -542,7 +548,6 @@ def shoot(n):
     for f in sorted({q for a in asked for q in (a - 1, a, a + 1)}):   # its neighbours too, for the blur
         for o in go((f - 1) / FPS, f) + [cam]: key(o, f, 'location', 'rotation_euler' if o.rotation_mode == 'XYZ' else 'rotation_quaternion', 'scale')
         if cam.data.dof.use_dof: cam.data.dof.keyframe_insert('focus_distance', frame=f)
-    if A.save: bpy.ops.wm.save_as_mainfile(filepath=A.save)
     stood = {b.who: empty('Stand') for b in BODIES if n > 100 and b.parent is None}   # each stands a little nearer than it was put, so that its arms reach: stand.json, found by --fit
     for b in BODIES:
         if b.who in stood: stood[b.who].location = STAND.get(f'{n} {b.who}', (0, 0, 0)); b.root.parent = stood[b.who]
@@ -564,6 +569,8 @@ def shoot(n):
                 a = b.arm.evaluated_get(dg)
                 for k, w in b.to.items(): miss = ((a.matrix_world @ a.pose.bones['wrist.' + k].head) - w.evaluated_get(dg).matrix_world.translation).length; miss > .02 and print(f'shot {n} frame {f}: the {k} hand of {b.who} is {miss * 100:.0f} cm short', flush=True)
         return
+    settle_riders(sorted({q for a in asked for q in (a - 1, a, a + 1)}))
+    if A.save: bpy.ops.wm.save_as_mainfile(filepath=A.save)
     out = Path(A.out) / f's{n:02d}'; out.mkdir(parents=True, exist_ok=True); import time
     for f in asked:
         p = out / f'{f:04d}.png'

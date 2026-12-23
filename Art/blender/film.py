@@ -260,23 +260,31 @@ def shatter(n=2048): # a blow at one point: rays, rings between them, white wher
     a = np.asarray(S, 'f') / 255; soft = np.asarray(S.filter(ImageFilter.GaussianBlur(9)), 'f') / 255; yy, xx = np.mgrid[0:n, 0:n] / n; crush = ramp(np.hypot(xx - .69, yy - .46), .14, .02) * (.5 + .5 * big(cloud(1024, 1.0, seed=3), n)); al = np.clip(.10 + a * .85 + soft * .55 + crush * .8, 0, .96); rgb = np.repeat((.72 + .25 * np.clip(a + crush, 0, 1))[..., None], 3, -1)
     p = MADE / 'shatter.png'; Image.fromarray((np.dstack([rgb, al])[::-1] * 255).astype('u1'), 'RGBA').save(p); return p
 
+exec(compile((Path(__file__).resolve().parent / 'rig.py').read_text(encoding='utf-8'), 'rig.py', 'exec'), globals())
 # ---- the parachutes: round, 24 gores, 7.3 m of cloth
-def silk(name, color): # four gores side by side, vent at the top: tapes on the seams, hems across, stains of nineteen years
+def silk(name, color): # four gores side by side, vent at the top: cut from panels, tapes on the seams, hems across, the folds of nineteen years in a pack, water marks, mended places
     def make():
-        n = 2048; Y, X = np.mgrid[0:n, 0:n].astype('f') / n; u = np.abs((X * 4) % 1 - .5) * 2; f, g = big(cloud(1024, 1.7, seed=11), n), big(cloud(1024, 1.3, (1, .4), 12), n); c = srgb(color) * (.80 + .28 * f)[..., None]; tape = ramp(u, .955, .965); row = np.min([np.abs(Y - v) for v in (.012, .26, .50, .74, .985)], 0); tape = np.maximum(tape, ramp(row, .008, .006)); c = c * (1 - .28 * tape)[..., None]
-        st = (np.sin(Y * 1400) > 0) * ramp(np.abs(u - .952), .004, .002) + (np.sin(X * 1400) > 0) * ramp(np.abs(row - .010), .0012, .0006); c = c * (1 - .35 * np.clip(st, 0, 1))[..., None]; stain = ramp(g, .72, .95)[..., None]; c = c * (1 - .35 * stain) + srgb((112, 92, 58)) * .35 * stain; m_ = ramp(f, .90, .99)[..., None]; c = c * (1 - .4 * m_)
-        h = .9 * tape + .5 * g + .10 * np.sin(X * 2 * pi * 160) * np.sin(Y * 2 * pi * 160); nx, ny = -(np.roll(h, -1, 1) - np.roll(h, 1, 1)) * 1.6, -(np.roll(h, 1, 0) - np.roll(h, -1, 0)) * 1.6; nm = np.stack([nx, ny, np.ones_like(nx)], -1); nm /= np.linalg.norm(nm, axis=-1, keepdims=True)
-        m = surface('Canopy' + name, picture(save(c, f'silk{name}_c.jpg')), picture(save(nm * .5 + .5, f'silk{name}_n.jpg'), data=True), k=.62); m.use_backface_culling = False; return m
+        n = 4096; Y, X = np.mgrid[0:n, 0:n].astype('f') / n; gore = (X * 4).astype(int); u = np.abs((X * 4) % 1 - .5) * 2; f, g = big(cloud(1024, 1.7, seed=11), n), big(cloud(1024, 1.15, (1, .5), 12), n); fine = big(cloud(1024, .7, seed=13), n); rows = (.008, .26, .50, .74, .992); pan = np.digitize(Y, rows[1:4]); shade = np.random.default_rng(5).normal(1, .035, (4, 4))[gore, pan]
+        c = srgb(color) * (shade * (.84 + .16 * f + .10 * (fine - .5)))[..., None]; pale = (.10 + .22 * ramp(1 - Y, .75, .5))[..., None] * (.5 + .5 * g)[..., None]; c = c * (1 - pale) + (srgb(color) * .55 + .33) * pale   # the sun has taken the most at the crown
+        tape = ramp(u, .950, .004); row = np.min([np.abs(Y - v) for v in rows], 0); hem = ramp(row, .0062, .0008); both = np.maximum(tape, hem); c = c * (1 - .20 * both)[..., None]
+        dash = lambda t, k: (np.sin(t * 2 * pi * k) > -.35).astype('f'); st = np.max([ramp(np.abs(u - q), .0022, .0012) * dash(Y, 620) for q in (.957, .985)] + [ramp(np.abs(row - q), .0004, .0002) * dash(X, 620) for q in (.0014, .0050)], 0)
+        rip = np.maximum(np.abs(np.sin(X * pi * 420)) ** 40, np.abs(np.sin(Y * pi * 460)) ** 40); weave = np.sin((X + Y * .7) * 2 * pi * 900) * .5 + .5; crease = np.zeros_like(Y)
+        for k, y0 in enumerate(np.linspace(.09, .95, 10)): d = Y - y0 - .004 * (g - .5) - .003 * np.sin(X * 2 * pi * 3 + k); crease += np.exp(-(d / .0022) ** 2) * (.4 + .6 * fine) * (1 if k % 2 else -1)
+        for k, x0 in enumerate((.10, .19, .33, .45, .58, .69, .80, .92)): d = X - x0 - .003 * (f - .5); crease += np.exp(-(d / .0020) ** 2) * (.3 + .7 * g) * (1 if k % 2 else -1) * .8
+        tide = np.exp(-((g - .70) / .010) ** 2) * ramp(f, .45, .30); wet = ramp(g, .70, .015); stain = np.clip(.45 * tide + .10 * wet, 0, .6)[..., None]; c = c * (1 - stain) + srgb((92, 74, 44)) * stain; c = c * (1 - .06 * np.abs(crease))[..., None]; lift = np.zeros_like(Y)
+        for x0, y0, w, t_ in ((.155, .39, .018, .022), (.655, .62, .024, .018), (.40, .155, .014, .020)):   # cloth sewn over a hole
+            d = np.maximum(np.abs(X - x0) - w, np.abs(Y - y0) - t_); on_ = ramp(-d, -.0004, .0004); c = c * (1 - on_)[..., None] + srgb(color) * (.80 + .1 * f)[..., None] * on_[..., None]; st = np.maximum(st, ramp(np.abs(d + .0022), .0004, .0002) * dash(X + Y, 420)); lift += on_ * .5
+        c = c * (1 - st)[..., None] + (srgb(color) * .4 + .42) * st[..., None]; h = 1.6 * both + lift * 2 + .55 * crease + .30 * rip + .16 * weave + .8 * g * (1 - both) - .7 * st; m = surface('Canopy' + name, picture(save(np.clip(c, 0, 1), f'silk{name}_c.jpg')), picture(save(heights(h, 1.1), f'silk{name}_n.jpg'), data=True), k=.50); m.use_backface_culling = False; return m
     return once_('silk' + name, make)
 BLUE_, ORANGE_, OLIVE_ = (48, 92, 150), (214, 98, 30), (104, 104, 66)
-GORES, SEG, RINGS, DROP = 24, 12, 40, 5.6     # DROP: from the shoulders to the edge of the cloth, metres
+GORES, SEG, RINGS, DROP = 24, 16, 120, 5.6     # DROP: from the shoulders to the edge of the cloth, metres
 def cloth_line(): return once_('line', lambda: flat('Line', (.50, .47, .38), .85))
 def canopy(name, color, torn=False):
     G, F, K = [], [], []
     for j in range(GORES * SEG + 1):
         g = j / SEG; u = g % 1; a = g * 2 * pi / GORES; bulge = sin(pi * u) ** .8
         for i in range(RINGS + 1):
-            t = i / RINGS; th = .07 + t * 1.68; R = 2.42 * sin(th) * (1 + .085 * bulge * t) + (.10 * bulge * t if t > .3 else 0); z = DROP + .25 + 1.85 * cos(th) + .10 * bulge * t - (.16 * (1 - bulge) - .02) * max(0, t - .85) / .15; R *= 1 + .02 * n2(cos(a) * 2, sin(a) * 2, t * 3); z += .05 * n2(cos(a) * 1.5, sin(a) * 1.5, t * 2 + 7); f = 1.
+            t = i / RINGS; th = .07 + t * 1.68; R = 2.42 * sin(th) * (1 + .085 * bulge * t) + (.10 * bulge * t if t > .3 else 0); z = DROP + .25 + 1.85 * cos(th) + .10 * bulge * t - (.16 * (1 - bulge) - .02) * max(0, t - .85) / .15; R *= 1 + .02 * n2(cos(a) * 2, sin(a) * 2, t * 3); d_ = min(u, 1 - u); q_ = int(min(g, GORES - 1e-6)); w_ = n2(q_ * 3.1, t * 5, d_ * 2); R += t ** .5 * (.011 * math.exp(-d_ / .07) * sin(2 * pi * (t * 46 + 1.5 * n2(t * 9, q_))) + .010 * math.exp(-d_ / .22) * sin(2 * pi * (t * 15 + d_ * 3.2 + 1.8 * w_)) + .012 * n2(t * 11, u * 2.5, q_ + 40.)); z += .05 * n2(cos(a) * 1.5, sin(a) * 1.5, t * 2 + 7); f = 1.
             if torn:
                 for q, wide, low in ((5, .86, .10), (12, .60, .34)): # two gores open from the edge towards the vent
                     if int(min(g, GORES - 1e-6)) == q and t > low: k = (t - low) / (1 - low); e = wide * min(1, k * 2.2) * (.75 + .45 * n2(t * 9, q)) + .10 * n2(t * 40, q); f = min(f, (abs(u - .5 - .12 * n2(t * 5, q + 9)) - e / 2) * .4); side = 1 if u > .5 else -1; fl = k * max(0, 1 - max(0, abs(u - .5) - e / 2) / .25); z += .28 * fl * (.6 + n2(t * 6, q, u * 4)); R += .22 * fl * n2(t * 5 + 3, q, side)
@@ -284,13 +292,21 @@ def canopy(name, color, torn=False):
     V, f = cut(G, F, [(j * (RINGS + 1) + i, j * (RINGS + 1) + i + 1, (j + 1) * (RINGS + 1) + i + 1, (j + 1) * (RINGS + 1) + i) for j in range(GORES * SEG) for i in range(RINGS)]); used = sorted({i for q in f for i in q}); ix = {i: k for k, i in enumerate(used)}
     o = mesh('cloth', [V[i][:3] for i in used], [tuple(ix[i] for i in q) for q in f], silk(name, color), [V[i][3:5] for q in f for i in q]); parts.append(o); o = part('Canopy_Cloth', sharp=180); o.shape_key_add(name='Basis'); k = o.shape_key_add(name='Closed'); k.value = 0
     for a, i in enumerate(used): k.data[a].co = Vector(V[i][5:8]) / 100
-    ends = [] # lines from every seam to four risers
+    top_, web, sew = .62, webbing(), webbing(sewn=True)   # lines from every seam to four risers, each on its own place on the bar of a link
+    for sx in (1, -1):
+        for sy in (1, -1):
+            c = M((sx * .10, sy * .20, top_)); s_, d_, m_ = Vector((0, 1, 0)), Vector((0, 0, 1)), Vector((1, 0, 0)); a_ = (c, s_, d_, m_); ringed(a_, 5.6, 2.8, .30); pipe([c + s_ * 2.8 - d_ * .75, c + s_ * 2.8 + d_ * .75], .46, steel(), 6, (.1, 10))
+            low = M((sx * .018, sy * .165, .135)); way_ = [(low.lerp(c - d_ * 1.0, t) + Vector((sx * .7 * sin(pi * t), 0, 0)), m_ * sx) for t in [k / 10 for k in range(11)]]; band(way_, 4.4, web, .30); band([(p + m_ * sx * .36, m_ * sx) for p, _ in way_[7:]] + [(c + m_ * sx * .52 + d_ * -.9, (sx, 0, .3)), (c + m_ * sx * .35 + d_ * -.55, (sx, 0, 2)), (c + m_ * sx * -.3 + d_ * -.6, (-sx, 0, 1)), (c + m_ * sx * -.42 + d_ * -1.6, (-sx, 0, 0))], 4.4, sew, .30); band([(p + m_ * sx * .36, m_ * sx) for p, _ in way_[:4]], 4.4, sew, .30)
+    for sy in (1, -1): c = M((0, sy * .165, .12)); ringed((c, Vector((0, 1, 0)), Vector((0, 0, 1)), Vector((1, 0, 0))), 6.2, 4.2, .42, corner=1.6)
+    seat = {}
     for g in range(GORES):
-        i = g * SEG * (RINGS + 1) + RINGS; e = Vector(G[i][:3]); a = g * 2 * pi / GORES; r_ = M((.10 if cos(a) > 0 else -.10, .20 if sin(a) >= 0 else -.20, .62)); ends.append((g, e, r_))
-        if torn and g == 13: pipe(path(r_, r_ + M((-.5, .25, .9)), r_ + M((-1.5, .9, 1.5)), r_ + M((-2.1, .6, 2.6)), r_ + M((-3.0, 1.0, 2.7)), n=6), .28, cloth_line(), 4, (.1, 50)); continue
-        mid = r_.lerp(e, .5) + Vector((rnd(-2, 2), rnd(-2, 2), -3)); pipe([r_, r_.lerp(mid, .5) - Vector((0, 0, 1)), mid, mid.lerp(e, .5) + Vector((0, 0, -1)), e], .22, cloth_line(), 4, (.1, 50))
-    web = cloth('Webbing', (.36, .36, .24), .2); [ribbon([M((x, y * 1.0, .62)), M((x * .9, y * .95, .3)), M((x * .55, y * .85, .02))], 4.4, web) for x in (.10, -.10) for y in (.20, -.20)]; [rbox(M((x, y, .63)), (3, 5, 3), .8, metal()) for x in (.10, -.10) for y in (.20, -.20)]
-    part('Canopy_Lines')
+        i = g * SEG * (RINGS + 1) + RINGS; e = Vector(G[i][:3]); a = g * 2 * pi / GORES; key = (1 if cos(a) > 1e-6 or (abs(cos(a)) < 1e-6 and g % 2) else -1, 1 if sin(a + .01) >= 0 else -1); k = seat[key] = seat.get(key, -1) + 1; r_ = M((key[0] * .10, key[1] * .20, top_)) + Vector((0, (k - 2.5) * .78, 1.35)); out_ = Vector((cos(a), sin(a), 0))
+        for q in (-3, 3): hem_ = G[((g * SEG + q) % (GORES * SEG)) * (RINGS + 1) + RINGS]; band([(Vector(hem_[:3]) + Vector((0, 0, 3)), out_), (Vector(hem_[:3]) * .6 + (e - Vector((0, 0, 2))) * .4, out_), (e - Vector((0, 0, 7)), out_)], 1.7, web, .12)   # the tape that takes the pull of the line into the hem
+        if torn and g == 13: pipe(path(r_, r_ + M((-.5, .25, .9)), r_ + M((-1.5, .9, 1.5)), r_ + M((-2.1, .6, 2.6)), r_ + M((-3.0, 1.0, 2.7)), n=9), .26, braid(), 8, (1, 1.4)); continue
+        e = e - Vector((0, 0, 7)); mid = r_.lerp(e, .5) + Vector((rnd(-2, 2), rnd(-2, 2), -4)); d_ = (e - r_).normalized(); way_ = [r_ - Vector((0, 0, 1.7)), r_ + d_ * 1.0, r_.lerp(mid, .5) - Vector((0, 0, 1.3)), mid, mid.lerp(e, .5) + Vector((0, 0, -1.3)), e]; pipe(way_, .21, braid(), 8, (1, 1.4)); pipe([r_ + d_ * .8, r_ + d_ * 15], .33, braid(), 8, (1, 1.4)); pipe([e - d_ * 14, e + Vector((0, 0, .6))], .31, braid(), 8, (1, 1.4))
+        x_ = r_ - Vector((0, 0, 1.35)); pipe([x_ + Vector((.46 * cos(t), 0, .46 * sin(t))) for t in [k * 2 * pi / 12 for k in range(13)]], .20, braid(), 6, (1, 1.4))
+    for g in range(12): p, q = (Vector(G[(j % (GORES * SEG)) * (RINGS + 1)][:3]) for j in (g * SEG, (g + 12) * SEG)); pipe([p, (p + q) / 2 + Vector((0, 0, 1.2 + .1 * g)), q], .22, braid(), 6, (1, 1.4))   # across the vent
+    part('Canopy_Lines', sharp=60)
 pieces['CanopyBlue'] = lambda: canopy('Blue', BLUE_); pieces['CanopyOrange'] = lambda: canopy('Orange', ORANGE_); pieces['CanopyTorn'] = lambda: canopy('Olive', OLIVE_, True)
 def fallen(name, color, things, start, tear=False, frames=90, lift=1.0, squeeze=.88, cut_below=None):
     """The cloth let fall once over things [(centre, radii)], metres, and kept as it lay"""
@@ -439,8 +455,8 @@ POSES = { # bone, turn about the world's x (roll out), y (lean), z (left), degre
     'Fly': [('upperleg01.L', 0, -80, 5), ('upperleg01.R', 0, -80, -5), ('lowerleg01.L', 0, 52, 0), ('lowerleg01.R', 0, 52, 0), ('spine03', 0, -5, 0), ('neck01', 0, 5, 0), ('upperarm01.L', -34, -44, 0), ('upperarm01.R', 34, -44, 0), ('lowerarm01.L', -6, -40, -16), ('lowerarm01.R', 6, -40, 16)],
     'Door': [('spine04', 0, 14, 0), ('spine02', 0, 8, -10), ('head', 0, -12, 46), ('upperleg01.L', 0, -34, 4), ('lowerleg01.L', 0, 40, 0), ('upperleg01.R', 0, 4, -6), ('lowerleg01.R', 0, 14, 0), ('upperarm01.R', -34, -46, 0), ('lowerarm01.R', 0, -34, 0), ('upperarm01.L', -26, 12, 0), ('lowerarm01.L', 0, -30, 0)],
     'Hang': [('upperarm01.L', 72, -24, 0), ('upperarm01.R', -72, -24, 0), ('lowerarm01.L', 38, -20, 0), ('lowerarm01.R', -38, -20, 0), ('upperleg01.L', 0, -26, 5), ('upperleg01.R', 0, -14, -5), ('lowerleg01.L', 0, 34, 0), ('lowerleg01.R', 0, 26, 0), ('foot.L', 0, 22, 0), ('foot.R', 0, 22, 0), ('neck01', 0, 10, 0)]}
-MOST = 4
-NEAR = 3   # how many points of the body lend a point of the clothes their weights; bare skin wants more
+MOST = 8
+NEAR = 10   # how many points of the body lend a point of the clothes their weights; bare skin wants more
 def skeleton(o):
     from mathutils.kdtree import KDTree
     V, _, B, W = body(); arm = bpy.data.objects.new('Figure_Bones', bpy.data.armatures.new('Figure_Bones')); sc.collection.objects.link(arm); bpy.ops.object.select_all(action='DESELECT'); bpy.context.view_layer.objects.active = arm; arm.select_set(True); keep = {b for b in B if not any(q in b for q in FACE) and not b.startswith(('toe', 'breast'))}; bpy.ops.object.mode_set(mode='EDIT')
@@ -508,11 +524,14 @@ def figure(color, name):
     # pockets, zip, harness and the pack on the back
     for s in (1, -1): patch_(T, s * .085, 1.20, .105, .12, shell_, .007); patch_(T, s * .085, 1.255, .115, .035, shell_, .012)
     strap(T, [(.3, 0, 1.42), (.3, 0, 1.25), (.3, 0, 1.05), (.3, 0, .90)], 1.6, alu, .001, 8)
+    web, sew = webbing(), webbing(sewn=True)
     for s in (1, -1):
-        strap(T, [(-.2, s * .05, 1.15), (-.18, s * .10, 1.32), (-.05, s * .12, 1.50), (.10, s * .125, 1.42), (.22, s * .135, 1.28), (.24, s * .13, 1.12), (.2, s * .16, .98), (.1, s * .24, .90), (-.12, s * .2, .90)], 4.2, web, .008, 8)
-        strap(T, [(-.2, s * .1, .92), (-.13, s * .16, .84), (.02, s * .03, .80), (.13, s * .06, .845), (.14, s * .15, .90), (.06, s * .21, .93)], 4.2, web, .006, 8); c, n = on(T, (.24, s * .13, 1.12), .014); rbox(c * 100, (2.2, 6, 5), .7, alu)
-    strap(T, [(.24, .14, 1.22), (.28, 0, 1.225), (.24, -.14, 1.22)], 4.2, web, .010, 8); c, n = on(T, (.3, .02, 1.225), .018); rbox(c * 100, (1.6, 6.5, 5.2), .6, alu); can = cloth('PackCanvas', (.62, .54, .30), .1); rbox((-19.5, 0, 114), (15, 33, 42), 6, can, tile=26); [rbox((-27.2, s * 7, 114), (1.4, 4.4, 40), .5, web) for s in (1, -1)]; pipe(path((14, 17.5, 116), (16, 19, 113), (16, 18.5, 108), (13.5, 17, 107), (13, 16.6, 112), (14, 17.5, 116), n=4), .5, plastic('Red', (.42, .04, .025), .45), 8, (.1, 20))
-    o = part('Figure_' + name, sharp=60); skeleton(o)
+        P = laid(T, [(-.2, s * .05, 1.15), (-.18, s * .10, 1.32), (-.05, s * .12, 1.50), (.10, s * .125, 1.42), (.22, s * .135, 1.28), (.24, s * .13, 1.12), (.2, s * .16, .98), (.1, s * .24, .90), (-.12, s * .2, .90)], 4.4); band(P, 4.4, web); slide(P, .47, 4.4); dee(spot(P, .30), 5.4, 4.2, .36, .45); band([(p + m * .30, m) for p, m in P[int(len(P) * .26):int(len(P) * .32)]], 4.4, sew, .30); band([(p + m * .30, m) for p, m in P[int(len(P) * .63):int(len(P) * .69)]], 4.4, sew, .30)
+        Q = laid(T, [(-.2, s * .1, .92), (-.13, s * .16, .84), (.02, s * .03, .80), (.13, s * .06, .845), (.14, s * .15, .90), (.06, s * .21, .93)], 4.4, .006); band(Q, 4.4, web); slide(Q, .70, 4.4)
+    P = laid(T, [(.24, .14, 1.22), (.28, 0, 1.225), (.24, -.14, 1.22)], 4.4, .008, 14); k = len(P) // 2; band(P[:k - 1], 4.4, web); band(P[k + 5:], 4.4, web); clasp(spot(P, (k - 1) / (len(P) - 1)), 4.4); [band([(p + m * .30, m) for p, m in q_], 4.4, sew, .30) for q_ in (P[1:4], P[-4:-1])]
+    can = cloth('PackCanvas', (.62, .54, .30), .1); rbox((-19.5, 0, 114), (15, 33, 42), 6, can, tile=26); pw = webbing('WebbingPack'); [band([(Vector((x, s * 7, z)), n_) for x, z, n_ in ((-20, 93.2, (-.2, 0, -1)), (-25.5, 93.4, (-.6, 0, -1)), (-27.1, 95.5, (-1, 0, -.4)), (-27.4, 104, (-1, 0, 0)), (-27.4, 124, (-1, 0, 0)), (-27.1, 132.5, (-1, 0, .4)), (-25.5, 134.7, (-.6, 0, 1)), (-20, 134.9, (-.2, 0, 1)))], 4.4, pw) for s in (1, -1)]; [pipe([(-27.0, y0, z0), (-27.3, (y0 + y1) / 2, (z0 + z1) / 2), (-27.0, y1, z1)], .22, pw, 6, (.1, 6)) for y0, z0, y1, z1 in ((-14, 96, 0, 114), (14, 96, 0, 114), (-14, 132, 0, 114), (14, 132, 0, 114))]; [eyelet((-27.35, 0, z), (-1, 0, 0)) for z in (108, 114, 120)]; pipe([(-27.8, 0, 105), (-27.8, 0, 123)], .16, steel(), 6, (.1, 10)); pipe(path((14, 17.5, 116), (16, 19, 113), (16, 18.5, 108), (13.5, 17, 107), (13, 16.6, 112), (14, 17.5, 116), n=4), .5, plastic('Red', (.42, .04, .025), .45), 8, (.1, 20))
+    H_ = laid(T, [(-.15, -.05, 1.38), (-.06, -.10, 1.50), (.10, -.10, 1.43), (.2, -.09, 1.30), (.15, .175, 1.165)][:4], 1.2, .012); pipe([p for p, _ in H_], .55, once_('hose', lambda: flat('Hose', (.23, .22, .20), .42, 1.)), 10, (.1, 3), lumps=.0)   # the housing of the cord
+    o = part('Figure_' + name, sharp=60); skeleton(o); softened(o)
 pieces['FigureOrange'] = lambda: figure(ORANGE_, 'Orange'); pieces['FigureBlue'] = lambda: figure(BLUE_, 'Blue'); pieces['FigureOlive'] = lambda: figure((96, 92, 62), 'Olive')
 
 # ---- a goose on the wing: 80 cm long, 1.6 m across; wing beat of 4 a second, six frames at 24

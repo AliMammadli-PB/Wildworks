@@ -107,6 +107,7 @@ void UGenesisSession::MapTick(float Dt)
 		bMapStale=true;
 	}
 	if (!MapSheet->IsVisible()) MapSheet->SetVisibility(true);
+	ByDay(MapSheet);
 	if (bMapStale&&MapWalked&&S->Walked.Num()==GXCells*GXCells/8)
 	{
 		bMapStale=false;
@@ -130,6 +131,13 @@ void UGenesisSession::MapTick(float Dt)
 	At-=Tilt.RotateVector(FVector((.5-Mine.Y)*GXSheet*GXPageH/GXPageW,(Mine.X-.5)*GXSheet,0))*Close1*.9;
 	At+=FVector(0,-C->Sway.X*.35f,C->Sway.Y*.35f+.35f*FMath::Sin(S->Time*2.1f)-.5f*FMath::Abs(FMath::Cos(C->Stride))*FMath::Min(1.f,float(C->GetVelocity().Size2D())/400));
 	MapSheet->SetRelativeTransform(FTransform(FRotator(0,0,.7f*FMath::Sin(S->Time*.9f)).Quaternion()*Tilt,At,FVector::OneVector));
+}
+// Paper is read by the light of the sky: in the sun itself the shadows of every twig above lay over the writing. By night the sun's channel is
+// the lantern's and the fire's as well, and then it is lit by those.
+void UGenesisSession::ByDay(UPrimitiveComponent* Sheet) const
+{
+	const bool Sky=Hour()>6.4f&&Hour()<18.6f;
+	if (Sheet->LightingChannels.bChannel0==Sky) Sheet->SetLightingChannels(!Sky,Sky,false);
 }
 FVector2D UGenesisSession::OnPage(FVector P) const {return FVector2D((P.X+GXHalf)*GXLand/(2*GXHalf),(P.Y+GXHalf)*GXLand/(2*GXHalf));}
 

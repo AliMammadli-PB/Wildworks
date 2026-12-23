@@ -155,6 +155,7 @@ public:
  UPROPERTY() TObjectPtr<UTexture2D> Loot;
  UPROPERTY() TObjectPtr<UTexture2D> CraftActions;
  void Icon(AWWHUD& H,FName Item,float X,float Y,float Size,float K);
+ UTexture2D* Pictured(FName Item);
 	bool JabLeft=false;
 	bool Frozen() const {return Intro>0||Title>0||Sleep>0||bFilm||bPhoto||!Alive();}
 	// GenesisFilm.cpp: the opening film, and lying where it leaves the player
@@ -277,6 +278,7 @@ public:
 	void MapTick(float Dt);
 	void DrawMap();
 	FVector2D OnPage(FVector P) const;
+	void ByDay(UPrimitiveComponent* Sheet) const;
 	bool bMap=false,bMapStale=true;
 	float MapUp=0,MapZoom=0,MapNear=0,MapDraw=0;
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> MapSheet;

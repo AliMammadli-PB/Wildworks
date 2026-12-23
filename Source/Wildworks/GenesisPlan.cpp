@@ -99,9 +99,11 @@ bool UGenesisSession::PlanSpot(int32 I,FVector& At) const
 	if (!Good||!Mesh||!*Mesh) return false;
 	const auto Bounds=(*Mesh)->GetBounds();
 	const FQuat R=FRotator(0,Heading,0).Quaternion();
+	FVector Half=Bounds.BoxExtent;
+	if (K=="Roof"||K=="Floor") Half.X=Half.Y=146; // as in Aim: the beams at its edge lie in those of its neighbour
 	FCollisionQueryParams Q;
 	if (Ground) Q.AddIgnoredActor(Ground->GetOwner());
-	return !Blocked(At+R.RotateVector(Bounds.Origin)+FVector(0,0,3),R,(Bounds.BoxExtent-FVector(6)).ComponentMax(FVector(1)),Q);
+	return !Blocked(At+R.RotateVector(Bounds.Origin)+FVector(0,0,3),R,(Half-FVector(6)).ComponentMax(FVector(1)),Q);
 }
 void UGenesisSession::AimPlan()
 {

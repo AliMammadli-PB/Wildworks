@@ -344,5 +344,8 @@
  "ShipBridge": {"place": "west beach, the very transform of WreckStern", "bump": "mesh", "axe": false, "note": "walk-in bridge with wings, boat deck and both stairs; has glass (ClearPane), so no Nanite; interior worth its full detail to about 25 m", "triangles": 51842},
  "ShipGangway": {"place": "west beach, the very transform of WreckStern", "bump": "mesh", "axe": false, "note": "the way up from the sand, on the side of the land; its lower end goes on to about 5.5 m below the bulwark and vanishes in the sand", "triangles": 1436},
  "BridgeDoor": {"place": "ShipBridge, see model-olculeri.md", "bump": "block", "axe": false, "note": "hinge at the origin, leaf along +X, opens inwards: towards -Y here, +Y in Unreal; the middle of its porthole is glass", "triangles": 2166},
- "BridgeChair": {"place": "ShipBridge, see model-olculeri.md", "bump": "mesh", "axe": false, "note": "upright, looks to -Y here, +Y in Unreal; leans against the door by 17 degrees", "triangles": 1246}
+ "BridgeChair": {"place": "ShipBridge, see model-olculeri.md", "bump": "mesh", "axe": false, "note": "upright, looks to -Y here, +Y in Unreal; leans against the door by 17 degrees", "triangles": 1246},
+ "LakeHouse": {"place": "Lake house", "bump": "mesh", "axe": false, "note": "Nanite on (159813 triangles, no glass in it). Origin on the floor behind the door, floor at 0, door to +X, room runs to -Y here, +Y in Unreal; stones go down to -118; stand it with its floor 60 over the ground", "triangles": 159813},
+ "LakeHousePanes": {"place": "Lake house, the same transform", "bump": "none", "axe": false, "note": "the glass of its three windows (ClearPane), so that the house can be Nanite", "triangles": 6},
+ "LakeWinch": {"place": "behind the lake house", "bump": "mesh", "axe": false, "note": "hand winch of the cart over the lake; the cable leaves along +X, about 330 from the middle; its small gear has lost four teeth", "triangles": 8920}
 }

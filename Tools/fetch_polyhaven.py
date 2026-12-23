@@ -32,6 +32,7 @@ MODELS = {
     "bark_debris_01": "1k", "root_cluster_02": "2k", "pine_roots": "2k", "pine_tree_01": "2k", "pine_sapling_medium": "1k",
     "fir_sapling_medium": "1k", "grass_bermuda_01": "1k", "lambis_shell": "1k", "coast_rocks_01": "2k", "dry_quiver_leaf": "1k", "dead_quiver_branch_02": "1k",
     # the bridge of the Sevil (Art/blender/bridge.py)
+    "barrel_stove": "2k", "old_bed_frame": "1k", "pot_enamel_01": "1k", "vintage_oil_lamp": "1k", "wooden_bucket_02": "1k", "wicker_basket_01": "1k",   # the house on the lake (Art/blender/lakehouse.py)
     "painted_wooden_chair_02": "1k", "vintage_radio_transceiver": "2k", "industrial_wall_lamp": "1k", "vintage_binocular": "1k",
     "rubber_boots": "1k", "garden_gloves_01": "1k", "shrub_sorrel_01": "1k", "weed_plant_02": "1k", "searsia_lucida": "1k", "searsia_burchellii": "1k",
 }

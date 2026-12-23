@@ -484,6 +484,11 @@ public:
 	UPROPERTY() TArray<TObjectPtr<class USoundBase>> Gulls;
 	UPROPERTY() TArray<TObjectPtr<class USoundBase>> Howls;
 	void IsleAir(float Dt,int32 GroundNow,float Blow,float Daylight);
+	void Mists(float Dt,int32 GroundNow); // GenesisMist.cpp
+	struct FGXMist{TWeakObjectPtr<class ULocalFogVolumeComponent> Fog;int32 At=-1;float Up=0,Shown=-1;bool bStays=false;}; // one volume: over which place, how far it has come up
+	TArray<FGXMist> MistFog;
+	TArray<FVector> MistAt; // places over water, on its level
+	float MistNow=0,MistLook=0;
 	static float IsleHaze(int32 Ground1);
 	UPROPERTY() TArray<TObjectPtr<class USoundBase>> Trunks;
 	void Anim(float Dt);

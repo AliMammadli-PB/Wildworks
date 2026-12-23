@@ -24,6 +24,7 @@ struct FGXVisual
 	TWeakObjectPtr<AStaticMeshActor> Light;
 	TArray<FVector> Path; // a belt: the way things ride, and how far along each point is
 	TArray<float> Along;
+	float Pace=0; // a belt: how fast its rubber runs now, cm a second
 };
 struct FGXPickup
 {

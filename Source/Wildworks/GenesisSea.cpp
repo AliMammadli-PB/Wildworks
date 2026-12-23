@@ -34,6 +34,8 @@ static const FGXCraft* GXCraftOf(FName Kind)
 	for (const auto& X:All) if (X.Kind==Kind) return &X;
 	return nullptr;
 }
+// Where the friends come in, from the lamp's place: the south side of the rock, the only one with a gentle way up (measured on Art/island/out/height.r16), and the shore beside it.
+static const FVector GXBerth(2000,12800,0),GXLanding(1800,12200,0);
 static const TArray<TPair<FName,int32>>& GXMend() {static const TArray<TPair<FName,int32>> Of={{"Motor",1},{"Cable",10},{"Fuel",10}};return Of;} // what the lamp needs to turn and burn again
 
 // How high the water stands at a place, and how deep it is there; false on land.
@@ -277,25 +279,18 @@ void UGenesisSession::LampTick(float Dt)
 		return;
 	}
 	if (S->Milestones.Contains("Left")) return;
-	// ---- the boat: out of the haze in the west, a minute and a half, to the foot of the rock. Seen again whenever the player comes back.
+	// ---- the boat: out of the haze in the west, a minute and a half, to the one gentle shore of the rock. Seen again whenever the player comes back.
 	if (FVector::DistSquared2D(C->GetActorLocation(),Foot)>90000.*90000) {if (Friends.IsValid()) {Friends->Destroy();Friends.Reset();}return;}
 	if (!Friends.IsValid())
 	{
-		FVector Berth=FVector::ZeroVector;
-		double Closest=1e12,Level=0,Deep=0;
-		for (int32 K=0;K<48;K++) for (double Out=1500;Out<16000;Out+=150) // the nearest water that carries a boat and has land one can stand on beside it
-		{
-			const FVector P=Foot+FRotator(0,7.5f*K,0).Vector()*Out;
-			if (!Afloat(P,Level,Deep)||Deep<70) continue;
-			if (Out<Closest) {Closest=Out;Berth=FVector(P.X,P.Y,Level);}
-			break;
-		}
-		if (Berth.IsZero()) return;
-		BerthAt=Berth;BerthFrom=(Berth-Foot).GetSafeNormal2D();
-		const auto* Shape=LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Genesis/Found/GX_Friends/StaticMeshes/GX_Friends.GX_Friends"),nullptr,LOAD_NoWarn|LOAD_Quiet);
-		Friends=Spawn("Rowboat",Berth,0);
+		const FVector Berth=Foot+GXBerth;
+		double Level=0,Deep=0;
+		if (!Afloat(Berth,Level,Deep)) return;
+		BerthAt=FVector(Berth.X,Berth.Y,Level);BerthFrom=FRotator(0,150,0).Vector();
+		auto* Shape=LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Genesis/Found/GX_Friends/StaticMeshes/GX_Friends.GX_Friends"),nullptr,LOAD_NoWarn|LOAD_Quiet);
+		Friends=Spawn("Rowboat",BerthAt,0);
 		if (!Friends.IsValid()) return;
-		if (Shape) Friends->GetStaticMeshComponent()->SetStaticMesh(const_cast<UStaticMesh*>(Shape));
+		if (Shape) Friends->GetStaticMeshComponent()->SetStaticMesh(Shape);
 		Friends->GetStaticMeshComponent()->SetCastShadow(true);
 		auto* Lamp=NewObject<UPointLightComponent>(Friends.Get()); // a lantern at the bow: that is what is seen first
 		Lamp->SetMobility(EComponentMobility::Movable);Lamp->SetupAttachment(Friends->GetRootComponent());Lamp->SetRelativeLocation(FVector(190,0,120));
@@ -309,7 +304,7 @@ void UGenesisSession::LampTick(float Dt)
 	double Level=0,Deep=0;
 	if (Afloat(At,Level,Deep)) At.Z=Level;
 	const double Ahead1=Afloat(At-BerthFrom*180,Level,Deep)?Level:At.Z,Behind=Afloat(At+BerthFrom*180,Level,Deep)?Level:At.Z;
-	Friends->SetActorLocationAndRotation(At,FRotator(FMath::RadiansToDegrees(FMath::Atan2(Ahead1-Behind,360.)),(-BerthFrom).Rotation().Yaw,1.5f*FMath::Sin(S->Time*.9f)),false,nullptr,ETeleportType::TeleportPhysics);
+	Friends->SetActorLocationAndRotation(At,FRotator(FMath::RadiansToDegrees(FMath::Atan2(Ahead1-Behind,360.)),(-BerthFrom).Rotation().Yaw-70*FMath::SmoothStep(.8f,1.f,Coming),1.5f*FMath::Sin(S->Time*.9f)),false,nullptr,ETeleportType::TeleportPhysics);
 	if (Was<1&&Coming>=1&&!S->Milestones.Contains("Friends"))
 	{
 		S->Milestones.Add("Friends");
@@ -336,6 +331,37 @@ bool UGenesisSession::LeaveWords(float& Dark,FString& Line) const
 	Dark=FMath::Clamp(FMath::Min((11-Leaving)/2.f,Leaving/2.f),0.f,1.f);
 	Line=Leaving>5?GX("Üç nəfər uçmuşdu. Üç nəfər qayıtdı.","Three flew out. Three came home.","Üç kişi havalanmıştı. Üç kişi döndü."):GX("Mayak hələ yanır. Yolu bilirsən.","The lamp is still lit. You know the way.","Fener hâlâ yanıyor. Yolu biliyorsun.");
 	return true;
+}
+// dev: -gxshow=raft|boat puts the player on one, sixty metres off the rock; =lamp on the rock with the lamp lit (with -wwhour=22), =friends at their boat.
+void UGenesisSession::SeaShow(const FString& What)
+{
+#if !UE_BUILD_SHIPPING
+	const auto* Isle=AWWIsland::Of(C);
+	const int32 Rock=Isle?Isle->PlaceKind.IndexOfByKey(FName("LampRock")):INDEX_NONE;
+	if (Rock<0) return;
+	const FVector Foot=Isle->PlaceAt[Rock],Home=(-Foot).GetSafeNormal2D();
+	const float Half=C->GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
+	auto Go=[&](FVector P,FVector Look){C->GetCharacterMovement()->StopMovementImmediately();C->SetActorLocation(P+FVector(0,0,Half+6),false,nullptr,ETeleportType::TeleportPhysics);if (C->Controller) C->Controller->SetControlRotation((Look-P-FVector(0,0,165)).Rotation());};
+	if (What==TEXT("raft")||What==TEXT("boat"))
+	{
+		double Level=0,Deep=0,Out=2000;
+		while (Out<30000&&!(Afloat(Foot+Home*Out,Level,Deep)&&Deep>120)) Out+=100;
+		const FVector P=Foot+Home*(Out+4500);
+		if (!Afloat(P,Level,Deep)) return;
+		S->Boat=What==TEXT("raft")?"Raft":"Rowboat";S->BoatAt=FVector(P.X,P.Y,Level);S->BoatYaw=(-Home).Rotation().Yaw;
+		Moor();Go(S->BoatAt,Foot+FVector(0,0,900));Aboard=true;C->GetCharacterMovement()->SetMovementMode(MOVE_None);
+	}
+	else
+	{
+		for (FName K:{FName("LampLit"),FName("Answered")}) S->Milestones.AddUnique(K);
+		if (What==TEXT("friends")) S->Milestones.AddUnique("Friends");
+		const FVector P=Land(Foot+Home*2600);
+		Go(P,Foot+FVector(0,0,1300));
+		LampTick(.1f);
+		if (What==TEXT("friends")&&Friends.IsValid()) Go(Land(Foot+GXLanding),BerthAt+FVector(0,0,90));
+	}
+	UE_LOG(LogTemp,Display,TEXT("GENESIS SEA show %s at %s"),*What,*C->GetActorLocation().ToCompactString());
+#endif
 }
 // dev: part of -gxeratest on the island.
 void UGenesisSession::SeaTest()

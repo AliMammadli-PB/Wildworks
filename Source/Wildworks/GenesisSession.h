@@ -476,6 +476,7 @@ public:
 	void LampTick(float Dt);
 	bool LeaveWords(float& Dark,FString& Line) const;
 	void SeaTest();
+	void SeaShow(const FString& What);
 	TWeakObjectPtr<AStaticMeshActor> Vessel,LampLens,Friends;
 	UPROPERTY() TObjectPtr<UAudioComponent> BoatHum;
 	bool Aboard=false,ByFriends=false;

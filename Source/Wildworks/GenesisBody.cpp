@@ -37,7 +37,7 @@ void UGenesisSession::BodyTest(float Dt)
 		for (const auto& Weak:Thicket) if (auto* P=Weak.Get();P&&P->GetStaticMesh()) for (int32 I=0;I<P->GetInstanceCount();I++) if (FTransform T;P->GetInstanceTransform(I,T,true)&&T.GetScale3D().GetAbsMax()>.005) Do(P->GetStaticMesh(),T);
 		for (const auto& Weak:Young) if (auto* A=Weak.Get()) Do(A->GetStaticMeshComponent()->GetStaticMesh(),A->GetActorTransform());
 	};
-	// -gxshow=thin|giant|stump|cut|sapling|pruned|clay|hurt|beasts stands the player before one of those, for -wwshot. -gxshowside=degrees picks the side.
+	// -gxshow=thin|giant|stump|cut|sapling|pruned|clay|hurt|beasts|raft|boat|lamp|friends stands the player before one of those, for -wwshot. -gxshowside=degrees picks the side.
 	if (!Show.IsEmpty())
 	{
 		static bool bShown=false;
@@ -54,6 +54,7 @@ void UGenesisSession::BodyTest(float Dt)
 			for (int32 I=0;I<5;I++) if (auto* A=Breed(All[I],Land(At+Across*(I*170-340)),Turn+110+15*I)) A->bTame=true;
 			Face(C->GetActorLocation(),At);return;
 		}
+		if (Show==TEXT("raft")||Show==TEXT("boat")||Show==TEXT("lamp")||Show==TEXT("friends")) {SeaShow(Show);return;}
 		if (Show==TEXT("clay")) {if (ClayAt.Num()) Face(ClayAt[0]+Side*420,ClayAt[0]);return;}
 		if (Show==TEXT("sapling")||Show==TEXT("pruned"))
 		{

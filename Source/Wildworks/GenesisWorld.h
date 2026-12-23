@@ -207,6 +207,7 @@ public:
 	UPROPERTY() float Warmth = 100; // 0 to 100: snow, the high ground and wet clothes at night take it, a fire gives it back (GenesisCold.cpp)
 	UPROPERTY() TArray<uint8> Walked; // the paper map: a bit for each 16 m of the island that has been seen from near (GenesisMap.cpp)
 	UPROPERTY() TArray<FVector> Pins; // and the player's own marks on it
+	UPROPERTY() TArray<FVector> Shots; // where the camera drone took a picture; Z is the way it looked
 	UPROPERTY() TArray<FName> Notes; // which pages of the two friends have been read, and last_call once it was heard (GenesisNotes.cpp)
 	UPROPERTY() FVector FirstCut = FVector::ZeroVector; // the first tree that was felled
 	UPROPERTY() FVector SaplingAt = FVector::ZeroVector; // the young one planted beside its stump, and when (GenesisAfter.cpp)

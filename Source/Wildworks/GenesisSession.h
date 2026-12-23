@@ -282,6 +282,15 @@ public:
 	TWeakObjectPtr<class ACameraActor> PhotoEye;
 	FVector PhotoFrom=FVector::ZeroVector,PhotoGo=FVector::ZeroVector;
 	float PhotoLens=90,PhotoHint=0;
+	// The same camera from a drone port in reach: a drone goes up, the world runs on, and it comes home by itself. bScout: the eye is in it.
+	bool Launch();
+	void ScoutTick(float Dt);
+	void DrawScout(AWWHUD& H,float W,float K);
+	void ScoutTest();
+	bool bScout=false,bScoutHome=false;
+	FVector ScoutAt=FVector::ZeroVector,ScoutGo=FVector::ZeroVector,ScoutPad=FVector::ZeroVector;
+	float ScoutPower=0,ScoutHealth=0;
+	TWeakObjectPtr<AStaticMeshActor> ScoutBody; // it is in the air as long as this is there
 	int32 PhotoShot=0; // frames since the button: the words leave the screen before the picture is taken
 	FString PhotoFile;
 	// GenesisDeath.cpp: the end, the bag that is left there, and the way back to the last save.
@@ -317,7 +326,7 @@ public:
 	bool Prowl() const; // nor to the camp of the first evenings
 	// The paper map (GenesisMap.cpp)
 	bool HasMap() const;
-	void MapWalk();
+	void MapWalk(const FVector* Scout=nullptr); // Scout: seen from the drone, not on foot
 	bool MapKey(int32 Key);
 	void MapTick(float Dt);
 	void DrawMap();
@@ -700,6 +709,9 @@ public:
 	void ThingTest();
 	// GenesisAfter.cpp: the count, the young tree, and what comes after the end
 	void LayAfter();
+	void LayDrag();
+	FVector DragFrom=FVector::ZeroVector,DragTo=FVector::ZeroVector; // the way the lifeboat was dragged, from the shore to behind the huts
+	double OffDrag(FVector P) const {return DragTo.IsZero()?1e9:FVector::Dist(FVector(P.X,P.Y,0),FMath::ClosestPointOnSegment(FVector(P.X,P.Y,0),FVector(DragFrom.X,DragFrom.Y,0),FVector(DragTo.X,DragTo.Y,0)));}
 	void RaiseSapling();
 	FVector FirstStump() const;
 	class AWWAnimal* Aimed() const;

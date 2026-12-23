@@ -450,7 +450,8 @@ static void Register(void)
 	if (!SetupMode)   // a copied folder is not an install, and must not take the entry of the one there is
 	{
 		WCHAR was[MAX_PATH]; DWORD n = sizeof was;
-		if (RegGetValueW(HKEY_CURRENT_USER, UNINSTALL_KEY, L"InstallLocation", RRF_RT_REG_SZ, 0, was, &n) || _wcsicmp(was, Dir)) return;
+		if (RegGetValueW(HKEY_CURRENT_USER, UNINSTALL_KEY, L"InstallLocation", RRF_RT_REG_SZ, 0, was, &n)) return;
+		if (_wcsicmp(was, Dir) && GetFileAttributesW(was) != INVALID_FILE_ATTRIBUTES) return;   // one whose folder is gone is put right
 	}
 	if (RegCreateKeyExW(HKEY_CURRENT_USER, UNINSTALL_KEY, 0, 0, 0, KEY_SET_VALUE, 0, &k, 0)) return;
 	Full(L"WildworksLauncher.exe", exe);

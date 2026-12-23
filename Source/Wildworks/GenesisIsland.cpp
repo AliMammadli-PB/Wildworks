@@ -146,6 +146,7 @@ void UGenesisSession::FindIsland()
 				||Items.ContainsByPredicate([&](const FGXPickup& I){return I.Model.IsValid()&&FVector::DistSquared2D(I.Model->GetActorLocation(),P)<95*95;})
 				||S->Places.ContainsByPredicate([&](const FGXBed& B){return B.Radius>0&&FVector::DistSquared2D(B.Pos,P)<FMath::Square(B.Radius*.6);})||OnTrail(P,75)) return true;
 		}
+		if (OffDrag(P)<(Room<100?95:Room+120)) return true;
 		return Room>=200&&ByRope(P,520); // no tree grows into a cable way
 	};
 	Isle->OnTile=[this](UInstancedStaticMeshComponent* T){Sprout(T);};
@@ -248,7 +249,7 @@ void UGenesisSession::IsleTick()
 {
 	const auto* Isle=AWWIsland::Of(C);
 	if (!Isle) return;
-	const FVector Me=C->GetActorLocation();
+	const FVector Me=bScout?ScoutAt:C->GetActorLocation();
 	for (const auto& D:Deposits)
 		if (!D.Key.IsNone()&&!S->Seen.Contains(D.Key)&&FVector::DistSquared2D(D.Pos,Me)<FMath::Square(6000.+D.Radius))
 		{

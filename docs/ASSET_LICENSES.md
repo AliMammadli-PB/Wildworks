@@ -350,3 +350,7 @@ GX_OutcropSulfur, OutcropSalt, OutcropSand, Sulfur, Sand, DriedMeat, SaltRack, S
 
 ## Poly Haven for the film's scenes before the flight, 2026-12-23
 - CC0. The list is in `Tools/film/fetch.py`; the files are fetched, not kept here.
+
+## The mark of the dragged boat (`Art/genesis/ground/BoatDrag_*`, `python3 Art/blender/tracks.py Drag`)
+
+Our own drawing; colour from Poly Haven brown_mud_03 (CC0).

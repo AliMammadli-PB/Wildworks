@@ -10,7 +10,10 @@
 #include "WWIsland.h"
 #include "Camera/CameraComponent.h"
 #include "Components/StaticMeshComponent.h"
+#include "Components/DecalComponent.h"
 #include "Engine/StaticMesh.h"
+#include "Kismet/GameplayStatics.h"
+#include "Materials/MaterialInterface.h"
 #include "Engine/StaticMeshActor.h"
 #include "Engine/World.h"
 #define GX(A,E,T) Tr(TEXT(A),TEXT(E),TEXT(T))
@@ -91,7 +94,31 @@ void UGenesisSession::LayAfter()
 			break;
 		}
 	}
+	LayDrag();
 	if (!S->SaplingAt.IsZero()) RaiseSapling();
+}
+// The way somebody dragged a lifeboat up from the water, long since dry: one line from the shore to the back of the huts, and the feet of two beside it.
+void UGenesisSession::LayDrag()
+{
+	DragFrom=DragTo=FVector::ZeroVector;
+	const auto* Isle=AWWIsland::Of(C);
+	const int32 N=Isle?Isle->PlaceKind.IndexOfByKey(FName("ReedHuts")):INDEX_NONE;
+	auto* Skin=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Genesis/Found/M_BoatDrag.M_BoatDrag"),nullptr,LOAD_NoWarn|LOAD_Quiet);
+	if (N==INDEX_NONE||!Skin) return;
+	// The boards of island_build.py run from the huts straight to the pool, at 46 degrees; the boat came up nine metres beside them.
+	const FVector Down=FRotator(0,46.2,0).Vector(),Back=Isle->PlaceAt[N]+FVector(-Down.Y,Down.X,0)*900-Down*100;
+	double Out=2400;
+	while (Out<17000&&!InWater(Land(Back+Down*Out))) Out+=200;
+	if (Out>=17000) {UE_LOG(LogTemp,Display,TEXT("GENESIS drag mark: no way to the water"));return;}
+	DragFrom=Back+Down*Out;DragTo=Back;
+	for (double Off=0;Off<Out;Off+=200)
+	{
+		const FVector P=Land(Back+Down*Off),Q=Land(Back+Down*(Off+100)),R=Land(Back+Down*(Off-100));
+		if (P.Z<-1000000||FMath::Abs(Q.Z-R.Z)>120) continue;
+		const FQuat Lean=(R-Q).Rotation().Quaternion();
+		if (auto* D=UGameplayStatics::SpawnDecalAtLocation(C,Skin,FVector(60,100,100),P,(Lean*FRotator(-90,0,0).Quaternion()).Rotator())) D->SetFadeScreenSize(.002f);
+	}
+	UE_LOG(LogTemp,Display,TEXT("GENESIS drag mark: %d m from the huts to the water, to %s"),FMath::RoundToInt32(Out/100),*DragFrom.ToCompactString());
 }
 void UGenesisSession::RaiseSapling()
 {
@@ -241,6 +268,11 @@ void UGenesisSession::AfterTick(float Dt)
 		if (CensusFor<=0||FVector::DistSquared2D(C->GetActorLocation(),LookoutAt.GetLocation())>1600.*1600) CensusEnd();
 	}
 	if (auto* A=Sapling.Get()) if (const float Size=FMath::Lerp(.24f,.95f,FMath::Clamp((S->Time-S->SaplingTime)/WWAfter::Grow,0.f,1.f));FMath::Abs(A->GetActorScale3D().X-Size)>.003f) A->SetActorScale3D(FVector(Size));
+	if (!DragTo.IsZero()&&!S->Milestones.Contains("Drag")&&!Frozen()&&!IsModal()&&OffDrag(C->GetActorLocation())<260)
+	{
+		S->Milestones.Add("Drag");
+		Feedback(GX("Qayıq bura sürüklənib. Yanında iki nəfərin ayaq izi","A boat was dragged up here. The feet of two people beside it","Buraya bir kayık sürüklenmiş. Yanında iki kişinin ayak izi"));ToastTime=8;
+	}
 	if (NoSave&&!bAfterTest) return;
 	// The morning after the end Sevda calls.
 	if (EndSeen()&&!Is(TEXT("Job")))
@@ -305,6 +337,7 @@ void UGenesisSession::AfterTest()
 	auto Clock=[&](float Hour1){S->Time=180*(FMath::CeilToFloat((S->Time/180+8)/24)*24+Hour1-8);}; // that hour of the next day
 	Expect(bLookout&&HandCount.IsValid(),TEXT("the lookout stands by the old firs"));
 	Expect(AerialCard.IsValid(),TEXT("the new aerial stands by the huts"));
+	Expect(!DragTo.IsZero(),TEXT("a line runs from the water to the huts"));
 	bAfterTest=true;
 	M={"Genesis","AfterStory","End1"};S->Era=UGenesisSave::LastEra;S->JobAt=0;S->Nights=0;S->NightOn=-1;
 	Expect(S->Kept("Seed")&&S->Kept("Fusion")&&Order(1).Item!="Seed",TEXT("capsule and reactor are not known yet"));

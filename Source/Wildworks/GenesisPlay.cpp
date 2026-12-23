@@ -942,6 +942,7 @@ void UGenesisSession::Tick(float Dt)
 	Tales(Dt);
 	Hum(Dt);
 	Anim(Dt); WeatherTick(Dt);
+	if (bScout||ScoutBody.IsValid()) ScoutTick(Dt);
 	PhotoTick();
 	if(!C->bMenu)DeadTick(Dt); // after the pose: it moves the eye
 	Strike(); // after the pose: the edge is where it was just drawn

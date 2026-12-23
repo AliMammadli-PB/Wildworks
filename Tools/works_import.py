@@ -15,10 +15,16 @@ def bring(f, where):
 for f, where in files + [(art / 'belts/BeltGrime_Mask.jpg', belts)]: bring(f, where)
 for f in sorted((art / 'works').glob('Icon_*.png')): # for the building menu; after found_import.py and machines_import.py, which have older ones of the same names
     bring(f, '/Game/Genesis/UI'); x = u.load_asset('/Game/Genesis/UI/' + f.stem); x.set_editor_property('lod_group', u.TextureGroup.TEXTUREGROUP_UI); x.set_editor_property('never_stream', True); eal.save_loaded_asset(x, False)
+for f in sorted((art / 'works').glob('Stain_*.png')): # what machines leave on the ground: a decal each, laid by UGenesisSession::Furnish
+    bring(f, works); at = f'{works}/M_{f.stem}'
+    if eal.does_asset_exist(at): eal.delete_asset(at)
+    m = tools.create_asset(f'M_{f.stem}', works, u.Material, u.MaterialFactoryNew()); m.set_editor_property('blend_mode', u.BlendMode.BLEND_TRANSLUCENT); m.set_editor_property('material_domain', u.MaterialDomain.MD_DEFERRED_DECAL)   # in this order: a decal cannot be opaque even for a moment
+    t = lib.create_material_expression(m, u.MaterialExpressionTextureSample, -500, 0); t.set_editor_property('texture', u.load_asset(f'{works}/{f.stem}')); r = lib.create_material_expression(m, u.MaterialExpressionConstant, -300, 200); r.set_editor_property('r', {'Stain_Oil': .45, 'Stain_Damp': .5}.get(f.stem, .92))
+    lib.connect_material_property(t, 'RGB', u.MaterialProperty.MP_BASE_COLOR); lib.connect_material_property(t, 'A', u.MaterialProperty.MP_OPACITY); lib.connect_material_property(r, '', u.MaterialProperty.MP_ROUGHNESS); lib.recompile_material(m); eal.save_loaded_asset(m, False)
 reg = u.AssetRegistryHelpers.get_asset_registry(); found = [a for h in (belts, works) for a in reg.get_assets_by_path(h, recursive=True)]; kind_of = lambda a: str(a.asset_class_path.asset_name)
 pic = {}
 for a in found:
-    if kind_of(a) != 'Texture2D': continue
+    if kind_of(a) != 'Texture2D' or str(a.asset_name).startswith('Stain_'): continue
     kind = next((k for k in ('Color', 'Normal', 'ORM', 'Mask') if str(a.asset_name).endswith('_' + k)), None)
     if not kind: u.log_warning(f'WW works: a picture that nobody asked for: {a.asset_name}'); continue
     x = pic[str(a.asset_name)] = a.get_asset(); x.set_editor_property('srgb', kind == 'Color')   # the importer turns the green of a normal map by itself; it must not be turned twice

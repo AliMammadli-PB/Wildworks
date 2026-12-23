@@ -100,7 +100,7 @@ TArray<UGenesisSession::FGXSpot> UGenesisSession::Spots() const
 	for (int32 N=0;N<S->Places.Num();N++) if (S->Places[N].Radius>0&&!S->Found.Contains(N)&&S->Signals(N)) Put("Signal",GX("Naməlum siqnal","Unknown signal","Bilinmeyen sinyal"),S->Places[N].Pos,"Signal",1); // what has been found needs no pointer
 	for (int32 I=0;I<4;I++) if (!Marks[I].IsZero()&&(S->Sides&(1<<I))) Put(*FString::Printf(TEXT("Side%d"),I),SideName(I),Marks[I],I==1?"Wood":"Place",1);
 	if (!Mud.IsEmpty()) Put("Water",GX("Su","Water","Su"),FVector(Mud[0]),"Water",1);
-	if (const auto* Brook=AWWStream::Of(C,Me)) {double Across;const int32 I=Brook->Near(Me,Across);if (I>=0&&Across>900) Put("Stream",GX("Dərə","Stream","Dere"),FVector(Brook->Path[I]),"Stream",1);}
+	if (const auto* Brook=AWWStream::Of(C,Me)) {double Across;const int32 I=Brook->Near(Me,Across);if (I>=0&&Across>500) Put("Stream",GX("Dərə","Stream","Dere"),FVector(Brook->Path[I]),"Stream",1);}
 	if (FVector Bush;WantsBerries(Bush)) Put("Berry",Name("Berry"),Bush,NAME_None,1);
 	for (const auto& Laid:NotesLaid) if (const auto* A=Laid.Get();A&&!S->Notes.Contains(A->Tags[1])&&FVector::DistSquared2D(A->GetActorLocation(),Me)<4500.*4500&&InMine(A->GetActorLocation())==InMine(Me))
 	{
@@ -182,7 +182,7 @@ void UGenesisSession::DrawSeek(AWWHUD& H,float W,float K,bool bHeld)
 		SeekRing.Reset();SeekHeld=0;SeekAim=FVector2D::ZeroVector;
 		for (const auto& P:All) SeekRing.AddUnique(P.Kind); // from the nearest on
 		auto Group=[&](FName Kind){return All.FindByPredicate([&](const FGXSpot& P){return P.Kind==Kind;})->Group;};
-		for (int32 I=SeekRing.Num()-1;I>=0&&SeekRing.Num()>14;I--) if (Group(SeekRing[I])==1&&SeekRing[I]!=S->Seek) SeekRing.RemoveAt(I); // no room for all: the farthest places are left out
+		for (int32 I=SeekRing.Num()-1;I>=0&&SeekRing.Num()>14;I--) if (Group(SeekRing[I])==1&&SeekRing[I]!=S->Seek&&SeekRing[I]!="Water"&&SeekRing[I]!="Stream") SeekRing.RemoveAt(I); // no room for all: the farthest places are left out
 		if (SeekRing.Num()>14) SeekRing.SetNum(14);
 		static const FName First[]={"CopperOre","IronOre","Clay","Coal","Oil","Stone"},After[]={"Water","Stream","Station","Side1","FirRing"},Last[]={"Mate","Boat","Truck","Friends","Bag","Mark"};
 		auto Place=[&](FName Kind)

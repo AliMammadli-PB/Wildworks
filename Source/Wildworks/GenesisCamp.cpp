@@ -62,6 +62,20 @@ static void GXEmber(UStaticMeshComponent* M,bool Live)
 }
 void UGenesisSession::Furnish(const FGXUnit& U,FGXVisual& V)
 {
+	// What a machine leaves on the ground round it: oil, ash, sawdust, rusty water (Art/blender/stains.py). Turned with the machine, so that neighbours differ; gone from afar.
+	static const TMap<FName,const TCHAR*> Leaves={{"Miner",TEXT("Oil")},{"Press",TEXT("Oil")},{"FuelGen",TEXT("Oil")},{"OilRig",TEXT("Oil")},{"Refinery",TEXT("Oil")},{"Booster",TEXT("Oil")},{"Assembler",TEXT("Oil")},{"Smelter",TEXT("Ash")},{"CoalGen",TEXT("Ash")},{"Bio",TEXT("Ash")},{"Forester",TEXT("Sawdust")},{"Pump",TEXT("Damp")},{"Tank",TEXT("Damp")},{"Fusion",TEXT("Damp")}};
+	if(const TCHAR* const* Kind=Leaves.Find(U.Kind))
+	{
+		if(!V.Body.IsValid())return;
+		auto* Skin=LoadObject<UMaterialInterface>(nullptr,*FString::Printf(TEXT("/Game/Genesis/Works/M_Stain_%s.M_Stain_%s"),*Kind,*Kind),nullptr,LOAD_NoWarn|LOAD_Quiet);
+		auto* Mesh=V.Body->GetStaticMeshComponent();
+		if(!Skin||!Mesh->GetStaticMesh())return;
+		const FVector Half=Mesh->GetStaticMesh()->GetBounds().BoxExtent;
+		const double Wide=FMath::Clamp((Half.X+Half.Y)*.95,70.,170.); // the picture has a machine of half its width in the middle
+		Mesh->bReceivesDecals=false;Mesh->MarkRenderStateDirty(); // it lies on the ground, not on the machine
+		if(auto* Mark=UGameplayStatics::SpawnDecalAttached(Skin,FVector(24,Wide,Wide),Mesh,NAME_None,V.Body->GetActorLocation(),FRotator(-90,V.Body->GetActorRotation().Yaw+90.f*(U.Id%4),0),EAttachLocation::KeepWorldPosition))Mark->SetFadeScreenSize(.012f);
+		return;
+	}
 	const bool Fire=U.Kind=="Campfire";
 	if((!Fire&&U.Kind!="Lamp")||!V.Body.IsValid())return;
 	AStaticMeshActor* A=V.Body.Get();

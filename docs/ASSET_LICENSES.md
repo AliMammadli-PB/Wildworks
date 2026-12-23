@@ -12,6 +12,7 @@ touches or was asked to touch. This file states facts found; it is not legal adv
 - `GX_StoneAxe` (`Art/blender/tools.py`): shaft of Poly Haven `wooden_axe_03` (CC0), stone and lashing our own. `GX_HandHammer`: Poly Haven `cross_pein_hammer` (CC0), in place of the CC-BY hammer by Qubzy, whose credit can go when its model does.
 - `GX_Coal`, `GX_IronOre`, `GX_CopperOre`, `GX_Titanium`, `GX_Quartz`, `GX_Salt`, `GX_Sulfur`, `GX_Sand` (`Art/blender/ores.py`), `GX_Meat`, `GX_Roast`, `GX_DriedMeat`, `GX_FishRoast` (`Art/blender/food.py`): our own shapes and surfaces, no photographs.
 - `GX_Lantern` (`Art/blender/tools.py`): Poly Haven `Lantern_01` (CC0), with our own wick and flame.
+- `Art/blender/gathered.py`: `GX_Fish`, `GX_Fiber`, `GX_Rope` are our own shapes and surfaces now, no photographs. Made anew by us in models that otherwise stay as listed elsewhere: the berries of `GX_Berry`, the slab and bait of `GX_Trap`, the hide of `GX_Coat`, the case of `GX_Model`, the water of `GX_Water`, and the linen of `GX_Bed` (weave from Poly Haven `rough_linen`, CC0).
 - Poly Haven's licence page (read 2026-12-23): CC0 for all assets, commercial use and redistribution allowed, no credit needed.
 
 ## Opening film (Art/film)
@@ -37,7 +38,7 @@ touches or was asked to touch. This file states facts found; it is not legal adv
 - `GX_StreamBank*`, `GX_GravelSpit`, `GX_WetStones*` (`Art/blender/banks.py`): our own shapes, grass and roots; stones and surfaces from Poly Haven (CC0).
 - `GX_Mine*` (`Art/blender/mine.py`): our own shapes; the fallen rocks are scans, the surfaces photographs from Poly Haven and ambientCG (CC0).
 - `GX_FilterKey` (`Art/blender/mine.py`): our own shape and surface photographs from Poly Haven or ambientCG (CC0).
-- `Art/genesis/belts`, `Art/genesis/works` (`Art/blender/belts.py`, `works.py`, `plant.py`, `yard.py`, `steel.py`): belts and machines, our own shapes, no real make; every surface is drawn by the script, no outside model or picture is in them. Nobody to credit.
+- `Art/genesis/belts`, `Art/genesis/works` (`Art/blender/belts.py`, `works.py`, `plant.py`, `yard.py`, `steel.py`, `stains.py`): belts, machines and the stains under them, our own shapes, no real make; every surface is drawn by the script, no outside model or picture is in them. Nobody to credit.
 - `GX_Truck*`, `GX_Cable*`, `GX_MotorBoat` (`Art/blender/road.py`): our own design and shapes, no real make; surfaces from Poly Haven and ambientCG (CC0).
 - `Wood.blend` (`Art/blender/wood.py`): Poly Haven `fir_sapling`, `dry_branches_medium_01`, `bark_debris_01`, `pine_roots`, `forest_ground_06`, `forest_leaves_02`, our moss and sorrel clumps (all CC0).
 - Surfaces: Poly Haven `brown_leather`, `rough_linen`, `rusty_metal_04`, `rusty_metal_05` and ambientCG `Leather026` (all CC0); the rest is made by the script. Letters on the pack's card and the dials: DejaVu Sans (free font licence, only the drawn picture is included).

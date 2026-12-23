@@ -1,0 +1,169 @@
+"""Cuts sounds for the game from old film studio recordings: the USC / Sunset Editorial sound effects libraries on archive.org, CC0.
+  python Tools/archive_audio.py            downloads what is missing into Saved/archive_audio and writes Art/audio/real/*.flac
+  python Tools/archive_audio.py sources    prints the list for docs/ASSET_LICENSES.md
+Many of these tapes start with a spoken title or a test tone: the times below keep clear of them. The cutting itself is real_audio.py's."""
+import json, sys, urllib.parse, urllib.request
+from pathlib import Path
+import numpy as np
+import real_audio as R
+
+KEEP = R.ART.parents[1] / 'Saved/archive_audio'
+SITE = 'https://archive.org'
+CC = '_CS_USC.wav'
+# name: (item on archive.org, file)
+SOURCES = {
+    'axe_near': ('Red_Library_Tools', 'R15-11-Axe Thuds.wav'),
+    'axe_two': ('SSE_Library_WOOD', 'IMPACT/WOODImpt_Two people chopping a tree with axes' + CC),
+    'splinter': ('Red_Library_Creaks', 'R27-16-Wood Splinters and Creaks.wav'),
+    'smash': ('Red_Library_Foley_Props_2', 'R22-32-Chop and Smash Wood Objects.wav'),
+    'sticks': ('Red_Library_Foley_Props_5', 'R27-14-Break Sticks and Twigs.wav'),
+    'tree_1': ('Red_Library_Nature_Rain', 'R22-33-Tree Falls and Hits Ground.wav'),
+    'tree_2': ('Red_Library_Nature_Rain', 'R22-44-Tree Falls and Hits Ground.wav'),
+    'tree_3': ('GOLD_TAPE_26_Crashes', 'G26-24-Tree Crashes.wav'),
+    'creaks': ('Red_Library_Foley_Props_3', 'R22-45-Big Wood Creaks.wav'),
+    'jump': ('Red_Library_Water_2', 'R23-45-Jumping Into Water.wav'),
+    'splashing': ('Red_Library_Water_1', 'R23-06-Man Splashing.wav'),
+    'grunts': ('Red_Library_Voices_Men_2', 'R19-16-Male Grunts.wav'),
+    'pain': ('Red_Library_Fights', 'R15-29-Man Grunting in Pain.wav'),
+    'strain': ('Red_Library_Voices_Men_2', 'R27-23-Man Grunts and Strains.wav'),
+    'snort': ('Red_Library_Animals_Horses_1', 'R13-04-Horse Snort.wav'),
+    'snorts': ('GOLD_TAPE_38_Horses', 'G38-16-Four Horse Snorts.wav'),
+    'pig': ('Red_Library_Animals_Farm', 'R01-56-Pig Snorts and Squeals.wav'),
+    'bear': ('Red_Library_Animals_Misc', 'R19-13-Bear Roaring.wav'),
+    'gull': ('Red_Library_Animals_Birds', 'R01-71-Close up Seagull.wav'),
+    'wolf': ('SSE_Library_ANIMALS', 'DOG WILD/ANMLWdog_Wolf howls with reverb' + CC),
+    'snow': ('Red_Library_Footsteps_2', 'R10-35-Footsteps in Deep Snow.wav'),
+    'snowfall': ('SSE_Library_SNOW', 'IMPACT/SNOWImpt_Body falls in hard snow' + CC),
+    'wind_winter': ('Red_Library_Nature_Wind', 'R27-28-Big Cold Winter Wind.wav'),
+    'wind_arctic': ('SSE_Library_WIND', 'GENERAL/WIND_Cold Arctic wind' + CC),
+    'surf': ('SSE_Library_WATER', 'SURF/WATRSurf_Surf; medium distance; loopable' + CC),
+    'rocks': ('GOLD_TAPE_53_54_Water', 'G53-10-Surf on Rocks.wav'),
+    'ship': ('Red_Library_Creaks', 'R28-03-Large Wood Ship Creaking.wav'),
+    'horn_ship': ('GOLD_TAPE_37_Horns', 'G37-08-Ship Horn.wav'),
+    'horn_fog': ('SSE_Library_HORNS', 'AIR POWERED/HORNAir_Fog horn with echo' + CC),
+    'steamboat': ('GOLD_TAPE_22_Boats', 'G22-24-Steam Boat or Barge.wav'),
+    'jackhammer': ('SSE_Library_TOOLS', 'PNEUMATIC/TOOLPneu_Pneumatic jack hammer; not much detail' + CC),
+    'pounding': ('SSE_Library_MACHINES', 'INDUSTRIAL/MACHInd_Metallic pounding in factory' + CC),
+    'clatter': ('GOLD_TAPE_40_Motors', 'G40-08-Large Clattering Machines.wav'),
+    'belt': ('Red_Library_Machines_2', 'R29-19-Conveyor Belt with Workers or Large Machine.wav'),
+    'pump': ('GOLD_TAPE_39_Miscellaneous', 'G39-12-Noisy Water Pump.wav'),
+    'boil': ('GOLD_TAPE_39_Miscellaneous', 'G39-25-Oil Boil.wav'),
+    'furnace': ('Red_Library_Ambience_3', 'R22-40-Factory Ambience - Large Furnace.wav'),
+    'flame': ('Red_Library_Fire', 'R09-60-Furnace Flame.wav'),
+    'steam': ('SSE_Library_TRAINS', 'STEAM/TRNSteam_Old steam engine train idling and pumping' + CC),
+    'generator': ('SSE_Library_MACHINES', 'INDUSTRIAL/MACHInd_Generator building' + CC),
+    'diesel': ('GOLD_TAPE_40_Motors', 'G40-14-Diesel Engine.wav'),
+    'oilfield': ('SSE_Library_AMBIENCE', 'INDUSTRIAL/AMBInd-OIL FIELD_Oil field background' + CC),
+    'windmill': ('SSE_Library_MACHINES', 'ANTIQUE/MACHAntq-WINDMILL_Windmill turning and creaking' + CC),
+    'highspeed': ('Red_Library_Machines_2', 'R29-06-Mechanical Machine Constant High-Speed Running.wav'),
+    'fan': ('SSE_Library_MACHINES', 'HVAC/MACHHvac_Loud exhaust fan in large interior space' + CC),
+}
+# Blows: (name, source, [starts], longest)
+HITS = [
+    ('chop_hit', 'axe_near', [1.53, 4.77, 7.54, 9.25, 10.84, 11.78], .5),
+    ('chop_hit', 'axe_two', [1.76, 3.32, 4.33, 4.74, 5.6, 6.3, 6.92, 7.63, 8.07, 10.5, 12.9, 13.35, 14.65, 15.5], .4),
+    ('chop_crack', 'splinter', [.33, 8.25, 14.5], .6), ('chop_crack', 'smash', [6.98], .7),
+    ('chop_branch', 'sticks', [3.78, 6.2, 9.4, 11.4, 14.0, 17.3], .6),
+    ('snow_step', 'snow', None, .42),
+    ('snow_fall', 'snowfall', [5.0, 10.65, 16.5], .9),
+]
+# One stretch: (name, source, from, to, fade in, fade out, loudness)
+PIECES = [
+    *[(f'chop_thud_{i:03d}', s, a, a + 2.4, .15, 1.2, -18) for i, (s, a) in enumerate([('tree_2', 10.9), ('tree_2', 22.2), ('tree_3', 21.4), ('tree_3', 34.3), ('tree_3', 47.7)])],
+    ('chop_rush_000', 'tree_1', 5.1, 8.3, .1, .8, -20), ('chop_rush_001', 'tree_2', 7.75, 10.9, .1, .6, -20), ('chop_rush_002', 'tree_2', 19.1, 22.2, .1, .6, -20),
+    *[(f'tree_creak_{i:03d}', 'creaks', a, a + 1.3, .05, .3, -22) for i, a in enumerate([6.8, 8.8, 11.0, 15.0, 16.8, 19.2, 21.3, 24.0])],
+    ('splash_big_000', 'jump', 1.05, 3.5, .005, 1.2, -18), ('splash_big_001', 'splashing', .32, 1.8, .005, .9, -18),
+    ('hurt_000', 'grunts', 3.45, 3.78, .01, .08, -18), ('hurt_001', 'grunts', 7.1, 7.45, .01, .08, -18), ('hurt_002', 'grunts', 9.1, 9.42, .01, .08, -18),
+    ('hurt_003', 'grunts', 4.42, 4.95, .01, .1, -16), ('hurt_004', 'grunts', .3, .8, .01, .1, -16), ('hurt_005', 'grunts', 1.98, 2.7, .01, .12, -16),
+    *[(f'pain_{i:03d}', 'pain', a, b, .01, .1, -17) for i, (a, b) in enumerate([(.75, 1.1), (5.65, 6.05), (13.5, 14.05), (17.2, 17.85)])],
+    *[(f'effort_{i:03d}', 'strain', a, b, .02, .1, -20) for i, (a, b) in enumerate([(1.78, 2.1), (4.8, 5.4), (6.4, 7.0), (12.4, 13.0), (18.8, 19.8)])],
+    ('stag_snort_000', 'snort', .93, 1.8, .01, .15, -17), ('stag_snort_001', 'snorts', 4.33, 4.8, .01, .1, -17), ('stag_snort_002', 'snorts', 8.5, 9.0, .01, .1, -17),
+    ('boar_000', 'pig', .75, 2.3, .03, .2, -18), ('boar_001', 'pig', 2.6, 3.9, .03, .15, -18),
+    ('bear_roar_000', 'bear', 2.3, 3.0, .03, .15, -16), ('bear_roar_001', 'bear', 3.22, 6.0, .03, .8, -16),
+    ('gull_000', 'gull', .55, 1.05, .02, .08, -20), ('gull_001', 'gull', 1.87, 2.85, .02, .1, -20), ('gull_002', 'gull', 3.55, 4.72, .02, .1, -20),
+    ('wolf_howl_000', 'wolf', 1.15, 7.0, .05, 1, -20), ('wolf_howl_001', 'wolf', 7.2, 12.5, .05, 1, -20), ('wolf_howl_002', 'wolf', 17.2, 22.5, .05, 1, -20),
+    ('ship_horn_000', 'horn_ship', 6.55, 11.4, .03, .6, -20), ('ship_horn_001', 'horn_fog', .1, 7.0, .02, 1.5, -20),
+]
+# Loops: (name, loudness, seconds the end fades into the start, layers of (source, [stretches], dB against the first))
+LOOPS = [
+    ('LoopMiner', -26, .12, [('jackhammer', [(13.7, 15.9), (17.0, 19.2), (20.4, 22.6), (23.8, 25.9)], 0)]),
+    ('LoopPress', -26, .3, [('pounding', [(20.4, 26.0), (30.0, 33.8)], 0)]),
+    ('LoopAssembler', -26, 1.5, [('clatter', [(10, 23.5)], 0)]),
+    ('LoopBelt', -26, 1.5, [('belt', [(24, 36.5)], 0)]),
+    ('LoopPump', -26, 1, [('pump', [(3, 14)], 0)]),
+    ('LoopRefinery', -26, 1.5, [('boil', [(5, 18.5)], 0), ('generator', [(3, 16.5)], -6)]),
+    ('LoopSmelter', -26, 1.5, [('furnace', [(4, 17.5)], 0)]),
+    ('LoopCoalGen', -26, .14, [('steam', [(0, 7.04)], 0), ('flame', [(2, 9.04)], -4)]),
+    ('LoopFuelGen', -26, 1.5, [('diesel', [(36, 48.5)], 0)]),
+    ('LoopOilRig', -26, 1.5, [('oilfield', [(20, 35.5)], 0)]),
+    ('LoopWindmill', -26, 1, [('windmill', [(.3, 9.3)], 0)]),
+    ('LoopDrone', -26, 1.5, [('highspeed', [(10, 21.5)], 0)]),
+    ('LoopServer', -28, 1.5, [('fan', [(12, 23.5)], 0)]),
+    ('wind_winter', -26, 2, [('wind_winter', [(21, 53)], 0)]),
+    ('wind_arctic', -26, 2, [('wind_arctic', [(15.5, 28)], 0)]),
+    ('sea_surf', -26, 2, [('surf', [(0, 41.6)], 0)]),
+    ('sea_rocks', -26, 2.5, [('rocks', [(52, 92)], 0)]),
+    ('ship_creak', -28, 2, [('ship', [(18, 50)], 0)]),
+    ('ship_engine', -26, 1, [('steamboat', [(10, 25)], 0)]),
+]
+have = {}
+
+
+def sound(name):
+    if name in have: return have[name]
+    item, file = SOURCES[name]; p = KEEP / f'{name}.wav'
+    if not p.exists():
+        KEEP.mkdir(parents=True, exist_ok=True); print('download', item, file)
+        p.write_bytes(urllib.request.urlopen(f'{SITE}/cors/{item}/{urllib.parse.quote(file)}', timeout=300).read())
+    have[name] = R.band(R.load(p), 60, 18000)
+    return have[name]
+
+
+def join(a, stretches, blend):
+    """The stretches one after another and round again, each end laid over the next start at equal power."""
+    n = int(blend * R.RATE); t = np.linspace(0, np.pi / 2, n)[:, None]; out = []
+    parts = [a[int(x * R.RATE):int(y * R.RATE)] for x, y in stretches]
+    for i, p in enumerate(parts):
+        before = parts[i - 1][-n:]; p = p[:-n].copy(); p[:n] = p[:n] * np.sin(t) + before * np.cos(t); out.append(p)
+    return np.concatenate(out)
+
+
+def steps(a):   # the steps of a walk: far enough apart, clear of the ends
+    return [t for t in R.blows(a, .3, .55) if 1 < t < len(a) / R.RATE - 1]
+
+
+def main():
+    count = {}
+    for name, src, at, long in HITS:
+        a = sound(src); at = at or steps(a)
+        for i, s in enumerate(at):
+            if count.get(name, 0) >= (8 if name == 'snow_step' else 99): break
+            end = min(s + long, at[i + 1] - .02 if i + 1 < len(at) else 1e9)
+            x = max(0, int((s - .04) * R.RATE)); y = np.abs(a[x:x + int(.2 * R.RATE), 0]); x += int(np.argmax(y > .25 * y.max()))
+            n = count.get(name, 0); count[name] = n + 1
+            R.save(f'{name}_{n:03d}', R.level(R.edges(a[max(0, x - 140):int(end * R.RATE)]), -15, .12))
+    for name, src, x, y, i, o, loud in PIECES:
+        a = sound(src)[int(x * R.RATE):int(y * R.RATE)]
+        if name.startswith('chop_thud'):   # the game plays it as the trunk lands (the rush comes before): it starts just ahead of the blow
+            w = int(.01 * R.RATE); e = np.sqrt(np.convolve(a[:, 0] ** 2, np.ones(w) / w, 'same')); a = a[max(0, int(np.argmax(e)) - int(.12 * R.RATE)):]; i = .05
+        R.save(name, R.level(R.edges(a, i, o), loud))
+    for name, loud, blend, layers in LOOPS:
+        y = join(sound(layers[0][0]), layers[0][1], blend)
+        for src, st, gain in layers[1:]:
+            z = np.resize(join(sound(src), st, blend)[:, 0], len(y))[:, None]; y = y + z * 10 ** ((R.heard(y) - R.heard(z) + gain) / 20)
+        y = y * 10 ** ((loud - R.heard(y)) / 20)
+        R.save(name, y if np.abs(y).max() < .89 else R.level(y, 20 * np.log10(np.sqrt((y ** 2).mean()))))
+
+
+def sources():
+    use = {}
+    for n, s, *_ in HITS: use.setdefault(s, []).append(n)
+    for n, s, *_ in PIECES: use.setdefault(s, []).append(n)
+    for n, _, _, L in LOOPS:
+        for s, *_ in L: use.setdefault(s, []).append(n)
+    for s, (item, file) in SOURCES.items():
+        names = sorted({n[:-4] if n[-4] == '_' and n[-3:].isdigit() else n for n in use[s]})
+        print(f"  - {', '.join(names)}: \"{file.rsplit('/', 1)[-1][:-4]}\", {SITE}/details/{item}")
+
+
+if __name__ == '__main__': sources() if sys.argv[1:] == ['sources'] else main()

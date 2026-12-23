@@ -545,7 +545,7 @@ public:
 	FTransform MineFoot;FVector MineMouth=FVector::ZeroVector; // the foot of the shaft; the entrance on the ground
 	int32 MineGo=0;float MineFade=0; // on the way: 1 down, -1 up
 	void LayMine();
-	bool Under(FVector P) const;
+	bool InMine(FVector P) const;
 	FVector Above(FVector P) const; // the same place, or the entrance for one in the mine: nobody wakes under the ground
 	int32 MineKey() const;
 	FString MineSays(int32 What) const;

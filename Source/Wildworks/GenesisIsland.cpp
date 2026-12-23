@@ -84,7 +84,7 @@ void UGenesisSession::IsleAir(float Dt,int32 GroundNow,float Blow,float Daylight
 	}
 	if (!WinterLoop&&Cold>.02f)
 		if (auto* Wave=LoadObject<USoundBase>(nullptr,TEXT("/Game/Audio/wind_winter.wind_winter"),nullptr,LOAD_NoWarn|LOAD_Quiet)) WinterLoop=UGameplayStatics::SpawnSound2D(C,Wave,.01f,1,0,nullptr,false,false);
-	if (WinterLoop) WinterLoop->SetVolumeMultiplier(FMath::Max(.001f,(Under(C->GetActorLocation())?.01f:Covered?.14f:.55f)*Cold*Blow));
+	if (WinterLoop) WinterLoop->SetVolumeMultiplier(FMath::Max(.001f,(InMine(C->GetActorLocation())?.01f:Covered?.14f:.55f)*Cold*Blow));
 	if ((CallIn-=Dt)>0) return;
 	const FVector Me=C->GetActorLocation(),Way=FRotator(0,FMath::FRandRange(0.f,360.f),0).Vector();
 	if (const double Off=Isle->Shore();Daylight>.3f&&Off<14000)

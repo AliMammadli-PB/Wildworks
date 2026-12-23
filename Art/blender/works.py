@@ -9,7 +9,7 @@ from steel import *
 OUT = ROOT / 'Art/genesis/works'; OUT.mkdir(parents=True, exist_ok=True); only = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
 S = stuff; pieces = {}
 def piece(name, size=2048): return lambda f: pieces.setdefault(name, (f, size))
-screen, amber, fire, red_, green_ = (lambda: light('GX_Screen', (.08, .55, .42), 2.5)), (lambda: light('GX_Amber', (1., .36, .06), 3.)), (lambda: light('GX_Fire', (1., .30, .05), 5.)), (lambda: light('GX_LampRed', (1., .04, .02), 3.)), (lambda: light('GX_LampGreen', (.05, .9, .2), 2.5))
+screen, amber, fire, red_, green_ = [(lambda k: lambda: light(k, (1, 1, 1), 1.))(k) for k in ('GX_Screen', 'GX_Amber', 'GX_Fire', 'GX_LampRed', 'GX_LampGreen')]; panel = lambda i: light(f'GX_Panel{i}', (1, 1, 1), 1.); lit = lambda k: light('GX_' + k, (1, 1, 1), 1.)   # their cells in glow.py
 
 # ---- what every machine has
 def base(w, d, h=12, mat='dark', deck=None): # channels welded to a frame, feet bolted to the floor
@@ -40,7 +40,7 @@ def cabinet(at, yaw, w, d, h, mat='paint', glass=False, vent=True): # at: the mi
     [lathe((d / 2 + 1, w / 2 - 1.9, h * z - 2.6), [(.8, 0), (.8, 5.2)], S('zinc'), 'z', 8) for z in (.18, .82)]; k = h * (.42 if glass else .52); box((d / 2 + 1.6, -w / 2 + 5, k), (.7, 2.4, 8), S('black')); soft(box((d / 2 + 2.8, -w / 2 + 5, k + 1), (1.2, 1.8, 6.4), S('black')), .4)
     if vent: slats((d / 2 + 1.35, 0, h * .20), 0, w * .55, h * .16, 6, mat)
     sign((d / 2 + 1.36, w * .12, h * (.50 if glass else .72)), 0, min(9, w * .26)); tag((d / 2 + 1.36, -w * .10, h * (.32 if glass else .38)), 0, min(9, w * .3), min(5.6, w * .2))
-    if glass: soft(box((d / 2 + 1.7, 0, h * .78), (1.8, w * .66, h * .24), S('black')), .4); box((d / 2 + 2.62, 0, h * .79), (.1, w * .54, h * .17), screen()); [lathe((d / 2 + 1.3, w * (-.2 + .13 * i), h * .60), [(1.3, 0), (1.3, .7), (.9, .8), (.9, 1.6)], S(('zinc', 'green', 'red', 'black')[i]), 'x', 10) for i in range(4)]
+    if glass: soft(box((d / 2 + 1.7, 0, h * .78), (1.8, w * .66, h * .24), S('black')), .4); box((d / 2 + 2.62, 0, h * .79), (.1, w * .54, h * .17), panel(int(h) % 3)); [lathe((d / 2 + 1.3, w * (-.2 + .13 * i), h * .60), [(1.3, 0), (1.3, .7), (.9, .8), (.9, 1.6)], S(('zinc', 'green', 'red', 'black')[i]), 'x', 10) for i in range(4)]
     [lathe((0, y, -.2), [(1.5, -1.8), (1.5, 0)], S('black'), 'z', 8) for y in (-w * .22, w * .22)]; set_down(q, at, yaw)
 def motor(at, axis=(0, 0, 1), r=11, L=34, mat='blue'): # ribbed, with a cowl over its fan and a box of terminals; its shaft goes along the axis, at its foot
     q = len(parts); lathe((0, 0, 0), [(r * 1.18, 0), (r * 1.18, L * .05), (r, L * .06), (r, L * .10)], S(mat), 'z', 24); lathe((0, 0, L * .08), [(r * .86, 0), (r * .86, L * .70)], S(mat), 'z', 24); [box((cos(a) * r * .90, sin(a) * r * .90, L * .42), (r * .24, .55, L * .62), S(mat), (0, 0, a)) for a in [2 * pi * i / 26 for i in range(26)]]
@@ -65,9 +65,11 @@ def mouth(side, y=0, mat='paint', high=33): # where a belt runs in (-1) or out (
     soft(box((57.5, 0, z0 + high + 3.6), (21, 69.4, 1.4), S(mat)), .25); box((67.2, 0, z0 + high + 5.6), (1.4, 75, 4.6), S('hazard')); box((57.5, 0, z0 - 3.6), (21, 67, 1), S(mat)); [bolt((67.9, k, z0 + high + 5.6), 'x', S('zinc'), .65) for k in (-34, 34)]
     lathe((62, -31, z0 - .6), [(.8, 0), (.8, 1), (2.2, 1), (2.2, 61), (.8, 61), (.8, 62)], S('zinc'), 'y', 12); box((54, 0, z0 + high + .6), (3, 66, 3), S('zinc')); [box((54.4 + .5 * (i % 2), -28.5 + i * 9.5, z0 + high / 2 + 1), (.45, 9.3, high - 1.5), S('rubber'), (0, random.uniform(-.05, .05), 0)) for i in range(7)]
     set_down(q, (0, y, 0), 0 if side > 0 else pi)
-def beacon(at, r=2.6): lathe(at, [(r * 1.2, 0), (r * 1.2, 1.2), (r, 1.2), (r, 2)], S('black'), 'z', 14); lathe(Vector(at) + Vector((0, 0, 2)), [(r * .94, 0), (r * .94, 4), (r * .7, 5.2)], amber(), 'z', 14)
+def beacon(at, r=2.6): # a ribbed dome in a cage of wire
+    [tube([Vector(at) + Vector((cos(a) * r * k, sin(a) * r * k, z)) for k, z in ((1.3, 1.2), (1.34, 5.4), (.95, 8.4), (0, 9.2))], .28, S('zinc'), 5) for a in [pi / 2 * i + .4 for i in range(4)]]; tube([Vector(at) + Vector((cos(a) * r * 1.34, sin(a) * r * 1.34, 5)) for a in [2 * pi * i / 14 for i in range(15)]], .25, S('zinc'), 4)
+    lathe(at, [(r * 1.2, 0), (r * 1.2, 1.2), (r, 1.2), (r, 2)], S('black'), 'z', 14); lathe(Vector(at) + Vector((0, 0, 2)), [(r * .94, 0), (r, .6), (r * .92, 1.2), (r, 1.9), (r * .92, 2.6), (r, 3.3), (r * .9, 4.3), (r * .66, 5.6), (r * .2, 6.2)], amber(), 'z', 16)
 def tower_light(at): # red, amber, green on a stalk
-    at = Vector(at); lathe(at, [(1.1, 0), (1.1, 12)], S('alu'), 'z', 10); [lathe(at + Vector((0, 0, 12 + i * 5)), [(2.3, 0), (2.3, 4.6)], m, 'z', 14) for i, m in enumerate((green_(), amber(), red_()))]; [lathe(at + Vector((0, 0, 11.4 + i * 5)), [(2.5, 0), (2.5, .7)], S('black'), 'z', 14) for i in range(4)]
+    at = Vector(at); lathe(at, [(1.1, 0), (1.1, 12)], S('alu'), 'z', 10); [lathe(at + Vector((0, 0, 12 + i * 5)), [(2.2, 0), (2.35, .7), (2.15, 1.4), (2.35, 2.1), (2.15, 2.8), (2.35, 3.5), (2.2, 4.6)], m, 'z', 14) for i, m in enumerate((green_(), amber(), red_()))]; [lathe(at + Vector((0, 0, 11.4 + i * 5)), [(2.5, 0), (2.5, .7)], S('black'), 'z', 14) for i in range(4)]
 def stop(at, yaw=0.): # the red button under a yellow collar
     q = len(parts); soft(box((1.6, 0, 0), (3.2, 7, 7), S('yellow')), .4); lathe((3.2, 0, 0), [(1.5, 0), (1.5, 1), (2.6, 1.2), (2.6, 2), (1.6, 2.7)], S('red'), 'x', 14); set_down(q, at, yaw)
 def gauge(at, yaw=0., r=4.4): q = len(parts); lathe((0, 0, 0), [(r, 0), (r, 2.6), (r * .9, 2.9), (r * .9, 2.5)], S('steel'), 'x', 20); lathe((2.4, 0, 0), [(r * .89, 0), (r * .89, .15)], S('white'), 'x', 20); box((2.7, r * .18, r * .18), (.12, r * .9, .35), S('ink'), (.8, 0, 0)); [box((2.62, r * .72 * cos(a), r * .72 * sin(a)), (.1, r * .16, .22), S('ink'), (a, 0, 0)) for a in [pi * (-.2 + .2 * i) for i in range(8)]]; set_down(q, at, yaw)
@@ -75,7 +77,7 @@ def gauge(at, yaw=0., r=4.4): q = len(parts); lathe((0, 0, 0), [(r, 0), (r, 2.6)
 # ---- the miner: a mast of angle steel over the hole, a head with two motors, a screw in its casing, a chute to the belt
 @piece('Miner')
 def f():
-    base(134, 130, 12); K = 'yellow'
+    base(134, 130, 12, 'yellow'); K = 'yellow'
     for x in (-1, 1):
         for y in (-1, 1): strut((x * 56, y * 54, 12), (x * 56, y * 54, 160), [(a * y, -b * x) for a, b in angle(9, 1.1)][::-x * y], S(K), (1, 0, 0)); box((x * 52, y * 50, 13.8), (18, 18, 1.4), S(K)); plate([(-x * 0, 14), (-x * 14, 14), (0, 32)], y * 54.6, y * 53.6, S(K)).data.transform(shift_(x * 56)); [bolt((x * 47, y * k, 14.4), 'z', S('zinc'), 1.1) for k in (45,)]
     for y in (-1, 1): # crossed flats, bolted where they meet
@@ -107,7 +109,7 @@ def f(): # turns about Z; its top at the origin
 # ---- the press: four polished columns, a crown with its cylinder, a slide over the bed, its oil at the back
 @piece('Press')
 def f():
-    base(134, 124, 12); K = 'green'; box((0, 0, 62 - 1.6), (134, 50, .9), S('rubber')); [lathe((x, -25, 57.4), [(2.4, 0), (2.4, 50)], S('zinc'), 'y', 12) for x in range(-40, 41, 16)]
+    base(134, 124, 12, 'green'); K = 'green'; box((0, 0, 62 - 1.6), (134, 50, .9), S('rubber')); [lathe((x, -25, 57.4), [(2.4, 0), (2.4, 50)], S('zinc'), 'y', 12) for x in range(-40, 41, 16)]
     soft(box((0, 0, 34), (88, 100, 42), S(K)), 1.6); [plate([(x, 13), (x + 3, 13), (x + 3, 54), (x, 54)], s * 53, s * 50, S(K)) for x in (-40, -14, 11, 37) for s in (-1, 1)]; box((0, 0, 14.6), (100, 108, 3), S(K)); [bolts((0, s * 51.8, 14.6 + 1.5), 'z', 90, 0, 6, 1, r=1.) for s in (-1, 1)]
     for s in (-1, 1): soft(box((0, s * 40, 55.6), (88, 21, 4), S('steel')), .4)
     for x in (-1, 1):
@@ -126,7 +128,7 @@ def f():
 # ---- the furnace: a steel shell lined with brick, a lid on an arm with three electrodes, cables cooled by water, its transformer at the back
 @piece('Smelter')
 def f():
-    base(132, 188, 12); K = 'hot'; box((0, 0, 13.4), (120, 176, 1), S('dark'))
+    base(132, 188, 12, 'hot'); K = 'hot'; box((0, 0, 13.4), (120, 176, 1), S('dark'))
     for s in (-1, 1): plate([(-34, 14), (34, 14), (26, 36), (-26, 36)], s * 46, s * 43, S('dark')); [plate([(x - 1, 14), (x + 1, 14), (x + 1, 34), (x - 1, 34)], s * 52, s * 46, S('dark')) for x in (-20, 0, 20)]
     lathe((0, 0, 18), [(30, 0), (44, 7), (49, 16), (49, 88), (46, 88), (46, 80)], S(K), 'z', 44); lathe((0, 0, 96), [(46, 0), (46, 9), (38, 9), (38, 0)], S('brick'), 'z', 44)
     for z in (40, 68, 98): lathe((0, 0, z), [(49, 0), (52.4, 0), (52.4, 2), (49, 2)], S(K), 'z', 44)
@@ -148,7 +150,7 @@ def f():
     sign((-23.0, -80, 134), 0, 13); tag((-24.4, -62, 135), 0, 12, 8)
     # the tap: a trough of brick with the metal running, a hood over the belt
     for s in (-1, 1): soft(box((53, s * 9.4, 68.4), (24, 4.4, 9), S('brick')), .6); box((53, s * 12, 68), (24, .8, 11), S('hot'))
-    box((53, 0, 63.6), (24, 15, 2.4), S('brick')); box((53, 0, 66.6), (25, 14.6, 1.6), fire()); mouth(1, 0, K); mouth(-1, 0, 'yellow')
+    box((53, 0, 63.6), (24, 15, 2.4), S('brick')); box((53, 0, 66.6), (25, 14.6, 1.6), lit('Molten')); mouth(1, 0, K); mouth(-1, 0, 'yellow')
     box((-46, 0, 61), (30, 50, 1), S('rubber'))
     for y in (-64, 64): # two more ways in
         for s in (-1, 1): box((-58, y + s * 31, 68), (20, 1.2, 16), S('yellow')); strut((-58, y + s * 29, 14), (-58, y + s * 29, 60), sq(5), S('dark'))
@@ -166,7 +168,7 @@ def arm(at, yaw, reach=0.):
     hose([(-10, 7, 14), (-15, 8, 30), (-17, 7.4, 54), (-14, 6, 82), (2, 6, 80), (18, 5.6, 72), (27, 4, 56)], 1.4, 'black', 7, False); [lathe(p, [(2.4, 0), (2.4, 1.6)], S('black'), 'z', 8) for p in ((-15.4, 7.7, 34), (-17, 7.4, 56))]; set_down(q, at, yaw)
 @piece('Assembler')
 def f():
-    base(134, 200, 12); K = 'paint'; box((0, 0, 61.4), (134, 50, 1), S('rubber'))
+    base(134, 200, 12, 'paint'); K = 'paint'; box((0, 0, 61.4), (134, 50, 1), S('rubber'))
     for s in (-1, 1): # two tables with the line between them, drawers and doors under them
         soft(box((0, s * 58, 36), (112, 62, 44), S(K)), .8); soft(box((0, s * 59, 59.4), (120, 66, 3), S('alu')), .4); [box((0, s * (31 + i * 9), 61), (118, 1.5, .5), S('ink')) for i in range(7)]
         q = len(parts); [(soft(box((.6, y, 0), (1.2, 34, 38), S(K)), .4), box((1.6, y + 11, 6), (1.2, 7, 2), S('black')), [lathe((.6, y - 16.6, z), [(.8, 0), (.8, 4)], S('zinc'), 'z', 8) for z in (-14, 10)]) for y in (-37, 0, 37)]; slats((1.2, 0, -8), 0, 22, 12); tag((1.2, -37, 10), 0, 10, 6); sign((1.2, 34, 9), 0, 9); set_down(q, (0, s * 89, 36), s * pi / 2)
@@ -178,7 +180,7 @@ def f():
     for x in (-24, 24): strut((x, -88, 185), (x, 88, 185), channel(9, 4), S('zinc')); [hose([(x, s * 60 , 184), (x + s * 5, s * 62, 168), (s * 24 + 0, s * 72, 130), (s * 26, s * 72, 78)], 1.5, ends=False) for s in ((-1,) if x < 0 else (1,))]
     mouth(1, 0, 'yellow'); mouth(-1, 0, 'yellow')
     for y in (-64, 64): [box((-61, y + s * 31, 69), (15, 1.2, 15), S('yellow')) for s in (-1, 1)]; box((-61, y, 77.4), (15, 63, 1.2), S('yellow')); lathe((-66, y - 29, 59.6), [(.8, 0), (.8, 1), (2.1, 1), (2.1, 57), (.8, 57), (.8, 58)], S('zinc'), 'y', 12)
-    q = len(parts); soft(box((0, 0, 0), (7, 34, 26), S('dark')), 1.); box((3.6, 1, 3), (.3, 28, 15), screen()); [lathe((3.5, -12 + i * 5, -9), [(1.5, 0), (1.5, .8), (1., 1.4)], S(('green', 'red', 'yellow', 'zinc', 'zinc')[i]), 'x', 10) for i in range(5)]; set_down(q, (34, 99, 118), pi / 2); strut((34, 94, 118), (60, 92, 118), sq(4), S('dark')); stop((63.6, 92, 104)); tower_light((60, 92, 186.5))
+    q = len(parts); soft(box((0, 0, 0), (7, 34, 26), S('dark')), 1.); box((3.6, 1, 3), (.3, 28, 15), panel(3)); [lathe((3.5, -12 + i * 5, -9), [(1.5, 0), (1.5, .8), (1., 1.4)], S(('green', 'red', 'yellow', 'zinc', 'zinc')[i]), 'x', 10) for i in range(5)]; set_down(q, (34, 99, 118), pi / 2); strut((34, 94, 118), (60, 92, 118), sq(4), S('dark')); stop((63.6, 92, 104)); tower_light((60, 92, 186.5))
 
 # ---- where belts meet: a table of rollers in a frame like the belt's own, and what sends the goods their way
 def table(mat, ways):
@@ -211,7 +213,7 @@ def f(): table('green', ((1, 0),)); corners(); bridge(30, 'green'); [box((30, y,
 @piece('Sorter')
 def f(): # a camera and a scanner look at what passes under them
     table('red', ((1, 0), (0, 1), (0, -1))); corners(); wedge(); bridge(-24, 'red', 108); soft(box((-22, 0, 118), (24, 34, 16), S('dark')), 1.6); lathe((-22, 0, 103), [(6, 0), (6, 3), (5, 3), (5, 8)], S('black'), 'z', 20); lathe((-22, 0, 102.6), [(4.6, 0), (4.6, .5)], screen(), 'z', 18)
-    box((-9.8, 0, 119), (.4, 22, 9), screen()); [soft(box((-24, s * 26, 101), (8, 20, 5), S('alu')), .5) for s in (-1, 1)]; [box((-24, s * 26, 98.3), (4, 17, .5), light('GX_Tube', (.95, .97, 1.), 6.)) for s in (-1, 1)]; hose([(-32, 10, 120), (-40, 26, 122), (-34, 48, 118), (-29, 60, 100), (-28, 62, 70), (4, 60, 46)], 1.3, ends=False); tag((-18.9, 40, 109), 0, 9, 5); beacon((-24, 48, 113), 2.4)
+    box((-9.8, 0, 119), (.4, 22, 9), panel(1)); [soft(box((-24, s * 26, 101), (8, 20, 5), S('alu')), .5) for s in (-1, 1)]; [box((-24, s * 26, 98.3), (4, 17, .5), light('GX_Tube', (.95, .97, 1.), 6.)) for s in (-1, 1)]; hose([(-32, 10, 120), (-40, 26, 122), (-34, 48, 118), (-29, 60, 100), (-28, 62, 70), (4, 60, 46)], 1.3, ends=False); tag((-18.9, 40, 109), 0, 9, 5); beacon((-24, 48, 113), 2.4)
 
 @piece('LiftSeg', 1024)
 def f(): # a metre of the tower a belt climbs in: angle steel, crossed flats, two chains with their carriers. Open along X, where the belts come in

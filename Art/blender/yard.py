@@ -19,7 +19,7 @@ def cage(at, yaw, z0, z1): # hoops round a ladder; the ladder's own place, as gi
 # ---- oil into fuel and plastic: two columns with decks, a drum, a cooler; the flare
 @piece('Refinery', 4096)
 def f():
-    base(134, 134, 12, deck='dark'); A, B = (-24, 22), (34, -30)
+    base(134, 134, 12, 'zinc', deck='dark'); A, B = (-24, 22), (34, -30)
     for (x, y), r, foot, top, mat in ((A, 25, 47, 613, 'white'), (B, 19, 39, 361, 'zinc')):
         lathe((x, y, 12), [(r + 6, 0), (r + 6, 3), (r + 3, 3), (r + .4, foot - 12)], S('dark'), 'z', 48); ring((x, y, 15), 'z', r + 4.4, 12, b=1.2); [box((x + (r + 3) * cos(a), y + (r + 3) * sin(a), 20), (5, 1.2, 12), S('dark'), (0, 0, a)) for a in [2 * pi * i / 12 for i in range(12)]]
         z = foot; k = 0
@@ -87,19 +87,31 @@ def f(): # 22 m of lattice for the long lines. Wires hang from the ends of its a
     [L((w(h) - 2, w(h), h), (w(h) - 2, -w(h), h), 4) for h in (192, 228)]; q = len(parts); soft(box((0, 0, 0), (1.2, 60, 44), S('sign')), .3); sign((.7, 14, 0), 0, 25); tag((.7, -16, 0), 0, 22, 14); set_down(q, (w(210) + 2, 0, 210), 0)
 
 # ---- the sawyer's stand: a log on the bench under the blade, the pile it is fed from, young firs to plant in their place
-def log(a, b, r, n=14): # bark, and pale ends with rings
-    a, b = Vector(a), Vector(b); w = (b - a).normalized(); u = w.orthogonal().normalized(); v = w.cross(u); N = 9; ph = random.uniform(0, 6); bow = Vector((0, random.uniform(-1.6, 1.6), random.uniform(-.6, .6))); V = []
-    for i in range(N + 1): t = i / N; c = a.lerp(b, t) + bow * sin(pi * t); V += [c + (u * cos(2 * pi * j / n) + v * sin(2 * pi * j / n)) * r * (1 - .06 * t) * (1 + .055 * sin(3 * 2 * pi * j / n + ph + t * 2) + random.uniform(-.035, .035)) for j in range(n)]
-    mesh(V, [(i * n + j, i * n + (j + 1) % n, i * n + n + (j + 1) % n, i * n + n + j) for i in range(N) for j in range(n)], S('bark'), .9)
-    for i, s in ((0, -1), (N, 1)): c = a.lerp(b, i / N); [mesh([c + (V[i * n + j] - c) * k + w * s * (h + d) for d in (0, .25) for j in range(n)], [tuple(range(n)), tuple(range(n, 2 * n))] + [(j, (j + 1) % n, n + (j + 1) % n, n + j) for j in range(n)], S(m)) for k, h, m in ((.985, -.1, 'wood'), (.72, .1, 'bark'), (.70, .13, 'wood'), (.42, .3, 'bark'), (.40, .34, 'wood'))]
-def fir(x, y, z, h): # a seedling: whorls of twigs, each a flat spray
-    tube([(x, y, z), (x + random.uniform(-.5, .5), y, z + h)], .5, S('bark'), 5); n = 7
+def log(a, b, r, n=18): # crooked, thicker at one end, with ridges of bark, knots and stubs; each end has rings and cracks of its own
+    a, b = Vector(a), Vector(b); w = (b - a).normalized(); u = w.orthogonal().normalized(); v = w.cross(u); N = 14; R = random.uniform; bow = u * R(-2.4, 2.4) + v * R(-1.4, 1.4); f = [R(0, 6.3) for _ in range(6)]; thin = R(.05, .20); knots = [(R(.12, .88), R(0, 6.3), R(.10, .22)) for _ in range(random.randint(2, 4))]; V = []
+    def edge(t, q): # how far out the bark is, at t along and q round
+        k = 1 - thin * t + .07 * sin(q * 2 + f[0]) + .045 * sin(q * 3 + f[1] + 3 * t) + .03 * sin(q * 7 + f[2] + 5 * t) + .02 * sin(q * 11 + f[3] - 7 * t); return k + sum(h * math.exp(-((t - t0) * 16) ** 2 - (1 - cos(q - q0)) * 7) for t0, q0, h in knots)
+    for i in range(N + 1): t = i / N; c = a.lerp(b, t) + bow * sin(pi * t) + u * .35 * sin(9 * t + f[4]); V += [c + (u * cos(q) + v * sin(q)) * r * (edge(t, q) + R(-.025, .025)) for q in [2 * pi * j / n for j in range(n)]]
+    mesh(V, [(i * n + j, i * n + (j + 1) % n, i * n + n + (j + 1) % n, i * n + n + j) for i in range(N) for j in range(n)], S('bark'), 1.1)
+    for t0, q0, h in knots[:2]: c = a.lerp(b, t0) + bow * sin(pi * t0); d = u * cos(q0) + v * sin(q0); tube([c + d * r * .9, c + d * r * R(1.22, 1.45) + w * R(-1, 1)], r * R(.13, .2), S('wood2'), 8)
+    for i, s in ((0, -1), (N, 1)):
+        rim = V[i * n:i * n + n]; c = sum(rim, Vector()) / n; heart = c + u * R(-.22, .22) * r + v * R(-.22, .22) * r; tilt = [R(-.5, .5), R(-.5, .5)]; k, h, m = .95, 0., 0; put = lambda k, h, m, wob: mesh([heart.lerp(q, k * (1 + wob * sin(2 * pi * j / n * 3 + f[5]))) + w * s * (h + d + .02 * ((q - c).dot(u) * tilt[0] + (q - c).dot(v) * tilt[1])) for d in (-.3, .06) for j, q in enumerate(rim)], [tuple(range(n)), tuple(range(n, 2 * n))] + [(j, (j + 1) % n, n + (j + 1) % n, n + j) for j in range(n)], S(m))
+        put(.955, 0, 'wood', 0)
+        while k > .16: k -= R(.05, .16); h += .07; put(k, h, 'wood2', R(-.03, .03)); k -= R(.015, .05); h += .07; put(k, h, 'wood', R(-.03, .03))
+        for _ in range(random.randint(1, 3)): q = R(0, 6.3); d = u * cos(q) + v * sin(q); e = w.cross(d); L = r * R(.35, .62); mesh([heart + w * s * (h + .12), heart + d * L + e * r * .035 + w * s * (h + .12), heart + d * L - e * r * .035 + w * s * (h + .12), heart + d * L * .5 + w * s * (h + .05)], [(0, 1, 2), (0, 3, 1), (0, 2, 3), (1, 3, 2)], S('ink'))
+def fir(x, y, z, h): # a seedling: a crooked stem, whorls of drooping twigs with needles on both sides, paler at the tips
+    R = random.uniform; lean = Vector((R(-.10, .10), R(-.10, .10), 0)); at = lambda t: Vector((x, y, z)) + lean * h * t * t + Vector((.4 * sin(5 * t), .3 * sin(7 * t), h * t)); tube([at(k / 5) for k in range(6)], .42, S('bark'), 5); n = random.randint(5, 7)
     for i in range(n):
-        t = i / n; L = h * .40 * (1 - t) + 1.4; f = random.uniform(0, 6)
-        for k in range(6): a = f + k * pi / 3; c, s = cos(a), sin(a); p = Vector((x, y, z + h * (.12 + .86 * t))); d = Vector((c, s, .38 + .5 * t)).normalized(); e = Vector((-s, c, 0)); mesh([p, p + d * L * .45 + e * L * .2, p + d * L, p + d * L * .45 - e * L * .2, p + d * L * .45 + Vector((0, 0, .7))], [(0, 1, 4), (1, 2, 4), (2, 3, 4), (3, 0, 4), (0, 3, 2, 1)], S('leaf'))
+        t = .12 + .80 * (i + R(-.2, .2)) / n; L = h * .42 * (1 - t) * R(.8, 1.15) + 1.6; m = random.randint(4, 6); f = R(0, 6.3)
+        for k in range(m):
+            a = f + 2 * pi * k / m + R(-.3, .3); d = Vector((cos(a), sin(a), 0)); e = Vector((-sin(a), cos(a), 0)); l = L * R(.7, 1.1); rise = .55 * t + R(-.05, .2); P = [at(t) + d * l * g + Vector((0, 0, l * (rise * g - .45 * g * g))) for g in (0, .4, .75, 1.)]; V, F = [], []
+            for g, (p0, p1) in enumerate(zip(P, P[1:])): # needles as narrow blades, swept forward
+                for q in (.15, .6):
+                    for s in (-1, 1): b = p0.lerp(p1, q); c = len(V); wd = (.30 * l + .7) * (1 - .22 * g) * .62; V += [b, b + e * s * wd + d * wd * .75 + Vector((0, 0, R(-.2, .5))), b + d * wd * .42 + Vector((0, 0, .25))]; F += [(c, c + 1, c + 2)]
+            c = len(V); V += [P[2], P[3] + d * .8, P[2] + e * .5]; F += [(c, c + 1, c + 2)]; o = mesh(V + [v + Vector((0, 0, -.10)) for v in V], F + [tuple(len(V) + q for q in f_[::-1]) for f_ in F], S('leaf2' if i >= n - 2 and k % 2 else 'leaf'))
 @piece('Forester')
 def f():
-    base(134, 190, 12, deck='steel'); K = 'green'; soft(box((-2, 0, 35), (112, 56, 42), S(K)), 1.6); box((0, 0, 59.4), (132, 48, 2.6), S('rubber')); [lathe((x, -24.6, 57.4), [(2.2, 0), (2.2, 49.2)], S('zinc'), 'y', 12) for x in (-63, 63)]; mouth(1, 0, 'yellow'); [slats((-26, s * 28, 36), s * pi / 2, 44, 24, 7, K) for s in (-1, 1)]; [bolts((26, s * 28.1, 36), 'y', 40, 30, 3, 3, s=s) for s in (-1, 1)]; tag((26, -28.2, 40), -pi / 2, 14, 8)
+    base(134, 190, 12, 'green', deck='steel'); K = 'green'; soft(box((-2, 0, 35), (112, 56, 42), S(K)), 1.6); box((0, 0, 59.4), (132, 48, 2.6), S('rubber')); [lathe((x, -24.6, 57.4), [(2.2, 0), (2.2, 49.2)], S('zinc'), 'y', 12) for x in (-63, 63)]; mouth(1, 0, 'yellow'); [slats((-26, s * 28, 36), s * pi / 2, 44, 24, 7, K) for s in (-1, 1)]; [bolts((26, s * 28.1, 36), 'y', 40, 30, 3, 3, s=s) for s in (-1, 1)]; tag((26, -28.2, 40), -pi / 2, 14, 8)
     log((-66, 0, 72), (-4, 0, 72), 10.5); [soft(box((x, s * 14, 67), (7, 5, 15), S('cast')), .6) for x in (-52, -22) for s in (-1, 1)]; [tube([(x, s * 16, 70), (x, s * 26, 70)], 2, S('steel'), 10) for x in (-52, -22) for s in (-1, 1)]
     n = 40; V = []; [V.extend([(16 + r * cos(2 * pi * (i + e) / n), y, 94 + r * sin(2 * pi * (i + e) / n)) for i in range(n) for r, e in ((30.6, 0), (33.4, .15), (30.6, .3))]) for y in (-.5, .5)]; m = 3 * n; mesh(V, [tuple(range(m)), tuple(range(m, 2 * m))] + [(i, (i + 1) % m, m + (i + 1) % m, m + i) for i in range(m)], S('steel'))
     lathe((16, -4, 94), [(8, 0), (8, 8)], S('cast'), 'y', 20); lathe((16, 3, 94), [(4, 0), (4, 12)], S('steel'), 'y', 14); motor((16, 44, 94), (0, -1, 0), 10, 34, 'blue'); box((16, 30, 72), (26, 30, 3), S('dark')); [strut((16 + s * 10, 30, 56), (16 + s * 10, 30, 72), sq(6), S('dark'), (1, 0, 0)) for s in (-1, 1)]
@@ -110,7 +122,7 @@ def f():
     lathe((-46, -34, 13), [(16, 0), (16, 3), (10, 4), (9, 10), (9, 170), (11, 171), (11, 175), (11, 183)], S('yellow'), 'z', 30); ring((-46, -34, 16), 'z', 13, 8, b=1.2)
     soft(box((33, -72, 36), (46, 40, 3), S('zinc')), .4); [strut((33 + a * 20, -72 + c * 17, 13), (33 + a * 20, -72 + c * 17, 35), sq(4), S('zinc'), (1, 0, 0)) for a in (-1, 1) for c in (-1, 1)]; [box((33 + s * 22, -72, 40), (1, 40, 6), S('zinc')) for s in (-1, 1)]; [box((33, -72 + s * 19.6, 40), (44, 1, 6), S('zinc')) for s in (-1, 1)]
     for i in range(3):
-        for j in range(3): x, y = 19 + 14 * i, -60 - 12 * j; lathe((x, y, 37.6), [(3.6, 0), (4.8, 8.4), (5.2, 8.4), (5.2, 9.6), (4.6, 9.6), (4.6, 8.6)], S('black'), 'z', 12); fir(x, y, 46, random.uniform(24, 33))
+        for j in range(3): x, y = 19 + 14 * i, -60 - 12 * j; lathe((x, y, 37.6), [(3.6, 0), (4.8, 8.4), (5.2, 8.4), (5.2, 9.6), (4.6, 9.6), (4.6, 8.6)], S('black' if (i + j) % 3 else 'hot'), 'z', 12); lathe((x, y, 45), [(4.5, 0), (4.2, .9), (1.4, 1.5)], S('soil'), 'z', 12); fir(x + random.uniform(-.6, .6), y + random.uniform(-.6, .6), 45.6, random.uniform(17, 34))
     [box((x, s * 94.6, 7), (40, .6, 7), S('hazard')) for x in (-40, 40) for s in (-1, 1)]
 @piece('Grab', 1024)
 def f(): # turns about Z on the mast, from log to log
@@ -126,7 +138,7 @@ def f(): # turns about Z on the mast, from log to log
 # ---- by air
 @piece('DronePort')
 def f(): # belts go in below, the drone stands on the deck above
-    base(136, 136, 10); K = 'paint'; soft(box((0, 0, 61), (106, 112, 102), S(K)), 1.4); mouth(1, 0, 'yellow'); mouth(-1, 0, 'yellow'); [bolts((0, s * 56.1, 60), 'y', 102, 92, 5, 5, s=s) for s in (-1, 1)]; [slats((22, s * 56, 74), s * pi / 2, 54, 40, 10, K) for s in (-1, 1)]; cabinet((-32, 54, 30), pi / 2, 34, 8, 70, 'yellow', True); cabinet((-34, -54, 40), -pi / 2, 28, 8, 40, 'yellow', False, False); [tag((22, s * 56, 30), s * pi / 2, 20, 11) for s in (-1, 1)]
+    base(136, 136, 10, 'paint'); K = 'paint'; soft(box((0, 0, 61), (106, 112, 102), S(K)), 1.4); mouth(1, 0, 'yellow'); mouth(-1, 0, 'yellow'); [bolts((0, s * 56.1, 60), 'y', 102, 92, 5, 5, s=s) for s in (-1, 1)]; [slats((22, s * 56, 74), s * pi / 2, 54, 40, 10, K) for s in (-1, 1)]; cabinet((-32, 54, 30), pi / 2, 34, 8, 70, 'yellow', True); cabinet((-34, -54, 40), -pi / 2, 28, 8, 40, 'yellow', False, False); [tag((22, s * 56, 30), s * pi / 2, 20, 11) for s in (-1, 1)]
     for s in (-1, 1): strut((-60, s * 57, 119), (60, s * 57, 119), hbeam(8, 14), S('yellow')); strut((s * 57, -56, 119), (s * 57, 56, 119), hbeam(8, 14), S('yellow'))
     for x in (-1, 1):
         for y in (-1, 1): strut((x * 52, y * 52, 112), (x * 100, y * 100, 162), sq(7), S('yellow')); strut((x * 52, y * 52, 112), (x * 52, y * 52, 164), sq(7), S('yellow'), (1, 0, 0)); strut((x * 50, y * 52, 112), (x * 6, y * 104, 162), sq(4), S('yellow')); strut((x * 52, y * 50, 112), (x * 104, y * 6, 162), sq(4), S('yellow'))
@@ -158,10 +170,10 @@ def f(): # turns about Z
 # ---- after the end
 @piece('Synth')
 def f(): # a clean box: a bed of light with wafers on it, a gantry with needles, gas behind
-    base(136, 136, 12); K = 'white'; soft(box((0, 0, 34), (116, 116, 44), S(K)), 1.6); mouth(1, 0, K); mouth(-1, 0, K); [box((x, s * 58.2, 34), (.6, .4, 40), S('ink')) for x in (-20, 20) for s in (-1, 1)]; [slats((s * 40, 58, 34), pi / 2, 26, 28, 8, K) for s in (-1, 1)]; slats((-40, -58, 34), -pi / 2, 26, 28, 8, K)
+    base(136, 136, 12, 'white'); K = 'white'; soft(box((0, 0, 34), (116, 116, 44), S(K)), 1.6); mouth(1, 0, K); mouth(-1, 0, K); [box((x, s * 58.2, 34), (.6, .4, 40), S('ink')) for x in (-20, 20) for s in (-1, 1)]; [slats((s * 40, 58, 34), pi / 2, 26, 28, 8, K) for s in (-1, 1)]; slats((-40, -58, 34), -pi / 2, 26, 28, 8, K)
     for y in (-64, 64): # two more ways in
         lathe((-65, y - 24, 59.4), [(.8, 0), (.8, 1), (2.2, 1), (2.2, 47), (.8, 47), (.8, 48)], S('zinc'), 'y', 12); box((-57, y, 59.6), (16, 46, 1), S('steel')); [soft(box((-58, y + s * 25, 63), (19, 1.2, 12), S('zinc')), .3) for s in (-1, 1)]
-    soft(box((0, 0, 97), (82, 108, 5), S('dark')), .8); box((0, 0, 99.8), (62, 84, 1), screen())
+    soft(box((0, 0, 97), (82, 108, 5), S('dark')), .8); box((0, 0, 99.8), (62, 84, 1), lit('Bed'))
     for x in (-1, 1):
         for y in (-1, 1): strut((x * 41, y * 54, 56), (x * 41, y * 54, 206), sq(5), S('alu'), (1, 0, 0)); [box((x * 41, y * 54, z), (7, 7, 3), S('zinc')) for z in (100, 203)]
     soft(box((0, 0, 212), (94, 120, 15), S(K)), 2.2, 2); [slats((0, s * 60, 212), s * pi / 2, 62, 10, 4, K) for s in (-1, 1)]; [box((x, 0, 204.2), (5, 96, .5), light('GX_Tube', (.95, .97, 1.), 6.)) for x in (-32, 32)]; [box((s * 43, y, 128), (.7, 1.2, 54), S('alu')) for s in (-1, 1) for y in (-27, 27)] ; [box((s * 43, 0, 154), (1, 104, 2), S('alu')) for s in (-1, 1)]
@@ -174,7 +186,14 @@ def f(): # a clean box: a bed of light with wafers on it, a gantry with needles,
 def f(): # a small tokamak: a ring in a cage of coils, a column through its middle, water in at the front
     soft(box((0, 0, 8), (134, 188, 16), S('concrete')), 1.6); K = 'alu'; lathe((0, 0, 14), [(34, 0), (34, 4), (28, 5), (28, 14), (24, 16)], S('dark'), 'z', 48); ring((0, 0, 18), 'z', 31, 16, b=1.2); lathe((0, 0, 28), [(13, 0), (13, 160)], S('copper'), 'z', 32); [lathe((0, 0, z), [(14, 0), (14, 4)], S('dark'), 'z', 32) for z in range(40, 180, 17)]; lathe((0, 0, 184), [(24, 0), (28, 2), (28, 10), (22, 13), (12, 14), (12, 20)], S('dark'), 'z', 48); ring((0, 0, 195.6), 'z', 24.4, 14, b=1.)
     n, m = 48, 16; torus = lambda R, r, z, mat, n=48, m=16: mesh([((R + r * cos(2 * pi * j / m)) * cos(2 * pi * i / n), (R + r * cos(2 * pi * j / m)) * sin(2 * pi * i / n), z + r * sin(2 * pi * j / m)) for i in range(n) for j in range(m)], [(i * m + j, ((i + 1) % n) * m + j, ((i + 1) % n) * m + (j + 1) % m, i * m + (j + 1) % m) for i in range(n) for j in range(m)], mat, 1.2)
-    torus(42, 18.6, 104, S('steel')); torus(60.6, 1.7, 104, screen(), 60, 8); [torus(46, 3.6, z, S('copper'), 48, 10) for z in (75, 133)]; [torus(62, 2.6, z, S('red' if z > 104 else 'blue'), 48, 8) for z in (90, 118)]
+    torus(42, 18.6, 104, S('steel')); torus(60.6, 1.7, 104, screen(), 60, 8); coil = lambda R, r, z, mat, turns: mesh([((R + r * (1 + .16 * (i % 2)) * cos(2 * pi * j / 10)) * cos(pi * i / turns), (R + r * (1 + .16 * (i % 2)) * cos(2 * pi * j / 10)) * sin(pi * i / turns), z + r * (1 + .16 * (i % 2)) * sin(2 * pi * j / 10)) for i in range(2 * turns) for j in range(10)], [(i * 10 + j, ((i + 1) % (2 * turns)) * 10 + j, ((i + 1) % (2 * turns)) * 10 + (j + 1) % 10, i * 10 + (j + 1) % 10) for i in range(2 * turns) for j in range(10)], S(mat), .5)   # wound, turn beside turn
+    [coil(46, 3.5, z, 'copper', 72) for z in (75, 133)]
+    for i in range(24): a = 2 * pi * (i + .5) / 24; q = len(parts); [box((r0, 0, z), (1.2 if r0 != 46 else 9.6, 2.2, 9.6 if r0 != 46 else 1.2), S('zinc')) for z0 in (75, 133) for r0, z in ((41, z0), (51, z0), (46, z0 + 4.6), (46, z0 - 4.6))] if i % 2 else None; box((61, 0, 104 + (9 if i % 2 else -9)), (3.4, 7, 5), S('cast')); [bolt((62.7, s * 2, 104 + (9 if i % 2 else -9)), 'x', S('steel'), .6) for s in (-1, 1)]; set_down(q, (0, 0, 0), a)
+    for z, m in ((90, 'blue'), (118, 'red')): # rings of pipe that feed and drain the jacket, with a tee, a union and a hose at every coil
+        torus(64.6, 1.9, z, S(m), 48, 8)
+        for i in range(12): a = i * pi / 6; c, d = cos(a), sin(a); tube([(c * 64.6, d * 64.6, z), (c * 60, d * 60, z + (3 if z < 104 else -3)), (c * 54, d * 54, z + (4 if z < 104 else -4))], 1.1, S('zinc'), 7); lathe((c * 64.6, d * 64.6, z - 2.6), [(2.6, 0), (2.6, 5.2)], S('zinc'), 'z', 8)
+    for i in range(6): # ports with windows and what looks through them
+        a = i * pi / 3; q = len(parts); lathe((58, 0, 104), [(6.4, 0), (6.4, 5), (8.2, 5), (8.2, 7), (5, 7.4)], S('zinc'), 'x', 18); ring((65, 0, 104), 'x', 7.2, 10, b=.5); lathe((65.2, 0, 104), [(4.2, 0), (4.2, .3)], S('ink'), 'x', 14); set_down(q, (0, 0, 0), a)
     for i in range(12):
         a = i * pi / 6; q = len(parts); O = [(17, 60), (30, 54), (52, 58), (66, 74), (70, 104), (66, 134), (52, 150), (30, 154), (17, 148)]; I = [(20, 70), (32, 64), (49, 67), (58, 79), (62.5, 104), (58, 129), (49, 141), (32, 144), (20, 138)]
         V = [(x, y, z) for y in (-3.6, 3.6) for x, z in O + I]; k = len(O); mesh(V, [(j, j + 1, k + j + 1, k + j) for j in range(k - 1)] + [(2 * k + j, 2 * k + j + 1, 3 * k + j + 1, 3 * k + j) for j in range(k - 1)] + [(b + j, b + j + 1, 2 * k + b + j + 1, 2 * k + b + j) for b in (0, k) for j in range(k - 1)] + [(0, k, 3 * k, 2 * k), (k - 1, 2 * k - 1, 4 * k - 1, 3 * k - 1)], S('dark')); soft(box((68.4, 0, 104), (6, 10, 15), S('zinc')), .8); [bolt((71.4, s * 3, 104 + d), 'x', S('steel'), .8) for s in (-1, 1) for d in (-4.6, 4.6)]; [box((30, 0, z), (12, 9.4, 4), S('zinc')) for z in (56.4, 151.8)]; strut((57, 0, 17), (57, 0, 64), sq(5), S('dark'), (1, 0, 0)) if i % 2 else None; set_down(q, (0, 0, 0), a + pi / 12)
@@ -183,6 +202,15 @@ def f(): # a small tokamak: a ring in a cage of coils, a column through its midd
     for s in (-1, 1): strut((-54, s * 82, 200), (54, s * 82, 200), hbeam(8, 9), S('yellow')); strut((s * 58, -78, 200), (s * 58, 78, 200), hbeam(8, 9), S('yellow'))
     port((-68, 0, 62), (-1, 0, 0), 14, 8); tube([(-55, 0, 62)] + arc((-50, 0, 62), (-42, 0, 62), (-40, 0, 48), 6) + arc((-40, 0, 38), (-40, 0, 27), (-28, 0, 26), 6), 6, S('zinc'), 16)
     for x in (30, -2): drum((x, -80, 17), 12, 84, 'blue' if x > 0 else 'zinc', n=30, dome=.5) if x > 0 else drum((-36, -78, 17), 12, 84, 'zinc', n=30, dome=.5)
+    for i in range(12): # the current: thick cables from the head of the column down to every coil, tied together on the way
+        c, d = cos(i * pi / 6 + pi / 12), sin(i * pi / 6 + pi / 12); hose([(c * 20, d * 20, 192), (c * 34, d * 34, 188), (c * 44, d * 44, 172), (c * 47, d * 47, 154)], 1.5, ('black', 'red', 'black', 'blue')[i % 4], 7)
+    for s in (-1, 1): # trays along the frame, full of cable, and a rack of pipes under them
+        [strut((-54, s * 74 + k * 5, 189), (54, s * 74 + k * 5, 189), sq(.7, 5), S('zinc')) for k in (-1, 1)]; [box((x, s * 74, 187), (2, 10, .6), S('zinc')) for x in range(-50, 51, 10)]; [tube([(-55, s * 74 - 3.4 + 1.7 * k, 188.4 + (k % 2) * .9), (-18, s * 74 - 3.2 + 1.7 * k, 188.6), (20, s * 74 - 3.4 + 1.6 * k, 188.4 + (k % 2)), (55, s * 74 - 3.4 + 1.7 * k, 188.4)], .95, S(('black', 'red', 'black', 'blue', 'black')[k]), 6) for k in range(5)]
+        [hose([(x, s * 74, 188), (x * .9, s * 62, 180), (x * .7, s * 50, 168), (x * .62, s * 44, 152)], 1.2, 'black', 6) for x in (-34, 0, 36)]
+        for i, m in enumerate(('zinc', 'blue')): pipe([(-60, s * (58 - 7 * i), 17), (-60, s * (58 - 7 * i), 30 + 6 * i), (52, s * (58 - 7 * i), 30 + 6 * i), (52, s * (40 - 7 * i), 30 + 6 * i), (30, s * (32 - 5 * i), 30 + 6 * i)], 2.2, m, 5, 9)
+        [box((x, s * 54.6, 34), (2, 14, 14), S('dark')) for x in (-30, 10)]; [box((x, s * 54.6, 22), (3, 4, 12), S('dark')) for x in (-30, 10)]
+        for x in (-1, 1): [bolt((x * 58 + i * 3, s * 82 - s * 4.6, z), 'y', S('zinc'), .9, -s) for i in (-1, 1) for z in (26, 40, 176, 190)]; plate([(x * 53, 184), (x * 53, 196), (x * 38, 196)], s * 82 - .7, s * 82 + .7, S('yellow'))
+    for i in range(16): a = 2 * pi * i / 16; bolt((21 * cos(a), 21 * sin(a), 30), 'z', S('zinc'), 1.)
     [pipe([(x, -79, 100), (x, -79, 116), (x * .8, -62, 122)], 2.8, 'zinc', 6, 12) for x in (30, -36)]; cabinet((34, 82, 17), pi / 2, 50, 22, 104, 'paint', True); cabinet((-26, 82, 17), pi / 2, 40, 20, 84, 'dark', False); [hose([(26 + 8 * i, 78, 121), (24 + 6 * i, 70, 140), (18 + 4 * i, 52, 158), (10 + 3 * i, 24, 190)], 1.7, ('black', 'red', 'blue')[i], 8) for i in range(3)]; gauge((-46, -65.4, 80), pi, 5); stop((62, 82, 96)); beacon((58, 82, 205)); beacon((-58, -82, 205)); [box((x, s * 94.2, 9), (44, .5, 8), S('hazard')) for x in (-38, 38) for s in (-1, 1)]
 
 if __name__ == '__main__': go()

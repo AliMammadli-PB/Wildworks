@@ -1,0 +1,49 @@
+"""One small picture for everything that glows on the machines: screens with readings under dust and fingers, coals, molten metal, lamps behind ribbed glass, plain lights.
+steel.one() lays the parts on its cells. All drawn here."""
+import numpy as np
+from math import pi
+from pathlib import Path
+from PIL import Image, ImageDraw, ImageFont, ImageFilter
+N = 1024
+#        name            x    y    w    h      (pixels from the top left)
+CELL = dict(GX_Panel0=(0, 0, 384, 256), GX_Panel1=(384, 0, 384, 256), GX_Panel2=(0, 256, 384, 256), GX_Panel3=(384, 256, 384, 256), GX_Coals=(0, 512, 384, 256), GX_Molten=(384, 512, 384, 256), GX_Bed=(0, 768, 384, 256),
+            GX_Amber=(768, 0, 64, 256), GX_LampRed=(832, 0, 64, 256), GX_LampGreen=(896, 0, 64, 256), GX_Dim=(960, 0, 64, 256), GX_Screen=(768, 256, 64, 64), GX_Tube=(832, 256, 64, 64), GX_Fire=(896, 256, 64, 64), GX_LedGreen=(768, 320, 64, 64), GX_LedAmber=(832, 320, 64, 64), GX_LedRed=(896, 320, 64, 64))
+STRENGTH = 3.
+
+def fog(h, w, a, seed):
+    r = np.random.default_rng(seed); fy, fx = np.fft.fftfreq(h)[:, None] * h, np.fft.rfftfreq(w)[None] * w; f = np.hypot(fx, fy); f[0, 0] = 1; q = np.fft.irfft2(np.fft.rfft2(r.standard_normal((h, w))) / f ** a, (h, w)); return np.clip((q - q.mean()) / q.std() * .2 + .5, 0, 1)
+def font(size):
+    try: return ImageFont.truetype('DejaVuSansMono-Bold.ttf', size)
+    except OSError: return ImageFont.load_default(size)
+def panel(i): # numbers, needles, curves; no words, so that they fit every language
+    W, H = 384, 256; im = Image.new('RGB', (W, H), (3, 9, 11)); d = ImageDraw.Draw(im); C, D, A, R = (96, 196, 176), (26, 64, 62), (222, 150, 48), (214, 62, 40); r = np.random.default_rng(40 + i)
+    d.rectangle((0, 0, W, 26), fill=(12, 34, 36)); [d.rectangle((10 + k * 26, 8, 28 + k * 26, 18), fill=(C, D, D, A)[k]) for k in range(4)]; d.text((W - 92, 3), ('07:42', '11:08', '16:35', '21:19')[i], font=font(18), fill=C); d.line((0, 27, W, 27), fill=D, width=2)
+    def curve(x, y, w, h, c, s):
+        [d.line((x, y + h * k // 4, x + w, y + h * k // 4), fill=D) for k in range(5)]; [d.line((x + w * k // 6, y, x + w * k // 6, y + h), fill=D) for k in range(7)]; q = np.convolve(np.random.default_rng(s).standard_normal(80).cumsum(), np.ones(5) / 5, 'valid'); q = (q - q.min()) / np.ptp(q); d.line([(x + w * k / (len(q) - 1), y + h * (.92 - .8 * v)) for k, v in enumerate(q)], fill=c, width=3)
+    def dial(x, y, rad, v, c): d.arc((x - rad, y - rad, x + rad, y + rad), 150, 390, fill=D, width=9); d.arc((x - rad, y - rad, x + rad, y + rad), 150, 150 + 240 * v, fill=c, width=9); a = (150 + 240 * v) * pi / 180; d.line((x, y, x + rad * .72 * np.cos(a), y + rad * .72 * np.sin(a)), fill=C, width=4)
+    def bars(x, y, w, h, n): [(d.rectangle((x + k * w / n, y, x + (k + .62) * w / n, y + h), fill=(10, 24, 26)), d.rectangle((x + k * w / n, y + h * (1 - v), x + (k + .62) * w / n, y + h), fill=A if v > .82 else C)) for k, v in enumerate(r.uniform(.3, .95, n))]
+    if i == 0: dial(76, 100, 46, .62, C); dial(188, 100, 46, .81, A); d.text((44, 146), '62.4', font=font(26), fill=C); d.text((158, 146), '118', font=font(26), fill=A); bars(256, 48, 116, 120, 5); curve(16, 190, 352, 54, C, 3)
+    if i == 1: curve(16, 44, 236, 122, C, 5); curve(16, 44, 236, 122, A, 9); [(d.text((268, 40 + 44 * k), t, font=font(32), fill=c)) for k, (t, c) in enumerate((('840', C), ('1.75', C), ('36.0', A)))]; [d.rectangle((16 + 60 * k, 190, 66 + 60 * k, 236), fill=(C, D, D, C, R, D)[k]) for k in range(6)]
+    if i == 2: [(d.rectangle((16, 44 + 33 * k, 34, 62 + 33 * k), fill=(C, C, A, C, D, C)[k]), d.rectangle((48, 48 + 33 * k, 232, 58 + 33 * k), fill=D), d.rectangle((48, 48 + 33 * k, 48 + 184 * v, 58 + 33 * k), fill=C if k != 2 else A), d.text((250, 40 + 33 * k), f'{v * 100:5.1f}', font=font(24), fill=C)) for k, v in enumerate((.92, .71, .38, .84, .12, .66))]
+    if i == 3: # a plan of the line: boxes and what runs between them
+        [d.line(q, fill=C, width=4) for q in ((60, 80, 180, 80), (180, 80, 180, 150), (180, 150, 320, 150), (180, 80, 320, 80))]; [(d.rectangle((x - 30, y - 20, x + 30, y + 20), fill=(8, 22, 24), outline=c, width=4)) for x, y, c in ((60, 80, C), (180, 80, C), (320, 80, A), (180, 150, C), (320, 150, C))]; d.text((16, 200), '1240', font=font(38), fill=C); bars(150, 196, 218, 48, 14)
+    a = np.asarray(im, 'f') / 255; a = np.maximum(a, np.asarray(im.filter(ImageFilter.GaussianBlur(5)), 'f') / 255 * .55); y, x = np.mgrid[0:H, 0:W]; f, g = fog(H, W, 1.6, 60 + i), fog(H, W, 1.1, 70 + i); rim = np.minimum(np.minimum(x, W - x), np.minimum(y, H - y)) / 40
+    a *= (1 - .12 * (y % 4 < 1))[..., None]; dust = np.clip((f - .42) * 1.5, 0, .5) + np.clip(1 - rim, 0, 1) * .35 + (g > .72) * .12
+    for _ in range(6): cx, cy, rr = r.uniform(.2, .9) * W, r.uniform(.4, .95) * H, r.uniform(9, 15); dust += .22 * np.clip(1 - np.hypot((x - cx) / rr, (y - cy) / rr / 1.4) ** 4, 0, 1) * (.6 + .4 * np.sin(np.hypot(x - cx, y - cy) * 1.6))   # fingers
+    dust = np.clip(dust, 0, .85)[..., None]; return a * .62 * (1 - dust) + np.array((.035, .031, .025)) * dust
+def coals(H, W): # lumps with fire between them, flames over the back
+    r = np.random.default_rng(5); y, x = np.mgrid[0:H, 0:W].astype('f'); p = r.uniform(0, 1, (150, 2)) * (W, H); d = np.sort(np.stack([np.hypot(x - a, (y - b) * 1.25) for a, b in p]), 0)[:2]; gap = np.exp(-(d[1] - d[0]) / 5.); own = np.argmin(np.stack([np.hypot(x - a, (y - b) * 1.25) for a, b in p]), 0); t = r.uniform(0, 1, 150)[own]; f = fog(H, W, 1.5, 6)
+    heat = np.clip(gap * (.35 + .9 * f) + t ** 3 * .55 * f + .10, 0, 1); fl = fog(H * 1, W, 1.7, 7); flame = np.clip((1 - y / H) * 1.5 - .35 + (np.roll(fl, 9, 1) - .5) * 1.5, 0, 1); heat = np.maximum(heat * (.45 + .55 * y / H), flame * .72); return ramp(heat)
+def ramp(h): return np.dstack([np.clip(h * 1.75, 0, 1), np.clip(h * 1.5 - .34, 0, 1) ** 1.35, np.clip(h * 1.7 - 1.1, 0, 1)]) * np.clip(.12 + h * 1.1, 0, 1)[..., None]
+def molten(H, W): f, g = fog(H, W, 1.6, 11), fog(H, W, 1.15, 12); crust = np.clip((f - .5) * 4, 0, 1) * np.clip(.6 + (g - .5) * 2, 0, 1); return ramp(np.clip(.92 - .62 * crust + (g - .5) * .3, 0, 1))
+def lamp(H, W, c, hot): # bulb behind ribs of glass
+    y = np.linspace(1, 0, H)[:, None] * np.ones((1, W)); rib = .62 + .38 * np.cos(y * 2 * pi * 7) ** 2; k = np.exp(-((y - .42) / .20) ** 2) * hot; c = np.array(c); a = (.13 + .87 * k)[..., None] * c + (k ** 3)[..., None] * np.array((.35, .30, .18)); return np.clip(a * rib[..., None], 0, 1)
+def draw(path):
+    a = np.zeros((N, N, 3)); put = lambda k, v: a.__setitem__((slice(CELL[k][1], CELL[k][1] + CELL[k][3]), slice(CELL[k][0], CELL[k][0] + CELL[k][2])), v)
+    [put(f'GX_Panel{i}', panel(i)) for i in range(4)]; lin = {}   # what follows is thought of in light, and turned into picture at the end
+    for k, v in dict(GX_Coals=coals(256, 384), GX_Molten=molten(256, 384), GX_Amber=lamp(256, 64, (.95, .34, .03), .8), GX_LampRed=lamp(256, 64, (.75, .05, .025), .55), GX_LampGreen=lamp(256, 64, (.05, .55, .16), .75)).items(): put(k, v ** .75)
+    put('GX_Dim', (np.linspace(.62, .06, 256)[:, None, None] * np.array((1, .20, .03))) * np.ones((1, 64, 1)))
+    y, x = np.mgrid[0:256, 0:384]; grid = np.where((x % 48 < 2) | (y % 32 < 2), .45, 1.); put('GX_Bed', (np.array((.30, .52, .50)) * (.72 + .5 * (fog(256, 384, 1.7, 21) - .5))[..., None] * grid[..., None]))
+    for k, c in dict(GX_Screen=(.10, .40, .34), GX_Tube=(.95, .96, 1), GX_Fire=(1., .42, .08), GX_LedGreen=(.12, .85, .25), GX_LedAmber=(.95, .45, .06), GX_LedRed=(.9, .08, .05)).items(): put(k, c)
+    Image.fromarray((np.clip(a, 0, 1) * 255).astype('u1')).save(path, quality=95)
+if __name__ == '__main__': import sys; draw(sys.argv[1])

@@ -744,22 +744,25 @@ def drum(paint):
     return f
 pieces['Fuel'] = (drum('red'), 512); pieces['Oil'] = (drum('dark'), 512); pieces['Water'] = (drum('blue'), 512)
 
-for name, (make, size) in pieces.items():
-    if only and name not in only: continue
-    random.seed(sum(map(ord, name)))
-    make()
-    for o in parts:   # a round stone needs no thirteen hundred faces when there are ninety of them
-        if len(parts) > 40 and len(o.data.polygons) > 1000:
-            d = o.modifiers.new('d', 'DECIMATE'); d.ratio = .16; bpy.context.view_layer.objects.active = o; bpy.ops.object.modifier_apply(modifier='d')
-    if size == -1:
-        for o in parts: project(o)
-        finish(name, 0)
-        o = kit.done[-1]; used = [s.material for s in o.material_slots]; order = list(dict.fromkeys(used))
-        idx = [order.index(used[p.material_index]) for p in o.data.polygons]; o.data.materials.clear(); [o.data.materials.append(m) for m in order]; o.data.polygons.foreach_set('material_index', idx)
-    else:
-        finish(name, size)
+def build():
+    for name, (make, size) in pieces.items():
+        if only and name not in only: continue
+        random.seed(sum(map(ord, name)))
+        make()
+        for o in parts:   # a round stone needs no thirteen hundred faces when there are ninety of them
+            if len(parts) > 40 and len(o.data.polygons) > 1000:
+                d = o.modifiers.new('d', 'DECIMATE'); d.ratio = .16; bpy.context.view_layer.objects.active = o; bpy.ops.object.modifier_apply(modifier='d')
+        if size == -1:
+            for o in parts: project(o)
+            finish(name, 0)
+            o = kit.done[-1]; used = [s.material for s in o.material_slots]; order = list(dict.fromkeys(used))
+            idx = [order.index(used[p.material_index]) for p in o.data.polygons]; o.data.materials.clear(); [o.data.materials.append(m) for m in order]; o.data.polygons.foreach_set('material_index', idx)
+        else:
+            finish(name, size)
 
-SHOWN['Windmill'] = {'Rotor': (62, 0, 742)}; SHOWN['Miner'] = {'Drill': (0, 0, 120)}; SHOWN['OilRig'] = {'Beam': (0, 0, 252)}; SHOWN['Forester'] = {'Grab': (-46, -34, 197)}
-hidden = ('Blades', 'Column', 'BeltLeg', 'LiftSeg', 'PipeSeg', 'PipeLeg', 'PipeRise', 'WireSeg', 'Plug', 'Rotor', 'Drill', 'Beam', 'Grab', 'DoorFrame', 'BeltSeg', 'OutcropStone', 'OutcropIronOre', 'OutcropCopperOre', 'OutcropCoal')
-icons(out, skip=hidden)
-export(out / ('Field.glb' if only else 'Factory.glb'))   # a few pieces by name: a kit of their own, so that the big one need not be made again
+    SHOWN['Windmill'] = {'Rotor': (62, 0, 742)}; SHOWN['Miner'] = {'Drill': (0, 0, 120)}; SHOWN['OilRig'] = {'Beam': (0, 0, 252)}; SHOWN['Forester'] = {'Grab': (-46, -34, 197)}
+    hidden = ('Blades', 'Column', 'BeltLeg', 'LiftSeg', 'PipeSeg', 'PipeLeg', 'PipeRise', 'WireSeg', 'Plug', 'Rotor', 'Drill', 'Beam', 'Grab', 'DoorFrame', 'BeltSeg', 'OutcropStone', 'OutcropIronOre', 'OutcropCopperOre', 'OutcropCoal')
+    icons(out, skip=hidden)
+    export(out / ('Field.glb' if only else 'Factory.glb'))   # a few pieces by name: a kit of their own, so that the big one need not be made again
+
+if __name__ == '__main__': build()

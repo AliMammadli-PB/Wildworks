@@ -75,16 +75,20 @@ void UGenesisSession::LayOldCamp(FVector Camp)
 		const FTransform On(FRotator(0,Turn,0),FVector(Mid.X,Mid.Y,Top.Z));
 		// 34 deep, 46 wide, 20 high, its lid to the sky and its front to the fire; the windows three by three, the first on the left.
 		auto* Case=Set("Cube",On.GetLocation(),Turn,false);
-		if (auto* Mesh=GXCampMesh(TEXT("TapeBox"))) Case->GetStaticMeshComponent()->SetStaticMesh(Mesh);
+		auto* Steel=GXCampMesh(TEXT("TapeBox"));
+		if (Steel) Case->GetStaticMeshComponent()->SetStaticMesh(Steel);
 		else {Case->SetActorScale3D(FVector(.34,.46,.2));Color(Case->GetStaticMeshComponent(),FLinearColor(.055f,.065f,.045f));Case->AddActorWorldOffset(FVector(0,0,10));}
 		TapeCase=Case;
 		auto* Leaf=GXCampMesh(TEXT("TapeShutter"));
 		for (int32 K=0;K<9;K++)
 		{
 			const FVector At=On.TransformPosition(FVector(9.5-9.5*(K/3),13*(K%3-1),20));
-			auto* Pane=Set("Cube",At+FVector(0,0,.2),Turn,false);Pane->SetActorScale3D(FVector(.066,.092,.006));Pane->GetStaticMeshComponent()->SetCastShadow(false); // behind the shutter: paper with the drawing of its age
-			Color(Pane->GetStaticMeshComponent(),FLinearColor(.62f,.56f,.42f));
-			auto* Lid=Set("Cube",At+On.TransformVector(FVector(-3.6,0,.9)),Turn,false);
+			if (!Steel) // the model has a drawing of its age behind each
+			{
+				auto* Pane=Set("Cube",At+FVector(0,0,.2),Turn,false);Pane->SetActorScale3D(FVector(.066,.092,.006));Pane->GetStaticMeshComponent()->SetCastShadow(false);
+				Color(Pane->GetStaticMeshComponent(),FLinearColor(.62f,.56f,.42f));
+			}
+			auto* Lid=Set("Cube",At+On.TransformVector(FVector(-3.6,0,Leaf?.25:.9)),Turn,false);
 			if (Leaf) Lid->GetStaticMeshComponent()->SetStaticMesh(Leaf);
 			else {Lid->SetActorScale3D(FVector(.072,.098,.008));Color(Lid->GetStaticMeshComponent(),FLinearColor(.12f,.12f,.11f));Lid->AddActorWorldOffset(On.TransformVector(FVector(3.6,0,0)));}
 			Shutters.Add(Lid);
@@ -104,13 +108,13 @@ void UGenesisSession::LayOldCamp(FVector Camp)
 		if (++Made<7) Set("BlanketRoll",Over(FVector(-60,0,0)),Face.Yaw+4*(N%2),false);
 		else
 		{
-			for (double Y:{-9.,8.})
+			if (auto* Pair=GXCampMesh(TEXT("WorkGlove"))) Set("Cube",Over(FVector(18,-7,0)),Face.Yaw-8,false)->GetStaticMeshComponent()->SetStaticMesh(Pair);
+			else for (double Y:{-9.,8.})
 			{
 				auto* Glove=Set("Cube",Over(FVector(18,Y,0)),Face.Yaw+(Y<0?-8:14),false);
-				if (auto* Mesh=GXCampMesh(TEXT("WorkGlove"))) Glove->GetStaticMeshComponent()->SetStaticMesh(Mesh);
-				else {Glove->SetActorScale3D(FVector(.24,.11,.022));Color(Glove->GetStaticMeshComponent(),FLinearColor(.2f,.14f,.07f));Glove->AddActorWorldOffset(FVector(0,0,1));}
+				Glove->SetActorScale3D(FVector(.24,.11,.022));Color(Glove->GetStaticMeshComponent(),FLinearColor(.2f,.14f,.07f));Glove->AddActorWorldOffset(FVector(0,0,1));
 			}
-			auto* Paper=Set("Cube",Over(FVector(24,8,0))+FVector(0,0,2.6),Face.Yaw+32,false);
+			auto* Paper=Set("Cube",Over(FVector(20,17,0))+FVector(0,0,.4),Face.Yaw+32,false);
 			if (auto* Mesh=GXCampMesh(TEXT("WageEnvelope"))) Paper->GetStaticMeshComponent()->SetStaticMesh(Mesh);
 			else {Paper->SetActorScale3D(FVector(.22,.11,.004));Color(Paper->GetStaticMeshComponent(),FLinearColor(.55f,.47f,.34f));}
 			Wage=Paper;

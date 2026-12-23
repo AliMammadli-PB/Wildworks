@@ -65,7 +65,7 @@ void UGenesisSession::LayThings()
 	{
 		FVector P=House+FVector(-30,245,0);
 		if (C->GetWorld()->LineTraceSingleByChannel(Hit,P+FVector(0,0,170),P-FVector(0,0,60),ECC_Visibility,Q)) P=Hit.ImpactPoint;
-		BootThing=Put(TEXT("Boot"),P,FRotator(0,70,Is(TEXT("Boot"))?88:0),TEXT("Cube"),FVector(.28,.1,.26),Leather);
+		BootThing=Put(TEXT("Boot"),P+FVector(0,0,Is(TEXT("Boot"))?5:0),FRotator(0,70,Is(TEXT("Boot"))?88:0),TEXT("Cube"),FVector(.28,.1,.26),Leather);
 	}
 	if (!bMine) return;
 	const FVector From=MineFoot.TransformPosition(WWThing::Board),Out=MineFoot.TransformVector(FVector(0,-1,0));
@@ -73,12 +73,12 @@ void UGenesisSession::LayThings()
 	{
 		BoardOn=FTransform((-Out).Rotation(),Hit.ImpactPoint-Out*3); // its face to +X
 		Put(TEXT("BadgeBoard"),BoardOn.GetLocation(),BoardOn.Rotator(),TEXT("Cube"),FVector(.04,1.1,.7),Wood);
-		BadgeThing=Put(TEXT("Badge"),BoardOn.TransformPosition(FVector(4,-24,-6)),BoardOn.Rotator(),TEXT("Cube"),FVector(.01,.09,.06),Yellow);
+		BadgeThing=Put(TEXT("Badge"),BoardOn.TransformPosition(FVector(4.2,27,-1.5)),BoardOn.Rotator(),TEXT("Cube"),FVector(.01,.09,.06),Yellow);
 		if (Is(TEXT("Badge"))) MoveBadge();
 	}
 	if (Is(TEXT("CupLaid"))) LayCup();
 }
-void UGenesisSession::MoveBadge() {if (BadgeThing.IsValid()) BadgeThing->AddActorWorldOffset(BoardOn.TransformVector(FVector(0,48,0)));} // from "inside" to "outside"
+void UGenesisSession::MoveBadge() {if (BadgeThing.IsValid()) BadgeThing->AddActorWorldOffset(BoardOn.TransformVector(FVector(0,-54,0)));} // from "inside" to "outside"
 void UGenesisSession::LayCup()
 {
 	FCollisionQueryParams Q;Q.bTraceComplex=true;Q.AddIgnoredActor(C);
@@ -120,7 +120,7 @@ void UGenesisSession::ThingUse(int32 What)
 	switch (What)
 	{
 		case WWThing::Cup: M.Add("Cup");if (CupThing.IsValid()) CupThing->Destroy();CupThing.Reset();Air(TEXT("scene.cup"));break;
-		case WWThing::Boot: M.Add("Boot");if (BootThing.IsValid()) BootThing->SetActorRotation(FRotator(0,70,88));Air(TEXT("scene.boot"));break;
+		case WWThing::Boot: M.Add("Boot");if (BootThing.IsValid()) {BootThing->SetActorRotation(FRotator(0,70,88));BootThing->AddActorWorldOffset(FVector(0,0,5));}Air(TEXT("scene.boot"));break;
 		case WWThing::Badge: M.Add("Badge");MoveBadge();break; // nothing is said
 		case WWThing::Lay: M.Add("CupLaid");LayCup();Air(TEXT("scene.sugarless"));break;
 		default: return;

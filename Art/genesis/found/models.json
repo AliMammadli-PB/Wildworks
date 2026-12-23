@@ -332,5 +332,14 @@
  "RelaySwitch": {"place": "on RelayBoard", "bump": "none", "axe": false, "note": "hinge at the origin, along Z; at rest straight out; 80 degrees to either side is a throw", "triangles": 248},
  "RelayArm": {"place": "in RelayBoard, behind its glass", "bump": "none", "axe": false, "note": "hinge at the origin, about X; it reaches to -Y; 6 degrees up at rest, 0 when the relay pulls", "triangles": 80},
  "BoardLamp": {"place": "on RelayBoard, one over each plate", "bump": "none", "axe": false, "note": "glass to +X; material BoardLampGlass is what lights", "triangles": 284},
- "CrewLamp": {"place": "on RelayBoard, six in a row under the relay", "bump": "none", "axe": false, "note": "the six in the boat; glass to +X, white; material CrewLampGlass is what lights", "triangles": 176}
+ "CrewLamp": {"place": "on RelayBoard, six in a row under the relay", "bump": "none", "axe": false, "note": "the six in the boat; glass to +X, white; material CrewLampGlass is what lights", "triangles": 176},
+ "BlueCup": {"place": "the old camp; the mine wagon", "bump": "none", "axe": false, "note": "NEW. its foot has a T and a point", "triangles": 2214},
+ "Boot": {"place": "the lake house", "bump": "none", "axe": false, "note": "NEW. left one, stands; origin at its sole", "triangles": 6500},
+ "Badge": {"place": "the badge board", "bump": "none", "axe": false, "note": "NEW. back to -X; 9 x 6", "triangles": 12},
+ "BadgeBoard": {"place": "the first room of the mine", "bump": "none", "axe": false, "note": "NEW. back to -X; IN on the left of who reads it, OUT on the right, columns at Y 27 and -27 (Unreal); the slot of 18 is empty", "triangles": 3474},
+ "TapeBox": {"place": "the old camp", "bump": "none", "axe": false, "note": "NEW. its reader stands at -X; nine windows in the lid at Z 19.1", "triangles": 1664},
+ "TapeShutter": {"place": "the tape box", "bump": "none", "axe": false, "note": "NEW. hinge at the edge -X", "triangles": 100},
+ "WorkGlove": {"place": "the seventh bed", "bump": "none", "axe": false, "note": "NEW. a pair, one on the other", "triangles": 5200},
+ "WageEnvelope": {"place": "the seventh bed", "bump": "none", "axe": false, "note": "NEW. open flap to +X", "triangles": 768},
+ "HandCounter": {"place": "the hide by the old firs", "bump": "none", "axe": false, "note": "NEW. face to -X, stands on its foot", "triangles": 1038}
 }

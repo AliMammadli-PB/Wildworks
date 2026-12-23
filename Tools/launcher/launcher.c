@@ -447,7 +447,11 @@ static void Shortcut(int folder, const WCHAR* exe, int make)
 static void Register(void)
 {
 	HKEY k; WCHAR exe[600], s[700]; DWORD one = 1, kb = 0;
-	if (!SetupMode) { if (RegOpenKeyExW(HKEY_CURRENT_USER, UNINSTALL_KEY, 0, KEY_SET_VALUE, &k)) return; RegCloseKey(k); }   // a copied folder is not an install
+	if (!SetupMode)   // a copied folder is not an install, and must not take the entry of the one there is
+	{
+		WCHAR was[MAX_PATH]; DWORD n = sizeof was;
+		if (RegGetValueW(HKEY_CURRENT_USER, UNINSTALL_KEY, L"InstallLocation", RRF_RT_REG_SZ, 0, was, &n) || _wcsicmp(was, Dir)) return;
+	}
 	if (RegCreateKeyExW(HKEY_CURRENT_USER, UNINSTALL_KEY, 0, 0, 0, KEY_SET_VALUE, 0, &k, 0)) return;
 	Full(L"WildworksLauncher.exe", exe);
 	for (int i = 0; i < NSeen; ++i) kb += (DWORD)(Seen[i].size / 1024);

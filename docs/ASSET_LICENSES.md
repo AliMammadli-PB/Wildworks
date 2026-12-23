@@ -14,6 +14,7 @@ touches or was asked to touch. This file states facts found; it is not legal adv
 - `GX_Bag` (`Art/blender/bag.py`): our own shape; surfaces drawn by the script or CC0 (Poly Haven linen and leather). Not the survival character's rucksack.
 - `GX_OutcropClay` (`Art/blender/clay.py`): our own shape; surfaces mud_cracked_dry_riverbed_002 and brown_mud_03 (Poly Haven, CC0).
 - `GX_Tree_*` (`Art/blender/species.py`): our own shapes; leaves cut from ambientCG LeafSet001-030, bark from ambientCG Bark001-016, all CC0; birch and palm bark and snow are our own pictures.
+- `GX_BlueCup`, `GX_Badge*`, `GX_TapeBox`, `GX_TapeShutter`, `GX_WageEnvelope`, `GX_HandCounter` (`Art/blender/story.py`): our own shapes, drawings and lettering; steel and wood from Poly Haven (CC0). `GX_Boot`: Poly Haven `rubber_boots`, `GX_WorkGlove`: Poly Haven `garden_gloves_01` (both CC0), repainted, the maker's word on the boot taken out.
 - `GX_FirCarpet1-3` (`Art/blender/carpet.py`): moss Ground037 (ambientCG) and needles forest_ground_06 (Poly Haven), both CC0, with our own grass and the clumps' sheet. `GX_RootBank` (`Art/blender/bank.py`): Poly Haven root_cluster_01, CC0, levelled.
 - `GX_*Patch*` (`Art/blender/cover.py`): ground cover, our own shapes and a picture drawn by the script.
 - `GX_Spruce*`, `GX_SnowSpruce*`, `GX_SnowDrift*` (`Art/blender/spruce.py`): our own shapes; bark and snow from Poly Haven (CC0).

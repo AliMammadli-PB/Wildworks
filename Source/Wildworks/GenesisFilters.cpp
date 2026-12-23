@@ -39,16 +39,22 @@ void UGenesisSession::LayFilters()
 		A->Tags.Add("GenesisThing");
 		return A;
 	};
+	// One model for the whole hut, or as long as there is none the pieces the player builds with.
+	if (auto* Whole=LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Genesis/Found/GX_FilterHouse/StaticMeshes/GX_FilterHouse.GX_FilterHouse"),nullptr,LOAD_NoWarn|LOAD_Quiet)) Set("Cube",FVector::ZeroVector,0)->GetStaticMeshComponent()->SetStaticMesh(Whole);
+	else
+	{
 	Set("Base",FVector::ZeroVector,0);
 	if (Floor-Low>70) Set("Footing",FVector::ZeroVector,0);
 	Set("Wall",FVector(-150,0,0),0);Set("Wall",FVector(0,bWest?-150:150,0),90);
 	Set("Window",FVector(0,bWest?150:-150,0),90); // to the hall: whoever has no key can see the lever through it
 	Set("DoorFrame",WWHut::Door,0);Set("Roof",FVector(0,0,300),0);
+	}
 	if (Step[bWest?1:0]>38) Set("Base",FVector(300,0,-FMath::Min(34.,Step[bWest?1:0]*.5)),0); // a step of the same stones before the door
 	const auto& M=S->Milestones;
 	FilterSwing=M.Contains("FilterOpen")||M.Contains("FilterKey")?1:0;
 	FilterDown=M.Contains("FilterKey")?1:0;
 	FilterDoor=Set("Door",WWHut::Door,0);
+	if (auto* Leaf=LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Genesis/Found/GX_FilterHouseDoor/StaticMeshes/GX_FilterHouseDoor.GX_FilterHouseDoor"),nullptr,LOAD_NoWarn|LOAD_Quiet)) FilterDoor->GetStaticMeshComponent()->SetStaticMesh(Leaf);
 	// The box on the wall and its arm: the models, or plain iron as long as there are none.
 	const FLinearColor Iron(.05f,.055f,.05f),Red(.38f,.05f,.03f);
 	auto Own=[&](const TCHAR* What,const TCHAR* Shape,FVector Size,FVector Shift,FLinearColor Tint)

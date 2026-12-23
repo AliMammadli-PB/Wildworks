@@ -73,7 +73,14 @@ TArray<TObjectPtr<USoundBase>> WWLoadSounds(const TCHAR* Prefix, int32 Count)
 	return Out;
 }
 
-AWWCharacter::AWWCharacter()
+bool UWWMovement::StepUp(const FVector& GravDir, const FVector& Delta, const FHitResult& Riser, FStepDownResult* OutStepDownResult)
+{
+	if (Super::StepUp(GravDir, Delta, Riser, OutStepDownResult)) return true;
+	const double Far = Delta.Size2D();
+	return Far > 1e-4 && Far < 1. && Super::StepUp(GravDir, FVector(Delta.X / Far, Delta.Y / Far, Delta.Z), Riser, OutStepDownResult);
+}
+
+AWWCharacter::AWWCharacter(const FObjectInitializer& ObjectInitializer) : Super(ObjectInitializer.SetDefaultSubobjectClass<UWWMovement>(ACharacter::CharacterMovementComponentName))
 {
 	PrimaryActorTick.bCanEverTick = true;
 

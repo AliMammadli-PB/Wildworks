@@ -375,6 +375,7 @@ void UGenesisSession::EraTest()
 	WildTest();
 	ColdTest();
 	IsleTest();
+	MineTest();
 	NotesTest();
 	SeaTest();
 	DeathTest();

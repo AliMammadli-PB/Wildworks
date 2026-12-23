@@ -214,6 +214,7 @@ void UGenesisSession::Anim(float Dt)
 	MapTick(Dt);
 	NoteTick(Dt);
 	SeaTick(Dt);
+	MineTick(Dt);
 	const float Paper=FMath::SmoothStep(0.f,1.f,MapUp); // both hands hold the map
 	const float Leaf=FMath::SmoothStep(0.f,1.f,NoteUp); // or a page
 	const bool Carry=!S->Held.IsNone()&&Open<.1f&&!C->bBuild&&Intro<=0&&MapUp<.12f&&NoteUp<.12f;
@@ -451,6 +452,9 @@ void UGenesisSession::WeatherTick(float Dt)
 	for(const auto& U:S->Units)
 		if ((U.Kind=="Roof"||U.Kind=="Floor"||U.Kind=="RoofSlope"||U.Kind=="RoofPeak")&&U.Pos.Z+(U.Kind=="Roof"||U.Kind=="Floor"?0:150)>C->Camera->GetComponentLocation().Z &&
 			(U.Pos-C->GetActorLocation()).GetAbs().X<150 && FMath::Abs(U.Pos.Y-C->GetActorLocation().Y)<150){Covered=true;break;}
+	const bool Below1=Under(C->GetActorLocation());
+	Covered|=Below1;
+	const float Hush=Below1?.06f:1.f; // the mountain keeps the weather out
 	// Each side of the valley has its own air: these are how much more or less of a thing there is where the player stands.
 	float Share[4];const float Out=SideShare(C->GetActorLocation(),Share);
 	const int32 GroundNow=GroundAt(C->GetActorLocation()); // the island's, else -1
@@ -478,12 +482,12 @@ void UGenesisSession::WeatherTick(float Dt)
 	if(auto& View=C->Camera->PostProcessSettings;Slot==TEXT("Genesis_FirVale")&&View.bOverride_ColorSaturation)View.ColorSaturation=FVector4(1,1,1,.92f*Here(.85f,.9f,.8f,1.08f)*(1-(Murk>0?.18f:.05f)*Murk)); // WWGameState sets the .92 and leaves it
 	if(Soil){Soil->SetScalarParameterValue("Dryness",1-Wet*.76f);Soil->SetScalarParameterValue("SoilTint",.91f-.45f*Wet);}
 	if(Needle)Needle->SetScalarParameterValue("WindIntensity",Blow*4.8f);
-	if(WindLoop) WindLoop->SetVolumeMultiplier((Covered?.1f:.42f)*Blow);
-	if(RainLoop) RainLoop->SetVolumeMultiplier(Wet*(Covered?.1f:.52f));
+	if(WindLoop) WindLoop->SetVolumeMultiplier((Covered?Hush*.1f:.42f)*Blow);
+	if(RainLoop) RainLoop->SetVolumeMultiplier(Wet*(Covered?Hush*.1f:.52f));
 	// Birds sing by day and fall silent in the rain; the canopy hisses with the gusts; the music sits far behind it all.
 	const float Clock=FMath::Fmod(8+S->Time/180,24.f),Daylight=FMath::Clamp(Clock-5.5f,0.f,1.f)*FMath::Clamp(19.5f-Clock,0.f,1.f);
-	if(BirdLoop) BirdLoop->SetVolumeMultiplier(FMath::Max(.001f,Daylight*(1-Wet)*(Covered?.15f:.55f)*Here(.5f,.35f,.6f,1.4f)*(1-(Murk>0?.8f:.3f)*Murk)*(1-Cold)));
-	if(LeafLoop) LeafLoop->SetVolumeMultiplier((Covered?.07f:.36f)*Gust*Here(.3f,1.3f,.6f,.3f)*(1-.9f*Cold));
+	if(BirdLoop) BirdLoop->SetVolumeMultiplier(FMath::Max(.001f,Daylight*(1-Wet)*(Covered?Hush*.15f:.55f)*Here(.5f,.35f,.6f,1.4f)*(1-(Murk>0?.8f:.3f)*Murk)*(1-Cold)));
+	if(LeafLoop) LeafLoop->SetVolumeMultiplier((Covered?Hush*.07f:.36f)*Gust*Here(.3f,1.3f,.6f,.3f)*(1-.9f*Cold));
 	IsleAir(Dt,GroundNow,Blow,Daylight*(1-Wet));
 	// When the wind leans on the wood, a trunk somewhere near groans, now to one side, now behind.
 	if((Groan-=Dt*FMath::Max(0.f,Gust-.7f)*(1-Cold))<=0&&!Title)
@@ -492,7 +496,7 @@ void UGenesisSession::WeatherTick(float Dt)
 		if(Groan>-1&&!Trunks.IsEmpty())WWSay(C,Trunks[FMath::RandHelper(Trunks.Num())],C->GetActorLocation()+Side+FVector(0,0,350),EWWReach::Tree,FMath::FRandRange(.16f,.34f),FMath::FRandRange(.6f,.95f));
 		Groan=FMath::FRandRange(6.f,22.f);
 	}
-	if(NightLoop) NightLoop->SetVolumeMultiplier(FMath::Max(.001f,(1-Daylight)*(1-Wet)*(Covered?.15f:.45f)));
+	if(NightLoop) NightLoop->SetVolumeMultiplier(FMath::Max(.001f,(1-Daylight)*(1-Wet)*(Covered?Hush*.15f:.45f)));
 	if(MusicLoop)
 	{
 		MusicLoop->SetVolumeMultiplier(FMath::Max(.001f,(Voice>0?.12f:.4f)*UWWUserSettings::Get()->MusicVolume)); // it steps back while someone speaks

@@ -414,6 +414,7 @@ void UGenesisSession::LookAt()
 void UGenesisSession::Place()
 {
 	if(Building.IsNone())return;
+	if(Under(C->GetActorLocation())){Feedback(Tr(TEXT("Yerin altında tikmək olmur"),TEXT("Nothing can be built underground"),TEXT("Yer altında inşa edilemez")));return;}
 	LookAt();
 	const auto& D=*S->Def(Building);
 	if (D.Group=="Link")

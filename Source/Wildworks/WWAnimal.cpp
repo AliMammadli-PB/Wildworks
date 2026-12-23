@@ -67,10 +67,13 @@ void AWWAnimal::BeginPlay()
 	Super::BeginPlay();
 	const FWWAnimalDef& D = Def(Kind);
 	bool bNew = true; // Tools/animals_import.py, with a coat of real hair; else the first models, whose names have no more than these clips
-	auto Asset = [&](const TCHAR* Suffix) { return bNew ? FString::Printf(TEXT("/Game/Genesis/Animals/%s/%s%s.%s%s"), D.Name, D.Name, Suffix, D.Name, Suffix)
-		: FString::Printf(TEXT("/Game/Props/%s/SkeletalMeshes/%s%s.%s%s"), D.Name, D.Name, Suffix, D.Name, Suffix); };
+	const auto* Isle = AWWIsland::Of(this);
+	const TCHAR* Of = Kind == EWWAnimal::Rabbit && Isle && Isle->Biome(GetActorLocation()) == EWWBiome::Snow ? TEXT("hare") : D.Name; // up in the snow it is the white one
+	auto Asset = [&](const TCHAR* Suffix) { return bNew ? FString::Printf(TEXT("/Game/Genesis/Animals/%s/%s%s.%s%s"), Of, Of, Suffix, Of, Suffix)
+		: FString::Printf(TEXT("/Game/Props/%s/SkeletalMeshes/%s%s.%s%s"), Of, Of, Suffix, Of, Suffix); };
 	auto Clip = [&](const TCHAR* Suffix) { return LoadObject<UAnimationAsset>(nullptr, *Asset(Suffix), nullptr, LOAD_NoWarn | LOAD_Quiet); };
 	USkeletalMesh* Mesh = LoadObject<USkeletalMesh>(nullptr, *Asset(TEXT("")), nullptr, LOAD_NoWarn | LOAD_Quiet);
+	if (!Mesh && Of != D.Name) { Of = D.Name; Mesh = LoadObject<USkeletalMesh>(nullptr, *Asset(TEXT("")), nullptr, LOAD_NoWarn | LOAD_Quiet); }
 	if (!Mesh) { bNew = false; Mesh = LoadObject<USkeletalMesh>(nullptr, *Asset(TEXT(""))); }
 	if (Mesh)
 	{

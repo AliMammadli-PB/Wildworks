@@ -509,6 +509,18 @@ public:
 	bool LeaveWords(float& Dark,FString& Line) const;
 	void SeaTest();
 	void SeaShow(const FString& What);
+	// GenesisMine.cpp: the closed shaft and what lies under it
+	bool bMine=false;
+	FTransform Mine;FVector MineMouth=FVector::ZeroVector; // the foot of the shaft; the entrance on the ground
+	int32 MineGo=0;float MineFade=0; // on the way: 1 down, -1 up
+	void LayMine();
+	bool Under(FVector P) const;
+	FVector Above(FVector P) const; // the same place, or the entrance for one in the mine: nobody wakes under the ground
+	int32 MineKey() const;
+	FString MineSays(int32 What) const;
+	void MineUse(int32 What);
+	void MineTick(float Dt);
+	void MineTest();
 	TWeakObjectPtr<AStaticMeshActor> Vessel,LampLens,Friends;
 	UPROPERTY() TObjectPtr<UAudioComponent> BoatHum;
 	bool Aboard=false,ByFriends=false;

@@ -62,6 +62,7 @@ int32 UGenesisSession::SeaKey() const
 	if (!Isle||Title||bFilm||IsModal()||C->bBuild) return 0;
 	const FVector Me=C->GetActorLocation(),Ahead=FRotator(0,C->GetControlRotation().Yaw,0).Vector();
 	if (Aboard) return 3;
+	if (const int32 Way=MineKey();Way||Under(Me)) return Way;
 	if (Friends.IsValid()&&Coming>=1&&FVector::DistSquared2D(Friends->GetActorLocation(),Me)<700.*700) return 5;
 	if (Vessel.IsValid()&&FVector::DistSquared2D(Vessel->GetActorLocation(),Me)<340.*340&&FMath::Abs(Vessel->GetActorLocation().Z-Me.Z)<260) return 2;
 	const int32 Rock=Isle->PlaceKind.IndexOfByKey(FName("LampRock"));
@@ -83,6 +84,7 @@ FString UGenesisSession::SeaSays() const
 			for (const auto& N:GXMend()) Need+=FString::Printf(TEXT("    %s %d/%d"),*Name(N.Key),FMath::Min(C->Inventory->CountOf(N.Key),N.Value),N.Value);
 			return GX("    /    Mayakı işə sal","    /    Mend the lighthouse","    /    Feneri çalıştır")+Need;
 		}
+		case 6: case 7: return MineSays(SeaKey());
 		case 5: return GX("    /    Onlarla get","    /    Leave with them","    /    Onlarla git");
 		default: return FString();
 	}
@@ -123,6 +125,7 @@ bool UGenesisSession::SeaUse()
 		Feedback(GX("Mayak işıq saçır","The lamp is lit","Fener yanıyor"));ToastTime=6;
 		Checkpoint();Save();
 	}
+	else if (What==6||What==7) MineUse(What);
 	else if (What==5) {Leaving=11;C->Sound(C->PickSounds,.4f);}
 	return What>0;
 }

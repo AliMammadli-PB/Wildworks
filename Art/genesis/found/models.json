@@ -221,5 +221,10 @@
  "Fish": {"place": "water", "bump": false, "axe": false, "note": "32 cm trout, upright; origin in the middle; point colour red 0 at the nose, 1 at the tail; also the thing in the hand", "triangles": 1476},
  "FishRoast": {"place": "hand", "bump": false, "axe": false, "note": "on its side, stick along X", "triangles": 1732},
  "FishTrap": {"place": "water bottom", "bump": true, "axe": false, "note": "mouth to +X; origin on the bottom; the stakes go 30 cm into it and stand 74 cm over it", "triangles": 38646},
- "Frog": {"place": "ground", "bump": false, "axe": false, "note": "8 cm, sitting, no bones", "triangles": 7444}
+ "Frog": {"place": "ground", "bump": false, "axe": false, "note": "8 cm, sitting, no bones", "triangles": 7444},
+ "TruckCrate1": {"place": "on the truck", "bump": false, "axe": false, "note": "origin: middle of the bed's floor, at the truck's x -144.5, y 0, z 75.5; no collision needed", "triangles": 5176},
+ "TruckCrate2": {"place": "on the truck", "bump": false, "axe": false, "note": "same origin; stands beside TruckCrate1", "triangles": 6882},
+ "TruckCrate3": {"place": "on the truck", "bump": false, "axe": false, "note": "same origin; stands on TruckCrate1, never without it", "triangles": 6882},
+ "TruckOre": {"place": "on the truck", "bump": false, "axe": false, "note": "same origin; the back half of the bed, fits together with the crates", "triangles": 24378},
+ "TruckOreFull": {"place": "on the truck", "bump": false, "axe": false, "note": "same origin; the whole bed, without the crates", "triangles": 48042}
 }

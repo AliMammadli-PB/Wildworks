@@ -173,7 +173,7 @@ void UGenesisSession::Save(bool Wait,const TCHAR* Aside)
 {
 	if (!bReady||NoSave||Title||!S||!IsValid(C->Inventory)) return;
 	S->Bag=C->Inventory->GetStacks();
-	S->Location=S->Down?SafePlace():C->bSwim&&!C->Stood.IsZero()?C->Stood:Above(C->GetActorLocation()); // nobody wakes in deep water
+	S->Location=S->Down?SafePlace():C->bSwim&&!C->Stood.IsZero()?C->Stood:Above(C->GetActorLocation()+FVector(0,0,C->Stoop)); // nobody wakes in deep water, nor ankle-deep in a deck
 	S->View=S->Down?S->SavedView:C->GetControlRotation();
 	TArray<uint8> Out;
 	if (!UGameplayStatics::SaveGameToMemory(S,Out)) return;

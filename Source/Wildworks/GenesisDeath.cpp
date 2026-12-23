@@ -26,7 +26,7 @@ bool UGenesisSession::SavePoint()
 {
 	if (!bPlaced||Title||Intro>0||bFilm||!Alive()) return false;
 	const bool Stands=!Aboard&&!C->bSwim&&C->GetCharacterMovement()->IsMovingOnGround();
-	const FVector At=Stands?C->GetActorLocation():C->Stood;
+	const FVector At=Stands?C->GetActorLocation()+FVector(0,0,C->Stoop):C->Stood;
 	if (At.IsZero()) return false;
 	S->SavedAt=Above(At);S->SavedView=FRotator(0,C->GetControlRotation().Yaw,0);S->SavedTime=S->Time;
 	SinceAuto=0;

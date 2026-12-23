@@ -56,7 +56,7 @@ void UGenesisSession::Interact()
 	auto* U=Target();
 	if (!U)return;
 	if (U->Kind=="Bench"||U->Kind=="Kiln"){Command(16);Page=U->Kind=="Bench"?0:0;return;}
-	if (U->Kind=="Bed"){LieDown();return;}
+	if (U->Kind=="Bed"){S->HomeBed=U->Id;LieDown();return;}
 	if (U->Kind=="Campfire")
 	{
 		if(!U->Output.IsEmpty())Unload(U->Output); // the meat is done
@@ -459,7 +459,7 @@ void UGenesisSession::Command(int32 Key)
 			C->Sound(C->SwishSounds,.23f);
 			return;
 		}
-		Action=ActionLength=Tool(S->Held).Length*(S->Strong>0?.82f:1.f);
+		Action=ActionLength=Tool(S->Held).Length*(S->Strong>0?.82f:1.f)*(1+.33f*Numb);
 		Pending="Chop";Contact=Focus;bContact=bStruck=bSwished=false;Bitten=-1;Pull=0;Queued=0;Edge.Reset();Swung=S->Held;++SwingId;
 	}
 }

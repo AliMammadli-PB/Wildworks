@@ -498,6 +498,7 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
 				if(U->Kind=="Sorter")More+=GX("5   Süzgəci dəyiş","5   Change the filter","5   Filtreyi değiştir");
 				if(const auto* Can=S->Makes.Find(U->Kind);Can&&Can->FilterByPredicate([&](int32 I){return S->Knows(S->Catalog->Entries[I]);}).Num()>1)More+=GX("5   Resepti dəyiş","5   Change recipe","5   Tarifi değiştir");
 				Print(More,X+16,Y+184,Muted,.86f);
+				if(const FString Stands=Why(*U);!Stands.IsEmpty())Print(Stands,X+16,Y+208,Hex(0xffc36a),.86f);
 				if(U->Tripped)Print(GX("E   Qoruyucunu qaldır","E   Reset the fuse","E   Sigortayı kaldır"),X+16,Y+208,Red,.86f);
 			}
 			if(S->Era>=3&&!C->bBuild&&(Def.Power!=0||UGenesisSave::Grid(U->Kind)||U->Kind=="Chest"||U->Kind=="Tank"))Msg+=TEXT("     ")+WWKeyName(WWKey("Copy"))+GX("   Ətrafı ilə köçür","   Copy with what is round it","   Çevresiyle kopyala");
@@ -551,6 +552,12 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
   HealthLast=Life;
   HealthFlash=FMath::Max(0.f,HealthFlash-Dt*2.4f);
   HealthTrail=FMath::Max(Life,HealthTrail-Dt*32.f*(1-HealthFlash));
+  if(Numb>.02f)
+  {
+   static TWeakObjectPtr<UTexture2D> Ice;
+   if(!Ice.IsValid())Ice=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Genesis/UI/Frost.Frost"));
+   if(Ice.IsValid())H.DrawTexture(Ice.Get(),0,0,W*K,1080*K,0,0,1,1,FLinearColor(1,1,1,.85f*Numb),BLEND_Translucent);
+  }
   if(C->HurtShow>0)
   {
    // Which side the blow came from: that edge of the screen goes red, and all of it when it came from nowhere, like a fall.
@@ -594,6 +601,12 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
   Box(Left,BarY+34,3.45f*S->Food,7,S->Food<25?Red:S->Strong>0?Hex(0xffd27a):Copper);
   if(S->Strong>0&&S->Food>=25)Print(FString::Printf(TEXT("%s %d:%02d"),*Tr(TEXT("Güc"),TEXT("Strength"),TEXT("Güç")),int32(S->Strong)/60,int32(S->Strong)%60),451,BarY+24,Hex(0xffd27a),.72f);
   if(S->Food<25)Print(WWKeyName(WWKey("Eat")),451,BarY+24,Red,.82f);
+  // Warmth: a second line, there only while some of it is missing.
+  if(S->Warmth<99)
+  {
+   Box(Left,BarY+43,345,4,Hex(0x304047));
+   Box(Left,BarY+43,3.45f*S->Warmth,4,S->Warmth<24?FMath::Lerp(Hex(0x9fdcff),FLinearColor::White,Beat):Hex(0x7cc4ea));
+  }
   Print(FString::FromInt(FMath::RoundToInt(Life)),451,BarY+3,Life<30?Red:Text,1.f);
   static const FName Belt[]={NAME_None,"Axe","Pick"};
   for(int I=0;I<UE_ARRAY_COUNT(Belt);I++)

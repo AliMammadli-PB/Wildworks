@@ -172,7 +172,7 @@ void UGenesisSession::Anim(float Dt)
 	Run=FMath::FInterpTo(Run,FMath::GetMappedRangeValueClamped(FVector2D(C->WalkSpeed+40,C->SprintSpeed-60),FVector2D(0,1),float(C->GetVelocity().Size2D())),Dt,5);
 	SwayLate=FMath::Vector2DInterpTo(SwayLate,C->Sway,Dt,9); // exponential easing: the same motion at 30, 60 or 120 frames a second
 	const float Exert=1-C->Stamina/100.f;
-	const float Breath=FMath::Sin(T*2.1f)*.48f+Exert*FMath::Sin(T*4.2f);
+	const float Breath=FMath::Sin(T*2.1f)*.48f+Exert*FMath::Sin(T*4.2f)+Numb*.13f*FMath::Sin(T*46)*FMath::Max(0.f,FMath::Sin(T*1.7f)); // and the cold shivers in it
 	if (BreathLoop){BreathLoop->SetVolumeMultiplier(.08f+.6f*Exert+.3f*Speed+(Intro>0?.55f:0));BreathLoop->SetPitchMultiplier(1+.6f*Exert);}
 	if(Intro>0)
 	{

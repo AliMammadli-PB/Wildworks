@@ -527,8 +527,10 @@ void UGenesisSession::Hunt(AWWAnimal* A)
 	const int32 N=A->Kind==EWWAnimal::Rabbit?1:A->Kind==EWWAnimal::Doe?3:4;
 	C->Inventory->Add("Meat",N);
 	S->Did("Meat",N);
+	const int32 Skins=A->Kind==EWWAnimal::Rabbit?0:A->Kind==EWWAnimal::Doe?1:2;
+	if (Skins&&S->Def("Hide")) {C->Inventory->Add("Hide",Skins);S->Did("Hide",Skins);}
 	C->Sound(C->PickSounds,.9f);
-	Feedback(FString::Printf(TEXT("+%d   %s      %s"),N,*Name("Meat"),*GX("Tonqalda E ilə qızart","Roast it at a campfire with E","Kamp ateşinde E ile kızart")));
+	Feedback(FString::Printf(TEXT("+%d   %s%s      %s"),N,*Name("Meat"),*(Skins?FString::Printf(TEXT("      +%d   %s"),Skins,*Name("Hide")):FString()),*GX("Tonqalda E ilə qızart","Roast it at a campfire with E","Kamp ateşinde E ile kızart")));
 }
 void UGenesisSession::Berries()
 {
@@ -584,23 +586,13 @@ void UGenesisSession::Danger(FName By,bool bSoon)
 	else return;
 	ToastTime=4.5f;
 }
-// Down: by a stag, a fall or an empty stomach. The player wakes at the camp, and what they carried lies where they fell, all but
-// the tools. It waits there for good and the compass shows it: a way back to walk, not a loss.
+// Down: by a stag, a fall or an empty stomach. The player wakes by the bed, or at the camp while there is none, and has all they carried:
+// the way back is the price. A bag from an older save still waits where it was left.
 void UGenesisSession::Faint()
 {
-	FGXUnit Bag;
-	for (const auto& I:C->Inventory->GetStacks()) if (I.Item!="Axe"&&I.Item!="Pick"&&I.Item!="Lantern"&&I.Count>0) Bag.Output.Add(I);
-	for (const auto& I:Bag.Output) C->Inventory->Add(I.Item,-I.Count);
-	const bool Full=!Bag.Output.IsEmpty();
-	if (Full)
-	{
-		Bag.Id=S->NextId++;Bag.Kind="Bag";Bag.Pos=Land(C->GetActorLocation());
-		if (Bag.Pos.Z<-1000000) Bag.Pos=C->GetActorLocation();
-		S->Drops.Add(Bag);
-		AddPickup("Bag",Bag.Pos,1,-Bag.Id,C->GetActorRotation().Yaw);
-	}
-	const FString Where=Full?FString::Printf(TEXT("   %s   /   %s"),*GX("Çantan yıxıldığın yerdə qaldı","Your bag lies where you fell","Çantan düştüğün yerde kaldı"),*WWKeyName(WWKey("Page"))):FString();
-	Feedback((S->Food<=0?GX("Aclıqdan huşunu itirdin.","You fainted from hunger.","Açlıktan bayıldın."):GX("Huşunu itirdin.","You passed out.","Bayıldın."))+Where);ToastTime=10;
+	const bool Bed=S->Units.ContainsByPredicate([](const FGXUnit& U){return U.Kind=="Bed";});
+	Feedback((S->Food<=0?GX("Aclıqdan huşunu itirdin.","You fainted from hunger.","Açlıktan bayıldın."):GX("Huşunu itirdin.","You passed out.","Bayıldın."))+TEXT("   ")+(Bed?GX("Çarpayının yanında ayıldın, hər şeyin üstündədir","You wake by your bed, with everything you had","Yatağının yanında uyandın, her şeyin üzerinde"):GX("Düşərgədə ayıldın, hər şeyin üstündədir","You wake at the camp, with everything you had","Kampta uyandın, her şeyin üzerinde")));ToastTime=8;
+	S->Warmth=FMath::Max(S->Warmth,70.f);Soaked=0;
 	if (S->Food<=0) S->Food=30;
 }
 void UGenesisSession::WildTick(float Dt)
@@ -609,6 +601,7 @@ void UGenesisSession::WildTick(float Dt)
 	S->Food=FMath::Max(0.f,S->Food-Dt*(C->bSprint?1.4f:1.f)/27); // three quarters of an hour from full to empty
 	S->Strong=FMath::Max(0.f,S->Strong-Dt);
 	C->Heal=S->Strong>0?2.f:S->Food>25?1.f:S->Food>0?.35f:0.f;
+	ColdTick(Dt);
 	if (S->Food<=0)
 	{
 		C->Hurt(.5f*Dt);

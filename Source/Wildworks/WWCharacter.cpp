@@ -348,7 +348,7 @@ bool AWWCharacter::Hurt(float Points, FVector Push, FVector From, FName By)
 	if (Genesis) Genesis->Faint(); // while the player is still where it happened
 	GetCharacterMovement()->PendingLaunchVelocity = FVector::ZeroVector; // a push from the last frame must not throw them about the camp
 	GetCharacterMovement()->StopMovementImmediately();
-	TeleportTo(Camp, GetActorRotation());
+	TeleportTo(Genesis ? Genesis->WakeAt(Camp) : Camp, GetActorRotation());
 	return true;
 }
 
@@ -798,7 +798,7 @@ void AWWCharacter::JumpKey(bool bDown)
 // Top speed: walking or running, plus 6 % for every hop or slide in the current chain (twelve at most: +72 %).
 void AWWCharacter::ApplySpeed()
 {
-	const float Max = (Genesis && Genesis->bHeavy ? WalkSpeed * .6f : (bSprint ? SprintSpeed : WalkSpeed) * (1.f + 0.06f * Hops)) * (bDuck ? .5f : 1.f) * FMath::GetMappedRangeValueClamped(FVector2f(8.f, 60.f), FVector2f(1.f, .5f), Wade); // a pack too full to run with; water round the legs
+	const float Max = (Genesis && Genesis->bHeavy ? WalkSpeed * .6f : (bSprint ? SprintSpeed * (Genesis ? 1.f - .25f * Genesis->Numb : 1.f) : WalkSpeed) * (1.f + 0.06f * Hops)) * (bDuck ? .5f : 1.f) * FMath::GetMappedRangeValueClamped(FVector2f(8.f, 60.f), FVector2f(1.f, .5f), Wade); // a pack too full to run with; water round the legs
 	GetCharacterMovement()->MaxWalkSpeed = Max; // predicted locally
 	ServerSpeed(Max);
 }

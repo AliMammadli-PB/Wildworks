@@ -220,6 +220,15 @@ public:
 	void PlacePlan(); // the button: where the crosshair is
 	void SetPlan();   // at PlanAt
 	void Faint();
+	float Chill(int32 On,bool Dark,bool Fire,bool Roof,bool Coat) const;
+	void ColdTick(float Dt);
+	void ColdTest();
+	FString Why(const FGXUnit& U) const;
+	float Soaked=0,ColdLook=0,BreathIn=2; // how wet the clothes are; until the fires near by are looked for again; until the next breath is seen
+	bool bByFire=false;
+public:
+	FVector WakeAt(FVector Camp);
+	float Numb=0; // 0 to 1: how stiff the cold has made the player
 	void Danger(FName By,bool bSoon); // says in a line what hurt the player, or is about to
 	float GroanClock=0;
 	// Young trees and mossy stones are painted on the land, and paint has no body: the ones near the player are lent one.

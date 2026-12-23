@@ -373,6 +373,7 @@ void UGenesisSession::EraTest()
 		Unit=Old;C->Inventory->SetStacks(Bag);bEndless=Was;
 	}
 	WildTest();
+	ColdTest();
 	IsleTest();
 	PlanTest();
 	UE_LOG(LogTemp,Display,TEXT("GENESIS ERA TEST %s (%d failed)"),Fail?TEXT("FAIL"):TEXT("PASS"),Fail);

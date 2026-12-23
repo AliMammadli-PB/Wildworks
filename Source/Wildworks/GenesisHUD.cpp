@@ -535,6 +535,7 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
 			Print(GX("bütün maşınlar 30 % az elektrik işlədir","all machines draw 30 % less power","bütün makineler %30 az elektrik harcar"),W/2-362,464,Muted,.88f);
 			Print(GX("Bu seçim geri qaytarılmır","This cannot be taken back","Bu seçim geri alınamaz"),W/2-400,512,Muted,.84f);
 		}
+		if(Msg.IsEmpty()&&!Preview.IsValid()&&!C->bBuild)if(const FString Sea=SeaSays();!Sea.IsEmpty())Msg=WWKeyName(WWKey("Take"))+Sea;
 		if(!Msg.IsEmpty())
 		{
 			const float Span=FMath::Clamp(Msg.Len()*13.f+64,240.f,W-96);
@@ -736,6 +737,11 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
 		const FString& Say=Ending[FMath::Clamp(int((18-Finale)/4.5f),0,3)];
 		Box(W/2-430,840,860,84,Ink);Box(W/2-430,840,4,84,Copper);
 		Print(TEXT("GENESIS"),W/2-404,850,Copper,.87f);Print(Say,W/2-404,880,Text,1.1f);
+	}
+	if(float Dusk=0;FString Last;LeaveWords(Dusk,Last))
+	{
+		Box(0,0,W,1080,FLinearColor(0,0,0,Dusk));
+		if(Dusk>.95f)Print(Last,W/2-Last.Len()*7.2f,520,Text,1.5f);
 	}
 	if(Sleep>0)Box(0,0,W,1080,FLinearColor(0,0,0,FMath::Clamp(1.6f-FMath::Abs(Sleep-1.6f)*1.3f,0.f,1.f)));
 	if(ToastTime>0){Box(36,52,FMath::Max(460.f,Toast.Len()*8.6f+48),51,Ink);Box(36,52,4,51,Green);Print(Toast,58,64,Text,.84);}

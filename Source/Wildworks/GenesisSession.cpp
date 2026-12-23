@@ -68,7 +68,7 @@ UStaticMesh* UGenesisSession::Model(FName K)
 	static const TSet<FName> Fields={"Sorter","DronePort","Drone","Blades","Trap","Meat","Roast","Berry","Tank","Booster","Fusion","Synth","Seed","Forester","Grab","Wood"}; // the newest pieces of that kit, brought in by themselves
 	if(Fields.Contains(K))Path=TEXT("/Game/Genesis/Field/StaticMeshes/GX_")+K.ToString();
 	// Put together from scans and photographs (Art/blender/found.py): they go before all of these.
-	static const TSet<FName> Scanned={"Branch","Leaf","Fiber","Stone","Clay","IronOre","CopperOre","Coal","Rope","Berry","Meat","Roast","Concrete","Biomass","Water","Oil","Fuel","Computer","Kiln","Trap","Campfire","Bed","CookPot","Embers","Bottle","Blanket","BlanketRoll","DryRack",
+	static const TSet<FName> Scanned={"Branch","Leaf","Fiber","Stone","Clay","IronOre","CopperOre","Coal","Rope","Berry","Meat","Roast","Concrete","Biomass","Water","Oil","Fuel","Computer","Kiln","Trap","Campfire","Bed","CookPot","Embers","Bottle","Blanket","BlanketRoll","DryRack","Raft","Rowboat","Wood","Plank","Copper","Ingot","Cable","Plastic","Silicon","Circuit","NeuralChip","Model","Seed","Platform","Ramp","Station",
 		"OutcropStone","OutcropIronOre","OutcropCopperOre","OutcropCoal","OutcropClay","OutcropQuartz","OutcropTitanium","Quartz","Titanium","Bench","Chest","Hide","Coat","Note","NoteOrange",
 		"Base","Wall","Window","Door","DoorFrame","Floor","Roof","RoofSlope","RoofPeak","RoofRidge","GableSlope","GablePeak","Stairs","Pole","Socket","Battery","LiftSeg","PipeSeg","PipeLeg","PipeRise","Splitter","Merger"};
 	// The machines with real paint and rust (Tools/machines_import.py), where they have been brought in.
@@ -560,7 +560,10 @@ void UGenesisSession::Populate()
 	}
 	FVector At(0,0,-2000000);
 	for (int32 I=0;I<8&&At.Z<-1000000;I++) At=Land(Origin+FVector(1360,420,0).RotateAngleAxis(45*I,FVector::UpVector)); // the next spot round the camp if this one has no ground
-	Station=Spawn("Station",At);
+	Station=Spawn("Station",At,197); // its door to the camp
+	// The hut is wider than the one of the first versions: where an older save has built close to it, that one stays.
+	if (S->Units.ContainsByPredicate([&](const FGXUnit& U){return U.Kind!="Pole"&&FVector::DistSquared2D(U.Pos,At)<330.*330;}))
+		if (auto* Old=LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Genesis/FieldKit/StaticMeshes/GX_Station.GX_Station"),nullptr,LOAD_NoWarn|LOAD_Quiet)) Station->GetStaticMeshComponent()->SetStaticMesh(Old);
 	if (S->Milestones.Contains("Genesis")) Awaken(false);
 	SpawnPickups();
 	for (const FVector& P:TArray<FVector>(S->Cut)) Lend(P,60,1); // felled out there: its stump stands from the start

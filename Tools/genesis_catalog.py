@@ -31,6 +31,8 @@ add('Plastic','Plastik/Plastic/Plastik','Part',era=6,by='Refinery',feed='1*Oil',
 # ---- made. The first recipe of a machine is the one it starts with.
 add('Rope','İp/Rope/İp','Craft','3*Fiber')
 add('Axe','Daş balta/Stone axe/Taş balta','Craft','2*Stone 1*Branch 1*Rope')
+add('Raft','Sal/Raft/Sal','Craft','12*Wood 6*Rope',era=1)
+add('Rowboat','Motorlu qayıq/Motor boat/Motorlu tekne','Craft','20*Plank 6*Plate 1*Motor',era=5)
 add('Coat','Xəz kürk/Fur coat/Kürk','Craft','4*Hide 2*Rope')
 add('Plank','Taxta/Plank/Tahta','Craft','2*Wood',era=1)
 add('Pick','Külüng/Pickaxe/Kazma','Craft','3*Stone 2*Branch 1*Rope',era=1)

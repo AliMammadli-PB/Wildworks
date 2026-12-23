@@ -464,6 +464,24 @@ public:
 	void DropItem();
 	void Demo();
 	void Checkpoint();
+	// On the water, and the lamp on the rock (GenesisSea.cpp).
+	bool Afloat(FVector P,double& Level,double& Deep) const;
+	void Moor();
+	int32 SeaKey() const;
+	FName Pocket() const;
+	FString SeaSays() const;
+	bool SeaUse();
+	void Ashore();
+	void SeaTick(float Dt);
+	void LampTick(float Dt);
+	bool LeaveWords(float& Dark,FString& Line) const;
+	void SeaTest();
+	TWeakObjectPtr<AStaticMeshActor> Vessel,LampLens,Friends;
+	UPROPERTY() TObjectPtr<UAudioComponent> BoatHum;
+	bool Aboard=false;
+	float BoatGo=0,OarRun=0,OarSide=1,LampFor=0,RayDark=-1,Coming=0,Leaving=0;
+	int32 LensLook=0;
+	FVector BerthAt=FVector::ZeroVector,BerthFrom=FVector::ZeroVector;
 	void Feedback(const FString& Text) { Toast=Text; ToastTime=3.f; }
 	bool CanMake(const FGenesisDef& D,bool Charge=false);
 	// What is built or made by hand may be paid for out of the chests near by: the pack first, then the nearest chest.

@@ -173,6 +173,9 @@ public:
 	UPROPERTY() TArray<FName> Notes; // which pages of the two friends have been read, and last_call once it was heard (GenesisNotes.cpp)
 	UPROPERTY() FVector CampNote = FVector::ZeroVector; // where Nigar left hers by the player's fire; zero: she has not come yet
 	UPROPERTY() int32 LastFire = 0; // the fire the player sat by last
+	UPROPERTY() FName Boat; // the raft or the boat on the water, where it lies and which way it looks (GenesisSea.cpp)
+	UPROPERTY() FVector BoatAt = FVector::ZeroVector;
+	UPROPERTY() float BoatYaw = 0;
 	UPROPERTY() int32 HomeBed = 0; // the bed slept in last: that is where the player wakes after a fall
 	UPROPERTY() float Strong = 0; // seconds a hot meal still carries the player: quicker blows, wounds that close twice as fast
 	UPROPERTY() float Air = 60; // the valley's, 15 to 100: smoke brings it down, it comes back by itself. It is seen and heard, and slows nothing

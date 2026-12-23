@@ -1,5 +1,5 @@
 """Rain and snow in the air, the splashes on the ground, and the one number by which every ground knows how wet it is:
-/Game/Genesis/MPC_Weather (Wet, set by UGenesisSession::WeatherTick), M_Rain, M_Splash.
+/Game/Genesis/MPC_Weather (Wet, set by UGenesisSession::WeatherTick), M_Rain, M_Splash; and M_Beam, the ray of the lighthouse (LampTick).
 M_Rain is drawn on a small ball round the eye. For each pixel it asks four rings of rain, 1.3 to 15 m away, whether a drop crosses it there, and leaves
 out the rings that lie behind what is seen: so rain falls behind a trunk and in front of the wood, and is seen from under a roof. Lit by the light of the place.
 UnrealEditor-Cmd Wildworks.uproject /Engine/Maps/Entry -ExecutePythonScript=<repo>/Tools/rain_fx.py -unattended -RenderOffscreen -nosound"""
@@ -74,4 +74,11 @@ if __name__ == '__main__':
     m = new('M_Splash'); m.set_editor_property('used_with_instanced_static_meshes', True)
     age = node(m, u.MaterialExpressionPerInstanceCustomData, -900, 200, data_index=0, const_default_value=0.)
     finish(m, custom(m, RING, {'UV': (node(m, u.MaterialExpressionTextureCoordinate, -900, 0), ''), 'Age': (age, '')}), (.8, .86, .9))
+    m = new('M_Beam'); m.set_editor_property('blend_mode', u.BlendMode.BLEND_ADDITIVE); m.set_editor_property('shading_model', u.MaterialShadingModel.MSM_UNLIT); m.set_editor_property('two_sided', False)
+    far = node(m, u.MaterialExpressionDistance, -900, 300)   # from the lens, the point From
+    assert lib.connect_material_expressions(node(m, u.MaterialExpressionWorldPosition, -1200, 250), '', far, 'A') and lib.connect_material_expressions(node(m, u.MaterialExpressionVectorParameter, -1200, 400, parameter_name='From', default_value=u.LinearColor(0, 0, 0, 0)), '', far, 'B')
+    a = custom(m, 'float g=saturate(abs(dot(normalize(N),V))), l=1-saturate(D/18000); return Glow*.32*pow(g,1.7)*l*l*saturate(PD/1500);', {'N': (node(m, u.MaterialExpressionVertexNormalWS, -900, 0), ''),
+        'V': (node(m, u.MaterialExpressionCameraVectorWS, -900, 100), ''), 'D': (far, ''), 'PD': (node(m, u.MaterialExpressionPixelDepth, -900, 500), ''), 'Glow': number('Glow', 1., 600)})
+    warm = node(m, u.MaterialExpressionMultiply, 0, -300); assert lib.connect_material_expressions(node(m, u.MaterialExpressionConstant3Vector, -300, -300, constant=u.LinearColor(1, .86, .6, 1)), '', warm, 'A') and lib.connect_material_expressions(a, '', warm, 'B')
+    assert lib.connect_material_property(warm, '', P.MP_EMISSIVE_COLOR); lib.recompile_material(m); eal.save_loaded_asset(m, False)
     u.log_warning('WW rain done')

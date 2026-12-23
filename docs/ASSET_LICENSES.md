@@ -219,6 +219,8 @@ touches or was asked to touch. This file states facts found; it is not legal adv
   - bear_roar: "R19-13-Bear Roaring", https://archive.org/details/Red_Library_Animals_Misc
   - gull: "R01-71-Close up Seagull", https://archive.org/details/Red_Library_Animals_Birds
   - wolf_howl: "ANMLWdog_Wolf howls with reverb_CS_USC", https://archive.org/details/SSE_Library_ANIMALS
+  - wolf_growl, wolf_snap: "ANMLDog_Dog barks; growls; whines_CS_USC", https://archive.org/details/SSE_Library_ANIMALS
+  - wolf_yelp: "ANMLDog_Dog whines; whimpers; snarls_CS_USC", https://archive.org/details/SSE_Library_ANIMALS
   - snow_step: "R10-35-Footsteps in Deep Snow", https://archive.org/details/Red_Library_Footsteps_2
   - snow_fall: "SNOWImpt_Body falls in hard snow_CS_USC", https://archive.org/details/SSE_Library_SNOW
   - wind_winter: "R27-28-Big Cold Winter Wind", https://archive.org/details/Red_Library_Nature_Wind

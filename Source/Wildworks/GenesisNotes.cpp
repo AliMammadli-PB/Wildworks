@@ -34,7 +34,7 @@ static const TArray<FGXLies>& GXLies()
 		{"chart","Plane",{-37,13},62,1,110,"ChuteOrange",{{"Cable",4},{"Plate",6}}}};                // on the floor, just inside the door
 	return List;
 }
-static constexpr bool GXLamp=false; // the last call asks for the lamp on the rock: it is kept back until that can be lit (0.15.0)
+static constexpr bool GXLamp=true; // the last call asks for the lamp on the rock (GenesisSea.cpp)
 static const FName GXTrail[]={"orange_canopy","mast","blue_canopy","camp","lake_house","davits"}; // the plane is a find of its own
 static const FGXPage* GXPage(FName Id) {for (const auto& P:GXPages) if (P.Id==Id) return &P;return nullptr;}
 

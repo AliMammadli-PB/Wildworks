@@ -30,7 +30,8 @@ def sign(name, w, h, words, back, ink, n=512, frame_=None): # an enamelled plate
     def make():
         k = int(n * h / w); S = Image.new('RGB', (n, k), back); d = ImageDraw.Draw(S)
         if frame_: d.rectangle((n * .025, n * .025, n - n * .025, k - n * .025), outline=frame_, width=int(n * .012))
-        for i, (t, s) in enumerate(words): d.text((n / 2, k * (i + .5) / len(words)), t, ink, ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf', int(s * n)), anchor='mm')
+        for i, (t, s) in enumerate(words):
+            F = lambda q: ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf', max(8, int(q * n))); s = min(s, s * n * .84 / max(1, F(s).getlength(t))); d.text((n / 2, k * (.09 + .82 * (sum(q for _, q in words[:i]) + words[i][1] / 2) / sum(q for _, q in words))), t, ink, F(s), anchor='mm')   # never wider than the plate
         a = np.asarray(S, 'f') / 255; f = big(cloud(512, 1.3, seed=len(name)), (n, k)); e = np.minimum(np.minimum(*np.meshgrid(np.minimum(np.arange(n), n - 1 - np.arange(n)) / n * 1.0, np.minimum(np.arange(k), k - 1 - np.arange(k)) / n * 1.0)), .08) / .08
         gone = ramp(f * .75 + (1 - e) * .33, .74, .80)[..., None]; r = np.asarray(Image.fromarray((photo('rusty_metal_05', 'Diffuse', n) * 255).astype('u1')).crop((0, 0, n, k)), 'f') / 255
         return surface(name, picture(save(a * (.80 + .2 * f[..., None]) * (1 - gone) + r * gone, name + '_c.jpg')), k=.45)
@@ -51,8 +52,8 @@ def duct(q, r, mat, n=20): return pipe(q, r, mat, n, (max(.2, 2 * pi * r / 250),
 def hoop(at, r, axis, mat, w=3.): turned(Vector(at) - Vector(axis) * w / 2, [(r, 0), (r + .9, .2), (r + .9, w - .2), (r, w)], mat, axis, 20)
 def elbow(a, corner, b, r=28., n=6): # a way with one round corner
     a, c, b = Vector(a), Vector(corner), Vector(b); p, q = c + (a - c).normalized() * r, c + (b - c).normalized() * r; return [a] + [p * (1 - t) ** 2 + c * 2 * t * (1 - t) + q * t * t for t in [i / n for i in range(n + 1)]] + [b]
-def gauge_(x, y, z, r=6., turn_=.6): # looks along +X
-    turned((x, y, z), [(r, 0), (r + .5, .4), (r + .5, 2.6), (r - .5, 3)], dark(), (1, 0, 0), 24); turned((x + 3, y, z), [(r - .7, 0), (r - .7, .1)], white(), (1, 0, 0), 24)
+def gauge_(x, y, z, r=6., turn_=.6, face=None): # looks along +X
+    turned((x, y, z), [(r, 0), (r + .5, .4), (r + .5, 2.6), (r - .5, 3)], dark(), (1, 0, 0), 24); turned((x + 3, y, z), [(r - .7, 0), (r - .7, .1)], face or white(), (1, 0, 0), 24)
     [box((x + 3.15, y + cos(a) * r * .72, z + sin(a) * r * .72), (.1, 1.1, .3), black_(), (a, 0, 0)) for a in [pi * 1.25 - i * pi * 1.5 / 8 for i in range(9)]]; box((x + 3.25, y + cos(turn_) * r * .3, z + sin(turn_) * r * .3), (.12, r * .75, .4), red_(), (turn_, 0, 0))
 def cassette(at, turn=(0, 0, 0), dirty=True, s=40., t=12.): # a filter in its frame: folded cloth behind a wire
     n = len(parts); f = zinc()

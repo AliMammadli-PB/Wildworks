@@ -22,21 +22,32 @@ DOORWAY, PANES = (-46., 46., -30., 190.), (-346., -254., 88., 172.)       # from
 BACK, SIDE = (-420., -340., 92., 168.), (-40., 40., 92., 162.)            # in the wall at -X along Y; in the far end along X
 
 PANE = []
+def peel(k): return once(f'peeled{k}', lambda: ph('bark_brown_02', ((1.30, 1.16, 1.00), (1.05, .93, .80), (1.46, 1.36, 1.22), (1.16, .98, .78))[k], (.62, .55, .72, .45)[k]))   # barked logs, each gone its own way
 def log(a, b, r=R, seed=0.):
-    a, b = Vector(a), Vector(b); n = max(2, round((b - a).length / 85)); pipe([a.lerp(b, i / n) + Vector((0, 0, rnd(-.6, .6) if 0 < i < n else 0)) for i in range(n + 1)], lambda t: r * (1.03 - .06 * t), peeled(), 12, (2, 120), ends=cut_(), lumps=.05)
+    a, b = Vector(a), Vector(b); n = max(2, round((b - a).length / 60)); L = (b - a).length; s = random.uniform(0, 99); thin_ = random.choice((-1, 1)); bow = rnd(-1.1, 1.1); side = (b - a).cross(Vector((0, 0, 1))); side = side.normalized() if side.length > 1 else Vector((1, 0, 0))
+    k = len(parts); pipe([a.lerp(b, i / n) + side * bow * sin(pi * i / n) + Vector((0, 0, rnd(-.8, .8) if 0 < i < n else 0)) for i in range(n + 1)], lambda t: r * (1 + thin_ * .07 * (t - .5) * min(1.6, L / 300) + .035 * sin(t * 9 + s)), peel(random.randrange(4)), 14, (2, rnd(135, 190)), ends=cut_(), lumps=.075)
+    o = parts[k]; u, v = random.random(), random.random(); d = o.data.uv_layers.active.data; q = np.empty(len(d) * 2, 'f'); d.foreach_get('uv', q); q[0::2] += u; q[1::2] = q[1::2] * thin_ + v; d.foreach_set('uv', q)   # its own piece of the picture
+    for _ in range(int(L / 90)): # where branches were cut off
+        t = random.uniform(.06, .94); w = (b - a).normalized(); x = random.uniform(0, 6.3); u_ = w.orthogonal().normalized(); d_ = u_ * cos(x) + w.cross(u_) * sin(x); turned(a.lerp(b, t) + side * bow * sin(pi * t) + d_ * (r - .9), [(rnd(1.6, 2.6), 0), (1.7, 1.5)], cut_(), d_, 8)
+daub = lambda: once('daub', lambda: ph('brown_mud_03', (1.35, 1.34, 1.30), .55))
+def chink(p, q, up=0.): # clay pressed into a joint, cracked, here and there fallen out so that the moss shows
+    p, q = Vector(p), Vector(q); L = (q - p).length; at = 0.; w = (q - p).normalized()
+    while at < L - 4:
+        l = min(L - at, rnd(26, 95)); n = max(2, int(l / 9)); pipe([p + w * (at + l * i / n) + Vector((0, 0, rnd(-.7, .7))) for i in range(n + 1)], lambda t: 3.3 * min(1, .45 + 5 * t, .45 + 5 * (1 - t)), daub(), 7, (.2, 80), lumps=.32); at += l + (rnd(5, 16) if random.random() < .22 else rnd(0, .6))
 def wall(along, at, lo, hi, holes, up=0.): # logs one on the other; along: 0 in X, 1 in Y
-    k = 0
+    k = 0; put_ = lambda u, z, d=0.: (u, at + d, z) if not along else (at + d, u, z)
     while True:
         z = -8 + up + k * LAY
         if z > EAVES - 4: break
-        bits, a = [], lo - 24 - rnd(0, 7)
-        for p, q, f, t in holes:
-            if f - R * .6 < z < t + R * .6: bits.append((a, p)); a = q
-        bits.append((a, hi + 24 + rnd(0, 7)))
-        for p, q in bits: log((p, at, z) if not along else (at, p, z), (q, at, z) if not along else (at, q, z), R * rnd(.97, 1.03))
+        for zz, bits, a, ends in ((z, [], lo - 24 - rnd(0, 7), 24 + rnd(0, 7)), (z + LAY / 2, [], lo + R, -R)):
+            for p, q, f, t in holes:
+                if f - (R * .6 if ends > 0 else 3) < zz < t + (R * .6 if ends > 0 else 3): bits.append((a, p)); a = q
+            bits.append((a, hi + ends))
+            if ends > 0: [log(put_(p, z), put_(q, z), R * rnd(.93, 1.09)) for p, q in bits]
+            elif z + LAY < EAVES - 4: [chink(put_(p, zz, s * 7.4), put_(q, zz, s * 7.4)) for p, q in bits for s in (-1, 1)]
         k += 1
     # moss pressed between them, so that no light comes through
-    t = 4.; round_wall(along, (at - t, at + t), lo, hi, [(p, q, f, t_) for p, q, f, t_ in holes], (-20, EAVES + 7), once('mosswall', lambda: acg('Moss002', (.50, .47, .34), .4)))
+    t = 4.; round_wall(along, (at - t, at + t), lo, hi, [(p, q, f, t_) for p, q, f, t_ in holes], (-20, EAVES + 7), once('mosswall', lambda: acg('Moss002', (.36, .33, .23), .5)))
 def roof_z(x): return EAVES + 16 + RISE * (1 - abs(x) / X)      # the lower side of the roof boards
 def casing(along, at, hole, sill=True): # planks round an opening
     p, q, f, t = hole; d = 15.; put_ = lambda u, z: (at, u, z) if along else (u, at, z); face = (1, 0, 0) if along else (0, 1, 0)
@@ -58,10 +69,17 @@ def own(name, at, turn=0., size=1.): # a model we have made before, as part of t
 def f():
     # stones under the corners and between them, down into the slope
     r = random.Random(5)
-    for a, b in (((-X, Y0), (X, Y0)), ((X, Y0), (X, Y1)), ((X, Y1), (-X, Y1)), ((-X, Y1), (-X, Y0))):
+    for a, b in (((X, Y0), (-X, Y0)), ((X, Y1), (X, Y0)), ((-X, Y1), (X, Y1)), ((-X, Y0), (-X, Y1))):
         a, b = Vector((*a, 0)), Vector((*b, 0)); n = round((b - a).length / 40)
-        for i in range(n):
-            for z, s in ((-34, 1.), (-62, 1.12), (-94, 1.2)): p = a.lerp(b, (i + .5 + r.uniform(-.12, .12) + (.5 if z == -62 else 0)) / n); lump(lambda q, p=p, z=z, s=s: Vector((p.x, p.y, z)) + Vector((q.x * 25, q.y * 25, q.z * 18)) * s * (1 + .22 * noise.noise(q * 1.4 + p * .1 + Vector((0, 0, z)))), once('pebble', lambda: ph('concrete_floor_02', (.80, .78, .74), .4)), (14, 9), tile=1.2)
+        L = (b - a).length; w = (b - a).normalized(); out = Vector((w.y, -w.x, 0)); z = -19.
+        for h in (21, 17, 25, 19, 22): # field stones laid dry: courses of different height, in each long and short ones, small ones driven into the joints
+            u = -14 + r.uniform(-9, 0)
+            while u < L + 12:
+                l = r.choice((22, 30, 38, 47, 58)) * r.uniform(.85, 1.15); fieldstone(a + w * (u + l / 2) + out * r.uniform(-2, 5) + Vector((0, 0, z - h / 2 + r.uniform(-1.5, 1.5))), w, out, l * .55, 17, h * .58 * r.uniform(.92, 1.12), r)
+                if r.random() < .55: fieldstone(a + w * (u + l) + out * (12 + r.uniform(-3, 2)) + Vector((0, 0, z - r.uniform(1, h))), w, out, r.uniform(4, 8), 6, r.uniform(3, 6), r)
+                u += l
+            z -= h
+        m = (a + b) / 2; box((m.x, m.y, -66), (abs(b.x - a.x) + 18, abs(b.y - a.y) + 18, 92), once('dark', None) if 'dark' in mats else black_())
     wall(1, X, Y0, Y1, [PANES, DOORWAY]); wall(1, -X, Y0, Y1, [BACK]); wall(0, Y0, -X, X, [SIDE], LAY / 2); wall(0, Y1, -X, X, [], LAY / 2)
     window(1, X, PANES); window(1, -X, BACK); window(0, Y0, SIDE); casing(1, X, (DOORWAY[0], DOORWAY[1], -1, DOORWAY[3]))
     for y, d in widths(Y0 + 8, Y1 - 8, 22): board((-X + 8, y, -2.6), (X - 8, y, -2.6), d - .5, 5, (0, 0, 1), 'Floor', .5, .15)
@@ -84,6 +102,10 @@ def f():
                 if b - a < 3 or t - e < 6 or e > L - 3 or random.random() < .025: continue
                 board(at(e, (a + b) / 2, 13.4 + rnd(0, .5)), at(t, (a + b) / 2, 11.0), b - a, 1.7, up_, 'Shake', .3, .5)
         for i, (u, y, l, w) in enumerate(((60, -380, 90, 150), (120, -40, 110, 130), (34, 90, 60, 170), (180, -260, 84, 120), (40, -190, 70, 120), (205, 110, 60, 96)) if s < 0 else ((36, -420, 62, 110), (150, 120, 90, 90), (24, -120, 50, 190), (200, -330, 60, 90))): cushion(at(u, y, 14.2), way, Vector((0, 1, 0)) if way.cross(Vector((0, 1, 0))).dot(up_) > 0 else Vector((0, -1, 0)), l, w, i * 3.1 + s, 6.)
+        g = random.Random(11 + s) # and single clumps where water stands: at the butts of the shakes, more towards the eaves and in the shade
+        for _ in range(1500 if s < 0 else 800):
+            u, y = L * g.random() ** 1.5, g.uniform(ya + 4, yb - 4); q = round((u + 5) / d) * d - 5 + g.gauss(0, 2.4)
+            if 1 < q < L - 8 and noise.noise(Vector((q / 70, y / 95, s * 3))) + .5 * noise.noise(Vector((q / 22, y / 26, 5))) > g.uniform(-.35, .6): clump(at(q, y, 13.6), way, Vector((0, -s, 0)), g.uniform(1.6, 4.6), g.uniform(.7, 1.9), g)
         board((s * 8, ya, EAVES + 16 + RISE + 15), (s * 8, yb, EAVES + 16 + RISE + 15), 19, 2.6, up_, 'Beam', .5, .1)
         for y in (ya + 2, yb - 2): board(at(-6, y, 3), at(L, y, 3), 3, 17, up_, 'Grey', .4, .1)
     # the gables: upright boards
@@ -93,6 +115,13 @@ def f():
             if max(h0, h1) < EAVES + 14: continue
             o = board((x, y + g * rnd(1, 2), EAVES + 6), (x, y + g * 1.5, max(h0, h1) + 2), d - .4, 3.2, (0, 1, 0), 'Grey', .4, .2); [setattr(v.co, 'z', min(v.co.z, (roof_z(v.co.x * 100) + 3) * .01)) for v in o.data.vertices]
     porch(); inside()
+def fieldstone(at, w, out, a, b, c, r): # split stone: flat faces, blunt edges
+    S = Vector((r.uniform(0, 99), r.uniform(0, 99), 0)); cuts = [(Vector([r.gauss(0, 1) for _ in range(3)]).normalized(), r.uniform(.70, .95)) for _ in range(9)]; ti = r.uniform(-.12, .12); w2 = w * cos(ti) + Vector((0, 0, 1)) * sin(ti); up_ = Vector((0, 0, 1)) * cos(ti) - w * sin(ti)
+    def f_(q):
+        p = Vector([math.copysign(abs(x) ** .55, x) for x in q])
+        for n, d in cuts: k = p.dot(n) - d; p = p - n * k * .92 if k > 0 else p
+        p *= 1 + .07 * noise.noise(q * 2.6 + S) + .03 * noise.noise(q * 7 + S); return at + w2 * p.x * a * 1.08 + out * p.y * b + up_ * p.z * c
+    k = r.randrange(3); sharp(lump(f_, once(f'stone{k}', lambda: ph('rock_pitted_mossy', ((.84, .85, .86), (.70, .71, .73), (.92, .89, .85))[k], (.80, .85, .68)[k])), (18, 12), tile=1.7), .6)
 def porch():
     e = -14.; [board((X + 16 + 17 * (i + .5), -92 + rnd(-3, 3), e), (X + 16 + 17 * (i + .5), 92 + rnd(-3, 3), e), 16, 4.6, (0, 0, 1), 'Grey', .6, .5) for i in range(7)]; [log((X + x, y, -110), (X + x, y, e - 2), 8) for x in (28, 126) for y in (-80, 80)]; [board((X + 14, y, e - 7), (X + 138, y, e - 7), 9, 9, (0, 0, 1), 'Beam', .7, 0) for y in (-80, 0, 80)]
     for i in range(3): board((X + 152 + i * 26, -46, e - 22 * (i + 1) + 1), (X + 152 + i * 26, 46, e - 22 * (i + 1) + 1), 27, 5, (0, 0, 1), 'Grey', .7, .4)

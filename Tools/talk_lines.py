@@ -52,6 +52,10 @@ if len(sys.argv) > 3:
     for n, name in enumerate(('last_call', 'lighthouse')):
         if f'call.{name}' not in scenes: scenes[f'call.{name}'] = [old(f'C{n + 1}', 'Nigar', notes[name])]
     (ROOT / 'Tools/notes.json').write_text(json.dumps(list(notes.values()), ensure_ascii=False, indent=1) + '\n', encoding='utf-8')
+    tapes = load(ROOT / 'Tools/tales.json')
+    for e in places:
+        if e['kind'] == 'tale' and e.get('title') and due(e): tapes[int(e['id'])]['name'] = [e['title'][k] for k in ('en', 'az', 'tr')]
+    (ROOT / 'Tools/tales.json').write_text(json.dumps(tapes, ensure_ascii=False, indent=1) + '\n', encoding='utf-8')
     FILE.write_text(json.dumps(scenes, ensure_ascii=False, indent=1) + '\n', encoding='utf-8')
 scenes = load(FILE)
 q = lambda s: 'TEXT("%s")' % s.replace('Cenesis', 'GENESIS').replace('Genesis is', 'GENESIS is').replace('\\', '\\\\').replace('"', '\\"')

@@ -19,6 +19,8 @@
 #include "Sound/SoundBase.h"
 #include "TimerManager.h"
 
+static constexpr int32 GSides = 64; // rays round the trunk
+
 TArray<TObjectPtr<USoundBase>> WWLoadSounds(const TCHAR* Prefix, int32 Count);
 
 AWWResourceNode::AWWResourceNode()
@@ -580,7 +582,6 @@ void AWWResourceNode::Release()
 	UE_LOG(LogTemp, Display, TEXT("GENESIS tree parts: %s at %.0f cm of %.0f, radius %.1f, %s, %.0f kg"), *GetName(), Heart.Z - Root.GetLocation().Z, Tall, R, bCut ? TEXT("own stump") : TEXT("stump model"), Body->GetMass());
 }
 
-static constexpr int32 GSides = 64; // rays round the trunk
 static constexpr int32 GCuts = 8;   // as many as M_Default_Notch can take
 // cm: half the height of a cut's mouth for its depth. A deep one in a thick trunk is flatter than a hand's cut in a thin one.
 static float OpenTall(float Deep) { return 1.5f + (Deep < 30.f ? .4f * Deep : 12.f + .2f * (Deep - 30.f)); }

@@ -68,6 +68,17 @@ def near(line, reach):   # for every metre within reach of a line: how far from 
     return (slice(y0, y1), slice(x0, x1)), best, row
 
 
+# The plan drew its valleys with one stencil, even as canals: what lies beside a river is taken from a few metres to one side or the other, now more, now less.
+dice = np.random.default_rng(77)
+def swell(much, by): a = nd.zoom(nd.gaussian_filter(dice.normal(size=(SIZE // 4 + 2,) * 2).astype(np.float32), much / 4), 4, order=1)[:SIZE, :SIZE]; return a / a.std() * by
+still = np.zeros((SIZE, SIZE), np.float32)
+for r in plan['rivers']:   # not the river's own bed
+    where, dist, _ = near(even(np.array(r['points'], float)[:, [0, 1, 3]], 100), 4000); still[where] = np.maximum(still[where], 1 - ease((dist - 500) / 1500))
+for f in [*plan['flats'], *(dict(pos=p['pos'], radius=1500) for p in plan['places']), *(dict(pos=l['pos'], radius=l['radius'] * 1.2) for l in plan['lakes'])]: still = np.maximum(still, 1 - ease((np.hypot(X - f['pos'][0], Y - f['pos'][1]) - f['radius']) / 3000))
+still = np.maximum(still, 1 - ease((np.maximum(np.abs(X - CX), np.abs(Y - CY)) - HALF - 2000) / 6000)); r, c = np.mgrid[:SIZE, :SIZE].astype(np.float32)
+dx, dy = ((1 - still) * (swell(22, 7.5) + swell(7, 1.2)) for _ in 'xy'); bent = nd.map_coordinates(h, [r + dy, c + dx], order=1, mode='nearest'); coast = ease((h - SEA - 100) / 500)   # and the shore stays where it is
+h = h * (1 - coast) + bent * coast; say('the land bent by %.1f m on the average, %.0f at most' % (np.hypot(dx, dy).mean(), np.hypot(dx, dy).max())); del r, c, dx, dy, bent, still, coast
+
 # ---------------------------------------------------------------- the real vale
 stream = None
 if (ROOT / 'vale.xz').exists():
@@ -88,10 +99,19 @@ else:
 # ---------------------------------------------------------------- lakes, then the rivers, dug where the ground lets them run
 stones = np.zeros((SIZE, SIZE), np.float32); water = np.full((SIZE, SIZE), -1e6, np.float32)
 lakes, pond = [], np.zeros((SIZE, SIZE), np.uint8)
+for k, l in enumerate(plan['lakes']):   # the plan's lakes are round, and stand in pits with walls: their shores are bent into bays and spits, and the land comes down to them
+    x, y, z = l['pos']; R = l['radius']; i, j, n = int(x / 100) + SIZE // 2, int(y / 100) + SIZE // 2, int(R / 100 * 2.6); w = (slice(max(0, j - n), j + n), slice(max(0, i - n), i + n)); g = h[w]
+    lab, _ = nd.label((g < z) & (np.hypot(X[w] - x, Y[w] - y) < R * 1.12)); m = lab == lab[j - w[0].start, i - w[1].start]
+    dice = np.random.default_rng(40 + k); wave = lambda much: (lambda a: a / a.std())(nd.gaussian_filter(dice.normal(size=g.shape), much))
+    s = (nd.distance_transform_edt(~m) - nd.distance_transform_edt(m)) * 100 + np.clip(R * .085, 500, 1500) * wave(R / 100 * .16) + 260 * wave(6)   # so far outside its shore, cm
+    calm = ease((np.hypot(X[w] - x, Y[w] - y) - R * 1.9) / (R * .6))   # and further off everything stays
+    for f in plan['flats']: calm = np.maximum(calm, 1 - ease((np.hypot(X[w] - f['pos'][0], Y[w] - f['pos'][1]) - f['radius'] - 300) / 2500))
+    bank = z + 14 + np.maximum(s, 0) * (.10 + .42 * ease(s / 5000)) + 40 * wave(4) * ease(s / 900)
+    new = np.where(s > 0, np.where(m, z + 10 + np.minimum(s, 900) * .07, np.maximum(np.minimum(g, bank), z + 16 + 10 * wave(5) - np.maximum(s - 1100, 0) * .22)), np.minimum(g, z - 12 + np.maximum(s, -4000) * .11)); h[w] = nd.gaussian_filter(new, 1.) * (1 - calm) + g * calm
 for l in plan['lakes']:
     x, y, z = l['pos']; lab, _ = nd.label((h < z) & (np.hypot(X - x, Y - y) < l['radius'] * 1.3)); i, j = int(x / 100) + SIZE // 2, int(y / 100) + SIZE // 2; m = lab == lab[j, i]
     size = m.sum() / 1e4; assert lab[j, i] and size < 40, (l['name'], size)
-    d = np.hypot(X - x, Y - y); m &= d < l['radius'] * 1.12; dam = z + 30 - np.maximum(d - l['radius'] * 1.12, 0) * .3   # the land that lets it out is raised; its brook is cut through that below
+    d = np.hypot(X - x, Y - y); m &= d < l['radius'] * 1.28; dam = z + 30 - np.maximum(d - l['radius'] * 1.28, 0) * .3   # the land that lets it out is raised; its brook is cut through that below
     h = np.where((d < l['radius'] * 1.6) & ~m & (h < dam) & (d > l['radius'] * .8), dam, h).astype(np.float32)
     m = nd.binary_dilation(m, iterations=3); c = m[:4032, :4032].reshape(1008, 4, 1008, 4).any((1, 3)); cells = [[int(a), int(b)] for a, b in zip(*np.nonzero(c)[::-1])]   # squares of 4 m, from the corner
     ys, xs = np.nonzero(m)

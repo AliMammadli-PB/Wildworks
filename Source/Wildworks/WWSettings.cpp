@@ -114,7 +114,13 @@ static void RealityPreset(UWWUserSettings* S)
 // Fits the settings to this computer by measuring the game itself.
 static void AutoPreset(UWWUserSettings* S)
 {
-	if (StrongCard()) { RealityPreset(S); return; }
+	if (StrongCard())
+	{
+		RealityPreset(S);
+		// All the pixels of a 4K screen are more than the thick wood can pay for: DLSS draws them from fewer. The menu still offers them all.
+		if (S->DLSS == 1 && (S->GetScreenResolution().Y > 0 ? S->GetScreenResolution().Y : S->GetDesktopResolution().Y) > 1440) S->DLSS = 2;
+		return;
+	}
 	S->Fine = 100;
 	// ponytail: not the engine's RunHardwareBenchmark; on this Vulkan laptop it scored an RTX 3050 at 13000 (about 50x
 	// too high) and chose Epic. Start at High and let Adapt() step down from the frame rate the real scene gives.

@@ -442,7 +442,7 @@ def run(plain=('Outcrop', 'Roots')):
         if o.type == 'MESH': o.hide_render = True
     for o in finished:
         if o.name[3:].startswith(plain): continue
-        o.hide_render = False; b = [Vector(c) for c in o.bound_box]; lo, hi = (Vector([f(p[i] for p in b) for i in range(3)]) for f in (min, max)); way = Vector((-.75 if o.name == 'GX_RoofSlope' else .75, -1, .62)).normalized()   # the slope faces the other way
+        o.hide_render = False; b = [Vector(c) for c in o.bound_box]; lo, hi = (Vector([f(p[i] for p in b) for i in range(3)]) for f in (min, max)); way = Vector((-.75 if o.name in ('GX_RoofSlope', 'GX_Stairs') else .75, -1, .62)).normalized()   # these rise away from the usual side
         cam.data.clip_start = .01; cam.location = (lo + hi) / 2 + way * 3.7 * (hi - lo).length / 2; cam.rotation_euler = way.to_track_quat('Z', 'Y').to_euler()
         sc.render.filepath = str(OUT / f'Icon_{o.name[3:]}.png'); bpy.ops.render.render(write_still=True); o.hide_render = True
 if __name__ == '__main__': run()

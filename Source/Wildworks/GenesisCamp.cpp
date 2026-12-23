@@ -427,7 +427,7 @@ void UGenesisSession::FindBeds()
 	{
 		const float Heading=R.FRandRange(0.f,360.f);
 		P=Land(P);
-		if(P.Z>-1000000&&Mesh)Stands.Add({Look,Item,FTransform(FRotator(0,Heading,0),P-FVector(0,0,Sink*Size),FVector(Size)),Mesh});
+		if(P.Z>-1000000&&Mesh)Stands.Add({Look,Item,FTransform(FRotator(0,Heading,0),P-FVector(0,0,Sink*Size+(Item=="Wood"?0:Dip(P,85*Size))),FVector(Size)),Mesh});
 	};
 	for(const auto& B:S->Beds)
 	{

@@ -12,6 +12,7 @@ Bu faylı yeni Claude sessiyasına ver: "docs/HANDOFF.md oxu və davam et".
 - Ada: `Tools/island_make.py` göllərə buxta və yumşaq sahil verir, dərələr artıq kanal kimi düz deyil. Bundan sonra `island_ground.py`, `island_water.py`, `island_build.py` yenidən işləməlidir.
 - Yer örtüyü: `GX_MeadowPatch/HeathPatch/SedgePatch/WoodPatch` (`Tools/found_import.py`, material `M_GroundCover`), əkilmə `WWIsland.cpp`-də `Covers`. Zəif kompüterdə yarısı, ən aşağı keyfiyyətdə heç biri əkilmir.
 - Yeni ağac və qar: `GX_Spruce*`, `GX_SnowSpruce*`, `GX_SnowDrift*`, yerdəki budaqlar `GX_WoodWild1..4`. İdxaldan sonra `tree_sockets.py` və `notch_fx.py` yenidən işləməlidir (balta gövdəni oradan tanıyır).
+- Bütöv qayalar `GX_SeaRock*`, `GX_MountainRock*`, `GX_SeaStack` (`Whole`, `WWIsland.cpp`): skan qayanın açıq arxası görünən yerdə bunlar durur. Çay sahilləri `GX_StreamBank*`, `GX_GravelSpit`, `GX_WetStones*` `island_build.py`-də.
 
 ## Layihə
 - Birinci şəxsdən, döyüşsüz, co-op fabrik oyunu. Unreal Engine 5.9, C++.

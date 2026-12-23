@@ -109,7 +109,7 @@ void UGenesisSession::BridgeTick(float Dt)
 		if (bThere||Clock>7)
 		{
 			Shut+=!bThere;
-			UE_LOG(LogTemp,Display,TEXT("GENESIS CLIMB %d: %s in %.1f s%s, feet at %s"),To,bThere?TEXT("reached"):TEXT("NOT REACHED"),Clock,bDucked?TEXT(", bent down"):TEXT(""),*ShipAt.InverseTransformPosition(Feet).ToCompactString());
+			UE_LOG(LogTemp,Display,TEXT("GENESIS CLIMB %d (%.0f FPS): %s in %.1f s%s, feet at %s"),To,1/FMath::Max(Dt,.0001f),bThere?TEXT("reached"):TEXT("NOT REACHED"),Clock,bDucked?TEXT(", bent down"):TEXT(""),*ShipAt.InverseTransformPosition(Feet).ToCompactString());
 			if (!bThere)
 			{
 				const auto* Mo=C->GetCharacterMovement();

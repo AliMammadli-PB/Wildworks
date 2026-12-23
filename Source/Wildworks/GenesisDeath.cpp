@@ -174,7 +174,7 @@ bool UGenesisSession::DrawDead(AWWHUD& H,float W,float K)
 	const FString How=DiedOf=="Fall"?GX("Hündürdən düşdün","You fell from too high","Yüksekten düştün")
 		:DiedOf=="Wolf"?GX("Canavarlar səni yıxdı","The wolves brought you down","Kurtlar seni yere serdi")
 		:DiedOf=="Boar"?GX("Qaban səni yıxdı","The boar brought you down","Yaban domuzu seni yere serdi")
-		:DiedOf=="Stag"?GX("Maral səni buynuzladı","The stag gored you","Geyik seni boynuzladı")
+		:DiedOf=="Stag"?GX("Maral səni buynuzu ilə vurdu","The stag gored you","Geyik boynuzuyla seni yere serdi")
 		:DiedOf=="Tree"?GX("Ağac üstünə düşdü","The tree fell on you","Ağaç üstüne düştü")
 		:DiedOf=="Hunger"?GX("Acından öldün","You starved","Açlıktan öldün"):FString();
 	Middle(How,436,Text,1.25f);

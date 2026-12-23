@@ -681,7 +681,7 @@ void UGenesisSession::CampTest()
 	FeedCore();Expect(bAsk&&!S->Milestones.Contains("Genesis"),TEXT("the core asks who leads"));
 	Choose(1);Expect(S->Milestones.Contains("Genesis")&&Beam&&Finale>0&&!bAsk,TEXT("GENESIS started"));
 	Expect(S->Path==2&&S->Thrift()<1&&S->Boost()<1.01f&&TaleOf(RadioTales-1)==TaleList().Num()-1,TEXT("and the answer counts"));
-	Expect(Shelves[3].ContainsByPredicate([&](int32 I){return S->Catalog->Entries[I].Item=="Fusion";}),TEXT("new machines after the end"));
+	Expect(Shelves[3].ContainsByPredicate([&](int32 I){return S->Catalog->Entries[I].Item=="Fusion";})!=S->Kept("Fusion"),TEXT("the reactor after the end, or kept for the three nights"));
 	EraTest();
 	UE_LOG(LogTemp,Display,TEXT("GENESIS CAMP TEST %s (%d failed)"),Fail?TEXT("FAIL"):TEXT("PASS"),Fail);
 #endif

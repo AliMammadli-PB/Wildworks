@@ -703,6 +703,7 @@ public:
 	// GenesisThings.cpp: the cup, the boot, the badge
 	void LayThings();
 	void MoveBadge();
+	void HangBadge();
 	void LayCup();
 	int32 ThingKey() const;
 	FString ThingSays(int32 What) const;

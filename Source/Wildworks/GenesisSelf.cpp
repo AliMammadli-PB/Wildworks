@@ -102,7 +102,7 @@ bool UGenesisSession::Self(FName On)
 	}
 	if (Rank==3&&(Much<2||!SelfWait.IsEmpty())) return false; // what he has to teach goes before chatter
 	const bool bBusy=Now<SelfEnd;
-	if (Rank>0&&(Hushed()||(bBusy&&(Rank>=SelfNow||SelfNow==0)))) return false;
+	if (Rank>0&&((!bSelfTest&&Hushed())||(bBusy&&(Rank>=SelfNow||SelfNow==0)))) return false;
 	if (Rank==0&&(Title>0||bFilm)) return false;
 	static const float Pause[]={5,25,90}; // seconds between two of a kind
 	static const TSet<FName> Seldom={"overload","no.fuel","boat.shallow","truck.steep","heavy"};
@@ -294,6 +294,7 @@ void UGenesisSession::SelfTest()
 	const auto& List=SelfLines();
 	auto* Set=UWWUserSettings::Get();
 	const int32 Much=Set->SelfTalk;const bool Rude=Set->bRude;const TArray<FName> Seen0=S->Seen;
+	UE_LOG(LogTemp,Display,TEXT("GENESIS SELF hushed at the test %d: title %d film %d intro %d sleep %d finale %d voice %d note %d menu %d"),Hushed(),Title>0,bFilm,Intro>0,Sleep>0,Finale>0,Voice>0,bNote,int32(C->bMenu));
 	bSelfTest=true;Set->SelfTalk=3;Set->bRude=true;
 	auto Calm=[&]{SelfEnd=SelfBlow=-1000;SelfAt.Reset();SelfErr.Reset();SelfFault.Reset();SelfSky=-1;SelfSore=NAME_None;SelfNow=9;SelfWait.Reset();};
 	TMap<FName,int32> Many;

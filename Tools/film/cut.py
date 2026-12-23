@@ -1,13 +1,13 @@
 """Cuts the opening film: the pictures of film.py to one file without words, and its sound in each language.
-  python3 Tools/film/cut.py --voice <folder of voice.py> --out <folder> [--frames <folder with sNN/FFFF.png>] [--short] [--mbit 14]
-Needs numpy, scipy, soundfile and ffmpeg. Writes FilmEN.wav, FilmAZ.wav, FilmTR.wav (Tools/film_import.py brings them in) and, with --frames, Opening.mp4
+  python3 Tools/film/cut.py [--voice <folder of voice.py>] --out <folder> [--frames <folder with sNN/FFFF.png>] [--short] [--mbit 14]
+Without --voice nobody speaks and the words are only read (GenesisFilm.cpp). Needs numpy, scipy, soundfile and ffmpeg. Writes FilmEN.wav, FilmAZ.wav, FilmTR.wav (Tools/film_import.py brings them in) and, with --frames, Opening.mp4
 (to Content/Movies) and draft_EN.mp4, picture and sound together, to look at. A picture that is not there yet is filled with the last one before it.
 The sound is put together from the recordings in Art/film/sound (Tools/film_audio.py), some the game already has, and a few sums."""
 import argparse, json, subprocess
 from pathlib import Path
 import numpy as np, soundfile as sf
 from scipy.signal import butter, sosfilt, fftconvolve, resample_poly
-P = argparse.ArgumentParser(); P.add_argument('--voice', type=Path, required=True); P.add_argument('--out', type=Path, required=True); P.add_argument('--frames', type=Path); P.add_argument('--short', action='store_true'); P.add_argument('--mbit', type=float, default=14); P.add_argument('--size', default='1920x1080'); A = P.parse_args()
+P = argparse.ArgumentParser(); P.add_argument('--voice', type=Path); P.add_argument('--out', type=Path, required=True); P.add_argument('--frames', type=Path); P.add_argument('--short', action='store_true'); P.add_argument('--mbit', type=float, default=14); P.add_argument('--size', default='1920x1080'); A = P.parse_args()
 ROOT = Path(__file__).resolve().parents[2]; R, FPS = 48000, 24
 FULL = {1: 4, 2: 4, 3: 5, 4: 6, 5: 4, 6: 2.5, 7: 2, 8: 3.5, 9: 3.5, 10: 5.5, 11: 4, 12: 4.5, 13: 4, 14: 7, 15: 4, 16: 2, 17: 4, 18: 6}
 SHORT = {1: 3, 3: 4, 4: 6, 5: 4, 7: 2, 8: 3, 10: 5, 11: 1.5, 13: 3, 14: 6, 15: 3, 18: 5}
@@ -121,7 +121,7 @@ for f, v in ((55., 1.), (82.4, .55), (110., .5), (164.8, .22), (220., .16), (329
 put(room(norm(note) * (np.clip(x / 3.5, 0, 1) ** 1.5 * np.clip((x[-1] - x) / 1.4, 0, 1) * (.85 + .15 * np.sin(x * .9)))[:, None], 1.6, .35, 1500), s, .20)
 
 # ---- the words over it, the rest a little lower while somebody speaks
-lines = json.loads((A.voice / 'lines.json').read_text()); A.out.mkdir(parents=True, exist_ok=True); LEVEL = {1: .50, 6: .68, 7: .74, 8: .50}
+lines = json.loads((A.voice / 'lines.json').read_text()) if A.voice else {'EN': [], 'AZ': [], 'TR': []}; A.out.mkdir(parents=True, exist_ok=True); LEVEL = {1: .50, 6: .68, 7: .74, 8: .50}
 for lang, rows in lines.items():
     say, duck = np.zeros((N, 2)), np.ones(N)
     for n, full, short, long in rows:

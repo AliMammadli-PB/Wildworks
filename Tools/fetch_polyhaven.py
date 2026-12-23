@@ -24,12 +24,16 @@ MODELS = {
     # things in the hand and in the camp (Art/blender/found.py)
     "cross_pein_hammer": "1k", "wooden_table_02": "1k", "cement_bag": "1k", "wooden_bucket_01": "1k", "barrel_03": "1k",
     "metal_jerrycan_green": "1k", "compost_bag_02": "1k", "classic_laptop": "1k", "namaqualand_boulder_03": "2k",
+    # the island (Art/blender/island.py)
+    "lifebuoy": "1k", "life_jacket": "1k", "plastic_container": "1k",
 }
 TEXTURES = {"aerial_sand": "2k", "gravelly_sand": "2k", "forrest_ground_01": "2k", "forest_ground_04": "2k", "forest_leaves_04": "2k", "rock_face_03": "2k", "snow_02": "2k",
     # what the factory is built of (Art/blender/factory.py)
     "concrete_floor_02": "2k", "green_metal_rust": "2k", "weathered_brown_planks": "2k", "brown_planks_03": "2k", "castle_wall_slates": "2k", "roof_09": "2k",
     # Art/blender/found.py
     "clay_plaster": "1k", "bark_brown_02": "1k",
+    # Art/blender/island.py
+    "rusty_metal_04": "2k", "rusty_metal_05": "2k", "weathered_planks": "1k",
     # the bed of the stream (Tools/vale_stream.py)
     "ganges_river_pebbles": "2k"}
 

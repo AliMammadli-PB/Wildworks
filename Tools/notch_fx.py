@@ -146,5 +146,6 @@ assert lib.connect_material_property(zero, '', u.MaterialProperty.MP_OPACITY_MAS
 chip = u.load_asset(f'{FX}/M_Chip')
 for x in (gone, chip):
     x.set_editor_property('used_with_nanite', True)
+    x.set_editor_property('used_with_voxels', True)   # the needles far off are voxels: a felled fir would have kept a grey ghost of them
     lib.recompile_material(x); eal.save_loaded_asset(x, False)
 u.log_warning(f'WW notch fx: {twins} trunk twins on {[b.get_name() for b in bases.values()]}')

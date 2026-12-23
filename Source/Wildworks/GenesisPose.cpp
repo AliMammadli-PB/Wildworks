@@ -684,13 +684,13 @@ void UGenesisSession::WeatherTick(float Dt)
 		const float Off=FMath::Lerp(500.f,6000.f,FMath::Pow(FMath::FRand(),.8f)); // metres
 		BoltNear=FMath::GetMappedRangeValueClamped(FVector2f(500,6000),FVector2f(1,.16f),Off);
 		const float Side=FMath::FRand()<.6f?C->GetControlRotation().Yaw+FMath::FRandRange(-38.f,38.f):FMath::FRandRange(0.f,360.f); // most of them where they can be seen
-		const FVector Out=FRotator(0,Side,0).Vector();
-		Rolls.Add({Off/343,Out*Off});
+		const FVector Toward=FRotator(0,Side,0).Vector();
+		Rolls.Add({Off/343,Toward*Off});
 		if(Stroke) // the stroke itself: eleven hundred metres from the cloud to the ground, unless it stays up in the cloud
 		{
 			const float Stands=FMath::Min(Off,1800.f)*100,Tall=1100.f*Stands/(Off*100);
 			const FVector Eye=C->Camera->GetComponentLocation();
-			Stroke->SetWorldTransform(FTransform(FRotator(0,Side+90,0),FVector(Eye.X+Out.X*Stands,Eye.Y+Out.Y*Stands,FMath::Min(Eye.Z-.02f*Stands,double(Eye.Z)-400)),FVector(Tall)));
+			Stroke->SetWorldTransform(FTransform(FRotator(0,Side+90,0),FVector(Eye.X+Toward.X*Stands,Eye.Y+Toward.Y*Stands,FMath::Min(Eye.Z-.02f*Stands,double(Eye.Z)-400)),FVector(Tall)));
 			StrokeLook->SetScalarParameterValue("Seed",FMath::FRandRange(0.f,40.f));
 			bStroke=FMath::FRand()<.75f;
 		}

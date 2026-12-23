@@ -1,5 +1,5 @@
 """The ground of the island outside Fir Vale: the material /Game/Genesis/Island/M_IslandGround, its grass, and the three texture arrays it draws from.
-Twenty scanned CC0 surfaces (Tools/island_surfaces.py) lie in the arrays. Two pictures of the whole island (Art/island/out/ground1, ground2) say how much
+Twenty-two scanned CC0 surfaces and one of single grains of sand (Tools/island_surfaces.py) lie in the arrays. Two pictures of the whole island (Art/island/out/ground1, ground2) say how much
 of each kind of land there is at a place; here noise bends their edges and breaks each land up into two or three surfaces, the three strongest on a spot
 are drawn, and where they meet the one that stands higher there shows. Steep ground is rock drawn from the side, so that it does not stretch.
 Tools/plains_ground.py -wwisland takes the same layer in for the land just outside the vale (M_ValeOnIsland).
@@ -15,7 +15,7 @@ DEST = '/Game/Genesis/Island'
 lib, eal, tools = u.MaterialEditingLibrary, u.EditorAssetLibrary, u.AssetToolsHelpers.get_asset_tools()
 TC, ST, P = u.TextureCompressionSettings, u.MaterialSamplerType, u.MaterialProperty
 KIND = u.CustomMaterialOutputType
-SIZES = [300, 210, 240, 260, 320, 200, 230, 130, 1500, 300, 200, 300, 400, 200, 300, 340, 290, 300, 200, 220]   # cm, as in island_surfaces.py
+SIZES = [300, 210, 240, 260, 320, 200, 230, 130, 1500, 300, 200, 300, 400, 200, 300, 340, 290, 300, 200, 220, 150, 210, 40]   # cm, as in island_surfaces.py
 
 
 def new(name, cls, factory, dest=DEST):
@@ -34,7 +34,7 @@ def pictures(again=False):
     out, src = {}, sorted((ROOT / 'Art/island/ready').glob('*_c.png'))
     for part, kind, srgb in (('c', TC.TC_BC7, True), ('n', TC.TC_NORMALMAP, False), ('arh', TC.TC_BC7, False)):
         name = f'TA_Ground_{part}'; a = None if again else u.load_asset(f'{DEST}/{name}')
-        if not a:
+        if not a or len(a.get_editor_property('source_textures')) != len(src):   # surfaces have been added
             assert len(src) == len(SIZES), f'{len(src)} surfaces ready: run Tools/island_surfaces.py'
             slices = [bring(str(f)[:-6] + f'_{part}.png', f'{DEST}/Surfaces', kind, srgb) for f in src]
             a = new(name, u.Texture2DArray, u.Texture2DArrayFactory()); a.set_editor_property('source_textures', slices)
@@ -59,29 +59,32 @@ float bank=smoothstep(.55,.95,wet)*(1-snow);
 float a=n60.b*.55+n12.g*.45, b=n12.b*.6+n3.r*.4;
 #define RAMP(v,from,width) saturate(((v)-(from))/(width))
 '''
-GROUND = 'const float S[20]={' + ','.join(f'{s}.' for s in SIZES) + '};' + LAND.replace('NZ(9000)', 'NG(9000)').replace('NZ(1900)', 'NG(1900)').replace('NZ(520)', 'NG(520)').replace('NG(', 'Nz.SampleGrad(NzSampler,P/').replace('P/9000)', 'P/9000,DX/9000,DY/9000).rgb').replace('P/1900)', 'P/1900,DX/1900,DY/1900).rgb').replace('P/520)', 'P/520,DX/520,DY/520).rgb') + '''
-float low=1-hi, w[20];
+GROUND = 'const float S[23]={' + ','.join(f'{s}.' for s in SIZES) + '};' + LAND.replace('NZ(9000)', 'NG(9000)').replace('NZ(1900)', 'NG(1900)').replace('NZ(520)', 'NG(520)').replace('NG(', 'Nz.SampleGrad(NzSampler,P/').replace('P/9000)', 'P/9000,DX/9000,DY/9000).rgb').replace('P/1900)', 'P/1900,DX/1900,DY/1900).rgb').replace('P/520)', 'P/520,DX/520,DY/520).rgb') + '''
+float low=1-hi, w[22];
 w[0]=oldw*low;            w[1]=oldw*low*1.5*RAMP(a,.5,.12);   w[2]=(oldw*1.7*RAMP(b+.14*saturate(-N.y*2),.58,.1)+fen*1.5*RAMP(b,.62,.08))*low;
 w[3]=meadow*low;          w[4]=meadow*low*1.5*RAMP(a,.62,.1); w[5]=meadow*low*1.5*RAMP(n60.g,.7,.06);
 w[6]=fen*low;             w[7]=(fen+bank*.8*(1-sand))*low*1.6*RAMP(wet+b*.3-.15,.6,.2);
 w[8]=heath*low;           w[9]=heath*low*1.5*RAMP(a,.55,.1)+hi*1.3*RAMP(a,.56,.1);
 w[10]=heath*low*1.6*RAMP(1-N.z,.16,.1)+hi*1.4*RAMP(b,.58,.1); w[11]=hi*(1-dry);
-w[12]=dry*low+hi*dry;     w[13]=dry*low*1.7*RAMP(N.z,.985,.012)*RAMP(a,.48,.12); w[14]=dry*low*1.5*RAMP(b,.6,.1);
+float pan=RAMP(a,.6,.06);   // the desert is sand: rippled by the wind, soft where it has gathered; stony ground and cracked clay only in the pans between
+w[12]=hi*dry+dry*low*1.9*pan*RAMP(b,.47,.1); w[13]=dry*low*2.1*pan*RAMP(N.z,.985,.012)*RAMP(.55-b,0,.1); w[14]=dry*low*.8*RAMP(n60.b,.55,.2);
+w[20]=dry*low*1.25;       w[21]=dry*low*1.9*RAMP(b+saturate(1-N.z)*1.2,.54,.1);
 w[17]=sand*low;           w[18]=sand*low*2.2*RAMP(-Z,1352,34); w[19]=sand*low*1.6*RAMP(b,.63,.06)+stones*1.9;
 float sn=saturate(snow*1.3-.1)*RAMP(N.z+(n3.g-.5)*.2,.62,.14);
-[unroll] for(int j=0;j<20;j++) if(j<15||j>16) w[j]*=1-sn;
+[unroll] for(int j=0;j<22;j++) if(j<15||j>16) w[j]*=1-sn;
 w[15]=sn;                 w[16]=sn*1.5*RAMP(a,.54,.12);
 int3 id=0; float3 t=0;   // the three that count most here
-[unroll] for(int i=0;i<20;i++)
+[unroll] for(int i=0;i<22;i++)
 {
   float v=w[i];
   if(v>t.x) { t=float3(v,t.xy); id=int3(i,id.xy); } else if(v>t.y) { t=float3(t.x,v,t.y); id=int3(id.x,i,id.y); } else if(v>t.z) { t.z=v; id.z=i; }
 }
 float3 arh[3], s=0;
 [unroll] for(int k=0;k<3;k++) { arh[k]=.5; [branch] if(t[k]>.02) { float z=S[id[k]]; arh[k]=A.SampleGrad(ASampler,float3(P/z,id[k]),DX/z,DY/z).rgb; s[k]=t[k]+arh[k].b*.5; } }
-float3 f=max(s-(max(s.x,max(s.y,s.z))-.24),0)*(t>.02); f/=max(dot(f,1),1e-4);
+float blend=.24+.3*saturate(dry*low*(1-pan));   // one sand passes softly into the other
+float3 f=max(s-(max(s.x,max(s.y,s.z))-blend),0)*(t>.02); f/=max(dot(f,1),1e-4);
 float far=saturate((Depth-1800)/6000);   // the same surface five times larger takes over with distance: its repeat never gets to show
-float3 col=0, nor=0, o=0;
+float3 col=0, nor=0, o=0; float sandy=0;
 [unroll] for(int q=0;q<3;q++) [branch] if(f[q]>.004)
 {
   float z=S[id[q]], y=z*5.3; float3 c=0;
@@ -89,6 +92,15 @@ float3 col=0, nor=0, o=0;
   [branch] if(far>0) c+=C.SampleGrad(CSampler,float3(P/y+.37,id[q]),DX/y,DY/y).rgb*far;
   col+=c*f[q]; o+=arh[q]*f[q];
   nor+=UnpackNormalMap(B.SampleGrad(BSampler,float3(P/z,id[q]),DX/z,DY/z)).xyz*f[q];
+  if(id[q]==14||id[q]==17||id[q]>=20) sandy+=f[q];
+}
+sandy*=1-sn;
+float grain=sandy*saturate(1-(Depth-260)/700);
+[branch] if(grain>.01)   // sand is grains: near the eye each one has its own shape, shade and glint
+{
+  float z=S[22]; float2 g2=mul(P/z,float2x2(.82,-.57,.57,.82)), gx=mul(DX/z,float2x2(.82,-.57,.57,.82)), gy=mul(DY/z,float2x2(.82,-.57,.57,.82));
+  float3 g=C.SampleGrad(CSampler,float3(g2,22),gx,gy).rgb/float3(.390,.250,.132), ga2=A.SampleGrad(ASampler,float3(g2,22),gx,gy).rgb, gn=UnpackNormalMap(B.SampleGrad(BSampler,float3(g2,22),gx,gy)).xyz;
+  col*=lerp(1,g,grain*.85); nor.xy+=mul(float2x2(.82,-.57,.57,.82),gn.xy)*grain*.6; o.g=lerp(o.g,ga2.g,grain*.8); o.r*=lerp(1,ga2.r,grain*.5);
 }
 { float3 sc=saturate(col*1.22); col=lerp(col,lerp(dot(sc,.3333)*float3(.96,1,1.05),sc,.35),sn); }   // snow is white, blue in its hollows; the scans carry a brown grain
 float cl=RAMP(1-N.z+(b-.5)*.14,.23,.1)*(1-sand);
@@ -111,12 +123,37 @@ float soak=saturate(max(max(bank,fen*.75*RAMP(wet,.3,.3)),sand*RAMP(-Z,1330,50))
 float pool=fen*RAMP(.55-o.b+wet*.25,.38,.08)*RAMP(n12.g,.44,.1);
 col*=lerp(1,.52,soak); col=lerp(col,float3(.012,.011,.008),pool*.8);
 nor=lerp(nor,float3(0,0,1),max(pool,far*.45));
+float rainy=saturate(Wet)*(1-sn);
+[branch] if(rainy>.02)   // what rain does besides making it dark (that is done for every ground alike, further on): mud, puddles, water running down
+{
+  float level=RAMP(N.z,.962,.03)*(1-saturate(cl*3)), dip=n12.g*.5+n3.b*.34+(1-o.b)*.26;   // where water gathers
+  float mud=sandy*RAMP(rainy,.3,.5)*(1-sand)*RAMP(dip+n60.r*.2,.6-.12*rainy,.1)*RAMP(N.z,.9,.06);
+  [branch] if(mud>.01)   // the sand between the ridges has turned to mud
+  {
+    float z=S[7]*1.3; float3 mc=C.SampleGrad(CSampler,float3(P/z,7),DX/z,DY/z).rgb, ma=A.SampleGrad(ASampler,float3(P/z,7),DX/z,DY/z).rgb;
+    float g=saturate(mud+(ma.b-.5)*2*mud*(1-mud)); col=lerp(col,mc*float3(4.6,3.5,2.7),g); o=lerp(o,float3(ma.r,ma.g*.6,ma.b),g); nor=lerp(nor,UnpackNormalMap(B.SampleGrad(BSampler,float3(P/z,7),DX/z,DY/z)).xyz*float3(1.4,1.4,1),g);
+  }
+  float pud=level*(1-sand*.8)*RAMP(dip-saturate(o.b-.5)*.12,.68-.13*rainy+sandy*.04,.035)*RAMP(rainy,.35,.4)*(1-pool);
+  float2 ring=0;
+  [branch] if(pud>.05&&Rain>.02&&Depth<1600) [unroll] for(int k=0;k<2;k++)   // drops fall into it
+  {
+    float2 cell=P/(k?23.:31.)+k*.37, at2=floor(cell); float3 h=frac(sin(float3(dot(at2,float2(127.1,311.7)),dot(at2,float2(269.5,183.3)),dot(at2,float2(419.2,371.9))))*43758.5453);
+    float age=frac(T*.9+h.z), now=floor(T*.9+h.z); float2 v=frac(cell)-(.3+.4*frac(h.xy+now*float2(.37,.71))); float l=length(v), e=(l-age*.3)/.035;
+    ring+=v/max(l,.01)*exp(-e*e)*sin(e*3)*(1-age)*step(h.x,Rain);
+  }
+  col=lerp(col,col*.42,pud); o.g=lerp(o.g,.09,pud); o.r=lerp(o.r,1,pud); nor=lerp(nor,float3(ring*.45*saturate(1-Depth/1600),1),pud);
+  float run=saturate(cl*2)*rainy; [branch] if(run>.05)   // a film of water runs down the rock
+  {
+    float2 side=float2(dot(P,normalize(float2(-N.y,N.x)+1e-4)),Z); float f1=Nz.SampleLevel(NzSampler,float2(side.x/210,(side.y+T*70)/2600),0).g, f2=Nz.SampleLevel(NzSampler,float2(side.x/90,(side.y+T*110)/900),0).r;
+    float g=RAMP(f1*.6+f2*.4,.47,.12)*run; o.g=lerp(o.g,.16,g); col*=1-.28*g;
+  }
+}
 Nor=normalize(nor); Arh=float3(o.r,lerp(lerp(o.g,o.g*.55,soak),.06,pool),1);
 return col;'''
 GRASS = LAND.replace('NZ(9000)', 'Nz.SampleLevel(NzSampler,P/9000,0).rgb').replace('NZ(1900)', 'Nz.SampleLevel(NzSampler,P/1900,0).rgb').replace('NZ(520)', 'Nz.SampleLevel(NzSampler,P/520,0).rgb') + '''
 float soft=(1-hi)*(1-saturate(snow*1.6))*(1-stones)*(1-RAMP(wet,.86,.1)*(1-fen));
-Two=float4(oldw*.9*RAMP(b,.4,.15)*soft, oldw*.8*soft+fen*.15*soft, (hi*.7+heath*.5*RAMP(b,.5,.15)+dry*.5*RAMP(b,.42,.2)+sand*.35*RAMP(b,.6,.08))*(1-saturate(snow*2))+stones*.9, 0);
-Walk=float4(saturate(oldw*(1-hi)),saturate(max(fen,bank*(1-stones))),saturate(hi),saturate(max(sand,dry*RAMP(b,.6,.1))));
+Two=float4(oldw*.9*RAMP(b,.4,.15)*soft, oldw*.8*soft+fen*.15*soft, (hi*.7+heath*.5*RAMP(b,.5,.15)+dry*.6*RAMP(a,.58,.08)+sand*.35*RAMP(b,.6,.08))*(1-saturate(snow*2))+stones*.9, 0);
+Walk=float4(saturate(oldw*(1-hi)),saturate(max(fen,bank*(1-stones))),saturate(hi),saturate(max(sand,dry*(1-hi)*(1-.7*RAMP(a,.62,.06)))));
 return float4(meadow*(1-.8*RAMP(n60.g,.7,.06))+fen*.35+heath*.3+oldw*.4*RAMP(b,.6,.1), meadow*RAMP(n60.g,.42,.14)*(1-RAMP(n60.g,.66,.05))+fen*.6*RAMP(b,.45,.15), heath*.8*RAMP(a,.38,.2)+sand*.2*RAMP(b,.55,.1)+dry*.05, 0)*soft;'''
 
 
@@ -151,8 +188,8 @@ def layer(m):
     g1, g2, nz = obj('ground1', ST.SAMPLERTYPE_LINEAR_COLOR), obj('ground2', ST.SAMPLERTYPE_LINEAR_COLOR), obj('noise', ST.SAMPLERTYPE_MASKS)
     dx, dy = link(where, node(m, u.MaterialExpressionDDX)), link(where, node(m, u.MaterialExpressionDDY))
     dz = node(m, u.MaterialExpressionAppendVector); link(mask(m, dx, 'b'), dz, 'A'); link(mask(m, dy, 'b'), dz, 'B')
-    c = custom(m, GROUND, KIND.CMOT_FLOAT3, ['P', 'Z', 'N', 'DX', 'DY', 'DZ', 'Depth', 'G1', 'G2', 'Nz', 'C', 'B', 'A'], [('Nor', KIND.CMOT_FLOAT3), ('Arh', KIND.CMOT_FLOAT3)])
-    for src, n in ((xy, 'P'), (z, 'Z'), (node(m, u.MaterialExpressionVertexNormalWS), 'N'), (mask(m, dx, 'rg'), 'DX'), (mask(m, dy, 'rg'), 'DY'), (dz, 'DZ'), (node(m, u.MaterialExpressionPixelDepth), 'Depth'), (g1, 'G1'), (g2, 'G2'), (nz, 'Nz'),
+    c = custom(m, GROUND, KIND.CMOT_FLOAT3, ['P', 'Z', 'N', 'DX', 'DY', 'DZ', 'Depth', 'Wet', 'Rain', 'T', 'G1', 'G2', 'Nz', 'C', 'B', 'A'], [('Nor', KIND.CMOT_FLOAT3), ('Arh', KIND.CMOT_FLOAT3)])
+    for src, n in ((xy, 'P'), (z, 'Z'), (node(m, u.MaterialExpressionVertexNormalWS), 'N'), (mask(m, dx, 'rg'), 'DX'), (mask(m, dy, 'rg'), 'DY'), (dz, 'DZ'), (node(m, u.MaterialExpressionPixelDepth), 'Depth'), (rained(m), 'Wet'), (rained(m, 'Rain'), 'Rain'), (node(m, u.MaterialExpressionTime), 'T'), (g1, 'G1'), (g2, 'G2'), (nz, 'Nz'),
                    (obj('c', ST.SAMPLERTYPE_COLOR), 'C'), (obj('n', ST.SAMPLERTYPE_NORMAL), 'B'), (obj('arh', ST.SAMPLERTYPE_LINEAR_COLOR), 'A')): link(src, c, n)
     g = custom(m, GRASS, KIND.CMOT_FLOAT4, ['P', 'G1', 'G2', 'Nz'], [('Two', KIND.CMOT_FLOAT4), ('Walk', KIND.CMOT_FLOAT4)])
     for src, n in ((xy, 'P'), (g1, 'G1'), (g2, 'G2'), (nz, 'Nz')): link(src, g, n)
@@ -196,9 +233,9 @@ def struct(cls, **props):
 def sounds(): return {n: new(f'PM_{n}', u.PhysicalMaterial, u.PhysicalMaterialFactoryNew(), '/Game/Genesis/Plains') for n in ('Grass', 'Dirt', 'Gravel', 'Mud', 'Leaves', 'Rock', 'Sand', 'Snow')}
 
 
-def rained(m):   # how wet the weather has made it, 0 to 1
+def rained(m, what='Wet'):   # how wet the weather has made it, 0 to 1; Rain: how hard it falls now
     import rain_fx
-    return rain_fx.wetness(m)
+    return rain_fx.wetness(m, what=what)
 
 def make():
     m = new('M_IslandGround', u.Material, u.MaterialFactoryNew()); lib.delete_all_material_expressions(m)

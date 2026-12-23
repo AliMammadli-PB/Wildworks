@@ -128,13 +128,16 @@ private:
 	void ApplySpeed();
 	bool SurfaceSound(const FHitResult& Floor,float Volume,int32 Gait=0);
 	float Wade=0; // how deep the feet stand in water, cm
-	/** Deeper than the chest the ground lets go and the player swims. Some sixty metres from the last footing the strength is gone and the
-	 *  current carries them back to it. Water never kills. */
+	/** Deeper than the chest the ground lets go and the player swims. Some sixty metres from any shore the strength goes: a current draws them
+	 *  to the nearest one, stronger than their arms, and lets go when it is close. Water never kills. */
+	bool Shore(double Level, float From, float To, FVector& At) const; // the nearest place one can stand by the water
 	void Swim(float Dt);
 	bool bSwim=false, bWorn=false;
+	FVector ShoreAt=FVector::ZeroVector; // where the current goes
+	float ShoreIn=0;                     // seconds until it is looked for again
 	float Dive=0;                        // how far the eye is under the water, cm
 	FVector Stood=FVector::ZeroVector;   // the last place the feet stood on ground
-	float Stroke=0, Afloat=0;            // cm since the last stroke was heard, seconds since the strength went
+	float Stroke=0, Afloat=0;            // cm since the last stroke was heard, seconds the current has made no way
 	/** Somewhere to stand at the bank ahead, up to a man's reach over the water: Ashore finds it, and the arms pull the body up onto it. */
 	bool Ashore(FVector Way, double Level, FVector& To) const;
 	void LeaveWater();

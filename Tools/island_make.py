@@ -169,6 +169,22 @@ x, y = next(p['pos'][:2] for p in plan['places'] if p['kind'] == 'Shaft'); a = n
 f, r = (X - x) * np.cos(a) + (Y - y) * np.sin(a), (Y - y) * np.cos(a) - (X - x) * np.sin(a); rough = 60 * np.sin(f / 330 + 1) * np.sin(r / 410)
 h += (430 + rough) * ease((-f - 40 - .22 * np.abs(r)) / 380) * (1 - ease((np.abs(r) - 550) / 1500)) * (1 - ease((-f - 1300) / 2600))
 
+# ---------------------------------------------------------------- the dry land is a desert: the wind has heaped its sand into dunes, a long slope on the side it comes from, a short steep one behind
+def drift(much, seed): a = nd.zoom(nd.gaussian_filter(np.random.default_rng(seed).normal(size=(SIZE // 4 + 2,) * 2).astype(np.float32), much / 4), 4, order=1)[:SIZE, :SIZE]; return a / a.std()
+gy, gx = np.gradient(nd.gaussian_filter(h, 3), 100.); dune = nd.gaussian_filter((biome == BIOMES.index('DryLand')).astype(np.float32), 9)
+dune = ease((dune - .45) / .5) * (1 - ease((np.hypot(gx, gy) - .22) / .2)) * ease((h - SEA - 250) / 400) * ~mine   # not on the tables of rock, nor at the shore
+calm = np.zeros_like(h)   # nor where something stands or is to be built; of the great pan its middle stays, 150 m across
+for q in [*plan['places'], *plan['beds'], *plan['flats']]: r = q.get('radius', dict(Plane=5500, Rig=4500, StoneArch=3500).get(q.get('kind'), 1500)); calm = np.maximum(calm, 1 - ease((np.hypot(X - q['pos'][0], Y - q['pos'][1]) - r * (.42 if q.get('name') == 'Dry pan' else 1.)) / 3200))
+for r in rivers:
+    where, dist, _ = near(np.array([[a['x'], a['y'], 0] for a in r['rows']]), 6000); calm[where] = np.maximum(calm[where], 1 - ease((dist - 2500) / 3500))
+wind = np.radians(24.); along, across = X * np.cos(wind) + Y * np.sin(wind), Y * np.cos(wind) - X * np.sin(wind)
+def ridges(wide, high, lee, seed):   # their crests wander, swell and die out
+    t = along / wide + .55 * drift(wide / 100 * .9, seed) + .1 * drift(wide / 100 * .22, seed + 1); t -= np.floor(t); size = np.clip(.62 + .42 * drift(wide / 100 * .8, seed + 2), .08, 1.35)
+    return high * size * np.where(t < 1 - lee, ease(t / (1 - lee)) ** .85, 1 - ease((t - 1 + lee) / lee))
+heap = dune * ((1 - calm) * (ridges(8800, 780, .24, 90) + ridges(3100, 150, .26, 94)) + (.25 + .75 * (1 - calm)) * ridges(1300, 42, .3, 97)); heap = nd.gaussian_filter(heap, .8); h += heap
+if stream is not None: assert not heap[box][edge].any()
+say('dunes over %.0f ha, %.1f m high at most, steepest %.0f degrees' % ((heap > 30).sum() / 1e4, heap.max() / 100, np.degrees(np.arctan(np.percentile(np.hypot(*np.gradient(h, 100.))[heap > 150], 99.8))))); del gx, gy, calm, along, across
+
 # ---------------------------------------------------------------- pictures and tables
 O = ROOT / 'out'; O.mkdir(parents=True, exist_ok=True)
 np.clip(np.round(32768 + h * 1.28), 0, 65535).astype('<u2').tofile(O / 'height.r16')

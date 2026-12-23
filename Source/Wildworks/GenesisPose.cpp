@@ -599,6 +599,7 @@ void UGenesisSession::WeatherTick(float Dt)
 	const float Was=Damp;
 	Damp=FMath::Clamp(Damp+Dt*(Wet>.3f?Wet/40:-1/180.f),0.f,1.f);
 	if(Skies&&(int32(Was*250)!=int32(Damp*250)||First))UKismetMaterialLibrary::SetScalarParameterValue(C,Skies,"Wet",Damp);
+	if(Skies&&(FMath::Abs(Pours-Wet)>.01f||First)){Pours=Wet;UKismetMaterialLibrary::SetScalarParameterValue(C,Skies,"Rain",Wet);} // how hard it falls now: the rings in the puddles
 	// Every rain has its lightning, and every other one is a thunderstorm. The light is there at once, the sound comes at 343 m a second: count, and you know how far.
 	if(Cloud>.8f&&!Title&&!bFilm&&(Bolt-=Dt)<=0)
 	{

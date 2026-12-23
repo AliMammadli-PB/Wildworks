@@ -588,6 +588,22 @@ bool AWWCharacter::Ashore(FVector Way, double Level, FVector& To) const
 	return false;
 }
 
+bool AWWCharacter::Shore(double Level, float From, float To, FVector& At) const
+{
+	const float Wide = GetCapsuleComponent()->GetScaledCapsuleRadius(), Half = GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
+	const FVector Here = GetActorLocation();
+	const FCollisionQueryParams Ask(NAME_None, false, this);
+	for (float R = From; R < To; R += FMath::Max(100.f, R * .12f)) for (int32 I = 0; I < 24; I++)
+	{
+		const FVector P = Here + FRotator(0, 15.f * I, 0).Vector() * R;
+		FHitResult Top;
+		if (!GetWorld()->LineTraceSingleByChannel(Top, FVector(P.X, P.Y, Level + 260.), FVector(P.X, P.Y, Level - 70.), ECC_Pawn, Ask) || Top.bStartPenetrating || Top.ImpactNormal.Z < .8) continue;
+		At = Top.ImpactPoint + FVector(0, 0, Half + 12);
+		if (!GetWorld()->OverlapBlockingTestByChannel(At, FQuat::Identity, ECC_Pawn, FCollisionShape::MakeCapsule(Wide * .9f, Half * .95f), Ask)) return true;
+	}
+	return false;
+}
+
 void AWWCharacter::LeaveWater()
 {
 	UCharacterMovementComponent* M = GetCharacterMovement();
@@ -663,15 +679,8 @@ void AWWCharacter::Swim(float Dt)
 		}
 		if (Stuck > 6.f) // nothing to hold on to anywhere here: the water carries them to the nearest place one can stand
 		{
-			FVector Best = FVector::ZeroVector;
-			for (float R = 150.f; R < 4100.f && Best.IsZero(); R += R < 1200.f ? 100.f : 250.f) for (int32 I = 0; I < 24 && Best.IsZero(); I++)
-			{
-				const FVector P = GetActorLocation() + FRotator(0, 15.f * I, 0).Vector() * R;
-				FHitResult Top;
-				if (GetWorld()->LineTraceSingleByChannel(Top, FVector(P.X, P.Y, Level + 260.), FVector(P.X, P.Y, Level - 70.), ECC_Pawn, Ask) && !Top.bStartPenetrating && Top.ImpactNormal.Z > .8
-					&& !GetWorld()->OverlapBlockingTestByChannel(Top.ImpactPoint + FVector(0, 0, Half + 12), FQuat::Identity, ECC_Pawn, FCollisionShape::MakeCapsule(GetCapsuleComponent()->GetScaledCapsuleRadius() * .9f, Half * .95f), Ask)) Best = Top.ImpactPoint + FVector(0, 0, Half + 12);
-			}
-			if (Best.IsZero()) Best = Stood + FVector(0, 0, 10);
+			FVector Best;
+			if (!Shore(Level, 150.f, 4100.f, Best)) Best = Stood + FVector(0, 0, 10);
 			UE_LOG(LogTemp, Display, TEXT("WW swim: no way out at %s, set down at %s"), *GetActorLocation().ToCompactString(), *Best.ToCompactString());
 			TeleportTo(Best, GetActorRotation(), false, true);
 			LeaveWater();
@@ -680,16 +689,24 @@ void AWWCharacter::Swim(float Dt)
 	}
 	// The eyes a hand over the water, up and down with the waves.
 	M->Velocity.Z = FMath::Clamp((Level - 138. - Feet.Z) * 4., -160., 260.);
-	if (!bWorn && FVector::Dist2D(Stood, Feet) > 6000.)
+	// How far the nearest shore is, whichever it is: across a lake that is the other bank, not the one the player came from.
+	if ((ShoreIn -= Dt) <= 0.f)
 	{
-		bWorn = true;
-		if (Genesis) Genesis->Danger("Water", false);
+		ShoreIn = 1.f;
+		const bool bNear = Shore(Level, 200.f, bWorn ? 2500.f : 6000.f, ShoreAt);
+		if (bWorn && bNear) bWorn = false; // close enough: the rest is the player's own
+		else if (!bWorn && !bNear && FVector::Dist2D(Stood, Feet) > 3000.) {bWorn = true; Afloat = 0.f;}
+		if (bWorn)
+		{
+			if (!Shore(Level, 2500.f, 40000.f, ShoreAt)) ShoreAt = Stood;
+			if (Genesis) Genesis->Danger("Water", false); // it stays up as long as the current draws
+		}
 	}
 	M->MaxFlySpeed = bWorn ? 330.f : bSprint ? 235.f : 165.f;
 	if (bWorn)
 	{
-		AddMovementInput((Stood - GetActorLocation()).GetSafeNormal2D(), 1.f);
-		if ((Afloat += Dt) > 45.f) TeleportTo(Stood + FVector(0, 0, 10), GetActorRotation()); // something stands in the way
+		AddMovementInput((ShoreAt - GetActorLocation()).GetSafeNormal2D(), 1.f);
+		if ((Afloat = GetVelocity().Size2D() < 60. ? Afloat + Dt : 0.f) > 12.f) TeleportTo(ShoreAt + FVector(0, 0, 10), GetActorRotation()); // something stands in the way
 	}
 	if ((Stroke += GetVelocity().Size2D() * Dt) > 125.f)
 	{
@@ -839,10 +856,10 @@ void AWWCharacter::StartSlide()
 
 void AWWCharacter::Move(const FInputActionValue& V)
 {
-	if (Slide > 0.f || bWorn || Haul > 0.f) return; // a slide goes where it was started, and a worn swimmer where the water goes
+	if (Slide > 0.f || Haul > 0.f) return; // a slide goes where it was started
 	if (Genesis && Genesis->Frozen()) return;
 	if (bMenu || bPack || (bBuild && BuildPick < 0)) return;
-	const FVector2D A = V.Get<FVector2D>();
+	const FVector2D A = V.Get<FVector2D>() * (bWorn ? .5 : 1.); // against the current the arms are the weaker
 	AddMovementInput(GetActorForwardVector(), A.Y);
 	AddMovementInput(GetActorRightVector(), A.X);
 }
@@ -852,6 +869,7 @@ void AWWCharacter::Look(const FInputActionValue& V)
 	if (Genesis && Genesis->Frozen()) return;
 	if (bMenu || bPack || (bBuild && BuildPick < 0)) return;
 	const FVector2D A = V.Get<FVector2D>() * UWWUserSettings::Get()->MouseSensitivity * 3.f; // three times the old speed at every slider position
+	if (Genesis && Genesis->Seeking()) { Genesis->SeekPoint(A); return; } // the ring is open: the mouse points in it, the view holds still
 	AddControllerYawInput(A.X);
 	AddControllerPitchInput(A.Y); // mouse forward looks up (legacy input scales are off, so positive pitch is up)
 	Sway = (Sway + A * 0.6f).ClampAxes(-5.f, 5.f);

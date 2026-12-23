@@ -226,7 +226,7 @@ const TArray<FWWKey>& WWKeys()
 		{ "Jump", TEXT("Jump"), EKeys::SpaceBar }, { "Run", TEXT("Run"), EKeys::LeftShift }, { "Crouch", TEXT("Crouch and slide"), EKeys::LeftControl },
 		{ "Strike", TEXT("Use the tool"), EKeys::LeftMouseButton }, { "Take", TEXT("Take and use"), EKeys::E }, { "Tool", TEXT("Change tool"), EKeys::Q }, { "Lamp", TEXT("Lantern"), EKeys::L },
 		{ "Pack", TEXT("Pack and crafting"), EKeys::Tab }, { "Build", TEXT("Build menu"), EKeys::B }, { "Turn", TEXT("Turn what you build"), EKeys::R }, { "Undo", TEXT("Take down"), EKeys::X },
-		{ "Drop", TEXT("Drop"), EKeys::G }, { "Suit", TEXT("Suit"), EKeys::V }, { "Pocket", TEXT("Next pocket"), EKeys::F }, { "Page", TEXT("Next page and compass"), EKeys::C },
+		{ "Drop", TEXT("Drop"), EKeys::G }, { "Suit", TEXT("Suit"), EKeys::V }, { "Pocket", TEXT("Next pocket"), EKeys::F }, { "Page", TEXT("Next page and compass"), EKeys::C }, { "Seek", TEXT("Choose what to seek"), EKeys::LeftAlt },
 		{ "Eat", TEXT("Eat"), EKeys::H }, { "Copy", TEXT("Copy part of the factory"), EKeys::Z }, { "Ledger", TEXT("Factory window"), EKeys::P }, { "Map", TEXT("Paper map"), EKeys::M }, { "Save", TEXT("Save the game"), EKeys::F5 }, { "Rate", TEXT("Show FPS"), EKeys::F6 }, { "Photo", TEXT("Photo mode"), EKeys::F7 }, { "Report", TEXT("Report a bug"), EKeys::F8 } };
 	return Keys;
 }

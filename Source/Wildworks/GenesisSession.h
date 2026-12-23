@@ -75,7 +75,7 @@ public:
 	float Roofed=0;
 	UPROPERTY() TObjectPtr<class UMaterialParameterCollection> Skies; // Wet: how wet the ground is
 	TArray<float> RingAge;
-	float Flurry=0,Damp=0,Cloud=0,Mist=0,Windy=0,SnowSpell=0,Icy=0; // all 0 to 1, and slow
+	float Flurry=0,Damp=0,Pours=-1,Cloud=0,Mist=0,Windy=0,SnowSpell=0,Icy=0; // all 0 to 1, and slow
 	int32 Spell() const {return int32(S->Time/420);} // seven minutes of one weather, nearly two and a half hours of the day
 	UPROPERTY() TObjectPtr<class UExponentialHeightFogComponent> Fog;
 	UPROPERTY() TObjectPtr<class UMaterialInstanceDynamic> Soil;
@@ -340,6 +340,19 @@ public:
 	struct FGXTopple{TWeakObjectPtr<UStaticMeshComponent> Model;FQuat From;FVector Axis;float Age=0;};
 	TArray<FGXTopple> Topples;
 	TArray<FVector> ClayAt; // where clay lies by the water, for the compass
+	// The compass and the ring that asks what to look for (GenesisSeek.cpp). Sign: a picture of ours, Glyph_<Sign>; none: the item's own.
+	struct FGXSpot{FName Kind;FString Label;FVector At;FName Sign;int32 Group=1;bool Rich=false;};
+	TArray<FGXSpot> Spots() const;
+	FLinearColor SeekTint(FName Kind) const;
+	void DrawSeek(AWWHUD& H,float W,float K,bool bHeld);
+	bool Seeking() const; // the ring is open
+	void SeekPoint(FVector2D Turned);
+	TArray<FName> SeekRing; // what stands round it
+	FVector2D SeekAim{0,0};
+	bool bSeek=false;
+	double SeekSeen=0;
+	float SeekHeld=0;
+	double SeekEach() const; // degrees one sector takes
 	const FVector* NearClay() const; // the nearest of them that still has some
 	bool WantsBerries(FVector& At) const; // hungry, with nothing to eat in the pack: the nearest berries
 	static bool TooBig(const AActor* A) {return A&&A->ActorHasTag("Rim");} // a stone on the rim of a bed: work for a miner

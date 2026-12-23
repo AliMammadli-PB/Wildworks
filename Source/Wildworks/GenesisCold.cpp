@@ -8,7 +8,7 @@
 #include "Engine/World.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #define GX(A,E,T) Tr(TEXT(A),TEXT(E),TEXT(T))
-void WWPuff(AActor* Owner, FVector At, FLinearColor Color, float Size, int32 Count, float Rise = 0.f);
+void WWPuff(AActor* Owner, FVector At, FLinearColor Color, float Size, int32 Count, float Rise);
 
 static constexpr float GXColdFloor=34; // what the cold leaves of the health
 
@@ -109,13 +109,13 @@ void UGenesisSession::ColdTest()
 {
 #if !UE_BUILD_SHIPPING
 	auto Expect=[&](bool Good,const TCHAR* What){if (Good) {UE_LOG(LogTemp,Display,TEXT("GENESIS COLD ok: %s"),What);} else {UE_LOG(LogTemp,Error,TEXT("GENESIS COLD FAIL: %s"),What);}};
-	const float Strong=S->Strong,Drops=Soaked;S->Strong=0;Soaked=0;
+	const float Strong=S->Strong,WasWet=Soaked;S->Strong=0;Soaked=0;
 	Expect(Chill(0,false,false,false,false)>0&&Chill(-1,true,false,false,false)>0,TEXT("the low ground is never cold when dry, not even at night"));
 	Expect(100/-Chill(7,false,false,false,false)>90&&100/-Chill(7,false,false,false,false)<140,TEXT("two minutes on the snow in thin clothes"));
 	Expect(100/-Chill(7,false,false,false,true)>480,TEXT("eight in a fur coat"));
 	Expect(Chill(7,true,true,false,false)>1&&Chill(7,true,false,true,true)>0,TEXT("a fire warms anywhere, a hut whoever wears a coat"));
 	Soaked=1;Expect(Chill(3,true,false,false,false)<0&&Chill(3,false,false,false,false)>0,TEXT("wet clothes are cold at night, not by day"));
-	Soaked=Drops;S->Strong=Strong;
+	Soaked=WasWet;S->Strong=Strong;
 	FGXUnit U;U.Kind="Smelter";U.Id=-5;
 	Expect(!Why(U).IsEmpty(),TEXT("a smelter with no wire says so"));
 	U.Live=true;Expect(Why(U).Contains(Name(S->Recipe(U)->Feed[0].Item)),TEXT("one without ore names the ore"));

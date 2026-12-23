@@ -24,7 +24,7 @@ void UGenesisSession::BodyTest(float Dt)
 	if ((!bBody&&!Cut&&Show.IsEmpty())||!bPlaced||Title||Intro>0) return;
 	static const int32 Last=[]{int32 V=7;FParse::Value(FCommandLine::Get(),TEXT("gxbodylast="),V);return V;}(); // -gxbodyfirst=4 -gxbodylast=5: only the trees
 	static float Clock=0,Over=0;static int32 Case=[]{int32 V=0;FParse::Value(FCommandLine::Get(),TEXT("gxbodyfirst="),V);return V;}(),Try=0,Fail=0;static bool bBegun=false;
-	static FVector Mark,Way;static float Close=0,Before=0,Red=0,Low=0;static FString Said;static FName What;
+	static FVector Mark,Way;static float Close=0,Before=0,Red=0,Low=0;static FString Told;static FName What;
 	static TWeakObjectPtr<AWWResourceNode> Tree;static TArray<TWeakObjectPtr<AWWResourceNode>> Used;
 	const float Half=C->GetCapsuleComponent()->GetScaledCapsuleHalfHeight(),Wide=C->GetCapsuleComponent()->GetScaledCapsuleRadius();
 	auto* PC=Cast<APlayerController>(C->GetController());
@@ -139,7 +139,7 @@ void UGenesisSession::BodyTest(float Dt)
 					Clear=!C->GetWorld()->SweepTestByChannel(From+FVector(0,0,Half+20),To+FVector(0,0,Half+20),FQuat::Identity,ECC_Pawn,FCollisionShape::MakeCapsule(Wide,Half),Q);
 				}
 				if (!Clear||Skip-->0) continue;
-				Mark=X.At;Said=X.Name;Close=1e6f;bBegun=true;Clock=0;
+				Mark=X.At;Told=X.Name;Close=1e6f;bBegun=true;Clock=0;
 				Put(Mark-Way*330,Mark);break;
 			}
 			if (!bBegun) {Expect(false,FString::Printf(TEXT("%s number %d: none to walk into (%d on the map)"),Kinds[Case],Try,Spots.Num()));Next();}
@@ -153,7 +153,7 @@ void UGenesisSession::BodyTest(float Dt)
 		if (Clock<3.6f) return;
 		const float Feet=P.Z-Half-Bare(P);
 		// Past the middle in a straight line and never held off is walked through; round it or over it is not.
-		Expect(Close>Wide*.9f||Over>25,FString::Printf(TEXT("%s stops a walker: never nearer than %.0f cm (body %.0f), ends %.0f cm along, %.0f aside, feet %.0f over the ground when nearest, %.0f at the end"),*Said,Close,Wide,Along,Off,Over,Feet));
+		Expect(Close>Wide*.9f||Over>25,FString::Printf(TEXT("%s stops a walker: never nearer than %.0f cm (body %.0f), ends %.0f cm along, %.0f aside, feet %.0f over the ground when nearest, %.0f at the end"),*Told,Close,Wide,Along,Off,Over,Feet));
 		bBegun=false;Clock=0;if (++Try>=4) Next();
 		return;
 	}
@@ -175,7 +175,7 @@ void UGenesisSession::BodyTest(float Dt)
 			for (;Blows<60&&!Best->bSpent;Blows++) Best->Hit(C->Inventory,EWWTool::Axe,At+Side*150,FVector(At.X,At.Y,Bare(At)+105)+Side*R*.95);
 			const FVector Lane=FRotator(0,Best->FallYaw,0).Vector();
 			Put(At+Lane*Out,At);
-			Said=FString::Printf(TEXT("fir %.0f cm in radius, %d blows from its side at %.0f, falls to %.0f, player %.0f cm out in the lane"),R,Blows,Side.Rotation().Yaw,Best->FallYaw,Out);
+			Told=FString::Printf(TEXT("fir %.0f cm in radius, %d blows from its side at %.0f, falls to %.0f, player %.0f cm out in the lane"),R,Blows,Side.Rotation().Yaw,Best->FallYaw,Out);
 			Mark=C->GetActorLocation();Before=100;Low=100;Red=0;Toast.Reset();bBegun=true;Clock=0;
 			return;
 		}
@@ -188,7 +188,7 @@ void UGenesisSession::BodyTest(float Dt)
 		Low=FMath::Min(Low,C->Health);Red=FMath::Max(Red,C->HurtShow);
 		if (Clock<12) return;
 		const float Moved=FVector::Dist2D(C->GetActorLocation(),Mark);
-		UE_LOG(LogTemp,Display,TEXT("GENESIS BODY tree: %s. Health %.0f, red %.2f, moved %.0f cm, line \"%s\""),*Said,Low,Red,Moved,*Toast);
+		UE_LOG(LogTemp,Display,TEXT("GENESIS BODY tree: %s. Health %.0f, red %.2f, moved %.0f cm, line \"%s\""),*Told,Low,Red,Moved,*Toast);
 		bBegun=false;Clock=0;Try++;
 		if (Case==4&&(Low<95||Try>=5)) {Expect(Low<95&&Red>.5f,TEXT("a tree that comes down on the player hurts"));Next();}
 		else if (Case==5&&Try>=2) {Expect(Low>95,TEXT("by the stump it only shoves"));Next();}
@@ -203,14 +203,14 @@ void UGenesisSession::BodyTest(float Dt)
 			for (const auto& Weak:Beasts) if (auto* B=Weak.Get();B&&B->Bold()) {Stag=B;break;}
 			if (!Stag.IsValid()) {Expect(false,TEXT("no bold stag in the valley"));Next();return;}
 			const FVector At=Stag->GetActorLocation();
-			C->Health=100;Low=100;Red=0;Toast.Reset();Said.Reset();Put(At+Stag->GetActorForwardVector()*800,At);bBegun=true;Clock=0;return;
+			C->Health=100;Low=100;Red=0;Toast.Reset();Told.Reset();Put(At+Stag->GetActorForwardVector()*800,At);bBegun=true;Clock=0;return;
 		}
-		if (Said.IsEmpty()&&Clock>2) {Said=Toast.IsEmpty()?TEXT("-"):Toast;if (Stag.IsValid()) Put(Stag->GetActorLocation()+Stag->GetActorForwardVector()*380,Stag->GetActorLocation());}
+		if (Told.IsEmpty()&&Clock>2) {Told=Toast.IsEmpty()?TEXT("-"):Toast;if (Stag.IsValid()) Put(Stag->GetActorLocation()+Stag->GetActorForwardVector()*380,Stag->GetActorLocation());}
 		Low=FMath::Min(Low,C->Health);Red=FMath::Max(Red,C->HurtShow);
 		if (Clock<9&&Low>99) return;
 		if (Clock<9&&Red<.01f) return;
-		UE_LOG(LogTemp,Display,TEXT("GENESIS BODY stag: warned \"%s\"; health %.0f, red %.2f, line \"%s\""),*Said,Low,Red,*Toast);
-		Expect(Low<95&&Red>.5f&&Said!=TEXT("-"),TEXT("a bold stag warns, then hurts"));Next();return;
+		UE_LOG(LogTemp,Display,TEXT("GENESIS BODY stag: warned \"%s\"; health %.0f, red %.2f, line \"%s\""),*Told,Low,Red,*Toast);
+		Expect(Low<95&&Red>.5f&&Told!=TEXT("-"),TEXT("a bold stag warns, then hurts"));Next();return;
 	}
 	if (Case==7)
 	{
@@ -232,17 +232,17 @@ void UGenesisSession::BodyTest(float Dt)
 			if (bLantern) Lantern();
 			FVector At=Land(Origin+FVector(11000,0,0));
 			for (int32 A=0;A<24&&(At.Z<-1000000||InWater(At));A++) At=Land(Origin+FRotator(0,15.f*A,0).Vector()*11000);
-			Put(At,Origin);C->Health=100;Low=100;Toast.Reset();Said.Reset();Pack.Reset();Try=0;Clock=0;bBegun=true;
+			Put(At,Origin);C->Health=100;Low=100;Toast.Reset();Told.Reset();Pack.Reset();Try=0;Clock=0;bBegun=true;
 			for (int32 I=0;I<3;I++) Pack.Add(Breed(EWWAnimal::Wolf,Land(At+FRotator(0,120.f*I,0).Vector()*1500),120.f*I));
 			return;
 		}
-		if (Said.IsEmpty()&&!Toast.IsEmpty()) Said=Toast;
+		if (Told.IsEmpty()&&!Toast.IsEmpty()) Told=Toast;
 		Low=FMath::Min(Low,C->Health);
 		auto Near=[&]{double D=1e9;for (const auto& W:Pack) if (W.IsValid()&&!W->bDead) D=FMath::Min(D,FVector::Dist2D(W->GetActorLocation(),C->GetActorLocation()));return D;};
 		if (Try==0&&(Low<95||Clock>45))
 		{
-			UE_LOG(LogTemp,Display,TEXT("GENESIS BODY wolves: first bite after %.0f s, health %.0f, line \"%s\", then \"%s\", nearest %.0f cm"),Clock,Low,*Said,*Toast,Near());
-			Expect(Low<95&&!Said.IsEmpty(),TEXT("wolves warn, then bite who walks at night without a light"));
+			UE_LOG(LogTemp,Display,TEXT("GENESIS BODY wolves: first bite after %.0f s, health %.0f, line \"%s\", then \"%s\", nearest %.0f cm"),Clock,Low,*Told,*Toast,Near());
+			Expect(Low<95&&!Told.IsEmpty(),TEXT("wolves warn, then bite who walks at night without a light"));
 			if (!Lamp) C->Inventory->Add("Lantern",1);
 			if (!bLantern) Lantern();
 			C->Health=100;Try=1;Clock=0;return;

@@ -76,7 +76,7 @@ public:
 
 	/** The one in this world, or none. */
 	static AWWIsland* Of(const UObject* World);
-	EWWBiome Biome(FVector P) const { return EWWBiome(FMath::Min(Read(0, P), uint8(EWWBiome::Num) - 1)); }
+	EWWBiome Biome(FVector P) const { return EWWBiome(FMath::Min<int32>(Read(0, P), int32(EWWBiome::Num) - 1)); }
 	float Snow(FVector P) const { return Read(1, P) / 255.f; }
 	float Wet(FVector P) const { return Read(2, P) / 255.f; }
 	/** The level of the still water over a place, the sea's with its waves; Nowhere on dry land. */

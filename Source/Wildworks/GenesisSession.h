@@ -235,7 +235,7 @@ public:
 	float Soaked=0,ColdLook=0,BreathIn=2; // how wet the clothes are; until the fires near by are looked for again; until the next breath is seen
 	bool bByFire=false,bByLamp=false;
 	bool Lit() const {return bLantern||bByLamp||Covered;} // wolves do not come into the light, nor under a roof
-	bool Prowl() const {return Night()&&!Title&&!bFilm&&Intro<=0&&!C->bSwim&&FVector::DistSquared2D(C->GetActorLocation(),Origin)>9000.*9000;} // nor to the camp of the first evenings
+	bool Prowl() const; // nor to the camp of the first evenings
 	// The paper map (GenesisMap.cpp)
 	bool HasMap() const;
 	void MapWalk();

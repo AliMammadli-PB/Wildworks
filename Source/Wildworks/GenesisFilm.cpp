@@ -29,7 +29,7 @@ namespace
 {
 	const FString& GXFilmFile() { static const FString File=FPaths::ConvertRelativePathToFull(FPaths::ProjectContentDir()/TEXT("Movies/Opening.mp4")); return File; }
 	constexpr double GXLandX=9200,GXLandY=9800,GXLandYaw=14.2; // where the film leaves the player, and which way they look: Art/island/places.json, "Start"
-	constexpr float GXRise=2.6f; // seconds from lying to standing
+	constexpr float GXStandUp=2.6f; // seconds from lying to standing
 }
 
 bool UGenesisSession::FilmDue() const
@@ -48,7 +48,7 @@ void UGenesisSession::LandHere()
 	C->SetActorLocation(Down+FVector(0,0,C->GetCapsuleComponent()->GetScaledCapsuleHalfHeight()+4),false,nullptr,ETeleportType::TeleportPhysics);
 	if (auto* PC=C->GetController()) PC->SetControlRotation(FRotator(0,GXLandYaw,0));
 	C->SetActorRotation(FRotator(0,GXLandYaw,0));
-	bLying=true; Intro=GXRise; Lie(0);
+	bLying=true; Intro=GXStandUp; Lie(0);
 }
 
 // The eye between lying (0, the film's last picture) and standing (1).

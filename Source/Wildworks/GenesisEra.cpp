@@ -411,7 +411,7 @@ void UGenesisSession::EraTest()
 			bLedger=true;Option(1);Expect(S->Gift(0)==2&&PackRoom()==Room&&S->OpenGift()==1,TEXT("the second gift of the Copper Age"));
 			S->Gifts[0]=0;Option(0);Expect(S->Gift(0)==1&&PackRoom()==Room+75,TEXT("or the first: a wider pack"));
 			Option(0);Option(0);Option(1);Expect(S->OpenGift()==-1&&S->Gift(3)==2,TEXT("and then none is left"));
-			S->Gifts=Taken;bLedger=Window;StoresAt=0;Quiet();
+			S->Gifts=Taken;bLedger=Window;StoresAt=0;Hush();
 			Expect(S->Signals(4)&&S->SignalFrom[0]==2,TEXT("signals open by era"));
 		}
 		const int32 Links=S->Links.Num();
@@ -429,8 +429,8 @@ void UGenesisSession::EraTest()
 		Expect(S->OrderDone[1]==Done[1]+1&&S->OrderDone[0]==Done[0]&&S->Boost()>Pace&&Filled(1)==0,TEXT("an order is filled once and speeds the machines up"));
 		S->OrderDone=Done;S->OrderFrom=From;S->Auto=Machined;if (!Ended) S->Milestones.Remove("Genesis");
 		Speak(3);
-		Expect(Speech==3&&Voice>0&&!Cast.IsEmpty(),TEXT("a radio message speaks"));
-		Quiet();
+		Expect(Speech==3&&Voice>0&&!Speakers.IsEmpty(),TEXT("a radio message speaks"));
+		Hush();
 		Unit=Old;C->Inventory->SetStacks(Bag);bEndless=Was;
 	}
 	WildTest();

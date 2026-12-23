@@ -322,7 +322,7 @@ public:
 	// What the two friends left behind, as pages in the hand (GenesisNotes.cpp)
 	FName NoteOf(const AActor* A) const; // which of them this thing is, or none
 	FString NoteText(FName Id) const;
-	FName Face(FName Id) const;
+	FName PageOf(FName Id) const;
 	void LayNotes();
 	void LayNote(FName Id,FVector At,float Turn);
 	class UMaterialInstanceDynamic* NoteSkin(UStaticMeshComponent* M,FName Id);
@@ -602,11 +602,12 @@ public:
 	int32 Speech=-1; // which message Voice counts down; -1 another scene or the observatory's own recording
 	// GenesisTalk.cpp: scenes of several voices
 	bool Air(const FString& Scene,bool bFirst=true);
-	void Quiet();
+	void Hush();
 	void TalkTick(float Dt);
+	static class USoundBase* Spoken(const TCHAR* Of,const FString& Id);
 	void DrawTalk(AWWHUD& H,float W,float K);
 	void Subtitle(AWWHUD& H,float W,const FString& Words);
-	TArray<int32> Cast; // the parts of the scene that is on
+	TArray<int32> Speakers; // the parts of the scene that is on
 	int32 OnAir=-1;     // and which of them is being said
 	float PartLeft=0;
 	float TaleWait=0;

@@ -151,8 +151,7 @@ bool UGenesisSession::Utter(FName On,int32 Rank)
 	if (L.Once) S->Seen.AddUnique(*(FString(TEXT("Self."))+L.Id));
 	const double Now=C->GetWorld()->GetTimeSeconds();
 	SelfAt.Add(On,Now);
-	const FString File=FString(L.Id)+TEXT("_")+Tr(TEXT("AZ"),TEXT("EN"),TEXT("TR"));
-	auto* Wave=LoadObject<USoundBase>(nullptr,*FString::Printf(TEXT("/Game/Genesis/Self/%s.%s"),*File,*File),nullptr,LOAD_NoWarn|LOAD_Quiet);
+	auto* Wave=Spoken(TEXT("Self"),L.Id);
 	const float Loud=UWWUserSettings::Get()->SelfVolume;
 	if (Wave&&Loud>0) SelfVoice=UGameplayStatics::SpawnSound2D(C,Wave,Loud,1,0,nullptr,false,false);
 	const float Long=Wave?Wave->GetDuration():FMath::Max(1.6f,.9f+.065f*Tr(L.Az,L.En,L.Tr).Len());

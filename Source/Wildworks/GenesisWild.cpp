@@ -960,7 +960,7 @@ void UGenesisSession::WildTest()
 		Listen(0);
 		Expect(Coke&&S->Knows(*Coke)&&Speech==RadioTales&&C->Inventory->CountOf("Rope")==6,TEXT("a note teaches it, once"));
 		Listen(0);Expect(C->Inventory->CountOf("Rope")==6,TEXT("and gives its things only once"));
-		S->Found=Found;Quiet();
+		S->Found=Found;Hush();
 		Expect(Beasts.Num()>=Herd()*3/4,TEXT("animals in the valley"));
 		if (Beasts.Num()&&Beasts[0].IsValid())
 		{

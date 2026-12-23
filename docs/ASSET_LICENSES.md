@@ -303,6 +303,9 @@ All spoken lines in these languages (`Art/genesis/tale/*AZ*`, `*TR*`, `StationAZ
 - `Art/genesis/machine/*.flac` (twelve machine loops, three pieces of music): synthesised by `Tools/machine_audio.py`. Nothing recorded or licensed from anyone. The old `Music.wav` is no longer imported.
 - `Art/genesis/tale/*.flac`, `Art/genesis/StationAZ.flac`: our own text (`Tools/tales.json`, `Tools/station_voice.py`). English: Kokoro v1.0 (Apache 2.0). Turkish and Azerbaijani: see "Azerbaijani and Turkish voices".
 
+## 0.9.1 Ali's voice
+- `Art/genesis/self/*_AZ.flac`: our own text (`Tools/ali.json`), spoken by a synthetic voice made for this project in ElevenLabs on the owner's paid account; the lines in the repository are the ones the owner has approved. Not a real person's voice.
+
 ## Web page (Tools/site)
 - `img/hero-*`, `img/og-*` and the nine era pictures: rendered from our own machine models (`Art/blender/factory.py`), with trees, grass and ground made by script. No Electric Dreams/Megascans, no character, not game screenshots.
 - `fonts/roboto-*.woff2`: Roboto (SIL Open Font License 1.1, `fonts/OFL.txt`), from `@fontsource-variable/roboto` 5.3.1.

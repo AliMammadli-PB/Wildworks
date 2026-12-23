@@ -40,10 +40,10 @@ static const FGXPage* GXPage(FName Id) {for (const auto& P:GXPages) if (P.Id==Id
 
 FName UGenesisSession::NoteOf(const AActor* A) const {return A&&A->Tags.Num()>1&&A->Tags[0]=="Note"?A->Tags[1]:NAME_None;}
 // The page she left by a fire, or at the old camp because there was none, begins in another way.
-FName UGenesisSession::Face(FName Id) const {return Id=="camp"&&S->Seen.Contains("CampCold")?FName("camp_cold"):Id;}
+FName UGenesisSession::PageOf(FName Id) const {return Id=="camp"&&S->Seen.Contains("CampCold")?FName("camp_cold"):Id;}
 FString UGenesisSession::NoteText(FName Id) const
 {
-	const auto* P=GXPage(Face(Id));
+	const auto* P=GXPage(PageOf(Id));
 	return P?Tr(P->Text[0],P->Text[1],P->Text[2]):FString();
 }
 void UGenesisSession::LayNote(FName Id,FVector At,float Turn)
@@ -73,7 +73,7 @@ void UGenesisSession::LayNote(FName Id,FVector At,float Turn)
 UMaterialInstanceDynamic* UGenesisSession::NoteSkin(UStaticMeshComponent* M,FName Id)
 {
 	auto* Base=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Genesis/UI/M_NoteSheet.M_NoteSheet"));
-	const FString File=FString::Printf(TEXT("Note_%s%s"),*Face(Id).ToString(),*Tr(TEXT("AZ"),TEXT("EN"),TEXT("TR")));
+	const FString File=FString::Printf(TEXT("Note_%s%s"),*PageOf(Id).ToString(),*Tr(TEXT("AZ"),TEXT("EN"),TEXT("TR")));
 	auto* Page1=LoadObject<UTexture2D>(nullptr,*FString::Printf(TEXT("/Game/Genesis/UI/%s.%s"),*File,*File));
 	if (!Base||!Page1) {UE_LOG(LogTemp,Error,TEXT("GENESIS note %s: no page, run Tools/ui_import.py and map_import.py"),*File);return nullptr;}
 	auto* Skin=M->CreateDynamicMaterialInstance(0,Base);
@@ -271,10 +271,10 @@ void UGenesisSession::NotesTest()
 	for (FName K:GXTrail) if (K!="camp") {NoteUp=0;ReadNote(K);bNote=false;}
 	const float Clock1=S->Time;
 	S->Time=FMath::Max(S->Time,100.f);S->Milestones.Remove("LampLit"); // past the first call, before the lamp
-	Quiet();EraShow=0;CallAt=0;Calls();Expect(!S->Notes.Contains("last_call"),TEXT("the receiver is silent while one is unread"));
-	NoteUp=0;ReadNote("camp");bNote=false;Quiet();EraShow=0;CallAt=0;Calls();if (!S->Notes.Contains("last_call")) {Quiet();CallAt=0;Calls();}
+	Hush();EraShow=0;CallAt=0;Calls();Expect(!S->Notes.Contains("last_call"),TEXT("the receiver is silent while one is unread"));
+	NoteUp=0;ReadNote("camp");bNote=false;Hush();EraShow=0;CallAt=0;Calls();if (!S->Notes.Contains("last_call")) {Hush();CallAt=0;Calls();}
 	Expect(S->Notes.Contains("last_call")&&Voice>0&&S->Seen.Contains("LampRock"),TEXT("then it speaks, and the lamp is on the compass"));
-	bNotesTest=false;Finale=Ends;Quiet();NoteThen=NAME_None;S->Time=Clock1;
+	bNotesTest=false;Finale=Ends;Hush();NoteThen=NAME_None;S->Time=Clock1;
 	if (NotesLaid.Num()>Laid) {if (auto* A=NotesLaid.Last().Get()) A->Destroy();NotesLaid.SetNum(Laid);}
 	if (S->Units.Num()>Units) {Unit=S->Units.Num()-1;Remove();}
 	Unit=Aimed;C->Inventory->SetStacks(Bag);

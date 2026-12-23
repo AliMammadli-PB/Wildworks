@@ -406,9 +406,9 @@ void UGenesisSession::SeaTest()
 		Expect(!S->Milestones.Contains("LampLit"),TEXT("not for nothing"));
 		for (const auto& N:GXMend()) C->Inventory->Add(N.Key,N.Value);
 		SeaUse();Expect(S->Milestones.Contains("LampLit")&&C->Inventory->CountOf("Motor")==0,TEXT("it burns, and took its parts"));
-		Quiet();EraShow=0;for (int32 I=0;I<200;I++) LampTick(.1f);
+		Hush();EraShow=0;for (int32 I=0;I<200;I++) LampTick(.1f);
 		Expect(LampLens.IsValid()&&S->Milestones.Contains("Answered"),TEXT("the lens turns and somebody answers"));
-		Quiet();for (int32 I=0;I<1000;I++) LampTick(.1f);
+		Hush();for (int32 I=0;I<1000;I++) LampTick(.1f);
 		Expect(Friends.IsValid()&&Coming>=1&&S->Milestones.Contains("Friends"),TEXT("the boat comes in"));
 		if (Friends.IsValid())
 		{
@@ -418,7 +418,7 @@ void UGenesisSession::SeaTest()
 			Expect(S->Milestones.Contains("Left")&&Leaving<=0&&FVector::Dist2D(C->GetActorLocation(),Foot)>10000,TEXT("and the island goes on after it"));
 		}
 	}
-	Quiet();Leaving=0;Coming=0;if (Friends.IsValid()) Friends->Destroy();
+	Hush();Leaving=0;Coming=0;if (Friends.IsValid()) Friends->Destroy();
 	S->Milestones=Miles;S->Notes=Read;S->Boat=Boat;S->BoatAt=Lay;S->BoatYaw=Course;S->Time=Clock;Aboard=false;Moor();
 	C->Inventory->SetStacks(Bag);C->SetActorLocation(Here,false,nullptr,ETeleportType::TeleportPhysics);
 #endif

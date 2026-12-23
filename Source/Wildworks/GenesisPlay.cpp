@@ -52,7 +52,7 @@ void UGenesisSession::Interact()
 	{
 		if(bCoreAsk()&&S->Recording&&Voice<=0){FeedCore();return;}
 		S->Recording=true;
-		Quiet();Voice=16.67f;
+		Hush();Voice=16.67f;
 		Radio=UGameplayStatics::SpawnSound2D(C,Sounds.FindRef(FName(Tr(TEXT("StationAZ"),TEXT("StationEN"),TEXT("StationTR")))),1,1,0,nullptr,false,false);
 		Save();
 		return;

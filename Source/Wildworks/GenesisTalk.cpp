@@ -15,11 +15,16 @@ static const FGXPart GXParts[]={
 #include "GenesisTalk.inl"
 };
 static int32 GXTongue() {static const int32 Of[]={1,0,2};return Of[FMath::Clamp(UWWUserSettings::Get()->Language,0,2)];} // Azerbaijani, English, Turkish
-static USoundBase* GXPartWave(const FGXPart& P)
+// In the language of the game, or else as it was first spoken, in Azerbaijani, with the words below in the other.
+USoundBase* UGenesisSession::Spoken(const TCHAR* Of,const FString& Id)
 {
 	static const TCHAR* const Names[]={TEXT("_AZ"),TEXT("_EN"),TEXT("_TR")};
-	const FString Id=P.Id,File=Id+Names[GXTongue()];
-	return LoadObject<USoundBase>(nullptr,*FString::Printf(TEXT("/Game/Genesis/%s/%s.%s"),Id.StartsWith(TEXT("story_"))?TEXT("Self"):TEXT("Tale"),*File,*File),nullptr,LOAD_NoWarn|LOAD_Quiet);
+	for (const TCHAR* Tongue:{Names[GXTongue()],Names[0]})
+	{
+		const FString File=Id+Tongue;
+		if (auto* Wave=LoadObject<USoundBase>(nullptr,*FString::Printf(TEXT("/Game/Genesis/%s/%s.%s"),Of,*File,*File),nullptr,LOAD_NoWarn|LOAD_Quiet)) return Wave;
+	}
+	return nullptr;
 }
 static FString GXPartText(const FGXPart& P) {return P.Words[GXTongue()];}
 
@@ -30,28 +35,29 @@ bool UGenesisSession::Air(const FString& Scene,bool bFirst)
 	const int32 Without=UWWUserSettings::Get()->bRude?-1:1;
 	for (int32 I=0;I<UE_ARRAY_COUNT(GXParts);I++) if (const auto& P=GXParts[I];Scene==P.Scene&&(bFirst||!P.After)&&P.Rude!=Without) Next.Add(I);
 	if (Next.IsEmpty()) return false;
-	Quiet();
-	Cast=MoveTemp(Next);OnAir=-1;PartLeft=.3f;Voice=PartLeft+1;
+	Hush();
+	Speakers=MoveTemp(Next);OnAir=-1;PartLeft=.3f;Voice=PartLeft+1;
 	return true;
 }
-void UGenesisSession::Quiet()
+void UGenesisSession::Hush()
 {
-	Cast.Reset();OnAir=-1;Voice=0;Speech=-1;
+	Speakers.Reset();OnAir=-1;Voice=0;Speech=-1;
 	if (Radio) Radio->Stop();
 	Radio=nullptr;
 }
 // Voice, which the rest of the game goes by, stays above nothing until the last part has ended.
 void UGenesisSession::TalkTick(float Dt)
 {
-	if (Cast.IsEmpty()) return;
+	if (Speakers.IsEmpty()) return;
 	if ((PartLeft-=Dt)<=0)
 	{
-		const int32 At=OnAir<0?0:Cast.Find(OnAir)+1;
-		if (At>=Cast.Num()) {Quiet();return;}
-		OnAir=Cast[At];
+		const int32 At=OnAir<0?0:Speakers.Find(OnAir)+1;
+		if (At>=Speakers.Num()) {Hush();return;}
+		OnAir=Speakers[At];
 		const auto& P=GXParts[OnAir];
 		const bool bOwn=FCString::Strcmp(P.Who,TEXT("Ali"))==0;
-		auto* Wave=GXPartWave(P);
+		const FString Id=P.Id;
+		auto* Wave=Spoken(Id.StartsWith(TEXT("story_"))?TEXT("Self"):TEXT("Tale"),Id);
 		const float Loud=bOwn?UWWUserSettings::Get()->SelfVolume:1.f;
 		Radio=Wave&&Loud>0?UGameplayStatics::SpawnSound2D(C,Wave,Loud,1,0,nullptr,false,false):nullptr;
 		PartLeft=(Wave?Wave->GetDuration():FMath::Max(1.8f,.9f+.062f*GXPartText(P).Len()))+.7f;

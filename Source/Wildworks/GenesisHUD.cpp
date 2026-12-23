@@ -690,7 +690,7 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
 			int N=Voice>12?0:Voice>8?1:Voice>4?2:3;
 			const FString LinesAZ[]={GX("Bu qeydi eşidirsənsə, müşahidə stansiyası hələ də işləyir.","If you hear this, the observatory is still running.","Bu kaydı duyuyorsan istasyon hâlâ çalışıyor."),GX("Atmosferdəki dəyişiklik təbii deyil.","The atmospheric change is unnatural.","Atmosferdeki değişim doğal değil."),GX("Biz onu dayandıra biləcək sistemi qurmuşduq.","We built a system that could stop it.","Bunu durdurabilecek sistemi kurduk."),GX("Amma GENESIS-i işə salmağa vaxtımız çatmadı.","But we ran out of time to activate GENESIS.","Ama GENESIS'i başlatmaya zaman kalmadı.")};
 			if(OnAir>=0)DrawTalk(H,W,K);
-			else if(Cast.IsEmpty()){Box(W/2-430,850,860,70,Ink);Print(LinesAZ[N],W/2-407,868,Text);}
+			else if(Speakers.IsEmpty()){Box(W/2-430,850,860,70,Ink);Print(LinesAZ[N],W/2-407,868,Text);}
 		}
 		if(S->Time<75&&!C->bBuild&&(Voice<=0||OnAir>=0))
 		{

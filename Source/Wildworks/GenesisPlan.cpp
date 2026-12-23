@@ -165,7 +165,7 @@ void UGenesisSession::SetPlan()
 		const auto& U=PlanUnits[I];
 		AddUnit(U.Kind,Spots[I],FRotator::NormalizeAxis(U.Yaw+PlanTurn),New.FindRef(U.Parent));
 		auto& Made=S->Units.Last();
-		Made.Recipe=U.Recipe;Made.Mark=U.Mark;Made.Light=U.Light;Made.Open=U.Kind=="Switch"&&U.Open;
+		Made.Recipe=U.Recipe;Made.Mark=U.Mark;Made.Light=U.Light;Made.Open=(U.Kind=="Switch"||U.Kind=="TruckStop")&&U.Open;
 		if (U.Kind=="Miner") if (const auto* Bed=DepositAt(Spots[I])) {Made.Ore=Bed->Item;Made.Rich=Bed->Rich;}
 		S->Did(U.Kind);S->Milestones.AddUnique(U.Kind);
 	}

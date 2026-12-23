@@ -85,7 +85,7 @@ void UGenesisSession::Sort()
 	for (auto& List:Shelves) List.Reset();
 	static const TMap<FName,int32> Where=[]{
 		TMap<FName,int32> M;
-		const TArray<FName> Sets[ShelfCount]={{"Campfire","Trap","FishTrap","Bench","Chest","Kiln","Bed"},{"Base","Wall","Window","Door","Floor","Roof","RoofSlope","Stairs"},{"Platform","Ramp","CableTower","Ropeway","DronePort","Air"},
+		const TArray<FName> Sets[ShelfCount]={{"Campfire","Trap","FishTrap","Bench","Chest","Kiln","Bed"},{"Base","Wall","Window","Door","Floor","Roof","RoofSlope","Stairs"},{"Platform","Ramp","CableTower","Ropeway","TruckStop","DronePort","Air"},
 			{"Windmill","Bio","CoalGen","FuelGen","Battery","Fusion"},{"Pole","Wire","Socket","Switch","Tower","Lamp"},
 			{"Miner","Forester","Smelter","Press","Assembler","Refinery","Server","Synth"},{"Belt","Belt2","Belt3","Splitter","Sorter","Merger"},{"Pump","Pipe","Tank","Booster","OilRig"}};
 		for (int32 I=0;I<ShelfCount;I++) for (FName K:Sets[I]) M.Add(K,I);
@@ -122,6 +122,13 @@ void UGenesisSession::Cycle()
 		while (S->Auto.IsValidIndex(++At1)&&UGenesisSave::Liquid(S->Auto[At1].Item)) {}
 		U->Recipe=S->Auto.IsValidIndex(At1)?S->Auto[At1].Item:NAME_None;
 		C->Sound(C->UiMove,.5f);
+		return;
+	}
+	if (U&&U->Kind=="TruckStop")
+	{
+		U->Open=!U->Open;
+		C->Sound(C->UiMove,.5f);
+		Feedback(U->Open?Tr(TEXT("Yük maşını burada boşalır"),TEXT("A truck is emptied here"),TEXT("Kamyon burada boşaltılır")):Tr(TEXT("Yük maşını burada dolur"),TEXT("A truck is loaded here"),TEXT("Kamyon burada yüklenir")));
 		return;
 	}
 	const auto* List=U?S->Makes.Find(U->Kind):nullptr;
@@ -377,6 +384,7 @@ void UGenesisSession::EraTest()
 	IsleTest();
 	MineTest();
 	LifeTest();
+	RoadTest();
 	NotesTest();
 	SeaTest();
 	DeathTest();

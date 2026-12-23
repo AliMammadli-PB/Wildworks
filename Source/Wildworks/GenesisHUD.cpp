@@ -472,6 +472,13 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
 					if(Line1==Y&&Roped)Print(GX("Kanat yoxdur. B: Kanat yolu seç, iki dirəyi göstər","No rope. B: choose Cable way, point at two towers","Halat yok. B: Teleferik hattı seç, iki direği göster"),X+16,Y,Muted,.86f);
 					else if(Line1==Y)Print(GX("Dron yoxdur. B: Dron seç, iki meydançanı göstər","No drone. B: choose Drone, point at two ports","Dron yok. B: Dron seç, iki istasyonu göster"),X+16,Y,Muted,.86f);
 				}
+				else if(U->Kind=="TruckStop")
+				{
+					Print(U->Open?GX("Yük maşını burada boşalır","A truck is emptied here","Kamyon burada boşaltılır"):GX("Yük maşını burada dolur","A truck is loaded here","Kamyon burada yüklenir"),X+16,Y,Text,.92f);
+					int32 Calls=0,Aboard1=0;
+					for(const auto& T:S->Trucks)if(T.Knows&&T.Halts.ContainsByPredicate([&](const FGXHalt& Stop){return Stop.Id==U->Id;})){Calls++;for(const auto& In:T.Load)Aboard1+=In.Count;}
+					Print(Calls?FString::Printf(TEXT("%s %d     %d / %d"),*GX("Gələn maşın:","Trucks that call:","Uğrayan kamyon:"),Calls,Aboard1,Calls*UGenesisSave::TruckRoom):GX("Maşın yoxdur. Yığ, bura qoy, o biri dayanacağa sürüb qayıt","No truck. Craft one, put it here, drive to the other stop and back","Kamyon yok. Üret, buraya koy, diğer durağa sürüp dön"),X+16,Y+27,Muted,.82f);
+				}
 				else if(U->Kind=="Miner")
 				{
 					Icon(H,U->Mined(),X+46,Y+26,52,K);
@@ -504,6 +511,7 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
 					for(const auto& Part:UGenesisSave::MarkCost(U->Mark+1,Has("Titanium")>=4))More+=FString::Printf(TEXT(" %d %s "),Part.Count,*Name(Part.Item));
 					More+=TEXT(")    ");
 				}
+				if(U->Kind=="TruckStop")More+=U->Open?GX("5   Maşını doldursun","5   Load trucks instead","5   Kamyonu yüklesin"):GX("5   Maşını boşaltsın","5   Empty trucks instead","5   Kamyonu boşaltsın");
 				if(U->Kind=="Sorter")More+=GX("5   Süzgəci dəyiş","5   Change the filter","5   Filtreyi değiştir");
 				if(const auto* Can=S->Makes.Find(U->Kind);Can&&Can->FilterByPredicate([&](int32 I){return S->Knows(S->Catalog->Entries[I]);}).Num()>1)More+=GX("5   Resepti dəyiş","5   Change recipe","5   Tarifi değiştir");
 				Print(More,X+16,Y+184,Muted,.86f);
@@ -646,6 +654,7 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
    for(const auto& D:Deposits)if(D.Key.IsNone()||S->Seen.Contains(D.Key))Spots.Add({DepositName(D.Item),D.Pos,D.Rich>1,DepositTint(D.Item)});
    if(const auto* Isle=AWWIsland::Of(C))for(int32 N=0;N<Isle->PlaceAt.Num();N++)if(S->Seen.Contains(Isle->PlaceKind[N]))Spots.Add({PlaceName(Isle->PlaceKind[N]),Isle->PlaceAt[N]});
    if(Vessel.IsValid()&&!Aboard)Spots.Add({Name(S->Boat),Vessel->GetActorLocation()});
+   for(int32 N=0;N<S->Trucks.Num();N++)if(N!=Driving)Spots.Add({Name("Truck"),S->Trucks[N].Pos});
    if(Friends.IsValid())Spots.Add({GX("Nigar və Rauf","Nigar and Rauf","Nigar ve Rauf"),Friends->GetActorLocation()});
    for(const auto& Laid:NotesLaid)if(const auto* A=Laid.Get();A&&!S->Notes.Contains(A->Tags[1])&&FVector::DistSquared2D(A->GetActorLocation(),C->GetActorLocation())<4500.*4500)Spots.Add({A->Tags[1]=="chart"?GX("Xəritə","A chart","Harita"):GX("Qeyd","A note","Not"),A->GetActorLocation()});
    for(const FVector& Pin:S->Pins)Spots.Add({GX("Sənin nişanın","Your mark","Senin işaretin"),Pin,false,Red});

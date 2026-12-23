@@ -128,6 +128,31 @@ for f in sorted(SRC.glob('Icon_*.png')):
     x = u.load_asset('/Game/Genesis/UI/' + f.stem)
     x.set_editor_property('lod_group', u.TextureGroup.TEXTUREGROUP_UI); x.set_editor_property('never_stream', True)
     eal.save_loaded_asset(x, False)
+# The marks a truck leaves (Art/genesis/ground/TruckTrack*): two metres of both tyres, laid one after the other.
+for kind in ('Mud', 'Snow'):
+    for part in ('Color', 'Normal', 'Alpha', 'Rough'):
+        bring(SRC.parent / f'ground/TruckTrack{kind}_{part}.png', DEST)
+        x = u.load_asset(f'{DEST}/TruckTrack{kind}_{part}')
+        if part != 'Color': x.set_editor_property('srgb', False)
+        if part == 'Normal': x.set_editor_property('compression_settings', u.TextureCompressionSettings.TC_NORMALMAP)
+        elif part != 'Color': x.set_editor_property('compression_settings', u.TextureCompressionSettings.TC_GRAYSCALE)
+        eal.save_loaded_asset(x, False)
+    where = f'{DEST}/M_TruckTrack{kind}'
+    if eal.does_asset_exist(where): eal.delete_asset(where)
+    m = tools.create_asset(f'M_TruckTrack{kind}', DEST, u.Material, u.MaterialFactoryNew())
+    m.set_editor_property('blend_mode', u.BlendMode.BLEND_TRANSLUCENT); m.set_editor_property('material_domain', u.MaterialDomain.MD_DEFERRED_DECAL)
+    uv = lib.create_material_expression(m, u.MaterialExpressionTextureCoordinate, -1100, 0)
+    turn = lib.create_material_expression(m, u.MaterialExpressionCustom, -900, 0)   # Along 1: the picture's length lies across the decal
+    along = lib.create_material_expression(m, u.MaterialExpressionScalarParameter, -1100, 150); along.set_editor_property('parameter_name', 'Along'); along.set_editor_property('default_value', 0)
+    a, b = u.CustomInput(), u.CustomInput(); a.set_editor_property('input_name', 'UV'); b.set_editor_property('input_name', 'Along')
+    turn.set_editor_property('inputs', [a, b]); turn.set_editor_property('output_type', u.CustomMaterialOutputType.CMOT_FLOAT2)
+    turn.set_editor_property('code', 'return Along > .5 ? float2(UV.y, 1 - UV.x) : UV;')
+    assert lib.connect_material_expressions(uv, '', turn, 'UV') and lib.connect_material_expressions(along, '', turn, 'Along')
+    for n, (part, to, out, sort) in enumerate((('Color', 'MP_BASE_COLOR', 'RGB', 'COLOR'), ('Normal', 'MP_NORMAL', 'RGB', 'NORMAL'), ('Alpha', 'MP_OPACITY', 'R', 'LINEAR_GRAYSCALE'), ('Rough', 'MP_ROUGHNESS', 'R', 'LINEAR_GRAYSCALE'))):
+        t = lib.create_material_expression(m, u.MaterialExpressionTextureSample, -500, 260 * n)
+        t.set_editor_property('texture', u.load_asset(f'{DEST}/TruckTrack{kind}_{part}')); t.set_editor_property('sampler_type', getattr(u.MaterialSamplerType, f'SAMPLERTYPE_{sort}'))
+        assert lib.connect_material_expressions(turn, '', t, 'UVs') and lib.connect_material_property(t, out, getattr(u.MaterialProperty, to))
+    lib.recompile_material(m); eal.save_loaded_asset(m, False)
 # Soot on the ground under a fire: a stain, not a thing.
 bring(SRC.parent / 'ground/Soot_Ground.png', DEST)
 where = f'{DEST}/M_SootGround'

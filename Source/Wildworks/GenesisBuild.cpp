@@ -375,7 +375,7 @@ void UGenesisSession::LookAt()
 			Valid=Flat&&!Floor&&Deep>22&&Deep<115&&Level(Placement,Yaw,K,45);
 		}
 		else if(K=="Pump")Valid=Flat&&(Ground?Placement.Z<-120:Wetland(Placement)&&Level(Placement,Yaw,K,26));
-		else if (Flat) Valid&=Level(Placement,Yaw,K,K=="CableTower"?70:K=="OilRig"?20:13); // a tower's foot goes deep
+		else if (Flat) Valid&=Level(Placement,Yaw,K,K=="CableTower"?70:K=="TruckStop"?35:K=="OilRig"?20:13); // a tower's foot goes deep
 		if (K=="Miner"||K=="OilRig"||K=="Pump"||K=="Forester") Valid&=Flat; // these reach into the ground: a deck is in the way
 		if (K=="Forester") Valid&=Grove(Placement)>=GroveFirs;
 		if (K=="Miner")
@@ -550,7 +550,7 @@ void UGenesisSession::Trim()
 }
 void UGenesisSession::Remove()
 {
-	if (!Target()){EraseLink(Link);return;}
+	if (!Target()){if (!S->Links.IsValidIndex(Link)&&NearTruck()>=0) PackTruck(NearTruck());else EraseLink(Link);return;}
 	const auto U=*Target();
 	if (S->Units.ContainsByPredicate([&](const FGXUnit& B){return B.Parent==U.Id;}))
 	{Feedback(Tr(TEXT("İlk öncə dayanan hissələri sök"),TEXT("Remove supported pieces first"),TEXT("Önce üst parçaları sök")));return;}

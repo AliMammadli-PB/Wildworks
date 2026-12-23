@@ -430,6 +430,32 @@ public:
 	bool ByRope(FVector P,double Room) const; // is that place in the aisle of a cable way?
 	void ClearAisle(FVector P,FVector Q);
 	void StringRopes(const FGXLink& L,AStaticMeshActor* A);
+	// The truck. At: where its body is drawn; Broke: where it last pressed the young trees down.
+	struct FGXRig
+	{
+		TWeakObjectPtr<AStaticMeshActor> Body;TArray<TWeakObjectPtr<UStaticMeshComponent>> Wheels,Cargo;
+		TWeakObjectPtr<class USpotLightComponent> Lamps;TWeakObjectPtr<UAudioComponent> Hum;
+		FVector At=FVector::ZeroVector,Track=FVector::ZeroVector,Broke=FVector::ZeroVector;FRotator Lean=FRotator::ZeroRotator;
+		float Roll=0,Steer=0,Go=0,Rev=.6f;
+	};
+	UPROPERTY() TArray<TObjectPtr<class UMaterialInterface>> TyreMarks; // on earth, on snow
+	TArray<FGXRig> Rigs; // one for each of S->Trucks
+	int32 Driving=-1;
+	int32 TruckStopAt(FVector P,double Room) const;
+	int32 NearTruck() const;
+	int32 RoadKey() const;
+	FString RoadSays(int32 What) const;
+	void RoadUse(int32 What);
+	void GetOut();
+	void PackTruck(int32 I);
+	void Garage();
+	double RoadUnder(FVector P,const AActor* Own) const;
+	bool Rest(const AActor* Own,FVector At,float Course,FVector& On,FRotator& Lean) const;
+	void Drive(FGXTruck& T,FGXRig& R,FVector Push,bool Fast,float Dt);
+	void LearnWay(FGXTruck& T,float Pace);
+	void RoadTick(float Dt);
+	void RoadShow(const FString& What);
+	void RoadTest();
 	void Ride(float Dt);
 	void Prop(const FGXUnit& U,FGXVisual& V);
 	void ShowValid();

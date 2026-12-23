@@ -1,5 +1,5 @@
-"""Makes ready the pictures the island's ground is built of: for each of the twenty surfaces its colour (brought to the mean its place has),
-its normals, and occlusion, roughness and height in one. Plain Python (numpy, pillow), no Unreal; Tools/island_ground.py takes them from there.
+"""Makes ready the pictures the island's ground is built of: for each of the twenty-three surfaces its colour (brought to the mean its place has),
+its normals, and occlusion, roughness and height in one. Plain Python (numpy, pillow; numba and scipy for the grains of sand), no Unreal; Tools/island_ground.py takes them from there.
 Where Art/island/surfaces/<name>_c, _n, _arh (.jpg, .webp or .png) lie, those are used; a missing one is fetched (Poly Haven and ambientCG, all CC0).
     python3 Tools/island_surfaces.py            writes Art/island/ready/<two digits>_<name>_{c,n,arh}.png (not in the repository)"""
 import io, json, urllib.request, zipfile
@@ -17,7 +17,8 @@ SURFACES = [
     ('coast_sand_rocks_02', 1500, (.095, .088, .062)), ('rock_ground_02', 300, (.110, .102, .086)), ('lichen_rock', 200, (.125, .120, .110)), ('rocks_ground_09', 300, (.120, .115, .106)),   # 8-11 heath, mountain
     ('dry_ground_rocks', 400, (.240, .150, .085)), ('mud_cracked_dry_riverbed_002', 200, (.270, .185, .115)), ('red_sand', 300, (.260, .135, .070)),                        # 12-14 dry land
     ('snow_02', 340, (.66, .70, .76)), ('snow_03', 290, (.62, .66, .73)),                                                                                                    # 15-16 snow
-    ('coast_sand_03', 300, (.230, .190, .135)), ('damp_beach_sand', 200, (.150, .122, .088)), ('ganges_river_pebbles', 220, (.120, .112, .098))]                            # 17-19 shore
+    ('coast_sand_03', 300, (.230, .190, .135)), ('damp_beach_sand', 200, (.150, .122, .088)), ('ganges_river_pebbles', 220, (.120, .112, .098)),                            # 17-19 shore
+    ('Ground055S', 150, (.390, .250, .132)), ('Ground080', 210, (.405, .262, .140)), ('sand_grains', 40, (.390, .250, .132))]                                              # 20-22 the desert: ripples of the wind, soft sand, single grains (laid over all sand near the eye)
 
 
 def get(url):
@@ -36,8 +37,34 @@ def picture(data, grey=False):
     return im if im.size == (N, N) else im.resize((N, N), Image.LANCZOS)
 
 
+def grains():   # sand from a hand's breadth: some 230 000 grains of 0.7 to 2 mm, each a stone of its own shape and colour, the higher one hides the lower
+    from numba import njit
+    r = np.random.default_rng(5); n = 230000
+    @njit(cache=True)
+    def lay(P, H, C, tone):
+        for k in range(len(P)):
+            x, y, z, a, b, c, t = P[k]; co, si = np.cos(t), np.sin(t); m = int(max(a, b)) + 2
+            for v in range(int(y) - m, int(y) + m + 1):
+                for q in range(int(x) - m, int(x) + m + 1):
+                    dx, dy = q - x, v - y; e = ((dx * co + dy * si) / a) ** 2 + ((dy * co - dx * si) / b) ** 2
+                    if e < 1:
+                        h = z + c * (1 - e ** 1.35) ** .5
+                        if h > H[v % N, q % N]:
+                            H[v % N, q % N] = h
+                            for i in range(3): C[v % N, q % N, i] = tone[k, i]
+    a = np.exp(r.normal(np.log(3.3), .3, n)).clip(1.8, 6.5); P = np.c_[r.uniform(0, N, (n, 2)), r.uniform(0, 5, n), a, a * r.uniform(.62, 1, n), a * r.uniform(.5, .9, n), r.uniform(0, np.pi, n)]
+    kinds = np.array([(.40, .25, .13), (.50, .36, .21), (.60, .50, .37), (.30, .15, .075), (.10, .075, .06), (.70, .64, .55)]); tone = (kinds[r.choice(6, n, p=(.46, .28, .10, .10, .03, .03))] * r.uniform(.8, 1.2, (n, 1))).astype(np.float32)
+    H = np.full((N, N), -2., np.float32); C = np.full((N, N, 3), .12, np.float32); lay(P, H, C, tone)
+    from scipy import ndimage as nd
+    H = nd.gaussian_filter(H, .6, mode='wrap'); deep = nd.gaussian_filter(H, 5, mode='wrap') - H; ao = np.clip(1 - np.maximum(deep, 0) * .11, .35, 1)
+    gx, gy = (np.roll(H, -1, k) - np.roll(H, 1, k) for k in (1, 0)); nrm = np.dstack([-gx * .5, -gy * .5, np.full_like(H, 1.6)]); nrm /= np.linalg.norm(nrm, axis=2, keepdims=True)   # green down the picture: DirectX
+    pic = lambda x: Image.fromarray((np.clip(x, 0, 1) * 255 + .5).astype(np.uint8)); bright = C.mean(2)
+    return pic(screen(C * ao[..., None])), pic(nrm * .5 + .5), pic(ao), pic(np.where(bright > .5, .35, .82)), pic((H + 2) / 12)   # the clear ones glint
+
+
 def fetched(name):
     """colour, normals (green up the picture, as Unreal wants it: DirectX), occlusion, roughness, height"""
+    if name == 'sand_grains': return grains()
     if name.startswith('Ground'):
         z = zipfile.ZipFile(io.BytesIO(get(f'https://ambientcg.com/get?file={name}_2K-JPG.zip'))); f = {n.rsplit('_', 1)[1].split('.')[0]: n for n in z.namelist() if n.endswith('.jpg')}
         one = lambda k, grey=False: picture(z.read(f[k]), grey)

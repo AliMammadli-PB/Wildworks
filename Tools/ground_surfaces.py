@@ -10,7 +10,7 @@ OUT = Path(__file__).resolve().parents[1] / 'Art/island/surfaces'; OUT.mkdir(par
 UA = {'User-Agent': 'gamedev-asset-fetch/1.0'}
 SETS = {
     'wood': ['forest_leaves_02', 'forest_ground_06', 'forest_ground_04', 'Ground037'], 'meadow': ['leafy_grass', 'rocky_trail'], 'fen': ['mud_forest', 'brown_mud_03'],
-    'heath': ['coast_sand_rocks_02', 'rock_ground_02', 'rocks_ground_09', 'lichen_rock'], 'dry': ['dry_ground_rocks', 'mud_cracked_dry_riverbed_002', 'red_sand'],
+    'heath': ['coast_sand_rocks_02', 'rock_ground_02', 'rocks_ground_09', 'lichen_rock'], 'dry': ['dry_ground_rocks', 'mud_cracked_dry_riverbed_002', 'red_sand', 'Ground055S', 'Ground080'],
     'snow': ['snow_02', 'snow_03'], 'shore': ['coast_sand_03', 'damp_beach_sand', 'ganges_river_pebbles']}
 def get(url):
     for k in range(5):

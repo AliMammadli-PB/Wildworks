@@ -258,5 +258,31 @@
    44,
    242
   ]
+ },
+ "Ground055S": {
+  "biome": "dry",
+  "metres": 2.0,
+  "mean_linear": [
+   0.361,
+   0.323,
+   0.229
+  ],
+  "height_range_8bit": [
+   46,
+   195
+  ]
+ },
+ "Ground080": {
+  "biome": "dry",
+  "metres": 2.0,
+  "mean_linear": [
+   0.474,
+   0.354,
+   0.168
+  ],
+  "height_range_8bit": [
+   46,
+   239
+  ]
  }
 }

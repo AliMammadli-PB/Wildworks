@@ -1,5 +1,5 @@
 """Rain and snow in the air, the splashes on the ground, and the one number by which every ground knows how wet it is:
-/Game/Genesis/MPC_Weather (Wet, set by UGenesisSession::WeatherTick), M_Rain, M_Splash; and M_Beam, the ray of the lighthouse (LampTick).
+/Game/Genesis/MPC_Weather (Wet, set by UGenesisSession::WeatherTick, and Rain: how hard it falls at this moment, for the rings in the puddles), M_Rain, M_Splash; and M_Beam, the ray of the lighthouse (LampTick).
 M_Rain is drawn on a small ball round the eye. For each pixel it asks four rings of rain, 1.3 to 15 m away, whether a drop crosses it there, and leaves
 out the rings that lie behind what is seen: so rain falls behind a trunk and in front of the wood, and is seen from under a roof. Lit by the light of the place.
 UnrealEditor-Cmd Wildworks.uproject /Engine/Maps/Entry -ExecutePythonScript=<repo>/Tools/rain_fx.py -unattended -RenderOffscreen -nosound"""
@@ -10,16 +10,19 @@ HOME = '/Game/Genesis'
 def weather():
     """The collection; made once, so that the grounds that read it keep their link."""
     path = f'{HOME}/MPC_Weather'; c = u.load_asset(path) if eal.does_asset_exist(path) else None
-    if c: return c
+    def number(name): p = u.CollectionScalarParameter(); p.set_editor_property('parameter_name', name); p.set_editor_property('default_value', 0.); return p
+    if c:
+        have = list(c.get_editor_property('scalar_parameters'))
+        if not any(str(p.get_editor_property('parameter_name')) == 'Rain' for p in have): c.set_editor_property('scalar_parameters', have + [number('Rain')]); eal.save_loaded_asset(c, False)   # those that are there keep their ids
+        return c
     c = tools.create_asset('MPC_Weather', HOME, u.MaterialParameterCollection, u.MaterialParameterCollectionFactoryNew())
-    p = u.CollectionScalarParameter(); p.set_editor_property('parameter_name', 'Wet'); p.set_editor_property('default_value', 0.)
-    c.set_editor_property('scalar_parameters', [p]); eal.save_loaded_asset(c, False)
+    c.set_editor_property('scalar_parameters', [number('Wet'), number('Rain')]); eal.save_loaded_asset(c, False)
     return c
 
-def wetness(m, x=400, y=900):
+def wetness(m, x=400, y=900, what='Wet'):
     """The node that gives a material the weather's wetness, 0 to 1."""
     e = lib.create_material_expression(m, u.MaterialExpressionCollectionParameter, x, y)
-    e.set_editor_property('collection', weather()); e.set_editor_property('parameter_name', 'Wet')
+    e.set_editor_property('collection', weather()); e.set_editor_property('parameter_name', what)
     return e
 
 RAIN = '''float3 d=-V; float far=SD/max(dot(d,ResolvedView.ViewForward),.2);

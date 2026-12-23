@@ -1,6 +1,6 @@
 {
  "film": "Opening",
- "seconds": 117.7,
+ "seconds": 118.7,
  "version": "0.9.3",
  "lines": [
   {
@@ -77,7 +77,7 @@
   },
   {
    "id": "D028",
-   "start": 82.1,
+   "start": 81.6,
    "who": "Rauf",
    "length": 2.04
   }

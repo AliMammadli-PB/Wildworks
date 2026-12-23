@@ -11,7 +11,7 @@
 	{TEXT("Opening"),TEXT("D025"),TEXT("Rauf"),62.1f,{TEXT("Nigar, bunun axırıncı yoxlamasından on doqquz il keçib."),TEXT("Nigar, they last checked this thing nineteen years ago."),TEXT("Nigar, bunun son kontrolünden bu yana on dokuz yıl geçmiş.")}},
 	{TEXT("Opening"),TEXT("D026"),TEXT("Nigar"),66f,{TEXT("Elə qoy yerinə, bəlkə yadına düşməz."),TEXT("Put it back. Maybe it won't remember."),TEXT("Öylece bırak, belki hatırlamaz.")}},
 	{TEXT("Opening"),TEXT("D027"),TEXT("Nigar"),75f,{TEXT("Kəməri aç! Rauf, çıx! Əli, sən də!"),TEXT("Unbuckle! Rauf, out! Ali, you too!"),TEXT("Kemeri aç! Rauf, çık! Ali, sen de!")}},
-	{TEXT("Opening"),TEXT("D028"),TEXT("Rauf"),82.1f,{TEXT("Səsin gəldiyi yerdə görüşürük!"),TEXT("Meet where the signal comes from!"),TEXT("Sesin geldiği yerde buluşalım!")}},
+	{TEXT("Opening"),TEXT("D028"),TEXT("Rauf"),81.6f,{TEXT("Səsin gəldiyi yerdə görüşürük!"),TEXT("Meet where the signal comes from!"),TEXT("Sesin geldiği yerde buluşalım!")}},
 	{TEXT("Light"),TEXT("D091"),TEXT("Nigar"),9.8f,{TEXT("Gördüm! Əli, bir də elə!"),TEXT("Saw it! Ali, again!"),TEXT("Gördüm! Ali, bir daha!")}},
 	{TEXT("Light"),TEXT("D092"),TEXT("Nigar"),13.8f,{TEXT("Dayan, dayan. İşığı görürəm, daşı yox. O sarı lay çəkilməsə, bu boyda gəmini ora sala bilmərəm."),TEXT("Wait! I see the light but not the rocks. Can't bring this boat in until that yellow layer clears."),TEXT("Dur! Işığı görüyorum, kayayı değil. Sarı tabaka dağılmadan bu tekneyi sokamam.")}},
 	{TEXT("Light"),TEXT("D093"),TEXT("Rauf"),21.3f,{TEXT("Ona de, ayaqqabımı tapsa, atmasın!"),TEXT("Tell him not to throw out my boot if he finds it!"),TEXT("Ayakkabımı bulursa atmasın desene!")}},

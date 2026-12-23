@@ -511,7 +511,7 @@ public:
 	void SeaShow(const FString& What);
 	// GenesisMine.cpp: the closed shaft and what lies under it
 	bool bMine=false;
-	FTransform Shaft;FVector MineMouth=FVector::ZeroVector; // the foot of the shaft; the entrance on the ground
+	FTransform MineFoot;FVector MineMouth=FVector::ZeroVector; // the foot of the shaft; the entrance on the ground
 	int32 MineGo=0;float MineFade=0; // on the way: 1 down, -1 up
 	void LayMine();
 	bool Under(FVector P) const;

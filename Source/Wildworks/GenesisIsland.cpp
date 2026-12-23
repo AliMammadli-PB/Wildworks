@@ -8,6 +8,7 @@
 #include "WWStream.h"
 #include "Camera/CameraComponent.h"
 #include "Components/CapsuleComponent.h"
+#include "Components/ExponentialHeightFogComponent.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
@@ -50,12 +51,36 @@ int32 UGenesisSession::GroundAt(FVector P) const // 0 to 3 as the sides of the v
 	}
 }
 
-// What the air of the island carries: the thin wind of the high ground, gulls along the shore, wolves far off at night.
+// How thick the haze is over each ground, in the order of GroundAt. The vale is seen a stone's throw at a time; the island across two kilometres.
+float UGenesisSession::IsleHaze(int32 Ground1) {static const float Of[8]={.28f,.9f,.95f,.34f,.36f,.2f,.25f,.3f};return Of[Ground1];}
+
+// What the air of the island carries: its colour, the fog that lies on the fen, the thin wind of the high ground, gulls along the shore, wolves far off at night.
 void UGenesisSession::IsleAir(float Dt,int32 GroundNow,float Blow,float Daylight)
 {
 	const auto* Isle=AWWIsland::Of(C);
 	if (!Isle||Title||bFilm) return;
 	Cold=FMath::FInterpTo(Cold,GroundNow==7?1.f:GroundNow==6?.5f:0.f,Dt,.3f);
+	if (Fog)
+	{
+		static const FLinearColor Tints[8]={{.94f,.98f,1.07f},{.95f,1.03f,.96f},{.97f,1.02f,.92f},{1,1,1},{1.07f,1,.92f},{1.18f,1.02f,.8f},{.9f,.98f,1.13f},{.93f,.99f,1.1f}};
+		const bool Fresh=HazeTint.A==0;
+		if (Fresh) HazeOwn=Fog->SkyAtmosphereAmbientContributionColorScale;
+		const FLinearColor Want=GroundNow>=0?Tints[GroundNow]:FLinearColor::White;
+		HazeTint=FMath::Lerp(HazeTint,Want,Fresh?1.f:FMath::Min(1.f,Dt*.15f));HazeTint.A=1;
+		Fog->SetSkyAtmosphereAmbientContributionColorScale(HazeOwn*HazeTint);
+		// Over the fen it lies to the knee, thickest round sunrise, and burns off by noon. Forty metres can always be read through it.
+		const float Clock=FMath::Fmod(8+S->Time/180,24.f),Dawn=FMath::Max(1-FMath::Abs(Clock-6.5f)/3.5f,.6f-FMath::Abs(Clock-21)/4);
+		Lying=FMath::FInterpTo(Lying,GroundNow==2?.05f+.2f*FMath::Clamp(Dawn,0.f,1.f):0.f,Dt,.12f);
+		if (Lying>.001f)
+		{
+			const FVector Me=C->GetActorLocation();
+			const FVector4* Lake=nullptr;
+			for (const auto& L:Isle->Lakes) if (!Lake||FVector::DistSquared2D(FVector(L),Me)<FVector::DistSquared2D(FVector(*Lake),Me)) Lake=&L;
+			if (Lake&&GroundNow==2) Fog->SetSecondFogHeightOffset(Lake->Z-Fog->GetComponentLocation().Z);
+			Fog->SetSecondFogHeightFalloff(8);
+		}
+		Fog->SetSecondFogDensity(Lying>.001f?Lying:0.f);
+	}
 	if (!WinterLoop&&Cold>.02f)
 		if (auto* Wave=LoadObject<USoundBase>(nullptr,TEXT("/Game/Audio/wind_winter.wind_winter"),nullptr,LOAD_NoWarn|LOAD_Quiet)) WinterLoop=UGameplayStatics::SpawnSound2D(C,Wave,.01f,1,0,nullptr,false,false);
 	if (WinterLoop) WinterLoop->SetVolumeMultiplier(FMath::Max(.001f,(Covered?.14f:.55f)*Cold*Blow));

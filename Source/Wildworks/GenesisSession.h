@@ -318,11 +318,13 @@ public:
 	void WeatherTick(float Dt);
 	int32 Indoors=-1; // what WWRoom was told last: 0 the open, 1 a roof
 	float Groan=9; // until the next trunk creaks in the wind
-	float Cold=0,CallIn=8; // how much of the high ground's winter is in the air; until a gull or a wolf is heard
+	float Cold=0,Lying=0,CallIn=8; // how much of the high ground's winter is in the air; until a gull or a wolf is heard. Lying: the fog over the fen
+	FLinearColor HazeTint=FLinearColor(0,0,0,0),HazeOwn=FLinearColor::White; // what the ground does to the colour of the haze; the map's own
 	UPROPERTY() TObjectPtr<UAudioComponent> WinterLoop;
 	UPROPERTY() TArray<TObjectPtr<class USoundBase>> Gulls;
 	UPROPERTY() TArray<TObjectPtr<class USoundBase>> Howls;
 	void IsleAir(float Dt,int32 GroundNow,float Blow,float Daylight);
+	static float IsleHaze(int32 Ground1);
 	UPROPERTY() TArray<TObjectPtr<class USoundBase>> Trunks;
 	void Anim(float Dt);
 	void MakeRig();

@@ -450,7 +450,8 @@ void UGenesisSession::WeatherTick(float Dt)
 	Gust=(Phase==4?2.4f:1.f)*(.75f+.23f*FMath::Sin(.68f*S->Time));
 	const float Blow=Gust*Here(1.7f,.5f,.6f,1);
 	const float Murk=FMath::Clamp((60-S->Air)/45,-1.f,1.f); // 1: smoke lies over the valley; below 0 it is cleaner than it was found
-	if(Fog)Fog->SetFogDensity(FMath::FInterpTo(Fog->FogDensity,(1+(Murk>0?.9f:.2f)*Murk)*(Phase==3?.19f*FMath::Clamp(Here(.5f,1.4f,2.6f,.6f),.7f,1.2f):.027f*Here(.5f,1.4f,2.6f,.6f)+Wet*.048f),Dt,.4f));
+	const float Haze=GroundNow>=0?IsleHaze(GroundNow):Here(.5f,1.4f,2.6f,.6f);
+	if(Fog)Fog->SetFogDensity(FMath::FInterpTo(Fog->FogDensity,(1+(Murk>0?.9f:.2f)*Murk)*(Phase==3?.19f*FMath::Clamp(Haze,.7f,1.2f):.027f*Haze+Wet*(GroundNow>=0?.02f:.048f)),Dt,First?0.f:.4f));
 	if(auto& View=C->Camera->PostProcessSettings;Slot==TEXT("Genesis_FirVale")&&View.bOverride_ColorSaturation)View.ColorSaturation=FVector4(1,1,1,.92f*Here(.85f,.9f,.8f,1.08f)*(1-(Murk>0?.18f:.05f)*Murk)); // WWGameState sets the .92 and leaves it
 	if(Soil){Soil->SetScalarParameterValue("Dryness",1-Wet*.76f);Soil->SetScalarParameterValue("SoilTint",.91f-.45f*Wet);}
 	if(Needle)Needle->SetScalarParameterValue("WindIntensity",Blow*4.8f);

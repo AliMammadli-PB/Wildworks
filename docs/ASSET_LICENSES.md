@@ -26,7 +26,7 @@ touches or was asked to touch. This file states facts found; it is not legal adv
 - `Wood.blend` (`Art/blender/wood.py`): Poly Haven `fir_sapling`, `dry_branches_medium_01`, `bark_debris_01`, `pine_roots`, `forest_ground_06`, `forest_leaves_02`, our moss and sorrel clumps (all CC0).
 - Surfaces: Poly Haven `brown_leather`, `rough_linen`, `rusty_metal_04`, `rusty_metal_05` and ambientCG `Leather026` (all CC0); the rest is made by the script. Letters on the pack's card and the dials: DejaVu Sans (free font licence, only the drawn picture is included).
 - `Art/genesis/found/GX_Plane*.glb` (the wreck in the dry pan): the same plane, bent and aged by `Art/blender/wreck.py`; the same sources.
-- Voices of the film (`Tools/film/voice.py`): Kokoro-82M (Apache 2.0) `am_michael`, `bm_george`, `af_heart`; Turkish and Azerbaijani: see "Azerbaijani and Turkish voices". Everything they say was written for this game.
+- Voices of the film (`Tools/film/voice.py`), not in 0.9.0, where its lines are read: Kokoro-82M (Apache 2.0) `am_michael`, `bm_george`, `af_heart`; Turkish and Azerbaijani: see "Azerbaijani and Turkish voices". Everything they say was written for this game.
 
 ## Fab packs marked "Allows usage with AI: No"
 
@@ -172,7 +172,11 @@ touches or was asked to touch. This file states facts found; it is not legal adv
   - stream_fast: "Ambiance_Stream_Moderate_Skogafoss_Close_Loop_Stereo_02", Nox Sound, Essentials Series pack
   - stream_fast: "Ambiance_Waterfall_Calm_Loop_Stereo", Nox Sound, Essentials Series pack
 
-## Azerbaijani and Turkish voices, 2026-12-23 (Tools/people_voice.py)
+## Azerbaijani and Turkish voices in 0.9.0
+0.9.0 keeps the voices of 0.8.0 (`Art/genesis/tale/*`, `StationAZ/TR.flac`): Piper `tr_TR-fahrettin-medium` (CC0 recordings), raised in pitch for the women; English Kokoro v1.0 (Apache 2.0).
+The pages found on the island and the opening film are read, not heard. New voices come in only once the owner has chosen them. The section below is about voices that were tried and are not in the game.
+
+## Azerbaijani and Turkish voices, 2026-12-23 (Tools/people_voice.py), not in the game
 All spoken lines in these languages (`Art/genesis/tale/*AZ*`, `*TR*`, `StationAZ/TR.flac`) are our own text. Model cards read on 2026-12-23. The models are not in the project.
 - Azerbaijani: https://huggingface.co/mammadsh/kokoro-82m-az (Apache 2.0, from Kokoro-82M). Voices `am_elchin` (Ilkin), `af_nigar` (Sevda), `af_aynur` (Nigar), `am_tural` (Rauf). Its card names the speech it was taught with: `Vaqif0000/sara-az-tts` and `CavidanZ/Cleaned_Audiobook` (Apache 2.0), `ughurabbasov/azerbaijani-tts-dataset-audio` (MIT), `sarulab-speech/yodas2_sidon` (CC BY 3.0). These are the card's statements; they were not checked at the source. The men's voices and `af_aynur` come from the last one, public speech of real people: credit it as the card does.
 - `Art/genesis/tale/Note_*.flac` (`Tools/note_voice.py`), the pages read aloud: the same voices, Rauf's Turkish one played a little higher; English by Kokoro v1.0 (Apache 2.0) `af_heart`, `bm_george`, `am_michael`.

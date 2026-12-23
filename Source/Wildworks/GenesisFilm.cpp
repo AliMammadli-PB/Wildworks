@@ -134,7 +134,7 @@ void UGenesisSession::DrawFilm(AWWHUD& H,float W,float K)
 		{21.75f,15.75f,2.f,TEXT("Nigar"),TEXT("Onda dua et ki, lazım olmasın."),TEXT("Then we had better not need them."),TEXT("O zaman dua et, lazım olmasın.")},
 		{28.6f,19.94f,2.2f,TEXT("Nigar"),TEXT("Mühərrik getdi. Tullanın. İndi."),TEXT("Engine is gone. Get out. Now."),TEXT("Motor gitti. Atlayın. Hemen.")},
 		{35.f,22.f,3.1f,TEXT("Rauf"),TEXT("Səsin dalınca gedin. Orada görüşərik."),TEXT("Follow the voice. We meet there."),TEXT("Sesin peşinden gidin. Orada buluşuruz.")},
-		{70.7f,38.7f,3.5f,TEXT("Nigar"),TEXT("Mən yerdəyəm... deyəsən, səndən şərqdə. Rauf şimala düşdü. Sən..."),TEXT("I am down... east of you, I think. Rauf went north. Can you..."),TEXT("Yerdeyim... sanırım senin doğunda. Rauf kuzeye düştü. Sen...")},
+		{71.2f,41.2f,3.5f,TEXT("Nigar"),TEXT("Mən yerdəyəm... deyəsən, səndən şərqdə. Rauf şimala düşdü. Sən..."),TEXT("I am down... east of you, I think. Rauf went north. Can you..."),TEXT("Yerdeyim... sanırım senin doğunda. Rauf kuzeye düştü. Sen...")},
 	};
 	for (const FLine& L:Script)
 		if (const float From=Long>60?L.Full:L.Short;T>=From&&T<From+L.Last)

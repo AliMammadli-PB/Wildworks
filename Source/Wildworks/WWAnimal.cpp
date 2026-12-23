@@ -102,6 +102,14 @@ void AWWAnimal::Snort(FName Why, APawn* To)
 	if (const auto* Man = Cast<AWWCharacter>(To); Man && Man->Genesis) Man->Genesis->Danger(Why, true);
 }
 
+// Whether beasts turn on people at all: a setting, and never in a calm game.
+static bool GXAngry(const AActor* A)
+{
+	const APlayerController* PC = A->GetWorld()->GetFirstPlayerController();
+	const auto* Man = PC ? Cast<AWWCharacter>(PC->GetPawn()) : nullptr;
+	return UWWUserSettings::Get()->bAnimalsAttack && !(Man && Man->Genesis && Man->Genesis->S && Man->Genesis->S->Mode == 1);
+}
+
 void AWWAnimal::Cry(const TArray<TObjectPtr<USoundBase>>& From, float Pitch)
 {
 	if (!From.IsEmpty()) WWSay(this, From[FMath::RandHelper(From.Num())], GetActorLocation() + GetActorForwardVector() * 60 + FVector(0, 0, Def(Kind).Middle + 50.f), EWWReach::Step, 1.f, Pitch * FMath::FRandRange(.92f, 1.06f));
@@ -120,7 +128,7 @@ void AWWAnimal::Once(UAnimationAsset* What)
 bool AWWAnimal::Stalk(AWWCharacter* Man, float Gap)
 {
 	UGenesisSession* Game = Man ? Man->Genesis.Get() : nullptr;
-	if (!Game || Shy > 0.f || Gap > 5500.f || !Game->Prowl() || !UWWUserSettings::Get()->bAnimalsAttack) return false;
+	if (!Game || Shy > 0.f || Gap > 5500.f || !Game->Prowl() || !GXAngry(this)) return false;
 	if (Rage > 0.f) return true;
 	const bool bLit = Game->Lit();
 	if (!bTold && Gap < 3200.f) { bTold = true; Snort("Wolf", Man); }
@@ -155,7 +163,7 @@ bool AWWAnimal::Struck(FVector From)
 		return true;
 	}
 	Once(Ache);
-	if (bBold && UWWUserSettings::Get()->bAnimalsAttack)
+	if (bBold && GXAngry(this))
 	{
 		bLunged = false;
 		Rage = 7.f; // one that stood its ground turns on the hunter; any other runs, like a doe
@@ -199,7 +207,7 @@ void AWWAnimal::Tick(float Dt)
 		Dodge = FMath::Max(0.f, Dodge - Dt);
 		Haste = 0.f;
 		const bool bStalk = Kind == EWWAnimal::Wolf && Stalk(Cast<AWWCharacter>(Foe), Gap);
-		const bool bStand = bBold && Shy <= 0.f && Rage <= 0.f && Gap < (Kind == EWWAnimal::Boar ? 800.f : 1000.f) && UWWUserSettings::Get()->bAnimalsAttack;
+		const bool bStand = bBold && Shy <= 0.f && Rage <= 0.f && Gap < (Kind == EWWAnimal::Boar ? 800.f : 1000.f) && GXAngry(this);
 		if (bStand)
 		{
 			// The warning: it stops and turns its antlers to the one who comes. Come nearer and it charges.

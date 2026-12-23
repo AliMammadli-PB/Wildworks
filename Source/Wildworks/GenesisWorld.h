@@ -166,6 +166,9 @@ public:
 	UPROPERTY() TArray<int32> Found; // which of them have been listened to
 	UPROPERTY() int32 Sides = 0; // a bit for each side of the valley that has been walked into, and for each ground of the island
 	UPROPERTY() TArray<FName> Seen; // beds and places of the island that the player has come near to: only those are on the compass
+	UPROPERTY() int32 Mode = 0; // chosen with a new game: 0 as it was meant, 1 calm, 2 hard
+	float Need() const {return Mode==1?0.f:Mode==2?1.5f:1.f;} // how fast hunger and cold take hold
+	float Pain() const {return Mode==1?.6f:Mode==2?1.5f:1.f;} // how much a blow or a fall takes
 	UPROPERTY() float Food = 100;
 	UPROPERTY() float Warmth = 100; // 0 to 100: snow, the high ground and wet clothes at night take it, a fire gives it back (GenesisCold.cpp)
 	UPROPERTY() TArray<uint8> Walked; // the paper map: a bit for each 16 m of the island that has been seen from near (GenesisMap.cpp)

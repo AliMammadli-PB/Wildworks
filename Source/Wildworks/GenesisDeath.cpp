@@ -8,7 +8,7 @@
 #include "WWHUD.h"
 #include "WWInventoryComponent.h"
 #include "WWIsland.h"
-#include "WWUserSettings.h"
+#include "WWSettings.h"
 #include "Camera/CameraComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/StaticMeshComponent.h"

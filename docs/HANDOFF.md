@@ -8,6 +8,7 @@ Bu faylı yeni Claude sessiyasına ver: "docs/HANDOFF.md oxu və davam et".
 - `GenesisDeath.cpp`: can bitəndə `Die` hər şeyi öldüyün yerdə bir çantaya qoyur (`Drops`, `Kind=="Bag"`, pusulada «Çantan»), ekranda iki düymə olur: «Yenidən doğul» və «Menyuya qayıt». Dünya geri qaytarılmır.
 - Doğulma yeri `S->SavedAt`: F5, yatmaq, 15 dəqiqədən bir avtomatik saxlama, ya da yüklənən oyunun başladığı yer. 45 saniyədən bir səssiz yazılma yalnız qəza üçündür, bu yeri dəyişmir.
 - Yoxlama: `-gxeratest` içində `GENESIS DEATH` sətirləri.
+- Yeni oyunda üç yol (`S->Mode`): normal, sakit (aclıq, soyuq, hücum yoxdur), çətin (1,5 dəfə). Köhnə yaddaşlar normaldır. Sınaq: `-gxmode=0..2`.
 
 ## Layihə
 - Birinci şəxsdən, döyüşsüz, co-op fabrik oyunu. Unreal Engine 5.9, C++.

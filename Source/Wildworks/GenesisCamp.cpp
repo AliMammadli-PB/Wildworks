@@ -322,7 +322,7 @@ void UGenesisSession::PassNight()
 	// ponytail: a factory of thousands would hold the black screen for long, so past two seconds the rest of the night is not worked.
 	for(int32 I=0,N=int32(Seconds*10);I<N&&((I&255)||FPlatformTime::Seconds()-Start<2);I++)S->Simulate(.1f);
 	S->Time+=Seconds;
-	C->Health=100;S->Food=FMath::Max(0.f,S->Food-22);
+	C->Health=100;S->Food=FMath::Max(0.f,S->Food-22*S->Need());
 	SavePoint();Checkpoint();GrowBack();Save();
 	Feedback(GX("Sabahın xeyir","Good morning","Günaydın"));
 }

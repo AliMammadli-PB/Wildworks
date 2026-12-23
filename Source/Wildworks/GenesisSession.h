@@ -135,6 +135,8 @@ public:
 	void Claim(const FHitResult& H);
 	bool Gather();
 	bool IsGround(const FHitResult& H) const;
+	int32 TitleMode=0;            // how hard the new game will be, as UGenesisSave::Mode
+	void TitleTurn(int32 Way);
 	bool TitleConfirm=false;      // a new game on a map that has a save asks once more
 	TArray<FString> SaveInfo;     // per map: stage and time played, empty when it has no save
 	UPROPERTY() TArray<TObjectPtr<class UTexture2D>> MapArt;

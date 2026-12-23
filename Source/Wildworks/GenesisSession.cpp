@@ -198,7 +198,13 @@ void UGenesisSession::Begin(AWWCharacter* Owner)
 		}
 		if (!S && UGameplayStatics::DoesSaveGameExist(Slot,0)) NoSave=true;
 	}
-	if (!S) { S=NewObject<UGenesisSave>(this); S->Catalog=Book; if(!S->Validate())return; }
+	if (!S)
+	{
+		S=NewObject<UGenesisSave>(this); S->Catalog=Book; if(!S->Validate())return;
+		S->Mode=FCString::Atoi(URL.GetOption(TEXT("gxmode="),TEXT("0")));
+		FParse::Value(Cmd,TEXT("gxmode="),S->Mode); // dev
+		S->Mode=FMath::Clamp(S->Mode,0,2);
+	}
 	for (int32 I=0;I<Book->Entries.Num();I++)
 	{
 		const auto& D=Book->Entries[I];
@@ -252,7 +258,7 @@ void UGenesisSession::Begin(AWWCharacter* Owner)
 		{
 			auto* Old=Cast<UGenesisSave>(UGameplayStatics::LoadGameFromSlot(Slots[I],0));
 			if (Old) Old->Migrate();
-			SaveInfo.Add(Old?FString::Printf(TEXT("%s %02d     %d:%02d"),*Tr(TEXT("Dövr"),TEXT("Era"),TEXT("Çağ")),Old->Era+1,int32(Old->Time)/3600,int32(Old->Time)/60%60):FString());
+			SaveInfo.Add(Old?FString::Printf(TEXT("%s %02d     %d:%02d"),*Tr(TEXT("Dövr"),TEXT("Era"),TEXT("Çağ")),Old->Era+1,int32(Old->Time)/3600,int32(Old->Time)/60%60)+(Old->Mode==1?TEXT("     ")+Tr(TEXT("Sakit"),TEXT("Calm"),TEXT("Sakin")):Old->Mode==2?TEXT("     ")+Tr(TEXT("Çətin"),TEXT("Hard"),TEXT("Zor")):FString()):FString());
 			MapArt.Add(LoadObject<UTexture2D>(nullptr,Art[I]));
 		}
 	}

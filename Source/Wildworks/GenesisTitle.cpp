@@ -29,6 +29,13 @@ namespace
 		const float Each = (W - 700 - 70 - 40) / 2;
 		return FBox2D(FVector2D(700 + I * (Each + 40), 210), FVector2D(700 + I * (Each + 40) + Each, 850));
 	}
+	// Beside the map, for a new game: three ways to play it, and the button that begins.
+	struct FGXMode { int32 Mode; const TCHAR *Az, *En, *Tr, *AzNote, *EnNote, *TrNote; };
+	const FGXMode GXModes[] = {
+		{ 1, TEXT("Sakit"), TEXT("Calm"), TEXT("Sakin"), TEXT("Aclıq və soyuq yoxdur, heyvanlar hücum etmir."), TEXT("No hunger, no cold, and no animal attacks."), TEXT("Açlık ve soğuk yok, hayvanlar saldırmaz.") },
+		{ 0, TEXT("Normal"), TEXT("Normal"), TEXT("Normal"), TEXT("Oyun necə düşünülübsə, elə."), TEXT("The game as it was meant."), TEXT("Oyun nasıl düşünüldüyse öyle.") },
+		{ 2, TEXT("Çətin"), TEXT("Hard"), TEXT("Zor"), TEXT("Aclıq, soyuq və zərbələr bir yarım dəfə güclüdür."), TEXT("Hunger, cold and blows are half as strong again."), TEXT("Açlık, soğuk ve darbeler bir buçuk kat güçlü.") } };
+	FBox2D ModeBox(int32 I, float W) { const FBox2D R = CardBox(1, W); return FBox2D(FVector2D(R.Min.X, 210 + 176 * I), FVector2D(R.Max.X, 366 + 176 * I)); } // the fourth is the button
 }
 
 TArray<int32> UGenesisSession::TitleRows() const
@@ -48,6 +55,7 @@ void UGenesisSession::Play(int32 Index, bool Fresh)
 	if (bHere && (!Fresh || !SaveInfo.IsValidIndex(Index) || SaveInfo[Index].IsEmpty()))
 	{
 		Title = 0;
+		if (Fresh) S->Mode = TitleMode;
 		C->ToolMesh->SetVisibility(true);
 		if (S->Awakened)
 		{
@@ -58,11 +66,21 @@ void UGenesisSession::Play(int32 Index, bool Fresh)
 		return;
 	}
 	// game=: the map's own world settings name another game mode, and a URL option outranks them.
-	UGameplayStatics::OpenLevel(C, FName(Maps[Index].Level), true, Fresh ? TEXT("game=/Script/Wildworks.WWGameMode?gxplay?gxfresh") : TEXT("game=/Script/Wildworks.WWGameMode?gxplay"));
+	UGameplayStatics::OpenLevel(C, FName(Maps[Index].Level), true, Fresh ? FString::Printf(TEXT("game=/Script/Wildworks.WWGameMode?gxplay?gxfresh?gxmode=%d"), TitleMode) : FString(TEXT("game=/Script/Wildworks.WWGameMode?gxplay")));
+}
+
+void UGenesisSession::TitleTurn(int32 Way)
+{
+	int32 At = 0;
+	while (GXModes[At].Mode != TitleMode) At++;
+	TitleMode = GXModes[(At + Way + 3) % 3].Mode;
+	TitleConfirm = false;
+	C->Sound(C->UiMove, .5f);
 }
 
 void UGenesisSession::TitleKey(int32 Key)
 {
+	if (Title == 2 && UE_ARRAY_COUNT(Maps) == 1 && (Key == 3 || Key == 10 || Key == 11 || Key == 12)) { TitleTurn(Key == 3 || Key == 12 ? 1 : -1); return; }
 	const int32 Count = Title == 1 ? TitleRows().Num() : UE_ARRAY_COUNT(Maps);
 	if (Key == 11 || Key == 12 || (Title > 1 && (Key == 3 || Key == 10)))
 	{
@@ -117,6 +135,13 @@ void UGenesisSession::TitleClick(float X, float Y, float W)
 			TitleChoose();
 			return;
 		}
+	for (int32 I = 0; Title == 2 && I < 4; I++)
+		if (ModeBox(I, W).IsInside(P))
+		{
+			if (I == 3) TitleChoose();
+			else if (TitleMode != GXModes[I].Mode) { TitleMode = GXModes[I].Mode; TitleConfirm = false; C->Sound(C->UiMove, .5f); }
+			return;
+		}
 	if (Title > 1 && X < 620) { Title = 1; TitleRow = 0; TitleConfirm = false; C->Sound(C->UiBack, .6f); } // a click on the side panel goes back
 }
 
@@ -157,13 +182,14 @@ void UGenesisSession::DrawTitle(AWWHUD& H, float W, float K)
 		Print(Tr(Names[What][0], Names[What][1], Names[What][2]), R.Min.X + 24, R.Min.Y + 12, On ? Text : Muted, 1.1f);
 	}
 	Print(Title == 1 ? GX("↑ ↓  seç      Enter  təsdiq", "Up / Down  select      Enter  confirm", "↑ ↓  seç      Enter  onayla")
-		: GX("← →  xəritə      Enter  başla      Esc  geri", "Left / Right  map      Enter  start      Esc  back", "← →  harita      Enter  başla      Esc  geri"), 84, 1000, Muted, .8f);
+		: Title == 2 ? GX("↑ ↓  çətinlik      Enter  başla      Esc  geri", "Up / Down  difficulty      Enter  start      Esc  back", "↑ ↓  zorluk      Enter  başla      Esc  geri")
+		: GX("Enter  davam et      Esc  geri", "Enter  continue      Esc  back", "Enter  devam et      Esc  geri"), 84, 1000, Muted, .8f);
 	Print(FString(TEXT("v")) + WW_VERSION, 84, 1036, Muted, .7f);
 	if (ToastTime > 0) { Box(700, 900, 620, 52, Ink); Print(Toast, 724, 913, Red, .95f); }
 	if (Title == 1) return;
 
 	Print(Title == 2 ? GX("YENİ OYUN", "NEW GAME", "YENİ OYUN") : GX("SAXLANMIŞ OYUN", "LOAD GAME", "OYUNU YÜKLE"), 700, 96, Green, .9f);
-	Print(GX("Xəritə seç", "Choose a map", "Harita seç"), 700, 130, Text, 1.7f);
+	Print(Title == 2 ? GX("Necə oynamaq istəyirsən", "How do you want to play", "Nasıl oynamak istiyorsun") : GX("Davam etdiyin yer", "Where you left off", "Kaldığın yer"), 700, 130, Text, 1.7f);
 	for (int32 I = 0; I < UE_ARRAY_COUNT(Maps); I++)
 	{
 		const FBox2D R = CardBox(I, W);
@@ -190,6 +216,22 @@ void UGenesisSession::DrawTitle(AWWHUD& H, float W, float K)
 		if (On && TitleConfirm) Print(GX("Mövcud yaddaş silinəcək. Təsdiq: Enter", "The save here will be erased. Enter to confirm", "Buradaki kayıt silinecek. Onay: Enter"), R.Min.X + 24, Y, Red, .82f);
 		else Print(bSaved ? GX("Yaddaş", "Saved", "Kayıt") + TEXT("     ") + SaveInfo[I] : GX("Yaddaş yoxdur. Klik: yeni oyun", "No save yet. Click starts a new game", "Kayıt yok. Tıkla: yeni oyun"), R.Min.X + 24, Y, bSaved ? Green : Muted, .82f);
 		if (On) { Box(R.Min.X, R.Min.Y, CW, 4, Copper); Box(R.Min.X, R.Max.Y - 4, CW, 4, Copper); Box(R.Min.X, R.Min.Y, 4, R.GetSize().Y, Copper); Box(R.Max.X - 4, R.Min.Y, 4, R.GetSize().Y, Copper); }
+	}
+	for (int32 I = 0; Title == 2 && I < 4; I++)
+	{
+		const FBox2D R = ModeBox(I, W);
+		const bool On = I < 3 && GXModes[I].Mode == TitleMode;
+		const float MW = R.GetSize().X;
+		if (I == 3)
+		{
+			Box(R.Min.X, R.Min.Y, MW, 112, Copper);
+			Print(TitleConfirm ? GX("Köhnəni sil və başla", "Erase the old one and start", "Eskisini sil ve başla") : GX("Başla", "Start", "Başla"), R.Min.X + 28, R.Min.Y + 38, OnEmber, 1.5f);
+			break;
+		}
+		Box(R.Min.X, R.Min.Y, MW, 156, On ? Hot : Ink);
+		if (On) Box(R.Min.X, R.Min.Y, 4, 156, Copper);
+		Print(Tr(GXModes[I].Az, GXModes[I].En, GXModes[I].Tr), R.Min.X + 28, R.Min.Y + 30, On ? Text : Muted, 1.5f);
+		Print(Tr(GXModes[I].AzNote, GXModes[I].EnNote, GXModes[I].TrNote), R.Min.X + 28, R.Min.Y + 90, Muted, .9f);
 	}
 }
 #undef GX

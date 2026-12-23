@@ -36,7 +36,9 @@ void UGenesisSession::ColdTick(float Dt)
 	}
 	Soaked=C->bSwim?1.f:Wet>.3f&&!Covered?FMath::Min(1.f,Soaked+Dt*Wet/90):FMath::Max(0.f,Soaked-Dt/(bByFire?25:150));
 	const bool Coat=C->Inventory->CountOf("Coat")>0;
-	const float Turn=Chill(On,Night(),bByFire,Covered,Coat),Was=S->Warmth;
+	float Turn=Chill(On,Night(),bByFire,Covered,Coat);
+	if (Turn<0) Turn*=S->Need();
+	const float Was=S->Warmth;
 	S->Warmth=FMath::Clamp(Was+Dt*Turn,0.f,100.f);
 	if (S->Warmth<=0&&C->Health>GXColdFloor) {C->Heal=0;C->Hurt(FMath::Min(.6f*Dt,C->Health-GXColdFloor));}
 	const float Old=Numb;

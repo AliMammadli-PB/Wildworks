@@ -604,9 +604,9 @@ void UGenesisSession::Danger(FName By,bool bSoon)
 void UGenesisSession::WildTick(float Dt)
 {
 	if (!bPlaced||Title||Intro>0||!Alive()) return;
-	S->Food=FMath::Max(0.f,S->Food-Dt*(C->bSprint?1.4f:1.f)/27); // three quarters of an hour from full to empty
+	S->Food=FMath::Max(0.f,S->Food-Dt*S->Need()*(C->bSprint?1.4f:1.f)/27); // three quarters of an hour from full to empty
 	S->Strong=FMath::Max(0.f,S->Strong-Dt);
-	C->Heal=S->Strong>0?2.f:S->Food>25?1.f:S->Food>0?.35f:0.f;
+	C->Heal=(S->Strong>0?2.f:S->Food>25?1.f:S->Food>0?.35f:0.f)*(S->Mode==2?.6f:1.f);
 	ColdTick(Dt);
 	if (S->Food<=0)
 	{

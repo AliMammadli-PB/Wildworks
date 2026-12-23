@@ -138,6 +138,41 @@ touches or was asked to touch. This file states facts found; it is not legal adv
   - stream_fast: "Ambiance_Stream_Moderate_Skogafoss_Close_Loop_Stereo_02", Nox Sound, Essentials Series pack
   - stream_fast: "Ambiance_Waterfall_Calm_Loop_Stereo", Nox Sound, Essentials Series pack
 
+## Opening film sounds, 2026-12-23
+- `Art/film/sound/*.flac`, cut by `Tools/film_audio.py`. Licences read on each archive.org item on 2026-12-23.
+- "Red Library", "Gold Tape" and "SSE Library" (USC Cinema / Sunset Editorial film studio effects): CC0 1.0.
+- geese_near: U.S. Fish and Wildlife Service, public domain. geese_flock: Yellowstone National Park Sound Library, public domain; credit NPS & MSU Acoustic Atlas / Jennifer Jerrett.
+- forest_morning: recorded by avoelzing near Forbach in the Black Forest, radio aporee, Public Domain Mark 1.0.
+  - plane_cabin: "G03-10-Light Plane Piper Cub Interior", https://archive.org/details/GOLD_TAPE_03_Aircraft-Light_Planes
+  - plane_outside: "G03-05-Light Plane Steady", https://archive.org/details/GOLD_TAPE_03_Aircraft-Light_Planes
+  - plane_pass: "G03-06-Light Plane-Piper Cub", https://archive.org/details/GOLD_TAPE_03_Aircraft-Light_Planes
+  - engine_stop: "G03-13-Proctor Light Plane Idles and Stops", https://archive.org/details/GOLD_TAPE_03_Aircraft-Light_Planes
+  - engine_cough: "G02-20-Biplane Engine Sputters", https://archive.org/details/GOLD_TAPE_01_02_Aircraft-Biplanes
+  - engine_cough: "AEROProp_Small fighter prop motor sputters; dive_CS_USC", https://archive.org/details/SSE_Library_AIRCRAFT
+  - cabin_rattle: "METLMvmt_Fender flapping on damaged car; bouncing_CS_USC", https://archive.org/details/SSE_Library_METAL
+  - cabin_rattle: "R16-43-Metal Rattling and Dragging", https://archive.org/details/Red_Library_Metal
+  - geese_near: "2233-2", https://archive.org/details/CanadaGeeseHonking_876
+  - geese_flock: "01-Canada-Geese", https://archive.org/details/nps-yell-sounds-canadagoose
+  - wing_beats: "BIRDMisc-WINGS_Goose wing flaps indoors; or indoor fight_CS_USC", https://archive.org/details/SSE_Library_BIRDS
+  - wing_beats: "R21-40b-Bird Wings Flapping", https://archive.org/details/Red_Library_Animals_Birds
+  - metal_blow: "METLImpt_Man falling on car hood; foley_CS_USC", https://archive.org/details/SSE_Library_METAL
+  - glass_crack: "GLASBrk_Small & medium glass breaking; many takes_CS_USC", https://archive.org/details/SSE_Library_GLASS
+  - wind_door: "WINDDsgn_Tornado wind; canvas wind machine_CS_USC", https://archive.org/details/SSE_Library_WIND
+  - wind_canopy: "R22-14-Classic Whistling Wind", https://archive.org/details/Red_Library_Nature_Wind
+  - chute_open: "G39-19-Parachute Swish Snap", https://archive.org/details/GOLD_TAPE_39_Miscellaneous
+  - chute_open: "R24-18-Tent or Tarp Whoosh", https://archive.org/details/Red_Library_Foley_Props_3
+  - cloth_flap: "R27-32-Heavy Cloth Fluttering or Torch", https://archive.org/details/Red_Library_Foley_Props_5
+  - webbing_creak: "R26-20-Foley Saddle Leather and Chains", https://archive.org/details/Red_Library_Foley_Props_4
+  - cloth_rip: "R20-12-Paper Rips", https://archive.org/details/Red_Library_Foley_Props_4
+  - click: "MECHClik_Metal clicks; several takes_CS_USC", https://archive.org/details/SSE_Library_MECHANICAL
+  - branch_snap: "R27-08-Snap and Break Large Stick or Limb", https://archive.org/details/Red_Library_Foley_Props_4
+  - branches_whip: "R12-56-Horse Moves Through Heavy Brush", https://archive.org/details/Red_Library_Animals_Horses_1
+  - branches_whip: "R22-38-Crush Leaves and Twigs", https://archive.org/details/Red_Library_Foley_Props_3
+  - body_fall: "G24-02-Body Fall on Dirt", https://archive.org/details/GOLD_TAPE_24_Body_Falls
+  - forest_morning: "RoteLache", https://archive.org/details/aporee_44034_50101
+  - radio_shortwave: "COMStatic_Shortwave radio with electrical noises &_CS_USC", https://archive.org/details/SSE_Library_COMMUNICATIONS
+  - radio_tuning: "R18-11-Oscillator Tuning", https://archive.org/details/Red_Library_Communications
+
 ## Film studio sound effects (USC / Sunset Editorial), 2026-12-23
 - Sounds in `Art/audio/real` cut by `Tools/archive_audio.py` from the "Red Library", "Gold Tape" and "SSE Library" collections on archive.org: old film studio effects from the USC Cinema
   and Sunset Editorial collections. Licence: CC0 1.0, as set on every one of these archive.org items (read on 2026-12-23). No single recordist is named there. No credit is required.

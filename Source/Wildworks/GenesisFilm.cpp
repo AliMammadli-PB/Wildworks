@@ -2,7 +2,7 @@
 // finished world, and hands over to the game on its last picture: the player lies under the torn canopy and stands up.
 // Content/Movies/Opening.mp4 is the picture (Tools/film), /Game/Genesis/Film/FilmAZ, FilmEN and FilmTR its sound in each
 // language, and the lines are drawn here. Whatever is missing or will not play, the game begins as it did without it.
-// -gxnofilm leaves it out. No test sits through it; -gxfilm asks for it in one, and -gxfilmfrom=60 begins at that second.
+// -gxnofilm leaves it out. No test sits through it; -gxfilm asks for it in one, and -gxfilmfrom=60 begins at that second; -gxfilmskip=5 holds a key from then on.
 #include "Camera/CameraComponent.h"
 #include "CanvasItem.h"
 #include "Components/AudioComponent.h"
@@ -144,6 +144,10 @@ void UGenesisSession::DrawFilm(AWWHUD& H,float W,float K)
 		}
 	// Any key, held for a second. The key that chose "new game" may still be down: it counts once it has been let go.
 	static const TArray<FKey> Every=[]{TArray<FKey> All;EKeys::GetAllKeys(All);All.RemoveAll([](const FKey& One){return One.IsAnalog()||One.IsTouch()||One==EKeys::AnyKey;});return All;}();
+	if (static float Press=[]{float At=1e9f;FParse::Value(FCommandLine::Get(),TEXT("gxfilmskip="),At);return At;}();T>=Press) // dev: Space goes down at that second and stays
+	{
+		Press=1e9f; PC->InputKey(FInputKeyEventArgs::CreateSimulated(EKeys::SpaceBar,IE_Pressed,1.f));
+	}
 	const bool Down=Every.ContainsByPredicate([&](const FKey& One){return PC->IsInputKeyDown(One);});
 	if (!Down) FilmHold=0;
 	else if (FilmHold>=0&&Now-FilmBegan>.5) FilmHold+=Dt;

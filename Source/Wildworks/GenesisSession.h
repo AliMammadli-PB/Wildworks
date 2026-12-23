@@ -242,6 +242,8 @@ public:
 	void Berries();
 	void Lend(FVector At,double Reach,int32 Most);
 	void ValeTrees();
+	void ValeFloor();
+	bool OnTrail(FVector P,double Room) const; // something of the trail lies there, or will
 	void ClearWood(FVector At,double Reach);
 	void Dress(class AWWResourceNode* Tree);
 	void Camps();

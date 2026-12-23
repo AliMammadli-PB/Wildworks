@@ -144,7 +144,7 @@ void UGenesisSession::FindIsland()
 			if ((Brook&&Brook->By(P,170))||InWater(P)||FVector::DistSquared2D(P,Origin)<FMath::Square(330+120*FMath::PerlinNoise2D(FVector2D(P)/260))
 				||Deposits.ContainsByPredicate([&](const FGXDeposit& D){return FVector::DistSquared2D(D.Pos,P)<FMath::Square(D.Radius+60.);})
 				||Items.ContainsByPredicate([&](const FGXPickup& I){return I.Model.IsValid()&&FVector::DistSquared2D(I.Model->GetActorLocation(),P)<95*95;})
-				||S->Places.ContainsByPredicate([&](const FGXBed& B){return B.Radius>0&&FVector::DistSquared2D(B.Pos,P)<FMath::Square(B.Radius*.6);})) return true;
+				||S->Places.ContainsByPredicate([&](const FGXBed& B){return B.Radius>0&&FVector::DistSquared2D(B.Pos,P)<FMath::Square(B.Radius*.6);})||OnTrail(P,75)) return true;
 		}
 		return Room>=200&&ByRope(P,520); // no tree grows into a cable way
 	};

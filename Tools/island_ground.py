@@ -38,7 +38,7 @@ def pictures(again=False):
         if not a or len(a.get_editor_property('source_textures')) != len(src):   # surfaces have been added
             assert len(src) == len(SIZES), f'{len(src)} surfaces ready: run Tools/island_surfaces.py'
             slices = [bring(str(f)[:-6] + f'_{part}.png', f'{DEST}/Surfaces', kind, srgb) for f in src]
-            a = new(name, u.Texture2DArray, u.Texture2DArrayFactory()); a.set_editor_property('source_textures', slices)
+            a = new(name, u.Texture2DArray, u.Texture2DArrayFactory()); a.set_editor_property('source_textures', []); a.set_editor_property('source_textures', slices)
             a.set_editor_property('srgb', srgb); a.set_editor_property('compression_settings', kind)
             for ax in 'xyz': a.set_editor_property(f'address_{ax}', u.TextureAddress.TA_WRAP)
             eal.save_loaded_asset(a, False); u.log_warning(f'WWI {name}: {len(slices)} surfaces')
@@ -114,7 +114,7 @@ float cl=RAMP(1-N.z+(b-.5)*.14,.23,.1)*(1-sand);
 {
   float e=dry>.4?12:10, z=420; float2 k2=pow(abs(N.xy)+1e-3,4); k2/=k2.x+k2.y;
   float2 u1=float2(P.y,-Z)/z, u2=float2(P.x,-Z)/z, x1=float2(DX.y,-DZ.x)/z, y1=float2(DY.y,-DZ.y)/z, x2=float2(DX.x,-DZ.x)/z, y2=float2(DY.x,-DZ.y)/z;
-  float2 wave=(n60.rg-.5)*.9+(n12.rg-.5)*.22; u1+=wave; u2+=wave;   // the beds of the rock rise and sink: dead level, the same four metres drew stripes round every hill
+  float2 wave=(Nz.SampleLevel(NzSampler,P/9000,6).rg-.5)*.9+(Nz.SampleLevel(NzSampler,P/1900,6).rg-.5)*.22; u1+=wave; u2+=wave;   // only the large swell of the noise: its fine part folded the rock into streaks. the beds of the rock rise and sink: dead level, the same four metres drew stripes round every hill
   float3 c1=0; float farc=saturate((Depth-700)/3500);   // from afar five times larger here too, and sooner
   [branch] if(farc<1) c1+=(C.SampleGrad(CSampler,float3(u1,e),x1,y1).rgb*k2.x+C.SampleGrad(CSampler,float3(u2,e),x2,y2).rgb*k2.y)*(1-farc);
   [branch] if(farc>0) { const float big=.183; float2 sway=.37; c1+=(C.SampleGrad(CSampler,float3(u1*big+sway,e),x1*big,y1*big).rgb*k2.x+C.SampleGrad(CSampler,float3(u2*big+sway,e),x2*big,y2*big).rgb*k2.y)*farc; }

@@ -85,7 +85,7 @@ def even(a, how=.9, s=.08):   # what is darker or greener over a hand's breadth 
     b = soft(a, s); return a * (b.mean((0, 1)) / np.maximum(b, 1e-3)) ** how
 def level(n, arh, s=.08):   # the same for the other two: a scan that lay a little askew, or bulged, showed every repeat as a square through its height and normals though its colour was even
     n, q = np.asarray(n).astype(np.float32), np.asarray(arh).astype(np.float32); low = soft(n[..., :2], s); n[..., :2] -= low - 127.5
-    q[..., 0] = even(q[..., 0], 1., s); h = q[..., 2]; q[..., 2] = stretch(h - soft(h, s))
+    q[..., 0] = even(q[..., 0], 1., s); h = q[..., 2]; h = h - soft(h, s if s > .05 else .012); q[..., 2] = stretch(h if s > .05 else h / (soft(h * h, .012) ** .5 + 4))   # of the sand only the grains count: where a whole strip lay low, the pebbles came through in squares
     return [Image.fromarray(np.clip(v + .5, 0, 255).astype(np.uint8)) for v in (n, q)]
 def mended(name, pics):   # the beach had a ridge across it and one down it, and somebody has walked over the snow: other parts of the same picture lie over them, in colour, normals and height alike
     grey = np.asarray(pics[0].convert('L')).astype(np.float32); at = np.arange(N) / N

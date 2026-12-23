@@ -135,6 +135,11 @@ private:
 	float Dive=0;                        // how far the eye is under the water, cm
 	FVector Stood=FVector::ZeroVector;   // the last place the feet stood on ground
 	float Stroke=0, Afloat=0;            // cm since the last stroke was heard, seconds since the strength went
+	/** Somewhere to stand at the bank ahead, up to a man's reach over the water: Ashore finds it, and the arms pull the body up onto it. */
+	bool Ashore(FVector Way, double Level, FVector& To) const;
+	void LeaveWater();
+	float Haul=0, HaulLong=1, Stuck=0;   // how far the pull has come (0 none, to 1), its seconds; how long the swimmer has pushed against something
+	FVector HaulFrom=FVector::ZeroVector, HaulTo=FVector::ZeroVector;
 	FName HeldDry;                       // what the hand held on land
 	bool bLeftFoot=false; // the foot that landed last
 	int32 Greenery();

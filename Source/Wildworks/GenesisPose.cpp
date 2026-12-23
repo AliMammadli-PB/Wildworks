@@ -232,6 +232,24 @@ void UGenesisSession::Anim(float Dt)
 		&&(C->Camera->GetForwardVector().GetSafeNormal2D()|(HearthAt-C->GetActorLocation()).GetSafeNormal2D())>.7;
 	CosyFor=Cosy?CosyFor+Dt:0;
 	Warming=FMath::FInterpTo(Warming,CosyFor>1.2f?1.f:0.f,Dt,CosyFor>1.2f?2.6f:8.f);
+	// Swimming: the breast stroke, a cycle every two and a half metres; standing in the water they only scull; at a bank they press down on its edge.
+	const float Pace1=float(C->GetVelocity().Size2D()),Going=FMath::Clamp(Pace1/120,0.f,1.f);
+	Swum=FMath::FInterpTo(Swum,C->bSwim?1.f:0.f,Dt,C->bSwim?5.f:7.f);
+	SwimBeat=C->bSwim?FMath::Frac(SwimBeat+Dt*Pace1/250):0;
+	auto Paddle=[&](int Side,FVector& P,FVector& Way1,FVector& Thumb)
+	{
+		static const FVector At[]={{26,7,-17},{45,6,-12},{60,10,-10},{52,32,-14},{35,44,-20},{21,27,-26}},Fingers1[]={{1,-.15,.1},{1,0,0},{1,.2,-.05},{.7,.6,-.4},{.3,.5,-.8},{.6,-.15,-.6}};
+		const float X=SwimBeat*6;const int I=int(X)%6;const float F=FMath::Frac(X);
+		auto Bend=[&](const FVector* K){return FMath::CubicInterp(K[I],(K[(I+1)%6]-K[(I+5)%6])*.5,K[(I+1)%6],(K[(I+2)%6]-K[I])*.5,F);};
+		const FVector Still(37+4*FMath::Cos(T*2.1f),27+8*FMath::Sin(T*2.1f),-18+1.5*FMath::Sin(T*4.2f));
+		P=FMath::Lerp(Still,Bend(At),Going);Way1=FMath::Lerp(FVector(.9,.35*FMath::Cos(T*2.1f),-.25),Bend(Fingers1),Going);Thumb=FVector(.1,-1,.25*FMath::Cos(T*2.1f)*(1-Going));
+		if(C->Haul>0)
+		{
+			const float On=FMath::SmoothStep(0.f,.18f,C->Haul),Push=FMath::SmoothStep(.15f,.8f,C->Haul);
+			P=FMath::Lerp(P,FVector(40-12*Push,18+4*Push,-9-38*Push),On);Way1=FMath::Lerp(Way1,FVector(1,-.25,-.1),On);Thumb=FVector(0,-1,0);
+		}
+		if(Side){P.Y=-P.Y;Way1.Y=-Way1.Y;Thumb.Y=-Thumb.Y;}
+	};
 	const float Bob=FMath::Cos(C->Stride)*Speed;
 	// Arms have weight. They trail the body when it strafes, jumps or lands, and pump with the stride at a run.
 	const FVector Local=C->GetActorRotation().UnrotateVector(C->GetVelocity());
@@ -319,6 +337,7 @@ void UGenesisSession::Anim(float Dt)
 		if (Leaf>0&&!OnShaft) P=FMath::Lerp(P,(NoteId=="chart"?FVector(31,Sign*29.5f,-21.5f):FVector(20.5f,Sign*12.5f,-12.5f))+FVector(0,-C->Sway.X*.35f,C->Sway.Y*.35f+Breath*.7f),Leaf);
 		if (Paper>0&&!OnShaft&&MapNear>0) P=FMath::Lerp(P,FVector(26,Sign*34.f,-30),Paper*MapNear); // held near, it hides them
 		if (Warming>.001f&&!OnShaft) P=FMath::Lerp(P,FVector(45+.8f*FMath::Sin(T*1.1f+Side),Sign*(11.5f+1.3f*FMath::Sin(T*.8f+2*Side)),-13+.8f*FMath::Sin(T*1.3f+Side)+Breath*.5f),Warming);
+		FVector Stretch,Thumb;if (Swum>.001f&&!OnShaft) {FVector In1;Paddle(Side,In1,Stretch,Thumb);P=FMath::Lerp(P,In1+FVector(0,-C->Sway.X*.4f,C->Sway.Y*.4f),Swum);}
 		const bool Punch=Pending=="Punch"&&bool(Side)==JabLeft;
 		if(Punch)
 		{
@@ -333,7 +352,7 @@ void UGenesisSession::Anim(float Dt)
 		}
 		const bool Skinned=Ready||Fingers[Side];
 		// Fingers close round a tool, half close into a running fist, hang a little bent at rest and open to reach.
-		const float TargetCurl=Grab?.88f*FMath::SmoothStep(.35f,.6f,Progress)*(1-FMath::SmoothStep(.8f,1.f,Progress)):(Punch||Holding)?1.f:FMath::Clamp(.25f+.47f*Run-.16f*Reach-.13f*Warming+.045f*FMath::Sin(T*1.9f+Side),0.f,1.f);
+		const float TargetCurl=Grab?.88f*FMath::SmoothStep(.35f,.6f,Progress)*(1-FMath::SmoothStep(.8f,1.f,Progress)):(Punch||Holding)?1.f:FMath::Clamp(.25f+.47f*Run-.16f*Reach-.13f*Warming-.17f*Swum+.045f*FMath::Sin(T*1.9f+Side)*(1-Swum),0.f,1.f);
 		Curl[Side]=Punch?FMath::SmoothStep(0.f,.18f,Progress):FMath::FInterpTo(Curl[Side],TargetCurl,Dt,Holding?20:11);
 		if(auto* F=Fingers[Side].Get())
 		{
@@ -385,6 +404,7 @@ void UGenesisSession::Anim(float Dt)
 		if(Open<=0&&!OnShaft)Q=(Side?LookLate:Look)*FRotationMatrix::MakeFromXZ(P-Elbow,Skinned?FVector(0,-.4*Sign,1):FVector(0,.6*Sign,1)).ToQuat();
 		// Palms to the fire, fingers up, the thumbs next to each other.
 		if (Warming>.001f&&!OnShaft) Q=FQuat::Slerp(Q,FRotationMatrix::MakeFromXZ(FVector(.55,Sign*(.1+.05*FMath::Sin(T*.8+2*Side)),.83),FVector(0,-Sign,.12)).ToQuat(),Warming);
+		if (Swum>.001f&&!OnShaft) Q=FQuat::Slerp(Q,FRotationMatrix::MakeFromXZ(Stretch,Thumb).ToQuat(),Swum);
 		if(Punch||Grab)
   {
    const FVector Axis=Punch?FVector(1,-Sign*.34,.27):FVector(1,-Sign*.23,.12);

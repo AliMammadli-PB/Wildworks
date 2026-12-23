@@ -567,8 +567,51 @@ void AWWCharacter::Tick(float Dt)
 	if (bCanPlace) Ghost->SetWorldLocationAndRotation(Spot.ImpactPoint, FRotator(0, GhostYaw, 0));
 }
 
+bool AWWCharacter::Ashore(FVector Way, double Level, FVector& To) const
+{
+	const float Wide = GetCapsuleComponent()->GetScaledCapsuleRadius(), Half = GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
+	const FVector Here = GetActorLocation();
+	const FCollisionQueryParams Ask(NAME_None, false, this);
+	const auto Body = FCollisionShape::MakeCapsule(Wide * .9f, Half * .97f), Slim = FCollisionShape::MakeCapsule(Wide * .55f, Half * .6f);
+	for (const float Aside : { 0.f, -28.f, 28.f, -56.f, 56.f }) for (const float Far : { 55.f, 85.f, 120.f, 160.f })
+	{
+		const FVector P = Here + Way.RotateAngleAxis(Aside, FVector::UpVector) * Far;
+		FHitResult Top;
+		if (!GetWorld()->LineTraceSingleByChannel(Top, FVector(P.X, P.Y, Level + 215.), FVector(P.X, P.Y, Level - 95.), ECC_Pawn, Ask) || Top.bStartPenetrating) continue;
+		if (Top.ImpactNormal.Z < .72 || Top.ImpactPoint.Z > Level + 150.) continue; // too steep to stand on, or out of reach
+		const FVector Stand = Top.ImpactPoint + FVector(0, 0, Half + 4. + Wide * (1. / Top.ImpactNormal.Z - 1.)), Over(Here.X, Here.Y, FMath::Max(Here.Z, Stand.Z + 8.));
+		if (GetWorld()->OverlapBlockingTestByChannel(Stand, FQuat::Identity, ECC_Pawn, Body, Ask)) continue;
+		if (GetWorld()->SweepTestByChannel(Here, Over, FQuat::Identity, ECC_Pawn, Slim, Ask) || GetWorld()->SweepTestByChannel(Over, Stand + FVector(0, 0, 8), FQuat::Identity, ECC_Pawn, Slim, Ask)) continue; // up beside the bank, then over its edge
+		To = Stand;
+		return true;
+	}
+	return false;
+}
+
+void AWWCharacter::LeaveWater()
+{
+	UCharacterMovementComponent* M = GetCharacterMovement();
+	bSwim = bWorn = false; Dive = Haul = Stuck = 0.f;
+	M->MaxAcceleration = 2600.f;
+	M->Velocity.Z = FMath::Min(0., M->Velocity.Z);
+	if (M->MovementMode == MOVE_Flying) M->SetMovementMode(MOVE_Falling);
+	if (Genesis && Genesis->S->Held.IsNone()) Genesis->S->Held = HeldDry;
+	ApplySpeed();
+}
+
 void AWWCharacter::Swim(float Dt)
 {
+	if (Haul > 0.f) // the arms take the weight: straight up along the bank first, then over its edge
+	{
+		Haul += Dt / HaulLong;
+		const float Up = FMath::SmoothStep(0.f, .68f, Haul), In = FMath::SmoothStep(.42f, 1.f, Haul);
+		SetActorLocation(FVector(FMath::Lerp(HaulFrom.X, HaulTo.X, In), FMath::Lerp(HaulFrom.Y, HaulTo.Y, In), FMath::Lerp(HaulFrom.Z, HaulTo.Z + 6., Up)), false, nullptr, ETeleportType::TeleportPhysics);
+		GetCharacterMovement()->Velocity = FVector::ZeroVector;
+		if (Haul < 1.f && GetCharacterMovement()->MovementMode == MOVE_Flying) return;
+		Stood = GetActorLocation();
+		LeaveWater();
+		return;
+	}
 	UCharacterMovementComponent* M = GetCharacterMovement();
 	const float Half = GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
 	const FVector Feet = GetActorLocation() - FVector(0, 0, Half);
@@ -588,7 +631,7 @@ void AWWCharacter::Swim(float Dt)
 			AWWIsland::Splash(this, FVector(Feet.X, Feet.Y, Level + 4.), 18, 2.4f);
 			if (const auto* Plunge = Steps.Find("water_jump")) Foot(Plunge->List, FVector(Feet.X, Feet.Y, Level), 1.3f, .8f);
 		}
-		bSwim = true; bWorn = false; Afloat = Stroke = 0.f; Hops = 0; bDuck = false;
+		bSwim = true; bWorn = false; Afloat = Stroke = Stuck = 0.f; Hops = 0; bDuck = false;
 		if (Slide > 0.f) { Slide = 0.f; M->GroundFriction = 9.f; M->BrakingDecelerationWalking = 2400.f; }
 		if (Genesis) { HeldDry = Genesis->S->Held; Genesis->S->Held = NAME_None; } // both hands are needed
 		M->SetMovementMode(MOVE_Flying);
@@ -599,15 +642,41 @@ void AWWCharacter::Swim(float Dt)
 	FHitResult Floor;
 	FCollisionQueryParams Ask(NAME_None, false, this);
 	const bool bFloor = GetWorld()->LineTraceSingleByChannel(Floor, GetActorLocation(), GetActorLocation() - FVector(0, 0, Half + 60), ECC_Pawn, Ask);
-	if (Level <= AWWIsland::Nowhere || M->MovementMode != MOVE_Flying || (bFloor && Level - Floor.ImpactPoint.Z < 126.))
+	if (Level <= AWWIsland::Nowhere || M->MovementMode != MOVE_Flying || (bFloor && Level - Floor.ImpactPoint.Z < 126. && Floor.ImpactNormal.Z > M->GetWalkableFloorZ()))
 	{
-		bSwim = bWorn = false; Dive = 0.f;
-		M->MaxAcceleration = 2600.f;
-		M->Velocity.Z = FMath::Min(0., M->Velocity.Z);
-		if (M->MovementMode == MOVE_Flying) M->SetMovementMode(MOVE_Falling);
-		if (Genesis) { if (Genesis->S->Held.IsNone()) Genesis->S->Held = HeldDry; }
-		ApplySpeed();
+		LeaveWater();
 		return;
+	}
+	// A bank too steep to wade up: whoever swims against it, or holds the jump key beside it, is pulled out by the arms.
+	const FVector Push = GetLastMovementInputVector();
+	const bool bPush = Push.SizeSquared2D() > .05 || bWorn;
+	Stuck = bPush && GetVelocity().Size2D() < 60.f ? Stuck + Dt : FMath::Max(0.f, Stuck - 2.f * Dt);
+	if (Stuck > .3f || (bJumpHeld && !bMenu && !bPack))
+	{
+		const FVector Way = Push.SizeSquared2D() > .05 ? Push.GetSafeNormal2D() : GetActorForwardVector();
+		if (FVector To; Ashore(Way, Level, To) || (Stuck > 1.5f && (Ashore(Way.RotateAngleAxis(105, FVector::UpVector), Level, To) || Ashore(Way.RotateAngleAxis(-105, FVector::UpVector), Level, To))))
+		{
+			HaulFrom = GetActorLocation(); HaulTo = To; Haul = .001f; HaulLong = .75f + float(FMath::Max(0., To.Z - HaulFrom.Z)) / 260.f;
+			AWWIsland::Splash(this, FVector(Feet.X, Feet.Y, Level + 4.), 10, 1.5f);
+			if (Waves) Foot(Waves->List, FVector(Feet.X, Feet.Y, Level), 1.f, .85f);
+			return;
+		}
+		if (Stuck > 6.f) // nothing to hold on to anywhere here: the water carries them to the nearest place one can stand
+		{
+			FVector Best = FVector::ZeroVector;
+			for (float R = 150.f; R < 4100.f && Best.IsZero(); R += R < 1200.f ? 100.f : 250.f) for (int32 I = 0; I < 24 && Best.IsZero(); I++)
+			{
+				const FVector P = GetActorLocation() + FRotator(0, 15.f * I, 0).Vector() * R;
+				FHitResult Top;
+				if (GetWorld()->LineTraceSingleByChannel(Top, FVector(P.X, P.Y, Level + 260.), FVector(P.X, P.Y, Level - 70.), ECC_Pawn, Ask) && !Top.bStartPenetrating && Top.ImpactNormal.Z > .8
+					&& !GetWorld()->OverlapBlockingTestByChannel(Top.ImpactPoint + FVector(0, 0, Half + 12), FQuat::Identity, ECC_Pawn, FCollisionShape::MakeCapsule(GetCapsuleComponent()->GetScaledCapsuleRadius() * .9f, Half * .95f), Ask)) Best = Top.ImpactPoint + FVector(0, 0, Half + 12);
+			}
+			if (Best.IsZero()) Best = Stood + FVector(0, 0, 10);
+			UE_LOG(LogTemp, Display, TEXT("WW swim: no way out at %s, set down at %s"), *GetActorLocation().ToCompactString(), *Best.ToCompactString());
+			TeleportTo(Best, GetActorRotation(), false, true);
+			LeaveWater();
+			return;
+		}
 	}
 	// The eyes a hand over the water, up and down with the waves.
 	M->Velocity.Z = FMath::Clamp((Level - 138. - Feet.Z) * 4., -160., 260.);
@@ -770,7 +839,7 @@ void AWWCharacter::StartSlide()
 
 void AWWCharacter::Move(const FInputActionValue& V)
 {
-	if (Slide > 0.f || bWorn) return; // a slide goes where it was started, and a worn swimmer where the water goes
+	if (Slide > 0.f || bWorn || Haul > 0.f) return; // a slide goes where it was started, and a worn swimmer where the water goes
 	if (Genesis && Genesis->Frozen()) return;
 	if (bMenu || bPack || (bBuild && BuildPick < 0)) return;
 	const FVector2D A = V.Get<FVector2D>();

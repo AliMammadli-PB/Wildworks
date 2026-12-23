@@ -274,6 +274,7 @@ public:
 	bool bByFire=false,bByLamp=false,bHearth=false;
 	FVector HearthAt=FVector::ZeroVector; // the open fire within reach of the hands
 	float SoakShown=0; // what the clothes were last told
+	float Swum=0,SwimBeat=0; // how far the hands are given to swimming; where in the stroke they are, 0 to 1
 	float Warming=0,CosyFor=0; // how far the empty hands are out to it; how long the player has stood so
 	bool Lit() const {return bLantern||bByLamp||Covered;} // wolves do not come into the light, nor under a roof
 	bool Prowl() const; // nor to the camp of the first evenings
@@ -564,6 +565,7 @@ public:
 	void LampTick(float Dt);
 	bool LeaveWords(float& Dark,FString& Line) const;
 	void SeaTest();
+	void SwimTest(float Dt);
 	void SeaShow(const FString& What);
 	// GenesisMine.cpp: the closed shaft and what lies under it
 	bool bMine=false;

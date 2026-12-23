@@ -424,4 +424,50 @@ void UGenesisSession::SeaTest()
 	C->Inventory->SetStacks(Bag);C->SetActorLocation(Here,false,nullptr,ETeleportType::TeleportPhysics);
 #endif
 }
+// dev: -gxswimtest sets the player afloat off every lake's shore and the sea's, on eight sides each, and has them swim straight at it as a player would who
+// only holds the forward key: whoever is not on dry ground in fifteen seconds is stuck.
+void UGenesisSession::SwimTest(float Dt)
+{
+#if !UE_BUILD_SHIPPING
+	static const bool bSwimTest=FParse::Param(FCommandLine::Get(),TEXT("gxswimtest"));
+	if (!bSwimTest||!bPlaced||Title||Intro>0) return;
+	struct FTry{FVector From,Way;FString Where;};
+	static TArray<FTry> Tries;static int32 Now=-1,Bad=0,Pulled=0;static float Clock=0;static bool bPulled=false;
+	const auto* Isle=AWWIsland::Of(C);if (!Isle||Now>=1000) return;
+	const float Half=C->GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
+	auto Deep=[&](FVector P){double Level=0,Under=0;return Afloat(P,Level,Under)?Under:0.;};
+	if (Now<0)
+	{
+		if (C->GetWorld()->GetTimeSeconds()<6) return;
+		for (int32 L=0;L<Isle->Lakes.Num();L++) for (int32 A=0;A<8;A++)
+		{
+			const FVector Mid(Isle->Lakes[L].X,Isle->Lakes[L].Y,0),Way=FRotator(0,45.f*A+11,0).Vector();double Last1=-1;
+			for (double R=0;R<Isle->Lakes[L].W+4000;R+=50) {if (Deep(Mid+Way*R)>150) Last1=R;else if (Last1>=0) break;}
+			if (Last1>=0) Tries.Add({Mid+Way*FMath::Max(0.,Last1-300),Way,FString::Printf(TEXT("lake %d, heading %.0f"),L,Way.Rotation().Yaw)});
+		}
+		for (int32 A=0;A<16;A++)
+		{
+			const FVector Way=FRotator(0,22.5f*A+5,0).Vector();double Out=0;
+			for (double R=195000;R>30000&&Out<=0;R-=100) if (Deep(Way*R)<150) Out=R;
+			if (Out>0) Tries.Add({Way*(Out+400),-Way,FString::Printf(TEXT("the sea, from %.0f"),Way.Rotation().Yaw)});
+		}
+		Now=0;Clock=0;UE_LOG(LogTemp,Display,TEXT("GENESIS SWIM %d places to try"),Tries.Num());
+	}
+	if (!Tries.IsValidIndex(Now)) {Now=1000;UE_LOG(LogTemp,Display,TEXT("GENESIS SWIM TEST %s (%d of %d stuck, %d pulled out by the arms)"),Bad||!Tries.Num()?TEXT("FAIL"):TEXT("PASS"),Bad,Tries.Num(),Pulled);return;}
+	const FTry& X=Tries[Now];
+	if (Clock<=0)
+	{
+		double Level=0,Under=0;Afloat(X.From,Level,Under);C->GetCharacterMovement()->StopMovementImmediately();C->bSwim=false;C->Haul=0;C->Health=100;bPulled=false;
+		C->SetActorLocation(FVector(X.From.X,X.From.Y,Level-150+Half),false,nullptr,ETeleportType::TeleportPhysics);C->GetCharacterMovement()->SetMovementMode(MOVE_Falling);
+		if (auto* PC=C->GetController()) PC->SetControlRotation(X.Way.Rotation());
+	}
+	if ((Clock+=Dt)<.5f) return;
+	bPulled|=C->Haul>0;
+	C->AddMovementInput(X.Way);
+	const bool Out=!C->bSwim&&C->GetCharacterMovement()->IsMovingOnGround()&&Deep(C->GetActorLocation())<100;
+	if (!Out&&Clock<15) return;
+	UE_LOG(LogTemp,Display,TEXT("GENESIS SWIM %s: %s, %.1f s%s, at %s"),Out?TEXT("ok"):TEXT("FAIL"),*X.Where,Clock,bPulled?TEXT(", pulled out"):TEXT(""),*C->GetActorLocation().ToCompactString());
+	Bad+=!Out;Pulled+=bPulled;Now++;Clock=0;
+#endif
+}
 #undef GX

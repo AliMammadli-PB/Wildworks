@@ -78,7 +78,7 @@ UStaticMesh* UGenesisSession::Model(FName K)
 	// Put together from scans and photographs (Art/blender/found.py): they go before all of these.
 	static const TSet<FName> Scanned={"Branch","Leaf","Fiber","Stone","Clay","IronOre","CopperOre","Coal","Rope","Berry","Meat","Roast","Fish","FishRoast","FishTrap","Concrete","Biomass","Water","Oil","Fuel","Computer","Kiln","Trap","Campfire","Bed","CookPot","Embers","Bottle","Blanket","BlanketRoll","DryRack","Raft","Rowboat","Wood","Plank","Copper","Ingot","Cable","Plastic","Silicon","Circuit","NeuralChip","Model","Seed","Platform","Ramp","Station",
 		"OutcropStone","OutcropIronOre","OutcropCopperOre","OutcropCoal","OutcropClay","OutcropQuartz","OutcropTitanium","Quartz","Titanium","Bench","Chest","Hide","Coat","Bag","Note","NoteOrange",
-		"Base","Wall","Window","Door","DoorFrame","Floor","Roof","RoofSlope","RoofPeak","RoofRidge","GableSlope","GablePeak","Stairs","Pole","Socket","Battery","LiftSeg","PipeSeg","PipeLeg","PipeRise","Splitter","Merger"};
+		"Base","Wall","Window","Door","DoorFrame","Floor","Roof","RoofSlope","RoofPeak","RoofRidge","RoofBack","GableSlope","GablePeak","Stairs","Pole","Socket","Battery","LiftSeg","PipeSeg","PipeLeg","PipeRise","Splitter","Merger"};
 	// The machines with real paint and rust (Tools/machines_import.py), where they have been brought in.
 	static const TSet<FName> Painted={"Assembler","Beam","BeltLeg","BeltSeg","Bio","Blades","Booster","CoalGen","Column","Drill","Drone","DronePort","Filter","Forester","FuelGen","Fusion","Gear","Grab","Miner","Motor",
 		"OilRig","Plate","Plug","Press","Pump","Refinery","Rotor","Server","Smelter","Sorter","Switch","Synth","Tank","Tower","Windmill"};
@@ -240,7 +240,7 @@ void UGenesisSession::Begin(AWWCharacter* Owner)
 	else Origin=C->Camp+FVector(350,0,0); // the old maps put the player start 3.5 m west of their centre
 	C->Inventory->SetStacks(S->Bag);
 	bResumed=S->Awakened;
- S->Held=NAME_None; // Restore owned items, start with free hands.
+ if(C->Inventory->CountOf(S->Held)<=0)S->Held=NAME_None; // the tool that was in the hand is in it again
 	if (S->Awakened)
 	{
 		C->TeleportTo(S->Location,S->View,true,true);
@@ -361,7 +361,7 @@ void UGenesisSession::RefreshTrail()
    &&!Hit.bStartPenetrating&&Hit.ImpactNormal.Z>.72&&!InWater(Hit.ImpactPoint))
   {
    const FName Kind=Types[Row][R.RandRange(0,3)];
-   AddPickup(Kind,Hit.ImpactPoint,1,Key,R.FRandRange(0,360));
+   AddPickup(Kind,Hit.ImpactPoint,Kind=="Branch"?2:3,Key,R.FRandRange(0,360)); // a handful, not one at a time: twelve stones for a kiln were five minutes of stooping
   }
  }
 }
@@ -421,7 +421,7 @@ void UGenesisSession::SpawnPickups()
    const FVector P=Land(Origin+FVector(-350+R*FMath::Cos(A),R*FMath::Sin(A),0));
    const float Heading=Lay.FRandRange(0,360);
    if(FMath::Abs(P.Z-Origin.Z)>1350||S->Collected.Contains(5000+I))continue;
-   AddPickup(Types[I%3],P,1,5000+I,Heading);
+   AddPickup(Types[I%3],P,I%3==1?2:3,5000+I,Heading);
   }
  }
  if(const auto* Bed=Deposits.FindByPredicate([](const FGXDeposit& D){return D.Item=="CopperOre";})) // green stones lying about the first copper bed

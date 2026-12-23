@@ -78,12 +78,14 @@ def f():
     board((0, -72, 273), (0, 72, 273), 12.4, 7, (0, 0, 1), 'Beam', .6, 0)
 
 # ---- decks and stairs
+def plate(top): # a deck lies 10.6 cm over the wall's top: a beam round its edge fills that, or daylight shows between them
+    for s in (-1, 1): board((s * 144.4, -149.9, (top - 12.6) / 2), (s * 144.4, 149.9, (top - 12.6) / 2), 10.8, 12.6 + top, (0, 0, 1), 'Beam', .4, 0); board((-138.9, s * 144.4, (top - 12.4) / 2), (138.9, s * 144.4, (top - 12.4) / 2), 10.6, 12.4 + top, (0, 0, 1), 'Beam', .4, 0)
 def flooring(z, t): # boards along Y, some of them in two lengths
     for x, d in widths(-150, 150, 21.4):
         cuts_ = [-150, random.choice((-50, 50)) + rnd(-3, 3), 150] if random.random() < .6 else [-150, 150]
         for a, b in zip(cuts_, cuts_[1:]): board((x, a + .15, z - t / 2), (x, b - .15, z - t / 2), d - .35, t, (0, 0, 1), warp=.06); [nail((x + e * d * .28, y, z - .12), (0, 0, 1), .5) for y in ([a + 7, b - 7] + [q for q in (-100, 0, 100) if a + 20 < q < b - 20]) for e in (-1, 1)]
 @piece('Floor')
-def f(): flooring(0, 5); [board((-141.5, y, -7.5), (141.5, y, -7.5), 11, 4.9, (0, 0, 1), 'Beam', .6, 0) for y in (-100, 0, 100)]
+def f(): flooring(0, 5); plate(-4.9); [board((-141.5, y, -7.5), (141.5, y, -7.5), 11, 4.9, (0, 0, 1), 'Beam', .6, 0) for y in (-100, 0, 100)]
 @piece('Base')
 def f(): # a wall of laid stones under a floor of boards
     flooring(0, 6); stone_ = once('masonry', lambda: ph('castle_wall_slates', (1., .97, .92))); n = 24; V, F, uv = [], [], []
@@ -111,14 +113,14 @@ def shingles(at, x0, x1, y0, y1, up_, rows): # at(x, y, h): a point on the roof,
 @piece('Roof')
 def f(): # flat: it carries what stands on it, so its top is at 0
     for x, d in widths(-150, 150, 25): board((x, -150, -6.6), (x, 150, -6.6), d - .3, 3, (0, 0, 1), warp=0)
-    for y in (-100, 0, 100): board((-149, y, -11.5), (149, y, -11.5), 10, 6.6, (0, 0, 1), 'Beam', .6, 0)
+    plate(-7.9); [board((-138.8, y, -11.5), (138.8, y, -11.5), 10, 6.6, (0, 0, 1), 'Beam', .6, 0) for y in (-72, 0, 72)]
     shingles(lambda x, y, h: (x, y, -5 + h), -149, 150, -150, 150, (0, 0, 1), 11)
 def pitch(x0, x1, z0, z1, rows, rafters=True): # one slope from its eaves to its top
     way = Vector((x1 - x0, 0, z1 - z0)).normalized(); up_ = Vector((-way.z, 0, way.x)) if way.x > 0 else Vector((way.z, 0, -way.x)); L = math.hypot(x1 - x0, z1 - z0); o = Vector((x0, 0, z0)); at = lambda s, y, h: o + way * s + Vector((0, y, 0)) + up_ * h
     n = round(L / 24)
     for i in range(n): s = (i + .5) * L / n; board(at(s, -150, -1.8), at(s, 150, -1.8), L / n - .4, 3, up_, warp=0)
     for y in (-143, -72, 0, 72, 143): board(at(3, y, -9.6), at(L - (3 if rafters else 0), y, -9.6), 9, 12.4, up_, 'Beam', .7, 0)
-    k = 1 if x1 > x0 else -1; board((x0 + k * 1.5, -150, 5), (x0 + k * 1.5, 150, 5), 11.5, 4, (1, 0, 0), bev=.4, warp=0)   # between the rafters, on top of the wall
+    k = 1 if x1 > x0 else -1; board((x0 + k * 1.5, -150, 5.3), (x0 + k * 1.5, 150, 5.3), 12.5, 4, (1, 0, 0), bev=.4, warp=0)   # between the rafters, on top of the wall
     shingles(at, -9, L, -150, 150, up_, rows)
     return at, L
 @piece('RoofSlope')
@@ -145,8 +147,29 @@ def gable(top): # closes the end of a roof: boards cut to its slope. top(x): the
         if h > 6: [board((x + d / 2, s * 2.7, 0), (x + d / 2, s * 2.7, h - 2), 4.2, 1.8, (0, s, 0), bev=.35, warp=0) for s in (-1, 1)]
     board((-149.5, 0, 4), (149.5, 0, 4), 12.6, 8, (0, 0, 1), 'Beam', .8, 0)
 @piece('GableSlope')
-def f(): gable(lambda x: (x + 150) * 2 / 3 + 9); board((145.6, 0, 8), (145.6, 0, 205), 8.8, 8, (0, 1, 0), 'Beam', .6, 0)
+def f(): gable(lambda x: (x + 150) * 2 / 3 + 11.5); board((145.6, 0, 8), (145.6, 0, 205), 8.8, 8, (0, 1, 0), 'Beam', .6, 0)
 @piece('GablePeak')
-def f(): gable(lambda x: (150 - abs(x)) * 100 / 150 + 9); [board((s * 146, 0, 8), (s * 2, 0, 104), 10, 6, (0, 1, 0), 'Beam', .6, 0) for s in (-1, 1)]
+def f(): gable(lambda x: (150 - abs(x)) * 100 / 150 + 11.5); [board((s * 146, 0, 8), (s * 2, 0, 104), 10, 6, (0, 1, 0), 'Beam', .6, 0) for s in (-1, 1)]
 
-if __name__ == '__main__': run(('RoofS', 'RoofP', 'Gable', 'DoorFrame'))
+@piece('RoofBack')
+def f(): # closes the high side of a RoofSlope that meets no other: it stands along Y in the plane X = 150 of the slope, on top of the wall, 205 high
+    C = widths(-150, 150, 19); T = 211.5
+    for y, d in C: board((150 + rnd(-.3, .3), y, 0), (150, y, T), d - .3, 3.6, (1, 0, 0), warp=.1); [nail((150 + s * 2.0, y + rnd(-.3, 1) * d * .22, z), (s, 0, 0)) for s in (-1, 1) for z in (14, T - 12)]
+    for y, d in C[:-1]: [board((150 + s * 2.7, y + d / 2, 0), (150 + s * 2.7, y + d / 2, T - 3), 4.2, 1.8, (s, 0, 0), bev=.35, warp=.05) for s in (-1, 1)]
+    board((150, -149.5, 4), (150, 149.5, 4), 12.6, 8, (0, 0, 1), 'Beam', .8, 0)
+    for s in (-1, 1): board((150 + s * 4.6, -149.5, 108), (150 + s * 4.6, 149.5, 108), 11.5, 2.6, (s, 0, 0), 'Beam', .6, 0)
+@piece('Bench')
+def f(): # a carpenter's bench: thick planks on beams, a shelf below, a vice, and the work that lies on it
+    top = 83.5
+    for y, d in widths(-32.5, 32.5, 16): board((-66.5 + rnd(-.6, .6), y, top - 3), (66.5 + rnd(-.6, .6), y, top - 3 + rnd(-.12, .12)), d - .35, 6, (0, 0, 1), bev=.7, warp=.12); [nail((x, y + e * d * .25, top - .05), (0, 0, 1), .8) for x in (-55, 55) for e in (-1, 1)]
+    for x in (-55, 55):
+        [board((x, s * 25, 0), (x, s * 25, top - 6), 9.5, 9.5, (1, 0, 0), 'Beam', .9, 0) for s in (-1, 1)]; board((x, -20.2, 72), (x, 20.2, 72), 10.5, 5, (1, 0, 0), 'Beam', .6, 0); board((x, -20.2, 17), (x, 20.2, 17), 8, 6, (1, 0, 0), 'Beam', .6, 0)
+    for s in (-1, 1): board((-50.2, s * 26, 71.5), (50.2, s * 26, 71.5), 11.5, 4.2, (0, s, 0), 'Beam', .6, 0)
+    board((-50.2, 25, 17), (50.2, 25, 17), 7, 5, (0, 1, 0), 'Beam', .6, 0); board((-50.2, -25, 17), (50.2, -25, 17), 7, 5, (0, 1, 0), 'Beam', .6, 0)
+    for x, d in widths(-50, 50, 15): board((x, -29, 22.2), (x, 29, 22.2), d - .8, 2.6, (0, 0, 1), warp=.15)
+    put(middle(one('bench_vice_01'), (.5, .5, 0)), (47, 14, top - 14.6), (0, 0, pi / 2), 1.); put(middle(one('cross_pein_hammer')), (4, -19, top + 1.7), (pi / 2, 0, .5), 1.)
+    put(middle(one('wooden_bucket_01'), (.5, .5, 0)), (30, 1, 23.5), (0, 0, .7), .72)
+    for i, (x, y, l, w, a) in enumerate(((-24, 8, 74, 14, .1), (-30, 9, 52, 11, -.09))): v = Vector((cos(a), sin(a), 0)) * l / 2; c = Vector((x, y, top + 1.5 + i * 2.9)); board(c - v, c + v, w, 2.8, (0, 0, 1), warp=.1)
+    for i in range(5): y = -14 + (i % 3) * 14 + rnd(-1, 1); z = 25.2 + 3.3 * (i // 3); board((-47 + rnd(0, 4), y, z), (6 + rnd(-5, 5), y + rnd(-2, 2), z), 12.5, 3, (0, 0, 1), warp=.1)
+
+if __name__ == '__main__': run(('Gable', 'DoorFrame', 'RoofBack'))

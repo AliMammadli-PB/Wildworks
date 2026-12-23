@@ -123,7 +123,22 @@ void AWWResourceNode::Root()
 	Feet->SetupAttachment(Mesh);
 	Feet->SetCullDistance(9000);
 	Feet->RegisterComponent();
-	const FVector Slope = FMath::Lerp(FVector::UpVector, FVector(Soil.ImpactNormal), .85).GetSafeNormal();
+	// The lie of the ground as far as the roots reach, not only under the trunk: on a slope that falls away they hung in the air. What still
+	// stands above it on the hollow side goes a little deeper.
+	const double Reach = Wide * 3.4;
+	double Ring[8], EastUp = 0, SouthUp = 0, Hang = 0;
+	for (int32 I = 0; I < 8; I++)
+	{
+		const FVector Out = FRotator(0, 45.f * I, 0).Vector() * Reach, P(Middle.X + Out.X, Middle.Y + Out.Y, Base.Z);
+		FHitResult There;
+		const bool Found = GetWorld()->LineTraceSingleByChannel(There, P + FVector(0, 0, Reach), P - FVector(0, 0, Reach * 1.2), ECC_WorldStatic, FCollisionQueryParams(NAME_None, false, this)) && !There.bStartPenetrating;
+		Ring[I] = Found ? There.ImpactPoint.Z - Base.Z : Out | FVector(-Soil.ImpactNormal.X, -Soil.ImpactNormal.Y, 0) / FMath::Max(double(Soil.ImpactNormal.Z), .3);
+		EastUp += Ring[I] * Out.X; SouthUp += Ring[I] * Out.Y;
+	}
+	EastUp /= 4 * Reach * Reach; SouthUp /= 4 * Reach * Reach; // eight evenly round: the sum of the squares is four times the square of the reach
+	for (int32 I = 0; I < 8; I++) {const FVector Out = FRotator(0, 45.f * I, 0).Vector() * Reach; Hang = FMath::Max(Hang, Out.X * EastUp + Out.Y * SouthUp - Ring[I]);}
+	Base.Z -= FMath::Clamp(Hang - Wide * .3, 0., Wide * .4); // their underside reaches that far into the soil by itself
+	const FVector Slope = FVector(-EastUp, -SouthUp, 1).GetSafeNormal();
 	Feet->SetWorldTransform(FTransform(FRotationMatrix::MakeFromZX(Slope, FRotator(0, RestRotation.Yaw + 40.f * Kind, 0).Vector()).ToQuat(), FVector(Middle.X, Middle.Y, Base.Z), FVector(Wide / 30.f)));
 }
 

@@ -3,6 +3,15 @@
 Bu faylı yeni Claude sessiyasına ver: "docs/HANDOFF.md oxu və davam et".
 İstifadəçi Azərbaycan/Türk dilində yazır; Azərbaycanca cavab ver.
 
+## 0.9.2: növbəti (`feature/0.9.2`, hələ yığılmayıb və mühərrikdə heç nə yoxlanmayıb)
+Yığmazdan əvvəl PC-də ardıcıllıqla: `git lfs pull`, sonra `make_world.ps1 -Only people_import,found_import,found_skins,works_import,tool_sockets,stone`. `works_import` MÜTLƏQDİR: birinci maşın dəsti (`/Game/Genesis/Works`, `/Game/Genesis/Belts`) bu budaqdan silinib.
+- **Daş balta** əldədir (`GX_StoneAxe`, müqayisə `-gxoldaxe`). Yoxlama: `-gxhands` + `Tools/check_hands.py`, əl sapı köhnə baltadakı kimi tutmalıdır (350 dərəcə).
+- **Maşınların və konveyerlərin ikinci dəsti** (`assets/machines-2`): işıqlar bir materialdadır (`GX_Glow`, gücü `Art/blender/glow.py` `STRENGTH`). Yoxla: ekrandakı rəqəmlər düz və güzgüsüz görünsün, işıq bloom ilə çox güclü olmasın, dönən hissələr, tüstü və elektrik xətləri yerində olsun.
+- **Binaların ikinci dəsti** (`assets/buildings-2`): `GX_LakeHouse` 451 min üçbucaqdır, Nanite olmalıdır (`DENSE` siyahısındadır). Vaqonun və göl evinin içinə 78x20 bədənlə girmək olur, modeldə ölçülüb.
+- **Əşyaların ikinci dəsti** və fənər (`GX_Lantern`), qayıqda Nigar və Rauf (`Tools/people_import.py`, `FriendsIn`/`FriendsAt` GenesisSea.cpp).
+- **Giriş filminin sözləri** `Tools/opening_cut.json`-dan (film 0.9.3-dədir; onsuz heç nə dəyişmir).
+- Qalan: qalın meşə 4K-da yüngülləşsin (baq 4), `dead_tree_trunk_02` bədən sınağı (baq 106), sahil (qrafika planı, 6), `stone.py` hələ heç vaxt işləməyib.
+
 ## 0.9.1: Əli öz-özünə danışır (`feature/0.9.1`, hələ yığılmayıb)
 Ali 23 dekabrda (16:43 və 16:52 UTC) istədi: oynanan personaj **Əli**dir (İlkin yalnız radiodakı mühəndisdir), bütün oyun boyu öz-özünə danışır: götürdüyünün və düzəltdiyinin adını çəkir, növbəti işi deyir, ağrıyanda qışqırır və söyür, səhv edəndə özünü danlayır.
 - Cümlələr `design/ilkin/sesler.json` (layihə qovluğu, Ssenarist yazır) -> `python3 Tools/self_lines.py <fayl>` -> `Tools/ali.json` və `GenesisSelf.inl`. Hadisələrin siyahısı `design/ilkin/hadiseler.md`.

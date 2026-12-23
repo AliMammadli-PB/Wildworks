@@ -187,6 +187,7 @@ void UGenesisSession::FindIsland()
 	Ruins();
 	LayNotes();
 	LayMine();
+	AWWAnimal::Fetch(BeastModels);
 	Isle->Settle(C->GetActorLocation());
 	UE_LOG(LogTemp,Display,TEXT("GENESIS island: %d deposits in all, %d places, %d of them seen"),Deposits.Num(),Isle->PlaceAt.Num(),S->Seen.Num());
 }

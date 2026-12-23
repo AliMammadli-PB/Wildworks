@@ -55,6 +55,7 @@ public:
 	UPROPERTY() TObjectPtr<class UPoseableMeshComponent> Fingers[2]; // the skinned gloves, right then left
 	UPROPERTY() TObjectPtr<class UPoseableMeshComponent> Body; // your own body: the ready-made mannequin (GenesisArms.cpp)
 	UPROPERTY() TArray<TObjectPtr<class UAnimSequence>> BodyClips;
+	UPROPERTY() TArray<TObjectPtr<UObject>> BeastModels; // AWWAnimal::Fetch
 	TSharedPtr<struct FGXBody> Rig;
 	UPROPERTY() TObjectPtr<class UPoseableMeshComponent> Shade;  // the same body, unseen: the player's shadow on the ground
 	UPROPERTY() TObjectPtr<class UPoseableMeshComponent> Figure; // and whole, in the suit window; only the supplied character

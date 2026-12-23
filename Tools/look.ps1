@@ -2,11 +2,12 @@
 #   powershell -ExecutionPolicy Bypass -File Tools\look.ps1 -Name before                          all places as a strong card draws them
 #   ... -Name cost -Places wood,camp -Sets old,high,epic,epic125,epic150                           what the pixels cost
 #   ... -Name tries -Places wood,camp -Sets epic,px1,fog,shadow,gi,far,aniso,soft                  one change at a time, against epic
+#   ... -Name wood4k -Places wood -Base dlss -X 3840 -Y 2160 -Sets dlss,swrt,rtnear,shadowlod,nowind,px2,nofog,noplants,nograss,rays,rays0     what a frame of the thick wood is made of
 #   ... -Name big -Places wood,camp -Sets epic,dlaa,dlss -X 3840 -Y 2160                         on a 4K screen, as Ali plays
 #   ... -Name night -Places camp,peak -Hour 22        -Turn 0,90,180,270 looks round to choose a direction
 # Pictures: Saved_look\Screenshots\<name>-<place>-<set>.png, the table: Saved\look\<name>.csv. The vale's own ground, the hands and the figure are shown to no AI:
 # pictures to be looked at come from the free ground (plains_ground.py -wwground=cc0 -wwgroundonly) or from places outside the vale; the figure is the mannequin here.
-param([Parameter(Mandatory)][string]$Name, [string[]]$Places = @(), [string[]]$Sets = @('epic'), [double]$Hour = 12, [int[]]$Turn = @(), [int]$Shot = 40, [string]$More = '',
+param([Parameter(Mandatory)][string]$Name, [string[]]$Places = @(), [string[]]$Sets = @('epic'), [double]$Hour = 12, [int[]]$Turn = @(), [int]$Shot = 40, [string]$More = '', [string]$Base = 'epic',
     [int]$X = 1920, [int]$Y = 1080, [string]$Engine = 'C:\Users\Cavidan\Epic Games\UE_5.9', [string]$Map = '/Game/Maps/Island')
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot; $out = Join-Path $root 'Saved\look'; New-Item -ItemType Directory -Force $out | Out-Null
@@ -18,14 +19,18 @@ $set = @{ old = '-wwpreset=2 -wwscale=67'; high = '-wwpreset=2 -wwscale=100'; ep
 $try = @{ px1 = 'r.Nanite.MaxPixelsPerEdge 1'; fog = 'r.VolumetricFog.GridPixelSize 8,r.VolumetricFog.GridSizeZ 128'
     shadow = 'r.Shadow.Virtual.MaxPhysicalPages 8192,r.Shadow.Virtual.ResolutionLodBiasDirectional -0.5,r.Shadow.Virtual.ResolutionLodBiasDirectionalMoving -0.5'
     gi = 'sg.GlobalIlluminationQuality 4'; reflect = 'sg.ReflectionQuality 4'; far = 'r.ViewDistanceScale 1.5,grass.CullDistanceScale 1.5'; aniso = 'r.MaxAnisotropy 16,r.VT.MaxAnisotropy 16'
-    soft = 'r.TSR.History.ScreenPercentage 200' }
+    soft = 'r.TSR.History.ScreenPercentage 200'
+    swrt = 'r.Lumen.HardwareRayTracing 0'; rtnear = 'r.RayTracing.Culling.Radius 5000'; shadowlod = 'r.Shadow.Virtual.ResolutionLodBiasDirectional 1,r.Shadow.Virtual.ResolutionLodBiasDirectionalMoving 1'
+    nowind = 'r.Nanite.AllowWPOMaterials 0'; px2 = 'r.Nanite.MaxPixelsPerEdge 2.5'; nofog = 'r.VolumetricFog 0'; noplants = 'ShowFlag.InstancedStaticMeshes 0,ShowFlag.InstancedFoliage 0'; nograss = 'ShowFlag.InstancedGrass 0'
+    rays0 = 'r.RayTracing.Geometry.InstancedStaticMeshes 0' }
+$set.rays = "$($set[$Base]) -wwplantrays"   # the low cover back in the ray traced scene, as it was in 0.9.0
 if (-not $Places.Count) { $Places = @($at.Keys) }
 $Places = @($Places -split ','); $Sets = @($Sets -split ',')   # -File hands a list over as one word
 $rows = foreach ($p in $Places) { foreach ($s in $Sets) { foreach ($t in $(if ($Turn.Count) { $Turn } else { $at[$p][2] })) {
     if (-not $at.Contains($p) -or -not ($set.ContainsKey($s) -or $try.ContainsKey($s))) { throw "no place or set called $p / $s" }
     $id = "$Name-$p-$s$(if ($Turn.Count) { "-$t" })"; $log = "$out\$id.log"; Remove-Item $log -ErrorAction SilentlyContinue
     Remove-Item (Join-Path $root 'Saved_look\SaveGames') -Recurse -Force -ErrorAction SilentlyContinue   # every run is a new game; the player's own saves lie elsewhere
-    $flags = if ($set.ContainsKey($s)) { $set[$s] } else { "$($set.epic) -ExecCmds=`"$($try[$s])`"" }
+    $flags = if ($set.ContainsKey($s)) { $set[$s] } else { "$($set[$Base]) -ExecCmds=`"$($try[$s])`"" }
     $a = "`"$root\Wildworks.uproject`" $Map`?game=/Script/Wildworks.WWGameMode?gxplay -game -RenderOffscreen -ResX=$X -ResY=$Y -ForceRes -nosound -nosplash -unattended -genesis -gxskip -wwmannequin -wwhour=$Hour -wwat=$($at[$p][0] * 100),$($at[$p][1] * 100),$t,$($at[$p][3]) $flags -wwshot=$Shot -wwshotname=$id -saveddirsuffix=look -abslog=`"$log`" $More"
     $run = Start-Process "$Engine\Engine\Binaries\Win64\UnrealEditor.exe" $a -PassThru -WindowStyle Hidden
     if (-not $run.WaitForExit(480000)) { Stop-Process -Id $run.Id -Force }

@@ -76,9 +76,9 @@ def s241():
     return go
 def s242(clean=False):
     """Over the stern the lights of the factory grow small; one light under the fourth chimney goes out"""
-    e, b = boat(()); wake(e); far = shore_far((-1, .05, 0), 1500., works_lights()); L = camera(35, 4.)
+    e, b = boat(()); wake(e); panes = [(.150 + .0075 * k, 21., 1.3, (1., .80, .52), 20) for k in range(8)] if clean else []; far = shore_far((-1, .05, 0), 1500., works_lights() + panes); L = camera(35, 4.)
     def go(t, f):
-        m = rides(e, t); out = [e]; far[-1].scale = (1e-4,) * 3 if t > 2.6 else (1, 1, 1); out.append(far[-1]); at = m @ Vector((-.95, .20, 1.24)); look(at, m @ Vector((-6., .28, 1.10)), 0, .25, t, 72); L.data.dof.focus_distance = 60.; return out
+        m = rides(e, t); out = [e]; hid = [(o, t < 1.2 + .28 * k) for k, o in enumerate(far[-8:])] if clean else [(far[-1], t > 2.6)]; [setattr(o, 'scale', (1e-4,) * 3 if h else (1, 1, 1)) for o, h in hid]; out += [o for o, _ in hid]; at = m @ Vector((-.95, .20, 1.24)); look(at, m @ Vector((-6., .28, 1.10)), 0, .25, t, 72); L.data.dof.focus_distance = 60.; return out
     return go
 def s243():
     """The receiver on his knee; the hand puts it away and picks it up again"""
@@ -104,3 +104,4 @@ def s254():
         d = Vector((math.cos(a), math.sin(a), -.030)).normalized(); bm.rotation_quaternion = d.to_track_quat('Z', 'Y'); keyed(m_, .55, f); turn = mix(.02, -.16, ease((t - 1.5) / 4.5)); at = m @ Vector((-.95, .20, 1.24)); look(at, at + Vector((-math.cos(turn), -math.sin(turn), -.025)) * 10, 0, .25, t, 75); L.data.dof.focus_distance = 60.; return out
     return go
 for q in (241, 242, 243, 244, 245, 252, 254, 255): SHOTS[q] = globals()[f's{q}']; EXPOSE[q] = {241: 3.9, 242: .5, 243: 4., 244: 3.4, 245: .8, 254: .6}.get(q, .3)
+SHOTS[1242] = lambda: s242(True); SECONDS[1242] = 5; EXPOSE[1242] = .5   # the same for who kept the air clean: a row of roof panes opens

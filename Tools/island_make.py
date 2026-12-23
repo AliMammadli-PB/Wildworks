@@ -119,7 +119,7 @@ for l in plan['lakes']:
     water[m] = z; pond[m] = len(lakes) + 1; stones = np.maximum(stones, m * 1.); lakes.append(dict(name=l['name'], pos=[round(mid[0]), round(mid[1]), z], reach=round(reach + 200), hectares=round(size, 1), cells=cells))
     say(l['name'], '%.1f ha, %.1f m deep' % (size, (z - h[m].min()) / 100))
 
-rivers = []
+rivers, full = [], pond.copy()
 for r in plan['rivers']:
     p = even(np.array(r['points'], float)[:, [0, 1, 3]], 100); name = r['name']
     if name == 'Vale River' and stream is not None:   # it takes over where the stream ends, in its direction and as wide
@@ -150,13 +150,17 @@ for r in plan['rivers']:
     lake = water[where] > g + 5; sea = g < SEA - 20; hold = mine[where] | lake | sea      # not in the vale's own square, nor in standing water
     end = row >= n - 2; new = np.where(hold | end, g, new)
     h[where] = new; soft = nd.gaussian_filter(h[where], 1.3); h[where] = np.where((dist > hf + 80) & (dist < hf + 1400) & ~hold, soft, h[where])
-    pond[where] = np.where((dist < hf + 900) & (level[row] < plan['lakes'][int(pond[where].max()) - 1]['pos'][2] - 12 if pond[where].any() else False), 0, pond[where])   # the brook that leaves it is not the lake
+    pond[where] = np.where((dist < hf + 900) & (level[row] < plan['lakes'][int(pond[where].max()) - 1]['pos'][2] - 6 if pond[where].any() else False), 0, pond[where])   # the brook that leaves it is not the lake
     stones[where] = np.maximum(stones[where], 1 - ease((dist - hf - 120) / 420)); wet[where] = np.maximum(wet[where], 255 * (1 - ease((dist - hf) / 1200))).astype(np.uint8)
     last = min(n, mouth + 25); q = slice(0, last)
     rows = [dict(x=round(float(a), 1), y=round(float(b), 1), z=round(float(c), 1), half=round(float(d)), deep=round(float(e)), white=round(float(f), 2), speed=round(float(s))) for (a, b, _), c, d, e, f, s in zip(p[q], level[q], half[q], deep[q], white[q], speed[q])]
     under = level[q] - at(h, p[q, 0], p[q, 1]); rivers.append(dict(name=name, rows=rows))
     rim = np.min([at(h, p[:mouth, 0] + side[:mouth, 0] * k * (half[:mouth] + 300), p[:mouth, 1] + side[:mouth, 1] * k * (half[:mouth] + 300)) - level[:mouth] for k in (-1, 1)], 0) if mouth > 5 else np.zeros(1)
     say(f"{name}: {last} m, {level[0]:.0f} to {level[last - 1]:.0f} cm, {under.min():.0f} to {under.max():.0f} cm deep in the middle, steepest {fall.max() * 100:.0f} %, white {np.mean(white > .3) * 100:.0f} %, cut {np.percentile(low[:mouth] - level[:mouth], 99):.0f} cm into the land at most, lowest bank {rim.min():.0f} cm over it")
+
+for k, l in enumerate(lakes):   # nor does its sheet of water reach out over the brook: that hung up to 90 cm in the air where the bed goes down
+    kept, lost = [(m[:4032, :4032]).reshape(1008, 4, 1008, 4).any((1, 3)) for m in (pond == k + 1, (full == k + 1) & (pond != k + 1))]
+    l['cells'] = [[int(a), int(b)] for a, b in zip(*np.nonzero(kept & ~lost)[::-1])]; say(l['name'], 'gives', int(lost.sum()), 'squares to its brook')
 
 if stream is not None:   # the river's first bank was heaped over the last metres of the stream that feeds it: its own bed is dug free again
     where, dist, row = near(stream, 900); was = np.full((SIZE, SIZE), np.nan, np.float32); was[box] = real; was = was[where]

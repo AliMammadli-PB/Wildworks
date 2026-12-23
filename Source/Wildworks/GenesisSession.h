@@ -156,6 +156,8 @@ public:
 	void Grows();
 	bool TitleConfirm=false;      // a new game on a map that has a save asks once more
 	TArray<FString> SaveInfo;     // per map: stage and time played, empty when it has no save
+	FString BeforeInfo;           // the same of the save that is laid aside on the shore, before the choice (GenesisEnd.cpp)
+	int32 TitleCards() const;
 	bool SaveLost=false;          // there is one, and none of its files can be read
 	UPROPERTY() TArray<TObjectPtr<class UTexture2D>> MapArt;
 	UPROPERTY() TObjectPtr<UTexture2D> BuildSupplies;
@@ -183,12 +185,18 @@ public:
 	TArray<FGXFlight> Flights; // taken, and on its way into the hand
 	void HangUp(FGXPickup& I,int32 Key);
 	void HangTick();
-	bool Frozen() const {return Intro>0||Title>0||Sleep>0||bFilm||bPhoto||!Alive();}
-	// GenesisFilm.cpp: the opening film, and lying where it leaves the player
+	bool Frozen() const {return Intro>0||Title>0||Sleep>0||bFilm||bPhoto||bTracks||bReturn||DarkFor>0||!Alive();}
+	// GenesisFilm.cpp: the films, and lying where the opening one leaves the player
 	UPROPERTY() TObjectPtr<class UMediaPlayer> FilmPlayer;
 	UPROPERTY() TObjectPtr<class UMediaTexture> FilmPicture;
 	UPROPERTY() TObjectPtr<UAudioComponent> FilmSound;
-	bool bFilm=false,bLying=false;
+	UPROPERTY() TObjectPtr<UAudioComponent> FilmVoice;
+	UPROPERTY() TObjectPtr<UTexture2D> FilmStill;
+	FName FilmName="Opening";
+	bool bFilm=false,bFilmOn=false,bStill=false,bLying=false; // bStill: there is no picture that moves, the words come one after another over a still one
+	int32 FilmCue=0;float FilmCueEnd=0;FString FilmSay,FilmWho; // which line is next; when the last one has ended; what stands on the screen
+	void PlayFilm(FName Which);
+	void FilmOver(FName Which);
 	double FilmBegan=0,FilmMoved=0,FilmDrawn=0;
 	float FilmAt=0,FilmHold=0,FilmHint=0,FilmShut=0; // FilmShut: seconds the eyes take to open after it
 	bool FilmDue() const;
@@ -196,6 +204,7 @@ public:
 	void Lie(float Up);
 	void FilmHush(bool bOn);
 	void EndFilm();
+	FString FilmFile() const;
 	void DrawFilm(AWWHUD& H,float W,float K);
 	// Night, camp and the end of the story (GenesisCamp.cpp).
 	static constexpr double ValeX=6000,ValeY=12000,ValeNear=10000,ValeHalf=26000; // Fir Vale is played on a square of 520 m; the inner 200 m are the first wood and its beds, the middle 100 m were furnished by hand
@@ -328,6 +337,8 @@ public:
 	class UMaterialInstanceDynamic* NoteSkin(UStaticMeshComponent* M,FName Id);
 	bool Visit();
 	void NotesTick();
+	void LayLog();
+	void Confess();
 	void NoteTick(float Dt);
 	bool NoteKey(int32 Key);
 	void ReadNote(FName Id);
@@ -459,7 +470,7 @@ public:
 	static bool HasSave(const FString& Name); // is there any of them, readable or not?
 	static void WipeSave(const FString& Name,UGenesisCatalog* Book); // for a new game. What cannot be read is put aside as <name>_damaged: it may be mended, or be from a newer game
 	int32 DiskTest();
-	void Save(bool Wait=false); // the file is written aside; Wait: be back only when it lies on the disk
+	void Save(bool Wait=false,const TCHAR* Aside=TEXT("")); // the file is written aside; Wait: be back only when it lies on the disk. Aside: a copy under another name, which the ordinary save leaves alone
 	void Command(int32 Key);
 	void Option(int32 N);
 	void Click(float X,float Y,float W);
@@ -606,6 +617,7 @@ public:
 	void TalkTick(float Dt);
 	static class USoundBase* Spoken(const TCHAR* Of,const FString& Id);
 	void DrawTalk(AWWHUD& H,float W,float K);
+	FString Called(const FString& Who) const;
 	void Subtitle(AWWHUD& H,float W,const FString& Words);
 	TArray<int32> Speakers; // the parts of the scene that is on
 	int32 OnAir=-1;     // and which of them is being said
@@ -647,7 +659,40 @@ public:
 	void Ashore();
 	void SeaTick(float Dt);
 	void LampTick(float Dt);
-	bool LeaveWords(float& Dark,FString& Line) const;
+	static FVector BoatWay() {return FRotator(0,150,0).Vector();} // from the shore of the rock to where the boat comes from
+	// GenesisEnd.cpp: the lamp, the old test, the answer, the shore and the four endings
+	bool EndSeen() const;
+	bool News() const;
+	void LayTower();
+	void DropTape();
+	void EndFix();
+	bool Upstairs(FVector In) const;
+	bool AtBoard(FVector In) const;
+	bool Dusky() const;
+	int32 EndKey() const;
+	FString EndSays(int32 What) const;
+	void EndUse(int32 What);
+	bool EndKnock();
+	void Answer(bool bVoice);
+	bool TrackKey(int32 Key);
+	void DrawEnd(AWWHUD& H,float W,float K);
+	void TowerTick(float Dt);
+	static void Stillness(bool bOn);
+	void Layer(float Left1);
+	void PassTo(float At);
+	void AtDark(int32 What);
+	FString EndGoal() const;
+	void EndShow(const FString& What);
+	void EndTest();
+	bool bTower=false;FTransform TowerAt; // the foot of the lighthouse, its door to +X
+	TWeakObjectPtr<AStaticMeshActor> TowerDoor,TowerSwitch,TowerArm,TapeBox;
+	UPROPERTY() TArray<TObjectPtr<class UMaterialInstanceDynamic>> BoardGlass; // the main line, the reserve, the six
+	UPROPERTY() TArray<TObjectPtr<class UPointLightComponent>> BoardShine;
+	TArray<TWeakObjectPtr<AActor>> LayerBanks;
+	int32 BoardWas=-1,Trial=0,Sure=0,DarkDo=0; // Trial: 1 the tape plays, 2 it waits before the order, 3 the line is cut. Sure: the choice pressed once. DarkDo: what happens when the screen is dark
+	float TrialFor=0,SureFor=0,DarkFor=0,ClearFor=0,Tear=0,LayerWas=-1,LastTalk=0,TowerOpen=0,SwitchAt=0,ArmAt=0,SwitchShown=-1,ArmShown=-1; // ClearFor: seconds the weather stays as it was in the film
+	bool bTracks=false,bReturn=false; // the two tracks lie before the player; an ending is over and the island waits
+	float TrackOff=0,TrackFor=0,TrackBeat=0;
 	void SeaTest();
 	void SwimTest(float Dt);
 	void SeaShow(const FString& What);
@@ -691,11 +736,11 @@ public:
 	void Scented();
 	TWeakObjectPtr<AStaticMeshActor> Vessel,LampLens,Friends;
 	UPROPERTY() TObjectPtr<UAudioComponent> BoatHum;
-	bool Aboard=false,ByFriends=false;
+	bool Aboard=false;
 	float Bolt=14,BoltAge=9,BoltNear=0;TArray<TPair<float,FVector>> Rolls; // the next lightning, how old and how bright the last one is, and the thunder still on its way (WeatherTick)
 	UPROPERTY() TArray<TObjectPtr<USoundBase>> Claps;
 	UPROPERTY() TArray<TObjectPtr<USoundBase>> Rumbles;
-	float BoatGo=0,OarRun=0,OarSide=1,LampFor=0,RayDark=-1,Coming=0,Leaving=0;
+	float BoatGo=0,OarRun=0,OarSide=1,RayDark=-1,Coming=0;
 	int32 LensLook=0;
 	FVector BerthAt=FVector::ZeroVector,BerthFrom=FVector::ZeroVector;
 	void Feedback(const FString& Text) { Toast=Text; ToastTime=3.f; }

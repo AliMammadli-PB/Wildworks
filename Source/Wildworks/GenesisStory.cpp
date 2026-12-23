@@ -126,6 +126,21 @@ void UGenesisSession::Tales(float Dt)
 		bHeavy=Now;C->ApplySpeed();
 		if (bHeavy) {Self("heavy");Feedback(GX("Çanta çox ağırdır: qaçmaq olmur","The pack is too heavy to run with","Çanta çok ağır: koşamazsın"));ToastTime=5;}
 	}
+	// What a free GENESIS does about the smoke, in its own words.
+	if (S->JustHeld&&!NoSave&&ToastTime<=0)
+	{
+		if (const int32* At=S->Index.Find(S->JustHeld);At&&S->Units.IsValidIndex(*At))
+		{
+			const FString Which=Name(S->Units[*At].Kind),Now1=FString::FromInt(FMath::RoundToInt32(S->Air));
+			Feedback(GX("Dayandırdım: {machine}. Hava {n}. Filtr qoy, dərhal işə salım.","I stopped: {machine}. Air {n}. Fit a filter and I will start it at once.","Durdurdum: {machine}. Hava {n}. Filtre tak, hemen çalıştırayım.").Replace(TEXT("{machine}"),*Which).Replace(TEXT("{n}"),*Now1));ToastTime=9;
+		}
+		S->JustHeld=0;
+	}
+	if (S->Helpless&&!(S->AirSaid&4)&&!NoSave&&ToastTime<=0)
+	{
+		S->AirSaid|=4;
+		Feedback(GX("Hava təhlükəlidir. Bu maşınları dayandırsam, şəbəkə sönəcək. Dayandırmıram. Filtr qoy.","The air is dangerous. If I stop these machines, the grid goes down. I am not stopping them. Fit filters.","Hava tehlikeli. Bu makineleri durdurursam şebeke çöker. Durdurmuyorum. Filtre tak."));ToastTime=10;
+	}
 	// What the valley's air has come to is said once each way.
 	if (const int32 Bit=S->Air>80?1:S->Air<35?2:0;Bit&&!(S->AirSaid&Bit)&&!NoSave&&Intro<=0&&Voice<=0&&ToastTime<=0&&!IsModal())
 	{

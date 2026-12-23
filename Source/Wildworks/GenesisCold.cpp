@@ -93,6 +93,7 @@ FVector UGenesisSession::WakeAt(FVector Camp)
 FString UGenesisSession::Why(const FGXUnit& U) const
 {
 	const auto* D=S->Def(U.Kind);
+	if (U.Held) return GX("GENESIS: Bunu mən dayandırmışam. Filtr qoy, yaxud havanın {back} olmasını gözlə.","GENESIS: I stopped this one. Fit a filter, or wait until the air is back to {back}.","GENESIS: Bunu ben durdurdum. Filtre tak ya da havanın {back} olmasını bekle.").Replace(TEXT("{back}"),*FString::FromInt(int32(UGenesisSave::ReinBack)));
 	if (!D||U.Busy||D->Power==0||UGenesisSave::Relay(U.Kind)||UGenesisSave::Store(U.Kind)||UGenesisSave::Valve(U.Kind)||UGenesisSave::Grid(U.Kind)||U.Kind=="Lamp"||U.Kind=="Windmill") return FString();
 	if (U.Tripped) return FString(); // the panel has its own line for the fuse
 	auto Lacks=[&](const TArray<FName>& Any){FString R;for (FName K:Any) R+=(R.IsEmpty()?TEXT(""):TEXT(", "))+Name(K);return GX("Çatmır: ","Missing: ","Eksik: ")+R;};

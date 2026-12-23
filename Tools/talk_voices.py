@@ -6,7 +6,7 @@ from pathlib import Path
 import numpy as np, soundfile as sf
 root = Path(__file__).resolve().parents[1]
 src, out = Path(sys.argv[1]), root / 'Art/genesis/tale'
-HERE = {'D146', 'D149', 'D151', 'X011', 'D152', 'D153', 'D157', 'D162'}   # on the shore, in the boat, at the table
+HERE = {'D153', 'D157'}   # in the boat, at the table; on the shore they speak over the radio too
 talk = json.loads((root / 'Tools/talk.json').read_text())
 films = talk.pop('films')
 ids = {l['id'] for part in [*talk.values(), *(f['lines'] for f in films.values())] for l in part if not l['id'].startswith(('story_', 'knock'))}

@@ -70,6 +70,7 @@ struct FGXUnit
 	UPROPERTY() int32 Route = 0;
 	UPROPERTY() float Rich = 1; // a miner or a well on one of the wide outer beds gives more
 	UPROPERTY() float Clean = 0; // seconds the filter in its chimney still lasts
+	UPROPERTY() bool Held = false; // GENESIS has stopped it: Rein
 	bool Live = false;
 	bool Busy = false; // it did something in the last step
 	float Calm = 1; // a turbine: what its neighbours leave of the wind. A trap: how little the machines near by frighten the game away
@@ -207,6 +208,7 @@ public:
 	UPROPERTY() TArray<uint8> Walked; // the paper map: a bit for each 16 m of the island that has been seen from near (GenesisMap.cpp)
 	UPROPERTY() TArray<FVector> Pins; // and the player's own marks on it
 	UPROPERTY() TArray<FName> Notes; // which pages of the two friends have been read, and last_call once it was heard (GenesisNotes.cpp)
+	UPROPERTY() float ShipAt = 0; // when the ship was first heard on the receiver
 	UPROPERTY() FVector CampNote = FVector::ZeroVector; // where Nigar left hers by the player's fire; zero: she has not come yet
 	UPROPERTY() int32 LastFire = 0; // the fire the player sat by last
 	UPROPERTY() FName Boat; // the raft or the boat on the water, where it lies and which way it looks (GenesisSea.cpp)
@@ -219,7 +221,7 @@ public:
 	UPROPERTY() bool Down = false; // the game was left on the screen that dying brings
 	UPROPERTY() float Strong = 0; // seconds a hot meal still carries the player: quicker blows, wounds that close twice as fast
 	UPROPERTY() float Air = 60; // the valley's, 15 to 100: smoke brings it down, it comes back by itself. It is seen and heard, and slows nothing
-	UPROPERTY() int32 AirSaid = 0; // which of the two lines about it have been said
+	UPROPERTY() int32 AirSaid = 0; // which of the two lines about it have been said; 4: that GENESIS cannot stop the smoke without the lights going out
 	float AirRate = 0; // what it gains a minute now
 	UPROPERTY() int32 Path = 0; // how GENESIS was woken: 1 it leads the machines, 2 it obeys the hand
 	UPROPERTY() TArray<int32> Gifts; // at each of GiftEra: 0 not chosen yet, 1 or 2 which of the two was taken
@@ -244,6 +246,9 @@ public:
 	static bool Smoky(FName K) {return K=="CoalGen"||K=="FuelGen"||K=="Refinery";}
 	static constexpr float FilterSeconds=300;
 	float Fume(FGXUnit& U,float Work);
+	static constexpr float ReinFrom=25, ReinBack=35; // the air at which a free GENESIS begins to stop smoking machines, and at which it gives them back
+	void Rein(float Step);
+	float ReinFor=60; int32 JustHeld=0; bool Helpless=false; // seconds since it stopped one; which one, until it has been said; it would have to put the lights out
 	double Head(const FGXUnit& U,bool Lift) const; // how high the liquid in it stands; Lift: how high it can push
 	static float Volume(const FGXLink& L) {return FMath::Max(4.f,L.Length/50);}
 	int32 Age() const {return Milestones.Contains("Genesis")?LastEra+1:Era;} // what may be built: after the end there is one shelf more

@@ -5,6 +5,7 @@
 #include "WWCharacter.h"
 #include "WWHUD.h"
 #include "WWSettings.h"
+#include "Algo/AnyOf.h"
 #include "Components/AudioComponent.h"
 #include "Kismet/GameplayStatics.h"
 #include "Sound/SoundBase.h"
@@ -33,7 +34,7 @@ bool UGenesisSession::Air(const FString& Scene,bool bFirst)
 {
 	TArray<int32> Next;
 	const int32 Without=UWWUserSettings::Get()->bRude?-1:1;
-	for (int32 I=0;I<UE_ARRAY_COUNT(GXParts);I++) if (const auto& P=GXParts[I];Scene==P.Scene&&(bFirst||!P.After)&&P.Rude!=Without) Next.Add(I);
+	for (int32 I=0;I<UE_ARRAY_COUNT(GXParts);I++) if (const auto& P=GXParts[I];Scene==P.Scene&&(bFirst||!P.After)&&P.Rude!=Without&&(FCString::Strcmp(P.Id,TEXT("story_lever_1"))!=0||S->Seen.Contains("Confession"))) Next.Add(I); // he speaks there of his own minute: not before he has told of it
 	if (Next.IsEmpty()) return false;
 	Hush();
 	Speakers=MoveTemp(Next);OnAir=-1;PartLeft=.3f;Voice=PartLeft+1;
@@ -73,6 +74,11 @@ void UGenesisSession::Subtitle(AWWHUD& H,float W,const FString& Words)
 	if (Cut<0) H.Middle(Words,W/2,884,Tint,1.25f);
 	else {H.Middle(Words.Left(Cut),W/2,860,Tint,1.25f);H.Middle(Words.Mid(Cut+1),W/2,892,Tint,1.25f);}
 }
+FString UGenesisSession::Called(const FString& Who) const
+{
+	return Who==TEXT("Ilkin")?GX("İlkin","Ilkin","İlkin"):Who==TEXT("Ali")?GX("Əli","Ali","Ali"):Who==TEXT("Young")?GX("Gənc Əli","Young Ali","Genç Ali"):Who==TEXT("Archive")?GX("Arxiv","Archive","Arşiv")
+		:Who==TEXT("Officer")?GX("Növbətçi","Duty officer","Nöbetçi"):Who==TEXT("Patrol")?GX("Patrul","Patrol","Devriye"):Who==TEXT("Knock")?FString():Who;
+}
 void UGenesisSession::DrawTalk(AWWHUD& H,float W,float K)
 {
 	using namespace GXC;
@@ -89,9 +95,11 @@ void UGenesisSession::DrawTalk(AWWHUD& H,float W,float K)
 	}
 	const float High=43+27*Rows.Num(),Top=920-High;
 	H.DrawRect(Ink,(W/2-430)*K,Top*K,860*K,High*K);H.DrawRect(Copper,(W/2-430)*K,Top*K,4*K,High*K);
-	const FString Who=FCString::Strcmp(P.Who,TEXT("Ilkin"))==0?GX("İlkin","Ilkin","İlkin"):FString(P.Who);
-	const FString Of=TaleList().IsValidIndex(Speech)?Tr(TaleList()[Speech].Name[1],TaleList()[Speech].Name[0],TaleList()[Speech].Name[2]):GX("Qəbuledici","Receiver","Alıcı");
-	H.Text(Of+TEXT("   /   ")+Who+(FCString::Strcmp(P.Scene,TEXT("call.Rauf"))==0?GX("   (yazı)","   (a recording)","   (kayıt)"):FString()),W/2-407,Top+5,Copper,.82f);
+	static const TCHAR* const Tapes[]={TEXT("scene.confession"),TEXT("scene.computer"),TEXT("scene.knock"),TEXT("scene.order")};
+	const bool bTape=Algo::AnyOf(Tapes,[&](const TCHAR* K){return FCString::Strcmp(P.Scene,K)==0;});
+	const FString Who=Called(P.Who);
+	const FString Of=TaleList().IsValidIndex(Speech)?Tr(TaleList()[Speech].Name[1],TaleList()[Speech].Name[0],TaleList()[Speech].Name[2]):bTape?GX("Arxiv","Archive","Arşiv"):GX("Qəbuledici","Receiver","Alıcı");
+	H.Text(Of+(Who.IsEmpty()?FString():TEXT("   /   ")+Who)+(FCString::Strcmp(P.Scene,TEXT("call.Rauf"))==0?GX("   (yazı)","   (a recording)","   (kayıt)"):FString()),W/2-407,Top+5,Copper,.82f);
 	for (int32 R=0;R<Rows.Num();R++) H.Text(Rows[R],W/2-407,Top+34+27*R,Text,.96f);
 }
 #undef GX

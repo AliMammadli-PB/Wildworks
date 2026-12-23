@@ -100,7 +100,7 @@ void UGenesisSession::LayNotes()
 // Nigar comes to the camp once, while the player is far off: a page tied with orange cloth beside the fire used last.
 bool UGenesisSession::Visit()
 {
-	if (!S->CampNote.IsZero()||S->Age()<2||S->Milestones.Contains("LampLit")) return false; // once the lamp is lit they come themselves
+	if (!S->CampNote.IsZero()||S->Age()<2||S->Milestones.Contains("TestFlash")) return false; // by then she has been seen on the water
 	const FGXUnit* Fire=S->Units.FindByPredicate([&](const FGXUnit& U){return U.Id==S->LastFire&&U.Kind=="Campfire";});
 	const auto* Isle=AWWIsland::Of(C);
 	const int32 Old=Fire||S->LastFire>0||!Isle?INDEX_NONE:Isle->PlaceKind.Find("Camp"); // whoever never made a fire is looked for at the old camp
@@ -142,7 +142,39 @@ void UGenesisSession::NotesTick()
 		S->Seen.Add("StoneArch");
 		Feedback(GX("Pusulada:   ","On the compass:   ","Pusulada:   ")+PlaceName("StoneArch"));ToastTime=7;
 	}
+	// Who comes to a place before its story has got there has a word for it all the same.
+	if (const auto* Isle=AWWIsland::Of(C);Isle&&Voice<=0) for (const auto& X:{TPair<FName,const TCHAR*>("Wreck",TEXT("early_boat")),TPair<FName,const TCHAR*>("ChuteBlue",TEXT("early_snow"))})
+	{
+		const FName Said=*(FString(TEXT("Call."))+X.Value);
+		const int32 N=Isle->PlaceKind.Find(X.Key);
+		if (N==INDEX_NONE||S->Seen.Contains(Said)||(X.Key=="Wreck"?!S->CampNote.IsZero()||S->Notes.Num()>0:S->Seen.Contains("Call.Rauf"))||FVector::DistSquared2D(Isle->PlaceAt[N],Me)>1800.*1800) continue;
+		S->Seen.Add(Said);Air(FString(TEXT("scene."))+X.Value);break;
+	}
+	LayLog();
 	Calls();
+}
+// The page of the night shift, by the door of the observatory, from the day its instruments have current.
+void UGenesisSession::LayLog()
+{
+	if (S->Era<5||!Station.IsValid()||NotesLaid.ContainsByPredicate([](const TWeakObjectPtr<AStaticMeshActor>& W){return W.IsValid()&&W->Tags.Num()>1&&W->Tags[1]=="shift_log";})) return;
+	const FTransform Hut=Station->GetActorTransform();
+	FCollisionQueryParams Q;Q.bTraceComplex=true;Q.AddIgnoredActor(C);Q.AddIgnoredActor(Station.Get());
+	for (double Out:{330.,390.,450.}) for (double Side:{0.,70.,-70.,140.,-140.})
+	{
+		const FVector P=Land(Hut.TransformPosition(FVector(Out,Side,0)));
+		FHitResult Wall;
+		if (P.Z<-1000000||FMath::Abs(P.Z-Hut.GetLocation().Z)>90||InWater(P)||C->GetWorld()->LineTraceSingleByChannel(Wall,P+FVector(0,0,150),P+FVector(0,0,8),ECC_Visibility,Q)) continue;
+		LayNote("shift_log",P+FVector(0,0,1),Hut.Rotator().Yaw+65);
+		return;
+	}
+}
+// At the observatory: his own voice of eight years ago, and what he has told nobody.
+void UGenesisSession::Confess()
+{
+	if (S->Era<5&&!S->Recording) {Feedback(GX("Cihazlar cərəyansızdır. Hələ heç nə eşidilmir","The instruments have no current. There is nothing to hear yet","Cihazlarda akım yok. Henüz duyulacak bir şey yok"));return;}
+	S->Recording=true;S->Seen.AddUnique("Confession");
+	Air(TEXT("scene.confession"));
+	Save();
 }
 // The friends on the receiver, each once. He hears them; they cannot hear him.
 bool UGenesisSession::Calls()
@@ -150,16 +182,26 @@ bool UGenesisSession::Calls()
 	if ((NoSave&&!bNotesTest)||bNote||Voice>0||Intro>0||Sleep>0||IsModal()||C->bMenu||Finale>0||EraShow>0) {CallAt=FMath::Max(CallAt,4.f);return false;}
 	auto Once=[&](const TCHAR* Which){const FName Done=*(FString(TEXT("Call."))+Which);if (S->Seen.Contains(Done)) return false;S->Seen.Add(Done);return Air(FString(TEXT("call."))+Which);};
 	if (S->Time<90&&S->Era<=0) return Once(TEXT("start"));
-	if (S->Milestones.Contains("LampLit")) return false; // they answer the light (GenesisSea.cpp)
+	// The first computer lays the two halves of an old recording over each other, and what was missing from the receiver goes back into it.
+	if (S->Milestones.Contains("Computer")&&!S->Seen.Contains("Call.computer"))
+	{
+		S->Seen.Add("Call.computer");Air(TEXT("scene.computer"));
+		Feedback(GX("Qəbuledicinin çatışmayan hissəsi yerinə qoyuldu","The missing part is back in the receiver","Alıcının eksik parçası yerine takıldı"));ToastTime=8;
+		Save();return true;
+	}
+	if (S->Milestones.Contains("TestFlash")) return false; // they have seen the light (GenesisEnd.cpp)
 	const auto* Isle=AWWIsland::Of(C);
 	auto Place=[&](FName Kind){const int32 N=Isle?Isle->PlaceKind.Find(Kind):INDEX_NONE;return N==INDEX_NONE?FVector(1e9):Isle->PlaceAt[N];};
 	// What Rauf left on a tape: where his roof is, or once a wind turbine stands by the mast.
 	if (const FVector Mast=Place("Mast");FVector::DistSquared2D(Place("IceStation"),C->GetActorLocation())<4000.*4000
 		||S->Units.ContainsByPredicate([&](const FGXUnit& U){return U.Kind=="Windmill"&&FVector::DistSquared2D(U.Pos,Mast)<15000.*15000;})) if (Once(TEXT("Rauf"))) return true;
-	// When all six pages have been read the receiver speaks once more, badly.
+	// All six pages read: a few words from the shore, and the morning after a call from the ship.
 	if (S->Notes.Contains("last_call")) return false;
 	for (FName K:GXTrail) if (!S->Notes.Contains(K)) return false;
 	if ((CallAt-=1)>0) return false;
+	if (S->ShipAt<=0) {S->ShipAt=FMath::Max(1.f,S->Time);Air(TEXT("scene.ship"));Save();return true;}
+	auto Morning=[](float T){return FMath::FloorToInt32((T/180+2)/24);}; // how many times it has been six
+	if (Morning(S->Time)<=Morning(S->ShipAt)) return false;
 	S->Notes.Add("last_call");
 	S->Seen.AddUnique("LampRock");
 	Air(TEXT("call.last_call"));
@@ -270,15 +312,17 @@ void UGenesisSession::NotesTest()
 	S->Notes.Reset();bNotesTest=true;
 	for (FName K:GXTrail) if (K!="camp") {NoteUp=0;ReadNote(K);bNote=false;}
 	const float Clock1=S->Time;
-	S->Time=FMath::Max(S->Time,100.f);S->Milestones.Remove("LampLit"); // past the first call, before the lamp
+	S->Time=FMath::Max(S->Time,100.f);S->Milestones.Remove("LampLit");S->Milestones.Remove("TestFlash");const float Ship=S->ShipAt;S->ShipAt=0;S->Seen.AddUnique("Call.computer"); // past the first call, before the lamp
 	Hush();EraShow=0;CallAt=0;Calls();Expect(!S->Notes.Contains("last_call"),TEXT("the receiver is silent while one is unread"));
-	NoteUp=0;ReadNote("camp");bNote=false;Hush();EraShow=0;CallAt=0;Calls();if (!S->Notes.Contains("last_call")) {Hush();CallAt=0;Calls();}
-	Expect(S->Notes.Contains("last_call")&&Voice>0&&S->Seen.Contains("LampRock"),TEXT("then it speaks, and the lamp is on the compass"));
+	NoteUp=0;ReadNote("camp");bNote=false;Hush();EraShow=0;CallAt=0;Calls();if (S->ShipAt<=0) {Hush();CallAt=0;Calls();}
+	Expect(S->ShipAt>0&&!S->Notes.Contains("last_call"),TEXT("then a word from the shore"));Hush();CallAt=0;Calls();Expect(!S->Notes.Contains("last_call"),TEXT("and no call before the next morning"));
+	S->Time+=4320;Hush();CallAt=0;Calls();
+	Expect(S->Notes.Contains("last_call")&&Voice>0&&S->Seen.Contains("LampRock"),TEXT("the ship calls, and the lamp is on the compass"));
 	bNotesTest=false;Finale=Ends;Hush();NoteThen=NAME_None;S->Time=Clock1;
 	if (NotesLaid.Num()>Laid) {if (auto* A=NotesLaid.Last().Get()) A->Destroy();NotesLaid.SetNum(Laid);}
 	if (S->Units.Num()>Units) {Unit=S->Units.Num()-1;Remove();}
 	Unit=Aimed;C->Inventory->SetStacks(Bag);
-	S->Notes=Read1;S->Seen=Seen;S->CampNote=Left;S->LastFire=Fire1;S->Era=Milestone;bNote=false;NoteUp=0;
+	S->ShipAt=Ship;S->Notes=Read1;S->Seen=Seen;S->CampNote=Left;S->LastFire=Fire1;S->Era=Milestone;bNote=false;NoteUp=0;
 	C->SetActorLocation(Here,false,nullptr,ETeleportType::TeleportPhysics);
 #endif
 }

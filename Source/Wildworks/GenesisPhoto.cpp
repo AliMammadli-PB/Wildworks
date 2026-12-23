@@ -24,7 +24,7 @@ void UGenesisSession::Photo(bool bOn)
 	if (!PC||bPhoto==bOn) return;
 	if (bOn)
 	{
-		if (!bPlaced||Title||Intro>0||bFilm||Sleep>0||Leaving>0||!Alive()||IsModal()||C->bMenu||C->bBuild||Action>0) return;
+		if (!bPlaced||Title||Intro>0||bFilm||Sleep>0||DarkFor>0||bReturn||!Alive()||IsModal()||C->bMenu||C->bBuild||Action>0) return;
 		auto* Eye=C->GetWorld()->SpawnActor<ACameraActor>(C->Camera->GetComponentLocation(),C->Camera->GetComponentRotation());
 		if (!Eye) return;
 		auto* Lens=Eye->GetCameraComponent();

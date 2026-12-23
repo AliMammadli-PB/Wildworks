@@ -39,6 +39,8 @@ namespace
 	FBox2D DialBox(int32 I, int32 N, float W) { const FBox2D R = CardBox(1, W); const float Each = 92, X = R.Max.X - Each * (3 - N); return FBox2D(FVector2D(X + 6, 576 + 74 * I), FVector2D(X + Each, 632 + 74 * I)); } // half, one, double: what building costs, what machines draw
 }
 
+// The maps, and among the saves the one from before the choice on the shore.
+int32 UGenesisSession::TitleCards() const { return UE_ARRAY_COUNT(Maps) + (Title == 3 && !BeforeInfo.IsEmpty() ? 1 : 0); }
 TArray<int32> UGenesisSession::TitleRows() const
 {
 	TArray<int32> Rows;
@@ -82,7 +84,7 @@ void UGenesisSession::TitleTurn(int32 Way)
 void UGenesisSession::TitleKey(int32 Key)
 {
 	if (Title == 2 && UE_ARRAY_COUNT(Maps) == 1 && (Key == 3 || Key == 10 || Key == 11 || Key == 12)) { TitleTurn(Key == 3 || Key == 12 ? 1 : -1); return; }
-	const int32 Count = Title == 1 ? TitleRows().Num() : UE_ARRAY_COUNT(Maps);
+	const int32 Count = Title == 1 ? TitleRows().Num() : TitleCards();
 	if (Key == 11 || Key == 12 || (Title > 1 && (Key == 3 || Key == 10)))
 	{
 		TitleRow = (TitleRow + (Key == 12 || Key == 3 ? 1 : -1) + Count) % Count;
@@ -119,6 +121,13 @@ void UGenesisSession::TitleChoose()
 		}
 		return;
 	}
+	if (TitleRow >= UE_ARRAY_COUNT(Maps)) // back to before the choice: what was played since is written over, so it asks
+	{
+		C->Sound(TitleConfirm ? C->UiSelect : C->UiMove, .6f);
+		if (!TitleConfirm) TitleConfirm = true;
+		else UGameplayStatics::OpenLevel(C, FName(Maps[0].Level), true, TEXT("game=/Script/Wildworks.WWGameMode?gxplay?gxbefore"));
+		return;
+	}
 	const bool bSaved = !SaveInfo[TitleRow].IsEmpty();
 	if (Title == 3 && !bSaved && SaveLost) { C->Sound(C->UiBack, .6f); return; } // nothing to load, and the card says why
 	if (Title == 2 && (bSaved || SaveLost) && !TitleConfirm) { TitleConfirm = true; C->Sound(C->UiMove, .5f); return; } // ask before wiping a save
@@ -128,7 +137,7 @@ void UGenesisSession::TitleChoose()
 void UGenesisSession::TitleClick(float X, float Y, float W)
 {
 	const FVector2D P(X, Y);
-	const int32 Count = Title == 1 ? TitleRows().Num() : UE_ARRAY_COUNT(Maps);
+	const int32 Count = Title == 1 ? TitleRows().Num() : TitleCards();
 	for (int32 I = 0; I < Count; I++)
 		if ((Title == 1 ? RowBox(I) : CardBox(I, W)).IsInside(P))
 		{
@@ -223,6 +232,20 @@ void UGenesisSession::DrawTitle(AWWHUD& H, float W, float K)
 		if (On && TitleConfirm) Print(SaveLost && !bSaved ? GX("Zədəli fayl kənara qoyulur, yeni oyun başlayır. Təsdiq: Enter", "The damaged file is put aside, a new game starts. Enter to confirm", "Bozuk dosya kenara konur, yeni oyun başlar. Onay: Enter")
 			: GX("Mövcud yaddaş silinəcək. Təsdiq: Enter", "The save here will be erased. Enter to confirm", "Buradaki kayıt silinecek. Onay: Enter"), R.Min.X + 24, Y, Red, .82f);
 		else Print(bSaved ? GX("Yaddaş", "Saved", "Kayıt") + TEXT("     ") + SaveInfo[I] : SaveLost ? Lost : GX("Yaddaş yoxdur. Klik: yeni oyun", "No save yet. Click starts a new game", "Kayıt yok. Tıkla: yeni oyun"), R.Min.X + 24, Y, bSaved ? Green : SaveLost ? Red : Muted, .82f);
+		if (On) { Box(R.Min.X, R.Min.Y, CW, 4, Copper); Box(R.Min.X, R.Max.Y - 4, CW, 4, Copper); Box(R.Min.X, R.Min.Y, 4, R.GetSize().Y, Copper); Box(R.Max.X - 4, R.Min.Y, 4, R.GetSize().Y, Copper); }
+	}
+	if (TitleCards() > UE_ARRAY_COUNT(Maps))
+	{
+		const FBox2D R = CardBox(UE_ARRAY_COUNT(Maps), W);
+		const bool On = TitleRow == UE_ARRAY_COUNT(Maps);
+		const float CW = R.GetSize().X, Y = R.Min.Y + CW * 9 / 16 + 22;
+		Box(R.Min.X, R.Min.Y, CW, R.GetSize().Y, Ink);
+		if (MapArt[0]) H.DrawTexture(MapArt[0], R.Min.X * K, R.Min.Y * K, CW * K, CW * 9 / 16 * K, 0, 0, 1, 1, FLinearColor(.5f, .56f, .66f, On ? 1.f : .5f)); // the same island, late in the evening
+		Print(GX("Seçimdən əvvəl", "Before the choice", "Seçimden önce"), R.Min.X + 24, Y, On ? Text : Muted, 1.5f);
+		Print(GX("Sahildə, qayığın yanında.", "On the shore, by the boat.", "Kıyıda, teknenin yanında."), R.Min.X + 24, Y + 58, Muted, .8f);
+		Print(GX("Başqa cür də seçmək olar.", "One can choose the other way.", "Başka türlü de seçebilirsin."), R.Min.X + 24, Y + 88, Muted, .8f);
+		Box(R.Min.X + 24, R.Max.Y - 76, CW - 48, 1, Soft);
+		Print(On && TitleConfirm ? GX("Sonrakı oyunun üstünə yazılacaq. Təsdiq: Enter", "It replaces what you played since. Enter to confirm", "Sonraki oyunun yerine geçer. Onay: Enter") : GX("Yaddaş", "Saved", "Kayıt") + TEXT("     ") + BeforeInfo, R.Min.X + 24, R.Max.Y - 62, On && TitleConfirm ? Red : Green, .82f);
 		if (On) { Box(R.Min.X, R.Min.Y, CW, 4, Copper); Box(R.Min.X, R.Max.Y - 4, CW, 4, Copper); Box(R.Min.X, R.Min.Y, 4, R.GetSize().Y, Copper); Box(R.Max.X - 4, R.Min.Y, 4, R.GetSize().Y, Copper); }
 	}
 	for (int32 I = 0; Title == 2 && I < 4; I++)

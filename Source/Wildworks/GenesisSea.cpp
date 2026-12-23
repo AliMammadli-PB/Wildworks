@@ -1,5 +1,5 @@
-// On the water: a raft of logs, later a boat with a motor; and the lamp on the rock. Whoever lights it is seen from the sea, and Nigar and Rauf
-// come in: the end of the trail that GenesisNotes.cpp lays. Going with them is an ending; the island is there again after it.
+// On the water: a raft of logs, later a boat with a motor; the light of the lamp on the rock, and the boat in which Nigar and Rauf come in.
+// What has to happen before they do is in GenesisEnd.cpp.
 #include "GenesisSession.h"
 #include "WWCharacter.h"
 #include "WWInventoryComponent.h"
@@ -36,7 +36,6 @@ static const FGXCraft* GXCraftOf(FName Kind)
 }
 // Where the friends come in, from the lamp's place: the south side of the rock, the only one with a gentle way up (measured on Art/island/out/height.r16), and the shore beside it.
 static const FVector GXBerth(2000,12800,0),GXLanding(1800,12200,0);
-static const TArray<TPair<FName,int32>>& GXMend() {static const TArray<TPair<FName,int32>> Of={{"Motor",1},{"Cable",10},{"Fuel",10}};return Of;} // what the lamp needs to turn and burn again
 
 // How high the water stands at a place, and how deep it is there; false on land.
 bool UGenesisSession::Afloat(FVector P,double& Level,double& Deep) const
@@ -55,7 +54,7 @@ void UGenesisSession::Moor() // the one the save knows, where it was left
 	if (X) Vessel=Spawn(S->Boat,S->BoatAt,S->BoatYaw);
 	if (Vessel.IsValid()) {Vessel->GetStaticMeshComponent()->SetCastShadow(true);Vessel->Tags.Reset();Vessel->Tags.Add("GenesisBoat");}
 }
-// What E means here, if anything: 1 launch, 2 board, 3 step off, 4 mend the lamp, 5 go with them. The HUD asks the same.
+// What E means here, if anything: 1 launch, 2 board, 3 step off; from 6 on the mine's, the road's and the end's. The HUD asks the same.
 int32 UGenesisSession::SeaKey() const
 {
 	const auto* Isle=AWWIsland::Of(C);
@@ -64,10 +63,8 @@ int32 UGenesisSession::SeaKey() const
 	if (Aboard) return 3;
 	if (const int32 Way=RoadKey();Way) return Way;
 	if (const int32 Way=MineKey();Way||InMine(Me)) return Way;
-	if (Friends.IsValid()&&Coming>=1&&FVector::DistSquared2D(Friends->GetActorLocation(),Me)<700.*700) return 5;
+	if (const int32 Way=EndKey();Way) return Way;
 	if (Vessel.IsValid()&&FVector::DistSquared2D(Vessel->GetActorLocation(),Me)<340.*340&&FMath::Abs(Vessel->GetActorLocation().Z-Me.Z)<260) return 2;
-	const int32 Rock=Isle->PlaceKind.IndexOfByKey(FName("LampRock"));
-	if (Rock>=0&&!S->Milestones.Contains("LampLit")&&FVector::DistSquared2D(Isle->PlaceAt[Rock],Me)<800.*800) return 4;
 	double Level=0,Deep=0;
 	if (!Pocket().IsNone()&&Afloat(Me+Ahead*330,Level,Deep)&&Deep>55&&Me.Z-Level<420) return 1;
 	return 0;
@@ -79,16 +76,10 @@ FString UGenesisSession::SeaSays() const
 	{
 		case 1: return GX("    /    Suya at:   ","    /    Put on the water:   ","    /    Suya indir:   ")+Name(Pocket());
 		case 2: return GX("    /    Min:   ","    /    Get on:   ","    /    Bin:   ")+Name(S->Boat);
-		case 4:
-		{
-			FString Need;
-			for (const auto& N:GXMend()) Need+=FString::Printf(TEXT("    %s %d/%d"),*Name(N.Key),FMath::Min(C->Inventory->CountOf(N.Key),N.Value),N.Value);
-			return GX("    /    Mayakı işə sal","    /    Mend the lighthouse","    /    Feneri çalıştır")+Need;
-		}
 		case 6: case 7: case 11: return MineSays(SeaKey());
 		case 8: case 9: case 10: return RoadSays(SeaKey());
-		case 5: return GX("    /    Onlarla get","    /    Leave with them","    /    Onlarla git");
-		default: return FString();
+		case 0: case 3: return FString();
+		default: return EndSays(SeaKey());
 	}
 }
 bool UGenesisSession::SeaUse()
@@ -118,18 +109,9 @@ bool UGenesisSession::SeaUse()
 		if (!S->Milestones.Contains("Boat")) {S->Milestones.Add("Boat");Feedback(GX("W baxdığın yerə aparır.   Shift: sürətli.   E: sahilə çıx","W takes you where you look.   Shift: faster.   E: step ashore","W baktığın yere götürür.   Shift: hızlı.   E: kıyıya çık"));ToastTime=8;}
 	}
 	else if (What==3) Ashore();
-	else if (What==4)
-	{
-		for (const auto& N:GXMend()) if (C->Inventory->CountOf(N.Key)<N.Value) {Feedback(GX("Mayakı işə salmaq üçün:","To mend the lighthouse:","Feneri çalıştırmak için:")+SeaSays().RightChop(GX("    /    Mayakı işə sal","    /    Mend the lighthouse","    /    Feneri çalıştır").Len()));ToastTime=5;return true;}
-		for (const auto& N:GXMend()) C->Inventory->Add(N.Key,-N.Value);
-		S->Milestones.Add("LampLit");S->Notes.AddUnique("last_call");
-		LampFor=0;C->Jolt(2);C->Sound(C->ForgeSounds,1.f);
-		Feedback(GX("Mayak işıq saçır","The lamp is lit","Fener yanıyor"));ToastTime=6;
-		Checkpoint();Save();
-	}
 	else if (What==6||What==7||What==11) MineUse(What);
+	else if (What>=12) EndUse(What);
 	else if (What>=8) RoadUse(What);
-	else if (What==5) {Leaving=11;C->Sound(C->PickSounds,.4f);}
 	return What>0;
 }
 // Off the deck and onto the nearest land, first the way the player looks. In the middle of the sea there is nowhere to go.
@@ -212,27 +194,13 @@ void UGenesisSession::SeaTick(float Dt)
 		if (X->Go>400&&Aboard&&!BoatHum) if (auto* Hum=Sounds.FindRef("LoopFuelGen").Get()) BoatHum=UGameplayStatics::SpawnSound2D(C,Hum,.001f,1.5f,0,nullptr,false,false);
 		if (BoatHum) {const float Pace=X->Fast>0?FMath::Abs(BoatGo)/X->Fast:0;if (Aboard) BoatHum->SetVolumeMultiplier(.16f+.3f*Pace);else {BoatHum->FadeOut(.5f,0);BoatHum=nullptr;}if (BoatHum) BoatHum->SetPitchMultiplier(1.15f+.9f*Pace);}
 	}
+	TowerTick(Dt);
 	LampTick(Dt);
 }
-// The lens turns and throws its two beams while the lamp burns; twelve seconds after it was lit somebody answers, and then a boat comes in.
+// The lens turns and throws its two beams while the lamp burns. Once somebody has spoken a boat comes in, and one beam goes before it.
 void UGenesisSession::LampTick(float Dt)
 {
 	const auto* Isle=AWWIsland::Of(C);
-	if (Leaving>0)
-	{
-		const float Was=Leaving;
-		Leaving=FMath::Max(0.f,Leaving-Dt);
-		if (Was>5&&Leaving<=5) // behind the dark: they have gone, and the island has the player again, by the bed or at the camp
-		{
-			S->Milestones.AddUnique("Left");
-			if (Friends.IsValid()) Friends->Destroy();
-			Friends.Reset();Coming=0;Aboard=false;
-			if (C->GetCharacterMovement()->MovementMode==MOVE_None) C->GetCharacterMovement()->SetMovementMode(MOVE_Falling);
-			C->SetActorLocation(WakeAt(Land(Origin)+FVector(0,0,120)),false,nullptr,ETeleportType::TeleportPhysics);
-			S->Time+=FMath::Fmod(8.f-Hour()+24.f,24.f)*180.f;
-			Save();
-		}
-	}
 	if (!S->Milestones.Contains("LampLit")) return;
 	const int32 Rock=Isle->PlaceKind.IndexOfByKey(FName("LampRock"));
 	if (Rock<0) return;
@@ -268,31 +236,27 @@ void UGenesisSession::LampTick(float Dt)
 		Bulb->SetIntensityUnits(ELightUnits::Candelas);Bulb->SetIntensity(120);Bulb->SetAttenuationRadius(2600);Bulb->SetLightColor(FLinearColor(1,.85f,.6f));Bulb->SetCastShadows(false);
 		Bulb->RegisterComponent();
 	}
-	LampLens->AddActorWorldRotation(FRotator(0,24*Dt,0));
+	const bool bComing=S->Milestones.Contains("Live")&&!EndSeen();
+	if (bComing&&Friends.IsValid()&&Coming<1) // on the water ahead of them, where it is safe
+	{
+		const float To=(Friends->GetActorLocation()-BoatWay()*2500-LampLens->GetActorLocation()).Rotation().Yaw;
+		LampLens->SetActorRotation(FRotator(0,FMath::FixedTurn(LampLens->GetActorRotation().Yaw,To,16*Dt),0));
+	}
+	else LampLens->AddActorWorldRotation(FRotator(0,24*Dt,0));
 	const float H=Hour(),Dark=FMath::Clamp(FMath::Max(H-17.5f,6.5f-H),0.f,1.f);
 	if (FMath::Abs(Dark-RayDark)>.02f)
 	{
 		RayDark=Dark;
 		for (auto* Part:LampLens->GetComponentsByTag(UStaticMeshComponent::StaticClass(),"Ray")) if (auto* Skin=Cast<UStaticMeshComponent>(Part)->CreateDynamicMaterialInstance(0)) {Skin->SetScalarParameterValue("Glow",.02f+.98f*Dark);Skin->SetVectorParameterValue("From",FLinearColor(FVector3f(LampLens->GetActorLocation()+FVector(0,0,1682))));}
 	}
-	// ---- the answer
-	if (!S->Milestones.Contains("Answered"))
-	{
-		if ((LampFor+=Dt)<12||Voice>0||IsModal()||EraShow>0) return;
-		S->Milestones.Add("Answered");
-		Air(TEXT("call.lighthouse"));
-		LampFor=0;Save();
-		return;
-	}
-	if (S->Milestones.Contains("Left")) return;
 	// ---- the boat: out of the haze in the west, a minute and a half, to the one gentle shore of the rock. Seen again whenever the player comes back.
-	if (FVector::DistSquared2D(C->GetActorLocation(),Foot)>90000.*90000) {if (Friends.IsValid()) {Friends->Destroy();Friends.Reset();}return;}
+	if (!bComing||FVector::DistSquared2D(C->GetActorLocation(),Foot)>90000.*90000) {if (Friends.IsValid()) {Friends->Destroy();Friends.Reset();}return;}
 	if (!Friends.IsValid())
 	{
 		const FVector Berth=Foot+GXBerth;
 		double Level=0,Deep=0;
 		if (!Afloat(Berth,Level,Deep)) return;
-		BerthAt=FVector(Berth.X,Berth.Y,Level);BerthFrom=FRotator(0,150,0).Vector();
+		BerthAt=FVector(Berth.X,Berth.Y,Level);BerthFrom=BoatWay();
 		auto* Shape=LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Genesis/Found/GX_Friends/StaticMeshes/GX_Friends.GX_Friends"),nullptr,LOAD_NoWarn|LOAD_Quiet);
 		Friends=Spawn("Rowboat",BerthAt,0);
 		if (!Friends.IsValid()) return;
@@ -314,29 +278,8 @@ void UGenesisSession::LampTick(float Dt)
 	if (Was<1&&Coming>=1&&!S->Milestones.Contains("Friends"))
 	{
 		S->Milestones.Add("Friends");
-		Feedback(GX("Nigar və Rauf gəliblər. Onlarla gedə də bilərsən, qala da","Nigar and Rauf are here. Leave with them, or stay","Nigar ile Rauf geldi. Onlarla gidebilirsin ya da kalabilirsin"));ToastTime=10;
 		S->Seen.AddUnique("LampRock");Save();
 	}
-	// Walks away from them: stays.
-	const double Off=FVector::DistSquared2D(C->GetActorLocation(),Friends->GetActorLocation());
-	if (Coming>=1&&Off<900.*900) ByFriends=true;
-	else if (ByFriends&&Off>2500.*2500)
-	{
-		ByFriends=false;
-		if (!S->Milestones.Contains("Stayed"))
-		{
-			S->Milestones.Add("Stayed");
-			Feedback(GX("Onda işığı söndürmə. Yenə gələcəyik.","Then keep the light on. We will come again.","O zaman ışığı söndürme. Yine geleceğiz."));ToastTime=8;
-		}
-	}
-}
-// The ending on the dark screen; the HUD draws it over everything.
-bool UGenesisSession::LeaveWords(float& Dark,FString& Line) const
-{
-	if (Leaving<=0) return false;
-	Dark=FMath::Clamp(FMath::Min((11-Leaving)/2.f,Leaving/2.f),0.f,1.f);
-	Line=Leaving>5?GX("Üç nəfər uçmuşdu. Üç nəfər qayıtdı.","Three flew out. Three came home.","Üç kişi havalanmıştı. Üç kişi döndü."):GX("Mayak hələ yanır. Yolu bilirsən.","The lamp is still lit. You know the way.","Fener hâlâ yanıyor. Yolu biliyorsun.");
-	return true;
 }
 // dev: -gxshow=raft|boat puts the player on one, sixty metres off the rock; =lamp on the rock with the lamp lit (with -wwhour=22), =friends at their boat.
 void UGenesisSession::SeaShow(const FString& What)
@@ -359,7 +302,7 @@ void UGenesisSession::SeaShow(const FString& What)
 	}
 	else
 	{
-		for (FName K:{FName("LampLit"),FName("Answered")}) S->Milestones.AddUnique(K);
+		for (FName K:{FName("LampMended"),FName("TestFlash"),FName("LampLit"),FName("Genesis"),FName("ClearPass"),FName("Relay"),FName("Tracks"),FName("Answered"),FName("Live")}) S->Milestones.AddUnique(K);
 		if (What==TEXT("friends")) S->Milestones.AddUnique("Friends");
 		const FVector P=Land(Foot+Home*2600);
 		Go(P,Foot+FVector(0,0,1300));
@@ -399,26 +342,8 @@ void UGenesisSession::SeaTest()
 		UE_LOG(LogTemp,Display,TEXT("GENESIS SEA the raft went %.0f m in 20 s, %.0f m still to the island's shore"),FVector::Dist2D(From,S->BoatAt)/100,FVector::Dist2D(S->BoatAt,FVector::ZeroVector)/100);
 		Expect(FVector::Dist2D(From,S->BoatAt)>2500,TEXT("it goes where one looks"));
 		Aboard=false;C->GetCharacterMovement()->SetMovementMode(MOVE_Falling);
-		C->SetActorLocation(Foot+FVector(0,0,150)-Home*500,false,nullptr,ETeleportType::TeleportPhysics);
-		S->Milestones.Remove("LampLit");S->Milestones.Remove("Answered");S->Milestones.Remove("Friends");S->Milestones.Remove("Left");
-		C->Inventory->SetStacks({});
-		Expect(SeaKey()==4,TEXT("the lamp can be mended"));SeaUse();
-		Expect(!S->Milestones.Contains("LampLit"),TEXT("not for nothing"));
-		for (const auto& N:GXMend()) C->Inventory->Add(N.Key,N.Value);
-		SeaUse();Expect(S->Milestones.Contains("LampLit")&&C->Inventory->CountOf("Motor")==0,TEXT("it burns, and took its parts"));
-		Hush();EraShow=0;for (int32 I=0;I<200;I++) LampTick(.1f);
-		Expect(LampLens.IsValid()&&S->Milestones.Contains("Answered"),TEXT("the lens turns and somebody answers"));
-		Hush();for (int32 I=0;I<1000;I++) LampTick(.1f);
-		Expect(Friends.IsValid()&&Coming>=1&&S->Milestones.Contains("Friends"),TEXT("the boat comes in"));
-		if (Friends.IsValid())
-		{
-			UE_LOG(LogTemp,Display,TEXT("GENESIS SEA the friends lie %.0f m from the lighthouse"),FVector::Dist2D(Friends->GetActorLocation(),Foot)/100);
-			C->SetActorLocation(Friends->GetActorLocation()-BerthFrom*300+FVector(0,0,120),false,nullptr,ETeleportType::TeleportPhysics);
-			Expect(SeaKey()==5,TEXT("one can go with them"));SeaUse();for (int32 I=0;I<130;I++) LampTick(.1f);
-			Expect(S->Milestones.Contains("Left")&&Leaving<=0&&FVector::Dist2D(C->GetActorLocation(),Foot)>10000,TEXT("and the island goes on after it"));
-		}
 	}
-	Hush();Leaving=0;Coming=0;if (Friends.IsValid()) Friends->Destroy();
+	Hush();
 	S->Milestones=Miles;S->Notes=Read;S->Boat=Boat;S->BoatAt=Lay;S->BoatYaw=Course;S->Time=Clock;Aboard=false;Moor();
 	C->Inventory->SetStacks(Bag);C->SetActorLocation(Here,false,nullptr,ETeleportType::TeleportPhysics);
 #endif
@@ -453,7 +378,8 @@ void UGenesisSession::SwimTest(float Dt)
 			if (Out>0) Tries.Add({Way*(Out+400),-Way,FString::Printf(TEXT("the sea, from %.0f"),Way.Rotation().Yaw)});
 			if (Out>0&&A%8==0) Tries.Add({Way*(Out+9000),-Way,FString::Printf(TEXT("far out at sea, from %.0f"),Way.Rotation().Yaw),75}); // the current has to help
 		}
-		Now=0;FParse::Value(FCommandLine::Get(),TEXT("gxswimfirst="),Now);Clock=0;UGameplayStatics::SetGlobalTimeDilation(C,3); // -gxswimfirst=31: only the last onesUE_LOG(LogTemp,Display,TEXT("GENESIS SWIM %d places to try"),Tries.Num());
+		Now=0;FParse::Value(FCommandLine::Get(),TEXT("gxswimfirst="),Now);Clock=0;UGameplayStatics::SetGlobalTimeDilation(C,3); // -gxswimfirst=31: only the last ones
+		UE_LOG(LogTemp,Display,TEXT("GENESIS SWIM %d places to try"),Tries.Num());
 	}
 	if (!Tries.IsValidIndex(Now)) {Now=1000;UGameplayStatics::SetGlobalTimeDilation(C,1);UE_LOG(LogTemp,Display,TEXT("GENESIS SWIM TEST %s (%d of %d stuck, %d pulled out by the arms)"),Bad||!Tries.Num()?TEXT("FAIL"):TEXT("PASS"),Bad,Tries.Num(),Pulled);return;}
 	const FTry& X=Tries[Now];

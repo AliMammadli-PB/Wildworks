@@ -332,6 +332,36 @@ float UGenesisSave::Fume(FGXUnit& U,float Work)
 	if (U.Clean>0) {U.Clean-=Work;return 0;}
 	return Work*(U.Kind=="CoalGen"?.3f:.2f);
 }
+// Free, GENESIS stops machines that smoke without a filter while the air is dangerous: one a minute, never more than half of them, no maker of fuel, and no
+// generator the grid cannot do without. It gives each back when the air is better, or at once when a filter is put in.
+void UGenesisSave::Rein(float Step)
+{
+	if (Path!=1||!Milestones.Contains("Reins")) return;
+	auto Filtered=[](const FGXUnit& U){return U.Clean>0||WWStacks::Count(U.Input,"Filter")>0;};
+	int32 Stopped=0,Smoking=0;
+	for (int32 I:Machines)
+	{
+		auto& U=Units[I];
+		if (!Smoky(U.Kind)) continue;
+		if (U.Held&&(Air>=ReinBack||Filtered(U))) U.Held=false;
+		Stopped+=U.Held;Smoking+=!U.Held&&U.Busy&&!Filtered(U);
+	}
+	if (Air>=ReinBack) {Helpless=false;AirSaid&=~4;}
+	if ((ReinFor+=Step)<60||Air>=ReinFrom) return;
+	FGXUnit* Next=nullptr;
+	int32 Best=0;
+	for (int32 I:Machines)
+	{
+		auto& U=Units[I];
+		if (!Smoky(U.Kind)||U.Held||!U.Busy||Filtered(U)) continue;
+		const auto& G=Grids[U.Circuit];
+		const int32 Worth=U.Kind=="Refinery"?Product(U)=="Fuel"?0:3:G.Firm-Def(U.Kind)->Power<G.Demand?0:U.Kind=="CoalGen"?2:1;
+		if (Worth>Best) {Best=Worth;Next=&U;}
+	}
+	Helpless=!Next&&Stopped==0&&Smoking>0;
+	ReinFor=50; // it looks again in ten seconds
+	if (Next&&2*(Stopped+1)<=Smoking+Stopped) {Next->Held=true;JustHeld=Next->Id;ReinFor=0;}
+}
 void UGenesisSave::Simulate(float Step)
 {
 	using namespace WWStacks;
@@ -345,18 +375,26 @@ void UGenesisSave::Simulate(float Step)
 		const float KW=Def(U.Kind)->Power;
 		G.Tripped|=U.Tripped;
 		if (const int32 N=Packs(U.Kind)) {G.Stored+=U.Fuel; G.Room+=N*BatterySize-U.Fuel; G.Cells+=N;}
+		if (U.Held) continue;
 		if (KW<0) G.Demand-=KW*U.Rate()*Less;
 		if (U.Kind=="Windmill") G.Supply+=KW*Gale(U);
 		else if (KW>0 && (U.Fuel>=KW*Step || Charge(U)>0)) {G.Supply+=KW;G.Firm+=KW;}
 	}
 	for (auto& L:Links)
 		if (Laid(L.Kind) && Units[L.A].Kind!="Chest" && Units[L.A].Kind!="Tank") Grids[Units[L.A].Circuit].Demand+=1;
+	// More is asked for than when it was stopped: a generator comes back before the lights go.
+	for (int32 I:Machines) if (auto& U=Units[I];U.Held&&Def(U.Kind)->Power>0) if (auto& G=Grids[U.Circuit];G.Firm<G.Demand)
+	{
+		U.Held=false;
+		if (const float KW=Def(U.Kind)->Power;U.Fuel>=KW*Step||Charge(U)>0) {G.Supply+=KW;G.Firm+=KW;}
+	}
 	for (int32 I:Machines)
 	{
 		auto& U=Units[I];
 		const auto& G=Grids[U.Circuit];
 		const auto& D=*Def(U.Kind);
 		U.Demand=G.Demand; U.Supply=G.Supply; U.Stored=G.Stored; U.Busy=false;
+		if (U.Held) {U.Live=false; U.Tripped=G.Tripped; continue;}
 		if (U.Kind=="Chest"||U.Kind=="Tank") {U.Live=true; U.Tripped=false; continue;} // what leaves it runs by its own weight
 		// Batteries cover what the generators cannot, for as long as they last; then the fuse goes.
 		const float Lack=G.Demand-G.Supply;
@@ -410,6 +448,7 @@ void UGenesisSave::Simulate(float Step)
 	}
 	AirRate=.3f-Foul/Step;
 	Air=FMath::Clamp(Air+AirRate*Step/60,15.f,100.f);
+	Rein(Step);
 	for (auto& U:Units)
 	{
 		if (U.Kind=="Trap" && Amount(U.Output)<2)
@@ -706,6 +745,32 @@ void UGenesisSave::Test()
 				}
 				UE_LOG(LogTemp,Display,TEXT("GENESIS air after twenty minutes %s: %.1f, %+.2f a minute"),Filters?TEXT("with filters"):TEXT("of plain smoke"),Smoke->Air,Smoke->AirRate);
 				Expect(Filters?FMath::Abs(Smoke->Air-66)<.5f:FMath::Abs(Smoke->Air-42)<1,TEXT("smoke spoils the air, filters give it back"));
+			}
+		}
+		{
+			// A free GENESIS and foul air: four coal plants, of which the machines need one and a half. Two are stopped, a minute apart; a filter brings one back, more
+			// machines bring back what they need, and better air the rest. In the other hand, and with a grid that needs all four, nothing is stopped.
+			for(int Case:{0,1,2})
+			{
+				auto* Smoke=NewObject<UGenesisSave>();
+				Smoke->Catalog=Catalog; Smoke->Era=LastEra;Smoke->Path=Case==1?2:1;Smoke->Milestones={"Genesis","Reins"};Smoke->Air=20;
+				for(int I=0;I<4;I++){auto& U=Smoke->Units.AddDefaulted_GetRef();U.Kind="CoalGen";U.Id=Smoke->NextId++;}
+				const float One=Def("CoalGen")->Power,Each=-Def("Press")->Power;
+				const int Few=FMath::FloorToInt32(1.5f*One/Each/Smoke->Thrift()),Many=FMath::FloorToInt32(3.6f*One/Each/Smoke->Thrift());
+				for(int I=0;I<(Case==2?Many:Few);I++){auto& U=Smoke->Units.AddDefaulted_GetRef();U.Kind="Press";U.Id=Smoke->NextId++;}
+				for(int I=1;I<Smoke->Units.Num();I++)Tie(Smoke,0,I);
+				Smoke->Validate();Smoke->Connect();
+				auto Run=[&](int Seconds){for(int I=0;I<Seconds*10;I++){if(I%600==0)for(int J=0;J<4;J++){auto& In=Smoke->Units[J].Input;const bool Clean1=WWStacks::Count(In,"Filter")>0;In={{"Coal",16},{"Water",16}};if(Clean1)In.Add({"Filter",1});}Smoke->Air=FMath::Min(Smoke->Air,24.f);Smoke->Simulate(.1);}};
+				auto Held1=[&]{int N=0;for(const auto& U:Smoke->Units)N+=U.Held;return N;};
+				Run(30);const int First=Held1();Run(400);
+				if(Case){Expect(Held1()==0&&Smoke->Helpless==(Case==2),Case==1?TEXT("under the hand nothing is stopped"):TEXT("nor when the lights would go out"));continue;}
+				Expect(First==1&&Held1()==2&&Smoke->Units[4].Live&&!Smoke->Units[4].Tripped,TEXT("a free GENESIS stops half of the smoking machines and keeps the light"));
+				for(int J=0;J<4;J++)if(Smoke->Units[J].Held){Smoke->Units[J].Input.Add({"Filter",1});break;}
+				Smoke->Simulate(.1);Expect(Held1()==1,TEXT("a filter brings one back"));
+				for(int I=0;I<Many-Few;I++){auto& U=Smoke->Units.AddDefaulted_GetRef();U.Kind="Press";U.Id=Smoke->NextId++;Tie(Smoke,0,Smoke->Units.Num()-1);}
+				Smoke->Validate();Smoke->Connect();Smoke->Simulate(.1);
+				Expect(Held1()==0&&Smoke->Units[4].Live,TEXT("and so does more to do"));
+				Smoke->Units[0].Held=true;Smoke->Units[0].Input.RemoveAll([](const FWWStack& T){return T.Item=="Filter";});Smoke->Units[0].Clean=0;Smoke->Air=36;Smoke->Simulate(.1);Expect(Held1()==0,TEXT("and better air"));
 			}
 		}
 		{

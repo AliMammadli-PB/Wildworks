@@ -315,15 +315,12 @@ void UGenesisSession::LieDown()
 	Sleep=3.2f;bSlept=false;
 	C->GetCharacterMovement()->StopMovementImmediately();
 }
-// To half past six. The factory works through the night, fires burn down and trees grow, as if it had been waited out.
+// To half past six. The factory works through the night (PassTo, GenesisEnd.cpp), fires burn down and trees grow, as if it had been waited out.
 void UGenesisSession::PassNight()
 {
-	const float Seconds=FMath::Fmod(6.5f-Hour()+24.f,24.f)*180.f;
-	const double Start=FPlatformTime::Seconds();
-	// ponytail: a factory of thousands would hold the black screen for long, so past two seconds the rest of the night is not worked.
-	for(int32 I=0,N=int32(Seconds*10);I<N&&((I&255)||FPlatformTime::Seconds()-Start<2);I++)S->Simulate(.1f);
-	S->Time+=Seconds;
-	C->Health=100;S->Food=FMath::Max(0.f,S->Food-22*S->Need());
+	const float Fed1=S->Food;
+	PassTo(6.5f);
+	C->Health=100;S->Food=FMath::Max(0.f,Fed1-22*S->Need());
 	SavePoint();Checkpoint();GrowBack();Save();
 	Feedback(GX("Sabahın xeyir","Good morning","Günaydın"));
 }
@@ -530,6 +527,7 @@ void UGenesisSession::Choose(int32 Way)
 	bAsk=false;
 	if(S->Milestones.Contains("Genesis")||!CoreFull())return;
 	S->Path=Way==1?2:1;
+	S->Milestones.AddUnique("Reins"); // what the question says about dirty machines was agreed to: UGenesisSave::Rein
 	Awaken(true);
 	Sort();
 }

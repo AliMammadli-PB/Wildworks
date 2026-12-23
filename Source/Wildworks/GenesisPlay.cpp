@@ -50,11 +50,8 @@ void UGenesisSession::Interact()
 	}
 	if (Station.IsValid()&&Focus.Get()==Station.Get())
 	{
-		if(bCoreAsk()&&S->Recording&&Voice<=0){FeedCore();return;}
-		S->Recording=true;
-		Hush();Voice=16.67f;
-		Radio=UGameplayStatics::SpawnSound2D(C,Sounds.FindRef(FName(Tr(TEXT("StationAZ"),TEXT("StationEN"),TEXT("StationTR")))),1,1,0,nullptr,false,false);
-		Save();
+		if(bCoreAsk()&&S->Seen.Contains("Confession")&&Voice<=0)FeedCore();
+		else if(Voice<=0||OnAir<0)Confess(); // it is not begun again while it is being said
 		return;
 	}
 	if(const int32 Site=PlaceOf(Focus.Get());Site>=0){Listen(Site);return;}
@@ -396,6 +393,9 @@ void UGenesisSession::Command(int32 Key)
 	if (bFilm) return; // it has its own way out: any key, held
 	if (Title && !C->bMenu && Key!=20) { TitleKey(Key); return; }
 	if (Intro>0) { if(Key==15||Key==9||Key==20)Intro=.001f;return; }
+	if (bReturn) { if(Key==1||Key==9||Key==15||Key==20){bReturn=false;DarkFor=.5f;C->Sound(C->UiSelect,.6f);}return; }
+	if (DarkFor>0) return;
+	if (TrackKey(Key)) return;
 	if(Sleep>0||Waking>0)return;
 	if(Dead>0&&Key!=20){DeadKey(Key);return;}
 	if(PhotoKey(Key))return;
@@ -403,6 +403,7 @@ void UGenesisSession::Command(int32 Key)
 	if(MapKey(Key))return;
 	if((Aboard||Driving>=0)&&!IsModal()&&Key==1){SeaUse();return;}
 	if((Aboard||Driving>=0)&&!IsModal()&&(Key==2||Key==17||Key==19||Key==24||(Key==20&&!Title)))return; // both hands are on the oar, or the wheel
+	if(Key==20&&!C->bSwim&&EndKnock())return;
 	if(C->bSwim&&!IsModal()&&(Key==17||Key==19||Key==24||(Key==20&&!Title))){Feedback(GXT("Üzərkən əllərin boş deyil","Your hands are busy swimming","Yüzerken ellerin dolu"));return;}
 	if(bLedger&&Key!=20&&Key!=14&&Key!=13){bLedger=false;C->Sound(C->UiBack,.35f);if(Key!=16&&Key!=17)return;}
 	if(bAsk&&Key!=20&&Key!=14){bAsk=false;if(Key==1||Key==10||Key==15)return;}

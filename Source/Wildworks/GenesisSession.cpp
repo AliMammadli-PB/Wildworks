@@ -158,7 +158,7 @@ static bool GXWritten() // waits for the one under way; did it go well?
 	GXWriting=TFuture<bool>();
 	return Good;
 }
-void UGenesisSession::Save(bool Wait)
+void UGenesisSession::Save(bool Wait,const TCHAR* Aside)
 {
 	if (!bReady||NoSave||Title||!S||!IsValid(C->Inventory)) return;
 	S->Bag=C->Inventory->GetStacks();
@@ -167,18 +167,19 @@ void UGenesisSession::Save(bool Wait)
 	TArray<uint8> Out;
 	if (!UGameplayStatics::SaveGameToMemory(S,Out)) return;
 	bool Good=GXWritten();
-	GXWriting=Async(EAsyncExecution::ThreadPool,[Out=MoveTemp(Out),To=Slot]()
+	GXWriting=Async(EAsyncExecution::ThreadPool,[Out=MoveTemp(Out),To=Slot+Aside]()
 	{
 		return WriteSave(To,Out);
 	});
 	if (Wait) Good&=GXWritten();
 	if (!Good) Feedback(Tr(TEXT("Yaddaş xətası"),TEXT("Save failed"),TEXT("Kayıt hatası")));
-	SinceSave=0;
+	if (!*Aside) SinceSave=0;
 }
 void UGenesisSession::Begin(AWWCharacter* Owner)
 {
 	GXWritten(); // the map before this one may still be writing
 	C=Owner;
+	Stillness(false); // it may have been left in the four seconds without a sound
 	const TCHAR* Cmd=FCommandLine::Get();
 	auto Arg=[&](const TCHAR* Key){return FParse::Param(Cmd,Key);};
 	TestWeather=Arg(TEXT("gxweather"));
@@ -203,10 +204,10 @@ void UGenesisSession::Begin(AWWCharacter* Owner)
 	BuildSupplies=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Genesis/Field/BuildSupplies.BuildSupplies"));
 	auto* Book=LoadObject<UGenesisCatalog>(nullptr,TEXT("/Game/Genesis/Catalog.Catalog"));
 	if (!Book) { UE_LOG(LogTemp,Error,TEXT("Genesis catalog missing")); return; }
-	if (URL.HasOption(TEXT("gxfresh")) && !NoSave) WipeSave(Slot,Book);
+	if (URL.HasOption(TEXT("gxfresh")) && !NoSave) {WipeSave(Slot,Book);WipeSave(Slot+TEXT("_BeforeDeparture"),Book);}
 	if (!Factory && !TestWeather && !Arg(TEXT("gxnew")) && !Arg(TEXT("gxtest")))
 	{
-		S=ReadSave(Slot,Book);
+		S=ReadSave(URL.HasOption(TEXT("gxbefore"))?Slot+TEXT("_BeforeDeparture"):Slot,Book);
 		if (!S && HasSave(Slot)) NoSave=true;
 	}
 	if (!S)
@@ -270,11 +271,13 @@ void UGenesisSession::Begin(AWWCharacter* Owner)
 		C->ToolMesh->SetVisibility(false);
 		static const TCHAR* Slots[]={TEXT("Genesis_FirVale")}; // one per map on the title screen, same order as Maps in GenesisTitle.cpp
 		static const TCHAR* Art[]={TEXT("/Game/Genesis/UI/Map_Island.Map_Island")};
+		auto Told1=[&](const UGenesisSave* Old){return FString::Printf(TEXT("%s %02d     %d:%02d"),*Tr(TEXT("Dövr"),TEXT("Era"),TEXT("Çağ")),Old->Era+1,int32(Old->Time)/3600,int32(Old->Time)/60%60);};
+		if (const auto* Old=ReadSave(FString(Slots[0])+TEXT("_BeforeDeparture"),Book)) BeforeInfo=Told1(Old);
 		for (int32 I=0;I<UE_ARRAY_COUNT(Slots);I++)
 		{
 			auto* Old=ReadSave(Slots[I],Book);
 			SaveLost|=!Old&&HasSave(Slots[I]);
-			SaveInfo.Add(Old?FString::Printf(TEXT("%s %02d     %d:%02d"),*Tr(TEXT("Dövr"),TEXT("Era"),TEXT("Çağ")),Old->Era+1,int32(Old->Time)/3600,int32(Old->Time)/60%60)+(Old->Mode==1?TEXT("     ")+Tr(TEXT("Sakit"),TEXT("Calm"),TEXT("Sakin")):Old->Mode==2?TEXT("     ")+Tr(TEXT("Çətin"),TEXT("Hard"),TEXT("Zor")):FString()):FString());
+			SaveInfo.Add(Old?Told1(Old)+(Old->Mode==1?TEXT("     ")+Tr(TEXT("Sakit"),TEXT("Calm"),TEXT("Sakin")):Old->Mode==2?TEXT("     ")+Tr(TEXT("Çətin"),TEXT("Hard"),TEXT("Zor")):FString()):FString());
 			MapArt.Add(LoadObject<UTexture2D>(nullptr,Art[I]));
 		}
 	}

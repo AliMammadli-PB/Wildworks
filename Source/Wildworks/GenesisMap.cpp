@@ -165,6 +165,7 @@ void UGenesisSession::DrawMap()
 	// What the player has built: every piece a small dark square, so a factory shows its plan.
 	for (const auto& U:S->Units) {const FVector2D P=OnPage(U.Pos);FCanvasTileItem T(P-FVector2D(1.6,1.6),FVector2D(3.2,3.2),Dark);T.BlendMode=SE_BLEND_Translucent;Page1->DrawItem(T);}
 	for (const auto& L:S->Links) if (const auto* A=S->Index.Find(L.From),*B=S->Index.Find(L.To);A&&B&&S->Units.IsValidIndex(*A)&&S->Units.IsValidIndex(*B)&&FVector::DistSquared2D(S->Units[*A].Pos,S->Units[*B].Pos)>1200.*1200) Line1(OnPage(S->Units[*A].Pos),OnPage(S->Units[*B].Pos),1.2f,Dark);
+	for (const auto& U:S->Units) if (U.Held) {const FVector2D P=OnPage(U.Pos);Dot(P,8,Dark,4);Dot(P,5.6f,Red,4);} // what GENESIS has stopped
 	// Beds of ore that have been seen, each in its colour; the names stand in the margin.
 	TArray<FName> Kinds1;
 	for (const auto& D:Deposits)

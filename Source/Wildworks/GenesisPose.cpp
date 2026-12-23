@@ -594,7 +594,7 @@ void UGenesisSession::Anim(float Dt)
 }
 void UGenesisSession::WeatherTick(float Dt)
 {
-	const int32 Phase=Weather<0?Spell()%5:Weather; // 0 clear, 1 clear with a breeze in the hills' snow, 2 rain, 3 fog, 4 wind
+	const int32 Phase=Weather<0?ClearFor>0?0:Spell()%5:Weather; // 0 clear, 1 clear with a breeze in the hills' snow, 2 rain, 3 fog, 4 wind
 	Covered=false;
 	for(const auto& U:S->Units)
 		if ((U.Kind=="Roof"||U.Kind=="Floor"||U.Kind=="RoofSlope"||U.Kind=="RoofPeak")&&U.Pos.Z+(U.Kind=="Roof"||U.Kind=="Floor"?0:150)>C->Camera->GetComponentLocation().Z &&

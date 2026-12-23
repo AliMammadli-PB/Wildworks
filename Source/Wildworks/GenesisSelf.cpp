@@ -132,7 +132,7 @@ bool UGenesisSession::Utter(FName On,int32 Rank)
 	const auto* Of=GXSelfOf(On);
 	if (!Of) return false;
 	const auto& List=SelfLines();
-	const bool Rude=UWWUserSettings::Get()->bRude,bNews=S->Milestones.Contains("Answered");
+	const bool Rude=UWWUserSettings::Get()->bRude,bNews=News();
 	// Of a strong line and its calm half only one is ever heard, and nobody mourns friends he has heard from.
 	auto May=[&](const FGXSelf& Of1){return (Rude?Of1.Rude||!Of1.Half:!Of1.Rude)&&!(bNews&&Of1.Lost)&&!(Of1.Once&&S->Seen.Contains(*(FString(TEXT("Self."))+Of1.Id)));};
 	// One of its lines, none a second time before all of them have been heard.
@@ -304,7 +304,7 @@ void UGenesisSession::SelfTest()
 		TSet<int32> Heard1;int32 Last=-1;
 		for (int32 I=0;I<N*2;I++) {Calm();if (Utter(On,SelfRank(On))) {Twice+=N>1&&SelfLine==Last;Last=SelfLine;Heard1.Add(SelfLine);}}
 		int32 Due=0; // the calm half of a pair stays unsaid while he may swear, and what is said of lost friends once they answer
-		for (const auto& L:List) Due+=FName(L.On)==On&&(L.Rude||!L.Half)&&!(L.Lost&&S->Milestones.Contains("Answered"));
+		for (const auto& L:List) Due+=FName(L.On)==On&&(L.Rude||!L.Half)&&!(L.Lost&&News());
 		if (Heard1.Num()<Due) {Mute++;UE_LOG(LogTemp,Display,TEXT("GENESIS SELF %s: %d of %d lines heard"),*On.ToString(),Heard1.Num(),Due);}
 	}
 	for (const auto& L:List) for (const TCHAR* Of:{TEXT("AZ"),TEXT("EN"),TEXT("TR")}) {const FString File=FString(L.Id)+TEXT("_")+Of;Sounds1+=LoadObject<USoundBase>(nullptr,*FString::Printf(TEXT("/Game/Genesis/Self/%s.%s"),*File,*File),nullptr,LOAD_NoWarn|LOAD_Quiet)!=nullptr;}

@@ -1,0 +1,262 @@
+{
+ "forest_leaves_02": {
+  "biome": "wood",
+  "metres": 3.0,
+  "mean_linear": [
+   0.303,
+   0.183,
+   0.057
+  ],
+  "height_range_8bit": [
+   23,
+   232
+  ]
+ },
+ "forest_ground_06": {
+  "biome": "wood",
+  "metres": 2.11,
+  "mean_linear": [
+   0.103,
+   0.056,
+   0.025
+  ],
+  "height_range_8bit": [
+   34,
+   167
+  ]
+ },
+ "forest_ground_04": {
+  "biome": "wood",
+  "metres": 3.15,
+  "mean_linear": [
+   0.156,
+   0.11,
+   0.063
+  ],
+  "height_range_8bit": [
+   78,
+   140
+  ]
+ },
+ "Ground037": {
+  "biome": "wood",
+  "metres": 2.0,
+  "mean_linear": [
+   0.343,
+   0.32,
+   0.117
+  ],
+  "height_range_8bit": [
+   94,
+   172
+  ]
+ },
+ "leafy_grass": {
+  "biome": "meadow",
+  "metres": 2.0,
+  "mean_linear": [
+   0.329,
+   0.243,
+   0.107
+  ],
+  "height_range_8bit": [
+   40,
+   168
+  ]
+ },
+ "rocky_trail": {
+  "biome": "meadow",
+  "metres": 2.0,
+  "mean_linear": [
+   0.306,
+   0.229,
+   0.153
+  ],
+  "height_range_8bit": [
+   107,
+   227
+  ]
+ },
+ "mud_forest": {
+  "biome": "fen",
+  "metres": 2.35,
+  "mean_linear": [
+   0.04,
+   0.019,
+   0.005
+  ],
+  "height_range_8bit": [
+   78,
+   208
+  ]
+ },
+ "brown_mud_03": {
+  "biome": "fen",
+  "metres": 1.3,
+  "mean_linear": [
+   0.093,
+   0.072,
+   0.045
+  ],
+  "height_range_8bit": [
+   41,
+   226
+  ]
+ },
+ "coast_sand_rocks_02": {
+  "biome": "heath",
+  "metres": 15.0,
+  "mean_linear": [
+   0.073,
+   0.059,
+   0.027
+  ],
+  "height_range_8bit": [
+   102,
+   238
+  ]
+ },
+ "rock_ground_02": {
+  "biome": "heath",
+  "metres": 3.0,
+  "mean_linear": [
+   0.201,
+   0.173,
+   0.125
+  ],
+  "height_range_8bit": [
+   23,
+   203
+  ]
+ },
+ "rocks_ground_09": {
+  "biome": "heath",
+  "metres": 3.0,
+  "mean_linear": [
+   0.243,
+   0.209,
+   0.177
+  ],
+  "height_range_8bit": [
+   32,
+   154
+  ]
+ },
+ "lichen_rock": {
+  "biome": "heath",
+  "metres": 2.0,
+  "mean_linear": [
+   0.069,
+   0.055,
+   0.038
+  ],
+  "height_range_8bit": [
+   24,
+   245
+  ]
+ },
+ "dry_ground_rocks": {
+  "biome": "dry",
+  "metres": 4.0,
+  "mean_linear": [
+   0.324,
+   0.19,
+   0.086
+  ],
+  "height_range_8bit": [
+   40,
+   170
+  ]
+ },
+ "mud_cracked_dry_riverbed_002": {
+  "biome": "dry",
+  "metres": 2.0,
+  "mean_linear": [
+   0.282,
+   0.191,
+   0.12
+  ],
+  "height_range_8bit": [
+   27,
+   164
+  ]
+ },
+ "red_sand": {
+  "biome": "dry",
+  "metres": 3.0,
+  "mean_linear": [
+   0.225,
+   0.098,
+   0.058
+  ],
+  "height_range_8bit": [
+   62,
+   188
+  ]
+ },
+ "snow_02": {
+  "biome": "snow",
+  "metres": 2.0,
+  "mean_linear": [
+   0.382,
+   0.382,
+   0.391
+  ],
+  "height_range_8bit": [
+   26,
+   236
+  ]
+ },
+ "snow_03": {
+  "biome": "snow",
+  "metres": 2.0,
+  "mean_linear": [
+   0.371,
+   0.362,
+   0.344
+  ],
+  "height_range_8bit": [
+   11,
+   222
+  ]
+ },
+ "coast_sand_03": {
+  "biome": "shore",
+  "metres": 3.0,
+  "mean_linear": [
+   0.229,
+   0.199,
+   0.144
+  ],
+  "height_range_8bit": [
+   121,
+   236
+  ]
+ },
+ "damp_beach_sand": {
+  "biome": "shore",
+  "metres": 2.0,
+  "mean_linear": [
+   0.154,
+   0.119,
+   0.072
+  ],
+  "height_range_8bit": [
+   117,
+   133
+  ]
+ },
+ "ganges_river_pebbles": {
+  "biome": "shore",
+  "metres": 2.16,
+  "mean_linear": [
+   0.237,
+   0.198,
+   0.157
+  ],
+  "height_range_8bit": [
+   44,
+   242
+  ]
+ }
+}

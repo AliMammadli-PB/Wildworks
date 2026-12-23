@@ -26,6 +26,11 @@ MODELS = {
     "metal_jerrycan_green": "1k", "compost_bag_02": "1k", "classic_laptop": "1k", "namaqualand_boulder_03": "2k",
     # the island (Art/blender/island.py)
     "lifebuoy": "1k", "life_jacket": "1k", "plastic_container": "1k",
+    # rock, coast and wood floor of the island (Art/blender/nature.py)
+    "coastal_cliff_01": "4k", "coastal_cliff_02": "4k", "coastal_cliff_04": "4k", "namaqualand_cliff_02": "4k",
+    "coast_rocks_03": "4k", "coast_rocks_05": "2k", "coast_land_rocks_02": "2k", "coast_land_rocks_03": "2k", "sand_rocks_small_01": "2k",
+    "bark_debris_01": "1k", "root_cluster_02": "2k", "pine_roots": "2k", "pine_tree_01": "2k", "pine_sapling_medium": "1k",
+    "shrub_sorrel_01": "1k", "weed_plant_02": "1k", "searsia_lucida": "1k", "searsia_burchellii": "1k",
 }
 TEXTURES = {"aerial_sand": "2k", "gravelly_sand": "2k", "forrest_ground_01": "2k", "forest_ground_04": "2k", "forest_leaves_04": "2k", "rock_face_03": "2k", "snow_02": "2k",
     # what the factory is built of (Art/blender/factory.py)

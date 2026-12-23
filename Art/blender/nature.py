@@ -1,0 +1,146 @@
+"""Rock, coast, wood floor and fen of the island, from scans and photographs (Poly Haven: CC0) and our own shapes.
+  python3 Tools/fetch_polyhaven.py && python3 Tools/fetch_ambientcg.py
+  blender -b -P Art/blender/nature.py [-- names]
+Writes Art/genesis/found/GX_<Name>.glb, as found.py does. The open side of a cliff looks along +X; its foot is a little under the origin."""
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from found import *
+pieces.clear()
+
+# ---- rock
+def facing(o): # turns it so that it looks along +X
+    f = np.empty(len(o.data.polygons) * 3, 'f'); a = np.empty(len(o.data.polygons), 'f'); o.data.polygons.foreach_get('normal', f); o.data.polygons.foreach_get('area', a); d = (f.reshape(-1, 3) * a[:, None]).sum(0); o.data.transform(Matrix.Rotation(-math.atan2(d[1], d[0]), 4, 'Z')); return o
+def rock(kind, tris, pick=None, size=1., cliff=False, sink=.03):
+    o = one(kind, tris, pick=pick); cliff and facing(o); put(middle(o, (.5, .5, sink)), (0, 0, 0), (0, 0, 0), size)
+for name, a in dict(SeaCliff1=('coastal_cliff_01', 90000), SeaCliff2=('coastal_cliff_02', 90000), SeaCliff3=('coastal_cliff_04', 120000), RockCliff=('namaqualand_cliff_02', 60000)).items(): pieces[name] = lambda a=a: rock(*a, cliff=True)
+for name, a in dict(ShoreRock1=('coast_rocks_03', 60000), ShoreRock2=('coast_rocks_05', 24000), Rubble1=('coast_land_rocks_02', 40000), Rubble2=('coast_land_rocks_03', 40000), Rubble3=('sand_rocks_small_01', 24000), RootGround1=('pine_roots', 12000, 'pine_roots_a'), RootGround2=('pine_roots', 12000, 'pine_roots_b'), ).items(): pieces[name] = lambda a=a: rock(*a)
+@piece('RootGround3')
+def f(): # the scan is of red earth; ours is the soil of the wood
+    rock('root_cluster_02', 14000, 'root_cluster_02_a'); paint(parts[:], lambda old, fog, mix: (mix(.8, old, mix(fog(8, 7), (.030, .022, .014), (.085, .066, .045))), .92), 'RootGround3', 2048, big=3.)
+for c in 'abcd': pieces['BarkBit' + c.upper()] = lambda c=c: rock('bark_debris_01', 700, 'bark_debris_01_' + c)
+
+# ---- the fen
+def straw(name, low, high, n=512): # blades side by side: pale at the foot, streaked along
+    k = name + 'pic'
+    if k not in mats:
+        r = np.random.default_rng(len(name)); s = np.repeat(np.convolve(r.random(n), np.ones(5) / 5, 'same')[None], n, 0); t = np.linspace(1, 0, n)[:, None]; g = r.random((n // 8, n // 8)).repeat(8, 0).repeat(8, 1) * .12
+        c = (np.array(low) * (1 - t[..., None]) + np.array(high) * t[..., None]) * (.72 + .5 * s + g)[..., None]; a = np.ones((n, n, 4), 'f'); a[..., :3] = np.clip(c, 0, 1); im = bpy.data.images.new('T_' + name, n, n); im.pixels.foreach_set(a[::-1].ravel()); im.pack(); mats[k] = surface(name, im, k=.75)
+    return mats[k]
+def blade(foot, way, long, wide, bend, mat, seg=4): # a ribbon that bows over; two sided by its folded back
+    foot = Vector(foot); way = Vector((*Vector(way)[:2], 0)).normalized(); side = Vector((-way.y, way.x, 0)); V, F, uv = [], [], []; u0 = random.random() * .9
+    p, a = foot, rnd(.02, .16)
+    for i in range(seg + 1):
+        t = i / seg; w = wide * (1 - t ** 2.2) * .5 + .05; V += [p - side * w, p + side * w]; a += bend / seg * (.3 + 1.4 * t); p = p + (Vector((0, 0, 1)) * cos(a) + way * sin(a)) * long / seg
+    for i in range(seg): F.append((2 * i, 2 * i + 1, 2 * i + 3, 2 * i + 2)); uv += [(u0, i / seg), (u0 + .06, i / seg), (u0 + .06, (i + 1) / seg), (u0, (i + 1) / seg)]
+    mat.use_backface_culling = False; o = mesh('blade', V, F, mat, uv); parts.append(o)
+def reeds(n, h, heads, spread=42, low=(.52, .46, .26), high=(.36, .44, .17)):
+    green_, brown = straw('Reed', low, high), once_('head', lambda: flat('ReedHead', (.10, .045, .018), .95))
+    for _ in range(n): a, q = rnd(0, 6.28), spread * math.sqrt(random.random()); b = a + rnd(-1.2, 1.2); blade((q * cos(a), q * sin(a), -4), (cos(b), sin(b), 0), h * rnd(.55, 1.05), rnd(1.6, 2.8), rnd(.15, 1.3), green_)
+    for _ in range(heads):
+        a, q = rnd(0, 6.28), spread * .8 * math.sqrt(random.random()); x, y = q * cos(a), q * sin(a); l = rnd(-9, 9), rnd(-9, 9); H = h * rnd(.95, 1.2); way = path((x, y, -4), (x + l[0] * .3, y + l[1] * .3, H * .5), (x + l[0], y + l[1], H), n=2); pipe(way, lambda t: .55 - .25 * t, green_, 4, (.05, 200)); e = Vector((x + l[0], y + l[1], H)); d = (way[-1] - way[-2]).normalized(); pipe([e - d * 21, e - d * 20, e - d * 5, e - d * 4], lambda t: .5 if t in (0, 1) else 1.45, brown, 7, (.3, 20))
+def once_(k, make):
+    if k not in mats: mats[k] = make()
+    return mats[k]
+pieces['Reeds1'] = lambda: reeds(70, 185, 9); pieces['Reeds2'] = lambda: reeds(46, 150, 5, 30); pieces['Reeds3'] = lambda: reeds(90, 210, 14, 60)
+@piece('Tussock')
+def f(): # a hummock of bog grass
+    m = straw('Sedge', (.40, .33, .17), (.44, .42, .17)); mud = ph('brown_mud_03', (.6, .55, .45)); lump(lambda d: Vector((d.x * 21, d.y * 20, max(-.2, d.z) * 17)) + d * 2.5 * noise.noise(d * 3), mud, (14, 8), 1)
+    for _ in range(150): a, q = rnd(0, 6.28), 19 * math.sqrt(random.random()); blade((q * cos(a), q * sin(a), 15 - q * q * .035), (cos(a + rnd(-.5, .5)), sin(a + rnd(-.5, .5)), 0), rnd(32, 62), rnd(.7, 1.3), .5 + q * .09 + rnd(-.2, .3), m, 3)
+def dead(seed, tall, r, lean): # a tree that died standing: bark gone, the top snapped, stubs of branches
+    random.seed(seed); grey = once_('grey', lambda: ph('bark_brown_02', (1.15, 1.12, 1.1), .75)); wood = once_('split', lambda: ph('weathered_planks', (1.2, 1.12, 1.), .3)); way = path((0, 0, -30), (rnd(-6, 6), rnd(-6, 6), tall * .3), (lean * .4 + rnd(-10, 10), rnd(-14, 14), tall * .65), (lean, rnd(-20, 20), tall), n=6); n = len(way)
+    R = lambda t: r * (1.0 - .55 * t) * (1 + 1.1 * max(0, .13 - t) / .13 * .8); pipe(way, R, grey, 14, (2., 90), wood, lumps=.22); top = way[-1]
+    for i in range(9): a = i * .7 + rnd(-.2, .2); q = R(1) * .72; pipe([top + Vector((cos(a) * q, sin(a) * q, -8)), top + Vector((cos(a) * q * 1.05, sin(a) * q * 1.05, rnd(8, 48)))], lambda t: R(1) * .34 * (1 - t) + .2, wood, 4, (.2, 60))   # splinters
+    for i in range(int(tall / 42)):
+        t = rnd(.28, .96); p = way[int(t * (n - 1))]; a = i * 2.4 + rnd(-.5, .5); L = rnd(25, 150) * (1.15 - t * .7); d = Vector((cos(a), sin(a), 0)); b = path(p, p + d * L * .5 + Vector((0, 0, rnd(-6, 12))), p + d * L + Vector((rnd(-10, 10), rnd(-10, 10), rnd(-30, 14))), n=3); br = R(t) * rnd(.18, .34); pipe(b, lambda s, br=br: br * (1 - .75 * s), grey, 6, (.6, 60), lumps=.25)
+        if L > 85: q = b[3]; c = a + rnd(.5, .9) * random.choice((-1, 1)); pipe([q, q + Vector((cos(c), sin(c), rnd(-.3, .2))) * L * .35], lambda s, br=br: br * .5 * (1 - .8 * s), grey, 5, (.4, 60), lumps=.2)
+    for i in range(5): a = i * 1.26 + rnd(-.3, .3); pipe(path((cos(a) * r * .8, sin(a) * r * .8, 26), (cos(a) * r * 2.1, sin(a) * r * 2.1, 6), (cos(a) * r * 4, sin(a) * r * 4, -14), n=3), lambda t: r * .42 * (1 - .8 * t), grey, 7, (.8, 70), lumps=.3)
+for i, a in enumerate(((5, 640, 17, 60), (9, 430, 21, -40), (13, 820, 15, 110))): pieces[f'DeadTree{i + 1}'] = lambda a=a: dead(*a)
+
+# ---- the floor of the wood: clumps that share one picture. Leaves are cut out along their outline, so nothing has to be masked
+SHEET = ['fern_02', 'shrub_sorrel_01', 'moss_01', 'LeafSet001', 'bark_debris_01', 'dry_branches_medium_01', 'bark_brown_02', 'weed_plant_02']   # four across, two down, a thousand dots each
+def sheet_file(name, kind): # kind: diff nor_gl arm alpha
+    if name == 'LeafSet001': return SRC / name / ('LeafSet001_1K-JPG_' + dict(diff='Color', nor_gl='NormalGL', arm='Roughness', alpha='Opacity')[kind] + '.jpg')
+    if name == 'bark_brown_02': return SRC / name / f"bark_brown_02_{'Diffuse' if kind == 'diff' else kind}.jpg"
+    return next((SRC / name / 'textures').glob(f'*_{kind}_1k.*'))
+def floor():
+    from PIL import Image
+    def make():
+        got = {}
+        for kind in ('diff', 'nor_gl', 'arm'):
+            S = Image.new('RGB', (4096, 2048))
+            for i, n in enumerate(SHEET):
+                im = Image.open(sheet_file(n, kind)).convert('RGB').resize((1024, 1024), Image.LANCZOS)
+                gain = dict(LeafSet001=(.86, .60, .36), fern_02=(1.05, 1.0, .85), bark_brown_02=(1.05, .9, .78)).get(n) if kind == 'diff' else None
+                if gain: im = Image.merge('RGB', [c.point(lambda v, g=g: min(255, int(v * g))) for c, g in zip(im.split(), gain)])
+                S.paste(im, (i % 4 * 1024, i // 4 * 1024))
+            p = SRC / 'made'; p.mkdir(exist_ok=True); got[kind] = p / f'undergrowth_{kind}.jpg'; S.save(got[kind], quality=93, subsampling=0)
+        m = surface('Undergrowth', picture(got['diff']), picture(got['nor_gl'], data=True), picture(got['arm'], data=True)); m.use_backface_culling = False; return m
+    return once_('floor', make)
+def on_sheet(name, u, v): i = SHEET.index(name); return ((i % 4 + u) / 4, 1 - (i // 4 + 1 - v) / 2)
+def cuts(name, most, fine=2.2): # the outlines in a picture of leaves, each as (points, triangles), 0..1 in the picture; fine: dots an outline may be off
+    import cv2
+    from mathutils.geometry import delaunay_2d_cdt
+    if (name, most) not in mats:
+        a = cv2.imread(str(sheet_file(name, 'alpha')), 0); a = cv2.resize(a, (1024, 1024)); a = cv2.morphologyEx((a > 110).astype('u1'), cv2.MORPH_OPEN, np.ones((3, 3), 'u1')); out = []
+        for c in cv2.findContours(a, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)[0]:
+            x, y, w, h = cv2.boundingRect(c)
+            if cv2.contourArea(c) < 900 or max(w, h) < 60 or cv2.contourArea(c) > 160000: continue
+            q = cv2.approxPolyDP(c, fine, True)[:, 0]; pts = [Vector((float(p[0]), float(p[1]))) for p in q]; n = len(pts); ys = np.arange(y + 12, y + h - 8, max(14, h / 9)); mid = []
+            for yy in ys: # some points inside, so that a long leaf can bend
+                row = np.flatnonzero(a[int(yy), x:x + w]); row.size and mid.append(Vector((float(x + row.mean()), float(yy))))
+            V, _, F, *_ = delaunay_2d_cdt(pts + mid, [(i, (i + 1) % n) for i in range(n)], [], 1, 1e-4); V = [(v.x / 1024, 1 - v.y / 1024) for v in V]; out.append((V, [tuple(f) for f in F]))
+        mats[name, most] = sorted(out, key=lambda o: -max(p[1] for p in o[0]))[:most] if most else out
+    return mats[name, most]
+def lay_cut(name, cut, foot, way, up, long, curl=0., cup=0., flip=False, middle_=False): # a cut-out from its foot along way
+    V, F = cut; xs, ys = [p[0] for p in V], [p[1] for p in V]; y0, y1 = min(ys), max(ys); low = [p[0] for p in V if p[1] < y0 + (y1 - y0) * .12]; cx = sum(xs) / len(xs) if middle_ else sum(low) / len(low); k = long / max(y1 - y0, .01)
+    way, up = Vector(way).normalized(), Vector(up); side = way.cross(up).normalized(); up = side.cross(way); P = []
+    if middle_: k = long / max(max(xs) - min(xs), y1 - y0)
+    for x, y in V:
+        t = (y - ((y0 + y1) / 2 if middle_ else y0)) * k; s = (x - cx) * k * (-1 if flip else 1); a = curl * t / long; u = t / long
+        P.append(Vector(foot) + way * (t * cos(a * .6)) - up * (t * sin(a * .6)) + side * s - up * abs(s) ** 1.5 * cup)
+    parts.append(mesh('cut', P, F, floor(), [on_sheet(name, *V[i]) for f in F for i in f]))
+def onto(objs, name): # a scan that uses a picture of the sheet
+    for o in objs:
+        for u in o.data.uv_layers[0].data: u.uv = on_sheet(name, u.uv[0] % 1, u.uv[1] % 1)
+        o.data.materials.clear(); o.data.materials.append(floor()); o.data.polygons.foreach_set('material_index', [0] * len(o.data.polygons))
+        if o not in parts: parts.append(o)
+def patch(r): a, q = rnd(0, 6.28), r * math.sqrt(random.random()); return q * cos(a), q * sin(a)
+def litter(n, r):
+    for _ in range(n):
+        x, y = patch(r); a = rnd(0, 6.28); L = cuts('LeafSet001', 0, 5); lay_cut('LeafSet001', random.choice(L), (x, y, rnd(.6, 2.2)), (cos(a), sin(a), rnd(-.15, .3)), (rnd(-.4, .4), rnd(-.4, .4), 1), rnd(4.5, 7.5), rnd(-.9, 1.4), rnd(-.05, .12), middle_=True)
+def twig(r, tris=180):
+    got = scan('dry_branches_medium_01', random.choice('abc').join(('dry_branches_medium_01_', '')), tris=tris)
+    for o in got: middle(o); d = o.dimensions; k = rnd(28, 48) / (max(d) * 100); x, y = patch(r); put(o, (x, y, min(d) * 50 * k + .4), (0 if d.z < max(d) else pi / 2, 0, rnd(0, 6.28)), k)
+    onto(got, 'dry_branches_medium_01')
+def barkbit(r, size=1., tris=260):
+    got = scan('bark_debris_01', 'bark_debris_01_' + random.choice('abcd'), tris=tris)
+    for o in got: x, y = patch(r); put(middle(o, (.5, .5, .15)), (x, y, 0), (rnd(-.1, .1), rnd(-.1, .1), rnd(0, 6.28)), size * rnd(.55, .85))
+    onto(got, 'bark_debris_01')
+def cone(x, y): # a fir cone on its side
+    a = rnd(0, 6.28); d, L, z = Vector((cos(a), sin(a), rnd(-.1, .1))).normalized(), rnd(7, 11), 1.7; u = d.orthogonal().normalized(); w = d.cross(u); V, F, uv = [], [], []; j = rnd(0, .7)
+    for i in range(58):
+        t = i / 58; b = i * 2.399; R = 1.75 * sin(pi * min(1, .16 + .80 * t)) ** .7; o = u * cos(b) + w * sin(b); s = d.cross(o); c = Vector((x, y, z)) + d * (t - .5) * L; h = .95 * (.6 + .6 * sin(pi * t)); q = [c + o * R * .55 - s * h * .5, c + o * R * .55 + s * h * .5, c + o * R * 1.12 + d * 1.05 + s * h * .45, c + o * R * 1.2 + d * 1.5, c + o * R * 1.12 + d * 1.05 - s * h * .45]
+        n = len(V); V += q; F.append((n, n + 1, n + 2, n + 3, n + 4)); e = j + (i % 6) * .04; uv += [on_sheet('bark_brown_02', e + p, .1 + r) for p, r in ((0, 0), (.05, 0), (.05, .06), (.025, .09), (0, .06))]
+    parts.append(mesh('cone', V, F, floor(), uv, False))
+def fern_(n):
+    ox, oy = rnd(-4, 4), rnd(-4, 4); F = [c for c in cuts('fern_02', 0, 1.7) if max(p[1] for p in c[0]) - min(p[1] for p in c[0]) > .35]
+    for i in range(n): a = i * 2.399 + rnd(-.3, .3); t = i / n; lift = 1.7 - 1.0 * t; r = 1 + 3 * t; lay_cut('fern_02', random.choice(F), (ox + r * cos(a), oy + r * sin(a), 1), (cos(a), sin(a), lift), (-cos(a) * .6, -sin(a) * .6, 1), rnd(38, 56) * (.8 + .3 * t), rnd(.75, 1.2), .02, random.random() < .5)
+    litter(14, 34); twig(24); twig(26)
+def moss_(n):
+    M = [c for c in cuts('moss_01', 0, 8.) if max(p[1] for p in c[0]) - min(p[1] for p in c[0]) < .32]; hum = [(*patch(16), rnd(8, 14), rnd(3, 7)) for _ in range(3)]
+    for _ in range(n):
+        x, y = (lambda h: (h[0] + patch(h[2])[0], h[1] + patch(h[2])[1]))(random.choice(hum)); z = max(0, max(h[3] * (1 - ((x - h[0]) ** 2 + (y - h[1]) ** 2) / h[2] ** 2 / 1.6) for h in hum)); a = rnd(0, 6.28); lay_cut('moss_01', random.choice(M), (x, y, z - 1.8), (cos(a) * .7, sin(a) * .7, 1), (cos(a + 1.5), sin(a + 1.5), 0), rnd(3.6, 6.2), rnd(0, .7))
+    barkbit(22, 1.1, 400); barkbit(26, 1., 300); litter(7, 28)
+def twigs_(n): [twig(24, 260) for _ in range(n)]; [cone(*patch(27)) for _ in range(6)]; [barkbit(27, .6, 160) for _ in range(3)]; litter(12, 32)
+def sorrel_(n):
+    S = cuts('shrub_sorrel_01', 0, 2.5); wide = lambda c, k: max(p[k] for p in c[0]) - min(p[k] for p in c[0]); right = lambda c: sum(p[0] for p in c[0]) / len(c[0]) > .5 > sum(p[1] for p in c[0]) / len(c[0])
+    whole = [c for c in S if wide(c, 0) > .3 and wide(c, 1) > .3]; bloom, trefoil = [c for c in whole if right(c)], [c for c in whole if not right(c)]
+    for i in range(n):
+        x, y = patch(24); h = rnd(4, 12); a = rnd(0, 6.28); q = (x + 3 * cos(a), y + 3 * sin(a), h); o = pipe([(x, y, -1), (x + cos(a), y + sin(a), h * .55), q], .13, floor(), 3, (.02, 60)); [setattr(u, 'uv', on_sheet('shrub_sorrel_01', .3, .08)) for p in parts[-3:] if p.data.uv_layers for u in p.data.uv_layers[0].data]
+        w = bloom if bloom and i % 9 == 4 else trefoil; lay_cut('shrub_sorrel_01', random.choice(w), q, (cos(a), sin(a), .05), (rnd(-.35, .35), rnd(-.35, .35), 1), rnd(5, 8.5), rnd(-.3, .3), .035, middle_=True)
+    litter(13, 32); twig(26)
+for i in range(3):
+    for name, make in (('FernClump', lambda i=i: fern_((13, 9, 17)[i])), ('MossClump', lambda i=i: moss_((150, 110, 190)[i])), ('TwigClump', lambda i=i: twigs_((5, 4, 7)[i])), ('SorrelClump', lambda i=i: sorrel_((38, 26, 52)[i]))): pieces[name + str(i + 1)] = make
+
+if __name__ == '__main__': run(tuple(pieces))

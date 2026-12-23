@@ -414,17 +414,17 @@ def s13():
         w = [you.hand(k, p + q @ Vector((.45, s * .30, .5)).lerp(Vector((.12, s * .20, 1.0)), up), q @ Vector((.1, -s * .15, 1)), q @ Vector((.5, s, 0)), .10) for k, s in (('L', 1), ('R', -1))]; return [c, you.root, *w]
     return go
 def s14():
-    light(SUN_AIR, 4.); island(3); sea(); rivers(); firs(much=1.); camera(30); T0 = 41.2; C = {n: canopy(k) for n, k in (('You', 'Torn'), ('Rauf', 'Blue'), ('Nigar', 'Orange'))}; F_ = {n: Body(n) for n in C}; [b.pose(Hang=1) for b in F_.values()]; e = plane('Holed', door=False, prop='dead')
+    light(SUN_AIR, 4.); island(3); sea(); rivers(); firs(much=1.); camera(24); T0 = 41.2; C = {n: canopy(k) for n, k in (('You', 'Torn'), ('Rauf', 'Blue'), ('Nigar', 'Orange'))}; F_ = {n: Body(n) for n in C}; [b.pose(Hang=1) for b in F_.values()]; e = plane('Holed', door=False, prop='dead')
     # The three are strung out along one line, half a kilometre from each other: no lens holds them all, and a canopy at that distance is a dot. So the other two are
     # set where they are seen, nearer than reckoned: Rauf 210 m off, high on the left; Nigar and the plane 190 to 260 m off on the right. They move the way they do.
-    you0 = B(who_at('You', T0)); base = you0 + Vector((-5.5, -19, 5.)); seen = lambda az, up, far: base + Vector((math.sin(math.radians(az)) * far, math.cos(math.radians(az)) * far, far * math.tan(math.radians(up))))
+    you0 = B(who_at('You', T0)); base = you0 + Vector((-6, -22, -1.2)); seen = lambda az, up, far: base + Vector((math.sin(math.radians(az)) * far, math.cos(math.radians(az)) * far, far * math.tan(math.radians(up))))
     def go(t, f):
         T = T0 + t; out = []
         for n in C: hang(C[n], F_[n].root, n, T, f, 5, 9 + len(n)); out += [C[n], F_[n].root]
         r = C['You'].rotation_quaternion.to_euler(); r.z = -.65 + .12 * wobble(5, t, .4); C['You'].rotation_quaternion = F_['You'].root.rotation_quaternion = r.to_quaternion()   # its tear towards us
         C['Rauf'].location = F_['Rauf'].root.location = seen(-14, 5, 170) + Vector((-4.5 * t, 9 * t, -5. * t)); C['Nigar'].location = F_['Nigar'].root.location = seen(46, 1.5, 150) + Vector((3 * t, 5 * t, -6. * t))
         e.location = seen(38, 5, 140) + Vector((20 * t, 9 * t, -5.5 * t)); e.rotation_quaternion = Euler((-.30 - .04 * t, .12, .42 - .06 * t)).to_quaternion(); out.append(e)
-        at = base + (B(who_at('You', T)) - you0) * .8 + Vector((.6 * t, 0, 0)); az = math.radians(mix(4, 33, ease(t / 7))); look(at, at + Vector((math.sin(az), math.cos(az), -.07)) * 100, 0, .25, t, 23); return out
+        at = base + (B(who_at('You', T)) - you0) * .93 + Vector((.6 * t, 0, 0)); az = math.radians(mix(4, 33, ease(t / 7))); look(at, at + Vector((math.sin(az), math.cos(az), mix(.09, -.02, ease(t / 7)))) * 100, 0, .25, t, 23); return out
     return go
 LAND_ = np.array([92., 98.])
 def s15():
@@ -479,6 +479,7 @@ SHOTS = {n: globals()[f's{n:02d}'] for n in range(2, 19)}
 
 
 # ---------------------------------------------------------------- render
+if FINAL: exec(compile((Path(__file__).parent / 'world.py').read_text(encoding='utf-8'), 'world.py', 'exec'), globals())
 def settings(n):
     r = S.render; w, h = map(int, A.size.split('x')); r.resolution_x, r.resolution_y, r.resolution_percentage, r.fps = w, h, 100, FPS; r.image_settings.file_format = 'PNG'; r.engine = 'CYCLES'; c = S.cycles; c.samples = A.samples or (128 if FINAL else 8); c.use_adaptive_sampling = True; c.adaptive_threshold = .03 if FINAL else .1
     c.use_denoising = True; c.denoiser = 'OPENIMAGEDENOISE'; c.max_bounces = 8 if FINAL else 3; c.transparent_max_bounces = 16; r.use_persistent_data = True; r.use_motion_blur = FINAL; r.motion_blur_shutter = .5; S.view_settings.view_transform = 'AgX'; S.view_settings.exposure = EXPOSE.get(n, 0.)

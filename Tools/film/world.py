@@ -1,0 +1,135 @@
+# The finished world of the film: film.py --mode final reads this over its own grey blocks. Same names, same places.
+# Pictures and plants: Poly Haven and ambientCG (CC0; Tools/fetch_polyhaven.py, Art/island/surfaces), Art/genesis/found.
+from PIL import Image
+Image.MAX_IMAGE_PIXELS = None
+CACHE = ROOT / 'Art/film/cache'; CACHE.mkdir(parents=True, exist_ok=True); HAVEN = ROOT / 'Art/polyhaven'; SURF = ROOT / 'Art/island/surfaces'
+LAND_KINDS = np.array([[.05, .10, .13], [.40, .33, .23], [.050, .055, .026], [.036, .043, .021], [.080, .085, .038], [.085, .105, .038], [.120, .098, .056], [.300, .195, .115], [.175, .165, .150], [.80, .83, .88]], np.float32)
+def grain(n, beta, seed):
+    """A square of noise that repeats, mean 0, spread 1: large shapes over small ones the more, the greater beta"""
+    r = np.random.default_rng(seed); f = np.hypot(np.fft.fftfreq(n)[:, None], np.fft.rfftfreq(n)[None]); f[0, 0] = 1; a = np.fft.irfft2(np.fft.rfft2(r.normal(size=(n, n))) * f ** (-beta / 2), (n, n)); a -= a.mean(); return (a / a.std()).astype(np.float32)
+def pictures():
+    """The island and its sea from above, half a metre a pixel, painted once from the game's own height, kinds of land and snow"""
+    a, b = CACHE / 'land.jpg', CACHE / 'sea.jpg'
+    if a.exists() and b.exists(): return a, b
+    N = 8064; maps = np.fromfile(I / 'maps.bin', np.uint8).reshape(4, 1008, 1008); up = lambda m, n=N: np.asarray(Image.fromarray(m).resize((n, n), Image.BICUBIC))
+    big, mid, fine = grain(2016, 2.6, 1), grain(2016, 2.0, 2), grain(2016, 1.2, 3); T = 504; out = np.zeros((N, N, 3), np.uint8); h2 = np.asarray(Image.fromarray(H[:4032, :4032]).resize((N, N), Image.BILINEAR)); gy, gx = np.gradient(H[:4032, :4032]); steep = np.asarray(Image.fromarray(np.hypot(gx, gy).astype(np.float32)).resize((N, N), Image.BILINEAR)); snow = up(maps[1]); wet = up(maps[2]); masks = [up(((maps[0] == k) * 255).astype(np.uint8)) for k in range(10)]
+    wide = np.asarray(Image.fromarray(big).resize((N, N), Image.BICUBIC))   # one great square of the slow noise: nothing repeats that can be seen
+    for y in range(0, N, T):
+        for x in range(0, N, T):
+            s = np.s_[y:y + T, x:x + T]; q = np.s_[y % 2016:y % 2016 + T, x % 2016:x % 2016 + T]; m, g, w, slow = mid[q], fine[q], big[q], wide[s]
+            k = np.argmax(np.stack([masks[i][s].astype(np.float32) + 34 * np.roll(m, 137 * i, 0) + 16 * np.roll(g, 71 * i, 1) for i in range(10)]), 0); c = LAND_KINDS[k]; tone = np.exp(.22 * slow + .20 * m + .22 * g)[..., None]; c = c * tone * (1 + np.stack([.10 * w, .02 * w, -.10 * w], -1))
+            z = h2[s]; st = steep[s]; d = np.clip(wet[s] / 255., 0, 1)[..., None]; c = c * (1 - .35 * d); rock = np.clip((st + .16 * m + .10 * g - .72) / .22, 0, 1)[..., None]; bands = .82 + .22 * np.sin(z * 1.1 + 2.2 * m + .8 * w)[..., None]; c = c * (1 - rock) + np.array([.150, .138, .122]) * bands * np.exp(.30 * g)[..., None] * rock
+            sn = np.clip((snow[s] / 255. - .42 + .16 * m + .10 * g - .45 * np.clip(st - .9, 0, 1)) / .16, 0, 1)[..., None]; c = c * (1 - sn) + np.array([.80, .83, .88]) * (.96 + .04 * g[..., None]) * sn; shore = np.clip((SEA + 1.1 + .25 * m - z) / .9, 0, 1)[..., None]; c = c * (1 - .5 * shore); c = np.clip(c, 0, 1); out[s] = (np.where(c < .0031308, c * 12.92, 1.055 * c ** (1 / 2.4) - .055) * 255).astype(np.uint8)
+    Image.fromarray(out).save(a, quality=95); del out
+    z = H[:4032, :4032]; d = np.clip(SEA - z, 0, 60); m = np.tile(mid, (2, 2)); g = np.tile(fine, (2, 2)); t = np.exp(-d / 3.2)[..., None]; c = np.array([.006, .026, .040]) * (1 - t) + np.array([.050, .125, .115]) * t; c = c * np.exp(.10 * m)[..., None]; foam = np.clip((1.25 - d + .55 * m + .55 * g) / .5, 0, 1) * (d < 3.2) + np.clip((.30 - np.abs(d - 2.3 + .7 * m) + .28 * g - .15) / .2, 0, 1) * .75
+    c = c * (1 - foam[..., None]) + .72 * foam[..., None]; Image.fromarray((np.where(c < .0031308, c * 12.92, 1.055 * np.clip(c, 1e-6, 1) ** (1 / 2.4) - .055) * 255).clip(0, 255).astype(np.uint8)).save(b, quality=94); return a, b
+def node(t, kind, **kw):
+    n = t.nodes.new(kind)
+    for k, v in kw.items(): n.inputs[k].default_value = v
+    return n
+def over(t, picture):   # a picture of the whole island laid over it from above
+    g = node(t, 'ShaderNodeNewGeometry'); m = node(t, 'ShaderNodeMapping'); m.inputs['Location'].default_value = (.5, .5, 0); m.inputs['Scale'].default_value = (1 / 4032, 1 / 4032, 1); t.links.new(g.outputs['Position'], m.inputs[0]); i = node(t, 'ShaderNodeTexImage'); i.image = bpy.data.images.load(str(picture), check_existing=True); i.extension = 'EXTEND'; t.links.new(m.outputs[0], i.inputs[0]); return i, g
+def photo(t, file, metres, g, data=False, turn=0.):   # a photograph of the ground, tiled every so many metres
+    m = node(t, 'ShaderNodeMapping'); m.inputs['Scale'].default_value = [1 / metres] * 3; m.inputs['Rotation'].default_value = (0, 0, turn); t.links.new(g.outputs['Position'], m.inputs[0]); i = node(t, 'ShaderNodeTexImage'); i.image = bpy.data.images.load(str(file), check_existing=True)
+    if data: i.image.colorspace_settings.name = 'Non-Color'
+    t.links.new(m.outputs[0], i.inputs[0]); return i
+def math_(t, op, a, b=None):
+    n = node(t, 'ShaderNodeMath'); n.operation = op
+    for k, v in enumerate((a, b)):
+        if v is None: continue
+        if isinstance(v, (int, float)): n.inputs[k].default_value = v
+        else: t.links.new(v, n.inputs[k])
+    return n.outputs[0]
+HAZE = (.60, .66, .73)
+def land_material():
+    if 'LandF' in bpy.data.materials: return bpy.data.materials['LandF']
+    m = bpy.data.materials.new('LandF'); m.use_nodes = True; t = m.node_tree; p = t.nodes['Principled BSDF']; i, g = over(t, pictures()[0]); d = photo(t, SURF / 'forest_ground_04_c.jpg', 3.1, g); d2 = photo(t, SURF / 'rock_ground_02_c.jpg', 23., g, turn=.7)
+    grey = lambda q: (lambda b: (t.links.new(q.outputs[0], b.inputs[0]), b.outputs[0])[1])(node(t, 'ShaderNodeRGBToBW')); both = math_(t, 'ADD', math_(t, 'MULTIPLY', grey(d), 2.4), math_(t, 'MULTIPLY', grey(d2), 1.6)); far = math_(t, 'POWER', 2.718, math_(t, 'MULTIPLY', node(t, 'ShaderNodeCameraData').outputs['View Distance'], -1 / 500.)); f = math_(t, 'ADD', math_(t, 'MULTIPLY', math_(t, 'SUBTRACT', both, 1.), far), 1.)
+    x = node(t, 'ShaderNodeVectorMath'); x.operation = 'SCALE'; t.links.new(i.outputs[0], x.inputs[0]); t.links.new(f, x.inputs['Scale']); t.links.new(x.outputs[0], p.inputs['Base Color']); p.inputs['Roughness'].default_value = .92; b = node(t, 'ShaderNodeBump', Strength=.55, Distance=.35); n = node(t, 'ShaderNodeTexNoise', Scale=.35, Detail=9., Roughness=.62); t.links.new(g.outputs['Position'], n.inputs['Vector']); t.links.new(n.outputs[0], b.inputs['Height']); t.links.new(b.outputs[0], p.inputs['Normal']); air(m, rgb=HAZE); return m
+grey_island = island
+def island(step=4, box_=None, name='Island', skip=None): o = grey_island(max(2, step // 2) if step > 1 else 1, box_, name, skip); o.data.materials.clear(); o.data.materials.append(land_material()); return o
+grey_sea = sea
+def sea():
+    grey_sea(); m = bpy.data.materials['Sea']; t = m.node_tree; p = t.nodes['Principled BSDF']; i, g = over(t, pictures()[1]); t.links.new(i.outputs[0], p.inputs['Base Color']); p.inputs['Roughness'].default_value = .16; p.inputs['IOR'].default_value = 1.33
+    b = next(n for n in t.nodes if n.type == 'BUMP'); old = next(n for n in t.nodes if n.type == 'TEX_NOISE'); old.inputs['Scale'].default_value = .035; old.inputs['Roughness'].default_value = .62; old.inputs['Detail'].default_value = 9; st = node(t, 'ShaderNodeMapping'); st.inputs['Scale'].default_value = (1, .45, 1); st.inputs['Rotation'].default_value = (0, 0, 1.15); t.links.new(g.outputs['Position'], st.inputs[0]); t.links.new(st.outputs[0], old.inputs['Vector']); b.inputs['Distance'].default_value = 4.5; b.inputs['Strength'].default_value = .8
+# ---- many of one thing
+def scatter(name, at, turn, size, kinds, which, tip=None):
+    """The objects of kinds set out at the points at (n x 3), turned about Z and scaled; geometry nodes, so that a hundred thousand cost nothing"""
+    k_ = bpy.data.collections.new(name + 'Kinds')
+    for i, o in enumerate(kinds):
+        o.name = f'{name}{i:02d}'
+        for c in list(o.users_collection): c.objects.unlink(o)
+        k_.objects.link(o); o.location = (0, 0, 0)
+    m = bpy.data.meshes.new(name); m.vertices.add(len(at)); m.vertices.foreach_set('co', np.asarray(at, np.float32).ravel()); rot = np.zeros((len(at), 3), np.float32); rot[:, 2] = turn
+    if tip is not None: rot[:, :2] = tip
+    for n, kind, v in (('rot', 'FLOAT_VECTOR', rot.ravel()), ('size', 'FLOAT', np.asarray(size, np.float32)), ('kind', 'INT', np.asarray(which, np.int32))): a = m.attributes.new(n, kind, 'POINT'); a.data.foreach_set('vector' if n == 'rot' else 'value', v)
+    o = bpy.data.objects.new(name, m); S.collection.objects.link(o); g = bpy.data.node_groups.new(name, 'GeometryNodeTree'); g.interface.new_socket('Geometry', in_out='INPUT', socket_type='NodeSocketGeometry'); g.interface.new_socket('Geometry', in_out='OUTPUT', socket_type='NodeSocketGeometry'); N = g.nodes.new; i, q, p, c = N('NodeGroupInput'), N('NodeGroupOutput'), N('GeometryNodeInstanceOnPoints'), N('GeometryNodeCollectionInfo'); c.inputs[0].default_value = k_; c.inputs[1].default_value = True; c.inputs[2].default_value = True; p.inputs['Pick Instance'].default_value = True
+    def attr(n, kind): a = N('GeometryNodeInputNamedAttribute'); a.data_type = kind; a.inputs[0].default_value = n; return next(s for s in a.outputs if s.enabled and s.name == 'Attribute')
+    e = N('FunctionNodeEulerToRotation'); L = g.links.new; L(i.outputs[0], p.inputs['Points']); L(c.outputs[0], p.inputs['Instance']); L(attr('kind', 'INT'), p.inputs['Instance Index']); L(attr('rot', 'FLOAT_VECTOR'), e.inputs[0]); L(e.outputs[0], p.inputs['Rotation']); L(attr('size', 'FLOAT'), p.inputs['Scale']); L(p.outputs[0], q.inputs[0]); mod = o.modifiers.new('Set out', 'NODES'); mod.node_group = g; return o
+def haven(name, pick=None, haze=False):
+    """The parts of a Poly Haven model as single objects at the origin, standing on Z 0"""
+    was = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=str(HAVEN / name / f'{name}.gltf') if (HAVEN / name).exists() else str(ROOT / f'Art/genesis/found/{name}.glb')); new = [o for o in bpy.data.objects if o not in was]; out = []
+    for o in new:
+        if o.type != 'MESH' or pick and not any(q in o.name for q in pick): continue
+        w = o.matrix_world.copy(); o.parent = None; o.data.transform(w.to_3x3().to_4x4()); o.matrix_world = Matrix(); c = np.empty(len(o.data.vertices) * 3, np.float32); o.data.vertices.foreach_get('co', c); c = c.reshape(-1, 3); o['tall'] = float(c[:, 2].max()); out.append(o)
+    [bpy.data.objects.remove(o) for o in new if o not in out]; return out
+def far_fir(k):   # a fir of about 1500 triangles for woods seen from the air: whorls of drooping boughs, one metre tall
+    r = np.random.default_rng(100 + k); v, f = [], []; n = 26
+    for w in range(n):
+        u = .07 + .93 * (w / n) ** .92; reach = (.185 + .03 * r.random()) * (1 - u) ** .82 + .008; arms = r.integers(6, 9); a0 = r.random() * 6.28
+        for b in range(arms):
+            a = a0 + 6.283 * b / arms + r.normal(0, .16); l = reach * r.uniform(.72, 1.15); d, s = np.array([np.cos(a), np.sin(a), 0]), np.array([-np.sin(a), np.cos(a), 0]); wide = l * r.uniform(.26, .36) + .006; drop = l * r.uniform(.22, .42); o = np.array([0, 0, u]); i = len(v)
+            v += [o + [0, 0, .014], o + d * l * .45 + s * wide - [0, 0, drop * .42], o + d * l * .45 - s * wide - [0, 0, drop * .42], o + d * l * .5 + [0, 0, .010 - drop * .28], o + d * l - [0, 0, drop], o + d * l * .78 + s * wide * .8 - [0, 0, drop * .98], o + d * l * .78 - s * wide * .8 - [0, 0, drop * .98]]; f += [(i, i + 1, i + 3), (i, i + 3, i + 2), (i + 3, i + 1, i + 5), (i + 3, i + 5, i + 4), (i + 3, i + 4, i + 6), (i + 3, i + 6, i + 2)]
+    tv, tf = tube([(0, 0, -.02), (0, 0, .5), (0, 0, .97)], [.013, .008, .002], 6); i = len(v); v += [tuple(p) for p in tv]; f += [tuple(q + i for q in p) for p in tf]; o = mesh(f'FarFir{k}', v, f, None, False); m = bpy.data.materials.get('FarFir')
+    if not m:
+        m = bpy.data.materials.new('FarFir'); m.use_nodes = True; t = m.node_tree; q = t.nodes['Principled BSDF']; i_ = node(t, 'ShaderNodeObjectInfo'); c = node(t, 'ShaderNodeValToRGB'); e = c.color_ramp.elements; e[0].color, e[1].color = (.012, .024, .012, 1), (.040, .055, .018, 1); x = e.new(.55); x.color = (.020, .036, .015, 1); t.links.new(i_.outputs['Random'], c.inputs[0]); t.links.new(c.outputs[0], q.inputs['Base Color']); q.inputs['Roughness'].default_value = .8; air(m, rgb=HAZE)
+    o.data.materials.append(m); return o
+def stand(box_=None, much=1.):   # where trees grow, and how tall
+    r = np.random.default_rng(11); x0, y0, x1, y1 = box_ or (-2000, -2000, 2000, 2000); n = int((x1 - x0) * (y1 - y0) / 31 * much); x, y = r.uniform(x0, x1, n), r.uniform(y0, y1, n); maps = np.fromfile(I / 'maps.bin', np.uint8).reshape(4, 1008, 1008); j, i = (y / 4 + 504).astype(int), (x / 4 + 504).astype(int); b = maps[0][j, i]
+    want = np.array([0, 0, .30, .50, .06, .09, .02, 0, .02, .015])[b]; clump = .55 + .45 * np.sin(x / 37 + 1.7 * np.sin(y / 53)) * np.sin(y / 41 + 1.3 * np.sin(x / 61)); u, v = np.clip(y + 2016, 1, 4031).astype(int), np.clip(x + 2016, 1, 4031).astype(int); z = H[u, v]; st = np.hypot(H[u + 1, v] - H[u - 1, v], H[u, v + 1] - H[u, v - 1]) / 2
+    ok = (r.random(n) < want * clump * 1.5) & (z > SEA + 1.5) & (st < .85) & (maps[3][j, i] == 0) & (np.hypot(x - 60, y - 120) > 14) & (np.hypot(x - 92, y - 98) > 2.4); return x[ok], y[ok], z[ok], r.uniform(9, 21, ok.sum()) * np.where(b[ok] >= 8, .5, 1), r
+def firs(box_=None, much=1., near=None, but=None):
+    x, y, z, h, r = stand(box_, much * (1. if near else 1.6))
+    if but: k = np.hypot(x - but[0], y - but[1]) > but[2]; x, y, z, h = x[k], y[k], z[k], h[k]
+    return scatter('Firs', np.stack([x, -y, z - .25], -1), r.uniform(0, 6.28, len(x)), h, [far_fir(k) for k in range(6)], r.integers(0, 6, len(x)))
+# ---- cloud
+def clouds(z=790., box_=(-4600, -900, -1500, 1700), n=300, seed=4, hole=None, big=1.):
+    """A floor of cloud as real volume: a grid of about 13 m made by geometry nodes, and finer breaks in the shader. n over the ground decides how much of it is covered."""
+    x0, y0, x1, y1 = box_; wide, deep = x1 - x0, y1 - y0; thin = np.clip(n / (wide * deep / 45000.), .15, 1.6); o = bpy.data.objects.new(f'Cloud{seed}', bpy.data.meshes.new(f'Cloud{seed}')); S.collection.objects.link(o); g = bpy.data.node_groups.new('Cloud', 'GeometryNodeTree'); g.interface.new_socket('Geometry', in_out='INPUT', socket_type='NodeSocketGeometry'); g.interface.new_socket('Geometry', in_out='OUTPUT', socket_type='NodeSocketGeometry')
+    N, L = g.nodes.new, g.links.new; q, c, p, sep = N('NodeGroupOutput'), N('GeometryNodeVolumeCube'), N('GeometryNodeInputPosition'), N('ShaderNodeSeparateXYZ'); L(p.outputs[0], sep.inputs[0])
+    def mth(op, a, b=None, clamp=False):
+        m = N('ShaderNodeMath'); m.operation = op; m.use_clamp = clamp
+        for k, v in enumerate((a, b)):
+            if v is None: continue
+            if isinstance(v, (int, float, np.floating)): m.inputs[k].default_value = float(v)
+            else: L(v, m.inputs[k])
+        return m.outputs[0]
+    def noise(scale, detail, flat=False):
+        t = N('ShaderNodeTexNoise'); t.inputs['Scale'].default_value = scale; t.inputs['Detail'].default_value = detail; t.inputs['Roughness'].default_value = .55; v = N('ShaderNodeCombineXYZ'); L(mth('ADD', sep.outputs[0], 1000. * seed), v.inputs[0]); L(sep.outputs[1], v.inputs[1])
+        if not flat: L(sep.outputs[2], v.inputs[2])
+        L(v.outputs[0], t.inputs['Vector']); return t.outputs[0]
+    cover = mth('MULTIPLY', mth('SUBTRACT', noise(1 / (420. * big), 2., True), .56 - .13 * thin), 5.2); lump = mth('MULTIPLY', mth('SUBTRACT', noise(1 / (120. * big), 5.), .47), 2.3)   # how high it is heaped here, and its heads
+    top = mth('MULTIPLY', mth('SUBTRACT', 1., mth('POWER', 2.718, mth('MULTIPLY', mth('ADD', cover, lump), -.85))), 108.); base = z - 48.;   # never higher than 60 m over z
+    up = mth('SUBTRACT', sep.outputs[2], base); d = mth('MULTIPLY', mth('DIVIDE', mth('SUBTRACT', top, up), 26., True), mth('DIVIDE', up, 14., True))
+    if hole: far = mth('SQRT', mth('ADD', mth('POWER', mth('SUBTRACT', sep.outputs[0], hole[0]), 2), mth('POWER', mth('ADD', sep.outputs[1], hole[1]), 2))); d = mth('MULTIPLY', d, mth('DIVIDE', mth('SUBTRACT', far, hole[2]), 160., True))
+    lo, hi = (x0, -y1, base - 2), (x1, -y0, base + 112.); c.inputs['Min'].default_value, c.inputs['Max'].default_value = lo, hi; cell = 13. if FINAL_CELL is None else FINAL_CELL
+    for k, s in enumerate('XYZ'): c.inputs['Resolution ' + s].default_value = max(4, min(640, int((hi[k] - lo[k]) / (cell if k < 2 else cell * .7))))
+    L(d, c.inputs['Density']); mt = N('GeometryNodeSetMaterial'); m = bpy.data.materials.get('CloudF') or cloud_material(); mt.inputs['Material'].default_value = m; L(c.outputs[0], mt.inputs[0]); L(mt.outputs[0], q.inputs[0]); mod = o.modifiers.new('Cloud', 'NODES'); mod.node_group = g; o.data.materials.append(m); return o
+FINAL_CELL = None
+def cloud_material():
+    m = bpy.data.materials.new('CloudF'); m.use_nodes = True; t = m.node_tree; t.nodes.remove(t.nodes['Principled BSDF']); a = node(t, 'ShaderNodeAttribute'); a.attribute_name = 'density'; g = node(t, 'ShaderNodeNewGeometry'); n = node(t, 'ShaderNodeTexNoise', Scale=1 / 21., Detail=4., Roughness=.6); t.links.new(g.outputs['Position'], n.inputs['Vector'])
+    d = math_(t, 'MAXIMUM', math_(t, 'SUBTRACT', math_(t, 'MULTIPLY', a.outputs['Fac'], 1.75), math_(t, 'MULTIPLY', n.outputs[0], 1.5)), 0.); v = node(t, 'ShaderNodeVolumePrincipled'); v.inputs['Color'].default_value = (.995, .995, .995, 1); v.inputs['Anisotropy'].default_value = .30; t.links.new(math_(t, 'MULTIPLY', d, .085), v.inputs['Density']); v.inputs['Density Attribute'].default_value = ''
+    # light that has been scattered more often than we follow it: a little of the sky's own
+    v.inputs['Emission Color'].default_value = (.62, .72, .90, 1); t.links.new(math_(t, 'MULTIPLY', d, .0060), v.inputs['Emission Strength']); t.links.new(v.outputs[0], t.nodes['Material Output'].inputs['Volume']); return m
+# ---- in the wood
+def wood(r=26):
+    x0, y0 = LAND_; o = island(1, (-20, -20, 200, 210), 'Near'); near = 34.; firs((x0 - 160, y0 - 160, x0 + 160, y0 + 160), 1.25, True, (x0, y0, near)); x, y, z, h, rn = stand((x0 - near, y0 - near, x0 + near, y0 + near), 1.25); k = np.hypot(x - x0, y - y0) < near; x, y, z, h = x[k], y[k], z[k], h[k]
+    big = haven('fir_tree_01', FIRS); which = rn.integers(0, len(big), len(x)); scatter('Fir', np.stack([x, -y, z - .12], -1), rn.uniform(0, 6.28, len(x)), h / np.array([o['tall'] for o in big])[which], big, which)
+    n = 260; g = np.linspace(-13, 13, n); X, Y = np.meshgrid(g, g); Z = np.array([land(x0 + a, y0 + b) for a, b in zip(X.ravel(), Y.ravel())]).reshape(n, n); q = grain(n, 2.6, 5); edge = np.clip((13 - np.maximum(abs(X), abs(Y))) / 2.5, 0, 1); Z += .02 + edge * (.05 + .035 * q); v = np.stack([x0 + X, -(y0 + Y), Z], -1).reshape(-1, 3); i = np.arange(n * n).reshape(n, n); f = np.stack([i[:-1, :-1], i[1:, :-1], i[1:, 1:], i[:-1, 1:]], -1).reshape(-1, 4).tolist(); floor = mesh('Floor', v, f)
+    m = bpy.data.materials.new('Floor'); m.use_nodes = True; t = m.node_tree; p = t.nodes['Principled BSDF']; ge = node(t, 'ShaderNodeNewGeometry'); a, b = [photo(t, SURF / f'{s}_c.jpg', w, ge, turn=u) for s, w, u in (('forest_ground_04', 2.4, 0), ('mud_forest', 2.9, .8))]; na, nb = [photo(t, SURF / f'{s}_n.jpg', w, ge, True, u) for s, w, u in (('forest_ground_04', 2.4, 0), ('mud_forest', 2.9, .8))]; no = node(t, 'ShaderNodeTexNoise', Scale=.55, Detail=4.); t.links.new(ge.outputs['Position'], no.inputs['Vector']); w = node(t, 'ShaderNodeMapRange'); w.inputs[1].default_value, w.inputs[2].default_value = .50, .60; t.links.new(no.outputs[0], w.inputs[0])
+    def mixed(i_, j_, kind): x_ = node(t, 'ShaderNodeMix'); x_.data_type = 'RGBA'; t.links.new(w.outputs[0], x_.inputs[0]); s = [k_ for k_ in x_.inputs if k_.type == 'RGBA']; t.links.new(i_.outputs[0], s[0]); t.links.new(j_.outputs[0], s[1]); return next(k_ for k_ in x_.outputs if k_.type == 'RGBA')
+    t.links.new(mixed(a, b, 0), p.inputs['Base Color']); nm = node(t, 'ShaderNodeNormalMap', Strength=1.2); nm.space = 'WORLD' if False else 'TANGENT'; bump = node(t, 'ShaderNodeBump', Strength=.7, Distance=.04); bw = node(t, 'ShaderNodeRGBToBW'); t.links.new(mixed(a, b, 0), bw.inputs[0]); t.links.new(bw.outputs[0], bump.inputs['Height']); t.links.new(bump.outputs[0], p.inputs['Normal']); p.inputs['Roughness'].default_value = .9; floor.data.materials.append(m)
+    def strew(name, kinds, count, spread, size, keep=0., low=.0, tall=False):   # keep: how far from the lens and the fallen it stays
+        a_, l = rn.uniform(0, 6.28, count), np.abs(rn.normal(0, spread, count)); px, py = x0 + l * np.cos(a_), y0 + l * np.sin(a_); ok = (np.hypot(px - x0 + .5, py - y0 - .4) > keep) & (l < 12.5); px, py = px[ok], py[ok]; fx, fy = np.clip((px - x0 + 13) / 26 * (n - 1), 0, n - 1).astype(int), np.clip((py - y0 + 13) / 26 * (n - 1), 0, n - 1).astype(int); s = rn.uniform(*size, len(px)); return scatter(name, np.stack([px, -py, Z[fy, fx] - low], -1), rn.uniform(0, 6.28, len(px)), s, kinds, rn.integers(0, len(kinds), len(px)), rn.normal(0, .10, (len(px), 2)))
+    strew('FernA', haven('fern_02'), 420, 8, (.55, 1.15), 2.0, .02); strew('Moss', [o_ for k_ in (1, 2, 3) for o_ in haven(f'GX_MossClump{k_}')], 520, 7, (.6, 1.3), .30, .01); strew('Twigs', [o_ for k_ in (1, 2, 3) for o_ in haven(f'GX_TwigClump{k_}')], 420, 7, (.6, 1.2), .25, .0); strew('Sorrel', [o_ for k_ in (1, 2, 3) for o_ in haven(f'GX_SorrelClump{k_}')], 520, 7, (.6, 1.1), .8, .0); strew('Sapling', haven('fir_sapling')[:2], 14, 9, (.5, 1.1), 3.2, .02); strew('Grass', haven('grass_medium_01')[:11], 500, 8, (.7, 1.3), 1.0, .01)
+FIRS = None   # which of the three great firs; None: all

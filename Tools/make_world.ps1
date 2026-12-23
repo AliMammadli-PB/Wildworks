@@ -12,7 +12,7 @@ $steps = @(
     @('py:island_make', ''), @('py:island_surfaces', ''),
     @('ui_import', ''), @('interface_import', ''), @('factory_import', '-wwfield'), @('machines_import', ''), @('found_import', ''), @('found_skins', ''), @('fir_bark', '-wwfoot'), @('roots_import', ''), @('vale_stream', '-wwlook'), @('animals_import', ''),
     @('real_import', ''), @('audio_import', ''), @('map_import', ''), @('rain_fx', ''), @('genesis_catalog', ''),
-    @('island_ground', ''), @('plains_ground', '-wwisland'), @('island_water', ''), @('tree_sockets', ''), @('notch_fx', ''), @('island_build', ''))
+    @('island_ground', ''), @('plains_ground', '-wwisland'), @('island_water', ''), @('stone', ''), @('tree_sockets', ''), @('notch_fx', ''), @('island_build', ''))
 $on = $From -eq ''
 foreach ($s in $steps) {
     $name = $s[0] -replace '^py:', ''

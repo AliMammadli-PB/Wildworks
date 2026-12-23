@@ -29,13 +29,13 @@ static constexpr float GXSheet=60;          // cm across, 45 high
 
 bool UGenesisSession::HasMap() const {return S&&Slot==TEXT("Genesis_FirVale")&&AWWIsland::Of(C)!=nullptr;}
 // Once a second: what can be seen from here is drawn. Less in a wood, more from the high ground.
-void UGenesisSession::MapWalk()
+void UGenesisSession::MapWalk(const FVector* Scout)
 {
 	if (!HasMap()) return;
 	if (S->Walked.Num()!=GXCells*GXCells/8) {S->Walked.Init(0,GXCells*GXCells/8);bMapStale=true;}
-	const FVector Me=C->GetActorLocation();
+	const FVector Me=Scout?*Scout:C->GetActorLocation();
 	const int32 On=GroundAt(Me);
-	const double Far=AWWIsland::InVale(Me)||On==1?6500:On>=6?17000:On==2?8500:12000,Cell=2*GXHalf/GXCells;
+	const double Far=Scout?FMath::Clamp((Me.Z-ScoutPad.Z)*2,6000.,20000.):AWWIsland::InVale(Me)||On==1?6500:On>=6?17000:On==2?8500:12000,Cell=2*GXHalf/GXCells;
 	const int32 X0=FMath::Max(0,int32((Me.X-Far+GXHalf)/Cell)),X1=FMath::Min(GXCells-1,int32((Me.X+Far+GXHalf)/Cell));
 	const int32 Y0=FMath::Max(0,int32((Me.Y-Far+GXHalf)/Cell)),Y1=FMath::Min(GXCells-1,int32((Me.Y+Far+GXHalf)/Cell));
 	bool Out=false;
@@ -47,7 +47,7 @@ void UGenesisSession::MapWalk()
 		const uint8 Bit=1<<((Y*GXCells+X)&7);
 		if (!(Eight&Bit)) {Eight|=Bit;bMapStale=true;Out=true;}
 	}
-	if (Out&&!AWWIsland::InVale(Me)&&On>=0&&!S->Seen.Contains("MapSaid"))
+	if (Out&&!Scout&&!AWWIsland::InVale(Me)&&On>=0&&!S->Seen.Contains("MapSaid"))
 	{
 		S->Seen.Add("MapSaid");
 		Feedback(WWKeyName(WWKey("Map"))+GX("   Xəritə. Gəzdiyin yerlər kağıza çəkilir","   Map. Where you walk is drawn on the paper","   Harita. Gezdiğin yerler kâğıda çizilir"));ToastTime=7;
@@ -165,6 +165,7 @@ void UGenesisSession::DrawMap()
 	// What the player has built: every piece a small dark square, so a factory shows its plan.
 	for (const auto& U:S->Units) {const FVector2D P=OnPage(U.Pos);FCanvasTileItem T(P-FVector2D(1.6,1.6),FVector2D(3.2,3.2),Dark);T.BlendMode=SE_BLEND_Translucent;Page1->DrawItem(T);}
 	for (const auto& L:S->Links) if (const auto* A=S->Index.Find(L.From),*B=S->Index.Find(L.To);A&&B&&S->Units.IsValidIndex(*A)&&S->Units.IsValidIndex(*B)&&FVector::DistSquared2D(S->Units[*A].Pos,S->Units[*B].Pos)>1200.*1200) Line1(OnPage(S->Units[*A].Pos),OnPage(S->Units[*B].Pos),1.2f,Dark);
+	for (const auto& U:S->Units) if (U.Held) {const FVector2D P=OnPage(U.Pos);Dot(P,8,Dark,4);Dot(P,5.6f,Red,4);} // what GENESIS has stopped
 	// Beds of ore that have been seen, each in its colour; the names stand in the margin.
 	TArray<FName> Kinds1;
 	for (const auto& D:Deposits)
@@ -192,6 +193,13 @@ void UGenesisSession::DrawMap()
 		Line1(P+FVector2D(-10,2),P+FVector2D(0,-8),2.4f,Dark);Line1(P+FVector2D(10,2),P+FVector2D(0,-8),2.4f,Dark);
 	}
 	for (const FVector& Pin:S->Pins) {const FVector2D P=OnPage(Pin);Line1(P-FVector2D(8,8),P+FVector2D(8,8),3.4f,Red);Line1(P+FVector2D(-8,8),P+FVector2D(8,-8),3.4f,Red);}
+	for (const FVector& Shot:S->Shots) // a picture from the air: what the lens saw, as a small open fan
+	{
+		const FVector2D P=OnPage(FVector(Shot.X,Shot.Y,0));
+		const FVector A1=FRotator(0,Shot.Z-32,0).Vector(),B1=FRotator(0,Shot.Z+32,0).Vector();
+		const FVector2D L1=P+FVector2D(A1.X,A1.Y)*20,R1=P+FVector2D(B1.X,B1.Y)*20;
+		Line1(P,L1,2.4f,Blue);Line1(P,R1,2.4f,Blue);Line1(L1,R1,2.4f,Blue);Dot(P,4,Blue);
+	}
 	// The player: an arrow the way they look.
 	{
 		const FVector2D P=OnPage(C->GetActorLocation());

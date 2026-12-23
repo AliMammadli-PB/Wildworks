@@ -1,0 +1,7863 @@
+[
+ {
+  "id": "start_1",
+  "no": "001",
+  "on": "start",
+  "once": true,
+  "first": true,
+  "rude": false,
+  "sec": 4.1,
+  "mood": "Gözünü açır, nəfəsi yarıda qırılır",
+  "az": "Sağam?.. Əlim... hə. Ayağım da tərpənir. Dur, Əli. Dur görək.",
+  "en": "Am I alive? Hands, feet. Good. Get up, Ali.",
+  "tr": "Sağ mıyım? El var, ayak var. İyi. Kalk Ali.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "goal_rope_1",
+  "no": "002",
+  "on": "goal.Rope",
+  "once": true,
+  "first": true,
+  "rude": false,
+  "sec": 4.1,
+  "mood": "Əlində lifi burur, fikrini toplayır",
+  "az": "Üçünü bir yerdə eşsəm... hə. İp eləyim, baltanın başını bağlayım.",
+  "en": "Rope first. Gather fibres, twist three together, that's rope. No rope, no axe, no trap.",
+  "tr": "Önce ip. Ot liflerini topla, üçünü birbirine bük, ip olur. İpsiz ne balta bağlanır ne tuzak.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "goal_axe_1",
+  "no": "003",
+  "on": "goal.Axe",
+  "once": true,
+  "first": true,
+  "rude": false,
+  "sec": 4.4,
+  "mood": "Ləvazimatı dizinə düzür, sayır",
+  "az": "İki daş, bir budaq... Bir də ip. Əvvəl özümə balta düzəldim.",
+  "en": "Now an axe. Two stones for the head, a branch for the handle, rope to tie it. No axe, no wood.",
+  "tr": "Şimdi balta. İki taş ağzına, bir dal sapına, bir ip de bağlamaya. Baltasız ağaç kesilmez.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "goal_wood_1",
+  "no": "004",
+  "on": "goal.Wood",
+  "once": true,
+  "first": true,
+  "rude": false,
+  "sec": 3.7,
+  "mood": "Gövdəyə göz qoyur, özünü həvəsləndirir",
+  "az": "Səkkiz odun bəs eləyər. Kəsiyi itirmə, Əli. Elə ordan vur.",
+  "en": "Take the axe, pick a tree, keep hitting one spot. Eight logs will do. Fire and house come from that.",
+  "tr": "Baltayı al, bir ağaç seç, hep aynı yere vur. Sekiz odun yeter. Ateş de ondan olacak, ev de.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "goal_campfire_1",
+  "no": "005",
+  "on": "goal.Campfire",
+  "once": true,
+  "first": true,
+  "rude": false,
+  "sec": 4.8,
+  "mood": "Gün batır, əli tələsir",
+  "az": "Dörd daşı dövrəyə düz, üç budağı ortaya. Odun da var... Haydı, yan.",
+  "en": "Build a fire before dark. Four stones around, three branches inside, then wood. That's heat, light and dinner.",
+  "tr": "Hava kararmadan ateş kur. Dört taş çevresine, üç dal ortasına, sonra odun at. Isı da olur, ışık da, yemek de.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "goal_bench_1",
+  "no": "006",
+  "on": "goal.Bench",
+  "once": true,
+  "first": true,
+  "rude": true,
+  "sec": 4.8,
+  "mood": "Dizindən daş sürüşür, bezib",
+  "az": "Sikim belə işi, hər şey sürüşür. Səkkiz odun, dörd daş... Masa qurum.",
+  "en": "I can't work on my knee. Eight logs, four stones, a workbench. All the good things get made beside it.",
+  "tr": "Dizimin üstünde iş olmaz. Sekiz odun, dört taş, bir tezgâh kur. İyi şeylerin hepsi onun yanında yapılır.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "goal_pick_1",
+  "no": "007",
+  "on": "goal.Pick",
+  "once": true,
+  "first": true,
+  "rude": false,
+  "sec": 4.1,
+  "mood": "Baltanın ağzını yoxlayır, dilxor",
+  "az": "Daşa külüng lazımdı. Üç daş, iki budaq, bir ip. Hə, düzələr.",
+  "en": "The axe won't bite rock. Make a pickaxe: three stones, two branches, a rope. That gets ore, and coal.",
+  "tr": "Balta taşa işlemez. Kazma yap: üç taş, iki dal, bir ip. Onunla cevher de çıkar, kömür de.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "goal_house_1",
+  "no": "008",
+  "on": "goal.House",
+  "once": true,
+  "first": true,
+  "rude": false,
+  "sec": 4.1,
+  "mood": "Yağışdan yer axtarır, qərarlı",
+  "az": "Taxtanı kəsim. Əvvəl bünövrə, divar, qapı... Axşama damı da örtərəm.",
+  "en": "Sleep outside and you get sick. Cut planks, build a house: foundation, walls, a door, the roof last.",
+  "tr": "Dışarıda yatan hasta olur. Odundan tahta kes, ev yap: önce temel, sonra duvar, kapı, en son çatı.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "goal_bed_1",
+  "no": "009",
+  "on": "goal.Bed",
+  "once": true,
+  "first": true,
+  "rude": false,
+  "sec": 3.7,
+  "mood": "Belini ovuşdurur, yuxulu",
+  "az": "Dörd taxta, səkkiz yarpaq. Bu gecə çarpayıda yatım, belim açılsın.",
+  "en": "Make a bed: four planks, eight leaves. Sleep the night there and morning comes fast. The ground kills my back.",
+  "tr": "Yatak yap: dört tahta, sekiz yaprak. Gece orada uyursun, sabah çabuk gelir. Yerde belim koptu.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "goal_kiln_1",
+  "no": "010",
+  "on": "goal.Kiln",
+  "once": true,
+  "first": true,
+  "rude": false,
+  "sec": 4.1,
+  "mood": "Dərəyə tərəf dönür, hesablayır",
+  "az": "Sobaya on iki daş, beş gil gedir. Gil üçün dərəyə düşüm.",
+  "en": "To melt ore I need a kiln. Twelve stones, five clay. Clay lies by the water, check the stream.",
+  "tr": "Cevher eritmek için ocak lazım. On iki taş, beş kil. Kil suyun kenarında olur, dereye bak.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "goal_copper_1",
+  "no": "011",
+  "on": "goal.Copper",
+  "once": true,
+  "first": true,
+  "rude": false,
+  "sec": 3.3,
+  "mood": "Yaşıl damarı seçir, ümidlənir",
+  "az": "Misdi bu. Külünglə çıxarım, odunla əridim. Sonra baxarıq işığa.",
+  "en": "Find the green rock, that's copper. Dig it with the pick, melt it by the kiln. Copper means electricity.",
+  "tr": "Yeşil taşı bul, bakır odur. Kazmayla kaz, ocağın yanında odunla erit. Bakır varsa elektrik de olur.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "goal_cable_1",
+  "no": "012",
+  "on": "goal.Cable",
+  "once": true,
+  "first": true,
+  "rude": false,
+  "sec": 3.3,
+  "mood": "İş masasının yanına qayıdır",
+  "az": "Mis külçəni telə çəkim, liflə sarıyım. Kabeli burda düzəldərəm.",
+  "en": "Make cable. A copper ingot, some fibre, by the workbench. Without cable the power goes nowhere.",
+  "tr": "Kablo yap. Bakır külçe, biraz lif, tezgâhın yanında. Kablosuz elektrik bir yerden öbürüne gitmez.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "goal_windmill_1",
+  "no": "013",
+  "on": "goal.Windmill",
+  "once": true,
+  "first": true,
+  "rude": false,
+  "sec": 3.7,
+  "mood": "Külək gödəkçəsini şişirdir, gülür",
+  "az": "Əs də, əs. Təpəyə generatoru qoyum, görüm bir xeyrin dəyir?",
+  "en": "Wind is free, Ali. Find high open ground, build a turbine. Let it blow while you sleep.",
+  "tr": "Rüzgâr bedava Ali. Yüksek, açık bir yer bul, türbin kur. O essin, sen yat.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "goal_miner_1",
+  "no": "014",
+  "on": "goal.Miner",
+  "once": true,
+  "first": true,
+  "rude": false,
+  "sec": 3.7,
+  "mood": "Külüngü çiynindən salır, təngnəfəs",
+  "az": "Mis yatağının üstünə mədən qursam, generatora qoşsam... qolum dincələr.",
+  "en": "Swing a pick all day? Put a miner on the copper bed, wire it to the turbine, let it dig.",
+  "tr": "Bütün gün kazma mı sallayacaksın? Bakır yatağının üstüne maden kur, hatla türbine bağla, kendi kazsın.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "goal_copperore_1",
+  "no": "015",
+  "on": "goal.CopperOre",
+  "once": true,
+  "first": true,
+  "rude": false,
+  "sec": 3.0,
+  "mood": "İkinci yükü yerə atır, qəti",
+  "az": "Bəsdi daşıdım. Mədəndən sandığa konveyer çəkim, özü dolsun.",
+  "en": "Tired of carrying. Set a chest, run a belt to it from the miner. The ore walks there by itself.",
+  "tr": "Taşımaktan bıktım. Sandık koy, madenden oraya bant çek. Cevher kendi gidip dolsun, sen başka işe bak.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "goal_ingot_1",
+  "no": "016",
+  "on": "goal.Ingot",
+  "once": true,
+  "first": false,
+  "rude": false,
+  "sec": 2.6,
+  "mood": "Əlindəki filizi tərəzidə çəkirmiş kimi",
+  "az": "İndi dəmirə keçək. Filizi çıxarıb sobada əridim.",
+  "en": "Now iron. Dig the ore, melt it by the kiln.",
+  "tr": "Şimdi demir. Cevheri kaz, ocağın yanında erit.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "goal_gear_1",
+  "no": "017",
+  "on": "goal.Gear",
+  "once": true,
+  "first": false,
+  "rude": false,
+  "sec": 3.3,
+  "mood": "Masada ardıcıllığı barmağıyla çəkir",
+  "az": "Əvvəl külçədən lövhə. Sonra lövhədən dişli. Bu dəfə çaşdırma.",
+  "en": "Ingot to plate, plate to gear. Don't mix it up.",
+  "tr": "Külçeden levha, levhadan dişli. Karıştırma.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "goal_smelter_1",
+  "no": "018",
+  "on": "goal.Smelter",
+  "once": true,
+  "first": false,
+  "rude": false,
+  "sec": 3.7,
+  "mood": "İlk elektrik sobası üçün yer seçir",
+  "az": "Əritmə sobasını bura qoyum. Güc çatmasa, bir generator da qoşaram.",
+  "en": "Build a smelter. Not enough power? One more turbine.",
+  "tr": "Dökümcü kur. Güç yetmezse bir türbin daha.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "goal_press_1",
+  "no": "019",
+  "on": "goal.Press",
+  "once": true,
+  "first": false,
+  "rude": true,
+  "sec": 3.3,
+  "mood": "Biləyini silkələyir, yarızarafat",
+  "az": "Lövhə döyə-döyə qolum qurudu, blət. Pres yığım, o döysün.",
+  "en": "My arm's dead from beating plates. Build a press.",
+  "tr": "Levha dövmekten kolum koptu. Pres kur.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "goal_plate_1",
+  "no": "020",
+  "on": "goal.Plate",
+  "once": true,
+  "first": false,
+  "rude": false,
+  "sec": 3.7,
+  "mood": "Xətti gözlə izləyir, ritmlə",
+  "az": "Mədəndən sobaya, ordan presə... Lövhə də düz sandığa. Oldu.",
+  "en": "Miner, smelter, press, chest. Link them all.",
+  "tr": "Maden, dökümcü, pres, sandık. Hepsini birbirine bağla.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "goal_coal_1",
+  "no": "021",
+  "on": "goal.Coal",
+  "once": true,
+  "first": false,
+  "rude": false,
+  "sec": 2.6,
+  "mood": "Qara damarı göstərir, qısa",
+  "az": "Kömür burdadı. Mədəni elə damarın üstünə qoyum.",
+  "en": "I need coal. Put a miner on the bed.",
+  "tr": "Kömür lazım. Yatağın üstüne maden kur.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "goal_pump_1",
+  "no": "022",
+  "on": "goal.Pump",
+  "once": true,
+  "first": false,
+  "rude": false,
+  "sec": 4.1,
+  "mood": "Su səsinə qulaq verir",
+  "az": "Dərənin bu qırağı yaxşıdı. Nasosu burda qursam, boru da qısa olar.",
+  "en": "A water pump. Put it by the stream.",
+  "tr": "Su pompası. Derenin kenarına kur.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "goal_coalgen_1",
+  "no": "023",
+  "on": "goal.CoalGen",
+  "once": true,
+  "first": false,
+  "rude": false,
+  "sec": 3.7,
+  "mood": "Girişləri müqayisə edir, özünə sataşır",
+  "az": "Kömür lentlə, su boruyla. Suyu da konveyerə tökmə, ay mühəndis.",
+  "en": "Coal by belt, water by pipe. Not the other way round.",
+  "tr": "Kömür bantla, su boruyla. Ters yapma.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "goal_concrete_1",
+  "no": "024",
+  "on": "goal.Concrete",
+  "once": true,
+  "first": false,
+  "rude": false,
+  "sec": 3.0,
+  "mood": "Daş qırıntısını ovur",
+  "az": "Daş var. İş masasına qayıdım, betonu orda hazırlayım.",
+  "en": "Make concrete out of stone. At the bench.",
+  "tr": "Taştan beton yap. Tezgâhta.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "goal_platform_1",
+  "no": "025",
+  "on": "goal.Platform",
+  "once": true,
+  "first": false,
+  "rude": false,
+  "sec": 3.3,
+  "mood": "Əyri yerə ayağını basır, inamsız",
+  "az": "Bunun üstündə pres oynayar. Düz bir platforma salım əvvəl.",
+  "en": "The ground's a mess. Lay a platform and build on that.",
+  "tr": "Yer yamuk yumuk. Düz platform kur, üstüne yap.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "goal_assembler_1",
+  "no": "026",
+  "on": "goal.Assembler",
+  "once": true,
+  "first": false,
+  "rude": false,
+  "sec": 3.3,
+  "mood": "Eyni hissələri yenə görür, bezib",
+  "az": "Bu qədərini əllə kim yığacaq? Yığım maşınına verim hissələri.",
+  "en": "Build an assembler. Feed it parts, it does the rest.",
+  "tr": "Montaj makinesi kur. Parçayı ver, kendi yapsın.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "goal_gearauto_1",
+  "no": "027",
+  "on": "goal.GearAuto",
+  "once": true,
+  "first": false,
+  "rude": false,
+  "sec": 3.7,
+  "mood": "Lövhəni çevirir, diqqətli",
+  "az": "Maşında dişlini seç, lövhəni girişə ver. Görək dişləri düz çıxır?",
+  "en": "Give the machine plates, let it make the gears.",
+  "tr": "Levhayı makineye ver, dişliyi kendi yapsın.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "goal_cableauto_1",
+  "no": "028",
+  "on": "goal.CableAuto",
+  "once": true,
+  "first": false,
+  "rude": false,
+  "sec": 4.1,
+  "mood": "Mis xəttinə baxır, iştahla",
+  "az": "Bir maşın da bu tərəfə. Mis girsin, o başından kabel çıxsın.",
+  "en": "One more machine for copper. It can make the cable.",
+  "tr": "Bir makine de bakıra. Kabloyu o yapsın.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "goal_battery_1",
+  "no": "029",
+  "on": "goal.Battery",
+  "once": true,
+  "first": false,
+  "rude": false,
+  "sec": 3.0,
+  "mood": "Qanadlar zəifləyir, özünü danlayır",
+  "az": "Külək yatmamış batareyanı qoş, Əli. Yenə şam axtarmayaq.",
+  "en": "Set a battery. Don't sit in the dark when the wind drops.",
+  "tr": "Batarya koy. Rüzgâr kesilince karanlıkta kalma.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "goal_motor_1",
+  "no": "030",
+  "on": "goal.Motor",
+  "once": true,
+  "first": false,
+  "rude": false,
+  "sec": 3.3,
+  "mood": "Hissələri bir-bir götürür",
+  "az": "Bir dişli, iki kabel. Balaca mühərrik üçün bunlar çatmalıdı.",
+  "en": "One gear, two cables. There's your motor.",
+  "tr": "Bir dişli, iki kablo. Al sana motor.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "goal_station_1",
+  "no": "031",
+  "on": "goal.Station",
+  "once": true,
+  "first": false,
+  "rude": false,
+  "sec": 4.1,
+  "mood": "Lampanı görür, səsi alçalır",
+  "az": "Stansiyada bir yazı qalıb. Get qulaq as... Bəlkə adlarını çəkdilər.",
+  "en": "There's a recording at the station. Go and listen.",
+  "tr": "İstasyonda bir kayıt kalmış. Git dinle.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "goal_oilrig_1",
+  "no": "032",
+  "on": "goal.OilRig",
+  "once": true,
+  "first": false,
+  "rude": false,
+  "sec": 3.0,
+  "mood": "Torpaqdakı qara təbəqəyə əyilir",
+  "az": "Neft üzə çıxıb. Quyunu bu gölməçənin yanında qurum.",
+  "en": "Find the black pool. That's oil. Build a well by it.",
+  "tr": "Kara göleti bul. Petrol o. Yanına kuyu kur.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "goal_refinery_1",
+  "no": "033",
+  "on": "goal.Refinery",
+  "once": true,
+  "first": false,
+  "rude": false,
+  "sec": 3.3,
+  "mood": "Borunun ucunu yoxlayır",
+  "az": "Xam neftlə nə edim? Borunu emal qurğusuna qədər uzadım.",
+  "en": "Crude is no use. Pipe it to a refinery.",
+  "tr": "Ham petrol işe yaramaz. Boruyu rafineriye çek.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "goal_plastic_1",
+  "no": "034",
+  "on": "goal.Plastic",
+  "once": true,
+  "first": false,
+  "rude": false,
+  "sec": 3.0,
+  "mood": "Seçim panelində axtarır",
+  "az": "Yanacaq sonra. İndi mənə plastik lazımdı. Hə, burdaymış.",
+  "en": "Switch the refinery to plastic.",
+  "tr": "Rafineriyi plastiğe geçir.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "goal_fuelgen_1",
+  "no": "035",
+  "on": "goal.FuelGen",
+  "once": true,
+  "first": false,
+  "rude": false,
+  "sec": 3.3,
+  "mood": "İkinci qurğunu ayırır",
+  "az": "Bu biri yanacaq versin. Çıxışını da düz generatora bağlayım.",
+  "en": "Fuel from a second refinery, straight to a generator.",
+  "tr": "İkinci rafineriden yakıt çıkar, jeneratöre ver.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "goal_silicon_1",
+  "no": "036",
+  "on": "goal.Silicon",
+  "once": true,
+  "first": false,
+  "rude": false,
+  "sec": 3.0,
+  "mood": "Çertyoju təəccüblə oxuyur",
+  "az": "Daşla kömürdən silisium? Əritmə sobasında bir yoxlayım görüm.",
+  "en": "Stone, coal, smelter. That should give silicon.",
+  "tr": "Taş, kömür, dökümcü. Silisyum çıkmalı.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "goal_circuit_1",
+  "no": "037",
+  "on": "goal.Circuit",
+  "once": true,
+  "first": false,
+  "rude": false,
+  "sec": 3.0,
+  "mood": "Barmaqlarıyla üç yeri göstərir",
+  "az": "Silisium, kabel, plastik... Hamısı burdadı. Mikrosxemi yığaq.",
+  "en": "Silicon, cable, plastic. Make a circuit.",
+  "tr": "Silisyum, kablo, plastik. Mikroçip yap.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "goal_computer_1",
+  "no": "038",
+  "on": "goal.Computer",
+  "once": true,
+  "first": false,
+  "rude": true,
+  "pair": "goal_computer_2",
+  "sec": 3.3,
+  "mood": "Sərt variant, əllərinə baxıb gülür",
+  "az": "Dünən daş yonurdum, blət. Bu gün oturub kompüter yığacam.",
+  "en": "Now build a computer. Yesterday I was chipping stones, damn.",
+  "tr": "Şimdi bilgisayar yap. Dün taş yontuyordum lan.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "goal_computer_2",
+  "no": "039",
+  "on": "goal.Computer",
+  "once": true,
+  "first": false,
+  "rude": false,
+  "pair": "goal_computer_1",
+  "sec": 3.7,
+  "mood": "Sakit variant, xırda gülüş",
+  "az": "Mikrosxem, plastik, lövhə. Kompüterə bax e... Dünən daş yonurdum.",
+  "en": "Now build a computer: circuits, plastic, a plate. Yesterday I was chipping stones...",
+  "tr": "Şimdi bilgisayar yap: mikroçip, plastik, levha. Dün taş yontuyordum...",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "goal_neuralchip_1",
+  "no": "040",
+  "on": "goal.NeuralChip",
+  "once": true,
+  "first": false,
+  "rude": false,
+  "sec": 3.7,
+  "mood": "Səsi xırdalanır, əli sabitdir",
+  "az": "Mikrosxemi tut... Silisiumu da yanına. Neyron çipini əymə, Əli.",
+  "en": "A neural chip. Circuits and silicon. Careful.",
+  "tr": "Nöral çip. Mikroçip ve silisyum. Dikkatli ol.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "goal_server_1",
+  "no": "041",
+  "on": "goal.Server",
+  "once": true,
+  "first": false,
+  "rude": false,
+  "sec": 3.3,
+  "mood": "Masaya yer açır",
+  "az": "Çipləri hara taxacam? Əvvəl serveri qurum, sonra bir-bir yerləşdirim.",
+  "en": "Build a server. The chips go in there.",
+  "tr": "Sunucu kur. Çipleri oraya koyacaksın.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "goal_model_1",
+  "no": "042",
+  "on": "goal.Model",
+  "once": true,
+  "first": false,
+  "rude": false,
+  "sec": 3.3,
+  "mood": "Gücü ayırır, gözləyir",
+  "az": "Çiplər yerindədi. Qırx kilovatı da verim. Görüm nə öyrənirsən.",
+  "en": "Give it chips, give it forty kilowatts. Let it learn.",
+  "tr": "Çipleri ver, kırk kilovat ver. Öğrensin.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "goal_genesis_1",
+  "no": "043",
+  "on": "goal.Genesis",
+  "once": true,
+  "first": false,
+  "rude": false,
+  "sec": 4.1,
+  "mood": "Köhnə səsdən sonra ciddi, aram",
+  "az": "Hissələri stansiyaya daşı. İki yüz kilovat sabit güc... Küləyi sayma.",
+  "en": "Take the parts to the station. Two hundred kilowatts, no wind.",
+  "tr": "Parçaları istasyona götür. İki yüz kilovat, rüzgârsız.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "take_stone_1",
+  "no": "044",
+  "on": "take.Stone",
+  "once": true,
+  "first": true,
+  "rude": false,
+  "sec": 3.7,
+  "mood": "Daşı ovcunda çevirir",
+  "az": "Bir tərəfi itidi. Baltaya saxlayım. O yastıları da ocağa düzərəm.",
+  "en": "Stone. Pick it up, Ali, everything starts with stone. The axe, the hearth, the kiln.",
+  "tr": "Taş. Topla Ali, her şey taşla başlar. Balta da bundan, ocak da, fırın da.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "take_branch_1",
+  "no": "045",
+  "on": "take.Branch",
+  "once": true,
+  "first": true,
+  "rude": false,
+  "sec": 4.1,
+  "mood": "Baş barmağıyla qabığı soyur",
+  "az": "Quru budaqdı. Bu düz gəlir, baltaya sap eləyim. Əyrisi oda gedər.",
+  "en": "A branch. Dry, snaps well. A handle for the axe, wood for the fire, sticks for a trap.",
+  "tr": "Dal. Kuru, iyi kırılıyor. Baltaya sap olur, ateşe atarsın, tuzak da bundan kurulur.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "take_fiber_1",
+  "no": "046",
+  "on": "take.Fiber",
+  "once": true,
+  "first": true,
+  "rude": false,
+  "sec": 4.4,
+  "mood": "Yoxlamaq üçün iki ucundan çəkir",
+  "az": "Ay səni... Qırılmır e. Belə lifdən üç dənə tapsam, ip hazırdı.",
+  "en": "Fibre. Pull... it holds. Twist three and you have rope. Take plenty, rope goes everywhere.",
+  "tr": "Lif. Çek... kopmuyor. Üçünü bükersen ip olur. Çok topla, ip her yerde lazım.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "take_leaf_1",
+  "no": "047",
+  "on": "take.Leaf",
+  "once": true,
+  "first": true,
+  "rude": false,
+  "sec": 3.3,
+  "mood": "Yarpaq ovucunda xışıldayır",
+  "az": "Bu yumşaqlığa bax. Səkkizini yığsam, gecə taxtanın üstündə yatmaram.",
+  "en": "Leaves. Looks like nothing, but they make a soft bed. Keep eight.",
+  "tr": "Yaprak. Boş şey dersin ama yatağa serersen yumuşak olur. Sekizini sakla.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "take_clay_1",
+  "no": "048",
+  "on": "take.Clay",
+  "once": true,
+  "first": true,
+  "rude": false,
+  "sec": 4.1,
+  "mood": "Ovucuna yapışır, diksinir",
+  "az": "Fu, bu nədi?.. Gil imiş. Beş parça götürüm, sobaya lazım olacaq.",
+  "en": "Clay. Ugh, my hands. Five of these with some stone make a kiln. No kiln, no metal.",
+  "tr": "Kil. Öf, elim battı. Beş tane topla, taşla karıştır, ocak olur. Ocaksız cevher erimez.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "take_ironore_1",
+  "no": "049",
+  "on": "take.IronOre",
+  "once": true,
+  "first": true,
+  "rude": false,
+  "sec": 3.3,
+  "mood": "Misdən əvvəl tapır, ağır nəfəs",
+  "az": "Dəmirdi. Yerini yadında saxla, Əli. Əvvəl o misi düzəldək.",
+  "en": "Iron ore. Heavy stuff. Too early for it, copper comes first, but remember the place.",
+  "tr": "Demir cevheri. Ağırmış zıkkım. Daha erken, önce bakırı öğren ama yerini unutma.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "take_copperore_1",
+  "no": "050",
+  "on": "take.CopperOre",
+  "once": true,
+  "first": true,
+  "rude": false,
+  "sec": 4.1,
+  "mood": "Yaşıl qatı qaşıyır, sevinir",
+  "az": "Mis tapdım! İki filiz, bir odun... Bir külçə çıxır bundan.",
+  "en": "A green rock... That's copper ore! Melt two with a log and you get an ingot.",
+  "tr": "Yeşil taş... Bakır cevheri bu! İkisini bir odunla eritirsen bir külçe çıkar.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "take_coal_1",
+  "no": "051",
+  "on": "take.Coal",
+  "once": true,
+  "first": true,
+  "rude": false,
+  "sec": 3.7,
+  "mood": "Əlcəyinin qara izinə baxır",
+  "az": "Kömürü üzümə də çəkdim, lap yaxşı. Birini fənər üçün ayırım.",
+  "en": "Coal. Black hands, but it beats wood. The lantern needs it too, keep one aside.",
+  "tr": "Kömür. Elim karardı ama odundan iyi yanar. Fenere de bu lazım, birini ayır.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "take_quartz_1",
+  "no": "052",
+  "on": "take.Quartz",
+  "once": true,
+  "first": false,
+  "rude": false,
+  "sec": 2.6,
+  "mood": "Günə tutur, sakit heyrət",
+  "az": "Kvarsdı. Barmağımı o biri üzdən görürəm, bax.",
+  "en": "Quartz. Look, the light goes through it.",
+  "tr": "Kuvars. Bak, ışık içinden geçiyor.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "take_titanium_1",
+  "no": "053",
+  "on": "take.Titanium",
+  "once": true,
+  "first": false,
+  "rude": false,
+  "sec": 2.6,
+  "mood": "Çəkisi onu aldadır",
+  "az": "Titan? Mən bunu iki əllə qaldırmağa hazırlaşmışdım.",
+  "en": "Titanium. Light, but try to break it.",
+  "tr": "Titanyum. Hafif ama kır da görelim.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "take_sand_1",
+  "no": "054",
+  "on": "take.Sand",
+  "once": true,
+  "first": false,
+  "rude": false,
+  "sec": 3.0,
+  "mood": "Əlcəyindən tökür, fikirləşir",
+  "az": "Qumdu da... Əridəndə bundan pəncərə çıxacağına bax.",
+  "en": "Sand. Melt it and it's glass.",
+  "tr": "Kum. Eritince cam olur.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "take_sulfur_1",
+  "no": "055",
+  "on": "take.Sulfur",
+  "once": true,
+  "first": false,
+  "rude": true,
+  "sec": 2.6,
+  "mood": "İyi burnuna gəlir, geri çəkilir",
+  "az": "Fu, sikim, elə bildim yumurta çürüyüb. Kükürddü.",
+  "en": "Sulfur. Ugh, rotten eggs!",
+  "tr": "Kükürt. Öf, çürük yumurta!",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "take_salt_1",
+  "no": "056",
+  "on": "take.Salt",
+  "once": true,
+  "first": false,
+  "rude": false,
+  "sec": 3.3,
+  "mood": "Ovucunu silir, razı",
+  "az": "Duz tapdım. İndi əti qurudub dağa da apara bilərəm.",
+  "en": "Salt. I can dry meat with this.",
+  "tr": "Tuz. Eti bununla kuruturum.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "take_wood_1",
+  "no": "057",
+  "on": "take.Wood",
+  "once": true,
+  "first": true,
+  "rude": false,
+  "sec": 3.7,
+  "mood": "İki kötüyü yanaşı qoyur",
+  "az": "İki odundan bir taxta. Hamısını kəsmə, gecəyə də odun saxla.",
+  "en": "Wood. Two logs make a plank, planks make a house. Keep some for the fire, nights are cold.",
+  "tr": "Odun. İkisinden bir tahta çıkar, tahtadan da ev. Bir kısmını ateşe ayır, gece soğuk olur.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "take_berry_1",
+  "no": "058",
+  "on": "take.Berry",
+  "once": true,
+  "first": true,
+  "rude": false,
+  "sec": 3.7,
+  "mood": "Giləmeyvəni tanıyır, rahatlanır",
+  "az": "Hə, bizim bağdakından. Bir ovuc yeyim, birini də yola götürüm.",
+  "en": "Berries. Not poisonous? ...No, they're sweet. Take some, you won't starve on the road.",
+  "tr": "Böğürtlen. Zehirli değil ya? ...Yok, tatlı. Biraz topla, yolda aç kalmazsın.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "take_meat_1",
+  "no": "059",
+  "on": "take.Meat",
+  "once": true,
+  "first": true,
+  "rude": false,
+  "sec": 3.3,
+  "mood": "Ac olsa da əlini saxlayır",
+  "az": "Əli, çiydi bu. Qarnını da xarab eləmə. Apar tonqala.",
+  "en": "Raw meat. Not like this, Ali, it'll wreck you. Put it on the fire, then eat.",
+  "tr": "Çiğ et. Böyle yeme Ali, miden bozulur. Ateşin üstüne koy, kızarsın, sonra ye.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "take_roast_1",
+  "no": "060",
+  "on": "take.Roast",
+  "once": true,
+  "first": true,
+  "rude": false,
+  "sec": 3.7,
+  "mood": "Dərindən iyləyir, udqunur",
+  "az": "Ay Allah... Ət qızaranda belə iyi olurmuş? Yadımdan çıxıb.",
+  "en": "Roast meat... Oh God, that smell.",
+  "tr": "Kızarmış et... Ah Allah'ım, kokuya bak.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "take_fish_1",
+  "no": "061",
+  "on": "take.Fish",
+  "once": true,
+  "first": false,
+  "rude": false,
+  "sec": 3.7,
+  "mood": "Əlindən sürüşür, qəfil ucadan",
+  "az": "Balıq! Ay səni, dayan... Qayıtma suya, birtəhər tutmuşam səni!",
+  "en": "A fish! Stop wriggling!",
+  "tr": "Balık! Dur, elimden kaçma!",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "take_fishroast_1",
+  "no": "062",
+  "on": "take.FishRoast",
+  "once": true,
+  "first": false,
+  "rude": false,
+  "sec": 4.4,
+  "mood": "Balığın dərisini ayırır, kövrək yumor",
+  "az": "Bir dilim limon... Bir də Rauf deyə ki, yanını mənə ver.",
+  "en": "Roast fish. All it needs is a lemon.",
+  "tr": "Kızarmış balık. Bir limon eksik.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "take_driedmeat_1",
+  "no": "063",
+  "on": "take.DriedMeat",
+  "once": true,
+  "first": false,
+  "rude": true,
+  "sec": 3.7,
+  "mood": "Çeynəyə-çeynəyə danışır",
+  "az": "Qurudulmuş ət. Çənəm çıxdı, blət. Heç olmasa yolda xarab olmaz.",
+  "en": "Dried meat. Tough, but it keeps.",
+  "tr": "Kurutulmuş et. Sert ama bozulmaz.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "take_hide_1",
+  "no": "064",
+  "on": "take.Hide",
+  "once": true,
+  "first": true,
+  "rude": false,
+  "sec": 3.7,
+  "mood": "Dərini qatlayır, dağa baxır",
+  "az": "Dörd dəri, iki ip. Kürkü tikən kimi çıxıram o qarlığa.",
+  "en": "A hide. Don't throw it away. Four of them and two ropes make a coat, good for the snow.",
+  "tr": "Deri. Bunu atma. Dördünü iki iple dikersen kürk olur, karlara onunla çıkarsın.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "take_water_1",
+  "no": "065",
+  "on": "take.Water",
+  "once": true,
+  "first": false,
+  "rude": false,
+  "sec": 3.7,
+  "mood": "Axını ovucunda tutur",
+  "az": "Bu suya bax... Mən də burdan içəcəm, zavod da.",
+  "en": "Water. The factory stops without it, and so do I.",
+  "tr": "Su. Fabrika da bunsuz durur, ben de.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "take_oil_1",
+  "no": "066",
+  "on": "take.Oil",
+  "once": true,
+  "first": false,
+  "rude": true,
+  "sec": 2.6,
+  "mood": "Ləkəni silə bilmir, hirslənir",
+  "az": "Neftdi. Sildikcə yayılır, zəhrimar. Bu gödəkçə getdi.",
+  "en": "Oil. It never washes out.",
+  "tr": "Petrol. Elbiseden çıkmaz zıkkım.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "take_station_1",
+  "no": "067",
+  "on": "take.Station",
+  "once": true,
+  "first": false,
+  "rude": false,
+  "sec": 2.6,
+  "mood": "Hissənin nişanını tanıyır",
+  "az": "Stansiyanın işarəsidi. Deməli, o səs burdan gəlirmiş.",
+  "en": "The observatory. This is where the voice came from.",
+  "tr": "İstasyon. Ses buradan geliyordu.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "take_fuel_1",
+  "no": "068",
+  "on": "take.Fuel",
+  "once": true,
+  "first": false,
+  "rude": false,
+  "sec": 2.2,
+  "mood": "Qabı özündən uzaq tutur",
+  "az": "Yanacaqdı. Ocaqdan uzağa qoy bunu, Əli.",
+  "en": "Fuel. Keep the fire away!",
+  "tr": "Yakıt. Ateş yaklaştırma!",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "take_plastic_1",
+  "no": "069",
+  "on": "take.Plastic",
+  "once": true,
+  "first": false,
+  "rude": false,
+  "sec": 3.0,
+  "mood": "Dırnağıyla taqqıldadır, kinayəli",
+  "az": "Plastik. Şəhərdən qaçdım, gəlib burda da özüm düzəltdim.",
+  "en": "Plastic. I ran from the city, and here I am making it myself.",
+  "tr": "Plastik. Şehirden kaçtım, burada da kendim yaptım."
+ },
+ {
+  "id": "take_neuralchip_1",
+  "no": "070",
+  "on": "take.NeuralChip",
+  "once": true,
+  "first": false,
+  "rude": true,
+  "pair": "take_neuralchip_2",
+  "sec": 3.3,
+  "mood": "Sərt variant, sevinci daşır",
+  "az": "Buna bax, blət. Dırnağım boyda çip məndən ağıllı çıxacaq.",
+  "en": "A neural chip. It's smarter than me, damn it.",
+  "tr": "Nöral çip. Benden akıllı lan.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "take_neuralchip_2",
+  "no": "071",
+  "on": "take.NeuralChip",
+  "once": true,
+  "first": false,
+  "rude": false,
+  "pair": "take_neuralchip_1",
+  "sec": 3.3,
+  "mood": "Sakit variant, mehriban",
+  "az": "Balaca, mənim öyrənməyimə illər gedib. Sənə neçə saat verək?",
+  "en": "A neural chip. Tiny, and smarter than me.",
+  "tr": "Nöral çip. Küçücük ama benden akıllı.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "take_model_1",
+  "no": "072",
+  "on": "take.Model",
+  "once": true,
+  "first": false,
+  "rude": false,
+  "sec": 3.3,
+  "mood": "İlk nəticəni yoxlayır, çaşqın",
+  "az": "Mən o şəkildə budaq görürdüm. Model quşu da seçib.",
+  "en": "A trained model. I don't know, but it does.",
+  "tr": "Eğitilmiş model. Ben bilmiyorum, bu biliyor.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "take_seed_1",
+  "no": "073",
+  "on": "take.Seed",
+  "once": true,
+  "first": false,
+  "rude": false,
+  "sec": 3.3,
+  "mood": "Kapsulu qulağına yaxınlaşdırır",
+  "az": "Burdan bir meşə çıxacaq, hə? Yaxşı, sənə yer taparam.",
+  "en": "A forest capsule. There's a whole wood in here.",
+  "tr": "Orman kapsülü. İçinde koca bir orman var.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "again_take_1",
+  "no": "074",
+  "on": "again.take",
+  "once": false,
+  "first": true,
+  "rude": false,
+  "sec": 2.2,
+  "mood": "Yolüstü, fikir vermədən",
+  "az": "Bunu da at cibə. Qayıdıb axtarmayaq.",
+  "en": "You come too.",
+  "tr": "Bu da gelsin.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "again_take_2",
+  "no": "075",
+  "on": "again.take",
+  "once": false,
+  "first": true,
+  "rude": false,
+  "sec": 1.8,
+  "mood": "Əli güclə çatır, güc verir",
+  "az": "Gəl... hə, tutdum səni.",
+  "en": "Give me that.",
+  "tr": "Ver buraya.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "again_take_3",
+  "no": "076",
+  "on": "again.take",
+  "once": false,
+  "first": true,
+  "rude": false,
+  "sec": 3.7,
+  "mood": "Sonuncunu seçir, arxayın",
+  "az": "Bir dənə də götürüm. Nə vaxt bir dənə çatıb ki?",
+  "en": "One more. I'll need it.",
+  "tr": "Bir tane daha. Lazım olur.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "again_take_4",
+  "no": "077",
+  "on": "again.take",
+  "once": false,
+  "first": true,
+  "rude": true,
+  "sec": 3.0,
+  "mood": "Ardıcıl yığır, belini açır",
+  "az": "Əyil, qalx, əyil, qalx... Belimə sıçdım, blət.",
+  "en": "Bend, up, bend, up... My back, damn it.",
+  "tr": "Eğil, kalk, eğil, kalk... Belim lan.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "again_take_5",
+  "no": "078",
+  "on": "again.take",
+  "once": false,
+  "first": true,
+  "rude": false,
+  "sec": 2.6,
+  "mood": "Ətraf boşdur, özüylə zarafat",
+  "az": "Hamısını götürdüm. Etirazı olan?.. Çox sağ olun.",
+  "en": "All mine.",
+  "tr": "Hepsi benim.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "again_stone_1",
+  "no": "079",
+  "on": "again.Stone",
+  "once": false,
+  "first": true,
+  "rude": false,
+  "sec": 2.6,
+  "mood": "Daşı yerə oturdur, razı",
+  "az": "Bunun altı düzdü. Ocağın qırağında heç tərpənməz.",
+  "en": "A flat one, good stone. Just right for the hearth.",
+  "tr": "Bu yassı, iyi taş. Ocağın kenarına tam oturur.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "again_stone_2",
+  "no": "080",
+  "on": "again.Stone",
+  "once": false,
+  "first": true,
+  "rude": false,
+  "sec": 3.3,
+  "mood": "Əlləri tozludur, fikrə gedir",
+  "az": "Şəhərdə bir daş ayağıma dəysə söyürdüm. İndi bir-bir yığıram.",
+  "en": "Stones, more stones. It'd be hard without them, what would I build with?",
+  "tr": "Taş topluyorum, taş. Bu olmasa zor olurdu, neyden yapardım?",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "again_stone_3",
+  "no": "081",
+  "on": "again.Stone",
+  "once": false,
+  "first": true,
+  "rude": false,
+  "sec": 3.7,
+  "mood": "Daşın altı açılır, pıçıltı",
+  "az": "Ay balaca... Bağışla, qardaş. Damını götürdüm, sən burda qal.",
+  "en": "There's a bug under it... Sorry, brother, I took your house.",
+  "tr": "Altında böcek var... Affet kardeş, evini götürdüm.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "again_branch_1",
+  "no": "082",
+  "on": "again.Branch",
+  "once": false,
+  "first": true,
+  "rude": false,
+  "sec": 2.6,
+  "mood": "Budağı qatlayır, xırda narazılıq",
+  "az": "Yaşdı, əyilir. Ocağın yanında saxlayım, səhərə quruyar.",
+  "en": "This one's green, it bends. Fine, it'll dry by the fire.",
+  "tr": "Bu yaş, eğiliyor. Olsun, ateşin yanında kurur.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "again_branch_2",
+  "no": "083",
+  "on": "again.Branch",
+  "once": false,
+  "first": true,
+  "rude": false,
+  "sec": 3.3,
+  "mood": "Başını ağacdan yerə çevirir",
+  "az": "Orda birinə görə dırmaşırdım. Ayağımın altında beş dənə var.",
+  "en": "Why climb a tree when branches lie on the ground?",
+  "tr": "Yerde hazır dal varken ağaca niye tırmanayım?",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "again_branch_3",
+  "no": "084",
+  "on": "again.Branch",
+  "once": false,
+  "first": true,
+  "rude": false,
+  "sec": 3.3,
+  "mood": "Axşamüstü, yükü düzəldir",
+  "az": "Bir qucaq da aparım. Gecə bunun dalınca çıxan deyiləm.",
+  "en": "One more armful and I'm fine for the night.",
+  "tr": "Bir kucak daha toplayayım, gece için rahat ederim.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "again_fiber_1",
+  "no": "085",
+  "on": "again.Fiber",
+  "once": false,
+  "first": true,
+  "rude": false,
+  "sec": 4.1,
+  "mood": "Barmaqları kökə yaxın, ehtiyatla",
+  "az": "Dibindən tut... qırma... hə! Bir qarış da yerdə qalmadı.",
+  "en": "Hold it low, pull slowly... There, in one piece.",
+  "tr": "Kökünden tut, yavaş çek... Hah, bütün çıktı.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "again_fiber_2",
+  "no": "086",
+  "on": "again.Fiber",
+  "once": false,
+  "first": true,
+  "rude": true,
+  "sec": 3.3,
+  "mood": "Lif kəsir, qəfil əsəbi",
+  "az": "Ay sikim! O boyda baltadan qorundum, əlimi ot kəsdi.",
+  "en": "This grass cut my hand. That's no grass, it's a knife.",
+  "tr": "Elimi kesti bu ot. Ot değil, bıçak.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "again_fiber_3",
+  "no": "087",
+  "on": "again.Fiber",
+  "once": false,
+  "first": true,
+  "rude": false,
+  "sec": 2.6,
+  "mood": "Artıq lifi ayırır",
+  "az": "Bunlar ipə. Qalanı da kabelə sarıyaram. Atma.",
+  "en": "Plenty of fibre would be great. That's rope, and cable too.",
+  "tr": "Lif çok olsa süper olur. İp de çıkar, kablo da.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "again_leaf_1",
+  "no": "088",
+  "on": "again.Leaf",
+  "once": false,
+  "first": true,
+  "rude": false,
+  "sec": 3.0,
+  "mood": "Özünə kənardan baxır, gülür",
+  "az": "Anam desəydi həyətdə yarpaq yığ, min bəhanə tapardım.",
+  "en": "Look at me, picking leaves. Mum would laugh.",
+  "tr": "Yaprak toplayan adama bak. Annem görse güler.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "again_leaf_2",
+  "no": "089",
+  "on": "again.Leaf",
+  "once": false,
+  "first": true,
+  "rude": false,
+  "sec": 3.3,
+  "mood": "Yaş yarpağı geri qoyur",
+  "az": "Bunu döşəsəm, səhərə qədər kürəyim yaş qalar. Qurusu hanı?",
+  "en": "Pick the dry ones, you can't sleep on wet leaves.",
+  "tr": "Kuru olanları seç, yaş yaprakta yatılmaz.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "again_clay_1",
+  "no": "090",
+  "on": "again.Clay",
+  "once": false,
+  "first": true,
+  "rude": false,
+  "sec": 3.3,
+  "mood": "Palçıq sıçrayır, xatirə",
+  "az": "Bu gün üstümü belə görsə, anam qapıdan içəri buraxmaz.",
+  "en": "As a kid I got smacked for playing in mud. Now it's my job.",
+  "tr": "Çocukken çamura girince dayak yerdim. Şimdi işim bu.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "again_clay_2",
+  "no": "091",
+  "on": "again.Clay",
+  "once": false,
+  "first": true,
+  "rude": false,
+  "sec": 3.3,
+  "mood": "Gili barmaqları arasında yoxlayır",
+  "az": "Hə, bu yaxşı tutulur. O birisi kimi ovulub tökülmür.",
+  "en": "Good clay, nice and fat. This won't crack.",
+  "tr": "İyi kil bu, yağlı. Çatlamaz.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "again_berry_1",
+  "no": "092",
+  "on": "again.Berry",
+  "once": false,
+  "first": true,
+  "rude": false,
+  "sec": 4.1,
+  "mood": "İki ovuc arasında bölür",
+  "az": "Biri çantaya, biri mənə... Dayan, bunu bayaq da mən yedim.",
+  "en": "One for the bag, one for me. Fair's fair.",
+  "tr": "Biri çantaya, biri ağzıma. Adil bölüşüm.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "again_berry_2",
+  "no": "093",
+  "on": "again.Berry",
+  "once": false,
+  "first": true,
+  "rude": true,
+  "sec": 2.6,
+  "mood": "Üzü büzülür, sözü ağzında qalır",
+  "az": "Ala, bu nə turşdu, blət! Çənəm tutuldu.",
+  "en": "Ugh, a sour one! My whole face folded, damn it.",
+  "tr": "Of, bu ekşi! Yüzüm buruştu lan.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "again_wood_1",
+  "no": "094",
+  "on": "again.wood",
+  "once": false,
+  "first": true,
+  "rude": false,
+  "sec": 3.3,
+  "mood": "Yükü artırır, tərəddüdlü",
+  "az": "Bir odun da... Gecə düşəndə deyəcəm kaş götürəydim.",
+  "en": "Take one more log. Winter is long, and nights are longer.",
+  "tr": "Bir odun daha al, kış uzun, gece ondan da uzun.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "again_wood_2",
+  "no": "095",
+  "on": "again.wood",
+  "once": false,
+  "first": true,
+  "rude": false,
+  "sec": 2.6,
+  "mood": "Kötükləri bir-birinə vurur",
+  "az": "Səsi eşitdin? Qupquru. Bunu birinci ataram oda.",
+  "en": "Dry wood, I can hear it. It'll burn well.",
+  "tr": "Kuru odun, sesinden belli. İyi yanacak.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "again_wood_3",
+  "no": "096",
+  "on": "again.wood",
+  "once": false,
+  "first": true,
+  "rude": false,
+  "sec": 2.6,
+  "mood": "Yükü çiyninə çəkir",
+  "az": "Uf, belim... Hər gedib-gəlməyim bir taxtadı.",
+  "en": "My back's killing me, but the house won't build itself.",
+  "tr": "Belim kopuyor ama ev kendi kendine yapılmıyor.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "again_wood_4",
+  "no": "097",
+  "on": "again.wood",
+  "once": false,
+  "first": true,
+  "rude": false,
+  "sec": 3.0,
+  "mood": "Kəsilmiş ağaca baxır, sevinir",
+  "az": "Ala, bir ağacdan evin bir üzünü çıxartdım e!",
+  "en": "Look at that, one tree gave me a whole side of the house!",
+  "tr": "Vay, tek ağaçtan evin bir cephesini çıkardım!"
+ },
+ {
+  "id": "again_ore_1",
+  "no": "098",
+  "on": "again.ore",
+  "once": false,
+  "first": true,
+  "rude": true,
+  "sec": 2.2,
+  "mood": "Külüng ilişib, dişinin arasından",
+  "az": "Çatla da, ay zəhrimar... çatla!",
+  "en": "Crack, will you!",
+  "tr": "Çatlasana!",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "again_ore_2",
+  "no": "099",
+  "on": "again.ore",
+  "once": false,
+  "first": true,
+  "rude": false,
+  "sec": 2.6,
+  "mood": "Filiz boşalır, son dartı",
+  "az": "Bu tərəfdən də bir... Hə! Qopdu.",
+  "en": "A bit more... There it goes.",
+  "tr": "Biraz daha... Hah, koptu.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "again_ore_3",
+  "no": "100",
+  "on": "again.ore",
+  "once": false,
+  "first": true,
+  "rude": false,
+  "sec": 2.6,
+  "mood": "Başını yana çəkir",
+  "az": "Ay gözüm! Qığılcım lap kirpiyimin dibindən keçdi.",
+  "en": "My eye! That spark went right past my lashes.",
+  "tr": "Ah gözüm! Kıvılcım kirpiğimin dibinden geçti."
+ },
+ {
+  "id": "chop_1",
+  "no": "101",
+  "on": "chop",
+  "once": false,
+  "first": true,
+  "rude": false,
+  "sec": 3.0,
+  "mood": "İki balta zərbəsinin arasında",
+  "az": "Hə!.. Bir də... Birini də vur, qurtardı!",
+  "en": "Hah! ...Again! ...Hah! Nearly there, nearly!",
+  "tr": "Hah! ...Bir daha! ...Hah! Az kaldı, az kaldı!",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "chop_2",
+  "no": "102",
+  "on": "chop",
+  "once": false,
+  "first": true,
+  "rude": false,
+  "sec": 2.6,
+  "mood": "Ağac qalındır, rəqabət hissi",
+  "az": "İkimizdən birimiz yorulacaq. Mən deyəsən yorulmuşam artıq.",
+  "en": "This tree is more stubborn than me. Let's see who tires first.",
+  "tr": "Bu ağaç benden inatçı. Bakalım önce kim yorulacak.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "chop_3",
+  "no": "103",
+  "on": "chop",
+  "once": false,
+  "first": true,
+  "rude": false,
+  "sec": 3.7,
+  "mood": "Kəsikdən yayınır, özünə acıqlanır",
+  "az": "Ora vur da, ay Əli. Ağacın hər tərəfini niyə soyursan?",
+  "en": "Hit the notch, the notch. Not all round it.",
+  "tr": "Çentiğe vur, çentiğe. Sağı solu dövme.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "chop_4",
+  "no": "104",
+  "on": "chop",
+  "once": false,
+  "first": true,
+  "rude": true,
+  "sec": 3.7,
+  "mood": "Qolu yorulub, ağır nəfəs",
+  "az": "Sikim bu baltanı... Bir mişar səsinə belə darıxaram heç?",
+  "en": "My arms are coming off, damn it... A chainsaw would be great.",
+  "tr": "Kollarım kopuyor lan... Elektrikli testere olsa süper olurdu.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "chop_5",
+  "no": "105",
+  "on": "chop",
+  "once": false,
+  "first": true,
+  "rude": false,
+  "sec": 3.0,
+  "mood": "Meşə sakitdir, səmimi",
+  "az": "Səndən balacası yox idi yaxınlıqda. Bağışla... Üşüyürəm.",
+  "en": "Sorry, tree, nothing against you. I'm just cold.",
+  "tr": "Affet ağaç, seninle derdim yok. Üşüyorum, hepsi bu.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "first_notch_1",
+  "no": "106",
+  "on": "first.notch",
+  "once": true,
+  "first": true,
+  "rude": false,
+  "sec": 2.6,
+  "mood": "Kərtik açılır, dərhal göstəriş",
+  "az": "Bax, iz düşdü. Bir də düz ora.",
+  "en": "Good, a notch. Keep hitting the same spot.",
+  "tr": "Hah, çentik açıldı. Hep oraya vur, aynı yere.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "first_fell_1",
+  "no": "107",
+  "on": "first.fell",
+  "once": true,
+  "first": true,
+  "rude": true,
+  "pair": "first_fell_2",
+  "sec": 3.0,
+  "mood": "İlk ağac yerə dəyib, sərt sevinc",
+  "az": "Yıxdım, blət! Ə, bu boyda ağacı mən yıxdım!",
+  "en": "I did it! I felled a bloody tree!",
+  "tr": "Devirdim! Ağacı devirdim lan!",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "first_fell_2",
+  "no": "108",
+  "on": "first.fell",
+  "once": true,
+  "first": true,
+  "rude": false,
+  "pair": "first_fell_1",
+  "sec": 3.0,
+  "mood": "İlk ağac yerə dəyib, sakit variant",
+  "az": "Yıxdım! ...İndi bunları bir-bir evə daşı görüm.",
+  "en": "I did it! I felled a tree! Now gather the wood.",
+  "tr": "Devirdim! Ağacı devirdim! Şimdi odunu topla.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "fell_1",
+  "no": "109",
+  "on": "fell",
+  "once": false,
+  "first": false,
+  "rude": false,
+  "sec": 2.2,
+  "mood": "Təhlükə keçib, işgüzar",
+  "az": "Bu da getdi. O biri hansıdır?",
+  "en": "Down! Next one.",
+  "tr": "Gitti! Sıradaki.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "fell_2",
+  "no": "110",
+  "on": "fell",
+  "once": false,
+  "first": false,
+  "rude": false,
+  "sec": 1.5,
+  "mood": "Yer titrəyir, təəccüblə",
+  "az": "Dabanımın altından gəldi səsi.",
+  "en": "The ground shook. Beautiful.",
+  "tr": "Yer titredi. Güzel.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "fell_3",
+  "no": "111",
+  "on": "fell",
+  "once": false,
+  "first": false,
+  "rude": true,
+  "sec": 2.2,
+  "mood": "Təmiz kəsik, qısa qələbə",
+  "az": "Bax belə, blət! Bir tərəfə dəymədi.",
+  "en": "That's how it's done, damn it!",
+  "tr": "İşte böyle lan!",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "tree_falls_1",
+  "no": "112",
+  "on": "tree.falls",
+  "once": false,
+  "first": false,
+  "rude": false,
+  "sec": 0.7,
+  "mood": "Ağac əyilir, bərkdən xəbərdarlıq",
+  "az": "Düşür! Çəkil!",
+  "en": "It's going! It's going!",
+  "tr": "Düşüyor! Düşüyor!",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "tree_falls_2",
+  "no": "113",
+  "on": "tree.falls",
+  "once": false,
+  "first": false,
+  "rude": false,
+  "sec": 1.1,
+  "mood": "Təhlükəsiz məsafədən, uzadaraq",
+  "az": "Getdiii... Hə!",
+  "en": "Timbeeer!",
+  "tr": "Gittiii!",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "tree_falls_here_1",
+  "no": "114",
+  "on": "tree.falls.here",
+  "once": false,
+  "first": true,
+  "rude": false,
+  "sec": 1.1,
+  "mood": "Üstünə gəlir, bir nəfəsdə",
+  "az": "Üstümə gəlir! Yana!",
+  "en": "It's coming at me! Get aside!",
+  "tr": "Bana doğru geliyor! Yana kaç!",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "tree_falls_here_2",
+  "no": "115",
+  "on": "tree.falls.here",
+  "once": false,
+  "first": true,
+  "rude": true,
+  "sec": 1.1,
+  "mood": "Son anda görür, qışqırır",
+  "az": "Qaç, blət, qaç!",
+  "en": "No, no, no! Move, damn it!",
+  "tr": "Yok, yok, yok! Kaç lan!",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "hurt_cry_1",
+  "no": "116",
+  "on": "hurt.cry",
+  "once": false,
+  "first": true,
+  "rude": false,
+  "sec": 0.6,
+  "mood": "Qəfil toxunuş, iti",
+  "az": "Ay!",
+  "en": "Ow!",
+  "tr": "Ah!",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "hurt_cry_2",
+  "no": "117",
+  "on": "hurt.cry",
+  "once": false,
+  "first": true,
+  "rude": true,
+  "sec": 0.7,
+  "mood": "Qısa sancı, udulmuş söyüş",
+  "az": "Uf, sikim!",
+  "en": "Ow, fuck!",
+  "tr": "Of, sikeyim!",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "hurt_cry_3",
+  "no": "118",
+  "on": "hurt.cry",
+  "once": false,
+  "first": true,
+  "rude": false,
+  "sec": 0.6,
+  "mood": "Nəfəs kəsilir, səs çatlayır",
+  "az": "Aaah!",
+  "en": "Aaaah!",
+  "tr": "Aaaa!",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "hurt_cry_4",
+  "no": "119",
+  "on": "hurt.cry",
+  "once": false,
+  "first": true,
+  "rude": true,
+  "sec": 0.6,
+  "mood": "Təkrar zərbə, diş sıxılır",
+  "az": "Blət!",
+  "en": "Shit!",
+  "tr": "Siktir!",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "hurt_cry_5",
+  "no": "120",
+  "on": "hurt.cry",
+  "once": false,
+  "first": true,
+  "rude": false,
+  "sec": 0.7,
+  "mood": "Qorxu ağrını qabaqlayır",
+  "az": "Ay ana!",
+  "en": "Oh God!",
+  "tr": "Ah anam!",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "hurt_cry_6",
+  "no": "121",
+  "on": "hurt.cry",
+  "once": false,
+  "first": true,
+  "rude": false,
+  "sec": 0.7,
+  "mood": "Geri çəkilir, iki kəsik heca",
+  "az": "Yox! Yox!",
+  "en": "No, no!",
+  "tr": "Yok, yok!",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "hurt_light_1",
+  "no": "122",
+  "on": "hurt.light",
+  "once": false,
+  "first": true,
+  "rude": false,
+  "sec": 3.0,
+  "mood": "Qoluna baxır, gileylə",
+  "az": "Bu gün nə tərpənirsə, gəlib mənim qoluma dəyir!",
+  "en": "Ow, my arm! I swear it's not my day, everything hits me.",
+  "tr": "Ah, kolum! Vallahi bugün benim günüm değil, her şey bana çarpıyor.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "hurt_light_2",
+  "no": "123",
+  "on": "hurt.light",
+  "once": false,
+  "first": true,
+  "rude": true,
+  "sec": 3.0,
+  "mood": "Dərisini yoxlayır, rahatlayır",
+  "az": "Sikim... Cızıb keçib. Burda qolumu kim sarıyacaqdı?",
+  "en": "Ow, fuck! Missed the bone at least, who'd patch me up out here?",
+  "tr": "Of, sikeyim! İyi ki kemiğe gelmedi, yoksa burada beni kim sarardı?",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "hurt_light_3",
+  "no": "124",
+  "on": "hurt.light",
+  "once": false,
+  "first": true,
+  "rude": false,
+  "sec": 3.3,
+  "mood": "Yanğı hissi, sürətlə",
+  "az": "Ay, ay, ay! Yandırdı... Dayan görüm, qan gəlir?",
+  "en": "Ow, ow, ow! It burns... Wait, no blood, so I'll live.",
+  "tr": "Ay, ay, ay! Yandı resmen... Dur, kan yok, demek ki yaşıyorum.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "hurt_light_4",
+  "no": "125",
+  "on": "hurt.light",
+  "once": false,
+  "first": true,
+  "rude": true,
+  "sec": 3.0,
+  "mood": "Yoluna davam edir, özünə hirslə",
+  "az": "Ağrıyır da, blət. Burda həkimi hardan tapacaqsan, Əli?",
+  "en": "That hurts, damn it! Careful, Ali, there's no doctor here.",
+  "tr": "Acıyor lan! Biraz dikkatli ol Ali, burada doktor yok.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "hurt_light_5",
+  "no": "126",
+  "on": "hurt.light",
+  "once": false,
+  "first": true,
+  "rude": false,
+  "sec": 3.0,
+  "mood": "Barmağını tərpədir, sınaqla",
+  "az": "Bir bük görüm... aç. Hə, işləyir hələ.",
+  "en": "Oh God, my finger! Does it move? It moves. Fine, back to work.",
+  "tr": "Ah Allah'ım, parmağım! Oynuyor mu? Oynuyor. Tamam, işine devam et.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "hurt_light_6",
+  "no": "127",
+  "on": "hurt.light",
+  "once": false,
+  "first": true,
+  "rude": false,
+  "sec": 2.6,
+  "mood": "Ayağı ilişir, narazı",
+  "az": "Gözüm yuxarıda, ayağım harda gəldi. Əla gedirik.",
+  "en": "Oof! My eyes don't see and my feet don't know the ground today!",
+  "tr": "Of! Bugün ne gözüm görüyor ne ayağım yeri tanıyor!",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "hurt_light_7",
+  "no": "128",
+  "on": "hurt.light",
+  "once": false,
+  "first": true,
+  "rude": true,
+  "sec": 1.9,
+  "mood": "Eyni yer ikinci dəfə dəyir",
+  "az": "Ay zəhrimar, təzəcə ağrısı kəsmişdi!",
+  "en": "Easy, damn you! I'm alive too, I feel it too!",
+  "tr": "Yavaş be zıkkım! Ben de canlıyım, benim de canım yanıyor!",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "hurt_light_8",
+  "no": "129",
+  "on": "hurt.light",
+  "once": false,
+  "first": true,
+  "rude": false,
+  "sec": 2.6,
+  "mood": "Dizini tutur, acı gülüş",
+  "az": "Bu dizim sağlam qalmışdı. Bunu da düzəltdim.",
+  "en": "Ah, my knee! I had one good knee left, and now that's gone.",
+  "tr": "Ah, dizim! Bir sağlam dizim kalmıştı, sonunda onu da ezdim.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "hurt_light_9",
+  "no": "130",
+  "on": "hurt.light",
+  "once": false,
+  "first": true,
+  "rude": false,
+  "sec": 2.6,
+  "mood": "Gözləri sulanır, gizlədir",
+  "az": "Ağlamıram e... Gözümə toz doldu, vəssalam.",
+  "en": "Oh mum... No, I'm not crying, it's dust. It'll pass, it'll pass.",
+  "tr": "Ah anam... Yok, ağlamıyorum, gözüme toz kaçtı. Geçecek, geçecek.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "hurt_light_10",
+  "no": "131",
+  "on": "hurt.light",
+  "once": false,
+  "first": true,
+  "rude": true,
+  "sec": 3.3,
+  "mood": "Göyərmiş yerə toxunur",
+  "az": "Sikim belə işi, göyərməyə bir qarış ağ yer qalmayıb.",
+  "en": "Fuck this! A new bruise every day, I'm running out of places.",
+  "tr": "Sikeyim böyle işi! Her gün bir yerim morarıyor, yer kalmadı artık.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "hurt_hard_1",
+  "no": "132",
+  "on": "hurt.hard",
+  "once": false,
+  "first": true,
+  "rude": false,
+  "sec": 3.0,
+  "mood": "Ağır zərbə, gözünü qolundan çəkmir",
+  "az": "Aaah! Qolum!.. Burdadı... Hə. Bir dayan, Əli.",
+  "en": "Aaah! My arm!.. Still there... Okay. Wait a second, Ali.",
+  "tr": "Aaah! Kolum!.. Burada... Tamam. Bir dur, Ali."
+ },
+ {
+  "id": "hurt_hard_2",
+  "no": "133",
+  "on": "hurt.hard",
+  "once": false,
+  "first": true,
+  "rude": false,
+  "sec": 2.6,
+  "mood": "Yerə çökür, qeyri-iradi",
+  "az": "Ana!.. Yox, burda olmaz. Dur, Əli, dur!",
+  "en": "Aaaah! God, I'm dying! No, I'm not, not here, get up, Ali!",
+  "tr": "Aaaa! Ah anam, ölüyorum! Yok, ölmüyorum, burada ölünmez, kalk Ali!",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "hurt_hard_3",
+  "no": "134",
+  "on": "hurt.hard",
+  "once": false,
+  "first": true,
+  "rude": true,
+  "sec": 3.3,
+  "mood": "Qan effekti görünür, səsi titrəyir",
+  "az": "Blət, bu qədər qan hardan gəlir?.. Əlim də əsir.",
+  "en": "Shit, shit, shit! I'm bleeding! Press on it, press hard, don't let go!",
+  "tr": "Siktir, siktir, siktir! Kan geliyor! Elini yaraya bas, sıkı bas, bırakma!",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "hurt_hard_4",
+  "no": "135",
+  "on": "hurt.hard",
+  "once": false,
+  "first": true,
+  "rude": false,
+  "sec": 2.9,
+  "mood": "Ayağına yük salır, boğuq",
+  "az": "Ayağım... Asta... Hə, üstündə dura bilirəm.",
+  "en": "Aaaah, my leg! I thought it broke... No, I'm standing. Barely, but standing.",
+  "tr": "Aaaa, ayağım! Vallahi kırıldı sandım... Yok, duruyorum. Zorla ama duruyorum.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "hurt_hard_5",
+  "no": "136",
+  "on": "hurt.hard",
+  "once": false,
+  "first": true,
+  "rude": false,
+  "sec": 2.6,
+  "mood": "Böyrü ağrıyır, iki nəfəs arasında",
+  "az": "Qabırğam... Nəfəsim... Hə, gəldi. Gəldi.",
+  "en": "Oh God, my ribs! I can't breathe! Slowly... slowly... there, I've got it.",
+  "tr": "Ah Allah'ım, kaburgam! Nefes alamıyorum! Yavaş... yavaş... hah, geldi nefes.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "hurt_hard_6",
+  "no": "137",
+  "on": "hurt.hard",
+  "once": false,
+  "first": true,
+  "rude": true,
+  "sec": 3.0,
+  "mood": "Baş dönür, səs uzaqlaşır",
+  "az": "Dayan... Ağaclar fırlanır, blət. Gözlə bir az.",
+  "en": "My head... It's all spinning, damn it. Sit a minute, sit, or you'll drop.",
+  "tr": "Başım... Her şey dönüyor lan. Otur bir dakika, otur, yoksa düşeceksin.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "hurt_hard_7",
+  "no": "138",
+  "on": "hurt.hard",
+  "once": false,
+  "first": true,
+  "rude": false,
+  "sec": 2.6,
+  "mood": "Hələ təhlükədədir, kəskin",
+  "az": "Birini də yesəm, burda qalacam. Çıx aradan!",
+  "en": "Aaaah! This is no joke, Ali! One more like that and they'll bury you here!",
+  "tr": "Aaaa! Bu şaka değil Ali! Bir daha böyle yersen seni buraya gömecekler!",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "hurt_hard_8",
+  "no": "139",
+  "on": "hurt.hard",
+  "once": false,
+  "first": true,
+  "rude": true,
+  "sec": 4.1,
+  "mood": "Təhlükədən uzaqda, dişlərini sıxır",
+  "az": "Sikim... Mən belə ağrı görməmişəm. Bir az keç də...",
+  "en": "Fuck! Never felt pain like this in my life! Grit your teeth, it'll pass!",
+  "tr": "Sikeyim! Ömrümde böyle acı görmedim! Dişini sık, erkek ol, geçecek!",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "hurt_hard_9",
+  "no": "140",
+  "on": "hurt.hard",
+  "once": false,
+  "first": true,
+  "rude": false,
+  "sec": 3.7,
+  "mood": "Dostları hələ itkindir, qorxu",
+  "az": "Nigar bilmir hardayam... Rauf da bilmir. İndi olmaz, Əli!",
+  "en": "God, hold me up! I haven't found Nigar, I haven't found Rauf, not now!",
+  "tr": "Allah'ım, tut beni! Daha Nigar'ı bulmadım, Rauf'u bulmadım, şimdi olmaz!",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "hurt_hard_10",
+  "no": "141",
+  "on": "hurt.hard",
+  "once": false,
+  "first": true,
+  "rude": false,
+  "sec": 2.6,
+  "mood": "Görüş qaralır, yuxulu səslə mübarizə",
+  "az": "Əli... Ə, sənə deyirəm. Gözünü aç!",
+  "en": "Uuugh... It went black for a second. Stay awake, Ali! Stay awake, eat something!",
+  "tr": "Uuuf... Gözüm karardı. Uyuma Ali, duyuyor musun? Uyuma, bir şey ye!",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "hurt_fall_1",
+  "no": "142",
+  "on": "hurt.fall",
+  "once": false,
+  "first": true,
+  "rude": true,
+  "sec": 3.0,
+  "mood": "Hündürlükdən düşür, söyüş ağrıdan sonra",
+  "az": "Uf, belim! Gicdıllaqsan, Əli? Ora boyda yerdən tullanarlar?",
+  "en": "Oh, my back... Ali, are you a moron? Who jumps from up there?",
+  "tr": "Of, belim... Ali, sen gerizekâlı mısın? O kadar yüksekten kim atlar?",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "hurt_fall_2",
+  "no": "143",
+  "on": "hurt.fall",
+  "once": false,
+  "first": true,
+  "rude": false,
+  "sec": 3.3,
+  "mood": "Dizləri üstə enir, acı zarafat",
+  "az": "Ay dizim... Pilləkəni kim üçün düzəldirlər, ay quş?",
+  "en": "Ah, my knees! You're not a bird, boy, no wings, build some stairs!",
+  "tr": "Ah dizim, dizim! Kuş değilsin oğlum, kanadın yok, merdiven yap!",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "hurt_fall_3",
+  "no": "144",
+  "on": "hurt.fall",
+  "once": false,
+  "first": true,
+  "rude": false,
+  "sec": 2.6,
+  "mood": "Aşağı baxır, pərt",
+  "az": "Bir boylanaydın da qabaqca... Ayağım getdi.",
+  "en": "Where are you jumping, boy? Too hard to look down first? Oh, my foot...",
+  "tr": "Nereye atlıyorsun oğlum? Aşağı bakmak zor muydu? Of, ayağım...",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "hurt_fall_4",
+  "no": "145",
+  "on": "hurt.fall",
+  "once": false,
+  "first": true,
+  "rude": false,
+  "sec": 3.0,
+  "mood": "Qalxır, bir-bir yoxlayır",
+  "az": "Əl yerində, ayaq yerində. Bel də özünü bildirdi.",
+  "en": "Oh... Hands work, legs work, back hurts. Counts as fine, get up.",
+  "tr": "Of... El çalışıyor, ayak çalışıyor, bel ağrıyor. Sağlam sayılır, kalk.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "hurt_fall_5",
+  "no": "146",
+  "on": "hurt.fall",
+  "once": false,
+  "first": true,
+  "rude": true,
+  "sec": 2.2,
+  "mood": "Təhlükəsiz yerə çıxıb, qəzaya işarə",
+  "az": "Blət, paraşütlə yerə bundan yumşaq dəymişdim!",
+  "en": "Damn, even the parachute was softer! Next time walk round.",
+  "tr": "Lan, paraşütle bile bu kadar sert düşmemiştim! Bir dahakine dolan gel.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "hurt_tree_1",
+  "no": "147",
+  "on": "hurt.tree",
+  "once": false,
+  "first": true,
+  "rude": false,
+  "sec": 2.2,
+  "mood": "Gövdə toxunur, şok",
+  "az": "Ağac!.. Özüm kəsdim, özüm altında qaldım!",
+  "en": "The tree!.. I cut it myself, and I end up under it!",
+  "tr": "Ağaç!.. Kendim kestim, kendim altında kaldım!"
+ },
+ {
+  "id": "hurt_tree_2",
+  "no": "148",
+  "on": "hurt.tree",
+  "once": false,
+  "first": true,
+  "rude": true,
+  "sec": 2.2,
+  "mood": "Yan tərəfə çıxmağa çalışır",
+  "az": "Yana, ay kütbeyin! Qabağına niyə qaçırsan?",
+  "en": "Ah, my back! You step aside when it falls, thick head, not in front!",
+  "tr": "Ah belim! Ağaç düşerken kenara çekilinir kalın kafa, önünde durulmaz!",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "hurt_tree_3",
+  "no": "149",
+  "on": "hurt.tree",
+  "once": false,
+  "first": true,
+  "rude": false,
+  "sec": 3.0,
+  "mood": "Təhlükə keçib, yarıgülüş",
+  "az": "Yaxşı, meşə. Birini də sən vurdun. Olduq heç-heçə.",
+  "en": "Aah... The forest got even. Fine, fair enough, but don't do it again!",
+  "tr": "Aaa... Orman intikamını aldı. Tamam, haklısın ama bir daha yapma!",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "hurt_boar_1",
+  "no": "150",
+  "on": "hurt.boar",
+  "once": false,
+  "first": true,
+  "rude": true,
+  "sec": 3.0,
+  "mood": "Qaban toxunur, ağzından qaçır",
+  "az": "Ay qarnım! Donuz oğlu donuz, yanından keçirdim də!",
+  "en": "Ah, my gut! You son of a pig! What did I do, I was passing by!",
+  "tr": "Ah karnım! Domuz oğlu domuz! Ben sana ne yaptım, yoldan geçiyordum!",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "hurt_boar_2",
+  "no": "151",
+  "on": "hurt.boar",
+  "once": false,
+  "first": true,
+  "rude": true,
+  "sec": 1.9,
+  "mood": "Yenidən hücuma hazırlaşır, sürətlə",
+  "az": "Tankdı bu, blət! Ağacın dalına!",
+  "en": "It's a bloody tank! Don't stand there, sideways, behind a tree!",
+  "tr": "Tank bu lan! Önünde durma, yana kaç, ağacın arkasına geç!",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "hurt_boar_3",
+  "no": "152",
+  "on": "hurt.boar",
+  "once": false,
+  "first": true,
+  "rude": false,
+  "sec": 1.5,
+  "mood": "Baldırını çəkir, ağrılı",
+  "az": "Ayağımı deşdi, ə!.. Yanır!",
+  "en": "It tore my leg open!.. It burns!",
+  "tr": "Bacağımı deşti!.. Yanıyor!"
+ },
+ {
+  "id": "hurt_boar_4",
+  "no": "153",
+  "on": "hurt.boar",
+  "once": false,
+  "first": true,
+  "rude": false,
+  "sec": 1.9,
+  "mood": "Yolunu kəsir, təngnəfəs",
+  "az": "Qabağından çəkil! Dayanan deyil bu!",
+  "en": "Ah, my leg! Get out of its way, Ali, this one won't stop, aside, aside!",
+  "tr": "Ah baldırım! Yolundan çekil Ali, bu duracak hayvan değil, yana, yana!",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "hurt_deer_1",
+  "no": "154",
+  "on": "hurt.deer",
+  "once": false,
+  "first": true,
+  "rude": false,
+  "sec": 3.0,
+  "mood": "Buynuz dəyir, heyrət",
+  "az": "Ay böyrüm! Maral da adamı bu günə qoyar?",
+  "en": "My side! A deer can do this to a man?",
+  "tr": "Ah böğrüm! Geyik de adamı bu hale sokar mı?"
+ },
+ {
+  "id": "hurt_deer_2",
+  "no": "155",
+  "on": "hurt.deer",
+  "once": false,
+  "first": true,
+  "rude": false,
+  "sec": 3.0,
+  "mood": "Geri çəkilib, qorxusunu örtür",
+  "az": "Nağılda səni başqa cür danışırdılar, ay sağ ol!",
+  "en": "Oof! In the fairy tales they were nice! Get aside, aside!",
+  "tr": "Of! Çocukken masallarda bunlar sevimliydi! Yana kaç, yana!",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "hurt_deer_3",
+  "no": "156",
+  "on": "hurt.deer",
+  "once": false,
+  "first": true,
+  "rude": false,
+  "sec": 1.5,
+  "mood": "Əllərini qaldırır, tələsik",
+  "az": "Getdim, getdim! Sənindi bura!",
+  "en": "All right, I get it, it's your place! I'm going, I'm going, stop!",
+  "tr": "Tamam, anladım, orası senin yerin! Gittim, gittim, vurma!",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "hurt_wolf_1",
+  "no": "157",
+  "on": "hurt.wolf",
+  "once": false,
+  "first": true,
+  "rude": true,
+  "sec": 2.2,
+  "mood": "Dişləmə anı, qışqırıq",
+  "az": "Burax! Ayağımı burax, it oğlu it!",
+  "en": "Let go! Let go of my leg, you mutt! I'm not your dinner!",
+  "tr": "Bırak! Bırak ayağımı it oğlu it! Ben senin akşam yemeğin değilim!",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "hurt_wolf_2",
+  "no": "158",
+  "on": "hurt.wolf",
+  "once": false,
+  "first": true,
+  "rude": true,
+  "sec": 2.2,
+  "mood": "Fənəri axtarır, vahiməli",
+  "az": "Dişlədi, sikim! Fənər... Hanı fənər?!",
+  "en": "It bit me, fuck, it bit me! Light the lantern, they fear the light!",
+  "tr": "Isırdı, sikeyim, ısırdı! Feneri yak, ışığa kaç, ışıktan korkarlar!",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "hurt_wolf_3",
+  "no": "159",
+  "on": "hurt.wolf",
+  "once": false,
+  "first": true,
+  "rude": false,
+  "sec": 2.2,
+  "mood": "İkinci canavar yaxınlaşır",
+  "az": "Arxanı ağaca ver! O biri dalımdadı!",
+  "en": "Aaaah, my arm! Back to a tree, Ali, don't let them round you!",
+  "tr": "Aaaa, kolum! Sırtını ağaca ver Ali, etrafını sarmasınlar!",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "hurt_goat_1",
+  "no": "160",
+  "on": "hurt.goat",
+  "once": false,
+  "first": true,
+  "rude": false,
+  "sec": 3.3,
+  "mood": "Keçi vurub, pərt gülür",
+  "az": "Keçi məni vurdu... Rauf bunu bilməsin, Allah xatirinə.",
+  "en": "Ow! A goat hit me! Never tell Rauf, he'd laugh for life.",
+  "tr": "Ah! Keçi vurdu bana! Bunu Rauf'a anlatma, ömür boyu güler.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "hurt_goat_2",
+  "no": "161",
+  "on": "hurt.goat",
+  "once": false,
+  "first": true,
+  "rude": true,
+  "sec": 2.6,
+  "mood": "Qayada ayağını saxlayır",
+  "az": "Ay keçi oğlu keçi, dağda yer qurtardı?!",
+  "en": "Oof! You stupid goat! A whole mountain, and you need my spot?",
+  "tr": "Of! Keçi oğlu keçi! Koca dağ, yer mi yetmiyor sana?",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "hurt_raw_1",
+  "no": "162",
+  "on": "hurt.raw",
+  "once": false,
+  "first": true,
+  "rude": true,
+  "sec": 2.6,
+  "mood": "Çiy ət, ürəyi bulanır",
+  "az": "Öy... Gicdıllaq, beş dəqiqə gözləyə bilmədin?!",
+  "en": "Ugh... You ate it raw, moron! A fire takes five minutes!",
+  "tr": "Öğk... Çiğ yedin gerizekâlı! Ateş yakmak beş dakikalık iş!",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "hurt_raw_2",
+  "no": "163",
+  "on": "hurt.raw",
+  "once": false,
+  "first": true,
+  "rude": false,
+  "sec": 3.7,
+  "mood": "Qarnını tutur, peşman",
+  "az": "Bir də çiy ət yesəm... Tonqal ordaydı e, orda!",
+  "en": "My gut's in knots... No more raw meat. First the fire, then food.",
+  "tr": "Karnım burkuluyor... Bir daha çiğ et yok. Önce ateş, sonra yemek.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "low_health_1",
+  "no": "164",
+  "on": "low.health",
+  "once": false,
+  "first": true,
+  "rude": false,
+  "sec": 2.6,
+  "mood": "Can aşağıdır, danışmağa gücü az",
+  "az": "Yaxşı deyiləm... Bir dəqiqə burda qalım.",
+  "en": "I'm bad, really bad... Sit down, breathe, eat something. No rush.",
+  "tr": "Kötüyüm, vallahi kötüyüm... Otur, soluklan, bir şey ye. Acele etme.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "low_health_2",
+  "no": "165",
+  "on": "low.health",
+  "once": false,
+  "first": true,
+  "rude": false,
+  "sec": 2.2,
+  "mood": "Təhlükə davam edir, nəfəsli",
+  "az": "Bir zərbəlik canım qalıb. Qaç, Əli!",
+  "en": "One more hit and I'm dead. Get out, Ali, don't be a hero.",
+  "tr": "Bir daha vurursa öldüm. Kaç buradan Ali, kahraman olma şimdi.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "low_health_3",
+  "no": "166",
+  "on": "low.health",
+  "once": false,
+  "first": true,
+  "rude": false,
+  "sec": 3.0,
+  "mood": "Əllərinə baxır, titrəyir",
+  "az": "Bu əllə baltanı tuta bilmirəm... Ocaq hardadı?",
+  "en": "I can't hold the axe with this hand... Where's the fire?",
+  "tr": "Bu elle baltayı tutamıyorum... Ocak nerede?"
+ },
+ {
+  "id": "low_health_4",
+  "no": "167",
+  "on": "low.health",
+  "once": false,
+  "first": true,
+  "rude": false,
+  "sec": 2.2,
+  "mood": "Ürək səsi artır, pıçıltı",
+  "az": "Ürəyimi eşidirəm... Öz səsimi eşitmirəm.",
+  "en": "My heart's in my ears... Calm. Calm. Hide somewhere and heal.",
+  "tr": "Kalbim kulağımda atıyor... Sakin. Sakin. Bir yere saklan, iyileş.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "die_1",
+  "no": "168",
+  "on": "die",
+  "once": false,
+  "first": true,
+  "rude": false,
+  "sec": 2.2,
+  "mood": "Görüntü qaralır, gücü tükənir",
+  "az": "Yox... Evə gedəcəkdim axı...",
+  "en": "No... not like this... I still have to get home...",
+  "tr": "Yok... böyle değil... Ben daha eve dönecektim...",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "die_2",
+  "no": "169",
+  "on": "die",
+  "once": false,
+  "first": true,
+  "rude": false,
+  "sec": 2.6,
+  "mood": "Dostlara hələ çatmayıb, son nəfəs",
+  "az": "Nigar... Rauf... Mən çatmadım...",
+  "en": "Nigar... Rauf... I'm sorry, I couldn't come...",
+  "tr": "Nigar... Rauf... affedin, gelemedim...",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "die_3",
+  "no": "170",
+  "on": "die",
+  "once": false,
+  "first": true,
+  "rude": true,
+  "sec": 2.6,
+  "mood": "Məqsədə yaxın yıxılır, sönən səs",
+  "az": "Sikim... Bir addım... qalmışdı...",
+  "en": "Oh... fuck... this... I was so close...",
+  "tr": "Sikeyim... böyle... işi... Az kalmıştı...",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "low_food_1",
+  "no": "171",
+  "on": "low.food",
+  "once": false,
+  "first": true,
+  "rude": false,
+  "sec": 3.3,
+  "mood": "Mədəsi quruldayır, ətrafa baxır",
+  "az": "Səsə bax... Qurd eşitsə, elə bilər rəqibi gəlib.",
+  "en": "My belly growls so loud a wolf would run. Find food, Ali.",
+  "tr": "Karnım öyle gurulduyor ki kurt duysa korkar. Yemek bul Ali.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "low_food_2",
+  "no": "172",
+  "on": "low.food",
+  "once": false,
+  "first": true,
+  "rude": true,
+  "sec": 3.3,
+  "mood": "Acdır, xəyala dalır",
+  "az": "Bir boşqab plov olaydı, blət... Qazmağını axıra saxlayardım.",
+  "en": "I'm hungry, damn it. A plate of plov, with the crust... Go hunt.",
+  "tr": "Açım lan. Şimdi bir tabak pilav olsaydı, dibi tutmuş... Git avlan.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "low_food_3",
+  "no": "173",
+  "on": "low.food",
+  "once": false,
+  "first": true,
+  "rude": false,
+  "sec": 3.0,
+  "mood": "Çantada yemək axtarır",
+  "az": "Giləmeyvə, balıq... Bir tikə nəsə qoymamışam özümə?",
+  "en": "Berries, rabbit, fish, I don't care, as long as it's food.",
+  "tr": "Böğürtlen olsun, tavşan olsun, balık olsun fark etmez, yeter ki yemek olsun.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "starve_1",
+  "no": "174",
+  "on": "starve",
+  "once": false,
+  "first": true,
+  "rude": false,
+  "sec": 2.6,
+  "mood": "Gücü tükənir, zarafat kəsilir",
+  "az": "Ayağım getmir. Əli, işi saxla. Yemək tap.",
+  "en": "I'm starving. No joke, my legs won't go. Eat whatever you find, quick.",
+  "tr": "Açlıktan ölüyorum. Şaka değil, ayağım gitmiyor. Ne bulursan ye, çabuk.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "starve_2",
+  "no": "175",
+  "on": "starve",
+  "once": false,
+  "first": true,
+  "rude": false,
+  "sec": 2.6,
+  "mood": "Görüş tutulur, sözlər aralıdır",
+  "az": "Axırıncı dəfə... dünən yemişdim? Kollar hanı?",
+  "en": "It's going dark... When did I last eat? Look for berries, Ali.",
+  "tr": "Gözüm kararıyor... En son ne zaman yedim? Böğürtlen ara Ali.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "cold_1",
+  "no": "176",
+  "on": "cold",
+  "once": false,
+  "first": true,
+  "rude": false,
+  "sec": 2.6,
+  "mood": "Soyuq külək dəyir, çiyinlərini yığır",
+  "az": "Tərim kürəyimdə buz oldu. Gərək ocağa qayıdam.",
+  "en": "I'm cold. Don't stand about in it, Ali, light a fire, sit by it.",
+  "tr": "Üşüyorum. Terleyip soğukta durma Ali, ateş yak, yanına otur.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "cold_2",
+  "no": "177",
+  "on": "cold",
+  "once": false,
+  "first": true,
+  "rude": true,
+  "sec": 3.0,
+  "mood": "Kürkü hələ hazırlamayıb, əsəbi",
+  "az": "Sikim bu soyuğu! Dəriləri niyə evdə qoydum axı?",
+  "en": "It's so fucking cold... Get hides, sew a coat, or you'll turn to ice.",
+  "tr": "Bu ne soğuk, sikeyim... Deri topla, kürk dik, yoksa burada buz olacaksın.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "cold_3",
+  "no": "178",
+  "on": "cold",
+  "once": false,
+  "first": true,
+  "rude": false,
+  "sec": 3.7,
+  "mood": "Dişləri bir-birinə dəyir",
+  "az": "Bir dam altına girim... Bir isti tikə yeyim...",
+  "en": "My teeth chatter. Fire, a roof, hot food. I need one of the three.",
+  "tr": "Dişim dişime vuruyor. Ateş, çatı, sıcak yemek. Üçünden biri lazım.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "freeze_1",
+  "no": "179",
+  "on": "freeze",
+  "once": false,
+  "first": true,
+  "rude": false,
+  "sec": 2.6,
+  "mood": "Balta titrəyir, təşviş",
+  "az": "Barmağımı hiss eləmirəm. Əlimdən düşəcək... Od!",
+  "en": "I c-can't feel my fingers! I can't hold the axe. Fire, quick, fire!",
+  "tr": "P-parmaklarımı hissetmiyorum! Balta elimden düşüyor. Ateş, çabuk, ateş!",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "freeze_2",
+  "no": "180",
+  "on": "freeze",
+  "once": false,
+  "first": true,
+  "rude": true,
+  "sec": 3.0,
+  "mood": "Qarda yol gedir, qırıq nəfəs",
+  "az": "D-donuram, blət. O işığa qədər... Haydı, Əli.",
+  "en": "I'm f-freezing, damn it! Don't sit, those who sit don't get up! Walk!",
+  "tr": "D-donuyorum lan! Oturma Ali, oturan kalkamaz! Yürü, ateş bul!",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "warm_1",
+  "no": "181",
+  "on": "warm",
+  "once": false,
+  "first": false,
+  "rude": false,
+  "sec": 2.6,
+  "mood": "İlk istilik, uzun nəfəs verir",
+  "az": "Ooo... Yaxın gəl, əllərim. İkiniz də.",
+  "en": "Ohhh... Fire. I love you.",
+  "tr": "Ohhh... Ateş. Canım benim.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "warm_2",
+  "no": "182",
+  "on": "warm",
+  "once": false,
+  "first": false,
+  "rude": false,
+  "sec": 2.6,
+  "mood": "Titrəmə keçib, səsi açılır",
+  "az": "Hə... İndi adam kimi fikirləşə bilərəm.",
+  "en": "Warm again. Now I can think.",
+  "tr": "Isındım. Şimdi düşünebilirim.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "wet_1",
+  "no": "183",
+  "on": "wet",
+  "once": false,
+  "first": false,
+  "rude": false,
+  "sec": 2.2,
+  "mood": "Leysan başlayıb, yorğun",
+  "az": "Boynumdan girdi, çəkməmdən çıxdı. Lap yaxşı.",
+  "en": "I'm soaked to the bone.",
+  "tr": "Baştan aşağı ıslağım.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "wet_2",
+  "no": "184",
+  "on": "wet",
+  "once": false,
+  "first": false,
+  "rude": true,
+  "sec": 2.6,
+  "mood": "Yaş addımlar, gülür",
+  "az": "Şap-şap... Corabım məndən qabaq gəlir, blət.",
+  "en": "Even my socks squelch, damn it.",
+  "tr": "Çorabım bile vıcık vıcık lan.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "swim_1",
+  "no": "185",
+  "on": "swim",
+  "once": false,
+  "first": false,
+  "rude": false,
+  "sec": 1.9,
+  "mood": "Suya ilk addım, nəfəsi çəkilir",
+  "az": "Uf! Buzdu bu, su deyil!",
+  "en": "Oof, it's like ice!",
+  "tr": "Of, buz gibi!",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "swim_2",
+  "no": "186",
+  "on": "swim",
+  "once": false,
+  "first": false,
+  "rude": false,
+  "sec": 2.6,
+  "mood": "Dərinliyə baxır, ehtiyatla",
+  "az": "Sahili gözdən itirmə. Bir də qayıtmaq var.",
+  "en": "Not too far, Ali. Watch the shore.",
+  "tr": "Uzağa gitme Ali. Kıyıyı gözle.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "swim_tired_1",
+  "no": "187",
+  "on": "swim.tired",
+  "once": false,
+  "first": false,
+  "rude": false,
+  "sec": 1.8,
+  "mood": "Suyun üstündə nəfəs alanda",
+  "az": "Sahil... Hanı?.. Əlim qalxmır!",
+  "en": "I can't... keep up... My arms are lead... Where's the shore, where?",
+  "tr": "Gücüm... yetmiyor... Kollarım kurşun gibi... Kıyı nerede, kıyı nerede?",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "swim_tired_2",
+  "no": "188",
+  "on": "swim.tired",
+  "once": false,
+  "first": false,
+  "rude": false,
+  "sec": 1.1,
+  "mood": "Dalğalar arasında, kəsik qışqırıq",
+  "az": "Əli!.. Ora! Sahil!",
+  "en": "I'm drowning! Don't thrash, Ali, on your back, to the shore!",
+  "tr": "Boğuluyorum! Çırpınma Ali, sırtüstü dön, kıyıya doğru, kıyıya!",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "swim_tired_3",
+  "no": "189",
+  "on": "swim.tired",
+  "once": false,
+  "first": false,
+  "rude": true,
+  "sec": 2.6,
+  "mood": "Başını sudan çıxarır, öskürür",
+  "az": "Öhö!.. Blət... Çatıram... az qalıb!",
+  "en": "Cough... swallowed water, damn it... A bit more... nearly there...",
+  "tr": "Öhö... su yuttum lan... Biraz daha... biraz daha, az kaldı...",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "swim_out_1",
+  "no": "190",
+  "on": "swim.out",
+  "once": false,
+  "first": false,
+  "rude": false,
+  "sec": 3.0,
+  "mood": "Quruya çıxıb, əlləri yerdə",
+  "az": "Torpaqdı... Ay Allah, daşı da öpərəm indi.",
+  "en": "Cough... Dry land. Oh, thank God.",
+  "tr": "Öhö... Kuru toprak. Şükür Allah'ım.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "swim_out_2",
+  "no": "191",
+  "on": "swim.out",
+  "once": false,
+  "first": false,
+  "rude": false,
+  "sec": 3.0,
+  "mood": "Nəfəsi düzəlir, acı yumor",
+  "az": "Bir də üzəcəm desəm, məni o sala bağlayın.",
+  "en": "If I ever say I want to swim again, tie me to that raft.",
+  "tr": "Bir daha yüzeceğim dersem beni o sala bağlayın."
+ },
+ {
+  "id": "smoke_1",
+  "no": "192",
+  "on": "smoke",
+  "once": false,
+  "first": false,
+  "rude": false,
+  "sec": 1.5,
+  "mood": "Tüstü gözünü tutur, dərhal",
+  "az": "Öhö! Qapı!.. Aç qapını!",
+  "en": "Cough! Smoke! Open the door!",
+  "tr": "Öhö! Duman! Kapıyı aç!",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "smoke_2",
+  "no": "193",
+  "on": "smoke",
+  "once": false,
+  "first": false,
+  "rude": true,
+  "sec": 3.0,
+  "mood": "Çölə çıxıb, özünə hirslə",
+  "az": "Öz evimdə özümü hisə verdim, blət! Öhö...",
+  "en": "A fire indoors, you idiot! Cough!",
+  "tr": "Evde ateş yakmış salak! Öhö!",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "dark_1",
+  "no": "194",
+  "on": "dark",
+  "once": false,
+  "first": false,
+  "rude": false,
+  "sec": 2.2,
+  "mood": "Gün işığı azalır, işini yığır",
+  "az": "Əlimdəki işi səhərə saxlayım. Fənəri çıxart.",
+  "en": "It's getting dark. Lantern, or a fire.",
+  "tr": "Hava kararıyor. Fener ya da ateş.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "dark_2",
+  "no": "195",
+  "on": "dark",
+  "once": false,
+  "first": false,
+  "rude": false,
+  "sec": 2.2,
+  "mood": "Uzaqdan ulartı, sakit",
+  "az": "O səs yaxınlaşır. Ocağı sönməyə qoyma.",
+  "en": "Don't stay in the dark, Ali. Wolves.",
+  "tr": "Işıksız kalma Ali. Kurt var.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "dark_mine_1",
+  "no": "196",
+  "on": "dark.mine",
+  "once": false,
+  "first": false,
+  "rude": false,
+  "sec": 2.2,
+  "mood": "Şaxtanın ilk döngəsi, alçaqdan",
+  "az": "Ayağımın altını görmürəm. Fənəri götürüb gəlim.",
+  "en": "I can't see a thing. I need a lantern.",
+  "tr": "Hiçbir şey görmüyorum. Fener lazım.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "dark_mine_2",
+  "no": "197",
+  "on": "dark.mine",
+  "once": false,
+  "first": false,
+  "rude": true,
+  "sec": 2.2,
+  "mood": "Fənər yenə yoxdur, özünə istehza",
+  "az": "Şaxtaya işıqsız hansı gicdıllaq girər?.. Mən.",
+  "en": "Only a moron comes without a light. Me.",
+  "tr": "Fenersiz giren gerizekâlıdır. Yani ben.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "wrong_1",
+  "no": "198",
+  "on": "wrong",
+  "once": false,
+  "first": true,
+  "rude": true,
+  "sec": 2.2,
+  "mood": "Eyni səhv, pərt gülüş",
+  "az": "Anam deyəndə inciyirdim. Kütbeyinəm ki, kütbeyinəm.",
+  "en": "I'm so thick! I swear, thick as a wall, mum was right.",
+  "tr": "Kalın kafalıyım ben ya! Vallahi kalın kafalıyım, annem haklıymış.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "wrong_2",
+  "no": "199",
+  "on": "wrong",
+  "once": false,
+  "first": true,
+  "rude": true,
+  "sec": 2.6,
+  "mood": "Təkdir, güzgü qarşısındaymış kimi",
+  "az": "Əli, sən gicdıllaqsan? ...Sual verdim sənə.",
+  "en": "Ali, are you a moron? No, answer me, are you a moron?",
+  "tr": "Ali, sen gerizekâlı mısın? Yok, cevap ver, gerizekâlı mısın?",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "wrong_3",
+  "no": "200",
+  "on": "wrong",
+  "once": false,
+  "first": true,
+  "rude": false,
+  "sec": 3.0,
+  "mood": "Təzəcə yenidən səhv edir",
+  "az": "Ay bala, bunu indicə elədin! Nə dəyişdi arada?",
+  "en": "No, boy, no! You did the very same thing five minutes ago!",
+  "tr": "Yok oğlum, yok! Beş dakika önce de aynı şeyi yaptın!",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "wrong_4",
+  "no": "201",
+  "on": "wrong",
+  "once": false,
+  "first": true,
+  "rude": false,
+  "sec": 3.0,
+  "mood": "Əlini geri çəkir, sakitləşir",
+  "az": "Bir dayan. Əlini saxla. Nə eləmək istəyirdin sən?",
+  "en": "Stop. Hands off. Think first, then do, not the other way round.",
+  "tr": "Dur. Elini çek. Önce düşün, sonra yap, tersi değil.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "wrong_5",
+  "no": "202",
+  "on": "wrong",
+  "once": false,
+  "first": true,
+  "rude": false,
+  "sec": 3.0,
+  "mood": "Tək oyunda, utanır",
+  "az": "Yaxşı ki, heç kim görmədi... Quşu saymıram.",
+  "en": "Lucky nobody saw. I'd have to change my name.",
+  "tr": "İyi ki kimse görmedi. Görselerdi adımı değiştirmem gerekirdi.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "wrong_6",
+  "no": "203",
+  "on": "wrong",
+  "once": false,
+  "first": true,
+  "rude": true,
+  "sec": 2.6,
+  "mood": "Rauf yanında yoxdur, gülümsəyir",
+  "az": "Rauf bunu görsəydi, toyumda da danışardı, blət.",
+  "en": "Rauf would remind me of this for a year, damn it.",
+  "tr": "Rauf burada olsa bunu bana bir yıl hatırlatırdı lan.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "wrong_7",
+  "no": "204",
+  "on": "wrong",
+  "once": false,
+  "first": true,
+  "rude": false,
+  "sec": 3.3,
+  "mood": "Növbəti cəhd, qəzəbini udur",
+  "az": "Ay sənin ağlına... Hə, təzədən. Bu dəfə yavaş.",
+  "en": "Oh, you genius... Right, again. Slowly, step by step.",
+  "tr": "Senin aklına ben... Tamam, baştan. Yavaş yavaş, adım adım.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "wrong_8",
+  "no": "205",
+  "on": "wrong",
+  "once": false,
+  "first": true,
+  "rude": false,
+  "sec": 3.0,
+  "mood": "Asta mızıldanır, özüylə mübahisə",
+  "az": "Eləmə dedim. Eşitdin də... Bəs niyə elədin?",
+  "en": "Ten times I told myself not to! But who's listening?",
+  "tr": "Kendime on kere dedim, böyle yapma! Kime diyorsun ki?",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "wrong_9",
+  "no": "206",
+  "on": "wrong",
+  "once": false,
+  "first": true,
+  "rude": true,
+  "sec": 2.6,
+  "mood": "Ardıcıl uğursuzluq, partlayır",
+  "az": "Sikim belə ustanı! Uşağa versəydim, çoxdan düzəltmişdi!",
+  "en": "Fuck this craftsman! Even a child knows it doesn't go like that!",
+  "tr": "Sikeyim böyle ustayı! Çocuk bile bilir bunun böyle olmadığını!",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "wrong_10",
+  "no": "207",
+  "on": "wrong",
+  "once": false,
+  "first": true,
+  "rude": false,
+  "sec": 2.2,
+  "mood": "Uğursuzluqdan sonra təskinlik",
+  "az": "Alınmadı. Nə olsun? Bir də yoxlayaq.",
+  "en": "Didn't work. So what, the world still stands. Try again.",
+  "tr": "Olmadı. Olmadı işte, dünya yıkılmadı. Bir daha dene.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "wrong_11",
+  "no": "208",
+  "on": "wrong",
+  "once": false,
+  "first": true,
+  "rude": false,
+  "sec": 3.7,
+  "mood": "Əllərinə baxıb gülür",
+  "az": "Baş ayrı iş görür, əl ayrı. Bir razılığa gəlin də.",
+  "en": "The hand says one thing, the head another. Make peace, Ali.",
+  "tr": "El bir şey diyor, kafa başka bir şey. İkisini barıştır Ali.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "wrong_12",
+  "no": "209",
+  "on": "wrong",
+  "once": false,
+  "first": true,
+  "rude": false,
+  "sec": 3.7,
+  "mood": "Tək adada, saxta təntənə",
+  "az": "Adanın ən ağıllı adamını görürsüz. Seçim də çox idi guya.",
+  "en": "Genius! Look at the genius! Smartest man on the island, and it's this!",
+  "tr": "Dahi! Şu dahiye bak! Adanın en akıllı adamı, o da bu!",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "wrong_tool_1",
+  "no": "210",
+  "on": "wrong.tool",
+  "once": false,
+  "first": true,
+  "rude": false,
+  "sec": 3.3,
+  "mood": "Daşa balta və ya ağaca külüng dəyir",
+  "az": "Külüng daşa, balta ağaca. Ay Əli, özün düzəltmisən bunları!",
+  "en": "No, no, boy! Pickaxe for rock, axe for trees! How many times?",
+  "tr": "Yok oğlum! Kazma taşa, balta ağaca! Kaç kere söyleyeyim sana?",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "wrong_tool_2",
+  "no": "211",
+  "on": "wrong.tool",
+  "once": false,
+  "first": true,
+  "rude": true,
+  "sec": 1.9,
+  "mood": "Alət səhvi təkrarlanır, hirslə",
+  "az": "Gicdıllaq, ağzını korlayacaqsan! Dəyiş əlindəkini!",
+  "en": "Ali, are you a moron? You'll ruin the tool, take the other one!",
+  "tr": "Ali, sen gerizekâlı mısın? Aleti bozacaksın, öbürünü al!",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "wrong_tool_3",
+  "no": "212",
+  "on": "wrong.tool",
+  "once": false,
+  "first": true,
+  "rude": false,
+  "sec": 3.3,
+  "mood": "Hədəf dəyişməyib, hövsələsiz",
+  "az": "Səhərə kimi vur, xeyri yoxdu. O biri aləti götür.",
+  "en": "You can hit it with this till morning. Change the tool.",
+  "tr": "Bununla sabaha kadar vursan bir şey çıkmaz. Aleti değiştir.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "wrong_tool_4",
+  "no": "213",
+  "on": "wrong.tool",
+  "once": false,
+  "first": true,
+  "rude": false,
+  "sec": 3.0,
+  "mood": "Uyğun alət çantadadır, istehza",
+  "az": "Qaşıqla quyu qazıram e... O birini çıxart.",
+  "en": "Look at him, digging a well with a spoon. What's the other tool for?",
+  "tr": "Kaşıkla kuyu kazan adama bak. Öbür alet ne işe yarıyor, ha?",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "wrong_fist_1",
+  "no": "214",
+  "on": "wrong.fist",
+  "once": false,
+  "first": true,
+  "rude": false,
+  "sec": 2.2,
+  "mood": "Yumruq gövdəyə dəyir, diksinir",
+  "az": "Ay barmağım! Baltanı niyə düzəltdim, Əli?",
+  "en": "Ow! With your fist? Get the axe!",
+  "tr": "Of! Elle ağaç kesilir mi? Baltayı al!",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "wrong_fist_2",
+  "no": "215",
+  "on": "wrong.fist",
+  "once": false,
+  "first": true,
+  "rude": false,
+  "sec": 2.6,
+  "mood": "İkinci yumruq, nəfəsinin altında",
+  "az": "Bu ağacın sənə nə sözü var, dalaşırsan?",
+  "en": "What did this tree say to you, that you want to fight it?",
+  "tr": "Bu ağaç sana ne dedi de kavga ediyorsun?"
+ },
+ {
+  "id": "miss_1",
+  "no": "216",
+  "on": "miss",
+  "once": false,
+  "first": true,
+  "rude": false,
+  "sec": 3.0,
+  "mood": "Hədəf məsafədən kənardadır",
+  "az": "Bir addım yaxın get. Havanı iki yerə böldün.",
+  "en": "You're beating the air, Ali. Get closer.",
+  "tr": "Havayı dövüyorsun Ali. Yaklaş.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "miss_2",
+  "no": "217",
+  "on": "miss",
+  "once": false,
+  "first": true,
+  "rude": true,
+  "sec": 1.9,
+  "mood": "Nişan yan keçir, qəfil",
+  "az": "Kor olmusan, blət? Düz qabağındadı!",
+  "en": "Are you blind, damn it?",
+  "tr": "Kör müsün lan?",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "missing_1",
+  "no": "218",
+  "on": "missing",
+  "once": false,
+  "first": true,
+  "rude": false,
+  "sec": 3.3,
+  "mood": "Son material çatmır, sayır",
+  "az": "Bir... iki... Ay Allah, birini əskik saymışam.",
+  "en": "One... two... Oh God, I counted one short.",
+  "tr": "Bir... iki... Hay Allah, birini eksik saymışım."
+ },
+ {
+  "id": "missing_2",
+  "no": "219",
+  "on": "missing",
+  "once": false,
+  "first": true,
+  "rude": false,
+  "sec": 3.0,
+  "mood": "Resept açıqdır, aram",
+  "az": "Siyahıda boş yer qalıb. Əvvəl onu tapım, qayıdım.",
+  "en": "No, boy, too little. See what's missing, gather it, then come back.",
+  "tr": "Yok oğlum, bu az. Bak ne eksik, git onu topla, sonra gel.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "missing_3",
+  "no": "220",
+  "on": "missing",
+  "once": false,
+  "first": true,
+  "rude": true,
+  "sec": 1.9,
+  "mood": "Heç bir material yoxdur, kinayə",
+  "az": "Nədən düzəldim bunu, blət? Ümidlə?",
+  "en": "Make it out of thin air, damn it? Hope is not a material.",
+  "tr": "Havadan mı yapacaksın lan? Malzeme yok, bir avuç umutla iş yürümez.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "missing_4",
+  "no": "221",
+  "on": "missing",
+  "once": false,
+  "first": true,
+  "rude": false,
+  "sec": 2.6,
+  "mood": "Bir neçə hissə çatmır, yorğun",
+  "az": "Yarısını bura daşımışam. Yarısı da yadımdan çıxıb.",
+  "en": "Half of it's here. Half a craftsman, half a job. Go and gather.",
+  "tr": "Yarısı var, yarısı yok. Yarım ustanın yarım işi. Git topla.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "full_1",
+  "no": "222",
+  "on": "full",
+  "once": false,
+  "first": true,
+  "rude": false,
+  "sec": 2.6,
+  "mood": "İlk dəfə yer qalmır",
+  "az": "Bu çantanın ağzı örtülmür artıq. Sandıq qurum.",
+  "en": "The pack is full. I need a chest.",
+  "tr": "Çanta dolu. Sandık lazım.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "full_2",
+  "no": "223",
+  "on": "full",
+  "once": false,
+  "first": true,
+  "rude": true,
+  "sec": 2.6,
+  "mood": "Çantaya yerləşmir, əsəbi",
+  "az": "Hara soxum, blət? Cibimə də daş qoymuşam!",
+  "en": "Where are you shoving it, damn it? It's full!",
+  "tr": "Nereye sokuyorsun lan? Yer yok!",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "full_3",
+  "no": "224",
+  "on": "full",
+  "once": false,
+  "first": true,
+  "rude": false,
+  "sec": 2.6,
+  "mood": "İki əşyanı müqayisə edir",
+  "az": "Birini qoy yerə. İkisini də apara bilməyəcəksən.",
+  "en": "Take one, drop one.",
+  "tr": "Birini al, birini at.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "heavy_1",
+  "no": "225",
+  "on": "heavy",
+  "once": false,
+  "first": true,
+  "rude": false,
+  "sec": 3.3,
+  "mood": "Çəki həddini keçir, belini tutur",
+  "az": "Uf, belim... Ən ağır nədi burda? Onu boşalt.",
+  "en": "Oh, my back. Drop something.",
+  "tr": "Of, belim gitti. Bir şey at.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "heavy_2",
+  "no": "226",
+  "on": "heavy",
+  "once": false,
+  "first": true,
+  "rude": true,
+  "sec": 1.9,
+  "mood": "Ağır yüklə yeriyir, gileylə",
+  "az": "Eşşəyə yükləsəydim, üzümə tüpürərdi, blət.",
+  "en": "Not even a donkey carries this, damn it.",
+  "tr": "Eşek bile bu kadar taşımaz lan.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "cannot_build_1",
+  "no": "227",
+  "on": "cannot.build",
+  "once": false,
+  "first": true,
+  "rude": false,
+  "sec": 2.2,
+  "mood": "Tikili dayanmır, ətrafı ölçür",
+  "az": "Burda oturmur. Bir az sağa çəkim.",
+  "en": "It won't stand here. Try another spot.",
+  "tr": "Burada durmuyor. Başka yer bul.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "cannot_build_2",
+  "no": "228",
+  "on": "cannot.build",
+  "once": false,
+  "first": true,
+  "rude": false,
+  "sec": 2.6,
+  "mood": "Yamacda bünövrəyə baxır",
+  "az": "O başı havada qalıb. Əvvəl yeri düzəlt.",
+  "en": "The ground's crooked, can't you see?",
+  "tr": "Yer yamuk, görmüyor musun?",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "cannot_build_3",
+  "no": "229",
+  "on": "cannot.build",
+  "once": false,
+  "first": true,
+  "rude": true,
+  "sec": 1.9,
+  "mood": "Yenə həmin mövqeyə qoyur",
+  "az": "Olmur da, blət! Yerini dəyiş!",
+  "en": "It won't fit, damn it, it won't!",
+  "tr": "Olmuyor işte lan, olmuyor!",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "too_far_1",
+  "no": "230",
+  "on": "too.far",
+  "once": false,
+  "first": false,
+  "rude": false,
+  "sec": 1.9,
+  "mood": "Əli çatmır, qısa",
+  "az": "Burdan çatmır. Bir az yaxın.",
+  "en": "Too far. Come closer.",
+  "tr": "Uzak. Yaklaş.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "too_far_2",
+  "no": "231",
+  "on": "too.far",
+  "once": false,
+  "first": false,
+  "rude": false,
+  "sec": 2.6,
+  "mood": "Obyekt uzaqdadır, gülür",
+  "az": "Qolun neçə metrdi, ay Əli? Get yanına.",
+  "en": "It won't reach, Ali.",
+  "tr": "Oraya yetişmez Ali.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "no_port_1",
+  "no": "232",
+  "on": "no.port",
+  "once": false,
+  "first": false,
+  "rude": false,
+  "sec": 2.6,
+  "mood": "Konveyer yuvası boş deyil",
+  "az": "Hara taxım bunu? Girişdə artıq lent var.",
+  "en": "No free port. Where do I plug this?",
+  "tr": "Boş giriş yok. Bunu nereye takayım?",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "no_port_2",
+  "no": "233",
+  "on": "no.port",
+  "once": false,
+  "first": false,
+  "rude": false,
+  "sec": 2.6,
+  "mood": "Bütün çıxışlar doludur",
+  "az": "Ya birini ayır, ya da bölücü qoy.",
+  "en": "All taken. Free one.",
+  "tr": "Hepsi dolu. Birini boşalt.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "overload_1",
+  "no": "234",
+  "on": "overload",
+  "once": false,
+  "first": true,
+  "rude": false,
+  "sec": 2.6,
+  "mood": "Yük həddi aşılır, diaqnoz",
+  "az": "Hamısını birdən qoşdum. Bir generator da lazımdı.",
+  "en": "It's out... Too much load. Add a generator.",
+  "tr": "Söndü... Çok yükledin. Jeneratör ekle.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "overload_2",
+  "no": "235",
+  "on": "overload",
+  "once": false,
+  "first": true,
+  "rude": true,
+  "sec": 2.2,
+  "mood": "İşıq sönür, qorxusu qəzəbə çevrilir",
+  "az": "Blət!.. Bir dənə də işıq qalmadı?",
+  "en": "Shit! Everything's out!",
+  "tr": "Siktir! Hepsi söndü!",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "overload_3",
+  "no": "236",
+  "on": "overload",
+  "once": false,
+  "first": true,
+  "rude": false,
+  "sec": 2.6,
+  "mood": "Eyni yüklənmə təkrarlanır",
+  "az": "Mühəndisə bax e. Bir generatorla şəhər saxlayır.",
+  "en": "Some engineer! Ten machines, one generator!",
+  "tr": "Mühendise bak! On makine, bir jeneratör!",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "no_fuel_1",
+  "no": "237",
+  "on": "no.fuel",
+  "once": false,
+  "first": true,
+  "rude": false,
+  "sec": 3.3,
+  "mood": "Yanacaq göstəricisi boşdur",
+  "az": "Səni nə qədər söydüm... Çənini özüm boş qoymuşam.",
+  "en": "It's out. You forgot the fuel, well done.",
+  "tr": "Söndü. Yakıt atmamışsın, aferin.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "no_fuel_2",
+  "no": "238",
+  "on": "no.fuel",
+  "once": false,
+  "first": true,
+  "rude": true,
+  "sec": 2.2,
+  "mood": "Odunla işləyən qurğu sönür",
+  "az": "Odun at, ay kütbeyin. Nəylə yansın?",
+  "en": "Put some wood in, thick head.",
+  "tr": "Odun atsana kalın kafa.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "eat_full_1",
+  "no": "239",
+  "on": "eat.full",
+  "once": false,
+  "first": false,
+  "rude": false,
+  "sec": 2.2,
+  "mood": "Toxdur, payı bükür",
+  "az": "Bunu axşama saxla. Sonra peşman olarsan.",
+  "en": "I'm full. Keep it for later.",
+  "tr": "Tokum. Sakla, sonra lazım olur.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "eat_full_2",
+  "no": "240",
+  "on": "eat.full",
+  "once": false,
+  "first": false,
+  "rude": false,
+  "sec": 2.2,
+  "mood": "Yenə yeməyə çalışır, nəfəsi dolu",
+  "az": "Ay Əli, bəsdi. Düymən indi atılacaq.",
+  "en": "You'll burst, Ali.",
+  "tr": "Patlayacaksın Ali.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "eat_none_1",
+  "no": "241",
+  "on": "eat.none",
+  "once": false,
+  "first": false,
+  "rude": false,
+  "sec": 2.2,
+  "mood": "Boş ərzaq gözü, məyus",
+  "az": "Bir tikə də saxlamamışam? Heç nə?",
+  "en": "Nothing to eat.",
+  "tr": "Yiyecek hiçbir şey yok.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "eat_none_2",
+  "no": "242",
+  "on": "eat.none",
+  "once": false,
+  "first": false,
+  "rude": false,
+  "sec": 2.6,
+  "mood": "Boş çantaya ikinci baxış",
+  "az": "Baxmaqla dolmayacaq. Get o kollara baş çək.",
+  "en": "Empty... Go hunt, pick berries.",
+  "tr": "Boş... Git avlan, böğürtlen topla.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "bed_day_1",
+  "no": "243",
+  "on": "bed.day",
+  "once": false,
+  "first": false,
+  "rude": false,
+  "sec": 2.6,
+  "mood": "Gün işığı yatağa düşür",
+  "az": "Gün düz gözümə vurur. İndi nə yatmaq?",
+  "en": "The sun's up, where are you going, lazy?",
+  "tr": "Güneş tepede, nereye yatıyorsun tembel?",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "bed_day_2",
+  "no": "244",
+  "on": "bed.day",
+  "once": false,
+  "first": false,
+  "rude": false,
+  "sec": 3.3,
+  "mood": "İkinci cəhd, özünü yola verir",
+  "az": "Bu gecə bir az tez yatarsan. Dur, iş qalıb.",
+  "en": "Sleep at night. Work.",
+  "tr": "Gece yatarsın. Çalış.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "boat_shallow_1",
+  "no": "245",
+  "on": "boat.shallow",
+  "once": false,
+  "first": false,
+  "rude": false,
+  "sec": 1.5,
+  "mood": "Qayıq daşa dəyir, təcili",
+  "az": "Dibi sürtür! Geri ver!",
+  "en": "It's scraping! Back up!",
+  "tr": "Dibe değiyor! Geri ver!",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "boat_shallow_2",
+  "no": "246",
+  "on": "boat.shallow",
+  "once": false,
+  "first": false,
+  "rude": false,
+  "sec": 2.6,
+  "mood": "Dayazlığı görür, sakit",
+  "az": "Daşlar lap üzdədi. O tünd suyla gedim.",
+  "en": "Too shallow. Keep to the deep.",
+  "tr": "Sığ burası. Derinden git.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "truck_steep_1",
+  "no": "247",
+  "on": "truck.steep",
+  "once": false,
+  "first": false,
+  "rude": false,
+  "sec": 1.9,
+  "mood": "Maşın dırmaşmır, qazı azaldır",
+  "az": "Bu dikliyi çıxmır. Sağdan dolanacam.",
+  "en": "It won't climb. Too steep. Go round.",
+  "tr": "Çıkmıyor. Dik. Dolan git.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "truck_steep_2",
+  "no": "248",
+  "on": "truck.steep",
+  "once": false,
+  "first": false,
+  "rude": true,
+  "sec": 2.2,
+  "mood": "Təkər boş fırlanır, güc verir",
+  "az": "Haydı, ay zəhrimar! Bir qarış da!",
+  "en": "Come on, you piece of junk!",
+  "tr": "Hadi be zıkkım!",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "see_deer_1",
+  "no": "249",
+  "on": "see.deer",
+  "once": true,
+  "first": false,
+  "rude": false,
+  "sec": 2.2,
+  "mood": "Maralı görür, pıçıltı",
+  "az": "Şşş... Maral. Qulağı mən tərəfdədi.",
+  "en": "Shh... A deer. Easy.",
+  "tr": "Şşş... Geyik. Yavaş.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "see_rabbit_1",
+  "no": "250",
+  "on": "see.rabbit",
+  "once": true,
+  "first": false,
+  "rude": false,
+  "sec": 2.2,
+  "mood": "Dovşana baxır, ac gülüş",
+  "az": "Şam yeməyim də oturub şam eləyir.",
+  "en": "A rabbit. My dinner is grazing.",
+  "tr": "Tavşan. Akşam yemeğim otluyor.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "see_goat_1",
+  "no": "251",
+  "on": "see.goat",
+  "once": true,
+  "first": false,
+  "rude": false,
+  "sec": 3.7,
+  "mood": "Keçini izləyir, heyrətlə",
+  "az": "Ayağının altında bir ovuc daş var... Necə durursan orda?",
+  "en": "A goat. How does it stand on that rock?",
+  "tr": "Keçi. O kayada nasıl duruyor?",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "hunt_start_1",
+  "no": "252",
+  "on": "hunt.start",
+  "once": false,
+  "first": true,
+  "rude": false,
+  "sec": 3.0,
+  "mood": "Ov məsafəsinə girir, dodaqaltı",
+  "az": "Hə, balam... Bir az da bu yana.",
+  "en": "Shh... I'm going to stick this in him. Come on, baby...",
+  "tr": "Şşş... Şimdi bunu ona geçireceğim. Gel yavrum...",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "hunt_start_2",
+  "no": "253",
+  "on": "hunt.start",
+  "once": false,
+  "first": true,
+  "rude": false,
+  "sec": 1.5,
+  "mood": "Heyvan başını qaldırır",
+  "az": "Don, Əli... Tərpənmə.",
+  "en": "Don't move... don't move...",
+  "tr": "Kıpırdama... kıpırdama...",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "hunt_start_3",
+  "no": "254",
+  "on": "hunt.start",
+  "once": false,
+  "first": true,
+  "rude": false,
+  "sec": 2.6,
+  "mood": "Ayağının altında çöp var",
+  "az": "Budağa basma... Bircə o budağa basma.",
+  "en": "Mind the twigs, Ali. Mind the twigs.",
+  "tr": "Dala basma Ali. Dala basma.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "hunt_start_4",
+  "no": "255",
+  "on": "hunt.start",
+  "once": false,
+  "first": true,
+  "rude": true,
+  "sec": 2.6,
+  "mood": "Ov yaxındır, nəfəsini saxlayır",
+  "az": "Bu axşam ət yeyəcəm, blət... Sakit.",
+  "en": "I'm eating meat today, damn it.",
+  "tr": "Bugün et yiyeceğim lan.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "hunt_hit_1",
+  "no": "256",
+  "on": "hunt.hit",
+  "once": false,
+  "first": true,
+  "rude": false,
+  "sec": 1.1,
+  "mood": "Zərbə dəyir, təəccüb",
+  "az": "Dəydi! Gördüm, dəydi!",
+  "en": "Got him!",
+  "tr": "Vurdum!",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "hunt_hit_2",
+  "no": "257",
+  "on": "hunt.hit",
+  "once": false,
+  "first": true,
+  "rude": false,
+  "sec": 1.9,
+  "mood": "Sərrast zərbə, alçaqdan",
+  "az": "Hə! Bu dəfə tutdum səni!",
+  "en": "Take that!",
+  "tr": "Al sana!",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "hunt_hit_3",
+  "no": "258",
+  "on": "hunt.hit",
+  "once": false,
+  "first": true,
+  "rude": false,
+  "sec": 1.5,
+  "mood": "Heyvan qaçır, arxasınca",
+  "az": "Ə, hara?! Bir dayan!",
+  "en": "Where are you going? Come here!",
+  "tr": "Nereye kaçıyorsun? Gel buraya!",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "hunt_hit_4",
+  "no": "259",
+  "on": "hunt.hit",
+  "once": false,
+  "first": true,
+  "rude": false,
+  "sec": 1.9,
+  "mood": "İz görünür, diqqətlə",
+  "az": "Yaralıdı. Otun yatdığı yerlə gedib.",
+  "en": "It's wounded. After it!",
+  "tr": "Yaralı. Peşinden git!",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "hunt_kill_1",
+  "no": "260",
+  "on": "hunt.kill",
+  "once": false,
+  "first": true,
+  "rude": false,
+  "sec": 2.2,
+  "mood": "Ov götürülür, rahat nəfəs",
+  "az": "Hə... Bu axşam ac yatmıram.",
+  "en": "Got it. That's dinner.",
+  "tr": "Yakaladım. Akşam yemeği hazır.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "hunt_kill_2",
+  "no": "261",
+  "on": "hunt.kill",
+  "once": false,
+  "first": true,
+  "rude": false,
+  "sec": 2.2,
+  "mood": "Ovdan sonra, asta",
+  "az": "Bağışla. Səndən bir tikə də atmayacam.",
+  "en": "Sorry. I won't waste any of you.",
+  "tr": "Affet. Hiçbir şeyini atmayacağım.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "hunt_kill_3",
+  "no": "262",
+  "on": "hunt.kill",
+  "once": false,
+  "first": true,
+  "rude": true,
+  "sec": 2.6,
+  "mood": "Çətin ovdan sonra, sevinclə",
+  "az": "Bax, blət, buna görə çıxdım səhər tezdən!",
+  "en": "Now that's hunting, damn it!",
+  "tr": "İşte av bu lan!",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "miss_beast_1",
+  "no": "263",
+  "on": "miss.beast",
+  "once": false,
+  "first": true,
+  "rude": false,
+  "sec": 1.5,
+  "mood": "Heyvan gözdən itir",
+  "az": "Yox, yox... Getdi!",
+  "en": "No! It got away!",
+  "tr": "Yok! Kaçtı!",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "miss_beast_2",
+  "no": "264",
+  "on": "miss.beast",
+  "once": false,
+  "first": true,
+  "rude": true,
+  "sec": 3.7,
+  "mood": "Zərbə boşa çıxır, hirslə",
+  "az": "Sikim! O boyda yerdən vura bilmədin. Otur ac qal indi!",
+  "en": "You missed, fuck! Go hungry, then!",
+  "tr": "Boşa vurdun, sikeyim! Açlıktan geber şimdi!",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "miss_beast_3",
+  "no": "265",
+  "on": "miss.beast",
+  "once": false,
+  "first": true,
+  "rude": false,
+  "sec": 2.2,
+  "mood": "Budaq xırçıldayır, pıçıltıdan çıxır",
+  "az": "Basdın da, ay fil! Dedim axı!",
+  "en": "You stepped on a twig, you elephant!",
+  "tr": "Dala bastın, fil!",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "first_kill_1",
+  "no": "266",
+  "on": "first.kill",
+  "once": true,
+  "first": true,
+  "rude": false,
+  "sec": 2.6,
+  "mood": "İlk ov, sevinc birdən sönür",
+  "az": "Gəlib düz yanımda dayandı... Bağışla, qardaş.",
+  "en": "Sorry, brother. It was you or me.",
+  "tr": "Affet kardeş. Ya sen ya ben.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "roast_1",
+  "no": "267",
+  "on": "roast",
+  "once": false,
+  "first": false,
+  "rude": false,
+  "sec": 2.6,
+  "mood": "Ət ocaqdadır, acizliklə gülür",
+  "az": "İyi hazırdı, özü hələ yox. Döz, Əli.",
+  "en": "That smell... Not yet. Wait.",
+  "tr": "Kokuya bak... Daha erken. Sabret.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "roast_2",
+  "no": "268",
+  "on": "roast",
+  "once": false,
+  "first": false,
+  "rude": false,
+  "sec": 2.2,
+  "mood": "Kənarı qaralır, tələsir",
+  "az": "Çevir, çevir! Bir tərəfini kömür elədin!",
+  "en": "Don't burn it, Ali. Watch it.",
+  "tr": "Yakma Ali. Gözünü ayırma.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "roast_3",
+  "no": "269",
+  "on": "roast",
+  "once": false,
+  "first": false,
+  "rude": false,
+  "sec": 2.6,
+  "mood": "Duzu yoxdursa, mızıldanır",
+  "az": "Bir çimdik duza indi nə desən verərəm.",
+  "en": "If only I had some salt...",
+  "tr": "Biraz tuz olsaydı...",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "eat_1",
+  "no": "270",
+  "on": "eat",
+  "once": false,
+  "first": false,
+  "rude": false,
+  "sec": 2.2,
+  "mood": "İlk tikə, ağzı dolu",
+  "az": "Mmm... Can. Bir dəqiqə danışmayım.",
+  "en": "Mmm... Oh yes.",
+  "tr": "Mmm... Oh be.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "eat_2",
+  "no": "271",
+  "on": "eat",
+  "once": false,
+  "first": false,
+  "rude": false,
+  "sec": 3.3,
+  "mood": "Yemək xoşuna gəlir, üzrxahlıqla",
+  "az": "Anam da belə bişirmirdi... Ana, sən eşitmə bunu.",
+  "en": "Better than mum's. Sorry, mum.",
+  "tr": "Annem bile böyle yapmazdı. Affet anne.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "eat_3",
+  "no": "272",
+  "on": "eat",
+  "once": false,
+  "first": false,
+  "rude": true,
+  "sec": 2.6,
+  "mood": "Aclıq keçib, arxaya söykənir",
+  "az": "Oh, blət... Dünya təzədən rəngə gəldi.",
+  "en": "Oh damn, that's good.",
+  "tr": "Oh lan, ne iyi geldi.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "see_wolf_1",
+  "no": "273",
+  "on": "see.wolf",
+  "once": true,
+  "first": false,
+  "rude": true,
+  "pair": "see_wolf_2",
+  "sec": 2.2,
+  "mood": "İlk canavar, sərt variant",
+  "az": "Canavar... Blət. İşıq! Hanı işıq?",
+  "en": "A wolf... Shit. I need a light.",
+  "tr": "Kurt... Siktir. Işık lazım.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "see_wolf_2",
+  "no": "274",
+  "on": "see.wolf",
+  "once": true,
+  "first": false,
+  "rude": false,
+  "pair": "see_wolf_1",
+  "sec": 2.2,
+  "mood": "Sakit variant, səsini qaldırmadan",
+  "az": "Canavardı. Fənəri yandır, Əli. Gözünü çəkmə.",
+  "en": "A wolf... Easy. Light the lantern, keep your eyes on it.",
+  "tr": "Kurt... Sakin. Işığı yak, gözünü ayırma.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "wolf_near_1",
+  "no": "275",
+  "on": "wolf.near",
+  "once": false,
+  "first": true,
+  "rude": false,
+  "sec": 3.3,
+  "mood": "Sürü yaxınlaşır, sürətlə sayır",
+  "az": "Bir... iki... o da üç! Fənəri yandır!",
+  "en": "Wolves. One... two... three. The lantern! Light it!",
+  "tr": "Kurt. Bir... iki... üç. Fener! Feneri yak!",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "wolf_near_2",
+  "no": "276",
+  "on": "wolf.near",
+  "once": false,
+  "first": true,
+  "rude": false,
+  "sec": 2.6,
+  "mood": "Tonqala doğru çəkilir",
+  "az": "Ocağın qırağında qal. Bax, bu yana keçmirlər.",
+  "en": "Stay by the fire. They hate the light.",
+  "tr": "Ateşe yakın dur. Işığa girmezler.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "wolf_near_3",
+  "no": "277",
+  "on": "wolf.near",
+  "once": false,
+  "first": true,
+  "rude": true,
+  "sec": 3.0,
+  "mood": "İkinci cüt göz görünür",
+  "az": "Blət... O ikisi bayaq orda yox idi.",
+  "en": "Their eyes are shining, damn it...",
+  "tr": "Gözleri parlıyor lan...",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "see_boar_1",
+  "no": "278",
+  "on": "see.boar",
+  "once": true,
+  "first": false,
+  "rude": false,
+  "sec": 2.2,
+  "mood": "İlk qaban, addımını saxlayır",
+  "az": "Qabandı. Bir az aralıdan keçim mən.",
+  "en": "A boar. Not too close.",
+  "tr": "Yaban domuzu. Fazla yaklaşma.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "boar_warns_1",
+  "no": "279",
+  "on": "boar.warns",
+  "once": false,
+  "first": true,
+  "rude": false,
+  "sec": 2.2,
+  "mood": "Heyvan başını çevirir, nəfəsi alçalır",
+  "az": "Dayandı. Mənə baxır... Yavaş, geri.",
+  "en": "It stopped. It's looking at me. Back... slowly.",
+  "tr": "Durdu. Bana bakıyor. Yavaş geri... geri...",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "boar_warns_2",
+  "no": "280",
+  "on": "boar.warns",
+  "once": false,
+  "first": true,
+  "rude": false,
+  "sec": 2.6,
+  "mood": "Geri addımlayır, sakitləşdirməyə çalışır",
+  "az": "Yaxşı, yaxşı... Sən deyən olsun. Getdim.",
+  "en": "All right, all right, I'm going. Calm down.",
+  "tr": "Tamam, tamam, gittim. Sinirlenme.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "boar_charges_1",
+  "no": "281",
+  "on": "boar.charges",
+  "once": false,
+  "first": true,
+  "rude": false,
+  "sec": 1.1,
+  "mood": "Hücum başlanır, kəsik",
+  "az": "Gəlir! Yana, yana!",
+  "en": "It's coming! Sideways! Sideways!",
+  "tr": "Geliyor! Yana! Yana!",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "boar_charges_2",
+  "no": "282",
+  "on": "boar.charges",
+  "once": false,
+  "first": true,
+  "rude": true,
+  "sec": 1.1,
+  "mood": "Artıq çox yaxındır",
+  "az": "Qaç, blət! Qaç!",
+  "en": "Run, damn it, run!",
+  "tr": "Kaç lan, kaç!",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "make_rope_1",
+  "no": "283",
+  "on": "make.Rope",
+  "once": true,
+  "first": true,
+  "rude": false,
+  "sec": 4.1,
+  "mood": "Düyünü iki tərəfə dartır",
+  "az": "Dart görüm... Hə, saxladı. Bir əl də mənə boş qaldı.",
+  "en": "That's rope. Pull... It holds.",
+  "tr": "İp oldu. Çek... Sağlam.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "make_axe_1",
+  "no": "284",
+  "on": "make.Axe",
+  "once": true,
+  "first": true,
+  "rude": true,
+  "pair": "make_axe_2",
+  "sec": 3.0,
+  "mood": "İlk balta, uşaq kimi sevinir",
+  "az": "Ə, balta düzəltdim, blət! Özüm! Gəl görüm, ağac!",
+  "en": "An axe! With my own hands, damn it! Come here, tree!",
+  "tr": "Balta! Kendi ellerimle lan! Gel bakalım, ağaç!",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "make_axe_2",
+  "no": "285",
+  "on": "make.Axe",
+  "once": true,
+  "first": true,
+  "rude": false,
+  "pair": "make_axe_1",
+  "sec": 3.7,
+  "mood": "İlk balta, söyüşsüz",
+  "az": "Sapı əlimə necə oturdu... Hə, indi ağac kəsmək olar.",
+  "en": "An axe! I made it with my own hands! Now I can cut trees.",
+  "tr": "Balta! Kendi ellerimle yaptım! Artık ağaç kesebilirim.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "make_raft_1",
+  "no": "286",
+  "on": "make.Raft",
+  "once": true,
+  "first": false,
+  "rude": false,
+  "sec": 3.3,
+  "mood": "Sal suyun üstündə qalır, gülür",
+  "az": "Ayağımın altı hələ qurudu. Bundan sonra sənə gəmi deyəcəm.",
+  "en": "A raft. If it floats, it's a ship.",
+  "tr": "Sal. Batmazsa gemidir.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "make_rowboat_1",
+  "no": "287",
+  "on": "make.Rowboat",
+  "once": true,
+  "first": false,
+  "rude": false,
+  "sec": 2.2,
+  "mood": "Motor işə düşür, küləyə qışqırır",
+  "az": "Əllərimə xəbər verin, daha kürək çəkməyəcəklər!",
+  "en": "A motor boat! No more paddling!",
+  "tr": "Motorlu tekne! Artık kürek çekmem!",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "make_coat_1",
+  "no": "288",
+  "on": "make.Coat",
+  "once": true,
+  "first": true,
+  "rude": false,
+  "sec": 3.3,
+  "mood": "Kürkün yaxasını qaldırır",
+  "az": "Qulağım da isindi... İndi o dağa çıxmaq olar.",
+  "en": "A fur coat. Come on then, winter!",
+  "tr": "Kürk. Gel bakalım, kış!",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "make_plank_1",
+  "no": "289",
+  "on": "make.Plank",
+  "once": true,
+  "first": true,
+  "rude": false,
+  "sec": 3.3,
+  "mood": "Taxtanı gözü ilə ölçür",
+  "az": "Düz çıxıb! Birini də belə kəssəm, qapının yarısı hazırdı.",
+  "en": "A plank. Nice and straight. That's my house.",
+  "tr": "Tahta. Düz çıktı. Ev bundan olacak.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "make_pick_1",
+  "no": "290",
+  "on": "make.Pick",
+  "once": true,
+  "first": true,
+  "rude": false,
+  "sec": 3.0,
+  "mood": "Külüngün ağırlığını sınayır",
+  "az": "İndi o yaşıl daşa bir də dəyim görüm.",
+  "en": "A pickaxe. Now the ore is mine.",
+  "tr": "Kazma. Artık cevher benim.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "make_lantern_1",
+  "no": "291",
+  "on": "make.Lantern",
+  "once": true,
+  "first": true,
+  "rude": false,
+  "sec": 3.0,
+  "mood": "Fənəri yandırır, əminliklə",
+  "az": "İşıq düşən kimi çəkildilər. Gecə səni əlimdən qoymaram.",
+  "en": "A lantern. Wolves don't like light.",
+  "tr": "Fener. Kurt ışığı sevmez.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "make_ingot_1",
+  "no": "292",
+  "on": "make.Ingot",
+  "once": true,
+  "first": false,
+  "rude": false,
+  "sec": 2.6,
+  "mood": "Dəmir qəlibdən çıxır, heyrətlə",
+  "az": "Gör çəkisini... Bundan düzəltdiyim elə-belə sınmaz.",
+  "en": "An iron ingot. This is no toy.",
+  "tr": "Demir külçe. Bu artık oyuncak değil.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "make_copper_1",
+  "no": "293",
+  "on": "make.Copper",
+  "once": true,
+  "first": false,
+  "rude": false,
+  "sec": 2.2,
+  "mood": "Misə işıq düşür, alçaqdan",
+  "az": "Qıpqırmızıdı. Səni bir azdan telə çəkəcəm.",
+  "en": "A copper ingot. Red as fire. That's cable.",
+  "tr": "Bakır külçe. Kıpkırmızı. Kablo olacak.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "make_plate_1",
+  "no": "294",
+  "on": "make.Plate",
+  "once": true,
+  "first": false,
+  "rude": false,
+  "sec": 2.6,
+  "mood": "İlk lövhənin kənarını yoxlayır",
+  "az": "Maşının gövdəsi üçün bundan xeyli lazım olacaq.",
+  "en": "An iron plate. Every machine needs these.",
+  "tr": "Demir levha. Her makineye bu lazım.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "make_gear_1",
+  "no": "295",
+  "on": "make.Gear",
+  "once": true,
+  "first": false,
+  "rude": false,
+  "sec": 3.7,
+  "mood": "Dişlini barmaqla fırladır, həzzlə",
+  "az": "Bir dövrə... iki... ilişmədi! Özü də necə səssiz.",
+  "en": "A gear. It turns... Lovely.",
+  "tr": "Dişli. Dönüyor... Harika.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "make_biomass_1",
+  "no": "296",
+  "on": "make.Biomass",
+  "once": true,
+  "first": false,
+  "rude": false,
+  "sec": 3.3,
+  "mood": "Biokütləni iyləyir, üzünü turşudur",
+  "az": "Buna biokütlə deyirlər? Bizim həyətdə buna çürük yarpaq deyirdik.",
+  "en": "Biomass. Rotten leaves, that is. But it burns.",
+  "tr": "Biyokütle. Yani çürük yaprak. Ama yanıyor.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "make_cable_1",
+  "no": "297",
+  "on": "make.Cable",
+  "once": true,
+  "first": false,
+  "rude": false,
+  "sec": 3.7,
+  "mood": "Kabeli sarıyır, diqqətli",
+  "az": "İki ucu da hazırdı. Əvvəl xətti çəkim, sonra cərəyanı verərəm.",
+  "en": "Cable. Not with bare hands, it bites.",
+  "tr": "Kablo. Çıplak elle tutma, çarpar.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "make_motor_1",
+  "no": "298",
+  "on": "make.Motor",
+  "once": true,
+  "first": false,
+  "rude": false,
+  "sec": 3.3,
+  "mood": "Motoru dinləyir, xoşbəxt",
+  "az": "Eşidirsən? Elə bil pırıldayır, ay can. Özüm sarımışam səni.",
+  "en": "A motor. Hear it hum? Beautiful.",
+  "tr": "Motor. Duyuyor musun nasıl uğulduyor? Canım.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "make_glass_1",
+  "no": "299",
+  "on": "make.Glass",
+  "once": true,
+  "first": false,
+  "rude": false,
+  "sec": 3.7,
+  "mood": "Şüşəni iki əllə aparır",
+  "az": "Əli, düşürmə. Bir addım da... Hə. İndi nəfəs al.",
+  "en": "Glass. Don't drop it, Ali. Don't.",
+  "tr": "Cam. Düşürme Ali. Düşürme.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "make_filter_1",
+  "no": "300",
+  "on": "make.Filter",
+  "once": true,
+  "first": false,
+  "rude": false,
+  "sec": 3.3,
+  "mood": "Filtr kasetini işığa tutur",
+  "az": "Bunu bacaya taxım. Görüm səhər o quşun səsi qayıdır?",
+  "en": "A filter. Put it in the chimney, keep the air clean.",
+  "tr": "Filtre. Bacaya bunu tak, hava temiz kalsın.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "make_silicon_1",
+  "no": "301",
+  "on": "make.Silicon",
+  "once": true,
+  "first": false,
+  "rude": false,
+  "sec": 3.7,
+  "mood": "Silisiuma baxır, inanmır",
+  "az": "Bir ovuc daş idi e... İndi bunu kompüterə qoyacam.",
+  "en": "Silicon. It was a rock, and look at it.",
+  "tr": "Silisyum. Taştı, bak ne oldu.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "make_circuit_1",
+  "no": "302",
+  "on": "make.Circuit",
+  "once": true,
+  "first": false,
+  "rude": false,
+  "sec": 3.3,
+  "mood": "Çipi yerinə salır, lap asta",
+  "az": "Bir ayağı da... Nəfəs alma, Əli... Oturdu.",
+  "en": "A circuit. Hold your breath.",
+  "tr": "Mikroçip. Nefesini tut.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "make_computer_1",
+  "no": "303",
+  "on": "make.Computer",
+  "once": true,
+  "first": false,
+  "rude": true,
+  "pair": "make_computer_2",
+  "sec": 2.6,
+  "mood": "Kompüter ilk dəfə açılır, sərt sevinc",
+  "az": "İşləyir, blət! Rauf, işlə... Hə. İşləyir.",
+  "en": "A computer! It works! It bloody works!",
+  "tr": "Bilgisayar! Çalışıyor lan, çalışıyor!",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "make_computer_2",
+  "no": "304",
+  "on": "make.Computer",
+  "once": true,
+  "first": false,
+  "rude": false,
+  "pair": "make_computer_1",
+  "sec": 3.0,
+  "mood": "Kompüter ilk dəfə açılır, sakit sevinc",
+  "az": "Ekrana bax... Vallah, açıldı! Kaş biriniz görəydiniz.",
+  "en": "A computer! It works, it really works!",
+  "tr": "Bilgisayar! Çalışıyor, vallahi çalışıyor!",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "make_concrete_1",
+  "no": "305",
+  "on": "make.Concrete",
+  "once": true,
+  "first": false,
+  "rude": false,
+  "sec": 3.0,
+  "mood": "Betona çəkmə izi düşür",
+  "az": "Hələ qurumayıb, ay bala. İmzanı da qoydun üstünə.",
+  "en": "Concrete. Let it set, then dance on it.",
+  "tr": "Beton. Donsun, sonra üstünde oyna.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "make_truck_1",
+  "no": "306",
+  "on": "make.Truck",
+  "once": true,
+  "first": false,
+  "rude": false,
+  "sec": 3.3,
+  "mood": "Sükan arxasında, bic gülüş",
+  "az": "Yük maşınım var, vəsiqəm yoxdu. Saxlasalar, sən danışarsan, Əli.",
+  "en": "A truck! And I don't even have a licence!",
+  "tr": "Kamyon! Ehliyetim bile yok!",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "build_campfire_1",
+  "no": "307",
+  "on": "build.Campfire",
+  "once": true,
+  "first": true,
+  "rude": true,
+  "pair": "build_campfire_2",
+  "sec": 2.2,
+  "mood": "İlk tonqal, qorxudan sonra gülür",
+  "az": "Yandı, blət, yandı!.. Bu gecə donmayacam.",
+  "en": "It's lit! It's bloody lit! I won't freeze tonight!",
+  "tr": "Yandı! Yandı lan! Bu gece donmuyorum!",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "build_campfire_2",
+  "no": "308",
+  "on": "build.Campfire",
+  "once": true,
+  "first": true,
+  "rude": false,
+  "pair": "build_campfire_1",
+  "sec": 3.3,
+  "mood": "İlk tonqal, səsi yumşalır",
+  "az": "İstisi üzümə gəldi... Bir odun da qoyum, sönməsin.",
+  "en": "It's lit! It's lit! I won't freeze tonight. Keep feeding it, or it goes out.",
+  "tr": "Yandı! Yandı! Bu gece donmuyorum. Odunu eksik etme, söner.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "build_trap_1",
+  "no": "309",
+  "on": "build.Trap",
+  "once": true,
+  "first": true,
+  "rude": false,
+  "sec": 3.3,
+  "mood": "Tələdən əlini çəkir, zarafat",
+  "az": "Buyur, dovşan qardaş. Süfrə hazırdı. Bağışla, bir az balacadı.",
+  "en": "A trap. Come in, brother rabbit.",
+  "tr": "Tuzak. Tavşan kardeş, buyur.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "build_fishtrap_1",
+  "no": "310",
+  "on": "build.FishTrap",
+  "once": true,
+  "first": false,
+  "rude": false,
+  "sec": 3.3,
+  "mood": "Səbət axına oturur",
+  "az": "Sən burda gözlə, mən də gedim o damı qurtarım.",
+  "en": "A fish basket. You wait, I have work.",
+  "tr": "Balık sepeti. Sen bekle, ben işime gideyim.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "build_saltrack_1",
+  "no": "311",
+  "on": "build.SaltRack",
+  "once": true,
+  "first": false,
+  "rude": false,
+  "sec": 3.0,
+  "mood": "Əti asır, səbrsiz",
+  "az": "Duzu vurdum, asdım. İndi bunun qabağında dayanıb acacam.",
+  "en": "A drying rack. Hang the meat, salt it, wait.",
+  "tr": "Kurutma sehpası. Eti as, tuzla, bekle.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "build_bench_1",
+  "no": "312",
+  "on": "build.Bench",
+  "once": true,
+  "first": true,
+  "rude": false,
+  "sec": 3.7,
+  "mood": "Masanı yellədir, fəxrlə",
+  "az": "Bir az axsayırsan... Mən də axsayırdım səhər. Yola gedərik.",
+  "en": "A workbench. Crooked, but mine.",
+  "tr": "Tezgâh. Yamuk ama benim.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "build_chest_1",
+  "no": "313",
+  "on": "build.Chest",
+  "once": true,
+  "first": false,
+  "rude": false,
+  "sec": 3.3,
+  "mood": "Çantanı boşaldır, nəfəsini buraxır",
+  "az": "Ooo... Belimin üstündən elə bil bir adam düşdü.",
+  "en": "A chest. No more carrying it all on my back.",
+  "tr": "Sandık. Artık her şeyi sırtımda taşımam.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "build_kiln_1",
+  "no": "314",
+  "on": "build.Kiln",
+  "once": true,
+  "first": true,
+  "rude": false,
+  "sec": 2.6,
+  "mood": "Soba hazırdır, əllərini silir",
+  "az": "Qapısı da örtüldü. İndi o filizi gətirim.",
+  "en": "The kiln is ready. Bring the ore.",
+  "tr": "Ocak hazır. Cevheri getir.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "build_bed_1",
+  "no": "315",
+  "on": "build.Bed",
+  "once": true,
+  "first": true,
+  "rude": false,
+  "sec": 3.3,
+  "mood": "Yatağa çökür, səsi yuxuya gedir",
+  "az": "Beş dəqiqə... Ayaqqabımı da çıxarmıram, elə beş...",
+  "en": "A bed. Ohhh... Just five minutes.",
+  "tr": "Yatak. Ohhh... Beş dakika uzanayım.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "build_base_1",
+  "no": "316",
+  "on": "build.Base",
+  "once": true,
+  "first": false,
+  "rude": false,
+  "sec": 3.3,
+  "mood": "Bünövrənin üstünə ilk addım",
+  "az": "Bu küncdə yataq olar. Qapını da o yana açaram.",
+  "en": "The foundation. A house starts here.",
+  "tr": "Temel. Ev buradan başlar.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "build_wall_1",
+  "no": "317",
+  "on": "build.Wall",
+  "once": true,
+  "first": false,
+  "rude": false,
+  "sec": 3.3,
+  "mood": "Külək kəsilir, təəccüb",
+  "az": "Bir divar bu qədər fərq eləyər? Ə, qulağım dincəldi.",
+  "en": "A wall. Go round, wind.",
+  "tr": "Duvar. Rüzgâr, dolan git.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "build_window_1",
+  "no": "318",
+  "on": "build.Window",
+  "once": true,
+  "first": false,
+  "rude": false,
+  "sec": 3.0,
+  "mood": "Pəncərədən çölə baxır",
+  "az": "Burdan ocağı da görürəm, gələn olsa, onu da.",
+  "en": "A window. Smoke out, light in.",
+  "tr": "Pencere. Duman çıksın, ışık girsin.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "build_door_1",
+  "no": "319",
+  "on": "build.Door",
+  "once": true,
+  "first": true,
+  "rude": false,
+  "sec": 2.2,
+  "mood": "Qapının dilini iki dəfə sınayır",
+  "az": "Bağlandı. Canavar da gəlsə, döysün əvvəl.",
+  "en": "A door. Shut it, no wolves for dinner.",
+  "tr": "Kapı. Kapat, kurt misafir gelmesin.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "build_floor_1",
+  "no": "320",
+  "on": "build.Floor",
+  "once": true,
+  "first": false,
+  "rude": false,
+  "sec": 3.3,
+  "mood": "Çəkməsini döşəmədə sürtür",
+  "az": "Nə qəşəng səsdi... Ayağım palçıqdan çıxıb axır ki.",
+  "en": "A floor. My feet are out of the mud.",
+  "tr": "Zemin. Ayağım çamurdan kurtuldu.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "build_roof_1",
+  "no": "321",
+  "on": "build.Roof",
+  "once": true,
+  "first": true,
+  "rude": false,
+  "sec": 2.2,
+  "mood": "Damı örtür, göyə səslənir",
+  "az": "İndi yağ görüm! Bayaqdan hara gizlənirdin?",
+  "en": "A roof! Rain all you want!",
+  "tr": "Çatı! Yağ bakalım, yağmur!",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "build_roofslope_1",
+  "no": "322",
+  "on": "build.RoofSlope",
+  "once": true,
+  "first": false,
+  "rude": false,
+  "sec": 2.6,
+  "mood": "Maili damda axını izləyir",
+  "az": "Hə, belə getsin. Suyu qapının ağzına tökməsin.",
+  "en": "A sloping roof. Let the water run off.",
+  "tr": "Eğimli çatı. Su akıp gitsin.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "build_roofpeak_1",
+  "no": "323",
+  "on": "build.RoofPeak",
+  "once": true,
+  "first": false,
+  "rude": false,
+  "sec": 3.3,
+  "mood": "İki üz birləşir, nostalji",
+  "az": "Kənddə nənəmin damı da beləydi. Bircə tüstü yeri çatmır.",
+  "en": "A gable roof. A proper village house.",
+  "tr": "Beşik çatı. Tam köy evi oldu.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "build_stairs_1",
+  "no": "324",
+  "on": "build.Stairs",
+  "once": true,
+  "first": false,
+  "rude": false,
+  "sec": 2.6,
+  "mood": "İlk dəfə pillə ilə enir",
+  "az": "Dizlərim, sizdən üzr istəyirəm. Bunu çoxdan qurmalıydım.",
+  "en": "Stairs. No more breaking my knees.",
+  "tr": "Merdiven. Artık atlayıp dizimi kırmam.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "build_windmill_1",
+  "no": "325",
+  "on": "build.Windmill",
+  "once": true,
+  "first": true,
+  "rude": false,
+  "sec": 3.3,
+  "mood": "Turbin hərəkət edir, təəccübdən yüksəlir",
+  "az": "Fırlandı... Ə, işıq da verdi! Küləkdən işıq aldım!",
+  "en": "It's turning! Look, it's turning! We have power!",
+  "tr": "Dönüyor! Bak, dönüyor! Elektrik veriyor!",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "build_pole_1",
+  "no": "326",
+  "on": "build.Pole",
+  "once": true,
+  "first": false,
+  "rude": false,
+  "sec": 3.7,
+  "mood": "Dirəyin kölgəsinə baxır",
+  "az": "Bir ucunu bura, o birini evə... Kabel çatsın, bəsdi.",
+  "en": "A pole. Now run the cable.",
+  "tr": "Direk. Şimdi kabloyu çek.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "build_wire_1",
+  "no": "327",
+  "on": "build.Wire",
+  "once": true,
+  "first": false,
+  "rude": false,
+  "sec": 2.6,
+  "mood": "Xəttə cərəyan gəlir, alçaqdan",
+  "az": "Hə, işarə yandı. İndi əlini saxla, Əli.",
+  "en": "The line is up. Don't touch it, Ali.",
+  "tr": "Hat çekildi. Elini sürme Ali.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "build_miner_1",
+  "no": "328",
+  "on": "build.Miner",
+  "once": true,
+  "first": true,
+  "rude": false,
+  "sec": 3.7,
+  "mood": "İlk mədən, külüngü yerə qoyur",
+  "az": "Sən qaz. Mən də beş dəqiqə baxım görüm necə qazırlar.",
+  "en": "A miner. You dig, I'll watch.",
+  "tr": "Maden. Sen kaz, ben bakayım.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "build_belt_1",
+  "no": "329",
+  "on": "build.Belt",
+  "once": true,
+  "first": false,
+  "rude": false,
+  "sec": 3.7,
+  "mood": "İlk yük lentə düşür",
+  "az": "Gedir... Düz sandığa gedir! Mən də arxasınca yeriyirəm e.",
+  "en": "It moves... All by itself!",
+  "tr": "Gidiyor... Kendi gidiyor!",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "build_belt2_1",
+  "no": "330",
+  "on": "build.Belt2",
+  "once": true,
+  "first": false,
+  "rude": false,
+  "sec": 2.6,
+  "mood": "Sürətli lentin böyründən keçir",
+  "az": "Ayağını qoyma, aparıb səni də filizə qatar.",
+  "en": "A fast belt. Mind your feet.",
+  "tr": "Hızlı bant. Ayağını koyma, götürür.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "build_belt3_1",
+  "no": "331",
+  "on": "build.Belt3",
+  "once": true,
+  "first": false,
+  "rude": false,
+  "sec": 2.6,
+  "mood": "Ekspres xətt, gözləri böyüyür",
+  "az": "Birini sayana qədər üçü keçdi! Ay maşallah!",
+  "en": "Express! My eyes can't keep up.",
+  "tr": "Ekspres! Göz bile yetişmiyor.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "build_smelter_1",
+  "no": "332",
+  "on": "build.Smelter",
+  "once": true,
+  "first": false,
+  "rude": false,
+  "sec": 3.0,
+  "mood": "Soba qapısı açılır, geri sıçrayır",
+  "az": "Ay qaşım! Üzünü də içinə soxaydın, tam olsun.",
+  "en": "A smelter. Stand back or lose your eyebrows.",
+  "tr": "Dökümcü. Yakın durma, kaşın yanar.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "build_press_1",
+  "no": "333",
+  "on": "build.Press",
+  "once": true,
+  "first": false,
+  "rude": false,
+  "sec": 2.6,
+  "mood": "Pres enir, səsdən sonra",
+  "az": "Güm!.. Əlimi ora saldığımı təsəvvür elədim. Bəsdi.",
+  "en": "A press. Bang! Keep your hands out, Ali.",
+  "tr": "Pres. Güm! Elini oraya sokma Ali.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "build_forester_1",
+  "no": "334",
+  "on": "build.Forester",
+  "once": true,
+  "first": false,
+  "rude": false,
+  "sec": 3.7,
+  "mood": "Meşə stansiyası qurulub, yorğun sevinc",
+  "az": "Baltanı bir günlüyə asım bura. Görüm meşə özü nə deyir.",
+  "en": "A forester. Have a rest, axe.",
+  "tr": "Orman istasyonu. Balta, sen dinlen.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "build_bio_1",
+  "no": "335",
+  "on": "build.Bio",
+  "once": true,
+  "first": false,
+  "rude": false,
+  "sec": 4.1,
+  "mood": "Biogenerator işə düşür, gülür",
+  "az": "Yarpaq yedirdim, işıq verdi. Mənə də belə az şey bəs eləyəydi.",
+  "en": "A biomass burner. Eats leaves, gives power.",
+  "tr": "Biyojeneratör. Yaprak yiyor, elektrik veriyor.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "build_platform_1",
+  "no": "336",
+  "on": "build.Platform",
+  "once": true,
+  "first": false,
+  "rude": false,
+  "sec": 2.6,
+  "mood": "Platformada aləti yerə qoyur",
+  "az": "Yuvarlanmadı. Şükür, düz bir yerim də oldu.",
+  "en": "A platform. Flat ground at last.",
+  "tr": "Platform. Nihayet düz bir yer.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "build_ramp_1",
+  "no": "337",
+  "on": "build.Ramp",
+  "once": true,
+  "first": false,
+  "rude": false,
+  "sec": 2.2,
+  "mood": "Maili platformanı sınayır",
+  "az": "İndi yükü qaldırmadan burdan yuxarı apararam.",
+  "en": "A ramp. This is the way up.",
+  "tr": "Rampa. Yukarı buradan çıkarsın.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "build_splitter_1",
+  "no": "338",
+  "on": "build.Splitter",
+  "once": true,
+  "first": false,
+  "rude": false,
+  "sec": 3.3,
+  "mood": "Bölücüdə gözlə sayır",
+  "az": "Bir xətt gəldi, üç yerə ayrıldı. Ortadakını presə verim.",
+  "en": "A splitter. One way in, three ways out.",
+  "tr": "Ayırıcı. Bir yol girer, üç yol çıkar.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "build_merger_1",
+  "no": "339",
+  "on": "build.Merger",
+  "once": true,
+  "first": false,
+  "rude": false,
+  "sec": 3.0,
+  "mood": "Birləşən axını izləyir",
+  "az": "Üçü də bir lentdədi. Görüm burda tıxac olacaq?",
+  "en": "A merger. Three ways into one.",
+  "tr": "Birleştirici. Üç yoldan bir yol.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "build_sorter_1",
+  "no": "340",
+  "on": "build.Sorter",
+  "once": true,
+  "first": false,
+  "rude": false,
+  "sec": 3.7,
+  "mood": "Süzgəci sınaqdan keçirir",
+  "az": "Mis sola, dəmir sağa... Ə, məni də işdən çıxartdın.",
+  "en": "A filter splitter. You go there, you go here.",
+  "tr": "Filtreli ayırıcı. Sen oraya, sen buraya.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "build_droneport_1",
+  "no": "341",
+  "on": "build.DronePort",
+  "once": true,
+  "first": false,
+  "rude": false,
+  "sec": 2.6,
+  "mood": "Dron meydançasına işarə qoyur",
+  "az": "Enəndə ağaclara ilişmə. Quşlarla da işin olmasın.",
+  "en": "A drone port. Stay clear of birds, brother.",
+  "tr": "Dron istasyonu. Kuşlardan uzak dur kardeşim.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "build_air_1",
+  "no": "342",
+  "on": "build.Air",
+  "once": true,
+  "first": false,
+  "rude": false,
+  "sec": 3.7,
+  "mood": "Dron qalxır, başı yuxarı",
+  "az": "Ə, məni də götür! Heç olmasa bir dəfə yuxarıdan baxım.",
+  "en": "There goes the drone! Take me with you!",
+  "tr": "Dron uçtu! Beni de götür!",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "build_coalgen_1",
+  "no": "343",
+  "on": "build.CoalGen",
+  "once": true,
+  "first": false,
+  "rude": false,
+  "sec": 4.4,
+  "mood": "Kömür tüstüsü yayılır, səsi enir",
+  "az": "Gücə bax... Bir də arxana bax, Əli. O tüstünün hamısı səndi.",
+  "en": "A coal plant. Lots of power, lots of smoke.",
+  "tr": "Kömür santrali. Gücü de çok, dumanı da.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "build_pump_1",
+  "no": "344",
+  "on": "build.Pump",
+  "once": true,
+  "first": false,
+  "rude": false,
+  "sec": 3.0,
+  "mood": "Borunu dinləyir",
+  "az": "Əvvəl hava gəldi... Hə, eşitdin? Su çəkir!",
+  "en": "The pump works. Hear that? Water.",
+  "tr": "Pompa çekiyor. Duyuyor musun? Su geliyor.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "build_pipe_1",
+  "no": "345",
+  "on": "build.Pipe",
+  "once": true,
+  "first": false,
+  "rude": false,
+  "sec": 3.0,
+  "mood": "Birləşməni əli ilə yoxlayır",
+  "az": "Əlcəyim qurudu. Bir dəfə də işi düz gördük.",
+  "en": "A pipe. As long as it doesn't drip.",
+  "tr": "Boru. Damlatmasın yeter.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "build_tank_1",
+  "no": "346",
+  "on": "build.Tank",
+  "once": true,
+  "first": false,
+  "rude": false,
+  "sec": 3.0,
+  "mood": "Çəndə səviyyə qalxır",
+  "az": "Nasos dayansa da, bu bir müddət bizi saxlayar.",
+  "en": "A tank. Always keep a reserve.",
+  "tr": "Sıvı tankı. Yedek iyidir.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "build_booster_1",
+  "no": "347",
+  "on": "build.Booster",
+  "once": true,
+  "first": false,
+  "rude": false,
+  "sec": 3.7,
+  "mood": "Təzyiq artır, səbirsiz gözləyir",
+  "az": "O təpəyə çıxacaq? ...Çıxdı! Su da məndən yaxşı dırmaşır.",
+  "en": "A booster pump. Now water climbs hills.",
+  "tr": "Basınç pompası. Su dağa da çıkacak.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "build_lamp_1",
+  "no": "348",
+  "on": "build.Lamp",
+  "once": true,
+  "first": false,
+  "rude": true,
+  "sec": 3.0,
+  "mood": "Lampa üzünə yanır",
+  "az": "Ay gözüm, blət! O biri tərəfə çevir də!",
+  "en": "Light! Oh God, my eyes!",
+  "tr": "Işık! Ah Allah'ım, gözüm!",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "build_socket_1",
+  "no": "349",
+  "on": "build.Socket",
+  "once": true,
+  "first": false,
+  "rude": false,
+  "sec": 3.7,
+  "mood": "Yuvaya baxır, adi bir şeyə sevinir",
+  "az": "Evdə bunun qabağına həmişə şkaf qoyurdum. İndi yerini özüm seçdim.",
+  "en": "A socket. Just like home.",
+  "tr": "Elektrik prizi. Tam ev gibi.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "build_switch_1",
+  "no": "350",
+  "on": "build.Switch",
+  "once": true,
+  "first": false,
+  "rude": false,
+  "sec": 2.2,
+  "mood": "Açarı sınayır, birdən susur",
+  "az": "Yandı. Söndü. Yan... Qoy yansın.",
+  "en": "A switch. On, off. On, off.",
+  "tr": "Şalter. Yandı, söndü. Yandı, söndü.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "build_battery_1",
+  "no": "351",
+  "on": "build.Battery",
+  "once": true,
+  "first": false,
+  "rude": false,
+  "sec": 2.6,
+  "mood": "Batareya dolur, rahat",
+  "az": "Külək bu gecə də yatsa, işığım qalacaq.",
+  "en": "A battery. For a rainy day.",
+  "tr": "Batarya. Kara güne sakla.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "build_batterys_1",
+  "no": "352",
+  "on": "build.BatteryS",
+  "once": true,
+  "first": false,
+  "rude": false,
+  "sec": 2.6,
+  "mood": "Kükürdlü batareya, burnunu tutub",
+  "az": "Gücünə söz yoxdu, iyinə də söz tapmıram.",
+  "en": "A sulfur battery. Stinks, but it's strong.",
+  "tr": "Kükürtlü batarya. Kokusu kötü, gücü iyi.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "build_greenhouse_1",
+  "no": "353",
+  "on": "build.Greenhouse",
+  "once": true,
+  "first": false,
+  "rude": false,
+  "sec": 3.0,
+  "mood": "İstixananın içinə baxır, gülür",
+  "az": "Nənə, o gülləri sulamayan nəvən istixana tikib e!",
+  "en": "A greenhouse. Ali the gardener. If gran could see me...",
+  "tr": "Sera. Bahçıvan Ali. Ninem görseydi...",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "build_tower_1",
+  "no": "354",
+  "on": "build.Tower",
+  "once": true,
+  "first": false,
+  "rude": false,
+  "sec": 2.6,
+  "mood": "Dirəyin altından ötür, təmkinli",
+  "az": "Yüksək gərginlikdi. Yolumu o biri tərəfdən salım.",
+  "en": "High voltage. Don't even go near it.",
+  "tr": "Yüksek gerilim. Buna hiç yaklaşma.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "build_cabletower_1",
+  "no": "355",
+  "on": "build.CableTower",
+  "once": true,
+  "first": false,
+  "rude": false,
+  "sec": 3.0,
+  "mood": "Kanat dirəyində, boğazı quruyur",
+  "az": "Aşağı baxma... Əli, niyə dediyimin tərsini eləyirsən?",
+  "en": "A cable tower. Don't look down, Ali.",
+  "tr": "Teleferik direği. Aşağı bakma Ali.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "build_ropeway_1",
+  "no": "356",
+  "on": "build.Ropeway",
+  "once": true,
+  "first": false,
+  "rude": false,
+  "sec": 3.3,
+  "mood": "Yük gölün üstünə çıxır",
+  "az": "O qutu göyün üzüylə gedir. Mən də palçığın içiylə.",
+  "en": "A cable way. The cargo flies and I walk.",
+  "tr": "Teleferik. Yük gökten gidiyor, ben yerden.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "build_truckstop_1",
+  "no": "357",
+  "on": "build.TruckStop",
+  "once": true,
+  "first": false,
+  "rude": false,
+  "sec": 3.7,
+  "mood": "Dayanacaqda dayanıb ətrafa baxır",
+  "az": "Bir çayxana, iki də nərdtaxta... Rayon yoludu da bura.",
+  "en": "A truck stop. All it lacks is a teahouse.",
+  "tr": "Kamyon durağı. Bir de çay ocağı olsaydı...",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "build_assembler_1",
+  "no": "358",
+  "on": "build.Assembler",
+  "once": true,
+  "first": false,
+  "rude": false,
+  "sec": 3.7,
+  "mood": "Yığım maşını ilk hissəni buraxır",
+  "az": "Mən vint axtarana kimi birini də yığdı. Ayıb oldu, Əli.",
+  "en": "An assembler. Faster than me, what a shame.",
+  "tr": "Montaj makinesi. Benden hızlı, ayıp valla.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "build_oilrig_1",
+  "no": "359",
+  "on": "build.OilRig",
+  "once": true,
+  "first": false,
+  "rude": true,
+  "pair": "build_oilrig_2",
+  "sec": 2.6,
+  "mood": "Neftin ilk axını, sərt variant",
+  "az": "Ə, neft vurdu, blət! Bakını bura gətirdik!",
+  "en": "We struck oil! Just like Baku, damn it!",
+  "tr": "Petrol tuttu! Bakü'deki gibi lan!",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "build_oilrig_2",
+  "no": "360",
+  "on": "build.OilRig",
+  "once": true,
+  "first": false,
+  "rude": false,
+  "pair": "build_oilrig_1",
+  "sec": 2.2,
+  "mood": "Neftin ilk axını, sakit variant",
+  "az": "Neft vurdu! Gözümü yumsam, deyərəm Bakıdayam.",
+  "en": "We struck oil! Just like in Baku!",
+  "tr": "Petrol tuttu! Aynı Bakü'deki gibi!",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "build_refinery_1",
+  "no": "361",
+  "on": "build.Refinery",
+  "once": true,
+  "first": false,
+  "rude": false,
+  "sec": 3.3,
+  "mood": "Emal işə düşür, köhnə iy",
+  "az": "İyini burdan alıram. Külək dönsə, evdə də yatmaq olmayacaq.",
+  "en": "A refinery. Bad smell, good work.",
+  "tr": "Rafineri. Kokusu kötü, işi iyi.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "build_fuelgen_1",
+  "no": "362",
+  "on": "build.FuelGen",
+  "once": true,
+  "first": false,
+  "rude": false,
+  "sec": 3.3,
+  "mood": "Generator yük götürür, bərkdən",
+  "az": "Yer titrəyir e! Mən bunu evin böyrünə niyə qoydum?!",
+  "en": "A fuel plant. The ground is shaking!",
+  "tr": "Yakıt jeneratörü. Yer titriyor!",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "build_server_1",
+  "no": "363",
+  "on": "build.Server",
+  "once": true,
+  "first": false,
+  "rude": false,
+  "sec": 3.3,
+  "mood": "Server pərləri sürətlənir, həzin",
+  "az": "Eyni notu saxlayır... Rauf olsaydı, üstünə mahnı qoşardı.",
+  "en": "The server hums. A better student than me.",
+  "tr": "Sunucu uğulduyor. Benden iyi okuyor.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "build_fusion_1",
+  "no": "364",
+  "on": "build.Fusion",
+  "once": true,
+  "first": false,
+  "rude": true,
+  "sec": 3.7,
+  "mood": "Sintez reaktoru, pıçıltıyla söyür",
+  "az": "Balaca günəş düzəltdim, blət... Mən bunun yanında necə yatacam?",
+  "en": "A fusion reactor. A little sun, damn.",
+  "tr": "Füzyon reaktörü. Küçük bir güneş lan.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "build_fusion_2",
+  "no": "365",
+  "on": "build.Fusion",
+  "once": true,
+  "first": false,
+  "rude": false,
+  "sec": 3.0,
+  "mood": "Reaktor, sakit heyrət",
+  "az": "Gecədi, amma o tərəfdə elə bil səhər açılır.",
+  "en": "A fusion reactor. There's a little sun burning in there.",
+  "tr": "Füzyon reaktörü. İçinde küçük bir güneş yanıyor.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "build_synth_1",
+  "no": "366",
+  "on": "build.Synth",
+  "once": true,
+  "first": false,
+  "rude": false,
+  "sec": 3.3,
+  "mood": "Molekulyar yığıcı, özünə gülür",
+  "az": "Rauf soruşsa, deyəcəm ki, işləyir. Necə işləyir, onu soruşmasın.",
+  "en": "A molecular assembler. Even I don't get this one.",
+  "tr": "Moleküler birleştirici. Bunu ben de anlamıyorum.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "works_1",
+  "no": "367",
+  "on": "works",
+  "once": false,
+  "first": false,
+  "rude": false,
+  "sec": 3.0,
+  "mood": "Əlləri boşdur, məmnun",
+  "az": "Qəribədi... Dayanmışam, işim gedir. Otursam da gedəcək?",
+  "en": "It runs by itself. I just watch. Beautiful.",
+  "tr": "Kendi çalışıyor. Ben bakıyorum. Güzel.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "works_2",
+  "no": "368",
+  "on": "works",
+  "once": false,
+  "first": false,
+  "rude": false,
+  "sec": 4.4,
+  "mood": "Tək rejim, yüksəkdən zavoda baxır",
+  "az": "O ilk daşı götürən də mən idim... Bunların hamısını quran da.",
+  "en": "I built all this. Alone!",
+  "tr": "Hepsini ben kurdum. Tek başıma!",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "works_3",
+  "no": "369",
+  "on": "works",
+  "once": false,
+  "first": false,
+  "rude": true,
+  "sec": 3.3,
+  "mood": "Pres ritmi oturur, zövqlə",
+  "az": "Biri vurur, biri fırlanır... Musiqidi, blət. Qulaq as.",
+  "en": "Listen to that... It's music, damn it.",
+  "tr": "Şu sese bak... Müzik bu lan.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "stopped_1",
+  "no": "370",
+  "on": "stopped",
+  "once": false,
+  "first": false,
+  "rude": false,
+  "sec": 3.0,
+  "mood": "Xətt gözlənilmədən dayanır",
+  "az": "Nə kəsildi? Girişə baxım... Materialdı, ya cərəyan?",
+  "en": "Why did it stop? See what it's missing.",
+  "tr": "Bu niye durdu? Bak bakalım ne eksik.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "stopped_2",
+  "no": "371",
+  "on": "stopped",
+  "once": false,
+  "first": false,
+  "rude": true,
+  "sec": 2.6,
+  "mood": "Eyni qurğu yenə dayanır",
+  "az": "Ay sənin... İndicə düzəltmişdim səni, blət!",
+  "en": "It stopped again, damn it.",
+  "tr": "Yine durdu lan.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "drive_1",
+  "no": "372",
+  "on": "drive",
+  "once": false,
+  "first": false,
+  "rude": false,
+  "sec": 2.6,
+  "mood": "Maşın ilk dəfə hərəkət edir",
+  "az": "Haydı, dəmir at! Birinci səfərimizdi, yolda qoyma.",
+  "en": "Come on, iron horse!",
+  "tr": "Hadi, demir at!",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "drive_2",
+  "no": "373",
+  "on": "drive",
+  "once": false,
+  "first": false,
+  "rude": false,
+  "sec": 2.6,
+  "mood": "Yolsuzluq, silkələnə-silkələnə",
+  "az": "Yolun özü yoxdu. Çalaları necə tapıram hamısını?",
+  "en": "No road, but we're going.",
+  "tr": "Yol yok ama gidiyoruz.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "drive_3",
+  "no": "374",
+  "on": "drive",
+  "once": false,
+  "first": false,
+  "rude": true,
+  "sec": 2.6,
+  "mood": "Enişdə sürət artır, qəfil",
+  "az": "Əyləc... Ə, əyləc hansı idi, blət?!",
+  "en": "Which one was the brake, damn it?",
+  "tr": "Fren hangisiydi lan?",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "sail_1",
+  "no": "375",
+  "on": "sail",
+  "once": false,
+  "first": false,
+  "rude": false,
+  "sec": 3.7,
+  "mood": "Qayıq sakit suda, alçaqdan",
+  "az": "Bu gün su güzgü kimidi. Motoru kəssəm, səsim sahilə çatar?",
+  "en": "Calm water. Good.",
+  "tr": "Dalga sakin. İyi.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "sail_2",
+  "no": "376",
+  "on": "sail",
+  "once": false,
+  "first": false,
+  "rude": false,
+  "sec": 3.7,
+  "mood": "Dalğada gövdə əyilir, yalvarır",
+  "az": "Batma, balam... Sahilə çıxım, söz verirəm, o deşiyi düzəldəcəm.",
+  "en": "Don't sink, baby. Don't sink.",
+  "tr": "Batma yavrum. Batma.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "era_1_1",
+  "no": "377",
+  "on": "era.1",
+  "once": true,
+  "first": false,
+  "rude": false,
+  "sec": 3.7,
+  "mood": "Yeni tikinti imkanı, özünü təbrik edir",
+  "az": "Daşın üstündə yatmağın axırına çıxdıq, Əli. Özümüzə bir ev tikək.",
+  "en": "No longer a caveman. Now I build a house.",
+  "tr": "Artık mağara adamı değilim. Şimdi ev yaparım.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "era_2_1",
+  "no": "378",
+  "on": "era.2",
+  "once": true,
+  "first": false,
+  "rude": false,
+  "sec": 3.7,
+  "mood": "Mis açılır, köhnə peşəsinə qayıdır",
+  "az": "Mis... Nəhayət, tanıdığım iş! Bir az tel verin mənə.",
+  "en": "The Copper Age! Electricity starts here.",
+  "tr": "Bakır çağı! Elektrik de buradan başlar.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "era_3_1",
+  "no": "379",
+  "on": "era.3",
+  "once": true,
+  "first": false,
+  "rude": false,
+  "sec": 3.0,
+  "mood": "Dəmir açılır, plan qurur",
+  "az": "Dəmiri düz lövhəyə çevirə bilsəm, o arabanı yeridərəm.",
+  "en": "Iron. Now it gets serious.",
+  "tr": "Demir. Şimdi iş ciddileşti.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "era_4_1",
+  "no": "380",
+  "on": "era.4",
+  "once": true,
+  "first": false,
+  "rude": false,
+  "sec": 3.7,
+  "mood": "İlk sənaye xətti, təbəssüm sönür",
+  "az": "Zavod, borular, müdir də mən... Tüstüdən şikayəti kimə yazım?",
+  "en": "Works, smoke, pipes... I'm a factory boss.",
+  "tr": "Fabrika, duman, boru... Oldum fabrika müdürü.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "era_5_1",
+  "no": "381",
+  "on": "era.5",
+  "once": true,
+  "first": false,
+  "rude": true,
+  "pair": "era_5_2",
+  "sec": 3.0,
+  "mood": "Elektrik dövrü, sərt variant",
+  "az": "İşığa bax, blət! Bütün vadini burdan yandıra bilərəm!",
+  "en": "Light, damn it! Light for the whole valley!",
+  "tr": "Işık lan! Bütün vadiye ışık!",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "era_5_2",
+  "no": "382",
+  "on": "era.5",
+  "once": true,
+  "first": false,
+  "rude": false,
+  "pair": "era_5_1",
+  "sec": 3.7,
+  "mood": "Elektrik dövrü, sakit variant",
+  "az": "Axşam o təpədən baxacam. Görüm evimin işığı hara qədər gedir.",
+  "en": "Light! I'll light up the whole valley!",
+  "tr": "Işık! Bütün vadiye ışık vereceğim!",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "era_6_1",
+  "no": "383",
+  "on": "era.6",
+  "once": true,
+  "first": false,
+  "rude": false,
+  "sec": 3.7,
+  "mood": "Neft dövrü, özünə arxayın",
+  "az": "Ay sağ ol... İndi də bakılıya nefti başa salacaqsan?",
+  "en": "The Oil Age. Don't teach oil to a man from Baku!",
+  "tr": "Petrol çağı. Bakülüye petrol öğretme!",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "era_7_1",
+  "no": "384",
+  "on": "era.7",
+  "once": true,
+  "first": false,
+  "rude": false,
+  "sec": 3.0,
+  "mood": "Kompüter dövrü, dostunu düşünür",
+  "az": "Rauf, sən buna inanmayacaqsan. Vallah, mən də inanmıram.",
+  "en": "The Computer Age. Rauf won't believe it.",
+  "tr": "Bilgisayar çağı. Rauf inanmayacak.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "era_8_1",
+  "no": "385",
+  "on": "era.8",
+  "once": true,
+  "first": false,
+  "rude": false,
+  "sec": 3.7,
+  "mood": "Süni intellekt açılır, tərəddüd",
+  "az": "İndi buna düşünməyi də öyrədəcəm... Bəs səhv öyrətsəm, Əli?",
+  "en": "Artificial intelligence... How does this end, Ali?",
+  "tr": "Yapay zekâ... Bunun sonu ne olacak Ali?",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "see_tree_1",
+  "no": "386",
+  "on": "see.tree",
+  "once": true,
+  "first": false,
+  "rude": false,
+  "sec": 3.7,
+  "mood": "İlk ağaca yuxarı baxır",
+  "az": "Odun da burdadı, ev də... Bircə bunu necə yıxım?",
+  "en": "A tree. That's firewood, and that's a house.",
+  "tr": "Ağaç. Odun da bu, ev de bu.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "see_giant_1",
+  "no": "387",
+  "on": "see.giant",
+  "once": true,
+  "first": false,
+  "rude": false,
+  "sec": 3.3,
+  "mood": "Nəhəng küknarın dibində, yavaş",
+  "az": "Boynum ağrıdı, başını görə bilmədim. Neçə yaşın var sənin?",
+  "en": "Look at that... It holds up the sky.",
+  "tr": "Şuna bak... Göğe dayanmış.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "see_ore_1",
+  "no": "388",
+  "on": "see.ore",
+  "once": true,
+  "first": false,
+  "rude": false,
+  "sec": 3.3,
+  "mood": "Damara əyilir, yerini yadda saxlayır",
+  "az": "Filiz yatağıdı. O haça ağacın düz altında. Yadımda qalar.",
+  "en": "Look, an ore bed. Remember this place.",
+  "tr": "Bak, maden yatağı. Burayı aklında tut.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "see_oil_1",
+  "no": "389",
+  "on": "see.oil",
+  "once": true,
+  "first": false,
+  "rude": false,
+  "sec": 3.0,
+  "mood": "Neft dövründən əvvəl, iydən tanıyır",
+  "az": "Bu qara suyu tanıdım. Nefti hələ saxlayaq sonraya.",
+  "en": "A black pool... Oil. Too early for that.",
+  "tr": "Kara gölet... Petrol. Daha erken.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "see_clay_1",
+  "no": "390",
+  "on": "see.clay",
+  "once": true,
+  "first": false,
+  "rude": false,
+  "sec": 3.0,
+  "mood": "Dərənin qırağında, rahatlayır",
+  "az": "Axtardığım gil elə ayağımın altındaymış. Soba məsələsi düzəldi.",
+  "en": "Clay. Take some for the kiln.",
+  "tr": "Kil. Ocak için bundan al.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "see_lake_1",
+  "no": "391",
+  "on": "see.lake",
+  "once": true,
+  "first": false,
+  "rude": false,
+  "sec": 2.6,
+  "mood": "Göl üzündə halqaları izləyir",
+  "az": "Gördün? Suyun üzü tərpəndi. Burda balıq var.",
+  "en": "A lake. There'll be fish.",
+  "tr": "Göl. Burada balık olur.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "see_sea_1",
+  "no": "392",
+  "on": "see.sea",
+  "once": true,
+  "first": false,
+  "rude": false,
+  "sec": 4.1,
+  "mood": "Açıq dənizə ilk baxış, səsi azalır",
+  "az": "Bu tərəf də dənizdi... Bayaqdan elə bilirəm bir yola çıxacam.",
+  "en": "The sea. Sea on every side...",
+  "tr": "Deniz. Dört yan deniz...",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "see_snow_1",
+  "no": "393",
+  "on": "see.snow",
+  "once": true,
+  "first": false,
+  "rude": false,
+  "sec": 3.0,
+  "mood": "Qarın içinə girir, qısa",
+  "az": "Qar çəkməmin içinə doldu. Burda çox qala bilmərəm.",
+  "en": "Snow. Don't stay long, you'll freeze.",
+  "tr": "Kar. Burada çok kalma, donarsın.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "see_desert_1",
+  "no": "394",
+  "on": "see.desert",
+  "once": true,
+  "first": false,
+  "rude": false,
+  "sec": 3.0,
+  "mood": "Kölgəsiz sahədə, yorğun",
+  "az": "Bir qarış kölgə yoxdu ki, oturub su içim.",
+  "en": "Dry land. No shade, no water.",
+  "tr": "Kuru toprak. Ne gölge var ne su.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "see_heath_1",
+  "no": "395",
+  "on": "see.heath",
+  "once": true,
+  "first": false,
+  "rude": false,
+  "sec": 3.3,
+  "mood": "Daşlıqda küləyə qarşı, ucadan",
+  "az": "Ay səni... Daşı da yerindən oynadır bu külək!",
+  "en": "The heath. This wind could carry you off.",
+  "tr": "Taşlı kır. Rüzgâr adamı uçurur.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "see_shore_1",
+  "no": "396",
+  "on": "see.shore",
+  "once": true,
+  "first": false,
+  "rude": false,
+  "sec": 4.1,
+  "mood": "Sahilə çıxır, dərindən nəfəs alır",
+  "az": "Duz iyi gəlir. İlahi, zavodun iyindən sonra bu nə yaxşı gəldi.",
+  "en": "The shore. Fresh air at last.",
+  "tr": "Sahil. Temiz hava, nihayet.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "see_mine_1",
+  "no": "397",
+  "on": "see.mine",
+  "once": true,
+  "first": false,
+  "rude": false,
+  "sec": 3.0,
+  "mood": "Şaxtanın ağzına baxır, şübhə",
+  "az": "Taxtaları çöldən vurublar... İçəridə kimsə qalmayıb ki?",
+  "en": "A closed mine. Who shut it?",
+  "tr": "Kapalı maden. Kim kapatmış bunu?",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "see_wreck_1",
+  "no": "398",
+  "on": "see.wreck",
+  "once": true,
+  "first": false,
+  "rude": false,
+  "sec": 3.3,
+  "mood": "Gəminin adını oxuyur, ümidlənir",
+  "az": "Se... vil. «Sevil»! Ay camaat! Burda adam var?!",
+  "en": "A ship... So we weren't the first.",
+  "tr": "Gemi... Bizden önce de gelen olmuş.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "see_lighthouse_1",
+  "no": "399",
+  "on": "see.lighthouse",
+  "once": true,
+  "first": false,
+  "rude": false,
+  "sec": 3.0,
+  "mood": "Mayakı görür, uzağı hesablayır",
+  "az": "O lampanı yandırsam, dənizdən görərlər. Ora necə çıxım?",
+  "en": "A lighthouse. If I light it, they'll see me.",
+  "tr": "Fener. Yaksam beni görecekler.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "see_house_1",
+  "no": "400",
+  "on": "see.house",
+  "once": true,
+  "first": false,
+  "rude": false,
+  "sec": 4.1,
+  "mood": "Boş evdə, ilk söz ucadan",
+  "az": "Ay ev yiyəsi!.. Bağışlayın, qapı açıq idi... Heç kim yoxdu.",
+  "en": "A house! Anybody home? ...Nobody.",
+  "tr": "Ev! Kimse var mı? ...Kimse yok.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "see_mast_1",
+  "no": "401",
+  "on": "see.mast",
+  "once": true,
+  "first": false,
+  "rude": false,
+  "sec": 3.0,
+  "mood": "Dirəyin altında, tanış avadanlıq",
+  "az": "Bu antena hələ salamatdı. Görüm hansı dalğanı tutur.",
+  "en": "A weather mast. Maybe I can hear something here.",
+  "tr": "Hava direği. Buradan bir şey duyulabilir.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "see_canopy_1",
+  "no": "402",
+  "on": "see.canopy",
+  "once": true,
+  "first": false,
+  "rude": false,
+  "sec": 2.6,
+  "mood": "Uzaqdan parça görür, qaçır",
+  "az": "Paraşüt! Nigar! Rauf!.. Bir dəqiqə... Boşdu.",
+  "en": "A parachute! Nigar! Rauf! ...Gone.",
+  "tr": "Paraşüt! Nigar! Rauf! ...Gitmişler.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "see_note_1",
+  "no": "403",
+  "on": "see.note",
+  "once": true,
+  "first": false,
+  "rude": false,
+  "sec": 3.7,
+  "mood": "Əli kağızı açanda səsi əsir",
+  "az": "Xəttə bax... Tanıyıram bu xətti. Əlim, dayan da, oxuyum!",
+  "en": "There's a note! Read it, quick.",
+  "tr": "Bir not var! Oku, çabuk oku.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "first_rain_1",
+  "no": "404",
+  "on": "first.rain",
+  "once": true,
+  "first": false,
+  "rude": false,
+  "sec": 3.7,
+  "mood": "İlk damcılar yarpağa düşür",
+  "az": "İndi də yağış... Əli, bu axşam başının üstünü ört.",
+  "en": "Rain. You need a roof, Ali, a roof.",
+  "tr": "Yağmur. Çatı lazım Ali, çatı.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "first_thunder_1",
+  "no": "405",
+  "on": "first.thunder",
+  "once": true,
+  "first": false,
+  "rude": true,
+  "sec": 2.2,
+  "mood": "İlk ildırım, qəfil diksinir",
+  "az": "Ay sikim!.. İldırımmış. Ağacın dibindən çıx!",
+  "en": "Ah! ...Just thunder. Get away from the trees!",
+  "tr": "Ah! ...Yıldırım. Ağaç altında durma!",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "first_night_1",
+  "no": "406",
+  "on": "first.night",
+  "once": true,
+  "first": true,
+  "rude": false,
+  "sec": 3.3,
+  "mood": "İlk gecə, ocağa yaxınlaşır",
+  "az": "Bir gecədi də. Odu saxla, səhərə çıxaq. Sonrasına baxarıq.",
+  "en": "The first night. Stay by the fire.",
+  "tr": "İlk gece. Ateşin yanından ayrılma.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "first_morning_1",
+  "no": "407",
+  "on": "first.morning",
+  "once": true,
+  "first": false,
+  "rude": false,
+  "sec": 2.6,
+  "mood": "İlk səhər, özü də təəccüblənir",
+  "az": "İşıq düşüb?.. Ə, səhərdi! Mən hələ burdayam!",
+  "en": "It's morning. I'm alive! Still alive!",
+  "tr": "Sabah oldu. Yaşıyorum! Hâlâ yaşıyorum!",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "first_save_1",
+  "no": "408",
+  "on": "first.save",
+  "once": true,
+  "first": false,
+  "rude": false,
+  "sec": 2.6,
+  "mood": "İlk uğurlu yaddaş anı, asta",
+  "az": "Yaxşı... Bundan sonra hardan başlayacağımı bilirəm.",
+  "en": "Good. I won't lose this.",
+  "tr": "Tamam. Burayı kaybetmem.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "rain_1",
+  "no": "409",
+  "on": "rain",
+  "once": false,
+  "first": false,
+  "rude": false,
+  "sec": 3.0,
+  "mood": "Yağış təzədən başlayır, bezgin",
+  "az": "Buludu gördüm dedim, yan keçər. Hə, keçdi...",
+  "en": "Rain again.",
+  "tr": "Yine yağmur.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "rain_2",
+  "no": "410",
+  "on": "rain",
+  "once": false,
+  "first": false,
+  "rude": true,
+  "sec": 2.2,
+  "mood": "Paltarı qurudan kimi yağır",
+  "az": "Lap yerinə düşdü, blət. Təzəcə qurumuşdum.",
+  "en": "Perfect timing, damn it.",
+  "tr": "Tam zamanıydı lan.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "rain_3",
+  "no": "411",
+  "on": "rain",
+  "once": false,
+  "first": false,
+  "rude": true,
+  "sec": 2.6,
+  "mood": "Açıq tonqal yağış altındadır",
+  "az": "Paltar cəhənnəm. Bir dənə bu od sönməsin.",
+  "en": "Just don't put my fire out.",
+  "tr": "Bari ateş sönmese.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "thunder_1",
+  "no": "412",
+  "on": "thunder",
+  "once": false,
+  "first": false,
+  "rude": false,
+  "sec": 3.0,
+  "mood": "Şimşəklə göy gurultusu yaxındır",
+  "az": "Uf!.. Saymağa da vaxt çatmadı. Lap yaxına düşdü.",
+  "en": "Whoa! That was close.",
+  "tr": "Of! Yakına düştü.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "thunder_2",
+  "no": "413",
+  "on": "thunder",
+  "once": false,
+  "first": false,
+  "rude": false,
+  "sec": 2.6,
+  "mood": "Ağacın yanından uzaqlaşır, ehtiyatla",
+  "az": "O gövdədən aralı, Əli... Yenə gəlir.",
+  "en": "Away from the trees.",
+  "tr": "Ağaçtan uzak dur.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "snow_1",
+  "no": "414",
+  "on": "snow",
+  "once": false,
+  "first": false,
+  "rude": false,
+  "sec": 3.0,
+  "mood": "Qar yağır, səs yumşalır",
+  "az": "Qar yağanda elə bil kimsə meşənin səsini alır.",
+  "en": "It's snowing. Not a sound.",
+  "tr": "Kar yağıyor. Ses yok, hiçbir şey.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "snow_2",
+  "no": "415",
+  "on": "snow",
+  "once": false,
+  "first": false,
+  "rude": false,
+  "sec": 3.3,
+  "mood": "İzlərinə geri baxır, rahat",
+  "az": "Yaxşı ki, ayaq izim düşür. Duman açılanda yolu taparam.",
+  "en": "I leave tracks. At least I'll find the way.",
+  "tr": "İzim kalıyor. Bari yolu bulurum.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "heat_1",
+  "no": "416",
+  "on": "heat",
+  "once": false,
+  "first": false,
+  "rude": false,
+  "sec": 2.2,
+  "mood": "Gün altında, dili quruyub",
+  "az": "Beynim qaynayır. O qayanın kölgəsinə çatım.",
+  "en": "It's hot... Find some shade.",
+  "tr": "Sıcak... Gölge bul.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "heat_2",
+  "no": "417",
+  "on": "heat",
+  "once": false,
+  "first": false,
+  "rude": true,
+  "sec": 2.6,
+  "mood": "İstidə gözünü silir, acıqlı",
+  "az": "Bişdim, blət! Günəş də məni tapıb burda!",
+  "en": "I'm cooked, damn it.",
+  "tr": "Piştim lan.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "wind_1",
+  "no": "418",
+  "on": "wind",
+  "once": false,
+  "first": false,
+  "rude": false,
+  "sec": 3.7,
+  "mood": "Turbin artıq qurulub, gülür",
+  "az": "Sən fırlanıb kef elə, mən burda ayaq üstə dura bilmirəm!",
+  "en": "Wind! The turbine likes it, I don't.",
+  "tr": "Rüzgâr! Türbin seviniyor, ben değil.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "wind_2",
+  "no": "419",
+  "on": "wind",
+  "once": false,
+  "first": false,
+  "rude": false,
+  "sec": 2.2,
+  "mood": "Külək saçını dağıdır, zarafatla",
+  "az": "Papağım olsaydı, indi o biri sahildəydi.",
+  "en": "If I had a hat, it'd be gone.",
+  "tr": "Şapkam olsa uçmuştu.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "night_1",
+  "no": "420",
+  "on": "night",
+  "once": false,
+  "first": false,
+  "rude": false,
+  "sec": 2.6,
+  "mood": "Gecə səs eşidir, özünü inandırır",
+  "az": "O nəydi?.. Küləkdi. ...Hə, küləkdi, Əli.",
+  "en": "What was that? ...The wind. Just the wind.",
+  "tr": "O ses neydi? ...Rüzgârdı. Rüzgâr.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "night_2",
+  "no": "421",
+  "on": "night",
+  "once": false,
+  "first": false,
+  "rude": false,
+  "sec": 3.3,
+  "mood": "Səma açıqdır, başını qaldırır",
+  "az": "Şəhərdə də hamısı ordadı görəsən? Biz niyə görmürük bunları?",
+  "en": "Look at the stars... You never see that in town.",
+  "tr": "Yıldızlara bak... Şehirde böyle olmaz.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "night_3",
+  "no": "422",
+  "on": "night",
+  "once": false,
+  "first": false,
+  "rude": false,
+  "sec": 3.0,
+  "mood": "Od zəifləyir, yuxuludur",
+  "az": "Bir odun da... Səhərə hələ çox var.",
+  "en": "It's a long night. Keep the fire going.",
+  "tr": "Gece uzun. Ateşi söndürme.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "morning_1",
+  "no": "423",
+  "on": "morning",
+  "once": false,
+  "first": false,
+  "rude": false,
+  "sec": 4.2,
+  "mood": "Tək səhər, cavabdan əvvəl iki saniyə",
+  "az": "Sabahın xeyir, Əli. ...Sağ ol, Əli.",
+  "en": "Good morning, Ali. ...Thank you, Ali.",
+  "tr": "Günaydın Ali. ...Sağ ol Ali.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "morning_2",
+  "no": "424",
+  "on": "morning",
+  "once": false,
+  "first": false,
+  "rude": false,
+  "sec": 3.3,
+  "mood": "Adi səhər, yorğanı atır",
+  "az": "Bir gecə də getdi. Dur, yarımçıq qalan işlər var.",
+  "en": "Another night gone. Get up, lots to do.",
+  "tr": "Bir gece daha geçti. Kalk, iş çok.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "morning_3",
+  "no": "425",
+  "on": "morning",
+  "once": false,
+  "first": false,
+  "rude": false,
+  "sec": 3.7,
+  "mood": "Boş fincana baxır, həsrətlə",
+  "az": "Bir stəkan pürrəngi çay... Lap dünəndən qalanı da olar.",
+  "en": "If I only had a glass of tea...",
+  "tr": "Bir bardak çay olsaydı...",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "fire_1",
+  "no": "426",
+  "on": "fire",
+  "once": false,
+  "first": false,
+  "rude": false,
+  "sec": 3.7,
+  "mood": "Çırtıltıya cavab kimi, aram",
+  "az": "Hə... Eşitdim. Mən də deyirəm ki, bir azdan yatacam.",
+  "en": "The fire talks. And I talk back.",
+  "tr": "Ateş konuşuyor. Ben de onunla.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "fire_2",
+  "no": "427",
+  "on": "fire",
+  "once": false,
+  "first": false,
+  "rude": false,
+  "sec": 3.3,
+  "mood": "Odun yanında səsini isidir, darıxır",
+  "az": "Rauf indi o mahnıya başlayardı. Sözlərini bilmir, yenə oxuyardı.",
+  "en": "Rauf would be singing by now.",
+  "tr": "Rauf burada olsa şarkı söylerdi.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "fire_3",
+  "no": "428",
+  "on": "fire",
+  "once": false,
+  "first": false,
+  "rude": false,
+  "sec": 4.1,
+  "mood": "Əlcəkləri çıxarır, gözünü yumur",
+  "az": "Beş dəqiqə otur. Heç nəyi düzəltmə. Qoy bir az belə qalsın.",
+  "en": "Sit five minutes. Then work.",
+  "tr": "Beş dakika otur. Sonra iş.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "idle_1",
+  "no": "429",
+  "on": "idle",
+  "once": false,
+  "first": false,
+  "rude": false,
+  "sec": 3.7,
+  "mood": "İki dəqiqəlik fasilə, fikir dağınıq",
+  "az": "Mən bura nəyə gəlmişdim?.. Əlimdə də tutmuşam e, yadımda deyil.",
+  "en": "Right... What was I doing? I had it in my head, and it's gone.",
+  "tr": "Eee... Ne yapıyordum ben? Aklımda bir şey vardı, uçtu gitti.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "idle_2",
+  "no": "430",
+  "on": "idle",
+  "once": false,
+  "first": false,
+  "rude": false,
+  "sec": 3.3,
+  "mood": "Ağaca baxa-baxa özünə gülür",
+  "az": "Nəyə baxırsan, Əli? Ağaca?.. O da sənə baxır, hə?",
+  "en": "What are you staring at, Ali? A tree? The tree's staring back.",
+  "tr": "Neye bakıyorsun Ali? Ağaca mı? Ağaç da sana bakıyor.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "idle_3",
+  "no": "431",
+  "on": "idle",
+  "once": false,
+  "first": false,
+  "rude": true,
+  "sec": 4.1,
+  "mood": "Uzun fasilə, özüylə höcətləşir",
+  "az": "Dur da, blət. İş öz-özünə... Ə, bəzisi görür e özü.",
+  "en": "Get up, the work won't do itself, damn it. You've sat for an hour.",
+  "tr": "Kalk, iş kendi görülmez lan. Bir saattir oturuyorsun.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "idle_4",
+  "no": "432",
+  "on": "idle",
+  "once": false,
+  "first": false,
+  "rude": false,
+  "sec": 3.3,
+  "mood": "Nənəsinin səs ahəngini bir anlıq təqlid edir",
+  "az": "«Boş duranın əlinə iş ver». Durmuşam, nənə. Gördün? Durmuşam.",
+  "en": "Gran used to say: give idle hands a job. All right, gran, I'm up.",
+  "tr": "Ninem derdi: boş durana iş ver. Tamam nine, kalktım.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "lonely_1",
+  "no": "433",
+  "on": "lonely",
+  "once": false,
+  "first": false,
+  "rude": false,
+  "sec": 3.7,
+  "mood": "Dostlardan hələ xəbər yoxdur, çağırmağa gücü az",
+  "az": "Nigar... Rauf... Hardasız, ə? Biriniz cavab verin də.",
+  "en": "Nigar... Rauf... Where are you?",
+  "tr": "Nigar... Rauf... Neredesiniz?",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "lonely_2",
+  "no": "434",
+  "on": "lonely",
+  "once": false,
+  "first": false,
+  "rude": false,
+  "sec": 4.4,
+  "mood": "Təkliyini dərk edir, gülüşü yarıda qalır",
+  "az": "Özüm danışıb özüm cavab verirəm... Yaxşı ki, heç olmasa, qulaq asıram.",
+  "en": "I'm talking to myself. At least someone listens.",
+  "tr": "Kendimle konuşuyorum. Bari dinleyen var.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "lonely_3",
+  "no": "435",
+  "on": "lonely",
+  "once": false,
+  "first": false,
+  "rude": false,
+  "sec": 3.3,
+  "mood": "İlk izdən sonra, özünə söz verir",
+  "az": "Bir az gecikirəm, bilirəm. Amma ikinizi də tapacam. Söz.",
+  "en": "I'll find you. I promise.",
+  "tr": "Bulacağım sizi. Söz.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "lonely_4",
+  "no": "436",
+  "on": "lonely",
+  "once": false,
+  "first": false,
+  "rude": true,
+  "sec": 4.1,
+  "mood": "Uzaq səsi adam sanıb, boğuq",
+  "az": "İndi biri lap desə ki, rədd ol... Səsinə ağlayaram, blət.",
+  "en": "One human voice and I'd cry, damn it.",
+  "tr": "Bir insan sesi duysam ağlarım lan.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "bag_1",
+  "no": "437",
+  "on": "bag",
+  "once": false,
+  "first": false,
+  "rude": false,
+  "sec": 4.1,
+  "mood": "Çantaya çatıb içini yoxlayır",
+  "az": "Çantam!.. Balta da burda, ip də... Bir dənə sən çatışmırdın!",
+  "en": "My pack! It's all here!",
+  "tr": "Çantam! Hepsi burada!",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "bag_2",
+  "no": "438",
+  "on": "bag",
+  "once": false,
+  "first": false,
+  "rude": false,
+  "sec": 4.1,
+  "mood": "Yenə eyni yolu qayıdıb, hirslə",
+  "az": "Bir də belə ölmə, Əli. Səni axtarım, çantanı axtarım... Bezdim!",
+  "en": "Don't die again, Ali. I'm tired of looking.",
+  "tr": "Bir daha ölme Ali. Aramaktan bıktım.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "woke_1",
+  "no": "439",
+  "on": "woke",
+  "once": false,
+  "first": false,
+  "rude": false,
+  "sec": 4.1,
+  "mood": "Yataqda diksinir, əllərini yoxlayır",
+  "az": "Mən... Bayaq nə oldu?.. Əlim burda... Hə. Dur, Əli.",
+  "en": "Was I... dead? No. Get up.",
+  "tr": "Ben... ölmüş müydüm? Yok. Kalk ayağa.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "woke_2",
+  "no": "440",
+  "on": "woke",
+  "once": false,
+  "first": false,
+  "rude": false,
+  "sec": 3.0,
+  "mood": "Yatağın yanında boş yerə baxır",
+  "az": "Çantam... Son gördüyüm yerdə qaldı. Gedim götürüm.",
+  "en": "Your things are still there. Go get them.",
+  "tr": "Eşyaların orada kaldı. Git getir.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "woke_3",
+  "no": "441",
+  "on": "woke",
+  "once": false,
+  "first": false,
+  "rude": true,
+  "sec": 3.7,
+  "mood": "Təhlükəli hərəkətdən sonra qayıdıb",
+  "az": "Bir də o gicliyi eləmə, blət. Eşitdin? Bir də yox.",
+  "en": "Never do anything that stupid again, damn it.",
+  "tr": "Bir daha böyle salaklık yapma lan.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "friend_in_1",
+  "no": "442",
+  "on": "friend.in",
+  "once": false,
+  "first": false,
+  "rude": false,
+  "sec": 2.6,
+  "mood": "İlk ortaq giriş, inana bilmir",
+  "az": "Ə, adamdı!.. Vallah, adamdı! Ay, mən burdayam!",
+  "en": "A person! It's really a person!",
+  "tr": "İnsan! Vallahi insan!",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "friend_in_2",
+  "no": "443",
+  "on": "friend.in",
+  "once": false,
+  "first": false,
+  "rude": true,
+  "sec": 3.3,
+  "mood": "Dostunu tanıyır, gülə-gülə qışqırır",
+  "az": "Sən hardan çıxdın, blət?! Gəl bura, bir sənə baxım!",
+  "en": "Where the hell did you come from? Come here!",
+  "tr": "Sen nereden çıktın lan? Gel buraya!",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "friend_out_1",
+  "no": "444",
+  "on": "friend.out",
+  "once": false,
+  "first": false,
+  "rude": false,
+  "sec": 4.8,
+  "mood": "Dost ayrılıb, otaq birdən sakitləşir",
+  "az": "Getdi... Bir dəqiqə qabaq səsdən başım gedirdi. İndi də bu sükut...",
+  "en": "Gone. Alone again.",
+  "tr": "Gitti. Yine tekim.",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "friend_out_2",
+  "no": "445",
+  "on": "friend.out",
+  "once": false,
+  "first": false,
+  "rude": false,
+  "sec": 3.3,
+  "mood": "Dost uzaqlaşır, arxasınca",
+  "az": "Ə, tez qayıt! ...Eşitdin? Çayı iki nəfərlik qoyuram!",
+  "en": "Come back soon, you hear?",
+  "tr": "Çabuk dön, duydun mu?",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "friend_down_1",
+  "no": "446",
+  "on": "friend.down",
+  "once": false,
+  "first": false,
+  "rude": false,
+  "sec": 2.2,
+  "mood": "Yoldaş yıxılır, qaça-qaça",
+  "az": "Döz! Yerini gördüm! Gəlirəm, qardaş, döz!",
+  "en": "Hold on! I'm coming, hold on!",
+  "tr": "Dayan! Geliyorum, dayan!",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "friend_down_2",
+  "no": "447",
+  "on": "friend.down",
+  "once": false,
+  "first": false,
+  "rude": true,
+  "sec": 3.3,
+  "mood": "Vaxt daralır, qorxu qəzəbə qarışır",
+  "az": "Ölmə, blət! Ə, mənə bax! Gəlirəm... səs ver!",
+  "en": "Don't die! Don't you damn die!",
+  "tr": "Ölme! Ölme lan!",
+  "old": [
+   "en",
+   "tr"
+  ]
+ },
+ {
+  "id": "story_radio_1",
+  "no": "S01",
+  "on": "story.radio",
+  "once": true,
+  "first": true,
+  "rude": false,
+  "sec": 3.3,
+  "mood": "Nigarın səsi kəsilir. Əli əvvəl ucadan danışır, boş yuvanı görəndə səsi enir.",
+  "az": "Eşidirəm, Nigar! Mən... Ay Allah. Səsim getmir axı.",
+  "en": "I hear you, Nigar! I'm... Oh God. My voice isn't getting out.",
+  "tr": "Duyuyorum, Nigar! Ben... Hay Allah. Sesim gitmiyor ki.",
+  "title": "Radio • ilk çağırış",
+  "when": "M02, Nigar's first live call breaks off; he sees the empty socket",
+  "replaces": "D031"
+ },
+ {
+  "id": "story_knock_1",
+  "no": "S02",
+  "on": "story.knock",
+  "once": true,
+  "first": true,
+  "rude": false,
+  "sec": 3.3,
+  "mood": "Dördüncü zərbəni vurmazdan əvvəl bir anlıq qulaq asır.",
+  "az": "İki dənə, sonra bir... Bunu sən hardan bilirsən?",
+  "en": "Two, then one... How do you know that?",
+  "tr": "İki tane, sonra bir... Bunu nereden biliyorsun?",
+  "title": "Ocaq • üç zərbə",
+  "when": "M04, first evening by the fire: three knocks on the radio, before he answers with the fourth",
+  "replaces": "D043"
+ },
+ {
+  "id": "story_cup_1",
+  "no": "S03",
+  "on": "story.cup",
+  "once": true,
+  "first": true,
+  "rude": false,
+  "sec": 3.0,
+  "mood": "T. hərfini oxuyub yatağa üz tutur. Sözü boş yerdəki adama deyir.",
+  "az": "Yaxşı, şəkərsiz. Bəs çayı kim qoyacaq, ay Tofiq?",
+  "en": "All right, no sugar. But who makes the tea, Tofiq?",
+  "tr": "Peki, şekersiz. Ama çayı kim koyacak, Tofiq?",
+  "title": "Göy fincan",
+  "when": "M03/S01, turns the blue cup over and has read the T.",
+  "replaces": "D035"
+ },
+ {
+  "id": "story_knot_1",
+  "no": "S04",
+  "on": "story.knot",
+  "once": true,
+  "first": true,
+  "rude": false,
+  "sec": 4.1,
+  "mood": "İpin qısa ucunu əlinə alır. Nigarın adından sonra sözünü udur.",
+  "az": "Sol əllə bağlayıb... Nigar, o biri əlinə nə olub sənin?",
+  "en": "Tied left-handed... Nigar, what happened to your other hand?",
+  "tr": "Sol elle bağlamış... Nigar, öbür eline ne oldu senin?",
+  "title": "Narıncı düyün",
+  "when": "M06, takes the orange cloth with the knot at the stone arch",
+  "replaces": ""
+ },
+ {
+  "id": "story_letter_1",
+  "no": "S05",
+  "on": "story.letter",
+  "once": true,
+  "first": true,
+  "rude": false,
+  "sec": 3.7,
+  "mood": "İlk sətri ikinci dəfə oxuyur. Kağız səsi bitəndən sonra.",
+  "az": "İsti idi?.. Ə, mən elə burdaydım. Suyun o üzündəydim...",
+  "en": "Still warm?.. I was right here. Just across the water...",
+  "tr": "Sıcak mıydı?.. Ben buradaydım. Suyun öbür yanındaydım...",
+  "title": "Ocaqdakı məktub",
+  "when": "M08, has read Nigar's letter at his own fire; after the paper sound",
+  "replaces": "D061"
+ },
+ {
+  "id": "story_boot_1",
+  "no": "S06",
+  "on": "story.boot",
+  "once": true,
+  "first": true,
+  "rude": false,
+  "sec": 3.3,
+  "mood": "İçindən daş düşəndə gülür. Son üç sözü danışırmış kimi yox, xatırlayırmış kimi desin.",
+  "az": "Sən hələ də belə qurudursan bunları? Dəyişmədin də, Rauf.",
+  "en": "You still dry them like this? You haven't changed, Rauf.",
+  "tr": "Hâlâ böyle mi kurutuyorsun bunları? Hiç değişmedin, Rauf.",
+  "title": "Çəkmə",
+  "when": "M09, turns Rauf's boot at the lake house and the stones fall out",
+  "replaces": ""
+ },
+ {
+  "id": "story_saved_1",
+  "no": "S07",
+  "on": "story.saved",
+  "once": true,
+  "first": true,
+  "rude": true,
+  "sec": 3.3,
+  "mood": "Raufun ayağının xilas olduğunu eşidir. Əvvəl gülür, sonra nəfəsini buraxır.",
+  "az": "Ə, ayağını itirəcəksən deyə ödüm partladı, blət... Şükür.",
+  "en": "I was scared shitless you'd lose that leg... Thank God.",
+  "tr": "Bacağını kaybedeceksin diye ödüm koptu lan... Şükür.",
+  "title": "Sahildən xəbər",
+  "when": "M10, Nigar's live message from the shore has ended (Rauf's leg is saved)",
+  "replaces": "D072"
+ },
+ {
+  "id": "story_sugarless_1",
+  "no": "S08",
+  "on": "story.sugarless",
+  "once": true,
+  "first": true,
+  "rude": false,
+  "sec": 0.6,
+  "mood": "Fincanı vaqona qoyub qulpunu çevirəndə. Başqa heç bir söz yoxdur.",
+  "az": "Şəkərsiz.",
+  "en": "No sugar.",
+  "tr": "Şekersiz.",
+  "title": "Şaxta",
+  "when": "S05 of the script, sets the cup on the mine wagon and turns its handle",
+  "replaces": "D079"
+ },
+ {
+  "id": "story_logbook_1",
+  "no": "S09",
+  "on": "story.logbook",
+  "once": true,
+  "first": true,
+  "rude": false,
+  "sec": 3.3,
+  "mood": "Əli əvvəl tarixə baxır. Sözləri elə bil özü eşitməsin deyə ağzında saxlayır.",
+  "az": "İyirmi üç... on altı. Yox. Saatı düz qoymayıblar.",
+  "en": "Twenty-three... sixteen. No. They set the clock wrong.",
+  "tr": "Yirmi üç... on altı. Yok. Saati yanlış ayarlamışlar.",
+  "title": "Növbə vərəqi",
+  "when": "M11, has read the shift log 23:16",
+  "replaces": "D076"
+ },
+ {
+  "id": "story_ownvoice_1",
+  "no": "S10",
+  "on": "story.ownvoice",
+  "once": true,
+  "first": true,
+  "rude": false,
+  "sec": 0.7,
+  "mood": "Gənc səs dayanır. İki saniyə sonra bir nəfəsə. Təəccübü oynama.",
+  "az": "Bu mənəm.",
+  "en": "That's me.",
+  "tr": "Bu benim.",
+  "title": "Öz səsi",
+  "when": "M12, two seconds after the young voice on the tape is stopped",
+  "replaces": "D084"
+ },
+ {
+  "id": "story_confess_1",
+  "no": "S11",
+  "on": "story.confess",
+  "once": true,
+  "first": true,
+  "rude": false,
+  "sec": 4.8,
+  "mood": "Əli danışdıqca cümlə qısalır. Son iki sözdən sonra lent səsinə yer ver.",
+  "az": "O gecə səhərəcən çağırdım. Bir dəfə də demədilər ki, eşidirik... Bircə dəfə.",
+  "en": "I called all that night. Not once did they say they could hear us... Not once.",
+  "tr": "O gece sabaha kadar çağırdım. Bir kez bile duyuyoruz demediler... Bir kez.",
+  "title": "Etiraf",
+  "when": "M12, last line of the confession, after the old tape falls silent; never twice in a world",
+  "replaces": "D089"
+ },
+ {
+  "id": "story_lever_1",
+  "no": "S12",
+  "on": "story.lever",
+  "once": true,
+  "first": true,
+  "rude": false,
+  "sec": 4.4,
+  "mood": "İlkinin maaş əmri oxunub. Filtri bağlamağa uzanan əl dayanır.",
+  "az": "Səni nə qədər söydüm, ay İlkin... İndi mən də dəqiqəsini hesablayıram.",
+  "en": "All the names I called you, İlkin... And now I'm counting the minutes too.",
+  "tr": "Sana ne kadar sövdüm, İlkin... Şimdi ben de dakikasını hesaplıyorum.",
+  "title": "Açar",
+  "when": "M14, has read İlkin's pay order and reaches for the filter lever",
+  "replaces": "D098"
+ },
+ {
+  "id": "story_lasttape_1",
+  "no": "S13",
+  "on": "story.lasttape",
+  "once": true,
+  "first": true,
+  "rude": false,
+  "sec": 3.7,
+  "mood": "Qutunun boş qapağı ikinci dəfə basılır. Əli ilk dəfə ondan daha çox söz istəyir.",
+  "az": "Həmişə deyirdim ki, bir sus da... İndi də susdun.",
+  "en": "I always told you to shut up for once... And now you have.",
+  "tr": "Hep derdim ki bir sus da... Şimdi de sustun.",
+  "title": "Son lent",
+  "when": "M16, presses the empty lid of the tape box a second time",
+  "replaces": "D112"
+ },
+ {
+  "id": "story_genesis_1",
+  "no": "S14",
+  "on": "story.genesis",
+  "once": true,
+  "first": true,
+  "rude": false,
+  "sec": 2.6,
+  "mood": "Yeni səsə bir addım yaxınlaşır. Adı sual kimi deyir. Cavabdan sonra davam edir.",
+  "az": "İlkin?.. Yox, dəyişmə səsi. Qoy belə qalsın.",
+  "en": "İlkin?.. No, don't change the voice. Leave it like this.",
+  "tr": "İlkin?.. Yok, sesi değiştirme. Böyle kalsın.",
+  "title": "GENESIS",
+  "when": "M17, first words of GENESIS. TWO PARTS: «İlkin?..» after D115, the rest after GENESIS says D117",
+  "replaces": "D116 + D118"
+ },
+ {
+  "id": "story_relay_1",
+  "no": "S15",
+  "on": "story.relay",
+  "once": true,
+  "first": true,
+  "rude": false,
+  "sec": 1.5,
+  "mood": "Açar çevriləndən sonra dörd saniyə tam sükut. Lampa yanmayınca nəfəs də önə çıxmasın.",
+  "az": "Mən... işığı yandırmışam?",
+  "en": "I... turned the light on?",
+  "tr": "Ben... ışığı mı yakmışım?",
+  "title": "Ehtiyat xətti",
+  "when": "M18, four seconds of full silence after the switch, when the reserve lamp comes on",
+  "replaces": "D127"
+ },
+ {
+  "id": "story_six_1",
+  "no": "S16",
+  "on": "story.six",
+  "once": true,
+  "first": true,
+  "rude": false,
+  "sec": 3.3,
+  "mood": "Arxivdə gülüş bitir. İlk söz çox zəifdir. Cümləni tamamlamır.",
+  "az": "Altınız da?.. Ay kişi, mən sizi səkkiz il...",
+  "en": "All six of you?.. Man, for eight years I...",
+  "tr": "Altınız da mı?.. Usta, ben sizi sekiz yıl...",
+  "title": "Altı nəfər",
+  "when": "M19, the laughter of the archive has ended",
+  "replaces": "D131"
+ },
+ {
+  "id": "story_answer_1",
+  "no": "S17",
+  "on": "story.answer",
+  "once": true,
+  "first": true,
+  "rude": false,
+  "sec": 2.2,
+  "mood": "Əvvəl işdəki səs. Adını deyəndə adi danışığına qayıdır.",
+  "az": "Sahil dörd eşidir. ...Adım Əlidi.",
+  "en": "Shore Four receiving. ...My name's Ali.",
+  "tr": "Kıyı Dört dinlemede. ...Adım Ali.",
+  "title": "Canlı cavab",
+  "when": "M19, the player answers by voice",
+  "replaces": "D136"
+ },
+ {
+  "id": "story_everynight_1",
+  "no": "S18",
+  "on": "story.everynight",
+  "once": true,
+  "first": true,
+  "rude": true,
+  "sec": 4.1,
+  "mood": "İlkin «arada» deyəndən sonra gülüşlə etiraz edir. Söyüş kişiyə yönəlmir.",
+  "az": "Arada nədi, ay kişi? Hər axşam, blət... Hər Allahın axşamı.",
+  "en": "Sometimes? Every night, damn it... Every single night.",
+  "tr": "Ara sıra ne demek? Her akşam lan... Allah'ın her akşamı.",
+  "title": "Hər axşam",
+  "when": "M19, İlkin has said \"arada\" (D141)",
+  "replaces": "D142"
+ }
+]

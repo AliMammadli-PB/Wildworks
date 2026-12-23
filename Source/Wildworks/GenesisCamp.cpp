@@ -142,6 +142,7 @@ void UGenesisSession::CampTick(float Dt)
 		if(L->IsVisible()!=U.Live)
 		{
 			L->SetVisibility(U.Live);
+			if(Fire&&!U.Live&&FVector::DistSquared(U.Pos,C->GetActorLocation())<1200.*1200)Self("no.fuel");
 			GXEmber(Bodies[I].Body->GetStaticMeshComponent(),U.Live);
 			if(auto* Crackle=Bodies[I].Body->FindComponentByClass<UAudioComponent>()){if(U.Live)Crackle->Play(FMath::FRandRange(0.f,5.f));else Crackle->FadeOut(1.2f,0);}
 			for(auto* Part:Bodies[I].Body->GetComponentsByTag(UStaticMeshComponent::StaticClass(),"Flame"))Cast<UStaticMeshComponent>(Part)->SetVisibility(U.Live);
@@ -169,16 +170,16 @@ void UGenesisSession::CampTick(float Dt)
 	if(const float H=Hour();H>17&&H<19.5f&&!S->Milestones.Contains("Dusk"))
 	{
 		S->Milestones.Add("Dusk");
-		if(C->Inventory->CountOf("Lantern")<=0){Feedback(GX("Qaranlıq düşür. Fənər, tonqal və ya çarpayı hazırla","It is getting dark. Make a lantern, a campfire or a bed","Hava kararıyor. Fener, kamp ateşi veya yatak yap"));ToastTime=8;}
+		if(C->Inventory->CountOf("Lantern")<=0){Self("dark");Feedback(GX("Qaranlıq düşür. Fənər, tonqal və ya çarpayı hazırla","It is getting dark. Make a lantern, a campfire or a bed","Hava kararıyor. Fener, kamp ateşi veya yatak yap"));ToastTime=8;}
 	}
 	bool Trip=false;
 	for(int32 I:S->Machines)Trip|=S->Units[I].Tripped;
-	if(Trip&&!bTripped){Feedback(GX("Şəbəkə yükləndi və söndü. Generator əlavə et","Grid overloaded and off. Add a generator","Şebeke aşırı yüklendi. Jeneratör ekle"));ToastTime=6;C->Sound(C->UiBack,.6f);}
+	if(Trip&&!bTripped){Self("overload");Feedback(GX("Şəbəkə yükləndi və söndü. Generator əlavə et","Grid overloaded and off. Add a generator","Şebeke aşırı yüklendi. Jeneratör ekle"));ToastTime=6;C->Sound(C->UiBack,.6f);}
 	bTripped=Trip;
 	// With the core running, two rains out of three no longer come.
 	if(!TestWeather&&S->Milestones.Contains("Genesis"))Weather=Spell()%5==2&&Spell()%15!=2?0:-1;
 #if !UE_BUILD_SHIPPING
-	if(static bool bTested=false;!bTested&&NoSave){bTested=true;if(FParse::Param(FCommandLine::Get(),TEXT("gxcamptest")))CampTest();else if(FParse::Param(FCommandLine::Get(),TEXT("gxeratest")))EraTest();else if(FParse::Param(FCommandLine::Get(),TEXT("gxcooptest")))CoopTest();} // the camp test ends with the era test
+	if(static bool bTested=false;!bTested&&NoSave){bTested=true;if(FParse::Param(FCommandLine::Get(),TEXT("gxcamptest")))CampTest();else if(FParse::Param(FCommandLine::Get(),TEXT("gxeratest")))EraTest();else if(FParse::Param(FCommandLine::Get(),TEXT("gxselftest")))SelfTest();else if(FParse::Param(FCommandLine::Get(),TEXT("gxcooptest")))CoopTest();} // the camp test ends with the era test
 	// dev: after a -gxcampview, how high each kind of plant round the player stands over the ground.
 	static double Afloat=0;
 	if(Afloat>0&&C->GetWorld()->GetTimeSeconds()>Afloat)
@@ -311,16 +312,17 @@ void UGenesisSession::CampTick(float Dt)
 void UGenesisSession::LieDown()
 {
 	if(Sleep>0)return;
-	if(!BedTime()){Feedback(GX("Yalnız gecə yatmaq olar.   18:00 – 05:30","You can sleep only at night.   18:00 – 05:30","Yalnızca gece uyunur.   18:00 – 05:30"));return;}
+	if(!BedTime()){Self("bed.day");Feedback(GX("Yalnız gecə yatmaq olar.   18:00 – 05:30","You can sleep only at night.   18:00 – 05:30","Yalnızca gece uyunur.   18:00 – 05:30"));return;}
 	Sleep=3.2f;bSlept=false;
 	C->GetCharacterMovement()->StopMovementImmediately();
 }
-// To half past six. The factory works through the night, fires burn down and trees grow, as if it had been waited out.
+// To half past six. The factory works through the night (PassTo, GenesisEnd.cpp), fires burn down and trees grow, as if it had been waited out.
 void UGenesisSession::PassNight()
 {
+	const float Fed1=S->Food;
 	const bool Morning=FGXCoop::Get().Night(); // with two, it passes when both have lain down
 	if(Morning)SkipNight();
-	C->Health=100;S->Food=FMath::Max(0.f,S->Food-22*S->Need());
+	C->Health=100;S->Food=FMath::Max(0.f,Fed1-22*S->Need());
 	SavePoint();Checkpoint();Save();
 	Feedback(Morning?GX("Sabahın xeyir","Good morning","Günaydın"):GX("Dincəldin. Dostun da uzananda gecə keçəcək","You have rested. The night passes once your friend lies down too","Dinlendin. Arkadaşın da uzanınca gece geçecek"));
 }
@@ -328,12 +330,8 @@ void UGenesisSession::SkipNight()
 {
 	auto& Co=FGXCoop::Get();
 	Co.Gather();
-	const float Seconds=FMath::Fmod(6.5f-Hour()+24.f,24.f)*180.f;
-	const double Start=FPlatformTime::Seconds();
-	// ponytail: a factory of thousands would hold the black screen for long, so past two seconds the rest of the night is not worked.
-	for(int32 I=0,N=int32(Seconds*10);I<N&&((I&255)||FPlatformTime::Seconds()-Start<2);I++)S->Simulate(.1f);
+	PassTo(6.5f);
 	Co.Settle();
-	S->Time+=Seconds;
 	GrowBack();
 }
 
@@ -343,6 +341,8 @@ void UGenesisSession::Fell(FVector At,FVector Where)
 {
 	if(S->Cut.ContainsByPredicate([&](const FVector& P){return P.Equals(At,1);}))return;
 	S->Cut.Add(At);S->CutAt.Add(S->Time);
+	if(S->FirstCut.IsZero())S->FirstCut=S->Cut[0];
+	Self("first.fell");Self("fell");
 	S->CutWhere.SetNum(S->Cut.Num());S->CutWhere.Last()=Where;
 }
 // A tree or an ore boulder is back when its time has come, nobody is near enough to see it appear, and nothing was
@@ -539,6 +539,7 @@ void UGenesisSession::Choose(int32 Way)
 	bAsk=false;
 	if(S->Milestones.Contains("Genesis")||!CoreFull()||!FGXCoop::Get().Agree("Core",Way))return;
 	S->Path=Way==1?2:1;
+	S->Milestones.AddUnique("AfterStory");S->Milestones.AddUnique("Reins"); // what the question says about dirty machines was agreed to: UGenesisSave::Rein
 	Awaken(true);
 	Sort();
 }
@@ -568,7 +569,7 @@ void UGenesisSession::Awaken(bool bNow)
 		GXLight(Station.Get(),Root,FVector(0,0,520),60,2600,FLinearColor(.35f,1,.8f));
 	}
 	if(!bNow)return;
-	Finale=18;Voice=0;
+	Finale=18;Hush();
 	C->Jolt(5);C->Sound(C->ForgeSounds,1.f);
 	Checkpoint();Save();
 }

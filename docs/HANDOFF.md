@@ -3,7 +3,25 @@
 Bu faylı yeni Claude sessiyasına ver: "docs/HANDOFF.md oxu və davam et".
 İstifadəçi Azərbaycan/Türk dilində yazır; Azərbaycanca cavab ver.
 
+## 0.9.1: Əli öz-özünə danışır (`feature/0.9.1`, hələ yığılmayıb)
+Ali 23 dekabrda (16:43 və 16:52 UTC) istədi: oynanan personaj **Əli**dir (İlkin yalnız radiodakı mühəndisdir), bütün oyun boyu öz-özünə danışır: götürdüyünün və düzəltdiyinin adını çəkir, növbəti işi deyir, ağrıyanda qışqırır və söyür, səhv edəndə özünü danlayır.
+- Cümlələr `design/ilkin/sesler.json` (layihə qovluğu, Ssenarist yazır) -> `python3 Tools/self_lines.py <fayl>` -> `Tools/ali.json` və `GenesisSelf.inl`. Hadisələrin siyahısı `design/ilkin/hadiseler.md`.
+- Kod `GenesisSelf.cpp`: oyun yalnız `Self("full")` deyir, nə deyiləcəyini bu fayl seçir. Ağrı hər şeyi kəsir, 6 saniyədə ikinci zərbə yalnız qışqırıqdır (`hurt.cry`), eyni səhv iki dəqiqədə təkrar olsa `wrong`, öyrədən cümlə dünyada bir dəfə deyilir, yarımçıq qalsa yenidən.
+- Yazılar `Art/genesis/self/<id>_<AZ|EN|TR>.flac` -> `/Game/Genesis/Self`. Yazısı olmayan cümlə yalnız oxunur.
+- **Hekayənin sonu** (`GenesisEnd.cpp`, qərarlar `design/ssenari-yeni/qerarlar.md`). Vəziyyət `S->Milestones`-dadır, bu sıra ilə: `LampMended` (4 şüşə, 1 mühərrik, 10 kabel), `TestFlash` (qaranlıqda sınaq, film Light), `RightTape`, `Genesis`, `ClearPass` (sarı lay açılır), `LampLit`, `Relay` (köhnə sınaq, əsas xətti oyunçu özü kəsir), `Tracks` (iki kanal), `Answered`, `Live`, `Friends` (qayıq), `Left`/`Stayed`, `End1`–`End4`.
+  Sonu iki seçim müəyyən edir: `Path` (nüvədə) və sahildə getmək/qalmaq. Seçimdən əvvəlki yaddaş `Genesis_FirVale_BeforeDeparture`, "Oyunu yüklə" ekranında ayrıca kartdır. 0.9.0 yaddaşlarını `EndFix` uyğunlaşdırır. Sınaq: `-gxeratest` içində `EndTest`; şəkil: `-gxshow=board|tracks|lamp2|layer|end1..end4`.
+- **Hekayə əşyaları** (`GenesisThings.cpp`): mavi fincan (düşərgə), Raufun çəkməsi (göl evi), Tofiqin nişanı və vaqon (şaxta). `Cup`, `CupLaid`, `Boot`, `Badge` sonluqlarda yada düşür. Model `GX_BlueCup`, `GX_Boot`, `GX_BadgeBoard`, `GX_Badge` gələnə qədər sadə forma durur.
+- **Filtr evi** (`GenesisFilters.cpp`): vadidəki xarabalığın yanında daxma; açar sözü `filter_key` səhifəsindədir (`YellowKey`), qapı `FilterOpen`, lingi endirmək `FilterKey` = filtrlər iki qat. Modellər `GX_FilterBox`, `GX_FilterLever`.
+- **Köhnə düşərgə** (`GenesisOldCamp.cpp`): yeddi yataq və doqquz pəncərəli lent qutusu (pəncərə hər eşidilən lentlə açılır, qapağa basmaq son lenti təkrar edir).
+- **Sonrakı işlər** (`GenesisAfter.cpp`): FirRing-in şimalında müşahidə yeri, səhər 05-11 maral saymaq (sürünün sayı havaya görədir), ilk kötüyün yanında ting, qamış daxmalarının yanında yeni antena. Sondan sonra: `Job` (Sevda səhər zəng edir) -> `Census` -> `Capsule`; sonra nüvənin şəbəkəsi üç gecə (18:00-05:30) sönməsə `Reactor`. İki çertyoj yalnız `AfterStory` olan yaddaşda bağlıdır (`UGenesisSave::Kept`), köhnə yaddaşda qalır.
+- **Duman** (`GenesisMist.cpp`): su üstündə 14-ə qədər yerli duman, ən sıxı 06:12-də. Sınaq: `-gxmist=0..1`.
+- **Səhifələr** `Tools/notes_art.py` (yeni növlər 'office', 'book'; hərflər Courier Prime, Oooh Baby, Square Peg).
+- **Filmlər** (`GenesisFilm.cpp`): `Content/Movies/<Opening|Light|End1..End4>.mp4`, End1 üçün `_a`/`_b` (çirkli/təmiz hava), End4 üçün `_aa`, `_ab`, `_ba`, `_bb` (nişan, fincan); səs `/Game/Genesis/Film/Sound_<ad>`; sözlər və səslər `GenesisFilms.inl`. Şəkil yoxdursa sözlər `Still_<ad>` üzərində və ya qarada oxunur. 150 saniyədən qısa Opening köhnə (0.9.0) film sayılır.
+- **Sərbəst GENESIS** (`UGenesisSave::Rein`): hava 25-dən aşağı düşəndə dəqiqədə bir filtrsiz maşın dayandırır (`Held`), ən çoxu yarısını, şəbəkəni söndürmədən; 35-də və ya filtr qoyulanda qaytarır. Yalnız bu versiyada seçim edənlərdə (`Reins`).
+- Tənzimləmələr: "Əli danışır" (0 yox, 1 yalnız lazım olan, 2 adi, 3 çox), "Əlinin səsi", "Söyüş". Sınaq: `-gxselftest`.
+
 ## 0.9.0: bütün plan bir versiyada (`feature/0.9.0`)
+**Yayımlanıb: 2026-12-23 19:18 UTC**, Windows, 7425f84-dən yığılıb (51 fayl, 7.15 GB); `main` buradadır. Linux hələ 0.4.0. Növbəti: 0.9.1 = yeni hekayə (`feature/0.9.1`), 0.10.0 = iki nəfər (`feature/coop`).
 Ali 23 dekabrda (11:21 UTC) dedi: yol xəritəsinin hamısı (0.15.0-a qədər) 0.9.0-ın içində olsun, Tester A-dan Z-yə oynasın, kod xətası Kodlayana, görünüş Dizaynerə getsin,
 növbəti versiya yalnız Testerin tapdıqlarının düzəlişi olsun. `feature/0.10.0`–`0.12.0` budaqları buraya birləşdirilib, onlarda artıq iş görülmür. Aşağıdakı bölmələr 0.9.0-ın hissələridir.
 
@@ -128,7 +146,7 @@ Tester üçün: `-gxskip -gxera=N` boş yaddaşda oyunu N-ci dövrdə başladır
   nüvə 200 kW küləksiz güc istəyir. Konveyerlərin arası 110 sm: I 120, II 240, III 480 əşya/dəq (`Speed`). Borunun axını hündürlük və uzunluqla azalır.
   Maşının üç nişanı var (`Mark`, `MarkCost`); köhnə `Upgrade` yaddaşdan `Mark`-a keçir. Sandıq 400.
 - **Çanta** `GenesisStory.cpp` → `PackRoom`: 200 + 50 × dövr + 25 × əlavə məqsəd. Artığı ilə qaçmaq olmur.
-- **Hekayə** `Tools/tales.json` → `Tools/tale_voice.py` (səslər və `GenesisTales.inl`) → `Tools/audio_import.py`. Hər dövrə bir mesaj, onuncusu sonluqdan sonra.
+- **Hekayə** (0.9.1-dən): `dialoq.json` → `Tools/talk_lines.py` (`GenesisTalk.inl`, `GenesisFilms.inl`, `GenesisTales.inl`); səslər `Tools/talk_voices.py` → `Tools/audio_import.py`.
 - **Zavod pəncərəsi** (P) və maşın səsləri, tüstü: `GenesisFactory.cpp`. Səslər `Tools/machine_audio.py`.
 - **Sonluqdan sonra** üç sifariş xətti (`Order`): hər sifariş maşınları 5 % sürətləndirir, 50 %-ə qədər.
 - **PC-də yoxlanıb (2026-12-22)**: bütün testlər hər iki bədənlə keçir; 48 səs idxal olunub. FPS (RTX 5080, tam keyfiyyət, redaktor yığması, tək oyun):

@@ -161,6 +161,8 @@ public:
 	void Grows();
 	bool TitleConfirm=false;      // a new game on a map that has a save asks once more
 	TArray<FString> SaveInfo;     // per map: stage and time played, empty when it has no save
+	FString BeforeInfo;           // the same of the save that is laid aside on the shore, before the choice (GenesisEnd.cpp)
+	int32 TitleCards() const;
 	bool SaveLost=false;          // there is one, and none of its files can be read
 	UPROPERTY() TArray<TObjectPtr<class UTexture2D>> MapArt;
 	UPROPERTY() TObjectPtr<UTexture2D> BuildSupplies;
@@ -188,12 +190,18 @@ public:
 	TArray<FGXFlight> Flights; // taken, and on its way into the hand
 	void HangUp(FGXPickup& I,int32 Key);
 	void HangTick();
-	bool Frozen() const {return Intro>0||Title>0||Sleep>0||bFilm||bPhoto||!Alive();}
-	// GenesisFilm.cpp: the opening film, and lying where it leaves the player
+	bool Frozen() const {return Intro>0||Title>0||Sleep>0||bFilm||bPhoto||bTracks||bReturn||DarkFor>0||!Alive();}
+	// GenesisFilm.cpp: the films, and lying where the opening one leaves the player
 	UPROPERTY() TObjectPtr<class UMediaPlayer> FilmPlayer;
 	UPROPERTY() TObjectPtr<class UMediaTexture> FilmPicture;
 	UPROPERTY() TObjectPtr<UAudioComponent> FilmSound;
-	bool bFilm=false,bLying=false;
+	UPROPERTY() TObjectPtr<UAudioComponent> FilmVoice;
+	UPROPERTY() TObjectPtr<UTexture2D> FilmStill;
+	FName FilmName="Opening";
+	bool bFilm=false,bFilmOn=false,bStill=false,bLying=false; // bStill: there is no picture that moves, the words come one after another over a still one
+	int32 FilmCue=0;float FilmCueEnd=0;FString FilmSay,FilmWho; // which line is next; when the last one has ended; what stands on the screen
+	void PlayFilm(FName Which);
+	void FilmOver(FName Which);
 	double FilmBegan=0,FilmMoved=0,FilmDrawn=0;
 	float FilmAt=0,FilmHold=0,FilmHint=0,FilmShut=0; // FilmShut: seconds the eyes take to open after it
 	bool FilmDue() const;
@@ -201,6 +209,7 @@ public:
 	void Lie(float Up);
 	void FilmHush(bool bOn);
 	void EndFilm();
+	FString FilmFile() const;
 	void DrawFilm(AWWHUD& H,float W,float K);
 	// Night, camp and the end of the story (GenesisCamp.cpp).
 	static constexpr double ValeX=6000,ValeY=12000,ValeNear=10000,ValeHalf=26000; // Fir Vale is played on a square of 520 m; the inner 200 m are the first wood and its beds, the middle 100 m were furnished by hand
@@ -279,6 +288,15 @@ public:
 	TWeakObjectPtr<class ACameraActor> PhotoEye;
 	FVector PhotoFrom=FVector::ZeroVector,PhotoGo=FVector::ZeroVector;
 	float PhotoLens=90,PhotoHint=0;
+	// The same camera from a drone port in reach: a drone goes up, the world runs on, and it comes home by itself. bScout: the eye is in it.
+	bool Launch();
+	void ScoutTick(float Dt);
+	void DrawScout(AWWHUD& H,float W,float K);
+	void ScoutTest();
+	bool bScout=false,bScoutHome=false;
+	FVector ScoutAt=FVector::ZeroVector,ScoutGo=FVector::ZeroVector,ScoutPad=FVector::ZeroVector;
+	float ScoutPower=0,ScoutHealth=0;
+	TWeakObjectPtr<AStaticMeshActor> ScoutBody; // it is in the air as long as this is there
 	int32 PhotoShot=0; // frames since the button: the words leave the screen before the picture is taken
 	FString PhotoFile;
 	// GenesisDeath.cpp: the end, the bag that is left there, and the way back to the last save.
@@ -323,7 +341,7 @@ public:
 	bool Prowl() const; // nor to the camp of the first evenings
 	// The paper map (GenesisMap.cpp)
 	bool HasMap() const;
-	void MapWalk();
+	void MapWalk(const FVector* Scout=nullptr); // Scout: seen from the drone, not on foot
 	bool MapKey(int32 Key);
 	void MapTick(float Dt);
 	void DrawMap();
@@ -337,19 +355,22 @@ public:
 	// What the two friends left behind, as pages in the hand (GenesisNotes.cpp)
 	FName NoteOf(const AActor* A) const; // which of them this thing is, or none
 	FString NoteText(FName Id) const;
+	FName PageOf(FName Id) const;
 	void LayNotes();
 	void LayNote(FName Id,FVector At,float Turn);
 	class UMaterialInstanceDynamic* NoteSkin(UStaticMeshComponent* M,FName Id);
 	bool Visit();
 	void NotesTick();
+	void LayLog();
+	void Confess();
 	void NoteTick(float Dt);
 	bool NoteKey(int32 Key);
 	void ReadNote(FName Id);
-	void Call(const TCHAR* Wave,FName Text,float Long);
+	bool Calls();
 	void NotesTest();
 	bool bNote=false,bNotesTest=false;
 	float NoteUp=0,CallAt=20; // how far the page is up; seconds until the last call
-	FName NoteId,Said; // the page in the hands; the words of what the receiver says now, with Speech -2
+	FName NoteId,NoteThen; // the page in the hands; the one just read for the first time, he has a word to say about it
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> NoteSheet;
 	TArray<TWeakObjectPtr<AStaticMeshActor>> NotesLaid;
 	FVector WakeAt(FVector Camp);
@@ -473,7 +494,7 @@ public:
 	static bool HasSave(const FString& Name); // is there any of them, readable or not?
 	static void WipeSave(const FString& Name,UGenesisCatalog* Book); // for a new game. What cannot be read is put aside as <name>_damaged: it may be mended, or be from a newer game
 	int32 DiskTest();
-	void Save(bool Wait=false); // the file is written aside; Wait: be back only when it lies on the disk
+	void Save(bool Wait=false,const TCHAR* Aside=TEXT("")); // the file is written aside; Wait: be back only when it lies on the disk. Aside: a copy under another name, which the ordinary save leaves alone
 	void Command(int32 Key);
 	void Option(int32 N);
 	void Click(float X,float Y,float W);
@@ -487,6 +508,11 @@ public:
 	UPROPERTY() TArray<TObjectPtr<class USoundBase>> Gulls;
 	UPROPERTY() TArray<TObjectPtr<class USoundBase>> Howls;
 	void IsleAir(float Dt,int32 GroundNow,float Blow,float Daylight);
+	void Mists(float Dt,int32 GroundNow); // GenesisMist.cpp
+	struct FGXMist{TWeakObjectPtr<class ULocalFogVolumeComponent> Fog;int32 At=-1;float Up=0,Shown=-1;bool bStays=false;}; // one volume: over which place, how far it has come up
+	TArray<FGXMist> MistFog;
+	TArray<FVector> MistAt; // places over water, on its level
+	float MistNow=0,MistLook=0;
 	static float IsleHaze(int32 Ground1);
 	UPROPERTY() TArray<TObjectPtr<class USoundBase>> Trunks;
 	void Anim(float Dt);
@@ -531,6 +557,32 @@ public:
 	bool bRides=false; // beside the friend, who has the wheel or the oar
 	bool Steers(int32 I) const {return I==Driving&&!bRides;}
 	bool MateDrives(FVector Seat) const; // the friend sits there
+	// GenesisSelf.cpp: Ali, the one who is played, talks to himself
+	struct FGXSelf{const TCHAR* Id;const TCHAR* On;bool Once;bool Rude;bool Half;bool Lost;const TCHAR* Az;const TCHAR* En;const TCHAR* Tr;}; // Half: one of a strong and a calm line; Lost: not once the friends have answered
+	static const TArray<FGXSelf>& SelfLines();
+	static int32 SelfRank(FName On);
+	bool Self(FName On); // something happened he may have a word on; true when he says something
+	bool Utter(FName On,int32 Rank);
+	bool Hushed() const;
+	void SelfTick(float Dt);
+	void SelfBreak(float Fade);
+	void DrawSelf(AWWHUD& H,float W);
+	void SelfTest();
+	UPROPERTY() TObjectPtr<UAudioComponent> SelfVoice;
+	int32 SelfLine=-1,SelfNow=9,SelfEra=-1,SelfPart=-1,Missed=0; // SelfNow: the rank of what he said last
+	double SelfEnd=-1000,SelfBlow=-1000;
+	TMap<FName,double> SelfAt;
+	TMap<FName,TPair<int32,double>> SelfErr; // how often in a row, and when last
+	TMap<FName,int32> SelfFault;             // how much stood when he said it
+	FName SelfSore;                          // the beast he has yet to swear at
+	int32 SelfSky=-1;
+	TSet<int32> SelfUsed;
+	TSet<FName> SelfKnown;
+	TArray<FName> SelfWait; // what he will teach next
+	FRotator SelfEyes=FRotator::ZeroRotator;
+	FVector SelfSpot=FVector::ZeroVector;
+	float SelfStill=0,SelfLook=0,SelfAlone=0,SelfHealth=100,SelfFood=100,SelfWarm=100,SelfDry=1;
+	bool bSelfTest=false,bWasCold=false,bSelfSwim=false,bSelfRain=false;
 	int32 TruckStopAt(FVector P,double Room) const;
 	int32 NearTruck() const;
 	int32 RoadKey() const;
@@ -587,13 +639,25 @@ public:
 	void Unload(TArray<FWWStack>& From); // into the pack, as much as goes in
 	bool bHeavy=false;
 	// The radio: one message for each era and one after the end.
-	struct FGXTale{const TCHAR* Name[3];const TCHAR* Line[3][3];float Slot;}; // English, Azerbaijani, Turkish; Slot: seconds each line has
+	struct FGXTale{const TCHAR* Name[3];}; // English, Azerbaijani, Turkish; what is said in it is the scene "tale.<number>"
 	static const TArray<FGXTale>& TaleList();
 	static const TCHAR* const (&GiftText(int32 I,int32 Way))[3];
 	void TakeGift(int32 Way); // 0 or 1
-	void Speak(int32 N);
+	void Speak(int32 N,bool bFirst=false);
 	void Tales(float Dt);
-	int32 Speech=-1; // which message Voice counts down; -1 the observatory's own recording, -2 a voice over the sea (Said)
+	int32 Speech=-1; // which message Voice counts down; -1 another scene or the observatory's own recording
+	// GenesisTalk.cpp: scenes of several voices
+	bool Air(const FString& Scene,bool bFirst=true);
+	void Hush();
+	void TalkTick(float Dt);
+	static class USoundBase* Spoken(const TCHAR* Of,const FString& Id);
+	void DrawTalk(AWWHUD& H,float W,float K);
+	FString Called(const FString& Who) const;
+	bool Fits(const FString& Id) const;
+	void Subtitle(AWWHUD& H,float W,const FString& Words);
+	TArray<int32> Speakers; // the parts of the scene that is on
+	int32 OnAir=-1;     // and which of them is being said
+	float PartLeft=0;
 	float TaleWait=0;
 	// GenesisFactory.cpp: the factory window, the sound and smoke of machines at work
 	void Tally(); // once a second
@@ -631,7 +695,94 @@ public:
 	void Ashore();
 	void SeaTick(float Dt);
 	void LampTick(float Dt);
-	bool LeaveWords(float& Dark,FString& Line) const;
+	static FVector BoatWay() {return FRotator(0,150,0).Vector();} // from the shore of the rock to where the boat comes from
+	// GenesisEnd.cpp: the lamp, the old test, the answer, the shore and the four endings
+	bool EndSeen() const;
+	bool News() const;
+	void LayTower();
+	void DropTape();
+	void EndFix();
+	bool Upstairs(FVector In) const;
+	bool AtBoard(FVector In) const;
+	bool Dusky() const;
+	int32 EndKey() const;
+	FString EndSays(int32 What) const;
+	void EndUse(int32 What);
+	bool EndKnock();
+	void Answer(bool bVoice);
+	bool TrackKey(int32 Key);
+	void DrawEnd(AWWHUD& H,float W,float K);
+	void TowerTick(float Dt);
+	static void Stillness(bool bOn);
+	void Layer(float Left1);
+	void PassTo(float At);
+	void AtDark(int32 What);
+	FString EndGoal() const;
+	void EndShow(const FString& What);
+	void EndTest();
+	// GenesisThings.cpp: the cup, the boot, the badge
+	void LayThings();
+	void MoveBadge();
+	void LayCup();
+	int32 ThingKey() const;
+	FString ThingSays(int32 What) const;
+	void ThingUse(int32 What);
+	void ThingTest();
+	// GenesisAfter.cpp: the count, the young tree, and what comes after the end
+	void LayAfter();
+	void LayDrag();
+	FVector DragFrom=FVector::ZeroVector,DragTo=FVector::ZeroVector; // the way the lifeboat was dragged, from the shore to behind the huts
+	double OffDrag(FVector P) const {return DragTo.IsZero()?1e9:FVector::Dist(FVector(P.X,P.Y,0),FMath::ClosestPointOnSegment(FVector(P.X,P.Y,0),FVector(DragFrom.X,DragFrom.Y,0),FVector(DragTo.X,DragTo.Y,0)));}
+	void RaiseSapling();
+	FVector FirstStump() const;
+	class AWWAnimal* Aimed() const;
+	int32 AfterKey() const;
+	FString AfterSays(int32 What) const;
+	void AfterUse(int32 What);
+	void Graze();
+	void CensusEnd();
+	void AfterTick(float Dt);
+	FString AfterGoal() const;
+	void DrawAfter(AWWHUD& H,float W);
+	void AfterTest();
+	bool bLookout=false,bLonely=false,bAfterTest=false;
+	FTransform LookoutAt; // it looks to +X
+	TWeakObjectPtr<AStaticMeshActor> HandCount,AerialCard,Sapling;
+	float CensusFor=0,NightLook=0; // seconds of counting left; until the grid is looked at again
+	TArray<TWeakObjectPtr<class AWWAnimal>> Tallied; // deer counted this morning
+	int32 TallyFawn=0,Grazed=-1; // the day whose herd has come
+	// GenesisOldCamp.cpp: seven beds, and the box the tapes come from
+	bool ClearSpot(FVector P,double Room,double Near) const;
+	void LayOldCamp(FVector Camp);
+	void BoxTick(float Dt);
+	int32 CampKey() const;
+	FString CampSays(int32 What) const;
+	void CampUse(int32 What);
+	TWeakObjectPtr<AStaticMeshActor> TapeCase,Wage;
+	TArray<TWeakObjectPtr<AStaticMeshActor>> Shutters;
+	float BoxShown=-1; // so many of its windows stand open
+	// GenesisFilters.cpp: the hut with the lever
+	void LayFilters();
+	void FilterPose();
+	void FilterTick(float Dt);
+	int32 FilterKey1() const;
+	FString FilterSays(int32 What) const;
+	void FilterUse(int32 What);
+	void FilterTest();
+	FTransform FilterAt; // the middle of its floor, its door to +X
+	TWeakObjectPtr<AStaticMeshActor> FilterDoor,FilterArm;
+	float FilterSwing=0,FilterDown=0; // the door, the lever: 0 to 1
+	TWeakObjectPtr<AStaticMeshActor> CupThing,BootThing,BadgeThing;
+	FTransform BoardOn;
+	bool bTower=false;FTransform TowerAt; // the foot of the lighthouse, its door to +X
+	TWeakObjectPtr<AStaticMeshActor> TowerDoor,TowerSwitch,TowerArm,TapeBox;
+	UPROPERTY() TArray<TObjectPtr<class UMaterialInstanceDynamic>> BoardGlass; // the main line, the reserve, the six
+	UPROPERTY() TArray<TObjectPtr<class UPointLightComponent>> BoardShine;
+	TArray<TWeakObjectPtr<AActor>> LayerBanks;
+	int32 BoardWas=-1,Trial=0,Sure=0,DarkDo=0; // Trial: 1 the tape plays, 2 it waits before the order, 3 the line is cut. Sure: the choice pressed once. DarkDo: what happens when the screen is dark
+	float TrialFor=0,SureFor=0,DarkFor=0,ClearFor=0,Tear=0,LayerWas=-1,LastTalk=0,TowerOpen=0,SwitchAt=0,ArmAt=0,SwitchShown=-1,ArmShown=-1; // ClearFor: seconds the weather stays as it was in the film
+	bool bTracks=false,bReturn=false; // the two tracks lie before the player; an ending is over and the island waits
+	float TrackOff=0,TrackFor=0,TrackBeat=0;
 	void SeaTest();
 	void SwimTest(float Dt);
 	void SeaShow(const FString& What);
@@ -675,11 +826,11 @@ public:
 	void Scented();
 	TWeakObjectPtr<AStaticMeshActor> Vessel,LampLens,Friends;
 	UPROPERTY() TObjectPtr<UAudioComponent> BoatHum;
-	bool Aboard=false,ByFriends=false;
+	bool Aboard=false;
 	float Bolt=14,BoltAge=9,BoltNear=0;TArray<TPair<float,FVector>> Rolls; // the next lightning, how old and how bright the last one is, and the thunder still on its way (WeatherTick)
 	UPROPERTY() TArray<TObjectPtr<USoundBase>> Claps;
 	UPROPERTY() TArray<TObjectPtr<USoundBase>> Rumbles;
-	float BoatGo=0,OarRun=0,OarSide=1,LampFor=0,RayDark=-1,Coming=0,Leaving=0;
+	float BoatGo=0,OarRun=0,OarSide=1,RayDark=-1,Coming=0;
 	int32 LensLook=0;
 	FVector BerthAt=FVector::ZeroVector,BerthFrom=FVector::ZeroVector;
 	// Two in one world (GenesisCoop.cpp). A guest plays in the friend's world: it is kept on the friend's PC, and nothing of it here.
@@ -696,9 +847,7 @@ public:
 	void DrawCoop(AWWHUD& H,float W,float K);
 	void Picked(FName What,int32 Way);
 	FString PickSays(FName What,int32 Way) const;
-	void GoWithThem();
-	void StayHere();
-	bool bBothLeave=false;
+	void Part(bool bLeave);
 	void CoopTest();
 	void CoopPlay(float Dt);
 	TWeakObjectPtr<AActor> Mate; // the friend, as they are seen here (GenesisArms.cpp)

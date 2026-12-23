@@ -434,6 +434,7 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
 		else if(auto* U=Target())
 		{
 			Msg=Name(U->Kind)+(S->Def(U->Kind)->Group=="Build"&&(U->Kind=="Base"||U->Kind=="Wall"||U->Kind=="Window"||U->Kind=="Floor"||U->Kind=="Roof"||U->Kind=="Stairs"||U->Kind=="Lamp"||U->Kind=="Platform"||U->Kind=="Ramp"||U->Kind=="Pole"||U->Kind=="Tower"||U->Kind=="Socket"||UGenesisSave::Packs(U->Kind))?GX("     X   Sök","     X   Take down","     X   Sök"):TEXT("     E   /   X"));
+			if(U->Kind=="DronePort"&&U->Live)Msg+=TEXT("     ")+WWKeyName(WWKey("Photo"))+GX("   Kameralı dron","   Camera drone","   Kameralı dron");
 			if(U->Kind=="Bed")Msg=Name(U->Kind)+GX("     E   Səhərə qədər yat     X   Sök","     E   Sleep until morning     X   Take down","     E   Sabaha kadar uyu     X   Sök");
 			if(U->Kind=="Campfire")
 			{
@@ -563,14 +564,31 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
 		}
 		if(bAsk)
 		{
-			// The one question the story asks.
-			Box(W/2-430,300,860,250,Ink);Box(W/2-430,300,4,250,Copper);
-			Print(GX("GENESIS hazırdır. Söndürəni kim olacaq?","GENESIS is ready. Who will hold the switch?","GENESIS hazır. Anahtar kimde olacak?"),W/2-400,318,Copper,1.2f);
-			Print(GX("1   Heç kim. GENESIS özü aparır","1   No one. GENESIS leads by itself","1   Hiç kimse. GENESIS kendisi yönetir"),W/2-400,370,Text,1.05f);
-			Print(GX("bütün maşınlar 25 % sürətli işləyir","all machines work 25 % faster","bütün makineler %25 hızlı çalışır"),W/2-362,398,Muted,.88f);
-			Print(GX("2   Mən. GENESIS mənə tabe olur","2   I will. GENESIS obeys me","2   Ben. GENESIS bana bağlı kalır"),W/2-400,436,Text,1.05f);
-			Print(GX("bütün maşınlar 30 % az elektrik işlədir","all machines draw 30 % less power","bütün makineler %30 az elektrik harcar"),W/2-362,464,Muted,.88f);
-			Print(GX("Bu seçim geri qaytarılmır","This cannot be taken back","Bu seçim geri alınamaz"),W/2-400,512,Muted,.84f);
+			// The one question the story asks before the end.
+			const FString Ways[]={GX("SƏRBƏST İDARƏ. GENESIS-i heç kim söndürə bilməz. İstehsal 25% sürətlənir. Hava təhlükəli olanda filtrsiz maşını özü dayandırır. Filtr qoysan, dərhal qaytarır.","FREE CONTROL. Nobody can switch GENESIS off. Production is 25% faster. When the air is dangerous, it stops machines without a filter by itself. Fit a filter and it gives them back at once.","SERBEST KONTROL. GENESIS'i kimse kapatamaz. Üretim %25 hızlanır. Hava tehlikeli olunca filtresiz makineyi kendisi durdurur. Filtre takarsan hemen geri verir."),
+				GX("ƏL İLƏ İDARƏ. Açar səndə qalır. GENESIS heç nəyi dayandırmır. Maşınlar 30% az enerji işlədir. Havaya özün cavabdehsən.","MANUAL CONTROL. The key stays with you. GENESIS stops nothing. Machines use 30% less power. You answer for the air.","ELLE KONTROL. Anahtar sende kalır. GENESIS hiçbir şeyi durdurmaz. Makineler %30 az enerji harcar. Havadan sen sorumlusun.")};
+			TArray<FString> Rows[2];
+			for(int32 I=0;I<2;I++)
+			{
+				TArray<FString> Parts;Ways[I].ParseIntoArray(Parts,TEXT(" "));
+				Rows[I].AddDefaulted();
+				for(const FString& Part:Parts)
+				{
+					if(Rows[I].Last().Len()+Part.Len()>74)Rows[I].AddDefaulted();
+					Rows[I].Last()+=(Rows[I].Last().IsEmpty()?TEXT(""):TEXT(" "))+Part;
+				}
+			}
+			const float High=126+27*(Rows[0].Num()+Rows[1].Num())+18,Top=290;
+			Box(W/2-430,Top,860,High,Ink);Box(W/2-430,Top,4,High,Copper);
+			Print(GX("GENESIS hazırdır. Söndürəni kim olacaq?","GENESIS is ready. Who will hold the switch?","GENESIS hazır. Anahtar kimde olacak?"),W/2-400,Top+18,Copper,1.2f);
+			float Y=Top+66;
+			for(int32 I=0;I<2;I++)
+			{
+				Print(FString::FromInt(I+1),W/2-400,Y,Copper,1.05f);
+				for(const FString& Row:Rows[I]){Print(Row,W/2-366,Y,Text,1.f);Y+=27;}
+				Y+=18;
+			}
+			Print(GX("Bu seçim geri qaytarılmır","This cannot be taken back","Bu seçim geri alınamaz"),W/2-400,Y,Muted,.84f);
 		}
 		if(Msg.IsEmpty()&&!Preview.IsValid()&&!C->bBuild)if(const FString Sea=SeaSays();!Sea.IsEmpty())Msg=WWKeyName(WWKey("Take"))+Sea;
 		if(!Msg.IsEmpty())
@@ -688,22 +706,9 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
   }
   else if(Voice>0)
 		{
-			int N=Voice>12?0:Voice>8?1:Voice>4?2:3;
-			const FGXTale* Tale=TaleList().IsValidIndex(Speech)?&TaleList()[Speech]:nullptr;
-			if(Tale)N=FMath::Clamp(int(3-Voice/Tale->Slot),0,2);
-			const FString LinesAZ[]={GX("Bu qeydi eşidirsənsə, müşahidə stansiyası hələ də işləyir.","If you hear this, the observatory is still running.","Bu kaydı duyuyorsan istasyon hâlâ çalışıyor."),GX("Atmosferdəki dəyişiklik təbii deyil.","The atmospheric change is unnatural.","Atmosferdeki değişim doğal değil."),GX("Biz onu dayandıra biləcək sistemi qurmuşduq.","We built a system that could stop it.","Bunu durdurabilecek sistemi kurduk."),GX("Amma GENESIS-i işə salmağa vaxtımız çatmadı.","But we ran out of time to activate GENESIS.","Ama GENESIS'i başlatmaya zaman kalmadı.")};
-			auto Say=[&](const FGXTale& T1,int32 Line1,float X,float Y)
-			{
-				Box(X,Y,860,70,Ink);Box(X,Y,4,70,Copper);
-				Print(Tr(T1.Name[1],T1.Name[0],T1.Name[2]),X+23,Y+5,Copper,.82f);Print(Tr(T1.Line[1][Line1],T1.Line[0][Line1],T1.Line[2][Line1]).Replace(TEXT("Cenesis"),TEXT("GENESIS")).Replace(TEXT("Genesis"),TEXT("GENESIS"),ESearchCase::CaseSensitive),X+23,Y+34,Text,.96f); // the lines spell it as it is spoken
-			};
-			if(Tale)Say(*Tale,N,W/2-430,850);
-			else if(Speech==-2){Box(W/2-430,850,860,70,Ink);Box(W/2-430,850,4,70,Copper);Print(GX("Qəbuledici   /   Nigar","Receiver   /   Nigar","Alıcı   /   Nigar"),W/2-407,855,Copper,.82f);Print(NoteText(Said),W/2-407,884,Text,.96f);}
-			else{Box(W/2-430,850,860,70,Ink);Print(LinesAZ[N],W/2-407,868,Text);}
-			static const bool Sheet=FParse::Param(FCommandLine::Get(),TEXT("gxtalesheet")); // dev: every message at once, to see that none is cut
-			if(Sheet)for(int32 I=0;I<3*TaleList().Num();I++)Say(TaleList()[I/3],I%3,W/2-880+900*(I/15),1+72*(I%15));
+			if(OnAir>=0)DrawTalk(H,W,K);
 		}
-		if(S->Time<45&&!C->bBuild&&(Voice<=0||Speech>=0))
+		if(S->Time<75&&!C->bBuild&&(Voice<=0||OnAir>=0))
 		{
 			const FString Keys[]={WWKeyName(WWKey("Take")),WWKeyName(WWKey("Tool")),WWKeyName(WWKey("Pack")),WWKeyName(WWKey("Build")),TEXT("Esc")};
 			const FString Labels[]={GX("Götür","Use","Al"),GX("Alət","Tool","Alet"),GX("Çanta","Pack","Çanta"),GX("Tikinti","Build","Yapı"),GX("Menyu","Menu","Menü")};
@@ -736,13 +741,9 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
 		Box(W/2-430,840,860,84,Ink);Box(W/2-430,840,4,84,Copper);
 		Print(TEXT("GENESIS"),W/2-404,850,Copper,.87f);Print(Say,W/2-404,880,Text,1.1f);
 	}
-	float Dusk=0;FString Last;
-	if(LeaveWords(Dusk,Last))
-	{
-		Box(0,0,W,1080,FLinearColor(0,0,0,Dusk));
-		if(Dusk>.95f)Print(Last,W/2-Last.Len()*7.2f,520,Text,1.5f);
-	}
 	if(Sleep>0)Box(0,0,W,1080,FLinearColor(0,0,0,FMath::Clamp(1.6f-FMath::Abs(Sleep-1.6f)*1.3f,0.f,1.f)));
+	DrawSelf(H,W);
+	DrawEnd(H,W,K);
 	if(ToastTime>0){Box(36,52,FMath::Max(460.f,Toast.Len()*8.6f+48),51,Ink);Box(36,52,4,51,Green);Print(Toast,58,64,Text,.84);}
 	if(bHeavy&&!IsModal()){const FString Load=FString::Printf(TEXT("%s   %d / %d"),*GX("Çanta ağırdır","Pack too heavy","Çanta ağır"),Carried(),PackRoom());Box(33,860,300,36,Ink);Box(33,860,4,36,Red);Print(Load,48,867,Red,.86f);}
 	if(!IsModal()&&(ShowFPS||UWWUserSettings::Get()->bShowFPS))Print(FString::Printf(TEXT("%.0f FPS   %.1f ms"),1.f/Average,Average*1000),W-268,10,Green,.82); // over the goals, not on them

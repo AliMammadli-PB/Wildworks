@@ -511,6 +511,11 @@ const TArray<FWWSettingRow>& WWSettingRows()
 		[S, Saved](int32 D) { S()->MasterVolume = FMath::Clamp(S()->MasterVolume + D * 0.1f, 0.f, 1.f); FApp::SetVolumeMultiplier(S()->MasterVolume); Saved(); });
 	Add(TEXT("Music"), [S] { return FString::Printf(TEXT("%d %%"), FMath::RoundToInt(S()->MusicVolume * 100.f)); },
 		[S, Saved](int32 D) { S()->MusicVolume = FMath::Clamp(S()->MusicVolume + D * 0.1f, 0.f, 1.f); Saved(); });
+	Add(TEXT("Ali talks"), [S] { static const TCHAR* Much[] = { TEXT("Off"), TEXT("only what helps"), TEXT("normal"), TEXT("much") }; return WWT(Much[FMath::Clamp(S()->SelfTalk, 0, 3)]); },
+		[S, Saved](int32 D) { S()->SelfTalk = Wrap(S()->SelfTalk + D, 4); Saved(); });
+	Add(TEXT("Ali's voice"), [S] { return FString::Printf(TEXT("%d %%"), FMath::RoundToInt(S()->SelfVolume * 100.f)); },
+		[S, Saved](int32 D) { S()->SelfVolume = FMath::Clamp(S()->SelfVolume + D * 0.1f, 0.f, 1.f); Saved(); });
+	Add(TEXT("Swearing"), [S] { return OnOff(S()->bRude); }, [S, Saved](int32) { S()->bRude = !S()->bRude; Saved(); });
 	Add(TEXT("Main menu"), [] { return WWT(TEXT("press right arrow")); },
 		[](int32 D) { if (D > 0 && GWorld) UGameplayStatics::OpenLevel(GWorld, FName(TEXT("/Game/Maps/AnimQA")), true, TEXT("game=/Script/Wildworks.WWGameMode")); });
 	Add(TEXT("Quit to desktop"), [] { return WWT(TEXT("press right arrow")); }, [](int32 D) { if (D > 0) FPlatformMisc::RequestExit(false); });
@@ -539,5 +544,6 @@ const TArray<FWWSettingRow>& WWSettingRows()
 	Range(TEXT("Your microphone"), [S] { return S()->TalkVolume; }, [S](float F) { S()->TalkVolume = FMath::Max(.05f, FMath::RoundToFloat(F * 20.f) / 20.f); });
 	Range(TEXT("The friend's voice"), [S] { return S()->FriendVolume; }, [S](float F) { S()->FriendVolume = FMath::RoundToFloat(F * 20.f) / 20.f; });
 	Range(TEXT("Music"), [S] { return S()->MusicVolume; }, [S](float F) { S()->MusicVolume = FMath::RoundToFloat(F * 20.f) / 20.f; });
+	Range(TEXT("Ali's voice"), [S] { return S()->SelfVolume; }, [S](float F) { S()->SelfVolume = FMath::RoundToFloat(F * 20.f) / 20.f; });
 	return Rows;
 }

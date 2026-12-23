@@ -1,78 +1,428 @@
 [
-{"name":["Your hands","Yalın əllər","Yalın eller"],
- "en":["This is Ilkin Rahimov, engineer at the observatory.","If this receiver works, someone is alive in the valley.","Start with your hands. All we had began with a stone and a rope."],
- "az":["Mən İlkin Rəhimov, stansiyanın mühəndisi.","Bu qəbuledici işləyirsə, vadidə sağ adam var.","Əllərinlə başla. Bizdə nə vardısa, bir daş və bir ipdən başlamışdı."],
- "tr":["Ben İlkin Rahimov, istasyonun mühendisi.","Bu alıcı çalışıyorsa vadide hayatta biri var.","Ellerinle başla. Bizde ne varsa bir taş ve bir iple başlamıştı."]},
-{"name":["One page at a time","Hər dəfə bir səhifə","Her seferinde bir sayfa"],
- "en":["The receiver wakes when you have learned something new.","I made it so. Nobody should hear all of this on the first day.","Build a roof first. The nights here are long."],
- "az":["Sən yeni bir şey öyrənəndə qəbuledici oyanır.","Belə düzəltmişəm. Bunların hamısını ilk gün eşitmək olmaz.","Əvvəlcə dam qur. Burada gecələr uzundur."],
- "tr":["Yeni bir şey öğrendiğinde alıcı uyanır.","Böyle yaptım. Kimse bunların hepsini ilk gün duymamalı.","Önce bir çatı kur. Burada geceler uzundur."]},
-{"name":["The green rocks","Yaşıl daşlar","Yeşil taşlar"],
- "en":["There is copper in the green rocks.","Copper carries current, and with current you no longer work alone.","The wind here is good, but never trust it with everything."],
- "az":["Yaşıl daşlarda mis var.","Mis cərəyan aparır, cərəyan olanda isə tək işləmirsən.","Buranın küləyi yaxşıdır, amma hər şeyi ona etibar etmə."],
- "tr":["Yeşil taşlarda bakır var.","Bakır akım taşır, akım varsa artık yalnız çalışmazsın.","Buranın rüzgârı iyidir ama her şeyi ona emanet etme."]},
-{"name":["Forty people","Qırx nəfər","Kırk kişi"],
- "en":["We were forty people. We came to measure the air.","Every month it was a little worse than the month before.","So we stopped measuring and started to build."],
- "az":["Biz qırx nəfər idik. Havanı ölçməyə gəlmişdik.","Hər ay əvvəlki aydan bir az pis olurdu.","Biz də ölçməyi dayandırıb tikməyə başladıq."],
- "tr":["Kırk kişiydik. Havayı ölçmeye gelmiştik.","Her ay bir öncekinden biraz daha kötüydü.","Biz de ölçmeyi bırakıp inşa etmeye başladık."]},
-{"name":["A debt","Borc","Borç"],
- "en":["Smoke is what brought us here in the first place.","Burn the coal, you will need it. But know that you are borrowing.","One day this debt has to be paid back."],
- "az":["Bizi bura gətirən elə tüstü idi.","Kömürü yandır, lazım olacaq. Amma bil ki, borc götürürsən.","Bu borc bir gün qaytarılmalıdır."],
- "tr":["Bizi buraya getiren zaten dumandı.","Kömürü yak, lazım olacak. Ama borç aldığını bil.","Bu borç bir gün geri ödenmeli."]},
-{"name":["Not an accident","Qəza deyildi","Kaza değildi"],
- "en":["The company said the filters had failed by accident.","They had not. Someone switched them off, because clean air earned nothing.","The observatory still has my recording. Go and listen to it."],
- "az":["Şirkət dedi ki, filtrlər təsadüfən xarab olub.","Elə deyildi. Onları söndürmüşdülər, çünki təmiz hava pul gətirmirdi.","Səs yazım hələ stansiyadadır. Get, qulaq as."],
- "tr":["Şirket filtrelerin kazayla bozulduğunu söyledi.","Öyle değildi. Biri onları kapattı, çünkü temiz hava para getirmiyordu.","Kaydım hâlâ istasyonda. Git ve dinle."]},
-{"name":["Seven stayed","Yeddi nəfər qaldı","Yedi kişi kaldı"],
- "en":["When the money stopped, most of us went home. Seven stayed.","We cut the drawings of the core into pages.","Every age you pass gives you one of them."],
- "az":["Pul kəsiləndə çoxumuz evə qayıtdı. Yeddi nəfər qaldı.","Nüvənin çertyojlarını səhifələrə böldük.","Keçdiyin hər dövr sənə onlardan birini verir."],
- "tr":["Para kesilince çoğumuz eve döndü. Yedi kişi kaldı.","Çekirdeğin çizimlerini sayfalara böldük.","Geçtiğin her çağ sana onlardan birini verir."]},
-{"name":["What GENESIS is","GENESIS nədir","GENESIS nedir"],
- "en":["Genesis is not a weapon, and it is not a god.","It is a machine that learns how a forest breathes, and helps it.","We could never make enough chips to teach it."],
- "az":["Cenesis nə silahdır, nə də tanrı.","O, meşənin necə nəfəs aldığını öyrənən və ona kömək edən maşındır.","Onu öyrətməyə heç vaxt kifayət qədər çip düzəldə bilmədik."],
- "tr":["Cenesis ne bir silah ne de bir tanrı.","Bir ormanın nasıl nefes aldığını öğrenen ve ona yardım eden bir makine.","Onu eğitecek kadar çipi hiçbir zaman yapamadık."]},
-{"name":["The last page","Son səhifə","Son sayfa"],
- "en":["This is the last page. Bring the core what it asks for.","It needs two hundred kilowatts that do not hang on the wind.","I will not be there. It is enough for me that you are."],
- "az":["Bu, son səhifədir. Nüvəyə istədiyini gətir.","Ona küləkdən asılı olmayan iki yüz kilovat lazımdır.","Mən orada olmayacağam. Sənin olmağın mənə bəsdir."],
- "tr":["Bu son sayfa. Çekirdeğe istediğini getir.","Rüzgâra bağlı olmayan iki yüz kilovat gerekiyor.","Ben orada olmayacağım. Senin olman bana yeter."]},
-{"name":["A new voice","Yeni səs","Yeni ses"],
- "en":["This page was not written by Ilkin Rahimov. I found his voice and borrowed it.","The air over the valley is cleaner today than yesterday.","I have work for your machines. What shall we build next?"],
- "az":["Bu səhifəni İlkin Rəhimov yazmayıb. Səsini tapdım və borc götürdüm.","Vadinin havası bu gün dünənkindən təmizdir.","Maşınların üçün işim var. Bundan sonra nə tikək?"],
- "tr":["Bu sayfayı İlkin Rahimov yazmadı. Sesini buldum ve ödünç aldım.","Vadinin havası bugün dünden daha temiz.","Makinelerin için işim var. Şimdi ne inşa edelim?"]},
-{"name":["Seven beds","Yeddi yataq","Yedi yatak"],"who":"Sevda",
- "en":["Sevda Guliyeva, biologist. Seven of us slept by this fire.","I counted the deer every morning. The year we came there were two hundred.","The coal in the rock melts iron twice as fast. I wrote down how."],
- "az":["Mən Sevda Quliyeva, bioloq. Yeddimiz bu tonqalın yanında yatırdıq.","Hər səhər maralları sayırdım. Gəldiyimiz il iki yüz idi.","Qayadakı kömür dəmiri iki dəfə tez əridir. Necə olduğunu yazmışam."],
- "tr":["Ben Sevda Guliyeva, biyolog. Yedimiz bu ateşin yanında uyurduk.","Her sabah geyikleri sayardım. Geldiğimiz yıl iki yüz taneydi.","Kayadaki kömür demiri iki kat hızlı eritir. Nasıl olduğunu yazdım."]},
-{"name":["The first turbine","İlk turbin","İlk türbin"],"who":"Sevda",
- "en":["Ilkin built this one with his own hands, and the wind took it in one night.","He laughed. Then he sat here until morning and said nothing.","We had no copper left, so we drew the next cable out of iron."],
- "az":["Bunu İlkin öz əlləri ilə qurmuşdu, külək bir gecədə yıxdı.","O güldü. Sonra səhərə qədər burada oturub heç nə demədi.","Misimiz qalmamışdı, növbəti kabeli dəmirdən çəkdik."],
- "tr":["Bunu İlkin kendi elleriyle kurmuştu, rüzgâr bir gecede yıktı.","Güldü. Sonra sabaha kadar burada oturup hiçbir şey demedi.","Bakırımız kalmamıştı, sonraki kabloyu demirden çektik."]},
-{"name":["The filter house","Filtr evi","Filtre evi"],"who":"Sevda",
- "en":["The company's filters stood in this house. I had the key.","I saw who came that night to switch them off. I wrote the name in my report, and nobody read it.","Oil belongs to them. Plastic can be made of coal. Remember that."],
- "az":["Şirkətin filtrləri bu evdə idi. Açar məndə idi.","O gecə onları kimin söndürdüyünü gördüm. Adını hesabatda yazdım, heç kim oxumadı.","Neft onlarındır. Plastiki kömürdən də düzəltmək olur. Bunu yadda saxla."],
- "tr":["Şirketin filtreleri bu evdeydi. Anahtar bendeydi.","O gece onları kimin kapattığını gördüm. Adını rapora yazdım, kimse okumadı.","Petrol onların. Plastik kömürden de yapılır. Bunu unutma."]},
-{"name":["The listening post","Dinləmə məntəqəsi","Dinleme noktası"],"who":"Sevda",
- "en":["From here we listened for an answer. None ever came.","Ilkin still speaks into the radio every evening. I never told him the mast was broken.","If you hear us both, then someone has mended it. Finish what we began."],
- "az":["Buradan cavab gözləyirdik. Heç vaxt gəlmədi.","İlkin hələ də hər axşam radioya danışır. Ona dirəyin sındığını demədim.","İkimizi də eşidirsənsə, deməli kimsə onu düzəldib. Başladığımızı bitir."],
- "tr":["Buradan bir yanıt beklerdik. Hiç gelmedi.","İlkin hâlâ her akşam telsize konuşuyor. Ona direğin kırıldığını söylemedim.","İkimizi de duyuyorsan biri onu onarmış demektir. Başladığımızı bitir."]},
-{"name":["Water and stone","Su və daş","Su ve taş"],"who":"Sevda",
- "en":["This was to be a second tower. We stopped at the ninth step.","The company sent a letter: the filters first, or no more wages.","Mix the stone with water and you need a third of it. That much we learned here."],
- "az":["Bura ikinci qüllə olacaqdı. Doqquzuncu pillədə dayandıq.","Şirkət məktub göndərdi: ya filtrləri söndürün, ya maaş yoxdur.","Daşı su ilə qarışdırsan, üç dəfə az gedir. Burada bunu öyrəndik."],
- "tr":["Burası ikinci kule olacaktı. Dokuzuncu basamakta durduk.","Şirket bir mektup gönderdi: ya filtreleri kapatın ya maaş yok.","Taşı suyla karıştırırsan üçte biri yeter. Burada bunu öğrendik."]},
-{"name":["The one we lost","İtirdiyimiz adam","Kaybettiğimiz adam"],"who":"Sevda",
- "en":["Tofig went down for one more load, and the ground closed.","Forty wages were not paid that month. That is why he went.","He wound his motors with copper and saved two cables on each. Do it his way."],
- "az":["Tofiq bir yük də gətirməyə endi, torpaq bağlandı.","O ay qırx nəfərin maaşı verilməmişdi. O da buna görə enmişdi.","Mühərriki misdən sarıyırdı, hərəsində iki kabelə qənaət edirdi. Sən də elə et."],
- "tr":["Tofig bir yük daha almaya indi, toprak kapandı.","O ay kırk kişinin maaşı ödenmemişti. O da bunun için inmişti.","Motoru bakırla sarar, her birinde iki kablo artırırdı. Sen de öyle yap."]},
-{"name":["The name in the report","Hesabatdakı ad","Rapordaki isim"],"who":"Sevda",
- "en":["You want to know whose name stood in my report.","It was Ilkin. He turned the key himself, so that forty people would be paid.","The air grew worse from that week on. He has not slept a whole night since."],
- "az":["Hesabatımda kimin adı olduğunu bilmək istəyirsən.","İlkinin adı idi. Qırx nəfər maaş alsın deyə açarı özü çevirdi.","O həftədən hava pisləşdi. O vaxtdan bir gecə də rahat yatmayıb."],
- "tr":["Raporumda kimin adı vardı, bilmek istiyorsun.","İlkin'in adıydı. Kırk kişi maaş alsın diye anahtarı kendisi çevirdi.","O haftadan sonra hava kötüleşti. O günden beri bir gece bile rahat uyumadı."]},
-{"name":["Who holds the switch","Açar kimdədir","Anahtar kimde"],"who":"Sevda",
- "en":["He built the core so that no hand could ever switch it off again. Not even his.","I told him that a thing no one can stop frightens me more than smoke.","We never agreed. The core will ask you. Answer for both of us."],
- "az":["Nüvəni elə qurdu ki, onu bir daha heç bir əl söndürə bilməsin. Öz əli də.","Dedim ki, heç kimin dayandıra bilmədiyi şey məni tüstüdən çox qorxudur.","Razılaşa bilmədik. Nüvə səndən soruşacaq. İkimizin yerinə cavab ver."],
- "tr":["Çekirdeği öyle kurdu ki onu bir daha hiçbir el kapatamasın. Kendi eli bile.","Kimsenin durduramadığı bir şey beni dumandan çok korkutur, dedim.","Anlaşamadık. Çekirdek sana soracak. İkimizin yerine cevap ver."]},
-{"name":["You kept the key","Açar səndə qaldı","Anahtar sende kaldı"],
- "en":["You did not give me the key. I have read what Sevda wrote, and I understand.","I will count the deer, clean the air, and do what you ask.","But if you ever switch the filters off, I will ask you why. Aloud."],
- "az":["Açarı mənə vermədin. Sevdanın yazdıqlarını oxudum və başa düşürəm.","Maralları sayacağam, havanı təmizləyəcəyəm, dediyini edəcəyəm.","Amma filtrləri bir gün söndürsən, səbəbini soruşacağam. Ucadan."],
- "tr":["Anahtarı bana vermedin. Sevda'nın yazdıklarını okudum, anlıyorum.","Geyikleri sayacağım, havayı temizleyeceğim, dediğini yapacağım.","Ama bir gün filtreleri kapatırsan nedenini soracağım. Yüksek sesle."]}
+ {
+  "name": [
+   "The left compartment",
+   "Sol göz",
+   "Sol göz"
+  ],
+  "en": [
+   "This is Ilkin Rahimov, engineer at the observatory.",
+   "If this receiver works, someone is alive in the valley.",
+   "Start with your hands. All we had began with a stone and a rope."
+  ],
+  "az": [
+   "Mən İlkin Rəhimov, stansiyanın mühəndisi.",
+   "Bu qəbuledici işləyirsə, vadidə sağ adam var.",
+   "Əllərinlə başla. Bizdə nə vardısa, bir daş və bir ipdən başlamışdı."
+  ],
+  "tr": [
+   "Ben İlkin Rahimov, istasyonun mühendisi.",
+   "Bu alıcı çalışıyorsa vadide hayatta biri var.",
+   "Ellerinle başla. Bizde ne varsa bir taş ve bir iple başlamıştı."
+  ]
+ },
+ {
+  "name": [
+   "A door for the smoke",
+   "Tüstüyə bir qapı",
+   "Dumana bir kapı"
+  ],
+  "en": [
+   "The receiver wakes when you have learned something new.",
+   "I made it so. Nobody should hear all of this on the first day.",
+   "Build a roof first. The nights here are long."
+  ],
+  "az": [
+   "Sən yeni bir şey öyrənəndə qəbuledici oyanır.",
+   "Belə düzəltmişəm. Bunların hamısını ilk gün eşitmək olmaz.",
+   "Əvvəlcə dam qur. Burada gecələr uzundur."
+  ],
+  "tr": [
+   "Yeni bir şey öğrendiğinde alıcı uyanır.",
+   "Böyle yaptım. Kimse bunların hepsini ilk gün duymamalı.",
+   "Önce bir çatı kur. Burada geceler uzundur."
+  ]
+ },
+ {
+  "name": [
+   "Keep a handful",
+   "Bir ovuc saxla",
+   "Bir avuç sakla"
+  ],
+  "en": [
+   "There is copper in the green rocks.",
+   "Copper carries current, and with current you no longer work alone.",
+   "The wind here is good, but never trust it with everything."
+  ],
+  "az": [
+   "Yaşıl daşlarda mis var.",
+   "Mis cərəyan aparır, cərəyan olanda isə tək işləmirsən.",
+   "Buranın küləyi yaxşıdır, amma hər şeyi ona etibar etmə."
+  ],
+  "tr": [
+   "Yeşil taşlarda bakır var.",
+   "Bakır akım taşır, akım varsa artık yalnız çalışmazsın.",
+   "Buranın rüzgârı iyidir ama her şeyi ona emanet etme."
+  ]
+ },
+ {
+  "name": [
+   "Forty people",
+   "Qırx nəfər",
+   "Kırk kişi"
+  ],
+  "en": [
+   "We were forty people. We came to measure the air.",
+   "Every month it was a little worse than the month before.",
+   "So we stopped measuring and started to build."
+  ],
+  "az": [
+   "Biz qırx nəfər idik. Havanı ölçməyə gəlmişdik.",
+   "Hər ay əvvəlki aydan bir az pis olurdu.",
+   "Biz də ölçməyi dayandırıb tikməyə başladıq."
+  ],
+  "tr": [
+   "Kırk kişiydik. Havayı ölçmeye gelmiştik.",
+   "Her ay bir öncekinden biraz daha kötüydü.",
+   "Biz de ölçmeyi bırakıp inşa etmeye başladık."
+  ]
+ },
+ {
+  "name": [
+   "“Later”",
+   "“Sonra”",
+   "“Sonra”"
+  ],
+  "en": [
+   "Smoke is what brought us here in the first place.",
+   "Burn the coal, you will need it. But know that you are borrowing.",
+   "One day this debt has to be paid back."
+  ],
+  "az": [
+   "Bizi bura gətirən elə tüstü idi.",
+   "Kömürü yandır, lazım olacaq. Amma bil ki, borc götürürsən.",
+   "Bu borc bir gün qaytarılmalıdır."
+  ],
+  "tr": [
+   "Bizi buraya getiren zaten dumandı.",
+   "Kömürü yak, lazım olacak. Ama borç aldığını bil.",
+   "Bu borç bir gün geri ödenmeli."
+  ]
+ },
+ {
+  "name": [
+   "By themselves",
+   "Öz-özünə",
+   "Kendi kendine"
+  ],
+  "en": [
+   "The company said the filters had failed by accident.",
+   "They had not. Someone switched them off, because clean air earned nothing.",
+   "The observatory still has my recording. Go and listen to it."
+  ],
+  "az": [
+   "Şirkət dedi ki, filtrlər təsadüfən xarab olub.",
+   "Elə deyildi. Onları söndürmüşdülər, çünki təmiz hava pul gətirmirdi.",
+   "Səs yazım hələ stansiyadadır. Get, qulaq as."
+  ],
+  "tr": [
+   "Şirket filtrelerin kazayla bozulduğunu söyledi.",
+   "Öyle değildi. Biri onları kapattı, çünkü temiz hava para getirmiyordu.",
+   "Kaydım hâlâ istasyonda. Git ve dinle."
+  ]
+ },
+ {
+  "name": [
+   "Seven stayed",
+   "Yeddi nəfər qaldı",
+   "Yedi kişi kaldı"
+  ],
+  "en": [
+   "When the money stopped, most of us went home. Seven stayed.",
+   "We cut the drawings of the core into pages.",
+   "Every age you pass gives you one of them."
+  ],
+  "az": [
+   "Pul kəsiləndə çoxumuz evə qayıtdı. Yeddi nəfər qaldı.",
+   "Nüvənin çertyojlarını səhifələrə böldük.",
+   "Keçdiyin hər dövr sənə onlardan birini verir."
+  ],
+  "tr": [
+   "Para kesilince çoğumuz eve döndü. Yedi kişi kaldı.",
+   "Çekirdeğin çizimlerini sayfalara böldük.",
+   "Geçtiğin her çağ sana onlardan birini verir."
+  ]
+ },
+ {
+  "name": [
+   "What GENESIS is",
+   "GENESIS nədir",
+   "GENESIS nedir"
+  ],
+  "en": [
+   "Genesis is not a weapon, and it is not a god.",
+   "It is a machine that learns how a forest breathes, and helps it.",
+   "We could never make enough chips to teach it."
+  ],
+  "az": [
+   "Cenesis nə silahdır, nə də tanrı.",
+   "O, meşənin necə nəfəs aldığını öyrənən və ona kömək edən maşındır.",
+   "Onu öyrətməyə heç vaxt kifayət qədər çip düzəldə bilmədik."
+  ],
+  "tr": [
+   "Cenesis ne bir silah ne de bir tanrı.",
+   "Bir ormanın nasıl nefes aldığını öğrenen ve ona yardım eden bir makine.",
+   "Onu eğitecek kadar çipi hiçbir zaman yapamadık."
+  ]
+ },
+ {
+  "name": [
+   "The last page",
+   "Son səhifə",
+   "Son sayfa"
+  ],
+  "en": [
+   "This is the last page. Bring the core what it asks for.",
+   "It needs two hundred kilowatts that do not hang on the wind.",
+   "I will not be there. It is enough for me that you are."
+  ],
+  "az": [
+   "Bu, son səhifədir. Nüvəyə istədiyini gətir.",
+   "Ona küləkdən asılı olmayan iki yüz kilovat lazımdır.",
+   "Mən orada olmayacağam. Sənin olmağın mənə bəsdir."
+  ],
+  "tr": [
+   "Bu son sayfa. Çekirdeğe istediğini getir.",
+   "Rüzgâra bağlı olmayan iki yüz kilovat gerekiyor.",
+   "Ben orada olmayacağım. Senin olman bana yeter."
+  ]
+ },
+ {
+  "name": [
+   "A new voice",
+   "Yeni səs",
+   "Yeni ses"
+  ],
+  "en": [
+   "This page was not written by Ilkin Rahimov. I found his voice and borrowed it.",
+   "The air over the valley is cleaner today than yesterday.",
+   "I have work for your machines. What shall we build next?"
+  ],
+  "az": [
+   "Bu səhifəni İlkin Rəhimov yazmayıb. Səsini tapdım və borc götürdüm.",
+   "Vadinin havası bu gün dünənkindən təmizdir.",
+   "Maşınların üçün işim var. Bundan sonra nə tikək?"
+  ],
+  "tr": [
+   "Bu sayfayı İlkin Rahimov yazmadı. Sesini buldum ve ödünç aldım.",
+   "Vadinin havası bugün dünden daha temiz.",
+   "Makinelerin için işim var. Şimdi ne inşa edelim?"
+  ]
+ },
+ {
+  "name": [
+   "Two hundred deer",
+   "İki yüz maral",
+   "İki yüz geyik"
+  ],
+  "who": "Sevda",
+  "en": [
+   "Sevda Guliyeva, biologist. Seven of us slept by this fire.",
+   "I counted the deer every morning. The year we came there were two hundred.",
+   "The coal in the rock melts iron twice as fast. I wrote down how."
+  ],
+  "az": [
+   "Mən Sevda Quliyeva, bioloq. Yeddimiz bu tonqalın yanında yatırdıq.",
+   "Hər səhər maralları sayırdım. Gəldiyimiz il iki yüz idi.",
+   "Qayadakı kömür dəmiri iki dəfə tez əridir. Necə olduğunu yazmışam."
+  ],
+  "tr": [
+   "Ben Sevda Guliyeva, biyolog. Yedimiz bu ateşin yanında uyurduk.",
+   "Her sabah geyikleri sayardım. Geldiğimiz yıl iki yüz taneydi.",
+   "Kayadaki kömür demiri iki kat hızlı eritir. Nasıl olduğunu yazdım."
+  ]
+ },
+ {
+  "name": [
+   "The first turbine",
+   "İlk turbin",
+   "İlk türbin"
+  ],
+  "who": "Sevda",
+  "en": [
+   "Ilkin built this one with his own hands, and the wind took it in one night.",
+   "He laughed. Then he sat here until morning and said nothing.",
+   "We had no copper left, so we drew the next cable out of iron."
+  ],
+  "az": [
+   "Bunu İlkin öz əlləri ilə qurmuşdu, külək bir gecədə yıxdı.",
+   "O güldü. Sonra səhərə qədər burada oturub heç nə demədi.",
+   "Misimiz qalmamışdı, növbəti kabeli dəmirdən çəkdik."
+  ],
+  "tr": [
+   "Bunu İlkin kendi elleriyle kurmuştu, rüzgâr bir gecede yıktı.",
+   "Güldü. Sonra sabaha kadar burada oturup hiçbir şey demedi.",
+   "Bakırımız kalmamıştı, sonraki kabloyu demirden çektik."
+  ]
+ },
+ {
+  "name": [
+   "The filter house",
+   "Filtr evi",
+   "Filtre evi"
+  ],
+  "who": "Sevda",
+  "en": [
+   "The company's filters stood in this house. I had the key.",
+   "I saw who came that night to switch them off. I wrote the name in my report, and nobody read it.",
+   "Oil belongs to them. Plastic can be made of coal. Remember that."
+  ],
+  "az": [
+   "Şirkətin filtrləri bu evdə idi. Açar məndə idi.",
+   "O gecə onları kimin söndürdüyünü gördüm. Adını hesabatda yazdım, heç kim oxumadı.",
+   "Neft onlarındır. Plastiki kömürdən də düzəltmək olur. Bunu yadda saxla."
+  ],
+  "tr": [
+   "Şirketin filtreleri bu evdeydi. Anahtar bendeydi.",
+   "O gece onları kimin kapattığını gördüm. Adını rapora yazdım, kimse okumadı.",
+   "Petrol onların. Plastik kömürden de yapılır. Bunu unutma."
+  ]
+ },
+ {
+  "name": [
+   "The listening post",
+   "Dinləmə məntəqəsi",
+   "Dinleme noktası"
+  ],
+  "who": "Sevda",
+  "en": [
+   "From here we listened for an answer. None ever came.",
+   "Ilkin still speaks into the radio every evening. I never told him the mast was broken.",
+   "If you hear us both, then someone has mended it. Finish what we began."
+  ],
+  "az": [
+   "Buradan cavab gözləyirdik. Heç vaxt gəlmədi.",
+   "İlkin hələ də hər axşam radioya danışır. Ona dirəyin sındığını demədim.",
+   "İkimizi də eşidirsənsə, deməli kimsə onu düzəldib. Başladığımızı bitir."
+  ],
+  "tr": [
+   "Buradan bir yanıt beklerdik. Hiç gelmedi.",
+   "İlkin hâlâ her akşam telsize konuşuyor. Ona direğin kırıldığını söylemedim.",
+   "İkimizi de duyuyorsan biri onu onarmış demektir. Başladığımızı bitir."
+  ]
+ },
+ {
+  "name": [
+   "The ninth step",
+   "Doqquzuncu pillə",
+   "Dokuzuncu basamak"
+  ],
+  "who": "Sevda",
+  "en": [
+   "This was to be a second tower. We stopped at the ninth step.",
+   "The company sent a letter: the filters first, or no more wages.",
+   "Mix the stone with water and you need a third of it. That much we learned here."
+  ],
+  "az": [
+   "Bura ikinci qüllə olacaqdı. Doqquzuncu pillədə dayandıq.",
+   "Şirkət məktub göndərdi: ya filtrləri söndürün, ya maaş yoxdur.",
+   "Daşı su ilə qarışdırsan, üç dəfə az gedir. Burada bunu öyrəndik."
+  ],
+  "tr": [
+   "Burası ikinci kule olacaktı. Dokuzuncu basamakta durduk.",
+   "Şirket bir mektup gönderdi: ya filtreleri kapatın ya maaş yok.",
+   "Taşı suyla karıştırırsan üçte biri yeter. Burada bunu öğrendik."
+  ]
+ },
+ {
+  "name": [
+   "The one we lost",
+   "İtirdiyimiz adam",
+   "Kaybettiğimiz adam"
+  ],
+  "who": "Sevda",
+  "en": [
+   "Tofig went down for one more load, and the ground closed.",
+   "Forty wages were not paid that month. That is why he went.",
+   "He wound his motors with copper and saved two cables on each. Do it his way."
+  ],
+  "az": [
+   "Tofiq bir yük də gətirməyə endi, torpaq bağlandı.",
+   "O ay qırx nəfərin maaşı verilməmişdi. O da buna görə enmişdi.",
+   "Mühərriki misdən sarıyırdı, hərəsində iki kabelə qənaət edirdi. Sən də elə et."
+  ],
+  "tr": [
+   "Tofig bir yük daha almaya indi, toprak kapandı.",
+   "O ay kırk kişinin maaşı ödenmemişti. O da bunun için inmişti.",
+   "Motoru bakırla sarar, her birinde iki kablo artırırdı. Sen de öyle yap."
+  ]
+ },
+ {
+  "name": [
+   "The name in the report",
+   "Hesabatdakı ad",
+   "Rapordaki isim"
+  ],
+  "who": "Sevda",
+  "en": [
+   "You want to know whose name stood in my report.",
+   "It was Ilkin. He turned the key himself, so that forty people would be paid.",
+   "The air grew worse from that week on. He has not slept a whole night since."
+  ],
+  "az": [
+   "Hesabatımda kimin adı olduğunu bilmək istəyirsən.",
+   "İlkinin adı idi. Qırx nəfər maaş alsın deyə açarı özü çevirdi.",
+   "O həftədən hava pisləşdi. O vaxtdan bir gecə də rahat yatmayıb."
+  ],
+  "tr": [
+   "Raporumda kimin adı vardı, bilmek istiyorsun.",
+   "İlkin'in adıydı. Kırk kişi maaş alsın diye anahtarı kendisi çevirdi.",
+   "O haftadan sonra hava kötüleşti. O günden beri bir gece bile rahat uyumadı."
+  ]
+ },
+ {
+  "name": [
+   "Who holds the switch",
+   "Açar kimdədir",
+   "Anahtar kimde"
+  ],
+  "who": "Sevda",
+  "en": [
+   "He built the core so that no hand could ever switch it off again. Not even his.",
+   "I told him that a thing no one can stop frightens me more than smoke.",
+   "We never agreed. The core will ask you. Answer for both of us."
+  ],
+  "az": [
+   "Nüvəni elə qurdu ki, onu bir daha heç bir əl söndürə bilməsin. Öz əli də.",
+   "Dedim ki, heç kimin dayandıra bilmədiyi şey məni tüstüdən çox qorxudur.",
+   "Razılaşa bilmədik. Nüvə səndən soruşacaq. İkimizin yerinə cavab ver."
+  ],
+  "tr": [
+   "Çekirdeği öyle kurdu ki onu bir daha hiçbir el kapatamasın. Kendi eli bile.",
+   "Kimsenin durduramadığı bir şey beni dumandan çok korkutur, dedim.",
+   "Anlaşamadık. Çekirdek sana soracak. İkimizin yerine cevap ver."
+  ]
+ },
+ {
+  "name": [
+   "You kept the key",
+   "Açar səndə qaldı",
+   "Anahtar sende kaldı"
+  ],
+  "en": [
+   "You did not give me the key. I have read what Sevda wrote, and I understand.",
+   "I will count the deer, clean the air, and do what you ask.",
+   "But if you ever switch the filters off, I will ask you why. Aloud."
+  ],
+  "az": [
+   "Açarı mənə vermədin. Sevdanın yazdıqlarını oxudum və başa düşürəm.",
+   "Maralları sayacağam, havanı təmizləyəcəyəm, dediyini edəcəyəm.",
+   "Amma filtrləri bir gün söndürsən, səbəbini soruşacağam. Ucadan."
+  ],
+  "tr": [
+   "Anahtarı bana vermedin. Sevda'nın yazdıklarını okudum, anlıyorum.",
+   "Geyikleri sayacağım, havayı temizleyeceğim, dediğini yapacağım.",
+   "Ama bir gün filtreleri kapatırsan nedenini soracağım. Yüksek sesle."
+  ]
+ }
 ]

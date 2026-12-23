@@ -33,6 +33,14 @@ void GXSettle(UWorld* World)
 void UGenesisSession::BodyTest(float Dt)
 {
 #if !UE_BUILD_SHIPPING
+	// -gxwalk: once the player stands and is free, W goes down for five seconds. With -gxstart, from the title through the film to the first steps.
+	if (static int32 Walk=FParse::Param(FCommandLine::Get(),TEXT("gxwalk"));Walk&&bPlaced&&!Title&&Intro<=0&&!bFilm)
+	{
+		static float Gone=0;static FVector From;
+		auto* Me=Cast<APlayerController>(C->GetController());
+		if (Walk==1) {Walk=2;From=C->GetActorLocation();UE_LOG(LogTemp,Display,TEXT("GENESIS walk: free at %s, standing %d, health %.0f"),*From.ToCompactString(),C->GetCharacterMovement()->IsMovingOnGround(),C->Health);if (Me) Me->InputKey(FInputKeyEventArgs::CreateSimulated(EKeys::W,IE_Pressed,1.f));}
+		else if ((Gone+=Dt)>5) {Walk=0;UE_LOG(LogTemp,Display,TEXT("GENESIS walk: %.0f cm in five seconds, at %s, standing %d"),FVector::Dist2D(From,C->GetActorLocation()),*C->GetActorLocation().ToCompactString(),C->GetCharacterMovement()->IsMovingOnGround());if (Me) Me->InputKey(FInputKeyEventArgs::CreateSimulated(EKeys::W,IE_Released,0.f));}
+	}
 	static const bool bBody=FParse::Param(FCommandLine::Get(),TEXT("gxbodytest"));
 	static const int32 Cut=[]{int32 V=0;FParse::Value(FCommandLine::Get(),TEXT("gxprune="),V);return V;}();
 	static const FString Show=[]{FString V;FParse::Value(FCommandLine::Get(),TEXT("gxshow="),V);return V;}();
@@ -52,7 +60,7 @@ void UGenesisSession::BodyTest(float Dt)
 		for (const auto& Weak:Thicket) if (auto* P=Weak.Get();P&&P->GetStaticMesh()) for (int32 I=0;I<P->GetInstanceCount();I++) if (FTransform T;P->GetInstanceTransform(I,T,true)&&T.GetScale3D().GetAbsMax()>.005) Do(P->GetStaticMesh(),T);
 		for (const auto& Weak:Young) if (auto* A=Weak.Get()) Do(A->GetStaticMeshComponent()->GetStaticMesh(),A->GetActorTransform());
 	};
-	// -gxshow=thin|giant|stump|cut|sapling|pruned|clay|hurt|beasts|raft|boat|lamp|friends stands the player before one of those, for -wwshot. -gxshowside=degrees picks the side.
+	// -gxshow=thin|giant|stump|cut|sapling|pruned|clay|hurt|beasts|raft|boat|lamp|friends|deer|glass|mine stands the player before one of those, for -wwshot. -gxshowside=degrees picks the side.
 	if (!Show.IsEmpty())
 	{
 		static bool bShown=false;
@@ -69,7 +77,36 @@ void UGenesisSession::BodyTest(float Dt)
 			for (int32 I=0;I<6;I++) if (auto* A=Breed(All[I],Land(At+Across*(I*170-425)),Turn+110+15*I)) A->bTame=true;
 			Face(C->GetActorLocation(),At);return;
 		}
+		if (Show==TEXT("deer")) // a doe and her fawn
+		{
+			const FVector Here=C->GetActorLocation(),At=Here+Side*430;
+			auto* Doe=Breed(EWWAnimal::Doe,Land(At),Turn+100);
+			if (Doe) {Doe->bTame=true;if (auto* A=Breed(EWWAnimal::Doe,Land(At+FRotator(0,Turn+90,0).Vector()*150-Side*50),Turn+140,Doe)) A->bTame=true;}
+			Face(Here,At);return;
+		}
+		if (Show==TEXT("glass")) // a greenhouse with its crop
+		{
+			const FVector Here=C->GetActorLocation(),At=Land(Here+Side*820);
+			ClearWood(At,700);
+			AddUnit("Greenhouse",At,Turn+130);S->Units.Last().Output.Add({"Berry",12});
+			Face(Here,At);return;
+		}
+		if (Show==TEXT("mine")&&bMine) // the room by the shaft with its lamps lit
+		{
+			for (const TCHAR* K:{TEXT("MineOpen"),TEXT("PumpMended"),TEXT("MineDry")}) S->Milestones.AddUnique(K);
+			const int32 First=S->Units.Num();
+			AddUnit("FuelGen",Land(MineMouth+FVector(-900,900,0)),0);S->Units.Last().Input.Add({"Fuel",20});
+			AddUnit("Pole",Land(MineMouth+FVector(-300,900,0)),0);
+			AddLink(S->Units[First].Id,S->Units[First+1].Id,"Wire");
+			MineBed();MineDoorTo(MineDoorAt=1);MineLook=0;
+			const FVector P=MineFoot.TransformPosition(FVector(1330,30,Half+6)),To=MineFoot.TransformPosition(FVector(2300,120,90));
+			C->GetCharacterMovement()->StopMovementImmediately();
+			C->SetActorLocation(P,false,nullptr,ETeleportType::TeleportPhysics);
+			if (PC) PC->SetControlRotation((To-P-FVector(0,0,64)).Rotation());
+			return;
+		}
 		if (Show==TEXT("raft")||Show==TEXT("boat")||Show==TEXT("lamp")||Show==TEXT("friends")) {SeaShow(Show);return;}
+		if (Show==TEXT("board")||Show==TEXT("tracks")||Show==TEXT("lamp2")||Show==TEXT("layer")||(Show.Len()==4&&Show.StartsWith(TEXT("end")))) {EndShow(Show);return;}
 		if (Show==TEXT("hearth")||Show==TEXT("footing")) {ColdShow(Show);return;}
 		if (Show==TEXT("truck")||Show==TEXT("cab")||Show==TEXT("rope")) {RoadShow(Show);return;}
 		if (Show==TEXT("clay")) {if (ClayAt.Num()) Face(ClayAt[0]+Side*420,ClayAt[0]);return;}

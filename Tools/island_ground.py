@@ -9,6 +9,7 @@ import sys
 import unreal as u
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import ground_vt
 
 ROOT = Path(__file__).resolve().parents[1]
 DEST = '/Game/Genesis/Island'
@@ -84,12 +85,17 @@ float3 arh[3], s=0;
 float blend=.24+.3*saturate(dry*low*(1-pan));   // one sand passes softly into the other
 float3 f=max(s-(max(s.x,max(s.y,s.z))-blend),0)*(t>.02); f/=max(dot(f,1),1e-4);
 float far=saturate((Depth-1800)/6000);   // the same surface five times larger takes over with distance: its repeat never gets to show
-float3 col=0, nor=0, o=0; float sandy=0;
+float3 col=0, nor=0, o=0; float sandy=0; float close=saturate(1.3-Depth/420);   // under the feet the same surface once more, five times finer: the scan has run out of pixels there
 [unroll] for(int q=0;q<3;q++) [branch] if(f[q]>.004)
 {
   float z=S[id[q]], y=z*5.3; float3 c=0;
   [branch] if(far<1) c+=C.SampleGrad(CSampler,float3(P/z,id[q]),DX/z,DY/z).rgb*(1-far);
   [branch] if(far>0) c+=C.SampleGrad(CSampler,float3(P/y+.37,id[q]),DX/y,DY/y).rgb*far;
+  [branch] if(close>.01&&!(id[q]==14||id[q]==17||id[q]>=20))   // sand has grains of its own below
+  {
+    float m=z*.19; float h=A.SampleGrad(ASampler,float3(P/m+.21,id[q]),DX/m,DY/m).b; c*=lerp(1,.64+.72*h,close*.7);
+    nor.xy+=UnpackNormalMap(B.SampleGrad(BSampler,float3(P/m+.21,id[q]),DX/m,DY/m)).xy*close*.55*f[q];
+  }
   col+=c*f[q]; o+=arh[q]*f[q];
   nor+=UnpackNormalMap(B.SampleGrad(BSampler,float3(P/z,id[q]),DX/z,DY/z)).xyz*f[q];
   if(id[q]==14||id[q]==17||id[q]>=20) sandy+=f[q];
@@ -188,8 +194,9 @@ def layer(m):
     g1, g2, nz = obj('ground1', ST.SAMPLERTYPE_LINEAR_COLOR), obj('ground2', ST.SAMPLERTYPE_LINEAR_COLOR), obj('noise', ST.SAMPLERTYPE_MASKS)
     dx, dy = link(where, node(m, u.MaterialExpressionDDX)), link(where, node(m, u.MaterialExpressionDDY))
     dz = node(m, u.MaterialExpressionAppendVector); link(mask(m, dx, 'b'), dz, 'A'); link(mask(m, dy, 'b'), dz, 'B')
+    depth = ground_vt.depth(m, node)
     c = custom(m, GROUND, KIND.CMOT_FLOAT3, ['P', 'Z', 'N', 'DX', 'DY', 'DZ', 'Depth', 'Wet', 'Rain', 'T', 'G1', 'G2', 'Nz', 'C', 'B', 'A'], [('Nor', KIND.CMOT_FLOAT3), ('Arh', KIND.CMOT_FLOAT3)])
-    for src, n in ((xy, 'P'), (z, 'Z'), (node(m, u.MaterialExpressionVertexNormalWS), 'N'), (mask(m, dx, 'rg'), 'DX'), (mask(m, dy, 'rg'), 'DY'), (dz, 'DZ'), (node(m, u.MaterialExpressionPixelDepth), 'Depth'), (rained(m), 'Wet'), (rained(m, 'Rain'), 'Rain'), (node(m, u.MaterialExpressionTime), 'T'), (g1, 'G1'), (g2, 'G2'), (nz, 'Nz'),
+    for src, n in ((xy, 'P'), (z, 'Z'), (node(m, u.MaterialExpressionVertexNormalWS), 'N'), (mask(m, dx, 'rg'), 'DX'), (mask(m, dy, 'rg'), 'DY'), (dz, 'DZ'), (depth, 'Depth'), (rained(m), 'Wet'), (rained(m, 'Rain'), 'Rain'), (node(m, u.MaterialExpressionTime), 'T'), (g1, 'G1'), (g2, 'G2'), (nz, 'Nz'),
                    (obj('c', ST.SAMPLERTYPE_COLOR), 'C'), (obj('n', ST.SAMPLERTYPE_NORMAL), 'B'), (obj('arh', ST.SAMPLERTYPE_LINEAR_COLOR), 'A')): link(src, c, n)
     g = custom(m, GRASS, KIND.CMOT_FLOAT4, ['P', 'G1', 'G2', 'Nz'], [('Two', KIND.CMOT_FLOAT4), ('Walk', KIND.CMOT_FLOAT4)])
     for src, n in ((xy, 'P'), (g1, 'G1'), (g2, 'G2'), (nz, 'Nz')): link(src, g, n)
@@ -243,6 +250,7 @@ def make():
     wet = rained(m); shine = custom(m, 'return R*lerp(1,.42,saturate(Wet*1.15-Snow));', KIND.CMOT_FLOAT1, ['R', 'Wet', 'Snow']); dark = custom(m, 'return C*lerp(1,.56,saturate(Wet-Snow));', KIND.CMOT_FLOAT3, ['C', 'Wet', 'Snow'])
     for e in (shine, dark): link(wet, e, 'Wet'); link(l['snow'], e, 'Snow')
     link(l['colour'][0], dark, 'C', l['colour'][1]); link(mask(m, l['arh'][0], 'g', 'Arh'), shine, 'R')   # rain darkens the soil and makes it shine; snow it leaves as it is
+    ground_vt.write(m, l['colour'], l['normal'], (mask(m, l['arh'][0], 'g', 'Arh'), ''), mask(m, near(m), 'b'), custom, node(m, u.MaterialExpressionVertexNormalWS))
     assert lib.connect_material_property(dark, '', P.MP_BASE_COLOR) and pin(l['normal'], P.MP_NORMAL)
     assert lib.connect_material_property(mask(m, l['arh'][0], 'r', 'Arh'), '', P.MP_AMBIENT_OCCLUSION) and lib.connect_material_property(shine, '', P.MP_ROUGHNESS)
     assert lib.connect_material_property(node(m, u.MaterialExpressionConstant, r=.35), '', P.MP_SPECULAR)

@@ -288,6 +288,7 @@ void UGenesisSession::Drive(FGXTruck& T,FGXRig& R,FVector Push,bool Fast,float D
 	const bool Steep=!Stands||On.Z-T.Pos.Z>45||(R.Go>0?Lean.Pitch>33:Lean.Pitch<-33)||FMath::Abs(Lean.Roll)>31;
 	if (!Drowns&&!Steep&&(!Hits(On,Lean)||Hits(T.Pos,FRotator(R.Lean.Pitch,T.Yaw,R.Lean.Roll)))) {T.Pos=On;T.Yaw=FRotator::NormalizeAxis(Course);R.Lean=FMath::RInterpTo(FRotator(R.Lean.Pitch,Course,R.Lean.Roll),Lean,Dt,9.f);return;}
 	if (FMath::Abs(R.Go)>350) {C->Jolt(2.2f);C->Sound(C->ForgeSounds,.7f);}
+	if (Steep&&!Drowns) Self("truck.steep");
 	if (ToastTime<=0&&(Drowns||Steep)) Feedback(Drowns?GX("Bura yük maşını üçün dərindir","The water is too deep for the truck","Burası kamyon için derin"):GX("Bura yük maşını üçün dikdir","This is too steep for the truck","Burası kamyon için dik"));
 	R.Go*=-.12f;
 }

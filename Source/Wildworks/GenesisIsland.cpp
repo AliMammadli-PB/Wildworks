@@ -28,7 +28,7 @@ FString UGenesisSession::PlaceName(FName K) const
 {
 	return K=="Wreck"?GX("Gəmi qalığı","Shipwreck","Gemi enkazı"):K=="Mast"?GX("Hava dirəyi","Weather mast","Hava direği"):K=="Rig"?GX("Şirkətin buruğu","Company rig","Şirket kulesi"):K=="IceStation"?GX("Buz stansiyası","Ice station","Buz istasyonu")
 		:K=="Peak"?GX("Zirvə","The peak","Zirve"):K=="LakeHouse"?GX("Göl evi","Lake house","Göl evi"):K=="ReedHuts"?GX("Qamış daxmalar","Reed huts","Sazlık kulübeler"):K=="Shaft"?GX("Bağlı şaxta","Closed shaft","Kapalı maden")
-		:K=="FirRing"?GX("Qoca küknarlar","Ring of old firs","Yaşlı köknarlar"):K=="LampRock"?GX("Mayak qayası","Lamp Rock","Fener kayası"):K=="StoneArch"?GX("Daş tağ","Stone arch","Taş kemer")
+		:K=="FirRing"?GX("Qoca küknarlar","Ring of old firs","Yaşlı köknarlar"):K=="LampRock"?GX("Mayak qayası","Lamp Rock","Fener kayası"):K=="StoneArch"?GX("Daş tağ","Stone arch","Taş kemer"):K=="FilterHouse"?GX("Filtr evi","Filter house","Filtre evi")
 		:K=="Plane"?GX("Təyyarə","The plane","Uçak"):K=="ChuteBlue"?GX("Mavi paraşüt","Blue canopy","Mavi paraşüt"):K=="ChuteOrange"?GX("Narıncı paraşüt","Orange canopy","Turuncu paraşüt"):FString();
 }
 FString UGenesisSession::DepositName(FName K) const
@@ -146,6 +146,7 @@ void UGenesisSession::FindIsland()
 				||Items.ContainsByPredicate([&](const FGXPickup& I){return I.Model.IsValid()&&FVector::DistSquared2D(I.Model->GetActorLocation(),P)<95*95;})
 				||S->Places.ContainsByPredicate([&](const FGXBed& B){return B.Radius>0&&FVector::DistSquared2D(B.Pos,P)<FMath::Square(B.Radius*.6);})||OnTrail(P,75)) return true;
 		}
+		if (OffDrag(P)<(Room<100?95:Room+120)) return true;
 		return Room>=200&&ByRope(P,520); // no tree grows into a cable way
 	};
 	Isle->OnTile=[this](UInstancedStaticMeshComponent* T){Sprout(T);};
@@ -187,6 +188,9 @@ void UGenesisSession::FindIsland()
 	Ruins();
 	LayNotes();
 	LayMine();
+	LayTower();
+	LayThings();
+	LayAfter();
 	AWWAnimal::Fetch(BeastModels);
 	Isle->Settle(C->GetActorLocation());
 	UE_LOG(LogTemp,Display,TEXT("GENESIS island: %d deposits in all, %d places, %d of them seen"),Deposits.Num(),Isle->PlaceAt.Num(),S->Seen.Num());
@@ -201,7 +205,7 @@ void UGenesisSession::Ruins()
 	static const TArray<FSite> Sites={
 		{"Mast",{{TEXT("/power_box_01/power_box_01"),{180,-190,0},{0,60,0},1},{TEXT("/metal_toolbox/metal_toolbox"),{-210,190,0},{0,25,0},1},{TEXT("/wooden_crate_02/wooden_crate_02"),{-260,-240,0},{0,10,0},1}},
 			{{"Copper",12,{140,-300}},{"Cable",6,{230,-90}},{"Rope",3,{-190,-160}}}},
-		{"Rig",{{TEXT("OilRig"),{0,0,-30},{4,15,7},1},{TEXT("Refinery"),{620,-340,-40},{-5,40,8},1},{TEXT("Tank"),{-520,360,-30},{0,0,-11},1},{TEXT("/portable_generator/portable_generator"),{310,280,0},{0,140,0},1},{TEXT("/old_military_crate/old_military_crate"),{-300,-260,0},{0,75,0},1},{TEXT("PipeSeg"),{260,-190,8},{0,30,0},1}},
+		{"Rig",{{TEXT("OilRig"),{0,0,-30},{4,15,7},1},{TEXT("Refinery"),{620,-340,-40},{-5,40,8},1},{TEXT("Tank"),{-520,360,-30},{0,0,-11},1},{TEXT("/portable_generator/portable_generator"),{310,280,0},{0,140,0},1},{TEXT("/old_military_crate/old_military_crate"),{-300,-260,0},{0,75,0},1},{TEXT("PipeSeg"),{260,-190,8},{0,30,0},1},{TEXT("RigNet"),{-90,640,0},{0,4,0},1},{TEXT("WageTable"),{450,330,0},{0,0,0},1}},
 			{{"Gear",6,{-230,-170}},{"Plate",10,{260,120}},{"Motor",1,{360,190}}}},
 		{"IceStation",{{TEXT("/wooden_crate_02/wooden_crate_02"),{640,190,0},{0,12,0},1},{TEXT("/wooden_crate_02/wooden_crate_02"),{700,280,0},{0,55,0},1},{TEXT("Windmill"),{-820,-520,-20},{-82,40,0},1}},
 			{{"Coal",20,{-240,300}},{"Rope",4,{660,-190}},{"Plank",10,{120,350}}}},
@@ -212,7 +216,7 @@ void UGenesisSession::Ruins()
 			{{"Fiber",20,{-120,160}},{"Clay",12,{190,190}},{"Rope",4,{120,-260}}}},
 		{"Shaft",{{TEXT("Miner"),{-63,624,-50},{12,30,14},1},{TEXT("/Lantern_01/Lantern_01"),{262,-81,0},{0,0,84},1},{TEXT("/old_military_crate/old_military_crate"),{500,-131,0},{0,33,0},1}},
 			{{"IronOre",20,{304,448}},{"Plank",8,{483,77}},{"Gear",4,{560,350}}}},
-		{"Wreck",{},{{"Rope",5,{300,1500}},{"Plate",6,{900,1300}},{"Cable",4,{-500,1700}}}}};
+		{"Wreck",{{TEXT("/old_military_crate/old_military_crate"),{900,1420,0},{0,25,0},1}},{{"Rope",5,{300,1500}},{"Plate",6,{900,1300}},{"Cable",4,{-500,1700}}}}};
 	const auto* Isle=AWWIsland::Of(C);
 	for (int32 N=0;N<Isle->PlaceAt.Num();N++)
 	{
@@ -245,7 +249,7 @@ void UGenesisSession::IsleTick()
 {
 	const auto* Isle=AWWIsland::Of(C);
 	if (!Isle) return;
-	const FVector Me=C->GetActorLocation();
+	const FVector Me=bScout?ScoutAt:C->GetActorLocation();
 	for (const auto& D:Deposits)
 		if (!D.Key.IsNone()&&!S->Seen.Contains(D.Key)&&FVector::DistSquared2D(D.Pos,Me)<FMath::Square(6000.+D.Radius))
 		{
@@ -255,7 +259,7 @@ void UGenesisSession::IsleTick()
 			return;
 		}
 	for (int32 N=0;N<Isle->PlaceAt.Num();N++)
-		if (const FName K=Isle->PlaceKind[N];!S->Seen.Contains(K)&&FVector::DistSquared2D(Isle->PlaceAt[N],Me)<FMath::Square(K=="LampRock"?60000.:7000.)&&!PlaceName(K).IsEmpty())
+		if (const FName K=Isle->PlaceKind[N];!S->Seen.Contains(K)&&FVector::DistSquared2D(Isle->PlaceAt[N],Me)<FMath::Square(K=="LampRock"?60000.:K=="FilterHouse"?900.:7000.)&&!PlaceName(K).IsEmpty())
 		{
 			S->Seen.Add(K);
 			Feedback(PlaceName(K));ToastTime=5;

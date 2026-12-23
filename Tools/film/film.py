@@ -516,13 +516,14 @@ def s18():
         reach_ = ease((t - 4.3) / 1.); tip = (r.location + Vector((-.02, .34, .02))).lerp(r.location + Vector((0, .03, .035)), reach_); w = you.hand('R', tip, (.35, -.85, -.12), (-.1, -.1, 1), .15); you.pose(f, Stand=1); return [w, *lids]
     return go
 SHOTS = {n: globals()[f's{n:02d}'] for n in range(2, 19)}
+exec(compile((Path(__file__).parent / 'prologue.py').read_text(encoding='utf-8'), 'prologue.py', 'exec'), globals())   # 101 to 122: before the flight
 
 
 # ---------------------------------------------------------------- render
 if FINAL: exec(compile((Path(__file__).parent / 'world.py').read_text(encoding='utf-8'), 'world.py', 'exec'), globals())
 def settings(n):
     r = S.render; w, h = map(int, A.size.split('x')); r.resolution_x, r.resolution_y, r.resolution_percentage, r.fps = w, h, 100, FPS; r.image_settings.file_format = 'PNG'; r.engine = 'CYCLES'; c = S.cycles; c.samples = A.samples or (128 if FINAL else 8); c.use_adaptive_sampling = True; c.adaptive_threshold = .03 if FINAL else .1
-    c.use_denoising = True; c.denoiser = 'OPENIMAGEDENOISE'; c.max_bounces = 8 if FINAL else 3; c.transparent_max_bounces = 48; r.use_persistent_data = True; r.use_motion_blur = FINAL; r.motion_blur_shutter = .5; S.view_settings.view_transform = 'AgX'; S.view_settings.exposure = EXPOSE.get(n, 0.)
+    c.use_denoising = True; c.denoiser = 'OPENIMAGEDENOISE'; c.max_bounces = 12 if n > 100 else 8 if FINAL else 3; c.transmission_bounces = 12; c.transparent_max_bounces = 48; r.use_persistent_data = True; r.use_motion_blur = FINAL; r.motion_blur_shutter = .5; S.view_settings.view_transform = 'AgX'; S.view_settings.exposure = EXPOSE.get(n, 0.)
     try:
         p = bpy.context.preferences.addons['cycles'].preferences
         for kind in ('OPTIX', 'CUDA'):

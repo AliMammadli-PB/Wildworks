@@ -70,6 +70,7 @@ struct FGXUnit
 	UPROPERTY() int32 Route = 0;
 	UPROPERTY() float Rich = 1; // a miner or a well on one of the wide outer beds gives more
 	UPROPERTY() float Clean = 0; // seconds the filter in its chimney still lasts
+	UPROPERTY() bool Held = false; // GENESIS has stopped it: Rein
 	bool Live = false;
 	bool Busy = false; // it did something in the last step
 	float Calm = 1; // a turbine: what its neighbours leave of the wind. A trap: how little the machines near by frighten the game away
@@ -235,7 +236,18 @@ public:
 	UPROPERTY() float Warmth = 100; // 0 to 100: snow, the high ground and wet clothes at night take it, a fire gives it back (GenesisCold.cpp)
 	UPROPERTY() TArray<uint8> Walked; // the paper map: a bit for each 16 m of the island that has been seen from near (GenesisMap.cpp)
 	UPROPERTY() TArray<FVector> Pins; // and the player's own marks on it
+	UPROPERTY() TArray<FVector> Shots; // where the camera drone took a picture; Z is the way it looked
 	UPROPERTY() TArray<FName> Notes; // which pages of the two friends have been read, and last_call once it was heard (GenesisNotes.cpp)
+	UPROPERTY() FVector FirstCut = FVector::ZeroVector; // the first tree that was felled
+	UPROPERTY() FVector SaplingAt = FVector::ZeroVector; // the young one planted beside its stump, and when (GenesisAfter.cpp)
+	UPROPERTY() float SaplingTime = 0;
+	UPROPERTY() int32 Counted = 0; // deer of the last morning that was counted, and that day
+	UPROPERTY() int32 CountDay = -1;
+	UPROPERTY() float JobAt = 0; // when the end had been seen
+	UPROPERTY() int32 Nights = 0; // without a break in the core's grid; the one that is on, and whether it is spoilt
+	UPROPERTY() int32 NightOn = -1;
+	UPROPERTY() bool NightBad = false;
+	UPROPERTY() float ShipAt = 0; // when the ship was first heard on the receiver
 	UPROPERTY() FVector CampNote = FVector::ZeroVector; // where Nigar left hers by the player's fire; zero: she has not come yet
 	UPROPERTY() int32 LastFire = 0; // the fire the player sat by last
 	UPROPERTY() FName Boat; // the raft or the boat on the water, where it lies and which way it looks (GenesisSea.cpp)
@@ -248,7 +260,7 @@ public:
 	UPROPERTY() bool Down = false; // the game was left on the screen that dying brings
 	UPROPERTY() float Strong = 0; // seconds a hot meal still carries the player: quicker blows, wounds that close twice as fast
 	UPROPERTY() float Air = 60; // the valley's, 15 to 100: smoke brings it down, it comes back by itself. It is seen and heard, and slows nothing
-	UPROPERTY() int32 AirSaid = 0; // which of the two lines about it have been said
+	UPROPERTY() int32 AirSaid = 0; // which of the two lines about it have been said; 4: that GENESIS cannot stop the smoke without the lights going out
 	float AirRate = 0; // what it gains a minute now
 	UPROPERTY() TArray<FGXPerson> Guests; // friends who have played in this world (GenesisCoop.cpp)
 	FGXPerson Person() const;
@@ -276,6 +288,9 @@ public:
 	static bool Smoky(FName K) {return K=="CoalGen"||K=="FuelGen"||K=="Refinery";}
 	static constexpr float FilterSeconds=300;
 	float Fume(FGXUnit& U,float Work);
+	static constexpr float ReinFrom=25, ReinBack=35; // the air at which a free GENESIS begins to stop smoking machines, and at which it gives them back
+	void Rein(float Step);
+	float ReinFor=60; int32 JustHeld=0; bool Helpless=false; // seconds since it stopped one; which one, until it has been said; it would have to put the lights out
 	double Head(const FGXUnit& U,bool Lift) const; // how high the liquid in it stands; Lift: how high it can push
 	static float Volume(const FGXLink& L) {return FMath::Max(4.f,L.Length/50);}
 	int32 Age() const {return Milestones.Contains("Genesis")?LastEra+1:Era;} // what may be built: after the end there is one shelf more
@@ -318,7 +333,9 @@ public:
 	void Did(FName K,int32 N=1) {WWStacks::Add(Made,K,N);}
 	void Migrate(); // a save from before the eras is put in the era it had reached
 	const FGenesisDef* Recipe(const FGXUnit& U) const;
-	bool Knows(const FGenesisDef& D) const {return D.Era<=Age()&&(!D.Page||Found.Contains(D.Page-1));}
+	// The two drawings that are earned after the end; a world whose GENESIS was woken before that was so has them.
+	bool Kept(FName K) const {return (K=="Seed"&&!Milestones.Contains("Capsule")&&Milestones.Contains("AfterStory"))||(K=="Fusion"&&!Milestones.Contains("Reactor")&&Milestones.Contains("AfterStory"));}
+	bool Knows(const FGenesisDef& D) const {return D.Era<=Age()&&(!D.Page||Found.Contains(D.Page-1))&&!Kept(D.Item);}
 	FName Product(const FGXUnit& U) const; // what comes out of it; none for a chest, a splitter or a generator
 	bool Full(const FGXUnit& U,FName K) const; // no room for one more K
 	bool Adopt(FGXUnit& U,FName K); // an idle machine takes up a known recipe that uses K

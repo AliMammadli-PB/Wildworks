@@ -12,7 +12,7 @@ SOFT = ('Branch', 'Leaf', 'Fiber', 'Rope', 'Berry', 'Meat', 'Roast', 'Fish', 'Fi
 KIND = json.loads((SRC / 'models.json').read_text(encoding='utf-8'))   # where each of the island's belongs, and whether one bumps into it
 SOFT += tuple(n for n, k in KIND.items() if k['bump'] not in ('block', 'mesh') and k['place'] != 'built by the player')   # what the player builds is aimed at, so it is solid
 CLOTH = {f'GX_{n}': SRC.parents[1] / f'film/{n}.glb' for n in ('CanopyHung', 'CanopySnow', 'CanopyHeath')}   # the three parachutes, where the film left them
-DENSE = ('Cliff', 'Rubble', 'ShoreRock', 'Clump', 'RootGround', 'DeadTree', 'Wreck', 'Driftwood', 'Pine', 'FirYoung', 'StoneGroup', 'Patch', 'Spruce', 'SnowDrift', 'WoodWild', 'StreamBank', 'GravelSpit', 'WetStones', 'FirCarpet', 'RootBank', 'Tree_', 'SeaRock', 'SeaStack', 'MountainRock', 'PlaneHull', 'Mine')   # many triangles or many of them: Nanite
+DENSE = ('Cliff', 'Rubble', 'ShoreRock', 'Clump', 'RootGround', 'DeadTree', 'Wreck', 'Driftwood', 'Pine', 'FirYoung', 'StoneGroup', 'Patch', 'Spruce', 'SnowDrift', 'WoodWild', 'WoodPile', 'TrunkTwigs', 'StreamBank', 'GravelSpit', 'WetStones', 'FirCarpet', 'RootBank', 'Tree_', 'SeaRock', 'SeaStack', 'MountainRock', 'PlaneHull', 'Mine')   # many triangles or many of them: Nanite
 shared = {}   # one material for all clumps, one for all patches
 tools, eal, lib = u.AssetToolsHelpers.get_asset_tools(), u.EditorAssetLibrary, u.MaterialEditingLibrary
 sms, reg = u.get_editor_subsystem(u.StaticMeshEditorSubsystem), u.AssetRegistryHelpers.get_asset_registry()
@@ -103,7 +103,7 @@ for f in sorted(SRC.glob('GX_*.glb')) + sorted(CLOTH.values()):
         if needles:   # what the axe feels for is the plain mesh behind Nanite's: a tenth of the needles, but the trunk in its shape
             try: s.fallback_target = u.NaniteFallbackTarget.PERCENT_TRIANGLES; s.fallback_percent_triangles = .12
             except Exception as e: u.log_warning(f'WW nanite fallback: {e}')
-        grown = needles or name.startswith('DeadTree')   # kept by area, their trunks and boughs became black boards ten metres long from forty metres off
+        grown = needles or name.startswith(('DeadTree', 'TrunkTwigs'))   # kept by area, their trunks and boughs became black boards ten metres long from forty metres off
         if grown: s.shape_preservation = u.NaniteShapePreservation.VOXELIZE   # needs r.Nanite.AllowVoxels, and materials that say so (found_skins.py)
         elif dense and kin:
             try: s.shape_preservation = u.NaniteShapePreservation.PRESERVE_AREA   # leaves stay full far away
@@ -143,19 +143,19 @@ for f in sorted(SRC.glob('Icon_*.png')):
     x = u.load_asset('/Game/Genesis/UI/' + f.stem)
     x.set_editor_property('lod_group', u.TextureGroup.TEXTUREGROUP_UI); x.set_editor_property('never_stream', True)
     eal.save_loaded_asset(x, False)
-# The marks a truck leaves (Art/genesis/ground/TruckTrack*): two metres of both tyres, laid one after the other.
-for kind in ('Mud', 'Snow'):
-    if not due(SRC.parent / f'ground/TruckTrack{kind}_Color.png'): continue
+# The marks a truck leaves (Art/genesis/ground/TruckTrack*): two metres of both tyres, laid one after the other; and those of a boat that was dragged.
+for kind in ('TruckTrackMud', 'TruckTrackSnow', 'BoatDrag'):
+    if not due(SRC.parent / f'ground/{kind}_Color.png'): continue
     for part in ('Color', 'Normal', 'Alpha', 'Rough'):
-        bring(SRC.parent / f'ground/TruckTrack{kind}_{part}.png', DEST)
-        x = u.load_asset(f'{DEST}/TruckTrack{kind}_{part}')
+        bring(SRC.parent / f'ground/{kind}_{part}.png', DEST)
+        x = u.load_asset(f'{DEST}/{kind}_{part}')
         if part != 'Color': x.set_editor_property('srgb', False)
         if part == 'Normal': x.set_editor_property('compression_settings', u.TextureCompressionSettings.TC_NORMALMAP)
         elif part != 'Color': x.set_editor_property('compression_settings', u.TextureCompressionSettings.TC_GRAYSCALE)
         eal.save_loaded_asset(x, False)
-    where = f'{DEST}/M_TruckTrack{kind}'
+    where = f'{DEST}/M_{kind}'
     if eal.does_asset_exist(where): eal.delete_asset(where)
-    m = tools.create_asset(f'M_TruckTrack{kind}', DEST, u.Material, u.MaterialFactoryNew())
+    m = tools.create_asset(f'M_{kind}', DEST, u.Material, u.MaterialFactoryNew())
     m.set_editor_property('blend_mode', u.BlendMode.BLEND_TRANSLUCENT); m.set_editor_property('material_domain', u.MaterialDomain.MD_DEFERRED_DECAL)
     uv = lib.create_material_expression(m, u.MaterialExpressionTextureCoordinate, -1100, 0)
     turn = lib.create_material_expression(m, u.MaterialExpressionCustom, -900, 0)   # Along 1: the picture's length lies across the decal
@@ -166,7 +166,7 @@ for kind in ('Mud', 'Snow'):
     assert lib.connect_material_expressions(uv, '', turn, 'UV') and lib.connect_material_expressions(along, '', turn, 'Along')
     for n, (part, to, out, sort) in enumerate((('Color', 'MP_BASE_COLOR', 'RGB', 'COLOR'), ('Normal', 'MP_NORMAL', 'RGB', 'NORMAL'), ('Alpha', 'MP_OPACITY', 'R', 'LINEAR_GRAYSCALE'), ('Rough', 'MP_ROUGHNESS', 'R', 'LINEAR_GRAYSCALE'))):
         t = lib.create_material_expression(m, u.MaterialExpressionTextureSample, -500, 260 * n)
-        t.set_editor_property('texture', u.load_asset(f'{DEST}/TruckTrack{kind}_{part}')); t.set_editor_property('sampler_type', getattr(u.MaterialSamplerType, f'SAMPLERTYPE_{sort}'))
+        t.set_editor_property('texture', u.load_asset(f'{DEST}/{kind}_{part}')); t.set_editor_property('sampler_type', getattr(u.MaterialSamplerType, f'SAMPLERTYPE_{sort}'))
         assert lib.connect_material_expressions(turn, '', t, 'UVs') and lib.connect_material_property(t, out, getattr(u.MaterialProperty, to))
     lib.recompile_material(m); eal.save_loaded_asset(m, False)
 # Soot on the ground under a fire: a stain, not a thing.

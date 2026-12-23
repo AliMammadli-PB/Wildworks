@@ -659,6 +659,7 @@ void UGenesisSession::Camps()
 			Set->Tags.Add("Recorder");
 		}
 	}
+	LayFilters();
 }
 int32 UGenesisSession::PlaceOf(const AActor* A) const
 {
@@ -668,7 +669,7 @@ void UGenesisSession::Listen(int32 Site)
 {
 	const bool First=!S->Found.Contains(Site);
 	S->Found.AddUnique(Site);
-	Speak(RadioTales+Site);
+	Speak(RadioTales+Site,First);
 	if (!First) return;
 	static const TArray<FWWStack> Left[]={{{"Roast",4},{"Rope",6},{"Plank",20}},{{"Copper",20},{"Cable",12},{"Gear",6}},{{"Plate",30},{"Filter",4},{"Concrete",20}},{{"Motor",6},{"Circuit",6}},
 		{{"Concrete",40},{"Plank",30}},{{"IronOre",40},{"Gear",10},{"Lantern",0}},{{"Fuel",12},{"Plastic",20},{"Filter",4}},{{"Computer",2},{"Silicon",30},{"NeuralChip",4}}};
@@ -736,8 +737,9 @@ void UGenesisSession::Hunt(AWWAnimal* A)
 {
 	C->Jolt(1.8f);C->Sound(C->SwishSounds,.6f);
 	if (A->bEcho) FGXCoop::Get().Claim(*A); // whoever strikes it has it from now on
-	if (!A->Struck(C->GetActorLocation())) return; // it runs, wounded
+	if (!A->Struck(C->GetActorLocation())) {Self("hunt.hit");return;} // it runs, wounded
 	if (A->Kind==EWWAnimal::Wolf) for (const auto& B:Beasts) if (B.IsValid()&&B->Kind==EWWAnimal::Wolf) B->Leave(120); // the others have seen enough for tonight
+	Self("first.kill");Self("hunt.kill");
 	const int32 N=A->Meat(),Skins=A->Hide();
 	if (FGXCoop::Get().Kill(*A,N,Skins)) Carve(N,Skins);
 }
@@ -785,13 +787,13 @@ void UGenesisSession::Eat()
 	struct FMeal{FName Item;float Food,Health;};
 	static const FMeal Meals[]={{"Roast",45,12},{"FishRoast",34,10},{"DriedMeat",30,4},{"Berry",7,0},{"Meat",12,-8},{"Fish",10,-5}};
 	const bool Hot=S->Strong<60&&C->Inventory->CountOf("Roast")+C->Inventory->CountOf("FishRoast")>0; // a full stomach still has room for strength
-	if (S->Food>94&&!Hot) {Feedback(GX("Ac deyilsən","You are not hungry","Aç değilsin"));return;}
+	if (S->Food>94&&!Hot) {Self("eat.full");Feedback(GX("Ac deyilsən","You are not hungry","Aç değilsin"));return;}
 	for (const auto& M:Meals)
 	{
 		if (!C->Inventory->Add(M.Item,-1)) continue;
 		S->Food=FMath::Min(100.f,S->Food+M.Food);
-		if (M.Health<0) C->Hurt(FMath::Clamp(C->Health-20.f,0.f,-M.Health)); // felt like any other hurt, but nobody dies of a meal
-		else C->Health=FMath::Min(100.f,C->Health+M.Health);
+		if (M.Health<0) {Self("hurt.raw");C->Hurt(FMath::Clamp(C->Health-20.f,0.f,-M.Health));} // felt like any other hurt, but nobody dies of a meal
+		else {C->Health=FMath::Min(100.f,C->Health+M.Health);Self("eat");}
 		const bool Roast=M.Item=="Roast"||M.Item=="FishRoast";
 		if (Roast) S->Strong=HotMeal;
 		if (M.Item=="DriedMeat") S->Fed=900;
@@ -799,7 +801,7 @@ void UGenesisSession::Eat()
 		Feedback(Name(M.Item)+FString::Printf(TEXT("   +%.0f"),M.Food)+(M.Health<0?GX("   Çiy ət mədəni ağrıdır, tonqalda qızart","   Raw meat makes you sick, roast it","   Çiğ et mideyi bozar, ateşte kızart"):Roast?GX("   Güc gəldi: 8 dəqiqə alət cəld işləyir, yara tez sağalır","   Strength: for 8 minutes tools work quicker and wounds close faster","   Güç geldi: 8 dakika alet hızlı çalışır, yara çabuk kapanır"):FString()));if (Roast) ToastTime=5;
 		return;
 	}
-	Feedback(GX("Yeməyə heç nə yoxdur. Giləmeyvə yığ və ya ov et","Nothing to eat. Pick berries or hunt","Yiyecek yok. Böğürtlen topla ya da avlan"));
+	Self("eat.none");Feedback(GX("Yeməyə heç nə yoxdur. Giləmeyvə yığ və ya ov et","Nothing to eat. Pick berries or hunt","Yiyecek yok. Böğürtlen topla ya da avlan"));
 }
 // What building costs in this game: the book is copied and its prices changed, so everything that reads a price reads the right one.
 void UGenesisSession::Price()
@@ -834,6 +836,8 @@ void UGenesisSession::Grows()
 // A loss that nobody explains looks like a fault of the game. Soon: it has not happened yet and can still be helped.
 void UGenesisSession::Danger(FName By,bool bSoon)
 {
+	if (bSoon) Self(By=="Wolf"?FName("wolf.near"):By=="Tree"?FName("tree.falls.here"):FName("boar.warns"));
+	else if (By=="Water") Self("swim.tired");
 	if (By=="Stag") Feedback(bSoon?GX("Maral geri çəkilmir. Yaxın getsən, buynuzla vuracaq","The stag stands its ground. Come closer and it will gore you","Geyik geri çekilmiyor. Yaklaşırsan boynuz vurur"):GX("Maral buynuzla vurdu. Yana qaç","The stag gored you. Step aside","Geyik boynuz vurdu. Yana kaç"));
 	else if (By=="Boar") Feedback(bSoon?GX("Qaban yolunu kəsir. Yavaş-yavaş geri çəkil","The boar holds its ground. Back away slowly","Yaban domuzu yolunu kesiyor. Yavaşça geri çekil"):GX("Qaban dişi ilə vurdu. Yana qaç","The boar gored you. Step aside","Yaban domuzu seni yaraladı. Yana kaç"));
 	else if (By=="Wolf") Feedback(bSoon?bLantern||bByLamp?GX("Canavarlar ətrafında dolanır, amma işığa girmirlər","Wolves circle you, but they will not come into the light","Kurtlar çevrende dolanıyor ama ışığa girmiyorlar"):GX("Canavarlar ətrafında dolanır. Fənəri yandır və ya oda yaxın dur","Wolves circle you. Light the lantern or stay by a fire","Kurtlar çevrende dolanıyor. Feneri yak ya da ateşin yanında dur"):GX("Canavar dişlədi. İşıq onları yaxın buraxmır","A wolf bit you. Light keeps them off","Kurt ısırdı. Işık onları uzak tutar"));
@@ -890,6 +894,7 @@ void UGenesisSession::WildTick(float Dt)
 	if (Slot!=GXVale) return;
 	IsleTick();
 	MapWalk();
+	if (bScout) MapWalk(&ScoutAt);
 	NotesTick();
 	const FVector Here=C->GetActorLocation();
 	Lend(Here,3500,8);
@@ -962,7 +967,7 @@ void UGenesisSession::WildTest()
 		Listen(0);
 		Expect(Coke&&S->Knows(*Coke)&&Speech==RadioTales&&C->Inventory->CountOf("Rope")==6,TEXT("a note teaches it, once"));
 		Listen(0);Expect(C->Inventory->CountOf("Rope")==6,TEXT("and gives its things only once"));
-		S->Found=Found;Voice=0;Speech=-1;
+		S->Found=Found;Hush();
 		Expect(Beasts.Num()>=Herd()*3/4,TEXT("animals in the valley"));
 		if (Beasts.Num()&&Beasts[0].IsValid())
 		{

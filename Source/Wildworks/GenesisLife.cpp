@@ -334,7 +334,7 @@ void UGenesisSession::BodySays(float Dt)
 	}
 	const float Was=Fumes;
 	Fumes=FMath::FInterpConstantTo(Fumes,bShut?1.f:0.f,Dt,bShut?1/40.f:1/6.f);
-	if (Was<.3f&&Fumes>=.3f) {Feedback(GX("Tüstü evə yığılır. Qapını aç və ya divara pəncərə qoy","Smoke is filling the house. Open the door or put in a window","Duman eve doluyor. Kapıyı aç ya da duvara pencere koy"));ToastTime=6;}
+	if (Was<.3f&&Fumes>=.3f) {Self("smoke");Feedback(GX("Tüstü evə yığılır. Qapını aç və ya divara pəncərə qoy","Smoke is filling the house. Open the door or put in a window","Duman eve doluyor. Kapıyı aç ya da duvara pencere koy"));ToastTime=6;}
 	if (Fumes>.9f&&C->Health>GXSmokeFloor) {C->Heal=0;C->Hurt(FMath::Min(.8f*Dt,C->Health-GXSmokeFloor));}
 	if (Fumes>0||Was>0)
 	{

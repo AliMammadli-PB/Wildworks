@@ -32,7 +32,7 @@ FVector2D UGenesisSession::ShowAt() const { const FLay P = Lay(ViewW); return FV
 void UGenesisSession::Make(const FGenesisDef& D)
 {
 	if (Action > 0) return;
-	if (!CanMake(D, true)) { Feedback(Cost(D)); C->Sound(C->UiBack, .5f); return; }
+	if (!CanMake(D, true)) { Self("missing"); Feedback(Cost(D)); C->Sound(C->UiBack, .5f); return; }
 	C->Inventory->Add(D.Item, 1); S->Milestones.AddUnique(D.Item); S->Did(D.Item);
 	if (D.Item == "Lantern" && !bLantern) Lantern();
 	if (D.Item == "Axe" || D.Item == "Pick") { S->Held = D.Item; Equip = .36f; }

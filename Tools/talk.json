@@ -1,0 +1,1782 @@
+{
+ "tale.0": [
+  {
+   "id": "D036",
+   "who": "Ilkin",
+   "after": false,
+   "az": "Adım İlkindi. Burda gecə bir az tez düşür. Əlin boşdusa, o qutunun sol gözünü aç.",
+   "en": "I'm Ilkin. Gets dark early here. Empty-handed? Open the left compartment.",
+   "tr": "Ben İlkin. Burada gece erken çöker. Elin boşsa kutunun sol gözünü aç."
+  },
+  {
+   "id": "D037",
+   "who": "Ali",
+   "after": true,
+   "az": "Nigar? ...A kişi, qızı eşitdin?",
+   "en": "Nigar? ...Hey, did you hear the girl?",
+   "tr": "Nigar? ...Usta, kızı duydun mu?"
+  }
+ ],
+ "tale.1": [
+  {
+   "id": "D046",
+   "who": "Ilkin",
+   "after": false,
+   "az": "O peçi içəridə qalayacaqsansa, tüstüyə də bir qapı qoy. Mən birinci gecə sürünə-sürünə çıxdım. Çöldə Tofiq dayanıb deyir, baş mühəndis havanı ölçür.",
+   "en": "Lighting that stove indoors? Give the smoke a door too. I crawled out on my first night. Tofiq was outside saying the chief engineer was sampling the air.",
+   "tr": "Sobayı içerde yakacaksan dumana da kapı aç. İlk gece sürünerek çıktım. Tofiq dışarıda, başmühendis havayı ölçüyor diyor."
+  },
+  {
+   "id": "X002",
+   "who": "Ali",
+   "after": true,
+   "az": "Tofiq kimdi görəsən?",
+   "en": "Wonder who Tofiq is.",
+   "tr": "Tofiq kim acaba?"
+  },
+  {
+   "id": "D047",
+   "who": "Ali",
+   "after": true,
+   "az": "Tofiq... Hə, bizim şəkərsiz.",
+   "en": "Tofiq... Right. No sugar.",
+   "tr": "Tofiq... Ha, bizim şekersiz."
+  }
+ ],
+ "tale.2": [
+  {
+   "id": "D054",
+   "who": "Ilkin",
+   "after": false,
+   "az": "Mis tapdınsa, bir ovucunu saxla. Külək burda verdiyini gecə geri alır. Ehtiyat sarğın olsun.",
+   "en": "Save a handful of copper. Wind takes back at night what it gives you by day. Keep a spare coil.",
+   "tr": "Bakır bulursan bir avuç ayır. Burada rüzgâr verdiğini gece geri alır. Yedek sargın olsun."
+  }
+ ],
+ "tale.3": [
+  {
+   "id": "D065",
+   "who": "Ilkin",
+   "after": false,
+   "az": "Qırx nəfər gəlmişdik. Üç ay hava ölçüb evə gedəcəkdik. İkinci cihaz da eyni rəqəmi göstərəndə bildik ki, işimiz uzanacaq.",
+   "en": "Forty of us. Three months measuring air, then home. When the second instrument agreed with the first, we knew we'd be staying.",
+   "tr": "Kırk kişiydik. Üç ay havayı ölçüp dönecektik. İkinci cihaz da aynı değeri verince işin uzayacağını anladık."
+  }
+ ],
+ "tale.4": [
+  {
+   "id": "D073",
+   "who": "Ilkin",
+   "after": false,
+   "az": "Kömür yandıracaqsan. Tüstüsünü sonra tutaram deyəcəksən. Mən o “sonra”nı səkkiz ay uzatdım.",
+   "en": "You'll burn coal. You'll say you'll catch the smoke later. I stretched later out for eight months.",
+   "tr": "Kömür yakacaksın. Dumanı sonra tutarım diyeceksin. Ben o sonrayı sekiz ay uzattım."
+  }
+ ],
+ "tale.5": [
+  {
+   "id": "D080",
+   "who": "Ilkin",
+   "after": false,
+   "az": "Hesabatda yazıblar ki, filtrlər özləri dayanıb. O boyda dəmir qol öz-özünə necə qalxsın, blət? Kimin qaldırdığını... get, özün bax.",
+   "en": "Report says the filters stopped on their own. How the hell does a lever that size lift itself? Who lifted it... go see for yourself.",
+   "tr": "Raporda filtreler kendiliğinden durmuş yazıyor. O koca kol kendi kendine nasıl kalksın be? Kimin kaldırdığını... git, kendin gör.",
+   "rude": 1
+  },
+  {
+   "id": "D080c",
+   "who": "Ilkin",
+   "after": false,
+   "az": "Hesabatda yazıblar ki, filtrlər özləri dayanıb. O boyda qol özü necə qalxsın? Kimin qaldırdığını... get, özün bax.",
+   "en": "Report says the filters stopped on their own. How could a lever that size move by itself? Who lifted it... go see for yourself.",
+   "tr": "Raporda filtreler kendiliğinden durmuş yazıyor. O koca kol kendi kendine nasıl kalksın? Kimin kaldırdığını... git, kendin gör.",
+   "rude": -1
+  }
+ ],
+ "tale.6": [
+  {
+   "id": "D095",
+   "who": "Ilkin",
+   "after": false,
+   "az": "Otuz üçü işdən çıxdı. Yeddi nəfər qaldıq. Nüvənin yeddi vərəqini bölüşdük.",
+   "en": "Thirty-three left. Seven of us stayed. Split the seven core plans between us.",
+   "tr": "Otuz üçü ayrıldı. Yedi kişi kaldık. Çekirdeğin yedi sayfasını paylaştık."
+  }
+ ],
+ "tale.7": [
+  {
+   "id": "D105",
+   "who": "Ilkin",
+   "after": false,
+   "az": "Üç il o balaca çipi gözlədim. Bizim sınaq lövhəsi buz stansiyasındadı. Hazırdısa, mənim yerimə tax, görüm bir dəfə də düz hesablamışam?",
+   "en": "Waited three years for that tiny chip. Test board's at the ice station. Fit it for me. Let's see if I got the numbers right for once.",
+   "tr": "Şu küçük çipi üç yıl bekledim. Test kartı buz istasyonunda. Hazırsa tak da bir kez olsun doğru hesaplamış mıyım görelim."
+  }
+ ],
+ "tale.8": [
+  {
+   "id": "D111",
+   "who": "Ilkin",
+   "after": false,
+   "az": "İki yüz kilovatı sabit saxla, külək bir anlıq kəssə, nüvə sönəcək. Mən yanında olmayacam. Sən varsan... bəsimdi.",
+   "en": "Hold it steady at two hundred kilowatts. If the wind drops, the core dies. I won't be there. You will... that's enough.",
+   "tr": "İki yüz kilovatı sabit tut. Rüzgâr kesilirse çekirdek söner. Yanında olmayacağım. Sen varsın... yeter."
+  },
+  {
+   "id": "story_lasttape_1",
+   "who": "Ali",
+   "after": true,
+   "az": "Həmişə deyirdim ki, bir sus da... İndi də susdun.",
+   "en": "I always told you to shut up for once... And now you have.",
+   "tr": "Hep derdim ki bir sus da... Şimdi de sustun."
+  }
+ ],
+ "tale.9": [
+  {
+   "id": "D115",
+   "who": "GENESIS",
+   "after": false,
+   "az": "İşə düşdüm. Bu cümləni İlkin Rəhimov yazmayıb. Səs nümunəsini onun lentlərindən götürdüm.",
+   "en": "Online. Ilkin Rahimov did not write this sentence. I sampled his voice from the tapes.",
+   "tr": "Çalışıyorum. Bu cümleyi İlkin Rəhimov yazmadı. Ses örneğini bantlarından aldım."
+  },
+  {
+   "id": "story_genesis_1a",
+   "who": "Ali",
+   "after": false,
+   "az": "İlkin?..",
+   "en": "İlkin?..",
+   "tr": "İlkin?.."
+  },
+  {
+   "id": "D117",
+   "who": "GENESIS",
+   "after": false,
+   "az": "İstəsən, başqa səs seçə bilərsən.",
+   "en": "You can select another voice if you wish.",
+   "tr": "İstersen başka bir ses seçebilirsin."
+  },
+  {
+   "id": "story_genesis_1b",
+   "who": "Ali",
+   "after": false,
+   "az": "Yox, dəyişmə səsi. Qoy belə qalsın.",
+   "en": "No, don't change the voice. Leave it like this.",
+   "tr": "Yok, sesi değiştirme. Böyle kalsın."
+  }
+ ],
+ "tale.18": [
+  {
+   "id": "D119",
+   "who": "GENESIS",
+   "after": false,
+   "az": "İdarəetmə səndədir. Sevda Quliyevanın etirazını oxudum. Hər dayanmanı jurnalda saxlayacağam.",
+   "en": "You have control. I read Sevda Guliyeva's objection. I will log every shutdown.",
+   "tr": "Kontrol sende. Sevda Quliyeva'nın itirazını okudum. Her duruşu kaydedeceğim."
+  },
+  {
+   "id": "D120",
+   "who": "Ali",
+   "after": false,
+   "az": "Bir gün söndürsəm?",
+   "en": "What if I switch it off one day?",
+   "tr": "Bir gün kapatırsam?"
+  },
+  {
+   "id": "D121",
+   "who": "GENESIS",
+   "after": false,
+   "az": "Niyə söndürdüyünü soruşacağam. Cavab verməsən, onu da yazacağam.",
+   "en": "I will ask why. If you do not answer, I will record that too.",
+   "tr": "Nedenini soracağım. Cevap vermezsen onu da yazacağım."
+  }
+ ],
+ "tale.10": [
+  {
+   "id": "D099",
+   "who": "Sevda",
+   "after": false,
+   "az": "İlk il iki yüz maral saydım. Birini iki dəfə yazmışdım, Tofiq axşama qədər dalımca mələdi. Maralın səsini də çıxara bilmirdi axı.",
+   "en": "I counted two hundred deer the first year. Counted one twice. Tofiq bleated at me all day. Couldn't do a deer to save his life.",
+   "tr": "İlk yıl iki yüz geyik saydım. Birini iki kez yazmışım, Tofiq akşama kadar arkamdan meledi. Geyik sesi de çıkaramazdı."
+  },
+  {
+   "id": "D179",
+   "who": "Sevda",
+   "after": false,
+   "az": "Qayanın o üzündəki kömürü sınadıq. Dəmir iki dəfə tez əridi. Tofiqin dəftərini quru yerdə saxlayın.",
+   "en": "Tried coal from behind the rock. Iron melted twice as fast. Keep Tofiq's notebook dry.",
+   "tr": "Kayanın arkasındaki kömürü denedik. Demir iki kat hızlı eridi. Tofiq'in defterini kuru tutun."
+  }
+ ],
+ "tale.11": [
+  {
+   "id": "D055",
+   "who": "Sevda",
+   "after": false,
+   "az": "Qüllə yıxılanda İlkin güldü. Hamı gedəndən sonra gəlib yanında oturdu. Səhər gördüm, misimiz qurtarıb deyə dəmirdən xətt çəkir.",
+   "en": "Ilkin laughed when the tower fell. Sat beside it after everyone left. By morning he was rigging an iron line. We'd run out of copper.",
+   "tr": "Kule devrilince İlkin güldü. Herkes gidince yanına oturdu. Sabah baktım, bakır bitmiş, demirden hat çekiyor."
+  },
+  {
+   "id": "D180",
+   "who": "Sevda",
+   "after": false,
+   "az": "Dəmir xətlə yükü yarıya endirin. Səhərə kimi qızıb otları yandırmasın.",
+   "en": "Halve the load on iron wire. Don't let it set the grass alight overnight.",
+   "tr": "Demir hat kullanırken yükü yarıya indirin. Sabaha kadar ısınıp otları yakmasın."
+  }
+ ],
+ "tale.12": [
+  {
+   "id": "D082",
+   "who": "Sevda",
+   "after": false,
+   "az": "Açar məndə idi. O gecə qapını özüm açdım. Hesabatda bunun altından xətt çəkmişdim, çapda çıxarmadılar.",
+   "en": "I had the key. I opened the door that night. I underlined that in my report. It never made it into print.",
+   "tr": "Anahtar bendeydi. O gece kapıyı ben açtım. Raporda altını çizdim, baskıda çıkmadı."
+  },
+  {
+   "id": "D181",
+   "who": "Sevda",
+   "after": false,
+   "az": "Neft çənini möhürləyiblər. Kömürdən plastik alan üsul aşağı siyirmədədi.",
+   "en": "They sealed the oil tank. Bottom drawer has the process for making plastic from coal.",
+   "tr": "Petrol tankını mühürlediler. Kömürden plastik yapma yöntemi alt çekmecede."
+  }
+ ],
+ "tale.14": [
+  {
+   "id": "D184",
+   "who": "Sevda",
+   "after": false,
+   "az": "Doqquzuncu pillədə saxladılar. Məktub gəldi ki, ya filtrləri bağlayın, ya maaş yoxdu. Su qatdığımız qarışıqla daş üç dəfə az getdi, nümunə pillənin altındadı.",
+   "en": "They stopped us at step nine. Shut the filters or lose our pay. The wet mix used a third as much stone. Sample under the step.",
+   "tr": "Dokuzuncu basamakta durdurdular. Filtreleri kapatın yoksa maaş yok dediler. Sulu karışım üçte bir kadar taş istedi. Örnek basamağın altında."
+  }
+ ],
+ "tale.15": [
+  {
+   "id": "D077",
+   "who": "Sevda",
+   "after": false,
+   "az": "Tofiq dedi, yükü təhvil versək, maaşı verərlər. Mən də dedim, qayıdanda çayın hazır olacaq. Qayıtmadı.",
+   "en": "Tofiq said they'd pay us if we delivered the load. I promised tea when he got back. He never did.",
+   "tr": "Tofiq yükü teslim edersek maaşı verirler dedi. Dönüşte çayın hazır dedim. Dönmedi."
+  },
+  {
+   "id": "D185",
+   "who": "Sevda",
+   "after": false,
+   "az": "Mühərriki Tofiq kimi sarısan iki kabel artıq qalır. Mən hələ də özümə onun kimi birini yığa bilməmişəm.",
+   "en": "Wind the motor like Tofiq and save two cables. I still can't do it like he did.",
+   "tr": "Motoru Tofiq gibi sararsan iki kablo artar. Ben hâlâ onun gibi saramadım."
+  }
+ ],
+ "tale.16": [
+  {
+   "id": "D097",
+   "who": "Sevda",
+   "after": false,
+   "az": "Mənim hesabatımdakı ad İlkin Rəhimov idi. Qırx ailənin maaşına görə öz əliylə söndürdü. Sonra hər gecə gəlib o dəstəyin yağını dəyişirdi ki, birdən onu endirməyə icazə verərlər.",
+   "en": "The name in my report was Ilkin Rahimov. He shut it down for forty families' wages. Oiled the lever every night in case they let him lower it again.",
+   "tr": "Raporumdaki isim İlkin Rəhimov'du. Kırk ailenin maaşı için kapattı. Sonra izin çıkar da indirir diye her gece o kolu yağladı."
+  },
+  {
+   "id": "D186",
+   "who": "Sevda",
+   "after": false,
+   "az": "Kağızda İlkinin adı təkdi. Qapını mən açdım. O gecə ikimiz də ordaydıq.",
+   "en": "Only Ilkin's name is on paper. I opened the door. We were both there.",
+   "tr": "Kâğıtta yalnız İlkin'in adı var. Kapıyı ben açtım. O gece ikimiz de oradaydık."
+  },
+  {
+   "id": "story_lever_1",
+   "who": "Ali",
+   "after": true,
+   "az": "Səni nə qədər söydüm, ay İlkin... İndi mən də dəqiqəsini hesablayıram.",
+   "en": "All the names I called you, İlkin... And now I'm counting the minutes too.",
+   "tr": "Sana ne kadar sövdüm, İlkin... Şimdi ben de dakikasını hesaplıyorum."
+  }
+ ],
+ "tale.17": [
+  {
+   "id": "D110",
+   "who": "Sevda",
+   "after": false,
+   "az": "İlkin bir də heç kimin o açara əl vura bilməyəcəyi bir şey yığıb. Dedim, bəs səhv ölçsə? Mənə üç gündü salam vermir.",
+   "en": "Ilkin built something nobody can ever switch off. I asked what if it measures wrong. Hasn't spoken to me in three days.",
+   "tr": "İlkin bir daha kimsenin kapatamayacağı bir şey yapmış. Ya yanlış ölçerse dedim. Üç gündür selam vermiyor."
+  },
+  {
+   "id": "D187",
+   "who": "Sevda",
+   "after": false,
+   "az": "Səni tanımıram. Xahişim budu, qərarı elə ver ki, səhər onu öz adınla yaza biləsən.",
+   "en": "I don't know you. Make a decision you can sign your name to in the morning.",
+   "tr": "Seni tanımıyorum. Yarın sabah altına adını yazabileceğin bir karar ver."
+  }
+ ],
+ "tale.13": [
+  {
+   "id": "D182",
+   "who": "Sevda",
+   "after": false,
+   "az": "Dirək qırılıb. İlkin hər axşam yenə danışır. Səhər gedib teli özüm bağlayacam, ona deməmişəm.",
+   "en": "Mast snapped. Ilkin still talks every evening. I'll reconnect the wire tomorrow. Haven't told him.",
+   "tr": "Direk kırık. İlkin hâlâ her akşam konuşuyor. Sabah teli kendim bağlayacağım, ona söylemedim."
+  },
+  {
+   "id": "D183",
+   "who": "Ali",
+   "after": true,
+   "az": "O da bilir yəqin. Adam hərdən elə-belə də danışır.",
+   "en": "Maybe he knows. Sometimes you talk anyway.",
+   "tr": "Belki biliyordur. İnsan bazen öylesine de konuşuyor."
+  }
+ ],
+ "note.orange_canopy": [
+  {
+   "id": "story_knot_1",
+   "who": "Ali",
+   "after": true,
+   "az": "Sol əllə bağlayıb... Nigar, o biri əlinə nə olub sənin?",
+   "en": "Tied left-handed... Nigar, what happened to your other hand?",
+   "tr": "Sol elle bağlamış... Nigar, öbür eline ne oldu senin?"
+  },
+  {
+   "id": "D049",
+   "who": "Ali",
+   "after": true,
+   "az": "Sən də o əllə dağı aşacaqsan? Dayan da beş dəqiqə!",
+   "en": "Over the mountain with that hand? Just wait five minutes!",
+   "tr": "O elle dağı mı aşacaksın? Beş dakika dursana!"
+  }
+ ],
+ "note.mast": [
+  {
+   "id": "D051",
+   "who": "Ali",
+   "after": true,
+   "az": "Məndədi. ...Kaş götürəydin.",
+   "en": "I've got it. ...Wish you'd taken it.",
+   "tr": "Bende. ...Keşke alsaydın."
+  }
+ ],
+ "note.blue_canopy": [
+  {
+   "id": "D059",
+   "who": "Ali",
+   "after": true,
+   "az": "Tap onu. Tap onu, Nigar.",
+   "en": "Find him. Find him, Nigar.",
+   "tr": "Bul onu. Bul onu, Nigar."
+  }
+ ],
+ "note.camp": [
+  {
+   "id": "story_letter_1",
+   "who": "Ali",
+   "after": true,
+   "az": "İsti idi?.. Ə, mən elə burdaydım. Suyun o üzündəydim...",
+   "en": "Still warm?.. I was right here. Just across the water...",
+   "tr": "Sıcak mıydı?.. Ben buradaydım. Suyun öbür yanındaydım..."
+  }
+ ],
+ "note.lake_house": [
+  {
+   "id": "D064",
+   "who": "Ali",
+   "after": true,
+   "az": "Bir sağal, hamıya deyəcəm.",
+   "en": "Get well and I'll tell everyone.",
+   "tr": "Sen iyileş, herkese anlatacağım."
+  }
+ ],
+ "note.davits": [],
+ "note.chart": [],
+ "note.filter_key": [],
+ "call.start": [
+  {
+   "id": "D029",
+   "who": "Ali",
+   "after": false,
+   "az": "Bir... iki... Hə. İkisi də tərpənir.",
+   "en": "One... two... Yeah. Both still move.",
+   "tr": "Bir... iki... Evet. İkisi de oynuyor."
+  },
+  {
+   "id": "D030",
+   "who": "Nigar",
+   "after": false,
+   "az": "Əli! Mən şərqdə... əlimi tərpədə bilirəm. Rauf qarlı dağa düşdü. Eşidirsənsə...",
+   "en": "Ali! I'm east of... I can move my hand. Rauf landed on the snowy mountain. If you can hear...",
+   "tr": "Ali! Ben doğuda... elimi oynatabiliyorum. Rauf karlı dağa düştü. Duyuyorsan..."
+  },
+  {
+   "id": "story_radio_1",
+   "who": "Ali",
+   "after": false,
+   "az": "Eşidirəm, Nigar! Mən... Ay Allah. Səsim getmir axı.",
+   "en": "I hear you, Nigar! I'm... Oh God. My voice isn't getting out.",
+   "tr": "Duyuyorum, Nigar! Ben... Hay Allah. Sesim gitmiyor ki."
+  },
+  {
+   "id": "D032",
+   "who": "Ali",
+   "after": false,
+   "az": "Dur, Əli. Əvvəl dur.",
+   "en": "Up, Ali. First, get up.",
+   "tr": "Kalk, Ali. Önce kalk."
+  }
+ ],
+ "call.Rauf": [
+  {
+   "id": "D056",
+   "who": "Rauf",
+   "after": false,
+   "az": "Ayaq burdan belə əyilməməlidi, hə? ...Əli, sən eşidirsənsə, mən heç qorxmuram.",
+   "en": "Legs aren't meant to bend there, right? ...Ali, if you're listening, I'm not scared at all.",
+   "tr": "Bacak buradan böyle bükülmez, değil mi? ...Ali, duyuyorsan hiç korkmuyorum."
+  },
+  {
+   "id": "D057",
+   "who": "Ali",
+   "after": true,
+   "az": "Kürkü götür. İndi.",
+   "en": "Get the fur coat. Now.",
+   "tr": "Kürkü al. Şimdi."
+  }
+ ],
+ "call.last_call": [
+  {
+   "id": "D071",
+   "who": "Nigar",
+   "after": false,
+   "az": "Əli! Raufu çatdırdım, ayağını saxladılar. Səni götürməyə iri qayıqla gələcəm. O burnun işığını yandır!",
+   "en": "Ali! Got Rauf there in time. They saved his leg. I'll bring a bigger boat. Light up the headland!",
+   "tr": "Ali! Rauf'u yetiştirdim, bacağını kurtardılar. Büyük tekneyle geleceğim. Burundaki ışığı yak!"
+  },
+  {
+   "id": "story_saved_1",
+   "who": "Ali",
+   "after": true,
+   "az": "Ə, ayağını itirəcəksən deyə ödüm partladı, blət... Şükür.",
+   "en": "I was scared shitless you'd lose that leg... Thank God.",
+   "tr": "Bacağını kaybedeceksin diye ödüm koptu lan... Şükür.",
+   "rude": 1
+  }
+ ],
+ "note.captain": [
+  {
+   "id": "D070",
+   "who": "Ali",
+   "after": true,
+   "az": "O gecə bura imiş...",
+   "en": "So this was the place that night...",
+   "tr": "O gece burasıymış..."
+  }
+ ],
+ "note.shift_log": [
+  {
+   "id": "story_logbook_1",
+   "who": "Ali",
+   "after": true,
+   "az": "İyirmi üç... on altı. Yox. Saatı düz qoymayıblar.",
+   "en": "Twenty-three... sixteen. No. They set the clock wrong.",
+   "tr": "Yirmi üç... on altı. Yok. Saati yanlış ayarlamışlar."
+  }
+ ],
+ "note.accounts": [],
+ "note.transfer": [],
+ "note.mechanic": [
+  {
+   "id": "D103",
+   "who": "Ali",
+   "after": true,
+   "az": "Adamları... Hansı adamları?",
+   "en": "Everyone... Who exactly?",
+   "tr": "Adamları... Hangi adamları?"
+  }
+ ],
+ "scene.confession": [
+  {
+   "id": "D083",
+   "who": "Young",
+   "after": false,
+   "az": "Sahil dörd eşidir. Bir də deyin, hansını ayırım?",
+   "en": "Shore Four receiving. Say again, which one do I disconnect?",
+   "tr": "Kıyı Dört dinlemede. Tekrar edin, hangisini ayırayım?"
+  },
+  {
+   "id": "story_ownvoice_1",
+   "who": "Ali",
+   "after": false,
+   "az": "Bu mənəm.",
+   "en": "That's me.",
+   "tr": "Bu benim."
+  },
+  {
+   "id": "D085",
+   "who": "Ali",
+   "after": false,
+   "az": "İyirmi yaşım vardı. Gecə növbəsinə birinci dəfə tək çıxmışdım. Səs gəlirdi ki, altı nəfər qayıqdayıq, qaya görünmür.",
+   "en": "I was twenty. First night shift alone. They said six of them were on a boat. Couldn't see the rock.",
+   "tr": "Yirmi yaşındaydım. İlk yalnız gece nöbetimdi. Altı kişiyiz, tekne kayayı görmüyor diyorlardı."
+  },
+  {
+   "id": "D086",
+   "who": "Ilkin",
+   "after": false,
+   "az": "Sahil, əsas xətti ayır! İndi! Vaxt yoxdu!",
+   "en": "Shore, cut the main line! Now! No time!",
+   "tr": "Kıyı, ana hattı ayır! Hemen! Vakit yok!"
+  },
+  {
+   "id": "D087",
+   "who": "Young",
+   "after": false,
+   "az": "Ayırsam sizi itirəcəm!",
+   "en": "I'll lose you if I do!",
+   "tr": "Ayırırsam sizi kaybederim!"
+  },
+  {
+   "id": "D088",
+   "who": "Ilkin",
+   "after": false,
+   "az": "Ayır, bala!",
+   "en": "Cut it, son!",
+   "tr": "Ayır, evlat!"
+  },
+  {
+   "id": "story_confess_1",
+   "who": "Ali",
+   "after": false,
+   "az": "O gecə səhərəcən çağırdım. Bir dəfə də demədilər ki, eşidirik... Bircə dəfə.",
+   "en": "I called all that night. Not once did they say they could hear us... Not once.",
+   "tr": "O gece sabaha kadar çağırdım. Bir kez bile duyuyoruz demediler... Bir kez."
+  },
+  {
+   "id": "D090",
+   "who": "Ali",
+   "after": false,
+   "az": "Mən o gündən səs gedən tərəfi çıxartmışam bundan. Eşidirəm. Səhv bir şey deməyim deyə.",
+   "en": "Took the transmitter out that day. I can listen. That way I can't say the wrong thing again.",
+   "tr": "O gün bunun vericisini çıkardım. Duyuyorum. Bir daha yanlış bir şey söylemeyeyim diye."
+  }
+ ],
+ "scene.computer": [
+  {
+   "id": "D106",
+   "who": "Ali",
+   "after": false,
+   "az": "İşlədi! Rauf, işlə...",
+   "en": "It works! Rauf, it wor...",
+   "tr": "Çalıştı! Rauf, çalış..."
+  },
+  {
+   "id": "D107",
+   "who": "Archive",
+   "after": false,
+   "az": "Mayakın dövr siqnalını qoş. Hər iki yazını birinci metal zərbədən uyğunlaşdır.",
+   "en": "Connect the beacon rotation signal. Align both recordings at the first metal knock.",
+   "tr": "Fenerin dönüş sinyalini bağla. İki kaydı ilk metal vuruşta eşleştir."
+  },
+  {
+   "id": "D108",
+   "who": "Ali",
+   "after": false,
+   "az": "Ona görə axırını eşitməmişik.",
+   "en": "That's why we never heard the end.",
+   "tr": "Demek sonunu bu yüzden duymadık."
+  },
+  {
+   "id": "D109",
+   "who": "Sevda",
+   "after": false,
+   "az": "Buna səs verəndə kiminsə yerinə danışdığını unutma.",
+   "en": "When you give it a voice, remember it'll speak for someone else.",
+   "tr": "Buna ses verirken bir başkasının yerine konuştuğunu unutma."
+  }
+ ],
+ "scene.resume": [
+  {
+   "id": "D122",
+   "who": "GENESIS",
+   "after": false,
+   "az": "Mayakın köhnə sınağı yarımçıqdır. Bərpa edək?",
+   "en": "The old lighthouse test is incomplete. Resume?",
+   "tr": "Fenerin eski testi yarım kaldı. Sürdürelim mi?"
+  },
+  {
+   "id": "D123",
+   "who": "Ali",
+   "after": false,
+   "az": "Bu dəfə axıra qədər.",
+   "en": "All the way this time.",
+   "tr": "Bu sefer sonuna kadar."
+  }
+ ],
+ "scene.knock": [
+  {
+   "id": "D124",
+   "who": "Young",
+   "after": false,
+   "az": "Stansiyadan altı nəfərsiniz? Səsim gedirsə, dəmirə vurun. İki tez, bir də aradan.",
+   "en": "Six from the station? Knock on metal if you hear me. Two quick, pause, then one.",
+   "tr": "İstasyondan altı kişi misiniz? Duyuyorsanız metale vurun. İki hızlı, biri aradan sonra."
+  },
+  {
+   "id": "knock_six",
+   "who": "Knock",
+   "after": false,
+   "az": "(dəmirə iki tez zərbə, fasilə, üçüncü)",
+   "en": "(two quick knocks on metal, a pause, a third)",
+   "tr": "(demire iki hızlı vuruş, ara, üçüncü)"
+  },
+  {
+   "id": "D125",
+   "who": "Young",
+   "after": false,
+   "az": "Oldu. Mən də birini vururam. Burdayam.",
+   "en": "Good. I'll knock once. I'm here.",
+   "tr": "Tamam. Ben de bir kez vuruyorum. Buradayım."
+  },
+  {
+   "id": "knock_one",
+   "who": "Knock",
+   "after": false,
+   "az": "(bir zərbə)",
+   "en": "(one knock)",
+   "tr": "(bir vuruş)"
+  }
+ ],
+ "scene.order": [
+  {
+   "id": "D126",
+   "who": "Ilkin",
+   "after": false,
+   "az": "Sahil, əsas xətti ayır! İndi!",
+   "en": "Shore, cut the main line! Now!",
+   "tr": "Kıyı, ana hattı ayır! Hemen!"
+  }
+ ],
+ "scene.relay": [
+  {
+   "id": "story_relay_1",
+   "who": "Ali",
+   "after": false,
+   "az": "Mən... işığı yandırmışam?",
+   "en": "I... turned the light on?",
+   "tr": "Ben... ışığı mı yakmışım?"
+  }
+ ],
+ "scene.right": [
+  {
+   "id": "D128",
+   "who": "Ilkin",
+   "after": false,
+   "az": "Bura müşahidə stansiyasıdır. Kimsə eşidirsə, biz hələ buradayıq.",
+   "en": "Observation station calling. If anyone can hear us, we're still here.",
+   "tr": "Burası gözlem istasyonu. Duyan varsa hâlâ buradayız."
+  },
+  {
+   "id": "D129",
+   "who": "Ilkin",
+   "after": false,
+   "az": "Ay Sahil dörd, altımız da burdayıq. İndi bircə sən çatmırsan, bala.",
+   "en": "Shore Four, all six of us are here. Just missing you, son.",
+   "tr": "Kıyı Dört, altımız da buradayız. Bir sen eksiksin, evlat."
+  },
+  {
+   "id": "D130",
+   "who": "Sevda",
+   "after": false,
+   "az": "Beş, altı... İlkin, özünü iki dəfə sayma da!",
+   "en": "Five, six... Ilkin, don't count yourself twice!",
+   "tr": "Beş, altı... İlkin, kendini iki kez sayma!"
+  },
+  {
+   "id": "knock_six",
+   "who": "Knock",
+   "after": false,
+   "az": "(dəmirə iki tez zərbə, fasilə, üçüncü)",
+   "en": "(two quick knocks on metal, a pause, a third)",
+   "tr": "(demire iki hızlı vuruş, ara, üçüncü)"
+  },
+  {
+   "id": "story_six_1",
+   "who": "Ali",
+   "after": false,
+   "az": "Altınız da?.. Ay kişi, mən sizi səkkiz il...",
+   "en": "All six of you?.. Man, for eight years I...",
+   "tr": "Altınız da mı?.. Usta, ben sizi sekiz yıl..."
+  },
+  {
+   "id": "D132",
+   "who": "Nigar",
+   "after": false,
+   "az": "Qərb işığı, səni görürük. Yanımda biri var, səni soruşur.",
+   "en": "West light, we see you. Someone here wants you.",
+   "tr": "Batı feneri, seni görüyoruz. Burada seni soran biri var."
+  },
+  {
+   "id": "D133",
+   "who": "Ilkin",
+   "after": false,
+   "az": "Sahil dörd? Bu dəfə o zəhrimarın danışan tərəfini də taxmısan?",
+   "en": "Shore Four? Put the talking bit back in that damn thing yet?",
+   "tr": "Kıyı Dört? O meretin konuşan parçasını bu defa taktın mı?"
+  },
+  {
+   "id": "D134",
+   "who": "GENESIS",
+   "after": false,
+   "az": "İkinci danışanın səsi mənimki ilə üst-üstə düşür.",
+   "en": "The second speaker's voice matches mine.",
+   "tr": "İkinci konuşmacının sesi benimkiyle eşleşiyor."
+  },
+  {
+   "id": "D135",
+   "who": "Ilkin",
+   "after": false,
+   "az": "O nədi ə, məni kim yamsılayır orda?",
+   "en": "What the hell? Who's doing impressions of me?",
+   "tr": "Ne oluyor be, orada kim beni taklit ediyor?"
+  }
+ ],
+ "scene.voice": [
+  {
+   "id": "story_answer_1",
+   "who": "Ali",
+   "after": false,
+   "az": "Sahil dörd eşidir. ...Adım Əlidi.",
+   "en": "Shore Four receiving. ...My name's Ali.",
+   "tr": "Kıyı Dört dinlemede. ...Adım Ali."
+  }
+ ],
+ "scene.knocked": [
+  {
+   "id": "knock_one",
+   "who": "Knock",
+   "after": false,
+   "az": "(bir zərbə)",
+   "en": "(one knock)",
+   "tr": "(bir vuruş)"
+  },
+  {
+   "id": "story_answer_1",
+   "who": "Ali",
+   "after": false,
+   "az": "Sahil dörd eşidir. ...Adım Əlidi.",
+   "en": "Shore Four receiving. ...My name's Ali.",
+   "tr": "Kıyı Dört dinlemede. ...Adım Ali."
+  }
+ ],
+ "scene.live": [
+  {
+   "id": "D137",
+   "who": "Ilkin",
+   "after": false,
+   "az": "Əli. Hə... Bizim siyahıda sənin yerində bir dörd rəqəmi vardı. Səkkiz ildi o rəqəmin bir adı olsun istəyirəm.",
+   "en": "Ali... Our list had a four where your name should be. I've wanted a name for that number for eight years.",
+   "tr": "Ali... Listede adının yerinde bir dört vardı. Sekiz yıldır o sayının bir adı olsun istiyorum."
+  },
+  {
+   "id": "D138",
+   "who": "Ali",
+   "after": false,
+   "az": "Bəs niyə heç kim mənə demədi?",
+   "en": "Why didn't anyone tell me?",
+   "tr": "Niye kimse söylemedi bana?"
+  },
+  {
+   "id": "D139",
+   "who": "Ilkin",
+   "after": false,
+   "az": "Bizi o biri ölkənin yük gəmisi götürdü. Kağızda gəminin adı qaldı, bizim adımız onun heyətinə qarışdı. Sizin məntəqəni də bağlamışdılar.",
+   "en": "A foreign freighter picked us up. Its name went on the record. They listed us with the crew. Your station had closed.",
+   "tr": "Bizi yabancı bir yük gemisi aldı. Kayıtta geminin adı kaldı, bizi mürettebata yazdılar. Sizin istasyon da kapanmıştı."
+  },
+  {
+   "id": "D140",
+   "who": "Ali",
+   "after": false,
+   "az": "O təzə antena?",
+   "en": "The new antenna?",
+   "tr": "Peki yeni anten?"
+  },
+  {
+   "id": "D141",
+   "who": "Ilkin",
+   "after": false,
+   "az": "«Sevil»in mexaniki xətti təzədən qurdu. Tezliyini keçən ay tapdıq. Dedik, bəlkə sən də arada qulaq asırsan.",
+   "en": "Sevil's engineer rebuilt the line. Found your frequency last month. Thought you might still listen sometimes.",
+   "tr": "Sevil'in makinisti hattı kurdu. Frekansını geçen ay bulduk. Belki ara sıra dinliyorsundur dedik."
+  },
+  {
+   "id": "D142",
+   "who": "Ali",
+   "after": false,
+   "az": "Arada? Mən hər axşam qulaq asıram, ay kişi.",
+   "en": "Sometimes? I've been listening every night!",
+   "tr": "Ara sıra mı? Her akşam dinliyorum be!",
+   "rude": -1
+  },
+  {
+   "id": "story_everynight_1",
+   "who": "Ali",
+   "after": false,
+   "az": "Arada nədi, ay kişi? Hər axşam, blət... Hər Allahın axşamı.",
+   "en": "Sometimes? Every night, damn it... Every single night.",
+   "tr": "Ara sıra ne demek? Her akşam lan... Allah'ın her akşamı.",
+   "rude": 1
+  },
+  {
+   "id": "D143",
+   "who": "Nigar",
+   "after": false,
+   "az": "Qırx yeddi B yadındadı? Limanda o işə təzə antenanı quran mexaniki çağırıblar. O da İlkini gətirib.",
+   "en": "Remember forty-seven B? Harbor called in the engineer who put up that antenna. He brought Ilkin.",
+   "tr": "Kırk yedi B'yi hatırladın mı? Liman yeni anteni kuran makinisti çağırdı. O da İlkin'i getirdi."
+  },
+  {
+   "id": "D144",
+   "who": "Rauf",
+   "after": false,
+   "az": "Səni bu dəfə xəritədə mən tapdım, xəbərin olsun!",
+   "en": "Just so you know, I found you on the map this time!",
+   "tr": "Bu kez seni haritada ben buldum, haberin olsun!"
+  },
+  {
+   "id": "D145",
+   "who": "Ilkin",
+   "after": false,
+   "az": "O gecə sən bizi çıxartdın. İndi bir az çəkil, görək biz səni ordan çıxara bilirik?",
+   "en": "You got us out that night. Now move over. Let's see if we can get you out.",
+   "tr": "O gece sen bizi kurtardın. Şimdi çekil bakalım, biz seni çıkarabilecek miyiz?"
+  }
+ ],
+ "scene.shore": [
+  {
+   "id": "D146",
+   "who": "Rauf",
+   "after": false,
+   "az": "Bir söz soruşum, sən bu boyda zavodu ayaqqabımı düzəltmək üçün tikmisən?",
+   "en": "Did you build that whole factory to fix my boot?",
+   "tr": "Bir şey soracağım, bu fabrikayı ayakkabımı tamir etmek için mi kurdun?"
+  },
+  {
+   "id": "D148",
+   "who": "Ali",
+   "after": false,
+   "az": "Bir də ayağına daş doldurarsan, özün gedib götürəcəksən.",
+   "en": "Stuff it with rocks again and you can fetch it yourself.",
+   "tr": "Bir daha ayakkabına taş doldurursan kendin getirirsin."
+  },
+  {
+   "id": "D149",
+   "who": "Nigar",
+   "after": false,
+   "az": "Gəlirsən? Yoxsa sabah da çayını biz gətirək?",
+   "en": "Coming? Or should we bring your tea again tomorrow?",
+   "tr": "Geliyor musun? Yarın çayını yine biz mi getirelim?"
+  }
+ ],
+ "scene.shore_boot": [
+  {
+   "id": "D146",
+   "who": "Rauf",
+   "after": false,
+   "az": "Bir söz soruşum, sən bu boyda zavodu ayaqqabımı düzəltmək üçün tikmisən?",
+   "en": "Did you build that whole factory to fix my boot?",
+   "tr": "Bir şey soracağım, bu fabrikayı ayakkabımı tamir etmek için mi kurdun?"
+  },
+  {
+   "id": "D147",
+   "who": "Ali",
+   "after": false,
+   "az": "O biri tayını gətirməmisən, mən nə edim?",
+   "en": "What can I do? You didn't bring the other one.",
+   "tr": "Öbür tekini getirmedin ki, ne yapayım?"
+  },
+  {
+   "id": "D149",
+   "who": "Nigar",
+   "after": false,
+   "az": "Gəlirsən? Yoxsa sabah da çayını biz gətirək?",
+   "en": "Coming? Or should we bring your tea again tomorrow?",
+   "tr": "Geliyor musun? Yarın çayını yine biz mi getirelim?"
+  }
+ ],
+ "scene.wait": [
+  {
+   "id": "D150",
+   "who": "Ali",
+   "after": false,
+   "az": "Bir şey qalıb. Bu dəfə qaçıb getməyin.",
+   "en": "One last thing. Don't run off this time.",
+   "tr": "Bir işim kaldı. Bu sefer kaçmayın."
+  },
+  {
+   "id": "D151",
+   "who": "Nigar",
+   "after": false,
+   "az": "Sənin ocağının qırağında oturub on yeddi dəqiqə gözləmişəm. Bir on yeddi də gözləyərəm.",
+   "en": "Waited seventeen minutes by your fire. I can wait another seventeen.",
+   "tr": "Ateşinin yanında on yedi dakika bekledim. Bir on yedi daha beklerim."
+  }
+ ],
+ "scene.wait_cold": [
+  {
+   "id": "D150",
+   "who": "Ali",
+   "after": false,
+   "az": "Bir şey qalıb. Bu dəfə qaçıb getməyin.",
+   "en": "One last thing. Don't run off this time.",
+   "tr": "Bir işim kaldı. Bu sefer kaçmayın."
+  },
+  {
+   "id": "X011",
+   "who": "Nigar",
+   "after": false,
+   "az": "O ağacın dibində az gözləməmişəm.",
+   "en": "I spent long enough under that tree.",
+   "tr": "O ağacın altında az beklemedim."
+  }
+ ],
+ "scene.flash": [
+  {
+   "id": "D092",
+   "who": "Nigar",
+   "after": false,
+   "az": "Dayan, dayan. İşığı görürəm, daşı yox. O sarı lay çəkilməsə, bu boyda gəmini ora sala bilmərəm.",
+   "en": "Wait! I see the light but not the rocks. Can't bring this boat in until that yellow layer clears.",
+   "tr": "Dur! Işığı görüyorum, kayayı değil. Sarı tabaka dağılmadan bu tekneyi sokamam."
+  },
+  {
+   "id": "D093",
+   "who": "Rauf",
+   "after": false,
+   "az": "Ona de, ayaqqabımı tapsa, atmasın!",
+   "en": "Tell him not to throw out my boot if he finds it!",
+   "tr": "Ayakkabımı bulursa atmasın desene!"
+  },
+  {
+   "id": "D094",
+   "who": "Ali",
+   "after": false,
+   "az": "İki dənə təzəsini alacam sənə.",
+   "en": "I'll buy you a whole new pair.",
+   "tr": "Sana iki tane yenisini alacağım."
+  }
+ ],
+ "scene.ship": [
+  {
+   "id": "X003",
+   "who": "Nigar",
+   "after": false,
+   "az": "Sahilə çıxırıq, Rauf yanımdadı.",
+   "en": "Coming ashore. Rauf's with me.",
+   "tr": "Kıyıya çıkıyoruz. Rauf yanımda."
+  }
+ ],
+ "scene.hello": [
+  {
+   "id": "D033",
+   "who": "Ali",
+   "after": false,
+   "az": "Salam! ...Ay ev yiyəsi!",
+   "en": "Hello! ...Anyone home?",
+   "tr": "Merhaba! ...Kimse var mı?"
+  }
+ ],
+ "scene.cup": [
+  {
+   "id": "D034",
+   "who": "Cup",
+   "after": false,
+   "az": "T. Çayıma şəkər atanın əlini sındıraram.",
+   "en": "T. Sugar in my tea and I'll break your hand.",
+   "tr": "T. Çayıma şeker atanın elini kırarım."
+  },
+  {
+   "id": "story_cup_1",
+   "who": "Ali",
+   "after": false,
+   "az": "Yaxşı, şəkərsiz. Bəs çayı kim qoyacaq, ay Tofiq?",
+   "en": "All right, no sugar. But who makes the tea, Tofiq?",
+   "tr": "Peki, şekersiz. Ama çayı kim koyacak, Tofiq?"
+  }
+ ],
+ "scene.boot": [
+  {
+   "id": "story_boot_1",
+   "who": "Ali",
+   "after": false,
+   "az": "Sən hələ də belə qurudursan bunları? Dəyişmədin də, Rauf.",
+   "en": "You still dry them like this? You haven't changed, Rauf.",
+   "tr": "Hâlâ böyle mi kurutuyorsun bunları? Hiç değişmedin, Rauf."
+  }
+ ],
+ "scene.sugarless": [
+  {
+   "id": "story_sugarless_1",
+   "who": "Ali",
+   "after": false,
+   "az": "Şəkərsiz.",
+   "en": "No sugar.",
+   "tr": "Şekersiz."
+  }
+ ],
+ "scene.census_two": [
+  {
+   "id": "D101",
+   "who": "Ali",
+   "after": false,
+   "az": "Bir. ...İki. Səni görmədim, bağışla.",
+   "en": "One. ...Two. Missed you. Sorry.",
+   "tr": "Bir. ...İki. Seni görmemişim, kusura bakma."
+  }
+ ],
+ "scene.census_none": [
+  {
+   "id": "D100",
+   "who": "Ali",
+   "after": false,
+   "az": "Bir dənə gəl. Birini görüm gedim.",
+   "en": "Come on. Just let me see one and I'll go.",
+   "tr": "Biriniz gelin. Bir tane göreyim, gideceğim."
+  }
+ ],
+ "scene.census_zero": [
+  {
+   "id": "D206",
+   "who": "Sevda",
+   "after": false,
+   "az": "Sıfırı silmə. Bir gün bir yazanda fərqini bilək.",
+   "en": "Keep the zero. When you write one, we'll know the difference.",
+   "tr": "Sıfırı silme. Bir gün bir yazınca farkı bilelim."
+  }
+ ],
+ "scene.census_fawn": [
+  {
+   "id": "D207",
+   "who": "Sevda",
+   "after": false,
+   "az": "İkisini ayrı yaz. Balaca həmişə anasının arxasında gizlənir.",
+   "en": "Count them separately. The fawn always hides behind its mother.",
+   "tr": "İkisini ayrı say. Yavru hep annesinin arkasına saklanır."
+  }
+ ],
+ "scene.aerial": [
+  {
+   "id": "D104",
+   "who": "Ali",
+   "after": false,
+   "az": "Bunu keçən həftə kim qoşub?",
+   "en": "Who hooked this up last week?",
+   "tr": "Bunu geçen hafta kim bağladı?"
+  }
+ ],
+ "scene.aerial_early": [
+  {
+   "id": "X006",
+   "who": "Ali",
+   "after": false,
+   "az": "Bu kağız təzədi.",
+   "en": "This paper's new.",
+   "tr": "Bu kâğıt yeni."
+  }
+ ],
+ "scene.job": [
+  {
+   "id": "D203",
+   "who": "Sevda",
+   "after": false,
+   "az": "Əli, səni işə götürmək istəyirəm. Maaş məsələsini bu dəfə əvvəldən danışarıq.",
+   "en": "Ali, I have a job for you. Let's agree on pay first this time.",
+   "tr": "Ali, sana iş teklif edeceğim. Bu kez maaşı baştan konuşalım."
+  },
+  {
+   "id": "D204",
+   "who": "Ali",
+   "after": false,
+   "az": "İki stəkan çay. Biri açıq olsun.",
+   "en": "Two glasses of tea. One weak.",
+   "tr": "İki bardak çay. Biri açık."
+  },
+  {
+   "id": "D205",
+   "who": "Sevda",
+   "after": false,
+   "az": "Razılaşdıq. Köhnə sayğac hələ ordadı?",
+   "en": "Deal. Is the old counter still there?",
+   "tr": "Anlaştık. Eski sayaç hâlâ orada mı?"
+  }
+ ],
+ "scene.night": [
+  {
+   "id": "D208",
+   "who": "GENESIS",
+   "after": false,
+   "az": "Növbəni kimə təhvil verim?",
+   "en": "Who takes the next shift?",
+   "tr": "Nöbeti kime devredeyim?"
+  },
+  {
+   "id": "D209",
+   "who": "Ali",
+   "after": false,
+   "az": "Adları yazmışam. Siyahının başından başla.",
+   "en": "Wrote the names down. Start at the top.",
+   "tr": "Adları yazdım. Listenin başından başla."
+  },
+  {
+   "id": "D210",
+   "who": "Ilkin",
+   "after": false,
+   "az": "Mən yenə birinciyəm? Ay Sevda, əlifba sırası ilə yaz da!",
+   "en": "Me first again? Sevda, put us in alphabetical order!",
+   "tr": "Yine ilk ben mi? Sevda, alfabetik yazsana!"
+  }
+ ],
+ "scene.early_boat": [
+  {
+   "id": "D176",
+   "who": "Ali",
+   "after": false,
+   "az": "Bir nəfərlik də su saxlamaz bu.",
+   "en": "Wouldn't keep one person afloat.",
+   "tr": "Bir kişiyi bile su üstünde tutmaz."
+  }
+ ],
+ "scene.early_snow": [
+  {
+   "id": "D177",
+   "who": "Ali",
+   "after": false,
+   "az": "Şükür... Ə, indi hara getdin?",
+   "en": "Thank God... Where'd you go now?",
+   "tr": "Çok şükür... E, şimdi nereye gittin?"
+  }
+ ],
+ "scene.early_lamp": [
+  {
+   "id": "D178",
+   "who": "Ali",
+   "after": false,
+   "az": "Dənizdən baxsan, kibrit də bundan yaxşı görünər.",
+   "en": "A match would show up better from sea.",
+   "tr": "Denizden bakınca kibrit daha iyi görünür."
+  }
+ ],
+ "films": {
+  "Opening": {
+   "seconds": 205.5,
+   "shots": [
+    0,
+    7,
+    11,
+    17,
+    22,
+    28.5,
+    32.0,
+    36.0,
+    42.0,
+    48.0,
+    53.0,
+    58.5,
+    62.0,
+    73.0,
+    79.0,
+    83.5,
+    88.5,
+    95.0,
+    100.0,
+    104.5,
+    109.5,
+    115.5,
+    123.0,
+    128.5,
+    132.5,
+    140.5,
+    143.5,
+    148.5,
+    156.5,
+    159.0,
+    162.0,
+    165.5,
+    169.0,
+    174.0,
+    177.5,
+    181.5,
+    185.0,
+    191.0,
+    194.5,
+    196.5,
+    198.5,
+    201.5
+   ],
+   "lines": [
+    {
+     "id": "D001",
+     "who": "Rauf",
+     "after": false,
+     "az": "Otur, otur. On bir saniyəmiz var.",
+     "en": "Sit, quick. We have eleven seconds.",
+     "tr": "Otur, hadi. On bir saniyemiz var.",
+     "at": 11.3
+    },
+    {
+     "id": "D002",
+     "who": "Nigar",
+     "after": false,
+     "az": "Dünən də on bir saniyəmiz var idi. Gecə ikidə çıxdım burdan.",
+     "en": "We had eleven seconds yesterday. I left at two in the morning.",
+     "tr": "Dün de on bir saniyemiz vardı. Buradan gece ikide çıktım.",
+     "at": 17.3
+    },
+    {
+     "id": "D003",
+     "who": "Ilkin",
+     "after": false,
+     "az": "Bura müşahidə stansiyasıdır. Kimsə eşidirsə, biz hələ buradayıq.",
+     "en": "Observation station calling. If anyone can hear us, we're still here.",
+     "tr": "Burası gözlem istasyonu. Duyan varsa hâlâ buradayız.",
+     "at": 22.3
+    },
+    {
+     "id": "D004",
+     "who": "Nigar",
+     "after": false,
+     "az": "Yazıdı bu.",
+     "en": "That's a recording.",
+     "tr": "Bu bir kayıt.",
+     "at": 28.8
+    },
+    {
+     "id": "D005",
+     "who": "Rauf",
+     "after": false,
+     "az": "Axırına qulaq as.",
+     "en": "Listen to the end.",
+     "tr": "Sonunu dinle.",
+     "at": 28.8
+    },
+    {
+     "id": "D006",
+     "who": "Nigar",
+     "after": false,
+     "az": "O gecəki saatdı, hə?",
+     "en": "Same time as that night, huh?",
+     "tr": "O geceki saat, değil mi?",
+     "at": 36.3
+    },
+    {
+     "id": "D007",
+     "who": "Rauf",
+     "after": false,
+     "az": "Üç yerdən tutmuşam. Antenanı çevirəndə hər dəfə səs bu tərəfdən gəlir.",
+     "en": "Three locations. Turn the antenna and the signal always comes from this way.",
+     "tr": "Üç yerden aldım. Anteni çevirince ses hep bu yönden geliyor.",
+     "at": 42.3
+    },
+    {
+     "id": "D008",
+     "who": "Nigar",
+     "after": false,
+     "az": "Bu boyda yerdə üç gəmi də olar.",
+     "en": "You could fit three ships in that patch.",
+     "tr": "Bu kadar geniş bir alanda üç gemi bile olabilir.",
+     "at": 48.3
+    },
+    {
+     "id": "D009",
+     "who": "Rauf",
+     "after": false,
+     "az": "Altı gecədi eyni yerdə? Bir də buna bax.",
+     "en": "In the same spot six nights running? Look at this, too.",
+     "tr": "Altı gecedir aynı yerde mi? Şuna da bak.",
+     "at": 53.3
+    },
+    {
+     "id": "D010",
+     "who": "Nigar",
+     "after": false,
+     "az": "Müraciətin nömrəsini bir də deyin, yazım.",
+     "en": "Could you repeat the case number? I'll write it down.",
+     "tr": "Başvuru numarasını tekrar eder misiniz? Yazayım.",
+     "at": 62.3
+    },
+    {
+     "id": "D011",
+     "who": "Officer",
+     "after": false,
+     "az": "Qırx yeddi B. Patrul səhər şimal xəttindən keçəcək. Canlı danışıq tutsanız, dərhal bildirin.",
+     "en": "Forty-seven B. Patrol takes the northern route at dawn. Report any live contact immediately.",
+     "tr": "Kırk yedi B. Devriye sabah kuzey hattından geçecek. Canlı bir ses duyarsanız hemen bildirin.",
+     "at": 62.3
+    },
+    {
+     "id": "D012",
+     "who": "Nigar",
+     "after": false,
+     "az": "Sən getməyə bilərsən. Biz şəkli çəkib gətirərik.",
+     "en": "You can sit this one out. We'll bring back pictures.",
+     "tr": "Gelmek zorunda değilsin. Fotoğrafını çekip getiririz.",
+     "at": 73.3
+    },
+    {
+     "id": "D013",
+     "who": "Rauf",
+     "after": false,
+     "az": "Yaxşı. Üçümüz.",
+     "en": "All right. All three of us.",
+     "tr": "Peki. Üçümüz.",
+     "at": 79.3
+    },
+    {
+     "id": "D014",
+     "who": "Nigar",
+     "after": false,
+     "az": "Bir dövrə vururuq, çəkirik, qayıdırıq. Enməyə yer görsəniz də mənə deməyin.",
+     "en": "One pass, get the pictures, fly home. Don't even tell me if you see a landing strip.",
+     "tr": "Bir tur atıp çekiyoruz, dönüyoruz. İnecek yer görseniz bile söylemeyin.",
+     "at": 88.8
+    },
+    {
+     "id": "D015",
+     "who": "Rauf",
+     "after": false,
+     "az": "Bəs lap yaxşı yer olsa?",
+     "en": "Even a really good one?",
+     "tr": "Ya çok iyi bir yerse?",
+     "at": 95.3
+    },
+    {
+     "id": "D016",
+     "who": "Nigar",
+     "after": false,
+     "az": "Xüsusən onda.",
+     "en": "Especially then.",
+     "tr": "Hele o zaman.",
+     "at": 95.3
+    },
+    {
+     "id": "D018",
+     "who": "Rauf",
+     "after": false,
+     "az": "İç. Səhərdən əlində stəkan saxlayırsan, bir qurtum içməmisən.",
+     "en": "Drink up. You've held a glass all morning without taking a sip.",
+     "tr": "İç. Sabahtan beri bardak elinde, bir yudum almadın.",
+     "at": 109.8
+    },
+    {
+     "id": "D019",
+     "who": "Nigar",
+     "after": false,
+     "az": "Axtarış sahəsindəyik. Sağ tərəf səndədi, Əli.",
+     "en": "We're in the search area. Watch our right, Ali.",
+     "tr": "Arama bölgesindeyiz. Sağ taraf sende, Ali.",
+     "at": 115.8
+    },
+    {
+     "id": "D020",
+     "who": "Ilkin",
+     "after": false,
+     "az": "Bura müşahidə stansiyasıdır. Kimsə eşidirsə, biz hələ buradayıq.",
+     "en": "Observation station calling. If anyone can hear us, we're still here.",
+     "tr": "Burası gözlem istasyonu. Duyan varsa hâlâ buradayız.",
+     "at": 123.3
+    },
+    {
+     "id": "D021",
+     "who": "Rauf",
+     "after": false,
+     "az": "Altı axşamdır bu kişiyə qulaq asıram. Xəritəyə qalsa, kişi üzə-üzə danışır.",
+     "en": "Six nights listening to this guy. According to the map he's talking while he swims.",
+     "tr": "Altı akşamdır bu adamı dinliyorum. Haritaya bakılırsa adam yüzerken konuşuyor.",
+     "at": 132.8
+    },
+    {
+     "id": "D022",
+     "who": "Nigar",
+     "after": false,
+     "az": "Al. Sənin suyun.",
+     "en": "There's your water.",
+     "tr": "Al sana su.",
+     "at": 132.8
+    },
+    {
+     "id": "D023",
+     "who": "Rauf",
+     "after": false,
+     "az": "Əli, sən də gördün? ...Ə, çəkmirsən?",
+     "en": "Ali, did you see that? ...You're not filming?",
+     "tr": "Ali, sen de gördün mü? ...Çekmiyor musun?",
+     "at": 140.8
+    },
+    {
+     "id": "D024",
+     "who": "Nigar",
+     "after": false,
+     "az": "Ver bura, mən saxlayım.",
+     "en": "Here, let me hold it.",
+     "tr": "Ver, ben tutayım.",
+     "at": 143.8
+    },
+    {
+     "id": "D025",
+     "who": "Rauf",
+     "after": false,
+     "az": "Nigar, bunun axırıncı yoxlamasından on doqquz il keçib.",
+     "en": "Nigar, they last checked this thing nineteen years ago.",
+     "tr": "Nigar, bunun son kontrolünden bu yana on dokuz yıl geçmiş.",
+     "at": 148.8
+    },
+    {
+     "id": "D026",
+     "who": "Nigar",
+     "after": false,
+     "az": "Elə qoy yerinə, bəlkə yadına düşməz.",
+     "en": "Put it back. Maybe it won't remember.",
+     "tr": "Öylece bırak, belki hatırlamaz.",
+     "at": 148.8
+    },
+    {
+     "id": "D027",
+     "who": "Nigar",
+     "after": false,
+     "az": "Kəməri aç! Rauf, çıx! Əli, sən də!",
+     "en": "Unbuckle! Rauf, out! Ali, you too!",
+     "tr": "Kemeri aç! Rauf, çık! Ali, sen de!",
+     "at": 162.3
+    },
+    {
+     "id": "D028",
+     "who": "Rauf",
+     "after": false,
+     "az": "Səsin gəldiyi yerdə görüşürük!",
+     "en": "Meet where the signal comes from!",
+     "tr": "Sesin geldiği yerde buluşalım!",
+     "at": 169.3
+    }
+   ]
+  },
+  "Light": {
+   "seconds": 30.0,
+   "shots": [
+    0,
+    3,
+    5.5,
+    9.5,
+    13.5,
+    21.0,
+    27.0
+   ],
+   "lines": [
+    {
+     "id": "D091",
+     "who": "Nigar",
+     "after": false,
+     "az": "Gördüm! Əli, bir də elə!",
+     "en": "Saw it! Ali, again!",
+     "tr": "Gördüm! Ali, bir daha!",
+     "at": 9.8
+    },
+    {
+     "id": "D092",
+     "who": "Nigar",
+     "after": false,
+     "az": "Dayan, dayan. İşığı görürəm, daşı yox. O sarı lay çəkilməsə, bu boyda gəmini ora sala bilmərəm.",
+     "en": "Wait! I see the light but not the rocks. Can't bring this boat in until that yellow layer clears.",
+     "tr": "Dur! Işığı görüyorum, kayayı değil. Sarı tabaka dağılmadan bu tekneyi sokamam.",
+     "at": 13.8
+    },
+    {
+     "id": "D093",
+     "who": "Rauf",
+     "after": false,
+     "az": "Ona de, ayaqqabımı tapsa, atmasın!",
+     "en": "Tell him not to throw out my boot if he finds it!",
+     "tr": "Ayakkabımı bulursa atmasın desene!",
+     "at": 21.3
+    },
+    {
+     "id": "D094",
+     "who": "Ali",
+     "after": false,
+     "az": "İki dənə təzəsini alacam sənə.",
+     "en": "I'll buy you a whole new pair.",
+     "tr": "Sana iki tane yenisini alacağım.",
+     "at": 21.3
+    }
+   ]
+  },
+  "End1": {
+   "seconds": 33,
+   "shots": [
+    0,
+    6,
+    11,
+    20,
+    26
+   ],
+   "lines": [
+    {
+     "id": "D152",
+     "who": "Nigar",
+     "after": false,
+     "az": "Üç nəfər uçmuşdu.",
+     "en": "Three flew out.",
+     "tr": "Üç kişi uçmuştuk.",
+     "at": 0.3
+    },
+    {
+     "id": "D153",
+     "who": "Rauf",
+     "after": false,
+     "az": "Üçü də qayıdır. Bir az dəmirlə, bir az tikişlə.",
+     "en": "All three heading home. With a little metal and a few stitches.",
+     "tr": "Üçümüz de dönüyoruz. Biraz metalle, biraz dikişle.",
+     "at": 0.3
+    },
+    {
+     "id": "D154",
+     "who": "GENESIS",
+     "after": false,
+     "az": "Gecə növbəsini qəbul etdim. Səndən təsdiq gözləmirəm.",
+     "en": "Night shift accepted. I will not wait for approval.",
+     "tr": "Gece nöbetini devraldım. Onayını beklemiyorum.",
+     "at": 6.3
+    },
+    {
+     "id": "D155",
+     "who": "Ali",
+     "after": false,
+     "az": "Tək qalsan, adama bir az qəribə gəlir. Danışmaq istəsən, bu dalğadayam.",
+     "en": "Being alone feels odd sometimes. I'll be on this frequency if you want to talk.",
+     "tr": "Yalnız kalmak biraz tuhaf geliyor. Konuşmak istersen bu frekanstayım.",
+     "at": 11.3
+    },
+    {
+     "id": "D156",
+     "who": "GENESIS",
+     "after": false,
+     "az": "Mən danışa bilərəm. Sən yata bilirsən?",
+     "en": "I can talk. Can you sleep?",
+     "tr": "Ben konuşabilirim. Sen uyuyabiliyor musun?",
+     "at": 11.3
+    },
+    {
+     "id": "D157",
+     "who": "Nigar",
+     "after": false,
+     "az": "Yatsın.",
+     "en": "Let him sleep.",
+     "tr": "Bırak uyusun.",
+     "at": 26.3
+    }
+   ]
+  },
+  "End2": {
+   "seconds": 35,
+   "shots": [
+    0,
+    7,
+    14,
+    22,
+    29
+   ],
+   "lines": [
+    {
+     "id": "D158",
+     "who": "Ali",
+     "after": false,
+     "az": "Gecə istehsalı saxla. Stansiya, istixana, mayak, filtrlər qalsın.",
+     "en": "Stop production at night. Keep the station, greenhouse, lighthouse and filters running.",
+     "tr": "Gece üretimi durdur. İstasyon, sera, fener ve filtreler çalışsın.",
+     "at": 0.3
+    },
+    {
+     "id": "D159",
+     "who": "GENESIS",
+     "after": false,
+     "az": "İcraçının adı?",
+     "en": "Operator name?",
+     "tr": "Uygulayanın adı?",
+     "at": 7.3
+    },
+    {
+     "id": "D160",
+     "who": "Ali",
+     "after": false,
+     "az": "Əli. Bir də saatı düz yaz.",
+     "en": "Ali. Get the time right, too.",
+     "tr": "Ali. Saati de doğru yaz.",
+     "at": 7.3
+    },
+    {
+     "id": "D161",
+     "who": "GENESIS",
+     "after": false,
+     "az": "İyirmi üç on altı.",
+     "en": "Twenty-three sixteen.",
+     "tr": "Yirmi üç on altı.",
+     "at": 7.3
+    },
+    {
+     "id": "D162",
+     "who": "Ilkin",
+     "after": false,
+     "az": "Əksinə, ay mühəndis.",
+     "en": "Other way, engineer.",
+     "tr": "Öteki tarafa, mühendis.",
+     "at": 14.3
+    },
+    {
+     "id": "D163",
+     "who": "Ali",
+     "after": false,
+     "az": "Sən burax da, mən açım.",
+     "en": "Let go and I'll open it.",
+     "tr": "Sen bırak da açayım.",
+     "at": 14.3
+    }
+   ]
+  },
+  "End3": {
+   "seconds": 34,
+   "shots": [
+    0,
+    7,
+    12,
+    23,
+    28
+   ],
+   "lines": [
+    {
+     "id": "D164",
+     "who": "Ali",
+     "after": false,
+     "az": "Sabah gəlin. Bir yer göstərmək istəyirəm sizə.",
+     "en": "Come tomorrow. I want to show you a place.",
+     "tr": "Yarın gelin. Size bir yer göstereceğim.",
+     "at": 0.3
+    },
+    {
+     "id": "D165",
+     "who": "Nigar",
+     "after": false,
+     "az": "Onda işığı söndürmə.",
+     "en": "Then leave the light on.",
+     "tr": "O zaman ışığı söndürme.",
+     "at": 0.3
+    },
+    {
+     "id": "D166",
+     "who": "Ali",
+     "after": false,
+     "az": "Sən qərar vermisən ki, mən yatmalıyam?",
+     "en": "Did you decide I needed sleep?",
+     "tr": "Uyumam gerektiğine sen mi karar verdin?",
+     "at": 12.3
+    },
+    {
+     "id": "D167",
+     "who": "GENESIS",
+     "after": false,
+     "az": "O presin səsi müşahidə mikrofonuna düşürdü. İndi bir quş eşidirəm. Tanımıram.",
+     "en": "The press was interfering with the survey microphone. I hear a bird now. I cannot identify it.",
+     "tr": "Presin sesi gözlem mikrofonuna giriyordu. Şimdi bir kuş duyuyorum. Tanıyamadım.",
+     "at": 12.3
+    },
+    {
+     "id": "D168",
+     "who": "Ali",
+     "after": false,
+     "az": "Mən də tanımıram. Səhər Sevdaya qulaq asdırarıq.",
+     "en": "Me neither. Let's play it for Sevda in the morning.",
+     "tr": "Ben de tanımadım. Sabah Sevda'ya dinletelim.",
+     "at": 23.3
+    },
+    {
+     "id": "D169",
+     "who": "Nigar",
+     "after": false,
+     "az": "Çay soyuyur. Bu dəfə biz gözləyirik.",
+     "en": "Tea's getting cold. Our turn to wait.",
+     "tr": "Çay soğuyor. Bu sefer biz bekliyoruz.",
+     "at": 28.3
+    }
+   ]
+  },
+  "End4": {
+   "seconds": 36,
+   "shots": [
+    0,
+    7,
+    16,
+    22,
+    31
+   ],
+   "lines": [
+    {
+     "id": "D170",
+     "who": "Ali",
+     "after": false,
+     "az": "İlkin, birinci gecə burda kim qaldı?",
+     "en": "Ilkin, who stayed here the first night?",
+     "tr": "İlkin, ilk gece burada kim kaldı?",
+     "at": 0.3
+    },
+    {
+     "id": "D171",
+     "who": "Ilkin",
+     "after": false,
+     "az": "Hamımız. Axırıncı gecə də hamımız qalmalıydıq.",
+     "en": "All of us. Should've all stayed that last night too.",
+     "tr": "Hepimiz. Son gece de hepimiz kalmalıydık.",
+     "at": 0.3
+    },
+    {
+     "id": "D172",
+     "who": "Ali",
+     "after": false,
+     "az": "Bu gecə burdayam. Sabah Sevdanı da götürüb gəlin. Mən bunu bir adama saxlamaq istəmirəm.",
+     "en": "I'm here tonight. Bring Sevda tomorrow. I don't want one person left with this.",
+     "tr": "Bu gece buradayım. Yarın Sevda'yı da getirin. Bunu tek kişiye bırakmak istemiyorum.",
+     "at": 7.3
+    },
+    {
+     "id": "D173",
+     "who": "Ilkin",
+     "after": false,
+     "az": "Ona deyərəm. Çayı mən gətirəcəm.",
+     "en": "I'll tell her. Tea's on me.",
+     "tr": "Söylerim. Çay benden.",
+     "at": 7.3
+    },
+    {
+     "id": "D174",
+     "who": "Ali",
+     "after": false,
+     "az": "Bura Yeddi Diş müşahidə stansiyasıdır. Kimsə eşidirsə...",
+     "en": "Seven Teeth observation station calling. If anyone can hear...",
+     "tr": "Burası Yedi Diş gözlem istasyonu. Duyan varsa...",
+     "at": 22.3
+    },
+    {
+     "id": "D175",
+     "who": "Ali",
+     "after": false,
+     "az": "Danış. Qulaq asıram.",
+     "en": "Go ahead. I'm listening.",
+     "tr": "Konuş. Dinliyorum.",
+     "at": 22.3
+    }
+   ]
+  }
+ }
+}

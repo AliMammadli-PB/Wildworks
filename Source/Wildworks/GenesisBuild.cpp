@@ -72,7 +72,7 @@ void UGenesisSession::UpdateVisuals()
 bool UGenesisSession::CanMake(const FGenesisDef& D,bool Charge)
 {
 	const FName R=D.Requires;
-	if (D.Era>S->Age()) return false;
+	if (D.Era>S->Age()||S->Kept(D.Item)) return false;
 	if ((R=="Bench"||R=="Kiln")&&!S->Units.ContainsByPredicate([&](const FGXUnit& U){return U.Kind==R && FVector::Dist(U.Pos,C->GetActorLocation())<440;})) return false;
 	if ((D.Item=="Pick"||D.Item=="Axe"||D.Item=="Lantern")&&C->Inventory->CountOf(D.Item)) return false;
 	for (const auto& T:D.Cost) if (Has(T.Item)<T.Count) return false;
@@ -481,7 +481,7 @@ void UGenesisSession::Place()
 		if (StartId==U->Id || S->Links.ContainsByPredicate([&](const FGXLink& L){return L.Kind==Building && ((L.From==StartId&&L.To==U->Id)||((Power||Rope)&&L.To==StartId&&L.From==U->Id));}))return;
 		if (FVector::Dist(Source.Pos,U->Pos)>Reach)
 		{
-			Feedback(Tr(TEXT("Çox uzaqdır"),TEXT("Too far"),TEXT("Çok uzak"))+FString::Printf(TEXT("   %.0f / %.0f m"),FVector::Dist(Source.Pos,U->Pos)/100,Reach/100));
+			Self("too.far");Feedback(Tr(TEXT("Çox uzaqdır"),TEXT("Too far"),TEXT("Çok uzak"))+FString::Printf(TEXT("   %.0f / %.0f m"),FVector::Dist(Source.Pos,U->Pos)/100,Reach/100));
 			return;
 		}
 		if (Rope)
@@ -515,11 +515,11 @@ void UGenesisSession::Place()
 			}
 			if (FreeGate(Source,true)<0||FreeGate(*U,false,Building=="Pipe")<0)
 			{
-				Feedback(Tr(TEXT("Boş çıxış və ya giriş yoxdur. Bölücü və ya birləşdirici qoy"),TEXT("No free port. Add a splitter or a merger"),TEXT("Boş giriş veya çıkış yok. Ayırıcı veya birleştirici koy")));
+				Self("no.port");Feedback(Tr(TEXT("Boş çıxış və ya giriş yoxdur. Bölücü və ya birləşdirici qoy"),TEXT("No free port. Add a splitter or a merger"),TEXT("Boş giriş veya çıkış yok. Ayırıcı veya birleştirici koy")));
 				return;
 			}
 		}
-		if (!CanMake(D,true))return;
+		if (!CanMake(D,true)){Self("missing");return;}
 		if (Rope)
 		{
 			// A tower that carries no rope yet turns its wheels to the other one.
@@ -538,6 +538,7 @@ void UGenesisSession::Place()
 		S->Did(Building);
 		C->Sound(C->UiSelect,.5f);
 	}
+	else if (!CanMake(D)) Self("missing");
 	else if (Valid&&CanMake(D,true))
 	{
 		AddUnit(Building,Placement,Building=="Platform"||Building=="Ramp"?DeckYaw:Yaw,Support);
@@ -547,6 +548,8 @@ void UGenesisSession::Place()
 		if(Pitched(Building)){S->Did("Roof");S->Milestones.AddUnique("Roof");} // a roof is a roof
 		Action=ActionLength=.42f;Pending="Build";
 	}
+	else Self("cannot.build");
+	if(D.Group=="Link"||Valid) {}
 	else if(Building=="Pump"&&!Ground&&!Wetland(Placement))
 		Feedback(Tr(TEXT("Nasos palçıqlı çökəklikdə və dərənin kənarında su tapır.   C   /   su"),TEXT("A pump finds water in the muddy hollow and beside the stream.   C   /   water"),TEXT("Pompa çamurlu çukurda ve derenin kenarında su bulur.   C   /   su")));
 	else if(Building=="FishTrap"&&!Valid&&CanMake(D))

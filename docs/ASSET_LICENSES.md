@@ -14,10 +14,14 @@ touches or was asked to touch. This file states facts found; it is not legal adv
 - `GX_Bag` (`Art/blender/bag.py`): our own shape; surfaces drawn by the script or CC0 (Poly Haven linen and leather). Not the survival character's rucksack.
 - `GX_OutcropClay` (`Art/blender/clay.py`): our own shape; surfaces mud_cracked_dry_riverbed_002 and brown_mud_03 (Poly Haven, CC0).
 - `GX_Tree_*` (`Art/blender/species.py`): our own shapes; leaves cut from ambientCG LeafSet001-030, bark from ambientCG Bark001-016, all CC0; birch and palm bark and snow are our own pictures.
+- `GX_BlueCup`, `GX_Badge*`, `GX_TapeBox`, `GX_TapeShutter`, `GX_WageEnvelope`, `GX_HandCounter` (`Art/blender/story.py`): our own shapes, drawings and lettering; steel and wood from Poly Haven (CC0). `GX_Boot`: Poly Haven `rubber_boots`, `GX_WorkGlove`: Poly Haven `garden_gloves_01` (both CC0), repainted, the maker's word on the boot taken out.
+
+- `GX_FilterHouse`, `GX_FilterHouseDoor`, `GX_FilterBox`, `GX_FilterLever` (`Art/blender/filterhouse.py`), `GX_Lookout`, `GX_Aerial`, `GX_RigNet`, `GX_WageTable` (`Art/blender/posts.py`): our own shapes; surfaces from Poly Haven (castle_wall_slates, concrete_floor_02, rusty_metal_04/05, weathered_brown_planks, brown_planks_03) and ambientCG (Moss002), all CC0; signs, sponge and wage book drawn by the script, the hand in it is Bad Script (OFL).
 - `GX_FirCarpet1-3` (`Art/blender/carpet.py`): moss Ground037 (ambientCG) and needles forest_ground_06 (Poly Haven), both CC0, with our own grass and the clumps' sheet. `GX_RootBank` (`Art/blender/bank.py`): Poly Haven root_cluster_01, CC0, levelled.
 - `GX_*Patch*` (`Art/blender/cover.py`): ground cover, our own shapes and a picture drawn by the script.
 - `GX_Spruce*`, `GX_SnowSpruce*`, `GX_SnowDrift*` (`Art/blender/spruce.py`): our own shapes; bark and snow from Poly Haven (CC0).
 - `GX_WoodWild*` (`Art/blender/wildwood.py`): our own shapes and moss; bark from Poly Haven (CC0).
+- `GX_Wood`, `GX_WoodPile1-4` (`Art/blender/firewood.py`), `GX_TrunkTwigs1-3` (`Art/blender/trunks.py`): our own shapes; bark `bark_brown_02` from Poly Haven (CC0), log ends after ambientCG `TreeEnd001` (CC0) with our own rings and cracks, split wood drawn by the script.
 - `GX_SeaRock*`, `GX_SeaStack`, `GX_MountainRock*` (`Art/blender/cliffs.py`): cliff scans and surfaces from Poly Haven (CC0), bent and closed by us.
 - `GX_StreamBank*`, `GX_GravelSpit`, `GX_WetStones*` (`Art/blender/banks.py`): our own shapes, grass and roots; stones and surfaces from Poly Haven (CC0).
 - `GX_Mine*` (`Art/blender/mine.py`): our own shapes; the fallen rocks are scans, the surfaces photographs from Poly Haven and ambientCG (CC0).
@@ -153,11 +157,6 @@ touches or was asked to touch. This file states facts found; it is not legal adv
   coordinates' tiles and sizes were read by script; its look has to be checked by a person. The hands' grip is worked out by
   measuring (`Wrap`, GenesisArms.cpp) and checked on the CC0 mannequin (`-wwmannequin`).
 
-## The observatory's recording in English and Turkish (2026-12-22)
-
-- `Art/genesis/StationEN.flac`, `StationTR.flac`: spoken by `Tools/station_voice.py`, our own text. English: Kokoro v1.0 (Apache 2.0),
-  voice am_michael. Turkish: see "Azerbaijani and Turkish voices". The models themselves are not in the project.
-
 ## 0.7.0
 - `Content/Genesis/Stream`: the bed, the water and their materials are our own (`Tools/stream_shape.py`, `Tools/vale_stream.py`), with the pebbles of Poly Haven's `ganges_river_pebbles` (CC0)
   and our own `Art/genesis/StreamNoise.png` (`Tools/stream_textures.py`). The stones and plants along it are the Poly Haven models already in the project (CC0).
@@ -172,14 +171,9 @@ touches or was asked to touch. This file states facts found; it is not legal adv
   - stream_fast: "Ambiance_Stream_Moderate_Skogafoss_Close_Loop_Stereo_02", Nox Sound, Essentials Series pack
   - stream_fast: "Ambiance_Waterfall_Calm_Loop_Stereo", Nox Sound, Essentials Series pack
 
-## Azerbaijani and Turkish voices in 0.9.0
-0.9.0 keeps the voices of 0.8.0 (`Art/genesis/tale/*`, `StationAZ/TR.flac`): Piper `tr_TR-fahrettin-medium` (CC0 recordings), raised in pitch for the women; English Kokoro v1.0 (Apache 2.0).
-The pages found on the island and the opening film are read, not heard. New voices come in only once the owner has chosen them. The section below is about voices that were tried and are not in the game.
-
 ## Azerbaijani and Turkish voices, 2026-12-23 (Tools/people_voice.py), not in the game
-All spoken lines in these languages (`Art/genesis/tale/*AZ*`, `*TR*`, `StationAZ/TR.flac`) are our own text. Model cards read on 2026-12-23. The models are not in the project.
+Voices that were tried. Up to 0.9.0 the game had others (Piper `fahrettin`, Kokoro v1.0); from 0.9.1 on none of them, see "0.9.1 the recorded voices".
 - Azerbaijani: https://huggingface.co/mammadsh/kokoro-82m-az (Apache 2.0, from Kokoro-82M). Voices `am_elchin` (Ilkin), `af_nigar` (Sevda), `af_aynur` (Nigar), `am_tural` (Rauf). Its card names the speech it was taught with: `Vaqif0000/sara-az-tts` and `CavidanZ/Cleaned_Audiobook` (Apache 2.0), `ughurabbasov/azerbaijani-tts-dataset-audio` (MIT), `sarulab-speech/yodas2_sidon` (CC BY 3.0). These are the card's statements; they were not checked at the source. The men's voices and `af_aynur` come from the last one, public speech of real people: credit it as the card does.
-- `Art/genesis/tale/Note_*.flac` (`Tools/note_voice.py`), the pages read aloud: the same voices, Rauf's Turkish one played a little higher; English by Kokoro v1.0 (Apache 2.0) `af_heart`, `bm_george`, `am_michael`.
 - Turkish: https://huggingface.co/empiriolabsai/canora-turkish (Apache 2.0, EmpirioLabs.ai LLC, from Kokoro-82M). Voices `emre` (Ilkin, Rauf), `elif` (Sevda, Nigar): by its card designed voices, no real person's.
 - Not used: the voices of Windows. There is one Turkish man (Tolga) and no Azerbaijani voice, and no clear permission to publish what they say in a game was found.
 
@@ -291,17 +285,19 @@ All spoken lines in these languages (`Art/genesis/tale/*AZ*`, `*TR*`, `StationAZ
 
 ## 0.6.0
 - Tank, booster pump, fusion reactor, molecular assembler, forest capsule and their icons: our own, `Art/blender/factory.py`.
-- `Art/genesis/tale/Tale*14-18.flac`: our own text, the same free voices as the messages before them.
 
 ## 0.5.0
 - `Art/genesis/factory/Field.glb` and its icons (sorter, drone port, drone, trap, meat, roast, berries): our own, `Art/blender/factory.py`.
 - `Art/genesis/machine/LoopDrone.flac`: synthesised by `Tools/machine_audio.py drone`.
-- `Art/genesis/tale/Tale*10-13.flac` (Sevda's notes): our own text. English: Kokoro v1.0 `af_kore` (Apache 2.0). Turkish and Azerbaijani: see "Azerbaijani and Turkish voices".
 - The rabbit, stag and doe now also live in Fir Vale: Cestmir Dammer's CC0 animals, as before.
 
 ## 0.4.2 sound
 - `Art/genesis/machine/*.flac` (twelve machine loops, three pieces of music): synthesised by `Tools/machine_audio.py`. Nothing recorded or licensed from anyone. The old `Music.wav` is no longer imported.
-- `Art/genesis/tale/*.flac`, `Art/genesis/StationAZ.flac`: our own text (`Tools/tales.json`, `Tools/station_voice.py`). English: Kokoro v1.0 (Apache 2.0). Turkish and Azerbaijani: see "Azerbaijani and Turkish voices".
+
+## 0.9.1 the recorded voices
+- `Art/genesis/self/*_AZ.flac` (Ali's own thoughts, `Tools/ali.json`) and `Art/genesis/tale/<id>_AZ.flac` (everybody in the story, `Tools/talk.json`, taken over by `Tools/talk_voices.py`):
+  our own text, spoken by synthetic voices made for this project in ElevenLabs on the owner's paid account. No real person's voice. Azerbaijani only; English and Turkish are read.
+- `Art/genesis/tale/knock_*_AZ.flac`: synthesised by `Tools/talk_voices.py`.
 
 ## Web page (Tools/site)
 - `img/hero-*`, `img/og-*` and the nine era pictures: rendered from our own machine models (`Art/blender/factory.py`), with trees, grass and ground made by script. No Electric Dreams/Megascans, no character, not game screenshots.
@@ -316,8 +312,8 @@ Our own shapes. Surfaces, all CC0: Poly Haven castle_wall_slates, weathered_brow
 ## Hide, coat, paper (Art/blender/things.py)
 Our own shapes; fur and paper are drawn by the script. CC0 surfaces of Poly Haven: brown_leather, rough_linen; ambientCG Rope001. The stone on the note: namaqualand_boulder_04 (Poly Haven, CC0).
 
-## The pages Rauf and Nigar left (Tools/notes_art.py, Tools/call_voice.py)
-Paper, stains and the sea chart are drawn by the script. Handwriting set from three fonts, Bad Script (The Bad Script Project Authors), Caveat (The Caveat Project Authors) and Licorice (The Licorice Project Authors), all SIL Open Font License 1.1, whose files and licences are in Art/genesis/fonts. Nigar's voice as in the opening film: Kokoro (Apache 2.0) and, in Turkish and Azerbaijani, the voices below.
+## The pages Rauf and Nigar left (Tools/notes_art.py)
+Paper, stains and the sea chart are drawn by the script. Handwriting set from the fonts Bad Script (The Bad Script Project Authors), Caveat (The Caveat Project Authors), Licorice (The Licorice Project Authors), Oooh Baby (The Oooh Baby Project Authors) and Square Peg (The Square Peg Project Authors), the typed pages from Courier Prime (The Courier Prime Project Authors), all SIL Open Font License 1.1, whose files and licences are in Art/genesis/fonts.
 
 ## The machines (Art/blender/factory.py, Art/blender/machines.py)
 Our own shapes. Surfaces, all CC0: Poly Haven rusty_metal_04, rusty_metal_05, concrete_floor_02, rough_linen, weathered_brown_planks and the others named above; ambientCG Rope001. The receiver for the hand is the one of our own film (Art/film/Receiver.blend).
@@ -349,3 +345,14 @@ GX_TruckCrate1, 2, 3: Poly Haven models (CC0): wooden_crate_02, old_military_cra
 
 ## Sulfur, salt, sand, food and the greenhouse (Art/blender/beds.py, farm.py)
 GX_OutcropSulfur, OutcropSalt, OutcropSand, Sulfur, Sand, DriedMeat, SaltRack, SaltRackFull, Glass, Greenhouse, GreenhouseCrop1 to 3, BatteryS: our own shapes. Rocks and surfaces from Poly Haven (CC0): namaqualand_boulder_02, 03 and 05, namaqualand_rocks_01, mud_cracked_dry_03, sand_01, brown_leather, clay_plaster, bark_brown_02, brown_mud_03, concrete_floor_02, weathered_brown_planks, brown_planks_03; ambientCG (CC0): LeafSet001, Rope001. The dried fish is the trout of life.py, our own.
+
+## People: Microsoft Rocketbox avatars, 2026-12-23
+- https://github.com/microsoft/Microsoft-Rocketbox, licence read there in LICENSE.md: MIT, "Copyright (c) 2020 Microsoft". Free, also in a game that is given away or sold and in this repository, as long as the copyright line and the MIT text go with it: name "Microsoft Rocketbox" in the credits.
+- Used by `Art/blender/people.py`: Male_Adult_07 (Eli), Female_Adult_07 (Nigar), Male_Adult_17 (Rauf), Male_Adult_05 (Ilkin), Male_Adult_20 (Mate, the co-op friend). On the bones of UAL2 (Quaternius, CC0). The licence text lies beside the models in Art/genesis/people. Jackets recoloured, the mark on Rauf's jacket painted over.
+
+## Poly Haven for the film's scenes before the flight, 2026-12-23
+- CC0. The list is in `Tools/film/fetch.py`; the files are fetched, not kept here.
+
+## The mark of the dragged boat (`Art/genesis/ground/BoatDrag_*`, `python3 Art/blender/tracks.py Drag`)
+
+Our own drawing; colour from Poly Haven brown_mud_03 (CC0).

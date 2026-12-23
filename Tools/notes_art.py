@@ -2,7 +2,8 @@
 table the game shows them from (Source/Wildworks/GenesisNotes.inl). Nigar writes with a ballpoint on her knee pad, Rauf with a pencil;
 the page in the mine is older and in another's hand, a fountain pen.
 After Tools/island_make.py and island_map.py (the chart carries his sketch of the coast); then Tools/ui_import.py and Tools/map_import.py.   python3 Tools/notes_art.py [id ...]
-Fonts: Bad Script, Caveat and Licorice, all SIL Open Font License (Art/genesis/fonts)."""
+The company's letters are typed, the captain keeps a ruled book, the ship's engineer writes on the back of a form.
+Fonts: Bad Script, Caveat, Licorice, Oooh Baby, Square Peg and Courier Prime, all SIL Open Font License (Art/genesis/fonts)."""
 import json, math, sys
 from pathlib import Path
 import numpy as np
@@ -10,9 +11,17 @@ from PIL import Image, ImageDraw, ImageFont
 from scipy import ndimage as nd
 ROOT = Path(__file__).resolve().parents[1]; UI = ROOT / 'Art/genesis/ui'; FONTS = ROOT / 'Art/genesis/fonts'
 notes = {n['id']: n for n in json.loads((ROOT / 'Tools/notes.json').read_text(encoding='utf-8'))}
-HAND = {'N': ('BadScript-Regular.ttf', (28, 36, 74), .93), 'R': ('Caveat.ttf', (58, 56, 58), .8), 'I': ('Licorice-Regular.ttf', (34, 30, 52), .95)}   # font, what it is written with, how dark
+HAND = {'N': ('BadScript-Regular.ttf', (28, 36, 74), .93), 'R': ('Caveat.ttf', (58, 56, 58), .8), 'I': ('Licorice-Regular.ttf', (34, 30, 52), .95), 'P': ('CourierPrime-Regular.ttf', (44, 46, 52), .9), 'K': ('OoohBaby-Regular.ttf', (30, 34, 66), .97), 'M': ('SquarePeg-Regular.ttf', (40, 40, 46), .9)}   # P: a machine typed it; font, what it is written with, how dark
 def noise(rng, h, w, r): c = nd.zoom(nd.gaussian_filter(rng.normal(size=(h // 8 + 2, w // 8 + 2)).astype(np.float32), r), 8, order=1)[:h, :w]; return (c - c.mean()) / c.std()
 
+def word_on(d, at, word, font):
+    """The typewriter has no ə: they turned the leaf and struck an e, a taller one for the capital."""
+    if font.getname()[0] != 'Courier Prime': d.text(at, word, font=font, fill=255); return
+    for k, c in enumerate(word):
+        x = at[0] + k * font.getlength('e')
+        if c not in 'əƏ': d.text((x, at[1]), c, font=font, fill=255); continue
+        big = font if c == 'ə' else font.font_variant(size=int(font.size * 1.36)); l, t, r, b = big.getbbox('e'); e = Image.new('L', (r - l, b - t), 0); ImageDraw.Draw(e).text((-l, -t), 'e', font=big, fill=255)
+        d._image.paste(255, (int(x + (font.getlength('e') - e.width) / 2), int(at[1] + font.getbbox('e')[3] - e.height)), e.rotate(180))
 def write(ink, text, who, at, wide, size, rng, lead=1.42, up=0., tilt=0.):
     """Puts the words down one by one, as a hand does: the line climbs a little, no two words sit quite alike. Returns where it ended."""
     font = ImageFont.truetype(str(FONTS / HAND[who][0]), size)
@@ -21,7 +30,7 @@ def write(ink, text, who, at, wide, size, rng, lead=1.42, up=0., tilt=0.):
     for word in text.split():
         long = font.getlength(word)
         if x + long > at[0] + wide: x, y = at[0] + rng.uniform(-.12, .3) * size, y + size * lead; line = rng.uniform(-.012, .006)
-        tile = Image.new('L', (int(long + size), int(size * 2.2)), 0); ImageDraw.Draw(tile).text((size * .4, size * .35), word, font=font, fill=255)
+        tile = Image.new('L', (int(long + size), int(size * 2.2)), 0); word_on(ImageDraw.Draw(tile), (size * .4, size * .35), word, font)
         tile = tile.rotate(math.degrees(-line) - tilt + rng.uniform(-.9, .9), Image.BICUBIC); a = np.asarray(tile, np.float32) / 255 * rng.uniform(.86, 1.)
         px, py = int(x - size * .4), int(y - size * .35 + line * (x - at[0]) - math.tan(math.radians(tilt)) * -(x - at[0]) * 0 + rng.uniform(-.035, .035) * size)
         h, w = ink.shape; a = a[max(0, -py):max(0, min(a.shape[0], h - py)), max(0, -px):max(0, min(a.shape[1], w - px))]
@@ -39,25 +48,30 @@ def pen(paper, ink, who, rng):
     a = np.clip(a, 0, 1)[..., None]; paper[:] = paper * (1 - a) + np.array(colour, np.float32) * a
 
 def page(rng, kind):
-    """A leaf of her knee pad, 21 x 15 cm: small squares, a row of holes it was torn from along its top."""
+    """A leaf of her knee pad, 21 x 15 cm: small squares, a row of holes it was torn from along its top. 'office': the company's own paper; 'book': a page of a ruled log."""
+    pad = kind not in ('office', 'book')
     W, H = 2048, 1463; ys, xs = np.mgrid[0:H, 0:W].astype(np.float32)
     fibre = nd.gaussian_filter(rng.normal(size=(H, W)).astype(np.float32), (.6, 1.8)); fibre /= fibre.std()
     tone = 1 + .008 * fibre + .016 * noise(rng, H, W, 6) + .012 * noise(rng, H, W, 14)
     edge = np.minimum(np.minimum(xs, W - xs), np.minimum(ys, H - ys)); tone -= .09 * np.exp(-edge / 26)
     img = np.array([236, 231, 214], np.float32) * tone[..., None]
     pitch = 2048 / 21 / 2; rule = np.maximum(np.exp(-((xs - 60) % pitch - pitch / 2) ** 2 / 1.6), np.exp(-((ys - 90) % pitch - pitch / 2) ** 2 / 1.6)) * (ys > 150)   # five millimetres
+    if not pad: rule = np.exp(-((ys - 190) % 104 - 52) ** 2 / 2.4) * (ys > 190) * (kind == 'book')
+    if kind == 'office': rule = np.maximum(np.exp(-(ys - 196) ** 2 / 3), np.exp(-(ys - 204) ** 2 / 1.2)) * (xs > 170) * (xs < W - 170) * 2   # under the letterhead
     rule = rule[..., None] * (.34 + .05 * noise(rng, H, W, 9))[..., None]; img = img * (1 - rule) + np.array([134, 164, 186], np.float32) * rule
     if kind == 'rolled':   # tied up in a roll: many soft bends across it
         for k in range(9): c = W * (k + .6 + .3 * rng.random()) / 9.4; img *= (1 - .05 * np.exp(-((xs - c + 10 * np.sin(ys / 260 + k)) / 9) ** 2) + .03 * np.exp(-((xs - c - 20) / 16) ** 2))[..., None]
     else:                  # folded once and once again
         for c, axis, other in ((W / 2 + rng.uniform(-14, 14), xs, ys), (H / 2 + rng.uniform(-10, 10), ys, xs)):
             d = axis - c + 1.5 * np.sin(other / 190); img *= (1 - .15 * np.exp(-(d / 2.4) ** 2) + .05 * np.exp(-((d - 7) / 6) ** 2) - .035 * np.exp(-np.abs(d) / 40))[..., None]
-    if kind != 'dry':      # it lay in the weather: a stain with a darker rim, some earth from a hand
+    if kind not in ('dry', 'office'):      # it lay in the weather: a stain with a darker rim, some earth from a hand
         cx, cy = rng.uniform(.1, .9) * W, rng.choice([.06, .94]) * H; r = np.hypot(xs - cx, (ys - cy) * 1.3) + 46 * noise(rng, H, W, 6)
         img *= (1 - .05 * (1 / (1 + np.exp((r - 330) / 5))) - .06 * np.exp(-((r - 330) / 7) ** 2))[..., None]
         fleck = nd.gaussian_filter(rng.normal(size=(H, W)).astype(np.float32), 3.2); fleck /= fleck.std(); fleck += .8 * noise(rng, H, W, 5)   # flecks in handfuls, more of them where it was held
         dirt = np.clip((fleck - 3.1) * 1.6, 0, 1) * np.clip(1.5 - edge / 260, .15, 1) + .22 * np.clip(noise(rng, H, W, 5) - 1.2, 0, 1) * np.clip(1.4 - edge / 200, 0, 1); img = img * (1 - .55 * dirt[..., None]) + np.array([96, 74, 50], np.float32) * .55 * dirt[..., None]
-    alpha = np.ones((H, W), np.float32); torn = 34 + 5 * noise(rng, H, W, 2)[0] + 3 * noise(rng, H, W, 1)[1]   # the torn edge
+    alpha = np.ones((H, W), np.float32)
+    if not pad: return img, alpha
+    torn = 34 + 5 * noise(rng, H, W, 2)[0] + 3 * noise(rng, H, W, 1)[1]   # the torn edge
     alpha[ys < torn[None, :]] = 0
     for c in np.arange(30, W, pitch): alpha[np.hypot(xs - c, ys - 40) < 13] = 0
     img[(ys < torn[None, :] + 9) & (alpha > 0)] = (244, 240, 230)
@@ -104,9 +118,10 @@ def chart(rng):
     lead = np.asarray(sheet, np.float32) / 255; part = lead[CY - 165:CY + 165, CX - 165:CX + 165]; np.maximum(part, np.clip(rim * 1.5, 0, 1), out=part)
     return img, lead, np.ones((H, W), np.float32)
 
-LOOK = {'orange_canopy': 'wet', 'mast': 'wet', 'blue_canopy': 'wet', 'camp': 'rolled', 'lake_house': 'dry', 'davits': 'wet', 'chart': 'chart', 'filter_key': 'wet'}
+LOOK = {'orange_canopy': 'wet', 'mast': 'wet', 'blue_canopy': 'wet', 'camp': 'rolled', 'lake_house': 'dry', 'davits': 'wet', 'chart': 'chart', 'filter_key': 'wet', 'camp_cold': 'rolled', 'shift_log': 'office', 'accounts': 'office', 'transfer': 'office', 'captain': 'book', 'mechanic': 'dry'}
+HEAD = {'accounts': {'az': 'MÜHASİBAT  /  daxili', 'en': 'ACCOUNTS  /  internal', 'tr': 'MUHASEBE  /  dahili'}, 'transfer': {'az': 'KÖÇÜRMƏ  /  14 may', 'en': 'TRANSFER  /  14 May', 'tr': 'HAVALE  /  14 Mayıs'}, 'shift_log': {'az': 'NÖVBƏ JURNALI', 'en': 'SHIFT LOG', 'tr': 'VARDİYA DEFTERİ'}}
 if __name__ == '__main__':
-    for n, (name, look) in enumerate(LOOK.items()):
+    for n, (name, look) in enumerate(LOOK.items()):   # a new one goes to the end, or every leaf after it changes its stains
         if len(sys.argv) > 1 and name not in sys.argv[1:]: continue
         for lang in ('az', 'en', 'tr'):
             rng = np.random.default_rng(40 + n); text = notes[name][lang]   # the same leaf in every language
@@ -115,6 +130,12 @@ if __name__ == '__main__':
             else:
                 img, alpha = page(rng, look); top = 260 if len(text) < 100 else 210
                 if name == 'filter_key': ink = np.zeros(alpha.shape, np.float32); write(ink, text, 'I', (170, 200), 1690, 158, rng, 1.2); pen(img, ink, 'I', rng); text = ''   # nobody signed it
+                if name in HEAD: ink = np.zeros(alpha.shape, np.float32); write(ink, HEAD[name][lang], 'P', (170, 112), 1690, 62, rng); write(ink, text, 'P', (170, 340), 1690, 104 if name == 'shift_log' else 88, rng, 1.6); pen(img, ink, 'P', rng); text = ''   # typed
+                if look == 'book':
+                    ink = np.zeros(alpha.shape, np.float32); top = 242 + 104 - 92   # each line stands on a rule
+                    for part in text.split(' / '): top = write(ink, part, 'K', (150, top), 1750, 98, rng, 104 / 98) + 104
+                    pen(img, ink, 'K', rng); text = ''
+                if name == 'mechanic': ink = np.zeros(alpha.shape, np.float32); write(ink, text, 'M', (170, 230), 1690, 168, rng, 1.3); pen(img, ink, 'M', rng); text = ''
                 for part in filter(None, text.split(' / ')):
                     who = 'R' if part.endswith('R.') else 'N'; ink = np.zeros(alpha.shape, np.float32); size = {'N': 118, 'R': 138}[who] - (26 if len(text) > 130 else 10 if len(text) > 100 else 0)
                     both = ' / ' in text; top = write(ink, part if both else part[:-2].strip(), who, (170, top), 1690, size, rng)
@@ -126,5 +147,5 @@ if __name__ == '__main__':
             out.save(UI / f'Note_{name}{lang.upper()}.png')
         print(name, flush=True)
     q = lambda s: 'TEXT("%s")' % s.replace('"', '\\"')
-    rows = ['\t\t{"%s",{%s}}' % (k, ','.join(q(notes[k][l]) for l in ('az', 'en', 'tr'))) for k in list(LOOK) + ['last_call', 'lighthouse']]
+    rows = ['\t\t{"%s",{%s}}' % (k, ','.join(q(notes[k][l]) for l in ('az', 'en', 'tr'))) for k in LOOK]
     (ROOT / 'Source/Wildworks/GenesisNotes.inl').write_text('// Written by Tools/notes_art.py from Tools/notes.json. Azerbaijani, English, Turkish.\n' + ',\n'.join(rows) + '\n', encoding='utf-8')

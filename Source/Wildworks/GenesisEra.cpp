@@ -95,7 +95,7 @@ void UGenesisSession::Sort()
 	for (int32 I=0;I<S->Catalog->Entries.Num();I++)
 	{
 		const auto& D=S->Catalog->Entries[I];
-		if (D.Era>S->Age()) continue;
+		if (D.Era>S->Age()||S->Kept(D.Item)) continue;
 		if (D.Group=="Craft") Recipes.Add(I);
 		if (const int32* At=Where.Find(D.Item);At&&(D.Group=="Build"||D.Group=="Link")) Shelves[*At].Add(I);
 	}
@@ -158,7 +158,9 @@ void UGenesisSession::DrawGoals(AWWHUD& H,float W,float K)
 	const auto* Beside=NextSide();
 	const bool Ended=S->Milestones.Contains("Genesis");
 	const bool Gift=S->OpenGift()>=0; // it stands in the side goal's line until it is taken
-	const float Tall=48+34*(Ended?3:E.Goals.Num())+(Now||Ended?66:40)+(Beside||Gift?32:0);
+	const FString End=EndGoal(); // of the story's end: over the orders after GENESIS, in the line below before it
+	const bool bEnd=!Ended&&!End.IsEmpty();
+	const float Tall=48+34*(Ended?3:E.Goals.Num())+(Now||Ended?66:40)+(Beside||Gift||bEnd?32:0);
 	Box(X,36,530,Tall,Ink);Box(X,36,530,36,Soft);
 	H.Text(FString::Printf(TEXT("%d / %d   %s"),S->Era+1,UGenesisSave::LastEra+1,*Tr(E.Az,E.En,E.Turk)),X+16,42,Copper,.96f);
 	H.Text(FString::Printf(TEXT("%02d:%02d"),int(HourNow),int(HourNow*60)%60),X+445,40,Text,1.04f);
@@ -185,18 +187,19 @@ void UGenesisSession::DrawGoals(AWWHUD& H,float W,float K)
 		Y+=34;
 	}
 	Box(X+12,Y+2,506,1,Line);
-	const FString Way=Now&&!Ended?Tr(Now->Az,Now->En,Now->Turk):GX("GENESIS sifariş verir. Hər sifariş maşınları 5 % sürətləndirir, 50 %-ə qədər","GENESIS sends orders. Each one makes all machines 5 % faster, up to 50 %","GENESIS sipariş veriyor. Her sipariş makineleri %5 hızlandırır, %50'ye kadar");
+	const FString Way=Ended&&!End.IsEmpty()?End:Now&&!Ended?Tr(Now->Az,Now->En,Now->Turk):GX("GENESIS sifariş verir. Hər sifariş maşınları 5 % sürətləndirir, 50 %-ə qədər","GENESIS sends orders. Each one makes all machines 5 % faster, up to 50 %","GENESIS sipariş veriyor. Her sipariş makineleri %5 hızlandırır, %50'ye kadar");
 	// Two lines at most, broken at a word.
 	int32 Cut=Way.Len();
 	if (Cut>58) {Cut=58;while (Cut>20&&Way[Cut]!=' ') Cut--;}
 	H.Text(Way.Left(Cut),X+16,Y+10,Text,.84f);
 	if (Cut<Way.Len()) H.Text(Way.Mid(Cut+1),X+16,Y+32,Text,.84f);
-	if (Beside||Gift)
+	if (Beside||Gift||bEnd)
 	{
 		const float At=36+Tall-32;
 		Box(X,At,530,32,Gift?Hot:Soft);
 		H.Text(WWKeyName(WWKey("Ledger")),X+12,At+7,Copper,.84f);
 		if (Gift) {H.Text(GX("Dövrün hədiyyəsi: ikisindən birini seç","A gift of the age: choose one of two","Çağın hediyesi: ikisinden birini seç"),X+36,At+7,Text,.84f);return;}
+		if (bEnd) {H.Text(End,X+36,At+7,Text,.82f);return;}
 		H.Text(Tr(Beside->Az,Beside->En,Beside->Turk).Left(50),X+36,At+7,Muted,.82f);
 		H.Text(FString::Printf(TEXT("%d / %d"),Reached(*Beside),Beside->Count),X+450,At+7,Muted,.82f);
 	}
@@ -411,7 +414,7 @@ void UGenesisSession::EraTest()
 			bLedger=true;Option(1);Expect(S->Gift(0)==2&&PackRoom()==Room&&S->OpenGift()==1,TEXT("the second gift of the Copper Age"));
 			S->Gifts[0]=0;Option(0);Expect(S->Gift(0)==1&&PackRoom()==Room+75,TEXT("or the first: a wider pack"));
 			Option(0);Option(0);Option(1);Expect(S->OpenGift()==-1&&S->Gift(3)==2,TEXT("and then none is left"));
-			S->Gifts=Taken;bLedger=Window;StoresAt=0;Voice=0;Speech=-1;if (Radio) Radio->Stop();
+			S->Gifts=Taken;bLedger=Window;StoresAt=0;Hush();
 			Expect(S->Signals(4)&&S->SignalFrom[0]==2,TEXT("signals open by era"));
 		}
 		const int32 Links=S->Links.Num();
@@ -429,8 +432,8 @@ void UGenesisSession::EraTest()
 		Expect(S->OrderDone[1]==Done[1]+1&&S->OrderDone[0]==Done[0]&&S->Boost()>Pace&&Filled(1)==0,TEXT("an order is filled once and speeds the machines up"));
 		S->OrderDone=Done;S->OrderFrom=From;S->Auto=Machined;if (!Ended) S->Milestones.Remove("Genesis");
 		Speak(3);
-		Expect(Speech==3&&Voice>9&&(Radio||!C->GetWorld()->GetAudioDeviceRaw()),TEXT("a radio message speaks")); // -nosound has no device to speak through
-		Voice=0;Speech=-1;if (Radio) Radio->Stop();
+		Expect(Speech==3&&Voice>0&&!Speakers.IsEmpty(),TEXT("a radio message speaks"));
+		Hush();
 		Unit=Old;C->Inventory->SetStacks(Bag);bEndless=Was;
 	}
 	WildTest();
@@ -441,6 +444,11 @@ void UGenesisSession::EraTest()
 	RoadTest();
 	NotesTest();
 	SeaTest();
+	EndTest();
+	ThingTest();
+	FilterTest();
+	AfterTest();
+	ScoutTest();
 	DeathTest();
 	PlanTest();
 	UE_LOG(LogTemp,Display,TEXT("GENESIS ERA TEST %s (%d failed)"),Fail?TEXT("FAIL"):TEXT("PASS"),Fail);

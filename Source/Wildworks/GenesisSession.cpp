@@ -81,7 +81,7 @@ UStaticMesh* UGenesisSession::Model(FName K)
 	if(Fields.Contains(K))Path=TEXT("/Game/Genesis/Field/StaticMeshes/GX_")+K.ToString();
 	// Put together from scans and photographs (Art/blender/found.py): they go before all of these.
 	static const TSet<FName> Scanned={"Branch","Leaf","Fiber","Stone","Clay","IronOre","CopperOre","Coal","Rope","Berry","Meat","Roast","Fish","FishRoast","FishTrap","CableTower","CableCabin","TruckStop","Truck","TruckWheel","OutcropSulfur","OutcropSalt","OutcropSand","Sulfur","Salt","Sand","Glass","DriedMeat","SaltRack","SaltRackFull","Greenhouse","GreenhouseCrop1","GreenhouseCrop2","GreenhouseCrop3","BatteryS","TruckCrate1","TruckCrate2","TruckCrate3","TruckOre","TruckOreFull","Concrete","Biomass","Water","Oil","Fuel","Computer","Kiln","Trap","Campfire","Bed","CookPot","Embers","Bottle","Blanket","BlanketRoll","DryRack","Raft","Rowboat","Wood","Plank","Copper","Ingot","Cable","Plastic","Silicon","Circuit","NeuralChip","Model","Seed","Platform","Ramp","Station",
-		"OutcropStone","OutcropIronOre","OutcropCopperOre","OutcropCoal","OutcropClay","OutcropQuartz","OutcropTitanium","Quartz","Titanium","Bench","Chest","Hide","Coat","Bag","Note","NoteOrange",
+		"OutcropStone","OutcropIronOre","OutcropCopperOre","OutcropCoal","OutcropClay","OutcropQuartz","OutcropTitanium","Quartz","Titanium","Bench","Chest","Hide","Coat","Bag","Note","NoteOrange","RigNet","WageTable",
 		"Base","Wall","Window","Door","DoorFrame","Floor","Roof","RoofSlope","RoofPeak","RoofRidge","RoofBack","Footing","GableSlope","GablePeak","Stairs","Pole","Socket","Battery","LiftSeg","PipeSeg","PipeLeg","PipeRise","Splitter","Merger"};
 	// The machines with real paint and rust (Tools/machines_import.py), where they have been brought in.
 	static const TSet<FName> Painted={"Assembler","Beam","BeltLeg","BeltSeg","Bio","Blades","Booster","CoalGen","Column","Drill","Drone","DronePort","Filter","Forester","FuelGen","Fusion","Gear","Grab","Miner","Motor",
@@ -160,7 +160,7 @@ static bool GXWritten() // waits for the one under way; did it go well?
 	GXWriting=TFuture<bool>();
 	return Good;
 }
-void UGenesisSession::Save(bool Wait)
+void UGenesisSession::Save(bool Wait,const TCHAR* Aside)
 {
 	if (bGuest) {FGXCoop::Get().Me();return;} // the friend's PC keeps it
 	if (!bReady||NoSave||Title||!S||!IsValid(C->Inventory)) return;
@@ -171,18 +171,19 @@ void UGenesisSession::Save(bool Wait)
 	TArray<uint8> Out;
 	if (!UGameplayStatics::SaveGameToMemory(S,Out)) return;
 	bool Good=GXWritten();
-	GXWriting=Async(EAsyncExecution::ThreadPool,[Out=MoveTemp(Out),To=Slot]()
+	GXWriting=Async(EAsyncExecution::ThreadPool,[Out=MoveTemp(Out),To=Slot+Aside]()
 	{
 		return WriteSave(To,Out);
 	});
 	if (Wait) Good&=GXWritten();
 	if (!Good) Feedback(Tr(TEXT("Yaddaş xətası"),TEXT("Save failed"),TEXT("Kayıt hatası")));
-	SinceSave=0;
+	if (!*Aside) SinceSave=0;
 }
 void UGenesisSession::Begin(AWWCharacter* Owner)
 {
 	GXWritten(); // the map before this one may still be writing
 	C=Owner;
+	Stillness(false); // it may have been left in the four seconds without a sound
 	const TCHAR* Cmd=FCommandLine::Get();
 	auto Arg=[&](const TCHAR* Key){return FParse::Param(Cmd,Key);};
 	TestWeather=Arg(TEXT("gxweather"));
@@ -207,7 +208,7 @@ void UGenesisSession::Begin(AWWCharacter* Owner)
 	BuildSupplies=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Genesis/Field/BuildSupplies.BuildSupplies"));
 	auto* Book=LoadObject<UGenesisCatalog>(nullptr,TEXT("/Game/Genesis/Catalog.Catalog"));
 	if (!Book) { UE_LOG(LogTemp,Error,TEXT("Genesis catalog missing")); return; }
-	if (URL.HasOption(TEXT("gxfresh")) && !NoSave) WipeSave(Slot,Book);
+	if (URL.HasOption(TEXT("gxfresh")) && !NoSave) {WipeSave(Slot,Book);WipeSave(Slot+TEXT("_BeforeDeparture"),Book);}
 	auto& Co=FGXCoop::Get();
 	Co.Here=this;
 	if ((Title||!NoSave)&&!FApp::IsUnattended()) Co.Watch();
@@ -220,7 +221,7 @@ void UGenesisSession::Begin(AWWCharacter* Owner)
 	}
 	else if (!Factory && !TestWeather && !Arg(TEXT("gxnew")) && !Arg(TEXT("gxtest")))
 	{
-		S=ReadSave(Slot,Book);
+		S=ReadSave(URL.HasOption(TEXT("gxbefore"))?Slot+TEXT("_BeforeDeparture"):Slot,Book);
 		if (!S && HasSave(Slot)) NoSave=true;
 	}
 	if (!S)
@@ -284,11 +285,13 @@ void UGenesisSession::Begin(AWWCharacter* Owner)
 		C->ToolMesh->SetVisibility(false);
 		static const TCHAR* Slots[]={TEXT("Genesis_FirVale")}; // one per map on the title screen, same order as Maps in GenesisTitle.cpp
 		static const TCHAR* Art[]={TEXT("/Game/Genesis/UI/Map_Island.Map_Island")};
+		auto Told1=[&](const UGenesisSave* Old){return FString::Printf(TEXT("%s %02d     %d:%02d"),*Tr(TEXT("Dövr"),TEXT("Era"),TEXT("Çağ")),Old->Era+1,int32(Old->Time)/3600,int32(Old->Time)/60%60);};
+		if (const auto* Old=ReadSave(FString(Slots[0])+TEXT("_BeforeDeparture"),Book)) BeforeInfo=Told1(Old);
 		for (int32 I=0;I<UE_ARRAY_COUNT(Slots);I++)
 		{
 			auto* Old=ReadSave(Slots[I],Book);
 			SaveLost|=!Old&&HasSave(Slots[I]);
-			SaveInfo.Add(Old?FString::Printf(TEXT("%s %02d     %d:%02d"),*Tr(TEXT("Dövr"),TEXT("Era"),TEXT("Çağ")),Old->Era+1,int32(Old->Time)/3600,int32(Old->Time)/60%60)+(Old->Mode==1?TEXT("     ")+Tr(TEXT("Sakit"),TEXT("Calm"),TEXT("Sakin")):Old->Mode==2?TEXT("     ")+Tr(TEXT("Çətin"),TEXT("Hard"),TEXT("Zor")):FString()):FString());
+			SaveInfo.Add(Old?Told1(Old)+(Old->Mode==1?TEXT("     ")+Tr(TEXT("Sakit"),TEXT("Calm"),TEXT("Sakin")):Old->Mode==2?TEXT("     ")+Tr(TEXT("Çətin"),TEXT("Hard"),TEXT("Zor")):FString()):FString());
 			MapArt.Add(LoadObject<UTexture2D>(nullptr,Art[I]));
 		}
 	}
@@ -300,7 +303,7 @@ void UGenesisSession::Begin(AWWCharacter* Owner)
 	}
 	if (TestWeather) Weather=2;
 	bPointer=!IsModal(); // the first Tick then sets the mouse mode: the viewport keeps the last map's "look only while a button is held"
-	for (FName Sound:{FName("Wind"),FName("Rain"),FName("Breath"),FName("Birds"),FName("Leaves"),FName("Night"),FName("Music"),FName("Music2"),FName("Music3"),FName("Fire"),FName("LoopMiner"),FName("LoopSmelter"),FName("LoopPress"),FName("LoopAssembler"),FName("LoopPump"),FName("LoopOilRig"),FName("LoopRefinery"),FName("LoopCoalGen"),FName("LoopFuelGen"),FName("LoopWindmill"),FName("LoopServer"),FName("LoopBelt"),FName("StationEN"),FName("StationAZ"),FName("StationTR"),FName("LoopDrone")})
+	for (FName Sound:{FName("Wind"),FName("Rain"),FName("Breath"),FName("Birds"),FName("Leaves"),FName("Night"),FName("Music"),FName("Music2"),FName("Music3"),FName("Fire"),FName("LoopMiner"),FName("LoopSmelter"),FName("LoopPress"),FName("LoopAssembler"),FName("LoopPump"),FName("LoopOilRig"),FName("LoopRefinery"),FName("LoopCoalGen"),FName("LoopFuelGen"),FName("LoopWindmill"),FName("LoopServer"),FName("LoopBelt"),FName("LoopDrone")})
 	{
 		FString Path=TEXT("/Game/Genesis/")+Sound.ToString()+TEXT(".")+Sound.ToString();
 		auto* Wave=LoadObject<USoundWave>(nullptr,*Path);

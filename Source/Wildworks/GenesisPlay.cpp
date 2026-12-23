@@ -51,12 +51,8 @@ void UGenesisSession::Interact()
 	}
 	if (Station.IsValid()&&Focus.Get()==Station.Get())
 	{
-		if(bCoreAsk()&&S->Recording&&Voice<=0){FeedCore();return;}
-		S->Recording=true;
-		Speech=-1;Voice=16.67f;
-		if(Radio)Radio->Stop();
-		Radio=UGameplayStatics::SpawnSound2D(C,Sounds.FindRef(FName(Tr(TEXT("StationAZ"),TEXT("StationEN"),TEXT("StationTR")))),1,1,0,nullptr,false,false);
-		Save();
+		if(bCoreAsk()&&S->Seen.Contains("Confession")&&Voice<=0)FeedCore();
+		else if(Voice<=0||OnAir<0)Confess(); // it is not begun again while it is being said
 		return;
 	}
 	if(const int32 Site=PlaceOf(Focus.Get());Site>=0){Listen(Site);return;}
@@ -69,7 +65,7 @@ void UGenesisSession::Interact()
 	{
 		if(!U->Output.IsEmpty())Unload(U->Output); // the meat is done
 		else if(C->Inventory->CountOf("Branch")+C->Inventory->CountOf("Wood")+C->Inventory->CountOf("Meat")+C->Inventory->CountOf("Fish")<=0)Feedback(GXT("Budaq və ya odun lazımdır","It needs branches or wood","Dal veya odun gerekli"));
-		else {Option(1);C->Sound(C->PickSounds,.6f);}
+		else {if(C->Inventory->CountOf("Meat")+C->Inventory->CountOf("Fish")>0)Self("roast");Option(1);C->Sound(C->PickSounds,.6f);}
 		return;
 	}
 	if (U->Kind=="SaltRack")
@@ -104,7 +100,7 @@ void UGenesisSession::Perform()
 			Unload(Left->Output);
 			C->Sound(C->PickSounds,.9f);
 			if (!Left->Output.IsEmpty()) {Fits(1);return;}
-			Feedback(GXT("Hər şeyin geri qayıtdı","You have your things back","Eşyaların geri döndü"));
+			Self("bag");Feedback(GXT("Hər şeyin geri qayıtdı","You have your things back","Eşyaların geri döndü"));
 			S->Drops.RemoveAll([&](const FGXUnit& U){return U.Id==-P.Id;});
 			P.Model->Destroy();Items.RemoveAt(I);Pickup=-1;
 			return;
@@ -121,6 +117,7 @@ void UGenesisSession::Perform()
 		const int32 Strands=P.Id>0&&P.Kind=="Leaf"&&C->Inventory->Add("Fiber",2)?2:0;
 		Feedback(FString::Printf(TEXT("+%d   %s"),P.Count,*Name(P.Kind))+(Strands?FString::Printf(TEXT("      +%d   %s"),Strands,*Name("Fiber")):FString()));
 		C->Sound(C->PickSounds,.8f);
+		if(SelfKnown.Contains(P.Kind)&&!Self(*(TEXT("again.")+P.Kind.ToString())))Self("again.take"); // the first one is named
 		P.Model->SetActorEnableCollision(false);
 		Flights.Add({P.Model,P.Model->GetActorLocation(),0,float(P.Model->GetActorScale3D().X)});
 		Items.RemoveAt(I); Pickup=-1;
@@ -130,7 +127,10 @@ void UGenesisSession::Perform()
 		FHitResult H;
 		const FVector Eye=C->Camera->GetComponentLocation(),Dir=C->Camera->GetForwardVector();
 		if(C->GetWorld()->SweepSingleByChannel(H,Eye,Eye+Dir*92,FQuat::Identity,ECC_Visibility,FCollisionShape::MakeSphere(7),FCollisionQueryParams(NAME_None,false,C)))
+		{
+			if(auto* Tree=Cast<AWWResourceNode>(H.GetActor());Tree&&Tree->RequiredTool==EWWTool::Axe)Self("wrong.fist");
 			if(auto* Part=H.GetComponent();Part&&Part->IsSimulatingPhysics())Part->AddImpulseAtLocation(Dir*1800,H.ImpactPoint);
+		}
 	}
 }
 // What each held tool is in the hand: how long a blow takes, the part of it in which the edge can bite, how thick the
@@ -218,6 +218,8 @@ void UGenesisSession::Strike()
 	{
 		bStruck=true; // through the air: no wood, no mark, no sound but the swing's own
 		UE_LOG(LogTemp,Verbose,TEXT("GENESIS swing %d: %s met nothing"),SwingId,*S->Held.ToString());
+		if(Beasts.ContainsByPredicate([&](const auto& B){return B.IsValid()&&!B->bDead&&FVector::DistSquared(B->GetActorLocation(),C->GetActorLocation())<400.*400;}))Self("miss.beast");
+		else if(++Missed>=3){Missed=0;Self("miss");}
 	}
 }
 // The edge is on something that can be harvested. Everything a blow does happens here, once, at that point and moment:
@@ -241,7 +243,7 @@ void UGenesisSession::Bite(const FHitResult& H,FVector Way,float Progress)
 	A->RegrowSeconds=0; // the session's own clock brings it back (GrowBack), so that it holds through a save and a night's sleep
 	if(!A->Hit(C->Inventory,S->Held=="Axe"?EWWTool::Axe:EWWTool::Pickaxe,C->GetActorLocation(),H.ImpactPoint))
 	{
-		Feedback(GXT("Aləti dəyiş   Q","Switch tool   Q","Alet değiştir   Q"));
+		Self("wrong.tool");Feedback(GXT("Aləti dəyiş   Q","Switch tool   Q","Alet değiştir   Q"));
 		Halt=T.Stop; Bitten=0; // the wrong tool glances off; it does not pass through
 		return;
 	}
@@ -250,6 +252,8 @@ void UGenesisSession::Bite(const FHitResult& H,FVector Way,float Progress)
 	C->Inventory->Add(A->Item,More);
 	S->Did(A->Item,A->YieldPerHit+More);
 	C->Jolt(T.Jolt);
+	Missed=0;
+	if(S->Held=="Axe"){Self("first.notch");if(!Self("chop"))Self("again.wood");}else Self("again.ore");
 	Halt=T.Stop; Pull=T.Pull;Contact=A; Bitten=0; // the tool stops dead in the wood, then comes out against it
 	Feedback(FString::Printf(TEXT("+%d   %s"),A->YieldPerHit+More,*Name(A->Item))+(A->Strayed()?TEXT("      ")+FString(GXT("Eyni yerə vur","Strike the same place","Aynı yere vur")):FString()));
 	if(FParse::Param(FCommandLine::Get(),TEXT("gxgripqa")))UE_LOG(LogTemp,Display,TEXT("Grip QA %s remaining %d spent %d"),*A->Item.ToString(),A->HitsRemaining(),int(A->bSpent));
@@ -266,6 +270,7 @@ void UGenesisSession::Bite(const FHitResult& H,FVector Way,float Progress)
 	}
 	if(A->bSpent)
 	{
+		if(A->RequiredTool==EWWTool::Axe)Self("tree.falls");
 		Fell(A->GetActorLocation(),A->CutPlace());
 		if(A->Item=="Wood") // the crown comes with the trunk
 		{
@@ -349,7 +354,7 @@ void UGenesisSession::Option(int32 N)
   }
   if(!Recipes.IsValidIndex(Page*8+N))return;
   const FGenesisDef& D=S->Catalog->Entries[Recipes[Page*8+N]];
-		if (!CanMake(D,true)){Feedback(Cost(D));return;}
+		if (!CanMake(D,true)){Self("missing");Feedback(Cost(D));return;}
 		C->Inventory->Add(D.Item,1); S->Milestones.AddUnique(D.Item);S->Did(D.Item);
 		if(D.Item=="Axe"||D.Item=="Pick"){S->Held=D.Item;Equip=.36f;}
 		Feedback(TEXT("+1   ")+Name(D.Item));
@@ -396,6 +401,9 @@ void UGenesisSession::Command(int32 Key)
 	if (bFilm) return; // it has its own way out: any key, held
 	if (Title && !C->bMenu && Key!=20) { TitleKey(Key); return; }
 	if (Intro>0) { if(Key==15||Key==9||Key==20)Intro=.001f;return; }
+	if (bReturn) { if(Key==1||Key==9||Key==15||Key==20){bReturn=false;DarkFor=.5f;C->Sound(C->UiSelect,.6f);}return; }
+	if (DarkFor>0) return;
+	if (TrackKey(Key)) return;
 	if(Sleep>0||Waking>0)return;
 	if(Faint>0){if(Key==9){bLost=true;Faint=0;Die(FaintBy);}return;}
 	if(Dead>0&&Key!=20){DeadKey(Key);return;}
@@ -405,6 +413,7 @@ void UGenesisSession::Command(int32 Key)
 	if(MapKey(Key))return;
 	if((Aboard||Driving>=0)&&!IsModal()&&Key==1){SeaUse();return;}
 	if((Aboard||Driving>=0)&&!IsModal()&&(Key==2||Key==17||Key==19||Key==24||(Key==20&&!Title)))return; // both hands are on the oar, or the wheel
+	if(Key==20&&!C->bSwim&&EndKnock())return;
 	if(C->bSwim&&!IsModal()&&(Key==17||Key==19||Key==24||(Key==20&&!Title))){Feedback(GXT("Üzərkən əllərin boş deyil","Your hands are busy swimming","Yüzerken ellerin dolu"));return;}
 	if(bLedger&&Key!=20&&Key!=14&&Key!=13){bLedger=false;C->Sound(C->UiBack,.35f);if(Key!=16&&Key!=17)return;}
 	if(bAsk&&Key!=20&&Key!=14){bAsk=false;if(Key==1||Key==10||Key==15)return;}
@@ -418,7 +427,7 @@ void UGenesisSession::Command(int32 Key)
 	if(Key==22){if(!IsModal()&&!C->bBuild&&!Title){bLedger=true;C->Sound(C->UiSelect,.55f);}return;}
 	if(Key==21){if(!IsModal())Lantern();return;}
 	if(Key==23){if(!C->bMenu&&!Title)Eat();return;}
-	if(Key==13 && !Title) {SavePoint();Save();Feedback(NoSave&&!bGuest?GXT("Sınaq rejimi","Test mode","Deneme modu"):GXT("Saxlanıldı. Ölsən, bu yerdə doğulacaqsan","Saved. If you die, you come back here","Kaydedildi. Ölürsen burada doğacaksın"));return;}
+	if(Key==13 && !Title) {Self("first.save");SavePoint();Save();Feedback(NoSave&&!bGuest?GXT("Sınaq rejimi","Test mode","Deneme modu"):GXT("Saxlanıldı. Ölsən, bu yerdə doğulacaqsan","Saved. If you die, you come back here","Kaydedildi. Ölürsen burada doğacaksın"));return;}
 	if(Key==14){ShowFPS=!ShowFPS;return;}
 	if(Key==27)
 	{
@@ -764,7 +773,7 @@ void UGenesisSession::Tick(float Dt)
 		PC->SetControlRotation(Pan==0?FRotator(-6,0,0):PC->GetControlRotation()+FRotator(0,Pan*Dt,0));
 	}
 	if((AdaptClock+=Dt)>.5f&&!Title){AdaptClock=0;UWWUserSettings::Get()->Adapt(1/FMath::Max(Average,.001f));}
-	ToastTime-=Dt;Voice-=Dt;
+	ToastTime-=Dt;Voice-=Dt;TalkTick(Dt);
 	if(!C->bMenu||FGXCoop::Get().Two())
 	{
 		S->Time+=Dt;
@@ -956,11 +965,13 @@ void UGenesisSession::Tick(float Dt)
 	}
 	CampTick(Dt);
 	WildTick(Dt);
+	SelfTick(Dt);
 	BodyTest(Dt);
 	SwimTest(Dt);
 	Tales(Dt);
 	Hum(Dt);
 	Anim(Dt); MateTick(Dt); CoopPlay(Dt); WeatherTick(Dt);
+	if (bScout||ScoutBody.IsValid()) ScoutTick(Dt);
 	PhotoTick();
 	if(!C->bMenu||FGXCoop::Get().Two())DeadTick(Dt); // after the pose: it moves the eye
 	Strike(); // after the pose: the edge is where it was just drawn

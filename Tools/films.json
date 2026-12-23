@@ -1,0 +1,1111 @@
+{
+ "fps": 24,
+ "films": [
+  {
+   "film": "C01-C03",
+   "name": "Before the flight",
+   "seconds": 123.0,
+   "shots": [
+    {
+     "id": "P1",
+     "seconds": 7,
+     "name": "The door",
+     "camera": "35 mm, 20 cm above the ground, still, then rises with the door",
+     "what": "Black. A strip of light under an iron roller door. A shadow of boots stops in it and knocks: two quick, one apart. One knock answers from inside. The door goes up.",
+     "light_sound": "Night harbour. A far crane's warning tone, metal knocks (0.22 s between 1 and 2, 0.75 s to 3, 1.1 s to the answer). No music until P15",
+     "lines": [],
+     "needs": "roller door, wet concrete, boots",
+     "picture": "new",
+     "speech": 0,
+     "start": 0
+    },
+    {
+     "id": "P2",
+     "seconds": 4,
+     "name": "Three saucers",
+     "camera": "50 mm, slides along the bench",
+     "what": "A toy plane on a thread swings left and right in the breath of a fan. Under it old radios and three saucers: tea in two, screws in the third.",
+     "light_sound": "One warm lamp over the bench, the rest dark",
+     "lines": [],
+     "needs": "workshop bench, toy plane, fan, old radios, tea glasses",
+     "picture": "new",
+     "speech": 0,
+     "start": 7
+    },
+    {
+     "id": "P3",
+     "seconds": 6,
+     "name": "Not that one",
+     "camera": "70 mm, over Əli's shoulder",
+     "what": "Əli's hand takes the third glass by mistake. Rauf's blue sleeve turns his palm up and pours the screws into it.",
+     "light_sound": "Screws on skin",
+     "lines": [
+      "D001"
+     ],
+     "needs": "hands: Əli bare, Rauf blue sleeve; screws",
+     "picture": "new",
+     "speech": 2.4,
+     "start": 11
+    },
+    {
+     "id": "P4",
+     "seconds": 5,
+     "name": "The third earpiece",
+     "camera": "50 mm, from bench height",
+     "what": "The door is pushed shut by a foot. An orange sleeve lays down a rolled chart and gets the spare earpiece handed over, without anybody getting up.",
+     "light_sound": "",
+     "lines": [
+      "D002"
+     ],
+     "needs": "orange sleeve, rolled chart, earpiece",
+     "picture": "new",
+     "speech": 4.3,
+     "start": 17
+    },
+    {
+     "id": "P5",
+     "seconds": 6.5,
+     "name": "Two reels",
+     "camera": "85 mm, from the wall clock down to two tape machines",
+     "what": "The clock goes to 23:16. Five small labelled reels, one of them playing; beside it tonight's empty reel records from the receiver. Both needles move alike.",
+     "light_sound": "The voice comes from both at once; the cough falls on the same spot",
+     "lines": [
+      "D003"
+     ],
+     "needs": "clock, two reel machines with needles, five reels",
+     "picture": "new",
+     "speech": 4.6,
+     "start": 22
+    },
+    {
+     "id": "P6",
+     "seconds": 3.5,
+     "name": "A recording",
+     "camera": "85 mm, on Rauf's hand",
+     "what": "His hand hovers over the stop key and does not press it.",
+     "light_sound": "",
+     "lines": [
+      "D004",
+      "D005"
+     ],
+     "needs": "as P5",
+     "picture": "new",
+     "speech": 1.9,
+     "start": 28.5
+    },
+    {
+     "id": "P7",
+     "seconds": 4,
+     "name": "The knock",
+     "camera": "100 mm, on Əli's open palm",
+     "what": "Both needles jump: two, pause, one. A screw falls out of the picture; the camera does not follow it. It stays on the hand: an old scar on the thumb, four nail marks in the palm.",
+     "light_sound": "The words are over, only the knocks. The screw rings on the floor",
+     "lines": [],
+     "needs": "hand with scar and nail marks",
+     "picture": "new",
+     "speech": 0,
+     "start": 32.0
+    },
+    {
+     "id": "P8",
+     "seconds": 6,
+     "name": "The tea",
+     "camera": "50 mm, table height",
+     "what": "Əli's shadow on the bench nods. Rauf's hand pushes his own tea over to him.",
+     "light_sound": "Fan, hum",
+     "lines": [
+      "D006"
+     ],
+     "needs": "as P2",
+     "picture": "new",
+     "speech": 1.4,
+     "start": 36.0
+    },
+    {
+     "id": "P9",
+     "seconds": 6,
+     "name": "The light table",
+     "camera": "35 mm, straight down",
+     "what": "Rauf spreads the chart on lit glass and lays three clear sheets on it: harbour, salt store, the old aerial on the north cape.",
+     "light_sound": "Light only from below. Each sheet has its own sound",
+     "lines": [
+      "D007"
+     ],
+     "needs": "light table, chart, three clear sheets",
+     "picture": "new",
+     "speech": 5.0,
+     "start": 42.0
+    },
+    {
+     "id": "P10",
+     "seconds": 5,
+     "name": "Three lines",
+     "camera": "60 mm, follows the pencil",
+     "what": "From each of the three places a pencil line runs out to sea. Between them stays a small triangle.",
+     "light_sound": "Pencil",
+     "lines": [
+      "D008"
+     ],
+     "needs": "as P9",
+     "picture": "new",
+     "speech": 2.2,
+     "start": 48.0
+    },
+    {
+     "id": "P11",
+     "seconds": 5.5,
+     "name": "Yeddi Diş",
+     "camera": "70 mm, slow push in",
+     "what": "A yellowed sea chart is slid under the sheet. Below the water two old printed words come through: YEDDİ DİŞ. On the new chart the place is white.",
+     "light_sound": "Paper",
+     "lines": [
+      "D009"
+     ],
+     "needs": "old chart",
+     "picture": "new",
+     "speech": 2.9,
+     "start": 53.0
+    },
+    {
+     "id": "P12",
+     "seconds": 3.5,
+     "name": "Taken out",
+     "camera": "100 mm, along the margin",
+     "what": "Small print: «Mədən sahəsi. Mülki sxemdən çıxarılıb.»",
+     "light_sound": "",
+     "lines": [],
+     "needs": "as P11",
+     "picture": "new",
+     "speech": 0,
+     "start": 58.5
+    },
+    {
+     "id": "P13",
+     "seconds": 11,
+     "name": "47 B",
+     "camera": "50 mm, phone and pencil in one picture",
+     "what": "A phone lies on its back with the loudspeaker on. Nigar's hand writes 47 B and underlines it.",
+     "light_sound": "A small phone voice",
+     "lines": [
+      "D010",
+      "D011"
+     ],
+     "needs": "phone, note pad",
+     "picture": "new",
+     "speech": 9.5,
+     "start": 62.0
+    },
+    {
+     "id": "P14",
+     "seconds": 6,
+     "name": "SAHİL 4",
+     "camera": "85 mm, down to the table",
+     "what": "Out of a pocket comes a paper gone soft from years of folding, stamped SAHİL 4. Rauf's hand comes near and draws back. The half circle on its torn edge falls exactly on the triangle.",
+     "light_sound": "Nobody touches it",
+     "lines": [
+      "D012"
+     ],
+     "needs": "folded paper with stamp and half circle",
+     "picture": "new",
+     "speech": 3.4,
+     "start": 73.0
+    },
+    {
+     "id": "P15",
+     "seconds": 4.5,
+     "name": "The jacket",
+     "camera": "35 mm, on the nail in the wall",
+     "what": "Əli's hand takes an olive flying jacket off its nail. The nail is left empty.",
+     "light_sound": "The first low bass note begins here and holds",
+     "lines": [
+      "D013"
+     ],
+     "needs": "olive jacket, nail",
+     "picture": "new",
+     "speech": 1.0,
+     "start": 79.0
+    },
+    {
+     "id": "P16",
+     "seconds": 5,
+     "name": "Hangar",
+     "camera": "28 mm, at wheel height, rises to the wing",
+     "what": "The hangar door is pulled aside, dawn comes in along the floor and finds wheel, strut, wing.",
+     "light_sound": "First light, low and cool. Door rail",
+     "lines": [],
+     "needs": "hangar shell, the film's plane",
+     "picture": "new",
+     "speech": 0,
+     "start": 83.5
+    },
+    {
+     "id": "P17",
+     "seconds": 6.5,
+     "name": "White cloth",
+     "camera": "70 mm, under the right wing",
+     "what": "A white cloth wipes an oil stain off. The hand waits and looks again. No new drop.",
+     "light_sound": "Metal cover",
+     "lines": [
+      "D014"
+     ],
+     "needs": "cloth, oil stain",
+     "picture": "new",
+     "speech": 5.4,
+     "start": 88.5
+    },
+    {
+     "id": "P18",
+     "seconds": 5,
+     "name": "Under the seat",
+     "camera": "35 mm, over the back of the seat",
+     "what": "Rauf's blue sleeve presses a blue pack under the seat.",
+     "light_sound": "",
+     "lines": [
+      "D015",
+      "D016"
+     ],
+     "needs": "cabin, blue pack",
+     "picture": "new",
+     "speech": 2.6,
+     "start": 95.0
+    },
+    {
+     "id": "P19",
+     "seconds": 4.5,
+     "name": "The plan",
+     "camera": "60 mm, along the red line",
+     "what": "A copy of the flight plan is hung on a hook; a red line crosses it at the point of return. On the shelf beside it the old receiver stays switched on.",
+     "light_sound": "Receiver hiss",
+     "lines": [],
+     "needs": "flight plan, hook, harbour receiver",
+     "picture": "new",
+     "variant": "P19b for co-op, 5 s: a fourth hand comes in from the right and turns the receiver up. Line D017",
+     "speech": 0,
+     "start": 100.0
+    },
+    {
+     "id": "P20",
+     "seconds": 5,
+     "name": "Wheels",
+     "camera": "24 mm, on the runway, still",
+     "what": "The wheels cross a white line and leave the ground over the camera.",
+     "light_sound": "Engine at full power, dawn",
+     "lines": [],
+     "needs": "runway strip, plane",
+     "picture": "new",
+     "speech": 0,
+     "start": 104.5
+    },
+    {
+     "id": "P21",
+     "seconds": 6,
+     "name": "Drink",
+     "camera": "50 mm, first person, over Əli's knees",
+     "what": "The cup lid of a thermos trembles on his knee. The last house of the town slides away under the wing. A blue sleeve reaches back with the thermos.",
+     "light_sound": "",
+     "lines": [
+      "D018"
+     ],
+     "needs": "cabin, thermos, town in haze far below",
+     "picture": "new",
+     "speech": 4.4,
+     "start": 109.5
+    },
+    {
+     "id": "P22",
+     "seconds": 7.5,
+     "name": "The last of the land",
+     "camera": "60 mm: route line, cloud gap, wing",
+     "what": "Nigar's glove holds the route line on the instrument against a gap in the cloud. One fresh drop of oil runs over the clean place of P17. The sky trembles in the tea.",
+     "light_sound": "The patrol's voice drops out. The voice on the tape begins and carries over the cut",
+     "lines": [
+      "D019"
+     ],
+     "needs": "cabin, cloud, oil drop",
+     "picture": "new",
+     "speech": 3.2,
+     "start": 115.5
+    }
+   ]
+  },
+  {
+   "film": "C04-C05",
+   "name": "The crash, 18 old shots and 2 new",
+   "seconds": 82.5,
+   "shots": [
+    {
+     "id": 1,
+     "seconds": 5.5,
+     "name": "The voice",
+     "camera": "as before",
+     "what": "Black: two taps on metal, a pause, the third, no answer; the engine rises. Line in the last 3 s and over shot 3.",
+     "light_sound": "",
+     "lines": [
+      "D020"
+     ],
+     "needs": "",
+     "picture": "sound only",
+     "speech": 4.6,
+     "lines_note": "the voice may run on under shot 3",
+     "start": 0
+    },
+    {
+     "id": 3,
+     "seconds": 4,
+     "name": "Over the cloud",
+     "camera": "as before",
+     "what": "Oil streak on the RIGHT wing. If the old frames show it only behind the cowling, they may stay.",
+     "light_sound": "",
+     "lines": [],
+     "needs": "",
+     "picture": "same",
+     "speech": 0,
+     "start": 5.5
+    },
+    {
+     "id": 4,
+     "seconds": 8,
+     "name": "There is your water",
+     "camera": "as before",
+     "what": "2 s longer than before for the new lines. The snow peak touches the upper edge of the glass for a moment.",
+     "light_sound": "",
+     "lines": [
+      "D021",
+      "D022"
+     ],
+     "needs": "",
+     "picture": "longer",
+     "speech": 6.5,
+     "start": 9.5
+    },
+    {
+     "id": "4b",
+     "seconds": 3,
+     "name": "The hole in the chart",
+     "camera": "20 mm, first person, looking down",
+     "what": "85 mm insert: chart on Rauf's knee; the pencil has tapped a hole through one spot.",
+     "light_sound": "",
+     "lines": [
+      "D023"
+     ],
+     "needs": "cabin, chart with a hole",
+     "picture": "new",
+     "speech": 2.6,
+     "start": 17.5
+    },
+    {
+     "id": 2,
+     "seconds": 5,
+     "name": "QAYIT",
+     "camera": "as before",
+     "what": "Moves here, after 4b. Not a knob: the red button of the receiver. Əli's right thumb with the scar is frozen on it. Paint worn through, QAYIT scratched below. He turns the voice down and presses the receiver to his chest. An orange glove comes near and goes back.",
+     "light_sound": "",
+     "lines": [
+      "D024"
+     ],
+     "needs": "receiver with a red button, QAYIT",
+     "picture": "changed",
+     "speech": 1.6,
+     "start": 20.5
+    },
+    {
+     "id": 5,
+     "seconds": 8,
+     "name": "Nineteen years",
+     "camera": "as before",
+     "what": "4 s longer: thread, stitching, then a rest on the card for the answer.",
+     "light_sound": "",
+     "lines": [
+      "D025",
+      "D026"
+     ],
+     "needs": "",
+     "picture": "longer",
+     "speech": 6.5,
+     "start": 25.5
+    },
+    {
+     "id": 6,
+     "seconds": 2.5,
+     "name": "Birds",
+     "camera": "as before",
+     "what": "",
+     "light_sound": "",
+     "lines": [],
+     "needs": "",
+     "picture": "same",
+     "speech": 0,
+     "start": 33.5
+    },
+    {
+     "id": 7,
+     "seconds": 3,
+     "name": "The strike",
+     "camera": "as before",
+     "what": "Three separate blows: propeller, wing, glass. After the third one white feather sticks to the glass. Keep the old frames, add the feather and 1 s.",
+     "light_sound": "",
+     "lines": [],
+     "needs": "",
+     "picture": "longer",
+     "speech": 0,
+     "start": 36.0
+    },
+    {
+     "id": 8,
+     "seconds": 3.5,
+     "name": "The engine is gone",
+     "camera": "as before",
+     "what": "Other words; the picture holds.",
+     "light_sound": "",
+     "lines": [
+      "D027"
+     ],
+     "needs": "",
+     "picture": "same",
+     "speech": 2.4,
+     "start": 39.0
+    },
+    {
+     "id": 9,
+     "seconds": 3.5,
+     "name": "Quiet",
+     "camera": "as before",
+     "what": "The wreck's name must be read: four letters and half of the fifth, SEVİ and a broken L.",
+     "light_sound": "",
+     "lines": [],
+     "needs": "letters on the hull",
+     "picture": "changed",
+     "speech": 0,
+     "start": 42.5
+    },
+    {
+     "id": 10,
+     "seconds": 5,
+     "name": "Rauf",
+     "camera": "as before",
+     "what": "Other words; the picture holds.",
+     "light_sound": "",
+     "lines": [
+      "D028"
+     ],
+     "needs": "",
+     "picture": "same",
+     "speech": 2.1,
+     "start": 46.0
+    },
+    {
+     "id": 11,
+     "seconds": 3.5,
+     "name": "Your turn",
+     "camera": "as before",
+     "what": "",
+     "light_sound": "",
+     "lines": [],
+     "needs": "",
+     "picture": "same",
+     "speech": 0,
+     "start": 51.0
+    },
+    {
+     "id": 12,
+     "seconds": 4,
+     "name": "It does not open",
+     "camera": "as before",
+     "what": "",
+     "light_sound": "",
+     "lines": [],
+     "needs": "",
+     "picture": "same",
+     "speech": 0,
+     "start": 54.5
+    },
+    {
+     "id": 13,
+     "seconds": 3.5,
+     "name": "Old cloth",
+     "camera": "as before",
+     "what": "Light through two tears.",
+     "light_sound": "",
+     "lines": [],
+     "needs": "",
+     "picture": "same",
+     "speech": 0,
+     "start": 58.5
+    },
+    {
+     "id": 14,
+     "seconds": 6,
+     "name": "Three ways",
+     "camera": "as before",
+     "what": "",
+     "light_sound": "",
+     "lines": [],
+     "needs": "",
+     "picture": "same",
+     "speech": 0,
+     "start": 62.0
+    },
+    {
+     "id": 15,
+     "seconds": 3.5,
+     "name": "Too fast",
+     "camera": "as before",
+     "what": "",
+     "light_sound": "",
+     "lines": [],
+     "needs": "",
+     "picture": "same",
+     "speech": 0,
+     "start": 68.0
+    },
+    {
+     "id": 16,
+     "seconds": 2,
+     "name": "Through the crowns",
+     "camera": "as before",
+     "what": "",
+     "light_sound": "",
+     "lines": [],
+     "needs": "",
+     "picture": "same",
+     "speech": 0,
+     "start": 71.5
+    },
+    {
+     "id": "16b",
+     "seconds": 2,
+     "name": "The blue cup",
+     "camera": "20 mm, first person, looking down",
+     "what": "Hanging for a breath under the crowns. Below, between grass, an enamelled blue cup by an old hearth. He just has time to see it. Drop.",
+     "light_sound": "",
+     "lines": [],
+     "needs": "blue cup, old hearth",
+     "picture": "new",
+     "speech": 0,
+     "start": 73.5
+    },
+    {
+     "id": 17,
+     "seconds": 3,
+     "name": "Down",
+     "camera": "as before",
+     "what": "",
+     "light_sound": "",
+     "lines": [],
+     "needs": "",
+     "picture": "same",
+     "speech": 0,
+     "start": 75.5
+    },
+    {
+     "id": 18,
+     "seconds": 4,
+     "name": "Someone",
+     "camera": "as before",
+     "what": "WITHOUT Nigar's line: the game now gives her call (D030) itself, after he has counted his fingers.",
+     "light_sound": "",
+     "lines": [],
+     "needs": "",
+     "picture": "same",
+     "speech": 0,
+     "start": 78.5
+    }
+   ]
+  },
+  {
+   "film": "C14",
+   "name": "First light",
+   "seconds": 30.0,
+   "shots": [
+    {
+     "id": "F1",
+     "seconds": 3,
+     "name": "Salt",
+     "camera": "100 mm, along the lens",
+     "what": "A glove wipes a pane of the lens. Under the crust of salt the glass is whole; the lamp behind it is dark.",
+     "light_sound": "Night. Dripping water, wind in the gallery",
+     "lines": [],
+     "needs": "lamp room, lens",
+     "picture": "new",
+     "speech": 0,
+     "start": 0
+    },
+    {
+     "id": "F2",
+     "seconds": 2.5,
+     "name": "Teeth",
+     "camera": "85 mm",
+     "what": "A mended gear settles between two others. The belt pulls tight.",
+     "light_sound": "One heavy click",
+     "lines": [],
+     "needs": "lamp drive",
+     "picture": "new",
+     "speech": 0,
+     "start": 3
+    },
+    {
+     "id": "F3",
+     "seconds": 4,
+     "name": "It catches",
+     "camera": "50 mm, from behind the lamp",
+     "what": "The filament glows, dies, glows, holds. The brass frame takes the light.",
+     "light_sound": "The motor climbs to a steady tone",
+     "lines": [],
+     "needs": "lens, lamp",
+     "picture": "new",
+     "speech": 0,
+     "start": 5.5
+    },
+    {
+     "id": "F4",
+     "seconds": 4,
+     "name": "To the rock",
+     "camera": "24 mm, first person, at the missing pane",
+     "what": "The beam goes out over the water as far as the first rock.",
+     "light_sound": "",
+     "lines": [
+      "D091"
+     ],
+     "needs": "beam, sea at night, reef",
+     "picture": "new",
+     "speech": 1.7,
+     "start": 9.5
+    },
+    {
+     "id": "F5",
+     "seconds": 7.5,
+     "name": "The yellow layer",
+     "camera": "35 mm, first person",
+     "what": "The beam runs into a low yellow layer; it glows from inside and shows nothing. No boat is seen, no second rock.",
+     "light_sound": "Nigar's voice small, wind in it",
+     "lines": [
+      "D092"
+     ],
+     "needs": "thick yellow layer over the reef",
+     "picture": "new",
+     "speech": 6.8,
+     "start": 13.5
+    },
+    {
+     "id": "F6",
+     "seconds": 6,
+     "name": "It goes out",
+     "camera": "50 mm, on Əli's glove at the switch",
+     "what": "The lamp fades to a red thread. The glove stays on the warm brass.",
+     "light_sound": "The motor runs down",
+     "lines": [
+      "D093",
+      "D094"
+     ],
+     "needs": "lamp, glove",
+     "picture": "new",
+     "speech": 4.6,
+     "start": 21.0
+    },
+    {
+     "id": "F7",
+     "seconds": 3,
+     "name": "The box",
+     "camera": "28 mm, first person",
+     "what": "The view drops to the floor. Between the feet, half under the drive, a small tin box for tape. The game takes over on this view.",
+     "light_sound": "Water dripping",
+     "lines": [],
+     "needs": "tape box where the game has it",
+     "picture": "new",
+     "speech": 0,
+     "start": 27.0
+    }
+   ]
+  },
+  {
+   "film": "C24",
+   "name": "Ending 1: free, leaves",
+   "seconds": 33,
+   "shots": [
+    {
+     "id": "E1.1",
+     "seconds": 6,
+     "name": "An open hand",
+     "camera": "70 mm, first person, in the boat",
+     "what": "A little light from the instruments. Əli opens his hand: the nail marks have gone white. Under his boots the motor trembles.",
+     "light_sound": "Night sea. Motor",
+     "lines": [
+      "D152",
+      "D153"
+     ],
+     "needs": "boat inside, hand",
+     "picture": "new",
+     "speech": 4.6,
+     "start": 0
+    },
+    {
+     "id": "E1.2",
+     "seconds": 5,
+     "name": "The night shift",
+     "camera": "35 mm, over the stern",
+     "what": "The lights of the factory get smaller. The player's own factory cannot be in a rendered film. It is only a cluster of small lights far off in the dark.",
+     "light_sound": "",
+     "lines": [
+      "D154"
+     ],
+     "needs": "sea, island at night, far lights",
+     "picture": "new",
+     "variant": "Two versions. a, dirty air: one light under the fourth chimney goes out. b, clean air: a row of roof panes opens one after the other",
+     "speech": 3.8,
+     "start": 6
+    },
+    {
+     "id": "E1.3",
+     "seconds": 9,
+     "name": "This wave",
+     "camera": "60 mm, on his knees",
+     "what": "The receiver lies on his knee. A hand puts it away and picks it up again.",
+     "light_sound": "",
+     "lines": [
+      "D155",
+      "D156"
+     ],
+     "needs": "receiver",
+     "picture": "new",
+     "speech": 7.8,
+     "start": 11
+    },
+    {
+     "id": "E1.4",
+     "seconds": 6,
+     "name": "He drinks",
+     "camera": "85 mm",
+     "what": "Rauf's blue sleeve gives him the filled lid. It leaves the picture and comes back empty. Black.",
+     "light_sound": "The motor stays close under the whole of the credits",
+     "lines": [],
+     "needs": "thermos lid",
+     "picture": "new",
+     "speech": 0,
+     "start": 20
+    },
+    {
+     "id": "E1.5",
+     "seconds": 7,
+     "name": "After the credits",
+     "camera": "50 mm, the bench of P2",
+     "what": "Three glasses, tea in all three. The screws have a small box. A click from the radio; an orange sleeve knocks once on the metal and turns it down.",
+     "light_sound": "Warm lamp",
+     "lines": [
+      "D157"
+     ],
+     "needs": "set of P2",
+     "picture": "new",
+     "speech": 0.5,
+     "start": 26
+    }
+   ]
+  },
+  {
+   "film": "C25",
+   "name": "Ending 2: key, leaves",
+   "seconds": 35,
+   "shots": [
+    {
+     "id": "E2.1",
+     "seconds": 7,
+     "name": "The key",
+     "camera": "85 mm",
+     "what": "The key comes out of the pocket and touches the reader. On its little screen a night curve goes down.",
+     "light_sound": "Lighthouse, night",
+     "lines": [
+      "D158"
+     ],
+     "needs": "key, reader, screen",
+     "picture": "new",
+     "speech": 4.6,
+     "start": 0
+    },
+    {
+     "id": "E2.2",
+     "seconds": 7,
+     "name": "In his name",
+     "camera": "100 mm",
+     "what": "A white empty field. A pen writes Əli, this time so that it can be read.",
+     "light_sound": "",
+     "lines": [
+      "D159",
+      "D160",
+      "D161"
+     ],
+     "needs": "screen field, pen",
+     "picture": "new",
+     "speech": 4.1,
+     "start": 7
+    },
+    {
+     "id": "E2.3",
+     "seconds": 8,
+     "name": "The lid",
+     "camera": "50 mm, on four hands",
+     "what": "İlkin's old hands fight with the lid of the thermos. Əli's hand joins, both turn the same way, it gets tighter. İlkin lets go. It opens.",
+     "light_sound": "Beach, waves",
+     "lines": [
+      "D162",
+      "D163"
+     ],
+     "needs": "old hands, work sleeves, thermos",
+     "picture": "new",
+     "speech": 3.1,
+     "start": 14
+    },
+    {
+     "id": "E2.4",
+     "seconds": 7,
+     "name": "Floor by floor",
+     "camera": "35 mm, from the departing boat, slow turn",
+     "what": "The far lights go out row by row until only the lighthouse is left. One white band turns over the sea. Black.",
+     "light_sound": "The player's own factory cannot be in a rendered film. It is only a cluster of small lights far off in the dark.",
+     "lines": [],
+     "needs": "sea, island at night, tower",
+     "picture": "new",
+     "speech": 0,
+     "start": 22
+    },
+    {
+     "id": "E2.5",
+     "seconds": 6,
+     "name": "After the credits",
+     "camera": "85 mm",
+     "what": "A new log book. A pen has written «Altı nəfərlə əlaqə bərpa edildi.» and adds small below: «Növbəni tək adama verməyin.»",
+     "light_sound": "Pen on paper only",
+     "lines": [],
+     "needs": "log book",
+     "picture": "new",
+     "speech": 0,
+     "start": 29
+    }
+   ]
+  },
+  {
+   "film": "C26",
+   "name": "Ending 3: free, stays",
+   "seconds": 34,
+   "shots": [
+    {
+     "id": "E3.1",
+     "seconds": 7,
+     "name": "Bread",
+     "camera": "70 mm",
+     "what": "Əli unfolds a bundle: Rauf's chart. Where the water was white there are now a lake, a wood, new bridges. In the corner «Acanda baxarsan.» Between the folds a loaf.",
+     "light_sound": "Beach, night",
+     "lines": [
+      "D164",
+      "D165"
+     ],
+     "needs": "redrawn chart, bread",
+     "picture": "new",
+     "speech": 4.7,
+     "start": 0
+    },
+    {
+     "id": "E3.2",
+     "seconds": 5,
+     "name": "The way home",
+     "camera": "28 mm, first person, still",
+     "what": "The boat's light goes. A lantern swings between black firs.",
+     "light_sound": "Steps on needles",
+     "lines": [],
+     "needs": "firs, lantern",
+     "picture": "new",
+     "speech": 0,
+     "start": 7
+    },
+    {
+     "id": "E3.3",
+     "seconds": 11,
+     "name": "Quiet",
+     "camera": "50 mm, a door frame from inside, tight",
+     "what": "Water drips off a roof edge in front of the open dark. Nothing else moves. Show only the frame: the house is the player's own.",
+     "light_sound": "For the first time no press. One drop, then a bird: two short, one long",
+     "lines": [
+      "D166",
+      "D167"
+     ],
+     "needs": "door frame, roof edge",
+     "picture": "new",
+     "speech": 8.2,
+     "start": 12
+    },
+    {
+     "id": "E3.4",
+     "seconds": 5,
+     "name": "Lantern down",
+     "camera": "35 mm",
+     "what": "The lantern is set on the ground; its ring of light gets small and the valley appears behind it. Black.",
+     "light_sound": "The bird again",
+     "lines": [
+      "D168"
+     ],
+     "needs": "lantern, valley at night",
+     "picture": "new",
+     "speech": 3.4,
+     "start": 23
+    },
+    {
+     "id": "E3.5",
+     "seconds": 6,
+     "name": "After the credits",
+     "camera": "35 mm, low over the earth",
+     "what": "Morning. Two pairs of boot prints. An empty nail where the orange cup hung. On the door a note: «Çay soyuyur. Bu dəfə biz gözləyirik.» Far on the lake a boat.",
+     "light_sound": "Birds",
+     "lines": [
+      "D169"
+     ],
+     "needs": "prints, note, lake",
+     "picture": "new",
+     "speech": 2.6,
+     "start": 28
+    }
+   ]
+  },
+  {
+   "film": "C27",
+   "name": "Ending 4: key, stays",
+   "seconds": 36,
+   "shots": [
+    {
+     "id": "E4.1",
+     "seconds": 7,
+     "name": "The key in the hand",
+     "camera": "85 mm, first person",
+     "what": "The receiver at the lips, seen from above; in the other palm the key, wet from the hand.",
+     "light_sound": "Wind. The factory only as sound",
+     "lines": [
+      "D170",
+      "D171"
+     ],
+     "needs": "receiver, key",
+     "picture": "new",
+     "speech": 5.9,
+     "start": 0
+    },
+    {
+     "id": "E4.2",
+     "seconds": 9,
+     "name": "The mountain",
+     "camera": "40 mm, first person, slow turn",
+     "what": "He looks to the dark mountain with the mine. Far below the boat's light leaves the beach.",
+     "light_sound": "",
+     "lines": [
+      "D172",
+      "D173"
+     ],
+     "needs": "mountain at night, sea",
+     "picture": "new",
+     "speech": 8.6,
+     "variant": "Two versions. a, badge carried out: nothing in his hand but the key. b, badge left: a crumb of rust sticks to the glove for the first 2 s",
+     "start": 7
+    },
+    {
+     "id": "E4.3",
+     "seconds": 6,
+     "name": "Sugar",
+     "camera": "70 mm",
+     "what": "At the fire. A hand opens the sugar jar, waits, closes it.",
+     "light_sound": "Fire, china",
+     "lines": [],
+     "needs": "fire, sugar jar",
+     "picture": "new",
+     "variant": "Two versions. a, cup kept: tea goes into the blue cup. b, cup in the mine: a kettle is set on its empty place",
+     "speech": 0,
+     "start": 16
+    },
+    {
+     "id": "E4.4",
+     "seconds": 9,
+     "name": "The last screw",
+     "camera": "60 mm, then out to 24 mm",
+     "what": "On the weather mast. A small red lamp on a new transmitter. The last screw from his pocket goes into its place.",
+     "light_sound": "Wind on the wire. The melody stops two notes before its end",
+     "lines": [
+      "D174",
+      "D175"
+     ],
+     "needs": "mast, transmitter, screw",
+     "picture": "new",
+     "speech": 5.4,
+     "start": 22
+    },
+    {
+     "id": "E4.5",
+     "seconds": 5,
+     "name": "After the credits",
+     "camera": "Black",
+     "what": "Two quick, one apart, in the hiss. One knock on a table answers.",
+     "light_sound": "Sound only",
+     "lines": [],
+     "needs": "",
+     "picture": "sound only",
+     "speech": 0,
+     "start": 31
+    }
+   ]
+  },
+  {
+   "film": "C22",
+   "name": "The boat in the light. Only if render time is left; until then the game shows it",
+   "seconds": 23.5,
+   "shots": [
+    {
+     "id": "L1",
+     "seconds": 5,
+     "name": "One turn",
+     "camera": "24 mm, outside, gallery height, still",
+     "what": "The beam comes round the tower and passes over the camera.",
+     "light_sound": "Deep turning sound that goes by",
+     "lines": [],
+     "needs": "GX_Lighthouse, beam",
+     "picture": "new",
+     "speech": 0,
+     "start": 0
+    },
+    {
+     "id": "L2",
+     "seconds": 6,
+     "name": "Seven teeth",
+     "camera": "35 mm, high over the reef",
+     "what": "The yellow layer has torn into strips. The beam finds one rock, then the rest, seven. Between them a black open lane.",
+     "light_sound": "Sea",
+     "lines": [],
+     "needs": "reef, thin layer",
+     "picture": "new",
+     "speech": 0,
+     "start": 5
+    },
+    {
+     "id": "L3",
+     "seconds": 6.5,
+     "name": "Not on the boat",
+     "camera": "50 mm, first person, at the pane",
+     "what": "The beam lies on a boat; two gloves on the turning frame push it on, ahead of the boat, to the safe water.",
+     "light_sound": "Glass, wind",
+     "lines": [
+      "D145"
+     ],
+     "needs": "lamp room, gloves",
+     "picture": "new",
+     "speech": 5.9,
+     "start": 11
+    },
+    {
+     "id": "L4",
+     "seconds": 6,
+     "name": "Through the light",
+     "camera": "85 mm, from the gallery, far",
+     "what": "A boat goes between two rocks through the edge of the beam. Outlines only: one at the helm, one with a leg up on the bench, one in a hard hat who lifts a thermos.",
+     "light_sound": "Boat motor. The melody plays whole here for the first time",
+     "lines": [],
+     "needs": "boat, three outlines",
+     "picture": "new",
+     "speech": 0,
+     "start": 17.5
+    }
+   ]
+  }
+ ]
+}

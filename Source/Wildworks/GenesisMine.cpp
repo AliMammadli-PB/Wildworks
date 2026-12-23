@@ -52,7 +52,7 @@ namespace WWMine
 		{"Titanium",60,{2335,-1795}},{"Titanium",40,{1720,-1780}},{"Quartz",40,{1640,-1445}},{"Sulfur",20,{2300,-1500}},{"Filter",10,{1960,-1960}}}; // only added to: the save knows them by number
 	const TPair<FName,int32> Way[]={{"Plank",8},{"Rope",4}};
 	const FVector Foot(400,0,0),Load(2130,2160,0),Pump(1650,400,0),Dam(2000,-800,0),Crate(1840,-2010,0); // where one comes down; his cart
-	const TPair<FName,int32> Mend[]={{"Motor",2},{"Cable",6},{"Plate",4}}; // what the pump needs
+	const TPair<FName,int32> Mend[]={{"Gear",4},{"Cable",6},{"Concrete",4}}; // what the pump needs
 	constexpr float Needs=15;                 // kW to spare on a pole by the entrance
 	constexpr double Top=1600;                // the lift: how far up it goes before the dark
 	const FVector Hinge(9.5,54,0);constexpr float Swing=96; // of the door in the dam, which opens towards the water (Art/genesis/found/models.json, MineGateDoor; Blender's Y the other way round)
@@ -127,7 +127,7 @@ void UGenesisSession::LayMine()
 	const FVector Over=MineFoot.TransformPosition(Crate);
 	const FVector On1=C->GetWorld()->LineTraceSingleByChannel(Lid1,Over+FVector(0,0,130),Over-FVector(0,0,20),ECC_Visibility,Q)?Lid1.ImpactPoint:Over;
 	LayNote("filter_key",On1+FVector(0,0,.5),75);
-	if (auto* Key1=Put(TEXT("FilterKey"),FVector::ZeroVector,0,1,false)) {Key1->SetActorLocationAndRotation(On1+FRotator(0,75,0).RotateVector(FVector(0,24,0)),FRotator(0,20,0));MineRelic=Key1;Key1->SetActorHiddenInGame(S->Milestones.Contains("FilterKey"));}
+	if (auto* Key1=Put(TEXT("FilterKey"),FVector::ZeroVector,0,1,false)) {Key1->SetActorLocationAndRotation(On1+FRotator(0,75,0).RotateVector(FVector(0,24,0)),FRotator(0,20,0));MineRelic=Key1;Key1->SetActorHiddenInGame(S->Milestones.Contains("FilterKey")||S->Milestones.Contains("YellowKey"));}
 	MineDoorAt=S->Milestones.Contains("MineDry")?1:0;
 	MineBed();MineDoorTo(MineDoorAt);
 	for (double Along:{-38.,38.}) Put(TEXT("MineCartAxle"),Load+FRotator(0,24,0).RotateVector(FVector(Along,0,32.5)),24,1,false);
@@ -192,7 +192,7 @@ void UGenesisSession::MineUse(int32 What)
 	{
 		if (!S->Milestones.Contains("PumpMended"))
 		{
-			for (const auto& N:WWMine::Mend) if (C->Inventory->CountOf(N.Key)<N.Value) {Feedback(GX("Nasos paslanıb. Mühərrik, kabel və lövhə lazımdır","The pump has rusted fast. It needs motors, cable and plates","Pompa paslanmış. Motor, kablo ve levha gerek"));return;}
+			for (const auto& N:WWMine::Mend) if (C->Inventory->CountOf(N.Key)<N.Value) {Feedback(GX("Nasos paslanıb. Dişli, kabel və beton lazımdır","The pump has rusted fast. It needs gears, cable and concrete","Pompa paslanmış. Dişli, kablo ve beton gerek"));return;}
 			for (const auto& N:WWMine::Mend) C->Inventory->Add(N.Key,-N.Value);
 			S->Milestones.Add("PumpMended");
 			C->Sound(C->ForgeSounds,.9f);Save();
@@ -218,7 +218,7 @@ void UGenesisSession::MineUse(int32 What)
 		C->Jolt(3);C->Sound(C->ForgeSounds,1.f);
 		Save();
 	}
-	if (What==6&&!bMineLit&&C->Inventory->CountOf("Lantern")<=0) {Feedback(GX("Aşağı zülmətdir. Fənər lazımdır","It is pitch dark down there. A lantern is needed","Aşağısı zifiri karanlık. Fener gerek"));return;}
+	if (What==6&&!bMineLit&&C->Inventory->CountOf("Lantern")<=0) {Self("dark.mine");Feedback(GX("Aşağı zülmətdir. Fənər lazımdır","It is pitch dark down there. A lantern is needed","Aşağısı zifiri karanlık. Fener gerek"));return;}
 	C->GetCharacterMovement()->StopMovementImmediately();
 	if (What==7&&bMineLit&&MineCage.IsValid()) {MineRide(-2);return;}
 	MineGo=What==6?1:-1;MineFade=0;
@@ -341,7 +341,10 @@ void UGenesisSession::MineTest()
 		FHitResult H;
 		if (I+1<UE_ARRAY_COUNT(Path)&&C->GetWorld()->SweepSingleByChannel(H,A,B,FQuat::Identity,ECC_Pawn,FCollisionShape::MakeCapsule(Wide,Half),Q))
 		{Shut++;UE_LOG(LogTemp,Display,TEXT("GENESIS MINE from %d to %d: %s in the way at %s"),I,I+1,H.GetComponent()&&Cast<UStaticMeshComponent>(H.GetComponent())?*GetNameSafe(Cast<UStaticMeshComponent>(H.GetComponent())->GetStaticMesh()):TEXT("something"),*MineFoot.InverseTransformPosition(H.ImpactPoint).ToCompactString());}
-		Bare+=!C->GetWorld()->LineTraceTestByChannel(A,A-FVector(0,0,400),ECC_Visibility,Q);
+		// A body, not a thread: a thread falls between two pieces where they meet.
+		FHitResult F;
+		if (!C->GetWorld()->SweepSingleByChannel(F,A,A-FVector(0,0,400),FQuat::Identity,ECC_Pawn,FCollisionShape::MakeSphere(Wide),Q)||FMath::Abs(MineFoot.InverseTransformPosition(F.ImpactPoint).Z)>45)
+		{Bare++;UE_LOG(LogTemp,Display,TEXT("GENESIS MINE no floor under point %d (%.2f, %.2f)"),I,Path[I].X,Path[I].Y);}
 	}
 	Expect(!Shut,FString::Printf(TEXT("the way round is free: %d of %d stretches shut"),Shut,int32(UE_ARRAY_COUNT(Path))-1));
 	Expect(!Bare,FString::Printf(TEXT("there is a floor everywhere: %d places without"),Bare));
@@ -354,8 +357,8 @@ void UGenesisSession::MineTest()
 		const auto Miles=S->Milestones;const auto Beds=Deposits;const auto Saw=S->Seen;const auto Bag=C->Inventory->GetStacks();
 		const float Door=MineDoorAt;const int32 First=S->Units.Num(),Aimed=Unit;const FVector Here=C->GetActorLocation();
 		auto Passes=[&]{
-			for (double Y=0;Y>-1200;Y-=400)
-				if (FHitResult H;C->GetWorld()->SweepSingleByChannel(H,MineFoot.TransformPosition(FVector(2000,Y,Half+32)),MineFoot.TransformPosition(FVector(2000,Y-400,Half+32)),FQuat::Identity,ECC_Pawn,FCollisionShape::MakeCapsule(Wide,Half),Q))
+			for (double Y=0;Y>-1200;Y-=400) // 8: the open leaf hangs at 203
+				if (FHitResult H;C->GetWorld()->SweepSingleByChannel(H,MineFoot.TransformPosition(FVector(2000,Y,Half+8)),MineFoot.TransformPosition(FVector(2000,Y-400,Half+8)),FQuat::Identity,ECC_Pawn,FCollisionShape::MakeCapsule(Wide,Half),Q))
 				{UE_LOG(LogTemp,Display,TEXT("GENESIS MINE dam: %s at %s"),*GetNameSafe(H.GetActor()),*MineFoot.InverseTransformPosition(H.ImpactPoint).ToCompactString());return false;}
 			return true;};
 		for (FName K:{FName("MineDry"),FName("PumpMended")}) S->Milestones.Remove(K);
@@ -365,7 +368,7 @@ void UGenesisSession::MineTest()
 		Expect(!S->Milestones.Contains("PumpMended"),TEXT("the pump asks for its parts"));
 		for (const auto& N:Mend) C->Inventory->Add(N.Key,N.Value);
 		MineUse(11);
-		Expect(S->Milestones.Contains("PumpMended")&&C->Inventory->CountOf("Motor")==0&&MineDrain<=0,TEXT("mended, it waits for power"));
+		Expect(S->Milestones.Contains("PumpMended")&&C->Inventory->CountOf("Gear")==0&&MineDrain<=0,TEXT("mended, it waits for power"));
 		AddUnit("FuelGen",Land(MineMouth+FVector(-900,900,0)),0);S->Units.Last().Input.Add({"Fuel",20});
 		AddUnit("Pole",Land(MineMouth+FVector(-300,900,0)),0);
 		AddLink(S->Units[First].Id,S->Units[First+1].Id,"Wire");

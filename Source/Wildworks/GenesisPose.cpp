@@ -602,7 +602,7 @@ void UGenesisSession::Anim(float Dt)
 }
 void UGenesisSession::WeatherTick(float Dt)
 {
-	const int32 Phase=Weather<0?Spell()%5:Weather; // 0 clear, 1 clear with a breeze in the hills' snow, 2 rain, 3 fog, 4 wind
+	const int32 Phase=Weather<0?ClearFor>0?0:Spell()%5:Weather; // 0 clear, 1 clear with a breeze in the hills' snow, 2 rain, 3 fog, 4 wind
 	Covered=false;
 	for(const auto& U:S->Units)
 		if ((U.Kind=="Roof"||U.Kind=="Floor"||U.Kind=="RoofSlope"||U.Kind=="RoofPeak")&&U.Pos.Z+(U.Kind=="Roof"||U.Kind=="Floor"?0:150)>C->Camera->GetComponentLocation().Z &&
@@ -674,6 +674,7 @@ void UGenesisSession::WeatherTick(float Dt)
 	if(BirdLoop) BirdLoop->SetVolumeMultiplier(FMath::Max(.001f,WWDuck*Daylight*(1-Wet)*(Covered?Hush*.15f:.55f)*Here(.5f,.35f,.6f,1.4f)*(1-(Murk>0?.8f:.3f)*Murk)*(1-Cold)));
 	if(LeafLoop) LeafLoop->SetVolumeMultiplier(WWDuck*(Covered?Hush*.07f:.36f)*Gust*Here(.3f,1.3f,.6f,.3f)*(1-.9f*Cold));
 	IsleAir(Dt,GroundNow,Blow,Daylight*(1-Wet));
+	Mists(Dt,GroundNow);
 	// When the wind leans on the wood, a trunk somewhere near groans, now to one side, now behind.
 	if((Groan-=Dt*FMath::Max(0.f,Gust-.7f)*(1-Cold))<=0&&!Title)
 	{

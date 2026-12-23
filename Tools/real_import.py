@@ -1,9 +1,13 @@
 """Imports what Tools/real_audio.py cut (Art/audio/real/*.flac): Loop* over the machines' synthesised loops in /Game/Genesis,
 everything else into /Game/Audio. The loops go round without end."""
+import sys
 import unreal as u
 from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from since import due
 tasks = []
 for f in sorted((Path(__file__).resolve().parents[1]/'Art/audio/real').glob('*.flac')):
+    if not due(f): continue
     t = u.AssetImportTask()
     t.filename = str(f); t.destination_path = '/Game/Genesis' if f.stem.startswith('Loop') else '/Game/Audio'
     t.automated = t.replace_existing = t.save = True

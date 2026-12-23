@@ -1,9 +1,11 @@
 """Brings Art/genesis/found (Art/blender/found.py: models put together from CC0 scans) into the game: /Game/Genesis/Found/GX_<Name>
 and their icons. UGenesisSession::Model takes these before any other model of the same name.
   UnrealEditor-Cmd Wildworks.uproject /Engine/Maps/Entry -ExecutePythonScript=<repo>/Tools/found_import.py -unattended -RenderOffscreen -nosound"""
-import json
+import json, sys
 import unreal as u
 from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from since import due
 SRC, DEST = Path(__file__).resolve().parents[1] / 'Art/genesis/found', '/Game/Genesis/Found'
 SKIP = ('Hammer', 'Roots1', 'Roots2', 'Roots3')   # the hammer has another grip; the firs have roots of their own bark (Tools/roots_import.py)
 SOFT = ('Branch', 'Leaf', 'Fiber', 'Rope', 'Berry', 'Meat', 'Roast')   # carried or picked up: nothing to walk into
@@ -42,7 +44,7 @@ def cover(folder):   # what the patches of ground cover are made of: light comes
 n = 0
 for f in sorted(SRC.glob('GX_*.glb')) + sorted(CLOTH.values()):
     name = f.stem.removeprefix('GX_'); cloth = f'GX_{name}' in CLOTH
-    if name in SKIP: continue
+    if name in SKIP or not due(f): continue
     assert f.stat().st_size > 1000, f'{f.name} is only a pointer: git lfs pull'
     bring(f, DEST)
     mesh = u.load_asset(f'{DEST}/{f.stem}/StaticMeshes/{f.stem}')
@@ -100,7 +102,7 @@ for f in sorted(SRC.glob('GX_*.glb')) + sorted(CLOTH.values()):
     e, c = mesh.get_bounds().box_extent, mesh.get_bounds().origin
     u.log_warning(f'WW found {name}: {2 * e.x:.0f} x {2 * e.y:.0f} x {2 * e.z:.0f} cm, foot at {c.z - e.z:.0f}, {tris} triangles, {mesh.get_num_lods()} lods, {mesh.get_num_sections(0)} parts')
 for f in sorted(SRC.glob('Icon_*.png')):
-    if f.stem[5:] in SKIP: continue
+    if f.stem[5:] in SKIP or not due(f): continue
     bring(f, '/Game/Genesis/UI')
     x = u.load_asset('/Game/Genesis/UI/' + f.stem)
     x.set_editor_property('lod_group', u.TextureGroup.TEXTUREGROUP_UI); x.set_editor_property('never_stream', True)

@@ -201,6 +201,7 @@ void UWWUserSettings::Startup()
 	{
 		SetOverallScalabilityLevel(Preset);
 		AdaptiveFPS = 0; DLSS = 0; Fine = 100;
+		FParse::Value(FCommandLine::Get(), TEXT("wwdlss="), DLSS); // 1 the screen's own pixels, 2 to 4 fewer and fewer
 		if (FParse::Value(FCommandLine::Get(), TEXT("wwscale="), Scale)) { SetResolutionScaleValueEx(FMath::Min(Scale, 100.f)); Fine = FMath::Clamp(FMath::RoundToInt(Scale), 100, 200); }
 		ApplyNonResolutionSettings();
 	}

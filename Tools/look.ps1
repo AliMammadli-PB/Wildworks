@@ -2,6 +2,7 @@
 #   powershell -ExecutionPolicy Bypass -File Tools\look.ps1 -Name before                          all places as a strong card draws them
 #   ... -Name cost -Places wood,camp -Sets old,high,epic,epic125,epic150                           what the pixels cost
 #   ... -Name tries -Places wood,camp -Sets epic,px1,fog,shadow,gi,far,aniso,soft                  one change at a time, against epic
+#   ... -Name big -Places wood,camp -Sets epic,dlaa,dlss -X 3840 -Y 2160                         on a 4K screen, as Ali plays
 #   ... -Name night -Places camp,peak -Hour 22        -Turn 0,90,180,270 looks round to choose a direction
 # Pictures: Saved_look\Screenshots\<name>-<place>-<set>.png, the table: Saved\look\<name>.csv. The vale's own ground, the hands and the figure are shown to no AI:
 # pictures to be looked at come from the free ground (plains_ground.py -wwground=cc0 -wwgroundonly) or from places outside the vale; the figure is the mannequin here.
@@ -12,7 +13,8 @@ $root = Split-Path $PSScriptRoot; $out = Join-Path $root 'Saved\look'; New-Item 
 # metres, and the direction looked in (yaw, pitch). The list of test\qrafika-noqteleri.md in the project's files.
 $at = [ordered]@{ landing = 92, 98, 0, -4; stream = 101, 122, 0, -10; camp = 60, 120, 0, -4; lakehouse = -700, -480, 0, -4; wreck = -980, 394, 0, -4; fen = -610, 790, 0, -4
     arch = 1290, 480, 0, 0; ice = -330, -780, 0, -4; peak = 116, -942, 0, -8; wood = 184, 978, 0, 2 }
-$set = @{ old = '-wwpreset=2 -wwscale=67'; high = '-wwpreset=2 -wwscale=100'; epic = '-wwpreset=3 -wwscale=100'; epic125 = '-wwpreset=3 -wwscale=125'; epic150 = '-wwpreset=3 -wwscale=150' }
+$set = @{ old = '-wwpreset=2 -wwscale=67'; high = '-wwpreset=2 -wwscale=100'; epic = '-wwpreset=3 -wwscale=100'; epic125 = '-wwpreset=3 -wwscale=125'; epic150 = '-wwpreset=3 -wwscale=150'
+    dlaa = '-wwpreset=3 -wwdlss=1'; dlss = '-wwpreset=3 -wwdlss=2' }
 $try = @{ px1 = 'r.Nanite.MaxPixelsPerEdge 1'; fog = 'r.VolumetricFog.GridPixelSize 8,r.VolumetricFog.GridSizeZ 128'
     shadow = 'r.Shadow.Virtual.MaxPhysicalPages 8192,r.Shadow.Virtual.ResolutionLodBiasDirectional -0.5,r.Shadow.Virtual.ResolutionLodBiasDirectionalMoving -0.5'
     gi = 'sg.GlobalIlluminationQuality 4'; reflect = 'sg.ReflectionQuality 4'; far = 'r.ViewDistanceScale 1.5,grass.CullDistanceScale 1.5'; aniso = 'r.MaxAnisotropy 16,r.VT.MaxAnisotropy 16'

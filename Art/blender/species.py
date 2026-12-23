@@ -1,5 +1,5 @@
 """Some sixty kinds of tree for the lands of the island, each in the look its place and season gives it: green, turned, bare, under snow, of the dry land.
-  python Art/blender/species.py [-- names]      after Tools/fetch_polyhaven.py; writes Art/genesis/found/GX_Tree_<Kind>.glb. Centimetres.
+  python Art/blender/species.py [-- names]      after Tools/fetch_ambientcg.py; writes Art/genesis/found/GX_Tree_<Kind>.glb. Centimetres.
 Our own shapes: a crown grows towards the light by itself (space colonisation: Runions, Lane, Prusinkiewicz 2007), its wood as thick as what it carries asks for.
 Every leaf is cut out along its own outline from a photographed one (ambientCG, CC0), opaque, folded a little; no masks. Every trunk spreads into roots that go under the ground.
 The trunk's material has "Bark" in its name: Tools/tree_sockets.py finds it by that."""
@@ -139,8 +139,9 @@ def leaves(f, r, look, P, D, up_, L, mid, soft=.5, fold=.16, curl=.2, tone=None,
     for k, q in enumerate(shapes):
         i = which == k
         if not i.any(): continue
-        x, y = q[:, 1], q[:, 0] - .5; l = L[i][:, None, None]; V = P[i][:, None] + l * (D[i][:, None] * x[None, :, None] + S[i][:, None] * y[None, :, None] + U[i][:, None] * (N.abs(y) * fold * 2 - curl * x ** 2)[None, :, None]); n = len(q); C = P[i][:, None] + l * (D[i][:, None] * .5 - U[i][:, None] * curl * .25); V = N.concatenate([V, C], 1) # a fan about the middle rib
-        uv = N.concatenate([q, [(.5, .5)]]); u = N.stack([(tone[i][:, None] + uv[None, :, 0]) / 4, N.broadcast_to(1 - (k + 1 - uv[None, :, 1]) / 4, (i.sum(), n + 1))], -1); T = [(n, a, (a + 1) % n) for a in range(n)]; M = U[i][:, None] + S[i][:, None] * N.r_[-y * fold * 3, 0][None, :, None]; f.add(m, V, T, u, unit(M) * (1 - soft) + M0[i][:, None])
+        x, y = q[:, 1], q[:, 0] - .5; l = L[i][:, None, None]; V = P[i][:, None] + l * (D[i][:, None] * x[None, :, None] + S[i][:, None] * y[None, :, None] + U[i][:, None] * (N.abs(y) * fold * 2 - curl * x ** 2)[None, :, None]); n = len(q); uv, T, yy = q, [(0, a, a + 1) for a in range(1, n - 1)], y
+        if n > 6: C = P[i][:, None] + l * (D[i][:, None] * .5 - U[i][:, None] * curl * .25); V = N.concatenate([V, C], 1); uv, T, yy = N.concatenate([q, [(.5, .5)]]), [(n, a, (a + 1) % n) for a in range(n)], N.r_[y, 0] # a fan about the middle rib; the small ones from the foot
+        u = N.stack([(tone[i][:, None] + uv[None, :, 0]) / 4, N.broadcast_to(1 - (k + 1 - uv[None, :, 1]) / 4, (i.sum(), len(uv)))], -1); M = U[i][:, None] + S[i][:, None] * (-yy * fold * 3)[None, :, None]; f.add(m, V, T, u, unit(M) * (1 - soft) + M0[i][:, None])
 def blades(f, r, tones, P, D, L, w, mid, soft=.5, droop=0., tone=None, two=False): # needles, stiff leaves: one triangle each, or bent in two
     m = blade_of(tones); D = unit(D); S = unit(N.cross(D, r.normal(0, 1, D.shape))); L = L[:, None]; w = (w * N.ones(len(P)))[:, None]; tone = r.choice(4, len(P), p=(.34, .3, .22, .14)) if tone is None else tone; B = P + D * L - UP * L * droop; n = unit(N.cross(S, D)); n *= N.sign(n[:, 2:] + 1e-6); M = n * (1 - soft) + unit(P - mid) * soft; u = (tone + .5) / 4
     if two: C = P + D * L * .5 - UP * L * droop * .2; V = N.stack([P - S * w / 2, P + S * w / 2, C - S * w / 2, C + S * w / 2, B], 1); f.add(m, V, [(0, 1, 3), (0, 3, 2), (2, 3, 4)], N.stack([N.stack([u - .08, 0 * u + .05], 1), N.stack([u + .08, 0 * u + .05], 1), N.stack([u - .08, 0 * u + .5], 1), N.stack([u + .08, 0 * u + .5], 1), N.stack([u, 0 * u + .97], 1)], 1), N.repeat(M[:, None], 5, 1))
@@ -216,20 +217,20 @@ def turned(name, seed, *a, look, tones, **k): # the same kind in other seasons: 
     T(name, seed, *a, look=look, **k)
     for i, (more, t, snow) in enumerate(tones): T(name + more, seed + 1 + i, *a, look=None if t is None else (look[0], t, *look[2:]), snow=snow, **{**k, **({'fine': 6500, 'tip': .7, 'points': int(k.get('points', 1500) * 1.35)} if t is None else {})})
 # old wood and meadow
-turned('Birch', 10, 1350, 290, 330, 'oval', 13, 'birch', look=('LeafSet014', FRESH), n=3000, per=8, size=9, points=1500, sag=.10, droop=.55, wander=.2, tones=[('Autumn', YELLOW, 0), ('Snow', None, 1.)])
-turned('Oak', 20, 1250, 620, 260, 'wide', 38, ('Bark001', (.95, .88, .78)), look=('LeafSet016', GREEN), n=3300, per=8, size=14, points=2100, wander=.38, tones=[('Autumn', BROWN, 0), ('Snow', None, 1.)])
-turned('Maple', 30, 1200, 440, 260, 'round', 24, 'Bark002', look=('LeafSet010', GREEN), n=2700, per=7, size=17, points=1700, corners=11, tones=[('Autumn', ORANGE, 0), ('Red', RED, 0)])
-turned('Beech', 40, 1550, 480, 420, 'oval', 30, ('Bark005', (2.1, 2.0, 1.9), .4), look=('LeafSet024', GREEN), n=3300, per=8, size=12, points=1900, tones=[('Autumn', ORANGE, 0), ('Copper', PURPLE, 0)])
+turned('Birch', 10, 1350, 290, 330, 'oval', 13, 'birch', look=('LeafSet014', FRESH), n=5600, per=12, size=5.3, corners=4, points=1500, sag=.10, droop=.55, wander=.2, tones=[('Autumn', YELLOW, 0), ('Snow', None, 1.)])
+turned('Oak', 20, 1250, 620, 260, 'wide', 38, ('Bark001', (.95, .88, .78)), look=('LeafSet016', GREEN), n=4800, per=11, size=8.5, corners=6, points=2100, wander=.38, tones=[('Autumn', BROWN, 0), ('Snow', None, 1.)])
+turned('Maple', 30, 1200, 440, 260, 'round', 24, 'Bark002', look=('LeafSet010', GREEN), n=3800, per=10, size=10, points=1700, corners=9, tones=[('Autumn', ORANGE, 0), ('Red', RED, 0)])
+turned('Beech', 40, 1550, 480, 420, 'oval', 30, ('Bark005', (2.1, 2.0, 1.9), .4), look=('LeafSet024', GREEN), n=4500, per=12, size=7.4, corners=5, points=1900, tones=[('Autumn', ORANGE, 0), ('Copper', PURPLE, 0)])
 T('Hornbeam', 50, 1050, 400, 180, 'oval', 21, ('Bark008', (.9, .9, .95), .4), look=('LeafSet011', GREEN), n=2900, per=8, size=11, points=1600, wander=.32)
 T('Elm', 55, 1450, 520, 380, 'vase', 29, ('Bark001', (.85, .78, .68)), look=('LeafSet001', DARK), n=3200, per=8, size=11, points=1800)
-T('Linden', 60, 1350, 430, 240, 'oval', 27, 'Bark012', look=('LeafSet004', GREEN), n=3000, per=7, size=14, points=1700, sag=.06)
+T('Linden', 60, 1350, 430, 240, 'oval', 27, 'Bark012', look=('LeafSet004', GREEN), n=5000, per=10, size=8, corners=6, points=1700, sag=.06)
 T('Alder', 65, 1150, 300, 220, 'cone', 15, ('Bark002', (.62, .58, .54)), look=('LeafSet009', DARK), n=2700, per=7, size=11, points=1400, stems=2, spread=.18)
 T('Willow', 70, 950, 460, 180, 'round', 30, ('Bark001', (.88, .8, .66)), look=('LeafSet013', GREYGREEN), n=3400, per=9, size=15, points=1600, corners=6, wander=.35)
 T('WeepingWillow', 72, 1050, 520, 230, 'umbrella', 34, ('Bark001', (.9, .82, .68)), look=('LeafSet013', FRESH), n=900, per=8, size=15, points=1300, corners=6, hanging=(420, 430, ('LeafSet013', FRESH), 15, 8.5))
 T('Ash', 75, 1450, 430, 380, 'oval', 25, ('Bark012', (1.0, 1.0, 1.0), .5), how='pin', look=('LeafSet018', GREEN), n=2100, per=11, size=11, twig=34, points=1500, corners=6)
 turned('Rowan', 80, 720, 240, 150, 'oval', 9, ('Bark007', (.8, .78, .72), .5), how='pin', look=('LeafSet011', GREEN), n=1300, per=13, size=8, twig=24, points=1000, corners=6, berries=(150, 1.1, ((190, 44, 20),) * 4, 12), tones=[('Snow', None, .9)])
 T('Poplar', 85, 1900, 190, 160, 'column', 23, ('Bark002', (.85, .82, .76), .3), look=('LeafSet023', GREEN), n=3300, per=8, size=10, points=1900, sag=-.45, droop=.1, seg=24)
-turned('Aspen', 90, 1250, 270, 420, 'oval', 13, ('Bark007', (1.05, 1.05, 1.0), .5), look=('LeafSet023', FRESH), n=2500, per=8, size=9, points=1300, tones=[('Autumn', YELLOW, 0)])
+turned('Aspen', 90, 1250, 270, 420, 'oval', 13, ('Bark007', (1.05, 1.05, 1.0), .5), look=('LeafSet023', FRESH), n=4500, per=12, size=5.3, corners=5, points=1300, tones=[('Autumn', YELLOW, 0)])
 T('CherryBloom', 95, 720, 390, 170, 'vase', 17, ('Bark010', (.62, .5, .46), .3), look=('LeafSet009', PINK), n=3800, per=9, size=7, twig=20, points=1300, corners=6)
 T('Apple', 100, 520, 300, 130, 'wide', 13, ('Bark006', (.8, .74, .68), .5), look=('LeafSet022', GREEN), n=2100, per=8, size=10, points=1000, wander=.42, corners=6, berries=(90, 3.6, ((168, 46, 28),) * 4, 1, 8))
 T('Hawthorn', 105, 480, 230, 70, 'round', 9, ('Bark006', (.75, .7, .62), .5), look=('LeafSet030', DARK), n=2300, per=8, size=8, twig=18, points=1100, wander=.45, stems=3, spread=.4, berries=(120, 1.1, ((150, 30, 22),) * 4, 6))

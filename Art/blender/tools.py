@@ -1,6 +1,6 @@
 """What the hand holds: a true stone axe and a smith's hammer, in place of the steel hatchet and the science fiction one.
   blender -b -P Art/blender/tools.py [-- names]      after Tools/fetch_polyhaven.py; writes Art/genesis/found/GX_<Name>.glb and Icon_<Name>.png, as found.py does.
-The hand knows a tool by its shaft: StoneAxe keeps the shaft of wooden_axe_03 point for point (butt at z -22.4) and its edge 12.3 out to -Y;
+The hand knows a tool by its shaft: StoneAxe keeps the shaft of wooden_axe_03 point for point (butt at z -22.4) and its edge 12.2 out to -Y;
 HandHammer has its butt at z -11.9 and a shaft of 1.8 radius, as TrailHammer. Run Tools/tool_sockets.py on them afterwards.
 Lantern stands where the camp kit's stood, as tall as that. Shafts and the hammer's head: Poly Haven (CC0); the rest is ours."""
 import sys
@@ -9,6 +9,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from goods import *
 import goods
 pieces.clear()
+N_ = noise.noise
 
 def scanned(name, wear=None): # the scan's own pictures as a recipe
     d = SRC / name / 'textures'; f = lambda k: next(p for p in d.iterdir() if k in p.name)
@@ -19,26 +20,41 @@ def scanned(name, wear=None): # the scan's own pictures as a recipe
 def loose(o): # the bodies a scan is made of
     bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active = o; bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.mesh.separate(type='LOOSE'); bpy.ops.object.mode_set(mode='OBJECT'); return list(bpy.context.selected_objects)
 
-def greenstone(g): # knapped, then ground at the edge: scars like shells over the body, polish and scratches toward the bit
-    x, y, z = g.xyz; a = g.fog(3.2, 7, .62, .5); f = g.fog(.35, 5, .6); sc_ = g.cells(2.1, warp=.45, stretch=(.8, 1.2, 1)); sm = g.cells(.95, warp=.5); bit = g.ramp(y, -7.6, -10.6); ridge = g.ramp(g.cells(2.1, 'DISTANCE_TO_EDGE', .45, (.8, 1.2, 1)), .07, .0)
-    vein = g.mul(g.ramp(g.do('ABSOLUTE', g.sub(g.fog(3.6, 5, .6, 1.2, 5.), .5)), .014, .002), g.ramp(g.fog(4, 2, off=17.), .54, .66), .5); c = g.mix(a, (.026, .031, .028), (.078, .088, .078)); c = g.mix(g.mul(g.ramp(g.fog(1.2, 6, .7, off=9.), .52, .70), .35), c, (.125, .130, .112)); c = g.mix(g.mul(g.ramp(g.fog(.22, 3, off=30.), .60, .72), .5), c, (.19, .195, .17)); c = g.mix(vein, c, (.27, .28, .25)); c = g.mix(g.mul(ridge, g.sub(1, bit), g.ramp(g.fog(1.3, 5, off=11.), .45, .65), .35), c, (.15, .16, .145)); scratch = g.fog(.5, 4, .6, off=3., stretch=(1, 14, 1)); c = g.mix(g.mul(bit, .30), c, (.12, .13, .118)); e = g.mul(g.edge(.12), .45); c = g.mix(e, c, (.24, .25, .23))
-    scar = g.add(g.mul(g.mul(sc_, sc_), .30), g.mul(g.mul(sm, sm), .07)); wood_ = g.mul(g.ramp(y, -9.4, -11.6), g.ramp(g.fog(1.1, 6, .7, off=21.), .45, .62), .5); c = g.mix(wood_, c, (.17, .10, .05)); return c, g.mix(bit, g.ramp(f, .3, .7, .52, .74), g.ramp(scratch, .3, .7, .24, .46)), 0., g.add(g.mix(bit, scar, g.mul(scratch, .010)), g.mul(f, .012))
-def sinew(g): # strips of rawhide, wetted, wound and dried hard
-    a, f = g.fog(1.6, 6, .65), g.fog(.12, 4); c = g.mix(a, (.13, .070, .032), (.36, .235, .125)); d = g.sub(1, g.ramp(g.hollow(.5), .2, .85)); c = g.mix(g.mul(d, .85), c, (.045, .024, .013)); return c, g.ramp(a, .3, .7, .42, .66), 0., g.add(g.mul(f, .02), g.mul(a, .03))
+def flint(g): # struck to shape: every scar a shallow shell with its ripples, ridges between them worn pale, chalk of the old rind left near the poll
+    x, y, z = g.xyz; scar, ridge, rind = g.attr('struck'); a, b, f = g.fog(4., 7, .62, .6), g.fog(1.0, 6, .66, off=4.), g.fog(.22, 5, .66); c = g.mix(a, (.020, .0165, .0125), (.078, .062, .044)); c = g.mix(g.mul(g.ramp(b, .5, .75), .35), c, (.115, .092, .066)); c = g.mix(g.mul(g.ramp(g.fog(.45, 4, off=9.), .60, .70), .4), c, (.17, .145, .108)); band = g.ramp(g.do('ABSOLUTE', g.sub(g.fog(3., 5, .55, 1.4, 17.), .5)), .05, .0); c = g.mix(g.mul(band, .22), c, (.15, .105, .062))
+    c = g.mix(g.mul(g.ramp(ridge, .35, 1.), .45), c, (.19, .160, .118)); chalk = g.mul(g.ramp(rind, .35, .65), g.ramp(b, .35, .55)); c = g.mix(chalk, c, g.mix(f, (.21, .175, .125), (.36, .31, .235))); thin_ = g.ramp(y, -10.2, -12.2); c = g.mix(g.mul(thin_, .35), c, (.23, .20, .16)); c = g.mix(g.mul(g.sub(1, g.ramp(g.hollow(1.2), .2, .85)), .5), c, (.03, .024, .018))
+    return c, g.mix(chalk, g.ramp(g.add(b, g.mul(ridge, .15)), .3, .8, .34, .56), .9), 0., g.add(g.mul(g.do('SINE', g.mul(scar, 26.)), .0011), g.add(g.mul(f, .012), g.mul(chalk, f, .05)))
+def sinew(g): # strips of rawhide, wetted, wound and dried hard: glassy where thin, stained by hands and smoke
+    a, b, f = g.fog(2.2, 6, .65), g.fog(.55, 6, .7, off=5.), g.fog(.10, 4); c = g.mix(a, (.060, .030, .014), (.225, .130, .062)); c = g.mix(g.mul(g.ramp(b, .50, .72), .55), c, (.33, .215, .115)); c = g.mix(g.mul(g.ramp(b, .46, .28), .6), c, (.030, .014, .008)); d = g.sub(1, g.ramp(g.hollow(.6), .2, .9)); c = g.mix(g.mul(d, .9), c, (.018, .010, .006)); return c, g.ramp(b, .3, .7, .34, .66), 0., g.add(g.mul(f, .025), g.add(g.mul(b, .11), g.mul(a, .05)))
 def pitch_(g): a = g.fog(.9, 6, .65); return g.mix(a, (.010, .007, .005), (.040, .024, .014)), g.ramp(a, .35, .65, .22, .60), 0., g.mul(a, .16)
 @good('StoneAxe', size=2048)
 def f():
     o = scan('wooden_axe_03')[0]; got = sorted(loose(o), key=lambda q: -(max(v.co.z for v in q.data.vertices) - min(v.co.z for v in q.data.vertices))); shaft = got[0]; [bpy.data.objects.remove(q) for q in got[1:]]
     dark = lambda g, c, r, k, h: (g.mix(g.mul(g.sub(1, g.ramp(g.hollow(1.4), .25, .9)), .8), c, (.03, .018, .011)), g.top(r, .42), 0., h)
     shaft.data.materials.clear(); shaft.data.materials.append(scanned('wooden_axe_03', dark)); shaft.data.name = 'shaft'; parts.append(shaft)
-    # the blade: a lens in section, narrow through the haft, wide and curved at the bit. y runs from the poll to the bit
-    ny, n = 34, 28; V = []; zc = 33.2; off = Vector((4, 9, 2))
-    for i in range(ny + 1):
-        t = i / ny; y = 4.7 - 16.9 * t; up = (3.0 + .7 * min(1, t * 6) ** .5 + 2.7 * max(0, t - .34) ** 1.35 * 1.55) * (.80 + .20 * min(1, t / .07) ** .5); dn = (3.0 + .7 * min(1, t * 6) ** .5 + 4.2 * max(0, t - .34) ** 1.35 * 1.55) * (.80 + .20 * min(1, t / .07) ** .5); th = 1.62 * min(1, (t + .02) / .10) ** .45 * (1 if t < .55 else max(.012, 1 - ((t - .55) / .45) ** 1.9))
-        for j in range(n):
-            a = 2 * pi * j / n; c, s = cos(a), sin(a); h = up if s > 0 else dn; sag = .75 * (1 - s * s) * max(0, t - .8) / .2 # the bit is a bow
-            p = Vector((math.copysign(abs(c) ** 1.12, c) * th, y + (1.5 * s * s) * max(0, (t - .62) / .38) ** 2 , zc + math.copysign(abs(s) ** .92, s) * h)); d = Vector((c, 0, s * .5)); q = p * .42 + off; k = min(1, 5 * (1 - t) + .05); p += d * (.34 * noise.noise(q) + .16 * noise.noise(q * 2.4)) * k * (.5 if abs(y) < 3.2 else 1) + Vector((0, .10 * noise.noise(Vector((s * 6, 3, t * 3))) * (t > .9), 0)); V.append(p)
-    F = [(i * n + j, (i + 1) * n + j, (i + 1) * n + (j + 1) % n, i * n + (j + 1) % n) for i in range(ny) for j in range(n)] + [tuple(range(n)), tuple(range(ny * n, ny * n + n))[::-1]]; b = quads(V, F, stuff('greenstone', greenstone, .05), True, .9); bpy.context.view_layer.objects.active = b; bpy.ops.object.select_all(action='DESELECT'); b.select_set(True); bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.mesh.normals_make_consistent(inside=False); bpy.ops.object.mode_set(mode='OBJECT')
+    # the blade: a thick lens of flint, struck from both faces along its whole rim. y runs from the poll to the bit
+    zc = 33.2; bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=7, radius=1); b = bpy.context.object; D = [v.co.copy() for v in b.data.vertices]; off = Vector((4, 9, 2)); lens = lambda q: max(0., 1 - q * q)
+    def outline(t): return (2.2 + 2.3 * min(1, t / .74) ** 1.2) * max(0, 1 - max(0, (t - .66) / .35) ** 2.6) ** .5 * (.70 + .30 * min(1, t / .10) ** .5)
+    P = []
+    for d in D:
+        t = .5 - d.y * .5; y = 4.7 - 16.9 * t; rim = math.hypot(d.x, d.z) + 1e-9; s, c_ = d.z / rim, abs(d.x) / rim; h = outline(min(1, t)); e = math.atan2(abs(d.x), d.z) / pi * 2 - 1 # -1 upper rim, +1 lower rim
+        w_ = -e; z = h * w_ * (1.06 if w_ < 0 else .94); th = 1.95 * (min(1, t / .10) ** .5) * (1 if t < .42 else max(.0, 1 - ((t - .42) / .58) ** 2.0)) * (.10 + .90 * lens(abs(w_)) ** .62); P.append(Vector((math.copysign(th, d.x) if abs(d.x) > 1e-6 else 0, y + .10 * z * (t > .5) * (t - .5), z)))
+    hits = []
+    for face in (1, -1):
+        for u, big in [(rnd(0, 1), rnd(1.5, 2.7)) for _ in range(20)] + [(rnd(0, 1), rnd(.55, 1.05)) for _ in range(34)] + [(rnd(.36, .64), rnd(.35, .75)) for _ in range(20)]: # u: round the rim, from the poll over the top, the bit (.5) and back
+            t = 1 - abs(2 * u - 1) ** .8; h = outline(min(t, .985)); top_ = u < .5; edge_ = t > .90; z = (1 if top_ else -1) * h * (rnd(0, 1) if edge_ else 1.); hits.append((face, Vector((0, 4.7 - 16.9 * t + (big * .35 if edge_ else 0), z * (1 - .22 * big / max(h, 1.)))), big, rnd(.26, .40) * big ** .7, rnd(.8, 1.35)))
+    V, A = [], []
+    for p in P:
+        face = 1 if p.x >= 0 else -1; best, second, far = 0., 0., 0.
+        for f_, c, R, dep, long_ in hits:
+            if f_ != face: continue
+            q = math.hypot((p.y - c.y) * long_, p.z - c.z) / R
+            if q < 1:
+                k = dep * (1 - q ** 3)
+                if k > best: second, best, far = best, k, q * R
+                elif k > second: second = k
+        q = p + off; k = min(1, abs(p.x) / .5); x = p.x - face * min(abs(p.x) * .82, best * (.35 + .65 * k)); r_ = 1 - min(1, (best - second) / .05) if best > .015 else 0.; n_ = N_(q * .5) * .22 + N_(q * 1.6) * .05; V.append(Vector((x + face * n_ * k, p.y + .20 * N_(Vector((p.z * 1.9, 3, face))) * (p.y < -9) + .10 * N_(q * 2.2), p.z + .16 * N_(Vector((p.y * 1.7, 7, 0))) * (1 - k) + zc))); A.append((far, r_, max(0, (p.y - 1.) / 3.7) + .5 * N_(q * .45)))
+    b.data.vertices.foreach_set('co', [c * .01 for p in V for c in p]); b.data.materials.append(stuff('flint', flint, 0)); b.data.uv_layers or b.data.uv_layers.new(name='UVMap'); b.data.polygons.foreach_set('use_smooth', [True] * len(b.data.polygons)); b.data.update(); tag(b, 'struck', A); b['tris'] = 3600; parts.append(b)
     m = stuff('sinew', sinew, .05); P = [v.co * 100 for v in shaft.data.vertices if .24 < v.co.z < .392]; y0 = (max(p.y for p in P) + min(p.y for p in P)) / 2; A, B_ = max(abs(p.x) for p in P) + .16, (max(p.y for p in P) - min(p.y for p in P)) / 2 + .16
     Q, a, S = [], 0., 14; low, high = 28.15, 38.15
     def go(turns, z): # on round the haft; z(share of the way, angle)

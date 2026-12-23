@@ -137,7 +137,7 @@ void AWWResourceNode::Root()
 	}
 	EastUp /= 4 * Reach * Reach; SouthUp /= 4 * Reach * Reach; // eight evenly round: the sum of the squares is four times the square of the reach
 	for (int32 I = 0; I < 8; I++) {const FVector Out = FRotator(0, 45.f * I, 0).Vector() * Reach; Hang = FMath::Max(Hang, Out.X * EastUp + Out.Y * SouthUp - Ring[I]);}
-	Base.Z -= FMath::Clamp(Hang - 3., 0., Wide * .45);
+	Base.Z -= FMath::Clamp(Hang - Wide * .3, 0., Wide * .4); // their underside reaches that far into the soil by itself
 	const FVector Slope = FVector(-EastUp, -SouthUp, 1).GetSafeNormal();
 	Feet->SetWorldTransform(FTransform(FRotationMatrix::MakeFromZX(Slope, FRotator(0, RestRotation.Yaw + 40.f * Kind, 0).Vector()).ToQuat(), FVector(Middle.X, Middle.Y, Base.Z), FVector(Wide / 30.f)));
 }

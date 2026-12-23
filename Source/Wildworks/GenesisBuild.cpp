@@ -513,7 +513,10 @@ void UGenesisSession::Trim()
 	{
 		const FVector Up=FRotator(0,U->Yaw,0).Vector(),Side=FRotator(0,U->Yaw+90,0).Vector();
 		if (U->Kind=="RoofSlope")
+		{
 			if (const auto* W=At(Roofs,U->Pos+Up*300,40);W&&W->Kind=="RoofSlope"&&U->Id<W->Id&&FRotator(0,W->Yaw,0).Vector().Dot(Up)<-.9) RoofTrim.Add(Spawn("RoofRidge",U->Pos+Up*150,U->Yaw));
+			else if (!W&&!At(Roofs,U->Pos+Up*300+FVector(0,0,200),40)&&At(Walls,U->Pos+Up*150-FVector(0,0,GXEaves),60)) RoofTrim.Add(Spawn("RoofBack",U->Pos,U->Yaw)); // it leans on nothing: a wall up to its high edge
+		}
 		for (int32 S1:{-1,1})
 			if (!At(Roofs,U->Pos+Side*S1*300,60)&&At(Walls,U->Pos+Side*S1*150-FVector(0,0,GXEaves),60)) RoofTrim.Add(Spawn(U->Kind=="RoofSlope"?"GableSlope":"GablePeak",U->Pos+Side*S1*150,U->Yaw));
 	}

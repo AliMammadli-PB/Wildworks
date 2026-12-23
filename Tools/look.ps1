@@ -1,0 +1,35 @@
+# Measures what the picture costs, and takes it: every place x every set of settings, one hidden run each, 1920x1080. Nothing is saved.
+#   powershell -ExecutionPolicy Bypass -File Tools\look.ps1 -Name before                          all places as a strong card draws them
+#   ... -Name cost -Places wood,camp -Sets old,high,epic,epic125,epic150                           what the pixels cost
+#   ... -Name tries -Places wood,camp -Sets epic,px1,fog,shadow,gi,far,aniso,soft                  one change at a time, against epic
+#   ... -Name night -Places camp,peak -Hour 22        -Turn 0,90,180,270 looks round to choose a direction
+# Pictures: Saved_look\Screenshots\<name>-<place>-<set>.png, the table: Saved\look\<name>.csv. The vale's own ground, the hands and the figure are shown to no AI:
+# pictures to be looked at come from the free ground (plains_ground.py -wwground=cc0 -wwgroundonly) or from places outside the vale; the figure is the mannequin here.
+param([Parameter(Mandatory)][string]$Name, [string[]]$Places = @(), [string[]]$Sets = @('epic'), [double]$Hour = 12, [int[]]$Turn = @(), [int]$Shot = 40, [string]$More = '',
+    [int]$X = 1920, [int]$Y = 1080, [string]$Engine = 'C:\Users\Cavidan\Epic Games\UE_5.9', [string]$Map = '/Game/Maps/Island')
+$ErrorActionPreference = 'Stop'
+$root = Split-Path $PSScriptRoot; $out = Join-Path $root 'Saved\look'; New-Item -ItemType Directory -Force $out | Out-Null
+# metres, and the direction looked in (yaw, pitch). The list of test\qrafika-noqteleri.md in the project's files.
+$at = [ordered]@{ landing = 92, 98, 0, -4; stream = 101, 122, 0, -10; camp = 60, 120, 0, -4; lakehouse = -700, -480, 0, -4; wreck = -980, 394, 0, -4; fen = -610, 790, 0, -4
+    arch = 1290, 480, 0, 0; ice = -330, -780, 0, -4; peak = 116, -942, 0, -8; wood = 184, 978, 0, 2 }
+$set = @{ old = '-wwpreset=2 -wwscale=67'; high = '-wwpreset=2 -wwscale=100'; epic = '-wwpreset=3 -wwscale=100'; epic125 = '-wwpreset=3 -wwscale=125'; epic150 = '-wwpreset=3 -wwscale=150' }
+$try = @{ px1 = 'r.Nanite.MaxPixelsPerEdge 1'; fog = 'r.VolumetricFog.GridPixelSize 8,r.VolumetricFog.GridSizeZ 128'
+    shadow = 'r.Shadow.Virtual.MaxPhysicalPages 8192,r.Shadow.Virtual.ResolutionLodBiasDirectional -0.5,r.Shadow.Virtual.ResolutionLodBiasDirectionalMoving -0.5'
+    gi = 'sg.GlobalIlluminationQuality 4'; reflect = 'sg.ReflectionQuality 4'; far = 'r.ViewDistanceScale 1.5,grass.CullDistanceScale 1.5'; aniso = 'r.MaxAnisotropy 16,r.VT.MaxAnisotropy 16'
+    soft = 'r.TSR.History.ScreenPercentage 200' }
+if (-not $Places.Count) { $Places = @($at.Keys) }
+$Places = @($Places -split ','); $Sets = @($Sets -split ',')   # -File hands a list over as one word
+$rows = foreach ($p in $Places) { foreach ($s in $Sets) { foreach ($t in $(if ($Turn.Count) { $Turn } else { $at[$p][2] })) {
+    if (-not $at.Contains($p) -or -not ($set.ContainsKey($s) -or $try.ContainsKey($s))) { throw "no place or set called $p / $s" }
+    $id = "$Name-$p-$s$(if ($Turn.Count) { "-$t" })"; $log = "$out\$id.log"; Remove-Item $log -ErrorAction SilentlyContinue
+    Remove-Item (Join-Path $root 'Saved_look\SaveGames') -Recurse -Force -ErrorAction SilentlyContinue   # every run is a new game; the player's own saves lie elsewhere
+    $flags = if ($set.ContainsKey($s)) { $set[$s] } else { "$($set.epic) -ExecCmds=`"$($try[$s])`"" }
+    $a = "`"$root\Wildworks.uproject`" $Map`?game=/Script/Wildworks.WWGameMode?gxplay -game -RenderOffscreen -ResX=$X -ResY=$Y -ForceRes -nosound -nosplash -unattended -genesis -gxskip -wwmannequin -wwhour=$Hour -wwat=$($at[$p][0] * 100),$($at[$p][1] * 100),$t,$($at[$p][3]) $flags -wwshot=$Shot -wwshotname=$id -saveddirsuffix=look -abslog=`"$log`" $More"
+    $run = Start-Process "$Engine\Engine\Binaries\Win64\UnrealEditor.exe" $a -PassThru -WindowStyle Hidden
+    if (-not $run.WaitForExit(480000)) { Stop-Process -Id $run.Id -Force }
+    $text = if (Test-Path $log) { Get-Content $log -Raw } else { '' }
+    $take = { param($Pattern) if ($text -match $Pattern) { $Matches[1] } else { '' } }
+    [pscustomobject]@{ place = $p; set = $s; turn = $t; fps = & $take 'WW average FPS ([\d.]+)'; gpu = & $take 'WW frame ms: .*?gpu ([\d.]+)'; game = & $take 'WW frame ms: game ([\d.]+)'
+        render = & $take 'WW frame ms: .*?render ([\d.]+)'; drawn = & $take 'WW drawn (\S+ at \d+ %)'; compiling = & $take ', (\d+) shaders still compiling'; streamed = & $take 'streaming textures (\d+ MB of pool \d+ MB)' }
+} } }
+$rows | Export-Csv "$out\$Name.csv" -NoTypeInformation; $rows | Format-Table -AutoSize | Out-String -Width 200

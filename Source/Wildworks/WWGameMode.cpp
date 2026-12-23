@@ -26,6 +26,9 @@
 #include "RenderTimer.h"
 #include "RHI.h"
 #include "RHIStats.h"
+#include "ShaderCompiler.h"
+#include "Engine/Engine.h"
+#include "Engine/GameViewportClient.h"
 
 static const TCHAR* SaveSlot = TEXT("Wildworks");
 
@@ -92,7 +95,7 @@ void AWWGameMode::InitGameState()
 		{
 			SampleStart = FPlatformTime::Seconds();
 			SampleFrame = GFrameCounter;
-		}), FMath::Min(2.f, Seconds * 0.5f), false);
+		}), FMath::Max(Seconds * .5f, Seconds - 12.f), false); // the first seconds are loading, not the picture's cost
 		// Real time, not a world timer: a pause menu stops the world's timers and the shot would never come.
 		FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateWeakLambda(this, [this](float) { Shot(); return false; }), Seconds);
 		if (FParse::Param(FCommandLine::Get(), TEXT("wwgpu"))) // dev: a GPU pass breakdown in the log, just before the shot
@@ -179,6 +182,12 @@ void AWWGameMode::Shot()
 		UE_LOG(LogTemp, Display, TEXT("WW average FPS %.1f in %.2f seconds"), (GFrameCounter - SampleFrame) / Elapsed, Elapsed);
 		// Where the last frame went: game thread, render thread, GPU.
 		UE_LOG(LogTemp, Display, TEXT("WW frame ms: game %.1f render %.1f gpu %.1f"), FPlatformTime::ToMilliseconds(GGameThreadTime), FPlatformTime::ToMilliseconds(GRenderThreadTime), FPlatformTime::ToMilliseconds(RHIGetGPUFrameCycles()));
+	}
+	{
+		const auto Now = [](const TCHAR* Name) { const IConsoleVariable* V = IConsoleManager::Get().FindConsoleVariable(Name); return V ? V->GetFloat() : 0.f; };
+		const FIntPoint Size = GEngine && GEngine->GameViewport && GEngine->GameViewport->Viewport ? GEngine->GameViewport->Viewport->GetSizeXY() : FIntPoint::ZeroValue;
+		UE_LOG(LogTemp, Display, TEXT("WW drawn %dx%d at %.0f %%, shadows %.0f, light %.0f, %d shaders still compiling"), Size.X, Size.Y, Now(TEXT("r.ScreenPercentage")),
+			Now(TEXT("sg.ShadowQuality")), Now(TEXT("sg.GlobalIlluminationQuality")), GShaderCompilingManager ? GShaderCompilingManager->GetNumRemainingJobs() : 0);
 	}
 	FTextureMemoryStats Mem; RHIGetTextureMemoryStats(Mem);
 	UE_LOG(LogTemp, Display, TEXT("WW draws %d triangles %d  streaming textures %lld MB of pool %lld MB"), GNumDrawCallsRHI[0], GNumPrimitivesDrawnRHI[0], Mem.StreamingMemorySize >> 20, Mem.TexturePoolSize >> 20);

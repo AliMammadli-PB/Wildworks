@@ -74,3 +74,5 @@ Art/user/survival_character/
 Content/Genesis/Character/
 Art/island/out/
 Art/island/ready/
+# Blender's own backups
+*.blend[1-9]

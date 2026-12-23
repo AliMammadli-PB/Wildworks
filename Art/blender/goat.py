@@ -29,7 +29,14 @@ def plain(tmp):  # the doe's skin and clips, every pose worked out bone by bone,
     bpy.ops.export_scene.gltf(filepath=tmp, export_format='GLB', export_animation_mode='ACTIONS', export_force_sampling=True, export_anim_single_armature=True)
     bpy.ops.wm.read_factory_settings(use_empty=True); bpy.ops.import_scene.gltf(filepath=tmp, disable_bone_shape=True); return old
 
-def reshape(arm, parts):  # new places of the joints, and the skin after them
+def broader(b, along, side):  # a buck's build: thick neck and body, short head
+    if b == 'Backbone.002': return along, side * (1.34, 1.2, 1.2)
+    if b.startswith('Backbone') or b == 'Hip': return along, side * (1.24, 1.05, 1.06)
+    if 'leg' in b: return along, side * 1.12
+    if b.startswith('Head_'): return along * .74, side * .86
+    return along, side * ((1.12, .93, 1.) if b == 'Head' else 1.)
+
+def reshape(arm, parts, LONG=LONG, DROP=DROP, build=broader):  # new places of the joints, and the skin after them
     B = arm.data.bones; head = {b.name: np.array(b.head_local) for b in B}; new, kid = {}, {}
     for b in B:
         c = [q for q in b.children if q.name.split('.')[0] == b.name.split('.')[0]] or list(b.children); kid[b.name] = head[c[0].name] - head[b.name] if c else np.array(b.tail_local) - head[b.name]
@@ -42,11 +49,7 @@ def reshape(arm, parts):  # new places of the joints, and the skin after them
                 b = names[g.group]
                 if b not in head: continue
                 d = V[v.index] - head[b]; k = LONG.get(b, 1.); a = kid[b] / np.linalg.norm(kid[b]); along = a * (d @ a) * (k if b in LONG else 1.); side = d - a * (d @ a)
-                if b == 'Backbone.002': side = side * (1.34, 1.2, 1.2)
-                elif b.startswith('Backbone') or b == 'Hip': side = side * (1.24, 1.05, 1.06)
-                elif 'leg' in b: side = side * 1.12
-                elif b.startswith('Head_'): along, side = along * .74, side * .86
-                elif b == 'Head': along, side = along * 1., side * (1.12, .93, 1.)
+                along, side = build(b, along, side)
                 X[v.index] += (new[b] + along + side) * g.weight; W[v.index] += g.weight
         o.data.vertices.foreach_set('co', (X / np.maximum(W, 1e-6)[:, None]).ravel())
     bpy.context.view_layer.objects.active = arm; bpy.ops.object.mode_set(mode='EDIT')
@@ -55,8 +58,8 @@ def reshape(arm, parts):  # new places of the joints, and the skin after them
     for e in arm.data.edit_bones: m = Vector(new[e.name] - head[e.name]); e.head, e.tail = at[e.name][0] + m, at[e.name][1] + m
     bpy.ops.object.mode_set(mode='OBJECT'); return new
 
-def make(look):
-    old = plain('/tmp/goat_plain.glb'); sc = bpy.context.scene; sc.render.fps = 24; arm = next(o for o in bpy.data.objects if o.type == 'ARMATURE'); arm.data.pose_position = 'REST'; A.rng = np.random.default_rng(12); parts = [o for o in bpy.data.objects if o.type == 'MESH' and o.vertex_groups]
+def ready(tmp, seed, **how):  # the doe in its new shape, twice as fine: the old pictures, the armature, body, head, eyes and the joints
+    old = plain(tmp); sc = bpy.context.scene; sc.render.fps = 24; arm = next(o for o in bpy.data.objects if o.type == 'ARMATURE'); arm.data.pose_position = 'REST'; A.rng = np.random.default_rng(seed); parts = [o for o in bpy.data.objects if o.type == 'MESH' and o.vertex_groups]
     print('WW parts', [(o.name, len(o.data.vertices), [round(q, 2) for q in o.dimensions]) for o in parts], arm.matrix_world.to_scale()[:])
     for o in list(bpy.data.objects):
         if o not in parts and o != arm: bpy.data.objects.remove(o)
@@ -64,11 +67,36 @@ def make(look):
         b = bmesh.new(); b.from_mesh(o.data); bmesh.ops.remove_doubles(b, verts=b.verts, dist=1e-4); b.to_mesh(o.data); b.free(); o.data.uv_layers[0].name = 'UVMap'
         if o.data.has_custom_normals:
             with bpy.context.temp_override(object=o, active_object=o): bpy.ops.mesh.customdata_custom_splitnormals_clear()
-    J = reshape(arm, parts); by = {o.name.lower().split('.')[0]: o for o in parts}; body, head, eyes = by['body'], by['head'], by['eyes']
+    J = reshape(arm, parts, **how); by = {o.name.lower().split('.')[0]: o for o in parts}; body, head, eyes = by['body'], by['head'], by['eyes']
     for o in parts:
         m = o.modifiers.new('round', 'SUBSURF'); m.levels = 1
         with bpy.context.temp_override(object=o, active_object=o): bpy.ops.object.modifier_move_to_index(modifier='round', index=0); bpy.ops.object.modifier_apply(modifier='round')
         o.data.polygons.foreach_set('use_smooth', [True] * len(o.data.polygons)); o.data.materials.clear()
+    return old, arm, body, head, eyes, J
+
+def under(q, old, paint):  # the painted colours laid under the hairs too, out over the edges of the picture's islands, so that no seam shows
+    t, w = q.spots(900000); P, N = q.at(q.V, t, w), q.at(q.N, t, w); uv = (q.UV[t] * w[..., None]).sum(1); x, y = np.clip((uv * [1, -1] + [0, 1]) * A.SIZE, 0, A.SIZE - 1).astype(int).T
+    im = np.zeros((A.SIZE, A.SIZE, 3), np.uint8); im[y, x] = np.clip(paint(P, N), 0, 255); no = np.ones((A.SIZE, A.SIZE), np.uint8); no[y, x] = 0; _, lab = cv2.distanceTransformWithLabels(no, cv2.DIST_L2, 5, labelType=cv2.DIST_LABEL_PIXEL); table = np.zeros((lab.max() + 1, 3), np.uint8); table[lab[no == 0]] = im[no == 0]
+    L = cv2.resize(old.astype(np.uint8), (A.SIZE,) * 2).astype('f4').mean(2); L = L / (cv2.GaussianBlur(L, (0, 0), 40) + 12); return np.clip(table[lab] * np.where(no == 0, np.clip(.6 + .4 * L, .7, 1.2), 1.)[..., None], 0, 255)
+
+def whole(name, arm, body, more, fall, look):  # one body on the bones, its clips, the file. fall: how much less far than the doe it sinks when it lies down
+    for q in [q for q in more if not q.parent]: m = q.modifiers.new('Armature', 'ARMATURE'); m.object = arm; q.parent = arm; q.matrix_parent_inverse = body.matrix_parent_inverse.copy(); q.matrix_basis = body.matrix_basis.copy()
+    sc = bpy.context.scene; allp = [body] + more
+    with bpy.context.temp_override(active_object=body, selected_objects=allp, selected_editable_objects=allp): bpy.ops.object.join()
+    o = body; o.name = o.data.name = 'SK_' + name; arm.data.pose_position = 'POSE'; arm.animation_data_create(); [arm.animation_data.nla_tracks.remove(t) for t in list(arm.animation_data.nla_tracks)]
+    for a in bpy.data.actions: a.name = a.name.split('_')[0]
+    top_ = arm.data.bones['Backbone']
+    while top_.parent and top_.parent.parent: top_ = top_.parent
+    if not all(b.name in [c.name for c in top_.children_recursive] for b in arm.data.bones if b.name.startswith(('Back', 'Front', 'Head'))): top_ = top_.parent
+    way = top_.matrix_local.to_3x3().inverted() @ Vector((0, 0, 1)); die = bpy.data.actions['Die']; curves = [f for l in die.layers for st in l.strips for bag in st.channelbags for f in bag.fcurves if f.data_path == f'pose.bones["{top_.name}"].location']; print('WW falls by', top_.name, len(curves))
+    for f in curves:  # lying down it is as thick as the doe: it falls less far
+        for k in f.keyframe_points: q = way[f.array_index] * fall * float(ease(k.co[0] / 16.)); k.co[1] += q; k.handle_left[1] += q; k.handle_right[1] += q
+    arm.animation_data.action = bpy.data.actions['Idle']; sc.frame_set(0); o.data.calc_loop_triangles(); print('WW', name, len(o.data.loop_triangles), 'triangles', [(a.name, a.frame_range[:]) for a in bpy.data.actions], [m.name for m in o.data.materials])
+    if not look: bpy.ops.export_scene.gltf(filepath=str(OUT / f'{name}.glb'), export_format='GLB', export_image_format='JPEG', export_jpeg_quality=88, export_animations=True, export_animation_mode='ACTIONS', export_force_sampling=True, export_anim_single_armature=True)
+    return arm, o
+
+def make(look):
+    old, arm, body, head, eyes, J = ready('/tmp/goat_plain.glb', 12); sc = bpy.context.scene
     eyes.data.materials.append(material('GoatEyes', (.018, .010, .004), rough=.05)); s, h = Skin(body), Skin(head)
     for q in (s, h): q.leg = q.W[:, [i for i, n in enumerate(q.names) if 'leg' in n]].sum(1)
     lo = s.V[:, 2].min(); top = s.V[np.abs(s.V[:, 1] + .6) < .5][:, 2].max(); nose = h.V[:, 1].min(); nk = J['Backbone.002']; hd = J['Head']; print('WW', dict(lo=lo, back=top, nose=nose, neck=nk, head=hd))
@@ -80,11 +108,7 @@ def make(look):
         c = mix(c, .85 * ease((.16 - x) / .10) * ease((u - .9) / .06) * (y > nk[1] - .3), (44, 32, 24)); c = mix(c, .85 * ease((y - J['Hip'][1] - .72) / .15) * ease((u - .62) / .06) * (x < .42), (206, 190, 164)); return mix(c, ease((.055 - u) / .02), (38, 30, 25))
     def facial(P, N):
         c = np.tile([124., 95, 67], (len(P), 1)); t = np.clip((P[:, 1] - nose) / 1.2, 0, 1); x = np.abs(P[:, 0]); c = mix(c, .75 * ease((.13 - x) / .1) * ease((N[:, 2] + .1) / .5) * ease((.8 - t) / .3), (62, 46, 34)); c = mix(c, .55 * ease((.26 - t) / .14), (184, 164, 136)); c = mix(c, .6 * ease((-N[:, 2] - .3) / .4), (90, 68, 50)); c = mix(c, .95 * ease((.055 - (P[:, 1] - nose)) / .03), (30, 24, 22)); return c
-    def ground(q, old, paint):  # the painted colours laid under the hairs too, out over the edges of the picture's islands, so that no seam shows
-        t, w = q.spots(900000); P, N = q.at(q.V, t, w), q.at(q.N, t, w); uv = (q.UV[t] * w[..., None]).sum(1); x, y = np.clip((uv * [1, -1] + [0, 1]) * A.SIZE, 0, A.SIZE - 1).astype(int).T
-        im = np.zeros((A.SIZE, A.SIZE, 3), np.uint8); im[y, x] = np.clip(paint(P, N), 0, 255); no = np.ones((A.SIZE, A.SIZE), np.uint8); no[y, x] = 0; _, lab = cv2.distanceTransformWithLabels(no, cv2.DIST_L2, 5, labelType=cv2.DIST_LABEL_PIXEL); table = np.zeros((lab.max() + 1, 3), np.uint8); table[lab[no == 0]] = im[no == 0]
-        L = cv2.resize(old.astype(np.uint8), (A.SIZE,) * 2).astype('f4').mean(2); L = L / (cv2.GaussianBlur(L, (0, 0), 40) + 12); return np.clip(table[lab] * np.where(no == 0, np.clip(.6 + .4 * L, .7, 1.2), 1.)[..., None], 0, 255)
-    cb, nb = coat(s, ground(s, old[0], fur), 280000, .15, lambda P: P[:, 2] < -99, paint=fur, mix=.05); ch, nh = coat(h, ground(h, old[1], facial), 160000, .06, lambda P: P[:, 1] < nose + .05, paint=facial, mix=.02)
+    cb, nb = coat(s, under(s, old[0], fur), 280000, .15, lambda P: P[:, 2] < -99, paint=fur, mix=.05); ch, nh = coat(h, under(h, old[1], facial), 160000, .06, lambda P: P[:, 1] < nose + .05, paint=facial, mix=.02)
     mb, mh = material('GoatBody', cb, nb), material('GoatHead', ch, nh); body.data.materials.append(mb); head.data.materials.append(mh)
     def long(P):  # shaggy: longest at the throat, chest, belly and on the thighs, short below the knee
         u = U(P); neck = ease((-P[:, 1] - 1.5) / .5) * ease((u - .55) / .1); return .17 + .20 * neck + .16 * ease((.66 - u) / .1) * ease((u - .38) / .08) + .06 * ease((u - .95) / .05)
@@ -107,20 +131,8 @@ def make(look):
     me = bpy.data.meshes.new('horns'); me.from_pydata(V, [], F); b = bmesh.new(); b.from_mesh(me); bmesh.ops.recalc_face_normals(b, faces=b.faces); b.to_mesh(me); b.free(); horns = bpy.data.objects.new('horns', me); sc.collection.objects.link(horns); me.polygons.foreach_set('use_smooth', [True] * len(me.polygons)); l = me.uv_layers.new(name='UVMap')
     li = np.empty(len(me.loops), int); me.loops.foreach_get('vertex_index', li); l.data.foreach_set('uv', np.array(UV)[li].astype('f4').ravel()); r = np.random.default_rng(2); y = np.linspace(1, 0, 512)[:, None]; g = np.repeat(r.normal(0, 1, (512, 1)), 256, 1) * .5 + r.normal(0, 1, (512, 256)) * .5
     c = np.stack([lo_ + (hi - lo_) * (1 - y) for lo_, hi in ((52, 112), (42, 92), (33, 70))], -1) * (1 + .11 * g - .30 * np.maximum(0, -np.cos(2 * np.pi * y * R / 5)))[..., None]; me.materials.append(material('GoatHorns', np.clip(c, 0, 255).astype(np.uint8), rough=.62)); horns.vertex_groups.new(name='Head').add(list(range(len(V))), 1., 'REPLACE')
-    for q in hair + [horns]: m = q.modifiers.new('Armature', 'ARMATURE'); m.object = arm; q.parent = arm; q.matrix_parent_inverse = body.matrix_parent_inverse.copy(); q.matrix_basis = body.matrix_basis.copy()
-    allp = [body] + [q for q in parts if q != body] + hair + [horns]
-    with bpy.context.temp_override(active_object=body, selected_objects=allp, selected_editable_objects=allp): bpy.ops.object.join()
-    o = body; o.name = o.data.name = 'SK_Goat'; arm.data.pose_position = 'POSE'; arm.animation_data_create(); [arm.animation_data.nla_tracks.remove(t) for t in list(arm.animation_data.nla_tracks)]
-    for a in bpy.data.actions: a.name = a.name.split('_')[0]
-    top_ = arm.data.bones['Backbone']
-    while top_.parent and top_.parent.parent: top_ = top_.parent
-    if not all(b.name in [c.name for c in top_.children_recursive] for b in arm.data.bones if b.name.startswith(('Back', 'Front', 'Head'))): top_ = top_.parent
-    way = top_.matrix_local.to_3x3().inverted() @ Vector((0, 0, 1)); die = bpy.data.actions['Die']; curves = [f for l in die.layers for st in l.strips for bag in st.channelbags for f in bag.fcurves if f.data_path == f'pose.bones["{top_.name}"].location']; print('WW falls by', top_.name, len(curves))
-    for f in curves:  # lying down it is as thick as the doe: it falls less far
-        for k in f.keyframe_points: q = way[f.array_index] * .62 * float(ease(k.co[0] / 16.)); k.co[1] += q; k.handle_left[1] += q; k.handle_right[1] += q
-    arm.animation_data.action = bpy.data.actions['Idle']; sc.frame_set(0); o.data.calc_loop_triangles(); print('WW Goat', len(o.data.loop_triangles), 'triangles', [(a.name, a.frame_range[:]) for a in bpy.data.actions], [m.name for m in o.data.materials])
-    if not look: bpy.ops.export_scene.gltf(filepath=str(OUT / 'Goat.glb'), export_format='GLB', export_image_format='JPEG', export_jpeg_quality=88, export_animations=True, export_animation_mode='ACTIONS', export_force_sampling=True, export_anim_single_armature=True)
-    return arm, o
+    return whole('Goat', arm, body, [head, eyes] + hair + [horns], .62, look)
+
 if __name__ == '__main__':
     look = 'look' in sys.argv; arm, o = make(look)
     if look: shot(arm, o, '/tmp/animals/Goat.jpg', view=(1, -.25, .08), res=(720, 720), samples=14); shot(arm, o, '/tmp/animals/Goat_run.jpg', 'Look', 40, view=(.5, -1, .1), res=(720, 720), samples=14); shot(arm, o, '/tmp/animals/Goat_eat.jpg', 'Die', 16, view=(.9, -1, .4), res=(720, 720), samples=14)

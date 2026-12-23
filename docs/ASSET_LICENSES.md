@@ -18,6 +18,7 @@ touches or was asked to touch. This file states facts found; it is not legal adv
 - `GX_SeaRock*`, `GX_SeaStack`, `GX_MountainRock*` (`Art/blender/cliffs.py`): cliff scans and surfaces from Poly Haven (CC0), bent and closed by us.
 - `GX_StreamBank*`, `GX_GravelSpit`, `GX_WetStones*` (`Art/blender/banks.py`): our own shapes, grass and roots; stones and surfaces from Poly Haven (CC0).
 - `GX_Mine*` (`Art/blender/mine.py`): our own shapes; the fallen rocks are scans, the surfaces photographs from Poly Haven and ambientCG (CC0).
+- `GX_FilterKey` (`Art/blender/mine.py`): our own shape and surface photographs from Poly Haven or ambientCG (CC0).
 - `GX_Truck*`, `GX_Cable*`, `GX_MotorBoat` (`Art/blender/road.py`): our own design and shapes, no real make; surfaces from Poly Haven and ambientCG (CC0).
 - `Wood.blend` (`Art/blender/wood.py`): Poly Haven `fir_sapling`, `dry_branches_medium_01`, `bark_debris_01`, `pine_roots`, `forest_ground_06`, `forest_leaves_02`, our moss and sorrel clumps (all CC0).
 - Surfaces: Poly Haven `brown_leather`, `rough_linen`, `rusty_metal_04`, `rusty_metal_05` and ambientCG `Leather026` (all CC0); the rest is made by the script. Letters on the pack's card and the dials: DejaVu Sans (free font licence, only the drawn picture is included).
@@ -320,6 +321,7 @@ Our own shapes; metal, circuits, silicon and the screen are drawn by the script.
 
 ## Birds, fish, frog and the fish trap (Art/blender/life.py)
 GX_Grouse, GX_Gull, GX_Duck, GX_DuckSwim, GX_Fish, GX_FishRoast, GX_Frog, GX_FishTrap: our own shapes, and our own drawn feathers, scales and skin. The bark of the trap and the fine grain of the frog's skin are Poly Haven surfaces (CC0): bark_brown_02, clay_plaster.
+GX_Lizard, GX_LizardRun (`Art/blender/life.py`), Fawn (`Art/blender/fawn.py`): the lizard is our own shape and skin. The fawn is grown out of the CC0 doe of Cestmir Dammer (kelgar.org), its coat and spots are ours.
 
 ## The truck's load and its tracks (Art/blender/cargo.py, tracks.py)
 GX_TruckCrate1, 2, 3: Poly Haven models (CC0): wooden_crate_02, old_military_crate. GX_TruckOre, GX_TruckOreFull: Poly Haven namaqualand_rocks_01 and ganges_river_pebbles (CC0), recoloured. Art/genesis/ground/TruckTrackMud_*, TruckTrackSnow_*: drawn by our script; the mud's grain is Poly Haven brown_mud_03 (CC0).

@@ -10,7 +10,7 @@ $editor = Join-Path $Engine 'Engine\Binaries\Win64\UnrealEditor-Cmd.exe'
 # name, more arguments. py: plain Python (numpy, scipy, pillow), no editor.
 $steps = @(
     @('py:island_make', ''), @('py:island_surfaces', ''),
-    @('ui_import', ''), @('interface_import', ''), @('factory_import', '-wwfield'), @('machines_import', ''), @('belts_import', ''), @('people_import', ''), @('found_import', ''), @('found_skins', ''), @('fir_bark', '-wwfoot'), @('roots_import', ''), @('vale_stream', '-wwlook'), @('animals_import', ''),
+    @('ui_import', ''), @('interface_import', ''), @('factory_import', '-wwfield'), @('machines_import', ''), @('belts_import', ''), @('people_import', ''), @('found_import', ''), @('found_skins', ''), @('tool_sockets', ''), @('fir_bark', '-wwfoot'), @('roots_import', ''), @('vale_stream', '-wwlook'), @('animals_import', ''),
     @('real_import', ''), @('audio_import', ''), @('map_import', ''), @('rain_fx', ''), @('genesis_catalog', ''),
     @('island_ground', ''), @('plains_ground', '-wwisland'), @('island_water', ''), @('stone', ''), @('tree_sockets', ''), @('notch_fx', ''), @('island_build', ''))
 $on = $From -eq ''

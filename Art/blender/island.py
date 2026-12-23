@@ -234,7 +234,7 @@ def f():
     for i in range(4):
         a = i * pi / 2 + .5; u, t = Vector((0, cos(a), sin(a))), Vector((0, -sin(a), cos(a))); P = [[Vector((x - 20, 0, z)) + u * (12 + 66 * j / 6) + (t * cos(.6) + Vector((1, 0, 0)) * sin(.6 + .3 * (1 - j / 6))) * (c * (8 + 24 * sin(pi * min(1, .12 + .83 * j / 6)))) for c in (-1, 0, 1)] for j in range(7)]; pts = [p for q in P for p in q]; f = [(j * 3 + c, j * 3 + c + 1, j * 3 + c + 4, j * 3 + c + 3) for j in range(6) for c in range(2)]; o = solid(pts, f, b, smooth=True); bpy.context.view_layer.objects.active = o; s = o.modifiers.new('s', 'SOLIDIFY'); s.thickness = .022; bpy.ops.object.modifier_apply(modifier='s')
     box((-1700, 14, 135), (120, 9, 215), b, (0, 0, .28)); rod((-1650, 0, 230), (-1650, 0, 380), 8, b, 10)
-    # the house: two floors, the bridge on top, a funnel behind
+    # the house: two floors and a funnel; the bridge on top and the stairs up to it are models of their own (bridge.py), and stand where this one does
     z = deckz(-14) * 100; a, c = -1790, -1090; h1, h2 = 245, 235
     def house(x0, x1, half_w, z0, h, mat): box(((x0 + x1) / 2, 0, z0 + h / 2), (x1 - x0, 2 * half_w, h), mat); box(((x0 + x1) / 2, 0, z0 + h + 3), (x1 - x0 + 46, 2 * half_w + 60, 7), mat)
     def pane(at, w_, h_, face, broken=False): # face: 'x', 'y', '-y'
@@ -244,17 +244,14 @@ def f():
     def door(at, s, open_=0.): # in a side wall
         x, y, q = at; box((x, y + s * 1, q + 92), (76, 3, 176), black()); [box((x + e * 41, y + s * 2, q + 92), (6, 7, 188), w) for e in (-1, 1)]; [box((x, y + s * 2, q + 92 + e * 91), (88, 7, 6), w) for e in (-1, 1)]; n = len(parts); box((38, 0, 92), (76, 5, 174), y_); box((38, 0, 92), (60, 8, 6), y_); rod((66, -9, 80), (66, 9, 104), 1.8, b, 6)
         [o.data.transform(Matrix.Translation((x * .01 - .38, (y + s * 4) * .01, q * .01)) @ Matrix.Rotation(s * open_, 4, 'Z')) for o in parts[n:]]
-    house(a, c, 305, z, h1, w); z2 = z + h1 + 6; house(a + 150, c - 20, 265, z2, h2, w); z3 = z2 + h2 + 6; bx0, bx1 = a + 330, c - 40; house(bx0, bx1, 225, z3, 225, w); z4 = z3 + 232
+    house(a, c, 305, z, h1, w); z2 = z + h1 + 6; house(a + 150, c - 20, 245, z2, h2, w); z3 = z2 + h2 + 6
     for s in (1, -1):
-        [port((x, s * 306, z + 150), s) for x in (-1730, -1620, -1330, -1220)]; [port((x, s * 266, z2 + 140), s) for x in (-1590, -1480, -1180)]; [pane((x, s * 226, z3 + 142), 84, 74, 'y' if s > 0 else '-y', x == -1190 and s > 0) for x in (-1400, -1295, -1190)]
-        door((-1470, s * 305, z), s, 1.9 if s > 0 else 0.); door((-1330, s * 265, z2), s, 0. if s > 0 else .5); fence([(a - 18, s * 328, z2), (c + 18, s * 328, z2)], w); fence([(a + 135, s * 290, z3), (c, s * 290, z3)], w, gone=.25)
-        box((bx1 - 62, s * 300, z3 + 2), (120, 150, 7), w); fence([(bx1 - 2, s * 226, z3 + 4), (bx1 - 2, s * 372, z3 + 4), (bx1 - 120, s * 372, z3 + 4)], w, gone=.05)   # wings of the bridge
+        [port((x, s * 306, z + 150), s) for x in (-1730, -1620, -1330, -1220)]; [port((x, s * 246, z2 + 140), s) for x in (-1590, -1480, -1180)]
+        door((-1470, s * 305, z), s, 1.9 if s > 0 else 0.); door((-1330, s * 245, z2), s, 0. if s > 0 else .5); fence([(a - 18, s * 328, z2), (c + 18 if s < 0 else -1484, s * 328, z2)], w); fence([(a + 135, s * 270, z3), (c if s < 0 else -1462, s * 270, z3)], w, gone=.25)
         for x in (-1700, -1590): pipe(path((x, s * 318, z2), (x, s * 330, z2 + 150), (x, s * 385, z2 + 215), (x, s * 445, z2 + 205), n=4), 6.5, y_, 8, (.2, TILE)); rod((x, s * 442, z2 + 204), (x + rnd(-8, 8), s * 445, z2 + rnd(20, 110)), 1.2, b, 5)   # davits: their boat is gone
-    [pane((bx1 + 1, y, z3 + 142), 76, 82, 'x', y in (-88, 176)) for y in (-176, -88, 0, 88, 176)]; [pane((c - 19, y, z2 + 140), 66, 60, 'x') for y in (-170, 0, 170)]; [pane((c + 1, y, z + 145), 60, 52, 'x', y == 90) for y in (-200, 90, 215)]
-    fence([(bx1 - 10, y, z4) for y in (-240, 240)], w, 90, gone=.3); m1 = (bx0 + bx1) / 2; rod((m1, 0, z4), (m1 - 20, 0, z4 + 420), 8, y_, 10); rod((m1 - 14, -110, z4 + 290), (m1 - 14, 110, z4 + 290), 4, y_, 8); box((m1 + 20, 0, z4 + 205), (16, 150, 14), w, (0, 0, .5)); rod((m1 + 20, 0, z4 + 150), (m1 + 20, 0, z4 + 200), 5, w, 8); [rod((m1 - 18, 0, z4 + 400), (m1 + e, q, z4 + 2), .8, b, 4) for e, q in ((-190, 180), (-190, -180), (150, 200))]
-    lump(lambda q: Vector((m1 + 90, 70, z4 + 70)) + q * 26, w, (16, 10)); rod((m1 + 90, 70, z4), (m1 + 90, 70, z4 + 50), 6, w, 8)
+    [pane((c - 19, y, z2 + 140), 66, 60, 'x') for y in (-170, 0, 170)]; [pane((c + 1, y, z + 145), 60, 52, 'x', y == 90) for y in (-200, 90, 215)]
     fx, fz = a + 235, z3; [pipe([(fx, 0, fz + p), (fx - 9, 0, fz + q)], 74, u, 24, (2., TILE), black() if e else None) for p, q, u, e in ((0, 190, y_, 0), (190, 250, rusty('Red', RED, .4), 0), (250, 300, y_, 1))]; [rod((fx + e, q, fz + 250), (fx + e - 8, q, fz + 350), 11, b, 10) for e, q in ((-15, 22), (22, -20))]
-    lad = [(c + 25 - 0, 250, z + 2), (c + 5, 250, z2)]; [rod((c + 95, 250 + e, z), (c + 12, 250 + e, z2 + 60), 2.6, w, 6) for e in (-32, 32)]; [box((c + 95 - 83 * i / 9 * .8, 250, z + h1 * i / 9), (16, 62, 3), w) for i in range(1, 9)]
+    [rod((c + 95, e - 250, z), (c + 12, e - 250, z2 + 60), 2.6, w, 6) for e in (-32, 32)]; [box((c + 95 - 83 * i / 9 * .8, -250, z + h1 * i / 9), (16, 62, 3), w) for i in range(1, 9)]
     [bollard(x, s * (inside_(x / 100, deckz(x / 100)) * 100 - 42), deckz(x / 100) * 100, b) for x in (-1880, -300) for s in (-1, 1)]; [box((x, 90 * s, deckz(-3) * 100 + 20), (60, 50, 40), y_) for x, s in ((-960, 1), (-960, -1))]
     planks = ph('weathered_planks'); q = deckz(-6) * 100 + 69; [box((x + rnd(-4, 4), rnd(-6, 6), q + rnd(0, 3)), (71, 470, 7), planks, (0, 0, rnd(-.03, .03)), 180) for x in (-825, -750, -600)]
     rest(-.15, 150, .05)

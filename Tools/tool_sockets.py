@@ -6,8 +6,9 @@ Sockets: Tool_Pivot (butt of the shaft), Grip_L, Grip_R, Grip_R_SlideStart, Grip
 Blade_Top, Blade_Center, Blade_Bottom. Socket scale X holds the shaft's radius in cm."""
 import statistics
 import unreal as u
-TOOLS = {'Axe': '/Game/Props/wooden_axe_03/StaticMeshes/wooden_axe_03', 'Pick': '/Game/Props/picke_dirty_01/StaticMeshes/picke_dirty_01',
-         'Hammer': '/Game/Genesis/Mining/TrailHammer/StaticMeshes/TrailHammer'}
+TOOLS = {'Axe': '/Game/Genesis/Found/GX_StoneAxe/StaticMeshes/GX_StoneAxe', 'Pick': '/Game/Props/picke_dirty_01/StaticMeshes/picke_dirty_01',
+         'Hammer': '/Game/Genesis/Found/GX_HandHammer/StaticMeshes/GX_HandHammer'}
+STRIKES = {'Hammer': (0, 1)}   # across the shaft: a smith's hammer hits with its flat face, though its pein stands out further
 # Where the hands sit, as a fraction of the shaft from its butt to the underside of the head.
 HANDS = {'Axe': (.14, .58, .82, .34), 'Pick': (.12, .52, .78, .30), 'Hammer': (.30, .30, .30, .30)}   # left, right, slide start, slide end
 for kind, path in TOOLS.items():
@@ -34,7 +35,8 @@ for kind, path in TOOLS.items():
     h0, h1 = min(p[ax] for p in head), max(p[ax] for p in head)
     butt, neck = (lo[ax], h0) if top else (hi[ax], h1)
     # The edge: the head's vertices farthest from the shaft, to the side they lean most.
-    far = max(head, key=lambda p: (p[a] - ca) ** 2 + (p[b] - cb) ** 2)
+    way = STRIKES.get(kind)
+    far = max((p for p in head if not way or (p[a] - ca) * way[0] + (p[b] - cb) * way[1] > 0), key=lambda p: (p[a] - ca) ** 2 + (p[b] - cb) ** 2)
     reach = ((far[a] - ca) ** 2 + (far[b] - cb) ** 2) ** .5
     da, db = (far[a] - ca) / reach, (far[b] - cb) / reach
     edge = [p for p in head if (p[a] - ca) * da + (p[b] - cb) * db >= reach * .86]

@@ -132,7 +132,8 @@ def thing(name, x, y, yaw, sink=0., size=1., pitch=0., roll=0., z=None, solid=Tr
 wreck = next(p['pos'] for p in isle['places'] if p['kind'] == 'Wreck'); WX, WY = wreck[:2]; YAW = 48.   # she lies along the beach, listing to the sea
 c, s_ = math.cos(math.radians(YAW)), math.sin(math.radians(YAW)); by = lambda f, r: (WX + c * f - s_ * r, WY + s_ * f + c * r)
 keel = height(WX, WY) + 169 - 110
-thing('WreckBow', *by(150, 0), YAW + 7, z=keel + 20, pitch=4, roll=8); thing('WreckStern', *by(-300, 150), YAW - 6, z=keel - 30, pitch=2, roll=13)
+thing('WreckBow', *by(150, 0), YAW + 7, z=keel + 20, pitch=4, roll=8)
+for name in ('WreckStern', 'ShipBridge', 'ShipGangway'): thing(name, *by(-300, 150), YAW - 6, z=keel - 30, pitch=2, roll=13)   # one ship in three models: the same transform (Source/Wildworks/GenesisBridge.cpp)
 rnd = random.Random(8)
 for name, f, r, yaw, sink in (('ContainerRed', 1150, -1450, 20, 35), ('ContainerBlue', -900, -1900, 112, 80), ('HullPlate', 300, -1000, 70, 14), ('CrateAshore', 700, -900, 15, 12), ('CrateAshore', 1350, -1050, 80, 20), ('CrateAshore', -450, -1250, 200, 25)): thing(name, *by(f, r), yaw, sink, roll=rnd.uniform(-7, 7))
 ashore = 0

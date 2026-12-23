@@ -216,7 +216,7 @@ void UGenesisSession::Ruins()
 			{{"Fiber",20,{-120,160}},{"Clay",12,{190,190}},{"Rope",4,{120,-260}}}},
 		{"Shaft",{{TEXT("Miner"),{-63,624,-50},{12,30,14},1},{TEXT("/Lantern_01/Lantern_01"),{262,-81,0},{0,0,84},1},{TEXT("/old_military_crate/old_military_crate"),{500,-131,0},{0,33,0},1}},
 			{{"IronOre",20,{304,448}},{"Plank",8,{483,77}},{"Gear",4,{560,350}}}},
-		{"Wreck",{{TEXT("/old_military_crate/old_military_crate"),{900,1420,0},{0,25,0},1}},{{"Rope",5,{300,1500}},{"Plate",6,{900,1300}},{"Cable",4,{-500,1700}}}}};
+		{"Wreck",{},{{"Rope",5,{300,1500}},{"Plate",6,{900,1300}},{"Cable",4,{-500,1700}}}}};
 	const auto* Isle=AWWIsland::Of(C);
 	for (int32 N=0;N<Isle->PlaceAt.Num();N++)
 	{

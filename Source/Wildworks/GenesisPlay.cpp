@@ -1,5 +1,6 @@
 #include "GenesisSession.h"
 #include "UnrealClient.h"
+#include "Engine/GameViewportClient.h"
 #include "WWCharacter.h"
 #include "WWIsland.h"
 #include "WWSettings.h"
@@ -12,6 +13,8 @@
 #include "EngineUtils.h"
 #include "DrawDebugHelpers.h"
 #include "Components/StaticMeshComponent.h"
+#include "Components/InstancedStaticMeshComponent.h"
+#include "UObject/UObjectIterator.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Kismet/GameplayStatics.h"
 #include "Sound/SoundBase.h"
@@ -419,7 +422,7 @@ void UGenesisSession::Command(int32 Key)
 			{
 				PC->bShowMouseCursor=bPointer=Menu;
 				if(Menu)PC->SetInputMode(FInputModeGameAndUI().SetHideCursorDuringCapture(false));
-				else PC->SetInputMode(FInputModeGameOnly());
+				else PC->SetInputMode(FInputModeGameOnly().SetConsumeCaptureMouseDown(false)); // the click that brings the window back is a blow too
 			}
 			UGameplayStatics::SetGamePaused(C,Menu);
 		}
@@ -591,7 +594,13 @@ void UGenesisSession::Tick(float Dt)
 	{
 		bPointer=IsModal(); PC->bShowMouseCursor=bPointer;
 		if(bPointer) PC->SetInputMode(FInputModeGameAndUI().SetHideCursorDuringCapture(false).SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock));
-		else PC->SetInputMode(FInputModeGameOnly());
+		else PC->SetInputMode(FInputModeGameOnly().SetConsumeCaptureMouseDown(false)); // the click that brings the window back is a blow too
+	}
+	// Unseen while playing, the pointer still goes with the hand and comes to stand on the frame of the window, where a click is no blow, or lands in another program.
+	if(const auto* View=C->GetWorld()->GetGameViewport();!bPointer&&!C->bReporting&&View&&View->Viewport&&View->Viewport->IsForegroundWindow())
+	{
+		int32 Wide=0,High=0; float AtX=0,AtY=0; PC->GetViewportSize(Wide,High);
+		if(Wide>0&&(!PC->GetMousePosition(AtX,AtY)||FMath::Abs(AtX-Wide/2)>Wide/4||FMath::Abs(AtY-High/2)>High/4)) PC->SetMouseLocation(Wide/2,High/2);
 	}
 	for(int32 I=Tosses.Num()-1;I>=0;I--)
 	{
@@ -606,6 +615,24 @@ void UGenesisSession::Tick(float Dt)
 		const float Spin360=(1-Fly)*290+Hop*(1-Hop)*50;
 		What->SetActorLocationAndRotation(At,FQuat((T.To-T.From).GetSafeNormal2D()^FVector::DownVector,FMath::DegreesToRadians(Spin360))*T.Turn);
 		if(T.Way>=1.45f){What->SetActorLocationAndRotation(T.To,T.Turn);Tosses.RemoveAtSwap(I);}
+	}
+	// dev: -gxwhat=<second> writes down every thing within eight metres of the player, to name what looks wrong at a place (stand there with -wwat).
+	static float WhatAt=-1;
+	if(WhatAt<0){WhatAt=0;FParse::Value(FCommandLine::Get(),TEXT("gxwhat="),WhatAt);}
+	if(WhatAt>0&&C->GetWorld()->GetTimeSeconds()>WhatAt)
+	{
+		WhatAt=0;
+		const FVector P=C->GetActorLocation();
+		for(TObjectIterator<UPrimitiveComponent> It;It;++It)
+		{
+			if(It->GetWorld()!=C->GetWorld()||!It->IsRegistered()||It->GetOwner()==C||It->Bounds.GetBox().ComputeSquaredDistanceToPoint(P)>640000)continue;
+			const auto* Shape=Cast<UStaticMeshComponent>(*It);
+			const auto* Many=Cast<UInstancedStaticMeshComponent>(*It);
+			const FString Is=Shape&&Shape->GetStaticMesh()?Shape->GetStaticMesh()->GetName():It->GetClass()->GetName();
+			if(!Many){UE_LOG(LogTemp,Display,TEXT("GENESIS what: %s of %s at %s, %s big%s"),*Is,*GetNameSafe(It->GetOwner()),*It->GetComponentLocation().ToCompactString(),*(It->Bounds.BoxExtent*2).ToCompactString(),It->IsVisible()?TEXT(""):TEXT(", hidden"));continue;}
+			for(int32 I=0;I<Many->GetInstanceCount();I++)
+				if(FTransform T;Many->GetInstanceTransform(I,T,true)&&FVector::DistSquared(T.GetLocation(),P)<640000)UE_LOG(LogTemp,Display,TEXT("GENESIS what: one %s of %s at %s, size %.2f"),*Is,*GetNameSafe(It->GetOwner()),*T.GetLocation().ToCompactString(),T.GetScale3D().Z);
+		}
 	}
 	// Automated regression check for Escape during construction (test worlds only).
 	if(DevClick==0&&C->GetWorld()->GetTimeSeconds()>2&&FParse::Param(FCommandLine::Get(),TEXT("gxtest"))&&FParse::Param(FCommandLine::Get(),TEXT("gxescbuild")))

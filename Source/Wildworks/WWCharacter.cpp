@@ -363,12 +363,19 @@ void AWWCharacter::Landed(const FHitResult& Hit)
 	}
 	if (!IsLocallyControlled()) return;
 	Dip = FMath::GetMappedRangeValueClamped(FVector2D(180, 1400), FVector2D(0, 16), -GetVelocity().Z);
+	// From three metres and more the knees give: half a second to one and a half at half the pace, and no hopping on.
+	if (-GetVelocity().Z > 900.f)
+	{
+		Stumble = FMath::GetMappedRangeValueClamped(FVector2f(900.f, 1700.f), FVector2f(.55f, 1.5f), float(-GetVelocity().Z));
+		Hops = 0;
+		ApplySpeed();
+	}
 	SurfaceSound(Hit,1.1f,2);
 	Footprint(true);
 	Footprint(false);
 	// Bunny hop: Space held on landing jumps again at once, and each hop or slide in the chain is faster than the last.
 	OnGround = 0.f;
-	if (bJumpHeld && !bMenu && !bPack)
+	if (bJumpHeld && !bMenu && !bPack && Stumble <= 0.f)
 	{
 		Hops = FMath::Min(Hops + 1, MaxHops);
 		ApplySpeed();
@@ -420,6 +427,7 @@ void AWWCharacter::Tick(float Dt)
 	// Feet on the ground for a moment ends a hop chain. Running spends breath; standing or walking brings it back.
 	OnGround = M->IsMovingOnGround() ? OnGround + Dt : 0.f;
 	if (Hops && OnGround > 0.25f && Slide <= 0.f) { Hops = 0; ApplySpeed(); } // a slide is part of the chain: jump out of it to keep going
+	if (Stumble > 0.f && (Stumble -= Dt) <= 0.f) { Stumble = 0.f; ApplySpeed(); }
 	// A slide ends when its time is up, when it has lost its speed, or when the ground is gone.
 	if (Slide > 0.f && ((Slide -= Dt) <= 0.f || Speed < 260.f || !M->IsMovingOnGround()))
 	{
@@ -459,6 +467,7 @@ void AWWCharacter::Tick(float Dt)
 		if (Set->bHeadBob) Bob = FVector(0, FMath::Cos(Stride) * Amp * 0.6f, -FMath::Abs(FMath::Sin(Stride)) * Amp);
 	}
 	Dip = FMath::FInterpTo(Dip, 0.f, Dt, 9.f);
+	if (const float Weak = FMath::Min(1.f, Stumble); Weak > 0.f) Bob += FVector(0, Set->bHeadBob ? 6.f * Weak * FMath::Sin(Stumble * 7.f) : 0.f, -8.f * Weak); // down on the knees and up again, a step to the side
 	Camera->SetRelativeLocation(EyeHeight + Bob + FVector(BodyDrop.X, 0, -Dip - FMath::Max(Crouch, float(BodyDrop.Z))));
 	Camera->SetFieldOfView(FMath::FInterpTo(Camera->FieldOfView, Set->FieldOfView + (Slide > 0.f ? 14.f : Speed > WalkSpeed + 50.f ? 7.f : 0.f), Dt, Slide > 0.f ? 10.f : 6.f)); // a slide opens the view wide: speed
 
@@ -801,7 +810,7 @@ void AWWCharacter::JumpKey(bool bDown)
 // Top speed: walking or running, plus 6 % for every hop or slide in the current chain (twelve at most: +72 %).
 void AWWCharacter::ApplySpeed()
 {
-	const float Max = (Genesis && Genesis->bHeavy ? WalkSpeed * .6f : (bSprint ? SprintSpeed * (Genesis ? 1.f - .25f * Genesis->Numb : 1.f) : WalkSpeed) * (1.f + 0.06f * Hops)) * (bDuck ? .5f : 1.f) * FMath::GetMappedRangeValueClamped(FVector2f(8.f, 60.f), FVector2f(1.f, .5f), Wade); // a pack too full to run with; water round the legs
+	const float Max = (Genesis && Genesis->bHeavy ? WalkSpeed * .6f : (bSprint ? SprintSpeed * (Genesis ? 1.f - .25f * Genesis->Numb : 1.f) : WalkSpeed) * (1.f + 0.06f * Hops)) * (bDuck ? .5f : 1.f) * (Stumble > 0.f ? .45f : 1.f) * FMath::GetMappedRangeValueClamped(FVector2f(8.f, 60.f), FVector2f(1.f, .5f), Wade); // a pack too full to run with; water round the legs
 	GetCharacterMovement()->MaxWalkSpeed = Max; // predicted locally
 	ServerSpeed(Max);
 }

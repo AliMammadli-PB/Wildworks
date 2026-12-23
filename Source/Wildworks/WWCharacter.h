@@ -192,6 +192,7 @@ private:
 	float Swing = 0.f;      // seconds left in the current swing
 	bool bStruck = false;   // this swing already landed
 	float Stride = 0.f;     // walk cycle phase, radians
+	float Stumble = 0.f;    // seconds until the legs carry again after a long fall
 	float Dip = 0.f;        // camera drop after landing, cm, springs back to 0
 	FVector BodyDrop = FVector::ZeroVector; // how far the body's own neck has gone forward (X) and down (Z) in a landing: the eyes go with it
 	float Crouch = 0.f;     // camera drop while sliding or ducked, cm

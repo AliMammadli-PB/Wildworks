@@ -155,6 +155,7 @@ public:
  UPROPERTY() TObjectPtr<UTexture2D> Loot;
  UPROPERTY() TObjectPtr<UTexture2D> CraftActions;
  void Icon(AWWHUD& H,FName Item,float X,float Y,float Size,float K);
+ UTexture2D* Pictured(FName Item);
 	bool JabLeft=false;
 	bool Frozen() const {return Intro>0||Title>0||Sleep>0||bFilm||bPhoto||!Alive();}
 	// GenesisFilm.cpp: the opening film, and lying where it leaves the player
@@ -265,9 +266,13 @@ public:
 	float Chill(int32 On,bool Dark,bool Fire,bool Roof,bool Coat) const;
 	void ColdTick(float Dt);
 	void ColdTest();
+	void ColdShow(const FString& What);
 	FString Why(const FGXUnit& U) const;
 	float Soaked=0,ColdLook=0,BreathIn=2; // how wet the clothes are; until the fires near by are looked for again; until the next breath is seen
-	bool bByFire=false,bByLamp=false;
+	bool bByFire=false,bByLamp=false,bHearth=false;
+	FVector HearthAt=FVector::ZeroVector; // the open fire within reach of the hands
+	float SoakShown=0; // what the clothes were last told
+	float Warming=0,CosyFor=0; // how far the empty hands are out to it; how long the player has stood so
 	bool Lit() const {return bLantern||bByLamp||Covered;} // wolves do not come into the light, nor under a roof
 	bool Prowl() const; // nor to the camp of the first evenings
 	// The paper map (GenesisMap.cpp)
@@ -277,6 +282,7 @@ public:
 	void MapTick(float Dt);
 	void DrawMap();
 	FVector2D OnPage(FVector P) const;
+	void ByDay(UPrimitiveComponent* Sheet) const;
 	bool bMap=false,bMapStale=true;
 	float MapUp=0,MapZoom=0,MapNear=0,MapDraw=0;
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> MapSheet;
@@ -462,6 +468,7 @@ public:
 	void RoadTest();
 	void Ride(float Dt);
 	void Prop(const FGXUnit& U,FGXVisual& V);
+	void Footing(const FGXUnit& U,FGXVisual& V);
 	void ShowValid();
 	bool Blocked(FVector Centre,FQuat R,FVector Half,const FCollisionQueryParams& Q) const;
 	void AimDeck(bool Hit,const FHitResult& H);
@@ -599,6 +606,7 @@ public:
 	FString Cost(const FGenesisDef& D) const;
 	FString Tr(const TCHAR* Az,const TCHAR* En,const TCHAR* TrText) const;
 	FVector Land(FVector P) const;
+	double Dip(FVector P, double Reach) const; // so far the ground falls away under a thing as wide as that: what stands there goes as much deeper
 	void SkipUnits(FCollisionQueryParams& Q) const; // what the player built is not ground
 	FGXUnit* Target() const {return S && S->Units.IsValidIndex(Unit)? &S->Units[Unit]:nullptr;}
 	UStaticMesh* Model(FName K);

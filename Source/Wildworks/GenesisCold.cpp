@@ -5,11 +5,14 @@
 #include "WWInventoryComponent.h"
 #include "WWIsland.h"
 #include "Camera/CameraComponent.h"
+#include "Components/SkeletalMeshComponent.h"
 #include "Engine/World.h"
 #include "GameFramework/CharacterMovementComponent.h"
+#include "GameFramework/Controller.h"
 #define GX(A,E,T) Tr(TEXT(A),TEXT(E),TEXT(T))
 void WWPuff(AActor* Owner, FVector At, FLinearColor Color, float Size, int32 Count, float Rise);
 
+static constexpr double GXWallHigh=289.4; // as GXEaves
 static constexpr float GXColdFloor=34; // what the cold leaves of the health
 
 // What a second in this place does to the warmth of 100. Ground as GroundAt tells it: 6 mountain, 7 snow.
@@ -27,17 +30,26 @@ void UGenesisSession::ColdTick(float Dt)
 	const int32 On=GroundAt(Me);
 	if ((ColdLook-=Dt)<=0)
 	{
-		ColdLook=.5f;bByFire=bByLamp=false;
+		ColdLook=.5f;bByFire=bByLamp=bHearth=false;
+		double Near=270.*270;
 		for (const auto& U:S->Units)
 		{
 			bByLamp|=U.Live&&(U.Kind=="Campfire"||U.Kind=="Lamp"||U.Kind=="Kiln")&&FVector::DistSquared(U.Pos,Me)<1400.*1400;
 			bByFire|=U.Live&&(U.Kind=="Campfire"||U.Kind=="Kiln"||U.Kind=="Smelter"||U.Kind=="CoalGen"||U.Kind=="Bio")&&FVector::DistSquared(U.Pos,Me)<480.*480;
+			if (const double Far=FVector::DistSquared2D(U.Pos,Me);U.Live&&U.Kind=="Campfire"&&Far<Near&&FMath::Abs(U.Pos.Z-Me.Z)<200) {Near=Far;bHearth=true;HearthAt=U.Pos;}
 		}
 	}
-	Soaked=C->bSwim?1.f:Wet>.3f&&!Covered?FMath::Min(1.f,Soaked+Dt*Wet/90):FMath::Max(0.f,Soaked-Dt/(bByFire?25:150));
+	Soaked=C->bSwim?1.f:Wet>.3f&&!Covered?FMath::Min(1.f,Soaked+Dt*Wet/90):FMath::Max(0.f,Soaked-Dt/(bByFire?25/(1+Warming):150));
+	if (Body&&FMath::Abs(Soaked-SoakShown)>.02f) {SoakShown=Soaked;Body->SetScalarParameterValueOnMaterials("Wet",Soaked);} // cloth and skin are darker wet, and shine
 	const bool Coat=C->Inventory->CountOf("Coat")>0;
 	float Turn=Chill(On,Night(),bByFire,Covered,Coat);
 	if (Turn<0) Turn*=S->Need();
+	else if (bByFire) Turn*=1+Warming;
+	if (bHearth&&S->Warmth<70&&!S->Held.IsNone()&&!S->Seen.Contains("Hands"))
+	{
+		S->Seen.AddUnique("Hands");
+		Feedback(GX("Əlin boş olsa, odun başında daha tez isinərsən","With empty hands you warm up faster at the fire","Elin boş olursa ateşin başında daha çabuk ısınırsın"));
+	}
 	const float Was=S->Warmth;
 	S->Warmth=FMath::Clamp(Was+Dt*Turn,0.f,100.f);
 	if (S->Warmth<=0&&C->Health>GXColdFloor) {C->Heal=0;C->Hurt(FMath::Min(.6f*Dt,C->Health-GXColdFloor));}
@@ -106,6 +118,40 @@ FString UGenesisSession::Why(const FGXUnit& U) const
 		if (!Out.IsEmpty()) return Lacks(Out);
 	}
 	return FString();
+}
+// dev: -gxshow=hearth stands cold and with empty hands before a fire, =footing looks up at a hut on the nearest slope (with -wwshot).
+void UGenesisSession::ColdShow(const FString& What)
+{
+#if !UE_BUILD_SHIPPING
+	const FVector Here=C->GetActorLocation(),F=FRotator(0,C->GetControlRotation().Yaw,0).Vector();
+	auto Look=[&](FVector P,FVector To){C->SetActorLocation(P+FVector(0,0,100),false,nullptr,ETeleportType::TeleportPhysics);if (C->Controller) C->Controller->SetControlRotation((To-P-FVector(0,0,165)).Rotation());};
+	if (What==TEXT("hearth"))
+	{
+		const FVector At=Land(Here+F*190);
+		AddUnit("Campfire",At,0);
+		S->Units.Last().Input={{"Wood",4}};
+		S->Warmth=40;S->Held=NAME_None;
+		Look(Land(Here),At+FVector(0,0,70));
+	}
+	else for (int32 I=0;I<400;I++)
+	{
+		const FVector At=Land(Here+FRotator(0,137.5f*I,0).Vector()*(300+90.*I));
+		double Top=At.Z,Low=At.Z;
+		for (int X:{-1,1}) for (int Y:{-1,1}) {const double Z=Land(At+FVector(X*125,Y*125,0)).Z;Top=FMath::Max(Top,Z);Low=FMath::Min(Low,Z);}
+		if (At.Z<-1000000||Top-Low<110||Top-Low>200) continue;
+		ClearWood(At,600);
+		const FVector Pos(At.X,At.Y,Top+20);
+		AddUnit("Base",Pos,0);
+		const int32 Id=S->Units.Last().Id;
+		for (int32 N=0;N<4;N++) AddUnit(N?FName("Wall"):FName("Window"),Pos+FRotator(0,90.f*N,0).Vector()*150,90.f*N,Id);
+		AddUnit("RoofPeak",Pos+FVector(0,0,GXWallHigh),0,Id);
+		FVector Down=FVector::ZeroVector; // the way the ground falls
+		for (int32 N=0;N<8;N++) {const FVector Way=FRotator(0,45.f*N,0).Vector();Down+=Way*(At.Z-Land(At+Way*300).Z);}
+		Look(Land(At+Down.GetSafeNormal2D()*820+FVector(-Down.Y,Down.X,0).GetSafeNormal2D()*340),Pos+FVector(0,0,40));
+		UE_LOG(LogTemp,Display,TEXT("GENESIS footing: a hut at %s, %.0f cm of fall under it"),*Pos.ToCompactString(),Top-Low);
+		break;
+	}
+#endif
 }
 void UGenesisSession::ColdTest()
 {

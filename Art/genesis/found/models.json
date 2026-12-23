@@ -239,5 +239,6 @@
  "GreenhouseCrop3": {"place": "in Greenhouse", "bump": false, "axe": false, "note": "ripe berries; same origin", "triangles": 132960},
  "BatteryS": {"place": "built by the player", "bump": "block", "axe": false, "note": "201 x 109, 251 cm with the insulators; made as Battery, three floors of jars; the lead goes on at z 245, y 20 and -20", "triangles": 30936},
  "Bench": {"place": "built by the player", "bump": "block", "axe": false, "note": "a carpenter's bench of planks and beams, a shelf below; same foot and top (83.5) as before", "triangles": 11199},
- "RoofBack": {"place": "built by the player", "bump": "block", "axe": false, "note": "NEW. closes the high side of a RoofSlope that meets no other slope or peak: same place and turn as the slope itself", "triangles": 2396}
+ "RoofBack": {"place": "built by the player", "bump": "block", "axe": false, "note": "NEW. closes the high side of a RoofSlope that meets no other slope or peak: same place and turn as the slope itself", "triangles": 2396},
+ "Footing": {"place": "built by the player", "bump": "block", "axe": false, "note": "under a Base on a slope, set where the Base is; the next one 200 lower", "triangles": 1728}
 }

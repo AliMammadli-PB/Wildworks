@@ -54,12 +54,16 @@ bool UGenesisSession::CraftKey(int32 Key)
 	else return false;
 	return true;
 }
+UTexture2D* UGenesisSession::Pictured(FName Item) // a picture made from its model, if there is one
+{
+ if(!Icons.Contains(Item))Icons.Add(Item,LoadObject<UTexture2D>(nullptr,*FString::Printf(TEXT("/Game/Genesis/UI/Icon_%s.Icon_%s"),*Item.ToString(),*Item.ToString()),nullptr,LOAD_NoWarn|LOAD_Quiet));
+ return Icons.FindRef(Item).Get();
+}
 void UGenesisSession::Icon(AWWHUD& H,FName Item,float X,float Y,float Size,float K)
 {
  if(Item=="Belt2"||Item=="Belt3"){Icon(H,"Belt",X,Y,Size,K);H.Text(Item=="Belt2"?TEXT("II"):TEXT("III"),X+Size*.22f,Y+Size*.1f,GXC::Copper,.9f);return;}
  if(Item=="Belt"&&SiteKit[1]){H.DrawTexture(SiteKit[1],(X-Size/2)*K,(Y-Size/2)*K,Size*K,Size*K,.001f,.001f,.248f,.248f);return;} // the belt is number 16 of the build sheets
- if(!Icons.Contains(Item))Icons.Add(Item,LoadObject<UTexture2D>(nullptr,*FString::Printf(TEXT("/Game/Genesis/UI/Icon_%s.Icon_%s"),*Item.ToString(),*Item.ToString()),nullptr,LOAD_NoWarn|LOAD_Quiet));
- if(auto* Own=Icons.FindRef(Item).Get()){H.DrawTexture(Own,(X-Size/2)*K,(Y-Size/2)*K,Size*K,Size*K,0,0,1,1);return;} // its own picture, made from its model
+ if(auto* Own=Pictured(Item)){H.DrawTexture(Own,(X-Size/2)*K,(Y-Size/2)*K,Size*K,Size*K,0,0,1,1);return;} // its own picture, made from its model
  // These have no picture of their own, only a tile on the build sheets; without it their name was drawn over the text beside.
  if(const int32 Tile=Item=="Bench"?0:Item=="Chest"?1:Item=="Wire"?12:Item=="Pipe"?21:-1;Tile>=0&&SiteKit[Tile/16])
  {

@@ -7,6 +7,9 @@ Bu faylı yeni Claude sessiyasına ver: "docs/HANDOFF.md oxu və davam et".
 - Kükürd, duz və qum yataqları (adada onsuz da var idi, indi əşyaları var): `SaltRack` (et/balıq + duz, 60 s, 2 `DriedMeat`; yeyəndə 15 dəq aclıq iki dəfə yavaş, `Fed`), `Glass`, `Greenhouse` (su borusu ilə: giləmeyvə, lif, yarpaq), `BatteryS` (3 batareya, `UGenesisSave::Packs`).
 - Yeni oyunda tikinti qiyməti və maşınların gücü x0.5 / x1 / x2 (`CostX`, `PowerX`; `UGenesisSession::Price` kataloqun surətini çıxarıb qiymətləri dəyişir).
 - `Tools/genesis_catalog.py` və `Tools/found_import.py` işlədilməlidir.
+- Yamacda ev: bünövrə 2,5 m-ə qədər enişdə durur, altında `Footing` daş divarı yerə qədər düşür (`GenesisBelt.cpp`; model `house.py -- Footing`). Şəkil: `-gxshow=footing`.
+- Üşüyən və ya islanmış oyunçu əli boş halda odun qarşısında durursa, əllərini oda uzadır və iki dəfə tez isinir (`Warming`, `-gxshow=hearth`). 3 m-dən çox düşəndə dizlər bükülür (`Stumble`).
+- Sudan çıxanda paltar tünd və parlaq olur (`Wet` parametri): personaj materialları `character_import.py -wwslots` ilə yenidən yaradılmalıdır.
 
 ## 0.11.0 (`feature/0.11.0`, yazılıb, yığılmayıb)
 - Kanat yolu: `CableTower` iki dirək, `Ropeway` xətt (600 m-ə qədər, 200 əşya). Hesab `UGenesisSave::Fly` (dronla bir), kanat `GenesisRoad.cpp` (`RopeAt`, `RopeRoom`, `ClearAisle`).
@@ -34,6 +37,9 @@ Bu faylı yeni Claude sessiyasına ver: "docs/HANDOFF.md oxu və davam et".
 - Ada: `Tools/island_make.py` göllərə buxta və yumşaq sahil verir, dərələr artıq kanal kimi düz deyil. Bundan sonra `island_ground.py`, `island_water.py`, `island_build.py` yenidən işləməlidir.
 - Yer örtüyü: `GX_MeadowPatch/HeathPatch/SedgePatch/WoodPatch` (`Tools/found_import.py`, material `M_GroundCover`), əkilmə `WWIsland.cpp`-də `Covers`. Zəif kompüterdə yarısı, ən aşağı keyfiyyətdə heç biri əkilmir.
 - Yeni ağac və qar: `GX_Spruce*`, `GX_SnowSpruce*`, `GX_SnowDrift*`, yerdəki budaqlar `GX_WoodWild1..4`. İdxaldan sonra `tree_sockets.py` və `notch_fx.py` yenidən işləməlidir (balta gövdəni oradan tanıyır).
+- Testerin ilk saatından düzəlişlər: kök yerə görə əyilir (`AWWResourceNode::Root`, modellər `Art/blender/roots.py` → `Tools/roots_import.py`), damın arxası bağlıdır (`RoofBack`, `Trim`), xəritə və kağız gündüz günəş kölgəsi tutmur (`ByDay`), pusula zolağı həmişə yuxarıdadır, tikinti menyusu modelin öz şəklini göstərir (`Pictured`), siçan oxu pəncərənin kənarına getmir (`GenesisPlay.cpp`, `SetMouseLocation`).
+- Bütün sınaqlar bir əmrlə: `powershell -ExecutionPolicy Bypass -File Tools\check.ps1` (yığır, `gxtest`, `gxeratest`, `gxcamptest`, `gxbodytest`; `-Shows ad,ad` şəkil çəkir).
+- Bir yerdə nə durduğunu bilmək: `-wwat=x,y,yaw,pitch -gxwhat=20`, logda `GENESIS what` sətirləri. Dərənin köpüyü dəyişəndə yalnız `vale_stream.py -wwlook`.
 - Bütöv qayalar `GX_SeaRock*`, `GX_MountainRock*`, `GX_SeaStack` (`Whole`, `WWIsland.cpp`): skan qayanın açıq arxası görünən yerdə bunlar durur. Çay sahilləri `GX_StreamBank*`, `GX_GravelSpit`, `GX_WetStones*` `island_build.py`-də.
 
 ## Layihə

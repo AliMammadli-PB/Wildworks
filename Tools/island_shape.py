@@ -240,6 +240,11 @@ def build():
         keep = (square > -10) | (name != 'Vale River')
         h = np.where(keep, np.where(d < half * 2.6, np.where(shore > 0, ground * (1 - s) + s * bed, h), np.where(shore > 0, ground, h)), h)
         wet = np.maximum(wet, 1 - ease((d - half) / 16)); water = np.where((d < half * 1.25) & keep & (level > SEA + .05), level, water)
+    for name, (x, y, reach, level, depth) in LAKES.items():                                  # close the shores the river valleys opened, but for the mouth
+        mouth = np.zeros(h.shape, bool)
+        for way, _, _, thin, wide in RIVERS.values(): mouth |= along(way)[0] < wide * 1.6
+        rim = (pools[name] <= 0) & (pools[name] > -30) & ~mouth & (name != 'Fen Pool')
+        h = np.where(rim, np.maximum(h, level + .5 * ease((pools[name] + 30) / 24) - 6 * (1 - ease((pools[name] + 30) / 24))), h)
     for name, (x, y, reach, level, depth) in LAKES.items():
         m = (pools[name] > -6) & (h < level); lab, _ = nd.label(m); i, j = int((x + 2016) / STEP), int((y + 2016) / STEP)
         water = np.where(lab == lab[j, i], level, water); wet = np.maximum(wet, 1 - ease((far(x, y) - reach) / 40))
@@ -302,12 +307,16 @@ def main(folder):
     cm = lambda *v: [round(float(a) * 100) for a in v]
     beds = [(k, *snap(k, '', x, y, r), r, n) for k, x, y, r, n in BEDS]
     places = [(k, n, *snap(k, n, x, y, 0 if k in ('Camp', 'Arch') else 12), t) for k, n, x, y, t in PLACES]
+    def run(p, up, down, thin, wide):                                                        # x, y, water level, width: by the way gone, as the bed was dug
+        t = np.r_[0, np.cumsum(np.hypot(*np.diff(p, axis=0).T))]; t /= t[-1]
+        lev = up + (down - up) * np.minimum(1, t / .93) ** (.8 if up > 20 else 1.)
+        return [cm(x, y, l) + [round((thin + (wide - thin) * q) * 200)] for (x, y), l, q in zip(p, lev, t)]
     data = dict(units='cm, X east, Y south', size=[SIZE, 100], zero=32768, steps_per_metre=128, sea=SEA * 100, biomes=BIOMES,
         beds=[dict(item=k, pos=cm(x, y, at(x, y)), radius=r * 100, note=n, slope=round(level(x, y, r), 1)) for k, x, y, r, n in beds],
         places=[dict(kind=k, name=n, pos=cm(x, y, at(x, y)), note=t) for k, n, x, y, t in places],
         flats=[dict(name=n, pos=cm(x, y, at(x, y)), radius=r * 100, slope=round(level(x, y, r), 1)) for n, x, y, r in FLATS],
         lakes=[dict(name=k, pos=cm(x, y, z), radius=r * 100, depth=d * 100) for k, (x, y, r, z, d) in LAKES.items()],
-        rivers=[dict(name=k, points=[cm(x, y, u + (e - u) * min(1, i / (len(p) - 1) / .93) ** (.8 if u > 20 else 1.)) + [round((a + (c - a) * i / (len(p) - 1)) * 200)] for i, (x, y) in enumerate(p)]) for k, (p, u, e, a, c) in RIVERS.items()])
+        rivers=[dict(name=k, points=run(*RIVERS[k])) for k in RIVERS])
     (out / 'island_places.json').write_text(json.dumps(data, indent=1, ensure_ascii=False))
     np.savez_compressed('/tmp/isl/last.npz', h=h.astype('f4'), water=water.astype('f4'), b=b, slope=slope.astype('f4'), snow=snow.astype('f4'), wet=wet.astype('f4'))
     # can everything be reached on foot? (the game's character climbs 44 degrees; a boat is needed for Lamp Rock only)

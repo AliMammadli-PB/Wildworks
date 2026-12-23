@@ -5,8 +5,8 @@ and the pictures and tables Unreal reads. Numbers only (numpy, scipy, pillow), n
 out/height.r16      4033 x 4033, 16 bits: 32768 is Z 0, 128 steps a metre
 out/ground1.png     1024 x 1024, how much of each ground there is: R old wood, G heath, B dry land, A sand
 out/ground2.png     R wet, G rock, B snow, A river stones
-out/shore.png       1024 x 1024, one channel: 128 is the sea's level, 4 cm a step up and 20 cm a step down (what the waves feel)
-out/maps.bin        1008 x 1008 bytes each: the biome's number, snow, wet (AWWIsland::Take)
+out/shore.png       1024 x 1024: R the land over the sea's level, 128 and 4 cm a step; G the water's depth, 20 cm a step (what the waves feel)
+out/maps.bin        1008 x 1008 bytes each: the biome's number, snow, wet, the lake from 1 (AWWIsland::Take)
 out/island.json     rivers, lakes, beds, places"""
 import json, lzma, sys
 from pathlib import Path
@@ -83,15 +83,16 @@ else:
 
 # ---------------------------------------------------------------- lakes, then the rivers, dug where the ground lets them run
 stones = np.zeros((SIZE, SIZE), np.float32); water = np.full((SIZE, SIZE), -1e6, np.float32)
-lakes = []
+lakes, pond = [], np.zeros((SIZE, SIZE), np.uint8)
 for l in plan['lakes']:
     x, y, z = l['pos']; lab, _ = nd.label((h < z) & (np.hypot(X - x, Y - y) < l['radius'] * 1.3)); i, j = int(x / 100) + SIZE // 2, int(y / 100) + SIZE // 2; m = lab == lab[j, i]
     size = m.sum() / 1e4; assert lab[j, i] and size < 40, (l['name'], size)
     d = np.hypot(X - x, Y - y); m &= d < l['radius'] * 1.12; dam = z + 30 - np.maximum(d - l['radius'] * 1.12, 0) * .3   # the land that lets it out is raised; its brook is cut through that below
     h = np.where((d < l['radius'] * 1.6) & ~m & (h < dam) & (d > l['radius'] * .8), dam, h).astype(np.float32)
-    m = nd.binary_dilation(m, iterations=3); ys, xs = np.nonzero(m)
+    m = nd.binary_dilation(m, iterations=3); c = m[:4032, :4032].reshape(1008, 4, 1008, 4).any((1, 3)); cells = [[int(a), int(b)] for a, b in zip(*np.nonzero(c)[::-1])]   # squares of 4 m, from the corner
+    ys, xs = np.nonzero(m)
     mid = (float(ax[xs].mean()), float(ax[ys].mean())); reach = float(np.hypot(ax[xs] - mid[0], ax[ys] - mid[1]).max())
-    water[m] = z; stones = np.maximum(stones, m * 1.); lakes.append(dict(name=l['name'], pos=[round(mid[0]), round(mid[1]), z], reach=round(reach + 200), hectares=round(size, 1)))
+    water[m] = z; pond[m] = len(lakes) + 1; stones = np.maximum(stones, m * 1.); lakes.append(dict(name=l['name'], pos=[round(mid[0]), round(mid[1]), z], reach=round(reach + 200), hectares=round(size, 1), cells=cells))
     say(l['name'], '%.1f ha, %.1f m deep' % (size, (z - h[m].min()) / 100))
 
 rivers = []
@@ -125,6 +126,7 @@ for r in plan['rivers']:
     lake = water[where] > g + 5; sea = g < SEA - 20; hold = mine[where] | lake | sea      # not in the vale's own square, nor in standing water
     end = row >= n - 2; new = np.where(hold | end, g, new)
     h[where] = new; soft = nd.gaussian_filter(h[where], 1.3); h[where] = np.where((dist > hf + 80) & (dist < hf + 1400) & ~hold, soft, h[where])
+    pond[where] = np.where((dist < hf + 900) & (level[row] < plan['lakes'][int(pond[where].max()) - 1]['pos'][2] - 12 if pond[where].any() else False), 0, pond[where])   # the brook that leaves it is not the lake
     stones[where] = np.maximum(stones[where], 1 - ease((dist - hf - 120) / 420)); wet[where] = np.maximum(wet[where], 255 * (1 - ease((dist - hf) / 1200))).astype(np.uint8)
     last = min(n, mouth + 25); q = slice(0, last)
     rows = [dict(x=round(float(a), 1), y=round(float(b), 1), z=round(float(c), 1), half=round(float(d)), deep=round(float(e)), white=round(float(f), 2), speed=round(float(s))) for (a, b, _), c, d, e, f, s in zip(p[q], level[q], half[q], deep[q], white[q], speed[q])]
@@ -144,10 +146,10 @@ g2 = [np.maximum(wet / 255., (biome == B['Fen']) * .35), np.maximum((biome == B[
 for name, g in (('ground1', g1), ('ground2', g2)):
     Image.fromarray(np.stack([np.clip(small(a, 2.5) * 255 + .5, 0, 255).astype(np.uint8) for a in g], -1), 'RGBA').save(O / f'{name}.png')
 deep = small(h, 1.) - SEA
-Image.fromarray(np.clip(np.where(deep > 0, 128 + deep / 4, 128 + deep / 20), 0, 255).astype(np.uint8)).save(O / 'shore.png')
+Image.fromarray(np.stack([np.clip(128 + deep / 4, 0, 255), np.clip(-deep / 20, 0, 255), 0 * deep], -1).astype(np.uint8), 'RGB').save(O / 'shore.png')
 q = np.arange(1008) * 4 + 2
 b4 = biome[np.ix_(q, q)].copy(); h4 = h[np.ix_(q, q)]; b4[(h4 < SEA + 5)] = 0
-(O / 'maps.bin').write_bytes(b4.tobytes() + snow[np.ix_(q, q)].tobytes() + np.maximum(wet[np.ix_(q, q)], (water[np.ix_(q, q)] > h4) * 255).astype(np.uint8).tobytes())
+(O / 'maps.bin').write_bytes(b4.tobytes() + snow[np.ix_(q, q)].tobytes() + wet[np.ix_(q, q)].tobytes() + pond[np.ix_(q, q)].tobytes())
 def seat(x, y): return round(float(at(h, x, y)[0]))
 beds = [dict(b, pos=[b['pos'][0], b['pos'][1], seat(*b['pos'][:2])]) for b in plan['beds']]; places = [dict(b, pos=[b['pos'][0], b['pos'][1], seat(*b['pos'][:2])]) for b in plan['places']]
 (O / 'island.json').write_text(json.dumps(dict(sea=SEA, biomes=BIOMES, rivers=rivers, lakes=lakes, beds=beds, places=places, flats=plan['flats']), ensure_ascii=False))

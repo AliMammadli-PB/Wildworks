@@ -1,0 +1,100 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "GameFramework/Actor.h"
+#include "WWIsland.generated.h"
+
+class ALandscapeProxy;
+class UAudioComponent;
+class UInstancedStaticMeshComponent;
+class UMaterialInstanceDynamic;
+class UMaterialInterface;
+class UStaticMesh;
+class UStaticMeshComponent;
+
+/** The grounds of the island, numbered as in Tools/island_make.py. */
+enum class EWWBiome : uint8 { Sea, Beach, Vale, OldWood, Fen, Meadow, Heath, Dry, Mountain, Snow, Num };
+
+/** The island round Fir Vale: its sea and its lakes, what kind of ground lies where, and what grows on it. Tools/island_build.py sets it
+    into the map and fills it. The plants are not in the map: they are set out here, the same ones every time, the trees at the start and
+    the small things round the player as they walk. */
+UCLASS()
+class WILDWORKS_API AWWIsland : public AActor
+{
+	GENERATED_BODY()
+
+public:
+	AWWIsland();
+
+	static constexpr int32 Side = 1008;     // places each way in the maps
+	static constexpr double Step = 400.;    // and how far from one to the next, cm
+	static constexpr double Nowhere = -1e9; // the level of water where there is none
+
+	UPROPERTY(EditAnywhere, Category = Island) double SeaLevel = -1400.;
+	/** Lakes: the middle, the level, and how far the furthest shore is. */
+	UPROPERTY(EditAnywhere, Category = Island) TArray<FVector4> Lakes;
+	UPROPERTY(EditAnywhere, Category = Island) TArray<TObjectPtr<UStaticMesh>> LakeSheets;
+	UPROPERTY(EditAnywhere, Category = Island) TObjectPtr<UMaterialInterface> LakeSkin;
+	UPROPERTY(EditAnywhere, Category = Island) TObjectPtr<UStaticMesh> SeaSheet;
+	UPROPERTY(EditAnywhere, Category = Island) TObjectPtr<UMaterialInterface> SeaSkin;
+	/** What can be mined, where, and in W how wide it lies. */
+	UPROPERTY(EditAnywhere, Category = Island) TArray<FName> BedItem;
+	UPROPERTY(EditAnywhere, Category = Island) TArray<FVector4> BedAt;
+	/** What stands on it: the wreck, the ruins, the peak. */
+	UPROPERTY(EditAnywhere, Category = Island) TArray<FName> PlaceKind;
+	UPROPERTY(EditAnywhere, Category = Island) TArray<FVector> PlaceAt;
+	/** Level ground to build on, with few trees: X, Y, and in Z how wide. */
+	UPROPERTY(EditAnywhere, Category = Island) TArray<FVector> Flats;
+	/** Four maps of Side x Side: the ground's number, snow, wet, and the lake (from 1). */
+	UPROPERTY() TArray<uint8> Maps;
+
+	/** The one in this world, or none. */
+	static AWWIsland* Of(const UObject* World);
+	EWWBiome Biome(FVector P) const { return EWWBiome(FMath::Min(Read(0, P), uint8(EWWBiome::Num) - 1)); }
+	float Snow(FVector P) const { return Read(1, P) / 255.f; }
+	float Wet(FVector P) const { return Read(2, P) / 255.f; }
+	/** The level of the still water over a place, the sea's with its waves; Nowhere on dry land. */
+	double Surface(FVector P) const;
+	/** How far under it a point is, cm; 0 when it is dry. */
+	float Depth(FVector P) const { return float(FMath::Max(0., Surface(P) - P.Z)); }
+	/** The land's own height, without anything on it. */
+	bool Ground(double X, double Y, double& Z) const;
+	/** How high the sea stands over its level at a place just now, cm (the same sum as in the sea's material). */
+	double Wave(FVector P) const;
+
+	/** Is something built or lying here that no plant may stand in? Set by the game (UGenesisSession::FindWild). */
+	TFunction<bool(FVector, float)> Taken;
+	/** Told of every handful of plants that is set out while the player walks. */
+	TFunction<void(UInstancedStaticMeshComponent*)> OnTile;
+	/** Sets out everything round a place at once, however long it takes. */
+	void Settle(FVector At);
+	/** How rough the sea is: 0 calm, 1 a storm. */
+	float Rough = .35f;
+
+	/** Editor: reads the maps (Art/island/out/maps.bin). */
+	UFUNCTION(BlueprintCallable, Category = Island) bool Take(const FString& File);
+	/** Editor: puts the island's land in place of the map's own, heights from a file of Components * 126 + 1 rows, 16 bits each. */
+	UFUNCTION(BlueprintCallable, Category = Island) static bool Raise(AActor* Context, UMaterialInterface* Material, const FString& HeightFile, int32 Components);
+	/** Editor: takes every painted plant away that stands further than Half from Middle, east-west or north-south. How many. */
+	UFUNCTION(BlueprintCallable, Category = Island) static int32 ClearBeyond(AActor* Context, FVector2D Middle, double Half);
+
+	virtual void OnConstruction(const FTransform& Transform) override;
+	virtual void BeginPlay() override;
+	virtual void Tick(float Dt) override;
+
+private:
+	uint8 Read(int32 Map, FVector P) const;
+	void Lay();
+	void Plant(int32 Kind, FIntPoint Tile);
+	void Look(FVector At);
+	bool WaitsFor(int32 Kind, FIntPoint Tile, FVector At) const;
+	UPROPERTY(Transient) TObjectPtr<UStaticMeshComponent> Sea;
+	UPROPERTY(Transient) TArray<TObjectPtr<UStaticMeshComponent>> Sheets;
+	UPROPERTY(Transient) TArray<TObjectPtr<UMaterialInstanceDynamic>> Skins;
+	UPROPERTY(Transient) TArray<TObjectPtr<UAudioComponent>> Voices;
+	TWeakObjectPtr<ALandscapeProxy> Land;
+	TArray<TMap<FIntPoint, TArray<TWeakObjectPtr<UInstancedStaticMeshComponent>>>> Tiles; // by kind
+	TArray<TPair<int32, FIntPoint>> Queue;
+	float LookClock = 0.f, ShoreClock = 0.f, SeaClock = 0.f, Near = 1e6f;
+	FVector ShoreAt = FVector::ZeroVector;
+};

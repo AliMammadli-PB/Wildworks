@@ -9,10 +9,10 @@ import numpy as np, soundfile as sf
 from scipy.signal import butter, sosfilt, fftconvolve, resample_poly
 P = argparse.ArgumentParser(); P.add_argument('--voice', type=Path, required=True); P.add_argument('--out', type=Path, required=True); P.add_argument('--frames', type=Path); P.add_argument('--short', action='store_true'); P.add_argument('--mbit', type=float, default=14); P.add_argument('--size', default='1920x1080'); A = P.parse_args()
 ROOT = Path(__file__).resolve().parents[2]; R, FPS = 48000, 24
-FULL = {1: 4, 2: 4, 3: 5, 4: 6, 5: 4, 6: 2.5, 7: 2, 8: 3.5, 9: 3.5, 10: 5, 11: 4, 12: 4.5, 13: 4, 14: 7, 15: 4, 16: 2, 17: 4, 18: 6}
-SHORT = {1: 3, 3: 4, 4: 6, 5: 4, 7: 2, 8: 3, 10: 4, 13: 3, 14: 6, 15: 3, 18: 5}
+FULL = {1: 4, 2: 4, 3: 5, 4: 6, 5: 4, 6: 2.5, 7: 2, 8: 3.5, 9: 3.5, 10: 5.5, 11: 4, 12: 4.5, 13: 4, 14: 7, 15: 4, 16: 2, 17: 4, 18: 6}
+SHORT = {1: 3, 3: 4, 4: 6, 5: 4, 7: 2, 8: 3, 10: 5, 11: 1.5, 13: 3, 14: 6, 15: 3, 18: 5}
 WHEN = {1: (1, .35), 2: (3, 3.6), 3: (4, 4.4), 4: (5, .1), 5: (5, 2.75), 6: (8, 1.1), 7: (10, .5), 8: (18, 1.7)}   # each line: the shot it begins in, and when
-INTO = {3: .5, 8: .16, 10: .5, 13: .2, 14: .5, 15: 1., 18: 1.}   # where in the full shot the short film's part of it begins
+INTO = {3: .5, 8: .16, 10: .5, 11: 1.9, 13: .2, 14: .5, 15: 1., 18: 1.}   # where in the full shot the short film's part of it begins
 SHOTS = SHORT if A.short else FULL; into = lambda n: INTO.get(n, 0.) if A.short else 0.
 BEGIN, t = {}, 0.
 for n in SHOTS: BEGIN[n] = t; t += SHOTS[n]

@@ -811,8 +811,11 @@ void AWWResourceNode::Thud()
 	}
 	UE_LOG(LogTemp, Verbose, TEXT("GENESIS tree landed %.1f s after the last blow, its middle %.0f cm from the stump"), Falling, FVector::Dist2D(Middle, RestLocation));
 	if (const APlayerController* PC = GetWorld()->GetFirstPlayerController())
-		if (AWWCharacter* C = Cast<AWWCharacter>(PC->GetPawn()); C && FVector::Dist(C->GetActorLocation(), Middle) < 2500.f)
-			C->Jolt(9.f);
+		if (AWWCharacter* C = Cast<AWWCharacter>(PC->GetPawn()))
+		{
+			if (FVector::Dist(C->GetActorLocation(), Middle) < 2500.f) C->Jolt(9.f);
+			if (C->Genesis) C->Genesis->Crush(Middle - Up * Half, Middle + Up * Half, Body->GetScaledCapsuleRadius());
+		}
 }
 
 // A trunk that comes down on someone. By the stump it moves slowly and only shoves them aside; further out it falls faster

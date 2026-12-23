@@ -239,7 +239,7 @@ public:
 	float Gale(const FGXUnit& U) const {return Wind()*U.Calm*(Gift(1)==2?1.25f:1);} // what of its power a turbine gives now
 	static TArray<FWWStack> MarkCost(int32 Mark,bool Light=false); // Light: the third mark with titanium in it takes half the motors and circuits
 	static constexpr float BatterySize=18000, BatteryRate=50; // kW seconds held, and kW given or taken at most
-	static int32 Sockets(FName K) {return K=="Pole"||K=="Socket"?4:K=="Tower"?8:K=="Switch"||K=="Battery"?2:1;} // how many wires a thing takes
+	static int32 Sockets(FName K) {return K=="Pole"||K=="Socket"?4:K=="Tower"?8:2;} // how many wires a thing takes: a machine passes the power on to the next one
 	int32 Wires(int32 Id) const {int32 N=0;for(const auto& L:Links)N+=L.Kind=="Wire"&&(L.From==Id||L.To==Id);return N;}
 	static bool Grid(FName K) {return K=="Pole"||K=="Tower"||K=="Socket"||K=="Switch"||K=="Battery";} // carries power, makes and uses none
 	void Did(FName K,int32 N=1) {WWStacks::Add(Made,K,N);}

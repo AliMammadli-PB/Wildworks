@@ -619,6 +619,14 @@ void UGenesisSave::Test()
 			for(int I=0;I<400;I++)Net->Simulate(.1);
 			Expect(Net->Units[4].Tripped&&!Net->Units[5].Live,TEXT("flat battery, fuse goes"));
 			Expect(Net->Wires(Net->Units[1].Id)==4&&Sockets("Pole")==4,TEXT("wires counted"));
+			// Without a pole: the wind generator feeds the first machine, that one the next.
+			auto* Row=NewObject<UGenesisSave>();
+			Row->Catalog=Catalog; Row->Era=LastEra;
+			for(const char* K:{"Windmill","Press","Pump"}){auto& U=Row->Units.AddDefaulted_GetRef();U.Kind=FName(K);U.Id=Row->NextId++;U.Pos=FVector(U.Id*500.,0,0);}
+			Tie(Row,0,1);Tie(Row,1,2);
+			Row->Validate();Row->Connect();
+			for(int I=0;I<20;I++)Row->Simulate(.1);
+			Expect(Sockets("Press")==2&&Row->Units[1].Live&&Row->Units[2].Live,TEXT("a machine passes the power on"));
 		}
 		auto* Old=NewObject<UGenesisSave>();
 		Old->Milestones={"Rope","Axe","Bench","Pick","Kiln","Ingot"};Old->Migrate();

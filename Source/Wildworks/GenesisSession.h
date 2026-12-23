@@ -308,6 +308,8 @@ public:
 	void Stand(FVector Here);
 	void BodyTest(float Dt); // GenesisBody.cpp, dev
 	bool Prune(FVector Eye,FVector Way,double Far); // the axe takes a young tree in one blow
+	void Topple(const UStaticMeshComponent* Look,const FTransform& Was,UInstancedStaticMeshComponent* From,int32 Which,AStaticMeshActor* One,FVector Way);
+	int32 Crush(FVector Butt,FVector Top,double Thick);
 	struct FGXTopple{TWeakObjectPtr<UStaticMeshComponent> Model;FQuat From;FVector Axis;float Age=0;};
 	TArray<FGXTopple> Topples;
 	TArray<FVector> ClayAt; // where clay lies by the water, for the compass

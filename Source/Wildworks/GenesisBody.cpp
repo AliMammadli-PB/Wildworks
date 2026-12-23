@@ -99,6 +99,11 @@ void UGenesisSession::BodyTest(float Dt)
 				if (Prune(P,(Near[I]+FVector(0,0,60)-P).GetSafeNormal(),185)) {Done=true;Put(Near[I]+FRotator(0,45.f*A,0).Vector()*260,Near[I]);}
 			}
 			Expect(Done&&S->Pruned.Num()>0&&C->Inventory->CountOf("Branch")==Had+2,FString::Printf(TEXT("a young tree cut: %d on the list, first at %s, %d branches more"),S->Pruned.Num(),S->Pruned.Num()?*S->Pruned.Last().ToCompactString():TEXT("-"),C->Inventory->CountOf("Branch")-Had));
+			if (Near.Num()>1)
+			{
+				const FVector Under=Near.Last();const int32 Listed=S->Pruned.Num(),Broke=Crush(Under-FVector(900,20,0),Under+FVector(900,-20,0),30);
+				Expect(Broke>0&&S->Pruned.Num()==Listed+Broke,FString::Printf(TEXT("a trunk that comes down breaks %d young trees under it"),Broke));
+			}
 			Save();
 		}
 		else

@@ -187,6 +187,46 @@ void UGenesisSession::Stand(FVector Here)
 	for (int32 I=Used;I<Stems.Num();I++) if (Stems[I]->GetCollisionEnabled()!=ECollisionEnabled::NoCollision) Stems[I]->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 }
 // A young tree is no thicker than a wrist: the axe takes it in one blow, whole, and it gives branches. Aimed with the crosshair.
+// A young tree goes over along Way. It is number Which of the painted ones in From, or One, set down by itself.
+void UGenesisSession::Topple(const UStaticMeshComponent* Look,const FTransform& Was,UInstancedStaticMeshComponent* From,int32 Which,AStaticMeshActor* One,FVector Way)
+{
+	if (Posts)
+	{
+		auto* Down=NewObject<UStaticMeshComponent>(Posts);
+		Down->SetStaticMesh(Look->GetStaticMesh());
+		for (int32 I=0;I<Look->GetNumMaterials();I++) Down->SetMaterial(I,Look->GetMaterial(I));
+		Down->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		Down->SetupAttachment(Posts->GetRootComponent());
+		Down->RegisterComponent();
+		Down->SetWorldTransform(Was);
+		Topples.Add({Down,Was.GetRotation(),FVector::CrossProduct(FVector::UpVector,Way.GetSafeNormal2D()).GetSafeNormal()});
+	}
+	if (One) One->Destroy();
+	else {FTransform Gone=Was;Gone.SetScale3D(FVector(.001));From->UpdateInstanceTransform(Which,Gone,true,true,true);}
+	S->Pruned.Add(Was.GetLocation());
+}
+// A tree has come down from Butt to Top, so thick: the young ones under it break and are pressed aside. How many.
+int32 UGenesisSession::Crush(FVector Butt,FVector Top,double Thick)
+{
+	int32 Broke=0;
+	const FVector Along=(Top-Butt).GetSafeNormal2D(),Mid=(Butt+Top)/2;
+	const double Half=FVector::Dist(Butt,Top)/2,Reach=Thick+45;
+	auto Try=[&](const UStaticMeshComponent* M,const FTransform& T,UInstancedStaticMeshComponent* Painted,int32 I,AStaticMeshActor* A)
+	{
+		if (Broke>=16||!M->GetStaticMesh()||!WWYoung(M->GetStaticMesh()->GetPathName())||T.GetScale3D().GetAbsMax()<.005) return;
+		const FVector P=T.GetLocation(),On=FMath::ClosestPointOnSegment(FVector(P.X,P.Y,0),FVector(Butt.X,Butt.Y,0),FVector(Top.X,Top.Y,0));
+		if (FVector::DistSquared2D(P,On)>Reach*Reach||FMath::Abs(P.Z-FMath::Lerp(Butt.Z,Top.Z,FVector::Dist2D(On,Butt)/FMath::Max(1.,FVector::Dist2D(Butt,Top))))>400) return;
+		FVector Aside=(P-FVector(On.X,On.Y,P.Z)).GetSafeNormal2D();
+		if (Aside.IsZero()) Aside=FVector(-Along.Y,Along.X,0);
+		Topple(M,T,Painted,I,A,Aside+Along*.7);
+		Broke++;
+	};
+	for (const auto& Weak:TArray<TWeakObjectPtr<UInstancedStaticMeshComponent>>(Thicket)) if (auto* Painted=Weak.Get();Painted&&Close(Painted,Mid,Half+Reach))
+		for (int32 I:Painted->GetInstancesOverlappingSphere(Mid,Half+Reach,true)) if (FTransform T;Painted->GetInstanceTransform(I,T,true)) Try(Painted,T,Painted,I,nullptr);
+	for (const auto& Weak:Young) if (auto* A=Weak.Get();A&&FVector::DistSquared2D(A->GetActorLocation(),Mid)<FMath::Square(Half+Reach)) Try(A->GetStaticMeshComponent(),A->GetActorTransform(),nullptr,-1,A);
+	if (Broke) if (const auto Of=WWLoadSounds(TEXT("chop_branch"),3);!Of.IsEmpty()) for (int32 N=0;N<FMath::Min(Broke,3);N++) WWSay(C,Of[FMath::RandHelper(Of.Num())],Butt+(Top-Butt)*FMath::FRandRange(.2f,.9f),EWWReach::Tree,.8f,FMath::FRandRange(.8f,1.1f));
+	return Broke;
+}
 bool UGenesisSession::Prune(FVector Eye,FVector Way,double Far)
 {
 	UInstancedStaticMeshComponent* From=nullptr;AStaticMeshActor* One=nullptr;
@@ -209,20 +249,7 @@ bool UGenesisSession::Prune(FVector Eye,FVector Way,double Far)
 	if (!Look) return false;
 	FHitResult Before;FCollisionQueryParams Ask(NAME_None,false,C);
 	if (C->GetWorld()->LineTraceSingleByChannel(Before,Eye,Eye+Way*Best,ECC_Visibility,Ask)) return false; // a trunk or a wall stands before it
-	if (Posts) // it goes over away from the blow
-	{
-		auto* Down=NewObject<UStaticMeshComponent>(Posts);
-		Down->SetStaticMesh(Look->GetStaticMesh());
-		for (int32 I=0;I<Look->GetNumMaterials();I++) Down->SetMaterial(I,Look->GetMaterial(I));
-		Down->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-		Down->SetupAttachment(Posts->GetRootComponent());
-		Down->RegisterComponent();
-		Down->SetWorldTransform(Was);
-		Topples.Add({Down,Was.GetRotation(),FVector::CrossProduct(FVector::UpVector,Way.GetSafeNormal2D()).GetSafeNormal()});
-	}
-	if (One) One->Destroy();
-	else {FTransform Gone=Was;Gone.SetScale3D(FVector(.001));From->UpdateInstanceTransform(Which,Gone,true,true,true);}
-	S->Pruned.Add(Was.GetLocation());
+	Topple(Look,Was,From,Which,One,Way); // it goes over away from the blow
 	C->Inventory->Add("Branch",2);C->Inventory->Add("Fiber",1);
 	S->Did("Branch",2);S->Did("Fiber",1);
 	Feedback(FString::Printf(TEXT("+2   %s      +1   %s"),*Name("Branch"),*Name("Fiber")));

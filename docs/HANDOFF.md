@@ -3,6 +3,10 @@
 Bu faylı yeni Claude sessiyasına ver: "docs/HANDOFF.md oxu və davam et".
 İstifadəçi Azərbaycan/Türk dilində yazır; Azərbaycanca cavab ver.
 
+## 0.10.0 (`feature/0.10.0`, yazılır, yığılmayıb)
+- Yıxılan ağac altındakı cavan ağacları əzir (`Crush`, `Topple`; sınaq `-gxkit -gxbodytest=1 -gxprune=1`). Əzilənlər `Pruned` siyahısındadır, bitmir.
+- Maşının iki yuvası var: kabel maşından maşına çəkilir, dirək yalnız uzaq üçün lazımdır (`Sockets`).
+
 ## 0.9.0: ölüm, çanta, saxlama (`feature/0.9.0`, hələ yığılmayıb)
 
 - `GenesisDeath.cpp`: can bitəndə `Die` hər şeyi öldüyün yerdə bir çantaya qoyur (`Drops`, `Kind=="Bag"`, pusulada «Çantan»), ekranda iki düymə olur: «Yenidən doğul» və «Menyuya qayıt». Dünya geri qaytarılmır.

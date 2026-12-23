@@ -75,3 +75,5 @@ Content/Genesis/Character/
 Art/genesis/roots/Roots.glb
 Art/island/out/
 Art/island/ready/
+# Blender's own backups
+*.blend[1-9]

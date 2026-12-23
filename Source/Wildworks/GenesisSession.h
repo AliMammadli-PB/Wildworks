@@ -85,6 +85,7 @@ public:
 	UPROPERTY() TObjectPtr<class UMaterialParameterCollection> Climate;
 	UPROPERTY() TObjectPtr<class UStaticMeshComponent> Ground;
 	UPROPERTY() TObjectPtr<UAudioComponent> WindLoop;
+	UPROPERTY() TObjectPtr<UAudioComponent> NoteVoice; // reads the open page aloud
 	UPROPERTY() TObjectPtr<UAudioComponent> RainLoop;
 	UPROPERTY() TArray<TObjectPtr<UAudioComponent>> Rains; // rain_light, rain, rain_heavy, rain_roof; empty where they have not been brought in
 	UPROPERTY() TObjectPtr<UAudioComponent> BirdLoop;

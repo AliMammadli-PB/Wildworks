@@ -328,7 +328,7 @@ bool AWWCharacter::SurfaceSound(const FHitResult& Floor,float Volume,int32 Gait)
 	Underfoot=Ground;
 	static const TCHAR* Gaits[]={TEXT("walk"),TEXT("run"),TEXT("jump")};
 	UE_LOG(LogTemp,VeryVerbose,TEXT("GENESIS step on %s (%s), recordings %d"),Ground,Gaits[FMath::Clamp(Gait,0,2)],Steps.Contains(*FString::Printf(TEXT("%s_%s"),Ground,Gaits[FMath::Clamp(Gait,0,2)]))?1:0);
-	if(const auto* Set=Steps.Find(*FString::Printf(TEXT("%s_%s"),Ground,Gaits[FMath::Clamp(Gait,0,2)]));Set&&Set->List.Num())Foot(Set->List,Floor.ImpactPoint,Volume*(Water?FMath::GetMappedRangeValueClamped(FVector2f(4,45),FVector2f(.8f,1.25f),Wade):1.f),Water?FMath::GetMappedRangeValueClamped(FVector2f(4,45),FVector2f(1.12f,.82f),Wade):1.f); // deep water answers louder and lower
+	if(const auto* Set=Steps.Find(*FString::Printf(TEXT("%s_%s"),Ground,Gaits[FMath::Clamp(Gait,0,2)]));Set&&Set->List.Num())Foot(Set->List,Floor.ImpactPoint,Volume*(Water?FMath::GetMappedRangeValueClamped(FVector2f(4,45),FVector2f(.8f,1.25f),Wade):Underfoot=="sand"?1.7f:1.f),Water?FMath::GetMappedRangeValueClamped(FVector2f(4,45),FVector2f(1.12f,.82f),Wade):1.f); // deep water answers louder and lower
 	else Foot(Water?WaterSteps:Stone?StoneSteps:Gait==2?LandSounds:bSand?SandSteps:Gait?RunSounds:StepSounds,Floor.ImpactPoint,Volume);
 	if(const double Level=Water?AWWIsland::Over(this,Floor.ImpactPoint):AWWIsland::Nowhere;Level>AWWIsland::Nowhere)
 	{

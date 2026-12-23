@@ -137,8 +137,7 @@ void AWWCharacter::BeginPlay()
 {
 	Super::BeginPlay();
 	Camp = GetActorLocation();
-	// The stone axe does not lie in the hands yet (Tools/check_hands.py: the left one round 54 of 360 degrees, the old one 350); -gxnewaxe shows it.
-	if (FParse::Param(FCommandLine::Get(), TEXT("gxnewaxe"))) AxeMesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Genesis/Found/GX_StoneAxe/StaticMeshes/GX_StoneAxe.GX_StoneAxe"), nullptr, LOAD_NoWarn | LOAD_Quiet);
+	if (!FParse::Param(FCommandLine::Get(), TEXT("gxoldaxe"))) AxeMesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Genesis/Found/GX_StoneAxe/StaticMeshes/GX_StoneAxe.GX_StoneAxe"), nullptr, LOAD_NoWarn | LOAD_Quiet);
 	if (!AxeMesh) AxeMesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Props/wooden_axe_03/StaticMeshes/wooden_axe_03.wooden_axe_03")); // the same shaft, with an iron head
 	PickaxeMesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Props/picke_dirty_01/StaticMeshes/picke_dirty_01.picke_dirty_01"));
 	ForgeSounds=WWLoadSounds(TEXT("forge"),3);

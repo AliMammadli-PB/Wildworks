@@ -69,7 +69,7 @@ def stuff(name, recipe, soft=.12):
     if h is not None: q = g.new('Bump'); q.inputs['Strength'].default_value = 1; q.inputs['Distance'].default_value = .01; g.put(q.inputs['Height'], h); n and g.put(q.inputs['Normal'], n); n = q.outputs[0]
     n and g.put(b.inputs['Normal'], n)
     KNOWN[name] = m, c, r, k; return m
-def bake(name, size=SIZE, margin=.0035): # all that lies in parts becomes one body with one surface
+def bake(name, size=SIZE, margin=.0035, at=(0, 0, 0)): # all that lies in parts becomes one body with one surface; `at` is where the drawing's zero ends up, cm
     if QUICK: size = 1024
     bpy.ops.object.select_all(action='DESELECT'); [o.select_set(True) for o in parts]; bpy.context.view_layer.objects.active = parts[0]
     if len(parts) > 1: bpy.ops.object.join()
@@ -92,7 +92,7 @@ def bake(name, size=SIZE, margin=.0035): # all that lies in parts becomes one bo
         bpy.ops.object.bake(type='NORMAL' if kind == 'Normal' else 'EMIT', margin=10); im.pack()
     m = bpy.data.materials.new('GX_' + name); m.use_nodes = True; t = m.node_tree; b = t.nodes['Principled BSDF']; g = G(m); tex = lambda k: g.new('TexImage', image=ims[k]).outputs[0]
     g.put(b.inputs['Base Color'], tex('Color')); s = g.new('SeparateColor'); g.put(s.inputs[0], tex('ORM')); g.put(b.inputs['Roughness'], s.outputs[1]); g.put(b.inputs['Metallic'], s.outputs[2]); n = g.new('NormalMap'); g.put(n.inputs['Color'], tex('Normal')); g.put(b.inputs['Normal'], n.outputs[0])
-    o.data.materials.clear(); o.data.materials.append(m); o.data.polygons.foreach_set('material_index', [0] * len(o.data.polygons)); o.data.uv_layers.remove(o.data.uv_layers['UVMap']); o.data.uv_layers[0].name = 'UVMap'
+    o.data.materials.clear(); o.data.materials.append(m); o.data.polygons.foreach_set('material_index', [0] * len(o.data.polygons)); o.data.uv_layers.remove(o.data.uv_layers['UVMap']); o.data.uv_layers[0].name = 'UVMap'; o.data.transform(Matrix.Translation(Vector(at) / 100))
 def good(name, **kw): # a piece that is baked
     def add(f):
         def make(): f(); bake(name, **kw)

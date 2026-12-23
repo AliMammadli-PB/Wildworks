@@ -1,6 +1,6 @@
 """What the hand holds: a true stone axe and a smith's hammer, in place of the steel hatchet and the science fiction one.
   blender -b -P Art/blender/tools.py [-- names]      after Tools/fetch_polyhaven.py; writes Art/genesis/found/GX_<Name>.glb and Icon_<Name>.png, as found.py does.
-The hand knows a tool by its shaft: StoneAxe keeps the shaft of wooden_axe_03 point for point (butt at z -22.4) and its edge 12.3 out to -Y;
+The hand knows a tool by its shaft: StoneAxe keeps the shaft of wooden_axe_03 point for point (drawn with the butt at z -22.4, moved to 0 on the way out) and its edge 12.3 out to -Y;
 HandHammer has its butt at z -11.9 and a shaft of 1.8 radius, as TrailHammer. Run Tools/tool_sockets.py on them afterwards.
 Lantern stands where the camp kit's stood, as tall as that. Shafts and the hammer's head: Poly Haven (CC0); the rest is ours."""
 import sys
@@ -26,7 +26,7 @@ def greenstone(g): # knapped, then ground at the edge: scars like shells over th
 def sinew(g): # strips of rawhide, wetted, wound and dried hard
     a, f = g.fog(1.6, 6, .65), g.fog(.12, 4); c = g.mix(a, (.13, .070, .032), (.36, .235, .125)); d = g.sub(1, g.ramp(g.hollow(.5), .2, .85)); c = g.mix(g.mul(d, .85), c, (.045, .024, .013)); return c, g.ramp(a, .3, .7, .42, .66), 0., g.add(g.mul(f, .02), g.mul(a, .03))
 def pitch_(g): a = g.fog(.9, 6, .65); return g.mix(a, (.010, .007, .005), (.040, .024, .014)), g.ramp(a, .35, .65, .22, .60), 0., g.mul(a, .16)
-@good('StoneAxe', size=2048)
+@good('StoneAxe', size=2048, at=(.041, 4.346, 22.376)) # the zero of wooden_axe_03 as the game imported it, at the foot of its box: the hands (GenesisPose, HoldOf) are set by that
 def f():
     o = scan('wooden_axe_03')[0]; got = sorted(loose(o), key=lambda q: -(max(v.co.z for v in q.data.vertices) - min(v.co.z for v in q.data.vertices))); shaft = got[0]; [bpy.data.objects.remove(q) for q in got[1:]]
     dark = lambda g, c, r, k, h: (g.mix(g.mul(g.sub(1, g.ramp(g.hollow(1.4), .25, .9)), .8), c, (.03, .018, .011)), g.top(r, .42), 0., h)

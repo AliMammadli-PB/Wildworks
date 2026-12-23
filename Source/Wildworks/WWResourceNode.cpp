@@ -114,7 +114,7 @@ void AWWResourceNode::Root()
 	Low.At = FLinearColor(Trunk->GetRelativeLocation().X, Trunk->GetRelativeLocation().Y, Up, TrunkRadius);
 	MeasureCut(Low);
 	const FVector Middle = Stands.TransformPosition(FVector(Low.At.R, Low.At.G, Up));
-	const float Wide = FMath::Clamp(Low.At.A, TrunkRadius * .9f, TrunkRadius * 1.9f) * RestScale.X;
+	float Wide = FMath::Clamp(Low.At.A, TrunkRadius * .9f, TrunkRadius * 1.9f) * RestScale.X;
 	// An old giant's scanned foot swells by itself. The common roots grown to its size stood round it like a sawn stump, so it has lower ones.
 	bool bLow = false;
 	if (Wide > 62.f)
@@ -146,6 +146,19 @@ void AWWResourceNode::Root()
 	const double High = bLow ? double(Wide) : FMath::Min(double(Wide), 45.);
 	Base.Z -= FMath::Clamp(Hang - High * .3, 0., High * .6); // their underside reaches that far into the soil by itself
 	const FVector Slope = FVector(-EastUp, -SouthUp, 1).GetSafeNormal();
+	// The skirt has to come out of the bark at its top. Made to the width of the foot alone it stood off a trunk that tapers fast or leans,
+	// like a collar with a black gap behind it: the trunk is felt at that height too, and the skirt made to fit inside it.
+	if (!bLow)
+	{
+		const FVector Rim = FVector(Middle.X, Middle.Y, Base.Z) + Slope * (46.5 * High / 30.), In = Stands.InverseTransformPosition(Rim);
+		FWWCut Top;
+		Top.At = FLinearColor(In.X, In.Y, In.Z, Low.At.A);
+		MeasureCut(Top);
+		const double Off = FVector::Dist2D(Stands.TransformPosition(FVector(Top.At.R, Top.At.G, Top.At.B)), Rim);
+		TArray<float> Thin(Top.Around.GetData() + GSides, GSides); // the trunk's outline there; its hollows count, not its bumps
+		Thin.Sort();
+		Wide = FMath::Clamp(float((Thin[GSides / 5] * RestScale.X - Off) * .96 / .84), Wide * .55f, Wide); // .84: the skirt's own top (Art/blender/roots.py, flare)
+	}
 	Feet->SetWorldTransform(FTransform(FRotationMatrix::MakeFromZX(Slope, FRotator(0, RestRotation.Yaw + 40.f * Kind, 0).Vector()).ToQuat(), FVector(Middle.X, Middle.Y, Base.Z), FVector(Wide, Wide, High) / 30.));
 }
 

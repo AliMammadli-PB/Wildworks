@@ -65,6 +65,11 @@ UStaticMesh* UGenesisSession::Model(FName K)
 	if(Factory.Contains(K))Path=TEXT("/Game/Genesis/Factory/StaticMeshes/GX_")+K.ToString();
 	static const TSet<FName> Fields={"Sorter","DronePort","Drone","Blades","Trap","Meat","Roast","Berry","Tank","Booster","Fusion","Synth","Seed","Forester","Grab","Wood"}; // the newest pieces of that kit, brought in by themselves
 	if(Fields.Contains(K))Path=TEXT("/Game/Genesis/Field/StaticMeshes/GX_")+K.ToString();
+	// Put together from scans and photographs (Art/blender/found.py): they go before all of these.
+	static const TSet<FName> Scanned={"Branch","Leaf","Fiber","Stone","Clay","IronOre","CopperOre","Coal","Rope","Berry","Meat","Roast","Concrete","Biomass","Water","Oil","Fuel","Computer","Kiln","Trap",
+		"OutcropStone","OutcropIronOre","OutcropCopperOre","OutcropCoal","OutcropClay","Bench","Chest"};
+	if (Scanned.Contains(K))
+		if (auto* Mesh=LoadObject<UStaticMesh>(nullptr,*FString::Printf(TEXT("/Game/Genesis/Found/GX_%s/StaticMeshes/GX_%s.GX_%s"),*K.ToString(),*K.ToString(),*K.ToString()))) {Models.Add(K,Mesh);return Mesh;}
 	if (K=="Bench") Path=TEXT("/Game/Props/WoodenTable_03/StaticMeshes/WoodenTable_03");
 	if (K=="Chest") Path=TEXT("/Game/Props/old_military_crate/StaticMeshes/old_military_crate");
 	if(K=="Hammer")Path=TEXT("/Game/Genesis/Mining/TrailHammer/StaticMeshes/TrailHammer");

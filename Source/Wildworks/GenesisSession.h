@@ -219,6 +219,7 @@ public:
 	struct FGXTopple{TWeakObjectPtr<UStaticMeshComponent> Model;FQuat From;FVector Axis;float Age=0;};
 	TArray<FGXTopple> Topples;
 	TArray<FVector> ClayAt; // where clay lies by the water, for the compass
+	const FVector* NearClay() const; // the nearest of them that still has some
 	void FindClay();
 	void DropPlan();
 	void PlanTest();

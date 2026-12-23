@@ -37,6 +37,11 @@ namespace
   }
  };
 }
+// A bed's own colour on the compass.
+static FLinearColor DepositTint(FName Item)
+{
+ return Item=="Clay"?FLinearColor(.62f,.2f,.09f):Item=="Coal"?FLinearColor(.02f,.02f,.025f):Item=="CopperOre"?FLinearColor(.08f,.5f,.34f):Item=="IronOre"?FLinearColor(.42f,.1f,.05f):Item=="Oil"?FLinearColor(.16f,.08f,.36f):FLinearColor(.45f,.45f,.42f);
+}
 #define GX(A,E,T) Tr(TEXT(A),TEXT(E),TEXT(T))
 // Settings: the sections stand down the left, the open section's rows fill the right. The open section is the one the
 // chosen row is in, so Up / Down walks through every section and a click on a section jumps to its first row.
@@ -360,6 +365,17 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
 			auto P=H.Project(Station->GetActorLocation()+FVector(0,0,295));
 			if(P.Z>0)Print(FString::Printf(TEXT("  /  %dm"),int(FVector::Dist(C->GetActorLocation(),Station->GetActorLocation())/100)),P.X/K,P.Y/K,Copper,.94);
 		}
+		// The first clay is shown without asking: nobody knows yet what a clay bank looks like.
+		if(Open&&Open->Item=="Kiln"&&!bCompass&&!C->bBuild)
+			if(const FVector* Bank=NearClay();Bank&&S->Def("Kiln")&&C->Inventory->CountOf("Clay")<WWStacks::Count(S->Def("Kiln")->Cost,"Clay"))
+			{
+				const FVector P=H.Project(*Bank+FVector(0,0,130));
+				if(const float X=P.X/K,Y=P.Y/K;P.Z>0&&X>60&&X<W-60&&Y>60&&Y<1020)
+				{
+					const FString Far=FString::Printf(TEXT("%s   %d m"),*GX("Gil yatağı","Clay bank","Kil yatağı"),FMath::RoundToInt(float(FVector::Dist2D(*Bank,C->GetActorLocation()))/100));
+					Box(X-2,Y+18,4,16,DepositTint("Clay"));Print(Far,X-Far.Len()*4,Y-6,Text,.8f);
+				}
+			}
 		Box(W/2-2,538,4,4,Text);
 		FString Msg;
 		if(C->bBuild)
@@ -590,10 +606,10 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
   if(bCompass)
   {
    // The compass key held: where things are, set along the top of the screen by their bearing, with how far.
-   struct FSpot{FString Label;FVector At;bool Rich=false;};
+   struct FSpot{FString Label;FVector At;bool Rich=false;FLinearColor Tint=Copper;};
    TArray<FSpot> Spots;
    if(Station.IsValid())Spots.Add({Name("Station"),Station->GetActorLocation()});
-   for(const auto& D:Deposits)Spots.Add({D.Item=="Stone"?GX("Daş karxanası","Stone quarry","Taş ocağı"):D.Item=="Oil"?GX("Neft gölməçəsi","Oil seep","Petrol sızıntısı"):D.Item=="Coal"?GX("Kömür yatağı","Coal deposit","Kömür yatağı"):D.Item=="CopperOre"?GX("Mis yatağı","Copper deposit","Bakır yatağı"):GX("Dəmir yatağı","Iron deposit","Demir yatağı"),D.Pos,D.Rich>1});
+   for(const auto& D:Deposits)Spots.Add({D.Item=="Stone"?GX("Daş karxanası","Stone quarry","Taş ocağı"):D.Item=="Oil"?GX("Neft gölməçəsi","Oil seep","Petrol sızıntısı"):D.Item=="Coal"?GX("Kömür yatağı","Coal deposit","Kömür yatağı"):D.Item=="CopperOre"?GX("Mis yatağı","Copper deposit","Bakır yatağı"):GX("Dəmir yatağı","Iron deposit","Demir yatağı"),D.Pos,D.Rich>1,DepositTint(D.Item)});
    for(int32 N=0;N<S->Places.Num();N++)if(S->Places[N].Radius>0&&!S->Found.Contains(N)&&S->Signals(N)) // what has been found needs no pointer
    {
     Spots.Add({GX("Naməlum siqnal","Unknown signal","Bilinmeyen sinyal"),S->Places[N].Pos});
@@ -602,11 +618,7 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
    for(int32 I=0;I<4;I++)if(!Marks[I].IsZero()&&(S->Sides&(1<<I)))Spots.Add({SideName(I),Marks[I]});
    if(!Mud.IsEmpty())Spots.Add({GX("Su","Water","Su"),FVector(Mud[0])});
    // The nearest clay by the water, as long as any is left there.
-   {
-    const FVector* Near=nullptr;
-    for(const FVector& P:ClayAt)if((!Near||FVector::DistSquared2D(P,C->GetActorLocation())<FVector::DistSquared2D(*Near,C->GetActorLocation()))&&Items.ContainsByPredicate([&](const FGXPickup& I){return I.Kind=="Clay"&&I.Model.IsValid()&&FVector::DistSquared2D(I.Model->GetActorLocation(),P)<500.*500;}))Near=&P;
-    if(Near)Spots.Add({GX("Gil yatağı","Clay bank","Kil yatağı"),*Near});
-   }
+   if(const FVector* Near=NearClay())Spots.Add({GX("Gil yatağı","Clay bank","Kil yatağı"),*Near,false,DepositTint("Clay")});
    if(const auto* Brook=AWWStream::Of(C)){double Across;const int32 I=Brook->Near(C->GetActorLocation(),Across);if(I>=0&&Across>900)Spots.Add({GX("Dərə","Stream","Dere"),FVector(Brook->Path[I])});}
    const float Facing=C->GetControlRotation().Yaw,Half=390;
    Box(W/2-Half-70,24,2*Half+140,170,Ink);
@@ -621,7 +633,7 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
     const float Turn=FMath::FindDeltaAngleDegrees(Facing,float(To.Rotation().Yaw));
     const bool Ahead=FMath::Abs(Turn)<65;
     const float X=W/2+FMath::Clamp(Turn/65,-1.f,1.f)*Half;
-    Box(X-2,166,4,24,Ahead?Copper:Muted);
+    Box(X-2,166,4,24,Ahead?P.Tint:Muted);
     if(!Ahead)continue;
     const FString Far=FString::Printf(TEXT("%s%s   %d m"),*P.Label,P.Rich?TEXT("  x2"):TEXT(""),FMath::RoundToInt(float(To.Size2D())/100));
     const float Wide=Far.Len()*8.f+14,Want=FMath::Clamp(X-Wide/2,W/2-Half-60,W/2+Half+60-Wide);

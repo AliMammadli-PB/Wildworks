@@ -223,6 +223,14 @@ bool UGenesisSession::Prune(FVector Eye,FVector Way,double Far)
 	for (const TCHAR* Kind:Heard) if (const auto Of=WWLoadSounds(Kind,3);!Of.IsEmpty()) WWSay(C,Of[FMath::RandHelper(Of.Num())],Was.GetLocation()+FVector(0,0,60),EWWReach::Blow,.7f,FMath::FRandRange(1.15f,1.3f));
 	return true;
 }
+const FVector* UGenesisSession::NearClay() const
+{
+	const FVector Me=C->GetActorLocation();
+	const FVector* Near=nullptr;
+	for (const FVector& P:ClayAt)
+		if ((!Near||FVector::DistSquared2D(P,Me)<FVector::DistSquared2D(*Near,Me))&&Items.ContainsByPredicate([&](const FGXPickup& I){return I.Kind=="Clay"&&I.Model.IsValid()&&FVector::DistSquared2D(I.Model->GetActorLocation(),P)<500.*500;})) Near=&P;
+	return Near;
+}
 // Clay lies where water has cut the ground open: in six places on the bank of the stream, and in the hollows. Enough for a kiln in each.
 void UGenesisSession::FindClay()
 {
@@ -230,6 +238,7 @@ void UGenesisSession::FindClay()
 	ClayAt.Reset();
 	const auto* Brook=AWWStream::Of(C);
 	TArray<FVector> Spots;
+	double Across=0;
 	if (Brook&&Brook->Path.Num()>60)
 	{
 		int32 Near=0;
@@ -244,13 +253,21 @@ void UGenesisSession::FindClay()
 			Spots.Add(P+Side*(Brook->Path[I].W+Brook->Bank(I,P+Side*100)*.6));
 		}
 	}
+	const int32 ByWater=Spots.Num();
 	for (const auto& M:Mud) if (Spots.Num()<8) Spots.Add(FVector(M)+FRotator(0,R.FRandRange(0.f,360.f),0).Vector()*M.W*.8);
 	for (int32 N=0;N<Spots.Num();N++)
 	{
 		const FVector Bed=Land(Spots[N]);
 		if (Bed.Z<-1000000||DepositAt(Bed)) continue;
 		ClayAt.Add(Bed);
-		// The bed itself: lumps as big as a sack, trodden flat and half under the ground.
+		if (Model("OutcropClay")) // the bank as it was dug: one with its cut face to the water, a smaller one beside it
+		{
+			const FVector Out=Brook&&N<ByWater?FVector(Brook->Path[Brook->Near(Bed,Across)])-Bed:FRotator(0,R.FRandRange(0.f,360.f),0).Vector();
+			const float Turn=float(Out.Rotation().Yaw);
+			for (int32 I=0;I<2;I++)
+				if (const FVector P=Land(Bed-FRotator(0,Turn+(I?70:0),0).Vector()*(I?190:70));P.Z>-1000000) Spawn("OutcropClay",P-FVector(0,0,I?14:6),Turn+(I?-35:0))->SetActorScale3D(FVector(I?.7f:1.f));
+		}
+		else // lumps as big as a sack, trodden flat and half under the ground
 		for (int32 I=0;I<7;I++)
 		{
 			const float Size=R.FRandRange(4.5f,8.f),Heading=R.FRandRange(0.f,360.f);

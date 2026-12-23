@@ -58,7 +58,7 @@ for f in sorted(SRC.glob('GX_*.glb')) + sorted(CLOTH.values()):
             try: s.fallback_target = u.NaniteFallbackTarget.PERCENT_TRIANGLES; s.fallback_percent_triangles = .12
             except Exception as e: u.log_warning(f'WW nanite fallback: {e}')
         grown = needles or name.startswith('DeadTree')   # kept by area, their trunks and boughs became black boards ten metres long from forty metres off
-        if grown: s.shape_preservation = u.NaniteShapePreservation.NONE
+        if grown: s.shape_preservation = u.NaniteShapePreservation.VOXELIZE   # needs r.Nanite.AllowVoxels, and materials that say so (found_skins.py)
         elif dense and 'Clump' in name:
             try: s.shape_preservation = u.NaniteShapePreservation.PRESERVE_AREA   # leaves stay full far away
             except Exception:

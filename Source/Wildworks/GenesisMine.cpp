@@ -55,7 +55,7 @@ namespace WWMine
 	const TPair<FName,int32> Mend[]={{"Motor",2},{"Cable",6},{"Plate",4}}; // what the pump needs
 	constexpr float Needs=15;                 // kW to spare on a pole by the entrance
 	constexpr double Top=1600;                // the lift: how far up it goes before the dark
-	const FVector Hinge(0,-55,0);constexpr float Swing=-104; // the door in the dam: Art/genesis/found/models.json, MineGateDoor
+	const FVector Hinge(9.5,54,0);constexpr float Swing=96; // of the door in the dam, which opens towards the water (Art/genesis/found/models.json, MineGateDoor; Blender's Y the other way round)
 	const FVector Lamps[]={{520,120,215},{1210,-110,215},{1760,-420,235},{2400,380,235},{1650,2300,235},{2350,1720,235},{800,1400,205},{1720,-1300,235},{2300,-1900,235}};
 }
 
@@ -98,8 +98,8 @@ void UGenesisSession::LayMine()
 		auto* A=Put(T.Model,T.At,T.Yaw,T.Size,T.Solid);
 		if (T.At.IsZero()) MineCage=A;
 	}
-	Put(TEXT("MineGate"),Dam,90,1,true);
-	MineDoor=Put(TEXT("MineGateDoor"),Dam+FRotator(0,90,0).RotateVector(Hinge),90,1,true);
+	Put(TEXT("MineGate"),Dam,-90,1,true); // its struts on the dry side
+	MineDoor=Put(TEXT("MineGateDoor"),Dam+FRotator(0,-90,0).RotateVector(Hinge),-90,1,true);
 	// Dark until there is power (MineTick). The one in the lift rides with it.
 	MineLamps.Reset();
 	auto Hang=[&](AActor* On,FVector At,float Candela,float Reach)
@@ -155,7 +155,7 @@ void UGenesisSession::MineBed()
 }
 void UGenesisSession::MineDoorTo(float Open)
 {
-	if (MineDoor.IsValid()) MineDoor->SetActorRotation(FRotator(0,40+90+WWMine::Swing*FMath::SmoothStep(0.f,1.f,Open),0));
+	if (MineDoor.IsValid()) MineDoor->SetActorRotation(FRotator(0,40-90+WWMine::Swing*FMath::SmoothStep(0.f,1.f,Open),0));
 }
 // What E means at the shaft: 6 the way in, 7 the way out, 11 the pump.
 int32 UGenesisSession::MineKey() const

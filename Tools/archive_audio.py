@@ -69,6 +69,7 @@ SOURCES = {
     'wings': ('GOLD_TAPE_12_Animals', 'G12-31-Wings Flapping.wav'),
     'frogs': ('Red_Library_Animals_Misc', 'R01-44-Frogs Croaking.wav'),
     'frogs_two': ('Red_Library_Animals_Misc', 'R28-20-Two Frogs Chirping.wav'),
+    'cricket': ('Red_Library_Animals_Misc', 'R24-14-Cricket Chirps Outside.wav'),
     'gurgle': ('Red_Library_Water_1', 'R13-57-Heavy Water Gurgles.wav'),
 }
 # Blows: (name, source, [starts], longest)
@@ -105,6 +106,7 @@ PIECES = [
     *[(f'bird_burst_{i:03d}', 'wings', a, a + 2.8, .02, 1.8, -20) for i, a in enumerate([10.7, 18.9, 26.9, 33.8])],   # off it goes: loud at once, then further and further away
     *[(f'duck_{i:03d}', 'ducks', a, b, .03, .25, -21) for i, (a, b) in enumerate([(.95, 2.3), (4.7, 6.1), (8.6, 10.2), (11.1, 12.7)])],
     *[(f'frog_{i:03d}', s, a, b, .02, .12, -22) for i, (s, a, b) in enumerate([('frogs', 2.75, 4.6), ('frogs', 9.95, 11.25), ('frogs_two', 4.85, 6.0), ('frogs_two', 10.4, 12.2)])],
+    *[(f'cricket_{i:03d}', 'cricket', a, b, .02, .06, -26) for i, (a, b) in enumerate([(3.9, 5.5), (5.52, 7.5), (7.84, 10.22), (10.88, 12.0)])],
     *[(f'belly_{i:03d}', 'gurgle', a, b, .06, .3, -24) for i, (a, b) in enumerate([(1., 1.9), (4.2, 5.3), (8., 8.8)])],   # the game plays them at half the speed
 ]
 # Loops: (name, loudness, seconds the end fades into the start, layers of (source, [stretches], dB against the first))

@@ -249,6 +249,7 @@ touches or was asked to touch. This file states facts found; it is not legal adv
   - duck: "R30-32-Ducks Quack on Pond", https://archive.org/details/Red_Library_Animals_Birds
   - bird_burst: "G12-31-Wings Flapping", https://archive.org/details/GOLD_TAPE_12_Animals
   - frog: "R01-44-Frogs Croaking", https://archive.org/details/Red_Library_Animals_Misc
+  - cricket: "R24-14-Cricket Chirps Outside", https://archive.org/details/Red_Library_Animals_Misc
   - frog: "R28-20-Two Frogs Chirping", https://archive.org/details/Red_Library_Animals_Misc
   - belly: "R13-57-Heavy Water Gurgles", https://archive.org/details/Red_Library_Water_1
   - ship_engine: "G22-24-Steam Boat or Barge", https://archive.org/details/GOLD_TAPE_22_Boats

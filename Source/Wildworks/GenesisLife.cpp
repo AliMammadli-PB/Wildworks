@@ -1,6 +1,6 @@
 // What lives round the player without being hunted, and what the body says for itself: grouse that burst out of the heather, gulls over the
 // surf, ducks that leave the lake when somebody comes, trout in the shallows, frogs in the fen at night; an empty stomach that growls,
-// smoke that fills a shut house and makes one cough; and the wind, which carries a hunter's smell.
+// smoke that fills a shut house and makes one cough; lizards and crickets on the dry land; and the wind, which carries a hunter's smell.
 #include "GenesisSession.h"
 #include "WWCharacter.h"
 #include "WWInventoryComponent.h"
@@ -16,9 +16,9 @@
 #define GX(A,E,T) Tr(TEXT(A),TEXT(E),TEXT(T))
 TArray<TObjectPtr<USoundBase>> WWLoadSounds(const TCHAR* Prefix,int32 Count);
 
-enum {GXGrouse,GXGull,GXDuck,GXDuckSwim,GXFish,GXFliers};
-static const TCHAR* const GXFlier[GXFliers]={TEXT("Grouse"),TEXT("Gull"),TEXT("Duck"),TEXT("DuckSwim"),TEXT("Fish")};
-static constexpr int32 GXMost[GXFliers]={9,5,7,7,8};
+enum {GXGrouse,GXGull,GXDuck,GXDuckSwim,GXFish,GXLizard,GXLizardRun,GXFliers};
+static const TCHAR* const GXFlier[GXFliers]={TEXT("Grouse"),TEXT("Gull"),TEXT("Duck"),TEXT("DuckSwim"),TEXT("Fish"),TEXT("Lizard"),TEXT("LizardRun")};
+static constexpr int32 GXMost[GXFliers]={9,5,7,7,8,3,3};
 static constexpr float GXSmokeFloor=34; // as the cold: it takes the health down to here and no further
 
 // Which way the wind blows: from the west more often than not, and never the same for a whole day. The compass shows where it comes from.
@@ -113,6 +113,23 @@ void UGenesisSession::LifeTick(float Dt)
 			B.Age=FMath::Fmod(B.Age,80.f);
 			Gone=!Day||Wet>.7f||!Isle||Isle->Shore()>16000;
 		}
+		else if (B.Kind==GXLizard)
+		{
+			// It lies in the sun until somebody is nearly upon it, darts off, stops dead, and darts again.
+			if (B.Fast<=0&&Gap<(C->Low()||Pace1<120?190:420))
+			{
+				B.Fast=FMath::FRandRange(.5f,1.2f);
+				B.Go=(B.At-Me).GetSafeNormal2D().RotateAngleAxis(FMath::FRandRange(-55.f,55.f),FVector::UpVector)*FMath::FRandRange(230.f,330.f);
+				if (const auto* Rustle=C->Steps.Find("brush")) C->Foot(Rustle->List,B.At,.14f,1.5f);
+			}
+			if (B.Fast>0)
+			{
+				const FVector Way=B.Go.GetSafeNormal2D(),Next=Land(B.At+B.Go*Dt),Nose=Land(Next+Way*14);
+				if (Next.Z<-1000000||FMath::Abs(Next.Z-B.At.Z)>34||InWater(Next)) B.Fast=0; // a wall, an edge: it stays where it is
+				else {B.At=Next;if (FMath::Abs(Nose.Z-Next.Z)<16) B.Turn=FMath::RadiansToDegrees(float(FMath::Atan2(Nose.Z-Next.Z,14.)));}
+			}
+			Gone=Gap>2600||Wet>.5f||!Day||Deep1;
+		}
 		else
 		{
 			// On the water and in it: slowly, in curves, turning back where it gets shallow; quickly when somebody is upon them.
@@ -205,6 +222,31 @@ void UGenesisSession::LifeTick(float Dt)
 				break;
 			}
 	}
+	// On the dry land something is always lying in the sun, and crickets sing until somebody comes near.
+	if (Isle&&On==5&&Day&&!Deep1&&Wet<.3f)
+	{
+		if ((LizardIn-=Dt)<=0)
+		{
+			LizardIn=2;
+			if (Pace1>60&&Flying(GXLizard)<GXMost[GXLizard]&&Wings[GXLizard]->GetStaticMesh())
+			{
+				const FVector P=Land(Me+FRotator(0,C->GetControlRotation().Yaw+FMath::FRandRange(-50.f,50.f),0).Vector()*FMath::FRandRange(800.f,1700.f));
+				if (P.Z>-1000000&&FMath::Abs(P.Z-Me.Z)<300&&!InWater(P))
+				{
+					FGXWing B;
+					B.Kind=GXLizard;B.At=P;B.Phase=FMath::FRand();B.Go=FRotator(0,FMath::FRandRange(0.f,360.f),0).Vector();
+					const FVector Nose=Land(P+B.Go*14);
+					if (FMath::Abs(Nose.Z-P.Z)<16) {B.Turn=FMath::RadiansToDegrees(float(FMath::Atan2(Nose.Z-P.Z,14.)));Flock.Add(B);}
+				}
+			}
+		}
+		if ((CricketIn-=Dt)<=0)
+		{
+			CricketIn=FMath::FRandRange(1.2f,6.f);
+			if (const auto Of=WWLoadSounds(TEXT("cricket"),4);!Of.IsEmpty())
+				WWSay(C,Of[FMath::RandHelper(Of.Num())],Me+FRotator(0,FMath::FRandRange(0.f,360.f),0).Vector()*FMath::FRandRange(900.f,2600.f)-FVector(0,0,70),EWWReach::Step,FMath::FRandRange(.25f,.6f),FMath::FRandRange(.92f,1.1f));
+		}
+	}
 	// Frogs call in the dark by the pools, and hold their breath while somebody runs past.
 	if (Pace1>300) FrogIn=FMath::Max(FrogIn,5.f);
 	if (FrogIn<=0)
@@ -230,8 +272,10 @@ void UGenesisSession::LifeTick(float Dt)
 	TArray<FTransform> Where[GXFliers];
 	for (const auto& B:Flock)
 	{
-		auto& List=Where[B.Kind];
-		if (List.Num()>=GXMost[B.Kind]||B.Age<0) continue;
+		const bool Scurries=B.Kind==GXLizard&&B.Fast>0;
+		const int32 Shown=Scurries&&Wings[GXLizardRun]->GetStaticMesh()?int32(GXLizardRun):B.Kind;
+		auto& List=Where[Shown];
+		if (List.Num()>=GXMost[Shown]||B.Age<0) continue;
 		const float Yaw1=float(B.Go.Rotation().Yaw);
 		FRotator Way(0,Yaw1,0);
 		float Beat[6]={0,0,B.Phase,0,0,1};
@@ -239,8 +283,11 @@ void UGenesisSession::LifeTick(float Dt)
 		else if (B.Kind==GXDuck) {Beat[0]=21;Beat[1]=5.5f;Way.Pitch=FMath::Clamp(float(B.Go.Z)/22,0.f,20.f);}
 		else if (B.Kind==GXGull) {const float Cycle=FMath::Fmod(B.Age+B.Phase*7,7.f);Beat[0]=20*FMath::SmoothStep(0.f,.5f,Cycle)*(1-FMath::SmoothStep(1.8f,2.6f,Cycle));Beat[1]=2.1f;Way.Roll=B.Turn*1.1f;}
 		else if (B.Kind==GXFish) {const FVector Side=FRotator(0,Yaw1+90,0).Vector();Beat[0]=B.Fast>0?3.4f:2.f;Beat[1]=B.Fast>0?7.f:1.6f;Beat[3]=float(Side.X);Beat[4]=float(Side.Y);Beat[5]=0;}
-		Wings[B.Kind]->SetCustomData(List.Num(),MakeArrayView(Beat,6),false);
-		List.Add(FTransform(Way,B.At,FVector(B.Kind==GXFish?.8+.7*B.Phase:.92+.16*B.Phase)));
+		else if (B.Kind==GXLizard) Way.Pitch=B.Turn+(!Scurries&&FMath::Fmod(B.Age+5*B.Phase,7.f)<.9f?4*FMath::Abs(FMath::Sin(B.Age*11)):0); // it nods at whoever looks
+		Wings[Shown]->SetCustomData(List.Num(),MakeArrayView(Beat,6),false);
+		FVector Size(B.Kind==GXFish?.8+.7*B.Phase:.92+.16*B.Phase);
+		if (Scurries&&int32(B.Age*18)%2) Size.Y=-Size.Y; // the other half of its step
+		List.Add(FTransform(Way,B.At,Size));
 	}
 	for (int32 K=0;K<GXFliers;K++)
 	{

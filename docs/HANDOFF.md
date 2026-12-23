@@ -30,8 +30,8 @@ Tester üçün: `-gxskip -gxera=N` boş yaddaşda oyunu N-ci dövrdə başladır
   üçüncü otaqda ən yaxşı filiz və filtr açarı (`FilterKey`, qeyd `filter_key`: filtr iki dəfə çox işləyir), girişin ətrafı isə titan yatağı olur (`ShaftBed`, x2). Modellər: `MineGate`, `MineGateDoor`, `FilterKey` (Dizayner).
   Orada titan, kvars, Tofiqin son yükü (`Tofig`). Yerin altında tikmək olmur, saxlanan yer həmişə girişdir (`Above`). Plan `Cells`: dəyişəndən sonra `python3 Tools/mine_check.py`. Sınaq: `-gxeratest`, `GENESIS MINE` sətirləri.
 - Qarda dovşan ağdır (`hare`, `animals_import.py`).
-- **Canlı ada** (`GenesisLife.cpp`): otdan qalxan quşlar, sahildə qağayılar, göldə ördəklər, dayazda balıqlar, gecə qurbağalar. Modellər `GX_Grouse/Gull/Duck/DuckSwim/Fish`: qanad `wings()` materialında çırpılır (`found_import.py`), model yoxdursa quş da yoxdur. `-gxlife`: hər on addımdan bir quş qalxır.
-  Bədən: ac mədə səslənir, tüstüdə öskürək; pəncərəsiz və qapısı bağlı evdə od yananda tüstü yığılır (`Fumes`). Külək (`WindWay`) insanın iyini marala aparır, pusula küləyi göstərir. Balalar anasının yanındadır, maral səhər suya enir.
+- **Canlı ada** (`GenesisLife.cpp`): otdan qalxan quşlar, sahildə qağayılar, göldə ördəklər, dayazda balıqlar, gecə qurbağalar, quru torpaqda günəşə uzanan kərtənkələ (`GX_Lizard`, qaçanda `GX_LizardRun` və onun güzgüsü) və sisəylər. Modellər `GX_Grouse/Gull/Duck/DuckSwim/Fish`: qanad `wings()` materialında çırpılır (`found_import.py`), model yoxdursa quş da yoxdur. `-gxlife`: hər on addımdan bir quş qalxır.
+  Bədən: ac mədə səslənir, tüstüdə öskürək; pəncərəsiz və qapısı bağlı evdə od yananda tüstü yığılır (`Fumes`). Külək (`WindWay`) insanın iyini marala aparır, pusula küləyi göstərir. Balalar anasının yanındadır (`Fawn.glb`, öz hərəkətləri ilə), maral səhər suya enir.
 - **Balıq səbəti** (`FishTrap`): 22–115 sm suda durur, 200 saniyədə bir balıq, tonqalda qızarır.
 - Yeni səslər `Art/audio/real` (cough, belly, duck, frog, bird_burst): `Tools/real_import.py`.
 - Maşının iki yuvası var: kabel maşından maşına çəkilir, dirək yalnız uzaq üçün lazımdır (`Sockets`).

@@ -50,7 +50,7 @@ def on_chart(p, z=0.): return TABLE + Vector(((p[0] - .5) * .84, (.5 - p[1]) * .
 def folds(at_, axis, deep=.004, wide=.006): return lambda c: sum(d * math.exp(-abs(c[axis] - a) / wide) for a, d in zip(at_, (deep, -deep * .5, deep, -deep * .5)))
 def light_table(chart_=True, sheets=3, lines=True, over=.0):
     """over: how much of the room's lamp is on"""
-    workshop(); dark((.03, .045, .08), .06); x, y, z = TABLE; iron = surf('TableIron', 'rusty_painted_metal', .9, (.40, .47, .47), None, .4); lit = paint('OpalLit', (1., .93, .80), .4, glow=3.4 if chart_ else 1.8)
+    workshop(); dark((.03, .045, .08), .06); x, y, z = TABLE; iron = surf('TableIron', 'rusty_painted_metal', .9, (.40, .47, .47), None, .4); lit = paint('OpalLit', (1., .93, .80), .4, glow=1.5)
     mesh('Opal', *box(x - .50, x + .50, y - .36, y + .36, z - .012, z - .0015), lit, False); rounded(mesh('Frame', *join([box(x - .56, x + .56, y - .42, y - .36, z - .09, z + .004), box(x - .56, x + .56, y + .36, y + .42, z - .09, z + .004), box(x - .56, x - .50, y - .36, y + .36, z - .09, z + .004), box(x + .50, x + .56, y - .36, y + .36, z - .09, z + .004)]), iron, True), .003); mesh('Under', *box(x - .55, x + .55, y - .41, y + .41, z - .12, z - .09), iron, False); mesh('Legs', *join([box(x + a - .025, x + a + .025, y + b - .025, y + b + .025, 0, z - .1) for a in (-.52, .52) for b in (-.38, .38)]), iron, False)
     if over: lamp('AREA', (x - .7, y + 1.1, 2.1), (x, y, z), over, .5, (1., .66, .38))
     out = {}
@@ -59,26 +59,26 @@ def light_table(chart_=True, sheets=3, lines=True, over=.0):
     if lines: s = sheet('Pencil', .84, .60, picture_on('Pencil', kept('pencil', pencil), .5, alpha=True), None, 4); s.location = TABLE + Vector((0, 0, .0072)); s.visible_shadow = False; out['pencil'] = s
     return out
 def film_(m):   # clear film: what is not drawn on it is a faint shine and nothing else
-    t = m.node_tree; b = t.nodes['Principled BSDF']; g = t.nodes.new('ShaderNodeBsdfGlossy'); g.inputs[0].default_value = (1, 1, 1, 1); g.inputs[1].default_value = .06; tr = t.nodes.new('ShaderNodeBsdfTransparent'); tr.inputs[0].default_value = (.965, .97, .975, 1); a = t.nodes.new('ShaderNodeMixShader'); a.inputs[0].default_value = .035; t.links.new(tr.outputs[0], a.inputs[1]); t.links.new(g.outputs[0], a.inputs[2]); m2 = t.nodes.new('ShaderNodeMixShader'); x = next(n for n in t.nodes if n.type == 'TEX_IMAGE'); t.links.remove(b.inputs['Alpha'].links[0]); b.inputs['Alpha'].default_value = 1.; t.links.new(x.outputs[1], m2.inputs[0]); t.links.new(a.outputs[0], m2.inputs[1]); t.links.new(b.outputs[0], m2.inputs[2]); t.links.new(m2.outputs[0], t.nodes['Material Output'].inputs[0])
+    t = m.node_tree; b = t.nodes['Principled BSDF']; g = t.nodes.new('ShaderNodeBsdfGlossy'); g.inputs[0].default_value = (1, 1, 1, 1); g.inputs[1].default_value = .06; tr = t.nodes.new('ShaderNodeBsdfTransparent'); tr.inputs[0].default_value = (.91, .93, .95, 1); a = t.nodes.new('ShaderNodeMixShader'); a.inputs[0].default_value = .035; t.links.new(tr.outputs[0], a.inputs[1]); t.links.new(g.outputs[0], a.inputs[2]); m2 = t.nodes.new('ShaderNodeMixShader'); x = next(n for n in t.nodes if n.type == 'TEX_IMAGE'); t.links.remove(b.inputs['Alpha'].links[0]); b.inputs['Alpha'].default_value = 1.; t.links.new(x.outputs[1], m2.inputs[0]); t.links.new(a.outputs[0], m2.inputs[1]); t.links.new(b.outputs[0], m2.inputs[2]); t.links.new(m2.outputs[0], t.nodes['Material Output'].inputs[0])
 def beside(who, x, y, turn, lean=.35, high=.98):   # one who stands bent over the table
     b = Body(who + 'Work'); b.root.location = (x, y, high); b.root.rotation_quaternion = (Euler((0, 0, turn)).to_quaternion() @ Euler((0, lean, 0)).to_quaternion()); return b
 def s109():
-    got = light_table(True, 3, False, 6.); L = camera(35, 5.6); r = beside('Rauf', 0, TABLE.y - .80, math.pi / 2, .30); r.curl('L', .35, .35); r.curl('R', .35, .35); come = (1.1, 2.5, 3.9)
+    got = light_table(True, 3, False, 22.); L = camera(35, 5.6); r = beside('Rauf', 0, TABLE.y - .54, math.pi / 2, .40); r.curl('L', .35, .35); r.curl('R', .35, .35); come = (1.1, 2.5, 3.9)
     def go(t, f):
-        out = []; low = Vector((0, -.24, 0)); hold_ = None
+        out = []; hold_ = None; far = 0.
         for k in range(3):
-            q = ease((t - come[k]) / .9); s = got[f'film{k}']; s.location = TABLE + Vector((.10 * (1 - q) * (1 if k % 2 else -1), -.80 * (1 - q), .16 * (1 - q) * math.sin(math.pi * min(1, q + .25)))); s.rotation_quaternion = Euler((.35 * (1 - q), 0, .12 * (1 - q) * (1 if k % 2 else -1))).to_quaternion(); out.append(s)
-            if t > come[k] - .25: hold_ = s
+            q = ease((t - come[k]) / .9); s = got[f'film{k}']; s.location = TABLE + Vector((.10 * (1 - q) * (1 if k % 2 else -1), -.34 * (1 - q), .16 * (1 - q) * math.sin(math.pi * min(1, q + .25)))); s.rotation_quaternion = Euler((.35 * (1 - q), 0, .12 * (1 - q) * (1 if k % 2 else -1))).to_quaternion(); out.append(s)
+            if t > come[k] - .25: hold_ = s; far = 1 - q
         flat = ease((t + .3) / .9); base = hold_.location if hold_ else TABLE + Vector((0, -.10 * (1 - flat), 0)); off = ease((t - come[2] - 1.) / .7)
-        for k, s in (('L', -1), ('R', 1)): tip = base + Vector((s * (.30 + .03 * wobble(4, t, .6)), -.19 + (0 if hold_ else .10 * flat), .012)) + Vector((s * .10, -.16, .03)) * off; out.append(r.hand(k, tip, Vector((-s * .28, .95, -.22)), Vector((s * .15, .20, 1)), .165))
-        look(TABLE + Vector((.0, .03, 1.02)), TABLE + Vector((0, .031, 0)), 0, .10, t, 6); cam.rotation_quaternion = Euler((0, 0, 0)).to_quaternion(); L.data.dof.focus_distance = 1.02; return out
+        for k, s in (('L', -1), ('R', 1)): tip = base + Vector((s * (.36 + .02 * wobble(4, t, .6)), -.09 + (.08 * far if hold_ else .10 * flat), .012)) + Vector((s * .10, -.16, .03)) * off; out.append(r.hand(k, tip, Vector((-s * .28, .95, -.22)), Vector((s * .15, .20, 1)), .165))
+        look(TABLE + Vector((.0, -.05, 1.22)), TABLE + Vector((0, -.049, 0)), 0, .10, t, 6); cam.rotation_quaternion = Euler((0, 0, 0)).to_quaternion(); L.data.dof.focus_distance = 1.22; return out
     r.pose(Stand=1); return go
 def s114():
-    got = light_table(True, 0, True, 26.); L = camera(85, 4.); m = picture_on('Shore', kept('sahil', shore_sheet), .92, through=.35, alpha=True); w, h = .14, .20; crease = lambda a, b: .003 + .0035 * math.exp(-abs(a) / .004) + sum(d * math.exp(-abs(b - c) / .0045) for c, d in ((h / 4, .0032), (0, -.0015), (-h / 4, .0034))) + .0022 * math.sin(30 * a + 9 * b) * abs(a / w) + .004 * max(0, abs(b) - .08) / .02 * (.5 + .5 * math.sin(40 * a))
-    p = sheet('Shore', w, h, m, None, 90, crease); q = on_chart(MEET); cy = (.5 - 1500 / 2400) * h; rest = Vector((q.x - w / 2 + .0045, q.y - cy, TABLE.z + .0045)); y_ = beside('You', TABLE.x + .10, TABLE.y - .86, math.pi / 2, .32); r = beside('Rauf', TABLE.x + .86, TABLE.y + .10, math.pi, .30); y_.curl('R', .45, .5); y_.curl('L', .5, .5); r.curl('L', .28, .2); r.curl('R', .28, .2); y_.pose(Stand=1); r.pose(Stand=1)
+    got = light_table(True, 0, True, 12.); L = camera(85, 4.); m = picture_on('Shore', kept('sahil', shore_sheet), .92, through=.35, alpha=True); w, h = .14, .20; crease = lambda a, b: .003 + .0035 * math.exp(-abs(a) / .004) + sum(d * math.exp(-abs(b - c) / .0045) for c, d in ((h / 4, .0032), (0, -.0015), (-h / 4, .0034))) + .0022 * math.sin(30 * a + 9 * b) * abs(a / w) + .004 * max(0, abs(b) - .08) / .02 * (.5 + .5 * math.sin(40 * a))
+    p = sheet('Shore', w, h, m, None, 90, crease); q = on_chart(MEET); cy = (.5 - 1500 / 2400) * h; rest = Vector((q.x - w / 2 + .0165, q.y - cy, TABLE.z + .0045)); y_ = beside('You', TABLE.x + .10, TABLE.y - .74, math.pi / 2, .36); r = beside('Rauf', TABLE.x + .66, TABLE.y + .10, math.pi, .34); y_.curl('R', .45, .5); y_.curl('L', .5, .5); r.curl('L', .28, .2); r.curl('R', .28, .2); y_.pose(Stand=1); r.pose(Stand=1)
     def go(t, f):
-        d = ease(t / 1.5); a = Vector((.02, -.26, .06)) * (1 - d); p.location = rest + a; p.rotation_quaternion = Euler((.18 * (1 - d), 0, -.25 * (1 - d))).to_quaternion(); go_ = ease((t - 1.7) / .8); tip = p.location + Vector((.012, -.074, .008)) + Vector((.05, -.17, .03)) * go_; out = [p, y_.hand('R', tip, Vector((-.10, .95, -.25)), Vector((.25, .1, 1)), .165)]; near = ease((t - 2.5) / .9) * (1 - .75 * ease((t - 3.9) / .8)); tip2 = rest + Vector((.30, .075, .10)).lerp(Vector((.082, .052, .030)), near); out.append(r.hand('L' if False else 'R', tip2, Vector((-.95, -.22, -.22)), Vector((0, .1, 1)), .165))
-        at = rest + Vector((.05, -.17, .78 - .08 * ease(t / 6))); to = rest + Vector((.012, -.012, 0)); look(at, to, 0, .12, t, 7); L.data.dof.focus_distance = (at - to).length; return out
+        d = ease(t / 1.5); a = Vector((.02, -.26, .06)) * (1 - d); p.location = rest + a; p.rotation_quaternion = Euler((.18 * (1 - d), 0, -.25 * (1 - d))).to_quaternion(); go_ = ease((t - 1.7) / .8); tip = p.location + Vector((.012, -.074, .008)) + Vector((.05, -.17, .03)) * go_; out = [p, y_.hand('R', tip, Vector((-.10, .95, -.25)), Vector((.25, .1, 1)), .165)]; near = ease((t - 2.5) / .9) * (1 - .75 * ease((t - 3.9) / .8)); tip2 = rest + Vector((.30, .075, .10)).lerp(Vector((.070, .060, .030)), near); out.append(r.hand('L' if False else 'R', tip2, Vector((-.95, -.22, -.22)), Vector((0, .1, 1)), .165))
+        at = rest + Vector((.05, -.15, .90 - .08 * ease(t / 6))); to = rest + Vector((.018, .008, 0)); look(at, to, 0, .12, t, 7); L.data.dof.focus_distance = (at - to).length; return out
     return go
 
 # ---- the hangar at dawn: its door in the east wall, the plane looks out of it
@@ -114,4 +114,4 @@ def s116():
         k = ease((t - 1.) / 3.8); at = Vector((-.9, 4.3, .42)).lerp(Vector((-1.5, 4.9, 1.75)), k); to = Vector((2.4, .9, .55)).lerp(Vector((2.6, .8, 1.75)), k); look(at, to, 0, .12, t, 8); L.data.dof.focus_distance = (at - Vector((2.2, 1.2, .5))).length; return doors
     return go
 SHOTS.update({n: globals()[f's{n}'] for n in range(101, 123) if f's{n}' in globals()})
-EXPOSE.update({n: 1. for n in range(101, 123)})
+EXPOSE.update({n: 1. for n in range(101, 123)}); EXPOSE.update({109: .4, 110: .3, 111: .3, 112: .3, 114: .2, 116: .7})

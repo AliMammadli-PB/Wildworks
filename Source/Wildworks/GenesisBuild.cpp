@@ -182,7 +182,7 @@ void UGenesisSession::Claim(const FHitResult& H)
 	const int32 Id=1000000+int32(GetTypeHash(At.GetLocation())%1000000000u);
 	if(S->Collected.Contains(Id)){A->Destroy();return;}
 	M->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-	Items.Add({Id,Kind,A,Size.GetAbsMax()>90?2:1});
+	Items.Add({Id,Kind,A,Kind=="Stone"&&Size.GetAbsMax()>25?3:Size.GetAbsMax()>90?2:1});
 }
 // E held: takes the nearest loose thing within reach of the feet, one after another, without aiming at each. On the forest
 // map the plants around the player are claimed as pickups first. Returns false when nothing is in reach.
@@ -401,6 +401,7 @@ void UGenesisSession::LookAt()
 	if (K=="Door")Half.Y=145;
 	if(WallPiece(K))Half.Y-=10;
 	if (K=="Base"){Half.Z=5;}
+	if (K=="Roof"||K=="Floor")Half.X=Half.Y=142; // the beams at its edge lie in those of its neighbour
 	Half=(Half-FVector(2)).ComponentMax(FVector(1));
 	FCollisionQueryParams Check;
 	if (Ground)Check.AddIgnoredActor(Ground->GetOwner());
@@ -543,7 +544,10 @@ void UGenesisSession::Trim()
 	{
 		const FVector Up=FRotator(0,U->Yaw,0).Vector(),Side=FRotator(0,U->Yaw+90,0).Vector();
 		if (U->Kind=="RoofSlope")
+		{
 			if (const auto* W=At(Roofs,U->Pos+Up*300,40);W&&W->Kind=="RoofSlope"&&U->Id<W->Id&&FRotator(0,W->Yaw,0).Vector().Dot(Up)<-.9) RoofTrim.Add(Spawn("RoofRidge",U->Pos+Up*150,U->Yaw));
+			else if (!W&&!At(Roofs,U->Pos+Up*300+FVector(0,0,200),40)&&At(Walls,U->Pos+Up*150-FVector(0,0,GXEaves),60)) RoofTrim.Add(Spawn("RoofBack",U->Pos,U->Yaw)); // it leans on nothing: a wall up to its high edge
+		}
 		for (int32 S1:{-1,1})
 			if (!At(Roofs,U->Pos+Side*S1*300,60)&&At(Walls,U->Pos+Side*S1*150-FVector(0,0,GXEaves),60)) RoofTrim.Add(Spawn(U->Kind=="RoofSlope"?"GableSlope":"GablePeak",U->Pos+Side*S1*150,U->Yaw));
 	}

@@ -17,6 +17,8 @@ touches or was asked to touch. This file states facts found; it is not legal adv
 - `GX_WoodWild*` (`Art/blender/wildwood.py`): our own shapes and moss; bark from Poly Haven (CC0).
 - `GX_SeaRock*`, `GX_SeaStack`, `GX_MountainRock*` (`Art/blender/cliffs.py`): cliff scans and surfaces from Poly Haven (CC0), bent and closed by us.
 - `GX_StreamBank*`, `GX_GravelSpit`, `GX_WetStones*` (`Art/blender/banks.py`): our own shapes, grass and roots; stones and surfaces from Poly Haven (CC0).
+- `GX_Mine*` (`Art/blender/mine.py`): our own shapes; the fallen rocks are scans, the surfaces photographs from Poly Haven and ambientCG (CC0).
+- `GX_Truck*`, `GX_Cable*`, `GX_MotorBoat` (`Art/blender/road.py`): our own design and shapes, no real make; surfaces from Poly Haven and ambientCG (CC0).
 - `Wood.blend` (`Art/blender/wood.py`): Poly Haven `fir_sapling`, `dry_branches_medium_01`, `bark_debris_01`, `pine_roots`, `forest_ground_06`, `forest_leaves_02`, our moss and sorrel clumps (all CC0).
 - Surfaces: Poly Haven `brown_leather`, `rough_linen`, `rusty_metal_04`, `rusty_metal_05` and ambientCG `Leather026` (all CC0); the rest is made by the script. Letters on the pack's card and the dials: DejaVu Sans (free font licence, only the drawn picture is included).
 - `Art/genesis/found/GX_Plane*.glb` (the wreck in the dry pan): the same plane, bent and aged by `Art/blender/wreck.py`; the same sources.
@@ -293,6 +295,9 @@ Our own shapes. Surfaces, all CC0: Poly Haven rusty_metal_04, rusty_metal_05, co
 
 ## Stag and doe (Art/blender/animals.py)
 The CC0 animals of Cestmir Dammer (kelgar.org, OpenGameArt; Art/oga/deer1, Art/oga/doe): their bodies, bones, clips and pictures. The coat, its hair and the colours are made by our script.
+
+## Rabbit and white hare (Art/blender/hare.py)
+The CC0 rabbit of Cestmir Dammer (kelgar.org, OpenGameArt; Art/oga/rabbit): its body, bones, clips and picture. The coat, its hair, the hare's colours, nose and ear tips are made by our script.
 
 ## Wolf and boar (Art/blender/beasts.py)
 All our own: bodies, skeletons, clips, coats and hair are made by the script. No outside model, scan or picture is in them.

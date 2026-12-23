@@ -140,7 +140,7 @@ def shot(arm, o, path, clip='Idle', frame=0, view=(1, -.75, .22), zoom=1., res=(
         wd = bpy.data.worlds.new('W'); sc.world = wd; wd.use_nodes = True; b = wd.node_tree.nodes['Background']; b.inputs[0].default_value = (.55, .68, .9, 1); b.inputs[1].default_value = .9
         l = bpy.data.objects.new('Sun', bpy.data.lights.new('Sun', 'SUN')); l.data.energy = 4; l.data.angle = .03; l.data.color = (1, .93, .82); l.rotation_euler = (.75, .25, .9); sc.collection.objects.link(l)
         bpy.ops.mesh.primitive_plane_add(size=200, location=(0, 0, lo[2])); g = bpy.context.object; g.name = 'Ground'; g.data.materials.append(material('ground', (.13, .15, .07), rough=1)); cam = bpy.data.objects.new('Cam', bpy.data.cameras.new('Cam')); sc.collection.objects.link(cam); sc.camera = cam; cam.data.lens = 70
-    cam = sc.camera; d = Vector(view).normalized(); cam.location = c + d * size * 1.75 / zoom; cam.rotation_euler = (-d).to_track_quat('-Z', 'Y').to_euler(); sc.render.filepath = str(path); bpy.ops.render.render(write_still=True)
+    cam = sc.camera; d = Vector(view).normalized(); cam.location = c + d * size * 1.75 / zoom; cam.rotation_euler = (-d).to_track_quat('-Z', 'Y').to_euler(); sc.render.image_settings.file_format = 'JPEG' if str(path).endswith('jpg') else 'PNG'; sc.render.filepath = str(path); bpy.ops.render.render(write_still=True)
 
 if __name__ == '__main__':
     args = [a for a in sys.argv[sys.argv.index('--') + 1:]] if '--' in sys.argv else []; look = 'look' in args

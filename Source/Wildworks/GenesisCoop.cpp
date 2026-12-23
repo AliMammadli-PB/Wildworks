@@ -1,6 +1,6 @@
 // Two in one world: what the two sides say to each other, and how it is put into the game (GenesisCoop.h tells how it works).
-#include "GenesisSession.h"
 #include "GenesisCoop.h"
+#include "GenesisSession.h"
 #include "WWAnimal.h"
 #include "WWCharacter.h"
 #include "WWHUD.h"
@@ -31,6 +31,8 @@
 #include "Serialization/MemoryWriter.h"
 #include "UnrealClient.h"
 #define GX(A,E,T) Tr(TEXT(A),TEXT(E),TEXT(T))
+// The line is not a part of the session: it asks the settings for the language itself.
+static FString Tr(const TCHAR* Az,const TCHAR* En,const TCHAR* Turkish) {const int32 L=UWWUserSettings::Get()->Language;return L==1?Az:L==2?Turkish:En;}
 
 // ---- the words
 FArchive& operator<<(FArchive& Ar,FWWStack& T) {return Ar<<T.Item<<T.Count;}
@@ -1083,8 +1085,8 @@ void UGenesisSession::DrawCoop(AWWHUD& H,float W,float K)
 	const auto& Ear=FWWTalk::Get();
 	const FString Key1=WWKeyName(WWKey("Talk"));
 	if (Ear.Heard()) {H.DrawRect(Copper,34*K,500*K,4*K,26*K);H.Text(Co.Friend,48,502,Text,1.f);}
-	if (Ear.On()) {H.DrawRect(Ear.Speaks()?Copper:Muted,34*K,534*K,4*K,26*K);H.Text(GXT("Danışırsan","You are talking","Konuşuyorsun"),48,536,Text,.95f);}
-	else if (Ear.bDeaf) H.Text(GXT("Mikrofon tapılmadı. Enter ilə yaz","No microphone found. Write with Enter","Mikrofon bulunamadı. Enter ile yaz"),48,536,Muted,.95f);
+	if (Ear.On()) {H.DrawRect(Ear.Speaks()?Copper:Muted,34*K,534*K,4*K,26*K);H.Text(GX("Danışırsan","You are talking","Konuşuyorsun"),48,536,Text,.95f);}
+	else if (Ear.bDeaf) H.Text(GX("Mikrofon tapılmadı. Enter ilə yaz","No microphone found. Write with Enter","Mikrofon bulunamadı. Enter ile yaz"),48,536,Muted,.95f);
 	else if (Co.Fresh()&&UWWUserSettings::Get()->TalkMode==0) H.Text(Key1+GX("   Danış       Enter   Yaz","   Talk       Enter   Write","   Konuş       Enter   Yaz"),48,536,Muted,.95f);
 	if (auto* Eyes=Cast<APlayerController>(C->GetController()))
 		for (int32 I=0;I<2;I++)

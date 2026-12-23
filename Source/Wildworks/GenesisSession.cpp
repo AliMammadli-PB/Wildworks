@@ -332,7 +332,7 @@ void UGenesisSession::Begin(AWWCharacter* Owner)
 	UE_LOG(LogTemp,Display,TEXT("GENESIS ready. %d definitions, %d collectibles, %d buildings"),Book->Entries.Num(),Items.Num(),Bodies.Num());
 }
 
-static FVector2D GXTrail(FRandomStream& R,int X,int Y) // where in its cell of 320 cm a thing of the trail lies
+static FVector2D GXTrailSpot(FRandomStream& R,int X,int Y) // where in its cell of 320 cm a thing of the trail lies
 {
  const double East=X*320+R.FRandRange(30,290);
  return {East,Y*320+R.FRandRange(30,290)};
@@ -369,7 +369,7 @@ void UGenesisSession::RefreshTrail()
   const int Key=First+(X+16000)*32000+Y+16000;
   if((G<0?Key%3==0:Key%4!=1)||Active.Contains(Key)||S->Collected.Contains(Key))continue; // outside the vale far fewer: the wild is no wood yard
   FRandomStream R(Key);
-  const FVector Point(GXTrail(R,X,Y),Here.Z);
+  const FVector Point(GXTrailSpot(R,X,Y),Here.Z);
   if(FVector::DistSquared2D(Point,C->Camp)<4400*4400)continue;
   FHitResult Hit;
   if(C->GetWorld()->LineTraceSingleByChannel(Hit,Point+FVector(0,0,350),Point-FVector(0,0,850),ECC_WorldStatic,Q)
@@ -390,7 +390,7 @@ bool UGenesisSession::OnTrail(FVector P,double Room) const
   const int Key=1100000000+(X+16000)*32000+Y+16000;
   if(Key%3==0)continue;
   FRandomStream R(Key);
-  if(FVector2D::DistSquared(GXTrail(R,X,Y),FVector2D(P))<Room*Room)return true;
+  if(FVector2D::DistSquared(GXTrailSpot(R,X,Y),FVector2D(P))<Room*Room)return true;
  }
  return false;
 }

@@ -550,7 +550,7 @@ void UGenesisSession::ValeTrees()
 	{
 		FRandomStream R(90001+(X+100)*611+(Y+100));
 		const FVector Flat(ValeX+(X+R.FRandRange(.1f,.9f))*Wide,ValeY+(Y+R.FRandRange(.1f,.9f))*Wide,Origin.Z);
-		const float Lot=R.FRand(),Pick=R.FRand(),Size=R.FRandRange(.72f,1.12f),Yaw=R.FRandRange(0.f,360.f);
+		const float Lot=R.FRand(),Pick=R.FRand(),Size=R.FRandRange(.72f,1.12f),Turn=R.FRandRange(0.f,360.f);
 		const double Off=FVector::Dist2D(Flat,Origin);
 		if (Off<2600) continue;
 		float Share[4];
@@ -561,7 +561,7 @@ void UGenesisSession::ValeTrees()
 		if (Lot>Often[Side]||!Clear(Flat)||!Room(Flat,430)) continue;
 		const FVector P=Land(Flat);
 		if (P.Z<-1000000||InWater(P)||FMath::Abs(Land(P+FVector(130,0,0)).Z-P.Z)>62||FMath::Abs(Land(P-FVector(130,0,0)).Z-P.Z)>62||FMath::Abs(Land(P+FVector(0,130,0)).Z-P.Z)>62) continue; // and not on a boulder
-		Sets.FindOrAdd(Sorts[Side][FMath::Min(Sorts[Side].Num()-1,int32(Pick*Sorts[Side].Num()))]).Add(FTransform(FRotator(R.FRandRange(-2.f,2.f),Yaw,R.FRandRange(-2.f,2.f)),P-FVector(0,0,14),FVector(Size)));
+		Sets.FindOrAdd(Sorts[Side][FMath::Min(Sorts[Side].Num()-1,int32(Pick*Sorts[Side].Num()))]).Add(FTransform(FRotator(R.FRandRange(-2.f,2.f),Turn,R.FRandRange(-2.f,2.f)),P-FVector(0,0,14),FVector(Size)));
 		Near1.FindOrAdd(Square(P)).Add(P);
 		All++;
 	}

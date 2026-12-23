@@ -589,7 +589,8 @@ void UGenesisSession::Tick(float Dt)
 	static const bool FellPick=FParse::Param(FCommandLine::Get(),TEXT("gxfellpick")); // the same with the pickaxe at the nearest rock
 	static const float FellRound=[]{float V=0;FParse::Value(FCommandLine::Get(),TEXT("gxfellround="),V);return V;}(); // each blow so many degrees further round the trunk
 	static const bool FellBig=FParse::Param(FCommandLine::Get(),TEXT("gxfellbig")); // only a trunk over 40 cm in radius (stand near one with -wwat)
-	static float FellTurn=0;
+	static float FellTurn=[]{float V=0;FParse::Value(FCommandLine::Get(),TEXT("gxfellfrom="),V);return V;}(); // the side one stands on at first, degrees
+	DevLook();
 	if(bPlaced&&Fell>0&&Intro<=0&&!Title&&Action<=0)
 	{
 		AWWResourceNode* Near=nullptr;

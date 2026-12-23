@@ -751,6 +751,7 @@ public:
 	void LayBridge();
 	void BridgePose();
 	void BridgeTick(float Dt);
+	void DevLook(); // GenesisLook.cpp: -gxby, -gxlay, -gxroots
 	int32 BridgeKey() const;
 	FString BridgeSays(int32 What) const;
 	void BridgeUse(int32 What);

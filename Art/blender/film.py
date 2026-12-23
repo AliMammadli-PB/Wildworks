@@ -160,7 +160,7 @@ def tail():
     V, F = wing([(Vector((-5.30, 0, 1.80)), .36, 1, True), (Vector((-5.30, 0, 2.05)), .42, 1, True)], m, uvv, 12, .16, 0.); surf(V, F, m, uvv); pipe([M((-5.27, .046, 2.1)), M((-5.35, .040, 3.2))], .5, plastic(), 5, (.1, 50)); pipe([M((-5.27, -.046, 2.1)), M((-5.35, -.040, 3.2))], .5, plastic(), 5, (.1, 50))
     lump(lambda q: M((-5.2, 0, 3.45)) + Vector((q.x * 5, q.y * 4, q.z * 5)), clear('LampRed', .8), (12, 8)); fix_normals()
 def wheel(c, R, w): # a tyre and its hub, axle along Y
-    c = M(c); q = [c + Vector((cos(a), 0, sin(a))) * (R - w * .5) for a in [i * 2 * pi / 32 for i in range(33)]]; pipe(q, lambda t: w * .52, rubber(), 14, (.4, 40)); rod(c - Vector((0, w * .36, 0)), c + Vector((0, w * .36, 0)), R - w * .85, metal('Hub', (.36, .36, .35), .5), 24); [rod(c + Vector((0, s * w * .36, 0)), c + Vector((0, s * w * .5, 0)), 4.5, metal(), 14) for s in (1, -1)]
+    c = M(c); q = [c + Vector((cos(a), 0, sin(a))) * (R - w * .5) for a in [i * 2 * pi / 32 for i in range(34)]]; pipe(q, lambda t: w * .52, rubber(), 14, (.4, 40)); rod(c - Vector((0, w * .36, 0)), c + Vector((0, w * .36, 0)), R - w * .85, metal('Hub', (.36, .36, .35), .5), 24); [rod(c + Vector((0, s * w * .36, 0)), c + Vector((0, s * w * .5, 0)), 4.5, metal(), 14) for s in (1, -1)]
 def gear():
     leg = once_('leg', lambda: flat('GearLeg', (.20, .19, .17), .5, .4))
     for s in (1, -1):

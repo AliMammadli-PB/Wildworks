@@ -65,5 +65,5 @@
  "PlaneDoor": {"place": "dry pan, (910,660)", "bump": "block", "axe": false, "note": "one origin for PlaneHull, PlaneWing, PlaneTail, PlaneDoor and PlaneProp: put all at the same place", "triangles": 3548},
  "PlaneProp": {"place": "dry pan, (910,660)", "bump": "block", "axe": false, "note": "one origin for PlaneHull, PlaneWing, PlaneTail, PlaneDoor and PlaneProp: put all at the same place", "triangles": 2194},
  "PlaneTorn": {"place": "dry pan, (910,660)", "bump": "mesh", "axe": false, "note": "the torn left wing, apart: about 7 m to the left and behind, turned freely", "triangles": 25338},
- "PlaneWheel": {"place": "dry pan, (910,660)", "bump": "block", "axe": false, "note": "lies apart, anywhere behind the hull", "triangles": 1224}
+ "PlaneWheel": {"place": "dry pan, (910,660)", "bump": "block", "axe": false, "note": "lies apart, anywhere behind the hull", "triangles": 1252}
 }

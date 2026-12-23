@@ -3,7 +3,7 @@
 // (GenesisEnd.cpp; what they change in the world is done and saved before they begin).
 // Content/Movies/<name>.mp4 is the picture, /Game/Genesis/Film/Sound_<name> its sound. The words are apart from both: GenesisFilms.inl says when each
 // line may begin, its voice is the one of GenesisTalk.cpp, and it is drawn here. A film whose picture is missing or will not play is told over a still
-// one (/Game/Genesis/Film/Still_<name>) or on black; without the opening one the game simply begins.
+// or some (/Game/Genesis/Film/Still_<name>_1 and on, or one Still_<name>) or on black; without the opening one the game simply begins.
 // -gxnofilm leaves the opening one out. No test sits through any; -gxfilm asks for them in one, and -gxfilmfrom=60 begins at that second; -gxfilmskip=5 holds a key from then on.
 #include "Algo/AnyOf.h"
 #include "Camera/CameraComponent.h"
@@ -96,7 +96,7 @@ void UGenesisSession::EndFilm()
 	bFilm=bFilmOn=bStill=false;
 	for (UAudioComponent* One:{FilmSound.Get(),FilmVoice.Get()}) if (One) One->FadeOut(.25f,0);
 	if (FilmPlayer) FilmPlayer->Close();
-	FilmSound=FilmVoice=nullptr; FilmPlayer=nullptr; FilmPicture=nullptr; FilmStill=nullptr;
+	FilmSound=FilmVoice=nullptr; FilmPlayer=nullptr; FilmPicture=nullptr; FilmStills.Reset();
 	FilmSay.Reset(); FilmWho.Reset(); FilmName="Opening";
 	if (GEngine&&GEngine->GameViewport) GEngine->GameViewport->bDisableWorldRendering=false;
 	FilmHush(false);
@@ -120,8 +120,24 @@ void UGenesisSession::DrawFilm(AWWHUD& H,float W,float K)
 		FilmPlayer=nullptr; FilmPicture=nullptr; FilmBegan=FilmMoved=Now;
 		if (bOpening) {EndFilm();return;}
 		bStill=true;
-		FilmStill=LoadObject<UTexture2D>(nullptr,*FString::Printf(TEXT("/Game/Genesis/Film/Still_%s.Still_%s"),*Film,*Film),nullptr,LOAD_NoWarn|LOAD_Quiet);
-		UE_LOG(LogTemp,Display,TEXT("GENESIS film %s has no picture: told %s"),*Film,FilmStill?TEXT("over a still one"):TEXT("on black"));
+		FilmStills.Reset(); StillNow=0; StillAt=Now; StillHeld=0;
+		auto Take=[&](const FString& Name1)
+		{
+			auto* One=LoadObject<UTexture2D>(nullptr,*FString::Printf(TEXT("/Game/Genesis/Film/%s.%s"),*Name1,*Name1),nullptr,LOAD_NoWarn|LOAD_Quiet);
+			if (One) FilmStills.Add(One);
+			return One!=nullptr;
+		};
+		for (int32 I=1;I<20;I++) if (!Take(FString::Printf(TEXT("Still_%s_%d"),*Film,I))) break;
+		if (FilmStills.IsEmpty()) Take(TEXT("Still_")+Film);
+		StillLong=1.8f;
+		for (const FGXCue& One:GXCues) if (Film==One.Film)
+		{
+			const FString Id=One.Id;
+			const auto* Wave=Spoken(Id.StartsWith(TEXT("story_"))?TEXT("Self"):TEXT("Tale"),Id);
+			StillLong+=1.1f+(Wave?Wave->GetDuration():3.f);
+		}
+		StillLong=FMath::Max(StillLong,3.2f*FilmStills.Num());
+		UE_LOG(LogTemp,Display,TEXT("GENESIS film %s has no picture that moves: told over %d still ones in %.0f s"),*Film,FilmStills.Num(),StillLong);
 	};
 	auto Noise=[&](float From)
 	{
@@ -157,10 +173,19 @@ void UGenesisSession::DrawFilm(AWWHUD& H,float W,float K)
 		if (FilmAt<=0) Noise(0);
 		FilmAt=FMath::Max(T,.001f);
 		if (GEngine&&GEngine->GameViewport) GEngine->GameViewport->bDisableWorldRendering=true;
-		if (FilmStill)
+		if (!FilmStills.IsEmpty())
 		{
-			const float Wide=FMath::Max(W,1920.f),High=Wide*9/16;
-			H.DrawTexture(FilmStill,(W-Wide)*K/2,(1080-High)*K/2,Wide*K,High*K,0,0,1,1,FLinearColor(1,1,1,FMath::SmoothStep(0.f,1.2f,T)),BLEND_Translucent);
+			// They share the time the lines take; the next one comes through the last, and all move in slowly.
+			if (StillNow+1<FilmStills.Num()&&T>=StillLong*(StillNow+1)/FilmStills.Num()) {StillNow++;StillHeld=Now-StillAt;StillAt=Now;}
+			auto Lay=[&](int32 I,double Since,float Seen1)
+			{
+				if (!FilmStills.IsValidIndex(I)||!FilmStills[I]||Seen1<=0) return;
+				const float Wide=FMath::Max(W,1920.f)*float(1+.07*(1-FMath::Exp(-FMath::Max(Since,0.)/16))),High=Wide*9/16;
+				H.DrawTexture(FilmStills[I],(W-Wide)*K/2,(1080-High)*K/2,Wide*K,High*K,0,0,1,1,FLinearColor(1,1,1,Seen1),BLEND_Translucent);
+			};
+			const float In1=FMath::SmoothStep(0.f,1.2f,float(Now-StillAt));
+			if (In1<1) Lay(StillNow-1,StillHeld+Now-StillAt,1);
+			Lay(StillNow,Now-StillAt,In1);
 		}
 	}
 	else
@@ -228,7 +253,7 @@ void UGenesisSession::DrawFilm(AWWHUD& H,float W,float K)
 			FilmCueEnd=T+(Wave?Wave->GetDuration():FMath::Max(1.6f,.7f+.06f*FilmSay.Len()));
 		}
 		if (T<FilmCueEnd+.25f&&!FilmSay.IsEmpty()) Say(FilmWho,FilmSay);
-		else if (bStill&&T>FilmCueEnd+1.8f&&!Algo::AnyOf(GXCues,[&](const FGXCue& One){return &One>=GXCues+FilmCue&&Film==One.Film;})) {EndFilm();return;}
+		else if (bStill&&T>FilmCueEnd+1.8f&&T>=(FilmStills.IsEmpty()?0:StillLong)&&!Algo::AnyOf(GXCues,[&](const FGXCue& One){return &One>=GXCues+FilmCue&&Film==One.Film;})) {EndFilm();return;}
 	}
 	// Any key, held for a second. The key that chose "new game" may still be down: it counts once it has been let go.
 	static const TArray<FKey> Every=[]{TArray<FKey> All;EKeys::GetAllKeys(All);All.RemoveAll([](const FKey& One){return One.IsAnalog()||One.IsTouch()||One==EKeys::AnyKey;});return All;}();

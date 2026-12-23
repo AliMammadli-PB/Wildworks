@@ -57,13 +57,14 @@ class Skin:  # a mesh at rest as arrays: places, normals, picture places, weight
         d = np.stack([np.sign(P[:, 0]) * .12, np.full(len(P), .9), np.full(len(P), -.45)], 1); d = d * (1 - leg[:, None]) + np.array([0, .12, -1.]) * leg[:, None]
         d += rng.normal(0, .13, d.shape); d -= N * (d * N).sum(1, keepdims=True); return d / np.maximum(np.linalg.norm(d, axis=1, keepdims=True), 1e-6)
 
-def coat(s, old, count, long, bare, horn=None, mix=.16):  # draws every hair into the picture; gives colour and normal pictures. bare: places without hair (nose), horn: the hooves
+def coat(s, old, count, long, bare, horn=None, mix=.16, paint=None):  # draws every hair into the picture; gives colour and normal pictures. bare: places without hair (nose), horn: the hooves; paint(P, N): the colours straight from the place
     base = cv2.resize(old.astype(np.uint8), (SIZE, SIZE), interpolation=cv2.INTER_CUBIC); soft = cv2.GaussianBlur(base, (0, 0), 3); img = base.copy(); high = np.full((SIZE, SIZE), 110, np.uint8)
     t, q = s.spots(count); P, N, leg = s.at(s.V, t, q), s.at(s.N, t, q), s.at(s.leg, t, q); D = s.flow(P, N, leg); keep = ~bare(P); L = long * rng.uniform(.6, 1.3, count) * (1 - .45 * leg)
     a, b, c = (s.V[s.T[t][:, k]] for k in range(3)); e1, e2 = b - a, c - a; g11, g12, g22 = (e1 * e1).sum(1), (e1 * e2).sum(1), (e2 * e2).sum(1); d1, d2 = (D * e1).sum(1), (D * e2).sum(1); det = np.maximum(g11 * g22 - g12 ** 2, 1e-12)
     x, y = (g22 * d1 - g12 * d2) / det, (g11 * d2 - g12 * d1) / det; U = s.UV[t]; duv = (x[:, None] * (U[:, 1] - U[:, 0]) + y[:, None] * (U[:, 2] - U[:, 0])) * L[:, None]; uv = (U * q[..., None]).sum(1)
     px = lambda u: np.stack([u[:, 0], 1 - u[:, 1]], 1) * SIZE; A, step = px(uv), np.stack([duv[:, 0], -duv[:, 1]], 1) * SIZE; far = np.linalg.norm(step, axis=1); step *= np.minimum(1, 70 / np.maximum(far, 1e-6))[:, None]; B = A + step
     tone = rng.normal(1, .17, count); ij = np.clip(px(s.near(P, mix)).astype(int), 0, SIZE - 1); col = np.clip(soft[ij[:, 1], ij[:, 0]] * tone[:, None], 0, 255)
+    if paint: col = np.clip(paint(P + rng.normal(0, mix * .5, P.shape), N) * tone[:, None], 0, 255)
     if horn: at = horn(P); col[at] = np.array([44, 35, 28]) * tone[at, None]
     h = np.clip(125 + (tone - 1) * 260 + rng.normal(0, 25, count), 20, 255)
     A8, B8 = (A * 16).astype(int), (B * 16).astype(int)
@@ -132,9 +133,9 @@ def make(name, look):
     bpy.ops.export_scene.gltf(filepath=str(OUT / f'{name}.glb'), export_format='GLB', export_image_format='JPEG', export_jpeg_quality=88, export_animations=True, export_animation_mode='ACTIONS', export_force_sampling=True, export_anim_single_armature=True)
     return arm, o
 
-def shot(arm, o, path, clip='Idle', frame=0, view=(1, -.75, .22), zoom=1., res=(1000, 900), aim=None):
-    sc = bpy.context.scene; arm.animation_data.action = bpy.data.actions[clip]; sc.frame_set(frame); e = o.evaluated_get(bpy.context.evaluated_depsgraph_get()); P = np.array([e.matrix_world @ v.co for v in e.data.vertices]); lo, hi = P.min(0), P.max(0); c = Vector((lo + hi) / 2) if aim is None else Vector(aim); size = float(np.linalg.norm(hi - lo))
-    sc.render.engine = 'CYCLES'; sc.cycles.device = 'CPU'; sc.cycles.samples = 40; sc.cycles.use_denoising = False; sc.render.film_transparent = False; sc.render.resolution_x, sc.render.resolution_y, sc.render.resolution_percentage = *res, 100; sc.view_settings.view_transform = 'AgX'
+def shot(arm, o, path, clip='Idle', frame=0, view=(1, -.75, .22), zoom=1., res=(1000, 900), aim=None, samples=40):
+    sc = bpy.context.scene; arm.animation_data.action = bpy.data.actions[clip]; sc.frame_set(frame); e = o.evaluated_get(bpy.context.evaluated_depsgraph_get()); P = np.array([e.matrix_world @ v.co for v in e.data.vertices]); lo, hi = P.min(0), P.max(0); c = Vector((lo + hi) / 2) if aim is None else Vector(aim); size = float(np.linalg.norm(hi - lo)) if aim is None else 2.
+    sc.render.engine = 'CYCLES'; sc.cycles.device = 'CPU'; sc.cycles.samples = samples; sc.cycles.use_denoising = False; sc.render.film_transparent = False; sc.render.resolution_x, sc.render.resolution_y, sc.render.resolution_percentage = *res, 100; sc.view_settings.view_transform = 'AgX'
     if 'Ground' not in bpy.data.objects:
         wd = bpy.data.worlds.new('W'); sc.world = wd; wd.use_nodes = True; b = wd.node_tree.nodes['Background']; b.inputs[0].default_value = (.55, .68, .9, 1); b.inputs[1].default_value = .9
         l = bpy.data.objects.new('Sun', bpy.data.lights.new('Sun', 'SUN')); l.data.energy = 4; l.data.angle = .03; l.data.color = (1, .93, .82); l.rotation_euler = (.75, .25, .9); sc.collection.objects.link(l)

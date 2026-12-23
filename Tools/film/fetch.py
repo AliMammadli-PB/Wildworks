@@ -6,7 +6,7 @@ OUT = Path(__file__).resolve().parents[2] / 'Art/film/cache/haven'; RES = sys.ar
 MODELS = '''vintage_radio_transceiver boombox cassette_player portable_cassette_player bench_vice_01 desk_lamp_arm_01 modified_thermos retro_multimeter screwdriver screwdrivers_02 flathead_screwdriver metal_stool_01
  wooden_stool_01 hanging_industrial_lamp wall_clock metal_tool_chest metal_toolbox small_oil_can_01 cardboard_box_01 pliers combination_wrench circuit_board Television_01 worn_metal_rack industrial_storage_cart
  stationery_supplies office_notepads metal_jerrycan old_military_crate wooden_ladder propane_tank industrial_wall_lamp power_box_01 metal_trash_can clipboard'''.split()
-SURFACES = '''worn_plaster_wall concrete_floor_worn_001 wood_table_worn rusty_painted_metal worn_corrugated_iron asphalt_track hangar_concrete_floor concrete_wall_008 denim_fabric knitted_fleece plywood rough_linen painted_metal_shutter'''.split()
+SURFACES = '''worn_plaster_wall concrete_floor_worn_001 wood_table_worn rusty_painted_metal rusty_metal_04 worn_corrugated_iron asphalt_track hangar_concrete_floor concrete_wall_008 denim_fabric knitted_fleece plywood rough_linen painted_metal_shutter'''.split()
 UA = {'User-Agent': 'gamedev-asset-fetch/1.0'}
 def get(u): return urllib.request.urlopen(urllib.request.Request(u, headers=UA), timeout=120).read()
 def one(name, model):

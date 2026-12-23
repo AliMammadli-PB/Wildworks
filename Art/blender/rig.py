@@ -86,7 +86,7 @@ def f():
     [box((-86, y, z), (110, 10, 10), r) for y, z in ((400, FL - 50), (560, FL - 158))]; [rod((-60 + i * 15 + rnd(-3, 3), 480, 11 + (0 if i < 5 else 11)), (-66 + i * 15 + rnd(-3, 3), 900 + rnd(-30, 30), 11 + (0 if i < 5 else 11)), 5.4, b, 10) for i in (3, 4, 6, 7, 8, 9)]
 def beam_post(at, top, mat): # an upright girder
     x, y, z = at; [box((x + s * 13, y, (z + top) / 2), (2, 28, top - z), mat) for s in (-1, 1)]; box((x, y, (z + top) / 2), (26, 1.8, top - z), mat); box((x, y, z + 1.5), (44, 44, 3), mat); [bolt((x + a * 17, y + c * 17, z + 3), (0, 0, 1), 2.) for a in (-1, 1) for c in (-1, 1)]
-def plate_(at): n = len(parts); plate_x(0, 0, 0, 118, 66, sign('RigSign', 118, 66, (('QUYU 07', .15), ('ODLA İŞLƏMƏK QADAĞANDIR', .055)), (222, 214, 190), (150, 30, 24), 768, (150, 30, 24))); moved(n, T(at.x + 5, at.y, at.z))
+def plate_(at): n = len(parts); plate_x(0, 0, 0, 118, 66, sign('RigSign', 118, 66, (('QUYU 07', .15), ('ODLA İŞLƏMƏK', .075), ('QADAĞANDIR', .075)), (222, 214, 190), (150, 30, 24), 768, (150, 30, 24))); moved(n, T(at.x + 5, at.y, at.z))
 def hut(): # corrugated sheets on a frame, open towards the well
     x0, x1, y0, y1, h = -344., -150., 168., 338., 214.; t = tin(); fr = rust_()
     for x, y in ((x0, y0), (x1, y0), (x1, y1), (x0, y1)): el((x, y, FL), (x, y, FL + h - (18 if y < 200 else 0)), 7, fr)

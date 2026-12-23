@@ -231,7 +231,7 @@ void UGenesisSession::DrawTitle(AWWHUD& H, float W, float K)
 		Box(R.Min.X, R.Min.Y, MW, 156, On ? Hot : Ink);
 		if (On) Box(R.Min.X, R.Min.Y, 4, 156, Copper);
 		Print(Tr(GXModes[I].Az, GXModes[I].En, GXModes[I].Tr), R.Min.X + 28, R.Min.Y + 30, On ? Text : Muted, 1.5f);
-		Print(Tr(GXModes[I].AzNote, GXModes[I].EnNote, GXModes[I].TrNote), R.Min.X + 28, R.Min.Y + 90, Muted, .9f);
+		Print(Tr(GXModes[I].AzNote, GXModes[I].EnNote, GXModes[I].TrNote), R.Min.X + 28, R.Min.Y + 90, Muted, .82f);
 	}
 }
 #undef GX

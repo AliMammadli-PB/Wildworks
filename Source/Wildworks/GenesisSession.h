@@ -152,7 +152,7 @@ public:
  UPROPERTY() TObjectPtr<UTexture2D> CraftActions;
  void Icon(AWWHUD& H,FName Item,float X,float Y,float Size,float K);
 	bool JabLeft=false;
-	bool Frozen() const {return Intro>0||Title>0||Sleep>0||bFilm||!Alive();}
+	bool Frozen() const {return Intro>0||Title>0||Sleep>0||bFilm||bPhoto||!Alive();}
 	// GenesisFilm.cpp: the opening film, and lying where it leaves the player
 	UPROPERTY() TObjectPtr<class UMediaPlayer> FilmPlayer;
 	UPROPERTY() TObjectPtr<class UMediaTexture> FilmPicture;
@@ -229,6 +229,17 @@ public:
 	bool PlanSpot(int32 I,FVector& At) const; // where its unit I goes; false: it cannot stand there
 	void PlacePlan(); // the button: where the crosshair is
 	void SetPlan();   // at PlanAt
+	// GenesisPhoto.cpp: a free camera while the world stands still.
+	void Photo(bool bOn);
+	bool PhotoKey(int32 Key);
+	void PhotoTick();
+	void DrawPhoto(AWWHUD& H,float W,float K);
+	bool bPhoto=false;
+	TWeakObjectPtr<class ACameraActor> PhotoEye;
+	FVector PhotoFrom=FVector::ZeroVector,PhotoGo=FVector::ZeroVector;
+	float PhotoLens=90,PhotoHint=0;
+	int32 PhotoShot=0; // frames since the button: the words leave the screen before the picture is taken
+	FString PhotoFile;
 	// GenesisDeath.cpp: the end, the bag that is left there, and the way back to the last save.
 	bool Alive() const {return Dead<=0&&Waking<=0;}
 	void Die(FName By);

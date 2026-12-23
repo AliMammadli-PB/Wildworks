@@ -179,6 +179,7 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
 		return;
 	}
 	if(bFilm){DrawFilm(H,W,K);return;}
+	if(bPhoto){DrawPhoto(H,W,K);return;}
 	if(DrawDead(H,W,K))return;
 	if(Intro>0&&bLying)
 	{

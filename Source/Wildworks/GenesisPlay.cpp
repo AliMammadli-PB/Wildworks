@@ -292,7 +292,7 @@ void UGenesisSession::DropItem()
 }
 void UGenesisSession::Option(int32 N)
 {
-	if (!bReady||bFilm||Intro>0||Sleep>0||Title||C->bMenu||Action>0||!Alive())return;
+	if (!bReady||bFilm||Intro>0||Sleep>0||Title||C->bMenu||Action>0||bPhoto||!Alive())return;
 	if(bLedger){if(N<2&&S->OpenGift()>=0)TakeGift(N);else Speak(N);return;}
 	if(bAsk){if(N<2)Choose(N);return;}
 	if(IsModal())
@@ -362,6 +362,7 @@ void UGenesisSession::Command(int32 Key)
 	if (Intro>0) { if(Key==15||Key==9||Key==20)Intro=.001f;return; }
 	if(Sleep>0||Waking>0)return;
 	if(Dead>0&&Key!=20){DeadKey(Key);return;}
+	if(PhotoKey(Key))return;
 	if(NoteKey(Key))return;
 	if(MapKey(Key))return;
 	if(Aboard&&!IsModal()&&Key==1){SeaUse();return;}
@@ -873,6 +874,7 @@ void UGenesisSession::Tick(float Dt)
 	Tales(Dt);
 	Hum(Dt);
 	Anim(Dt); WeatherTick(Dt);
+	PhotoTick();
 	if(!C->bMenu)DeadTick(Dt); // after the pose: it moves the eye
 	Strike(); // after the pose: the edge is where it was just drawn
 	// The button held swings again as each blow ends; a click during a blow is kept for a quarter second. Neither

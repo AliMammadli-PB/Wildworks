@@ -143,6 +143,7 @@ static const FWWTextRow TextRows[] = {
 	{ TEXT("KEYS: MOVEMENT"), TEXT("DÜYMƏLƏR: HƏRƏKƏT"), TEXT("TUŞLAR: HAREKET") },
 	{ TEXT("KEYS: WORK"), TEXT("DÜYMƏLƏR: İŞ"), TEXT("TUŞLAR: İŞ") },
 	{ TEXT("press a key"), TEXT("bir düymə bas"), TEXT("bir tuşa bas") },
+	{ TEXT("Photo mode"), TEXT("Foto rejimi"), TEXT("Fotoğraf modu") },
 	{ TEXT("Default keys"), TEXT("İlkin düymələr"), TEXT("Varsayılan tuşlar") },
 	{ TEXT("Walk forward"), TEXT("İrəli"), TEXT("İleri") },
 	{ TEXT("Walk back"), TEXT("Geri"), TEXT("Geri") },

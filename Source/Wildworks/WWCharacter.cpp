@@ -683,6 +683,7 @@ void AWWCharacter::SetupPlayerInputComponent(UInputComponent* Input)
 	Own("Map", &AWWCharacter::FieldKey, 25);
 	Own("Save", &AWWCharacter::FieldKey, 13);
 	Own("Rate", &AWWCharacter::FieldKey, 14);
+	Own("Photo", &AWWCharacter::FieldKey, 26);
 	Own("Report", &AWWCharacter::OpenReport);
 	Own("Pack", &AWWCharacter::TogglePack);
 	Own("Build", &AWWCharacter::ToggleBuild);

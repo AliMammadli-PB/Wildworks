@@ -66,8 +66,8 @@ static FQuat ToolRotation(EWWTool Tool)
 TArray<TObjectPtr<USoundBase>> WWLoadSounds(const TCHAR* Prefix, int32 Count)
 {
 	TArray<TObjectPtr<USoundBase>> Out;
-	for (int32 i = 0; i < Count; ++i)
-		if (USoundBase* S = LoadObject<USoundBase>(nullptr, *FString::Printf(TEXT("/Game/Audio/%s_%03d.%s_%03d"), Prefix, i, Prefix, i)))
+	for (int32 i = 0; i < Count; ++i) // some kinds have fewer than that
+		if (USoundBase* S = LoadObject<USoundBase>(nullptr, *FString::Printf(TEXT("/Game/Audio/%s_%03d.%s_%03d"), Prefix, i, Prefix, i), nullptr, LOAD_NoWarn | LOAD_Quiet))
 			Out.Add(S);
 	return Out;
 }

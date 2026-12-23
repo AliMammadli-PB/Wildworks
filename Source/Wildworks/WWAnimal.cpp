@@ -257,7 +257,10 @@ void AWWAnimal::Tick(float Dt)
 			FCollisionQueryParams Params;
 			Params.AddIgnoredActor(this);
 			const auto* Isle = AWWIsland::Of(this);
-			if (GetWorld()->LineTraceSingleByChannel(Ground, Loc + FVector(0, 0, 400), Loc - FVector(0, 0, 800), ECC_Visibility, Params)
+			if (Foe) Params.AddIgnoredActor(Foe);
+			// Asked as something that walks: a stick or a stone that can only be picked up is no obstacle, nor is a bough over its back.
+			if ((GetWorld()->LineTraceSingleByChannel(Ground, Loc + FVector(0, 0, 130), Loc - FVector(0, 0, 800), ECC_Pawn, Params)
+				|| GetWorld()->LineTraceSingleByChannel(Ground, Loc + FVector(0, 0, 400), Loc - FVector(0, 0, 800), ECC_Pawn, Params))
 				&& Ground.GetActor() && (bWild ? Ground.GetActor()->GetClass()->GetName().Contains(TEXT("Landscape")) : Ground.GetActor()->IsA<AStaticMeshActor>()) && Ground.ImpactNormal.Z > 0.6f
 				&& (!Isle || Isle->Depth(Ground.ImpactPoint) < 35.f)) // and it does not go into deep water
 			{

@@ -138,6 +138,12 @@ for r in plan['rivers']:
     rim = np.min([at(h, p[:mouth, 0] + side[:mouth, 0] * k * (half[:mouth] + 300), p[:mouth, 1] + side[:mouth, 1] * k * (half[:mouth] + 300)) - level[:mouth] for k in (-1, 1)], 0) if mouth > 5 else np.zeros(1)
     say(f"{name}: {last} m, {level[0]:.0f} to {level[last - 1]:.0f} cm, {under.min():.0f} to {under.max():.0f} cm deep in the middle, steepest {fall.max() * 100:.0f} %, white {np.mean(white > .3) * 100:.0f} %, cut {np.percentile(low[:mouth] - level[:mouth], 99):.0f} cm into the land at most, lowest bank {rim.min():.0f} cm over it")
 
+if stream is not None:   # the river's first bank was heaped over the last metres of the stream that feeds it: its own bed is dug free again
+    where, dist, row = near(stream, 900); was = np.full((SIZE, SIZE), np.nan, np.float32); was[box] = real; was = was[where]
+    k = (1 - ease((dist - stream[row, 3] - 40) / 260)) * (row < len(stream) - 2) * (row > 20) * ~mine[where] * np.isfinite(was)
+    h[where] = np.where(k > 0, h[where] * (1 - k) + np.nan_to_num(was) * k, h[where])
+    path = stream[24:]; under = path[:, 2] - at(h, path[:, 0], path[:, 1]); say('stream: %.0f to %.0f cm deep in the middle' % (under.min(), under.max())); assert under.min() > 8, 'the stream runs under the land'
+
 # ---------------------------------------------------------------- the closed shaft goes into a knoll: the plateau it stands on is flat
 x, y = next(p['pos'][:2] for p in plan['places'] if p['kind'] == 'Shaft'); a = np.radians(40.)   # the way it opens, as in island_build.py
 f, r = (X - x) * np.cos(a) + (Y - y) * np.sin(a), (Y - y) * np.cos(a) - (X - x) * np.sin(a); rough = 60 * np.sin(f / 330 + 1) * np.sin(r / 410)

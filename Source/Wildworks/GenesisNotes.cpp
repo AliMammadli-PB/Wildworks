@@ -232,12 +232,13 @@ void UGenesisSession::NotesTest()
 	C->SetActorLocation(Land(Origin+FVector(-2600,29500,0))+FVector(0,0,120),false,nullptr,ETeleportType::TeleportPhysics);
 	Expect(Visit()&&FVector::Dist2D(S->CampNote,S->Units.Last().Pos)<900,TEXT("she leaves a page by the fire"));
 	Expect(!Visit(),TEXT("and comes only once"));
+	const float Ends=Finale;Finale=0; // the camp test comes here in the middle of the ending
 	S->Notes.Reset();bNotesTest=true;
 	for (FName K:GXTrail) if (K!="camp") {NoteUp=0;ReadNote(K);bNote=false;}
 	CallAt=0;NotesTick();Expect(!S->Notes.Contains("last_call"),TEXT("the receiver is silent while one is unread"));
 	NoteUp=0;ReadNote("camp");bNote=false;Voice=0;EraShow=0;CallAt=0;NotesTick();
 	Expect(S->Notes.Contains("last_call")&&Voice>5&&S->Seen.Contains("LampRock"),TEXT("then it speaks, and the lamp is on the compass"));
-	bNotesTest=false;Voice=0;Speech=-1;if (Radio) Radio->Stop();
+	bNotesTest=false;Finale=Ends;Voice=0;Speech=-1;if (Radio) Radio->Stop();
 	if (NotesLaid.Num()>Laid) {if (auto* A=NotesLaid.Last().Get()) A->Destroy();NotesLaid.SetNum(Laid);}
 	if (S->Units.Num()>Units) {Unit=S->Units.Num()-1;Remove();}
 	Unit=Aimed;C->Inventory->SetStacks(Bag);

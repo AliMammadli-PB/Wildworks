@@ -206,7 +206,7 @@ bool UGenesisSession::Gather()
 	return false;
 }
 // Not everything lies on the ground: loose bast and vines hang from a trunk, a broken bough is caught on it, a low twig is within reach.
-void UGenesisSession::Hang(FGXPickup& I,int32 Key)
+void UGenesisSession::HangUp(FGXPickup& I,int32 Key)
 {
 	static const TMap<FName,FName> Looks={{"Fiber","HangFiber"},{"Branch","HangBranch"},{"Leaf","HangLeaf"},{"Berry","HangBerry"}};
 	const FName* Look=Looks.Find(I.Kind);

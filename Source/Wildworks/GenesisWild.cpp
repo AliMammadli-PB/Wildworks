@@ -682,7 +682,7 @@ void UGenesisSession::Berries()
 			const FVector P=Land(I%3?Wide:Near);
 			if (P.Z<-1000000||InWater(P)||FMath::Abs(Land(P+FVector(110,0,0)).Z-P.Z)>130||FMath::Abs(Land(P-FVector(110,0,0)).Z-P.Z)>130) continue; // not on top of a trunk or a boulder
 			All++;Close+=FVector::DistSquared2D(P,Origin)<5200.*5200;
-			if (!S->Collected.Contains(From+I)) {AddPickup("Berry",P,4,From+I,R.FRandRange(0.f,360.f));if (I%2) Hang(Items.Last(),From+I);}
+			if (!S->Collected.Contains(From+I)) {AddPickup("Berry",P,4,From+I,R.FRandRange(0.f,360.f));if (I%2) HangUp(Items.Last(),From+I);}
 			break;
 		}
 	}

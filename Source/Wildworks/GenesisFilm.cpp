@@ -62,6 +62,7 @@ void UGenesisSession::Lie(float Up)
 
 void UGenesisSession::FilmHush(bool bOn)
 {
+	for (const auto& L:Rains) if (L) L->SetPaused(bOn);
 	for (UAudioComponent* L:{WindLoop.Get(),RainLoop.Get(),BreathLoop.Get(),BirdLoop.Get(),LeafLoop.Get(),NightLoop.Get(),MusicLoop.Get()}) if (L) L->SetPaused(bOn);
 	UGameplayStatics::SetGamePaused(C,bOn);
 }

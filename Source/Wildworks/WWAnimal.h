@@ -28,6 +28,7 @@ public:
 	float Rage = 0.f;
 	/** One blow. True when it was the last; otherwise it runs. */
 	bool Struck(FVector From);
+	bool Bold() const {return bBold && !bDead;}
 
 	virtual void BeginPlay() override;
 	virtual void Tick(float Dt) override;

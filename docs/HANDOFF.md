@@ -120,7 +120,7 @@ Plan: oyun dizaynerinin yazısı `design/spec-after-0.7.0.md` (layihə qovluğun
   və 343 m/s ilə gecikir. Növlər: `Step` 35 m, `Blow` 140 m, `Tree` 320 m, `Water`, `Machine`. `WWRoom` meşənin və dam altının əks-sədasını dəyişir.
   Yıxılan ağac: liflərin çatırtısı kəsikdə, iynələrin xışıltısı tacla birlikdə gedir, zərbə gövdənin düşdüyü yerdə eşidilir (`WWResourceNode.cpp`, `Tick`, `Thud`).
   Ayaq səsi ayağın yerindən, sol-sağ növbə ilə (`AWWCharacter::Foot`). Güclü küləkdə yaxın gövdələr cırıldayır (`WeatherTick`).
-  - Yoxlama: `-wwlisten=30,8,ad` qulağın eşitdiyini `Saved/Listen/ad.wav`-a yazır, `python Tools/listen.py` səsin tərəfini, gücünü, tonunu ölçür.
+  - Yoxlama: `-wwlisten=30,8,ad` qulağın eşitdiyini `Saved/BouncedWavFiles/ad.wav`-a yazır, `python Tools/listen.py` səsin tərəfini, gücünü, tonunu ölçür.
 - **Dərə** (`AWWStream`, `Tools/vale_stream.py`, forması `Tools/stream_shape.py`: Unreal-sız işləyir, `python3 Tools/stream_shape.py`): cənub-şərq təpəsindən pillələrlə enir,
   start yerinin 35 m yanından keçib qərbə gedir. Bir dəfə qazılır; yenidən qazmaq üçün əvvəl `FirVale.umap` git-dən qaytarılmalıdır. Əvvəl `-gxplaces` ilə yeni oyun
   (yaddaşdakı yerlərin siyahısı), `Tools/stream_textures.py`, `Tools/fetch_polyhaven.py ganges_river_pebbles`. `-wwlook` yalnız materialları qurur.

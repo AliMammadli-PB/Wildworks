@@ -126,9 +126,12 @@ float cloud=Texture2DSample(F,FSampler,UV/2.7).b, fine=Texture2DSample(F,FSample
 float soil=smoothstep(.16,.42,up+(cloud-.5)*.5+(fine-.5)*.2), moss=smoothstep(.5,.78,up+(cloud-.5)*.45+(fine-.5)*.3);
 float2 us=UV/1.5, ue=UV/2.2, um=UV/1.8;
 '''
-colour = custom(g, code + '''float3 c=Texture2DSample(SC,SCSampler,us).rgb*lerp(.75,1.15,cloud);
-c=lerp(c,Texture2DSample(EC,ECSampler,ue).rgb*float3(.8,.72,.62),soil);
-c=lerp(c,Texture2DSample(MC,MCSampler,um).rgb*float3(.8,.95,.6),moss);
+# Every surface is brought to the average colour its like has in the vale's own ground (WANT in plains_ground.py): divided by its own
+# average, which is its smallest mip. Without it the moss was a bright yellow band along the water.
+even = lambda t, at, want: f'Texture2DSample({t},{t}Sampler,{at}).rgb/max(Texture2DSampleLevel({t},{t}Sampler,float2(.5,.5),12).rgb,.02)*float3{want}'
+colour = custom(g, code + 'float3 c=' + even('SC', 'us', '(.13,.115,.095)') + '''*lerp(.75,1.15,cloud);
+c=lerp(c,''' + even('EC', 'ue', '(.074,.052,.034)') + '''*lerp(.8,1.15,cloud),soil);
+c=lerp(c,''' + even('MC', 'um', '(.075,.088,.034)') + '''*lerp(.75,1.15,fine),moss);
 c*=lerp(1,.45,wet);
 c*=lerp(float3(1,1,1),float3(.86,.95,.72),saturate(under*4)); // a skin of algae
 float2 p=UV+float2(.03,.09)*T, q=UV*1.13+float2(-.05,.04)*T+.4;
@@ -140,11 +143,14 @@ return normalize(float3(n.xy*1.2,n.z));''', KIND.CMOT_FLOAT3, ['UV', 'VC', 'F', 
 shine = custom(g, code + f'''float r=lerp(Texture2DSample(SR,SRSampler,us).{'g' if stone_arm else 'r'},.92,soil);
 return lerp(r,.22+.2*fine,wet*(1-moss*.7));''', KIND.CMOT_FLOAT1, ['UV', 'VC', 'F', 'SR'], -900, 800)
 f = picture(g, noise, -1500, 500, linear=True)
-for a in (colour, bump, shine): link(uv, a, 'UV'); link(vc, a, 'VC'); link(f, a, 'F')
+# The bank ends in tatters, not along a line: its upper edge is torn by the noise, and the ground it lies on shows between.
+torn = custom(g, code + 'return 1-smoothstep(.93,.96,up+(cloud-.5)*.1+(fine-.5)*.14);', KIND.CMOT_FLOAT1, ['UV', 'VC', 'F'], -900, 1100)
+for a in (colour, bump, shine, torn): link(uv, a, 'UV'); link(vc, a, 'VC'); link(f, a, 'F')
 link(time, colour, 'T')
 for i, (n, t, to) in enumerate((('SC', stone_c, colour), ('EC', soil_c, colour), ('MC', moss_c, colour), ('SN', stone_n, bump), ('EN', soil_n, bump), ('MN', moss_n, bump), ('SR', stone_r, shine))):
     link(picture(g, t, -1500, 700 + 160 * i, normal=n[1] == 'N', linear=n[1] == 'R'), to, n)
-pin(colour, P.MP_BASE_COLOR); pin(bump, P.MP_NORMAL); pin(shine, P.MP_ROUGHNESS)
+pin(colour, P.MP_BASE_COLOR); pin(bump, P.MP_NORMAL); pin(shine, P.MP_ROUGHNESS); pin(torn, P.MP_OPACITY_MASK)
+g.set_editor_property('blend_mode', u.BlendMode.BLEND_MASKED); g.set_editor_property('opacity_mask_clip_value', .5)
 pin(node(g, u.MaterialExpressionConstant, -400, 900, r=.4), P.MP_SPECULAR)
 g.set_editor_property('phys_material', u.load_asset('/Game/Genesis/Plains/PM_Gravel'))
 lib.recompile_material(g); eal.save_loaded_asset(g, False)

@@ -255,6 +255,7 @@ void UGenesisSession::Begin(AWWCharacter* Owner)
 	{
 		FString Path=TEXT("/Game/Genesis/")+Sound.ToString()+TEXT(".")+Sound.ToString();
 		auto* Wave=LoadObject<USoundWave>(nullptr,*Path);
+		if (Wave&&FParse::Param(FCommandLine::Get(),TEXT("gxhush"))) continue; // dev: no wind, birds or music, to measure one sound with -wwlisten
 		if (Wave) {Wave->bLooping=!Sound.ToString().StartsWith(TEXT("Station"))&&!Sound.ToString().StartsWith(TEXT("Music"));Sounds.Add(Sound,Wave);}
 	}
 	auto Loop=[&](FName Sound){return UGameplayStatics::SpawnSound2D(C,Sounds.FindRef(Sound),.01f,1,0,nullptr,false,false);};

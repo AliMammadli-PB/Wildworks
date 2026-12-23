@@ -1,0 +1,236 @@
+// dev: -gxkit -gxbodytest walks into what must stop a walker, stands under falling trees, meets a stag and falls from a height,
+// all with the real player, and says what came of it. -gxprune=1 takes one young tree and saves; -gxprune=2 looks whether it stayed gone.
+#include "GenesisSession.h"
+#include "WWAnimal.h"
+#include "WWCharacter.h"
+#include "WWInventoryComponent.h"
+#include "WWResourceNode.h"
+#include "Camera/CameraComponent.h"
+#include "Components/CapsuleComponent.h"
+#include "Components/InstancedStaticMeshComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "Engine/StaticMesh.h"
+#include "Engine/StaticMeshActor.h"
+#include "EngineUtils.h"
+#include "GameFramework/CharacterMovementComponent.h"
+#include "GameFramework/PlayerController.h"
+
+void UGenesisSession::BodyTest(float Dt)
+{
+#if !UE_BUILD_SHIPPING
+	static const bool bBody=FParse::Param(FCommandLine::Get(),TEXT("gxbodytest"));
+	static const int32 Cut=[]{int32 V=0;FParse::Value(FCommandLine::Get(),TEXT("gxprune="),V);return V;}();
+	static const FString Show=[]{FString V;FParse::Value(FCommandLine::Get(),TEXT("gxshow="),V);return V;}();
+	if ((!bBody&&!Cut&&Show.IsEmpty())||!bPlaced||Title||Intro>0) return;
+	static const int32 Last=[]{int32 V=7;FParse::Value(FCommandLine::Get(),TEXT("gxbodylast="),V);return V;}(); // -gxbodyfirst=4 -gxbodylast=5: only the trees
+	static float Clock=0,Over=0;static int32 Case=[]{int32 V=0;FParse::Value(FCommandLine::Get(),TEXT("gxbodyfirst="),V);return V;}(),Try=0,Fail=0;static bool bBegun=false;
+	static FVector Mark,Way;static float Close=0,Before=0,Red=0,Low=0;static FString Said;static FName What;
+	static TWeakObjectPtr<AWWResourceNode> Tree;static TArray<TWeakObjectPtr<AWWResourceNode>> Used;
+	const float Half=C->GetCapsuleComponent()->GetScaledCapsuleHalfHeight(),Wide=C->GetCapsuleComponent()->GetScaledCapsuleRadius();
+	auto* PC=Cast<APlayerController>(C->GetController());
+	auto Expect=[&](bool Good,const FString& Text){UE_LOG(LogTemp,Display,TEXT("GENESIS BODY %s: %s"),Good?TEXT("ok"):TEXT("FAIL"),*Text);Fail+=!Good;};
+	// The soil itself: Land() may answer with the top of the tree or the trunk that stands there.
+	auto Bare=[&](FVector P)->double {TArray<FHitResult> Hits;C->GetWorld()->LineTraceMultiByObjectType(Hits,FVector(P.X,P.Y,P.Z+18000),FVector(P.X,P.Y,P.Z-18000),FCollisionObjectQueryParams(ECC_WorldStatic),FCollisionQueryParams(NAME_None,false,C));for (const auto& H:Hits) if (H.GetActor()&&H.GetActor()->GetClass()->GetName().Contains(TEXT("Landscape"))) return H.ImpactPoint.Z;return Land(P).Z;};
+	auto Put=[&](FVector P,FVector Look,float Up=5){C->GetCharacterMovement()->StopMovementImmediately();C->SetActorLocation(FVector(P.X,P.Y,Bare(P)+Half+Up),false,nullptr,ETeleportType::TeleportPhysics);if(PC)PC->SetControlRotation(FRotator(-6,(Look-P).Rotation().Yaw,0));};
+	auto Saplings=[&](TFunctionRef<void(const UStaticMesh*,const FTransform&)> Do)
+	{
+		for (const auto& Weak:Thicket) if (auto* P=Weak.Get();P&&P->GetStaticMesh()) for (int32 I=0;I<P->GetInstanceCount();I++) if (FTransform T;P->GetInstanceTransform(I,T,true)&&T.GetScale3D().GetAbsMax()>.005) Do(P->GetStaticMesh(),T);
+		for (const auto& Weak:Young) if (auto* A=Weak.Get()) Do(A->GetStaticMeshComponent()->GetStaticMesh(),A->GetActorTransform());
+	};
+	// -gxshow=thin|giant|stump|cut|sapling|pruned|clay|hurt stands the player before one of those, for -wwshot. -gxshowside=degrees picks the side.
+	if (!Show.IsEmpty())
+	{
+		static bool bShown=false;
+		if (Show==TEXT("hurt")) {if (bShown||C->GetWorld()->GetTimeSeconds()>10) {if (!bShown) C->Health=45;bShown=true;C->HurtShow=1;C->HurtFrom=C->GetActorLocation()+C->GetActorRightVector()*300;}return;}
+		if (bShown||C->GetWorld()->GetTimeSeconds()<4) return;
+		bShown=true;
+		auto Face=[&](FVector P,FVector Look){Put(P,Look);if (PC) PC->SetControlRotation((FVector(Look.X,Look.Y,Bare(Look)+(Show==TEXT("cut")?95:35))-FVector(P.X,P.Y,Bare(P)+165)).Rotation());};
+		float Turn=0;FParse::Value(FCommandLine::Get(),TEXT("gxshowside="),Turn);
+		const FVector Side=FRotator(0,Turn,0).Vector();
+		if (Show==TEXT("clay")) {if (ClayAt.Num()) Face(ClayAt[0]+Side*420,ClayAt[0]);return;}
+		if (Show==TEXT("sapling")||Show==TEXT("pruned"))
+		{
+			FVector Best=FVector::ZeroVector;
+			Saplings([&](const UStaticMesh* M,const FTransform& T){if (M->GetPathName().Contains(TEXT("sapling"))&&FMath::IsWithin(M->GetBounds().BoxExtent.Z*2*T.GetScale3D().Z,130.,260.)&&FVector::DistSquared2D(T.GetLocation(),Origin)<FVector::DistSquared2D(Best,Origin)+(Best.IsZero()?1e14:0)) Best=T.GetLocation();});
+			bool Done=false;
+			if (Show==TEXT("pruned")) for (int32 A=0;A<8&&!Done;A++) {const FVector P=Land(Best+FRotator(0,45.f*A,0).Vector()*120)+FVector(0,0,150);Done=Prune(P,(Best+FVector(0,0,60)-P).GetSafeNormal(),185);}
+			UE_LOG(LogTemp,Display,TEXT("GENESIS BODY show %s at %s, cut %d"),*Show,*Best.ToCompactString(),Done);
+			Face(Best+Side*230,Best);return;
+		}
+		const float Least=Show==TEXT("giant")?30.f:Show==TEXT("thin")?8.f:12.f,Most=Show==TEXT("giant")?400.f:Show==TEXT("thin")?16.f:32.f; // firs are things of their own only near the player: go near one with -wwat
+		AWWResourceNode* Best=nullptr;
+		for (TActorIterator<AWWResourceNode> A(C->GetWorld());A;++A)
+			if (A->Item=="Wood"&&!A->bSpent&&FMath::IsWithin(A->TrunkRadius*A->GetActorScale3D().X,Least,Most)&&(!Best||FVector::DistSquared2D(A->GetActorLocation(),C->GetActorLocation())<FVector::DistSquared2D(Best->GetActorLocation(),C->GetActorLocation()))) Best=*A;
+		if (!Best) return;
+		const FVector At=Best->GetActorLocation();const float R=Best->TrunkRadius*Best->GetActorScale3D().X;
+		const int32 Blows=Show==TEXT("stump")?60:Show==TEXT("cut")?5:0;
+		Best->RegrowSeconds=0;
+		for (int32 I=0;I<Blows&&!Best->bSpent;I++) Best->Hit(C->Inventory,EWWTool::Axe,At+Side*150,FVector(At.X,At.Y,Bare(At)+(Show==TEXT("stump")?60:105))+Side*R*.95);
+		UE_LOG(LogTemp,Display,TEXT("GENESIS BODY show %s: %.0f cm in radius at %s"),*Show,R,*At.ToCompactString());
+		Face(At+Side*(R+(Show==TEXT("cut")?130:210)),At);
+		return;
+	}
+	Clock+=Dt;
+	if (bBody&&Case>Last&&Case<100) {Case=100;UE_LOG(LogTemp,Display,TEXT("GENESIS BODY TEST %s (%d failed)"),Fail?TEXT("FAIL"):TEXT("PASS"),Fail);}
+	if (Case>=100) return;
+	if (Cut)
+	{
+		if (Case||Clock<4) return;
+		Case=1;
+		if (Cut==1)
+		{
+			TArray<FVector> Near;
+			Saplings([&](const UStaticMesh* M,const FTransform& T){if (M->GetPathName().Contains(TEXT("sapling"))&&M->GetBounds().BoxExtent.Z*2*T.GetScale3D().Z>110) Near.Add(T.GetLocation());});
+			const FVector Here=C->GetActorLocation();
+			Near.Sort([&](const FVector& A,const FVector& B){return FVector::DistSquared2D(A,Here)<FVector::DistSquared2D(B,Here);});
+			const int32 Had=C->Inventory->CountOf("Branch");
+			bool Done=false;
+			for (int32 I=0;I<FMath::Min(20,Near.Num())&&!Done;I++) for (int32 A=0;A<8&&!Done;A++)
+			{
+				const FVector P=Land(Near[I]+FRotator(0,45.f*A,0).Vector()*120)+FVector(0,0,150);
+				if (Prune(P,(Near[I]+FVector(0,0,60)-P).GetSafeNormal(),185)) {Done=true;Put(Near[I]+FRotator(0,45.f*A,0).Vector()*260,Near[I]);}
+			}
+			Expect(Done&&S->Pruned.Num()>0&&C->Inventory->CountOf("Branch")==Had+2,FString::Printf(TEXT("a young tree cut: %d on the list, first at %s, %d branches more"),S->Pruned.Num(),S->Pruned.Num()?*S->Pruned.Last().ToCompactString():TEXT("-"),C->Inventory->CountOf("Branch")-Had));
+			Save();
+		}
+		else
+		{
+			int32 Stands=0,All=0;
+			Saplings([&](const UStaticMesh* M,const FTransform& T){if (!M->GetPathName().Contains(TEXT("sapling"))) return;All++;for (const FVector& P:S->Pruned) Stands+=T.GetLocation().Equals(P,2);});
+			Expect(S->Pruned.Num()>0&&!Stands,FString::Printf(TEXT("after loading: %d cut, %d of them stand again, %d young trees in all"),S->Pruned.Num(),Stands,All));
+		}
+		return;
+	}
+	if (!bBegun&&!Try&&C->GetWorld()->GetTimeSeconds()<6) return; // trees made this second do not fall, they are felled
+	C->Inventory->Add("Axe",C->Inventory->CountOf("Axe")?0:1);
+	S->Food=90;
+	auto Next=[&]{Case++;Try=0;Clock=0;bBegun=false;};
+	// 0-3: a sapling, a stone, a fallen trunk, a fir. Up to four of each, from the first side that is free.
+	if (Case<4)
+	{
+		static const TCHAR* Kinds[]={TEXT("sapling"),TEXT("rock"),TEXT("dead_tree_trunk"),TEXT("fir")};
+		if (!bBegun)
+		{
+			struct FSpot{FVector At;FString Name;};
+			TArray<FSpot> Spots;
+			if (Case<2) Saplings([&](const UStaticMesh* M,const FTransform& T){const FVector Size=M->GetBounds().BoxExtent*T.GetScale3D().GetAbs();
+				if (M->GetPathName().Contains(Kinds[Case])&&Size.Z*2>(Case?110:130)) Spots.Add({Case?T.TransformPosition(M->GetBounds().Origin):T.GetLocation(),FString::Printf(TEXT("%s, %.0f cm high"),*M->GetName(),Size.Z*2)});});
+			else if (Case==2) {for (TActorIterator<AStaticMeshActor> A(C->GetWorld());A;++A) if (const UStaticMesh* M=A->GetStaticMeshComponent()->GetStaticMesh();M&&M->GetName().Contains(Kinds[2])&&A->GetComponentsBoundingBox().GetExtent().Z>30) Spots.Add({A->GetComponentsBoundingBox().GetCenter(),FString::Printf(TEXT("%s of %s at %s, size %.2f, solid %d, box %s"),*M->GetName(),A->Tags.Num()?*A->Tags[0].ToString():TEXT("-"),*A->GetActorLocation().ToCompactString(),A->GetActorScale3D().X,int32(A->GetStaticMeshComponent()->GetCollisionResponseToChannel(ECC_Pawn)==ECR_Block&&A->GetActorEnableCollision()),*A->GetComponentsBoundingBox().GetExtent().ToCompactString())});}
+			else for (TActorIterator<AWWResourceNode> A(C->GetWorld());A;++A) if (A->Item=="Wood"&&!A->bSpent&&A->TrunkRadius>0) Spots.Add({A->GetActorLocation(),FString::Printf(TEXT("fir, %.0f cm in radius"),A->TrunkRadius*A->GetActorScale3D().X)});
+			Spots.Sort([&](const FSpot& A,const FSpot& B){return FVector::DistSquared2D(A.At,Origin)<FVector::DistSquared2D(B.At,Origin);});
+			int32 Skip=Try;
+			for (const FSpot& X:Spots)
+			{
+				bool Clear=false;
+				for (int32 A=0;A<12&&!Clear;A++)
+				{
+					Way=FRotator(0,30.f*A,0).Vector();
+					const FVector From=Land(X.At-Way*330),To=Land(X.At-Way*(Case==2?190:130)),Past=Land(X.At+Way*150);
+					if (From.Z<-1000000||FMath::Abs(From.Z-To.Z)>45||FMath::Abs(Past.Z-From.Z)>70) continue;
+					Stand(X.At);
+					FCollisionQueryParams Q(NAME_None,false,C);
+					Clear=!C->GetWorld()->SweepTestByChannel(From+FVector(0,0,Half+20),To+FVector(0,0,Half+20),FQuat::Identity,ECC_Pawn,FCollisionShape::MakeCapsule(Wide,Half),Q);
+				}
+				if (!Clear||Skip-->0) continue;
+				Mark=X.At;Said=X.Name;Close=1e6f;bBegun=true;Clock=0;
+				Put(Mark-Way*330,Mark);break;
+			}
+			if (!bBegun) {Expect(false,FString::Printf(TEXT("%s number %d: none to walk into (%d on the map)"),Kinds[Case],Try,Spots.Num()));Next();}
+			return;
+		}
+		if (Clock<1) return;
+		C->AddMovementInput(Way);
+		const FVector P=C->GetActorLocation();
+		const double Along=(P-Mark)|Way,Off=FMath::Abs((P-Mark)|FVector(-Way.Y,Way.X,0));
+		if (Case==2?(Off<60&&FMath::Abs(Along)<Close):FVector::Dist2D(P,Mark)<Close) {Close=Case==2?FMath::Abs(Along):FVector::Dist2D(P,Mark);Over=P.Z-Half-Bare(P);}
+		if (Clock<3.6f) return;
+		const float Feet=P.Z-Half-Bare(P);
+		// Past the middle in a straight line and never held off is walked through; round it or over it is not.
+		Expect(Close>Wide*.9f||Over>25,FString::Printf(TEXT("%s stops a walker: never nearer than %.0f cm (body %.0f), ends %.0f cm along, %.0f aside, feet %.0f over the ground when nearest, %.0f at the end"),*Said,Close,Wide,Along,Off,Over,Feet));
+		bBegun=false;Clock=0;if (++Try>=4) Next();
+		return;
+	}
+	// 4: a tree comes down on the player 6 m out in its lane; 5: 1.5 m from the stump.
+	if (Case<6)
+	{
+		const float Out=Case==4?600:150;
+		if (!bBegun)
+		{
+			AWWResourceNode* Best=nullptr;
+			for (TActorIterator<AWWResourceNode> A(C->GetWorld());A;++A)
+				if (A->Item=="Wood"&&!A->bSpent&&A->HitsRemaining()==A->Hits&&!Used.Contains(*A)&&FMath::IsWithin(A->TrunkRadius*A->GetActorScale3D().X,10.,60.)&&(!Best||FVector::DistSquared2D(A->GetActorLocation(),Origin)<FVector::DistSquared2D(Best->GetActorLocation(),Origin))) Best=*A;
+			if (!Best) {Expect(false,TEXT("no tree to fell"));Next();return;}
+			Tree=Best;Used.Add(Best);
+			const FVector At=Best->GetActorLocation(),Side=FRotator(0,37.f*Used.Num(),0).Vector();
+			const float R=Best->TrunkRadius*Best->GetActorScale3D().X;
+			Best->RegrowSeconds=0;C->Health=100;
+			int32 Blows=0;
+			for (;Blows<60&&!Best->bSpent;Blows++) Best->Hit(C->Inventory,EWWTool::Axe,At+Side*150,FVector(At.X,At.Y,Bare(At)+105)+Side*R*.95);
+			const FVector Lane=FRotator(0,Best->FallYaw,0).Vector();
+			Put(At+Lane*Out,At);
+			Said=FString::Printf(TEXT("fir %.0f cm in radius, %d blows from its side at %.0f, falls to %.0f, player %.0f cm out in the lane"),R,Blows,Side.Rotation().Yaw,Best->FallYaw,Out);
+			Mark=C->GetActorLocation();Before=100;Low=100;Red=0;Toast.Reset();bBegun=true;Clock=0;
+			return;
+		}
+		// The trunk may come down up to ten degrees beside the way that was picked for it: stand where it really comes.
+		if (Clock<8) for (UActorComponent* X:Tree->GetComponents()) if (auto* Log=Cast<UCapsuleComponent>(X);Log&&Log->IsSimulatingPhysics()&&Log->GetUpVector().Z>.5f&&Log->GetUpVector().Z<.95f)
+		{
+			const FVector At=Tree->GetActorLocation();
+			Put(At+Log->GetUpVector().GetSafeNormal2D()*Out,At,2);Mark=C->GetActorLocation();
+		}
+		Low=FMath::Min(Low,C->Health);Red=FMath::Max(Red,C->HurtShow);
+		if (Clock<12) return;
+		const float Moved=FVector::Dist2D(C->GetActorLocation(),Mark);
+		UE_LOG(LogTemp,Display,TEXT("GENESIS BODY tree: %s. Health %.0f, red %.2f, moved %.0f cm, line \"%s\""),*Said,Low,Red,Moved,*Toast);
+		bBegun=false;Clock=0;Try++;
+		if (Case==4&&(Low<95||Try>=5)) {Expect(Low<95&&Red>.5f,TEXT("a tree that comes down on the player hurts"));Next();}
+		else if (Case==5&&Try>=2) {Expect(Low>95,TEXT("by the stump it only shoves"));Next();}
+		return;
+	}
+	// 6: a stag that stands its ground. 7: nine metres down.
+	if (Case==6)
+	{
+		static TWeakObjectPtr<AWWAnimal> Stag;
+		if (!bBegun)
+		{
+			for (const auto& Weak:Beasts) if (auto* B=Weak.Get();B&&B->Bold()) {Stag=B;break;}
+			if (!Stag.IsValid()) {Expect(false,TEXT("no bold stag in the valley"));Next();return;}
+			const FVector At=Stag->GetActorLocation();
+			C->Health=100;Low=100;Red=0;Toast.Reset();Said.Reset();Put(At+Stag->GetActorForwardVector()*800,At);bBegun=true;Clock=0;return;
+		}
+		if (Said.IsEmpty()&&Clock>2) {Said=Toast.IsEmpty()?TEXT("-"):Toast;if (Stag.IsValid()) Put(Stag->GetActorLocation()+Stag->GetActorForwardVector()*380,Stag->GetActorLocation());}
+		Low=FMath::Min(Low,C->Health);Red=FMath::Max(Red,C->HurtShow);
+		if (Clock<9&&Low>99) return;
+		if (Clock<9&&Red<.01f) return;
+		UE_LOG(LogTemp,Display,TEXT("GENESIS BODY stag: warned \"%s\"; health %.0f, red %.2f, line \"%s\""),*Said,Low,Red,*Toast);
+		Expect(Low<95&&Red>.5f&&Said!=TEXT("-"),TEXT("a bold stag warns, then hurts"));Next();return;
+	}
+	if (Case==7)
+	{
+		if (!bBegun) {if (Clock<2) return;C->Health=100;Low=100;Red=0;Toast.Reset();Put(Origin,Origin+FVector(100,0,0),900);bBegun=true;Clock=0;return;}
+		Low=FMath::Min(Low,C->Health);Red=FMath::Max(Red,C->HurtShow);
+		if (Clock<4) return;
+		UE_LOG(LogTemp,Display,TEXT("GENESIS BODY fall of 9 m: health %.0f, red %.2f, line \"%s\""),Low,Red,*Toast);
+		Expect(Low<90&&Red>.5f&&!Toast.IsEmpty(),TEXT("a fall hurts and is explained"));
+		Next();
+	}
+	// 8: for the ear (-wwlisten): a tree seven metres ahead goes over to the right.
+	if (Case==8)
+	{
+		if (bBegun) {if (Clock>14) Next();return;}
+		if (C->GetWorld()->GetTimeSeconds()<12) return;
+		// -gxbodytree=N: not the nearest that fits but the one after N others, when the first hangs in a neighbour.
+		int32 Skip=0;FParse::Value(FCommandLine::Get(),TEXT("gxbodytree="),Skip);
+		TArray<AWWResourceNode*> Fit;
+		for (TActorIterator<AWWResourceNode> A(C->GetWorld());A;++A) if (A->Item=="Wood"&&!A->bSpent&&FMath::IsWithin(A->TrunkRadius*A->GetActorScale3D().X,12.,60.)) Fit.Add(*A);
+		Fit.Sort([&](const AWWResourceNode& A,const AWWResourceNode& B){return FVector::DistSquared2D(A.GetActorLocation(),Origin)<FVector::DistSquared2D(B.GetActorLocation(),Origin);});
+		AWWResourceNode* Best=Fit.IsValidIndex(Skip)?Fit[Skip]:nullptr;
+		bBegun=true;Clock=0;
+		if (!Best) {Expect(false,TEXT("no tree to fell"));return;}
+		const FVector At=Best->GetActorLocation(),Side=FVector(0,1,0); // the player looks along +X: +Y is the right
+		Put(At-FVector(700,0,0),At);Best->RegrowSeconds=0;
+		for (int32 I=0;I<60&&!Best->bSpent;I++) Best->Hit(C->Inventory,EWWTool::Axe,At+Side*150,FVector(At.X,At.Y,Bare(At)+105)+Side*Best->TrunkRadius*Best->GetActorScale3D().X*.95);
+		UE_LOG(LogTemp,Display,TEXT("GENESIS BODY heard: felled at %.1f s, goes to %.0f, the right is 90"),C->GetWorld()->GetTimeSeconds(),Best->FallYaw);
+	}
+#endif
+}

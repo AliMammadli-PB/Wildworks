@@ -215,6 +215,7 @@ public:
 	TArray<TWeakObjectPtr<AStaticMeshActor>> Young; // the ones that were set down one by one
 	float PostClock=0;
 	void Stand(FVector Here);
+	void BodyTest(float Dt); // GenesisBody.cpp, dev
 	bool Prune(FVector Eye,FVector Way,double Far); // the axe takes a young tree in one blow
 	struct FGXTopple{TWeakObjectPtr<UStaticMeshComponent> Model;FQuat From;FVector Axis;float Age=0;};
 	TArray<FGXTopple> Topples;

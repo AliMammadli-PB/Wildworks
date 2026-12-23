@@ -1,4 +1,4 @@
-"""Measures what the ear heard: a wav recorded by the game with -wwlisten=30,8,name (Saved/Listen/name.wav). For every quarter second:
+"""Measures what the ear heard: a wav recorded by the game with -wwlisten=30,8,name (Saved/BouncedWavFiles/name.wav). For every quarter second:
 how loud, which side (-1 all left, +1 all right), how much of it is high notes. So a tree that falls to the left can be shown to be
 heard on the left, and a far one to be softer, duller and later than a near one.
 python Tools/listen.py <file.wav> [more files]   (numpy soundfile)"""

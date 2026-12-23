@@ -10,6 +10,7 @@ import bpy, numpy as np
 from mathutils import Euler, Matrix, Quaternion, Vector
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.append(str(ROOT / 'Art/film/cache/py'))   # Blender's own Python has no Pillow: python -m pip install --target Art/film/cache/py pillow
 ap = argparse.ArgumentParser()
 for a, d in (('--shot', '14'), ('--out', '/tmp/film'), ('--mode', 'grey'), ('--size', '960x540'), ('--frames', ''), ('--save', ''), ('--device', 'auto')): ap.add_argument(a, default=d)
 ap.add_argument('--samples', type=int, default=0); ap.add_argument('--step', type=int, default=1); ap.add_argument('--check', action='store_true'); ap.add_argument('--light', action='store_true')
@@ -297,7 +298,7 @@ def hang(e, fig, n, T, f, sway=6., seed=9):   # a jumper under a canopy: swings,
 
 
 # ---------------------------------------------------------------- the shots. Each builds its scene and returns a function that sets everything for a time t in it (frame f) and gives back what has moved.
-EXPOSE = {2: 1.1, 4: .1, 5: .5, 6: .6, 8: .9, 10: .7, 11: .3}   # stops: the cabin is darker than the sky
+EXPOSE = {2: 1.1, 4: .1, 5: .5, 6: .6, 8: .9, 10: .7, 11: .3, 15: .6, 16: 1., 17: .8, 18: .5}   # stops: the cabin is darker than the sky
 SEAT = {'Nigar': (.35, .285, .37), 'Rauf': (.28, -.285, .37), 'You': (-.66, .285, .37)}
 def window(e, at, to, watts):   # what comes in through a side window: the wing keeps the sun itself out
     q = bpy.data.lights.new('Window', 'AREA'); q.shape = 'RECTANGLE'; q.size, q.size_y = .55, .32; q.energy = watts; q.color = (1., .93, .82); o = bpy.data.objects.new('Window', q); S.collection.objects.link(o); o.parent = e; o.rotation_mode = 'QUATERNION'; o['at'] = at; o.location = at; o.rotation_quaternion = (Vector(to) - Vector(at)).to_track_quat('-Z', 'Y'); return o
@@ -451,7 +452,7 @@ def wood(r=26):
     island(1, (-20, -20, 200, 210), 'Near'); trees = firs((LAND_[0] - 60, LAND_[1] - 60, LAND_[0] + 60, LAND_[1] + 60), 1.25, (*LAND_, r)); m = paint('Fern', (.05, .085, .025), .8); rnd = random.Random(8); parts = []
     for _ in range(420):
         x, y = LAND_[0] + rnd.gauss(0, 9), LAND_[1] + rnd.gauss(0, 9); z = land(x, y); s = rnd.uniform(.25, .6)
-        if math.hypot(x - LAND_[0] + .4, y - LAND_[1] - .4) < 2.1: continue   # nothing right before the lens in 17 and 18
+        if math.hypot(x - LAND_[0] + .4, y - LAND_[1]) < 2.1: continue   # nothing right before the lens in 17 and 18
         for k in range(6): a = 6.283 * k / 6 + rnd.random(); parts.append(([(x, -y, z), (x + s * .6 * math.cos(a - .15), -y + s * .6 * math.sin(a - .15), z + s * .55), (x + s * 1.1 * math.cos(a), -y + s * 1.1 * math.sin(a), z + s * .35), (x + s * .6 * math.cos(a + .15), -y + s * .6 * math.sin(a + .15), z + s * .55)], [(0, 1, 2, 3)]))
     mesh('Ferns', *join(parts), m); return trees
 def hung(x, y, turn=0.):   # the torn canopy over the ends of the branches; x, y from the place of landing, Blender's way
@@ -459,22 +460,22 @@ def hung(x, y, turn=0.):   # the torn canopy over the ends of the branches; x, y
 def s16():
     light(SUN, 5.); wood(); camera(20); you = Body('You', None, True); rnd = random.Random(3); br = []; g = land(*LAND_)
     for k in range(60): z = g + rnd.uniform(2.5, 17); a = rnd.uniform(0, 6.28); c = Vector((LAND_[0] + .9 * math.cos(a), -LAND_[1] + .9 * math.sin(a), z)); d = Vector((math.cos(a + 1.6 + rnd.gauss(0, .5)), math.sin(a + 1.6 + rnd.gauss(0, .5)), -.15)); br += [tube([c - d * 1.6, c, c + d * 1.4], [.03, .018, .006], 5)] + [([c + d * u, c + d * u + Vector((rnd.gauss(0, .22), rnd.gauss(0, .22), -.12)), c + d * (u + .09)], [(0, 1, 2)]) for u in [rnd.uniform(-1.4, 1.4) for _ in range(34)]]
-    mesh('Branches', *join(br), paint('Fir', (.022, .040, .018), .85))
+    boughs(rnd, g) if FINAL else mesh('Branches', *join(br), paint('Fir', (.022, .040, .018), .85))
     def go(t, f):
         fall = 17 - 9.5 * t if t < 1.15 else 6.1 + .35 * math.exp(-5 * (t - 1.15)) * math.sin(14 * (t - 1.15)) if t < 1.55 else 6.1 - 4.9 * (t - 1.55) ** 2 * 1.6; p = Vector((LAND_[0], -LAND_[1], g + fall)); q = Euler((.2 * wobble(5, t, 1.5), .15 * wobble(6, t, 1.5), 1.3 + .5 * t)).to_quaternion(); you.root.location = p; you.root.rotation_quaternion = q; you.pose(f, Hang=.6, Sit=.4)
         w = [you.hand(k, p + q @ Vector((.42 + .05 * wobble(8 + s, t, 2), s * .14, .74)), q @ Vector((.2, -s * .7, .8)), q @ Vector((1, s * .4, .1)), .15) for k, s in (('L', 1), ('R', -1))]; look(p + q @ Vector((.165, 0, .69)), p + q @ Vector((1.4, .2 * wobble(8, t, 1), -.55)), 0, 5, t, 25, 2.2); return [you.root, *w]
     return go
 def s17():
-    light(SUN, 5.); wood(); camera(35, 2.); g = soil(*LAND_); F_ = Vector((LAND_[0], -LAND_[1], g)); you = Body('You'); r, _, _ = receiver(); hung(1.7, 2.6, 1.); at = F_ + Vector((-1.5, -1.0, 0)); at.z = soil(at.x, -at.y) + .10; rest = F_ + Vector((-.62, -.50, 0)); rest.z = soil(rest.x, -rest.y) + .030
+    light(SUN, 5.); wood(); camera(35, 2.); g = soil(*LAND_); F_ = Vector((LAND_[0], -LAND_[1], g)); you = Body('You'); r, _, _ = receiver(); hung(2.8, .3, 1.); at = F_ + Vector((-1.50, .55, 0)); at.z = soil(at.x, -at.y) + .12; rest = F_ + Vector((-.62, .12, 0)); rest.z = soil(rest.x, -rest.y) + .030
     def go(t, f):
         hit = .85; q = max(0, t - hit); k = ease(q / .35); you.root.location = F_ + Vector((.10 - .10 * k, 0, .93 + (max(0, 4.9 * (hit - t) * 1.5) if t < hit else 0) - .50 * k)); you.root.rotation_quaternion = Euler((0, .15 + .55 * k, .6)).to_quaternion(); you.pose(f, Hang=1 - k, Sit=k * .75, Stand=k * .25); R = you.root.rotation_quaternion
         w = [you.hand(h, you.root.location + R @ Vector((.45, s * .32, .45)).lerp(Vector((.50, s * .22, .06)), k), R @ Vector((.7, 0, -.7)), R @ Vector((.6, 0, .8)), .15) for h, s in (('L', 1), ('R', -1))]
-        u = max(0, t - hit - .15); d = ease(u / .8); r.location = (F_ + Vector((-.25, -.28, .75))).lerp(rest, d) + Vector((0, 0, .16 * math.sin(math.pi * min(1, u / .8)) - .55 * d * (1 - d))); r.rotation_quaternion = Euler((0, -1.5 * d, .7)).to_quaternion() @ Euler((0, 0, 6.283 * ease((u - .55) / .8))).to_quaternion()
-        look(at, F_ + Vector((.0, .05, .30)), 0, .1 + 1.6 * math.exp(-6 * q) * (t > hit), t, 26, 2); cam.data.dof.focus_distance = (r.location - at).length if t > hit + .4 else 1.9; return [you.root, r, *w]
+        u = max(0, t - hit - .15); d = ease(u / .8); r.location = (F_ + Vector((-.22, .24, .75))).lerp(rest, d) + Vector((0, 0, .16 * math.sin(math.pi * min(1, u / .8)) - .55 * d * (1 - d))); r.rotation_quaternion = Euler((0, -1.5 * d, .7)).to_quaternion() @ Euler((0, 0, 6.283 * ease((u - .55) / .8))).to_quaternion()
+        look(at, F_ + Vector((.0, -.04, .30)), 0, .1 + 1.6 * math.exp(-6 * q) * (t > hit), t, 26, 2); cam.data.dof.focus_distance = (r.location - at).length if t > hit + .4 else 1.9; return [you.root, r, *w]
     return go
 def s18():
     light(SUN, 5.); wood(); L = camera(18); g = soil(*LAND_); F_ = Vector((LAND_[0], -LAND_[1], g)); hung(-.35, .55, .4); far = canopy('Orange'); opened(far, 1, 1); you = Body('You', None, True); you.root.location = F_ + Vector((0, .62, .16)); lie = Euler((0, 0, math.pi / 2)).to_quaternion() @ Euler((0, -math.pi / 2 + .12, 0)).to_quaternion(); you.root.rotation_quaternion = lie; you.curl('R', .3, .3)
-    r, _, _ = receiver(); eye = you.root.location + lie @ Vector((.165, 0, .69)); r.location = F_ + Vector((.46, .06, 0)); r.location.z = soil(r.location.x, -r.location.y) + .035; r.rotation_quaternion = Euler((0, -1.35, .5)).to_quaternion()
+    r, _, _ = receiver(); eye = you.root.location + lie @ Vector((.165, 0, .69)); r.location = F_ + Vector((.46, -.16, 0)); r.location.z = soil(r.location.x, -r.location.y) + .035; r.rotation_quaternion = Euler((0, -1.35, .5)).to_quaternion()
     lids = [mesh(f'Lid{k}', [(-1, 0, 0), (1, 0, 0), (1, 1, 0), (-1, 1, 0)], [(0, 1, 2, 3)], paint('Lid', (.002, .001, .001), 1.), False, cam) for k in (0, 1)]
     def go(t, f):
         up = Vector((-.05, .10, 1)).normalized(); side = r.location + Vector((0, 0, .04)) - eye; turn = ease((t - 3.7) / 1.1); look(eye, eye + up.lerp(side.normalized(), turn) * 3, 0, .5, t, 27); shut = max(1 - ease((t - .25) / .5), ease((t - 1.0) / .22) * (1 - ease((t - 1.32) / .45)), .0)

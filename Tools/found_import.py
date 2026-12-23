@@ -57,7 +57,9 @@ for f in sorted(SRC.glob('GX_*.glb')) + sorted(CLOTH.values()):
         if needles:   # what the axe feels for is the plain mesh behind Nanite's: a tenth of the needles, but the trunk in its shape
             try: s.fallback_target = u.NaniteFallbackTarget.PERCENT_TRIANGLES; s.fallback_percent_triangles = .12
             except Exception as e: u.log_warning(f'WW nanite fallback: {e}')
-        if dense and (needles or 'Clump' in name or name == 'DeadTree'):
+        grown = name in ('PineA', 'PineB', 'PineC')   # kept by area, their trunks and boughs became black boards ten metres long from forty metres off
+        if grown: s.shape_preservation = u.NaniteShapePreservation.NONE
+        elif dense and (needles or 'Clump' in name or name == 'DeadTree'):
             try: s.shape_preservation = u.NaniteShapePreservation.PRESERVE_AREA   # leaves stay full far away
             except Exception:
                 try: s.preserve_area = True

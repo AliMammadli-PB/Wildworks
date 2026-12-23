@@ -3,6 +3,7 @@
 #include "GenesisWorld.h"
 #include "GenesisSession.generated.h"
 
+enum class EWWAnimal : uint8;
 class AWWCharacter;
 class AWWHUD;
 class AStaticMeshActor;
@@ -199,6 +200,7 @@ public:
 	void Hunt(class AWWAnimal* A);
 	bool Prey(FVector Eye,FVector Way,double Far); // strikes the animal that stands in the way of a blow
 	class AWWAnimal* SpawnBeast(FRandomStream& R,double Away);
+	class AWWAnimal* Breed(EWWAnimal Kind,FVector P,float Heading);
 	void Berries();
 	void Lend(FVector At,double Reach,int32 Most);
 	void ClearWood(FVector At,double Reach);
@@ -226,7 +228,9 @@ public:
 	void ColdTest();
 	FString Why(const FGXUnit& U) const;
 	float Soaked=0,ColdLook=0,BreathIn=2; // how wet the clothes are; until the fires near by are looked for again; until the next breath is seen
-	bool bByFire=false;
+	bool bByFire=false,bByLamp=false;
+	bool Lit() const {return bLantern||bByLamp||Covered;} // wolves do not come into the light, nor under a roof
+	bool Prowl() const {return Night()&&!Title&&!bFilm&&Intro<=0&&!C->bSwim&&FVector::DistSquared2D(C->GetActorLocation(),Origin)>9000.*9000;} // nor to the camp of the first evenings
 	// The paper map (GenesisMap.cpp)
 	bool HasMap() const;
 	void MapWalk();

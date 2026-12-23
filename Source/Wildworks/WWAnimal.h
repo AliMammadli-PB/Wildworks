@@ -5,11 +5,12 @@
 #include "WWAnimal.generated.h"
 
 UENUM()
-enum class EWWAnimal : uint8 { Rabbit, Stag, Doe };
+enum class EWWAnimal : uint8 { Rabbit, Stag, Doe, Wolf, Boar };
 
 /** Forest wildlife: wanders around where it was born and bolts when a player comes close, later when they come crouched.
- *  In the Genesis valley it can be hunted (GenesisWild.cpp).
- *  Models and animations: Cestmir Dammer's CC0 animals (kelgar.org), see Art/blender/prep_animals.py. */
+ *  In the Genesis valley it can be hunted (GenesisWild.cpp). A boar stands its ground like a bold stag; wolves go in a pack, and at
+ *  night they come for whoever walks without a light.
+ *  Models: Tools/animals_import.py (Art/blender/animals.py, beasts.py); before that Cestmir Dammer's CC0 animals (Art/blender/prep_animals.py). */
 UCLASS()
 class WILDWORKS_API AWWAnimal : public AActor
 {
@@ -23,12 +24,19 @@ public:
 
 	/** Lives on a landscape, and keeps to it. */
 	bool bWild = false;
+	bool bTame = false; // dev: it stays where it is, to be looked at
 	bool bDead = false;
 	/** Seconds a stag still means to gore the player: when it has been struck, or by itself when a bold one is crowded. */
 	float Rage = 0.f;
 	/** One blow. True when it was the last; otherwise it runs. */
 	bool Struck(FVector From);
 	bool Bold() const {return bBold && !bDead;}
+	/** The pack has had enough: this one keeps away for so long. */
+	void Leave(float Seconds) {Shy = Seconds; Rage = 0.f;}
+	float Middle() const; // how high over the ground a blow meets it, and how near that must be
+	float Girth() const;
+	int32 Meat() const;
+	int32 Hide() const;
 
 	virtual void BeginPlay() override;
 	virtual void Tick(float Dt) override;
@@ -38,9 +46,22 @@ private:
 	UPROPERTY() TObjectPtr<USkeletalMeshComponent> Body;
 	UPROPERTY() TObjectPtr<class UCapsuleComponent> Bulk; // a deer is walked round, not through; a rabbit has none
 	UPROPERTY() TArray<TObjectPtr<class USoundBase>> Snorts;
+	UPROPERTY() TArray<TObjectPtr<class USoundBase>> Snaps;
+	UPROPERTY() TArray<TObjectPtr<class USoundBase>> Yelps;
 	void Snort(FName Why, APawn* To);
 	bool bTold = false; // it has given its warning
 	UPROPERTY() TObjectPtr<UAnimationAsset> Run;
+	UPROPERTY() TObjectPtr<UAnimationAsset> Walk;   // these four only where the model has them
+	UPROPERTY() TObjectPtr<UAnimationAsset> Strike;
+	UPROPERTY() TObjectPtr<UAnimationAsset> Ache;
+	UPROPERTY() TObjectPtr<UAnimationAsset> Fall;
+	void Once(UAnimationAsset* What);
+	bool Stalk(class AWWCharacter* Man, float Gap); // true while a wolf is after somebody
+	void Cry(const TArray<TObjectPtr<class USoundBase>>& From, float Pitch = 1.f);
+	float Act = 0.f;    // seconds left of a movement that is played once
+	float Haste = 0.f;  // the pace it wants, when it is neither walking nor bolting
+	float Dodge = 0.f, Veer = 0.f; // round a trunk: seconds left, and by how many degrees
+	bool bLunged = false;
 	UPROPERTY() TArray<TObjectPtr<UAnimationAsset>> Rests; // standing, looking around, grazing
 	UPROPERTY() TObjectPtr<UAnimationAsset> Playing;
 

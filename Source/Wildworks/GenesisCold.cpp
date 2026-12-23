@@ -27,9 +27,12 @@ void UGenesisSession::ColdTick(float Dt)
 	const int32 On=GroundAt(Me);
 	if ((ColdLook-=Dt)<=0)
 	{
-		ColdLook=.5f;bByFire=false;
+		ColdLook=.5f;bByFire=bByLamp=false;
 		for (const auto& U:S->Units)
+		{
+			bByLamp|=U.Live&&(U.Kind=="Campfire"||U.Kind=="Lamp"||U.Kind=="Kiln")&&FVector::DistSquared(U.Pos,Me)<1400.*1400;
 			bByFire|=U.Live&&(U.Kind=="Campfire"||U.Kind=="Kiln"||U.Kind=="Smelter"||U.Kind=="CoalGen"||U.Kind=="Bio")&&FVector::DistSquared(U.Pos,Me)<480.*480;
+		}
 	}
 	Soaked=C->bSwim?1.f:Wet>.3f&&!Covered?FMath::Min(1.f,Soaked+Dt*Wet/90):FMath::Max(0.f,Soaked-Dt/(bByFire?25:150));
 	const bool Coat=C->Inventory->CountOf("Coat")>0;

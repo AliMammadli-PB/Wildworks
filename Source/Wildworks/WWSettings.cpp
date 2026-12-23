@@ -366,6 +366,7 @@ const TArray<FWWSettingRow>& WWSettingRows()
 	Add(TEXT("Field of view"), [S] { return FString::Printf(TEXT("%.0f"), S()->FieldOfView); },
 		[S, Saved](int32 D) { S()->FieldOfView = FMath::Clamp(S()->FieldOfView + D * 5.f, 60.f, 120.f); Saved(); });
 	Add(TEXT("Head bob"), [S] { return OnOff(S()->bHeadBob); }, [S, Saved](int32) { S()->bHeadBob = !S()->bHeadBob; Saved(); });
+	Add(TEXT("Animals attack"), [S] { return OnOff(S()->bAnimalsAttack); }, [S, Saved](int32) { S()->bAnimalsAttack = !S()->bAnimalsAttack; Saved(); });
 	Add(TEXT("Volume"), [S] { return FString::Printf(TEXT("%d %%"), FMath::RoundToInt(S()->MasterVolume * 100.f)); },
 		[S, Saved](int32 D) { S()->MasterVolume = FMath::Clamp(S()->MasterVolume + D * 0.1f, 0.f, 1.f); FApp::SetVolumeMultiplier(S()->MasterVolume); Saved(); });
 	Add(TEXT("Music"), [S] { return FString::Printf(TEXT("%d %%"), FMath::RoundToInt(S()->MusicVolume * 100.f)); },

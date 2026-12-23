@@ -135,6 +135,7 @@ static const FWWTextRow TextRows[] = {
 	{ TEXT("Language"), TEXT("Dil"), TEXT("Dil") },
 	{ TEXT("Mouse sensitivity"), TEXT("Siçan həssaslığı"), TEXT("Fare hassasiyeti") },
 	{ TEXT("Field of view"), TEXT("Baxış bucağı"), TEXT("Görüş açısı") },
+	{ TEXT("Animals attack"), TEXT("Heyvanlar hücum edir"), TEXT("Hayvanlar saldırır") },
 	{ TEXT("Head bob"), TEXT("Baş yırğalanması"), TEXT("Kafa sallanması") },
 	{ TEXT("Volume"), TEXT("Səs"), TEXT("Ses") },
 	{ TEXT("Music"), TEXT("Musiqi"), TEXT("Müzik") },

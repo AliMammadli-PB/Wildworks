@@ -32,6 +32,8 @@ SOURCES = {
     'bear': ('Red_Library_Animals_Misc', 'R19-13-Bear Roaring.wav'),
     'gull': ('Red_Library_Animals_Birds', 'R01-71-Close up Seagull.wav'),
     'wolf': ('SSE_Library_ANIMALS', 'DOG WILD/ANMLWdog_Wolf howls with reverb' + CC),
+    'dog_growl': ('SSE_Library_ANIMALS', 'DOG/ANMLDog_Dog barks; growls; whines' + CC),
+    'dog_snarl': ('SSE_Library_ANIMALS', 'DOG/ANMLDog_Dog whines; whimpers; snarls' + CC),
     'snow': ('Red_Library_Footsteps_2', 'R10-35-Footsteps in Deep Snow.wav'),
     'snowfall': ('SSE_Library_SNOW', 'IMPACT/SNOWImpt_Body falls in hard snow' + CC),
     'wind_winter': ('Red_Library_Nature_Wind', 'R27-28-Big Cold Winter Wind.wav'),
@@ -82,6 +84,9 @@ PIECES = [
     ('bear_roar_000', 'bear', 2.3, 3.0, .03, .15, -16), ('bear_roar_001', 'bear', 3.22, 6.0, .03, .8, -16),
     ('gull_000', 'gull', .55, 1.05, .02, .08, -20), ('gull_001', 'gull', 1.87, 2.85, .02, .1, -20), ('gull_002', 'gull', 3.55, 4.72, .02, .1, -20),
     ('wolf_howl_000', 'wolf', 1.15, 7.0, .05, 1, -20), ('wolf_howl_001', 'wolf', 7.2, 12.5, .05, 1, -20), ('wolf_howl_002', 'wolf', 17.2, 22.5, .05, 1, -20),
+    *[(f'wolf_growl_{i:03d}', 'dog_growl', a, b, .06, .25, -20) for i, (a, b) in enumerate([(32.3, 34.4), (35.05, 36.75), (65.1, 67.15)])],
+    *[(f'wolf_snap_{i:03d}', 'dog_growl', a, b, .03, .2, -16) for i, (a, b) in enumerate([(29.9, 30.95), (15.95, 17.4), (57.25, 58.7)])],
+    *[(f'wolf_yelp_{i:03d}', 'dog_snarl', a, b, .01, .2, -17) for i, (a, b) in enumerate([(7.5, 8.3), (11.45, 12.6)])],
     ('ship_horn_000', 'horn_ship', 6.55, 11.4, .03, .6, -20), ('ship_horn_001', 'horn_fog', .1, 7.0, .02, 1.5, -20),
 ]
 # Loops: (name, loudness, seconds the end fades into the start, layers of (source, [stretches], dB against the first))

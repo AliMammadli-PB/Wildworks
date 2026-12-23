@@ -2,6 +2,7 @@
 #include "WWCharacter.h"
 #include "WWIsland.h"
 #include "GenesisSession.h"
+#include "WWSettings.h"
 #include "WWSound.h"
 #include "Animation/AnimationAsset.h"
 #include "AnimationRuntime.h"
@@ -15,18 +16,25 @@
 
 TArray<TObjectPtr<USoundBase>> WWLoadSounds(const TCHAR* Prefix, int32 Count);
 
-// Per kind: asset name, size against the model's own units, flee distance, walking and fleeing speed (cm/s),
-// and the ground speed the run animation was made for at that size.
-struct FWWAnimalDef { const TCHAR* Name; float Scale, Fear, Walk, Flee, Gait; const TCHAR* Rests[3]; };
+// Per kind: asset name, size against the model's own units, flee distance, walking and fleeing speed (cm/s), the ground speed the run and the walk
+// were made for at that size (0: it has no walk), what it does at rest; then how many blows it takes, where they meet it, what it leaves and what its own blow takes.
+struct FWWAnimalDef { const TCHAR* Name; float Scale, Fear, Walk, Flee, Gait, Stride; const TCHAR* Rests[3]; int32 Wounds; float Middle, Girth; int32 Meat, Hide; float Blow, Push; };
 static const FWWAnimalDef& Def(EWWAnimal Kind)
 {
 	static const FWWAnimalDef Defs[] = {
-		{ TEXT("rabbit"), 0.029f, 450.f, 110.f, 620.f, 330.f, { TEXT("Idle"), TEXT("Look"), TEXT("Idle") } },
-		{ TEXT("stag"), 0.33f, 900.f, 140.f, 900.f, 620.f, { TEXT("Idle"), TEXT("Look"), TEXT("Eat") } },
-		{ TEXT("doe"), 0.30f, 900.f, 140.f, 900.f, 620.f, { TEXT("Idle"), TEXT("Look"), TEXT("Eat") } },
+		{ TEXT("rabbit"), 0.029f, 450.f, 110.f, 620.f, 330.f, 0.f, { TEXT("Idle"), TEXT("Look"), TEXT("Idle") }, 1, 14.f, 42.f, 1, 0, 0.f, 0.f },
+		{ TEXT("stag"), 0.33f, 900.f, 140.f, 900.f, 620.f, 0.f, { TEXT("Idle"), TEXT("Look"), TEXT("Eat") }, 3, 75.f, 68.f, 4, 2, 20.f, 620.f },
+		{ TEXT("doe"), 0.30f, 900.f, 140.f, 900.f, 620.f, 0.f, { TEXT("Idle"), TEXT("Look"), TEXT("Eat") }, 3, 75.f, 68.f, 3, 1, 0.f, 0.f },
+		{ TEXT("wolf"), 1.f, 1500.f, 100.f, 780.f, 665.f, 100.f, { TEXT("Idle"), TEXT("Look"), TEXT("Look") }, 3, 48.f, 62.f, 2, 1, 11.f, 260.f },
+		{ TEXT("boar"), 1.f, 650.f, 74.f, 640.f, 560.f, 74.f, { TEXT("Idle"), TEXT("Eat"), TEXT("Eat") }, 4, 45.f, 66.f, 5, 1, 17.f, 560.f },
 	};
 	return Defs[int32(Kind)];
 }
+
+float AWWAnimal::Middle() const { return Def(Kind).Middle; }
+float AWWAnimal::Girth() const { return Def(Kind).Girth; }
+int32 AWWAnimal::Meat() const { return Def(Kind).Meat; }
+int32 AWWAnimal::Hide() const { return Def(Kind).Hide; }
 
 AWWAnimal::AWWAnimal()
 {
@@ -57,8 +65,13 @@ void AWWAnimal::BeginPlay()
 {
 	Super::BeginPlay();
 	const FWWAnimalDef& D = Def(Kind);
-	auto Asset = [&D](const TCHAR* Suffix) { return FString::Printf(TEXT("/Game/Props/%s/SkeletalMeshes/%s%s.%s%s"), D.Name, D.Name, Suffix, D.Name, Suffix); };
-	if (USkeletalMesh* Mesh = LoadObject<USkeletalMesh>(nullptr, *Asset(TEXT(""))))
+	bool bNew = true; // Tools/animals_import.py, with a coat of real hair; else the first models, whose names have no more than these clips
+	auto Asset = [&](const TCHAR* Suffix) { return bNew ? FString::Printf(TEXT("/Game/Genesis/Animals/%s/%s%s.%s%s"), D.Name, D.Name, Suffix, D.Name, Suffix)
+		: FString::Printf(TEXT("/Game/Props/%s/SkeletalMeshes/%s%s.%s%s"), D.Name, D.Name, Suffix, D.Name, Suffix); };
+	auto Clip = [&](const TCHAR* Suffix) { return LoadObject<UAnimationAsset>(nullptr, *Asset(Suffix), nullptr, LOAD_NoWarn | LOAD_Quiet); };
+	USkeletalMesh* Mesh = LoadObject<USkeletalMesh>(nullptr, *Asset(TEXT("")), nullptr, LOAD_NoWarn | LOAD_Quiet);
+	if (!Mesh) { bNew = false; Mesh = LoadObject<USkeletalMesh>(nullptr, *Asset(TEXT(""))); }
+	if (Mesh)
 	{
 		Body->SetSkeletalMesh(Mesh);
 		Body->SetRelativeScale3D(FVector(D.Scale));
@@ -67,38 +80,89 @@ void AWWAnimal::BeginPlay()
 		if (Head != INDEX_NONE)
 			Body->SetRelativeRotation(FRotator(0, -FAnimationRuntime::GetComponentSpaceTransformRefPose(Mesh->GetRefSkeleton(), Head).GetLocation().Rotation().Yaw, 0));
 	}
-	Run = LoadObject<UAnimationAsset>(nullptr, *Asset(TEXT("Run")));
-	for (const TCHAR* Rest : D.Rests) Rests.Add(LoadObject<UAnimationAsset>(nullptr, *Asset(Rest)));
+	Run = Clip(TEXT("Run"));
+	Fall = Clip(TEXT("Die"));
+	if (D.Stride > 0.f) { Walk = Clip(TEXT("Walk")); Strike = Clip(TEXT("Attack")); Ache = Clip(TEXT("Hurt")); }
+	for (const TCHAR* Rest : D.Rests) Rests.Add(Clip(Rest));
 	Home = Goal = Last = GetActorLocation();
-	bBold = bWild && Kind == EWWAnimal::Stag && FMath::RandBool();
+	bBold = bWild && ((Kind == EWWAnimal::Stag && FMath::RandBool()) || Kind == EWWAnimal::Boar);
 	if (Kind == EWWAnimal::Rabbit) Bulk->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	else if (Kind == EWWAnimal::Stag) Snorts = WWLoadSounds(TEXT("stag_snort"), 3);
+	else if (Kind == EWWAnimal::Boar) Snorts = Yelps = WWLoadSounds(TEXT("boar"), 2);
+	else if (Kind == EWWAnimal::Wolf) { Snorts = WWLoadSounds(TEXT("wolf_growl"), 3); Snaps = WWLoadSounds(TEXT("wolf_snap"), 3); Yelps = WWLoadSounds(TEXT("wolf_yelp"), 2); }
+	if (Kind == EWWAnimal::Wolf || Kind == EWWAnimal::Boar) { Bulk->SetCapsuleSize(24.f, 38.f); Bulk->SetRelativeLocation(FVector(0, 0, 40)); }
+	Veer = FMath::RandBool() ? 1.f : -1.f;
 	Wait = FMath::FRandRange(0.f, 4.f);
 }
 
 // It blows through its nose before it comes, and the player is told once what that means.
 void AWWAnimal::Snort(FName Why, APawn* To)
 {
-	if (!Snorts.IsEmpty()) WWSay(this, Snorts[FMath::RandHelper(Snorts.Num())], GetActorLocation() + GetActorForwardVector() * 60 + FVector(0, 0, 130), EWWReach::Step, 1.f, FMath::FRandRange(.92f, 1.06f));
+	Cry(Snorts);
 	if (const auto* Man = Cast<AWWCharacter>(To); Man && Man->Genesis) Man->Genesis->Danger(Why, true);
+}
+
+void AWWAnimal::Cry(const TArray<TObjectPtr<USoundBase>>& From, float Pitch)
+{
+	if (!From.IsEmpty()) WWSay(this, From[FMath::RandHelper(From.Num())], GetActorLocation() + GetActorForwardVector() * 60 + FVector(0, 0, Def(Kind).Middle + 50.f), EWWReach::Step, 1.f, Pitch * FMath::FRandRange(.92f, 1.06f));
+}
+void AWWAnimal::Once(UAnimationAsset* What)
+{
+	if (!What) return;
+	Body->PlayAnimation(What, false);
+	Body->SetPlayRate(1.f);
+	Playing = What;
+	Act = What->GetPlayLength();
+}
+
+// A pack at night. It goes round a lone walker at a distance, and one at a time comes in, bites and draws back. A fire or a lantern keeps it further off
+// and stops the biting; losing one of theirs ends it (UGenesisSession::Hunt). By day a wolf runs from people like a deer.
+bool AWWAnimal::Stalk(AWWCharacter* Man, float Gap)
+{
+	UGenesisSession* Game = Man ? Man->Genesis.Get() : nullptr;
+	if (!Game || Shy > 0.f || Gap > 5500.f || !Game->Prowl() || !UWWUserSettings::Get()->bAnimalsAttack) return false;
+	if (Rage > 0.f) return true;
+	const bool bLit = Game->Lit();
+	if (!bTold && Gap < 3200.f) { bTold = true; Snort("Wolf", Man); }
+	const float Ring = bLit ? 1700.f : 850.f;
+	const FVector Loc = GetActorLocation(), Him = Man->GetActorLocation();
+	Goal = Him + FRotator(0, (Loc - Him).Rotation().Yaw + (Veer < 0.f ? -30.f : 30.f), 0).Vector() * Ring; // ahead on the circle
+	bFleeing = Gap > Ring * 1.8f || Gap < Ring * .55f;
+	Haste = 290.f;
+	Wait = 0.f;
+	static double Next = 0; // of the whole pack: they do not come together
+	const double Now = GetWorld()->GetTimeSeconds();
+	if (Next > Now + 30) Next = 0; // another world, its clock begins again
+	if (!bLit && Gap < Ring * 1.5f && Now > Next)
+	{
+		Next = Now + FMath::FRandRange(5.f, 8.5f);
+		Rage = 4.5f; bLunged = false;
+		Cry(Snorts);
+	}
+	return true;
 }
 
 bool AWWAnimal::Struck(FVector From)
 {
 	if (bDead) return false;
-	if (++Wounds >= (Kind == EWWAnimal::Rabbit ? 1 : 3))
+	Cry(Yelps, Kind == EWWAnimal::Boar ? 1.15f : 1.f);
+	if (++Wounds >= Def(Kind).Wounds)
 	{
 		bDead = true;
 		Bulk->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 		Body->Stop();
+		Once(Fall);
 		return true;
 	}
-	if (bBold)
+	Once(Ache);
+	if (bBold && UWWUserSettings::Get()->bAnimalsAttack)
 	{
+		bLunged = false;
 		Rage = 7.f; // one that stood its ground turns on the hunter; any other runs, like a doe
 		Wait = 0.f;
 		return false;
 	}
+	if (Kind == EWWAnimal::Wolf) Leave(18.f);
 	Goal = GetActorLocation() + (GetActorLocation() - From).GetSafeNormal2D() * 1600.f;
 	bFleeing = true;
 	Wait = 0.f;
@@ -112,6 +176,11 @@ void AWWAnimal::Tick(float Dt)
 	if (bDead)
 	{
 		// It goes down on its side, and is gone after a while.
+		if (Fall)
+		{
+			if ((Lying += Dt) > 25.f) Destroy();
+			return;
+		}
 		const float Was = FMath::Min(1.f, Lying / .45f);
 		Lying += Dt;
 		const float Now = FMath::Min(1.f, Lying / .45f);
@@ -122,21 +191,24 @@ void AWWAnimal::Tick(float Dt)
 	const FWWAnimalDef& D = Def(Kind);
 	FVector Loc = GetActorLocation();
 
-	if (HasAuthority())
+	if (HasAuthority() && !bTame)
 	{
 		APawn* Foe = GetWorld()->GetFirstPlayerController() ? GetWorld()->GetFirstPlayerController()->GetPawn() : nullptr;
 		const float Gap = Foe ? FVector::Dist2D(Foe->GetActorLocation(), Loc) : 1.e6f;
 		Shy = FMath::Max(0.f, Shy - Dt);
-		const bool bStand = bBold && Shy <= 0.f && Rage <= 0.f && Gap < 1000.f;
+		Dodge = FMath::Max(0.f, Dodge - Dt);
+		Haste = 0.f;
+		const bool bStalk = Kind == EWWAnimal::Wolf && Stalk(Cast<AWWCharacter>(Foe), Gap);
+		const bool bStand = bBold && Shy <= 0.f && Rage <= 0.f && Gap < (Kind == EWWAnimal::Boar ? 800.f : 1000.f) && UWWUserSettings::Get()->bAnimalsAttack;
 		if (bStand)
 		{
 			// The warning: it stops and turns its antlers to the one who comes. Come nearer and it charges.
 			Goal = Loc; Wait = .5f; bFleeing = false; Pace = 0.f;
 			SetActorRotation(FMath::RInterpConstantTo(GetActorRotation(), FRotator(0, (Foe->GetActorLocation() - Loc).Rotation().Yaw, 0), Dt, 160.f));
-			if (!bTold) { bTold = true; Snort("Stag", Foe); }
-			if (Gap < 440.f) { Rage = 5.f; Snort(NAME_None, nullptr); }
+			if (!bTold) { bTold = true; Snort(D.Name, Foe); }
+			if (Gap < (Kind == EWWAnimal::Boar ? 400.f : 440.f)) { Rage = 5.f; bLunged = false; Snort(NAME_None, nullptr); }
 		}
-		else if (Gap > 1600.f) bTold = false;
+		else if (Gap > (Kind == EWWAnimal::Wolf ? 7000.f : 1600.f)) bTold = false;
 		if (Rage > 0.f && Foe)
 		{
 			Rage -= Dt;
@@ -144,19 +216,21 @@ void AWWAnimal::Tick(float Dt)
 			bFleeing = true;
 			Wait = 0.f;
 			AWWCharacter* Man = Cast<AWWCharacter>(Foe);
+			// The jaws and the tusks come up as it arrives: the blow of the clip lands .45 s after its start.
+			if (!bLunged && Strike && Gap < 150.f + Pace * .4f) { bLunged = true; Once(Strike); Cry(Snaps); }
 			FCollisionQueryParams Way(NAME_None, false, this);
 			if (Man) Way.AddIgnoredActor(Man);
 			const bool bMet = Man && Gap < 150.f && Pace > 250.f && FMath::Abs(Man->GetActorLocation().Z - Loc.Z) < 220.f
 				&& !GetWorld()->LineTraceTestByChannel(Loc + FVector(0, 0, 80), Man->GetActorLocation(), ECC_WorldStatic, Way); // antlers do not go through a wall
-			if (bMet) Man->Hurt(20.f, (Man->GetActorLocation() - Loc).GetSafeNormal2D() * 620.f + FVector(0, 0, 260), Loc, "Stag");
+			if (bMet) Man->Hurt(D.Blow, (Man->GetActorLocation() - Loc).GetSafeNormal2D() * D.Push + FVector(0, 0, D.Push * .42f), Loc, D.Name);
 			if (bMet || Rage <= 0.f)
 			{
-				Rage = 0.f; Shy = 25.f;
+				Rage = 0.f; Shy = Kind == EWWAnimal::Wolf ? 7.f : 25.f;
 				Goal = Loc + GetActorForwardVector().GetSafeNormal2D() * 1800.f;
 			}
 		}
 		// Bolt straight away from the nearest player who gets close.
-		else if (!bStand) for (FConstPlayerControllerIterator It = GetWorld()->GetPlayerControllerIterator(); It; ++It)
+		else if (!bStand && !bStalk) for (FConstPlayerControllerIterator It = GetWorld()->GetPlayerControllerIterator(); It; ++It)
 			if (const APawn* P = It->Get() ? It->Get()->GetPawn() : nullptr; P && FVector::Dist2D(P->GetActorLocation(), Loc) < D.Fear * (Cast<AWWCharacter>(P) && CastChecked<AWWCharacter>(P)->Low() ? .2f : 1.f))
 			{
 				Goal = Loc + (Loc - P->GetActorLocation()).GetSafeNormal2D() * 1100.f;
@@ -175,8 +249,8 @@ void AWWAnimal::Tick(float Dt)
 		else
 		{
 			// It gathers speed and loses it, turns in an arc, and goes the way it faces: no sliding sideways to the goal.
-			Pace = FMath::FInterpConstantTo(Pace, bFleeing ? D.Flee : FMath::Min(D.Walk, To.Size() + 40.f), Dt, bFleeing ? D.Flee * 2.2f : D.Walk * 1.6f);
-			const float Yaw = FMath::FixedTurn(GetActorRotation().Yaw, To.Rotation().Yaw, (Rage > 0.f ? 105.f : bFleeing ? 400.f : 170.f) * Dt /* a charge can be sidestepped */);
+			Pace = FMath::FInterpConstantTo(Pace, bFleeing ? D.Flee : FMath::Min(FMath::Max(Haste, D.Walk), To.Size() + 40.f), Dt, bFleeing ? D.Flee * 2.2f : FMath::Max(Haste, D.Walk) * 1.6f);
+			const float Yaw = FMath::FixedTurn(GetActorRotation().Yaw, To.Rotation().Yaw + (Dodge > 0.f ? 75.f * Veer : 0.f), (Rage > 0.f ? 105.f : bFleeing ? 400.f : 170.f) * Dt /* a charge can be sidestepped */);
 			const FVector Dir = FRotator(0, Yaw, 0).Vector();
 			Loc += Dir * Pace * Dt;
 			FHitResult Ground; // keep its feet on the terrain; a tree or a machine in the way sends it somewhere else
@@ -193,13 +267,18 @@ void AWWAnimal::Tick(float Dt)
 				Lie.Yaw = Yaw;
 				SetActorLocationAndRotation(Loc, Lie);
 			}
+			else if (bStalk || Rage > 0.f)
+			{
+				if (Dodge <= 0.f) Veer = -Veer;
+				Dodge = .9f; Pace *= .5f;
+				SetActorRotation(FRotator(0, Yaw, 0));
+			}
 			else Goal = Loc;
 		}
 	}
 
-	// Animation follows what the animal is seen to do, on every machine: the run cycle keeps pace with the ground
-	// covered, and after a stop it stands, looks around or grazes.
-	// ponytail: walking is the run cycle slowed down (the models have no walk); add walk cycles when there is art.
+	// Animation follows what the animal is seen to do, on every machine: the walk and the run keep pace with the ground
+	// covered, and after a stop it stands, looks around or grazes. Deer have no walk of their own: theirs is the run, slowed down.
 	if (bWild) // far ones think five times a second
 	{
 		const APawn* Near = GetWorld()->GetFirstPlayerController() ? GetWorld()->GetFirstPlayerController()->GetPawn() : nullptr;
@@ -208,11 +287,13 @@ void AWWAnimal::Tick(float Dt)
 	const float Speed = Dt > 0.f ? FVector::Dist2D(GetActorLocation(), Last) / Dt : 0.f;
 	Last = GetActorLocation();
 	Still = Speed > 15.f ? 0.f : Still + Dt;
-	UAnimationAsset* Want = Still < 0.25f ? Run.Get() : Playing != Run && Playing ? Playing.Get() : Rests[FMath::RandHelper(Rests.Num())].Get();
+	if ((Act -= Dt) > 0.f) return;
+	const bool bSlow = Walk && Speed < D.Stride * (Playing == Walk ? 2.3f : 1.9f);
+	UAnimationAsset* Want = Still < 0.25f ? (bSlow ? Walk.Get() : Run.Get()) : Rests.Contains(Playing) ? Playing.Get() : Rests[FMath::RandHelper(Rests.Num())].Get();
 	if (Want && Want != Playing)
 	{
 		Body->PlayAnimation(Want, true);
 		Playing = Want;
 	}
-	Body->SetPlayRate(Playing == Run ? FMath::Clamp(Speed / D.Gait, 0.45f, 1.6f) : 1.f);
+	Body->SetPlayRate(Playing == Run ? FMath::Clamp(Speed / D.Gait, 0.45f, 1.6f) : Playing == Walk && Walk ? FMath::Clamp(Speed / D.Stride, 0.5f, 2.3f) : 1.f);
 }

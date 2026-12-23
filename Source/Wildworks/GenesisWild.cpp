@@ -484,6 +484,16 @@ void UGenesisSession::Listen(int32 Site)
 }
 
 // ---- animals and berries
+AWWAnimal* UGenesisSession::Breed(EWWAnimal Kind,FVector P,float Heading)
+{
+	const FTransform At(FRotator(0,Heading,0),P);
+	auto* A=C->GetWorld()->SpawnActorDeferred<AWWAnimal>(AWWAnimal::StaticClass(),At,nullptr,nullptr,ESpawnActorCollisionHandlingMethod::AlwaysSpawn);
+	A->Kind=Kind;
+	A->bWild=true;
+	A->FinishSpawning(At);
+	Beasts.Add(A);
+	return A;
+}
 AWWAnimal* UGenesisSession::SpawnBeast(FRandomStream& R,double Away)
 {
 	for (int32 Try=0;Try<12;Try++)
@@ -492,15 +502,17 @@ AWWAnimal* UGenesisSession::SpawnBeast(FRandomStream& R,double Away)
 		const FVector Round=C->GetActorLocation()+FRotator(0,R.FRandRange(0.f,360.f),0).Vector()*R.FRandRange(float(Away),24000.f);
 		const FVector P=Land(Isle?FVector(Round.X,Round.Y,0):FVector(ValeX+R.FRandRange(-ValeHalf+400,ValeHalf-400),ValeY+R.FRandRange(-ValeHalf+400,ValeHalf-400),0));
 		const float Heading=R.FRandRange(0.f,360.f);
-		const int32 Which=R.RandRange(0,5);
+		const int32 Which=R.RandRange(0,Isle?8:5); // three in nine a hare, three a deer, two a boar, one a pack of wolves
 		if (P.Z<-1000000||FVector::Dist2D(P,C->GetActorLocation())<Away||FVector::Dist2D(P,Origin)<2500||InWater(P)) continue;
-		if (const int32 G=GroundAt(P);G==4||G==5||(Isle&&G<0&&!AWWIsland::InVale(P))||(G==7&&Which>=3)) continue; // none on the sand, no deer on the snow
-		const FTransform At(FRotator(0,Heading,0),P);
-		auto* A=C->GetWorld()->SpawnActorDeferred<AWWAnimal>(AWWAnimal::StaticClass(),At,nullptr,nullptr,ESpawnActorCollisionHandlingMethod::AlwaysSpawn);
-		A->Kind=Which<3?EWWAnimal::Rabbit:Which<5?EWWAnimal::Doe:EWWAnimal::Stag;
-		A->bWild=true;
-		A->FinishSpawning(At);
-		Beasts.Add(A);
+		if (const int32 G=GroundAt(P);G==4||G==5||(Isle&&G<0&&!AWWIsland::InVale(P))||(G==7&&Which>=3&&Which<8)) continue; // none on the sand, no deer on the snow
+		else if ((Which==6||Which==7)&&G!=1&&G!=2&&G!=3) continue; // boars in the old wood, the fen and the meadow
+		else if (Which==8&&(FVector::Dist2D(P,Origin)<60000||(G!=1&&G!=6&&G!=7)||Beasts.ContainsByPredicate([](const TWeakObjectPtr<AWWAnimal>& B){return B.IsValid()&&B->Kind==EWWAnimal::Wolf&&!B->bDead;}))) continue; // one pack, far from the camp, in the old wood and the heights
+		AWWAnimal* A=nullptr;
+		for (int32 One=0;One<(Which==8?3:1);One++)
+		{
+			const FVector Q=One?Land(P+FRotator(0,120.f*One,0).Vector()*350):P;
+			if (Q.Z>-1000000) A=Breed(Which<3?EWWAnimal::Rabbit:Which<5?EWWAnimal::Doe:Which==5?EWWAnimal::Stag:Which<8?EWWAnimal::Boar:EWWAnimal::Wolf,Q,Heading+40.f*One);
+		}
 		return A;
 	}
 	return nullptr;
@@ -512,9 +524,8 @@ bool UGenesisSession::Prey(FVector Eye,FVector Way,double Far)
 	{
 		auto* A=Weak.Get();
 		if (!A||A->bDead) continue;
-		const bool Small=A->Kind==EWWAnimal::Rabbit;
-		const FVector Middle=A->GetActorLocation()+FVector(0,0,Small?14:75);
-		if (FMath::PointDistToSegment(Middle,Eye,Eye+Way*Far)>(Small?42:68)) continue;
+		const FVector Middle=A->GetActorLocation()+FVector(0,0,A->Middle());
+		if (FMath::PointDistToSegment(Middle,Eye,Eye+Way*Far)>A->Girth()) continue;
 		Hunt(A);
 		return true;
 	}
@@ -524,10 +535,11 @@ void UGenesisSession::Hunt(AWWAnimal* A)
 {
 	C->Jolt(1.8f);C->Sound(C->SwishSounds,.6f);
 	if (!A->Struck(C->GetActorLocation())) return; // it runs, wounded
-	const int32 N=A->Kind==EWWAnimal::Rabbit?1:A->Kind==EWWAnimal::Doe?3:4;
+	if (A->Kind==EWWAnimal::Wolf) for (const auto& B:Beasts) if (B.IsValid()&&B->Kind==EWWAnimal::Wolf) B->Leave(120); // the others have seen enough for tonight
+	const int32 N=A->Meat();
 	C->Inventory->Add("Meat",N);
 	S->Did("Meat",N);
-	const int32 Skins=A->Kind==EWWAnimal::Rabbit?0:A->Kind==EWWAnimal::Doe?1:2;
+	const int32 Skins=A->Hide();
 	if (Skins&&S->Def("Hide")) {C->Inventory->Add("Hide",Skins);S->Did("Hide",Skins);}
 	C->Sound(C->PickSounds,.9f);
 	Feedback(FString::Printf(TEXT("+%d   %s%s      %s"),N,*Name("Meat"),*(Skins?FString::Printf(TEXT("      +%d   %s"),Skins,*Name("Hide")):FString()),*GX("Tonqalda E ilə qızart","Roast it at a campfire with E","Kamp ateşinde E ile kızart")));
@@ -580,6 +592,8 @@ void UGenesisSession::Eat()
 void UGenesisSession::Danger(FName By,bool bSoon)
 {
 	if (By=="Stag") Feedback(bSoon?GX("Maral geri çəkilmir. Yaxın getsən, buynuzla vuracaq","The stag stands its ground. Come closer and it will gore you","Geyik geri çekilmiyor. Yaklaşırsan boynuzlar"):GX("Maral buynuzla vurdu. Yana qaç","The stag gored you. Step aside","Geyik boynuzladı. Yana kaç"));
+	else if (By=="Boar") Feedback(bSoon?GX("Qaban yolunu kəsir. Yavaş-yavaş geri çəkil","The boar holds its ground. Back away slowly","Yaban domuzu yolunu kesiyor. Yavaşça geri çekil"):GX("Qaban dişi ilə vurdu. Yana qaç","The boar gored you. Step aside","Yaban domuzu seni yaraladı. Yana kaç"));
+	else if (By=="Wolf") Feedback(bSoon?bLantern||bByLamp?GX("Canavarlar ətrafında dolanır, amma işığa girmirlər","Wolves circle you, but they will not come into the light","Kurtlar çevrende dolanıyor ama ışığa girmiyorlar"):GX("Canavarlar ətrafında dolanır. Fənəri yandır və ya oda yaxın dur","Wolves circle you. Light the lantern or stay by a fire","Kurtlar çevrende dolanıyor. Feneri yak ya da ateşin yanında dur"):GX("Canavar dişlədi. İşıq onları yaxın buraxmır","A wolf bit you. Light keeps them off","Kurt ısırdı. Işık onları uzak tutar"));
 	else if (By=="Tree") Feedback(bSoon?GX("Ağac sənə tərəf düşəcək. Son zərbədən sonra yana çəkil","The tree will fall your way. Step aside after the last blow","Ağaç sana doğru düşecek. Son vuruştan sonra yana çekil"):GX("Ağac üstünə düşdü","The tree fell on you","Ağaç üstüne düştü"));
 	else if (By=="Water") Feedback(GX("Gücün tükəndi. Axın səni sahilə qaytarır","Your strength is gone. The current carries you back to the shore","Gücün tükendi. Akıntı seni kıyıya geri götürüyor"));
 	else if (By=="Fall") Feedback(GX("Hündürdən düşdün","You fell from too high","Yüksekten düştün"));
@@ -706,9 +720,9 @@ void UGenesisSession::WildTest()
 		if (Beasts.Num()&&Beasts[0].IsValid())
 		{
 			auto* A=Beasts[0].Get();const int32 Had=C->Inventory->CountOf("Meat");
-			const FVector Middle=A->GetActorLocation()+FVector(0,0,A->Kind==EWWAnimal::Rabbit?14:75),Eye=Middle+FVector(100,0,90);
+			const FVector Middle=A->GetActorLocation()+FVector(0,0,A->Middle()),Eye=Middle+FVector(100,0,90);
 			int32 Blows=0;while (!A->bDead&&Blows<9) {Prey(Eye,(Middle-Eye).GetSafeNormal(),185);Blows++;}
-			Expect(A->bDead&&Blows<=3&&C->Inventory->CountOf("Meat")>Had,TEXT("hunted, and it gives meat"));
+			Expect(A->bDead&&Blows<=4&&C->Inventory->CountOf("Meat")>Had,TEXT("hunted, and it gives meat"));
 			Expect(!Prey(Eye,(Middle-Eye).GetSafeNormal(),185),TEXT("not twice"));
 			C->Health=60;Expect(!C->Hurt(24)&&C->Health==36,TEXT("antlers hurt"));
 		}

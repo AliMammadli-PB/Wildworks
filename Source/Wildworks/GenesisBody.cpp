@@ -37,7 +37,7 @@ void UGenesisSession::BodyTest(float Dt)
 		for (const auto& Weak:Thicket) if (auto* P=Weak.Get();P&&P->GetStaticMesh()) for (int32 I=0;I<P->GetInstanceCount();I++) if (FTransform T;P->GetInstanceTransform(I,T,true)&&T.GetScale3D().GetAbsMax()>.005) Do(P->GetStaticMesh(),T);
 		for (const auto& Weak:Young) if (auto* A=Weak.Get()) Do(A->GetStaticMeshComponent()->GetStaticMesh(),A->GetActorTransform());
 	};
-	// -gxshow=thin|giant|stump|cut|sapling|pruned|clay|hurt stands the player before one of those, for -wwshot. -gxshowside=degrees picks the side.
+	// -gxshow=thin|giant|stump|cut|sapling|pruned|clay|hurt|beasts stands the player before one of those, for -wwshot. -gxshowside=degrees picks the side.
 	if (!Show.IsEmpty())
 	{
 		static bool bShown=false;
@@ -47,6 +47,13 @@ void UGenesisSession::BodyTest(float Dt)
 		auto Face=[&](FVector P,FVector Look){Put(P,Look);if (PC) PC->SetControlRotation((FVector(Look.X,Look.Y,Bare(Look)+(Show==TEXT("cut")?95:35))-FVector(P.X,P.Y,Bare(P)+165)).Rotation());};
 		float Turn=0;FParse::Value(FCommandLine::Get(),TEXT("gxshowside="),Turn);
 		const FVector Side=FRotator(0,Turn,0).Vector();
+		if (Show==TEXT("beasts"))
+		{
+			const FVector At=C->GetActorLocation()+Side*560,Across=FRotator(0,Turn+90,0).Vector();
+			static const EWWAnimal All[]={EWWAnimal::Stag,EWWAnimal::Doe,EWWAnimal::Wolf,EWWAnimal::Boar,EWWAnimal::Rabbit};
+			for (int32 I=0;I<5;I++) if (auto* A=Breed(All[I],Land(At+Across*(I*170-340)),Turn+110+15*I)) A->bTame=true;
+			Face(C->GetActorLocation(),At);return;
+		}
 		if (Show==TEXT("clay")) {if (ClayAt.Num()) Face(ClayAt[0]+Side*420,ClayAt[0]);return;}
 		if (Show==TEXT("sapling")||Show==TEXT("pruned"))
 		{
@@ -213,6 +220,51 @@ void UGenesisSession::BodyTest(float Dt)
 		UE_LOG(LogTemp,Display,TEXT("GENESIS BODY fall of 9 m: health %.0f, red %.2f, line \"%s\""),Low,Red,*Toast);
 		Expect(Low<90&&Red>.5f&&!Toast.IsEmpty(),TEXT("a fall hurts and is explained"));
 		Next();
+	}
+	// 9: three wolves at night. Without a light they bite, a lantern stops it, and the death of one sends the others off.
+	if (Case==9)
+	{
+		static float Was=0;static bool Lamp=false;static TArray<TWeakObjectPtr<AWWAnimal>> Pack;
+		if (!bBegun)
+		{
+			if (C->GetWorld()->GetTimeSeconds()<8) return;
+			Was=S->Time;S->Time=FMath::FloorToFloat(S->Time/4320)*4320+2700;Lamp=C->Inventory->CountOf("Lantern")>0;
+			if (bLantern) Lantern();
+			FVector At=Land(Origin+FVector(11000,0,0));
+			for (int32 A=0;A<24&&(At.Z<-1000000||InWater(At));A++) At=Land(Origin+FRotator(0,15.f*A,0).Vector()*11000);
+			Put(At,Origin);C->Health=100;Low=100;Toast.Reset();Said.Reset();Pack.Reset();Try=0;Clock=0;bBegun=true;
+			for (int32 I=0;I<3;I++) Pack.Add(Breed(EWWAnimal::Wolf,Land(At+FRotator(0,120.f*I,0).Vector()*1500),120.f*I));
+			return;
+		}
+		if (Said.IsEmpty()&&!Toast.IsEmpty()) Said=Toast;
+		Low=FMath::Min(Low,C->Health);
+		auto Near=[&]{double D=1e9;for (const auto& W:Pack) if (W.IsValid()&&!W->bDead) D=FMath::Min(D,FVector::Dist2D(W->GetActorLocation(),C->GetActorLocation()));return D;};
+		if (Try==0&&(Low<95||Clock>45))
+		{
+			UE_LOG(LogTemp,Display,TEXT("GENESIS BODY wolves: first bite after %.0f s, health %.0f, line \"%s\", then \"%s\", nearest %.0f cm"),Clock,Low,*Said,*Toast,Near());
+			Expect(Low<95&&!Said.IsEmpty(),TEXT("wolves warn, then bite who walks at night without a light"));
+			if (!Lamp) C->Inventory->Add("Lantern",1);
+			if (!bLantern) Lantern();
+			C->Health=100;Try=1;Clock=0;return;
+		}
+		if (Try==1)
+		{
+			if (Clock<6) {Low=100;C->Health=100;return;} // one may be on its way already
+			if (Clock<26) return;
+			UE_LOG(LogTemp,Display,TEXT("GENESIS BODY wolves: twenty seconds with a lantern, health %.0f, nearest %.0f cm"),Low,Near());
+			Expect(Low>99&&Near()>600,TEXT("a lantern keeps them off"));
+			if (auto* W=Pack[0].Get()) {const FVector Mid=W->GetActorLocation()+FVector(0,0,W->Middle());for (int32 I=0;I<4&&!W->bDead;I++) Prey(Mid+FVector(90,0,80),FVector(-90,0,-80).GetSafeNormal(),185);Expect(W->bDead,TEXT("three blows end a wolf"));}
+			Lantern();Try=2;Clock=0;return;
+		}
+		if (Try==2&&Clock>14)
+		{
+			UE_LOG(LogTemp,Display,TEXT("GENESIS BODY wolves: one dead, the nearest of the others %.0f cm away"),Near());
+			Expect(Near()>1200,TEXT("the pack leaves when one is lost"));
+			for (const auto& W:Pack) if (W.IsValid()) W->Destroy();
+			if (!Lamp) C->Inventory->Add("Lantern",-1);
+			S->Time=Was;C->Health=100;Next();
+		}
+		return;
 	}
 	// 8: for the ear (-wwlisten): a tree seven metres ahead goes over to the right.
 	if (Case==8)

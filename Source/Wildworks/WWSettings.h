@@ -17,6 +17,7 @@ public:
 	UPROPERTY(config) float MasterVolume = 1.f;
 	UPROPERTY(config) float MusicVolume = .5f;
 	UPROPERTY(config) bool bHeadBob = true;
+	UPROPERTY(config) bool bAnimalsAttack = true; // off: boars and stags run like a doe, wolves keep away at night too
 	UPROPERTY(config) bool bShowFPS = false;
 	/** NVIDIA DLSS: 0 off, 1 DLAA (native), 2 Quality, 3 Balanced, 4 Performance. Does nothing without the plugin or an RTX card. */
 	UPROPERTY(config) int32 DLSS = 0;

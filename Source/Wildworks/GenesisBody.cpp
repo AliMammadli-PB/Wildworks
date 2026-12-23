@@ -20,7 +20,8 @@ void UGenesisSession::BodyTest(float Dt)
 #if !UE_BUILD_SHIPPING
 	static const bool bBody=FParse::Param(FCommandLine::Get(),TEXT("gxbodytest"));
 	static const int32 Cut=[]{int32 V=0;FParse::Value(FCommandLine::Get(),TEXT("gxprune="),V);return V;}();
-	if ((!bBody&&!Cut)||!bPlaced||Title||Intro>0) return;
+	static const FString Show=[]{FString V;FParse::Value(FCommandLine::Get(),TEXT("gxshow="),V);return V;}();
+	if ((!bBody&&!Cut&&Show.IsEmpty())||!bPlaced||Title||Intro>0) return;
 	static const int32 Last=[]{int32 V=7;FParse::Value(FCommandLine::Get(),TEXT("gxbodylast="),V);return V;}(); // -gxbodyfirst=4 -gxbodylast=5: only the trees
 	static float Clock=0,Over=0;static int32 Case=[]{int32 V=0;FParse::Value(FCommandLine::Get(),TEXT("gxbodyfirst="),V);return V;}(),Try=0,Fail=0;static bool bBegun=false;
 	static FVector Mark,Way;static float Close=0,Before=0,Red=0,Low=0;static FString Said;static FName What;
@@ -36,6 +37,39 @@ void UGenesisSession::BodyTest(float Dt)
 		for (const auto& Weak:Thicket) if (auto* P=Weak.Get();P&&P->GetStaticMesh()) for (int32 I=0;I<P->GetInstanceCount();I++) if (FTransform T;P->GetInstanceTransform(I,T,true)&&T.GetScale3D().GetAbsMax()>.005) Do(P->GetStaticMesh(),T);
 		for (const auto& Weak:Young) if (auto* A=Weak.Get()) Do(A->GetStaticMeshComponent()->GetStaticMesh(),A->GetActorTransform());
 	};
+	// -gxshow=thin|giant|stump|cut|sapling|pruned|clay|hurt stands the player before one of those, for -wwshot. -gxshowside=degrees picks the side.
+	if (!Show.IsEmpty())
+	{
+		static bool bShown=false;
+		if (Show==TEXT("hurt")) {if (bShown||C->GetWorld()->GetTimeSeconds()>10) {if (!bShown) C->Health=45;bShown=true;C->HurtShow=1;C->HurtFrom=C->GetActorLocation()+C->GetActorRightVector()*300;}return;}
+		if (bShown||C->GetWorld()->GetTimeSeconds()<4) return;
+		bShown=true;
+		auto Face=[&](FVector P,FVector Look){Put(P,Look);if (PC) PC->SetControlRotation((FVector(Look.X,Look.Y,Bare(Look)+(Show==TEXT("cut")?95:35))-FVector(P.X,P.Y,Bare(P)+165)).Rotation());};
+		float Turn=0;FParse::Value(FCommandLine::Get(),TEXT("gxshowside="),Turn);
+		const FVector Side=FRotator(0,Turn,0).Vector();
+		if (Show==TEXT("clay")) {if (ClayAt.Num()) Face(ClayAt[0]+Side*420,ClayAt[0]);return;}
+		if (Show==TEXT("sapling")||Show==TEXT("pruned"))
+		{
+			FVector Best=FVector::ZeroVector;
+			Saplings([&](const UStaticMesh* M,const FTransform& T){if (M->GetPathName().Contains(TEXT("sapling"))&&FMath::IsWithin(M->GetBounds().BoxExtent.Z*2*T.GetScale3D().Z,130.,260.)&&FVector::DistSquared2D(T.GetLocation(),Origin)<FVector::DistSquared2D(Best,Origin)+(Best.IsZero()?1e14:0)) Best=T.GetLocation();});
+			bool Done=false;
+			if (Show==TEXT("pruned")) for (int32 A=0;A<8&&!Done;A++) {const FVector P=Land(Best+FRotator(0,45.f*A,0).Vector()*120)+FVector(0,0,150);Done=Prune(P,(Best+FVector(0,0,60)-P).GetSafeNormal(),185);}
+			UE_LOG(LogTemp,Display,TEXT("GENESIS BODY show %s at %s, cut %d"),*Show,*Best.ToCompactString(),Done);
+			Face(Best+Side*230,Best);return;
+		}
+		const float Least=Show==TEXT("giant")?30.f:Show==TEXT("thin")?8.f:12.f,Most=Show==TEXT("giant")?400.f:Show==TEXT("thin")?16.f:32.f; // firs are things of their own only near the player: go near one with -wwat
+		AWWResourceNode* Best=nullptr;
+		for (TActorIterator<AWWResourceNode> A(C->GetWorld());A;++A)
+			if (A->Item=="Wood"&&!A->bSpent&&FMath::IsWithin(A->TrunkRadius*A->GetActorScale3D().X,Least,Most)&&(!Best||FVector::DistSquared2D(A->GetActorLocation(),C->GetActorLocation())<FVector::DistSquared2D(Best->GetActorLocation(),C->GetActorLocation()))) Best=*A;
+		if (!Best) return;
+		const FVector At=Best->GetActorLocation();const float R=Best->TrunkRadius*Best->GetActorScale3D().X;
+		const int32 Blows=Show==TEXT("stump")?60:Show==TEXT("cut")?5:0;
+		Best->RegrowSeconds=0;
+		for (int32 I=0;I<Blows&&!Best->bSpent;I++) Best->Hit(C->Inventory,EWWTool::Axe,At+Side*150,FVector(At.X,At.Y,Bare(At)+(Show==TEXT("stump")?60:105))+Side*R*.95);
+		UE_LOG(LogTemp,Display,TEXT("GENESIS BODY show %s: %.0f cm in radius at %s"),*Show,R,*At.ToCompactString());
+		Face(At+Side*(R+(Show==TEXT("cut")?130:210)),At);
+		return;
+	}
 	Clock+=Dt;
 	if (bBody&&Case>Last&&Case<100) {Case=100;UE_LOG(LogTemp,Display,TEXT("GENESIS BODY TEST %s (%d failed)"),Fail?TEXT("FAIL"):TEXT("PASS"),Fail);}
 	if (Case>=100) return;

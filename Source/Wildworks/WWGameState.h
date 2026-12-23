@@ -26,6 +26,7 @@ public:
 	float Hour() const;
 	/** How grey the sky is, 0 to 1: the sun goes behind the cloud, the light comes from all of the sky. */
 	void Overcast(float Grey);
+	void Flash(float Bright); // lightning: for a moment the sky and the sun or moon shine more; 0 puts them back
 
 private:
 	TMap<TWeakObjectPtr<class ADirectionalLight>, FVector> OwnSuns; // a borrowed map's own suns as the game found them: brightness, degrees up, heading

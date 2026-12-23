@@ -222,6 +222,10 @@ touches or was asked to touch. This file states facts found; it is not legal adv
   - wolf_howl: "ANMLWdog_Wolf howls with reverb_CS_USC", https://archive.org/details/SSE_Library_ANIMALS
   - wolf_growl, wolf_snap: "ANMLDog_Dog barks; growls; whines_CS_USC", https://archive.org/details/SSE_Library_ANIMALS
   - wolf_yelp: "ANMLDog_Dog whines; whimpers; snarls_CS_USC", https://archive.org/details/SSE_Library_ANIMALS
+  - thunder_near: "THUN_Thunder claps with long ring out; variation_CS_USC", https://archive.org/details/SSE_Library_WEATHER
+  - thunder_near: "THUN_Thunderclap; strong but dull; could be explo_CS_USC", https://archive.org/details/SSE_Library_WEATHER
+  - thunder_far: "THUN_Thunder; long distant rolling sound_CS_USC", https://archive.org/details/SSE_Library_WEATHER
+  - thunder_far: "THUN_Rolling thunder rumble_CS_USC", https://archive.org/details/SSE_Library_WEATHER
   - snow_step: "R10-35-Footsteps in Deep Snow", https://archive.org/details/Red_Library_Footsteps_2
   - snow_fall: "SNOWImpt_Body falls in hard snow_CS_USC", https://archive.org/details/SSE_Library_SNOW
   - wind_winter: "R27-28-Big Cold Winter Wind", https://archive.org/details/Red_Library_Nature_Wind

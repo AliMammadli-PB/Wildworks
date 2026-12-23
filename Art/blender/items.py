@@ -144,7 +144,7 @@ def f(): # a nursery pot with a young fir
     box((5.6, 3, 15.4), (.25, 2.4, 8), once('tag', lambda: flat('Tag', (.62, .60, .52), .6)), (0, .12, .5))
 
 # ---- the platform: 8 m square, its top at 0
-def girders(): return rusty('Girder', (66, 88, 74), .34)
+def girders(): return rusty('Girder', (66, 88, 74), .22)
 def concrete(): return once('slabs', lambda: ph('concrete_floor_02', (.92, .92, .90)))
 def ibeam(a, b, h, w): # a rolled girder
     a, b = Vector(a), Vector(b); L = (b - a).length; m = (a + b) / 2; turn = (b - a).to_track_quat('X', 'Z').to_matrix(); n = len(parts); g = girders(); box((0, 0, h / 2 - .8), (L, w, 1.6), g); box((0, 0, -h / 2 + .8), (L, w, 1.6), g); box((0, 0, 0), (L, 1.4, h - 3), g); k = max(2, int(L / 130)); [box((-L / 2 + L * (i + .5) / k, s * w / 4, 0), (1.2, w / 2 - 1, h - 3.2), g) for i in range(k) for s in (-1, 1)]; moved(n, Matrix.Translation(m) @ turn.to_4x4())
@@ -153,22 +153,30 @@ def f():
     for x in range(4): # slabs with an open joint between them, a worn steel edge round all
         for y in range(4): soften(box((-298.5 + 199 * x, -298.5 + 199 * y, -8), (197.6, 197.6, 16), concrete(), (0, 0, 0), 300.), .9)
     box((0, 0, -13.5), (790, 790, 4), once('joint', lambda: flat('Joint', (.03, .03, .03), .95))); e = girders()
-    for s in (-1, 1): box((0, s * 398.4, -13), (800, 3, 27), e); box((s * 398.4, 0, -13), (3, 794, 27), e); [bolt(Vector((x, s * 399.9, -13)), (0, s, 0), 1.5) for x in range(-360, 361, 90)]; [bolt(Vector((s * 399.9, y, -13)), (s, 0, 0), 1.5) for y in range(-360, 361, 90)]
+    for s in (-1, 1): box((0, s * 398.4, -13), (800, 3, 27), e, (0, 0, 0), 640.); box((s * 398.4, 0, -13), (3, 794, 27), e, (0, 0, 0), 640.); [bolt(Vector((x, s * 399.9, -13)), (0, s, 0), 1.5) for x in range(-360, 361, 90)]; [bolt(Vector((s * 399.9, y, -13)), (s, 0, 0), 1.5) for y in range(-360, 361, 90)]
     [ibeam((-397, y, -33), (397, y, -33), 22, 14) for y in (-386, -135, 135, 386)]; [ibeam((x, -379, -33), (x, 379, -33), 22, 14) for x in (-386, 386)]
 @piece('Ramp')
 def f(): # rises from 0 to 400 along +X
     a = math.atan2(400, 800); c, s_ = cos(a), math.sin(a); L = 800 / c; n0 = len(parts)
     for i in range(4):
         for y in range(4): soften(box((-L / 2 + L * (i + .5) / 4, -298.5 + 199 * y, -8), (L / 4 - 1.4, 197.6, 16), concrete(), (0, 0, 0), 300.), .9)
-    e = girders(); box((0, 0, -13.5), (L - 10, 790, 4), once('joint', lambda: flat('Joint', (.03, .03, .03), .95))); [box((0, s * 398.4, -13), (L, 3, 27), e) for s in (-1, 1)]; [box((-L / 2 + 12 + i * (L - 24) / 17, 0, .7), (6, 770, 1.8), e) for i in range(18)]; [ibeam((-L / 2 + 4, y, -34), (L / 2 - 4, y, -34), 22, 14) for y in (-386, -135, 135, 386)]
+    e = girders(); box((0, 0, -13.5), (L - 10, 790, 4), once('joint', lambda: flat('Joint', (.03, .03, .03), .95))); [box((0, s * 398.4, -13), (L, 3, 27), e, (0, 0, 0), 640.) for s in (-1, 1)]; [box((-L / 2 + 12 + i * (L - 24) / 17, 0, .7), (6, 770, 1.8), e) for i in range(18)]; [ibeam((-L / 2 + 4, y, -34), (L / 2 - 4, y, -34), 22, 14) for y in (-386, -135, 135, 386)]
     moved(n0, T(0, 0, 200) @ Matrix.Rotation(-a, 4, 'Y'))
+def roofing(x0, x1, hy, z): # tarred felt in strips, one over the other: bleached, blistered, patched, stained where water stands
+    def make():
+        n = 1024; a, f, g = cloud(n, 1.7, seed=31), cloud(n, .5, seed=32), cloud(n, 1.4, (3, .6), 33); c = np.array([.225, .220, .212], 'f') * (.72 + .5 * a + .22 * f)[..., None]; w = ramp(a * .7 + g * .5, .62, .86)[..., None]; c = c * (1 - .45 * w) + np.array([.30, .27, .20], 'f') * .5 * w; l = ramp(cloud(n, 1.0, seed=34), .74, .80)[..., None]; c = c * (1 - l * .5) + np.array([.42, .43, .34], 'f') * l * .5
+        return surface('RoofFelt', picture(save(c.clip(0, 1), 'rooffelt_c.jpg')), picture(SRC / 'concrete_floor_02/concrete_floor_02_nor_gl.jpg', data=True), k=.92, bump=1.2)
+    m = once('rooffelt', make); r = random.Random(9); w = 78.; k = 0; y = -hy
+    while y < hy - 4: # each strip lies a little over the last; blisters lift it
+        y1 = min(hy, y + w); nx, ny = 26, 7; s = r.uniform(0, 99); V = [(x0 + (x1 - x0) * i / nx, y + (y1 + 9 - y) * j / ny if j < ny else min(hy, y1 + 9) + 1.4 * noise.noise(Vector((i * .7, s, 0))), z + 1.6 + (.9 if j == ny else .5 * j / ny) + max(0, 2.6 * noise.noise(Vector((i * .5, j * .6, s))) - .5) * (0 < j < ny and 0 < i < nx)) for i in range(nx + 1) for j in range(ny + 1)]; q = ny + 1; o = solid(V, [(i * q + j, (i + 1) * q + j, (i + 1) * q + j + 1, i * q + j + 1) for i in range(nx) for j in range(ny)], m, 210. + 14 * k); o.data.polygons.foreach_set('use_smooth', [True] * len(o.data.polygons)); y = y1; k += 1
+    box(((x0 + x1) / 2, 0, z + .6), (x1 - x0, 2 * hy, 2), m); [soften(box(((x0 + x1) / 2 if a else (x0 if b < 0 else x1), b * hy if a else 0, z + 1.8), (x1 - x0 + 4, 4, 5) if a else (4, 2 * hy + 4, 5), rusty('Grey', GREY_, .3)), .5) for a in (0, 1) for b in (-1, 1)]   # a tin edge round it
 @piece('Station')
 def f(): # the old observatory: a concrete hut with its door and window to +X, a lattice mast on its roof's far corner, a dish that listens
     wall = once('oldwall', lambda: washed('OldLime', (190, 188, 178), .55)); con = concrete(); g = rusty('Grey', GREY_, .3); b = bare(); X, Y, H = 170, 200, 262
     soften(box((0, 0, -12), (2 * X + 90, 2 * Y + 70, 40), con), 2); [box((x, y, 8 + H / 2), s, wall) for x, y, s in ((-X + 8, 0, (16, 2 * Y, H)), (0, -Y + 8, (2 * X - 32, 16, H)), (0, Y - 8, (2 * X - 32, 16, H)))]
     dy0, dy1, wy0, wy1, wz0, wz1 = -140, -52, 20, 142, 112, 200 # the front: a door and a window
     for y0, y1, z0, z1 in ((-Y, dy0, 0, H), (dy0, dy1, 206, H), (dy1, wy0, 0, H), (wy0, wy1, 0, wz0), (wy0, wy1, wz1, H), (wy1, Y, 0, H)): box((X - 8, (y0 + y1) / 2, 8 + (z0 + z1) / 2), (16, y1 - y0, z1 - z0), wall)
-    soften(box((6, 0, 8 + H + 8), (2 * X + 70, 2 * Y + 50, 16), con), 1.5); box((6, 0, 8 + H + 17), (2 * X + 58, 2 * Y + 38, 3), once('tar', lambda: flat('Tar', (.035, .034, .033), .9))); green_ = rusty('DoorGreen', (58, 88, 66), .34)
+    soften(box((6, 0, 8 + H + 8), (2 * X + 70, 2 * Y + 50, 16), con), 1.5); roofing(6 - X - 29, 6 + X + 29, Y + 19, 8 + H + 16); green_ = rusty('DoorGreen', (58, 88, 66), .34)
     n = len(parts); box((0, 44, 101), (4.4, 87, 200), green_); [box((2.8, 44, z), (1.4, 70, 60), green_) for z in (56, 145)]; rod((3, 78, 98), (9, 78, 98), 1.4, b, 8); rod((8, 78, 98), (8, 66, 98), 1.3, b, 8); [rod((3, 1, z), (3, 1, z + 16), 1.8, b, 8) for z in (30, 160)]; moved(n, T(X - 3, dy0, 9, .0)); [box((X - 2, y, 109), (14, 5, 206), g) for y in (dy0 + .5, dy1 - .5)]; box((X - 2, (dy0 + dy1) / 2, 213), (14, 92, 6), g)
     box((X + 28, (dy0 + dy1) / 2, 3), (50, 110, 12), con); box((X + 26, (dy0 + dy1) / 2, 236), (62, 128, 4), g, (0, .12, 0)); [rod((X + 2, y, 210), (X + 48, y, 232), 1.6, b, 6) for y in (dy0 - 10, dy1 + 10)]
     yc, zc = (wy0 + wy1) / 2, 8 + (wz0 + wz1) / 2; box((X - 11, yc, zc), (1, wy1 - wy0, wz1 - wz0), window_glass()); [box((X - 8, y, zc), (7, 5, wz1 - wz0), g) for y in (wy0 + 2, yc, wy1 - 2)]; [box((X - 8, yc, z), (7, wy1 - wy0, 5), g) for z in (8 + wz0 + 2, 8 + wz1 - 2)]; box((X + 2, yc, 8 + wz0 - 3), (24, wy1 - wy0 + 16, 5), con)
@@ -191,7 +199,7 @@ def f(): # the old observatory: a concrete hut with its door and window to +X, a
     n = len(parts); R, K, S = 122, 9, 40; G = [(R * i / K * cos(2 * pi * j / S), R * i / K * math.sin(2 * pi * j / S), (R * i / K) ** 2 / 330) for i in range(1, K + 1) for j in range(S)]; F = [(i * S + j, (i + 1) * S + j, (i + 1) * S + (j + 1) % S, i * S + (j + 1) % S) for i in range(K - 1) for j in range(S)] + [tuple(range(S))]
     solid(G, F, wh, 250., True); solid([(x, y, z - 1.6) for x, y, z in G], [f[::-1] for f in F], g, 250., True); pipe([(R * cos(2 * pi * j / S), R * math.sin(2 * pi * j / S), R * R / 330 - .8) for j in range(S + 1)], 2.2, wh, 6, (.1, 250)); [pipe([(r * cos(t), r * math.sin(t), r * r / 330 - 4) for r in range(18, 122, 17)], 2.4, g, 5, (.1, 250)) for t in [i * pi / 4 for i in range(8)]]
     [rod((104 * cos(t), 104 * math.sin(t), 33), (5 * cos(t), 5 * math.sin(t), 112), 1.4, g, 6) for t in (.5, 2.6, 4.7)]; turned((0, 0, 104), [(5, 0), (9, 8), (9, 18), (5, 22)], g, n=18); turned((0, 0, -34), [(16, 0), (18, 8), (18, 32)], g, n=20); moved(n, T(mx + 78, my, z0 + 560) @ Matrix.Rotation(1.12, 4, 'Y'))
-    zd = z0 + 560; [rod((mx + s * 0 + w(zd - 40), my + s * w(zd - 40), zd - 40), (mx + 52, my, zd - 12), 2.6, g, 6) for s in (-1, 1)]; [rod((mx + w(zd + 40), my + s * w(zd + 40), zd + 40), (mx + 52, my, zd - 12), 2.6, g, 6) for s in (-1, 1)]; pipe(path((mx + 46, my, zd - 20), (mx + 22, my + 16, zd - 140), (mx + 40, my + 40, z0 + 200), (mx + 50, my + 50, z0 + 10), (X + 24, my + 60, z0 + 2), (X + 24.8, my + 88, z0 - 30), (X + 1.4, my + 96, 230), n=6), 1.5, dark_, 6, (.1, 90))
+    zd = z0 + 560; [rod((mx + s * 0 + w(zd - 40), my + s * w(zd - 40), zd - 40), (mx + 52, my, zd - 12), 2.6, g, 6) for s in (-1, 1)]; [rod((mx + w(zd + 40), my + s * w(zd + 40), zd + 40), (mx + 52, my, zd - 12), 2.6, g, 6) for s in (-1, 1)]; pipe(path((mx + 46, my, zd - 20), (mx + 22, my + 16, zd - 140), (mx + 40, my + 40, z0 + 200), (mx + 50, my + 50, z0 + 14), (10, my + 53, z0 + 6), (80, my + 55, z0 + 6), (150, my + 58, z0 + 6), (X + 36, my + 60, z0 + 6), (X + 44, my + 66, z0 - 6), (X + 40, my + 80, z0 - 34), (X + 1.4, my + 96, 230), n=6), 1.5, dark_, 6, (.1, 90))
 GREY_ = (122, 126, 122)
 
 if __name__ == '__main__': run(('nothing',))

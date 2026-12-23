@@ -9,21 +9,23 @@ from filterhouse import *
 pieces.clear()
 WOOD['Mossy'] = ('weathered_brown_planks', True, P1, 200, (.74, .80, .62), .55)
 post_ = lambda a, b, w=9: board(a, b, w, w, (1, 0, 0), 'Mossy', 1.1, 0)
-moss = lambda: once('moss', lambda: acg('Moss002', (.62, .66, .46), .15))
-
-def cushion(at, u, v, L, W, seed, high=5., n=26): # moss that has crept over a surface: thick in the middle, ragged at its edge. at: its middle; u, v: the ways along the surface
-    u, v, at = Vector(u).normalized(), Vector(v).normalized(), Vector(at); w = u.cross(v); V, val, F = [], [], []
-    for i in range(n + 1):
-        for j in range(n + 1):
-            a, b = i / n * 2 - 1, j / n * 2 - 1; r = math.hypot(a, b) + .42 * noise.noise(Vector((a * 1.7, b * 1.7, seed))) + .16 * noise.noise(Vector((a * 6, b * 6, seed + 9))); e = max(0., 1 - r); p = at + u * a * L / 2 + v * b * W / 2
-            V.append(p + w * (high * min(1, e * 3) ** .6 * (.65 + .5 * noise.noise(p * .11) + .25 * noise.noise(p * .37)) - .35)); val.append(e)
-    F = [(i * (n + 1) + j, (i + 1) * (n + 1) + j, (i + 1) * (n + 1) + j + 1, i * (n + 1) + j + 1) for i in range(n) for j in range(n)]; F = [f for f in F if sum(val[k] > 0 for k in f) >= 2]
-    used = sorted({k for f in F for k in f}); at_ = {k: i for i, k in enumerate(used)}; P = [V[k] for k in used]; o = shape('moss', P, [tuple(at_[k] for k in f) for f in F], moss(), [[(V[k].dot(u) / 70, V[k].dot(v) / 70) for k in f] for f in F]); o.data.polygons.foreach_set('use_smooth', [True] * len(F))
+def moss(k=0): return once(f'moss{k}', lambda: acg('Moss002', ((.74, .70, .46), (.60, .64, .40), (.84, .74, .48), (.95, .95, .82))[k], (.35, .30, .45, .75)[k]))   # dry and olive, one of them grey lichen
+def clump(p, u, v, r, high, r_): # one small cushion of moss, sunk at its rim
+    w = u.cross(v); n = 9; s = r_.uniform(0, 99); V = []; mat = moss(r_.choices(range(4), (4, 4, 3, 2))[0]); ku = r_.uniform(.7, 1.45)
+    for q, h in ((1., -.35), (.86, .45), (.5, .92)):
+        for i in range(n): a = 2 * pi * i / n; d = u * cos(a) * ku + v * sin(a) / ku; k = 1 + .55 * noise.noise(d * 1.6 + Vector((s, 0, 0))); V.append(p + d * r * q * k + w * high * h * (1 + .5 * noise.noise(d * 2 + Vector((0, s, q * 3)))))
+    V.append(p + w * high); F = [(k * n + i, k * n + (i + 1) % n, (k + 1) * n + (i + 1) % n, (k + 1) * n + i) for k in range(2) for i in range(n)] + [(2 * n + i, 2 * n + (i + 1) % n, 3 * n) for i in range(n)]; o = shape('moss', V, F, mat, [[((V[k] - p).dot(u) / 46 + s, (V[k] - p).dot(v) / 46) for k in f] for f in F]); o.data.polygons.foreach_set('use_smooth', [True] * len(F))
+def cushion(at, u, v, L, W, seed, high=5., n=26): # moss that has crept over a surface: clumps that touch in the middle and stand alone further out. at: its middle; u, v: the ways along the surface
+    u, v, at = Vector(u).normalized(), Vector(v).normalized(), Vector(at); r_ = random.Random(seed * 7.7 + L)
+    for _ in range(int(L * W / 62)):
+        a, b = r_.gauss(0, .42), r_.gauss(0, .42); e = 1 - math.hypot(a, b) + .8 * noise.noise(Vector((a * 2.6, b * 2.6, seed)))
+        if e < r_.uniform(0, .55): continue
+        clump(at + u * a * L / 2 + v * b * W / 2 - u.cross(v) * .8, u, v, r_.uniform(2.2, 5.) + 3.6 * max(0, e) * r_.random(), min(high * .55, 1.1 + 2 * max(0, e)) * r_.uniform(.7, 1.3), r_)
 
 @piece('Lookout')
 def f(): # boards between posts, a slit as high as the eyes, open behind; nobody has cut the moss for years
     for s in (-1, 1):
-        post_((0, s * 98, -40), (0, s * 98, 214)); post_((-116, s * 98, -40), (-116, s * 98, 228))
+        post_((0, s * 98, -40), (0, s * 98, 219)); post_((-116, s * 98, -40), (-116, s * 98, 234))
         for i in range(8): # the sides: seven boards and one that hangs by its nail
             z = 11 + i * 22.6; x1 = -120 - rnd(0, 7); hang = i == 5 and s > 0
             board((6 + rnd(0, 4), s * 103.8, z), (x1, s * 103.8, z + rnd(-1.4, 1.4) - (26 if hang else 0)), 20.5 + rnd(-1.5, 1.2), 2.6, (0, s, 0), 'Mossy', warp=.35); [nail((x, s * 105.2, z + e), (0, s, 0), .6) for x in (0, -114) for e in (-5, 5) if not (hang and x < 0)]
@@ -39,7 +41,7 @@ def f(): # boards between posts, a slit as high as the eyes, open behind; nobody
     # the roof: low in front, two layers of boards, moss and needles on it
     a, b = Vector((34, 0, 214)), Vector((-138, 0, 236)); way = (b - a).normalized(); up_ = Vector((-way.z, 0, way.x)); up_ = up_ if up_.z > 0 else -up_; L = (b - a).length
     for s in (-1, 1): board(a + Vector((0, s * 98, 4)), b + Vector((0, s * 98, 4)), 7, 9, up_, 'Mossy', .8, 0)
-    board((0, -98, 211), (0, 98, 211), 7, 8, (0, 0, 1), 'Mossy', .6, 0); board((-116, -98, 226), (-116, 98, 226), 7, 8, (0, 0, 1), 'Mossy', .6, 0)
+    board((0, -98, 215), (0, 98, 215), 7, 8, (0, 0, 1), 'Mossy', .6, 0); board((-116, -98, 229.6), (-116, 98, 229.6), 7, 8, (0, 0, 1), 'Mossy', .6, 0)
     for i in range(10): y = -113 + i * 25; e = rnd(-5, 4); board(a + way * e + up_ * 9.6 + Vector((0, y, 0)), a + way * (L + rnd(-6, 5)) + up_ * 9.6 + Vector((0, y, 0)), 23.6, 2.4, up_, 'Mossy', warp=.3)
     for i in range(9): y = -100 + i * 25; board(a + way * rnd(-4, 5) + up_ * 12.1 + Vector((0, y, 0)), a + way * (L + rnd(-8, 4)) + up_ * 12.1 + Vector((0, y, 0)), 17, 2.2, up_, 'Mossy', warp=.3)
     for i, (t, y, l, w) in enumerate(((.20, -62, 84, 96), (.55, 30, 128, 126), (.24, 82, 66, 74), (.84, -70, 62, 90), (.62, -98, 74, 46), (.92, 74, 40, 62))): cushion(a + way * (L * t) + up_ * 13.2 + Vector((0, y, 0)), -way, (0, 1, 0), l, w, i * 3.7, 6.)
@@ -74,24 +76,39 @@ def net(at, nu, nv, r, mat, gone=.02, close=False): # knots at(i, j); cords run 
                 if (i + j) % 2 or not close and not 0 <= k <= nv or random.random() < gone: continue
                 q = string(at(i, j), at(i + 1, k), r, mat); n = len(V); V += q; F += [(n, n + 1, n + 4, n + 3), (n + 1, n + 2, n + 5, n + 4), (n + 2, n, n + 3, n + 5)]
     o = solid(V, F, mat); o.data.polygons.foreach_set('use_smooth', [True] * len(F)); return o
-def foam(): # an old bath sponge, black with oil: pores, and brown where it has begun to dry
+def foam(k=0): # old bath sponge full of holes. k: 0 black with oil, 1 half soaked, 2 still yellow where the oil has not climbed
     def make():
-        n = 512; g = np.random.default_rng(5); y, x = np.mgrid[0:n, 0:n]; h = np.ones((n, n), 'f')
-        for r_, m_ in ((15, 90), (8, 420), (4, 1500)):
+        n = 512; g = np.random.default_rng(5 + k); h = np.ones((n, n), 'f')
+        for r_, m_ in ((30, 26), (15, 120), (8, 300), (4, 500)):
             for cx, cy in g.random((m_, 2)) * n:
-                k = r_ * (.6 + .8 * g.random()); a, b = int(cx - k - 1), int(cy - k - 1); w = int(2 * k + 3); ix, iy = np.arange(a, a + w) % n, np.arange(b, b + w) % n; d = np.hypot(np.arange(a, a + w)[None] - cx, (np.arange(b, b + w)[:, None] - cy) * 1.2) / k
+                q = r_ * (.6 + .8 * g.random()); a, b = int(cx - q - 1), int(cy - q - 1); w = int(2 * q + 3); ix, iy = np.arange(a, a + w) % n, np.arange(b, b + w) % n; d = np.hypot(np.arange(a, a + w)[None] - cx, (np.arange(b, b + w)[:, None] - cy) * 1.2) / q
                 h[np.ix_(iy, ix)] = np.minimum(h[np.ix_(iy, ix)], np.clip(d * d, .0, 1) if r_ > 4 else np.clip(d * d * .6 + .4, 0, 1))
-        dry = ramp(cloud(n, 1.4, seed=8), .55, .9)[..., None]; c = (np.array([.030, .026, .022], 'f') * (1 - dry) + np.array([.045, .034, .023], 'f') * dry) ** .4545 * (.35 + .65 * h[..., None])
-        nm = np.stack([(np.roll(h, 1, 1) - np.roll(h, -1, 1)) * 1.6, (np.roll(h, -1, 0) - np.roll(h, 1, 0)) * 1.6, np.ones_like(h)], -1); nm /= np.linalg.norm(nm, axis=-1, keepdims=True); ro = np.repeat(.38 + .45 * dry + .2 * (1 - h[..., None]), 3, -1)
-        return surface('OilSponge', picture(save(c, 'sponge_c.jpg')), picture(save(nm * .5 + .5, 'sponge_n.jpg'), data=True), picture(save(ro, 'sponge_r.jpg'), data=True))
-    return once('oily', make)
-def sponge(at, s, seed): # a brick of foam, pressed and bent
+        f = cloud(n, 2.2, seed=8 + k); dry = (.55 * ramp(f, .1, 1.) + (0, .10, .36)[k]).clip(0, 1)[..., None] * (.3, .8, 1.25)[k]; c = (np.array([.020, .015, .011], 'f') * (1 - dry) + np.array([.34, .215, .070], 'f') * dry) ** .4545 * (.62 + .38 * h[..., None])   # soaked through, no hard line between wet and dry
+        nm = np.stack([(np.roll(h, 1, 1) - np.roll(h, -1, 1)) * 2.2, (np.roll(h, -1, 0) - np.roll(h, 1, 0)) * 2.2, np.ones_like(h)], -1); nm /= np.linalg.norm(nm, axis=-1, keepdims=True); ro = np.repeat(.50 + .42 * dry + .2 * (1 - h[..., None]), 3, -1).clip(0, 1)
+        return surface(f'OilSponge{k}', picture(save(c, f'sponge{k}_c.jpg')), picture(save(nm * .5 + .5, f'sponge{k}_n.jpg'), data=True), picture(save(ro, f'sponge{k}_r.jpg'), data=True))
+    return once(f'oily{k}', make)
+def sponge(at, s, seed, k=0, held=None): # a cut block of foam: flat sides, torn corners, squeezed out of true; no two alike
     from mathutils import Euler
-    R = Euler((seed * 1.3, seed * 2.1, seed * .7)).to_matrix(); d = Vector((1.25, .85, .62)) * s
-    def at_(q): b = Vector([math.copysign(abs(c) ** .42, c) for c in q]); b *= .86 / max(.6, b.length / 1.25); b = Vector((b.x * d.x, b.y * d.y, b.z * d.z)); return Vector(at) + R @ (b * (1 + .16 * noise.noise(q * 1.4 + Vector((seed, 0, 0)))))
-    lump(at_, foam(), (12, 8), tile=3.)
+    r_ = random.Random(seed * 3.1 + 1); R = Euler([r_.uniform(0, 6.3) for _ in range(3)]).to_matrix(); d = Vector(r_.choice(((1.5, 1.05, .42), (1.25, .8, .66), (1.7, .7, .5), (1., .95, .5), (.8, .7, .6)))) * s * r_.uniform(.8, 1.15); bend, sh, tw = r_.uniform(-.35, .35), r_.uniform(-.3, .3), r_.uniform(-.5, .5); S = Vector((seed, 1, 0)); bite = Vector([r_.choice((-1, 1)) for _ in range(3)])
+    n = 5; idx, V, F = {}, [], []
+    def at_(c):
+        q = Vector(c); p = Vector((q.x + sh * q.z, q.y + bend * (q.x * q.x - .5), q.z + .5 * bend * q.y)) ; l = q.length; p *= 1 - .13 * max(0, l - 1.) / .73; cor = (q - bite).length; p *= 1 - .30 * max(0, .75 - cor) * (1 + noise.noise(q * 4 + S)); p += q.normalized() * (.085 * noise.noise(q * 2.2 + S) + .05 * noise.noise(q * 6 + S)); a = tw * q.x; p = Vector((p.x, p.y * cos(a) - p.z * sin(a), p.y * sin(a) + p.z * cos(a))); q = Vector(at) + R @ Vector((p.x * d.x, p.y * d.y, p.z * d.z)); return held(q) if held else q
+    def no(c):
+        key = tuple(round(x, 4) for x in c)
+        if key not in idx: idx[key] = len(V); V.append(at_(c))
+        return idx[key]
+    uv = []; t = lambda i: i / n * 2 - 1; ou = r_.random()
+    for ax in range(3):
+        for sg in (-1, 1):
+            for i in range(n):
+                for j in range(n):
+                    cs = []
+                    for a, b in ((i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1)): c = [0, 0, 0]; c[ax] = sg; c[(ax + 1) % 3] = t(a); c[(ax + 2) % 3] = t(b); cs.append(c)
+                    if sg < 0: cs = cs[::-1]
+                    F.append(tuple(no(c) for c in cs)); uv.append([(ou + c[(ax + 1) % 3] * d[(ax + 1) % 3] / 22, ou + c[(ax + 2) % 3] * d[(ax + 2) % 3] / 22) for c in cs])
+    o = shape('sponge', V, F, foam(k), uv); o.data.polygons.foreach_set('use_smooth', [True] * len(F)); sharp(o, 1.1)
 def oil_(at, L, W, seed): # what has run out of it
-    m = once('oilpool', lambda: flat('OilPool', (.006, .005, .005), .06)); n = 40; V = [Vector(at)] + [Vector(at) + Vector((cos(t) * L / 2, sin(t) * W / 2, 0)) * (1 + .28 * noise.noise(Vector((cos(t) * 1.5, sin(t) * 1.5, seed))) + .1 * noise.noise(Vector((cos(t) * 5, sin(t) * 5, seed)))) for t in [i * 2 * pi / n for i in range(n)]]
+    m = once('oilpool', lambda: flat('OilPool', (.006, .005, .005), .06)); n = 72; V = [Vector(at)] + [Vector(at) + Vector((cos(t) * L / 2, sin(t) * W / 2, 0)) * (1 + .28 * noise.noise(Vector((cos(t) * 1.5, sin(t) * 1.5, seed))) + .1 * noise.noise(Vector((cos(t) * 5, sin(t) * 5, seed)))) for t in [i * 2 * pi / n for i in range(n)]]
     solid(V, [(0, 1 + i, 1 + (i + 1) % n) for i in range(n)], m)
 
 @piece('RigNet')
@@ -120,16 +137,19 @@ def f(): # three pipes on trestles; where one of them leaks a fishing net is tie
     x0, x1, yz = 58, 170, Vector((0, 0, Zp + 4)); fat = lambda t: 14.5 + 20 * sin(pi * min(1, max(0, t))) ** .55
     def sack(i, j, nu=26, nv=44):
         t = i / nu; a = j / nv * 2 * pi; r_ = fat(t) + 2.2 * noise.noise(Vector((t * 5, cos(a) * 1.5, sin(a) * 1.5))); low = max(0, -sin(a)); return Vector((x0 + (x1 - x0) * t, cos(a) * r_, Zp + 4 + sin(a) * r_ - low * 12 * sin(pi * t)))
-    net(sack, 26, 44, .36, cord('NetOily', (.022, .020, .016)), .0, True)
-    k = 0
-    for x in range(int(x0) + 14, int(x1) - 8, 13):
+    net(sack, 26, 44, .36, cord('NetOily', (.060, .052, .036)), .0, True)
+    def held(p): # the net holds them in
+        t = (p.x - x0) / (x1 - x0); a = math.atan2(p.z - Zp - 4, p.y); low = max(0, -sin(a)); most = fat(min(.97, max(.03, t))) - .7 + low * low * 11 * sin(pi * min(1, max(0, t))); r_ = math.hypot(p.y, p.z - Zp - 4); k_ = min(1, most / max(r_, .1)); return Vector((min(x1 - 3, max(x0 + 3, p.x)), p.y * k_, Zp + 4 + (p.z - Zp - 4) * k_))
+    k = 0; skin_ = random.Random(3)
+    for x in range(int(x0) + 11, int(x1) - 6, 9):
         t = (x - x0) / (x1 - x0)
-        for a in range(8):
-            g = a * pi / 4 + k * .37; r_ = 13 + (fat(t) - 13) * .55; low = max(0, -sin(g)); sponge((x + rnd(-3, 3), cos(g) * r_, Zp + 4 + sin(g) * r_ - low * 9), (fat(t) - 12) * .52 + 2.4, k * 1.7); k += 1
+        for a in range(9): # pressed against the cords; the oil has climbed from below, those on top are half dry
+            g = a * 2 * pi / 9 + k * .37; low = max(0, -sin(g)); up_ = sin(g) + skin_.uniform(-.5, .5); s_ = skin_.uniform(6.2, 10.5) * (.62 + .38 * sin(pi * t)); r_ = max(15.5, fat(t) - s_ * .55); sponge((x + rnd(-3, 3), cos(g) * r_, Zp + 4 + sin(g) * r_ - low * 11 * sin(pi * t)), s_, k * 1.7, 2 if up_ > .85 else 1 if up_ > .1 else 0, held); k += 1
+    lump(lambda q: Vector(((x0 + x1) / 2, 0, Zp + 1)) + Vector((q.x * 50, q.y * 25, q.z * 26)), foam(0), (30, 16), tile=1.)   # what fills the middle
     for x in (x0 + 2, x1 - 2): [pipe([Vector((x + e, cos(t) * 15.4, Zp + 4 + sin(t) * 15.4)) for t in [i * 2 * pi / 16 for i in range(17)]], .8, cord('NetRope', (.10, .085, .055)), 6, (.3, 12)) for e in (-1.4, 0, 1.4)]
     pipe(path((x0 + 2, -15, Zp + 4), (x0 + 1, -18, Zp - 8), (x0 - 2, -17, Zp - 24), (x0 - 1, -19, Zp - 34), n=5), .7, cord('NetRope', (.10, .085, .055)), 6, (.3, 12))
     oil_((112, 4, .7), 150, 96, 2.); oil_((160, 58, .8), 46, 34, 5.); [pipe([(x, y, Zp - 38 + e), (x, y, Zp - 50 + e)], lambda t: .9 - .6 * t, once('oilpool', lambda: None), 6, (.1, 30)) for x, y, e in ((104, 2, 0), (118, -4, 2), (131, 5, 4))]
-    for i, (x, y) in enumerate(((92, -74), (108, -82), (139, 70), (70, 76), (178, -30))): sponge((x, y, 4), 6.5, i * 5.1)
+    for i, (x, y) in enumerate(((92, -74), (108, -82), (139, 70), (70, 76), (178, -30))): sponge((x, y, 4), 8.5, i * 5.1, i % 3)
     turned((92, 88, 0), [(15, 0), (17.5, 30), (18.2, 30.6), (17.6, 31), (16.9, 30), (14.6, 1.5)], rusty('BucketOld', (88, 96, 98), .5, 1024), n=24); turned((92, 88, 20), [(16, 0), (16, .1)], once('oilpool', lambda: None), n=24); [sponge((92 + e, 88 + g, 23), 6.5, e) for e, g in ((-6, 3), (5, -5), (4, 7))]; pipe([Vector((92 + cos(t) * 17.6, 88 + 5, 30 + sin(t) * 1.0 - 2 + 0 * t)) + Vector((0, 14 * sin(t), 0)) for t in [pi * i / 12 for i in range(13)]], .4, dark(), 6, (.1, 30))
 
 def ledger(): # the list of the wages, begun with care and left at the twenty-eighth name; the names cannot be read, one can

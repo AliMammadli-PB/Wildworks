@@ -3,6 +3,7 @@
 Source/Wildworks/GenesisTalk.inl (every part of every scene) and GenesisTales.inl (the names of the tapes, Tools/tales.json);
 the pages' words go to Tools/notes.json (then Tools/notes_art.py). Lists what is to be recorded: Art/genesis/tale/<id>_<AZ|EN|TR>.flac.
 Tools/films.json (the shots of the films, from the project's design/kino) gives GenesisFilms.inl: when each line of a film begins.
+Once a film is made, Tools/<name>_cut.json (the project's design/kino/<name>-vaxt.json) says which lines it kept and when: that goes before the shots.
   python3 Tools/talk_lines.py [<dialoq.json> <yerler.json> <sesler.json> [the last step whose texts are in the game: 5]]"""
 import json, sys
 from pathlib import Path
@@ -84,6 +85,9 @@ if len(sys.argv) > 3:
     scenes['films'] = films
     FILE.write_text(json.dumps(scenes, ensure_ascii=False, indent=1) + '\n', encoding='utf-8')
 scenes = load(FILE); films = scenes.pop('films')
+for f in map(load, sorted((ROOT / 'Tools').glob('*_cut.json'))):   # a film that is made: its own length, only the lines it kept, each when it is said there
+    film = films[f['film']]; known = {p['id']: p for p in film['lines']}
+    film['seconds'] = f['seconds']; film['lines'] = [{**known[l['id']], 'at': l['start']} for l in f['lines']]
 q = lambda s: 'TEXT("%s")' % s.replace('Cenesis', 'GENESIS').replace('Genesis is', 'GENESIS is').replace('\\', '\\\\').replace('"', '\\"')
 row = lambda key, p: '\t{%s,%s,%s,%s,%d,{%s}},' % (q(key), q(p['id']), q(p['who']), 'true' if p['after'] else 'false', p.get('rude', 0), ','.join(q(p[k]) for k in LANGS))
 (SRC / 'GenesisTalk.inl').write_text('// Written by Tools/talk_lines.py from Tools/talk.json. Azerbaijani, English, Turkish. Do not edit.\n' + '\n'.join(row(k, p) for k, s in scenes.items() for p in s) + '\n', encoding='utf-8')

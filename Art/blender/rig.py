@@ -9,7 +9,7 @@ from lakehouse import *
 from bridge import steps, ring_of
 from island import disc
 from power import grey, rubber
-from places import yellow
+from places import yellow_old
 pieces.clear()
 
 FL, TOP, B0, B1 = 230., 2050., 250., 62.      # the floor; the crown; half the foot of the tower, half its head
@@ -61,13 +61,13 @@ def f():
     # the crown with its wheels; the block that hangs in the lines, and the hook
     for s in (-1, 1): beam((-86, s * 34, TOP + 12), (86, s * 34, TOP + 12), 22, 12, p); beam((s * 64, -84, TOP + 12), (s * 64, 84, TOP + 12), 22, 12, p)
     for y in (-22, -8, 8, 22): turned((0, y - 4, TOP + 40), [(4, 0), (37, 0), (33, 2), (33, 6), (37, 8), (4, 8)], b, (0, 1, 0), 28)
-    rod((0, -46, TOP + 40), (0, 46, TOP + 40), 4, b, 12); [box((0, s * 40, TOP + 32), (30, 6, 34), p) for s in (-1, 1)]; [rod((s * 80, -80, TOP + 22), (s * 80, 80, TOP + 22), 0.1, p, 3) for s in ()]; fence([(-88, -88, TOP + 23), (88, -88, TOP + 23), (88, 88, TOP + 23), (-88, 88, TOP + 23), (-88, -88, TOP + 23)], yellow(), 90, gone=.1)
-    hz = 1120.; o = Vector((6, 0, hz)); [box(o + Vector((0, s * 21, 0)), (52, 4, 92), yellow()) for s in (-1, 1)]; [turned(o + Vector((0, y - 4, 14)), [(4, 0), (29, 0), (26, 2), (26, 6), (29, 8), (4, 8)], b, (0, 1, 0), 24) for y in (-12, 0, 12)]; soften(box(o + Vector((0, 0, -52)), (34, 40, 22), yellow()), 2)
+    rod((0, -46, TOP + 40), (0, 46, TOP + 40), 4, b, 12); [box((0, s * 40, TOP + 32), (30, 6, 34), p) for s in (-1, 1)]; [rod((s * 80, -80, TOP + 22), (s * 80, 80, TOP + 22), 0.1, p, 3) for s in ()]; fence([(-88, -88, TOP + 23), (88, -88, TOP + 23), (88, 88, TOP + 23), (-88, 88, TOP + 23), (-88, -88, TOP + 23)], yellow_old(), 90, gone=.1)
+    hz = 1120.; o = Vector((6, 0, hz)); [box(o + Vector((0, s * 21, 0)), (52, 4, 92), yellow_old()) for s in (-1, 1)]; [turned(o + Vector((0, y - 4, 14)), [(4, 0), (29, 0), (26, 2), (26, 6), (29, 8), (4, 8)], b, (0, 1, 0), 24) for y in (-12, 0, 12)]; soften(box(o + Vector((0, 0, -52)), (34, 40, 22), yellow_old()), 2)
     rod(o + Vector((0, 0, -62)), o + Vector((0, 0, -88)), 5, b, 12); pipe([o + Vector((sin(a) * 17, 0, -106 + cos(a) * 17)) for a in [i * pi / 10 - .2 for i in range(17)]], lambda t: 6.2 - 3.4 * t, b, 10, (.2, 100)); cab = rusty('Cable', (70, 66, 60), .5, 1024)
     [rod((s * 29 + 6 * (1 if 1 else 0) - 6 * 0, y, hz + 14), (s * 33, y * 1.8, TOP + 40), .9, cab, 5) for y in (-12, 0, 12) for s in (-1, 1)]
     pipe([(-37, -22, TOP + 40), (-120, -10, 900), (-228, 0, FL + 78)], .9, cab, 5, (.1, 40)); pipe([(37, 22, TOP + 40), (150, 150, 1100), (228, 236, FL + 40)], .9, cab, 5, (.1, 40))
     # the board of the man up there, pipes leaning against it
-    mz = 1230.; h = B0 + (B1 - B0) * (mz - FL) / (TOP - FL); [board((-h - 58 + i * 21, -h, mz), (-h - 58 + i * 21, h, mz), 20, 5, (0, 0, 1), wd, .6, .5) for i in range(4)]; [el((-h - 66, s * h, mz - 5), (-h + 40, s * h, mz - 5), 8, r) for s in (-1, 1)]; [el((-h - 60, s * h, mz - 6), (-h + 2, s * h, mz - 100), 6, r) for s in (-1, 1)]; fence([(-h + 20, -h - 3, mz + 3), (-h - 66, -h - 3, mz + 3), (-h - 66, h + 3, mz + 3), (-h + 20, h + 3, mz + 3)], yellow(), 92, gone=.08)
+    mz = 1230.; h = B0 + (B1 - B0) * (mz - FL) / (TOP - FL); [board((-h - 58 + i * 21, -h, mz), (-h - 58 + i * 21, h, mz), 20, 5, (0, 0, 1), wd, .6, .5) for i in range(4)]; [el((-h - 66, s * h, mz - 5), (-h + 40, s * h, mz - 5), 8, r) for s in (-1, 1)]; [el((-h - 60, s * h, mz - 6), (-h + 2, s * h, mz - 100), 6, r) for s in (-1, 1)]; fence([(-h + 20, -h - 3, mz + 3), (-h - 66, -h - 3, mz + 3), (-h - 66, h + 3, mz + 3), (-h + 20, h + 3, mz + 3)], yellow_old(), 92, gone=.08)
     [rod((-h + 26, -40 + i * 13, mz + 4), (-h + 66, -40 + i * 13, mz + 4), 1.6, b, 6) for i in range(7)]
     for i in range(6): a = Vector((-150 + (i % 2) * 14, -60 + i * 14, FL + 1)); e = Vector((-h + 40 + (i % 2) * 9, -34 + i * 13, mz + 92 + rnd(-9, 9))); rod(a, e, 5.4, b, 10); [turned(a + (e - a) * q, [(5.4, -9), (7, -7), (7, 7), (5.4, 9)], b, (e - a), 12) for q in (.33, .66, .985)]
     # irons to climb by, up one leg, in a cage of hoops
@@ -79,14 +79,14 @@ def f():
     pipe(path((x + 30, 92, FL + 30), (x + 56, 96, FL + 44), (x + 74, 96, FL + 96), (x + 82, 96, FL + 132), n=5), 2.2, red_(), 8, (.1, 60)); [soften(box((x - 4, s * 74, FL + 97), (104, 12, 6), p), 1.) for s in (-1, 1)]; soften(box((x - 20, -150, FL + 38), (120, 56, 76), rusty('MotorGreen', (54, 74, 62), .42, 1024)), 4); [box((x - 20 - 44 + i * 9.6, -120.6, FL + 38), (2, 3, 60), b) for i in range(10)]; turned((x - 46, -150, FL + 76), [(6, 0), (6, 54), (8, 55), (8, 58)], b, n=14)
     n = len(parts); [soften(box((q * 30, 0, 0), (62, 9, 15), b), 2) for q in (0, 1)]; pipe([(58 + 15 * cos(a), 15 * sin(a), 0) for a in [i * pi / 9 + .5 for i in range(14)]], 4.4, b, 8, (.2, 60)); moved(n, T(96, 96, FL + 118, 2.4, .16)); pipe([(82, 108, FL + 122), (110, 120, 900), corner(0, 1000)], .8, cab, 5, (.1, 40))
     # the rail, a hut of tin for the shift, its sign; the stair, a slide for the pipes
-    fence([(348, -62, FL), (348, -342, FL), (-348, -342, FL)], yellow(), 108, gone=.06); fence([(-348, 342, FL), (348, 342, FL), (348, 62, FL)], yellow(), 108, gone=.06); fence([(-348, -342, FL), (-348, 150, FL)], yellow(), 108, gone=.1)
+    fence([(348, -62, FL), (348, -342, FL), (-348, -342, FL)], yellow_old(), 108, gone=.06); fence([(-348, 342, FL), (348, 342, FL), (348, 62, FL)], yellow_old(), 108, gone=.06); fence([(-348, -342, FL), (-348, 150, FL)], yellow_old(), 108, gone=.1)
     hut(); steps((352 + 9 * 25, 0, 2), (-1, 0, 0), FL - 2, 10, 25, 104, p)
     plate_(Vector((349.5, 200, FL + 62)))
     for i in range(3): rod((-90 + i * 26, 352, FL - 8), (-130 + i * 26, 640, 14), 6, b, 10)
     [box((-86, y, z), (110, 10, 10), r) for y, z in ((400, FL - 50), (560, FL - 158))]; [rod((-60 + i * 15 + rnd(-3, 3), 480, 11 + (0 if i < 5 else 11)), (-66 + i * 15 + rnd(-3, 3), 900 + rnd(-30, 30), 11 + (0 if i < 5 else 11)), 5.4, b, 10) for i in (3, 4, 6, 7, 8, 9)]
 def beam_post(at, top, mat): # an upright girder
     x, y, z = at; [box((x + s * 13, y, (z + top) / 2), (2, 28, top - z), mat) for s in (-1, 1)]; box((x, y, (z + top) / 2), (26, 1.8, top - z), mat); box((x, y, z + 1.5), (44, 44, 3), mat); [bolt((x + a * 17, y + c * 17, z + 3), (0, 0, 1), 2.) for a in (-1, 1) for c in (-1, 1)]
-def plate_(at): n = len(parts); plate_x(0, 0, 0, 118, 66, sign('RigSign', 118, 66, (('QUYU 07', .15), ('ODLA İŞLƏMƏK QADAĞANDIR', .055)), (222, 214, 190), (150, 30, 24), 768, (150, 30, 24))); moved(n, T(at.x + 5, at.y, at.z))
+def plate_(at): n = len(parts); plate_x(0, 0, 0, 118, 66, sign('RigSign', 118, 66, (('QUYU 07', .15), ('ODLA İŞLƏMƏK', .075), ('QADAĞANDIR', .075)), (222, 214, 190), (150, 30, 24), 768, (150, 30, 24))); moved(n, T(at.x + 5, at.y, at.z))
 def hut(): # corrugated sheets on a frame, open towards the well
     x0, x1, y0, y1, h = -344., -150., 168., 338., 214.; t = tin(); fr = rust_()
     for x, y in ((x0, y0), (x1, y0), (x1, y1), (x0, y1)): el((x, y, FL), (x, y, FL + h - (18 if y < 200 else 0)), 7, fr)

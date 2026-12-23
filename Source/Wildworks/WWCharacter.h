@@ -48,6 +48,7 @@ public:
 	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
 
 	UPROPERTY(VisibleAnywhere) TObjectPtr<class UCameraComponent> Camera;
+	float EyeFloor=-99.f, EyeWide=0.f; // the darkest the eye adapts to (EV100, WWGameState), and how much further under a roof by day (GenesisPose)
 	UPROPERTY(VisibleAnywhere) TObjectPtr<UStaticMeshComponent> ToolMesh;
 	/** First-person arms: a second copy of the body, frozen in a grip and carried by the tool. */
 	UPROPERTY(VisibleAnywhere) TObjectPtr<USkeletalMeshComponent> Arms;

@@ -13,6 +13,8 @@ def bring(f, where):
     t = u.AssetImportTask(); t.filename, t.destination_path = str(f), where
     t.automated = t.replace_existing = t.save = True; tools.import_asset_tasks([t])
 for f, where in files + [(art / 'belts/BeltGrime_Mask.jpg', belts)]: bring(f, where)
+for f in sorted((art / 'works').glob('Icon_*.png')): # for the building menu; after found_import.py and machines_import.py, which have older ones of the same names
+    bring(f, '/Game/Genesis/UI'); x = u.load_asset('/Game/Genesis/UI/' + f.stem); x.set_editor_property('lod_group', u.TextureGroup.TEXTUREGROUP_UI); x.set_editor_property('never_stream', True); eal.save_loaded_asset(x, False)
 reg = u.AssetRegistryHelpers.get_asset_registry(); found = [a for h in (belts, works) for a in reg.get_assets_by_path(h, recursive=True)]; kind_of = lambda a: str(a.asset_class_path.asset_name)
 pic = {}
 for a in found:
@@ -67,7 +69,9 @@ for a in found:
         o = u.StaticMeshReductionOptions(); o.auto_compute_lod_screen_size = False; o.reduction_settings = [u.StaticMeshReductionSettings(percent_triangles=p, screen_size=z) for p, z in ((1., 1.), (.45, .24), (.16, .10), (.06, .035))]; sms.set_lods(mesh, o)
     if not belt and short not in no_touch: mesh.get_editor_property('body_setup').set_editor_property('collision_trace_flag', u.CollisionTraceFlag.CTF_USE_COMPLEX_AS_SIMPLE)
     for i, slot in enumerate(mesh.static_materials):
-        name = str(slot.material_slot_name) if str(slot.material_slot_name).startswith('GX_') else slot.material_interface.get_name() if slot.material_interface else ''; fit = wears.get(name.replace('GX_', '', 1))
+        name = str(slot.material_slot_name) if str(slot.material_slot_name).startswith('GX_') else slot.material_interface.get_name() if slot.material_interface else ''
+        if name == 'GX_Glow' and slot.material_interface: wears.setdefault('Glow', slot.material_interface)   # one picture and one material for all that glows (Art/blender/glow.py), not one for each file
+        fit = wears.get(name.replace('GX_', '', 1))
         if fit: mesh.set_material(i, fit)
         else: assert not belt, f'{short}: nothing for {name}'   # what glows keeps the importer's
     eal.save_loaded_asset(mesh, False); e = mesh.get_bounds().box_extent

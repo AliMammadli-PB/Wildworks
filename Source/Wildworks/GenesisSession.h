@@ -38,6 +38,7 @@ struct FGXPickup
 	int32 Count;
 	TWeakObjectPtr<AActor> Tree=nullptr; // what it hangs on, and where it comes down when that is felled
 	FVector Fall=FVector::ZeroVector;
+	FTransform Hung; double DownAt=0; float Down=-1; // on its way down: where from, since when, how much of the way
 };
 UCLASS()
 class UGenesisSession : public UObject
@@ -82,6 +83,8 @@ public:
 	UPROPERTY() TObjectPtr<class UMaterialInstanceDynamic> StrokeLook;
 	bool bStroke=false;
 	float Roofed=0;
+	float RoofLook=0; bool bOverhead=false; // something of the island's own is over his head: a house, a wagon, a wreck's deck
+	bool Overhead() const;
 	UPROPERTY() TObjectPtr<class UMaterialParameterCollection> Skies; // Wet: how wet the ground is
 	TArray<float> RingAge;
 	float Flurry=0,Damp=0,Pours=-1,Force=1,Cloud=0,Mist=0,Windy=0,SnowSpell=0,Icy=0; // all 0 to 1, and slow
@@ -149,6 +152,8 @@ public:
 	float Pull=0, Queued=0;
 	bool bStruck=false, bSwished=false;
 	FName Swung;
+	TWeakObjectPtr<const AActor> Barred; // what else the edge met in this swing
+	bool bHangs=false; // a dead branch is on its way down
 	struct FGXDeposit{FName Item;FVector Pos;float Radius;float Rich=1;FName Key;}; // Rich: how many times faster a miner fills on it. Key: one of the island's, by which the save knows it was seen
 	TArray<FGXDeposit> Deposits;
 	const FGXDeposit* DepositAt(FVector P) const {return Deposits.FindByPredicate([&](const FGXDeposit& D){return FVector::Dist2D(D.Pos,P)<=D.Radius;});}
@@ -191,7 +196,7 @@ public:
 	struct FGXFlight{TWeakObjectPtr<AStaticMeshActor> Model;FVector From;float Age=0,Size=1;};
 	TArray<FGXFlight> Flights; // taken, and on its way into the hand
 	void HangUp(FGXPickup& I,int32 Key);
-	void HangTick();
+	void HangTick(const AActor* Shaken=nullptr);
 	bool Frozen() const {return Intro>0||Title>0||Sleep>0||bFilm||bPhoto||bTracks||bReturn||DarkFor>0||!Alive();}
 	// GenesisFilm.cpp: the films, and lying where the opening one leaves the player
 	UPROPERTY() TObjectPtr<class UMediaPlayer> FilmPlayer;
@@ -865,7 +870,8 @@ public:
 	float Bolt=14,BoltAge=9,BoltNear=0;TArray<TPair<float,FVector>> Rolls; // the next lightning, how old and how bright the last one is, and the thunder still on its way (WeatherTick)
 	UPROPERTY() TArray<TObjectPtr<USoundBase>> Claps;
 	UPROPERTY() TArray<TObjectPtr<USoundBase>> Rumbles;
-	float BoatGo=0,OarRun=0,OarSide=1,RayDark=-1,Coming=0;
+	float BoatGo=0,OarRun=0,OarSide=1,RayDark=-1,Coming=0,FriendsAt=0;
+	TArray<TWeakObjectPtr<USkeletalMeshComponent>> FriendsIn; // Nigar and Rauf in their boat; FriendsAt: where in their clip
 	int32 LensLook=0;
 	FVector BerthAt=FVector::ZeroVector,BerthFrom=FVector::ZeroVector;
 	// Two in one world (GenesisCoop.cpp). A guest plays in the friend's world: it is kept on the friend's PC, and nothing of it here.

@@ -1,4 +1,4 @@
-"""The goods that ride the belts and the food, as they are in life: cast bars, rolled plate, a cut gear, a motor, a pleated filter, cuts of venison.
+"""The goods that ride the belts, as they are in life: cast bars, rolled plate, a cut gear, a motor, a pleated filter.
   blender -b -P Art/blender/goods.py [-- names]      after Tools/fetch_polyhaven.py; writes Art/genesis/found/GX_<Name>.glb and Icon_<Name>.png, as found.py does.
 Every model wears ONE surface: what the parts are made of is baked into one picture each of colour, normals and roughness/metal, so a thing on a belt is one draw call.
 Our own shapes; dirt and rust from CC0 photographs. Middle of the foot at the origin, Z up, centimetres; the sizes are those of the models they replace."""
@@ -60,6 +60,7 @@ class G:
     def pic(s, im): # a drawn picture on the part's own layout
         n = s.new('TexImage', image=im); u = s.new('UVMap', uv_map='UVMap'); s.put(n.inputs[0], u.outputs[0]); return n
 KNOWN = {}
+GLASS = {}   # materials one can see into, by name: how much of the light each point stops. They come out as a second, blended surface on the same pictures
 def stuff(name, recipe, soft=.12):
     """A material from a recipe. soft: how far its edges are rounded in the normals, cm"""
     if name in KNOWN: return KNOWN[name][0]
@@ -69,30 +70,64 @@ def stuff(name, recipe, soft=.12):
     if h is not None: q = g.new('Bump'); q.inputs['Strength'].default_value = 1; q.inputs['Distance'].default_value = .01; g.put(q.inputs['Height'], h); n and g.put(q.inputs['Normal'], n); n = q.outputs[0]
     n and g.put(b.inputs['Normal'], n)
     KNOWN[name] = m, c, r, k; return m
-def bake(name, size=SIZE, margin=.0035): # all that lies in parts becomes one body with one surface
+def lowered(): # parts made fine (o['tris'] says how many triangles they may keep) get a light twin; the fine ones stay to be looked at by the bake
+    if not any('tris' in o for o in parts): return []
+    fine = []
+    for i, o in enumerate(parts):
+        q = found.twin(o); fine.append(o); parts[i] = q; have = sum(len(p.vertices) - 2 for p in q.data.polygons)
+        if 'tris' in o: found.thin(q, o['tris'] / have); q.data.polygons.foreach_set('use_smooth', [True] * len(q.data.polygons)); e = q.data.attributes.get('sharp_edge'); e and q.data.attributes.remove(e)
+    return fine
+def filled(im, met, steps=70): # where no ray met the fine body, and round every island, the nearest colour goes on
+    n = im.size[0]; a = np.empty(n * n * 4, 'f'); im.pixels.foreach_get(a); a = a.reshape(n, n, 4); has = met.copy(); a[~has] = 0
+    for _ in range(steps):
+        total, count = np.zeros((n, n, 3), 'f'), np.zeros((n, n), 'f')
+        for ax, d in ((0, 1), (0, -1), (1, 1), (1, -1)): h = np.roll(has, d, ax); total += np.roll(a[..., :3], d, ax) * h[..., None]; count += h
+        new = ~has & (count > 0)
+        if not new.any(): break
+        a[new, :3] = total[new] / count[new][:, None]; has |= new
+    a[..., 3] = 1; im.pixels.foreach_set(a.ravel()); im.update()
+def bake(name, size=SIZE, margin=.0035, reach=.35, at=(0, 0, 0)): # all that lies in parts becomes one body with one surface; reach: how far in cm the light body may lie from the fine one; at: where the drawing's zero ends up, cm
     if QUICK: size = 1024
+    fine = lowered()
     bpy.ops.object.select_all(action='DESELECT'); [o.select_set(True) for o in parts]; bpy.context.view_layer.objects.active = parts[0]
     if len(parts) > 1: bpy.ops.object.join()
     o = bpy.context.object; parts[:] = [o]; o.data.uv_layers[0].name = 'UVMap'; [o.data.uv_layers.remove(u) for u in o.data.uv_layers[1:]]
     u = o.data.uv_layers.new(name='Bake'); o.data.uv_layers.active = u; bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.smart_project(angle_limit=1.15, island_margin=margin, scale_to_bounds=False); bpy.ops.uv.select_all(action='SELECT'); bpy.ops.uv.average_islands_scale(); bpy.ops.uv.pack_islands(margin=margin, rotate=True); bpy.ops.object.mode_set(mode='OBJECT')
-    ims = {k: bpy.data.images.new(f'T_{name}_{k}', size, size) for k in ('Color', 'ORM', 'Normal')}
+    ims = {k: bpy.data.images.new(f'T_{name}_{k}', size, size, alpha=bool(fine)) for k in ('Color', 'ORM', 'Normal')}
     for k in ('ORM', 'Normal'): ims[k].colorspace_settings.name = 'Non-Color'
-    used = {s.material for s in o.material_slots}; sc.cycles.samples = 4 if QUICK else 5; row = {m: (c, r, k) for m, c, r, k in KNOWN.values()}
+    used = {s.material for q in (fine or [o]) for s in q.material_slots}; clear = [o.data.materials[p.material_index].name in GLASS for p in o.data.polygons]
+    if any(clear): ims['Clear'] = bpy.data.images.new(f'T_{name}_Clear', size, size, alpha=bool(fine)); ims['Clear'].colorspace_settings.name = 'Non-Color'
+    sc.cycles.samples = 4 if QUICK else 5; row = {m: (c, r, k) for m, c, r, k in KNOWN.values()}
     for kind, im in ims.items():
         for m in used:
             t = m.node_tree; out = next(n for n in t.nodes if n.type == 'OUTPUT_MATERIAL'); c, r, k = row[m]; g = G(m)
             if kind == 'Normal': g.put(out.inputs[0], t.nodes['Principled BSDF'].outputs[0])
             else:
                 e = g.new('Emission')
-                if kind == 'Color': g.put(e.inputs[0], c)
-                else: q = g.new('CombineColor'); g.put(q.inputs[0], g.ramp(g.hollow(3.), 0, 1, .25, 1)); g.put(q.inputs[1], r); g.put(q.inputs[2], k); g.put(e.inputs[0], q.outputs[0])
+                g.put(e.inputs[0], c)
+                if kind == 'Clear': g.put(e.inputs[0], GLASS.get(m.name, 1.))
+                if kind == 'ORM': q = g.new('CombineColor'); g.put(q.inputs[0], g.ramp(g.hollow(3.), 0, 1, .25, 1)); g.put(q.inputs[1], r); g.put(q.inputs[2], k); g.put(e.inputs[0], q.outputs[0])
                 g.put(out.inputs[0], e.outputs[0])
             to = g.new('TexImage', image=im); t.nodes.active = to
-        bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active = o
-        bpy.ops.object.bake(type='NORMAL' if kind == 'Normal' else 'EMIT', margin=10); im.pack()
+        bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active = o; more = {}
+        if fine:
+            if kind == 'Color':
+                blank = bpy.data.materials.new('blank'); blank.use_nodes = True; o.data.materials.clear(); o.data.materials.append(blank); o.data.polygons.foreach_set('material_index', [0] * len(o.data.polygons))
+                for a in ('diffuse', 'glossy', 'transmission', 'volume_scatter', 'shadow'): setattr(o, 'visible_' + a, False)
+            to = G(blank).new('TexImage', image=im); blank.node_tree.nodes.active = to; [q.select_set(True) for q in fine]; more = dict(use_selected_to_active=True, cage_extrusion=reach * .01, max_ray_distance=reach * .025)
+        bpy.ops.object.bake(type='NORMAL' if kind == 'Normal' else 'EMIT', margin=0 if fine else 10, **more); fine or im.pack()
+    if fine:
+        n = size * size * 4; a = np.empty(n, 'f'); ims['ORM'].pixels.foreach_get(a); a = a.reshape(size, size, 4); met = (a[..., 3] > .5) & (a[..., 0] > .02) # an unmet ray leaves black, and no surface has a red of nothing there
+        ims['Normal'].pixels.foreach_get(b_ := np.empty(n, 'f')); out_ = b_.reshape(size, size, 4)[..., 2] > .55 # a normal that looks into the body came from its far side
+        [(filled(im, met & out_ if k == 'Normal' else met), im.pack()) for k, im in ims.items()]
+    if any(clear): a, b_ = (np.empty(size * size * 4, 'f') for _ in 'ab'); ims['Color'].pixels.foreach_get(a); ims['Clear'].pixels.foreach_get(b_); seen = bpy.data.images.new(f'T_{name}_Glass', size, size, alpha=True); a[3::4] = b_[0::4]; seen.pixels.foreach_set(a); seen.pack()
+    for q in fine: bpy.data.objects.remove(q)
+    for a in ('diffuse', 'glossy', 'transmission', 'volume_scatter', 'shadow'): setattr(o, 'visible_' + a, True)
     m = bpy.data.materials.new('GX_' + name); m.use_nodes = True; t = m.node_tree; b = t.nodes['Principled BSDF']; g = G(m); tex = lambda k: g.new('TexImage', image=ims[k]).outputs[0]
     g.put(b.inputs['Base Color'], tex('Color')); s = g.new('SeparateColor'); g.put(s.inputs[0], tex('ORM')); g.put(b.inputs['Roughness'], s.outputs[1]); g.put(b.inputs['Metallic'], s.outputs[2]); n = g.new('NormalMap'); g.put(n.inputs['Color'], tex('Normal')); g.put(b.inputs['Normal'], n.outputs[0])
-    o.data.materials.clear(); o.data.materials.append(m); o.data.polygons.foreach_set('material_index', [0] * len(o.data.polygons)); o.data.uv_layers.remove(o.data.uv_layers['UVMap']); o.data.uv_layers[0].name = 'UVMap'
+    o.data.materials.clear(); o.data.materials.append(m); o.data.polygons.foreach_set('material_index', [0] * len(o.data.polygons))
+    if any(clear): n = m.copy(); n.name = f'GX_{name}Glass'; q = next(q for q in n.node_tree.nodes if q.type == 'TEX_IMAGE' and q.image == ims['Color']); q.image = seen; n.node_tree.links.new(q.outputs[1], n.node_tree.nodes['Principled BSDF'].inputs['Alpha']); n.surface_render_method = 'BLENDED'; n.use_backface_culling = True; o.data.materials.append(n); o.data.polygons.foreach_set('material_index', [int(c) for c in clear])
+    o.data.uv_layers.remove(o.data.uv_layers['UVMap']); o.data.uv_layers[0].name = 'UVMap'; o.data.transform(Matrix.Translation(Vector(at) / 100))
 def good(name, **kw): # a piece that is baked
     def add(f):
         def make(): f(); bake(name, **kw)
@@ -226,49 +261,5 @@ def f(): # a cartridge for foul air: pleated paper between two pressed caps, a c
     pipe([(5.36 * cos(2 * pi * i / 40), 5.36 * sin(2 * pi * i / 40), 23.2) for i in range(41)], .5, rub, 6)
     for z in (6.3, 11.2, 16.1): pipe([(9.12 * cos(2 * pi * i / 44), 9.12 * sin(2 * pi * i / 44), z) for i in range(45)], .13, tin_, 4)
     for i in range(16): a = 2 * pi * (i + .5) / 16; pipe([(9.25 * cos(a), 9.25 * sin(a), 1.6), (9.25 * cos(a), 9.25 * sin(a), 20.9)], .13, tin_, 4)
-
-# ---- meat: slices across a haunch
-def flesh(cooked):
-    def make(g):
-        t, hgt, s = g.attr('cut'); x, y, z = g.xyz; a, fine = g.fog(3.4, 6, .6), g.fog(.9, 7, .68, off=4.); fibre = g.fog(.26, 5, .62, .3, stretch=(1, 1, 5)); some = g.fog(3.2, 3, off=6.)
-        seam = g.cells(8.4, 'DISTANCE_TO_EDGE', 1.7); line = g.mul(g.ramp(seam, g.ramp(some, .35, .7, .008, .034), .0), g.ramp(some, .36, .56)); marb = g.mul(g.ramp(g.do('ABSOLUTE', g.sub(g.fog(1.2, 6, .66, 1.4, 3.), .5)), .012, .002), g.ramp(g.fog(2.6, 3, off=9.), .50, .66)); up = g.ramp(hgt, .5, .8)
-        fat = g.mul(g.ramp(g.add(t, g.mul(g.sub(fine, .5), .20)), .945, .985), g.ramp(g.fog(9, 3, off=8.), .47, .56)); skin_ = g.mul(g.sub(1, up), g.sub(1, fat))
-        if not cooked:
-            c = g.mix(a, (.115, .007, .009), (.255, .022, .021)); c = g.mix(g.mul(g.ramp(fibre, .40, .74), .42), c, (.37, .062, .052)); c = g.mix(g.mul(g.ramp(fine, .5, .8), .30), c, (.075, .005, .007)); c = g.mix(g.mul(g.top(line, g.mul(marb, .6)), .72), c, (.56, .33, .27)); c = g.mix(g.mul(skin_, .55), c, g.mix(fine, (.09, .010, .014), (.36, .13, .12)))
-            c = g.mix(fat, c, g.mix(fine, (.44, .26, .18), (.68, .52, .39))); return c, g.add(g.mix(fat, g.ramp(a, .3, .7, .20, .36), .44), g.mul(g.sub(fibre, .5), .25)), 0., g.add(g.mul(fibre, .075), g.add(g.mul(line, -.05), g.add(g.mul(fine, .09), g.mul(a, .10))))
-        crust = g.ramp(g.add(g.mul(g.fog(2.6, 8, .72), .62), g.add(g.mul(fine, .30), g.add(g.mul(g.ramp(t, .7, 1.), .12), g.mul(g.edge(.5), .16)))), .40, .56); c = g.mix(a, (.075, .021, .009), (.185, .060, .023)); c = g.mix(g.mul(g.ramp(fibre, .42, .7), .5), c, (.27, .105, .045)); c = g.mix(g.mul(g.top(line, marb), .40), c, (.30, .14, .06)); c = g.mix(fat, c, g.mix(fine, (.27, .115, .032), (.52, .28, .10)))
-        c = g.mix(g.mul(crust, .90), c, g.mix(fine, (.016, .007, .004), (.085, .030, .011))); return c, g.add(g.mix(crust, g.ramp(a, .3, .7, .20, .38), .50), g.mul(g.sub(fine, .5), .4)), 0., g.add(g.mul(fibre, .10), g.add(g.mul(line, -.10), g.add(g.mul(fine, .22), g.mul(a, .12))))
-    return stuff('roastflesh' if cooked else 'rawflesh', make, .22)
-def boneskin(cooked):
-    def make(g): t, h, s = g.attr('cut'); f = g.fog(.35, 5); marrow = g.ramp(t, .60, .48); c = g.mix(f, (.40, .28, .18), (.60, .47, .33)); c = c if not cooked else g.mix(g.fog(1, 4), c, (.20, .10, .045)); return g.mix(marrow, c, (.42, .16, .11) if not cooked else (.16, .075, .035)), g.mix(marrow, .5, .35), 0., g.add(g.mul(f, .03), g.mul(marrow, -.12))
-    return stuff('bone' + str(cooked), make, .1)
-def slice_(at, turn, tilt, long, wide, thick, cooked, seed): # one cut: the round of the muscle, a bone in it
-    q = seed * 7.3; n, K = 48, 9; k0 = len(parts); warp = 1.5 if cooked else 1.
-    def rim(a): return 1 + .11 * cos(2 * a + q) + .075 * sin(3 * a + q * 2) + .05 * n2(cos(a) * 2 + q, sin(a) * 2) - .16 * math.exp(-((a - 2.2) / .35) ** 2)
-    def top_(x, y, t): return thick * (.5 + .5 * (1 - t ** 7) ** .5) + (.55 * warp * n2(x * .16 + q, y * .16) + .20 * n2(x * .5, y * .5, q)) * (1 - .5 * t)
-    V, A, F = [], [], []
-    def row(t, z, h): 
-        for i in range(n): a = 2 * pi * i / n; x, y = long / 2 * rim(a) * cos(a) * t, wide / 2 * rim(a) * sin(a) * t; V.append((x, y, z(x, y))); A.append((min(1, t * (1 if h > .5 else 1.)), h, seed))
-    T_ = [.0 + .125, .3, .48, .65, .8, .9, .96, 1.]
-    for t in T_: row(t, lambda x, y, t=t: top_(x, y, t), 1. - .45 * max(0, t - .9) * 10 * .5)
-    row(1.015, lambda x, y: thick * .28, .3); row(.97, lambda x, y: .10 + .3 * warp * abs(n2(x * .2 + q, y * .2)), 0.); m = len(T_) + 2
-    F = [(k * n + i, (k + 1) * n + i, (k + 1) * n + (i + 1) % n, k * n + (i + 1) % n) for k in range(m - 1) for i in range(n)] + [tuple(range(n)), tuple(range((m - 1) * n, m * n))[::-1]]
-    o = quads(V, F, flesh(cooked), True, 1.4); tag(o, 'cut', A); bx, by = long * .13, -wide * .07; zt = top_(bx, by, .3); r = 1.55; o = turned((bx, by, zt - 1.2), [(r, 0), (r, 1.32), (r * .93, 1.46), (r * .6, 1.40), (r * .5, 1.28), (.02, 1.22)], boneskin(cooked), n=20)
-    tag(o, 'cut', [(math.hypot(v.co.x * 100 - bx, v.co.y * 100 - by) / r, 1, seed) for v in o.data.vertices]); moved(k0, T(*at, turn, tilt))
-@good('Meat')
-def f(): slice_((-3.2, -2.6, .0), .35, 0, 24, 15.5, 3.3, False, 1.); slice_((4.6, 3.8, 1.3), 2.5, .13, 22.5, 14.5, 3.1, False, 2.); slice_((-1.4, 1.6, 4.0), 1.15, -.10, 20.5, 13.5, 3.0, False, 3.)
-def chunk(at, dims, turn, seed): # a piece of meat off the knife, drawn together by the fire
-    off = Vector((seed * 3.1, seed * 1.7, 4)); w = Vector(dims[::-1]) / 2
-    def shape_(d):
-        p = Vector([math.copysign(abs(c) ** .62, c) for c in d]); m = max(abs(c) for c in p); p = Vector([c / m * .42 + c * .60 for c in p]); q = Vector((p.x * w.x, p.y * w.y, p.z * w.z)); q *= 1 + .17 * noise.noise(d * 1.5 + off) + .07 * noise.noise(d * 3.6 + off); return q + d * .10 * noise.noise(d * 8 + off)
-    o = lump(shape_, flesh(True), (24, 15)); tag(o, 'cut', [(.25 + .72 * max(0, .5 + noise.noise(v.co.normalized() * 1.2 + off)), 1, seed) for v in o.data.vertices]); k = len(parts) - 1; moved(k, T(*at) @ Matrix.Rotation(turn, 4, 'X') @ Matrix.Rotation(.12 * sin(seed * 5), 4, 'Z') @ Matrix.Rotation(pi / 2, 4, 'Y'))   # its poles lie on the stick
-@good('Roast')
-def f(): # venison on two peeled sticks, as it comes off the campfire
-    stick = stuff('stick', lambda g: (lambda a, f, x: (g.mix(g.ramp(g.add(x, g.mul(g.fog(3, 5), 6.)), 14., 20.5), g.mix(a, (.30, .19, .095), (.50, .35, .20)), (.020, .012, .008)), .75, 0., g.mul(f, .03)))(g.fog(1.2, 6, .6, stretch=(9, 1, 1)), g.fog(.35, 5, stretch=(12, 1, 1)), g.xyz[0]), .05)
-    for r_, (y, z, a) in enumerate(((-4.1, 3.3, .05), (4.0, 3.2, -.07))):
-        k = len(parts); pipe(path((-19.5, 0, -.35), (-8, .15, .1), (6, -.1, -.05), (15, .1, .05), (18.6, 0, 0), n=4), lambda t: .42 if t < .93 else .42 * (1 - (t - .93) / .075), stick, 8)
-        x = -8.8
-        for i in range(5): L = rnd(4.3, 5.2); chunk((x + L / 2, rnd(-.25, .25), rnd(-.1, .2)), (L * 1.03, rnd(5.8, 6.9), rnd(5.0, 5.9)), rnd(0, 6.28), i + 1 + r_ * 7.); x += L - .12
-        moved(k, T(0, y, z, a))
 
 if __name__ == '__main__': run()

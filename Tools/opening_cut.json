@@ -1,0 +1,85 @@
+{
+ "film": "Opening",
+ "seconds": 118.7,
+ "version": "0.9.3",
+ "lines": [
+  {
+   "id": "D002",
+   "start": 10.1,
+   "who": "Nigar",
+   "length": 3.96
+  },
+  {
+   "id": "D007",
+   "start": 15.0,
+   "who": "Rauf",
+   "length": 4.04
+  },
+  {
+   "id": "D009",
+   "start": 20.0,
+   "who": "Rauf",
+   "length": 3.0
+  },
+  {
+   "id": "D013",
+   "start": 23.8,
+   "who": "Rauf",
+   "length": 1.48
+  },
+  {
+   "id": "D020",
+   "start": 35.2,
+   "who": "İlkin",
+   "length": 4.28
+  },
+  {
+   "id": "D021",
+   "start": 47.4,
+   "who": "Rauf",
+   "length": 4.58
+  },
+  {
+   "id": "D022",
+   "start": 52.4,
+   "who": "Nigar",
+   "length": 1.28
+  },
+  {
+   "id": "D023",
+   "start": 54.65,
+   "who": "Rauf",
+   "length": 2.86
+  },
+  {
+   "id": "D024",
+   "start": 58.3,
+   "who": "Nigar",
+   "length": 1.44
+  },
+  {
+   "id": "D025",
+   "start": 62.1,
+   "who": "Rauf",
+   "length": 3.4
+  },
+  {
+   "id": "D026",
+   "start": 66.0,
+   "who": "Nigar",
+   "length": 2.44
+  },
+  {
+   "id": "D027",
+   "start": 75.0,
+   "who": "Nigar",
+   "length": 2.54
+  },
+  {
+   "id": "D028",
+   "start": 81.6,
+   "who": "Rauf",
+   "length": 2.04
+  }
+ ]
+}

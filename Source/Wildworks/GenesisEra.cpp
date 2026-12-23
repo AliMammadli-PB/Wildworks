@@ -271,9 +271,11 @@ void UGenesisSession::Meet(int32 E)
 	}
 }
 // For the tester, in the packaged game too: -gxskip -gxera=4 begins a new game in that era, by the camp, with the goals of the ones before it met
-// and chests that hold what they make. It saves like any other; where there is a save already the switch does nothing.
+// and chests that hold what they make. It saves like any other; where there is a save already the switch does nothing. One more than the last
+// era: GENESIS has just answered, and what the lighthouse needs is in the bag, so that the end can be played.
 void UGenesisSession::Grown(int32 N)
 {
+	const bool bAnswered=N>UGenesisSave::LastEra;
 	N=FMath::Min(N,UGenesisSave::LastEra);
 	S->Time=FMath::Max(S->Time,1.f);
 	for (int32 E=0;E<N;E++) {Meet(E);S->EraAt[E+1]=S->Time;}
@@ -281,6 +283,11 @@ void UGenesisSession::Grown(int32 N)
 	Sort();EraShow=9;
 	for (FName K:{FName("Axe"),FName("Pick"),FName("Lantern"),FName("Coat")}) C->Inventory->Add(K,1);
 	C->Inventory->Add("Roast",6);
+	if (bAnswered)
+	{
+		Meet(N);S->Milestones.AddUnique("Genesis");S->Path=1;
+		C->Inventory->Add("Glass",4);C->Inventory->Add("Motor",1);C->Inventory->Add("Cable",10); // WWEnd::Parts
+	}
 	// Two hundred of each thing that something known by now is made of. What lies in the ground only if an era before this one has dug it.
 	TArray<FWWStack> Goods;
 	for (const auto& D:S->Catalog->Entries)

@@ -8,8 +8,10 @@ touches or was asked to touch. This file states facts found; it is not legal adv
 - `GX_StoneGroup*`, `GX_Shell`, `GX_DryLeaf*`, `GX_DryBranch`: Poly Haven `namaqualand_stones_01`, `lambis_shell`, `dry_quiver_leaf`, `dead_quiver_branch_02` (CC0). `GX_MeadowTuft*`, `GX_Tussock*`, `GX_Reeds*`: our own (`Art/blender/nature.py`).
 
 ## Goods, food and tools (0.9.1)
-- `GX_Copper`, `GX_Ingot`, `GX_Plate`, `GX_Gear`, `GX_Motor`, `GX_Filter`, `GX_Meat`, `GX_Roast` (`Art/blender/goods.py`): our own shapes and surfaces; rust from Poly Haven `rust_coarse_01` (CC0). The motor's plate names no real maker.
-- `GX_StoneAxe` (`Art/blender/tools.py`): shaft of Poly Haven `wooden_axe_03` (CC0), stone and lashing our own. `GX_HandHammer`: Poly Haven `cross_pein_hammer` (CC0).
+- `GX_Copper`, `GX_Ingot`, `GX_Plate`, `GX_Gear`, `GX_Motor`, `GX_Filter` (`Art/blender/goods.py`): our own shapes and surfaces; rust from Poly Haven `rust_coarse_01` (CC0). The motor's plate names no real maker.
+- `GX_StoneAxe` (`Art/blender/tools.py`): shaft of Poly Haven `wooden_axe_03` (CC0), stone and lashing our own. `GX_HandHammer`: Poly Haven `cross_pein_hammer` (CC0), in place of the CC-BY hammer by Qubzy, whose credit can go when its model does.
+- `GX_Coal`, `GX_IronOre`, `GX_CopperOre`, `GX_Titanium`, `GX_Quartz`, `GX_Salt`, `GX_Sulfur`, `GX_Sand` (`Art/blender/ores.py`), `GX_Meat`, `GX_Roast`, `GX_DriedMeat`, `GX_FishRoast` (`Art/blender/food.py`): our own shapes and surfaces, no photographs.
+- `GX_Lantern` (`Art/blender/tools.py`): Poly Haven `Lantern_01` (CC0), with our own wick and flame.
 - Poly Haven's licence page (read 2026-12-23): CC0 for all assets, commercial use and redistribution allowed, no credit needed.
 
 ## Opening film (Art/film)
@@ -23,7 +25,7 @@ touches or was asked to touch. This file states facts found; it is not legal adv
 
 - `GX_FilterHouse`, `GX_FilterHouseDoor`, `GX_FilterBox`, `GX_FilterLever` (`Art/blender/filterhouse.py`), `GX_Lookout`, `GX_Aerial`, `GX_RigNet`, `GX_WageTable` (`Art/blender/posts.py`): our own shapes; surfaces from Poly Haven (castle_wall_slates, concrete_floor_02, rusty_metal_04/05, weathered_brown_planks, brown_planks_03) and ambientCG (Moss002), all CC0; signs, sponge and wage book drawn by the script, the hand in it is Bad Script (OFL).
 - `GX_ShipBridge`, `GX_ShipGangway`, `GX_BridgeDoor`, `GX_BridgeChair` (`Art/blender/bridge.py`): our own shapes; chair `painted_wooden_chair_02`, radio `vintage_radio_transceiver`, lamp `industrial_wall_lamp`, binoculars `vintage_binocular` and the surfaces rusty_metal_04/05, brown_planks_03 from Poly Haven, rope Rope001 from ambientCG, all CC0; chart, log and dials drawn by the script, the hand in them is Bad Script (OFL).
-- `GX_LakeHouse`, `GX_LakeHousePanes`, `GX_LakeWinch` (`Art/blender/lakehouse.py`): our own shapes; bed `old_bed_frame`, lamp `vintage_oil_lamp`, `wicker_basket_01`, `wooden_bucket_02`, `wooden_axe_03` and the surfaces bark_brown_02, brown_planks_03, weathered_brown_planks, castle_wall_slates, concrete_floor_02, rough_linen, rusty_metal_04/05 from Poly Haven, Moss002 and Rope001 from ambientCG, all CC0; blanket and roll are our own GX_Blanket and GX_BlanketRoll.
+- `GX_LakeHouse`, `GX_LakeHousePanes`, `GX_LakeWinch` (`Art/blender/lakehouse.py`): our own shapes; bed `old_bed_frame`, lamp `vintage_oil_lamp`, `wicker_basket_01`, `wooden_bucket_02`, `wooden_axe_03` and the surfaces bark_brown_02, rock_pitted_mossy, brown_mud_03, brown_planks_03, weathered_brown_planks, castle_wall_slates, concrete_floor_02, rough_linen, rusty_metal_04/05 from Poly Haven, Moss002 and Rope001 from ambientCG, all CC0; blanket and roll are our own GX_Blanket and GX_BlanketRoll.
 - `GX_IceCabin`, `GX_IceCabinDoor` (`Art/blender/icecabin.py`): our own shapes; `medical_box`, `metal_stool_01`, `vintage_radio_transceiver`, `barrel_03` and the surfaces rusty_metal_04/05, brown_planks_03, rough_linen, snow_02 from Poly Haven, Rope001 from ambientCG, all CC0; the blanket is our own GX_Blanket.
 - `GX_RigTower`, `GX_Column` (`Art/blender/rig.py`): our own shapes; surfaces rusty_metal_04/05, brown_planks_03, weathered_brown_planks, concrete_floor_02, bark_brown_02 from Poly Haven (CC0); the sign is drawn by the script.
 - `GX_FirCarpet1-3` (`Art/blender/carpet.py`): moss Ground037 (ambientCG) and needles forest_ground_06 (Poly Haven), both CC0, with our own grass and the clumps' sheet. `GX_RootBank` (`Art/blender/bank.py`): Poly Haven root_cluster_01, CC0, levelled.
@@ -360,6 +362,7 @@ GX_OutcropSulfur, OutcropSalt, OutcropSand, Sulfur, Sand, DriedMeat, SaltRack, S
 ## People: Microsoft Rocketbox avatars, 2026-12-23
 - https://github.com/microsoft/Microsoft-Rocketbox, licence read there in LICENSE.md: MIT, "Copyright (c) 2020 Microsoft". Free, also in a game that is given away or sold and in this repository, as long as the copyright line and the MIT text go with it: name "Microsoft Rocketbox" in the credits.
 - Used by `Art/blender/people.py`: Male_Adult_07 (Eli), Female_Adult_07 (Nigar), Male_Adult_17 (Rauf), Male_Adult_05 (Ilkin), Male_Adult_20 (Mate, the co-op friend). On the bones of UAL2 (Quaternius, CC0). The licence text lies beside the models in Art/genesis/people. Jackets recoloured, the mark on Rauf's jacket painted over.
+- `GX_NigarAfloat`, `GX_RaufAfloat` (`Art/blender/afloat.py`): the same Nigar and Rauf, seated, moved by our own clip. The linen round Rauf's foot: Poly Haven `rough_linen` (CC0).
 
 ## Poly Haven for the film's scenes before the flight, 2026-12-23
 - CC0. The list is in `Tools/film/fetch.py`; the files are fetched, not kept here.

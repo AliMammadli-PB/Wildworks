@@ -235,13 +235,28 @@ void UGenesisSession::HangUp(FGXPickup& I,int32 Key)
 	M->SetCullDistance(5200);
 	I.Tree=const_cast<AWWResourceNode*>(Tree);I.Fall=P;
 }
-// Whose tree is felled comes down with it.
-void UGenesisSession::HangTick()
+// Whose tree is felled comes down with it; the first blow of an axe shakes it loose too, or it would hang before the edge.
+void UGenesisSession::HangTick(const AActor* Shaken)
 {
-	for(auto& I:Items)if(!I.Fall.IsZero()&&(!I.Tree.IsValid()||Cast<AWWResourceNode>(I.Tree.Get())->bSpent))
+	const double Now1=C->GetWorld()->GetTimeSeconds();
+	bHangs=false;
+	for(auto& I:Items)if(!I.Fall.IsZero())
 	{
-		if(auto* A=I.Model.Get())A->SetActorLocationAndRotation(I.Fall+FVector(0,0,6),FRotator(-78,A->GetActorRotation().Yaw,0));
-		I.Fall=FVector::ZeroVector;
+		auto* A=I.Model.Get();
+		if(I.Down<0)
+		{
+			if(I.Tree.IsValid()&&I.Tree.Get()!=Shaken&&!Cast<AWWResourceNode>(I.Tree.Get())->bSpent)continue;
+			I.Down=0;I.DownAt=Now1;
+			if(A)I.Hung=A->GetActorTransform();
+		}
+		const FVector Lies=I.Fall+FVector(0,0,6);
+		const double Drop=FMath::Max(I.Hung.GetLocation().Z-Lies.Z,1.);
+		I.Down=A?FMath::Min(1.,490*FMath::Square(Now1-I.DownAt)/Drop):1; // free fall
+		if(A)A->SetActorLocationAndRotation(FMath::Lerp(I.Hung.GetLocation(),Lies,double(I.Down)),
+			FQuat::Slerp(I.Hung.GetRotation(),FRotator(-78,I.Hung.Rotator().Yaw,0).Quaternion(),I.Down));
+		if(I.Down<1){bHangs=true;continue;}
+		if(A)Clatter(TEXT("chop_branch"),3,nullptr,0,Lies,.35f,1.25f,false);
+		I.Fall=FVector::ZeroVector;I.Down=-1;
 	}
 }
 // Is the thing the player looks at plain ground (and not a building, a pickup, the station or a tree)?

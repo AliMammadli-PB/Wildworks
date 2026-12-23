@@ -1,54 +1,73 @@
-"""The friend's body for two in one world: Art/genesis/people/GX_Mate.glb (Art/blender/people.py; Microsoft Rocketbox, MIT) to /Game/Genesis/People/GX_Mate,
-on the mannequin's bones, with a skin of our own whose Tint gives the jacket its colour (UGenesisSession::MateTick). Needs a real renderer (no -nullrhi).
+"""People with real faces (Art/blender/people.py, afloat.py; Microsoft Rocketbox, MIT) to /Game/Genesis/People, on the mannequin's bones:
+GX_Mate, the friend's body for two in one world, whose jacket takes a colour by Tint (UGenesisSession::MateTick); GX_NigarAfloat and GX_RaufAfloat with
+one clip each (<name>Clip), seated in the boat at the end (UGenesisSession::LampTick). Needs a real renderer (no -nullrhi).
   UnrealEditor-Cmd Wildworks.uproject /Engine/Maps/Entry -ExecutePythonScript=<repo>/Tools/people_import.py -unattended -RenderOffscreen -nosound"""
 import unreal as u
 from pathlib import Path
-SRC, DEST, NAME = Path(__file__).resolve().parents[1] / 'Art/genesis/people', '/Game/Genesis/People', 'GX_Mate'
+SRC, DEST = Path(__file__).resolve().parents[1] / 'Art/genesis/people', '/Game/Genesis/People'
 lib, eal, tools = u.MaterialEditingLibrary, u.EditorAssetLibrary, u.AssetToolsHelpers.get_asset_tools()
 reg = u.AssetRegistryHelpers.get_asset_registry()
-raw = f'{DEST}/Raw'
-if eal.does_asset_exist(f'{DEST}/{NAME}'): eal.delete_asset(f'{DEST}/{NAME}')
-t = u.AssetImportTask(); t.filename, t.destination_path = str(SRC / f'{NAME}.glb'), raw
-t.automated = t.replace_existing = t.save = True
-tools.import_asset_tasks([t])
-got = {str(d.package_name): d.get_asset() for d in reg.get_assets_by_path(raw, recursive=True)}
-mesh = next((a for a in got.values() if isinstance(a, u.SkeletalMesh)), None); assert mesh, f'no body among {sorted(got)}'
-pics = {a.get_name(): a for a in got.values() if isinstance(a, u.Texture2D)}
+S, P = u.MaterialSamplerType, u.MaterialProperty
 
-def pic(part, kind):
+def pic(pics, part, kind):
     p = next((a for n, a in pics.items() if f'_{part}_{kind}' in n), None); assert p, f'{part}_{kind} not among {sorted(pics)}'
     p.set_editor_property('srgb', kind == 'C')
     p.set_editor_property('compression_settings', {'C': u.TextureCompressionSettings.TC_DEFAULT, 'N': u.TextureCompressionSettings.TC_NORMALMAP, 'R': u.TextureCompressionSettings.TC_MASKS}[kind])
     if kind == 'N': p.set_editor_property('flip_green_channel', True)   # glTF has them for OpenGL
     p.set_editor_property('virtual_texture_streaming', False); eal.save_loaded_asset(p, False); return p
 
-at = f'{DEST}/M_Person'
-if eal.does_asset_exist(at): lib.delete_all_material_expressions(m := u.load_asset(at))
-else: m = tools.create_asset('M_Person', DEST, u.Material, u.MaterialFactoryNew())
-m.set_editor_property('used_with_skeletal_mesh', True); m.set_editor_property('two_sided', True)
-S, P = u.MaterialSamplerType, u.MaterialProperty
-def read(name, texture, kind, y):
-    e = lib.create_material_expression(m, u.MaterialExpressionTextureSampleParameter2D, -700, y)
-    for k, v in dict(parameter_name=name, texture=texture, sampler_type=kind).items(): e.set_editor_property(k, v)
-    return e
-colour, normal, rough = read('Colour', pic('body', 'C'), S.SAMPLERTYPE_COLOR, 0), read('Normals', pic('body', 'N'), S.SAMPLERTYPE_NORMAL, 300), read('Shine', pic('body', 'R'), S.SAMPLERTYPE_MASKS, 600)
-tint = lib.create_material_expression(m, u.MaterialExpressionVectorParameter, -700, -250); tint.set_editor_property('parameter_name', 'Tint'); tint.set_editor_property('default_value', u.LinearColor(1, 1, 1, 1))
-dyed = lib.create_material_expression(m, u.MaterialExpressionMultiply, -350, 0)
-dull = lib.create_material_expression(m, u.MaterialExpressionConstant, -350, 200); dull.set_editor_property('r', .35)
-assert lib.connect_material_expressions(colour, 'RGB', dyed, 'A') and lib.connect_material_expressions(tint, '', dyed, 'B')
-for e, out, p in ((dyed, '', P.MP_BASE_COLOR), (normal, 'RGB', P.MP_NORMAL), (rough, 'G', P.MP_ROUGHNESS), (dull, '', P.MP_SPECULAR)): assert lib.connect_material_property(e, out, p), p
-lib.recompile_material(m); eal.save_loaded_asset(m, False)
+def mother(name, pics, part, hair):   # hair: strands cut out by the picture's alpha, no other pictures
+    at = f'{DEST}/{name}'
+    if eal.does_asset_exist(at): lib.delete_all_material_expressions(m := u.load_asset(at))
+    else: m = tools.create_asset(name, DEST, u.Material, u.MaterialFactoryNew())
+    m.set_editor_property('used_with_skeletal_mesh', True); m.set_editor_property('two_sided', True)
+    def new(kind, x, y, **kw):
+        e = lib.create_material_expression(m, getattr(u, 'MaterialExpression' + kind), x, y)
+        for k, v in kw.items(): e.set_editor_property(k, v)
+        return e
+    read = lambda what, kind, sampler, y: new('TextureSampleParameter2D', -700, y, parameter_name=what, texture=pic(pics, part, kind), sampler_type=sampler)
+    colour, dull = read('Colour', 'C', S.SAMPLERTYPE_COLOR, 0), new('Constant', -350, 200, r=.35)
+    if hair:
+        m.set_editor_property('blend_mode', u.BlendMode.BLEND_MASKED); m.set_editor_property('opacity_mask_clip_value', .4)
+        rough = new('Constant', -350, 400, r=.62); ends = [(colour, 'RGB', P.MP_BASE_COLOR), (colour, 'A', P.MP_OPACITY_MASK), (rough, '', P.MP_ROUGHNESS), (dull, '', P.MP_SPECULAR)]
+    else:
+        normal, rough = read('Normals', 'N', S.SAMPLERTYPE_NORMAL, 300), read('Shine', 'R', S.SAMPLERTYPE_MASKS, 600)
+        tint, dyed = new('VectorParameter', -700, -250, parameter_name='Tint', default_value=u.LinearColor(1, 1, 1, 1)), new('Multiply', -350, 0)
+        assert lib.connect_material_expressions(colour, 'RGB', dyed, 'A') and lib.connect_material_expressions(tint, '', dyed, 'B')
+        ends = [(dyed, '', P.MP_BASE_COLOR), (normal, 'RGB', P.MP_NORMAL), (rough, 'G', P.MP_ROUGHNESS), (dull, '', P.MP_SPECULAR)]
+    for e, out, p in ends: assert lib.connect_material_property(e, out, p), p
+    lib.recompile_material(m); eal.save_loaded_asset(m, False); return m
+mothers = {}
 
-slots = list(mesh.get_editor_property('materials')); worn = []
-for s in slots:
-    name = str(s.get_editor_property('material_slot_name')); old = s.get_editor_property('material_interface'); word = f'{name} {old.get_name() if old else ""}'
-    part = 'head' if 'head' in word else 'body'; what = 'Jacket' if 'Jacket' in word else part
-    x = u.load_asset(f'{DEST}/MI_Mate_{what}') if eal.does_asset_exist(f'{DEST}/MI_Mate_{what}') else tools.create_asset(f'MI_Mate_{what}', DEST, u.MaterialInstanceConstant, u.MaterialInstanceConstantFactoryNew())
-    lib.set_material_instance_parent(x, m)
-    for n, k in (('Colour', 'C'), ('Normals', 'N'), ('Shine', 'R')): lib.set_material_instance_texture_parameter_value(x, n, pic(part, k))
-    lib.update_material_instance(x); eal.save_loaded_asset(x, False); s.set_editor_property('material_interface', x); worn.append(what)
-mesh.set_editor_property('materials', slots)
-assert 'Jacket' in worn, worn
-eal.save_loaded_asset(mesh, False); assert eal.rename_asset(mesh.get_path_name(), f'{DEST}/{NAME}')
-mesh = u.load_asset(f'{DEST}/{NAME}'); b = mesh.get_bounds()
-u.log_warning(f'WW people: {NAME}, slots {worn}, {b.box_extent.z * 2:.0f} cm tall, looks along {"Y" if b.box_extent.x > b.box_extent.y else "X"} (arms out along the other)')
+for f in sorted(SRC.glob('GX_*.glb')):
+    name = f.stem
+    if name != 'GX_Mate' and not name.endswith('Afloat'): continue   # the others are only for the films
+    assert f.stat().st_size > 1e6, f'{f.name} is only a pointer: git lfs pull'
+    short, raw = name[3:], f'{DEST}/Raw/{name}'
+    for old in (f'{DEST}/{name}', f'{DEST}/{name}Clip'):
+        if eal.does_asset_exist(old): eal.delete_asset(old)
+    if eal.does_directory_exist(raw): eal.delete_directory(raw)
+    t = u.AssetImportTask(); t.filename, t.destination_path = str(f), raw
+    t.automated = t.replace_existing = t.save = True
+    tools.import_asset_tasks([t])
+    got = [d.get_asset() for d in reg.get_assets_by_path(raw, recursive=True)]
+    mesh = next((a for a in got if isinstance(a, u.SkeletalMesh)), None); assert mesh, f'{name}: no body among {[a.get_name() for a in got]}'
+    pics = {a.get_name(): a for a in got if isinstance(a, u.Texture2D)}
+    slots = list(mesh.get_editor_property('materials')); worn = []
+    for s in slots:
+        old = s.get_editor_property('material_interface'); word = f'{s.get_editor_property("material_slot_name")} {old.get_name() if old else ""}'
+        part = next((p for p in ('head', 'opacity', 'bandage') if p in word), 'body'); what = 'Jacket' if 'Jacket' in word else part; hair = part == 'opacity'
+        if hair not in mothers: mothers[hair] = mother('M_PersonHair' if hair else 'M_Person', pics, part, hair)
+        at = f'{DEST}/MI_{short}_{what}'; x = u.load_asset(at) if eal.does_asset_exist(at) else tools.create_asset(f'MI_{short}_{what}', DEST, u.MaterialInstanceConstant, u.MaterialInstanceConstantFactoryNew())
+        lib.set_material_instance_parent(x, mothers[hair])
+        for n, k in (('Colour', 'C'),) if hair else (('Colour', 'C'), ('Normals', 'N'), ('Shine', 'R')): lib.set_material_instance_texture_parameter_value(x, n, pic(pics, part, k))
+        lib.update_material_instance(x); eal.save_loaded_asset(x, False); s.set_editor_property('material_interface', x); worn.append(what)
+    mesh.set_editor_property('materials', slots); eal.save_loaded_asset(mesh, False); assert eal.rename_asset(mesh.get_path_name(), f'{DEST}/{name}')
+    if name == 'GX_Mate': assert 'Jacket' in worn, worn
+    else:
+        clip = next((a for a in got if isinstance(a, u.AnimSequence)), None); assert clip, f'{name}: no clip among {[a.get_name() for a in got]}'
+        assert abs(clip.get_play_length() - 19.6) < .2, f'{name}: {clip.get_play_length():.2f} s, GenesisSea.cpp counts on 19.6'
+        eal.save_loaded_asset(clip, False); assert eal.rename_asset(clip.get_path_name(), f'{DEST}/{name}Clip')
+    b = u.load_asset(f'{DEST}/{name}').get_bounds()
+    u.log_warning(f'WW people: {name}, slots {worn}, {b.box_extent.z * 2:.0f} cm tall, {b.box_extent.x * 2:.0f} along X, {b.box_extent.y * 2:.0f} along Y')
+u.log_warning('WW people import done')

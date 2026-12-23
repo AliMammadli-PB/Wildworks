@@ -71,7 +71,7 @@ UStaticMesh* UGenesisSession::Model(FName K)
 	if(K=="TrailStone")Path=TEXT("/Game/Megascans/3D_Assets/SmallStonesPack/SM_SmallStonesPack_03");
  if(K=="TrailLeaf")Path=TEXT("/Game/Megascans/3D_Plants/DeadLeaves/SM_DeadLeaves_02");
  if(K=="TrailBranch")Path=TEXT("/Game/Megascans/3D_Assets/WoodenSticksAndTwigs/SM_WoodenSticksAndTwigs_04");
- if(K=="Campfire"||K=="Bed"||K=="Lamp"||K=="Lantern"||K=="Flame"||K=="Seep")Path=TEXT("/Game/Genesis/CampKit/StaticMeshes/GX_")+K.ToString();
+ if(K=="Campfire"||K=="Bed"||K=="Lamp"||K=="Flame"||K=="Seep")Path=TEXT("/Game/Genesis/CampKit/StaticMeshes/GX_")+K.ToString();
 	// The factory kit (Art/blender/factory.py) takes the place of the old plain models, one by one as it grows.
 	static const TSet<FName> Factory={"Platform","Ramp","Column","BeltSeg","BeltLeg","LiftSeg","PipeSeg","PipeLeg","PipeRise","WireSeg","Plug","Windmill","Rotor","Miner","Drill","OilRig","Beam",
 		"FuelGen","CoalGen","Bio","Smelter","Press","Pump","Refinery","Pole","Tower","Socket","Switch","Battery","Assembler","Server","Splitter","Merger","Kiln","Stone","Clay","IronOre","CopperOre","Coal","Copper","Ingot","Plate","Gear",
@@ -81,7 +81,7 @@ UStaticMesh* UGenesisSession::Model(FName K)
 	if(Fields.Contains(K))Path=TEXT("/Game/Genesis/Field/StaticMeshes/GX_")+K.ToString();
 	// Put together from scans and photographs (Art/blender/found.py): they go before all of these.
 	static const TSet<FName> Scanned={"Branch","Leaf","Fiber","Stone","Clay","IronOre","CopperOre","Coal","Rope","Berry","Meat","Roast","Fish","FishRoast","FishTrap","CableTower","CableCabin","TruckStop","Truck","TruckWheel","OutcropSulfur","OutcropSalt","OutcropSand","Sulfur","Salt","Sand","Glass","DriedMeat","SaltRack","SaltRackFull","Greenhouse","GreenhouseCrop1","GreenhouseCrop2","GreenhouseCrop3","BatteryS","TruckCrate1","TruckCrate2","TruckCrate3","TruckOre","TruckOreFull","Concrete","Biomass","Water","Oil","Fuel","Computer","Kiln","Trap","Campfire","Bed","CookPot","Embers","Bottle","Blanket","BlanketRoll","DryRack","Raft","Rowboat","Wood","Plank","Copper","Ingot","Cable","Plastic","Silicon","Circuit","NeuralChip","Model","Seed","Platform","Ramp","Station",
-		"OutcropStone","OutcropIronOre","OutcropCopperOre","OutcropCoal","OutcropClay","OutcropQuartz","OutcropTitanium","Quartz","Titanium","Bench","Chest","Hide","Coat","Bag","Note","NoteOrange","RigNet","WageTable","Plate","Gear","Motor","Filter","Column",
+		"OutcropStone","OutcropIronOre","OutcropCopperOre","OutcropCoal","OutcropClay","OutcropQuartz","OutcropTitanium","Quartz","Titanium","Bench","Chest","Hide","Coat","Bag","Note","NoteOrange","RigNet","WageTable","Plate","Gear","Motor","Filter","Column","Lantern",
 		"Base","Wall","Window","Door","DoorFrame","Floor","Roof","RoofSlope","RoofPeak","RoofRidge","RoofBack","Footing","GableSlope","GablePeak","Stairs","Pole","Socket","Battery","LiftSeg","PipeSeg","PipeLeg","PipeRise","Splitter","Merger"};
 	// The belts (Tools/works_import.py). Where they have not been brought in, the old piece does it all: legs of one height, no drive.
 	static const TSet<FName> Belts={"BeltSeg","BeltLeg","BeltLegS","BeltLegL","BeltDrive"};

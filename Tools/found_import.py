@@ -103,6 +103,10 @@ for f in sorted(SRC.glob('GX_*.glb')) + sorted(CLOTH.values()):
         if needles:   # what the axe feels for is the plain mesh behind Nanite's: a tenth of the needles, but the trunk in its shape
             try: s.fallback_target = u.NaniteFallbackTarget.PERCENT_TRIANGLES; s.fallback_percent_triangles = .12
             except Exception as e: u.log_warning(f'WW nanite fallback: {e}')
+        elif name.startswith(('LakeHouse', 'WreckStern', 'Mine', 'PlaneHull')) and not kin:   # one walks in these: the plain mesh behind Nanite's is their floor and their walls. Left to itself it may be off by a hundredth of the whole length
+            e = mesh.get_bounds().box_extent
+            try: s.fallback_target = u.NaniteFallbackTarget.RELATIVE_ERROR; s.fallback_relative_error = min(1., 100. / (2 * (e.x ** 2 + e.y ** 2 + e.z ** 2) ** .5))   # about a centimetre
+            except Exception as x: u.log_warning(f'WW nanite floor: {x}')
         grown = needles or name.startswith(('DeadTree', 'TrunkTwigs'))   # kept by area, their trunks and boughs became black boards ten metres long from forty metres off
         if grown: s.shape_preservation = u.NaniteShapePreservation.VOXELIZE   # needs r.Nanite.AllowVoxels, and materials that say so (found_skins.py)
         elif dense and kin:

@@ -201,11 +201,20 @@ void UGenesisSession::Strike()
 			if(Now[I].IsZero()||Edge[I].IsZero())continue;
 			const FVector Dir=View.TransformVectorNoScale(FMath::Lerp(Edge[I],Now[I],double(Step)/Steps).GetSafeNormal());
 			FHitResult H;
-			const bool bMet=C->GetWorld()->SweepSingleByChannel(H,Eye+Dir*25,Eye+Dir*T.Reach,FQuat::Identity,ECC_Visibility,FCollisionShape::MakeSphere(T.Radius),Ask);
+			bool bMet=false;
+			for(int32 Loose=0;Loose<6;Loose++) // what only lies or leans about does not stop an axe: a dead branch against the trunk took the blows
+			{
+				bMet=C->GetWorld()->SweepSingleByChannel(H,Eye+Dir*25,Eye+Dir*T.Reach,FQuat::Identity,ECC_Visibility,FCollisionShape::MakeSphere(T.Radius),Ask);
+				const AActor* In=bMet?H.GetActor():nullptr;
+				if(!In||!Items.ContainsByPredicate([In](const FGXPickup& P1){return P1.Model.Get()==In;}))break;
+				Ask.AddIgnoredActor(In);bMet=false;
+			}
 #if !UE_BUILD_SHIPPING
 			if(bShow)DrawDebugLine(C->GetWorld(),Eye+Dir*25,bMet?H.ImpactPoint:Eye+Dir*T.Reach,bMet?FColor::Red:FColor::Green,false,2.f,0,.4f);
 #endif
-			if(bMet&&H.Distance<Best.Distance&&(Cast<AWWResourceNode>(H.GetActor())||(S->Held=="Pick"&&TooBig(H.GetActor())))){Best=H;Way=View.TransformVectorNoScale(Now[I]-Edge[I]).GetSafeNormal();}
+			if(!bMet)continue;
+			if(!Cast<AWWResourceNode>(H.GetActor())&&!(S->Held=="Pick"&&TooBig(H.GetActor()))){Barred=H.GetActor();continue;} // a wall, a stone
+			if(H.Distance<Best.Distance){Best=H;Way=View.TransformVectorNoScale(Now[I]-Edge[I]).GetSafeNormal();}
 		}
 		if(Best.GetActor())
 		{
@@ -224,7 +233,8 @@ void UGenesisSession::Strike()
 	if(Progress>=T.To)
 	{
 		bStruck=true; // through the air: no wood, no mark, no sound but the swing's own
-		UE_LOG(LogTemp,Verbose,TEXT("GENESIS swing %d: %s met nothing"),SwingId,*S->Held.ToString());
+		UE_LOG(LogTemp,Verbose,TEXT("GENESIS swing %d: %s met nothing%s%s"),SwingId,*S->Held.ToString(),Barred.IsValid()?TEXT(" but "):TEXT(""),Barred.IsValid()?*Barred->GetName():TEXT(""));
+		if(Barred.IsValid())return; // something did stand there: he has not missed, and is not scolded
 		if(Beasts.ContainsByPredicate([&](const auto& B){return B.IsValid()&&!B->bDead&&FVector::DistSquared(B->GetActorLocation(),C->GetActorLocation())<400.*400;}))Self("miss.beast");
 		else if(++Missed>=3){Missed=0;Self("miss");}
 	}
@@ -261,6 +271,7 @@ void UGenesisSession::Bite(const FHitResult& H,FVector Way,float Progress)
 	S->Did(A->Item,A->YieldPerHit+More);
 	C->Jolt(T.Jolt);
 	Missed=0;
+	HangTick(A);
 	if(S->Held=="Axe"){Self("first.notch");if(!Self("chop"))Self("again.wood");}else Self("again.ore");
 	Halt=T.Stop; Pull=T.Pull;Contact=A; Bitten=0; // the tool stops dead in the wood, then comes out against it
 	Feedback(FString::Printf(TEXT("+%d   %s"),A->YieldPerHit+More,*Name(A->Item))+(A->Strayed()?TEXT("      ")+FString(GXT("Eyni yerə vur","Strike the same place","Aynı yere vur")):FString()));
@@ -539,7 +550,7 @@ void UGenesisSession::Command(int32 Key)
 			return;
 		}
 		Action=ActionLength=Tool(S->Held).Length*(S->Strong>0?.82f:1.f)*(1+.33f*Numb);
-		Pending="Chop";Contact=Focus;bContact=bStruck=bSwished=false;Bitten=-1;Pull=0;Queued=0;Edge.Reset();Swung=S->Held;++SwingId;
+		Pending="Chop";Contact=Focus;bContact=bStruck=bSwished=false;Bitten=-1;Pull=0;Queued=0;Edge.Reset();Barred=nullptr;Swung=S->Held;++SwingId;
 	}
 }
 // What the menus need every frame. Called while the screen is drawn (Draw), not from Tick: the menu stops the world and the

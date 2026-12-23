@@ -6,12 +6,15 @@
 #include "WWInventoryComponent.h"
 #include "WWIsland.h"
 #include "WWSound.h"
+#include "Animation/AnimSequence.h"
 #include "Camera/CameraComponent.h"
 #include "Components/AudioComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/PointLightComponent.h"
+#include "Components/SkeletalMeshComponent.h"
 #include "Components/SpotLightComponent.h"
 #include "Components/StaticMeshComponent.h"
+#include "Engine/SkeletalMesh.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/StaticMeshActor.h"
 #include "EngineUtils.h"
@@ -285,10 +288,28 @@ void UGenesisSession::LampTick(float Dt)
 		double Level=0,Deep=0;
 		if (!Afloat(Berth,Level,Deep)) return;
 		BerthAt=FVector(Berth.X,Berth.Y,Level);BerthFrom=BoatWay();
-		auto* Shape=LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Genesis/Found/GX_Friends/StaticMeshes/GX_Friends.GX_Friends"),nullptr,LOAD_NoWarn|LOAD_Quiet);
 		Friends=Spawn("Rowboat",BerthAt,0);
 		if (!Friends.IsValid()) return;
-		if (Shape) Friends->GetStaticMeshComponent()->SetStaticMesh(Shape);
+		FriendsIn.Reset();FriendsAt=S->Milestones.Contains("Friends")?9.6f:0;
+		for (const TCHAR* Who:{TEXT("NigarAfloat"),TEXT("RaufAfloat")}) // Tools/people_import.py
+		{
+			const FString Path=FString::Printf(TEXT("/Game/Genesis/People/GX_%s"),Who);
+			auto* Mesh=LoadObject<USkeletalMesh>(nullptr,*(Path+TEXT(".GX_")+Who),nullptr,LOAD_NoWarn|LOAD_Quiet);
+			auto* Clip=LoadObject<UAnimSequence>(nullptr,*(Path+TEXT("Clip.GX_")+Who+TEXT("Clip")),nullptr,LOAD_NoWarn|LOAD_Quiet);
+			if (!Mesh||!Clip) break;
+			auto* Sits=NewObject<USkeletalMeshComponent>(Friends.Get());
+			Sits->SetMobility(EComponentMobility::Movable);Sits->SetupAttachment(Friends->GetRootComponent()); // their origin is the boat's
+			Sits->SetSkeletalMeshAsset(Mesh);Sits->SetCollisionEnabled(ECollisionEnabled::NoCollision);Sits->SetCastShadow(true);Sits->SetBoundsScale(1.4f);
+			Sits->RegisterComponent();
+			Sits->SetAnimationMode(EAnimationMode::AnimationSingleNode);Sits->SetAnimation(Clip);Sits->SetPlayRate(0);Sits->Play(true);
+			FriendsIn.Add(Sits);
+		}
+		if (FriendsIn.Num()<2) // the older two, cut from one piece with their boat
+		{
+			for (const auto& Sits:FriendsIn) if (Sits.IsValid()) Sits->DestroyComponent();
+			FriendsIn.Reset();
+			if (auto* Shape=LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Genesis/Found/GX_Friends/StaticMeshes/GX_Friends.GX_Friends"),nullptr,LOAD_NoWarn|LOAD_Quiet)) Friends->GetStaticMeshComponent()->SetStaticMesh(Shape);
+		}
 		Friends->GetStaticMeshComponent()->SetCastShadow(true);
 		auto* Lamp=NewObject<UPointLightComponent>(Friends.Get()); // a lantern at the bow: that is what is seen first
 		Lamp->SetMobility(EComponentMobility::Movable);Lamp->SetupAttachment(Friends->GetRootComponent());Lamp->SetRelativeLocation(FVector(190,0,120));
@@ -303,6 +324,12 @@ void UGenesisSession::LampTick(float Dt)
 	if (Afloat(At,Level,Deep)) At.Z=Level;
 	const double Ahead1=Afloat(At-BerthFrom*180,Level,Deep)?Level:At.Z,Behind=Afloat(At+BerthFrom*180,Level,Deep)?Level:At.Z;
 	Friends->SetActorLocationAndRotation(At,FRotator(FMath::RadiansToDegrees(FMath::Atan2(Ahead1-Behind,360.)),(-BerthFrom).Rotation().Yaw-70*FMath::SmoothStep(.8f,1.f,Coming),1.5f*FMath::Sin(S->Time*.9f)),false,nullptr,ETeleportType::TeleportPhysics);
+	// Under way for eight seconds, again and again; as the boat turns they turn to the shore, and there it is ten (Art/blender/afloat.py).
+	const float Then1=FriendsAt;
+	FriendsAt+=Dt;
+	if (Then1<8&&FriendsAt>=8&&Coming<.9f) FriendsAt-=8;
+	if (FriendsAt>=19.6f) FriendsAt-=10;
+	for (const auto& Sits:FriendsIn) if (Sits.IsValid()) Sits->SetPosition(FriendsAt,false);
 	if (Was<1&&Coming>=1&&!S->Milestones.Contains("Friends"))
 	{
 		S->Milestones.Add("Friends");

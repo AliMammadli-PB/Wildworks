@@ -163,7 +163,7 @@ def giants(n):
         b = firs[i].get_bounds(); s = rnd.triangular(low, high, mode) / (2 * b.box_extent.z); w = s * rnd.uniform(2.1, 2.6)   # the model's trunk is only 11 cm in radius for its 12 to 17 m
         got[i].append(u.Transform(u.Vector(x, y, p.z - (b.origin.z - b.box_extent.z) * s - 45), u.Rotator(0, 0, rnd.uniform(0, 360)), u.Vector(w, w, s)))
         note(x, y); stood.append((x, y)); planted['Giant'] += 1
-    for name, t in known: got['AB'.index(name[-1])].append(t); note(t.translation.x, t.translation.y); planted['Giant'] += 1
+    for name, t in known: got['ABC'.index(name[-1])].append(t); note(t.translation.x, t.translation.y); planted['Giant'] += 1
     a = rnd.uniform(0, 6.28)
     for k in range(3): x, y = spots[1][0] + math.cos(a + k * 2.09) * 330, spots[1][1] + math.sin(a + k * 2.09) * 330; plant(x, y, 4200, 4900, 4500, ground(x, y)[0])
     plant(*spots[3], 4300, 4600, 4500, ground(*spots[3])[0])

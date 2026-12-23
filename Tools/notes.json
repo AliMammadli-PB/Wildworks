@@ -3,65 +3,65 @@
   "id": "orange_canopy",
   "where": "Orange canopy, heath (810, -240)",
   "kind": "note, Nigar",
-  "en": "I saw smoke in the valley. If that is you: I am looking for Rauf first. N.",
-  "az": "Vadidə tüstü gördüm. Bu sənsənsə: əvvəl Raufu axtarıram. N.",
-  "tr": "Vadide duman gördüm. O sensen: önce Rauf'u arıyorum. N."
+  "en": "If I see smoke I'll know it's you. Going after Rauf. He won't last a night in the snow. N.",
+  "az": "Tüstü görsəm, sən olduğunu biləcəm. Raufun dalınca gedirəm, o, qarın içində bir gecə çıxarmaz. N.",
+  "tr": "Duman görürsem sen olduğunu bilirim. Rauf'a gidiyorum, karda bir gece dayanamaz. N."
  },
  {
   "id": "mast",
   "where": "Weather mast (700, 232)",
   "kind": "note, Nigar",
-  "en": "I called on every wave for an hour. This mast only listens, it cannot send. I am going up to the snow for Rauf. N.",
-  "az": "Bir saat bütün dalğalarda çağırdım. Bu dirək yalnız eşidir, göndərmir. Raufu tapmağa, qarlığa gedirəm. N.",
-  "tr": "Bir saat her dalgada seslendim. Bu direk yalnızca dinliyor, gönderemiyor. Rauf'u bulmaya, karlara çıkıyorum. N."
+  "en": "Receive only. Ali, I could use that little screw you always carry. N.",
+  "az": "Burdan eşidirlər, danışmaq olmur. Əli, sənin o həmişə cibində gəzdirdiyin balaca vinti indi istəyirəm. N.",
+  "tr": "Buradan duyuluyor ama konuşulmuyor. Ali, hep cebinde taşıdığın o küçük vida şimdi lazım. N."
  },
  {
   "id": "blue_canopy",
   "where": "Blue canopy and ice station (-280, -774)",
   "kind": "note, Rauf",
-  "en": "Leg is bad, but it carries me. There is a roof here and it is empty. Going down to the lake. R.",
-  "az": "Ayağım pisdir, amma saxlayır. Burada bir dam var, boşdur. Gölə enirəm. R.",
-  "tr": "Bacağım kötü ama taşıyor. Burada bir çatı var, boş. Göle iniyorum. R."
+  "en": "My foot won't cooperate. Look for me at the lake below. R.",
+  "az": "Ayağım sözümdən çıxır. Aşağıda göl var, orda məni axtarın. R.",
+  "tr": "Ayağım söz dinlemiyor. Aşağıda göl var, beni orada arayın. R."
  },
  {
   "id": "camp",
   "where": "The player's own camp (see below)",
   "kind": "note, Nigar, tied up with a strip of orange cloth",
-  "en": "Your fire was still warm, but you were out. I cannot wait: Rauf has a fever and he is alone. We are in the house by the lake. N.",
-  "az": "Ocağın hələ isti idi, amma sən yox idin. Gözləyə bilmirəm: Raufun qızdırması var, tək qalıb. Gölün yanındakı evdəyik. N.",
-  "tr": "Ocağın hâlâ sıcaktı ama sen yoktun. Bekleyemem: Rauf'un ateşi var ve yalnız. Göl kenarındaki evdeyiz. N."
+  "en": "Your fire was still warm. Found Rauf at the lake house with a fever. I hate that I couldn't stay with him longer. N.",
+  "az": "Ocağın hələ isti idi. Raufu göl evində tapdım, qızdırması var, yanında çox qala bilmədiyimə görə özümü söyürəm. N.",
+  "tr": "Ocağın hâlâ sıcaktı. Rauf'u göl evinde buldum, ateşi var. Yanında uzun kalamadım, kendime kızıyorum. N."
  },
  {
   "id": "lake_house",
   "where": "Lake house (-710, -488)",
   "kind": "note, both",
-  "en": "The leg is worse. He needs a doctor now, so we are trying the ship on the west beach. N. / She carried me half the way, tell nobody. R.",
-  "az": "Ayağı pisləşib. Ona indi həkim lazımdır, qərb sahilindəki gəmiyə gedirik. N. / Yolun yarısını məni o daşıyıb, heç kimə demə. R.",
-  "tr": "Bacağı kötüleşti. Ona hemen doktor lazım, batı kıyısındaki gemiye gidiyoruz. N. / Yolun yarısında beni o taşıdı, kimseye söyleme. R."
+  "en": "He can't put weight on it. Saw a ship out west. Should have a medical kit. N. / She carried me. Don't tell anyone. Especially me. R.",
+  "az": "Ayağını yerə qoya bilmir. Qərbdə gəmi görmüşəm, tibbi çantası olar. N. / Məni o daşıdı. Heç kimə demə, xüsusən də özümə. R.",
+  "tr": "Ayağının üstüne basamıyor. Batıda bir gemi gördüm, ilk yardım çantası vardır. N. / Beni o taşıdı. Kimseye söyleme, özellikle bana. R."
  },
  {
   "id": "davits",
   "where": "The empty davits of the Sevil (-996, 394)",
   "kind": "note, Nigar",
-  "en": "One of her boats came back to the beach with nobody in it. It floats, and the wind is right tonight. We will come back for you: keep a light burning. N.",
-  "az": "Gəminin bir qayığı sahilə boş qayıdıb. Batmır, külək də bu gecə bizə tərəfdir. Sənin üçün qayıdacağıq: işığı söndürmə. N.",
-  "tr": "Geminin filikalarından biri kıyıya boş dönmüş. Batmıyor, rüzgâr da bu gece bizden yana. Senin için döneceğiz: ışığı söndürme. N."
+  "en": "Found an empty boat. Taking Rauf to a doctor. I'll need to see the light when we come back for you. N.",
+  "az": "Sahildə boş qayıq tapdıq, Raufu həkimə çatdırıram. Səni götürməyə qayıdanda işığı görməliyəm. N.",
+  "tr": "Kıyıda boş bir tekne bulduk, Rauf'u doktora götürüyorum. Seni almaya döndüğümüzde ışığı görmem gerek. N."
  },
  {
   "id": "chart",
   "where": "In the plane (910, 660): the chart, a pencil ring on empty water",
   "kind": "writing, Rauf",
-  "en": "The chart says: water. I say: island. If we are late for supper, blame the island. R.",
-  "az": "Xəritə deyir: su. Mən deyirəm: ada. Şam yeməyinə geciksək, günah adadadır. R.",
-  "tr": "Harita diyor ki: su. Ben diyorum ki: ada. Akşam yemeğine geç kalırsak suç adanın. R."
+  "en": "Map says water. I say island. Blame the island if we're late for dinner. R.",
+  "az": "Xəritə deyir su. Mən deyirəm ada. Şam yeməyinə geciksək, günah adadadı. R.",
+  "tr": "Harita su diyor. Ben ada diyorum. Yemeğe geç kalırsak suç adanın. R."
  },
  {
   "id": "filter_key",
   "where": "Closed shaft, third room, on the crate beside the key",
   "kind": "note, unsigned, a third handwriting (Ilkin, never named here)",
-  "en": "Tofig went down because the wages had not come. After that I turned this key, and they came. I have brought it to him. The pumps stop tonight, and the water will keep it. If it ever lets you in, turn the key the other way.",
-  "az": "Tofiq aşağı maaş gəlmədiyi üçün endi. Ondan sonra bu açarı çevirdim və maaş gəldi. Açarı ona gətirdim. Nasoslar bu gecə dayanır, onu su qoruyacaq. Su bir gün səni bura buraxsa, açarı o biri tərəfə çevir.",
-  "tr": "Tofig aşağıya maaşlar gelmediği için indi. Ondan sonra bu anahtarı çevirdim ve maaşlar geldi. Anahtarı ona getirdim. Pompalar bu gece duruyor, onu su koruyacak. Su bir gün seni buraya bırakırsa, anahtarı öbür yana çevir."
+  "en": "I turned the key. The money came through. Where do I put your share, Tofiq?",
+  "az": "Açarı çevirdim, pul gəldi. Sənin payını hara qoyum, Tofiq?",
+  "tr": "Anahtarı çevirdim, para geldi. Senin payını nereye koyayım, Tofiq?"
  },
  {
   "id": "last_call",
@@ -78,5 +78,13 @@
   "en": "Light on the west rock, we see you. It is Nigar. Rauf is with me, and he is still complaining. Shall we come in?",
   "az": "Qərb qayasındakı işıq, səni görürük. Nigardır. Rauf yanımdadır, hələ də deyinir. Yaxınlaşaqmı?",
   "tr": "Batı kayasındaki ışık, seni görüyoruz. Ben Nigar. Rauf yanımda, hâlâ söyleniyor. Yanaşalım mı?"
+ },
+ {
+  "id": "camp_cold",
+  "where": "The old camp, where no fire was ever built",
+  "kind": "note, Nigar, tied up with a strip of orange cloth",
+  "en": "I saw your parachute. Found Rauf at the lake house with a fever. I hate that I couldn't stay with him longer. N.",
+  "az": "Sənin paraşütünü gördüm. Raufu göl evində tapdım, qızdırması var, yanında çox qala bilmədiyimə görə özümü söyürəm. N.",
+  "tr": "Paraşütünü gördüm. Rauf'u göl evinde buldum, ateşi var. Yanında uzun kalamadım, kendime kızıyorum. N."
  }
 ]

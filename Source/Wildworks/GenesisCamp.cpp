@@ -559,7 +559,7 @@ void UGenesisSession::Awaken(bool bNow)
 		GXLight(Station.Get(),Root,FVector(0,0,520),60,2600,FLinearColor(.35f,1,.8f));
 	}
 	if(!bNow)return;
-	Finale=18;Voice=0;
+	Finale=18;Quiet();
 	C->Jolt(5);C->Sound(C->ForgeSounds,1.f);
 	Checkpoint();Save();
 }

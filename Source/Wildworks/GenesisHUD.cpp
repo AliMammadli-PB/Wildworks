@@ -688,21 +688,11 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
   else if(Voice>0)
 		{
 			int N=Voice>12?0:Voice>8?1:Voice>4?2:3;
-			const FGXTale* Tale=TaleList().IsValidIndex(Speech)?&TaleList()[Speech]:nullptr;
-			if(Tale)N=FMath::Clamp(int(3-Voice/Tale->Slot),0,2);
 			const FString LinesAZ[]={GX("Bu qeydi eşidirsənsə, müşahidə stansiyası hələ də işləyir.","If you hear this, the observatory is still running.","Bu kaydı duyuyorsan istasyon hâlâ çalışıyor."),GX("Atmosferdəki dəyişiklik təbii deyil.","The atmospheric change is unnatural.","Atmosferdeki değişim doğal değil."),GX("Biz onu dayandıra biləcək sistemi qurmuşduq.","We built a system that could stop it.","Bunu durdurabilecek sistemi kurduk."),GX("Amma GENESIS-i işə salmağa vaxtımız çatmadı.","But we ran out of time to activate GENESIS.","Ama GENESIS'i başlatmaya zaman kalmadı.")};
-			auto Say=[&](const FGXTale& T1,int32 Line1,float X,float Y)
-			{
-				Box(X,Y,860,70,Ink);Box(X,Y,4,70,Copper);
-				Print(Tr(T1.Name[1],T1.Name[0],T1.Name[2]),X+23,Y+5,Copper,.82f);Print(Tr(T1.Line[1][Line1],T1.Line[0][Line1],T1.Line[2][Line1]).Replace(TEXT("Cenesis"),TEXT("GENESIS")).Replace(TEXT("Genesis"),TEXT("GENESIS"),ESearchCase::CaseSensitive),X+23,Y+34,Text,.96f); // the lines spell it as it is spoken
-			};
-			if(Tale)Say(*Tale,N,W/2-430,850);
-			else if(Speech==-2){Box(W/2-430,850,860,70,Ink);Box(W/2-430,850,4,70,Copper);Print(GX("Qəbuledici   /   Nigar","Receiver   /   Nigar","Alıcı   /   Nigar"),W/2-407,855,Copper,.82f);Print(NoteText(Said),W/2-407,884,Text,.96f);}
-			else{Box(W/2-430,850,860,70,Ink);Print(LinesAZ[N],W/2-407,868,Text);}
-			static const bool Sheet=FParse::Param(FCommandLine::Get(),TEXT("gxtalesheet")); // dev: every message at once, to see that none is cut
-			if(Sheet)for(int32 I=0;I<3*TaleList().Num();I++)Say(TaleList()[I/3],I%3,W/2-880+900*(I/15),1+72*(I%15));
+			if(OnAir>=0)DrawTalk(H,W,K);
+			else if(Cast.IsEmpty()){Box(W/2-430,850,860,70,Ink);Print(LinesAZ[N],W/2-407,868,Text);}
 		}
-		if(S->Time<45&&!C->bBuild&&(Voice<=0||Speech>=0))
+		if(S->Time<75&&!C->bBuild&&(Voice<=0||OnAir>=0))
 		{
 			const FString Keys[]={WWKeyName(WWKey("Take")),WWKeyName(WWKey("Tool")),WWKeyName(WWKey("Pack")),WWKeyName(WWKey("Build")),TEXT("Esc")};
 			const FString Labels[]={GX("Götür","Use","Al"),GX("Alət","Tool","Alet"),GX("Çanta","Pack","Çanta"),GX("Tikinti","Build","Yapı"),GX("Menyu","Menu","Menü")};

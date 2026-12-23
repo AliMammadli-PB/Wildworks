@@ -52,8 +52,7 @@ void UGenesisSession::Interact()
 	{
 		if(bCoreAsk()&&S->Recording&&Voice<=0){FeedCore();return;}
 		S->Recording=true;
-		Speech=-1;Voice=16.67f;
-		if(Radio)Radio->Stop();
+		Quiet();Voice=16.67f;
 		Radio=UGameplayStatics::SpawnSound2D(C,Sounds.FindRef(FName(Tr(TEXT("StationAZ"),TEXT("StationEN"),TEXT("StationTR")))),1,1,0,nullptr,false,false);
 		Save();
 		return;
@@ -751,7 +750,7 @@ void UGenesisSession::Tick(float Dt)
 		PC->SetControlRotation(Pan==0?FRotator(-6,0,0):PC->GetControlRotation()+FRotator(0,Pan*Dt,0));
 	}
 	if((AdaptClock+=Dt)>.5f&&!Title){AdaptClock=0;UWWUserSettings::Get()->Adapt(1/FMath::Max(Average,.001f));}
-	ToastTime-=Dt;Voice-=Dt;
+	ToastTime-=Dt;Voice-=Dt;TalkTick(Dt);
 	if(!C->bMenu)
 	{
 		S->Time+=Dt;

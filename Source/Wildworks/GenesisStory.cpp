@@ -1,6 +1,5 @@
 // What leads the player on beside the eras: how much the pack holds, the side goals that make it larger, the orders after
-// the end, and the messages the observatory's engineer left on the radio, one for each era. The voices are made by
-// Tools/tale_voice.py from the same words; it says how long the slot of each message has to be.
+// the end, and when the messages the observatory's engineer left on the radio come, one for each era. What they say: GenesisTalk.cpp.
 #include "GenesisSession.h"
 #include "WWCharacter.h"
 #include "WWInventoryComponent.h"
@@ -114,16 +113,11 @@ const TArray<UGenesisSession::FGXTale>& UGenesisSession::TaleList()
 	};
 	return List;
 }
-void UGenesisSession::Speak(int32 N)
+void UGenesisSession::Speak(int32 N,bool bFirst)
 {
 	if (!TaleList().IsValidIndex(N)||!Told(N)) return;
 	N=TaleOf(N);
-	Speech=N;Voice=3*TaleList()[N].Slot;
-	if (Radio) Radio->Stop();
-	Radio=nullptr;
-	const FString Sound=FString::Printf(TEXT("Tale%s%d"),*Tr(TEXT("AZ"),TEXT("EN"),TEXT("TR")),N);
-	if (auto* Wave=LoadObject<USoundBase>(nullptr,*FString::Printf(TEXT("/Game/Genesis/Tale/%s.%s"),*Sound,*Sound),nullptr,LOAD_NoWarn|LOAD_Quiet))
-		Radio=UGameplayStatics::SpawnSound2D(C,Wave,1,1,0,nullptr,false,false);
+	if (Air(FString::Printf(TEXT("tale.%d"),N),bFirst)) Speech=N;
 }
 void UGenesisSession::Tales(float Dt)
 {
@@ -145,7 +139,7 @@ void UGenesisSession::Tales(float Dt)
 	if (!Due||NoSave||Intro>0||Voice>0||Finale>0||EraShow>3||IsModal()||C->bMenu) {TaleWait=0;return;}
 	if ((TaleWait+=Dt)<5) return;
 	TaleWait=0;S->Heard++;
-	Speak(S->Heard-1);
+	Speak(S->Heard-1,true);
 	for (int32 N=0;N<S->Places.Num();N++)
 		if (S->Places[N].Radius>0&&!S->Found.Contains(N)&&S->SignalFrom[N]==S->Heard-1)
 		{

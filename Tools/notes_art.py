@@ -104,9 +104,9 @@ def chart(rng):
     lead = np.asarray(sheet, np.float32) / 255; part = lead[CY - 165:CY + 165, CX - 165:CX + 165]; np.maximum(part, np.clip(rim * 1.5, 0, 1), out=part)
     return img, lead, np.ones((H, W), np.float32)
 
-LOOK = {'orange_canopy': 'wet', 'mast': 'wet', 'blue_canopy': 'wet', 'camp': 'rolled', 'lake_house': 'dry', 'davits': 'wet', 'chart': 'chart', 'filter_key': 'wet'}
+LOOK = {'orange_canopy': 'wet', 'mast': 'wet', 'blue_canopy': 'wet', 'camp': 'rolled', 'lake_house': 'dry', 'davits': 'wet', 'chart': 'chart', 'filter_key': 'wet', 'camp_cold': 'rolled'}
 if __name__ == '__main__':
-    for n, (name, look) in enumerate(LOOK.items()):
+    for n, (name, look) in enumerate(LOOK.items()):   # a new one goes to the end, or every leaf after it changes its stains
         if len(sys.argv) > 1 and name not in sys.argv[1:]: continue
         for lang in ('az', 'en', 'tr'):
             rng = np.random.default_rng(40 + n); text = notes[name][lang]   # the same leaf in every language
@@ -126,5 +126,5 @@ if __name__ == '__main__':
             out.save(UI / f'Note_{name}{lang.upper()}.png')
         print(name, flush=True)
     q = lambda s: 'TEXT("%s")' % s.replace('"', '\\"')
-    rows = ['\t\t{"%s",{%s}}' % (k, ','.join(q(notes[k][l]) for l in ('az', 'en', 'tr'))) for k in list(LOOK) + ['last_call', 'lighthouse']]
+    rows = ['\t\t{"%s",{%s}}' % (k, ','.join(q(notes[k][l]) for l in ('az', 'en', 'tr'))) for k in LOOK]
     (ROOT / 'Source/Wildworks/GenesisNotes.inl').write_text('// Written by Tools/notes_art.py from Tools/notes.json. Azerbaijani, English, Turkish.\n' + ',\n'.join(rows) + '\n', encoding='utf-8')

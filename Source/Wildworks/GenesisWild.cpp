@@ -667,7 +667,7 @@ void UGenesisSession::Listen(int32 Site)
 {
 	const bool First=!S->Found.Contains(Site);
 	S->Found.AddUnique(Site);
-	Speak(RadioTales+Site);
+	Speak(RadioTales+Site,First);
 	if (!First) return;
 	static const TArray<FWWStack> Left[]={{{"Roast",4},{"Rope",6},{"Plank",20}},{{"Copper",20},{"Cable",12},{"Gear",6}},{{"Plate",30},{"Filter",4},{"Concrete",20}},{{"Motor",6},{"Circuit",6}},
 		{{"Concrete",40},{"Plank",30}},{{"IronOre",40},{"Gear",10},{"Lantern",0}},{{"Fuel",12},{"Plastic",20},{"Filter",4}},{{"Computer",2},{"Silicon",30},{"NeuralChip",4}}};
@@ -960,7 +960,7 @@ void UGenesisSession::WildTest()
 		Listen(0);
 		Expect(Coke&&S->Knows(*Coke)&&Speech==RadioTales&&C->Inventory->CountOf("Rope")==6,TEXT("a note teaches it, once"));
 		Listen(0);Expect(C->Inventory->CountOf("Rope")==6,TEXT("and gives its things only once"));
-		S->Found=Found;Voice=0;Speech=-1;
+		S->Found=Found;Quiet();
 		Expect(Beasts.Num()>=Herd()*3/4,TEXT("animals in the valley"));
 		if (Beasts.Num()&&Beasts[0].IsValid())
 		{

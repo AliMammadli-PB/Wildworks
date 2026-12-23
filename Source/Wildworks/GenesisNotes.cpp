@@ -27,28 +27,29 @@ struct FGXLies{FName Id,Place;FVector2D At;float Over,Lift,Turn;FName Next;TArra
 static const TArray<FGXLies>& GXLies()
 {
 	static const TArray<FGXLies> List={
-		{"orange_canopy","ChuteOrange",{149,-118},1,7,35,"Mast",{{"Rope",4},{"Roast",2}}},          // on a smooth fold of the silk
+		{"orange_canopy","StoneArch",{120,60},1,1,35,"Mast",{{"Rope",4},{"Roast",2}}},               // tied with orange cloth, under the arch
 		{"mast","Mast",{-260,-240},150,0,190,"IceStation",{{"Cable",4},{"Copper",10}}},              // on the crate
 		{"blue_canopy","IceStation",{395,8},150,0,95,"LakeHouse",{{"Coal",12},{"Rope",2}}},          // before the door of the cabin
 		{"lake_house","LakeHouse",{-30,332},170,0,100,"Wreck",{{"Roast",2},{"Plank",10}}},           // on the bench
 		{"davits","Wreck",{-141,-1084},150,0,20,NAME_None,{{"Rope",6},{"Plate",8}}},                 // on the sand under them
-		{"chart","Plane",{-37,13},62,1,110,"ChuteOrange",{{"Cable",4},{"Plate",6}}}};                // on the floor, just inside the door
+		{"chart","Plane",{-37,13},62,1,110,"StoneArch",{{"Cable",4},{"Plate",6}}}};                // on the floor, just inside the door
 	return List;
 }
-static constexpr bool GXLamp=true; // the last call asks for the lamp on the rock (GenesisSea.cpp)
 static const FName GXTrail[]={"orange_canopy","mast","blue_canopy","camp","lake_house","davits"}; // the plane is a find of its own
 static const FGXPage* GXPage(FName Id) {for (const auto& P:GXPages) if (P.Id==Id) return &P;return nullptr;}
 
 FName UGenesisSession::NoteOf(const AActor* A) const {return A&&A->Tags.Num()>1&&A->Tags[0]=="Note"?A->Tags[1]:NAME_None;}
+// The page she left by a fire, or at the old camp because there was none, begins in another way.
+FName UGenesisSession::Face(FName Id) const {return Id=="camp"&&S->Seen.Contains("CampCold")?FName("camp_cold"):Id;}
 FString UGenesisSession::NoteText(FName Id) const
 {
-	const auto* P=GXPage(Id);
+	const auto* P=GXPage(Face(Id));
 	return P?Tr(P->Text[0],P->Text[1],P->Text[2]):FString();
 }
 void UGenesisSession::LayNote(FName Id,FVector At,float Turn)
 {
 	const bool Chart=Id=="chart";
-	auto* A=Spawn(Id=="camp"?FName("NoteOrange"):FName("Note"),At,Turn,false);
+	auto* A=Spawn(Id=="camp"||Id=="orange_canopy"?FName("NoteOrange"):FName("Note"),At,Turn,false);
 	auto* M=A->GetStaticMeshComponent();
 	if (Chart) // the chart itself, folded small
 	{
@@ -72,7 +73,7 @@ void UGenesisSession::LayNote(FName Id,FVector At,float Turn)
 UMaterialInstanceDynamic* UGenesisSession::NoteSkin(UStaticMeshComponent* M,FName Id)
 {
 	auto* Base=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Genesis/UI/M_NoteSheet.M_NoteSheet"));
-	const FString File=FString::Printf(TEXT("Note_%s%s"),*Id.ToString(),*Tr(TEXT("AZ"),TEXT("EN"),TEXT("TR")));
+	const FString File=FString::Printf(TEXT("Note_%s%s"),*Face(Id).ToString(),*Tr(TEXT("AZ"),TEXT("EN"),TEXT("TR")));
 	auto* Page1=LoadObject<UTexture2D>(nullptr,*FString::Printf(TEXT("/Game/Genesis/UI/%s.%s"),*File,*File));
 	if (!Base||!Page1) {UE_LOG(LogTemp,Error,TEXT("GENESIS note %s: no page, run Tools/ui_import.py and map_import.py"),*File);return nullptr;}
 	auto* Skin=M->CreateDynamicMaterialInstance(0,Base);
@@ -101,17 +102,22 @@ bool UGenesisSession::Visit()
 {
 	if (!S->CampNote.IsZero()||S->Age()<2||S->Milestones.Contains("LampLit")) return false; // once the lamp is lit they come themselves
 	const FGXUnit* Fire=S->Units.FindByPredicate([&](const FGXUnit& U){return U.Id==S->LastFire&&U.Kind=="Campfire";});
-	if (!Fire) return false;
-	if (FVector::DistSquared2D(Fire->Pos,C->GetActorLocation())<25000.*25000) return false;
+	const auto* Isle=AWWIsland::Of(C);
+	const int32 Old=Fire||S->LastFire>0||!Isle?INDEX_NONE:Isle->PlaceKind.Find("Camp"); // whoever never made a fire is looked for at the old camp
+	if (!Fire&&Old==INDEX_NONE) return false;
+	const FVector Hearth=Fire?Fire->Pos:Isle->PlaceAt[Old];
+	const int32 FireId=Fire?Fire->Id:0;
+	if (FVector::DistSquared2D(Hearth,C->GetActorLocation())<25000.*25000) return false;
 	FCollisionQueryParams Q;Q.bTraceComplex=true;
 	for (double Out=135;Out<900;Out+=70) for (int32 K=0;K<12;K++)
 	{
-		const FVector P=Land(Fire->Pos+FRotator(0,30*K+Out*.4,0).Vector()*Out);
-		if (P.Z<-1000000||FMath::Abs(P.Z-Fire->Pos.Z)>160||InWater(P)) continue;
-		if (S->Units.ContainsByPredicate([&](const FGXUnit& U){return U.Id!=Fire->Id&&FVector::DistSquared2D(U.Pos,P)<190.*190;})) continue;
+		const FVector P=Land(Hearth+FRotator(0,30*K+Out*.4,0).Vector()*Out);
+		if (P.Z<-1000000||FMath::Abs(P.Z-Hearth.Z)>160||InWater(P)) continue;
+		if (S->Units.ContainsByPredicate([&](const FGXUnit& U){return U.Id!=FireId&&FVector::DistSquared2D(U.Pos,P)<190.*190;})) continue;
 		FHitResult Over;
 		if (C->GetWorld()->LineTraceSingleByChannel(Over,P+FVector(0,0,400),P+FVector(0,0,14),ECC_Visibility,Q)) continue; // under a roof, in a bush
 		S->CampNote=P;
+		if (!Fire) S->Seen.AddUnique("CampCold");
 		LayNote("camp",P,FMath::FRandRange(0.f,360.f));
 		Save();
 		return true;
@@ -130,24 +136,35 @@ void UGenesisSession::NotesTick()
 		S->Seen.Add("NoteSaid");
 		Feedback(GX("Burada kimsə olub.","Someone was here.","Buraya biri gelmiş."));ToastTime=7;
 	}
-	// When all six have been read the receiver speaks once more, badly.
-	if (!(GXLamp||bNotesTest)||S->Notes.Contains("last_call")) return;
-	for (FName K:GXTrail) if (!S->Notes.Contains(K)) return;
-	if (bNote||Voice>0||IsModal()||C->bMenu||Finale>0||EraShow>0) {CallAt=FMath::Max(CallAt,4.f);return;}
-	if ((CallAt-=1)>0) return;
-	S->Notes.Add("last_call");
-	Call(TEXT("LastCall"),"last_call",9.4f);
-	S->Seen.AddUnique("LampRock");
-	Save();
+	// Her canopy hangs there empty; from it the arch can be seen, where she waited.
+	if (!S->Seen.Contains("StoneArch")) if (const auto* Isle=AWWIsland::Of(C)) if (const int32 N=Isle->PlaceKind.Find("ChuteOrange");N!=INDEX_NONE&&FVector::DistSquared2D(Isle->PlaceAt[N],Me)<1500.*1500)
+	{
+		S->Seen.Add("StoneArch");
+		Feedback(GX("Pusulada:   ","On the compass:   ","Pusulada:   ")+PlaceName("StoneArch"));ToastTime=7;
+	}
+	Calls();
 }
-void UGenesisSession::Call(const TCHAR* Wave,FName Text,float Long)
+// The friends on the receiver, each once. He hears them; they cannot hear him.
+bool UGenesisSession::Calls()
 {
-	if (Radio) Radio->Stop();
-	Radio=nullptr;
-	Voice=Long;Speech=-2;Said=Text;
-	const FString File=Wave+Tr(TEXT("AZ"),TEXT("EN"),TEXT("TR"));
-	if (auto* Sound=LoadObject<USoundBase>(nullptr,*FString::Printf(TEXT("/Game/Genesis/Tale/%s.%s"),*File,*File),nullptr,LOAD_NoWarn|LOAD_Quiet))
-		Radio=UGameplayStatics::SpawnSound2D(C,Sound,1,1,0,nullptr,false,false);
+	if ((NoSave&&!bNotesTest)||bNote||Voice>0||Intro>0||Sleep>0||IsModal()||C->bMenu||Finale>0||EraShow>0) {CallAt=FMath::Max(CallAt,4.f);return false;}
+	auto Once=[&](const TCHAR* Which){const FName Done=*(FString(TEXT("Call."))+Which);if (S->Seen.Contains(Done)) return false;S->Seen.Add(Done);return Air(FString(TEXT("call."))+Which);};
+	if (S->Time<90&&S->Era<=0) return Once(TEXT("start"));
+	if (S->Milestones.Contains("LampLit")) return false; // they answer the light (GenesisSea.cpp)
+	const auto* Isle=AWWIsland::Of(C);
+	auto Place=[&](FName Kind){const int32 N=Isle?Isle->PlaceKind.Find(Kind):INDEX_NONE;return N==INDEX_NONE?FVector(1e9):Isle->PlaceAt[N];};
+	// What Rauf left on a tape: where his roof is, or once a wind turbine stands by the mast.
+	if (const FVector Mast=Place("Mast");FVector::DistSquared2D(Place("IceStation"),C->GetActorLocation())<4000.*4000
+		||S->Units.ContainsByPredicate([&](const FGXUnit& U){return U.Kind=="Windmill"&&FVector::DistSquared2D(U.Pos,Mast)<15000.*15000;})) if (Once(TEXT("Rauf"))) return true;
+	// When all six pages have been read the receiver speaks once more, badly.
+	if (S->Notes.Contains("last_call")) return false;
+	for (FName K:GXTrail) if (!S->Notes.Contains(K)) return false;
+	if ((CallAt-=1)>0) return false;
+	S->Notes.Add("last_call");
+	S->Seen.AddUnique("LampRock");
+	Air(TEXT("call.last_call"));
+	Save();
+	return true;
 }
 void UGenesisSession::ReadNote(FName Id)
 {
@@ -163,7 +180,7 @@ void UGenesisSession::ReadNote(FName Id)
 	if (NoteSheet) {NoteSheet->DestroyComponent();NoteSheet=nullptr;NoteUp=0;}
 	if (S->Notes.Contains(Id)) return;
 	S->Notes.Add(Id);
-	CallAt=20;
+	CallAt=20;NoteThen=Id;
 	const auto* L=GXLies().FindByPredicate([&](const FGXLies& X){return X.Id==Id;});
 	FString Got;
 	if (L) for (const auto& T:L->With) if (S->Def(T.Item)&&C->Inventory->Add(T.Item,T.Count)) Got+=FString::Printf(TEXT("+%d %s   "),T.Count,*Name(T.Item));
@@ -197,6 +214,7 @@ void UGenesisSession::NoteTick(float Dt)
 {
 	if (bNote&&(Frozen()||C->bSwim||IsModal()||C->bBuild)) bNote=false;
 	if (!bNote&&NoteVoice) {NoteVoice->FadeOut(.4f,0);NoteVoice=nullptr;}
+	if (!bNote&&NoteUp<=0&&!NoteThen.IsNone()&&Voice<=0&&!Frozen()) {Air(TEXT("note.")+NoteThen.ToString());NoteThen=NAME_None;} // the page is down: what he says to it
 	NoteUp=FMath::FInterpConstantTo(NoteUp,bNote&&MapUp<=0?1.f:0.f,Dt,3.4f);
 	for (const auto& Weak:NotesLaid) if (auto* A=Weak.Get()) if (const bool Gone=NoteUp>0&&A->Tags[1]==NoteId;A->IsHidden()!=Gone) A->SetActorHiddenInGame(Gone); // it is in the hands
 	if (NoteUp<=0) {if (NoteSheet&&NoteSheet->IsVisible()) NoteSheet->SetVisibility(false);return;}
@@ -251,10 +269,12 @@ void UGenesisSession::NotesTest()
 	const float Ends=Finale;Finale=0; // the camp test comes here in the middle of the ending
 	S->Notes.Reset();bNotesTest=true;
 	for (FName K:GXTrail) if (K!="camp") {NoteUp=0;ReadNote(K);bNote=false;}
-	CallAt=0;NotesTick();Expect(!S->Notes.Contains("last_call"),TEXT("the receiver is silent while one is unread"));
-	NoteUp=0;ReadNote("camp");bNote=false;Voice=0;EraShow=0;CallAt=0;NotesTick();
-	Expect(S->Notes.Contains("last_call")&&Voice>5&&S->Seen.Contains("LampRock"),TEXT("then it speaks, and the lamp is on the compass"));
-	bNotesTest=false;Finale=Ends;Voice=0;Speech=-1;if (Radio) Radio->Stop();
+	const float Clock1=S->Time;
+	S->Time=FMath::Max(S->Time,100.f);S->Milestones.Remove("LampLit"); // past the first call, before the lamp
+	Quiet();EraShow=0;CallAt=0;Calls();Expect(!S->Notes.Contains("last_call"),TEXT("the receiver is silent while one is unread"));
+	NoteUp=0;ReadNote("camp");bNote=false;Quiet();EraShow=0;CallAt=0;Calls();if (!S->Notes.Contains("last_call")) {Quiet();CallAt=0;Calls();}
+	Expect(S->Notes.Contains("last_call")&&Voice>0&&S->Seen.Contains("LampRock"),TEXT("then it speaks, and the lamp is on the compass"));
+	bNotesTest=false;Finale=Ends;Quiet();NoteThen=NAME_None;S->Time=Clock1;
 	if (NotesLaid.Num()>Laid) {if (auto* A=NotesLaid.Last().Get()) A->Destroy();NotesLaid.SetNum(Laid);}
 	if (S->Units.Num()>Units) {Unit=S->Units.Num()-1;Remove();}
 	Unit=Aimed;C->Inventory->SetStacks(Bag);

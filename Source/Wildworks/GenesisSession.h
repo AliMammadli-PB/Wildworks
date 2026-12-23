@@ -322,6 +322,7 @@ public:
 	// What the two friends left behind, as pages in the hand (GenesisNotes.cpp)
 	FName NoteOf(const AActor* A) const; // which of them this thing is, or none
 	FString NoteText(FName Id) const;
+	FName Face(FName Id) const;
 	void LayNotes();
 	void LayNote(FName Id,FVector At,float Turn);
 	class UMaterialInstanceDynamic* NoteSkin(UStaticMeshComponent* M,FName Id);
@@ -330,11 +331,11 @@ public:
 	void NoteTick(float Dt);
 	bool NoteKey(int32 Key);
 	void ReadNote(FName Id);
-	void Call(const TCHAR* Wave,FName Text,float Long);
+	bool Calls();
 	void NotesTest();
 	bool bNote=false,bNotesTest=false;
 	float NoteUp=0,CallAt=20; // how far the page is up; seconds until the last call
-	FName NoteId,Said; // the page in the hands; the words of what the receiver says now, with Speech -2
+	FName NoteId,NoteThen; // the page in the hands; the one just read for the first time, he has a word to say about it
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> NoteSheet;
 	TArray<TWeakObjectPtr<AStaticMeshActor>> NotesLaid;
 	FVector WakeAt(FVector Camp);
@@ -592,13 +593,22 @@ public:
 	void Unload(TArray<FWWStack>& From); // into the pack, as much as goes in
 	bool bHeavy=false;
 	// The radio: one message for each era and one after the end.
-	struct FGXTale{const TCHAR* Name[3];const TCHAR* Line[3][3];float Slot;}; // English, Azerbaijani, Turkish; Slot: seconds each line has
+	struct FGXTale{const TCHAR* Name[3];}; // English, Azerbaijani, Turkish; what is said in it is the scene "tale.<number>"
 	static const TArray<FGXTale>& TaleList();
 	static const TCHAR* const (&GiftText(int32 I,int32 Way))[3];
 	void TakeGift(int32 Way); // 0 or 1
-	void Speak(int32 N);
+	void Speak(int32 N,bool bFirst=false);
 	void Tales(float Dt);
-	int32 Speech=-1; // which message Voice counts down; -1 the observatory's own recording, -2 a voice over the sea (Said)
+	int32 Speech=-1; // which message Voice counts down; -1 another scene or the observatory's own recording
+	// GenesisTalk.cpp: scenes of several voices
+	bool Air(const FString& Scene,bool bFirst=true);
+	void Quiet();
+	void TalkTick(float Dt);
+	void DrawTalk(AWWHUD& H,float W,float K);
+	void Subtitle(AWWHUD& H,float W,const FString& Words);
+	TArray<int32> Cast; // the parts of the scene that is on
+	int32 OnAir=-1;     // and which of them is being said
+	float PartLeft=0;
 	float TaleWait=0;
 	// GenesisFactory.cpp: the factory window, the sound and smoke of machines at work
 	void Tally(); // once a second

@@ -285,13 +285,7 @@ void UGenesisSession::DrawSelf(AWWHUD& H,float W)
 {
 	if (!SelfLines().IsValidIndex(SelfLine)||C->GetWorld()->GetTimeSeconds()>SelfEnd||Voice>0||bFilm||Title>0||!Alive()) return;
 	const auto& L=SelfLines()[SelfLine];
-	const FString Text=Tr(L.Az,L.En,L.Tr);
-	// Two rows when it is long, broken at the space nearest its middle.
-	int32 Cut=-1;
-	if (Text.Len()>64) for (int32 I=0;I<Text.Len();I++) if (Text[I]==' '&&(Cut<0||FMath::Abs(I-Text.Len()/2)<FMath::Abs(Cut-Text.Len()/2))) Cut=I;
-	const FLinearColor Tint(.93f,.9f,.83f);
-	if (Cut<0) H.Middle(Text,W/2,884,Tint,1.25f);
-	else {H.Middle(Text.Left(Cut),W/2,860,Tint,1.25f);H.Middle(Text.Mid(Cut+1),W/2,892,Tint,1.25f);}
+	Subtitle(H,W,Tr(L.Az,L.En,L.Tr));
 }
 // dev: -gxselftest. Every line can be chosen, none twice running, pain cuts in, teaching comes once and waits its turn, the switches hold.
 void UGenesisSession::SelfTest()

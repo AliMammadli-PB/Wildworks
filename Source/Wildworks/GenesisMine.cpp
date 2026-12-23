@@ -52,7 +52,7 @@ namespace WWMine
 		{"Titanium",60,{2335,-1795}},{"Titanium",40,{1720,-1780}},{"Quartz",40,{1640,-1445}},{"Sulfur",20,{2300,-1500}},{"Filter",10,{1960,-1960}}}; // only added to: the save knows them by number
 	const TPair<FName,int32> Way[]={{"Plank",8},{"Rope",4}};
 	const FVector Foot(400,0,0),Load(2130,2160,0),Pump(1650,400,0),Dam(2000,-800,0),Crate(1840,-2010,0); // where one comes down; his cart
-	const TPair<FName,int32> Mend[]={{"Motor",2},{"Cable",6},{"Plate",4}}; // what the pump needs
+	const TPair<FName,int32> Mend[]={{"Gear",4},{"Cable",6},{"Concrete",4}}; // what the pump needs
 	constexpr float Needs=15;                 // kW to spare on a pole by the entrance
 	constexpr double Top=1600;                // the lift: how far up it goes before the dark
 	const FVector Hinge(9.5,54,0);constexpr float Swing=96; // of the door in the dam, which opens towards the water (Art/genesis/found/models.json, MineGateDoor; Blender's Y the other way round)
@@ -192,7 +192,7 @@ void UGenesisSession::MineUse(int32 What)
 	{
 		if (!S->Milestones.Contains("PumpMended"))
 		{
-			for (const auto& N:WWMine::Mend) if (C->Inventory->CountOf(N.Key)<N.Value) {Feedback(GX("Nasos paslanıb. Mühərrik, kabel və lövhə lazımdır","The pump has rusted fast. It needs motors, cable and plates","Pompa paslanmış. Motor, kablo ve levha gerek"));return;}
+			for (const auto& N:WWMine::Mend) if (C->Inventory->CountOf(N.Key)<N.Value) {Feedback(GX("Nasos paslanıb. Dişli, kabel və beton lazımdır","The pump has rusted fast. It needs gears, cable and concrete","Pompa paslanmış. Dişli, kablo ve beton gerek"));return;}
 			for (const auto& N:WWMine::Mend) C->Inventory->Add(N.Key,-N.Value);
 			S->Milestones.Add("PumpMended");
 			C->Sound(C->ForgeSounds,.9f);Save();
@@ -365,7 +365,7 @@ void UGenesisSession::MineTest()
 		Expect(!S->Milestones.Contains("PumpMended"),TEXT("the pump asks for its parts"));
 		for (const auto& N:Mend) C->Inventory->Add(N.Key,N.Value);
 		MineUse(11);
-		Expect(S->Milestones.Contains("PumpMended")&&C->Inventory->CountOf("Motor")==0&&MineDrain<=0,TEXT("mended, it waits for power"));
+		Expect(S->Milestones.Contains("PumpMended")&&C->Inventory->CountOf("Gear")==0&&MineDrain<=0,TEXT("mended, it waits for power"));
 		AddUnit("FuelGen",Land(MineMouth+FVector(-900,900,0)),0);S->Units.Last().Input.Add({"Fuel",20});
 		AddUnit("Pole",Land(MineMouth+FVector(-300,900,0)),0);
 		AddLink(S->Units[First].Id,S->Units[First+1].Id,"Wire");

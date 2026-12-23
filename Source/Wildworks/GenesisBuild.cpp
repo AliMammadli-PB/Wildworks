@@ -13,6 +13,7 @@
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Materials/MaterialInstanceDynamic.h"
 
+static constexpr double GXDeepest=250; // so far the ground may lie below a house's floor
 static constexpr double GXEaves=289.4; // how high the walls of a house stand over its floor
 static bool WallPiece(FName K){return K=="Wall"||K=="Door"||K=="Window";}
 static bool Pitched(FName K){return K=="RoofSlope"||K=="RoofPeak";} // a cell of a roof with a fall: to one side, or to both
@@ -39,6 +40,7 @@ void UGenesisSession::SpawnUnit(const FGXUnit& U)
 		Color(V.Light->GetStaticMeshComponent(),FLinearColor::Red,V.Light->GetStaticMeshComponent()->GetNumMaterials()-1);
 	}
 	if (U.Kind=="Platform") Prop(U,V);
+	if (U.Kind=="Base") Footing(U,V);
 	// The part that moves (GenesisBelt.cpp, Ride).
 	if (U.Kind=="Windmill") V.Part=Spawn("Rotor",U.Pos+Face.RotateVector(FVector(62,0,742)),U.Yaw,false);
 	if (U.Kind=="Miner") V.Part=Spawn("Drill",U.Pos+FVector(0,0,120),U.Yaw,false);
@@ -308,11 +310,11 @@ void UGenesisSession::LookAt()
 			Placement=T->Pos+(FMath::Abs(V.X)>FMath::Abs(V.Y)?FVector(FMath::Sign(V.X)*300,0,0):FVector(0,FMath::Sign(V.Y)*300,0));
 			Valid=true;
 		}
-		for (int X:{-1,1}) for(int Y:{-1,1})
-		{
-			const double Gap=Placement.Z-Land(Placement+FVector(X*125,Y*125,0)).Z;
-			Valid&=Gap>8&&Gap<65;
-		}
+		// On a slope it lies level with the upper side, and its wall goes down to the ground on the lower one (Footing).
+		double Top=Land(Placement).Z,Low=Top;
+		for (int X:{-1,1}) for(int Y:{-1,1}) {const double Z=Land(Placement+FVector(X*125,Y*125,0)).Z;Top=FMath::Max(Top,Z);Low=FMath::Min(Low,Z);}
+		if (!Floor&&Placement.Z-Top<=8) Placement.Z=FMath::GridSnap(Top,10.)+20;
+		Valid&=Placement.Z-Top>8&&Placement.Z-Low<GXDeepest;
 	}
 	else if (WallPiece(K)||K=="Stairs")
 	{

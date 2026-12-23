@@ -266,7 +266,7 @@ void UGenesisSession::EraTest()
 	auto Expect=[&](bool Good,const TCHAR* What){UE_LOG(LogTemp,Display,TEXT("GENESIS ERA %s: %s"),Good?TEXT("ok"):TEXT("FAIL"),What);Fail+=!Good;};
 	auto Work=[&](float Seconds){for (int32 I=0;I<int32(Seconds*10);I++) S->Simulate(.1f);};
 	for (const auto& D:S->Catalog->Entries) if (D.Item!="Wire"&&!UGenesisSave::IsBelt(D.Item)&&D.Gives.IsNone()&&!Model(D.Item)) {Fail++;UE_LOG(LogTemp,Error,TEXT("GENESIS ERA no model for %s"),*D.Item.ToString());}
-	for (FName K:{FName("Column"),FName("BeltSeg"),FName("BeltLeg"),FName("LiftSeg"),FName("PipeSeg"),FName("PipeLeg"),FName("PipeRise"),FName("WireSeg"),FName("Plug"),FName("Rotor"),FName("Drill"),FName("Beam"),FName("Grab")}) Expect(Model(K)!=nullptr,*FString::Printf(TEXT("model %s"),*K.ToString()));
+	for (FName K:{FName("Column"),FName("BeltSeg"),FName("BeltLeg"),FName("LiftSeg"),FName("PipeSeg"),FName("PipeLeg"),FName("PipeRise"),FName("WireSeg"),FName("Plug"),FName("Rotor"),FName("Drill"),FName("Beam"),FName("Grab"),FName("Footing")}) Expect(Model(K)!=nullptr,*FString::Printf(TEXT("model %s"),*K.ToString()));
 	Expect(Eras().Num()==UGenesisSave::LastEra+1,TEXT("nine eras"));
 	for (int32 E=0;E<Eras().Num();E++) for (const auto& G:Eras()[E].Goals)
 		if (G.Item!="Genesis"&&G.Item!="House") if (const auto* D=S->Def(G.Item);!D||D->Era>E||(G.Auto&&G.Item!="Coal"&&G.Item!="CopperOre"&&D->Machine.IsNone())) {Fail++;UE_LOG(LogTemp,Error,TEXT("GENESIS ERA goal %s of era %d cannot be met"),*G.Item.ToString(),E);}

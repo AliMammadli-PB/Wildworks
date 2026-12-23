@@ -98,6 +98,7 @@
   "DoorFrame": {"place": "built by the player", "bump": "mesh", "axe": false, "triangles": 1764},
   "Floor": {"place": "built by the player", "bump": "block", "axe": false, "note": "flat, top at 0; a beam round its edge now reaches 12.6 down onto the walls, so no light comes in", "triangles": 3656},
   "Base": {"place": "built by the player", "bump": "block", "axe": false, "note": "top at 0", "triangles": 3862},
+  "Footing": {"place": "built by the player", "bump": "block", "axe": false, "note": "under a Base on a slope, set where the Base is; the next one 200 lower", "triangles": 1728},
   "Stairs": {"place": "built by the player", "bump": "mesh", "axe": false, "triangles": 1856},
   "Roof": {"place": "built by the player", "bump": "block", "axe": false, "note": "flat, top at 0, as before; its edge now reaches the walls", "triangles": 7168},
   "RoofSlope": {"place": "built by the player", "bump": "mesh", "axe": false, "note": "on top of the walls (289.4): one cell, rises 200 cm along +X", "triangles": 8484},

@@ -227,6 +227,11 @@ void UGenesisSession::Anim(float Dt)
 	const float Reach=FMath::Sin(Progress*PI);
 	if(Bitten>=0)Bitten+=Dt;
 	const float Rise=Intro>0?FMath::Sin((10-Intro)*PI*.1f):0.f;
+	// Cold or wet, standing before a fire with nothing in the hands: they go out to it, and both warm up twice as fast.
+	const bool Cosy=bHearth&&!Carry&&Pending.IsNone()&&Speed<.08f&&Open<=0&&Paper<=0&&Leaf<=0&&Intro<=0&&!C->bBuild&&!C->bSwim&&(S->Warmth<92||Soaked>.04f||Cold>.25f||Night())
+		&&(C->Camera->GetForwardVector().GetSafeNormal2D()|(HearthAt-C->GetActorLocation()).GetSafeNormal2D())>.7;
+	CosyFor=Cosy?CosyFor+Dt:0;
+	Warming=FMath::FInterpTo(Warming,CosyFor>1.2f?1.f:0.f,Dt,CosyFor>1.2f?2.6f:8.f);
 	const float Bob=FMath::Cos(C->Stride)*Speed;
 	// Arms have weight. They trail the body when it strafes, jumps or lands, and pump with the stride at a run.
 	const FVector Local=C->GetActorRotation().UnrotateVector(C->GetVelocity());
@@ -313,6 +318,7 @@ void UGenesisSession::Anim(float Dt)
 		if (Paper>0&&!OnShaft) P=FMath::Lerp(P,FVector(34,Sign*29.5f,-20.5f)+FVector(0,-C->Sway.X*.35f,C->Sway.Y*.35f+Breath*.7f),Paper*(1-MapNear));
 		if (Leaf>0&&!OnShaft) P=FMath::Lerp(P,(NoteId=="chart"?FVector(31,Sign*29.5f,-21.5f):FVector(20.5f,Sign*12.5f,-12.5f))+FVector(0,-C->Sway.X*.35f,C->Sway.Y*.35f+Breath*.7f),Leaf);
 		if (Paper>0&&!OnShaft&&MapNear>0) P=FMath::Lerp(P,FVector(26,Sign*34.f,-30),Paper*MapNear); // held near, it hides them
+		if (Warming>.001f&&!OnShaft) P=FMath::Lerp(P,FVector(45+.8f*FMath::Sin(T*1.1f+Side),Sign*(11.5f+1.3f*FMath::Sin(T*.8f+2*Side)),-13+.8f*FMath::Sin(T*1.3f+Side)+Breath*.5f),Warming);
 		const bool Punch=Pending=="Punch"&&bool(Side)==JabLeft;
 		if(Punch)
 		{
@@ -327,7 +333,7 @@ void UGenesisSession::Anim(float Dt)
 		}
 		const bool Skinned=Ready||Fingers[Side];
 		// Fingers close round a tool, half close into a running fist, hang a little bent at rest and open to reach.
-		const float TargetCurl=Grab?.88f*FMath::SmoothStep(.35f,.6f,Progress)*(1-FMath::SmoothStep(.8f,1.f,Progress)):(Punch||Holding)?1.f:FMath::Clamp(.25f+.47f*Run-.16f*Reach+.045f*FMath::Sin(T*1.9f+Side),0.f,1.f);
+		const float TargetCurl=Grab?.88f*FMath::SmoothStep(.35f,.6f,Progress)*(1-FMath::SmoothStep(.8f,1.f,Progress)):(Punch||Holding)?1.f:FMath::Clamp(.25f+.47f*Run-.16f*Reach-.13f*Warming+.045f*FMath::Sin(T*1.9f+Side),0.f,1.f);
 		Curl[Side]=Punch?FMath::SmoothStep(0.f,.18f,Progress):FMath::FInterpTo(Curl[Side],TargetCurl,Dt,Holding?20:11);
 		if(auto* F=Fingers[Side].Get())
 		{
@@ -377,6 +383,8 @@ void UGenesisSession::Anim(float Dt)
 		// Empty hands are carried thumbs up, leaning a little towards each other.
 		const int Flip=Ready?1:Fingers[Side]?-Sign:Sign;
 		if(Open<=0&&!OnShaft)Q=(Side?LookLate:Look)*FRotationMatrix::MakeFromXZ(P-Elbow,Skinned?FVector(0,-.4*Sign,1):FVector(0,.6*Sign,1)).ToQuat();
+		// Palms to the fire, fingers up, the thumbs next to each other.
+		if (Warming>.001f&&!OnShaft) Q=FQuat::Slerp(Q,FRotationMatrix::MakeFromXZ(FVector(.55,Sign*(.1+.05*FMath::Sin(T*.8+2*Side)),.83),FVector(0,-Sign,.12)).ToQuat(),Warming);
 		if(Punch||Grab)
   {
    const FVector Axis=Punch?FVector(1,-Sign*.34,.27):FVector(1,-Sign*.23,.12);

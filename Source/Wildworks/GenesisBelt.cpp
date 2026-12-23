@@ -319,6 +319,14 @@ void UGenesisSession::Prop(const FGXUnit& U,FGXVisual& V) // the column that car
 	if (Down<20) return;
 	GXPiece(V.Body.Get(),Model("Column"),FTransform(FRotator(0,U.Yaw,0),U.Pos-FVector(0,0,GXSlab),FVector(1,1,(Down+10)/100)));
 }
+void UGenesisSession::Footing(const FGXUnit& U,FGXVisual& V) // the wall under a house on a slope: the floor brings the first 66 cm of it itself
+{
+	auto* Wall=Model("Footing");
+	double Deep=0;
+	for (int X:{-1,0,1}) for (int Y:{-1,0,1})
+		if (const double Z=Land(U.Pos+FRotator(0,U.Yaw,0).RotateVector(FVector(X,Y,0)*147)).Z;Z>-1000000) Deep=FMath::Max(Deep,U.Pos.Z-Z);
+	for (double At=0;Wall&&At+58<Deep&&At<401;At+=200) GXPiece(V.Body.Get(),Wall,FTransform(FRotator(0,U.Yaw,0),U.Pos-FVector(0,0,At)))->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
+}
 void UGenesisSession::ShowValid()
 {
 	if (auto* M=Cast<UMaterialInstanceDynamic>(Preview->GetStaticMeshComponent()->GetMaterial(0)))

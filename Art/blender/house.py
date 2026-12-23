@@ -94,6 +94,16 @@ def f(): # a wall of laid stones under a floor of boards
     for k in range(4):
         for i in range(N): j = (i + 1) % N; F.append((k * N + j, k * N + i, (k + 1) * N + i, (k + 1) * N + j)[::-1]); z0, z1 = (-6, -9, -28, -47, -66)[k:k + 2]; u0, u1 = i * 299 / n / 200, (i + 1) * 299 / n / 200; uv.append([(u1, z0 / 200), (u0, z0 / 200), (u0, z1 / 200), (u1, z1 / 200)][::-1])
     F.append(tuple(range(N))); uv.append([(x * .74, y * .74) for x, y in ring]); shape('masonry', V, F, stone_, uv)
+@piece('Footing')
+def f(): # the same wall, two metres more of it, for a floor on a slope: set where the Base is; the next one stands 200 lower, and the stones go on
+    stone_ = once('masonry', lambda: ph('castle_wall_slates', (1., .97, .92))); n = 24; V, F, uv = [], [], []; Z = (-60, -72, -97, -122, -147, -172, -197, -222, -248, -260)
+    ring = [(-1 + 2 * i / n, -1) for i in range(n)] + [(1, -1 + 2 * i / n) for i in range(n)] + [(1 - 2 * i / n, 1) for i in range(n)] + [(-1, 1 - 2 * i / n) for i in range(n)]; N = len(ring)
+    for k, z in enumerate(Z):
+        end = k in (0, len(Z) - 1)
+        for x, y in ring: b = 0 if end else noise.noise(Vector((x * 9, y * 9, z * .06))); V.append((x * (147.6 if end else 149.2) + (b * 1.5 if abs(x) == 1 else 0), y * (147.6 if end else 149.2) + (b * 1.5 if abs(y) == 1 else 0), z))
+    for k in range(len(Z) - 1):
+        for i in range(N): j = (i + 1) % N; F.append((k * N + j, k * N + i, (k + 1) * N + i, (k + 1) * N + j)[::-1]); u0, u1 = i * 299 / n / 200, (i + 1) * 299 / n / 200; uv.append([(u1, Z[k] / 200), (u0, Z[k] / 200), (u0, Z[k + 1] / 200), (u1, Z[k + 1] / 200)][::-1])
+    shape('masonry', V, F, stone_, uv)
 @piece('Stairs')
 def f(): # up along +X, a storey high
     for s in (-1, 1): board((-150, s * 68, -7), (150, s * 68, 293), 26, 6.4, (0, s, 0), 'Beam', .9, 0)
@@ -172,4 +182,4 @@ def f(): # a carpenter's bench: thick planks on beams, a shelf below, a vice, an
     for i, (x, y, l, w, a) in enumerate(((-24, 8, 74, 14, .1), (-30, 9, 52, 11, -.09))): v = Vector((cos(a), sin(a), 0)) * l / 2; c = Vector((x, y, top + 1.5 + i * 2.9)); board(c - v, c + v, w, 2.8, (0, 0, 1), warp=.1)
     for i in range(5): y = -14 + (i % 3) * 14 + rnd(-1, 1); z = 25.2 + 3.3 * (i // 3); board((-47 + rnd(0, 4), y, z), (6 + rnd(-5, 5), y + rnd(-2, 2), z), 12.5, 3, (0, 0, 1), warp=.1)
 
-if __name__ == '__main__': run(('Gable', 'DoorFrame', 'RoofBack'))
+if __name__ == '__main__': run(('Gable', 'DoorFrame', 'RoofBack', 'Footing'))

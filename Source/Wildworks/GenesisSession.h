@@ -266,9 +266,13 @@ public:
 	float Chill(int32 On,bool Dark,bool Fire,bool Roof,bool Coat) const;
 	void ColdTick(float Dt);
 	void ColdTest();
+	void ColdShow(const FString& What);
 	FString Why(const FGXUnit& U) const;
 	float Soaked=0,ColdLook=0,BreathIn=2; // how wet the clothes are; until the fires near by are looked for again; until the next breath is seen
-	bool bByFire=false,bByLamp=false;
+	bool bByFire=false,bByLamp=false,bHearth=false;
+	FVector HearthAt=FVector::ZeroVector; // the open fire within reach of the hands
+	float SoakShown=0; // what the clothes were last told
+	float Warming=0,CosyFor=0; // how far the empty hands are out to it; how long the player has stood so
 	bool Lit() const {return bLantern||bByLamp||Covered;} // wolves do not come into the light, nor under a roof
 	bool Prowl() const; // nor to the camp of the first evenings
 	// The paper map (GenesisMap.cpp)
@@ -464,6 +468,7 @@ public:
 	void RoadTest();
 	void Ride(float Dt);
 	void Prop(const FGXUnit& U,FGXVisual& V);
+	void Footing(const FGXUnit& U,FGXVisual& V);
 	void ShowValid();
 	bool Blocked(FVector Centre,FQuat R,FVector Half,const FCollisionQueryParams& Q) const;
 	void AimDeck(bool Hit,const FHitResult& H);

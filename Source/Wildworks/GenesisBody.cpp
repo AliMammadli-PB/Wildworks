@@ -55,6 +55,7 @@ void UGenesisSession::BodyTest(float Dt)
 			Face(C->GetActorLocation(),At);return;
 		}
 		if (Show==TEXT("raft")||Show==TEXT("boat")||Show==TEXT("lamp")||Show==TEXT("friends")) {SeaShow(Show);return;}
+		if (Show==TEXT("hearth")||Show==TEXT("footing")) {ColdShow(Show);return;}
 		if (Show==TEXT("truck")||Show==TEXT("cab")||Show==TEXT("rope")) {RoadShow(Show);return;}
 		if (Show==TEXT("clay")) {if (ClayAt.Num()) Face(ClayAt[0]+Side*420,ClayAt[0]);return;}
 		if (Show==TEXT("sapling")||Show==TEXT("pruned"))

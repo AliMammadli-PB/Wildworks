@@ -70,7 +70,14 @@ made = {}
 def pbr(part):
     m = material(f'M_{part}')
     c, n, a = tex(m, f'{part}_C', 0), tex(m, f'{part}_N', 300), tex(m, f'{part}_M', 600)
-    plug(c, 'RGB', P.MP_BASE_COLOR); plug(n, 'RGB', P.MP_NORMAL); plug(a, 'R', P.MP_AMBIENT_OCCLUSION); plug(a, 'G', P.MP_ROUGHNESS); plug(a, 'B', P.MP_METALLIC)
+    plug(n, 'RGB', P.MP_NORMAL); plug(a, 'R', P.MP_AMBIENT_OCCLUSION); plug(a, 'B', P.MP_METALLIC)
+    # Out of the water cloth and skin are darker and shine until they are dry (Wet, 0 to 1, told by GenesisCold.cpp).
+    wet = lib.create_material_expression(m, u.MaterialExpressionScalarParameter, -500, 900); wet.set_editor_property('parameter_name', 'Wet'); wet.set_editor_property('default_value', 0.)
+    for node, out, to, prop, y in ((c, 'RGB', .58, P.MP_BASE_COLOR, 0), (a, 'G', .38, P.MP_ROUGHNESS, 700)):
+        less = lib.create_material_expression(m, u.MaterialExpressionLinearInterpolate, -300, y + 60); less.set_editor_property('const_a', 1.); less.set_editor_property('const_b', to)
+        by = lib.create_material_expression(m, u.MaterialExpressionMultiply, -140, y)
+        assert lib.connect_material_expressions(wet, '', less, 'Alpha') and lib.connect_material_expressions(node, out, by, 'A') and lib.connect_material_expressions(less, '', by, 'B')
+        plug(by, '', prop)
     lib.recompile_material(m); eal.save_loaded_asset(m, False); made[part] = m
 for part in ('Backpack', 'Jacket', 'Gloves', 'Jeans', 'Shoes', 'Mouth', 'Body1001', 'Body1002', 'Body1003'): pbr(part)
 def flat(name, color, alpha=None, rough=.55, normal=None):

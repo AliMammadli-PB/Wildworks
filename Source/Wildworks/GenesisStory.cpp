@@ -48,12 +48,15 @@ const TArray<UGenesisSession::FGXSide>& UGenesisSession::SideGoals()
 {
 	static const TArray<FGXSide> List={
 		{0,{"Roast",1,false,SAY("Ov et, əti tonqalda qızart","Hunt, and roast the meat on a campfire","Avlan, eti kamp ateşinde kızart")}},
+		{0,{"FishTrap",1,false,SAY("Balıq səbətini dayaz suya qoy","Set a fish basket in shallow water","Balık sepetini sığ suya koy")}},
 		{1,{"Lantern",1,false,SAY("Fənər düzəlt: gecə yol görünsün","Make a lantern to see by at night","Fener yap: gece yolu göster")}},
 		{1,{"Chest",3,false,SAY("Üç sandıq qur","Build three chests","Üç sandık kur")}},
 		{3,{"IronOre",400,true,SAY("Mədənlər 400 dəmir filizi çıxarsın","Let miners dig 400 iron ore","Madenler 400 demir cevheri çıkarsın")}},
 		{4,{"Belt2",6,false,SAY("Altı sürətli konveyer çək","Lay six fast belts","Altı hızlı bant çek")}},
 		{4,{"Forester",1,false,SAY("Ağaclığın içində meşə stansiyası qur: odun baltasız gəlsin","Build a forester among the firs: wood without the axe","Köknarların arasına orman istasyonu kur: baltasız odun")}},
 		{4,{"Platform",12,false,SAY("Havada on iki meydança qur","Raise a deck of twelve platforms","On iki platform kur")}},
+		{5,{"TruckStop",2,false,SAY("İki dayanacaq qur, yük maşınına yolu göstər: sonra özü daşıyacaq","Build two truck stops and show a truck the way: then it carries by itself","İki durak kur, kamyona yolu göster: sonra kendisi taşır")}},
+		{5,{"Ropeway",1,false,SAY("Dağın üstündən kanat yolu çək","Run a cable way over the mountain","Dağın üzerinden teleferik hattı çek")}},
 		{5,{"Lamp",6,false,SAY("Zavodu altı lampa ilə işıqlandır","Light the factory with six lamps","Fabrikayı altı lambayla aydınlat")}},
 		{5,{"Battery",4,false,SAY("Külək zəifləyəndə güc versin: dörd batareya","Four batteries for when the wind drops","Rüzgâr düşünce için dört batarya")}},
 		{5,{"Concrete",100,true,SAY("Yığım maşını 100 beton hazırlasın","Let an assembler make 100 concrete","Montaj makinesi 100 beton yapsın")}},

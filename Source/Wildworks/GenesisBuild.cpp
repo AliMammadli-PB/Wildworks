@@ -570,7 +570,13 @@ void UGenesisSession::Place()
 	else Self("cannot.build");
 	if(D.Group=="Link"||Valid) {}
 	else if(Building=="Pump"&&!Ground&&!Wetland(Placement))
-		Feedback(Tr(TEXT("Nasos palçıqlı çökəklikdə və dərənin kənarında su tapır.   C   /   su"),TEXT("A pump finds water in the muddy hollow and beside the stream.   C   /   water"),TEXT("Pompa çamurlu çukurda ve derenin kenarında su bulur.   C   /   su")));
+	{
+		// Not every wet field is a hollow that fills: the compass is set to the nearest water that will do.
+		FName Nearest;double Off=1e18;
+		for(const auto& P1:Spots())if(P1.Kind=="Water"||P1.Kind=="Stream")if(const double Way=FVector::DistSquared2D(P1.At,C->GetActorLocation());Way<Off){Off=Way;Nearest=P1.Kind;}
+		if(!Nearest.IsNone())S->Seek=Nearest;
+		Feedback(Tr(TEXT("Nasos palçıqlı çökəklikdə və dərənin kənarında su tapır. Kompas ən yaxın suyu göstərir"),TEXT("A pump finds water in the muddy hollow and beside the stream. The compass shows the nearest"),TEXT("Pompa çamurlu çukurda ve derenin kenarında su bulur. Pusula en yakın suyu gösteriyor")));
+	}
 	else if(Building=="FishTrap"&&!Valid&&CanMake(D))
 		Feedback(Tr(TEXT("Səbət dayaz suya qoyulur: dizdən belədək dərinlikdə, göldə, dərədə və ya dəniz kənarında"),TEXT("The basket goes into shallow water, knee to waist deep: a lake, a stream or the edge of the sea"),TEXT("Sepet sığ suya konur: diz ile bel arası derinlikte, gölde, derede ya da deniz kıyısında")));
 	else if(Building=="OilRig"&&!Valid&&CanMake(D)&&Deposits.ContainsByPredicate([](const FGXDeposit& B){return B.Item=="Oil";}))

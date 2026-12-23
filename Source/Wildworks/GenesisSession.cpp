@@ -69,7 +69,7 @@ UStaticMesh* UGenesisSession::Model(FName K)
 	if(Fields.Contains(K))Path=TEXT("/Game/Genesis/Field/StaticMeshes/GX_")+K.ToString();
 	// Put together from scans and photographs (Art/blender/found.py): they go before all of these.
 	static const TSet<FName> Scanned={"Branch","Leaf","Fiber","Stone","Clay","IronOre","CopperOre","Coal","Rope","Berry","Meat","Roast","Concrete","Biomass","Water","Oil","Fuel","Computer","Kiln","Trap","Campfire","Bed","CookPot","Embers","Bottle","Blanket","BlanketRoll","DryRack","Raft","Rowboat","Wood","Plank","Copper","Ingot","Cable","Plastic","Silicon","Circuit","NeuralChip","Model","Seed","Platform","Ramp","Station",
-		"OutcropStone","OutcropIronOre","OutcropCopperOre","OutcropCoal","OutcropClay","OutcropQuartz","OutcropTitanium","Quartz","Titanium","Bench","Chest","Hide","Coat","Note","NoteOrange",
+		"OutcropStone","OutcropIronOre","OutcropCopperOre","OutcropCoal","OutcropClay","OutcropQuartz","OutcropTitanium","Quartz","Titanium","Bench","Chest","Hide","Coat","Bag","Note","NoteOrange",
 		"Base","Wall","Window","Door","DoorFrame","Floor","Roof","RoofSlope","RoofPeak","RoofRidge","GableSlope","GablePeak","Stairs","Pole","Socket","Battery","LiftSeg","PipeSeg","PipeLeg","PipeRise","Splitter","Merger"};
 	// The machines with real paint and rust (Tools/machines_import.py), where they have been brought in.
 	static const TSet<FName> Painted={"Assembler","Beam","BeltLeg","BeltSeg","Bio","Blades","Booster","CoalGen","Column","Drill","Drone","DronePort","Filter","Forester","FuelGen","Fusion","Gear","Grab","Miner","Motor",
@@ -354,7 +354,8 @@ void UGenesisSession::RefreshTrail()
 
 void UGenesisSession::AddPickup(FName K,FVector P,int32 N,int32 Key,float Heading)
 {
-  auto* A=Spawn(K=="Bag"?FName("Chest"):K,P,Heading,false);
+  const bool Sack=K=="Bag"&&Model("Bag"); // where it has not been brought in yet, a small chest stands for it
+  auto* A=Spawn(K=="Bag"&&!Sack?FName("Chest"):K,P,Heading,false);
   auto* M=A->GetStaticMeshComponent();
   const FName Skin=K=="Stone"?FName("TrailStone"):K=="Leaf"?FName("TrailLeaf"):K=="Branch"?FName("TrailBranch"):NAME_None;
   UStaticMesh* Detail=Ground||Skin.IsNone()?nullptr:Model(Skin);
@@ -370,11 +371,12 @@ void UGenesisSession::AddPickup(FName K,FVector P,int32 N,int32 Key,float Headin
    A->SetActorLocation(P-A->GetActorQuat().RotateVector(Offset*Scale));
    M->SetCastShadow(true);
   }
-  else A->SetActorScale3D(FVector(K=="Bag"?.5:K=="Branch"?2.4:1.7));
+  else A->SetActorScale3D(FVector(Sack?1.:K=="Bag"?.5:K=="Branch"?2.4:1.7));
 		M->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
 		M->SetCollisionResponseToAllChannels(ECR_Ignore);
 		M->SetCollisionResponseToChannel(ECC_Visibility,ECR_Block);
-		M->SetCullDistance(3200);
+		M->SetCullDistance(K=="Bag"?20000:3200); // it is looked for from afar
+		if (Sack) M->SetCastShadow(true);
 		Items.Add({Key,K,A,N});
 }
 void UGenesisSession::SpawnPickups()

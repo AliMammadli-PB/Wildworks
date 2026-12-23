@@ -413,7 +413,7 @@ void UGenesisSession::Command(int32 Key)
 	if (Intro>0) { if(Key==15||Key==9||Key==20)Intro=.001f;return; }
 	if (bReturn) { if(Key==1||Key==9||Key==15||Key==20){bReturn=false;DarkFor=.5f;C->Sound(C->UiSelect,.6f);}return; }
 	if (DarkFor>0) return;
-	if (TrackKey(Key)) return;
+	if (TrackKey(Key)||ShoreKey(Key)) return;
 	if(Sleep>0||Waking>0)return;
 	if(Dead>0&&Key!=20){DeadKey(Key);return;}
 	if(PhotoKey(Key))return;
@@ -771,7 +771,8 @@ void UGenesisSession::Tick(float Dt)
 		PC->SetControlRotation(Pan==0?FRotator(-6,0,0):PC->GetControlRotation()+FRotator(0,Pan*Dt,0));
 	}
 	if((AdaptClock+=Dt)>.5f&&!Title){AdaptClock=0;UWWUserSettings::Get()->Adapt(1/FMath::Max(Average,.001f));}
-	ToastTime-=Dt;Voice-=Dt;TalkTick(Dt);
+	if(!bFilm&&!bReturn&&DarkFor<=0)ToastTime-=Dt;
+	Voice-=Dt;TalkTick(Dt);
 	if(!C->bMenu)
 	{
 		S->Time+=Dt;

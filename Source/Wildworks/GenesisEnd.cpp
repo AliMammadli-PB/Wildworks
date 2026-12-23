@@ -29,10 +29,10 @@
 
 namespace WWEnd
 {
-	enum : int32 {Mend=12,Flash,Steady,Tape,Begin,Throw,Slide,Speak,Leave,Stay}; // what E means, after the numbers of GenesisSea.cpp, GenesisMine.cpp and GenesisRoad.cpp
+	enum : int32 {Mend=12,Flash,Steady,Tape,Begin,Throw,Slide,Speak,Leave,Stay,Inside=36}; // what E means, after the numbers of GenesisSea.cpp, GenesisMine.cpp and GenesisRoad.cpp; Inside: after those of the ship
 	const TPair<FName,int32> Parts[]={{"Glass",4},{"Motor",1},{"Cable",10}};
 	// Places in the tower, in its own measure: Art/genesis/found/models.json, whose Y and turns have the other sign here.
-	const FVector Hinge(344,52,15),Board(-262,0,14),Box(150,90,1490);
+	const FVector Hinge(344,52,15),Board(-262,0,14),Box(-77,-92,1490),Stand(-118,0,1490); // Stand: free floor in the lamp room, across from the hatch
 	constexpr float Swing=83,Silence=4,Tears=75; // degrees the door opens; seconds from the cut to the reserve lamp; seconds the layer takes to go
 	constexpr int32 Banks=7;
 }
@@ -128,13 +128,14 @@ bool UGenesisSession::AtBoard(FVector In) const {return In.Z<420&&In.Z>-60&&FVec
 bool UGenesisSession::Dusky() const {const float H=Hour();return H>=18.5f||H<5.4f;}
 int32 UGenesisSession::EndKey() const
 {
-	if (!bTower||bTracks||DarkFor>0||bReturn) return 0;
+	if (!bTower||bTracks||bShore||DarkFor>0||bReturn) return 0;
 	auto Is=[&](const TCHAR* K){return S->Milestones.Contains(FName(K));};
 	const FVector Me=C->GetActorLocation(),In=TowerAt.InverseTransformPosition(Me);
 	if (In.Size2D()>25000) return 0;
 	if (Upstairs(In))
 	{
-		if (TapeBox.IsValid()&&FVector::DistSquared2D(TapeBox->GetActorLocation(),Me)<190.*190) return WWEnd::Tape;
+		if (In.Size2D()>195) return In.Size2D()<330?WWEnd::Inside:0; // out on the gallery, where a jump may land one: the glass has no door
+		if (TapeBox.IsValid()&&FVector::DistSquared2D(TapeBox->GetActorLocation(),Me)<260.*260) return WWEnd::Tape;
 		if (!Is(TEXT("LampMended"))) return WWEnd::Mend;
 		if (Is(TEXT("LampLit"))) return 0;
 		return Is(TEXT("ClearPass"))?WWEnd::Steady:Is(TEXT("TestFlash"))?0:WWEnd::Flash;
@@ -146,11 +147,11 @@ int32 UGenesisSession::EndKey() const
 		if (!Is(TEXT("Relay"))) return Trial==0?WWEnd::Begin:Trial==2?WWEnd::Throw:0;
 		if (!Is(TEXT("Tracks"))) return Voice>0||Trial==3?0:WWEnd::Slide;
 	}
-	// On the shore the feet choose: beside the boat, or turned back to the lighthouse.
+	// On the shore: by the boat, or turned back to the lighthouse. Either way both are offered, and the feet only say which of them is on top (ShoreKey).
 	if (Is(TEXT("Friends"))&&S->Seen.Contains("ShoreSaid")&&Voice<=0&&Friends.IsValid()&&Coming>=1&&!Aboard)
 	{
 		const double Off=FVector::Dist2D(Friends->GetActorLocation(),Me);
-		if (Off<720) return WWEnd::Leave;
+		if (Off<1200) return WWEnd::Leave;
 		if (Off<3600&&In.Size2D()>520&&(C->GetControlRotation().Vector().GetSafeNormal2D()|(TowerAt.GetLocation()-Me).GetSafeNormal2D())>.82) return WWEnd::Stay;
 	}
 	return 0;
@@ -172,13 +173,8 @@ FString UGenesisSession::EndSays(int32 What) const
 		case WWEnd::Throw: return GX("    /    Əsas xətti ayır","    /    Cut the main line","    /    Ana hattı ayır");
 		case WWEnd::Slide: return GX("    /    Lentin iki kanalını üst-üstə qoy","    /    Lay the two tracks of the tape over each other","    /    Bandın iki kanalını üst üste koy");
 		case WWEnd::Speak: return GX("    /    Danış","    /    Speak","    /    Konuş")+GX("          Sol düymə    /    Metala vur","          Left button    /    Knock on the metal","          Sol tuş    /    Metale vur");
-		case WWEnd::Leave: case WWEnd::Stay:
-		{
-			if (SureFor>0&&Sure==What) return Dusky()?(What==WWEnd::Leave?GX("    /    Təsdiqlə:   onlarla qayıdıram","    /    Confirm:   I am going back with them","    /    Onayla:   onlarla dönüyorum"):GX("    /    Təsdiqlə:   adada qalıram","    /    Confirm:   I am staying on the island","    /    Onayla:   adada kalıyorum"))
-				:GX("    /    Axşamı gözlə","    /    Wait for evening","    /    Akşamı bekle");
-			const FString Wait=S->Seen.Contains("WaitSaid")?FString():GX("          Sol düymə    /    Bir az gözlə","          Left button    /    Wait a little","          Sol tuş    /    Biraz bekle");
-			return (What==WWEnd::Leave?GX("    /    Onlarla qayıt","    /    Go back with them","    /    Onlarla dön"):GX("    /    Hələlik adada qal","    /    Stay on the island for now","    /    Şimdilik adada kal"))+Wait;
-		}
+		case WWEnd::Leave: case WWEnd::Stay: return GX("    /    Onlarla qayıt, ya da hələlik adada qal","    /    Go back with them, or stay on the island for now","    /    Onlarla dön ya da şimdilik adada kal");
+		case WWEnd::Inside: return GX("    /    Lampa otağına keç","    /    Back into the lamp room","    /    Lamba odasına geç");
 		default: return FString();
 	}
 }
@@ -207,21 +203,48 @@ void UGenesisSession::EndUse(int32 What)
 		case WWEnd::Slide: bTracks=true;TrackOff=-.64f;TrackFor=TrackBeat=0;C->GetCharacterMovement()->StopMovementImmediately();C->Sound(C->UiSelect,.5f);break;
 		case WWEnd::Speak: Answer(true);break;
 		case WWEnd::Leave: case WWEnd::Stay:
-			if (SureFor<=0||Sure!=What) {Sure=What;SureFor=9;C->Sound(C->UiMove,.6f);return;}
-			SureFor=0;Save(true,TEXT("_BeforeDeparture"));
-			M.Remove("Going");M.Remove("Staying");M.Add(What==WWEnd::Leave?FName("Going"):FName("Staying")); // until it is dark
-			DarkFor=1.8f;DarkDo=2;C->Sound(C->UiSelect,.6f);break;
+			bShore=true;bSure=false;Sure=What==WWEnd::Leave?0:1;C->GetCharacterMovement()->StopMovementImmediately();C->Sound(C->UiSelect,.5f);break;
+		case WWEnd::Inside:
+			C->GetCharacterMovement()->StopMovementImmediately();
+			C->SetActorLocation(TowerAt.TransformPosition(WWEnd::Stand)+FVector(0,0,C->GetCapsuleComponent()->GetScaledCapsuleHalfHeight()+4),false,nullptr,ETeleportType::TeleportPhysics);
+			C->Sound(C->PickSounds,.4f);break;
 		default: break;
 	}
 }
-// The left button, where it means something here: a knock for an answer, or the boat may wait. False: it is a blow like any other.
+// With them, or here: until it is dark, and then the film.
+void UGenesisSession::Depart(bool bLeave)
+{
+	auto& M=S->Milestones;
+	Save(true,TEXT("_BeforeDeparture"));
+	M.Remove("Going");M.Remove("Staying");M.Add(bLeave?FName("Going"):FName("Staying"));
+	DarkFor=1.8f;DarkDo=2;C->Sound(C->UiSelect,.6f);
+}
+// The choice on the shore: go, stay, or let the boat wait a little (once). What was picked is said in full and asked for once more; only E or Enter,
+// and not in the same moment, makes it final.
+bool UGenesisSession::ShoreKey(int32 Key)
+{
+	if (!bShore) return false;
+	const int32 Choices=S->Seen.Contains("WaitSaid")?2:3;
+	if (bSure)
+	{
+		if (Key==1||Key==9) {if (SureFor<=0) {bShore=bSure=false;Depart(Sure==0);}}
+		else if (Key==2||Key==10||Key==15) {bSure=false;C->Sound(C->UiBack,.4f);}
+	}
+	else if (Key==11||Key==12) {Sure=(Sure+(Key==11?Choices-1:1))%Choices;C->Sound(C->UiMove,.3f);}
+	else if (Key==1||Key==9||Key==20)
+	{
+		if (Sure<2) {bSure=true;SureFor=.6f;C->Sound(C->UiMove,.6f);return true;}
+		bShore=false;S->Seen.Add("WaitSaid");
+		Air(S->LastFire>0||S->Milestones.Contains("Campfire")?TEXT("scene.wait"):TEXT("scene.wait_cold"));
+	}
+	else if (Key==2||Key==10||Key==15) {bShore=false;C->Sound(C->UiBack,.4f);}
+	return true;
+}
+// The left button, where it means something here: a knock for an answer. False: it is a blow like any other.
 bool UGenesisSession::EndKnock()
 {
-	const int32 What=IsModal()||bNote||bMap||C->bBuild?0:EndKey();
-	if (What==WWEnd::Speak) {Answer(false);return true;}
-	if ((What!=WWEnd::Leave&&What!=WWEnd::Stay)||S->Seen.Contains("WaitSaid")) return false;
-	S->Seen.Add("WaitSaid");SureFor=0;
-	Air(S->LastFire>0||S->Milestones.Contains("Campfire")?TEXT("scene.wait"):TEXT("scene.wait_cold"));
+	if (IsModal()||bNote||bMap||C->bBuild||EndKey()!=WWEnd::Speak) return false;
+	Answer(false);
 	return true;
 }
 void UGenesisSession::Answer(bool bVoice)
@@ -276,6 +299,33 @@ void UGenesisSession::DrawEnd(AWWHUD& H,float W,float K)
 		Row(Y+92,0,Muted);Row(Y+176,TrackOff,bGood?Green:Copper);
 		H.Text(GX("Sol","Left","Sol"),X+28,Y+88,Muted,.8f);H.Text(GX("Sağ","Right","Sağ"),X+28,Y+172,Muted,.8f);
 		H.Text(bGood?WWKeyName(WWKey("Take"))+GX("    Birləşdir","    Join them","    Birleştir"):WWKeyName(WWKey("Left"))+TEXT("   ")+WWKeyName(WWKey("Right"))+GX("   və ya siçan təkəri    /    Sağ kanalı çək","   or the wheel    /    Slide the right channel","   ya da fare tekerleği    /    Sağ kanalı kaydır"),X+28,Y+284,bGood?Green:Text,.95f);
+	}
+	if (bShore)
+	{
+		const int32 Choices=S->Seen.Contains("WaitSaid")?2:3;
+		const float High=bSure?(Dusky()?196.f:226.f):118.f+76*Choices,X=W/2-430,Y=880-High;
+		Box(X,Y,860,High,Ink);Box(X,Y,4,High,Copper);
+		if (bSure)
+		{
+			H.Text(Sure==0?GX("Onlarla qayıdıram","I am going back with them","Onlarla dönüyorum"):GX("Hələlik adada qalıram","I am staying on the island for now","Şimdilik adada kalıyorum"),X+28,Y+20,Text,1.6f);
+			H.Text(GX("Hekayə bu seçimlə bitir. Ondan sonra ada yenə sənindir.","The story ends with this choice. After it the island is still yours.","Hikâye bu seçimle biter. Ondan sonra ada yine senin."),X+28,Y+76,Muted,1);
+			if (!Dusky()) H.Text(GX("Qayıq qaranlıqda yola düşür: axşama kimi gözləyəcəksən.","The boat leaves in the dark: you will wait for evening.","Tekne karanlıkta yola çıkar: akşama kadar bekleyeceksin."),X+28,Y+106,Muted,1);
+			H.Text(WWKeyName(WWKey("Take"))+GX("    Təsdiqlə","    Confirm","    Onayla"),X+28,Y+High-48,Copper,1.1f);
+			H.Text(TEXT("Esc")+FString(GX("    Hələ yox","    Not yet","    Henüz değil")),X+300,Y+High-48,Muted,1.1f);
+		}
+		else
+		{
+			H.Text(GX("Qayıq gözləyir","The boat is waiting","Tekne bekliyor"),X+28,Y+16,Copper,1.05f);
+			const FString What[]={GX("Onlarla qayıt","Go back with them","Onlarla dön"),GX("Hələlik adada qal","Stay on the island for now","Şimdilik adada kal"),GX("Bir az gözlə","Wait a little","Biraz bekle")};
+			const FString More[]={GX("Rauf və Nigarla birlikdə evə","Home, together with Rauf and Nigar","Rauf ve Nigar'la birlikte eve"),GX("Onlar gedir, işıq səninlə qalır","They leave, the light stays with you","Onlar gider, ışık seninle kalır"),GX("Qayıq hələ tələsmir","The boat is in no hurry yet","Teknenin henüz acelesi yok")};
+			for (int32 I=0;I<Choices;I++)
+			{
+				const float Top=Y+54+76*I;
+				if (I==Sure) {Box(X+16,Top,828,68,Hot);Box(X+16,Top,4,68,Copper);}
+				H.Text(What[I],X+40,Top+7,I==Sure?Text:Muted,1.2f);H.Text(More[I],X+40,Top+39,Muted,.86f);
+			}
+			H.Text(WWKeyName(WWKey("Forward"))+TEXT("  ")+WWKeyName(WWKey("Back"))+GX("    Seç          ","    Choose          ","    Seç          ")+WWKeyName(WWKey("Take"))+GX("    Davam          Esc    Geri","    Go on          Esc    Back","    Devam          Esc    Geri"),X+28,Y+High-44,Muted,.95f);
+		}
 	}
 	const float Dark=bReturn?1.f:DarkFor<=0?0.f:DarkDo?FMath::Clamp((1.5f-DarkFor)/.8f,0.f,1.f):FMath::Clamp(DarkFor/.5f,0.f,1.f);
 	if (Dark>0) Box(0,0,W,1080,FLinearColor(0,0,0,Dark));
@@ -365,6 +415,16 @@ void UGenesisSession::TowerTick(float Dt)
 	{
 		ArmShown=ArmAt=FMath::FInterpConstantTo(ArmAt,Want,Dt,5.f);
 		TowerArm->SetActorRotation(TowerAt.GetRotation()*FRotator(0,0,-6*ArmAt).Quaternion());
+	}
+
+	if (bShore)
+	{
+		if (!Friends.IsValid()||!Alive()) bShore=bSure=false;
+		else if (const auto* PC=Cast<APlayerController>(C->GetController());PC&&!bSure)
+		{
+			if (PC->WasInputKeyJustPressed(WWKey("Forward"))) ShoreKey(11);
+			if (PC->WasInputKeyJustPressed(WWKey("Back"))) ShoreKey(12);
+		}
 	}
 
 	// ---- the tracks, by ear too: the same knock from both, as far apart as they are
@@ -473,6 +533,7 @@ void UGenesisSession::PlayFilm(FName Which)
 }
 void UGenesisSession::FilmOver(FName Which)
 {
+	SelfQuiet=C->GetWorld()->GetTimeSeconds()+90; // nothing about the weather or the hour straight after it
 	ClearFor=240;DarkFor=.5f;
 	if (Which=="Light")
 	{
@@ -496,6 +557,7 @@ FString UGenesisSession::EndGoal() const
 	if (!Is(TEXT("Tracks"))) return GX("Sınaq lövhəsində lentin iki kanalını üst-üstə qoy","At the test board, lay the two tracks of the tape over each other","Test panosunda bandın iki kanalını üst üste koy");
 	if (!Is(TEXT("Answered"))) return GX("Mayakın yanında ona cavab ver","Answer him, at the lighthouse","Fenerin yanında ona cevap ver");
 	if (!Is(TEXT("Friends"))) return GX("Qayıq işığın içindən keçir. Mayakın yanında gözlə","The boat is coming through the light. Wait by the lighthouse","Tekne ışığın içinden geçiyor. Fenerin yanında bekle");
+	if (Friends.IsValid()&&Coming>=1&&S->Seen.Contains("ShoreSaid")&&FVector::DistSquared2D(Friends->GetActorLocation(),C->GetActorLocation())<2400.*2400) return GX("Seç: onlarla qayıt, ya da hələlik adada qal","Choose: go back with them, or stay on the island for now","Seç: onlarla dön ya da şimdilik adada kal");
 	return GX("Sahilə en, qayığın yanına","Go down to the shore, to the boat","Kıyıya in, teknenin yanına");
 }
 
@@ -510,7 +572,7 @@ void UGenesisSession::EndShow(const FString& What)
 	if (What!=TEXT("layer")) for (FName K:{FName("Genesis"),FName("ClearPass"),FName("LampLit")}) S->Milestones.AddUnique(K);
 	if (What==TEXT("board")) Go(FVector(-60,0,14),WWEnd::Board+FVector(20,0,140));
 	else if (What==TEXT("tracks")) {S->Milestones.AddUnique("Relay");Go(FVector(-60,0,14),WWEnd::Board+FVector(20,0,140));bTracks=true;TrackOff=-.4f;}
-	else if (What==TEXT("lamp2")) Go(FVector(230,120,1490),FVector(0,0,1660));
+	else if (What==TEXT("lamp2")) Go(WWEnd::Stand,FVector(0,0,1660));
 	else if (What==TEXT("layer")) Go(FVector(-300,0,1490),FVector(-9000,0,900));
 	else if (What.StartsWith(TEXT("end"))) {S->Path=What==TEXT("end2")||What==TEXT("end4")?2:1;S->Milestones.Add(What==TEXT("end1")||What==TEXT("end2")?FName("Going"):FName("Staying"));AtDark(2);}
 	UE_LOG(LogTemp,Display,TEXT("GENESIS END show %s at %s"),*What,*C->GetActorLocation().ToCompactString());
@@ -533,7 +595,7 @@ void UGenesisSession::EndTest()
 	auto Is=[&](const TCHAR* K){return S->Milestones.Contains(FName(K));};
 	Expect(TowerDoor.IsValid()&&TowerSwitch.IsValid()&&TowerArm.IsValid()&&BoardGlass.Num()==8&&!BoardGlass.ContainsByPredicate([](const auto& Skin){return !Skin;}),TEXT("the door, the board, the switch, the relay and eight lamps are in the tower"));
 	FHitResult Floor1;FCollisionQueryParams Q(NAME_None,true,C);
-	for (const FVector& At:{FVector(-60,0,14),FVector(230,120,1490)})
+	for (const FVector& At:{FVector(-60,0,14),WWEnd::Stand,FVector(230,120,1490)})
 	{
 		const FVector P=TowerAt.TransformPosition(At);
 		const bool bFloor=C->GetWorld()->LineTraceSingleByChannel(Floor1,P+FVector(0,0,90),P-FVector(0,0,90),ECC_Pawn,Q);
@@ -543,10 +605,11 @@ void UGenesisSession::EndTest()
 	for (int32 End=1;End<=4;End++)
 	{
 		const bool bLeave=End<3;
-		S->Milestones.Reset();S->Seen.Remove("ShoreSaid");S->Seen.Remove("WaitSaid");Hush();EraShow=0;Trial=0;bTracks=bReturn=false;DarkFor=0;DarkDo=0;Coming=0;SureFor=0;
+		S->Milestones.Reset();S->Seen.Remove("ShoreSaid");S->Seen.Remove("WaitSaid");Hush();EraShow=0;Trial=0;bTracks=bReturn=bShore=bSure=false;DarkFor=0;DarkDo=0;Coming=0;SureFor=0;
 		if (TapeBox.IsValid()) TapeBox->Destroy();TapeBox.Reset();
 		if (Friends.IsValid()) Friends->Destroy();Friends.Reset();
 		C->Inventory->SetStacks({});Hour1(12);Go(FVector(230,120,1490));
+		Expect(EndKey()==WWEnd::Inside,TEXT("from the gallery there is a way back in"));SeaUse();Expect(TowerAt.InverseTransformPosition(C->GetActorLocation()).Size2D()<150,TEXT("and it leads into the lamp room"));
 		if (End<4) // the lamp before GENESIS; in the last round after it
 		{
 			Expect(EndKey()==WWEnd::Mend,TEXT("the lamp can be mended"));SeaUse();Expect(!Is(TEXT("LampMended")),TEXT("not for nothing"));
@@ -554,12 +617,12 @@ void UGenesisSession::EndTest()
 			SeaUse();Expect(Is(TEXT("LampMended"))&&C->Inventory->CountOf("Motor")==0,TEXT("it took its parts"));
 			Expect(EndKey()==WWEnd::Flash&&!Dusky(),TEXT("by day it waits for the dark"));SeaUse();Pass1(2);
 			Expect(Is(TEXT("TestFlash"))&&!Is(TEXT("LampLit"))&&Dusky(),TEXT("tried in the dark, and out again"));
-			Go(FVector(150,60,1490));Expect(EndKey()==WWEnd::Tape,TEXT("a tape box lies there"));SeaUse();Expect(Is(TEXT("RightTape")),TEXT("and is taken"));
+			Expect(EndKey()==WWEnd::Tape,TEXT("a tape box lies there"));SeaUse();Expect(Is(TEXT("RightTape")),TEXT("and is taken"));
 			Hush();Expect(EndKey()==0,TEXT("nothing more to do before GENESIS"));
 		}
 		S->Milestones.Add("Genesis");S->Path=End%2?1:2;Hush();Pass1(1);
 		Expect(Is(TEXT("ClearPass"))&&Voice>0&&Tear>60,TEXT("the layer tears open"));Pass1(80);Expect(Tear<=0&&LayerBanks.IsEmpty(),TEXT("and is gone"));Hush();
-		Go(FVector(230,120,1490));
+		Go(WWEnd::Stand);
 		if (End==4) {for (const auto& N:WWEnd::Parts) C->Inventory->Add(N.Key,N.Value);SeaUse();}
 		Expect(EndKey()==WWEnd::Steady,TEXT("the light can be made steady"));SeaUse();Expect(Is(TEXT("LampLit")),TEXT("it burns"));
 		Go(FVector(-60,0,14));Pass1(.2f);Expect(BoardWas==1,TEXT("the main lamp of the board burns"));
@@ -576,9 +639,13 @@ void UGenesisSession::EndTest()
 		C->SetActorLocation(Friends->GetActorLocation()-BoatWay()*(bLeave?300:1500)+FVector(0,0,120),false,nullptr,ETeleportType::TeleportPhysics);
 		if (auto* PC=C->GetController()) PC->SetControlRotation((TowerAt.GetLocation()-C->GetActorLocation()).Rotation());
 		Pass1(.2f);Expect(S->Seen.Contains("ShoreSaid")&&EndKey()==0,TEXT("they speak first"));Hush();
-		const int32 Want=bLeave?WWEnd::Leave:WWEnd::Stay;
-		Expect(EndKey()==Want,TEXT("then one can choose"));Expect(EndKnock()&&!EndSeen(),TEXT("they wait when asked"));Hush();
-		SeaUse();Pass1(.2f);Expect(!EndSeen()&&DarkFor<=0,TEXT("one press is not enough"));Hour1(End==1?12:21);SeaUse();Pass1(3);
+		const int32 Want=bLeave?WWEnd::Leave:WWEnd::Stay,Row1=bLeave?0:1;
+		Expect(EndKey()==Want,TEXT("then one can choose"));SeaUse();
+		Expect(bShore&&Frozen()&&Sure==Row1,TEXT("both ways lie before the player, the nearer one on top"));
+		while (Sure!=2) ShoreKey(12);ShoreKey(1);Expect(!bShore&&Voice>0&&!EndSeen(),TEXT("they wait when asked"));Hush();
+		SeaUse();ShoreKey(1);ShoreKey(1);Expect(bSure&&!EndSeen()&&DarkFor<=0,TEXT("two quick presses are not enough"));
+		ShoreKey(15);Expect(bShore&&!bSure,TEXT("he may think again"));ShoreKey(12);ShoreKey(12);Expect(Sure==Row1,TEXT("and there are two ways now"));
+		Hour1(End==1?12:21);ShoreKey(1);Pass1(1);ShoreKey(1);Expect(!bShore,TEXT("said and confirmed"));Pass1(3);
 		Expect(Is(*FString::Printf(TEXT("End%d"),End))&&Is(bLeave?TEXT("Left"):TEXT("Stayed"))&&FMath::Abs(Hour()-8)<.2f&&FVector::Dist2D(C->GetActorLocation(),TowerAt.GetLocation())>10000,FString::Printf(TEXT("ending %d, and the island goes on the next morning"),End));
 		Expect(bReturn==(End!=3),TEXT("three of them ask before they give the island back"));bReturn=false;Pass1(1);Expect(!Frozen(),TEXT("and one can walk"));
 		Go(FVector(-60,0,14));Expect(EndKey()==0&&EndGoal().IsEmpty(),TEXT("nothing asks for it a second time"));

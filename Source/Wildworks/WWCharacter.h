@@ -22,13 +22,16 @@ struct FWWSoundSet
 
 // Going up a step is moving up, on and down again, and the engine takes it back when "on" was under 0.15 cm: too near the edge to stand.
 // Whoever stands against a riser starts from rest, and above some hundred frames a second that first bit is always shorter: the player
-// stood before a stair and did not go up. A step that failed for so little is tried once more with a whole centimetre.
+// stood before a stair and did not go up. A step that failed for so little is tried again with one, three, six and ten centimetres.
 UCLASS()
 class WILDWORKS_API UWWMovement : public UCharacterMovementComponent
 {
 	GENERATED_BODY()
 public:
 	virtual bool StepUp(const FVector& GravDir, const FVector& Delta, const FHitResult& Riser, FStepDownResult* OutStepDownResult = nullptr) override;
+	int32 Tell = 0; // dev: so many more things that are touched and steps that are tried go to the log (-gxclimb)
+protected:
+	virtual void HandleImpact(const FHitResult& Hit, float TimeSlice = 0.f, const FVector& MoveDelta = FVector::ZeroVector) override;
 };
 
 UCLASS()

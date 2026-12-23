@@ -116,6 +116,7 @@ void UGenesisSession::BridgeTest()
 		{-998,-192,492},{-1004,-264,553},{-1023,-316,570},{-1051,-419,556},{-1094,-448,573},{-1160,-468,644},{-1225,-488,713},{-1290,-507,781},{-1347,-505,807},{-1350,-437,817}};
 	FCollisionQueryParams Q;Q.AddIgnoredActor(C);
 	FHitResult Hit;
+	auto Named=[](const FHitResult& H){const auto* M=Cast<UStaticMeshComponent>(H.GetComponent());return M?GetNameSafe(M->GetStaticMesh()):GetNameSafe(H.GetActor());};
 	int32 Bad=0;
 	FVector Last=FVector::ZeroVector;
 	for (int32 I=0;I<int32(UE_ARRAY_COUNT(Way));I++)
@@ -124,7 +125,7 @@ void UGenesisSession::BridgeTest()
 		const bool bFoot=C->GetWorld()->SweepSingleByChannel(Hit,P+FVector(0,0,70),P-FVector(0,0,70),FQuat::Identity,ECC_Pawn,FCollisionShape::MakeSphere(12),Q);
 		if (!bFoot) {Bad++;UE_LOG(LogTemp,Display,TEXT("GENESIS BRIDGE nothing to stand on at step %d"),I);}
 		const FVector Now=(bFoot?Hit.ImpactPoint:P)+FVector(0,0,114); // clear over a step
-		if (I>0&&C->GetWorld()->SweepSingleByChannel(Hit,Last,Now,FQuat::Identity,ECC_Pawn,FCollisionShape::MakeCapsule(28,62),Q)) {Bad++;UE_LOG(LogTemp,Display,TEXT("GENESIS BRIDGE step %d is barred by %s"),I,Hit.GetActor()?*Hit.GetActor()->GetName():TEXT("?"));}
+		if (I>0&&C->GetWorld()->SweepSingleByChannel(Hit,Last,Now,FQuat::Identity,ECC_Pawn,FCollisionShape::MakeCapsule(28,62),Q)) {Bad++;UE_LOG(LogTemp,Display,TEXT("GENESIS BRIDGE step %d is barred by %s at %s%s"),I,*Named(Hit),*ShipAt.InverseTransformPosition(Hit.ImpactPoint).ToCompactString(),Hit.bStartPenetrating?TEXT(", from inside it"):TEXT(""));}
 		Last=Now;
 	}
 	Expect(!Bad,TEXT("one can walk up from the sand"));
@@ -135,7 +136,7 @@ void UGenesisSession::BridgeTest()
 	BridgeUse(34);for (int32 I=0;I<60;I++) BridgeTick(.1f);
 	Expect(ShipSwing>=1&&ShipFall>=1&&ShipLog.IsValid()&&ShipLog->GetActorEnableCollision(),TEXT("without the chair it opens"));
 	const bool bBarred=C->GetWorld()->SweepSingleByChannel(Hit,Last,In,FQuat::Identity,ECC_Pawn,FCollisionShape::MakeCapsule(28,62),Q);
-	if (bBarred&&Hit.GetActor()) UE_LOG(LogTemp,Display,TEXT("GENESIS BRIDGE in the doorway: %s"),*Hit.GetActor()->GetName());
+	if (bBarred&&Hit.GetActor()) UE_LOG(LogTemp,Display,TEXT("GENESIS BRIDGE in the doorway: %s at %s%s"),*Named(Hit),*ShipAt.InverseTransformPosition(Hit.ImpactPoint).ToCompactString(),Hit.bStartPenetrating?TEXT(", from inside it"):TEXT(""));
 	Expect(!bBarred,TEXT("one can walk in"));
 	if (ShipLog.IsValid())
 	{

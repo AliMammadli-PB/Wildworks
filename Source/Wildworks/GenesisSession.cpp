@@ -332,6 +332,11 @@ void UGenesisSession::Begin(AWWCharacter* Owner)
 	UE_LOG(LogTemp,Display,TEXT("GENESIS ready. %d definitions, %d collectibles, %d buildings"),Book->Entries.Num(),Items.Num(),Bodies.Num());
 }
 
+static FVector2D GXTrail(FRandomStream& R,int X,int Y) // where in its cell of 320 cm a thing of the trail lies
+{
+ const double East=X*320+R.FRandRange(30,290);
+ return {East,Y*320+R.FRandRange(30,290)};
+}
 // Trail cells use a separate save ID range and do not consume the camp RNG.
 void UGenesisSession::RefreshTrail()
 {
@@ -364,7 +369,7 @@ void UGenesisSession::RefreshTrail()
   const int Key=First+(X+16000)*32000+Y+16000;
   if((G<0?Key%3==0:Key%4!=1)||Active.Contains(Key)||S->Collected.Contains(Key))continue; // outside the vale far fewer: the wild is no wood yard
   FRandomStream R(Key);
-  const FVector Point(X*Cell+R.FRandRange(30,290),Y*Cell+R.FRandRange(30,290),Here.Z);
+  const FVector Point(GXTrail(R,X,Y),Here.Z);
   if(FVector::DistSquared2D(Point,C->Camp)<4400*4400)continue;
   FHitResult Hit;
   if(C->GetWorld()->LineTraceSingleByChannel(Hit,Point+FVector(0,0,350),Point-FVector(0,0,850),ECC_WorldStatic,Q)
@@ -374,6 +379,20 @@ void UGenesisSession::RefreshTrail()
    AddPickup(Kind,Hit.ImpactPoint,Kind=="Branch"?2:3,Key,R.FRandRange(0,360));if(Key%5<2)HangUp(Items.Last(),Key); // a handful, not one at a time: twelve stones for a kiln were five minutes of stooping
   }
  }
+}
+
+// Where RefreshTrail will lay something once the player comes near, known beforehand: the moss of the vale is laid from further off.
+bool UGenesisSession::OnTrail(FVector P,double Room) const
+{
+ constexpr int Cell=320;
+ for(int X=FMath::FloorToInt((P.X-Room)/Cell);X<=FMath::FloorToInt((P.X+Room)/Cell);++X)for(int Y=FMath::FloorToInt((P.Y-Room)/Cell);Y<=FMath::FloorToInt((P.Y+Room)/Cell);++Y)
+ {
+  const int Key=1100000000+(X+16000)*32000+Y+16000;
+  if(Key%3==0)continue;
+  FRandomStream R(Key);
+  if(FVector2D::DistSquared(GXTrail(R,X,Y),FVector2D(P))<Room*Room)return true;
+ }
+ return false;
 }
 
 void UGenesisSession::AddPickup(FName K,FVector P,int32 N,int32 Key,float Heading)
@@ -600,6 +619,7 @@ void UGenesisSession::Populate()
 	for (const FVector& P:TArray<FVector>(S->Cut)) Lend(P,60,1); // felled out there: its stump stands from the start
 	Lend(C->GetActorLocation(),3500,999);
 	Berries();
+	ValeFloor(); // after everything that lies about: it leaves room for it
 	if (bDemo) Demo();
 	if (int32 Big=0;FParse::Value(FCommandLine::Get(),TEXT("gxbig="),Big)) BigFactory(Big);
 	if (!Ground&&FParse::Param(FCommandLine::Get(),TEXT("gxclaim"))) // dev: claim what a ring of looks around the camp hits, to test without a player

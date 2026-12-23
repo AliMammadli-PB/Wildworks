@@ -571,6 +571,13 @@ void UGenesisSession::ValeTrees()
 		if (auto* Mesh=LoadObject<UStaticMesh>(nullptr,*FString::Printf(TEXT("/Game/Genesis/Found/%s/StaticMeshes/%s.%s"),*Name1,*Name1,*Name1),nullptr,LOAD_NoWarn|LOAD_Quiet)) if (auto* T=Isle->Sow(Mesh,Set.Value)) Woods.Add(T);
 	}
 	UE_LOG(LogTemp,Display,TEXT("GENESIS vale: %d trees of %d looks among the %d that stood there"),All,Sets.Num(),Stand1.Num());
+}
+
+// Moss, needles, patches and young firs on the ground between them (the rows marked Vale in WWIsland.cpp).
+void UGenesisSession::ValeFloor()
+{
+	auto* Isle=AWWIsland::Of(C);
+	if (!Isle||Slot!=GXVale||FParse::Param(FCommandLine::Get(),TEXT("gxoldvale"))) return;
 	Isle->SideOf=[this](FVector P,float Draw)
 	{
 		float Share[4];
@@ -581,6 +588,7 @@ void UGenesisSession::ValeTrees()
 		for (int32 I=0;I<4;I++) if ((Left-=Share[I])<0) return Sides[I];
 		return EWWBiome::Vale;
 	};
+	Isle->Settle(C->GetActorLocation());
 }
 
 // ---- the crew's places

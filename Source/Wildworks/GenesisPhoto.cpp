@@ -7,6 +7,7 @@
 #include "WWHUD.h"
 #include "WWIsland.h"
 #include "WWSettings.h"
+#include "WWSound.h"
 #include "Camera/CameraActor.h"
 #include "Camera/CameraComponent.h"
 #include "Engine/World.h"

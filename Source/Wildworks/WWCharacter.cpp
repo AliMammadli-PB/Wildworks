@@ -707,8 +707,10 @@ void AWWCharacter::Swim(float Dt)
 			return;
 		}
 	}
-	// The eyes a hand over the water, up and down with the waves.
-	M->Velocity.Z = FMath::Clamp((Level - 138. - Feet.Z) * 4., -160., 260.);
+	// The eyes a hand over the water, up and down with the waves. Over a shallow bed the legs are drawn up: where it lay between 126 and 138 cm deep
+	// (too deep to stand, too shallow to hang) the feet were pressed onto it and the swimmer crept along at a tenth of the speed, metres from the shore.
+	const double Bed = bFloor ? Floor.ImpactPoint.Z + 8. + GetCapsuleComponent()->GetScaledCapsuleRadius() * (1. / FMath::Max(.5, Floor.ImpactNormal.Z) - 1.) : Level - 138.;
+	M->Velocity.Z = FMath::Clamp((FMath::Max(Level - 138., Bed) - Feet.Z) * 4., -160., 260.);
 	// How far the nearest shore is, whichever it is: across a lake that is the other bank, not the one the player came from.
 	if ((ShoreIn -= Dt) <= 0.f)
 	{

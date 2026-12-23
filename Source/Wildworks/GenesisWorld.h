@@ -228,7 +228,8 @@ public:
 	UPROPERTY() float PowerX = 1;
 	UPROPERTY() float Fed = 0; // seconds that dried meat still holds the hunger back
 	UPROPERTY() int32 Mode = 0; // chosen with a new game: 0 as it was meant, 1 calm, 2 hard
-	float Need() const {return Mode==1?0.f:Mode==2?1.5f:1.f;} // how fast hunger and cold take hold
+	bool bRests=false; // with two: whoever has not touched a key for five minutes sits, and neither hunger nor cold goes on
+	float Need() const {return Mode==1||bRests?0.f:Mode==2?1.5f:1.f;} // how fast hunger and cold take hold
 	float Pain() const {return Mode==1?.6f:Mode==2?1.5f:1.f;} // how much a blow or a fall takes
 	UPROPERTY() float Food = 100;
 	UPROPERTY() float Warmth = 100; // 0 to 100: snow, the high ground and wet clothes at night take it, a fire gives it back (GenesisCold.cpp)

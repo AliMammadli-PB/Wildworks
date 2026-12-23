@@ -748,6 +748,7 @@ void FGXCoop::Hear(TArray<uint8>& Message)
 		{
 			G->Feedback(bFirst?FString::Format(*GX("Gecə rifdə bir qayıq parçalandı. {0} sağdır.","A boat broke up on the reef in the night. {0} is alive.","Gece kayalıklarda bir tekne parçalandı. {0} hayatta."),FStringFormatOrderedArguments{FStringFormatArg(Friend)}):WWF(TEXT("{0} is here"),Friend));
 			G->ToastTime=8;G->C->Sound(G->C->UiSelect,1.f);
+			G->Self("friend.in"); // Əli is the host: the guest is somebody else
 		}
 		return;
 	case EWord::News:
@@ -1064,7 +1065,7 @@ bool FGXCoop::Tick(float Dt)
 			if (Stage>=EStage::Loading)
 			{
 				Told=WWF(TEXT("{0} has left"),Friend);
-				if (G) G->Feedback(Told);
+				if (G) {G->Feedback(Told);G->Self("friend.out");}
 			}
 			bMyNight=bTheirNight=false;
 			Go(EStage::Idle);

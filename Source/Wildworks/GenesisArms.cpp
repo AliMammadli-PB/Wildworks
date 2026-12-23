@@ -675,6 +675,7 @@ void UGenesisSession::MateTick(float Dt)
 		bFellThere=bNow;
 		if (bNow&&Alive())
 		{
+			Self("friend.down");
 			Feedback(FString::Printf(TEXT("%s %s"),*Co.Friend,*Tr(TEXT("yerə yıxıldı. Yanına çat və E düyməsini basılı saxla"),TEXT("is down. Get there and hold E"),TEXT("yere yığıldı. Yanına git ve E tuşunu basılı tut"))));ToastTime=8;
 			C->Sound(C->UiSelect,1.f);
 		}

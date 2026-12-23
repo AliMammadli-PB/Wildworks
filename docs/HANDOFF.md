@@ -191,6 +191,14 @@ Tester üçün: `-gxskip -gxera=N` boş yaddaşda oyunu N-ci dövrdə başladır
   **Əllər ağ görünür** (0.4.2-dəki kimi): 0.6.0-da düzəldilir.
 - **Yoxlanmayıb**: paketdə düşərgə qeydini götürmək, Linux, yeni səslərin qulaqla dinlənməsi, əl ilə başdan-sona oyun.
 
+## 0.10.0: iki nəfər (feature/coop)
+- Qaydalar layihənin `design/coop.md` faylındadır; kod `GenesisCoop.*` (söhbət, xəbərlər), `WWWire.*` (xətt), `WWLine.*` (serverdə kod, ad, dostlar).
+- Dostun bədəni: `Tools/people_import.py` (`make_world.ps1 -Only people_import`, render lazımdır) `GX_Mate`-i gətirir; olmasa, oyunçunun öz bədəni görünür. `UGenesisSession::BonesOf` istənilən bədəni kliplərə bağlayır. Gödəkçənin rəngi: ayarlarda "Gödəkçən", `GXJackets`; narıncı və göy yoxdur (Nigar, Rauf).
+- İki nəfərlə ölənin çantası adını daşıyır (`FGXUnit::Recipe`, `WhoseBag`).
+- Danışan sözlər dəyişəndə `GXSpeech` artır: köhnə versiya qoşulmur, "yenilə" yazısı çıxır.
+- Edilməyib (dizaynın "kəsilə bilər" siyahısından): qoyulan planın solğun kölgəsi, "yalnız öz tikdikləri". Firewall üçün Windows özü soruşur, quraşdırıcı admin istəmir.
+- Yoxlama: `check.ps1 -Only coop`, `Tools/coop.ps1` (bir kompüterdə iki nüsxə), `coop.ps1 -Line` (server üzərindən).
+
 ## 0.8.0: ada (feature/0.8.0; 0.7.0 və 0.10.0-ın işləri də buradadır)
 Ali 23 dekabrda dedi: deyilənlərin hamısı 0.8.0-dadır, tapılan problemlər 0.9.0-da düzəlir. 0.7.0 ayrıca dərc olunmur.
 **0.8.0 23 dekabrda sayta qoyuldu** (197e067-dən yığılıb), açılış filmi olmadan: film sonrakı buildə girir. Yeni Setup və launcher də onunla çıxdı. Saytdakı köhnə Windows faylları silindi; 0.6.0-ın paketi kompüterdə `Build\Wildworks-Windows-0.6.0-2026-12-22`, səhifəsi, Setup-ı və manifesti serverdə `/root/wildworks-backup-0.6.0-2026-12-23` qovluğundadır. Launcher ilə quraşdırma bu dəfə sınanmadı (Ali özü yoxlayır).

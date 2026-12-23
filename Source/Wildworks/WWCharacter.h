@@ -186,6 +186,9 @@ private:
 	UPROPERTY() TArray<TObjectPtr<USoundBase>> UiSelect;
 	UPROPERTY() TArray<TObjectPtr<USoundBase>> UiBack;
 	UPROPERTY() TObjectPtr<UMaterialInterface> FootprintMaterial;
+	UPROPERTY() TObjectPtr<UMaterialInterface> PrintDeep;  // Tools/rain_fx.py: the shape pressed in, and its shade
+	UPROPERTY() TObjectPtr<UMaterialInterface> PrintShade;
+	FName Underfoot; // what the last step was heard on
 
 	TSharedPtr<class SWidget> ReportWidget;
 	float GhostYaw = 0.f;

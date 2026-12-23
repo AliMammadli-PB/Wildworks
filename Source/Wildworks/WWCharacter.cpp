@@ -25,6 +25,7 @@
 #include "Engine/SkeletalMesh.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/DecalComponent.h"
+#include "Materials/MaterialInstanceDynamic.h"
 #include "Components/StaticMeshComponent.h"
 #include "EnhancedInputComponent.h"
 #include "EnhancedInputSubsystems.h"
@@ -160,6 +161,8 @@ void AWWCharacter::BeginPlay()
 	UiSelect = WWLoadSounds(TEXT("ui_select"), 1);
 	UiBack = WWLoadSounds(TEXT("ui_back"), 1);
 	SwishSounds = WWLoadSounds(TEXT("chop_swing"), 4); // air parting round a tool (Tools/chop_audio.py)
+	PrintDeep = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Genesis/M_PrintDeep.M_PrintDeep"), nullptr, LOAD_NoWarn | LOAD_Quiet);
+	PrintShade = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Genesis/M_PrintShade.M_PrintShade"), nullptr, LOAD_NoWarn | LOAD_Quiet);
 	FootprintMaterial = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Props/FX/M_Footprint.M_Footprint"));
 	ToolMesh->SetStaticMesh(AxeMesh);
 	USkeletalMesh* Body = LoadObject<USkeletalMesh>(nullptr, TEXT("/Game/Characters/Mannequins/Meshes/SKM_Manny_Simple.SKM_Manny_Simple"));
@@ -235,6 +238,23 @@ void AWWCharacter::Foot(const TArray<TObjectPtr<USoundBase>>& From, FVector At, 
 void AWWCharacter::Footprint(bool bLeft)
 {
 	if (!FootprintMaterial) return;
+	// Sand, snow and mud are pressed in: a sole with a rim round it, and its shade. They stay for a minute and a half; the faint print elsewhere goes sooner.
+	if (const bool bDeepSand = Underfoot == "sand", bSnow = Underfoot == "snow"; PrintDeep && PrintShade && (bDeepSand || bSnow || Underfoot == "mud"))
+	{
+		const FVector Way = GetActorForwardVector().GetSafeNormal2D(), At = GetActorLocation() - FVector(0, 0, GetCapsuleComponent()->GetScaledCapsuleHalfHeight()) + GetActorRightVector() * (bLeft ? -11.f : 11.f) - GetActorForwardVector() * 24.f;
+		for (UMaterialInterface* Look : { PrintDeep.Get(), PrintShade.Get() })
+			if (UDecalComponent* D = UGameplayStatics::SpawnDecalAtLocation(this, Look, FVector(14, 12, 19), At, FRotator(-90, GetActorRotation().Yaw, 0), 90.f))
+			{
+				auto* Mine = D->CreateDynamicMaterialInstance();
+				Mine->SetVectorParameterValue("At", FLinearColor(At.X, At.Y, At.Z));
+				Mine->SetVectorParameterValue("Way", FLinearColor(Way.X, Way.Y, bLeft ? -1.f : 1.f));
+				Mine->SetScalarParameterValue("Deep", bSnow ? 3.4f : bDeepSand ? 2.2f : 1.7f);
+				Mine->SetScalarParameterValue("Shade", bSnow ? .3f : .45f);
+				Mine->SetVectorParameterValue("Tone", bSnow ? FLinearColor(.36f, .46f, .62f) : bDeepSand ? FLinearColor(.2f, .125f, .064f) : FLinearColor(.028f, .021f, .014f));
+				D->SetFadeScreenSize(0.f);
+			}
+		return;
+	}
 	// Under the body's own feet, which stand a little behind the eyes (GenesisArms).
 	const FVector Feet = GetActorLocation() - FVector(0, 0, GetCapsuleComponent()->GetScaledCapsuleHalfHeight()) + GetActorRightVector() * (bLeft ? -11.f : 11.f) - GetActorForwardVector() * 24.f;
 	if (UDecalComponent* D = UGameplayStatics::SpawnDecalAtLocation(this, FootprintMaterial, FVector(10, 7, 15), Feet, FRotator(-90, GetActorRotation().Yaw, 0), 30.f))
@@ -298,12 +318,14 @@ bool AWWCharacter::SurfaceSound(const FHitResult& Floor,float Volume,int32 Gait)
 	for(TActorIterator<ATargetPoint> A(GetWorld());A;++A)
 		if(A->ActorHasTag("Mud")&&FVector::DistSquared2D(A->GetActorLocation(),Floor.ImpactPoint)<FMath::Square(A->GetActorScale3D().X*100.))Soil="PM_Mud";
 	if(const auto* Isle=AWWIsland::Of(this);Terrain&&Isle&&Isle->Snow(Floor.ImpactPoint)>.5f&&Soil!="PM_Rock")Soil="PM_Snow";
+	if(Terrain&&Genesis&&Soil=="PM_Sand"&&Genesis->Damp>.55f&&Genesis->GroundAt(Floor.ImpactPoint)==5)Soil="PM_Mud"; // rain turns the desert to mud; a beach stays sand
 	const bool Named=Soil.ToString().StartsWith(TEXT("PM_"));
 	if(Named)Wood=Soil=="PM_Wood";
 	const bool Hard=Water||(Named?Soil=="PM_Rock"||Soil=="PM_Metal"||Soil=="PM_Wood":Stone||Metal||Wood);
 	// Soft ground: mud in the rain and on a bank, fallen leaves under a tree, grass everywhere else.
 	const TCHAR* Ground=Water?TEXT("water"):Soil=="PM_Rock"||(!Named&&Stone)?TEXT("rock"):Soil=="PM_Metal"||(!Named&&Metal)?TEXT("metal"):Wood?TEXT("wood"):Soil=="PM_Snow"?TEXT("snow"):Soil=="PM_Sand"||bSand?TEXT("sand"):Soil=="PM_Leaves"?TEXT("leaves")
 		:Soil=="PM_Mud"||(Genesis&&(Genesis->Wet>.35f||Genesis->InWater(Floor.ImpactPoint-FVector(0,0,45))))?TEXT("mud"):Soil=="PM_Gravel"?TEXT("gravel"):Soil=="PM_Dirt"?TEXT("dirt"):Greenery()==1?TEXT("leaves"):TEXT("grass");
+	Underfoot=Ground;
 	static const TCHAR* Gaits[]={TEXT("walk"),TEXT("run"),TEXT("jump")};
 	UE_LOG(LogTemp,VeryVerbose,TEXT("GENESIS step on %s (%s), recordings %d"),Ground,Gaits[FMath::Clamp(Gait,0,2)],Steps.Contains(*FString::Printf(TEXT("%s_%s"),Ground,Gaits[FMath::Clamp(Gait,0,2)]))?1:0);
 	if(const auto* Set=Steps.Find(*FString::Printf(TEXT("%s_%s"),Ground,Gaits[FMath::Clamp(Gait,0,2)]));Set&&Set->List.Num())Foot(Set->List,Floor.ImpactPoint,Volume*(Water?FMath::GetMappedRangeValueClamped(FVector2f(4,45),FVector2f(.8f,1.25f),Wade):1.f),Water?FMath::GetMappedRangeValueClamped(FVector2f(4,45),FVector2f(1.12f,.82f),Wade):1.f); // deep water answers louder and lower
@@ -370,9 +392,7 @@ void AWWCharacter::Landed(const FHitResult& Hit)
 		Hops = 0;
 		ApplySpeed();
 	}
-	SurfaceSound(Hit,1.1f,2);
-	Footprint(true);
-	Footprint(false);
+	if(!SurfaceSound(Hit,1.1f,2)){Footprint(true);Footprint(false);}
 	// Bunny hop: Space held on landing jumps again at once, and each hop or slide in the chain is faster than the last.
 	OnGround = 0.f;
 	if (bJumpHeld && !bMenu && !bPack && Stumble <= 0.f)

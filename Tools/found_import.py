@@ -8,7 +8,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from since import due
 SRC, DEST = Path(__file__).resolve().parents[1] / 'Art/genesis/found', '/Game/Genesis/Found'
 SKIP = ('Hammer', 'Roots1', 'Roots2', 'Roots3')   # the hammer has another grip; the firs have roots of their own bark (Tools/roots_import.py)
-SOFT = ('Branch', 'Leaf', 'Fiber', 'Rope', 'Berry', 'Meat', 'Roast', 'Fish', 'FishRoast', 'Grouse', 'Gull', 'Duck', 'DuckSwim')   # carried or picked up: nothing to walk into
+SOFT = ('Branch', 'Leaf', 'Fiber', 'Rope', 'Berry', 'Meat', 'Roast', 'Fish', 'FishRoast', 'Grouse', 'Gull', 'Duck', 'DuckSwim', 'HangFiber', 'HangBranch', 'HangLeaf', 'HangBerry')   # carried or picked up: nothing to walk into
 KIND = json.loads((SRC / 'models.json').read_text(encoding='utf-8'))   # where each of the island's belongs, and whether one bumps into it
 SOFT += tuple(n for n, k in KIND.items() if k['bump'] not in ('block', 'mesh') and k['place'] != 'built by the player')   # what the player builds is aimed at, so it is solid
 CLOTH = {f'GX_{n}': SRC.parents[1] / f'film/{n}.glb' for n in ('CanopyHung', 'CanopySnow', 'CanopyHeath')}   # the three parachutes, where the film left them
@@ -71,7 +71,7 @@ for f in sorted(SRC.glob('GX_*.glb')) + sorted(CLOTH.values()):
     bring(f, DEST)
     mesh = u.load_asset(f'{DEST}/{f.stem}/StaticMeshes/{f.stem}')
     assert mesh, f'{f.stem} did not come in as {DEST}/{f.stem}/StaticMeshes/{f.stem}'
-    tris = mesh.get_num_triangles(0); leafy = name in ('Leaf', 'Berry')
+    tris = mesh.get_num_triangles(0); leafy = name in ('Leaf', 'Berry', 'HangFiber', 'HangLeaf', 'HangBerry')
     for slot in mesh.static_materials:
         m = slot.material_interface
         if leafy and isinstance(m, u.MaterialInstanceConstant):   # leaves are seen from both sides, and cut out of their picture

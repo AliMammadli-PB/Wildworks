@@ -6,6 +6,7 @@
 #include "WWIsland.h"
 #include "WWStream.h"
 #include "EngineUtils.h"
+#include "Engine/OverlapResult.h"
 #include "Engine/StaticMeshActor.h"
 #include "Engine/StaticMesh.h"
 #include "Camera/CameraComponent.h"
@@ -186,34 +187,61 @@ void UGenesisSession::Claim(const FHitResult& H)
 	M->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	Items.Add({Id,Kind,A,Kind=="Stone"&&Size.GetAbsMax()>25?3:Size.GetAbsMax()>90?2:1});
 }
-// E held: takes the nearest loose thing within reach of the feet, one after another, without aiming at each. On the forest
-// map the plants around the player are claimed as pickups first. Returns false when nothing is in reach.
+// E held: takes whatever the crosshair passes over, one thing after another, also what it passed while the hand was still busy.
+// Each thing once: with a full pack it would be tried for ever. Returns false when there is nothing to take.
 bool UGenesisSession::Gather()
 {
-	const FVector Feet=C->GetActorLocation()-FVector(0,0,60);
-	auto Nearest=[&]{
-		int32 Best=-1; double Near=250*250;
-		for(int32 I=0;I<Items.Num();I++) if(auto* A=Items[I].Model.Get())
-			if(const double D=FVector::DistSquared(A->GetStaticMeshComponent()->Bounds.Origin,Feet);D<Near){Near=D;Best=I;}
-		return Best;};
-	if(Pickup<0)Pickup=Nearest();
-	if(Pickup<0&&!Ground)
+	if(Items.IsValidIndex(Pickup))Swept.AddUnique(Items[Pickup].Model);
+	while(!Swept.IsEmpty())
 	{
-		double Near=230*230; FHitResult Loose;
-		for(auto Weak:Forage)if(auto* Mesh=Weak.Get();Mesh&&Mesh->GetStaticMesh()&&Mesh->Bounds.GetBox().ComputeSquaredDistanceToPoint(Feet)<230*230)
-			for(int32 Id:Mesh->GetInstancesOverlappingSphere(Feet,230,true))
-			{
-				FTransform At;
-				if(!Mesh->GetInstanceTransform(Id,At,true)||At.GetScale3D().GetAbsMax()<.005)continue;
-				if(const double D=FVector::DistSquared(At.GetLocation(),Feet);D<Near){Near=D;Loose.Component=Mesh;Loose.Item=Id;}
-			}
-		if(Loose.Component.IsValid()){const int32 Before=Items.Num();Claim(Loose);if(Items.Num()>Before)Pickup=Before;}
+		const TWeakObjectPtr<AStaticMeshActor> Next=Swept[0];Swept.RemoveAt(0);
+		if(!Next.IsValid()||Tried.Contains(Next))continue;
+		const FVector At=Next->GetStaticMeshComponent()->Bounds.Origin;
+		if(FVector::Dist(At,C->GetActorLocation())>430)continue;
+		Tried.Add(Next);
+		Contact=Next.Get();GrabPoint=At;
+		Action=ActionLength=Swept.Num()>1?.18f:.27f;Pending="Grab";bContact=false;GrabLeft=!GrabLeft; // quicker than a single press: this is a sweep, not a reach
+		return true;
 	}
-	if(!Items.IsValidIndex(Pickup)||!Items[Pickup].Model.IsValid())return false;
-	Contact=Items[Pickup].Model.Get();
-	GrabPoint=Items[Pickup].Model->GetStaticMeshComponent()->Bounds.Origin;
-	Action=ActionLength=.26f;Pending="Grab";bContact=false; // quicker than a single press: this is a sweep, not a reach
-	return true;
+	return false;
+}
+// Not everything lies on the ground: loose bast and vines hang from a trunk, a broken bough is caught on it, a low twig is within reach.
+void UGenesisSession::Hang(FGXPickup& I,int32 Key)
+{
+	static const TMap<FName,FName> Looks={{"Fiber","HangFiber"},{"Branch","HangBranch"},{"Leaf","HangLeaf"},{"Berry","HangBerry"}};
+	const FName* Look=Looks.Find(I.Kind);
+	UStaticMesh* Mesh=Look?Model(*Look):nullptr;
+	auto* A=I.Model.Get();
+	if(!Mesh||!A)return; // not brought in yet
+	const FVector P=A->GetActorLocation();
+	TArray<FOverlapResult> Near;
+	C->GetWorld()->OverlapMultiByObjectType(Near,P+FVector(0,0,120),FQuat::Identity,FCollisionObjectQueryParams(ECC_Destructible),FCollisionShape::MakeSphere(480));
+	const AWWResourceNode* Tree=nullptr;
+	for(const auto& O:Near)if(const auto* N=Cast<AWWResourceNode>(O.GetActor());N&&N->Item=="Wood"&&!N->bSpent&&N->TrunkRadius*N->GetActorScale3D().X>=11
+		&&(!Tree||FVector::DistSquared2D(N->GetActorLocation(),P)<FVector::DistSquared2D(Tree->GetActorLocation(),P)))Tree=N;
+	if(!Tree)return;
+	const FVector Foot=Tree->GetActorLocation(),Way=(P-Foot).GetSafeNormal2D();
+	if(Way.IsNearlyZero())return;
+	FRandomStream R(Key*7+3);
+	const FVector From(FVector(Foot.X,Foot.Y,FMath::Max(P.Z,Foot.Z)+R.FRandRange(112.f,168.f))+Way*230);
+	FCollisionQueryParams Q;Q.bTraceComplex=true;Q.AddIgnoredActor(C);
+	FHitResult H;
+	if(!C->GetWorld()->LineTraceSingleByChannel(H,From,From-Way*235,ECC_Visibility,Q)||H.GetActor()!=Tree)return;
+	auto* M=A->GetStaticMeshComponent();
+	M->SetStaticMesh(Mesh);
+	A->SetActorTransform(FTransform(FRotator(R.FRandRange(-7.f,7.f),float(Way.Rotation().Yaw)+R.FRandRange(-14.f,14.f),0),H.ImpactPoint-Way*1.5,FVector(R.FRandRange(.85f,1.15f))));
+	M->SetCastShadow(true);
+	M->SetCullDistance(5200);
+	I.Tree=const_cast<AWWResourceNode*>(Tree);I.Fall=P;
+}
+// Whose tree is felled comes down with it.
+void UGenesisSession::HangTick()
+{
+	for(auto& I:Items)if(!I.Fall.IsZero()&&(!I.Tree.IsValid()||Cast<AWWResourceNode>(I.Tree.Get())->bSpent))
+	{
+		if(auto* A=I.Model.Get())A->SetActorLocationAndRotation(I.Fall+FVector(0,0,6),FRotator(-78,A->GetActorRotation().Yaw,0));
+		I.Fall=FVector::ZeroVector;
+	}
 }
 // Is the thing the player looks at plain ground (and not a building, a pickup, the station or a tree)?
 bool UGenesisSession::IsGround(const FHitResult& H) const

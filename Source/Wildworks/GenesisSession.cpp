@@ -59,6 +59,8 @@ UStaticMesh* UGenesisSession::Model(FName K)
 		Models.Add(K,Mesh);
 		return Mesh;
 	}
+	if (const FString Word=K.ToString();Word.StartsWith(TEXT("Hang"))) // what hangs on the trunks; none of them is a must
+		return Models.Add(K,LoadObject<UStaticMesh>(nullptr,*FString::Printf(TEXT("/Game/Genesis/Found/GX_%s/StaticMeshes/GX_%s.GX_%s"),*Word,*Word,*Word),nullptr,LOAD_NoWarn|LOAD_Quiet)).Get();
 	static const bool Free=FParse::Param(FCommandLine::Get(),TEXT("wwmannequin")); // dev: pictures anyone may look at show none of the bought models
 	if (Free&&K.ToString().StartsWith(TEXT("Trail"))) return Model(K=="TrailStone"?FName("Stone"):FName("Wood"));
 	FString Path=TEXT("/Game/Genesis/FieldKit/StaticMeshes/GX_")+K.ToString();
@@ -367,7 +369,7 @@ void UGenesisSession::RefreshTrail()
    &&!Hit.bStartPenetrating&&Hit.ImpactNormal.Z>.72&&!InWater(Hit.ImpactPoint))
   {
    const FName Kind=Types[Row][R.RandRange(0,3)];
-   AddPickup(Kind,Hit.ImpactPoint,Kind=="Branch"?2:3,Key,R.FRandRange(0,360)); // a handful, not one at a time: twelve stones for a kiln were five minutes of stooping
+   AddPickup(Kind,Hit.ImpactPoint,Kind=="Branch"?2:3,Key,R.FRandRange(0,360));if(Key%5<2)Hang(Items.Last(),Key); // a handful, not one at a time: twelve stones for a kiln were five minutes of stooping
   }
  }
 }
@@ -415,6 +417,7 @@ void UGenesisSession::SpawnPickups()
 		++Id; // before the height test: an id must not depend on which pieces of a streamed map happen to be loaded
 		if (P.Z < (Ground?-115.:-1000000.) || S->Collected.Contains(Id)) continue;
 		AddPickup(K,P,K=="Fiber"?4:K=="Leaf"?6:3,Id,Heading);
+		if (I>=8&&(K=="Fiber"||Id%5<2)) Hang(Items.Last(),Id); // nearly all the bast hangs, some of the rest
 	}
 	// Separate random stream and IDs preserve existing saves and original spawns.
  if(!Ground)
@@ -428,6 +431,7 @@ void UGenesisSession::SpawnPickups()
    const float Heading=Lay.FRandRange(0,360);
    if(FMath::Abs(P.Z-Origin.Z)>1350||S->Collected.Contains(5000+I))continue;
    AddPickup(Types[I%3],P,I%3==1?2:3,5000+I,Heading);
+   if(I>=9&&I%5<2)Hang(Items.Last(),5000+I);
   }
  }
  if(const auto* Bed=Deposits.FindByPredicate([](const FGXDeposit& D){return D.Item=="CopperOre";})) // green stones lying about the first copper bed

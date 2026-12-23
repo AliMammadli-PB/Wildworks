@@ -45,7 +45,7 @@ void UGenesisSession::Interact()
 	{
 		Contact=Items[Pickup].Model.Get();
 		GrabPoint=Items[Pickup].Model->GetStaticMeshComponent()->Bounds.Origin;
-		Action=ActionLength=.48f;Pending="Grab";bContact=false;
+		Action=ActionLength=.48f;Pending="Grab";bContact=false;GrabLeft=!GrabLeft;
 		return;
 	}
 	if (Station.IsValid()&&Focus.Get()==Station.Get())
@@ -115,7 +115,9 @@ void UGenesisSession::Perform()
 		const int32 Strands=P.Id>0&&P.Kind=="Leaf"&&C->Inventory->Add("Fiber",2)?2:0;
 		Feedback(FString::Printf(TEXT("+%d   %s"),P.Count,*Name(P.Kind))+(Strands?FString::Printf(TEXT("      +%d   %s"),Strands,*Name("Fiber")):FString()));
 		C->Sound(C->PickSounds,.8f);
-		P.Model->Destroy(); Items.RemoveAt(I); Pickup=-1;
+		P.Model->SetActorEnableCollision(false);
+		Flights.Add({P.Model,P.Model->GetActorLocation(),0,float(P.Model->GetActorScale3D().X)});
+		Items.RemoveAt(I); Pickup=-1;
 	}
 	if(Pending=="Punch")
 	{
@@ -488,7 +490,10 @@ void UGenesisSession::Command(int32 Key)
 		if(S->Held.IsNone())
 		{
 			JabLeft=!JabLeft;
-			Action=ActionLength=.38f;Pending="Punch";bContact=false;
+			// Against something wide both palms push; else never twice the same way.
+			const bool Wide=Cast<AWWResourceNode>(Focus.Get())||Unit>=0;
+			Blow1=Wide&&Blow1!=2?2:(Blow1+1+FMath::RandHelper(3))%4;
+			Action=ActionLength=Blow1==2?.5f:Blow1==0?.38f:.44f;Pending="Punch";bContact=false;
 			C->Sound(C->SwishSounds,.23f);
 			return;
 		}
@@ -862,12 +867,14 @@ void UGenesisSession::Tick(float Dt)
  }
 #endif
  if(!IsModal())LookAt();
+ if(!HoldMine){Swept.Reset();Tried.Reset();}
  if(!IsModal()&&!C->bBuild&&Action<=0&&HoldMine)
  {
   auto* Node=Cast<AWWResourceNode>(Focus.Get());
   if(Node&&!Node->bSpent&&Node->RequiredTool==EWWTool::Pickaxe)Interact();
-  else if(Unit<0&&Focus.Get()!=Station.Get()&&!C->bPack&&!C->bMenu&&!Frozen())Gather(); // E held: keeps picking up whatever lies in reach
+  else if(Unit<0&&Focus.Get()!=Station.Get()&&!C->bPack&&!C->bMenu&&!Frozen())Gather(); // E held: takes whatever the crosshair passes over
  }
+ else if(!IsModal()&&!C->bBuild&&HoldMine&&Pending=="Grab"&&Items.IsValidIndex(Pickup))Swept.AddUnique(Items[Pickup].Model); // the hand is busy: it is next
 #if !UE_BUILD_SHIPPING
  if(bPlaced&&!IsModal()&&Action<=0&&C->GetWorld()->GetTimeSeconds()>=4&&FParse::Param(FCommandLine::Get(),TEXT("gxtest"))&&FParse::Param(FCommandLine::Get(),TEXT("gxforagetest")))
  {

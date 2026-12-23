@@ -31,6 +31,8 @@ struct FGXPickup
 	FName Kind;
 	TWeakObjectPtr<AStaticMeshActor> Model;
 	int32 Count;
+	TWeakObjectPtr<AActor> Tree=nullptr; // what it hangs on, and where it comes down when that is felled
+	FVector Fall=FVector::ZeroVector;
 };
 UCLASS()
 class UGenesisSession : public UObject
@@ -165,7 +167,19 @@ public:
  UPROPERTY() TObjectPtr<UTexture2D> CraftActions;
  void Icon(AWWHUD& H,FName Item,float X,float Y,float Size,float K);
  UTexture2D* Pictured(FName Item);
-	bool JabLeft=false;
+	bool JabLeft=false,GrabLeft=false;
+	int32 Blow1=0; // how the bare hand strikes: 0 straight, 1 from the side, 2 both palms push, 3 the open hand across
+	// What empty hands do by themselves (Anim): the way they hang, and a habit now and then. X, Y of a turn: the palm's, the fingers'.
+	FVector Loll[2]={FVector(0),FVector(0)},LollTo[2]={FVector(0),FVector(0)};
+	FVector2D LollNow[2]={FVector2D(0),FVector2D(0)},LollTurn[2]={FVector2D(0),FVector2D(0)};
+	int32 Habit=-1,HabitWas=-1,HabitOut=0;
+	float LollIn=0,HabitIn=6,HabitAt=0,HabitUp=0;
+	// E held: what the crosshair passed over is taken, one after another, even if it was passed quickly.
+	TArray<TWeakObjectPtr<AStaticMeshActor>> Swept,Tried;
+	struct FGXFlight{TWeakObjectPtr<AStaticMeshActor> Model;FVector From;float Age=0,Size=1;};
+	TArray<FGXFlight> Flights; // taken, and on its way into the hand
+	void Hang(FGXPickup& I,int32 Key);
+	void HangTick();
 	bool Frozen() const {return Intro>0||Title>0||Sleep>0||bFilm||bPhoto||!Alive();}
 	// GenesisFilm.cpp: the opening film, and lying where it leaves the player
 	UPROPERTY() TObjectPtr<class UMediaPlayer> FilmPlayer;

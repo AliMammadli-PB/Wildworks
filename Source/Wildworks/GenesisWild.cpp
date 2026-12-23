@@ -681,7 +681,7 @@ void UGenesisSession::Berries()
 			const FVector P=Land(I%3?Wide:Near);
 			if (P.Z<-1000000||InWater(P)||FMath::Abs(Land(P+FVector(110,0,0)).Z-P.Z)>130||FMath::Abs(Land(P-FVector(110,0,0)).Z-P.Z)>130) continue; // not on top of a trunk or a boulder
 			All++;Close+=FVector::DistSquared2D(P,Origin)<5200.*5200;
-			if (!S->Collected.Contains(From+I)) AddPickup("Berry",P,4,From+I,R.FRandRange(0.f,360.f));
+			if (!S->Collected.Contains(From+I)) {AddPickup("Berry",P,4,From+I,R.FRandRange(0.f,360.f));if (I%2) Hang(Items.Last(),From+I);}
 			break;
 		}
 	}
@@ -778,7 +778,16 @@ void UGenesisSession::WildTick(float Dt)
 		if (Down.Age>7) Stick->AddWorldOffset(FVector(0,0,-40*Dt)); // and the ground takes it
 	}
 	if (Slot==GXVale) Bend(Dt);
-	if (Slot==GXVale&&(PostClock+=Dt)>.35f) {PostClock=0;Stand(C->GetActorLocation());}
+	for (int32 I=Flights.Num()-1;I>=0;I--) // what is taken comes along with the hand
+	{
+		auto& F=Flights[I];auto* Thing=F.Model.Get();
+		F.Age+=Dt/.17f;
+		if (!Thing||F.Age>=1) {if (Thing) Thing->Destroy();Flights.RemoveAtSwap(I);continue;}
+		const float On=FMath::SmoothStep(0.f,1.f,F.Age);
+		Thing->SetActorLocation(FMath::Lerp(F.From,C->Camera->GetComponentLocation()+C->Camera->GetForwardVector()*42-C->Camera->GetUpVector()*34,On));
+		Thing->SetActorScale3D(FVector(F.Size*(1-.75f*On)));
+	}
+	if (Slot==GXVale&&(PostClock+=Dt)>.35f) {PostClock=0;Stand(C->GetActorLocation());HangTick();}
 	if (bAsk&&Focus.Get()!=Station.Get()) bAsk=false;
 	if (const bool Now=S->Food<25;Now!=bHungry)
 	{

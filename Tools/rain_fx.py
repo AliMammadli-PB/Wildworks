@@ -1,6 +1,6 @@
 """Rain and snow in the air, the splashes on the ground, and the one number by which every ground knows how wet it is:
 /Game/Genesis/MPC_Weather (Wet, set by UGenesisSession::WeatherTick, and Rain: how hard it falls at this moment, for the rings in the puddles), M_Rain, M_Splash with the drops it throws
-up (M_SplashDrops), the water on rocks, trunks and walls (M_WetSkin, M_WetRuns), the stroke of lightning (M_Bolt); and M_Beam, the ray of the
+up (M_SplashDrops), the water on rocks, trunks and walls (M_WetSkin, M_WetRuns), the prints of the feet (M_PrintDeep, M_PrintShade), the stroke of lightning (M_Bolt); and M_Beam, the ray of the
 lighthouse (LampTick).
 M_Rain is drawn on a small ball round the eye. For each pixel it asks seven rings of rain, 0.75 to 23 m away, whether a drop crosses it there, and leaves
 out the rings that lie behind what is seen: so rain falls behind a trunk and in front of the wood, and is seen from under a roof. Lit by the light of the place.
@@ -88,6 +88,17 @@ RUNS = FACE + '''float2 lean=0; Mark=0; float flat_=smoothstep(.55,.85,n.z);
   }
 }
 return normalize(n+float3(lean,0));'''
+# A foot in sand, snow or mud: pressed in, with a rim pushed up round it. At is the middle of the sole, Way.xy where it points, Way.z the side the foot is on.
+PRINT = FACE + '''float2 q=(P.xy-At.xy)/1.08, f=normalize(Way.xy); float2 p=float2(dot(q,float2(-f.y,f.x))*Way.z, dot(q,f));
+float crumb=(N0.SampleLevel(N0Sampler,P.xy/9,0).b-.5)*1.1+(N0.SampleLevel(N0Sampler,P.xy/2.6,0).g-.5)*.5;
+float ball=length((p-float2(.3,4.6))/float2(5.,7.6))-1, heel=length((p-float2(-.2,-7.6))/float2(3.7,5.))-1, arch=length((p-float2(.9,-1.5))/float2(3.1,6.))-1;
+float d=min(min(ball*5.,heel*4.),arch*3.)+crumb, in_=smoothstep(.7,-1.1,d), rim=exp(-pow((d-1.5)/1.1,2.));
+'''
+PRESSED = PRINT + '''float h=Deep*(rim*.4-in_*(1+.25*saturate(p.y/8)+.13*sin(p.y*2.7)*smoothstep(-.6,-2,d)));
+float3 a=ddx(R), b=ddy(R), r1=cross(b,n), r2=cross(n,a); float det=dot(a,r1);   // the slope of h, read off the picture itself
+Mark=saturate(in_+rim*.9)*.95;
+return normalize(abs(det)*n-(det<0?-1.:1.)*(ddx(h)*r1+ddy(h)*r2)+n*1e-6);'''
+PRINTED = PRINT + 'return in_*Shade;'
 BOLT = '''  // One stroke from the cloud (UV.y 0) to the ground (1), with boughs that leave it on the way down and die out.
   float y=UV.y, x=UV.x-.5, a=0.;
   [unroll] for(int b=0;b<6;b++)
@@ -146,13 +157,14 @@ if __name__ == '__main__':
 
     # The rain on things: two decals over all that is near the player (UGenesisSession::WeatherTick).
     noise = u.load_asset('/Game/Genesis/Stream/StreamNoise'); assert noise, 'run Tools/vale_stream.py first'
-    def decal(name, code, kind, extra, more=()):
+    def decal(name, code, kind, extra, more=(), places=()):
         m = new(name); m.set_editor_property('material_domain', u.MaterialDomain.MD_DEFERRED_DECAL); m.set_editor_property('two_sided', False); m.set_editor_property('tangent_space_normal', False)
         far = node(m, u.MaterialExpressionWorldPosition, -900, 0, world_position_shader_offset=u.WorldPositionIncludedOffsets.WPT_CAMERA_RELATIVE); place = node(m, u.MaterialExpressionWorldPosition, -1200, 100)
         flat = node(m, u.MaterialExpressionTruncateLWC, -900, 100) if hasattr(u, 'MaterialExpressionTruncateLWC') else custom(m, 'return WSDemote(W);', {'W': (place, '')}, -900, 100, KIND.CMOT_FLOAT3)
         if hasattr(u, 'MaterialExpressionTruncateLWC'): assert lib.connect_material_expressions(place, '', flat, '')
         pins = {'R': (far, ''), 'P': (flat, ''), 'V': (node(m, u.MaterialExpressionCameraVectorWS, -900, 200), ''), 'N0': (node(m, u.MaterialExpressionTextureObject, -900, 300, texture=noise, sampler_type=u.MaterialSamplerType.SAMPLERTYPE_MASKS), '')}
         pins |= {n: (node(m, u.MaterialExpressionScalarParameter, -900, 400 + 80 * k, parameter_name=n, default_value=0.), '') for k, n in enumerate(extra)}
+        pins |= {n: (node(m, u.MaterialExpressionVectorParameter, -1200, 400 + 160 * k, parameter_name=n, default_value=u.LinearColor(0, 1, 1, 0)), '') for k, n in enumerate(places)}
         if 'T*' in code: pins['T'] = (node(m, u.MaterialExpressionTime, -900, 800), '')
         return m, custom(m, code, pins, -300, 0, kind, more)
     m, a = decal('M_WetSkin', SKIN, KIND.CMOT_FLOAT1, ['Wet', 'Roof'])
@@ -161,6 +173,11 @@ if __name__ == '__main__':
     m, a = decal('M_WetRuns', RUNS, KIND.CMOT_FLOAT3, ['Wet', 'Roof', 'Rain'], ['Mark']); first = str(lib.get_material_expression_output_names(a)[0]) if hasattr(lib, 'get_material_expression_output_names') else 'return'
     assert lib.connect_material_property(a, first, P.MP_NORMAL) and lib.connect_material_property(node(m, u.MaterialExpressionConstant, -300, -200, r=.05), '', P.MP_ROUGHNESS) and lib.connect_material_property(a, 'Mark', P.MP_OPACITY)
     lib.recompile_material(m); eal.save_loaded_asset(m, False)
+
+    m, a = decal('M_PrintDeep', PRESSED, KIND.CMOT_FLOAT3, ['Deep'], ['Mark'], ['At', 'Way'])
+    assert lib.connect_material_property(a, first, P.MP_NORMAL) and lib.connect_material_property(a, 'Mark', P.MP_OPACITY); lib.recompile_material(m); eal.save_loaded_asset(m, False)
+    m, a = decal('M_PrintShade', PRINTED, KIND.CMOT_FLOAT1, ['Shade'], (), ['At', 'Way'])
+    assert lib.connect_material_property(node(m, u.MaterialExpressionVectorParameter, -300, -300, parameter_name='Tone', default_value=u.LinearColor(.2, .13, .07, 1)), '', P.MP_BASE_COLOR) and lib.connect_material_property(a, '', P.MP_OPACITY); lib.recompile_material(m); eal.save_loaded_asset(m, False)
 
     m = new('M_Bolt'); m.set_editor_property('blend_mode', u.BlendMode.BLEND_ADDITIVE); m.set_editor_property('shading_model', u.MaterialShadingModel.MSM_UNLIT)
     a = custom(m, BOLT, {'UV': (node(m, u.MaterialExpressionTextureCoordinate, -900, 0), ''), 'Seed': number('Seed', 0., 100), 'Bright': number('Bright', 0., 200)})

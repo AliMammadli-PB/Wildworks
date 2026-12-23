@@ -51,7 +51,7 @@ bool UGenesisSession::Hushed() const // somebody else has the word, or nobody ha
 {
 	return Title>0||bFilm||Intro>0||Sleep>0||Finale>0||Voice>0||bNote||C->bMenu||(Radio&&Radio->IsPlaying())||(NoteVoice&&NoteVoice->IsPlaying());
 }
-// What happened. True: he has begun to say something about it, aloud.
+// What happened. True: he has begun to say something about it.
 bool UGenesisSession::Self(FName On)
 {
 	const auto* Of=GXSelfOf(On);
@@ -107,7 +107,7 @@ bool UGenesisSession::Utter(FName On,int32 Rank)
 	const float Long=Wave?Wave->GetDuration():FMath::Max(1.6f,.9f+.065f*Tr(L.Az,L.En,L.Tr).Len());
 	SelfEnd=Now+Long+.25;
 	if (bSelfTest) UE_LOG(LogTemp,Display,TEXT("GENESIS SELF says %s (%s), %.1f s"),L.Id,*On.ToString(),Long);
-	return SelfVoice!=nullptr;
+	return true;
 }
 // What nobody tells him: the state of his body, the hour, the weather, what stands before him.
 void UGenesisSession::SelfTick(float Dt)
@@ -208,7 +208,7 @@ void UGenesisSession::SelfTick(float Dt)
 	if (IsModal()||C->bBuild||!Building.IsNone()) return;
 	if (SelfStill>120) Self("idle");
 	if (bByFire&&SelfStill>12) Self("fire");
-	if ((SelfAlone+=.5f)>1800) {if (Self("lonely")) SelfAlone=0;}
+	if ((SelfAlone+=.5f)>1800&&Self("lonely")) SelfAlone=0;
 	if (SelfStill>6)
 	{
 		int32 Runs=0,Stops=0;
@@ -245,7 +245,7 @@ void UGenesisSession::SelfTest()
 	for (const auto& [On,N]:Many)
 	{
 		TSet<int32> Heard1;int32 Last=-1;
-		for (int32 I=0;I<N*2;I++) {Calm();const int32 Was=SelfLine;SelfLine=-1;Utter(On,SelfRank(On));if (SelfLine<0) SelfLine=Was;else {Twice+=N>1&&SelfLine==Last;Last=SelfLine;Heard1.Add(SelfLine);}}
+		for (int32 I=0;I<N*2;I++) {Calm();if (Utter(On,SelfRank(On))) {Twice+=N>1&&SelfLine==Last;Last=SelfLine;Heard1.Add(SelfLine);}}
 		if (Heard1.Num()<N) {Mute++;UE_LOG(LogTemp,Display,TEXT("GENESIS SELF %s: %d of %d lines heard"),*On.ToString(),Heard1.Num(),N);}
 	}
 	for (const auto& L:List) for (const TCHAR* Of:{TEXT("AZ"),TEXT("EN"),TEXT("TR")}) {const FString File=FString(L.Id)+TEXT("_")+Of;Sounds1+=LoadObject<USoundBase>(nullptr,*FString::Printf(TEXT("/Game/Genesis/Self/%s.%s"),*File,*File),nullptr,LOAD_NoWarn|LOAD_Quiet)!=nullptr;}

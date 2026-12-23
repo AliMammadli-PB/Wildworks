@@ -513,7 +513,7 @@ public:
 	struct FGXSelf{const TCHAR* Id;const TCHAR* On;bool Once;bool Rude;const TCHAR* Az;const TCHAR* En;const TCHAR* Tr;};
 	static const TArray<FGXSelf>& SelfLines();
 	static int32 SelfRank(FName On);
-	bool Self(FName On); // something happened he may have a word on; true when he is heard saying it
+	bool Self(FName On); // something happened he may have a word on; true when he says something
 	bool Utter(FName On,int32 Rank);
 	bool Hushed() const;
 	void SelfTick(float Dt);

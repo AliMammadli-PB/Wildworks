@@ -92,7 +92,7 @@ bool UWWMovement::StepUp(const FVector& GravDir, const FVector& Delta, const FHi
 	{
 		if (On <= Far) continue;
 		Tried = On;
-		if (Super::StepUp(GravDir, FVector(Delta.X / Far * On, Delta.Y / Far * On, Delta.Z), Riser, OutStepDownResult)) { bUp = true; break; }
+		if (Super::StepUp(GravDir, FVector(Delta.X / Far * On, Delta.Y / Far * On, Delta.Z), Riser, OutStepDownResult)) { bUp = bJustTeleported = true; break; } // these centimetres are not his speed: read as such, ten in one frame would throw him up the stair
 	}
 #if !UE_BUILD_SHIPPING
 	if (Tell > 0)

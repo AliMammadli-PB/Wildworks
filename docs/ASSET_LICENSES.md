@@ -245,3 +245,6 @@ GX_Grouse, GX_Gull, GX_Duck, GX_DuckSwim, GX_Fish, GX_FishRoast, GX_Frog, GX_Fis
 
 ## The truck's load and its tracks (Art/blender/cargo.py, tracks.py)
 GX_TruckCrate1, 2, 3: Poly Haven models (CC0): wooden_crate_02, old_military_crate. GX_TruckOre, GX_TruckOreFull: Poly Haven namaqualand_rocks_01 and ganges_river_pebbles (CC0), recoloured. Art/genesis/ground/TruckTrackMud_*, TruckTrackSnow_*: drawn by our script; the mud's grain is Poly Haven brown_mud_03 (CC0).
+
+## Sulfur, salt, sand, food and the greenhouse (Art/blender/beds.py, farm.py)
+GX_OutcropSulfur, OutcropSalt, OutcropSand, Sulfur, Sand, DriedMeat, SaltRack, SaltRackFull, Glass, Greenhouse, GreenhouseCrop1 to 3, BatteryS: our own shapes. Rocks and surfaces from Poly Haven (CC0): namaqualand_boulder_02, 03 and 05, namaqualand_rocks_01, mud_cracked_dry_03, sand_01, brown_leather, clay_plaster, bark_brown_02, brown_mud_03, concrete_floor_02, weathered_brown_planks, brown_planks_03; ambientCG (CC0): LeafSet001, Rope001. The dried fish is the trout of life.py, our own.

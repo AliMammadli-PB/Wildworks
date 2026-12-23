@@ -323,12 +323,9 @@ def prism(foot, way, long, r, mat, sides=6): # a crystal: six flat sides and a p
     tip = foot + way * long + u * rnd(-.3, .3) * r + w * rnd(-.3, .3) * r; V = ring(0, .9) + ring(rnd(.66, .8), 1.) + [tip]; F = [(i, (i + 1) % sides, sides + (i + 1) % sides, sides + i) for i in range(sides)] + [(sides + i, sides + (i + 1) % sides, 2 * sides) for i in range(sides)]; return solid(V, F, mat, 40.)
 def druse(at, up, n, long, r, mat, spread=.75): # a cluster of them out of one place
     for i in range(n): a, t = rnd(0, 6.28), spread * math.sqrt(random.random()); d = Vector(up).normalized(); u = d.orthogonal().normalized(); w = d.cross(u); prism(Vector(at) + (u * cos(a) + w * sin(a)) * t * long * .35, d + (u * cos(a) + w * sin(a)) * t, long * rnd(.5, 1.1) * (1.15 - .5 * t), r * rnd(.6, 1.2), mat)
-def yellow(old, fog, mix): # sulfur: bright crusts on pale burnt rock
-    rock = mix(.6, old, mix(fog(9, 6), (.20, .17, .13), (.34, .30, .23))); y = mix(fog(16, 7), (.40, .28, .035), (.62, .49, .10)); v = fog(4.5, 7, (1, 1, 1.3), .40, .52, .8); return mix(v, rock, y), mix(v, (.9,) * 3, (.62,) * 3)
 def milk(old, fog, mix): v = fog(5, 6, (1, 1, 2.4), .47, .57, 1.); return mix(v, mix(.45, old, (.24, .22, .20)), mix(fog(14, 5), (.55, .52, .48), (.80, .78, .75))), mix(v, (.85,) * 3, (.32,) * 3)
 def dark(old, fog, mix): # ilmenite: black, half metal, blue where the light catches it
     c = mix(.75, mix(1., old, (.55, .55, .6), 'MULTIPLY'), mix(fog(12, 7), (.020, .022, .027), (.065, .070, .085))); v = fog(9, 6, (1, 1, 2.6), .55, .62, 1.3); return mix(v, c, (.26, .31, .40)), mix(v, (.62,) * 3, (.24,) * 3)
-def sandy(old, fog, mix): return mix(fog(4, 5, (.4, .4, 5), .45, .65), mix(fog(30, 4), (.44, .32, .185), (.60, .46, .28)), (.40, .27, .145)), .93
 def salty(old, fog, mix): v = fog(6, 6, (1, 1, 1), .56, .72); return mix(v, mix(fog(24, 5), (.46, .43, .41), (.64, .62, .60)), (.44, .29, .25)), mix(fog(20, 5), (.35,) * 3, (.75,) * 3)
 def crystal(name, color, k=.12): return once(name, lambda: flat(name, color, k))
 clear, sulfur, salt_ = (lambda: crystal('QuartzCrystal', (.60, .61, .64))), (lambda: crystal('SulfurCrystal', (.66, .47, .03), .3)), (lambda: crystal('SaltCrystal', (.62, .59, .57), .22))
@@ -336,23 +333,12 @@ clear, sulfur, salt_ = (lambda: crystal('QuartzCrystal', (.60, .61, .64))), (lam
 def f():
     paint(heap(), milk, 'Quartz')
     for p, u, n in (((0, 0, 11.5), (0, .1, 1), 8), ((-7, -6, 6), (-.7, -.6, .8), 5), ((8, -5, 6), (.8, -.5, .7), 5)): druse(p, u, n, 7.5, 1.35, clear())
-@piece('Sulfur')
-def f(): paint(heap(), yellow, 'Sulfur'); [druse(p, u, 9, 2.6, .8, sulfur(), 1.) for p, u in (((1, -1, 11.6), (0, 0, 1)), ((-7, -7.6, 5), (-.3, -1, .5)), ((8.5, -7.5, 5), (.5, -1, .5)))]
 @piece('Titanium')
 def f(): paint(heap(), dark, 'Titanium')
 @piece('Salt')
 def f():
     paint(heap(), salty, 'Salt')
     for _ in range(26): a, q = rnd(0, 6.28), rnd(5, 13); s = rnd(1., 2.4); box((q * cos(a), q * sin(a), s * .4), (s, s, s), salt_(), (rnd(-.4, .4), rnd(-.4, .4), a), 40)
-@piece('Sand')
-def f(): # a heap, as it runs off a shovel
-    off = Vector((4, 1, 8)); paint([lump(lambda d: Vector((d.x * 14.5, d.y * 14, 0)) * (1 + .1 * n2(d.x * 1.5, d.y * 1.5, 3)) + Vector((0, 0, max(-.05, 1 - math.hypot(d.x, d.y) ** 1.5) * 12 if d.z > 0 else -.2)) + d * .5 * noise.noise(d * 6 + off), None, (48, 40))], sandy, 'Sand', 1024, own=False, normal=picture(SRC / 'sand_01/sand_01_nor_gl.jpg', data=True))
-@piece('OutcropSand')
-def f(): dug(sandy, 'OutcropSand', 'sand_01/sand_01_nor_gl.jpg', 0, (9, 2, 5), 60)
-@piece('OutcropSulfur')
-def f():
-    crag('namaqualand_boulder_05', yellow, 'Sulfur', (1.35, 1.7, 1.5)); top = put(parts[0], (0, 0, -16))
-    for x, y, z in skinpoints(top, 6, .5): druse((x, y, z - 3), (rnd(-.4, .4), rnd(-.4, .4), 1), 16, 22, 4.6, sulfur(), 1.1)
 def skinpoints(o, n, up): # places on it that look upwards
     f = [p for p in o.data.polygons if p.normal.z > up and p.center.z > .12]; return [tuple(p.center * 100) for p in random.sample(f, n)]
 @piece('OutcropQuartz')
@@ -367,16 +353,6 @@ def disc(shape, r, mat, n=64, m=22, tile=120.): # ground cover: rings round a mi
         for j in range(n): a = j * 2 * pi / n; q = r * i / m * (1 + .16 * noise.noise(Vector((cos(a) * 1.4, sin(a) * 1.4, r)))); x, y = q * cos(a), q * sin(a); V.append(Vector((x, y, shape(x, y, i / m))))
     F = [(0, 1 + j, 1 + (j + 1) % n) for j in range(n)] + [(1 + (i - 1) * n + j, 1 + i * n + j, 1 + i * n + (j + 1) % n, 1 + (i - 1) * n + (j + 1) % n) for i in range(1, m) for j in range(n)]
     o = mesh('disc', V, F, mat, [(V[i].x / tile, V[i].y / tile) for q in F for i in q]); parts.append(o); return o
-@piece('OutcropSalt')
-def f(): # a pan of cracked white crust with blocks cut from it
-    white_ = ph('mud_cracked_dry_03', (.95, 1., 1.08), .85); disc(lambda x, y, t: 7 * (1 - t ** 3) - 6 * t ** 6 + 2.5 * n2(x * .03, y * .03) + (9 * max(0, n2(x * .02, y * .02, 9)) if t < .9 else 0), 150, white_)
-    blocks = []
-    for x, y, z, s, a in ((-30, 10, 18, 1, .2), (12, 22, 17, .9, -.3), (-8, -26, 17, .95, .9), (-14, 4, 43, .85, .5), (55, -40, 14, .7, 1.3), (66, 30, 13, .6, .1)):
-        blocks.append(lump(lambda d: Vector([math.copysign(abs(c) ** .34, c) for c in d]), None, (28, 18))); off = Vector((x, y, z)); put(blocks[-1], (0, 0, 0), (0, 0, 0), 1.); o = blocks[-1]
-        for v in o.data.vertices: p = v.co * 100; k = max(abs(c) for c in p); v.co = Vector((p.x * 21, p.y * 16, p.z * 13)) * .01 * (1 + .10 * noise.noise(p * 1.3 + off) + .05 * noise.noise(p * 5 + off))
-        put(o, (x, y, z), (rnd(-.1, .1), rnd(-.1, .1), a), s)
-    paint(blocks, salty, 'SaltBlock', 1024, own=False, normal=picture(SRC / 'clay_plaster/clay_plaster_nor_gl.jpg', data=True), big=3.)
-    for _ in range(40): a, q = rnd(0, 6.28), rnd(30, 135); s = rnd(3, 8); box((q * cos(a), q * sin(a), 6), (s, s, s), salt_(), (rnd(-.5, .5), rnd(-.5, .5), a), 40)
 @piece('OutcropOil')
 def f(): # oil that comes up by itself: a black pool, a stained rim, bubbles
     mud = ph('brown_mud_03', (.55, .48, .42)); tar = once('tar', lambda: flat('OilSkin', (.006, .005, .005), .05)); disc(lambda x, y, t: -10 + 21 * math.exp(-((t - .72) / .13) ** 2) * (1 + .7 * n2(x * .02, y * .02)) + 2.5 * n2(x * .06, y * .06) - 8 * max(0, t - .85) / .15, 190, mud, 80, 34)

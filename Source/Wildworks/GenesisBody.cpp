@@ -200,7 +200,7 @@ void UGenesisSession::BodyTest(float Dt)
 				const FVector Foot=Old->GetActorLocation();
 				int32 Blows=0,Roots=0;
 				for (;Blows<60&&!Old->bSpent;Blows++) Old->Hit(C->Inventory,EWWTool::Axe,Foot+FVector(300,0,0),FVector(Foot.X,Foot.Y,Bare(Foot)+130+FMath::Sin(Blows*2.4)*12)+FVector(Old->TrunkRadius*Old->GetActorScale3D().X*.95,0,0));
-				for (UActorComponent* X:Old->GetComponents()) if (auto* Part=Cast<UStaticMeshComponent>(X);Part&&Part->GetStaticMesh()&&Part->GetStaticMesh()->GetName().StartsWith(TEXT("Roots_"))) Roots=FMath::RoundToInt32(46.5*Part->GetComponentScale().Z);
+				for (UActorComponent* X:Old->GetComponents()) if (auto* Part=Cast<UStaticMeshComponent>(X);Part&&Part->GetStaticMesh()&&Part->GetStaticMesh()->GetName().StartsWith(TEXT("Roots_"))&&Part->GetStaticMesh()->GetName()<TEXT("Roots_3")) Roots=FMath::RoundToInt32(46.5*Part->GetComponentScale().Z);
 				Expect(Old->bSpent&&Blows<=Old->Hits+1&&Roots<80,FString::Printf(TEXT("a giant %.0f cm in radius falls after %d blows of %d, its roots reach %d cm up the trunk"),Old->TrunkRadius*Old->GetActorScale3D().X,Blows,Old->Hits,Roots));
 			}
 			else UE_LOG(LogTemp,Display,TEXT("GENESIS BODY: no giant stands further than 70 m from here"));

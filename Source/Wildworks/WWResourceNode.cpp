@@ -115,6 +115,10 @@ void AWWResourceNode::Root()
 	MeasureCut(Low);
 	const FVector Middle = Stands.TransformPosition(FVector(Low.At.R, Low.At.G, Up));
 	const float Wide = FMath::Clamp(Low.At.A, TrunkRadius * .9f, TrunkRadius * 1.9f) * RestScale.X;
+	// An old giant's scanned foot swells by itself. The common roots grown to its size stood round it like a sawn stump, so it has lower ones.
+	bool bLow = false;
+	if (Wide > 62.f)
+		if (UStaticMesh* Old = LoadObject<UStaticMesh>(nullptr, *FString::Printf(TEXT("/Game/Props/fir_roots/Roots_%d.Roots_%d"), Kind + 3, Kind + 3))) { Shape = Old; bLow = true; }
 	Feet = NewObject<UStaticMeshComponent>(this);
 	Feet->SetStaticMesh(Shape);
 	Feet->SetMaterial(0, Mesh->GetMaterial(Skin));
@@ -137,9 +141,9 @@ void AWWResourceNode::Root()
 	}
 	EastUp /= 4 * Reach * Reach; SouthUp /= 4 * Reach * Reach; // eight evenly round: the sum of the squares is four times the square of the reach
 	for (int32 I = 0; I < 8; I++) {const FVector Out = FRotator(0, 45.f * I, 0).Vector() * Reach; Hang = FMath::Max(Hang, Out.X * EastUp + Out.Y * SouthUp - Ring[I]);}
-	// The skirt round the trunk is one and a half times as high as the trunk is wide from its middle. On an old giant that was two metres: the axe
-	// cut the trunk inside it and nothing was to be seen. It ends at the knee, 70 cm up, however thick the tree.
-	const double High = FMath::Min(double(Wide), 45.);
+	// The skirt of the common ones is one and a half times as high as the trunk is wide from its middle. On an old giant that was two metres: the
+	// axe cut the trunk inside it and nothing was to be seen. It ends at the knee, 70 cm up, however thick the tree.
+	const double High = bLow ? double(Wide) : FMath::Min(double(Wide), 45.);
 	Base.Z -= FMath::Clamp(Hang - High * .3, 0., High * .6); // their underside reaches that far into the soil by itself
 	const FVector Slope = FVector(-EastUp, -SouthUp, 1).GetSafeNormal();
 	Feet->SetWorldTransform(FTransform(FRotationMatrix::MakeFromZX(Slope, FRotator(0, RestRotation.Yaw + 40.f * Kind, 0).Vector()).ToQuat(), FVector(Middle.X, Middle.Y, Base.Z), FVector(Wide, Wide, High) / 30.));

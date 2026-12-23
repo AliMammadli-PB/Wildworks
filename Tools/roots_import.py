@@ -1,4 +1,4 @@
-"""Brings Art/genesis/roots/Roots.glb (Art/blender/roots.py) to /Game/Props/fir_roots/Roots_0..2, in the firs' own bark, and gives the
+"""Brings Art/genesis/roots/Roots.glb (Art/blender/roots.py) to /Game/Props/fir_roots/Roots_0..5 (3 to 5 for the old giants), in the firs' own bark, and gives the
 fallen trunks and root clusters of the props a body: they were walked through.
   UnrealEditor-Cmd Wildworks.uproject /Engine/Maps/Entry -ExecutePythonScript=<repo>/Tools/roots_import.py -unattended -AllowCommandletRendering"""
 import unreal as u
@@ -23,7 +23,7 @@ for m in those(ROOT):   # the importer puts them in folders of its own: the game
     u.GeometryScript_AssetUtils.copy_mesh_from_static_mesh_v2(m, dm, u.GeometryScriptCopyMeshFromAssetOptions(), lod)
     o = u.GeometryScriptCopyMeshToAssetOptions(); o.set_editor_property('enable_recompute_normals', False); o.set_editor_property('emit_transaction', False)
     u.GeometryScript_AssetUtils.copy_mesh_to_static_mesh(dm, u.load_asset(want), o, u.GeometryScriptMeshWriteLOD()); old = str(m.get_path_name()).split('.')[0]; del m; eal.delete_asset(old)
-for n in range(3):
+for n in range(6):
     m = u.load_asset(f'{ROOT}/Roots_{n}'); assert m, n
     m.set_material(0, bark); sms.remove_collisions(m)
     s = sms.get_nanite_settings(m); s.enabled = True; sms.set_nanite_settings(m, s, apply_changes=True)

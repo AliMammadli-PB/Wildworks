@@ -190,5 +190,22 @@
  "StreamBank2": {"place": "stream, outside of a bend", "bump": "mesh", "axe": false, "note": "4.3 m; zero level is the water, turf 75 cm above it; +X looks to the middle of the stream, long along Y; its ends and its back run into the land; two sided grass, its own normals", "triangles": 74383},
  "GravelSpit": {"place": "stream, inside of a bend", "bump": "mesh", "axe": false, "note": "5.6 m; zero level is the water, 17 cm high; its edge runs under", "triangles": 72184},
  "WetStones1": {"place": "in and beside the stream", "bump": "mesh", "axe": false, "note": "zero level is the water: up to 6 cm they are dark and wet", "triangles": 174347},
- "WetStones2": {"place": "in and beside the stream", "bump": "mesh", "axe": false, "note": "zero level is the water: up to 6 cm they are dark and wet", "triangles": 134593}
+ "WetStones2": {"place": "in and beside the stream", "bump": "mesh", "axe": false, "note": "zero level is the water: up to 6 cm they are dark and wet", "triangles": 134593},
+ "MineStraight": {"place": "mine", "bump": "mesh", "axe": false, "note": "a cell of 4 x 4 m seen from inside; floor at zero; opens to -X and +X", "triangles": 46922},
+ "MineStraight2": {"place": "mine", "bump": "mesh", "axe": false, "note": "a cell of 4 x 4 m seen from inside; floor at zero; opens to -X and +X; another piece of rock", "triangles": 47554},
+ "MineBend": {"place": "mine", "bump": "mesh", "axe": false, "note": "a cell of 4 x 4 m seen from inside; floor at zero; opens to -X and +Y", "triangles": 37980},
+ "MineJunction": {"place": "mine", "bump": "mesh", "axe": false, "note": "a cell of 4 x 4 m seen from inside; floor at zero; opens to -X, +X and +Y", "triangles": 46830},
+ "MineCross": {"place": "mine", "bump": "mesh", "axe": false, "note": "a cell of 4 x 4 m seen from inside; floor at zero; opens to all four sides", "triangles": 46040},
+ "MineEnd": {"place": "mine", "bump": "mesh", "axe": false, "note": "a cell of 4 x 4 m seen from inside; floor at zero; opens to -X; the roof came down", "triangles": 141613},
+ "MineRoom": {"place": "mine", "bump": "mesh", "axe": false, "note": "three by three cells, 12 x 12 m, seen from inside; opens in the middle of each side; close what is not used with MineEnd", "triangles": 411732},
+ "MineShaft": {"place": "mine", "bump": "mesh", "axe": false, "note": "a cell of 4 x 4 m seen from inside; floor at zero; opens to -X and +X and up; 4 m high; on it goes MineShaftUp", "triangles": 57974},
+ "MineShaftUp": {"place": "mine", "bump": "mesh", "axe": false, "note": "4 m of shaft, one on another, in the same turn (the guides are at -Y and +Y)", "triangles": 43434},
+ "MineTimber": {"place": "mine", "bump": "mesh", "axe": false, "note": "one set of props with boards for 2 m of MineStraight: at x -100 and +100 of a cell", "triangles": 836},
+ "MineRails": {"place": "mine", "bump": "none", "axe": false, "note": "4 m along X, gauge 62 cm, on the floor of a cell", "triangles": 1120},
+ "MineRailsBend": {"place": "mine", "bump": "none", "axe": false, "note": "from -X to +Y, for MineBend", "triangles": 1780},
+ "MineCart": {"place": "mine", "bump": "mesh", "axe": false, "note": "the tub without its wheels; stands on the rails when put at the height of the floor", "triangles": 4836},
+ "MineCartAxle": {"place": "mine", "bump": "none", "axe": false, "note": "one axle with two wheels, its middle is the origin: at x -38 and +38 of MineCart, 32.5 cm up; turns about Y", "triangles": 1188},
+ "MineCartLoad": {"place": "mine", "bump": "none", "axe": false, "note": "broken rock in the tub, same origin as MineCart", "triangles": 5196},
+ "MineLift": {"place": "mine", "bump": "mesh", "axe": false, "note": "the cage; its floor 10 cm up, open to -X and +X, runs between the guides of the shaft", "triangles": 6412},
+ "MinePump": {"place": "mine", "bump": "mesh", "axe": false, "note": "motor to -X, water from below at x 108; the pipe goes up at x -108", "triangles": 17196}
 }

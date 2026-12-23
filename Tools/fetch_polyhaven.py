@@ -30,7 +30,7 @@ MODELS = {
     "coastal_cliff_01": "4k", "coastal_cliff_02": "4k", "coastal_cliff_04": "4k", "namaqualand_cliff_02": "4k",
     "coast_rocks_03": "4k", "coast_rocks_05": "2k", "coast_land_rocks_02": "2k", "coast_land_rocks_03": "2k", "sand_rocks_small_01": "2k",
     "bark_debris_01": "1k", "root_cluster_02": "2k", "pine_roots": "2k", "pine_tree_01": "2k", "pine_sapling_medium": "1k",
-    "shrub_sorrel_01": "1k", "weed_plant_02": "1k", "searsia_lucida": "1k", "searsia_burchellii": "1k",
+    "rubber_boots": "1k", "garden_gloves_01": "1k", "shrub_sorrel_01": "1k", "weed_plant_02": "1k", "searsia_lucida": "1k", "searsia_burchellii": "1k",
 }
 TEXTURES = {"aerial_sand": "2k", "gravelly_sand": "2k", "forrest_ground_01": "2k", "forest_ground_04": "2k", "forest_leaves_04": "2k", "rock_face_03": "2k", "snow_02": "2k",
     # what the factory is built of (Art/blender/factory.py)
@@ -39,6 +39,8 @@ TEXTURES = {"aerial_sand": "2k", "gravelly_sand": "2k", "forrest_ground_01": "2k
     "clay_plaster": "1k", "bark_brown_02": "1k",
     # Art/blender/island.py
     "rusty_metal_04": "2k", "rusty_metal_05": "2k", "weathered_planks": "1k", "sand_01": "1k", "mud_cracked_dry_03": "1k", "brown_mud_03": "1k",
+    # Art/blender/film.py
+    "brown_leather": "1k", "rough_linen": "1k",
     # the bed of the stream (Tools/vale_stream.py)
     "ganges_river_pebbles": "2k"}
 

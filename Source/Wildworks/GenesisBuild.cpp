@@ -542,6 +542,11 @@ void UGenesisSession::Place()
 	{
 		AddUnit(Building,Placement,Building=="Platform"||Building=="Ramp"?DeckYaw:Yaw,Support);
 		S->Did(Building);
+		{
+			const bool bWood=D.Cost.ContainsByPredicate([](const auto& T){return T.Item=="Wood"||T.Item=="Plank"||T.Item=="Branch";});
+			Clatter(bWood?TEXT("build_set"):TEXT("impact_generic_light"),bWood?5:3,TEXT("impact_wood_heavy"),5,Placement+FVector(0,0,30),.8f,bWood?1.f:.7f,true);
+			if(Support<=0&&Building!="FishTrap")WWPuff(C,Placement+FVector(0,0,8),FLinearColor(.42f,.36f,.28f,.1f),1.1f,3);
+		}
 		if(Building=="Miner")if(auto* Bed=DepositAt(Placement)){S->Units.Last().Ore=Bed->Item;S->Units.Last().Rich=Bed->Rich;}
 		S->Milestones.AddUnique(Building);
 		if(Pitched(Building)){S->Did("Roof");S->Milestones.AddUnique("Roof");} // a roof is a roof

@@ -20,8 +20,7 @@ namespace WWShip
 {
 	const FVector Hinge(-1383.7,-362.1,830.7),Chair(-1331.7,-311.9,830.6),Lying(-1285.4,-295.8,855.6),Log(-1354.3,-173.8,948.4),Window(-1236.8,-383.6,945.7),Stand(-1348.3,-429.3,818.3);
 	// The way up, foot by foot, from the sand to the door; for the tests.
-	static const FVector Way[]={{-301,-499,-73},{-425,-500,-48},{-491,-514,-3},{-601,-524,113},{-722,-550,249},{-842,-572,363},{-878,-540,369},{-884,-462,330},{-889,-383,289},{-897,-249,311},{-904,-114,333},{-999,-36,373},{-992,-119,432},
-		{-998,-192,492},{-1004,-264,553},{-1023,-316,570},{-1051,-419,556},{-1094,-448,573},{-1160,-468,644},{-1225,-488,713},{-1290,-507,781},{-1347,-505,807},{-1350,-437,817}};
+	static const FVector Way[]={{-159,-501,-60},{-398,-497,-79},{-612,-530,135},{-827,-560,341},{-890,-530,371},{-884,-281,305},{-902,-52,342},{-933,10,389},{-995,-2,354},{-985,-290,545},{-1066,-459,551},{-1285,-501,779},{-1343,-463,806}};
 	const FRotator Floor(-2.86,0,-8.59),Leans(-2.86,0,-25.78); // the house has sunk into its deck a little on one side
 }
 
@@ -70,6 +69,17 @@ void UGenesisSession::BridgePose()
 }
 void UGenesisSession::BridgeTick(float Dt)
 {
+	// Between rails and in doorways that lean with the ship there are 30 cm to each side of a body, and the ordinary one is 34 wide. Where it is tight one turns a shoulder.
+	{
+		const FVector Me=C->GetActorLocation(),In=ShipAt.InverseTransformPosition(Me);
+		const auto* Isle=AWWIsland::Of(C);
+		auto Within=[&](FName Kind,double Far){const int32 N=Isle?Isle->PlaceKind.IndexOfByKey(Kind):INDEX_NONE;return N!=INDEX_NONE&&FVector::DistSquared2D(Me,Isle->PlaceAt[N])<Far*Far;};
+		const bool bTight=(bShip&&In.X>-1700&&In.X<-250&&In.Y>-800&&In.Y<200)||Within("LakeHouse",900)||Within("IceStation",900)||Within("Rig",1700);
+		auto* Bulk1=C->GetCapsuleComponent();
+		const float Full=GetDefault<AWWCharacter>(C->GetClass())->GetCapsuleComponent()->GetUnscaledCapsuleRadius(),Want=bTight?FMath::Min(24.f,Full):Full;
+		FCollisionQueryParams Q;Q.AddIgnoredActor(C);
+		if (Bulk1->GetUnscaledCapsuleRadius()!=Want&&(bTight||!C->GetWorld()->OverlapBlockingTestByChannel(Me+FVector(0,0,8),FQuat::Identity,ECC_Pawn,FCollisionShape::MakeCapsule(Full,FMath::Max(Full,Bulk1->GetScaledCapsuleHalfHeight()-4)),Q))) Bulk1->SetCapsuleRadius(Want);
+	}
 #if !UE_BUILD_SHIPPING
 	// -gxclimb: the player's own body walks that way, by the keys' own means, opens the door and goes in; bending down where it has to.
 	if (static int32 Climb=FParse::Param(FCommandLine::Get(),TEXT("gxclimb"))?1:0;Climb&&bShip&&bPlaced&&!Title&&Intro<=0)
@@ -154,17 +164,17 @@ void UGenesisSession::BridgeTest()
 		const bool bFoot=C->GetWorld()->SweepSingleByChannel(Hit,P+FVector(0,0,70),P-FVector(0,0,70),FQuat::Identity,ECC_Pawn,FCollisionShape::MakeSphere(12),Q);
 		if (!bFoot) {Bad++;UE_LOG(LogTemp,Display,TEXT("GENESIS BRIDGE nothing to stand on at step %d"),I);}
 		const FVector Now=(bFoot?Hit.ImpactPoint:P)+FVector(0,0,114); // clear over a step
-		if (I>0&&C->GetWorld()->SweepSingleByChannel(Hit,Last,Now,FQuat::Identity,ECC_Pawn,FCollisionShape::MakeCapsule(28,62),Q)) {Bad++;UE_LOG(LogTemp,Display,TEXT("GENESIS BRIDGE step %d is barred by %s at %s%s"),I,*Named(Hit),*ShipAt.InverseTransformPosition(Hit.ImpactPoint).ToCompactString(),Hit.bStartPenetrating?TEXT(", from inside it"):TEXT(""));}
+		if (I>0&&C->GetWorld()->SweepSingleByChannel(Hit,Last,Now,FQuat::Identity,ECC_Pawn,FCollisionShape::MakeCapsule(24,62),Q)) {Bad++;UE_LOG(LogTemp,Display,TEXT("GENESIS BRIDGE step %d is barred by %s at %s%s"),I,*Named(Hit),*ShipAt.InverseTransformPosition(Hit.ImpactPoint).ToCompactString(),Hit.bStartPenetrating?TEXT(", from inside it"):TEXT(""));}
 		Last=Now;
 	}
 	Expect(!Bad,TEXT("one can walk up from the sand"));
-	const FVector In=ShipAt.TransformPosition(FVector(-1347,-262,838))+FVector(0,0,114);
-	Expect(C->GetWorld()->SweepSingleByChannel(Hit,Last,In,FQuat::Identity,ECC_Pawn,FCollisionShape::MakeCapsule(28,62),Q),TEXT("the door is held"));
+	const FVector In=ShipAt.TransformPosition(FVector(-1340,-300,829))+FVector(0,0,114);
+	Expect(C->GetWorld()->SweepSingleByChannel(Hit,Last,In,FQuat::Identity,ECC_Pawn,FCollisionShape::MakeCapsule(24,62),Q),TEXT("the door is held"));
 	BridgeUse(35);for (int32 I=0;I<60;I++) BridgeTick(.1f);
 	Expect(ShipSwing<=0&&ShipFall<=0,TEXT("pushing does not open it"));
 	BridgeUse(34);for (int32 I=0;I<60;I++) BridgeTick(.1f);
 	Expect(ShipSwing>=1&&ShipFall>=1&&ShipLog.IsValid()&&ShipLog->GetActorEnableCollision(),TEXT("without the chair it opens"));
-	const bool bBarred=C->GetWorld()->SweepSingleByChannel(Hit,Last,In,FQuat::Identity,ECC_Pawn,FCollisionShape::MakeCapsule(28,62),Q);
+	const bool bBarred=C->GetWorld()->SweepSingleByChannel(Hit,Last,In,FQuat::Identity,ECC_Pawn,FCollisionShape::MakeCapsule(24,62),Q);
 	if (bBarred&&Hit.GetActor()) UE_LOG(LogTemp,Display,TEXT("GENESIS BRIDGE in the doorway: %s at %s%s"),*Named(Hit),*ShipAt.InverseTransformPosition(Hit.ImpactPoint).ToCompactString(),Hit.bStartPenetrating?TEXT(", from inside it"):TEXT(""));
 	Expect(!bBarred,TEXT("one can walk in"));
 	if (ShipLog.IsValid())

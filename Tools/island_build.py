@@ -136,11 +136,12 @@ thing('WreckBow', *by(150, 0), YAW + 7, z=keel + 20, pitch=4, roll=8)
 for name in ('WreckStern', 'ShipBridge', 'ShipGangway'): thing(name, *by(-300, 150), YAW - 6, z=keel - 30, pitch=2, roll=13)   # one ship in three models: the same transform (Source/Wildworks/GenesisBridge.cpp)
 rnd = random.Random(8)
 for name, f, r, yaw, sink in (('ContainerRed', 1150, -1450, 20, 35), ('ContainerBlue', -900, -1900, 112, 80), ('HullPlate', 300, -1000, 70, 14), ('CrateAshore', 700, -900, 15, 12), ('CrateAshore', 1350, -1050, 80, 20), ('CrateAshore', -450, -1250, 200, 25)): thing(name, *by(f, r), yaw, sink, roll=rnd.uniform(-7, 7))
-ashore = 0
+ashore = 0; a, b = by(-300, 150); t = math.radians(YAW - 6); foot = a - 330 * math.cos(t) + 500 * math.sin(t), b - 330 * math.sin(t) - 500 * math.cos(t)   # of the gangway: nothing lies in the way there
 for k in range(70):   # along the high-water mark, thicker near the ship
     f = rnd.gauss(0, 3800); r = next((r for r in range(2600, -5000, -60) if (height(*by(f, r)) or -9e9) > isle['sea'] + 55), None)
     if r is None: continue
-    name = rnd.choice(('Driftwood1', 'Driftwood2', 'Driftwood3', 'Flotsam1', 'Flotsam2', 'BarkBitB', 'BarkBitD')); thing(name, *by(f, r - rnd.uniform(-120, 160)), rnd.uniform(0, 360), 6, rnd.uniform(.8, 1.2), solid=name in ('Driftwood1', 'Driftwood2')); ashore += 1
+    name = rnd.choice(('Driftwood1', 'Driftwood2', 'Driftwood3', 'Flotsam1', 'Flotsam2', 'BarkBitB', 'BarkBitD')); at, turn, size = by(f, r - rnd.uniform(-120, 160)), rnd.uniform(0, 360), rnd.uniform(.8, 1.2)
+    if math.dist(at, foot) > 480: thing(name, *at, turn, 6, size, solid=name in ('Driftwood1', 'Driftwood2')); ashore += 1
 say(f'the wreck lies, {ashore} things along the tide line')
 
 # ---- what the opening film left behind (Tools/film): the plane in the dry pan, a parachute where each of the three came down

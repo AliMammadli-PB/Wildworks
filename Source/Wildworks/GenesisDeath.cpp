@@ -181,9 +181,11 @@ bool UGenesisSession::DrawDead(AWWHUD& H,float W,float K)
 	Middle(How,436,Text,1.25f);
 	Middle(Dropped>0?FString::Printf(TEXT("%s   %d"),*GX("Bütün əşyaların burada, çantanın içində qaldı:","All you carried stays here in a bag:","Bütün eşyaların burada, çantanın içinde kaldı:"),Dropped)
 		:GX("Üstündə heç nə yox idi","You carried nothing","Üzerinde hiçbir şey yoktu"),500,Muted,1.f);
-	const int32 Ago=FMath::Max(0,int32((S->Time-S->SavedTime)/60)),Far=int32(FVector::Dist2D(SafePlace(),C->GetActorLocation())/100);
+	const FVector To=SafePlace()-C->GetActorLocation();
+	const int32 Ago=FMath::Max(0,int32((S->Time-S->SavedTime)/60)),Far=int32(To.Size2D()/100),High=int32(To.Z/100);
+	const FString Off=FString::Printf(TEXT("%d %s"),Far,*GX("m uzaqda","m away","m uzakta"))+(FMath::Abs(High)<10?FString():FString::Printf(TEXT(", %d %s"),FMath::Abs(High),*(High>0?GX("m yuxarıda","m up","m yukarıda"):GX("m aşağıda","m down","m aşağıda"))));
 	Middle(S->SavedAt.IsZero()?GX("Hələ saxlamamısan: düşərgədə oyanacaqsan","Not saved yet: you wake at the camp","Henüz kaydetmedin: kampta uyanacaksın")
-		:FString::Printf(TEXT("%s   %d %s   %d %s"),*GX("Son saxlanan yer:","Last save:","Son kayıt:"),Far,*GX("m uzaqda","m away","m uzakta"),Ago,*GX("dəqiqə əvvəl","min ago","dakika önce")),540,Muted,1.f);
+		:FString::Printf(TEXT("%s   %s   %d %s"),*GX("Son saxlanan yer:","Last save:","Son kayıt:"),*Off,Ago,*GX("dəqiqə əvvəl","min ago","dakika önce")),540,Muted,1.f);
 	const FString Rows[]={GX("Yenidən doğul","Respawn","Yeniden doğ"),GX("Menyuya qayıt","Return to the menu","Menüye dön")};
 	float MX=0,MY=0;
 	const bool Mouse=UGameplayStatics::GetPlayerController(C,0)&&UGameplayStatics::GetPlayerController(C,0)->GetMousePosition(MX,MY);

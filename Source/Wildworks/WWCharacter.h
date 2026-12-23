@@ -156,6 +156,7 @@ private:
 	float Stroke=0, Afloat=0;            // cm since the last stroke was heard, seconds the current has made no way
 	/** Somewhere to stand at the bank ahead, up to a man's reach over the water: Ashore finds it, and the arms pull the body up onto it. */
 	bool Ashore(FVector Way, double Level, FVector& To) const;
+	virtual void CalcCamera(float Dt, struct FMinimalViewInfo& Out) override;
 	void LeaveWater();
 	float Haul=0, HaulLong=1, Stuck=0;   // how far the pull has come (0 none, to 1), its seconds; how long the swimmer has pushed against something
 	FVector HaulFrom=FVector::ZeroVector, HaulTo=FVector::ZeroVector;

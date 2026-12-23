@@ -178,7 +178,11 @@ void UGenesisSession::SelfTick(float Dt)
 	{
 		const FName Next=SelfWait[0];SelfWait.RemoveAt(0);
 		const FString Told=Next.ToString();
-		const bool bPast=Told.StartsWith(TEXT("goal."))&&Told!=ThisGoal&&Told!=ThisGoal+TEXT("Auto"); // done before he came to it
+		// What is to be built is thought of among the buildings, not on a mountain top and not in the middle of a lake: there it waits.
+		const auto* About=Told==ThisGoal&&Want?S->Def(Want->Item):nullptr;
+		const bool bLater=(C->bSwim&&Told.StartsWith(TEXT("goal.")))||(About&&(About->Group=="Build"||About->Group=="Link")&&S->Units.Num()>3&&!S->Units.ContainsByPredicate([&](const FGXUnit& U){return FVector::DistSquared(U.Pos,Me)<9000.*9000;}));
+		if (bLater) SelfWait.Add(Next);
+		const bool bPast=bLater||(Told.StartsWith(TEXT("goal."))&&Told!=ThisGoal&&Told!=ThisGoal+TEXT("Auto")); // done before he came to it
 		if (!bPast&&!S->Seen.Contains(*(TEXT("Self.")+Told))) Utter(Next,2);
 	}
 	// The beast is gone or down, and he finds his words. Too late is too late.

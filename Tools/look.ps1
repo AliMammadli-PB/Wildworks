@@ -2,7 +2,7 @@
 #   powershell -ExecutionPolicy Bypass -File Tools\look.ps1 -Name before                          all places as a strong card draws them
 #   ... -Name cost -Places wood,camp -Sets old,high,epic,epic125,epic150                           what the pixels cost
 #   ... -Name tries -Places wood,camp -Sets epic,px1,fog,shadow,gi,far,aniso,soft                  one change at a time, against epic
-#   ... -Name wood4k -Places wood -Base dlss -X 3840 -Y 2160 -Sets dlss,swrt,rtnear,shadowlod,nowind,px2,nofog,noplants,nograss,rays,rays0     what a frame of the thick wood is made of
+#   ... -Name wood4k -Places wood -Base dlss -X 3840 -Y 2160 -Sets dlss,gi2,refl2,shade2,post2,effect2,swrt,rtnear,shadowlod,nowind,px2,noplants,rays,nopost     what a frame of the thick wood is made of
 #   ... the same with -Profile and -Sets dlss,native,nopost   what each pass of the card costs: under the table, and whole in Saved\look\<name>-<place>-<set>.log
 #   ... -Name big -Places wood,camp -Sets epic,dlaa,dlss -X 3840 -Y 2160                         on a 4K screen, as Ali plays
 #   ... -Name night -Places camp,peak -Hour 22        -Turn 0,90,180,270 looks round to choose a direction
@@ -24,6 +24,7 @@ $try = @{ px1 = 'r.Nanite.MaxPixelsPerEdge 1'; fog = 'r.VolumetricFog.GridPixelS
     soft = 'r.TSR.History.ScreenPercentage 200'
     swrt = 'r.Lumen.HardwareRayTracing 0'; rtnear = 'r.RayTracing.Culling.Radius 5000'; shadowlod = 'r.Shadow.Virtual.ResolutionLodBiasDirectional 1,r.Shadow.Virtual.ResolutionLodBiasDirectionalMoving 1'
     nowind = 'r.Nanite.AllowWPOMaterials 0'; px2 = 'r.Nanite.MaxPixelsPerEdge 2.5'; nofog = 'r.VolumetricFog 0'; noplants = 'ShowFlag.InstancedStaticMeshes 0,ShowFlag.InstancedFoliage 0'; nograss = 'ShowFlag.InstancedGrass 0'
+    gi2 = 'sg.GlobalIlluminationQuality 2'; refl2 = 'sg.ReflectionQuality 2'; shade2 = 'sg.ShadowQuality 2'; post2 = 'sg.PostProcessQuality 2'; effect2 = 'sg.EffectsQuality 2' # one system a step down
     nopost = 'r.MotionBlurQuality 0,r.BloomQuality 0,r.DepthOfFieldQuality 0,r.LensFlareQuality 0,r.Tonemapper.Sharpen 0'
     rays0 = 'r.RayTracing.Geometry.InstancedStaticMeshes 0' }
 if ($Profile) { $More += ' -wwexec=ProfileGPU' }

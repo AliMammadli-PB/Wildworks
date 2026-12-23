@@ -68,7 +68,7 @@ bed(door, shots(s2=.03, s3=.16, s4=.035, s5=.03, s6=.05, s7=.22, s9=.0, s10=.33,
 if has(9): bed(door, cut(9) * (.10 + .55 * np.exp(-((T - at(9, 1.9)) / .75) ** 2))[:, None]); bed(thin, cut(9, v=.15))
 if has(12): bed(door, cut(12) * np.interp(T, [at(12), at(12, 4.4)], [.62, .95])[:, None]); bed(high, cut(12, v=.12)); put(norm(band(noise(int(.9 * R)), 500, 6000) * np.hanning(int(.9 * R))[:, None]), at(12, 3.5), .5)
 bang = at(13, .38); bed(door, cut(13) * np.where(T < bang, .75, .06 + .3 * np.exp(-3.2 * np.maximum(0, T - bang)))[:, None])
-bed(thin, shots(s13=.10, s14=.30) + (cut(15) * np.interp(T, [at(15), at(15, 4)], [.22, .34])[:, None]))
+bed(thin, shots(s13=.10, s14=.30, s22=.24) + (cut(15) * np.interp(T, [at(15), at(15, 4)], [.22, .34])[:, None]))
 needles = norm(band(noise(N), 900, 7000) * np.clip(slow(N, 7, .8, 2), .05, 3)); bed(needles, cut(15) * np.interp(T, [at(15, 1.6), at(15, 4)], [0, .42])[:, None])
 
 # ---- what happens
@@ -86,7 +86,7 @@ if has(5):   # card, thread, stitches
     for k, s in enumerate((2.5, 2.72, 2.95, 3.12, 3.3)): put(true(f'cloth_rip_00{k % 2}', 1.25, (.05, .3)), at(5, s), .55)
 flap = loop(true('cloth_flap'), N); boom = np.zeros((int(1.7 * R), 2)); b = true('chute_open_002', .9); boom[:len(b)] += b[:len(boom)] * 1.3; b = true('chute_open_000'); s = int(.20 * R); boom[s:s + len(b)] += b; b = thud(48, 1.1, .3); s = int(.42 * R); boom[s:s + len(b)] += .5 * b[:len(boom) - s, None]; boom = norm(boom); LATE = .44   # its loudest moment
 if has(10): put(room(band(boom, 90, 2400), .8, .35), at(10, 4.0) - LATE, .34); put(norm(band(noise(int(.7 * R)), 200, 3000) * np.hanning(int(.7 * R))[:, None]), at(10, 3.1), .28)   # he is gone; a crack of cloth, far behind
-put(boom, bang - LATE, .95); bed(flap, cut(13) * np.where(T > bang, .85, 0)[:, None]); bed(flap, shots(s14=.32, s15=.50))
+put(boom, bang - LATE, .95); bed(flap, cut(13) * np.where(T > bang, .85, 0)[:, None]); bed(flap, shots(s14=.32, s22=.36, s15=.50))
 for k in range(9):
     s = (.75, 1.35, 2.1, 2.9, 3.6)[k] if k < 5 else rng.uniform(0, SHOTS[14] - 1); i = ((.3, 1.2), (2.3, 3.1), (.4, 1.3))[k % 3]
     put(true(f'webbing_creak_00{k % 3}', rng.uniform(.8, 1.05), i), at(13, s) if k < 5 else BEGIN[14] + s, .75 if k < 5 else .35, rng.uniform(-.4, .4))

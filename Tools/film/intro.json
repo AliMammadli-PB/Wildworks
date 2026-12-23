@@ -1,5 +1,5 @@
 {
- "seconds": 117.7,
+ "seconds": 118.7,
  "shots": [
   {
    "shot": 101,
@@ -173,73 +173,79 @@
   },
   {
    "shot": 9,
-   "seconds": 3.5,
+   "seconds": 3.0,
    "start": 77.7,
    "lines": []
   },
   {
    "shot": 10,
    "seconds": 5,
-   "start": 81.2,
+   "start": 80.7,
    "lines": [
     [
      "D028",
-     82.1
+     81.6
     ]
    ]
   },
   {
    "shot": 11,
    "seconds": 3.5,
-   "start": 86.2,
+   "start": 85.7,
    "lines": []
   },
   {
    "shot": 12,
-   "seconds": 4,
-   "start": 89.7,
+   "seconds": 3.5,
+   "start": 89.2,
    "lines": []
   },
   {
    "shot": 13,
    "seconds": 3.5,
-   "start": 93.7,
+   "start": 92.7,
    "lines": []
   },
   {
    "shot": 14,
-   "seconds": 6,
-   "start": 97.2,
+   "seconds": 4.5,
+   "start": 96.2,
+   "lines": []
+  },
+  {
+   "shot": 22,
+   "seconds": 4,
+   "start": 100.7,
    "lines": []
   },
   {
    "shot": 15,
    "seconds": 3.5,
-   "start": 103.2,
+   "start": 104.7,
    "lines": []
   },
   {
    "shot": 16,
    "seconds": 2,
-   "start": 106.7,
+   "start": 108.2,
    "lines": []
   },
   {
    "shot": 20,
    "seconds": 2,
-   "start": 108.7,
+   "start": 110.2,
    "lines": []
   },
   {
    "shot": 17,
    "seconds": 3,
-   "start": 110.7,
+   "start": 112.2,
    "lines": []
   },
   {
    "shot": 18,
-   "seconds": 4,
-   "start": 113.7,
+   "seconds": 3.5,
+   "start": 115.2,
    "lines": []
   }
  ]

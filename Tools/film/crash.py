@@ -108,3 +108,14 @@ def s21():
         w = [*knees, *steer(n, Vector((0, .012 * math.sin(t * 1.4), 0))), *hold(r, c)]; m = e.matrix_basis; at = m @ (Vector((mix(1.52, 1.46, ease(t / 5)), -.13, 1.14)) + d); look(at, m @ Vector((-.30, .045, .84)), .02 * wobble(8, t, .4), .12, t, 61); L.data.dof.focus_distance = 1.0; return [e, n.root, r.root, y.root, *w]
     return go
 SHOTS[21] = s21
+SECONDS[22] = 4; EXPOSE[22] = .35
+def s22():
+    """Əli from near, under the torn cloth: fists on the risers, a look up at the tear, then down"""
+    light(SUN_AIR, 4.); island(4); sea(); rivers(); firs(much=.6); L = camera(42, 5.); T0 = 45.; c = canopy('Torn'); y = Body('You'); b2 = canopy('Blue'); r = Body('Rauf'); y.rider.bare = r.rider.bare = True; y.rider.mood = r.rider.mood = .75; away = B(who_at('You', T0))
+    def go(t, f):
+        T = T0 + t; hang(c, y.root, 'You', T, f, 6, 11); e = c.rotation_quaternion.to_euler(); e.z = -1.42 + .10 * wobble(5, t, .4); q = e.to_quaternion(); c.rotation_quaternion = y.root.rotation_quaternion = q; p = c.location.copy(); hang(b2, r.root, 'Rauf', T, f, 5, 13); b2.location = r.root.location = p + Euler((0, 0, -1.42)).to_matrix() @ Vector((-46 - 1.5 * t, 17, 7 - .5 * t))
+        up = ease((t - .5) / .6) * (1 - ease((t - 1.9) / .6)); down = ease((t - 2.1) / .7); y.bend('head', (0, 1, 0), -.42 * up + .30 * down); y.bend('neck01', (0, 1, 0), -.16 * up + .10 * down); y.rider.tell(f, (.10 * down, .28 * up - .22 * down)); w = []
+        for b in (y, r): w += riser_grip(b); b.pose(f, Hang=1)
+        m = Euler((0, 0, -1.42)).to_matrix(); at = p + m @ Vector((mix(1.95, 1.70, ease(t / 4)), mix(-.95, -.70, ease(t / 4)), .62)); look(at, p + m @ Vector((0, .05, .66)), 0, .35, t, 62); L.data.dof.focus_distance = (at - p).length - .1; return [c, y.root, b2, r.root, *w]
+    return go
+SHOTS[22] = s22

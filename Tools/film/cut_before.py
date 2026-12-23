@@ -18,3 +18,4 @@ put(room(rolling(2.4, 5.), 1.2, .4), at(116, .7), .22); put(rec('Art/audio/real/
 if has(120): a = running(true('plane_outside', 1.12)) * alive; g = np.exp(-((T - at(120, 2.6)) / .75) ** 2); bed(a, cut(120) * (.55 + 1.7 * g)[:, None]); put(whoosh(1.2, 80, 900), at(120, 2.1), .5)
 if has(122): put(paper(.5), at(122, .3), .03)
 s, e = at(115, .3), BEGIN[3] + 1.; n = int((e - s) * R); x = np.arange(n) / R; low = sum(v * np.sin(2 * np.pi * f * x + p) for f, v, p in ((55., 1., 0), (55.3, .8, 1), (82.4, .5, 2), (110., .35, 3), (164.8, .12, 4))); put(room(np.stack([low, np.roll(low, 900)], -1) / 3 * (np.clip(x / 2.5, 0, 1) * np.clip((x[-1] - x) / 1.6, 0, 1))[:, None], 1.6, .35, 1500), s, .16)
+if has(22): [put(true(f'webbing_creak_00{k}', .95, i), at(22, q), .6, p) for k, i, q, p in ((0, (.3, 1.2), .2, -.3), (1, (2.3, 3.1), 1.5, .3), (2, (.4, 1.3), 2.7, 0))]; put(breath(.9, 1), at(22, .7), .10); put(breath(.8, 0), at(22, 2.2), .09)

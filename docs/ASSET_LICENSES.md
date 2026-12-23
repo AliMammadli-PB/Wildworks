@@ -274,3 +274,12 @@ Our own shapes; fur and paper are drawn by the script. CC0 surfaces of Poly Have
 
 ## The pages Rauf and Nigar left (Tools/notes_art.py, Tools/call_voice.py)
 Paper, stains and the sea chart are drawn by the script. Handwriting set from two fonts, Bad Script (The Bad Script Project Authors) and Caveat (The Caveat Project Authors), both SIL Open Font License 1.1, whose files and licences are in Art/genesis/fonts. Nigar's voice as in the opening film: Kokoro (Apache 2.0) and Piper tr_TR-fahrettin-medium (CC0 recordings).
+
+## The machines (Art/blender/factory.py, Art/blender/machines.py)
+Our own shapes. Surfaces, all CC0: Poly Haven rusty_metal_04, rusty_metal_05, concrete_floor_02, rough_linen, weathered_brown_planks and the others named above; ambientCG Rope001. The receiver for the hand is the one of our own film (Art/film/Receiver.blend).
+
+## Stag and doe (Art/blender/animals.py)
+The CC0 animals of Cestmir Dammer (kelgar.org, OpenGameArt; Art/oga/deer1, Art/oga/doe): their bodies, bones, clips and pictures. The coat, its hair and the colours are made by our script.
+
+## Wolf and boar (Art/blender/beasts.py)
+All our own: bodies, skeletons, clips, coats and hair are made by the script. No outside model, scan or picture is in them.

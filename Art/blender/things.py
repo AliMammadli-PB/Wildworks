@@ -145,4 +145,20 @@ def f(): # rolled up, tied with a strip of the orange canopy
         G = [(2 * i, 2 * i + 1, 2 * i + 3, 2 * i + 2) for i in range(len(line) - 1)]; W_ = [[(0, uv[i] / 30), (.08, uv[i] / 30), (.08, uv[i + 1] / 30), (0, uv[i + 1] / 30)] for i in range(len(line) - 1)]; o = shape('ribbon', V, G, c, W_); o.data.polygons.foreach_set('use_smooth', [True] * len(G)); m_ = o.modifiers.new('s', 'SOLIDIFY'); m_.thickness = .0012; m_.offset = 0; bpy.context.view_layer.objects.active = o; bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.ops.object.modifier_apply(modifier='s')
     ribbon(q, 1.7, lambda i, p: (0, 1, .06 * sin(i))); turned((0, -.75, 3.35), [(.3, 0), (.75, .3), (.75, 1.2), (.3, 1.5)], c, (0, 1, 0), 9)
     ribbon(path((.2, .3, 3.5), (2.2, 1.6, 3.6), (4.6, 2.0, 1.3), (7.4, 3.2, .35), (9.6, 3.0, .5), n=6), 1.5, lambda i, p: (-.25, 1, .28 * sin(i * .5))); ribbon(path((-.2, -.2, 3.5), (-2.4, -1.3, 3.4), (-4.4, -1.4, 1.2), (-6.6, -2.8, .3), (-8.0, -2.4, .4), n=6), 1.5, lambda i, p: (.3, 1, .28 * sin(i * .6)))
+# ---- the receiver of the film, for the hand
+@piece('Receiver')
+def f(): # stands upright, its face to +X, 7.4 wide, 12 high; what the scale was is the screen
+    with bpy.data.libraries.load(str(ROOT / 'Art/film/Receiver.blend')) as (a, b): b.objects = [n for n in a.objects if n.split('_')[-1] in ('Body', 'Knob')]
+    for o in b.objects:
+        sc.collection.objects.link(o); o.data.transform(o.matrix_world); o.parent = None; o.matrix_world = Matrix(); parts.append(o)
+        for m in o.data.materials: m.name = m.name.split('.')[0]
+        i = next((i for i, m in enumerate(o.data.materials) if m.name.endswith('Scale')), None)
+        if i is None: continue
+        t = once('screen', lambda: flat('x', (1, 1, 1))); t.name = 'GX_ReceiverScreen'; n = t.node_tree; q = n.nodes['Principled BSDF']; im = n.nodes.new('ShaderNodeTexImage'); im.image = picture(receiver_face()); [n.links.new(im.outputs['Color'], q.inputs[k]) for k in ('Base Color', 'Emission Color')]; q.inputs['Emission Strength'].default_value = 1.; q.inputs['Roughness'].default_value = .25; o.data.materials[i] = t
+def receiver_face(): # what it shows until the game draws its own: a line of sound on old green glass
+    from PIL import ImageDraw, ImageFilter
+    W, H = 1024, 512; im = Image.new('RGB', (W, H), (8, 20, 12)); d = ImageDraw.Draw(im); [d.line((x, 0, x, H), fill=(14, 38, 22), width=2) for x in range(0, W, 64)]; [d.line((0, y, W, y), fill=(14, 38, 22), width=2) for y in range(0, H, 64)]
+    q = [(x, 250 + 105 * math.sin(x / 9.) * math.exp(-((x - 600) / 150) ** 2) + 34 * math.sin(x / 5.) * math.exp(-((x - 300) / 90) ** 2) + rnd(-6, 6)) for x in range(0, W, 4)]; light = Image.new('RGB', (W, H)); ImageDraw.Draw(light).line(q, fill=(120, 255, 150), width=6); [ImageDraw.Draw(light).rectangle((60 + i * 34, 440 - i * 8, 82 + i * 34, 470), fill=(110, 240, 140)) for i in range(5)]
+    a = np.asarray(im, 'f') + np.asarray(light, 'f') + .8 * np.asarray(light.filter(ImageFilter.GaussianBlur(12)), 'f'); return save(a / 255, 'receiver_screen.jpg')
+
 if __name__ == '__main__': run(('nothing',))

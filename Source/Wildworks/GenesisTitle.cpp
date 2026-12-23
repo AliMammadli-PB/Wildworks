@@ -54,7 +54,7 @@ void UGenesisSession::Play(int32 Index, bool Fresh)
 			C->GetCharacterMovement()->SetMovementMode(MOVE_Falling);
 			if (auto* PC = C->GetController()) PC->SetControlRotation(bResumed ? S->View : FRotator(0, PC->GetControlRotation().Yaw, 0));
 		}
-		else { Intro = 10.f; C->Camera->bUsePawnControlRotation = false; }
+		else { Intro = 10.f; bFilm = FilmDue(); C->Camera->bUsePawnControlRotation = false; LandHere(); }
 		return;
 	}
 	// game=: the map's own world settings name another game mode, and a URL option outranks them.

@@ -8,7 +8,8 @@ SRC, DEST = Path(__file__).resolve().parents[1] / 'Art/genesis/found', '/Game/Ge
 SKIP = ('Hammer', 'Roots1', 'Roots2', 'Roots3')   # the hammer has another grip; the firs have roots of their own bark (Tools/roots_import.py)
 SOFT = ('Branch', 'Leaf', 'Fiber', 'Rope', 'Berry', 'Meat', 'Roast')   # carried or picked up: nothing to walk into
 KIND = json.loads((SRC / 'models.json').read_text(encoding='utf-8'))   # where each of the island's belongs, and whether one bumps into it
-SOFT += tuple(n for n, k in KIND.items() if k['bump'] != 'block')
+SOFT += tuple(n for n, k in KIND.items() if k['bump'] not in ('block', 'mesh'))
+CLOTH = {f'GX_{n}': SRC.parents[1] / f'film/{n}.glb' for n in ('CanopyHung', 'CanopySnow', 'CanopyHeath')}   # the three parachutes, where the film left them
 DENSE = ('Cliff', 'Rubble', 'ShoreRock', 'Clump', 'RootGround', 'DeadTree', 'Wreck', 'Driftwood')   # many triangles or many of them: Nanite
 undergrowth = None   # the clumps' one material
 tools, eal, lib = u.AssetToolsHelpers.get_asset_tools(), u.EditorAssetLibrary, u.MaterialEditingLibrary
@@ -20,8 +21,8 @@ def bring(f, where):
     tools.import_asset_tasks([t])
 
 n = 0
-for f in sorted(SRC.glob('GX_*.glb')):
-    name = f.stem[3:]
+for f in sorted(SRC.glob('GX_*.glb')) + sorted(CLOTH.values()):
+    name = f.stem.removeprefix('GX_'); cloth = f'GX_{name}' in CLOTH
     if name in SKIP: continue
     assert f.stat().st_size > 1000, f'{f.name} is only a pointer: git lfs pull'
     bring(f, DEST)
@@ -56,7 +57,11 @@ for f in sorted(SRC.glob('GX_*.glb')):
         o.reduction_settings = [u.StaticMeshReductionSettings(percent_triangles=p, screen_size=z) for p, z in ((1., 1.), (.4, .25), (.12, .08))]
         sms.set_lods(mesh, o)
     sms.remove_collisions(mesh)
-    if name not in SOFT or name in ('Reeds1', 'Reeds2', 'Reeds3', 'Tussock'): mesh.get_editor_property('body_setup').set_editor_property('collision_trace_flag', u.CollisionTraceFlag.CTF_USE_COMPLEX_AS_SIMPLE)
+    if cloth:   # it hangs over the head or lies under the boot: seen, not bumped into
+        for slot in mesh.static_materials:
+            m = slot.material_interface
+            if isinstance(m, u.MaterialInstanceConstant): o = m.get_editor_property('base_property_overrides'); o.set_editor_property('override_two_sided', True); o.set_editor_property('two_sided', True); m.set_editor_property('base_property_overrides', o); lib.update_material_instance(m); eal.save_loaded_asset(m, False)
+    elif name not in SOFT or name in ('Reeds1', 'Reeds2', 'Reeds3', 'Tussock'): mesh.get_editor_property('body_setup').set_editor_property('collision_trace_flag', u.CollisionTraceFlag.CTF_USE_COMPLEX_AS_SIMPLE)
     eal.save_loaded_asset(mesh, False); n += 1
     e, c = mesh.get_bounds().box_extent, mesh.get_bounds().origin
     u.log_warning(f'WW found {name}: {2 * e.x:.0f} x {2 * e.y:.0f} x {2 * e.z:.0f} cm, foot at {c.z - e.z:.0f}, {tris} triangles, {mesh.get_num_lods()} lods, {mesh.get_num_sections(0)} parts')

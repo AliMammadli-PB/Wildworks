@@ -177,6 +177,14 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
   Box(Left,950,980*Share,22,Copper);
 		return;
 	}
+	if(bFilm){DrawFilm(H,W,K);return;}
+	if(Intro>0&&bLying)
+	{
+		// The eyes open on the wood. Without the film they stay shut a little longer.
+		const float Shut=FilmShut>0?FilmShut:FilmAt>0?.22f:1.2f;
+		Box(0,0,W,1080,FLinearColor(0,0,0,1-FMath::SmoothStep(0.f,Shut,2.6f-Intro)));
+		return;
+	}
 	if(Intro>0)
 	{
 		float Age=10-Intro;

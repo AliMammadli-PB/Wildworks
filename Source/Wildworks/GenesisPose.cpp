@@ -178,10 +178,14 @@ void UGenesisSession::Anim(float Dt)
 	{
 		Intro=FMath::Max(0.f,Intro-Dt);
 		const float Up=FMath::SmoothStep(1.3f,8.1f,10-Intro);
+		if(bLying)Lie(FMath::SmoothStep(.35f,2.5f,2.6f-Intro));
+		else {
 		C->Camera->SetRelativeLocation({12*FMath::Sin(Up*PI),0,-58+122*Up+Breath});
 		C->Camera->SetRelativeRotation(FRotator(-25*(1-Up)-24*FMath::Sin(Up*PI),-20*(1-Up),-62*(1-Up)));
+		}
 		if(Intro<=0)
 		{
+			bLying=false;
 			S->Awakened=true;
 			C->Camera->bUsePawnControlRotation=true;
 			C->GetCharacterMovement()->SetMovementMode(MOVE_Walking);

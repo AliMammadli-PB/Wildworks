@@ -31,6 +31,16 @@ void AWWHUD::Text(const FString& S, float X, float Y, FLinearColor Color, float 
  Canvas->DrawItem(Item);
 }
 
+void AWWHUD::Middle(const FString& S, float X, float Y, FLinearColor Color, float Size)
+{
+	const float K = Canvas->ClipY / 1080.f;
+	const FSlateFontInfo Face(GEngine->GetLargeFont(), FMath::Max(9.f, FMath::RoundToFloat(Size * K * 14.f)), "Regular");
+	FCanvasTextItem Item(FVector2D(FMath::RoundToFloat(X * K), FMath::RoundToFloat(Y * K)), FText::FromString(S.Replace(TEXT("\x018F"), TEXT("\x04D8"), ESearchCase::CaseSensitive)), Face, Color);
+	Item.bCentreX = true;
+	Item.EnableShadow(FLinearColor(0, 0, 0, .85f), FVector2D(2 * K, 2 * K));
+	Canvas->DrawItem(Item);
+}
+
 void AWWHUD::Panel(float X, float Y, float W, float H)
 {
 	const float K = Canvas->ClipY / 1080.f;

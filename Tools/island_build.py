@@ -24,7 +24,7 @@ load = lambda p: u.load_asset(p) or (_ for _ in ()).throw(AssertionError(f'{p} i
 ground, rim = load(f'{DEST}/M_IslandGround'), load(f'{DEST}/M_ValeOnIsland')
 stream_skin, sea_skin, lake_skin = load('/Game/Genesis/Stream/M_StreamWater'), load(f'{DEST}/M_Sea'), load(f'{DEST}/M_Lake')
 raw = (OUT / 'height.r16').stat().st_size; SIDE = int(round(math.sqrt(raw / 2))); COMPONENTS = (SIDE - 1) // 126; assert (COMPONENTS * 126 + 1) ** 2 * 2 == raw
-found = lambda n: load(f'/Game/Genesis/Found/GX_{n}/StaticMeshes/GX_{n}')
+found = lambda n: load('/Game/Genesis/Found/{0}/StaticMeshes/{0}'.format(n if n.startswith('Canopy') else 'GX_' + n))
 def model(name): return found(name[3:]) if name.startswith('GX_') else load('/Game/Props/%s/StaticMeshes/%s' % tuple(name.split('/')))
 
 # ---- the map, and what of FirVale stays
@@ -138,6 +138,22 @@ for k in range(70):   # along the high-water mark, thicker near the ship
     if r is None: continue
     name = rnd.choice(('Driftwood1', 'Driftwood2', 'Driftwood3', 'Flotsam1', 'Flotsam2', 'BarkBitB', 'BarkBitD')); thing(name, *by(f, r - rnd.uniform(-120, 160)), rnd.uniform(0, 360), 6, rnd.uniform(.8, 1.2), solid=name in ('Driftwood1', 'Driftwood2')); ashore += 1
 say(f'the wreck lies, {ashore} things along the tide line')
+
+# ---- what the opening film left behind (Tools/film): the plane in the dry pan, a parachute where each of the three came down
+def lie(x, y, yaw, reach):   # how the ground tilts under something that long: pitch, roll
+    a = math.radians(yaw); f = [height(x + math.cos(a) * r, y + math.sin(a) * r) for r in (-reach, reach)]; s = [height(x - math.sin(a) * r, y + math.cos(a) * r) for r in (-reach, reach)]
+    return math.degrees(math.atan2(f[1] - f[0], 2 * reach)), math.degrees(math.atan2(s[0] - s[1], 2 * reach))
+spot = {p['kind']: p['pos'] for p in isle['places']}
+PX, PY = spot['Plane'][:2]; PYAW = math.degrees(math.atan2(.350, .937)); tilt, lean = lie(PX, PY, PYAW, 350); pz = height(PX, PY); c, s_ = math.cos(math.radians(PYAW)), math.sin(math.radians(PYAW)); on = lambda f, r: (PX + c * f - s_ * r, PY + s_ * f + c * r)
+for name in ('PlaneHull', 'PlaneWing', 'PlaneTail', 'PlaneDoor', 'PlaneProp'): thing(name, PX, PY, PYAW, z=pz - 6, pitch=tilt, roll=lean)   # one origin for all five
+thing('PlaneTorn', *on(-150, -700), PYAW + 40, 4); thing('PlaneWheel', *on(-620, 130), PYAW - 65, 5)
+for name, kind, yaw in (('CanopySnow', 'ChuteBlue', 24.), ('CanopyHeath', 'ChuteOrange', 160.)):
+    x, y = spot[kind][:2]; tilt, lean = lie(x, y, yaw, 250); thing(name, x, y, yaw, z=height(x, y) + 2, pitch=tilt, roll=lean, solid=False)
+SX, SY = spot['Start'][:2]; HX, HY, HYAW = SX - 35, SY - 55, -22.9   # the same as in the last shot, over the one who lies there
+thing('CanopyHung', HX, HY, HYAW, z=height(HX, HY), solid=False); c, s_ = math.cos(math.radians(HYAW)), math.sin(math.radians(HYAW))
+for k, (f, r) in enumerate(((-300, 40), (310, -50), (30, -330))):   # the firs it hangs in
+    x, y = HX + c * f - s_ * r, HY + s_ * f + c * r; a = acts.spawn_actor_from_object(load('/Game/Props/fir_tree_01/StaticMeshes/SM_Fir_' + 'ABC'[k]), u.Vector(x, y, height(x, y) - 8), u.Rotator(pitch=0, yaw=97. * k, roll=0)); a.set_actor_label(f'ChuteFir{k}'); a.tags = [TAG]; a.set_folder_path(TAG); a.static_mesh_component.set_mobility(u.ComponentMobility.STATIC)
+say('the plane and the three parachutes are down')
 
 if '-wwnobake' not in cmd:
     assert les.save_current_level()

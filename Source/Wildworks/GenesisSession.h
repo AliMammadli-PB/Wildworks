@@ -143,7 +143,20 @@ public:
  UPROPERTY() TObjectPtr<UTexture2D> CraftActions;
  void Icon(AWWHUD& H,FName Item,float X,float Y,float Size,float K);
 	bool JabLeft=false;
-	bool Frozen() const {return Intro>0||Title>0||Sleep>0;}
+	bool Frozen() const {return Intro>0||Title>0||Sleep>0||bFilm;}
+	// GenesisFilm.cpp: the opening film, and lying where it leaves the player
+	UPROPERTY() TObjectPtr<class UMediaPlayer> FilmPlayer;
+	UPROPERTY() TObjectPtr<class UMediaTexture> FilmPicture;
+	UPROPERTY() TObjectPtr<UAudioComponent> FilmSound;
+	bool bFilm=false,bLying=false;
+	double FilmBegan=0,FilmMoved=0,FilmDrawn=0;
+	float FilmAt=0,FilmHold=0,FilmHint=0,FilmShut=0; // FilmShut: seconds the eyes take to open after it
+	bool FilmDue() const;
+	void LandHere();
+	void Lie(float Up);
+	void FilmHush(bool bOn);
+	void EndFilm();
+	void DrawFilm(AWWHUD& H,float W,float K);
 	// Night, camp and the end of the story (GenesisCamp.cpp).
 	static constexpr double ValeX=6000,ValeY=12000,ValeNear=10000,ValeHalf=26000; // Fir Vale is played on a square of 520 m; the inner 200 m are the first wood and its beds, the middle 100 m were furnished by hand
 	static constexpr float CorePowerNeed=200; // kW to spare at the observatory, and not from the wind

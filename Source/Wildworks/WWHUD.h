@@ -16,6 +16,7 @@ public:
 private:
 	friend class UGenesisSession;
 	void Text(const FString& S, float X, float Y, FLinearColor Color = FLinearColor::White, float Size = 1.f);
+	void Middle(const FString& S, float X, float Y, FLinearColor Color, float Size); // centred on X, shadowed: for words over a picture
 	void Panel(float X, float Y, float W, float H);
 
 	struct FPopup { FString Text; float Until; };

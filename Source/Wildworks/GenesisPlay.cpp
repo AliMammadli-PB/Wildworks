@@ -289,7 +289,7 @@ void UGenesisSession::DropItem()
 }
 void UGenesisSession::Option(int32 N)
 {
-	if (!bReady||Intro>0||Sleep>0||Title||C->bMenu||Action>0)return;
+	if (!bReady||bFilm||Intro>0||Sleep>0||Title||C->bMenu||Action>0)return;
 	if(bLedger){if(N<2&&S->OpenGift()>=0)TakeGift(N);else Speak(N);return;}
 	if(bAsk){if(N<2)Choose(N);return;}
 	if(IsModal())
@@ -353,6 +353,7 @@ void UGenesisSession::Option(int32 N)
 void UGenesisSession::Command(int32 Key)
 {
 	if(!bReady)return;
+	if (bFilm) return; // it has its own way out: any key, held
 	if (Title && !C->bMenu && Key!=20) { TitleKey(Key); return; }
 	if (Intro>0) { if(Key==15||Key==9||Key==20)Intro=.001f;return; }
 	if(Sleep>0)return;

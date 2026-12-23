@@ -245,7 +245,7 @@ void UGenesisSession::Begin(AWWCharacter* Owner)
 	}
 	else if (!S->Awakened)
 	{
-		Intro=10.f;
+		Intro=10.f; bFilm=FilmDue();
 		C->GetCharacterMovement()->DisableMovement();
 		C->Camera->bUsePawnControlRotation=false;
 	}
@@ -535,6 +535,7 @@ void UGenesisSession::Populate()
   UE_LOG(LogTemp,Display,TEXT("GENESIS cleared %d low plants at camp"),Cleared);
   // On the plain these twenty trees and few rocks by the camp are all that grows; the rest is the owner's, in the editor (Tools/editor.bat).
   SpawnNodes();
+  if (!NoSave||bFilm) LandHere();
 	}
 	for (TActorIterator<AWWResourceNode> A(C->GetWorld());A;++A)
 	{

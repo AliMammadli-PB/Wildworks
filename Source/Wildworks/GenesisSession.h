@@ -511,7 +511,7 @@ public:
 	void SeaShow(const FString& What);
 	// GenesisMine.cpp: the closed shaft and what lies under it
 	bool bMine=false;
-	FTransform Mine;FVector MineMouth=FVector::ZeroVector; // the foot of the shaft; the entrance on the ground
+	FTransform Shaft;FVector MineMouth=FVector::ZeroVector; // the foot of the shaft; the entrance on the ground
 	int32 MineGo=0;float MineFade=0; // on the way: 1 down, -1 up
 	void LayMine();
 	bool Under(FVector P) const;
@@ -524,9 +524,9 @@ public:
 	// GenesisLife.cpp: birds, ducks, fish, and what the body says
 	struct FGXWing{int32 Kind=0;FVector At,Go;double Level=0;float Age=0,Phase=0,Turn=0,Fast=0;};
 	TArray<FGXWing> Flock;
-	UPROPERTY() TObjectPtr<AActor> Sky;
+	UPROPERTY() TObjectPtr<AActor> Heaven;
 	UPROPERTY() TArray<TObjectPtr<UInstancedStaticMeshComponent>> Wings;
-	bool Shown[5]={};
+	bool FlockOut[5]={};
 	FVector GullAt=FVector::ZeroVector;
 	float GullRest=0,DuckRest=6,FishIn=2,FrogIn=5,Strolled=0,NextFlush=5000,BellyIn=20,CoughIn=2,RoomClock=0,Fumes=0; // Fumes: how thick the smoke stands in the house, 0 to 1
 	bool bShut=false,bSooty=false,bScented=false;

@@ -27,15 +27,15 @@ FVector UGenesisSession::WindWay() const {return FRotator(0,20+65*FMath::Sin(S->
 // One instance of each for as many as are ever seen at once; whoever is not there lies under the world. A model that has not been brought in is left out.
 bool UGenesisSession::LifeReady()
 {
-	if (Sky) return true;
+	if (Heaven) return true;
 	if (Slot!=TEXT("Genesis_FirVale")) return false;
-	Sky=C->GetWorld()->SpawnActor<AActor>();
-	if (!Sky) return false;
-	auto* Middle=NewObject<USceneComponent>(Sky);
-	Sky->SetRootComponent(Middle);Middle->RegisterComponent();
+	Heaven=C->GetWorld()->SpawnActor<AActor>();
+	if (!Heaven) return false;
+	auto* Middle=NewObject<USceneComponent>(Heaven);
+	Heaven->SetRootComponent(Middle);Middle->RegisterComponent();
 	for (int32 K=0;K<GXFliers;K++)
 	{
-		auto* Many=NewObject<UInstancedStaticMeshComponent>(Sky);
+		auto* Many=NewObject<UInstancedStaticMeshComponent>(Heaven);
 		auto* Shape=LoadObject<UStaticMesh>(nullptr,*FString::Printf(TEXT("/Game/Genesis/Found/GX_%s/StaticMeshes/GX_%s.GX_%s"),GXFlier[K],GXFlier[K],GXFlier[K]),nullptr,LOAD_NoWarn|LOAD_Quiet);
 		if (Shape) Many->SetStaticMesh(Shape);
 		Many->SetCollisionEnabled(ECollisionEnabled::NoCollision);
@@ -245,8 +245,8 @@ void UGenesisSession::LifeTick(float Dt)
 	for (int32 K=0;K<GXFliers;K++)
 	{
 		auto* Many=Wings[K].Get();
-		if (!Many||!Many->GetStaticMesh()||(Where[K].IsEmpty()&&!Shown[K])) continue;
-		Shown[K]=!Where[K].IsEmpty();
+		if (!Many||!Many->GetStaticMesh()||(Where[K].IsEmpty()&&!FlockOut[K])) continue;
+		FlockOut[K]=!Where[K].IsEmpty();
 		while (Where[K].Num()<GXMost[K]) Where[K].Add(FTransform(FQuat::Identity,FVector(0,0,-90000),FVector(.01)));
 		Many->BatchUpdateInstancesTransforms(0,Where[K],true,true,false);
 	}
@@ -322,7 +322,7 @@ void UGenesisSession::LifeTest()
 	int32 Good=0,Bad=0;
 	auto Expect=[&](bool Yes,const TCHAR* What){(Yes?Good:Bad)++;UE_LOG(LogTemp,Display,TEXT("GENESIS LIFE %s: %s"),Yes?TEXT("ok"):TEXT("FAILED"),What);};
 	Expect(LifeReady(),TEXT("there is a sky"));
-	if (Sky)
+	if (Heaven)
 	{
 		for (int32 K=0;K<GXFliers;K++) Expect(Wings[K]->GetStaticMesh()!=nullptr,*FString::Printf(TEXT("the model %s"),GXFlier[K]));
 		Flock.Reset();

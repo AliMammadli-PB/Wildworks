@@ -133,8 +133,16 @@ Plan: oyun dizaynerinin yazısı `design/spec-after-0.7.0.md` (layihə qovluğun
   - Huşunu itirəndə çanta (alətlərdən başqa) yıxıldığın yerdə qalır (`Faint`, `Drops`-da `Bag`), pusula göstərir; maral divardan vurmur; son zərbənin itələməsi düşərgəyə keçmir.
   - Sökülən şey tapşırıqda sayılmır (`Did(…,-1)`), yerə qoyub götürmək yığmaq sayılmır; köhnə yaddaşdakı «yanacaq» sifarişinin sayı kapsula keçmir (`Orders`).
 - **Kəsik**: oduncağın və qabığın toxuması ilk zərbədən tam ölçüdə saxlanır (`Sharp`).
-- **Əsl səs yazıları** (hamısı CC0): bütöv yazılar `assets/real-sounds` budağında (284 MB, main-ə qoyulmur), kəsim siyahısı `Art/audio/src/real/cuts.json`, `python Tools/real_audio.py` → `Art/audio/real` (66 səs) → `Tools/real_import.py`.
-  `chop_import.py` işlədilsə, ondan sonra yenə `real_import.py` işlədilməlidir (eyni adlar). Balta zərbəsi: yaxından yazılmış zərbə + dayanan ağaca vurulan zərbənin alçaq səsi. Maşınların dövrələri köhnə sintez səslərini əvəz edir.
+- **Səslər**: dərənin iki səsi Nox Sound yazısıdır (CC0; bütöv yazılar `assets/real-sounds` budağında, `Tools/real_audio.py` kəsir). Freesound yazıları buraxılışdan əvvəl çıxarılıb:
+  o sayt avtomatik yükləməyə icazə vermir. Balta, ağac və maşın səsləri 0.6.0-dakı kimidir; çatışmayan dəst səssiz qalır və ya köhnəsinə keçir (`creak`, `nox_water_jump`).
+- **0.6.0-ı oynayanda Əlinin tapdıqları** (23 dekabr):
+  - Zərbə (`AWWCharacter::Hurt`): oyunçu qışqırır (`Cry`, `Tools/voice_audio.py` → `hurt_000-005`), zərbənin gəldiyi tərəf qızarır (`HurtShow`, `HurtFrom`), səbəbi yazılır (`UGenesisSession::Danger`). Aclıq hər 9 saniyədə bir inildədir.
+  - Maral: yalnız cəsarətlisi (`bBold`) hücum edir və əvvəl fınxırıb xəbərdarlıq edir; qalanları vurulanda da qaçır. Maral və dişi maralın gövdəsi var (`Bulk`).
+  - Yıxılan ağac (`AWWResourceNode::Strike`): kötüyün yanında kənara itələyir, uzaqda 12-100 can alır. Bir zərbə qalanda «sənə tərəf düşəcək» yazılır.
+  - Cavan ağac və mamırlı daş (`Stand`): 15 m içində hər birinə kapsul verilir, 200-ə qədər. Balta cavan ağacı bir zərbəyə kəsir (`Prune`, yaddaşda `Pruned`).
+  - Kök (`AWWResourceNode::Root`): `Art/blender/roots.py` → `Tools/roots_import.py` → `/Game/Props/fir_roots`. Bu skript yıxılmış gövdələrə və kök yığınlarına da toqquşma verir.
+  - Gil (`FindClay`): dərənin düşərgə tərəfində altı yer və palçıq çalaları, hərəsində 12 gil; pusula ən yaxınını göstərir. Yığım nömrələri 4000-dən.
+- **Lisenziya bildirişləri**: `Content/Genesis/Licenses/THIRD_PARTY.txt` paketə açıq fayl kimi düşür (BSD səsləri bunu tələb edir). Paketdə olduğunu yoxla.
 - **Bitkilər**: `MakeSolid` Fir Vale-də qıjı, kol və otun 85 %-ni silirdi (Electric Dreams xəritəsi üçün yazılmışdı); indi yalnız o biri xəritədə silir. FPS yenidən ölçülməlidir.
 - **Kömür generatoru** (`Full`): kömür və su hərəsi öz yerini tutur (16+16). Əvvəl kömür konveyeri borudan qabaq çəkiləndə 32 yerin hamısını kömür tuturdu, su girə bilmirdi və generator heç işə düşmürdü.
 

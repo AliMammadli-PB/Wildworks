@@ -53,7 +53,12 @@ public:
 	/** How well a wound mends: the Genesis session lowers it with hunger. */
 	float Heal = 1.f;
 	/** Takes health away. True when that was the last of it: the player wakes up at the camp. */
-	bool Hurt(float Points, FVector Push = FVector::ZeroVector);
+	bool Hurt(float Points, FVector Push = FVector::ZeroVector, FVector From = FVector::ZeroVector, FName By = NAME_None);
+	/** The player's own voice. Not oftener than twice a second. */
+	void Cry(bool bHard);
+	/** What the screen shows of the last blow: where it came from (zero: nowhere) and how fresh it is, 1 to 0. */
+	FVector HurtFrom = FVector::ZeroVector;
+	float HurtShow = 0.f;
 	/** Down low: an animal sees it late. */
 	bool Low() const { return bDuck || Slide > 0.f; }
 	/** Jumps chained by holding Space; each one adds speed. */
@@ -157,6 +162,8 @@ private:
 	UPROPERTY() TArray<TObjectPtr<USoundBase>> SwishSounds;
 	UPROPERTY() TArray<TObjectPtr<USoundBase>> RunSounds;
 	UPROPERTY() TArray<TObjectPtr<USoundBase>> LandSounds;
+	UPROPERTY() TArray<TObjectPtr<USoundBase>> PainSounds; // three for a knock, then three for a heavy blow (Tools/voice_audio.py)
+	double Cried = -9.;
 	UPROPERTY() TArray<TObjectPtr<USoundBase>> SlideSounds;
 	UPROPERTY() TArray<TObjectPtr<USoundBase>> PickSounds;
 	UPROPERTY() TArray<TObjectPtr<USoundBase>> UiMove;

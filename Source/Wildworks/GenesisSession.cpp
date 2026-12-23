@@ -238,6 +238,7 @@ void UGenesisSession::Begin(AWWCharacter* Owner)
 	}
 	auto Loop=[&](FName Sound){return UGameplayStatics::SpawnSound2D(C,Sounds.FindRef(Sound),.01f,1,0,nullptr,false,false);};
 	Trunks=WWLoadSounds(TEXT("tree_creak"),8);
+	if(Trunks.IsEmpty())Trunks=WWLoadSounds(TEXT("creak"),3);
 	WWListen(C);
 	WindLoop=Loop("Wind"); RainLoop=Loop("Rain"); BreathLoop=Loop("Breath"); BirdLoop=Loop("Birds"); LeafLoop=Loop("Leaves"); NightLoop=Loop("Night"); MusicLoop=Loop("Music");
 	MakeRig();

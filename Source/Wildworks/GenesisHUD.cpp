@@ -524,6 +524,23 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
   HealthLast=Life;
   HealthFlash=FMath::Max(0.f,HealthFlash-Dt*2.4f);
   HealthTrail=FMath::Max(Life,HealthTrail-Dt*32.f*(1-HealthFlash));
+  if(C->HurtShow>0)
+  {
+   // Which side the blow came from: that edge of the screen goes red, and all of it when it came from nowhere, like a fall.
+   const FVector Blow=C->HurtFrom.IsZero()?FVector::ZeroVector:FRotator(0,-C->GetControlRotation().Yaw,0).RotateVector(C->HurtFrom-C->GetActorLocation()).GetSafeNormal2D();
+   const float Sides[4]={float(-Blow.Y),float(Blow.Y),float(Blow.X),float(-Blow.X)}; // left, right, ahead, behind
+   for(int32 Side=0;Side<4;Side++)
+   {
+    const float Much=Blow.IsZero()?.6f:FMath::Max(0.f,Sides[Side]);
+    if(Much<.15f)continue;
+    for(int32 Band=0;Band<14;Band++)
+    {
+     const float At=Band*13.f,Fade=.34f*Much*C->HurtShow*FMath::Square(1-Band/14.f);
+     if(Side<2)Box(Side?W-At-13:At,0,13,1080,Hex(0xa01408,Fade));
+     else Box(0,Side==2?At:1080-At-13,W,13,Hex(0xa01408,Fade));
+    }
+   }
+  }
   const float Phase=FMath::Frac(Clock*(Life<30?1.85f:1.03f));
   const float Beat=FMath::Exp(-420.f*FMath::Square(Phase-.15f))+.52f*FMath::Exp(-530.f*FMath::Square(Phase-.32f));
   const float BarY=977,Left=94;
@@ -584,6 +601,12 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
    for(const auto& D:S->Drops)if(D.Kind=="Bag")Spots.Add({GX("Çantan","Your bag","Çantan"),D.Pos});
    for(int32 I=0;I<4;I++)if(!Marks[I].IsZero()&&(S->Sides&(1<<I)))Spots.Add({SideName(I),Marks[I]});
    if(!Mud.IsEmpty())Spots.Add({GX("Su","Water","Su"),FVector(Mud[0])});
+   // The nearest clay by the water, as long as any is left there.
+   {
+    const FVector* Near=nullptr;
+    for(const FVector& P:ClayAt)if((!Near||FVector::DistSquared2D(P,C->GetActorLocation())<FVector::DistSquared2D(*Near,C->GetActorLocation()))&&Items.ContainsByPredicate([&](const FGXPickup& I){return I.Kind=="Clay"&&I.Model.IsValid()&&FVector::DistSquared2D(I.Model->GetActorLocation(),P)<500.*500;}))Near=&P;
+    if(Near)Spots.Add({GX("Gil yatağı","Clay bank","Kil yatağı"),*Near});
+   }
    if(const auto* Brook=AWWStream::Of(C)){double Across;const int32 I=Brook->Near(C->GetActorLocation(),Across);if(I>=0&&Across>900)Spots.Add({GX("Dərə","Stream","Dere"),FVector(Brook->Path[I])});}
    const float Facing=C->GetControlRotation().Yaw,Half=390;
    Box(W/2-Half-70,24,2*Half+140,170,Ink);

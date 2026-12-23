@@ -127,36 +127,12 @@ touches or was asked to touch. This file states facts found; it is not legal adv
 ## 0.7.0
 - `Content/Genesis/Stream`: the bed, the water and their materials are our own (`Tools/stream_shape.py`, `Tools/vale_stream.py`), with the pebbles of Poly Haven's `ganges_river_pebbles` (CC0)
   and our own `Art/genesis/StreamNoise.png` (`Tools/stream_textures.py`). The stones and plants along it are the Poly Haven models already in the project (CC0).
-- `Art/audio/real` and the sounds made of them in `/Game/Audio` (chop_hit, chop_crack, chop_thud, chop_rush, chop_branch, splash_big, tree_creak, stream_*) and `/Game/Genesis` (Loop*): cut by `Tools/real_audio.py` from real recordings, every one CC0,
-  the licence read on each page on 2026-12-22. The whole recordings and their list are on the branch `assets/real-sounds`.
-  - LoopMiner: "Electric Motor Whir.aif", jasonLON, https://freesound.org/people/jasonLON/sounds/125401/
-  - LoopWindmill: "wind turbine blades", Andy_Gardner, https://freesound.org/people/Andy_Gardner/sounds/132724/
-  - chop_branch, chop_hit, chop_rush: "falling gumtree.wav", ianoboe, https://freesound.org/people/ianoboe/sounds/150203/
-  - chop_branch: "cutting_tree.wav", fkurz, https://freesound.org/people/fkurz/sounds/169127/
-  - LoopCoalGen, LoopSmelter: "Furnace.WAV", iankath, https://freesound.org/people/iankath/sounds/173991/
-  - LoopFuelGen, LoopOilRig: "Diesel Power Generator.flac", qubodup, https://freesound.org/people/qubodup/sounds/189896/
-  - LoopAssembler: "Schnellläuferpresse 02.WAV", mark646, https://freesound.org/people/mark646/sounds/209218/
-  - LoopOilRig: "Windmill mechanism recorded by a contact-microphone, New Mexico, USA", felix.blume, https://freesound.org/people/felix.blume/sounds/214682/
-  - LoopPress: "factory2.wav", viertelnachvier, https://freesound.org/people/viertelnachvier/sounds/249637/
-  - LoopMiner: "Jackhammer.wav", Michael-DB, https://freesound.org/people/Michael-DB/sounds/323143/
-  - LoopPump: "waterpumpentertainmentfontain.wav", vumseplutten1709, https://freesound.org/people/vumseplutten1709/sounds/324106/
-  - chop_hit: "Cutting wood with an axe", felix.blume, https://freesound.org/people/felix.blume/sounds/378879/
-  - LoopDrone: "UAS Drone Hover 01.wav", DCPoke, https://freesound.org/people/DCPoke/sounds/387985/
-  - tree_creak: "Wood Creaking.wav", laft2k, https://freesound.org/people/laft2k/sounds/397620/
-  - chop_hit: "Wood chopping.WAV", DDT197, https://freesound.org/people/DDT197/sounds/445782/
-  - LoopServer: "RoomTone01", richwise, https://freesound.org/people/richwise/sounds/474823/
-  - chop_branch, chop_crack, chop_thud: "Big Tree Fall in Forest", Kinoton, https://freesound.org/people/Kinoton/sounds/494071/
-  - chop_rush: "timber tree falling 1", matt_beer, https://freesound.org/people/matt_beer/sounds/515313/
-  - LoopBelt: "Industrial Conveyor Belt", Kinoton, https://freesound.org/people/Kinoton/sounds/519027/
-  - splash_big: "Water Splosh", benj500, https://freesound.org/people/benj500/sounds/545823/
-  - LoopCoalGen: "Big Steam Engine Perfect Loop (24bit flac)", steaq, https://freesound.org/people/steaq/sounds/594215/
-  - LoopServer: "Server Room Ambience", SoundDesignForYou, https://freesound.org/people/SoundDesignForYou/sounds/646682/
-  - LoopRefinery: "boiler02MS_raw.wav", falisca, https://freesound.org/people/falisca/sounds/667405/
-  - chop_rush, chop_thud: "Tree fall distant", DasWaff, https://freesound.org/people/DasWaff/sounds/743737/
-  - chop_branch, chop_crack, chop_thud: "Dead tree cracking & falling to the ground in forest #1", ozymandias37, https://freesound.org/people/ozymandias37/sounds/867699/
-  - chop_branch, chop_crack, chop_thud: "Dead tree cracking & falling to ground in forest #2", ozymandias37, https://freesound.org/people/ozymandias37/sounds/867720/
-  - chop_crack, chop_thud: "Tall dead tree splintering then falling to ground with crashing Impact", ozymandias37, https://freesound.org/people/ozymandias37/sounds/869103/
-  - splash_big: "SPLASH.wav", petenice, https://freesound.org/people/petenice/sounds/9508/
+- `Art/audio/real/stream_calm.flac`, `stream_fast.flac`: cut by `Tools/real_audio.py` from the Nox Sound recordings below (CC0, supplied by the owner). The whole recordings are on the branch `assets/real-sounds`.
+- `Art/audio/real/hurt_000-005.flac` (the player hurt): made by `Tools/voice_audio.py` from three recorded voices. `dsplpain` from Freedoom (https://github.com/freedoom/freedoom), `plroof` and `plrpai` from Blasphemer
+  (https://github.com/Blasphemer/blasphemer), both under the BSD licence below, which has to go with the game (`Content/Genesis/Licenses/THIRD_PARTY.txt`).
+- `Art/audio/real/stag_snort_000-002.flac`: synthesised by the same script.
+- `Content/Props/fir_roots` (the roots of the firs): our own, `Art/blender/roots.py`, in the bark of Poly Haven's fir (CC0).
+- Recordings from Freesound were tried in development and taken out before the release: that site does not allow automated download.
   - stream_calm: "Ambiance_Stream_Calm_Loop_Stereo", Nox Sound, Essentials Series pack
   - stream_calm: "Ambiance_Stream_Moderate_Skogafoss_Close_Loop_Stereo_01", Nox Sound, Essentials Series pack
   - stream_fast: "Ambiance_Stream_Moderate_Skogafoss_Close_Loop_Stereo_02", Nox Sound, Essentials Series pack

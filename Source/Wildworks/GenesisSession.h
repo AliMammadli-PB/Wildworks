@@ -207,6 +207,19 @@ public:
 	void PlacePlan(); // the button: where the crosshair is
 	void SetPlan();   // at PlanAt
 	void Faint();
+	void Danger(FName By,bool bSoon); // says in a line what hurt the player, or is about to
+	float GroanClock=0;
+	// Young trees and mossy stones are painted on the land, and paint has no body: the ones near the player are lent one.
+	UPROPERTY() TObjectPtr<AActor> Posts;
+	UPROPERTY() TArray<TObjectPtr<class UCapsuleComponent>> Stems;
+	TArray<TWeakObjectPtr<AStaticMeshActor>> Young; // the ones that were set down one by one
+	float PostClock=0;
+	void Stand(FVector Here);
+	bool Prune(FVector Eye,FVector Way,double Far); // the axe takes a young tree in one blow
+	struct FGXTopple{TWeakObjectPtr<UStaticMeshComponent> Model;FQuat From;FVector Axis;float Age=0;};
+	TArray<FGXTopple> Topples;
+	TArray<FVector> ClayAt; // where clay lies by the water, for the compass
+	void FindClay();
 	void DropPlan();
 	void PlanTest();
 	bool bAsk=false; // the observatory waits for an answer: who leads

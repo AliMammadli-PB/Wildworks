@@ -6,8 +6,10 @@
 #include "WWInventoryComponent.h"
 #include "WWResourceNode.h"
 #include "WWSettings.h"
+#include "WWSound.h"
 #include "WWStream.h"
 #include "Camera/CameraComponent.h"
+#include "Components/CapsuleComponent.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/PointLightComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -17,10 +19,12 @@
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
+#include "Sound/SoundBase.h"
 #include "UObject/UObjectIterator.h"
 #define GX(A,E,T) Tr(TEXT(A),TEXT(E),TEXT(T))
 
-static constexpr int32 GXBerries=48,GXBerryId=6000;
+static constexpr int32 GXBerries=48,GXBerryId=6000,GXClayId=4000;
+TArray<TObjectPtr<USoundBase>> WWLoadSounds(const TCHAR* Prefix, int32 Count);
 static const TCHAR* GXVale=TEXT("Genesis_FirVale");
 
 // ---- the wood. Beyond the first 200 m the firs are foliage, which is cheap and cannot be felled. The ones near the player
@@ -125,6 +129,147 @@ FString UGenesisSession::SideName(int32 I) const
 {
 	return I==0?GX("Daşlı çöl","Stony heath","Taşlı bozkır"):I==1?GX("Qoca meşə","Old wood","Yaşlı orman"):I==2?GX("Bataqlıq","The fen","Bataklık"):GX("Çəmən","The meadow","Çayır");
 }
+// ---- what is painted on the land and yet stands in the way: a stem as thick as the young tree is tall, a stone its own size.
+// What does not come up to the hip is pushed through, with a rustle (AWWCharacter::Greenery).
+void UGenesisSession::Stand(FVector Here)
+{
+	UWorld* Land1=C->GetWorld();
+	if (!Posts)
+	{
+		Posts=Land1->SpawnActor<AActor>();
+		if (!Posts) return;
+		auto* Foot=NewObject<USceneComponent>(Posts);
+		Posts->SetRootComponent(Foot);Foot->RegisterComponent();
+	}
+	int32 Used=0;
+	auto Set=[&](const UStaticMesh* M,const FTransform& T)
+	{
+		if (!M||Used>=200||T.GetScale3D().GetAbsMax()<.005) return;
+		const FBoxSphereBounds B=M->GetBounds();
+		const FVector Size=B.BoxExtent*T.GetScale3D().GetAbs();
+		const bool Stone=M->GetPathName().Contains(TEXT("rock"));
+		if (Size.Z*2<(Stone?45:110)) return;
+		const float Stout=Stone?float(FMath::Min(Size.X,Size.Y))*.85f:FMath::Clamp(float(Size.Z)*.05f,5.f,14.f);
+		const float Half=FMath::Max(Stout,float(Size.Z)*(Stone?1.f:.7f));
+		const FVector At=Stone?T.TransformPosition(B.Origin):T.GetLocation()+FVector(0,0,Half-8);
+		if (!Stems.IsValidIndex(Used))
+		{
+			auto* New=NewObject<UCapsuleComponent>(Posts);
+			New->SetupAttachment(Posts->GetRootComponent());
+			New->SetCollisionObjectType(ECC_Destructible); // a post like the trunks (AWWResourceNode): a falling tree passes it
+			New->SetCollisionResponseToAllChannels(ECR_Ignore);
+			New->SetCollisionResponseToChannel(ECC_Pawn,ECR_Block);
+			New->RegisterComponent();
+			Stems.Add(New);
+		}
+		auto* P=Stems[Used++].Get();
+		if (!P->GetComponentLocation().Equals(At,1)||P->GetCollisionEnabled()==ECollisionEnabled::NoCollision)
+		{
+			P->SetCapsuleSize(Stout,Half);
+			P->SetWorldLocation(At);
+			P->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
+		}
+	};
+	for (const auto& Weak:Thicket)
+	{
+		const auto* Painted=Weak.Get();
+		if (!Painted||!Painted->GetStaticMesh()) continue;
+		for (int32 I:Painted->GetInstancesOverlappingSphere(Here,1500,true)) if (FTransform T;Painted->GetInstanceTransform(I,T,true)) Set(Painted->GetStaticMesh(),T);
+	}
+	for (const auto& Weak:Young) if (const auto* A=Weak.Get();A&&FVector::DistSquared2D(A->GetActorLocation(),Here)<1500.*1500) Set(A->GetStaticMeshComponent()->GetStaticMesh(),A->GetActorTransform());
+	for (int32 I=Used;I<Stems.Num();I++) if (Stems[I]->GetCollisionEnabled()!=ECollisionEnabled::NoCollision) Stems[I]->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+}
+// A young tree is no thicker than a wrist: the axe takes it in one blow, whole, and it gives branches. Aimed with the crosshair.
+bool UGenesisSession::Prune(FVector Eye,FVector Way,double Far)
+{
+	UInstancedStaticMeshComponent* From=nullptr;AStaticMeshActor* One=nullptr;
+	const UStaticMeshComponent* Look=nullptr;
+	int32 Which=-1;FTransform Was;double Best=Far;
+	auto Try=[&](const UStaticMeshComponent* M,const FTransform& T,UInstancedStaticMeshComponent* Painted,int32 I,AStaticMeshActor* A)
+	{
+		const FString Path1=M->GetStaticMesh()?M->GetStaticMesh()->GetPathName():FString();
+		if (!Path1.Contains(TEXT("sapling"))||T.GetScale3D().GetAbsMax()<.005) return;
+		const double High=M->GetStaticMesh()->GetBounds().BoxExtent.Z*2*T.GetScale3D().Z;
+		FVector OnRay,OnStem;
+		FMath::SegmentDistToSegmentSafe(Eye,Eye+Way*Far,T.GetLocation(),T.GetLocation()+FVector(0,0,High*.85),OnRay,OnStem);
+		const double Off=(OnRay-Eye).Size();
+		if (FVector::DistSquared(OnRay,OnStem)>18.*18||Off>=Best) return;
+		Best=Off;From=Painted;Which=I;One=A;Was=T;Look=M;
+	};
+	for (const auto& Weak:Thicket) if (auto* Painted=Weak.Get())
+		for (int32 I:Painted->GetInstancesOverlappingSphere(Eye+Way*Far*.5,Far*.5+60,true)) if (FTransform T;Painted->GetInstanceTransform(I,T,true)) Try(Painted,T,Painted,I,nullptr);
+	for (const auto& Weak:Young) if (auto* A=Weak.Get();A&&FVector::DistSquared2D(A->GetActorLocation(),Eye)<FMath::Square(Far+100)) Try(A->GetStaticMeshComponent(),A->GetActorTransform(),nullptr,-1,A);
+	if (!Look) return false;
+	FHitResult Before;FCollisionQueryParams Ask(NAME_None,false,C);
+	if (C->GetWorld()->LineTraceSingleByChannel(Before,Eye,Eye+Way*Best,ECC_Visibility,Ask)) return false; // a trunk or a wall stands before it
+	if (Posts) // it goes over away from the blow
+	{
+		auto* Down=NewObject<UStaticMeshComponent>(Posts);
+		Down->SetStaticMesh(Look->GetStaticMesh());
+		for (int32 I=0;I<Look->GetNumMaterials();I++) Down->SetMaterial(I,Look->GetMaterial(I));
+		Down->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		Down->SetupAttachment(Posts->GetRootComponent());
+		Down->RegisterComponent();
+		Down->SetWorldTransform(Was);
+		Topples.Add({Down,Was.GetRotation(),FVector::CrossProduct(FVector::UpVector,Way.GetSafeNormal2D()).GetSafeNormal()});
+	}
+	if (One) One->Destroy();
+	else {FTransform Gone=Was;Gone.SetScale3D(FVector(.001));From->UpdateInstanceTransform(Which,Gone,true,true,true);}
+	S->Pruned.Add(Was.GetLocation());
+	C->Inventory->Add("Branch",2);C->Inventory->Add("Fiber",1);
+	S->Did("Branch",2);S->Did("Fiber",1);
+	Feedback(FString::Printf(TEXT("+2   %s      +1   %s"),*Name("Branch"),*Name("Fiber")));
+	static const TCHAR* Heard[]={TEXT("chop_hit"),TEXT("chop_branch")};
+	for (const TCHAR* Kind:Heard) if (const auto Of=WWLoadSounds(Kind,3);!Of.IsEmpty()) WWSay(C,Of[FMath::RandHelper(Of.Num())],Was.GetLocation()+FVector(0,0,60),EWWReach::Blow,.7f,FMath::FRandRange(1.15f,1.3f));
+	return true;
+}
+// Clay lies where water has cut the ground open: in six places on the bank of the stream, and in the hollows. Enough for a kiln in each.
+void UGenesisSession::FindClay()
+{
+	FRandomStream R(3301);
+	ClayAt.Reset();
+	const auto* Brook=AWWStream::Of(C);
+	TArray<FVector> Spots;
+	if (Brook&&Brook->Path.Num()>60)
+	{
+		int32 Near=0;
+		for (int32 I=0;I<Brook->Path.Num();I++) if (FVector::DistSquared2D(FVector(Brook->Path[I]),Origin)<FVector::DistSquared2D(FVector(Brook->Path[Near]),Origin)) Near=I;
+		for (int32 Step:{0,60,-70,150,-170,300}) // half a metre a step: the first is where the stream is nearest to the camp
+		{
+			const int32 I=Near+Step;
+			if (!Brook->Path.IsValidIndex(I)||!Brook->Path.IsValidIndex(I+1)) continue;
+			const FVector P(Brook->Path[I]),Down=(FVector(Brook->Path[I+1])-P).GetSafeNormal2D();
+			FVector Side(-Down.Y,Down.X,0);
+			if (((Origin-P)|Side)<0) Side=-Side; // the bank on the camp's side
+			Spots.Add(P+Side*(Brook->Path[I].W+Brook->Bank(I,P+Side*100)*.6));
+		}
+	}
+	for (const auto& M:Mud) if (Spots.Num()<8) Spots.Add(FVector(M)+FRotator(0,R.FRandRange(0.f,360.f),0).Vector()*M.W*.8);
+	for (int32 N=0;N<Spots.Num();N++)
+	{
+		const FVector Bed=Land(Spots[N]);
+		if (Bed.Z<-1000000||DepositAt(Bed)) continue;
+		ClayAt.Add(Bed);
+		// The bed itself: lumps as big as a sack, trodden flat and half under the ground.
+		for (int32 I=0;I<7;I++)
+		{
+			const float Size=R.FRandRange(4.5f,8.f),Heading=R.FRandRange(0.f,360.f);
+			const FVector P=Land(Bed+FRotator(0,51.f*I+R.FRandRange(-15.f,15.f),0).Vector()*(I?R.FRandRange(60.f,190.f):0.f));
+			if (P.Z<-1000000) continue;
+			auto* A=Spawn("Clay",P-FVector(0,0,2.2f*Size),Heading);
+			A->SetActorScale3D(FVector(Size,Size*R.FRandRange(.7f,1.f),Size*.55f));
+			A->SetActorEnableCollision(false);
+		}
+		for (int32 I=0;I<4;I++)
+		{
+			const int32 Id=GXClayId+N*4+I;
+			const float Heading=R.FRandRange(0.f,360.f);
+			const FVector P=Land(Bed+FRotator(0,90.f*I+R.FRandRange(-30.f,30.f),0).Vector()*R.FRandRange(70.f,230.f));
+			if (P.Z>-1000000&&!S->Collected.Contains(Id)) AddPickup("Clay",P+FVector(0,0,3),3,Id,Heading);
+		}
+	}
+	UE_LOG(LogTemp,Display,TEXT("GENESIS clay: %d banks, the nearest %.0f m from the camp"),ClayAt.Num(),ClayAt.IsEmpty()?-1.:FVector::Dist2D(ClayAt[0],Origin)/100);
+}
 
 // ---- what is found far out: once, kept in the save, like the beds near by
 void UGenesisSession::FindWild()
@@ -136,6 +281,15 @@ void UGenesisSession::FindWild()
 		const FString Name1=T->GetStaticMesh()->GetName();
 		if (Name1.StartsWith(TEXT("SM_Fir_"))) Woods.Add(*T);
 		else if (const FString Path=T->GetStaticMesh()->GetPathName();Path.Contains(TEXT("sapling"))||Path.Contains(TEXT("rock_moss"))) Thicket.Add(*T);
+	}
+	for (TActorIterator<AStaticMeshActor> A(C->GetWorld());A;++A)
+		if (const auto* M=A->GetStaticMeshComponent()->GetStaticMesh();M&&M->GetPathName().Contains(TEXT("sapling"))) Young.Add(*A);
+	for (const FVector& P:S->Pruned) // the axe has been here
+	{
+		for (const auto& Weak:Thicket) if (auto* Painted=Weak.Get();Painted&&Painted->GetStaticMesh()&&Painted->GetStaticMesh()->GetPathName().Contains(TEXT("sapling")))
+			for (int32 I:Painted->GetInstancesOverlappingSphere(P,40,true))
+				if (FTransform T;Painted->GetInstanceTransform(I,T,true)&&T.GetLocation().Equals(P,2)) {T.SetScale3D(FVector(.001));Painted->UpdateInstanceTransform(I,T,true,true,true);}
+		for (const auto& Weak:Young) if (auto* A=Weak.Get();A&&A->GetActorLocation().Equals(P,2)) A->Destroy();
 	}
 	const auto* Brook=AWWStream::Of(C);
 	auto Free=[&](FVector P,double Room)
@@ -210,6 +364,7 @@ void UGenesisSession::FindWild()
 	}
 	Camps();
 	MakeWay();
+	FindClay();
 	FRandomStream R(2087);
 	for (int32 I=0;I<Herd();I++) SpawnBeast(R,2500);
 	UE_LOG(LogTemp,Display,TEXT("GENESIS wild: %d kinds of far firs, %d rich beds, %d places, %d animals"),Woods.Num(),S->Outer.Num(),S->Places.Num(),Beasts.Num());
@@ -392,6 +547,15 @@ void UGenesisSession::Eat()
 	}
 	Feedback(GX("Yeməyə heç nə yoxdur. Giləmeyvə yığ və ya ov et","Nothing to eat. Pick berries or hunt","Yiyecek yok. Böğürtlen topla ya da avlan"));
 }
+// A loss that nobody explains looks like a fault of the game. Soon: it has not happened yet and can still be helped.
+void UGenesisSession::Danger(FName By,bool bSoon)
+{
+	if (By=="Stag") Feedback(bSoon?GX("Maral geri çəkilmir. Yaxın getsən, buynuzla vuracaq","The stag stands its ground. Come closer and it will gore you","Geyik geri çekilmiyor. Yaklaşırsan boynuzlar"):GX("Maral buynuzla vurdu. Yana qaç","The stag gored you. Step aside","Geyik boynuzladı. Yana kaç"));
+	else if (By=="Tree") Feedback(bSoon?GX("Ağac sənə tərəf düşəcək. Son zərbədən sonra yana çəkil","The tree will fall your way. Step aside after the last blow","Ağaç sana doğru düşecek. Son vuruştan sonra yana çekil"):GX("Ağac üstünə düşdü","The tree fell on you","Ağaç üstüne düştü"));
+	else if (By=="Fall") Feedback(GX("Hündürdən düşdün","You fell from too high","Yüksekten düştün"));
+	else return;
+	ToastTime=4.5f;
+}
 // Down: by a stag, a fall or an empty stomach. The player wakes at the camp, and what they carried lies where they fell, all but
 // the tools. It waits there for good and the compass shows it: a way back to walk, not a loss.
 void UGenesisSession::Faint()
@@ -417,7 +581,21 @@ void UGenesisSession::WildTick(float Dt)
 	S->Food=FMath::Max(0.f,S->Food-Dt*(C->bSprint?1.4f:1.f)/27); // three quarters of an hour from full to empty
 	S->Strong=FMath::Max(0.f,S->Strong-Dt);
 	C->Heal=S->Strong>0?2.f:S->Food>25?1.f:S->Food>0?.35f:0.f;
-	if (S->Food<=0) C->Hurt(.5f*Dt);
+	if (S->Food<=0)
+	{
+		C->Hurt(.5f*Dt);
+		if ((GroanClock+=Dt)>9) {GroanClock=0;C->Cry(false);} // it hurts, and is heard to
+	}
+	for (int32 I=Topples.Num()-1;I>=0;I--)
+	{
+		auto& Down=Topples[I];
+		auto* Stick=Down.Model.Get();
+		Down.Age+=Dt;
+		if (!Stick||Down.Age>9) {if (Stick) Stick->DestroyComponent();Topples.RemoveAtSwap(I);continue;}
+		Stick->SetWorldRotation(FQuat(Down.Axis,FMath::DegreesToRadians(84.f*FMath::Square(FMath::Min(1.f,Down.Age/.9f))))*Down.From);
+		if (Down.Age>7) Stick->AddWorldOffset(FVector(0,0,-40*Dt)); // and the ground takes it
+	}
+	if (Slot==GXVale&&(PostClock+=Dt)>.35f) {PostClock=0;Stand(C->GetActorLocation());}
 	if (bAsk&&Focus.Get()!=Station.Get()) bAsk=false;
 	if (const bool Now=S->Food<25;Now!=bHungry)
 	{

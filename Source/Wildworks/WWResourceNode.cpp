@@ -3,6 +3,7 @@
 #include "Engine/StaticMeshSocket.h"
 #include "WWInventoryComponent.h"
 #include "WWCharacter.h"
+#include "GenesisSession.h"
 #include "WWSound.h"
 #include "WWStream.h"
 #include "Engine/StaticMesh.h"
@@ -76,7 +77,7 @@ void AWWResourceNode::BeginPlay()
 		Trunk->SetCapsuleRadius(FMath::Max(TrunkRadius, Chest.At.A * .92f)); // nobody walks into the wood
 	}
 	HitsLeft = Hits;
-	// Real recordings, CC0 (Art/audio/src/real, Tools/real_audio.py): axes on logs and on a standing trunk, seven trees coming down.
+	// Made by Tools/chop_audio.py. A set that is missing is silent, not an error.
 	HitSounds = RequiredTool == EWWTool::Axe ? WWLoadSounds(TEXT("chop_hit"), 20) : WWLoadSounds(TEXT("impact_mining"), 5);
 	BarkSounds = WWLoadSounds(TEXT("chop_bark"), 4);
 	CrackSounds = WWLoadSounds(TEXT("chop_crack"), 4);
@@ -84,8 +85,46 @@ void AWWResourceNode::BeginPlay()
 	FallSounds = WWLoadSounds(TEXT("chop_thud"), 5);
 	LeafSounds = WWLoadSounds(TEXT("nox_brush"), 9);
 	SplashSounds = WWLoadSounds(TEXT("splash_big"), 2);
+	if (SplashSounds.IsEmpty()) SplashSounds = WWLoadSounds(TEXT("nox_water_jump"), 8);
 	RushSounds = WWLoadSounds(TEXT("chop_rush"), 3);
+	Root();
 	if (bSpent) ShowSpent(); // felled before it began (StayFelled)
+}
+
+// A tree does not stand on the ground like a post. One of three feet of roots (Art/blender/roots.py), as wide as the trunk is
+// felt to be a hand above the soil, in the trunk's own bark, laid on the slope.
+void AWWResourceNode::Root()
+{
+	UStaticMesh* Tree = Mesh->GetStaticMesh();
+	if (RequiredTool != EWWTool::Axe || TrunkRadius <= 0.f || !Tree || Feet) return;
+	int32 Skin = INDEX_NONE;
+	for (int32 I = 0; I < Mesh->GetNumMaterials(); I++)
+		if (const UMaterialInterface* M = Mesh->GetMaterial(I); M && M->GetName().Contains(TEXT("trunk"))) { Skin = I; break; }
+	if (Skin == INDEX_NONE) return; // another kind of tree, with a foot of its own
+	const int32 Kind = FMath::Abs(FMath::RoundToInt32(RestLocation.X) + FMath::RoundToInt32(RestLocation.Y)) % 3;
+	UStaticMesh* Shape = LoadObject<UStaticMesh>(nullptr, *FString::Printf(TEXT("/Game/Props/fir_roots/Roots_%d.Roots_%d"), Kind, Kind));
+	if (!Shape) return;
+	const FTransform Stands = GetActorTransform();
+	FVector Base = Stands.TransformPosition(FVector(Trunk->GetRelativeLocation().X, Trunk->GetRelativeLocation().Y, 0));
+	FHitResult Soil;
+	if (!GetWorld()->LineTraceSingleByChannel(Soil, Base + FVector(0, 0, 220), Base - FVector(0, 0, 250), ECC_WorldStatic, FCollisionQueryParams(NAME_None, false, this))) return;
+	Base.Z = Soil.ImpactPoint.Z;
+	FWWCut Low;
+	const float Up = float(Base.Z + 22. - RestLocation.Z) / FMath::Max(float(RestScale.Z), .01f);
+	Low.At = FLinearColor(Trunk->GetRelativeLocation().X, Trunk->GetRelativeLocation().Y, Up, TrunkRadius);
+	MeasureCut(Low);
+	const FVector Middle = Stands.TransformPosition(FVector(Low.At.R, Low.At.G, Up));
+	const float Wide = FMath::Clamp(Low.At.A, TrunkRadius * .9f, TrunkRadius * 1.9f) * RestScale.X;
+	Feet = NewObject<UStaticMeshComponent>(this);
+	Feet->SetStaticMesh(Shape);
+	Feet->SetMaterial(0, Mesh->GetMaterial(Skin));
+	Feet->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	Feet->SetUsingAbsoluteLocation(true); Feet->SetUsingAbsoluteRotation(true); Feet->SetUsingAbsoluteScale(true);
+	Feet->SetupAttachment(Mesh);
+	Feet->SetCullDistance(9000);
+	Feet->RegisterComponent();
+	const FVector Slope = FMath::Lerp(FVector::UpVector, FVector(Soil.ImpactNormal), .85).GetSafeNormal();
+	Feet->SetWorldTransform(FTransform(FRotationMatrix::MakeFromZX(Slope, FRotator(0, RestRotation.Yaw + 40.f * Kind, 0).Vector()).ToQuat(), FVector(Middle.X, Middle.Y, Base.Z), FVector(Wide / 30.f)));
 }
 
 bool AWWResourceNode::Hit(UWWInventoryComponent* Harvester, EWWTool Tool, FVector From, FVector At)
@@ -140,7 +179,12 @@ bool AWWResourceNode::Hit(UWWInventoryComponent* Harvester, EWWTool Tool, FVecto
 		}
 		if (!Cuts.IsEmpty())
 			UE_LOG(LogTemp, Display, TEXT("GENESIS tree will go %.0f, its deepest cut looks %.0f, %d cuts, %d blows"), FRotator::NormalizeAxis(FallYaw), GetActorTransform().TransformVectorNoScale(FVector(Cuts[Main()].Way.R, Cuts[Main()].Way.G, 0)).Rotation().Yaw, Cuts.Num(), Hits - HitsLeft);
-		if (HitsLeft == 1) { Lean = 1.f; Say(CrackSounds, GetActorLocation() + FVector(0, 0, 150), .45f, 1.25f, true); } // one blow from going: it hangs and creaks
+		if (HitsLeft == 1)
+		{
+			Lean = 1.f; Say(CrackSounds, GetActorLocation() + FVector(0, 0, 150), .45f, 1.25f, true); // one blow from going: it hangs and creaks
+			// It comes down on the side it was cut on, which is where the one with the axe stands.
+			if (const auto* Man = Cast<AWWCharacter>(Harvester->GetOwner()); Man && Man->Genesis && FMath::Abs(FRotator::NormalizeAxis((From - GetActorLocation()).Rotation().Yaw - FallYaw)) < 40.f) Man->Genesis->Danger("Tree", true);
+		}
 	}
 	if (HitsLeft <= 0)
 	{
@@ -273,6 +317,7 @@ void AWWResourceNode::Tick(float Dt)
 		const float Speed = Body->GetPhysicsLinearVelocityAtPoint(Crown).Size();
 		if (Landed < 0.f && Up.Z < .5f && TopSpeed > 250.f && Speed < TopSpeed * .6f) Thud();
 		TopSpeed = Speed;
+		if (!bMetMan && Landed < .15f) Strike(Up);
 		// It is heard where it is. The fibres cry out at the hinge as it goes over, and the air is heard in the needles of the
 		// crown, louder the faster it sweeps: a tree that falls away from the ear takes its sound with it.
 		if (!bSwept && Up.Z < .95f) { bSwept = true; Say(RushSounds, Crown, .9f, Deep, true, Body); } // two or three seconds that swell to the landing
@@ -350,7 +395,7 @@ void AWWResourceNode::OnRep_Spent()
 	{
 		Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision); // a falling tree does not block or get chopped
 		Shake = 0.f;
-		Falling = 0.f; Landed = -1.f; bCracked = false; Rush = 0.f; Groan = 1.f; bSwept = false;
+		Falling = 0.f; Landed = -1.f; bCracked = false; Rush = 0.f; Groan = 1.f; bSwept = false; bMetMan = false;
 		Say(CrackSounds, GetActorLocation() + FVector(0, 0, 110), 1.4f, FMath::GetMappedRangeValueClamped(FVector2f(18.f, 95.f), FVector2f(1.08f, .7f), float(TrunkRadius * RestScale.X)), true); // the trunk cracks as it starts to go
 		SetActorTickEnabled(true);
 		return;
@@ -767,6 +812,29 @@ void AWWResourceNode::Thud()
 	if (const APlayerController* PC = GetWorld()->GetFirstPlayerController())
 		if (AWWCharacter* C = Cast<AWWCharacter>(PC->GetPawn()); C && FVector::Dist(C->GetActorLocation(), Middle) < 2500.f)
 			C->Jolt(9.f);
+}
+
+// A trunk that comes down on someone. By the stump it moves slowly and only shoves them aside; further out it falls faster
+// than anyone runs, and the thicker it is the worse. It hangs and creaks for one blow and then takes two or three seconds to
+// go over, so whoever steps to the side is never under it.
+void AWWResourceNode::Strike(const FVector& Up)
+{
+	auto* Man = Cast<AWWCharacter>(UGameplayStatics::GetPlayerPawn(this, 0));
+	if (!Man || !HasAuthority()) return;
+	const FVector Middle = Body->GetComponentLocation(), End = Up * Body->GetScaledCapsuleHalfHeight(), Stood = Man->GetActorLocation(), Tall(0, 0, 60);
+	FVector OnTree, OnMan;
+	FMath::SegmentDistToSegmentSafe(Middle - End, Middle + End, Stood - Tall, Stood + Tall, OnTree, OnMan);
+	if (FVector::DistSquared(OnTree, OnMan) > FMath::Square(Body->GetScaledCapsuleRadius() + 40.f)) return;
+	const float Fast = Body->GetPhysicsLinearVelocityAtPoint(OnTree).Size();
+	if (Fast < 60.f || Up.Z > .97f) return; // it has hardly begun, or lies
+	bMetMan = true;
+	FVector Aside = (OnMan - OnTree).GetSafeNormal2D();
+	if (Aside.IsZero()) Aside = FRotator(0, FallYaw + 90.f, 0).Vector();
+	if (Fast < 280.f) { Man->LaunchCharacter(Aside * 260.f, true, false); return; }
+	const float Points = FMath::GetMappedRangeValueClamped(FVector2f(280.f, 1500.f), FVector2f(12.f, 80.f), Fast)
+		* FMath::GetMappedRangeValueClamped(FVector2f(14.f, 60.f), FVector2f(.7f, 1.25f), Body->GetScaledCapsuleRadius());
+	Man->Hurt(Points, Aside * 420.f + FVector(0, 0, 120), OnTree, "Tree");
+	UE_LOG(LogTemp, Display, TEXT("GENESIS tree struck the player %.0f cm from its stump at %.0f cm/s: %.0f points"), FVector::Dist2D(OnTree, RestLocation), Fast, Points);
 }
 
 // The cut is real: the trunk's material stops drawing a wedge of it (M_Default_Notch, Tools/notch_fx.py) and two faces of

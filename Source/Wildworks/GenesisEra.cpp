@@ -25,7 +25,7 @@ const TArray<UGenesisSession::FGXEra>& UGenesisSession::Eras()
 			{"Pick",1,false,SAY("Külüng filiz qazmaq üçündür","A pickaxe breaks ore out of the rock","Kazma, kayadan cevher çıkarır")},
 			{"Roof",1,false,SAY("Ev tik: bünövrə, divar, qapı, dam. Və ya ovçu ol: üç tələ","Build a house: foundation, walls, door, roof. Or live by the hunt: three traps","Ev kur: temel, duvar, kapı, çatı. Ya da avcı ol: üç tuzak"),"Trap",3},
 			{"Bed",1,false,SAY("Çarpayı qur. Gecə E ilə səhərə qədər yat","Build a bed. At night E sleeps until morning","Yatak kur. Gece E ile sabaha kadar uyu")},
-			{"Kiln",1,false,SAY("Gil və daşdan soba tik","Build a kiln of clay and stone","Kil ve taştan ocak kur")}}},
+			{"Kiln",1,false,SAY("Gil və daşdan soba tik. Gil dərənin qırağında olur","Build a kiln of clay and stone. Clay lies by the stream","Kil ve taştan ocak kur. Kil dere kenarında olur")}}},
 		{SAY("Mis dövrü","Copper Age","Bakır Çağı"),{
 			{"Copper",4,false,SAY("Mis filizini qaz, sobanın yanında ərit. C: yataqların yeri","Mine copper ore, smelt it by the kiln. C: where the beds are","Bakır cevheri kaz, ocağın yanında erit. C: yatakların yeri")},
 			{"Cable",2,false,SAY("İş masasının yanında misdən kabel hazırla","Make copper cable at the workbench","Tezgahta bakırdan kablo yap")},

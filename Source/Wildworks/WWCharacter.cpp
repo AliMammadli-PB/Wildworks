@@ -146,6 +146,7 @@ void AWWCharacter::BeginPlay()
 	SandSteps = WWLoadSounds(TEXT("footstep_sand"), 5);
 	bSand = UGameplayStatics::GetCurrentLevelName(this) == TEXT("Desert");
 	LandSounds = WWLoadSounds(TEXT("land"), 5);
+	PainSounds = WWLoadSounds(TEXT("hurt"), 6);
 	// Nox Sound's footsteps (CC0, Tools/nox_import.py): a set per ground and gait, and the rustle of plants against the legs.
 	for (const TCHAR* Ground : { TEXT("grass"), TEXT("leaves"), TEXT("mud"), TEXT("dirt"), TEXT("gravel"), TEXT("rock"), TEXT("water"), TEXT("wood"), TEXT("metal"), TEXT("sand") })
 		for (const TCHAR* Gait : { TEXT("walk"), TEXT("run"), TEXT("jump") })
@@ -312,11 +313,28 @@ bool AWWCharacter::SurfaceSound(const FHitResult& Floor,float Volume,int32 Gait)
 	return Hard;
 }
 
-bool AWWCharacter::Hurt(float Points, FVector Push)
+void AWWCharacter::Cry(bool bHard)
+{
+	const double Now = GetWorld()->GetTimeSeconds();
+	if (PainSounds.Num() < 6 || Now - Cried < .5) return;
+	Cried = Now;
+	UGameplayStatics::PlaySoundAtLocation(this, PainSounds[(bHard ? 3 : 0) + FMath::RandHelper(3)], Camera->GetComponentLocation(), bHard ? 1.f : .8f, FMath::FRandRange(.96f, 1.03f));
+}
+
+// A blow is felt, heard and explained: the view jolts, the player cries out, the side it came from goes red and a line says
+// what it was. Hunger takes a little every frame and does none of that (UGenesisSession::WildTick has its own groans).
+bool AWWCharacter::Hurt(float Points, FVector Push, FVector From, FName By)
 {
 	if (!HasAuthority()) return false;
 	Health -= Points;
 	SinceHurt = 0.f;
+	if (Points >= 2.f)
+	{
+		HurtShow = 1.f; HurtFrom = From;
+		Jolt(FMath::GetMappedRangeValueClamped(FVector2f(4.f, 40.f), FVector2f(3.f, 14.f), Points));
+		Cry(Points >= 15.f);
+		if (Genesis && !By.IsNone()) Genesis->Danger(By, false);
+	}
 	if (Health > 0.f)
 	{
 		if (!Push.IsNearlyZero()) LaunchCharacter(Push, true, true);
@@ -336,7 +354,7 @@ void AWWCharacter::Landed(const FHitResult& Hit)
 	// A drop of more than about four metres hurts; about eighteen is the end, and you wake up at camp.
 	if (const float Fall = -GetVelocity().Z; HasAuthority() && Fall > 1000.f)
 	{
-		Hurt((Fall - 1000.f) * 0.09f);
+		Hurt((Fall - 1000.f) * 0.09f, FVector::ZeroVector, FVector::ZeroVector, "Fall");
 	}
 	if (!IsLocallyControlled()) return;
 	Dip = FMath::GetMappedRangeValueClamped(FVector2D(180, 1400), FVector2D(0, 16), -GetVelocity().Z);
@@ -379,6 +397,7 @@ bool AWWCharacter::SupportedSite(UWorld* World, const FVector& Base, float Yaw, 
 void AWWCharacter::Tick(float Dt)
 {
 	Super::Tick(Dt);
+	HurtShow = FMath::Max(0.f, HurtShow - Dt / 1.1f);
 	if (HasAuthority() && (SinceHurt += Dt) > 5.f) Health = FMath::Min(100.f, Health + 6.f * Heal * Dt);
 	if (UAnimSingleNodeInstance* Legs = GetMesh()->GetSingleNodeInstance())
 		Legs->SetBlendSpacePosition(FVector(GetVelocity().Size2D(), 0, 0));

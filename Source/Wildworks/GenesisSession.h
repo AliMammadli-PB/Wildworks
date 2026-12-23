@@ -344,6 +344,7 @@ public:
 	void ShowValid();
 	bool Blocked(FVector Centre,FQuat R,FVector Half,const FCollisionQueryParams& Q) const;
 	void AimDeck(bool Hit,const FHitResult& H);
+	void Trim(); int64 TrimAt=-1; TArray<TWeakObjectPtr<AStaticMeshActor>> RoofTrim;
 	int32 Raise=0; // cm a new platform is lifted, by the wheel
 	float DeckYaw=0;
 	TArray<TWeakObjectPtr<AStaticMeshActor>> Riders;

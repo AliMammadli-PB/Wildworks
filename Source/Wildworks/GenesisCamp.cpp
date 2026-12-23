@@ -624,6 +624,17 @@ void UGenesisSession::CampTest()
 		Expect(Wetter>=Rows*.95&&Drier>=Rows*1.8&&Pumps>=6,TEXT("the stream runs in its bed"));
 	}
 
+	// A pitched roof over two rooms gets its ridge and its four closed ends, and nothing of them is left when it is gone.
+	{
+		const int32 Old=S->Units.Num();const FVector P=Land(Home+FVector(-1500,-1500,0))+FVector(0,0,30);
+		AddUnit("Base",P,0);const int32 A1=S->Units.Last().Id;AddUnit("Base",P+FVector(300,0,0),0);const int32 B1=S->Units.Last().Id;
+		for(int32 I:{0,1})for(int32 S1:{-1,1})AddUnit("Wall",P+FVector(300*I,150*S1,0),90*S1,I?B1:A1);
+		AddUnit("RoofSlope",P+FVector(0,0,289.4),0);AddUnit("RoofSlope",P+FVector(300,0,289.4),180);
+		Trim();Expect(RoofTrim.Num()==5,*FString::Printf(TEXT("a pitched roof is closed by itself (%d of 5)"),RoofTrim.Num()));
+		while(S->Units.Num()>Old){Unit=S->Units.Num()-1;Remove();}
+		Trim();Expect(RoofTrim.IsEmpty(),TEXT("and leaves nothing behind"));
+	}
+
 	// The end of the story.
 	S->Era=UGenesisSave::LastEra;
 	for(const auto& N:CoreNeeds()){C->Inventory->Add(N.Item,N.Count);}

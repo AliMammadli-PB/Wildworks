@@ -13,7 +13,9 @@
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Materials/MaterialInstanceDynamic.h"
 
+static constexpr double GXEaves=289.4; // how high the walls of a house stand over its floor
 static bool WallPiece(FName K){return K=="Wall"||K=="Door"||K=="Window";}
+static bool Pitched(FName K){return K=="RoofSlope"||K=="RoofPeak";} // a cell of a roof with a fall: to one side, or to both
 static bool Deck(FName K){return K=="Floor"||K=="Base"||K=="Roof"||K=="Platform";}
 void UGenesisSession::AddUnit(FName K,FVector Where,float Heading,int32 Parent)
 {
@@ -321,6 +323,31 @@ void UGenesisSession::LookAt()
 			Placement=T->Pos+Side*(K=="Stairs"?300:150);
 		}
 	}
+	else if(Pitched(K))
+	{
+		// Over the room behind the wall looked at, or going on from the roof that is there. Two slopes that climb towards each other
+		// meet in a ridge; the ridge and the boards that close the ends come by themselves (Trim).
+		Valid=T&&(WallPiece(T->Kind)||Pitched(T->Kind));
+		if (Valid)
+		{
+			Support=T->Id;
+			if (WallPiece(T->Kind))
+			{
+				const int32* Parent=S->Index.Find(T->Parent);
+				if(!Parent||!S->Units.IsValidIndex(*Parent)){Valid=false;Preview->SetActorHiddenInGame(true);return;}
+				Placement=S->Units[*Parent].Pos+FVector(0,0,GXEaves);
+			}
+			else
+			{
+				const FVector V=Aim-T->Pos,On=FMath::Abs(V.X)>FMath::Abs(V.Y)?FVector(FMath::Sign(V.X),0,0):FVector(0,FMath::Sign(V.Y),0);
+				const auto Up=[](const FGXUnit& U){return FRotator(0,U.Yaw,0).Vector();};
+				Placement=T->Pos+On*300;
+				if (T->Kind=="RoofSlope"&&K=="RoofPeak"&&Up(*T).Dot(On)>.9) Placement.Z+=200; // the top between two slopes
+				if (T->Kind=="RoofPeak"&&K=="RoofSlope"&&FMath::Abs(Up(*T).Dot(On))>.9&&FRotator(0,Yaw,0).Vector().Dot(On)<-.9) Placement.Z-=200; // and down from it
+			}
+			for (const auto& U:S->Units) if (Pitched(U.Kind)&&FVector::DistSquared(U.Pos,Placement)<100*100) Valid=false;
+		}
+	}
 	else if(K=="Roof"||K=="Floor")
 	{
 		Valid=T&&(WallPiece(T->Kind)||T->Kind=="Stairs");
@@ -373,6 +400,12 @@ void UGenesisSession::LookAt()
 	if (Ground)Check.AddIgnoredActor(Ground->GetOwner());
 	else if (H.GetActor())Check.AddIgnoredActor(H.GetActor()); // the piece of ground it stands on
 	if (Support && T) Check.AddIgnoredActor(Bodies[Unit].Body.Get());
+	if (Pitched(K)) // it lies on the walls and against its neighbours: only what stands inside it is in the way
+	{
+		for (int32 I=0;I<S->Units.Num()&&I<Bodies.Num();I++) if (const FName Of=S->Units[I].Kind;(Pitched(Of)||WallPiece(Of)||Of=="Roof"||Of=="Floor")&&FVector::DistSquared(S->Units[I].Pos,Placement)<700*700) Check.AddIgnoredActor(Bodies[I].Body.Get());
+		for (const auto& A:RoofTrim) if (A.IsValid()) Check.AddIgnoredActor(A.Get());
+		Half.X=Half.Y=130;Half.Z-=10;
+	}
 	Valid&=!Blocked(K=="Base"?Placement-FVector(0,0,5):Centre,R,Half,Check);
 	Valid&=FVector::Dist(Placement,P)<1250 && CanMake(*S->Def(K));
 	ShowValid();
@@ -449,6 +482,7 @@ void UGenesisSession::Place()
 		S->Did(Building);
 		if(Building=="Miner")if(auto* Bed=DepositAt(Placement)){S->Units.Last().Ore=Bed->Item;S->Units.Last().Rich=Bed->Rich;}
 		S->Milestones.AddUnique(Building);
+		if(Pitched(Building)){S->Did("Roof");S->Milestones.AddUnique("Roof");} // a roof is a roof
 		Action=ActionLength=.42f;Pending="Build";
 	}
 	else if(Building=="Pump"&&!Ground&&!Wetland(Placement))
@@ -460,6 +494,27 @@ void UGenesisSession::Place()
 			:FString::Printf(TEXT("%s   %d / %d"),*Tr(TEXT("Yaxında dayanan küknar lazımdır (20 m)"),TEXT("It needs standing firs near by (20 m)"),TEXT("Yakında ayakta köknar gerekir (20 m)")),Firs,GroveFirs));
 	else if(Building=="Miner"&&!Deposits.IsEmpty()&&!DepositAt(Placement))
 		Feedback(Tr(TEXT("Miner yalnız yatağın üstündə qurulur.   C   /   yataqlar"),TEXT("A Miner goes on a deposit.   C   /   deposits"),TEXT("Madenci yalnızca yatağa kurulur.   C   /   yataklar")));
+}
+// The ridge where two slopes meet and the boards that close a roof's ends are nobody's to place, pay for or take down: they are
+// set again whenever something was built or removed.
+void UGenesisSession::Trim()
+{
+	const int64 Now=int64(S->NextId)*100000+S->Units.Num();
+	if (Now==TrimAt) return;
+	TrimAt=Now;
+	for (auto& A:RoofTrim) if (A.IsValid()) A->Destroy();
+	RoofTrim.Reset();
+	TArray<const FGXUnit*> Roofs,Walls;
+	for (const auto& U:S->Units) if (Pitched(U.Kind)) Roofs.Add(&U);else if (WallPiece(U.Kind)) Walls.Add(&U);
+	auto At=[](const TArray<const FGXUnit*>& All,FVector P,double Slack){const auto* const* It=All.FindByPredicate([&](const FGXUnit* U){return FVector::DistSquared(U->Pos,P)<Slack*Slack;});return It?*It:nullptr;};
+	for (const FGXUnit* U:Roofs)
+	{
+		const FVector Up=FRotator(0,U->Yaw,0).Vector(),Side=FRotator(0,U->Yaw+90,0).Vector();
+		if (U->Kind=="RoofSlope")
+			if (const auto* W=At(Roofs,U->Pos+Up*300,40);W&&W->Kind=="RoofSlope"&&U->Id<W->Id&&FRotator(0,W->Yaw,0).Vector().Dot(Up)<-.9) RoofTrim.Add(Spawn("RoofRidge",U->Pos+Up*150,U->Yaw));
+		for (int32 S1:{-1,1})
+			if (!At(Roofs,U->Pos+Side*S1*300,60)&&At(Walls,U->Pos+Side*S1*150-FVector(0,0,GXEaves),60)) RoofTrim.Add(Spawn(U->Kind=="RoofSlope"?"GableSlope":"GablePeak",U->Pos+Side*S1*150,U->Yaw));
+	}
 }
 void UGenesisSession::Remove()
 {

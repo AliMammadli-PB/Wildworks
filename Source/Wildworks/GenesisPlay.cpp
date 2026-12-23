@@ -442,6 +442,7 @@ void UGenesisSession::Command(int32 Key)
 	if(C->bBuild)
 	{
 		if(Key==18)Yaw+=90;
+		if((Key==11||Key==12)&&(Building=="RoofSlope"||Building=="RoofPeak")){const float Was=Yaw;Select(Building=="RoofSlope"?"RoofPeak":"RoofSlope");Yaw=Was;return;}
 		if((Key==11||Key==12)&&Building=="Platform"){Raise=FMath::Clamp(Raise+(Key==11?100:-100),0,3000);C->Sound(C->UiMove,.3f);}
 		if(Key==20)Place();
 		return;
@@ -555,6 +556,7 @@ void UGenesisSession::Tick(float Dt)
 		PlaceWait+=Dt;
 		if((PlaceWait>1.5f&&(!Streaming||Streaming->IsAllStreamingCompleted()))||PlaceWait>60){ M->GravityScale=1; Populate(); }
 	}
+	if(bPlaced)Trim();
 	if(bPlaced&&!Ground&&(SolidWait+=Dt)>2){ SolidWait=0; MakeSolid(); RefreshTrail(); Pickup=-1; } // more of the map streams in as the player walks
 	// Fir Vale alone is played on a square around ValeX, ValeY. Round the island there is the sea.
 	if(Slot==TEXT("Genesis_FirVale"))

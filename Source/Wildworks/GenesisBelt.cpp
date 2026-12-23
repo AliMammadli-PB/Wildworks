@@ -19,9 +19,9 @@ FVector UGenesisSession::Socket(const FGXUnit& U) const
 	const FRotator Face(0,U.Yaw,0);
 	if (U.Kind=="Lamp") return U.Pos+Face.RotateVector(FVector(10,0,131)); // the iron box on its post
 	if (UGenesisSave::Relay(U.Kind)) return U.Pos+Face.RotateVector(FVector(-50,57,82)); // on a corner: belts pass at the sides
-	const double Z=U.Kind=="Pole"?252:U.Kind=="Tower"?905:U.Kind=="Socket"?0:U.Kind=="Switch"?118:112;
+	const double Z=U.Kind=="Pole"?742:U.Kind=="Tower"?905:U.Kind=="Socket"?0:U.Kind=="Switch"?118:112;
 	const double Y=UGenesisSave::Grid(U.Kind)&&U.Kind!="Battery"?0:67; // poles hold a wire at the top; a machine has its socket on its left side
-	return U.Pos+Face.RotateVector(FVector(U.Kind=="Socket"?7:0,Y,Z));
+	return U.Pos+Face.RotateVector(FVector(U.Kind=="Socket"?5:0,Y,Z));
 }
 // Where a belt or pipe leaves (Out) or enters U, and Way: the direction things move there. A splitter gives to three
 // sides, a merger takes from three; a machine that takes several parts takes them side by side.
@@ -171,7 +171,9 @@ void UGenesisSession::SpawnLink(FGXLink& L)
 		{
 			const double Tall=FMath::Abs(G.P1.Z-G.P0.Z);
 			const FVector Low=G.P0.Z<G.P1.Z?G.P0:G.P1;
-			GXPiece(A,Model(Pipe?"PipeRise":"LiftSeg"),FTransform(WayB.Rotation(),Low-FVector(0,0,Pipe?0:30),FVector(1,1,(Tall+(Pipe?0:60))/100)));
+			// One piece to the metre, one on the other: a stretched one has stretched bolts and a stretched chain.
+			const double All=Tall+(Pipe?0:60),Bottom=Low.Z-(Pipe?0:30);const int32 Pieces=FMath::Max(1,FMath::RoundToInt32(All/100));
+			for (int32 I=0;I<Pieces;I++) GXPiece(A,Model(Pipe?"PipeRise":"LiftSeg"),FTransform(WayB.Rotation(),FVector(Low.X,Low.Y,Bottom+All*I/Pieces),FVector(1,1,All/Pieces/100)));
 			if (!Pipe) if (const double Down=Under(Low-FVector(0,0,32));Down>4) GXPiece(A,Model("BeltLeg"),FTransform(WayB.Rotation(),Low-FVector(0,0,30),FVector(1,1,Down/100+.02)));
 			V.Path.Add(G.P0);V.Path.Add(G.P1);
 			continue;

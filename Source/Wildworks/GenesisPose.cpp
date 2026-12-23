@@ -427,7 +427,7 @@ void UGenesisSession::WeatherTick(float Dt)
 	const int Phase=Weather<0?int(S->Time/112)%5:Weather;
 	Covered=false;
 	for(const auto& U:S->Units)
-		if ((U.Kind=="Roof"||U.Kind=="Floor")&&U.Pos.Z>C->Camera->GetComponentLocation().Z &&
+		if ((U.Kind=="Roof"||U.Kind=="Floor"||U.Kind=="RoofSlope"||U.Kind=="RoofPeak")&&U.Pos.Z+(U.Kind=="Roof"||U.Kind=="Floor"?0:150)>C->Camera->GetComponentLocation().Z &&
 			(U.Pos-C->GetActorLocation()).GetAbs().X<150 && FMath::Abs(U.Pos.Y-C->GetActorLocation().Y)<150){Covered=true;break;}
 	// Each side of the valley has its own air: these are how much more or less of a thing there is where the player stands.
 	float Share[4];const float Out=SideShare(C->GetActorLocation(),Share);

@@ -376,4 +376,191 @@ def f(): # stands upright, its face to +X: 7.4 wide, 12 high, 3.4 deep
     n = 40; prof = [(1.72, 1.0), (1.72 + .2, 1.05), (1.72 + .95, .95), (1.72 + 1.05, .82)]; c = Vector((0, 2.25, 4.0)); V = [c + Vector((x, r * (1 + .035 * (i % 2)) * cos(i * 2 * pi / n), r * (1 + .035 * (i % 2)) * sin(i * 2 * pi / n))) for x, r in prof for i in range(n)]; solid(V, [(k * n + i, k * n + (i + 1) % n, (k + 1) * n + (i + 1) % n, (k + 1) * n + i) for k in range(3) for i in range(n)] + [tuple(3 * n + i for i in range(n))], blk, 20, True); box(c + Vector((2.79, 0, .5)), (.03, .10, .55), once_('mark', lambda: flat('Mark', (.8, .78, .7), .6))); part('Receiver_Knob', (.0172, .0225, .04))
     n = len(parts); [parts.append(mesh('glass', [(1.95, y, z) for y, z in ((-2.7, 7.6), (2.7, 7.6), (2.7, 10.4), (-2.7, 10.4))], [(0, 1, 2, 3)], clear(), [(0, 0)] * 4, False))]; part('Receiver_Glass')
 
+# ---- a person: MakeHuman's base body (CC0) under our own clothes; nothing of the body itself is left to see
+MH = ROOT / 'Art/makehuman'
+def body():
+    """Points (metres, feet at 0, looking along +X), faces, joints and bones, weights of each point"""
+    import json
+    def make():
+        V, F, use = [], [], False
+        for l in open(MH / 'base.obj'):
+            if l.startswith('v '): x, y, z = map(float, l.split()[1:4]); V.append((z * .1, x * .1, y * .1 + .8168))
+            elif l.startswith('g '): use = l.split()[1] == 'body'
+            elif l.startswith('f ') and use: F.append(tuple(int(q.split('/')[0]) - 1 for q in l.split()[1:]))
+        V = np.array(V); K = json.load(open(MH / 'default.mhskel')); J = {k: V[i].mean(0) for k, i in K['joints'].items()}; B = {k: (J[b['head']], J[b['tail']], b['parent']) for k, b in K['bones'].items()}
+        W = {}; [W.setdefault(i, {}).__setitem__(b, w) for b, q in json.load(open(MH / 'default_weights.mhw'))['weights'].items() for i, w in q]; return V, F, B, W
+    return once_('body', make)
+FACE = ('jaw', 'oris', 'levator', 'orbicularis', 'risorius', 'special', 'tongue', 'temporalis', 'oculi', 'eye')
+def limb(i): # which part of the body a point belongs to most
+    _, _, _, W = body(); g = {}
+    for b, w in W.get(i, {'spine01': 1}).items():
+        k = 'hand' if b.startswith(('wrist', 'finger', 'metacarpal')) else 'foot' if b.startswith(('foot', 'toe')) else 'arm' if b.startswith(('upperarm', 'lowerarm')) else 'leg' if b.startswith(('upperleg', 'lowerleg')) else 'head' if b.startswith(('head', 'neck') + FACE) else 'trunk'; g[k] = g.get(k, 0) + w
+    return max(g, key=g.get)
+def garment(keep, out, mat, folds=.0, smooth=0, sub=1, name='g', tile=.30, thick=.004, fold=(9, 9, 9), voxel=0):
+    """A layer over the part of the body where keep(point, part) holds, out metres from the skin"""
+    V, F, _, _ = body(); part_ = once_('limbs', lambda: [limb(i) for i in range(13380)]); ok = [i < 13380 and keep(V[i], part_[i]) for i in range(len(V))]; f = [q for q in F if all(ok[i] for i in q)]; used = sorted({i for q in f for i in q}); ix = {i: k for k, i in enumerate(used)}
+    o = mesh(name, [V[i] * 100 for i in used], [tuple(ix[i] for i in q) for q in f], mat); bpy.context.view_layer.objects.active = o
+    def mod(kind, **kw): m = o.modifiers.new('m', kind); [setattr(m, k, v) for k, v in kw.items()]; bpy.ops.object.modifier_apply(modifier='m')
+    mod('DISPLACE', strength=out, mid_level=0)
+    if voxel: import bmesh; b = bmesh.new(); b.from_mesh(o.data); bmesh.ops.holes_fill(b, edges=[e for e in b.edges if e.is_boundary], sides=0); bmesh.ops.triangulate(b, faces=[q for q in b.faces if len(q.verts) > 4]); b.to_mesh(o.data); b.free()
+    if voxel: mod('REMESH', mode='VOXEL', voxel_size=voxel)
+    if smooth: mod('SMOOTH', factor=.5, iterations=smooth)
+    if sub: mod('SUBSURF', levels=sub, render_levels=sub)
+    if folds:
+        me = o.data; me.update(); n = [v.normal.copy() for v in me.vertices]
+        for v, q in zip(me.vertices, n): p = v.co; e = Vector((p.x * fold[0], p.y * fold[1], p.z * fold[2])); w = noise.noise(e); r_ = 1 - abs(noise.noise(e * 1.7 + Vector((5, 1, 3)))) * 2.2; v.co = p + q * folds * (.9 * w + .8 * max(0, r_) ** 2 - .25)
+    u = o.data.uv_layers.new(name='UVMap') if not o.data.uv_layers else o.data.uv_layers[0]
+    for q in o.data.polygons:
+        a = max(range(3), key=lambda i: abs(q.normal[i])); x, y = ((1, 2), (0, 2), (0, 1))[a]
+        for i in q.loop_indices: c = o.data.vertices[o.data.loops[i].vertex_index].co; u.data[i].uv = (c[x] / tile, c[y] / tile)
+    if thick: mod('SOLIDIFY', thickness=thick, offset=-1)
+    o.data.polygons.foreach_set('use_smooth', [True] * len(o.data.polygons)); parts.append(o); return o
+def tree(objs):
+    from mathutils.bvhtree import BVHTree
+    V, F = [], []
+    for o in objs: n = len(V); V += [v.co.copy() for v in o.data.vertices]; F += [tuple(i + n for i in q.vertices) for q in o.data.polygons]
+    return BVHTree.FromPolygons(V, F)
+def on(T, p, lift=.002): c, n, _, _ = T.find_nearest(Vector(p)); d = (Vector(p) - c); n = n if n.dot(d) >= 0 or d.length < .01 else -n; return c + n * lift, n
+def strap(T, pts, w, mat, lift=.003, n=6, closed=False, thick=.25): # webbing that lies on the clothes through these points, metres
+    q = path(*[M(p) for p in pts], n=n); P = []
+    for p in q: c, m = on(T, p / 100, lift); P.append((c * 100, m))
+    for _ in range(2): P = [P[0]] + [((P[i - 1][0] + P[i][0] * 2 + P[i + 1][0]) / 4, P[i][1]) for i in range(1, len(P) - 1)] + [P[-1]]
+    V = []
+    for i, (p, m) in enumerate(P): d = (P[min(i + 1, len(P) - 1)][0] - P[max(i - 1, 0)][0]).normalized(); s = m.cross(d).normalized(); V += [p - s * w / 2, p + s * w / 2, p + s * w / 2 + m * thick, p - s * w / 2 + m * thick]
+    return solid(V, [(i * 4 + a, i * 4 + (a + 1) % 4, i * 4 + 4 + (a + 1) % 4, i * 4 + 4 + a) for i in range(len(P) - 1) for a in range(4)] + [(3, 2, 1, 0), tuple(len(V) - 4 + a for a in range(4))], mat, 12, True)
+def patch_(T, y, z, w, h, mat, lift=.004, side=1): # a pocket or badge pressed onto the front (side 1) or the back
+    V, U = [], []; n, m = 8, 8
+    for i in range(n + 1):
+        for j in range(m + 1): q = Vector((side * .6, y + (i / n - .5) * w, z + (j / m - .5) * h)); hit = T.ray_cast(q, Vector((-side, 0, 0))); c = hit[0] if hit[0] else q; e = min(i, n - i, j, m - j); V.append(M(c + Vector((side, 0, 0)) * (lift if e else -.003)))
+    solid(V, [(i * (m + 1) + j, (i + 1) * (m + 1) + j, (i + 1) * (m + 1) + j + 1, i * (m + 1) + j + 1)[::side] for i in range(n) for j in range(m)], mat, 30, True)
+POSES = { # bone, turn about the world's x (roll out), y (lean), z (left), degrees; from the trunk outwards
+    'Stand': [('upperarm01.L', -38, 0, 0), ('upperarm01.R', 38, 0, 0), ('lowerarm01.L', -6, -14, 0), ('lowerarm01.R', 6, -14, 0)],
+    'Sit': [('upperleg01.L', 0, -82, 4), ('upperleg01.R', 0, -82, -4), ('lowerleg01.L', 0, 74, 0), ('lowerleg01.R', 0, 74, 0), ('spine03', 0, -8, 0), ('neck01', 0, 8, 0), ('upperarm01.L', -40, -14, 0), ('upperarm01.R', 40, -14, 0), ('lowerarm01.L', -8, -20, -14), ('lowerarm01.R', 8, -20, 14)],
+    'Fly': [('upperleg01.L', 0, -80, 5), ('upperleg01.R', 0, -80, -5), ('lowerleg01.L', 0, 52, 0), ('lowerleg01.R', 0, 52, 0), ('spine03', 0, -5, 0), ('neck01', 0, 5, 0), ('upperarm01.L', -34, -44, 0), ('upperarm01.R', 34, -44, 0), ('lowerarm01.L', -6, -40, -16), ('lowerarm01.R', 6, -40, 16)],
+    'Door': [('spine04', 0, 14, 0), ('spine02', 0, 8, -10), ('head', 0, -12, 46), ('upperleg01.L', 0, -34, 4), ('lowerleg01.L', 0, 40, 0), ('upperleg01.R', 0, 4, -6), ('lowerleg01.R', 0, 14, 0), ('upperarm01.R', -34, -46, 0), ('lowerarm01.R', 0, -34, 0), ('upperarm01.L', -26, 12, 0), ('lowerarm01.L', 0, -30, 0)],
+    'Hang': [('upperarm01.L', 72, -24, 0), ('upperarm01.R', -72, -24, 0), ('lowerarm01.L', 38, -20, 0), ('lowerarm01.R', -38, -20, 0), ('upperleg01.L', 0, -26, 5), ('upperleg01.R', 0, -14, -5), ('lowerleg01.L', 0, 34, 0), ('lowerleg01.R', 0, 26, 0), ('foot.L', 0, 22, 0), ('foot.R', 0, 22, 0), ('neck01', 0, 10, 0)]}
+def skeleton(o):
+    from mathutils.kdtree import KDTree
+    V, _, B, W = body(); arm = bpy.data.objects.new('Figure_Bones', bpy.data.armatures.new('Figure_Bones')); sc.collection.objects.link(arm); bpy.ops.object.select_all(action='DESELECT'); bpy.context.view_layer.objects.active = arm; arm.select_set(True); keep = {b for b in B if not any(q in b for q in FACE) and not b.startswith(('toe', 'breast'))}; bpy.ops.object.mode_set(mode='EDIT')
+    for b in keep: e = arm.data.edit_bones.new(b); e.head, e.tail = Vector(B[b][0]), Vector(B[b][1])
+    for b in keep:
+        q = B[b][2]
+        while q and q not in keep: q = B[q][2]
+        if q: arm.data.edit_bones[b].parent = arm.data.edit_bones[q]
+    bpy.ops.object.mode_set(mode='OBJECT'); kd = KDTree(13380); [kd.insert(Vector(V[i]), i) for i in range(13380)]; kd.balance(); groups = {b: o.vertex_groups.new(name=b) for b in keep}
+    def up(b):
+        while b not in keep: b = B[b][2] or 'root'
+        return b
+    for v in o.data.vertices:
+        g = {}
+        for _, i, d in kd.find_n(v.co, 3):
+            for b, w in W.get(i, {}).items(): q = up(b); g[q] = g.get(q, 0) + w / (d + .004)
+        top = sorted(g.items(), key=lambda q: -q[1])[:4]; t = sum(w for _, w in top)
+        for b, w in top: groups[b].add([v.index], w / t, 'REPLACE')
+    m = o.modifiers.new('Bones', 'ARMATURE'); m.object = arm; m.use_deform_preserve_volume = True; o.parent = arm; arm.animation_data_create()
+    for name, turns in POSES.items():
+        for b in arm.pose.bones: b.matrix_basis = Matrix()
+        bpy.context.view_layer.update()
+        for b, rx, ry, rz in turns:
+            p = arm.pose.bones[b]; R = Matrix.Rotation(math.radians(rz), 4, 'Z') @ Matrix.Rotation(math.radians(ry), 4, 'Y') @ Matrix.Rotation(math.radians(rx), 4, 'X'); h = p.head.copy(); p.matrix = Matrix.Translation(h) @ R @ Matrix.Translation(-h) @ p.matrix; bpy.context.view_layer.update()
+        a = bpy.data.actions.new('Pose_' + name); a.use_fake_user = True; arm.animation_data.action = a
+        for b in arm.pose.bones: b.rotation_mode = 'QUATERNION'; b.keyframe_insert('rotation_quaternion', frame=1); b.keyframe_insert('location', frame=1)
+        t = arm.animation_data.nla_tracks.new(); t.name = 'Pose_' + name; t.strips.new('Pose_' + name, 1, a); t.mute = True; arm.animation_data.action = None
+    arm.animation_data.action = bpy.data.actions['Pose_Stand']; made.append(arm); return arm
+def figure(color, name):
+    shell_ = cloth('Jacket' + name, tuple(c / m * 1.05 for c, m in zip(color, (145, 171, 205)))); pants = cloth('Trousers', (.42, .36, .26)); web = cloth('Webbing', (.52, .46, .32), .2); hide_ = cloth('HelmetHide', (1.05, .95, .95), .1, 'brown_leather'); glove = cloth('GloveHide', (.62, .62, .7), .5, 'brown_leather'); wool = cloth('Scarf', (.30, .26, .24), .4); blk, alu = plastic(), metal()
+    low = lambda x, y, z: z > .90
+    jk = garment(lambda p, k: (k in ('trunk', 'arm') and p[2] > .865 and not (k == 'trunk' and p[2] < .90 and abs(p[1]) > .5)) or (k == 'head' and p[2] < 1.445), .024, shell_, .011, 7, 1, 'jacket', fold=(8, 8, 15))
+    tr = garment(lambda p, k: (k in ('leg', 'trunk') and p[2] < .985) and p[2] > .13, .015, pants, .009, 5, 1, 'trousers', fold=(9, 9, 13)); T = tree([jk, tr])
+    # hem, cuffs and collar: knitted bands
+    ring = lambda z, dx, dy, r_, m, cx=0.: pipe([M((cx + dx * cos(a), dy * sin(a), z)) for a in [i * 2 * pi / 40 for i in range(41)]], r_, m, 10, (.3, 12), flat_=1.7)
+    waist = [on(T, (.26 * cos(a), .30 * sin(a), .885), .003)[0] * 100 for a in [i * 2 * pi / 40 for i in range(41)]]; pipe(waist, 1.7, wool, 10, (.3, 12), flat_=1.9)
+    neck = [Vector((.004 + .083 * cos(a), .083 * sin(a), 1.452 - .018 * cos(a))) * 100 for a in [i * 2 * pi / 40 for i in range(41)]]; pipe(neck, 2.3, cloth('Collar', (.75, .62, .45), .3), 12, (.3, 12), flat_=1.5)
+    garment(lambda p, k: k == 'head', .007, wool, 0, 7, 1, 'hood'); garment(lambda p, k: k == 'head' and p[2] < 1.528, .017, cloth('Collar', (.75, .62, .45), .3), .004, 14, 1, 'scarf', fold=(14, 14, 40))
+    garment(lambda p, k: k == 'head' and p[2] > 1.495 and not (p[0] > .068 and p[2] < 1.598), .021, hide_, .001, 5, 1, 'helmet', tile=.22, thick=.005)
+    for s in (1, -1): # ear cups with their band, goggles pushed onto the face
+        c = Vector((.012, s * .100, 1.545)); lump(lambda d: M(c) + Vector((d.x * 3.6, d.y * 2.3, d.z * 4.4)), blk, (20, 14)); pipe([M(c) + Vector((3.4 * cos(a), -s * .6, 4.2 * sin(a))) for a in [i * 2 * pi / 24 for i in range(25)]], .9, cloth('GloveHide'), 8, (.1, 10))
+        g = Vector((.150, s * .034, 1.553)); frame_ = [M(g) + Vector((-.9 * abs(sin(a / 2 + (0 if s > 0 else 0))) * 0 - (1.5 * max(0, cos(a)) ** 2), s * 3.1 * cos(a), 2.6 * sin(a))) for a in [i * 2 * pi / 28 for i in range(29)]]; pipe(frame_, .75, blk, 8, (.1, 10)); n = 28; parts.append(mesh('lens', [M(g) + Vector((.25, 0, 0))] + [p + Vector((.05, 0, 0)) for p in frame_[:-1]], [(0, 1 + i, 1 + (i + 1) % n)[::s] for i in range(n)], once_('lens', lambda: flat('LensDark', (.05, .032, .012), .06, .3)), [(0, 0)] * 3 * n))
+    H = tree([p for p in parts if p.name.startswith(('helmet', 'hood'))]); strap(H, [(.135, .066, 1.553), (.07, .094, 1.558), (0, .11, 1.562), (-.08, .07, 1.565), (-.1, 0, 1.565), (-.08, -.07, 1.565), (0, -.11, 1.562), (.07, -.094, 1.558), (.135, -.066, 1.553)], 2.6, blk, .004, 5)
+    pipe(path(M((.03, .125, 1.52)), M((.11, .10, 1.490)), M((.158, .03, 1.478)), n=5), .22, blk, 6, (.1, 10)); lump(lambda d: M((.160, .02, 1.478)) + Vector((d.x * .8, d.y * 1.3, d.z * .9)), blk, (12, 8))
+    # gloves and boots
+    garment(lambda p, k: k == 'hand' or (k == 'arm' and p[2] < 1.115 and abs(p[1]) > .37), .0045, glove, .0008, 1, 1, 'gloves', tile=.12, thick=.002, fold=(40, 40, 40)); V, _, B, _ = body()
+    for s in (1, -1):
+        q = Vector(B['lowerarm02.' + ('L' if s > 0 else 'R')][1]); d = (q - Vector(B['lowerarm02.' + ('L' if s > 0 else 'R')][0])).normalized(); u = d.orthogonal().normalized(); w = d.cross(u); c = q - d * .028; pipe([M(c + (u * cos(a) + w * sin(a)) * .043) for a in [i * 2 * pi / 24 for i in range(25)]], 1.5, wool, 8, (.2, 10))
+    boot = garment(lambda p, k: k == 'foot' or (k == 'leg' and p[2] < .27), .011, glove, .002, 9, 0, 'boots', tile=.16, thick=.004, fold=(20, 20, 30), voxel=.009)
+    for s in (1, -1):
+        P = sorted({(round(v.co.x, 3), round(v.co.y, 3)) for v in boot.data.vertices if v.co.z < .06 and v.co.y * s > 0})
+        def half_(Q):
+            h = []
+            for q in Q:
+                while len(h) > 1 and (h[-1][0] - h[-2][0]) * (q[1] - h[-2][1]) - (h[-1][1] - h[-2][1]) * (q[0] - h[-2][0]) <= 0: h.pop()
+                h.append(q)
+            return h[:-1]
+        h = half_(P) + half_(P[::-1]); n = len(h); cx = sum(q[0] for q in h) / n; heel = min(q[0] for q in h); V_ = [M((x, y, z)) for z in (-.026, .012) for x, y in h]; solid(V_, [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)] + [tuple(range(n))[::-1], tuple(range(n, 2 * n))], rubber(), 10)
+        by = sum(q[1] for q in h) / n; K = tree([boot]); [strap(K, [(.075 + .0 - .012 * i, by - .035, .075 + .026 * i), (.12 - .016 * i, by, .09 + .026 * i), (.075 - .012 * i, by + .035, .075 + .026 * i)], .5, web, .002, 4, thick=.35) for i in range(6)]
+    # pockets, zip, harness and the pack on the back
+    for s in (1, -1): patch_(T, s * .085, 1.20, .105, .12, shell_, .007); patch_(T, s * .085, 1.255, .115, .035, shell_, .012)
+    strap(T, [(.3, 0, 1.42), (.3, 0, 1.25), (.3, 0, 1.05), (.3, 0, .90)], 1.6, alu, .001, 8)
+    for s in (1, -1):
+        strap(T, [(-.2, s * .05, 1.15), (-.18, s * .10, 1.32), (-.05, s * .12, 1.50), (.10, s * .125, 1.42), (.22, s * .135, 1.28), (.24, s * .13, 1.12), (.2, s * .16, .98), (.1, s * .24, .90), (-.12, s * .2, .90)], 4.2, web, .008, 8)
+        strap(T, [(-.2, s * .1, .92), (-.13, s * .16, .84), (.02, s * .03, .80), (.13, s * .06, .845), (.14, s * .15, .90), (.06, s * .21, .93)], 4.2, web, .006, 8); c, n = on(T, (.24, s * .13, 1.12), .014); rbox(c * 100, (2.2, 6, 5), .7, alu)
+    strap(T, [(.24, .14, 1.22), (.28, 0, 1.225), (.24, -.14, 1.22)], 4.2, web, .010, 8); c, n = on(T, (.3, .02, 1.225), .018); rbox(c * 100, (1.6, 6.5, 5.2), .6, alu); can = cloth('PackCanvas', (.62, .54, .30), .1); rbox((-19.5, 0, 114), (15, 33, 42), 6, can, tile=26); [rbox((-27.2, s * 7, 114), (1.4, 4.4, 40), .5, web) for s in (1, -1)]; pipe(path((14, 17.5, 116), (16, 19, 113), (16, 18.5, 108), (13.5, 17, 107), (13, 16.6, 112), (14, 17.5, 116), n=4), .5, plastic('Red', (.42, .04, .025), .45), 8, (.1, 20))
+    o = part('Figure_' + name, sharp=60); skeleton(o)
+pieces['FigureOrange'] = lambda: figure(ORANGE_, 'Orange'); pieces['FigureBlue'] = lambda: figure(BLUE_, 'Blue'); pieces['FigureOlive'] = lambda: figure((96, 92, 62), 'Olive')
+
+# ---- a goose on the wing: 80 cm long, 1.6 m across; wing beat of 4 a second, six frames at 24
+def plumage(n=1024):
+    Y, X = np.mgrid[0:n, 0:n].astype('f') / n; Y = 1 - Y; f = big(cloud(1024, 1.2, seed=21), n)   # X: beak .. tail, Y: 0 belly .. 1 back
+    row = X * 46; col = Y * 22 + .5 * (np.floor(row) % 2); e = np.hypot(((row % 1) - .15) * 1., ((col % 1) - .5) * 1.5); scale_ = ramp(e, .55, .78); back = srgb((104, 92, 78)) * (.8 + .3 * f)[..., None]; back = back * (1 - .5 * scale_[..., None]) + srgb((176, 164, 146)) * .5 * scale_[..., None]; neck = srgb((126, 112, 94)) * (.82 + .25 * f)[..., None]; belly = srgb((206, 200, 188)) * (.85 + .2 * f)[..., None]
+    k = ramp(X, .30, .40)[..., None]; c = neck * (1 - k) + back * k; b = (ramp(Y, .42, .16) * ramp(X, .36, .62))[..., None]; c = c * (1 - b) + belly * b; w = ramp(X, .86, .90)[..., None]; c = c * (1 - w) + srgb((226, 222, 214)) * w; return save(c, 'plumage.jpg')
+def feather_pic(n=512):
+    Y, X = np.mgrid[0:n, 0:n].astype('f') / n; Y = 1 - Y; u = np.abs(X - .5) * 2; f = big(cloud(512, 1.1, (.2, 3), 22), n); barb = .5 + .5 * np.sin((Y * 1. + u * .35) * 420); c = srgb((82, 74, 66)) * (.72 + .3 * f + .12 * barb)[..., None]; edge = ramp(u, .80, .95)[..., None]; c = c * (1 - .55 * edge) + srgb((190, 180, 164)) * .55 * edge; tip = ramp(Y, .60, .95)[..., None]; c = c * (1 - .55 * tip); s = ramp(u, .05, .02)[..., None]; return save(c * (1 - s) + srgb((206, 196, 176)) * s, 'feather.jpg')
+def plume(root_, way, up, long, wide, mat, bend=.10): # one feather: a narrow leaf with a round end, bent back
+    root_, way, up = Vector(root_), Vector(way).normalized(), Vector(up); side = way.cross(up).normalized(); up = side.cross(way); V, F, uv = [], [], []; n = 7
+    for i in range(n + 1): t = (0, .12, .3, .6, .82, .92, .975, 1)[i]; w = wide * (.35 + .65 * min(1, t * 4)) * math.sqrt(max(0, 1 - max(0, (t - .80) / .203) ** 2)); p = root_ + way * long * t - up * bend * long * t * t; V += [p - side * w * .42, p + up * wide * .05, p + side * w * .58]
+    for i in range(n):
+        for j in range(2): F.append((i * 3 + j, i * 3 + j + 1, i * 3 + j + 4, i * 3 + j + 3)); uv += [(.5 * j + (.02 if j == 0 else 0), i / n), (.5 * (j + 1) - (.02 if j else 0), i / n), (.5 * (j + 1) - (.02 if j else 0), (i + 1) / n), (.5 * j + (.02 if j == 0 else 0), (i + 1) / n)]
+    o = mesh('plume', V, F, mat, uv); parts.append(o); return o
+@piece('Goose')
+def f():
+    skin_ = once_('plumage', lambda: surface('Plumage', picture(plumage()), k=.8)); fe = once_('feather', lambda: surface('Feather', picture(feather_pic()), k=.7)); fe.use_backface_culling = False; beak = once_('beak', lambda: flat('Beak', (.55, .20, .04), .4))
+    prof = [(41, 1.5, 1.0, 1.0), (39.5, 1.5, 2.0, 2.1), (36.5, 1.6, 2.9, 3.2), (33.5, 1.2, 2.7, 3.0), (30, .2, 2.0, 2.3), (24, -.6, 2.0, 2.2), (18, -1., 2.6, 2.9), (13, -1.4, 4.2, 4.6), (7, -1.9, 6.9, 7.1), (0, -2.1, 8.3, 8.2), (-8, -1.7, 8.2, 7.8), (-16, -.8, 6.8, 6.3), (-23, .3, 4.6, 4.0), (-29, 1.1, 2.6, 1.9), (-32, 1.5, 1.3, .8)]; X = [q[0] for q in prof][::-1]; at_ = lambda x, k: curve(x, list(zip(X, [q[k] for q in prof][::-1])))
+    n, m = 60, 20; V = []
+    for i in range(n + 1): x = 41 - 73 * i / n; z, w, h = at_(x, 1), at_(x, 2), at_(x, 3); V += [Vector((x, w * cos(a), z + h * sin(a) * (1.08 if sin(a) < 0 else 1))) for a in [-pi / 2 + j * 2 * pi / m for j in range(m)]]
+    F = [(i * m + j, (i + 1) * m + j, (i + 1) * m + (j + 1) % m, i * m + (j + 1) % m)[::-1] for i in range(n) for j in range(m)] + [tuple(range(m)), tuple(n * m + j for j in range(m))[::-1]]; hh = lambda j: 1 - abs((j / m) * 2 - 1); body_ = mesh('body', V, F, skin_, [(1 - (V[i].x + 32) / 73 if True else 0, max(.01, min(.99, hh(i % m)))) for q in F for i in q]); parts.append(body_)
+    lump(lambda d: Vector((42.5, 0, 1.0)) + Vector((d.x * 4.4, d.y * (1.35 - .3 * max(0, d.x)), d.z * (1.25 - .55 * max(0, d.x)) - .5 * max(0, d.x))), beak, (14, 10)); [lump(lambda d, s=s: Vector((37.6, s * 2.55, 2.7)) + d * .55, once_('eye', lambda: flat('Eye', (.012, .008, .006), .08)), (10, 8)) for s in (1, -1)]
+    for i in range(9): t = i / 8 - .5; plume((-27, t * 4.4, 1.2 - .3 * abs(t)), (-1, t * .75, -.02), (0, 0, 1), 15 - 4 * abs(t), 4.2, fe, .02)
+    for s in (1, -1): pipe(path((-14, s * 2.6, -7.4), (-22, s * 2.4, -5.2), (-29, s * 2.0, -2.8), n=3), .55, beak, 6, (.1, 10)); [plume((-28, s * 2.0, -2.8), (-1, s * .18 * k, .02), (0, 0, 1), 7, 1.8, beak, .05) for k in (-1, 0, 1)]
+    for s in (1, -1): # the wing spread flat along Y: arm to 40 cm, hand to 52, feathers beyond
+        lead = lambda y: 9 + 5.5 * sin(min(1, y / 40) * pi * .62) - max(0, y - 38) ** 1.35 * .42; V, F, U = [], [], []; k, c_ = 16, 9
+        for i in range(k + 1):
+            y = 4 + 52 * i / k; ch = 15 * (1 - .55 * max(0, (y - 36) / 20)); th = 2.3 * (1 - .75 * i / k)
+            for j in range(c_ * 2): t = (j / (c_ - 1)) if j < c_ else 1 - (j - c_) / (c_ - 1); z = (1 if j < c_ else -.35) * th * math.sqrt(max(0, t * (1 - t))) * 2 * (1 - .4 * t) + 1.2 * sin(pi * t) + 3.2; V.append(Vector((lead(y) - ch * t, s * y, z))); U.append((.42 + .4 * i / k, .95 - .3 * t if j < c_ else .10))
+        w = c_ * 2; F = [(i * w + j, i * w + (j + 1) % w, (i + 1) * w + (j + 1) % w, (i + 1) * w + j)[::-s] for i in range(k) for j in range(w)] + [tuple(k * w + j for j in range(w))]; parts.append(mesh('arm', V, F, skin_, [U[i] for q in F for i in q]))
+        for i in range(17): y = 5 + 34 * i / 16; plume((lead(y) - 10, s * y, 3.5 + .04 * (i % 2)), (-1, s * (-.05 + .012 * i), .0), (0, 0, 1), 21 - .15 * i, 4.6, fe, .06)
+        for i in range(17): y = 5 + 36 * i / 16; plume((lead(y) - 5, s * y, 4.5 - .05 * i + .04 * (i % 2)), (-1, s * .02 * i, -.04), (0, 0, 1), 12, 4.2, fe, .06)
+        for i in range(10): t = i / 9; y = 40 + 15.5 * t; a = .18 + 1.05 * t; plume((lead(y) - 4.5 * (1 - t) - 1.2, s * y, 3.5 + .05 * i), (-cos(a), s * sin(a), 0), (0, 0, 1), 26 + 7 * sin(t * 2.4), 6.2 - 1.0 * t, fe, .05)
+        for i in range(8): t = i / 7; y = 40 + 14 * t; a = .15 + 1.15 * t; plume((lead(y) - 2.5, s * y, 4.1 + .03 * i), (-cos(a), s * sin(a), -.03), (0, 0, 1), 13, 3.6, fe, .05)
+    o = part('Goose', sharp=70); arm = bpy.data.objects.new('Goose_Bones', bpy.data.armatures.new('Goose_Bones')); sc.collection.objects.link(arm); bpy.ops.object.select_all(action='DESELECT'); bpy.context.view_layer.objects.active = arm; bpy.ops.object.mode_set(mode='EDIT'); E = arm.data.edit_bones
+    def bone(n, a, b, p=None): e = E.new(n); e.head, e.tail = M(a) / 100 * .01, M(b) / 100 * .01; e.parent = E[p] if p else None; e.roll = 0
+    bone('body', (0, 0, 0), (12, 0, 0)); [(bone('arm' + q, (4, s * 6, 3.4), (8, s * 24, 3.4), 'body'), bone('fore' + q, (8, s * 24, 3.4), (8, s * 41, 3.4), 'arm' + q), bone('hand' + q, (8, s * 41, 3.4), (-4, s * 70, 3.4), 'fore' + q)) for q, s in (('.L', 1), ('.R', -1))]; bpy.ops.object.mode_set(mode='OBJECT')
+    g = {b.name: o.vertex_groups.new(name=b.name) for b in arm.data.bones}; st = lambda y, c, w: min(1, max(0, (y - c + w) / (2 * w)))
+    wing_v = set()
+    for v in o.data.vertices:
+        y = abs(v.co.y) * 100; q = '.L' if v.co.y > 0 else '.R'; is_wing = (v.co.z * 100 > 2.15 or y > 9) and y > 3.8 and v.co.x < .20 and not (v.co.x < -.24 and y < 6); a, b, c = (st(y, 7, 3), st(y, 24, 6), st(y, 41, 4)) if is_wing else (0, 0, 0)
+        for n_, w in (('body', 1 - a), ('arm' + q, a * (1 - b)), ('fore' + q, a * b * (1 - c)), ('hand' + q, a * b * c)):
+            if w > 0: g[n_].add([v.index], w, 'REPLACE')
+    mod = o.modifiers.new('Bones', 'ARMATURE'); mod.object = arm; o.parent = arm; sc.render.fps = 24; a = bpy.data.actions.new('WingBeat'); a.use_fake_user = True; arm.animation_data_create().action = a
+    for fr in range(7):
+        ph_ = 2 * pi * fr / 6; [setattr(b, 'matrix_basis', Matrix()) for b in arm.pose.bones]; bpy.context.view_layer.update(); arm.pose.bones['body'].location = (0, 0, 0); B = arm.pose.bones['body']; B.matrix = Matrix.Translation((0, 0, -.022 * cos(ph_))) @ B.matrix; bpy.context.view_layer.update()
+        for q, s in (('.L', 1), ('.R', -1)):
+            for n_, mean, amp, lag, tw in (('arm', 8, 36, 0, 7), ('fore', -6, 13, .7, 5), ('hand', -5, 26, 1.25, 12)):
+                p = arm.pose.bones[n_ + q]; h = p.head.copy(); R = Matrix.Rotation(math.radians(s * (mean + amp * cos(ph_ - lag))), 4, 'X') @ Matrix.Rotation(math.radians(-tw * sin(ph_ - lag)), 4, 'Y'); p.matrix = Matrix.Translation(h) @ R @ Matrix.Translation(-h) @ p.matrix; bpy.context.view_layer.update()
+        for b in arm.pose.bones: b.rotation_mode = 'QUATERNION'; b.keyframe_insert('rotation_quaternion', frame=fr + 1); b.keyframe_insert('location', frame=fr + 1)
+    sc.frame_start, sc.frame_end = 1, 6; made.append(arm)
+@piece('Feathers')
+def f(): # five loose feathers for the burst; scatter them as instances
+    fe = once_('feather', lambda: surface('Feather', picture(feather_pic()), k=.7)); fe.use_backface_culling = False; down = once_('down', lambda: flat('Down', (.62, .59, .54), .95)); down.use_backface_culling = False
+    for i, (l, w, b, m) in enumerate(((24, 4.2, .12, fe), (15, 3.4, .25, fe), (9, 3., .3, fe), (6, 3.4, .4, down), (4, 2.8, .5, down))): plume((-l / 2, 0, 0), (1, 0, 0), (0, 0, 1), l, w, m, b); o = part(f'Feather{i + 1}', sharp=180); o.location = (0, i * .08, 0)
+
 if __name__ == '__main__': run_film()

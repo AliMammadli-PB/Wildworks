@@ -3,6 +3,11 @@
 Checked on fab.com on 2026-12-20. Fab's listing field "Allows usage with AI" was read for every Fab pack this project
 touches or was asked to touch. This file states facts found; it is not legal advice. Open decisions are at the end.
 
+## Opening film (Art/film)
+- Plane, canopies (in the air and fallen), pack, receiver, goose, feathers, the three figures: our own, `Art/blender/film.py`. No real maker's name or registration.
+- Under the figures' clothes: MakeHuman's base mesh, default skeleton and weights (`Art/makehuman`), released as CC0 by the MakeHuman team / Data Collection AB; each file says so. Not the supplied main character.
+- Surfaces: Poly Haven `brown_leather`, `rough_linen`, `rusty_metal_04`, `rusty_metal_05` and ambientCG `Leather026` (all CC0); the rest is made by the script. Letters on the pack's card and the dials: DejaVu Sans (free font licence, only the drawn picture is included).
+
 ## Fab packs marked "Allows usage with AI: No"
 
 | Pack | Publisher | In the project? | How it is used |

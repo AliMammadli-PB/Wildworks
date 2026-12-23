@@ -1,6 +1,7 @@
 // Over land with a load: the cable way between two towers, for a mountain or a bog.
 // The way of its cabins is worked out like a drone's (UGenesisSave::Fly); here is the rope they hang from.
 #include "GenesisSession.h"
+#include "GenesisCoop.h"
 #include "WWCharacter.h"
 #include "WWIsland.h"
 #include "WWInventoryComponent.h"
@@ -129,13 +130,15 @@ FString UGenesisSession::RoadSays(int32 What) const
 {
 	auto Load=[&](const FGXTruck& T){int32 N=0;for (const auto& In:T.Load) N+=In.Count;return FString::Printf(TEXT("     %d / %d"),N,UGenesisSave::TruckRoom);};
 	if (What==8) return GX("    /    Yük maşınını bura qoy","    /    Put the truck down here","    /    Kamyonu buraya koy");
+	if (What==10&&bRides) return GX("    /    Düş","    /    Get out","    /    İn");
 	if (What==10&&S->Trucks.IsValidIndex(Driving))
 	{
 		const auto& T=S->Trucks[Driving];
 		return (T.Knows?GX("    /    Düş, yolu özü gedəcək","    /    Get out, it will drive the way itself","    /    İn, yolu kendisi gidecek"):GX("    /    Düş","    /    Get out","    /    İn"))+FString::Printf(TEXT("     %d %s"),FMath::RoundToInt(FMath::Abs(Rigs.IsValidIndex(Driving)?Rigs[Driving].Go:0)*.036f),*GX("km/saat","km/h","km/sa"))+Load(T)
 			+(T.Knows||T.Halts.IsEmpty()?FString():GX("     yol yazılır, dayanacaq: ","     learning the way, stops: ","     yol kaydediliyor, durak: ")+FString::FromInt(T.Halts.Num()));
 	}
-	if (const int32 I=NearTruck();What==9&&I>=0)
+	if (const int32 I=NearTruck();What==9&&I>=0&&MateDrives(S->Trucks[I].Pos)) return GX("    /    Yanında otur","    /    Sit beside them","    /    Yanına otur");
+	else if (What==9&&I>=0)
 		return GX("    /    Yük maşınını sür","    /    Drive the truck","    /    Kamyonu sür")+Load(S->Trucks[I])+(S->Trucks[I].Runs?GX("     özü işləyir","     it drives itself","     kendisi çalışıyor"):FString())+GX("     X   Çantaya yığ","     X   Into the pack","     X   Çantaya al");
 	return FString();
 }
@@ -161,14 +164,15 @@ void UGenesisSession::RoadUse(int32 What)
 		Driving=NearTruck();
 		if (Driving<0) return;
 		auto& T=S->Trucks[Driving];
-		T.Runs=false;T.Go=0;
-		if (Rigs.IsValidIndex(Driving)) {T.Pos=Rigs[Driving].At;Rigs[Driving].Go=0;}
+		bRides=MateDrives(T.Pos);
+		if (!bRides) {T.Runs=false;T.Go=0;}
+		if (!bRides&&Rigs.IsValidIndex(Driving)) {T.Pos=Rigs[Driving].At;Rigs[Driving].Go=0;}
 		S->Held=NAME_None;Equip=.32f;
 		C->GetCharacterMovement()->StopMovementImmediately();
 		C->GetCharacterMovement()->SetMovementMode(MOVE_None);
 		if (C->Controller) C->Controller->SetControlRotation(FRotator(-4,T.Yaw,0));
 		C->Sound(C->ForgeSounds,.35f);
-		if (!S->Milestones.Contains("Truck")) {S->Milestones.Add("Truck");Feedback(GX("W baxdığın yerə aparır, S geri. Bir dayanacaqdan o birinə sür və qayıt: yolu öyrənəcək","W takes you where you look, S backs up. Drive from one stop to another and back: it learns the way","W baktığın yere götürür, S geri. Bir duraktan diğerine sür ve dön: yolu öğrenir"));ToastTime=10;}
+		if (!bRides&&!S->Milestones.Contains("Truck")) {S->Milestones.Add("Truck");Feedback(GX("W baxdığın yerə aparır, S geri. Bir dayanacaqdan o birinə sür və qayıt: yolu öyrənəcək","W takes you where you look, S backs up. Drive from one stop to another and back: it learns the way","W baktığın yere götürür, S geri. Bir duraktan diğerine sür ve dön: yolu öğrenir"));ToastTime=10;}
 	}
 	else if (What==10) GetOut();
 }
@@ -185,12 +189,12 @@ void UGenesisSession::GetOut()
 		if (Z<-1e8||FMath::Abs(Z-T.Pos.Z)>220) continue;
 		FCollisionQueryParams Q(NAME_None,false,C);
 		if (C->GetWorld()->OverlapBlockingTestByChannel(P+FVector(0,0,Half+12),FQuat::Identity,ECC_Pawn,FCollisionShape::MakeCapsule(C->GetCapsuleComponent()->GetScaledCapsuleRadius(),Half),Q)) continue;
-		if (T.Knows&&FVector::Dist2D(T.Pos,FVector(T.Spot(T.Travel)))<1500)
+		if (!bRides&&T.Knows&&FVector::Dist2D(T.Pos,FVector(T.Spot(T.Travel)))<1500)
 		{
 			T.Runs=true;
 			Feedback(GX("Yük maşını yolu özü gedir","The truck goes on by itself","Kamyon yola kendisi devam ediyor"));
 		}
-		Driving=-1;
+		Driving=-1;bRides=false;
 		C->SetActorLocation(P+FVector(0,0,Half+6),false,nullptr,ETeleportType::TeleportPhysics);
 		C->GetCharacterMovement()->SetMovementMode(MOVE_Falling);
 		C->Sound(C->ForgeSounds,.3f);
@@ -331,7 +335,7 @@ void UGenesisSession::RoadTick(float Dt)
 	const FVector Me=C->GetActorLocation();
 	if (Driving>=0&&(!Rigs.IsValidIndex(Driving)||FVector::DistSquared2D(S->Trucks[Driving].Pos,Me)>700.*700)) // carried off some other way: fainted, moved by a test
 	{
-		Driving=-1;
+		Driving=-1;bRides=false;
 		if (C->GetCharacterMovement()->MovementMode==MOVE_None) C->GetCharacterMovement()->SetMovementMode(MOVE_Falling);
 	}
 	const float H=Hour();
@@ -341,7 +345,7 @@ void UGenesisSession::RoadTick(float Dt)
 		auto* A=R.Body.Get();
 		if (!A) continue;
 		const double Off=FVector::Dist2D(T.Pos,Me);
-		if (I==Driving)
+		if (Steers(I))
 		{
 			Drive(T,R,IsModal()||Frozen()?FVector::ZeroVector:C->GetLastMovementInputVector().GetClampedToMaxSize2D(1),C->bSprint,Dt);
 			LearnWay(T,R.Go);
@@ -361,9 +365,18 @@ void UGenesisSession::RoadTick(float Dt)
 			R.Lean=FMath::RInterpTo(R.Lean,Lean,Dt,7.f);
 			if (R.Go>50&&Dt>0) R.Steer=FMath::FInterpTo(R.Steer,FMath::Clamp(FMath::RadiansToDegrees(FMath::Atan(FMath::DegreesToRadians(FMath::FindDeltaAngleDegrees(Was,float(R.Lean.Yaw))/Dt)*270/R.Go)),-34.f,34.f),Dt,6.f);
 		}
+		else if (FGXCoop::Get().Two()&&FVector::DistSquared2D(R.At,T.Pos)<1500.*1500) // the friend drives it: told ten times a second, shown without the steps between
+		{
+			const FVector Old1=R.At;
+			R.At=FMath::VInterpTo(R.At,T.Pos,Dt,8.f);
+			R.Lean=FMath::RInterpTo(R.Lean,FRotator(R.Lean.Pitch,T.Yaw,R.Lean.Roll),Dt,8.f);
+			R.Go=Dt>0?FMath::FInterpTo(R.Go,float((R.At-Old1)|FRotator(0,T.Yaw,0).Vector())/Dt,Dt,8.f):0;
+			FVector On;FRotator Lean;
+			if (FMath::Abs(R.Go)>20&&Off<16000&&Rest(A,R.At,T.Yaw,On,Lean)) {R.At.Z=On.Z;R.Lean=FMath::RInterpTo(R.Lean,Lean,Dt,8.f);}
+		}
 		else {R.Go=0;R.At=T.Pos;}
 		// Its engine shakes it a little, and its wheels turn as far as it goes.
-		const bool On1=I==Driving||T.Runs;
+		const bool On1=I==Driving||T.Runs||FMath::Abs(R.Go)>30;
 		R.Roll=FMath::Fmod(R.Roll+FMath::RadiansToDegrees(R.Go*Dt/38),360.f);
 		if (Off<30000)
 		{
@@ -406,7 +419,7 @@ void UGenesisSession::RoadTick(float Dt)
 		}
 		if (I==Driving)
 		{
-			C->SetActorLocation(A->GetActorTransform().TransformPosition(FVector(-26,-34,84)),false,nullptr,ETeleportType::TeleportPhysics);
+			C->SetActorLocation(A->GetActorTransform().TransformPosition(FVector(-26,bRides?34:-34,84)),false,nullptr,ETeleportType::TeleportPhysics);
 			if (C->GetCharacterMovement()->MovementMode!=MOVE_None) C->GetCharacterMovement()->SetMovementMode(MOVE_None);
 		}
 	}

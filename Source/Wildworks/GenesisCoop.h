@@ -33,7 +33,8 @@ struct FGXWorld
 		float BoatYaw=0;
 		bool operator==(const FTale& B) const
 		{
-			return Path==B.Path&&Recording==B.Recording&&Gifts==B.Gifts&&CampNote==B.CampNote&&BoatAt==B.BoatAt&&Boat==B.Boat&&BoatYaw==B.BoatYaw;
+			return Path==B.Path&&Recording==B.Recording&&Gifts==B.Gifts&&CampNote==B.CampNote&&Boat==B.Boat
+				&&FVector::DistSquared2D(BoatAt,B.BoatAt)<25&&FMath::Abs(BoatYaw-B.BoatYaw)<1; // the waves lift it on each PC by themselves
 		}
 	} Tale;
 	void Take(const UGenesisSave& S);
@@ -95,7 +96,7 @@ FArchive& operator<<(FArchive& Ar,FGXPerson& P);
 /** How the other one stands, twenty times a second. */
 struct FGXStand
 {
-	enum EBit : uint8 {Duck=1,Swim=2,Air=4,Lamp=8,Lies=16,Busy=32,Hurt=64}; // Lies: dead or asleep; Hurt: down, and to be helped up
+	enum EBit : uint8 {Duck=1,Swim=2,Air=4,Lamp=8,Lies=16,Busy=32,Hurt=64,Drives=128}; // Lies: dead or asleep; Hurt: down, and to be helped up
 	FVector At=FVector::ZeroVector,Go=FVector::ZeroVector; // the feet, and how fast they go
 	float Yaw=0,Pitch=0;
 	uint8 Bits=0;

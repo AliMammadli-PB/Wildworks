@@ -628,6 +628,12 @@ void UGenesisSession::MateTick(float Dt)
 	const double Old=FMath::Min(FPlatformTime::Seconds()-Co.TheyAt,.25);
 	const FVector Want=They.At+They.Go*Old;
 	M.At=FVector::DistSquared(M.At,Want)>600.*600?Want:FMath::VInterpTo(M.At,Want,Dt,14);
+	if (They.Bits&FGXStand::Drives) // held by what carries them, not a step behind it
+	{
+		const float Tall=C->GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
+		if (Vessel.IsValid()&&FVector::DistSquared2D(Vessel->GetActorLocation(),They.At)<500.*500) M.At+=(Vessel->GetActorLocation()-S->BoatAt)*FVector(1,1,0)*FMath::Min(1.f,Dt*8);
+		for (const auto& R:Rigs) if (R.Body.IsValid()&&FVector::DistSquared2D(R.At,They.At)<500.*500) M.At=R.Body->GetActorTransform().TransformPosition(FVector(-26,-34,84))-FVector(0,0,Tall);
+	}
 	M.Yaw+=FMath::FindDeltaAngleDegrees(M.Yaw,They.Yaw)*FMath::Min(1.f,Dt*12);
 	M.Pitch=FMath::FInterpTo(M.Pitch,FMath::Clamp(They.Pitch,-60.f,55.f),Dt,12);
 	auto Is=[&](uint8 Bit){return (They.Bits&Bit)!=0;};

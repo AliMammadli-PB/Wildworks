@@ -523,6 +523,9 @@ public:
 	UPROPERTY() TArray<TObjectPtr<class UMaterialInterface>> TyreMarks; // on earth, on snow
 	TArray<FGXRig> Rigs; // one for each of S->Trucks
 	int32 Driving=-1;
+	bool bRides=false; // beside the friend, who has the wheel or the oar
+	bool Steers(int32 I) const {return I==Driving&&!bRides;}
+	bool MateDrives(FVector Seat) const; // the friend sits there
 	int32 TruckStopAt(FVector P,double Room) const;
 	int32 NearTruck() const;
 	int32 RoadKey() const;

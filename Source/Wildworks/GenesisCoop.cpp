@@ -225,6 +225,11 @@ TArray<uint8> UGenesisSession::WorldFor(const FString& Who,const FString& Called
 	return Out;
 }
 
+bool UGenesisSession::MateDrives(FVector Seat) const
+{
+	const auto& Co=FGXCoop::Get();
+	return Co.Two()&&(Co.They.Bits&FGXStand::Drives)&&FVector::DistSquared2D(Co.They.At,Seat)<450.*450;
+}
 // ---- choices for good (FGXCoop::Agree)
 void UGenesisSession::Picked(FName What,int32 Way)
 {
@@ -344,13 +349,13 @@ void UGenesisSession::Learn(FGXNews& N,TArray<FWWStack>& Owe)
 		if (Mine)
 		{
 			for (int32 I=0;I<S->Trucks.Num();I++) if (Driving<0||FVector::DistSquared(S->Trucks[I].Pos,Own.Pos)<FVector::DistSquared(S->Trucks[Driving].Pos,Own.Pos)) Driving=I;
-			if (Driving>=0) S->Trucks[Driving]=Own;
+			if (Driving>=0&&!bRides) S->Trucks[Driving]=Own;
 		}
 		Garage();
 	}
 	for (auto& R:N.Rigs)
 	{
-		if (!S->Trucks.IsValidIndex(R.I)||R.I==Driving) continue;
+		if (!S->Trucks.IsValidIndex(R.I)||Steers(R.I)) continue;
 		auto& T=S->Trucks[R.I];
 		if (!R.bWay) R.Is.Way=MoveTemp(T.Way);
 		T=MoveTemp(R.Is);
@@ -405,12 +410,11 @@ void UGenesisSession::Learn(FGXNews& N,TArray<FWWStack>& Owe)
 	{
 		const auto& T=N.Tale;
 		S->Path=T.Path;S->Recording|=T.Recording;S->Gifts=T.Gifts;S->CampNote=T.CampNote;
-		if (!Aboard)
+		if (!Aboard||bRides)
 		{
 			const bool Other=S->Boat!=T.Boat;
 			S->Boat=T.Boat;S->BoatAt=T.BoatAt;S->BoatYaw=T.BoatYaw;
 			if (Other) Moor();
-			else if (Vessel.IsValid()) Vessel->SetActorLocationAndRotation(T.BoatAt,FRotator(0,T.BoatYaw,0),false,nullptr,ETeleportType::TeleportPhysics);
 		}
 	}
 	Unit=Aimed?Find(Aimed):-1;Link=Pickup=-1;
@@ -445,7 +449,7 @@ void UGenesisSession::Right(FGXTruth& T)
 		if (T.Trucks.Num()==S->Trucks.Num())
 			for (int32 I=0;I<T.Trucks.Num();I++)
 			{
-				if (I==Driving||Later(-1-I)) continue;
+				if (Steers(I)||Later(-1-I)) continue;
 				T.Trucks[I].Way=MoveTemp(S->Trucks[I].Way);S->Trucks[I]=MoveTemp(T.Trucks[I]);
 			}
 		if (T.Era!=S->Era)
@@ -481,7 +485,7 @@ FGXStand UGenesisSession::Standing() const
 	T.Held=S->Held;
 	if (Action>0&&ActionLength>0) {T.Doing=Pending;T.Long=ActionLength;T.Done=ActionLength-Action;}
 	const bool Falls=C->GetCharacterMovement()->IsFalling()&&!C->bSwim;
-	T.Bits=uint8((C->bDuck?FGXStand::Duck:0)|(C->bSwim?FGXStand::Swim:0)|(Falls?FGXStand::Air:0)|(bLantern?FGXStand::Lamp:0)|(Dead>0||Sleep>0?FGXStand::Lies:0)|(Faint>0?FGXStand::Hurt:0)|(IsModal()?FGXStand::Busy:0));
+	T.Bits=uint8((C->bDuck?FGXStand::Duck:0)|(C->bSwim?FGXStand::Swim:0)|(Falls?FGXStand::Air:0)|(bLantern?FGXStand::Lamp:0)|(Dead>0||Sleep>0?FGXStand::Lies:0)|(Faint>0?FGXStand::Hurt:0)|(IsModal()?FGXStand::Busy:0)|((Driving>=0||Aboard)&&!bRides?FGXStand::Drives:0));
 	return T;
 }
 
@@ -657,7 +661,11 @@ void FGXCoop::Gather()
 void FGXCoop::Settle()
 {
 	auto* G=Here.Get();
-	if (Stage>=EStage::Loading&&G&&G->S&&(Open()||Stage==EStage::In)) Shadow.Take(*G->S);
+	if (Stage>=EStage::Loading&&G&&G->S&&(Open()||Stage==EStage::In))
+	{
+		const auto Tale=Shadow.Tale; // the machines have no hand in it, and a boat that drifts slowly is still to be told of
+		Shadow.Take(*G->S);Shadow.Tale=Tale;
+	}
 }
 void FGXCoop::Truth(UGenesisSession& G,bool bSums)
 {

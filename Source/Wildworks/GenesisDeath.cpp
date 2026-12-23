@@ -114,7 +114,7 @@ void UGenesisSession::Revive()
 	const FVector At=SafePlace();
 	const FRotator Look=S->SavedAt.IsZero()?C->GetActorRotation():S->SavedView;
 	Dead=0;Waking=.001f;
-	Aboard=false;Driving=-1;
+	Aboard=bRides=false;Driving=-1;
 	C->GetCharacterMovement()->StopMovementImmediately();
 	C->GetCharacterMovement()->DisableMovement(); // held in the dark until the ground there has arrived
 	C->SetActorLocation(At,false,nullptr,ETeleportType::TeleportPhysics);

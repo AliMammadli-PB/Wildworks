@@ -539,6 +539,7 @@ void FGXCoop::Switch()
 	}
 	Role=ERole::Host;Go(EStage::Idle);Watch();
 	FWWLine::Get().Open(true);
+	G->Feedback(GX("Dünyan açıqdır. Windows icazə istəsə, icazə ver: dost bu yolla gəlir","Your world is open. If Windows asks, allow it: that is how a friend comes in","Dünyan açık. Windows izin isterse izin ver: arkadaşın bu yolla gelir"));G->ToastTime=8;
 }
 void FGXCoop::Call(const FString& Where)
 {

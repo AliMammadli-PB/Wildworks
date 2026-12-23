@@ -153,5 +153,6 @@
  "Seed": {"place": "carried", "bump": "none", "axe": false, "note": "a young pine in a pot", "triangles": 54708},
  "Platform": {"place": "built by the player", "bump": "box", "axe": false, "note": "8 x 8 m, its top at 0, 44 cm thick", "triangles": 5252},
  "Ramp": {"place": "built by the player", "bump": "block", "axe": false, "note": "8 m along X, from 0 at -X up to 400 at +X", "triangles": 3980},
- "Station": {"place": "where the old one stood", "bump": "block", "axe": false, "note": "the hut is 340 x 400 x 288 (was 140 wide), door and window to +X, whole height 17.7 m (was 5.5); the door is part of the wall", "triangles": 11188}
+ "Station": {"place": "where the old one stood", "bump": "block", "axe": false, "note": "the hut is 340 x 400 x 288 (was 140 wide), door and window to +X, whole height 17.7 m (was 5.5); the door is part of the wall", "triangles": 11188},
+ "Friends": {"place": "the sea, the end of the story", "bump": "mesh", "axe": false, "note": "Rauf (blue) and Nigar (orange) in the Rowboat, the boat in the same mesh and at the same origin: waterline at z 0, bow to +X; Nigar waves ahead", "triangles": 57051}
 }

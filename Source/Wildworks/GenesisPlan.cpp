@@ -93,7 +93,7 @@ bool UGenesisSession::PlanSpot(int32 I,FVector& At) const
 	const auto* Bed=DepositAt(At);
 	if (K=="Miner") Good&=PlanLow[I]&&Bed&&Bed->Item!="Oil";
 	if (K=="OilRig") Good&=PlanLow[I]&&Bed&&Bed->Item=="Oil";
-	if (K=="Pump") Good&=PlanLow[I]&&Wetland(At);
+	if (K=="Pump") Good&=PlanLow[I]&&PumpWater(At);
 	if (K=="Forester") Good&=PlanLow[I]&&Grove(At)>=GroveFirs;
 	const auto* Mesh=Models.Find(K);
 	if (!Good||!Mesh||!*Mesh) return false;

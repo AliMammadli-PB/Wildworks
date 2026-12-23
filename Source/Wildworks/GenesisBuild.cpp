@@ -13,6 +13,7 @@
 #include "Components/StaticMeshComponent.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Materials/MaterialInstanceDynamic.h"
+#include "PhysicalMaterials/PhysicalMaterial.h"
 
 static constexpr double GXDeepest=250; // so far the ground may lie below a house's floor
 static constexpr double GXEaves=289.4; // how high the walls of a house stand over its floor
@@ -419,7 +420,7 @@ void UGenesisSession::LookAt()
 			const double Deep=AWWIsland::Over(C,Placement)-Placement.Z;
 			Valid=Flat&&!Floor&&Deep>22&&Deep<115&&Level(Placement,Yaw,K,45);
 		}
-		else if(K=="Pump")Valid=Flat&&(Ground?Placement.Z<-120:Wetland(Placement)&&Level(Placement,Yaw,K,26));
+		else if(K=="Pump")Valid=Flat&&(Ground?Placement.Z<-120:PumpWater(Placement)&&Level(Placement,Yaw,K,26));
 		else if (Flat) Valid&=Level(Placement,Yaw,K,K=="CableTower"?70:K=="TruckStop"||K=="Greenhouse"?35:K=="OilRig"?20:13); // a tower's foot goes deep
 		if (K=="Miner"||K=="OilRig"||K=="Pump"||K=="Forester") Valid&=Flat; // these reach into the ground: a deck is in the way
 		if (K=="Forester") Valid&=Grove(Placement)>=GroveFirs;
@@ -569,8 +570,14 @@ void UGenesisSession::Place()
 	}
 	else Self("cannot.build");
 	if(D.Group=="Link"||Valid) {}
-	else if(Building=="Pump"&&!Ground&&!Wetland(Placement))
-		Feedback(Tr(TEXT("Nasos palçıqlı çökəklikdə və dərənin kənarında su tapır.   C   /   su"),TEXT("A pump finds water in the muddy hollow and beside the stream.   C   /   water"),TEXT("Pompa çamurlu çukurda ve derenin kenarında su bulur.   C   /   su")));
+	else if(Building=="Pump"&&!Ground&&!PumpWater(Placement))
+	{
+		// Not every wet field is a hollow that fills: the compass is set to the nearest water that will do.
+		FName Nearest;double Off=1e18;
+		for(const auto& P1:Spots())if(P1.Kind=="Water"||P1.Kind=="Stream")if(const double Way=FVector::DistSquared2D(P1.At,C->GetActorLocation());Way<Off){Off=Way;Nearest=P1.Kind;}
+		if(!Nearest.IsNone())S->Seek=Nearest;
+		Feedback(Tr(TEXT("Nasos palçıqlı çökəklikdə və dərənin kənarında su tapır. Kompas ən yaxın suyu göstərir"),TEXT("A pump finds water in the muddy hollow and beside the stream. The compass shows the nearest"),TEXT("Pompa çamurlu çukurda ve derenin kenarında su bulur. Pusula en yakın suyu gösteriyor")));
+	}
 	else if(Building=="FishTrap"&&!Valid&&CanMake(D))
 		Feedback(Tr(TEXT("Səbət dayaz suya qoyulur: dizdən belədək dərinlikdə, göldə, dərədə və ya dəniz kənarında"),TEXT("The basket goes into shallow water, knee to waist deep: a lake, a stream or the edge of the sea"),TEXT("Sepet sığ suya konur: diz ile bel arası derinlikte, gölde, derede ya da deniz kıyısında")));
 	else if(Building=="OilRig"&&!Valid&&CanMake(D)&&Deposits.ContainsByPredicate([](const FGXDeposit& B){return B.Item=="Oil";}))
@@ -675,6 +682,16 @@ bool UGenesisSession::Wetland(FVector P) const
 	const auto* Brook=AWWStream::Of(C,P);
 	const auto* Isle=AWWIsland::Of(C);
 	return (Brook&&Brook->By(P,480))||(Isle&&!AWWIsland::InVale(P)&&(Isle->Biome(P)==EWWBiome::Fen||Isle->ByLake(P,600)));
+}
+// Where a pump finds water. Wherever the ground of the vale shows mud and puddles there is some: the same line as under the feet (WWCharacter::SurfaceSound).
+// Apart from Wetland, which the beds of a new world are laid by.
+bool UGenesisSession::PumpWater(FVector P) const
+{
+	if(Wetland(P))return true;
+	if(AWWIsland::Of(C)&&!AWWIsland::InVale(P))return false;
+	if(P.Z<-95)return true;
+	FHitResult Soil;FCollisionQueryParams Ask;Ask.bReturnPhysicalMaterial=true;Ask.AddIgnoredActor(C);
+	return C->GetWorld()->LineTraceSingleByChannel(Soil,P+FVector(0,0,120),P-FVector(0,0,120),ECC_Visibility,Ask)&&Soil.PhysMaterial.IsValid()&&Soil.PhysMaterial->GetFName()=="PM_Mud";
 }
 bool UGenesisSession::InWater(const FVector& Feet) const
 {

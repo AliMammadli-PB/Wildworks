@@ -242,7 +242,7 @@ public:
 	int32 SideAt=-1; float SideShow=0; // the name of the side just come to
 	void DrawSide(AWWHUD& H,float W,float K);
 	TArray<FVector4> Mud; // wet hollows the map marks: middle and radius. Where there are any, a pump goes there and nowhere else
-	bool Wetland(FVector P) const; // a pump finds water here: in a hollow, or beside the stream
+	bool Wetland(FVector P) const, PumpWater(FVector P) const; // a pump finds water here: in a hollow, or beside the stream
 	static constexpr int32 GroveFirs=6;static constexpr double GroveReach=2000;
 	int32 Grove(FVector P) const; // the firs that stand near by, for a forester; -1 beside another one
 	bool Level(FVector P,float Heading,FName K,float Slack) const;

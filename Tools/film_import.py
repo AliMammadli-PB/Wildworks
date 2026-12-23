@@ -16,5 +16,6 @@ for f in found:
         except Exception as e: u.log_warning(f'WW film sound: {e}')
         u.log_warning(f'WW film sound {f.stem}: {a.get_editor_property("duration"):.1f} s')
     else:
-        a.set_editor_property('never_stream', True); u.EditorAssetLibrary.save_loaded_asset(a, False)
+        a.set_editor_property('never_stream', True); a.set_editor_property('compression_settings', u.TextureCompressionSettings.TC_BC7)   # skies and mist: no bands
+        a.set_editor_property('mip_gen_settings', u.TextureMipGenSettings.TMGS_NO_MIPMAPS); u.EditorAssetLibrary.save_loaded_asset(a, False)
         u.log_warning(f'WW film still {f.stem}')

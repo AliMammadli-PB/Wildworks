@@ -96,6 +96,7 @@ Bu faylı yeni Claude sessiyasına ver: "docs/HANDOFF.md oxu və davam et".
 
 ## 0.8.0: ada (feature/0.8.0; 0.7.0 və 0.10.0-ın işləri də buradadır)
 Ali 23 dekabrda dedi: deyilənlərin hamısı 0.8.0-dadır, tapılan problemlər 0.9.0-da düzəlir. 0.7.0 ayrıca dərc olunmur.
+**0.8.0 23 dekabrda sayta qoyuldu** (197e067-dən yığılıb), açılış filmi olmadan: film sonrakı buildə girir. Yeni Setup və launcher də onunla çıxdı. Saytdakı köhnə Windows faylları silindi; 0.6.0-ın paketi kompüterdə `Build\Wildworks-Windows-0.6.0-2026-12-22`, səhifəsi, Setup-ı və manifesti serverdə `/root/wildworks-backup-0.6.0-2026-12-23` qovluğundadır. Launcher ilə quraşdırma bu dəfə sınanmadı (Ali özü yoxlayır).
 - **Xəritə** `/Game/Maps/Island` (4 × 4 km, quru 3 km-ə yaxın; Fir Vale içində öz yerindədir, köhnə yaddaş eyni yerdə açılır). Forma `Tools/island_shape.py` → `Art/island/plan.xz`;
   rəqəmlər `Tools/island_make.py` (Unreal-sız, çayları da qazır) → `Art/island/out` (repoda yox); səthlər `island_surfaces.py`, `island_ground.py`, su `island_water.py`, hamısı bir yerdə `island_build.py`.
   **Sıfırdan yığmaq**: `Tools/make_world.ps1` (18 addım, `-From ad`, `-Only a,b`, jurnallar `Saved/make_world`). Yer, biom, göl, su səviyyəsi oyunda `AWWIsland` (`WWIsland.h`).

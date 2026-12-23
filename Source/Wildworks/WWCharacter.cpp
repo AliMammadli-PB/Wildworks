@@ -73,11 +73,54 @@ TArray<TObjectPtr<USoundBase>> WWLoadSounds(const TCHAR* Prefix, int32 Count)
 	return Out;
 }
 
+void UWWMovement::HandleImpact(const FHitResult& Hit, float TimeSlice, const FVector& MoveDelta)
+{
+#if !UE_BUILD_SHIPPING
+	if (Tell > 0) { Tell--; UE_LOG(LogTemp, Display, TEXT("GENESIS CLIMB touch: %s of %s, %.2f over the feet, face %s, time %.3f, inside %d, move %s"), *GetNameSafe(Hit.GetComponent()), *GetNameSafe(Hit.GetActor()), Hit.ImpactPoint.Z - (GetActorLocation().Z - CharacterOwner->GetSimpleCollisionHalfHeight()), *Hit.ImpactNormal.ToCompactString(), Hit.Time, int32(Hit.bStartPenetrating), *MoveDelta.ToCompactString()); }
+#endif
+	Super::HandleImpact(Hit, TimeSlice, MoveDelta);
+}
+
 bool UWWMovement::StepUp(const FVector& GravDir, const FVector& Delta, const FHitResult& Riser, FStepDownResult* OutStepDownResult)
 {
-	if (Super::StepUp(GravDir, Delta, Riser, OutStepDownResult)) return true;
 	const double Far = Delta.Size2D();
-	return Far > 1e-4 && Far < 1. && Super::StepUp(GravDir, FVector(Delta.X / Far, Delta.Y / Far, Delta.Z), Riser, OutStepDownResult);
+	const FVector Was = GetActorLocation();
+	const bool bFirst = Super::StepUp(GravDir, Delta, Riser, OutStepDownResult);
+	bool bUp = bFirst;
+	float Tried = 0.f;
+	auto Again = [&]
+	{
+		for (const float On : { 1.f, 3.f, 6.f, 10.f })
+		{
+			if (On <= Far) continue;
+			Tried = On;
+			if (Super::StepUp(GravDir, FVector(Delta.X / Far * On, Delta.Y / Far * On, Delta.Z), Riser, OutStepDownResult)) { bJustTeleported = true; return true; } // these centimetres are not his speed: read as such, ten in one frame would throw him up the stair
+		}
+		return false;
+	};
+	if (!bUp && Far > 1e-4 && Far < 10. && IsMovingOnGround() && !(bUp = Again()))
+	{
+		// A leaning rail beside him that hangs over his shoulder stops the lift: a little aside from it, and once more.
+		FHitResult Rail; FCollisionQueryParams Ask(NAME_None, false, CharacterOwner);
+		const bool bRail = GetWorld()->SweepSingleByChannel(Rail, Was, Was + FVector(0, 0, MaxStepHeight), FQuat::Identity, ECC_Pawn, FCollisionShape::MakeCapsule(CharacterOwner->GetSimpleCollisionRadius(), CharacterOwner->GetSimpleCollisionHalfHeight()), Ask);
+		if (bRail && !Rail.bStartPenetrating && Rail.ImpactNormal.Size2D() > .3)
+		{
+			const FQuat Turn = UpdatedComponent->GetComponentQuat();
+			MoveUpdatedComponent(Rail.ImpactNormal.GetSafeNormal2D() * 5., Turn, true);
+			if (!(bUp = Again())) MoveUpdatedComponent(Was - UpdatedComponent->GetComponentLocation(), Turn, false);
+		}
+	}
+#if !UE_BUILD_SHIPPING
+	if (Tell > 0)
+	{
+		Tell--;
+		FHitResult Roof; FCollisionQueryParams Q(NAME_None, false, CharacterOwner);
+		const FVector Me = GetActorLocation();
+		const bool bRoof = GetWorld()->SweepSingleByChannel(Roof, Me, Me + FVector(0, 0, MaxStepHeight), FQuat::Identity, ECC_Pawn, FCollisionShape::MakeCapsule(CharacterOwner->GetSimpleCollisionRadius(), CharacterOwner->GetSimpleCollisionHalfHeight()), Q);
+		UE_LOG(LogTemp, Display, TEXT("GENESIS CLIMB step: %.3f cm on, first %d, then %.0f cm, up %d, moved %s, can %d, floor %.2f walkable %d line %d, over the head %s %.1f"), Far, int32(bFirst), Tried, int32(bUp), *(Me - Was).ToCompactString(), int32(CanStepUp(Riser)), CurrentFloor.GetDistanceToFloor(), int32(CurrentFloor.IsWalkableFloor()), int32(CurrentFloor.bLineTrace), bRoof ? *GetNameSafe(Roof.GetActor()) : TEXT("nothing"), Roof.Distance);
+	}
+#endif
+	return bUp;
 }
 
 AWWCharacter::AWWCharacter(const FObjectInitializer& ObjectInitializer) : Super(ObjectInitializer.SetDefaultSubobjectClass<UWWMovement>(ACharacter::CharacterMovementComponentName))

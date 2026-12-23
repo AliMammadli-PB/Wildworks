@@ -12,6 +12,7 @@
 #include "Engine/StaticMesh.h"
 #include "Engine/StaticMeshActor.h"
 #include "Engine/World.h"
+#include "Engine/OverlapResult.h"
 #include "EngineUtils.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #define GX(A,E,T) Tr(TEXT(A),TEXT(E),TEXT(T))
@@ -101,7 +102,11 @@ void UGenesisSession::BridgeTick(float Dt)
 		Climb=3;Clock+=Dt;
 		const FVector Goal=ShipAt.TransformPosition(To<N?WWShip::Way[To]:FVector(-1347,-262,838)),Feet=C->GetActorLocation()-FVector(0,0,Half);
 		const FVector Go=(Goal-Feet).GetSafeNormal2D();
-		C->AddMovementInput(Go,.5f);
+		static const float Push=[]{float V=.5f;FParse::Value(FCommandLine::Get(),TEXT("gxpush="),V);return V;}();
+		C->AddMovementInput(Go,Push);
+		static double Fastest=0;static int32 FastAt=0;
+		if (const double V=C->GetVelocity().Size2D();V>Fastest) {Fastest=V;FastAt=To;}
+		if (static int32 Told=0;Clock>1.5f&&Told<To) {Told=To;if (auto* Mo=Cast<UWWMovement>(C->GetCharacterMovement())) Mo->Tell=12;}
 		const bool bThere=FVector::Dist2D(Goal,Feet)<22&&FMath::Abs(Goal.Z-Feet.Z)<60;
 		if (!bThere&&Clock>3&&!bDucked) {bDucked=true;C->ACharacter::Crouch();}
 		if (bThere||Clock>7)
@@ -110,6 +115,12 @@ void UGenesisSession::BridgeTick(float Dt)
 			UE_LOG(LogTemp,Display,TEXT("GENESIS CLIMB %d (%.0f FPS): %s in %.1f s%s, feet at %s"),To,1/FMath::Max(Dt,.0001f),bThere?TEXT("reached"):TEXT("NOT REACHED"),Clock,bDucked?TEXT(", bent down"):TEXT(""),*ShipAt.InverseTransformPosition(Feet).ToCompactString());
 			if (!bThere)
 			{
+				const auto* Mo=C->GetCharacterMovement();
+				UE_LOG(LogTemp,Display,TEXT("GENESIS CLIMB how it goes: mode %d, step %.0f, speed %.0f of %.0f, frame %.1f ms, heavy %d, ducks %d, runs %d, holds %s, on %s"),int32(Mo->MovementMode),Mo->MaxStepHeight,Mo->Velocity.Size(),Mo->GetMaxSpeed(),Dt*1000,int32(bHeavy),int32(C->bDuck),int32(C->bSprint),*S->Held.ToString(),*GetNameSafe(C->GetMovementBase()));
+				TArray<USceneComponent*> Parts;C->GetComponents(Parts);
+				for (const auto* X:Parts) if (const auto* B=Cast<UPrimitiveComponent>(X);B&&B->IsCollisionEnabled()) UE_LOG(LogTemp,Display,TEXT("GENESIS CLIMB how: %s collides, to the world %d, to a body %d"),*B->GetName(),int32(B->GetCollisionResponseToChannel(ECC_WorldStatic)),int32(B->GetCollisionResponseToChannel(ECC_Pawn)));
+				TArray<FOverlapResult> Round;C->GetWorld()->OverlapMultiByChannel(Round,C->GetActorLocation(),FQuat::Identity,ECC_Pawn,FCollisionShape::MakeCapsule(60,120),FCollisionQueryParams(NAME_None,false,C));
+				for (const auto& X:Round) if (X.bBlockingHit) UE_LOG(LogTemp,Display,TEXT("GENESIS CLIMB how: near is %s of %s"),*GetNameSafe(X.GetComponent()),*GetNameSafe(X.GetActor()));
 				// What holds it: the body as it is now, pushed on at four heights.
 				auto* Bulk2=C->GetCapsuleComponent();FCollisionQueryParams Q;Q.AddIgnoredActor(C);
 				for (float Up:{2.f,20.f,44.f,60.f})
@@ -124,7 +135,7 @@ void UGenesisSession::BridgeTick(float Dt)
 			if (!bThere) {C->SetActorLocation(Goal+FVector(0,0,Half+12),false,nullptr,ETeleportType::TeleportPhysics);C->GetCharacterMovement()->StopMovementImmediately();}
 			Clock=0;To++;
 			if (To==N) {ShipFall=ShipSwing=1;BridgePose();}
-			if (To>N) {Climb=0;UE_LOG(LogTemp,Display,TEXT("GENESIS CLIMB done: %d of %d not reached"),Shut,N);}
+			if (To>N) {Climb=0;Save(true);UE_LOG(LogTemp,Display,TEXT("GENESIS CLIMB saved in the bridge: feet at %s, body %.0f, eyes kept up %.0f, kept as %s"),*(C->GetActorLocation()-FVector(0,0,Half)).ToCompactString(),Half*2,C->Stoop,*S->Location.ToCompactString());UE_LOG(LogTemp,Display,TEXT("GENESIS CLIMB fastest: %.0f cm/s on the way to %d, frame %.1f ms, a walk is %.0f"),Fastest,FastAt,Dt*1000,C->GetCharacterMovement()->MaxWalkSpeed);UE_LOG(LogTemp,Display,TEXT("GENESIS CLIMB done: %d of %d not reached"),Shut,N);}
 		}
 	}
 #endif

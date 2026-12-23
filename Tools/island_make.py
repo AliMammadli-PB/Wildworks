@@ -46,6 +46,9 @@ h = (spread(raw, (SIZE, SIZE)).astype(np.float32) - 32768) / 1.28
 biome, wet, snow = (np.cumsum(np.frombuffer(raw, np.uint8, N2, (2 + k) * N2).reshape(SIZE, SIZE), axis=1, dtype=np.uint8) for k in range(3))
 ax = (np.arange(SIZE, dtype=np.float32) - SIZE // 2) * 100; X, Y = np.meshgrid(ax, ax)
 say = lambda *a: print(*a, flush=True)
+# The vale is a square, its wood must not look like one: old wood grows out of it over the meadow and the heath, now far, now not at all.
+g = nd.zoom(nd.gaussian_filter(np.random.default_rng(12).normal(size=(256, 256)), 3.2), SIZE / 256, order=1)[:SIZE, :SIZE]; g = np.clip(.5 + g / g.std() * .28, 0, 1)
+away = np.maximum(np.maximum(np.abs(X - CX), np.abs(Y - CY)) - HALF, 0); biome = np.where((away > 0) & (away < 2500 + 14000 * g) & np.isin(biome, [BIOMES.index('PineMeadow'), BIOMES.index('Heath')]), BIOMES.index('OldWood'), biome).astype(np.uint8); del g, away
 
 
 def at(a, x, y):   # between the metres
@@ -75,7 +78,7 @@ if (ROOT / 'vale.xz').exists():
     out = np.maximum(np.maximum(np.abs(X[box] - CX), np.abs(Y[box] - CY)) - HALF, 0)
     keep = 1 - ease(out / 12000)
     stream = np.array(vale['path'], float); banks = np.array(vale['banks'], float)
-    where, dist, row = near(stream, 6000); full = np.zeros((SIZE, SIZE), np.float32); full[where] = 1 - ease((dist - stream[row, 3] - banks[row].max(1) - 150) / 2200)
+    where, dist, row = near(stream, 6000); full = np.zeros((SIZE, SIZE), np.float32); full[where] = 1 - ease((dist - stream[row, 3] - banks[row].max(-1) - 150) / 2200)
     keep = np.maximum(keep, full[box]); edge = (out == 0)
     say('vale: %.0f to %.0f cm within its square, %.0f to %.0f along its edge; the plan there %.0f to %.0f' % (real[edge].min(), real[edge].max(), real[(out > 0) & (out < 200)].min(), real[(out > 0) & (out < 200)].max(), h[box][edge].min(), h[box][edge].max()))
     h[box] = h[box] * (1 - keep) + real * keep; mine = np.zeros((SIZE, SIZE), bool); mine[box] = out == 0

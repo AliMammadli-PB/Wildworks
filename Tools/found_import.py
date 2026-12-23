@@ -12,7 +12,7 @@ SOFT = ('Branch', 'Leaf', 'Fiber', 'Rope', 'Berry', 'Meat', 'Roast', 'Fish', 'Fi
 KIND = json.loads((SRC / 'models.json').read_text(encoding='utf-8'))   # where each of the island's belongs, and whether one bumps into it
 SOFT += tuple(n for n, k in KIND.items() if k['bump'] not in ('block', 'mesh') and k['place'] != 'built by the player')   # what the player builds is aimed at, so it is solid
 CLOTH = {f'GX_{n}': SRC.parents[1] / f'film/{n}.glb' for n in ('CanopyHung', 'CanopySnow', 'CanopyHeath')}   # the three parachutes, where the film left them
-DENSE = ('Cliff', 'Rubble', 'ShoreRock', 'Clump', 'RootGround', 'DeadTree', 'Wreck', 'Driftwood', 'Pine', 'FirYoung', 'StoneGroup', 'Patch', 'Spruce', 'SnowDrift', 'WoodWild', 'StreamBank', 'GravelSpit', 'WetStones', 'SeaRock', 'SeaStack', 'MountainRock', 'PlaneHull', 'Mine')   # many triangles or many of them: Nanite
+DENSE = ('Cliff', 'Rubble', 'ShoreRock', 'Clump', 'RootGround', 'DeadTree', 'Wreck', 'Driftwood', 'Pine', 'FirYoung', 'StoneGroup', 'Patch', 'Spruce', 'SnowDrift', 'WoodWild', 'StreamBank', 'GravelSpit', 'WetStones', 'FirCarpet', 'RootBank', 'Tree_', 'SeaRock', 'SeaStack', 'MountainRock', 'PlaneHull', 'Mine')   # many triangles or many of them: Nanite
 shared = {}   # one material for all clumps, one for all patches
 tools, eal, lib = u.AssetToolsHelpers.get_asset_tools(), u.EditorAssetLibrary, u.MaterialEditingLibrary
 sms, reg = u.get_editor_subsystem(u.StaticMeshEditorSubsystem), u.AssetRegistryHelpers.get_asset_registry()
@@ -124,6 +124,19 @@ for f in sorted(SRC.glob('GX_*.glb')) + sorted(CLOTH.values()):
     eal.save_loaded_asset(mesh, False); n += 1
     e, c = mesh.get_bounds().box_extent, mesh.get_bounds().origin
     u.log_warning(f'WW found {name}: {2 * e.x:.0f} x {2 * e.y:.0f} x {2 * e.z:.0f} cm, foot at {c.z - e.z:.0f}, {tris} triangles, {mesh.get_num_lods()} lods, {mesh.get_num_sections(0)} parts')
+# The carpets of the fir wood wear two pictures that other models brought already: theirs are dropped, so that each lies in memory once.
+worn = dict(Undergrowth=f'{DEST}/GX_FernClump1/StaticMeshes/GX_FernClump1', GroundCover=f'{DEST}/GX_WoodPatch1/StaticMeshes/GX_WoodPatch1')
+for f in sorted(SRC.glob('GX_FirCarpet*.glb')):
+    if not due(f): continue
+    mesh = u.load_asset(f'{DEST}/{f.stem}/StaticMeshes/{f.stem}')
+    for k, slot in enumerate(mesh.static_materials):
+        own = slot.material_interface.get_name() if slot.material_interface else ''
+        for word, whose in worn.items():
+            if word in own and eal.does_asset_exist(whose): mesh.set_material(k, u.load_asset(whose).get_material(0))
+    eal.save_loaded_asset(mesh, False)
+    for d in reg.get_assets_by_path(f'{DEST}/{f.stem}', recursive=True):
+        if any(word.lower() in str(d.asset_name).lower() for word in worn): eal.delete_asset(str(d.package_name))
+    u.log_warning(f'WW carpet {f.stem} wears {[s.material_interface.get_name() for s in mesh.static_materials]}')
 for f in sorted(SRC.glob('Icon_*.png')):
     if f.stem[5:] in SKIP or not due(f): continue
     bring(f, '/Game/Genesis/UI')

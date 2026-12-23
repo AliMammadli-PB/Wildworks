@@ -537,8 +537,8 @@ void UGenesisSession::Eat()
 	{
 		if (!C->Inventory->Add(M.Item,-1)) continue;
 		S->Food=FMath::Min(100.f,S->Food+M.Food);
-		C->Health=FMath::Clamp(C->Health+M.Health,20.f,100.f);
-		if (M.Health<0) C->SinceHurt=0;
+		if (M.Health<0) C->Hurt(FMath::Clamp(C->Health-20.f,0.f,-M.Health)); // felt like any other hurt, but nobody dies of a meal
+		else C->Health=FMath::Min(100.f,C->Health+M.Health);
 		const bool Roast=M.Item=="Roast";
 		if (Roast) S->Strong=HotMeal;
 		C->Sound(C->PickSounds,.6f);

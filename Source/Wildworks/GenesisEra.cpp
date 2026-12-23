@@ -27,7 +27,7 @@ const TArray<UGenesisSession::FGXEra>& UGenesisSession::Eras()
 			{"Bed",1,false,SAY("Çarpayı qur. Gecə E ilə səhərə qədər yat","Build a bed. At night E sleeps until morning","Yatak kur. Gece E ile sabaha kadar uyu")},
 			{"Kiln",1,false,SAY("Gil və daşdan soba tik. Gil dərənin qırağında olur","Build a kiln of clay and stone. Clay lies by the stream","Kil ve taştan ocak kur. Kil dere kenarında olur")}}},
 		{SAY("Mis dövrü","Copper Age","Bakır Çağı"),{
-			{"Copper",4,false,SAY("Mis filizini qaz, sobanın yanında ərit. C: yataqların yeri","Mine copper ore, smelt it by the kiln. C: where the beds are","Bakır cevheri kaz, ocağın yanında erit. C: yatakların yeri")},
+			{"Copper",4,false,SAY("Mis filizini qaz, sobanın yanında ərit. C: yataqların yeri","Mine copper ore, smelt it by the kiln. C: where the deposits are","Bakır cevheri kaz, ocağın yanında erit. C: yatakların yeri")},
 			{"Cable",2,false,SAY("İş masasının yanında misdən kabel hazırla","Make copper cable at the workbench","Tezgahta bakırdan kablo yap")},
 			{"Windmill",1,false,SAY("Külək generatoru qur: ilk elektrik","Build a wind turbine: the first electricity","Rüzgâr türbini kur: ilk elektrik")},
 			{"Miner",1,false,SAY("Mədəni mis yatağının üstündə qur, xətlə generatora qoş","Place a miner on the copper bed and wire it to the turbine","Madeni bakır yatağına kur, hatla türbine bağla")},
@@ -211,7 +211,7 @@ void UGenesisSession::DrawEra(AWWHUD& H,float W,float K)
 	for (const auto& D:S->Catalog->Entries) if (D.Era==S->Era&&D.Group!="Raw"&&D.Group!="Alt"&&New.Num()<9) New.Add(D.Item);
 	const float Wide=FMath::Max(560.f,New.Num()*92.f+60),X=(W-Wide)/2;
 	Box(X,150,Wide,216,Ink);Box(X,150,Wide,4,Copper);
-	H.Text(FString::Printf(TEXT("%s   %d / %d"),*GX("YENI DÖVR","NEW ERA","YENI ÇAĞ"),S->Era+1,UGenesisSave::LastEra+1),X+30,170,Fade(Copper),.9f);
+	H.Text(FString::Printf(TEXT("%s   %d / %d"),*GX("YENİ DÖVR","NEW ERA","YENİ ÇAĞ"),S->Era+1,UGenesisSave::LastEra+1),X+30,170,Fade(Copper),.9f);
 	H.Text(Tr(E.Az,E.En,E.Turk),X+30,196,Fade(Text),1.9f);
 	H.Text(GX("Kəşflər","Discoveries","Keşifler"),X+30,244,Fade(Muted),.86f);
 	if (A>.6f) for (int32 I=0;I<New.Num();I++) Icon(H,New[I],X+72+92*I,312,72,K);

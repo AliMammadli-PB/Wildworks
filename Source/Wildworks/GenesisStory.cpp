@@ -145,7 +145,7 @@ void UGenesisSession::Tales(float Dt)
 	for (int32 N=0;N<S->Places.Num();N++)
 		if (S->Places[N].Radius>0&&!S->Found.Contains(N)&&S->SignalFrom[N]==S->Heard-1)
 		{
-			Feedback(GX("Yeni siqnal var, yerini pusula göstərir:   ","A new signal, the compass shows where:   ","Yeni bir sinyal var, yerini pusula gösterir:   ")+WWKeyName(WWKey("Page")));ToastTime=9;
+			Feedback(GX("Yeni siqnal var. Yerini pusula göstərir:   ","A new signal. The compass shows where:   ","Yeni bir sinyal var. Yerini pusula gösterir:   ")+WWKeyName(WWKey("Page")));ToastTime=9;
 			break;
 		}
 }

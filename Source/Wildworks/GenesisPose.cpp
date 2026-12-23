@@ -458,10 +458,11 @@ void UGenesisSession::WeatherTick(float Dt)
 	if(RainLoop) RainLoop->SetVolumeMultiplier(Wet*(Covered?.1f:.52f));
 	// Birds sing by day and fall silent in the rain; the canopy hisses with the gusts; the music sits far behind it all.
 	const float Clock=FMath::Fmod(8+S->Time/180,24.f),Daylight=FMath::Clamp(Clock-5.5f,0.f,1.f)*FMath::Clamp(19.5f-Clock,0.f,1.f);
-	if(BirdLoop) BirdLoop->SetVolumeMultiplier(FMath::Max(.001f,Daylight*(1-Wet)*(Covered?.15f:.55f)*Here(.5f,.35f,.6f,1.4f)*(1-(Murk>0?.8f:.3f)*Murk)));
-	if(LeafLoop) LeafLoop->SetVolumeMultiplier((Covered?.07f:.36f)*Gust*Here(.3f,1.3f,.6f,.3f));
+	if(BirdLoop) BirdLoop->SetVolumeMultiplier(FMath::Max(.001f,Daylight*(1-Wet)*(Covered?.15f:.55f)*Here(.5f,.35f,.6f,1.4f)*(1-(Murk>0?.8f:.3f)*Murk)*(1-Cold)));
+	if(LeafLoop) LeafLoop->SetVolumeMultiplier((Covered?.07f:.36f)*Gust*Here(.3f,1.3f,.6f,.3f)*(1-.9f*Cold));
+	IsleAir(Dt,GroundNow,Blow,Daylight*(1-Wet));
 	// When the wind leans on the wood, a trunk somewhere near groans, now to one side, now behind.
-	if((Groan-=Dt*FMath::Max(0.f,Gust-.7f))<=0&&!Title)
+	if((Groan-=Dt*FMath::Max(0.f,Gust-.7f)*(1-Cold))<=0&&!Title)
 	{
 		const FVector Side=FRotator(0,FMath::FRandRange(0.f,360.f),0).Vector()*FMath::FRandRange(1400.f,4200.f);
 		if(Groan>-1&&!Trunks.IsEmpty())WWSay(C,Trunks[FMath::RandHelper(Trunks.Num())],C->GetActorLocation()+Side+FVector(0,0,350),EWWReach::Tree,FMath::FRandRange(.16f,.34f),FMath::FRandRange(.6f,.95f));

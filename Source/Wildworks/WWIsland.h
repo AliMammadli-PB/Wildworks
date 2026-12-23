@@ -116,6 +116,10 @@ public:
 	virtual void BeginPlay() override;
 	virtual void Tick(float Dt) override;
 
+	/** How far off the sea is, cm, and where: looked up twice a second. */
+	double Shore() const { return Near; }
+	FVector ShorePoint() const { return ShoreAt; }
+
 private:
 	uint8 Read(int32 Map, FVector P) const;
 	void Lay();

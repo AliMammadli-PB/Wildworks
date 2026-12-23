@@ -13,7 +13,12 @@
 #include "Engine/StaticMesh.h"
 #include "Engine/StaticMeshActor.h"
 #include "EngineUtils.h"
+#include "Components/AudioComponent.h"
+#include "Kismet/GameplayStatics.h"
+#include "Sound/SoundBase.h"
+#include "WWSound.h"
 #define GX(A,E,T) Tr(TEXT(A),TEXT(E),TEXT(T))
+TArray<TObjectPtr<USoundBase>> WWLoadSounds(const TCHAR* Prefix, int32 Count);
 
 static constexpr int32 GXIsleClay=4100,GXIsleLeft=41000; // ids of what lies there to be picked up
 
@@ -42,6 +47,33 @@ int32 UGenesisSession::GroundAt(FVector P) const // 0 to 3 as the sides of the v
 		case EWWBiome::Beach: return 4; case EWWBiome::Dry: return 5; case EWWBiome::Mountain: return 6; case EWWBiome::Snow: return 7;
 		default: return -1;
 	}
+}
+
+// What the air of the island carries: the thin wind of the high ground, gulls along the shore, wolves far off at night.
+void UGenesisSession::IsleAir(float Dt,int32 GroundNow,float Blow,float Daylight)
+{
+	const auto* Isle=AWWIsland::Of(C);
+	if (!Isle||Title||bFilm) return;
+	Cold=FMath::FInterpTo(Cold,GroundNow==7?1.f:GroundNow==6?.5f:0.f,Dt,.3f);
+	if (!WinterLoop&&Cold>.02f)
+		if (auto* Wave=LoadObject<USoundBase>(nullptr,TEXT("/Game/Audio/wind_winter.wind_winter"),nullptr,LOAD_NoWarn|LOAD_Quiet)) WinterLoop=UGameplayStatics::SpawnSound2D(C,Wave,.01f,1,0,nullptr,false,false);
+	if (WinterLoop) WinterLoop->SetVolumeMultiplier(FMath::Max(.001f,(Covered?.14f:.55f)*Cold*Blow));
+	if ((CallIn-=Dt)>0) return;
+	const FVector Me=C->GetActorLocation(),Way=FRotator(0,FMath::FRandRange(0.f,360.f),0).Vector();
+	if (const double Off=Isle->Shore();Daylight>.3f&&Off<14000)
+	{
+		if (Gulls.IsEmpty()) Gulls=WWLoadSounds(TEXT("gull"),3);
+		const FVector Bird=(Off<3000?Me:FMath::Lerp(Me,Isle->ShorePoint(),.7))+Way*FMath::FRandRange(1500.f,5000.f);
+		if (!Gulls.IsEmpty()) for (int32 I=0;I<FMath::RandRange(1,3);I++) WWSay(C,Gulls[FMath::RandHelper(Gulls.Num())],FVector(Bird.X+700*I,Bird.Y,Me.Z+FMath::FRandRange(1200.f,3000.f)),EWWReach::Tree,FMath::FRandRange(.25f,.5f),FMath::FRandRange(.9f,1.1f));
+		CallIn=FMath::FRandRange(6.f,22.f);
+	}
+	else if (Night()&&(GroundNow==1||GroundNow>=6))
+	{
+		if (Howls.IsEmpty()) Howls=WWLoadSounds(TEXT("wolf_howl"),3);
+		if (!Howls.IsEmpty()) WWSay(C,Howls[FMath::RandHelper(Howls.Num())],Me+Way*FMath::FRandRange(11000.f,22000.f)+FVector(0,0,800),EWWReach::Tree,.8f,FMath::FRandRange(.92f,1.06f));
+		CallIn=FMath::FRandRange(50.f,160.f);
+	}
+	else CallIn=5;
 }
 
 // ---- the plants. They come and go round the player; each handful tells what it is as it is set out.

@@ -318,6 +318,11 @@ public:
 	void WeatherTick(float Dt);
 	int32 Indoors=-1; // what WWRoom was told last: 0 the open, 1 a roof
 	float Groan=9; // until the next trunk creaks in the wind
+	float Cold=0,CallIn=8; // how much of the high ground's winter is in the air; until a gull or a wolf is heard
+	UPROPERTY() TObjectPtr<UAudioComponent> WinterLoop;
+	UPROPERTY() TArray<TObjectPtr<class USoundBase>> Gulls;
+	UPROPERTY() TArray<TObjectPtr<class USoundBase>> Howls;
+	void IsleAir(float Dt,int32 GroundNow,float Blow,float Daylight);
 	UPROPERTY() TArray<TObjectPtr<class USoundBase>> Trunks;
 	void Anim(float Dt);
 	void MakeRig();

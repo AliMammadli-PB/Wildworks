@@ -26,6 +26,7 @@
 
 static constexpr int32 GXBerries=48,GXBerryId=6000,GXClayId=4000;
 TArray<TObjectPtr<USoundBase>> WWLoadSounds(const TCHAR* Prefix, int32 Count);
+bool WWYoung(const FString& Mesh) { return Mesh.Contains(TEXT("sapling")) || Mesh.Contains(TEXT("Young")); } // a tree that is no thicker than a wrist yet
 static const TCHAR* GXVale=TEXT("Genesis_FirVale");
 // The island has hundreds of handfuls of plants: only the ones that reach this far are asked for theirs. Their boxes tell, height aside.
 static bool Close(const UInstancedStaticMeshComponent* T,FVector P,double Reach) {return FBox2D(FVector2D(T->Bounds.GetBox().Min),FVector2D(T->Bounds.GetBox().Max)).ComputeSquaredDistanceToPoint(FVector2D(P))<=Reach*Reach;}
@@ -193,7 +194,7 @@ bool UGenesisSession::Prune(FVector Eye,FVector Way,double Far)
 	auto Try=[&](const UStaticMeshComponent* M,const FTransform& T,UInstancedStaticMeshComponent* Painted,int32 I,AStaticMeshActor* A)
 	{
 		const FString Path1=M->GetStaticMesh()?M->GetStaticMesh()->GetPathName():FString();
-		if (!Path1.Contains(TEXT("sapling"))||T.GetScale3D().GetAbsMax()<.005) return;
+		if (!WWYoung(Path1)||T.GetScale3D().GetAbsMax()<.005) return;
 		const double High=M->GetStaticMesh()->GetBounds().BoxExtent.Z*2*T.GetScale3D().Z;
 		FVector OnRay,OnStem;
 		FMath::SegmentDistToSegmentSafe(Eye,Eye+Way*Far,T.GetLocation(),T.GetLocation()+FVector(0,0,High*.85),OnRay,OnStem);
@@ -301,14 +302,14 @@ void UGenesisSession::FindWild()
 	{
 		if (T->GetWorld()!=C->GetWorld()||!T->GetStaticMesh()) continue;
 		const FString Name1=T->GetStaticMesh()->GetName();
-		if (Name1.StartsWith(TEXT("SM_Fir_"))) Woods.Add(*T);
-		else if (const FString Path=T->GetStaticMesh()->GetPathName();Path.Contains(TEXT("sapling"))||Path.Contains(TEXT("rock_moss"))) Thicket.Add(*T);
+		if (Name1.StartsWith(TEXT("SM_Fir_"))||(Name1.StartsWith(TEXT("GX_Pine"))&&!WWYoung(Name1))) Woods.Add(*T);
+		else if (const FString Path=T->GetStaticMesh()->GetPathName();WWYoung(Path)||Path.Contains(TEXT("rock_moss"))) Thicket.Add(*T);
 	}
 	for (TActorIterator<AStaticMeshActor> A(C->GetWorld());A;++A)
-		if (const UStaticMesh* M=A->GetStaticMeshComponent()->GetStaticMesh();M&&M->GetPathName().Contains(TEXT("sapling"))) Young.Add(*A);
+		if (const UStaticMesh* M=A->GetStaticMeshComponent()->GetStaticMesh();M&&WWYoung(M->GetPathName())) Young.Add(*A);
 	for (const FVector& P:S->Pruned) // the axe has been here
 	{
-		for (const auto& Weak:Thicket) if (auto* Painted=Weak.Get();Painted&&Painted->GetStaticMesh()&&Painted->GetStaticMesh()->GetPathName().Contains(TEXT("sapling")))
+		for (const auto& Weak:Thicket) if (auto* Painted=Weak.Get();Painted&&Painted->GetStaticMesh()&&WWYoung(Painted->GetStaticMesh()->GetPathName()))
 			for (int32 I:Painted->GetInstancesOverlappingSphere(P,40,true))
 				if (FTransform T;Painted->GetInstanceTransform(I,T,true)&&T.GetLocation().Equals(P,2)) {T.SetScale3D(FVector(.001));Painted->UpdateInstanceTransform(I,T,true,true,true);}
 		for (const auto& Weak:Young) if (auto* A=Weak.Get();A&&A->GetActorLocation().Equals(P,2)) A->Destroy();

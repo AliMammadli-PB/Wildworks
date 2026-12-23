@@ -19,6 +19,7 @@
 #include "WWSound.h"
 #define GX(A,E,T) Tr(TEXT(A),TEXT(E),TEXT(T))
 TArray<TObjectPtr<USoundBase>> WWLoadSounds(const TCHAR* Prefix, int32 Count);
+bool WWYoung(const FString& Mesh);
 
 static constexpr int32 GXIsleClay=4100,GXIsleLeft=41000; // ids of what lies there to be picked up
 
@@ -87,9 +88,9 @@ void UGenesisSession::Sprout(UInstancedStaticMeshComponent* T)
 		if (List.Num()>600) List.RemoveAll([](const TWeakObjectPtr<UInstancedStaticMeshComponent>& A){return !A.IsValid();});
 		List.Add(T);
 	};
-	const bool Young1=Has(TEXT("sapling"));
+	const bool Young1=WWYoung(Path);
 	if (Young1||Has(TEXT("rock_moss"))) Join(Thicket);
-	if (Young1||Has(TEXT("fern"))||Has(TEXT("shrub"))||Has(TEXT("bush"))||Has(TEXT("nettle"))||Has(TEXT("reed"))) Join(C->Plants);
+	if (Young1||Has(TEXT("fern"))||Has(TEXT("shrub"))||Has(TEXT("bush"))||Has(TEXT("nettle"))||Has(TEXT("reed"))||Has(TEXT("tuft"))||Has(TEXT("tussock"))) Join(C->Plants);
 	if (Has(TEXT("Branch"))||Has(TEXT("fern"))) Join(Forage);
 	if (!Young1||S->Pruned.IsEmpty()) return;
 	const FBox Box=T->Bounds.GetBox();

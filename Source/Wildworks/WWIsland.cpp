@@ -39,8 +39,9 @@ namespace WWPlanting // named, and opened only in the functions that use it: oth
 	{
 		static const TArray<FWWKind> List = {
 			// trees
-			{ { TEXT("fir_tree_01/SM_Fir_A"), TEXT("fir_tree_01/SM_Fir_B"), TEXT("fir_tree_01/SM_Fir_C") }, 560, { 0, 0, 0, .8f, .1f, .17f, .03f, 0, .05f, .06f }, 900, 2100, 0, .74f, 22, Tree | Shade | Clumps },
+			{ { TEXT("fir_tree_01/SM_Fir_A"), TEXT("fir_tree_01/SM_Fir_B"), TEXT("fir_tree_01/SM_Fir_C") }, 560, { 0, 0, 0, .8f, .1f, .07f, .02f, 0, .05f, .06f }, 900, 2100, 0, .74f, 22, Tree | Shade | Clumps },
 			{ { TEXT("fir_tree_01/SM_Fir_A"), TEXT("fir_tree_01/SM_Fir_B") }, 2600, { 0, 0, 0, .6f, 0, .03f, 0, 0, 0, 0 }, 3000, 4500, 0, .86f, 45, Tree | Shade | Old },
+			{ { TEXT("GX_PineA"), TEXT("GX_PineB"), TEXT("GX_PineC") }, 640, { 0, 0, 0, .06f, 0, .30f, .12f, 0, .04f, 0 }, 1100, 2400, 0, .72f, 14, Tree | Shade | Clumps },
 			{ { TEXT("quiver_tree_01/quiver_tree_01"), TEXT("quiver_tree_02/quiver_tree_02") }, 2200, { 0, 0, 0, 0, 0, 0, 0, .3f, 0, 0 }, 1.3f, 2.3f, 0, .8f, 8, Hard | Shade | Clumps },
 			{ { TEXT("dead_quiver_trunk/dead_quiver_trunk") }, 3600, { 0, 0, 0, 0, 0, 0, 0, .25f, 0, 0 }, .9f, 1.6f, 40000, .85f, 4, Hard | Shade },
 			{ { TEXT("GX_DeadTree1"), TEXT("GX_DeadTree2"), TEXT("GX_DeadTree3") }, 1300, { 0, 0, 0, .03f, .36f, 0, .02f, 0, .02f, .02f }, .9f, 1.5f, 60000, .8f, 0, Hard | Shade | Leans },
@@ -53,17 +54,22 @@ namespace WWPlanting // named, and opened only in the functions that use it: oth
 			{ { TEXT("rock_moss_set_01/SM_Rock_01"), TEXT("rock_moss_set_01/SM_Rock_02"), TEXT("rock_moss_set_01/SM_Rock_04"), TEXT("rock_moss_set_01/SM_Rock_05"), TEXT("boulder_01/boulder_01") }, 2100, { 0, .05f, 0, .05f, 0, .05f, .3f, 0, .45f, .25f }, 1.3f, 3.6f, 90000, .5f, 26, Hard | Shade | Lies | Clumps },
 			{ { TEXT("dead_tree_trunk/dead_tree_trunk"), TEXT("dead_tree_trunk_02/dead_tree_trunk_02") }, 2300, { 0, .2f, 0, .12f, .3f, .03f, .02f, 0, .02f, 0 }, .7f, 1.5f, 30000, .8f, 6, Hard | Shade | Lies },
 			// what stands to the knee and the shoulder
-			{ { TEXT("fir_sapling/SM_FirSapling_A"), TEXT("fir_sapling/SM_FirSapling_B"), TEXT("fir_sapling/SM_FirSapling_C") }, 620, { 0, 0, 0, .3f, .1f, .2f, .06f, 0, .1f, .05f }, 150, 480, 24000, .7f, 6, Shade | Clumps },
+			{ { TEXT("fir_sapling/SM_FirSapling_A"), TEXT("fir_sapling/SM_FirSapling_B"), TEXT("fir_sapling/SM_FirSapling_C"), TEXT("GX_FirYoungA"), TEXT("GX_FirYoungB"), TEXT("GX_FirYoungC") }, 620, { 0, 0, 0, .3f, .1f, .2f, .06f, 0, .1f, .05f }, 150, 480, 24000, .7f, 6, Shade | Clumps },
+			{ { TEXT("GX_PineYoungA"), TEXT("GX_PineYoungB"), TEXT("GX_PineYoungC") }, 600, { 0, 0, 0, .04f, 0, .24f, .12f, 0, .03f, 0 }, 170, 560, 24000, .7f, 6, Shade | Clumps },
 			{ { TEXT("rock_moss_set_01/SM_Rock_01"), TEXT("rock_moss_set_01/SM_Rock_03"), TEXT("rock_moss_set_01/SM_Rock_05"), TEXT("rock_moss_set_02/SM_Rock_08"), TEXT("rock_moss_set_02/SM_Rock_10"), TEXT("rock_moss_set_02/SM_Rock_13") }, 700, { 0, 0, 0, .1f, .04f, .05f, .22f, 0, .35f, .1f }, .4f, 1.4f, 22000, .5f, 18, Shade | Lies | Clumps },
 			{ { TEXT("shrub_02/shrub_02_a"), TEXT("shrub_02/shrub_02_c"), TEXT("shrub_03/shrub_03_a"), TEXT("shrub_03/shrub_03_c"), TEXT("shrub_04/shrub_04") }, 520, { 0, .02f, 0, .08f, .12f, .16f, .34f, 0, .06f, 0 }, .8f, 1.7f, 9000, .68f, 2, Shade | Clumps },
 			{ { TEXT("wild_rooibos_bush/wild_rooibos_bush_a"), TEXT("wild_rooibos_bush/wild_rooibos_bush_c"), TEXT("wild_rooibos_bush/wild_rooibos_bush_e") }, 480, { 0, 0, 0, 0, 0, 0, .03f, .26f, 0, 0 }, .8f, 1.6f, 10000, .7f, 2, Shade | Clumps },
-			{ { TEXT("GX_Reeds1"), TEXT("GX_Reeds2"), TEXT("GX_Reeds3") }, 190, { .8f, .3f, 0, .8f, .8f, .6f, .3f, 0, 0, 0 }, .7f, 1.1f, 9000, .8f, 6, Shade | Wades },
-			{ { TEXT("GX_Tussock") }, 260, { 0, 0, 0, 0, .5f, 0, 0, 0, 0, 0 }, .7f, 1.4f, 7000, .8f, 6, Shade | Clumps },
+			{ { TEXT("GX_Reeds1"), TEXT("GX_Reeds2"), TEXT("GX_Reeds3"), TEXT("GX_Reeds4"), TEXT("GX_Reeds5") }, 190, { .8f, .3f, 0, .8f, .8f, .6f, .3f, 0, 0, 0 }, .7f, 1.1f, 9000, .8f, 6, Shade | Wades },
+			{ { TEXT("GX_Tussock"), TEXT("GX_Tussock2"), TEXT("GX_Tussock3") }, 260, { 0, 0, 0, 0, .5f, 0, 0, 0, 0, 0 }, .7f, 1.4f, 7000, .8f, 6, Shade | Clumps },
 			{ { TEXT("fern_02/SM_Fern_A"), TEXT("fern_02/SM_Fern_B"), TEXT("fern_02/SM_Fern_C"), TEXT("fern_02/SM_Fern_D") }, 170, { 0, 0, 0, .42f, .25f, .02f, 0, 0, 0, 0 }, 1.f, 2.2f, 5200, .7f, 2, Clumps },
 			{ { TEXT("nettle_plant/nettle_plant_tall_a"), TEXT("nettle_plant/nettle_plant_tall_b"), TEXT("nettle_plant/nettle_plant_medium_a") }, 210, { 0, 0, 0, .03f, .22f, .06f, 0, 0, 0, 0 }, 1.4f, 2.6f, 4200, .7f, 2, Clumps },
 			{ { TEXT("single_root/single_root"), TEXT("root_cluster_01/root_cluster_01") }, 1300, { 0, .1f, 0, .25f, .25f, 0, 0, 0, 0, 0 }, .6f, 1.1f, 6500, .75f, 2, Lies },
 			{ { TEXT("celandine_01/celandine_01_a"), TEXT("celandine_01/celandine_01_c"), TEXT("periwinkle_plant/periwinkle_plant_02"), TEXT("dandelion_01/dandelion_01_b"), TEXT("dandelion_01/dandelion_01_d") }, 130, { 0, 0, 0, .02f, 0, .22f, .02f, 0, 0, 0 }, .9f, 1.6f, 3300, .7f, 2, Clumps },
 			{ { TEXT("crystalline_iceplant/crystalline_iceplant_a"), TEXT("crystalline_iceplant/crystalline_iceplant_d"), TEXT("crystalline_iceplant/crystalline_iceplant_g") }, 260, { 0, .02f, 0, 0, 0, 0, 0, .14f, 0, 0 }, .8f, 1.6f, 4000, .7f, 1, Clumps },
+			{ { TEXT("GX_MeadowTuft1"), TEXT("GX_MeadowTuft2"), TEXT("GX_MeadowTuft3"), TEXT("GX_MeadowTuft4"), TEXT("GX_MeadowTuft5") }, 150, { 0, 0, 0, .06f, .08f, .5f, .2f, 0, .03f, 0 }, .8f, 1.5f, 4200, .7f, 2, Clumps },
+			{ { TEXT("GX_StoneGroup1"), TEXT("GX_StoneGroup2"), TEXT("GX_StoneGroup3"), TEXT("GX_StoneGroup4") }, 420, { 0, .14f, 0, 0, 0, .02f, .14f, .3f, .3f, .05f }, .7f, 1.5f, 4500, .6f, 3, Lies | Clumps },
+			{ { TEXT("GX_Shell") }, 260, { 0, .1f, 0, 0, 0, 0, 0, 0, 0, 0 }, .5f, 1.1f, 2200, .8f, 1, Lies },
+			{ { TEXT("GX_DryLeaf1"), TEXT("GX_DryLeaf2"), TEXT("GX_DryBranch") }, 320, { 0, 0, 0, 0, 0, 0, 0, .26f, 0, 0 }, .8f, 1.4f, 3000, .75f, 0, Lies | Clumps },
 			// and the groups
 			{ {}, 2500, {}, 1, 1, 26000, .78f, 0, Many },
 		};

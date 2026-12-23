@@ -10,7 +10,7 @@ SOFT = ('Branch', 'Leaf', 'Fiber', 'Rope', 'Berry', 'Meat', 'Roast')   # carried
 KIND = json.loads((SRC / 'models.json').read_text(encoding='utf-8'))   # where each of the island's belongs, and whether one bumps into it
 SOFT += tuple(n for n, k in KIND.items() if k['bump'] not in ('block', 'mesh'))
 CLOTH = {f'GX_{n}': SRC.parents[1] / f'film/{n}.glb' for n in ('CanopyHung', 'CanopySnow', 'CanopyHeath')}   # the three parachutes, where the film left them
-DENSE = ('Cliff', 'Rubble', 'ShoreRock', 'Clump', 'RootGround', 'DeadTree', 'Wreck', 'Driftwood')   # many triangles or many of them: Nanite
+DENSE = ('Cliff', 'Rubble', 'ShoreRock', 'Clump', 'RootGround', 'DeadTree', 'Wreck', 'Driftwood', 'Pine', 'FirYoung', 'StoneGroup', 'PlaneHull')   # many triangles or many of them: Nanite
 undergrowth = None   # the clumps' one material
 tools, eal, lib = u.AssetToolsHelpers.get_asset_tools(), u.EditorAssetLibrary, u.MaterialEditingLibrary
 sms, reg = u.get_editor_subsystem(u.StaticMeshEditorSubsystem), u.AssetRegistryHelpers.get_asset_registry()
@@ -46,7 +46,11 @@ for f in sorted(SRC.glob('GX_*.glb')) + sorted(CLOTH.values()):
     s = sms.get_nanite_settings(mesh); dense = any(w in name for w in DENSE)
     if s.enabled != dense or dense:
         s.enabled = dense
-        if dense and ('Clump' in name or name == 'DeadTree'):
+        needles = name.startswith(('Pine', 'FirYoung'))
+        if needles:   # what the axe feels for is the plain mesh behind Nanite's: a tenth of the needles, but the trunk in its shape
+            try: s.fallback_target = u.NaniteFallbackTarget.PERCENT_TRIANGLES; s.fallback_percent_triangles = .12
+            except Exception as e: u.log_warning(f'WW nanite fallback: {e}')
+        if dense and (needles or 'Clump' in name or name == 'DeadTree'):
             try: s.shape_preservation = u.NaniteShapePreservation.PRESERVE_AREA   # leaves stay full far away
             except Exception:
                 try: s.preserve_area = True

@@ -6,6 +6,7 @@
 // or some (/Game/Genesis/Film/Still_<name>_1 and on, or one Still_<name>) or on black; without the opening one the game simply begins.
 // -gxnofilm leaves the opening one out. No test sits through any; -gxfilm asks for them in one, and -gxfilmfrom=60 begins at that second; -gxfilmskip=5 holds a key from then on.
 #include "Algo/AnyOf.h"
+#include "Algo/Find.h"
 #include "Camera/CameraComponent.h"
 #include "CanvasItem.h"
 #include "Components/AudioComponent.h"
@@ -36,6 +37,10 @@ namespace
 	const FGXCue GXCues[]={
 #include "GenesisFilms.inl"
 	};
+	// The shots of the films that are told over still pictures: the second each begins, and how long all of it is. As in design/kino/kadrlar-0.9.1.md
+	// and the sounds of Tools/film/endings.py. A shot more than there are pictures is black.
+	struct FGXShots{const TCHAR* Film;float Long;TArray<float> From;};
+	const FGXShots GXShots[]={{TEXT("Light"),30,{0,3,5.5f,9.5f,13.5f,21,27}},{TEXT("End1"),33,{0,6,11,20,26}},{TEXT("End2"),35,{0,7,14,22,29}},{TEXT("End3"),34,{0,7,12,23,28}},{TEXT("End4"),36,{0,7,16,22,31}}};
 	constexpr double GXLandX=9200,GXLandY=9800,GXLandYaw=14.2; // where the film leaves the player, and which way they look: Art/island/places.json, "Start"
 	constexpr float GXStandUp=2.6f; // seconds from lying to standing
 }
@@ -137,6 +142,10 @@ void UGenesisSession::DrawFilm(AWWHUD& H,float W,float K)
 			StillLong+=1.1f+(Wave?Wave->GetDuration():3.f);
 		}
 		StillLong=FMath::Max(StillLong,3.2f*FilmStills.Num());
+		StillFrom.Reset();
+		if (const auto* Plan=Algo::FindByPredicate(GXShots,[&](const FGXShots& One){return Film==One.Film;});Plan&&FilmStills.Num()>0&&(FilmStills.Num()==Plan->From.Num()||FilmStills.Num()==Plan->From.Num()-1))
+			{StillFrom=Plan->From;StillLong=Plan->Long;}
+		else for (int32 I=0;I<FilmStills.Num();I++) StillFrom.Add(StillLong*I/FilmStills.Num()); // some are missing: they share the time
 		UE_LOG(LogTemp,Display,TEXT("GENESIS film %s has no picture that moves: told over %d still ones in %.0f s"),*Film,FilmStills.Num(),StillLong);
 	};
 	auto Noise=[&](float From)
@@ -175,8 +184,8 @@ void UGenesisSession::DrawFilm(AWWHUD& H,float W,float K)
 		if (GEngine&&GEngine->GameViewport) GEngine->GameViewport->bDisableWorldRendering=true;
 		if (!FilmStills.IsEmpty())
 		{
-			// They share the time the lines take; the next one comes through the last, and all move in slowly.
-			if (StillNow+1<FilmStills.Num()&&T>=StillLong*(StillNow+1)/FilmStills.Num()) {StillNow++;StillHeld=Now-StillAt;StillAt=Now;}
+			// The next one comes through the last, and all move in slowly.
+			if (StillNow+1<StillFrom.Num()&&T>=StillFrom[StillNow+1]) {StillNow++;StillHeld=Now-StillAt;StillAt=Now;}
 			auto Lay=[&](int32 I,double Since,float Seen1)
 			{
 				if (!FilmStills.IsValidIndex(I)||!FilmStills[I]||Seen1<=0) return;
@@ -184,7 +193,7 @@ void UGenesisSession::DrawFilm(AWWHUD& H,float W,float K)
 				H.DrawTexture(FilmStills[I],(W-Wide)*K/2,(1080-High)*K/2,Wide*K,High*K,0,0,1,1,FLinearColor(1,1,1,Seen1),BLEND_Translucent);
 			};
 			const float In1=FMath::SmoothStep(0.f,1.2f,float(Now-StillAt));
-			if (In1<1) Lay(StillNow-1,StillHeld+Now-StillAt,1);
+			if (In1<1) Lay(StillNow-1,StillHeld+Now-StillAt,FilmStills.IsValidIndex(StillNow)?1:1-In1);
 			Lay(StillNow,Now-StillAt,In1);
 		}
 	}
@@ -243,7 +252,7 @@ void UGenesisSession::DrawFilm(AWWHUD& H,float W,float K)
 	{
 		const int32 Tongue=UWWUserSettings::Get()->Language==1?0:UWWUserSettings::Get()->Language==2?2:1;
 		while (FilmCue<UE_ARRAY_COUNT(GXCues)&&Film!=GXCues[FilmCue].Film) FilmCue++;
-		if (FilmCue<UE_ARRAY_COUNT(GXCues)&&T>=(bStill?FilmCueEnd+1.1f:FMath::Max(GXCues[FilmCue].At,FilmCueEnd+.2f)))
+		if (FilmCue<UE_ARRAY_COUNT(GXCues)&&T>=(bStill&&FilmStills.IsEmpty()?FilmCueEnd+1.1f:FMath::Max(GXCues[FilmCue].At,FilmCueEnd+.2f)))
 		{
 			const auto& Cue=GXCues[FilmCue++];
 			const FString Id=Cue.Id;

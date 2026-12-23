@@ -198,6 +198,7 @@ public:
 	UPROPERTY() TObjectPtr<UAudioComponent> FilmSound;
 	UPROPERTY() TObjectPtr<UAudioComponent> FilmVoice;
 	UPROPERTY() TArray<TObjectPtr<UTexture2D>> FilmStills; // told over these, one after the other, while there is no film that moves
+	TArray<float> StillFrom; // the second each of them begins
 	double StillAt=0,StillHeld=0; int32 StillNow=0; float StillLong=0; // since when the one shown, how long the one before it stood, how long all of it takes
 	FName FilmName="Opening";
 	bool bFilm=false,bFilmOn=false,bStill=false,bLying=false; // bStill: there is no picture that moves, the words come one after another over a still one

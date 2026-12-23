@@ -169,7 +169,7 @@ def motorboat():
         q = [(x, y, z) for x, y, z in edge(lambda x: sh(x) - 5) if y > 1]; pipe([Vector((x, sy * (y + .8), z)) for x, y, z in q] + [Vector((q[-1][0] + 1.6, 0, q[-1][2]))], 2.6, rubber(), 10, (.1, 60)); q = [(x, y, z) for x, y, z in edge(lineat) if y > 1]; pipe([Vector((x, sy * (y + .1), z)) for x, y, z in q] + [Vector((q[-1][0] + 1.6, 0, q[-1][2]))], 1.0, rusty('BoatBelow', (128, 44, 32), .24), 8)
         [(soften(box((x, sy * y, z + 5), (17, 2.4, 2.2), steel()), .9), [rod((x + e, sy * y, z - 1), (x + e, sy * y, z + 5), 1.1, steel(), 8) for e in (-4, 4)]) for x, y, z in ((-240, 86, 50), (20, 89, 57))]
         r = path((96, sy * 80, 62), (110, sy * 74, 84), (170, sy * 58, 88), (226, sy * 34, 92), (262, 0, 95), n=6); pipe([Vector(p) for p in r], 1.5, steel(), 10); [rod((x, sy * y, 60), (x, sy * y, z), 1.2, steel(), 8) for x, y, z in ((140, 66, 86), (190, 49.5, 89), (232, 30, 92.4))]
-    tip = [t for t in edge(lambda x: sh(x) - 5) if t[1] > 1][-1]; lump(lambda q: Vector((tip[0] - 2 + q.x * 6, q.y * 7, tip[2] + q.z * 5.4)), rubber(), (16, 12))
+    tip = [t for t in edge(lambda x: sh(x) - 5) if t[1] > 1][-1]; lump(lambda q: Vector((tip[0] - 2 + q.x * 6, q.y * 8, tip[2] + 3.5 + q.z * 10.5)), rubber(), (16, 12))
     turned((252, 0, 69), [(5, 0), (5, 1.2), (2, 2), (2, 7), (4.4, 8), (4.4, 9.4)], steel(), n=18)
     # screen, board, wheel, seats
     F0 = [(96, -84, 60), (108, -40, 64), (108, 40, 64), (96, 84, 60)]; F1 = [(74, -76, 98), (82, -37, 102), (82, 37, 102), (74, 76, 98)]; F0 = [(60, -86, 57)] + F0 + [(60, 86, 57)]; F1 = [(38, -80, 90)] + F1 + [(38, 80, 90)]

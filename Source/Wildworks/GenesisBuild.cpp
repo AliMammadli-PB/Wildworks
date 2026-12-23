@@ -137,7 +137,7 @@ static FName LooseKind(const FString& N,const FString& Path=FString())
 	if(N.Contains(TEXT("Shamrock")))return "Leaf";
 	if(N.Contains(TEXT("Gravel"))||N.Contains(TEXT("Cobble"))||N.Contains(TEXT("Pebble"))||N.Contains(TEXT("Stone"))||N.Contains(TEXT("Rock"))||N.Contains(TEXT("Boulder")))return "Stone";
 	if(N.Contains(TEXT("Leaves"))||N.Contains(TEXT("Leaf"))||N.Contains(TEXT("Fern"))||N.Contains(TEXT("GroundCover")))return "Leaf";
-	if(N.Contains(TEXT("Stick"))||N.Contains(TEXT("Twig"))||N.Contains(TEXT("Branch")))return "Branch";
+	if(N.Contains(TEXT("Stick"))||N.Contains(TEXT("Twig"))||N.Contains(TEXT("Branch"))||N.Contains(TEXT("WoodWild")))return "Branch";
 	return NAME_None;
 }
 void UGenesisSession::Claim(const FHitResult& H)

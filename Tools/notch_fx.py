@@ -75,7 +75,7 @@ if was:
 lib.recompile_material(m); eal.save_loaded_asset(m, False)
 
 twins = 0
-for d in [*reg.get_assets_by_path('/Game/Props', recursive=True), *(d for d in reg.get_assets_by_path('/Game/Genesis/Found', recursive=True) if '/GX_Pine' in str(d.package_name) and 'Young' not in str(d.package_name))]:
+for d in [*reg.get_assets_by_path('/Game/Props', recursive=True), *(d for d in reg.get_assets_by_path('/Game/Genesis/Found', recursive=True) if any(k in str(d.package_name) for k in ('/GX_Pine', '/GX_Spruce', '/GX_SnowSpruceA')) and 'Young' not in str(d.package_name))]:
     name = str(d.asset_name)
     if str(d.asset_class_path.asset_name) != 'MaterialInstanceConstant' or name.endswith('_Cut') or not ('trunk' in name.lower() or 'bark' in name.lower()): continue
     mi = d.get_asset()

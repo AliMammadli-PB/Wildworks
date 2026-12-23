@@ -117,7 +117,7 @@ void UGenesisSession::Sprout(UInstancedStaticMeshComponent* T)
 	const bool Young1=WWYoung(Path);
 	if (Young1||Has(TEXT("rock_moss"))) Join(Thicket);
 	if (Young1||Has(TEXT("fern"))||Has(TEXT("shrub"))||Has(TEXT("bush"))||Has(TEXT("nettle"))||Has(TEXT("reed"))||Has(TEXT("tuft"))||Has(TEXT("tussock"))) Join(C->Plants);
-	if (Has(TEXT("Branch"))||Has(TEXT("fern"))) Join(Forage);
+	if (Has(TEXT("Branch"))||Has(TEXT("WoodWild"))||Has(TEXT("fern"))) Join(Forage);
 	if (!Young1||S->Pruned.IsEmpty()) return;
 	const FBox Box=T->Bounds.GetBox();
 	for (const FVector& P:S->Pruned) if (Box.ComputeSquaredDistanceToPoint(P)<1)

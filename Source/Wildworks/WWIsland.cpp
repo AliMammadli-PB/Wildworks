@@ -22,7 +22,7 @@
 // ---------------------------------------------------------------- what grows where
 namespace WWPlanting // named, and opened only in the functions that use it: other files have their own words for Hard and Tree
 {
-	enum : uint16 { Hard = 1, Shade = 2, Lies = 4, Clumps = 8, Old = 16, Tree = 32, Many = 64, Faces = 128, Coast = 256, Wades = 512, Leans = 1024, Covers = 2048 };
+	enum : uint16 { Hard = 1, Shade = 2, Lies = 4, Clumps = 8, Old = 16, Tree = 32, Many = 64, Faces = 128, Coast = 256, Wades = 512, Leans = 1024, Covers = 2048, Blown = 4096 };
 	/** One sort of plant or stone. The land is ruled into squares of Pitch; each may hold one, by the chance its ground gives it. */
 	struct FWWKind
 	{
@@ -40,7 +40,7 @@ namespace WWPlanting // named, and opened only in the functions that use it: oth
 	{
 		static const TArray<FWWKind> List = {
 			// trees
-			{ { TEXT("fir_tree_01/SM_Fir_A"), TEXT("fir_tree_01/SM_Fir_B"), TEXT("fir_tree_01/SM_Fir_C") }, 560, { 0, 0, 0, .8f, .1f, .07f, .02f, 0, .05f, .06f }, 900, 2100, 0, .74f, 22, Tree | Shade | Clumps },
+			{ { TEXT("fir_tree_01/SM_Fir_A"), TEXT("fir_tree_01/SM_Fir_B"), TEXT("fir_tree_01/SM_Fir_C") }, 560, { 0, 0, 0, .8f, .1f, .07f, .02f, 0, .05f, .02f }, 900, 2100, 0, .74f, 22, Tree | Shade | Clumps },
 			{ { TEXT("fir_tree_01/SM_Fir_A"), TEXT("fir_tree_01/SM_Fir_B") }, 2600, { 0, 0, 0, .6f, 0, .03f, 0, 0, 0, 0 }, 3000, 4500, 0, .86f, 45, Tree | Shade | Old },
 			{ { TEXT("GX_PineA"), TEXT("GX_PineB"), TEXT("GX_PineC") }, 640, { 0, 0, 0, .06f, 0, .30f, .12f, 0, .04f, 0 }, 1100, 2400, 0, .72f, 14, Tree | Shade | Clumps },
 			{ { TEXT("quiver_tree_01/quiver_tree_01"), TEXT("quiver_tree_02/quiver_tree_02") }, 2200, { 0, 0, 0, 0, 0, 0, 0, .3f, 0, 0 }, 1.3f, 2.3f, 0, .8f, 8, Hard | Shade | Clumps },
@@ -55,7 +55,7 @@ namespace WWPlanting // named, and opened only in the functions that use it: oth
 			{ { TEXT("rock_moss_set_01/SM_Rock_01"), TEXT("rock_moss_set_01/SM_Rock_02"), TEXT("rock_moss_set_01/SM_Rock_04"), TEXT("rock_moss_set_01/SM_Rock_05"), TEXT("boulder_01/boulder_01") }, 2100, { 0, .05f, 0, .05f, 0, .05f, .3f, 0, .45f, .25f }, 1.3f, 3.6f, 90000, .5f, 26, Hard | Shade | Lies | Clumps },
 			{ { TEXT("dead_tree_trunk/dead_tree_trunk"), TEXT("dead_tree_trunk_02/dead_tree_trunk_02") }, 2300, { 0, .2f, 0, .12f, .3f, .03f, .02f, 0, .02f, 0 }, .7f, 1.5f, 30000, .8f, 6, Hard | Shade | Lies },
 			// what stands to the knee and the shoulder
-			{ { TEXT("fir_sapling/SM_FirSapling_A"), TEXT("fir_sapling/SM_FirSapling_B"), TEXT("fir_sapling/SM_FirSapling_C"), TEXT("GX_FirYoungA"), TEXT("GX_FirYoungB"), TEXT("GX_FirYoungC") }, 620, { 0, 0, 0, .3f, .1f, .2f, .06f, 0, .1f, .05f }, 150, 480, 24000, .7f, 6, Shade | Clumps },
+			{ { TEXT("fir_sapling/SM_FirSapling_A"), TEXT("fir_sapling/SM_FirSapling_B"), TEXT("fir_sapling/SM_FirSapling_C"), TEXT("GX_FirYoungA"), TEXT("GX_FirYoungB"), TEXT("GX_FirYoungC") }, 620, { 0, 0, 0, .3f, .1f, .2f, .06f, 0, .1f, .02f }, 150, 480, 24000, .7f, 6, Shade | Clumps },
 			{ { TEXT("GX_PineYoungA"), TEXT("GX_PineYoungB"), TEXT("GX_PineYoungC") }, 600, { 0, 0, 0, .04f, 0, .24f, .12f, 0, .03f, 0 }, 170, 560, 24000, .7f, 6, Shade | Clumps },
 			{ { TEXT("rock_moss_set_01/SM_Rock_01"), TEXT("rock_moss_set_01/SM_Rock_03"), TEXT("rock_moss_set_01/SM_Rock_05"), TEXT("rock_moss_set_02/SM_Rock_08"), TEXT("rock_moss_set_02/SM_Rock_10"), TEXT("rock_moss_set_02/SM_Rock_13") }, 700, { 0, 0, 0, .1f, .04f, .05f, .22f, 0, .35f, .1f }, .4f, 1.4f, 22000, .5f, 18, Shade | Lies | Clumps },
 			{ { TEXT("shrub_02/shrub_02_a"), TEXT("shrub_02/shrub_02_c"), TEXT("shrub_03/shrub_03_a"), TEXT("shrub_03/shrub_03_c"), TEXT("shrub_04/shrub_04") }, 520, { 0, .02f, 0, .08f, .12f, .16f, .34f, 0, .06f, 0 }, .8f, 1.7f, 9000, .68f, 2, Shade | Clumps },
@@ -68,6 +68,14 @@ namespace WWPlanting // named, and opened only in the functions that use it: oth
 			{ { TEXT("celandine_01/celandine_01_a"), TEXT("celandine_01/celandine_01_c"), TEXT("periwinkle_plant/periwinkle_plant_02"), TEXT("dandelion_01/dandelion_01_b"), TEXT("dandelion_01/dandelion_01_d") }, 130, { 0, 0, 0, .02f, 0, .22f, .02f, 0, 0, 0 }, .9f, 1.6f, 3300, .7f, 2, Clumps },
 			{ { TEXT("crystalline_iceplant/crystalline_iceplant_a"), TEXT("crystalline_iceplant/crystalline_iceplant_d"), TEXT("crystalline_iceplant/crystalline_iceplant_g") }, 260, { 0, .02f, 0, 0, 0, 0, 0, .14f, 0, 0 }, .8f, 1.6f, 4000, .7f, 1, Clumps },
 			{ { TEXT("GX_MeadowTuft1"), TEXT("GX_MeadowTuft2"), TEXT("GX_MeadowTuft3"), TEXT("GX_MeadowTuft4"), TEXT("GX_MeadowTuft5") }, 150, { 0, 0, 0, .06f, .08f, .3f, .15f, 0, .03f, 0 }, .8f, 1.5f, 4200, .7f, 2, Clumps },
+			// spruces with boughs down to the ground stand where there is light: at the edge of the wood, in gaps, by the lakes
+			{ { TEXT("GX_SpruceA"), TEXT("GX_SpruceB") }, 1500, { 0, 0, 0, .2f, .05f, .2f, .07f, 0, .06f, 0 }, .75f, 1.25f, 0, .74f, 16, Tree | Shade | Clumps },
+			{ { TEXT("GX_SpruceC") }, 1250, { 0, 0, 0, .08f, .06f, .14f, .08f, 0, .07f, 0 }, .7f, 1.25f, 0, .72f, 12, Tree | Shade | Clumps },
+			{ { TEXT("GX_SnowSpruceA") }, 1000, { 0, 0, 0, 0, 0, 0, 0, 0, 0, .34f }, .6f, 1.3f, 0, .7f, 12, Tree | Shade | Clumps },
+			{ { TEXT("GX_SpruceYoungA"), TEXT("GX_SpruceYoungB") }, 850, { 0, 0, 0, .14f, .05f, .16f, .06f, 0, .08f, 0 }, .6f, 1.3f, 24000, .7f, 5, Shade | Clumps },
+			{ { TEXT("GX_SnowSpruceB"), TEXT("GX_SnowSpruceC") }, 760, { 0, 0, 0, 0, 0, 0, 0, 0, 0, .3f }, .6f, 1.25f, 24000, .7f, 5, Shade | Clumps },
+			{ { TEXT("GX_SnowDrift1"), TEXT("GX_SnowDrift2"), TEXT("GX_SnowDrift3") }, 1050, { 0, 0, 0, 0, 0, 0, 0, 0, .02f, .4f }, .6f, 1.5f, 30000, .8f, 7, Hard | Shade | Lies | Clumps | Blown },
+			{ { TEXT("GX_WoodWild1"), TEXT("GX_WoodWild2"), TEXT("GX_WoodWild3"), TEXT("GX_WoodWild4") }, 700, { 0, .05f, 0, .22f, .1f, .05f, .02f, 0, .02f, 0 }, .6f, 1.15f, 3600, .75f, 1, Lies },
 			// the cover of the ground, edge to edge but for the glades
 			{ { TEXT("GX_MeadowPatch1"), TEXT("GX_MeadowPatch2"), TEXT("GX_MeadowPatch3") }, 145, { 0, 0, 0, .1f, .12f, 1.9f, .3f, 0, .05f, 0 }, .85f, 1.1f, 5200, .72f, 1, Clumps | Covers },
 			{ { TEXT("GX_HeathPatch1"), TEXT("GX_HeathPatch2"), TEXT("GX_HeathPatch3") }, 145, { 0, 0, 0, 0, .06f, .12f, 1.7f, .04f, .3f, 0 }, .85f, 1.1f, 5200, .68f, 1, Clumps | Covers },
@@ -418,7 +426,7 @@ void AWWIsland::Plant(int32 Kind, FIntPoint Tile)
 		float Size = K.Small + (K.Big - K.Small) * .5f * (R() + R());
 		if (K.Small > 20) Size *= (K.Ways & Tree ? High : 1.f) / float(2 * Box.BoxExtent.Z);
 		const float Thick = K.Ways & Old ? Size * R.In(2.1f, 2.6f) : Size;
-		const float Yaw = K.Ways & Faces ? float(FMath::RadiansToDegrees(FMath::Atan2(Up.Y, Up.X))) + R.In(-14, 14) : R.In(0, 360);
+		const float Yaw = K.Ways & Faces ? float(FMath::RadiansToDegrees(FMath::Atan2(Up.Y, Up.X))) + R.In(-14, 14) : K.Ways & Blown ? R.In(-12, 12) : R.In(0, 360); // the wind that heaps the snow comes from the west
 		const float Lean = K.Ways & Leans ? 11.f : K.Ways & Faces ? 4.f : 2.5f;
 		FQuat Turn = FQuat(FVector::UpVector, FMath::DegreesToRadians(Yaw));
 		if (K.Ways & Lies) Turn = FQuat::FindBetweenNormals(FVector::UpVector, Up) * Turn;

@@ -51,6 +51,14 @@ UStaticMesh* UGenesisSession::Model(FName K)
 {
 	if (K.IsNone()) return nullptr;
 	if (auto* M=Models.Find(K)) return M->Get();
+	if (const FString Word=K.ToString();Word.StartsWith(TEXT("TrailBranch"))&&Word.Len()==12) // four of them, broken off and grown over with moss
+	{
+		const FString Wild=TEXT("GX_WoodWild")+Word.Right(1);
+		auto* Mesh=LoadObject<UStaticMesh>(nullptr,*FString::Printf(TEXT("/Game/Genesis/Found/%s/StaticMeshes/%s.%s"),*Wild,*Wild,*Wild),nullptr,LOAD_NoWarn|LOAD_Quiet);
+		if (!Mesh) return Model("TrailBranch"); // not brought in yet
+		Models.Add(K,Mesh);
+		return Mesh;
+	}
 	static const bool Free=FParse::Param(FCommandLine::Get(),TEXT("wwmannequin")); // dev: pictures anyone may look at show none of the bought models
 	if (Free&&K.ToString().StartsWith(TEXT("Trail"))) return Model(K=="TrailStone"?FName("Stone"):FName("Wood"));
 	FString Path=TEXT("/Game/Genesis/FieldKit/StaticMeshes/GX_")+K.ToString();
@@ -363,13 +371,13 @@ void UGenesisSession::AddPickup(FName K,FVector P,int32 N,int32 Key,float Headin
   const bool Sack=K=="Bag"&&Model("Bag"); // where it has not been brought in yet, a small chest stands for it
   auto* A=Spawn(K=="Bag"&&!Sack?FName("Chest"):K,P,Heading,false);
   auto* M=A->GetStaticMeshComponent();
-  const FName Skin=K=="Stone"?FName("TrailStone"):K=="Leaf"?FName("TrailLeaf"):K=="Branch"?FName("TrailBranch"):NAME_None;
+  const FName Skin=K=="Stone"?FName("TrailStone"):K=="Leaf"?FName("TrailLeaf"):K=="Branch"?FName(*FString::Printf(TEXT("TrailBranch%d"),1+int32(FMath::Abs(int64(P.X*7+P.Y*13))%4))):NAME_None;
   UStaticMesh* Detail=Ground||Skin.IsNone()?nullptr:Model(Skin);
   if(Detail)
   {
    M->SetStaticMesh(Detail);
    const auto Bounds=Detail->GetBounds();
-   const double Scale=(K=="Branch"?25.:K=="Leaf"?16.:12.)/FMath::Max(1.,Bounds.BoxExtent.GetMax());
+   const double Scale=(K=="Branch"?36.:K=="Leaf"?16.:12.)/FMath::Max(1.,Bounds.BoxExtent.GetMax());
    A->SetActorScale3D(FVector(Scale));
    // Megascans pivots vary. Put the bottom of the rotated bounds at the trace hit.
    FVector Offset=Bounds.Origin;

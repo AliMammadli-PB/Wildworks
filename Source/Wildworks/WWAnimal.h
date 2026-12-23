@@ -5,7 +5,7 @@
 #include "WWAnimal.generated.h"
 
 UENUM()
-enum class EWWAnimal : uint8 { Rabbit, Stag, Doe, Wolf, Boar };
+enum class EWWAnimal : uint8 { Rabbit, Stag, Doe, Wolf, Boar, Goat };
 
 /** Forest wildlife: wanders around where it was born and bolts when a player comes close, later when they come crouched.
  *  In the Genesis valley it can be hunted (GenesisWild.cpp). A boar stands its ground like a bold stag; wolves go in a pack, and at

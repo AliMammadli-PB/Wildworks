@@ -531,16 +531,16 @@ AWWAnimal* UGenesisSession::SpawnBeast(FRandomStream& R,double Away)
 		const FVector Round=C->GetActorLocation()+FRotator(0,R.FRandRange(0.f,360.f),0).Vector()*R.FRandRange(float(Away),24000.f);
 		const FVector P=Land(Isle?FVector(Round.X,Round.Y,0):FVector(ValeX+R.FRandRange(-ValeHalf+400,ValeHalf-400),ValeY+R.FRandRange(-ValeHalf+400,ValeHalf-400),0));
 		const float Heading=R.FRandRange(0.f,360.f);
-		const int32 Which=R.RandRange(0,Isle?8:5); // three in nine a hare, three a deer, two a boar, one a pack of wolves
+		const int32 Which=R.RandRange(0,Isle?9:5); // three in ten a hare, three a deer, two a boar, one a pack of wolves, one the goats of the heights
 		if (P.Z<-1000000||FVector::Dist2D(P,C->GetActorLocation())<Away||FVector::Dist2D(P,Origin)<2500||InWater(P)) continue;
-		if (const int32 G=GroundAt(P);G==4||G==5||(Isle&&G<0&&!AWWIsland::InVale(P))||(G==7&&Which>=3&&Which<8)) continue; // none on the sand, no deer on the snow
+		if (const int32 G=GroundAt(P);G==4||G==5||(Isle&&G<0&&!AWWIsland::InVale(P))||(G==7&&Which>=3&&Which<8)||(Which==9&&G!=6&&G!=7)) continue; // none on the sand, no deer on the snow
 		else if ((Which==6||Which==7)&&G!=1&&G!=2&&G!=3) continue; // boars in the old wood, the fen and the meadow
 		else if (Which==8&&(FVector::Dist2D(P,Origin)<60000||(G!=1&&G!=6&&G!=7)||Beasts.ContainsByPredicate([](const TWeakObjectPtr<AWWAnimal>& B){return B.IsValid()&&B->Kind==EWWAnimal::Wolf&&!B->bDead;}))) continue; // one pack, far from the camp, in the old wood and the heights
 		AWWAnimal* A=nullptr;
-		for (int32 One=0;One<(Which==8?3:1);One++)
+		for (int32 One=0;One<(Which>=8?3:1);One++)
 		{
 			const FVector Q=One?Land(P+FRotator(0,120.f*One,0).Vector()*350):P;
-			if (Q.Z>-1000000) A=Breed(Which<3?EWWAnimal::Rabbit:Which<5?EWWAnimal::Doe:Which==5?EWWAnimal::Stag:Which<8?EWWAnimal::Boar:EWWAnimal::Wolf,Q,Heading+40.f*One);
+			if (Q.Z>-1000000) A=Breed(Which<3?EWWAnimal::Rabbit:Which<5?EWWAnimal::Doe:Which==5?EWWAnimal::Stag:Which<8?EWWAnimal::Boar:Which==8?EWWAnimal::Wolf:EWWAnimal::Goat,Q,Heading+40.f*One);
 		}
 		if (A&&A->Kind==EWWAnimal::Doe&&R.FRand()<.55f)
 			if (const FVector Q=Land(P+FRotator(0,Heading+150,0).Vector()*190);Q.Z>-1000000&&!InWater(Q)) Breed(EWWAnimal::Doe,Q,Heading,A); // this year's fawn, never far from her

@@ -27,6 +27,7 @@ int32 UGenesisSession::Carried() const
 bool UGenesisSession::Fits(int32 N)
 {
 	if (bEndless||Carried()+N<=PackRoom()) return true;
+	Self("full");
 	Feedback(GX("Çanta doludur. Sandıq qur və ya nəsə at","The pack is full. Build a chest or drop something","Çanta dolu. Sandık kur ya da bir şey bırak"));
 	return false;
 }
@@ -129,7 +130,7 @@ void UGenesisSession::Tales(float Dt)
 	if (const bool Now=!bEndless&&Carried()>PackRoom();Now!=bHeavy)
 	{
 		bHeavy=Now;C->ApplySpeed();
-		if (bHeavy) {Feedback(GX("Çanta çox ağırdır: qaçmaq olmur","The pack is too heavy to run with","Çanta çok ağır: koşamazsın"));ToastTime=5;}
+		if (bHeavy) {Self("heavy");Feedback(GX("Çanta çox ağırdır: qaçmaq olmur","The pack is too heavy to run with","Çanta çok ağır: koşamazsın"));ToastTime=5;}
 	}
 	// What the valley's air has come to is said once each way.
 	if (const int32 Bit=S->Air>80?1:S->Air<35?2:0;Bit&&!(S->AirSaid&Bit)&&!NoSave&&Intro<=0&&Voice<=0&&ToastTime<=0&&!IsModal())

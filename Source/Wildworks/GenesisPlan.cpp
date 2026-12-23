@@ -153,7 +153,7 @@ void UGenesisSession::SetPlan()
 	{
 		FString Short;
 		for (const auto& T:PlanCost) if (const int32 Lack=T.Count-Has(T.Item);Lack>0) Short+=FString::Printf(TEXT("%d %s   "),Lack,*Name(T.Item));
-		Feedback(GX("Çatmır:   ","Missing:   ","Eksik:   ")+Short);ToastTime=5;
+		Self("missing");Feedback(GX("Çatmır:   ","Missing:   ","Eksik:   ")+Short);ToastTime=5;
 		return;
 	}
 	// All places first: what is set down must not stand in the way of the next piece.

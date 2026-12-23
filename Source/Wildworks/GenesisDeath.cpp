@@ -42,6 +42,7 @@ void UGenesisSession::Die(FName By)
 {
 	if (!Alive()) return;
 	// The bag lies on what is under the player: a floor if there is one. Off the shore it is washed to where the feet last had ground.
+	Self("die");
 	const bool Afloat1=Aboard||C->bSwim;
 	const FVector Here=Afloat1&&!C->Stood.IsZero()?C->Stood:C->GetActorLocation();
 	FHitResult Below;FCollisionQueryParams Q(NAME_None,true,C);
@@ -106,7 +107,7 @@ void UGenesisSession::DeadTick(float Dt)
 		Waking+=Dt;
 		auto* Streaming=C->GetWorld()->GetSubsystem<UWorldPartitionSubsystem>();
 		if (Waking<.8f||(Waking<30&&Streaming&&!Streaming->IsAllStreamingCompleted())) return;
-		Waking=0;FadeIn=1;
+		Waking=0;FadeIn=1;Self("woke");
 		MakeSolid();
 		// Something may have been built there since, or the floor be gone.
 		const float Half=C->GetCapsuleComponent()->GetScaledCapsuleHalfHeight();

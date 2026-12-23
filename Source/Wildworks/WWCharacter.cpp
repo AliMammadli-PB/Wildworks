@@ -359,7 +359,10 @@ bool AWWCharacter::Hurt(float Points, FVector Push, FVector From, FName By)
 	{
 		HurtShow = 1.f; HurtFrom = From;
 		Jolt(FMath::GetMappedRangeValueClamped(FVector2f(4.f, 40.f), FVector2f(3.f, 14.f), Points));
-		Cry(Points >= 15.f);
+		// A word for it, where there is one; the bare cry otherwise.
+		static const TMap<FName, FName> Words = { { "Fall", "hurt.fall" }, { "Tree", "hurt.tree" }, { "Boar", "hurt.boar" }, { "Stag", "hurt.deer" }, { "Wolf", "hurt.wolf" }, { "Goat", "hurt.goat" } };
+		const FName* Word = Words.Find(By);
+		if (!Genesis || !((Word && Genesis->Self(*Word)) || Genesis->Self(Points >= 15.f ? "hurt.hard" : "hurt.light"))) Cry(Points >= 15.f);
 		if (Genesis && !By.IsNone()) Genesis->Danger(By, false);
 	}
 	if (Health > 0.f)

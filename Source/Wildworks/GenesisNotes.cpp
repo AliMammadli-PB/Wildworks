@@ -152,6 +152,7 @@ void UGenesisSession::Call(const TCHAR* Wave,FName Text,float Long)
 void UGenesisSession::ReadNote(FName Id)
 {
 	if (!GXPage(Id)||Frozen()) return;
+	Self("see.note");
 	bMap=false;bNote=true;NoteId=Id;
 	C->Sound(C->PickSounds,.35f);
 	// Whoever wrote the page reads it, where it has been spoken.

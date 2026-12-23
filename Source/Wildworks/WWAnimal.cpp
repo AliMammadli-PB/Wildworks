@@ -264,7 +264,7 @@ void AWWAnimal::Tick(float Dt)
 			Goal = Loc; Wait = .5f; bFleeing = false; Pace = 0.f;
 			SetActorRotation(FMath::RInterpConstantTo(GetActorRotation(), FRotator(0, (Foe->GetActorLocation() - Loc).Rotation().Yaw, 0), Dt, 160.f));
 			if (!bTold) { bTold = true; Snort(D.Name, Foe); }
-			if (Gap < (Kind == EWWAnimal::Boar ? 400.f : 440.f)) { Rage = 5.f; bLunged = false; Snort(NAME_None, nullptr); }
+			if (Gap < (Kind == EWWAnimal::Boar ? 400.f : 440.f)) { Rage = 5.f; bLunged = false; Snort(NAME_None, nullptr); if (auto* Man = Cast<AWWCharacter>(Foe); Man && Man->Genesis) Man->Genesis->Self("boar.charges"); }
 		}
 		else if (Gap > (Kind == EWWAnimal::Wolf ? 7000.f : 1600.f)) bTold = false;
 		if (Rage > 0.f && Foe)

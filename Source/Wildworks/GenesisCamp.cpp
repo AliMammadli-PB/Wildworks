@@ -141,6 +141,7 @@ void UGenesisSession::CampTick(float Dt)
 		if(L->IsVisible()!=U.Live)
 		{
 			L->SetVisibility(U.Live);
+			if(Fire&&!U.Live&&FVector::DistSquared(U.Pos,C->GetActorLocation())<1200.*1200)Self("no.fuel");
 			GXEmber(Bodies[I].Body->GetStaticMeshComponent(),U.Live);
 			if(auto* Crackle=Bodies[I].Body->FindComponentByClass<UAudioComponent>()){if(U.Live)Crackle->Play(FMath::FRandRange(0.f,5.f));else Crackle->FadeOut(1.2f,0);}
 			for(auto* Part:Bodies[I].Body->GetComponentsByTag(UStaticMeshComponent::StaticClass(),"Flame"))Cast<UStaticMeshComponent>(Part)->SetVisibility(U.Live);
@@ -168,16 +169,16 @@ void UGenesisSession::CampTick(float Dt)
 	if(const float H=Hour();H>17&&H<19.5f&&!S->Milestones.Contains("Dusk"))
 	{
 		S->Milestones.Add("Dusk");
-		if(C->Inventory->CountOf("Lantern")<=0){Feedback(GX("Qaranlıq düşür. Fənər, tonqal və ya çarpayı hazırla","It is getting dark. Make a lantern, a campfire or a bed","Hava kararıyor. Fener, kamp ateşi veya yatak yap"));ToastTime=8;}
+		if(C->Inventory->CountOf("Lantern")<=0){Self("dark");Feedback(GX("Qaranlıq düşür. Fənər, tonqal və ya çarpayı hazırla","It is getting dark. Make a lantern, a campfire or a bed","Hava kararıyor. Fener, kamp ateşi veya yatak yap"));ToastTime=8;}
 	}
 	bool Trip=false;
 	for(int32 I:S->Machines)Trip|=S->Units[I].Tripped;
-	if(Trip&&!bTripped){Feedback(GX("Şəbəkə yükləndi və söndü. Generator əlavə et","Grid overloaded and off. Add a generator","Şebeke aşırı yüklendi. Jeneratör ekle"));ToastTime=6;C->Sound(C->UiBack,.6f);}
+	if(Trip&&!bTripped){Self("overload");Feedback(GX("Şəbəkə yükləndi və söndü. Generator əlavə et","Grid overloaded and off. Add a generator","Şebeke aşırı yüklendi. Jeneratör ekle"));ToastTime=6;C->Sound(C->UiBack,.6f);}
 	bTripped=Trip;
 	// With the core running, two rains out of three no longer come.
 	if(!TestWeather&&S->Milestones.Contains("Genesis"))Weather=Spell()%5==2&&Spell()%15!=2?0:-1;
 #if !UE_BUILD_SHIPPING
-	if(static bool bTested=false;!bTested&&NoSave){bTested=true;if(FParse::Param(FCommandLine::Get(),TEXT("gxcamptest")))CampTest();else if(FParse::Param(FCommandLine::Get(),TEXT("gxeratest")))EraTest();} // the camp test ends with the era test
+	if(static bool bTested=false;!bTested&&NoSave){bTested=true;if(FParse::Param(FCommandLine::Get(),TEXT("gxcamptest")))CampTest();else if(FParse::Param(FCommandLine::Get(),TEXT("gxeratest")))EraTest();else if(FParse::Param(FCommandLine::Get(),TEXT("gxselftest")))SelfTest();} // the camp test ends with the era test
 	// dev: after a -gxcampview, how high each kind of plant round the player stands over the ground.
 	static double Afloat=0;
 	if(Afloat>0&&C->GetWorld()->GetTimeSeconds()>Afloat)
@@ -310,7 +311,7 @@ void UGenesisSession::CampTick(float Dt)
 void UGenesisSession::LieDown()
 {
 	if(Sleep>0)return;
-	if(!BedTime()){Feedback(GX("Yalnız gecə yatmaq olar.   18:00 – 05:30","You can sleep only at night.   18:00 – 05:30","Yalnızca gece uyunur.   18:00 – 05:30"));return;}
+	if(!BedTime()){Self("bed.day");Feedback(GX("Yalnız gecə yatmaq olar.   18:00 – 05:30","You can sleep only at night.   18:00 – 05:30","Yalnızca gece uyunur.   18:00 – 05:30"));return;}
 	Sleep=3.2f;bSlept=false;
 	C->GetCharacterMovement()->StopMovementImmediately();
 }
@@ -333,6 +334,7 @@ void UGenesisSession::Fell(FVector At,FVector Where)
 {
 	if(S->Cut.ContainsByPredicate([&](const FVector& P){return P.Equals(At,1);}))return;
 	S->Cut.Add(At);S->CutAt.Add(S->Time);
+	Self("first.fell");Self("fell");
 	S->CutWhere.SetNum(S->Cut.Num());S->CutWhere.Last()=Where;
 }
 // A tree or an ore boulder is back when its time has come, nobody is near enough to see it appear, and nothing was

@@ -509,6 +509,27 @@ public:
 	UPROPERTY() TArray<TObjectPtr<class UMaterialInterface>> TyreMarks; // on earth, on snow
 	TArray<FGXRig> Rigs; // one for each of S->Trucks
 	int32 Driving=-1;
+	// GenesisSelf.cpp: Ilkin talks to himself
+	struct FGXSelf{const TCHAR* Id;const TCHAR* On;bool Once;bool Rude;const TCHAR* Az;const TCHAR* En;const TCHAR* Tr;};
+	static const TArray<FGXSelf>& SelfLines();
+	static int32 SelfRank(FName On);
+	bool Self(FName On); // something happened he may have a word on; true when he is heard saying it
+	bool Utter(FName On,int32 Rank);
+	bool Hushed() const;
+	void SelfTick(float Dt);
+	void DrawSelf(AWWHUD& H,float W);
+	void SelfTest();
+	UPROPERTY() TObjectPtr<UAudioComponent> SelfVoice;
+	int32 SelfLine=-1,SelfNow=9,SelfEra=-1,SelfPart=-1,Missed=0; // SelfNow: the rank of what he said last
+	double SelfEnd=-1000;
+	TMap<FName,double> SelfAt;
+	TSet<int32> SelfUsed;
+	TSet<FName> SelfKnown;
+	TArray<FName> SelfWait; // what he will teach next
+	FRotator SelfEyes=FRotator::ZeroRotator;
+	FVector SelfSpot=FVector::ZeroVector;
+	float SelfStill=0,SelfLook=0,SelfAlone=0,SelfHealth=100,SelfFood=100,SelfWarm=100,SelfDry=1;
+	bool bSelfTest=false,bWasCold=false,bSelfSwim=false,bSelfRain=false;
 	int32 TruckStopAt(FVector P,double Room) const;
 	int32 NearTruck() const;
 	int32 RoadKey() const;

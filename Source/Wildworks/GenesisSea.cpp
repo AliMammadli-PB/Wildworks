@@ -181,7 +181,7 @@ void UGenesisSession::SeaTick(float Dt)
 			bool Clear=true;
 			for (double Off:{0.,-.8,.8}) Clear&=Afloat(Next+Way*X->Bow+FVector(-Way.Y,Way.X,0)*X->Beam*Off,Level,Deep)&&Deep>38;
 			if (Clear) At=Next;
-			else {if (FMath::Abs(BoatGo)>150) {C->Jolt(1.5f);C->Sound(C->PickSounds,.5f);if (ToastTime<=0) Feedback(GX("Dayazdır: dərin sudan keç","Too shallow here: keep to the deep water","Burası sığ: derin sudan geç"));}BoatGo=0;}
+			else {if (FMath::Abs(BoatGo)>150) {Self("boat.shallow");C->Jolt(1.5f);C->Sound(C->PickSounds,.5f);if (ToastTime<=0) Feedback(GX("Dayazdır: dərin sudan keç","Too shallow here: keep to the deep water","Burası sığ: derin sudan geç"));}BoatGo=0;}
 			// The paddle, or the water at the bow.
 			if ((OarRun+=FMath::Abs(BoatGo)*Dt)>(X->Go>400?420.f:250.f))
 			{

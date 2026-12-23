@@ -16,6 +16,10 @@ public:
 	UPROPERTY(config) float FieldOfView = 90.f;
 	UPROPERTY(config) float MasterVolume = 1.f;
 	UPROPERTY(config) float MusicVolume = .5f;
+	/** Ilkin talking to himself (GenesisSelf.cpp): 0 never, 1 only what helps, 2 normal, 3 much. */
+	UPROPERTY(config) int32 SelfTalk = 2;
+	UPROPERTY(config) float SelfVolume = 1.f;
+	UPROPERTY(config) bool bRude = true; // he swears
 	UPROPERTY(config) bool bHeadBob = true;
 	UPROPERTY(config) bool bAnimalsAttack = true; // off: boars and stags run like a doe, wolves keep away at night too
 	UPROPERTY(config) bool bShowFPS = false;

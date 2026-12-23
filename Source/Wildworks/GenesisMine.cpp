@@ -218,7 +218,7 @@ void UGenesisSession::MineUse(int32 What)
 		C->Jolt(3);C->Sound(C->ForgeSounds,1.f);
 		Save();
 	}
-	if (What==6&&!bMineLit&&C->Inventory->CountOf("Lantern")<=0) {Feedback(GX("Aşağı zülmətdir. Fənər lazımdır","It is pitch dark down there. A lantern is needed","Aşağısı zifiri karanlık. Fener gerek"));return;}
+	if (What==6&&!bMineLit&&C->Inventory->CountOf("Lantern")<=0) {Self("dark.mine");Feedback(GX("Aşağı zülmətdir. Fənər lazımdır","It is pitch dark down there. A lantern is needed","Aşağısı zifiri karanlık. Fener gerek"));return;}
 	C->GetCharacterMovement()->StopMovementImmediately();
 	if (What==7&&bMineLit&&MineCage.IsValid()) {MineRide(-2);return;}
 	MineGo=What==6?1:-1;MineFade=0;

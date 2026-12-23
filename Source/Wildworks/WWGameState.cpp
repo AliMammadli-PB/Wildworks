@@ -16,7 +16,7 @@
 #include "GenesisSession.h"
 #include "EngineUtils.h"
 
-static TAutoConsoleVariable<float> SunStep(TEXT("ww.SunStep"), .05f, TEXT("How far the sun turns at once, degrees; 0: a little every frame."));
+static TAutoConsoleVariable<float> SunStep(TEXT("ww.SunStep"), .02f, TEXT("How far the sun turns at once, degrees; 0: a little every frame."));
 
 AWWGameState::AWWGameState() { PrimaryActorTick.bCanEverTick = true; }
 

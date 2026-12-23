@@ -48,7 +48,7 @@ void UGenesisSession::LayMine()
 {
 	using namespace WWMine;
 	const auto* Isle=AWWIsland::Of(C);
-	const int32 Place1=Isle?Isle->PlaceKind.IndexOfByKey(FName("MineFoot")):-1;
+	const int32 Place1=Isle?Isle->PlaceKind.IndexOfByKey(FName("Shaft")):-1;
 	bMine=false;
 	if (Place1<0) return;
 	MineMouth=Land(Isle->PlaceAt[Place1]);

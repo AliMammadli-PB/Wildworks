@@ -66,6 +66,15 @@ void UGenesisSession::Flush(FVector At,int32 Kind,int32 N)
 	}
 	if (const auto Of=WWLoadSounds(TEXT("bird_burst"),4);!Of.IsEmpty()) WWSay(C,Of[FMath::RandHelper(Of.Num())],At+FVector(0,0,80),EWWReach::Blow,N>3?1.f:.7f,Kind==GXGrouse?FMath::FRandRange(1.2f,1.4f):FMath::FRandRange(.9f,1.05f));
 }
+// A tree has come down: whatever sat near by is up and away. By day, where grouse live, and not at every tree.
+void UGenesisSession::Startle(FVector Near)
+{
+	const double Now1=C->GetWorld()->GetTimeSeconds();
+	const int32 Field1=GroundAt(Near);
+	if (Now1<StartleAt||Hour()<6||Hour()>19||InMine(Near)||Field1==4||Field1==5||Field1==7) return;
+	StartleAt=Now1+25;
+	Flush(Land(Near),GXGrouse,FMath::RandRange(2,4));
+}
 // Fish and ducks: how high the water stands at a place, and how deep it is. Lakes, the sea and the brooks.
 bool UGenesisSession::Wade(FVector P,double& Top,double& Deep) const
 {

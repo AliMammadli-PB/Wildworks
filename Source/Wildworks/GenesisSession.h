@@ -815,6 +815,25 @@ public:
 	void LifeTick(float Dt);
 	void BodySays(float Dt);
 	void LifeTest();
+	void Startle(FVector Near); // birds leave the place where a tree came down
+	double StartleAt=0;
+	// GenesisRest.cpp: what flies off and drifts down, and what he does while nobody touches the keys
+	struct FGXShred{TWeakObjectPtr<UStaticMeshComponent> Part;FVector At=FVector::ZeroVector,Go=FVector::ZeroVector,Size=FVector::OneVector;FRotator Face=FRotator::ZeroRotator,Spin=FRotator::ZeroRotator;float Age=0,Life=0,Ground=0,Sinks=0,Turn=0;int32 Sort1=0;bool bLies=false;};
+	TArray<FGXShred> Shreds;
+	int32 ShredNext=0;
+	TWeakObjectPtr<AActor> Tray;
+	void Shed(FVector From,float Wide,int32 Count,FLinearColor Tint,int32 Sort1);
+	void ShedTick(float Dt);
+	static bool CrownOf(const FString& Tree,FLinearColor& Tint,int32& Sort1);
+	void Clatter(const TCHAR* Prefix,int32 Count,const TCHAR* Instead,int32 Others,FVector Spot1,float Loud,float High,bool bFar);
+	void RestTick(float Dt);
+	UPROPERTY() TObjectPtr<UAudioComponent> RestVoice;
+	FRotator RestEyes=FRotator::ZeroRotator;
+	float AfkFor=0,RestHealth=0,YawnIn=0;
+	bool bResting=false,bYawned=false;
+	int32 Toy=0;          // what he does with the tool in his hands meanwhile: turns it over, weighs it, lets it sink
+	float ToyAt=0,ToyUp=0,ToyIn=0;
+	bool bToy=false;
 	FVector WindWay() const; // where the wind blows to
 	void Scented();
 	TWeakObjectPtr<AStaticMeshActor> Vessel,LampLens,Friends;

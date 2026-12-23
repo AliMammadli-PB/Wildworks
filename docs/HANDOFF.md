@@ -8,7 +8,7 @@ Yığmazdan əvvəl PC-də ardıcıllıqla: `git lfs pull`, sonra `make_world.ps
 - **Daş balta** əldədir (`GX_StoneAxe`, müqayisə `-gxoldaxe`). Yoxlama: `-gxhands` + `Tools/check_hands.py`, əl sapı köhnə baltadakı kimi tutmalıdır (350 dərəcə).
 - **Maşınların və konveyerlərin ikinci dəsti** (`assets/machines-2`): işıqlar bir materialdadır (`GX_Glow`, gücü `Art/blender/glow.py` `STRENGTH`). Yoxla: ekrandakı rəqəmlər düz və güzgüsüz görünsün, işıq bloom ilə çox güclü olmasın, dönən hissələr, tüstü və elektrik xətləri yerində olsun.
 - **Binaların ikinci dəsti** (`assets/buildings-2`): `GX_LakeHouse` 451 min üçbucaqdır, Nanite olmalıdır (`DENSE` siyahısındadır). Vaqonun və göl evinin içinə 78x20 bədənlə girmək olur, modeldə ölçülüb.
-- **Əşyaların ikinci dəsti** və fənər (`GX_Lantern`), qayıqda Nigar və Rauf (`Tools/people_import.py`, `FriendsIn`/`FriendsAt` GenesisSea.cpp).
+- **Əşyalar** (`assets/items-1`, sonra `items-2`: 13 əşya yenidən düzəldilib). `GX_Quartz`-ın kristalları şəffafdır (`GX_QuartzGlass`): bir-birinin arxasında düz görünməsini və konveyerdə çox olanda qiymətini yoxla, pisdirsə əşyalar işinə yaz, qeyri-şəffaf edəcək. Fənər (`GX_Lantern`), qayıqda Nigar və Rauf (`Tools/people_import.py`, `FriendsIn`/`FriendsAt` GenesisSea.cpp).
 - **Giriş filminin sözləri** `Tools/opening_cut.json`-dan (film 0.9.3-dədir; onsuz heç nə dəyişmir).
 - Qalan: qalın meşə 4K-da yüngülləşsin (baq 4), `dead_tree_trunk_02` bədən sınağı (baq 106), sahil (qrafika planı, 6), `stone.py` hələ heç vaxt işləməyib.
 

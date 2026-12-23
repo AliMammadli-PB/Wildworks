@@ -52,6 +52,12 @@ static int Section(const TArray<FWWSettingRow>& Rows,int Index)
 	for(int I=0;I<=Index&&I<Rows.Num();I++)if(!Rows[I].Change)S=I;
 	return S;
 }
+static float SettingStep(const TArray<FWWSettingRow>& Rows,int Open) // a long section stands closer, so that its last row does not lie on the help line at 988
+{
+	int N=0;
+	while(Rows.IsValidIndex(Open+1+N)&&Rows[Open+1+N].Change)N++;
+	return FMath::Min(54.f,762.f/FMath::Max(1,N));
+}
 static FVector2D SettingPos(const TArray<FWWSettingRow>& Rows,int Index,float W,int Open)
 {
 	if(!Rows[Index].Change)
@@ -61,7 +67,7 @@ static FVector2D SettingPos(const TArray<FWWSettingRow>& Rows,int Index,float W,
 		return {W*.5-624,214.+66*N}; // a section tab, 300 x 56
 	}
 	if(Section(Rows,Index)!=Open)return {-9999,-9999};
-	return {W*.5-272,214.+54*(Index-Open-1)}; // a row, 896 x 48
+	return {W*.5-272,214.+SettingStep(Rows,Open)*(Index-Open-1)}; // a row, 896 wide, 6 lower than the step
 }
 // Under the sections: back to the game, to the title screen, out of the game. On the title screen only the first.
 static FBox2D SideButton(int I,float W){return FBox2D(FVector2D(W*.5-624,772.+66*I),FVector2D(W*.5-324,828.+66*I));}
@@ -79,7 +85,7 @@ void UGenesisSession::Click(float X,float Y,float W)
 		{
 			const auto P=SettingPos(Rows,I,W,Open);
 			const bool Tab=!Rows[I].Change;
-			if(X<P.X||X>P.X+(Tab?300:896)||Y<P.Y||Y>P.Y+(Tab?56:48))continue;
+			if(X<P.X||X>P.X+(Tab?300:896)||Y<P.Y||Y>P.Y+(Tab?56:SettingStep(Rows,Open)-6))continue;
 			C->MenuRow=Tab?I+1:I;
 			if(Tab)C->Sound(C->UiMove,.5f);
 			else if(Rows[I].Set&&X>P.X+500){Drag=I;Rows[I].Set(FMath::Clamp((X-P.X-540)/240,0.f,1.f));} // a bar: it follows the mouse until the button comes up
@@ -215,9 +221,10 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
 		Box(W/2-298,214,2,756,Line);
 		const auto& Rows=WWSettingRows();
 		const int Open=Section(Rows,C->MenuRow);
+		const float High=SettingStep(Rows,Open)-6,Lift=(48-High)/2; // the words were set for a row of 48
 		for(int I=0;I<Rows.Num();I++)
 		{
-			const auto& Row=Rows[I]; const auto P=SettingPos(Rows,I,W,Open);
+			const auto& Row=Rows[I]; auto P=SettingPos(Rows,I,W,Open);
 			if(P.X<0)continue;
 			const bool On=I==(Row.Change?C->MenuRow:Open);
 			if(!Row.Change)
@@ -227,8 +234,9 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
 				Print(WWT(*Row.Label),P.X+24,P.Y+16,On?Text:Muted,1.);
 				continue;
 			}
-			Box(P.X,P.Y,896,48,On?Hot:Soft);
-			if(On)Box(P.X,P.Y,4,48,Copper);
+			Box(P.X,P.Y,896,High,On?Hot:Soft);
+			if(On)Box(P.X,P.Y,4,High,Copper);
+			P.Y-=Lift;
 			Print(WWT(*Row.Label),P.X+22,P.Y+12,On?Text:Muted,.92);
 			if(IsAction(Row)) // something that happens once, not a value: a button
 			{

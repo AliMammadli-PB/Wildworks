@@ -12,6 +12,7 @@ touches or was asked to touch. This file states facts found; it is not legal adv
 - Under the figures' clothes: MakeHuman's base mesh, default skeleton and weights (`Art/makehuman`), released as CC0 by the MakeHuman team / Data Collection AB; each file says so. Not the supplied main character.
 - `GX_Friends` (`Art/blender/friends.py`): the same base body, CC0, under our own clothes, with a face in plain colours; the boat is our own.
 - `GX_Bag` (`Art/blender/bag.py`): our own shape; surfaces drawn by the script or CC0 (Poly Haven linen and leather). Not the survival character's rucksack.
+- `GX_OutcropClay` (`Art/blender/clay.py`): our own shape; surfaces mud_cracked_dry_riverbed_002 and brown_mud_03 (Poly Haven, CC0).
 - `GX_Tree_*` (`Art/blender/species.py`): our own shapes; leaves cut from ambientCG LeafSet001-030, bark from ambientCG Bark001-016, all CC0; birch and palm bark and snow are our own pictures.
 - `GX_FirCarpet1-3` (`Art/blender/carpet.py`): moss Ground037 (ambientCG) and needles forest_ground_06 (Poly Haven), both CC0, with our own grass and the clumps' sheet. `GX_RootBank` (`Art/blender/bank.py`): Poly Haven root_cluster_01, CC0, levelled.
 - `GX_*Patch*` (`Art/blender/cover.py`): ground cover, our own shapes and a picture drawn by the script.
@@ -174,6 +175,7 @@ touches or was asked to touch. This file states facts found; it is not legal adv
 ## Azerbaijani and Turkish voices, 2026-12-23 (Tools/people_voice.py)
 All spoken lines in these languages (`Art/genesis/tale/*AZ*`, `*TR*`, `StationAZ/TR.flac`) are our own text. Model cards read on 2026-12-23. The models are not in the project.
 - Azerbaijani: https://huggingface.co/mammadsh/kokoro-82m-az (Apache 2.0, from Kokoro-82M). Voices `am_elchin` (Ilkin), `af_nigar` (Sevda), `af_aynur` (Nigar), `am_tural` (Rauf). Its card names the speech it was taught with: `Vaqif0000/sara-az-tts` and `CavidanZ/Cleaned_Audiobook` (Apache 2.0), `ughurabbasov/azerbaijani-tts-dataset-audio` (MIT), `sarulab-speech/yodas2_sidon` (CC BY 3.0). These are the card's statements; they were not checked at the source. The men's voices and `af_aynur` come from the last one, public speech of real people: credit it as the card does.
+- `Art/genesis/tale/Note_*.flac` (`Tools/note_voice.py`), the pages read aloud: the same voices, Rauf's Turkish one played a little higher; English by Kokoro v1.0 (Apache 2.0) `af_heart`, `bm_george`, `am_michael`.
 - Turkish: https://huggingface.co/empiriolabsai/canora-turkish (Apache 2.0, EmpirioLabs.ai LLC, from Kokoro-82M). Voices `emre` (Ilkin, Rauf), `elif` (Sevda, Nigar): by its card designed voices, no real person's.
 - Not used: the voices of Windows. There is one Turkish man (Tolga) and no Azerbaijani voice, and no clear permission to publish what they say in a game was found.
 

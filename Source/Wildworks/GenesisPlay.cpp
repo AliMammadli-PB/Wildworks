@@ -251,7 +251,7 @@ void UGenesisSession::Bite(const FHitResult& H,FVector Way,float Progress)
 		const FVector Foot=A->GetActorLocation();
 		const int32 Old=S->Wounds.IndexOfByPredicate([&](const FGXWound& W){return W.Tree.Equals(Foot,1);});
 		if(A->bSpent){if(Old>=0)S->Wounds.RemoveAtSwap(Old);}
-		else if(A->Carved())
+		else if(A->Marked())
 		{
 			auto& W=Old>=0?S->Wounds[Old]:S->Wounds.AddDefaulted_GetRef();
 			W.Tree=Foot;A->Wounds(W.Places,W.Blows);
@@ -275,10 +275,12 @@ void UGenesisSession::Notch(AWWResourceNode* Tree, FVector At, FVector Normal)
 {
 	TArray<USceneComponent*> Kids;
 	Tree->Mesh->GetChildrenComponents(false,Kids);
-	UDecalComponent* Mark=nullptr;
-	for(auto* K:Kids)if(auto* D=Cast<UDecalComponent>(K))Mark=D;
-	if(Tree->bSpent||Tree->Carved()){if(Mark)Mark->DestroyComponent();return;} // a real notch needs no painted one
-	const float Girth=Tree->TrunkRadius*Tree->GetActorScale3D().X, Deep=1-float(Tree->HitsRemaining())/FMath::Max(1,Tree->Hits);
+	UDecalComponent* Mark=nullptr; // each place has its own
+	const FName Which("Cut",Tree->LastCut()+1);
+	const bool bReal=Tree->bSpent||Tree->Carved(); // a real notch needs no painted one
+	for(auto* K:Kids)if(auto* D=Cast<UDecalComponent>(K)){if(bReal)D->DestroyComponent();else if(D->ComponentHasTag(Which))Mark=D;}
+	if(bReal)return;
+	const float Girth=Tree->TrunkRadius*Tree->GetActorScale3D().X, Deep=Tree->LastDeep();
 	const int32 Stage=FMath::Clamp(int32((Deep-.01f)*3),0,2);
 	auto* Wood=LoadObject<UMaterialInterface>(nullptr,*FString::Printf(TEXT("/Game/Props/FX/M_Cut_%d.M_Cut_%d"),Stage,Stage));
 	if(!Wood)return;
@@ -287,6 +289,7 @@ void UGenesisSession::Notch(AWWResourceNode* Tree, FVector At, FVector Normal)
 		Mark=UGameplayStatics::SpawnDecalAttached(Wood,FVector(Girth,10,5),Tree->Mesh,NAME_None,At,(-Normal.GetSafeNormal2D()).Rotation(),EAttachLocation::KeepWorldPosition);
 		if(!Mark)return;
 		Mark->SetFadeScreenSize(0);
+		Mark->ComponentTags.Add(Which);
 	}
 	Mark->SetDecalMaterial(Wood);
 	Mark->DecalSize=FVector(Girth*.9f,11+9*Deep,6+7*Deep);

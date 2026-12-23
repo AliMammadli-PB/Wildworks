@@ -98,6 +98,8 @@ public:
 
 	/** Is something built or lying here that no plant may stand in? Set by the game (UGenesisSession::FindWild). */
 	TFunction<bool(FVector, float)> Taken;
+	/** Which wood a spot of the vale belongs to; the second is a draw from 0 to 1, so that two of them mingle where they meet. Nothing is laid in the vale before it is set. */
+	TFunction<EWWBiome(FVector, float)> SideOf;
 	/** Told of every handful of plants that is set out while the player walks. */
 	TFunction<void(UInstancedStaticMeshComponent*)> OnTile;
 	/** Sets out everything round a place at once, however long it takes. */

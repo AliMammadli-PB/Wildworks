@@ -531,7 +531,7 @@ void AWWResourceNode::Release()
 }
 
 static constexpr int32 GSides = 64; // rays round the trunk
-static constexpr int32 GCuts = 4;   // as many as M_Default_Notch can take
+static constexpr int32 GCuts = 8;   // as many as M_Default_Notch can take
 // cm: half the height of a cut's mouth for its depth. A deep one in a thick trunk is flatter than a hand's cut in a thin one.
 static float OpenTall(float Deep) { return 1.5f + (Deep < 30.f ? .4f * Deep : 12.f + .2f * (Deep - 30.f)); }
 
@@ -859,14 +859,15 @@ void AWWResourceNode::Strike(const FVector& Up)
 // The cut is real: the trunk's material stops drawing a wedge of it (M_Default_Notch, Tools/notch_fx.py) and two faces of
 // pale fresh wood close the wound, so it has depth, a silhouette and shadow from any side. A blow marks the tree where the
 // edge met it, on whatever side and at whatever height: into a cut that is there already it goes deeper, anywhere else it
-// opens its own (four on a tree; after that the nearest takes it). They stay on the trunk when it comes down.
+// opens its own (eight on a tree; after that the nearest takes it). They stay on the trunk when it comes down. Every cut has a depth of its own
+// and blows in another place add nothing to it: also on a tree whose bark has no twin and shows only a painted mark. Those went by the number
+// of blows alone up to 0.8.0, wherever they landed.
 // ponytail: blows left are not replicated, so a co-op client would see the depth lag; replicate HitsLeft when co-op is done.
 void AWWResourceNode::Carve(FVector At)
 {
 	if (RequiredTool != EWWTool::Axe || bSpent || At.IsZero() || !Mesh->GetStaticMesh()) return;
 	const FVector P = Mesh->GetComponentTransform().InverseTransformPosition(At), Scale = Mesh->GetComponentScale();
 	if (Whole.IsEmpty()) { Blow = P; Open(); }
-	if (CutSkins.IsEmpty()) return;
 	int32 Into = INDEX_NONE, Near = 0;
 	float Best = 1e9f, Nearest = 1e9f;
 	for (int32 I = 0; I < Cuts.Num(); I++)
@@ -949,8 +950,8 @@ float AWWResourceNode::DepthOf(const FWWCut& Cut, int32 Blows) const
 	return FMath::Min(Full, First + (Full - First) * FMath::Max(Blows - 1, 0) / FMath::Max(Hits - 1, 1));
 }
 
-// Cuts at one height take wood from the same ring: four shallow ones all round weaken a trunk, but by far less than the same
-// blows in one place. A mark well above or below the deepest cut takes nothing from it.
+// What still holds at the deepest cut. Another one helps it only where the two notches meet: at the same height and far in, as when a tree is cut
+// from both sides. Marks round the trunk and marks higher or lower take nothing from it, however many there are.
 float AWWResourceNode::Held(int32 More) const
 {
 	const int32 M = Main(), N = 24;
@@ -964,8 +965,8 @@ float AWWResourceNode::Held(int32 More) const
 		for (int32 I = 0; I < Cuts.Num() && !bGone; I++)
 		{
 			const FWWCut& Cut = Cuts[I];
-			if (FMath::Abs(Cut.At.B - Cuts[M].At.B) * Mesh->GetComponentScale().Z > 45.f) continue;
-			bGone = P.X * Cut.Way.R + P.Y * Cut.Way.G > 1.f - (I == M ? DepthOf(Cut, Cut.Blows + More) : Cut.Way.B) / Cut.At.A;
+			if (I != M && (Cut.Way.B < .7f * Cut.At.A || FMath::Abs(Cut.At.B - Cuts[M].At.B) > Cut.Way.A + Cuts[M].Way.A)) continue;
+			bGone = P.X * Cut.Way.R + P.Y * Cut.Way.G > 1.f - (I == M ? DepthOf(Cut, Cut.Blows + More) : Cut.Way.B - .4f * Cut.At.A) / Cut.At.A;
 		}
 		Wood += !bGone;
 	}
@@ -991,7 +992,7 @@ void AWWResourceNode::Deepen()
 		UE_LOG(LogTemp, Verbose, TEXT("GENESIS tree cut on %s: at %.1f, radius %.1f, from %.2f %.2f, %d blows, deep %.1f tall %.1f"), *GetName(), Cut.At.B, Cut.At.A, Cut.Way.R, Cut.Way.G, Cut.Blows, Cut.Way.B, Cut.Way.A);
 	}
 	for (auto& Skin : CutSkins) if (Skin) Tell(Skin);
-	if (HitsLeft <= 0) return; // Stump makes its own
+	if (HitsLeft <= 0 || CutSkins.IsEmpty()) return; // Stump makes its own
 	for (auto& F : Faces) if (F) F->DestroyComponent();
 	Faces.Reset();
 	for (int32 I = 0; I < Cuts.Num(); I++) for (bool bUpper : { true, false }) Faces.Add(Face(Mesh, I, bUpper, 0.f));
@@ -1071,7 +1072,7 @@ void AWWResourceNode::Wound(const TArray<FVector>& Places, const TArray<int32>& 
 {
 	if (bSpent || Places.IsEmpty() || !Cuts.IsEmpty() || RequiredTool != EWWTool::Axe) return;
 	Blow = Places[0];
-	if (!Open()) return;
+	Open();
 	for (int32 I = 0; I < Places.Num() && I < GCuts && I < Blows.Num(); I++) NewCut(Places[I]).Blows = Blows[I];
 	Deepen();
 	HitsLeft = FMath::Max(Left(), 1);

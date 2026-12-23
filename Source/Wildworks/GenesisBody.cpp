@@ -171,6 +171,24 @@ void UGenesisSession::BodyTest(float Dt)
 	if (Case<6)
 	{
 		const float Out=Case==4?600:150;
+		if (!bBegun&&Case==4&&Try==0) // blows in different places do not add up, on any kind of tree; in one place they do
+			for (const TCHAR* Kind:{TEXT("/Game/Genesis/Found/GX_Tree_Oak/StaticMeshes/GX_Tree_Oak.GX_Tree_Oak"),TEXT("/Game/Genesis/Found/GX_SpruceA/StaticMeshes/GX_SpruceA.GX_SpruceA"),TEXT("/Game/Props/fir_tree_01/StaticMeshes/SM_Fir_A.SM_Fir_A")})
+			{
+				auto* Look=LoadObject<UStaticMesh>(nullptr,Kind);
+				if (!Look) {Expect(false,FString::Printf(TEXT("no model %s"),Kind));continue;}
+				const FTransform Spot(Land(Origin+FVector(900,-700,0)));
+				auto* N=C->GetWorld()->SpawnActorDeferred<AWWResourceNode>(AWWResourceNode::StaticClass(),Spot,nullptr,nullptr,ESpawnActorCollisionHandlingMethod::AlwaysSpawn);
+				N->Mesh->SetStaticMesh(Look);N->Item="Wood";N->RequiredTool=EWWTool::Axe;N->Hits=6;N->YieldPerHit=2;N->TrunkRadius=28;N->FallSeconds=2.6f;
+				N->FinishSpawning(Spot);
+				const float R=N->TrunkRadius;
+				auto Swing=[&](float Turn,float Up){const FVector Side=FRotator(0,Turn,0).Vector();N->Hit(C->Inventory,EWWTool::Axe,Spot.GetLocation()+Side*150,N->Trunk->GetComponentLocation()*FVector(1,1,0)+FVector(0,0,Spot.GetLocation().Z+Up)+Side*R);};
+				for (int32 I=0;I<8;I++) Swing(I*137.f,80.f+I%4*28.f);
+				const bool bStands=!N->bSpent;const int32 Most=N->Hits,Then=N->HitsRemaining();
+				int32 Same=0;
+				for (;Same<60&&!N->bSpent;Same++) Swing(0,80);
+				Expect(bStands&&Then>=Most-2&&Same==Then&&N->OwnStump(),FString::Printf(TEXT("%s: eight blows in eight places and it stands (%d of %d left), %d more in one place fell it, %s"),*Look->GetName(),Then,Most,Same,N->Carved()||N->OwnStump()?TEXT("cut for real"):TEXT("PAINTED ONLY")));
+				N->Destroy();
+			}
 		if (!bBegun)
 		{
 			AWWResourceNode* Best=nullptr;

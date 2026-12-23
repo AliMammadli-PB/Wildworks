@@ -1,7 +1,8 @@
 """Brings Art/genesis/factory (Art/blender/factory.py) into the game: /Game/Genesis/Factory and the icons. Needs a renderer:
   UnrealEditor-Cmd Wildworks.uproject /Engine/Maps/Entry -ExecutePythonScript=<repo>/Tools/factory_import.py -unattended -RenderOffscreen -nosound
 With -wwfield it brings only Field.glb, the newest pieces, to /Game/Genesis/Field
-(blender -b -P Art/blender/factory.py -- Sorter DronePort Drone Blades Trap Meat Roast Berry Tank Booster Fusion Synth Seed).
+(blender -b -P Art/blender/factory.py -- Sorter DronePort Drone Blades Trap Meat Roast Berry Tank Booster Fusion Synth Seed Forester Grab Wood).
+Run Tools/found_import.py after it: the scanned models have better pictures of four of these pieces.
 Then run Tools/genesis_catalog.py the same way."""
 import unreal as u
 from pathlib import Path
@@ -16,7 +17,7 @@ def bring(f, where):
     tools.import_asset_tasks([t])
 
 bring(src / ('Field.glb' if field else 'Factory.glb'), '/Game/Genesis')
-FIELD = ('Sorter', 'DronePort', 'Drone', 'Trap', 'Meat', 'Roast', 'Berry', 'Tank', 'Booster', 'Fusion', 'Synth', 'Seed')
+FIELD = ('Sorter', 'DronePort', 'Drone', 'Trap', 'Meat', 'Roast', 'Berry', 'Tank', 'Booster', 'Fusion', 'Synth', 'Seed', 'Forester', 'Wood')
 for f in [src / f'Icon_{k}.png' for k in FIELD] if field else sorted(src.glob('Icon_*.png')):
     bring(f, '/Game/Genesis/UI')
     x = u.load_asset('/Game/Genesis/UI/' + f.stem)

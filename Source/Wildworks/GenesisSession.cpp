@@ -344,7 +344,7 @@ void UGenesisSession::RefreshTrail()
  {
   if(X<-16000||X>=16000||Y<-16000||Y>=16000)continue;
   const int Key=First+(X+16000)*32000+Y+16000;
-  if(Key%3==0||Active.Contains(Key)||S->Collected.Contains(Key))continue;
+  if((G<0?Key%3==0:Key%4!=1)||Active.Contains(Key)||S->Collected.Contains(Key))continue; // outside the vale far fewer: the wild is no wood yard
   FRandomStream R(Key);
   const FVector Point(X*Cell+R.FRandRange(30,290),Y*Cell+R.FRandRange(30,290),Here.Z);
   if(FVector::DistSquared2D(Point,C->Camp)<4400*4400)continue;

@@ -18,6 +18,12 @@ növbəti versiya yalnız Testerin tapdıqlarının düzəlişi olsun. `feature/
 - **Əllər**: `Fidget` (altı hərəkət), `Blow1` (dörd zərbə), `Loll` (sallanma). Şəkil üçün `-gxhabit=0..5`, `-gxhold=0.45 -gxblow=0..3`.
 - **Kompas və Alt halqası**: `GenesisSeek.cpp`, dizayn `design/axtaris-paneli/spec.md`. Seçim yaddaşda `Seek`. Şəkil üçün `-gxcompass`, `-gxseek`.
 - **Səhra**: 11.8 m-ə qədər təpələr (`island_make.py`), qum, dənələr, yağışda palçıq (`island_ground.py`).
+- **Ağac kəsmək (14:59).** 0.8.0-da yalnız vadinin küknarlarının qabığı kəsilə bilirdi (`_Cut` materialı), şam, ladin və qalan ağaclar zərbənin sayına görə yıxılırdı. İndi hər kəsiyin öz
+  dərinliyi var, qabığın əkizi olmasa da (`Carve`, `Held`, `WWResourceNode.cpp`): başqa yerə vurmaq dərin kəsiyə heç nə əlavə etmir, yalnız eyni hündürlükdə iki dərin kəsik birləşir. Bir ağacda
+  səkkiz yer (`GCuts`, `Tools/notch_fx.py` bütün tapılmış ağacların qabığına əkiz düzəldir). `check body` palıd, ladin və küknara əvvəl səkkiz yerdən, sonra bir yerdən vurur.
+- **Vadinin yeri.** `Kinds()`-də `Vale` işarəli sıralar vadinin kvadratının içində əkilir: mox xalçası (`GX_FirCarpet1-3`), yamaqlar, cavan küknar, kol; hansı tərəfin nə istədiyini
+  `SideOf` deyir (`ValeTrees`). Palçıq, çınqıl, yataq, əşya və düşərgə açıq qalır (`Taken`). `-gxoldvale` ağacları da, xalçanı da söndürür (FPS müqayisəsi üçün).
+- **Axşam işığı.** Alçaq günəşin öz narıncı rəngi götürülüb (havanın qızartısı qalır), kölgəyə səmanın işığı əlavə olunub (`SkyFill`, `WWGameState.cpp`).
 
 Tester üçün: `-gxskip -gxera=N` boş yaddaşda oyunu N-ci dövrdə başladır (`Grown`, `GenesisEra.cpp`), paketdə də işləyir; yerlər `/mnt/project-files/test/0.9.0-qisa-yollar.md`.
 

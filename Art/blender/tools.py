@@ -1,7 +1,8 @@
 """What the hand holds: a true stone axe and a smith's hammer, in place of the steel hatchet and the science fiction one.
   blender -b -P Art/blender/tools.py [-- names]      after Tools/fetch_polyhaven.py; writes Art/genesis/found/GX_<Name>.glb and Icon_<Name>.png, as found.py does.
 The hand knows a tool by its shaft: StoneAxe keeps the shaft of wooden_axe_03 point for point (butt at z -22.4) and its edge 12.3 out to -Y;
-HandHammer has its butt at z -11.9 and a shaft of 1.8 radius, as TrailHammer. Run Tools/tool_sockets.py on them afterwards. Shafts and the hammer's head: Poly Haven (CC0); the rest is ours."""
+HandHammer has its butt at z -11.9 and a shaft of 1.8 radius, as TrailHammer. Run Tools/tool_sockets.py on them afterwards.
+Lantern stands where the camp kit's stood, as tall as that. Shafts and the hammer's head: Poly Haven (CC0); the rest is ours."""
 import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -56,5 +57,14 @@ def f():
 def f():
     o = middle(found.one('cross_pein_hammer'), (.5, .5, 0)); put(o, (0, 0, 0), (0, 0, pi / 2), 1.45); worn = lambda g, c, r, k, h: (g.mix(g.mul(g.edge(.10), k, .7), c, (.46, .45, .43)), r, k, h)
     low = [v.co for v in o.data.vertices if v.co.z < .30]; rx, ry = max(abs(p.x) for p in low), max(abs(p.y) for p in low); print('WW hammer shaft', rx * 100, ry * 100); o.data.transform(Matrix.Translation((0, 0, -.119))); o.data.materials.clear(); o.data.materials.append(scanned('cross_pein_hammer', worn))
+
+@found.piece('Lantern')
+def f(): # a storm lantern, burning: the scan's brass as it is, clear glass, and in it a wick with its flame
+    got = scan('Lantern_01', tris=10500); k = 31.4 / 29.4; glow = found.flat('LampGlow', (1., .56, .2), .5, 0., 6.); glass = bpy.data.materials.new('GX_LanternGlass'); glass.use_nodes = True; b = glass.node_tree.nodes['Principled BSDF']; b.inputs['Base Color'].default_value = (.70, .72, .66, 1); b.inputs['Roughness'].default_value = .05; b.inputs['Alpha'].default_value = .18; glass.surface_render_method = 'BLENDED'
+    for o in got:
+        m = o.data.materials[0]; m.name = 'GX_Lantern' if 'glass' not in o.name else 'old'; m.surface_render_method = 'DITHERED'
+        if 'glass' in o.name: o.data.materials.clear(); o.data.materials.append(glass)
+        put(o, (0, 0, 0), (0, 0, 0), k)
+    turned((0, 0, 6.4), [(.62, 0), (.62, 1.0), (.42, 1.15)], got[0].data.materials[0] if 'glass' not in got[0].name else got[1].data.materials[0], n=12); lump(lambda d: Vector((d.x * .78 * (1 - .45 * max(0, d.z)), d.y * .42 * (1 - .45 * max(0, d.z)), 9.0 + d.z * (2.5 if d.z > 0 else 1.45))), glow, (14, 12))
 
 if __name__ == '__main__': run()

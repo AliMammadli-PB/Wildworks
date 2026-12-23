@@ -20,6 +20,7 @@
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Components/PointLightComponent.h"
 #include "Engine/StaticMeshActor.h"
+TArray<TObjectPtr<USoundBase>> WWLoadSounds(const TCHAR* Prefix, int32 Count); // WWCharacter.cpp
 
 enum GXPart {RightHand,LeftHand,RightSleeve,LeftSleeve,Pack,Inspected,Helmet,Torso,LegR,LegL,ShinR,ShinL,BootR,BootL,ArmR,ArmL,Slot0,Sheet=Slot0+12};
 // How a tool is held and swung, seen from the eyes: X ahead, Y right, Z up, in cm. Drawn frame by frame outside the engine
@@ -509,6 +510,27 @@ void UGenesisSession::WeatherTick(float Dt)
 	const float Was=Damp;
 	Damp=FMath::Clamp(Damp+Dt*(Wet>.3f?Wet/40:-1/180.f),0.f,1.f);
 	if(Skies&&(int32(Was*250)!=int32(Damp*250)||First))UKismetMaterialLibrary::SetScalarParameterValue(C,Skies,"Wet",Damp);
+	// Every other rain is a thunderstorm. The light is there at once, the sound comes at 343 m a second: count, and you know how far.
+	if(Wet>.7f&&!Title&&!bFilm&&(Weather==2||(int(S->Time/112)/5)%2==1)&&(Bolt-=Dt)<=0)
+	{
+		Bolt=FMath::FRandRange(9.f,32.f);BoltAge=0;
+		const float Off=FMath::Lerp(500.f,6000.f,FMath::Pow(FMath::FRand(),.8f)); // metres
+		BoltNear=FMath::GetMappedRangeValueClamped(FVector2f(500,6000),FVector2f(1,.16f),Off);
+		Rolls.Add({Off/343,FRotator(0,FMath::FRandRange(0.f,360.f),0).Vector()*Off});
+	}
+	if(BoltAge<.7f)
+	{
+		BoltAge+=Dt;
+		if(auto* Sky=C->GetWorld()->GetGameState<AWWGameState>())Sky->Flash(BoltAge>=.7f?0.f:BoltNear*(BoltAge<.07f?1.f:BoltAge<.13f?.2f:.75f*FMath::Exp(-8*(BoltAge-.13f))));
+	}
+	for(int32 I=Rolls.Num()-1;I>=0;I--)if((Rolls[I].Key-=Dt)<=0)
+	{
+		if(Claps.IsEmpty()){Claps=WWLoadSounds(TEXT("thunder_near"),2);Rumbles=WWLoadSounds(TEXT("thunder_far"),3);}
+		const float Off=float(Rolls[I].Value.Size());
+		const auto& From=Off<1500?Claps:Rumbles;
+		if(!From.IsEmpty())WWSay(C,From[FMath::RandHelper(From.Num())],C->GetActorLocation()+Rolls[I].Value.GetSafeNormal()*7000+FVector(0,0,5000),EWWReach::Tree,(Covered?.6f:1.f)*FMath::GetMappedRangeValueClamped(FVector2f(500,6000),FVector2f(1.9f,.7f),Off),FMath::FRandRange(.88f,1.04f));
+		Rolls.RemoveAt(I);
+	}
 	const bool Show=Falls>.04f;
 	if(Veil->IsVisible()!=(Show&&VeilLook))Veil->SetVisibility(Show&&VeilLook);
 	if(Rings->IsVisible()!=(Wet>.2f))Rings->SetVisibility(Wet>.2f);

@@ -38,6 +38,10 @@ SOURCES = {
     'snowfall': ('SSE_Library_SNOW', 'IMPACT/SNOWImpt_Body falls in hard snow' + CC),
     'wind_winter': ('Red_Library_Nature_Wind', 'R27-28-Big Cold Winter Wind.wav'),
     'wind_arctic': ('SSE_Library_WIND', 'GENERAL/WIND_Cold Arctic wind' + CC),
+    'thunder_roll': ('SSE_Library_WEATHER', 'THUNDER/THUN_Rolling thunder rumble' + CC),
+    'thunder_claps': ('SSE_Library_WEATHER', 'THUNDER/THUN_Thunder claps with long ring out; variation' + CC),
+    'thunder_far': ('SSE_Library_WEATHER', 'THUNDER/THUN_Thunder; long distant rolling sound' + CC),
+    'thunder_dull': ('SSE_Library_WEATHER', 'THUNDER/THUN_Thunderclap; strong but dull; could be explo' + CC),
     'surf': ('SSE_Library_WATER', 'SURF/WATRSurf_Surf; medium distance; loopable' + CC),
     'rocks': ('GOLD_TAPE_53_54_Water', 'G53-10-Surf on Rocks.wav'),
     'ship': ('Red_Library_Creaks', 'R28-03-Large Wood Ship Creaking.wav'),
@@ -87,6 +91,8 @@ PIECES = [
     *[(f'wolf_growl_{i:03d}', 'dog_growl', a, b, .06, .25, -20) for i, (a, b) in enumerate([(32.3, 34.4), (35.05, 36.75), (65.1, 67.15)])],
     *[(f'wolf_snap_{i:03d}', 'dog_growl', a, b, .03, .2, -16) for i, (a, b) in enumerate([(29.9, 30.95), (15.95, 17.4), (57.25, 58.7)])],
     *[(f'wolf_yelp_{i:03d}', 'dog_snarl', a, b, .01, .2, -17) for i, (a, b) in enumerate([(7.5, 8.3), (11.45, 12.6)])],
+    ('thunder_near_000', 'thunder_claps', 0, 15, .004, 6, -17), ('thunder_near_001', 'thunder_dull', .08, 10.4, .004, 3, -17),
+    ('thunder_far_000', 'thunder_far', .1, 15.6, .3, 4, -22), ('thunder_far_001', 'thunder_roll', .3, 11, .8, 4, -22), ('thunder_far_002', 'thunder_roll', 11, 21, .9, 3.5, -22),
     ('ship_horn_000', 'horn_ship', 6.55, 11.4, .03, .6, -20), ('ship_horn_001', 'horn_fog', .1, 7.0, .02, 1.5, -20),
 ]
 # Loops: (name, loudness, seconds the end fades into the start, layers of (source, [stretches], dB against the first))

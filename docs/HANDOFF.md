@@ -94,7 +94,21 @@ Bu faylı yeni Claude sessiyasına ver: "docs/HANDOFF.md oxu və davam et".
   **Əllər ağ görünür** (0.4.2-dəki kimi): 0.6.0-da düzəldilir.
 - **Yoxlanmayıb**: paketdə düşərgə qeydini götürmək, Linux, yeni səslərin qulaqla dinlənməsi, əl ilə başdan-sona oyun.
 
-## 0.8.0: balans, yaxın sandıqlar (feature/0.8.0, hələ yığılmayıb)
+## 0.8.0: ada (feature/0.8.0; 0.7.0 və 0.10.0-ın işləri də buradadır)
+Ali 23 dekabrda dedi: deyilənlərin hamısı 0.8.0-dadır, tapılan problemlər 0.9.0-da düzəlir. 0.7.0 ayrıca dərc olunmur.
+- **Xəritə** `/Game/Maps/Island` (4 × 4 km, quru 3 km-ə yaxın; Fir Vale içində öz yerindədir, köhnə yaddaş eyni yerdə açılır). Forma `Tools/island_shape.py` → `Art/island/plan.xz`;
+  rəqəmlər `Tools/island_make.py` (Unreal-sız, çayları da qazır) → `Art/island/out` (repoda yox); səthlər `island_surfaces.py`, `island_ground.py`, su `island_water.py`, hamısı bir yerdə `island_build.py`.
+  **Sıfırdan yığmaq**: `Tools/make_world.ps1` (18 addım, `-From ad`, `-Only a,b`, jurnallar `Saved/make_world`). Yer, biom, göl, su səviyyəsi oyunda `AWWIsland` (`WWIsland.h`).
+- **Üzmək** `AWWCharacter::Swim`: 60 m-dən sonra yorulur və sahilə aparılır. **Su** `GenesisSea.cpp`: sal (I dövr) və motorlu qayıq (V dövr); E suya qoyur, mindirir, düşürür. Yaddaşda bir gəmi qalır (`Boat`, `BoatAt`, `BoatYaw`).
+- **Hekayə**: film (`GenesisFilm.cpp`, `Content/Movies/Opening.mp4`; `-gxnofilm`, `-gxfilm`), Rauf və Nigarın yeddi vərəqi (`GenesisNotes.cpp`, `Tools/notes.json`, `notes_art.py`), sonra mayak (`LampTick`): motor, 10 naqil, 10 yanacaq.
+  12 saniyəyə cavab gəlir, 85 saniyəyə qayıq. Getmək sonluqdur (`Leaving`), ada qalır. Mərhələlər `Milestones`: `LampLit`, `Answered`, `Friends`, `Left`, `Stayed`.
+- **Kağız xəritə** (M) `GenesisMap.cpp`, `map_import.py`: gəzdikcə çəkilir. **Soyuq** `GenesisCold.cpp`: qar, islaqlıq, kürk, tonqal; öldürmür.
+- **Heyvanlar** `WWAnimal`: dovşan, maral, maral anası, çöldonuzu, canavar (`Tools/animals_import.py`, yoxdursa köhnə modellər). Canavar yalnız dağda, qarda və qoca meşədə, düşərgədən 600 m uzaqda; odlu fənərdən çəkinir. Ayar: "Heyvanlar hücum edir".
+- **Hava** `Tools/rain_fx.py`: `MPC_Weather.Wet` yer materiallarını isladır, `M_Rain` yağış və qar, `M_Splash` damcı halqaları, `M_Beam` mayakın şüası. `Overcast` göyü bozardır.
+- **Modellər**: `Art/genesis/found`, `machines`, `animals` (Dizaynerin, hamısı AI-siz qadağası olan paketlərdən kənar). `Model()` əvvəl `Painted` (maşınlar), sonra `Scanned` (tapılanlar), sonra köhnələri götürür.
+- **Sınaq**: `-gxeratest` ada xəritəsində `GENESIS WILD / COLD / ISLE / NOTES / SEA / PLAN` sətirlərini verir; bədən `-gxkit -gxbodytest` (canavarlar 9), `-gxshow=beasts`. Mühərriksiz yoxlama: `Tools/check_text.py`, `Tools/balance.py`.
+
+## 0.8.0: balans, yaxın sandıqlar (feature/0.8.0)
 Plan: oyun dizaynerinin yazısı `design/spec-after-0.7.0.md` (layihə qovluğunda, repoda yox). Hissələr 1-6 buradadır.
 - **Balans** (`Charge`, `Eras`): kömür generatoru tam yükdə dəqiqədə 6 kömür və 6 su yandırır (əvvəl 2), yəni bir mədən və bir nasos beş generator saxlayır; yanacaq generatoru 6 yanacaq.
   Dövrlərin say məqsədləri iki dəfəyə yaxın artıb, soba 12 daşdır. `Tools/balance.py` eyni saylarla: təcrübəli oyunçu üçün cəmi təxminən 122 dəqiqə.

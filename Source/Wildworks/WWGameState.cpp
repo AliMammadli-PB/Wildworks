@@ -135,6 +135,13 @@ void AWWGameState::Overcast(float Grey)
 	if (SkyLight.IsValid()) SkyLight->SetIntensity(SkyFull * FMath::Lerp(1.f, 1.25f, Grey));
 }
 
+void AWWGameState::Flash(float Bright)
+{
+	if (!Sun.IsValid() || SunFull < 0.f) return;
+	Sun->SetIntensity(SunFull * (1.f - .86f * GreyNow) + Bright * (SunFull > 1.f ? 5.f : 1.8f)); // the eye is open wider at night
+	if (SkyLight.IsValid()) SkyLight->SetIntensity(SkyFull * FMath::Lerp(1.f, 1.25f, GreyNow) * (1.f + 3.f * Bright));
+}
+
 void AWWGameState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
 {
 	Super::GetLifetimeReplicatedProps(OutLifetimeProps);

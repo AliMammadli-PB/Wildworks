@@ -476,9 +476,13 @@ public:
 	void LampTick(float Dt);
 	bool LeaveWords(float& Dark,FString& Line) const;
 	void SeaTest();
+	void SeaShow(const FString& What);
 	TWeakObjectPtr<AStaticMeshActor> Vessel,LampLens,Friends;
 	UPROPERTY() TObjectPtr<UAudioComponent> BoatHum;
 	bool Aboard=false,ByFriends=false;
+	float Bolt=14,BoltAge=9,BoltNear=0;TArray<TPair<float,FVector>> Rolls; // the next lightning, how old and how bright the last one is, and the thunder still on its way (WeatherTick)
+	UPROPERTY() TArray<TObjectPtr<USoundBase>> Claps;
+	UPROPERTY() TArray<TObjectPtr<USoundBase>> Rumbles;
 	float BoatGo=0,OarRun=0,OarSide=1,LampFor=0,RayDark=-1,Coming=0,Leaving=0;
 	int32 LensLook=0;
 	FVector BerthAt=FVector::ZeroVector,BerthFrom=FVector::ZeroVector;

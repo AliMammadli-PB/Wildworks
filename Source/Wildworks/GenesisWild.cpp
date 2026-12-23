@@ -300,7 +300,7 @@ void UGenesisSession::FindWild()
 		else if (const FString Path=T->GetStaticMesh()->GetPathName();Path.Contains(TEXT("sapling"))||Path.Contains(TEXT("rock_moss"))) Thicket.Add(*T);
 	}
 	for (TActorIterator<AStaticMeshActor> A(C->GetWorld());A;++A)
-		if (const auto* M=A->GetStaticMeshComponent()->GetStaticMesh();M&&M->GetPathName().Contains(TEXT("sapling"))) Young.Add(*A);
+		if (const UStaticMesh* M=A->GetStaticMeshComponent()->GetStaticMesh();M&&M->GetPathName().Contains(TEXT("sapling"))) Young.Add(*A);
 	for (const FVector& P:S->Pruned) // the axe has been here
 	{
 		for (const auto& Weak:Thicket) if (auto* Painted=Weak.Get();Painted&&Painted->GetStaticMesh()&&Painted->GetStaticMesh()->GetPathName().Contains(TEXT("sapling")))

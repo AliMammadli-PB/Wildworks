@@ -189,6 +189,22 @@ void UGenesisSession::BodyTest(float Dt)
 				Expect(bStands&&Then>=Most-2&&Same==Then&&N->OwnStump(),FString::Printf(TEXT("%s: eight blows in eight places and it stands (%d of %d left), %d more in one place fell it, %s"),*Look->GetName(),Then,Most,Same,N->Carved()||N->OwnStump()?TEXT("cut for real"):TEXT("PAINTED ONLY")));
 				N->Destroy();
 			}
+		// An old giant, and one who keeps the button down: the aim wanders a hand up and down, and it goes all the same.
+		if (Case==4&&Try==0&&!bBegun)
+		{
+			AWWResourceNode* Old=nullptr;
+			for (TActorIterator<AWWResourceNode> A(C->GetWorld());A;++A)
+				if (A->Item=="Wood"&&!A->bSpent&&A->HitsRemaining()==A->Hits&&A->TrunkRadius*A->GetActorScale3D().X>60&&FVector::Dist2D(A->GetActorLocation(),C->GetActorLocation())>7000&&(!Old||A->Hits>Old->Hits)) Old=*A;
+			if (Old)
+			{
+				const FVector Foot=Old->GetActorLocation();
+				int32 Blows=0,Roots=0;
+				for (;Blows<60&&!Old->bSpent;Blows++) Old->Hit(C->Inventory,EWWTool::Axe,Foot+FVector(300,0,0),FVector(Foot.X,Foot.Y,Bare(Foot)+130+FMath::Sin(Blows*2.4)*12)+FVector(Old->TrunkRadius*Old->GetActorScale3D().X*.95,0,0));
+				for (UActorComponent* X:Old->GetComponents()) if (auto* Part=Cast<UStaticMeshComponent>(X);Part&&Part->GetStaticMesh()&&Part->GetStaticMesh()->GetName().StartsWith(TEXT("Roots_"))) Roots=FMath::RoundToInt32(46.5*Part->GetComponentScale().Z);
+				Expect(Old->bSpent&&Blows<=Old->Hits+1&&Roots<80,FString::Printf(TEXT("a giant %.0f cm in radius falls after %d blows of %d, its roots reach %d cm up the trunk"),Old->TrunkRadius*Old->GetActorScale3D().X,Blows,Old->Hits,Roots));
+			}
+			else UE_LOG(LogTemp,Display,TEXT("GENESIS BODY: no giant stands further than 70 m from here"));
+		}
 		if (!bBegun)
 		{
 			AWWResourceNode* Best=nullptr;

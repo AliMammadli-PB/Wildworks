@@ -244,7 +244,7 @@ void UGenesisSession::Bite(const FHitResult& H,FVector Way,float Progress)
 	S->Did(A->Item,A->YieldPerHit+More);
 	C->Jolt(T.Jolt);
 	Halt=T.Stop; Pull=T.Pull;Contact=A; Bitten=0; // the tool stops dead in the wood, then comes out against it
-	Feedback(FString::Printf(TEXT("+%d   %s"),A->YieldPerHit+More,*Name(A->Item)));
+	Feedback(FString::Printf(TEXT("+%d   %s"),A->YieldPerHit+More,*Name(A->Item))+(A->Strayed()?TEXT("      ")+FString(GXT("Eyni yerə vur","Strike the same place","Aynı yere vur")):FString()));
 	if(FParse::Param(FCommandLine::Get(),TEXT("gxgripqa")))UE_LOG(LogTemp,Display,TEXT("Grip QA %s remaining %d spent %d"),*A->Item.ToString(),A->HitsRemaining(),int(A->bSpent));
 	if(A->RequiredTool==EWWTool::Axe)
 	{

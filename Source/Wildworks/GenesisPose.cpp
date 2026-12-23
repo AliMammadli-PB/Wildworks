@@ -651,19 +651,20 @@ void UGenesisSession::WeatherTick(float Dt)
 	if(auto& View=C->Camera->PostProcessSettings;Slot==TEXT("Genesis_FirVale")&&View.bOverride_ColorSaturation)View.ColorSaturation=FVector4(1,1,1,.92f*Here(.85f,.9f,.8f,1.08f)*(1-(Murk>0?.18f:.05f)*Murk)); // WWGameState sets the .92 and leaves it
 	if(Soil){Soil->SetScalarParameterValue("Dryness",1-Wet*.76f);Soil->SetScalarParameterValue("SoilTint",.91f-.45f*Wet);}
 	if(Needle)Needle->SetScalarParameterValue("WindIntensity",Blow*4.8f);
-	if(WindLoop) WindLoop->SetVolumeMultiplier((Covered?Hush*.1f:.42f)*Blow);
+	WWDuck=FMath::FInterpTo(WWDuck,(Radio&&Radio->IsPlaying())||(NoteVoice&&NoteVoice->IsPlaying())?.35f:1.f,Dt,4.f);
+	if(WindLoop) WindLoop->SetVolumeMultiplier(WWDuck*(Covered?Hush*.1f:.42f)*Blow);
 	if(Rains.Num()==4) // a drizzle, rain, a downpour, and all of it on the roof overhead
 	{
 		const float Under=1-(Below1?.96f:.8f)*Roofed,Low=FMath::SmoothStep(.02f,.3f,Wet),Mid=FMath::SmoothStep(.32f,.62f,Wet),Hard1=FMath::SmoothStep(.68f,.97f,Wet);
 		const float Loud[]={FMath::Sqrt(Low*(1-Mid)),FMath::Sqrt(Mid*(1-Hard1)),FMath::Sqrt(Hard1),Below1?0.f:Roofed*Low};
 		static const float Level1[]={.45f,.62f,.8f,.75f};
-		for(int32 I=0;I<4;I++)if(Rains[I])Rains[I]->SetVolumeMultiplier(FMath::Max(.001f,Loud[I]*Level1[I]*(I<3?Under:.5f+.5f*Wet)));
+		for(int32 I=0;I<4;I++)if(Rains[I])Rains[I]->SetVolumeMultiplier(FMath::Max(.001f,WWDuck*Loud[I]*Level1[I]*(I<3?Under:.5f+.5f*Wet)));
 	}
-	else if(RainLoop) RainLoop->SetVolumeMultiplier(Wet*(Covered?Hush*.1f:.52f));
+	else if(RainLoop) RainLoop->SetVolumeMultiplier(WWDuck*Wet*(Covered?Hush*.1f:.52f));
 	// Birds sing by day and fall silent in the rain; the canopy hisses with the gusts; the music sits far behind it all.
 	const float Clock=FMath::Fmod(8+S->Time/180,24.f),Daylight=FMath::Clamp(Clock-5.5f,0.f,1.f)*FMath::Clamp(19.5f-Clock,0.f,1.f);
-	if(BirdLoop) BirdLoop->SetVolumeMultiplier(FMath::Max(.001f,Daylight*(1-Wet)*(Covered?Hush*.15f:.55f)*Here(.5f,.35f,.6f,1.4f)*(1-(Murk>0?.8f:.3f)*Murk)*(1-Cold)));
-	if(LeafLoop) LeafLoop->SetVolumeMultiplier((Covered?Hush*.07f:.36f)*Gust*Here(.3f,1.3f,.6f,.3f)*(1-.9f*Cold));
+	if(BirdLoop) BirdLoop->SetVolumeMultiplier(FMath::Max(.001f,WWDuck*Daylight*(1-Wet)*(Covered?Hush*.15f:.55f)*Here(.5f,.35f,.6f,1.4f)*(1-(Murk>0?.8f:.3f)*Murk)*(1-Cold)));
+	if(LeafLoop) LeafLoop->SetVolumeMultiplier(WWDuck*(Covered?Hush*.07f:.36f)*Gust*Here(.3f,1.3f,.6f,.3f)*(1-.9f*Cold));
 	IsleAir(Dt,GroundNow,Blow,Daylight*(1-Wet));
 	// When the wind leans on the wood, a trunk somewhere near groans, now to one side, now behind.
 	if((Groan-=Dt*FMath::Max(0.f,Gust-.7f)*(1-Cold))<=0&&!Title)
@@ -672,10 +673,10 @@ void UGenesisSession::WeatherTick(float Dt)
 		if(Groan>-1&&!Trunks.IsEmpty())WWSay(C,Trunks[FMath::RandHelper(Trunks.Num())],C->GetActorLocation()+Side+FVector(0,0,350),EWWReach::Tree,FMath::FRandRange(.16f,.34f),FMath::FRandRange(.6f,.95f));
 		Groan=FMath::FRandRange(6.f,22.f);
 	}
-	if(NightLoop) NightLoop->SetVolumeMultiplier(FMath::Max(.001f,(1-Daylight)*(1-Wet)*(Covered?Hush*.15f:.45f)));
+	if(NightLoop) NightLoop->SetVolumeMultiplier(FMath::Max(.001f,WWDuck*(1-Daylight)*(1-Wet)*(Covered?Hush*.15f:.45f)));
 	if(MusicLoop)
 	{
-		MusicLoop->SetVolumeMultiplier(FMath::Max(.001f,(Voice>0?.12f:.4f)*UWWUserSettings::Get()->MusicVolume)); // it steps back while someone speaks
+		MusicLoop->SetVolumeMultiplier(FMath::Max(.001f,(Voice>0?.12f:.4f*WWDuck)*UWWUserSettings::Get()->MusicVolume)); // it steps back while someone speaks
 		if(!MusicLoop->IsPlaying()&&(Quiet+=Dt)>50) // a piece, a quiet minute, the next
 		{
 			static const FName Pieces[]={"Music","Music2","Music3"};

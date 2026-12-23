@@ -119,7 +119,7 @@ for l in plan['lakes']:
     water[m] = z; pond[m] = len(lakes) + 1; stones = np.maximum(stones, m * 1.); lakes.append(dict(name=l['name'], pos=[round(mid[0]), round(mid[1]), z], reach=round(reach + 200), hectares=round(size, 1), cells=cells))
     say(l['name'], '%.1f ha, %.1f m deep' % (size, (z - h[m].min()) / 100))
 
-rivers = []
+rivers, full = [], pond.copy()
 for r in plan['rivers']:
     p = even(np.array(r['points'], float)[:, [0, 1, 3]], 100); name = r['name']
     if name == 'Vale River' and stream is not None:   # it takes over where the stream ends, in its direction and as wide
@@ -150,13 +150,17 @@ for r in plan['rivers']:
     lake = water[where] > g + 5; sea = g < SEA - 20; hold = mine[where] | lake | sea      # not in the vale's own square, nor in standing water
     end = row >= n - 2; new = np.where(hold | end, g, new)
     h[where] = new; soft = nd.gaussian_filter(h[where], 1.3); h[where] = np.where((dist > hf + 80) & (dist < hf + 1400) & ~hold, soft, h[where])
-    pond[where] = np.where((dist < hf + 900) & (level[row] < plan['lakes'][int(pond[where].max()) - 1]['pos'][2] - 12 if pond[where].any() else False), 0, pond[where])   # the brook that leaves it is not the lake
+    pond[where] = np.where((dist < hf + 900) & (level[row] < plan['lakes'][int(pond[where].max()) - 1]['pos'][2] - 6 if pond[where].any() else False), 0, pond[where])   # the brook that leaves it is not the lake
     stones[where] = np.maximum(stones[where], 1 - ease((dist - hf - 120) / 420)); wet[where] = np.maximum(wet[where], 255 * (1 - ease((dist - hf) / 1200))).astype(np.uint8)
     last = min(n, mouth + 25); q = slice(0, last)
     rows = [dict(x=round(float(a), 1), y=round(float(b), 1), z=round(float(c), 1), half=round(float(d)), deep=round(float(e)), white=round(float(f), 2), speed=round(float(s))) for (a, b, _), c, d, e, f, s in zip(p[q], level[q], half[q], deep[q], white[q], speed[q])]
     under = level[q] - at(h, p[q, 0], p[q, 1]); rivers.append(dict(name=name, rows=rows))
     rim = np.min([at(h, p[:mouth, 0] + side[:mouth, 0] * k * (half[:mouth] + 300), p[:mouth, 1] + side[:mouth, 1] * k * (half[:mouth] + 300)) - level[:mouth] for k in (-1, 1)], 0) if mouth > 5 else np.zeros(1)
     say(f"{name}: {last} m, {level[0]:.0f} to {level[last - 1]:.0f} cm, {under.min():.0f} to {under.max():.0f} cm deep in the middle, steepest {fall.max() * 100:.0f} %, white {np.mean(white > .3) * 100:.0f} %, cut {np.percentile(low[:mouth] - level[:mouth], 99):.0f} cm into the land at most, lowest bank {rim.min():.0f} cm over it")
+
+for k, l in enumerate(lakes):   # nor does its sheet of water reach out over the brook: that hung up to 90 cm in the air where the bed goes down
+    kept, lost = [(m[:4032, :4032]).reshape(1008, 4, 1008, 4).any((1, 3)) for m in (pond == k + 1, (full == k + 1) & (pond != k + 1))]
+    l['cells'] = [[int(a), int(b)] for a, b in zip(*np.nonzero(kept & ~lost)[::-1])]; say(l['name'], 'gives', int(lost.sum()), 'squares to its brook')
 
 if stream is not None:   # the river's first bank was heaped over the last metres of the stream that feeds it: its own bed is dug free again
     where, dist, row = near(stream, 900); was = np.full((SIZE, SIZE), np.nan, np.float32); was[box] = real; was = was[where]
@@ -181,9 +185,17 @@ wind = np.radians(24.); along, across = X * np.cos(wind) + Y * np.sin(wind), Y *
 def ridges(wide, high, lee, seed):   # their crests wander, swell and die out
     t = along / wide + .55 * drift(wide / 100 * .9, seed) + .1 * drift(wide / 100 * .22, seed + 1); t -= np.floor(t); size = np.clip(.62 + .42 * drift(wide / 100 * .8, seed + 2), .08, 1.35)
     return high * size * np.where(t < 1 - lee, ease(t / (1 - lee)) ** .85, 1 - ease((t - 1 + lee) / lee))
-heap = dune * ((1 - calm) * (ridges(8800, 780, .24, 90) + ridges(3100, 150, .26, 94)) + (.25 + .75 * (1 - calm)) * ridges(1300, 42, .3, 97)); heap = nd.gaussian_filter(heap, .8); h += heap
+heap = dune * ((1 - calm) * (ridges(8800, 780, .24, 90) + ridges(3100, 150, .26, 94)) + (.25 + .75 * (1 - calm)) * ridges(1300, 42, .3, 97)); heap = nd.gaussian_filter(heap, .8)
+def slid(a):   # what is steeper than sand can stand, 32 degrees, has run down: no point is higher over another than that
+    a = a.copy()
+    for _ in range(26):
+        for by in ((1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (1, -1), (-1, 1), (-1, -1)): np.minimum(a, np.roll(a, by, (0, 1)) + 62.5 * np.hypot(*by), out=a)
+    return a
+ys, xs = np.nonzero(heap > 1); part = np.s_[ys.min() - 30:ys.max() + 31, xs.min() - 30:xs.max() + 31]; sand, rock = heap[part], h[part]
+sand = (slid(sand) - slid(-sand)) / 2   # as much heaped up at the foot as came down from the crest
+heap[part] = nd.gaussian_filter(np.maximum(slid(rock + sand) - rock, 0), .6) * ~mine[part]; h += heap
 if stream is not None: assert not heap[box][edge].any()
-say('dunes over %.0f ha, %.1f m high at most, steepest %.0f degrees' % ((heap > 30).sum() / 1e4, heap.max() / 100, np.degrees(np.arctan(np.percentile(np.hypot(*np.gradient(h, 100.))[heap > 150], 99.8))))); del gx, gy, calm, along, across
+say('dunes over %.0f ha, %.1f m high at most, steepest %.0f degrees' % ((heap > 30).sum() / 1e4, heap.max() / 100, np.degrees(np.arctan(np.percentile(np.hypot(*np.gradient(h, 100.))[heap > 150], 99))))); del gx, gy, calm, along, across
 
 # ---------------------------------------------------------------- pictures and tables
 O = ROOT / 'out'; O.mkdir(parents=True, exist_ok=True)

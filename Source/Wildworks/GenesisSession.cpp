@@ -567,7 +567,10 @@ void UGenesisSession::SpawnNodes()
 	for(TActorIterator<ATargetPoint> A(C->GetWorld());A;++A)
 		if(A->Tags.Num()>1&&A->Tags[0]=="Deposit")Deposits.Add({A->Tags[1],A->GetActorLocation(),float(A->GetActorScale3D().X)*100});
 	for(TActorIterator<ATargetPoint> A(C->GetWorld());A;++A)
+	{
 		if(A->ActorHasTag("Mud"))Mud.Add(FVector4(A->GetActorLocation(),A->GetActorScale3D().X*100));
+		if(A->Tags.Num()>1&&A->Tags[0]=="Side")if(const int32 I=FCString::Atoi(*A->Tags[1].ToString());I>=0&&I<4)Marks[I]=A->GetActorLocation();
+	}
 	const FGXDeposit* Seam=Deposits.FindByPredicate([](const FGXDeposit& D){return D.Item=="IronOre";});
 	FRandomStream R(4107);
 	int32 Made=0, Own=0;

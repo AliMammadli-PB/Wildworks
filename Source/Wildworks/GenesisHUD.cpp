@@ -581,6 +581,7 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
     Spots.Add({GX("Naməlum siqnal","Unknown signal","Bilinmeyen sinyal"),S->Places[N].Pos});
    }
    for(const auto& D:S->Drops)if(D.Kind=="Bag")Spots.Add({GX("Çantan","Your bag","Çantan"),D.Pos});
+   for(int32 I=0;I<4;I++)if(!Marks[I].IsZero()&&(S->Sides&(1<<I)))Spots.Add({SideName(I),Marks[I]});
    if(!Mud.IsEmpty())Spots.Add({GX("Su","Water","Su"),FVector(Mud[0])});
    if(const auto* Brook=AWWStream::Of(C)){double Across;const int32 I=Brook->Near(C->GetActorLocation(),Across);if(I>=0&&Across>900)Spots.Add({GX("Dərə","Stream","Dere"),FVector(Brook->Path[I])});}
    const float Facing=C->GetControlRotation().Yaw,Half=390;
@@ -643,6 +644,7 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
 		}
 	}
 	if(EraShow>0&&Finale<=0&&!C->bBuild)DrawEra(H,W,K);
+	else if(SideShow>0&&Finale<=0&&!C->bBuild)DrawSide(H,W,K);
 	if(Finale>0)
 	{
 		// The end of the story, told where the recording was: under the view, which stays clear.

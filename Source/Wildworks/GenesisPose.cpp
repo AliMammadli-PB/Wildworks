@@ -424,19 +424,29 @@ void UGenesisSession::WeatherTick(float Dt)
 	for(const auto& U:S->Units)
 		if ((U.Kind=="Roof"||U.Kind=="Floor")&&U.Pos.Z>C->Camera->GetComponentLocation().Z &&
 			(U.Pos-C->GetActorLocation()).GetAbs().X<150 && FMath::Abs(U.Pos.Y-C->GetActorLocation().Y)<150){Covered=true;break;}
+	// Each side of the valley has its own air: these are how much more or less of a thing there is where the player stands.
+	float Share[4];const float Out=SideShare(C->GetActorLocation(),Share);
+	auto Here=[&](float Heath,float Old,float Fen,float Meadow){return FMath::Lerp(1.f,Share[0]*Heath+Share[1]*Old+Share[2]*Fen+Share[3]*Meadow,Out);};
+	if(!Title&&Intro<=0)
+	{
+		for(int32 I=0;I<4;I++)if(Out>.9f&&Share[I]>.75f&&I!=SideAt){SideAt=I;if(!(S->Sides&(1<<I))){S->Sides|=1<<I;SideShow=6;C->Sound(C->UiSelect,.35f);}}
+		SideShow-=Dt;
+	}
 	Wet=FMath::FInterpTo(Wet,Map!=1&&(Phase==2||Intro>0)?1.f:0.f,Dt,.8f); // it does not rain in the desert
 	if(auto* Brook=AWWStream::Of(C))Brook->Rain(Wet);
 	if(const int32 Now=Covered?1:0;Indoors!=Now){Indoors=Now;WWRoom(C,Covered);} // under a roof every sound has walls round it
 	Gust=(Phase==4?2.4f:1.f)*(.75f+.23f*FMath::Sin(.68f*S->Time));
-	if(Fog)Fog->SetFogDensity(FMath::FInterpTo(Fog->FogDensity,Phase==3?.19f:.027f+Wet*.048f,Dt,.4f));
+	const float Blow=Gust*Here(1.7f,.5f,.6f,1);
+	if(Fog)Fog->SetFogDensity(FMath::FInterpTo(Fog->FogDensity,Phase==3?.19f*FMath::Clamp(Here(.5f,1.4f,2.6f,.6f),.7f,1.2f):.027f*Here(.5f,1.4f,2.6f,.6f)+Wet*.048f,Dt,.4f));
+	if(auto& View=C->Camera->PostProcessSettings;Out>0&&View.bOverride_ColorSaturation)View.ColorSaturation=FVector4(1,1,1,.92f*Here(.85f,.9f,.8f,1.08f)); // WWGameState sets the .92 and leaves it
 	if(Soil){Soil->SetScalarParameterValue("Dryness",1-Wet*.76f);Soil->SetScalarParameterValue("SoilTint",.91f-.45f*Wet);}
-	if(Needle)Needle->SetScalarParameterValue("WindIntensity",Gust*4.8f);
-	if(WindLoop) WindLoop->SetVolumeMultiplier((Covered?.1f:.42f)*Gust);
+	if(Needle)Needle->SetScalarParameterValue("WindIntensity",Blow*4.8f);
+	if(WindLoop) WindLoop->SetVolumeMultiplier((Covered?.1f:.42f)*Blow);
 	if(RainLoop) RainLoop->SetVolumeMultiplier(Wet*(Covered?.1f:.52f));
 	// Birds sing by day and fall silent in the rain; the canopy hisses with the gusts; the music sits far behind it all.
 	const float Clock=FMath::Fmod(8+S->Time/180,24.f),Daylight=FMath::Clamp(Clock-5.5f,0.f,1.f)*FMath::Clamp(19.5f-Clock,0.f,1.f);
-	if(BirdLoop) BirdLoop->SetVolumeMultiplier(FMath::Max(.001f,Daylight*(1-Wet)*(Covered?.15f:.55f)));
-	if(LeafLoop) LeafLoop->SetVolumeMultiplier((Covered?.07f:.36f)*Gust);
+	if(BirdLoop) BirdLoop->SetVolumeMultiplier(FMath::Max(.001f,Daylight*(1-Wet)*(Covered?.15f:.55f)*Here(.5f,.35f,.6f,1.4f)));
+	if(LeafLoop) LeafLoop->SetVolumeMultiplier((Covered?.07f:.36f)*Gust*Here(.3f,1.3f,.6f,.3f));
 	// When the wind leans on the wood, a trunk somewhere near groans, now to one side, now behind.
 	if((Groan-=Dt*FMath::Max(0.f,Gust-.7f))<=0&&!Title)
 	{

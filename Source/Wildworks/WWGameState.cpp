@@ -102,8 +102,8 @@ void AWWGameState::Tick(float Dt)
 			{
 				// A photograph of a wood: greens a little greyer than the engine paints them, deep shadow under the crowns, and
 				// neither the sky's holes nor the black under a fern lose their drawing (local exposure).
+				if (!View.bOverride_ColorSaturation) View.ColorSaturation = FVector4(1.f, 1.f, 1.f, .92f); // from then on the side of the valley the player is on has its say (WeatherTick)
 				View.bOverride_ColorSaturation = View.bOverride_ColorContrast = View.bOverride_LocalExposureHighlightContrastScale = View.bOverride_LocalExposureShadowContrastScale = true;
-				View.ColorSaturation = FVector4(1.f, 1.f, 1.f, .92f);
 				View.ColorContrast = FVector4(1.f, 1.f, 1.f, 1.06f);
 				View.LocalExposureHighlightContrastScale = .8f;
 				View.LocalExposureShadowContrastScale = .85f;

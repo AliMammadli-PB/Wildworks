@@ -84,6 +84,30 @@ void UGenesisSession::ClearWood(FVector At,double Reach) // open ground: for a b
 	}
 }
 
+void UGenesisSession::MakeWay()
+{
+	// Only what stands inside a thing: a tree the player has built beside stays.
+	for (const auto& U:S->Units)
+		ClearWood(U.Pos,S->Def(U.Kind)->Power!=0||U.Kind=="Chest"||U.Kind=="Base"||U.Kind=="Floor"||U.Kind=="Bed"||U.Kind=="Bench"||U.Kind=="Kiln"?120:40);
+	for (int32 J=0;J<Lines.Num()&&J<S->Links.Num();J++)
+		if (UGenesisSave::Laid(S->Links[J].Kind)) for (int32 I=0;I<Lines[J].Path.Num();I+=2) ClearWood(Lines[J].Path[I],60);
+}
+// ---- the four sides: what grows there is Tools/vale_wide.py's, and this is the same sum as its `shares`
+float UGenesisSession::SideShare(FVector P,float (&Share)[4]) const
+{
+	const double X=P.X-ValeX,Y=P.Y-ValeY;
+	double A=FMath::RadiansToDegrees(FMath::Atan2(Y,X))+14*FMath::Sin((P.X+2*P.Y)/3100);
+	A=FMath::Fmod(A+720,360.)/90;
+	const int32 I=int32(A)%4;
+	const float F=FMath::SmoothStep(.3f,.7f,float(A-FMath::FloorToDouble(A)));
+	for (int32 J=0;J<4;J++) Share[J]=(J==I?1-F:0)+(J==(I+1)%4?F:0);
+	return Slot==GXVale?FMath::Clamp(float(FMath::Sqrt(X*X+Y*Y)-9000)/4000,0.f,1.f):0;
+}
+FString UGenesisSession::SideName(int32 I) const
+{
+	return I==0?GX("Daşlı çöl","Stony heath","Taşlı bozkır"):I==1?GX("Qoca meşə","Old wood","Yaşlı orman"):I==2?GX("Bataqlıq","The fen","Bataklık"):GX("Çəmən","The meadow","Çayır");
+}
+
 // ---- what is found far out: once, kept in the save, like the beds near by
 void UGenesisSession::FindWild()
 {
@@ -167,6 +191,7 @@ void UGenesisSession::FindWild()
 		FFileHelper::SaveStringToFile(TEXT("[")+Out+TEXT("]"),*(FPaths::ProjectSavedDir()/TEXT("vale_places.json")));
 	}
 	Camps();
+	MakeWay();
 	FRandomStream R(2087);
 	for (int32 I=0;I<GXHerd;I++) SpawnBeast(R,2500);
 	UE_LOG(LogTemp,Display,TEXT("GENESIS wild: %d kinds of far firs, %d rich beds, %d places, %d animals"),Woods.Num(),S->Outer.Num(),S->Places.Num(),Beasts.Num());
@@ -419,6 +444,12 @@ void UGenesisSession::WildTest()
 	C->Inventory->Add("Meat",1);C->Inventory->Add("Roast",1);C->Health=60;
 	Eat();Expect(S->Food==55&&C->Inventory->CountOf("Roast")==0&&C->Inventory->CountOf("Meat")==1&&C->Health==72&&S->Strong==HotMeal,TEXT("the best thing first, and it gives strength"));
 	Eat();Expect(S->Food==67&&C->Health==64,TEXT("raw meat makes sick"));
+	for (int32 I=0;I<4&&Slot==GXVale;I++)
+	{
+		float Share[4];const float Far=SideShare(FVector(ValeX,ValeY,0)+FRotator(0,90*I,0).Vector()*20000,Share);
+		Expect(Far>.99f&&Share[I]>.99f&&SideShare(FVector(ValeX,ValeY,0),Share)==0,*FString::Printf(TEXT("side %d is itself, and the first wood is none of them"),I));
+		if (Marks[I].IsZero()) UE_LOG(LogTemp,Warning,TEXT("GENESIS WILD no landmark on side %d: run Tools/vale_wide.py"),I);
+	}
 	if (Slot==GXVale)
 	{
 		Expect(S->Outer.Num()==4,TEXT("four rich beds"));

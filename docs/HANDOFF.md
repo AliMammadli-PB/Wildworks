@@ -102,6 +102,10 @@ Plan: oyun dizaynerinin yazısı `design/spec-after-0.7.0.md` (layihə qovluğun
 - **Yaxın sandıqlar** (`Has`, `Pay`, `ChestReach` 30 m): tikmək, köçürmək, nişan artırmaq və əl ilə hazırlamaq əvvəl çantadan, sonra ən yaxın sandıqdan götürür. Dron meydançasından və maşından götürmür.
 - **Siqnallar** (`SignalFrom`): səkkiz naməlum yer pusulada öz dövründə görünür, radio mesajından sonra bir sətir deyilir. Gəzib tapılan yer əvvəlki kimi sayılır.
 - **Dövrlərin hədiyyələri** (`Gifts`, `GiftText`, `TakeGift`): Mis, Sənaye, Neft və Süni intellekt dövründə ikisindən biri seçilir (zavod pəncərəsi, 1 və ya 2, yaxud klik). Köhnə yaddaşdan keçilmiş dövrlər üçün də soruşulur. Rəqəmlər `Pace`, `Gale`, `Thrift`, `PackRoom`, `Bite`, `NearChests` içindədir.
+- **Dörd tərəf** (`Tools/vale_wide.py` yenidən yazılıb, `SideShare`, `WeatherTick`): şərq daşlı çöl (dik daşların dairəsi), cənub qoca meşə (üç nəhəng yan-yana), qərb bataqlıq (dərənin dönməsində qurumuş gövdələr), şimal çəmən
+  (tək nəhəng, gül ləkələri). Uzaq küknarlar da çöldə və çəməndə seyrəlir. Duman, rəng, quş, yarpaq və külək hər tərəfdə başqadır, 90 m-dən 130 m-ə qədər yavaş-yavaş dəyişir. İlk girişdə ad yazılır, sonra pusulada görünür (`Sides`).
+  - Xəritə: 0.7.0-ın dərəli `FirVale.umap`-ı üstündə, əvvəl `-gxplaces` (yeni oyun), sonra `vale_wide.py`. Dərəyə toxunmur; yenidən işə salmaq olar. Logda dörd "landmark at" sətri olmalıdır.
+  - `MakeWay`: yeni xəritə oyunçunun tikdiyi şeyin içində ağac əkibsə, ağac yox olur.
 
 ## 0.7.0: səsin fizikası, dərə, DLSS (feature/0.7.0, hələ yığılmayıb)
 - **Səs öz yerindən gəlir** (`WWSound.h/.cpp`): `WWSay(dünya, səs, yer, WWReach, həcm, ton, üstündə olduğu hissə)`. Məsafə ilə zəifləyir, yüksək notları itir, əks-sədası artır

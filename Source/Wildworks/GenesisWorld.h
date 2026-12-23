@@ -161,6 +161,7 @@ public:
 	UPROPERTY() TArray<FGXBed> Outer; // the rich beds far out, found once like the others
 	UPROPERTY() TArray<FGXBed> Places; // what the crew left behind; Item is not used
 	UPROPERTY() TArray<int32> Found; // which of them have been listened to
+	UPROPERTY() int32 Sides = 0; // a bit for each side of the valley that has been walked into
 	UPROPERTY() float Food = 100;
 	UPROPERTY() float Strong = 0; // seconds a hot meal still carries the player: quicker blows, wounds that close twice as fast
 	UPROPERTY() int32 Path = 0; // how GENESIS was woken: 1 it leads the machines, 2 it obeys the hand

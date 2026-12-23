@@ -209,6 +209,14 @@ void UGenesisSession::DrawEra(AWWHUD& H,float W,float K)
 	H.Text(GX("Kəşflər","Discoveries","Keşifler"),X+30,244,Fade(Muted),.86f);
 	if (A>.6f) for (int32 I=0;I<New.Num();I++) Icon(H,New[I],X+72+92*I,312,72,K);
 }
+// The first time into one of the four sides of the valley: its name, for a moment.
+void UGenesisSession::DrawSide(AWWHUD& H,float W,float K)
+{
+	using namespace GXC;
+	FLinearColor Tint=Text;Tint.A*=FMath::Clamp(FMath::Min(6-SideShow,SideShow)*1.2f,0.f,1.f);
+	const FString Called=SideName(SideAt);
+	H.Text(Called,W/2-Called.Len()*12.5f,206,Tint,2.4f);
+}
 // The grid the thing looked at belongs to: what is made, used and stored, and the last minute of it.
 void UGenesisSession::DrawPower(AWWHUD& H,float W,float K)
 {

@@ -163,6 +163,13 @@ public:
 	float ShadeClock=0;
 	void Shades();
 	bool bTripped=false;
+	// The four sides of Fir Vale (GenesisWild.cpp): 0 stony heath, 1 old wood, 2 fen, 3 meadow. Each has its air, its light and its sound.
+	FVector Marks[4]={FVector::ZeroVector,FVector::ZeroVector,FVector::ZeroVector,FVector::ZeroVector}; // their landmarks, from the map
+	float SideShare(FVector P,float (&Share)[4]) const; // how much of each there is at a place; returns how far out of the first wood it is, 0 to 1
+	FString SideName(int32 I) const;
+	void MakeWay(); // plants that a newer map has set where the player built
+	int32 SideAt=-1; float SideShow=0; // the name of the side just come to
+	void DrawSide(AWWHUD& H,float W,float K);
 	TArray<FVector4> Mud; // wet hollows the map marks: middle and radius. Where there are any, a pump goes there and nowhere else
 	bool Wetland(FVector P) const; // a pump finds water here: in a hollow, or beside the stream
 	bool Level(FVector P,float Heading,FName K,float Slack) const;

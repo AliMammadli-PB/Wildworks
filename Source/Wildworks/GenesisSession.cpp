@@ -268,6 +268,7 @@ void UGenesisSession::Begin(AWWCharacter* Owner)
 	if (Ground) Populate();
 	if (Arg(TEXT("gxtest"))) S->Test();
 	if (Factory||TestWeather||Arg(TEXT("gxtest"))||Arg(TEXT("gxskip"))) S->Awakened=true;
+	if (!Title&&!bResumed&&FParse::Value(Cmd,TEXT("gxera="),BeginEra)) S->Awakened=true;
 	if (Title)
 	{
 		C->GetCharacterMovement()->DisableMovement();
@@ -596,6 +597,7 @@ void UGenesisSession::Populate()
 		if (auto* Old=LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Genesis/FieldKit/StaticMeshes/GX_Station.GX_Station"),nullptr,LOAD_NoWarn|LOAD_Quiet)) Station->GetStaticMeshComponent()->SetStaticMesh(Old);
 	if (S->Milestones.Contains("Genesis")) Awaken(false);
 	SpawnPickups();
+	if (BeginEra>0) Grown(BeginEra);
 	for (const FVector& P:TArray<FVector>(S->Cut)) Lend(P,60,1); // felled out there: its stump stands from the start
 	Lend(C->GetActorLocation(),3500,999);
 	Berries();

@@ -175,7 +175,7 @@ void UGenesisSession::SeaTick(float Dt)
 			bool Clear=true;
 			for (double Off:{0.,-.8,.8}) Clear&=Afloat(Next+Way*X->Bow+FVector(-Way.Y,Way.X,0)*X->Beam*Off,Level,Deep)&&Deep>38;
 			if (Clear) At=Next;
-			else {if (FMath::Abs(BoatGo)>150) {C->Jolt(1.5f);C->Sound(C->PickSounds,.5f);}BoatGo=0;}
+			else {if (FMath::Abs(BoatGo)>150) {C->Jolt(1.5f);C->Sound(C->PickSounds,.5f);if (ToastTime<=0) Feedback(GX("Dayazdır: dərin sudan keç","Too shallow here: keep to the deep water","Burası sığ: derin sudan geç"));}BoatGo=0;}
 			// The paddle, or the water at the bow.
 			if ((OarRun+=FMath::Abs(BoatGo)*Dt)>(X->Go>400?420.f:250.f))
 			{
@@ -380,7 +380,9 @@ void UGenesisSession::SeaTest()
 	{
 		const FVector Foot=Isle->PlaceAt[Rock],Home=(FVector(0,0,0)-Foot).GetSafeNormal2D();
 		FVector Shore=Foot;double Level=0,Deep=0;
-		for (double Out=1000;Out<40000;Out+=100) if (Afloat(Foot+Home*Out,Level,Deep)&&Deep>90) {Shore=Foot+Home*Out;break;}
+		// Off the shelf that lies round the rock: a sandbar stands there on the side of the island. Seventy metres of open water ahead.
+		for (double Out=1000,Open=0;Out<60000&&Open<7000;Out+=100) if (Afloat(Foot+Home*Out,Level,Deep)&&Deep>90) {if (Open<=0) Shore=Foot+Home*Out;Open+=100;} else Open=0;
+		Afloat(Shore,Level,Deep);
 		S->Boat="Raft";S->BoatAt=FVector(Shore.X,Shore.Y,Level);S->BoatYaw=Home.Rotation().Yaw;Moor();
 		C->SetActorLocation(S->BoatAt+FVector(0,0,120),false,nullptr,ETeleportType::TeleportPhysics);
 		Expect(SeaKey()==2,TEXT("E gets on the raft"));SeaUse();

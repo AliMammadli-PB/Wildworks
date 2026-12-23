@@ -276,7 +276,7 @@ void UGenesisSession::EraTest()
 	int32 Shown=0;
 	for (const auto& List:Shelves) {Shown+=List.Num();if (List.Num()>8) {Fail++;UE_LOG(LogTemp,Error,TEXT("GENESIS ERA a shelf holds %d"),List.Num());}}
 	int32 Things=0;
-	for (const auto& D:S->Catalog->Entries) Things+=(D.Group=="Build"||D.Group=="Link")&&D.Era<=S->Age();
+	for (const auto& D:S->Catalog->Entries) Things+=(D.Group=="Build"||D.Group=="Link")&&D.Era<=S->Age()&&D.Item!="RoofPeak"; // that one is the wheel on the sloping roof
 	Expect(Shown==Things,TEXT("everything that can be built is on a shelf"));
 	if (Slot==TEXT("Genesis_FirVale"))
 	{

@@ -345,17 +345,7 @@ def cabin(L, mat, door=True):
     for i in range(nx + 1):
         for j in range(ny + 1): u, v = i / nx * 2 - 1, j / ny * 2 - 1; e = max(0, 1 - max(abs(u) ** 6, abs(v) ** 4)); V.append((u * (L / 2 + 10 + 4 * noise.noise(Vector((v * 3, 1, 0)))), v * (W / 2 + 12 + 6 * noise.noise(Vector((u * 5, v, 2)))), z + H + 5 + 24 * e ** .5 + 9 * e * noise.noise(Vector((u * 3, v * 2, 5))) - (22 + 12 * noise.noise(Vector((u * 6, v * 3, 9))) if e == 0 else 0)))
     F = [(i * (ny + 1) + j, (i + 1) * (ny + 1) + j, (i + 1) * (ny + 1) + j + 1, i * (ny + 1) + j + 1) for i in range(nx) for j in range(ny)]; o = shape('snow', V, F, snow_(), [[(V[k][0] / 200, V[k][1] / 200) for k in f_] for f_ in F]); o.data.polygons.foreach_set('use_smooth', [True] * len(F)); return W, H, z
-@piece('IceCabin')
-def f():
-    L = 620; W, H, z = cabin(L, rusty('Orange', (176, 74, 30), .30)); d = L / 2 # the door at +X, a landing and steps
-    o = box((d + 1, 0, z + 112), (8, 98, 204), rubber()); soften(o, 3); o = box((d + 5, 0, z + 112), (7, 86, 192), grey()); soften(o, 4); o = box((d + 8, 0, z + 158), (4, 34, 34), glass()); soften(o, 2); rod((d + 13, 32, z + 86), (d + 13, 32, z + 126), 1.7, bare(), 8); [rod((d + 6, 32, h), (d + 13, 32, h), 1.4, bare(), 6) for h in (z + 88, z + 124)]
-    box((d + 60, 0, z - 2), (112, 150, 4), bare()); [rod((d + 108, s * 70, -40), (d + 108, s * 70, z + 104), 2.6, yellow(), 8) for s in (-1, 1)]; [rod((d + 8, s * 70, h), (d + 108, s * 70, h), 1.9, yellow(), 8) for s in (-1, 1) for h in (z + 54, z + 104)]
-    for i in range(4): box((d + 128 + i * 25, 0, z - 22 - i * 22), (26, 96, 3), bare())
-    for s in (-1, 1): L_ = math.hypot(110, 96); box((d + 165, s * 50, z - 48), (L_ + 14, 3, 16), bare(), (0, .72, 0))
-    # its flue, an aerial with a dish, drums, a heater's box
-    turned((-190, 50, z + H), [(12, -10), (12, 60), (18, 62), (18, 66), (9, 78)], bare(), n=16); rod((-250, -80, z + H - 10), (-250, -80, z + H + 330), 3, grey(), 8); [rod((-250 - 45, -80, z + H + h), (-250 + 45, -80, z + H + h), 1.2, grey(), 6) for h in (310, 270, 230)]; [pipe([(-250, -80, z + H + 300), p], .5, bare(), 5, (.1, 30)) for p in ((-60, 90, z + H), (-290, 110, z + H), (-100, -110, z + H))]
-    turned((180, -40, z + H + 40), [(4, 0), (30, 6), (52, 20), (60, 30), (58, 30), (50, 21), (28, 8), (2, 2)], white_(), (.7, -.5, .6), 32); rod((180, -40, z + H), (180, -40, z + H + 44), 3.4, bare(), 8); box((-60, -W / 2 - 24, z + 64), (110, 46, 84), grey()); [box((-60, -W / 2 - 47.6, z + 34 + i * 9), (92, 1.6, 2), bare(), (.7, 0, 0)) for i in range(8)]
-    for x, y, a, t in ((-120, 210, 0, 0), (-60, 224, .6, 0), (-90, 270, 1.1, 1.5)): o = middle(one('barrel_03', 4000), (.5, .5, .5)); s = 88 / (o.dimensions.z * 100); put(o, (x, y, 36 if not t else 20), (t, 0, a), s)
+# IceCabin, the larger one that can be entered: icecabin.py
 @piece('IceShed')
 def f(): # the smaller one, without a door to the front; drifts have reached its window
     cabin(370, rusty('Blue', (44, 84, 112), .30, 1024), False); n, m = 64, 26; V = []   # wind from -Y-X: a steep lee, a long tail

@@ -82,3 +82,6 @@ Art/island/ready/
 Art/film/cache/
 Art/film/Crew*
 Art/film/People*
+
+# baked sheets; the same pictures lie inside the .glb files (Art/blender/belts.py, works.py)
+Art/genesis/*/sheets/

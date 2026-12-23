@@ -137,9 +137,12 @@ void AWWResourceNode::Root()
 	}
 	EastUp /= 4 * Reach * Reach; SouthUp /= 4 * Reach * Reach; // eight evenly round: the sum of the squares is four times the square of the reach
 	for (int32 I = 0; I < 8; I++) {const FVector Out = FRotator(0, 45.f * I, 0).Vector() * Reach; Hang = FMath::Max(Hang, Out.X * EastUp + Out.Y * SouthUp - Ring[I]);}
-	Base.Z -= FMath::Clamp(Hang - Wide * .3, 0., Wide * .4); // their underside reaches that far into the soil by itself
+	// The skirt round the trunk is one and a half times as high as the trunk is wide from its middle. On an old giant that was two metres: the axe
+	// cut the trunk inside it and nothing was to be seen. It ends at the knee, 70 cm up, however thick the tree.
+	const double High = FMath::Min(double(Wide), 45.);
+	Base.Z -= FMath::Clamp(Hang - High * .3, 0., High * .6); // their underside reaches that far into the soil by itself
 	const FVector Slope = FVector(-EastUp, -SouthUp, 1).GetSafeNormal();
-	Feet->SetWorldTransform(FTransform(FRotationMatrix::MakeFromZX(Slope, FRotator(0, RestRotation.Yaw + 40.f * Kind, 0).Vector()).ToQuat(), FVector(Middle.X, Middle.Y, Base.Z), FVector(Wide / 30.f)));
+	Feet->SetWorldTransform(FTransform(FRotationMatrix::MakeFromZX(Slope, FRotator(0, RestRotation.Yaw + 40.f * Kind, 0).Vector()).ToQuat(), FVector(Middle.X, Middle.Y, Base.Z), FVector(Wide, Wide, High) / 30.));
 }
 
 bool AWWResourceNode::Hit(UWWInventoryComponent* Harvester, EWWTool Tool, FVector From, FVector At)
@@ -147,7 +150,11 @@ bool AWWResourceNode::Hit(UWWInventoryComponent* Harvester, EWWTool Tool, FVecto
 	if (!HasAuthority() || !Harvester || bSpent || Tool != RequiredTool) return false;
 	Harvester->Add(Item, YieldPerHit);
 	MulticastStruck(At, From);
+	const int32 Before = HitsLeft;
 	HitsLeft = Cuts.IsEmpty() ? HitsLeft - 1 : Left(); // it is not the count that fells it but the wood that is gone
+	// A thick trunk answers on the way: softly at half and at three quarters.
+	if (RequiredTool == EWWTool::Axe && Hits > 10 && HitsLeft > 1)
+		for (int32 Mark : { Hits / 2, Hits / 4 }) if (Before > Mark && HitsLeft <= Mark) { Say(CrackSounds, GetActorLocation() + FVector(0, 0, 150), .22f, .85f, true); break; }
 	// The last blow may make another cut the deepest: then it is settled anew.
 	if (HitsLeft <= 1 && FallSeconds > 0.f && (Lean <= 0.f || (!Cuts.IsEmpty() && Main() != Settled)))
 	{
@@ -878,7 +885,7 @@ void AWWResourceNode::Carve(FVector At)
 		const float Mouth = FMath::Acos(FMath::Clamp(1.f - Cut.Way.B / Cut.At.A, -1.f, 1.f)); // half of the round its mouth takes
 		const float Far = Off * Scale.Z + Turn * Cut.At.A * Scale.X;
 		if (Far < Nearest) { Nearest = Far; Near = I; }
-		if (Off * Scale.Z < Cut.Way.A * Scale.Z + 6.f && Turn < FMath::Clamp(Mouth, .7f, 1.45f) && Far < Best) { Best = Far; Into = I; }
+		if (Off * Scale.Z < Cut.Way.A * Scale.Z + (Hits > 10 ? 20.f : 6.f) && Turn < FMath::Clamp(Mouth, .7f, 1.45f) && Far < Best) { Best = Far; Into = I; }
 	}
 	if (Into == INDEX_NONE && Cuts.Num() < GCuts) { NewCut(P); Into = Cuts.Num() - 1; }
 	else if (Into == INDEX_NONE) Into = Near;

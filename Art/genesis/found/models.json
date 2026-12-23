@@ -348,5 +348,7 @@
  "BridgeChair": {"place": "ShipBridge, see model-olculeri.md", "bump": "mesh", "axe": false, "note": "upright, looks to -Y here, +Y in Unreal; leans against the door by 17 degrees", "triangles": 1246},
  "LakeHouse": {"place": "Lake house", "bump": "mesh", "axe": false, "note": "Nanite on (159813 triangles, no glass in it). Origin on the floor behind the door, floor at 0, door to +X, room runs to -Y here, +Y in Unreal; stones go down to -118; stand it with its floor 60 over the ground", "triangles": 159813},
  "LakeHousePanes": {"place": "Lake house, the same transform", "bump": "none", "axe": false, "note": "the glass of its three windows (ClearPane), so that the house can be Nanite", "triangles": 6},
- "LakeWinch": {"place": "behind the lake house", "bump": "mesh", "axe": false, "note": "hand winch of the cart over the lake; the cable leaves along +X, about 330 from the middle; its small gear has lost four teeth", "triangles": 8920}
+ "LakeWinch": {"place": "behind the lake house", "bump": "mesh", "axe": false, "note": "hand winch of the cart over the lake; the cable leaves along +X, about 330 from the middle; its small gear has lost four teeth", "triangles": 8920},
+ "RigTower": {"place": "Rig", "bump": "mesh", "axe": false, "note": "drill tower 22 m high, floor 230 up, stair along +X; per-triangle collision (no box, one walks inside it); 700 x 700, pipes on the ground reach to Y 930 here, -930 in Unreal", "triangles": 40236},
+ "Column": {"place": "under platforms", "bump": "block", "axe": false, "note": "one metre, 0 to -100, stretched by the game; replaces the one of the factory kit", "triangles": 436}
 }

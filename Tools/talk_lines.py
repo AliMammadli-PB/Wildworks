@@ -9,7 +9,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]; SRC = ROOT / 'Source/Wildworks'; FILE = ROOT / 'Tools/talk.json'
 load = lambda f: json.loads(Path(f).read_text(encoding='utf-8'))
 LANGS = ('az', 'en', 'tr')
-WHO = {'ƏLİ': 'Ali', 'GƏNC ƏLİ': 'Young', 'NİGAR': 'Nigar', 'İLKİN': 'Ilkin', 'RAUF': 'Rauf', 'SEVDA': 'Sevda', 'GENESIS': 'GENESIS', 'ARXİV': 'Archive', 'NÖVBƏTÇİ': 'Officer', 'PATRUL': 'Patrol'}
+WHO = {'ƏLİ': 'Ali', 'GƏNC ƏLİ': 'Young', 'NİGAR': 'Nigar', 'İLKİN': 'Ilkin', 'RAUF': 'Rauf', 'SEVDA': 'Sevda', 'GENESIS': 'GENESIS', 'ARXİV': 'Archive', 'NÖVBƏTÇİ': 'Officer', 'PATRUL': 'Patrol', 'FİNCAN': 'Cup'}
 # What is knocked on metal is heard and read: whoever plays without sound must not miss it. One recording for all languages.
 KNOCKS = {'knock_six': {'az': '(dəmirə iki tez zərbə, fasilə, üçüncü)', 'en': '(two quick knocks on metal, a pause, a third)', 'tr': '(demire iki hızlı vuruş, ara, üçüncü)'},
           'knock_one': {'az': '(bir zərbə)', 'en': '(one knock)', 'tr': '(bir vuruş)'}}
@@ -19,6 +19,7 @@ SCENES = {
     'knock': 'D124 knock_six D125 knock_one', 'order': 'D126', 'relay': 'story_relay_1', 'right': 'D128 D129 D130 knock_six story_six_1 D132 D133 D134 D135',
     'voice': 'story_answer_1', 'knocked': 'knock_one story_answer_1', 'live': 'D137 D138 D139 D140 D141 story_everynight_1 D143 D144 D145',
     'shore': 'D146 D148 D149', 'shore_boot': 'D146 D147 D149', 'wait': 'D150 D151', 'wait_cold': 'D150 X011', 'flash': 'D092 D093 D094', 'ship': 'X003',
+    'hello': 'D033', 'cup': 'D034 story_cup_1', 'boot': 'story_boot_1', 'sugarless': 'story_sugarless_1',   # GenesisThings.cpp
     'early_boat': 'D176', 'early_snow': 'D177', 'early_lamp': 'D178'}
 if len(sys.argv) > 3:
     said, places, own = {x['id']: x for x in load(sys.argv[1])}, load(sys.argv[2]), {x['id']: x for x in load(sys.argv[3])}
@@ -36,6 +37,7 @@ if len(sys.argv) > 3:
         if not due(e) or e['kind'] not in ('tale', 'note', 'page', 'call'): continue
         row = scenes.setdefault(f"{'note' if e['kind'] == 'page' else e['kind']}.{e['id']}", [])
         first = e['after'][:e['after'].index('|')] if '|' in e['after'] else e['after']   # of two answers the one that needs nothing not yet built
+        if (e['kind'], e['id']) == ('tale', '1'): first = ['X002', 'D047']   # which of them: Fits, GenesisTalk.cpp
         for after, ids in ((False, e['play']), (True, first)):
             for i in ids:
                 x = own.get(i) or said[i]
@@ -86,5 +88,5 @@ row = lambda key, p: '\t{%s,%s,%s,%s,%d,{%s}},' % (q(key), q(p['id']), q(p['who'
 (SRC / 'GenesisFilms.inl').write_text('// Written by Tools/talk_lines.py from Tools/films.json. A film, a line of it, and the second it may begin at. Azerbaijani, English, Turkish.\n' + '\n'.join(
     '\t{%s,%s,%s,%gf,{%s}},' % (q(n), q(p['id']), q(p['who']), p['at'], ','.join(q(p[k]) for k in LANGS)) for n, f in films.items() for p in f['lines']) + '\n', encoding='utf-8')
 parts = {p['id']: p for s in [*scenes.values(), *(f['lines'] for f in films.values())] for p in s}
-left = [i for i in parts if not i.startswith(('story_', 'knock_')) and any(not (ROOT / f'Art/genesis/tale/{i}_{k.upper()}.flac').exists() for k in LANGS)]
+left = [i for i in parts if not i.startswith(('story_', 'knock_', 'D034')) and any(not (ROOT / f'Art/genesis/tale/{i}_{k.upper()}.flac').exists() for k in LANGS)]
 print(len(scenes), 'scenes,', len(parts), 'parts;', len(left), 'still to be recorded:', ' '.join(left))

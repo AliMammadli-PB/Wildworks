@@ -62,6 +62,7 @@ int32 UGenesisSession::SeaKey() const
 	const FVector Me=C->GetActorLocation(),Ahead=FRotator(0,C->GetControlRotation().Yaw,0).Vector();
 	if (Aboard) return 3;
 	if (const int32 Way=RoadKey();Way) return Way;
+	if (const int32 Way=ThingKey();Way) return Way;
 	if (const int32 Way=MineKey();Way||InMine(Me)) return Way;
 	if (const int32 Way=EndKey();Way) return Way;
 	if (Vessel.IsValid()&&FVector::DistSquared2D(Vessel->GetActorLocation(),Me)<340.*340&&FMath::Abs(Vessel->GetActorLocation().Z-Me.Z)<260) return 2;
@@ -79,6 +80,7 @@ FString UGenesisSession::SeaSays() const
 		case 6: case 7: case 11: return MineSays(SeaKey());
 		case 8: case 9: case 10: return RoadSays(SeaKey());
 		case 0: case 3: return FString();
+		case 22: case 23: case 24: case 25: return ThingSays(SeaKey());
 		default: return EndSays(SeaKey());
 	}
 }
@@ -110,6 +112,7 @@ bool UGenesisSession::SeaUse()
 	}
 	else if (What==3) Ashore();
 	else if (What==6||What==7||What==11) MineUse(What);
+	else if (What>=22) ThingUse(What);
 	else if (What>=12) EndUse(What);
 	else if (What>=8) RoadUse(What);
 	return What>0;

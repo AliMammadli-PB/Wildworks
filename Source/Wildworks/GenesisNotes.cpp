@@ -142,6 +142,10 @@ void UGenesisSession::NotesTick()
 		S->Seen.Add("StoneArch");
 		Feedback(GX("Pusulada:   ","On the compass:   ","Pusulada:   ")+PlaceName("StoneArch"));ToastTime=7;
 	}
+	if (const auto* Isle=AWWIsland::Of(C);Isle&&Voice<=0&&!S->Seen.Contains("Call.hello")&&S->Seen.Contains("Call.start")) if (const int32 N=Isle->PlaceKind.Find("Camp");N!=INDEX_NONE&&FVector::DistSquared2D(Isle->PlaceAt[N],Me)<1600.*1600)
+	{
+		S->Seen.Add("Call.hello");Air(TEXT("scene.hello"));
+	}
 	// Who comes to a place before its story has got there has a word for it all the same.
 	if (const auto* Isle=AWWIsland::Of(C);Isle&&Voice<=0) for (const auto& X:{TPair<FName,const TCHAR*>("Wreck",TEXT("early_boat")),TPair<FName,const TCHAR*>("ChuteBlue",TEXT("early_snow"))})
 	{

@@ -33,6 +33,14 @@
    "az": "Tofiq kimdi görəsən?",
    "en": "Wonder who Tofiq is.",
    "tr": "Tofiq kim acaba?"
+  },
+  {
+   "id": "D047",
+   "who": "Ali",
+   "after": true,
+   "az": "Tofiq... Hə, bizim şəkərsiz.",
+   "en": "Tofiq... Right. No sugar.",
+   "tr": "Tofiq... Ha, bizim şekersiz."
   }
  ],
  "tale.2": [
@@ -949,6 +957,54 @@
    "az": "Sahilə çıxırıq, Rauf yanımdadı.",
    "en": "Coming ashore. Rauf's with me.",
    "tr": "Kıyıya çıkıyoruz. Rauf yanımda."
+  }
+ ],
+ "scene.hello": [
+  {
+   "id": "D033",
+   "who": "Ali",
+   "after": false,
+   "az": "Salam! ...Ay ev yiyəsi!",
+   "en": "Hello! ...Anyone home?",
+   "tr": "Merhaba! ...Kimse var mı?"
+  }
+ ],
+ "scene.cup": [
+  {
+   "id": "D034",
+   "who": "Cup",
+   "after": false,
+   "az": "T. Çayıma şəkər atanın əlini sındıraram.",
+   "en": "T. Sugar in my tea and I'll break your hand.",
+   "tr": "T. Çayıma şeker atanın elini kırarım."
+  },
+  {
+   "id": "story_cup_1",
+   "who": "Ali",
+   "after": false,
+   "az": "Yaxşı, şəkərsiz. Bəs çayı kim qoyacaq, ay Tofiq?",
+   "en": "All right, no sugar. But who makes the tea, Tofiq?",
+   "tr": "Peki, şekersiz. Ama çayı kim koyacak, Tofiq?"
+  }
+ ],
+ "scene.boot": [
+  {
+   "id": "story_boot_1",
+   "who": "Ali",
+   "after": false,
+   "az": "Sən hələ də belə qurudursan bunları? Dəyişmədin də, Rauf.",
+   "en": "You still dry them like this? You haven't changed, Rauf.",
+   "tr": "Hâlâ böyle mi kurutuyorsun bunları? Hiç değişmedin, Rauf."
+  }
+ ],
+ "scene.sugarless": [
+  {
+   "id": "story_sugarless_1",
+   "who": "Ali",
+   "after": false,
+   "az": "Şəkərsiz.",
+   "en": "No sugar.",
+   "tr": "Şekersiz."
   }
  ],
  "scene.early_boat": [

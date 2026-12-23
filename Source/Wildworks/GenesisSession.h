@@ -618,6 +618,7 @@ public:
 	static class USoundBase* Spoken(const TCHAR* Of,const FString& Id);
 	void DrawTalk(AWWHUD& H,float W,float K);
 	FString Called(const FString& Who) const;
+	bool Fits(const FString& Id) const;
 	void Subtitle(AWWHUD& H,float W,const FString& Words);
 	TArray<int32> Speakers; // the parts of the scene that is on
 	int32 OnAir=-1;     // and which of them is being said
@@ -684,6 +685,16 @@ public:
 	FString EndGoal() const;
 	void EndShow(const FString& What);
 	void EndTest();
+	// GenesisThings.cpp: the cup, the boot, the badge
+	void LayThings();
+	void MoveBadge();
+	void LayCup();
+	int32 ThingKey() const;
+	FString ThingSays(int32 What) const;
+	void ThingUse(int32 What);
+	void ThingTest();
+	TWeakObjectPtr<AStaticMeshActor> CupThing,BootThing,BadgeThing;
+	FTransform BoardOn;
 	bool bTower=false;FTransform TowerAt; // the foot of the lighthouse, its door to +X
 	TWeakObjectPtr<AStaticMeshActor> TowerDoor,TowerSwitch,TowerArm,TapeBox;
 	UPROPERTY() TArray<TObjectPtr<class UMaterialInstanceDynamic>> BoardGlass; // the main line, the reserve, the six

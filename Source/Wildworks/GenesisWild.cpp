@@ -738,10 +738,13 @@ void UGenesisSession::Hunt(AWWAnimal* A)
 	if (A->bEcho) FGXCoop::Get().Claim(*A); // whoever strikes it has it from now on
 	if (!A->Struck(C->GetActorLocation())) return; // it runs, wounded
 	if (A->Kind==EWWAnimal::Wolf) for (const auto& B:Beasts) if (B.IsValid()&&B->Kind==EWWAnimal::Wolf) B->Leave(120); // the others have seen enough for tonight
-	const int32 N=A->Meat();
+	const int32 N=A->Meat(),Skins=A->Hide();
+	if (FGXCoop::Get().Kill(*A,N,Skins)) Carve(N,Skins);
+}
+void UGenesisSession::Carve(int32 N,int32 Skins)
+{
 	C->Inventory->Add("Meat",N);
 	S->Did("Meat",N);
-	const int32 Skins=A->Hide();
 	if (Skins&&S->Def("Hide")) {C->Inventory->Add("Hide",Skins);S->Did("Hide",Skins);}
 	C->Sound(C->PickSounds,.9f);
 	Feedback(FString::Printf(TEXT("+%d   %s%s      %s"),N,*Name("Meat"),*(Skins?FString::Printf(TEXT("      +%d   %s"),Skins,*Name("Hide")):FString()),*GX("Tonqalda E ilə qızart","Roast it at a campfire with E","Kamp ateşinde E ile kızart")));

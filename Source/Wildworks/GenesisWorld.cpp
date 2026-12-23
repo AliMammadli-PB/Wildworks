@@ -18,7 +18,7 @@ const FGenesisDef* UGenesisSave::Def(FName K) const
 
 bool UGenesisSave::Validate()
 {
-	if (!Catalog || Version!=1 || Location.ContainsNaN() || Camp.ContainsNaN() || View.ContainsNaN()) return false;
+	if (!Catalog || Version<1 || Version>2 || Location.ContainsNaN() || Camp.ContainsNaN() || View.ContainsNaN()) return false;
 	Lookup.Reset();
 	Makes.Reset();
 	for (int32 I=0;I<Catalog->Entries.Num();++I)

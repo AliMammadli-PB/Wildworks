@@ -186,6 +186,7 @@ FGXPerson UGenesisSave::Person() const
 	FGXPerson P;
 	P.Location=Location;P.View=View;P.Bag=Bag;P.Held=Held;P.Fed=Fed;P.Food=Food;P.Warmth=Warmth;P.Strong=Strong;P.Seek=Seek;P.Notes=Notes;P.Heard=Heard;
 	P.HomeBed=HomeBed;P.LastFire=LastFire;P.SavedAt=SavedAt;P.SavedView=SavedView;P.SavedTime=SavedTime;P.Down=Down;
+	P.Era=Era;P.Goals=Milestones.Num();P.Places=Found.Num();
 	return P;
 }
 void UGenesisSave::Be(const FGXPerson& P)
@@ -195,7 +196,7 @@ void UGenesisSave::Be(const FGXPerson& P)
 }
 FArchive& operator<<(FArchive& Ar,FGXPerson& P)
 {
-	return Ar<<P.Key<<P.Name<<P.Location<<P.View<<P.Bag<<P.Held<<P.Fed<<P.Food<<P.Warmth<<P.Strong<<P.Seek<<P.Notes<<P.Heard<<P.HomeBed<<P.LastFire<<P.SavedAt<<P.SavedView<<P.SavedTime<<P.Down;
+	return Ar<<P.Key<<P.Name<<P.Location<<P.View<<P.Bag<<P.Held<<P.Fed<<P.Food<<P.Warmth<<P.Strong<<P.Seek<<P.Notes<<P.Heard<<P.HomeBed<<P.LastFire<<P.SavedAt<<P.SavedView<<P.SavedTime<<P.Down<<P.Era<<P.Goals<<P.Places;
 }
 void FGXStand::Talk(FArchive& Ar) {Ar<<At<<Go<<Yaw<<Pitch<<Bits<<Held<<Doing<<Done<<Long;}
 
@@ -227,6 +228,11 @@ TArray<uint8> UGenesisSession::WorldFor(const FString& Who,const FString& Called
 	return Out;
 }
 
+bool UGenesisSession::MateDrives(FVector Seat) const
+{
+	const auto& Co=FGXCoop::Get();
+	return Co.Two()&&(Co.They.Bits&FGXStand::Drives)&&FVector::DistSquared2D(Co.They.At,Seat)<450.*450;
+}
 // ---- choices for good (FGXCoop::Agree)
 void UGenesisSession::Picked(FName What,int32 Way)
 {
@@ -346,13 +352,13 @@ void UGenesisSession::Learn(FGXNews& N,TArray<FWWStack>& Owe)
 		if (Mine)
 		{
 			for (int32 I=0;I<S->Trucks.Num();I++) if (Driving<0||FVector::DistSquared(S->Trucks[I].Pos,Own.Pos)<FVector::DistSquared(S->Trucks[Driving].Pos,Own.Pos)) Driving=I;
-			if (Driving>=0) S->Trucks[Driving]=Own;
+			if (Driving>=0&&!bRides) S->Trucks[Driving]=Own;
 		}
 		Garage();
 	}
 	for (auto& R:N.Rigs)
 	{
-		if (!S->Trucks.IsValidIndex(R.I)||R.I==Driving) continue;
+		if (!S->Trucks.IsValidIndex(R.I)||Steers(R.I)) continue;
 		auto& T=S->Trucks[R.I];
 		if (!R.bWay) R.Is.Way=MoveTemp(T.Way);
 		T=MoveTemp(R.Is);
@@ -407,12 +413,11 @@ void UGenesisSession::Learn(FGXNews& N,TArray<FWWStack>& Owe)
 	{
 		const auto& T=N.Tale;
 		S->Path=T.Path;S->Recording|=T.Recording;S->Gifts=T.Gifts;S->CampNote=T.CampNote;
-		if (!Aboard)
+		if (!Aboard||bRides)
 		{
 			const bool Other=S->Boat!=T.Boat;
 			S->Boat=T.Boat;S->BoatAt=T.BoatAt;S->BoatYaw=T.BoatYaw;
 			if (Other) Moor();
-			else if (Vessel.IsValid()) Vessel->SetActorLocationAndRotation(T.BoatAt,FRotator(0,T.BoatYaw,0),false,nullptr,ETeleportType::TeleportPhysics);
 		}
 	}
 	Unit=Aimed?Find(Aimed):-1;Link=Pickup=-1;
@@ -447,7 +452,7 @@ void UGenesisSession::Right(FGXTruth& T)
 		if (T.Trucks.Num()==S->Trucks.Num())
 			for (int32 I=0;I<T.Trucks.Num();I++)
 			{
-				if (I==Driving||Later(-1-I)) continue;
+				if (Steers(I)||Later(-1-I)) continue;
 				T.Trucks[I].Way=MoveTemp(S->Trucks[I].Way);S->Trucks[I]=MoveTemp(T.Trucks[I]);
 			}
 		if (T.Era!=S->Era)
@@ -483,7 +488,7 @@ FGXStand UGenesisSession::Standing() const
 	T.Held=S->Held;
 	if (Action>0&&ActionLength>0) {T.Doing=Pending;T.Long=ActionLength;T.Done=ActionLength-Action;}
 	const bool Falls=C->GetCharacterMovement()->IsFalling()&&!C->bSwim;
-	T.Bits=uint8((C->bDuck?FGXStand::Duck:0)|(C->bSwim?FGXStand::Swim:0)|(Falls?FGXStand::Air:0)|(bLantern?FGXStand::Lamp:0)|(Dead>0||Sleep>0?FGXStand::Lies:0)|(Faint>0?FGXStand::Hurt:0)|(IsModal()?FGXStand::Busy:0));
+	T.Bits=uint8((C->bDuck||S->bRests?FGXStand::Duck:0)|(C->bSwim?FGXStand::Swim:0)|(Falls?FGXStand::Air:0)|(bLantern?FGXStand::Lamp:0)|(Dead>0||Sleep>0?FGXStand::Lies:0)|(Faint>0?FGXStand::Hurt:0)|(IsModal()?FGXStand::Busy:0)|((Driving>=0||Aboard)&&!bRides?FGXStand::Drives:0));
 	return T;
 }
 
@@ -505,7 +510,7 @@ void FGXCoop::Watch()
 	FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateLambda([](float Dt){return Get().Tick(Dt);}));
 	FCoreDelegates::OnPreExit.AddLambda([]{Get().Here.Reset();Get().Leave();FWWTalk::Get().Close();});
 }
-FString FGXCoop::Address() const {const FString Home=FWWWire::Home();return Home.IsEmpty()?FString(TEXT("-")):Home;}
+FString FGXCoop::Address() const {if (const auto& Far=FWWLine::Get();Far.bReach) return Far.Ip;const FString Home=FWWWire::Home();return Home.IsEmpty()?FString(TEXT("-")):Home;}
 float FGXCoop::AsksFor() const {return float(30-(FPlatformTime::Seconds()-Since));}
 FString FGXCoop::Says() const
 {
@@ -536,6 +541,7 @@ void FGXCoop::Switch()
 	}
 	Role=ERole::Host;Go(EStage::Idle);Watch();
 	FWWLine::Get().Open(true);
+	G->Feedback(GX("Dünyan açıqdır. Windows icazə istəsə, icazə ver: dost bu yolla gəlir","Your world is open. If Windows asks, allow it: that is how a friend comes in","Dünyan açık. Windows izin isterse izin ver: arkadaşın bu yolla gelir"));G->ToastTime=8;
 }
 void FGXCoop::Call(const FString& Where)
 {
@@ -578,10 +584,12 @@ void FGXCoop::Answer(bool bYes)
 	Mine=Heard=UnitAt=LinkAt=0;Buried.Reset();bMyNight=bTheirNight=false;
 	Tell(EWord::World,[&](FArchive& Ar)
 	{
-		bFirst=!G->S->Guests.ContainsByPredicate([&](const FGXPerson& P){return P.Key==Key;});
+		const auto* Old=G->S->Guests.FindByPredicate([&](const FGXPerson& P){return P.Key==Key;});
+		bFirst=!Old;Away.Reset();
+		if (Old&&Old->Era>=0) Away={G->S->Era-Old->Era,G->S->Milestones.Num()-Old->Goals,G->S->Found.Num()-Old->Places};
 		TArray<uint8> Blob=G->WorldFor(Key,Friend);
 		FString Name=UWWUserSettings::Get()->Nick();
-		Ar<<Name<<Blob<<bFirst;
+		Ar<<Name<<Blob<<bFirst<<Away;
 	});
 	Shadow.Take(*G->S);
 	UGameplayStatics::SetGamePaused(G->C,false); // from here on the world does not stop for a menu
@@ -659,7 +667,11 @@ void FGXCoop::Gather()
 void FGXCoop::Settle()
 {
 	auto* G=Here.Get();
-	if (Stage>=EStage::Loading&&G&&G->S&&(Open()||Stage==EStage::In)) Shadow.Take(*G->S);
+	if (Stage>=EStage::Loading&&G&&G->S&&(Open()||Stage==EStage::In))
+	{
+		const auto Tale=Shadow.Tale; // the machines have no hand in it, and a boat that drifts slowly is still to be told of
+		Shadow.Take(*G->S);Shadow.Tale=Tale;
+	}
 }
 void FGXCoop::Truth(UGenesisSession& G,bool bSums)
 {
@@ -721,7 +733,7 @@ void FGXCoop::Hear(TArray<uint8>& Message)
 	}
 	case EWord::World:
 		if (!Guest()||Stage!=EStage::Asking||!G) return;
-		Ar<<Friend<<World<<bFirst;
+		Ar<<Friend<<World<<bFirst<<Away;
 		if (Ar.IsError()||World.IsEmpty()) {Leave(WWT(TEXT("The line broke")));return;}
 		Friend=UWWUserSettings::Clean(Friend);
 		Mine=Heard=0;Touched.Reset();bMyNight=bTheirNight=false;
@@ -843,6 +855,15 @@ void FGXCoop::Hear(TArray<uint8>& Message)
 		G->C->Sound(G->C->UiMove,.9f);
 		return;
 	}
+	case EWord::Kill: // the guest asks, the host answers with the same word
+	{
+		int32 Tag=0,Meat=0,Hide=0;Ar<<Tag<<Meat<<Hide;
+		if (!bIn||Ar.IsError()||Meat<0||Meat>40||Hide<0||Hide>40) return;
+		if (Guest()) {G->Carve(Meat,Hide);return;}
+		bool bOld=false;Paid.Add(Tag,&bOld);
+		if (!bOld) Tell(EWord::Kill,[&](FArchive& Back){Back<<Tag<<Meat<<Hide;});
+		return;
+	}
 	case EWord::Raise:
 		if (bIn) G->Raised();
 		return;
@@ -883,6 +904,14 @@ void FGXCoop::Claim(AWWAnimal& A)
 	A.Lead(true);
 	int32 Tag=A.Tag;bool bYours=false;
 	Tell(EWord::Lead,[&](FArchive& Ar){Ar<<Tag<<bYours;});
+}
+bool FGXCoop::Kill(AWWAnimal& A,int32 Meat,int32 Hide)
+{
+	if (!Two()||!A.Tag) return true;
+	if (!Guest()) {bool bOld=false;Paid.Add(A.Tag,&bOld);return !bOld;}
+	int32 Tag=A.Tag;
+	Tell(EWord::Kill,[&](FArchive& Ar){Ar<<Tag<<Meat<<Hide;});
+	return false;
 }
 void FGXCoop::Herd(UGenesisSession& G,float Dt)
 {
@@ -952,8 +981,11 @@ void FGXCoop::Write()
 }
 void FGXCoop::Go(EStage To)
 {
-	if (Stage==EStage::In&&To!=EStage::In&&Here.IsValid()) // the friend is gone, and what their PC led goes with them
-		for (const auto& B:Here->Beasts) if (B.IsValid()) {B->Tag=0;if (B->bEcho) {B->bEcho=false;B->Destroy();}}
+	if (Stage==EStage::In&&To!=EStage::In&&Here.IsValid()) // the friend is gone: what their PC led goes on under this one, in the same stride
+	{
+		for (const auto& B:Here->Beasts) if (B.IsValid()) {B->Tag=0;if (B->bEcho) B->Lead(true);}
+		Paid.Reset();
+	}
 	const bool bWent=Stage==EStage::In&&To!=EStage::In&&bBreak;
 	Stage=To;Since=FPlatformTime::Seconds();
 	if (bWent) Stop(false);
@@ -1010,6 +1042,14 @@ bool FGXCoop::Tick(float Dt)
 			if (!bUp||!G->bGuest) return true; // what comes in waits until the world stands
 			World.Empty();
 			Go(EStage::In);TheyAt=0;Settle();
+			if (Away.Num()==3&&(Away[0]>0||Away[1]>0||Away[2]>0))
+			{
+				FString Text=GX("Sən yox ikən:","While you were away:","Sen yokken:");
+				if (Away[0]>0) Text+=GX("   yeni dövr","   a new era","   yeni çağ");
+				if (Away[1]>0) Text+=FString::Printf(TEXT("   %s %d"),*GX("yeni nailiyyət","goals reached","yeni başarı"),Away[1]);
+				if (Away[2]>0) Text+=FString::Printf(TEXT("   %s %d"),*GX("tapılan yer","places found","bulunan yer"),Away[2]);
+				G->Feedback(Text);G->ToastTime=12;
+			}
 			if (bFirst) {G->Feedback(GX("Üç paraşüt, dörd dost. Sənə dedilər ki, radionun yanında qal. Sən qayığa mindin.","Three parachutes, four friends. They told you to stay by the radio. You took a boat.","Üç paraşüt, dört dost. Sana telsizin başında kal dediler. Sen tekneye bindin."));G->ToastTime=9;}
 			Tell(EWord::Ready,[](FArchive&){});
 		}

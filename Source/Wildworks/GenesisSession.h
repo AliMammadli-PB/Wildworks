@@ -241,6 +241,7 @@ public:
 	int32 Herd() const {return FMath::RoundToInt32(14+34*(S->Air-15)/85);} // animals the valley's air keeps
 	void Eat();
 	void Hunt(class AWWAnimal* A);
+	void Carve(int32 N,int32 Skins); // what a beast gives
 	bool Prey(FVector Eye,FVector Way,double Far); // strikes the animal that stands in the way of a blow
 	class AWWAnimal* SpawnBeast(FRandomStream& R,double Away);
 	class AWWAnimal* Breed(EWWAnimal Kind,FVector P,float Heading,class AWWAnimal* Dam=nullptr,bool bKid=false);
@@ -523,6 +524,12 @@ public:
 	UPROPERTY() TArray<TObjectPtr<class UMaterialInterface>> TyreMarks; // on earth, on snow
 	TArray<FGXRig> Rigs; // one for each of S->Trucks
 	int32 Driving=-1;
+	float IdleFor=0;
+	FVector IdleAt=FVector::ZeroVector;
+	FRotator IdleView=FRotator::ZeroRotator;
+	bool bRides=false; // beside the friend, who has the wheel or the oar
+	bool Steers(int32 I) const {return I==Driving&&!bRides;}
+	bool MateDrives(FVector Seat) const; // the friend sits there
 	int32 TruckStopAt(FVector P,double Room) const;
 	int32 NearTruck() const;
 	int32 RoadKey() const;

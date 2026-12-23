@@ -35,7 +35,7 @@
  "SorrelClump2": {"place": "OldWood, PineMeadow shade", "bump": "none", "axe": false, "note": "one shared picture: material Undergrowth", "triangles": 3060},
  "SorrelClump3": {"place": "OldWood, PineMeadow shade", "bump": "none", "axe": false, "note": "one shared picture: material Undergrowth", "triangles": 5428},
  "WreckBow": {"place": "west beach", "bump": "block", "axe": false, "note": "the hold is open: per-triangle collision", "triangles": 50432},
- "WreckStern": {"place": "west beach", "bump": "block", "axe": false, "note": "the hold is open: per-triangle collision", "triangles": 54772},
+ "WreckStern": {"place": "west beach", "bump": "block", "axe": false, "note": "the hold is open: per-triangle collision. Its bridge is a model of its own now: ShipBridge must stand with the same transform", "triangles": 52496},
  "ContainerRed": {"place": "west beach, near the wreck", "bump": "block", "axe": false, "triangles": 1848},
  "ContainerBlue": {"place": "west beach, near the wreck", "bump": "block", "axe": false, "triangles": 1848},
  "HullPlate": {"place": "west beach, near the wreck", "bump": "block", "axe": false, "triangles": 2368},
@@ -349,5 +349,9 @@
  "Lookout": {"place": "edge of the old firs", "bump": "mesh", "axe": false, "note": "looks to +X, open behind; shelf top at 108; posts 40 into the ground", "triangles": 11614},
  "Aerial": {"place": "Reed huts", "bump": "mesh", "axe": false, "note": "the front of its box is at X 10, the card hangs there at 98; the foot goes 45 down", "triangles": 4352},
  "RigNet": {"place": "Rig", "bump": "mesh", "axe": false, "note": "464 along X, 237 wide; needs level ground; many thin cords: try Nanite off first, shadows of the cords only near", "triangles": 50876},
- "WageTable": {"place": "Rig, beside the generator", "bump": "mesh", "axe": false, "note": "read from +X; the slip of the transfer lies free at (14, -38, 76.8), in Unreal Y +38; a fallen stool lies at (74, 34)", "triangles": 1696}
+ "WageTable": {"place": "Rig, beside the generator", "bump": "mesh", "axe": false, "note": "read from +X; the slip of the transfer lies free at (14, -38, 76.8), in Unreal Y +38; a fallen stool lies at (74, 34)", "triangles": 1696},
+ "ShipBridge": {"place": "west beach, the very transform of WreckStern", "bump": "mesh", "axe": false, "note": "walk-in bridge with wings, boat deck and both stairs; has glass (ClearPane), so no Nanite; interior worth its full detail to about 25 m", "triangles": 51842},
+ "ShipGangway": {"place": "west beach, the very transform of WreckStern", "bump": "mesh", "axe": false, "note": "the way up from the sand, on the side of the land; its lower end goes on to about 5.5 m below the bulwark and vanishes in the sand", "triangles": 1436},
+ "BridgeDoor": {"place": "ShipBridge, see model-olculeri.md", "bump": "block", "axe": false, "note": "hinge at the origin, leaf along +X, opens inwards: towards -Y here, +Y in Unreal; the middle of its porthole is glass", "triangles": 2166},
+ "BridgeChair": {"place": "ShipBridge, see model-olculeri.md", "bump": "mesh", "axe": false, "note": "upright, looks to -Y here, +Y in Unreal; leans against the door by 17 degrees", "triangles": 1246}
 }

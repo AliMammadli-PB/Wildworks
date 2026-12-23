@@ -31,6 +31,8 @@ MODELS = {
     "coast_rocks_03": "4k", "coast_rocks_05": "2k", "coast_land_rocks_02": "2k", "coast_land_rocks_03": "2k", "sand_rocks_small_01": "2k",
     "bark_debris_01": "1k", "root_cluster_02": "2k", "pine_roots": "2k", "pine_tree_01": "2k", "pine_sapling_medium": "1k",
     "fir_sapling_medium": "1k", "grass_bermuda_01": "1k", "lambis_shell": "1k", "coast_rocks_01": "2k", "dry_quiver_leaf": "1k", "dead_quiver_branch_02": "1k",
+    # the bridge of the Sevil (Art/blender/bridge.py)
+    "painted_wooden_chair_02": "1k", "vintage_radio_transceiver": "2k", "industrial_wall_lamp": "1k", "vintage_binocular": "1k",
     "rubber_boots": "1k", "garden_gloves_01": "1k", "shrub_sorrel_01": "1k", "weed_plant_02": "1k", "searsia_lucida": "1k", "searsia_burchellii": "1k",
 }
 TEXTURES = {"aerial_sand": "2k", "gravelly_sand": "2k", "forrest_ground_01": "2k", "forest_ground_04": "2k", "forest_leaves_04": "2k", "rock_face_03": "2k", "snow_02": "2k",

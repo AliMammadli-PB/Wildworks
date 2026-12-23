@@ -167,9 +167,10 @@ void UWWUserSettings::Startup()
 	}
 	if (DefaultsVersion < 6)
 	{
-		// An RTX card has DLSS, and with it the same picture costs a good third less. Once, and only where it was never touched.
+		// An RTX card has DLSS, and with it the same picture costs a good third less. Once, and only where it was never touched;
+		// a strong card has just been given all its pixels (AutoPreset) and keeps them.
 		DefaultsVersion = 6;
-		if (!DLSS && GRHIAdapterName.Contains(TEXT("RTX")) && IConsoleManager::Get().FindConsoleVariable(TEXT("r.NGX.DLSS.Enable"))) DLSS = 2;
+		if (!DLSS && !StrongCard() && GRHIAdapterName.Contains(TEXT("RTX")) && IConsoleManager::Get().FindConsoleVariable(TEXT("r.NGX.DLSS.Enable"))) DLSS = 2;
 		SaveSettings();
 	}
 	if (DefaultsVersion < 7)

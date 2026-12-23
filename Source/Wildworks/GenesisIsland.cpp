@@ -22,7 +22,7 @@
 TArray<TObjectPtr<USoundBase>> WWLoadSounds(const TCHAR* Prefix, int32 Count);
 bool WWYoung(const FString& Mesh);
 
-static constexpr int32 GXIsleClay=4100,GXIsleLeft=41000; // ids of what lies there to be picked up
+static constexpr int32 GXIsleClay=4100,GXIsleSoft=4400,GXIsleLeft=41000; // ids of what lies there to be picked up
 
 FString UGenesisSession::PlaceName(FName K) const
 {
@@ -35,7 +35,7 @@ FString UGenesisSession::DepositName(FName K) const
 {
 	return K=="Stone"?GX("Daş karxanası","Stone quarry","Taş ocağı"):K=="Oil"?GX("Neft gölməçəsi","Oil seep","Petrol sızıntısı"):K=="Coal"?GX("Kömür yatağı","Coal deposit","Kömür yatağı"):K=="CopperOre"?GX("Mis yatağı","Copper deposit","Bakır yatağı")
 		:K=="Quartz"?GX("Kvars yatağı","Quartz deposit","Kuvars yatağı"):K=="Titanium"?GX("Titan yatağı","Titanium deposit","Titanyum yatağı")
-		:K=="Clay"?GX("Gil yatağı","Clay bank","Kil yatağı"):GX("Dəmir yatağı","Iron deposit","Demir yatağı");
+		:K=="Sulfur"?GX("Kükürd yatağı","Sulfur deposit","Kükürt yatağı"):K=="Salt"?GX("Duz yatağı","Salt pan","Tuz yatağı"):K=="Sand"?GX("Qum yatağı","Sand pit","Kum ocağı"):K=="Clay"?GX("Gil yatağı","Clay bank","Kil yatağı"):GX("Dəmir yatağı","Iron deposit","Demir yatağı");
 }
 // A bed keeps its name between versions, whatever its number in the list.
 static FName BedKey(FName Item,FVector P) {return *FString::Printf(TEXT("%s_%d_%d"),*Item.ToString(),FMath::RoundToInt32(P.X/2000),FMath::RoundToInt32(P.Y/2000));}
@@ -162,16 +162,16 @@ void UGenesisSession::FindIsland()
 			const FVector P=Land(Mid+FRotator(0,Turn,0).Vector()*Wide*R.FRandRange(.94f,1.1f));
 			if (P.Z>-1000000&&!InWater(P)) Spawn(Look,P-FVector(0,0,14*Size),Item=="Clay"?Turn+180:R.FRandRange(0.f,360.f))->SetActorScale3D(FVector(Size));
 		}
-		if (Item!="Clay") continue;
-		ClayAt.Add(Mid);
+		if (Item!="Clay"&&Item!="Salt"&&Item!="Sulfur"&&Item!="Sand") continue; // the soft ones can be taken by hand
+		if (Item=="Clay") ClayAt.Add(Mid);
 		for (int32 I=0;I<8;I++)
 		{
-			const int32 Id=GXIsleClay+Clay*8+I;
+			const int32 Id=Item=="Clay"?GXIsleClay+Clay*8+I:GXIsleSoft+(Item=="Salt"?0:Item=="Sulfur"?8:16)+I;
 			const float Turn=R.FRandRange(0.f,360.f);
 			const FVector P=Land(Mid+FRotator(0,45.f*I+R.FRandRange(-15.f,15.f),0).Vector()*R.FRandRange(90.f,420.f));
-			if (P.Z>-1000000&&!S->Collected.Contains(Id)) AddPickup("Clay",P+FVector(0,0,3),3,Id,Turn);
+			if (P.Z>-1000000&&!S->Collected.Contains(Id)) AddPickup(Item,P+FVector(0,0,3),Item=="Clay"?3:6,Id,Turn);
 		}
-		Clay++;
+		Clay+=Item=="Clay";
 	}
 	Ruins();
 	LayNotes();

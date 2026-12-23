@@ -137,6 +137,10 @@ public:
 	bool IsGround(const FHitResult& H) const;
 	int32 TitleMode=0;            // how hard the new game will be, as UGenesisSave::Mode
 	void TitleTurn(int32 Way);
+	int32 TitleCost=1,TitlePower=1; // 0 half, 1 as it is, 2 double
+	static float GXTimes(int32 I) {return I<=0?.5f:I==1?1.f:2.f;}
+	void Price();
+	void Grows();
 	bool TitleConfirm=false;      // a new game on a map that has a save asks once more
 	TArray<FString> SaveInfo;     // per map: stage and time played, empty when it has no save
 	UPROPERTY() TArray<TObjectPtr<class UTexture2D>> MapArt;

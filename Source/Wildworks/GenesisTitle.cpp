@@ -35,7 +35,8 @@ namespace
 		{ 1, TEXT("Sakit"), TEXT("Calm"), TEXT("Sakin"), TEXT("Aclıq və soyuq yoxdur, heyvanlar hücum etmir."), TEXT("No hunger, no cold, and no animal attacks."), TEXT("Açlık ve soğuk yok, hayvanlar saldırmaz.") },
 		{ 0, TEXT("Normal"), TEXT("Normal"), TEXT("Normal"), TEXT("Oyun necə düşünülübsə, elə."), TEXT("The game as it was meant."), TEXT("Oyun nasıl düşünüldüyse öyle.") },
 		{ 2, TEXT("Çətin"), TEXT("Hard"), TEXT("Zor"), TEXT("Aclıq, soyuq və zərbələr bir yarım dəfə güclüdür."), TEXT("Hunger, cold and blows are half as strong again."), TEXT("Açlık, soğuk ve darbeler bir buçuk kat güçlü.") } };
-	FBox2D ModeBox(int32 I, float W) { const FBox2D R = CardBox(1, W); return FBox2D(FVector2D(R.Min.X, 210 + 176 * I), FVector2D(R.Max.X, 366 + 176 * I)); } // the fourth is the button
+	FBox2D ModeBox(int32 I, float W) { const FBox2D R = CardBox(1, W); return I < 3 ? FBox2D(FVector2D(R.Min.X, 210 + 118 * I), FVector2D(R.Max.X, 316 + 118 * I)) : FBox2D(FVector2D(R.Min.X, 738), FVector2D(R.Max.X, 850)); } // the fourth is the button
+	FBox2D DialBox(int32 I, int32 N, float W) { const FBox2D R = CardBox(1, W); const float Each = 92, X = R.Max.X - Each * (3 - N); return FBox2D(FVector2D(X + 6, 576 + 74 * I), FVector2D(X + Each, 632 + 74 * I)); } // half, one, double: what building costs, what machines draw
 }
 
 TArray<int32> UGenesisSession::TitleRows() const
@@ -55,7 +56,7 @@ void UGenesisSession::Play(int32 Index, bool Fresh)
 	if (bHere && (!Fresh || !SaveInfo.IsValidIndex(Index) || SaveInfo[Index].IsEmpty()))
 	{
 		Title = 0;
-		if (Fresh) S->Mode = TitleMode;
+		if (Fresh) { S->Mode = TitleMode; S->CostX = GXTimes(TitleCost); S->PowerX = GXTimes(TitlePower); Price(); }
 		C->ToolMesh->SetVisibility(true);
 		if (S->Awakened)
 		{
@@ -66,7 +67,7 @@ void UGenesisSession::Play(int32 Index, bool Fresh)
 		return;
 	}
 	// game=: the map's own world settings name another game mode, and a URL option outranks them.
-	UGameplayStatics::OpenLevel(C, FName(Maps[Index].Level), true, Fresh ? FString::Printf(TEXT("game=/Script/Wildworks.WWGameMode?gxplay?gxfresh?gxmode=%d"), TitleMode) : FString(TEXT("game=/Script/Wildworks.WWGameMode?gxplay")));
+	UGameplayStatics::OpenLevel(C, FName(Maps[Index].Level), true, Fresh ? FString::Printf(TEXT("game=/Script/Wildworks.WWGameMode?gxplay?gxfresh?gxmode=%d?gxcost=%d?gxpower=%d"), TitleMode, TitleCost, TitlePower) : FString(TEXT("game=/Script/Wildworks.WWGameMode?gxplay")));
 }
 
 void UGenesisSession::TitleTurn(int32 Way)
@@ -142,6 +143,8 @@ void UGenesisSession::TitleClick(float X, float Y, float W)
 			else if (TitleMode != GXModes[I].Mode) { TitleMode = GXModes[I].Mode; TitleConfirm = false; C->Sound(C->UiMove, .5f); }
 			return;
 		}
+	for (int32 I = 0; Title == 2 && I < 2; I++) for (int32 N = 0; N < 3; N++)
+		if (DialBox(I, N, W).IsInside(P)) { (I ? TitlePower : TitleCost) = N; TitleConfirm = false; C->Sound(C->UiMove, .5f); return; }
 	if (Title > 1 && X < 620) { Title = 1; TitleRow = 0; TitleConfirm = false; C->Sound(C->UiBack, .6f); } // a click on the side panel goes back
 }
 
@@ -228,10 +231,23 @@ void UGenesisSession::DrawTitle(AWWHUD& H, float W, float K)
 			Print(TitleConfirm ? GX("Köhnəni sil və başla", "Erase the old one and start", "Eskisini sil ve başla") : GX("Başla", "Start", "Başla"), R.Min.X + 28, R.Min.Y + 38, OnEmber, 1.5f);
 			break;
 		}
-		Box(R.Min.X, R.Min.Y, MW, 156, On ? Hot : Ink);
-		if (On) Box(R.Min.X, R.Min.Y, 4, 156, Copper);
-		Print(Tr(GXModes[I].Az, GXModes[I].En, GXModes[I].Tr), R.Min.X + 28, R.Min.Y + 30, On ? Text : Muted, 1.5f);
-		Print(Tr(GXModes[I].AzNote, GXModes[I].EnNote, GXModes[I].TrNote), R.Min.X + 28, R.Min.Y + 90, Muted, .82f);
+		Box(R.Min.X, R.Min.Y, MW, 106, On ? Hot : Ink);
+		if (On) Box(R.Min.X, R.Min.Y, 4, 106, Copper);
+		Print(Tr(GXModes[I].Az, GXModes[I].En, GXModes[I].Tr), R.Min.X + 28, R.Min.Y + 14, On ? Text : Muted, 1.35f);
+		Print(Tr(GXModes[I].AzNote, GXModes[I].EnNote, GXModes[I].TrNote), R.Min.X + 28, R.Min.Y + 64, Muted, .82f);
+	}
+	for (int32 I = 0; Title == 2 && I < 2; I++)
+	{
+		const FBox2D First = DialBox(I, 0, W), Whole = CardBox(1, W);
+		Box(Whole.Min.X, First.Min.Y, Whole.GetSize().X, 56, Ink);
+		Print(I ? GX("Maşınların işlətdiyi güc", "Power that machines draw", "Makinelerin çektiği güç") : GX("Tikintinin qiyməti", "What building costs", "Yapıların maliyeti"), Whole.Min.X + 28, First.Min.Y + 16, Text, .92f);
+		for (int32 N = 0; N < 3; N++)
+		{
+			const FBox2D R = DialBox(I, N, W);
+			const bool On = (I ? TitlePower : TitleCost) == N;
+			Box(R.Min.X, R.Min.Y + 6, R.GetSize().X - 6, 44, On ? Copper : Hot);
+			Print(N == 0 ? TEXT("x 0.5") : N == 1 ? TEXT("x 1") : TEXT("x 2"), R.Min.X + (N == 0 ? 14 : 24), R.Min.Y + 15, On ? OnEmber : Text, .92f);
+		}
 	}
 }
 #undef GX

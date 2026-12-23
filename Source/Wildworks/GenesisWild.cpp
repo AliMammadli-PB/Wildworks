@@ -602,7 +602,7 @@ static constexpr float HotMeal=480;
 void UGenesisSession::Eat()
 {
 	struct FMeal{FName Item;float Food,Health;};
-	static const FMeal Meals[]={{"Roast",45,12},{"FishRoast",34,10},{"Berry",7,0},{"Meat",12,-8},{"Fish",10,-5}};
+	static const FMeal Meals[]={{"Roast",45,12},{"FishRoast",34,10},{"DriedMeat",30,4},{"Berry",7,0},{"Meat",12,-8},{"Fish",10,-5}};
 	const bool Hot=S->Strong<60&&C->Inventory->CountOf("Roast")+C->Inventory->CountOf("FishRoast")>0; // a full stomach still has room for strength
 	if (S->Food>94&&!Hot) {Feedback(GX("Ac deyilsən","You are not hungry","Aç değilsin"));return;}
 	for (const auto& M:Meals)
@@ -613,11 +613,42 @@ void UGenesisSession::Eat()
 		else C->Health=FMath::Min(100.f,C->Health+M.Health);
 		const bool Roast=M.Item=="Roast"||M.Item=="FishRoast";
 		if (Roast) S->Strong=HotMeal;
+		if (M.Item=="DriedMeat") S->Fed=900;
 		C->Sound(C->PickSounds,.6f);
 		Feedback(Name(M.Item)+FString::Printf(TEXT("   +%.0f"),M.Food)+(M.Health<0?GX("   Çiy ət mədəni ağrıdır, tonqalda qızart","   Raw meat makes you sick, roast it","   Çiğ et mideyi bozar, ateşte kızart"):Roast?GX("   Güc gəldi: 8 dəqiqə alət cəld işləyir, yara tez sağalır","   Strength: for 8 minutes tools work quicker and wounds close faster","   Güç geldi: 8 dakika alet hızlı çalışır, yara çabuk kapanır"):FString()));if (Roast) ToastTime=5;
 		return;
 	}
 	Feedback(GX("Yeməyə heç nə yoxdur. Giləmeyvə yığ və ya ov et","Nothing to eat. Pick berries or hunt","Yiyecek yok. Böğürtlen topla ya da avlan"));
+}
+// What building costs in this game: the book is copied and its prices changed, so everything that reads a price reads the right one.
+void UGenesisSession::Price()
+{
+	auto* Book=LoadObject<UGenesisCatalog>(nullptr,TEXT("/Game/Genesis/Catalog.Catalog"));
+	if (!Book||!S) return;
+	S->Catalog=Book;
+	if (S->CostX==1) return;
+	S->Catalog=DuplicateObject<UGenesisCatalog>(Book,this);
+	for (auto& D:S->Catalog->Entries) if (D.Group=="Build"||D.Group=="Link") for (auto& T:D.Cost) T.Count=FMath::Max(1,FMath::CeilToInt32(T.Count*S->CostX));
+}
+// Meat on the racks and plants under glass, as far as they have come. Once a second.
+void UGenesisSession::Grows()
+{
+	for (int32 I=0;I<S->Units.Num()&&I<Bodies.Num();I++)
+	{
+		const auto& U=S->Units[I];
+		const bool Rack=U.Kind=="SaltRack";
+		if (!Rack&&U.Kind!="Greenhouse") continue;
+		int32 Got=0;
+		for (const auto& T:U.Output) Got+=T.Count;
+		const auto* R=S->Recipe(U);
+		const float Part=R&&R->Time>0?U.Progress/R->Time:0;
+		const FName Now=Rack?(!U.Output.IsEmpty()||WWStacks::Count(U.Input,"Meat")+WWStacks::Count(U.Input,"Fish")>0?FName("SaltRackFull"):NAME_None):Got>8?FName("GreenhouseCrop3"):Got>0||(U.Live&&Part>.5f)?FName("GreenhouseCrop2"):FName("GreenhouseCrop1");
+		auto& V=Bodies[I];
+		if (!V.Part.IsValid()) {if (Now.IsNone()) continue;V.Part=Spawn(Now,U.Pos,U.Yaw,false);if (!V.Part.IsValid()) continue;V.Part->GetStaticMeshComponent()->SetCastShadow(true);}
+		auto* M=V.Part->GetStaticMeshComponent();
+		M->SetVisibility(!Now.IsNone());
+		if (!Now.IsNone()) if (auto* Mesh=Model(Now);Mesh&&M->GetStaticMesh()!=Mesh) M->SetStaticMesh(Mesh);
+	}
 }
 // A loss that nobody explains looks like a fault of the game. Soon: it has not happened yet and can still be helped.
 void UGenesisSession::Danger(FName By,bool bSoon)
@@ -634,7 +665,8 @@ void UGenesisSession::Danger(FName By,bool bSoon)
 void UGenesisSession::WildTick(float Dt)
 {
 	if (!bPlaced||Title||Intro>0||!Alive()) return;
-	S->Food=FMath::Max(0.f,S->Food-Dt*S->Need()*(C->bSprint?1.4f:1.f)/27); // three quarters of an hour from full to empty
+	S->Fed=FMath::Max(0.f,S->Fed-Dt);
+	S->Food=FMath::Max(0.f,S->Food-Dt*S->Need()*(C->bSprint?1.4f:1.f)*(S->Fed>0?.5f:1.f)/27); // three quarters of an hour from full to empty
 	S->Strong=FMath::Max(0.f,S->Strong-Dt);
 	C->Heal=(S->Strong>0?2.f:S->Food>25?1.f:S->Food>0?.35f:0.f)*(S->Mode==2?.6f:1.f);
 	ColdTick(Dt);
@@ -663,6 +695,7 @@ void UGenesisSession::WildTick(float Dt)
 	if ((WildClock+=Dt)<1) return;
 	WildClock=0;
 	Berries();
+	Grows();
 	if (Slot!=GXVale) return;
 	IsleTick();
 	MapWalk();

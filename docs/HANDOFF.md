@@ -3,6 +3,17 @@
 Bu faylı yeni Claude sessiyasına ver: "docs/HANDOFF.md oxu və davam et".
 İstifadəçi Azərbaycan/Türk dilində yazır; Azərbaycanca cavab ver.
 
+## 0.12.0 (`feature/0.12.0`, yazılır, yığılmayıb)
+- Kükürd, duz və qum yataqları (adada onsuz da var idi, indi əşyaları var): `SaltRack` (et/balıq + duz, 60 s, 2 `DriedMeat`; yeyəndə 15 dəq aclıq iki dəfə yavaş, `Fed`), `Glass`, `Greenhouse` (su borusu ilə: giləmeyvə, lif, yarpaq), `BatteryS` (3 batareya, `UGenesisSave::Packs`).
+- Yeni oyunda tikinti qiyməti və maşınların gücü x0.5 / x1 / x2 (`CostX`, `PowerX`; `UGenesisSession::Price` kataloqun surətini çıxarıb qiymətləri dəyişir).
+- `Tools/genesis_catalog.py` və `Tools/found_import.py` işlədilməlidir.
+
+## 0.11.0 (`feature/0.11.0`, yazılıb, yığılmayıb)
+- Kanat yolu: `CableTower` iki dirək, `Ropeway` xətt (600 m-ə qədər, 200 əşya). Hesab `UGenesisSave::Fly` (dronla bir), kanat `GenesisRoad.cpp` (`RopeAt`, `RopeRoom`, `ClearAisle`).
+- Yük maşını: `Truck` (əl işi) dayanacağın (`TruckStop`) yanında E ilə qoyulur, E ilə minilir, W baxılan yerə aparır, X çantaya yığır. Bir dayanacaqdan o birinə sürüb qayıtsan, yolu öyrənir (`LearnWay`), düşəndə özü işləyir (`UGenesisSave::Haul`). Dayanacaqda 5: doldur / boşalt.
+- Dev: `-gxshow=truck|cab|rope`; sınaq `-gxeratest` içində `GENESIS ROAD`. Təkər izləri `M_TruckTrackMud/Snow` (`found_import.py`; iz eninə düşsə, `Along` parametri 1).
+- Blender-də +Y Unreal-da −Y-dir: modellərin qeydlərindəki tərəflər Blender üzrədir.
+
 ## 0.10.0 (`feature/0.10.0`, yazılır, yığılmayıb)
 - Yıxılan ağac altındakı cavan ağacları əzir (`Crush`, `Topple`; sınaq `-gxkit -gxbodytest=1 -gxprune=1`). Əzilənlər `Pruned` siyahısındadır, bitmir.
 - **Şaxta** (`GenesisMine.cpp`): bağlı şaxtanı külüng, 8 taxta və 4 ip açır, aşağıda fənər lazımdır. 19 parça girişdən 22 m aşağıda durur (dağ üstünü örtür), E ilə enilir və qalxılır.

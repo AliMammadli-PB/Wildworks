@@ -20,7 +20,7 @@ FVector UGenesisSession::Socket(const FGXUnit& U) const
 	if (U.Kind=="Lamp") return U.Pos+Face.RotateVector(FVector(10,0,131)); // the iron box on its post
 	if (UGenesisSave::Relay(U.Kind)) return U.Pos+Face.RotateVector(FVector(-50,57,82)); // on a corner: belts pass at the sides
 	const double Z=U.Kind=="Pole"?742:U.Kind=="Tower"?TowerWire:U.Kind=="Socket"?0:U.Kind=="Switch"?118:112;
-	const double Y=UGenesisSave::Grid(U.Kind)&&U.Kind!="Battery"?0:67; // poles hold a wire at the top; a machine has its socket on its left side
+	const double Y=UGenesisSave::Grid(U.Kind)&&!UGenesisSave::Packs(U.Kind)?0:67; // poles hold a wire at the top; a machine has its socket on its left side
 	return U.Pos+Face.RotateVector(FVector(U.Kind=="Socket"?5:0,Y,Z));
 }
 // Where a belt or pipe leaves (Out) or enters U, and Way: the direction things move there. A splitter gives to three

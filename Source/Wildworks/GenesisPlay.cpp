@@ -65,6 +65,13 @@ void UGenesisSession::Interact()
 		else {Option(1);C->Sound(C->PickSounds,.6f);}
 		return;
 	}
+	if (U->Kind=="SaltRack")
+	{
+		if(!U->Output.IsEmpty())Unload(U->Output);
+		else if(C->Inventory->CountOf("Meat")+C->Inventory->CountOf("Fish")+C->Inventory->CountOf("Salt")<=0)Feedback(GXT("Çiy ət və ya balıq, bir də duz lazımdır. Duz cənubdakı laqunun kənarındadır","It needs raw meat or fish, and salt. Salt lies by the lagoon in the south","Çiğ et ya da balık ve tuz gerekir. Tuz güneydeki lagünün kıyısında"));
+		else {Option(1);C->Sound(C->PickSounds,.6f);}
+		return;
+	}
 	if (U->Kind=="Door"){U->Open=!U->Open;return;}
 	if (U->Kind=="Switch"){U->Open=!U->Open;S->Connect();C->Sound(C->UiSelect,.7f);return;}
 	if(U->Tripped)

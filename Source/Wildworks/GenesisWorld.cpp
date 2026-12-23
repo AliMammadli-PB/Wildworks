@@ -186,6 +186,7 @@ bool UGenesisSave::Accepts(const FGXUnit& U,FName K) const
 	if (U.Kind=="FuelGen") return K=="Fuel";
 	if (U.Kind=="Fusion") return K=="Water";
 	if (Valve(U.Kind)) return Liquid(K)&&(U.Input.IsEmpty()||U.Input[0].Item==K)&&(U.Output.IsEmpty()||U.Output[0].Item==K); // two liquids never mix
+	if (U.Kind=="SaltRack") return K=="Meat"||K=="Fish"||K=="Salt";
 	if (U.Kind=="Campfire") return K=="Branch"||K=="Wood"||K=="Meat"||K=="Fish";
 	if (Store(U.Kind)||Relay(U.Kind)) return true;
 	const auto* R=Recipe(U);
@@ -343,7 +344,7 @@ void UGenesisSave::Simulate(float Step)
 		auto& G=Grids[U.Circuit];
 		const float KW=Def(U.Kind)->Power;
 		G.Tripped|=U.Tripped;
-		if (U.Kind=="Battery") {G.Stored+=U.Fuel; G.Room+=BatterySize-U.Fuel; ++G.Cells;}
+		if (const int32 N=Packs(U.Kind)) {G.Stored+=U.Fuel; G.Room+=N*BatterySize-U.Fuel; G.Cells+=N;}
 		if (KW<0) G.Demand-=KW*U.Rate()*Less;
 		if (U.Kind=="Windmill") G.Supply+=KW*Gale(U);
 		else if (KW>0 && (U.Fuel>=KW*Step || Charge(U)>0)) {G.Supply+=KW;G.Firm+=KW;}
@@ -362,11 +363,11 @@ void UGenesisSave::Simulate(float Step)
 		const float Help=G.Cells&&G.Stored>FMath::Max(0.f,Lack)*Step?G.Cells*BatteryRate:0.f;
 		U.Tripped=G.Tripped || (G.Supply>0 && Lack>Help);
 		U.Live=!U.Tripped && G.Supply+Help>0 && Lack<=Help;
-		if (U.Kind=="Battery" && !U.Tripped)
+		if (const float Most=Packs(U.Kind)*BatterySize;Most>0 && !U.Tripped)
 		{
 			// Every battery takes or gives in proportion to its own room or charge, so none is left behind.
 			if (Lack>0 && Help>0) U.Fuel=FMath::Max(0.f,U.Fuel-Lack*Step*U.Fuel/G.Stored);
-			else if (Lack<0 && G.Room>0) U.Fuel=FMath::Min(BatterySize,U.Fuel+FMath::Min(-Lack,G.Cells*BatteryRate)*Step*(BatterySize-U.Fuel)/G.Room);
+			else if (Lack<0 && G.Room>0) U.Fuel=FMath::Min(Most,U.Fuel+FMath::Min(-Lack,G.Cells*BatteryRate)*Step*(Most-U.Fuel)/G.Room);
 			continue;
 		}
 		if (!U.Live) continue;
@@ -420,6 +421,14 @@ void UGenesisSave::Simulate(float Step)
 		{
 			U.Progress+=Step*U.Calm;
 			if (U.Progress>=FishSeconds) {U.Progress=0;Add(U.Output,"Fish",1);}
+		}
+		if (U.Kind=="SaltRack") // salt and wind: no fire, but it takes its time
+		{
+			const FName Wet1=Count(U.Input,"Meat")?FName("Meat"):Count(U.Input,"Fish")?FName("Fish"):FName();
+			if (Wet1.IsNone() || !Count(U.Input,"Salt") || Amount(U.Output)>=12) {U.Progress=0;continue;}
+			U.Progress+=Step;
+			if (U.Progress>=DrySeconds) {U.Progress=0;Add(U.Input,Wet1,-1);Add(U.Input,"Salt",-1);Add(U.Output,"DriedMeat",2);Did("DriedMeat",2);}
+			continue;
 		}
 		if (U.Kind!="Campfire") continue;
 		if (U.Fuel<=0)
@@ -583,6 +592,22 @@ void UGenesisSave::Test()
 		for(int I=0;I<2100;I++)Bay->Simulate(.1f);
 		Expect(WWStacks::Count(Bay->Units[0].Output,"Fish")==0&&WWStacks::Count(Bay->Units[1].Output,"Fish")==0&&WWStacks::Count(Bay->Units[2].Output,"Fish")==1,TEXT("a basket catches a fish, two side by side half as many"));
 		Expect(WWStacks::Count(Bay->Units[3].Output,"FishRoast")==2&&WWStacks::Count(Bay->Units[3].Input,"Fish")==0,TEXT("fish is roasted"));
+	}
+	{
+		// What the dry land and the lagoon give: meat that keeps, fibre from under glass, and a battery that holds three times as much.
+		auto* Dry=NewObject<UGenesisSave>();
+		Dry->Catalog=Catalog; Dry->Era=LastEra;
+		for(const char* K:{"CoalGen","Greenhouse","BatteryS","SaltRack"}){auto& U=Dry->Units.AddDefaulted_GetRef();U.Kind=FName(K);U.Id=Dry->NextId++;U.Pos=FVector(U.Id*2000.,0,0);}
+		for(int I=1;I<3;I++){auto& L=Dry->Links.AddDefaulted_GetRef();L.From=Dry->Units[0].Id;L.To=Dry->Units[I].Id;L.Kind="Wire";}
+		Dry->Units[1].Recipe="GreenFiber";Dry->Units[1].Input={{"Water",6}};
+		Dry->Units[3].Input={{"Meat",3},{"Fish",1},{"Salt",3}};
+		Dry->Validate();Dry->Connect();
+		for(int I=0;I<9000;I++){Dry->Units[0].Input={{"Coal",16},{"Water",16}};Dry->Simulate(.1f);}
+		Expect(WWStacks::Count(Dry->Units[3].Output,"DriedMeat")==6&&WWStacks::Count(Dry->Units[3].Input,"Fish")==1,TEXT("three pieces and three of salt dry, the fourth waits"));
+		Expect(WWStacks::Count(Dry->Units[1].Output,"Fiber")==6,TEXT("fibre grows under glass"));
+		Expect(FMath::IsWithin(Dry->Units[2].Fuel,2.9f*BatterySize,3.01f*BatterySize),TEXT("a sulfur battery holds three times as much"));
+		Dry->PowerX=2;const float Whole=Dry->Thrift();Dry->PowerX=1;
+		Expect(FMath::IsWithin(Whole,1.99f*Dry->Thrift(),2.01f*Dry->Thrift()),TEXT("double power is double power"));
 	}
 	{
 		// A cable way carries ore half a kilometre over a ridge, and what it has brought goes on over the next one.

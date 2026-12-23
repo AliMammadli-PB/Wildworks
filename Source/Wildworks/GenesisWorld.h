@@ -195,6 +195,9 @@ public:
 	UPROPERTY() TArray<int32> Found; // which of them have been listened to
 	UPROPERTY() int32 Sides = 0; // a bit for each side of the valley that has been walked into, and for each ground of the island
 	UPROPERTY() TArray<FName> Seen; // beds and places of the island that the player has come near to: only those are on the compass
+	UPROPERTY() float CostX = 1; // what is built costs so many times as much, and machines draw so many times the power: chosen with a new game
+	UPROPERTY() float PowerX = 1;
+	UPROPERTY() float Fed = 0; // seconds that dried meat still holds the hunger back
 	UPROPERTY() int32 Mode = 0; // chosen with a new game: 0 as it was meant, 1 calm, 2 hard
 	float Need() const {return Mode==1?0.f:Mode==2?1.5f:1.f;} // how fast hunger and cold take hold
 	float Pain() const {return Mode==1?.6f:Mode==2?1.5f:1.f;} // how much a blow or a fall takes
@@ -269,14 +272,16 @@ public:
 	static float PerMinute(const FGXLink& L) {return 60*Speed(L)/BeltGap;}
 	float Wind() const {return .85f+.1f*FMath::Cos(Time/97)+.05f*FMath::Cos(Time/41);} // .7 to 1 of what a turbine can give
 	float Boost() const {int32 N=0;for (int32 D:OrderDone) N+=D;return 1+.05f*FMath::Min(N,10)+(Path==1?.25f:0);} // every order filled makes all machines a little faster
-	float Thrift() const {return (Path==2?.7f:1)*(Gift(2)==1?.85f:1);} // what machines draw: less when the hand leads
+	float Thrift() const {return PowerX*(Path==2?.7f:1)*(Gift(2)==1?.85f:1);} // what machines draw: less when the hand leads
 	float Pace(const FGXUnit& U) const {return U.Rate()*Boost()*((U.Kind=="Miner"&&Gift(1)==1)||(U.Kind=="Assembler"&&Gift(3)==1)?1.2f:1);}
 	float Gale(const FGXUnit& U) const {return Wind()*U.Calm*(Gift(1)==2?1.25f:1);} // what of its power a turbine gives now
 	static TArray<FWWStack> MarkCost(int32 Mark,bool Light=false); // Light: the third mark with titanium in it takes half the motors and circuits
+	static int32 Packs(FName K) {return K=="Battery"?1:K=="BatteryS"?3:0;} // a battery, by how many of the plain ones it is worth
+	static constexpr float DrySeconds=60;
 	static constexpr float BatterySize=18000, BatteryRate=50; // kW seconds held, and kW given or taken at most
 	static int32 Sockets(FName K) {return K=="Pole"||K=="Socket"?4:K=="Tower"?8:2;} // how many wires a thing takes: a machine passes the power on to the next one
 	int32 Wires(int32 Id) const {int32 N=0;for(const auto& L:Links)N+=L.Kind=="Wire"&&(L.From==Id||L.To==Id);return N;}
-	static bool Grid(FName K) {return K=="Pole"||K=="Tower"||K=="Socket"||K=="Switch"||K=="Battery";} // carries power, makes and uses none
+	static bool Grid(FName K) {return K=="Pole"||K=="Tower"||K=="Socket"||K=="Switch"||Packs(K)>0;} // carries power, makes and uses none
 	void Did(FName K,int32 N=1) {WWStacks::Add(Made,K,N);}
 	void Migrate(); // a save from before the eras is put in the era it had reached
 	const FGenesisDef* Recipe(const FGXUnit& U) const;

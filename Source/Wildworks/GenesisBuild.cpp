@@ -31,7 +31,7 @@ void UGenesisSession::SpawnUnit(const FGXUnit& U)
 	V.Body=Spawn(U.Kind,U.Pos,U.Yaw);
 	Furnish(U,V);
 	const FRotator Face(0,U.Yaw,0);
-	const bool Plugged=S->Def(U.Kind)->Power!=0||U.Kind=="Battery";
+	const bool Plugged=S->Def(U.Kind)->Power!=0||UGenesisSave::Packs(U.Kind)>0;
 	if (Plugged&&U.Kind!="Lamp")
 	{
 		// The socket its wire goes into, and a lamp above it: green while it works.
@@ -375,7 +375,7 @@ void UGenesisSession::LookAt()
 			Valid=Flat&&!Floor&&Deep>22&&Deep<115&&Level(Placement,Yaw,K,45);
 		}
 		else if(K=="Pump")Valid=Flat&&(Ground?Placement.Z<-120:Wetland(Placement)&&Level(Placement,Yaw,K,26));
-		else if (Flat) Valid&=Level(Placement,Yaw,K,K=="CableTower"?70:K=="TruckStop"?35:K=="OilRig"?20:13); // a tower's foot goes deep
+		else if (Flat) Valid&=Level(Placement,Yaw,K,K=="CableTower"?70:K=="TruckStop"||K=="Greenhouse"?35:K=="OilRig"?20:13); // a tower's foot goes deep
 		if (K=="Miner"||K=="OilRig"||K=="Pump"||K=="Forester") Valid&=Flat; // these reach into the ground: a deck is in the way
 		if (K=="Forester") Valid&=Grove(Placement)>=GroveFirs;
 		if (K=="Miner")

@@ -113,5 +113,16 @@
  "PipeLeg": {"place": "built by the player", "bump": "block", "axe": false, "triangles": 464},
  "LiftSeg": {"place": "built by the player", "bump": "mesh", "axe": false, "note": "one metre: repeat, do not stretch", "triangles": 3176},
  "Splitter": {"place": "built by the player", "bump": "block", "axe": false, "triangles": 5160},
- "Merger": {"place": "built by the player", "bump": "block", "axe": false, "triangles": 5156}
+ "Merger": {"place": "built by the player", "bump": "block", "axe": false, "triangles": 5156},
+ "Lighthouse": {"place": "Lamp Rock", "bump": "mesh", "axe": false, "note": "door to +X, keeper's store at -X, the box of its current beside the door at 32 degrees; the foot goes 120 cm under the ground; panes: ClearPane", "triangles": 17342},
+ "LighthouseLens": {"place": "Lamp Rock", "bump": "none", "axe": false, "note": "same place as Lighthouse; turns about its own Z when the light works; beams to +X and -X at z 1682; LampGlow is the bulb", "triangles": 6200},
+ "Raft": {"place": "the sea, lakes", "bump": "mesh", "axe": false, "note": "waterline at z 0; the player stands on the boards, top at z 15", "triangles": 17950},
+ "Rowboat": {"place": "the sea, lakes", "bump": "mesh", "axe": false, "note": "waterline at z 0, bow to +X, motor at -X; floor at z 7, over the water", "triangles": 10052},
+ "MineEntrance": {"place": "Closed shaft", "bump": "mesh", "axe": false, "note": "opens to +X; sink the back (-X, 460 cm) into the slope", "triangles": 93716},
+ "WeatherMast": {"place": "Weather mast", "bump": "mesh", "axe": false, "note": "guys reach 660 cm to 60, 180 and 300 degrees", "triangles": 5552},
+ "ReedHut1": {"place": "Reed huts", "bump": "mesh", "axe": false, "note": "on piles, floor at z 46, door to +X", "triangles": 15476},
+ "ReedHut2": {"place": "Reed huts", "bump": "mesh", "axe": false, "note": "open to +Y, half fallen", "triangles": 9380},
+ "ReedWalk": {"place": "Reed huts, Fen", "bump": "mesh", "axe": false, "note": "3 m along X, end to end; top at z 31", "triangles": 2012},
+ "IceCabin": {"place": "Ice station", "bump": "mesh", "axe": false, "note": "door and steps to +X, closed; stands on legs", "triangles": 13515},
+ "IceShed": {"place": "Ice station", "bump": "mesh", "axe": false, "note": "a drift lies against its -Y side", "triangles": 8348}
 }

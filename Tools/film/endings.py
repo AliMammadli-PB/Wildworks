@@ -82,17 +82,17 @@ def s242(clean=False):
     return go
 def s243():
     """The receiver on his knee; the hand puts it away and picks it up again"""
-    e, b = boat(); y_ = b['You']; L = camera(50, 2.8); r, knob, needle = receiver(e); y_.curl('R', .55, .45); y_.pose(Sit=1); knee = Vector((-1.60, .20, .72)); bench = Vector((-1.95, .03, .47)); lay = Euler((0, -1.35, 0)).to_quaternion()
+    e, b = boat(); y_ = b['You']; L = camera(50, 2.8); r, knob, needle = receiver(e); y_.curl('R', .55, .45); y_.pose(Sit=1); knee = Vector((-1.60, .20, .72)); bench = Vector((-1.74, -.06, .50)); lay = Euler((0, -1.35, 0)).to_quaternion()
     def go(t, f):
         m = rides(e, t); k = ease((t - 2.4) / 1.3) * (1 - ease((t - 5.9) / 1.4)); c = knee.lerp(bench, k) + Vector((0, 0, .10 * math.sin(math.pi * k))); r.location = c; r.rotation_quaternion = lay; let = ease((t - 3.9) / .5) * (1 - ease((t - 5.2) / .5)); out = [e, r, y_.hand('R', c + Vector((.03, -.03, .045)) + Vector((-.02, .10, .10)) * let, (.80, -.45, -.25), (.25, .1, 1.), .150)]
-        at = m @ Vector((-1.98, .36, 1.22)); to = m @ knee.lerp(bench, k * .45); look(at, to, 0, .30, t, 73); L.data.dof.focus_distance = (at - m @ c).length; return out
+        at = m @ Vector((-1.98, .36, 1.22)); to = m @ knee.lerp(bench, k * .85); look(at, to, 0, .30, t, 73); L.data.dof.focus_distance = (at - m @ c).length; return out
     return go
 def s244():
     """A blue sleeve holds out the full lid; it leaves the picture and comes back empty"""
     e, b = boat(('You', 'Rauf')); y_, r = b['You'], b['Rauf']; L = camera(70, 2.8); lid, wv = cup_lid(.8); lid.parent = e; tea = next(o for o in bpy.data.objects if o.name.startswith('TeaTopM')); [(q.curl(k, .62, .5), q.pose(Sit=1)) for q, k in ((y_, 'R'), (r, 'L'))]; mid = Vector((-1.62, .02, .74))
     def go(t, f):
         m = rides(e, t); give = ease(t / 1.1); up = ease((t - 2.1) / .9); back = ease((t - 4.1) / .9); own = t >= 1.8; c = Vector((-1.55, -.22, .70)).lerp(mid, give).lerp(Vector((-1.80, .30, 1.30)), up * (1 - back)); lid.location = c; tea.scale = (1, 1, 1) if t < 3.4 else (1e-4,) * 3; ripple(wv, t, f)
-        out = [e, lid, tea, r.hand('L', (c if not own else mid) + Vector((-.015, -.045, .02)) + Vector((.05, -.16, -.05)) * ease((t - 1.8) / .7), (.45, .85, -.10), (.2, -.35, .85), .130), y_.hand('R', c + Vector((-.02, .048, .02)) + Vector((-.08, .16, .02)) * (1 - ease((t - .7) / .9)), (.55, -.80, -.05), (.1, .35, .9), .130)]
+        out = [e, lid, tea, r.hand('L', (c if not own else mid) + Vector((-.015, -.045, .02)) + Vector((.05, -.16, -.05)) * ease((t - 1.8) / .7), (.45, .85, -.10), (.2, -.35, .85), .100), y_.hand('R', c + Vector((-.02, .048, .02)) + Vector((-.08, .16, .02)) * (1 - ease((t - .7) / .9)), (.55, -.80, -.05), (.1, .35, .9), .098)]
         at = m @ Vector((-1.10, .42, 1.06)); to = m @ (mid + Vector((-.02, 0, .02))); look(at, to, 0, .25, t, 74); L.data.dof.focus_distance = (at - to).length; return out
     return go
 def s254():
@@ -103,4 +103,4 @@ def s254():
         for k, o in enumerate(far): row = 4 if k >= 36 else 3 - k // 9; o.scale = (1e-4,) * 3 if t > (.7 + .75 * row + .05 * (k % 9)) else (1, 1, 1); out.append(o)
         d = Vector((math.cos(a), math.sin(a), -.030)).normalized(); bm.rotation_quaternion = d.to_track_quat('Z', 'Y'); keyed(m_, .55, f); turn = mix(.02, -.16, ease((t - 1.5) / 4.5)); at = m @ Vector((-.95, .20, 1.24)); look(at, at + Vector((-math.cos(turn), -math.sin(turn), -.025)) * 10, 0, .25, t, 75); L.data.dof.focus_distance = 60.; return out
     return go
-for q in (241, 242, 243, 244, 245, 252, 254, 255): SHOTS[q] = globals()[f's{q}']; EXPOSE[q] = {241: 3.2, 242: .5, 243: 3., 244: 2.6, 245: .8, 254: .6}.get(q, .3)
+for q in (241, 242, 243, 244, 245, 252, 254, 255): SHOTS[q] = globals()[f's{q}']; EXPOSE[q] = {241: 3.9, 242: .5, 243: 4., 244: 3.4, 245: .8, 254: .6}.get(q, .3)

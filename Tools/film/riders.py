@@ -1,6 +1,6 @@
 # The friends themselves on the bones of the film's figures: a figure goes on being posed and led by the hands, its body is not drawn, and what its bones do is carried over to theirs. Read by film.py.
-RIDER = dict(Nigar='Nigar', Rauf='Rauf', You='Eli', NigarWork='Nigar', RaufWork='Rauf', YouWork='Eli')
-NOW, WORK, WORKS = 0, ('NigarWork', 'RaufWork', 'YouWork'), (101, 104, 109)   # on the ground, where more than their hands is seen: without harness and headset; the near hands of the other shots are crew.py's, made for that
+RIDER = dict(Nigar='Nigar', Rauf='Rauf', You='Eli', NigarWork='Nigar', RaufWork='Rauf', YouWork='Eli', IlkinWork='Ilkin')
+NOW, WORK, WORKS = 0, ('NigarWork', 'RaufWork', 'YouWork', 'IlkinWork'), (101, 104, 109)   # on the ground, where more than their hands is seen: without harness and headset; the near hands of the other shots are crew.py's, made for that
 def _bare(d, b): d = d.normalized(); b = (b - d * b.dot(d)).normalized(); return Matrix((d, b, d.cross(b))).transposed()
 class Rider:
     ONE = {'Pelvis': 'root', 'Spine': 'spine04', 'Spine1': 'spine03', 'Spine2': 'spine01', 'Neck': 'neck01', 'Head': 'head'}
@@ -16,7 +16,7 @@ class Rider:
                     u = f'{k} Finger{f}{j or ""}'; d = f'finger{f + 1}-{j + 1}.{k}'; s.map[u] = d
                     if j < 2: way = (H @ (P[f'{k} Finger{f}{j + 1}'] - P[u])).normalized().rotation_difference((D[f'finger{f + 1}-{j + 2}.{k}'] - D[d]).normalized()).to_matrix() @ H
                     A_[u] = way
-        s.A = A_; s.order = [b.name[6:] for b in s.arm.data.bones]; s.up = {b.name[6:]: b.parent.name[6:] if b.parent else None for b in s.arm.data.bones}; s.rest = {b.name[6:]: b.matrix_local.copy() for b in s.arm.data.bones}; s.hip = (P['L Thigh'] + P['R Thigh']) / 2; s.look = (0., 0.); s.mood, s.bare = 0., fig.who in WORK; s.seed = {'Nigar': 3, 'Rauf': 8, 'Eli': 14}[name]; s.eyes = {}; s.grasp = {}
+        s.A = A_; s.order = [b.name[6:] for b in s.arm.data.bones]; s.up = {b.name[6:]: b.parent.name[6:] if b.parent else None for b in s.arm.data.bones}; s.rest = {b.name[6:]: b.matrix_local.copy() for b in s.arm.data.bones}; s.hip = (P['L Thigh'] + P['R Thigh']) / 2; s.look = (0., 0.); s.mood, s.bare = 0., fig.who in WORK; s.seed = {'Nigar': 3, 'Rauf': 8, 'Eli': 14, 'Ilkin': 21}[name]; s.eyes = {}; s.grasp = {}
         for k in 'LR': S0, E0, W0 = (P[f'{k} {n}'] for n in ('UpperArm', 'Forearm', 'Hand')); s.A[f'{k} hinge'] = (E0 - S0).cross(W0 - E0).normalized()
         
         for b in s.arm.pose.bones: b.rotation_mode = 'QUATERNION'

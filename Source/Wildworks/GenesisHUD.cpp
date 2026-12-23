@@ -41,7 +41,7 @@ namespace
 // A bed's own colour on the compass.
 FLinearColor DepositTint(FName Item)
 {
- return Item=="Clay"?FLinearColor(.62f,.2f,.09f):Item=="Coal"?FLinearColor(.02f,.02f,.025f):Item=="CopperOre"?FLinearColor(.08f,.5f,.34f):Item=="IronOre"?FLinearColor(.42f,.1f,.05f):Item=="Oil"?FLinearColor(.16f,.08f,.36f):FLinearColor(.45f,.45f,.42f);
+ return Item=="Clay"?FLinearColor(.62f,.2f,.09f):Item=="Coal"?FLinearColor(.02f,.02f,.025f):Item=="CopperOre"?FLinearColor(.08f,.5f,.34f):Item=="IronOre"?FLinearColor(.42f,.1f,.05f):Item=="Oil"?FLinearColor(.16f,.08f,.36f):Item=="Quartz"?FLinearColor(.78f,.62f,.74f):Item=="Titanium"?FLinearColor(.2f,.27f,.36f):FLinearColor(.45f,.45f,.42f);
 }
 #define GX(A,E,T) Tr(TEXT(A),TEXT(E),TEXT(T))
 // Settings: the sections stand down the left, the open section's rows fill the right. The open section is the one the
@@ -492,7 +492,7 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
 				if(Marked&&U->Mark<(S->Era>=7?3:2))
 				{
 					More=U->Mark==1?TEXT("4   Mk II   ("):TEXT("4   Mk III   (");
-					for(const auto& Part:UGenesisSave::MarkCost(U->Mark+1))More+=FString::Printf(TEXT(" %d %s "),Part.Count,*Name(Part.Item));
+					for(const auto& Part:UGenesisSave::MarkCost(U->Mark+1,Has("Titanium")>=4))More+=FString::Printf(TEXT(" %d %s "),Part.Count,*Name(Part.Item));
 					More+=TEXT(")    ");
 				}
 				if(U->Kind=="Sorter")More+=GX("5   Süzgəci dəyiş","5   Change the filter","5   Filtreyi değiştir");

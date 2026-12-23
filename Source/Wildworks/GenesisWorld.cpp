@@ -125,8 +125,9 @@ void UGenesisSave::Pour(FGXLink& L,float Step)
 	L.Draw=FMath::Min(L.Draw+Most*Step*(1-FMath::Min(1.f,L.Fill/Room)),3.f);
 	while (L.Draw>=1 && L.Fill+1<=Room && Add(From,K,-1)) {L.Fluid=K;L.Fill+=1;L.Draw-=1;}
 }
-TArray<FWWStack> UGenesisSave::MarkCost(int32 Mark)
+TArray<FWWStack> UGenesisSave::MarkCost(int32 Mark,bool Light)
 {
+	if (Mark==3&&Light) return {{"Motor",1},{"Circuit",1},{"Titanium",4}};
 	if (Mark==2) return {{"Gear",2},{"Plate",2}};
 	if (Mark==3) return {{"Motor",2},{"Circuit",2}};
 	return {};

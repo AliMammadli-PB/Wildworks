@@ -344,8 +344,9 @@ void UGenesisSession::Option(int32 N)
 	else if(N==2)Unload(U->Input);
 	else if(N==3 && S->Def(U->Kind)->Seconds>0&&!UGenesisSave::Relay(U->Kind)&&U->Mark<(S->Era>=7?3:2))
 	{
-		FGenesisDef Next;Next.Cost=UGenesisSave::MarkCost(U->Mark+1);
-		if(CanMake(Next,true)){U->Mark++;C->Sound(C->ForgeSounds,.8f);}
+		const bool Light=U->Mark==2&&Has("Titanium")>=4;
+		FGenesisDef Next;Next.Cost=UGenesisSave::MarkCost(U->Mark+1,Light);
+		if(CanMake(Next,true)){U->Mark++;U->Light=Light;C->Sound(C->ForgeSounds,.8f);}
 		else Feedback(Cost(Next));
 	}
 	else if(N==4)Cycle();

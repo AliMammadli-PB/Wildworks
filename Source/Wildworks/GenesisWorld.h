@@ -65,6 +65,7 @@ struct FGXUnit
 	UPROPERTY() bool Tripped = false;
 	UPROPERTY() bool Upgrade = false; // saves from when there were two marks: moved into Mark by Validate
 	UPROPERTY() int32 Mark = 1; // I, II or III
+	UPROPERTY() bool Light = false; // its third mark was made with titanium
 	float Rate() const {return Mark>=3?2.25f:Mark==2?1.5f:1.f;} // how much faster it works, and how much more power it draws
 	UPROPERTY() int32 Route = 0;
 	UPROPERTY() float Rich = 1; // a miner or a well on one of the wide outer beds gives more
@@ -223,7 +224,7 @@ public:
 	float Thrift() const {return (Path==2?.7f:1)*(Gift(2)==1?.85f:1);} // what machines draw: less when the hand leads
 	float Pace(const FGXUnit& U) const {return U.Rate()*Boost()*((U.Kind=="Miner"&&Gift(1)==1)||(U.Kind=="Assembler"&&Gift(3)==1)?1.2f:1);}
 	float Gale(const FGXUnit& U) const {return Wind()*U.Calm*(Gift(1)==2?1.25f:1);} // what of its power a turbine gives now
-	static TArray<FWWStack> MarkCost(int32 Mark);
+	static TArray<FWWStack> MarkCost(int32 Mark,bool Light=false); // Light: the third mark with titanium in it takes half the motors and circuits
 	static constexpr float BatterySize=18000, BatteryRate=50; // kW seconds held, and kW given or taken at most
 	static int32 Sockets(FName K) {return K=="Pole"||K=="Socket"?4:K=="Tower"?8:K=="Switch"||K=="Battery"?2:1;} // how many wires a thing takes
 	int32 Wires(int32 Id) const {int32 N=0;for(const auto& L:Links)N+=L.Kind=="Wire"&&(L.From==Id||L.To==Id);return N;}

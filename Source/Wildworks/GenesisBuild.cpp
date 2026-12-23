@@ -531,7 +531,7 @@ void UGenesisSession::Remove()
 	Return(S->Def(U.Kind)->Cost);
 	S->Did(U.Kind,-1); // a goal counts what stands: one trap set three times is one trap
 	if(!UGenesisSave::Valve(U.Kind)){Return(U.Input);Return(U.Output);} // what stood in a tank runs out on the ground
-	for(int32 I=2;I<=U.Mark;I++)Return(UGenesisSave::MarkCost(I));
+	for(int32 I=2;I<=U.Mark;I++)Return(UGenesisSave::MarkCost(I,U.Light));
 	Erase(Bodies[Unit]);Bodies.RemoveAt(Unit);S->Units.RemoveAt(Unit);
 	S->Connect(); Unit=-1;
 }

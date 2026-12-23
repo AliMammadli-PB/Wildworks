@@ -34,6 +34,7 @@ FString UGenesisSession::PlaceName(FName K) const
 FString UGenesisSession::DepositName(FName K) const
 {
 	return K=="Stone"?GX("Daş karxanası","Stone quarry","Taş ocağı"):K=="Oil"?GX("Neft gölməçəsi","Oil seep","Petrol sızıntısı"):K=="Coal"?GX("Kömür yatağı","Coal deposit","Kömür yatağı"):K=="CopperOre"?GX("Mis yatağı","Copper deposit","Bakır yatağı")
+		:K=="Quartz"?GX("Kvars yatağı","Quartz deposit","Kuvars yatağı"):K=="Titanium"?GX("Titan yatağı","Titanium deposit","Titanyum yatağı")
 		:K=="Clay"?GX("Gil yatağı","Clay bank","Kil yatağı"):GX("Dəmir yatağı","Iron deposit","Demir yatağı");
 }
 // A bed keeps its name between versions, whatever its number in the list.

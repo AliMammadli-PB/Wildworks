@@ -17,6 +17,8 @@ def add(key, names, group='Raw', costs='', station='', power=0, seconds=0, era=0
 # ---- raw
 for k,v in zip('Stone Branch Fiber Leaf Clay IronOre CopperOre Coal'.split(),
     ['Daş/Stone/Taş','Budaq/Branch/Dal','Lif/Fibre/Lif','Yarpaq/Leaves/Yaprak','Gil/Clay/Kil','Dəmir filizi/Iron ore/Demir cevheri','Mis filizi/Copper ore/Bakır cevheri','Kömür/Coal/Kömür']):add(k,v)
+add('Quartz','Kvars/Quartz/Kuvars')
+add('Titanium','Titan/Titanium/Titanyum')
 add('Wood','Odun/Wood/Odun',by='Forester',time=4)
 add('Berry','Giləmeyvə/Berries/Böğürtlen')
 add('Meat','Çiy ət/Raw meat/Çiğ et')
@@ -104,6 +106,7 @@ add('SynthMotor','Molekulyar mühərrik/Molecular motor/Moleküler motor','Alt',
 add('SynthComputer','Molekulyar kompüter/Molecular computer/Moleküler bilgisayar','Alt',era=9,by='Synth',feed='3*Silicon 2*Copper 1*Plastic',time=4,gives='Computer')
 # ---- other ways to the same thing. After the plain way: a press from an older save goes on making plates
 add('PressPlank','Pres taxtası/Pressed plank/Pres tahtası','Alt',era=4,by='Press',feed='1*Wood',time=2,gives='Plank')
+add('QuartzSilicon','Kvars silisiumu/Quartz silicon/Kuvars silisyumu','Alt',era=7,by='Smelter',feed='1*Quartz',time=3,gives='Silicon')   # clear sand of the snow shelf: no coal
 # from the notes the crew left in the valley
 add('CokeIron','Kokslu dəmir/Coke iron/Koklu demir','Alt',era=3,by='Smelter',feed='1*IronOre 1*Coal',time=1.5,gives='Ingot',page=1)
 add('IronCable','Dəmir kabel/Iron cable/Demir kablo','Alt',era=5,by='Assembler',feed='1*Ingot',time=3,gives='Cable',page=2)

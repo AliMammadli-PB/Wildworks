@@ -42,7 +42,7 @@ void UGenesisSession::CopyAround()
 		const auto& Was=S->Units[I];
 		In.Add(Was.Id);
 		FGXUnit U;
-		U.Id=Was.Id;U.Kind=Was.Kind;U.Yaw=Was.Yaw;U.Recipe=Was.Recipe;U.Mark=Was.Mark;U.Open=Was.Open;U.Parent=Was.Parent;
+		U.Id=Was.Id;U.Kind=Was.Kind;U.Yaw=Was.Yaw;U.Recipe=Was.Recipe;U.Mark=Was.Mark;U.Light=Was.Light;U.Open=Was.Open;U.Parent=Was.Parent;
 		U.Pos=Was.Pos-FVector(From.X,From.Y,Floor);
 		PlanUnits.Add(U);
 		PlanLow.Add(!GXRaised(U.Kind)&&FMath::Abs(Was.Pos.Z-Land(Was.Pos).Z)<40);
@@ -73,7 +73,7 @@ void UGenesisSession::PricePlan()
 	{
 		In.Add(PlanUnits[I].Id);
 		Pay(S->Def(PlanUnits[I].Kind)->Cost);
-		for (int32 M=2;M<=PlanUnits[I].Mark;M++) Pay(UGenesisSave::MarkCost(M));
+		for (int32 M=2;M<=PlanUnits[I].Mark;M++) Pay(UGenesisSave::MarkCost(M,PlanUnits[I].Light));
 	}
 	for (const auto& L:PlanLinks) if (In.Contains(L.From)&&In.Contains(L.To)) Pay(S->Def(L.Kind)->Cost);
 }
@@ -165,7 +165,7 @@ void UGenesisSession::SetPlan()
 		const auto& U=PlanUnits[I];
 		AddUnit(U.Kind,Spots[I],FRotator::NormalizeAxis(U.Yaw+PlanTurn),New.FindRef(U.Parent));
 		auto& Made=S->Units.Last();
-		Made.Recipe=U.Recipe;Made.Mark=U.Mark;Made.Open=U.Kind=="Switch"&&U.Open;
+		Made.Recipe=U.Recipe;Made.Mark=U.Mark;Made.Light=U.Light;Made.Open=U.Kind=="Switch"&&U.Open;
 		if (U.Kind=="Miner") if (const auto* Bed=DepositAt(Spots[I])) {Made.Ore=Bed->Item;Made.Rich=Bed->Rich;}
 		S->Did(U.Kind);S->Milestones.AddUnique(U.Kind);
 	}

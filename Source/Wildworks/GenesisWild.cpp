@@ -510,7 +510,7 @@ void UGenesisSession::WildTest()
 		}
 		// A far tree is lent, felled, and the same place knows it.
 		const FVector Out=Land(FVector(ValeX+ValeNear+2500,ValeY,0));
-		const int32 Here=Grove(Origin),There=Grove(FVector(ValeX,ValeY+20000,0)),New=S->Units.Num();
+		const int32 Here=Grove(Origin),There=Grove(Land(FVector(ValeX,ValeY+20000,0))),New=S->Units.Num();
 		AddUnit("Forester",Origin,0);
 		UE_LOG(LogTemp,Display,TEXT("GENESIS WILD firs for a forester: %d at the camp, %d in the old wood"),Here,There);
 		Expect(There>=GroveFirs&&Grove(Origin+FVector(GroveReach/2,0,0))<0,TEXT("a forester stands among firs, and not beside another"));

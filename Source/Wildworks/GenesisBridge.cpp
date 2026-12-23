@@ -104,6 +104,7 @@ void UGenesisSession::BridgeTick(float Dt)
 		const FVector Go=(Goal-Feet).GetSafeNormal2D();
 		static const float Push=[]{float V=.5f;FParse::Value(FCommandLine::Get(),TEXT("gxpush="),V);return V;}();
 		C->AddMovementInput(Go,Push);
+		if (static int32 Told=0;Clock>1.5f&&Told<To) {Told=To;if (auto* Mo=Cast<UWWMovement>(C->GetCharacterMovement())) Mo->Tell=12;}
 		const bool bThere=FVector::Dist2D(Goal,Feet)<22&&FMath::Abs(Goal.Z-Feet.Z)<60;
 		if (!bThere&&Clock>3&&!bDucked) {bDucked=true;C->ACharacter::Crouch();}
 		if (bThere||Clock>7)

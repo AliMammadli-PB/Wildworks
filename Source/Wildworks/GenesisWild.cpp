@@ -887,6 +887,7 @@ void UGenesisSession::WildTick(float Dt)
 		Thing->SetActorLocation(FMath::Lerp(F.From,C->Camera->GetComponentLocation()+C->Camera->GetForwardVector()*42-C->Camera->GetUpVector()*34,On));
 		Thing->SetActorScale3D(FVector(F.Size*(1-.75f*On)));
 	}
+	if (bHangs) HangTick();
 	if (Slot==GXVale&&(PostClock+=Dt)>.35f) {PostClock=0;Stand(C->GetActorLocation());HangTick();}
 	if (bAsk&&Focus.Get()!=Station.Get()) bAsk=false;
 	if (const bool Now=S->Food<25;Now!=bHungry)

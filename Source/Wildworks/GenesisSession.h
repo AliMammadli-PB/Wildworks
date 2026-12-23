@@ -34,6 +34,7 @@ struct FGXPickup
 	int32 Count;
 	TWeakObjectPtr<AActor> Tree=nullptr; // what it hangs on, and where it comes down when that is felled
 	FVector Fall=FVector::ZeroVector;
+	FTransform Hung; double DownAt=0; float Down=-1; // on its way down: where from, since when, how much of the way
 };
 UCLASS()
 class UGenesisSession : public UObject
@@ -143,6 +144,8 @@ public:
 	float Pull=0, Queued=0;
 	bool bStruck=false, bSwished=false;
 	FName Swung;
+	TWeakObjectPtr<const AActor> Barred; // what else the edge met in this swing
+	bool bHangs=false; // a dead branch is on its way down
 	struct FGXDeposit{FName Item;FVector Pos;float Radius;float Rich=1;FName Key;}; // Rich: how many times faster a miner fills on it. Key: one of the island's, by which the save knows it was seen
 	TArray<FGXDeposit> Deposits;
 	const FGXDeposit* DepositAt(FVector P) const {return Deposits.FindByPredicate([&](const FGXDeposit& D){return FVector::Dist2D(D.Pos,P)<=D.Radius;});}
@@ -185,7 +188,7 @@ public:
 	struct FGXFlight{TWeakObjectPtr<AStaticMeshActor> Model;FVector From;float Age=0,Size=1;};
 	TArray<FGXFlight> Flights; // taken, and on its way into the hand
 	void HangUp(FGXPickup& I,int32 Key);
-	void HangTick();
+	void HangTick(const AActor* Shaken=nullptr);
 	bool Frozen() const {return Intro>0||Title>0||Sleep>0||bFilm||bPhoto||bTracks||bReturn||DarkFor>0||!Alive();}
 	// GenesisFilm.cpp: the films, and lying where the opening one leaves the player
 	UPROPERTY() TObjectPtr<class UMediaPlayer> FilmPlayer;

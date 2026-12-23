@@ -347,7 +347,7 @@ void UGenesisSession::EraTest()
 		Grown(6);
 		TArray<FWWStack> Held;
 		for (int32 I=Before;I<S->Units.Num();I++) Held.Append(S->Units[I].Input);
-		Expect(S->Era==6&&NextGoal()==&Eras()[6].Goals[0]&&C->Inventory->CountOf("Axe")==1,TEXT("a game can begin in a later era"));
+		Expect(S->Era==6&&NextGoal()==&Eras()[6].Goals[0]&&C->Inventory->CountOf("Axe")==WWStacks::Count(Bag,"Axe")+1,TEXT("a game can begin in a later era"));
 		Expect(WWStacks::Count(Held,"Plate")>=200&&WWStacks::Count(Held,"Motor")>=200&&!WWStacks::Count(Held,"Circuit")&&!WWStacks::Count(Held,"Oil"),TEXT("with the goods of the ones before it"));
 		while (S->Units.Num()>Before) {Unit=S->Units.Num()-1;Remove();}
 		C->Inventory->SetStacks(Bag);Unit=Old;S->Heard=Told;S->Era=UGenesisSave::LastEra;Sort();

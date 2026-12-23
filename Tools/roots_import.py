@@ -16,7 +16,13 @@ tools.import_asset_tasks([t])
 def those(path): return [d.get_asset() for d in reg.get_assets_by_path(path, recursive=True) if str(d.asset_class_path.asset_name) == 'StaticMesh']
 for m in those(ROOT):   # the importer puts them in folders of its own: the game asks for /Game/Props/fir_roots/Roots_N
     want = f'{ROOT}/{m.get_name()}'
-    if m.get_path_name().split('.')[0] != want: eal.rename_asset(m.get_path_name(), want)
+    if m.get_path_name().split('.')[0] == want: continue
+    if not eal.does_asset_exist(want): eal.rename_asset(m.get_path_name(), want); continue
+    # there from an earlier time: the new shape goes into it, a rename would be refused and the old one stay
+    dm, lod = u.DynamicMesh(), u.GeometryScriptMeshReadLOD(); lod.set_editor_property('lod_type', u.GeometryScriptLODType.SOURCE_MODEL)
+    u.GeometryScript_AssetUtils.copy_mesh_from_static_mesh_v2(m, dm, u.GeometryScriptCopyMeshFromAssetOptions(), lod)
+    o = u.GeometryScriptCopyMeshToAssetOptions(); o.set_editor_property('enable_recompute_normals', False); o.set_editor_property('emit_transaction', False)
+    u.GeometryScript_AssetUtils.copy_mesh_to_static_mesh(dm, u.load_asset(want), o, u.GeometryScriptMeshWriteLOD()); old = str(m.get_path_name()).split('.')[0]; del m; eal.delete_asset(old)
 for n in range(3):
     m = u.load_asset(f'{ROOT}/Roots_{n}'); assert m, n
     m.set_material(0, bark); sms.remove_collisions(m)

@@ -32,7 +32,7 @@ static const TArray<FGXLies>& GXLies()
 		{"blue_canopy","IceStation",{395,8},150,0,95,"LakeHouse",{{"Coal",12},{"Rope",2}}},          // before the door of the cabin
 		{"lake_house","LakeHouse",{-30,332},170,0,100,"Wreck",{{"Roast",2},{"Plank",10}}},           // on the bench
 		{"davits","Wreck",{-141,-1084},150,0,20,NAME_None,{{"Rope",6},{"Plate",8}}},                 // on the sand under them
-		{"transfer","Rig",{-300,-260},150,0,70,NAME_None,{}},                                        // on the crate their wages were counted out on
+		{"transfer","Rig",{464,368},150,.3f,180,NAME_None,{}},                                       // on the table their wages were counted out on, before whoever stands east of it
 		{"captain","Wreck",{900,1420},150,0,40,NAME_None,{}},                                        // on the crate that came ashore from the bridge
 		{"mechanic","ReedHuts",{-170,-330},150,0,25,NAME_None,{}},                                   // on the crate between the huts, the back of a photograph
 		{"chart","Plane",{-37,13},62,1,110,"StoneArch",{{"Cable",4},{"Plate",6}}}};                // on the floor, just inside the door
@@ -51,7 +51,7 @@ FString UGenesisSession::NoteText(FName Id) const
 }
 void UGenesisSession::LayNote(FName Id,FVector At,float Turn)
 {
-	const bool Chart=Id=="chart";
+	const bool Chart=Id=="chart",Open1=Id=="accounts"||Id=="transfer"; // those two are open sheets, the others lie folded under a stone
 	auto* A=Spawn(Id=="camp"||Id=="orange_canopy"?FName("NoteOrange"):FName("Note"),At,Turn,false);
 	auto* M=A->GetStaticMeshComponent();
 	if (Chart) // the chart itself, folded small
@@ -60,6 +60,7 @@ void UGenesisSession::LayNote(FName Id,FVector At,float Turn)
 		A->SetActorScale3D(FVector(.46f));
 		NoteSkin(M,Id);
 	}
+	else if (auto* Sheet=Open1?LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Genesis/UI/SM_NoteSheet.SM_NoteSheet")):nullptr) {M->SetStaticMesh(Sheet);M->EmptyOverrideMaterials();NoteSkin(M,Id);}
 	A->Tags={"Note",Id};
 	// Paper is thin: what the eye meets is a small box round it, which nothing else can feel.
 	auto* Feel=NewObject<UBoxComponent>(A);

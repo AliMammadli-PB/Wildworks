@@ -205,7 +205,7 @@ void UGenesisSession::Ruins()
 	static const TArray<FSite> Sites={
 		{"Mast",{{TEXT("/power_box_01/power_box_01"),{180,-190,0},{0,60,0},1},{TEXT("/metal_toolbox/metal_toolbox"),{-210,190,0},{0,25,0},1},{TEXT("/wooden_crate_02/wooden_crate_02"),{-260,-240,0},{0,10,0},1}},
 			{{"Copper",12,{140,-300}},{"Cable",6,{230,-90}},{"Rope",3,{-190,-160}}}},
-		{"Rig",{{TEXT("OilRig"),{0,0,-30},{4,15,7},1},{TEXT("Refinery"),{620,-340,-40},{-5,40,8},1},{TEXT("Tank"),{-520,360,-30},{0,0,-11},1},{TEXT("/portable_generator/portable_generator"),{310,280,0},{0,140,0},1},{TEXT("/old_military_crate/old_military_crate"),{-300,-260,0},{0,75,0},1},{TEXT("PipeSeg"),{260,-190,8},{0,30,0},1}},
+		{"Rig",{{TEXT("OilRig"),{0,0,-30},{4,15,7},1},{TEXT("Refinery"),{620,-340,-40},{-5,40,8},1},{TEXT("Tank"),{-520,360,-30},{0,0,-11},1},{TEXT("/portable_generator/portable_generator"),{310,280,0},{0,140,0},1},{TEXT("/old_military_crate/old_military_crate"),{-300,-260,0},{0,75,0},1},{TEXT("PipeSeg"),{260,-190,8},{0,30,0},1},{TEXT("RigNet"),{-90,640,0},{0,4,0},1},{TEXT("WageTable"),{450,330,0},{0,0,0},1}},
 			{{"Gear",6,{-230,-170}},{"Plate",10,{260,120}},{"Motor",1,{360,190}}}},
 		{"IceStation",{{TEXT("/wooden_crate_02/wooden_crate_02"),{640,190,0},{0,12,0},1},{TEXT("/wooden_crate_02/wooden_crate_02"),{700,280,0},{0,55,0},1},{TEXT("Windmill"),{-820,-520,-20},{-82,40,0},1}},
 			{{"Coal",20,{-240,300}},{"Rope",4,{660,-190}},{"Plank",10,{120,350}}}},

@@ -13,7 +13,7 @@
 
 namespace WWHut // in its own measure: the middle of its floor, the door to +X
 {
-	const FVector Door(150,0,0),Pivot(-128,-34,64),Letter(-136,44,142);
+	const FVector Door(150,0,0),Pivot(-128,-34,64),Letter(-135.6,44,142);
 	constexpr float Raised=8,Lowered=112; // how far the lever leans into the room, degrees
 	constexpr double Behind=314;          // from the middle of the hall to the middle of the hut
 }
@@ -30,7 +30,15 @@ void UGenesisSession::LayFilters()
 	if (Low<-1000000) return;
 	const double Floor=High+16;
 	for (int32 I=0;I<2;I++) for (double Y:{-60.,0.,60.}) Step[I]=FMath::Max(Step[I],FMath::Abs(Floor-Land(Mid+FVector(I?-250:250,Y,0)).Z));
-	const bool bWest=Step[1]<Step[0]-10;
+	// Behind it stand its two drums, 304 from the middle: a trunk, a rock or a bank there counts against that side.
+	double Back[2]={0,0};
+	FCollisionQueryParams Q(NAME_None,false,C);
+	for (int32 I=0;I<2;I++)
+	{
+		for (double X:{190.,250.,310.}) for (double Y:{-90.,0.,90.}) Back[I]=FMath::Max(Back[I],Land(Mid+FVector(I?X:-X,Y,0)).Z-Floor);
+		if (C->GetWorld()->OverlapAnyTestByObjectType(FVector(Mid.X+(I?232:-232),Mid.Y,Floor+150),FQuat::Identity,FCollisionObjectQueryParams(FCollisionObjectQueryParams::AllStaticObjects),FCollisionShape::MakeBox(FVector(72,95,110)),Q)) Back[I]+=150;
+	}
+	const bool bWest=Step[1]+Back[1]<Step[0]+Back[0]-10;
 	FilterAt=FTransform(FRotator(0,bWest?180:0,0),FVector(Mid.X,Mid.Y,Floor));
 	auto Set=[&](FName What,FVector At,float Turn,bool bSolid=true)
 	{
@@ -40,7 +48,8 @@ void UGenesisSession::LayFilters()
 		return A;
 	};
 	// One model for the whole hut, or as long as there is none the pieces the player builds with.
-	if (auto* Whole=LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Genesis/Found/GX_FilterHouse/StaticMeshes/GX_FilterHouse.GX_FilterHouse"),nullptr,LOAD_NoWarn|LOAD_Quiet)) Set("Cube",FVector::ZeroVector,0)->GetStaticMeshComponent()->SetStaticMesh(Whole);
+	auto* Whole=LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Genesis/Found/GX_FilterHouse/StaticMeshes/GX_FilterHouse.GX_FilterHouse"),nullptr,LOAD_NoWarn|LOAD_Quiet);
+	if (Whole) Set("Cube",FVector::ZeroVector,0)->GetStaticMeshComponent()->SetStaticMesh(Whole);
 	else
 	{
 	Set("Base",FVector::ZeroVector,0);
@@ -49,7 +58,8 @@ void UGenesisSession::LayFilters()
 	Set("Window",FVector(0,bWest?150:-150,0),90); // to the hall: whoever has no key can see the lever through it
 	Set("DoorFrame",WWHut::Door,0);Set("Roof",FVector(0,0,300),0);
 	}
-	if (Step[bWest?1:0]>38) Set("Base",FVector(300,0,-FMath::Min(34.,Step[bWest?1:0]*.5)),0); // a step of the same stones before the door
+	const double Climb=Step[bWest?1:0]; // a step of the same stones before the door; the model has two of its own
+	if (Climb>(Whole?82:38)) Set("Base",FVector(Whole?400:300,0,-(Whole?FMath::Min(76.,Climb*.7):FMath::Min(34.,Climb*.5))),0);
 	const auto& M=S->Milestones;
 	FilterSwing=M.Contains("FilterOpen")||M.Contains("FilterKey")?1:0;
 	FilterDown=M.Contains("FilterKey")?1:0;
@@ -73,10 +83,11 @@ void UGenesisSession::LayFilters()
 	Arm->AttachToActor(Hub,FAttachmentTransformRules::KeepWorldTransform);
 	FilterArm=Hub;
 	LayNote("accounts",FilterAt.TransformPosition(WWHut::Letter),FilterAt.Rotator().Yaw+180);
-	if (NotesLaid.Num()&&NotesLaid.Last().IsValid()) NotesLaid.Last()->SetActorRotation((FilterAt.GetRotation()*FQuat(FRotator(-90,180,0))).Rotator()); // pinned to the boards, not lying
+	if (NotesLaid.Num()&&NotesLaid.Last().IsValid()) NotesLaid.Last()->SetActorRotation(FilterAt.GetRotation()*FRotationMatrix::MakeFromXZ(FVector(0,0,1),FVector(1,0,0)).ToQuat()); // pinned to its board: X is up the page, Z looks into the room
 	FilterPose();
 	if (!Isle->PlaceKind.Contains("FilterHouse")) {Isle->PlaceKind.Add("FilterHouse");Isle->PlaceAt.Add(FVector(Mid.X,Mid.Y,Floor));}
 	UE_LOG(LogTemp,Display,TEXT("GENESIS filter house at %s, door to the %s, %.0f to climb, ground %.0f lower at one corner"),*FilterAt.GetLocation().ToCompactString(),bWest?TEXT("west"):TEXT("east"),Step[bWest?1:0],Floor-Low);
+	UE_LOG(LogTemp,Display,TEXT("GENESIS filter drums: %.0f in their way (the other side %.0f)"),Back[bWest?1:0],Back[bWest?0:1]);
 }
 void UGenesisSession::FilterPose()
 {

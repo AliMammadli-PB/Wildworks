@@ -576,7 +576,8 @@ def shoot(n):
     for f in asked:
         p = out / f'{f:04d}.png'
         if p.exists(): continue
-        t = time.time(); S.frame_set(f); S.render.filepath = str(p); bpy.ops.render.render(write_still=True); print(f'shot {n} frame {f} of {count}: {time.time() - t:.1f} s', flush=True)
+        if os.environ.get('WWSTOP') and Path(os.environ['WWSTOP']).exists(): print('told to stop', flush=True); sys.exit(0)   # night.py: somebody needs the card
+        t = time.time(); S.frame_set(f); half = p.with_name('_' + p.name); S.render.filepath = str(half); bpy.ops.render.render(write_still=True); half.replace(p); print(f'shot {n} frame {f} of {count}: {time.time() - t:.1f} s', flush=True)
 
 
 if __name__ == '__main__':

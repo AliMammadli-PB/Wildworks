@@ -1,21 +1,21 @@
 # Things for the film's scenes before the flight: the workshop, the light table, the hangar. Read by prologue.py into film.py's own names. Metres, Z up.
 # CC0 things come from Poly Haven through fetch.py; the rest is made here.
-CACHE = ROOT / 'Art/film/cache/haven'
+THINGS = ROOT / 'Art/film/cache/haven'
 def surf(name, tex, metres=1., tint=(1, 1, 1), rough=None, bump=.4, dark=None, mix_=0., coat=0., metal=0., world=False):
     """A photographed surface pressed on from all sides. dark, mix_: a colour laid over it and how much; coat: a wet or lacquered skin"""
     if name in mats and mats[name].name in bpy.data.materials: return mats[name]
     m = bpy.data.materials.new(name); mats[name] = m; m.use_nodes = True; t = m.node_tree; b = t.nodes['Principled BSDF']; L = t.links.new; N = t.nodes.new
     c = N('ShaderNodeTexCoord'); s = N('ShaderNodeMapping'); s.inputs['Scale'].default_value = [1 / metres] * 3; g = N('ShaderNodeNewGeometry'); L(g.outputs['Position'] if world else c.outputs['Object'], s.inputs[0])
     def pic(kind, data):
-        i = N('ShaderNodeTexImage'); i.image = bpy.data.images.load(str(CACHE / tex / f'{kind}.jpg'), check_existing=True); i.projection = 'BOX'; i.projection_blend = .25; L(s.outputs[0], i.inputs[0])
+        i = N('ShaderNodeTexImage'); i.image = bpy.data.images.load(str(THINGS / tex / f'{kind}.jpg'), check_existing=True); i.projection = 'BOX'; i.projection_blend = .25; L(s.outputs[0], i.inputs[0])
         if data: i.image.colorspace_settings.name = 'Non-Color'
         return i.outputs[0]
     k = N('ShaderNodeMix'); k.data_type = 'RGBA'; k.blend_type = 'MULTIPLY'; k.inputs[0].default_value = 1.; L(pic('diff', False), k.inputs[6]); k.inputs[7].default_value = (*tint, 1); out = k.outputs[2]
     if dark: q = N('ShaderNodeMix'); q.data_type = 'RGBA'; q.inputs[0].default_value = mix_; L(out, q.inputs[6]); q.inputs[7].default_value = (*dark, 1); out = q.outputs[2]
     L(out, b.inputs['Base Color']); b.inputs['Metallic'].default_value = metal; b.inputs['Coat Weight'].default_value = coat; b.inputs['Coat Roughness'].default_value = .08
-    if rough is None and (CACHE / tex / 'rough.jpg').exists(): L(pic('rough', True), b.inputs['Roughness'])
+    if rough is None and (THINGS / tex / 'rough.jpg').exists(): L(pic('rough', True), b.inputs['Roughness'])
     else: b.inputs['Roughness'].default_value = rough or .7
-    if bump and (CACHE / tex / 'disp.jpg').exists(): u = N('ShaderNodeBump'); u.inputs['Distance'].default_value = .012 * metres; u.inputs['Strength'].default_value = bump; L(pic('disp', True), u.inputs['Height']); L(u.outputs[0], b.inputs['Normal'])
+    if bump and (THINGS / tex / 'disp.jpg').exists(): u = N('ShaderNodeBump'); u.inputs['Distance'].default_value = .012 * metres; u.inputs['Strength'].default_value = bump; L(pic('disp', True), u.inputs['Height']); L(u.outputs[0], b.inputs['Normal'])
     return m
 def picture_on(name, im, rough=.6, through=0., alpha=False, glow=0.):   # a sheet with a drawn picture (PIL image) laid on by its UVs
     if name in mats and mats[name].name in bpy.data.materials: return mats[name]
@@ -31,7 +31,7 @@ def sheet(name, w, h, mat, parent=None, n=24, wave=None):   # flat, its picture 
     o.rotation_mode = 'QUATERNION'; return o
 def thing(name, at=(0, 0, 0), turn=0., size=1., only=None, rot=None, parent=None):
     """A Poly Haven thing on an empty; returns the empty and its parts by name"""
-    p = CACHE / name; g = sorted(p.glob('*.gltf'))[-1]; old = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=str(g)); new = [o for o in bpy.data.objects if o not in old]; e = empty(name, parent); e.location = at; e.scale = [size] * 3; e.rotation_quaternion = Euler(rot or (0, 0, turn)).to_quaternion(); got = {}
+    p = THINGS / name; g = sorted(p.glob('*.gltf'))[-1]; old = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=str(g)); new = [o for o in bpy.data.objects if o not in old]; e = empty(name, parent); e.location = at; e.scale = [size] * 3; e.rotation_quaternion = Euler(rot or (0, 0, turn)).to_quaternion(); got = {}
     for o in new:
         if only and o.type == 'MESH' and not any(q in o.name for q in only): bpy.data.objects.remove(o); continue
         if o.parent is None: o.parent = e

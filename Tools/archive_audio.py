@@ -143,7 +143,10 @@ def main():
             n = count.get(name, 0); count[name] = n + 1
             R.save(f'{name}_{n:03d}', R.level(R.edges(a[max(0, x - 140):int(end * R.RATE)]), -15, .12))
     for name, src, x, y, i, o, loud in PIECES:
-        R.save(name, R.level(R.edges(sound(src)[int(x * R.RATE):int(y * R.RATE)], i, o), loud))
+        a = sound(src)[int(x * R.RATE):int(y * R.RATE)]
+        if name.startswith('chop_thud'):   # the game plays it as the trunk lands (the rush comes before): it starts just ahead of the blow
+            w = int(.01 * R.RATE); e = np.sqrt(np.convolve(a[:, 0] ** 2, np.ones(w) / w, 'same')); a = a[max(0, int(np.argmax(e)) - int(.12 * R.RATE)):]; i = .05
+        R.save(name, R.level(R.edges(a, i, o), loud))
     for name, loud, blend, layers in LOOPS:
         y = join(sound(layers[0][0]), layers[0][1], blend)
         for src, st, gain in layers[1:]:

@@ -30,4 +30,20 @@ for f in filter(due, sorted(src.glob('*.glb'))):
     except Exception as e: u.log_warning(f'WW animal lods: {e}')
     eal.save_loaded_asset(mesh, False); b = mesh.get_bounds().box_extent
     u.log_warning(f'WW animal {kind}: {2*b.x:.0f} x {2*b.y:.0f} x {2*b.z:.0f}, {n} lods, {len(mesh.materials)} paints, clips {", ".join(sorted(got))}')
+# The importer's coats stand on materials of the engine's own that may not be worn by a skeleton: the fawn and the rabbit came out in the engine's grey.
+# They get copies of our own that may (as Tools/found_skins.py does for the models that stand still).
+lib, base, ours = u.MaterialEditingLibrary, f'{home}/Base', {}
+def worn(m):
+    path = m.get_path_name().split('.')[0]
+    if path in ours: return ours[path]
+    c = m
+    if not path.startswith('/Game/'):
+        to = f'{base}/{path.strip("/").replace("/", "_")}'; c = u.load_asset(to) if eal.does_asset_exist(to) else eal.duplicate_asset(path, to); assert c, path
+    ours[path] = c
+    if isinstance(c, u.MaterialInstanceConstant): lib.set_material_instance_parent(c, worn(c.get_editor_property('parent'))); lib.update_material_instance(c)
+    else: c.set_editor_property('used_with_skeletal_mesh', True); lib.recompile_material(c)
+    eal.save_loaded_asset(c, False); return c
+for d in reg.get_assets_by_path(home, recursive=True):
+    if str(d.asset_class_path.asset_name) in ('Material', 'MaterialInstanceConstant') and not str(d.package_name).startswith(base): worn(d.get_asset())
+u.log_warning(f'WW animal coats: {len(ours)} looked through, own copies {[k for k in ours if not k.startswith("/Game/")]}')
 u.log_warning('WW animals import done')

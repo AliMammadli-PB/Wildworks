@@ -73,8 +73,8 @@ void UGenesisSession::DevLook()
 			C->SetActorEnableCollision(false);
 			const FVector Eye = Of.TransformPosition(FVector(FCString::Atod(*By[1]), FCString::Atod(*By[2]), FCString::Atod(*By[3])));
 			C->SetActorLocation(C->GetActorLocation() + Eye - C->Camera->GetComponentLocation(), false, nullptr, ETeleportType::TeleportPhysics);
-			const double Yaw = FCString::Atod(*By[4]) + (By.Num() > 6 ? 0. : Of.Rotator().Yaw);
-			if (auto* PC = C->GetController()) PC->SetControlRotation(FRotator(FCString::Atod(*By[5]), Yaw, 0));
+			const double Turn = FCString::Atod(*By[4]) + (By.Num() > 6 ? 0. : Of.Rotator().Yaw);
+			if (auto* PC = C->GetController()) PC->SetControlRotation(FRotator(FCString::Atod(*By[5]), Turn, 0));
 		}
 	}
 	// -gxlay=<Model>: two of it on the ground before the player, one behind the other.

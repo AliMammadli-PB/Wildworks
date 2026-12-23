@@ -690,8 +690,8 @@ bool UGenesisSession::PumpWater(FVector P) const
 	if(Wetland(P))return true;
 	if(AWWIsland::Of(C)&&!AWWIsland::InVale(P))return false;
 	if(P.Z<-95)return true;
-	FHitResult Soil;FCollisionQueryParams Ask;Ask.bReturnPhysicalMaterial=true;Ask.AddIgnoredActor(C);
-	return C->GetWorld()->LineTraceSingleByChannel(Soil,P+FVector(0,0,120),P-FVector(0,0,120),ECC_Visibility,Ask)&&Soil.PhysMaterial.IsValid()&&Soil.PhysMaterial->GetFName()=="PM_Mud";
+	FHitResult Bed1;FCollisionQueryParams Ask;Ask.bReturnPhysicalMaterial=true;Ask.AddIgnoredActor(C);
+	return C->GetWorld()->LineTraceSingleByChannel(Bed1,P+FVector(0,0,120),P-FVector(0,0,120),ECC_Visibility,Ask)&&Bed1.PhysMaterial.IsValid()&&Bed1.PhysMaterial->GetFName()=="PM_Mud";
 }
 bool UGenesisSession::InWater(const FVector& Feet) const
 {

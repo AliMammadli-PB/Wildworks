@@ -1,0 +1,18 @@
+[
+{"kind": "Wreck", "name": "The wreck of the Sevil", "pos": [-99600, 39400, -1356], "note": "an old wreck: they came after the same voice, years before. A place to find, not the start"},
+{"kind": "Camp", "name": "Old camp", "pos": [6000, 12000, 27], "note": "the vale, start of an old save"},
+{"kind": "Mast", "name": "Weather mast", "pos": [70000, 23200, -243], "note": "heath"},
+{"kind": "Rig", "name": "Company rig", "pos": [104000, 70000, 4657], "note": "dry pan"},
+{"kind": "IceStation", "name": "Ice station", "pos": [-34000, -78600, 7743], "note": "snow shelf"},
+{"kind": "Peak", "name": "The peak", "pos": [11600, -94200, 21496], "note": "the whole island is seen from here"},
+{"kind": "LakeHouse", "name": "Lake house", "pos": [-71000, -48800, 2025], "note": "on Glass Lake"},
+{"kind": "ReedHuts", "name": "Reed huts", "pos": [-61000, 79000, -1065], "note": "fen"},
+{"kind": "Shaft", "name": "Closed shaft", "pos": [51600, -67200, 4772], "note": "high camp: later the way under the mountain"},
+{"kind": "FirRing", "name": "Ring of old firs", "pos": [18400, 97800, 2455], "note": "old wood"},
+{"kind": "LampRock", "name": "Lamp Rock", "pos": [-156200, 133600, 1667], "note": "islet with a lighthouse: needs a boat"},
+{"kind": "StoneArch", "name": "Stone arch", "pos": [129000, 48000, 3536], "note": "dry coast"},
+{"kind": "Start", "name": "Where you land", "pos": [9200, 9800, 26], "note": "a new game: under the torn olive canopy in the firs, 40 m from the old camp"},
+{"kind": "Plane", "name": "The plane", "pos": [91000, 66000, 4605], "note": "wreck and 120 m of furrow towards (.937, .350), on the west rim of the pan, clear of the beds"},
+{"kind": "ChuteBlue", "name": "Blue canopy", "pos": [-28000, -77400, 7784], "note": "Rauf, on the snow by the ice station"},
+{"kind": "ChuteOrange", "name": "Orange canopy", "pos": [81000, -24000, 2846], "note": "Nigar, on the north-east heath"}
+]

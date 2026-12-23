@@ -15,6 +15,29 @@ class UStaticMeshComponent;
 /** The grounds of the island, numbered as in Tools/island_make.py. */
 enum class EWWBiome : uint8 { Sea, Beach, Vale, OldWood, Fen, Meadow, Heath, Dry, Mountain, Snow, Num };
 
+/** One thing in a group: Tools/island_build.py reads them from Art/island/groups.json. */
+USTRUCT(BlueprintType)
+struct FWWPiece
+{
+	GENERATED_BODY()
+	UPROPERTY(EditAnywhere, Category = Island) TObjectPtr<UStaticMesh> Mesh;
+	UPROPERTY(EditAnywhere, Category = Island) FVector At = FVector::ZeroVector; // from the middle, over the ground under it
+	UPROPERTY(EditAnywhere, Category = Island) FRotator Turn = FRotator::ZeroRotator;
+	UPROPERTY(EditAnywhere, Category = Island) float Size = 1.f;
+	UPROPERTY(EditAnywhere, Category = Island) int32 Parent = -1; // goes when that one goes
+	UPROPERTY(EditAnywhere, Category = Island) bool bUpright = false;
+	UPROPERTY(EditAnywhere, Category = Island) bool bHard = false;
+};
+/** Things that lie together: a fallen trunk with what grows round it. Set out whole, each piece on its own ground. */
+USTRUCT(BlueprintType)
+struct FWWGroup
+{
+	GENERATED_BODY()
+	UPROPERTY(EditAnywhere, Category = Island) FName Name;
+	UPROPERTY(EditAnywhere, Category = Island) TArray<float> Want; // to the hectare, by EWWBiome
+	UPROPERTY(EditAnywhere, Category = Island) TArray<FWWPiece> Pieces;
+};
+
 /** The island round Fir Vale: its sea and its lakes, what kind of ground lies where, and what grows on it. Tools/island_build.py sets it
     into the map and fills it. The plants are not in the map: they are set out here, the same ones every time, the trees at the start and
     the small things round the player as they walk. */
@@ -47,6 +70,7 @@ public:
 	UPROPERTY(EditAnywhere, Category = Island) TArray<FVector> PlaceAt;
 	/** Level ground to build on, with few trees: X, Y, and in Z how wide. */
 	UPROPERTY(EditAnywhere, Category = Island) TArray<FVector> Flats;
+	UPROPERTY(EditAnywhere, Category = Island) TArray<FWWGroup> Groups;
 	/** Four maps of Side x Side: the ground's number, snow, wet, and the lake (from 1). */
 	UPROPERTY() TArray<uint8> Maps;
 
@@ -82,9 +106,9 @@ public:
 	float Rough = .35f;
 
 	/** Editor: reads the maps (Art/island/out/maps.bin). */
-	UFUNCTION(BlueprintCallable, Category = Island) bool Take(const FString& File);
+	UFUNCTION(BlueprintCallable, Category = Island) bool TakeMaps(const FString& File);
 	/** Editor: puts the island's land in place of the map's own, heights from a file of Components * 126 + 1 rows, 16 bits each. */
-	UFUNCTION(BlueprintCallable, Category = Island) static bool Raise(AActor* Context, UMaterialInterface* Material, const FString& HeightFile, int32 Components);
+	UFUNCTION(BlueprintCallable, Category = Island) static bool RaiseLand(AActor* Context, UMaterialInterface* Material, const FString& HeightFile, int32 Components);
 	/** Editor: takes every painted plant away that stands further than Half from Middle, east-west or north-south. How many. */
 	UFUNCTION(BlueprintCallable, Category = Island) static int32 ClearBeyond(AActor* Context, FVector2D Middle, double Half);
 
@@ -95,7 +119,11 @@ public:
 private:
 	uint8 Read(int32 Map, FVector P) const;
 	void Lay();
+	using FTile = TArray<TWeakObjectPtr<UInstancedStaticMeshComponent>>;
 	void Plant(int32 Kind, FIntPoint Tile);
+	void PlantGroups(int32 Kind, FIntPoint Tile, FTile& Mine);
+	void Set(UStaticMesh* Mesh, const TArray<FTransform>& At, bool bHard, bool bShade, float Cull, FTile& Mine);
+	bool Open(FVector P, bool bBig) const; // may something stand here, as far as beds, places, flats and buildings go?
 	void Look(FVector At);
 	bool WaitsFor(int32 Kind, FIntPoint Tile, FVector At) const;
 	UPROPERTY(Transient) TObjectPtr<UStaticMeshComponent> Sea;
@@ -103,7 +131,7 @@ private:
 	UPROPERTY(Transient) TArray<TObjectPtr<UMaterialInstanceDynamic>> Skins;
 	UPROPERTY(Transient) TArray<TObjectPtr<UAudioComponent>> Voices;
 	TWeakObjectPtr<ALandscapeProxy> Land;
-	TArray<TMap<FIntPoint, TArray<TWeakObjectPtr<UInstancedStaticMeshComponent>>>> Tiles; // by kind
+	TArray<TMap<FIntPoint, FTile>> Tiles; // by kind
 	TArray<TPair<int32, FIntPoint>> Queue;
 	float LookClock = 0.f, ShoreClock = 0.f, SeaClock = 0.f, Near = 1e6f;
 	FVector ShoreAt = FVector::ZeroVector;

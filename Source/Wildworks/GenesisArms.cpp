@@ -791,7 +791,7 @@ bool UGenesisSession::BakeLandscape(AActor* Context)
 			TArray<TPair<const AWWStream*, int32>> Close;
 			const FVector Mid = Piece->Bounds.Origin;
 			for (const auto& B : Brooks) for (int32 I = 0; B.IsValid() && I < B->Path.Num(); I++)
-				if (FMath::Max(FMath::Abs(B->Path[I].X - Mid.X), FMath::Abs(B->Path[I].Y - Mid.Y)) < Piece->Bounds.BoxExtent.X + 1500) Close.Add({ B.Get(), I });
+				if (FMath::Max(FMath::Abs(B->Path[I].X - Mid.X), FMath::Abs(B->Path[I].Y - Mid.Y)) < Piece->Bounds.BoxExtent.X + 1500) Close.Emplace(B.Get(), I);
 			// The hollows are mud (`low` in plains_ground.py: from 60 cm under level, wholly at 130). That too was read from
 			// the wrong height: grass in the mud and bald dry ground. No grass there, and half the litter.
 			for (const auto& Kind : Grass.WeightOffsets) for (int32 I = 0; I < Side * Side; I++)

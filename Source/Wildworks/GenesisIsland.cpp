@@ -21,7 +21,8 @@ FString UGenesisSession::PlaceName(FName K) const
 {
 	return K=="Wreck"?GX("Gəmi qalığı","Shipwreck","Gemi enkazı"):K=="Mast"?GX("Hava dirəyi","Weather mast","Hava direği"):K=="Rig"?GX("Şirkətin buruğu","Company rig","Şirket kulesi"):K=="IceStation"?GX("Buz stansiyası","Ice station","Buz istasyonu")
 		:K=="Peak"?GX("Zirvə","The peak","Zirve"):K=="LakeHouse"?GX("Göl evi","Lake house","Göl evi"):K=="ReedHuts"?GX("Qamış daxmalar","Reed huts","Sazlık kulübeler"):K=="Shaft"?GX("Bağlı şaxta","Closed shaft","Kapalı maden")
-		:K=="FirRing"?GX("Qoca küknarlar","Ring of old firs","Yaşlı köknarlar"):K=="LampRock"?GX("Mayak qayası","Lamp Rock","Fener kayası"):K=="StoneArch"?GX("Daş tağ","Stone arch","Taş kemer"):FString();
+		:K=="FirRing"?GX("Qoca küknarlar","Ring of old firs","Yaşlı köknarlar"):K=="LampRock"?GX("Mayak qayası","Lamp Rock","Fener kayası"):K=="StoneArch"?GX("Daş tağ","Stone arch","Taş kemer")
+		:K=="Plane"?GX("Təyyarə","The plane","Uçak"):K=="ChuteBlue"?GX("Mavi paraşüt","Blue canopy","Mavi paraşüt"):K=="ChuteOrange"?GX("Narıncı paraşüt","Orange canopy","Turuncu paraşüt"):FString();
 }
 FString UGenesisSession::DepositName(FName K) const
 {
@@ -133,7 +134,8 @@ void UGenesisSession::Ruins()
 		{"ReedHuts",{{TEXT("Bed"),{240,-160,0},{0,115,0},1},{TEXT("Bed"),{-220,260,0},{0,20,0},1},{TEXT("Campfire"),{0,0,0},{0,0,0},1},{TEXT("/wooden_crate_02/wooden_crate_02"),{-310,-120,0},{0,40,0},1},{TEXT("/dead_tree_trunk/dead_tree_trunk"),{60,320,0},{0,0,0},.7f}},
 			{{"Fiber",20,{-240,-40}},{"Clay",12,{160,160}},{"Rope",4,{120,-260}}}},
 		{"Shaft",{{TEXT("Miner"),{260,120,-50},{12,30,14},1},{TEXT("Beam"),{-120,40,-10},{0,0,0},1},{TEXT("OutcropStone"),{-260,120,-20},{0,20,0},2.2f},{TEXT("OutcropStone"),{-330,-160,-20},{0,130,0},2.6f},{TEXT("OutcropIronOre"),{-160,-320,-20},{0,60,0},1.6f},{TEXT("/Lantern_01/Lantern_01"),{40,-90,0},{0,0,84},1},{TEXT("/old_military_crate/old_military_crate"),{190,-230,0},{0,33,0},1}},
-			{{"IronOre",20,{60,-250}},{"Plank",8,{260,-90}},{"Gear",4,{140,-140}}}}};
+			{{"IronOre",20,{60,-250}},{"Plank",8,{260,-90}},{"Gear",4,{140,-140}}}},
+		{"Wreck",{},{{"Rope",5,{300,1500}},{"Plate",6,{900,1300}},{"Cable",4,{-500,1700}}}}};
 	const auto* Isle=AWWIsland::Of(C);
 	for (int32 N=0;N<Isle->PlaceAt.Num();N++)
 	{

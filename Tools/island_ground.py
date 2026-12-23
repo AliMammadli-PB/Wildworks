@@ -1,0 +1,216 @@
+"""The ground of the island outside Fir Vale: the material /Game/Genesis/Island/M_IslandGround, its grass, and the three texture arrays it draws from.
+Twenty scanned CC0 surfaces (Tools/island_surfaces.py) lie in the arrays. Two pictures of the whole island (Art/island/out/ground1, ground2) say how much
+of each kind of land there is at a place; here noise bends their edges and breaks each land up into two or three surfaces, the three strongest on a spot
+are drawn, and where they meet the one that stands higher there shows. Steep ground is rock drawn from the side, so that it does not stretch.
+Tools/plains_ground.py -wwisland takes the same layer in for the land just outside the vale (M_ValeOnIsland).
+  before it: python Tools/island_surfaces.py; python Tools/island_make.py
+UnrealEditor-Cmd Wildworks.uproject -ExecutePythonScript=<full path, forward slashes>/Tools/island_ground.py -unattended"""
+import sys
+import unreal as u
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+ROOT = Path(__file__).resolve().parents[1]
+DEST = '/Game/Genesis/Island'
+lib, eal, tools = u.MaterialEditingLibrary, u.EditorAssetLibrary, u.AssetToolsHelpers.get_asset_tools()
+TC, ST, P = u.TextureCompressionSettings, u.MaterialSamplerType, u.MaterialProperty
+KIND = u.CustomMaterialOutputType
+SIZES = [300, 210, 240, 260, 320, 200, 230, 130, 1500, 300, 200, 300, 400, 200, 300, 200, 200, 300, 200, 220]   # cm, as in island_surfaces.py
+
+
+def new(name, cls, factory, dest=DEST):
+    return u.load_asset(f'{dest}/{name}') or tools.create_asset(name, dest, cls, factory)
+def bring(file, dest, kind, srgb, wrap=True):
+    t = u.AssetImportTask(); t.filename = str(file); t.destination_path = dest; t.automated = t.replace_existing = True; t.save = False
+    tools.import_asset_tasks([t]); a = u.load_asset(f'{dest}/{Path(file).stem}'); assert a, file
+    a.set_editor_property('srgb', srgb); a.set_editor_property('compression_settings', kind)
+    if not wrap: a.set_editor_property('address_x', u.TextureAddress.TA_CLAMP); a.set_editor_property('address_y', u.TextureAddress.TA_CLAMP)
+    eal.save_loaded_asset(a, False)
+    return a
+
+
+def pictures(again=False):
+    """The arrays and the two maps, made when they are missing (or again, when the pictures have changed)."""
+    out, src = {}, sorted((ROOT / 'Art/island/ready').glob('*_c.png'))
+    for part, kind, srgb in (('c', TC.TC_BC7, True), ('n', TC.TC_NORMALMAP, False), ('arh', TC.TC_BC7, False)):
+        name = f'TA_Ground_{part}'; a = None if again else u.load_asset(f'{DEST}/{name}')
+        if not a:
+            assert len(src) == len(SIZES), f'{len(src)} surfaces ready: run Tools/island_surfaces.py'
+            slices = [bring(str(f)[:-6] + f'_{part}.png', f'{DEST}/Surfaces', kind, srgb) for f in src]
+            a = new(name, u.Texture2DArray, u.Texture2DArrayFactory()); a.set_editor_property('source_textures', slices)
+            a.set_editor_property('srgb', srgb); a.set_editor_property('compression_settings', kind)
+            for ax in 'xyz': a.set_editor_property(f'address_{ax}', u.TextureAddress.TA_WRAP)
+            eal.save_loaded_asset(a, False); u.log_warning(f'WWI {name}: {len(slices)} surfaces')
+        out[part] = a
+    for n in ('ground1', 'ground2'): out[n] = bring(ROOT / f'Art/island/out/{n}.tga', DEST, TC.TC_BC7, False, wrap=False)
+    out['noise'] = u.load_asset('/Game/Genesis/Plains/GroundNoise'); assert out['noise'], 'run Tools/plains_ground.py first'
+    return out
+
+
+# ---- what lies where. The same lines serve the colours and the grass; NZ(size) is our tiling noise, three fields in one.
+LAND = '''
+float3 n60=NZ(9000), n12=NZ(1900), n3=NZ(520);
+float2 bend=(n60.rg-.5)*3400+(n12.rg-.5)*1100;
+float2 at=P/403200+.5, off=(P+bend)/403200+.5;
+float4 ga=G1.SampleLevel(G1Sampler,off,0), gb=G2.SampleLevel(G2Sampler,off,0), gs=G2.SampleLevel(G2Sampler,at,0);
+float oldw=ga.r, heath=ga.g, dry=ga.b, sand=max(ga.a,G1.SampleLevel(G1Sampler,at,0).a), wet=gs.r, hi=saturate((gs.g-.1)*1.25), snow=gb.b, stones=gs.a;
+float meadow=saturate(1-oldw-heath-dry-sand), fen=smoothstep(.2,.34,gb.r)*meadow; meadow-=fen;
+float bank=smoothstep(.55,.95,wet)*(1-snow);
+float a=n60.b*.55+n12.g*.45, b=n12.b*.6+n3.r*.4;
+#define RAMP(v,from,width) saturate(((v)-(from))/(width))
+'''
+GROUND = 'const float S[20]={' + ','.join(f'{s}.' for s in SIZES) + '};' + LAND.replace('NZ(9000)', 'NG(9000)').replace('NZ(1900)', 'NG(1900)').replace('NZ(520)', 'NG(520)').replace('NG(', 'Nz.SampleGrad(NzSampler,P/').replace('P/9000)', 'P/9000,DX/9000,DY/9000).rgb').replace('P/1900)', 'P/1900,DX/1900,DY/1900).rgb').replace('P/520)', 'P/520,DX/520,DY/520).rgb') + '''
+float low=1-hi, w[20];
+w[0]=oldw*low;            w[1]=oldw*low*1.5*RAMP(a,.5,.12);   w[2]=(oldw*1.7*RAMP(b+.14*saturate(-N.y*2),.58,.1)+fen*1.5*RAMP(b,.62,.08))*low;
+w[3]=meadow*low;          w[4]=meadow*low*1.5*RAMP(a,.62,.1); w[5]=meadow*low*1.5*RAMP(n60.g,.7,.06);
+w[6]=fen*low;             w[7]=(fen+bank*.8*(1-sand))*low*1.6*RAMP(wet+b*.3-.15,.6,.2);
+w[8]=heath*low;           w[9]=heath*low*1.5*RAMP(a,.55,.1)+hi*1.3*RAMP(a,.56,.1);
+w[10]=heath*low*1.6*RAMP(1-N.z,.16,.1)+hi*1.4*RAMP(b,.58,.1); w[11]=hi*(1-dry);
+w[12]=dry*low+hi*dry;     w[13]=dry*low*1.7*RAMP(N.z,.985,.012)*RAMP(a,.48,.12); w[14]=dry*low*1.5*RAMP(b,.6,.1);
+w[17]=sand*low;           w[18]=sand*low*2.2*RAMP(-Z,1352,34); w[19]=sand*low*1.6*RAMP(b,.63,.06)+stones*1.9;
+float sn=saturate(snow*1.3-.1)*RAMP(N.z+(n3.g-.5)*.2,.62,.14);
+[unroll] for(int j=0;j<20;j++) if(j<15||j>16) w[j]*=1-sn;
+w[15]=sn;                 w[16]=sn*1.5*RAMP(a,.54,.12);
+int3 id=0; float3 t=0;   // the three that count most here
+[unroll] for(int i=0;i<20;i++)
+{
+  float v=w[i];
+  if(v>t.x) { t=float3(v,t.xy); id=int3(i,id.xy); } else if(v>t.y) { t=float3(t.x,v,t.y); id=int3(id.x,i,id.y); } else if(v>t.z) { t.z=v; id.z=i; }
+}
+float3 arh[3], s=0;
+[unroll] for(int k=0;k<3;k++) { arh[k]=.5; [branch] if(t[k]>.02) { float z=S[id[k]]; arh[k]=A.SampleGrad(ASampler,float3(P/z,id[k]),DX/z,DY/z).rgb; s[k]=t[k]+arh[k].b*.5; } }
+float3 f=max(s-(max(s.x,max(s.y,s.z))-.24),0)*(t>.02); f/=max(dot(f,1),1e-4);
+float far=saturate((Depth-1800)/6000);   // the same surface five times larger takes over with distance: its repeat never gets to show
+float3 col=0, nor=0, o=0;
+[unroll] for(int q=0;q<3;q++) [branch] if(f[q]>.004)
+{
+  float z=S[id[q]], y=z*5.3; float3 c=0;
+  [branch] if(far<1) c+=C.SampleGrad(CSampler,float3(P/z,id[q]),DX/z,DY/z).rgb*(1-far);
+  [branch] if(far>0) c+=C.SampleGrad(CSampler,float3(P/y+.37,id[q]),DX/y,DY/y).rgb*far;
+  col+=c*f[q]; o+=arh[q]*f[q];
+  nor+=UnpackNormalMap(B.SampleGrad(BSampler,float3(P/z,id[q]),DX/z,DY/z)).xyz*f[q];
+}
+float cl=RAMP(1-N.z+(b-.5)*.14,.23,.1)*(1-sand);
+[branch] if(cl>.01)   // steep: rock, from the east and from the south
+{
+  float e=dry>.4?12:10, z=420; float2 k2=pow(abs(N.xy)+1e-3,4); k2/=k2.x+k2.y;
+  float2 u1=float2(P.y,-Z)/z, u2=float2(P.x,-Z)/z, x1=float2(DX.y,-DZ.x)/z, y1=float2(DY.y,-DZ.y)/z, x2=float2(DX.x,-DZ.x)/z, y2=float2(DY.x,-DZ.y)/z;
+  float3 c1=C.SampleGrad(CSampler,float3(u1,e),x1,y1).rgb*k2.x+C.SampleGrad(CSampler,float3(u2,e),x2,y2).rgb*k2.y;
+  float3 r1=A.SampleGrad(ASampler,float3(u1,e),x1,y1).rgb*k2.x+A.SampleGrad(ASampler,float3(u2,e),x2,y2).rgb*k2.y;
+  float3 b1=UnpackNormalMap(B.SampleGrad(BSampler,float3(u1,e),x1,y1)).xyz, b2=UnpackNormalMap(B.SampleGrad(BSampler,float3(u2,e),x2,y2)).xyz;
+  float3 b3=normalize(float3(b1.y*-sign(N.x)*k2.x+b2.x*k2.y, b1.x*k2.x+b2.y*-sign(N.y)*k2.y, b1.z*k2.x+b2.z*k2.y));
+  float g=saturate(cl+(r1.b-o.b)*2*cl*(1-cl));
+  col=lerp(col,c1*lerp(.8,1.12,n60.r),g); nor=lerp(nor,b3*float3(1.3,1.3,1),g); o=lerp(o,r1,g);
+}
+col*=lerp(.84,1.12,Nz.SampleGrad(NzSampler,P/41000,DX/41000,DY/41000).r*.6+n60.g*.4);
+float soak=saturate(max(max(bank,fen*.75*RAMP(wet,.3,.3)),sand*RAMP(-Z,1330,50)))*(1-sn);   // wet ground is darker and shines
+float pool=fen*RAMP(.55-o.b+wet*.25,.42,.08)*RAMP(n12.g,.5,.1);
+col*=lerp(1,.52,soak); col=lerp(col,float3(.012,.011,.008),pool*.8);
+nor=lerp(nor,float3(0,0,1),max(pool,far*.45));
+Nor=normalize(nor); Arh=float3(o.r,lerp(lerp(o.g,o.g*.55,soak),.06,pool),1);
+return col;'''
+GRASS = LAND.replace('NZ(9000)', 'Nz.SampleLevel(NzSampler,P/9000,0).rgb').replace('NZ(1900)', 'Nz.SampleLevel(NzSampler,P/1900,0).rgb').replace('NZ(520)', 'Nz.SampleLevel(NzSampler,P/520,0).rgb') + '''
+float soft=(1-hi)*(1-saturate(snow*1.6))*(1-stones)*(1-RAMP(wet,.86,.1)*(1-fen));
+Two=float4(oldw*.9*RAMP(b,.4,.15)*soft, oldw*.8*soft+fen*.15*soft, (hi*.7+heath*.5*RAMP(b,.5,.15)+dry*.5*RAMP(b,.42,.2)+sand*.35*RAMP(b,.6,.08))*(1-saturate(snow*2))+stones*.9, 0);
+Walk=float4(saturate(oldw*(1-hi)),saturate(max(fen,bank*(1-stones))),saturate(hi),saturate(max(sand,dry*RAMP(b,.6,.1))));
+return float4(meadow*(1-.8*RAMP(n60.g,.7,.06))+fen*.35+heath*.3+oldw*.4*RAMP(b,.6,.1), meadow*RAMP(n60.g,.42,.14)*(1-RAMP(n60.g,.66,.05))+fen*.6*RAMP(b,.45,.15), heath*.8*RAMP(a,.38,.2)+sand*.2*RAMP(b,.55,.1)+dry*.05, 0)*soft;'''
+
+
+def custom(m, code, kind, names, more=()):
+    c = lib.create_material_expression(m, u.MaterialExpressionCustom, 600, 0)
+    c.set_editor_property('code', code); c.set_editor_property('output_type', kind)
+    ins = []
+    for n in names: i = u.CustomInput(); i.set_editor_property('input_name', n); ins.append(i)
+    c.set_editor_property('inputs', ins)
+    outs = []
+    for n, k in more: o = u.CustomOutput(); o.set_editor_property('output_name', n); o.set_editor_property('output_type', k); outs.append(o)
+    if outs: c.set_editor_property('additional_outputs', outs)
+    return c
+def node(m, cls, **props):
+    e = lib.create_material_expression(m, cls, 200, 0)
+    for k, v in props.items(): e.set_editor_property(k, v)
+    return e
+def link(a, b, pin='', out=''):
+    assert lib.connect_material_expressions(a, out, b, pin), f'{a.get_name()}.{out} -> {b.get_name()}.{pin}'
+    return b
+def mask(m, a, c, out=''): return link(a, node(m, u.MaterialExpressionComponentMask, r='r' in c, g='g' in c, b='b' in c, a='a' in c), '', out)
+def near(m):   # the place in single numbers: the island is small enough, and Custom code cannot take the large-world ones
+    w = node(m, u.MaterialExpressionWorldPosition)
+    if hasattr(u, 'MaterialExpressionTruncateLWC'): return link(w, node(m, u.MaterialExpressionTruncateLWC))
+    return link(w, custom(m, 'return WSDemote(W);', KIND.CMOT_FLOAT3, ['W']), 'W')
+
+
+def layer(m):
+    """Puts the island's ground into a material: where to take its colour, its normal, its (occlusion, roughness, -), and what grows and how it sounds."""
+    t = pictures(); where = near(m); xy, z = mask(m, where, 'rg'), mask(m, where, 'b')
+    obj = lambda k, kind: node(m, u.MaterialExpressionTextureObject, texture=t[k], sampler_type=kind)
+    g1, g2, nz = obj('ground1', ST.SAMPLERTYPE_LINEAR_COLOR), obj('ground2', ST.SAMPLERTYPE_LINEAR_COLOR), obj('noise', ST.SAMPLERTYPE_MASKS)
+    dx, dy = link(where, node(m, u.MaterialExpressionDDX)), link(where, node(m, u.MaterialExpressionDDY))
+    dz = node(m, u.MaterialExpressionAppendVector); link(mask(m, dx, 'b'), dz, 'A'); link(mask(m, dy, 'b'), dz, 'B')
+    c = custom(m, GROUND, KIND.CMOT_FLOAT3, ['P', 'Z', 'N', 'DX', 'DY', 'DZ', 'Depth', 'G1', 'G2', 'Nz', 'C', 'B', 'A'], [('Nor', KIND.CMOT_FLOAT3), ('Arh', KIND.CMOT_FLOAT3)])
+    for src, n in ((xy, 'P'), (z, 'Z'), (node(m, u.MaterialExpressionVertexNormalWS), 'N'), (mask(m, dx, 'rg'), 'DX'), (mask(m, dy, 'rg'), 'DY'), (dz, 'DZ'), (node(m, u.MaterialExpressionPixelDepth), 'Depth'), (g1, 'G1'), (g2, 'G2'), (nz, 'Nz'),
+                   (obj('c', ST.SAMPLERTYPE_COLOR), 'C'), (obj('n', ST.SAMPLERTYPE_NORMAL), 'B'), (obj('arh', ST.SAMPLERTYPE_LINEAR_COLOR), 'A')): link(src, c, n)
+    g = custom(m, GRASS, KIND.CMOT_FLOAT4, ['P', 'G1', 'G2', 'Nz'], [('Two', KIND.CMOT_FLOAT4), ('Walk', KIND.CMOT_FLOAT4)])
+    for src, n in ((xy, 'P'), (g1, 'G1'), (g2, 'G2'), (nz, 'Nz')): link(src, g, n)
+    first = str(lib.get_material_expression_output_names(c)[0]) if hasattr(lib, 'get_material_expression_output_names') else 'return'
+    plants = dict(IsleShort=mask(m, g, 'r', first), IsleTall=mask(m, g, 'g', first), IsleDry=mask(m, g, 'b', first), IsleFloor=mask(m, g, 'r', 'Two'), IsleLitter=mask(m, g, 'g', 'Two'), IslePebble=mask(m, g, 'b', 'Two'))
+    walk = dict(Leaves=mask(m, g, 'r', 'Walk'), Mud=mask(m, g, 'g', 'Walk'), Rock=mask(m, g, 'b', 'Walk'), Sand=mask(m, g, 'a', 'Walk'))
+    return dict(colour=(c, first), normal=(c, 'Nor'), arh=(c, 'Arh'), plants=plants, walk=walk, snow=mask(m, link(link(xy, custom(m, 'return float2(P/403200+.5);', KIND.CMOT_FLOAT2, ['P']), 'P'), node(m, u.MaterialExpressionTextureSample, texture=t['ground2'], sampler_type=ST.SAMPLERTYPE_LINEAR_COLOR), 'UVs'), 'b', 'RGB'))
+
+
+def meshes(folder, *words):
+    found = [d for d in u.AssetRegistryHelpers.get_asset_registry().get_assets_by_path(f'/Game/Props/{folder}', recursive=True) if str(d.asset_class_path.asset_name) == 'StaticMesh']
+    return [d.get_asset() for d in sorted(found, key=lambda d: str(d.asset_name)) if not words or any(str(d.asset_name).endswith(w) for w in words)]
+def ours(name): m = u.load_asset(f'/Game/Genesis/Found/GX_{name}/StaticMeshes/GX_{name}'); assert m, f'GX_{name}: run Tools/found_import.py'; return m
+# tufts per 100 m2, where they start and stop fading out (cm), smallest and largest size, shadow
+GRASSES = dict(
+    IsleShort=(lambda: meshes('grass_medium_01', 'small_a', 'small_b', 'tiny_a', 'tiny_c'), 520, 1800, 3400, 1.3, 2.4, False),
+    IsleTall=(lambda: meshes('grass_medium_01', 'tall_a', 'tall_b', 'tall_c', 'mid_b'), 210, 3000, 5200, 1.5, 2.6, True),
+    IsleDry=(lambda: meshes('grass_medium_02'), 110, 2600, 4600, .8, 1.5, False),
+    IsleFloor=(lambda: [ours(f'{k}Clump{n}') for k in ('Fern', 'Moss', 'Twig', 'Sorrel') for n in (1, 2, 3)], 60, 2600, 4600, .8, 1.5, False),   # Tools/found_import.py
+    IsleLitter=(lambda: meshes('dry_branches_medium_01') + [ours(f'BarkBit{k}') for k in 'ABCD'], 16, 1800, 3000, .6, 1.2, False),
+    IslePebble=(lambda: meshes('namaqualand_rocks_01') + meshes('rock_moss_set_01')[:3], 26, 1800, 3200, .12, .34, False))
+def grasses():
+    out = {}
+    for name, (pool, density, start, stop, small, big, shadow) in GRASSES.items():
+        g = new(f'GT_{name}', u.LandscapeGrassType, u.LandscapeGrassTypeFactory()); kinds, found = [], pool(); assert found, name
+        for mesh in found:
+            v = u.GrassVariety(); v.set_editor_property('grass_mesh', mesh)
+            wide = 2 * max(mesh.get_bounds().box_extent.x, mesh.get_bounds().box_extent.y)
+            k = 1. if name != 'IslePebble' else 60. / max(wide, 1)   # stones of any make come out at 7 to 20 cm
+            for prop, value in (('grass_density', u.PerPlatformFloat(default=density / len(found))), ('start_cull_distance', u.PerPlatformInt(default=start)), ('end_cull_distance', u.PerPlatformInt(default=stop)), ('scaling', u.GrassScaling.UNIFORM),
+                                ('scale_x', u.FloatInterval(min=small * k, max=big * k)), ('random_rotation', True), ('align_to_surface', True), ('use_grid', True), ('placement_jitter', 1.), ('cast_dynamic_shadow', shadow), ('receives_decals', False)):
+                try: v.set_editor_property(prop, value)
+                except Exception as e: u.log_warning(f'WWI grass {name} {prop}: {e}')
+            kinds.append(v)
+        g.set_editor_property('grass_varieties', kinds); eal.save_loaded_asset(g, False); out[name] = g
+    return out
+def struct(cls, **props):
+    x = cls()
+    for k, v in props.items(): x.set_editor_property(k, v)
+    return x
+def sounds(): return {n: new(f'PM_{n}', u.PhysicalMaterial, u.PhysicalMaterialFactoryNew(), '/Game/Genesis/Plains') for n in ('Grass', 'Dirt', 'Gravel', 'Mud', 'Leaves', 'Rock', 'Sand', 'Snow')}
+
+
+def make():
+    m = new('M_IslandGround', u.Material, u.MaterialFactoryNew()); lib.delete_all_material_expressions(m)
+    l = layer(m); pin = lambda a, p: lib.connect_material_property(a[0], a[1], p)
+    assert pin(l['colour'], P.MP_BASE_COLOR) and pin(l['normal'], P.MP_NORMAL)
+    assert lib.connect_material_property(mask(m, l['arh'][0], 'r', 'Arh'), '', P.MP_AMBIENT_OCCLUSION) and lib.connect_material_property(mask(m, l['arh'][0], 'g', 'Arh'), '', P.MP_ROUGHNESS)
+    assert lib.connect_material_property(node(m, u.MaterialExpressionConstant, r=.35), '', P.MP_SPECULAR)
+    kinds = grasses(); out = node(m, u.MaterialExpressionLandscapeGrassOutput)
+    out.set_editor_property('grass_types', [struct(u.GrassInput, name=n, grass_type=kinds[n]) for n in l['plants']])
+    for n, w in l['plants'].items(): link(w, out, n)
+    phys = sounds(); [eal.save_loaded_asset(a, False) for a in phys.values()]
+    surf = dict(l['walk'], Snow=l['snow'], Grass=l['plants']['IsleShort'], Dirt=l['plants']['IsleDry'], Gravel=l['plants']['IslePebble'])
+    try:
+        po = node(m, u.MaterialExpressionLandscapePhysicalMaterialOutput); po.set_editor_property('inputs', [struct(u.PhysicalMaterialInput, physical_material=phys[n]) for n in surf])
+        for n, w in surf.items(): link(w, po, f'PM_{n}')
+    except Exception as e: u.log_warning(f'WWI physical materials by surface: NO ({e})')
+    m.set_editor_property('phys_material', phys['Dirt'])
+    lib.recompile_material(m); eal.save_loaded_asset(m, False)
+    u.log_warning(f'WWI ground of the island: {lib.get_num_material_expressions(m)} nodes')
+
+
+if __name__ == '__main__':
+    pictures(again=True); make()

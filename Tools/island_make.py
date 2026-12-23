@@ -3,8 +3,8 @@ and the pictures and tables Unreal reads. Numbers only (numpy, scipy, pillow), n
     python3 Tools/island_make.py                     reads Art/island/plan.xz and Art/island/vale.xz, writes Art/island/out/ (not in the repository)
     python3 Tools/island_make.py -- pack <folder>    makes plan.xz from what island_shape.py wrote there
 out/height.r16      4033 x 4033, 16 bits: 32768 is Z 0, 128 steps a metre
-out/ground1.png     1024 x 1024, how much of each ground there is: R old wood, G heath, B dry land, A sand
-out/ground2.png     R wet, G rock, B snow, A river stones
+out/ground1.tga     1024 x 1024, how much of each ground there is: R old wood, G heath, B dry land, A sand
+out/ground2.tga     R wet, G rock, B snow, A river stones
 out/shore.png       1024 x 1024: R the land over the sea's level, 128 and 4 cm a step; G the water's depth, 20 cm a step (what the waves feel)
 out/maps.bin        1008 x 1008 bytes each: the biome's number, snow, wet, the lake from 1 (AWWIsland::Take)
 out/island.json     rivers, lakes, beds, places"""
@@ -40,6 +40,7 @@ if 'pack' in sys.argv:
     print('plan.xz', (ROOT / 'plan.xz').stat().st_size); sys.exit()
 
 raw = lzma.decompress((ROOT / 'plan.xz').read_bytes()); cut = raw.index(b'\n'); plan = json.loads(raw[:cut]); raw = raw[cut + 1:]
+plan['places'] = json.loads((ROOT / 'places.json').read_text())   # newer than the plan: the film's landing places came later
 N2 = SIZE * SIZE
 h = (spread(raw, (SIZE, SIZE)).astype(np.float32) - 32768) / 1.28
 biome, wet, snow = (np.cumsum(np.frombuffer(raw, np.uint8, N2, (2 + k) * N2).reshape(SIZE, SIZE), axis=1, dtype=np.uint8) for k in range(3))
@@ -143,8 +144,8 @@ def small(a, blur): a = nd.gaussian_filter(a.astype(np.float32), blur); return n
 sand = np.maximum((biome == B['Beach']) * 1., (h < SEA + 120) * (h > SEA - 4000) * (steep < .5) * (biome != B['Fen']) * 1.)
 g1 = [biome == B['OldWood'], biome == B['Heath'], biome == B['DryLand'], sand]
 g2 = [np.maximum(wet / 255., (biome == B['Fen']) * .35), np.maximum((biome == B['Mountain']) * .75, ease((steep - .62) / .35) * ~mine), snow / 255., stones]
-for name, g in (('ground1', g1), ('ground2', g2)):
-    Image.fromarray(np.stack([np.clip(small(a, 2.5) * 255 + .5, 0, 255).astype(np.uint8) for a in g], -1), 'RGBA').save(O / f'{name}.png')
+for name, g in (('ground1', g1), ('ground2', g2)):   # not PNG: Unreal paints over the colours of a PNG wherever its fourth channel is empty
+    Image.fromarray(np.stack([np.clip(small(a, 2.5) * 255 + .5, 0, 255).astype(np.uint8) for a in g], -1), 'RGBA').save(O / f'{name}.tga')
 deep = small(h, 1.) - SEA
 Image.fromarray(np.stack([np.clip(128 + deep / 4, 0, 255), np.clip(-deep / 20, 0, 255), 0 * deep], -1).astype(np.uint8), 'RGB').save(O / 'shore.png')
 q = np.arange(1008) * 4 + 2

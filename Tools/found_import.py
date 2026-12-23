@@ -1,11 +1,16 @@
 """Brings Art/genesis/found (Art/blender/found.py: models put together from CC0 scans) into the game: /Game/Genesis/Found/GX_<Name>
 and their icons. UGenesisSession::Model takes these before any other model of the same name.
   UnrealEditor-Cmd Wildworks.uproject /Engine/Maps/Entry -ExecutePythonScript=<repo>/Tools/found_import.py -unattended -RenderOffscreen -nosound"""
+import json
 import unreal as u
 from pathlib import Path
 SRC, DEST = Path(__file__).resolve().parents[1] / 'Art/genesis/found', '/Game/Genesis/Found'
 SKIP = ('Hammer', 'Roots1', 'Roots2', 'Roots3')   # the hammer has another grip; the firs have roots of their own bark (Tools/roots_import.py)
 SOFT = ('Branch', 'Leaf', 'Fiber', 'Rope', 'Berry', 'Meat', 'Roast')   # carried or picked up: nothing to walk into
+KIND = json.loads((SRC / 'models.json').read_text(encoding='utf-8'))   # where each of the island's belongs, and whether one bumps into it
+SOFT += tuple(n for n, k in KIND.items() if k['bump'] != 'block')
+DENSE = ('Cliff', 'Rubble', 'ShoreRock', 'Clump', 'RootGround', 'DeadTree', 'Wreck', 'Driftwood')   # many triangles or many of them: Nanite
+undergrowth = None   # the clumps' one material
 tools, eal, lib = u.AssetToolsHelpers.get_asset_tools(), u.EditorAssetLibrary, u.MaterialEditingLibrary
 sms, reg = u.get_editor_subsystem(u.StaticMeshEditorSubsystem), u.AssetRegistryHelpers.get_asset_registry()
 
@@ -29,14 +34,29 @@ for f in sorted(SRC.glob('GX_*.glb')):
             o = m.get_editor_property('base_property_overrides')
             for k, v in dict(override_two_sided=True, two_sided=True, override_blend_mode=True, blend_mode=u.BlendMode.BLEND_MASKED).items(): o.set_editor_property(k, v)
             m.set_editor_property('base_property_overrides', o); lib.update_material_instance(m); eal.save_loaded_asset(m, False)
-    s = sms.get_nanite_settings(mesh)
-    if s.enabled: s.enabled = False; sms.set_nanite_settings(mesh, s, apply_changes=True)
-    if tris > 6000:   # a rim of ten outcrops and a row of kilns: lighter ones from further off
+    if 'Clump' in name:   # twelve models, one picture: the first brings it, the others drop their copies
+        if undergrowth is None:
+            undergrowth = mesh.static_materials[0].material_interface; o = undergrowth.get_editor_property('base_property_overrides') if isinstance(undergrowth, u.MaterialInstanceConstant) else None
+            if o: o.set_editor_property('override_two_sided', True); o.set_editor_property('two_sided', True); undergrowth.set_editor_property('base_property_overrides', o); lib.update_material_instance(undergrowth); eal.save_loaded_asset(undergrowth, False)
+        elif mesh.static_materials[0].material_interface != undergrowth:
+            mesh.set_material(0, undergrowth); eal.save_loaded_asset(mesh, False)
+            for d in reg.get_assets_by_path(f'{DEST}/{f.stem}', recursive=True):
+                if str(d.asset_class_path.asset_name) != 'StaticMesh': eal.delete_asset(str(d.package_name))
+    s = sms.get_nanite_settings(mesh); dense = any(w in name for w in DENSE)
+    if s.enabled != dense or dense:
+        s.enabled = dense
+        if dense and ('Clump' in name or name == 'DeadTree'):
+            try: s.shape_preservation = u.NaniteShapePreservation.PRESERVE_AREA   # leaves stay full far away
+            except Exception:
+                try: s.preserve_area = True
+                except Exception as e: u.log_warning(f'WW nanite area: {e}')
+        sms.set_nanite_settings(mesh, s, apply_changes=True)
+    if tris > 6000 and not dense:   # a rim of ten outcrops and a row of kilns: lighter ones from further off
         o = u.StaticMeshReductionOptions(); o.auto_compute_lod_screen_size = False
         o.reduction_settings = [u.StaticMeshReductionSettings(percent_triangles=p, screen_size=z) for p, z in ((1., 1.), (.4, .25), (.12, .08))]
         sms.set_lods(mesh, o)
     sms.remove_collisions(mesh)
-    if name not in SOFT: mesh.get_editor_property('body_setup').set_editor_property('collision_trace_flag', u.CollisionTraceFlag.CTF_USE_COMPLEX_AS_SIMPLE)
+    if name not in SOFT or name in ('Reeds1', 'Reeds2', 'Reeds3', 'Tussock'): mesh.get_editor_property('body_setup').set_editor_property('collision_trace_flag', u.CollisionTraceFlag.CTF_USE_COMPLEX_AS_SIMPLE)
     eal.save_loaded_asset(mesh, False); n += 1
     e, c = mesh.get_bounds().box_extent, mesh.get_bounds().origin
     u.log_warning(f'WW found {name}: {2 * e.x:.0f} x {2 * e.y:.0f} x {2 * e.z:.0f} cm, foot at {c.z - e.z:.0f}, {tris} triangles, {mesh.get_num_lods()} lods, {mesh.get_num_sections(0)} parts')

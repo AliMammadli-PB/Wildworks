@@ -7,6 +7,7 @@ a slow change of colour across the plain. Where the material says grass, the lan
 
   -wwground=ed    (default) Electric Dreams' Megascans surfaces, Kikuyu grass, clover and ground cover
   -wwground=cc0   the project's own Poly Haven textures and grass: the same layout, for looking at
+  -wwisland       makes M_ValeOnIsland instead: the same ground inside Fir Vale's square, the island's (Tools/island_ground.py) just outside it
 UnrealEditor-Cmd Wildworks.uproject -ExecutePythonScript=<full path, forward slashes>/Tools/plains_ground.py -unattended"""
 import sys
 import unreal as u
@@ -17,6 +18,7 @@ from plains_layout import DEPOSITS
 lib, eal, tools = u.MaterialEditingLibrary, u.EditorAssetLibrary, u.AssetToolsHelpers.get_asset_tools()
 DEST = '/Game/Genesis/Plains'
 ED = '-wwground=cc0' not in u.SystemLibrary.get_command_line().lower()
+ISLAND = '-wwisland' in u.SystemLibrary.get_command_line().lower()
 S, P, T = '/Game/Megascans/Surfaces', '/Game/Megascans/3D_Plants', '/Game/Props/terrain/Textures'
 ms = lambda n: [f'{S}/{n}/T_{n}_01_BC', f'{S}/{n}/T_{n}_01_N', f'{S}/{n}/T_{n}_01_AoRDp']
 ph = lambda n: [f'{T}/{n}_Diffuse', f'{T}/{n}_nor_gl', f'{T}/{n}_arm']
@@ -76,7 +78,7 @@ for n, (meshes, density, near, far, small, big) in GRASS.items():
     eal.save_loaded_asset(g, False)
     grass[n] = g
 
-m = make('M_PlainsGround', u.Material, u.MaterialFactoryNew())
+m = make('M_ValeOnIsland' if ISLAND else 'M_PlainsGround', u.Material, u.MaterialFactoryNew())
 lib.delete_all_material_expressions(m)
 at = [0]
 
@@ -206,17 +208,28 @@ rgb = lambda r, g, b: node(u.MaterialExpressionConstant3Vector, constant=u.Linea
 ore = mul(lerp(rgb(1, 1, 1), rgb(.3, .3, .32), beds['Coal']), lerp(rgb(1, 1, 1), rgb(1.3, .74, .5), beds['IronOre']))   # coal black, iron rust
 wet = lerp(rgb(1, 1, 1), rgb(.5, .45, .39), damp)   # wet earth is darker and browner; under water darker still
 wet = lerp(wet, rgb(.26, .23, .19), puddle)
-assert lib.connect_material_property(mul(mul(mul(mix(0), tint), ore), wet), '', u.MaterialProperty.MP_BASE_COLOR)
+colour = mul(mul(mul(mix(0), tint), ore), wet)
+if ISLAND:   # over forty metres outside the square, along a ragged line, the vale's ground gives way to the island's
+    import island_ground as isle
+    land = isle.layer(m); past = isle.custom(m, 'return smoothstep(0,4200,max(abs(P.x-6000),abs(P.y-12000))-26000+(N-.5)*1800);', u.CustomMaterialOutputType.CMOT_FLOAT1, ['P', 'N'])
+    link(isle.mask(m, isle.near(m), 'rg'), past, 'P'); link(chan(n23, 'g'), past, 'N')
+    def cross(a, key, part=''):   # the vale's a, the island's own beyond
+        b, out_ = land[key]; b = isle.mask(m, b, part, out_) if part else b; x = node(u.MaterialExpressionLinearInterpolate); link(a, x, 'A'); link(b, x, 'B', '' if part else out_); link(past, x, 'Alpha'); return x
+else: cross = lambda a, key, part='': a
+assert lib.connect_material_property(cross(colour, 'colour'), '', u.MaterialProperty.MP_BASE_COLOR)
 still = lerp(link(mix(1), node(u.MaterialExpressionNormalize), 'VectorInput'), rgb(0, 0, 1), puddle)   # water lies flat
-assert lib.connect_material_property(link(still, node(u.MaterialExpressionNormalize), 'VectorInput'), '', u.MaterialProperty.MP_NORMAL)
-assert lib.connect_material_property(lerp(mul(chan(arm, 'g'), lerp(num(1), num(.5), damp)), num(.06), puddle), '', u.MaterialProperty.MP_ROUGHNESS)
-assert lib.connect_material_property(chan(arm, 'r'), '', u.MaterialProperty.MP_AMBIENT_OCCLUSION)
+assert lib.connect_material_property(link(cross(still, 'normal'), node(u.MaterialExpressionNormalize), 'VectorInput'), '', u.MaterialProperty.MP_NORMAL)
+assert lib.connect_material_property(cross(lerp(mul(chan(arm, 'g'), lerp(num(1), num(.5), damp)), num(.06), puddle), 'arh', 'g'), '', u.MaterialProperty.MP_ROUGHNESS)
+assert lib.connect_material_property(cross(chan(arm, 'r'), 'arh', 'r'), '', u.MaterialProperty.MP_AMBIENT_OCCLUSION)
 assert lib.connect_material_property(num(.35), '', u.MaterialProperty.MP_SPECULAR)
 
 green, green_g = mul(inv(soil_w), inv(mud_w)), mul(inv(soil_w), inv(mud_g))
 weights = dict(Short=mul(sat(add(green_g, mul(soil_w, num(.1)))), inv(bed)), Medium=mul(green_g, ramp(chan(n23, 'r'), .45, .2)), Clumps=mul(mul(ramp(chan(n90, 'b'), .6, .1), inv(mud_g)), inv(bed)),
                Clover=mul(green_g, ramp(add(mul(chan(n90, 'g'), num(.5)), mul(chan(n23, 'b'), num(.5))), .6, .06)),
                Fern=mul(mul(soil_w, inv(bed)), mul(inv(mud_g), ramp(chan(n23, 'b'), .44, .12))), Litter=mul(mul(soil_w, inv(bed)), inv(pool_g)))   # the forest floor
+if ISLAND:   # at most eight kinds: two of the island's go with the vale's six
+    weights = {n: mul(w, inv(past)) for n, w in weights.items()}; more = isle.grasses()
+    for n in ('IsleShort', 'IsleFloor'): weights[n] = mul(land['plants'][n], past); grass[n] = more[n]
 out = node(u.MaterialExpressionLandscapeGrassOutput)
 def struct(cls, **props):
     x = cls()
@@ -245,8 +258,8 @@ u.log_warning(f'WWG material {"Electric Dreams" if ED else "CC0"}: {lib.get_num_
 
 eal.delete_asset(f'{DEST}/M_GroundMean')
 
-# -wwgroundonly stops here: the map file cannot be saved while the game has it open.
-if '-wwgroundonly' not in u.SystemLibrary.get_command_line().lower():
+# -wwgroundonly stops here: the map file cannot be saved while the game has it open. The island's map is built by Tools/island_build.py.
+if not ISLAND and '-wwgroundonly' not in u.SystemLibrary.get_command_line().lower():
     assert u.get_editor_subsystem(u.LevelEditorSubsystem).load_level('/Game/Maps/Plains')
     lands = [a for a in u.get_editor_subsystem(u.EditorActorSubsystem).get_all_level_actors() if isinstance(a, u.Landscape)]
     assert lands, 'no landscape on Plains'

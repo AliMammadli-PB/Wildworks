@@ -461,7 +461,7 @@ void AWWCharacter::Tick(float Dt)
 		GetCharacterMovement()->BrakingDecelerationWalking = 2400.f;
 	}
 	Swim(Dt);
-	Crouch = FMath::FInterpTo(Crouch, Slide > 0.f ? 62.f : bDuck ? 46.f : 0.f, Dt, 11.f);
+	Crouch = FMath::FInterpTo(Crouch, Slide > 0.f ? 62.f : bDuck ? 46.f : Genesis && Genesis->bResting ? 50.f : 0.f, Dt, Genesis && Genesis->bResting ? 3.f : 11.f);
 	const bool bWalking = M->IsMovingOnGround() && Speed > 40.f && Slide <= 0.f;
 	// Pushing through plants: a rustle about every metre, louder the faster the body goes. Looked up five times a second.
 	if (IsLocallyControlled() && Speed > 40.f && (BrushLook -= Dt) <= 0.f)

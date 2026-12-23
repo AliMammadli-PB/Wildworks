@@ -312,12 +312,35 @@ void AWWResourceNode::MulticastStruck_Implementation(FVector At, FVector From)
 	Shake = 0.22f;
 	SetActorTickEnabled(true);
 	WWPuff(this, Where + Out * 6.f, bWood ? FLinearColor(.74f, .62f, .44f, .07f) : FLinearColor(.56f, .53f, .5f, .3f), bWood ? .35f : .8f, bWood ? 2 : 5);
-	if (!bWood) { Throw(Where, Out, 7, FLinearColor(.3f, .3f, .3f), .15f, .4f, 260.f, 1.6f); return; }
+	auto* Game = Watcher();
+	if (!bWood)
+	{
+		Throw(Where, Out, 7, FLinearColor(.3f, .3f, .3f), .15f, .4f, 260.f, 1.6f);
+		if (Game) Game->Shed(Where + Out * 3.f, 2.f, 7, FLinearColor(1, .62f, .22f), 2); // steel on stone
+		return;
+	}
+	Rain(RestLocation + FVector(0, 0, FMath::Min(480., FullMesh ? FullMesh->GetBounds().BoxExtent.Z * RestScale.Z : 480.)), 130.f, 7, .3f); // the blow runs up the trunk and shakes the crown
 	const bool bBark = Cuts.IsValidIndex(Last) ? Cuts[Last].Blows <= 1 + Hits / 6 : HitsLeft * 2 > Hits; // the first blows in a place are still going through bark
 	if (bBark) Say(BarkSounds, Where, .55f);
 	Throw(Where, Out, bBark ? 3 : 6, FLinearColor(.72f, .54f, .31f), .45f, 1.f, 240.f, 2.4f);   // split wood
 	Throw(Where, Out, bBark ? 5 : 2, FLinearColor(.12f, .075f, .045f), .3f, .7f, 200.f, 2.f);    // bark
 	Throw(Where, Out, 9, FLinearColor(.8f, .64f, .42f), .05f, .14f, 150.f, 1.1f);                // dust and crumbs
+}
+
+// The game of the one who sits at this machine, for the small things in the air.
+UGenesisSession* AWWResourceNode::Watcher() const
+{
+	const auto* Man = Cast<AWWCharacter>(UGameplayStatics::GetPlayerPawn(this, 0));
+	return Man ? Man->Genesis.Get() : nullptr;
+}
+// Needles or leaves, or snow, come loose round a place in the crown and drift down with the wind.
+void AWWResourceNode::Rain(FVector At, float Wide, int32 Count, float Loud)
+{
+	UGenesisSession* Game = Watcher();
+	FLinearColor Tint; int32 Sort = 0;
+	if (!Game || !FullMesh || !UGenesisSession::CrownOf(FullMesh->GetName(), Tint, Sort)) return;
+	Game->Shed(At, Wide, Count, Tint, Sort);
+	if (Loud > 0.f) Game->Clatter(TEXT("needle_fall"), 4, nullptr, 0, At, Loud, 1.f, true);
 }
 
 void AWWResourceNode::Tick(float Dt)
@@ -356,6 +379,7 @@ void AWWResourceNode::Tick(float Dt)
 		if (Landed < 1.2f && Speed > 160.f && (Rush += Speed * Dt) > 260.f)
 		{
 			Rush = 0.f;
+			Rain(Crown, 170.f, 5, 0.f); // the crown leaves a trail behind it
 			Say(LeafSounds, Crown + FMath::VRand() * 150.f, FMath::GetMappedRangeValueClamped(FVector2f(160.f, 1700.f), FVector2f(.15f, .8f), Speed), Deep * FMath::GetMappedRangeValueClamped(FVector2f(160.f, 1700.f), FVector2f(.7f, 1.05f), Speed), true, Body);
 		}
 		// The last fibres are a hinge: until it is seventy degrees over, the butt stays on the stump and the trunk turns
@@ -837,6 +861,8 @@ void AWWResourceNode::Thud()
 		Throw(At, FVector::UpVector, 8, FLinearColor(.2f, .27f, .1f), .08f, .25f, 320.f, 1.8f);
 		WWPuff(this, FVector(At.X, At.Y, FMath::Min(At.Z, RestLocation.Z + 60.)) - FVector(0, 0, 20), FLinearColor(.42f, .36f, .28f, .11f), 1.7f, 3); // the ground answers
 	}
+	Rain(Crown + FVector(0, 0, 230), 260.f, 26, .8f); // and what was thrown up comes down for some seconds more
+	if (auto* Game = Watcher()) Game->Startle(Crown);
 	UE_LOG(LogTemp, Verbose, TEXT("GENESIS tree landed %.1f s after the last blow, its middle %.0f cm from the stump"), Falling, FVector::Dist2D(Middle, RestLocation));
 	if (const APlayerController* PC = GetWorld()->GetFirstPlayerController())
 		if (AWWCharacter* C = Cast<AWWCharacter>(PC->GetPawn()))

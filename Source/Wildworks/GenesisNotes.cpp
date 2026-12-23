@@ -29,8 +29,8 @@ static const TArray<FGXLies>& GXLies()
 	static const TArray<FGXLies> List={
 		{"orange_canopy","StoneArch",{120,60},1,1,35,"Mast",{{"Rope",4},{"Roast",2}}},               // tied with orange cloth, under the arch
 		{"mast","Mast",{-260,-240},150,0,190,"IceStation",{{"Cable",4},{"Copper",10}}},              // on the crate
-		{"blue_canopy","IceStation",{395,8},150,0,95,"LakeHouse",{{"Coal",12},{"Rope",2}}},          // before the door of the cabin
-		{"lake_house","LakeHouse",{-30,332},170,0,100,"Wreck",{{"Roast",2},{"Plank",10}}},           // on the bench
+		{"blue_canopy","IceStation",{38,-86},270,0,95,"LakeHouse",{{"Coal",12},{"Rope",2}}},         // on the table in the wagon, under the window
+		{"lake_house","LakeHouse",{-30,332},170,0,100,"Wreck",{{"Roast",2},{"Plank",10}}},           // on the table
 		{"davits","Wreck",{-141,-1084},150,0,20,NAME_None,{{"Rope",6},{"Plate",8}}},                 // on the sand under them
 		{"transfer","Rig",{464,368},150,.3f,180,NAME_None,{}},                                       // on the table their wages were counted out on, before whoever stands east of it
 		{"captain","Wreck",{900,1420},0,0,40,NAME_None,{}},                                          // on the chart table of the ship's bridge: LayBridge
@@ -311,7 +311,7 @@ void UGenesisSession::NotesTest()
 		const FVector P=A?(*A)->GetActorLocation():FVector::ZeroVector;
 		double Z=0;
 		const bool bAloft=L.Id=="captain"; // eight metres up, on the ship
-		Expect(A&&(*A)->GetStaticMeshComponent()->GetStaticMesh()&&Isle->Ground(P.X,P.Y,Z)&&P.Z>Z-8&&P.Z<Z+(bAloft?1200:190)&&(bAloft||!InWater(P)),FString::Printf(TEXT("%s lies %.0f cm over the land"),*L.Id.ToString(),P.Z-Z));
+		Expect(A&&(*A)->GetStaticMeshComponent()->GetStaticMesh()&&Isle->Ground(P.X,P.Y,Z)&&P.Z>Z-8&&P.Z<Z+(bAloft?1200:230)&&(bAloft||!InWater(P)),FString::Printf(TEXT("%s lies %.0f cm over the land"),*L.Id.ToString(),P.Z-Z));
 		Expect(LoadObject<UTexture2D>(nullptr,*FString::Printf(TEXT("/Game/Genesis/UI/Note_%sEN.Note_%sEN"),*L.Id.ToString(),*L.Id.ToString()))!=nullptr,TEXT("and has its page"));
 	}
 	const TArray<FName> Read1=S->Notes,Seen=S->Seen;const FVector Left=S->CampNote;const int32 Fire1=S->LastFire,Milestone=S->Era;

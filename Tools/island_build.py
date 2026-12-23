@@ -181,7 +181,11 @@ def stand(name, kind, f=0., r=0., yaw=0., way=0., lift=0.):   # f and r cm from 
     x, y = spot[kind][:2]; c, s_ = math.cos(math.radians(way)), math.sin(math.radians(way)); x, y = x + c * f - s_ * r, y + s_ * f + c * r
     a = thing(name, x, y, way + yaw, z=height(x, y) + lift); a.tags = [TAG, 'Left', kind]; return a
 stand('WeatherMast', 'Mast')
-stand('IceCabin', 'IceStation'); stand('IceShed', 'IceStation', 60, 760, 180)
+cabin = stand('IceCabin', 'IceStation'); q = cabin.get_actor_location(); thing('IceCabinDoor', q.x + 306, q.y + 43, 100, z=q.z + 102)   # found open, on the hinge beside its doorway
+house = stand('LakeHouse', 'LakeHouse', lift=60); q = house.get_actor_location(); thing('LakeHousePanes', q.x, q.y, 0, z=q.z, solid=False)
+stand('LakeWinch', 'LakeHouse', -540, -120, -136)   # behind it, its cable towards the lake
+stand('RigTower', 'Rig', 0, -1050, 90)   # its stair comes down towards the pumpjack, its pipes lie to the east
+stand('IceShed', 'IceStation', 60, 760, 180)
 stand('MineEntrance', 'Shaft', way=40.)   # island_make.py raised a knoll behind it, for this same way
 home = math.degrees(math.atan2(-spot['LampRock'][1], -spot['LampRock'][0]))   # its door looks to the island, its lens to the sea
 stand('Lighthouse', 'LampRock', way=home); lens = stand('LighthouseLens', 'LampRock', way=home); lens.static_mesh_component.set_mobility(u.ComponentMobility.MOVABLE); lens.static_mesh_component.set_collision_profile_name('NoCollision')

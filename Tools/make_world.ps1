@@ -1,8 +1,9 @@
 # Makes everything the island version needs inside the editor, in the order the scripts ask for, one hidden editor after another.
 #   powershell -ExecutionPolicy Bypass -File Tools\make_world.ps1                  all of it
+#   ... -Since <commit>          found_import, animals_import and real_import bring in only what of Art has changed since then
 #   ... -From island_ground      goes on from that step        ... -Only machines_import,genesis_catalog      just these
 # It stops at the first step that fails. Logs: Saved\make_world\<step>.log; what matters of them is printed.
-param([string]$Engine = 'C:\Users\Cavidan\Epic Games\UE_5.9', [string]$From = '', [string[]]$Only = @(), [int]$Minutes = 60)
+param([string]$Engine = 'C:\Users\Cavidan\Epic Games\UE_5.9', [string]$From = '', [string[]]$Only = @(), [int]$Minutes = 60, [string]$Since = '')
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot; $logs = Join-Path $root 'Saved\make_world'; New-Item -ItemType Directory -Force $logs | Out-Null
 $editor = Join-Path $Engine 'Engine\Binaries\Win64\UnrealEditor-Cmd.exe'
@@ -24,7 +25,7 @@ foreach ($s in $steps) {
         Get-Content $log -Tail 6
         if ($code) { Write-Output "FAILED $name, exit $code"; exit 1 }
     } else {
-        $a = "`"$root\Wildworks.uproject`" /Engine/Maps/Entry -ExecutePythonScript=`"$script`" -unattended -RenderOffscreen -nosound -nosplash -abslog=`"$log`" $($s[1])"
+        $a = "`"$root\Wildworks.uproject`" /Engine/Maps/Entry -ExecutePythonScript=`"$script`" -unattended -RenderOffscreen -nosound -nosplash -abslog=`"$log`" $($s[1])$(if ($Since) { " -wwsince=$Since" })"
         $p = Start-Process $editor $a -PassThru -WindowStyle Hidden
         if (-not $p.WaitForExit($Minutes * 60000)) { $p.Kill(); Write-Output "FAILED $name, more than $Minutes minutes"; exit 1 }
         $text = Get-Content $log

@@ -132,6 +132,7 @@ for f in sorted(SRC.glob('Icon_*.png')):
     eal.save_loaded_asset(x, False)
 # The marks a truck leaves (Art/genesis/ground/TruckTrack*): two metres of both tyres, laid one after the other.
 for kind in ('Mud', 'Snow'):
+    if not due(SRC.parent / f'ground/TruckTrack{kind}_Color.png'): continue
     for part in ('Color', 'Normal', 'Alpha', 'Rough'):
         bring(SRC.parent / f'ground/TruckTrack{kind}_{part}.png', DEST)
         x = u.load_asset(f'{DEST}/TruckTrack{kind}_{part}')

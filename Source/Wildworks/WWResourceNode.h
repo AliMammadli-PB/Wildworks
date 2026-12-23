@@ -50,6 +50,7 @@ public:
 	/** Every cut in a trunk that still stands and the blows in it; and the same put back after loading. */
 	void Wounds(TArray<FVector>& Places, TArray<int32>& Blows) const;
 	void Wound(const TArray<FVector>& Places, const TArray<int32>& Blows);
+	void Twigs(UStaticMesh* Look, float Turn);
 	/** Its own foot stands where it was felled, not the stump model. */
 	bool OwnStump() const {return bStump;}
 	AWWResourceNode();
@@ -151,6 +152,8 @@ private:
 	float Lean = 0.f;     // degrees the wounded tree already hangs towards FallYaw
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> Feet; // the roots: they stay as they are when the tree sways, falls or is a stump
 	void Root();
+	UPROPERTY() TObjectPtr<UStaticMeshComponent> Dead; // dry twigs round the lower trunk; the first blow brings them down
+	void Strip(bool bLoud);
 	bool bMetMan = false; // this fall has already come down on the player
 	void Strike(const FVector& Up);
 	bool bCracked = false, bSwept = false; // the branches have gone; the crown's long rush has been heard

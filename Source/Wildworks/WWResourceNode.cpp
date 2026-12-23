@@ -306,6 +306,7 @@ void AWWResourceNode::MulticastStruck_Implementation(FVector At, FVector From)
 	const FVector Where = At.IsZero() ? GetActorLocation() + FVector(0, 0, bWood ? 120.f : 60.f) : At;
 	FVector Out = (Where - GetActorLocation()).GetSafeNormal2D();
 	if (Out.IsZero()) Out = FVector::UpVector;
+	Strip(true);
 	Carve(At);
 	Say(HitSounds, Where, .85f, bWood ? FMath::GetMappedRangeValueClamped(FVector2f(18.f, 95.f), FVector2f(1.06f, .8f), float(TrunkRadius * RestScale.X)) : 1.f); // a thick trunk answers lower
 	Shake = 0.22f;
@@ -431,6 +432,7 @@ void AWWResourceNode::OnRep_Spent()
 
 void AWWResourceNode::ShowSpent()
 {
+	Strip(false);
 	ClearLog();
 	Lean = 0.f;
 	if (HasActorBegunPlay()) SetActorLocation(RestLocation);
@@ -1079,9 +1081,42 @@ void AWWResourceNode::Wounds(TArray<FVector>& Places, TArray<int32>& Blows) cons
 	for (const FWWCut& Cut : Cuts) { Places.Add(Cut.Place); Blows.Add(Cut.Blows); }
 }
 
+// A grown fir carries its dead lower branches for years. They stand where the axe goes in, so they would hide the cut.
+void AWWResourceNode::Twigs(UStaticMesh* Look, float Turn)
+{
+	if (Dead || bSpent || !Look || !Cuts.IsEmpty()) return;
+	const float Wide = TrunkRadius * GetActorScale3D().X;
+	if (Wide < 9.f || Wide > 26.f) return;
+	Dead = NewObject<UStaticMeshComponent>(this);
+	Dead->SetupAttachment(Mesh);
+	Dead->SetMobility(EComponentMobility::Movable);
+	Dead->SetStaticMesh(Look);
+	Dead->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	Dead->SetGenerateOverlapEvents(false);
+	Dead->SetCastShadow(false);
+	Dead->SetReceivesDecals(false);
+	Dead->bVisibleInRayTracing = false;
+	Dead->SetCullDistance(4200.f);
+	const FVector Own = GetActorScale3D();
+	Dead->SetRelativeTransform(FTransform(FRotator(0, Turn, 0), FVector(Trunk->GetRelativeLocation().X, Trunk->GetRelativeLocation().Y, 0), FVector(Wide / 15.f, Wide / 15.f, 1.f) / Own));
+	Dead->RegisterComponent();
+}
+void AWWResourceNode::Strip(bool bLoud)
+{
+	if (!Dead) return;
+	if (bLoud)
+	{
+		Say(BranchSounds, GetActorLocation() + FVector(0, 0, 150), .4f, 1.25f);
+		const FVector Out = GetActorRotation().Vector();
+		for (int32 I = 0; I < 3; I++) Throw(GetActorLocation() + FVector(0, 0, 90 + 55 * I), Out.RotateAngleAxis(120.f * I, FVector::UpVector), 5, FLinearColor(.2f, .17f, .13f), .12f, .3f, 160.f, 1.8f);
+	}
+	Dead->DestroyComponent(); Dead = nullptr;
+}
+
 void AWWResourceNode::Wound(const TArray<FVector>& Places, const TArray<int32>& Blows)
 {
 	if (bSpent || Places.IsEmpty() || !Cuts.IsEmpty() || RequiredTool != EWWTool::Axe) return;
+	Strip(false);
 	Blow = Places[0];
 	Open();
 	for (int32 I = 0; I < Places.Num() && I < GCuts && I < Blows.Num(); I++) NewCut(Places[I]).Blows = Blows[I];

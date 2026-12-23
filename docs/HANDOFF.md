@@ -17,6 +17,8 @@ Ali 23 dekabrda (16:43 və 16:52 UTC) istədi: oynanan personaj **Əli**dir (İl
 - **Kameralı dron** (`GenesisPhoto.cpp`, `Launch`/`ScoutTick`): işləyən dron meydançasının 7 metrliyində F7 dron qaldırır. Dünya dayanmır, batareya 150 s, 900 m, 150 m hündürlük, yağışda qalxmır;
   batareya evə çatacaq qədər qalanda, yağışda və ya Əli yaralananda özü qayıdır. Altındakı yer xəritəyə çəkilir, yataq və yerlər tapılır, hər şəkil xəritədə mavi yelpikdir (`S->Shots`). Yaxınlıqda meydança yoxdursa, F7 əvvəlki kimi donmuş foto rejimidir.
 - **Sürünmə izi** (`LayDrag`): qamış daxmalarının arxasından gölə 145 m düz cızıq (`M_BoatDrag`, `python3 Art/blender/tracks.py Drag`), üstündə ot bitmir (`OffDrag`).
+- **Küknarların quru alt budaqları** (`AWWResourceNode::Twigs`, `UGenesisSession::Dress`): üç ağacdan ikisində, 42 m-ə qədər, kölgəsiz; ilk zərbədə tökülür ki, kəsik görünsün. Qiyməti: `-gxnotwigs` (`look.ps1 -Sets dlss,notwigs`).
+- **Konveyerlər** (`Tools/belts_import.py`, `Art/blender/belts.py`): rezin yük getdikcə axır (custom primitive data 0), ayaq üç hündürlükdə, birinci hissədə mühərrik.
 - **Duman** (`GenesisMist.cpp`): su üstündə 14-ə qədər yerli duman, ən sıxı 06:12-də. Sınaq: `-gxmist=0..1`.
 - **Səhifələr** `Tools/notes_art.py` (yeni növlər 'office', 'book'; hərflər Courier Prime, Oooh Baby, Square Peg).
 - **Filmlər** (`GenesisFilm.cpp`): `Content/Movies/<Opening|Light|End1..End4>.mp4`, End1 üçün `_a`/`_b` (çirkli/təmiz hava), End4 üçün `_aa`, `_ab`, `_ba`, `_bb` (nişan, fincan); səs `/Game/Genesis/Film/Sound_<ad>`; sözlər və səslər `GenesisFilms.inl`. Şəkil yoxdursa sözlər `Still_<ad>` üzərində və ya qarada oxunur. 150 saniyədən qısa Opening köhnə (0.9.0) film sayılır.

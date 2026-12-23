@@ -42,6 +42,14 @@ void UGenesisSession::Dress(AWWResourceNode* Tree)
 		if (!Needle) Needle=UMaterialInstanceDynamic::Create(Material,this);
 		Tree->Mesh->SetMaterial(I,Needle);
 	}
+	// Two firs of three still have their dead lower branches (Art/blender/trunks.py); which, and how they stand, their place says.
+	static const bool Bare=FParse::Param(FCommandLine::Get(),TEXT("gxnotwigs")); // dev: what they cost
+	const uint32 Die=GetTypeHash(FIntPoint(FMath::RoundToInt32(Tree->GetActorLocation().X/10),FMath::RoundToInt32(Tree->GetActorLocation().Y/10)));
+	if (!Bare&&Die%3&&Tree->Mesh->GetStaticMesh()&&Tree->Mesh->GetStaticMesh()->GetName().Contains(TEXT("Fir")))
+	{
+		const FString Look=FString::Printf(TEXT("GX_TrunkTwigs%d"),1+int32(Die/3%3));
+		Tree->Twigs(LoadObject<UStaticMesh>(nullptr,*FString::Printf(TEXT("/Game/Genesis/Found/%s/StaticMeshes/%s.%s"),*Look,*Look,*Look),nullptr,LOAD_NoWarn|LOAD_Quiet),float(Die/9%360));
+	}
 }
 void UGenesisSession::Scar(AWWResourceNode* Tree)
 {

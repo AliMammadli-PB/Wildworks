@@ -23,7 +23,7 @@ def read(kind):
     def one(p): V, U = acc(p['attributes']['POSITION']), acc(p['attributes']['TEXCOORD_0']); return np.c_[V[:, 0], -V[:, 2], V[:, 1]], np.c_[U[:, 0], 1 - U[:, 1]], acc(p['indices']).reshape(-1, 3).astype('i8')      # z up
     return g, one
 def tones(kind, part, needles): # the scan's pictures; black between the needles is filled from their edge, or the far mips go dark
-    res = '1k' if 'medium' in kind else '2k'; made = []
+    res = '1k' if 'medium' in kind or kind == 'fir_tree_01' else '2k'; made = []
     for k in ('diff', 'nor_gl', 'arm'):
         p = SRC / kind / 'textures' / f'{kind}_{part}_{k}_{res}.jpg'
         if not p.exists(): p = next((SRC / kind / 'textures').glob(f'{kind}_{part}_{k}*'))
@@ -66,9 +66,9 @@ def tree(name, kind, which, share, wide, k_twig, k_branch, k_trunk):
             objs.append(mesh('needles', P, uv.reshape(-1, 2), np.arange(len(P)).reshape(-1, 3), m, nn)); wood = ~needle & (tris > 30); objs.append(fewer(mesh('twigs', V, U, I[wood[T]], m), k_twig))
         elif 'trunk' in part: objs.append(fewer(mesh('trunk', V, U, I, surface(kind, 'trunk_b' if part.endswith('b') else 'trunk_a', nice + ('Trunk' if part.endswith('a') else 'Trunk' + part[-1].upper()))), k_trunk))
         else: # branches, and the bare dead ones; on a sapling the stem too
-            m = mats.get('bark') or mats.setdefault('bark', surface(kind, 'branches' if 'fir' in kind else 'bark', nice + 'Bark')); objs.append(fewer(mesh('bark', V, U, I, m), k_branch))
+            m = mats.get('bark') or mats.setdefault('bark', surface(kind, 'branches' if 'fir' in kind and young else 'bark', nice + 'Bark')); objs.append(fewer(mesh('bark', V, U, I, m), k_branch))
     stem = next((o for o in objs if o.name.startswith('trunk')), None)
-    if stem: # the scan's crown is thin: the same branches once more, turned about the trunk, which stands nearly straight
+    if stem and 'pine' in kind: # the scan's crown is thin: the same branches once more, turned about the trunk, which stands nearly straight
         P = np.array([v.co for v in stem.data.vertices]); zs = np.linspace(3, P[:, 2].max() - .3, 12); mids = np.array([P[np.abs(P[:, 2] - z) < .4].mean(0)[:2] for z in zs]); c = mids[4:].mean(0); print('WW axis off by', np.abs(mids[4:] - c).max().round(2)); turn = 1.9 + which * .5
         for o in [o for o in objs if o is not stem]:
             n = o.copy(); n.data = o.data.copy(); sc.collection.objects.link(n); C = Vector((c[0], c[1], 0)); M = __import__('mathutils').Matrix; n.matrix_world = M.Translation(C) @ M.Rotation(turn, 4, 'Z') @ M.Translation(-C); objs.append(n)
@@ -76,10 +76,11 @@ def tree(name, kind, which, share, wide, k_twig, k_branch, k_trunk):
     count = {o.name: len(o.data.polygons) for o in objs}; bpy.ops.object.select_all(action='DESELECT'); [o.select_set(True) for o in objs]; bpy.context.view_layer.objects.active = objs[0]; bpy.ops.object.join(); o = bpy.context.object; o.name = o.data.name = 'GX_' + name
     foot = [v.co for v in o.data.vertices if v.co.z < .4]; low = min(v.z for v in foot); cx, cy = (sum(v[i] for v in foot) / len(foot) for i in (0, 1)); o.data.transform(__import__('mathutils').Matrix.Translation((-cx, -cy, 0)))
     print('WW', name, len(o.data.polygons), count, 'size', [round(v, 2) for v in o.dimensions], 'low', round(low, 2), [m.name for m in o.data.materials], flush=True); return o
-info = {}
-for name, how in TREES.items():
-    if only and name not in only: continue
-    [bpy.data.objects.remove(o) for o in list(bpy.data.objects)]; [bpy.data.materials.remove(m) for m in list(bpy.data.materials)]; o = tree(name, *how)
-    bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.ops.export_scene.gltf(filepath=str(OUT / f'GX_{name}.glb'), export_format='GLB', use_selection=True, export_yup=True, export_image_format='JPEG', export_jpeg_quality=88, export_animations=False)
-    big = not 'Young' in name; info[name] = {'place': 'pine wood, sandy ridges' if big else 'edges and clearings' if 'Pine' in name else 'fir wood, young growth', 'bump': 'trunk', 'axe': big, 'note': 'two sided needles, no mask; its own normals: import them, do not compute', 'triangles': len(o.data.polygons)}
-full = json.load(open(OUT / 'models.json')); full.update(info); (OUT / 'models.json').write_text('{\n' + ',\n'.join(f' {json.dumps(k)}: {json.dumps(v, ensure_ascii=False)}' for k, v in full.items()) + '\n}\n')
+if __name__ == '__main__':
+    info = {}
+    for name, how in TREES.items():
+        if only and name not in only: continue
+        [bpy.data.objects.remove(o) for o in list(bpy.data.objects)]; [bpy.data.materials.remove(m) for m in list(bpy.data.materials)]; o = tree(name, *how)
+        bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.ops.export_scene.gltf(filepath=str(OUT / f'GX_{name}.glb'), export_format='GLB', use_selection=True, export_yup=True, export_image_format='JPEG', export_jpeg_quality=88, export_animations=False)
+        big = not 'Young' in name; info[name] = {'place': 'pine wood, sandy ridges' if big else 'edges and clearings' if 'Pine' in name else 'fir wood, young growth', 'bump': 'trunk', 'axe': big, 'note': 'two sided needles, no mask; its own normals: import them, do not compute', 'triangles': len(o.data.polygons)}
+    full = json.load(open(OUT / 'models.json')); full.update(info); (OUT / 'models.json').write_text('{\n' + ',\n'.join(f' {json.dumps(k)}: {json.dumps(v, ensure_ascii=False)}' for k, v in full.items()) + '\n}\n')

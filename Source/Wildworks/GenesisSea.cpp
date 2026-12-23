@@ -64,6 +64,7 @@ int32 UGenesisSession::SeaKey() const
 	if (const int32 Way=RoadKey();Way) return Way;
 	if (const int32 Way=ThingKey();Way) return Way;
 	if (const int32 Way=FilterKey1();Way) return Way;
+	if (const int32 Way=BridgeKey();Way) return Way;
 	if (const int32 Way=CampKey();Way) return Way;
 	if (const int32 Way=AfterKey();Way) return Way;
 	if (const int32 Way=MineKey();Way||InMine(Me)) return Way;
@@ -87,6 +88,7 @@ FString UGenesisSession::SeaSays() const
 		case 26: case 27: return FilterSays(SeaKey());
 		case 28: case 29: return CampSays(SeaKey());
 		case 30: case 31: case 32: case 33: return AfterSays(SeaKey());
+		case 34: case 35: return BridgeSays(SeaKey());
 		default: return EndSays(SeaKey());
 	}
 }
@@ -118,6 +120,7 @@ bool UGenesisSession::SeaUse()
 	}
 	else if (What==3) Ashore();
 	else if (What==6||What==7||What==11) MineUse(What);
+	else if (What>=34) BridgeUse(What);
 	else if (What>=30) AfterUse(What);
 	else if (What>=28) CampUse(What);
 	else if (What>=26) FilterUse(What);
@@ -208,6 +211,7 @@ void UGenesisSession::SeaTick(float Dt)
 	}
 	TowerTick(Dt);
 	FilterTick(Dt);
+	BridgeTick(Dt);
 	BoxTick(Dt);
 	AfterTick(Dt);
 	LampTick(Dt);

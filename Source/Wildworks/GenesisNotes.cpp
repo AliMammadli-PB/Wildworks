@@ -33,7 +33,7 @@ static const TArray<FGXLies>& GXLies()
 		{"lake_house","LakeHouse",{-30,332},170,0,100,"Wreck",{{"Roast",2},{"Plank",10}}},           // on the bench
 		{"davits","Wreck",{-141,-1084},150,0,20,NAME_None,{{"Rope",6},{"Plate",8}}},                 // on the sand under them
 		{"transfer","Rig",{464,368},150,.3f,180,NAME_None,{}},                                       // on the table their wages were counted out on, before whoever stands east of it
-		{"captain","Wreck",{900,1420},150,0,40,NAME_None,{}},                                        // on the crate that came ashore from the bridge
+		{"captain","Wreck",{900,1420},0,0,40,NAME_None,{}},                                          // on the chart table of the ship's bridge: LayBridge
 		{"mechanic","ReedHuts",{-170,-330},150,0,25,NAME_None,{}},                                   // on the crate between the huts, the back of a photograph
 		{"chart","Plane",{-37,13},62,1,110,"StoneArch",{{"Cable",4},{"Plate",6}}}};                // on the floor, just inside the door
 	return List;
@@ -91,7 +91,7 @@ void UGenesisSession::LayNotes()
 	for (const auto& L:GXLies())
 	{
 		const int32 N=Isle->PlaceKind.Find(L.Place);
-		if (N==INDEX_NONE) continue;
+		if (N==INDEX_NONE||L.Id=="captain") continue;
 		FVector P=Isle->PlaceAt[N]+FVector(L.At,0);
 		if (!Isle->Ground(P.X,P.Y,P.Z)) {UE_LOG(LogTemp,Error,TEXT("GENESIS note %s: no ground"),*L.Id.ToString());continue;}
 		FHitResult Hit;
@@ -99,6 +99,7 @@ void UGenesisSession::LayNotes()
 		if (L.Over>1&&C->GetWorld()->LineTraceSingleByChannel(Hit,P+FVector(0,0,L.Over),P-FVector(0,0,30),ECC_Visibility,Q)) P=Hit.ImpactPoint;
 		LayNote(L.Id,P+FVector(0,0,L.Lift),L.Turn);
 	}
+	LayBridge();
 	if (!S->CampNote.IsZero()) LayNote("camp",S->CampNote,130);
 }
 // Nigar comes to the camp once, while the player is far off: a page tied with orange cloth beside the fire used last.
@@ -309,7 +310,8 @@ void UGenesisSession::NotesTest()
 		const auto* A=NotesLaid.FindByPredicate([&](const TWeakObjectPtr<AStaticMeshActor>& W){return W.IsValid()&&W->Tags[1]==L.Id;});
 		const FVector P=A?(*A)->GetActorLocation():FVector::ZeroVector;
 		double Z=0;
-		Expect(A&&(*A)->GetStaticMeshComponent()->GetStaticMesh()&&Isle->Ground(P.X,P.Y,Z)&&P.Z>Z-8&&P.Z<Z+190&&!InWater(P),FString::Printf(TEXT("%s lies %.0f cm over the land"),*L.Id.ToString(),P.Z-Z));
+		const bool bAloft=L.Id=="captain"; // eight metres up, on the ship
+		Expect(A&&(*A)->GetStaticMeshComponent()->GetStaticMesh()&&Isle->Ground(P.X,P.Y,Z)&&P.Z>Z-8&&P.Z<Z+(bAloft?1200:190)&&(bAloft||!InWater(P)),FString::Printf(TEXT("%s lies %.0f cm over the land"),*L.Id.ToString(),P.Z-Z));
 		Expect(LoadObject<UTexture2D>(nullptr,*FString::Printf(TEXT("/Game/Genesis/UI/Note_%sEN.Note_%sEN"),*L.Id.ToString(),*L.Id.ToString()))!=nullptr,TEXT("and has its page"));
 	}
 	const TArray<FName> Read1=S->Notes,Seen=S->Seen;const FVector Left=S->CampNote;const int32 Fire1=S->LastFire,Milestone=S->Era;

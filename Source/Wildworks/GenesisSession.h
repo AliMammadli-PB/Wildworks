@@ -742,6 +742,18 @@ public:
 	TWeakObjectPtr<AStaticMeshActor> TapeCase,Wage;
 	TArray<TWeakObjectPtr<AStaticMeshActor>> Shutters;
 	float BoxShown=-1; // so many of its windows stand open
+	// GenesisBridge.cpp: the ship's bridge and the chair behind its door
+	void LayBridge();
+	void BridgePose();
+	void BridgeTick(float Dt);
+	int32 BridgeKey() const;
+	FString BridgeSays(int32 What) const;
+	void BridgeUse(int32 What);
+	void BridgeTest();
+	bool bShip=false;
+	FTransform ShipAt; // of the stern, the bridge and the gangway
+	TWeakObjectPtr<AStaticMeshActor> ShipDoor,ShipChair,ShipLog;
+	float ShipSwing=0,ShipFall=0; // the door, the chair: 0 to 1
 	// GenesisFilters.cpp: the hut with the lever
 	void LayFilters();
 	void FilterPose();

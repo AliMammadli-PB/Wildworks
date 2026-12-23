@@ -17,8 +17,8 @@ shared = {}   # one material for all clumps, one for all patches
 tools, eal, lib = u.AssetToolsHelpers.get_asset_tools(), u.EditorAssetLibrary, u.MaterialEditingLibrary
 sms, reg = u.get_editor_subsystem(u.StaticMeshEditorSubsystem), u.AssetRegistryHelpers.get_asset_registry()
 
-def bring(f, where):
-    t = u.AssetImportTask(); t.filename, t.destination_path = str(f), where
+def bring(f, where, name=''):
+    t = u.AssetImportTask(); t.filename, t.destination_path, t.destination_name = str(f), where, name
     t.automated = t.replace_existing = t.save = True
     tools.import_asset_tasks([t])
 
@@ -139,8 +139,9 @@ for f in sorted(SRC.glob('GX_FirCarpet*.glb')):
     u.log_warning(f'WW carpet {f.stem} wears {[s.material_interface.get_name() for s in mesh.static_materials]}')
 for f in sorted(SRC.glob('Icon_*.png')):
     if f.stem[5:] in SKIP or not due(f): continue
-    bring(f, '/Game/Genesis/UI')
-    x = u.load_asset('/Game/Genesis/UI/' + f.stem)
+    name = {'Icon_StoneAxe': 'Icon_Axe', 'Icon_HandHammer': 'Icon_Hammer'}.get(f.stem, f.stem)   # the things they are in the game
+    bring(f, '/Game/Genesis/UI', name)
+    x = u.load_asset('/Game/Genesis/UI/' + name)
     x.set_editor_property('lod_group', u.TextureGroup.TEXTUREGROUP_UI); x.set_editor_property('never_stream', True)
     eal.save_loaded_asset(x, False)
 # The marks a truck leaves (Art/genesis/ground/TruckTrack*): two metres of both tyres, laid one after the other; and those of a boat that was dragged.

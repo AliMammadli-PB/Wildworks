@@ -7,6 +7,11 @@ touches or was asked to touch. This file states facts found; it is not legal adv
 - `GX_Pine*`, `GX_FirYoung*` (`Art/blender/trees.py`): Poly Haven `pine_tree_01`, `pine_sapling_medium`, `fir_sapling_medium` (CC0), thinned, their needles made anew.
 - `GX_StoneGroup*`, `GX_Shell`, `GX_DryLeaf*`, `GX_DryBranch`: Poly Haven `namaqualand_stones_01`, `lambis_shell`, `dry_quiver_leaf`, `dead_quiver_branch_02` (CC0). `GX_MeadowTuft*`, `GX_Tussock*`, `GX_Reeds*`: our own (`Art/blender/nature.py`).
 
+## Goods, food and tools (0.9.1)
+- `GX_Copper`, `GX_Ingot`, `GX_Plate`, `GX_Gear`, `GX_Motor`, `GX_Filter`, `GX_Meat`, `GX_Roast` (`Art/blender/goods.py`): our own shapes and surfaces; rust from Poly Haven `rust_coarse_01` (CC0). The motor's plate names no real maker.
+- `GX_StoneAxe` (`Art/blender/tools.py`): shaft of Poly Haven `wooden_axe_03` (CC0), stone and lashing our own. `GX_HandHammer`: Poly Haven `cross_pein_hammer` (CC0).
+- Poly Haven's licence page (read 2026-12-23): CC0 for all assets, commercial use and redistribution allowed, no credit needed.
+
 ## Opening film (Art/film)
 - Plane, canopies (in the air and fallen), pack, receiver, goose, feathers, the three figures: our own, `Art/blender/film.py`. No real maker's name or registration.
 - Under the figures' clothes: MakeHuman's base mesh, default skeleton and weights (`Art/makehuman`), released as CC0 by the MakeHuman team / Data Collection AB; each file says so. Not the supplied main character.
@@ -17,6 +22,7 @@ touches or was asked to touch. This file states facts found; it is not legal adv
 - `GX_BlueCup`, `GX_Badge*`, `GX_TapeBox`, `GX_TapeShutter`, `GX_WageEnvelope`, `GX_HandCounter` (`Art/blender/story.py`): our own shapes, drawings and lettering; steel and wood from Poly Haven (CC0). `GX_Boot`: Poly Haven `rubber_boots`, `GX_WorkGlove`: Poly Haven `garden_gloves_01` (both CC0), repainted, the maker's word on the boot taken out.
 
 - `GX_FilterHouse`, `GX_FilterHouseDoor`, `GX_FilterBox`, `GX_FilterLever` (`Art/blender/filterhouse.py`), `GX_Lookout`, `GX_Aerial`, `GX_RigNet`, `GX_WageTable` (`Art/blender/posts.py`): our own shapes; surfaces from Poly Haven (castle_wall_slates, concrete_floor_02, rusty_metal_04/05, weathered_brown_planks, brown_planks_03) and ambientCG (Moss002), all CC0; signs, sponge and wage book drawn by the script, the hand in it is Bad Script (OFL).
+- `GX_ShipBridge`, `GX_ShipGangway`, `GX_BridgeDoor`, `GX_BridgeChair` (`Art/blender/bridge.py`): our own shapes; chair `painted_wooden_chair_02`, radio `vintage_radio_transceiver`, lamp `industrial_wall_lamp`, binoculars `vintage_binocular` and the surfaces rusty_metal_04/05, brown_planks_03 from Poly Haven, rope Rope001 from ambientCG, all CC0; chart, log and dials drawn by the script, the hand in them is Bad Script (OFL).
 - `GX_FirCarpet1-3` (`Art/blender/carpet.py`): moss Ground037 (ambientCG) and needles forest_ground_06 (Poly Haven), both CC0, with our own grass and the clumps' sheet. `GX_RootBank` (`Art/blender/bank.py`): Poly Haven root_cluster_01, CC0, levelled.
 - `GX_*Patch*` (`Art/blender/cover.py`): ground cover, our own shapes and a picture drawn by the script.
 - `GX_Spruce*`, `GX_SnowSpruce*`, `GX_SnowDrift*` (`Art/blender/spruce.py`): our own shapes; bark and snow from Poly Haven (CC0).

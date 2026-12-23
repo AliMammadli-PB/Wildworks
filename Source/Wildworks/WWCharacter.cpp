@@ -137,7 +137,8 @@ void AWWCharacter::BeginPlay()
 {
 	Super::BeginPlay();
 	Camp = GetActorLocation();
-	AxeMesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Props/wooden_axe_03/StaticMeshes/wooden_axe_03.wooden_axe_03"));
+	AxeMesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Genesis/Found/GX_StoneAxe/StaticMeshes/GX_StoneAxe.GX_StoneAxe"), nullptr, LOAD_NoWarn | LOAD_Quiet);
+	if (!AxeMesh) AxeMesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Props/wooden_axe_03/StaticMeshes/wooden_axe_03.wooden_axe_03")); // the same shaft, with an iron head
 	PickaxeMesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Props/picke_dirty_01/StaticMeshes/picke_dirty_01.picke_dirty_01"));
 	ForgeSounds=WWLoadSounds(TEXT("forge"),3);
  WaterSteps=WWLoadSounds(TEXT("water_step"),3);

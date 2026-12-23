@@ -142,8 +142,8 @@
  "Kiln": {"place": "built by the player", "bump": "box", "axe": false, "note": "mouth to +X; soot round the mouth and on the chimney; the live coals are the surface Fire", "triangles": 39970},
  "Wood": {"place": "carried", "bump": "none", "axe": false, "triangles": 2680},
  "Plank": {"place": "carried", "bump": "none", "axe": false, "triangles": 756},
- "Copper": {"place": "carried", "bump": "none", "axe": false, "triangles": 2658},
- "Ingot": {"place": "carried", "bump": "none", "axe": false, "triangles": 2658},
+ "Copper": {"place": "carried", "bump": "none", "axe": false, "note": "three cast bars", "triangles": 2640},
+ "Ingot": {"place": "carried", "bump": "none", "axe": false, "note": "three cast bars", "triangles": 2640},
  "Cable": {"place": "carried", "bump": "none", "axe": false, "note": "a reel of copper wire", "triangles": 5576},
  "Plastic": {"place": "carried", "bump": "none", "axe": false, "note": "a sack of pellets", "triangles": 25150},
  "Silicon": {"place": "carried", "bump": "none", "axe": false, "note": "a crystal and its slices", "triangles": 2888},
@@ -332,5 +332,13 @@
  "RelaySwitch": {"place": "on RelayBoard", "bump": "none", "axe": false, "note": "hinge at the origin, along Z; at rest straight out; 80 degrees to either side is a throw", "triangles": 248},
  "RelayArm": {"place": "in RelayBoard, behind its glass", "bump": "none", "axe": false, "note": "hinge at the origin, about X; it reaches to -Y; 6 degrees up at rest, 0 when the relay pulls", "triangles": 80},
  "BoardLamp": {"place": "on RelayBoard, one over each plate", "bump": "none", "axe": false, "note": "glass to +X; material BoardLampGlass is what lights", "triangles": 284},
- "CrewLamp": {"place": "on RelayBoard, six in a row under the relay", "bump": "none", "axe": false, "note": "the six in the boat; glass to +X, white; material CrewLampGlass is what lights", "triangles": 176}
+ "CrewLamp": {"place": "on RelayBoard, six in a row under the relay", "bump": "none", "axe": false, "note": "the six in the boat; glass to +X, white; material CrewLampGlass is what lights", "triangles": 176},
+ "Plate": {"place": "carried", "bump": "none", "axe": false, "note": "NEW here: was in Machines.glb. Five sheets, banded", "triangles": 1096},
+ "Gear": {"place": "carried", "bump": "none", "axe": false, "note": "NEW here: was in Machines.glb", "triangles": 4540},
+ "Motor": {"place": "carried", "bump": "none", "axe": false, "note": "NEW here: was in Machines.glb", "triangles": 4638},
+ "Filter": {"place": "carried", "bump": "none", "axe": false, "note": "NEW here: was in Machines.glb", "triangles": 4904},
+ "Meat": {"place": "carried", "bump": "none", "axe": false, "note": "three cuts of venison", "triangles": 3576},
+ "Roast": {"place": "carried", "bump": "none", "axe": false, "note": "venison on two sticks", "triangles": 7724},
+ "StoneAxe": {"place": "in the hand", "bump": "none", "axe": false, "note": "takes the place of wooden_axe_03: same shaft, same origin, edge at Y -12.2; needs Tools/tool_sockets.py", "triangles": 7310},
+ "HandHammer": {"place": "in the hand", "bump": "none", "axe": false, "note": "takes the place of TrailHammer: butt at z -11.9, neck near 26; needs Tools/tool_sockets.py", "triangles": 2124}
 }

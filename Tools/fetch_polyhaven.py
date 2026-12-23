@@ -39,7 +39,7 @@ TEXTURES = {"aerial_sand": "2k", "gravelly_sand": "2k", "forrest_ground_01": "2k
     # Art/blender/found.py
     "clay_plaster": "1k", "bark_brown_02": "1k",
     # Art/blender/island.py
-    "rusty_metal_04": "2k", "rusty_metal_05": "2k", "weathered_planks": "1k", "sand_01": "1k", "mud_cracked_dry_03": "1k", "brown_mud_03": "1k",
+    "rusty_metal_04": "2k", "rusty_metal_05": "2k", "rust_coarse_01": "1k", "weathered_planks": "1k", "sand_01": "1k", "mud_cracked_dry_03": "1k", "brown_mud_03": "1k",
     # Art/blender/film.py
     "brown_leather": "1k", "rough_linen": "1k",
     # the bed of the stream (Tools/vale_stream.py)

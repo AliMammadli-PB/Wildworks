@@ -123,6 +123,7 @@ for r in isle['rivers']:
 def thing(name, x, y, yaw, sink=0., size=1., pitch=0., roll=0., z=None, solid=True):
     m = found(name); b = m.get_bounds(); z = height(x, y) - (b.origin.z - b.box_extent.z) * size - sink if z is None else z
     a = acts.spawn_actor_from_object(m, u.Vector(x, y, z), u.Rotator(pitch=pitch, yaw=yaw, roll=roll)); a.set_actor_scale3d(u.Vector(size, size, size)); a.set_actor_label(name); a.tags = [TAG, 'Ashore']; a.set_folder_path(TAG)
+    placed.append(a)   # or the next thing would find this one's roof for ground: so the lens of the lighthouse hung 21 m above the tower
     a.static_mesh_component.set_mobility(u.ComponentMobility.STATIC)
     if not solid: a.static_mesh_component.set_collision_profile_name('NoCollision')
     return a
@@ -152,7 +153,7 @@ for name, kind, yaw in (('CanopySnow', 'ChuteBlue', 24.), ('CanopyHeath', 'Chute
 SX, SY = spot['Start'][:2]; HX, HY, HYAW = SX - 35, SY - 55, -22.9   # the same as in the last shot, over the one who lies there
 thing('CanopyHung', HX, HY, HYAW, z=height(HX, HY), solid=False); c, s_ = math.cos(math.radians(HYAW)), math.sin(math.radians(HYAW))
 for k, (f, r) in enumerate(((-300, 40), (310, -50), (30, -330))):   # the firs it hangs in
-    x, y = HX + c * f - s_ * r, HY + s_ * f + c * r; a = acts.spawn_actor_from_object(load('/Game/Props/fir_tree_01/StaticMeshes/SM_Fir_' + 'ABC'[k]), u.Vector(x, y, height(x, y) - 8), u.Rotator(pitch=0, yaw=97. * k, roll=0)); a.set_actor_label(f'ChuteFir{k}'); a.tags = [TAG]; a.set_folder_path(TAG); a.static_mesh_component.set_mobility(u.ComponentMobility.STATIC)
+    x, y = HX + c * f - s_ * r, HY + s_ * f + c * r; a = acts.spawn_actor_from_object(load('/Game/Props/fir_tree_01/StaticMeshes/SM_Fir_' + 'ABC'[k]), u.Vector(x, y, height(x, y) - 8), u.Rotator(pitch=0, yaw=97. * k, roll=0)); a.set_actor_label(f'ChuteFir{k}'); placed.append(a); a.tags = [TAG]; a.set_folder_path(TAG); a.static_mesh_component.set_mobility(u.ComponentMobility.STATIC)
 say('the plane and the three parachutes are down')
 
 # ---- what people had built here before (what lies about it to be taken is in UGenesisSession::Ruins). Every one of these places is level.

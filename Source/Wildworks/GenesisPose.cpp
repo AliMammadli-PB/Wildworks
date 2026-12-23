@@ -468,6 +468,7 @@ void UGenesisSession::WeatherTick(float Dt)
 	}
 	Wet=FMath::FInterpTo(Wet,Map!=1&&GroundNow!=5&&GroundNow!=7&&(Phase==2||Intro>0)?1.f:0.f,Dt,.8f); // it does not rain in the desert
 	for(const auto& Brook:AWWStream::All(C))if(Brook.IsValid())Brook->Rain(Wet);
+	if(auto* Shores=AWWIsland::Of(C))Shores->Rough=FMath::FInterpTo(Shores->Rough,Phase==4?.75f:.3f+.4f*Wet,Dt,.05f); // the sea rises with the weather, and is slow to lie down again
 	if(const int32 Now=Covered?1:0;Indoors!=Now){Indoors=Now;WWRoom(C,Covered);} // under a roof every sound has walls round it
 	Gust=(Phase==4?2.4f:1.f)*(.75f+.23f*FMath::Sin(.68f*S->Time));
 	const float Blow=Gust*Here(1.7f,.5f,.6f,1);

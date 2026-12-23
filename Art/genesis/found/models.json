@@ -139,5 +139,19 @@
  "Blanket": {"place": "on the ground at a camp", "bump": "none", "axe": false, "note": "190 x 78, its head at -X", "triangles": 13776},
  "DryRack": {"place": "built by the player", "bump": "box", "axe": false, "note": "170 long along X; the poles go 4 cm into the ground", "triangles": 17740},
  "Bed": {"place": "built by the player", "bump": "box", "axe": false, "note": "takes the place of CampKit's, same size and way", "triangles": 32480},
- "Kiln": {"place": "built by the player", "bump": "box", "axe": false, "note": "mouth to +X; soot round the mouth and on the chimney; the live coals are the surface Fire", "triangles": 39970}
+ "Kiln": {"place": "built by the player", "bump": "box", "axe": false, "note": "mouth to +X; soot round the mouth and on the chimney; the live coals are the surface Fire", "triangles": 39970},
+ "Wood": {"place": "carried", "bump": "none", "axe": false, "triangles": 2048},
+ "Plank": {"place": "carried", "bump": "none", "axe": false, "triangles": 756},
+ "Copper": {"place": "carried", "bump": "none", "axe": false, "triangles": 2658},
+ "Ingot": {"place": "carried", "bump": "none", "axe": false, "triangles": 2658},
+ "Cable": {"place": "carried", "bump": "none", "axe": false, "note": "a reel of copper wire", "triangles": 5576},
+ "Plastic": {"place": "carried", "bump": "none", "axe": false, "note": "a sack of pellets", "triangles": 25150},
+ "Silicon": {"place": "carried", "bump": "none", "axe": false, "note": "a crystal and its slices", "triangles": 2888},
+ "Circuit": {"place": "carried", "bump": "none", "axe": false, "triangles": 6856},
+ "NeuralChip": {"place": "carried", "bump": "none", "axe": false, "triangles": 4326},
+ "Model": {"place": "carried", "bump": "none", "axe": false, "note": "its screen, GX_ModelScreen, glows by itself", "triangles": 1278},
+ "Seed": {"place": "carried", "bump": "none", "axe": false, "note": "a young pine in a pot", "triangles": 54708},
+ "Platform": {"place": "built by the player", "bump": "box", "axe": false, "note": "8 x 8 m, its top at 0, 44 cm thick", "triangles": 5252},
+ "Ramp": {"place": "built by the player", "bump": "block", "axe": false, "note": "8 m along X, from 0 at -X up to 400 at +X", "triangles": 3980},
+ "Station": {"place": "where the old one stood", "bump": "block", "axe": false, "note": "the hut is 340 x 400 x 288 (was 140 wide), door and window to +X, whole height 17.7 m (was 5.5); the door is part of the wall", "triangles": 11188}
 }

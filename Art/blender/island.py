@@ -121,12 +121,14 @@ def skin(x0): # the painted side of one half of the ship: 20 m along by 10 m up,
             if side: c = int((15.1 - x0) / px); w = int(3.2 / px); q = q.copy(); q[:, c - w:c + w] = q[:, c - w:c + w][:, ::-1]
             p = p * (1 - q[..., None]) + wht * .95 * q[..., None]; spare = .30 * ramp(np.abs(xs[None] - 15.1), 3.4, 2.) * ramp(np.abs(v - .78), .2, .1)
         p = p * (.80 + .34 * long[..., None])                                                    # bleached by the sun here, dirty there
-        age = .40 + .20 * ramp(z, wl + .7, wl - .1) - .10 * ramp(z, wl + 1, wl + 2.4) + .22 * ramp(run, .55, .95) * ramp(z, top, top - 2.2) + .25 * ramp(weld, .10, .0) + .12 * ramp(np.abs(xs[None]), 5, 1)
+        age = .46 + .20 * ramp(z, wl + .7, wl - .1) - .10 * ramp(z, wl + 1, wl + 2.4) + .22 * ramp(run, .55, .95) * ramp(z, top, top - 2.2) + .25 * ramp(weld, .10, .0) + .12 * ramp(np.abs(xs[None]), 5, 1)
         keep = fine * .35 + f * .9 - (age - spare) * 1.1; halo = ramp(keep, .0, .3)[..., None]; keep = ramp(keep, -.03, .04)[..., None]; p = p * (.55 + .45 * halo) + np.array([.42, .23, .11], 'f') * .42 * (1 - halo)
         c = tile(r)[:h] * (.75 + .4 * long[..., None]) * (1 - keep) + p * keep
         streak = (ramp(run, .62, .98) * ramp(z, wl - .3, wl + 1.2) * (.55 - spare))[..., None]; c = c * (1 - streak) + np.array([.36, .19, .09], 'f') * streak
         weed = (ramp(z + .5 * f + .3 * fine, wl + .1, wl - 1.) * .55 * ramp(f, .2, .6))[..., None]; c = c * (1 - weed) + np.array([.20, .20, .12], 'f') * (.6 + .6 * fine[..., None]) * weed
-        hgt = 1.0 * ramp(weld, .022, .004) + 1.3 * np.cos(2 * pi * xs / .6).astype('f')[None] * (.4 + long) + .10 * keep[..., 0]       # centimetres: welds, plates pressed in between the ribs, paint
+        shell_ = ramp(f * .5 + fine * .5, .42, .62) * ramp(z, wl + .15, wl - .35) * ramp(z, .9, 1.5); dots = tile(big((np.random.default_rng(s).random((512, 512)) * 255).astype('u1'), 2048) / 255)[:h]; shell_ = (shell_ * ramp(dots, .60, .74))[..., None]; c = c * (1 - .8 * shell_) + np.array([.56, .53, .45], 'f') * (.7 + .4 * dots[..., None]) * .8 * shell_   # barnacles where the sea stood
+        sand = (ramp(z + .55 * (long - .5) + .35 * (f - .5), 2.15, 1.25) * (.45 + .5 * fine))[..., None] * .8; c = c * (1 - sand) + np.array([.50, .42, .30], 'f') * (.85 + .2 * long[..., None]) * sand   # the beach has blown against it
+        hgt = 1.2 * shell_[..., 0] + 1.0 * ramp(weld, .022, .004) + 1.3 * np.cos(2 * pi * xs / .6).astype('f')[None] * (.4 + long) + .10 * keep[..., 0]       # centimetres: welds, plates pressed in between the ribs, paint
         out.append((c, hgt[::2, ::2], (.86 - .36 * keep)[::2, ::2]))
     c = np.concatenate([q[0] for q in out]); g = np.concatenate([q[1] for q in out]); ro = np.concatenate([q[2] for q in out]); m = n // 2; cm = 2000 / m
     nm = np.tile(photo('rusty_metal_04', 'nor_gl', 256), (8, 8, 1)) * 2 - 1; nm[..., 0] -= (np.roll(g, -1, 1) - np.roll(g, 1, 1)) / (2 * cm); nm[..., 1] -= (np.roll(g, 1, 0) - np.roll(g, -1, 0)) / (2 * cm); nm /= np.linalg.norm(nm, axis=-1, keepdims=True)
@@ -141,7 +143,7 @@ def shell(half_):
             x = lo + (hi - lo) * i / nx
             for j in range(nv + 1):
                 v = j / nv; e = (x - tear(v, side, half_)) * half_; p = section(x, v); q = Vector((p.x, p.y * side, p.z)) * 100
-                near = math.exp(-max(0, e) / .7); a = section(x, min(1, v + .02)) - section(x, max(0, v - .02)); out = Vector((0, a.z, -a.y)).normalized(); out.y *= side; q += out * (near * 34 * n2(v * 4.3, k, half_ * 3) + 5 * n2(x * .5, v * 5, k))   # bent where it tore, dented elsewhere
+                near = math.exp(-max(0, e) / .7); a = section(x, min(1, v + .02)) - section(x, max(0, v - .02)); out = Vector((0, a.z, -a.y)).normalized(); out.y *= side; q += out * (near * 34 * n2(v * 4.3, k, half_ * 3) + 5 * n2(x * .5, v * 5, k) * ramp(abs(p.z - deckz(x)), .12, .7))   # bent where it tore, dented elsewhere
                 hole = .47 + .5 * ramp(abs(x), 4, 11) - (n2(x * .9, v * 7, k + 20) + .45 * n2(x * 2.6, v * 20, k + 8)); G.append((*q, (x - x0) / 20, (.5 if side > 0 else 0) + v * .5)); F.append(min(e, hole * .8))
         faces = [(i * (nv + 1) + j, (i + 1) * (nv + 1) + j, (i + 1) * (nv + 1) + j + 1, i * (nv + 1) + j + 1) for i in range(nx) for j in range(nv)]
         if side > 0: faces = [f[::-1] for f in faces]
@@ -166,7 +168,7 @@ def deck(half_, lo, hi, hatch, mat):
             G.append((x * 100, y * 100, deckz(x) * 100 + sag + 4 * (1 - s * s), x / 2.5, y / 2.5)); F.append(min(e, h, hole))
     V, f = cut(G, F, [(i * (m + 1) + j, (i + 1) * (m + 1) + j, (i + 1) * (m + 1) + j + 1, i * (m + 1) + j + 1) for i in range(n) for j in range(m)]); sheet([v[:3] for v in V], f, [v[3:] for v in V], (mat, bare()), 2., 1.)
     for i in range(int(lo / .65), int(hi / .65)):
-        x = i * .65; w = inside_(x, deckz(x)) - .1
+        x = i * .65; w = inside_(x, deckz(x)) - .2
         if (x - 2.4 * half_) * half_ < 0: continue
         for a, b in ((-w, -hatch[2]), (hatch[2], w)) if hatch and hatch[0] < x < hatch[1] else ((-w, w),): box((x * 100, (a + b) * 50, deckz(x) * 100 - 12), (1.4, (b - a) * 100, 18), bare())
     if hatch:
@@ -206,7 +208,7 @@ def f():
     x = 13.45; h = inside_(x, deckz(x)) * 100; z0, z1 = deckz(x) * 100 - 4, top(x) * 100; box((x * 100, 0, (z0 + z1) / 2), (3, 2 * h, z1 - z0), w)
     # an anchor winch, bollards, the mast with its boom down
     z = top(16) * 100; [box((1590, s * 48, z + 26), (62, 7, 52), y_) for s in (-1, 1)]; rod((1590, -84, z + 44), (1590, 84, z + 44), 9, b, 12); [rod((1590, s * 60, z + 44), (1590, s * 82, z + 44), 21, y_, 16) for s in (-1, 1)]; rod((1590, -22, z + 44), (1590, 22, z + 44), 26, y_, 16); box((1545, 0, z + 20), (40, 60, 40), y_)
-    [bollard(1760, s * 95, top(17.6) * 100, b) for s in (-1, 1)]; [bollard(300 + 1000 * k, s * 385, deckz(3 + 10 * k) * 100, b) for s in (-1, 1) for k in (0, .85)]
+    [bollard(1760, s * 95, top(17.6) * 100, b) for s in (-1, 1)]; [bollard(q, s * (inside_(q / 100, deckz(q / 100)) * 100 - 42), deckz(q / 100) * 100, b) for s in (-1, 1) for q in (300, 1150)]
     z = deckz(12.4) * 100; pipe([(1240, 0, z - 10), (1240, 0, z + 400), (1236, 3, z + 820)], lambda t: 17 - 7 * t, y_, 14, (.4, TILE)); box((1240, 0, z + 560), (12, 220, 14), y_); box((1240, 0, z + 60), (70, 70, 100), y_); pipe(path((1225, 10, z + 95), (800, 60, z + 88), (330, 180, z + 62), n=4), lambda t: 10 - 3 * abs(2 * t - 1), y_, 10, (.3, TILE))
     pipe(path((1238, 20, z + 700), (1000, 30, z + 330), (700, 80, z + 110), (420, 170, z + 85), n=5), 1.3, b, 5, (.1, 90)); [rod((1236, s * 100, z + 560), (1290 + 60, s * 330, z + 105), 1.2, b, 5) for s in (-1, 1)]
     # what is left of the hatch covers, one slid into the hold
@@ -253,7 +255,7 @@ def f():
     lump(lambda q: Vector((m1 + 90, 70, z4 + 70)) + q * 26, w, (16, 10)); rod((m1 + 90, 70, z4), (m1 + 90, 70, z4 + 50), 6, w, 8)
     fx, fz = a + 235, z3; [pipe([(fx, 0, fz + p), (fx - 9, 0, fz + q)], 74, u, 24, (2., TILE), black() if e else None) for p, q, u, e in ((0, 190, y_, 0), (190, 250, rusty('Red', RED, .4), 0), (250, 300, y_, 1))]; [rod((fx + e, q, fz + 250), (fx + e - 8, q, fz + 350), 11, b, 10) for e, q in ((-15, 22), (22, -20))]
     lad = [(c + 25 - 0, 250, z + 2), (c + 5, 250, z2)]; [rod((c + 95, 250 + e, z), (c + 12, 250 + e, z2 + 60), 2.6, w, 6) for e in (-32, 32)]; [box((c + 95 - 83 * i / 9 * .8, 250, z + h1 * i / 9), (16, 62, 3), w) for i in range(1, 9)]
-    [bollard(x, s * q, deckz(x / 100) * 100, b) for x, q in ((-1880, 300), (-300, 390)) for s in (-1, 1)]; [box((x, 90 * s, deckz(-3) * 100 + 20), (60, 50, 40), y_) for x, s in ((-960, 1), (-960, -1))]
+    [bollard(x, s * (inside_(x / 100, deckz(x / 100)) * 100 - 42), deckz(x / 100) * 100, b) for x in (-1880, -300) for s in (-1, 1)]; [box((x, 90 * s, deckz(-3) * 100 + 20), (60, 50, 40), y_) for x, s in ((-960, 1), (-960, -1))]
     planks = ph('weathered_planks'); q = deckz(-6) * 100 + 69; [box((x + rnd(-4, 4), rnd(-6, 6), q + rnd(0, 3)), (71, 470, 7), planks, (0, 0, rnd(-.03, .03)), 180) for x in (-825, -750, -600)]
     rest(-.15, 150, .05)
 # ---- its cargo
@@ -276,9 +278,9 @@ def container(mat, open_=False):
             rod((6.5, -s * w * y, -h / 2 - 4), (6.5, -s * w * y, h / 2 + 4), 1.8, bare(), 8); [box((5, -s * w * y, z), (5, 9, 6), bare()) for z in (-h * .42, -h * .15, h * .2, h * .42)]; box((9, -s * (w * y + 13), -h * .12), (1.6, 28, 4), bare(), (0, .05, 0))
         turn = (s * (2.35 if s > 0 else 1.25)) if open_ else 0; [o.data.transform(Matrix.Translation((L * .005 - .03, s * w * .01, H * .005)) @ Matrix.Rotation(turn, 4, 'Z')) for o in parts[n:]]
 @piece('ContainerRed')
-def f(): container(rusty('Red', RED, .4))
+def f(): container(rusty('RedOld', RED, .56))
 @piece('ContainerBlue')
-def f(): container(rusty('Blue', BLUE, .36), True)
+def f(): container(rusty('BlueOld', BLUE, .54), True)
 @piece('HullPlate')
 def f(): # a torn piece of the side, bent, half in the sand
     G, F, n, m = [], [], 26, 20; b = rusty('Hull', BLUE, .5)

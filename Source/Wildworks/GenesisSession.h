@@ -406,7 +406,7 @@ public:
 	void Begin(AWWCharacter* Owner);
 	void Tick(float Dt);
 	// The saved game on the disk (GenesisDisk.cpp): the file, the one being written, and an older copy.
-	static bool WriteSave(const FString& To,const TArray<uint8>& Data);
+	static bool WriteSave(const FString& To,TArray<uint8> Data);
 	static UGenesisSave* ReadSave(const FString& From,UGenesisCatalog* Book); // the first of them that can be read, or null
 	static bool HasSave(const FString& Name); // is there any of them, readable or not?
 	static void WipeSave(const FString& Name);

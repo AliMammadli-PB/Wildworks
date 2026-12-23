@@ -4,21 +4,30 @@
 #include "HAL/FileManager.h"
 #include "HAL/PlatformFileManager.h"
 #include "Kismet/GameplayStatics.h"
+#include "Misc/Crc.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
 
 static FString GXFile(const FString& Name) {return FPaths::ProjectSavedDir()/TEXT("SaveGames")/Name+TEXT(".sav");}
 static const TCHAR* GXCopies[]={TEXT(""),TEXT("_new"),TEXT("_backup")}; // in the order they are looked at
-// A file that lost its power halfway is as long as it should be and holds zeros, to its end or from its start.
+// A file that lost its power halfway is as long as it should be and holds zeros, to its end, from its start or in the
+// middle. The last eight bytes tell: a mark and the sum of all before them. What reads a save stops before them.
+static constexpr uint32 GXMark=0x4B4F5847;
 static bool GXWhole(const FString& File)
 {
 	TArray<uint8> Data;
 	if (!FFileHelper::LoadFileToArray(Data,*File,FILEREAD_Silent)||Data.Num()<64||FMemory::Memcmp(Data.GetData(),"GVAS",4)!=0) return false;
+	uint32 End[2];
+	FMemory::Memcpy(End,Data.GetData()+Data.Num()-sizeof(End),sizeof(End));
+	if (End[0]==GXMark) return End[1]==FCrc::MemCrc32(Data.GetData(),Data.Num()-sizeof(End));
+	// Written before there was a mark (0.8.0 and older).
 	for (int32 I=Data.Num()-64;I<Data.Num();I++) if (Data[I]) return true;
 	return false;
 }
-bool UGenesisSession::WriteSave(const FString& To,const TArray<uint8>& Data) // runs beside the game: nothing of the world may be touched here
+bool UGenesisSession::WriteSave(const FString& To,TArray<uint8> Data) // runs beside the game: nothing of the world may be touched here
 {
+	const uint32 End[]={GXMark,FCrc::MemCrc32(Data.GetData(),Data.Num())};
+	Data.Append(reinterpret_cast<const uint8*>(End),sizeof(End));
 	const FString Main=GXFile(To),New=GXFile(To+TEXT("_new")),Back=GXFile(To+TEXT("_backup"));
 	auto& Disk=FPlatformFileManager::Get().GetPlatformFile();
 	Disk.CreateDirectoryTree(*FPaths::GetPath(New));
@@ -75,7 +84,12 @@ int32 UGenesisSession::DiskTest()
 	Expect(Seen()==100,TEXT("the zeros did not take the place of the older copy"));
 	FFileHelper::SaveArrayToFile(Data,*GXFile(Name+TEXT("_new")));
 	Expect(Seen()==400,TEXT("cut off before the last step: the new file is read"));
-	Cut(TEXT("_new"));Cut(TEXT("_backup"));
+	TArray<uint8> Torn;
+	if (FFileHelper::LoadFileToArray(Torn,*GXFile(Name+TEXT("_backup")))) FMemory::Memzero(Torn.GetData()+Torn.Num()/2,64);
+	FFileHelper::SaveArrayToFile(Torn,*GXFile(Name+TEXT("_backup")));
+	Cut(TEXT("_new"));
+	Expect(Seen()==-1,TEXT("zeros in the middle are found out"));
+	Cut(TEXT("_backup"));
 	Expect(Seen()==-1&&HasSave(Name),TEXT("all of them zeros: nothing is read, and the game knows that there was one"));
 	WipeSave(Name);
 	Expect(!HasSave(Name),TEXT("wiped"));

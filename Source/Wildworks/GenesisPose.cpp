@@ -11,6 +11,9 @@
 #include "WWSound.h"
 #include "WWIsland.h"
 #include "WWStream.h"
+#include "WWGameState.h"
+#include "Kismet/KismetMaterialLibrary.h"
+#include "Materials/MaterialParameterCollection.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/ExponentialHeightFogComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
@@ -149,21 +152,31 @@ void UGenesisSession::MakeRig()
 	ViewParts[Sheet]->SetMaterial(0,LoadObject<UMaterialInterface>(nullptr,TEXT("/Engine/EngineDebugMaterials/BlackUnlitMaterial.BlackUnlitMaterial")));
 	// The tool is placed in the view itself, and the hands on its shaft, so no hand's turn can carry the tool with it.
 	C->ToolMesh->AttachToComponent(C->Camera,FAttachmentTransformRules::SnapToTargetNotIncludingScale);
-	Rain=NewObject<UInstancedStaticMeshComponent>(C);
-	Rain->SetupAttachment(C->GetRootComponent());
-	Rain->SetUsingAbsoluteRotation(true);
-	Rain->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-	Rain->SetGenerateOverlapEvents(false);
-	Rain->SetStaticMesh(Model("Cube"));
-	Rain->SetMaterial(0,LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Genesis/M_Drop.M_Drop")));
-	Rain->SetCastShadow(false);
-	Rain->RegisterComponent();
-	for(int I=0;I<410;I++)
-	{
-		Drops.Emplace(Random.FRandRange(-550,550),Random.FRandRange(-550,550),Random.FRandRange(-160,600));
-		Rain->AddInstance(FTransform(Drops.Last()));
-	}
-	Rain->SetVisibility(false);
+	// Rain and snow are drawn on a small ball round the eye (Tools/rain_fx.py); where drops meet the ground they leave a ring.
+	Veil=NewObject<UStaticMeshComponent>(C);
+	Veil->SetupAttachment(C->Camera);
+	Veil->SetUsingAbsoluteRotation(true);
+	Veil->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	Veil->SetStaticMesh(LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Sphere.Sphere")));
+	Veil->SetRelativeScale3D(FVector(.6));
+	Veil->SetCastShadow(false);
+	Veil->bVisibleInRayTracing=false;
+	Veil->TranslucencySortPriority=50;
+	if(auto* Look=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Genesis/M_Rain.M_Rain")))Veil->SetMaterial(0,VeilLook=UMaterialInstanceDynamic::Create(Look,C));
+	Veil->RegisterComponent();
+	Veil->SetVisibility(false);
+	Rings=NewObject<UInstancedStaticMeshComponent>(C->GetWorld()->SpawnActor<AActor>());
+	Rings->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	Rings->SetStaticMesh(LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Plane.Plane")));
+	Rings->SetMaterial(0,LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Genesis/M_Splash.M_Splash")));
+	Rings->SetCastShadow(false);
+	Rings->bVisibleInRayTracing=false;
+	Rings->NumCustomDataFloats=1;
+	Rings->RegisterComponent();
+	RingAge.Init(9,110);
+	for(int32 I=0;I<RingAge.Num();I++)Rings->AddInstance(FTransform(FQuat::Identity,FVector::ZeroVector,FVector::ZeroVector),true);
+	Rings->SetVisibility(false);
+	Skies=LoadObject<UMaterialParameterCollection>(nullptr,TEXT("/Game/Genesis/MPC_Weather.MPC_Weather"));
 }
 void UGenesisSession::Anim(float Dt)
 {
@@ -487,16 +500,43 @@ void UGenesisSession::WeatherTick(float Dt)
 			if(auto* Next=Sounds.FindRef(Pieces[Track]).Get()){MusicLoop->SetSound(Next);MusicLoop->Play();}
 		}
 	}
-	const bool Show=Wet>.05f&&!Covered;
-	if(Rain->IsVisible()!=Show)Rain->SetVisibility(Show);
+	// Snow falls where it lies, whenever the vale has a grey or a windy spell.
+	Flurry=FMath::FInterpTo(Flurry,GroundNow==7&&Phase!=0&&Phase!=3?1.f:0.f,Dt,.4f);
+	const float Falls=FMath::Max(Wet,Flurry);
+	if(auto* Sky=C->GetWorld()->GetGameState<AWWGameState>())Sky->Overcast(FMath::Max(Wet,Flurry*.55f));
+	// The ground is wet within a minute and takes three to dry.
+	const float Was=Damp;
+	Damp=FMath::Clamp(Damp+Dt*(Wet>.3f?Wet/40:-1/180.f),0.f,1.f);
+	if(Skies&&(int32(Was*250)!=int32(Damp*250)||First))UKismetMaterialLibrary::SetScalarParameterValue(C,Skies,"Wet",Damp);
+	const bool Show=Falls>.04f;
+	if(Veil->IsVisible()!=(Show&&VeilLook))Veil->SetVisibility(Show&&VeilLook);
+	if(Rings->IsVisible()!=(Wet>.2f))Rings->SetVisibility(Wet>.2f);
 	if(!Show)return;
-	const float Angle=FMath::Sin(S->Time*.08f);
-	for(int I=0;I<Drops.Num();I++)
+	const FVector Going=C->GetVelocity();
+	if(VeilLook)
 	{
-		FVector& D=Drops[I];
-		D.Z-=Dt*(1010+I%210); D.X+=Gust*Dt*135; D.Y+=Angle*Dt*80;
-		if (D.Z<-90 || D.X>600 || FMath::Abs(D.Y)>620)
-			D=FVector(Random.FRandRange(-590,490),Random.FRandRange(-530,530),Random.FRandRange(410,610));
-		Rain->UpdateInstanceTransform(I,FTransform(FRotator(7*Gust,0,Angle*5),D,FVector(.002,.002,.12*Wet)),false,I==Drops.Num()-1,true);
+		const float Angle=FMath::Sin(S->Time*.08f);
+		const bool bSnow=Flurry>Wet;
+		VeilLook->SetScalarParameterValue("Amount",Falls);
+		VeilLook->SetScalarParameterValue("Near",Covered?0:1); // from under a roof only the rain outside is seen
+		VeilLook->SetScalarParameterValue("Snow",bSnow?1:0);
+		const float Fall=bSnow?260:950; // the wind and the walker's own way lean it
+		VeilLook->SetVectorParameterValue("Lean",FLinearColor((Going.X-Gust*135)/Fall,(Going.Y-Angle*80)/Fall,0));
 	}
+	if(Wet<=.2f)return;
+	int32 Looks=7; // of the ground, in one frame
+	for(int32 I=0;I<RingAge.Num();I++)
+	{
+		RingAge[I]+=Dt/.3f;
+		if(RingAge[I]>=1&&Looks-->0)
+		{
+			const FVector P=C->GetActorLocation()+FRotator(0,C->GetControlRotation().Yaw+Random.FRandRange(-75.f,75.f),0).Vector()*(70+750*FMath::Square(Random.FRand()));
+			FHitResult Hit;FCollisionQueryParams Q(NAME_None,true,C);
+			const bool Open=!Covered&&C->GetWorld()->LineTraceSingleByChannel(Hit,P+FVector(0,0,420),P-FVector(0,0,350),ECC_Visibility,Q)&&Hit.ImpactNormal.Z>.6f;
+			Rings->UpdateInstanceTransform(I,FTransform(FRotationMatrix::MakeFromZ(Hit.ImpactNormal).ToQuat(),Hit.ImpactPoint+FVector(0,0,.6),FVector(Open?Random.FRandRange(.05f,.09f)*Wet:0)),true,false,true);
+			RingAge[I]=0;
+		}
+		Rings->SetCustomDataValue(I,0,FMath::Min(RingAge[I],1.f),false);
+	}
+	Rings->MarkRenderStateDirty();
 }

@@ -10,7 +10,7 @@ $editor = Join-Path $Engine 'Engine\Binaries\Win64\UnrealEditor-Cmd.exe'
 $steps = @(
     @('py:island_make', ''), @('py:island_surfaces', ''),
     @('ui_import', ''), @('factory_import', '-wwfield'), @('machines_import', ''), @('found_import', ''), @('animals_import', ''),
-    @('real_import', ''), @('audio_import', ''), @('map_import', ''), @('genesis_catalog', ''),
+    @('real_import', ''), @('audio_import', ''), @('map_import', ''), @('rain_fx', ''), @('genesis_catalog', ''),
     @('island_ground', ''), @('plains_ground', '-wwisland'), @('island_water', ''), @('tree_sockets', ''), @('notch_fx', ''), @('island_build', ''))
 $on = $From -eq ''
 foreach ($s in $steps) {

@@ -24,9 +24,16 @@ public:
 	virtual void Tick(float Dt) override;
 	/** Hours, 0..24. The same on every machine: it is read off the shared server clock. */
 	float Hour() const;
+	/** How grey the sky is, 0 to 1: the sun goes behind the cloud, the light comes from all of the sky. */
+	void Overcast(float Grey);
 
 private:
 	TMap<TWeakObjectPtr<class ADirectionalLight>, FVector> OwnSuns; // a borrowed map's own suns as the game found them: brightness, degrees up, heading
+	TWeakObjectPtr<class UDirectionalLightComponent> Sun;
+	TWeakObjectPtr<class USkyLightComponent> SkyLight;
+	TWeakObjectPtr<class USkyAtmosphereComponent> Air;
+	float SunFull = -1.f, SkyFull = 1.f, GreyNow = 0.f; // as they shine from a clear sky
+	FLinearColor SunColor = FLinearColor::White, AirColor = FLinearColor::White;
 	float SunHeight = -1000.f; // where the sun was last put, degrees
 
 public:

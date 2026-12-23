@@ -216,10 +216,12 @@ if ISLAND:   # over forty metres outside the square, along a ragged line, the va
     def cross(a, key, part=''):   # the vale's a, the island's own beyond
         b, out_ = land[key]; b = isle.mask(m, b, part, out_) if part else b; x = node(u.MaterialExpressionLinearInterpolate); link(a, x, 'A'); link(b, x, 'B', '' if part else out_); link(past, x, 'Alpha'); return x
 else: cross = lambda a, key, part='': a
-assert lib.connect_material_property(cross(colour, 'colour'), '', u.MaterialProperty.MP_BASE_COLOR)
+import rain_fx
+rained = rain_fx.wetness(m)   # rain darkens the ground and makes it shine (UGenesisSession::WeatherTick)
+assert lib.connect_material_property(mul(cross(colour, 'colour'), lerp(num(1), num(.56), rained)), '', u.MaterialProperty.MP_BASE_COLOR)
 still = lerp(link(mix(1), node(u.MaterialExpressionNormalize), 'VectorInput'), rgb(0, 0, 1), puddle)   # water lies flat
 assert lib.connect_material_property(link(cross(still, 'normal'), node(u.MaterialExpressionNormalize), 'VectorInput'), '', u.MaterialProperty.MP_NORMAL)
-assert lib.connect_material_property(cross(lerp(mul(chan(arm, 'g'), lerp(num(1), num(.5), damp)), num(.06), puddle), 'arh', 'g'), '', u.MaterialProperty.MP_ROUGHNESS)
+assert lib.connect_material_property(mul(cross(lerp(mul(chan(arm, 'g'), lerp(num(1), num(.5), damp)), num(.06), puddle), 'arh', 'g'), lerp(num(1), num(.42), rained)), '', u.MaterialProperty.MP_ROUGHNESS)
 assert lib.connect_material_property(cross(chan(arm, 'r'), 'arh', 'r'), '', u.MaterialProperty.MP_AMBIENT_OCCLUSION)
 assert lib.connect_material_property(num(.35), '', u.MaterialProperty.MP_SPECULAR)
 

@@ -192,11 +192,18 @@ def struct(cls, **props):
 def sounds(): return {n: new(f'PM_{n}', u.PhysicalMaterial, u.PhysicalMaterialFactoryNew(), '/Game/Genesis/Plains') for n in ('Grass', 'Dirt', 'Gravel', 'Mud', 'Leaves', 'Rock', 'Sand', 'Snow')}
 
 
+def rained(m):   # how wet the weather has made it, 0 to 1
+    import rain_fx
+    return rain_fx.wetness(m)
+
 def make():
     m = new('M_IslandGround', u.Material, u.MaterialFactoryNew()); lib.delete_all_material_expressions(m)
     l = layer(m); pin = lambda a, p: lib.connect_material_property(a[0], a[1], p)
-    assert pin(l['colour'], P.MP_BASE_COLOR) and pin(l['normal'], P.MP_NORMAL)
-    assert lib.connect_material_property(mask(m, l['arh'][0], 'r', 'Arh'), '', P.MP_AMBIENT_OCCLUSION) and lib.connect_material_property(mask(m, l['arh'][0], 'g', 'Arh'), '', P.MP_ROUGHNESS)
+    wet = rained(m); shine = custom(m, 'return R*lerp(1,.42,saturate(Wet*1.15-Snow));', KIND.CMOT_FLOAT1, ['R', 'Wet', 'Snow']); dark = custom(m, 'return C*lerp(1,.56,saturate(Wet-Snow));', KIND.CMOT_FLOAT3, ['C', 'Wet', 'Snow'])
+    for e in (shine, dark): link(wet, e, 'Wet'); link(l['snow'], e, 'Snow')
+    link(l['colour'][0], dark, 'C', l['colour'][1]); link(mask(m, l['arh'][0], 'g', 'Arh'), shine, 'R')   # rain darkens the soil and makes it shine; snow it leaves as it is
+    assert lib.connect_material_property(dark, '', P.MP_BASE_COLOR) and pin(l['normal'], P.MP_NORMAL)
+    assert lib.connect_material_property(mask(m, l['arh'][0], 'r', 'Arh'), '', P.MP_AMBIENT_OCCLUSION) and lib.connect_material_property(shine, '', P.MP_ROUGHNESS)
     assert lib.connect_material_property(node(m, u.MaterialExpressionConstant, r=.35), '', P.MP_SPECULAR)
     kinds = grasses(); out = node(m, u.MaterialExpressionLandscapeGrassOutput)
     out.set_editor_property('grass_types', [struct(u.GrassInput, name=n, grass_type=kinds[n]) for n in l['plants']])

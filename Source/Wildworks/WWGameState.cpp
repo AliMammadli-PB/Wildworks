@@ -4,6 +4,9 @@
 #include "WWRules.h"
 #include "Net/UnrealNetwork.h"
 #include "Components/DirectionalLightComponent.h"
+#include "Components/SkyAtmosphereComponent.h"
+#include "Components/SkyLightComponent.h"
+#include "Engine/SkyLight.h"
 #include "Engine/DirectionalLight.h"
 #include "Kismet/GameplayStatics.h"
 #include "Camera/CameraComponent.h"
@@ -82,12 +85,15 @@ void AWWGameState::Tick(float Dt)
 		static const bool bPlain = FParse::Param(FCommandLine::Get(), TEXT("wwplain")); // dev: the light as it was up to 0.6.0, to compare
 		const float Turn = FMath::DegreesToRadians(Height), Lean = FMath::DegreesToRadians(bPlain ? 0.f : 30.f);
 		const FVector Rise = FRotator(0.f, 0.f, 0.f).Vector(), South = FRotator(0.f, 90.f, 0.f).Vector(); // X is east, Y is south
-		const FVector Sun = Rise * FMath::Cos(Turn) + (FVector::UpVector * FMath::Cos(Lean) + South * FMath::Sin(Lean)) * FMath::Sin(Turn);
-		const float Up = float(Sun.Z); // 0 at the horizon, 1 overhead
-		It->SetActorRotation(bDay ? (-Sun).Rotation() : FRotator(-Moon, 180.f, 0.f));
+		const FVector Way = Rise * FMath::Cos(Turn) + (FVector::UpVector * FMath::Cos(Lean) + South * FMath::Sin(Lean)) * FMath::Sin(Turn);
+		const float Up = float(Way.Z); // 0 at the horizon, 1 overhead
+		It->SetActorRotation(bDay ? (-Way).Rotation() : FRotator(-Moon, 180.f, 0.f));
 		if (!bPlain && L->ContactShadowLength == 0.f) { L->ContactShadowLength = .018f; L->LightSourceAngle = .54f; L->MarkRenderStateDirty(); } // a blade of grass and a twig meet their shadow; the sun's own half degree softens the far ones
-		L->SetIntensity(bDay ? 7.f * FMath::Clamp(Up * 5.f, 0.f, 1.f) : 0.35f);
-		L->SetLightColor(bDay ? FLinearColor(1.f, FMath::Lerp(0.62f, 0.96f, Up), FMath::Lerp(0.38f, 0.9f, Up)) : FLinearColor(0.55f, 0.68f, 1.f));
+		Sun = L;
+		SunFull = bDay ? 7.f * FMath::Clamp(Up * 5.f, 0.f, 1.f) : 0.35f;
+		SunColor = bDay ? FLinearColor(1.f, FMath::Lerp(0.62f, 0.96f, Up), FMath::Lerp(0.38f, 0.9f, Up)) : FLinearColor(0.55f, 0.68f, 1.f);
+		L->SetIntensity(SunFull * (1.f - .86f * GreyNow));
+		L->SetLightColor(FMath::Lerp(SunColor, FLinearColor(.86f, .93f, 1.f), GreyNow));
 		// The eye may open only so far (EV100). Without a limit it makes noon of moonlight, and a fire burns out to white.
 		// By day the light is always above it, so it needs no switch at dusk.
 		if (auto* Player = Cast<AWWCharacter>(UGameplayStatics::GetPlayerPawn(this, 0)))
@@ -114,6 +120,19 @@ void AWWGameState::Tick(float Dt)
 		else SunHeight = -10000.f; // no eye yet: again next frame
 		break;
 	}
+}
+
+void AWWGameState::Overcast(float Grey)
+{
+	if (!Sun.IsValid() || SunFull < 0.f || FMath::Abs(Grey - GreyNow) < (Grey > 0.f && Grey < 1.f ? .01f : .0001f)) return;
+	if (!SkyLight.IsValid()) for (TActorIterator<ASkyLight> It(GetWorld()); It; ++It) { SkyLight = It->GetLightComponent(); SkyFull = SkyLight->Intensity; break; }
+	if (!Air.IsValid()) for (TActorIterator<ASkyAtmosphere> It(GetWorld()); It; ++It) { Air = It->GetComponent(); AirColor = Air->SkyLuminanceFactor; break; }
+	GreyNow = Grey;
+	Sun->SetIntensity(SunFull * (1.f - .86f * Grey));
+	Sun->SetLightColor(FMath::Lerp(SunColor, FLinearColor(.86f, .93f, 1.f), Grey));
+	// The sky takes its light from the sun: with that weak, the cloud gives back what it spreads, and greyer than a blue sky.
+	if (Air.IsValid()) Air->SetSkyLuminanceFactor(AirColor * FMath::Lerp(FLinearColor::White, FLinearColor(3.3f, 2.8f, 2.2f), Grey));
+	if (SkyLight.IsValid()) SkyLight->SetIntensity(SkyFull * FMath::Lerp(1.f, 1.25f, Grey));
 }
 
 void AWWGameState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const

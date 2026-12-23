@@ -63,7 +63,12 @@ public:
 	void MeasureHands(float& Held);
 	float HealthTrail=-1,HealthLast=-1,HealthFlash=0;
  float Curl[2]={0,0}; // how closed each hand is, 0 open to 1 round a tool
-	UPROPERTY() TObjectPtr<class UInstancedStaticMeshComponent> Rain;
+	UPROPERTY() TObjectPtr<UStaticMeshComponent> Veil; // rain or snow in the air
+	UPROPERTY() TObjectPtr<class UMaterialInstanceDynamic> VeilLook;
+	UPROPERTY() TObjectPtr<class UInstancedStaticMeshComponent> Rings; // where drops meet the ground
+	UPROPERTY() TObjectPtr<class UMaterialParameterCollection> Skies; // Wet: how wet the ground is
+	TArray<float> RingAge;
+	float Flurry=0,Damp=0;
 	UPROPERTY() TObjectPtr<class UExponentialHeightFogComponent> Fog;
 	UPROPERTY() TObjectPtr<class UMaterialInstanceDynamic> Soil;
 	UPROPERTY() TObjectPtr<class UMaterialInstanceDynamic> Needle;
@@ -347,7 +352,6 @@ public:
 	void Play(int32 Index,bool Fresh);
 	FString Toast,Slot,Hint;
 	FRandomStream Random{8523};
-	TArray<FVector> Drops;
 	TArray<float> Samples;
 	float Benchmark=0;
 	int32 ScaleIndex=2;

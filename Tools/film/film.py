@@ -257,7 +257,7 @@ class Body:
             import bmesh
             o = next(o for o in q.values() if o.type == 'MESH'); b = bmesh.new(); b.from_mesh(o.data); bmesh.ops.delete(b, geom=[v for v in b.verts if v.co.z > 1.475 and abs(v.co.y) < .17], context='VERTS'); b.to_mesh(o.data); b.free()
         s.rider = None
-        if not mine and (who in RIDER and NOW < 100 or NOW in WORKS and who in WORK or NOW > 300) and (ROOT / f'Art/film/Rider{RIDER[who]}.blend').exists():
+        if not mine and (who in RIDER and (NOW < 100 or NOW == 122) or NOW in WORKS and who in WORK or NOW > 300) and (ROOT / f'Art/film/Rider{RIDER[who]}.blend').exists():
             for o in q.values():
                 if o.type == 'MESH': o.hide_render = o.hide_viewport = True
             s.rider = Rider(s)
@@ -509,7 +509,7 @@ def s16():
 def s17():
     light(SUN, 5.); wood(); camera(35, 2.); g = soil(*LAND_); F_ = Vector((LAND_[0], -LAND_[1], g)); you = Body('You'); you.rider.bare, you.rider.mood = True, .8; r, _, _ = receiver(); hung(2.8, .3, 1.); at = F_ + Vector((-1.50, .55, 0)); at.z = soil(at.x, -at.y) + .12; rest = F_ + Vector((-.62, .12, 0)); rest.z = soil(rest.x, -rest.y) + .030
     def go(t, f):
-        hit = .85; q = max(0, t - hit); k = ease(q / .35); you.root.location = F_ + Vector((.10 - .10 * k, 0, .93 + (max(0, 4.9 * (hit - t) * 1.5) if t < hit else 0) - .50 * k)); you.root.rotation_quaternion = Euler((0, .15 + .55 * k, .6)).to_quaternion(); you.pose(f, Hang=1 - k, Sit=k * .75, Stand=k * .25); R = you.root.rotation_quaternion
+        hit = .85; q = max(0, t - hit); k = ease(q / .35); you.root.location = F_ + Vector((.10 - .10 * k, 0, .93 + (max(0, 4.9 * (hit - t) * 1.5) if t < hit else 0) - .13 * k)); you.root.rotation_quaternion = Euler((0, .15 + .45 * k, .6)).to_quaternion(); you.pose(f, Hang=1 - k, Sit=k * .55, Stand=k * .45); R = you.root.rotation_quaternion
         w = [you.hand(h, you.root.location + R @ Vector((.45, s * .32, .45)).lerp(Vector((.50, s * .22, .06)), k), R @ Vector((.7, 0, -.7)), R @ Vector((.6, 0, .8)), .15) for h, s in (('L', 1), ('R', -1))]
         u = max(0, t - hit - .15); d = ease(u / .8); r.location = (F_ + Vector((-.22, .24, .75))).lerp(rest, d) + Vector((0, 0, .16 * math.sin(math.pi * min(1, u / .8)) - .55 * d * (1 - d))); r.rotation_quaternion = Euler((0, -1.5 * d, .7)).to_quaternion() @ Euler((0, 0, 6.283 * ease((u - .55) / .8))).to_quaternion()
         look(at, F_ + Vector((.0, -.04, .30)), 0, .1 + 1.6 * math.exp(-6 * q) * (t > hit), t, 26, 2); cam.data.dof.focus_distance = (r.location - at).length if t > hit + .4 else 1.9; return [you.root, r, *w]

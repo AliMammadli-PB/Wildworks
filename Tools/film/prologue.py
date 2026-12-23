@@ -65,12 +65,13 @@ def beside(who, x, y, turn, lean=.35, high=.98):   # one who stands bent over th
 def s109():
     got = light_table(True, 3, False, 22.); L = camera(35, 5.6); r = beside('Rauf', 0, TABLE.y - .54, math.pi / 2, .40); r.curl('L', .35, .35); r.curl('R', .35, .35); come = (1.1, 2.5, 3.9)
     def go(t, f):
-        out = []; hold_ = None; far = 0.
+        out = []; far = held = 0.; flat = ease((t + .3) / .9); base = TABLE + Vector((0, -.10 * (1 - flat), 0))
         for k in range(3):
             q = ease((t - come[k]) / .9); s = got[f'film{k}']; s.location = TABLE + Vector((.10 * (1 - q) * (1 if k % 2 else -1), -.34 * (1 - q), .16 * (1 - q) * math.sin(math.pi * min(1, q + .25)))); s.rotation_quaternion = Euler((.35 * (1 - q), 0, .12 * (1 - q) * (1 if k % 2 else -1))).to_quaternion(); out.append(s)
-            if t > come[k] - .25: hold_ = s; far = 1 - q
-        flat = ease((t + .3) / .9); base = hold_.location if hold_ else TABLE + Vector((0, -.10 * (1 - flat), 0)); off = ease((t - come[2] - 1.) / .7)
-        for k, s in (('L', -1), ('R', 1)): tip = base + Vector((s * (.36 + .02 * wobble(4, t, .6)), -.09 + (.08 * far if hold_ else .10 * flat), .012)) + Vector((s * .10, -.16, .03)) * off; out.append(r.hand(k, tip, Vector((-s * .28, .95, -.22)), Vector((s * .15, .20, 1)), .165))
+            w = ease((t - come[k] + .70) / .62)   # the hands go back for the next one before it comes
+            if w: base = base.lerp(s.location, w); far = mix(far, 1 - q, w); held = mix(held, 1., w)
+        off = ease((t - come[2] - 1.) / .7)
+        for k, s in (('L', -1), ('R', 1)): tip = base + Vector((s * (.36 + .02 * wobble(4, t, .6)), -.09 + mix(.10 * flat, .08 * far, held), .012)) + Vector((s * .10, -.16, .03)) * off; out.append(r.hand(k, tip, Vector((-s * .28, .95, -.22)), Vector((s * .15, .20, 1)), .165))
         look(TABLE + Vector((.0, -.05, 1.22)), TABLE + Vector((0, -.049, 0)), 0, .10, t, 6); cam.rotation_quaternion = Euler((0, 0, 0)).to_quaternion(); L.data.dof.focus_distance = 1.22; return out
     r.pose(Stand=1); return go
 def s114():

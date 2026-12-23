@@ -362,7 +362,7 @@ public:
 	static bool WriteSave(const FString& To,const TArray<uint8>& Data);
 	static UGenesisSave* ReadSave(const FString& From,UGenesisCatalog* Book); // the first of them that can be read, or null
 	static bool HasSave(const FString& Name); // is there any of them, readable or not?
-	static void WipeSave(const FString& Name);
+	static void WipeSave(const FString& Name,UGenesisCatalog* Book); // for a new game. What cannot be read is put aside as <name>_damaged: it may be mended, or be from a newer game
 	int32 DiskTest();
 	void Save(bool Wait=false); // the file is written aside; Wait: be back only when it lies on the disk
 	void Command(int32 Key);

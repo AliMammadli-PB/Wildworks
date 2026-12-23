@@ -49,9 +49,16 @@ bool UGenesisSession::HasSave(const FString& Name)
 	for (const TCHAR* Copy:GXCopies) if (IFileManager::Get().FileExists(*GXFile(Name+Copy))) return true;
 	return false;
 }
-void UGenesisSession::WipeSave(const FString& Name)
+void UGenesisSession::WipeSave(const FString& Name,UGenesisCatalog* Book)
 {
-	for (const TCHAR* Copy:GXCopies) IFileManager::Get().Delete(*GXFile(Name+Copy),false,true,true);
+	auto& Files=IFileManager::Get();
+	const bool Lost=HasSave(Name)&&!ReadSave(Name,Book);
+	for (const TCHAR* Copy:GXCopies)
+		if (const FString File=GXFile(Name+Copy);Files.FileExists(*File))
+		{
+			if (Lost) Files.Move(*GXFile(Name+TEXT("_damaged")+Copy),*File);
+			else Files.Delete(*File,false,true,true);
+		}
 }
 // dev, part of -gxcamptest: a save that the power cut off, on a slot of its own.
 int32 UGenesisSession::DiskTest()
@@ -59,8 +66,9 @@ int32 UGenesisSession::DiskTest()
 	int32 Fail=0;
 	auto Expect=[&](bool Good,const TCHAR* What){UE_LOG(LogTemp,Display,TEXT("GENESIS DISK %s: %s"),Good?TEXT("ok"):TEXT("FAIL"),What);Fail+=!Good;};
 	const FString Name=TEXT("Genesis_DiskTest");
-	WipeSave(Name);
-	Expect(!HasSave(Name),TEXT("a clean start"));
+	const FString Aside=Name+TEXT("_damaged");
+	auto Clean=[&]{for (const FString& Of:{Name,Aside}) for (const TCHAR* Copy:GXCopies) IFileManager::Get().Delete(*GXFile(Of+Copy),false,true,true);};
+	Clean();
 	auto* Try=NewObject<UGenesisSave>(this);
 	Try->Catalog=S->Catalog;
 	TArray<uint8> Data;
@@ -77,7 +85,11 @@ int32 UGenesisSession::DiskTest()
 	Expect(Seen()==400,TEXT("cut off before the last step: the new file is read"));
 	Cut(TEXT("_new"));Cut(TEXT("_backup"));
 	Expect(Seen()==-1&&HasSave(Name),TEXT("all of them zeros: nothing is read, and the game knows that there was one"));
-	WipeSave(Name);
-	Expect(!HasSave(Name),TEXT("wiped"));
+	WipeSave(Name,S->Catalog);
+	Expect(!HasSave(Name)&&HasSave(Aside),TEXT("a new game puts the damaged files aside"));
+	Clean();
+	Expect(Put(500)&&Seen()==500,TEXT("the new game saves"));
+	WipeSave(Name,S->Catalog);
+	Expect(!HasSave(Name)&&!HasSave(Aside),TEXT("a save that can be read is wiped"));
 	return Fail;
 }

@@ -174,7 +174,6 @@ void UGenesisSession::Begin(AWWCharacter* Owner)
 	const FURL& URL=C->GetWorld()->URL;
 	if (!URL.HasOption(TEXT("gxplay")) && !Factory && !TestWeather && !Arg(TEXT("gxtest")) && !Arg(TEXT("gxnew")) && !Arg(TEXT("gxkit")) && !Arg(TEXT("gxskip"))) Title=1;
 	FParse::Value(Cmd,TEXT("gxtitle="),Title); // dev: open on a given title screen
-	if (URL.HasOption(TEXT("gxfresh")) && !NoSave) WipeSave(Slot);
 	Wolf=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Genesis/UI/Wolf.Wolf"));
 	HealthBar=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Genesis/UI/HealthWolf8.HealthWolf8"));
 	SiteKit[0]=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Genesis/UI/SiteKit0.SiteKit0"));
@@ -186,6 +185,7 @@ void UGenesisSession::Begin(AWWCharacter* Owner)
 	BuildSupplies=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Genesis/Field/BuildSupplies.BuildSupplies"));
 	auto* Book=LoadObject<UGenesisCatalog>(nullptr,TEXT("/Game/Genesis/Catalog.Catalog"));
 	if (!Book) { UE_LOG(LogTemp,Error,TEXT("Genesis catalog missing")); return; }
+	if (URL.HasOption(TEXT("gxfresh")) && !NoSave) WipeSave(Slot,Book);
 	if (!Factory && !TestWeather && !Arg(TEXT("gxnew")) && !Arg(TEXT("gxtest")))
 	{
 		S=ReadSave(Slot,Book);

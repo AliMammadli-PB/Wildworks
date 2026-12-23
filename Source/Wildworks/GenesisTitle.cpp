@@ -101,7 +101,8 @@ void UGenesisSession::TitleChoose()
 		return;
 	}
 	const bool bSaved = !SaveInfo[TitleRow].IsEmpty();
-	if (Title == 2 && bSaved && !TitleConfirm) { TitleConfirm = true; C->Sound(C->UiMove, .5f); return; } // ask before wiping a save
+	if (Title == 3 && !bSaved && SaveLost) { C->Sound(C->UiBack, .6f); return; } // nothing to load, and the card says why
+	if (Title == 2 && (bSaved || SaveLost) && !TitleConfirm) { TitleConfirm = true; C->Sound(C->UiMove, .5f); return; } // ask before wiping a save
 	Play(TitleRow, Title == 2 || !bSaved); // a map with no save starts fresh from either screen
 }
 
@@ -190,8 +191,9 @@ void UGenesisSession::DrawTitle(AWWHUD& H, float W, float K)
 		}
 		Y = R.Max.Y - 62;
 		Box(R.Min.X + 24, Y - 14, CW - 48, 1, Soft);
-		if (On && TitleConfirm) Print(GX("Mövcud yaddaş silinəcək. Təsdiq: Enter", "The save here will be erased. Enter to confirm", "Buradaki kayıt silinecek. Onay: Enter"), R.Min.X + 24, Y, Red, .82f);
-		else Print(bSaved ? GX("Yaddaş", "Saved", "Kayıt") + TEXT("     ") + SaveInfo[I] : SaveLost ? Lost : GX("Yaddaş yoxdur. Klik: yeni oyun", "No save yet. Click starts a new game", "Kayıt yok. Tıkla: yeni oyun"), R.Min.X + 24, Y, bSaved ? Green : Muted, .82f);
+		if (On && TitleConfirm) Print(SaveLost && !bSaved ? GX("Zədəli fayl kənara qoyulur, yeni oyun başlayır. Təsdiq: Enter", "The damaged file is put aside, a new game starts. Enter to confirm", "Bozuk dosya kenara konur, yeni oyun başlar. Onay: Enter")
+			: GX("Mövcud yaddaş silinəcək. Təsdiq: Enter", "The save here will be erased. Enter to confirm", "Buradaki kayıt silinecek. Onay: Enter"), R.Min.X + 24, Y, Red, .82f);
+		else Print(bSaved ? GX("Yaddaş", "Saved", "Kayıt") + TEXT("     ") + SaveInfo[I] : SaveLost ? Lost : GX("Yaddaş yoxdur. Klik: yeni oyun", "No save yet. Click starts a new game", "Kayıt yok. Tıkla: yeni oyun"), R.Min.X + 24, Y, bSaved ? Green : SaveLost ? Red : Muted, .82f);
 		if (On) { Box(R.Min.X, R.Min.Y, CW, 4, Copper); Box(R.Min.X, R.Max.Y - 4, CW, 4, Copper); Box(R.Min.X, R.Min.Y, 4, R.GetSize().Y, Copper); Box(R.Max.X - 4, R.Min.Y, 4, R.GetSize().Y, Copper); }
 	}
 }

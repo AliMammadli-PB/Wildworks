@@ -242,8 +242,8 @@ void UGenesisSession::DrawPower(AWWHUD& H,float W,float K)
 	H.Text(FString::Printf(TEXT("%s   %.0f kW"),*GX("Sərfiyyat","Consumption","Tüketim"),G.Demand),X+270,Y+44,G.Demand>G.Supply?Red:Text,.86f);
 	if (G.Cells) H.Text(FString::Printf(TEXT("%s   %.0f %%"),*GX("Batareya","Battery","Batarya"),100*G.Stored/(G.Cells*UGenesisSave::BatterySize)),X+16,Y+68,Text,.86f);
 	H.Text(FString::Printf(TEXT("%s   %d / %d"),*GX("Yuva","Sockets","Priz"),S->Wires(U->Id),UGenesisSave::Sockets(U->Kind)),X+270,Y+68,Muted,.86f);
-	const bool Windy=G.Supply>G.Firm;
-	if (Windy) H.Text(FString::Printf(TEXT("%s   %.0f kW      %s   %.0f %%"),*GX("Küləksiz","Without wind","Rüzgârsız"),G.Firm,*GX("Külək indi","Wind now","Rüzgâr şimdi"),100*S->Wind()),X+16,Y+91,Muted,.84f);
+	const bool OnWind=G.Supply>G.Firm;
+	if (OnWind) H.Text(FString::Printf(TEXT("%s   %.0f kW      %s   %.0f %%"),*GX("Küləksiz","Without wind","Rüzgârsız"),G.Firm,*GX("Külək indi","Wind now","Rüzgâr şimdi"),100*S->Wind()),X+16,Y+91,Muted,.84f);
 	Box(X+16,Y+118,498,78,Hex(0x081014));
 	if (const auto* Past=Meter.Find(U->Circuit))
 	{

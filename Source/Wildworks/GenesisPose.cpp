@@ -506,7 +506,7 @@ void UGenesisSession::WeatherTick(float Dt)
 	// Rain turns to snow along the way into the cold land, over a hundred metres and more: it is one sky over all of the island.
 	float High=0;
 	if(const auto* Isle=AWWIsland::Of(C))
-		for(int32 I=0;I<17;I++)High+=(Isle->Biome(C->GetActorLocation()+FRotator(0,45.f*I,0).Vector()*(I<16?4500.*(1+I/8):0.))==EWWBiome::Snow)/17.f;
+		for(int32 I=0;I<17;I++)High+=float(Isle->Biome(C->GetActorLocation()+FRotator(0,45.f*I,0).Vector()*(I<16?4500.*(1+I/8):0.))==EWWBiome::Snow)/17.f;
 	Icy=First?High:FMath::FInterpTo(Icy,High,Dt,.5f);
 	const float Snows=FMath::SmoothStep(.15f,.85f,Icy);
 	Wet=FMath::SmoothStep(.45f,1.f,Cloud)*(1-Snows);

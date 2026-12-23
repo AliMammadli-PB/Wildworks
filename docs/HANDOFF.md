@@ -3,6 +3,13 @@
 Bu faylı yeni Claude sessiyasına ver: "docs/HANDOFF.md oxu və davam et".
 İstifadəçi Azərbaycan/Türk dilində yazır; Azərbaycanca cavab ver.
 
+## 0.9.1: Əli öz-özünə danışır (`feature/0.9.1`, hələ yığılmayıb)
+Ali 23 dekabrda (16:43 və 16:52 UTC) istədi: oynanan personaj **Əli**dir (İlkin yalnız radiodakı mühəndisdir), bütün oyun boyu öz-özünə danışır: götürdüyünün və düzəltdiyinin adını çəkir, növbəti işi deyir, ağrıyanda qışqırır və söyür, səhv edəndə özünü danlayır.
+- Cümlələr `design/ilkin/sesler.json` (layihə qovluğu, Ssenarist yazır) -> `python3 Tools/self_lines.py <fayl>` -> `Tools/ali.json` və `GenesisSelf.inl`. Hadisələrin siyahısı `design/ilkin/hadiseler.md`.
+- Kod `GenesisSelf.cpp`: oyun yalnız `Self("full")` deyir, nə deyiləcəyini bu fayl seçir. Ağrı hər şeyi kəsir, 6 saniyədə ikinci zərbə yalnız qışqırıqdır (`hurt.cry`), eyni səhv iki dəqiqədə təkrar olsa `wrong`, öyrədən cümlə dünyada bir dəfə deyilir, yarımçıq qalsa yenidən.
+- Yazılar `Art/genesis/self/<id>_<AZ|EN|TR>.flac` -> `/Game/Genesis/Self`. Yazısı olmayan cümlə yalnız oxunur.
+- Tənzimləmələr: "Əli danışır" (0 yox, 1 yalnız lazım olan, 2 adi, 3 çox), "Əlinin səsi", "Söyüş". Sınaq: `-gxselftest`.
+
 ## 0.9.0: bütün plan bir versiyada (`feature/0.9.0`)
 Ali 23 dekabrda (11:21 UTC) dedi: yol xəritəsinin hamısı (0.15.0-a qədər) 0.9.0-ın içində olsun, Tester A-dan Z-yə oynasın, kod xətası Kodlayana, görünüş Dizaynerə getsin,
 növbəti versiya yalnız Testerin tapdıqlarının düzəlişi olsun. `feature/0.10.0`–`0.12.0` budaqları buraya birləşdirilib, onlarda artıq iş görülmür. Aşağıdakı bölmələr 0.9.0-ın hissələridir.

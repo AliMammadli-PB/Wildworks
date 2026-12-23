@@ -50,8 +50,8 @@ void UGenesisSession::BodyTest(float Dt)
 		if (Show==TEXT("beasts"))
 		{
 			const FVector At=C->GetActorLocation()+Side*560,Across=FRotator(0,Turn+90,0).Vector();
-			static const EWWAnimal All[]={EWWAnimal::Stag,EWWAnimal::Doe,EWWAnimal::Wolf,EWWAnimal::Boar,EWWAnimal::Rabbit};
-			for (int32 I=0;I<5;I++) if (auto* A=Breed(All[I],Land(At+Across*(I*170-340)),Turn+110+15*I)) A->bTame=true;
+			static const EWWAnimal All[]={EWWAnimal::Stag,EWWAnimal::Doe,EWWAnimal::Wolf,EWWAnimal::Boar,EWWAnimal::Goat,EWWAnimal::Rabbit};
+			for (int32 I=0;I<6;I++) if (auto* A=Breed(All[I],Land(At+Across*(I*170-425)),Turn+110+15*I)) A->bTame=true;
 			Face(C->GetActorLocation(),At);return;
 		}
 		if (Show==TEXT("raft")||Show==TEXT("boat")||Show==TEXT("lamp")||Show==TEXT("friends")) {SeaShow(Show);return;}

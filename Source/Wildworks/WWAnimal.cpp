@@ -29,6 +29,7 @@ static const FWWAnimalDef& Def(EWWAnimal Kind)
 		{ TEXT("doe"), 0.30f, 900.f, 140.f, 900.f, 620.f, 0.f, { TEXT("Idle"), TEXT("Look"), TEXT("Eat") }, 3, 75.f, 68.f, 3, 1, 0.f, 0.f },
 		{ TEXT("wolf"), 1.f, 1500.f, 100.f, 780.f, 665.f, 100.f, { TEXT("Idle"), TEXT("Look"), TEXT("Look") }, 3, 48.f, 62.f, 2, 1, 11.f, 260.f },
 		{ TEXT("boar"), 1.f, 650.f, 74.f, 640.f, 560.f, 74.f, { TEXT("Idle"), TEXT("Eat"), TEXT("Eat") }, 4, 45.f, 66.f, 5, 1, 17.f, 560.f },
+		{ TEXT("goat"), 0.27f, 1100.f, 90.f, 760.f, 540.f, 0.f, { TEXT("Eat"), TEXT("Look"), TEXT("Eat") }, 2, 60.f, 60.f, 3, 2, 0.f, 0.f },
 	};
 	return Defs[int32(Kind)];
 }
@@ -96,7 +97,7 @@ void AWWAnimal::BeginPlay()
 	else if (Kind == EWWAnimal::Stag) Snorts = WWLoadSounds(TEXT("stag_snort"), 3);
 	else if (Kind == EWWAnimal::Boar) Snorts = Yelps = WWLoadSounds(TEXT("boar"), 2);
 	else if (Kind == EWWAnimal::Wolf) { Snorts = WWLoadSounds(TEXT("wolf_growl"), 3); Snaps = WWLoadSounds(TEXT("wolf_snap"), 3); Yelps = WWLoadSounds(TEXT("wolf_yelp"), 2); }
-	if (Kind == EWWAnimal::Wolf || Kind == EWWAnimal::Boar) { Bulk->SetCapsuleSize(24.f, 38.f); Bulk->SetRelativeLocation(FVector(0, 0, 40)); }
+	if (Kind == EWWAnimal::Wolf || Kind == EWWAnimal::Boar || Kind == EWWAnimal::Goat) { Bulk->SetCapsuleSize(24.f, 38.f); Bulk->SetRelativeLocation(FVector(0, 0, 40)); }
 	Veer = FMath::RandBool() ? 1.f : -1.f;
 	Wait = FMath::FRandRange(0.f, 4.f);
 }
@@ -160,7 +161,7 @@ bool AWWAnimal::Stalk(AWWCharacter* Man, float Gap)
 float AWWAnimal::Nose(const APawn* P) const
 {
 	const auto* Man = Cast<AWWCharacter>(P);
-	if (!Man || !Man->Genesis || bBold || (Kind != EWWAnimal::Stag && Kind != EWWAnimal::Doe && Kind != EWWAnimal::Boar)) return 0.f;
+	if (!Man || !Man->Genesis || bBold || (Kind != EWWAnimal::Stag && Kind != EWWAnimal::Doe && Kind != EWWAnimal::Boar && Kind != EWWAnimal::Goat)) return 0.f;
 	return Def(Kind).Fear * 1.5f * FMath::Max(0.f, float(Man->Genesis->WindWay() | (GetActorLocation() - P->GetActorLocation()).GetSafeNormal2D()) * 1.6f - .6f);
 }
 bool AWWAnimal::Waterside(FVector& Bank) const

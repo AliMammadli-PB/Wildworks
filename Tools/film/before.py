@@ -33,7 +33,7 @@ def palm_of(tip, way, back, up=.016, along=.105): d = Vector(way).normalized(); 
 def s101():
     """A strip of light under the door, boots that stop in it, the knock, and the door goes up"""
     workshop(); bench_things(); recorders(); work_light(90); south(); door, up = roller_door(3., 2.5, (0, -3.2, 0)); wet = surf('Quay', 'hangar_concrete_floor', 3., (.30, .32, .34), .16, .5); mesh('QuayGround', *box(-14, 14, -20, -3.2, -.2, -.004), wet, False); L = camera(35, 2.8)
-    lamp('AREA', (0, -2.2, 2.2), (0, -3.6, 0), 130, 1.4, (1., .66, .36)); [lamp('AREA', (x, -2.75, .30), (x, -5., -.25), 9, .5, (1., .66, .36)) for x in np.linspace(-1.3, 1.3, 10)]; lamp('SPOT', (-7, -9, 7), (1, -3.2, 1), 160, .3, (.45, .62, 1.), 1.2); dark((.012, .018, .035), .5); FINAL and dusty((8, 6, 3.4), (0, -5.5, 1.6), .012)
+    lamp('AREA', (0, -2.2, 2.2), (0, -3.6, 0), 130, 1.4, (1., .66, .36)); [lamp('AREA', (x, -2.75, .30), (x, -5., -.25), 9, .5, (1., .66, .36)) for x in np.linspace(-1.3, 1.3, 10)]; lamp('SPOT', (-7, -9, 7), (1, -3.2, 1), 160, .3, (.45, .62, 1.), 1.2); dark((.012, .018, .035), .5); FINAL and dusty((8, 6, 3.4), (0, -5.5, 1.6), .0025)
     n = Body('NigarWork'); r = chart_roll(); k0 = 2.5
     def go(t, f):
         w = ease(t / 2.1); phase = 4 * min(1, t / 2.1); at = Vector((-.95, -5.1, .905)).lerp(Vector((.05, -3.80, .905)), w); way = math.atan2(1.3, 1.0) if t < 2.1 else 0; a = mix(math.atan2(1.30, 1.0), math.pi / 2, ease((t - 1.4) / .7)); stride(n, f, phase, 1 - ease((t - 1.5) / .6)); out = [spin(n, at, a)]

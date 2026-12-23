@@ -66,25 +66,43 @@ def s113():
         for o, a, b in bits: o.scale = (max(1e-4, min(1, (t - a) / max(.01, b - a))), 1, 1) if t > a else (1e-4, 1e-4, 1e-4); out.append(o)
         k = ease((t - 4.) / 3.); at = Vector((-.34, 1.08, 1.30)).lerp(Vector((-.25, 1.13, 1.20)), k); to = Vector((-.02, 1.47, TOP)).lerp(Vector((.035, 1.445, TOP)), k); look(at, to, 0, .12, t, 24); L.data.dof.focus_distance = (at - to).length; return out
     return go
+def tinted(m, rgb, sat=0.):   # the same cloth in another colour: its picture made grey, then dyed
+    t = m.node_tree; N, l = t.nodes, t.links; c = next(n for n in N if n.type == 'BSDF_PRINCIPLED').inputs['Base Color']
+    if not c.links or 'Dyed' in N: return
+    h = N.new('ShaderNodeHueSaturation'); h.name = 'Dyed'; h.inputs['Saturation'].default_value = sat; l.new(c.links[0].from_socket, h.inputs['Color']); x = N.new('ShaderNodeVectorMath'); x.operation = 'MULTIPLY'; l.new(h.outputs[0], x.inputs[0]); x.inputs[1].default_value = rgb; l.new(x.outputs[0], c)
 def jacket_(at):
-    """The olive flying jacket of the crash, hung by its collar: its cloth taken from the figure that will wear it"""
+    """The green coat he flies in, hung by its collar: the cloth itself, taken from him by its colour"""
     b = Body('You'); BODIES.remove(b)
-    for k, s in (('L', 1), ('R', -1)): b.bend('upperarm01.' + k, (1, 0, 0), s * .30); b.bend('upperarm01.' + k, (0, 1, 0), .0)
-    b.pose(Stand=1); bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get(); src = next(o for o in PARTS_OF(b) if o.type == 'MESH'); ev = src.evaluated_get(dg); me = bpy.data.meshes.new_from_object(ev, depsgraph=dg); import bmesh; bm = bmesh.new(); bm.from_mesh(me); names = [m.name for m in me.materials]
-    bmesh.ops.delete(bm, geom=[p for p in bm.faces if not names[p.material_index].startswith(('GX_Jacket', 'GX_Collar', 'GX_Fleece', 'GX_Zip', 'GX_Patch'))], context='FACES'); bm.to_mesh(me); bm.free(); me.transform(ev.matrix_world); o = bpy.data.objects.new('HungJacket', me); S.collection.objects.link(o); q = [ev.matrix_world @ c.head for c in b.arm.pose.bones if c.name == 'neck02'][0]
-    for x in [b.root, *PARTS_OF(b)]: x.hide_render = True
-    lo = min(v.co.z for v in me.vertices); c = Vector((q.x, q.y, 0))
-    for v in me.vertices: h = q.z - v.co.z; d = v.co - c; v.co = (d.y * (.86 + .10 * h) + .012 * math.sin(9 * h + 14 * d.y) * h, -(d.x * .42) - .035 * h * math.cos(3 * d.y) + .010 * math.sin(16 * d.y + 3 * h) * min(1, 2 * h), (-h if h > 0 else -h * .42) - .02 * abs(d.y) * 4)
-    for i, m in enumerate(me.materials):
-        if m.name.startswith('GX_Collar'): me.materials[i] = surf('CollarHide', 'brown_leather', .3, (.40, .30, .22), .7, .5) if False else paint('CollarHide', (.050, .030, .018), .85)
-        elif m.name.startswith('GX_Jacket'): b_ = m.node_tree.nodes['Principled BSDF']; b_.inputs['Roughness'].default_value = .62
-    o.rotation_mode = 'QUATERNION'; o.location = at; return o
+    for k, s in (('L', 1), ('R', -1)): b.bend('upperarm01.' + k, (1, 0, 0), s * -.04)
+    b.pose(1, Stand=1); b.rider = Rider(b); S.frame_set(1); bpy.context.view_layer.update(); b.rider.settle(1, bpy.context.evaluated_depsgraph_get()); S.frame_set(1); bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get(); src = next(o for o in b.rider.mesh if o.name.startswith('Rider')); ev = src.evaluated_get(dg); me = bpy.data.meshes.new_from_object(ev, depsgraph=dg); q = ev.matrix_world.inverted() and b.rider.arm.matrix_world @ b.rider.arm.pose.bones['Bip01 Neck'].head
+    body_ = next(k for k, m in enumerate(me.materials) if m.name.endswith('_body')); im = next(n for n in me.materials[body_].node_tree.nodes if n.type == 'TEX_IMAGE' and n.image.name.rsplit('_', 1)[1] == 'C').image; w, h = im.size; a = np.empty(w * h * 4, 'f'); im.pixels.foreach_get(a); a = a.reshape(h, w, 4)[..., :3]; uv = np.empty(len(me.loops) * 2, 'f'); me.uv_layers.active.data.foreach_get('uv', uv); uv = uv.reshape(-1, 2) % 1; c = a[(uv[:, 1] * (h - 1)).astype(int), (uv[:, 0] * (w - 1)).astype(int)]; green = (c[:, 1] > c[:, 0] * .98) & (c[:, 1] > c[:, 2] * 1.12)
+    import bmesh; bm = bmesh.new(); bm.from_mesh(me); bm.faces.ensure_lookup_table(); M4 = ev.matrix_world
+    def coat(p): z = (M4 @ p.calc_center_median()).z; return p.material_index == body_ and np.mean([green[l.index] for l in p.loops]) > .5 and z > q.z - .82
+    keep = {p.index for p in bm.faces if coat(p)}
+    near = {p.index: {n.index for v in p.verts for n in v.link_faces if n.material_index == body_ and n != p} for p in bm.faces if p.material_index == body_}; keep = {k for k in keep if len(near[k] & keep) >= 5}
+    for _ in range(7): keep |= {n for k in keep for n in near[k]}
+    for _ in range(7): keep = {k for k in keep if near[k] <= keep}   # grown and shrunk again: no holes in the creases
+    bmesh.ops.delete(bm, geom=[p for p in bm.faces if p.index not in keep], context='FACES'); part_ = []; seen = set()
+    for v in bm.verts:
+        if v in seen: continue
+        st, g = [v], []; seen.add(v)
+        while st:
+            u = st.pop(); g.append(u)
+            for e in u.link_edges:
+                o_ = e.other_vert(u)
+                if o_ not in seen: seen.add(o_); st.append(o_)
+        part_.append(g)
+    part_.sort(key=len); bmesh.ops.delete(bm, geom=[v for g in part_[:-1] if len(g) < 400 for v in g], context='VERTS'); bm.to_mesh(me); bm.free(); me.transform(M4); o = bpy.data.objects.new('HungJacket', me); S.collection.objects.link(o)
+    for x in [b.root, *b.root.children_recursive]: x.hide_render = True
+    c = Vector((q.x, q.y, 0)); q = Vector((q.x, q.y, max(v.co.z for v in me.vertices) - .02))
+    for v in me.vertices: h = q.z - v.co.z; d = v.co - c; v.co = (d.y * (.86 + .10 * h) + .012 * math.sin(9 * h + 14 * d.y) * h, -(d.x * .55) - .035 * h * math.cos(3 * d.y) + .010 * math.sin(16 * d.y + 3 * h) * min(1, 2 * h), -h - .08 * abs(d.y))
+    o.modifiers.new('Thick', 'SOLIDIFY').thickness = -.0016; o.rotation_mode = 'QUATERNION'; o.location = at; return o
 def PARTS_OF(b): return [o for o in bpy.data.objects if o.parent in (b.root, b.arm) or o == b.arm or (o.parent and o.parent.parent in (b.root, b.arm))]
 def s115():
     """A hand takes the olive jacket off its nail; the nail is left"""
-    workshop(False); L = camera(35, 2.8); dark((.03, .045, .08), .10); lamp('SPOT', (-1.0, .2, 2.5), (.05, WALL, 1.45), 105, .06, (1., .66, .36), 1.2); wood = surf('Rail', 'wood_table_worn', 1.1, (.45, .36, .29), None, .7); rounded(mesh('Board', *box(-.9, .9, WALL - .022, WALL, 1.66, 1.76), wood, True), .003); steel = paint('NailIron', (.20, .18, .165), .45, .9); front = Matrix.Rotation(math.pi / 2, 3, 'X')
+    workshop(False); L = camera(35, 2.8); dark((.03, .045, .08), .10); lamp('SPOT', (-1.0, .2, 2.5), (.05, WALL, 1.45), 105, .06, (1., .73, .47), 1.2); wood = surf('Rail', 'wood_table_worn', 1.1, (.45, .36, .29), None, .7); rounded(mesh('Board', *box(-.9, .9, WALL - .022, WALL, 1.66, 1.76), wood, True), .003); steel = paint('NailIron', (.20, .18, .165), .45, .9); front = Matrix.Rotation(math.pi / 2, 3, 'X')
     for x in (-.55, 0, .55): mesh('Nail', *shifted(lathe([(.0022, 0), (.0022, .052), (.0050, .053), (.0052, .0548), (.0002, .0556)], 14), (x, WALL - .022, 1.712), front @ Matrix.Rotation(-.12, 3, 'X')), steel)
-    thing('knitted_cap', (0, 0, 0)) if False else None; j = jacket_((0, WALL - .085, 1.70)); c = chart_roll('Spare', .5, .02); c.location = (-.55, WALL - .05, 1.42); c.rotation_mode = 'QUATERNION'; c.rotation_quaternion = Euler((0, math.pi / 2 - .06, 0)).to_quaternion(); y_ = beside('You', .80, 1.42, math.pi / 2 + .9, .02, .90); y_.curl('R', .5, .4); y_.curl('L', .5, .4); y_.pose(Stand=1); nail = Vector((0, WALL - .085, 1.70))
+    thing('knitted_cap', (0, 0, 0)) if False else None; j = jacket_((0, WALL - .085, 1.70)); c = chart_roll('Spare', .5, .02); c.location = (-.55, WALL - .05, 1.42); c.rotation_mode = 'QUATERNION'; c.rotation_quaternion = Euler((0, math.pi / 2 - .06, 0)).to_quaternion(); y_ = beside('You', .80, 1.42, math.pi / 2 + .9, .02, .90); y_.curl('R', .5, .4); y_.curl('L', .5, .4); y_.pose(Stand=1); [tinted(m, (.62, .30, .26)) for m in bpy.data.materials if m.name.startswith('GX_ShirtYou')]; [tinted(m, (.80, .84, .90), .62) for m in bpy.data.materials if m.name.startswith('GX_SkinYou')]; nail = Vector((0, WALL - .085, 1.70))
     def go(t, f):
         near = ease((t - .2) / 1.0); up = ease((t - 1.45) / .35); off = ease((t - 1.75) / 1.1); g = nail + Vector((0, -.02 * up, .045 * up)) + Vector((.80, -.50, -.30)) * off; j.location = g; j.rotation_quaternion = Euler((.10 * math.sin(5 * t) * off, .20 * off, -.9 * off)).to_quaternion(); tip = nail + Vector((.34, -.40, -.35)).lerp(Vector((.0, -.045, -.012)), near) if t < 1.45 else g + Vector((0, -.045, -.012)); look(Vector((-.22 + .06 * ease((t - 2.4) / 2.), .92, 1.50 + .06 * ease((t - 2.4) / 2.))), Vector((mix(-.10, -.02, off), WALL, mix(1.44, 1.62, ease((t - 2.2) / 1.8)))), 0, .12, t, 25); L.data.dof.focus_distance = 1.4
         return [j, y_.hand('L', tip, (-.55, .72, .22), (-.3, -.3, .9), .150)]

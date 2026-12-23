@@ -82,19 +82,23 @@ def s20():
     light(SUN, 5.); x, y = 60., 116.; g = land(x, y); at0 = Vector((x, -y, g)); trees = firs((x - 40, y - 40, x + 40, y + 40), 1.1, (x, y, 9.)); island(1, (-20, -20, 200, 210), 'Near'); L = camera(125, 5.6); r = random.Random(12); H_ = lambda a, b: land(a, -b); low = lambda a, b, up=0.: Vector((a, b, H_(a, b) + up)); stones = paint('HearthStone', (.085, .08, .072), .95); parts = []
     for k in range(11): a = 6.283 * k / 11 + r.uniform(-.12, .12); p = low(at0.x + .46 * math.cos(a), at0.y + .46 * math.sin(a), .04); q = r.uniform(.08, .13); v, f_ = ball(tuple(p), q, (r.uniform(.9, 1.3), r.uniform(.8, 1.2), .72), 9); parts.append(([(u[0] + .02 * math.sin(30 * u[1] + k), u[1] + .02 * math.sin(28 * u[2] + k), u[2] + .012 * math.sin(33 * u[0])) for u in v], f_))
     mesh('Hearth', *join(parts), stones); mesh('Ash', *join([ball(tuple(low(at0.x + r.gauss(0, .12), at0.y + r.gauss(0, .12), .0)), r.uniform(.08, .16), (1, 1, .22), 8) for _ in range(9)]), paint('Ash', (.055, .052, .05), 1.)); mesh('Char', *join([tube([low(at0.x + .30 * math.cos(a), at0.y + .30 * math.sin(a), .05), low(at0.x - .12 * math.cos(a + .3), at0.y - .12 * math.sin(a + .3), .07)], [.028, .02], 7) for a in (.4, 2.2, 4.3)]), paint('Charred', (.018, .016, .015), .8))
-    bl = []
-    for _ in range(9000):
-        a, d = r.uniform(0, 6.283), .55 + abs(r.gauss(0, 1.5)); b = Vector((at0.x + d * math.cos(a), at0.y + d * math.sin(a), 0)); 
-        if (b - Vector((at0.x + .74, at0.y - .10, 0))).length < .10: continue
-        h, w = r.uniform(.07, .24), r.uniform(-.09, .09); z = H_(b.x, b.y) - .02; u = Vector((math.cos(a * 7), math.sin(a * 7), 0)) * .0022; bl.append(([(b.x - u.x, b.y - u.y, z), (b.x + u.x, b.y + u.y, z), (b.x + w * .4, b.y + w * .3, z + h * .7), (b.x + w, b.y + w * .7, z + h)], [(0, 1, 2), (2, 1, 3)]))
-    mesh('Grass', *join(bl), paint('GrassBlade', (.075, .115, .03), .7)); cup = story_thing('BlueCup', low(at0.x + .74, at0.y - .10, .035), 2.1); cup.rotation_quaternion = Euler((.32, .18, 2.1)).to_quaternion(); eye = at0 + Vector((6.6, -5.6, 7.4))
+    bl = [[], [], []]   # fresh, yellowed, dead: blades that bend over, in tufts
+    tufts = [(r.uniform(0, 6.283), .60 + abs(r.gauss(0, 1.6))) for _ in range(900)]
+    for a0, d0 in tufts:
+        tall, kind = r.uniform(.6, 1.25), r.random()
+        for _ in range(15):
+            b = Vector((at0.x + d0 * math.cos(a0) + r.gauss(0, .045), at0.y + d0 * math.sin(a0) + r.gauss(0, .045), 0))
+            if (b - Vector((at0.x + .74, at0.y - .10, 0))).length < .10 or (b - Vector((at0.x, at0.y, 0))).length < .50: continue
+            h, a = r.uniform(.07, .22) * tall, r.uniform(0, 6.283); out = Vector((math.cos(a), math.sin(a), 0)) * r.uniform(.2, 1.) * h; u = Vector((-math.sin(a), math.cos(a), 0)) * r.uniform(.0018, .0034); z = H_(b.x, b.y) - .02; up_ = Vector((b.x, b.y, z)); mid = up_ + out * .32 + Vector((0, 0, h * .62)); tip = up_ + out + Vector((0, 0, h * r.uniform(.70, 1.)))
+            bl[0 if kind < .55 else 1 if kind < .82 else 2].append(([tuple(q) for q in (up_ - u, up_ + u, mid + u * .8, mid - u * .8, tip)], [(0, 1, 2, 3), (3, 2, 4)]))
+    [mesh('Grass' + n_, *join(g_), paint('GrassBlade' + n_, c_, .55, through=.35)) for n_, g_, c_ in zip(('Fresh', 'Pale', 'Dead'), bl, ((.060, .105, .028), (.130, .135, .045), (.190, .150, .080)))]; cup = story_thing('BlueCup', low(at0.x + .74, at0.y - .10, .035), 2.1); cup.rotation_quaternion = Euler((.32, .18, 2.1)).to_quaternion(); eye = at0 + Vector((6.6, -5.6, 7.4))
     br = []
     for k in range(8): fr = .20 + .05 * k; w_ = (at0 - eye).normalized(); s_ = w_.cross(Vector((0, 0, 1))).normalized(); a_ = (.15, 2.9, 3.4, -.35, .5, 2.6, 3.8, 6.0)[k]; c_ = eye.lerp(at0, fr) + (s_ * math.cos(a_) * 1.35 + w_.cross(s_) * math.sin(a_)) * (11 * fr * .25 + .40); d = Vector((r.gauss(0, 1), r.gauss(0, 1), -.2)).normalized(); br += [tube([c_ - d * .7, c_, c_ + d * .7], [.014, .009, .003], 5)] + [([c_ + d * u, c_ + d * u + Vector((r.gauss(0, .10), r.gauss(0, .10), -.05)), c_ + d * (u + .04)], [(0, 1, 2)]) for u in [r.uniform(-.65, .65) for _ in range(60)]]
     mesh('NearBoughs', *join(br), paint('Fir', (.022, .040, .018), .85))
     def go(t, f):
         sway = Vector((.25 * math.sin(2.4 * t), .18 * math.sin(2.1 * t + 1), .06 * math.sin(6 * t) * math.exp(-t))); drop = 4.9 * max(0, t - 1.72) ** 2 * 6; at = eye + sway - Vector((0, 0, drop)); to = cup.location.lerp(at0, .35) + Vector((.0, 0, .05)); look(at, to + Vector((0, 0, .6 * ease((.35 - t) / .35))), .04 * math.sin(2.4 * t), .5, t, 42, 1.6); L.data.dof.focus_distance = (at - to).length; return [cam]
     return go
-SHOTS.update({n: globals()[f's{n:02d}'] for n in (2, 7, 9, 19, 20)}); EXPOSE.update({19: .5, 20: .6})
+SHOTS.update({n: globals()[f's{n:02d}'] for n in (2, 7, 9, 19, 20)}); EXPOSE.update({19: .5, 20: .95})
 SECONDS[21] = 5; EXPOSE[21] = .35
 def s21():
     """The three of them, seen from the instruments: Nigar at the yoke, Rauf beside her with the chart, Əli behind between them"""

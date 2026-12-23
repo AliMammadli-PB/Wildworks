@@ -181,6 +181,19 @@ def bring(name, parent=None, at=(0, 0, 0)):
         S.collection.objects.link(o)
         if o.parent is None: o.parent = h
     return e, got
+def carried(o, cloth_='GX_PackCanvas'):
+    """A canvas bag that has been packed and carried: soft between its seams, rubbed pale and dirty in patches, its weave to be seen"""
+    d = o.modifiers.new('Fine', 'SUBSURF'); d.subdivision_type = 'SIMPLE'; d.levels = d.render_levels = 3
+    for k, (size, deep) in enumerate(((.16, .016), (.055, .007))): x = bpy.data.textures.new(f'Sag{k}', 'CLOUDS'); x.noise_scale = size; x.noise_depth = 1; q = o.modifiers.new(f'Sag{k}', 'DISPLACE'); q.texture = x; q.strength = deep; q.mid_level = .58; q.texture_coords = 'LOCAL'
+    for m in o.data.materials:
+        if not m.name.startswith(cloth_) or 'Worn' in m.node_tree.nodes: continue
+        N, l = m.node_tree.nodes, m.node_tree.links; b = next(n for n in N if n.type == 'BSDF_PRINCIPLED'); c = b.inputs['Base Color']; at = N.new('ShaderNodeTexCoord'); n = N.new('ShaderNodeTexNoise'); n.name = 'Worn'; n.inputs['Scale'].default_value = 11.; n.inputs['Detail'].default_value = 9; n.inputs['Roughness'].default_value = .66; l.new(at.outputs['Object'], n.inputs[0]); r = N.new('ShaderNodeMapRange'); [setattr(r.inputs[k], 'default_value', v) for k, v in ((1, .33), (2, .70), (3, .50), (4, 1.45))]; l.new(n.outputs[0], r.inputs[0]); x = N.new('ShaderNodeVectorMath'); x.operation = 'SCALE'; x.inputs[0].default_value = c.default_value[:3]
+        if c.links: l.new(c.links[0].from_socket, x.inputs[0])
+        l.new(r.outputs[0], x.inputs['Scale']); l.new(x.outputs[0], c); a = N.new('ShaderNodeMath'); a.operation = 'ADD'
+        for k, way in enumerate('XYZ'[:2]): w = N.new('ShaderNodeTexWave'); w.bands_direction = way; w.inputs['Scale'].default_value = 150.; w.inputs['Distortion'].default_value = 1.4; l.new(at.outputs['Object'], w.inputs[0]); l.new(w.outputs[1], a.inputs[k])
+        u = N.new('ShaderNodeBump'); u.inputs['Distance'].default_value = .0007; u.inputs['Strength'].default_value = .6; l.new(a.outputs[0], u.inputs['Height']); i = b.inputs['Normal']
+        if i.links: l.new(i.links[0].from_socket, u.inputs['Normal'])
+        l.new(u.outputs[0], i); [l.remove(k) for k in list(b.inputs['Roughness'].links)]; b.inputs['Roughness'].default_value = .92
 def plane(glass='Whole', door=True, prop='turning'):
     """Nose to +X, left wing to +Y; the origin 17 cm over the cabin's floor. The door is on the right, x -1.04 to -.03; seats at x .37 and -.57, y -.285 and .285, their tops at z .26; the step at (-.40, -.80, -.41)."""
     e, q = bring('Plane', at=(.15, 0, -1.255)); e['q'] = 0; PARTS[e.name] = q; show_glass(e, glass); q['Plane_Door'].hide_render = not door
@@ -368,7 +381,7 @@ def s04():
         n.bend('head', (.4, 0, 1), -.45 * tilt + .06 * wobble(8, t)); n.bend('neck01', (0, 1, 0), .10 * tilt); n.pose(f, Fly=1); r.bend('head', (0, .5, 1), .75 * turn + .06 * wobble(9, t)); r.pose(f, Sit=1); return [e, c, *steer(n, .3 * d), *hold(r, c)]
     return go
 def s05():
-    light(SUN_AIR); e = plane(); g = window(e, (-.35, .72, 1.12), (-.58, -.3, .5), 34); r = Body('Rauf', e); r.root.location = (-.11, -.12, .46); r.root.rotation_quaternion = Euler((0, .35, 2.75)).to_quaternion(); r.curl('L', .35, .3); r.curl('R', .5, .45); r.pose(Sit=1); L = camera(50, 2.8); p, q = bring('Pack', e); PARTS[p.name] = q; card, stitch = q['Pack_Card'], q['Pack_Stitches']; card.rotation_mode = 'QUATERNION'; island(8); sea()
+    light(SUN_AIR); e = plane(); g = window(e, (-.35, .72, 1.12), (-.58, -.3, .5), 34); r = Body('Rauf', e); r.root.location = (-.11, -.12, .46); r.root.rotation_quaternion = Euler((0, .35, 2.75)).to_quaternion(); r.curl('L', .35, .3); r.curl('R', .5, .45); r.pose(Sit=1); L = camera(50, 2.8); p, q = bring('Pack', e); PARTS[p.name] = q; carried(q['Pack_Body']); card, stitch = q['Pack_Card'], q['Pack_Stitches']; card.rotation_mode = 'QUATERNION'; island(8); sea()
     thread = mesh('Pulled', *tube([(0, .05 * math.sin(k * 1.1) * (k / 9), .16 * k / 9) for k in range(10)], .0011, 6), paint('Thread', (.62, .58, .46), .9), parent=e)
     def go(t, f):
         put_plane(e, -128 + t, .16 * wobble(3, t, .45), 0); d = shake(t, .002); up = ease(t / .8) * (1 - ease((t - 2.0) / .5)); p.location = Vector((-.60, -.33, .29)) + d; p.rotation_quaternion = Euler((0, 0, .10)).to_quaternion(); card.rotation_quaternion = Euler((-.95 * up, 0, 0)).to_quaternion() @ Euler((0, 0, math.pi)).to_quaternion(); card.location = Vector((-.06, -.03, .262 + .040 * up)) + Euler((-.95 * up, 0, 0)).to_matrix() @ Vector((.148, -.018, 0)); m = Matrix.LocRotScale(p.location, p.rotation_quaternion, None); c = Euler((-.95 * up, 0, 0)).to_matrix()

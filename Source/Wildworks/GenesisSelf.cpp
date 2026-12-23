@@ -43,7 +43,7 @@ int32 UGenesisSession::SelfRank(FName On)
 	const FString K=On.ToString();
 	if (K.StartsWith(TEXT("hurt."))||K==TEXT("die")) return 0;
 	if (K.StartsWith(TEXT("again."))) return 3;
-	for (const TCHAR* Head:{TEXT("goal."),TEXT("era."),TEXT("take."),TEXT("make."),TEXT("build."),TEXT("see."),TEXT("first."),TEXT("start")}) if (K.StartsWith(Head)) return 2;
+	for (const TCHAR* Head:{TEXT("goal."),TEXT("era."),TEXT("take."),TEXT("make."),TEXT("build."),TEXT("see."),TEXT("first."),TEXT("story."),TEXT("start")}) if (K.StartsWith(Head)) return 2;
 	static const TSet<FString> Talk={TEXT("chop"),TEXT("fell"),TEXT("hunt.start"),TEXT("hunt.hit"),TEXT("hunt.kill"),TEXT("roast"),TEXT("eat"),
 		TEXT("rain"),TEXT("thunder"),TEXT("snow"),TEXT("heat"),TEXT("wind"),TEXT("night"),TEXT("morning"),TEXT("fire"),TEXT("idle"),TEXT("lonely"),TEXT("works"),TEXT("stopped"),TEXT("drive"),TEXT("sail")};
 	return Talk.Contains(K)?3:1;
@@ -65,15 +65,32 @@ bool UGenesisSession::Self(FName On)
 		const double Since=Now-SelfBlow;
 		if (Since>=0&&Since<.3) return true; // the same blow, told twice
 		SelfBlow=Now;
-		if (Since>=0&&Since<6&&GXSelfOf("hurt.cry")) On="hurt.cry";
+		static const TSet<FName> Beastly={"hurt.boar","hurt.deer","hurt.wolf","hurt.goat"};
+		if (GXSelfOf("hurt.cry")&&Beastly.Contains(On)) {SelfSore=On;On="hurt.cry";} // what he thinks of the beast he says when it is over
+		else if (Since>=0&&Since<6&&GXSelfOf("hurt.cry")) On="hurt.cry";
 	}
-	// The same mistake once more: now it is he himself who gets it.
-	static const TSet<FName> Mistakes={"wrong.tool","wrong.fist","miss","miss.beast","cannot.build","too.far","no.port","missing","bed.day","eat.full","no.fuel","overload"};
-	if (const double* Was=SelfAt.Find(On);Was&&Mistakes.Contains(On)&&Now-*Was<120&&GXSelfOf("wrong"))
+	// A mistake: the first time he says why, the second time he scolds himself, after that there is nothing left to say.
+	static const TSet<FName> Mistakes={"wrong.tool","wrong.fist","miss","missing","full","bed.day","eat.full","eat.none"};
+	FName Slip;
+	if (Mistakes.Contains(On))
 	{
-		if (Now-*Was<12) return false;
-		On="wrong";
+		auto& Err=SelfErr.FindOrAdd(On);
+		const double Since=Now-Err.Value;
+		Err.Value=Now;
+		if (Since<0||Since>120) Err.Key=0;
+		else if (Since<4) return false; // still the same one
+		if (Err.Key>1) return false;
+		Slip=On;
+		if (Err.Key==1&&GXSelfOf("wrong")) On="wrong";
 	}
+	// Something that will not go together is said once, until something does.
+	static const TSet<FName> Faults={"cannot.build","too.far","no.port"};
+	const int32 Built=S->Units.Num()+S->Links.Num();
+	if (const int32* Was=SelfFault.Find(On);Was&&*Was==Built) return false;
+	// One word about the sky in a day.
+	static const TSet<FName> Sky={"rain","thunder","snow","heat","wind"};
+	const int32 Today=int32((S->Time/180+8)/24);
+	if (Sky.Contains(On)&&SelfSky==Today) return false;
 	const FName Once=*(TEXT("Self.")+On.ToString());
 	if (Rank==2)
 	{
@@ -87,10 +104,15 @@ bool UGenesisSession::Self(FName On)
 	const bool bBusy=Now<SelfEnd;
 	if (Rank>0&&(Hushed()||(bBusy&&(Rank>=SelfNow||SelfNow==0)))) return false;
 	if (Rank==0&&(Title>0||bFilm)) return false;
-	static const float Pause[]={5,25,70}; // seconds between two of a kind
-	if (const double* Was=SelfAt.Find(On);Was&&Now-*Was<(On=="hurt.cry"?.8:On=="wrong"?12.:Pause[Rank==3?2:Rank]*(Rank==3&&Much>2?.6:1.))) return false;
+	static const float Pause[]={5,25,90}; // seconds between two of a kind
+	static const TSet<FName> Seldom={"overload","no.fuel","boat.shallow","truck.steep","heavy"};
+	if (const double* Was=SelfAt.Find(On);Was&&Now-*Was<(On=="hurt.cry"?.8:On=="wrong"?12.:Seldom.Contains(On)?120.:Pause[Rank==3?2:Rank])) return false;
 	if (Rank==3&&Now-SelfEnd<(Much>2?25:60)) return false;
-	return Utter(On,Rank);
+	if (!Utter(On,Rank)) return false;
+	if (!Slip.IsNone()) SelfErr[Slip].Key++;
+	if (Faults.Contains(On)) SelfFault.Add(On,Built);
+	if (Sky.Contains(On)) SelfSky=Today;
+	return true;
 }
 // He stops in the middle. A lesson that was cut short is given again from its beginning.
 void UGenesisSession::SelfBreak(float Fade)
@@ -110,12 +132,14 @@ bool UGenesisSession::Utter(FName On,int32 Rank)
 	const auto* Of=GXSelfOf(On);
 	if (!Of) return false;
 	const auto& List=SelfLines();
-	const bool Rude=UWWUserSettings::Get()->bRude;
+	const bool Rude=UWWUserSettings::Get()->bRude,bNews=S->Milestones.Contains("Answered");
+	// Of a strong line and its calm half only one is ever heard, and nobody mourns friends he has heard from.
+	auto May=[&](const FGXSelf& Of1){return (Rude?Of1.Rude||!Of1.Half:!Of1.Rude)&&!(bNews&&Of1.Lost)&&!(Of1.Once&&S->Seen.Contains(*(FString(TEXT("Self."))+Of1.Id)));};
 	// One of its lines, none a second time before all of them have been heard.
 	TArray<int32> Open;
 	for (int32 Pass=0;Pass<2&&Open.IsEmpty();Pass++)
 	{
-		for (int32 I:*Of) if ((Rude||!List[I].Rude)&&!SelfUsed.Contains(I)&&!(List[I].Once&&S->Seen.Contains(*(FString(TEXT("Self."))+List[I].Id)))) Open.Add(I);
+		for (int32 I:*Of) if (May(List[I])&&!SelfUsed.Contains(I)) Open.Add(I);
 		if (Open.IsEmpty()) for (int32 I:*Of) if (I!=SelfLine) SelfUsed.Remove(I);
 	}
 	if (Open.IsEmpty()) return false;
@@ -148,7 +172,21 @@ void UGenesisSession::SelfTick(float Dt)
 	else SelfStill+=Dt;
 	if ((SelfLook-=Dt)>0||Frozen()) return;
 	SelfLook=.5f;
-	if (!SelfWait.IsEmpty()&&!Hushed()&&!IsModal()&&Now-SelfEnd>(SelfNow==2?2.5:1.)) {const FName Next=SelfWait[0];SelfWait.RemoveAt(0);if (!S->Seen.Contains(*(TEXT("Self.")+Next.ToString()))) Utter(Next,2);}
+	const auto* Want=NextGoal();
+	const FString ThisGoal=Want&&!bEndless?TEXT("goal.")+Want->Item.ToString():FString();
+	if (!SelfWait.IsEmpty()&&!Hushed()&&!IsModal()&&!Planning()&&Now-SelfEnd>(SelfNow==2?2.5:1.))
+	{
+		const FName Next=SelfWait[0];SelfWait.RemoveAt(0);
+		const FString Told=Next.ToString();
+		const bool bPast=Told.StartsWith(TEXT("goal."))&&Told!=ThisGoal&&Told!=ThisGoal+TEXT("Auto"); // done before he came to it
+		if (!bPast&&!S->Seen.Contains(*(TEXT("Self.")+Told))) Utter(Next,2);
+	}
+	// The beast is gone or down, and he finds his words. Too late is too late.
+	if (!SelfSore.IsNone()&&Now-SelfBlow>6)
+	{
+		if (Now-SelfBlow<25&&C->Health>0&&!Hushed()) Utter(SelfSore,0);
+		SelfSore=NAME_None;
+	}
 
 	// The first of each thing: taken, made or built. An older world has seen most of it.
 	const bool bOld=!S->Seen.Contains("Self.on")&&S->Time>30;
@@ -164,10 +202,9 @@ void UGenesisSession::SelfTick(float Dt)
 	if (SelfWait.IsEmpty())
 	{
 		if (S->Time<60) Self("start");
-		if (const auto* Want=NextGoal();Want&&!bEndless)
+		if (!ThisGoal.IsEmpty())
 		{
-			const FString Aim=TEXT("goal.")+Want->Item.ToString();
-			Self(*(Want->Auto&&S->Seen.Contains(*(TEXT("Self.")+Aim))?Aim+TEXT("Auto"):Aim)); // the same thing once more, now by machines
+			Self(*(Want->Auto&&S->Seen.Contains(*(TEXT("Self.")+ThisGoal))?ThisGoal+TEXT("Auto"):ThisGoal)); // the same thing once more, now by machines
 		}
 	}
 	// The first of its kind has words of its own; after that it is a remark.
@@ -265,7 +302,7 @@ void UGenesisSession::SelfTest()
 	auto* Set=UWWUserSettings::Get();
 	const int32 Much=Set->SelfTalk;const bool Rude=Set->bRude;const TArray<FName> Seen0=S->Seen;
 	bSelfTest=true;Set->SelfTalk=3;Set->bRude=true;
-	auto Calm=[&]{SelfEnd=SelfBlow=-1000;SelfAt.Reset();SelfNow=9;SelfWait.Reset();};
+	auto Calm=[&]{SelfEnd=SelfBlow=-1000;SelfAt.Reset();SelfErr.Reset();SelfFault.Reset();SelfSky=-1;SelfSore=NAME_None;SelfNow=9;SelfWait.Reset();};
 	TMap<FName,int32> Many;
 	for (const auto& L:List) Many.FindOrAdd(FName(L.On))++;
 	int32 Sounds1=0,Twice=0,Mute=0;
@@ -273,7 +310,9 @@ void UGenesisSession::SelfTest()
 	{
 		TSet<int32> Heard1;int32 Last=-1;
 		for (int32 I=0;I<N*2;I++) {Calm();if (Utter(On,SelfRank(On))) {Twice+=N>1&&SelfLine==Last;Last=SelfLine;Heard1.Add(SelfLine);}}
-		if (Heard1.Num()<N) {Mute++;UE_LOG(LogTemp,Display,TEXT("GENESIS SELF %s: %d of %d lines heard"),*On.ToString(),Heard1.Num(),N);}
+		int32 Due=0; // the calm half of a pair stays unsaid while he may swear, and what is said of lost friends once they answer
+		for (const auto& L:List) Due+=FName(L.On)==On&&(L.Rude||!L.Half)&&!(L.Lost&&S->Milestones.Contains("Answered"));
+		if (Heard1.Num()<Due) {Mute++;UE_LOG(LogTemp,Display,TEXT("GENESIS SELF %s: %d of %d lines heard"),*On.ToString(),Heard1.Num(),Due);}
 	}
 	for (const auto& L:List) for (const TCHAR* Of:{TEXT("AZ"),TEXT("EN"),TEXT("TR")}) {const FString File=FString(L.Id)+TEXT("_")+Of;Sounds1+=LoadObject<USoundBase>(nullptr,*FString::Printf(TEXT("/Game/Genesis/Self/%s.%s"),*File,*File),nullptr,LOAD_NoWarn|LOAD_Quiet)!=nullptr;}
 	UE_LOG(LogTemp,Display,TEXT("GENESIS SELF: %d lines, %d triggers, %d of %d recordings"),List.Num(),Many.Num(),Sounds1,3*List.Num());
@@ -287,8 +326,11 @@ void UGenesisSession::SelfTest()
 		Self("hurt.fall");Expect(FName(List[SelfLine].On)=="hurt.fall",TEXT("pain cuts in"));
 		Self("heavy");Expect(FName(List[SelfLine].On)=="hurt.fall",TEXT("and nothing cuts pain off"));
 		SelfBlow-=3;Self("hurt.fall");Expect(FName(List[SelfLine].On)=="hurt.cry",TEXT("a second blow is only a cry"));
-		Calm();SelfAt.Add("wrong.tool",C->GetWorld()->GetTimeSeconds()-40);Self("wrong.tool");
-		Expect(FName(List[SelfLine].On)=="wrong",TEXT("the same mistake twice, and he scolds himself"));
+		Calm();Self("hurt.wolf");Expect(FName(List[SelfLine].On)=="hurt.cry"&&SelfSore=="hurt.wolf",TEXT("a bite is a cry, the words come after the fight"));
+		auto Later=[&]{for (auto& [K,V]:SelfErr) V.Value-=40;for (auto& [K,V]:SelfAt) V-=40;SelfEnd=-1000;SelfNow=9;SelfLine=-1;};
+		Calm();Self("wrong.tool");const bool bWhy=SelfLine>=0&&FName(List[SelfLine].On)=="wrong.tool";
+		Later();Self("wrong.tool");const bool bScold=SelfLine>=0&&FName(List[SelfLine].On)=="wrong";
+		Later();Self("wrong.tool");Expect(bWhy&&bScold&&SelfLine<0,TEXT("a mistake: why, then a scolding, then silence"));
 		Calm();Self("take.Stone");SelfLook=0;SelfTick(.01f);
 		Expect(S->Seen.Contains("Self.take.Stone"),TEXT("the first stone is named"));
 		Self("hurt.fall");Expect(!S->Seen.Contains("Self.take.Stone")&&SelfWait.Contains("take.Stone"),TEXT("a lesson cut short waits to be given again"));

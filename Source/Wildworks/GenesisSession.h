@@ -511,7 +511,7 @@ public:
 	TArray<FGXRig> Rigs; // one for each of S->Trucks
 	int32 Driving=-1;
 	// GenesisSelf.cpp: Ali, the one who is played, talks to himself
-	struct FGXSelf{const TCHAR* Id;const TCHAR* On;bool Once;bool Rude;const TCHAR* Az;const TCHAR* En;const TCHAR* Tr;};
+	struct FGXSelf{const TCHAR* Id;const TCHAR* On;bool Once;bool Rude;bool Half;bool Lost;const TCHAR* Az;const TCHAR* En;const TCHAR* Tr;}; // Half: one of a strong and a calm line; Lost: not once the friends have answered
 	static const TArray<FGXSelf>& SelfLines();
 	static int32 SelfRank(FName On);
 	bool Self(FName On); // something happened he may have a word on; true when he says something
@@ -525,6 +525,10 @@ public:
 	int32 SelfLine=-1,SelfNow=9,SelfEra=-1,SelfPart=-1,Missed=0; // SelfNow: the rank of what he said last
 	double SelfEnd=-1000,SelfBlow=-1000;
 	TMap<FName,double> SelfAt;
+	TMap<FName,TPair<int32,double>> SelfErr; // how often in a row, and when last
+	TMap<FName,int32> SelfFault;             // how much stood when he said it
+	FName SelfSore;                          // the beast he has yet to swear at
+	int32 SelfSky=-1;
 	TSet<int32> SelfUsed;
 	TSet<FName> SelfKnown;
 	TArray<FName> SelfWait; // what he will teach next

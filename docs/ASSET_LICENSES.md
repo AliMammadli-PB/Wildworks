@@ -7,6 +7,11 @@ touches or was asked to touch. This file states facts found; it is not legal adv
 - `GX_Pine*`, `GX_FirYoung*` (`Art/blender/trees.py`): Poly Haven `pine_tree_01`, `pine_sapling_medium`, `fir_sapling_medium` (CC0), thinned, their needles made anew.
 - `GX_StoneGroup*`, `GX_Shell`, `GX_DryLeaf*`, `GX_DryBranch`: Poly Haven `namaqualand_stones_01`, `lambis_shell`, `dry_quiver_leaf`, `dead_quiver_branch_02` (CC0). `GX_MeadowTuft*`, `GX_Tussock*`, `GX_Reeds*`: our own (`Art/blender/nature.py`).
 
+## Goods, food and tools (0.9.1)
+- `GX_Copper`, `GX_Ingot`, `GX_Plate`, `GX_Gear`, `GX_Motor`, `GX_Filter`, `GX_Meat`, `GX_Roast` (`Art/blender/goods.py`): our own shapes and surfaces; rust from Poly Haven `rust_coarse_01` (CC0). The motor's plate names no real maker.
+- `GX_StoneAxe` (`Art/blender/tools.py`): shaft of Poly Haven `wooden_axe_03` (CC0), stone and lashing our own. `GX_HandHammer`: Poly Haven `cross_pein_hammer` (CC0).
+- Poly Haven's licence page (read 2026-12-23): CC0 for all assets, commercial use and redistribution allowed, no credit needed.
+
 ## Opening film (Art/film)
 - Plane, canopies (in the air and fallen), pack, receiver, goose, feathers, the three figures: our own, `Art/blender/film.py`. No real maker's name or registration.
 - Under the figures' clothes: MakeHuman's base mesh, default skeleton and weights (`Art/makehuman`), released as CC0 by the MakeHuman team / Data Collection AB; each file says so. Not the supplied main character.

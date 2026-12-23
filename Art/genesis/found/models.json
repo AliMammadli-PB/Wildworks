@@ -142,8 +142,8 @@
  "Kiln": {"place": "built by the player", "bump": "box", "axe": false, "note": "mouth to +X; soot round the mouth and on the chimney; the live coals are the surface Fire", "triangles": 39970},
  "Wood": {"place": "carried", "bump": "none", "axe": false, "triangles": 2680},
  "Plank": {"place": "carried", "bump": "none", "axe": false, "triangles": 756},
- "Copper": {"place": "carried", "bump": "none", "axe": false, "triangles": 2658},
- "Ingot": {"place": "carried", "bump": "none", "axe": false, "triangles": 2658},
+ "Copper": {"place": "carried", "bump": "none", "axe": false, "note": "three cast bars", "triangles": 2640},
+ "Ingot": {"place": "carried", "bump": "none", "axe": false, "note": "three cast bars", "triangles": 2640},
  "Cable": {"place": "carried", "bump": "none", "axe": false, "note": "a reel of copper wire", "triangles": 5576},
  "Plastic": {"place": "carried", "bump": "none", "axe": false, "note": "a sack of pellets", "triangles": 25150},
  "Silicon": {"place": "carried", "bump": "none", "axe": false, "note": "a crystal and its slices", "triangles": 2888},
@@ -353,5 +353,13 @@
  "ShipBridge": {"place": "west beach, the very transform of WreckStern", "bump": "mesh", "axe": false, "note": "walk-in bridge with wings, boat deck and both stairs; has glass (ClearPane), so no Nanite; interior worth its full detail to about 25 m", "triangles": 51842},
  "ShipGangway": {"place": "west beach, the very transform of WreckStern", "bump": "mesh", "axe": false, "note": "the way up from the sand, on the side of the land; its lower end goes on to about 5.5 m below the bulwark and vanishes in the sand", "triangles": 1436},
  "BridgeDoor": {"place": "ShipBridge, see model-olculeri.md", "bump": "block", "axe": false, "note": "hinge at the origin, leaf along +X, opens inwards: towards -Y here, +Y in Unreal; the middle of its porthole is glass", "triangles": 2166},
- "BridgeChair": {"place": "ShipBridge, see model-olculeri.md", "bump": "mesh", "axe": false, "note": "upright, looks to -Y here, +Y in Unreal; leans against the door by 17 degrees", "triangles": 1246}
+ "BridgeChair": {"place": "ShipBridge, see model-olculeri.md", "bump": "mesh", "axe": false, "note": "upright, looks to -Y here, +Y in Unreal; leans against the door by 17 degrees", "triangles": 1246},
+ "Plate": {"place": "carried", "bump": "none", "axe": false, "note": "NEW here: was in Machines.glb. Five sheets, banded", "triangles": 1096},
+ "Gear": {"place": "carried", "bump": "none", "axe": false, "note": "NEW here: was in Machines.glb", "triangles": 4540},
+ "Motor": {"place": "carried", "bump": "none", "axe": false, "note": "NEW here: was in Machines.glb", "triangles": 4638},
+ "Filter": {"place": "carried", "bump": "none", "axe": false, "note": "NEW here: was in Machines.glb", "triangles": 4904},
+ "Meat": {"place": "carried", "bump": "none", "axe": false, "note": "three cuts of venison", "triangles": 3576},
+ "Roast": {"place": "carried", "bump": "none", "axe": false, "note": "venison on two sticks", "triangles": 7724},
+ "StoneAxe": {"place": "in the hand", "bump": "none", "axe": false, "note": "takes the place of wooden_axe_03: same shaft, same origin, edge at Y -12.2; needs Tools/tool_sockets.py", "triangles": 7310},
+ "HandHammer": {"place": "in the hand", "bump": "none", "axe": false, "note": "takes the place of TrailHammer: butt at z -11.9, neck near 26; needs Tools/tool_sockets.py", "triangles": 2124}
 }

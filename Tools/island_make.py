@@ -119,7 +119,7 @@ for l in plan['lakes']:
     water[m] = z; pond[m] = len(lakes) + 1; stones = np.maximum(stones, m * 1.); lakes.append(dict(name=l['name'], pos=[round(mid[0]), round(mid[1]), z], reach=round(reach + 200), hectares=round(size, 1), cells=cells))
     say(l['name'], '%.1f ha, %.1f m deep' % (size, (z - h[m].min()) / 100))
 
-rivers, full = [], pond.copy()
+rivers, full, beside = [], pond.copy(), np.full((SIZE, SIZE), 1e6, np.float32)   # beside: how far from the edge of the nearest running water
 for r in plan['rivers']:
     p = even(np.array(r['points'], float)[:, [0, 1, 3]], 100); name = r['name']
     if name == 'Vale River' and stream is not None:   # it takes over where the stream ends, in its direction and as wide
@@ -147,6 +147,7 @@ for r in plan['rivers']:
     dry = np.maximum(g, lv + 22 + 14 * np.sin(X[where] / 310) * np.sin(Y[where] / 270))  # nothing beside the water lies lower than it
     new = np.where(dist < hf, bed, lv + (dry - lv) * ease(out * .92 + .08 * (out > 0)))
     past = ease((dist - hf - 900) / 900); new = np.where(dist < hf + 260 + hf * .5, new, dry * (1 - past) + g * past)
+    beside[where] = np.minimum(beside[where], dist - hf)
     lake = water[where] > g + 5; sea = g < SEA - 20; hold = mine[where] | lake | sea      # not in the vale's own square, nor in standing water
     end = row >= n - 2; new = np.where(hold | end, g, new)
     h[where] = new; soft = nd.gaussian_filter(h[where], 1.3); h[where] = np.where((dist > hf + 80) & (dist < hf + 1400) & ~hold, soft, h[where])
@@ -161,6 +162,10 @@ for r in plan['rivers']:
 for k, l in enumerate(lakes):   # nor does its sheet of water reach out over the brook: that hung up to 90 cm in the air where the bed goes down
     kept, lost = [(m[:4032, :4032]).reshape(1008, 4, 1008, 4).any((1, 3)) for m in (pond == k + 1, (full == k + 1) & (pond != k + 1))]
     l['cells'] = [[int(a), int(b)] for a, b in zip(*np.nonzero(kept & ~lost)[::-1])]; say(l['name'], 'gives', int(lost.sum()), 'squares to its brook')
+    # Where the sheet ends beside the brook the lake would stand open, up to 90 cm over the ground: a low bank closes it there, round, and flat under the water.
+    gone = np.zeros((SIZE, SIZE), np.float32); gone[:4032, :4032] = np.kron(lost, np.ones((4, 4), np.float32)); soft = nd.gaussian_filter(gone, 2.5); rim = l['pos'][2]
+    t = ease((beside - 30) / 130) * ease(soft / .12) * (soft > .002); up = np.minimum(rim - 45 + 260 * soft + 6 * np.sin(X / 170) * np.sin(Y / 140), rim + 22 + 5 * np.sin(X / 210 + Y / 160))
+    was = h.copy(); h = np.where((t > 0) & (h < up), h + (up - h) * t, h).astype(np.float32); say(l['name'], 'closed by a bank of', int((h > was + 1).sum()), 'square metres, up to %.0f cm' % (h - was).max())
 
 if stream is not None:   # the river's first bank was heaped over the last metres of the stream that feeds it: its own bed is dug free again
     where, dist, row = near(stream, 900); was = np.full((SIZE, SIZE), np.nan, np.float32); was[box] = real; was = was[where]

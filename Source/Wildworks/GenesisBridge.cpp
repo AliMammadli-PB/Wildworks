@@ -74,10 +74,11 @@ void UGenesisSession::BridgeTick(float Dt)
 		const FVector Me=C->GetActorLocation(),In=ShipAt.InverseTransformPosition(Me);
 		const auto* Isle=AWWIsland::Of(C);
 		auto Within=[&](FName Kind,double Far){const int32 N=Isle?Isle->PlaceKind.IndexOfByKey(Kind):INDEX_NONE;return N!=INDEX_NONE&&FVector::DistSquared2D(Me,Isle->PlaceAt[N])<Far*Far;};
-		const bool bTight=(bShip&&In.X>-1700&&In.X<-250&&In.Y>-800&&In.Y<200)||Within("LakeHouse",900)||Within("IceStation",900)||Within("Rig",1700);
+		// Measured on the models: past the lake house's doorpost and into the wagon only a body of 20 gets, on the ship 24 is enough.
+		const bool bNarrow=Within("LakeHouse",900)||Within("IceStation",900),bTight=bNarrow||(bShip&&In.X>-1700&&In.X<-250&&In.Y>-800&&In.Y<200)||Within("Rig",1700);
 		auto* Bulk1=C->GetCapsuleComponent();
 		const auto* Whole=GetDefault<AWWCharacter>(C->GetClass())->GetCapsuleComponent();
-		const float Full=Whole->GetUnscaledCapsuleRadius(),Tall=Whole->GetUnscaledCapsuleHalfHeight(),Want=bTight?FMath::Min(24.f,Full):Full;
+		const float Full=Whole->GetUnscaledCapsuleRadius(),Tall=Whole->GetUnscaledCapsuleHalfHeight(),Want=bTight?FMath::Min(bNarrow?20.f:24.f,Full):Full;
 		// The ship's lintel hangs 168 over the sill and a body is 176: there one also takes the head in. Feet and eyes stay where they are.
 		const float High=bTight?FMath::Min(78.f,Tall):Tall,Now=Bulk1->GetUnscaledCapsuleHalfHeight();
 		FCollisionQueryParams Q;Q.AddIgnoredActor(C);

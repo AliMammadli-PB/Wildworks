@@ -698,6 +698,16 @@ public:
 	FString ThingSays(int32 What) const;
 	void ThingUse(int32 What);
 	void ThingTest();
+	// GenesisOldCamp.cpp: seven beds, and the box the tapes come from
+	bool ClearSpot(FVector P,double Room,double Near) const;
+	void LayOldCamp(FVector Camp);
+	void BoxTick(float Dt);
+	int32 CampKey() const;
+	FString CampSays(int32 What) const;
+	void CampUse(int32 What);
+	TWeakObjectPtr<AStaticMeshActor> TapeCase,Wage;
+	TArray<TWeakObjectPtr<AStaticMeshActor>> Shutters;
+	float BoxShown=-1; // so many of its windows stand open
 	// GenesisFilters.cpp: the hut with the lever
 	void LayFilters();
 	void FilterPose();

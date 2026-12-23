@@ -46,17 +46,11 @@ void UGenesisSession::LayThings()
 			for (;Out<1600;Out+=60) for (int32 I=0;I<12;I++)
 			{
 				P=Land(Camp+FRotator(0,30*I+Out*.4,0).Vector()*Out);
-				if (P.Z<-1000000||FMath::Abs(P.Z-Camp.Z)>150||InWater(P)||Dip(P,Room*.4)>Room*.05||S->Units.ContainsByPredicate([&](const FGXUnit& U){return FVector::DistSquared2D(U.Pos,P)<FMath::Square(Room+170);})) continue;
-				bool bClear=true;
-				for (int32 J=0;J<5&&bClear;J++)
-				{
-					const FVector R=P+(J<4?FRotator(0,90*J,0).Vector()*Room*.7:FVector::ZeroVector);
-					bClear=!C->GetWorld()->LineTraceSingleByChannel(Hit,R+FVector(0,0,250),R+FVector(0,0,FMath::Max(14.,Room*.25)),ECC_Visibility,Q);
-				}
-				if (bClear) return true;
+				if (FMath::Abs(P.Z-Camp.Z)<150&&ClearSpot(P,Room,170)) return true;
 			}
 			return false;
 		};
+		LayOldCamp(Camp);
 		FVector P;
 		if (!Is(TEXT("Cup"))&&Free(130,30,P)) CupThing=Put(TEXT("BlueCup"),P,FRotator(0,200,0),TEXT("Cylinder"),FVector(.09,.09,.08),Blue);
 		for (const auto& Pile:{TPair<const TCHAR*,double>(TEXT("WoodPile2"),420),TPair<const TCHAR*,double>(TEXT("WoodPile4"),640)}) // what they split for that fire
@@ -142,6 +136,13 @@ void UGenesisSession::ThingTest()
 	Expect(CupThing.IsValid()||S->Milestones.Contains("Cup"),TEXT("the cup lies by the old camp"));
 	Expect(BootThing.IsValid(),TEXT("the boot stands at the lake house"));
 	Expect(!bMine||BadgeThing.IsValid(),TEXT("the badge hangs in the mine"));
+	if (TapeCase.IsValid())
+	{
+		const int32 Was=S->Heard;
+		S->Heard=4;for (int32 I=0;I<80;I++) BoxTick(.1f);
+		Expect(Shutters.Num()==9&&BoxShown==4,TEXT("four tapes heard, four windows open"));
+		S->Heard=Was;BoxShown=-1;BoxTick(0);
+	}
 	if (CupThing.IsValid()&&BootThing.IsValid()) UE_LOG(LogTemp,Display,TEXT("GENESIS THINGS cup %s, boot %s"),*CupThing->GetActorLocation().ToCompactString(),*BootThing->GetActorLocation().ToCompactString());
 	for (int32 What:{WWThing::Cup,WWThing::Lay,WWThing::Boot,WWThing::Badge}) if (What!=WWThing::Lay||bMine) ThingUse(What);
 	Expect(S->Milestones.Contains("Cup")&&S->Milestones.Contains("Boot")&&S->Milestones.Contains("Badge")&&(!bMine||(S->Milestones.Contains("CupLaid")&&CupThing.IsValid())),TEXT("each can be used once"));

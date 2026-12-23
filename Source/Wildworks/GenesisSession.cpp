@@ -68,6 +68,16 @@ UStaticMesh* UGenesisSession::Model(FName K)
 	// Put together from scans and photographs (Art/blender/found.py): they go before all of these.
 	static const TSet<FName> Scanned={"Branch","Leaf","Fiber","Stone","Clay","IronOre","CopperOre","Coal","Rope","Berry","Meat","Roast","Concrete","Biomass","Water","Oil","Fuel","Computer","Kiln","Trap",
 		"OutcropStone","OutcropIronOre","OutcropCopperOre","OutcropCoal","OutcropClay","Bench","Chest"};
+	// The machines with real paint and rust (Tools/machines_import.py), where they have been brought in.
+	static const TSet<FName> Painted={"Assembler","Beam","BeltLeg","BeltSeg","Bio","Blades","Booster","CoalGen","Column","Drill","Drone","DronePort","Filter","Forester","FuelGen","Fusion","Gear","Grab","Miner","Motor",
+		"OilRig","Plate","Plug","Press","Pump","Refinery","Rotor","Server","Smelter","Sorter","Switch","Synth","Tank","Tower","Windmill"};
+	if (Painted.Contains(K))
+		if (auto* Mesh=LoadObject<UStaticMesh>(nullptr,*FString::Printf(TEXT("/Game/Genesis/Machines/StaticMeshes/GX_%s.GX_%s"),*K.ToString(),*K.ToString()),nullptr,LOAD_NoWarn|LOAD_Quiet))
+		{
+			if (K=="Tower") TowerWire=2140; // that one is twenty-two metres high
+			Models.Add(K,Mesh);
+			return Mesh;
+		}
 	if (Scanned.Contains(K))
 		if (auto* Mesh=LoadObject<UStaticMesh>(nullptr,*FString::Printf(TEXT("/Game/Genesis/Found/GX_%s/StaticMeshes/GX_%s.GX_%s"),*K.ToString(),*K.ToString(),*K.ToString()))) {Models.Add(K,Mesh);return Mesh;}
 	if (K=="Bench") Path=TEXT("/Game/Props/WoodenTable_03/StaticMeshes/WoodenTable_03");

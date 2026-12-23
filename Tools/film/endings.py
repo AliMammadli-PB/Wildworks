@@ -1,5 +1,5 @@
 # The four endings, C24 to C27 of design/kino/kadrlar-0.9.1.md, here as 241 to 274. Read by prologue.py after lamp.py.
-SECONDS.update({245: 7, 252: 7, 255: 6})
+SECONDS.update({241: 6, 242: 5, 243: 9, 244: 6, 254: 7, 245: 7, 252: 7, 255: 6})
 def script(size): return ImageFont.truetype(str(ROOT / 'Tools/film/fonts/Caveat.ttf'), size)   # SIL OFL
 def written(name, im, lines, size=1.):
     """Words in ink that come one after another. lines: (text, x, y, height in dots, ink, seconds from, to). Returns the picture to lay on, and where the pen is at a time"""
@@ -48,4 +48,59 @@ def s255():
         shown(t, f); x, y, up = pen(t); q = Vector(((x / 2520 - .5) * W, (.5 - y / 1776) * H, .0128)); far = ease((.8 - t) / .7) + ease((t - 4.7) / .7); q += Vector((.06, -.07, .03)) * far + Vector((0, 0, .005)) * min(1, up); out = writes(r, 'R', p, q, (.38, -.42, .82), .122, (-.42, .82, -.38), (.45, .1, .88))
         at = Vector((-.05, -.25, .30)).lerp(Vector((-.03, -.245, .285)), ease(t / 6)); to = Vector((.012, -.004, .012)); look(at, to, 0, .06, t, 63); L.data.dof.focus_distance = (at - to).length; return out
     return go
-for q in (245, 252, 255): SHOTS[q] = globals()[f's{q}']; EXPOSE[q] = {245: .8}.get(q, .3)
+def boat(who=('You',), mine=True):
+    """The steel motor boat on the night sea; its bow to +X, the bench at the stern. A little light from the instruments"""
+    night(1.); old = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=str(ROOT / 'Art/genesis/found/GX_MotorBoat.glb')); e = empty('BoatAt'); [setattr(o, 'parent', o.parent or e) for o in bpy.data.objects if o not in old and o != e]; night_sea(-.12, .5)
+    out = {}
+    for w in who: b = out[w] = Body(w, e, mine and w == 'You'); b.root.location = (-2.02, .34 if w == 'You' else -.34, .47); b.pose(Sit=1)
+    lamp('AREA', (.40, .05, .78), (-1.9, .1, .6), 1.6, .22, (1., .74, .44), parent=e); lamp('AREA', (-3.6, 2.6, 3.2), (-1.8, 0, .5), 10., 1.6, (.40, .56, 1.), parent=e); return e, out
+def rides(e, t):   # the sea under it, the motor in it
+    e.location = Vector((0, 0, .035 * wobble(71, t, .55) + .0006 * math.sin(95 * t))); e.rotation_quaternion = Euler((.022 * wobble(72, t, .6), .020 * wobble(73, t, .5), 0)).to_quaternion(); return Matrix.LocRotScale(e.location, e.rotation_quaternion, None)
+def shore_far(way, far=1500., lit=()):
+    """The island from the sea at night: a black ridge, and on it small lights. way: the side it lies on. Returns the lights"""
+    r = np.random.default_rng(12); n = 260; x = np.linspace(-1, 1, n); h = sum(r.uniform(.4, 1) * a * np.sin(x * f_ + r.uniform(0, 6)) for f_, a in ((3, 26), (7, 13), (17, 6), (41, 2.6), (97, 1.3))); h = np.maximum(3, (h + 62) * np.clip((1 - x ** 2) * 2.4, 0, 1)); d = Vector(way).normalized(); sd = Vector((-d.y, d.x, 0)); q = lambda u, z, k=0.: tuple(d * (far + k) + sd * u * far * .62 + Vector((0, 0, z)))
+    mesh('RidgeFar', [q(a, -1) for a in x] + [q(a, b) for a, b in zip(x, h)], [(i, i + 1, n + i + 1, n + i) for i in range(n - 1)], paint('RidgeBlack', (.006, .009, .013), 1.), False); out = []
+    for u, z, size, rgb, much in lit: m = paint(f'Far{len(out)}', rgb, .5, glow=much); m.name = f'Far{len(out)}'; o = mesh('FarLight', *ball((0, 0, 0), size, (1, 1, 1), 8), m); o.location = q(u, z, -30); out.append(o)
+    return out
+def works_lights(seed=3):   # what is seen of the factory: rows of panes under a few higher lamps
+    r = random.Random(seed); out = []
+    for row in range(4):
+        for k in range(9): out.append((-.11 + .026 * k + r.uniform(-.004, .004) + .012 * (row % 2), 7 + 9. * row, 1.0, (1., .70 + r.uniform(-.05, .05), .38), 11))
+    return out + [(-.10 + .062 * k, 58 + r.uniform(-3, 9), 1.5, (1., .55, .30), 30) for k in range(4)]
+def wake(e): r = np.random.default_rng(3); n = 90; foam = paint('Foam', (.50, .54, .58), .9, alpha=.5); parts = []; [parts.append(([(-3.3 - 26 * (i / n) ** 1.4, sd * (.25 + 2.4 * (i / n)) + w_ * (.10 + .22 * r.random()) * (1 - i / n), -.10) for i in range(n) for w_ in (-1, 1)], [(2 * i, 2 * i + 1, 2 * i + 3, 2 * i + 2) for i in range(n - 1)])) for sd in (-1, 1)]; return mesh('Wake', *join(parts), foam, False)
+def s241():
+    """In the boat, by the light of the instruments: he opens his hand, the marks of the nails have gone white"""
+    e, b = boat(); y_ = b['You']; L = camera(62, 2.8); P = Vector((-1.62, .30, .80))
+    def go(t, f):
+        m = rides(e, t); k = ease((t - 1.0) / 1.5); y_.curl('L', mix(1.15, .16, k), mix(.8, .2, k)); y_.pose(f, Sit=1); out = [e, y_.hand('L', P + Vector((.075 * k, 0, .0)), (.93, -.16, .12), (.10, .05, -1.), .165)]; at = m @ Vector((-1.96, .30, 1.20)); to = m @ (P + Vector((-.03, 0, 0))); look(at, to, 0, .30, t, 71); L.data.dof.focus_distance = (at - to).length; return out
+    return go
+def s242(clean=False):
+    """Over the stern the lights of the factory grow small; one light under the fourth chimney goes out"""
+    e, b = boat(()); wake(e); far = shore_far((-1, .05, 0), 1500., works_lights()); L = camera(35, 4.)
+    def go(t, f):
+        m = rides(e, t); out = [e]; far[-1].scale = (1e-4,) * 3 if t > 2.6 else (1, 1, 1); out.append(far[-1]); at = m @ Vector((-.95, .20, 1.24)); look(at, m @ Vector((-6., .28, 1.10)), 0, .25, t, 72); L.data.dof.focus_distance = 60.; return out
+    return go
+def s243():
+    """The receiver on his knee; the hand puts it away and picks it up again"""
+    e, b = boat(); y_ = b['You']; L = camera(50, 2.8); r, knob, needle = receiver(e); y_.curl('R', .55, .45); y_.pose(Sit=1); knee = Vector((-1.60, .20, .72)); bench = Vector((-1.95, .03, .47)); lay = Euler((0, -1.35, 0)).to_quaternion()
+    def go(t, f):
+        m = rides(e, t); k = ease((t - 2.4) / 1.3) * (1 - ease((t - 5.9) / 1.4)); c = knee.lerp(bench, k) + Vector((0, 0, .10 * math.sin(math.pi * k))); r.location = c; r.rotation_quaternion = lay; let = ease((t - 3.9) / .5) * (1 - ease((t - 5.2) / .5)); out = [e, r, y_.hand('R', c + Vector((.03, -.03, .045)) + Vector((-.02, .10, .10)) * let, (.80, -.45, -.25), (.25, .1, 1.), .150)]
+        at = m @ Vector((-1.98, .36, 1.22)); to = m @ knee.lerp(bench, k * .45); look(at, to, 0, .30, t, 73); L.data.dof.focus_distance = (at - m @ c).length; return out
+    return go
+def s244():
+    """A blue sleeve holds out the full lid; it leaves the picture and comes back empty"""
+    e, b = boat(('You', 'Rauf')); y_, r = b['You'], b['Rauf']; L = camera(70, 2.8); lid, wv = cup_lid(.8); lid.parent = e; tea = next(o for o in bpy.data.objects if o.name.startswith('TeaTopM')); [(q.curl(k, .62, .5), q.pose(Sit=1)) for q, k in ((y_, 'R'), (r, 'L'))]; mid = Vector((-1.62, .02, .74))
+    def go(t, f):
+        m = rides(e, t); give = ease(t / 1.1); up = ease((t - 2.1) / .9); back = ease((t - 4.1) / .9); own = t >= 1.8; c = Vector((-1.55, -.22, .70)).lerp(mid, give).lerp(Vector((-1.80, .30, 1.30)), up * (1 - back)); lid.location = c; tea.scale = (1, 1, 1) if t < 3.4 else (1e-4,) * 3; ripple(wv, t, f)
+        out = [e, lid, tea, r.hand('L', (c if not own else mid) + Vector((-.015, -.045, .02)) + Vector((.05, -.16, -.05)) * ease((t - 1.8) / .7), (.45, .85, -.10), (.2, -.35, .85), .130), y_.hand('R', c + Vector((-.02, .048, .02)) + Vector((-.08, .16, .02)) * (1 - ease((t - .7) / .9)), (.55, -.80, -.05), (.1, .35, .9), .130)]
+        at = m @ Vector((-1.10, .42, 1.06)); to = m @ (mid + Vector((-.02, 0, .02))); look(at, to, 0, .25, t, 74); L.data.dof.focus_distance = (at - to).length; return out
+    return go
+def s254():
+    """From the leaving boat the far lights go out row by row, until only the lighthouse is left; one white band turns over the sea"""
+    e, b = boat(()); wake(e); far = shore_far((-1, .05, 0), 1500., works_lights()); L = camera(35, 4.); T_ = Vector((-1430, 330, 62)); mesh('TowerFar', *shifted(lathe([(3.4, -62), (2.4, 0), (2.9, .5), (2.9, 3.), (.1, 5)], 20), T_), paint('RidgeBlack', (.006, .009, .013), 1.), False); lamp_ = mesh('TowerLamp', *ball(tuple(T_ + Vector((0, 0, 1.6))), 2.4, (1, 1, 1), 10), paint('TowerLit', (1., .86, .62), .5, glow=60), False); bm, m_ = beam(1700., .8, 60., .55, 900.); bm.location = T_ + Vector((0, 0, 1.6))
+    def go(t, f):
+        m = rides(e, t); out = [e, bm]; a = -.9 + .62 * t
+        for k, o in enumerate(far): row = 4 if k >= 36 else 3 - k // 9; o.scale = (1e-4,) * 3 if t > (.7 + .75 * row + .05 * (k % 9)) else (1, 1, 1); out.append(o)
+        d = Vector((math.cos(a), math.sin(a), -.030)).normalized(); bm.rotation_quaternion = d.to_track_quat('Z', 'Y'); keyed(m_, .55, f); turn = mix(.02, -.16, ease((t - 1.5) / 4.5)); at = m @ Vector((-.95, .20, 1.24)); look(at, at + Vector((-math.cos(turn), -math.sin(turn), -.025)) * 10, 0, .25, t, 75); L.data.dof.focus_distance = 60.; return out
+    return go
+for q in (241, 242, 243, 244, 245, 252, 254, 255): SHOTS[q] = globals()[f's{q}']; EXPOSE[q] = {241: 3., 242: .5, 243: 2.6, 244: 2., 245: .8, 254: .6}.get(q, .3)

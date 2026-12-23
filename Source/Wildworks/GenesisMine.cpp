@@ -240,6 +240,7 @@ void UGenesisSession::MineTick(float Dt)
 		if (FMath::Abs(MineGo)==2) {if (MineHum) MineHum->Stop();MineHum=nullptr;if (MineCage.IsValid()) MineCage->SetActorLocation(MineFoot.GetLocation());}
 		MineGo=0;return;
 	}
+	HangBadge();
 	using namespace WWMine;
 	const float Half=C->GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
 	auto Stand1=[&](FVector P,float Yaw1)

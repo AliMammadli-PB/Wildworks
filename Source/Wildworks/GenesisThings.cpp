@@ -35,7 +35,7 @@ void UGenesisSession::LayThings()
 		A->Tags.Add("GenesisThing");
 		return A;
 	};
-	const FLinearColor Blue(.05f,.13f,.42f),Leather(.09f,.05f,.03f),Wood(.16f,.1f,.06f),Yellow(.7f,.5f,.08f);
+	const FLinearColor Blue(.05f,.13f,.42f),Leather(.09f,.05f,.03f);
 	FCollisionQueryParams Q;Q.bTraceComplex=true;Q.AddIgnoredActor(C);
 	FHitResult Hit;
 	if (const FVector Camp=Place("Camp");Camp.X<1e8)
@@ -67,16 +67,34 @@ void UGenesisSession::LayThings()
 		if (C->GetWorld()->LineTraceSingleByChannel(Hit,P+FVector(0,0,170),P-FVector(0,0,60),ECC_Visibility,Q)) P=Hit.ImpactPoint;
 		BootThing=Put(TEXT("Boot"),P+FVector(0,0,Is(TEXT("Boot"))?5:0),FRotator(0,70,Is(TEXT("Boot"))?88:0),TEXT("Cube"),FVector(.28,.1,.26),Leather);
 	}
-	if (!bMine) return;
+}
+// The board on the wall of the room by the shaft, and the cup on his cart. The tunnels are met by a line only some time after they are set out, so this is tried until it is done.
+void UGenesisSession::HangBadge()
+{
+	if (!bMine||BadgeThing.IsValid()) return;
+	auto Is=[&](const TCHAR* K){return S->Milestones.Contains(FName(K));};
+	auto Put=[&](const TCHAR* What,FVector At,FRotator Turn,FVector Size,FLinearColor Tint)
+	{
+		auto* A=Spawn("Cube",At,Turn.Yaw,false);
+		auto* M=A->GetStaticMeshComponent();
+		if (auto* Mesh=LoadObject<UStaticMesh>(nullptr,*FString::Printf(TEXT("/Game/Genesis/Found/GX_%s/StaticMeshes/GX_%s.GX_%s"),What,What,What),nullptr,LOAD_NoWarn|LOAD_Quiet)) M->SetStaticMesh(Mesh);
+		else {A->SetActorScale3D(Size);Color(M,Tint);A->AddActorWorldOffset(FVector(0,0,50*Size.Z));}
+		A->SetActorRotation(Turn);
+		M->SetCastShadow(true);
+		A->Tags.Add("GenesisThing");
+		return A;
+	};
+	FCollisionQueryParams Q;Q.bTraceComplex=true;Q.AddIgnoredActor(C);
+	FHitResult Hit;
 	const FVector From=MineFoot.TransformPosition(WWThing::Board),Out=MineFoot.TransformVector(FVector(0,-1,0));
 	if (C->GetWorld()->LineTraceSingleByChannel(Hit,From,From+Out*600,ECC_Visibility,Q))
 	{
 		BoardOn=FTransform((-Out).Rotation(),Hit.ImpactPoint-Out*3); // its face to +X
-		Put(TEXT("BadgeBoard"),BoardOn.GetLocation(),BoardOn.Rotator(),TEXT("Cube"),FVector(.04,1.1,.7),Wood);
-		BadgeThing=Put(TEXT("Badge"),BoardOn.TransformPosition(FVector(4.2,27,-1.5)),BoardOn.Rotator(),TEXT("Cube"),FVector(.01,.09,.06),Yellow);
+		Put(TEXT("BadgeBoard"),BoardOn.GetLocation(),BoardOn.Rotator(),FVector(.04,1.1,.7),FLinearColor(.16f,.1f,.06f));
+		BadgeThing=Put(TEXT("Badge"),BoardOn.TransformPosition(FVector(4.2,27,-1.5)),BoardOn.Rotator(),FVector(.01,.09,.06),FLinearColor(.7f,.5f,.08f));
 		if (Is(TEXT("Badge"))) MoveBadge();
+		if (Is(TEXT("CupLaid"))) LayCup();
 	}
-	if (Is(TEXT("CupLaid"))) LayCup();
 }
 void UGenesisSession::MoveBadge() {if (BadgeThing.IsValid()) BadgeThing->AddActorWorldOffset(BoardOn.TransformVector(FVector(0,-54,0)));} // from "inside" to "outside"
 void UGenesisSession::LayCup()
@@ -135,6 +153,7 @@ void UGenesisSession::ThingTest()
 	const TArray<FName> Miles=S->Milestones;
 	Expect(CupThing.IsValid()||S->Milestones.Contains("Cup"),TEXT("the cup lies by the old camp"));
 	Expect(BootThing.IsValid(),TEXT("the boot stands at the lake house"));
+	HangBadge();
 	Expect(!bMine||BadgeThing.IsValid(),TEXT("the badge hangs in the mine"));
 	if (TapeCase.IsValid())
 	{

@@ -67,14 +67,14 @@ void UGenesisSession::BridgePose()
 void UGenesisSession::BridgeTick(float Dt)
 {
 	if (!bShip||!S->Seen.Contains("ShipDoor")||(ShipFall>=1&&ShipSwing>=1)) return;
-	const float Fell=ShipFall,Swung=ShipSwing;
+	const float Fell=ShipFall,Swung1=ShipSwing;
 	ShipFall=FMath::FInterpConstantTo(ShipFall,1.f,Dt,1.5f);
 	if (ShipFall>=1) ShipSwing=FMath::FInterpConstantTo(ShipSwing,1.f,Dt,.42f);
 	BridgePose();
 	auto Loud=[&](const TArray<TObjectPtr<USoundBase>>& From,FVector At,float Volume,float Pitch){if (!From.IsEmpty()) WWSay(C,From[FMath::RandHelper(From.Num())],ShipAt.TransformPosition(At),EWWReach::Step,Volume,Pitch);};
 	if (Fell<1&&ShipFall>=1) Loud(C->LandSounds,WWShip::Lying,1.f,1.25f);
-	if (Swung<=0&&ShipSwing>0) Loud(Trunks,WWShip::Hinge+FVector(0,0,90),.9f,1.5f);
-	if (Swung<1&&ShipSwing>=1) Loud(C->ForgeSounds,WWShip::Hinge+FVector(0,60,90),.3f,.8f);
+	if (Swung1<=0&&ShipSwing>0) Loud(Trunks,WWShip::Hinge+FVector(0,0,90),.9f,1.5f);
+	if (Swung1<1&&ShipSwing>=1) Loud(C->ForgeSounds,WWShip::Hinge+FVector(0,60,90),.3f,.8f);
 }
 // 34 the window, 35 the door.
 int32 UGenesisSession::BridgeKey() const

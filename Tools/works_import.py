@@ -1,0 +1,75 @@
+"""Brings the belts (Art/genesis/belts, Art/blender/belts.py) and the machines (Art/genesis/works, Art/blender/works.py) into /Game/Genesis/Belts and /Game/Genesis/Works.
+UGenesisSession::Model takes them before the ones of /Game/Genesis/Machines and /Game/Genesis/Found. Needs a renderer:
+  UnrealEditor-Cmd Wildworks.uproject /Engine/Maps/Entry -ExecutePythonScript=<repo>/Tools/works_import.py -unattended -RenderOffscreen -nosound
+Every model wears one baked sheet (Color, Normal, ORM) and, where something glows, the importer's own surface for that. The rubber of a belt moves by custom primitive
+data 0: pictures (metres of the model) a second; 0 stands still. GenesisBelt.cpp sets it."""
+import unreal as u
+from pathlib import Path
+art, belts, works = Path(__file__).resolve().parents[1] / 'Art/genesis', '/Game/Genesis/Belts', '/Game/Genesis/Works'
+lib, tools, eal, P = u.MaterialEditingLibrary, u.AssetToolsHelpers.get_asset_tools(), u.EditorAssetLibrary, u.MaterialProperty
+files = [(art / 'belts/Belts.glb', '/Game/Genesis')] + [(f, works) for f in sorted((art / 'works').glob('GX_*.glb'))]
+for f, _ in files: assert f.stat().st_size > 1e5, f'{f.name} is only a pointer: git lfs pull'
+def bring(f, where):
+    t = u.AssetImportTask(); t.filename, t.destination_path = str(f), where
+    t.automated = t.replace_existing = t.save = True; tools.import_asset_tasks([t])
+for f, where in files + [(art / 'belts/BeltGrime_Mask.jpg', belts)]: bring(f, where)
+reg = u.AssetRegistryHelpers.get_asset_registry(); found = [a for h in (belts, works) for a in reg.get_assets_by_path(h, recursive=True)]; kind_of = lambda a: str(a.asset_class_path.asset_name)
+pic = {}
+for a in found:
+    if kind_of(a) != 'Texture2D': continue
+    kind = next((k for k in ('Color', 'Normal', 'ORM', 'Mask') if str(a.asset_name).endswith('_' + k)), None)
+    if not kind: u.log_warning(f'WW works: a picture that nobody asked for: {a.asset_name}'); continue
+    x = pic[str(a.asset_name)] = a.get_asset(); x.set_editor_property('srgb', kind == 'Color')   # the importer turns the green of a normal map by itself; it must not be turned twice
+    x.set_editor_property('compression_settings', {'Normal': u.TextureCompressionSettings.TC_NORMALMAP, 'ORM': u.TextureCompressionSettings.TC_MASKS, 'Mask': u.TextureCompressionSettings.TC_MASKS}.get(kind, u.TextureCompressionSettings.TC_DEFAULT)); eal.save_loaded_asset(x, False)
+KIND = {'Color': u.MaterialSamplerType.SAMPLERTYPE_COLOR, 'Normal': u.MaterialSamplerType.SAMPLERTYPE_NORMAL, 'ORM': u.MaterialSamplerType.SAMPLERTYPE_MASKS, 'Mask': u.MaterialSamplerType.SAMPLERTYPE_MASKS}
+def material(sheet, home=belts, runs=False, bent=False):
+    at = f'{home}/M_{sheet}'
+    if eal.does_asset_exist(at): lib.delete_all_material_expressions(m := u.load_asset(at))
+    else: m = tools.create_asset(f'M_{sheet}', home, u.Material, u.MaterialFactoryNew())
+    m.set_editor_property('used_with_spline_meshes', bent); m.set_editor_property('used_with_instanced_static_meshes', True); m.set_editor_property('used_with_nanite', not bent)
+    def new(kind, x, y, **kw):
+        e = lib.create_material_expression(m, getattr(u, 'MaterialExpression' + kind), x, y)
+        for k, v in kw.items(): e.set_editor_property(k, v)
+        return e
+    def wire(a, out, b, into): assert lib.connect_material_expressions(a, out, b, into), f'{a.get_name()} to {into}'
+    def pin(a, out, p): assert lib.connect_material_property(a, out, p), p
+    tex = {k: new('TextureSampleParameter2D', -700, i * 260, parameter_name=k, texture=pic[f'{sheet}_{k}'], sampler_type=KIND[k]) for i, k in enumerate(('Color', 'Normal', 'ORM'))}
+    if runs:   # V falls along the way once the file is in here, so to move on is to add
+        uv, t, pace, way, both, add = new('TextureCoordinate', -1500, 0), new('Time', -1700, 200), new('ScalarParameter', -1700, 300, parameter_name='Pace', default_value=0., use_custom_primitive_data=True, primitive_data_index=0), new('Multiply', -1500, 200), new('AppendVector', -1200, 200), new('Add', -1000, 100)
+        zero, turn = new('Constant', -1400, 320, r=0.), new('Frac', -1350, 200)
+        wire(t, '', way, 'A'); wire(pace, '', way, 'B'); wire(way, '', turn, ''); wire(zero, '', both, 'A'); wire(turn, '', both, 'B'); wire(uv, '', add, 'A'); wire(both, '', add, 'B'); [wire(add, '', e, 'UVs') for e in tex.values()]
+    # The same metre of steel again and again shows; large clouds of dirt that lie in the world, not on the piece, hide it.
+    where, flat, size, cloud = new('WorldPosition', -1500, 900), new('ComponentMask', -1300, 900, r=True, g=True, b=False, a=False), new('Multiply', -1100, 900, const_b=1 / 430), new('TextureSample', -900, 900, texture=pic['BeltGrime_Mask'], sampler_type=KIND['Mask'])
+    wire(where, '', flat, ''); wire(flat, '', size, 'A'); wire(size, '', cloud, 'UVs')
+    tone, c = new('LinearInterpolate', -500, 800, const_a=.62, const_b=1.12), new('Multiply', -300, 0); wire(cloud, 'R', tone, 'Alpha'); wire(tex['Color'], 'RGB', c, 'A'); wire(tone, '', c, 'B'); pin(c, '', P.MP_BASE_COLOR)
+    dull, r = new('LinearInterpolate', -500, 1000, const_a=1.18, const_b=.95), new('Multiply', -300, 500); wire(cloud, 'R', dull, 'Alpha'); wire(tex['ORM'], 'G', r, 'A'); wire(dull, '', r, 'B'); pin(r, '', P.MP_ROUGHNESS)
+    pin(tex['Normal'], 'RGB', P.MP_NORMAL); pin(tex['ORM'], 'B', P.MP_METALLIC); pin(tex['ORM'], 'R', P.MP_AMBIENT_OCCLUSION); lib.recompile_material(m); eal.save_loaded_asset(m, False); return m
+wears = {'BeltFrame': material('BeltFrame', bent=True), 'BeltKit': material('BeltKit'), 'BeltRubber': material('BeltRubber', runs=True, bent=True)}
+names = [f.stem[3:] for f, where in files if where == works]; mother = material(names[0], works) if names else None
+for name in names: # one material, and a child of it for each machine
+    at = f'{works}/MI_{name}'
+    if eal.does_asset_exist(at): eal.delete_asset(at)
+    wears[name] = mi = tools.create_asset(f'MI_{name}', works, u.MaterialInstanceConstant, u.MaterialInstanceConstantFactoryNew()); lib.set_material_instance_parent(mi, mother)
+    for k in ('Color', 'Normal', 'ORM'): lib.set_material_instance_texture_parameter_value(mi, k, pic[f'{name}_{k}'])
+    eal.save_loaded_asset(mi, False)
+no_touch = {'Drill', 'Beam', 'Rotor', 'Grab', 'Blades', 'Plug', 'LiftSeg'}   # these move, or hang where one walks; the rest is walked into as it is
+sms, n = u.get_editor_subsystem(u.StaticMeshEditorSubsystem), 0
+for a in found:
+    if kind_of(a) != 'StaticMesh': continue
+    mesh = a.get_asset(); short = mesh.get_name()[3:]; n += 1; belt = short.startswith('Belt'); s = sms.get_nanite_settings(mesh); many = mesh.get_num_triangles(0); want = not belt and many > 3000
+    if want or s.enabled: # machines are Nanite as before; the bent pieces of a belt are plain ones that grow simpler with distance
+        s.enabled = want
+        try: s.fallback_target = u.NaniteFallbackTarget.PERCENT_TRIANGLES; s.fallback_percent_triangles = .3 if short in no_touch else 1.
+        except Exception as e: u.log_warning(f'WW nanite fallback: {e}')
+        sms.set_nanite_settings(mesh, s, apply_changes=True)
+    sms.remove_collisions(mesh)
+    if belt or not want:
+        o = u.StaticMeshReductionOptions(); o.auto_compute_lod_screen_size = False; o.reduction_settings = [u.StaticMeshReductionSettings(percent_triangles=p, screen_size=z) for p, z in ((1., 1.), (.45, .24), (.16, .10), (.06, .035))]; sms.set_lods(mesh, o)
+    if not belt and short not in no_touch: mesh.get_editor_property('body_setup').set_editor_property('collision_trace_flag', u.CollisionTraceFlag.CTF_USE_COMPLEX_AS_SIMPLE)
+    for i, slot in enumerate(mesh.static_materials):
+        name = str(slot.material_slot_name) if str(slot.material_slot_name).startswith('GX_') else slot.material_interface.get_name() if slot.material_interface else ''; fit = wears.get(name.replace('GX_', '', 1))
+        if fit: mesh.set_material(i, fit)
+        else: assert not belt, f'{short}: nothing for {name}'   # what glows keeps the importer's
+    eal.save_loaded_asset(mesh, False); e = mesh.get_bounds().box_extent
+    u.log_warning(f'WW work {short}: {e.x:.0f} x {e.y:.0f} x {e.z:.0f}, {[mesh.get_num_triangles(i) for i in range(mesh.get_num_lods())]} triangles, {mesh.get_num_sections(0)} paints{", Nanite" if want else ""}')
+u.log_warning(f'WW works import done: {n} models'); assert n == 5 + len(names)

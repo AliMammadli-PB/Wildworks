@@ -198,7 +198,7 @@ void UGenesisSession::DrawFilm(AWWHUD& H,float W,float K)
 		if (Cut<0) H.Middle(Words,W/2,940,FLinearColor::White,1.72f);
 		else {H.Middle(Words.Left(Cut),W/2,910,FLinearColor::White,1.72f);H.Middle(Words.Mid(Cut+1),W/2,952,FLinearColor::White,1.72f);}
 	};
-	if (bOpening&&Long<150)
+	if (bOpening&&Long<50)
 	{
 		// ponytail: the short film of 0.8.0 and 0.9.0, for as long as there is no Opening.mp4 of the new story; its lines go with it.
 		struct FLine{float Full,Short,Last;const TCHAR *Who,*Az,*En,*Tr;}; // when it begins in the long and in the short film, and for how long it stands

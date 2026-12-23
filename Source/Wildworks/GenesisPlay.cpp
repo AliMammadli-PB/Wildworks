@@ -1,5 +1,6 @@
 #include "GenesisSession.h"
 #include "GenesisCoop.h"
+#include "WWAnimal.h"
 #include "UnrealClient.h"
 #include "Engine/GameViewportClient.h"
 #include "WWCharacter.h"

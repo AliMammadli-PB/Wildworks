@@ -21,13 +21,15 @@ KIND = dict(
     paint=dict(c=(.135, .160, .172), worn=.85, dirt=.85, r=(.38, .62)), blue=dict(c=(.030, .085, .140), worn=.8, dirt=.55, r=(.36, .6)), green=dict(c=(.050, .105, .075), worn=.8, dirt=.6, r=(.38, .62)),
     yellow=dict(c=(.52, .27, .018), worn=.8, dirt=.6, r=(.38, .62)), red=dict(c=(.30, .028, .016), worn=.8, dirt=.55, r=(.36, .6)), white=dict(c=(.50, .49, .45), worn=.3, dirt=.6, r=(.35, .6)), dark=dict(c=(.030, .033, .036), worn=.4, dirt=.5, r=(.42, .68)),
     zinc=dict(c=(.42, .435, .44), worn=0, dirt=.5, r=(.32, .52), metal=.92, spangle=.5), steel=dict(c=(.50, .49, .47), worn=0, dirt=.35, r=(.20, .38), metal=.95), cast=dict(c=(.105, .10, .095), worn=.15, dirt=.6, r=(.5, .75), metal=.6),
-    black=dict(c=(.018, .018, .019), worn=0, dirt=.45, r=(.45, .65)), strip=dict(c=(.30, .33, .27), worn=0, dirt=.7, r=(.35, .5)), rubber=dict(c=(.020, .020, .020), worn=0, dirt=.6, r=(.7, .88)), copper=dict(c=(.55, .25, .13), worn=0, dirt=.4, r=(.25, .45), metal=.95))
+    black=dict(c=(.018, .018, .019), worn=0, dirt=.45, r=(.45, .65)), strip=dict(c=(.30, .33, .27), worn=0, dirt=.7, r=(.35, .5)), rubber=dict(c=(.020, .020, .020), worn=0, dirt=.6, r=(.7, .88)), ink=dict(c=(.012, .012, .013), worn=.2, dirt=.3, r=(.4, .6)), sign2=dict(c=(.60, .20, .015), worn=.45, dirt=.4, r=(.3, .5)), sign=dict(c=(.62, .36, .012), worn=.3, dirt=.45, r=(.35, .5)), alu=dict(c=(.56, .565, .57), worn=0, dirt=.4, r=(.30, .46), metal=.95), brick=dict(c=(.24, .13, .085), worn=0, dirt=.9, r=(.85, .95)), concrete=dict(c=(.30, .29, .27), worn=0, dirt=.8, r=(.82, .95)),
+    hot=dict(c=(.17, .125, .10), worn=.35, dirt=.8, r=(.55, .8), metal=.5), coal=dict(c=(.022, .022, .024), worn=0, dirt=.2, r=(.35, .8)), hazard=dict(c=(.56, .31, .015), worn=.8, dirt=.7, r=(.38, .62), stripe=9.), copper=dict(c=(.55, .25, .13), worn=0, dirt=.4, r=(.25, .45), metal=.95),
+    bark=dict(c=(.115, .080, .058), worn=0, dirt=.9, r=(.85, .98)), wood=dict(c=(.42, .27, .14), worn=0, dirt=.45, r=(.6, .85)), leaf=dict(c=(.030, .072, .022), worn=0, dirt=.3, r=(.6, .85)))
 made = {}
 def stuff(name, period=None):
     """period: centimetres along X after which the stains come round again, for what is laid end to end"""
     key = name, period
     if key in made: return made[key]
-    k = dict(worn=0, dirt=.5, r=(.4, .6), metal=0., spangle=0.); k.update(KIND[name]); m = made[key] = bpy.data.materials.new('S_' + name); m.use_nodes = True
+    k = dict(worn=0, dirt=.5, r=(.4, .6), metal=0., spangle=0., stripe=0.); k.update(KIND[name]); m = made[key] = bpy.data.materials.new('S_' + name); m.use_nodes = True
     t = m.node_tree; new, l = t.nodes.new, t.links.new; t.nodes.clear()
     def do(op, *a, clamp=False):
         n = new('ShaderNodeMath'); n.operation = op; n.use_clamp = clamp
@@ -55,6 +57,7 @@ def stuff(name, period=None):
     convex = do('MULTIPLY', step(off_flat(wide), .004, .10), step(near, .55, .25))
     # paint, a little faded and uneven; or bare metal
     c0 = tuple(k['c']); base = mix(step(big, .32, .68), tuple(v * .84 for v in c0), tuple(min(1, v * 1.13) for v in c0)); base = mix(do('MULTIPLY', step(mid, .4, .75), .22), base, tuple(v * .6 + .02 for v in c0))
+    if k['stripe']: base = mix(do('GREATER_THAN', do('FRACT', do('DIVIDE', do('ADD', do('ADD', x, y), z), k['stripe'] * .02)), .5), base, (.022, .022, .023))
     metal, rough = k['metal'], step(do('ADD', do('MULTIPLY', mid, .6), do('MULTIPLY', fine, .4)), .35, .65, *k['r']); high = do('MULTIPLY', fine, .10)
     if k['spangle']: # the frost flowers of hot zinc
         v = new('ShaderNodeTexVoronoi'); v.inputs['Scale'].default_value = 1; v.voronoi_dimensions = '4D'; c = new('ShaderNodeCombineXYZ'); [l(do('MULTIPLY', q, 100 / 1.5), c.inputs[i]) for i, q in enumerate((x0, y, z))]; l(c.outputs[0], v.inputs['Vector']); period and l(do('MULTIPLY', w0, 100 / 1.5), v.inputs['W'])
@@ -97,6 +100,20 @@ def lathe(at, prof, mat, axis='x', n=16, flat=.6): # prof: (radius, how far alon
     return turn(mesh(V, F, mat, flat), AX[axis], at)
 def plate(outline, a, b, mat, axis='y'): # a flat outline [(x, z)] from y a to b
     o = beam(outline, a, b, mat); o.data.transform(Matrix(((0, 1, 0, 0), (1, 0, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1)))); o.data.flip_normals(); return o
+def soft(o, w=.5, n=1): # its corners taken off
+    b = bmesh.new(); b.from_mesh(o.data); bmesh.ops.bevel(b, geom=[e for e in b.edges if len(e.link_faces) == 2 and e.calc_face_angle(0) > .8], offset=w * .01, segments=n, affect='EDGES', profile=.5, clamp_overlap=True)
+    for f in b.faces: f.smooth = True
+    for e in b.edges: e.smooth = len(e.link_faces) == 2 and e.calc_face_angle(4) < .9
+    b.to_mesh(o.data); b.free(); return o
+def set_down(n0, at, yaw=0.): # what was made since n0, at the origin and looking along +X, put in its place
+    m = Matrix.Translation(Vector(at) * .01) @ Matrix.Rotation(yaw, 4, 'Z'); [o.data.transform(m) for o in parts[n0:]]
+def strut(a, b, prof, mat, up=(0, 0, 1)): # a profile [(side, up)] from a to b, whichever way that goes
+    a, b = Vector(a), Vector(b); w = (b - a).normalized(); u = Vector(up); s = u.cross(w); s = s.normalized() if s.length > .05 else Vector((0, 1, 0)); u = w.cross(s); o = beam(prof, 0, (b - a).length, mat)
+    m = Matrix((w, s, u)).transposed().to_4x4(); m.translation = a * .01; o.data.transform(m); return o
+def sq(w, h=None): h = h or w; return [(-w / 2, -h / 2), (w / 2, -h / 2), (w / 2, h / 2), (-w / 2, h / 2)]
+def angle(w, t=.7): return [(0, 0), (w, 0), (w, t), (t, t), (t, w), (0, w)]
+def channel(w, h, t=.8): return [(-w / 2, -h / 2), (w / 2, -h / 2), (w / 2, -h / 2 + t), (-w / 2 + t, -h / 2 + t), (-w / 2 + t, h / 2 - t), (w / 2, h / 2 - t), (w / 2, h / 2), (-w / 2, h / 2)]
+def hbeam(w, h, t=.9): a, c = w / 2, h / 2; return [(-a, -c), (a, -c), (a, -c + t), (t / 2, -c + t), (t / 2, c - t), (a, c - t), (a, c), (-a, c), (-a, c - t), (-t / 2, c - t), (-t / 2, -c + t), (-a, -c + t)]
 def bolt(at, axis, mat, r=1.1, s=1): return lathe(at, [(r * 1.6, 0), (r * 1.6, .25 * s), (r, .25 * s), (r, 1.1 * s)], mat, axis, 6, .4)
 def tube(pts, r, mat, n=8): # a bent rod or cable
     p = [Vector(q) for q in pts]; V, F, u = [], [], None
@@ -134,6 +151,28 @@ def sheet(name, out): # the surface a model wears when it is done
     def tex(kind): n = t.nodes.new('ShaderNodeTexImage'); n.image = bpy.data.images.load(str(Path(out) / f'{name}_{kind}.jpg')); n.image.colorspace_settings.name = 'sRGB' if kind == 'Color' else 'Non-Color'; return n.outputs[0]
     l(tex('Color'), b.inputs['Base Color']); s = t.nodes.new('ShaderNodeSeparateColor'); l(tex('ORM'), s.inputs[0]); l(s.outputs[1], b.inputs['Roughness']); l(s.outputs[2], b.inputs['Metallic']); n = t.nodes.new('ShaderNodeNormalMap'); l(tex('Normal'), n.inputs['Color']); l(n.outputs[0], b.inputs['Normal']); return m
 def wear(o, m): o.data.materials.clear(); o.data.materials.append(m); o.data.polygons.foreach_set('material_index', [0] * len(o.data.polygons)); return o
+def light(name, color, strength): # what glows by itself
+    if name in made: return made[name]
+    m = made[name] = bpy.data.materials.new(name); m.use_nodes = True; b = m.node_tree.nodes['Principled BSDF']; b.inputs['Base Color'].default_value = (*color, 1); b.inputs['Emission Color'].default_value = (*color, 1); b.inputs['Emission Strength'].default_value = strength; return m
+def buried(o): # faces that lie inside another body are never seen: away with them, and with their place in the picture
+    from mathutils.bvhtree import BVHTree
+    b = bmesh.new(); b.from_mesh(o.data); b.faces.ensure_lookup_table(); t = BVHTree.FromBMesh(b); rng = random.Random(3); ways = [Vector((rng.gauss(0, 1), rng.gauss(0, 1), rng.gauss(0, 1))).normalized() for _ in range(9)]; gone = []
+    def inside(p, n):
+        for w in ways:
+            w = w if w.dot(n) > 0 else -w; at, m, _, _ = t.ray_cast(p + n * 2e-4, w)
+            if at is None or m.dot(w) < 0: return False
+        return True
+    for f in b.faces:
+        c = f.calc_center_median()
+        if all(inside(p, f.normal) for p in [c] + [c + (v.co - c) * k for v in f.verts for k in (.93, .5, .75)]): gone.append(f)
+    n = len(gone); bmesh.ops.delete(b, geom=gone, context='FACES'); b.to_mesh(o.data); b.free(); return n
+def one(name, out, size=2048): # all parts since the last model, as one with one skin; what glows keeps its own
+    rng = random.Random(7)
+    for p in parts: # two faces in one plane bake each other black: every part grows by its own hair's breadth, at most half a millimetre
+        lo, hi = (Vector([f(v.co[i] for v in p.data.vertices) for i in range(3)]) for f in (min, max)); c = (lo + hi) / 2; g = rng.uniform(.00005, .0005); k = [1 + 2 * g / max(h - l, .01) for l, h in zip(lo, hi)]; p.data.transform(Matrix.Translation(c) @ Matrix.Diagonal((*k, 1)) @ Matrix.Translation(-c))
+    glow = [p for p in parts if p.data.materials[0].name.startswith('GX_')]; dull = [p for p in parts if p not in glow]; parts.clear(); o = join(dull, 'GX_' + name); n = buried(o); unwrap([o], .0018); m = bake([o], name, size, out)
+    for g in glow: g.data.uv_layers.new(name='UVMap')
+    wear(o, m); o = join([o] + glow, 'GX_' + name); print(f'{name}: {n} faces were buried'); tell(o); o.hide_render = True; o.hide_set(True); return o
 def tell(o):
     b = [Vector(c) * 100 for c in o.bound_box]; lo, hi = ([f(p[i] for p in b) for i in range(3)] for f in (min, max)); o.data.calc_loop_triangles(); print(f'WW {o.name[3:]}: {len(o.data.loop_triangles)} triangles, {" x ".join(f"{hi[i] - lo[i]:.0f}" for i in range(3))} cm, z {lo[2]:.1f} to {hi[2]:.1f}, {len(o.material_slots)} surfaces', flush=True)
 def send(objs, path):

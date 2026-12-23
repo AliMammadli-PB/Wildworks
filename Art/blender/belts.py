@@ -1,6 +1,6 @@
 """The belt, near to: a frame of folded steel with splices, rollers on axles, guide rails on brackets, a rubber belt that runs; its legs in three heights; its drive.
   blender -b -P Art/blender/belts.py       after Tools/fetch_polyhaven.py. WW_QUICK=1: a look only
-Writes Art/genesis/belts/Belts.glb and its pictures. Then Tools/belts_import.py.
+Writes Art/genesis/belts/Belts.glb and its pictures. Then Tools/works_import.py.
 BeltSeg is one metre along X, its belt's top at z 0, cut every 10 cm because the game bends it; ends meet the next one's. BeltLeg hangs down from z 0: S is 48 cm tall (a belt between
 two machines on level ground), BeltLeg 100, L 220; the game takes the nearest and stretches it the little that is left. BeltDrive hangs under the first piece of a belt.
 Surfaces: BeltFrame and BeltKit are baked sheets, BeltRubber is a picture that repeats every metre along X (its V), so that the game can move it."""
@@ -25,8 +25,8 @@ def rubber():
     dust = np.clip(.10 + .62 * edge * (.35 + f) + .30 * sm(big, .45, .8) + .22 * sm(g, .52, .8), 0, 1); worn = track * sm(g, .35, .7)
     c = np.array((.034, .034, .035), 'f') * (.75 + .5 * f)[..., None] * (.80 + .28 * weave)[..., None]; c += np.array((.030, .029, .028), 'f') * worn[..., None]; c = c * (1 - .42 * dust[..., None]) + np.array((.21, .18, .14), 'f') * .42 * dust[..., None] * (.6 + .4 * weave)[..., None]; c += marks[..., None] * .05
     h = weave * (1 - .55 * worn) * .9 + f * .5 - marks * .9; k = 2.2 * W / 1024; dx, dy = (np.roll(h, -1, 1) - np.roll(h, 1, 1)) * k, (np.roll(h, -1, 0) - np.roll(h, 1, 0)) * k; n = np.dstack([-dx, dy, np.ones_like(h)]); n /= np.linalg.norm(n, axis=-1, keepdims=True)
-    r = np.clip(.80 - .20 * worn + .12 * dust - .08 * marks, 0, 1); srgb = lambda a: np.where(a < .0031308, a * 12.92, 1.055 * np.clip(a, 1e-6, 1) ** (1 / 2.4) - .055); keep = lambda a, k: Image.fromarray((np.clip(a, 0, 1) * 255).astype('u1')).save(OUT / f'BeltRubber_{k}.jpg', quality=93)
-    keep(srgb(c), 'Color'); keep(n * .5 + .5, 'Normal'); keep(np.dstack([np.ones_like(r), r, np.zeros_like(r)]), 'ORM'); keep(np.repeat(clouds(512, 512, 1.5, 1, 5)[..., None], 3, -1), 'x'); (OUT / 'BeltRubber_x.jpg').replace(OUT / 'BeltGrime_Mask.jpg'); return sheet('BeltRubber', OUT)
+    r = np.clip(.80 - .20 * worn + .12 * dust - .08 * marks, 0, 1); srgb = lambda a: np.where(a < .0031308, a * 12.92, 1.055 * np.clip(a, 1e-6, 1) ** (1 / 2.4) - .055); keep = lambda a, k: Image.fromarray((np.clip(a, 0, 1) * 255).astype('u1')).save(OUT / f'sheets/BeltRubber_{k}.jpg', quality=93)
+    keep(srgb(c), 'Color'); keep(n * .5 + .5, 'Normal'); keep(np.dstack([np.ones_like(r), r, np.zeros_like(r)]), 'ORM'); keep(np.repeat(clouds(512, 512, 1.5, 1, 5)[..., None], 3, -1), 'x'); (OUT / 'sheets/BeltRubber_x.jpg').replace(OUT / 'BeltGrime_Mask.jpg'); return sheet('BeltRubber', OUT / 'sheets')
 
 def seg():
     CUT = 10; one = []; add = lambda *o: (one.extend(o), o[0])[1]
@@ -49,7 +49,7 @@ def seg():
     more = [copy(side, mirror), copy(hold, shift(50)), copy(hold, mirror), copy(hold, shift(50) @ mirror)] + [copy(roll, shift(x)) for x in (25, 50, 75)] + [copy(under, Matrix.Identity(4))][:0]
     v, f = [], []; band = beam([(23.6, -.95), (23.6, -.15), (23.2, 0), (-23.2, 0), (-23.6, -.15), (-23.6, -.95)], -50, 50, S('rubber'), CUT, .9); back = beam([(23.4, -10.6), (23.4, -9.9), (-23.4, -9.9), (-23.4, -10.6)], -50, 50, S('rubber'), CUT); parts.clear(); loop = [band, back]
     ghosts = [copy(o, shift(s)) for o in one + more + loop for s in (-100, 100)]   # its neighbours, only for their shade
-    skin = bake(one, 'BeltFrame', 2048, OUT); [bpy.data.objects.remove(g) for g in ghosts]; rub = rubber()
+    skin = bake(one, 'BeltFrame', 2048, OUT / 'sheets'); [bpy.data.objects.remove(g) for g in ghosts]; rub = rubber()
     for o in loop: # V along the way, U across; no caps: the next piece goes on from here
         b = bmesh.new(); b.from_mesh(o.data); bmesh.ops.delete(b, geom=[q for q in b.faces if abs(q.normal.x) > .9], context='FACES'); lay = b.loops.layers.uv.new('UVMap')
         for q in b.faces:
@@ -82,5 +82,5 @@ def drive(): # under the belt: side plates, three drums the belt goes round, a g
 if __name__ == '__main__':
     a = seg(); a.location.y = 5; legs = [leg(48, 'BeltLegS'), leg(100, 'BeltLeg'), leg(220, 'BeltLegL')]; d = drive(); kit = legs + [d]
     for i, o in enumerate(kit): o.data.transform(shift(120 * i)); o.data.update()   # apart, so that they throw no shade on one another
-    unwrap(kit); m = bake(kit, 'BeltKit', 2048, OUT); [(o.data.transform(shift(-120 * i)), wear(o, m)) for i, o in enumerate(kit)]; a.location.y = 0
+    unwrap(kit); m = bake(kit, 'BeltKit', 2048, OUT / 'sheets'); [(o.data.transform(shift(-120 * i)), wear(o, m)) for i, o in enumerate(kit)]; a.location.y = 0
     bpy.context.view_layer.update(); [tell(o) for o in [a] + kit]; send([a] + kit, OUT / 'Belts.glb')

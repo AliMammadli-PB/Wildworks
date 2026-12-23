@@ -308,13 +308,14 @@ void UGenesisSession::Anim(float Dt)
 		if(HabitIn<=0)
 		{
 			// Wet hands are shaken, cold ones breathed on; else they are rubbed, looked at, a fist is pressed into the palm, or the fingers are stretched.
-			int32 Next=Shown1>=0?FMath::Min(Shown1,5):Soaked>.25f&&HabitWas!=3?3:(Cold>.25f||S->Warmth<70)&&HabitWas!=4?4:FMath::RandHelper(4);
+			int32 Next=Shown1>=0?FMath::Min(Shown1,6):Soaked>.25f&&HabitWas!=3?3:(Cold>.25f||S->Warmth<70)&&HabitWas!=4?4:FMath::RandHelper(4);
 			if(Shown1<0&&Next==HabitWas)Next=(Next+1)%3; // never the same twice running
 			else if(Shown1<0&&Next==3&&Soaked<=.25f)Next=5;
 			Habit=HabitWas=Next;HabitAt=0;HabitIn=FMath::FRandRange(9.f,20.f);
+			if(Next==0||Next==2||Next==5)Clatter(TEXT("hands_rub"),3,nullptr,0,C->Camera->GetComponentLocation()+C->Camera->GetForwardVector()*35-FVector(0,0,15),Next?.14f:.3f,Next?.85f:1.f,false);
 		}
 	}
-	static const float HabitLong[]={3.f,3.8f,2.4f,1.5f,3.4f,2.8f};
+	static const float HabitLong[]={3.f,3.8f,2.4f,1.5f,3.4f,2.8f,3.2f};
 	if(Habit>=0){HabitAt+=Dt;if(HabitAt>HabitLong[Habit]||!Idle1)HabitOut=Habit,Habit=-1;}
 	HabitUp=FMath::FInterpTo(HabitUp,Habit>=0?1.f:0.f,Dt,Habit>=0?4.5f:Idle1?4.f:12.f);
 	const int32 Doing1=Habit>=0?Habit:HabitOut;
@@ -348,6 +349,11 @@ void UGenesisSession::Anim(float Dt)
 		{
 			const float Puff=.5f+.5f*FMath::Sin(A*2.6f);
 			P=FVector(22-1.5*Puff,Sign*(4.6-.5*Puff),-10.5+Puff);Way1={.5,-Sign*.42,.75};Thumb={-.85,-Sign*.1,.45};Close=.42f+.1f*Puff;
+		}
+		else if(Doing1==6) // a yawn: the back of the right hand before the mouth
+		{
+			if(Side){P={33,-21,-25};Way1={.9,.3,-.2};Thumb={.1,0,1};Close=.35f;return;}
+			P=FVector(23,5,-10.5+.6*FMath::Sin(A*2));Way1={.15,-.8,.55};Thumb={-.6,.1,.75};Close=.3f;
 		}
 		else // the fingers are locked and stretched out in front, palms away
 		{
@@ -388,6 +394,22 @@ void UGenesisSession::Anim(float Dt)
 		Stance.Low+=Move*Calm-FVector(0,0,FMath::Sin(PI*Equip/.32f)*21);
 		const FQuat Gait=FRotator(3.6f*Pump+1.6f*Speed*FMath::Sin(C->Stride-.5f)-6*Run,1.7f*Bob+Lag.Y*3,-1.3f*Bob-Lag.Y*4).Quaternion();
 		Stance.Frame=FQuat::Slerp(FQuat::Identity,Look*Gait,Calm)*Stance.Frame;
+		// Whoever stands about with a tool looks it over, weighs it, or lets it sink (RestTick). The hands are on its shaft and go with it.
+		const bool bIdle2=Pending.IsNone()&&AfkFor>6;
+		static const float ToyLong[]={5.f,2.2f,7.f};
+		if(bToy){ToyAt+=Dt;if(!bIdle2||ToyAt>ToyLong[Toy]){bToy=false;ToyIn=FMath::FRandRange(4.f,10.f);}}
+		else if(bIdle2&&ToyUp<.02f&&(ToyIn-=Dt)<=0)
+		{
+			bToy=true;ToyAt=0;Toy=(Toy+1+FMath::RandHelper(2))%3;
+			if(Toy<2)Clatter(TEXT("tool_touch"),4,nullptr,0,C->Camera->GetComponentLocation()+C->Camera->GetForwardVector()*35-FVector(0,0,15),.3f,1.f,false);
+		}
+		ToyUp=FMath::FInterpTo(ToyUp,bToy?1.f:0.f,Dt,bToy?2.6f:Pending.IsNone()&&AfkFor>0?3.f:18.f); // gone at once when he has something to do
+		if(ToyUp>.001f)
+		{
+			if(Toy==0){Stance.Low+=FVector(-1.5,-1,3.5)*ToyUp;Stance.Frame=Stance.Frame*FQuat(FVector::UpVector,FMath::DegreesToRadians(26*ToyUp*FMath::Sin(ToyAt*1.7f)));}
+			else if(Toy==1)Stance.Low.Z+=4.2f*ToyUp*FMath::Max(0.f,FMath::Sin(ToyAt*5.6f));
+			else{Stance.Low+=FVector(-1.5,0,-6.5)*ToyUp;Stance.Frame=FRotator(-9*ToyUp,0,0).Quaternion()*Stance.Frame;}
+		}
 	}
 	const FVector Along=Stance.Frame.GetUpVector();
 	const FVector High=Two?Stance.Low+Along*(Stance.Upper-Hold.Lower):Stance.Low; // the right hand

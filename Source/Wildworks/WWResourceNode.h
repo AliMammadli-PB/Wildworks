@@ -112,6 +112,8 @@ private:
 	void Say(const TArray<TObjectPtr<USoundBase>>& Set, FVector At, float Volume = 1.f, float Pitch = 1.f, bool bFar = false, USceneComponent* On = nullptr);
 	void Throw(FVector At, FVector Out, int32 Count, FLinearColor Color, float Small, float Big, float Speed, float Seconds);
 	void ShowSpent();
+	class UGenesisSession* Watcher() const;
+	void Rain(FVector At, float Wide, int32 Count, float Loud);
 
 	UPROPERTY() TObjectPtr<UStaticMesh> FullMesh;
 	UPROPERTY() TArray<TObjectPtr<USoundBase>> HitSounds;

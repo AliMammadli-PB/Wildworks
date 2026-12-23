@@ -14,7 +14,22 @@
 #include "EngineUtils.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/PlayerController.h"
+#if WITH_EDITOR
+#include "StaticMeshCompiler.h"
+#endif
 
+// Uncooked, a model comes in while the game runs already, and whatever was set out with it before then stays without a body: the tests
+// then walk through a trunk and find no floor in the mine. A packaged game loads them whole. The tests call this before they begin.
+void GXSettle(UWorld* World)
+{
+#if WITH_EDITOR
+	FStaticMeshCompilingManager::Get().FinishAllCompilation();
+	for (TActorIterator<AActor> A(World);A;++A) A->ForEachComponent<UStaticMeshComponent>(false,[](UStaticMeshComponent* M)
+	{
+		if (M->IsRegistered()&&M->GetStaticMesh()&&M->GetCollisionEnabled()!=ECollisionEnabled::NoCollision) M->RecreatePhysicsState();
+	});
+#endif
+}
 void UGenesisSession::BodyTest(float Dt)
 {
 #if !UE_BUILD_SHIPPING
@@ -119,6 +134,7 @@ void UGenesisSession::BodyTest(float Dt)
 	if (!bBegun&&!Try&&C->GetWorld()->GetTimeSeconds()<6) return; // trees made this second do not fall, they are felled
 	C->Inventory->Add("Axe",C->Inventory->CountOf("Axe")?0:1);
 	S->Food=90;
+	if (static int32 Settled=-1;Settled!=Case) {Settled=Case;GXSettle(C->GetWorld());} // each case may set out models of its own
 	auto Next=[&]{Case++;Try=0;Clock=0;bBegun=false;};
 	// 0-3: a sapling, which bends and lets one through; a stone, a fallen trunk, a fir, which do not. Up to four of each, from the first side that is free.
 	if (Case<4)
@@ -193,7 +209,14 @@ void UGenesisSession::BodyTest(float Dt)
 		if (Case==4&&Try==0&&!bBegun)
 		{
 			AWWResourceNode* Old=nullptr;
-			Lend(Land(FVector(5950,6290,0)),900,6); // the giants of the vale are part of the wood until somebody comes near: one stands there
+			// The giants of the vale are part of the wood until somebody comes near: the nearest of them that is out of the way is fetched.
+			FVector Giant=FVector::ZeroVector;double Least=1e12;
+			for (const auto& Weak:Woods)
+				if (const auto* Wood=Weak.Get();Wood&&Wood->GetStaticMesh())
+					for (int32 I=0;I<Wood->GetInstanceCount();I++)
+						if (FTransform Was;Wood->GetInstanceTransform(I,Was,true)&&Was.GetScale3D().X>6)
+							if (const double Off=FVector::Dist2D(Was.GetLocation(),C->GetActorLocation());Off>7100&&Off<Least) {Least=Off;Giant=Was.GetLocation();}
+			if (Least<1e12) Lend(Giant,60,1);
 			for (TActorIterator<AWWResourceNode> A(C->GetWorld());A;++A)
 				if (A->Item=="Wood"&&!A->bSpent&&A->HitsRemaining()==A->Hits&&A->TrunkRadius*A->GetActorScale3D().X>60&&FVector::Dist2D(A->GetActorLocation(),C->GetActorLocation())>7000&&(!Old||A->Hits>Old->Hits)) Old=*A;
 			if (Old)
@@ -204,7 +227,7 @@ void UGenesisSession::BodyTest(float Dt)
 				for (UActorComponent* X:Old->GetComponents()) if (auto* Part=Cast<UStaticMeshComponent>(X);Part&&Part->GetStaticMesh()&&Part->GetStaticMesh()->GetName().StartsWith(TEXT("Roots_"))&&Part->GetStaticMesh()->GetName()<TEXT("Roots_3")) Roots=FMath::RoundToInt32(46.5*Part->GetComponentScale().Z);
 				Expect(Old->bSpent&&Blows<=Old->Hits+1&&Roots<80,FString::Printf(TEXT("a giant %.0f cm in radius falls after %d blows of %d, its roots reach %d cm up the trunk"),Old->TrunkRadius*Old->GetActorScale3D().X,Blows,Old->Hits,Roots));
 			}
-			else UE_LOG(LogTemp,Display,TEXT("GENESIS BODY: no giant stands further than 70 m from here"));
+			else UE_LOG(LogTemp,Display,TEXT("GENESIS BODY: no giant stands further than 70 m from here (the nearest %.0f m)"),Least/100);
 		}
 		if (!bBegun)
 		{

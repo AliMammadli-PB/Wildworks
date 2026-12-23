@@ -5,7 +5,7 @@ import json, re, sys
 from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 text = (ROOT / 'Source/Wildworks/GenesisMine.cpp').read_text(encoding='utf-8'); kinds = json.loads((ROOT / 'Art/genesis/found/models.json').read_text(encoding='utf-8'))
-WAYS = {'-X': (-1, 0), '+X': (1, 0), '-Y': (0, -1), '+Y': (0, 1)}
+WAYS = {'-X': (-1, 0), '+X': (1, 0), '-Y': (0, 1), '+Y': (0, -1)}   # the notes are in Blender's axes, the plan in the game's: Y runs the other way
 def ways(name):
     note = kinds[name]['note']
     return list(WAYS) if 'all four sides' in note or 'each side' in note else re.findall(r'[-+][XY]', re.search(r'opens to ([^;]*)', note)[1])

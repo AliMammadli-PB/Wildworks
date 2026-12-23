@@ -156,8 +156,8 @@ void UGenesisSession::ReadNote(FName Id)
 	C->Sound(C->PickSounds,.35f);
 	// Whoever wrote the page reads it, where it has been spoken.
 	if (NoteVoice) NoteVoice->Stop();
-	const FString Said=TEXT("Note_")+Id.ToString()+Tr(TEXT("AZ"),TEXT("EN"),TEXT("TR"));
-	auto* Wave=LoadObject<USoundWave>(nullptr,*FString::Printf(TEXT("/Game/Genesis/Tale/%s.%s"),*Said,*Said),nullptr,LOAD_NoWarn|LOAD_Quiet);
+	const FString File1=TEXT("Note_")+Id.ToString()+Tr(TEXT("AZ"),TEXT("EN"),TEXT("TR"));
+	auto* Wave=LoadObject<USoundWave>(nullptr,*FString::Printf(TEXT("/Game/Genesis/Tale/%s.%s"),*File1,*File1),nullptr,LOAD_NoWarn|LOAD_Quiet);
 	NoteVoice=Wave?UGameplayStatics::SpawnSound2D(C,Wave,1,1,0,nullptr,false,false):nullptr;
 	if (NoteSheet) {NoteSheet->DestroyComponent();NoteSheet=nullptr;NoteUp=0;}
 	if (S->Notes.Contains(Id)) return;

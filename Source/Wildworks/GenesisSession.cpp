@@ -91,7 +91,7 @@ UStaticMesh* UGenesisSession::Model(FName K)
 	// The machines and joints of rolled steel (Art/blender/works.py, the same script), as far as they have been made.
 	static const TSet<FName> Works={"Miner","Drill","Press","Smelter","Assembler","Splitter","Merger","Sorter","LiftSeg","FuelGen","CoalGen","Bio","Pump","Booster","Tank","OilRig","Beam","Switch","Server","Refinery","Windmill","Rotor","Tower","Forester","Grab","DronePort","Drone","Blades","Synth","Fusion"};
 	if (Works.Contains(K))
-		if (auto* Mesh=LoadObject<UStaticMesh>(nullptr,*FString::Printf(TEXT("/Game/Genesis/Works/GX_%s/StaticMeshes/GX_%s.GX_%s"),*K.ToString(),*K.ToString(),*K.ToString()),nullptr,LOAD_NoWarn|LOAD_Quiet)) {Models.Add(K,Mesh);return Mesh;}
+		if (auto* Mesh=LoadObject<UStaticMesh>(nullptr,*FString::Printf(TEXT("/Game/Genesis/Works/GX_%s/StaticMeshes/GX_%s.GX_%s"),*K.ToString(),*K.ToString(),*K.ToString()),nullptr,LOAD_NoWarn|LOAD_Quiet)) {if (K=="Tower") TowerWire=2140;Models.Add(K,Mesh);return Mesh;}
 	// The machines with real paint and rust (Tools/machines_import.py), where they have been brought in.
 	static const TSet<FName> Painted={"Assembler","Beam","BeltLeg","BeltSeg","Bio","Blades","Booster","CoalGen","Column","Drill","Drone","DronePort","Filter","Forester","FuelGen","Fusion","Gear","Grab","Miner","Motor",
 		"OilRig","Plate","Plug","Press","Pump","Refinery","Rotor","Server","Smelter","Sorter","Switch","Synth","Tank","Tower","Windmill"};

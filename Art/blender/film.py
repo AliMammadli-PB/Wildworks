@@ -439,6 +439,8 @@ POSES = { # bone, turn about the world's x (roll out), y (lean), z (left), degre
     'Fly': [('upperleg01.L', 0, -80, 5), ('upperleg01.R', 0, -80, -5), ('lowerleg01.L', 0, 52, 0), ('lowerleg01.R', 0, 52, 0), ('spine03', 0, -5, 0), ('neck01', 0, 5, 0), ('upperarm01.L', -34, -44, 0), ('upperarm01.R', 34, -44, 0), ('lowerarm01.L', -6, -40, -16), ('lowerarm01.R', 6, -40, 16)],
     'Door': [('spine04', 0, 14, 0), ('spine02', 0, 8, -10), ('head', 0, -12, 46), ('upperleg01.L', 0, -34, 4), ('lowerleg01.L', 0, 40, 0), ('upperleg01.R', 0, 4, -6), ('lowerleg01.R', 0, 14, 0), ('upperarm01.R', -34, -46, 0), ('lowerarm01.R', 0, -34, 0), ('upperarm01.L', -26, 12, 0), ('lowerarm01.L', 0, -30, 0)],
     'Hang': [('upperarm01.L', 72, -24, 0), ('upperarm01.R', -72, -24, 0), ('lowerarm01.L', 38, -20, 0), ('lowerarm01.R', -38, -20, 0), ('upperleg01.L', 0, -26, 5), ('upperleg01.R', 0, -14, -5), ('lowerleg01.L', 0, 34, 0), ('lowerleg01.R', 0, 26, 0), ('foot.L', 0, 22, 0), ('foot.R', 0, 22, 0), ('neck01', 0, 10, 0)]}
+MOST = 4
+NEAR = 3   # how many points of the body lend a point of the clothes their weights; bare skin wants more
 def skeleton(o):
     from mathutils.kdtree import KDTree
     V, _, B, W = body(); arm = bpy.data.objects.new('Figure_Bones', bpy.data.armatures.new('Figure_Bones')); sc.collection.objects.link(arm); bpy.ops.object.select_all(action='DESELECT'); bpy.context.view_layer.objects.active = arm; arm.select_set(True); keep = {b for b in B if not any(q in b for q in FACE) and not b.startswith(('toe', 'breast'))}; bpy.ops.object.mode_set(mode='EDIT')
@@ -458,9 +460,9 @@ def skeleton(o):
     for v in o.data.vertices:
         if v.co.x < -.118 and abs(v.co.y) < .175 and .915 < v.co.z < 1.365 and pack[v.index]: groups['spine02'].add([v.index], 1, 'REPLACE'); continue      # the pack stays a box
         g = {}
-        for _, i, d in kd.find_n(v.co, 3):
+        for _, i, d in kd.find_n(v.co, NEAR):
             for b, w in W.get(i, {}).items(): q = up(b); g[q] = g.get(q, 0) + w / (d + .004)
-        top = sorted(g.items(), key=lambda q: -q[1])[:4]; t = sum(w for _, w in top)
+        top = sorted(g.items(), key=lambda q: -q[1])[:MOST]; t = sum(w for _, w in top)
         for b, w in top: groups[b].add([v.index], w / t, 'REPLACE')
     m = o.modifiers.new('Bones', 'ARMATURE'); m.object = arm; m.use_deform_preserve_volume = True; o.parent = arm; arm.animation_data_create()
     for name, turns in POSES.items():

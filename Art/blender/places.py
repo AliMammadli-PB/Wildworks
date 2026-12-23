@@ -6,7 +6,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from power import *
 from house import pitch, ridge
-from island import cloud, big, photo, ramp, save, MADE, solid, glass, WHITE, fence
+from island import cloud, keep, big, photo, ramp, save, MADE, solid, glass, WHITE, fence
 pieces.clear()
 def moved(n, M): [o.data.transform(Matrix.Translation(M.translation * .01) @ M.to_3x3().to_4x4()) for o in parts[n:]]   # M: a turn and a way in centimetres
 def T(x=0, y=0, z=0, turn=0, pitch_=0, roll=0): return Matrix.Translation((x, y, z)) @ Matrix.Rotation(turn, 4, 'Z') @ Matrix.Rotation(pitch_, 4, 'Y') @ Matrix.Rotation(roll, 4, 'X')
@@ -24,7 +24,7 @@ def washed(name='Whitewash', color=(214, 210, 198), worn=.42): # a wall of stone
 def brass(): return once('brass', lambda: flat('Brass', (.50, .34, .12), .32, 1.))
 def snow_(): # the snow that lies on the island
     def make():
-        for k in 'c', 'n', 'arh': Image.open(ROOT / f'Art/island/surfaces/snow_02_{k}.jpg').convert('RGB').resize((1024, 1024), Image.LANCZOS).save(MADE / f'snowcap_{k}.jpg', quality=92)
+        for k in 'c', 'n', 'arh': keep(Image.open(ROOT / f'Art/island/surfaces/snow_02_{k}.jpg').convert('RGB').resize((1024, 1024), Image.LANCZOS), MADE / f'snowcap_{k}.jpg')
         return surface('SnowCap', picture(MADE / 'snowcap_c.jpg'), picture(MADE / 'snowcap_n.jpg', data=True), picture(MADE / 'snowcap_arh.jpg', data=True))
     return once('snowcap', make)
 

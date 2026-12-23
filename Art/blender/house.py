@@ -8,7 +8,7 @@ import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from found import *
-from island import once, box, rod
+from island import keep, once, box, rod
 from PIL import Image
 pieces.clear()
 MADE = SRC / 'made'
@@ -23,7 +23,7 @@ def wood(kind):
     def make():
         for k in ('Diffuse', 'nor_gl', 'arm'):
             p = MADE / f'{f}_{k}_1k.jpg'
-            if not p.exists(): Image.open(SRC / f / f'{f}_{k}.jpg').convert('RGB').resize((1024, 1024), Image.LANCZOS).save(p, quality=93)
+            p.exists() or keep(Image.open(SRC / f / f'{f}_{k}.jpg').convert('RGB').resize((1024, 1024), Image.LANCZOS), p)
         return surface(kind, picture(MADE / f'{f}_Diffuse_1k.jpg', gain, grey), picture(MADE / f'{f}_nor_gl_1k.jpg', data=True), picture(MADE / f'{f}_arm_1k.jpg', data=True))
     return once('w' + kind, make)
 def iron(): return once('iron', lambda: flat('Iron', (.035, .032, .030), .55, .7))

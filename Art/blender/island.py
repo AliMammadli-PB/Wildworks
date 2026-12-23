@@ -2,7 +2,7 @@
   python3 Tools/fetch_polyhaven.py && python3 Tools/fetch_ambientcg.py
   blender -b -P Art/blender/island.py [-- names]
 Writes Art/genesis/found/GX_<Name>.glb, as found.py does. The ship lies along X, bow to +X; both halves have the same origin (amidships, on the sand), so that they fit when put in one place, and may be moved apart."""
-import sys
+import os, sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from found import *
@@ -19,7 +19,8 @@ def cloud(n, beta=1.6, stretch=(1, 1), seed=0): # fractal noise that repeats at 
 def big(a, n): return np.asarray(Image.fromarray(a).resize((n, n) if isinstance(n, int) else n, Image.BICUBIC), 'f')
 def photo(name, kind, n, gray=False): return np.asarray(Image.open(SRC / name / f'{name}_{kind}.jpg').convert('L' if gray else 'RGB').resize((n, n), Image.LANCZOS), 'f') / 255
 def ramp(x, a, b): t = np.clip((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t)
-def save(a, name, q=93): p = MADE / name; Image.fromarray((np.clip(a, 0, 1) * 255 + .5).astype('u1')).save(p, quality=q); return p
+def save(a, name, q=93): return keep(Image.fromarray((np.clip(a, 0, 1) * 255 + .5).astype('u1')), MADE / name, q)
+def keep(im, p, q=93): t = p.with_name(f'{os.getpid()}_{p.name}'); im.save(t, quality=q); os.replace(t, p); return p   # whole at once: another run may be reading it
 def rust(n): # the rust alone, without the rest of blue paint in the photograph
     c = photo('rusty_metal_05', 'Diffuse', n); d = photo('rusty_metal_04', 'Diffuse', n); blue = ramp(c[..., 2] - c[..., 0], -.12, .02)[..., None]; return c * (1 - blue) + np.array([.34, .2, .13], 'f') * (.7 + c[..., :1] * .6) * blue, ramp(d.mean(-1), .22, .52)   # and where paint would still hold on
 def rusty(name, color, worn, n=2048, k=.5, grime=.25):

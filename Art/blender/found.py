@@ -249,13 +249,23 @@ def f(): paint(heap(), pale, 'Stone')
 def pale(old, fog, mix): return mix(.62, old, mix(fog(12, 6), (.15, .148, .14), (.27, .265, .25))), .86
 def iron(old, fog, mix): # brown haematite with bands of dark, half bright ore
     base = mix(.8, mix(1., old, (1.5, 1.3, 1.2), 'MULTIPLY'), mix(fog(14, 8), (.09, .026, .014), (.25, .085, .035))); vein = fog(7, 5, (1, 1, 3.2), .52, .60, 1.2); return mix(vein, base, mix(fog(60, 4), (.045, .04, .045), (.17, .15, .16))), mix(vein, (.88,) * 3, (.38,) * 3)
-def copper(old, fog, mix): # grey rock with malachite in its cracks and a glint of the metal
-    rock = mix(.55, old, (.13, .125, .12)); blue = mix(fog(22, 6), (.012, .10, .075), (.06, .30, .20)); v = fog(6, 7, (1, 1, 1.8), .50, .58, 1.6); c = mix(v, rock, blue); g = fog(11, 4, (1.6, 1, 1), .645, .67, .8); return mix(g, c, (.36, .13, .055)), mix(g, (.8,) * 3, (.35,) * 3)
+def copper(old, fog, mix): # brown-grey rock; verdigris crusts and thin veins of malachite where water ran in its cracks, rust round them, a few threads of the metal
+    t = mix(0., (0,) * 3, (0,) * 3).node.id_data; new, l = t.nodes.new, t.links.new
+    def sums(how, *q):
+        n = new('ShaderNodeMath'); n.operation = how
+        for i, v in enumerate(q):
+            if isinstance(v, (int, float)): n.inputs[i].default_value = v
+            else: l(v, n.inputs[i])
+        return n.outputs[0]
+    line = lambda scale, wide, stretch=(1, 1, 1): sums('SMOOTH_MIN', 1., sums('MAXIMUM', 0., sums('SUBTRACT', 1., sums('DIVIDE', sums('ABSOLUTE', sums('SUBTRACT', fog(scale, 5, stretch, .3, .7, .9), .5)), wide))), .1) # where the noise passes its middle: a thread
+    grey = mix(1., old, (0,) * 3, 'SATURATION'); rock = mix(.78, old, mix(1., grey, (.78, .68, .58), 'MULTIPLY')); where = fog(2.6, 5, (1, 1, 1.5), .44, .58); fine = fog(38, 8, (1, 1, 1), .44, .56); rust = mix(1., grey, (1.25, .62, .34), 'MULTIPLY'); rock = mix(sums('MULTIPLY', fog(4.2, 6, (1, 1, 1.4), .54, .72), .6), rock, rust)
+    crust = sums('MULTIPLY', where, sums('MULTIPLY', fine, fog(9, 6, (1, 1, 1), .40, .56))); vein = sums('MULTIPLY', line(7, .035, (1, 1, 2.2)), fog(5, 3, (1, 1, 1), .42, .6)); green = mix(.45, mix(1., grey, mix(fog(24, 6), (.30, 1.0, .70), (.70, 1.55, 1.2)), 'MULTIPLY'), mix(fog(30, 6), (.045, .15, .105), (.14, .31, .235))); m = sums('MINIMUM', 1., sums('ADD', sums('MULTIPLY', crust, .85), sums('MULTIPLY', vein, .9)))
+    c = mix(m, rock, green); g = sums('MULTIPLY', line(5, .012, (1.5, 1, 1)), fog(7, 3, (1, 1, 1), .56, .62)); return mix(g, c, (.34, .15, .07)), mix(g, mix(m, (.86,) * 3, (.72,) * 3), (.42,) * 3)
 def coal(old, fog, mix): # black, in beds, with bright faces
     v = fog(9, 5, (1, 1, 5), .4, .62); return mix(v, (.022, .021, .021), mix(.5, (.05, .048, .047), mix(1., old, (.1,) * 3, 'MULTIPLY'))), mix(v, (.24,) * 3, (.72,) * 3)
 for name, how in dict(IronOre=iron, CopperOre=copper, Coal=coal).items(): pieces[name] = lambda name=name, how=how: paint(heap(), how, name)
 def wet(old, fog, mix): # red clay, damp in places
-    c = mix(fog(5, 6), (.19, .075, .036), (.31, .135, .068)); d = fog(4.5, 5, (1, 1, 1), .47, .62); c = mix(fog(8, 4, (.5, .5, 5), .56, .7), c, (.27, .20, .14)); return mix(d, c, (.115, .043, .022)), mix(d, (.66,) * 3, (.24,) * 3)
+    c = mix(fog(5, 6), (.19, .075, .036), (.31, .135, .068)); d = fog(4.5, 5, (1, 1, 1), .47, .62); c = mix(fog(8, 4, (.5, .5, 5), .56, .7), c, (.27, .20, .14)); return mix(d, c, (.115, .043, .022)), mix(d, (.88,) * 3, (.62,) * 3)
 def spit(at, dims, turn, rough=.5):
     """A clod as a spade cuts it: flat sides, one smooth face with the drag of the blade, corners gone soft."""
     off = Vector((rnd(-9, 9),) * 3); w = Vector(dims) / 2; e = .45
@@ -287,8 +297,7 @@ def dug(how, name, normal, clods=1., off=(3, 7, 1), high=74): # a low bank that 
         return p
     o = lump(bank, None, (110, 60)); more = [spit((74 + rnd(-8, 20), y, 7), (rnd(22, 30), rnd(17, 24), rnd(13, 17)), (rnd(-.2, .2), rnd(-.2, .2), rnd(0, 3)), 1.) for y in (-52, -14, 26, 58)] if clods else []
     return paint([o] + more, how, name, 2048, own=False, normal=picture(SRC / normal, data=True), big=4.5)
-@piece('OutcropClay')
-def f(): dug(wet, 'OutcropClay', 'clay_plaster/clay_plaster_nor_gl.jpg')
+# OutcropClay: Art/blender/clay.py
 
 # ---- the foot of a tree: roots that leave the trunk, fork and go into the ground. For a trunk of 13 cm radius: scale by the tree's own
 def roots(n, seed):

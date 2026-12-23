@@ -52,7 +52,15 @@ def wings(name, mesh):   # birds and fish: the red of the vertices says how far 
         e = lib.create_material_expression(m, getattr(u, 'MaterialExpression' + kind), x, y)
         for k, v in kw.items(): e.set_editor_property(k, v)
         return e
-    t = new('TextureSample', -700, 0, texture=pic); lib.connect_material_property(t, 'RGB', P.MP_BASE_COLOR); lib.connect_material_property(new('Constant', -300, 150, r=.35 if name == 'Fish' else .8), '', P.MP_ROUGHNESS)
+    t = new('TextureSample', -700, 0, texture=pic); lib.connect_material_property(t, 'RGB', P.MP_BASE_COLOR); T, S = u.TextureCompressionSettings, u.MaterialSamplerType
+    def more(word, y):   # its normals, and occlusion, roughness and metal in one, if it has them: the wet scales of a fish
+        x = next((q for q in pics if q.get_name().endswith(word)), None)
+        if not x: return None
+        c = x.get_editor_property('compression_settings'); return new('TextureSample', -700, y, texture=x, sampler_type=S.SAMPLERTYPE_NORMAL if c == T.TC_NORMALMAP else S.SAMPLERTYPE_MASKS if c == T.TC_MASKS else S.SAMPLERTYPE_COLOR if x.get_editor_property('srgb') else S.SAMPLERTYPE_LINEAR_COLOR)
+    bumps, orm = more('_Normal', -300), more('_ORM', 250)
+    if bumps: lib.connect_material_property(bumps, 'RGB', P.MP_NORMAL)
+    if orm: lib.connect_material_property(orm, 'G', P.MP_ROUGHNESS); lib.connect_material_property(orm, 'R', P.MP_AMBIENT_OCCLUSION)
+    else: lib.connect_material_property(new('Constant', -300, 150, r=.8), '', P.MP_ROUGHNESS)
     beat = new('Custom', -400, 500, output_type=u.CustomMaterialOutputType.CMOT_FLOAT3, code='float r=saturate(R); return normalize(float3(X,Y,Z)+float3(0,0,1e-5))*pow(r,1.35)*Far*sin(6.2831853*(T*Often+Phase-.16*r));')
     names = ['R', 'T', 'Far', 'Often', 'Phase', 'X', 'Y', 'Z']; ins = []
     for k in names: i = u.CustomInput(); i.set_editor_property('input_name', k); ins.append(i)

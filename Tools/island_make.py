@@ -111,7 +111,7 @@ for k, l in enumerate(plan['lakes']):   # the plan's lakes are round, and stand 
 for l in plan['lakes']:
     x, y, z = l['pos']; lab, _ = nd.label((h < z) & (np.hypot(X - x, Y - y) < l['radius'] * 1.3)); i, j = int(x / 100) + SIZE // 2, int(y / 100) + SIZE // 2; m = lab == lab[j, i]
     size = m.sum() / 1e4; assert lab[j, i] and size < 40, (l['name'], size)
-    d = np.hypot(X - x, Y - y); m &= d < l['radius'] * 1.28; dam = z + 30 - np.maximum(d - l['radius'] * 1.28, 0) * .3   # the land that lets it out is raised; its brook is cut through that below
+    d = np.hypot(X - x, Y - y); m &= d < l['radius'] * 1.28; dam = z + 30 - np.maximum(d - l['radius'] * 1.28 - 1000, 0) * .3   # level for ten metres past the edge, as far as the sheet of water reaches   # the land that lets it out is raised; its brook is cut through that below
     h = np.where((d < l['radius'] * 1.6) & ~m & (h < dam) & (d > l['radius'] * .8), dam, h).astype(np.float32)
     m = nd.binary_dilation(m, iterations=3); c = m[:4032, :4032].reshape(1008, 4, 1008, 4).any((1, 3)); cells = [[int(a), int(b)] for a, b in zip(*np.nonzero(c)[::-1])]   # squares of 4 m, from the corner
     ys, xs = np.nonzero(m)

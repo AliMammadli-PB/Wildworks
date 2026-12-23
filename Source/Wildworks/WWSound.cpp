@@ -1,4 +1,5 @@
 #include "WWSound.h"
+#include "Misc/App.h"
 
 #include "AudioMixerBlueprintLibrary.h"
 #include "Camera/PlayerCameraManager.h"
@@ -109,11 +110,12 @@ void WWListen(const UObject* World)
 	if (Part.Num() < 3) return;
 	const float From = FMath::Max(.1f, FCString::Atof(*Part[0])), Long = FCString::Atof(*Part[1]);
 	const FString Name = Part[2];
+	FApp::SetUnfocusedVolumeMultiplier(1.f); // a game with no window in front is silent otherwise
 	FTimerHandle A, B;
 	W->GetTimerManager().SetTimer(A, FTimerDelegate::CreateWeakLambda(W, [W, Long] { UAudioMixerBlueprintLibrary::StartRecordingOutput(W, Long); }), From, false);
 	W->GetTimerManager().SetTimer(B, FTimerDelegate::CreateWeakLambda(W, [W, Name]
 	{
-		UAudioMixerBlueprintLibrary::StopRecordingOutput(W, EAudioRecordingExportType::WavFile, Name, FPaths::ProjectSavedDir() / TEXT("Listen"));
+		UAudioMixerBlueprintLibrary::StopRecordingOutput(W, EAudioRecordingExportType::WavFile, Name, FString());
 		UE_LOG(LogTemp, Display, TEXT("WW listened: %s"), *Name);
 	}), From + Long, false);
 }

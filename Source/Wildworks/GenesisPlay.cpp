@@ -851,6 +851,7 @@ void UGenesisSession::Tick(float Dt)
 	}
 	CampTick(Dt);
 	WildTick(Dt);
+	BodyTest(Dt);
 	Tales(Dt);
 	Hum(Dt);
 	Anim(Dt); WeatherTick(Dt);

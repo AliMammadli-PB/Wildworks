@@ -123,7 +123,8 @@ bool UGenesisSession::SeaUse()
 	}
 	else if (What==3) Ashore();
 	else if (What==6||What==7||What==11) MineUse(What);
-	else if (What>=34) BridgeUse(What);
+	else if (What==36) EndUse(What); // from the gallery into the lamp room: its number came after those of the others
+	else if (What==34||What==35) BridgeUse(What);
 	else if (What>=30) AfterUse(What);
 	else if (What>=28) CampUse(What);
 	else if (What>=26) FilterUse(What);

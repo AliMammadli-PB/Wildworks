@@ -83,6 +83,10 @@ def soft(a, s):   # blurred over s of the picture's width; its edges meet, so th
     return np.dstack([np.fft.ifft2(np.fft.fft2(q[..., i]) * g).real.astype(np.float32) for i in range(q.shape[2])]).reshape(a.shape)
 def even(a, how=.9, s=.08):   # what is darker or greener over a hand's breadth and more goes: laid side by side it was a chessboard from any height. The large changes are the island's own (island_ground.py)
     b = soft(a, s); return a * (b.mean((0, 1)) / np.maximum(b, 1e-3)) ** how
+def level(n, arh, s=.08):   # the same for the other two: a scan that lay a little askew, or bulged, showed every repeat as a square through its height and normals though its colour was even
+    n, q = np.asarray(n).astype(np.float32), np.asarray(arh).astype(np.float32); low = soft(n[..., :2], s); n[..., :2] -= low - 127.5
+    q[..., 0] = even(q[..., 0], 1., s); h = q[..., 2]; q[..., 2] = stretch(h - soft(h, s))
+    return [Image.fromarray(np.clip(v + .5, 0, 255).astype(np.uint8)) for v in (n, q)]
 def mended(name, pics):   # the beach had a ridge across it and one down it, and somebody has walked over the snow: other parts of the same picture lie over them, in colour, normals and height alike
     grey = np.asarray(pics[0].convert('L')).astype(np.float32); at = np.arange(N) / N
     if name == 'coast_sand_03': bad = (np.abs(at - .195)[:, None] < .075) | (np.abs(at - .47)[None] < .075); over = .07
@@ -107,7 +111,7 @@ def ready(k, name, want):
     else:
         c, n, ao, rough, high = fetched(name); arh = Image.merge('RGB', (ao, rough, Image.fromarray(stretch(np.asarray(high if high else c.convert('L'))).astype(np.uint8))))
     c, n, arh = mended(name, (c, n, arh)); a = line(np.asarray(c))
-    if name != 'sand_grains': a = even(a, s=.045 if name == 'coast_sand_03' else .08).astype(np.float32)
+    if name != 'sand_grains': s = .045 if name == 'coast_sand_03' else .08; a = even(a, s=s).astype(np.float32); n, arh = level(n, arh, s)
     is_ = a.reshape(-1, 3).mean(0)
     if want:
         gain = np.clip(np.array(want) / np.maximum(is_, .004), .2, 3.); b = a * gain; over = np.percentile(b, 99.5)

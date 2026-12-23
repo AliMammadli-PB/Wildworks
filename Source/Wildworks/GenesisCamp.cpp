@@ -235,7 +235,7 @@ void UGenesisSession::CampTick(float Dt)
 			FVector Eye(700,-1000,0),To(700,0,60);
 			if(View==4)
 			{
-				const int32 Gen=Put("Bio",-350,300),Pole=Put("Pole",450,260),Mine=Put("Miner",0,0),Melt=Put("Smelter",470,0),Press=Put("Press",940,0),Box=Put("Chest",1410,0);
+				const int32 Gen=Put("Bio",-350,300),Pole=Put("Pole",450,260),Mine=Put("Miner",0,0),Melt=Put(FCString::Strifind(FCommandLine::Get(),TEXT("-gxore="))?"Chest":"Smelter",470,0),Press=Put("Press",940,0),Box=Put("Chest",1410,0);
 				FString Ore="IronOre";FParse::Value(FCommandLine::Get(),TEXT("gxore="),Ore);S->Units[S->Index[Mine]].Ore=*Ore;Give(Gen,"Wood",30);
 				Tie(Gen,Pole);Tie(Pole,Mine);Tie(Pole,Melt);Tie(Pole,Press);Tie(Mine,Melt,"Belt");Tie(Melt,Press,"Belt");Tie(Press,Box,"Belt");
 			}

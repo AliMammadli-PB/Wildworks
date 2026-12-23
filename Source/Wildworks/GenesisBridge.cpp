@@ -1,0 +1,149 @@
+// The bridge of the Sevil (M10). A gangway goes up from the sand, over the bulwark, across the deck and up two stairs to its wing. The door does not give: a chair stands
+// under its handle, inside. The side window is broken; an arm goes through it and pulls the chair away, and as she lies on her side the door swings open by itself.
+// The captain's log lies open on the chart table. S->Seen: ShipDoor (the chair is gone).
+// The hull, the bridge and the gangway are part of the map (Tools/island_build.py) and share one transform: everything here is measured in it (Art/blender/bridge.py).
+#include "GenesisSession.h"
+#include "WWCharacter.h"
+#include "WWIsland.h"
+#include "WWSound.h"
+#include "Camera/CameraComponent.h"
+#include "Components/CapsuleComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "Engine/StaticMesh.h"
+#include "Engine/StaticMeshActor.h"
+#include "Engine/World.h"
+#include "EngineUtils.h"
+#define GX(A,E,T) Tr(TEXT(A),TEXT(E),TEXT(T))
+
+namespace WWShip
+{
+	const FVector Hinge(-1383.7,-362.1,830.7),Chair(-1331.7,-311.9,830.6),Lying(-1285.4,-295.8,855.6),Log(-1354.3,-173.8,948.4),Window(-1236.8,-383.6,945.7),Stand(-1348.3,-429.3,818.3);
+	const FRotator Floor(-2.86,0,-8.59),Leans(-2.86,0,-25.78); // the house has sunk into its deck a little on one side
+}
+
+void UGenesisSession::LayBridge()
+{
+	bShip=false;ShipDoor.Reset();ShipChair.Reset();ShipLog.Reset();
+	for (TActorIterator<AStaticMeshActor> A(C->GetWorld());A;++A)
+		if (const UStaticMesh* M=A->GetStaticMeshComponent()->GetStaticMesh();M&&M->GetName()==TEXT("GX_ShipBridge")) {ShipAt=A->GetActorTransform();bShip=true;break;}
+	if (!bShip) {UE_LOG(LogTemp,Error,TEXT("GENESIS BRIDGE FAIL: the ship on this map has no bridge, run island_build.py"));return;}
+	auto Put=[&](const TCHAR* What)->AStaticMeshActor*
+	{
+		auto* Mesh=LoadObject<UStaticMesh>(nullptr,*FString::Printf(TEXT("/Game/Genesis/Found/GX_%s/StaticMeshes/GX_%s.GX_%s"),What,What,What),nullptr,LOAD_NoWarn|LOAD_Quiet);
+		if (!Mesh) {UE_LOG(LogTemp,Error,TEXT("GENESIS BRIDGE FAIL: no model %s, run Tools/found_import.py"),What);return nullptr;}
+		auto* A=Spawn("Cube",ShipAt.GetLocation(),0);
+		A->GetStaticMeshComponent()->SetStaticMesh(Mesh);
+		A->GetStaticMeshComponent()->SetCastShadow(true);
+		A->GetStaticMeshComponent()->SetCullDistance(6000);
+		A->Tags.Add("GenesisThing");
+		return A;
+	};
+	ShipDoor=Put(TEXT("BridgeDoor"));ShipChair=Put(TEXT("BridgeChair"));
+	ShipSwing=ShipFall=S->Seen.Contains("ShipDoor")||!ShipDoor.IsValid()?1:0;
+	LayNote("captain",ShipAt.TransformPosition(WWShip::Log),ShipAt.Rotator().Yaw);
+	if (NotesLaid.Num()) ShipLog=NotesLaid.Last();
+	if (ShipLog.IsValid()) ShipLog->GetStaticMeshComponent()->SetVisibility(false); // the book itself is part of the table
+	BridgePose();
+	UE_LOG(LogTemp,Display,TEXT("GENESIS bridge of the ship at %s"),*ShipAt.TransformPosition(WWShip::Stand).ToCompactString());
+}
+void UGenesisSession::BridgePose()
+{
+	const FQuat Ship=ShipAt.GetRotation(),Deck=WWShip::Floor.Quaternion();
+	if (ShipDoor.IsValid())
+	{
+		const float T=FMath::SmoothStep(0.f,1.f,ShipSwing);
+		ShipDoor->SetActorLocationAndRotation(ShipAt.TransformPosition(WWShip::Hinge),Ship*Deck*FQuat(FVector::UpVector,FMath::DegreesToRadians(86*T)));
+		ShipDoor->GetStaticMeshComponent()->SetCollisionResponseToChannel(ECC_Pawn,ShipSwing>0?ECR_Ignore:ECR_Block); // nobody is pushed by it
+	}
+	if (ShipChair.IsValid())
+	{
+		const float T=ShipFall*ShipFall; // it falls, on its side, under the window
+		const FQuat Turn=FQuat::Slerp(WWShip::Leans.Quaternion(),Deck*FRotator(-88,0,0).Quaternion(),T);
+		ShipChair->SetActorLocationAndRotation(ShipAt.TransformPosition(FMath::Lerp(WWShip::Chair,WWShip::Lying,T)),Ship*Turn);
+		ShipChair->GetStaticMeshComponent()->SetCollisionResponseToChannel(ECC_Pawn,ShipFall>0?ECR_Ignore:ECR_Block);
+	}
+	if (ShipLog.IsValid()) ShipLog->SetActorEnableCollision(ShipFall>0); // not to be read from the window
+}
+void UGenesisSession::BridgeTick(float Dt)
+{
+	if (!bShip||!S->Seen.Contains("ShipDoor")||(ShipFall>=1&&ShipSwing>=1)) return;
+	const float Fell=ShipFall,Swung=ShipSwing;
+	ShipFall=FMath::FInterpConstantTo(ShipFall,1.f,Dt,1.5f);
+	if (ShipFall>=1) ShipSwing=FMath::FInterpConstantTo(ShipSwing,1.f,Dt,.42f);
+	BridgePose();
+	auto Loud=[&](const TArray<TObjectPtr<USoundBase>>& From,FVector At,float Volume,float Pitch){if (!From.IsEmpty()) WWSay(C,From[FMath::RandHelper(From.Num())],ShipAt.TransformPosition(At),EWWReach::Step,Volume,Pitch);};
+	if (Fell<1&&ShipFall>=1) Loud(C->LandSounds,WWShip::Lying,1.f,1.25f);
+	if (Swung<=0&&ShipSwing>0) Loud(Trunks,WWShip::Hinge+FVector(0,0,90),.9f,1.5f);
+	if (Swung<1&&ShipSwing>=1) Loud(C->ForgeSounds,WWShip::Hinge+FVector(0,60,90),.3f,.8f);
+}
+// 34 the window, 35 the door.
+int32 UGenesisSession::BridgeKey() const
+{
+	if (!bShip||S->Seen.Contains("ShipDoor")) return 0;
+	const FVector Eye=C->Camera->GetComponentLocation(),Look=C->GetControlRotation().Vector();
+	if (ShipAt.InverseTransformPosition(Eye).Y>-375) return 0;
+	auto At=[&](FVector P,double Reach,double Near){P=ShipAt.TransformPosition(P);return FVector::DistSquared(P,Eye)<Reach*Reach&&((P-Eye).GetSafeNormal()|Look)>Near;};
+	return At(WWShip::Window,190,.8)?34:At(WWShip::Hinge+FVector(35,0,100),200,.75)?35:0;
+}
+FString UGenesisSession::BridgeSays(int32 What) const
+{
+	return What==34?GX("    /    Əlini pəncərədən sal, stulu çək","    /    Reach in through the window and pull the chair away","    /    Elini pencereden uzat, sandalyeyi çek")
+		:GX("    /    Qapını aç","    /    Open the door","    /    Kapıyı aç");
+}
+void UGenesisSession::BridgeUse(int32 What)
+{
+	if (What==35)
+	{
+		C->Sound(C->ForgeSounds,.35f);C->Jolt(1);
+		Feedback(GX("Qapını içəridən nə isə saxlayır. Yan pəncərə sınıqdır","Something holds the door from inside. The side window is broken","Kapıyı içeriden bir şey tutuyor. Yan pencere kırık"));ToastTime=6;
+		return;
+	}
+	S->Seen.AddUnique("ShipDoor");
+	C->Sound(C->PickSounds,.7f);C->Jolt(2);
+	Save();
+}
+// dev: part of -gxeratest on the island.
+void UGenesisSession::BridgeTest()
+{
+#if !UE_BUILD_SHIPPING
+	auto Expect=[&](bool Good,const TCHAR* What){if (Good) {UE_LOG(LogTemp,Display,TEXT("GENESIS BRIDGE ok: %s"),What);} else {UE_LOG(LogTemp,Error,TEXT("GENESIS BRIDGE FAIL: %s"),What);}};
+	Expect(bShip&&ShipDoor.IsValid()&&ShipChair.IsValid()&&ShipLog.IsValid(),TEXT("the bridge stands on the ship, with its door, its chair and its log"));
+	if (!bShip||!ShipDoor.IsValid()||!ShipChair.IsValid()) return;
+	const TArray<FName> Seen1=S->Seen;
+	S->Seen.Remove("ShipDoor");ShipFall=ShipSwing=0;BridgePose();
+	// The way up as somebody goes it, foot by foot, in the ship's own measure: from the sand to the door.
+	static const FVector Way[]={{-301,-499,-73},{-425,-500,-48},{-491,-514,-3},{-601,-524,113},{-722,-550,249},{-842,-572,363},{-878,-540,369},{-884,-462,330},{-889,-383,289},{-897,-249,311},{-904,-114,333},{-999,-36,373},{-992,-119,432},
+		{-998,-192,492},{-1004,-264,553},{-1023,-316,570},{-1051,-419,556},{-1094,-448,573},{-1160,-468,644},{-1225,-488,713},{-1290,-507,781},{-1347,-505,807},{-1350,-437,817}};
+	FCollisionQueryParams Q;Q.AddIgnoredActor(C);
+	FHitResult Hit;
+	int32 Bad=0;
+	FVector Last=FVector::ZeroVector;
+	for (int32 I=0;I<int32(UE_ARRAY_COUNT(Way));I++)
+	{
+		const FVector P=ShipAt.TransformPosition(Way[I]);
+		const bool bFoot=C->GetWorld()->SweepSingleByChannel(Hit,P+FVector(0,0,70),P-FVector(0,0,70),FQuat::Identity,ECC_Pawn,FCollisionShape::MakeSphere(12),Q);
+		if (!bFoot) {Bad++;UE_LOG(LogTemp,Display,TEXT("GENESIS BRIDGE nothing to stand on at step %d"),I);}
+		const FVector Now=(bFoot?Hit.ImpactPoint:P)+FVector(0,0,114); // clear over a step
+		if (I>0&&C->GetWorld()->SweepSingleByChannel(Hit,Last,Now,FQuat::Identity,ECC_Pawn,FCollisionShape::MakeCapsule(28,62),Q)) {Bad++;UE_LOG(LogTemp,Display,TEXT("GENESIS BRIDGE step %d is barred by %s"),I,Hit.GetActor()?*Hit.GetActor()->GetName():TEXT("?"));}
+		Last=Now;
+	}
+	Expect(!Bad,TEXT("one can walk up from the sand"));
+	const FVector In=ShipAt.TransformPosition(FVector(-1347,-262,838))+FVector(0,0,114);
+	Expect(C->GetWorld()->SweepSingleByChannel(Hit,Last,In,FQuat::Identity,ECC_Pawn,FCollisionShape::MakeCapsule(28,62),Q),TEXT("the door is held"));
+	BridgeUse(35);for (int32 I=0;I<60;I++) BridgeTick(.1f);
+	Expect(ShipSwing<=0&&ShipFall<=0,TEXT("pushing does not open it"));
+	BridgeUse(34);for (int32 I=0;I<60;I++) BridgeTick(.1f);
+	Expect(ShipSwing>=1&&ShipFall>=1&&ShipLog.IsValid()&&ShipLog->GetActorEnableCollision(),TEXT("without the chair it opens"));
+	const bool bBarred=C->GetWorld()->SweepSingleByChannel(Hit,Last,In,FQuat::Identity,ECC_Pawn,FCollisionShape::MakeCapsule(28,62),Q);
+	if (bBarred&&Hit.GetActor()) UE_LOG(LogTemp,Display,TEXT("GENESIS BRIDGE in the doorway: %s"),*Hit.GetActor()->GetName());
+	Expect(!bBarred,TEXT("one can walk in"));
+	if (ShipLog.IsValid())
+	{
+		FCollisionQueryParams See;See.bTraceComplex=true;See.AddIgnoredActor(C);
+		const FVector Eye=ShipAt.TransformPosition(FVector(-1300,-190,845))+FVector(0,0,165);
+		Expect(C->GetWorld()->LineTraceSingleByChannel(Hit,Eye,ShipLog->GetActorLocation()+FVector(0,0,3),ECC_Visibility,See)&&Hit.GetActor()==ShipLog.Get(),TEXT("the log can be read"));
+	}
+	S->Seen=Seen1;ShipFall=ShipSwing=S->Seen.Contains("ShipDoor")?1:0;BridgePose();
+#endif
+}
+#undef GX

@@ -447,6 +447,7 @@ void UGenesisSession::EraTest()
 	EndTest();
 	ThingTest();
 	FilterTest();
+	BridgeTest();
 	AfterTest();
 	ScoutTest();
 	DeathTest();

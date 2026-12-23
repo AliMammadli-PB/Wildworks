@@ -379,16 +379,22 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
 			if(P.Z>0)Print(FString::Printf(TEXT("  /  %dm"),int(FVector::Dist(C->GetActorLocation(),Station->GetActorLocation())/100)),P.X/K,P.Y/K,Copper,.94);
 		}
 		// The first clay is shown without asking: nobody knows yet what a clay bank looks like.
-		if(Open&&Open->Item=="Kiln"&&!bCompass&&!C->bBuild)
-			if(const FVector* Bank=NearClay();Bank&&S->Def("Kiln")&&C->Inventory->CountOf("Clay")<WWStacks::Count(S->Def("Kiln")->Cost,"Clay"))
-			{
-				const FVector P=H.Project(*Bank+FVector(0,0,130));
-				if(const float X=P.X/K,Y=P.Y/K;P.Z>0&&X>60&&X<W-60&&Y>60&&Y<1020)
-				{
-					const FString Far=FString::Printf(TEXT("%s   %d m"),*GX("Gil yatağı","Clay bank","Kil yatağı"),FMath::RoundToInt(float(FVector::Dist2D(*Bank,C->GetActorLocation()))/100));
-					Box(X-2,Y+18,4,16,DepositTint("Clay"));Print(Far,X-Far.Len()*4,Y-6,Text,.8f);
-				}
-			}
+		// Berries the same way, once hunger has begun and the pack holds nothing against it.
+		auto Point=[&](const FVector& At,const FString& What,FLinearColor Tint)
+		{
+			const FVector P=H.Project(At+FVector(0,0,130));
+			const float X=P.X/K,Y=P.Y/K;
+			if(P.Z<=0||X<60||X>W-60||Y<60||Y>1020)return;
+			const FString Far=FString::Printf(TEXT("%s   %d m"),*What,FMath::RoundToInt(float(FVector::Dist2D(At,C->GetActorLocation()))/100));
+			Box(X-2,Y+18,4,16,Tint);Print(Far,X-Far.Len()*4,Y-6,Text,.8f);
+		};
+		if(!bCompass&&!C->bBuild)
+		{
+			if(Open&&Open->Item=="Kiln")
+				if(const FVector* Bank=NearClay();Bank&&S->Def("Kiln")&&C->Inventory->CountOf("Clay")<WWStacks::Count(S->Def("Kiln")->Cost,"Clay"))
+					Point(*Bank,GX("Gil yatağı","Clay bank","Kil yatağı"),DepositTint("Clay"));
+			if(FVector Bush;WantsBerries(Bush))Point(Bush,Name("Berry"),Red);
+		}
 		Box(W/2-2,538,4,4,Text);
 		FString Msg;
 		if(C->bBuild)
@@ -415,6 +421,7 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
     (C->Inventory->CountOf("Pick")?GX("E  basılı saxla","Hold E","E basılı tut"):Name("Pick"))+TEXT("   /   ")+Name(Node->Item)+FString::Printf(TEXT("   %d / %d"),Node->Hits-Node->HitsRemaining(),Node->Hits):
     Name(Node->Item)+TEXT("   /   ")+Name("Axe");
   }
+		else if(TooBig(Focus.Get()))Msg=GX("Külüng üçün çox böyükdür. Bu yatağı mədən maşını qazar","Too big for a pickaxe. A miner can work this bed","Kazma için çok büyük. Bu yatağı maden makinesi kazar");
 		else if(auto* U=Target())
 		{
 			Msg=Name(U->Kind)+(S->Def(U->Kind)->Group=="Build"&&(U->Kind=="Base"||U->Kind=="Wall"||U->Kind=="Window"||U->Kind=="Floor"||U->Kind=="Roof"||U->Kind=="Stairs"||U->Kind=="Lamp"||U->Kind=="Platform"||U->Kind=="Ramp"||U->Kind=="Pole"||U->Kind=="Tower"||U->Kind=="Socket"||UGenesisSave::Packs(U->Kind))?GX("     X   Sök","     X   Take down","     X   Sök"):TEXT("     E   /   X"));
@@ -673,6 +680,7 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
    if(!Mud.IsEmpty())Spots.Add({GX("Su","Water","Su"),FVector(Mud[0])});
    // The nearest clay by the water, as long as any is left there.
    if(const FVector* Near=NearClay())Spots.Add({GX("Gil yatağı","Clay bank","Kil yatağı"),*Near,false,DepositTint("Clay")});
+   if(FVector Bush;WantsBerries(Bush))Spots.Add({Name("Berry"),Bush,false,Red});
    if(const auto* Brook=AWWStream::Of(C,C->GetActorLocation())){double Across;const int32 I=Brook->Near(C->GetActorLocation(),Across);if(I>=0&&Across>900)Spots.Add({GX("Dərə","Stream","Dere"),FVector(Brook->Path[I])});}
    const float Facing=C->GetControlRotation().Yaw,Half=bCompass?390:200;
    if(!bCompass)

@@ -164,8 +164,8 @@ void UGenesisSession::CampTick(float Dt)
 	}
 	if(Finale>0)Finale-=Dt;
 	if((GrowClock+=Dt)>3){GrowClock=0;GrowBack();}
-	// The first dusk says what helps against it.
-	if(const float H=Hour();H>18&&H<19.5f&&!S->Milestones.Contains("Dusk"))
+	// The first dusk says what helps against it, while there is still light to do it by.
+	if(const float H=Hour();H>17&&H<19.5f&&!S->Milestones.Contains("Dusk"))
 	{
 		S->Milestones.Add("Dusk");
 		if(C->Inventory->CountOf("Lantern")<=0){Feedback(GX("Qaranlıq düşür. Fənər, tonqal və ya çarpayı hazırla","It is getting dark. Make a lantern, a campfire or a bed","Hava kararıyor. Fener, kamp ateşi veya yatak yap"));ToastTime=8;}
@@ -310,7 +310,7 @@ void UGenesisSession::CampTick(float Dt)
 void UGenesisSession::LieDown()
 {
 	if(Sleep>0)return;
-	if(!Night()){Feedback(GX("Yalnız gecə yatmaq olar.   19:00 – 05:30","You can sleep only at night.   19:00 – 05:30","Yalnızca gece uyunur.   19:00 – 05:30"));return;}
+	if(!BedTime()){Feedback(GX("Yalnız gecə yatmaq olar.   18:00 – 05:30","You can sleep only at night.   18:00 – 05:30","Yalnızca gece uyunur.   18:00 – 05:30"));return;}
 	Sleep=3.2f;bSlept=false;
 	C->GetCharacterMovement()->StopMovementImmediately();
 }
@@ -453,7 +453,14 @@ void UGenesisSession::FindBeds()
 	{
 		const auto* Brook=AWWStream::Of(C,T.At.GetLocation());
 		if(Brook&&Brook->By(T.At.GetLocation(),170))continue; // none in the stream; the rest stand where every save knows them
-		if(T.Item.IsNone()){Spawn(T.Look,T.At.GetLocation(),T.At.Rotator().Yaw)->SetActorScale3D(T.At.GetScale3D());continue;}
+		if(T.Item.IsNone())
+		{
+			auto* Big=Spawn(T.Look,T.At.GetLocation(),T.At.Rotator().Yaw);
+			Big->SetActorScale3D(T.At.GetScale3D());
+			Big->Tags.Add("Rim");
+			if(T.Look=="OutcropCopperOre"||T.Look=="OutcropIronOre")Big->Tags.Add("Small"); // there are small ones beside it
+			continue;
+		}
 		const bool Tree=T.Item=="Wood"; Trees+=Tree;
 		auto* N=C->GetWorld()->SpawnActorDeferred<AWWResourceNode>(AWWResourceNode::StaticClass(),T.At,nullptr,nullptr,ESpawnActorCollisionHandlingMethod::AlwaysSpawn);
 		N->Mesh->SetStaticMesh(T.Mesh);
@@ -587,6 +594,7 @@ void UGenesisSession::CampTest()
 	PassNight();Sleep=0;
 	Expect(FMath::Abs(Hour()-6.5f)<.05f,TEXT("awake at half past six"));
 	Expect(!S->Units[First+2].Live,TEXT("campfire burnt out overnight"));
+	SetHour(18.2f);LieDown();Expect(Sleep>0,TEXT("bed is open from six in the evening"));Sleep=0;
 	SetHour(12);LieDown();Expect(Sleep<=0,TEXT("no sleep at noon"));
 
 	const int32 Wires=S->Links.Num(),Cable=C->Inventory->CountOf("Cable");

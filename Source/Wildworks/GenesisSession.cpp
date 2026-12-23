@@ -395,7 +395,7 @@ void UGenesisSession::AddPickup(FName K,FVector P,int32 N,int32 Key,float Headin
 		M->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
 		M->SetCollisionResponseToAllChannels(ECR_Ignore);
 		M->SetCollisionResponseToChannel(ECC_Visibility,ECR_Block);
-		M->SetCullDistance(K=="Bag"?20000:3200); // it is looked for from afar
+		M->SetCullDistance(K=="Bag"?20000:K=="Berry"?6000:3200); // it is looked for from afar
 		if (Sack) M->SetCastShadow(true);
 		Items.Add({Key,K,A,N});
 }

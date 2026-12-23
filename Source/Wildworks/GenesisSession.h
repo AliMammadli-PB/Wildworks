@@ -177,6 +177,7 @@ public:
 	static constexpr float CorePowerNeed=200; // kW to spare at the observatory, and not from the wind
 	float Hour() const; // of the day, 0..24: the one clock the sun, the screen and the bed go by
 	bool Night() const {const float H=Hour();return H>=19||H<5.5f;}
+	bool BedTime() const {const float H=Hour();return H>=18||H<5.5f;} // it is dark in the wood an hour before the cold of the night
 	float Sleep=0; bool bSlept=false; // seconds left of lying down and getting up; the night passes in the middle of it
 	void LieDown();
 	void PassNight();
@@ -325,6 +326,8 @@ public:
 	TArray<FGXTopple> Topples;
 	TArray<FVector> ClayAt; // where clay lies by the water, for the compass
 	const FVector* NearClay() const; // the nearest of them that still has some
+	bool WantsBerries(FVector& At) const; // hungry, with nothing to eat in the pack: the nearest berries
+	static bool TooBig(const AActor* A) {return A&&A->ActorHasTag("Rim");} // a stone on the rim of a bed: work for a miner
 	void FindClay();
 	// GenesisIsland.cpp: the land round the vale
 	void FindIsland();

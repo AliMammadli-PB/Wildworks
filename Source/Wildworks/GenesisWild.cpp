@@ -265,6 +265,17 @@ const FVector* UGenesisSession::NearClay() const
 		if ((!Near||FVector::DistSquared2D(P,Me)<FVector::DistSquared2D(*Near,Me))&&Items.ContainsByPredicate([&](const FGXPickup& I){return I.Kind=="Clay"&&I.Model.IsValid()&&FVector::DistSquared2D(I.Model->GetActorLocation(),P)<500.*500;})) Near=&P;
 	return Near;
 }
+bool UGenesisSession::WantsBerries(FVector& At) const
+{
+	if (S->Food>=50) return false;
+	for (FName K:{FName("Berry"),FName("Roast"),FName("FishRoast"),FName("DriedMeat"),FName("Meat"),FName("Fish")}) if (C->Inventory->CountOf(K)>0) return false;
+	const FVector Me=C->GetActorLocation();
+	double Least=1e18;
+	for (const auto& I:Items)
+		if (I.Kind=="Berry"&&I.Model.IsValid())
+			if (const double Far=FVector::DistSquared2D(I.Model->GetActorLocation(),Me);Far<Least) {Least=Far;At=I.Model->GetActorLocation();}
+	return Least<1e18;
+}
 // Clay lies where water has cut the ground open: in six places on the bank of the stream, and in the hollows. Enough for a kiln in each.
 void UGenesisSession::FindClay()
 {
@@ -582,17 +593,24 @@ void UGenesisSession::Berries()
 	BerryDay=Day;
 	for (int32 I=Items.Num()-1;I>=0;I--) if (Items[I].Kind=="Berry"&&Items[I].Id>0) {if (Items[I].Model.IsValid()) Items[I].Model->Destroy();Items.RemoveAt(I);}
 	Pickup=-1;
-	FRandomStream R(501+Day);
 	const int32 From=GXBerryId+(Day%500)*GXBerries;
+	int32 Close=0,All=0;
 	for (int32 I=0;I<GXBerries;I++)
 	{
-		// Every third bush is within a short walk of the camp.
-		const FVector Near=Origin+FRotator(0,R.FRandRange(0.f,360.f),0).Vector()*R.FRandRange(900.f,5200.f);
-		const FVector Wide(ValeX+R.FRandRange(-ValeHalf+300,ValeHalf-300),ValeY+R.FRandRange(-ValeHalf+300,ValeHalf-300),0);
-		const float Heading=R.FRandRange(0.f,360.f);
-		const FVector P=Land(I%3?Wide:Near);
-		if (P.Z>-1000000&&!InWater(P)&&!S->Collected.Contains(From+I)) AddPickup("Berry",P,4,From+I,Heading);
+		FRandomStream R(501+I*97); // the same places every day, full again: a bush once found is worth remembering
+		for (int32 Try=0;Try<8;Try++)
+		{
+			// Every third bush is within a short walk of the camp.
+			const FVector Near=Origin+FRotator(0,R.FRandRange(0.f,360.f),0).Vector()*R.FRandRange(900.f,5200.f);
+			const FVector Wide(ValeX+R.FRandRange(-ValeHalf+300,ValeHalf-300),ValeY+R.FRandRange(-ValeHalf+300,ValeHalf-300),0);
+			const FVector P=Land(I%3?Wide:Near);
+			if (P.Z<-1000000||InWater(P)||FMath::Abs(Land(P+FVector(110,0,0)).Z-P.Z)>130||FMath::Abs(Land(P-FVector(110,0,0)).Z-P.Z)>130) continue; // not on top of a trunk or a boulder
+			All++;Close+=FVector::DistSquared2D(P,Origin)<5200.*5200;
+			if (!S->Collected.Contains(From+I)) AddPickup("Berry",P,4,From+I,R.FRandRange(0.f,360.f));
+			break;
+		}
 	}
+	UE_LOG(LogTemp,Display,TEXT("GENESIS berries: %d places, %d of them within 52 m of the camp"),All,Close);
 }
 
 // ---- hunger. An empty stomach stops wounds from closing, and then takes the health too: the player faints and wakes at the camp.

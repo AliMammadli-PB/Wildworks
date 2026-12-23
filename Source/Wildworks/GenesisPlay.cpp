@@ -4,6 +4,7 @@
 #include "WWCharacter.h"
 #include "WWIsland.h"
 #include "WWSettings.h"
+#include "WWSound.h"
 #include "WWResourceNode.h"
 #include "Engine/StaticMeshActor.h"
 #include "Engine/StaticMesh.h"
@@ -19,6 +20,8 @@
 #include "Kismet/GameplayStatics.h"
 #include "Sound/SoundBase.h"
 #include "WorldPartition/WorldPartitionSubsystem.h"
+
+TArray<TObjectPtr<USoundBase>> WWLoadSounds(const TCHAR* Prefix, int32 Count);
 
 #define GXT(A,E,T) Tr(TEXT(A),TEXT(E),TEXT(T))
 bool UGenesisSession::IsModal() const {return bLedger||Dead>0||Title>0||C->bMenu||C->bPack||(C->bBuild&&Building.IsNone());}
@@ -187,7 +190,7 @@ void UGenesisSession::Strike()
 #if !UE_BUILD_SHIPPING
 			if(bShow)DrawDebugLine(C->GetWorld(),Eye+Dir*25,bMet?H.ImpactPoint:Eye+Dir*T.Reach,bMet?FColor::Red:FColor::Green,false,2.f,0,.4f);
 #endif
-			if(bMet&&H.Distance<Best.Distance&&Cast<AWWResourceNode>(H.GetActor())){Best=H;Way=View.TransformVectorNoScale(Now[I]-Edge[I]).GetSafeNormal();}
+			if(bMet&&H.Distance<Best.Distance&&(Cast<AWWResourceNode>(H.GetActor())||(S->Held=="Pick"&&TooBig(H.GetActor())))){Best=H;Way=View.TransformVectorNoScale(Now[I]-Edge[I]).GetSafeNormal();}
 		}
 		if(Best.GetActor())
 		{
@@ -215,6 +218,16 @@ void UGenesisSession::Bite(const FHitResult& H,FVector Way,float Progress)
 {
 	auto* A=Cast<AWWResourceNode>(H.GetActor());
 	const FGXTool& T=Tool(S->Held);
+	if(!A) // a big stone on the rim of a bed: it only rings, low
+	{
+		if(const auto Of=WWLoadSounds(TEXT("impact_mining"),5);!Of.IsEmpty())WWSay(C,Of[FMath::RandHelper(Of.Num())],H.ImpactPoint,EWWReach::Blow,.8f,FMath::FRandRange(.56f,.64f));
+		C->Jolt(T.Jolt*.6f);
+		Halt=T.Stop; Bitten=0;
+		Feedback(H.GetActor()->ActorHasTag("Small")?
+			GXT("Külüng üçün çox böyükdür. Bu yatağı mədən maşını qazar, kiçik daşları özün sındıra bilərsən","Too big for a pickaxe. A miner can work this bed, the smaller stones you can break","Kazma için çok büyük. Bu yatağı maden makinesi kazar, küçük taşları kendin kırabilirsin"):
+			GXT("Külüng üçün çox böyükdür. Bu yatağı mədən maşını qazar","Too big for a pickaxe. A miner can work this bed","Kazma için çok büyük. Bu yatağı maden makinesi kazar"));
+		return;
+	}
 	UE_LOG(LogTemp,Verbose,TEXT("GENESIS swing %d: %s edge met %s at %.0f cm, %.0f%% through, %d blows left"),SwingId,*S->Held.ToString(),*A->GetName(),H.Distance+25,Progress*100,A->HitsRemaining());
 	if(A->bSpent)return;
 	A->RegrowSeconds=0; // the session's own clock brings it back (GrowBack), so that it holds through a save and a night's sleep

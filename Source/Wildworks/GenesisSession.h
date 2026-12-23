@@ -78,6 +78,8 @@ public:
 	UPROPERTY() TObjectPtr<class UMaterialInstanceDynamic> StrokeLook;
 	bool bStroke=false;
 	float Roofed=0;
+	float RoofLook=0; bool bOverhead=false; // something of the island's own is over his head: a house, a wagon, a wreck's deck
+	bool Overhead() const;
 	UPROPERTY() TObjectPtr<class UMaterialParameterCollection> Skies; // Wet: how wet the ground is
 	TArray<float> RingAge;
 	float Flurry=0,Damp=0,Pours=-1,Force=1,Cloud=0,Mist=0,Windy=0,SnowSpell=0,Icy=0; // all 0 to 1, and slow

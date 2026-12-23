@@ -132,7 +132,8 @@ void AWWGameState::Tick(float Dt)
 			const float Darkest = Asked > -99.f ? Asked : GetWorld()->GetMapName().EndsWith(TEXT("FirVale")) || GetWorld()->GetMapName().EndsWith(TEXT("Island")) ? -1.7f : -1.2f;
 			auto& View = Player->Camera->PostProcessSettings;
 			View.bOverride_AutoExposureMinBrightness = true;
-			View.AutoExposureMinBrightness = Darkest;
+			Player->EyeFloor = Darkest;
+			View.AutoExposureMinBrightness = Darkest - Player->EyeWide;
 			if (!bPlain && (GetWorld()->GetMapName().EndsWith(TEXT("FirVale")) || GetWorld()->GetMapName().EndsWith(TEXT("Island"))))
 			{
 				// A photograph of a wood: greens a little greyer than the engine paints them, deep shadow under the crowns, and

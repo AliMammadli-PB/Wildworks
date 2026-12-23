@@ -12,6 +12,7 @@
 #include "WWIsland.h"
 #include "WWStream.h"
 #include "WWGameState.h"
+#include "WWResourceNode.h"
 #include "Kismet/KismetMaterialLibrary.h"
 #include "Materials/MaterialParameterCollection.h"
 #include "Components/InstancedStaticMeshComponent.h"
@@ -614,6 +615,22 @@ void UGenesisSession::Anim(float Dt)
 		}
 	}
 }
+// A roof that nobody built with this game: looked for with five threads straight up, of which three must meet something that is no tree.
+bool UGenesisSession::Overhead() const
+{
+	const FVector Eye=C->Camera->GetComponentLocation();
+	FCollisionQueryParams Q(NAME_None,false,C);
+	int32 Met=0;
+	for(int32 I=0;I<5;I++)
+	{
+		const FVector From=Eye+(I?FRotator(0,45+90.f*I,0).Vector()*70:FVector::ZeroVector);
+		FHitResult H;
+		if(I&&C->GetWorld()->LineTraceTestByChannel(Eye,From,ECC_Visibility,Q)){Met++;continue;} // a wall, a bunk: as good as covered on that side
+		if(C->GetWorld()->LineTraceSingleByChannel(H,From,From+FVector(0,0,450),ECC_Visibility,Q)&&!Cast<AWWResourceNode>(H.GetActor()))Met++;
+		else if(!I)return false; // open sky over his own head
+	}
+	return Met>=3;
+}
 void UGenesisSession::WeatherTick(float Dt)
 {
 	const int32 Phase=Weather<0?ClearFor>0?0:Spell()%5:Weather; // 0 clear, 1 clear with a breeze in the hills' snow, 2 rain, 3 fog, 4 wind
@@ -622,7 +639,8 @@ void UGenesisSession::WeatherTick(float Dt)
 		if ((U.Kind=="Roof"||U.Kind=="Floor"||U.Kind=="RoofSlope"||U.Kind=="RoofPeak")&&U.Pos.Z+(U.Kind=="Roof"||U.Kind=="Floor"?0:150)>C->Camera->GetComponentLocation().Z &&
 			(U.Pos-C->GetActorLocation()).GetAbs().X<150 && FMath::Abs(U.Pos.Y-C->GetActorLocation().Y)<150){Covered=true;break;}
 	const bool Below1=InMine(C->GetActorLocation());
-	Covered|=Below1;
+	if((RoofLook-=Dt)<=0){RoofLook=.25f;bOverhead=!Below1&&Overhead();}
+	Covered|=Below1||bOverhead;
 	const float Hush=Below1?.06f:1.f; // the mountain keeps the weather out
 	// Each side of the valley has its own air: these are how much more or less of a thing there is where the player stands.
 	float Share[4];const float Out=SideShare(C->GetActorLocation(),Share);
@@ -754,6 +772,18 @@ void UGenesisSession::WeatherTick(float Dt)
 		Rolls.RemoveAt(I);
 	}
 	Roofed=FMath::FInterpTo(Roofed,Covered?1.f:0.f,Dt,3);
+	{
+		// By day the eye opens wider under a roof, and a little of the sky is let in through the walls: a room with three windows was
+		// black at eleven in the morning. The mine stays dark, and so does the night.
+		static const float Wider=[]{float V=1.6f;FParse::Value(FCommandLine::Get(),TEXT("gxeye="),V);return V;}(),Leak=[]{float V=.05f;FParse::Value(FCommandLine::Get(),TEXT("gxleak="),V);return V;}(); // dev: how much of each
+		const auto* Sky=C->GetWorld()->GetGameState<AWWGameState>();
+		const float Day1=Below1||!Sky?0:Roofed*Sky->Daylight();
+		auto& View=C->Camera->PostProcessSettings;
+		C->EyeWide=Wider*Day1;
+		if(C->EyeFloor>-90)View.AutoExposureMinBrightness=C->EyeFloor-C->EyeWide;
+		View.bOverride_LumenSkylightLeaking=Day1>.01f;
+		View.LumenSkylightLeaking=Leak*Day1;
+	}
 	for(int32 I=0;I<2;I++)if(auto* Over=SoakOver[I].Get())
 	{
 		const bool On=Damp>.02f&&!Below1&&Map!=1;

@@ -37,7 +37,7 @@ def s101():
     n = Body('NigarWork'); r = chart_roll(); k0 = 2.5
     def go(t, f):
         w = ease(t / 2.1); phase = 4 * min(1, t / 2.1); at = Vector((-.95, -5.1, .905)).lerp(Vector((.05, -3.80, .905)), w); way = math.atan2(1.3, 1.0) if t < 2.1 else 0; a = mix(math.atan2(1.30, 1.0), math.pi / 2, ease((t - 1.4) / .7)); stride(n, f, phase, 1 - ease((t - 1.5) / .6)); out = [spin(n, at, a)]
-        tap = sum(math.exp(-((t - k0 - q) / .05) ** 2) for q in KNOCK[:3]); ready = ease((t - 1.9) / .5) * (1 - ease((t - 3.9) / .5)); tip = Vector((at.x + .24, at.y + .30, 1.05)).lerp(Vector((.24, -3.31 + .045 - .09 * (1 - tap), 1.36)), ready); out.append(n.hand('R', tip, Vector((-.1, .9, .5 * ready - .3)), Vector((.1, -.4, 1)), .12))
+        tap = sum(math.exp(-((t - k0 - q) / .05) ** 2) for q in KNOCK[:3]); ready = ease((t - 1.9) / .5) * (1 - ease((t - 3.9) / .5)); down = ease((t - 3.9) / .7); tip = Vector((at.x + .24, at.y + .30 - .22 * down, 1.05 - .25 * down)).lerp(Vector((.24, -3.31 + .045 - .09 * (1 - tap), 1.36)), ready); out.append(n.hand('R', tip, Vector((-.1, .9 - .7 * down, .5 * ready - .3 - .8 * down)), Vector((.1, -.4, 1)).lerp(Vector((.9, .1, .1)), down), .12))
         s = Vector((math.cos(a + math.pi / 2), math.sin(a + math.pi / 2), 0)); g = Vector((math.cos(a), math.sin(a), 0)); hold_ = at + s * .24 + g * .10 + Vector((0, 0, .16)); r.location = hold_; r.rotation_quaternion = Euler((0, -.35, a)).to_quaternion(); out += [r, n.hand('L', hold_ + g * .04 + Vector((0, 0, -.03)), g * .9 + s * -.2, s, .15)]
         u = ease((t - 5.0) / 1.9); up(.040 + 2.3 * u); q = ease((t - 5.1) / 1.9); look(Vector((.62, -6.35, .20 + 1.05 * q)), Vector((.05, -3.2, .30 + .80 * q)), 0, .10, t, 6); L.data.dof.focus_distance = 2.9; return out + [door]
     return go

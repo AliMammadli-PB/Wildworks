@@ -20,6 +20,12 @@ class Rider:
         for k in 'LR': S0, E0, W0 = (P[f'{k} {n}'] for n in ('UpperArm', 'Forearm', 'Hand')); s.A[f'{k} hinge'] = (E0 - S0).cross(W0 - E0).normalized()
         
         for b in s.arm.pose.bones: b.rotation_mode = 'QUATERNION'
+    def headless(s):   # seen through his own eyes
+        import bmesh
+        s.bare = True
+        for o in s.mesh:
+            if o.name.startswith('Headset'): continue
+            up_ = s.P['Neck'].z + (.0 if o.name.startswith('Rider') else .2); b = bmesh.new(); b.from_mesh(o.data); bmesh.ops.delete(b, geom=[v for v in b.verts if v.co.z > up_ and abs(v.co.y) < .11], context='VERTS'); b.to_mesh(o.data); b.free()
     def tell(s, f, look=None, mood=None): s.eyes[f] = (look or s.look, s.mood if mood is None else mood)   # where the eyes go at a frame
     def settle(s, f, dg):
         a = s.fig.arm.evaluated_get(dg); B = a.pose.bones; R = {}; at = {}; dr = lambda n: (B[n].matrix.to_3x3().normalized() @ s.fig.rest[n].transposed()); hipd = (B['upperleg01.L'].head + B['upperleg01.R'].head) / 2

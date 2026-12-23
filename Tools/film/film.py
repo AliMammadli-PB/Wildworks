@@ -257,10 +257,10 @@ class Body:
             import bmesh
             o = next(o for o in q.values() if o.type == 'MESH'); b = bmesh.new(); b.from_mesh(o.data); bmesh.ops.delete(b, geom=[v for v in b.verts if v.co.z > 1.475 and abs(v.co.y) < .17], context='VERTS'); b.to_mesh(o.data); b.free()
         s.rider = None
-        if not mine and (who in RIDER and (NOW < 100 or NOW == 122) or NOW in WORKS and who in WORK or NOW > 300) and (ROOT / f'Art/film/Rider{RIDER[who]}.blend').exists():
+        if (not mine or NOW < 100 and who == 'You') and (who in RIDER and (NOW < 100 or NOW == 122) or NOW in WORKS and who in WORK or NOW > 300) and (ROOT / f'Art/film/Rider{RIDER[who]}.blend').exists():
             for o in q.values():
                 if o.type == 'MESH': o.hide_render = o.hide_viewport = True
-            s.rider = Rider(s)
+            s.rider = Rider(s); mine and s.rider.headless()
     def pose(s, f=None, **mix_):
         for b in s.arm.pose.bones:
             q = Quaternion((0, 0, 0, 0)); first = None
@@ -413,13 +413,13 @@ def s09():
     return go
 def s10():
     light(SUN_AIR); e = plane('Holed', door=False, prop='dead'); n, = seated(e, 'Nigar'); r = Body('Rauf'); n.rider.mood = r.rider.mood = .6; r.rider.bare = True; camera(20); island(4); sea(); rivers(); firs(much=.6); c = canopy('Blue'); thicker(c, .010); step = 3.25; LATER = 45.; ON = np.array([*(WAY * SPEED * LATER), 0.])   # set further along, as high as he jumped: the whole island under him and behind him
-    T0 = 7.86 - step; r.curl('L', .6, .5); r.curl('R', .2, .2)
+    T0 = 7.86 - step; r.curl('L', 1.1, .8); r.curl('R', .2, .2)
     def go(t, f):
         T = T0 + t; put_plane(e, T, -.05 + .04 * wobble(3, t, .6), .05); e.location += B(ON); m = e.matrix_basis.copy(); d = shake(t, .006); lean = ease((t - step) / .9); at = m @ (Vector((-.62, .46 - 1.22 * lean, 1.02 - .06 * lean)) + d); turn = ease((t - .4) / .5) * (1 - ease((t - 2.6) / .4)); crouch = ease((t - step + .5) / .5)
         if t < step: r.root.location = m @ Vector((-.42, -.86 - .05 * crouch, .40 - .10 * crouch)); r.root.rotation_quaternion = e.rotation_quaternion @ Euler((0, .08 + .15 * crouch, mix(-.25, .45, turn) - .9 * crouch)).to_quaternion()
         else: q = t - step; r.root.location = B(who_at('Rauf', 7.86 + q) + ON) + m.to_3x3() @ Vector((-.42, -.91 - 1.6 * q, .30 - 2.6 * q * q)); late = max(0, q - 1.1); r.root.location -= Vector((WAY[0], -WAY[1], 0)) * 36 * (late - .5 * (1 - math.exp(-late / .5))); r.root.rotation_quaternion = e.rotation_quaternion @ Euler((1.4 * q, .23 + .7 * q, -1.15 + q)).to_quaternion()
         r.bend('head', (0, 0, 1), .55 * turn); r.pose(f, Door=1 - .5 * crouch, Sit=.35 * crouch, Hang=.4 * crouch); w = []
-        if t < step: M3 = m.to_3x3(); w = [r.hand('L', m @ Vector((-.02, -.58, .98)), M3 @ Vector((.45, .8, .25)), M3 @ Vector((.5, -.4, .8)), .11), r.hand('R', r.root.location + r.root.rotation_quaternion @ Vector((.215, .13, .36)), r.root.rotation_quaternion @ Vector((.05, .95, -.15)), r.root.rotation_quaternion @ Vector((1, 0, .15)), .12)]   # the other hand lies on the handle
+        if t < step: M3 = m.to_3x3(); w = [r.hand('L', m @ Vector((-.12, -.50, .99)), M3 @ Vector((.45, .8, .25)), M3 @ Vector((.5, -.4, .8)), .11), r.hand('R', r.root.location + r.root.rotation_quaternion @ Vector((.215, .13, .36)), r.root.rotation_quaternion @ Vector((.05, .95, -.15)), r.root.rotation_quaternion @ Vector((1, 0, .15)), .12)]   # the other hand lies on the handle
         else: w = [r.hand('L', r.root.location + r.root.rotation_quaternion @ Vector((.45, .62, .35)), r.root.rotation_quaternion @ Vector((.4, 1, 0)), r.root.rotation_quaternion @ Vector((0, 0, 1)))]
         show = max(0, t - step - 1.15); c.location = r.root.location; c.scale = [.001 if show == 0 else 1.] * 3; opened(c, ring_of(0, show * 1.4) if show else 0, f); gone = 1 - math.exp(-show / .8); c.rotation_quaternion = (Vector((-WAY[0], WAY[1], 0)) * 1.3 * (1 - gone) + Vector((0, 0, .3 + .7 * gone))).to_track_quat('Z', 'Y'); r.root.rotation_quaternion = r.root.rotation_quaternion.slerp(c.rotation_quaternion, ease(show / .5)); n.bend('head', (0, 0, 1), -.9 * (1 - ease((t - 2.2) / .5))); n.pose(f, Fly=1)
         aim = m @ Vector((-.42, -3, .95)); far = r.root.location + c.rotation_quaternion @ Vector((0, 0, 3.2 * ease(show / .5))); look(at, aim.lerp(far, ease((t - step + .1) / .6)), 0, .8, t, 19); return [e, r.root, c, *w, *steer(n)]

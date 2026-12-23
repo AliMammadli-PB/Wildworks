@@ -753,7 +753,7 @@ static void Press(int id)
 
 static LRESULT CALLBACK Proc(HWND w, UINT m, WPARAM wp, LPARAM lp)
 {
-	static LONGLONG last; static DWORD lastTick;
+	static LONGLONG last; static DWORD lastTick, checked;
 	switch (m)
 	{
 	case WM_PAINT:
@@ -799,7 +799,11 @@ static LRESULT CALLBACK Proc(HWND w, UINT m, WPARAM wp, LPARAM lp)
 		else if (wp == VK_ESCAPE) { if (Opt) Press(B_MAIN); else SendMessageW(w, WM_CLOSE, 0, 0); }
 		else if (wp == VK_SPACE) Press(B_CHECK);
 		return 0;
+	case WM_ACTIVATE:   // left open since yesterday it would still offer yesterday's version: coming back to it after ten minutes looks again
+		if (LOWORD(wp) != WA_INACTIVE && (Page == PAGE_READY || Page == PAGE_ASK) && !Opt && !SetupMode && GetTickCount() - checked > 600000) Begin();
+		break;
 	case WM_DONE:
+		checked = GetTickCount(); Agreed = 0;
 		if (Cancel || (wp == 1 && Silent)) { DestroyWindow(w); return 0; }
 		Page = !wp ? PAGE_ERROR : wp == 2 ? PAGE_ASK : PAGE_READY;
 		FlashWindow(w, TRUE);

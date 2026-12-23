@@ -288,7 +288,7 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
   Panel(0,0,1540,816,Ink);
   Panel(0,0,162,816,Hex(0x101a1d));
   static const FName Face[ShelfCount]={"Campfire","Base","Platform","Windmill","Pole","Smelter","Belt","Pump"};
-  auto Draw1=[&](FName K1,float X,float Y,float Size){const int Id=Art.IndexOfByKey(K1);if(Id>=0)Tile(Id,X,Y,Size);else Icon(H,K1,L.Left+X*Z,L.Top+Y*Z,Size*.95f*Z,K);};
+  auto Draw1=[&](FName K1,float X,float Y,float Size){if(const int Id=Art.IndexOfByKey(K1);Id>=0&&!Pictured(K1))Tile(Id,X,Y,Size);else Icon(H,K1,L.Left+X*Z,L.Top+Y*Z,Size*.95f*Z,K);}; // as it will stand there; the old sheet only for what has no picture of its own
   for(int I=0;I<ShelfCount;I++){
    const float Y=22+97*I;
    Panel(18,Y,126,88,I==Shelf?Hot:Hit==10+I?Line:Soft);
@@ -371,7 +371,7 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
 		static const bool bShown=FParse::Param(FCommandLine::Get(),TEXT("gxcompass")); // dev: the compass as if its key were held
 		auto* Own=Cast<APlayerController>(C->GetController());
 		const bool bCompass=Own&&(Own->IsInputKeyDown(WWKey("Page"))||bShown)&&!C->bBuild;
-		if(!bCompass)DrawGoals(H,W,K); // the compass needs its corner
+		if(!bCompass&&MapUp<=0)DrawGoals(H,W,K); // the compass needs its corner, the map its title
 		const auto* Open=NextGoal();
   if(Open&&(Open->Item=="Station"||Open->Item=="Genesis")&&Station.IsValid())
 		{
@@ -632,9 +632,10 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
    Icon(H,"Lantern",X+28,Y+30,46,K);
    H.Text(WWKeyName(WWKey("Lamp")),X+4,Y+1,bLantern?Copper:Muted,.82f);
   }
-  if(bCompass)
+  if(bCompass&&!bShown)S->Seen.AddUnique("Compass");
+  if(bCompass||(!C->bBuild&&MapUp<=0&&NoteUp<=0&&EraShow<=0&&Finale<=0))
   {
-   // The compass key held: where things are, set along the top of the screen by their bearing, with how far.
+   // The compass key held: where things are, set along the top of the screen by their bearing, with how far. Not held: a thin line with the same marks.
    struct FSpot{FString Label;FVector At;bool Rich=false;FLinearColor Tint=Copper;};
    TArray<FSpot> Spots;
    if(Station.IsValid())Spots.Add({Name("Station"),Station->GetActorLocation()});
@@ -654,7 +655,20 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
    // The nearest clay by the water, as long as any is left there.
    if(const FVector* Near=NearClay())Spots.Add({GX("Gil yatağı","Clay bank","Kil yatağı"),*Near,false,DepositTint("Clay")});
    if(const auto* Brook=AWWStream::Of(C,C->GetActorLocation())){double Across;const int32 I=Brook->Near(C->GetActorLocation(),Across);if(I>=0&&Across>900)Spots.Add({GX("Dərə","Stream","Dere"),FVector(Brook->Path[I])});}
-   const float Facing=C->GetControlRotation().Yaw,Half=390;
+   const float Facing=C->GetControlRotation().Yaw,Half=bCompass?390:200;
+   if(!bCompass)
+   {
+    const FString Ways[]={GX("Şq","E","D"),GX("C","S","G"),GX("Q","W","B"),GX("Ş","N","K")}; // east first, as the yaw counts; the map has north up, which is -Y
+    Box(W/2-Half,46,2*Half,2,Line);
+    for(int32 I=0;I<4;I++)if(const float Turn=FMath::FindDeltaAngleDegrees(Facing,90.f*I);FMath::Abs(Turn)<62)H.Middle(Ways[I],W/2+Turn/65*Half,20,I==3?Text:Muted,.8f);
+    for(const auto& P:Spots)
+     if(const FVector To=P.At-C->GetActorLocation();To.SizeSquared2D()<80000.*80000)
+      if(const float Turn=FMath::FindDeltaAngleDegrees(Facing,float(To.Rotation().Yaw));FMath::Abs(Turn)<62)Box(W/2+Turn/65*Half-2,42,4,11,P.Tint);
+    Box(W/2-1,56,2,6,Muted);
+    H.Text(WWKeyName(WWKey("Page"))+(S->Seen.Contains("Compass")?FString():GX("   saxla: pusula","   hold: compass","   basılı tut: pusula")),W/2+Half+14,36,S->Seen.Contains("Compass")?Muted:Text,.82f);
+   }
+   else
+   {
    Box(W/2-Half-70,24,2*Half+140,170,Ink);
    Box(W/2-Half,178,2*Half,2,Line);
    Box(W/2-1,170,2,16,Muted);
@@ -677,6 +691,7 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
     const float At=FMath::Max(Want,Ends[Row]);
     H.Text(Far,At,32+26*Row,P.Rich?Copper:Text,.82f);
     Ends[Row]=At+Wide;
+   }
    }
   }
   if(bNote&&NoteUp>.55f)

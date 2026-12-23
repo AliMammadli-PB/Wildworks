@@ -23,7 +23,7 @@ const TArray<UGenesisSession::FGXEra>& UGenesisSession::Eras()
 		{SAY("Neolit dövrü","Neolithic","Neolitik Çağ"),{
 			{"Bench",1,false,SAY("B: iş masası qur","B: build a workbench","B: tezgah kur")},
 			{"Pick",1,false,SAY("Külüng filiz qazmaq üçündür","A pickaxe breaks ore out of the rock","Kazma, kayadan cevher çıkarır")},
-			{"Roof",1,false,SAY("Ev tik: bünövrə, divar, qapı, dam. Və ya ovçu ol: üç tələ","Build a house: foundation, walls, door, roof. Or live by the hunt: three traps","Ev kur: temel, duvar, kapı, çatı. Ya da avcı ol: üç tuzak"),"Trap",3},
+			{"House",4,false,SAY("Ev tik: bünövrə, divar, qapı, dam. Və ya ovçu ol: üç tələ","Build a house: foundation, walls, door, roof. Or live by the hunt: three traps","Ev kur: temel, duvar, kapı, çatı. Ya da avcı ol: üç tuzak"),"Trap",3},
 			{"Bed",1,false,SAY("Çarpayı qur. Gecə E ilə səhərə qədər yat","Build a bed. At night E sleeps until morning","Yatak kur. Gece E ile sabaha kadar uyu")},
 			{"Kiln",1,false,SAY("Gil və daşdan soba tik. Gil dərənin qırağında olur","Build a kiln of clay and stone. Clay lies by the stream","Kil ve taştan ocak kur. Kil dere kenarında olur")}}},
 		{SAY("Mis dövrü","Copper Age","Bakır Çağı"),{
@@ -71,6 +71,8 @@ int32 UGenesisSession::Reached(const FGXGoal& G) const
 {
 	if (G.Item=="Station") return S->Recording;
 	if (G.Item=="Genesis") return S->Milestones.Contains("Genesis");
+	const auto Of=[&](FName K){return WWStacks::Count(S->Made,K);};
+	if (G.Item=="House") return FMath::Max((Of("Base")>0)+(Of("Wall")+Of("Window")>2)+(Of("Door")>0)+(Of("Roof")>0),FMath::Min(G.Count,G.Count*Of(G.Or)/G.OrCount)); // a floor, three walls, a door and a roof: a roof on one wall was called a house
 	const auto& Done=G.Auto?S->Auto:S->Made;
 	return FMath::Min(G.Count,FMath::Max(WWStacks::Count(Done,G.Item),G.Or.IsNone()?0:G.Count*WWStacks::Count(Done,G.Or)/G.OrCount));
 }
@@ -169,8 +171,8 @@ void UGenesisSession::DrawGoals(AWWHUD& H,float W,float K)
 		const bool Done=Have>=G.Count,On=&G==Now;
 		if (On) Box(X+4,Y-2,522,32,Hot);
 		if (On) Box(X+4,Y-2,3,32,Copper);
-		Icon(H,G.Item=="Genesis"?FName("Station"):G.Item,X+34,Y+14,30,K);
-		H.Text(G.Item=="Genesis"?FString(TEXT("GENESIS")):Name(G.Item)+(G.Or.IsNone()?FString():FString::Printf(TEXT(" / %d %s"),G.OrCount,*Name(G.Or))),X+62,Y+4,Done?Muted:Text,.92f);
+		Icon(H,G.Item=="Genesis"?FName("Station"):G.Item=="House"?FName("RoofPeak"):G.Item,X+34,Y+14,30,K);
+		H.Text(G.Item=="Genesis"?FString(TEXT("GENESIS")):(G.Item=="House"?GX("Ev","House","Ev"):Name(G.Item))+(G.Or.IsNone()?FString():FString::Printf(TEXT(" / %d %s"),G.OrCount,*Name(G.Or))),X+62,Y+4,Done?Muted:Text,.92f);
 		if (G.Auto) H.Text(GX("maşınla","by machine","makineyle"),X+300,Y+5,Done?Muted:Copper,.82f);
 		H.Text(Done?GX("Hazır","Done","Tamam"):FString::Printf(TEXT("%d / %d"),Have,G.Count),X+438,Y+4,Done?Green:Text,.92f);
 		Y+=34;
@@ -260,7 +262,7 @@ void UGenesisSession::EraTest()
 	for (FName K:{FName("Column"),FName("BeltSeg"),FName("BeltLeg"),FName("LiftSeg"),FName("PipeSeg"),FName("PipeLeg"),FName("PipeRise"),FName("WireSeg"),FName("Plug"),FName("Rotor"),FName("Drill"),FName("Beam"),FName("Grab")}) Expect(Model(K)!=nullptr,*FString::Printf(TEXT("model %s"),*K.ToString()));
 	Expect(Eras().Num()==UGenesisSave::LastEra+1,TEXT("nine eras"));
 	for (int32 E=0;E<Eras().Num();E++) for (const auto& G:Eras()[E].Goals)
-		if (G.Item!="Genesis") if (const auto* D=S->Def(G.Item);!D||D->Era>E||(G.Auto&&G.Item!="Coal"&&G.Item!="CopperOre"&&D->Machine.IsNone())) {Fail++;UE_LOG(LogTemp,Error,TEXT("GENESIS ERA goal %s of era %d cannot be met"),*G.Item.ToString(),E);}
+		if (G.Item!="Genesis"&&G.Item!="House") if (const auto* D=S->Def(G.Item);!D||D->Era>E||(G.Auto&&G.Item!="Coal"&&G.Item!="CopperOre"&&D->Machine.IsNone())) {Fail++;UE_LOG(LogTemp,Error,TEXT("GENESIS ERA goal %s of era %d cannot be met"),*G.Item.ToString(),E);}
 	// Walk the whole road: meeting the goals of each era opens the next, and nothing opens early.
 	const auto Made=S->Made,Auto=S->Auto;const auto Began=S->EraAt;
 	S->Made.Reset();S->Auto.Reset();S->Milestones.Remove("Genesis");S->Era=0;S->Recording=false;Sort(); // the camp test comes here with the game won
@@ -269,7 +271,7 @@ void UGenesisSession::EraTest()
 	{
 		Discover();
 		if (S->Era!=E) {Fail++;UE_LOG(LogTemp,Error,TEXT("GENESIS ERA %d opened early"),S->Era);}
-		for (const auto& G:Eras()[E].Goals) {if (G.Item=="Station") S->Recording=true;else WWStacks::Add(G.Auto?S->Auto:S->Made,G.Item,G.Count);}
+		for (const auto& G:Eras()[E].Goals) {if (G.Item=="Station") S->Recording=true;else if (G.Item=="House") {for (FName K:{FName("Base"),FName("Wall"),FName("Door"),FName("Roof")}) WWStacks::Add(S->Made,K,K=="Wall"?3:1);}else WWStacks::Add(G.Auto?S->Auto:S->Made,G.Item,G.Count);}
 		Discover();
 		if (S->Era!=E+1) {Fail++;UE_LOG(LogTemp,Error,TEXT("GENESIS ERA %d did not open"),E+1);}
 	}

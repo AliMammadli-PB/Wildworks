@@ -412,7 +412,7 @@ void UGenesisSession::Command(int32 Key)
 			{
 				PC->bShowMouseCursor=bPointer=Menu;
 				if(Menu)PC->SetInputMode(FInputModeGameAndUI().SetHideCursorDuringCapture(false));
-				else PC->SetInputMode(FInputModeGameOnly());
+				else PC->SetInputMode(FInputModeGameOnly().SetConsumeCaptureMouseDown(false)); // the click that brings the window back is a blow too
 			}
 			UGameplayStatics::SetGamePaused(C,Menu);
 		}
@@ -584,7 +584,7 @@ void UGenesisSession::Tick(float Dt)
 	{
 		bPointer=IsModal(); PC->bShowMouseCursor=bPointer;
 		if(bPointer) PC->SetInputMode(FInputModeGameAndUI().SetHideCursorDuringCapture(false).SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock));
-		else PC->SetInputMode(FInputModeGameOnly());
+		else PC->SetInputMode(FInputModeGameOnly().SetConsumeCaptureMouseDown(false)); // the click that brings the window back is a blow too
 	}
 	for(int32 I=Tosses.Num()-1;I>=0;I--)
 	{

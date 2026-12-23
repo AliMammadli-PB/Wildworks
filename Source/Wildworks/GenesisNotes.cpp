@@ -200,6 +200,7 @@ void UGenesisSession::NoteTick(float Dt)
 		NoteSkin(NoteSheet,NoteId);
 	}
 	if (!NoteSheet->IsVisible()) NoteSheet->SetVisibility(true);
+	ByDay(NoteSheet);
 	const float Up=FMath::SmoothStep(0.f,1.f,NoteUp);
 	const FQuat Tilt=FRotationMatrix::MakeFromXZ(FVector(.26,0,.965),FVector(-.965,0,.26)).ToQuat();
 	FVector At(Chart?44.f:33.f,0,(Chart?1.5f:0.f)-(Chart?50:30)*(1-Up));

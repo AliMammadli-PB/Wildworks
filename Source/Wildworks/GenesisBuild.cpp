@@ -182,7 +182,7 @@ void UGenesisSession::Claim(const FHitResult& H)
 	const int32 Id=1000000+int32(GetTypeHash(At.GetLocation())%1000000000u);
 	if(S->Collected.Contains(Id)){A->Destroy();return;}
 	M->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-	Items.Add({Id,Kind,A,Size.GetAbsMax()>90?2:1});
+	Items.Add({Id,Kind,A,Kind=="Stone"&&Size.GetAbsMax()>25?3:Size.GetAbsMax()>90?2:1});
 }
 // E held: takes the nearest loose thing within reach of the feet, one after another, without aiming at each. On the forest
 // map the plants around the player are claimed as pickups first. Returns false when nothing is in reach.
@@ -396,6 +396,7 @@ void UGenesisSession::LookAt()
 	if (K=="Door")Half.Y=145;
 	if(WallPiece(K))Half.Y-=10;
 	if (K=="Base"){Half.Z=5;}
+	if (K=="Roof"||K=="Floor")Half.X=Half.Y=142; // the beams at its edge lie in those of its neighbour
 	Half=(Half-FVector(2)).ComponentMax(FVector(1));
 	FCollisionQueryParams Check;
 	if (Ground)Check.AddIgnoredActor(Ground->GetOwner());

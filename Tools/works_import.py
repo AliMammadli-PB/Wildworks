@@ -13,6 +13,8 @@ def bring(f, where):
     t = u.AssetImportTask(); t.filename, t.destination_path = str(f), where
     t.automated = t.replace_existing = t.save = True; tools.import_asset_tasks([t])
 for f, where in files + [(art / 'belts/BeltGrime_Mask.jpg', belts)]: bring(f, where)
+for f in sorted((art / 'works').glob('Icon_*.png')): # for the building menu; after found_import.py and machines_import.py, which have older ones of the same names
+    bring(f, '/Game/Genesis/UI'); x = u.load_asset('/Game/Genesis/UI/' + f.stem); x.set_editor_property('lod_group', u.TextureGroup.TEXTUREGROUP_UI); x.set_editor_property('never_stream', True); eal.save_loaded_asset(x, False)
 reg = u.AssetRegistryHelpers.get_asset_registry(); found = [a for h in (belts, works) for a in reg.get_assets_by_path(h, recursive=True)]; kind_of = lambda a: str(a.asset_class_path.asset_name)
 pic = {}
 for a in found:

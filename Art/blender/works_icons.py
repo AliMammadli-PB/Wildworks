@@ -1,0 +1,26 @@
+"""Pictures of the new belts and machines for the building menu: Art/genesis/works/Icon_<Name>.png, as kit.icons makes them.
+  blender -b -P Art/blender/works_icons.py [-- names]       after belts.py, works.py, plant.py and yard.py"""
+import bpy, sys
+from pathlib import Path
+from mathutils import Vector
+ROOT = Path(__file__).resolve().parents[2]; W = ROOT / 'Art/genesis/works'; only = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
+SHOWN = dict(Windmill={'Rotor': (62, 0, 742)}, Miner={'Drill': (0, 0, 120)}, OilRig={'Beam': (0, 0, 252)}, Forester={'Grab': (-46, -34, 197)}); PARTS = {'Rotor', 'Drill', 'Beam', 'Grab', 'Blades', 'LiftSeg'}
+bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; sc.render.engine = 'CYCLES'; sc.cycles.use_denoising = True; sc.cycles.samples = 32; sc.render.film_transparent = True
+sc.render.resolution_x = sc.render.resolution_y = 256; sc.view_settings.view_transform = 'Standard'; sc.world = bpy.data.worlds.new('w'); sc.world.use_nodes = True; b = sc.world.node_tree.nodes['Background'].inputs; b[0].default_value = (.75, .85, 1, 1); b[1].default_value = .7
+sun = bpy.data.objects.new('sun', bpy.data.lights.new('sun', 'SUN')); sun.data.energy = 4.5; sun.data.angle = .15; sun.rotation_euler = (.75, .15, .6); sc.collection.objects.link(sun)
+cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam')); sc.collection.objects.link(cam); sc.camera = cam; cam.data.lens = 70
+def load(path, at=(0, 0, 0), keep=None): # at in centimetres
+    old = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=str(path)); out = []
+    for o in [o for o in bpy.data.objects if o not in old]:
+        if o.type != 'MESH' or (keep and o.name.split('.')[0] not in keep): bpy.data.objects.remove(o); continue
+        o.location += Vector(at) * .01; out.append(o)
+    return out
+def shoot(name, objs):
+    bpy.context.view_layer.update(); pts = [o.matrix_world @ Vector(c) for o in objs for c in o.bound_box]; lo, hi = (Vector([f(p[i] for p in pts) for i in range(3)]) for f in (min, max)); way = Vector((.75, -1, .62)).normalized()
+    cam.location = (lo + hi) / 2 + way * (4.6 if name == 'Belt' else 3.9) * (hi - lo).length / 2; cam.rotation_euler = way.to_track_quat('Z', 'Y').to_euler(); sc.render.filepath = str(W / f'Icon_{name}.png'); bpy.ops.render.render(write_still=True); [bpy.data.objects.remove(o) for o in objs]
+for f in sorted(W.glob('GX_*.glb')):
+    name = f.stem[3:]
+    if name in PARTS or (only and name not in only): continue
+    shoot(name, load(f) + [o for k, at in SHOWN.get(name, {}).items() for o in load(W / f'GX_{k}.glb', at)])
+if not only or 'Belt' in only: # two metres of it on their legs
+    B = ROOT / 'Art/genesis/belts/Belts.glb'; shoot('Belt', load(B, (-50, 0, 62), ('GX_BeltSeg',)) + load(B, (50, 0, 62), ('GX_BeltSeg',)) + load(B, (-55, 0, 48), ('GX_BeltLegS',)) + load(B, (55, 0, 48), ('GX_BeltLegS',)))

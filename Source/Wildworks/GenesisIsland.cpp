@@ -160,7 +160,7 @@ void UGenesisSession::FindIsland()
 		{
 			const float Size=R.FRandRange(.8f,1.8f),Turn=360.f*I/Rim+R.FRandRange(-9.f,9.f);
 			const FVector P=Land(Mid+FRotator(0,Turn,0).Vector()*Wide*R.FRandRange(.94f,1.1f));
-			if (P.Z>-1000000&&!InWater(P)) Spawn(Look,P-FVector(0,0,14*Size),Item=="Clay"?Turn+180:R.FRandRange(0.f,360.f))->SetActorScale3D(FVector(Size));
+			if (P.Z>-1000000&&!InWater(P)) Spawn(Look,P-FVector(0,0,14*Size+Dip(P,85*Size)),Item=="Clay"?Turn+180:R.FRandRange(0.f,360.f))->SetActorScale3D(FVector(Size));
 		}
 		if (Item!="Clay") continue;
 		ClayAt.Add(Mid);

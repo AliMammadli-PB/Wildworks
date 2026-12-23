@@ -534,6 +534,7 @@ public:
 	FString Cost(const FGenesisDef& D) const;
 	FString Tr(const TCHAR* Az,const TCHAR* En,const TCHAR* TrText) const;
 	FVector Land(FVector P) const;
+	double Dip(FVector P, double Reach) const; // so far the ground falls away under a thing as wide as that: what stands there goes as much deeper
 	void SkipUnits(FCollisionQueryParams& Q) const; // what the player built is not ground
 	FGXUnit* Target() const {return S && S->Units.IsValidIndex(Unit)? &S->Units[Unit]:nullptr;}
 	UStaticMesh* Model(FName K);

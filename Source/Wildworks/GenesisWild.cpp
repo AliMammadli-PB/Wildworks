@@ -376,7 +376,7 @@ void UGenesisSession::FindWild()
 		{
 			const float Size=R.FRandRange(.9f,1.9f),Heading=R.FRandRange(0.f,360.f);
 			const FVector P=Land(B.Pos+FRotator(0,22.5f*I+R.FRandRange(-8.f,8.f),0).Vector()*B.Radius*R.FRandRange(.96f,1.12f));
-			if (P.Z>-1000000) Spawn(Look,P-FVector(0,0,14*Size),Heading)->SetActorScale3D(FVector(Size));
+			if (P.Z>-1000000) Spawn(Look,P-FVector(0,0,14*Size+Dip(P,85*Size)),Heading)->SetActorScale3D(FVector(Size));
 		}
 	}
 	if (FParse::Param(FCommandLine::Get(),TEXT("gxplaces"))) // dev: every place a save keeps, for Tools/vale_stream.py to go round

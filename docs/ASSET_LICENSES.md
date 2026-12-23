@@ -225,6 +225,9 @@ Our own shapes. Surfaces, all CC0: Poly Haven rusty_metal_04, rusty_metal_05, co
 ## Stag and doe (Art/blender/animals.py)
 The CC0 animals of Cestmir Dammer (kelgar.org, OpenGameArt; Art/oga/deer1, Art/oga/doe): their bodies, bones, clips and pictures. The coat, its hair and the colours are made by our script.
 
+## Rabbit and white hare (Art/blender/hare.py)
+The CC0 rabbit of Cestmir Dammer (kelgar.org, OpenGameArt; Art/oga/rabbit): its body, bones, clips and picture. The coat, its hair, the hare's colours, nose and ear tips are made by our script.
+
 ## Wolf and boar (Art/blender/beasts.py)
 All our own: bodies, skeletons, clips, coats and hair are made by the script. No outside model, scan or picture is in them.
 

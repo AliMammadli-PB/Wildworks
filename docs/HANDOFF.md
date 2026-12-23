@@ -16,7 +16,8 @@ Yığmazdan əvvəl PC-də ardıcıllıqla: `git lfs pull`, `Art/island/ready` q
   içində gəzilən Nanite modellərinin toqquşması santimetr dəqiqliyindədir (`found_import.py`). `-gxera=9`: GENESIS indicə cavab verib, sonu oynamaq üçün (`-wwat=-155600,133900` ilə mayakın yanında).
 - Qalan: qalın meşə 4K-da yüngülləşsin (baq 4), sahil (qrafika planı, 6), `stone.py` hələ heç vaxt işləməyib.
 
-## 0.9.1: Əli öz-özünə danışır (`feature/0.9.1`, hələ yığılmayıb)
+## 0.9.1: Əli öz-özünə danışır (saytda, 23 dekabr 23:07 UTC, db3602b7, main-də)
+Yoxlanıb: Sınayan paketi 20 dəqiqə oynadı (8 açılış, çökmə yox), `-gxclimb` 13/13, 0.9.0 qeydləri itkisiz açılır, saytdakı 51 fayl siyahı ilə eynidir. Yoxlanmayıb: sonun əl ilə oynanışı, launcher ilə təmiz quraşdırma, FPS. Geri qayıtmaq üçün 0.9.0-ın siyahısı, səhifəsi və Setup-ı serverdədir.
 Ali 23 dekabrda (16:43 və 16:52 UTC) istədi: oynanan personaj **Əli**dir (İlkin yalnız radiodakı mühəndisdir), bütün oyun boyu öz-özünə danışır: götürdüyünün və düzəltdiyinin adını çəkir, növbəti işi deyir, ağrıyanda qışqırır və söyür, səhv edəndə özünü danlayır.
 - Cümlələr `design/ilkin/sesler.json` (layihə qovluğu, Ssenarist yazır) -> `python3 Tools/self_lines.py <fayl>` -> `Tools/ali.json` və `GenesisSelf.inl`. Hadisələrin siyahısı `design/ilkin/hadiseler.md`.
 - Kod `GenesisSelf.cpp`: oyun yalnız `Self("full")` deyir, nə deyiləcəyini bu fayl seçir. Ağrı hər şeyi kəsir, 6 saniyədə ikinci zərbə yalnız qışqırıqdır (`hurt.cry`), eyni səhv iki dəqiqədə təkrar olsa `wrong`, öyrədən cümlə dünyada bir dəfə deyilir, yarımçıq qalsa yenidən.

@@ -4,6 +4,7 @@ Bu faylı yeni Claude sessiyasına ver: "docs/HANDOFF.md oxu və davam et".
 İstifadəçi Azərbaycan/Türk dilində yazır; Azərbaycanca cavab ver.
 
 ## 0.9.0: bütün plan bir versiyada (`feature/0.9.0`)
+**Yayımlanıb: 2026-12-23 19:18 UTC**, Windows, 7425f84-dən yığılıb (51 fayl, 7.15 GB); `main` buradadır. Linux hələ 0.4.0. Növbəti: 0.9.1 = yeni hekayə (`feature/0.9.1`), 0.10.0 = iki nəfər (`feature/coop`).
 Ali 23 dekabrda (11:21 UTC) dedi: yol xəritəsinin hamısı (0.15.0-a qədər) 0.9.0-ın içində olsun, Tester A-dan Z-yə oynasın, kod xətası Kodlayana, görünüş Dizaynerə getsin,
 növbəti versiya yalnız Testerin tapdıqlarının düzəlişi olsun. `feature/0.10.0`–`0.12.0` budaqları buraya birləşdirilib, onlarda artıq iş görülmür. Aşağıdakı bölmələr 0.9.0-ın hissələridir.
 

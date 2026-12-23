@@ -738,7 +738,8 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
 		Box(W/2-430,840,860,84,Ink);Box(W/2-430,840,4,84,Copper);
 		Print(TEXT("GENESIS"),W/2-404,850,Copper,.87f);Print(Say,W/2-404,880,Text,1.1f);
 	}
-	if(float Dusk=0;FString Last;LeaveWords(Dusk,Last))
+	float Dusk=0;FString Last;
+	if(LeaveWords(Dusk,Last))
 	{
 		Box(0,0,W,1080,FLinearColor(0,0,0,Dusk));
 		if(Dusk>.95f)Print(Last,W/2-Last.Len()*7.2f,520,Text,1.5f);

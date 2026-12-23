@@ -127,11 +127,11 @@ bool UGenesisSession::SeaUse()
 // Off the deck and onto the nearest land, first the way the player looks. In the middle of the sea there is nowhere to go.
 void UGenesisSession::Ashore()
 {
-	const float Half=C->GetCapsuleComponent()->GetScaledCapsuleHalfHeight(),Yaw=C->GetControlRotation().Yaw;
+	const float Half=C->GetCapsuleComponent()->GetScaledCapsuleHalfHeight(),Facing=C->GetControlRotation().Yaw;
 	for (double Out=230;Out<620;Out+=70) for (int32 K=0;K<15;K++)
 	{
 		const float Side=(K%2?1:-1)*((K+1)/2)*24.f;
-		const FVector P=Land(Vessel->GetActorLocation()+FRotator(0,Yaw+Side,0).Vector()*Out);
+		const FVector P=Land(Vessel->GetActorLocation()+FRotator(0,Facing+Side,0).Vector()*Out);
 		double Level=0,Deep=0;
 		if (P.Z<-1000000||P.Z-Vessel->GetActorLocation().Z>190||(Afloat(P,Level,Deep)&&Level-P.Z>95)) continue;
 		FCollisionQueryParams Q(NAME_None,false,C);
@@ -231,7 +231,7 @@ void UGenesisSession::LampTick(float Dt)
 	if (!LampLens.IsValid())
 	{
 		if (LensLook<0) return;
-		for (TActorIterator<AStaticMeshActor> A(C->GetWorld());A;++A) if (const auto* M=A->GetStaticMeshComponent()->GetStaticMesh();M&&M->GetName()=="GX_LighthouseLens") {LampLens=*A;break;}
+		for (TActorIterator<AStaticMeshActor> A(C->GetWorld());A;++A) if (const UStaticMesh* M=A->GetStaticMeshComponent()->GetStaticMesh();M&&M->GetName()=="GX_LighthouseLens") {LampLens=*A;break;}
 		if (!LampLens.IsValid()) {LensLook=-1;return;} // this map has none
 		auto* Root=LampLens->GetStaticMeshComponent();
 		auto* Shine=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Genesis/M_Beam.M_Beam"),nullptr,LOAD_NoWarn|LOAD_Quiet);

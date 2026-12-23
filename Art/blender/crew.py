@@ -105,10 +105,10 @@ def crew(who, top, tex, tone, grime=0., marks=False, sleeve=.62, thin=0., hair=(
     for s, k in ((1, 'L'), (-1, 'R')):
         a, b = Vector(B['lowerarm01.' + k][0]), Vector(B['wrist.' + k][0]); d = (b - a).normalized(); c = a.lerp(b, sleeve - .02); u = d.orthogonal().normalized(); w = d.cross(u); ring = []
         for i in range(39): v = u * math.cos(i * math.pi / 18) + w * math.sin(i * math.pi / 18); hit = T.ray_cast(c + v * .12, -v); ring.append((hit[0] if hit[0] and (hit[0] - c).length < .09 else c + v * .046) * 100)
-        pipe(ring, .42, shirt, 10, (.12, 10), flat_=3.2); hand(who, k, tone, grime, marks, thin)
+        pipe(ring, .42, cloth('Cuff', (.10, .10, .11), .6, tex) if who == 'Rauf' else shirt, 10, (.12, 10), flat_=3.2); hand(who, k, tone, grime, marks, thin)
     skin = once_('neck', lambda: flat('SkinNeck', tone, .5)); garment(lambda p, k: k == 'head', .001, skin, 0, 0, 1, 'head'); garment(lambda p, k: k == 'head' and (p[2] > 1.585 or p[0] < .02) and p[2] > 1.49, .014, cloth('Hair' + who, tuple(c * 6 for c in hair), .6), .004, 3, 1, 'hair', fold=(30, 30, 12))
     garment(lambda p, k: k == 'foot' or (k == 'leg' and p[2] < .2), .011, cloth('Boot', (.35, .3, .3), .4, 'brown_leather'), .002, 6, 0, 'boots', tile=.16, thick=.004, voxel=.01); o = part('Figure_' + who, sharp=60); skeleton(o)
-pieces['CrewRauf'] = lambda: crew('Rauf', ((.55, .75, 1.05), .15), 'rough_linen', (.60, .375, .265), .55, sleeve=.55)
-pieces['CrewNigar'] = lambda: crew('Nigar', ((.95, .42, .22), .25), 'rough_linen', (.68, .455, .345), .0, sleeve=.93, thin=-.0009)
-pieces['CrewYou'] = lambda: crew('You', ((.50, .48, .42), .35), 'rough_linen', (.62, .395, .28), .12, True, sleeve=.93)
+pieces['CrewRauf'] = lambda: crew('Rauf', ((.16, .40, 1.10), .1), 'rough_linen', (.52, .325, .225), .55, sleeve=.90)
+pieces['CrewNigar'] = lambda: crew('Nigar', ((1.45, .52, .17), .1), 'rough_linen', (.68, .455, .345), .0, sleeve=.93, thin=-.0009)
+pieces['CrewYou'] = lambda: crew('You', ((.62, .62, .31), .15), 'rough_linen', (.62, .395, .28), .12, True, sleeve=.93)
 if __name__ == '__main__': run_film()

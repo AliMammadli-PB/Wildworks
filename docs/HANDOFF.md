@@ -34,6 +34,8 @@ Bu faylı yeni Claude sessiyasına ver: "docs/HANDOFF.md oxu və davam et".
 - Ada: `Tools/island_make.py` göllərə buxta və yumşaq sahil verir, dərələr artıq kanal kimi düz deyil. Bundan sonra `island_ground.py`, `island_water.py`, `island_build.py` yenidən işləməlidir.
 - Yer örtüyü: `GX_MeadowPatch/HeathPatch/SedgePatch/WoodPatch` (`Tools/found_import.py`, material `M_GroundCover`), əkilmə `WWIsland.cpp`-də `Covers`. Zəif kompüterdə yarısı, ən aşağı keyfiyyətdə heç biri əkilmir.
 - Yeni ağac və qar: `GX_Spruce*`, `GX_SnowSpruce*`, `GX_SnowDrift*`, yerdəki budaqlar `GX_WoodWild1..4`. İdxaldan sonra `tree_sockets.py` və `notch_fx.py` yenidən işləməlidir (balta gövdəni oradan tanıyır).
+- Testerin ilk saatından düzəlişlər: kök yerə görə əyilir (`AWWResourceNode::Root`, modellər `Art/blender/roots.py` → `Tools/roots_import.py`), damın arxası bağlıdır (`RoofBack`, `Trim`), xəritə və kağız gündüz günəş kölgəsi tutmur (`ByDay`), pusula zolağı həmişə yuxarıdadır, tikinti menyusu modelin öz şəklini göstərir (`Pictured`), siçan oxu pəncərənin kənarına getmir (`GenesisPlay.cpp`, `SetMouseLocation`).
+- Bir yerdə nə durduğunu bilmək: `-wwat=x,y,yaw,pitch -gxwhat=20`, logda `GENESIS what` sətirləri. Dərənin köpüyü dəyişəndə yalnız `vale_stream.py -wwlook`.
 - Bütöv qayalar `GX_SeaRock*`, `GX_MountainRock*`, `GX_SeaStack` (`Whole`, `WWIsland.cpp`): skan qayanın açıq arxası görünən yerdə bunlar durur. Çay sahilləri `GX_StreamBank*`, `GX_GravelSpit`, `GX_WetStones*` `island_build.py`-də.
 
 ## Layihə

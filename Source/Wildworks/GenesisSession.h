@@ -46,6 +46,7 @@ public:
 	UPROPERTY() TObjectPtr<AWWCharacter> C;
 	UPROPERTY() TObjectPtr<UGenesisSave> S;
 	UPROPERTY() TMap<FName,TObjectPtr<UStaticMesh>> Models;
+	double TowerWire=905; // how high a tower holds its wire; the newer model is taller
 	UPROPERTY() TMap<FName,TObjectPtr<class USoundBase>> Sounds;
 	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> ViewParts;
 	UPROPERTY() TObjectPtr<class UPoseableMeshComponent> Fingers[2]; // the skinned gloves, right then left

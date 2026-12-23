@@ -4,7 +4,7 @@ the jumps and the wind, so that what is seen from one shot to the next agrees. U
   (or  python3 Tools/film/film.py --shot ...  where the bpy module is installed)
 Frames are single files, <folder>/s14/0001.png; one that is there already is left alone, so that a render can stop and go on.
 In Blender X is east and Y is NORTH (the island's Y, turned), metres. A place on the island is given as in island.json: x east, y south."""
-import argparse, json, math, random, sys
+import os, argparse, json, math, random, sys
 from pathlib import Path
 import bpy, numpy as np
 from mathutils import Euler, Matrix, Quaternion, Vector
@@ -19,7 +19,7 @@ FINAL, FPS = A.mode == 'final', 24
 SECONDS = {1: 4, 2: 4, 3: 5, 4: 6, 5: 4, 6: 2.5, 7: 2, 8: 3.5, 9: 3.5, 10: 5.5, 11: 4, 12: 4.5, 13: 4, 14: 7, 15: 4, 16: 2, 17: 4, 18: 6}
 
 # ---------------------------------------------------------------- the reckoning: T is seconds from the moment the birds strike
-I = ROOT / 'Art/island/out'
+I = Path(os.environ.get('WWLAND') or ROOT / 'Art/island/out')   # another island's heights for a shot, if named
 H = (np.fromfile(I / 'height.r16', '<u2').reshape(4033, 4033).astype(np.float32) - 32768) / 128
 isle = json.loads((I / 'island.json').read_text(encoding='utf-8')); SEA = -14.
 def land(x, y):   # x east, y south
@@ -237,6 +237,19 @@ class Body:
         s.arm.animation_data_clear(); s.rest = {b.name: b.matrix_local.to_3x3() for b in s.arm.data.bones}; at = {b.name: b.head_local.copy() for b in s.arm.data.bones}; s.side = {}
         for k, sign in (('L', -1), ('R', 1)):
             w = at['wrist.' + k]; d = (at['finger3-1.' + k] - w).normalized(); a = (at['finger2-1.' + k] - at['finger5-1.' + k]); back = (d.cross(a) * sign).normalized(); back = (back - d * back.dot(d)).normalized(); s.side[k] = (d, back)
+        skin = next(o for o in q.values() if o.type == 'MESH'); d = skin.data; soft = {v for p in d.polygons if d.materials[p.material_index].name.startswith(('GX_PackCanvas', 'GX_Webbing')) for v in p.vertices if d.vertices[v].co.x < -.115 and d.vertices[v].co.z > .8}
+        coat = [d.vertices[v] for v in {v for p in d.polygons if d.materials[p.material_index].name.startswith('GX_Jacket') for v in p.vertices} if d.vertices[v].co.x < -.05 and abs(d.vertices[v].co.y) < .12]
+        rows = []   # the pack hung stiff from one bone and stood off a bent back: it goes with the coat behind it now, height by height
+        for k in range(12):
+            z = .92 + .04 * k; near = [v for v in coat if abs(v.co.z - z) < .05]; row = {}
+            for v in near:
+                for g in v.groups: row[g.group] = row.get(g.group, 0) + g.weight / len(near)
+            rows.append(row)
+        for v in soft:
+            d.vertices[v].co.x += .06   # and lies against him: it was made six centimetres off his back
+            k = min(10.999, max(0, (d.vertices[v].co.z - .92) / .04)); i = int(k); row = {g: rows[i].get(g, 0) * (1 - k + i) + rows[i + 1].get(g, 0) * (k - i) for g in {*rows[i], *rows[i + 1]}}
+            for g in list(d.vertices[v].groups): skin.vertex_groups[g.group].remove([v])
+            for g, w in row.items(): skin.vertex_groups[g].add([v], w, 'REPLACE')
         s.pose(Sit=1)
         if mine:
             import bmesh

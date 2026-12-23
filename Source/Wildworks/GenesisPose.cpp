@@ -626,7 +626,7 @@ bool UGenesisSession::Overhead() const
 		const FVector From=Eye+(I?FRotator(0,45+90.f*I,0).Vector()*70:FVector::ZeroVector);
 		FHitResult H;
 		if(I&&C->GetWorld()->LineTraceTestByChannel(Eye,From,ECC_Visibility,Q)){Met++;continue;} // a wall, a bunk: as good as covered on that side
-		if(C->GetWorld()->LineTraceSingleByChannel(H,From,From+FVector(0,0,450),ECC_Visibility,Q)&&!Cast<AWWResourceNode>(H.GetActor()))Met++;
+		if(C->GetWorld()->LineTraceSingleByChannel(H,From,From+FVector(0,0,450),ECC_Visibility,Q)&&!Cast<AWWResourceNode>(H.GetActor())&&!Cast<UInstancedStaticMeshComponent>(H.GetComponent()))Met++; // boughs of the planted wood let the rain through
 		else if(!I)return false; // open sky over his own head
 	}
 	return Met>=3;

@@ -84,7 +84,7 @@ void UGenesisSession::LifeTick(float Dt)
 	const FVector Me=C->GetActorLocation();
 	const auto* Isle=AWWIsland::Of(C);
 	const float Pace1=float(C->GetVelocity().Size2D()),Clock=Hour();
-	const bool Day=Clock>6&&Clock<19,Deep1=Under(Me);
+	const bool Day=Clock>6&&Clock<19,Deep1=InMine(Me);
 	BodySays(Dt);
 	if (Deep1) Flock.Reset(); // none of them down there
 
@@ -271,7 +271,7 @@ void UGenesisSession::BodySays(float Dt)
 			if ((U.Kind=="Campfire"||U.Kind=="Kiln")&&FVector::DistSquared(U.Pos,Me)<750.*750) Fire=&U;
 			bSooty|=U.Busy&&UGenesisSave::Smoky(U.Kind)&&WWStacks::Count(U.Input,"Filter")==0&&FVector::DistSquared(U.Pos,Me)<900.*900;
 		}
-		if (Fire&&Covered&&!Under(Me))
+		if (Fire&&Covered&&!InMine(Me))
 		{
 			// From over the fire outwards, at the height of the chest and of the head: one way out, a door or a window, and it does not gather.
 			FCollisionQueryParams Q(NAME_None,true,C);

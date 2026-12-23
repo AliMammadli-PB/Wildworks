@@ -453,7 +453,7 @@ void UGenesisSession::WeatherTick(float Dt)
 	for(const auto& U:S->Units)
 		if ((U.Kind=="Roof"||U.Kind=="Floor"||U.Kind=="RoofSlope"||U.Kind=="RoofPeak")&&U.Pos.Z+(U.Kind=="Roof"||U.Kind=="Floor"?0:150)>C->Camera->GetComponentLocation().Z &&
 			(U.Pos-C->GetActorLocation()).GetAbs().X<150 && FMath::Abs(U.Pos.Y-C->GetActorLocation().Y)<150){Covered=true;break;}
-	const bool Below1=Under(C->GetActorLocation());
+	const bool Below1=InMine(C->GetActorLocation());
 	Covered|=Below1;
 	const float Hush=Below1?.06f:1.f; // the mountain keeps the weather out
 	// Each side of the valley has its own air: these are how much more or less of a thing there is where the player stands.

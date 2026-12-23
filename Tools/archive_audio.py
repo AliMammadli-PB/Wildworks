@@ -63,6 +63,13 @@ SOURCES = {
     'windmill': ('SSE_Library_MACHINES', 'ANTIQUE/MACHAntq-WINDMILL_Windmill turning and creaking' + CC),
     'highspeed': ('Red_Library_Machines_2', 'R29-06-Mechanical Machine Constant High-Speed Running.wav'),
     'fan': ('SSE_Library_MACHINES', 'HVAC/MACHHvac_Loud exhaust fan in large interior space' + CC),
+    'cough': ('Red_Library_Voices_Men_1', 'R15-24-Man Clearing Throat and Coughing.wav'),
+    'cough_once': ('Red_Library_Voices_Men_1', 'R15-25-Man Coughing Once.wav'),
+    'ducks': ('Red_Library_Animals_Birds', 'R30-32-Ducks Quack on Pond.wav'),
+    'wings': ('GOLD_TAPE_12_Animals', 'G12-31-Wings Flapping.wav'),
+    'frogs': ('Red_Library_Animals_Misc', 'R01-44-Frogs Croaking.wav'),
+    'frogs_two': ('Red_Library_Animals_Misc', 'R28-20-Two Frogs Chirping.wav'),
+    'gurgle': ('Red_Library_Water_1', 'R13-57-Heavy Water Gurgles.wav'),
 }
 # Blows: (name, source, [starts], longest)
 HITS = [
@@ -94,6 +101,11 @@ PIECES = [
     ('thunder_near_000', 'thunder_claps', 0, 15, .004, 6, -17), ('thunder_near_001', 'thunder_dull', .08, 10.4, .004, 3, -17),
     ('thunder_far_000', 'thunder_far', .1, 15.6, .3, 4, -22), ('thunder_far_001', 'thunder_roll', .3, 11, .8, 4, -22), ('thunder_far_002', 'thunder_roll', 11, 21, .9, 3.5, -22),
     ('ship_horn_000', 'horn_ship', 6.55, 11.4, .03, .6, -20), ('ship_horn_001', 'horn_fog', .1, 7.0, .02, 1.5, -20),
+    ('cough_000', 'cough', .35, 1.1, .01, .1, -18), ('cough_001', 'cough', 1.85, 2.65, .01, .1, -18), ('cough_002', 'cough_once', 2.15, 2.85, .01, .1, -18), ('cough_003', 'cough_once', 3.02, 3.55, .01, .1, -18),
+    *[(f'bird_burst_{i:03d}', 'wings', a, a + 2.8, .02, 1.8, -20) for i, a in enumerate([10.7, 18.9, 26.9, 33.8])],   # off it goes: loud at once, then further and further away
+    *[(f'duck_{i:03d}', 'ducks', a, b, .03, .25, -21) for i, (a, b) in enumerate([(.95, 2.3), (4.7, 6.1), (8.6, 10.2), (11.1, 12.7)])],
+    *[(f'frog_{i:03d}', s, a, b, .02, .12, -22) for i, (s, a, b) in enumerate([('frogs', 2.75, 4.6), ('frogs', 9.95, 11.25), ('frogs_two', 4.85, 6.0), ('frogs_two', 10.4, 12.2)])],
+    *[(f'belly_{i:03d}', 'gurgle', a, b, .06, .3, -24) for i, (a, b) in enumerate([(1., 1.9), (4.2, 5.3), (8., 8.8)])],   # the game plays them at half the speed
 ]
 # Loops: (name, loudness, seconds the end fades into the start, layers of (source, [stretches], dB against the first))
 LOOPS = [

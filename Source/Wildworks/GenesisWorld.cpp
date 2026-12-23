@@ -80,6 +80,12 @@ void UGenesisSave::Connect()
 			U.Calm=1;
 			for (const auto& W:Units) if (Def(W.Kind)->Power!=0&&FVector::DistSquared2D(W.Pos,U.Pos)<3000*3000) {U.Calm=.2f;break;}
 		}
+		if (U.Kind=="FishTrap") // the same fish cannot swim into two of them
+		{
+			int32 Others=0;
+			for (const auto& W:Units) Others+=W.Kind=="FishTrap"&&W.Id!=U.Id&&FVector::DistSquared2D(W.Pos,U.Pos)<1400*1400;
+			U.Calm=1.f/(1+Others);
+		}
 		if (U.Kind!="Windmill") continue;
 		// Turbines closer than 12 m stand in each other's wind.
 		int32 Near=0;
@@ -180,7 +186,7 @@ bool UGenesisSave::Accepts(const FGXUnit& U,FName K) const
 	if (U.Kind=="FuelGen") return K=="Fuel";
 	if (U.Kind=="Fusion") return K=="Water";
 	if (Valve(U.Kind)) return Liquid(K)&&(U.Input.IsEmpty()||U.Input[0].Item==K)&&(U.Output.IsEmpty()||U.Output[0].Item==K); // two liquids never mix
-	if (U.Kind=="Campfire") return K=="Branch"||K=="Wood"||K=="Meat";
+	if (U.Kind=="Campfire") return K=="Branch"||K=="Wood"||K=="Meat"||K=="Fish";
 	if (Store(U.Kind)||Relay(U.Kind)) return true;
 	const auto* R=Recipe(U);
 	return R&&WWStacks::Count(R->Feed,K)>0;
@@ -343,15 +349,21 @@ void UGenesisSave::Simulate(float Step)
 			U.Progress+=Step*U.Calm;
 			if (U.Progress>=TrapSeconds) {U.Progress=0;Add(U.Output,"Meat",1);}
 		}
+		if (U.Kind=="FishTrap" && Amount(U.Output)<3)
+		{
+			U.Progress+=Step*U.Calm;
+			if (U.Progress>=FishSeconds) {U.Progress=0;Add(U.Output,"Fish",1);}
+		}
 		if (U.Kind!="Campfire") continue;
 		if (U.Fuel<=0)
 			for (FName K:{FName("Branch"),FName("Wood")})
 				if (Add(U.Input,K,-1)) { U.Fuel+=BurnSeconds(K); break; }
 		U.Fuel=FMath::Max(0.f,U.Fuel-Step);
 		U.Live=U.Fuel>0;
-		if (!U.Live || !Count(U.Input,"Meat")) {U.Progress=0;continue;}
+		const FName Raw=Count(U.Input,"Meat")?FName("Meat"):Count(U.Input,"Fish")?FName("Fish"):FName();
+		if (!U.Live || Raw.IsNone()) {U.Progress=0;continue;}
 		U.Progress+=Step;
-		if (U.Progress>=CookSeconds) {U.Progress=0;Add(U.Input,"Meat",-1);Add(U.Output,"Roast",1);Did("Roast");}
+		if (U.Progress>=CookSeconds) {U.Progress=0;Add(U.Input,Raw,-1);Add(U.Output,Raw=="Meat"?FName("Roast"):FName("FishRoast"),1);Did("Roast");}
 	}
 	// Cargo is owned by exactly one buffer or one link. Things ride one behind the other and queue at the far port.
 	for (auto& L:Links)
@@ -492,6 +504,17 @@ void UGenesisSave::Test()
 		Expect(WWStacks::Count(U[5].Input,"Coal")>0,TEXT("a drone delivers"));
 		Expect(Sum("IronOre")==60&&Sum("Coal")>=60,TEXT("nothing lost on the way"));
 		Expect(WWStacks::Count(U[6].Output,"Meat")==1&&WWStacks::Count(U[7].Output,"Roast")==1,TEXT("trap and roast"));
+	}
+	{
+		// Two fish baskets close together share the fish; what they catch is roasted like meat.
+		auto* Bay=NewObject<UGenesisSave>();
+		Bay->Catalog=Catalog;
+		for(const char* K:{"FishTrap","FishTrap","FishTrap","Campfire"}){auto& U=Bay->Units.AddDefaulted_GetRef();U.Kind=FName(K);U.Id=Bay->NextId++;U.Pos=FVector(U.Id<3?U.Id*600.:U.Id*9000.,0,0);}
+		Bay->Units[3].Input={{"Wood",4},{"Fish",2}};
+		Bay->Validate();Bay->Connect();
+		for(int I=0;I<2100;I++)Bay->Simulate(.1f);
+		Expect(WWStacks::Count(Bay->Units[0].Output,"Fish")==0&&WWStacks::Count(Bay->Units[1].Output,"Fish")==0&&WWStacks::Count(Bay->Units[2].Output,"Fish")==1,TEXT("a basket catches a fish, two side by side half as many"));
+		Expect(WWStacks::Count(Bay->Units[3].Output,"FishRoast")==2&&WWStacks::Count(Bay->Units[3].Input,"Fish")==0,TEXT("fish is roasted"));
 	}
 	{
 		// An assembler takes two parts and neither crowds the other out.

@@ -4,6 +4,7 @@
 #include "GenesisSession.h"
 #include "WWSettings.h"
 #include "WWSound.h"
+#include "WWStream.h"
 #include "Animation/AnimationAsset.h"
 #include "AnimationRuntime.h"
 #include "Components/CapsuleComponent.h"
@@ -34,8 +35,8 @@ static const FWWAnimalDef& Def(EWWAnimal Kind)
 
 float AWWAnimal::Middle() const { return Def(Kind).Middle; }
 float AWWAnimal::Girth() const { return Def(Kind).Girth; }
-int32 AWWAnimal::Meat() const { return Def(Kind).Meat; }
-int32 AWWAnimal::Hide() const { return Def(Kind).Hide; }
+int32 AWWAnimal::Meat() const { return bFawn ? 1 : Def(Kind).Meat; }
+int32 AWWAnimal::Hide() const { return bFawn ? 0 : Def(Kind).Hide; }
 
 AWWAnimal::AWWAnimal()
 {
@@ -78,7 +79,8 @@ void AWWAnimal::BeginPlay()
 	if (Mesh)
 	{
 		Body->SetSkeletalMesh(Mesh);
-		Body->SetRelativeScale3D(FVector(D.Scale));
+		bFawn = Mother.IsValid();
+		Body->SetRelativeScale3D(FVector(D.Scale * (bFawn ? .55f : 1.f)));
 		// Whichever way the model was drawn, turn it so its head leads along the actor's +X.
 		const int32 Head = Mesh->GetRefSkeleton().FindBoneIndex("Head");
 		if (Head != INDEX_NONE)
@@ -154,6 +156,32 @@ bool AWWAnimal::Stalk(AWWCharacter* Man, float Gap)
 	return true;
 }
 
+// The wind carries a smell far ahead of whoever walks with it, and nothing against it.
+float AWWAnimal::Nose(const APawn* P) const
+{
+	const auto* Man = Cast<AWWCharacter>(P);
+	if (!Man || !Man->Genesis || bBold || (Kind != EWWAnimal::Stag && Kind != EWWAnimal::Doe && Kind != EWWAnimal::Boar)) return 0.f;
+	return Def(Kind).Fear * 1.5f * FMath::Max(0.f, float(Man->Genesis->WindWay() | (GetActorLocation() - P->GetActorLocation()).GetSafeNormal2D()) * 1.6f - .6f);
+}
+bool AWWAnimal::Waterside(FVector& Bank) const
+{
+	const auto* Isle = AWWIsland::Of(this);
+	const FVector Loc = GetActorLocation();
+	if (!Isle) return false;
+	auto Wet = [&](FVector P) { double Z = 0; return Isle->Ground(P.X, P.Y, Z) && AWWIsland::Over(this, FVector(P.X, P.Y, Z)) > Z + 4; };
+	for (double Off = 500; Off < 7000; Off += 500)
+		for (int32 I = 0; I < 12; I++)
+		{
+			const FVector Dir = FRotator(0, 30.f * I + Off * .02f, 0).Vector();
+			if (!Wet(Loc + Dir * Off)) continue;
+			double Back = Off;
+			while (Back > 60 && Wet(Loc + Dir * Back)) Back -= 40;
+			Bank = Loc + Dir * (Back - 30);
+			return true;
+		}
+	return false;
+}
+
 void AWWAnimal::Alarm(FVector From)
 {
 	auto Deer = [](EWWAnimal K) { return K == EWWAnimal::Stag || K == EWWAnimal::Doe; };
@@ -174,7 +202,7 @@ bool AWWAnimal::Struck(FVector From)
 {
 	if (bDead) return false;
 	Cry(Yelps, Kind == EWWAnimal::Boar ? 1.15f : 1.f);
-	if (++Wounds >= Def(Kind).Wounds)
+	if (++Wounds >= (bFawn ? 1 : Def(Kind).Wounds))
 	{
 		bDead = true;
 		Bulk->SetCollisionEnabled(ECollisionEnabled::NoCollision);
@@ -260,13 +288,22 @@ void AWWAnimal::Tick(float Dt)
 		}
 		// Bolt straight away from the nearest player who gets close.
 		else if (!bStand && !bStalk) for (FConstPlayerControllerIterator It = GetWorld()->GetPlayerControllerIterator(); It; ++It)
-			if (const APawn* P = It->Get() ? It->Get()->GetPawn() : nullptr; P && FVector::Dist2D(P->GetActorLocation(), Loc) < D.Fear * (Cast<AWWCharacter>(P) && CastChecked<AWWCharacter>(P)->Low() ? .2f : 1.f))
+			if (const APawn* P = It->Get() ? It->Get()->GetPawn() : nullptr; P && FVector::DistSquared2D(P->GetActorLocation(), Loc) < FMath::Square(D.Fear * 1.6f))
 			{
+				const auto* Man = Cast<AWWCharacter>(P);
+				const double Off = FVector::Dist2D(P->GetActorLocation(), Loc);
+				const float Seen = D.Fear * (Man && Man->Low() ? .2f : 1.f), Smelt = Nose(P);
+				if (Off >= FMath::Max(Seen, Smelt)) continue;
+				if (Off >= Seen && !bFleeing) Man->Genesis->Scented();
 				Goal = Loc + (Loc - P->GetActorLocation()).GetSafeNormal2D() * 1100.f;
 				if (!bFleeing) Alarm(P->GetActorLocation());
 				bFleeing = true;
 				Wait = 0.f;
 			}
+		if (const auto* Dam = bFleeing || Rage > 0.f ? nullptr : Mother.Get(); Dam && !Dam->bDead && FVector::DistSquared2D(Dam->GetActorLocation(), Loc) > 700.f * 700.f)
+		{
+			Goal = Dam->GetActorLocation(); Haste = D.Walk * 2.4f; Wait = 0.f; // it has been left behind
+		}
 		const FVector To = (Goal - Loc) * FVector(1, 1, 0);
 		if ((Wait -= Dt) > 0.f) {}
 		else if (To.Size() < 70.f)
@@ -275,6 +312,28 @@ void AWWAnimal::Tick(float Dt)
 			Pace = 0.f;
 			Wait = FMath::FRandRange(1.f, 6.f);
 			Goal = Home + FVector(FMath::FRandRange(-1200.f, 1200.f), FMath::FRandRange(-1200.f, 1200.f), 0);
+			if (const auto* Dam = Mother.Get(); Dam && !Dam->bDead)
+			{
+				Goal = Dam->GetActorLocation() + FRotator(0, FMath::FRandRange(0.f, 360.f), 0).Vector() * FMath::FRandRange(170.f, 420.f);
+				Wait = FMath::FRandRange(.2f, 3.f);
+			}
+			else if (bThirst)
+			{
+				bThirst = false;
+				Wait = FMath::FRandRange(10.f, 22.f); // head down
+				if (Rests[2]) { Body->PlayAnimation(Rests[2], true); Playing = Rests[2]; Still = 1.f; }
+			}
+			else if (Kind == EWWAnimal::Stag || Kind == EWWAnimal::Doe)
+				if (const auto* Man = Cast<AWWCharacter>(Foe); Man && Man->Genesis && Man->Genesis->S) // at first light the deer go down to the water
+				{
+					const int32 Today = int32((Man->Genesis->S->Time / 180 + 8) / 24);
+					const float Clock = Man->Genesis->Hour();
+					if (Clock > 5.2f && Clock < 8.f && Drank != Today)
+					{
+						Drank = Today;
+						if (FVector Bank; Waterside(Bank)) { Goal = Bank; Wait = .5f; bThirst = true; }
+					}
+				}
 		}
 		else
 		{

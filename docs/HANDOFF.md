@@ -8,6 +8,10 @@ Bu faylı yeni Claude sessiyasına ver: "docs/HANDOFF.md oxu və davam et".
 - **Şaxta** (`GenesisMine.cpp`): bağlı şaxtanı külüng, 8 taxta və 4 ip açır, aşağıda fənər lazımdır. 19 parça girişdən 22 m aşağıda durur (dağ üstünü örtür), E ilə enilir və qalxılır.
   Orada titan, kvars, Tofiqin son yükü (`Tofig`). Yerin altında tikmək olmur, saxlanan yer həmişə girişdir (`Above`). Plan `Cells`: dəyişəndən sonra `python3 Tools/mine_check.py`. Sınaq: `-gxeratest`, `GENESIS MINE` sətirləri.
 - Qarda dovşan ağdır (`hare`, `animals_import.py`).
+- **Canlı ada** (`GenesisLife.cpp`): otdan qalxan quşlar, sahildə qağayılar, göldə ördəklər, dayazda balıqlar, gecə qurbağalar. Modellər `GX_Grouse/Gull/Duck/DuckSwim/Fish`: qanad `wings()` materialında çırpılır (`found_import.py`), model yoxdursa quş da yoxdur. `-gxlife`: hər on addımdan bir quş qalxır.
+  Bədən: ac mədə səslənir, tüstüdə öskürək; pəncərəsiz və qapısı bağlı evdə od yananda tüstü yığılır (`Fumes`). Külək (`WindWay`) insanın iyini marala aparır, pusula küləyi göstərir. Balalar anasının yanındadır, maral səhər suya enir.
+- **Balıq səbəti** (`FishTrap`): 22–115 sm suda durur, 200 saniyədə bir balıq, tonqalda qızarır.
+- Yeni səslər `Art/audio/real` (cough, belly, duck, frog, bird_burst): `Tools/real_import.py`.
 - Maşının iki yuvası var: kabel maşından maşına çəkilir, dirək yalnız uzaq üçün lazımdır (`Sockets`).
 
 ## 0.9.0: ölüm, çanta, saxlama (`feature/0.9.0`, hələ yığılmayıb)

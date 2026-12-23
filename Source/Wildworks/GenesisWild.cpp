@@ -512,12 +512,13 @@ void UGenesisSession::Listen(int32 Site)
 }
 
 // ---- animals and berries
-AWWAnimal* UGenesisSession::Breed(EWWAnimal Kind,FVector P,float Heading)
+AWWAnimal* UGenesisSession::Breed(EWWAnimal Kind,FVector P,float Heading,AWWAnimal* Dam)
 {
 	const FTransform At(FRotator(0,Heading,0),P);
 	auto* A=C->GetWorld()->SpawnActorDeferred<AWWAnimal>(AWWAnimal::StaticClass(),At,nullptr,nullptr,ESpawnActorCollisionHandlingMethod::AlwaysSpawn);
 	A->Kind=Kind;
 	A->bWild=true;
+	A->Mother=Dam;
 	A->FinishSpawning(At);
 	Beasts.Add(A);
 	return A;
@@ -541,6 +542,8 @@ AWWAnimal* UGenesisSession::SpawnBeast(FRandomStream& R,double Away)
 			const FVector Q=One?Land(P+FRotator(0,120.f*One,0).Vector()*350):P;
 			if (Q.Z>-1000000) A=Breed(Which<3?EWWAnimal::Rabbit:Which<5?EWWAnimal::Doe:Which==5?EWWAnimal::Stag:Which<8?EWWAnimal::Boar:EWWAnimal::Wolf,Q,Heading+40.f*One);
 		}
+		if (A&&A->Kind==EWWAnimal::Doe&&R.FRand()<.55f)
+			if (const FVector Q=Land(P+FRotator(0,Heading+150,0).Vector()*190);Q.Z>-1000000&&!InWater(Q)) Breed(EWWAnimal::Doe,Q,Heading,A); // this year's fawn, never far from her
 		return A;
 	}
 	return nullptr;
@@ -599,8 +602,8 @@ static constexpr float HotMeal=480;
 void UGenesisSession::Eat()
 {
 	struct FMeal{FName Item;float Food,Health;};
-	static const FMeal Meals[]={{"Roast",45,12},{"Berry",7,0},{"Meat",12,-8}};
-	const bool Hot=S->Strong<60&&C->Inventory->CountOf("Roast")>0; // a full stomach still has room for strength
+	static const FMeal Meals[]={{"Roast",45,12},{"FishRoast",34,10},{"Berry",7,0},{"Meat",12,-8},{"Fish",10,-5}};
+	const bool Hot=S->Strong<60&&C->Inventory->CountOf("Roast")+C->Inventory->CountOf("FishRoast")>0; // a full stomach still has room for strength
 	if (S->Food>94&&!Hot) {Feedback(GX("Ac deyilsən","You are not hungry","Aç değilsin"));return;}
 	for (const auto& M:Meals)
 	{
@@ -608,7 +611,7 @@ void UGenesisSession::Eat()
 		S->Food=FMath::Min(100.f,S->Food+M.Food);
 		if (M.Health<0) C->Hurt(FMath::Clamp(C->Health-20.f,0.f,-M.Health)); // felt like any other hurt, but nobody dies of a meal
 		else C->Health=FMath::Min(100.f,C->Health+M.Health);
-		const bool Roast=M.Item=="Roast";
+		const bool Roast=M.Item=="Roast"||M.Item=="FishRoast";
 		if (Roast) S->Strong=HotMeal;
 		C->Sound(C->PickSounds,.6f);
 		Feedback(Name(M.Item)+FString::Printf(TEXT("   +%.0f"),M.Food)+(M.Health<0?GX("   Çiy ət mədəni ağrıdır, tonqalda qızart","   Raw meat makes you sick, roast it","   Çiğ et mideyi bozar, ateşte kızart"):Roast?GX("   Güc gəldi: 8 dəqiqə alət cəld işləyir, yara tez sağalır","   Strength: for 8 minutes tools work quicker and wounds close faster","   Güç geldi: 8 dakika alet hızlı çalışır, yara çabuk kapanır"):FString()));if (Roast) ToastTime=5;
@@ -656,6 +659,7 @@ void UGenesisSession::WildTick(float Dt)
 		bHungry=Now;
 		if (Now) {Feedback(FString::Printf(TEXT("%s   %s"),*WWKeyName(WWKey("Eat")),*GX("Ye. Aclıq yaraları sağaltmır, sonra canını alır","Eat. Hunger keeps wounds from closing, then it takes your health","Ye. Açlık yaraları kapatmaz, sonra canını alır")));ToastTime=6;}
 	}
+	LifeTick(Dt);
 	if ((WildClock+=Dt)<1) return;
 	WildClock=0;
 	Berries();

@@ -61,7 +61,7 @@ void UGenesisSession::Interact()
 	if (U->Kind=="Campfire")
 	{
 		if(!U->Output.IsEmpty())Unload(U->Output); // the meat is done
-		else if(C->Inventory->CountOf("Branch")+C->Inventory->CountOf("Wood")+C->Inventory->CountOf("Meat")<=0)Feedback(GXT("Budaq və ya odun lazımdır","It needs branches or wood","Dal veya odun gerekli"));
+		else if(C->Inventory->CountOf("Branch")+C->Inventory->CountOf("Wood")+C->Inventory->CountOf("Meat")+C->Inventory->CountOf("Fish")<=0)Feedback(GXT("Budaq və ya odun lazımdır","It needs branches or wood","Dal veya odun gerekli"));
 		else {Option(1);C->Sound(C->PickSounds,.6f);}
 		return;
 	}

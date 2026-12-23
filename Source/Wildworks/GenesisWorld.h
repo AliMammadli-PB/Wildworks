@@ -227,7 +227,7 @@ public:
 	static bool Valve(FName K) {return K=="Tank"||K=="Booster";} // liquids stand in it or pass through
 	static bool Store(FName K) {return K=="Chest"||K=="DronePort";} // it holds anything and gives anything back
 	static bool Laid(FName K) {return K=="Pipe"||IsBelt(K);} // between gates; a wire and a drone's way are not
-	static constexpr float DroneSpeed=2000, TrapSeconds=240, CookSeconds=20;
+	static constexpr float DroneSpeed=2000, TrapSeconds=240, FishSeconds=200, CookSeconds=20;
 	static constexpr int32 DroneLoad=100,TankRoom=400;
 	static constexpr float PipeMost=10; // units a second through a short full pipe
 	static float Speed(const FGXLink& L); // cm a second of a belt, by its mark

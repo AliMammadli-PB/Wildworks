@@ -423,12 +423,14 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
 			{
 				const int Left=U->Fuel+WWStacks::Count(U->Input,"Branch")*UGenesisSave::BurnSeconds("Branch")+WWStacks::Count(U->Input,"Wood")*UGenesisSave::BurnSeconds("Wood");
 				Msg=Name(U->Kind)+FString::Printf(TEXT("   %d:%02d"),Left/60,Left%60)+GX("     E   Odun və ya ət qoy     X   Sök","     E   Add wood or meat     X   Take down","     E   Odun veya et koy     X   Sök");
-				if(const int32 Raw=WWStacks::Count(U->Input,"Meat"))Msg+=FString::Printf(TEXT("     %s %d   %.0f %%"),*Name("Meat"),Raw,100*U->Progress/UGenesisSave::CookSeconds);
-				if(const int32 Done=WWStacks::Count(U->Output,"Roast"))Msg=Name("Roast")+FString::Printf(TEXT("   %d     E"),Done);
+				bool Cooks=false;
+				for(FName Raw:{FName("Meat"),FName("Fish")})if(const int32 N=WWStacks::Count(U->Input,Raw)){Msg+=FString::Printf(TEXT("     %s %d"),*Name(Raw),N)+(Cooks?FString():FString::Printf(TEXT("   %.0f %%"),100*U->Progress/UGenesisSave::CookSeconds));Cooks=true;}
+				for(FName Made:{FName("FishRoast"),FName("Roast")})if(const int32 N=WWStacks::Count(U->Output,Made))Msg=Name(Made)+FString::Printf(TEXT("   %d     E"),N);
 			}
 			const auto& Def=*S->Def(U->Kind);
 			if(U->Kind=="Switch")Msg=Name(U->Kind)+(U->Open?GX("     E   Qoş","     E   Switch on","     E   Aç"):GX("     E   Söndür","     E   Switch off","     E   Kapat"))+GX("     X   Sök","     X   Take down","     X   Sök");
 			if(U->Kind=="Trap")Msg=Name(U->Kind)+(U->Output.IsEmpty()?FString::Printf(TEXT("   %.0f %%"),100*U->Progress/UGenesisSave::TrapSeconds)+(U->Calm<1?GX("   maşınlar heyvanları qorxudur","   machines near by scare the game away","   yakındaki makineler hayvanları ürkütüyor"):FString()):FString::Printf(TEXT("   %s %d     E"),*Name("Meat"),WWStacks::Count(U->Output,"Meat")))+GX("     X   Sök","     X   Take down","     X   Sök");
+			if(U->Kind=="FishTrap")Msg=Name(U->Kind)+(U->Output.IsEmpty()?FString::Printf(TEXT("   %.0f %%"),100*U->Progress/UGenesisSave::FishSeconds)+(U->Calm<1?GX("   yaxındakı səbətlər balığı bölüşür","   the baskets near by share the fish","   yakındaki sepetler balığı paylaşıyor"):FString()):FString::Printf(TEXT("   %s %d     E"),*Name("Fish"),WWStacks::Count(U->Output,"Fish")))+GX("     X   Sök","     X   Take down","     X   Sök");
 			if(U->Kind=="Windmill")Msg=Name(U->Kind)+FString::Printf(TEXT("   %.1f / %.0f kW"),Def.Power*S->Gale(*U),Def.Power)+(U->Calm<1?GX("   qonşu turbin küləyi kəsir","   a turbine near by takes its wind","   yakındaki türbin rüzgârı kesiyor"):FString())+GX("     X   Sök","     X   Take down","     X   Sök");
 			if(U->Kind=="Chest"||U->Kind=="Tank"||(Def.Power!=0&&U->Kind!="Lamp"&&U->Kind!="Windmill"))
 			{
@@ -658,6 +660,7 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
    Box(W/2-Half-70,24,2*Half+140,170,Ink);
    Box(W/2-Half,178,2*Half,2,Line);
    Box(W/2-1,170,2,16,Muted);
+   if(const float From=FMath::FindDeltaAngleDegrees(Facing,float((-WindWay()).Rotation().Yaw));FMath::Abs(From)<65)H.Text(GX("külək","wind","rüzgâr"),W/2+From/65*Half-18,181,Muted,.7f); // where it comes from
    // What lies ahead, from left to right, each name on the first of five lines with room for it; what lies behind is only a mark at the edge.
    Spots.Sort([&](const FSpot& A,const FSpot& B){auto Turned=[&](const FSpot& P){return FMath::FindDeltaAngleDegrees(Facing,float((P.At-C->GetActorLocation()).Rotation().Yaw));};return Turned(A)<Turned(B);});
    float Ends[5];for(float& E:Ends)E=W/2-Half-60;

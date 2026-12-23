@@ -369,7 +369,12 @@ void UGenesisSession::LookAt()
 		if(Floor) Support=T->Id;
 		if(const auto* Brook=AWWStream::Of(C,Placement);Brook&&!Floor&&Flat&&Brook->By(Placement,30))Valid=false; // nothing is set down in running water; a deck goes over it
 		if(const auto* Isle=AWWIsland::Of(C);Isle&&!Floor&&Flat&&Isle->Depth(Placement)>25)Valid=false; // nor in a lake or the sea
-		if(K=="Pump")Valid=Flat&&(Ground?Placement.Z<-120:Wetland(Placement)&&Level(Placement,Yaw,K,26));
+		if (K=="FishTrap") // it stands on the bottom, to the knee or to the belt
+		{
+			const double Deep=AWWIsland::Over(C,Placement)-Placement.Z;
+			Valid=Flat&&!Floor&&Deep>22&&Deep<115&&Level(Placement,Yaw,K,45);
+		}
+		else if(K=="Pump")Valid=Flat&&(Ground?Placement.Z<-120:Wetland(Placement)&&Level(Placement,Yaw,K,26));
 		else if (Flat) Valid&=Level(Placement,Yaw,K,K=="OilRig"?20:13);
 		if (K=="Miner"||K=="OilRig"||K=="Pump"||K=="Forester") Valid&=Flat; // these reach into the ground: a deck is in the way
 		if (K=="Forester") Valid&=Grove(Placement)>=GroveFirs;
@@ -489,6 +494,8 @@ void UGenesisSession::Place()
 	}
 	else if(Building=="Pump"&&!Ground&&!Wetland(Placement))
 		Feedback(Tr(TEXT("Nasos palçıqlı çökəklikdə və dərənin kənarında su tapır.   C   /   su"),TEXT("A pump finds water in the muddy hollow and beside the stream.   C   /   water"),TEXT("Pompa çamurlu çukurda ve derenin kenarında su bulur.   C   /   su")));
+	else if(Building=="FishTrap"&&!Valid&&CanMake(D))
+		Feedback(Tr(TEXT("Səbət dayaz suya qoyulur: dizdən belədək dərinlikdə, göldə, dərədə və ya dəniz kənarında"),TEXT("The basket goes into shallow water, knee to waist deep: a lake, a stream or the edge of the sea"),TEXT("Sepet sığ suya konur: diz ile bel arası derinlikte, gölde, derede ya da deniz kıyısında")));
 	else if(Building=="OilRig"&&!Valid&&CanMake(D)&&Deposits.ContainsByPredicate([](const FGXDeposit& B){return B.Item=="Oil";}))
 		Feedback(Tr(TEXT("Neft quyusu neft gölməçəsinin yanında qurulur.   C   /   yataqlar"),TEXT("An oil well goes by the oil seep.   C   /   deposits"),TEXT("Petrol kuyusu petrol sızıntısının yanına kurulur.   C   /   yataklar")));
 	else if(const int32 Firs=Building=="Forester"&&!Valid&&CanMake(D)?Grove(Placement):GroveFirs;Firs<GroveFirs)

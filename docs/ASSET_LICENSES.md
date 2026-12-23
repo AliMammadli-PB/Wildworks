@@ -243,6 +243,13 @@ touches or was asked to touch. This file states facts found; it is not legal adv
   - ship_creak: "R28-03-Large Wood Ship Creaking", https://archive.org/details/Red_Library_Creaks
   - ship_horn: "G37-08-Ship Horn", https://archive.org/details/GOLD_TAPE_37_Horns
   - ship_horn: "HORNAir_Fog horn with echo_CS_USC", https://archive.org/details/SSE_Library_HORNS
+  - cough: "R15-24-Man Clearing Throat and Coughing", https://archive.org/details/Red_Library_Voices_Men_1
+  - cough: "R15-25-Man Coughing Once", https://archive.org/details/Red_Library_Voices_Men_1
+  - duck: "R30-32-Ducks Quack on Pond", https://archive.org/details/Red_Library_Animals_Birds
+  - bird_burst: "G12-31-Wings Flapping", https://archive.org/details/GOLD_TAPE_12_Animals
+  - frog: "R01-44-Frogs Croaking", https://archive.org/details/Red_Library_Animals_Misc
+  - frog: "R28-20-Two Frogs Chirping", https://archive.org/details/Red_Library_Animals_Misc
+  - belly: "R13-57-Heavy Water Gurgles", https://archive.org/details/Red_Library_Water_1
   - ship_engine: "G22-24-Steam Boat or Barge", https://archive.org/details/GOLD_TAPE_22_Boats
   - LoopMiner: "TOOLPneu_Pneumatic jack hammer; not much detail_CS_USC", https://archive.org/details/SSE_Library_TOOLS
   - LoopPress: "MACHInd_Metallic pounding in factory_CS_USC", https://archive.org/details/SSE_Library_MACHINES

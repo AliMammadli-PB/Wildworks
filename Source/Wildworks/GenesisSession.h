@@ -207,7 +207,7 @@ public:
 	void Hunt(class AWWAnimal* A);
 	bool Prey(FVector Eye,FVector Way,double Far); // strikes the animal that stands in the way of a blow
 	class AWWAnimal* SpawnBeast(FRandomStream& R,double Away);
-	class AWWAnimal* Breed(EWWAnimal Kind,FVector P,float Heading);
+	class AWWAnimal* Breed(EWWAnimal Kind,FVector P,float Heading,class AWWAnimal* Dam=nullptr);
 	void Berries();
 	void Lend(FVector At,double Reach,int32 Most);
 	void ClearWood(FVector At,double Reach);
@@ -521,6 +521,24 @@ public:
 	void MineUse(int32 What);
 	void MineTick(float Dt);
 	void MineTest();
+	// GenesisLife.cpp: birds, ducks, fish, and what the body says
+	struct FGXWing{int32 Kind=0;FVector At,Go;double Level=0;float Age=0,Phase=0,Turn=0,Fast=0;};
+	TArray<FGXWing> Flock;
+	UPROPERTY() TObjectPtr<AActor> Sky;
+	UPROPERTY() TArray<TObjectPtr<UInstancedStaticMeshComponent>> Wings;
+	bool Shown[5]={};
+	FVector GullAt=FVector::ZeroVector;
+	float GullRest=0,DuckRest=6,FishIn=2,FrogIn=5,Strolled=0,NextFlush=5000,BellyIn=20,CoughIn=2,RoomClock=0,Fumes=0; // Fumes: how thick the smoke stands in the house, 0 to 1
+	bool bShut=false,bSooty=false,bScented=false;
+	bool LifeReady();
+	int32 Flying(int32 Kind) const;
+	void Flush(FVector At,int32 Kind,int32 N);
+	bool Wade(FVector P,double& Top,double& Deep) const;
+	void LifeTick(float Dt);
+	void BodySays(float Dt);
+	void LifeTest();
+	FVector WindWay() const; // where the wind blows to
+	void Scented();
 	TWeakObjectPtr<AStaticMeshActor> Vessel,LampLens,Friends;
 	UPROPERTY() TObjectPtr<UAudioComponent> BoatHum;
 	bool Aboard=false,ByFriends=false;

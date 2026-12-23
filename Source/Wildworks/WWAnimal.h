@@ -24,6 +24,7 @@ public:
 
 	/** Lives on a landscape, and keeps to it. */
 	bool bWild = false;
+	TWeakObjectPtr<AWWAnimal> Mother; // a fawn stays by her, and runs when she runs. Set before the spawn finishes
 	bool bTame = false; // dev: it stays where it is, to be looked at
 	bool bDead = false;
 	/** Seconds a stag still means to gore the player: when it has been struck, or by itself when a bold one is crowded. */
@@ -73,6 +74,11 @@ private:
 	void Alarm(FVector From); // one bolts, and those that graze with it are off a moment later
 	int32 Wounds = 0;
 	bool bBold = false; // it stands its ground instead of running
+	bool bFawn = false;
+	float Nose(const APawn* P) const;    // how far off it smells somebody, by the wind
+	bool Waterside(FVector& Bank) const; // the nearest place to drink within 70 m
+	bool bThirst = false;                // on its way there
+	int32 Drank = -1;                    // the day it last went
 	float Shy = 0.f;    // seconds before it dares again
 	float Lying = 0.f;  // seconds since it died
 };

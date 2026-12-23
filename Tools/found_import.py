@@ -6,7 +6,7 @@ import unreal as u
 from pathlib import Path
 SRC, DEST = Path(__file__).resolve().parents[1] / 'Art/genesis/found', '/Game/Genesis/Found'
 SKIP = ('Hammer', 'Roots1', 'Roots2', 'Roots3')   # the hammer has another grip; the firs have roots of their own bark (Tools/roots_import.py)
-SOFT = ('Branch', 'Leaf', 'Fiber', 'Rope', 'Berry', 'Meat', 'Roast')   # carried or picked up: nothing to walk into
+SOFT = ('Branch', 'Leaf', 'Fiber', 'Rope', 'Berry', 'Meat', 'Roast', 'Fish', 'FishRoast', 'Grouse', 'Gull', 'Duck', 'DuckSwim')   # carried or picked up: nothing to walk into
 KIND = json.loads((SRC / 'models.json').read_text(encoding='utf-8'))   # where each of the island's belongs, and whether one bumps into it
 SOFT += tuple(n for n, k in KIND.items() if k['bump'] not in ('block', 'mesh') and k['place'] != 'built by the player')   # what the player builds is aimed at, so it is solid
 CLOTH = {f'GX_{n}': SRC.parents[1] / f'film/{n}.glb' for n in ('CanopyHung', 'CanopySnow', 'CanopyHeath')}   # the three parachutes, where the film left them
@@ -38,6 +38,28 @@ def cover(folder):   # what the patches of ground cover are made of: light comes
     wind = new('MaterialFunctionCall', -500, 600); wind.set_material_function(u.load_asset('/Engine/Functions/Engine_MaterialFunctions01/WorldPositionOffset/SimpleGrassWind'))
     for e, into in ((new('ScalarParameter', -800, 520, parameter_name='WindIntensity', default_value=.3), 'WindIntensity'), (tip, 'WindWeight'), (new('Constant', -800, 700, r=.12), 'WindSpeed'), (new('Constant3Vector', -800, 780), 'AdditionalWPO')): wire(e, '', wind, into)
     pin(wind, '', P.MP_WORLD_POSITION_OFFSET); lib.recompile_material(m); eal.save_loaded_asset(m, False); return m
+
+FLIERS = 'Grouse Gull Duck DuckSwim Fish'.split()
+def wings(name, mesh):   # birds and fish: the red of the vertices says how far out on the wing (or towards the tail) a point is, and the game how that beats (GenesisLife.cpp)
+    pics = [d.get_asset() for d in reg.get_assets_by_path(f'{DEST}/{mesh.get_name()}', recursive=True) if str(d.asset_class_path.asset_name) == 'Texture2D']
+    pic = next((t for t in pics if t.get_editor_property('srgb')), pics[0]); at = f'{DEST}/M_Wings_{name}'
+    if eal.does_asset_exist(at): lib.delete_all_material_expressions(m := u.load_asset(at))
+    else: m = tools.create_asset(f'M_Wings_{name}', DEST, u.Material, u.MaterialFactoryNew())
+    m.set_editor_property('two_sided', True); m.set_editor_property('used_with_instanced_static_meshes', True); P = u.MaterialProperty
+    def new(kind, x, y, **kw):
+        e = lib.create_material_expression(m, getattr(u, 'MaterialExpression' + kind), x, y)
+        for k, v in kw.items(): e.set_editor_property(k, v)
+        return e
+    t = new('TextureSample', -700, 0, texture=pic); lib.connect_material_property(t, 'RGB', P.MP_BASE_COLOR); lib.connect_material_property(new('Constant', -300, 150, r=.35 if name == 'Fish' else .8), '', P.MP_ROUGHNESS)
+    beat = new('Custom', -400, 500, output_type=u.CustomMaterialOutputType.CMOT_FLOAT3, code='float r=saturate(R); return normalize(float3(X,Y,Z)+float3(0,0,1e-5))*pow(r,1.35)*Far*sin(6.2831853*(T*Often+Phase-.16*r));')
+    names = ['R', 'T', 'Far', 'Often', 'Phase', 'X', 'Y', 'Z']; ins = []
+    for k in names: i = u.CustomInput(); i.set_editor_property('input_name', k); ins.append(i)
+    beat.set_editor_property('inputs', ins)
+    wire = lambda e, out, into: lib.connect_material_expressions(e, out, beat, into) or u.log_error(f'WW wings {name}: {into} is not wired')
+    wire(new('VertexColor', -900, 400), 'R', 'R'); wire(new('Time', -900, 500), '', 'T')
+    for k, into in enumerate(names[2:]): wire(new('PerInstanceCustomData', -900, 600 + 90 * k, data_index=k, const_default_value=0.), '', into)
+    lib.connect_material_property(beat, '', P.MP_WORLD_POSITION_OFFSET); lib.recompile_material(m); eal.save_loaded_asset(m, False)
+    for k in range(len(mesh.static_materials)): mesh.set_material(k, m)
 
 n = 0
 for f in sorted(SRC.glob('GX_*.glb')) + sorted(CLOTH.values()):
@@ -71,6 +93,7 @@ for f in sorted(SRC.glob('GX_*.glb')) + sorted(CLOTH.values()):
             mesh.set_material(0, shared[kin]); eal.save_loaded_asset(mesh, False)
             for d in reg.get_assets_by_path(f'{DEST}/{f.stem}', recursive=True):
                 if str(d.asset_class_path.asset_name) != 'StaticMesh': eal.delete_asset(str(d.package_name))
+    if name in FLIERS: wings(name, mesh)
     s = sms.get_nanite_settings(mesh); dense = any(w in name for w in DENSE)
     if s.enabled != dense or dense:
         s.enabled = dense

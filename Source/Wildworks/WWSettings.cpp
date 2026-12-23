@@ -257,7 +257,7 @@ FString WWKeyName(const FKey& Key)
 bool WWBind(FName Id, const FKey& Key)
 {
 	// The menus themselves stand on these, so no action can take them.
-	static const FKey Kept[] = { EKeys::Escape, EKeys::F10, EKeys::Enter, EKeys::Up, EKeys::Down, EKeys::Left, EKeys::Right, EKeys::RightMouseButton, EKeys::MouseScrollUp, EKeys::MouseScrollDown,
+	static const FKey Kept[] = { EKeys::Escape, EKeys::F10, EKeys::Enter, EKeys::Up, EKeys::Down, EKeys::Left, EKeys::Right, EKeys::RightMouseButton, EKeys::MiddleMouseButton, EKeys::MouseScrollUp, EKeys::MouseScrollDown,
 		EKeys::One, EKeys::Two, EKeys::Three, EKeys::Four, EKeys::Five, EKeys::Six, EKeys::Seven, EKeys::Eight };
 	if (!Key.IsValid() || Key.IsAnalog() || Key.IsGamepadKey() || Key.IsTouch() || Key == EKeys::AnyKey) return false;
 	for (const FKey& K : Kept) if (K == Key) return false;

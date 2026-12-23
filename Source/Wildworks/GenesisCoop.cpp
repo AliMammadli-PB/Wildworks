@@ -225,6 +225,29 @@ TArray<uint8> UGenesisSession::WorldFor(const FString& Who,const FString& Called
 	return Out;
 }
 
+// ---- choices for good (FGXCoop::Agree)
+void UGenesisSession::Picked(FName What,int32 Way)
+{
+	if (What=="Core") Choose(Way);
+	else if (What=="Boat") {if (Way) StayHere();else GoWithThem();}
+	else TakeGift(Way);
+}
+FString UGenesisSession::PickSays(FName What,int32 Way) const
+{
+	const FString& Who=FGXCoop::Get().Friend;
+	FString Line1;
+	if (What=="Boat") Line1=Way?GX("{0} qalmaq istəyir. Qayıq səni gözləyir","{0} wants to stay. The boat waits for you","{0} kalmak istiyor. Tekne seni bekliyor"):GX("{0} getməyə hazırdır. Qayıq səni gözləyir","{0} is ready to leave. The boat waits for you","{0} gitmeye hazır. Tekne seni bekliyor");
+	else if (What=="Core") Line1=Way==0?GX("{0} seçdi: GENESIS özü aparsın. Rəsədxanada sən də seç","{0} picked: GENESIS leads by itself. Choose too, at the observatory","{0} seçti: GENESIS kendisi yönetsin. Gözlemevinde sen de seç")
+		:GX("{0} seçdi: GENESIS bizə tabe olsun. Rəsədxanada sən də seç","{0} picked: GENESIS obeys us. Choose too, at the observatory","{0} seçti: GENESIS bize bağlı kalsın. Gözlemevinde sen de seç");
+	else
+	{
+		const int32 I=FMath::Clamp(S->OpenGift(),0,3);
+		const auto& Gift1=GiftText(I,Way);
+		Line1=TEXT("{0}: ")+Tr(Gift1[0],Gift1[1],Gift1[2])+TEXT("?   ")+GX("Zavod pəncərəsində sən də seç","Choose too, in the factory window","Fabrika penceresinde sen de seç");
+	}
+	return FString::Format(*Line1,FStringFormatOrderedArguments{FStringFormatArg(Who)});
+}
+
 // ---- what the other one did, put into this world
 void UGenesisSession::DropLink(int32 I)
 {
@@ -553,9 +576,10 @@ void FGXCoop::Answer(bool bYes)
 	Mine=Heard=UnitAt=LinkAt=0;Buried.Reset();bMyNight=bTheirNight=false;
 	Tell(EWord::World,[&](FArchive& Ar)
 	{
+		bFirst=!G->S->Guests.ContainsByPredicate([&](const FGXPerson& P){return P.Key==Key;});
 		TArray<uint8> Blob=G->WorldFor(Key,Friend);
 		FString Name=UWWUserSettings::Get()->Nick();
-		Ar<<Name<<Blob;
+		Ar<<Name<<Blob<<bFirst;
 	});
 	Shadow.Take(*G->S);
 	UGameplayStatics::SetGamePaused(G->C,false); // from here on the world does not stop for a menu
@@ -695,7 +719,7 @@ void FGXCoop::Hear(TArray<uint8>& Message)
 	}
 	case EWord::World:
 		if (!Guest()||Stage!=EStage::Asking||!G) return;
-		Ar<<Friend<<World;
+		Ar<<Friend<<World<<bFirst;
 		if (Ar.IsError()||World.IsEmpty()) {Leave(WWT(TEXT("The line broke")));return;}
 		Friend=UWWUserSettings::Clean(Friend);
 		Mine=Heard=0;Touched.Reset();bMyNight=bTheirNight=false;
@@ -705,7 +729,11 @@ void FGXCoop::Hear(TArray<uint8>& Message)
 	case EWord::Ready:
 		if (!Open()||Stage!=EStage::Loading) return;
 		Go(EStage::In);TheyAt=0;SumsIn=TruthIn=0;
-		if (G) {G->Feedback(WWF(TEXT("{0} is here"),Friend));G->C->Sound(G->C->UiSelect,1.f);}
+		if (G)
+		{
+			G->Feedback(bFirst?FString::Format(*GX("Gecə rifdə bir qayıq parçalandı. {0} sağdır.","A boat broke up on the reef in the night. {0} is alive.","Gece kayalıklarda bir tekne parçalandı. {0} hayatta."),FStringFormatOrderedArguments{FStringFormatArg(Friend)}):WWF(TEXT("{0} is here"),Friend));
+			G->ToastTime=8;G->C->Sound(G->C->UiSelect,1.f);
+		}
 		return;
 	case EWord::News:
 	{
@@ -795,6 +823,24 @@ void FGXCoop::Hear(TArray<uint8>& Message)
 		if (bIn&&!Ar.IsError()) for (const auto& B:G->Beasts) if (B.IsValid()&&B->Tag==Tag) B->Lead(bYours);
 		return;
 	}
+	case EWord::Pick:
+	{
+		FName What;int32 Way=0;Ar<<What<<Way;
+		if (!bIn||Ar.IsError()||Way<0||Way>1) return;
+		if (MyPick==What&&MyWay==Way) {MyPick=TheirPick=NAME_None;bAgreed=true;G->Picked(What,Way);bAgreed=false;return;}
+		TheirPick=What;TheirWay=Way;
+		G->Feedback(G->PickSays(What,Way));G->ToastTime=12;
+		G->C->Sound(G->C->UiSelect,1.f);
+		return;
+	}
+	case EWord::Point:
+	{
+		FVector At;Ar<<At;
+		if (!bIn||Ar.IsError()||At.ContainsNaN()) return;
+		Marked[1]=At;MarkedAt[1]=FPlatformTime::Seconds();
+		G->C->Sound(G->C->UiMove,.9f);
+		return;
+	}
 	case EWord::Raise:
 		if (bIn) G->Raised();
 		return;
@@ -861,6 +907,26 @@ void FGXCoop::Herd(UGenesisSession& G,float Dt)
 		for (auto* A:Ours) {if (!A->Tag) A->Tag=++Tags*2+(Guest()?1:0);Ar<<A->Tag;A->Talk(Ar);}
 	});
 }
+bool FGXCoop::Agree(FName What,int32 Way)
+{
+	if (bAgreed||!Two()) return true;
+	Tell(EWord::Pick,[&](FArchive& Ar){Ar<<What<<Way;});
+	if (TheirPick==What&&TheirWay==Way) {MyPick=TheirPick=NAME_None;return true;}
+	const bool bAgain=MyPick==What&&MyWay==Way;
+	MyPick=What;MyWay=Way;
+	if (auto* G=Here.Get();G&&!bAgain)
+	{
+		G->Feedback(TheirPick==What?WWF(TEXT("{0} has picked the other one. It is settled when both pick the same"),Friend):WWF(TEXT("Picked. It is settled when {0} picks the same"),Friend));
+		G->ToastTime=8;
+	}
+	return false;
+}
+void FGXCoop::Point(FVector At)
+{
+	if (!Two()) return;
+	Marked[0]=At;MarkedAt[0]=FPlatformTime::Seconds();
+	Tell(EWord::Point,[&](FArchive& Ar){Ar<<At;});
+}
 void FGXCoop::Raise() {Tell(EWord::Raise,[](FArchive&){});}
 void FGXCoop::Stop(bool bOn)
 {
@@ -889,6 +955,7 @@ void FGXCoop::Go(EStage To)
 	const bool bWent=Stage==EStage::In&&To!=EStage::In&&bBreak;
 	Stage=To;Since=FPlatformTime::Seconds();
 	if (bWent) Stop(false);
+	if (To!=EStage::In) MyPick=TheirPick=NAME_None;
 }
 void FGXCoop::Hang()
 {
@@ -941,6 +1008,7 @@ bool FGXCoop::Tick(float Dt)
 			if (!bUp||!G->bGuest) return true; // what comes in waits until the world stands
 			World.Empty();
 			Go(EStage::In);TheyAt=0;Settle();
+			if (bFirst) {G->Feedback(GX("Üç paraşüt, dörd dost. Sənə dedilər ki, radionun yanında qal. Sən qayığa mindin.","Three parachutes, four friends. They told you to stay by the radio. You took a boat.","Üç paraşüt, dört dost. Sana telsizin başında kal dediler. Sen tekneye bindin."));G->ToastTime=9;}
 			Tell(EWord::Ready,[](FArchive&){});
 		}
 	}
@@ -975,6 +1043,11 @@ bool FGXCoop::Tick(float Dt)
 		Tell(EWord::Stand,[&](FArchive& Ar){Now.Talk(Ar);});
 	}
 	if (TheyAt>0) Herd(*G,Dt);
+	if (Guest()&&bFirst&&FPlatformTime::Seconds()-Since>9.5)
+	{
+		bFirst=false;
+		G->Feedback(FString::Format(*GX("Rif qayığı parçaladı, su səni sahilə çıxardı, {0} tapdı.","The reef broke it, the tide brought you in, and {0} found you.","Kayalıklar tekneyi parçaladı, dalga seni kıyıya çıkardı, {0} buldu."),FStringFormatOrderedArguments{FStringFormatArg(Friend)}));G->ToastTime=9;
+	}
 	if (Open()&&(TruthIn-=Dt)<=0)
 	{
 		TruthIn=.2f;
@@ -1013,6 +1086,16 @@ void UGenesisSession::DrawCoop(AWWHUD& H,float W,float K)
 	if (Ear.On()) {H.DrawRect(Ear.Speaks()?Copper:Muted,34*K,534*K,4*K,26*K);H.Text(GXT("Danışırsan","You are talking","Konuşuyorsun"),48,536,Text,.95f);}
 	else if (Ear.bDeaf) H.Text(GXT("Mikrofon tapılmadı. Enter ilə yaz","No microphone found. Write with Enter","Mikrofon bulunamadı. Enter ile yaz"),48,536,Muted,.95f);
 	else if (Co.Fresh()&&UWWUserSettings::Get()->TalkMode==0) H.Text(Key1+GX("   Danış       Enter   Yaz","   Talk       Enter   Write","   Konuş       Enter   Yaz"),48,536,Muted,.95f);
+	if (auto* Eyes=Cast<APlayerController>(C->GetController()))
+		for (int32 I=0;I<2;I++)
+		{
+			const double Old=FPlatformTime::Seconds()-Co.MarkedAt[I];
+			FVector2D Q;
+			if (Old>20||!Eyes->ProjectWorldLocationToScreen(Co.Marked[I],Q)) continue;
+			FLinearColor Tint=I?Copper:Muted;Tint.A*=float(FMath::Clamp((20-Old)/2,0.,1.));
+			H.DrawRect(Tint,float(Q.X)-3*K,float(Q.Y)-3*K,6*K,6*K);
+			H.Middle(FString::Printf(TEXT("%s%d m"),*(I?Co.Friend+TEXT("   "):FString()),int32(FVector::Dist(Co.Marked[I],C->GetActorLocation())/100)),float(Q.X/K),float(Q.Y/K)-34,Tint,.9f);
+		}
 	if (!Mate.IsValid()) return;
 	auto* PC=Cast<APlayerController>(C->GetController());
 	const FVector Head=Mate->GetActorLocation()+FVector(0,0,205);
@@ -1051,8 +1134,18 @@ void UGenesisSession::CoopPlay(float Dt)
 		int32 Things=0;double Far=0;
 		for (const auto& U:S->Units) {for (const auto& T:U.Input) Things+=T.Count;for (const auto& T:U.Output) Things+=T.Count;}
 		if (Mate.IsValid()) Far=FVector::Dist2D(Mate->GetActorLocation(),C->GetActorLocation())/100;
+		int32 Led=0,Shown=0;
+		for (const auto& B:Beasts) if (B.IsValid()) (B->bEcho?Shown:Led)++;
+		UE_LOG(LogTemp,Display,TEXT("GENESIS COOP beasts of the %s: %d led here, %d shown for the friend"),bGuest?TEXT("guest"):TEXT("host"),Led,Shown);
 		UE_LOG(LogTemp,Display,TEXT("GENESIS COOP %s: at %.1f s, time %.1f, %d units with %d things, %d links, %d drops, %d cut, %d wounds, %d young trees, %d collected, %d milestones, era %d; the friend is %s, %.1f m off"),
 			bGuest?TEXT("guest"):TEXT("host"),Clock,S->Time,S->Units.Num(),Things,S->Links.Num(),S->Drops.Num(),S->Cut.Num(),S->Wounds.Num(),S->Pruned.Num(),S->Collected.Num(),S->Milestones.Num(),S->Era,Mate.IsValid()?TEXT("seen"):TEXT("not seen"),Far);
+	}
+	// The host's part of the test: it goes to the friend who has fallen and helps them up.
+	static float Lies=0;
+	if (bOpen&&(Co.They.Bits&FGXStand::Hurt))
+	{
+		if (Lies==0) C->SetActorLocation(Co.They.At+FVector(120,0,110));
+		if ((Lies+=Dt)>2) {UE_LOG(LogTemp,Display,TEXT("GENESIS COOP host: the friend lies, within reach %d"),ByFallen());Co.Raise();Lies=.001f;}
 	}
 	if (!bPlay) return;
 	auto At=[&](float When){return Was<When&&Clock>=When;};
@@ -1080,7 +1173,11 @@ void UGenesisSession::CoopPlay(float Dt)
 	if (At(37)&&Mate.IsValid()) C->SetActorLocation(Mate->GetActorLocation()+FVector(260,0,100));
 	if (Clock>37&&Mate.IsValid()) C->GetController()->SetControlRotation((Mate->GetActorLocation()+FVector(0,0,110)-C->Camera->GetComponentLocation()).Rotation());
 	if (At(40)) FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir()/TEXT("Coop.png"),false,false);
-	if (At(44)) UE_LOG(LogTemp,Display,TEXT("GENESIS COOP played"));
+	if (At(42)) Co.Point(C->GetActorLocation());
+	if (At(43)) {C->Hurt(500);UE_LOG(LogTemp,Display,TEXT("GENESIS COOP guest: lies %d, dead %d"),Faint>0,Dead>0);}
+	static bool bUp1=false;
+	if (Clock>43.5f&&!bUp1&&Alive()) {bUp1=true;UE_LOG(LogTemp,Display,TEXT("GENESIS COOP guest: helped up after %.1f s with %.0f health and %d things"),Clock-43,C->Health,C->Inventory->GetStacks().Num());}
+	if (At(54)) UE_LOG(LogTemp,Display,TEXT("GENESIS COOP played"));
 }
 // -gxcooptest: what one of the two has done, told, heard and done over again leaves both with the same world.
 void UGenesisSession::CoopTest()

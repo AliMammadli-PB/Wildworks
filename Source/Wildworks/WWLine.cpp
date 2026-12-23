@@ -115,7 +115,7 @@ void FWWLine::Heard(const FString& Text)
 		if (bFirst && bOpen) Tell(TEXT("open"));
 		if (!Joining.IsEmpty()) Join(FString(Joining));
 	}
-	else if (Word == TEXT("code")) Code = M->GetStringField(TEXT("code"));
+	else if (Word == TEXT("code")) { Code = M->GetStringField(TEXT("code")); UE_LOG(LogTemp, Display, TEXT("WW line: our world is %s"), *Code); }
 	else if (Word == TEXT("taken")) Said = WWT(TEXT("Somebody else has that name"));
 	else if (Word == TEXT("line"))
 	{

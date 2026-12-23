@@ -686,6 +686,11 @@ public:
 	FGXStand Standing() const;
 	void SkipNight();
 	void DrawCoop(AWWHUD& H,float W,float K);
+	void Picked(FName What,int32 Way);
+	FString PickSays(FName What,int32 Way) const;
+	void GoWithThem();
+	void StayHere();
+	bool bBothLeave=false;
 	void CoopTest();
 	void CoopPlay(float Dt);
 	TWeakObjectPtr<AActor> Mate; // the friend, as they are seen here (GenesisArms.cpp)

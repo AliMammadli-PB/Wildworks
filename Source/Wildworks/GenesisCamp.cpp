@@ -537,7 +537,7 @@ void UGenesisSession::FeedCore()
 void UGenesisSession::Choose(int32 Way)
 {
 	bAsk=false;
-	if(S->Milestones.Contains("Genesis")||!CoreFull())return;
+	if(S->Milestones.Contains("Genesis")||!CoreFull()||!FGXCoop::Get().Agree("Core",Way))return;
 	S->Path=Way==1?2:1;
 	Awaken(true);
 	Sort();

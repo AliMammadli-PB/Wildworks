@@ -2,6 +2,7 @@
 // the end, and the messages the observatory's engineer left on the radio, one for each era. The voices are made by
 // Tools/tale_voice.py from the same words; it says how long the slot of each message has to be.
 #include "GenesisSession.h"
+#include "GenesisCoop.h"
 #include "WWCharacter.h"
 #include "WWInventoryComponent.h"
 #include "WWSettings.h"
@@ -165,7 +166,7 @@ const TCHAR* const (&UGenesisSession::GiftText(int32 I,int32 Way))[3]
 void UGenesisSession::TakeGift(int32 Way)
 {
 	const int32 I=S->OpenGift();
-	if (I<0||Way<0||Way>1) return;
+	if (I<0||Way<0||Way>1||!FGXCoop::Get().Agree(FName("Gift",I+1),Way)) return;
 	S->Gifts.SetNumZeroed(4);S->Gifts[I]=Way+1;
 	StoresAt=0;
 	const auto& Line=GiftText(I,Way);

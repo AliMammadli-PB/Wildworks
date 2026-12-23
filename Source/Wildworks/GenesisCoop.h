@@ -143,6 +143,11 @@ public:
 	void Settle();
 	void Blow(FVector Tree,FVector At,FVector From);
 	void Claim(class AWWAnimal& A); // the friend's PC led it, now this one does
+	/** A choice for good is made when both have picked the same. True when it is to be done now, here; what the friend picked comes in as Pick. */
+	bool Agree(FName What,int32 Way);
+	void Point(FVector At); // "there": both see it for twenty seconds
+	FVector Marked[2]={FVector::ZeroVector,FVector::ZeroVector}; // ours, theirs
+	double MarkedAt[2]={-99,-99};
 	void Raise(); // helps the friend up
 	void Break(bool bOn); // the world stands still for both, or goes on
 	bool bBreak=false;
@@ -154,7 +159,7 @@ public:
 	TMap<int32,TArray<FWWStack>> Buried; // by the host: what has been taken down or up here, and what came back for it
 
 private:
-	enum class EWord : uint8 {Hello,No,World,Ready,News,Truth,Stand,Blow,Me,Owe,Night,Bye,Voice,Line,Beasts,Lead,Raise,Break};
+	enum class EWord : uint8 {Hello,No,World,Ready,News,Truth,Stand,Blow,Me,Owe,Night,Bye,Voice,Line,Beasts,Lead,Raise,Break,Pick,Point};
 	TSharedPtr<FWWWire> Wire,Door; // Door: where the host listens, while the friend is on the line of our own switchboard
 	FGXWorld Shadow;
 	FString Key,Told; // who they are to the save; the last thing there was to say
@@ -175,4 +180,7 @@ private:
 	void Hang(); // lets go of the line, not of the door
 	void Go(EStage To);
 	void Stop(bool bOn);
+	FName MyPick,TheirPick;
+	int32 MyWay=0,TheirWay=0;
+	bool bAgreed=false,bFirst=false; // bFirst: the friend has never been in this world
 };

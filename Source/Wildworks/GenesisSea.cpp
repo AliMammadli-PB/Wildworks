@@ -1,6 +1,7 @@
 // On the water: a raft of logs, later a boat with a motor; and the lamp on the rock. Whoever lights it is seen from the sea, and Nigar and Rauf
 // come in: the end of the trail that GenesisNotes.cpp lays. Going with them is an ending; the island is there again after it.
 #include "GenesisSession.h"
+#include "GenesisCoop.h"
 #include "WWCharacter.h"
 #include "WWInventoryComponent.h"
 #include "WWIsland.h"
@@ -129,7 +130,7 @@ bool UGenesisSession::SeaUse()
 	}
 	else if (What==6||What==7||What==11) MineUse(What);
 	else if (What>=8) RoadUse(What);
-	else if (What==5) {Leaving=11;C->Sound(C->PickSounds,.4f);}
+	else if (What==5) {if (FGXCoop::Get().Agree("Boat",0)) GoWithThem();}
 	return What>0;
 }
 // Off the deck and onto the nearest land, first the way the player looks. In the middle of the sea there is nowhere to go.
@@ -213,6 +214,19 @@ void UGenesisSession::SeaTick(float Dt)
 		if (BoatHum) {const float Pace=X->Fast>0?FMath::Abs(BoatGo)/X->Fast:0;if (Aboard) BoatHum->SetVolumeMultiplier(.16f+.3f*Pace);else {BoatHum->FadeOut(.5f,0);BoatHum=nullptr;}if (BoatHum) BoatHum->SetPitchMultiplier(1.15f+.9f*Pace);}
 	}
 	LampTick(Dt);
+}
+void UGenesisSession::GoWithThem()
+{
+	if (Leaving>0||S->Milestones.Contains("Left")) return;
+	Leaving=11;bBothLeave=FGXCoop::Get().Two();C->Sound(C->PickSounds,.4f);
+}
+void UGenesisSession::StayHere()
+{
+	if (S->Milestones.Contains("Stayed")) return;
+	S->Milestones.Add("Stayed");
+	Feedback(FGXCoop::Get().Two()?GX("Onda işığı söndürməyin. Yenə gələcəyik.","Then keep the light on. We will come again.","O zaman ışığı söndürmeyin. Yine geleceğiz.")
+		:GX("Onda işığı söndürmə. Yenə gələcəyik.","Then keep the light on. We will come again.","O zaman ışığı söndürme. Yine geleceğiz."));
+	ToastTime=8;
 }
 // The lens turns and throws its two beams while the lamp burns; twelve seconds after it was lit somebody answers, and then a boat comes in.
 void UGenesisSession::LampTick(float Dt)
@@ -314,7 +328,7 @@ void UGenesisSession::LampTick(float Dt)
 	if (Was<1&&Coming>=1&&!S->Milestones.Contains("Friends"))
 	{
 		S->Milestones.Add("Friends");
-		Feedback(GX("Nigar və Rauf gəliblər. Onlarla gedə də bilərsən, qala da","Nigar and Rauf are here. Leave with them, or stay","Nigar ile Rauf geldi. Onlarla gidebilirsin ya da kalabilirsin"));ToastTime=10;
+		Feedback(FGXCoop::Get().Two()?GX("Nigar və Rauf gəliblər. Ya birlikdə gedin, ya birlikdə qalın","Nigar and Rauf are here. Leave together, or stay together","Nigar ile Rauf geldi. Ya birlikte gidin ya birlikte kalın"):GX("Nigar və Rauf gəliblər. Onlarla gedə də bilərsən, qala da","Nigar and Rauf are here. Leave with them, or stay","Nigar ile Rauf geldi. Onlarla gidebilirsin ya da kalabilirsin"));ToastTime=10;
 		S->Seen.AddUnique("LampRock");Save();
 	}
 	// Walks away from them: stays.
@@ -323,11 +337,12 @@ void UGenesisSession::LampTick(float Dt)
 	else if (ByFriends&&Off>2500.*2500)
 	{
 		ByFriends=false;
-		if (!S->Milestones.Contains("Stayed"))
-		{
-			S->Milestones.Add("Stayed");
-			Feedback(GX("Onda işığı söndürmə. Yenə gələcəyik.","Then keep the light on. We will come again.","O zaman ışığı söndürme. Yine geleceğiz."));ToastTime=8;
-		}
+		if (!S->Milestones.Contains("Stayed")&&FGXCoop::Get().Agree("Boat",1)) StayHere();
+	}
+	if (const auto& Co=FGXCoop::Get();Coming>=1&&Co.Two()&&Off<900.*900&&ToastTime<=0&&!S->Seen.Contains("RaufTwo")&&FVector::DistSquared2D(Co.They.At,Friends->GetActorLocation())<900.*900)
+	{
+		S->Seen.Add("RaufTwo");
+		Feedback(TEXT("Rauf:   ")+GX("Sənə deməmişdik ki, radionun yanında qal?","Were you not told to stay by the radio?","Sana telsizin başında kal dememiş miydik?"));ToastTime=8;
 	}
 }
 // The ending on the dark screen; the HUD draws it over everything.
@@ -335,7 +350,8 @@ bool UGenesisSession::LeaveWords(float& Dark,FString& Line) const
 {
 	if (Leaving<=0) return false;
 	Dark=FMath::Clamp(FMath::Min((11-Leaving)/2.f,Leaving/2.f),0.f,1.f);
-	Line=Leaving>5?GX("Üç nəfər uçmuşdu. Üç nəfər qayıtdı.","Three flew out. Three came home.","Üç kişi havalanmıştı. Üç kişi döndü."):GX("Mayak hələ yanır. Yolu bilirsən.","The lamp is still lit. You know the way.","Fener hâlâ yanıyor. Yolu biliyorsun.");
+	if (bBothLeave) Line=Leaving>5?GX("Üç nəfər uçmuşdu. Dörd nəfər qayıtdı.","Three flew out. Four came home.","Üç kişi havalanmıştı. Dört kişi döndü."):GX("Mayak hələ yanır. Yolu bilirsiniz.","The lamp is still lit. You know the way.","Fener hâlâ yanıyor. Yolu biliyorsunuz.");
+	else Line=Leaving>5?GX("Üç nəfər uçmuşdu. Üç nəfər qayıtdı.","Three flew out. Three came home.","Üç kişi havalanmıştı. Üç kişi döndü."):GX("Mayak hələ yanır. Yolu bilirsən.","The lamp is still lit. You know the way.","Fener hâlâ yanıyor. Yolu biliyorsun.");
 	return true;
 }
 // dev: -gxshow=raft|boat puts the player on one, sixty metres off the rock; =lamp on the rock with the lamp lit (with -wwhour=22), =friends at their boat.

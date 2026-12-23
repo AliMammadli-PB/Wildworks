@@ -456,7 +456,7 @@ def s15():
     light(SUN); island(4, skip=(-160, -160, 344, 344)); island(1, (-160, -160, 344, 344), 'Near'); sea(); rivers(); descent(); stream(); camp(); camera(20); you = Body('You', None, True); T0 = DOWN['You'] - 6.1
     def go(t, f):
         T = T0 + t; p = B(who_at('You', T)); q = Euler((.05 * wobble(5, t, .7), .06 * wobble(6, t, .7), 1.3)).to_quaternion(); you.root.location = p; you.root.rotation_quaternion = q; knees = ease((t - 2.8) / .8)
-        for k, s in (('L', 1), ('R', -1)): you.bend('upperleg01.' + k, (1, 0, 0), -s * .13 * knees); you.bend('upperleg02.' + k, (0, 1, 0), .05 * wobble(9 + s, t))
+        for k, s in (('L', 1), ('R', -1)): you.bend('upperleg01.' + k, (1, 0, 0), -s * .13 * knees); you.bend('upperleg02.' + k, (0, 1, 0), .16 + .05 * wobble(9 + s, t)); you.bend('lowerleg01.' + k, (0, 1, 0), -.6 * (1 - .5 * knees) + .07 * wobble(12 + s, t, .8))   # the boots swing out in front, or the eyes see two stumps
         you.pose(f, Hang=1 - .3 * knees, Sit=.3 * knees); at = p + q @ Vector((.27, 0, .66)); look(at, p + q @ Vector((.60 - .1 * knees, 0, -1.3)), 0, 1.1, t, 24); return [you.root]
     return go
 def descent(): firs((-300, -250, 500, 450), 1.)

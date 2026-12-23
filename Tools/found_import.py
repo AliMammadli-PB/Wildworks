@@ -99,7 +99,7 @@ for f in sorted(SRC.glob('GX_*.glb')) + sorted(CLOTH.values()):
     s = sms.get_nanite_settings(mesh); dense = any(w in name for w in DENSE)
     if s.enabled != dense or dense:
         s.enabled = dense
-        needles = name.startswith(('Pine', 'FirYoung', 'Spruce', 'SnowSpruce'))
+        needles = name.startswith(('Pine', 'FirYoung', 'Spruce', 'SnowSpruce', 'Tree_'))
         if needles:   # what the axe feels for is the plain mesh behind Nanite's: a tenth of the needles, but the trunk in its shape
             try: s.fallback_target = u.NaniteFallbackTarget.PERCENT_TRIANGLES; s.fallback_percent_triangles = .12
             except Exception as e: u.log_warning(f'WW nanite fallback: {e}')

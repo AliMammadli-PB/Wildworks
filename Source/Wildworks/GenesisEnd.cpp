@@ -236,8 +236,8 @@ bool UGenesisSession::TrackKey(int32 Key)
 {
 	if (!bTracks) return false;
 	const float Was=TrackOff;
-	if (Key==10||Key==12) TrackOff-=.04f;
-	else if (Key==3||Key==11) TrackOff+=.04f;
+	if (Key==10||Key==12) TrackOff-=.03f;
+	else if (Key==3||Key==11) TrackOff+=.03f;
 	else if (Key==1||Key==9||Key==20)
 	{
 		if (FMath::Abs(TrackOff)>.035f) {C->Sound(C->UiBack,.5f);return true;}
@@ -274,7 +274,7 @@ void UGenesisSession::DrawEnd(AWWHUD& H,float W,float K)
 		};
 		Row(Y+92,0,Muted);Row(Y+176,TrackOff,bGood?Green:Copper);
 		H.Text(GX("Sol","Left","Sol"),X+28,Y+88,Muted,.8f);H.Text(GX("Sağ","Right","Sağ"),X+28,Y+172,Muted,.8f);
-		H.Text(bGood?WWKeyName(WWKey("Take"))+GX("    Birləşdir","    Join them","    Birleştir"):GX("Sağ, sol düymə və ya siçan təkəri: sağ kanalı çək","Right and left keys or the wheel: slide the right channel","Sağ, sol tuş ya da fare tekerleği: sağ kanalı kaydır"),X+28,Y+284,bGood?Green:Text,.95f);
+		H.Text(bGood?WWKeyName(WWKey("Take"))+GX("    Birləşdir","    Join them","    Birleştir"):WWKeyName(WWKey("Left"))+TEXT("   ")+WWKeyName(WWKey("Right"))+GX("   və ya siçan təkəri    /    Sağ kanalı çək","   or the wheel    /    Slide the right channel","   ya da fare tekerleği    /    Sağ kanalı kaydır"),X+28,Y+284,bGood?Green:Text,.95f);
 	}
 	const float Dark=bReturn?1.f:DarkFor<=0?0.f:DarkDo?FMath::Clamp((1.5f-DarkFor)/.8f,0.f,1.f):FMath::Clamp(DarkFor/.5f,0.f,1.f);
 	if (Dark>0) Box(0,0,W,1080,FLinearColor(0,0,0,Dark));
@@ -370,6 +370,7 @@ void UGenesisSession::TowerTick(float Dt)
 	if (bTracks)
 	{
 		TrackFor+=Dt;
+		if (const auto* PC=Cast<APlayerController>(C->GetController())) TrackOff=FMath::Clamp(TrackOff+Dt*.4f*(float(PC->IsInputKeyDown(WWKey("Right")))-float(PC->IsInputKeyDown(WWKey("Left")))),-1.f,1.f);
 		if (TrackFor>25&&FMath::Abs(TrackOff)>.02f) TrackOff=FMath::FInterpConstantTo(TrackOff,0.f,Dt,.05f);
 		const float Was=TrackBeat;
 		TrackBeat+=Dt;
@@ -564,7 +565,7 @@ void UGenesisSession::EndTest()
 		Hush();Pass1(.2f);Hush();Pass1(300);Expect(EndKey()==WWEnd::Throw&&!Is(TEXT("Relay")),TEXT("it waits five minutes for the hand"));
 		SeaUse();Pass1(3.5f);Expect(BoardWas==0&&!Is(TEXT("Relay")),TEXT("silence"));Pass1(1);Expect(BoardWas==6&&Is(TEXT("Relay")),TEXT("in the fourth second the reserve lamp and the six"));
 		Pass1(3);Hush();Expect(EndKey()==WWEnd::Slide,TEXT("the two tracks"));SeaUse();Expect(bTracks&&Frozen(),TEXT("lie before the player"));
-		TrackKey(1);Expect(bTracks,TEXT("not joined while they are apart"));for (int32 I=0;I<16;I++) TrackKey(3);TrackKey(1);
+		TrackKey(1);Expect(bTracks,TEXT("not joined while they are apart"));for (int32 I=0;I<40&&TrackOff<-.015f;I++) TrackKey(3);TrackKey(1);
 		Expect(!bTracks&&Is(TEXT("Tracks"))&&Voice>0&&EndKey()==0,TEXT("joined, and heard to the end"));Hush();
 		Expect(EndKey()==WWEnd::Speak,TEXT("one can answer"));if (bLeave) SeaUse();else Expect(EndKnock(),TEXT("or knock"));
 		Expect(Is(TEXT("Answered")),TEXT("answered"));Hush();Pass1(.2f);Expect(Is(TEXT("Live")),TEXT("he speaks"));Hush();Pass1(100);

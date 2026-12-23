@@ -59,7 +59,7 @@ def _face(s, f, R, at):
     return out
 Rider.face = _face
 def riser_grip(b, much=1.25):   # both fists round the front risers, as on the ropes of a swing: the palms look at each other, the first finger is uppermost
-    out = []; b.curl('L', much, .75); b.curl('R', much, .75); [b.bend(f'finger1-1.{k_}', b.side[k_][0], (.55) * c_) for k_, c_ in (('L', 1), ('R', -1))]
+    out = []; b.curl('L', much, .75); b.curl('R', much, .75); [b.bend(f'finger1-1.{k_}', b.side[k_][0], (.55) * c_) for k_, c_ in (('L', 1), ('R', -2.4))]
     for k, c in (('L', 1), ('R', -1)): d = Vector((.90, -c * .12, .42)).normalized(); back = Vector((0, c, .10)); back = (back - d * back.dot(d)).normalized(); q = b.root.matrix_basis; p = Vector((.052, c * .188, .90)) + back * .030 + d * (.15 - .086); m = q.to_3x3().normalized(); out.append(b.hand(k, q @ p, m @ d, m @ back, .15))
     return out
 def settle_riders(frames):

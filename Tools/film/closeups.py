@@ -1,6 +1,6 @@
 # 301: what the crash is made of, seen from near; each second one view. To look at a model as the film shows it, before and after work on it.
 SECONDS[301] = 10; EXPOSE[301] = .3
-VIEWS = [(35, (9.5, -6.2, 1.4), (0, 0, 3.6)), (60, (4.9, -3.6, 3.3), (1.5, -1.0, 5.9)), (50, (1.75, -1.15, .95), (.02, 0, .62)), (70, (.95, -1.0, .75), (.05, .02, .36)), (85, (.75, .75, 1.15), (.05, .19, .92)), (85, (-.75, -.75, 1.1), (.05, -.19, .92)), (45, (-3.0, -4.4, 8.9), (0, 0, 7.2))]
+VIEWS = [(35, (9.5, -6.2, 1.4), (0, 0, 3.6)), (60, (4.9, -3.6, 3.3), (1.5, -1.0, 5.9)), (50, (1.75, -1.15, .95), (.02, 0, .62)), (70, (.95, -1.0, .75), (.05, .02, .36)), (85, (.75, .75, 1.15), (.05, .19, .92)), (85, (-.75, -.75, 1.1), (.05, -.19, .92)), (45, (-3.0, -4.4, 8.9), (0, 0, 7.2)), (50, (-1.5, -1.3, .95), (-.12, 0, .45))]
 def s301():
     light(SUN_AIR); sea(); clouds(z=-120, n=200, box_=(-2600, -2600, 2600, 2600)); camera(35, 11.); c = canopy('Torn'); y = Body("You"); y.curl("L", .95, .7); y.curl("R", .95, .7); y.pose(Hang=1); L = bpy.context.scene.camera.data; blue = canopy('Blue'); oran = canopy('Orange'); r = Body('Rauf'); n = Body('Nigar'); [b.pose(Hang=1) for b in (r, n)]
     for b in (y, r, n): b.rider.mood, b.rider.bare = .8, True

@@ -39,6 +39,13 @@ float AWWAnimal::Girth() const { return Def(Kind).Girth; }
 int32 AWWAnimal::Meat() const { return bFawn ? 1 : Def(Kind).Meat; }
 int32 AWWAnimal::Hide() const { return bFawn ? 0 : Def(Kind).Hide; }
 
+void AWWAnimal::Fetch(TArray<TObjectPtr<UObject>>& Into)
+{
+	for (const TCHAR* Of : { TEXT("rabbit"), TEXT("hare"), TEXT("stag"), TEXT("doe"), TEXT("fawn"), TEXT("wolf"), TEXT("boar"), TEXT("goat") })
+		for (const TCHAR* Clip : { TEXT(""), TEXT("Idle"), TEXT("Look"), TEXT("Eat"), TEXT("Run"), TEXT("Walk"), TEXT("Attack"), TEXT("Hurt"), TEXT("Die") })
+			if (UObject* Found = LoadObject<UObject>(nullptr, *FString::Printf(TEXT("/Game/Genesis/Animals/%s/%s%s.%s%s"), Of, Of, Clip, Of, Clip), nullptr, LOAD_NoWarn | LOAD_Quiet)) Into.Add(Found);
+}
+
 AWWAnimal::AWWAnimal()
 {
 	bReplicates = true;

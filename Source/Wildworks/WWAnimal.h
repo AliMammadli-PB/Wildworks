@@ -19,6 +19,9 @@ class WILDWORKS_API AWWAnimal : public AActor
 public:
 	AWWAnimal();
 
+	/** Every kind's model and clips, to be kept while the world loads: the first boar and wolf of a night stopped the picture for 0.4 s. */
+	static void Fetch(TArray<TObjectPtr<UObject>>& Into);
+
 	/** Set before the spawn finishes. */
 	UPROPERTY(Replicated) EWWAnimal Kind = EWWAnimal::Rabbit;
 

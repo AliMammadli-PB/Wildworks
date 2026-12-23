@@ -16,7 +16,7 @@ növbəti versiya yalnız Testerin tapdıqlarının düzəlişi olsun. `feature/
 
 ### Alinin 23 dekabr qeydləri (14:20-14:38), hamısı 0.9.0-da
 - **Su.** `AWWCharacter::Swim/Ashore/Haul/Shore` (WWCharacter.cpp): sahilə, daşa, kənara söykənən qollarla çıxır; tutmağa yer yoxdursa, 6 saniyədən sonra ən yaxın sahilə qoyulur. Sahildən 60 m uzaqda axın ən yaxın sahilə çəkir, düymələr işləyir, 25 m qalanda buraxır. Sınaq: `check.ps1 -Only swim` (`-gxswimtest`).
-- **İşıq.** Günəş 0.05 dərəcə addımla dönür (`ww.SunStep`), ay ayrıca işıqdır (WWGameState.cpp). **Hava** 7 dəqiqədən bir dəyişir, yavaş keçir; hər yağışın gücü başqadır (`Force`), yağış bütün adaya yağır, soyuq yerə doğru 100 m-dən çox məsafədə qara çevrilir (`WeatherTick`, GenesisPose.cpp).
+- **İşıq.** Günəş 0.02 dərəcə addımla dönür (`ww.SunStep`), ay ayrıca işıqdır (WWGameState.cpp). **Hava** 7 dəqiqədən bir dəyişir, yavaş keçir; hər yağışın gücü başqadır (`Force`), yağış bütün adaya yağır, soyuq yerə doğru 100 m-dən çox məsafədə qara çevrilir (`WeatherTick`, GenesisPose.cpp).
 - **Yağış.** `Tools/rain_fx.py`: M_Rain (7 dərinlik), M_WetSkin/M_WetRuns (yaş qaya, axan su), M_Bolt, M_PrintDeep/M_PrintShade (qumda, qarda, palçıqda ayaq izi). MPC_Weather: `Wet` yavaş quruyur, `Rain` indiki güc. Səslər: /Game/Audio/rain_light, rain, rain_heavy, rain_roof (dördü də varsa).
 - **Göl.** `Tools/island_water.py`: şəffaf su, dibdə işıq naxışı, damcı halqaları.
 - **Yamac.** `AWWIsland::Tilt/Hangs`: enli altlığı olan hər şey yamaca görə yatır və kənarına qədər torpağa girir, ya da qoyulmur.

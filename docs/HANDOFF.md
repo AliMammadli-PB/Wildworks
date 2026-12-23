@@ -3,7 +3,11 @@
 Bu faylı yeni Claude sessiyasına ver: "docs/HANDOFF.md oxu və davam et".
 İstifadəçi Azərbaycan/Türk dilində yazır; Azərbaycanca cavab ver.
 
-## 0.12.0 (`feature/0.12.0`, yazılır, yığılmayıb)
+## 0.9.0: bütün plan bir versiyada (`feature/0.9.0`)
+Ali 23 dekabrda (11:21 UTC) dedi: yol xəritəsinin hamısı (0.15.0-a qədər) 0.9.0-ın içində olsun, Tester A-dan Z-yə oynasın, kod xətası Kodlayana, görünüş Dizaynerə getsin,
+növbəti versiya yalnız Testerin tapdıqlarının düzəlişi olsun. `feature/0.10.0`–`0.12.0` budaqları buraya birləşdirilib, onlarda artıq iş görülmür. Aşağıdakı bölmələr 0.9.0-ın hissələridir.
+
+### Duz, kükürd, qum, yamacda ev, od yanı
 - Kükürd, duz və qum yataqları (adada onsuz da var idi, indi əşyaları var): `SaltRack` (et/balıq + duz, 60 s, 2 `DriedMeat`; yeyəndə 15 dəq aclıq iki dəfə yavaş, `Fed`), `Glass`, `Greenhouse` (su borusu ilə: giləmeyvə, lif, yarpaq), `BatteryS` (3 batareya, `UGenesisSave::Packs`).
 - Yeni oyunda tikinti qiyməti və maşınların gücü x0.5 / x1 / x2 (`CostX`, `PowerX`; `UGenesisSession::Price` kataloqun surətini çıxarıb qiymətləri dəyişir).
 - `Tools/genesis_catalog.py` və `Tools/found_import.py` işlədilməlidir.
@@ -11,13 +15,13 @@ Bu faylı yeni Claude sessiyasına ver: "docs/HANDOFF.md oxu və davam et".
 - Üşüyən və ya islanmış oyunçu əli boş halda odun qarşısında durursa, əllərini oda uzadır və iki dəfə tez isinir (`Warming`, `-gxshow=hearth`). 3 m-dən çox düşəndə dizlər bükülür (`Stumble`).
 - Sudan çıxanda paltar tünd və parlaq olur (`Wet` parametri): personaj materialları `character_import.py -wwslots` ilə yenidən yaradılmalıdır.
 
-## 0.11.0 (`feature/0.11.0`, yazılıb, yığılmayıb)
+### Yol: kanat və yük maşını
 - Kanat yolu: `CableTower` iki dirək, `Ropeway` xətt (600 m-ə qədər, 200 əşya). Hesab `UGenesisSave::Fly` (dronla bir), kanat `GenesisRoad.cpp` (`RopeAt`, `RopeRoom`, `ClearAisle`).
 - Yük maşını: `Truck` (əl işi) dayanacağın (`TruckStop`) yanında E ilə qoyulur, E ilə minilir, W baxılan yerə aparır, X çantaya yığır. Bir dayanacaqdan o birinə sürüb qayıtsan, yolu öyrənir (`LearnWay`), düşəndə özü işləyir (`UGenesisSave::Haul`). Dayanacaqda 5: doldur / boşalt.
 - Dev: `-gxshow=truck|cab|rope`; sınaq `-gxeratest` içində `GENESIS ROAD`. Təkər izləri `M_TruckTrackMud/Snow` (`found_import.py`; iz eninə düşsə, `Along` parametri 1).
 - Blender-də +Y Unreal-da −Y-dir: modellərin qeydlərindəki tərəflər Blender üzrədir.
 
-## 0.10.0 (`feature/0.10.0`, yazılır, yığılmayıb)
+### Canlı ada, şaxta, balıq səbəti
 - Yıxılan ağac altındakı cavan ağacları əzir (`Crush`, `Topple`; sınaq `-gxkit -gxbodytest=1 -gxprune=1`). Əzilənlər `Pruned` siyahısındadır, bitmir.
 - **Şaxta** (`GenesisMine.cpp`): bağlı şaxtanı külüng, 8 taxta və 4 ip açır, aşağıda fənər lazımdır. 19 parça girişdən 22 m aşağıda durur (dağ üstünü örtür), E ilə enilir və qalxılır.
   Orada titan, kvars, Tofiqin son yükü (`Tofig`). Yerin altında tikmək olmur, saxlanan yer həmişə girişdir (`Above`). Plan `Cells`: dəyişəndən sonra `python3 Tools/mine_check.py`. Sınaq: `-gxeratest`, `GENESIS MINE` sətirləri.
@@ -28,7 +32,7 @@ Bu faylı yeni Claude sessiyasına ver: "docs/HANDOFF.md oxu və davam et".
 - Yeni səslər `Art/audio/real` (cough, belly, duck, frog, bird_burst): `Tools/real_import.py`.
 - Maşının iki yuvası var: kabel maşından maşına çəkilir, dirək yalnız uzaq üçün lazımdır (`Sockets`).
 
-## 0.9.0: ölüm, çanta, saxlama (`feature/0.9.0`, hələ yığılmayıb)
+### Ölüm, çanta, saxlama, ilk saatın düzəlişləri
 
 - `GenesisDeath.cpp`: can bitəndə `Die` hər şeyi öldüyün yerdə bir çantaya qoyur (`Drops`, `Kind=="Bag"`, pusulada «Çantan»), ekranda iki düymə olur: «Yenidən doğul» və «Menyuya qayıt». Dünya geri qaytarılmır.
 - Doğulma yeri `S->SavedAt`: F5, yatmaq, 15 dəqiqədən bir avtomatik saxlama, ya da yüklənən oyunun başladığı yer. 45 saniyədən bir səssiz yazılma yalnız qəza üçündür, bu yeri dəyişmir.

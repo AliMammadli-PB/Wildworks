@@ -36,7 +36,7 @@ private:
 	void Shine(float Bright = 0.f); // sets both as bright as the hour, the cloud and the lightning have them
 	TWeakObjectPtr<class USkyLightComponent> SkyLight;
 	TWeakObjectPtr<class USkyAtmosphereComponent> Air;
-	float SunFull = -1.f, MoonFull = 0.f, SkyFull = 1.f, GreyNow = 0.f; // as they shine from a clear sky
+	float SunFull = -1.f, MoonFull = 0.f, SkyFull = 1.f, GreyNow = 0.f, SkyFill = 1.f; // as they shine from a clear sky
 	FLinearColor SunColor = FLinearColor::White, AirColor = FLinearColor::White;
 	float SunHeight = -1000.f; // where the sun was last put, degrees
 

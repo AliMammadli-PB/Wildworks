@@ -504,9 +504,73 @@ void UGenesisSession::FindWild()
 	MakeWay();
 	FindClay();
 	FindIsland();
+	ValeTrees();
 	FRandomStream R(2087);
 	for (int32 I=0;I<Herd();I++) SpawnBeast(R,2500);
 	UE_LOG(LogTemp,Display,TEXT("GENESIS wild: %d kinds of far firs, %d rich beds, %d places, %d animals"),Woods.Num(),S->Outer.Num(),S->Places.Num(),Beasts.Num());
+}
+
+// The vale was a wood of firs alone. Between them stand others now, by the side of the vale as on the island: single broad trees and birches near the
+// camp, a mixed wood, willows in the fen, fruit trees in the meadow. Where each stands hangs on its square alone, so that a felled one stays felled.
+void UGenesisSession::ValeTrees()
+{
+	auto* Isle=AWWIsland::Of(C);
+	if (!Isle||FParse::Param(FCommandLine::Get(),TEXT("gxoldvale"))) return; // dev: to see what they cost
+	static const TArray<TArray<const TCHAR*>> Sorts={
+		{TEXT("Birch"),TEXT("BirchAutumn"),TEXT("Larch"),TEXT("LarchAutumn"),TEXT("Rowan"),TEXT("Juniper"),TEXT("BlackPine")},
+		{TEXT("Oak"),TEXT("OakAutumn"),TEXT("Beech"),TEXT("BeechAutumn"),TEXT("Hornbeam"),TEXT("Linden"),TEXT("Maple"),TEXT("MapleAutumn"),TEXT("Yew"),TEXT("Ivied")},
+		{TEXT("Alder"),TEXT("Willow"),TEXT("WeepingWillow"),TEXT("Aspen"),TEXT("AspenAutumn"),TEXT("BareOld")},
+		{TEXT("Apple"),TEXT("CherryBloom"),TEXT("Walnut"),TEXT("Ash"),TEXT("MapleRed"),TEXT("Poplar"),TEXT("Hawthorn"),TEXT("Magnolia")},
+		{TEXT("Birch"),TEXT("BirchAutumn"),TEXT("Oak"),TEXT("Maple"),TEXT("MapleAutumn"),TEXT("Rowan"),TEXT("Aspen")}};
+	TArray<FVector> Stand1; // what stands there already, as X, Y and room
+	for (TActorIterator<AWWResourceNode> A(C->GetWorld());A;++A) if (A->Item=="Wood") Stand1.Add(A->GetActorLocation());
+	for (const auto& Weak:Woods) if (const auto* T=Weak.Get();T&&Close(T,FVector(ValeX,ValeY,0),ValeHalf)) for (int32 I=0;I<T->GetInstanceCount();I++)
+		if (FTransform X;T->GetInstanceTransform(I,X,true)&&X.GetScale3D().GetAbsMax()>.005&&AWWIsland::InVale(X.GetLocation())) Stand1.Add(X.GetLocation());
+	TMap<FIntPoint,TArray<FVector>> Near1;
+	auto Square=[](FVector P){return FIntPoint(FMath::FloorToInt32(P.X/500),FMath::FloorToInt32(P.Y/500));};
+	for (const FVector& P:Stand1) Near1.FindOrAdd(Square(P)).Add(P);
+	auto Room=[&](FVector P,double Wide)
+	{
+		const FIntPoint Q=Square(P);
+		for (int32 Y=-1;Y<2;Y++) for (int32 X=-1;X<2;X++) if (const auto* L=Near1.Find(Q+FIntPoint(X,Y))) for (const FVector& O:*L) if (FVector::DistSquared2D(O,P)<Wide*Wide) return false;
+		return true;
+	};
+	auto Clear=[&](FVector P)
+	{
+		const auto* Brook=AWWStream::Of(C,P);
+		return !(Brook&&Brook->By(P,420))&&!InWater(P)&&!Deposits.ContainsByPredicate([&](const FGXDeposit& D){return FVector::Dist2D(D.Pos,P)<D.Radius+450;})
+			&&!S->Places.ContainsByPredicate([&](const FGXBed& B){return B.Radius>0&&FVector::Dist2D(B.Pos,P)<B.Radius+350;})&&!S->Units.ContainsByPredicate([&](const FGXUnit& U){return FVector::Dist2D(U.Pos,P)<700;})
+			&&!(Marks[0].Equals(P,900)||Marks[1].Equals(P,900)||Marks[2].Equals(P,900)||Marks[3].Equals(P,900));
+	};
+	constexpr double Wide=1350;
+	const int32 Most=FMath::FloorToInt32((ValeHalf-500)/Wide);
+	TMap<FString,TArray<FTransform>> Sets;
+	int32 All=0;
+	for (int32 Y=-Most;Y<Most;Y++) for (int32 X=-Most;X<Most;X++)
+	{
+		FRandomStream R(90001+(X+100)*611+(Y+100));
+		const FVector Flat(ValeX+(X+R.FRandRange(.1f,.9f))*Wide,ValeY+(Y+R.FRandRange(.1f,.9f))*Wide,Origin.Z);
+		const float Lot=R.FRand(),Pick=R.FRand(),Size=R.FRandRange(.72f,1.12f),Yaw=R.FRandRange(0.f,360.f);
+		const double Off=FVector::Dist2D(Flat,Origin);
+		if (Off<2600) continue;
+		float Share[4];
+		const float Out=SideShare(Flat,Share);
+		int32 Side=4;
+		if (Out>.35f) for (int32 I=Side=0;I<4;I++) if (Share[I]>Share[Side]) Side=I;
+		static const float Often[]={.17f,.34f,.24f,.2f,.2f};
+		if (Lot>Often[Side]||!Clear(Flat)||!Room(Flat,430)) continue;
+		const FVector P=Land(Flat);
+		if (P.Z<-1000000||InWater(P)||FMath::Abs(Land(P+FVector(130,0,0)).Z-P.Z)>62||FMath::Abs(Land(P-FVector(130,0,0)).Z-P.Z)>62||FMath::Abs(Land(P+FVector(0,130,0)).Z-P.Z)>62) continue; // and not on a boulder
+		Sets.FindOrAdd(Sorts[Side][FMath::Min(Sorts[Side].Num()-1,int32(Pick*Sorts[Side].Num()))]).Add(FTransform(FRotator(R.FRandRange(-2.f,2.f),Yaw,R.FRandRange(-2.f,2.f)),P-FVector(0,0,14),FVector(Size)));
+		Near1.FindOrAdd(Square(P)).Add(P);
+		All++;
+	}
+	for (const auto& Set:Sets)
+	{
+		const FString Name1=TEXT("GX_Tree_")+Set.Key;
+		if (auto* Mesh=LoadObject<UStaticMesh>(nullptr,*FString::Printf(TEXT("/Game/Genesis/Found/%s/StaticMeshes/%s.%s"),*Name1,*Name1,*Name1),nullptr,LOAD_NoWarn|LOAD_Quiet)) if (auto* T=Isle->Sow(Mesh,Set.Value)) Woods.Add(T);
+	}
+	UE_LOG(LogTemp,Display,TEXT("GENESIS vale: %d trees of %d looks among the %d that stood there"),All,Sets.Num(),Stand1.Num());
 }
 
 // ---- the crew's places
@@ -682,7 +746,7 @@ void UGenesisSession::Berries()
 			const FVector P=Land(I%3?Wide:Near);
 			if (P.Z<-1000000||InWater(P)||FMath::Abs(Land(P+FVector(110,0,0)).Z-P.Z)>130||FMath::Abs(Land(P-FVector(110,0,0)).Z-P.Z)>130) continue; // not on top of a trunk or a boulder
 			All++;Close+=FVector::DistSquared2D(P,Origin)<5200.*5200;
-			if (!S->Collected.Contains(From+I)) {AddPickup("Berry",P,4,From+I,R.FRandRange(0.f,360.f));if (I%2) Hang(Items.Last(),From+I);}
+			if (!S->Collected.Contains(From+I)) {AddPickup("Berry",P,4,From+I,R.FRandRange(0.f,360.f));if (I%2) HangUp(Items.Last(),From+I);}
 			break;
 		}
 	}

@@ -92,7 +92,7 @@ return normalize(n+float3(lean,0));'''
 PRINT = FACE + '''float2 q=(P.xy-At.xy)/1.08, f=normalize(Way.xy); float2 p=float2(dot(q,float2(-f.y,f.x))*Way.z, dot(q,f));
 float crumb=(N0.SampleLevel(N0Sampler,P.xy/9,0).b-.5)*1.1+(N0.SampleLevel(N0Sampler,P.xy/2.6,0).g-.5)*.5;
 float ball=length((p-float2(.3,4.6))/float2(5.,7.6))-1, heel=length((p-float2(-.2,-7.6))/float2(3.7,5.))-1, arch=length((p-float2(.9,-1.5))/float2(3.1,6.))-1;
-float d=min(min(ball*5.,heel*4.),arch*3.)+crumb, in_=smoothstep(.7,-1.1,d), rim=exp(-pow((d-1.5)/1.1,2.));
+float d=crumb-log(exp(-7.*ball)+exp(-5.6*heel)+exp(-4.2*arch)+1e-30)/1.4, in_=smoothstep(.7,-1.1,d), rim=exp(-pow((d-1.5)/1.1,2.));
 '''
 PRESSED = PRINT + '''float h=Deep*(rim*.4-in_*(1+.25*saturate(p.y/8)+.13*sin(p.y*2.7)*smoothstep(-.6,-2,d)));
 float3 a=ddx(R), b=ddy(R), r1=cross(b,n), r2=cross(n,a); float det=dot(a,r1);   // the slope of h, read off the picture itself

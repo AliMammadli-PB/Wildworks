@@ -77,7 +77,7 @@ public:
 	float Roofed=0;
 	UPROPERTY() TObjectPtr<class UMaterialParameterCollection> Skies; // Wet: how wet the ground is
 	TArray<float> RingAge;
-	float Flurry=0,Damp=0,Pours=-1,Cloud=0,Mist=0,Windy=0,SnowSpell=0,Icy=0; // all 0 to 1, and slow
+	float Flurry=0,Damp=0,Pours=-1,Force=1,Cloud=0,Mist=0,Windy=0,SnowSpell=0,Icy=0; // all 0 to 1, and slow
 	int32 Spell() const {return int32(S->Time/420);} // seven minutes of one weather, nearly two and a half hours of the day
 	UPROPERTY() TObjectPtr<class UExponentialHeightFogComponent> Fog;
 	UPROPERTY() TObjectPtr<class UMaterialInstanceDynamic> Soil;
@@ -85,7 +85,9 @@ public:
 	UPROPERTY() TObjectPtr<class UMaterialParameterCollection> Climate;
 	UPROPERTY() TObjectPtr<class UStaticMeshComponent> Ground;
 	UPROPERTY() TObjectPtr<UAudioComponent> WindLoop;
+	UPROPERTY() TObjectPtr<UAudioComponent> NoteVoice; // reads the open page aloud
 	UPROPERTY() TObjectPtr<UAudioComponent> RainLoop;
+	UPROPERTY() TArray<TObjectPtr<UAudioComponent>> Rains; // rain_light, rain, rain_heavy, rain_roof; empty where they have not been brought in
 	UPROPERTY() TObjectPtr<UAudioComponent> BirdLoop;
 	UPROPERTY() TObjectPtr<UAudioComponent> LeafLoop;
 	UPROPERTY() TObjectPtr<UAudioComponent> MusicLoop;
@@ -178,7 +180,7 @@ public:
 	TArray<TWeakObjectPtr<AStaticMeshActor>> Swept,Tried;
 	struct FGXFlight{TWeakObjectPtr<AStaticMeshActor> Model;FVector From;float Age=0,Size=1;};
 	TArray<FGXFlight> Flights; // taken, and on its way into the hand
-	void Hang(FGXPickup& I,int32 Key);
+	void HangUp(FGXPickup& I,int32 Key);
 	void HangTick();
 	bool Frozen() const {return Intro>0||Title>0||Sleep>0||bFilm||bPhoto||!Alive();}
 	// GenesisFilm.cpp: the opening film, and lying where it leaves the player
@@ -239,6 +241,7 @@ public:
 	class AWWAnimal* Breed(EWWAnimal Kind,FVector P,float Heading,class AWWAnimal* Dam=nullptr);
 	void Berries();
 	void Lend(FVector At,double Reach,int32 Most);
+	void ValeTrees();
 	void ClearWood(FVector At,double Reach);
 	void Dress(class AWWResourceNode* Tree);
 	void Camps();

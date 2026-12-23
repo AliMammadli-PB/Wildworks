@@ -627,7 +627,14 @@ void UGenesisSession::WeatherTick(float Dt)
 		for(int32 I=0;I<17;I++)High+=float(Isle->Biome(C->GetActorLocation()+FRotator(0,45.f*I,0).Vector()*(I<16?4500.*(1+I/8):0.))==EWWBiome::Snow)/17.f;
 	Icy=First?High:FMath::FInterpTo(Icy,High,Dt,.5f);
 	const float Snows=FMath::SmoothStep(.15f,.85f,Icy);
-	Wet=FMath::SmoothStep(.45f,1.f,Cloud)*(1-Snows);
+	// No two rains are alike: every other one is a thunderstorm that pours, the ones between are steady or hardly more than a drizzle. Each swells and slackens.
+	if(Phase==2)
+	{
+		const int32 Which=Spell()/5;
+		const float Strength=Weather==2?1.f:Which%2?FMath::Lerp(.85f,1.f,FMath::Frac(Which*.618f)):FMath::Lerp(.42f,.78f,FMath::Frac(Which*.618f));
+		Force=First?Strength:FMath::FInterpTo(Force,Strength*(1+.12f*FMath::Sin(S->Time*.11f)),Dt,.25f);
+	}
+	Wet=FMath::Min(1.f,FMath::SmoothStep(.45f,1.f,Cloud)*(1-Snows)*Force);
 	for(const auto& Brook:AWWStream::All(C))if(Brook.IsValid())Brook->Rain(Wet);
 	if(auto* Shores=AWWIsland::Of(C))
 	{
@@ -645,7 +652,14 @@ void UGenesisSession::WeatherTick(float Dt)
 	if(Soil){Soil->SetScalarParameterValue("Dryness",1-Wet*.76f);Soil->SetScalarParameterValue("SoilTint",.91f-.45f*Wet);}
 	if(Needle)Needle->SetScalarParameterValue("WindIntensity",Blow*4.8f);
 	if(WindLoop) WindLoop->SetVolumeMultiplier((Covered?Hush*.1f:.42f)*Blow);
-	if(RainLoop) RainLoop->SetVolumeMultiplier(Wet*(Covered?Hush*.1f:.52f));
+	if(Rains.Num()==4) // a drizzle, rain, a downpour, and all of it on the roof overhead
+	{
+		const float Under=1-(Below1?.96f:.8f)*Roofed,Low=FMath::SmoothStep(.02f,.3f,Wet),Mid=FMath::SmoothStep(.32f,.62f,Wet),Hard1=FMath::SmoothStep(.68f,.97f,Wet);
+		const float Loud[]={FMath::Sqrt(Low*(1-Mid)),FMath::Sqrt(Mid*(1-Hard1)),FMath::Sqrt(Hard1),Below1?0.f:Roofed*Low};
+		static const float Level1[]={.45f,.62f,.8f,.75f};
+		for(int32 I=0;I<4;I++)if(Rains[I])Rains[I]->SetVolumeMultiplier(FMath::Max(.001f,Loud[I]*Level1[I]*(I<3?Under:.5f+.5f*Wet)));
+	}
+	else if(RainLoop) RainLoop->SetVolumeMultiplier(Wet*(Covered?Hush*.1f:.52f));
 	// Birds sing by day and fall silent in the rain; the canopy hisses with the gusts; the music sits far behind it all.
 	const float Clock=FMath::Fmod(8+S->Time/180,24.f),Daylight=FMath::Clamp(Clock-5.5f,0.f,1.f)*FMath::Clamp(19.5f-Clock,0.f,1.f);
 	if(BirdLoop) BirdLoop->SetVolumeMultiplier(FMath::Max(.001f,Daylight*(1-Wet)*(Covered?Hush*.15f:.55f)*Here(.5f,.35f,.6f,1.4f)*(1-(Murk>0?.8f:.3f)*Murk)*(1-Cold)));

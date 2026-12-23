@@ -118,7 +118,10 @@ void AWWGameState::Tick(float Dt)
 		SunFull = 7.f * FMath::SmoothStep(-.1f, .2f, Up); // it lights the sky for a while from under the horizon
 		MoonFull = .35f * FMath::SmoothStep(0.f, 14.f, Risen) * FMath::SmoothStep(0.f, 14.f, 200.f - Risen);
 		const float High = FMath::Clamp(Up * 2.f, 0.f, 1.f);
-		SunColor = FLinearColor(1.f, FMath::Lerp(.84f, .96f, High), FMath::Lerp(.68f, .9f, High)); // the air it comes through reddens it besides
+		// The air it comes through reddens it by itself. Until 0.8.0 a low sun was given an orange of its own on top, and from 17:00 the whole
+		// wood was one colour; now the shade also keeps more of the sky, so that it stays blue-grey and can be looked into.
+		SunColor = bPlain ? FLinearColor(1.f, FMath::Lerp(.84f, .96f, High), FMath::Lerp(.68f, .9f, High)) : FLinearColor(1.f, FMath::Lerp(.98f, .955f, High), FMath::Lerp(.98f, .88f, High));
+		SkyFill = bPlain ? 1.f : 1.f + .35f * FMath::SmoothStep(-.1f, .08f, Up) * (1.f - FMath::SmoothStep(.15f, .55f, Up));
 		Shine();
 		// The eye may open only so far (EV100). Without a limit it makes noon of moonlight, and a fire burns out to white.
 		// By day the light is always above it, so it needs no switch at dusk.
@@ -153,6 +156,8 @@ void AWWGameState::Shine(float Bright)
 	const bool bNight = SunFull < MoonFull && Moon.IsValid(); // the eye is open wider then
 	Sun->SetIntensity(SunFull * (1.f - .86f * GreyNow) + (bNight ? 0.f : 5.f * Bright));
 	Sun->SetLightColor(FMath::Lerp(SunColor, FLinearColor(.86f, .93f, 1.f), GreyNow));
+	if (!SkyLight.IsValid()) for (TActorIterator<ASkyLight> It(GetWorld()); It; ++It) { SkyLight = It->GetLightComponent(); SkyFull = SkyLight->Intensity; break; }
+	if (SkyLight.IsValid()) SkyLight->SetIntensity(SkyFull * FMath::Lerp(SkyFill, 1.25f, GreyNow) * (1.f + 3.f * Bright));
 	if (!Moon.IsValid()) return;
 	Moon->SetIntensity(MoonFull * (1.f - .86f * GreyNow) + (bNight ? 1.8f * Bright : 0.f));
 	if (const int32 First = bNight ? 1 : 0; Moon->ForwardShadingPriority != First) { Moon->SetForwardShadingPriority(First); Sun->SetForwardShadingPriority(1 - First); } // water and fog take their light from one of them
@@ -161,20 +166,17 @@ void AWWGameState::Shine(float Bright)
 void AWWGameState::Overcast(float Grey)
 {
 	if (!Sun.IsValid() || SunFull < 0.f || FMath::Abs(Grey - GreyNow) < (Grey > 0.f && Grey < 1.f ? .01f : .0001f)) return;
-	if (!SkyLight.IsValid()) for (TActorIterator<ASkyLight> It(GetWorld()); It; ++It) { SkyLight = It->GetLightComponent(); SkyFull = SkyLight->Intensity; break; }
 	if (!Air.IsValid()) for (TActorIterator<ASkyAtmosphere> It(GetWorld()); It; ++It) { Air = It->GetComponent(); AirColor = Air->SkyLuminanceFactor; break; }
 	GreyNow = Grey;
 	Shine();
 	// The sky takes its light from the sun: with that weak, the cloud gives back what it spreads, and greyer than a blue sky.
 	if (Air.IsValid()) Air->SetSkyLuminanceFactor(AirColor * FMath::Lerp(FLinearColor::White, FLinearColor(3.3f, 2.8f, 2.2f), Grey));
-	if (SkyLight.IsValid()) SkyLight->SetIntensity(SkyFull * FMath::Lerp(1.f, 1.25f, Grey));
 }
 
 void AWWGameState::Flash(float Bright)
 {
 	if (!Sun.IsValid() || SunFull < 0.f) return;
 	Shine(Bright);
-	if (SkyLight.IsValid()) SkyLight->SetIntensity(SkyFull * FMath::Lerp(1.f, 1.25f, GreyNow) * (1.f + 3.f * Bright));
 }
 
 void AWWGameState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const

@@ -206,7 +206,7 @@ bool UGenesisSession::Gather()
 	return false;
 }
 // Not everything lies on the ground: loose bast and vines hang from a trunk, a broken bough is caught on it, a low twig is within reach.
-void UGenesisSession::Hang(FGXPickup& I,int32 Key)
+void UGenesisSession::HangUp(FGXPickup& I,int32 Key)
 {
 	static const TMap<FName,FName> Looks={{"Fiber","HangFiber"},{"Branch","HangBranch"},{"Leaf","HangLeaf"},{"Berry","HangBerry"}};
 	const FName* Look=Looks.Find(I.Kind);
@@ -223,7 +223,7 @@ void UGenesisSession::Hang(FGXPickup& I,int32 Key)
 	const FVector Foot=Tree->GetActorLocation(),Way=(P-Foot).GetSafeNormal2D();
 	if(Way.IsNearlyZero())return;
 	FRandomStream R(Key*7+3);
-	const FVector From(FVector(Foot.X,Foot.Y,FMath::Max(P.Z,Foot.Z)+R.FRandRange(112.f,168.f))+Way*230);
+	const FVector From(FVector(Foot.X,Foot.Y,FMath::Max(P.Z,Foot.Z)+R.FRandRange(I.Kind=="Branch"?134.f:112.f,168.f))+Way*230);
 	FCollisionQueryParams Q;Q.bTraceComplex=true;Q.AddIgnoredActor(C);
 	FHitResult H;
 	if(!C->GetWorld()->LineTraceSingleByChannel(H,From,From-Way*235,ECC_Visibility,Q)||H.GetActor()!=Tree)return;

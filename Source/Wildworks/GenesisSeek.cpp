@@ -23,7 +23,7 @@ namespace
 {
 	using GXC::Hex;
 	const FLinearColor SeekDark=Hex(0x101A22,.85f),SeekInk=Hex(0x0C151C,.90f),SeekCopper=Hex(0xEE8A4C),SeekFar=Hex(0xA9B8C0),SeekWarm=Hex(0xFFC39A),SeekWhite=Hex(0xF2F5F4);
-	FLinearColor Fade(FLinearColor V,float A) {V.A*=A;return V;}
+	FLinearColor Dimmed(FLinearColor V,float A) {V.A*=A;return V;}
 
 	/** Shapes with soft edges, in the HUD's own units. They are drawn when Flush is called: before a picture or a word that lies on them. */
 	struct FGXPen
@@ -43,7 +43,7 @@ namespace
 		void Arc(FVector2D At,double R0,double R1,double A0,double A1,const FLinearColor& V,double Gap=0)
 		{
 			const double Soft=1.1/K;
-			const FLinearColor None=Fade(V,0);
+			const FLinearColor None=Dimmed(V,0);
 			const int32 N=FMath::Max(2,FMath::CeilToInt32((A1-A0)*FMath::Sqrt(R1*K)*.9));
 			const bool bWhole=A1-A0>2*PI-.001;
 			auto P=[&](double R,int32 I){const double In=bWhole||R<1?0:Gap/R;return Round(At,R,FMath::Lerp(A0+In,A1-In,double(I)/N));};
@@ -65,7 +65,7 @@ namespace
 		void Line(FVector2D A,FVector2D B,double Wide,const FLinearColor& Ca,const FLinearColor& Cb)
 		{
 			const FVector2D S=FVector2D((B-A).Y,-(B-A).X).GetSafeNormal(),In=S*(Wide/2),Out=S*(Wide/2+1/K);
-			auto Side=[&](FVector2D O,FVector2D I0,const FLinearColor& X,const FLinearColor& Y){Tri(A+I0,B+I0,B+O,X,Y,Fade(Y,0));Tri(A+I0,B+O,A+O,X,Fade(Y,0),Fade(X,0));};
+			auto Side=[&](FVector2D O,FVector2D I0,const FLinearColor& X,const FLinearColor& Y){Tri(A+I0,B+I0,B+O,X,Y,Dimmed(Y,0));Tri(A+I0,B+O,A+O,X,Dimmed(Y,0),Dimmed(X,0));};
 			Tri(A-In,B-In,B+In,Ca,Cb,Cb);Tri(A-In,B+In,A+In,Ca,Cb,Ca);Side(Out,In,Ca,Cb);Side(-Out,-In,Ca,Cb);
 		}
 		void Flush()
@@ -154,11 +154,11 @@ void UGenesisSession::DrawSeek(AWWHUD& H,float W,float K,bool bHeld)
 		if (P.Sign.IsNone()) {Icon(H,P.Kind,At.X,At.Y,Size*.62f,K);return;}
 		const FString File=FString::Printf(TEXT("Glyph_%s"),*P.Sign.ToString());
 		if (!Icons.Contains(*File)) Icons.Add(*File,LoadObject<UTexture2D>(nullptr,*FString::Printf(TEXT("/Game/Genesis/UI/%s.%s"),*File,*File)));
-		if (UTexture2D* Look=Icons[*File]) {const float Z=Size*.56f;H.DrawTexture(Look,(At.X-Z/2)*K,(At.Y-Z/2)*K,Z*K,Z*K,0,0,1,1,Fade(SeekWhite,A));}
+		if (UTexture2D* Look=Icons[*File]) {const float Z=Size*.56f;H.DrawTexture(Look,(At.X-Z/2)*K,(At.Y-Z/2)*K,Z*K,Z*K,0,0,1,1,Dimmed(SeekWhite,A));}
 	};
 	auto Badge=[&](const FGXSpot& P,FVector2D At,float Size,float A)
 	{
-		Pen.Disc(At,Size/2,Fade(SeekDark,A));Pen.Ring(At,Size/2,2,Fade(SeekTint(P.Kind),A));Pen.Flush();
+		Pen.Disc(At,Size/2,Dimmed(SeekDark,A));Pen.Ring(At,Size/2,2,Dimmed(SeekTint(P.Kind),A));Pen.Flush();
 		Sign(P,At,Size,A);
 	};
 	auto Metres=[&](const FVector& At){return FString::Printf(TEXT("%d m"),FMath::RoundToInt32(FVector::Dist2D(At,Me)/100));};
@@ -199,15 +199,15 @@ void UGenesisSession::DrawSeek(AWWHUD& H,float W,float K,bool bHeld)
 	{
 		const FLinearColor Dark=Hex(0x0A1218,bHeld?.72f:.42f);
 		const double Low=bHeld?230:150;
-		for (int32 I=0;I<8;I++) {const float A=FMath::Square(1-I/8.f),B=FMath::Square(1-(I+1)/8.f);Pen.Quad({0,Low*I/8},{W,Low*I/8},{W,Low*(I+1)/8},{0,Low*(I+1)/8},Fade(Dark,A),Fade(Dark,B));}
+		for (int32 I=0;I<8;I++) {const float A=FMath::Square(1-I/8.f),B=FMath::Square(1-(I+1)/8.f);Pen.Quad({0,Low*I/8},{W,Low*I/8},{W,Low*(I+1)/8},{0,Low*(I+1)/8},Dimmed(Dark,A),Dimmed(Dark,B));}
 	}
 	const FLinearColor Thin=Hex(0xE8EEEC,.8f);
 	auto Dim=[&](float X){return FMath::SmoothStep(0.f,.28f,1-FMath::Abs(X-W/2)/Half);};
-	for (int32 I=0;I<12;I++) {const float A=W/2-Half+Half*I/6,B=A+Half/6;Pen.Line({A,Y},{B,Y},2,Fade(Thin,Dim(A)),Fade(Thin,Dim(B)));}
+	for (int32 I=0;I<12;I++) {const float A=W/2-Half+Half*I/6,B=A+Half/6;Pen.Line({A,Y},{B,Y},2,Dimmed(Thin,Dim(A)),Dimmed(Thin,Dim(B)));}
 	for (int32 D=FMath::CeilToInt32((Facing-Room)/5)*5;D<=Facing+Room;D+=5)
 	{
 		const float X=W/2+(D-Facing)/Room*Half;
-		if (bHeld||Goal||D%15==0) Pen.Line({X,Y},{X,Y-(D%15?4.:9.)},1.4,Fade(Thin,Dim(X)),Fade(Thin,Dim(X)));
+		if (bHeld||Goal||D%15==0) Pen.Line({X,Y},{X,Y-(D%15?4.:9.)},1.4,Dimmed(Thin,Dim(X)),Dimmed(Thin,Dim(X)));
 	}
 	Pen.Tri({W/2-7,Y+3},{W/2+7,Y+3},{W/2,Y+12},SeekWhite,SeekWhite,SeekWhite);
 	Pen.Flush();
@@ -217,7 +217,7 @@ void UGenesisSession::DrawSeek(AWWHUD& H,float W,float K,bool bHeld)
 	{
 		const FString Far=Metres(At);
 		const float L=Long(What,22,true),R=Long(Far,22,true),X0=FMath::Clamp(X-(L+R+8)/2,W/2-Half,W/2+Half-(L+R+8));
-		Write(What,X0,Yn,22,Fade(SeekWhite,A),0,true);Write(Far,X0+L+8,Yn,22,Fade(SeekWarm,A),0,true);
+		Write(What,X0,Yn,22,Dimmed(SeekWhite,A),0,true);Write(Far,X0+L+8,Yn,22,Dimmed(SeekWarm,A),0,true);
 	};
 	if (bHeld)
 	{
@@ -255,11 +255,11 @@ void UGenesisSession::DrawSeek(AWWHUD& H,float W,float K,bool bHeld)
 			if (P.N>1)
 			{
 				const FVector2D At(X+Size*.5,Y+51-Size*.38);
-				Pen.Disc(At,10,Fade(P.bRich?SeekCopper:SeekWhite,A));Pen.Flush();
+				Pen.Disc(At,10,Dimmed(P.bRich?SeekCopper:SeekWhite,A));Pen.Flush();
 				Write(FString::FromInt(P.N),At.X,At.Y,14,Hex(0x101A22),1,true);
 			}
 			if (I==Best) Named(P.P->Label,P.P->At,X,Y+103,1);
-			else Write(Metres(P.P->At),X,Y+88,18,Fade(SeekWhite,A));
+			else Write(Metres(P.P->At),X,Y+88,18,Dimmed(SeekWhite,A));
 		}
 	}
 	else if (Goal)
@@ -275,7 +275,7 @@ void UGenesisSession::DrawSeek(AWWHUD& H,float W,float K,bool bHeld)
 	}
 	else
 	{
-		for (const auto& P:All) if (const float T=Turn(P.At);FMath::Abs(T)<Room-3&&FVector::DistSquared2D(P.At,Me)<80000.*80000) Pen.Disc({W/2+T/Room*Half,Y},3.5,Fade(SeekTint(P.Kind),.9f));
+		for (const auto& P:All) if (const float T=Turn(P.At);FMath::Abs(T)<Room-3&&FVector::DistSquared2D(P.At,Me)<80000.*80000) Pen.Disc({W/2+T/Room*Half,Y},3.5,Dimmed(SeekTint(P.Kind),.9f));
 		Pen.Flush();
 		const bool bKnown=S->Seen.Contains("Compass"),bRing=S->Seen.Contains("SeekRing");
 		if (!bKnown||!bRing) Write(!bKnown?WWKeyName(WWKey("Page"))+GX("   saxla: pusula","   hold: compass","   basılı tut: pusula"):WWKeyName(WWKey("Seek"))+GX("   saxla: nə axtarırsan","   hold: what to look for","   basılı tut: ne arıyorsun"),W/2+Half+16,Y,16,SeekWhite,0);
@@ -289,10 +289,10 @@ void UGenesisSession::DrawSeek(AWWHUD& H,float W,float K,bool bHeld)
 		{
 			const float A=FMath::Clamp((Far-2500)/1000,0.f,1.f);
 			const FVector2D At(P.X/K,P.Y/K);
-			const FLinearColor V=Fade(SeekTint(Goal->Kind),A);
+			const FLinearColor V=Dimmed(SeekTint(Goal->Kind),A);
 			for (int32 I=0;I<4;I++) Pen.Line(FGXPen::Round(At,9,PI/2*I),FGXPen::Round(At,9,PI/2*(I+1)),2.4,V,V);
 			Pen.Flush();
-			Write(Metres(Goal->At),At.X,At.Y+23,16,Fade(SeekWhite,A));
+			Write(Metres(Goal->At),At.X,At.Y+23,16,Dimmed(SeekWhite,A));
 		}
 	}
 
@@ -304,16 +304,16 @@ void UGenesisSession::DrawSeek(AWWHUD& H,float W,float K,bool bHeld)
 	const double Inner=178,Outer=318*(.94+.06*Come),Each=FMath::DegreesToRadians(SeekEach());
 	for (int32 I=0;I<8;I++) for (int32 J=0;J<48;J++) // a soft shade, so that it reads over snow too
 	{
-		const FLinearColor Near=Hex(0x05090C,.63f*Come*FMath::Square(1-I/8.f)),Far=Fade(Near,FMath::Square((7-I)/(8.f-I)));
+		const FLinearColor Near=Hex(0x05090C,.63f*Come*FMath::Square(1-I/8.f)),Far=Dimmed(Near,FMath::Square((7-I)/(8.f-I)));
 		Pen.Quad(FGXPen::Round(Mid,60*I,2*PI*J/48),FGXPen::Round(Mid,60*I,2*PI*(J+1)/48),FGXPen::Round(Mid,60*(I+1),2*PI*(J+1)/48),FGXPen::Round(Mid,60*(I+1),2*PI*J/48),Near,Far);
 	}
 	for (int32 I=0;I<N;I++)
 	{
 		const double A=Each*I-PI/2;
-		if (I==Chosen) {Pen.Arc(Mid,Inner-3,Outer+18.5,A-Each/2,A+Each/2,Fade(SeekCopper,Come),1.5);Pen.Arc(Mid,Inner,Outer+16,A-Each/2,A+Each/2,Fade(Hex(0x6B3F28),Come),4);}
-		else {Pen.Arc(Mid,Inner,Outer,A-Each/2,A+Each/2,Fade(Hex(0x0C151C,.84f),Come),3);Pen.Arc(Mid,Outer-1.2,Outer,A-Each/2,A+Each/2,Fade(Hex(0xFFFFFF,.11f),Come),3);}
+		if (I==Chosen) {Pen.Arc(Mid,Inner-3,Outer+18.5,A-Each/2,A+Each/2,Dimmed(SeekCopper,Come),1.5);Pen.Arc(Mid,Inner,Outer+16,A-Each/2,A+Each/2,Dimmed(Hex(0x6B3F28),Come),4);}
+		else {Pen.Arc(Mid,Inner,Outer,A-Each/2,A+Each/2,Dimmed(Hex(0x0C151C,.84f),Come),3);Pen.Arc(Mid,Outer-1.2,Outer,A-Each/2,A+Each/2,Dimmed(Hex(0xFFFFFF,.11f),Come),3);}
 	}
-	Pen.Disc(Mid,164,Fade(Hex(0x0C151C,.88f),Come));
+	Pen.Disc(Mid,164,Dimmed(Hex(0x0C151C,.88f),Come));
 	if (Chosen>=0)
 	{
 		const double A=Each*Chosen-PI/2;
@@ -324,23 +324,23 @@ void UGenesisSession::DrawSeek(AWWHUD& H,float W,float K,bool bHeld)
 	{
 		const FVector2D At=FGXPen::Round(Mid,I==Chosen?256:248,Each*I-PI/2)-FVector2D(0,10);
 		Badge(*P,At,I==Chosen?66:54,Come);
-		Write(Metres(P->At),At.X,At.Y+(I==Chosen?46:40),17,Fade(I==Chosen?SeekWarm:SeekWhite,Come),1,I==Chosen);
+		Write(Metres(P->At),At.X,At.Y+(I==Chosen?46:40),17,Dimmed(I==Chosen?SeekWarm:SeekWhite,Come),1,I==Chosen);
 	}
-	Write(GX("Nə axtarırsan?","What are you looking for?","Ne arıyorsun?"),Mid.X,Mid.Y-83,17,Fade(SeekFar,Come));
+	Write(GX("Nə axtarırsan?","What are you looking for?","Ne arıyorsun?"),Mid.X,Mid.Y-83,17,Dimmed(SeekFar,Come));
 	if (Goal)
 	{
 		int32 Many=0,Rich=0;
 		for (const auto& P:All) if (P.Kind==S->Seek) {Many++;Rich+=P.Rich;}
 		const float L=Long(Goal->Label,36,true);
-		Write(Goal->Label,Mid.X,Mid.Y-33,L>290?FMath::Max(20.f,36*290/L):36,Fade(SeekWhite,Come),1,true);
-		Write(Metres(Goal->At),Mid.X,Mid.Y+12,28,Fade(SeekWarm,Come));
-		if (Goal->Group==0) Write(FString::Printf(TEXT("%s: %d"),*GX("Bildiyin yataqlar","Beds you know","Bildiğin yataklar"),Many)+(Rich?FString::Printf(TEXT(",  %s: %d"),*GX("zəngin","rich","zengin"),Rich):FString()),Mid.X,Mid.Y+58,16,Fade(SeekFar,Come));
-		Write(GX("Ortada: hamısı","Middle: everything","Ortada: hepsi"),Mid.X,Mid.Y+100,15,Fade(SeekFar,.8f*Come));
+		Write(Goal->Label,Mid.X,Mid.Y-33,L>290?FMath::Max(20.f,36*290/L):36,Dimmed(SeekWhite,Come),1,true);
+		Write(Metres(Goal->At),Mid.X,Mid.Y+12,28,Dimmed(SeekWarm,Come));
+		if (Goal->Group==0) Write(FString::Printf(TEXT("%s: %d"),*GX("Bildiyin yataqlar","Beds you know","Bildiğin yataklar"),Many)+(Rich?FString::Printf(TEXT(",  %s: %d"),*GX("zəngin","rich","zengin"),Rich):FString()),Mid.X,Mid.Y+58,16,Dimmed(SeekFar,Come));
+		Write(GX("Ortada: hamısı","Middle: everything","Ortada: hepsi"),Mid.X,Mid.Y+100,15,Dimmed(SeekFar,.8f*Come));
 	}
 	else
 	{
-		Write(GX("Hamısı","Everything","Hepsi"),Mid.X,Mid.Y-20,36,Fade(SeekWhite,Come),1,true);
-		if (!N) Write(GX("Hələ heç nə tapmamısan","You have found nothing yet","Henüz bir şey bulmadın"),Mid.X,Mid.Y+30,16,Fade(SeekFar,Come));
+		Write(GX("Hamısı","Everything","Hepsi"),Mid.X,Mid.Y-20,36,Dimmed(SeekWhite,Come),1,true);
+		if (!N) Write(GX("Hələ heç nə tapmamısan","You have found nothing yet","Henüz bir şey bulmadın"),Mid.X,Mid.Y+30,16,Dimmed(SeekFar,Come));
 	}
 	// The keys, each in its own frame, and what they do.
 	const FString Keys[]={GX("Siçan","Mouse","Fare"),WWKeyName(WWKey("Seek"))},Say[]={GX("istiqamət seç","point the way","yön seç"),GX("burax: axtar","let go: seek","bırak: ara")};
@@ -351,10 +351,10 @@ void UGenesisSession::DrawSeek(AWWHUD& H,float W,float K,bool bHeld)
 	{
 		const float Kw=Long(Keys[I],16,false)+20,Sw=Long(Say[I],16,false);
 		const FVector2D A(X,912),B(X+Kw,912),D(X+Kw,936),E(X,936);
-		Pen.Quad(A,B,D,E,Fade(SeekInk,.8f*Come),Fade(SeekInk,.8f*Come));
-		const FLinearColor Rim=Fade(SeekFar,.8f*Come);
+		Pen.Quad(A,B,D,E,Dimmed(SeekInk,.8f*Come),Dimmed(SeekInk,.8f*Come));
+		const FLinearColor Rim=Dimmed(SeekFar,.8f*Come);
 		Pen.Line(A,B,1.2,Rim,Rim);Pen.Line(B,D,1.2,Rim,Rim);Pen.Line(D,E,1.2,Rim,Rim);Pen.Line(E,A,1.2,Rim,Rim);Pen.Flush();
-		Write(Keys[I],X+Kw/2,924,16,Fade(SeekWhite,Come));Write(Say[I],X+Kw+8,924,16,Fade(SeekWhite,Come),0);
+		Write(Keys[I],X+Kw/2,924,16,Dimmed(SeekWhite,Come));Write(Say[I],X+Kw+8,924,16,Dimmed(SeekWhite,Come),0);
 		X+=Kw+8+Sw+20;
 	}
 }

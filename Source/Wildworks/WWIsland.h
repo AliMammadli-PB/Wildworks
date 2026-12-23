@@ -104,6 +104,8 @@ public:
 	void Settle(FVector At);
 	/** Something is built here: the low plants under it go, and with bTrees whatever stands in the way overhead too. */
 	void Mow(const FBox& Under, bool bTrees = false);
+	/** Sets out more of one tree, where the caller has found room. They stay as long as the map does. */
+	UInstancedStaticMeshComponent* Sow(UStaticMesh* Mesh, const TArray<FTransform>& At) { FTile One; Set(Mesh, At, false, true, 0, One); return One.IsEmpty() ? nullptr : One[0].Get(); }
 	/** How rough the sea is: 0 calm, 1 a storm. */
 	float Rough = .35f;
 	/** How hard it rains on the water, and how much sun falls on it, 0 to 1. */

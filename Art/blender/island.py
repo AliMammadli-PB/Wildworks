@@ -236,7 +236,8 @@ def f():
     box((-1700, 14, 135), (120, 9, 215), b, (0, 0, .28)); rod((-1650, 0, 230), (-1650, 0, 380), 8, b, 10)
     # the house: two floors and a funnel; the bridge on top and the stairs up to it are models of their own (bridge.py), and stand where this one does
     z = deckz(-14) * 100; a, c = -1790, -1090; h1, h2 = 245, 235
-    def house(x0, x1, half_w, z0, h, mat): box(((x0 + x1) / 2, 0, z0 + h / 2), (x1 - x0, 2 * half_w, h), mat); box(((x0 + x1) / 2, 0, z0 + h + 3), (x1 - x0 + 46, 2 * half_w + 60, 7), mat)
+    wide = rusty('WhiteHouse', WHITE, .20)   # laid much larger than elsewhere, so that no stain is seen twice on one wall
+    def house(x0, x1, half_w, z0, h, mat): box(((x0 + x1) / 2, 0, z0 + h / 2), (x1 - x0, 2 * half_w, h), wide, tile=780.); box(((x0 + x1) / 2, 0, z0 + h + 3), (x1 - x0 + 46, 2 * half_w + 60, 7), wide, tile=780.)
     def pane(at, w_, h_, face, broken=False): # face: 'x', 'y', '-y'
         turn = {'x': 0, 'y': pi / 2, '-y': -pi / 2, '-x': pi}[face]; n = len(parts); box((0, 0, 0), (2, w_, h_), black() if broken else glass()); [box((1.5, s * (w_ / 2 + 2.5), 0), (5, 5, h_ + 10), w) for s in (-1, 1)]; [box((1.5, 0, s * (h_ / 2 + 2.5)), (5, w_ + 10, 5), w) for s in (-1, 1)]
         [o.data.transform(Matrix.Translation(Vector(at) * .01) @ Matrix.Rotation(turn, 4, 'Z')) for o in parts[n:]]

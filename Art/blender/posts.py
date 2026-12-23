@@ -25,7 +25,7 @@ def cushion(at, u, v, L, W, seed, high=5., n=26): # moss that has crept over a s
 @piece('Lookout')
 def f(): # boards between posts, a slit as high as the eyes, open behind; nobody has cut the moss for years
     for s in (-1, 1):
-        post_((0, s * 98, -40), (0, s * 98, 214)); post_((-116, s * 98, -40), (-116, s * 98, 228))
+        post_((0, s * 98, -40), (0, s * 98, 219)); post_((-116, s * 98, -40), (-116, s * 98, 234))
         for i in range(8): # the sides: seven boards and one that hangs by its nail
             z = 11 + i * 22.6; x1 = -120 - rnd(0, 7); hang = i == 5 and s > 0
             board((6 + rnd(0, 4), s * 103.8, z), (x1, s * 103.8, z + rnd(-1.4, 1.4) - (26 if hang else 0)), 20.5 + rnd(-1.5, 1.2), 2.6, (0, s, 0), 'Mossy', warp=.35); [nail((x, s * 105.2, z + e), (0, s, 0), .6) for x in (0, -114) for e in (-5, 5) if not (hang and x < 0)]
@@ -41,7 +41,7 @@ def f(): # boards between posts, a slit as high as the eyes, open behind; nobody
     # the roof: low in front, two layers of boards, moss and needles on it
     a, b = Vector((34, 0, 214)), Vector((-138, 0, 236)); way = (b - a).normalized(); up_ = Vector((-way.z, 0, way.x)); up_ = up_ if up_.z > 0 else -up_; L = (b - a).length
     for s in (-1, 1): board(a + Vector((0, s * 98, 4)), b + Vector((0, s * 98, 4)), 7, 9, up_, 'Mossy', .8, 0)
-    board((0, -98, 211), (0, 98, 211), 7, 8, (0, 0, 1), 'Mossy', .6, 0); board((-116, -98, 226), (-116, 98, 226), 7, 8, (0, 0, 1), 'Mossy', .6, 0)
+    board((0, -98, 215), (0, 98, 215), 7, 8, (0, 0, 1), 'Mossy', .6, 0); board((-116, -98, 229.6), (-116, 98, 229.6), 7, 8, (0, 0, 1), 'Mossy', .6, 0)
     for i in range(10): y = -113 + i * 25; e = rnd(-5, 4); board(a + way * e + up_ * 9.6 + Vector((0, y, 0)), a + way * (L + rnd(-6, 5)) + up_ * 9.6 + Vector((0, y, 0)), 23.6, 2.4, up_, 'Mossy', warp=.3)
     for i in range(9): y = -100 + i * 25; board(a + way * rnd(-4, 5) + up_ * 12.1 + Vector((0, y, 0)), a + way * (L + rnd(-8, 4)) + up_ * 12.1 + Vector((0, y, 0)), 17, 2.2, up_, 'Mossy', warp=.3)
     for i, (t, y, l, w) in enumerate(((.20, -62, 84, 96), (.55, 30, 128, 126), (.24, 82, 66, 74), (.84, -70, 62, 90), (.62, -98, 74, 46), (.92, 74, 40, 62))): cushion(a + way * (L * t) + up_ * 13.2 + Vector((0, y, 0)), -way, (0, 1, 0), l, w, i * 3.7, 6.)

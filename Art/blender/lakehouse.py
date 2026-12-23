@@ -80,7 +80,7 @@ def f():
                 u += l
             z -= h
         m = (a + b) / 2; box((m.x, m.y, -66), (abs(b.x - a.x) + 18, abs(b.y - a.y) + 18, 92), once('dark', None) if 'dark' in mats else black_())
-    wall(1, X, Y0, Y1, [PANES, DOORWAY]); wall(1, -X, Y0, Y1, [BACK]); wall(0, Y0, -X, X, [SIDE], LAY / 2); wall(0, Y1, -X, X, [], LAY / 2)
+    berm(r); wall(1, X, Y0, Y1, [PANES, DOORWAY]); wall(1, -X, Y0, Y1, [BACK]); wall(0, Y0, -X, X, [SIDE], LAY / 2); wall(0, Y1, -X, X, [], LAY / 2)
     window(1, X, PANES); window(1, -X, BACK); window(0, Y0, SIDE); casing(1, X, (DOORWAY[0], DOORWAY[1], -1, DOORWAY[3]))
     for y, d in widths(Y0 + 8, Y1 - 8, 22): board((-X + 8, y, -2.6), (X - 8, y, -2.6), d - .5, 5, (0, 0, 1), 'Floor', .5, .15)
     # beams from wall to wall, the roof: rafters, boards, shakes, a ridge, moss
@@ -115,13 +115,24 @@ def f():
             if max(h0, h1) < EAVES + 14: continue
             o = board((x, y + g * rnd(1, 2), EAVES + 6), (x, y + g * 1.5, max(h0, h1) + 2), d - .4, 3.2, (0, 1, 0), 'Grey', .4, .2); [setattr(v.co, 'z', min(v.co.z, (roof_z(v.co.x * 100) + 3) * .01)) for v in o.data.vertices]
     porch(); inside()
+def berm(r): # earth that rain and boots have heaped against the stones, with what fell out of the wall lying in it
+    cx, cy, hx, hy = 0., (Y0 + Y1) / 2, X + 14, (Y1 - Y0) / 2 + 14; N, V = 180, []; steps_ = ((-8, 17), (4, 14), (13, 8), (26, 3), (42, -2), (64, -16)); P = []
+    for i in range(N):
+        t = 4 * i / N; k, f = int(t), t - int(t); c = ((hx, -hy), (hx, hy), (-hx, hy), (-hx, -hy)); a, b = Vector((*c[k], 0)), Vector((*c[(k + 1) % 4], 0)); p = a.lerp(b, f); P.append((p, Vector((p.x / hx, p.y / hy, 0))))
+    out = lambda p: Vector((max(-1, min(1, p.x / hx)) ** 9, max(-1, min(1, p.y / hy)) ** 9, 0)).normalized()
+    for o_, h in steps_:
+        for p, _ in P: q = p + out(p) * o_ * (1 + .35 * noise.noise(Vector((p.x / 50, p.y / 50, 2)))); V.append(Vector((q.x + cx, q.y + cy, -62 + h * (1 + .7 * noise.noise(Vector((q.x / 45, q.y / 45, 5)))) + 2.4 * noise.noise(Vector((q.x / 11, q.y / 11, 8))))))
+    F = [(k * N + i, k * N + (i + 1) % N, (k + 1) * N + (i + 1) % N, (k + 1) * N + i)[::-1] for k in range(len(steps_) - 1) for i in range(N)]; o = shape('berm', V, F, once('earth', lambda: ph('brown_mud_03', (.74, .70, .62), .25)), [[(V[k][0] / 170, V[k][1] / 170) for k in f] for f in F]); o.data.polygons.foreach_set('use_smooth', [True] * len(F))
+    for _ in range(70):
+        p, _u = r.choice(P); d = out(p); a = r.uniform(0, 6.3); s = r.uniform(2.5, 9) ** 1.0; fieldstone(p + Vector((cx, cy, 0)) + d * (6 + abs(r.gauss(0, 17))) + Vector((0, 0, -60 + r.uniform(-2, 5))), Vector((cos(a), sin(a), 0)), Vector((-sin(a), cos(a), 0)), s * 1.3, s, s * .7, r)
+    for _ in range(46): p, _u = r.choice(P); d = out(p); clump(p + Vector((cx, cy, 0)) + d * r.uniform(2, 22) + Vector((0, 0, -50 + r.uniform(-3, 2))), Vector((1, 0, 0)), Vector((0, 1, 0)), r.uniform(4, 9), r.uniform(2, 4), r)
 def fieldstone(at, w, out, a, b, c, r): # split stone: flat faces, blunt edges
     S = Vector((r.uniform(0, 99), r.uniform(0, 99), 0)); cuts = [(Vector([r.gauss(0, 1) for _ in range(3)]).normalized(), r.uniform(.70, .95)) for _ in range(9)]; ti = r.uniform(-.12, .12); w2 = w * cos(ti) + Vector((0, 0, 1)) * sin(ti); up_ = Vector((0, 0, 1)) * cos(ti) - w * sin(ti)
     def f_(q):
         p = Vector([math.copysign(abs(x) ** .55, x) for x in q])
         for n, d in cuts: k = p.dot(n) - d; p = p - n * k * .92 if k > 0 else p
         p *= 1 + .07 * noise.noise(q * 2.6 + S) + .03 * noise.noise(q * 7 + S); return at + w2 * p.x * a * 1.08 + out * p.y * b + up_ * p.z * c
-    k = r.randrange(3); sharp(lump(f_, once(f'stone{k}', lambda: ph('rock_pitted_mossy', ((.84, .85, .86), (.70, .71, .73), (.92, .89, .85))[k], (.80, .85, .68)[k])), (18, 12), tile=1.7), .6)
+    k = r.randrange(3); sharp(lump(f_, once(f'stone{k}', lambda: ph('rock_pitted_mossy', ((.60, .585, .55), (.46, .46, .455), (.68, .63, .56))[k], (.62, .7, .5)[k])), (18, 12), tile=1.7), .6)
 def porch():
     e = -14.; [board((X + 16 + 17 * (i + .5), -92 + rnd(-3, 3), e), (X + 16 + 17 * (i + .5), 92 + rnd(-3, 3), e), 16, 4.6, (0, 0, 1), 'Grey', .6, .5) for i in range(7)]; [log((X + x, y, -110), (X + x, y, e - 2), 8) for x in (28, 126) for y in (-80, 80)]; [board((X + 14, y, e - 7), (X + 138, y, e - 7), 9, 9, (0, 0, 1), 'Beam', .7, 0) for y in (-80, 0, 80)]
     for i in range(3): board((X + 152 + i * 26, -46, e - 22 * (i + 1) + 1), (X + 152 + i * 26, 46, e - 22 * (i + 1) + 1), 27, 5, (0, 0, 1), 'Grey', .7, .4)
@@ -197,6 +208,7 @@ def f(): # the glass alone, with the origin of the house: so the house itself ca
 
 @piece('LakeWinch')
 def f(): # one stands at the crank and hauls the cart in over the water; the small gear has lost four of its teeth
+    for k in range(4): mats[f'peeled{k}'] = ph('bark_brown_02', ((.98, .93, .86), (.82, .78, .72), (1.10, 1.06, .99), (.88, .82, .74))[k], (.80, .75, .85, .7)[k])   # out in the rain: grey
     for s in (-1, 1): log((-150, s * 52, 4), (120, s * 52, 4), 12); log((-70, s * 52, 6), (-10, s * 52, 132), 9); log((62, s * 52, 6), (6, s * 52, 132), 9); log((-34, s * 52, 66), (28, s * 52, 66), 7)
     [log((x, -78, 20), (x, 78, 20), 9) for x in (-128, 96)]; log((-2, -74, 136), (-2, 74, 136), 9); st, g = rusty('WinchIron', (74, 84, 80), .62, 1024), bare()
     # the drum with its cable, on an axle in two bearings

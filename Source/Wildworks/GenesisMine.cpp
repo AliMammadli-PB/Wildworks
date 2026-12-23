@@ -52,13 +52,13 @@ void UGenesisSession::LayMine()
 	bMine=false;
 	if (Place1<0) return;
 	MineMouth=Land(Isle->PlaceAt[Place1]);
-	Mine=FTransform(FRotator(0,40,0),MineMouth+FRotator(0,40,0).RotateVector(FVector(-400,0,-Deep))); // 40: as MineEntrance stands in Tools/island_build.py
+	Shaft=FTransform(FRotator(0,40,0),MineMouth+FRotator(0,40,0).RotateVector(FVector(-400,0,-Deep))); // 40: as MineEntrance stands in Tools/island_build.py
 	int32 Missing=0;
 	auto Put=[&](const TCHAR* What,FVector At,float Yaw1,float Size,bool Solid)
 	{
 		auto* Mesh=LoadObject<UStaticMesh>(nullptr,*FString::Printf(TEXT("/Game/Genesis/Found/GX_%s/StaticMeshes/GX_%s.GX_%s"),What,What,What),nullptr,LOAD_NoWarn|LOAD_Quiet);
 		if (!Mesh) {Missing++;return;}
-		auto* A=Spawn("Cube",Mine.TransformPosition(At),40+Yaw1,Solid);
+		auto* A=Spawn("Cube",Shaft.TransformPosition(At),40+Yaw1,Solid);
 		A->GetStaticMeshComponent()->SetStaticMesh(Mesh);
 		A->SetActorScale3D(FVector(Size));
 		A->Tags.Add("GenesisMine");
@@ -74,19 +74,19 @@ void UGenesisSession::LayMine()
 		if (P.With&Rails) Put(TEXT("MineRails"),Mid,90.f*P.Turn,1,false);
 	}
 	for (int32 I=1;I<5;I++) Put(TEXT("MineShaftUp"),FVector(0,0,I*Cell),0,1,true);
-	auto* Lid=Spawn("Cube",Mine.TransformPosition(FVector(0,0,5*Cell+45)),40,true); // no daylight falls in from above
+	auto* Lid=Spawn("Cube",Shaft.TransformPosition(FVector(0,0,5*Cell+45)),40,true); // no daylight falls in from above
 	Lid->SetActorScale3D(FVector(5,5,.8));
 	for (const auto& T:Things) Put(T.Model,T.At,T.Yaw,T.Size,T.Solid);
 	for (double Along:{-38.,38.}) Put(TEXT("MineCartAxle"),Load+FRotator(0,24,0).RotateVector(FVector(Along,0,32.5)),24,1,false);
 	for (int32 I=0;I<UE_ARRAY_COUNT(Finds);I++)
-		if (!S->Collected.Contains(Left+I)&&Model(Finds[I].Item)) AddPickup(Finds[I].Item,Mine.TransformPosition(FVector(Finds[I].At,8)),Finds[I].Count,Left+I,37.f*I);
+		if (!S->Collected.Contains(Left+I)&&Model(Finds[I].Item)) AddPickup(Finds[I].Item,Shaft.TransformPosition(FVector(Finds[I].At,8)),Finds[I].Count,Left+I,37.f*I);
 	bMine=true;
-	UE_LOG(LogTemp,Display,TEXT("GENESIS mine: %d pieces at %s, %d models missing"),int32(UE_ARRAY_COUNT(Cells)),*Mine.GetLocation().ToCompactString(),Missing);
+	UE_LOG(LogTemp,Display,TEXT("GENESIS mine: %d pieces at %s, %d models missing"),int32(UE_ARRAY_COUNT(Cells)),*Shaft.GetLocation().ToCompactString(),Missing);
 }
 bool UGenesisSession::Under(FVector P) const // in the tunnels, or fallen out of them
 {
 	if (!bMine) return false;
-	const FVector In=Mine.InverseTransformPosition(P);
+	const FVector In=Shaft.InverseTransformPosition(P);
 	return In.X>-1000&&In.X<3400&&In.Y>-1400&&In.Y<3400&&In.Z>-6000&&In.Z<WWMine::Deep-120;
 }
 FVector UGenesisSession::Above(FVector P) const
@@ -98,7 +98,7 @@ int32 UGenesisSession::MineKey() const
 {
 	if (!bMine||MineGo!=0) return 0;
 	const FVector Me=C->GetActorLocation();
-	if (Under(Me)) return Mine.InverseTransformPosition(Me).Size2D()<560?7:0;
+	if (Under(Me)) return Shaft.InverseTransformPosition(Me).Size2D()<560?7:0;
 	return FVector::DistSquared2D(Me,MineMouth)<420.*420&&FMath::Abs(Me.Z-MineMouth.Z)<320?6:0;
 }
 FString UGenesisSession::MineSays(int32 What) const
@@ -140,7 +140,7 @@ void UGenesisSession::MineTick(float Dt)
 	};
 	if (MineGo!=0&&(MineFade+=Dt)>.7f)
 	{
-		if (MineGo>0) {Stand1(Mine.TransformPosition(Foot),40);if (!bLantern) Lantern();}
+		if (MineGo>0) {Stand1(Shaft.TransformPosition(Foot),40);if (!bLantern) Lantern();}
 		else Stand1(Land(MineMouth+FRotator(0,40,0).Vector()*330),40);
 		if (auto* PC=Cast<APlayerController>(C->GetController());PC&&PC->PlayerCameraManager) PC->PlayerCameraManager->StartCameraFade(1,0,.9f,FLinearColor::Black,false,false);
 		if (const auto* Steps1=C->Steps.Find("rock_walk")) C->Foot(Steps1->List,C->GetActorLocation()-FVector(0,0,80),.8f,1);
@@ -150,8 +150,8 @@ void UGenesisSession::MineTick(float Dt)
 	}
 	const FVector Me=C->GetActorLocation();
 	if (!Under(Me)) return;
-	const FVector In=Mine.InverseTransformPosition(Me);
-	if (In.Z<-200) {Stand1(Mine.TransformPosition(Foot),40);UE_LOG(LogTemp,Warning,TEXT("GENESIS mine: fell out of it at %s"),*In.ToCompactString());return;} // nobody is lost down here
+	const FVector In=Shaft.InverseTransformPosition(Me);
+	if (In.Z<-200) {Stand1(Shaft.TransformPosition(Foot),40);UE_LOG(LogTemp,Warning,TEXT("GENESIS mine: fell out of it at %s"),*In.ToCompactString());return;} // nobody is lost down here
 	if (!S->Milestones.Contains("Tofig")&&FVector::DistSquared2D(In,Load)<330.*330)
 	{
 		S->Milestones.Add("Tofig");
@@ -174,17 +174,17 @@ void UGenesisSession::MineTest()
 	int32 Shut=0,Bare=0;
 	for (int32 I=0;I<UE_ARRAY_COUNT(Path);I++)
 	{
-		const FVector A=Mine.TransformPosition(FVector(Path[I]*Cell,Half+32)),B=Mine.TransformPosition(FVector(Path[(I+1)%UE_ARRAY_COUNT(Path)]*Cell,Half+32)); // 32: loose stones and rails are stepped over
+		const FVector A=Shaft.TransformPosition(FVector(Path[I]*Cell,Half+32)),B=Shaft.TransformPosition(FVector(Path[(I+1)%UE_ARRAY_COUNT(Path)]*Cell,Half+32)); // 32: loose stones and rails are stepped over
 		FHitResult H;
 		if (I+1<UE_ARRAY_COUNT(Path)&&C->GetWorld()->SweepSingleByChannel(H,A,B,FQuat::Identity,ECC_Pawn,FCollisionShape::MakeCapsule(Wide,Half),Q))
-		{Shut++;UE_LOG(LogTemp,Display,TEXT("GENESIS MINE from %d to %d: %s in the way at %s"),I,I+1,H.GetComponent()&&Cast<UStaticMeshComponent>(H.GetComponent())?*GetNameSafe(Cast<UStaticMeshComponent>(H.GetComponent())->GetStaticMesh()):TEXT("something"),*Mine.InverseTransformPosition(H.ImpactPoint).ToCompactString());}
+		{Shut++;UE_LOG(LogTemp,Display,TEXT("GENESIS MINE from %d to %d: %s in the way at %s"),I,I+1,H.GetComponent()&&Cast<UStaticMeshComponent>(H.GetComponent())?*GetNameSafe(Cast<UStaticMeshComponent>(H.GetComponent())->GetStaticMesh()):TEXT("something"),*Shaft.InverseTransformPosition(H.ImpactPoint).ToCompactString());}
 		Bare+=!C->GetWorld()->LineTraceTestByChannel(A,A-FVector(0,0,400),ECC_Visibility,Q);
 	}
 	Expect(!Shut,FString::Printf(TEXT("the way round is free: %d of %d stretches shut"),Shut,int32(UE_ARRAY_COUNT(Path))-1));
 	Expect(!Bare,FString::Printf(TEXT("there is a floor everywhere: %d places without"),Bare));
 	double Least=1e9;
-	for (double X=-1000;X<=3400;X+=200) for (double Y=-1400;Y<=3400;Y+=200) {const FVector P=Mine.TransformPosition(FVector(X,Y,0));Least=FMath::Min(Least,Land(P).Z-P.Z);}
+	for (double X=-1000;X<=3400;X+=200) for (double Y=-1400;Y<=3400;Y+=200) {const FVector P=Shaft.TransformPosition(FVector(X,Y,0));Least=FMath::Min(Least,Land(P).Z-P.Z);}
 	Expect(Least>700,FString::Printf(TEXT("the mountain covers it by %.0f m at the least"),Least/100));
-	Expect(Under(Mine.TransformPosition(Foot))&&!Under(MineMouth)&&!Under(MineMouth-FVector(0,0,50)),TEXT("below is below, and the entrance is not"));
+	Expect(Under(Shaft.TransformPosition(Foot))&&!Under(MineMouth)&&!Under(MineMouth-FVector(0,0,50)),TEXT("below is below, and the entrance is not"));
 #endif
 }

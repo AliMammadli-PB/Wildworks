@@ -7,7 +7,7 @@ import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from lakehouse import *
-from places import snow_, yellow, white_
+from places import crust, snowcap, drum, yellow_old, white_
 from power import grey, rubber
 pieces.clear()
 
@@ -64,33 +64,22 @@ def f():
     # the frame of the door, a landing, steps
     for s in (-1, 1): soften(box((D - 3, s * 47.5, Z + 103), (16, 5.4, 204), rubber()), 1.4)
     soften(box((D - 3, 0, Z + 202), (16, 100, 5.4), rubber()), 1.4); box((D - 4, 0, Z + 7), (14, 90, 3), bare())
-    box((D + 60, 0, Z - 2), (112, 150, 4), bare()); [rod((D + 108, s * 70, -40), (D + 108, s * 70, Z + 104), 2.6, yellow(), 8) for s in (-1, 1)]; [rod((D + 8, s * 70, h), (D + 108, s * 70, h), 1.9, yellow(), 8) for s in (-1, 1) for h in (Z + 54, Z + 104)]
+    box((D + 60, 0, Z - 2), (112, 150, 4), bare()); [rod((D + 108, s * 70, -40), (D + 108, s * 70, Z + 104), 2.6, yellow_old(), 8) for s in (-1, 1)]; [rod((D + 8, s * 70, h), (D + 108, s * 70, h), 1.9, yellow_old(), 8) for s in (-1, 1) for h in (Z + 54, Z + 104)]
     for i in range(4): box((D + 128 + i * 25, 0, Z - 22 - i * 22), (26, 96, 3), bare())
     for s in (-1, 1): box((D + 165, s * 50, Z - 48), (math.hypot(110, 96) + 14, 3, 16), bare(), (0, .72, 0))
     # the flue, the aerial, the dish, the heater's box, drums
     turned((-190, 50, Z + H - 8), [(12, 0), (12, 68), (18, 70), (18, 74), (9, 86)], bare(), n=16); rod((-250, -80, Z + H - 2), (-250, -80, Z + H + 330), 3, grey(), 8); [rod((-295, -80, Z + H + h), (-205, -80, Z + H + h), 1.2, grey(), 6) for h in (310, 270, 230)]; [pipe([(-250, -80, Z + H + 300), p], .5, bare(), 5, (.1, 30)) for p in ((-60, 90, Z + H), (-290, 110, Z + H), (-30, -110, Z + H))]
     turned((180, -40, Z + H + 40), [(4, 0), (30, 6), (52, 20), (60, 30), (58, 30), (50, 21), (28, 8), (2, 2)], white_(), (.7, -.5, .6), 32); rod((180, -40, Z + H), (180, -40, Z + H + 44), 3.4, bare(), 8); box((-60, -W / 2 - 24, Z + 64), (110, 46, 84), grey()); [box((-60, -W / 2 - 47.6, Z + 34 + i * 9), (92, 1.6, 2), bare(), (.7, 0, 0)) for i in range(8)]
-    for x, y, a, t in ((-120, 210, 0, 0), (-60, 224, .6, 0), (-90, 270, 1.1, 1.5)): o = middle(one('barrel_03', 4000), (.5, .5, .5)); s = 88 / (o.dimensions.z * 100); put(o, (x, y, 36 if not t else 20), (t, 0, a), s)
+    for k, (x, y, z, turn, q) in enumerate(((-122, 212, 38, (.03, .02, .4), 1.), (-58, 226, 34, (-.05, .02, 2.6), .98), (-92, 276, 19, (1.5, 0, 1.1), .99), (-172, 262, 30, (.22, -.1, 4.), 1.))): drum((x, y, z), turn, k, q)
+    [lump(lambda q, x=x, y=y, z=z: Vector((x + q.x * 24, y + q.y * 23, z + max(0, q.z) * 7 + 1.2 * noise.noise(q * 2 + Vector((x, 0, 0))))), crust(), (20, 10)) for x, y, z in ((-121, 213, 81.4), (-57, 228, 76.2))]
     snow(); canopy(); within()
-def crust(): # clean snow, blown hard: its own even white and only the grain of the photograph
-    def make():
-        a = cloud(512, 1.8, seed=6)[..., None]; g_ = photo('snow_02', 'Diffuse', 512).mean(-1, keepdims=True); g_ = np.clip((g_ - g_.mean()) * .35, -.05, .05); return surface('SnowCrust', picture(save((np.array([.80, .84, .89], 'f') * (.93 + .10 * a) + g_).clip(0, 1), 'snowcrust_c.jpg')), picture(SRC / 'snow_02/snow_02_nor_gl.jpg', data=True), k=.75, bump=1.3)
-    return once('crust', make)
 def snow(): # on the roof; and what the wind has carried in at the door
-    N, V, F = 200, [], []; hx, hy, c_ = D + 2, W / 2 - 1, 22.; top = lambda x, y: Z + H + 21 + 9 * noise.noise(Vector((x / 105, y / 80, 5))) + 2.2 * noise.noise(Vector((x / 26, y / 26, 1))) + 7 * noise.noise(Vector((x / 240, 2, 2)))
-    def rim(t): # round the roof: a rectangle with round corners, and which way is out
-        a = 2 * pi * t; k = max(abs(cos(a)) / hx, abs(sin(a)) / hy); x, y = cos(a) / k, sin(a) / k; ix, iy = max(-hx + c_, min(hx - c_, x)), max(-hy + c_, min(hy - c_, y)); d = Vector((x - ix, y - iy, 0)); d = d.normalized() if d.length > .01 else Vector((1, 0, 0)); return Vector((ix, iy, 0)) + d * c_, d
-    for k_ in (0., .3, .6, .82, 1.):
-        for i in range(N): p, d = rim(i / N); q = (p - d * 30) * k_; V.append(Vector((q.x, q.y, top(q.x, q.y))))
-    for g_, h_ in ((-.6, -.01), (.5, -.03), (.92, -.10), (1., -.34), (.94, -.66), (.8, -.90), (.3, -1.), (-1.2, -.98)): # its thick edge: hangs over here, has broken off there, and turns under
-        for i in range(N):
-            p, d = rim(i / N); e = noise.noise(Vector((p.x / 46, p.y / 46, 9))); br_ = float(ramp(noise.noise(Vector((p.x / 70, p.y / 70, 3))), .22, .34)); o_ = (9 + 13 * e) * (1 - br_) - 13 * br_; T_ = (24 + 15 * e) * (1 - br_) + 19 * br_; q = p + d * (o_ if g_ == 1. else o_ - (1 - max(g_, -1.2)) * (7 * (1 - br_) + 3 * br_)); z = top(q.x, q.y) + h_ * T_; V.append(Vector((q.x, q.y, z)) + (d * 2.6 + Vector((0, 0, 1.2))) * noise.noise(Vector((q.x / 8, q.y / 8, z / 7))) + d * 3 * noise.noise(Vector((q.x / 21, q.y / 21, z / 12))))
-    F = [(k_ * N + i, (k_ + 1) * N + i, (k_ + 1) * N + (i + 1) % N, k_ * N + (i + 1) % N) for k_ in range(len(V) // N - 1) for i in range(N)]; o = shape('snow', V, F, crust(), [[((V[k][0] + .5 * V[k][2]) / 150, (V[k][1] + .6 * V[k][2]) / 150) for k in f_] for f_ in F]); o.data.polygons.foreach_set('use_smooth', [True] * len(F))
+    rim, T = snowcap(D + 1, W / 2 + 1, Z + H, 3., 17.)
     r = random.Random(12); ice = once('icicle', lambda: flat('Icicle', (.62, .74, .80), .08))
     for i in range(64): # icicles in rows where it dripped, none over the door
-        p, d = rim(r.choice((.21, .27, .30, .71, .78, .83)) + r.gauss(0, .014))
-        if p.x > D - 20 and p.y < 60: continue
-        l = r.uniform(5, 30) * r.random() + 4; a = Vector((p.x, p.y, Z + H - 8)) + d * 3; pipe([a, a + Vector((rnd(-.4, .4), 0, -l * .5)), a + Vector((rnd(-.8, .8), 0, -l))], lambda t, l=l: (1.0 + l * .035) * (1 - t) ** .7 + .12, ice, 7, (.1, 60), lumps=.12)
+        p, d, back, h = rim(r.choice((.12, .17, .21, .24, .30, .36, .71, .78)) + r.gauss(0, .014))
+        if h < 8 or back > 12 or p.x > D - 20 and p.y < 60: continue
+        l = r.uniform(5, 30) * r.random() + 4; a = Vector((p.x, p.y, Z + H - 7 + max(0, back) * .5)) + d * .5; pipe([a, a + Vector((rnd(-.4, .4), 0, -l * .5)), a + Vector((rnd(-.8, .8), 0, -l))], lambda t, l=l: (1.0 + l * .035) * (1 - t) ** .7 + .12, ice, 7, (.1, 60), lumps=.12)
     V, F = [], []; n, m = 30, 14
     for i in range(n + 1):
         for j in range(m + 1): u, v = i / n, j / m * 2 - 1; x = D - 9 - u * 175; w = 44 + 42 * u + 9 * noise.noise(Vector((u * 4, 7, 0))); y = max(-W / 2 + 10, min(W / 2 - 10, 14 * u + v * w)); h = 15 * (1 - u) ** 1.3 * (1 - abs(v) ** 2.4) * (1 + .5 * noise.noise(Vector((x / 40, y / 30, 2)))) ; V.append((x, y, Z + 8.6 + h - (1.2 if h < .8 else 0)))
@@ -102,7 +91,7 @@ def canopy(): # the blue canopy: one end frozen to the roof, the cloth hangs ove
         for j in range(m + 1): u, v = i / n, j / m; w = 128 - 34 * (1 - u) ; V.append((D - 118 + u * (238 + 50 * noise.noise(Vector((v * 3.1, 4, 4))) + 14 * noise.noise(Vector((v * 14, 4, 4)))), 74 + (v - .5) * w + 3 * sin(v * 17) * (1 - u), Z + H + 39 + (4 * sin(v * 29 + 1.5 * sin(v * 7) + u * 2) + 2 * sin(v * 13 + 1)) * (1 - .6 * u) + 2 * noise.noise(Vector((u * 7, v * 5, 2)))))
     k = m + 1; F = [(i * k + j, (i + 1) * k + j, (i + 1) * k + j + 1, i * k + j + 1) for i in range(n) for j in range(m)]   # torn off unevenly at its low end
     sc = bpy.context.scene; me = bpy.data.meshes.new('cloth'); me.from_pydata([[c * S_ for c in q] for q in V], [], F); co = bpy.data.objects.new('cloth', me); sc.collection.objects.link(co); pin = co.vertex_groups.new(name='pin'); pin.add([q for q in range(len(V)) if q // k < 8], 1., 'REPLACE'); hard = []
-    for a, b in (((-D, -W / 2 - 1, Z - 20), (D + 9, W / 2 + 9, Z + H + 30)),):
+    for a, b in (((-D, -W / 2 - 1, Z - 20), (D + 7, W / 2 + 6, Z + H + 30)),):
         c = [(a[0] if x < 0 else b[0], a[1] if y < 0 else b[1], a[2] if z < 0 else b[2]) for z in (-1, 1) for x, y in ((-1, -1), (1, -1), (1, 1), (-1, 1))]; hm = bpy.data.meshes.new('hard'); hm.from_pydata([[q * S_ for q in p] for p in c], [], [(3, 2, 1, 0), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)]); h = bpy.data.objects.new('hard', hm); sc.collection.objects.link(h); bv = h.modifiers.new('b', 'BEVEL'); bv.width = .07; bv.segments = 4; h.modifiers.new('c', 'COLLISION'); h.collision.thickness_outer = .012; h.collision.cloth_friction = 25; hard.append(h)
     md = co.modifiers.new('cloth', 'CLOTH'); q = md.settings; q.quality = 14; q.mass = .02; q.tension_stiffness = q.compression_stiffness = 60; q.shear_stiffness = 20; q.bending_stiffness = .02; q.air_damping = .4; q.vertex_group_mass = 'pin'; md.collision_settings.distance_min = .012; md.collision_settings.use_self_collision = True; md.collision_settings.self_distance_min = .008; md.point_cache.frame_start, md.point_cache.frame_end = 1, 170
     for f_ in range(1, 171): sc.frame_set(f_)
@@ -115,7 +104,6 @@ def canopy(): # the blue canopy: one end frozen to the roof, the cloth hangs ove
         for q in f_: nn[q] += w
     for P, G in ((V, F), ([Vector(p) - w.normalized() * .35 for p, w in zip(V, nn)], [f_[::-1] for f_ in F])): o = shape('canopy', P, G, blue(), [uv(f_) for f_ in G]); o.data.polygons.foreach_set('use_smooth', [True] * len(G))
     print('canopy', [round(min(p[c] for p in V)) for c in range(3)], [round(max(p[c] for p in V)) for c in range(3)])
-    for x, y, r in ((D - 112, 66, 62), (D - 62, 104, 30), (D - 74, 44, 22)): lump(lambda q, x=x, y=y, r=r: Vector((x, y, Z + H + 15)) + Vector((q.x * r, q.y * r * .7, max(0, q.z) * 24)) * (1 + .3 * noise.noise(q * 1.7 + Vector((x, 0, 0)))), crust(), (20, 10))
     w = once('cordwhite', lambda: acg('Rope001', (1.25, 1.35, 1.5), .75)); f_ = Z + 9
     for d in (0, 1): pipe(path(tips[d], (D + 14, 26 + d * 6, Z + 128), (D + 2, 35 + d * 2, Z + 101 - d * 3), (D - 60, 22 - d * 2, Z + 82 - d * 12), (60, -14 - d * 5, Z + 72 - d * 15), (-104, -40, Z + 86), n=8), .55, w, 6, (.3, 9))
     lash((-107, -41, Z + 86), 3.1, (0, 0, 1), 3, .55); pipe(path((-107, -38, Z + 85), (-100, -30, Z + 70), (-104, -26, Z + 48), (-98, -30, Z + 40), n=5), .55, w, 6, (.3, 9))

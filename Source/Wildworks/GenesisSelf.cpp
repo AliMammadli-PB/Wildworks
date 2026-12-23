@@ -42,8 +42,9 @@ int32 UGenesisSession::SelfRank(FName On)
 {
 	const FString K=On.ToString();
 	if (K.StartsWith(TEXT("hurt."))||K==TEXT("die")) return 0;
+	if (K.StartsWith(TEXT("again."))) return 3;
 	for (const TCHAR* Head:{TEXT("goal."),TEXT("era."),TEXT("take."),TEXT("make."),TEXT("build."),TEXT("see."),TEXT("first."),TEXT("start")}) if (K.StartsWith(Head)) return 2;
-	static const TSet<FString> Talk={TEXT("again.take"),TEXT("again.wood"),TEXT("again.ore"),TEXT("chop"),TEXT("fell"),TEXT("hunt.start"),TEXT("hunt.hit"),TEXT("hunt.kill"),TEXT("roast"),TEXT("eat"),
+	static const TSet<FString> Talk={TEXT("chop"),TEXT("fell"),TEXT("hunt.start"),TEXT("hunt.hit"),TEXT("hunt.kill"),TEXT("roast"),TEXT("eat"),
 		TEXT("rain"),TEXT("thunder"),TEXT("snow"),TEXT("heat"),TEXT("wind"),TEXT("night"),TEXT("morning"),TEXT("fire"),TEXT("idle"),TEXT("lonely"),TEXT("works"),TEXT("stopped"),TEXT("drive"),TEXT("sail")};
 	return Talk.Contains(K)?3:1;
 }
@@ -54,11 +55,25 @@ bool UGenesisSession::Hushed() const // somebody else has the word, or nobody ha
 // What happened. True: he has begun to say something about it.
 bool UGenesisSession::Self(FName On)
 {
-	const auto* Of=GXSelfOf(On);
 	const int32 Much=UWWUserSettings::Get()->SelfTalk;
-	if (!Of||!S||!bPlaced||Much<=0||(NoSave&&!bSelfTest)) return false;
+	if (!GXSelfOf(On)||!S||!bPlaced||Much<=0||(NoSave&&!bSelfTest)) return false;
 	const int32 Rank=SelfRank(On);
 	const double Now=C->GetWorld()->GetTimeSeconds();
+	if (Rank==0&&On!="die")
+	{
+		// A sentence for the first blow; the next ones leave no time for more than a cry.
+		const double Since=Now-SelfBlow;
+		if (Since>=0&&Since<.3) return true; // the same blow, told twice
+		SelfBlow=Now;
+		if (Since>=0&&Since<6&&GXSelfOf("hurt.cry")) On="hurt.cry";
+	}
+	// The same mistake once more: now it is he himself who gets it.
+	static const TSet<FName> Mistakes={"wrong.tool","wrong.fist","miss","miss.beast","cannot.build","too.far","no.port","missing","bed.day","eat.full","no.fuel","overload"};
+	if (const double* Was=SelfAt.Find(On);Was&&Mistakes.Contains(On)&&Now-*Was<120&&GXSelfOf("wrong"))
+	{
+		if (Now-*Was<12) return false;
+		On="wrong";
+	}
 	const FName Once=*(TEXT("Self.")+On.ToString());
 	if (Rank==2)
 	{
@@ -68,14 +83,27 @@ bool UGenesisSession::Self(FName On)
 		if (SelfWait.Num()>3) SelfWait.RemoveAt(0);
 		return false;
 	}
-	if (Rank==3&&Much<2) return false;
+	if (Rank==3&&(Much<2||!SelfWait.IsEmpty())) return false; // what he has to teach goes before chatter
 	const bool bBusy=Now<SelfEnd;
 	if (Rank>0&&(Hushed()||(bBusy&&(Rank>=SelfNow||SelfNow==0)))) return false;
 	if (Rank==0&&(Title>0||bFilm)) return false;
 	static const float Pause[]={5,25,70}; // seconds between two of a kind
-	if (const double* Was=SelfAt.Find(On);Was&&Now-*Was<Pause[Rank==3?2:Rank]*(Rank==3?(Much>2?.6:1.):1.)) return false;
+	if (const double* Was=SelfAt.Find(On);Was&&Now-*Was<(On=="hurt.cry"?.8:On=="wrong"?12.:Pause[Rank==3?2:Rank]*(Rank==3&&Much>2?.6:1.))) return false;
 	if (Rank==3&&Now-SelfEnd<(Much>2?25:60)) return false;
 	return Utter(On,Rank);
+}
+// He stops in the middle. A lesson that was cut short is given again from its beginning.
+void UGenesisSession::SelfBreak(float Fade)
+{
+	const double Now=C->GetWorld()->GetTimeSeconds();
+	if (Now<SelfEnd-1&&SelfNow==2&&SelfLines().IsValidIndex(SelfLine))
+	{
+		const auto& L=SelfLines()[SelfLine];
+		S->Seen.Remove(*(FString(TEXT("Self."))+L.On));S->Seen.Remove(*(FString(TEXT("Self."))+L.Id));
+		SelfUsed.Remove(SelfLine);SelfWait.Insert(FName(L.On),0);
+	}
+	if (SelfVoice) SelfVoice->FadeOut(Fade,0);
+	SelfVoice=nullptr;SelfEnd=FMath::Min(SelfEnd,Now);
 }
 bool UGenesisSession::Utter(FName On,int32 Rank)
 {
@@ -93,13 +121,12 @@ bool UGenesisSession::Utter(FName On,int32 Rank)
 	if (Open.IsEmpty()) return false;
 	const int32 N=Open[FMath::RandHelper(Open.Num())];
 	const auto& L=List[N];
+	SelfBreak(.06f);
 	SelfUsed.Add(N);SelfLine=N;SelfNow=Rank;
 	if (Rank==2) S->Seen.AddUnique(*(TEXT("Self.")+On.ToString()));
 	if (L.Once) S->Seen.AddUnique(*(FString(TEXT("Self."))+L.Id));
 	const double Now=C->GetWorld()->GetTimeSeconds();
 	SelfAt.Add(On,Now);
-	if (SelfVoice) SelfVoice->FadeOut(.06f,0);
-	SelfVoice=nullptr;
 	const FString File=FString(L.Id)+TEXT("_")+Tr(TEXT("AZ"),TEXT("EN"),TEXT("TR"));
 	auto* Wave=LoadObject<USoundBase>(nullptr,*FString::Printf(TEXT("/Game/Genesis/Self/%s.%s"),*File,*File),nullptr,LOAD_NoWarn|LOAD_Quiet);
 	const float Loud=UWWUserSettings::Get()->SelfVolume;
@@ -114,7 +141,7 @@ void UGenesisSession::SelfTick(float Dt)
 {
 	if (!bPlaced||!S||SelfLines().IsEmpty()||Title>0||(NoSave&&!bSelfTest)) return;
 	const double Now=C->GetWorld()->GetTimeSeconds();
-	if (Hushed()&&Now<SelfEnd&&SelfNow>0) {if (SelfVoice) SelfVoice->FadeOut(.3f,0);SelfVoice=nullptr;SelfEnd=Now;} // the radio, a note: he listens
+	if (Hushed()&&Now<SelfEnd&&SelfNow>0) SelfBreak(.3f); // the radio, a note: he listens
 	const FVector Me=C->GetActorLocation();
 	const FRotator Eyes=C->GetControlRotation();
 	if (!Eyes.Equals(SelfEyes,.05f)||FVector::DistSquared(Me,SelfSpot)>400||Action>0) {SelfEyes=Eyes;SelfSpot=Me;SelfStill=0;}
@@ -238,7 +265,7 @@ void UGenesisSession::SelfTest()
 	auto* Set=UWWUserSettings::Get();
 	const int32 Much=Set->SelfTalk;const bool Rude=Set->bRude;const TArray<FName> Seen0=S->Seen;
 	bSelfTest=true;Set->SelfTalk=3;Set->bRude=true;
-	auto Calm=[&]{SelfEnd=-1000;SelfAt.Reset();SelfNow=9;SelfWait.Reset();};
+	auto Calm=[&]{SelfEnd=SelfBlow=-1000;SelfAt.Reset();SelfNow=9;SelfWait.Reset();};
 	TMap<FName,int32> Many;
 	for (const auto& L:List) Many.FindOrAdd(FName(L.On))++;
 	int32 Sounds1=0,Twice=0,Mute=0;
@@ -252,15 +279,20 @@ void UGenesisSession::SelfTest()
 	UE_LOG(LogTemp,Display,TEXT("GENESIS SELF: %d lines, %d triggers, %d of %d recordings"),List.Num(),Many.Num(),Sounds1,3*List.Num());
 	Expect(Mute==0,TEXT("every line has its turn"));
 	Expect(Twice==0,TEXT("none is said twice running"));
-	if (Many.Contains("full")&&Many.Contains("hurt.fall")&&Many.Contains("take.Stone"))
+	if (Many.Contains("full")&&Many.Contains("hurt.fall")&&Many.Contains("hurt.cry")&&Many.Contains("wrong")&&Many.Contains("take.Stone"))
 	{
 		S->Seen.Reset();
 		Calm();Self("full");const int32 A=SelfLine;Self("full");
 		Expect(FName(List[A].On)=="full"&&SelfLine==A,TEXT("a warning is not said twice in a breath"));
 		Self("hurt.fall");Expect(FName(List[SelfLine].On)=="hurt.fall",TEXT("pain cuts in"));
 		Self("heavy");Expect(FName(List[SelfLine].On)=="hurt.fall",TEXT("and nothing cuts pain off"));
+		SelfBlow-=3;Self("hurt.fall");Expect(FName(List[SelfLine].On)=="hurt.cry",TEXT("a second blow is only a cry"));
+		Calm();SelfAt.Add("wrong.tool",C->GetWorld()->GetTimeSeconds()-40);Self("wrong.tool");
+		Expect(FName(List[SelfLine].On)=="wrong",TEXT("the same mistake twice, and he scolds himself"));
 		Calm();Self("take.Stone");SelfLook=0;SelfTick(.01f);
 		Expect(S->Seen.Contains("Self.take.Stone"),TEXT("the first stone is named"));
+		Self("hurt.fall");Expect(!S->Seen.Contains("Self.take.Stone")&&SelfWait.Contains("take.Stone"),TEXT("a lesson cut short waits to be given again"));
+		S->Seen.AddUnique("Self.take.Stone");
 		Calm();Self("take.Stone");Expect(SelfWait.IsEmpty(),TEXT("and only the first"));
 		Set->SelfTalk=0;Calm();SelfLine=-1;Self("full");Expect(SelfLine<0,TEXT("told to be silent, he is"));
 		Set->SelfTalk=3;Set->bRude=false;int32 Bad=0;

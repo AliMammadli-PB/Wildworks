@@ -115,7 +115,7 @@ void UGenesisSession::Perform()
 		const int32 Strands=P.Id>0&&P.Kind=="Leaf"&&C->Inventory->Add("Fiber",2)?2:0;
 		Feedback(FString::Printf(TEXT("+%d   %s"),P.Count,*Name(P.Kind))+(Strands?FString::Printf(TEXT("      +%d   %s"),Strands,*Name("Fiber")):FString()));
 		C->Sound(C->PickSounds,.8f);
-		Self("again.take");
+		if(!Self(*(TEXT("again.")+P.Kind.ToString())))Self("again.take");
 		P.Model->SetActorEnableCollision(false);
 		Flights.Add({P.Model,P.Model->GetActorLocation(),0,float(P.Model->GetActorScale3D().X)});
 		Items.RemoveAt(I); Pickup=-1;

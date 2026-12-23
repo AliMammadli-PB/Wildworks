@@ -7,10 +7,10 @@ if len(sys.argv) > 1: shutil.copyfile(sys.argv[1], FILE)
 rows = json.loads(FILE.read_text(encoding='utf-8')) if FILE.exists() else []
 code = ''.join(f.read_text(encoding='utf-8') for f in SRC.glob('*.cpp'))
 known = set(re.findall(r'"((?:hurt|low|hunt|again|tree|boar|wolf|wrong|miss|no|cannot|too|eat|bed|boat|truck|swim|dark|see|first|friend)\.[a-z.]+)"', code)) | set(re.findall(r'(?:Self|Turn)\((?:TEXT\()?"([a-z.]+)"', code))
-known |= {'friend.in', 'friend.out', 'friend.down', 'see.sea', 'see.lake', 'see.giant', 'see.tree', 'swim', 'first.night', 'first.morning', 'first.rain', 'first.thunder'} | {f'era.{n}' for n in range(1, 9)}
+known |= {'wrong', 'friend.in', 'friend.out', 'friend.down', 'see.sea', 'see.lake', 'see.giant', 'see.tree', 'swim', 'first.night', 'first.morning', 'first.rain', 'first.thunder'} | {f'era.{n}' for n in range(1, 9)}
 items = set(re.findall(r"^add\('(\w+)'", (ROOT / 'Tools/genesis_catalog.py').read_text(encoding='utf-8'), re.M)) | set('Stone Branch Fiber Leaf Clay IronOre CopperOre Coal'.split())
 goals = set(re.findall(r'^\t+\{"(\w+)",\d+,(?:true|false),SAY', (SRC / 'GenesisEra.cpp').read_text(encoding='utf-8'), re.M))
-known |= {f'goal.{g}{a}' for g in goals for a in ('', 'Auto')} | {f'{h}.{i}' for h in ('take', 'make', 'build') for i in items}
+known |= {f'goal.{g}{a}' for g in goals for a in ('', 'Auto')} | {f'{h}.{i}' for h in ('take', 'make', 'build', 'again') for i in items}
 wrong, ids, out = [], set(), []
 text = lambda s: s.replace('\\', '\\\\').replace('"', '\\"')
 for r in rows:

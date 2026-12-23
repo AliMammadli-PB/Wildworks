@@ -517,11 +517,12 @@ public:
 	bool Utter(FName On,int32 Rank);
 	bool Hushed() const;
 	void SelfTick(float Dt);
+	void SelfBreak(float Fade);
 	void DrawSelf(AWWHUD& H,float W);
 	void SelfTest();
 	UPROPERTY() TObjectPtr<UAudioComponent> SelfVoice;
 	int32 SelfLine=-1,SelfNow=9,SelfEra=-1,SelfPart=-1,Missed=0; // SelfNow: the rank of what he said last
-	double SelfEnd=-1000;
+	double SelfEnd=-1000,SelfBlow=-1000;
 	TMap<FName,double> SelfAt;
 	TSet<int32> SelfUsed;
 	TSet<FName> SelfKnown;

@@ -140,7 +140,7 @@
  "DryRack": {"place": "built by the player", "bump": "box", "axe": false, "note": "170 long along X; the poles go 4 cm into the ground", "triangles": 17740},
  "Bed": {"place": "built by the player", "bump": "box", "axe": false, "note": "takes the place of CampKit's, same size and way", "triangles": 32480},
  "Kiln": {"place": "built by the player", "bump": "box", "axe": false, "note": "mouth to +X; soot round the mouth and on the chimney; the live coals are the surface Fire", "triangles": 39970},
- "Wood": {"place": "carried", "bump": "none", "axe": false, "triangles": 2048},
+ "Wood": {"place": "carried", "bump": "none", "axe": false, "triangles": 2680},
  "Plank": {"place": "carried", "bump": "none", "axe": false, "triangles": 756},
  "Copper": {"place": "carried", "bump": "none", "axe": false, "triangles": 2658},
  "Ingot": {"place": "carried", "bump": "none", "axe": false, "triangles": 2658},
@@ -319,5 +319,12 @@
  "HangFiber": {"place": "on trunks, 110-170 cm", "bump": "", "axe": false, "note": "origin at the bark, +X outwards", "triangles": 697},
  "HangBranch": {"place": "on trunks", "bump": "", "axe": false, "note": "origin at the bark, +X outwards", "triangles": 2542},
  "HangLeaf": {"place": "on trunks", "bump": "", "axe": false, "note": "origin at the bark, +X outwards", "triangles": 1202},
- "HangBerry": {"place": "on trunks", "bump": "", "axe": false, "note": "origin at the bark, +X outwards", "triangles": 4290}
+ "HangBerry": {"place": "on trunks", "bump": "", "axe": false, "note": "origin at the bark, +X outwards", "triangles": 4290},
+ "WoodPile1": {"place": "camps, houses: a stacked row, long side X", "bump": "mesh", "axe": false, "note": "stakes go 29 cm into the ground: level ground only", "triangles": 65034},
+ "WoodPile2": {"place": "camps, huts: a heap beside its chopping block", "bump": "mesh", "axe": false, "note": "chips lie on the ground: level ground, or sink it 1 cm", "triangles": 18858},
+ "WoodPile3": {"place": "camps, wood edge: poles, long side X", "bump": "mesh", "axe": false, "note": "already 2.6 cm in the ground", "triangles": 49730},
+ "WoodPile4": {"place": "camps, saw places: rounds not split yet", "bump": "mesh", "axe": false, "note": "already 2 cm in the ground", "triangles": 7652},
+ "TrunkTwigs1": {"place": "FirVale, OldWood: round the trunk of a grown fir, origin on its axis at the ground, any turn", "bump": "none", "axe": false, "note": "reaches 37 to 260 cm; for trunks 12 to 18 cm in radius, scale X and Y with thicker ones; not on giants or young firs", "triangles": 58532},
+ "TrunkTwigs2": {"place": "FirVale, OldWood, as TrunkTwigs1", "bump": "none", "axe": false, "note": "fewer, longer, little lichen", "triangles": 36758},
+ "TrunkTwigs3": {"place": "FirVale by the stream, OldWood, Fen edge, as TrunkTwigs1", "bump": "none", "axe": false, "note": "shorter, most lichen: damp places", "triangles": 78550}
 }

@@ -20,9 +20,10 @@ except (KeyError, TypeError): pass
 # ---- what things are made of. paint, what is under it, how worn, how dirty, roughness, metal
 KIND = dict(
     paint=dict(c=(.135, .160, .172), worn=1.12, dirt=1., r=(.38, .62)), blue=dict(c=(.030, .085, .140), worn=1.05, dirt=.7, r=(.36, .6)), green=dict(c=(.050, .105, .075), worn=1.05, dirt=.75, r=(.38, .62)),
-    yellow=dict(c=(.50, .25, .016), worn=1.25, dirt=.8, r=(.38, .62)), red=dict(c=(.30, .028, .016), worn=1.05, dirt=.7, r=(.36, .6)), white=dict(c=(.46, .45, .41), worn=.75, dirt=.85, r=(.35, .6)), dark=dict(c=(.030, .033, .036), worn=.95, dirt=.8, r=(.42, .68)),
+    yellow=dict(c=(.50, .25, .016), worn=1.25, dirt=.8, r=(.38, .62)), red=dict(c=(.30, .028, .016), worn=1.05, dirt=.7, r=(.36, .6)), white=dict(c=(.45, .435, .385), worn=1., dirt=1.05, r=(.35, .6)), dark=dict(c=(.030, .033, .036), worn=.95, dirt=.8, r=(.42, .68)),
     zinc=dict(c=(.42, .435, .44), worn=0, dirt=.5, r=(.32, .52), metal=.92, spangle=.5), steel=dict(c=(.50, .49, .47), worn=0, dirt=.35, r=(.20, .38), metal=.95), cast=dict(c=(.105, .10, .095), worn=.15, dirt=.6, r=(.5, .75), metal=.6),
-    black=dict(c=(.018, .018, .019), worn=0, dirt=.45, r=(.45, .65)), strip=dict(c=(.30, .33, .27), worn=0, dirt=.7, r=(.35, .5)), rubber=dict(c=(.020, .020, .020), worn=0, dirt=.6, r=(.7, .88)), ink=dict(c=(.012, .012, .013), worn=.2, dirt=.3, r=(.4, .6)), sign2=dict(c=(.60, .20, .015), worn=.85, dirt=.65, r=(.3, .5)), sign=dict(c=(.62, .36, .012), worn=.3, dirt=.45, r=(.35, .5)), alu=dict(c=(.56, .565, .57), worn=0, dirt=.4, r=(.30, .46), metal=.95), brick=dict(c=(.24, .13, .085), worn=0, dirt=.9, r=(.85, .95)), concrete=dict(c=(.30, .29, .27), worn=0, dirt=.8, r=(.82, .95)),
+    black=dict(c=(.018, .018, .019), worn=0, dirt=.45, r=(.45, .65)), strip=dict(c=(.30, .33, .27), worn=0, dirt=.7, r=(.35, .5)), rubber=dict(c=(.020, .020, .020), worn=0, dirt=.6, r=(.7, .88)), ink=dict(c=(.012, .012, .013), worn=.2, dirt=.3, r=(.4, .6)), sign2=dict(c=(.56, .185, .015), worn=1.05, dirt=.8, r=(.3, .5)), sign=dict(c=(.62, .36, .012), worn=.3, dirt=.45, r=(.35, .5)), alu=dict(c=(.56, .565, .57), worn=0, dirt=.4, r=(.30, .46), metal=.95), brick=dict(c=(.24, .13, .085), worn=0, dirt=.9, r=(.85, .95)), concrete=dict(c=(.30, .29, .27), worn=0, dirt=.95, r=(.82, .95), oil=.38, seep=.10),
+    blue2=dict(c=(.10, .125, .14), worn=1.45, dirt=1.25, r=(.45, .7)), yellow2=dict(c=(.46, .235, .018), worn=1.42, dirt=1.15, r=(.42, .68)), zinc2=dict(c=(.33, .34, .335), worn=.78, dirt=.95, r=(.42, .66), metal=.8, spangle=.5), wood3=dict(c=(.235, .185, .135), worn=0, dirt=.6, r=(.75, .95)), grease=dict(c=(.014, .011, .008), worn=0, dirt=.1, r=(.16, .34)),
     hot=dict(c=(.17, .125, .10), worn=.35, dirt=.8, r=(.55, .8), metal=.5), coal=dict(c=(.022, .022, .024), worn=0, dirt=.2, r=(.35, .8)), hazard=dict(c=(.54, .29, .015), worn=1.2, dirt=.85, r=(.38, .62), stripe=9.), copper=dict(c=(.55, .25, .13), worn=0, dirt=.4, r=(.25, .45), metal=.95),
     bark=dict(c=(.135, .095, .068), grain=1., worn=0, dirt=.9, r=(.85, .98)), wood=dict(c=(.42, .27, .14), worn=0, dirt=.45, r=(.6, .85)), wood2=dict(c=(.29, .165, .080), worn=0, dirt=.5, r=(.65, .9)), leaf=dict(c=(.034, .075, .026), worn=0, dirt=.25, r=(.6, .85)), leaf2=dict(c=(.085, .115, .030), worn=0, dirt=.2, r=(.6, .85)), soil=dict(c=(.040, .027, .018), worn=0, dirt=.3, r=(.9, .98)))
 made = {}
@@ -30,7 +31,7 @@ def stuff(name, period=None):
     """period: centimetres along X after which the stains come round again, for what is laid end to end"""
     key = name, period
     if key in made: return made[key]
-    k = dict(grain=0., worn=0, dirt=.5, r=(.4, .6), metal=0., spangle=0., stripe=0.); k.update(KIND[name]); m = made[key] = bpy.data.materials.new('S_' + name); m.use_nodes = True
+    k = dict(grain=0., worn=0, dirt=.5, r=(.4, .6), metal=0., spangle=0., stripe=0., oil=.82, seep=.04); k.update(KIND[name]); m = made[key] = bpy.data.materials.new('S_' + name); m.use_nodes = True
     t = m.node_tree; new, l = t.nodes.new, t.links.new; t.nodes.clear()
     def do(op, *a, clamp=False):
         n = new('ShaderNodeMath'); n.operation = op; n.use_clamp = clamp
@@ -81,7 +82,7 @@ def stuff(name, period=None):
     base = mix(do('MULTIPLY', dust, .75), base, (.205, .175, .135))
     low = do('MULTIPLY', do('MULTIPLY', ground.outputs[0], step(do('ADD', z, do('MULTIPLY', do('SUBTRACT', fog(7, 5, off=101.), .5), -.34)), .20, .015)), step(fog(2.4, 5, off=111.), .30, .52, .55, 1.)); base = mix(do('MULTIPLY', low, .86), base, mix(mid, (.070, .050, .034), (.165, .125, .085)))   # what rain and boots throw up from the ground
     cover = do('MAXIMUM', do('MAXIMUM', soot, dust), low); metal = do('MULTIPLY', metal, do('SUBTRACT', 1., do('MULTIPLY', cover, .9)), clamp=True); rough = do('ADD', do('MULTIPLY', rough, do('SUBTRACT', 1., cover)), do('MULTIPLY', cover, .84), clamp=True)
-    leak = do('MULTIPLY', do('MULTIPLY', do('MAXIMUM', do('MULTIPLY', up, step(fog(11, 3, off=121.), .60, .64)), do('MULTIPLY', do('MULTIPLY', side, step(fog(3.4, 3, (1, 1, .05), 131.), .66, .72)), step(fog(26, 3, off=141.), .52, .60))), ground.outputs[0]), .82)   # oil: pools on what lies, long tongues on what stands
+    leak = do('MULTIPLY', do('MULTIPLY', do('MAXIMUM', do('MULTIPLY', up, step(fog(11, 3 if k['oil'] > .5 else 5, off=121.), .60, .60 + k['seep'])), do('MULTIPLY', do('MULTIPLY', side, step(fog(3.4, 3, (1, 1, .05), 131.), .66, .72)), step(fog(26, 3, off=141.), .52, .60))), ground.outputs[0]), k['oil'])   # oil: pools on what lies, long tongues on what stands
     base = mix(leak, base, (.010, .008, .006)); rough = do('ADD', do('MULTIPLY', rough, do('SUBTRACT', 1., leak)), do('MULTIPLY', leak, .22), clamp=True); metal = do('MULTIPLY', metal, do('SUBTRACT', 1., leak), clamp=True)
     bp = new('ShaderNodeBump'); bp.inputs['Strength'].default_value = .5; bp.inputs['Distance'].default_value = .0007; l(do('ADD', high, do('MULTIPLY', mid, .25)), bp.inputs['Height']); l(bev.outputs[0], bp.inputs['Normal'])
     b = new('ShaderNodeBsdfPrincipled'); l(base, b.inputs['Base Color']); l(rough, b.inputs['Roughness']); l(metal, b.inputs['Metallic']) if not isinstance(metal, float) else None; l(bp.outputs[0], b.inputs['Normal']); o = new('ShaderNodeOutputMaterial'); l(b.outputs[0], o.inputs[0]); e = new('ShaderNodeEmission'); e.name = 'E'
@@ -183,6 +184,7 @@ def glowing(o): # its faces on their cell of the one picture of all that glows (
         for i in p.loop_indices:
             c = whole[me.loops[i].vertex_index]; u, v = ((c.dot(d) - a[j]) / max(b[j] - a[j], 1e-6) for j, d in enumerate((U, V)))
             if round_: u, v = .5, (c.z - lo[2]) / max(hi[2] - lo[2], 1e-6)
+            if kind == 'GX_Plasma': u, v = abs(math.atan2(c.y - mid.y, c.x - mid.x) * 1.5 / pi % 1 * 2 - 1), (c.z - lo[2]) / max(hi[2] - lo[2], 1e-6)   # round the ring and back, no seam
             u, v = E + u * (1 - 2 * E), E + v * (1 - 2 * E); lay.data[i].uv = ((x0 + u * w) / shine_.N, 1 - (y0 + (1 - v) * h) / shine_.N)
 def glow_skin(out):
     if 'Glow!' in made: return made['Glow!']

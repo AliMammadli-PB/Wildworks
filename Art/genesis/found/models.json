@@ -114,7 +114,7 @@
  "LiftSeg": {"place": "built by the player", "bump": "mesh", "axe": false, "note": "one metre: repeat, do not stretch", "triangles": 3176},
  "Splitter": {"place": "built by the player", "bump": "block", "axe": false, "triangles": 5160},
  "Merger": {"place": "built by the player", "bump": "block", "axe": false, "triangles": 5156},
- "Lighthouse": {"place": "Lamp Rock", "bump": "mesh", "axe": false, "note": "door to +X, keeper's store at -X, the box of its current beside the door at 32 degrees; the foot goes 120 cm under the ground; panes: ClearPane", "triangles": 17342},
+ "Lighthouse": {"place": "Lamp Rock", "bump": "mesh", "axe": false, "note": "hollow: floor at z 14, iron stair twice round to the lamp room floor at 1490, 92 cm wide; hatch from 309 to 45 degrees; door opening 106 x 228 to +X, its leaf is LighthouseDoor; keeper's store at -X; the box of its current beside the door at 32 degrees; the foot goes 120 cm under the ground; panes: ClearPane. All places are in Blender's axes: in Unreal Y has the other sign", "triangles": 33728},
  "LighthouseLens": {"place": "Lamp Rock", "bump": "none", "axe": false, "note": "same place as Lighthouse; turns about its own Z when the light works; beams to +X and -X at z 1682; LampGlow is the bulb", "triangles": 6200},
  "Raft": {"place": "the sea, lakes", "bump": "mesh", "axe": false, "note": "waterline at z 0; the player stands on the boards, top at z 15", "triangles": 17950},
  "Rowboat": {"place": "the sea, lakes", "bump": "mesh", "axe": false, "note": "waterline at z 0, bow to +X, motor at -X; floor at z 7, over the water", "triangles": 10052},
@@ -326,5 +326,10 @@
  "WoodPile4": {"place": "camps, saw places: rounds not split yet", "bump": "mesh", "axe": false, "note": "already 2 cm in the ground", "triangles": 7652},
  "TrunkTwigs1": {"place": "FirVale, OldWood: round the trunk of a grown fir, origin on its axis at the ground, any turn", "bump": "none", "axe": false, "note": "reaches 37 to 260 cm; for trunks 12 to 18 cm in radius, scale X and Y with thicker ones; not on giants or young firs", "triangles": 58532},
  "TrunkTwigs2": {"place": "FirVale, OldWood, as TrunkTwigs1", "bump": "none", "axe": false, "note": "fewer, longer, little lichen", "triangles": 36758},
- "TrunkTwigs3": {"place": "FirVale by the stream, OldWood, Fen edge, as TrunkTwigs1", "bump": "none", "axe": false, "note": "shorter, most lichen: damp places", "triangles": 78550}
+ "TrunkTwigs3": {"place": "FirVale by the stream, OldWood, Fen edge, as TrunkTwigs1", "bump": "none", "axe": false, "note": "shorter, most lichen: damp places", "triangles": 78550},
+ "LighthouseDoor": {"place": "in the Lighthouse at (344, -52, 15)", "bump": "mesh", "axe": false, "note": "hinge at the origin, shut it reaches to +Y; opens inwards by turning about Z, 83 degrees at most (Blender's axes: in Unreal Y and the turn have the other sign)", "triangles": 1508},
+ "RelayBoard": {"place": "in the Lighthouse at (-262, 0, 14), facing the door", "bump": "mesh", "axe": false, "note": "six BoardLamps at x 18, z 184, y -46 -33 -20 20 33 46; ESAS at -Y, which is the reader's left; RelaySwitch at (21, 0, 109); RelayArm at (19.6, 8.4, 148)", "triangles": 6474},
+ "RelaySwitch": {"place": "on RelayBoard", "bump": "none", "axe": false, "note": "hinge at the origin, along Z; at rest straight out; 80 degrees to either side is a throw", "triangles": 248},
+ "RelayArm": {"place": "in RelayBoard, behind its glass", "bump": "none", "axe": false, "note": "hinge at the origin, about X; it reaches to -Y; 6 degrees up at rest, 0 when the relay pulls", "triangles": 80},
+ "BoardLamp": {"place": "on RelayBoard, six times", "bump": "none", "axe": false, "note": "glass to +X; material BoardLampGlass is what lights", "triangles": 284}
 }

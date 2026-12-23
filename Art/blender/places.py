@@ -30,10 +30,63 @@ def snow_(): # the snow that lies on the island
 
 # ---- the lighthouse: 21 m, lime over stone, a red gallery and a lamp that can turn by itself
 def tower_r(z): return 330 - 120 * (z / 1480) ** .8
+# Inside: a floor at 14, an iron stair along the wall, 92 wide, twice round and up through a quarter of the lamp room's floor (1490).
+WALL, IN, STAIR = 30., 14., 92.
+def inner_r(z): return tower_r(min(max(z, 0), 1430)) - WALL
+def stairs(): # for every tread: its height, where it begins and ends, the radii of its two edges. The last ten are steep, as on a ship: so the hatch need not be larger
+    low, steep, top = 67, 10, 1490.; end = pi / 4 + 4 * pi; start = .95; H = [IN + (top - 260 - IN) * (k + 1) / low for k in range(low)] + [top - 260 + 26. * (k + 1) for k in range(steep)]; clear = [min(inner_r(h + 175) - 2, 168. if k >= low - 3 else 999) - STAIR for k, h in enumerate(H)]   # the wall leans in: 92 at the height of the head
+    R = [min(inner_r(h) - 2, 168.) if k >= low else inner_r(h) - 2 for k, h in enumerate(H)]; g = [1. / (q + STAIR / 2) for q in clear]; up = [21. * q for q in g[low:]]; k_ = (end - start - sum(up)) / sum(g[:low]); step = [k_ * q for q in g[:low]] + up; a, out = start, []
+    for h, q, c, d in zip(H, R, clear, step): out.append((h, a, a + d, c, q)); a += d
+    return out
+HATCH = lambda: (stairs()[-1][2] - 1.68, stairs()[-1][2])
+SILLS = lambda: [((q := stairs()[k])[1] % (2 * pi), q[0] + 128) for k in (9, 27, 36, 45, 54, 63)]   # a window every few steps, breast high for who climbs
+def carve(o, tools): # cuts these bodies out of it; the cut wears what the tool wears
+    for t in tools:
+        parts[:] = [p for p in parts if p is not t]; bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active = o
+        m = o.modifiers.new('cut', 'BOOLEAN'); m.operation = 'DIFFERENCE'; m.solver = 'EXACT'; m.object = t; m.material_mode = 'TRANSFER'; bpy.ops.object.modifier_apply(modifier='cut'); bpy.data.objects.remove(t)
+    return o
+def spiral(at, n, mat, tile=100.): # a band between two lines: at(i) gives its two points
+    q = [at(i) for i in range(n + 1)]; V = [p for a in q for p in a]; F = [(2 * i, 2 * i + 2, 2 * i + 3, 2 * i + 1) for i in range(n)]; l = [0.]; [l.append(l[-1] + (Vector(b[0]) - Vector(a[0])).length / tile) for a, b in zip(q, q[1:])]; w = (Vector(q[0][1]) - Vector(q[0][0])).length / tile
+    return shape('band', V, F, mat, [[(l[i], 0), (l[i + 1], 0), (l[i + 1], w), (l[i], w)] for i in range(n)])
+def tread(): return once('tread', lambda: ph('rusty_metal_04', (.50, .44, .40), .2))
+def holes(st, limit=None): # tools for the door and the windows
+    out = [box((330, 0, 128.5), (130, 106, 229), st, tile=600)]
+    for a, h in SILLS(): n = len(parts); box((tower_r(h) - 12, 0, h), (90, 46, 80), st, tile=600); moved(n, T(turn=a)); out.append(parts[-1])
+    return out
+def climb():
+    S = stairs(); m = tread(); pol = lambda r_, a, h: (cos(a) * r_, sin(a) * r_, h); n = 5
+    for k, (h, a, b, ri, ro) in enumerate(S): # each tread a plate with a turned down edge
+        b2 = b + (.10 if k < 67 else .03); q = [a - .012 + (b2 - a) * i / n for i in range(n + 1)]; V = [pol(r_, t, z) for z in (h, h - 3.2) for t in q for r_ in (ri, ro)]; w = 2 * (n + 1); F = []
+        for i in range(n): x = 2 * i; F += [(x, x + 1, x + 3, x + 2), (w + x + 2, w + x + 3, w + x + 1, w + x), (x + 2, w + x + 2, w + x, x), (x + 1, w + x + 1, w + x + 3, x + 3)]
+        F += [(1, 0, w, w + 1), (2 * n, 2 * n + 1, w + 2 * n + 1, w + 2 * n)]; solid(V, F, m, 90.)
+    line = lambda side: [(k_, a) for k_, a in enumerate([q[1] for q in S] + [S[-1][2]])]
+    def edge(i, inside, up): k = min(i // 2, len(S) - 1); h, a, b, ri, ro = S[k]; hp = S[k - 1][0] if k else IN; f = (i % 2) / 2 if i < 2 * len(S) else 1.; h2 = hp + (h - hp) * f; r_ = (ri - 1.2) if inside else ro + 1.; return pol(r_, a + (b - a) * f, max(IN - 6, h2 + up))
+    N = 2 * len(S)
+    for inside in (1, 0): # the two strings
+        lo, hi = -14, 13; side = (lambda e: lambda i: (Vector(edge(i, inside, lo)) + Vector(e(i)), Vector(edge(i, inside, hi)) + Vector(e(i)))); off = lambda i: (0, 0, 0); a_ = side(off); spiral(a_, N, m) if inside else None
+        back = lambda i: tuple(Vector((p.x, p.y, 0)).normalized() * (-1.2 if inside else -1.2) + p for p in a_(i)); f2 = lambda i: tuple(reversed(back(i))); spiral(f2, N, m); spiral(lambda i: (a_(i)[1], back(i)[1]), N, m); spiral(lambda i: (back(i)[0], a_(i)[0]), N, m)
+    rail = [Vector(edge(i, True, 96)) for i in range(2, N + 1)]; pipe(rail, 2.1, red(), 10, (.2, 60)); pipe([Vector(edge(i, True, 52)) for i in range(2, N + 1)], 1.1, m, 6, (.2, 60))
+    for i in range(2, N + 1, 2): rod(edge(i, True, 0), edge(i, True, 96), 1.1, m, 6)
+    q = Vector(edge(2, True, 0)); rod((q.x, q.y, IN), (q.x, q.y, edge(2, True, 0)[2] + 100), 2.8, red(), 10); turned((q.x, q.y, edge(2, True, 0)[2] + 98), [(2.8, 0), (4.4, 3), (4.4, 6), (.4, 9)], red(), n=12)
+    for k in range(4, len(S), 6): h, a, b, ri, ro = S[k]; z = h - 14; rod(pol(ro - 1, a, z), pol(inner_r(z) + 6, a, z), 2.4, m, 8); rod(pol(ri + 6, a, h - 4), pol(inner_r(h - 74) + 3, a, h - 74), 1.7, m, 8) if h > 330 else None   # held by the wall
+def lamp_floor():
+    a, b = HATCH(); n = 96; A = [a + (b - a) * i / 24 for i in range(25)] + [b + (a + 2 * pi - b) * i / 72 for i in range(1, 73)]; R = [0.01, 74., 168., 322.]; m = tread(); w = len(R); z0, z1 = 1478., 1490.; V = [(cos(t) * r_, sin(t) * r_, z) for z in (z0, z1) for t in A for r_ in R]; o = len(A) * w; P = lambda i, k, u: u * o + i * w + k; F = []
+    for i in range(96):
+        for k in range(3):
+            if i < 24 and k == 1: continue
+            F += [(P(i, k, 1), P(i, k + 1, 1), P(i + 1, k + 1, 1), P(i + 1, k, 1)), (P(i + 1, k, 0), P(i + 1, k + 1, 0), P(i, k + 1, 0), P(i, k, 0))]
+        F.append((P(i, 3, 0), P(i + 1, 3, 0), P(i + 1, 3, 1), P(i, 3, 1)))
+        if i < 24: F += [(P(i, 1, 0), P(i + 1, 1, 0), P(i + 1, 1, 1), P(i, 1, 1)), (P(i + 1, 2, 0), P(i, 2, 0), P(i, 2, 1), P(i + 1, 2, 1))]
+    F += [(P(0, 1, 0), P(0, 1, 1), P(0, 2, 1), P(0, 2, 0)), (P(24, 2, 0), P(24, 2, 1), P(24, 1, 1), P(24, 1, 0))]; solid(V, F, m, 120.)
+    # the lid stands open at the far end; a rail between the opening and the lamp
+    c, s_ = cos(a), sin(a); n0 = len(parts); box((121, -2.4, 1490 + 43), (90, 1.2, 86), m); [box((x, -1.2, 1533), (4, 1.6, 86), m) for x in (80, 121, 162)]; [rod((x, -2.4, 1488), (x, -2.4, 1494), 2.2, iron(), 8) for x in (92, 150)]; pipe([(112, .2, 1566), (112, 5, 1566), (130, 5, 1566), (130, .2, 1566)], .8, iron(), 6, (.1, 30)); moved(n0, T(turn=a))
+    q = [(cos(a + (b - .12 - a) * i / 16) * 72, sin(a + (b - .12 - a) * i / 16) * 72) for i in range(17)]; [pipe([(x, y, h) for x, y in q], 1.6 if h > 1560 else 1.1, red(), 8, (.2, 60)) for h in (1536, 1578)]; [rod((x, y, 1488), (x, y, 1578), 1.4, red(), 7) for x, y in q[::4]]
 @piece('Lighthouse')
 def f():
-    z = [0, 40, 60, 200, 420, 700, 980, 1240, 1430]; drum([(372, -120), (372, 30), (354, 52), (318, 58)], washed('FootStone', (150, 146, 136), .75)); drum([(tower_r(h), h) for h in z], washed()); drum([(tower_r(h) + 1.2, h) for h in (820, 900, 1010)], washed('RedBand', (142, 52, 38), .46))
-    drum([(210, 1410), (232, 1440), (262, 1462), (268, 1470), (268, 1478)], washed()); drum([(268, 1478), (322, 1478), (322, 1490), (0, 1490)], bare(), tile=250); [box((cos(a) * 280, sin(a) * 280, 1466), (76, 5, 22), red(), (0, -.3, a)) for a in [i * pi / 7 for i in range(14)]]
+    z = [0, 40, 60, 200, 420, 700, 980, 1240, 1430]; st = washed('FootStone', (150, 146, 136), .75); wall = [(tower_r(h), h) for h in z] + [(tower_r(1430), 1477)] + [(inner_r(h), h) for h in (1477, 1430, 1240, 980, 700, 420, 200, 60, 0)]; ring = lambda q: q + q[:1]
+    for body, mat in ((ring([(372, -120), (372, 30), (354, 52), (318, 58), (318, -120)]), st), (ring(wall), washed()), (ring([(tower_r(h) + 1.2, h) for h in (820, 900, 1010)] + [(tower_r(h) - 6, h) for h in (1010, 900, 820)]), washed('RedBand', (142, 52, 38), .46))): carve(drum(body, mat), holes(st))
+    floor_ = once('floorstone', lambda: ph('concrete_floor_02', (.80, .77, .72))); solid([(0, 0, IN)] + [(cos(i * pi / 24) * 304, sin(i * pi / 24) * 304, IN) for i in range(48)], [(0, i + 1, (i + 1) % 48 + 1) for i in range(48)], floor_, 300.); solid([(290, -53, IN), (382, -53, IN), (382, 53, IN), (290, 53, IN)], [(0, 1, 2, 3)], st, 300.); climb(); lamp_floor()
+    drum([(210, 1410), (232, 1440), (262, 1462), (268, 1470), (268, 1478)], washed()); [box((cos(a) * 280, sin(a) * 280, 1466), (76, 5, 22), red(), (0, -.3, a)) for a in [i * pi / 7 for i in range(14)]]
     for i in range(20):
         a, b = i * pi / 10, (i + 1) * pi / 10; p = lambda q, h: (cos(q) * 314, sin(q) * 314, h); rod(p(a, 1488), p(a, 1592), 2.2, red(), 7)
         for h in (1524, 1557, 1592): rod(p(a, h), p(b, h), 1.5 if h < 1590 else 2.4, red(), 6)
@@ -44,18 +97,22 @@ def f():
         if i != 7: shape('pane', [q[0], q[1], q[3], q[2]], [(0, 1, 2, 3)], once('pane', window_glass), [[(0, 0), (1, 0), (1, 1), (0, 1)]])
         rod(q[0][:2] + (1682,), q[1][:2] + (1682,), 1.8, red(), 6)
     drum([(176, 1790), (204, 1794), (204, 1802), (190, 1812), (165, 1862), (118, 1906), (60, 1930), (24, 1938), (24, 1952)], red(), 36, 250); drum([(0, 1789), (190, 1791)], red(), 36, 250); turned((0, 0, 1950), [(20, 0), (30, 12), (30, 24), (18, 38), (4, 44), (3, 150), (.4, 172)], bare(), n=18)
-    # a door in a frame of stone, two steps, windows up the wall
-    n = len(parts); st = washed('FootStone', (150, 146, 136), .75); [box((352, s * 66, 122), (56, 26, 244), st) for s in (-1, 1)]; box((352, 0, 258), (60, 170, 30), st);
-    for y, d in widths(-53, 53, 21): board((352, y, 8), (352, y, 243), d - .4, 5, (1, 0, 0), 'Beam')
-    for h in (48, 196): box((355.4, 4, h), (1.4, 90, 6), iron())
-    box((356, 40, 118), (3, 5, 20), iron()); turned((357, 40, 122), [(1, 0), (1, 5), (3.2, 6), (3.2, 9)], brass(), (1, 0, 0), 14); [box((396 + i * 34, 0, 2 - i * 18), (48, 190 - 10 * i, 26), st) for i in range(3)]
-    for a, h in ((0, 520), (2.2, 330), (-2.1, 640), (0, 980), (3.1, 860), (1.3, 1180), (-1.2, 1240)):
-        n = len(parts); r = tower_r(h) - 2; box((r, 0, h), (18, 58, 92), black_()); [box((r + 6, s * 36, h), (22, 14, 104), st) for s in (-1, 1)]; box((r + 6, 0, h + 57), (22, 92, 16), st); box((r + 10, 0, h - 53), (34, 96, 12), st); box((r + 9.5, 0, h), (2, 58, 5), bare()); box((r + 9.5, 0, h), (2, 5, 92), bare()); moved(n, T(turn=a))
+    # a door in a frame of stone, two steps (its leaf is LighthouseDoor), windows up the wall
+    [box((352, s * 66, 122), (56, 26, 244), st) for s in (-1, 1)]; box((352, 0, 258), (60, 170, 30), st); [box((396 + i * 34, 0, 2 - i * 18), (48, 190 - 10 * i, 26), st) for i in range(3)]
+    for a, h in SILLS():
+        n = len(parts); r = tower_r(h) - 2; [box((r + 6, s * 30, h), (22, 14, 92), st) for s in (-1, 1)]; box((r + 6, 0, h + 50), (22, 80, 16), st); box((r + 10, 0, h - 46), (34, 84, 12), st)
+        x = r - 10; [box((x, s * 21.4, h), (5, 3.4, 80), bare()) for s in (-1, 1)]; [box((x, 0, h + s * 38.4), (5, 46, 3.4), bare()) for s in (-1, 1)]; box((x, 0, h), (3, 42, 3), bare()); box((x, 0, h), (3, 3, 76), bare()); shape('pane', [(x, -20, h - 37), (x, 20, h - 37), (x, 20, h + 37), (x, -20, h + 37)], [(0, 1, 2, 3)], once('pane', window_glass), [[(0, 0), (1, 0), (1, 1), (0, 1)]]); moved(n, T(turn=a))
     c = lambda h: Vector((cos(.55) * (tower_r(max(h, 0)) + 2.5), sin(.55) * (tower_r(max(h, 0)) + 2.5), h)); pipe([c(h) for h in (110, 300, 600, 900, 1200, 1420)], 2.4, grey(), 8, (.1, 200)); n = len(parts); box((tower_r(110) + 12, 0, 130), (26, 60, 84), grey()); box((tower_r(110) + 25.6, 0, 130), (1.6, 54, 78), grey()); box((tower_r(110) + 27, 17, 130), (3, 3, 14), bare()); box((tower_r(110) + 26.7, -8, 148), (.6, 20, 18), yellow()); moved(n, T(turn=.55))
     # the keeper's store, against its back
-    n = len(parts); wall = washed(); [box((x, y, 112), dims, wall, tile=600) for x, y, dims in ((-148, 0, (34, 330, 264)), (17, -148, (296, 33, 264)), (17, 148, (296, 33, 264)))]; pitch(-168, 0, 236, 346, 8); pitch(168, 0, 236, 346, 8); ridge(346)
+    n = len(parts); wall = washed(); [box((x, y, 112), dims, wall, tile=600) for x, y, dims in ((-148, 0, (34, 330, 264)), (17, -148, (296, 33, 264)), (17, 148, (296, 33, 264)))]; pitch(-168, 0, 236, 346, 8); pitch(156, 0, 242, 346, 8); ridge(346)
     [solid([(-164, -164 * s, 240), (0, -164 * s, 340), (164, -164 * s, 240), (-164, -134 * s, 240), (0, -134 * s, 340), (164, -134 * s, 240)], [(0, 1, 2), (5, 4, 3), (0, 3, 4, 1), (1, 4, 5, 2), (2, 5, 3, 0)] if s < 0 else [(2, 1, 0), (3, 4, 5), (1, 4, 3, 0), (2, 5, 4, 1), (0, 3, 5, 2)], wall, 600) for s in (-1, 1)]
     box((-166, 0, 150), (4, 62, 56), black_()); [box((-168, s * 36, 150), (10, 10, 76), st) for s in (-1, 1)]; [box((-168, 0, 150 + s * 33), (10, 80, 10), st) for s in (-1, 1)]; [box((-169, 0, 150), (3, d, h), bare()) for d, h in ((62, 4), (4, 56))]; moved(n, T(-430))
+@piece('LighthouseDoor')
+def f(): # the leaf only. Its hinge is the origin, at the foot; shut it reaches from there to +Y and looks to +X. In the tower it stands at (344, -52, 15) and opens inwards
+    for y, d in widths(0, 104, 17.5): board((0, y, 1), (0, y, 226), d - .35, 4.4, (1, 0, 0), 'Beam'); [nail((s_ * 2.3, y, z), (s_, 0, 0)) for s_ in (-1, 1) for z in (30, 42, 184, 196)]
+    for z in (36, 190): board((-3.6, 4, z), (-3.6, 100, z), 15, 3, (-1, 0, 0), 'Beam', .6, 0); box((2.9, 37, z), (1., 74, 6), iron()); rod((1.5, -.5, z - 7), (1.5, -.5, z + 7), 1.8, iron(), 10); [nail((3.4, y, z), (1, 0, 0), .9) for y in (12, 36, 62)]
+    board((-3.6, 12, 48), (-3.6, 92, 178), 13, 2.8, (-1, 0, 0), 'Beam', .6, 0)
+    for x, e in ((2.8, 1), (-2.8, -1)): box((x, 93, 104), (1.2, 7, 24), iron()); turned((x + e * .5, 93, 108), [(1, 0), (1, 4), (3.2, 5), (3.2, 8), (1, 9)], brass(), (e, 0, 0), 14)
 @piece('LighthouseLens')
 def f(): # goes at the same place as the tower and turns about its middle; its two beams go to +X and -X
     turned((0, 0, 1490), [(50, 0), (50, 8), (22, 18), (20, 92), (44, 100), (62, 104), (62, 110)], green(), n=28); ring = lambda r, z, t, h: drum([(r, z - h), (r + t, z), (r, z + h)], once('lens', lambda: glassy()), 32)
@@ -65,6 +122,50 @@ def f(): # goes at the same place as the tower and turns about its middle; its t
         for y in (-1, 1): rod((s * 46, y * 46, 1600), (s * 46, y * 46, 1766), 1.8, brass(), 8)
     turned((0, 0, 1596), [(68, 0), (68, 5), (60, 7)], brass(), n=32); turned((0, 0, 1764), [(60, 0), (68, 2), (68, 7), (30, 18), (8, 22)], brass(), n=32); turned((0, 0, 1600), [(6, 0), (6, 50), (4, 54)], bare(), n=12); turned((0, 0, 1656), [(5, 0), (12, 14), (15, 28), (11, 42), (4, 50)], once('bulb', lambda: flat('LampGlow', (.95, .86, .66), .3)), n=18)
 def glassy(): m = window_glass(); m.name = 'GX_ClearLens'; b = m.node_tree.nodes['Principled BSDF']; b.inputs['Base Color'].default_value = (.60, .78, .72, 1); b.inputs['Alpha'].default_value = .42; b.inputs['Roughness'].default_value = .05; return m
+
+# ---- the test board at the foot of the lighthouse. Its origin is on the floor, its back to the wall at -X; whoever reads it looks to -X, so +Y is on the right
+BOARD_LAMPS = [(y, 184.) for y in (-46, -33, -20, 20, 33, 46)]
+def bakelite(): return once('bakelite', lambda: flat('Bakelite', (.020, .017, .015), .38))
+def china(): return once('china', lambda: flat('Porcelain', (.62, .60, .54), .25))
+def copper_(): return once('copper_', lambda: flat('CopperBar', (.52, .25, .13), .36, 1.))
+def slate(): # the slab all of it is screwed to: old electrician's slate, dusty, with two enamel plates
+    def make():
+        from PIL import ImageDraw, ImageFont, ImageFilter
+        n = 1024; c = photo('concrete_floor_02', 'Diffuse', n).mean(-1); c = (c - c.mean()) / c.std(); f = big(cloud(512, 1.4, (1, 1), 31), n); a = np.array([.085, .090, .092], 'f') * (1 + .22 * c[..., None] + .5 * (f[..., None] - .5)); y = np.linspace(0, 1, n)[:, None, None]; a = a + np.array([.10, .092, .076], 'f') * ramp(f, .5, .95)[..., None] * .5 * (.35 + y); im = Image.fromarray((np.clip(a, 0, 1) ** (1 / 2.2) * 255).astype('uint8'))
+        font = next(q for q in ('/usr/share/fonts/truetype/dejavu/DejaVuSansCondensed-Bold.ttf', '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf') if Path(q).exists()); px = lambda y_, z: ((y_ + 62) / 124 * n, (196 - z) / 108 * n)
+        for y_, word in ((-33, 'ƏSAS'), (33, 'EHTİYAT')):
+            w, h = 380, 116; q = Image.new('RGB', (w * 2, h * 2), (206, 200, 182)); d = ImageDraw.Draw(q); d.rounded_rectangle((10, 10, w * 2 - 11, h * 2 - 11), 16, outline=(26, 24, 22), width=7); d.text((w, h + 2), word, (24, 22, 20), ImageFont.truetype(font, 118), anchor='mm'); [d.ellipse((x - 13, h - 13, x + 13, h + 13), (92, 70, 46)) for x in (40, w * 2 - 41)]
+            q = q.resize((w, h), Image.LANCZOS); e = np.asarray(q, 'f'); r_ = big(cloud(256, 1.3, (1, 1), 40 + int(y_)), 512)[:h, :w, None]; rim = np.minimum.reduce([*np.mgrid[:h, :w], h - 1 - np.mgrid[:h, :w][0], w - 1 - np.mgrid[:h, :w][1]])[..., None]; chip = ramp(r_ + .45 * np.exp(-rim / 7.), .90, .98); e = e * (.86 + .2 * r_) * (1 - chip) + np.array([84, 50, 30], 'f') * chip; u, v = px(y_, 168); im.paste(Image.fromarray(np.clip(e, 0, 255).astype('uint8')), (int(u - w / 2), int(v - h / 2)))
+        keep(im, MADE / 'relayboard_c.jpg'); return surface('RelayBoard', picture(MADE / 'relayboard_c.jpg'), None, None, k=.62)
+    return once('relayboard', make)
+@piece('RelayBoard')
+def f():
+    box((14, 0, 142), (4, 124, 108), slate()); parts.pop(); solid([(12, -62, 88), (12, 62, 88), (12, 62, 196), (12, -62, 196), (16, -62, 88), (16, 62, 88), (16, 62, 196), (16, -62, 196)], [(3, 2, 1, 0), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)], bakelite()); shape('slab', [(16, -62, 88), (16, 62, 88), (16, 62, 196), (16, -62, 196)], [(0, 1, 2, 3)], slate(), [[(0, 0), (1, 0), (1, 1), (0, 1)]])
+    m = tread(); [(box((9.6, s_ * 55, 101), (4.6, 5, 202), m), box((1, s_ * 55, 206), (22, 5, 1.2), m), box((1, s_ * 55, 94), (22, 5, 1.2), m), box((9, s_ * 55, .6), (16, 12, 1.2), m)) for s_ in (-1, 1)]; [turned((16, y, z), [(2., 0), (2., .5), (1.4, 1.1), (.1, 1.2)], brass(), (1, 0, 0), 12) for y in (-57.5, 57.5) for z in (92.5, 191.5)]
+    for y, z in BOARD_LAMPS: turned((16, y, z), [(3.3, 0), (3.3, 1.), (2.7, 1.6), (2.5, 2.4), (2.1, 2.4)], brass(), (1, 0, 0), 20)
+    # the relay behind its glass
+    [box((21, y, 143), (10, 1.4, 26), bakelite()) for y in (-15.3, 15.3)]; [box((21, 0, z), (10, 32, 1.4), bakelite()) for z in (130.7, 155.3)]; [box((26.2, y, 143), (.8, 2.6, 26), brass()) for y in (-14.7, 14.7)]; [box((26.2, 0, z), (.8, 32, 2.6), brass()) for z in (131.3, 154.7)]
+    shape('pane', [(26, -13.6, 132.4), (26, 13.6, 132.4), (26, 13.6, 153.6), (26, -13.6, 153.6)], [(0, 1, 2, 3)], once('pane', window_glass), [[(0, 0), (1, 0), (1, 1), (0, 1)]])
+    turned((20, -4.5, 135.5), [(4.2, 0), (4.2, .8), (3.4, .8), (3.4, 9.2), (4.2, 9.2), (4.2, 10)], bakelite(), n=20); turned((20, -4.5, 136.4), [(3.62 + .07 * (i % 2), i * .27) for i in range(31)], copper_(), n=20); turned((20, -4.5, 145.4), [(1.3, 0), (1.3, 1.2), (.1, 1.2)], iron(), n=12); box((17, -1, 134.6), (2, 22, 1.8), brass()); box((18.6, 8.4, 141), (4.2, 1.6, 13), iron()); [box((19.6, -11.6, z), (4.2, 3.2, 1.1), brass()) for z in (144.6, 150.6)]
+    # a knife switch with two throws; its blade is RelaySwitch
+    box((17.2, 0, 109), (2.4, 58, 17), bakelite())
+    for y in (-22, 22): [(box((20.6, y, z + e), (5.6, 3.4, .5), copper_()), box((18.8, y, z + e), (1.4, 5, 1.2), copper_())) for z in (104, 114) for e in (-.75, .75)]
+    for z in (104, 114): [box((20.4, 0, z + e), (5.2, 3.4, .5), copper_()) for e in (-.75, .75)]; rod((21, 0, z - 1.5), (21, 0, z + 1.5), .6, brass(), 8)
+    for y in (-46, -37, 37, 46): box((18.4, y, 109), (4.8, 6.2, 17), china()); [turned((20.8, y, z), [(2.1, 0), (2.1, 1.6), (1.3, 2.2), (.1, 2.2)], brass(), (1, 0, 0), 12) for z in (103.5, 114.5)]; turned((22, y, 105), [(1.2, 0), (1.2, 8)], china(), n=10)
+    # cloth covered wires, and the pipe they come in by
+    for k in (-1, 1): [pipe(path((17, k * 13.4, 131), (17, k * 13.4, 127), (17, k * (22 + 3 * q), 124 - 2 * q), (17, k * (22 + 3 * q), 118), n=5), .42, black_(), 6, (.2, 20)) for q in (0, 1)]   # the lamps' own wires run behind the slab
+    for y in (-46, -37, 37, 46): pipe(path((18, y, 100), (17.4, y, 92), (13, y * .8, 84), (9, y * .28, 70), (8, y * .1, 52), n=5), .6, black_(), 6, (.2, 20))
+    turned((8, 0, 0), [(3.6, 0), (3.6, 52), (4.6, 52), (4.6, 56), (3.2, 57)], grey(), n=16)
+@piece('RelaySwitch')
+def f(): # the blade: hinge at the origin, upright; it looks to +X, straight out. Turned 80 degrees it lies in one of the two throws
+    for z in (-5, 5): box((11.5, 0, z), (23, 2.6, .7), copper_())
+    box((21.5, 0, 0), (3, 3.4, 14), bakelite()); turned((23, 0, 0), [(.9, 0), (1.1, 2), (1.7, 5), (1.9, 9), (1.5, 12), (.2, 13)], bakelite(), (1, 0, 0), 18)
+@piece('RelayArm')
+def f(): # the piece of iron the coil pulls down: hinge at the origin, along Y; it reaches to -Y. At rest it stands 6 degrees up
+    box((0, -8, 0), (3.6, 17, .7), iron()); box((0, -18.4, 0), (2.2, 4, .5), brass()); turned((0, -20, .2), [(.8, 0), (.8, .6), (.1, .7)], copper_(), n=10)
+@piece('BoardLamp')
+def f(): # one small lamp, its foot at the origin, glass to +X; six of them stand on the board
+    turned((0, 0, 0), [(1.95, 0), (2.05, .6), (1.95, 1.7), (1.4, 2.7), (.6, 3.2), (.05, 3.3)], once('lampglass', lambda: flat('BoardLampGlass', (.36, .16, .05), .12)), (1, 0, 0), 24)
 
 # ---- boats. The waterline is at 0
 def lash(at, r, way, turns=4, g=1.5): # a rope round something

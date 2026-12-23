@@ -10,6 +10,8 @@ touches or was asked to touch. This file states facts found; it is not legal adv
 ## Goods, food and tools (0.9.1)
 - `GX_Copper`, `GX_Ingot`, `GX_Plate`, `GX_Gear`, `GX_Motor`, `GX_Filter`, `GX_Meat`, `GX_Roast` (`Art/blender/goods.py`): our own shapes and surfaces; rust from Poly Haven `rust_coarse_01` (CC0). The motor's plate names no real maker.
 - `GX_StoneAxe` (`Art/blender/tools.py`): shaft of Poly Haven `wooden_axe_03` (CC0), stone and lashing our own. `GX_HandHammer`: Poly Haven `cross_pein_hammer` (CC0), in place of the CC-BY hammer by Qubzy, whose credit can go when its model does.
+- `GX_Coal`, `GX_IronOre`, `GX_CopperOre`, `GX_Titanium`, `GX_Quartz`, `GX_Salt`, `GX_Sulfur`, `GX_Sand` (`Art/blender/ores.py`), `GX_DriedMeat`, `GX_FishRoast` (`Art/blender/food.py`): our own shapes and surfaces, no photographs.
+- `GX_Lantern` (`Art/blender/tools.py`): Poly Haven `Lantern_01` (CC0), with our own wick and flame.
 - Poly Haven's licence page (read 2026-12-23): CC0 for all assets, commercial use and redistribution allowed, no credit needed.
 
 ## Opening film (Art/film)

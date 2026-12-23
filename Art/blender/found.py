@@ -432,7 +432,7 @@ def finish(name):
     b = [Vector(c) * 100 for c in o.bound_box]; lo, hi = ([f(p[i] for p in b) for i in range(3)] for f in (min, max))
     print(f'WW {name}: {sum(len(p.vertices) - 2 for p in o.data.polygons)} triangles, {" x ".join(f"{hi[i] - lo[i]:.0f}" for i in range(3))} cm, foot {lo[2]:.1f}, {len(order)} surfaces', flush=True)
     bpy.ops.object.select_all(action='DESELECT'); o.select_set(True)
-    bpy.ops.export_scene.gltf(filepath=str(OUT / f'GX_{name}.glb'), export_format='GLB', use_selection=True, export_apply=True, export_yup=True, export_image_format='AUTO' if any('LeafSet' in m.name for m in order) else 'JPEG', export_jpeg_quality=90)
+    bpy.ops.export_scene.gltf(filepath=str(OUT / f'GX_{name}.glb'), export_format='GLB', use_selection=True, export_apply=True, export_yup=True, export_image_format='AUTO' if any('LeafSet' in m.name for m in order) else 'JPEG', export_jpeg_quality=90, **({'export_vertex_color': 'ACTIVE'} if 'Flap' in o.data.color_attributes else {}))
     o.hide_render = True; o.hide_set(True); finished.append(o)
 def run(plain=('Outcrop', 'Roots')):
     """Makes the pieces asked for. plain: those that need no picture for the interface"""

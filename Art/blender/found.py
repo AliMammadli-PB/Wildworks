@@ -366,6 +366,24 @@ def rocks(tris):
     return mats['rocks']
 def fieldstone(at, size, turn=0., flat_=.8):
     o = twin(random.choice(rocks(300))); m = max(o.dimensions) * 100; put(o, (0, 0, 0), (rnd(-.3, .3), rnd(-.3, .3), rnd(-.4, .4)), [size / m] * 3); d = o.dimensions * 100; return put(o, at, (0, 0, turn), (1, 1, flat_))
+def dark(m, k=.3): # the same surface under soot: its picture stays, a factor darkens it
+    n = f'{m.name}_Soot{round(k * 100)}'
+    if n not in mats:
+        c = m.copy(); c.name = n; t = c.node_tree; b = t.nodes['Principled BSDF']; l = b.inputs['Base Color'].links; tint = (k * 1.04, k, k * .95, 1)
+        if l: q = t.nodes.new('ShaderNodeMix'); q.data_type, q.blend_type = 'RGBA', 'MULTIPLY'; q.inputs[0].default_value = 1; t.links.new(l[0].from_socket, q.inputs[6]); q.inputs[7].default_value = tint; t.links.new(q.outputs[2], b.inputs['Base Color'])
+        else: b.inputs['Base Color'].default_value = (*[v * k for v in b.inputs['Base Color'].default_value[:3]], 1)
+        mats[n] = c
+    return mats[n]
+def sooted(o, where, steps=(.62, .36, .18), whole=False): # the further where(place in cm, normal) is over 0, the blacker, in steps with ragged edges; whole: the body in one tone
+    me = o.data; new = {}; n = len(me.polygons)
+    if not n: return
+    mid = sum((f.center * 100 for f in me.polygons), Vector()) / n; one_ = where(mid, Vector((1, 0, 0))) + rnd(-.12, .12) if whole else 0
+    for f in me.polygons:
+        p = f.center * 100; v = one_ if whole else where(p, f.normal) + .35 * noise.noise(p / 9) + .15 * noise.noise(p / 3); k = sum(v > t for t in (0, .28, .56))
+        if k:
+            i = f.material_index
+            if (i, k) not in new: me.materials.append(dark(me.materials[i], steps[k - 1])); new[i, k] = len(me.materials) - 1
+            f.material_index = new[i, k]
 @piece('Kiln')
 def f(): # fieldstones laid in clay round a fire: a mouth with a lintel in front, a clay chimney on top
     clay = acg('Clay005', (.62, .50, .40)); char = flat('Soot', (.012, .010, .009), .95); wide = lambda z: 60 * math.sqrt(max(0, 1 - (max(0, z - 30) / 95) ** 2))
@@ -384,7 +402,13 @@ def f(): # fieldstones laid in clay round a fire: a mouth with a lintel in front
     lintel = twin(rocks(300)[1]); m = max(lintel.dimensions) * 100; put(lintel, (0, 0, 0), (0, 0, 0), 78 / m); d = lintel.dimensions; put(lintel, (52, 0, 45), (0, 0, 0 if d.y > d.x else pi / 2), (1, 1, .8))
     pipe([(0, 0, z) for z in range(100, 152, 5)], lambda t: 17 - 4 * t + 1.2 * (t > .93), clay, 20, (3, 40), char, lumps=.12)
     wood, end = ph('bark_brown_02'), acg('TreeEnd001', (.8, .7, .6)); [pipe(path((28, -13 + 9 * i, 5 + i % 2 * 5), (76 + rnd(-6, 6), -15 + 10 * i, 4 + i % 2 * 3), n=4), 3.6, wood, 9, (.35, 40), end, lumps=.25) for i in range(4)]
-    ember = flat('GX_Fire'[3:], (1., .22, .03), 1., 0., 5.); [lump(lambda d, c=Vector((rnd(8, 34), rnd(-15, 15), rnd(2.5, 5))), s=rnd(2.6, 4.6): c + Vector((d.x * s * 1.3, d.y * s, d.z * s * .7)), ember if i % 2 else char, (8, 6)) for i in range(16)]
+    ember = flat('GX_Fire'[3:], (1., .22, .03), 1., 0., 14.); [lump(lambda d, c=Vector((rnd(8, 34), rnd(-15, 15), rnd(2.5, 5))), s=rnd(2.6, 4.6): c + Vector((d.x * s * 1.3, d.y * s, d.z * s * .7)), ember if i % 2 else char, (8, 6)) for i in range(16)]
+    def smoke(p, n): return max(1.4 - math.hypot((p.x - 58) / 26, p.y / 34, max(0, p.z - 42) / 48, max(0, 30 - p.z) / 30), (p.z - 122) / 34) if p.x > 0 or p.z > 118 else -1
+    bpy.context.view_layer.update()
+    for o in parts:
+        o.data.transform(o.matrix_world); o.matrix_world.identity()
+        if o.name.startswith('pipe') and max(v.co.z for v in o.data.vertices) > 1.4: m = o.modifiers.new('s', 'SUBSURF'); m.subdivision_type = 'SIMPLE'; m.levels = 2; bpy.context.view_layer.objects.active = o; bpy.ops.object.modifier_apply(modifier='s')
+        'Fire' in o.data.materials[0].name or sooted(o, smoke, whole=len(o.data.polygons) < 700 and max(v.co.z for v in o.data.vertices) < 1.2)
 @piece('Trap')
 def f(): # a deadfall: a slab on a notched stick, a fence of sticks that leads in, bait under the slab
     slab = twin(rocks(700)[1]); m = max(slab.dimensions) * 100; put(slab, (0, 0, 0), (0, 0, 0), 92 / m); put(slab, (-8, 0, 26), (0, -.52, 0), (1, 1, .62)); wood = ph('bark_brown_02'); end = acg('TreeEnd001', (.8, .7, .6)); cord = acg('Rope001', (1.15, 1., .72))

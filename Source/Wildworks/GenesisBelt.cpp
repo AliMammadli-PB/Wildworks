@@ -187,6 +187,14 @@ void UGenesisSession::SpawnLink(FGXLink& L)
 		Badge=UMaterialInstanceDynamic::Create(LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Genesis/M_Signal.M_Signal")),A);
 		if (Badge) Badge->SetVectorParameterValue("Color",L.Kind=="Belt2"?FLinearColor(.16f,.03f,.002f):FLinearColor(.002f,.05f,.14f));
 	}
+	// Legs come in three heights; the nearest is stretched the little that is left, so its feet and bolts keep their shape.
+	const auto GXLeg=[&](FVector Top,FRotator Lie,double Down)
+	{
+		const TCHAR* Best=TEXT("BeltLeg");double Tall=100;
+		for (const auto& [Name,High]:{MakeTuple(TEXT("BeltLegS"),48.),MakeTuple(TEXT("BeltLegL"),220.)})
+			if (FMath::Abs(FMath::Loge(Down/High))<FMath::Abs(FMath::Loge(Down/Tall))&&Model(Name)) {Best=Name;Tall=High;}
+		GXPiece(A,Model(Best),FTransform(Lie,Top,FVector(1,1,(Down+1)/Tall)));
+	};
 	FVector WayA,WayB;
 	const FVector P=Gate(U,true,L.Out,WayA),Q=Gate(W,false,L.In,WayB);
 	V.Path.Reset();
@@ -200,7 +208,7 @@ void UGenesisSession::SpawnLink(FGXLink& L)
 			// One piece to the metre, one on the other: a stretched one has stretched bolts and a stretched chain.
 			const double All=Tall+(Pipe?0:60),Bottom=Low.Z-(Pipe?0:30);const int32 Pieces=FMath::Max(1,FMath::RoundToInt32(All/100));
 			for (int32 I=0;I<Pieces;I++) GXPiece(A,Model(Pipe?"PipeRise":"LiftSeg"),FTransform(WayB.Rotation(),FVector(Low.X,Low.Y,Bottom+All*I/Pieces),FVector(1,1,All/Pieces/100)));
-			if (!Pipe) if (const double Down=Under(Low-FVector(0,0,32));Down>4) GXPiece(A,Model("BeltLeg"),FTransform(WayB.Rotation(),Low-FVector(0,0,30),FVector(1,1,Down/100+.02)));
+			if (!Pipe) if (const double Down=Under(Low-FVector(0,0,32));Down>4) GXLeg(Low-FVector(0,0,30),WayB.Rotation(),Down+2);
 			V.Path.Add(G.P0);V.Path.Add(G.P1);
 			continue;
 		}
@@ -212,6 +220,8 @@ void UGenesisSession::SpawnLink(FGXLink& L)
 			const double T0=double(I)/N,T1=double(I+1)/N;
 			GXBend(A,Model(Pipe?"PipeSeg":"BeltSeg"),On(G,T0),Along(G,T0)/N,On(G,T1),Along(G,T1)/N);
 			const double Mid=(T0+T1)*.5;
+			if (!Pipe&&I==0&&N>1&&V.Path.IsEmpty()&&Model("BeltDrive")&&FMath::Abs(Along(G,Mid).GetSafeNormal().Z)<.3) // the motor hangs under the first piece, where there is room for it
+				if (const double Room=Under(On(G,Mid)-FVector(0,0,14));Room<0||Room>26) GXPiece(A,Model("BeltDrive"),FTransform(Along(G,Mid).Rotation(),On(G,Mid)));
 			if (Badge&&I%2==0)
 			{
 				const FRotator Lie=Along(G,Mid).Rotation();
@@ -223,7 +233,8 @@ void UGenesisSession::SpawnLink(FGXLink& L)
 			{
 				SinceLeg=0;
 				const FRotator Lie(0,Along(G,Mid).Rotation().Yaw,0);
-				GXPiece(A,Model(Pipe?"PipeLeg":"BeltLeg"),FTransform(Lie,Here,FVector(1,1,Down/100+.02)));
+				if (Pipe) GXPiece(A,Model("PipeLeg"),FTransform(Lie,Here,FVector(1,1,Down/100+.02)));
+				else GXLeg(Here,Lie,Down);
 			}
 		}
 		const int32 M=FMath::Max(1,FMath::CeilToInt32(Size/30));
@@ -242,6 +253,12 @@ void UGenesisSession::Ride(float Dt)
 	for (int32 I=0;I<Lines.Num()&&I<S->Links.Num();I++)
 	{
 		const auto& V=Lines[I];const auto& L=S->Links[I];
+		if (UGenesisSave::IsBelt(L.Kind)&&V.Body.IsValid())
+			if (const float Pace=S->Units[L.A].Live?UGenesisSave::Speed(L):0;Pace!=Lines[I].Pace) // its rubber runs and stops with the machine that drives it
+			{
+				Lines[I].Pace=Pace;
+				V.Body->ForEachComponent<USplineMeshComponent>(false,[&](USplineMeshComponent* M){M->SetCustomPrimitiveDataFloat(0,Pace/FMath::Max(20.,FVector::Dist(M->GetStartPosition(),M->GetEndPosition())));});
+			}
 		if (!UGenesisSave::IsBelt(L.Kind)||V.Path.Num()<2||L.Load.IsEmpty()) continue; // a pipe shows nothing: what it carries is inside
 		if (!V.Body.IsValid()||FVector::DistSquared(Eye,V.Body->GetActorLocation())>9000*9000) continue;
 		const float Ahead=S->Units[L.A].Live?Acc*UGenesisSave::Speed(L):0;

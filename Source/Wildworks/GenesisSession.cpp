@@ -81,6 +81,13 @@ UStaticMesh* UGenesisSession::Model(FName K)
 	static const TSet<FName> Scanned={"Branch","Leaf","Fiber","Stone","Clay","IronOre","CopperOre","Coal","Rope","Berry","Meat","Roast","Fish","FishRoast","FishTrap","CableTower","CableCabin","TruckStop","Truck","TruckWheel","OutcropSulfur","OutcropSalt","OutcropSand","Sulfur","Salt","Sand","Glass","DriedMeat","SaltRack","SaltRackFull","Greenhouse","GreenhouseCrop1","GreenhouseCrop2","GreenhouseCrop3","BatteryS","TruckCrate1","TruckCrate2","TruckCrate3","TruckOre","TruckOreFull","Concrete","Biomass","Water","Oil","Fuel","Computer","Kiln","Trap","Campfire","Bed","CookPot","Embers","Bottle","Blanket","BlanketRoll","DryRack","Raft","Rowboat","Wood","Plank","Copper","Ingot","Cable","Plastic","Silicon","Circuit","NeuralChip","Model","Seed","Platform","Ramp","Station",
 		"OutcropStone","OutcropIronOre","OutcropCopperOre","OutcropCoal","OutcropClay","OutcropQuartz","OutcropTitanium","Quartz","Titanium","Bench","Chest","Hide","Coat","Bag","Note","NoteOrange",
 		"Base","Wall","Window","Door","DoorFrame","Floor","Roof","RoofSlope","RoofPeak","RoofRidge","RoofBack","Footing","GableSlope","GablePeak","Stairs","Pole","Socket","Battery","LiftSeg","PipeSeg","PipeLeg","PipeRise","Splitter","Merger"};
+	// The belts (Tools/belts_import.py). Where they have not been brought in, the old piece does it all: legs of one height, no drive.
+	static const TSet<FName> Belts={"BeltSeg","BeltLeg","BeltLegS","BeltLegL","BeltDrive"};
+	if (Belts.Contains(K))
+	{
+		auto* Mesh=LoadObject<UStaticMesh>(nullptr,*FString::Printf(TEXT("/Game/Genesis/Belts/StaticMeshes/GX_%s.GX_%s"),*K.ToString(),*K.ToString()),nullptr,LOAD_NoWarn|LOAD_Quiet);
+		if (Mesh||(K!="BeltSeg"&&K!="BeltLeg")) {Models.Add(K,Mesh);return Mesh;}
+	}
 	// The machines with real paint and rust (Tools/machines_import.py), where they have been brought in.
 	static const TSet<FName> Painted={"Assembler","Beam","BeltLeg","BeltSeg","Bio","Blades","Booster","CoalGen","Column","Drill","Drone","DronePort","Filter","Forester","FuelGen","Fusion","Gear","Grab","Miner","Motor",
 		"OilRig","Plate","Plug","Press","Pump","Refinery","Rotor","Server","Smelter","Sorter","Switch","Synth","Tank","Tower","Windmill"};

@@ -55,7 +55,7 @@ void UGenesisSession::ColdTick(float Dt)
 		WWPuff(C,C->Camera->GetComponentLocation()+Look.Vector()*26-FVector(0,0,12)+C->GetVelocity()*.12f,FLinearColor(.78f,.84f,.9f),.2f,2,0);
 	}
 }
-// Where the player wakes: beside the bed slept in last, or any bed that still stands, else at the camp.
+// Beside the bed slept in last, or any bed that still stands, else at the camp: for whoever has not saved yet, and after the friends have left.
 FVector UGenesisSession::WakeAt(FVector Camp)
 {
 	const FGXUnit* Bed=S->Units.FindByPredicate([&](const FGXUnit& U){return U.Id==S->HomeBed&&U.Kind=="Bed";});

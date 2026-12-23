@@ -3,6 +3,12 @@
 Bu faylı yeni Claude sessiyasına ver: "docs/HANDOFF.md oxu və davam et".
 İstifadəçi Azərbaycan/Türk dilində yazır; Azərbaycanca cavab ver.
 
+## 0.9.0: ölüm, çanta, saxlama (`feature/0.9.0`, hələ yığılmayıb)
+
+- `GenesisDeath.cpp`: can bitəndə `Die` hər şeyi öldüyün yerdə bir çantaya qoyur (`Drops`, `Kind=="Bag"`, pusulada «Çantan»), ekranda iki düymə olur: «Yenidən doğul» və «Menyuya qayıt». Dünya geri qaytarılmır.
+- Doğulma yeri `S->SavedAt`: F5, yatmaq, 15 dəqiqədən bir avtomatik saxlama, ya da yüklənən oyunun başladığı yer. 45 saniyədən bir səssiz yazılma yalnız qəza üçündür, bu yeri dəyişmir.
+- Yoxlama: `-gxeratest` içində `GENESIS DEATH` sətirləri.
+
 ## Layihə
 - Birinci şəxsdən, döyüşsüz, co-op fabrik oyunu. Unreal Engine 5.9, C++.
 - Hazırkı rejim **Genesis**: ibtidai sağ qalma → fabrik → planetin bərpası.
@@ -178,7 +184,7 @@ Plan: oyun dizaynerinin yazısı `design/spec-after-0.7.0.md` (layihə qovluğun
 - **Sonluqdan sonra** (`Age()` = 9): `Fusion` (600 kW, su), `Synth` (kapsul, mühərrik, kompüter), `Seed`.
 - **Dövrlərdə ikinci yol**: `FGXGoal::Or`, `OrCount`.
 - **Vadi**: 8 kəşf yeri (köhnə yaddaşa 4-ü əlavə olunur), dörd fərqli meşə (`Tools/vale_wide.py`, `WANT`). Marallar: yaralı erkək hücum edir, bəziləri özü də
-  (`Rage`, `bBold`). Aclıq: 33 dəqiqə, sonra sağlamlığı aparır, oyunçu düşərgədə ayılır (`AWWCharacter::Hurt`).
+  (`Rage`, `bBold`). Aclıq: 33 dəqiqə, sonra sağlamlığı aparır, 0.9.0-dan ölüm ekranı açılır (`GenesisDeath.cpp`).
 - **Modellər**: `factory.py -- Sorter DronePort Drone Blades Trap Meat Roast Berry Tank Booster Fusion Synth Seed` (hamısı birlikdə, `Field.glb` bütöv yazılır).
 - **Sınaq**: `-gxtest` (su), `-gxeratest` (sonunda `GENESIS PLAN`), `-gxcamptest` (seçim), `-gxcampview=19..22` (yeni yerlər), `23` (su və yeni maşınlar).
 

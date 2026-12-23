@@ -377,6 +377,7 @@ void UGenesisSession::EraTest()
 	IsleTest();
 	NotesTest();
 	SeaTest();
+	DeathTest();
 	PlanTest();
 	UE_LOG(LogTemp,Display,TEXT("GENESIS ERA TEST %s (%d failed)"),Fail?TEXT("FAIL"):TEXT("PASS"),Fail);
 #endif

@@ -69,6 +69,7 @@ static bool IsAction(const FWWSettingRow& Row){return Row.Value()==WWT(TEXT("pre
 void UGenesisSession::Click(float X,float Y,float W)
 {
 	if(Title && !C->bMenu){TitleClick(X,Y,W);return;}
+	if(Dead>0){DeadClick(X,Y,W);return;}
 	if(C->bOwuiOpen||!WWKeyWait.IsNone())return;
 	if(C->bMenu)
 	{
@@ -178,6 +179,7 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
 		return;
 	}
 	if(bFilm){DrawFilm(H,W,K);return;}
+	if(DrawDead(H,W,K))return;
 	if(Intro>0&&bLying)
 	{
 		// The eyes open on the wood. Without the film they stay shut a little longer.

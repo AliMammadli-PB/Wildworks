@@ -329,7 +329,7 @@ void AWWCharacter::Cry(bool bHard)
 // what it was. Hunger takes a little every frame and does none of that (UGenesisSession::WildTick has its own groans).
 bool AWWCharacter::Hurt(float Points, FVector Push, FVector From, FName By)
 {
-	if (!HasAuthority()) return false;
+	if (!HasAuthority() || (Genesis && !Genesis->Alive())) return false;
 	Health -= Points;
 	SinceHurt = 0.f;
 	if (Points >= 2.f)
@@ -344,18 +344,18 @@ bool AWWCharacter::Hurt(float Points, FVector Push, FVector From, FName By)
 		if (!Push.IsNearlyZero()) LaunchCharacter(Push, true, true);
 		return false;
 	}
-	Health = 100.f;
-	if (Genesis) Genesis->Faint(); // while the player is still where it happened
-	GetCharacterMovement()->PendingLaunchVelocity = FVector::ZeroVector; // a push from the last frame must not throw them about the camp
+	GetCharacterMovement()->PendingLaunchVelocity = FVector::ZeroVector; // a push from the last frame must not throw them about
 	GetCharacterMovement()->StopMovementImmediately();
-	TeleportTo(Genesis ? Genesis->WakeAt(Camp) : Camp, GetActorRotation());
+	if (Genesis) { Health = 0.f; Genesis->Die(By); return true; } // the screen that follows is GenesisDeath.cpp
+	Health = 100.f;
+	TeleportTo(Camp, GetActorRotation());
 	return true;
 }
 
 void AWWCharacter::Landed(const FHitResult& Hit)
 {
 	Super::Landed(Hit);
-	// A drop of more than about four metres hurts; about eighteen is the end, and you wake up at camp.
+	// A drop of more than about four metres hurts; about eighteen is the end.
 	if (const float Fall = -GetVelocity().Z; HasAuthority() && Fall > 1000.f)
 	{
 		Hurt((Fall - 1000.f) * 0.09f, FVector::ZeroVector, FVector::ZeroVector, "Fall");

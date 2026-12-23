@@ -150,7 +150,7 @@ public:
  UPROPERTY() TObjectPtr<UTexture2D> CraftActions;
  void Icon(AWWHUD& H,FName Item,float X,float Y,float Size,float K);
 	bool JabLeft=false;
-	bool Frozen() const {return Intro>0||Title>0||Sleep>0||bFilm;}
+	bool Frozen() const {return Intro>0||Title>0||Sleep>0||bFilm||!Alive();}
 	// GenesisFilm.cpp: the opening film, and lying where it leaves the player
 	UPROPERTY() TObjectPtr<class UMediaPlayer> FilmPlayer;
 	UPROPERTY() TObjectPtr<class UMediaTexture> FilmPicture;
@@ -227,7 +227,24 @@ public:
 	bool PlanSpot(int32 I,FVector& At) const; // where its unit I goes; false: it cannot stand there
 	void PlacePlan(); // the button: where the crosshair is
 	void SetPlan();   // at PlanAt
-	void Faint();
+	// GenesisDeath.cpp: the end, the bag that is left there, and the way back to the last save.
+	bool Alive() const {return Dead<=0&&Waking<=0;}
+	void Die(FName By);
+	void Restore();
+	void Revive();
+	bool SavePoint();
+	FVector SafePlace();
+	void DeadTick(float Dt);
+	void DeadKey(int32 Key);
+	void DeadClick(float X,float Y,float W);
+	void DeadChoose(int32 Row);
+	bool DrawDead(AWWHUD& H,float W,float K);
+	void DeathTest();
+	float Dead=0,Waking=0,FadeIn=0; // seconds since the fall; seconds in the dark on the way back; how much of the dark is left
+	float SinceAuto=0;
+	int32 DeadRow=0,Dropped=0; // the button chosen; how many things the bag holds
+	FName DiedOf;
+	bool bTellBag=false;
 	float Chill(int32 On,bool Dark,bool Fire,bool Roof,bool Coat) const;
 	void ColdTick(float Dt);
 	void ColdTest();

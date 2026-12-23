@@ -323,7 +323,7 @@ void UGenesisSession::PassNight()
 	for(int32 I=0,N=int32(Seconds*10);I<N&&((I&255)||FPlatformTime::Seconds()-Start<2);I++)S->Simulate(.1f);
 	S->Time+=Seconds;
 	C->Health=100;S->Food=FMath::Max(0.f,S->Food-22);
-	Checkpoint();GrowBack();Save();
+	SavePoint();Checkpoint();GrowBack();Save();
 	Feedback(GX("Sabahın xeyir","Good morning","Günaydın"));
 }
 

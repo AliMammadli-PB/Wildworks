@@ -43,7 +43,7 @@ public:
 	UPROPERTY(EditAnywhere, Category = Feel) float WalkSpeed = 430.f;
 	UPROPERTY(EditAnywhere, Category = Feel) float SprintSpeed = 900.f;
 
-	/** 0..100. Long falls hurt; it mends by itself after a few quiet seconds. At 0 you wake up at camp. */
+	/** 0..100. Long falls hurt; it mends by itself after a few quiet seconds. At 0 the player dies (GenesisDeath.cpp). */
 	UPROPERTY(Replicated) float Health = 100.f;
 	/** Always full: running does not tire you. Kept because the breathing and old huds read it. */
 	float Stamina = 100.f;
@@ -52,7 +52,7 @@ public:
 	void StartSlide();
 	/** How well a wound mends: the Genesis session lowers it with hunger. */
 	float Heal = 1.f;
-	/** Takes health away. True when that was the last of it: the player wakes up at the camp. */
+	/** Takes health away. True when that was the last of it. */
 	bool Hurt(float Points, FVector Push = FVector::ZeroVector, FVector From = FVector::ZeroVector, FName By = NAME_None);
 	/** The player's own voice. Not oftener than twice a second. */
 	void Cry(bool bHard);

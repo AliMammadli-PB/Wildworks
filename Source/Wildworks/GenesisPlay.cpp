@@ -18,7 +18,7 @@
 #include "WorldPartition/WorldPartitionSubsystem.h"
 
 #define GXT(A,E,T) Tr(TEXT(A),TEXT(E),TEXT(T))
-bool UGenesisSession::IsModal() const {return bLedger||Title>0||C->bMenu||C->bPack||(C->bBuild&&Building.IsNone());}
+bool UGenesisSession::IsModal() const {return bLedger||Dead>0||Title>0||C->bMenu||C->bPack||(C->bBuild&&Building.IsNone());}
 void UGenesisSession::CycleTool()
 {
 	const bool Axe=C->Inventory->CountOf("Axe")>0,Pick=C->Inventory->CountOf("Pick")>0;
@@ -87,7 +87,9 @@ void UGenesisSession::Perform()
 			auto* Left=S->Drops.FindByPredicate([&](const FGXUnit& U){return U.Id==-P.Id;});
 			if (!Left) return;
 			Unload(Left->Output);
-			if (!Left->Output.IsEmpty()) return;
+			C->Sound(C->PickSounds,.9f);
+			if (!Left->Output.IsEmpty()) {Fits(1);return;}
+			Feedback(GXT("Hər şeyin geri qayıtdı","You have your things back","Eşyaların geri döndü"));
 			S->Drops.RemoveAll([&](const FGXUnit& U){return U.Id==-P.Id;});
 			P.Model->Destroy();Items.RemoveAt(I);Pickup=-1;
 			return;
@@ -290,7 +292,7 @@ void UGenesisSession::DropItem()
 }
 void UGenesisSession::Option(int32 N)
 {
-	if (!bReady||bFilm||Intro>0||Sleep>0||Title||C->bMenu||Action>0)return;
+	if (!bReady||bFilm||Intro>0||Sleep>0||Title||C->bMenu||Action>0||!Alive())return;
 	if(bLedger){if(N<2&&S->OpenGift()>=0)TakeGift(N);else Speak(N);return;}
 	if(bAsk){if(N<2)Choose(N);return;}
 	if(IsModal())
@@ -358,7 +360,8 @@ void UGenesisSession::Command(int32 Key)
 	if (bFilm) return; // it has its own way out: any key, held
 	if (Title && !C->bMenu && Key!=20) { TitleKey(Key); return; }
 	if (Intro>0) { if(Key==15||Key==9||Key==20)Intro=.001f;return; }
-	if(Sleep>0)return;
+	if(Sleep>0||Waking>0)return;
+	if(Dead>0&&Key!=20){DeadKey(Key);return;}
 	if(NoteKey(Key))return;
 	if(MapKey(Key))return;
 	if(Aboard&&!IsModal()&&Key==1){SeaUse();return;}
@@ -376,7 +379,7 @@ void UGenesisSession::Command(int32 Key)
 	if(Key==22){if(!IsModal()&&!C->bBuild&&!Title){bLedger=true;C->Sound(C->UiSelect,.55f);}return;}
 	if(Key==21){if(!IsModal())Lantern();return;}
 	if(Key==23){if(!C->bMenu&&!Title)Eat();return;}
-	if(Key==13 && !Title) {Save();Feedback(NoSave?GXT("Sınaq rejimi","Test mode","Deneme modu"):GXT("Saxlanıldı","Saved","Kaydedildi"));return;}
+	if(Key==13 && !Title) {SavePoint();Save();Feedback(NoSave?GXT("Sınaq rejimi","Test mode","Deneme modu"):GXT("Saxlanıldı. Ölsən, bu yerdə doğulacaqsan","Saved. If you die, you come back here","Kaydedildi. Ölürsen burada doğacaksın"));return;}
 	if(Key==14){ShowFPS=!ShowFPS;return;}
 	if(Key==7 && TestWeather) {Weather=(Weather+1)%5;return;}
 	if(Key==20 && IsModal())
@@ -870,6 +873,7 @@ void UGenesisSession::Tick(float Dt)
 	Tales(Dt);
 	Hum(Dt);
 	Anim(Dt); WeatherTick(Dt);
+	if(!C->bMenu)DeadTick(Dt); // after the pose: it moves the eye
 	Strike(); // after the pose: the edge is where it was just drawn
 	// The button held swings again as each blow ends; a click during a blow is kept for a quarter second. Neither
 	// survives a menu, the pack, building or a change of tool.

@@ -284,7 +284,7 @@ void UGenesisSession::Anim(float Dt)
 		const int Sign=Side?-1:1;
 		const bool Grab=Pending=="Grab"&&bool(Side)==Carry; // a hand with a tool in it keeps it: the other one picks up
 		const bool OnShaft=Carry&&(!Side||Two), Holding=OnShaft&&!Grab;
-		const bool Visible=!C->bMenu&&!ShowSuit&&(Open<.99f||C->bPack); // the free hand stays in view beside a hammer
+		const bool Visible=!C->bMenu&&Alive()&&!ShowSuit&&(Open<.99f||C->bPack); // the free hand stays in view beside a hammer
 		// Only the gloves are drawn, to the end of their cuffs at the wrist: no forearm, no upper arm.
 		Show(Side,Visible);Show(RightSleeve+Side,false);
 		if (!Visible)continue;
@@ -392,7 +392,7 @@ void UGenesisSession::Anim(float Dt)
 		for(int I:{RightHand,LeftHand})Show(I,false); // hands off the window
 		Reached[0]=Reached[1]=false;
 	}
-	if(Ready)PoseBody(Dt,Grips,Reached,Shafted,Intro<=0&&!ShowSuit);
+	if(Ready)PoseBody(Dt,Grips,Reached,Shafted,Intro<=0&&Alive()&&!ShowSuit);
 	// A point of the craft window (1080-high units) as a place in front of the camera, Depth cm away.
 	auto Hang=[&](FVector2D At,float Depth){return FVector(Depth,(At.X/ViewW-.5)*2*Depth,(540-At.Y)*2*Depth/ViewW-50*(1-Open));};
 	const auto& Bag=C->Inventory->GetStacks();

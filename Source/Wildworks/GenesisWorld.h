@@ -176,7 +176,11 @@ public:
 	UPROPERTY() FName Boat; // the raft or the boat on the water, where it lies and which way it looks (GenesisSea.cpp)
 	UPROPERTY() FVector BoatAt = FVector::ZeroVector;
 	UPROPERTY() float BoatYaw = 0;
-	UPROPERTY() int32 HomeBed = 0; // the bed slept in last: that is where the player wakes after a fall
+	UPROPERTY() int32 HomeBed = 0; // the bed slept in last
+	UPROPERTY() FVector SavedAt = FVector::ZeroVector; // where the player saved last, and comes back to after dying (GenesisDeath.cpp)
+	UPROPERTY() FRotator SavedView = FRotator::ZeroRotator;
+	UPROPERTY() float SavedTime = 0;
+	UPROPERTY() bool Down = false; // the game was left on the screen that dying brings
 	UPROPERTY() float Strong = 0; // seconds a hot meal still carries the player: quicker blows, wounds that close twice as fast
 	UPROPERTY() float Air = 60; // the valley's, 15 to 100: smoke brings it down, it comes back by itself. It is seen and heard, and slows nothing
 	UPROPERTY() int32 AirSaid = 0; // which of the two lines about it have been said

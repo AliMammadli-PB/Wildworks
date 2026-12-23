@@ -144,8 +144,8 @@ void UGenesisSession::Save(bool Wait)
 {
 	if (!bReady||NoSave||Title||!S||!IsValid(C->Inventory)) return;
 	S->Bag=C->Inventory->GetStacks();
-	S->Location=C->bSwim&&!C->Stood.IsZero()?C->Stood:C->GetActorLocation(); // nobody wakes in deep water
-	S->View=C->GetControlRotation();
+	S->Location=S->Down?SafePlace():C->bSwim&&!C->Stood.IsZero()?C->Stood:C->GetActorLocation(); // nobody wakes in deep water
+	S->View=S->Down?S->SavedView:C->GetControlRotation();
 	TArray<uint8> Out;
 	if (!UGameplayStatics::SaveGameToMemory(S,Out)) return;
 	bool Good=GXWritten();
@@ -232,6 +232,8 @@ void UGenesisSession::Begin(AWWCharacter* Owner)
 		C->TeleportTo(S->Location,S->View,true,true);
 		C->SetActorLocation(S->Location,false,nullptr,ETeleportType::TeleportPhysics);
 		if (auto* PC=C->GetController()) PC->SetControlRotation(S->View);
+		if (S->Down) Restore(); // left on the screen that dying brings
+		S->SavedAt=S->Location;S->SavedView=S->View;S->SavedTime=S->Time;
 	}
 	for (auto& U:S->Units) SpawnUnit(U);
 	S->Connect();

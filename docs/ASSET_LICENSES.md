@@ -10,6 +10,7 @@ touches or was asked to touch. This file states facts found; it is not legal adv
 ## Opening film (Art/film)
 - Plane, canopies (in the air and fallen), pack, receiver, goose, feathers, the three figures: our own, `Art/blender/film.py`. No real maker's name or registration.
 - Under the figures' clothes: MakeHuman's base mesh, default skeleton and weights (`Art/makehuman`), released as CC0 by the MakeHuman team / Data Collection AB; each file says so. Not the supplied main character.
+- `GX_Friends` (`Art/blender/friends.py`): the same base body, CC0, under our own clothes, with a face in plain colours; the boat is our own.
 - `Wood.blend` (`Art/blender/wood.py`): Poly Haven `fir_sapling`, `dry_branches_medium_01`, `bark_debris_01`, `pine_roots`, `forest_ground_06`, `forest_leaves_02`, our moss and sorrel clumps (all CC0).
 - Surfaces: Poly Haven `brown_leather`, `rough_linen`, `rusty_metal_04`, `rusty_metal_05` and ambientCG `Leather026` (all CC0); the rest is made by the script. Letters on the pack's card and the dials: DejaVu Sans (free font licence, only the drawn picture is included).
 - `Art/genesis/found/GX_Plane*.glb` (the wreck in the dry pan): the same plane, bent and aged by `Art/blender/wreck.py`; the same sources.

@@ -81,3 +81,4 @@ Art/island/ready/
 # what the film fetches or makes for itself again: Tools/film/fetch.py, Art/blender/crew.py
 Art/film/cache/
 Art/film/Crew*
+Art/film/People*

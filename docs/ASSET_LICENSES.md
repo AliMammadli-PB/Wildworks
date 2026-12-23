@@ -342,3 +342,10 @@ GX_TruckCrate1, 2, 3: Poly Haven models (CC0): wooden_crate_02, old_military_cra
 
 ## Sulfur, salt, sand, food and the greenhouse (Art/blender/beds.py, farm.py)
 GX_OutcropSulfur, OutcropSalt, OutcropSand, Sulfur, Sand, DriedMeat, SaltRack, SaltRackFull, Glass, Greenhouse, GreenhouseCrop1 to 3, BatteryS: our own shapes. Rocks and surfaces from Poly Haven (CC0): namaqualand_boulder_02, 03 and 05, namaqualand_rocks_01, mud_cracked_dry_03, sand_01, brown_leather, clay_plaster, bark_brown_02, brown_mud_03, concrete_floor_02, weathered_brown_planks, brown_planks_03; ambientCG (CC0): LeafSet001, Rope001. The dried fish is the trout of life.py, our own.
+
+## People: Microsoft Rocketbox avatars, 2026-12-23
+- https://github.com/microsoft/Microsoft-Rocketbox, licence read there in LICENSE.md: MIT, "Copyright (c) 2020 Microsoft". Free, also in a game that is given away or sold and in this repository, as long as the copyright line and the MIT text go with it: name "Microsoft Rocketbox" in the credits.
+- Used by `Art/blender/people.py`: Male_Adult_07 (Eli), Female_Adult_07 (Nigar), Male_Adult_17 (Rauf). Jackets recoloured, the mark on Rauf's jacket painted over.
+
+## Poly Haven for the film's scenes before the flight, 2026-12-23
+- CC0. The list is in `Tools/film/fetch.py`; the files are fetched, not kept here.

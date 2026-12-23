@@ -418,6 +418,7 @@ void UGenesisSession::Command(int32 Key)
 	if(Key==23){if(!C->bMenu&&!Title)Eat();return;}
 	if(Key==13 && !Title) {SavePoint();Save();Feedback(NoSave&&!bGuest?GXT("Sınaq rejimi","Test mode","Deneme modu"):GXT("Saxlanıldı. Ölsən, bu yerdə doğulacaqsan","Saved. If you die, you come back here","Kaydedildi. Ölürsen burada doğacaksın"));return;}
 	if(Key==14){ShowFPS=!ShowFPS;return;}
+	if(Key==9&&!IsModal()&&!C->bBuild&&FGXCoop::Get().Two()){FGXCoop::Get().Write();return;}
 	if(Key==7 && TestWeather) {Weather=(Weather+1)%5;return;}
 	if(Key==20 && IsModal())
 	{

@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/GameUserSettings.h"
+#include "Misc/SecureHash.h"
 #include "WWSettings.generated.h"
 
 /** The engine's saved video settings plus the few of our own. Lives in GameUserSettings.ini. */
@@ -38,8 +39,14 @@ public:
 	UPROPERTY(config) FString Nickname;
 	UPROPERTY(config) FString LastCall;
 	UPROPERTY(config) FString CoopKey;
+	/** Talking to them: 0 while the key is held, 1 always, 2 not at all. */
+	UPROPERTY(config) int32 TalkMode = 0;
+	UPROPERTY(config) float TalkVolume = .5f; // the own microphone; .5 leaves it as it is
+	UPROPERTY(config) float FriendVolume = 1.f;
+	UPROPERTY(config) bool bTalkTold = false; // that nothing is recorded
 	FString Nick() const;
-	const FString& PersonKey();
+	const FString& PersonKey(); // a secret between this PC and our switchboard: it owns the name
+	FString PersonId() { return FMD5::HashAnsiString(*(TEXT("friend:") + PersonKey())); } // and what a friend's save may know
 	static FString Clean(const FString& Name);
 	/** 0 until the first-run defaults have been written. */
 	UPROPERTY(config) int32 DefaultsVersion = 0;
@@ -78,5 +85,5 @@ struct FWWSettingRow
 	TFunction<void(float)> Set;        // a range only: put it there (applies at once; the menu saves when the drag ends)
 };
 const TArray<FWWSettingRow>& WWSettingRows();
-/** Asks for a friend's address and calls it. */
+/** Asks for a friend's address, code or name and calls it. */
 void WWAskCall();

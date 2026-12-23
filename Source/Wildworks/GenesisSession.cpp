@@ -209,6 +209,7 @@ void UGenesisSession::Begin(AWWCharacter* Owner)
 	if (URL.HasOption(TEXT("gxfresh")) && !NoSave) WipeSave(Slot,Book);
 	auto& Co=FGXCoop::Get();
 	Co.Here=this;
+	if ((Title||!NoSave)&&!FApp::IsUnattended()) Co.Watch();
 	if (URL.HasOption(TEXT("gxguest")))
 	{
 		bGuest=NoSave=true;

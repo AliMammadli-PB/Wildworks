@@ -41,6 +41,15 @@ TSharedPtr<FWWWire> FWWWire::Call(const FString& Where)
 	return Wire;
 }
 
+TSharedPtr<FWWWire> FWWWire::Far(TFunction<void(const uint8*, int32)> Sends, TFunction<void()> Ends)
+{
+	TSharedPtr<FWWWire> Wire = MakeShared<FWWWire>();
+	Wire->Put = MoveTemp(Sends); Wire->End = MoveTemp(Ends);
+	Wire->Heard = FPlatformTime::Seconds();
+	Wire->Now = EState::Open;
+	return Wire;
+}
+
 FString FWWWire::Home()
 {
 	bool bAll = false;
@@ -63,6 +72,12 @@ void FWWWire::Began(FSocket* With)
 
 void FWWWire::Pump()
 {
+	if (Put)
+	{
+		for (; OutAt < Out.Num(); OutAt += 60000) Put(Out.GetData() + OutAt, FMath::Min(Out.Num() - OutAt, 60000));
+		Out.Reset(); OutAt = 0;
+		return;
+	}
 	bool bPending = false;
 	if (Door && Door->HasPendingConnection(bPending) && bPending)
 		if (FSocket* Caller = Door->Accept(TEXT("WWCaller")))
@@ -109,7 +124,7 @@ void FWWWire::Pump()
 
 void FWWWire::Send(const TArray<uint8>& Message)
 {
-	if (!Line) return;
+	if (!Line && !Put) return;
 	const uint32 Size = Message.Num();
 	Out.Append(reinterpret_cast<const uint8*>(&Size), sizeof(Size)); // every PC the game runs on writes the low byte first
 	Out.Append(Message);
@@ -133,6 +148,7 @@ bool FWWWire::Take(TArray<uint8>& Message)
 void FWWWire::Drop()
 {
 	WWEnd(Line);
+	if (Put) { Put = nullptr; if (!bOver) End(); }
 	In.Reset(); Out.Reset(); InAt = OutAt = 0;
 	Now = Door ? EState::Waiting : EState::Lost;
 }
@@ -140,5 +156,6 @@ void FWWWire::Drop()
 void FWWWire::Close()
 {
 	WWEnd(Line); WWEnd(Door);
+	if (Put) { Put = nullptr; if (!bOver) End(); }
 	Now = EState::Lost;
 }

@@ -19,6 +19,10 @@ public:
 	static TSharedPtr<FWWWire> Listen(int32 At = Port);
 	/** Calls "192.168.1.5" or "192.168.1.5:7787". Null when that is no address. */
 	static TSharedPtr<FWWWire> Call(const FString& Where);
+	/** Over somebody else's line: Put sends bytes, End hangs up. What comes in is given to Feed, and Over says that the other side is gone. */
+	static TSharedPtr<FWWWire> Far(TFunction<void(const uint8*, int32)> Sends, TFunction<void()> Ends);
+	void Feed(const uint8* Data, int32 Size) { In.Append(Data, Size); Heard = FPlatformTime::Seconds(); }
+	void Over() { bOver = true; }
 	/** This PC's address in its own network, or empty. */
 	static FString Home();
 
@@ -27,7 +31,7 @@ public:
 	/** The next message that has come in whole. */
 	bool Take(TArray<uint8>& Message);
 	EState State() const { return Now; }
-	bool Linked() const { return Line && Now == EState::Open; }
+	bool Linked() const { return (Line || Put) && Now == EState::Open; }
 	/** Seconds since the other side was last heard. */
 	double Silence() const { return FPlatformTime::Seconds() - Heard; }
 	/** The largest message that is taken; anything longer ends the line. Small until the caller has been let in. */
@@ -44,5 +48,7 @@ private:
 	TArray<uint8> In, Out;
 	int32 InAt = 0, OutAt = 0;
 	bool bOver = false; // the other side has hung up: what it said before that is still to be taken
+	TFunction<void(const uint8*, int32)> Put;
+	TFunction<void()> End;
 	void Began(FSocket* With);
 };

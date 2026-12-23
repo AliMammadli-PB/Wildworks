@@ -125,14 +125,16 @@ public:
 	bool Open() const {return Role==ERole::Host;}
 	bool Asks() const {return Role==ERole::Host&&Stage==EStage::Asking;} // somebody stands at the door
 	float AsksFor() const; // seconds left to answer
+	bool Fresh() const {return Two()&&FPlatformTime::Seconds()-Since<25;} // just come together
 	bool TheirNight() const {return bTheirNight;}
 	/** The player has lain down. True when the night is to pass now, here. */
 	bool Night();
 	void Switch(); // the row of the menu: lets friends in, or no longer
-	void Call(const FString& Where);
+	void Call(const FString& Where); // an address, a code or a friend's name
 	void Answer(bool bYes);
 	void Leave(const FString& Why=FString()); // ends it, on either side
 	void Closing(const UGenesisSession* G); // that game is going down
+	void Watch(); // from now on, once a frame
 	FString Says() const; // how it stands, in a line for the menus
 	FString Address() const;
 	/** Before the machines take their step: what the player here has done since the last one goes out. */
@@ -140,26 +142,28 @@ public:
 	/** And after it: what the machines did is no news, the friend's do the same. */
 	void Settle();
 	void Blow(FVector Tree,FVector At,FVector From);
+	void Write(); // a line of text to the friend, for those without a microphone
 	void Me(); // the guest's person, for the host's save
 	int32 Mine=0; // the last news told
 	TMap<int32,int32> Touched; // by the guest: the unit, and the news it was in
 	TMap<int32,TArray<FWWStack>> Buried; // by the host: what has been taken down or up here, and what came back for it
 
 private:
-	enum class EWord : uint8 {Hello,No,World,Ready,News,Truth,Stand,Blow,Me,Owe,Night,Bye};
-	TSharedPtr<FWWWire> Wire;
+	enum class EWord : uint8 {Hello,No,World,Ready,News,Truth,Stand,Blow,Me,Owe,Night,Bye,Voice,Line};
+	TSharedPtr<FWWWire> Wire,Door; // Door: where the host listens, while the friend is on the line of our own switchboard
 	FGXWorld Shadow;
 	FString Key,Told; // who they are to the save; the last thing there was to say
 	double Since=0,Shut=0; // when this stage began; when a refused caller is hung up on
 	float StandIn=0,TruthIn=0,SumsIn=0,MeIn=0;
 	int32 Heard=0,UnitAt=0,LinkAt=0;
-	bool bMeStale=false,bMyNight=false,bTheirNight=false,bWatching=false;
+	bool bFar=false,bMeStale=false,bMyNight=false,bTheirNight=false,bWatching=false;
 
-	void Watch();
 	bool Tick(float Dt);
 	void Tell(EWord Word,TFunctionRef<void(FArchive&)> Fill);
 	void Hear(TArray<uint8>& Message);
 	void Refuse(int32 Why);
 	void Truth(UGenesisSession& G,bool bSums);
+	void Talk(); // the microphone and the key that opens it
+	void Hang(); // lets go of the line, not of the door
 	void Go(EStage To) {Stage=To;Since=FPlatformTime::Seconds();}
 };

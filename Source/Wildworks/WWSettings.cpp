@@ -2,6 +2,9 @@
 #include "ShaderCompiler.h"
 #include "WWText.h"
 #include "GenesisCoop.h"
+#include "WWLine.h"
+#include "WWTalk.h"
+#include "GenesisSession.h"
 #include "WWCharacter.h"
 #include "HAL/PlatformApplicationMisc.h"
 #include "Engine/Engine.h"
@@ -230,7 +233,7 @@ const TArray<FWWKey>& WWKeys()
 		{ "Strike", TEXT("Use the tool"), EKeys::LeftMouseButton }, { "Take", TEXT("Take and use"), EKeys::E }, { "Tool", TEXT("Change tool"), EKeys::Q }, { "Lamp", TEXT("Lantern"), EKeys::L },
 		{ "Pack", TEXT("Pack and crafting"), EKeys::Tab }, { "Build", TEXT("Build menu"), EKeys::B }, { "Turn", TEXT("Turn what you build"), EKeys::R }, { "Undo", TEXT("Take down"), EKeys::X },
 		{ "Drop", TEXT("Drop"), EKeys::G }, { "Suit", TEXT("Suit"), EKeys::V }, { "Pocket", TEXT("Next pocket"), EKeys::F }, { "Page", TEXT("Next page and compass"), EKeys::C }, { "Seek", TEXT("Choose what to seek"), EKeys::LeftAlt },
-		{ "Eat", TEXT("Eat"), EKeys::H }, { "Copy", TEXT("Copy part of the factory"), EKeys::Z }, { "Ledger", TEXT("Factory window"), EKeys::P }, { "Map", TEXT("Paper map"), EKeys::M }, { "Save", TEXT("Save the game"), EKeys::F5 }, { "Rate", TEXT("Show FPS"), EKeys::F6 }, { "Photo", TEXT("Photo mode"), EKeys::F7 }, { "Report", TEXT("Report a bug"), EKeys::F8 } };
+		{ "Eat", TEXT("Eat"), EKeys::H }, { "Copy", TEXT("Copy part of the factory"), EKeys::Z }, { "Ledger", TEXT("Factory window"), EKeys::P }, { "Map", TEXT("Paper map"), EKeys::M }, { "Save", TEXT("Save the game"), EKeys::F5 }, { "Rate", TEXT("Show FPS"), EKeys::F6 }, { "Photo", TEXT("Photo mode"), EKeys::F7 }, { "Talk", TEXT("Talk to the friend"), EKeys::T }, { "Report", TEXT("Report a bug"), EKeys::F8 } };
 	return Keys;
 }
 FName WWKeyWait;
@@ -300,7 +303,7 @@ void WWAskCall()
 {
 	auto* Man = WWMan();
 	if (!Man) return;
-	Man->OpenBox(WWT(TEXT("Your friend's IP address, then Enter")), UWWUserSettings::Get()->LastCall, [](const FString& Where)
+	Man->OpenBox(WWT(TEXT("Your friend's IP address or code, then Enter")), UWWUserSettings::Get()->LastCall, [](const FString& Where)
 	{
 		UWWUserSettings::Get()->LastCall = Where;
 		UWWUserSettings::Get()->SaveSettings();
@@ -324,7 +327,9 @@ const FString& UWWUserSettings::PersonKey()
 const TArray<FWWSettingRow>& WWSettingRows()
 {
 	static TArray<FWWSettingRow> Rows;
-	if (!Rows.IsEmpty()) return Rows;
+	static int32 Stamp = -1; // friends come and go in the list
+	if (!Rows.IsEmpty() && Stamp == FWWLine::Get().Stamp) return Rows;
+	Rows.Reset(); Stamp = FWWLine::Get().Stamp;
 	auto S = [] { return UWWUserSettings::Get(); };
 	auto Head = [](const TCHAR* L) { Rows.Add({ L, nullptr, nullptr }); };
 	auto Add = [](const TCHAR* L, TFunction<FString()> V, TFunction<void(int32)> C) { Rows.Add({ L, MoveTemp(V), MoveTemp(C) }); };
@@ -337,11 +342,40 @@ const TArray<FWWSettingRow>& WWSettingRows()
 	Add(TEXT("Your address (IP)"), [] { return FPlatformTime::Seconds() - Copied < 2 ? WWT(TEXT("copied")) : FGXCoop::Get().Address(); },
 		[](int32) { FPlatformApplicationMisc::ClipboardCopy(*FGXCoop::Get().Address()); Copied = FPlatformTime::Seconds(); });
 	Add(TEXT("Friend"), [] { return FGXCoop::Get().Says(); }, [](int32 D) { FGXCoop::Get().Answer(D > 0); }); // somebody at the door: right lets in, left refuses
-	Add(TEXT("Join a friend by address"), [] { return WWT(TEXT("press right arrow")); }, [](int32 D) { if (D > 0) WWAskCall(); });
+	Add(TEXT("Join a friend by address or code"), [] { return WWT(TEXT("press right arrow")); }, [](int32 D) { if (D > 0) WWAskCall(); });
 	Add(TEXT("Your name"), [S] { return S()->Nick(); }, [S, Saved](int32)
 	{
-		if (auto* Man = WWMan()) Man->OpenBox(WWT(TEXT("Your name, up to 16 letters, then Enter")), S()->Nickname, [S, Saved](const FString& Name) { S()->Nickname = UWWUserSettings::Clean(Name); Saved(); });
+		if (auto* Man = WWMan()) Man->OpenBox(WWT(TEXT("Your name, up to 16 letters, then Enter")), S()->Nickname, [S, Saved](const FString& Name)
+		{
+			S()->Nickname = UWWUserSettings::Clean(Name); Saved();
+			auto& Far = FWWLine::Get();
+			Far.Said.Reset(); FGXCoop::Get().Watch();
+			if (Far.Up()) Far.Hello(); else Far.Want();
+		});
 	});
+	// Friends, over our switchboard: those who ask, those who have been accepted, and a way to ask.
+	static double CodeCopied = -9;
+	Add(TEXT("Code for a friend"), [] { const auto& Far = FWWLine::Get(); return FPlatformTime::Seconds() - CodeCopied < 2 ? WWT(TEXT("copied")) : !Far.Code.IsEmpty() ? Far.Code : !Far.Said.IsEmpty() ? Far.Said : FString(TEXT("-")); },
+		[](int32) { if (const auto& Far = FWWLine::Get(); !Far.Code.IsEmpty()) { FPlatformApplicationMisc::ClipboardCopy(*Far.Code); CodeCopied = FPlatformTime::Seconds(); } });
+	for (const FString& Who : FWWLine::Get().Asks)
+		Add(*Who, [] { return WWT(TEXT("wants to be friends")); }, [Who](int32 D) { FWWLine::Get().Tell(D > 0 ? TEXT("yes") : TEXT("no"), TEXT("name"), Who); });
+	for (const auto& F : FWWLine::Get().Friends)
+		Add(*F.Name, [F] { return WWT(F.bOpen ? TEXT("world open: right joins") : F.bOn ? TEXT("in the game: right calls") : TEXT("not in the game")); }, [F](int32 D)
+		{
+			if (D <= 0) return;
+			if (F.bOpen) FGXCoop::Get().Call(F.Name);
+			else if (F.bOn && FGXCoop::Get().Open()) { FWWLine::Get().Tell(TEXT("call"), TEXT("name"), F.Name); if (auto* G = FGXCoop::Get().Here.Get()) G->Feedback(WWT(TEXT("Called"))); }
+		});
+	if (FWWLine::Get().Up() && !FWWLine::Get().Name.IsEmpty())
+		Add(TEXT("Add a friend by name"), [] { return WWT(TEXT("press right arrow")); }, [](int32 D)
+		{
+			if (auto* Man = D > 0 ? WWMan() : nullptr) Man->OpenBox(WWT(TEXT("Your friend's name, then Enter")), FString(), [](const FString& Name) { FWWLine::Get().Tell(TEXT("ask"), TEXT("name"), Name); });
+		});
+	Add(TEXT("Talking"), [S] { static const TCHAR* Names[] = { TEXT("while the key is held"), TEXT("microphone always open"), TEXT("Off") }; return WWT(Names[FMath::Clamp(S()->TalkMode, 0, 2)]); },
+		[S, Saved](int32 D) { S()->TalkMode = Wrap(S()->TalkMode + D, 3); Saved(); });
+	Add(TEXT("Your microphone"), [S] { return FString::Printf(TEXT("%d %%"), FMath::RoundToInt(S()->TalkVolume * 200)); }, [S, Saved](int32 D) { S()->TalkVolume = FMath::Clamp(S()->TalkVolume + D * .05f, .05f, 1.f); Saved(); });
+	Add(TEXT("The friend's voice"), [S] { return FString::Printf(TEXT("%d %%"), FMath::RoundToInt(S()->FriendVolume * 100)); }, [S, Saved](int32 D) { S()->FriendVolume = FMath::Clamp(S()->FriendVolume + D * .05f, 0.f, 1.f); Saved(); });
+	Add(TEXT("Hear yourself"), [] { return FWWTalk::Get().bTest && FWWTalk::Get().bDeaf ? WWT(TEXT("no microphone found")) : OnOff(FWWTalk::Get().bTest); }, [](int32) { FWWTalk::Get().bTest = !FWWTalk::Get().bTest; FGXCoop::Get().Watch(); });
 
 	Head(TEXT("DISPLAY"));
 	Add(TEXT("Window mode"),
@@ -486,6 +520,8 @@ const TArray<FWWSettingRow>& WWSettingRows()
 	Range(TEXT("Mouse sensitivity"), [S] { return (S()->MouseSensitivity - 0.01f) / 0.29f; }, [S](float F) { S()->MouseSensitivity = 0.01f + 0.29f * F; });
 	Range(TEXT("Field of view"), [S] { return (S()->FieldOfView - 60.f) / 60.f; }, [S](float F) { S()->FieldOfView = FMath::RoundToFloat(60.f + 60.f * F); });
 	Range(TEXT("Volume"), [S] { return S()->MasterVolume; }, [S](float F) { S()->MasterVolume = FMath::RoundToFloat(F * 20.f) / 20.f; FApp::SetVolumeMultiplier(S()->MasterVolume); });
+	Range(TEXT("Your microphone"), [S] { return S()->TalkVolume; }, [S](float F) { S()->TalkVolume = FMath::Max(.05f, FMath::RoundToFloat(F * 20.f) / 20.f); });
+	Range(TEXT("The friend's voice"), [S] { return S()->FriendVolume; }, [S](float F) { S()->FriendVolume = FMath::RoundToFloat(F * 20.f) / 20.f; });
 	Range(TEXT("Music"), [S] { return S()->MusicVolume; }, [S](float F) { S()->MusicVolume = FMath::RoundToFloat(F * 20.f) / 20.f; });
 	return Rows;
 }

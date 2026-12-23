@@ -98,6 +98,7 @@ public:
 	UPROPERTY() TObjectPtr<UAudioComponent> NightLoop;
 	UPROPERTY() TObjectPtr<UAudioComponent> BreathLoop;
 	UPROPERTY() TObjectPtr<UAudioComponent> Radio;
+	UPROPERTY() TObjectPtr<UAudioComponent> MateVoice; // the friend, talking (WWTalk)
 	TArray<FGXVisual> Bodies;
 	TArray<FGXVisual> Lines;
 	TArray<FGXPickup> Items;

@@ -5,8 +5,10 @@
 #include "WWHUD.h"
 #include "WWInventoryComponent.h"
 #include "WWIsland.h"
+#include "WWLine.h"
 #include "WWResourceNode.h"
 #include "WWSettings.h"
+#include "WWTalk.h"
 #include "WWText.h"
 #include "WWVersion.h"
 #include "Camera/CameraComponent.h"
@@ -474,7 +476,7 @@ void FGXCoop::Watch()
 	bWatching=true;
 	// The core's own clock: the line is kept while the game stands still in its menu.
 	FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateLambda([](float Dt){return Get().Tick(Dt);}));
-	FCoreDelegates::OnPreExit.AddLambda([]{Get().Here.Reset();Get().Leave();});
+	FCoreDelegates::OnPreExit.AddLambda([]{Get().Here.Reset();Get().Leave();FWWTalk::Get().Close();});
 }
 FString FGXCoop::Address() const {const FString Home=FWWWire::Home();return Home.IsEmpty()?FString(TEXT("-")):Home;}
 float FGXCoop::AsksFor() const {return float(30-(FPlatformTime::Seconds()-Since));}
@@ -506,13 +508,16 @@ void FGXCoop::Switch()
 		IFileManager::Get().Copy(*(Saves+TEXT("_alone.sav")),*(Saves+TEXT(".sav")));
 	}
 	Role=ERole::Host;Go(EStage::Idle);Watch();
+	FWWLine::Get().Open(true);
 }
 void FGXCoop::Call(const FString& Where)
 {
 	Leave();
 	Wire=FWWWire::Call(Where);
-	if (!Wire) {Told=WWT(TEXT("That is not an address"));return;}
-	Wire->Most=1<<28;
+	bFar=!Wire;
+	if (Wire) Wire->Most=1<<28;
+	else if (Where.Contains(TEXT("."))) {Told=WWT(TEXT("That is not an address"));return;}
+	else FWWLine::Get().Join(Where);
 	Role=ERole::Guest;Go(EStage::Calling);Watch();
 }
 void FGXCoop::Tell(EWord Word,TFunctionRef<void(FArchive&)> Fill)
@@ -564,10 +569,12 @@ void FGXCoop::Leave(const FString& Why)
 		Tell(EWord::Bye,[](FArchive&){});
 		Wire->Pump();
 	}
-	Wire.Reset();
+	Hang();
+	if (Open()) FWWLine::Get().Open(false);
+	Door.Reset();Wire.Reset();
 	Role=ERole::Alone;Go(EStage::Idle);
 	World.Empty();Touched.Reset();Buried.Reset();
-	Told=Why;Shut=0;
+	Told=Why;Shut=0;bFar=false;
 	if (bAway) UGameplayStatics::OpenLevel(G->C,FName(GXTitleMap),true,GXMode1);
 }
 void FGXCoop::Closing(const UGenesisSession* G)
@@ -665,16 +672,16 @@ void FGXCoop::Hear(TArray<uint8>& Message)
 		if (!Open()||Stage!=EStage::Calling) return;
 		int32 Magic=0,Speech=0;FString Theirs,Who,Name;
 		Ar<<Magic<<Speech;
-		if (Ar.IsError()||Magic!=GXMagic) {Wire->Drop();return;}
+		if (Ar.IsError()||Magic!=GXMagic) {Hang();return;}
 		if (Speech!=GXSpeech) {Refuse(1);return;}
 		Ar<<Theirs<<Who<<Name;
-		if (Ar.IsError()||Who.IsEmpty()) {Wire->Drop();return;}
+		if (Ar.IsError()||Who.IsEmpty()) {Hang();return;}
 		Key=Who.Left(64);Friend=UWWUserSettings::Clean(Name);
 		if (Theirs!=WW_VERSION) {Refuse(1);Told=WWF(TEXT("{0} has another version of the game"),Friend);return;}
 		if (!G||!G->bPlaced||G->Title||!G->Alive()) {Refuse(3);return;}
 		Go(EStage::Asking);
 		G->C->Sound(G->C->UiSelect,1.f);
-		if (FParse::Param(FCommandLine::Get(),TEXT("gxcoopopen"))) Answer(true); // dev: nobody sits at the door
+		if ((bFar&&FWWLine::Get().bFriend)||FParse::Param(FCommandLine::Get(),TEXT("gxcoopopen"))) Answer(true); // a friend from the list does not knock; dev: nobody sits at the door
 		return;
 	}
 	case EWord::No:
@@ -753,16 +760,83 @@ void FGXCoop::Hear(TArray<uint8>& Message)
 		if (!bMyNight) G->Feedback(WWF(TEXT("{0} has lain down. Lie down too, and the night will pass"),Friend));
 		else if (Open()) {bMyNight=bTheirNight=false;G->SkipNight();G->Feedback(WWT(TEXT("Good morning")));}
 		return;
+	case EWord::Voice:
+	{
+		TArray<uint8> Piece;Ar<<Piece;
+		if (!bIn||Ar.IsError()||UWWUserSettings::Get()->TalkMode==2) return;
+		const FVector Way=They.At+FVector(0,0,160)-G->C->Camera->GetComponentLocation();
+		const float Off=float(Way.Size()/100),Far=FMath::SmoothStep(24.f,36.f,Off); // metres
+		G->MateVoice=FWWTalk::Get().Hear(G->C,G->MateVoice,Piece,UWWUserSettings::Get()->FriendVolume*FMath::GetMappedRangeValueClamped(FVector2f(2,36),FVector2f(1,.35f),Off),
+			float(Way.GetSafeNormal()|G->C->Camera->GetRightVector())*FMath::Min(1.f,Off/2),Far);
+		return;
+	}
+	case EWord::Line:
+	{
+		FString Text;Ar<<Text;
+		if (!bIn||Ar.IsError()) return;
+		G->Feedback(Friend+TEXT(": ")+Text.Left(160).Replace(TEXT("\n"),TEXT(" ")));G->ToastTime=9;
+		G->C->Sound(G->C->UiSelect,.7f);
+		return;
+	}
 	case EWord::Bye:
 		if (Guest()) Leave(WWT(TEXT("The world was closed. Everything is kept on your friend's PC")));
-		else if (Wire) Wire->Drop();
+		else Hang();
 		return;
 	}
 }
+void FGXCoop::Talk()
+{
+	auto* G=Here.Get();
+	auto& Ear=FWWTalk::Get();
+	auto* Set=UWWUserSettings::Get();
+	if (Ear.bTest&&(!G||!G->C->bMenu)) Ear.bTest=false;
+	if (Ear.bTest) {Ear.Listen(true,2*Set->TalkVolume,[&](TArray<uint8>& Piece){G->MateVoice=Ear.Hear(G->C,G->MateVoice,Piece,1,0,0);});return;}
+	const auto* PC=G&&Two()&&Set->TalkMode<2?Cast<APlayerController>(G->C->GetController()):nullptr;
+	const bool bKey=PC&&!G->C->bReporting&&PC->IsInputKeyDown(WWKey("Talk"));
+	if (bKey&&!Set->bTalkTold)
+	{
+		Set->bTalkTold=true;Set->SaveSettings();
+		G->Feedback(WWT(TEXT("The microphone is open only while you hold the key. Nothing is recorded or kept")));G->ToastTime=8;
+	}
+	Ear.Listen(PC&&(bKey||Set->TalkMode==1),2*Set->TalkVolume,[&](TArray<uint8>& Piece)
+	{
+		if (Set->TalkMode==0||Ear.Speaks()) Tell(EWord::Voice,[&](FArchive& Ar){Ar<<Piece;});
+	});
+}
+void FGXCoop::Write()
+{
+	if (auto* G=Here.Get();G&&Two()) G->C->OpenBox(WWF(TEXT("A line to {0}, then Enter"),Friend),FString(),[](const FString& Text)
+	{
+		FString Line=Text.TrimStartAndEnd().Left(160);
+		if (Get().Two()&&!Line.IsEmpty()) Get().Tell(EWord::Line,[&](FArchive& Ar){Ar<<Line;});
+	});
+}
+void FGXCoop::Hang()
+{
+	if (!Wire) return;
+	if (!bFar) {if (Open()) Wire->Drop();else {Wire->Close();Wire.Reset();}return;}
+	Wire->Close();
+	Wire=MoveTemp(Door);Door.Reset();bFar=false;
+}
 bool FGXCoop::Tick(float Dt)
 {
-	if (!Wire) return true;
 	auto Age=[&]{return FPlatformTime::Seconds()-Since;};
+	auto& Far=FWWLine::Get();
+	if (!Far.Note.IsEmpty()&&Here.IsValid()) {Here->Feedback(Far.Note);Here->ToastTime=6;Far.Note.Reset();}
+	if (!Far.Up()&&Far.Quiet()>60&&(Open()||UWWUserSettings::Get()->Nickname.Len()>2)) Far.Want(); // who has a name is on the line: friends see it
+	if (Guest()&&bFar&&!Wire) // the switchboard is asked for that world
+	{
+		if (Far.Wire) {Wire=Far.Wire;Wire->Most=1<<28;}
+		else if (!Far.Said.IsEmpty()) {Leave(Far.Said);Far.Said.Reset();}
+		else if (Age()>15) Leave(WWT(TEXT("Our server does not answer. Joining by IP works")));
+	}
+	if (Open()&&!bFar&&Far.Wire)
+	{
+		if (Stage!=EStage::Idle) {const auto Late=MoveTemp(Far.Wire);Far.Wire.Reset();Late->Close();} // somebody has come in by the address already
+		else {Door=MoveTemp(Wire);Wire=Far.Wire;bFar=true;}
+	}
+	Talk();
+	if (!Wire) return true;
 	Wire->Pump();
 	auto* G=Here.Get();
 	const bool bUp=G&&G->bReady&&G->bPlaced&&!G->Title;
@@ -778,7 +852,7 @@ bool FGXCoop::Tick(float Dt)
 			Tell(EWord::Hello,[](FArchive& Ar)
 			{
 				int32 Magic=GXMagic,Speech=GXSpeech;
-				FString Ours=WW_VERSION,Who=UWWUserSettings::Get()->PersonKey(),Name=UWWUserSettings::Get()->Nick();
+				FString Ours=WW_VERSION,Who=UWWUserSettings::Get()->PersonId(),Name=UWWUserSettings::Get()->Nick();
 				Ar<<Magic<<Speech<<Ours<<Who<<Name;
 			});
 			Go(EStage::Asking);
@@ -793,8 +867,8 @@ bool FGXCoop::Tick(float Dt)
 	}
 	else
 	{
-		if (Shut>0) {if (FPlatformTime::Seconds()>Shut) {Shut=0;Wire->Drop();}return true;}
-		if (!Wire->Linked()&&Stage!=EStage::Idle)
+		if (Shut>0) {if (FPlatformTime::Seconds()>Shut) {Shut=0;Hang();}return true;}
+		if (!Wire->Linked()&&(bFar||Stage!=EStage::Idle))
 		{
 			if (Stage>=EStage::Loading)
 			{
@@ -803,10 +877,11 @@ bool FGXCoop::Tick(float Dt)
 			}
 			bMyNight=bTheirNight=false;
 			Go(EStage::Idle);
+			if (bFar) Hang();
 			return true;
 		}
 		if (Stage==EStage::Idle&&Wire->Linked()) {Wire->Most=4096;Go(EStage::Calling);}
-		if ((Stage==EStage::Calling&&Age()>8)||(Stage==EStage::Loading&&Age()>400)||(Stage==EStage::In&&Wire->Silence()>20)) {Wire->Drop();return true;}
+		if ((Stage==EStage::Calling&&Age()>8)||(Stage==EStage::Loading&&Age()>400)||(Stage==EStage::In&&Wire->Silence()>20)) {Hang();return true;}
 		if (Stage==EStage::Asking&&AsksFor()<=0) Answer(false);
 	}
 	TArray<uint8> Message;
@@ -845,7 +920,14 @@ void UGenesisSession::DrawCoop(AWWHUD& H,float W,float K)
 		H.Text(Line1,W/2-272,168,Text,1.1f);
 		H.Text(Line2,W/2-272,210,Muted,.95f);
 	}
-	if (!Co.Two()||!Mate.IsValid()) return;
+	if (!Co.Two()) return;
+	const auto& Ear=FWWTalk::Get();
+	const FString Key1=WWKeyName(WWKey("Talk"));
+	if (Ear.Heard()) {H.DrawRect(Copper,34*K,500*K,4*K,26*K);H.Text(Co.Friend,48,502,Text,1.f);}
+	if (Ear.On()) {H.DrawRect(Ear.Speaks()?Copper:Muted,34*K,534*K,4*K,26*K);H.Text(GXT("Danışırsan","You are talking","Konuşuyorsun"),48,536,Text,.95f);}
+	else if (Ear.bDeaf) H.Text(GXT("Mikrofon tapılmadı. Enter ilə yaz","No microphone found. Write with Enter","Mikrofon bulunamadı. Enter ile yaz"),48,536,Muted,.95f);
+	else if (Co.Fresh()&&UWWUserSettings::Get()->TalkMode==0) H.Text(Key1+GX("   Danış       Enter   Yaz","   Talk       Enter   Write","   Konuş       Enter   Yaz"),48,536,Muted,.95f);
+	if (!Mate.IsValid()) return;
 	auto* PC=Cast<APlayerController>(C->GetController());
 	const FVector Head=Mate->GetActorLocation()+FVector(0,0,205);
 	const double Far=FVector::Dist(Head,C->Camera->GetComponentLocation());

@@ -152,6 +152,8 @@ void AWWCharacter::BeginPlay()
 		for (const TCHAR* Gait : { TEXT("walk"), TEXT("run"), TEXT("jump") })
 			Steps.Add(*FString::Printf(TEXT("%s_%s"), Ground, Gait)).List = WWLoadSounds(*FString::Printf(TEXT("nox_%s_%s"), Ground, Gait), 8);
 	Steps.Add("brush").List = WWLoadSounds(TEXT("nox_brush"), 9);
+	for (const FName Snow : { FName("snow_walk"), FName("snow_run") }) Steps.Add(Snow).List = WWLoadSounds(TEXT("snow_step"), 8);
+	Steps.Add("snow_jump").List = WWLoadSounds(TEXT("snow_fall"), 3);
 	SlideSounds = WWLoadSounds(TEXT("slide"), 4);
 	PickSounds = WWLoadSounds(TEXT("pickup"), 3);
 	UiMove = WWLoadSounds(TEXT("ui_move"), 1);
@@ -295,11 +297,12 @@ bool AWWCharacter::SurfaceSound(const FHitResult& Floor,float Volume,int32 Gait)
 	// cannot say it of one hollow).
 	for(TActorIterator<ATargetPoint> A(GetWorld());A;++A)
 		if(A->ActorHasTag("Mud")&&FVector::DistSquared2D(A->GetActorLocation(),Floor.ImpactPoint)<FMath::Square(A->GetActorScale3D().X*100.))Soil="PM_Mud";
+	if(const auto* Isle=AWWIsland::Of(this);Terrain&&Isle&&Isle->Snow(Floor.ImpactPoint)>.5f&&Soil!="PM_Rock")Soil="PM_Snow";
 	const bool Named=Soil.ToString().StartsWith(TEXT("PM_"));
 	if(Named)Wood=Soil=="PM_Wood";
 	const bool Hard=Water||(Named?Soil=="PM_Rock"||Soil=="PM_Metal"||Soil=="PM_Wood":Stone||Metal||Wood);
 	// Soft ground: mud in the rain and on a bank, fallen leaves under a tree, grass everywhere else.
-	const TCHAR* Ground=Water?TEXT("water"):Soil=="PM_Rock"||(!Named&&Stone)?TEXT("rock"):Soil=="PM_Metal"||(!Named&&Metal)?TEXT("metal"):Wood?TEXT("wood"):Soil=="PM_Sand"||bSand?TEXT("sand"):Soil=="PM_Leaves"?TEXT("leaves")
+	const TCHAR* Ground=Water?TEXT("water"):Soil=="PM_Rock"||(!Named&&Stone)?TEXT("rock"):Soil=="PM_Metal"||(!Named&&Metal)?TEXT("metal"):Wood?TEXT("wood"):Soil=="PM_Snow"?TEXT("snow"):Soil=="PM_Sand"||bSand?TEXT("sand"):Soil=="PM_Leaves"?TEXT("leaves")
 		:Soil=="PM_Mud"||(Genesis&&(Genesis->Wet>.35f||Genesis->InWater(Floor.ImpactPoint-FVector(0,0,45))))?TEXT("mud"):Soil=="PM_Gravel"?TEXT("gravel"):Soil=="PM_Dirt"?TEXT("dirt"):Greenery()==1?TEXT("leaves"):TEXT("grass");
 	static const TCHAR* Gaits[]={TEXT("walk"),TEXT("run"),TEXT("jump")};
 	UE_LOG(LogTemp,VeryVerbose,TEXT("GENESIS step on %s (%s), recordings %d"),Ground,Gaits[FMath::Clamp(Gait,0,2)],Steps.Contains(*FString::Printf(TEXT("%s_%s"),Ground,Gaits[FMath::Clamp(Gait,0,2)]))?1:0);

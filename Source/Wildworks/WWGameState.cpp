@@ -81,10 +81,10 @@ void AWWGameState::Tick(float Dt)
 		// comes in between the trunks with long shadows, where a sun in the zenith lit nothing but the tops.
 		static const bool bPlain = FParse::Param(FCommandLine::Get(), TEXT("wwplain")); // dev: the light as it was up to 0.6.0, to compare
 		const float Turn = FMath::DegreesToRadians(Height), Lean = FMath::DegreesToRadians(bPlain ? 0.f : 30.f);
-		const FVector Rise = FRotator(0.f, 220.f, 0.f).Vector(), South = FRotator(0.f, 310.f, 0.f).Vector();
+		const FVector Rise = FRotator(0.f, 0.f, 0.f).Vector(), South = FRotator(0.f, 90.f, 0.f).Vector(); // X is east, Y is south
 		const FVector Sun = Rise * FMath::Cos(Turn) + (FVector::UpVector * FMath::Cos(Lean) + South * FMath::Sin(Lean)) * FMath::Sin(Turn);
 		const float Up = float(Sun.Z); // 0 at the horizon, 1 overhead
-		It->SetActorRotation(bDay ? (-Sun).Rotation() : FRotator(-Moon, 40.f, 0.f));
+		It->SetActorRotation(bDay ? (-Sun).Rotation() : FRotator(-Moon, 180.f, 0.f));
 		if (!bPlain && L->ContactShadowLength == 0.f) { L->ContactShadowLength = .018f; L->LightSourceAngle = .54f; L->MarkRenderStateDirty(); } // a blade of grass and a twig meet their shadow; the sun's own half degree softens the far ones
 		L->SetIntensity(bDay ? 7.f * FMath::Clamp(Up * 5.f, 0.f, 1.f) : 0.35f);
 		L->SetLightColor(bDay ? FLinearColor(1.f, FMath::Lerp(0.62f, 0.96f, Up), FMath::Lerp(0.38f, 0.9f, Up)) : FLinearColor(0.55f, 0.68f, 1.f));

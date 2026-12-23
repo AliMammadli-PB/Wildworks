@@ -310,7 +310,7 @@ Our own shapes. Surfaces, all CC0: Poly Haven castle_wall_slates, weathered_brow
 Our own shapes; fur and paper are drawn by the script. CC0 surfaces of Poly Haven: brown_leather, rough_linen; ambientCG Rope001. The stone on the note: namaqualand_boulder_04 (Poly Haven, CC0).
 
 ## The pages Rauf and Nigar left (Tools/notes_art.py)
-Paper, stains and the sea chart are drawn by the script. Handwriting set from three fonts, Bad Script (The Bad Script Project Authors), Caveat (The Caveat Project Authors) and Licorice (The Licorice Project Authors), all SIL Open Font License 1.1, whose files and licences are in Art/genesis/fonts.
+Paper, stains and the sea chart are drawn by the script. Handwriting set from the fonts Bad Script (The Bad Script Project Authors), Caveat (The Caveat Project Authors), Licorice (The Licorice Project Authors), Oooh Baby (The Oooh Baby Project Authors) and Square Peg (The Square Peg Project Authors), the typed pages from Courier Prime (The Courier Prime Project Authors), all SIL Open Font License 1.1, whose files and licences are in Art/genesis/fonts.
 
 ## The machines (Art/blender/factory.py, Art/blender/machines.py)
 Our own shapes. Surfaces, all CC0: Poly Haven rusty_metal_04, rusty_metal_05, concrete_floor_02, rough_linen, weathered_brown_planks and the others named above; ambientCG Rope001. The receiver for the hand is the one of our own film (Art/film/Receiver.blend).

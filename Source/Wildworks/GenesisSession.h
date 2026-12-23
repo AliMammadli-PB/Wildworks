@@ -698,6 +698,17 @@ public:
 	FString ThingSays(int32 What) const;
 	void ThingUse(int32 What);
 	void ThingTest();
+	// GenesisFilters.cpp: the hut with the lever
+	void LayFilters();
+	void FilterPose();
+	void FilterTick(float Dt);
+	int32 FilterKey1() const;
+	FString FilterSays(int32 What) const;
+	void FilterUse(int32 What);
+	void FilterTest();
+	FTransform FilterAt; // the middle of its floor, its door to +X
+	TWeakObjectPtr<AStaticMeshActor> FilterDoor,FilterArm;
+	float FilterSwing=0,FilterDown=0; // the door, the lever: 0 to 1
 	TWeakObjectPtr<AStaticMeshActor> CupThing,BootThing,BadgeThing;
 	FTransform BoardOn;
 	bool bTower=false;FTransform TowerAt; // the foot of the lighthouse, its door to +X

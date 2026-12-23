@@ -127,7 +127,7 @@ void UGenesisSession::LayMine()
 	const FVector Over=MineFoot.TransformPosition(Crate);
 	const FVector On1=C->GetWorld()->LineTraceSingleByChannel(Lid1,Over+FVector(0,0,130),Over-FVector(0,0,20),ECC_Visibility,Q)?Lid1.ImpactPoint:Over;
 	LayNote("filter_key",On1+FVector(0,0,.5),75);
-	if (auto* Key1=Put(TEXT("FilterKey"),FVector::ZeroVector,0,1,false)) {Key1->SetActorLocationAndRotation(On1+FRotator(0,75,0).RotateVector(FVector(0,24,0)),FRotator(0,20,0));MineRelic=Key1;Key1->SetActorHiddenInGame(S->Milestones.Contains("FilterKey"));}
+	if (auto* Key1=Put(TEXT("FilterKey"),FVector::ZeroVector,0,1,false)) {Key1->SetActorLocationAndRotation(On1+FRotator(0,75,0).RotateVector(FVector(0,24,0)),FRotator(0,20,0));MineRelic=Key1;Key1->SetActorHiddenInGame(S->Milestones.Contains("FilterKey")||S->Milestones.Contains("YellowKey"));}
 	MineDoorAt=S->Milestones.Contains("MineDry")?1:0;
 	MineBed();MineDoorTo(MineDoorAt);
 	for (double Along:{-38.,38.}) Put(TEXT("MineCartAxle"),Load+FRotator(0,24,0).RotateVector(FVector(Along,0,32.5)),24,1,false);

@@ -658,6 +658,7 @@ void UGenesisSession::Camps()
 			Set->Tags.Add("Recorder");
 		}
 	}
+	LayFilters();
 }
 int32 UGenesisSession::PlaceOf(const AActor* A) const
 {

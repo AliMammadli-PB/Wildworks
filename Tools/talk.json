@@ -467,6 +467,16 @@
    "rude": 1
   }
  ],
+ "note.captain": [
+  {
+   "id": "D070",
+   "who": "Ali",
+   "after": true,
+   "az": "O gecə bura imiş...",
+   "en": "So this was the place that night...",
+   "tr": "O gece burasıymış..."
+  }
+ ],
  "note.shift_log": [
   {
    "id": "story_logbook_1",
@@ -477,6 +487,8 @@
    "tr": "Yirmi üç... on altı. Yok. Saati yanlış ayarlamışlar."
   }
  ],
+ "note.accounts": [],
+ "note.transfer": [],
  "scene.confession": [
   {
    "id": "D083",

@@ -63,6 +63,7 @@ int32 UGenesisSession::SeaKey() const
 	if (Aboard) return 3;
 	if (const int32 Way=RoadKey();Way) return Way;
 	if (const int32 Way=ThingKey();Way) return Way;
+	if (const int32 Way=FilterKey1();Way) return Way;
 	if (const int32 Way=MineKey();Way||InMine(Me)) return Way;
 	if (const int32 Way=EndKey();Way) return Way;
 	if (Vessel.IsValid()&&FVector::DistSquared2D(Vessel->GetActorLocation(),Me)<340.*340&&FMath::Abs(Vessel->GetActorLocation().Z-Me.Z)<260) return 2;
@@ -81,6 +82,7 @@ FString UGenesisSession::SeaSays() const
 		case 8: case 9: case 10: return RoadSays(SeaKey());
 		case 0: case 3: return FString();
 		case 22: case 23: case 24: case 25: return ThingSays(SeaKey());
+		case 26: case 27: return FilterSays(SeaKey());
 		default: return EndSays(SeaKey());
 	}
 }
@@ -112,6 +114,7 @@ bool UGenesisSession::SeaUse()
 	}
 	else if (What==3) Ashore();
 	else if (What==6||What==7||What==11) MineUse(What);
+	else if (What>=26) FilterUse(What);
 	else if (What>=22) ThingUse(What);
 	else if (What>=12) EndUse(What);
 	else if (What>=8) RoadUse(What);
@@ -198,6 +201,7 @@ void UGenesisSession::SeaTick(float Dt)
 		if (BoatHum) {const float Pace=X->Fast>0?FMath::Abs(BoatGo)/X->Fast:0;if (Aboard) BoatHum->SetVolumeMultiplier(.16f+.3f*Pace);else {BoatHum->FadeOut(.5f,0);BoatHum=nullptr;}if (BoatHum) BoatHum->SetPitchMultiplier(1.15f+.9f*Pace);}
 	}
 	TowerTick(Dt);
+	FilterTick(Dt);
 	LampTick(Dt);
 }
 // The lens turns and throws its two beams while the lamp burns. Once somebody has spoken a boat comes in, and one beam goes before it.

@@ -78,5 +78,37 @@
   "az": "23:16. Xətt ayrıldı. Əmr sahildən icra edildi.",
   "en": "23:16. Line disconnected. Command executed from shore.",
   "tr": "23.16. Hat ayrıldı. Emir kıyıdan uygulandı."
+ },
+ {
+  "id": "accounts",
+  "where": "The filter house, on the board beside the lever",
+  "kind": "letter, typed",
+  "az": "Təmizləmə xətti dayandırıldıqdan sonra gecikmiş əməkhaqqı köçürüləcək. İcraçının imzası tələb olunur.",
+  "en": "Back pay will be released once the purification line stops. Operator signature required.",
+  "tr": "Arıtma hattı durdurulduğunda gecikmiş ücretler ödenecek. Uygulayanın imzası gerekli."
+ },
+ {
+  "id": "transfer",
+  "where": "The rig, on the wage table",
+  "kind": "slip, typed",
+  "az": "40 ödəniş qəbul edildi. Tofiq Əlizadə üzrə məbləğ ailənin hesabına yönəldildi.",
+  "en": "40 payments received. Tofiq Alizade's share was transferred to his family.",
+  "tr": "40 ödeme alındı. Tofiq Əlizadə'nin payı ailesinin hesabına aktarıldı."
+ },
+ {
+  "id": "captain",
+  "where": "The bridge of the ship, the log",
+  "kind": "three nights",
+  "az": "Birinci gecə. Mexanik eyni çağırışı üç dəfə yazıb. Aradakı öskürək də eyni yerdədir. / Üçüncü gecə. Xəritəyə adanın köhnə adını yazdım. Şirkətin göndərdiyi vərəqdə bu kvadratı ağ saxlayıblar. / Beşinci gecə. Heyəti birinci qayıqla çıxardım. Mexaniklə mən stansiyadakıları ikinciyə mindirməyə gedirik.",
+  "en": "First night. Engineer recorded the call three times. Even the cough comes at the same point. / Third night. Marked the island under its old name. The company chart leaves this square blank. / Fifth night. Sent the crew away in the first boat. The engineer and I are going to get the station workers into the second.",
+  "tr": "Birinci gece. Makinist aynı çağrıyı üç kez kaydetti. Öksürük bile aynı yerde. / Üçüncü gece. Adayı eski adıyla işaretledim. Şirketin verdiği haritada bu kare boş. / Beşinci gece. Mürettebatı ilk tekneyle gönderdim. Makinistle istasyondakileri ikinciye almaya gidiyoruz."
+ },
+ {
+  "id": "mechanic",
+  "where": "A reed hut",
+  "kind": "the ship's engineer, on the back of the photo",
+  "az": "Adamları yuxarı çəkəndən sonra dalğa kəndiri qopardı. Boş qayığı axın yenə bura gətirsə, altındakı tıxacı sıxın.",
+  "en": "A wave snapped the rope once everyone was up. If the empty boat drifts back, tighten the drain plug.",
+  "tr": "Adamları yukarı alınca dalga halatı kopardı. Boş tekne yine buraya sürüklenirse altındaki tapayı sıkın."
  }
 ]

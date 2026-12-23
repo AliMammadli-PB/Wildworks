@@ -95,7 +95,7 @@ TArray<UGenesisSession::FGXSpot> UGenesisSession::Spots() const
 	if (const FVector* Near=NearClay()) Put("Clay",DepositName("Clay"),*Near,NAME_None,0); // by the water, as long as any is left there
 	if (Station.IsValid()) Put("Station",Name("Station"),Station->GetActorLocation(),"Station",1);
 	if (const auto* Isle=AWWIsland::Of(C)) for (int32 N=0;N<Isle->PlaceAt.Num();N++) if (const FName K=Isle->PlaceKind[N];S->Seen.Contains(K))
-		Put(K,PlaceName(K),Isle->PlaceAt[N],K=="Peak"?"Peak":K=="LakeHouse"||K=="ReedHuts"||K=="IceStation"?"House":K=="FirRing"?"Wood":K=="Plane"?"Plane":K=="Wreck"?"Boat":"Place",1);
+		Put(K,PlaceName(K),Isle->PlaceAt[N],K=="Peak"?"Peak":K=="LakeHouse"||K=="ReedHuts"||K=="IceStation"||K=="FilterHouse"?"House":K=="FirRing"?"Wood":K=="Plane"?"Plane":K=="Wreck"?"Boat":"Place",1);
 	for (int32 N=0;N<S->Places.Num();N++) if (S->Places[N].Radius>0&&!S->Found.Contains(N)&&S->Signals(N)) Put("Signal",GX("Naməlum siqnal","Unknown signal","Bilinmeyen sinyal"),S->Places[N].Pos,"Signal",1); // what has been found needs no pointer
 	for (int32 I=0;I<4;I++) if (!Marks[I].IsZero()&&(S->Sides&(1<<I))) Put(*FString::Printf(TEXT("Side%d"),I),SideName(I),Marks[I],I==1?"Wood":"Place",1);
 	if (!Mud.IsEmpty()) Put("Water",GX("Su","Water","Su"),FVector(Mud[0]),"Water",1);

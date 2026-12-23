@@ -28,7 +28,7 @@ FString UGenesisSession::PlaceName(FName K) const
 {
 	return K=="Wreck"?GX("Gəmi qalığı","Shipwreck","Gemi enkazı"):K=="Mast"?GX("Hava dirəyi","Weather mast","Hava direği"):K=="Rig"?GX("Şirkətin buruğu","Company rig","Şirket kulesi"):K=="IceStation"?GX("Buz stansiyası","Ice station","Buz istasyonu")
 		:K=="Peak"?GX("Zirvə","The peak","Zirve"):K=="LakeHouse"?GX("Göl evi","Lake house","Göl evi"):K=="ReedHuts"?GX("Qamış daxmalar","Reed huts","Sazlık kulübeler"):K=="Shaft"?GX("Bağlı şaxta","Closed shaft","Kapalı maden")
-		:K=="FirRing"?GX("Qoca küknarlar","Ring of old firs","Yaşlı köknarlar"):K=="LampRock"?GX("Mayak qayası","Lamp Rock","Fener kayası"):K=="StoneArch"?GX("Daş tağ","Stone arch","Taş kemer")
+		:K=="FirRing"?GX("Qoca küknarlar","Ring of old firs","Yaşlı köknarlar"):K=="LampRock"?GX("Mayak qayası","Lamp Rock","Fener kayası"):K=="StoneArch"?GX("Daş tağ","Stone arch","Taş kemer"):K=="FilterHouse"?GX("Filtr evi","Filter house","Filtre evi")
 		:K=="Plane"?GX("Təyyarə","The plane","Uçak"):K=="ChuteBlue"?GX("Mavi paraşüt","Blue canopy","Mavi paraşüt"):K=="ChuteOrange"?GX("Narıncı paraşüt","Orange canopy","Turuncu paraşüt"):FString();
 }
 FString UGenesisSession::DepositName(FName K) const
@@ -214,7 +214,7 @@ void UGenesisSession::Ruins()
 			{{"Fiber",20,{-120,160}},{"Clay",12,{190,190}},{"Rope",4,{120,-260}}}},
 		{"Shaft",{{TEXT("Miner"),{-63,624,-50},{12,30,14},1},{TEXT("/Lantern_01/Lantern_01"),{262,-81,0},{0,0,84},1},{TEXT("/old_military_crate/old_military_crate"),{500,-131,0},{0,33,0},1}},
 			{{"IronOre",20,{304,448}},{"Plank",8,{483,77}},{"Gear",4,{560,350}}}},
-		{"Wreck",{},{{"Rope",5,{300,1500}},{"Plate",6,{900,1300}},{"Cable",4,{-500,1700}}}}};
+		{"Wreck",{{TEXT("/old_military_crate/old_military_crate"),{900,1420,0},{0,25,0},1}},{{"Rope",5,{300,1500}},{"Plate",6,{900,1300}},{"Cable",4,{-500,1700}}}}};
 	const auto* Isle=AWWIsland::Of(C);
 	for (int32 N=0;N<Isle->PlaceAt.Num();N++)
 	{
@@ -257,7 +257,7 @@ void UGenesisSession::IsleTick()
 			return;
 		}
 	for (int32 N=0;N<Isle->PlaceAt.Num();N++)
-		if (const FName K=Isle->PlaceKind[N];!S->Seen.Contains(K)&&FVector::DistSquared2D(Isle->PlaceAt[N],Me)<FMath::Square(K=="LampRock"?60000.:7000.)&&!PlaceName(K).IsEmpty())
+		if (const FName K=Isle->PlaceKind[N];!S->Seen.Contains(K)&&FVector::DistSquared2D(Isle->PlaceAt[N],Me)<FMath::Square(K=="LampRock"?60000.:K=="FilterHouse"?900.:7000.)&&!PlaceName(K).IsEmpty())
 		{
 			S->Seen.Add(K);
 			Feedback(PlaceName(K));ToastTime=5;

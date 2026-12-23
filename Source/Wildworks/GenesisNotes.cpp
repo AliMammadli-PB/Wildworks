@@ -32,6 +32,8 @@ static const TArray<FGXLies>& GXLies()
 		{"blue_canopy","IceStation",{395,8},150,0,95,"LakeHouse",{{"Coal",12},{"Rope",2}}},          // before the door of the cabin
 		{"lake_house","LakeHouse",{-30,332},170,0,100,"Wreck",{{"Roast",2},{"Plank",10}}},           // on the bench
 		{"davits","Wreck",{-141,-1084},150,0,20,NAME_None,{{"Rope",6},{"Plate",8}}},                 // on the sand under them
+		{"transfer","Rig",{-300,-260},150,0,70,NAME_None,{}},                                        // on the crate their wages were counted out on
+		{"captain","Wreck",{900,1420},150,0,40,NAME_None,{}},                                        // on the crate that came ashore from the bridge
 		{"chart","Plane",{-37,13},62,1,110,"StoneArch",{{"Cable",4},{"Plate",6}}}};                // on the floor, just inside the door
 	return List;
 }
@@ -238,10 +240,17 @@ void UGenesisSession::ReadNote(FName Id)
 	}
 	if (Id=="filter_key")
 	{
-		S->Milestones.AddUnique("FilterKey");
+		const bool bHut=FilterDoor.IsValid(); // the lever is in the filter house; where that found no ground, the page does it as it once did
+		S->Milestones.AddUnique("YellowKey");
+		if (!bHut) S->Milestones.AddUnique("FilterKey");
 		if (MineRelic.IsValid()) MineRelic->SetActorHiddenInGame(true);
 		C->Sound(C->PickSounds,.7f);
-		Got+=GX("Filtrlər iki dəfə çox işləyir","Filters last twice as long","Filtreler iki kat uzun dayanır");
+		if (!bHut) Got+=GX("Filtrlər iki dəfə çox işləyir","Filters last twice as long","Filtreler iki kat uzun dayanır");
+		else if (!S->Milestones.Contains("FilterKey"))
+		{
+			S->Seen.AddUnique("FilterHouse");
+			Got+=GX("Sarı açar səndədir.   Pusulada:   ","You have the yellow key.   On the compass:   ","Sarı anahtar sende.   Pusulada:   ")+PlaceName("FilterHouse");
+		}
 	}
 	if (Id=="chart") Got+=GX("Sahil xətti xəritənə köçürüldü","The coast is copied onto your map","Kıyı çizgisi haritana geçirildi");
 	if (!Got.IsEmpty()) {Feedback(Got);ToastTime=9;}

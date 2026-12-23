@@ -3,7 +3,7 @@
 Source/Wildworks/GenesisTalk.inl (every part of every scene) and GenesisTales.inl (the names of the tapes, Tools/tales.json);
 the pages' words go to Tools/notes.json (then Tools/notes_art.py). Lists what is to be recorded: Art/genesis/tale/<id>_<AZ|EN|TR>.flac.
 Tools/films.json (the shots of the films, from the project's design/kino) gives GenesisFilms.inl: when each line of a film begins.
-  python3 Tools/talk_lines.py [<dialoq.json> <yerler.json> <sesler.json> [the last step whose texts are in the game: 1]]"""
+  python3 Tools/talk_lines.py [<dialoq.json> <yerler.json> <sesler.json> [the last step whose texts are in the game: 2]]"""
 import json, sys
 from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]; SRC = ROOT / 'Source/Wildworks'; FILE = ROOT / 'Tools/talk.json'
@@ -23,7 +23,7 @@ SCENES = {
     'early_boat': 'D176', 'early_snow': 'D177', 'early_lamp': 'D178'}
 if len(sys.argv) > 3:
     said, places, own = {x['id']: x for x in load(sys.argv[1])}, load(sys.argv[2]), {x['id']: x for x in load(sys.argv[3])}
-    upto = int(sys.argv[4]) if len(sys.argv) > 4 else 1
+    upto = int(sys.argv[4]) if len(sys.argv) > 4 else 2
     due = lambda e: e.get('step', 99) <= upto
     whole = own['story_genesis_1']; cut = {k: whole[k].split(' ', 1) for k in LANGS}   # GENESIS speaks between its two halves
     for n, half in enumerate('ab'): own['story_genesis_1' + half] = {'id': 'story_genesis_1' + half, 'rude': False, **{k: cut[k][n] for k in LANGS}}
@@ -55,6 +55,7 @@ if len(sys.argv) > 3:
     pages, notes = {e['id']: e['play'] for e in places if e['kind'] in ('note', 'page') and due(e)}, {n['id']: n for n in load(ROOT / 'Tools/notes.json')}
     sign = {'NİGAR': ' N.', 'RAUF': ' R.'}
     for name, ids in pages.items():
+        if name == 'captain' and name in notes: continue   # its nights are counted there
         notes.setdefault(name, {'id': name, 'where': 'The observatory', 'kind': 'log'})
         for k in LANGS: notes[name][k] = ' / '.join(said[i][k] + ('' if said[i][k].endswith((' N.', ' R.')) else sign.get(said[i]['who'], '')) for i in ids)
     for name in ('last_call', 'lighthouse'): notes.pop(name, None)   # the old calls

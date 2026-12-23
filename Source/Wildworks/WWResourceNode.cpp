@@ -346,7 +346,7 @@ void AWWResourceNode::Tick(float Dt)
 			Body->SetPhysicsLinearVelocity(Turn ^ Arm);
 		}
 		if (UE_LOG_ACTIVE(LogTemp, VeryVerbose) && FMath::Fmod(Falling, .5f) < Dt)
-			UE_LOG(LogTemp, VeryVerbose, TEXT("GENESIS tree falling %.1f s: up %.2f, crown speed %.0f, middle %.0f cm from the stump and %.0f high, landed %.1f"), Falling, Up.Z, Speed, FVector::Dist2D(Body->GetComponentLocation(), RestLocation), Body->GetComponentLocation().Z - RestLocation.Z, Landed);
+			UE_LOG(LogTemp, VeryVerbose, TEXT("GENESIS tree falling %.1f s: up %.2f, crown speed %.0f, middle %.0f cm from the stump and %.0f high, landed %.1f, leans to %.0f"), Falling, Up.Z, Speed, FVector::Dist2D(Body->GetComponentLocation(), RestLocation), Body->GetComponentLocation().Z - RestLocation.Z, Landed, Up.Rotation().Yaw);
 		if (Landed < 0.f && Falling > 20.f) Landed = 0.f; // hung up in something and never came down: it still has to end
 		if (Landed >= 0.f)
 		{
@@ -834,7 +834,7 @@ void AWWResourceNode::Strike(const FVector& Up)
 	const float Points = FMath::GetMappedRangeValueClamped(FVector2f(280.f, 1500.f), FVector2f(12.f, 80.f), Fast)
 		* FMath::GetMappedRangeValueClamped(FVector2f(14.f, 60.f), FVector2f(.7f, 1.25f), Body->GetScaledCapsuleRadius());
 	Man->Hurt(Points, Aside * 420.f + FVector(0, 0, 120), OnTree, "Tree");
-	UE_LOG(LogTemp, Display, TEXT("GENESIS tree struck the player %.0f cm from its stump at %.0f cm/s: %.0f points"), FVector::Dist2D(OnTree, RestLocation), Fast, Points);
+	UE_LOG(LogTemp, Display, TEXT("GENESIS tree struck the player %.0f cm from its stump at %.0f cm/s, %.1f s into the fall, up %.2f: %.0f points"), FVector::Dist2D(OnTree, RestLocation), Fast, Falling, Up.Z, Points);
 }
 
 // The cut is real: the trunk's material stops drawing a wedge of it (M_Default_Notch, Tools/notch_fx.py) and two faces of

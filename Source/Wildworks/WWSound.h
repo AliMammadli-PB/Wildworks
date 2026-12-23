@@ -28,5 +28,5 @@ void WWSay(const UObject* World, USoundBase* Sound, FVector At, EWWReach Reach, 
 /** The sound of the place itself: an open wood answers late and softly, a roof close and short. Call it when that changes. */
 void WWRoom(const UObject* World, bool bRoof);
 
-/** Dev: -wwlisten=30,8,name records what the ear hears for 8 s, from second 30, into Saved/Listen/name.wav, for Tools/listen.py. */
+/** Dev: -wwlisten=30,8,name records what the ear hears for 8 s, from second 30, into Saved/BouncedWavFiles/name.wav, for Tools/listen.py. */
 void WWListen(const UObject* World);

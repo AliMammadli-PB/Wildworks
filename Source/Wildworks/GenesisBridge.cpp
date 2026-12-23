@@ -13,11 +13,15 @@
 #include "Engine/StaticMeshActor.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
+#include "GameFramework/CharacterMovementComponent.h"
 #define GX(A,E,T) Tr(TEXT(A),TEXT(E),TEXT(T))
 
 namespace WWShip
 {
 	const FVector Hinge(-1383.7,-362.1,830.7),Chair(-1331.7,-311.9,830.6),Lying(-1285.4,-295.8,855.6),Log(-1354.3,-173.8,948.4),Window(-1236.8,-383.6,945.7),Stand(-1348.3,-429.3,818.3);
+	// The way up, foot by foot, from the sand to the door; for the tests.
+	static const FVector Way[]={{-301,-499,-73},{-425,-500,-48},{-491,-514,-3},{-601,-524,113},{-722,-550,249},{-842,-572,363},{-878,-540,369},{-884,-462,330},{-889,-383,289},{-897,-249,311},{-904,-114,333},{-999,-36,373},{-992,-119,432},
+		{-998,-192,492},{-1004,-264,553},{-1023,-316,570},{-1051,-419,556},{-1094,-448,573},{-1160,-468,644},{-1225,-488,713},{-1290,-507,781},{-1347,-505,807},{-1350,-437,817}};
 	const FRotator Floor(-2.86,0,-8.59),Leans(-2.86,0,-25.78); // the house has sunk into its deck a little on one side
 }
 
@@ -66,6 +70,33 @@ void UGenesisSession::BridgePose()
 }
 void UGenesisSession::BridgeTick(float Dt)
 {
+#if !UE_BUILD_SHIPPING
+	// -gxclimb: the player's own body walks that way, by the keys' own means, opens the door and goes in; bending down where it has to.
+	if (static int32 Climb=FParse::Param(FCommandLine::Get(),TEXT("gxclimb"))?1:0;Climb&&bShip&&bPlaced&&!Title&&Intro<=0)
+	{
+		constexpr int32 N=UE_ARRAY_COUNT(WWShip::Way);
+		static float Clock=0,Low=0;static int32 To=0,Shut=0;static bool bDucked=false;
+		const double Half=C->GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
+		if (Climb==1) {Climb=2;To=1;C->SetActorLocation(ShipAt.TransformPosition(WWShip::Way[0])+FVector(0,0,Half+30),false,nullptr,ETeleportType::TeleportPhysics);C->GetCharacterMovement()->StopMovementImmediately();return;}
+		if (Climb==2&&(Low+=Dt)<2) return;
+		Climb=3;Clock+=Dt;
+		const FVector Goal=ShipAt.TransformPosition(To<N?WWShip::Way[To]:FVector(-1347,-262,838)),Feet=C->GetActorLocation()-FVector(0,0,Half);
+		const FVector Go=(Goal-Feet).GetSafeNormal2D();
+		C->AddMovementInput(Go,.5f);
+		const bool bThere=FVector::Dist2D(Goal,Feet)<22&&FMath::Abs(Goal.Z-Feet.Z)<60;
+		if (!bThere&&Clock>3&&!bDucked) {bDucked=true;C->Crouch();}
+		if (bThere||Clock>7)
+		{
+			Shut+=!bThere;
+			UE_LOG(LogTemp,Display,TEXT("GENESIS CLIMB %d: %s in %.1f s%s, feet at %s"),To,bThere?TEXT("reached"):TEXT("NOT REACHED"),Clock,bDucked?TEXT(", bent down"):TEXT(""),*ShipAt.InverseTransformPosition(Feet).ToCompactString());
+			if (bDucked) {bDucked=false;C->UnCrouch();}
+			if (!bThere) {C->SetActorLocation(Goal+FVector(0,0,Half+12),false,nullptr,ETeleportType::TeleportPhysics);C->GetCharacterMovement()->StopMovementImmediately();}
+			Clock=0;To++;
+			if (To==N) {ShipFall=ShipSwing=1;BridgePose();}
+			if (To>N) {Climb=0;UE_LOG(LogTemp,Display,TEXT("GENESIS CLIMB done: %d of %d not reached"),Shut,N);}
+		}
+	}
+#endif
 	if (!bShip||!S->Seen.Contains("ShipDoor")||(ShipFall>=1&&ShipSwing>=1)) return;
 	const float Fell=ShipFall,Swung1=ShipSwing;
 	ShipFall=FMath::FInterpConstantTo(ShipFall,1.f,Dt,1.5f);
@@ -112,16 +143,14 @@ void UGenesisSession::BridgeTest()
 	const TArray<FName> Seen1=S->Seen;
 	S->Seen.Remove("ShipDoor");ShipFall=ShipSwing=0;BridgePose();
 	// The way up as somebody goes it, foot by foot, in the ship's own measure: from the sand to the door.
-	static const FVector Way[]={{-301,-499,-73},{-425,-500,-48},{-491,-514,-3},{-601,-524,113},{-722,-550,249},{-842,-572,363},{-878,-540,369},{-884,-462,330},{-889,-383,289},{-897,-249,311},{-904,-114,333},{-999,-36,373},{-992,-119,432},
-		{-998,-192,492},{-1004,-264,553},{-1023,-316,570},{-1051,-419,556},{-1094,-448,573},{-1160,-468,644},{-1225,-488,713},{-1290,-507,781},{-1347,-505,807},{-1350,-437,817}};
 	FCollisionQueryParams Q;Q.AddIgnoredActor(C);
 	FHitResult Hit;
 	auto Named=[](const FHitResult& H){const auto* M=Cast<UStaticMeshComponent>(H.GetComponent());return M?GetNameSafe(M->GetStaticMesh()):GetNameSafe(H.GetActor());};
 	int32 Bad=0;
 	FVector Last=FVector::ZeroVector;
-	for (int32 I=0;I<int32(UE_ARRAY_COUNT(Way));I++)
+	for (int32 I=0;I<int32(UE_ARRAY_COUNT(WWShip::Way));I++)
 	{
-		const FVector P=ShipAt.TransformPosition(Way[I]);
+		const FVector P=ShipAt.TransformPosition(WWShip::Way[I]);
 		const bool bFoot=C->GetWorld()->SweepSingleByChannel(Hit,P+FVector(0,0,70),P-FVector(0,0,70),FQuat::Identity,ECC_Pawn,FCollisionShape::MakeSphere(12),Q);
 		if (!bFoot) {Bad++;UE_LOG(LogTemp,Display,TEXT("GENESIS BRIDGE nothing to stand on at step %d"),I);}
 		const FVector Now=(bFoot?Hit.ImpactPoint:P)+FVector(0,0,114); // clear over a step

@@ -15,6 +15,7 @@
 #include "Engine/World.h"
 #include "Kismet/GameplayStatics.h"
 #include "Materials/MaterialInstanceDynamic.h"
+#include "Sound/SoundWave.h"
 #define GX(A,E,T) Tr(TEXT(A),TEXT(E),TEXT(T))
 
 struct FGXPage{FName Id;const TCHAR* Text[3];}; // Azerbaijani, English, Turkish
@@ -146,13 +147,18 @@ void UGenesisSession::Call(const TCHAR* Wave,FName Text,float Long)
 	Voice=Long;Speech=-2;Said=Text;
 	const FString File=Wave+Tr(TEXT("AZ"),TEXT("EN"),TEXT("TR"));
 	if (auto* Sound=LoadObject<USoundBase>(nullptr,*FString::Printf(TEXT("/Game/Genesis/Tale/%s.%s"),*File,*File),nullptr,LOAD_NoWarn|LOAD_Quiet))
-		Radio=UGameplayStatics::SpawnSound2D(C,Sound,.95f,1,0,nullptr,false,false);
+		Radio=UGameplayStatics::SpawnSound2D(C,Sound,1,1,0,nullptr,false,false);
 }
 void UGenesisSession::ReadNote(FName Id)
 {
 	if (!GXPage(Id)||Frozen()) return;
 	bMap=false;bNote=true;NoteId=Id;
 	C->Sound(C->PickSounds,.35f);
+	// Whoever wrote the page reads it, where it has been spoken.
+	if (NoteVoice) NoteVoice->Stop();
+	const FString File1=TEXT("Note_")+Id.ToString()+Tr(TEXT("AZ"),TEXT("EN"),TEXT("TR"));
+	auto* Wave=LoadObject<USoundWave>(nullptr,*FString::Printf(TEXT("/Game/Genesis/Tale/%s.%s"),*File1,*File1),nullptr,LOAD_NoWarn|LOAD_Quiet);
+	NoteVoice=Wave?UGameplayStatics::SpawnSound2D(C,Wave,1,1,0,nullptr,false,false):nullptr;
 	if (NoteSheet) {NoteSheet->DestroyComponent();NoteSheet=nullptr;NoteUp=0;}
 	if (S->Notes.Contains(Id)) return;
 	S->Notes.Add(Id);
@@ -189,6 +195,7 @@ bool UGenesisSession::NoteKey(int32 Key)
 void UGenesisSession::NoteTick(float Dt)
 {
 	if (bNote&&(Frozen()||C->bSwim||IsModal()||C->bBuild)) bNote=false;
+	if (!bNote&&NoteVoice) {NoteVoice->FadeOut(.4f,0);NoteVoice=nullptr;}
 	NoteUp=FMath::FInterpConstantTo(NoteUp,bNote&&MapUp<=0?1.f:0.f,Dt,3.4f);
 	for (const auto& Weak:NotesLaid) if (auto* A=Weak.Get()) if (const bool Gone=NoteUp>0&&A->Tags[1]==NoteId;A->IsHidden()!=Gone) A->SetActorHiddenInGame(Gone); // it is in the hands
 	if (NoteUp<=0) {if (NoteSheet&&NoteSheet->IsVisible()) NoteSheet->SetVisibility(false);return;}

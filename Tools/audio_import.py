@@ -12,5 +12,8 @@ for f, where in files:
     t.automated = t.replace_existing = t.save = True
     tasks.append(t)
 u.AssetToolsHelpers.get_asset_tools().import_asset_tasks(tasks)
+for path in u.EditorAssetLibrary.list_assets('/Game/Genesis/Tale', False):   # what is not spoken any more goes out of the game too
+    name = path.split('/')[-1].split('.')[0]
+    if not (root / f'tale/{name}.flac').exists(): u.EditorAssetLibrary.delete_asset(path); u.log_warning(f'WW audio: {name} is gone')
 missing = [f.stem for f, where in files if not isinstance(u.load_asset(f'{where}/{f.stem}'), u.SoundWave)]
 u.log_warning(f'WW audio: {len(files) - len(missing)} of {len(files)} imported, missing: {missing}')

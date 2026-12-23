@@ -34,6 +34,11 @@ public:
 	int32 HitsRemaining() const {return HitsLeft;}
 	/** True once the axe has opened a real notch in the trunk (see Carve). */
 	bool Carved() const {return !Cuts.IsEmpty() && !CutSkins.IsEmpty();}
+	bool Marked() const {return !Cuts.IsEmpty();} // cut into somewhere, whether its bark can show it or not
+	int32 LastCut() const {return Last;} // which of its cuts the last blow went into
+	/** The last blow opened another place on a tree that was begun already: true once for each tree. */
+	bool Strayed() {if (bToldStray || bSpent || Last < 1 || !Cuts.IsValidIndex(Last) || Cuts[Last].Blows != 1) return false; bToldStray = true; return true;}
+	float LastDeep() const {return Cuts.IsValidIndex(Last) ? Cuts[Last].Way.B / FMath::Max(1.6f * Cuts[Last].At.A, .01f) : 0.f;} // 0 to 1
 	/** The blade is worked loose after a blow: wood lets go of it with a small dry creak. Local, heard by the one who struck. */
 	void Released();
 	/** Stands again, whole. Called by its own timer, or by the Genesis session, which keeps its own clock. */
@@ -127,7 +132,8 @@ private:
 	UPROPERTY() TObjectPtr<class UCapsuleComponent> Body;
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> Log;
 	float Landed = -1.f;  // seconds since the trunk first hit something hard, or -1
-	TArray<FWWCut> Cuts;  // up to four, each fed to the trunk's material, which stops drawing its wedge
+	TArray<FWWCut> Cuts;  // up to eight, each fed to the trunk's material, which stops drawing its wedge
+	bool bToldStray = false;
 	int32 Last = 0;       // the one the last blow went into
 	int32 Settled = -1;   // the one that decided which way it goes
 	UPROPERTY() TArray<TObjectPtr<UMaterialInterface>> Whole; // the materials before the cut

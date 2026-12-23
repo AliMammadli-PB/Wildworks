@@ -26,11 +26,37 @@ const float3 size=float3(1.7,5.3,17); const float3 much=float3(.30,.34,.26);
 '''
 
 
-def body(m, scatter, absorb, phase=.35):
+DROPS = '''
+if(Rain>.02) [unroll] for(int r1=0;r1<3;r1++)   // rings where the drops fall; from further off only their shiver is left
+{
+  float2 g=q/(.24+.11*r1)+r1*.5, c=floor(g); float h=frac(sin(dot(c,float2(12.9898,78.233))+r1*7.1)*43758.5453), t=frac(Clock*1.4+h);
+  float2 e=frac(g)-.5-.3*(float2(h,frac(h*57.3))-.5); float r=length(e), f=r-t*.42;
+  slope+=e/max(r,.02)*sin(f*70)*exp(-abs(f)*22)*(1-t)*Rain*.42*saturate(1.6-Depth/1600);
+}
+'''
+# What the bed under the water looks like: h is how deep it lies there, cm. The sun, broken by the waves, draws its net of light on it.
+BED = '''
+float3 d=-V; float ahead=max(dot(d,ResolvedView.ViewForward),.1), eye=PD/ahead, h=max(0,(SD/ahead-eye)*-d.z);
+float2 b=(P+d.xy*(SD/ahead-eye))/100; float lod=clamp(log2(max(eye,1)/500),0,7);
+float2 wob=(F.SampleLevel(FSampler,b/7+float2(.01,.014)*Clock,2).rb-.5)*.25;
+float net=min(F.SampleLevel(FSampler,(b+wob+float2(.05,.09)*Clock)/1.9,lod).g,F.SampleLevel(FSampler,(b*1.13-wob+float2(-.07,.04)*Clock+.4)/1.9,lod).g);
+float sharp=smoothstep(3,40,h)*exp(-h/190)*Sun*saturate(1.3-eye/4500);
+Thin=smoothstep(.2,5,h);
+return lerp(1,.84+2.6*net*net+.5*net,sharp);'''
+def bed(m, xy, clock, foam_):
+    """Light on the bed, and how much of the surface there is: at the waterline it runs out to nothing instead of ending like a sheet of glass."""
+    c = custom(m, BED, KIND.CMOT_FLOAT1, ['P', 'V', 'SD', 'PD', 'F', 'Clock', 'Sun'], [('Thin', KIND.CMOT_FLOAT1)])
+    for a, i in ((xy, 'P'), (node(m, u.MaterialExpressionCameraVectorWS), 'V'), (node(m, u.MaterialExpressionSceneDepthWithoutWater), 'SD'), (node(m, u.MaterialExpressionPixelDepth), 'PD'), (foam_, 'F'), (clock, 'Clock'), (number(m, 'Sun', 1.), 'Sun')): link(a, c, i)
+    thin = custom(m, 'return float2(T*.255,T);', KIND.CMOT_FLOAT2, ['T']); link(c, thin, 'T', 'Thin'); pin(mask(m, thin, 'r'), P.MP_SPECULAR)
+    return c
+
+def body(m, scatter, absorb, light, phase=.35):
     b = node(m, u.MaterialExpressionSingleLayerWaterMaterialOutput); pins = [str(n) for n in lib.get_material_expression_input_names(b)]
     into = lambda word, a: link(a, b, next(n for n in pins if word in n.lower().replace(' ', '')))
     into('scattering', node(m, u.MaterialExpressionConstant3Vector, constant=u.LinearColor(*scatter, 1))); into('absorption', node(m, u.MaterialExpressionConstant3Vector, constant=u.LinearColor(*absorb, 1)))
     into('phase', node(m, u.MaterialExpressionConstant, r=phase))
+    whole = custom(m, 'return L.xxx;', KIND.CMOT_FLOAT3, ['L']); link(light, whole, 'L', first_of(light)); into('colorscale', whole)
+def first_of(c): return str(lib.get_material_expression_output_names(c)[0]) if hasattr(lib, 'get_material_expression_output_names') else 'return'
 def water(name):
     m = new(name, u.Material, u.MaterialFactoryNew()); lib.delete_all_material_expressions(m)
     m.set_editor_property('shading_model', u.MaterialShadingModel.MSM_SINGLE_LAYER_WATER); m.set_editor_property('tangent_space_normal', False)
@@ -41,7 +67,7 @@ def pin(a, prop, out=''): assert lib.connect_material_property(a, out, prop), pr
 def finish(m, foam):
     pin(link(foam, custom(m, 'return float3(.78,.83,.83)*F;', KIND.CMOT_FLOAT3, ['F']), 'F'), P.MP_BASE_COLOR)
     pin(link(foam, custom(m, 'return F*.95;', KIND.CMOT_FLOAT1, ['F']), 'F'), P.MP_OPACITY)
-    pin(node(m, u.MaterialExpressionConstant, r=.255), P.MP_SPECULAR); pin(node(m, u.MaterialExpressionConstant, r=1.333), P.MP_REFRACTION)
+    pin(node(m, u.MaterialExpressionConstant, r=1.333), P.MP_REFRACTION)
     lib.recompile_material(m); eal.save_loaded_asset(m, False); u.log_warning(f'WWI {m.get_name()}: {lib.get_num_material_expressions(m)} nodes')
 number = lambda m, name, v: node(m, u.MaterialExpressionScalarParameter, parameter_name=name, default_value=v)
 
@@ -60,7 +86,7 @@ def make():
     lift = custom(m, SUM + 'return float3(0,0,dot(H*saturate(2-length(UV)*12.3/L),sin(ph))*rise);', KIND.CMOT_FLOAT3, ['P', 'Clock', 'Rough', 'Shore', 'UV'])   # each wave as far out as the sheet has points for it
     for a, n in ((node(m, u.MaterialExpressionTextureCoordinate), 'UV'), (xy, 'P'), (clock, 'Clock'), (rough, 'Rough'), (shore, 'Shore')): link(a, lift, n)
     pin(lift, P.MP_WORLD_POSITION_OFFSET)
-    face = custom(m, SUM + NORMAL + '''
+    face = custom(m, SUM + NORMAL + DROPS + '''
 float2 g=float2(dot(H*k*cx,cos(ph)),dot(H*k*sy,cos(ph)))*rise;
 float calm=saturate((Depth-9000)/60000), wind=.35+.9*Rough;   // far out the picture would only flicker: there the water is rougher instead
 slope=slope*wind*lerp(1,.35,calm);
@@ -79,23 +105,24 @@ float caps=smoothstep(.86-.3*Rough,1.1,up+(cloud-.5)*.55+(gust-.5)*.5)*saturate(
 float white=max(max(wash*.95,rim*.85),caps*.8)*(1-calm);
 Foam=smoothstep(1-white,1.32-white,lace)*saturate(white*4)*saturate(1-Depth/90000);
 Shine=lerp(lerp(.05,.2,calm),.7,Foam);
-return normalize(float3(-g*1.0-slope,1));''', KIND.CMOT_FLOAT3, ['P', 'Clock', 'Rough', 'Shore', 'W', 'F', 'DX', 'DY', 'Depth'], [('Foam', KIND.CMOT_FLOAT1), ('Shine', KIND.CMOT_FLOAT1)])
-    for a, n in ((xy, 'P'), (clock, 'Clock'), (rough, 'Rough'), (shore, 'Shore'), (w, 'W'), (foam_, 'F'), (link(xy, node(m, u.MaterialExpressionDDX)), 'DX'), (link(xy, node(m, u.MaterialExpressionDDY)), 'DY'), (node(m, u.MaterialExpressionPixelDepth), 'Depth')): link(a, face, n)
-    first = str(lib.get_material_expression_output_names(face)[0]) if hasattr(lib, 'get_material_expression_output_names') else 'return'
+return normalize(float3(-g*1.0-slope,1));''', KIND.CMOT_FLOAT3, ['P', 'Clock', 'Rough', 'Shore', 'W', 'F', 'DX', 'DY', 'Depth', 'Rain'], [('Foam', KIND.CMOT_FLOAT1), ('Shine', KIND.CMOT_FLOAT1)])
+    for a, n in ((xy, 'P'), (clock, 'Clock'), (rough, 'Rough'), (shore, 'Shore'), (number(m, 'Rain', 0.), 'Rain'), (w, 'W'), (foam_, 'F'), (link(xy, node(m, u.MaterialExpressionDDX)), 'DX'), (link(xy, node(m, u.MaterialExpressionDDY)), 'DY'), (node(m, u.MaterialExpressionPixelDepth), 'Depth')): link(a, face, n)
+    first = first_of(face)
     pin(face, P.MP_NORMAL, first); pin(face, P.MP_ROUGHNESS, 'Shine')
     foam = custom(m, 'return F;', KIND.CMOT_FLOAT1, ['F']); link(face, foam, 'F', 'Foam')
-    body(m, (.00016, .00042, .00046), (.0042, .0013, .0011))   # a cold sea, green where it is shallow; by the centimetre
+    body(m, (.00016, .00042, .00046), (.0042, .0013, .0011), bed(m, xy, clock, foam_))   # a cold sea, green where it is shallow; by the centimetre
     finish(m, foam)
 
     m = water('M_Lake'); clock, rough = number(m, 'Clock', 0.), number(m, 'Rough', .35); w, foam_ = pic(m, waves, ST.SAMPLERTYPE_NORMAL), pic(m, foam_tex, ST.SAMPLERTYPE_MASKS)
     xy = mask(m, near(m), 'rg')
-    face = custom(m, NORMAL + '''
+    face = custom(m, NORMAL + 'slope*=.75;' + DROPS + '''
 float puff=F.SampleGrad(FSampler,q/61+float2(.012,.004)*Clock,DX/6100,DY/6100).b, calm=saturate((Depth-6000)/30000);   // breaths of wind cross it
-Shine=lerp(.035,.12,calm);
-return normalize(float3(-slope*(.06+.42*smoothstep(.35,.75,puff)*(.4+Rough))*lerp(1,.4,calm),1));''', KIND.CMOT_FLOAT3, ['P', 'Clock', 'Rough', 'W', 'F', 'DX', 'DY', 'Depth'], [('Shine', KIND.CMOT_FLOAT1)])
-    for a, n in ((xy, 'P'), (clock, 'Clock'), (rough, 'Rough'), (w, 'W'), (foam_, 'F'), (link(xy, node(m, u.MaterialExpressionDDX)), 'DX'), (link(xy, node(m, u.MaterialExpressionDDY)), 'DY'), (node(m, u.MaterialExpressionPixelDepth), 'Depth')): link(a, face, n)
+Shine=lerp(.03,.12,calm);
+float stir=.13+.45*smoothstep(.35,.75,puff)*(.4+Rough); stir=lerp(stir,1,saturate(Rain*1.5)*.6);
+return normalize(float3(-slope*stir*lerp(1,.4,calm),1));''', KIND.CMOT_FLOAT3, ['P', 'Clock', 'Rough', 'W', 'F', 'DX', 'DY', 'Depth', 'Rain'], [('Shine', KIND.CMOT_FLOAT1)])
+    for a, n in ((xy, 'P'), (clock, 'Clock'), (rough, 'Rough'), (number(m, 'Rain', 0.), 'Rain'), (w, 'W'), (foam_, 'F'), (link(xy, node(m, u.MaterialExpressionDDX)), 'DX'), (link(xy, node(m, u.MaterialExpressionDDY)), 'DY'), (node(m, u.MaterialExpressionPixelDepth), 'Depth')): link(a, face, n)
     pin(face, P.MP_NORMAL, first); pin(face, P.MP_ROUGHNESS, 'Shine')
-    body(m, (.00022, .00040, .00030), (.0052, .0026, .0036))
+    body(m, (.00034, .00042, .00022), (.0046, .0031, .0062), bed(m, xy, clock, foam_))   # the stones of the bed are seen a metre and a half down; below that it is green and brown, as a lake in a wood
     finish(m, node(m, u.MaterialExpressionConstant, r=0.))
 
     # The sheet: 256 points round, rings a metre apart to 45 m, then each as far from the last as its points are from one another, out to 45 km.

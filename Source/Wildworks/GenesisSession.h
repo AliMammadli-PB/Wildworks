@@ -31,6 +31,8 @@ struct FGXPickup
 	FName Kind;
 	TWeakObjectPtr<AStaticMeshActor> Model;
 	int32 Count;
+	TWeakObjectPtr<AActor> Tree=nullptr; // what it hangs on, and where it comes down when that is felled
+	FVector Fall=FVector::ZeroVector;
 };
 UCLASS()
 class UGenesisSession : public UObject
@@ -66,16 +68,26 @@ public:
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> Veil; // rain or snow in the air
 	UPROPERTY() TObjectPtr<class UMaterialInstanceDynamic> VeilLook;
 	UPROPERTY() TObjectPtr<class UInstancedStaticMeshComponent> Rings; // where drops meet the ground
+	UPROPERTY() TObjectPtr<class UInstancedStaticMeshComponent> Crowns; // and what they throw up
+	UPROPERTY() TObjectPtr<class UDecalComponent> SoakOver[2]; // the wet on all that stands in the rain
+	UPROPERTY() TObjectPtr<class UMaterialInstanceDynamic> Soaks[2];
+	UPROPERTY() TObjectPtr<UStaticMeshComponent> Stroke; // the last lightning, seen
+	UPROPERTY() TObjectPtr<class UMaterialInstanceDynamic> StrokeLook;
+	bool bStroke=false;
+	float Roofed=0;
 	UPROPERTY() TObjectPtr<class UMaterialParameterCollection> Skies; // Wet: how wet the ground is
 	TArray<float> RingAge;
-	float Flurry=0,Damp=0;
+	float Flurry=0,Damp=0,Pours=-1,Force=1,Cloud=0,Mist=0,Windy=0,SnowSpell=0,Icy=0; // all 0 to 1, and slow
+	int32 Spell() const {return int32(S->Time/420);} // seven minutes of one weather, nearly two and a half hours of the day
 	UPROPERTY() TObjectPtr<class UExponentialHeightFogComponent> Fog;
 	UPROPERTY() TObjectPtr<class UMaterialInstanceDynamic> Soil;
 	UPROPERTY() TObjectPtr<class UMaterialInstanceDynamic> Needle;
 	UPROPERTY() TObjectPtr<class UMaterialParameterCollection> Climate;
 	UPROPERTY() TObjectPtr<class UStaticMeshComponent> Ground;
 	UPROPERTY() TObjectPtr<UAudioComponent> WindLoop;
+	UPROPERTY() TObjectPtr<UAudioComponent> NoteVoice; // reads the open page aloud
 	UPROPERTY() TObjectPtr<UAudioComponent> RainLoop;
+	UPROPERTY() TArray<TObjectPtr<UAudioComponent>> Rains; // rain_light, rain, rain_heavy, rain_roof; empty where they have not been brought in
 	UPROPERTY() TObjectPtr<UAudioComponent> BirdLoop;
 	UPROPERTY() TObjectPtr<UAudioComponent> LeafLoop;
 	UPROPERTY() TObjectPtr<UAudioComponent> MusicLoop;
@@ -157,7 +169,19 @@ public:
  UPROPERTY() TObjectPtr<UTexture2D> CraftActions;
  void Icon(AWWHUD& H,FName Item,float X,float Y,float Size,float K);
  UTexture2D* Pictured(FName Item);
-	bool JabLeft=false;
+	bool JabLeft=false,GrabLeft=false;
+	int32 Blow1=0; // how the bare hand strikes: 0 straight, 1 from the side, 2 both palms push, 3 the open hand across
+	// What empty hands do by themselves (Anim): the way they hang, and a habit now and then. X, Y of a turn: the palm's, the fingers'.
+	FVector Loll[2]={FVector(0),FVector(0)},LollTo[2]={FVector(0),FVector(0)};
+	FVector2D LollNow[2]={FVector2D(0),FVector2D(0)},LollTurn[2]={FVector2D(0),FVector2D(0)};
+	int32 Habit=-1,HabitWas=-1,HabitOut=0;
+	float LollIn=0,HabitIn=6,HabitAt=0,HabitUp=0;
+	// E held: what the crosshair passed over is taken, one after another, even if it was passed quickly.
+	TArray<TWeakObjectPtr<AStaticMeshActor>> Swept,Tried;
+	struct FGXFlight{TWeakObjectPtr<AStaticMeshActor> Model;FVector From;float Age=0,Size=1;};
+	TArray<FGXFlight> Flights; // taken, and on its way into the hand
+	void HangUp(FGXPickup& I,int32 Key);
+	void HangTick();
 	bool Frozen() const {return Intro>0||Title>0||Sleep>0||bFilm||bPhoto||!Alive();}
 	// GenesisFilm.cpp: the opening film, and lying where it leaves the player
 	UPROPERTY() TObjectPtr<class UMediaPlayer> FilmPlayer;
@@ -217,6 +241,9 @@ public:
 	class AWWAnimal* Breed(EWWAnimal Kind,FVector P,float Heading,class AWWAnimal* Dam=nullptr);
 	void Berries();
 	void Lend(FVector At,double Reach,int32 Most);
+	void ValeTrees();
+	void ValeFloor();
+	bool OnTrail(FVector P,double Room) const; // something of the trail lies there, or will
 	void ClearWood(FVector At,double Reach);
 	void Dress(class AWWResourceNode* Tree);
 	void Camps();
@@ -274,6 +301,7 @@ public:
 	bool bByFire=false,bByLamp=false,bHearth=false;
 	FVector HearthAt=FVector::ZeroVector; // the open fire within reach of the hands
 	float SoakShown=0; // what the clothes were last told
+	float Swum=0,SwimBeat=0; // how far the hands are given to swimming; where in the stroke they are, 0 to 1
 	float Warming=0,CosyFor=0; // how far the empty hands are out to it; how long the player has stood so
 	bool Lit() const {return bLantern||bByLamp||Covered;} // wolves do not come into the light, nor under a roof
 	bool Prowl() const; // nor to the camp of the first evenings
@@ -312,12 +340,18 @@ public:
 	float Numb=0; // 0 to 1: how stiff the cold has made the player
 	void Danger(FName By,bool bSoon); // says in a line what hurt the player, or is about to
 	float GroanClock=0;
-	// Young trees and mossy stones are painted on the land, and paint has no body: the ones near the player are lent one.
+	// Mossy stones are painted on the land, and paint has no body: the ones near the player are lent one.
 	UPROPERTY() TObjectPtr<AActor> Posts;
 	UPROPERTY() TArray<TObjectPtr<class UCapsuleComponent>> Stems;
 	TArray<TWeakObjectPtr<AStaticMeshActor>> Young; // the ones that were set down one by one
 	float PostClock=0;
 	void Stand(FVector Here);
+	// Young trees bend out of the player's way. At: how far the stem is pushed at the height of the chest, cm.
+	struct FGXBend{TWeakObjectPtr<UStaticMeshComponent> Model;TWeakObjectPtr<UInstancedStaticMeshComponent> From;TWeakObjectPtr<AStaticMeshActor> One;int32 Which=-1;FTransform Was;double High=100;FVector2D At{0,0},Speed{0,0},Way{0,0};bool bHeld=false;};
+	TArray<FGXBend> Bends;
+	float BendClock=0;
+	void Bend(float Dt);
+	void Unbend(int32 I=-1);
 	void BodyTest(float Dt); // GenesisBody.cpp, dev
 	bool Prune(FVector Eye,FVector Way,double Far); // the axe takes a young tree in one blow
 	void Topple(const UStaticMeshComponent* Look,const FTransform& Was,UInstancedStaticMeshComponent* From,int32 Which,AStaticMeshActor* One,FVector Way);
@@ -325,6 +359,19 @@ public:
 	struct FGXTopple{TWeakObjectPtr<UStaticMeshComponent> Model;FQuat From;FVector Axis;float Age=0;};
 	TArray<FGXTopple> Topples;
 	TArray<FVector> ClayAt; // where clay lies by the water, for the compass
+	// The compass and the ring that asks what to look for (GenesisSeek.cpp). Sign: a picture of ours, Glyph_<Sign>; none: the item's own.
+	struct FGXSpot{FName Kind;FString Label;FVector At;FName Sign;int32 Group=1;bool Rich=false;};
+	TArray<FGXSpot> Spots() const;
+	FLinearColor SeekTint(FName Kind) const;
+	void DrawSeek(AWWHUD& H,float W,float K,bool bHeld);
+	bool Seeking() const; // the ring is open
+	void SeekPoint(FVector2D Turned);
+	TArray<FName> SeekRing; // what stands round it
+	FVector2D SeekAim{0,0};
+	bool bSeek=false;
+	double SeekSeen=0;
+	float SeekHeld=0;
+	double SeekEach() const; // degrees one sector takes
 	const FVector* NearClay() const; // the nearest of them that still has some
 	bool WantsBerries(FVector& At) const; // hungry, with nothing to eat in the pack: the nearest berries
 	static bool TooBig(const AActor* A) {return A&&A->ActorHasTag("Rim");} // a stone on the rim of a bed: work for a miner
@@ -564,6 +611,7 @@ public:
 	void LampTick(float Dt);
 	bool LeaveWords(float& Dark,FString& Line) const;
 	void SeaTest();
+	void SwimTest(float Dt);
 	void SeaShow(const FString& What);
 	// GenesisMine.cpp: the closed shaft and what lies under it
 	bool bMine=false;

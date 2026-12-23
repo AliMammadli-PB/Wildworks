@@ -1,9 +1,10 @@
 """The axe's cut as real geometry. Run headless (Tools are run with UnrealEditor-Cmd -ExecutePythonScript).
-  M_Default_Notch  a copy of M_Default that stops drawing up to four wedges of the trunk (CutAt0-3, CutWay0-3: set per tree by
+  M_Default_Notch  a copy of M_Default that stops drawing up to eight wedges of the trunk (CutAt0-7, CutWay0-7: set per tree by
                    AWWResourceNode::Carve, in the tree's own local space, so the notch stays on a trunk that falls).
                    Keep: 1 draws only what is above KeepAt (the felled trunk), -1 only what is below (the stump).
                    The inside of the bark, seen past the edge of the cut wood, is wood too.
-  <trunk>_Cut      a twin of every trunk and bark material instance under /Game/Props, on that parent
+  <base>_Notch     the same of whatever else the bark of a found tree stands on (Tools/found_skins.py), under /Game/Props/FX
+  <trunk>_Cut      a twin of every trunk and bark material instance under /Game/Props and of the found trees, on that parent
   M_CutWood        the bared wood of a stump and of the butt of its trunk: rings, bark at the rim, torn fibres
   M_Gone           draws nothing: the needles and twigs of a tree that is now a stump
   M_NotchWood      the fresh pale wood of the two faces that close the wound"""
@@ -36,17 +37,18 @@ def vec(m, name, x, y, v=(0, 0, 0, 0)):
     return a
 
 reg = u.AssetRegistryHelpers.get_asset_registry()
-for d in reg.get_assets_by_path('/Game/Props', recursive=True):   # start clean: the twins, then their parent
+for d in [*reg.get_assets_by_path('/Game/Props', recursive=True), *reg.get_assets_by_path('/Game/Genesis/Found', recursive=True)]:   # start clean: the twins, then their parent
     if str(d.asset_name).endswith('_Cut') and str(d.asset_class_path.asset_name) == 'MaterialInstanceConstant': eal.delete_asset(str(d.package_name))
-if eal.does_asset_exist(DST): eal.delete_asset(DST)
-eal.duplicate_asset(SRC, DST)
-m = u.load_asset(DST)
-m.set_editor_property('blend_mode', u.BlendMode.BLEND_MASKED)
-m.set_editor_property('opacity_mask_clip_value', .5)
-m.set_editor_property('two_sided', True)   # with a wedge gone the inside of the trunk can be seen past the faces' edges
-mask = custom(m, '''if(K!=0&&(LP.z-H)*K<0)return -1;
-float4 a[4]={A0,A1,A2,A3},w[4]={W0,W1,W2,W3};
-for(int i=0;i<4;i++)
+def notched(SRC, DST):
+  if eal.does_asset_exist(DST): eal.delete_asset(DST)
+  assert eal.duplicate_asset(SRC, DST), SRC
+  m = u.load_asset(DST)
+  m.set_editor_property('blend_mode', u.BlendMode.BLEND_MASKED)
+  m.set_editor_property('opacity_mask_clip_value', .5)
+  m.set_editor_property('two_sided', True)   # with a wedge gone the inside of the trunk can be seen past the faces' edges
+  mask = custom(m, '''if(K!=0&&(LP.z-H)*K<0)return -1;
+float4 a[8]={A0,A1,A2,A3,A4,A5,A6,A7},w[8]={W0,W1,W2,W3,W4,W5,W6,W7};
+for(int i=0;i<8;i++)
 {
   if(w[i].z<=0)continue;
   float2 q=LP.xy-a[i].xy;
@@ -54,35 +56,38 @@ for(int i=0;i<4;i++)
   float t=dot(q,w[i].xy)-(a[i].w-w[i].z);
   if(t>0&&abs(LP.z-a[i].z)<w[i].w*t/w[i].z)return -1;
 }
-return 1;''', u.CustomMaterialOutputType.CMOT_FLOAT1, ['LP', 'K', 'H'] + [f'{k}{i}' for i in range(4) for k in 'AW'], -900, 1400)
-keep = lib.create_material_expression(m, u.MaterialExpressionScalarParameter, -1500, 2100)
-keep.set_editor_property('parameter_name', 'Keep'); keep.set_editor_property('default_value', 0.)
-assert lib.connect_material_expressions(keep, '', mask, 'K')
-keepat = lib.create_material_expression(m, u.MaterialExpressionScalarParameter, -1500, 2200)
-keepat.set_editor_property('parameter_name', 'KeepAt'); keepat.set_editor_property('default_value', 0.)
-assert lib.connect_material_expressions(keepat, '', mask, 'H')
-assert lib.connect_material_expressions(local(m, -1300, 1400), '', mask, 'LP')
-for i in range(4):
-    assert lib.connect_material_expressions(vec(m, f'CutAt{i}', -2100, 1400 + 420 * i), '', mask, f'A{i}')
-    assert lib.connect_material_expressions(vec(m, f'CutWay{i}', -2100, 1600 + 420 * i), '', mask, f'W{i}')
-assert lib.connect_material_property(mask, '', u.MaterialProperty.MP_OPACITY_MASK)
-was, out = lib.get_material_property_input_node(m, u.MaterialProperty.MP_BASE_COLOR), lib.get_material_property_input_node_output_name(m, u.MaterialProperty.MP_BASE_COLOR)
-if was:
-    inner = custom(m, 'return S<0?float3(.42,.28,.15):C;', u.CustomMaterialOutputType.CMOT_FLOAT3, ['C', 'S'], -300, 1100)
-    assert lib.connect_material_expressions(was, out, inner, 'C')
-    assert lib.connect_material_expressions(lib.create_material_expression(m, u.MaterialExpressionTwoSidedSign, -600, 1200), '', inner, 'S')
-    assert lib.connect_material_property(inner, '', u.MaterialProperty.MP_BASE_COLOR)
-lib.recompile_material(m); eal.save_loaded_asset(m, False)
+return 1;''', u.CustomMaterialOutputType.CMOT_FLOAT1, ['LP', 'K', 'H'] + [f'{k}{i}' for i in range(8) for k in 'AW'], -900, 1400)
+  keep = lib.create_material_expression(m, u.MaterialExpressionScalarParameter, -1500, 2100)
+  keep.set_editor_property('parameter_name', 'Keep'); keep.set_editor_property('default_value', 0.)
+  assert lib.connect_material_expressions(keep, '', mask, 'K')
+  keepat = lib.create_material_expression(m, u.MaterialExpressionScalarParameter, -1500, 2200)
+  keepat.set_editor_property('parameter_name', 'KeepAt'); keepat.set_editor_property('default_value', 0.)
+  assert lib.connect_material_expressions(keepat, '', mask, 'H')
+  assert lib.connect_material_expressions(local(m, -1300, 1400), '', mask, 'LP')
+  for i in range(8):
+      assert lib.connect_material_expressions(vec(m, f'CutAt{i}', -2100, 1400 + 420 * i), '', mask, f'A{i}')
+      assert lib.connect_material_expressions(vec(m, f'CutWay{i}', -2100, 1600 + 420 * i), '', mask, f'W{i}')
+  assert lib.connect_material_property(mask, '', u.MaterialProperty.MP_OPACITY_MASK)
+  was, out = lib.get_material_property_input_node(m, u.MaterialProperty.MP_BASE_COLOR), lib.get_material_property_input_node_output_name(m, u.MaterialProperty.MP_BASE_COLOR)
+  if was:
+      inner = custom(m, 'return S<0?float3(.42,.28,.15):C;', u.CustomMaterialOutputType.CMOT_FLOAT3, ['C', 'S'], -300, 1100)
+      assert lib.connect_material_expressions(was, out, inner, 'C')
+      assert lib.connect_material_expressions(lib.create_material_expression(m, u.MaterialExpressionTwoSidedSign, -600, 1200), '', inner, 'S')
+      assert lib.connect_material_property(inner, '', u.MaterialProperty.MP_BASE_COLOR)
+  lib.recompile_material(m); eal.save_loaded_asset(m, False)
+  return m
 
-twins = 0
-for d in [*reg.get_assets_by_path('/Game/Props', recursive=True), *(d for d in reg.get_assets_by_path('/Game/Genesis/Found', recursive=True) if any(k in str(d.package_name) for k in ('/GX_Pine', '/GX_Spruce', '/GX_SnowSpruceA')) and 'Young' not in str(d.package_name))]:
+bases, twins = {f'{SRC}': notched(SRC, DST)}, 0
+for d in [*reg.get_assets_by_path('/Game/Props', recursive=True), *(d for d in reg.get_assets_by_path('/Game/Genesis/Found', recursive=True) if any(k in str(d.package_name) for k in ('/GX_Pine', '/GX_Spruce', '/GX_SnowSpruceA', '/GX_Tree_')) and ('Young' not in str(d.package_name) or 'AcaciaYoung' in str(d.package_name)))]:
     name = str(d.asset_name)
     if str(d.asset_class_path.asset_name) != 'MaterialInstanceConstant' or name.endswith('_Cut') or not ('trunk' in name.lower() or 'bark' in name.lower()): continue
     mi = d.get_asset()
-    if not mi.get_base_material() or mi.get_base_material().get_path_name() != f'{SRC}.M_Default': continue
+    base = mi.get_base_material() and mi.get_base_material().get_path_name().split('.')[0]
+    if not base or (base != SRC and '/GX_' not in str(d.package_name)): continue
+    if base not in bases: bases[base] = notched(base, f'{FX}/{base.split("/")[-1]}_Notch')
     path = str(d.package_name) + '_Cut'
     twin = eal.duplicate_asset(str(d.package_name), path)
-    lib.set_material_instance_parent(twin, m)
+    lib.set_material_instance_parent(twin, bases[base])
     o = twin.get_editor_property('base_property_overrides')   # nothing of the original may undo the mask
     was = (o.get_editor_property('override_blend_mode'), o.get_editor_property('override_opacity_mask_clip_value'), o.get_editor_property('opacity_mask_clip_value'))
     for k in ('override_blend_mode', 'override_opacity_mask_clip_value', 'override_two_sided'): o.set_editor_property(k, False)
@@ -142,4 +147,4 @@ chip = u.load_asset(f'{FX}/M_Chip')
 for x in (gone, chip):
     x.set_editor_property('used_with_nanite', True)
     lib.recompile_material(x); eal.save_loaded_asset(x, False)
-u.log_warning(f'WW notch fx: {twins} trunk twins on {DST}')
+u.log_warning(f'WW notch fx: {twins} trunk twins on {[b.get_name() for b in bases.values()]}')

@@ -43,7 +43,7 @@ struct FGXBody
 	TArray<int32> Digits[2];
 	int32 Pelvis=-1,Neck=-1,Arm[2][3]={{-1,-1,-1},{-1,-1,-1}};
 	FTransform HandInGrip[2];    // the hand bone in the frame of what it holds
-	float Phase=0,Idle=0,Air=0,AirTime=0,Duck=0,Slide=0,SlideTime=0,Act=0,LandTime=9;
+	float Phase=0,Idle=0,Air=0,AirTime=0,Duck=0,Slide=0,SlideTime=0,Act=0,LandTime=9,Swim=0;
 	double Turn[2]={0,0},Out[2]={0,0}; // how far each hand has slid round the shaft and its elbow has swung out, radians
 	float Tall=1;                // the body's hip height over the clips' own
 	FName Doing;
@@ -216,7 +216,7 @@ void UGenesisSession::MakeBody()
 		}
 	if(B.RestCS.Num()!=N){Rig.Reset();return;}
 	static const TCHAR* First[]={TEXT("Idle_Loop"),TEXT("Walk_Loop"),TEXT("Jog_Fwd_Loop"),TEXT("Sprint_Loop"),TEXT("Jump_Start"),TEXT("Jump_Loop"),TEXT("Jump_Land"),
-		TEXT("Crouch_Idle_Loop"),TEXT("Crouch_Fwd_Loop"),TEXT("PickUp_Table"),TEXT("Interact"),TEXT("Punch_Jab"),TEXT("Punch_Cross"),TEXT("Sword_Idle")};
+		TEXT("Crouch_Idle_Loop"),TEXT("Crouch_Fwd_Loop"),TEXT("PickUp_Table"),TEXT("Interact"),TEXT("Punch_Jab"),TEXT("Punch_Cross"),TEXT("Sword_Idle"),TEXT("Swim_Idle_Loop"),TEXT("Swim_Fwd_Loop")};
 	static const TCHAR* Second[]={TEXT("Slide_Start"),TEXT("Slide_Loop"),TEXT("TreeChopping_Loop"),TEXT("Farm_Harvest")};
 	for(auto* Name:First)Load(1,Name);
 	for(auto* Name:Second)Load(2,Name);
@@ -417,9 +417,10 @@ void UGenesisSession::PoseBody(float Dt,const FTransform* Grip,const bool* Shown
 	}
 	// Off the ground: the push-off, the fall, and the landing after a real fall.
 	const bool Landed=M->IsMovingOnGround()||M->MovementMode==MOVE_None;
-	B.AirTime=Landed?0:B.AirTime+Dt;
+	B.AirTime=Landed||C->bSwim?0:B.AirTime+Dt;
+	if(C->bSwim)B.Fell=false;
 	if(B.AirTime>.2f)B.Fell=true;
-	if(Ease(B.Air,!Landed,11)>0)
+	if(Ease(B.Air,!Landed&&!C->bSwim,11)>0)
 	{
 		const FGXClip *Off=Clip("Jump_Start"),*Fall=Clip("Jump_Loop");
 		if(Off&&B.AirTime<Off->Length&&!Landed)Lay("Jump_Start",B.AirTime,B.Air);
@@ -429,6 +430,20 @@ void UGenesisSession::PoseBody(float Dt,const FTransform* Grip,const bool* Shown
 	{
 		if(auto* K=Clip("Jump_Land");K&&C->OnGround<K->Length&&C->Slide<=0)Lay("Jump_Land",C->OnGround,1-FMath::SmoothStep(.5f*K->Length,K->Length,C->OnGround));
 		else B.Fell=false;
+	}
+	// In the water: the legs tread, and stretch out behind the further the faster it goes. The neck stays where the eyes are.
+	if(Ease(B.Swim,C->bSwim,6)>.001f)
+	{
+		if(auto* K=Clip("Swim_Idle_Loop"))Lay("Swim_Idle_Loop",FMath::Fmod(B.Idle,K->Length),B.Swim);
+		if(auto* K=Clip("Swim_Fwd_Loop"))Lay("Swim_Fwd_Loop",FMath::Fmod(B.Idle,K->Length),B.Swim*.55f*FMath::Clamp(V/150,0.f,1.f));
+		if(const int Hips=Body->GetSkinnedAsset()->GetRefSkeleton().FindBoneIndex("pelvis");Hips>0&&B.Neck>=0&&P.IsValidIndex(Hips))
+		{
+			FTransform At=P[B.Neck];
+			for(int Up=B.Parent[B.Neck];Up>=0;Up=B.Parent[Up])At=At*P[Up];
+			FTransform Above=FTransform::Identity;
+			for(int Up=B.Parent[Hips];Up>=0;Up=B.Parent[Up])Above=Above*P[Up];
+			P[Hips].AddToTranslation(Above.InverseTransformVector(B.RestCS[B.Neck].GetLocation()-At.GetLocation())*B.Swim);
+		}
 	}
 	// Work: the body above the hips swings with the axe, bends to what is picked up, reaches to what is built.
 	const bool Working=Action>0&&ActionLength>0&&!Pending.IsNone();
@@ -541,7 +556,7 @@ void UGenesisSession::PoseBody(float Dt,const FTransform* Grip,const bool* Shown
 	}
 	// A jump tucks the body, a landing folds it forward and down. The eyes go with the neck, or the chest swallows the view.
 	FVector Sunk=FVector::ZeroVector;
-	if(B.Neck>=0&&(!Landed||B.Fell))
+	if(B.Neck>=0&&B.Swim<.01f&&(!Landed||B.Fell))
 	{
 		FTransform At=P[B.Neck];
 		for(int Up=B.Parent[B.Neck];Up>=0;Up=B.Parent[Up])At=At*P[Up];

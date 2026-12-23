@@ -52,6 +52,12 @@ static int Section(const TArray<FWWSettingRow>& Rows,int Index)
 	for(int I=0;I<=Index&&I<Rows.Num();I++)if(!Rows[I].Change)S=I;
 	return S;
 }
+static float SettingStep(const TArray<FWWSettingRow>& Rows,int Open) // a long section stands closer, so that its last row does not lie on the help line at 988
+{
+	int N=0;
+	while(Rows.IsValidIndex(Open+1+N)&&Rows[Open+1+N].Change)N++;
+	return FMath::Min(54.f,762.f/FMath::Max(1,N));
+}
 static FVector2D SettingPos(const TArray<FWWSettingRow>& Rows,int Index,float W,int Open)
 {
 	if(!Rows[Index].Change)
@@ -61,7 +67,7 @@ static FVector2D SettingPos(const TArray<FWWSettingRow>& Rows,int Index,float W,
 		return {W*.5-624,214.+66*N}; // a section tab, 300 x 56
 	}
 	if(Section(Rows,Index)!=Open)return {-9999,-9999};
-	return {W*.5-272,214.+54*(Index-Open-1)}; // a row, 896 x 48
+	return {W*.5-272,214.+SettingStep(Rows,Open)*(Index-Open-1)}; // a row, 896 wide, 6 lower than the step
 }
 // Under the sections: back to the game, to the title screen, out of the game. On the title screen only the first.
 static FBox2D SideButton(int I,float W){return FBox2D(FVector2D(W*.5-624,772.+66*I),FVector2D(W*.5-324,828.+66*I));}
@@ -79,7 +85,7 @@ void UGenesisSession::Click(float X,float Y,float W)
 		{
 			const auto P=SettingPos(Rows,I,W,Open);
 			const bool Tab=!Rows[I].Change;
-			if(X<P.X||X>P.X+(Tab?300:896)||Y<P.Y||Y>P.Y+(Tab?56:48))continue;
+			if(X<P.X||X>P.X+(Tab?300:896)||Y<P.Y||Y>P.Y+(Tab?56:SettingStep(Rows,Open)-6))continue;
 			C->MenuRow=Tab?I+1:I;
 			if(Tab)C->Sound(C->UiMove,.5f);
 			else if(Rows[I].Set&&X>P.X+500){Drag=I;Rows[I].Set(FMath::Clamp((X-P.X-540)/240,0.f,1.f));} // a bar: it follows the mouse until the button comes up
@@ -215,9 +221,10 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
 		Box(W/2-298,214,2,756,Line);
 		const auto& Rows=WWSettingRows();
 		const int Open=Section(Rows,C->MenuRow);
+		const float High=SettingStep(Rows,Open)-6,Lift=(48-High)/2; // the words were set for a row of 48
 		for(int I=0;I<Rows.Num();I++)
 		{
-			const auto& Row=Rows[I]; const auto P=SettingPos(Rows,I,W,Open);
+			const auto& Row=Rows[I]; auto P=SettingPos(Rows,I,W,Open);
 			if(P.X<0)continue;
 			const bool On=I==(Row.Change?C->MenuRow:Open);
 			if(!Row.Change)
@@ -227,8 +234,9 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
 				Print(WWT(*Row.Label),P.X+24,P.Y+16,On?Text:Muted,1.);
 				continue;
 			}
-			Box(P.X,P.Y,896,48,On?Hot:Soft);
-			if(On)Box(P.X,P.Y,4,48,Copper);
+			Box(P.X,P.Y,896,High,On?Hot:Soft);
+			if(On)Box(P.X,P.Y,4,High,Copper);
+			P.Y-=Lift;
 			Print(WWT(*Row.Label),P.X+22,P.Y+12,On?Text:Muted,.92);
 			if(IsAction(Row)) // something that happens once, not a value: a button
 			{
@@ -371,7 +379,7 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
 		static const bool bShown=FParse::Param(FCommandLine::Get(),TEXT("gxcompass")); // dev: the compass as if its key were held
 		auto* Own=Cast<APlayerController>(C->GetController());
 		const bool bCompass=Own&&(Own->IsInputKeyDown(WWKey("Page"))||bShown)&&!C->bBuild;
-		if(!bCompass&&MapUp<=0)DrawGoals(H,W,K); // the compass needs its corner, the map its title
+		if(MapUp<=0)DrawGoals(H,W,K); // the map needs the corner for its title
 		const auto* Open=NextGoal();
   if(Open&&(Open->Item=="Station"||Open->Item=="Genesis")&&Station.IsValid())
 		{
@@ -660,67 +668,7 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
   if(bCompass&&!bShown)S->Seen.AddUnique("Compass");
   if(bCompass||(!C->bBuild&&MapUp<=0&&NoteUp<=0&&EraShow<=0&&Finale<=0))
   {
-   // The compass key held: where things are, set along the top of the screen by their bearing, with how far. Not held: a thin line with the same marks.
-   struct FSpot{FString Label;FVector At;bool Rich=false;FLinearColor Tint=Copper;};
-   TArray<FSpot> Spots;
-   if(Station.IsValid())Spots.Add({Name("Station"),Station->GetActorLocation()});
-   for(const auto& D:Deposits)if(D.Key.IsNone()||S->Seen.Contains(D.Key))Spots.Add({DepositName(D.Item),D.Pos,D.Rich>1,DepositTint(D.Item)});
-   if(const auto* Isle=AWWIsland::Of(C))for(int32 N=0;N<Isle->PlaceAt.Num();N++)if(S->Seen.Contains(Isle->PlaceKind[N]))Spots.Add({PlaceName(Isle->PlaceKind[N]),Isle->PlaceAt[N]});
-   if(Vessel.IsValid()&&!Aboard)Spots.Add({Name(S->Boat),Vessel->GetActorLocation()});
-   for(int32 N=0;N<S->Trucks.Num();N++)if(N!=Driving)Spots.Add({Name("Truck"),S->Trucks[N].Pos});
-   if(Friends.IsValid())Spots.Add({GX("Nigar və Rauf","Nigar and Rauf","Nigar ve Rauf"),Friends->GetActorLocation()});
-   for(const auto& Laid:NotesLaid)if(const auto* A=Laid.Get();A&&!S->Notes.Contains(A->Tags[1])&&FVector::DistSquared2D(A->GetActorLocation(),C->GetActorLocation())<4500.*4500&&InMine(A->GetActorLocation())==InMine(C->GetActorLocation()))Spots.Add({A->Tags[1]=="chart"?GX("Xəritə","A chart","Harita"):GX("Qeyd","A note","Not"),A->GetActorLocation()});
-   for(const FVector& Pin:S->Pins)Spots.Add({GX("Sənin nişanın","Your mark","Senin işaretin"),Pin,false,Red});
-   for(int32 N=0;N<S->Places.Num();N++)if(S->Places[N].Radius>0&&!S->Found.Contains(N)&&S->Signals(N)) // what has been found needs no pointer
-   {
-    Spots.Add({GX("Naməlum siqnal","Unknown signal","Bilinmeyen sinyal"),S->Places[N].Pos});
-   }
-   for(const auto& D:S->Drops)if(D.Kind=="Bag")Spots.Add({GX("Çantan","Your bag","Çantan"),D.Pos});
-   for(int32 I=0;I<4;I++)if(!Marks[I].IsZero()&&(S->Sides&(1<<I)))Spots.Add({SideName(I),Marks[I]});
-   if(!Mud.IsEmpty())Spots.Add({GX("Su","Water","Su"),FVector(Mud[0])});
-   // The nearest clay by the water, as long as any is left there.
-   if(const FVector* Near=NearClay())Spots.Add({GX("Gil yatağı","Clay bank","Kil yatağı"),*Near,false,DepositTint("Clay")});
-   if(FVector Bush;WantsBerries(Bush))Spots.Add({Name("Berry"),Bush,false,Red});
-   if(const auto* Brook=AWWStream::Of(C,C->GetActorLocation())){double Across;const int32 I=Brook->Near(C->GetActorLocation(),Across);if(I>=0&&Across>900)Spots.Add({GX("Dərə","Stream","Dere"),FVector(Brook->Path[I])});}
-   const float Facing=C->GetControlRotation().Yaw,Half=bCompass?390:200;
-   if(!bCompass)
-   {
-    const FString Ways[]={GX("Şq","E","D"),GX("C","S","G"),GX("Q","W","B"),GX("Ş","N","K")}; // east first, as the yaw counts; the map has north up, which is -Y
-    Box(W/2-Half,46,2*Half,2,Line);
-    for(int32 I=0;I<4;I++)if(const float Turn=FMath::FindDeltaAngleDegrees(Facing,90.f*I);FMath::Abs(Turn)<62)H.Middle(Ways[I],W/2+Turn/65*Half,20,I==3?Text:Muted,.8f);
-    for(const auto& P:Spots)
-     if(const FVector To=P.At-C->GetActorLocation();To.SizeSquared2D()<80000.*80000)
-      if(const float Turn=FMath::FindDeltaAngleDegrees(Facing,float(To.Rotation().Yaw));FMath::Abs(Turn)<62)Box(W/2+Turn/65*Half-2,42,4,11,P.Tint);
-    Box(W/2-1,56,2,6,Muted);
-    H.Text(WWKeyName(WWKey("Page"))+(S->Seen.Contains("Compass")?FString():GX("   saxla: pusula","   hold: compass","   basılı tut: pusula")),W/2+Half+14,36,S->Seen.Contains("Compass")?Muted:Text,.82f);
-   }
-   else
-   {
-   Box(W/2-Half-70,24,2*Half+140,170,Ink);
-   Box(W/2-Half,178,2*Half,2,Line);
-   Box(W/2-1,170,2,16,Muted);
-   if(const float From=FMath::FindDeltaAngleDegrees(Facing,float((-WindWay()).Rotation().Yaw));FMath::Abs(From)<65)H.Text(GX("külək","wind","rüzgâr"),W/2+From/65*Half-18,181,Muted,.7f); // where it comes from
-   // What lies ahead, from left to right, each name on the first of five lines with room for it; what lies behind is only a mark at the edge.
-   Spots.Sort([&](const FSpot& A,const FSpot& B){auto Turned=[&](const FSpot& P){return FMath::FindDeltaAngleDegrees(Facing,float((P.At-C->GetActorLocation()).Rotation().Yaw));};return Turned(A)<Turned(B);});
-   float Ends[5];for(float& E:Ends)E=W/2-Half-60;
-   for(const auto& P:Spots)
-   {
-    const FVector To=P.At-C->GetActorLocation();
-    const float Turn=FMath::FindDeltaAngleDegrees(Facing,float(To.Rotation().Yaw));
-    const bool Ahead=FMath::Abs(Turn)<65;
-    const float X=W/2+FMath::Clamp(Turn/65,-1.f,1.f)*Half;
-    Box(X-2,166,4,24,Ahead?P.Tint:Muted);
-    if(!Ahead)continue;
-    const FString Far=FString::Printf(TEXT("%s%s   %d m"),*P.Label,P.Rich?TEXT("  x2"):TEXT(""),FMath::RoundToInt(float(To.Size2D())/100));
-    const float Wide=Far.Len()*8.f+14,Want=FMath::Clamp(X-Wide/2,W/2-Half-60,W/2+Half+60-Wide);
-    int32 Row=0;
-    for(int32 R=1;R<5&&Ends[Row]>Want;R++)if(Ends[R]<Ends[Row])Row=R;
-    if(Ends[Row]+Wide>W/2+Half+64)continue; // no room: its mark still shows
-    const float At=FMath::Max(Want,Ends[Row]);
-    H.Text(Far,At,32+26*Row,P.Rich?Copper:Text,.82f);
-    Ends[Row]=At+Wide;
-   }
-   }
+   DrawSeek(H,W,K,bCompass);
   }
   if(bNote&&NoteUp>.55f)
   {

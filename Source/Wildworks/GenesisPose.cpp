@@ -15,6 +15,7 @@
 #include "Kismet/KismetMaterialLibrary.h"
 #include "Materials/MaterialParameterCollection.h"
 #include "Components/InstancedStaticMeshComponent.h"
+#include "Components/DecalComponent.h"
 #include "Components/ExponentialHeightFogComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Materials/MaterialInstanceDynamic.h"
@@ -174,9 +175,49 @@ void UGenesisSession::MakeRig()
 	Rings->bVisibleInRayTracing=false;
 	Rings->NumCustomDataFloats=1;
 	Rings->RegisterComponent();
-	RingAge.Init(9,110);
+	RingAge.Init(9,190);
 	for(int32 I=0;I<RingAge.Num();I++)Rings->AddInstance(FTransform(FQuat::Identity,FVector::ZeroVector,FVector::ZeroVector),true);
 	Rings->SetVisibility(false);
+	// and throw up a few drops, on a card that stands on its edge and faces the eye
+	auto* Card=LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Genesis/SM_RainCard.SM_RainCard"));
+	Crowns=NewObject<UInstancedStaticMeshComponent>(Rings->GetOwner());
+	Crowns->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	Crowns->SetStaticMesh(Card);
+	Crowns->SetMaterial(0,LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Genesis/M_SplashDrops.M_SplashDrops")));
+	Crowns->SetCastShadow(false);
+	Crowns->bVisibleInRayTracing=false;
+	Crowns->NumCustomDataFloats=2;
+	Crowns->RegisterComponent();
+	for(int32 I=0;I<RingAge.Num();I++){Crowns->AddInstance(FTransform(FQuat::Identity,FVector::ZeroVector,FVector::ZeroVector),true);Crowns->SetCustomDataValue(I,1,Random.FRand(),false);}
+	Crowns->SetVisibility(false);
+	// What stands in the rain is wet: one decal darkens it and makes it shine, one has the drops on it and the threads that run down.
+	for(int32 I=0;I<2;I++)
+	{
+		auto* Look=LoadObject<UMaterialInterface>(nullptr,I?TEXT("/Game/Genesis/M_WetRuns.M_WetRuns"):TEXT("/Game/Genesis/M_WetSkin.M_WetSkin"));
+		if(!Look)continue;
+		auto* Over=NewObject<UDecalComponent>(C);
+		Over->SetupAttachment(C->GetRootComponent());
+		Over->SetUsingAbsoluteRotation(true);
+		Over->SetRelativeRotation(FRotator(-90,0,0));
+		Over->DecalSize=FVector(1800,4000,4000);
+		Over->SortOrder=I;
+		Soaks[I]=UMaterialInstanceDynamic::Create(Look,C);
+		Over->SetDecalMaterial(Soaks[I]);
+		Over->RegisterComponent();
+		Over->SetVisibility(false);
+		SoakOver[I]=Over;
+	}
+	if(auto* Look=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Genesis/M_Bolt.M_Bolt"));Look&&Card)
+	{
+		Stroke=NewObject<UStaticMeshComponent>(Rings->GetOwner());
+		Stroke->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		Stroke->SetStaticMesh(Card);
+		Stroke->SetMaterial(0,StrokeLook=UMaterialInstanceDynamic::Create(Look,C));
+		Stroke->SetCastShadow(false);
+		Stroke->bVisibleInRayTracing=false;
+		Stroke->RegisterComponent();
+		Stroke->SetVisibility(false);
+	}
 	Skies=LoadObject<UMaterialParameterCollection>(nullptr,TEXT("/Game/Genesis/MPC_Weather.MPC_Weather"));
 }
 void UGenesisSession::Anim(float Dt)
@@ -222,7 +263,8 @@ void UGenesisSession::Anim(float Dt)
 	// dev: -gxhold=0.57 holds a strike still at that point of it, for a picture of the pose.
 	static float Held=[]{float V=-1;FParse::Value(FCommandLine::Get(),TEXT("gxhold="),V);return V;}();
 	MeasureHands(Held);
-	if(Held>=0&&Intro<=0){Pending="Chop";ActionLength=1;Action=FMath::Max(.001f,1-Held);}
+	static const int32 HeldBlow=[]{int32 V=-1;FParse::Value(FCommandLine::Get(),TEXT("gxblow="),V);return V;}(); // dev: with -gxhold, that blow of the bare hand (Blow1) instead
+	if(Held>=0&&Intro<=0){Pending=HeldBlow<0?"Chop":"Punch";if(HeldBlow>=0){Blow1=HeldBlow;S->Held=NAME_None;}ActionLength=1;Action=FMath::Max(.001f,1-Held);}
 	const float Progress=Action>0?1-Action/ActionLength:0;
 	const float Reach=FMath::Sin(Progress*PI);
 	if(Bitten>=0)Bitten+=Dt;
@@ -232,6 +274,87 @@ void UGenesisSession::Anim(float Dt)
 		&&(C->Camera->GetForwardVector().GetSafeNormal2D()|(HearthAt-C->GetActorLocation()).GetSafeNormal2D())>.7;
 	CosyFor=Cosy?CosyFor+Dt:0;
 	Warming=FMath::FInterpTo(Warming,CosyFor>1.2f?1.f:0.f,Dt,CosyFor>1.2f?2.6f:8.f);
+	// Swimming: the breast stroke, a cycle every two and a half metres; standing in the water they only scull; at a bank they press down on its edge.
+	const float Pace1=float(C->GetVelocity().Size2D()),Going=FMath::Clamp(Pace1/120,0.f,1.f);
+	Swum=FMath::FInterpTo(Swum,C->bSwim?1.f:0.f,Dt,C->bSwim?5.f:7.f);
+	SwimBeat=C->bSwim?FMath::Frac(SwimBeat+Dt*Pace1/250):0;
+	auto Paddle=[&](int Side,FVector& P,FVector& Way1,FVector& Thumb)
+	{
+		static const FVector At[]={{26,7,-17},{45,6,-12},{60,10,-10},{52,32,-14},{35,44,-20},{21,27,-26}},Fingers1[]={{1,-.15,.1},{1,0,0},{1,.2,-.05},{.7,.6,-.4},{.3,.5,-.8},{.6,-.15,-.6}};
+		const float X=SwimBeat*6;const int I=int(X)%6;const float F=FMath::Frac(X);
+		auto Bend=[&](const FVector* K){return FMath::CubicInterp(K[I],(K[(I+1)%6]-K[(I+5)%6])*.5,K[(I+1)%6],(K[(I+2)%6]-K[I])*.5,F);};
+		const FVector Still(37+4*FMath::Cos(T*2.1f),27+8*FMath::Sin(T*2.1f),-18+1.5*FMath::Sin(T*4.2f));
+		P=FMath::Lerp(Still,Bend(At),Going);Way1=FMath::Lerp(FVector(.9,.35*FMath::Cos(T*2.1f),-.25),Bend(Fingers1),Going);Thumb=FVector(.1,-1,.25*FMath::Cos(T*2.1f)*(1-Going));
+		if(C->Haul>0)
+		{
+			const float On=FMath::SmoothStep(0.f,.18f,C->Haul),Push=FMath::SmoothStep(.15f,.8f,C->Haul);
+			P=FMath::Lerp(P,FVector(40-12*Push,18+4*Push,-9-38*Push),On);Way1=FMath::Lerp(Way1,FVector(1,-.25,-.1),On);Thumb=FVector(0,-1,0);
+		}
+		if(Side){P.Y=-P.Y;Way1.Y=-Way1.Y;Thumb.Y=-Thumb.Y;}
+	};
+	// Empty hands are never quite the same twice: how they hang changes every few seconds, and whoever stands still for a while finds something to do with them.
+	const bool Idle1=!Carry&&Pending.IsNone()&&Speed<.12f&&Open<=0&&Paper<=0&&Leaf<=0&&Intro<=0&&!C->bBuild&&!C->bSwim&&Warming<.01f&&C->Slide<=0&&C->OnGround>.3f;
+	if((LollIn-=Dt)<=0)
+	{
+		LollIn=FMath::FRandRange(3.5f,7.f);
+		for(int I=0;I<2;I++){LollTo[I]=FVector(FMath::FRandRange(-4.f,3.f),FMath::FRandRange(-2.5f,3.f),FMath::FRandRange(-6.5f,2.f));LollTurn[I].X=FMath::FRandRange(-.35f,.6f);LollTurn[I].Y=FMath::FRandRange(-.17f,.3f);} // where, how far the palm turns down, how far the fingers close
+	}
+	for(int I=0;I<2;I++){Loll[I]=FMath::VInterpTo(Loll[I],LollTo[I],Dt,1.6f);LollNow[I]=FMath::Vector2DInterpTo(LollNow[I],LollTurn[I],Dt,1.6f);}
+	static const int32 Shown1=[]{int32 V=-1;FParse::Value(FCommandLine::Get(),TEXT("gxhabit="),V);return V;}(); // dev: that one over and over
+	if(Habit<0)
+	{
+		HabitIn=Idle1?HabitIn-Dt:FMath::Max(HabitIn,FMath::FRandRange(4.f,8.f));
+		if(Shown1>=0&&Idle1)HabitIn=FMath::Min(HabitIn,.6f);
+		if(HabitIn<=0)
+		{
+			// Wet hands are shaken, cold ones breathed on; else they are rubbed, looked at, a fist is pressed into the palm, or the fingers are stretched.
+			int32 Next=Shown1>=0?FMath::Min(Shown1,5):Soaked>.25f&&HabitWas!=3?3:(Cold>.25f||S->Warmth<70)&&HabitWas!=4?4:FMath::RandHelper(4);
+			if(Shown1<0&&Next==HabitWas)Next=(Next+1)%3; // never the same twice running
+			else if(Shown1<0&&Next==3&&Soaked<=.25f)Next=5;
+			Habit=HabitWas=Next;HabitAt=0;HabitIn=FMath::FRandRange(9.f,20.f);
+		}
+	}
+	static const float HabitLong[]={3.f,3.8f,2.4f,1.5f,3.4f,2.8f};
+	if(Habit>=0){HabitAt+=Dt;if(HabitAt>HabitLong[Habit]||!Idle1)HabitOut=Habit,Habit=-1;}
+	HabitUp=FMath::FInterpTo(HabitUp,Habit>=0?1.f:0.f,Dt,Habit>=0?4.5f:Idle1?4.f:12.f);
+	const int32 Doing1=Habit>=0?Habit:HabitOut;
+	auto Fidget=[&](int Side,FVector& P,FVector& Way1,FVector& Thumb,float& Close)
+	{
+		const float A=HabitAt;const int Sign=Side?-1:1;
+		auto Beat=[&](float From,float To){return FMath::SmoothStep(From,To,A);};
+		if(Doing1==0) // rubbed against each other, first long, then short
+		{
+			const float Go=FMath::Sin(A*(A<1.6f?9.f:15.f))*(A<1.6f?3.2f:1.6f);
+			P={34+Go*Sign,Sign*2.4,-14+.6*FMath::Abs(Go)};Way1={.86,-Sign*.12,.42};Thumb={-.35,-Sign*.15,.9};Close=.1f;
+		}
+		else if(Doing1==1) // one hand is held up, opened and closed, and turned over; the other hangs
+		{
+			if(Side){P={33,-21,-25};Way1={.9,.3,-.2};Thumb={.1,0,1};Close=.35f;return;}
+			const float Over=PI*Beat(1.7f,2.4f);
+			P={33,7,-9.5};Way1={.32,-.3,.88};Thumb={-.35*FMath::Sin(Over),FMath::Cos(Over),.1};Close=.12f+.6f*FMath::Square(FMath::Sin(FMath::Clamp(A-.4f,0.f,1.3f)/1.3f*2*PI))*(A<1.7f?1:0);
+		}
+		else if(Doing1==2) // a fist pressed into the palm, twice
+		{
+			const float Press=FMath::Square(FMath::Sin(FMath::Clamp(A-.3f,0.f,1.7f)/1.7f*2*PI));
+			if(Side){P=FVector(35,-3.5+1.2*Press,-13);Way1={.45,.72,.5};Thumb={-.5,-.2,.85};Close=.22f+.25f*Press;}
+			else{P=FVector(33.5,7.5-3.2*Press,-13);Way1={.5,-.85,.12};Thumb={-.2,0,1};Close=1;}
+		}
+		else if(Doing1==3) // shaken dry
+		{
+			const float Flick=FMath::Sin(A*22+Side*.7f)*FMath::Max(0.f,1-A/1.4f);
+			P=FVector(38+1.5*Flick,Sign*16,-15+4.2*Flick);Way1=FVector(.85,-Sign*.1,-.35-.75*Flick);Thumb={.1,-Sign*.8,.5};Close=.22f+.12f*Flick;
+		}
+		else if(Doing1==4) // breathed into
+		{
+			const float Puff=.5f+.5f*FMath::Sin(A*2.6f);
+			P=FVector(22-1.5*Puff,Sign*(4.6-.5*Puff),-10.5+Puff);Way1={.5,-Sign*.42,.75};Thumb={-.85,-Sign*.1,.45};Close=.42f+.1f*Puff;
+		}
+		else // the fingers are locked and stretched out in front, palms away
+		{
+			const float Out1=Beat(.3f,1.2f)*(1-Beat(1.9f,2.6f));
+			P=FVector(31+17*Out1,Sign*(5.5-1.5*Out1),-13+5*Out1);Way1=FVector(.42-.3*Out1,-Sign*.75,.4+.2*Out1);Thumb=FMath::Lerp(FVector(-.4,-Sign*.2,.9),FVector(.1,-Sign*.6,-.75),Out1);Close=.3f-.25f*Out1;
+		}
+	};
 	const float Bob=FMath::Cos(C->Stride)*Speed;
 	// Arms have weight. They trail the body when it strafes, jumps or lands, and pump with the stride at a run.
 	const FVector Local=C->GetActorRotation().UnrotateVector(C->GetVelocity());
@@ -289,7 +412,7 @@ void UGenesisSession::Anim(float Dt)
 	for(int Side=0;Side<2;Side++)
 	{
 		const int Sign=Side?-1:1;
-		const bool Grab=Pending=="Grab"&&bool(Side)==Carry; // a hand with a tool in it keeps it: the other one picks up
+		const bool Grab=Pending=="Grab"&&bool(Side)==(Carry||GrabLeft); // a hand with a tool in it keeps it: the other one picks up. Empty ones take turns
 		const bool OnShaft=Carry&&(!Side||Two), Holding=OnShaft&&!Grab;
 		const bool Visible=!C->bMenu&&Alive()&&!ShowSuit&&(Open<.99f||C->bPack); // the free hand stays in view beside a hammer
 		// Only the gloves are drawn, to the end of their cuffs at the wrist: no forearm, no upper arm.
@@ -303,6 +426,7 @@ void UGenesisSession::Anim(float Dt)
   {
    const float Rest=1-FMath::Clamp(Speed,0.f,1.f);
    P+=FVector(.6*FMath::Sin(T*1.6+Side),Sign*(1+.55*FMath::Cos(T*1.5+Side)),-3.8+.5*FMath::Sin(T*2.1+Side))*Rest;
+   P+=FVector(Loll[Side].X,Sign*Loll[Side].Y,Loll[Side].Z)*(1-.6f*Run);
   }
 		if(OnShaft)
 		{
@@ -319,8 +443,17 @@ void UGenesisSession::Anim(float Dt)
 		if (Leaf>0&&!OnShaft) P=FMath::Lerp(P,(NoteId=="chart"?FVector(31,Sign*29.5f,-21.5f):FVector(20.5f,Sign*12.5f,-12.5f))+FVector(0,-C->Sway.X*.35f,C->Sway.Y*.35f+Breath*.7f),Leaf);
 		if (Paper>0&&!OnShaft&&MapNear>0) P=FMath::Lerp(P,FVector(26,Sign*34.f,-30),Paper*MapNear); // held near, it hides them
 		if (Warming>.001f&&!OnShaft) P=FMath::Lerp(P,FVector(45+.8f*FMath::Sin(T*1.1f+Side),Sign*(11.5f+1.3f*FMath::Sin(T*.8f+2*Side)),-13+.8f*FMath::Sin(T*1.3f+Side)+Breath*.5f),Warming);
-		const bool Punch=Pending=="Punch"&&bool(Side)==JabLeft;
-		if(Punch)
+		FVector Stretch,Thumb;if (Swum>.001f&&!OnShaft) {FVector In1;Paddle(Side,In1,Stretch,Thumb);P=FMath::Lerp(P,In1+FVector(0,-C->Sway.X*.4f,C->Sway.Y*.4f),Swum);}
+		// A blow of the bare hand is not always the same: straight, from the side, an open palm across, or both palms pushing.
+		const bool Struck=Pending=="Punch"&&(Blow1==2||bool(Side)==JabLeft),Punch=Struck&&Blow1<2;
+		FVector Palm1(0),Thumb1(0);
+		if(Struck&&Blow1)
+		{
+			const float On=FMath::SmoothStep(0.f,.16f,Progress)*(1-FMath::SmoothStep(.62f,1.f,Progress)),Go=FMath::SmoothStep(.1f,.57f,Progress);
+			P=FMath::Lerp(P,Blow1==1?FMath::Lerp(FVector(36,Sign*31,-7),FVector(59,-Sign*4,-3),Go):Blow1==2?FMath::Lerp(FVector(28,Sign*11,-12),FVector(63,Sign*9,-4),Go):FMath::Lerp(FVector(42,Sign*32,-2),FVector(54,-Sign*15,-6),Go),On);
+			Palm1=Blow1==1?FVector(.55+.3*Go,-Sign*.8,.12):Blow1==2?FVector(.3,Sign*.06,.95):FVector(.92,-Sign*.55*Go,.12);Thumb1=Blow1==2?FVector(.1,-Sign,.1):FVector(-.1,0,1);
+		}
+		else if(Punch)
 		{
 			const float Strike=Progress<.57f?FMath::SmoothStep(.08f,.57f,Progress):1-FMath::SmoothStep(.57f,1.f,Progress);
 			P=FMath::Lerp(P,FVector(64,Sign*3,-2),Strike);
@@ -333,7 +466,9 @@ void UGenesisSession::Anim(float Dt)
 		}
 		const bool Skinned=Ready||Fingers[Side];
 		// Fingers close round a tool, half close into a running fist, hang a little bent at rest and open to reach.
-		const float TargetCurl=Grab?.88f*FMath::SmoothStep(.35f,.6f,Progress)*(1-FMath::SmoothStep(.8f,1.f,Progress)):(Punch||Holding)?1.f:FMath::Clamp(.25f+.47f*Run-.16f*Reach-.13f*Warming+.045f*FMath::Sin(T*1.9f+Side),0.f,1.f);
+		FVector Way2,Thumb2;float Close2=0;const float Busy=OnShaft||Struck||Grab?0.f:HabitUp;
+		if(Busy>.001f){FVector In2;Fidget(Side,In2,Way2,Thumb2,Close2);P=FMath::Lerp(P,In2+FVector(0,-C->Sway.X*.4f,C->Sway.Y*.4f+Breath*.5f),Busy);}
+		const float TargetCurl=Busy>.3f?Close2:Struck&&!Punch?.1f:Grab?.88f*FMath::SmoothStep(.35f,.6f,Progress)*(1-FMath::SmoothStep(.8f,1.f,Progress)):(Punch||Holding)?1.f:FMath::Clamp(.25f+.27f*Run-.16f*Reach-.13f*Warming-.17f*Swum+(.045f*FMath::Sin(T*1.9f+Side)+LollNow[Side].Y*(1-Warming))*(1-Swum),0.f,1.f);
 		Curl[Side]=Punch?FMath::SmoothStep(0.f,.18f,Progress):FMath::FInterpTo(Curl[Side],TargetCurl,Dt,Holding?20:11);
 		if(auto* F=Fingers[Side].Get())
 		{
@@ -382,10 +517,13 @@ void UGenesisSession::Anim(float Dt)
 		// The glove model is a left hand: it is the right side that is mirrored (Flip), so each palm faces inwards.
 		// Empty hands are carried thumbs up, leaning a little towards each other.
 		const int Flip=Ready?1:Fingers[Side]?-Sign:Sign;
-		if(Open<=0&&!OnShaft)Q=(Side?LookLate:Look)*FRotationMatrix::MakeFromXZ(P-Elbow,Skinned?FVector(0,-.4*Sign,1):FVector(0,.6*Sign,1)).ToQuat();
+		if(Open<=0&&!OnShaft)Q=(Side?LookLate:Look)*FRotationMatrix::MakeFromXZ(P-Elbow,Skinned?FVector(0,(-.4-LollNow[Side].X)*Sign,1):FVector(0,.6*Sign,1)).ToQuat();
 		// Palms to the fire, fingers up, the thumbs next to each other.
 		if (Warming>.001f&&!OnShaft) Q=FQuat::Slerp(Q,FRotationMatrix::MakeFromXZ(FVector(.55,Sign*(.1+.05*FMath::Sin(T*.8+2*Side)),.83),FVector(0,-Sign,.12)).ToQuat(),Warming);
-		if(Punch||Grab)
+		if (Swum>.001f&&!OnShaft) Q=FQuat::Slerp(Q,FRotationMatrix::MakeFromXZ(Stretch,Thumb).ToQuat(),Swum);
+		if (Busy>.001f) Q=FQuat::Slerp(Q,FRotationMatrix::MakeFromXZ(Way2,Thumb2).ToQuat(),Busy);
+		if(Struck&&Blow1) Q=FQuat::Slerp(Q,FRotationMatrix::MakeFromXZ(Palm1,Thumb1).ToQuat(),FMath::SmoothStep(0.f,.2f,Progress)*(1-FMath::SmoothStep(.62f,1.f,Progress)));
+		else if(Punch||Grab)
   {
    const FVector Axis=Punch?FVector(1,-Sign*.34,.27):FVector(1,-Sign*.23,.12);
    Q=FQuat::Slerp(Q,FRotationMatrix::MakeFromXZ(Axis,FVector(0,-Sign,.1)).ToQuat(),Extend);
@@ -456,7 +594,7 @@ void UGenesisSession::Anim(float Dt)
 }
 void UGenesisSession::WeatherTick(float Dt)
 {
-	const int Phase=Weather<0?int(S->Time/112)%5:Weather;
+	const int32 Phase=Weather<0?Spell()%5:Weather; // 0 clear, 1 clear with a breeze in the hills' snow, 2 rain, 3 fog, 4 wind
 	Covered=false;
 	for(const auto& U:S->Units)
 		if ((U.Kind=="Roof"||U.Kind=="Floor"||U.Kind=="RoofSlope"||U.Kind=="RoofPeak")&&U.Pos.Z+(U.Kind=="Roof"||U.Kind=="Floor"?0:150)>C->Camera->GetComponentLocation().Z &&
@@ -479,24 +617,54 @@ void UGenesisSession::WeatherTick(float Dt)
 		if(On>=0&&On!=SideAt&&GroundFor>1.5f){SideAt=On;if(!(S->Sides&(1<<On))){S->Sides|=1<<On;SideShow=6;C->Sound(C->UiSelect,.35f);}}
 		SideShow-=Dt;
 	}
-	Wet=FMath::FInterpTo(Wet,Map!=1&&GroundNow!=5&&GroundNow!=7&&(Phase==2||Intro>0)?1.f:0.f,Dt,.8f); // it does not rain in the desert
+	// Weather comes and goes over most of a minute. The cloud is there before the first drop, and the rain has stopped before the sun is back.
+	const float Turning=First?1.f:Dt/(TestWeather?4.f:45.f);
+	auto Ease=[&](float& V,bool On){V=FMath::FInterpConstantTo(V,On?1.f:0.f,1,Turning);};
+	Ease(Cloud,Map!=1&&(Phase==2||Intro>0));Ease(Mist,Phase==3);Ease(Windy,Phase==4);Ease(SnowSpell,Phase!=0&&Phase!=3);
+	// Rain turns to snow along the way into the cold land, over a hundred metres and more: it is one sky over all of the island.
+	float High=0;
+	if(const auto* Isle=AWWIsland::Of(C))
+		for(int32 I=0;I<17;I++)High+=float(Isle->Biome(C->GetActorLocation()+FRotator(0,45.f*I,0).Vector()*(I<16?4500.*(1+I/8):0.))==EWWBiome::Snow)/17.f;
+	Icy=First?High:FMath::FInterpTo(Icy,High,Dt,.5f);
+	const float Snows=FMath::SmoothStep(.15f,.85f,Icy);
+	// No two rains are alike: every other one is a thunderstorm that pours, the ones between are steady or hardly more than a drizzle. Each swells and slackens.
+	if(Phase==2)
+	{
+		const int32 Which=Spell()/5;
+		const float Strength=Weather==2?1.f:Which%2?FMath::Lerp(.85f,1.f,FMath::Frac(Which*.618f)):FMath::Lerp(.42f,.78f,FMath::Frac(Which*.618f));
+		Force=First?Strength:FMath::FInterpTo(Force,Strength*(1+.12f*FMath::Sin(S->Time*.11f)),Dt,.25f);
+	}
+	Wet=FMath::Min(1.f,FMath::SmoothStep(.45f,1.f,Cloud)*(1-Snows)*Force);
 	for(const auto& Brook:AWWStream::All(C))if(Brook.IsValid())Brook->Rain(Wet);
-	if(auto* Shores=AWWIsland::Of(C))Shores->Rough=FMath::FInterpTo(Shores->Rough,Phase==4?.75f:.3f+.4f*Wet,Dt,.05f); // the sea rises with the weather, and is slow to lie down again
+	if(auto* Shores=AWWIsland::Of(C))
+	{
+		Shores->Rain=Wet;
+		if(const auto* Sky=C->GetWorld()->GetGameState<AWWGameState>())Shores->Sun=Sky->Sunny();
+		Shores->Rough=FMath::FInterpTo(Shores->Rough,FMath::Max(.75f*Windy,.3f+.4f*Wet),Dt,.05f); // the sea rises with the weather, and is slow to lie down again
+	}
 	if(const int32 Now=Covered?1:0;Indoors!=Now){Indoors=Now;WWRoom(C,Covered);} // under a roof every sound has walls round it
-	Gust=(Phase==4?2.4f:1.f)*(.75f+.23f*FMath::Sin(.68f*S->Time));
+	Gust=FMath::Lerp(1.f,2.4f,Windy)*(.75f+.23f*FMath::Sin(.68f*S->Time));
 	const float Blow=Gust*Here(1.7f,.5f,.6f,1);
 	const float Murk=FMath::Clamp((60-S->Air)/45,-1.f,1.f); // 1: smoke lies over the valley; below 0 it is cleaner than it was found
 	const float Haze=GroundNow>=0?IsleHaze(GroundNow):Here(.5f,1.4f,2.6f,.6f);
-	if(Fog)Fog->SetFogDensity(FMath::FInterpTo(Fog->FogDensity,(1+(Murk>0?.9f:.2f)*Murk)*(Phase==3?.19f*FMath::Clamp(Haze,.7f,1.2f):.027f*Haze+Wet*(GroundNow>=0?.02f:.048f)),Dt,First?0.f:.4f));
+	if(Fog)Fog->SetFogDensity(FMath::FInterpTo(Fog->FogDensity,(1+(Murk>0?.9f:.2f)*Murk)*(FMath::Lerp(.027f*Haze,.19f*FMath::Clamp(Haze,.7f,1.2f),Mist)+Wet*(GroundNow>=0?.02f:.048f)),Dt,First?0.f:.4f));
 	if(auto& View=C->Camera->PostProcessSettings;Slot==TEXT("Genesis_FirVale")&&View.bOverride_ColorSaturation)View.ColorSaturation=FVector4(1,1,1,.92f*Here(.85f,.9f,.8f,1.08f)*(1-(Murk>0?.18f:.05f)*Murk)); // WWGameState sets the .92 and leaves it
 	if(Soil){Soil->SetScalarParameterValue("Dryness",1-Wet*.76f);Soil->SetScalarParameterValue("SoilTint",.91f-.45f*Wet);}
 	if(Needle)Needle->SetScalarParameterValue("WindIntensity",Blow*4.8f);
-	if(WindLoop) WindLoop->SetVolumeMultiplier((Covered?Hush*.1f:.42f)*Blow);
-	if(RainLoop) RainLoop->SetVolumeMultiplier(Wet*(Covered?Hush*.1f:.52f));
+	WWDuck=FMath::FInterpTo(WWDuck,(Radio&&Radio->IsPlaying())||(NoteVoice&&NoteVoice->IsPlaying())?.35f:1.f,Dt,4.f);
+	if(WindLoop) WindLoop->SetVolumeMultiplier(WWDuck*(Covered?Hush*.1f:.42f)*Blow);
+	if(Rains.Num()==4) // a drizzle, rain, a downpour, and all of it on the roof overhead
+	{
+		const float Under=1-(Below1?.96f:.8f)*Roofed,Low=FMath::SmoothStep(.02f,.3f,Wet),Mid=FMath::SmoothStep(.32f,.62f,Wet),Hard1=FMath::SmoothStep(.68f,.97f,Wet);
+		const float Loud[]={FMath::Sqrt(Low*(1-Mid)),FMath::Sqrt(Mid*(1-Hard1)),FMath::Sqrt(Hard1),Below1?0.f:Roofed*Low};
+		static const float Level1[]={.45f,.62f,.8f,.75f};
+		for(int32 I=0;I<4;I++)if(Rains[I])Rains[I]->SetVolumeMultiplier(FMath::Max(.001f,WWDuck*Loud[I]*Level1[I]*(I<3?Under:.5f+.5f*Wet)));
+	}
+	else if(RainLoop) RainLoop->SetVolumeMultiplier(WWDuck*Wet*(Covered?Hush*.1f:.52f));
 	// Birds sing by day and fall silent in the rain; the canopy hisses with the gusts; the music sits far behind it all.
 	const float Clock=FMath::Fmod(8+S->Time/180,24.f),Daylight=FMath::Clamp(Clock-5.5f,0.f,1.f)*FMath::Clamp(19.5f-Clock,0.f,1.f);
-	if(BirdLoop) BirdLoop->SetVolumeMultiplier(FMath::Max(.001f,Daylight*(1-Wet)*(Covered?Hush*.15f:.55f)*Here(.5f,.35f,.6f,1.4f)*(1-(Murk>0?.8f:.3f)*Murk)*(1-Cold)));
-	if(LeafLoop) LeafLoop->SetVolumeMultiplier((Covered?Hush*.07f:.36f)*Gust*Here(.3f,1.3f,.6f,.3f)*(1-.9f*Cold));
+	if(BirdLoop) BirdLoop->SetVolumeMultiplier(FMath::Max(.001f,WWDuck*Daylight*(1-Wet)*(Covered?Hush*.15f:.55f)*Here(.5f,.35f,.6f,1.4f)*(1-(Murk>0?.8f:.3f)*Murk)*(1-Cold)));
+	if(LeafLoop) LeafLoop->SetVolumeMultiplier(WWDuck*(Covered?Hush*.07f:.36f)*Gust*Here(.3f,1.3f,.6f,.3f)*(1-.9f*Cold));
 	IsleAir(Dt,GroundNow,Blow,Daylight*(1-Wet));
 	// When the wind leans on the wood, a trunk somewhere near groans, now to one side, now behind.
 	if((Groan-=Dt*FMath::Max(0.f,Gust-.7f)*(1-Cold))<=0&&!Title)
@@ -505,10 +673,10 @@ void UGenesisSession::WeatherTick(float Dt)
 		if(Groan>-1&&!Trunks.IsEmpty())WWSay(C,Trunks[FMath::RandHelper(Trunks.Num())],C->GetActorLocation()+Side+FVector(0,0,350),EWWReach::Tree,FMath::FRandRange(.16f,.34f),FMath::FRandRange(.6f,.95f));
 		Groan=FMath::FRandRange(6.f,22.f);
 	}
-	if(NightLoop) NightLoop->SetVolumeMultiplier(FMath::Max(.001f,(1-Daylight)*(1-Wet)*(Covered?Hush*.15f:.45f)));
+	if(NightLoop) NightLoop->SetVolumeMultiplier(FMath::Max(.001f,WWDuck*(1-Daylight)*(1-Wet)*(Covered?Hush*.15f:.45f)));
 	if(MusicLoop)
 	{
-		MusicLoop->SetVolumeMultiplier(FMath::Max(.001f,(Voice>0?.12f:.4f)*UWWUserSettings::Get()->MusicVolume)); // it steps back while someone speaks
+		MusicLoop->SetVolumeMultiplier(FMath::Max(.001f,(Voice>0?.12f:.4f*WWDuck)*UWWUserSettings::Get()->MusicVolume)); // it steps back while someone speaks
 		if(!MusicLoop->IsPlaying()&&(Quiet+=Dt)>50) // a piece, a quiet minute, the next
 		{
 			static const FName Pieces[]={"Music","Music2","Music3"};
@@ -516,26 +684,43 @@ void UGenesisSession::WeatherTick(float Dt)
 			if(auto* Next=Sounds.FindRef(Pieces[Track]).Get()){MusicLoop->SetSound(Next);MusicLoop->Play();}
 		}
 	}
-	// Snow falls where it lies, whenever the vale has a grey or a windy spell.
-	Flurry=FMath::FInterpTo(Flurry,GroundNow==7&&Phase!=0&&Phase!=3?1.f:0.f,Dt,.4f);
+	Flurry=SnowSpell*Snows; // snow falls where it lies, whenever the vale has a grey or a windy spell
 	const float Falls=FMath::Max(Wet,Flurry);
-	if(auto* Sky=C->GetWorld()->GetGameState<AWWGameState>())Sky->Overcast(FMath::Max(Wet,Flurry*.55f));
+	if(auto* Sky=C->GetWorld()->GetGameState<AWWGameState>())Sky->Overcast(FMath::Max(FMath::SmoothStep(0.f,.8f,Cloud),Flurry*.55f));
 	// The ground is wet within a minute and takes three to dry.
 	const float Was=Damp;
 	Damp=FMath::Clamp(Damp+Dt*(Wet>.3f?Wet/40:-1/180.f),0.f,1.f);
 	if(Skies&&(int32(Was*250)!=int32(Damp*250)||First))UKismetMaterialLibrary::SetScalarParameterValue(C,Skies,"Wet",Damp);
-	// Every other rain is a thunderstorm. The light is there at once, the sound comes at 343 m a second: count, and you know how far.
-	if(Wet>.7f&&!Title&&!bFilm&&(Weather==2||(int(S->Time/112)/5)%2==1)&&(Bolt-=Dt)<=0)
+	if(Skies&&(FMath::Abs(Pours-Wet)>.01f||First)){Pours=Wet;UKismetMaterialLibrary::SetScalarParameterValue(C,Skies,"Rain",Wet);} // how hard it falls now: the rings in the puddles
+	// Every rain has its lightning, and every other one is a thunderstorm. The light is there at once, the sound comes at 343 m a second: count, and you know how far.
+	if(Cloud>.8f&&!Title&&!bFilm&&(Bolt-=Dt)<=0)
 	{
-		Bolt=FMath::FRandRange(9.f,32.f);BoltAge=0;
+		Bolt=FMath::FRandRange(9.f,32.f)*(Weather==2||(Spell()/5)%2==1?1.f:2.6f);BoltAge=0;
 		const float Off=FMath::Lerp(500.f,6000.f,FMath::Pow(FMath::FRand(),.8f)); // metres
 		BoltNear=FMath::GetMappedRangeValueClamped(FVector2f(500,6000),FVector2f(1,.16f),Off);
-		Rolls.Add({Off/343,FRotator(0,FMath::FRandRange(0.f,360.f),0).Vector()*Off});
+		const float Side=FMath::FRand()<.6f?C->GetControlRotation().Yaw+FMath::FRandRange(-38.f,38.f):FMath::FRandRange(0.f,360.f); // most of them where they can be seen
+		const FVector Toward=FRotator(0,Side,0).Vector();
+		Rolls.Add({Off/343,Toward*Off});
+		if(Stroke) // the stroke itself: eleven hundred metres from the cloud to the ground, unless it stays up in the cloud
+		{
+			const float Stands=FMath::Min(Off,1800.f)*100,Tall=1100.f*Stands/(Off*100);
+			const FVector Eye=C->Camera->GetComponentLocation();
+			Stroke->SetWorldTransform(FTransform(FRotator(0,Side+90,0),FVector(Eye.X+Toward.X*Stands,Eye.Y+Toward.Y*Stands,FMath::Min(Eye.Z-.02f*Stands,double(Eye.Z)-400)),FVector(Tall)));
+			StrokeLook->SetScalarParameterValue("Seed",FMath::FRandRange(0.f,40.f));
+			bStroke=FMath::FRand()<.75f;
+		}
 	}
 	if(BoltAge<.7f)
 	{
 		BoltAge+=Dt;
-		if(auto* Sky=C->GetWorld()->GetGameState<AWWGameState>())Sky->Flash(BoltAge>=.7f?0.f:BoltNear*(BoltAge<.07f?1.f:BoltAge<.13f?.2f:.75f*FMath::Exp(-8*(BoltAge-.13f))));
+		const float Now=BoltAge>=.7f?0.f:BoltAge<.07f?1.f:BoltAge<.13f?.2f:.75f*FMath::Exp(-8*(BoltAge-.13f));
+		if(auto* Sky=C->GetWorld()->GetGameState<AWWGameState>())Sky->Flash(BoltNear*Now);
+		if(Stroke)
+		{
+			const bool Lit=bStroke&&Now>.12f&&!Below1;
+			if(Stroke->IsVisible()!=Lit)Stroke->SetVisibility(Lit);
+			if(Lit)StrokeLook->SetScalarParameterValue("Bright",30*Now);
+		}
 	}
 	for(int32 I=Rolls.Num()-1;I>=0;I--)if((Rolls[I].Key-=Dt)<=0)
 	{
@@ -545,23 +730,38 @@ void UGenesisSession::WeatherTick(float Dt)
 		if(!From.IsEmpty())WWSay(C,From[FMath::RandHelper(From.Num())],C->GetActorLocation()+Rolls[I].Value.GetSafeNormal()*7000+FVector(0,0,5000),EWWReach::Tree,(Covered?.6f:1.f)*FMath::GetMappedRangeValueClamped(FVector2f(500,6000),FVector2f(1.9f,.7f),Off),FMath::FRandRange(.88f,1.04f));
 		Rolls.RemoveAt(I);
 	}
+	Roofed=FMath::FInterpTo(Roofed,Covered?1.f:0.f,Dt,3);
+	for(int32 I=0;I<2;I++)if(auto* Over=SoakOver[I].Get())
+	{
+		const bool On=Damp>.02f&&!Below1&&Map!=1;
+		if(Over->IsVisible()!=On)
+		{
+			Over->SetVisibility(On);
+			if(On)C->ForEachComponent<UPrimitiveComponent>(false,[](UPrimitiveComponent* Own){Own->SetReceivesDecals(false);}); // the player's own hands have a wetness of their own (Soaked)
+		}
+		if(!On)continue;
+		Soaks[I]->SetScalarParameterValue("Wet",Damp);
+		Soaks[I]->SetScalarParameterValue("Roof",Roofed);
+		if(I)Soaks[I]->SetScalarParameterValue("Rain",Wet);
+	}
 	const bool Show=Falls>.04f;
 	if(Veil->IsVisible()!=(Show&&VeilLook))Veil->SetVisibility(Show&&VeilLook);
-	if(Rings->IsVisible()!=(Wet>.2f))Rings->SetVisibility(Wet>.2f);
+	if(Rings->IsVisible()!=(Wet>.2f)){Rings->SetVisibility(Wet>.2f);Crowns->SetVisibility(Wet>.2f);}
 	if(!Show)return;
 	const FVector Going=C->GetVelocity();
 	if(VeilLook)
 	{
 		const float Angle=FMath::Sin(S->Time*.08f);
-		const bool bSnow=Flurry>Wet;
+		const float Flakes=Flurry/FMath::Max(Flurry+Wet,.01f);
 		VeilLook->SetScalarParameterValue("Amount",Falls);
 		VeilLook->SetScalarParameterValue("Near",Covered?0:1); // from under a roof only the rain outside is seen
-		VeilLook->SetScalarParameterValue("Snow",bSnow?1:0);
-		const float Fall=bSnow?260:950; // the wind and the walker's own way lean it
+		VeilLook->SetScalarParameterValue("Snow",Flakes);
+		const float Fall=FMath::Lerp(950.f,260.f,Flakes); // the wind and the walker's own way lean it
 		VeilLook->SetVectorParameterValue("Lean",FLinearColor((Going.X-Gust*135)/Fall,(Going.Y-Angle*80)/Fall,0));
 	}
 	if(Wet<=.2f)return;
-	int32 Looks=7; // of the ground, in one frame
+	int32 Looks=12; // of the ground, in one frame
+	const FVector Eye=C->Camera->GetComponentLocation();
 	for(int32 I=0;I<RingAge.Num();I++)
 	{
 		RingAge[I]+=Dt/.3f;
@@ -569,11 +769,18 @@ void UGenesisSession::WeatherTick(float Dt)
 		{
 			const FVector P=C->GetActorLocation()+FRotator(0,C->GetControlRotation().Yaw+Random.FRandRange(-75.f,75.f),0).Vector()*(70+750*FMath::Square(Random.FRand()));
 			FHitResult Hit;FCollisionQueryParams Q(NAME_None,true,C);
-			const bool Open=!Covered&&C->GetWorld()->LineTraceSingleByChannel(Hit,P+FVector(0,0,420),P-FVector(0,0,350),ECC_Visibility,Q)&&Hit.ImpactNormal.Z>.6f;
-			Rings->UpdateInstanceTransform(I,FTransform(FRotationMatrix::MakeFromZ(Hit.ImpactNormal).ToQuat(),Hit.ImpactPoint+FVector(0,0,.6),FVector(Open?Random.FRandRange(.05f,.09f)*Wet:0)),true,false,true);
+			const bool Open=!Covered&&C->GetWorld()->LineTraceSingleByChannel(Hit,P+FVector(0,0,420),P-FVector(0,0,350),ECC_Visibility,Q)&&Hit.ImpactNormal.Z>.3f;
+			FVector At=Hit.ImpactPoint;
+			const double Level=Open?AWWIsland::Over(C,At):AWWIsland::Nowhere; // on water its own skin draws the ring
+			const bool Afloat1=Level>At.Z+1;
+			if(Afloat1)At.Z=Level;
+			Rings->UpdateInstanceTransform(I,FTransform(FRotationMatrix::MakeFromZ(Hit.ImpactNormal).ToQuat(),At+FVector(0,0,.6),FVector(Open&&!Afloat1&&Hit.ImpactNormal.Z>.6f?Random.FRandRange(.05f,.09f)*Wet:0)),true,false,true);
+			Crowns->UpdateInstanceTransform(I,FTransform(FRotator(0,(Eye-At).Rotation().Yaw+90,0),At,FVector(Open?Random.FRandRange(.05f,.12f)*Wet:0)),true,false,true);
 			RingAge[I]=0;
 		}
 		Rings->SetCustomDataValue(I,0,FMath::Min(RingAge[I],1.f),false);
+		Crowns->SetCustomDataValue(I,0,FMath::Min(RingAge[I],1.f),false);
 	}
 	Rings->MarkRenderStateDirty();
+	Crowns->MarkRenderStateDirty();
 }

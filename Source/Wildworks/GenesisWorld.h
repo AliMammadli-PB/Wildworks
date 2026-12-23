@@ -194,6 +194,7 @@ public:
 	UPROPERTY() TArray<FGXBed> Places; // what the crew left behind; Item is not used
 	UPROPERTY() TArray<int32> Found; // which of them have been listened to
 	UPROPERTY() int32 Sides = 0; // a bit for each side of the valley that has been walked into, and for each ground of the island
+	UPROPERTY() FName Seek; // the kind of thing the compass looks for; none: everything
 	UPROPERTY() TArray<FName> Seen; // beds and places of the island that the player has come near to: only those are on the compass
 	UPROPERTY() float CostX = 1; // what is built costs so many times as much, and machines draw so many times the power: chosen with a new game
 	UPROPERTY() float PowerX = 1;

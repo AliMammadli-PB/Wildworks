@@ -122,7 +122,7 @@ void UGenesisSession::Speak(int32 N)
 	Radio=nullptr;
 	const FString Sound=FString::Printf(TEXT("Tale%s%d"),*Tr(TEXT("AZ"),TEXT("EN"),TEXT("TR")),N);
 	if (auto* Wave=LoadObject<USoundBase>(nullptr,*FString::Printf(TEXT("/Game/Genesis/Tale/%s.%s"),*Sound,*Sound),nullptr,LOAD_NoWarn|LOAD_Quiet))
-		Radio=UGameplayStatics::SpawnSound2D(C,Wave,.9f,1,0,nullptr,false,false);
+		Radio=UGameplayStatics::SpawnSound2D(C,Wave,1,1,0,nullptr,false,false);
 }
 void UGenesisSession::Tales(float Dt)
 {

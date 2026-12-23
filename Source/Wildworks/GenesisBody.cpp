@@ -120,7 +120,7 @@ void UGenesisSession::BodyTest(float Dt)
 	C->Inventory->Add("Axe",C->Inventory->CountOf("Axe")?0:1);
 	S->Food=90;
 	auto Next=[&]{Case++;Try=0;Clock=0;bBegun=false;};
-	// 0-3: a sapling, a stone, a fallen trunk, a fir. Up to four of each, from the first side that is free.
+	// 0-3: a sapling, which bends and lets one through; a stone, a fallen trunk, a fir, which do not. Up to four of each, from the first side that is free.
 	if (Case<4)
 	{
 		static const TCHAR* Kinds[]={TEXT("sapling"),TEXT("rock"),TEXT("dead_tree_trunk"),TEXT("fir")};
@@ -147,7 +147,7 @@ void UGenesisSession::BodyTest(float Dt)
 					Clear=!C->GetWorld()->SweepTestByChannel(From+FVector(0,0,Half+20),To+FVector(0,0,Half+20),FQuat::Identity,ECC_Pawn,FCollisionShape::MakeCapsule(Wide,Half),Q);
 				}
 				if (!Clear||Skip-->0) continue;
-				Mark=X.At;Told=X.Name;Close=1e6f;bBegun=true;Clock=0;
+				Mark=X.At;Told=X.Name;Close=1e6f;Red=0;bBegun=true;Clock=0;
 				Put(Mark-Way*330,Mark);break;
 			}
 			if (!bBegun) {Expect(false,FString::Printf(TEXT("%s number %d: none to walk into (%d on the map)"),Kinds[Case],Try,Spots.Num()));Next();}
@@ -157,11 +157,13 @@ void UGenesisSession::BodyTest(float Dt)
 		C->AddMovementInput(Way);
 		const FVector P=C->GetActorLocation();
 		const double Along=(P-Mark)|Way,Off=FMath::Abs((P-Mark)|FVector(-Way.Y,Way.X,0));
+		for (const auto& X:Bends) if (!Case&&X.Was.GetLocation().Equals(Mark,30)) Red=FMath::Max(Red,float(X.At.Size()));
 		if (Case==2?(Off<60&&FMath::Abs(Along)<Close):FVector::Dist2D(P,Mark)<Close) {Close=Case==2?FMath::Abs(Along):FVector::Dist2D(P,Mark);Over=P.Z-Half-Bare(P);}
 		if (Clock<3.6f) return;
 		const float Feet=P.Z-Half-Bare(P);
 		// Past the middle in a straight line and never held off is walked through; round it or over it is not.
-		Expect(Close>Wide*.9f||Over>25,FString::Printf(TEXT("%s stops a walker: never nearer than %.0f cm (body %.0f), ends %.0f cm along, %.0f aside, feet %.0f over the ground when nearest, %.0f at the end"),*Told,Close,Wide,Along,Off,Over,Feet));
+		if (!Case) Expect(Along>40&&Red>8,FString::Printf(TEXT("%s bends and lets a walker through: ends %.0f cm past it, bent %.0f cm at the chest"),*Told,Along,Red));
+		else Expect(Close>Wide*.9f||Over>25,FString::Printf(TEXT("%s stops a walker: never nearer than %.0f cm (body %.0f), ends %.0f cm along, %.0f aside, feet %.0f over the ground when nearest, %.0f at the end"),*Told,Close,Wide,Along,Off,Over,Feet));
 		bBegun=false;Clock=0;if (++Try>=4) Next();
 		return;
 	}
@@ -169,6 +171,41 @@ void UGenesisSession::BodyTest(float Dt)
 	if (Case<6)
 	{
 		const float Out=Case==4?600:150;
+		if (!bBegun&&Case==4&&Try==0) // blows in different places do not add up, on any kind of tree; in one place they do
+			for (const TCHAR* Kind:{TEXT("/Game/Genesis/Found/GX_Tree_Oak/StaticMeshes/GX_Tree_Oak.GX_Tree_Oak"),TEXT("/Game/Genesis/Found/GX_SpruceA/StaticMeshes/GX_SpruceA.GX_SpruceA"),TEXT("/Game/Props/fir_tree_01/StaticMeshes/SM_Fir_A.SM_Fir_A")})
+			{
+				auto* Look=LoadObject<UStaticMesh>(nullptr,Kind);
+				if (!Look) {Expect(false,FString::Printf(TEXT("no model %s"),Kind));continue;}
+				const FTransform Spot(Land(Origin+FVector(900,-700,0)));
+				auto* N=C->GetWorld()->SpawnActorDeferred<AWWResourceNode>(AWWResourceNode::StaticClass(),Spot,nullptr,nullptr,ESpawnActorCollisionHandlingMethod::AlwaysSpawn);
+				N->Mesh->SetStaticMesh(Look);N->Item="Wood";N->RequiredTool=EWWTool::Axe;N->Hits=6;N->YieldPerHit=2;N->TrunkRadius=28;N->FallSeconds=2.6f;
+				N->FinishSpawning(Spot);
+				const float R=N->TrunkRadius;
+				auto Swing=[&](float Turn,float Up){const FVector Side=FRotator(0,Turn,0).Vector();N->Hit(C->Inventory,EWWTool::Axe,Spot.GetLocation()+Side*150,N->Trunk->GetComponentLocation()*FVector(1,1,0)+FVector(0,0,Spot.GetLocation().Z+Up)+Side*R);};
+				for (int32 I=0;I<8;I++) Swing(I*137.f,80.f+I%4*28.f);
+				const bool bStands=!N->bSpent;const int32 Most=N->Hits,Then=N->HitsRemaining();
+				int32 Same=0;
+				for (;Same<60&&!N->bSpent;Same++) Swing(0,80);
+				Expect(bStands&&Then>=Most-2&&Same==Then&&N->OwnStump(),FString::Printf(TEXT("%s: eight blows in eight places and it stands (%d of %d left), %d more in one place fell it, %s"),*Look->GetName(),Then,Most,Same,N->Carved()||N->OwnStump()?TEXT("cut for real"):TEXT("PAINTED ONLY")));
+				N->Destroy();
+			}
+		// An old giant, and one who keeps the button down: the aim wanders a hand up and down, and it goes all the same.
+		if (Case==4&&Try==0&&!bBegun)
+		{
+			AWWResourceNode* Old=nullptr;
+			Lend(Land(FVector(5950,6290,0)),900,6); // the giants of the vale are part of the wood until somebody comes near: one stands there
+			for (TActorIterator<AWWResourceNode> A(C->GetWorld());A;++A)
+				if (A->Item=="Wood"&&!A->bSpent&&A->HitsRemaining()==A->Hits&&A->TrunkRadius*A->GetActorScale3D().X>60&&FVector::Dist2D(A->GetActorLocation(),C->GetActorLocation())>7000&&(!Old||A->Hits>Old->Hits)) Old=*A;
+			if (Old)
+			{
+				const FVector Foot=Old->GetActorLocation();
+				int32 Blows=0,Roots=0;
+				for (;Blows<60&&!Old->bSpent;Blows++) Old->Hit(C->Inventory,EWWTool::Axe,Foot+FVector(300,0,0),FVector(Foot.X,Foot.Y,Bare(Foot)+130+FMath::Sin(Blows*2.4)*12)+FVector(Old->TrunkRadius*Old->GetActorScale3D().X*.95,0,0));
+				for (UActorComponent* X:Old->GetComponents()) if (auto* Part=Cast<UStaticMeshComponent>(X);Part&&Part->GetStaticMesh()&&Part->GetStaticMesh()->GetName().StartsWith(TEXT("Roots_"))&&Part->GetStaticMesh()->GetName()<TEXT("Roots_3")) Roots=FMath::RoundToInt32(46.5*Part->GetComponentScale().Z);
+				Expect(Old->bSpent&&Blows<=Old->Hits+1&&Roots<80,FString::Printf(TEXT("a giant %.0f cm in radius falls after %d blows of %d, its roots reach %d cm up the trunk"),Old->TrunkRadius*Old->GetActorScale3D().X,Blows,Old->Hits,Roots));
+			}
+			else UE_LOG(LogTemp,Display,TEXT("GENESIS BODY: no giant stands further than 70 m from here"));
+		}
 		if (!bBegun)
 		{
 			AWWResourceNode* Best=nullptr;

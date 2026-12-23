@@ -11,10 +11,20 @@ pieces.clear()
 # ---- rock
 def facing(o): # turns it so that it looks along +X
     f = np.empty(len(o.data.polygons) * 3, 'f'); a = np.empty(len(o.data.polygons), 'f'); o.data.polygons.foreach_get('normal', f); o.data.polygons.foreach_get('area', a); d = (f.reshape(-1, 3) * a[:, None]).sum(0); o.data.transform(Matrix.Rotation(-math.atan2(d[1], d[0]), 4, 'Z')); return o
-def rock(kind, tris, pick=None, size=1., cliff=False, sink=.03):
-    o = one(kind, tris, pick=pick); cliff and facing(o); put(middle(o, (.5, .5, sink)), (0, 0, 0), (0, 0, 0), size)
+def dug_in(o, reach, deep): # a scan of stones brings the sheet of ground they lay on; its edge stood out of any slope like a wall. Bent down: over the last `reach` metres it goes `deep` metres under its own foot
+    from scipy.spatial import cKDTree
+    n = len(o.data.vertices); V = np.empty(n * 3, 'f'); o.data.vertices.foreach_get('co', V); V = V.reshape(-1, 3); seen = {}
+    for p in o.data.polygons:
+        for k in p.edge_keys: seen[k] = seen.get(k, 0) + 1
+    rim = np.array(sorted({v for k, c in seen.items() if c == 1 for v in k})); d, near = cKDTree(V[rim, :2]).query(V[:, :2], k=6); z = V[rim, 2][near].mean(1); t = np.clip(1 - d.min(1) / reach, 0, 1)
+    V[:, 2] -= t * t * (3 - 2 * t) * np.maximum(z - V[:, 2].min(), 0) + t ** 1.6 * deep; o.data.vertices.foreach_set('co', V.ravel()); o.data.update(); return o
+def rock(kind, tris, pick=None, size=1., cliff=False, sink=.03, rim=None):
+    o = one(kind, tris, pick=pick); cliff and facing(o)
+    if rim: # its height is counted from where the ground was
+        z0 = min(v.co.z for v in o.data.vertices); dug_in(o, *rim); put(o, (0, 0, -z0 * 100 - 6)); c = [sum(Vector(b)[i] for b in o.bound_box) / 8 for i in (0, 1)]; put(o, (-c[0] * 100, -c[1] * 100, 0)); put(o, size=size); return
+    put(middle(o, (.5, .5, sink)), (0, 0, 0), (0, 0, 0), size)
 for name, a in dict(SeaCliff1=('coastal_cliff_01', 90000), SeaCliff2=('coastal_cliff_02', 90000), SeaCliff3=('coastal_cliff_04', 120000), RockCliff=('namaqualand_cliff_02', 60000)).items(): pieces[name] = lambda a=a: rock(*a, cliff=True)
-for name, a in dict(ShoreRock1=('coast_rocks_03', 60000), ShoreRock2=('coast_rocks_05', 24000), Rubble1=('coast_land_rocks_02', 40000), Rubble2=('coast_land_rocks_03', 40000), Rubble3=('sand_rocks_small_01', 24000), RootGround1=('pine_roots', 12000, 'pine_roots_a'), RootGround2=('pine_roots', 12000, 'pine_roots_b'), ).items(): pieces[name] = lambda a=a: rock(*a)
+for name, a in dict(ShoreRock1=('coast_rocks_03', 60000, None, 1., False, .03, (2.6, 1.6)), ShoreRock2=('coast_rocks_05', 24000, None, 1., False, .03, (.55, .5)), Rubble1=('coast_land_rocks_02', 40000, None, 1., False, .03, (1.1, .75)), Rubble2=('coast_land_rocks_03', 40000, None, 1., False, .03, (1.1, .75)), Rubble3=('sand_rocks_small_01', 24000, None, 1., False, .03, (.6, .4)), RootGround1=('pine_roots', 12000, 'pine_roots_a'), RootGround2=('pine_roots', 12000, 'pine_roots_b'), ).items(): pieces[name] = lambda a=a: rock(*a)
 @piece('RootGround3')
 def f(): # the scan is of red earth; ours is the soil of the wood
     rock('root_cluster_02', 14000, 'root_cluster_02_a'); paint(parts[:], lambda old, fog, mix: (mix(.8, old, mix(fog(8, 7), (.030, .022, .014), (.085, .066, .045))), .92), 'RootGround3', 2048, big=3.)

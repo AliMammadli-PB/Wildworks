@@ -16,6 +16,8 @@
 #include "GenesisSession.h"
 #include "EngineUtils.h"
 
+static TAutoConsoleVariable<float> SunStep(TEXT("ww.SunStep"), .05f, TEXT("How far the sun turns at once, degrees; 0: a little every frame."));
+
 AWWGameState::AWWGameState() { PrimaryActorTick.bCanEverTick = true; }
 
 // One full day takes 72 minutes and the game starts at eight in the morning.
@@ -70,18 +72,16 @@ void AWWGameState::Tick(float Dt)
 	for (TActorIterator<ADirectionalLight> It(GetWorld()); It; ++It)
 	{
 		UDirectionalLightComponent* L = Cast<UDirectionalLightComponent>(It->GetLightComponent());
-		if (!L) continue;
+		if (!L || L == Moon) continue;
 		if (L->Mobility != EComponentMobility::Movable) L->SetMobility(EComponentMobility::Movable);
-		// The sun moves in half-degree steps (every two seconds), not every frame: each move makes the renderer
-		// redraw every cached shadow in the valley, and doing that every frame halves the frame rate.
-		const float Height = FMath::RoundToFloat((Hour() - 6.f) * 15.f * 2.f) / 2.f; // degrees above the eastern horizon: 0 at 06:00, 90 at noon, 180 at 18:00
+		// The sun goes in steps, since each one draws every shadow again. Up to 0.8.0 a step was half a degree, one every six seconds, and the
+		// shadow of a tree's top sprang by a foot each time: the light seemed to change for no reason. A step now is less than the sun's own
+		// soft edge.
+		const float Step = SunStep.GetValueOnGameThread(), Raw = (Hour() - 6.f) * 15.f; // degrees along its way: 0 at 06:00 in the east, 90 at noon, 180 at 18:00
+		const float Height = Step > 0.f ? FMath::RoundToFloat(Raw / Step) * Step : Raw;
 		static const bool bHold = FParse::Param(FCommandLine::Get(), TEXT("wwnosun")); // dev: the sun stands still, to measure what its steps cost
 		if (Height == SunHeight || (bHold && SunHeight > -1000.f)) break;
 		SunHeight = Height;
-		// The moon takes over while the sun is still four degrees up and keeps between 35 degrees and overhead. Both used to
-		// fade to nothing at the horizon: at six in the evening the screen was black for minutes.
-		const bool bDay = Height >= 4.f && Height <= 176.f;
-		const float Moon = 35.f + 110.f * FMath::Fmod(Height + 184.f, 360.f) / 188.f;
 		// Britain is no place for a sun overhead: it climbs to 60 degrees and goes round by the south. At noon the light still
 		// comes in between the trunks with long shadows, where a sun in the zenith lit nothing but the tops.
 		static const bool bPlain = FParse::Param(FCommandLine::Get(), TEXT("wwplain")); // dev: the light as it was up to 0.6.0, to compare
@@ -89,7 +89,7 @@ void AWWGameState::Tick(float Dt)
 		const FVector Rise = FRotator(0.f, 0.f, 0.f).Vector(), South = FRotator(0.f, 90.f, 0.f).Vector(); // X is east, Y is south
 		const FVector Way = Rise * FMath::Cos(Turn) + (FVector::UpVector * FMath::Cos(Lean) + South * FMath::Sin(Lean)) * FMath::Sin(Turn);
 		const float Up = float(Way.Z); // 0 at the horizon, 1 overhead
-		It->SetActorRotation(bDay ? (-Way).Rotation() : FRotator(-Moon, 180.f, 0.f));
+		It->SetActorRotation((-Way).Rotation());
 		if (!bPlain && L->ContactShadowLength == 0.f)
 		{
 			L->ContactShadowLength = .018f; L->LightSourceAngle = .54f; L->MarkRenderStateDirty(); // a blade of grass and a twig meet their shadow; the sun's own half degree softens the far ones
@@ -97,11 +97,32 @@ void AWWGameState::Tick(float Dt)
 			for (TActorIterator<ALandscapeProxy> Land(GetWorld()); Land; ++Land)
 				Land->ForEachComponent<UPrimitiveComponent>(false, [](UPrimitiveComponent* Piece) { if (!Piece->IsA<UInstancedStaticMeshComponent>()) Piece->SetCastContactShadow(false); });
 		}
+		// The moon is a light of its own and the two overlap at dusk and dawn. When one light was both, it leapt across the sky at four
+		// degrees and turned from orange to blue between two frames.
+		if (!Moon.IsValid())
+		{
+			FActorSpawnParameters Like;
+			Like.Template = *It;
+			Like.ObjectFlags |= RF_Transient;
+			Like.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+			if (auto* Second = GetWorld()->SpawnActor<ADirectionalLight>(ADirectionalLight::StaticClass(), FTransform::Identity, Like))
+			{
+				Moon = Cast<UDirectionalLightComponent>(Second->GetLightComponent());
+				Moon->SetAtmosphereSunLightIndex(1);
+				Moon->SetLightColor(FLinearColor(.55f, .68f, 1.f));
+			}
+		}
+		const float Risen = FMath::Fmod(Height + 190.f + 360.f, 360.f); // degrees since it came up, a little before the sun is down; it goes 200 of them
+		if (Moon.IsValid()) Moon->GetOwner()->SetActorRotation(FRotator(-(35.f + 110.f * FMath::Min(Risen / 200.f, 1.f)), 180.f, 0.f)); // between 35 degrees and overhead
 		Sun = L;
-		SunFull = bDay ? 7.f * FMath::Clamp(Up * 5.f, 0.f, 1.f) : 0.35f;
-		SunColor = bDay ? FLinearColor(1.f, FMath::Lerp(0.62f, 0.96f, Up), FMath::Lerp(0.38f, 0.9f, Up)) : FLinearColor(0.55f, 0.68f, 1.f);
-		L->SetIntensity(SunFull * (1.f - .86f * GreyNow));
-		L->SetLightColor(FMath::Lerp(SunColor, FLinearColor(.86f, .93f, 1.f), GreyNow));
+		SunFull = 7.f * FMath::SmoothStep(-.1f, .2f, Up); // it lights the sky for a while from under the horizon
+		MoonFull = .35f * FMath::SmoothStep(0.f, 14.f, Risen) * FMath::SmoothStep(0.f, 14.f, 200.f - Risen);
+		const float High = FMath::Clamp(Up * 2.f, 0.f, 1.f);
+		// The air it comes through reddens it by itself. Until 0.8.0 a low sun was given an orange of its own on top, and from 17:00 the whole
+		// wood was one colour; now the shade also keeps more of the sky, so that it stays blue-grey and can be looked into.
+		SunColor = bPlain ? FLinearColor(1.f, FMath::Lerp(.84f, .96f, High), FMath::Lerp(.68f, .9f, High)) : FLinearColor(1.f, FMath::Lerp(.98f, .955f, High), FMath::Lerp(.98f, .88f, High));
+		SkyFill = bPlain ? 1.f : 1.f + .35f * FMath::SmoothStep(-.1f, .08f, Up) * (1.f - FMath::SmoothStep(.15f, .55f, Up));
+		Shine();
 		// The eye may open only so far (EV100). Without a limit it makes noon of moonlight, and a fire burns out to white.
 		// By day the light is always above it, so it needs no switch at dusk.
 		if (auto* Player = Cast<AWWCharacter>(UGameplayStatics::GetPlayerPawn(this, 0)))
@@ -130,24 +151,32 @@ void AWWGameState::Tick(float Dt)
 	}
 }
 
+void AWWGameState::Shine(float Bright)
+{
+	const bool bNight = SunFull < MoonFull && Moon.IsValid(); // the eye is open wider then
+	Sun->SetIntensity(SunFull * (1.f - .86f * GreyNow) + (bNight ? 0.f : 5.f * Bright));
+	Sun->SetLightColor(FMath::Lerp(SunColor, FLinearColor(.86f, .93f, 1.f), GreyNow));
+	if (!SkyLight.IsValid()) for (TActorIterator<ASkyLight> It(GetWorld()); It; ++It) { SkyLight = It->GetLightComponent(); SkyFull = SkyLight->Intensity; break; }
+	if (SkyLight.IsValid()) SkyLight->SetIntensity(SkyFull * FMath::Lerp(SkyFill, 1.25f, GreyNow) * (1.f + 3.f * Bright));
+	if (!Moon.IsValid()) return;
+	Moon->SetIntensity(MoonFull * (1.f - .86f * GreyNow) + (bNight ? 1.8f * Bright : 0.f));
+	if (const int32 First = bNight ? 1 : 0; Moon->ForwardShadingPriority != First) { Moon->SetForwardShadingPriority(First); Sun->SetForwardShadingPriority(1 - First); } // water and fog take their light from one of them
+}
+
 void AWWGameState::Overcast(float Grey)
 {
 	if (!Sun.IsValid() || SunFull < 0.f || FMath::Abs(Grey - GreyNow) < (Grey > 0.f && Grey < 1.f ? .01f : .0001f)) return;
-	if (!SkyLight.IsValid()) for (TActorIterator<ASkyLight> It(GetWorld()); It; ++It) { SkyLight = It->GetLightComponent(); SkyFull = SkyLight->Intensity; break; }
 	if (!Air.IsValid()) for (TActorIterator<ASkyAtmosphere> It(GetWorld()); It; ++It) { Air = It->GetComponent(); AirColor = Air->SkyLuminanceFactor; break; }
 	GreyNow = Grey;
-	Sun->SetIntensity(SunFull * (1.f - .86f * Grey));
-	Sun->SetLightColor(FMath::Lerp(SunColor, FLinearColor(.86f, .93f, 1.f), Grey));
+	Shine();
 	// The sky takes its light from the sun: with that weak, the cloud gives back what it spreads, and greyer than a blue sky.
 	if (Air.IsValid()) Air->SetSkyLuminanceFactor(AirColor * FMath::Lerp(FLinearColor::White, FLinearColor(3.3f, 2.8f, 2.2f), Grey));
-	if (SkyLight.IsValid()) SkyLight->SetIntensity(SkyFull * FMath::Lerp(1.f, 1.25f, Grey));
 }
 
 void AWWGameState::Flash(float Bright)
 {
 	if (!Sun.IsValid() || SunFull < 0.f) return;
-	Sun->SetIntensity(SunFull * (1.f - .86f * GreyNow) + Bright * (SunFull > 1.f ? 5.f : 1.8f)); // the eye is open wider at night
-	if (SkyLight.IsValid()) SkyLight->SetIntensity(SkyFull * FMath::Lerp(1.f, 1.25f, GreyNow) * (1.f + 3.f * Bright));
+	Shine(Bright);
 }
 
 void AWWGameState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const

@@ -98,14 +98,20 @@ public:
 
 	/** Is something built or lying here that no plant may stand in? Set by the game (UGenesisSession::FindWild). */
 	TFunction<bool(FVector, float)> Taken;
+	/** Which wood a spot of the vale belongs to; the second is a draw from 0 to 1, so that two of them mingle where they meet. Nothing is laid in the vale before it is set. */
+	TFunction<EWWBiome(FVector, float)> SideOf;
 	/** Told of every handful of plants that is set out while the player walks. */
 	TFunction<void(UInstancedStaticMeshComponent*)> OnTile;
 	/** Sets out everything round a place at once, however long it takes. */
 	void Settle(FVector At);
 	/** Something is built here: the low plants under it go, and with bTrees whatever stands in the way overhead too. */
 	void Mow(const FBox& Under, bool bTrees = false);
+	/** Sets out more of one tree, where the caller has found room. They stay as long as the map does. */
+	UInstancedStaticMeshComponent* Sow(UStaticMesh* Mesh, const TArray<FTransform>& At) { FTile One; Set(Mesh, At, false, true, 0, One); return One.IsEmpty() ? nullptr : One[0].Get(); }
 	/** How rough the sea is: 0 calm, 1 a storm. */
 	float Rough = .35f;
+	/** How hard it rains on the water, and how much sun falls on it, 0 to 1. */
+	float Rain = 0.f, Sun = 1.f;
 
 	/** Editor: reads the maps (Art/island/out/maps.bin). */
 	UFUNCTION(BlueprintCallable, Category = Island) bool TakeMaps(const FString& File);
@@ -129,6 +135,10 @@ private:
 	void Plant(int32 Kind, FIntPoint Tile);
 	void PlantGroups(int32 Kind, FIntPoint Tile, FTile& Mine);
 	void Set(UStaticMesh* Mesh, const TArray<FTransform>& At, bool bHard, bool bShade, float Cull, FTile& Mine);
+	/** The way up from ground this wide, not from one step of it: a slab laid by one step hangs over the next. */
+	FVector Tilt(FVector P, double Reach) const;
+	/** How high the rim of something's foot is above the ground where it is highest, cm; 0 when all of it is in. bLevel: over a floor at 0. */
+	double Hangs(const FBoxSphereBounds& B, const FTransform& At, bool bLevel = false) const;
 	bool Open(FVector P, bool bBig) const; // may something stand here, as far as beds, places, flats and buildings go?
 	void Look(FVector At);
 	bool WaitsFor(int32 Kind, FIntPoint Tile, FVector At) const;

@@ -13,6 +13,7 @@
 #include "LandscapeProxy.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Misc/FileHelper.h"
+#include "PhysicalMaterials/PhysicalMaterial.h"
 #include "Scalability.h"
 #include "Sound/SoundWave.h"
 #include "WWResourceNode.h"
@@ -22,7 +23,7 @@
 // ---------------------------------------------------------------- what grows where
 namespace WWPlanting // named, and opened only in the functions that use it: other files have their own words for Hard and Tree
 {
-	enum : uint16 { Hard = 1, Shade = 2, Lies = 4, Clumps = 8, Old = 16, Tree = 32, Many = 64, Faces = 128, Coast = 256, Wades = 512, Leans = 1024, Covers = 2048, Blown = 4096 };
+	enum : uint16 { Hard = 1, Shade = 2, Lies = 4, Clumps = 8, Old = 16, Tree = 32, Many = 64, Faces = 128, Coast = 256, Wades = 512, Leans = 1024, Covers = 2048, Blown = 4096, Vale = 8192 }; // Vale: inside the square alone, and Want is then asked by the side of it (SideOf)
 	/** One sort of plant or stone. The land is ruled into squares of Pitch; each may hold one, by the chance its ground gives it. */
 	struct FWWKind
 	{
@@ -43,8 +44,8 @@ namespace WWPlanting // named, and opened only in the functions that use it: oth
 			{ { TEXT("fir_tree_01/SM_Fir_A"), TEXT("fir_tree_01/SM_Fir_B"), TEXT("fir_tree_01/SM_Fir_C") }, 560, { 0, 0, 0, .8f, .1f, .07f, .02f, 0, .05f, .02f }, 900, 2100, 0, .74f, 22, Tree | Shade | Clumps },
 			{ { TEXT("fir_tree_01/SM_Fir_A"), TEXT("fir_tree_01/SM_Fir_B") }, 2600, { 0, 0, 0, .6f, 0, .03f, 0, 0, 0, 0 }, 3000, 4500, 0, .86f, 45, Tree | Shade | Old },
 			{ { TEXT("GX_PineA"), TEXT("GX_PineB"), TEXT("GX_PineC") }, 640, { 0, 0, 0, .06f, 0, .30f, .12f, 0, .04f, 0 }, 1100, 2400, 0, .72f, 14, Tree | Shade | Clumps },
-			{ { TEXT("quiver_tree_01/quiver_tree_01"), TEXT("quiver_tree_02/quiver_tree_02") }, 2200, { 0, 0, 0, 0, 0, 0, 0, .3f, 0, 0 }, 1.3f, 2.3f, 0, .8f, 8, Hard | Shade | Clumps },
-			{ { TEXT("dead_quiver_trunk/dead_quiver_trunk") }, 3600, { 0, 0, 0, 0, 0, 0, 0, .25f, 0, 0 }, .9f, 1.6f, 40000, .85f, 4, Hard | Shade },
+			{ { TEXT("quiver_tree_01/quiver_tree_01"), TEXT("quiver_tree_02/quiver_tree_02") }, 2200, { 0, 0, 0, 0, 0, 0, 0, .3f, 0, 0 }, 1.3f, 2.3f, 0, .88f, 22, Hard | Shade | Clumps },
+			{ { TEXT("dead_quiver_trunk/dead_quiver_trunk") }, 3600, { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }, .9f, 1.6f, 40000, .85f, 4, Hard | Shade },
 			{ { TEXT("GX_DeadTree1"), TEXT("GX_DeadTree2"), TEXT("GX_DeadTree3") }, 1300, { 0, 0, 0, .03f, .36f, 0, .02f, 0, .02f, .02f }, .9f, 1.5f, 60000, .8f, 0, Hard | Shade | Leans },
 			// the bones of the land: cliffs that face down the slope, sunk into it, and big rock
 			{ { TEXT("GX_SeaCliff2"), TEXT("GX_SeaCliff1"), TEXT("GX_SeaCliff3"), TEXT("GX_SeaRock1"), TEXT("GX_SeaRock2") }, 4400, { 0, .3f, 0, .7f, .3f, .7f, .8f, .8f, .8f, .8f }, .8f, 1.15f, 0, .1f, 130, Hard | Shade | Faces | Coast, .86f },
@@ -86,6 +87,33 @@ namespace WWPlanting // named, and opened only in the functions that use it: oth
 			{ { TEXT("GX_Shell") }, 260, { 0, .1f, 0, 0, 0, 0, 0, 0, 0, 0 }, .5f, 1.1f, 2200, .8f, 1, Lies },
 			{ { TEXT("GX_DryLeaf1"), TEXT("GX_DryLeaf2"), TEXT("GX_DryBranch") }, 320, { 0, 0, 0, 0, 0, 0, 0, .26f, 0, 0 }, .8f, 1.4f, 3000, .75f, 0, Lies | Clumps },
 			{ { TEXT("GX_Reeds1"), TEXT("GX_Reeds2"), TEXT("GX_Reeds3"), TEXT("GX_Reeds4"), TEXT("GX_Reeds5") }, 230, { 0, 0, 0, 0, .55f, 0, 0, 0, 0, 0 }, .55f, 1.f, 9000, .8f, 8, Shade | Clumps }, // beds of reed in the fen
+			// sixty-six looks of some forty-five kinds (Art/blender/species.py), each where it would grow
+			{ { TEXT("GX_Tree_Oak"), TEXT("GX_Tree_OakAutumn"), TEXT("GX_Tree_Beech"), TEXT("GX_Tree_BeechAutumn"), TEXT("GX_Tree_Hornbeam"), TEXT("GX_Tree_Elm") }, 1500, { 0, 0, 0, .22f, 0, .06f, 0, 0, 0, 0 }, .75f, 1.3f, 0, .78f, 14, Tree | Shade | Clumps }, // broad trees among the firs of the old wood
+			{ { TEXT("GX_Tree_Linden"), TEXT("GX_Tree_Ash"), TEXT("GX_Tree_Chestnut"), TEXT("GX_Tree_Walnut"), TEXT("GX_Tree_Plane"), TEXT("GX_Tree_Ivied") }, 2300, { 0, 0, 0, .14f, 0, .1f, 0, 0, 0, 0 }, .75f, 1.2f, 0, .82f, 14, Tree | Shade | Clumps }, // single large ones
+			{ { TEXT("GX_Tree_Maple"), TEXT("GX_Tree_MapleAutumn"), TEXT("GX_Tree_MapleRed"), TEXT("GX_Tree_SweetgumAutumn"), TEXT("GX_Tree_RedOak"), TEXT("GX_Tree_BeechCopper") }, 1900, { 0, 0, 0, .1f, 0, .1f, .04f, 0, 0, 0 }, .75f, 1.2f, 0, .78f, 12, Tree | Shade | Clumps }, // the coloured ones
+			{ { TEXT("GX_Tree_Birch"), TEXT("GX_Tree_BirchAutumn"), TEXT("GX_Tree_Aspen"), TEXT("GX_Tree_AspenAutumn") }, 900, { 0, 0, 0, .08f, .1f, .14f, .16f, 0, .03f, 0 }, .6f, 1.2f, 0, .72f, 8, Tree | Shade | Clumps }, // light woods, in groups
+			{ { TEXT("GX_Tree_Rowan"), TEXT("GX_Tree_Hawthorn"), TEXT("GX_Tree_Apple"), TEXT("GX_Tree_Hazel"), TEXT("GX_Tree_CherryBloom"), TEXT("GX_Tree_Magnolia") }, 1300, { 0, 0, 0, .1f, .03f, .12f, .1f, 0, 0, 0 }, .7f, 1.2f, 0, .76f, 6, Tree | Shade | Clumps }, // low trees at the edges
+			{ { TEXT("GX_Tree_Alder"), TEXT("GX_Tree_Willow"), TEXT("GX_Tree_WeepingWillow"), TEXT("GX_Tree_Poplar") }, 1300, { 0, 0, 0, 0, .24f, .05f, 0, 0, 0, 0 }, .7f, 1.2f, 0, .84f, 10, Tree | Shade | Clumps }, // wet ground
+			{ { TEXT("GX_Tree_Larch"), TEXT("GX_Tree_LarchAutumn"), TEXT("GX_Tree_Cedar"), TEXT("GX_Tree_BlackPine") }, 1400, { 0, 0, 0, 0, 0, .04f, .1f, 0, .12f, 0 }, .65f, 1.2f, 0, .68f, 14, Tree | Shade | Clumps }, // high ground
+			{ { TEXT("GX_Tree_Yew"), TEXT("GX_Tree_Juniper"), TEXT("GX_Tree_Thuja"), TEXT("GX_Tree_Cypress") }, 1700, { 0, 0, 0, .06f, 0, .04f, .12f, 0, .05f, 0 }, .6f, 1.1f, 0, .72f, 6, Tree | Shade | Clumps }, // dark evergreens
+			{ { TEXT("GX_Tree_StonePine"), TEXT("GX_Tree_Olive") }, 1500, { 0, .03f, 0, 0, 0, 0, .05f, .05f, 0, 0 }, .7f, 1.15f, 0, .8f, 10, Tree | Shade | Clumps }, // warm slopes above the shore
+			{ { TEXT("GX_Tree_LarchSnow"), TEXT("GX_Tree_BirchSnow"), TEXT("GX_Tree_OakSnow"), TEXT("GX_Tree_RowanSnow"), TEXT("GX_Tree_ThujaSnow") }, 1000, { 0, 0, 0, 0, 0, 0, 0, 0, .02f, .24f }, .6f, 1.15f, 0, .7f, 10, Tree | Shade | Clumps }, // under snow: only where snow lies
+			{ { TEXT("GX_Tree_BareOld") }, 3200, { 0, 0, 0, .08f, .12f, 0, 0, 0, .06f, 0 }, .7f, 1.1f, 0, .8f, 14, Tree | Shade | Clumps }, // bare
+			{ { TEXT("GX_Tree_CoconutPalm") }, 1600, { 0, .12f, 0, 0, 0, 0, 0, 0, 0, 0 }, .7f, 1.1f, 0, .86f, 10, Tree | Shade | Clumps }, // the shore
+			{ { TEXT("GX_Tree_DatePalm"), TEXT("GX_Tree_DatePalmClump"), TEXT("GX_Tree_DoumPalm"), TEXT("GX_Tree_FanPalm") }, 1900, { 0, .05f, 0, 0, 0, 0, 0, .16f, 0, 0 }, .75f, 1.15f, 0, .86f, 10, Tree | Shade | Clumps }, // the desert; thicker near the oil pools and the brook
+			{ { TEXT("GX_Tree_DwarfPalm") }, 1100, { 0, .08f, 0, 0, 0, 0, 0, .12f, 0, 0 }, .7f, 1.3f, 0, .8f, 6, Shade | Clumps }, // low
+			{ { TEXT("GX_Tree_Acacia"), TEXT("GX_Tree_AcaciaYoung"), TEXT("GX_Tree_Mesquite"), TEXT("GX_Tree_PaloVerde") }, 1700, { 0, 0, 0, 0, 0, 0, 0, .2f, 0, 0 }, .7f, 1.2f, 0, .84f, 8, Tree | Shade | Clumps }, // the desert
+			{ { TEXT("GX_Tree_Tamarisk"), TEXT("GX_Tree_Saxaul"), TEXT("GX_Tree_Mulga") }, 1100, { 0, 0, 0, 0, 0, 0, 0, .2f, 0, 0 }, .6f, 1.2f, 0, .78f, 6, Shade | Clumps }, // desert shrubs, also on the dunes
+			{ { TEXT("GX_Tree_Joshua"), TEXT("GX_Tree_DragonTree") }, 2600, { 0, 0, 0, 0, 0, 0, 0, .16f, 0, 0 }, .8f, 1.2f, 0, .84f, 8, Tree | Shade | Clumps }, // odd ones, far apart
+			{ { TEXT("GX_Tree_Baobab") }, 9000, { 0, 0, 0, 0, 0, 0, 0, .35f, 0, 0 }, .8f, 1.15f, 0, .93f, 30, Tree | Shade | Clumps }, // a landmark: some five or six on the whole island
+			{ { TEXT("GX_Tree_AcaciaDead"), TEXT("GX_Tree_SaxaulDead") }, 2100, { 0, 0, 0, 0, 0, 0, 0, .18f, 0, 0 }, .7f, 1.15f, 0, .8f, 8, Tree | Shade | Clumps }, // instead of the bare quiver pole
+			// The floor of the fir vale, which the player has under the eye for the first hours: moss, needles and sorrel with a relief of their own, edge to edge
+			{ { TEXT("GX_FirCarpet1"), TEXT("GX_FirCarpet2"), TEXT("GX_FirCarpet3") }, 145, { 0, 0, .92f, .95f, .4f, .3f, 0, 0, .8f, 0 }, .85f, 1.1f, 4600, .7f, 9, Covers | Vale },
+			{ { TEXT("GX_MeadowPatch1"), TEXT("GX_MeadowPatch2"), TEXT("GX_MeadowPatch3") }, 145, { 0, 0, .1f, .05f, .1f, .85f, 0, 0, .1f, 0 }, .85f, 1.1f, 4600, .72f, 1, Covers | Vale },
+			{ { TEXT("GX_SedgePatch1"), TEXT("GX_SedgePatch2") }, 145, { 0, 0, 0, 0, .7f, 0, 0, 0, 0, 0 }, .85f, 1.1f, 4600, .8f, 1, Clumps | Covers | Vale },
+			{ { TEXT("GX_WoodPatch1"), TEXT("GX_WoodPatch2") }, 190, { 0, 0, .45f, .7f, .1f, .1f, 0, 0, .25f, 0 }, .85f, 1.1f, 4600, .7f, 1, Clumps | Covers | Vale },
+			{ { TEXT("fir_sapling/SM_FirSapling_A"), TEXT("fir_sapling/SM_FirSapling_B"), TEXT("fir_sapling/SM_FirSapling_C"), TEXT("GX_FirYoungA"), TEXT("GX_FirYoungB"), TEXT("GX_FirYoungC") }, 800, { 0, 0, .2f, .3f, .06f, .05f, 0, 0, .22f, 0 }, 130, 380, 14000, .75f, 6, Shade | Clumps | Vale },
+			{ { TEXT("shrub_02/shrub_02_a"), TEXT("shrub_02/shrub_02_c"), TEXT("shrub_03/shrub_03_a"), TEXT("shrub_03/shrub_03_c"), TEXT("shrub_04/shrub_04") }, 900, { 0, 0, .14f, .18f, .2f, .2f, 0, 0, .12f, 0 }, .8f, 1.5f, 9000, .75f, 2, Shade | Clumps | Vale },
 			// and the groups
 			{ {}, 2500, {}, 1, 1, 26000, .78f, 0, Many },
 		};
@@ -261,7 +289,7 @@ void AWWIsland::Tick(float Dt)
 {
 	Super::Tick(Dt);
 	SeaClock += Dt;
-	for (auto& S : Skins) if (S) { S->SetScalarParameterValue("Clock", SeaClock); S->SetScalarParameterValue("Rough", Rough); }
+	for (auto& S : Skins) if (S) { S->SetScalarParameterValue("Clock", SeaClock); S->SetScalarParameterValue("Rough", Rough); S->SetScalarParameterValue("Rain", Rain); S->SetScalarParameterValue("Sun", Sun); }
 	const APlayerCameraManager* Eye = UGameplayStatics::GetPlayerCameraManager(this, 0);
 	if (!Eye) return;
 	const FVector At = Eye->GetCameraLocation();
@@ -284,7 +312,7 @@ void AWWIsland::Tick(float Dt)
 	{
 		const float Loud = (I ? .5f + Rough : .8f) * FMath::GetMappedRangeValueClamped(FVector2f(1500.f, I ? 12000.f : 26000.f), FVector2f(1.f, 0.f), Near + .5f * float(FMath::Abs(At.Z - SeaLevel)));
 		Voices[I]->SetWorldLocation(FMath::VInterpTo(Voices[I]->GetComponentLocation(), ShoreAt, Dt, 2.f));
-		Voices[I]->SetVolumeMultiplier(FMath::Max(.001f, Loud));
+		Voices[I]->SetVolumeMultiplier(FMath::Max(.001f, WWDuck * Loud));
 	}
 }
 
@@ -294,6 +322,7 @@ bool AWWIsland::WaitsFor(int32 Kind, FIntPoint Tile, FVector At) const // is the
 	using namespace WWPlanting;
 	const double W = Wide(Kinds()[Kind]);
 	const FBox2D Box(FVector2D(Tile.X, Tile.Y) * W, FVector2D(Tile.X + 1, Tile.Y + 1) * W);
+	if (Kinds()[Kind].Ways & Vale && (!SideOf || !Box.Intersect(FBox2D(FVector2D(CX - Half, CY - Half), FVector2D(CX + Half, CY + Half))))) return false;
 	return Box.ComputeSquaredDistanceToPoint(FVector2D(At)) < FMath::Square(double(Kinds()[Kind].Cull));
 }
 
@@ -372,6 +401,26 @@ void AWWIsland::Set(UStaticMesh* Mesh, const TArray<FTransform>& At, bool bHard,
 	if (OnTile) OnTile(C);
 }
 
+FVector AWWIsland::Tilt(FVector P, double Reach) const
+{
+	double East, West, South, North;
+	if (!Ground(P.X + Reach, P.Y, East) || !Ground(P.X - Reach, P.Y, West) || !Ground(P.X, P.Y + Reach, South) || !Ground(P.X, P.Y - Reach, North)) return FVector::UpVector;
+	return FVector(West - East, North - South, 2 * Reach).GetSafeNormal();
+}
+
+double AWWIsland::Hangs(const FBoxSphereBounds& B, const FTransform& At, bool bLevel) const
+{
+	double Most = 0;
+	for (int32 I = 0; I < 8; I++)
+	{
+		const double A = I * PI / 4, Out1 = .84;
+		const FVector Edge = At.TransformPosition(B.Origin + FVector(Out1 * FMath::Cos(A) * B.BoxExtent.X, Out1 * FMath::Sin(A) * B.BoxExtent.Y, -B.BoxExtent.Z));
+		double Under = 0;
+		if (bLevel || Ground(Edge.X, Edge.Y, Under)) Most = FMath::Max(Most, Edge.Z - Under);
+	}
+	return Most;
+}
+
 void AWWIsland::Plant(int32 Kind, FIntPoint Tile)
 {
 	using namespace WWPlanting;
@@ -398,9 +447,9 @@ void AWWIsland::Plant(int32 Kind, FIntPoint Tile)
 	{
 		FWWChance R(Kind + 1, I, J);
 		const double X = (I + .5 + Stray * (R() - .5f)) * K.Pitch, Y = (J + .5 + Stray * (R() - .5f)) * K.Pitch;
-		if (FMath::Max(FMath::Abs(X - CX), FMath::Abs(Y - CY)) < Half + (K.Ways & Faces ? 2500 : 60)) continue;
+		if (const double In = Half - FMath::Max(FMath::Abs(X - CX), FMath::Abs(Y - CY)); K.Ways & Vale ? In < 60 : In > (K.Ways & Faces ? -2500 : -60)) continue;
 		FVector P(X, Y, 0);
-		const EWWBiome Here = Biome(P);
+		const EWWBiome Here = K.Ways & Vale ? SideOf(P, R()) : Biome(P);
 		float Chance = K.Want[int32(Here)];
 		if (Chance <= 0) continue;
 		if (K.Ways & Clumps) Chance *= FMath::SmoothStep(-.42f, .38f, FMath::PerlinNoise2D(FVector2D(X + 777. * Kind, Y) / 3300.) + .35f * FMath::PerlinNoise2D(FVector2D(X, Y + 991. * Kind) / 900.)) * 1.5f; // in stands, with glades between
@@ -425,6 +474,14 @@ void AWWIsland::Plant(int32 Kind, FIntPoint Tile)
 			if (Here == EWWBiome::Sea && PlaceAt.ContainsByPredicate([&](const FVector& Q) { return FVector::DistSquared2D(Q, P) < FMath::Square(20000.); })) continue; // clear water where the boats come in
 		}
 		else if (Z < SeaLevel + 40 || Read(3, P) || Wet(P) > (bBig ? .55f : .93f)) continue; // on dry land, and no trunk in a river
+		if (K.Ways & Vale && Here != EWWBiome::Fen) // the vale's mud and gravel are patches of its ground, which only the ground itself knows
+		{
+			TArray<FHitResult> Hits;
+			FCollisionQueryParams Ask(NAME_None, false, this);
+			Ask.bReturnPhysicalMaterial = true;
+			GetWorld()->LineTraceMultiByObjectType(Hits, P + FVector(0, 0, 60), P - FVector(0, 0, 60), FCollisionObjectQueryParams(ECC_WorldStatic), Ask);
+			if (Z < -95 || Hits.ContainsByPredicate([](const FHitResult& Hit) { const FName Soil = Hit.PhysMaterial.IsValid() ? Hit.PhysMaterial->GetFName() : NAME_None; return Soil == "PM_Mud" || Soil == "PM_Gravel"; })) continue;
+		}
 		if (!Open(P, bBig)) continue;
 		const int32 Which = FMath::Min(Models.Num() - 1, int32(R() * Models.Num()));
 		const FBoxSphereBounds Box = Models[Which]->GetBounds();
@@ -437,7 +494,7 @@ void AWWIsland::Plant(int32 Kind, FIntPoint Tile)
 		const float Yaw = K.Ways & Faces ? float(FMath::RadiansToDegrees(FMath::Atan2(Up.Y, Up.X))) + R.In(-14, 14) : K.Ways & Blown ? R.In(-12, 12) : R.In(0, 360); // the wind that heaps the snow comes from the west
 		const float Lean = K.Ways & Leans ? 11.f : K.Ways & Faces ? 4.f : 2.5f;
 		FQuat Turn = FQuat(FVector::UpVector, FMath::DegreesToRadians(Yaw));
-		if (K.Ways & Lies) Turn = FQuat::FindBetweenNormals(FVector::UpVector, Up) * Turn;
+		if (K.Ways & (Lies | Covers)) Turn = FQuat::FindBetweenNormals(FVector::UpVector, Tilt(P, FMath::Clamp(.6 * Box.BoxExtent.Size2D() * Thick, 40., 900.))) * Turn;
 		else Turn = FRotator(R.In(-Lean, Lean), 0, R.In(-Lean, Lean)).Quaternion() * Turn;
 		if (K.Ways & Coast) P.Z = SeaLevel + 60; // the sea cliffs stand in the water
 		// How model M stands here at so many times its size. False: it would hang in the air, or show the open back of a scanned cliff.
@@ -446,9 +503,18 @@ void AWWIsland::Plant(int32 Kind, FIntPoint Tile)
 			const FBoxSphereBounds B = Models[M]->GetBounds();
 			const float Tall = Size * Times, Wide1 = Thick * Times;
 			Out = FTransform(Turn, P - Turn.GetUpVector() * Bottom(B) * Tall - FVector(0, 0, K.Sink * (K.Small > 20 ? 1.f : Tall) + (1 - Up.Z) * (K.Ways & Tree ? 60 : 0)), FVector(Wide1, Wide1, Tall));
-			if (!(K.Ways & Hard) || (K.Ways & Tree) || B.BoxExtent.Size2D() * Wide1 < 220) return true;
-			if (Whole(M)) Out.SetLocation(FVector(P.X, P.Y, K.Ways & Coast ? SeaLevel : P.Z - 40. * Tall));
 			const double Height = 2 * B.BoxExtent.Z * Tall;
+			// Whatever lies on a broad foot, a stone, a root, a fallen trunk: its whole rim goes into the ground. What stands on a stem has a box as wide as its crown, and is left alone.
+			if (K.Ways & Tree || Height > 2.4 * B.BoxExtent.Size2D() * Wide1 || B.BoxExtent.Size2D() * Wide1 < 35) return true;
+			if (!(K.Ways & (Hard | Lies))) return true;
+			if (K.Ways & Lies || B.BoxExtent.Size2D() * Wide1 < 220)
+			{
+				const double Gap = Hangs(B, Out);
+				if (Gap > FMath::Max(12., Height * .62)) return false;
+				Out.AddToTranslation(FVector(0, 0, -Gap));
+				return true;
+			}
+			if (Whole(M)) Out.SetLocation(FVector(P.X, P.Y, K.Ways & Coast ? SeaLevel : P.Z - 40. * Tall));
 			auto Over = [&](double Front, double Aside) // so high is that point of its foot above the ground; below 0: under it
 			{
 				const FVector Edge = Out.TransformPosition(B.Origin + FVector(Front * B.BoxExtent.X, Aside * B.BoxExtent.Y, -B.BoxExtent.Z));
@@ -458,9 +524,9 @@ void AWWIsland::Plant(int32 Kind, FIntPoint Tile)
 			};
 			if (!(K.Ways & Coast)) // a slab on a ridge goes down until its foot is in the ground, unless that would bury it
 			{
-				const double Hangs = FMath::Max(0., FMath::Max(FMath::Max(Over(.62, .62), Over(.62, -.62)), FMath::Max(Over(-.62, .62), Over(-.62, -.62))));
-				if (Hangs > Height * .62) return false;
-				Out.AddToTranslation(FVector(0, 0, -Hangs));
+				const double Gap = Hangs(B, Out);
+				if (Gap > Height * .62) return false;
+				Out.AddToTranslation(FVector(0, 0, -Gap));
 			}
 			if (K.Ways & Faces && !Whole(M)) for (double Aside : { -.8, -.4, 0., .4, .8 }) if (Over(-.8, Aside) > -.5 * Height) return false; // land must lie behind it, all along
 			return true;
@@ -513,10 +579,20 @@ void AWWIsland::PlantGroups(int32 Kind, FIntPoint Tile, FTile& Mine)
 			FVector Stand = P + Off;
 			if (!Ground(Stand.X, Stand.Y, Stand.Z) || FMath::Abs(Stand.Z - (Z - (Off.X * Up.X + Off.Y * Up.Y) / Up.Z)) > 40 || (Piece.bHard && Taken && Taken(Stand, 150.f))) continue;
 			Kept[Q] = true;
-			const FQuat Turn = (Piece.bUpright ? FQuat::Identity : FQuat::FindBetweenNormals(FVector::UpVector, Up)) * Way * Piece.Turn.Quaternion();
-			const float Scale = Piece.Size * Size, Tall = float(Piece.Mesh->GetBounds().SphereRadius) * Scale;
+			const float Scale = Piece.Size * Size;
+			const double Broad = Piece.Mesh->GetBounds().BoxExtent.Size2D() * Scale;
+			const FQuat Turn = (Piece.bUpright ? FQuat::Identity : FQuat::FindBetweenNormals(FVector::UpVector, Broad > 60 ? Tilt(Stand, FMath::Min(.6 * Broad, 600.)) : Up)) * Way * Piece.Turn.Quaternion();
+			const float Tall = float(Piece.Mesh->GetBounds().SphereRadius) * Scale;
 			FHeap& Heap = Heaps.FindOrAdd(TPair<UStaticMesh*, bool>(Piece.Mesh.Get(), Piece.bHard));
-			(Tall < 30 ? Heap.Near : Tall < 90 ? Heap.Mid : Heap.Far).Add(FTransform(Turn, Stand + Turn.GetUpVector() * Piece.At.Z * Size, FVector(Scale)));
+			FTransform Spot(Turn, Stand + Turn.GetUpVector() * Piece.At.Z * Size, FVector(Scale));
+			// The group was laid out on level ground: how far a piece hangs there is meant, what the slope adds is not.
+			if (!Piece.bUpright && Broad > 60)
+			{
+				const FBoxSphereBounds B = Piece.Mesh->GetBounds();
+				const double Meant = Hangs(B, FTransform(Piece.Turn.Quaternion(), FVector(0, 0, Piece.At.Z * Size), FVector(Scale)), true);
+				Spot.AddToTranslation(FVector(0, 0, -FMath::Clamp(Hangs(B, Spot) - Meant, 0., .7 * Tall)));
+			}
+			(Tall < 30 ? Heap.Near : Tall < 90 ? Heap.Mid : Heap.Far).Add(Spot);
 		}
 	}
 	for (const auto& H : Heaps)

@@ -59,6 +59,8 @@ UStaticMesh* UGenesisSession::Model(FName K)
 		Models.Add(K,Mesh);
 		return Mesh;
 	}
+	if (const FString Word=K.ToString();Word.StartsWith(TEXT("Hang"))) // what hangs on the trunks; none of them is a must
+		return Models.Add(K,LoadObject<UStaticMesh>(nullptr,*FString::Printf(TEXT("/Game/Genesis/Found/GX_%s/StaticMeshes/GX_%s.GX_%s"),*Word,*Word,*Word),nullptr,LOAD_NoWarn|LOAD_Quiet)).Get();
 	static const bool Free=FParse::Param(FCommandLine::Get(),TEXT("wwmannequin")); // dev: pictures anyone may look at show none of the bought models
 	if (Free&&K.ToString().StartsWith(TEXT("Trail"))) return Model(K=="TrailStone"?FName("Stone"):FName("Wood"));
 	FString Path=TEXT("/Game/Genesis/FieldKit/StaticMeshes/GX_")+K.ToString();
@@ -296,6 +298,8 @@ void UGenesisSession::Begin(AWWCharacter* Owner)
 	if(Trunks.IsEmpty())Trunks=WWLoadSounds(TEXT("creak"),3);
 	WWListen(C);
 	WindLoop=Loop("Wind"); RainLoop=Loop("Rain"); BreathLoop=Loop("Breath"); BirdLoop=Loop("Birds"); LeafLoop=Loop("Leaves"); NightLoop=Loop("Night"); MusicLoop=Loop("Music");
+	if(!FParse::Param(FCommandLine::Get(),TEXT("gxhush")))for(const TCHAR* Sound:{TEXT("rain_light"),TEXT("rain"),TEXT("rain_heavy"),TEXT("rain_roof")})
+		if(auto* Wave=LoadObject<USoundWave>(nullptr,*FString::Printf(TEXT("/Game/Audio/%s.%s"),Sound,Sound),nullptr,LOAD_NoWarn|LOAD_Quiet)){Wave->bLooping=true;Rains.Add(UGameplayStatics::SpawnSound2D(C,Wave,.01f,1,Rains.Num()*3.7f,nullptr,false,false));}
 	MakeRig();
 	// Water follows the actual river channel, never a plane over the rest of the valley.
 	auto* Water=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Genesis/M_River.M_River"));
@@ -328,6 +332,11 @@ void UGenesisSession::Begin(AWWCharacter* Owner)
 	UE_LOG(LogTemp,Display,TEXT("GENESIS ready. %d definitions, %d collectibles, %d buildings"),Book->Entries.Num(),Items.Num(),Bodies.Num());
 }
 
+static FVector2D GXTrailSpot(FRandomStream& R,int X,int Y) // where in its cell of 320 cm a thing of the trail lies
+{
+ const double East=X*320+R.FRandRange(30,290);
+ return {East,Y*320+R.FRandRange(30,290)};
+}
 // Trail cells use a separate save ID range and do not consume the camp RNG.
 void UGenesisSession::RefreshTrail()
 {
@@ -360,16 +369,30 @@ void UGenesisSession::RefreshTrail()
   const int Key=First+(X+16000)*32000+Y+16000;
   if((G<0?Key%3==0:Key%4!=1)||Active.Contains(Key)||S->Collected.Contains(Key))continue; // outside the vale far fewer: the wild is no wood yard
   FRandomStream R(Key);
-  const FVector Point(X*Cell+R.FRandRange(30,290),Y*Cell+R.FRandRange(30,290),Here.Z);
+  const FVector Point(GXTrailSpot(R,X,Y),Here.Z);
   if(FVector::DistSquared2D(Point,C->Camp)<4400*4400)continue;
   FHitResult Hit;
   if(C->GetWorld()->LineTraceSingleByChannel(Hit,Point+FVector(0,0,350),Point-FVector(0,0,850),ECC_WorldStatic,Q)
    &&!Hit.bStartPenetrating&&Hit.ImpactNormal.Z>.72&&!InWater(Hit.ImpactPoint))
   {
    const FName Kind=Types[Row][R.RandRange(0,3)];
-   AddPickup(Kind,Hit.ImpactPoint,Kind=="Branch"?2:3,Key,R.FRandRange(0,360)); // a handful, not one at a time: twelve stones for a kiln were five minutes of stooping
+   AddPickup(Kind,Hit.ImpactPoint,Kind=="Branch"?2:3,Key,R.FRandRange(0,360));if(Key%5<2)HangUp(Items.Last(),Key); // a handful, not one at a time: twelve stones for a kiln were five minutes of stooping
   }
  }
+}
+
+// Where RefreshTrail will lay something once the player comes near, known beforehand: the moss of the vale is laid from further off.
+bool UGenesisSession::OnTrail(FVector P,double Room) const
+{
+ constexpr int Cell=320;
+ for(int X=FMath::FloorToInt((P.X-Room)/Cell);X<=FMath::FloorToInt((P.X+Room)/Cell);++X)for(int Y=FMath::FloorToInt((P.Y-Room)/Cell);Y<=FMath::FloorToInt((P.Y+Room)/Cell);++Y)
+ {
+  const int Key=1100000000+(X+16000)*32000+Y+16000;
+  if(Key%3==0)continue;
+  FRandomStream R(Key);
+  if(FVector2D::DistSquared(GXTrailSpot(R,X,Y),FVector2D(P))<Room*Room)return true;
+ }
+ return false;
 }
 
 void UGenesisSession::AddPickup(FName K,FVector P,int32 N,int32 Key,float Heading)
@@ -415,6 +438,7 @@ void UGenesisSession::SpawnPickups()
 		++Id; // before the height test: an id must not depend on which pieces of a streamed map happen to be loaded
 		if (P.Z < (Ground?-115.:-1000000.) || S->Collected.Contains(Id)) continue;
 		AddPickup(K,P,K=="Fiber"?4:K=="Leaf"?6:3,Id,Heading);
+		if (I>=8&&(K=="Fiber"||Id%5<2)) HangUp(Items.Last(),Id); // nearly all the bast hangs, some of the rest
 	}
 	// Separate random stream and IDs preserve existing saves and original spawns.
  if(!Ground)
@@ -428,6 +452,7 @@ void UGenesisSession::SpawnPickups()
    const float Heading=Lay.FRandRange(0,360);
    if(FMath::Abs(P.Z-Origin.Z)>1350||S->Collected.Contains(5000+I))continue;
    AddPickup(Types[I%3],P,I%3==1?2:3,5000+I,Heading);
+   if(I>=9&&I%5<2)HangUp(Items.Last(),5000+I);
   }
  }
  if(const auto* Bed=Deposits.FindByPredicate([](const FGXDeposit& D){return D.Item=="CopperOre";})) // green stones lying about the first copper bed
@@ -594,6 +619,7 @@ void UGenesisSession::Populate()
 	for (const FVector& P:TArray<FVector>(S->Cut)) Lend(P,60,1); // felled out there: its stump stands from the start
 	Lend(C->GetActorLocation(),3500,999);
 	Berries();
+	ValeFloor(); // after everything that lies about: it leaves room for it
 	if (bDemo) Demo();
 	if (int32 Big=0;FParse::Value(FCommandLine::Get(),TEXT("gxbig="),Big)) BigFactory(Big);
 	if (!Ground&&FParse::Param(FCommandLine::Get(),TEXT("gxclaim"))) // dev: claim what a ring of looks around the camp hits, to test without a player

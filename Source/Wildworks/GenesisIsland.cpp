@@ -84,7 +84,7 @@ void UGenesisSession::IsleAir(float Dt,int32 GroundNow,float Blow,float Daylight
 	}
 	if (!WinterLoop&&Cold>.02f)
 		if (auto* Wave=LoadObject<USoundBase>(nullptr,TEXT("/Game/Audio/wind_winter.wind_winter"),nullptr,LOAD_NoWarn|LOAD_Quiet)) WinterLoop=UGameplayStatics::SpawnSound2D(C,Wave,.01f,1,0,nullptr,false,false);
-	if (WinterLoop) WinterLoop->SetVolumeMultiplier(FMath::Max(.001f,(InMine(C->GetActorLocation())?.01f:Covered?.14f:.55f)*Cold*Blow));
+	if (WinterLoop) WinterLoop->SetVolumeMultiplier(FMath::Max(.001f,WWDuck*(InMine(C->GetActorLocation())?.01f:Covered?.14f:.55f)*Cold*Blow));
 	if ((CallIn-=Dt)>0) return;
 	const FVector Me=C->GetActorLocation(),Way=FRotator(0,FMath::FRandRange(0.f,360.f),0).Vector();
 	if (const double Off=Isle->Shore();Daylight>.3f&&Off<14000)
@@ -137,6 +137,14 @@ void UGenesisSession::FindIsland()
 			const double Off=FVector::DistSquaredXY(S->Units[N].Pos,P);
 			if (Off<FMath::Square(double(Room+110))) return true; // and see ByRope below
 			if (Off<FMath::Square(1600.)&&Bodies.IsValidIndex(N)&&Bodies[N].Body.IsValid()&&Bodies[N].Body->GetComponentsBoundingBox(true).ExpandBy(FVector(Room*.5,Room*.5,0)).IsInsideXY(P)) return true; // a wide machine
+		}
+		if (Room<100&&AWWIsland::InVale(P)) // the moss of the vale leaves bare what the player looks for, and the ground that is trodden
+		{
+			const auto* Brook=AWWStream::Of(C,P);
+			if ((Brook&&Brook->By(P,170))||InWater(P)||FVector::DistSquared2D(P,Origin)<FMath::Square(330+120*FMath::PerlinNoise2D(FVector2D(P)/260))
+				||Deposits.ContainsByPredicate([&](const FGXDeposit& D){return FVector::DistSquared2D(D.Pos,P)<FMath::Square(D.Radius+60.);})
+				||Items.ContainsByPredicate([&](const FGXPickup& I){return I.Model.IsValid()&&FVector::DistSquared2D(I.Model->GetActorLocation(),P)<95*95;})
+				||S->Places.ContainsByPredicate([&](const FGXBed& B){return B.Radius>0&&FVector::DistSquared2D(B.Pos,P)<FMath::Square(B.Radius*.6);})||OnTrail(P,75)) return true;
 		}
 		return Room>=200&&ByRope(P,520); // no tree grows into a cable way
 	};

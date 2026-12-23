@@ -175,7 +175,7 @@ void UGenesisSession::CampTick(float Dt)
 	if(Trip&&!bTripped){Feedback(GX("Şəbəkə yükləndi və söndü. Generator əlavə et","Grid overloaded and off. Add a generator","Şebeke aşırı yüklendi. Jeneratör ekle"));ToastTime=6;C->Sound(C->UiBack,.6f);}
 	bTripped=Trip;
 	// With the core running, two rains out of three no longer come.
-	if(!TestWeather&&S->Milestones.Contains("Genesis")){const int32 Spell=int32(S->Time/112);Weather=Spell%5==2&&Spell%15!=2?0:-1;}
+	if(!TestWeather&&S->Milestones.Contains("Genesis"))Weather=Spell()%5==2&&Spell()%15!=2?0:-1;
 #if !UE_BUILD_SHIPPING
 	if(static bool bTested=false;!bTested&&NoSave){bTested=true;if(FParse::Param(FCommandLine::Get(),TEXT("gxcamptest")))CampTest();else if(FParse::Param(FCommandLine::Get(),TEXT("gxeratest")))EraTest();} // the camp test ends with the era test
 	// dev: after a -gxcampview, how high each kind of plant round the player stands over the ground.

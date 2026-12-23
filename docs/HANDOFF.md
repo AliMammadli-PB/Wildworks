@@ -7,6 +7,24 @@ Bu faylı yeni Claude sessiyasına ver: "docs/HANDOFF.md oxu və davam et".
 Ali 23 dekabrda (11:21 UTC) dedi: yol xəritəsinin hamısı (0.15.0-a qədər) 0.9.0-ın içində olsun, Tester A-dan Z-yə oynasın, kod xətası Kodlayana, görünüş Dizaynerə getsin,
 növbəti versiya yalnız Testerin tapdıqlarının düzəlişi olsun. `feature/0.10.0`–`0.12.0` budaqları buraya birləşdirilib, onlarda artıq iş görülmür. Aşağıdakı bölmələr 0.9.0-ın hissələridir.
 
+### Alinin 23 dekabr qeydləri (14:20-14:38), hamısı 0.9.0-da
+- **Su.** `AWWCharacter::Swim/Ashore/Haul/Shore` (WWCharacter.cpp): sahilə, daşa, kənara söykənən qollarla çıxır; tutmağa yer yoxdursa, 6 saniyədən sonra ən yaxın sahilə qoyulur. Sahildən 60 m uzaqda axın ən yaxın sahilə çəkir, düymələr işləyir, 25 m qalanda buraxır. Sınaq: `check.ps1 -Only swim` (`-gxswimtest`).
+- **İşıq.** Günəş 0.05 dərəcə addımla dönür (`ww.SunStep`), ay ayrıca işıqdır (WWGameState.cpp). **Hava** 7 dəqiqədən bir dəyişir, yavaş keçir; hər yağışın gücü başqadır (`Force`), yağış bütün adaya yağır, soyuq yerə doğru 100 m-dən çox məsafədə qara çevrilir (`WeatherTick`, GenesisPose.cpp).
+- **Yağış.** `Tools/rain_fx.py`: M_Rain (7 dərinlik), M_WetSkin/M_WetRuns (yaş qaya, axan su), M_Bolt, M_PrintDeep/M_PrintShade (qumda, qarda, palçıqda ayaq izi). MPC_Weather: `Wet` yavaş quruyur, `Rain` indiki güc. Səslər: /Game/Audio/rain_light, rain, rain_heavy, rain_roof (dördü də varsa).
+- **Göl.** `Tools/island_water.py`: şəffaf su, dibdə işıq naxışı, damcı halqaları.
+- **Yamac.** `AWWIsland::Tilt/Hangs`: enli altlığı olan hər şey yamaca görə yatır və kənarına qədər torpağa girir, ya da qoyulmur.
+- **Balaca ağaclar** yol kəsmir, əyilib düzəlir (`Bend`, GenesisWild.cpp). **66 ağac** (`Art/blender/species.py`) `Kinds()` siyahısında yerinə görədir; gövdəsi olanlar yol kəsir və kəsilir (`Woods`).
+- **E basılı**: nişanın üstündən keçdiyi hər şey növbə ilə yığılır (`Gather`, `Swept`). Bəzi şeylər gövdədən asılır (`HangUp`, GX_HangFiber/Branch/Leaf/Berry; model yoxdursa yerdə qalır).
+- **Əllər**: `Fidget` (altı hərəkət), `Blow1` (dörd zərbə), `Loll` (sallanma). Şəkil üçün `-gxhabit=0..5`, `-gxhold=0.45 -gxblow=0..3`.
+- **Kompas və Alt halqası**: `GenesisSeek.cpp`, dizayn `design/axtaris-paneli/spec.md`. Seçim yaddaşda `Seek`. Şəkil üçün `-gxcompass`, `-gxseek`.
+- **Səhra**: 11.8 m-ə qədər təpələr (`island_make.py`), qum, dənələr, yağışda palçıq (`island_ground.py`).
+- **Ağac kəsmək (14:59).** 0.8.0-da yalnız vadinin küknarlarının qabığı kəsilə bilirdi (`_Cut` materialı), şam, ladin və qalan ağaclar zərbənin sayına görə yıxılırdı. İndi hər kəsiyin öz
+  dərinliyi var, qabığın əkizi olmasa da (`Carve`, `Held`, `WWResourceNode.cpp`): başqa yerə vurmaq dərin kəsiyə heç nə əlavə etmir, yalnız eyni hündürlükdə iki dərin kəsik birləşir. Bir ağacda
+  səkkiz yer (`GCuts`, `Tools/notch_fx.py` bütün tapılmış ağacların qabığına əkiz düzəldir). `check body` palıd, ladin və küknara əvvəl səkkiz yerdən, sonra bir yerdən vurur.
+- **Vadinin yeri.** `Kinds()`-də `Vale` işarəli sıralar vadinin kvadratının içində əkilir: mox xalçası (`GX_FirCarpet1-3`), yamaqlar, cavan küknar, kol; hansı tərəfin nə istədiyini
+  `SideOf` deyir (`ValeTrees`). Palçıq, çınqıl, yataq, əşya və düşərgə açıq qalır (`Taken`). `-gxoldvale` ağacları da, xalçanı da söndürür (FPS müqayisəsi üçün).
+- **Axşam işığı.** Alçaq günəşin öz narıncı rəngi götürülüb (havanın qızartısı qalır), kölgəyə səmanın işığı əlavə olunub (`SkyFill`, `WWGameState.cpp`).
+
 Tester üçün: `-gxskip -gxera=N` boş yaddaşda oyunu N-ci dövrdə başladır (`Grown`, `GenesisEra.cpp`), paketdə də işləyir; yerlər `/mnt/project-files/test/0.9.0-qisa-yollar.md`.
 
 ### Şəkil keyfiyyəti (əsas plan qrafikadır, Ali 23 dekabr 14:08 UTC)

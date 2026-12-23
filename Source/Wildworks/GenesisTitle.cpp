@@ -107,7 +107,7 @@ void UGenesisSession::TitleChoose()
 			for (int32 I = 0; I < UE_ARRAY_COUNT(Maps); I++)
 			{
 				const FDateTime Stamp = IFileManager::Get().GetTimeStamp(*(FPaths::ProjectSavedDir() / TEXT("SaveGames") / Maps[I].Slot + TEXT(".sav")));
-				if (!SaveInfo[I].IsEmpty() && Stamp > When) { When = Stamp; Last = I; }
+				if (!SaveInfo[I].IsEmpty() && (Last < 0 || Stamp > When)) { When = Stamp; Last = I; }
 			}
 			if (Last >= 0) Play(Last, false);
 			break;
@@ -170,6 +170,9 @@ void UGenesisSession::DrawTitle(AWWHUD& H, float W, float K)
 	Box(84, 286, 56, 3, Green);
 	Print(GX("Boş əllərlə başla. Planeti bərpa et.", "Start with empty hands. Restore the planet.", "Boş ellerle başla. Gezegeni onar."), 84, 312, Text, .92f);
 
+	const FString Lost = GX("Saxlanmış oyun açılmır: faylı zədələnib", "The saved game cannot be opened: its file is damaged", "Kayıtlı oyun açılmıyor: dosyası bozulmuş");
+	if (SaveLost) Print(Lost, 84, 366, Red, .82f);
+
 	static const TCHAR* Names[][3] = {
 		{ TEXT("Davam et"), TEXT("Continue"), TEXT("Devam et") }, { TEXT("Yeni oyun"), TEXT("New game"), TEXT("Yeni oyun") },
 		{ TEXT("Oyunu yüklə"), TEXT("Load game"), TEXT("Oyunu yükle") }, { TEXT("Ayarlar"), TEXT("Settings"), TEXT("Ayarlar") },
@@ -217,7 +220,7 @@ void UGenesisSession::DrawTitle(AWWHUD& H, float W, float K)
 		Y = R.Max.Y - 62;
 		Box(R.Min.X + 24, Y - 14, CW - 48, 1, Soft);
 		if (On && TitleConfirm) Print(GX("Mövcud yaddaş silinəcək. Təsdiq: Enter", "The save here will be erased. Enter to confirm", "Buradaki kayıt silinecek. Onay: Enter"), R.Min.X + 24, Y, Red, .82f);
-		else Print(bSaved ? GX("Yaddaş", "Saved", "Kayıt") + TEXT("     ") + SaveInfo[I] : GX("Yaddaş yoxdur. Klik: yeni oyun", "No save yet. Click starts a new game", "Kayıt yok. Tıkla: yeni oyun"), R.Min.X + 24, Y, bSaved ? Green : Muted, .82f);
+		else Print(bSaved ? GX("Yaddaş", "Saved", "Kayıt") + TEXT("     ") + SaveInfo[I] : SaveLost ? Lost : GX("Yaddaş yoxdur. Klik: yeni oyun", "No save yet. Click starts a new game", "Kayıt yok. Tıkla: yeni oyun"), R.Min.X + 24, Y, bSaved ? Green : Muted, .82f);
 		if (On) { Box(R.Min.X, R.Min.Y, CW, 4, Copper); Box(R.Min.X, R.Max.Y - 4, CW, 4, Copper); Box(R.Min.X, R.Min.Y, 4, R.GetSize().Y, Copper); Box(R.Max.X - 4, R.Min.Y, 4, R.GetSize().Y, Copper); }
 	}
 	for (int32 I = 0; Title == 2 && I < 4; I++)

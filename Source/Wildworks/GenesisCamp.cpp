@@ -564,6 +564,7 @@ void UGenesisSession::CampTest()
 	auto Work=[&](float Seconds){for(int32 I=0;I<int32(Seconds*10);I++)S->Simulate(.1f);};
 	auto SetHour=[&](float H){S->Time+=FMath::Fmod(H-Hour()+24.f,24.f)*180.f;};
 	const FVector Home=C->GetActorLocation();
+	Fail+=DiskTest();
 	for(FName K:{FName("Lantern"),FName("Campfire"),FName("Bed"),FName("Lamp"),FName("Flame"),FName("Seep")})Expect(Model(K)!=nullptr,*FString::Printf(TEXT("model %s"),*K.ToString()));
 	for(FName K:{FName("Lantern"),FName("Campfire"),FName("Bed"),FName("Lamp")})Expect(S->Def(K)!=nullptr,*FString::Printf(TEXT("recipe %s"),*K.ToString()));
 	if(!S->Def("Lamp")||!S->Def("Campfire")||!S->Def("Bed")){UE_LOG(LogTemp,Error,TEXT("GENESIS CAMP TEST FAIL: catalog is old, run Tools/genesis_catalog.py"));return;}

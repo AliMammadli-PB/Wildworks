@@ -143,6 +143,7 @@ public:
 	void Grows();
 	bool TitleConfirm=false;      // a new game on a map that has a save asks once more
 	TArray<FString> SaveInfo;     // per map: stage and time played, empty when it has no save
+	bool SaveLost=false;          // there is one, and none of its files can be read
 	UPROPERTY() TArray<TObjectPtr<class UTexture2D>> MapArt;
 	UPROPERTY() TObjectPtr<UTexture2D> BuildSupplies;
 	UPROPERTY() TObjectPtr<UTexture2D> Wolf;
@@ -401,6 +402,12 @@ public:
 	int32 ScaleIndex=2;
 	void Begin(AWWCharacter* Owner);
 	void Tick(float Dt);
+	// The saved game on the disk (GenesisDisk.cpp): the file, the one being written, and an older copy.
+	static bool WriteSave(const FString& To,const TArray<uint8>& Data);
+	static UGenesisSave* ReadSave(const FString& From,UGenesisCatalog* Book); // the first of them that can be read, or null
+	static bool HasSave(const FString& Name); // is there any of them, readable or not?
+	static void WipeSave(const FString& Name);
+	int32 DiskTest();
 	void Save(bool Wait=false); // the file is written aside; Wait: be back only when it lies on the disk
 	void Command(int32 Key);
 	void Option(int32 N);

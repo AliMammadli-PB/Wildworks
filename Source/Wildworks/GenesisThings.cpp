@@ -38,15 +38,35 @@ void UGenesisSession::LayThings()
 	const FLinearColor Blue(.05f,.13f,.42f),Leather(.09f,.05f,.03f),Wood(.16f,.1f,.06f),Yellow(.7f,.5f,.08f);
 	FCollisionQueryParams Q;Q.bTraceComplex=true;Q.AddIgnoredActor(C);
 	FHitResult Hit;
-	if (const FVector Camp=Place("Camp");!Is(TEXT("Cup"))&&Camp.X<1e8)
-		for (double Out=130;Out<900&&!CupThing.IsValid();Out+=60) for (int32 I=0;I<12;I++)
+	if (const FVector Camp=Place("Camp");Camp.X<1e8)
+	{
+		// The nearest free and level ground round the old camp, from so far out; what the player has built there goes before.
+		auto Free=[&](double Out,double Room,FVector& P)
 		{
-			const FVector P=Land(Camp+FRotator(0,30*I+Out*.4,0).Vector()*Out);
-			if (P.Z<-1000000||FMath::Abs(P.Z-Camp.Z)>120||InWater(P)||S->Units.ContainsByPredicate([&](const FGXUnit& U){return FVector::DistSquared2D(U.Pos,P)<200.*200;})
-				||C->GetWorld()->LineTraceSingleByChannel(Hit,P+FVector(0,0,250),P+FVector(0,0,10),ECC_Visibility,Q)) continue;
-			CupThing=Put(TEXT("BlueCup"),P,FRotator(0,200,0),TEXT("Cylinder"),FVector(.09,.09,.08),Blue);
-			break;
-		}
+			for (;Out<1600;Out+=60) for (int32 I=0;I<12;I++)
+			{
+				P=Land(Camp+FRotator(0,30*I+Out*.4,0).Vector()*Out);
+				if (P.Z<-1000000||FMath::Abs(P.Z-Camp.Z)>150||InWater(P)||Dip(P,Room*.4)>Room*.05||S->Units.ContainsByPredicate([&](const FGXUnit& U){return FVector::DistSquared2D(U.Pos,P)<FMath::Square(Room+170);})) continue;
+				bool bClear=true;
+				for (int32 J=0;J<5&&bClear;J++)
+				{
+					const FVector R=P+(J<4?FRotator(0,90*J,0).Vector()*Room*.7:FVector::ZeroVector);
+					bClear=!C->GetWorld()->LineTraceSingleByChannel(Hit,R+FVector(0,0,250),R+FVector(0,0,FMath::Max(14.,Room*.25)),ECC_Visibility,Q);
+				}
+				if (bClear) return true;
+			}
+			return false;
+		};
+		FVector P;
+		if (!Is(TEXT("Cup"))&&Free(130,30,P)) CupThing=Put(TEXT("BlueCup"),P,FRotator(0,200,0),TEXT("Cylinder"),FVector(.09,.09,.08),Blue);
+		for (const auto& Pile:{TPair<const TCHAR*,double>(TEXT("WoodPile2"),420),TPair<const TCHAR*,double>(TEXT("WoodPile4"),640)}) // what they split for that fire
+			if (auto* Mesh=LoadObject<UStaticMesh>(nullptr,*FString::Printf(TEXT("/Game/Genesis/Found/GX_%s/StaticMeshes/GX_%s.GX_%s"),Pile.Key,Pile.Key,Pile.Key),nullptr,LOAD_NoWarn|LOAD_Quiet);Mesh&&Free(Pile.Value,110,P))
+			{
+				auto* A=Spawn("Cube",P-FVector(0,0,1),Pile.Value,true);
+				A->GetStaticMeshComponent()->SetStaticMesh(Mesh);
+				A->Tags.Add("GenesisThing");
+			}
+	}
 	if (const FVector House=Place("LakeHouse");House.X<1e8)
 	{
 		FVector P=House+FVector(-30,245,0);

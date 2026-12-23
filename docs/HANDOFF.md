@@ -7,7 +7,7 @@ Bu faylı yeni Claude sessiyasına ver: "docs/HANDOFF.md oxu və davam et".
 - Birinci şəxsdən, döyüşsüz, co-op fabrik oyunu. Unreal Engine 5.9, C++.
 - Hazırkı rejim **Genesis**: ibtidai sağ qalma → fabrik → planetin bərpası.
 - Tam plan: `docs/WILDWORKS_PLAN.md`. Hekayə: `STORY.md`. Yaddaş qeydləri: `docs/memory/`.
-- Sayt: playmint.tr/game (canlı versiya: Windows 0.4.1, Linux 0.4.0, 2026-12-22). **İstifadəçi açıq deməyincə release etmə.**
+- Sayt: playmint.tr/game (canlı versiya: Windows 0.8.0, Linux 0.4.0, 2026-12-23). **İstifadəçi açıq deməyincə release etmə.**
 - Əvvəlki kompüter: CachyOS, i5-12450H, RTX 3050 6 GB, 1080p@144.
 
 ## Yeni kompüterdə qurulum
@@ -163,7 +163,7 @@ Plan: oyun dizaynerinin yazısı `design/spec-after-0.7.0.md` (layihə qovluğun
 - **Bitkilər**: `MakeSolid` Fir Vale-də qıjı, kol və otun 85 %-ni silirdi (Electric Dreams xəritəsi üçün yazılmışdı); indi yalnız o biri xəritədə silir. FPS yenidən ölçülməlidir.
 - **Kömür generatoru** (`Full`): kömür və su hərəsi öz yerini tutur (16+16). Əvvəl kömür konveyeri borudan qabaq çəkiləndə 32 yerin hamısını kömür tuturdu, su girə bilmirdi və generator heç işə düşmürdü.
 
-## 0.6.0: maye axını, köçürmə, seçimli sonluq (feature/0.6.0)
+## 0.6.0: maye axını, köçürmə, seçimli sonluq (feature/0.6.0, 22 dekabrda PC-də yığılıb və yoxlanıb)
 - **0.4.2 videosundakı 7 qeyd** (22 dekabr) bu versiyada düzəlib:
   - Ağ əllər: `HandLight` (GenesisFactory.cpp) əllərdə günəşdən dörd dəfə güclü idi, indi təxminən yarım lüks. `-gxhandlight=0` söndürür.
   - Ayarlarda düymə: menyu oyunu dayandırır, `Tick` işləmir; dinləmə indi `Listen()`-dədir, ekran çəkiləndə. Sınaq: `-gxkeytest` ("GENESIS KEYS PASS").
@@ -181,6 +181,14 @@ Plan: oyun dizaynerinin yazısı `design/spec-after-0.7.0.md` (layihə qovluğun
 - **Vadi**: 8 kəşf yeri (köhnə yaddaşa 4-ü əlavə olunur), dörd fərqli meşə (`Tools/vale_wide.py`, `WANT`). Marallar: yaralı erkək hücum edir, bəziləri özü də
   (`Rage`, `bBold`). Aclıq: 33 dəqiqə, sonra sağlamlığı aparır, oyunçu düşərgədə ayılır (`AWWCharacter::Hurt`).
 - **Modellər**: `factory.py -- Sorter DronePort Drone Blades Trap Meat Roast Berry Tank Booster Fusion Synth Seed` (hamısı birlikdə, `Field.glb` bütöv yazılır).
+- **PC-də tapılıb düzələnlər**:
+  - Ağ əllərin əsas səbəbi: `Survivor`-un 12 slotunda FBX-in boş materialları qalmışdı. `Tools/character_import.py -wwslots` bağlayır. Personajın faylları git-də
+    deyil, ona görə hər kompüterdə ayrıca işlədilməlidir (Linux noutbukunda da).
+  - Naxışsız qabıq: küknar modelinin UV-si pozuq idi. `Tools/fir_bark.py` gövdəni təmiz qabığa düzür; üçüncü küknar birincinin qabığını geyinir.
+  - Nəhənglər 2.1-2.6 dəfə enlidir (yalnız A və B modeli), zərbə sayı sinə hündürlüyündəki əsl qalınlıqdan hesablanır (15-26).
+  - `vale_wide.py`-dan sonra mütləq `vale_grass.py` işlədilir (256 parçadan 0-ı səhv olmalıdır).
+- **Ölçü** (redaktor yığması): FPS 86 / 142 (1440p / 1600x900), 300 binada 83 / 134, xəritənin kənarında sıx meşə 72. 0.4.0-0.5.0 yaddaşları itkisiz açılır.
+- **Zəif yerlər**: dörd meşə hələ bir-birinə oxşayır; yeni yerlər uzaqdan az görünür; səsləri qulaqla yoxlayan olmayıb.
 - **Sınaq**: `-gxtest` (su), `-gxeratest` (sonunda `GENESIS PLAN`), `-gxcamptest` (seçim), `-gxcampview=19..22` (yeni yerlər), `23` (su və yeni maşınlar).
 
 ## Buraxılış 0.4.1 (2026-12-22, yalnız Windows)

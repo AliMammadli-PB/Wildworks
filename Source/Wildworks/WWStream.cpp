@@ -64,14 +64,14 @@ bool AWWStream::By(FVector P, double Room) const
 	return I >= 0 && Across < Path[I].W + Room;
 }
 
-void AWWStream::Splash(AActor* Owner, FVector At, int32 Drops, float Size) const
+void AWWStream::Splash(AActor* Whose, FVector At, int32 Drops, float Size) const
 {
 	double Across;
 	const int32 I = Near(At, Across);
 	if (I < 0) return;
 	At.Z = Path[I].Z + 4.;
-	WWPuff(Owner, At, FLinearColor(.78f, .85f, .88f, .16f), Size, Drops);                // the sheet that is thrown up
-	WWPuff(Owner, At, FLinearColor(.92f, .96f, 1.f, .5f), Size * .16f, Drops * 2, 1.f); // and the drops out of it
+	WWPuff(Whose, At, FLinearColor(.78f, .85f, .88f, .16f), Size, Drops);                // the sheet that is thrown up
+	WWPuff(Whose, At, FLinearColor(.92f, .96f, 1.f, .5f), Size * .16f, Drops * 2, 1.f); // and the drops out of it
 }
 
 void AWWStream::Rain(float Wet)
@@ -228,9 +228,9 @@ bool AWWStream::Carve()
 		Edit.SetHeightData(X1, Y1, X2, Y2, H.GetData(), Wide, true);
 		Edit.Flush();
 	};
-	if (const auto Layers = Land->GetEditLayersConst(); Layers.Num())
+	if (const auto EditSheets = Land->GetEditLayersConst(); EditSheets.Num())
 	{
-		FScopedSetLandscapeEditingLayer Scope(Land, Layers[0]->GetGuid(), [Land] { Land->RequestLayersContentUpdateForceAll(); });
+		FScopedSetLandscapeEditingLayer Scope(Land, EditSheets[0]->GetGuid(), [Land] { Land->RequestLayersContentUpdateForceAll(); });
 		Dig();
 	}
 	else Dig();

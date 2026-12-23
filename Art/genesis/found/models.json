@@ -60,7 +60,7 @@
  "Roots2": {"place": "under every fir", "bump": "none", "axe": false, "note": "for a trunk of 13 cm radius: scale by the tree", "triangles": 2599},
  "Roots3": {"place": "under every fir", "bump": "none", "axe": false, "note": "for a trunk of 13 cm radius: scale by the tree", "triangles": 2599},
  "PlaneHull": {"place": "dry pan, (910,660)", "bump": "mesh", "axe": false, "note": "one origin for PlaneHull, PlaneWing, PlaneTail, PlaneDoor and PlaneProp: put all at the same place", "triangles": 71518},
- "PlaneWing": {"place": "dry pan, (910,660)", "bump": "block", "axe": false, "note": "one origin for PlaneHull, PlaneWing, PlaneTail, PlaneDoor and PlaneProp: put all at the same place", "triangles": 3966},
+ "PlaneWing": {"place": "dry pan, (910,660)", "bump": "mesh", "axe": false, "note": "one origin for PlaneHull, PlaneWing, PlaneTail, PlaneDoor and PlaneProp: put all at the same place", "triangles": 26076},
  "PlaneTail": {"place": "dry pan, (910,660)", "bump": "block", "axe": false, "note": "one origin for PlaneHull, PlaneWing, PlaneTail, PlaneDoor and PlaneProp: put all at the same place", "triangles": 6558},
  "PlaneDoor": {"place": "dry pan, (910,660)", "bump": "block", "axe": false, "note": "one origin for PlaneHull, PlaneWing, PlaneTail, PlaneDoor and PlaneProp: put all at the same place", "triangles": 3548},
  "PlaneProp": {"place": "dry pan, (910,660)", "bump": "block", "axe": false, "note": "one origin for PlaneHull, PlaneWing, PlaneTail, PlaneDoor and PlaneProp: put all at the same place", "triangles": 2194},

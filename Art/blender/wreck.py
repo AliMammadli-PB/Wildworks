@@ -1,4 +1,4 @@
-"""The film's plane after nineteen years in the dry pan, for the game: belly down, wheels gone from under it, one wing torn off, propeller curled back.
+"""The film's plane after nineteen years in the dry pan, for the game: belly down, wheels gone from under it, one wing torn off, the other broken outside its strut, propeller curled back.
     python Art/blender/wreck.py [-- PlaneHull ...]     (after film.py -- Plane)
 PlaneHull, PlaneWing, PlaneTail, PlaneDoor, PlaneProp share one origin (on the ground under the cabin, nose to +X): put them at one place.
 PlaneTorn (the left wing) and PlaneWheel lie apart, each with its own origin on the ground. PlaneAll (not for the game) shows them together."""
@@ -82,8 +82,33 @@ def inner(o): # the skin has a back: bare metal, green with primer
     m = o.modifiers.new('s', 'SOLIDIFY'); m.thickness = .006; m.offset = -1; o.data.materials.append(bent); m.material_offset = 20; m.material_offset_rim = 20; bpy.ops.object.select_all(action='DESELECT'); bpy.context.view_layer.objects.active = o; bpy.ops.object.modifier_apply(modifier='s')
 inner(stub); inner(left); cable = [tube([(x, .7, 2.70), (x + .03, 1.2, 2.66), (x - .05 + .1 * i, 1.38, 2.42 - .1 * i), (x + .02, 1.42, 2.15 - .2 * i)], .006, alu, 6) for i, x in enumerate((-.1, .02, .1))]
 stubs = [stub] + spars(.2, 1.12, 1) + cable; [move(o, lambda p: ground(p)) for o in stubs]
-def sag(p): k = max(0, -p.y - .6); p.z -= .012 * k * k + .03 * k * max(0, k - 2.6); p.x -= .012 * k * k; return p   # the other hangs, its strut bowed
-slices(right, 1, [-.6 - .25 * i for i in range(1, 20)]); move(right, lambda p: REST @ sag(p)); lo = min(v.co.z for v in right.data.vertices); print('WW tip', lo)
+# the other still hangs on its strut and is broken just outside it: the tip lies on the ground, the skin above the break is torn open over spars and ribs
+FY, FA = -3.12, math.radians(60); LE, CH = .52, 1.62; up = lambda y: 2.60 + .018 * abs(y)
+half = lambda t: .5 * (.2969 * math.sqrt(t) - .126 * t - .3516 * t * t + .2843 * t ** 3 - .1036 * t ** 4) / .1 * .26 * CH; mid = lambda t: .08 * t * (1 - t) * CH    # the section of film.py's wing
+line = lambda x: FY + .10 * f3((x, 2, 0), 2.2) + .035 * f3((x, 5, 0), 9)      # the break wanders over the depth of the wing
+def fold(p):
+    if p.z < 2.42: return p
+    d = line(p.x) - p.y; near = max(0, 1 - abs(d) / .55) ** 2; low_ = max(0, min(1, (2.66 - p.z) / .08))
+    p = p + Vector((.03 * f3(p, 4), 0, (.10 * f3((p.x, p.y, 1), 5) - .05 * low_) * near + .030 * f3((p.x, p.y, 3), 1.6)))     # the skin buckles before it breaks
+    if d <= 0: return p
+    a = FA * min(1, d / .07); q = Vector((0, p.y - line(p.x), p.z - 2.60)); q = Matrix.Rotation(a, 3, 'X') @ q; return Vector((p.x - .10 * d, line(p.x) + q.y, 2.60 + q.z))
+slices(right, 1, [-.6 - .16 * i for i in range(13)] + [-2.7 - .04 * i for i in range(23)] + [-3.66 - .16 * i for i in range(11)]); slices(right, 0, [LE - .07 * i for i in range(1, 23)])
+def open_(c): # where the skin is gone from the top
+    if c.z < up(c.y) + mid(min(1, max(0, (LE - c.x) / CH))) + .012: return False
+    e = .05 * f3(c, 9, 4); d = c.y - line(c.x); t = (LE - c.x) / CH
+    return -.13 + e * 1.6 < d < .20 + e * 2 + .10 * f3((c.x, 0, 0), 5) or (-2.32 + e < c.y < -1.62 + e and .30 + e < t < .66 + e) or (-4.42 + e < c.y < -3.72 + e and .26 + e < t < .70 + e)
+drop(right, lambda f, m: open_(f.calc_center_median()))
+def rib(y): # a pressed sheet with a flange; two of them flank the break
+    n = 13; T_ = [.03 + .92 * i / (n - 1) for i in range(n)]; z = lambda t, s: up(y) + mid(t) + s * (half(t) - .032); V = [(LE - CH * t, y + e, z(t, s)) for e in (0, .012) for t in T_ for s in (1, -1)]; k = 2 * n
+    return plate(V, [(2 * i, 2 * i + 1, 2 * i + 3, 2 * i + 2) for i in range(n - 1)] + [(k + 2 * i, k + 2 * i + 2, k + 2 * i + 3, k + 2 * i + 1) for i in range(n - 1)] + [(2 * i, 2 * i + 2, k + 2 * i + 2, k + 2 * i) for i in range(n - 1)] + [(2 * i + 1, k + 2 * i + 1, k + 2 * i + 3, 2 * i + 3) for i in range(n - 1)], bent)
+def spar(t): # a channel along the wing, whole on the inside and snapped at the break
+    x = LE - CH * t; out = []
+    for ys in ([-1.4 - .1 * i for i in range(17)] + [FY + .03], [FY - .05 - .1 * i for i in range(13)]):
+        V = [(x + e, y, up(y) + mid(t) + s * (half(t) - .030)) for y in ys for e, s in ((-.016, -1), (-.016, 1), (.016, 1), (.016, -1))]; m = len(ys); out.append(plate(V, [(4 * i + a, 4 * i + 4 + a, 4 * i + 4 + (a + 1) % 4, 4 * i + (a + 1) % 4) for i in range(m - 1) for a in range(4)] + [(0, 1, 2, 3), (4 * m - 1, 4 * m - 2, 4 * m - 3, 4 * m - 4)], bent))
+    return out
+bent = flat('PrimerOld', (.125, .13, .075), .85); cloth = right; bones = [rib(y) for y in (-1.55, -1.98, -2.40, -2.90, -3.40, -3.68, -4.07, -4.40)] + spar(.27) + spar(.68) + [tube([(x, -2.5, 2.70), (x, -2.95, 2.71), (x + .04, FY, 2.74), (x + .02, FY - .18, 2.78 - .03 * i)], .006, alu, 6) for i, x in enumerate((-.05, .03))]
+inner(cloth); [move(o, lambda p: REST @ fold(p)) for o in [right] + bones]
+print('WW tip', min(v.co.z for v in right.data.vertices if v.co.y < -4))
 # ---- tail, door hanging open, propeller curled back by the ground
 tail = P['Tail']; slices(tail, 1, [i * .15 for i in range(-11, 12)]); slices(tail, 2, [2.1 + i * .12 for i in range(1, 11)]); slices(tail, 0, [-5.7 + i * .12 for i in range(1, 16)])
 def knock(p):
@@ -105,7 +130,7 @@ def lie(p): q = T @ p; h = .02 * f3(q, 1.5); q.z = max(q.z + .30, h - .05 + .1 *
 with bpy.data.libraries.load(str(ROOT / 'Art/film/Plane.blend')) as (a, b): b.objects = ['Plane_Body']
 gear = b.objects[0]; sc.collection.objects.link(gear); gear.hide_render = False
 drop(gear, lambda f, m: not (m in ('GX_GearLeg', 'GX_Rubber', 'GX_Hub', 'GX_Alu') and f.calc_center_median().y > .4 and f.calc_center_median().z < 1.06 and .3 < f.calc_center_median().x < 1.2)); W = Matrix.Translation((0, 0, .085)) @ Matrix.Rotation(math.radians(-96), 4, 'X') @ Matrix.Translation((-.78, -1.21, -.30)); move(gear, lambda p: W @ p); low = min(v.co.z for v in gear.data.vertices); move(gear, lambda p: p - Vector((0, 0, low + .05)))
-SETS = {'PlaneHull': [hull, glass, screen] + stubs, 'PlaneWing': [right], 'PlaneTail': [tail], 'PlaneDoor': [door], 'PlaneProp': [prop], 'PlaneTorn': torn, 'PlaneWheel': [gear]}
+SETS = {'PlaneHull': [hull, glass, screen] + stubs, 'PlaneWing': [right] + bones, 'PlaneTail': [tail], 'PlaneDoor': [door], 'PlaneProp': [prop], 'PlaneTorn': torn, 'PlaneWheel': [gear]}
 NOTE = {'PlaneTorn': 'the torn left wing, apart: about 7 m to the left and behind, turned freely', 'PlaneWheel': 'lies apart, anywhere behind the hull'}
 info = json.load(open(OUT / 'models.json')); done = []
 for name, objs in SETS.items():
@@ -113,7 +138,7 @@ for name, objs in SETS.items():
     n = sum(len(p.vertices) - 2 for p in o.data.polygons); b = [tuple(round(f(c[i] for c in o.bound_box), 2) for f in (min, max)) for i in range(3)]; print('WW', name, n, b, len(keep), flush=True)
     if only and name not in only: continue
     bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.ops.export_scene.gltf(filepath=str(OUT / f'GX_{name}.glb'), export_format='GLB', use_selection=True, export_yup=True, export_image_format='AUTO' if any('Clear' in m.name for m in keep) else 'JPEG', export_jpeg_quality=88, export_animations=False)
-    info[name] = {'place': 'dry pan, (910,660)', 'bump': 'mesh' if name in ('PlaneHull', 'PlaneTorn') else 'block', 'axe': False, 'note': NOTE.get(name, 'one origin for PlaneHull, PlaneWing, PlaneTail, PlaneDoor and PlaneProp: put all at the same place'), 'triangles': n}
+    info[name] = {'place': 'dry pan, (910,660)', 'bump': 'mesh' if name in ('PlaneHull', 'PlaneTorn', 'PlaneWing') else 'block', 'axe': False, 'note': NOTE.get(name, 'one origin for PlaneHull, PlaneWing, PlaneTail, PlaneDoor and PlaneProp: put all at the same place'), 'triangles': n}
 (OUT / 'models.json').write_text('{\n' + ',\n'.join(f' {json.dumps(k)}: {json.dumps(v, ensure_ascii=False)}' for k, v in info.items()) + '\n}\n')
 [bpy.data.objects.remove(P[k]) for k in ('ScreenWhole', 'ScreenCracked')]; done[5].matrix_world = Matrix.Translation((-3.2, 6.8, 0)) @ Matrix.Rotation(.7, 4, 'Z'); done[6].matrix_world = Matrix.Translation((-6.5, 1.2, 0)) @ Matrix.Rotation(2., 4, 'Z')
 bpy.ops.wm.save_as_mainfile(filepath='/tmp/w/PlaneAll.blend' if Path('/tmp/w').exists() else str(ROOT / 'Art/polyhaven/made/PlaneAll.blend'), compress=False)

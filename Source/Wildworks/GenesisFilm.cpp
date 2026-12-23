@@ -126,14 +126,14 @@ void UGenesisSession::DrawFilm(AWWHUD& H,float W,float K)
 
 	struct FLine{float Full,Short,Last;const TCHAR *Who,*Az,*En,*Tr;}; // when it begins in the long and in the short film, and for how long it stands
 	static const FLine Script[]={
-		{.35f,.26f,4.9f,TEXT(""),TEXT("Bura müşahidə stansiyasıdır. Kimsə eşidirsə, biz hələ buradayıq."),TEXT("This is the observatory. If anyone hears this, we are still here."),TEXT("Burası gözlem istasyonu. Duyan varsa, biz hâlâ buradayız.")},
-		{11.6f,6.6f,4.05f,TEXT("Rauf"),TEXT("Hər axşam eyni səs. Xəritədə isə sudan başqa heç nə yoxdur."),TEXT("Every evening, the same voice. And the chart shows nothing but water."),TEXT("Her akşam aynı ses. Haritada ise sudan başka bir şey yok.")},
-		{17.4f,10.67f,1.4f,TEXT("Nigar"),TEXT("Budur sənin suyun."),TEXT("There is your water."),TEXT("İşte senin suyun.")},
-		{19.1f,12.07f,1.95f,TEXT("Rauf"),TEXT("Nigar, bunlar on doqquz il əvvəl yığılıb."),TEXT("Nigar, these were packed nineteen years ago."),TEXT("Nigar, bunlar on dokuz yıl önce katlanmış.")},
-		{21.75f,14.06f,2.f,TEXT("Nigar"),TEXT("Onda dua et ki, lazım olmasın."),TEXT("Then we had better not need them."),TEXT("O zaman dua et, lazım olmasın.")},
-		{28.6f,17.94f,2.2f,TEXT("Nigar"),TEXT("Mühərrik getdi. Tullanın. İndi."),TEXT("Engine is gone. Get out. Now."),TEXT("Motor gitti. Atlayın. Hemen.")},
-		{35.f,20.4f,3.1f,TEXT("Rauf"),TEXT("Səsin dalınca gedin. Orada görüşərik."),TEXT("Follow the voice. We meet there."),TEXT("Sesin peşinden gidin. Orada buluşuruz.")},
-		{70.7f,37.42f,3.5f,TEXT("Nigar"),TEXT("Mən yerdəyəm... deyəsən, səndən şərqdə. Rauf şimala düşdü. Sən..."),TEXT("I am down... east of you, I think. Rauf went north. Can you..."),TEXT("Yerdeyim... sanırım senin doğunda. Rauf kuzeye düştü. Sen...")},
+		{.35f,.35f,4.9f,TEXT(""),TEXT("Bura müşahidə stansiyasıdır. Kimsə eşidirsə, biz hələ buradayıq."),TEXT("This is the observatory. If anyone hears this, we are still here."),TEXT("Burası gözlem istasyonu. Duyan varsa, biz hâlâ buradayız.")},
+		{11.6f,6.1f,4.05f,TEXT("Rauf"),TEXT("Hər axşam eyni səs. Xəritədə isə sudan başqa heç nə yoxdur."),TEXT("Every evening, the same voice. And the chart shows nothing but water."),TEXT("Her akşam aynı ses. Haritada ise sudan başka bir şey yok.")},
+		{17.4f,11.4f,1.4f,TEXT("Nigar"),TEXT("Budur sənin suyun."),TEXT("There is your water."),TEXT("İşte senin suyun.")},
+		{19.1f,13.1f,1.95f,TEXT("Rauf"),TEXT("Nigar, bunlar on doqquz il əvvəl yığılıb."),TEXT("Nigar, these were packed nineteen years ago."),TEXT("Nigar, bunlar on dokuz yıl önce katlanmış.")},
+		{21.75f,15.75f,2.f,TEXT("Nigar"),TEXT("Onda dua et ki, lazım olmasın."),TEXT("Then we had better not need them."),TEXT("O zaman dua et, lazım olmasın.")},
+		{28.6f,19.94f,2.2f,TEXT("Nigar"),TEXT("Mühərrik getdi. Tullanın. İndi."),TEXT("Engine is gone. Get out. Now."),TEXT("Motor gitti. Atlayın. Hemen.")},
+		{35.f,22.f,3.1f,TEXT("Rauf"),TEXT("Səsin dalınca gedin. Orada görüşərik."),TEXT("Follow the voice. We meet there."),TEXT("Sesin peşinden gidin. Orada buluşuruz.")},
+		{70.7f,38.7f,3.5f,TEXT("Nigar"),TEXT("Mən yerdəyəm... deyəsən, səndən şərqdə. Rauf şimala düşdü. Sən..."),TEXT("I am down... east of you, I think. Rauf went north. Can you..."),TEXT("Yerdeyim... sanırım senin doğunda. Rauf kuzeye düştü. Sen...")},
 	};
 	for (const FLine& L:Script)
 		if (const float From=Long>60?L.Full:L.Short;T>=From&&T<From+L.Last)

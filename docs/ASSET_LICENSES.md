@@ -13,6 +13,7 @@ touches or was asked to touch. This file states facts found; it is not legal adv
 - `Wood.blend` (`Art/blender/wood.py`): Poly Haven `fir_sapling`, `dry_branches_medium_01`, `bark_debris_01`, `pine_roots`, `forest_ground_06`, `forest_leaves_02`, our moss and sorrel clumps (all CC0).
 - Surfaces: Poly Haven `brown_leather`, `rough_linen`, `rusty_metal_04`, `rusty_metal_05` and ambientCG `Leather026` (all CC0); the rest is made by the script. Letters on the pack's card and the dials: DejaVu Sans (free font licence, only the drawn picture is included).
 - `Art/genesis/found/GX_Plane*.glb` (the wreck in the dry pan): the same plane, bent and aged by `Art/blender/wreck.py`; the same sources.
+- Voices of the film (`Tools/film/voice.py`): Kokoro-82M (Apache 2.0) `am_michael`, `bm_george`, `af_heart`; Piper `tr_TR-fettah-medium` and `tr_TR-fahrettin-medium` (voices trained on CC0 recordings) for Turkish and Azerbaijani, Nigar's raised in pitch. Everything they say was written for this game.
 
 ## Fab packs marked "Allows usage with AI: No"
 

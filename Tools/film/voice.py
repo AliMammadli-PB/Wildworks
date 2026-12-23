@@ -1,6 +1,6 @@
 """The spoken lines of the opening film in English, Azerbaijani and Turkish, and where each begins.
   python3 Tools/film/voice.py <folder with the models> <out>      needs: pip install kokoro-onnx piper-tts soundfile scipy
-Writes <out>/line<n><EN|AZ|TR>.flac and <out>/lines.json: {language: [[line, begins in the full film, begins in the short one or null, seconds], ...]}.
+(cut.py knows best when each begins.) Writes <out>/line<n><EN|AZ|TR>.flac and <out>/lines.json: {language: [[line, begins in the full film, begins in the short one or null, seconds], ...]}.
 Models as in tale_voice.py, with Piper's tr_TR-fettah-medium (CC0 recordings) for Rauf. Nigar's Turkish and Azerbaijani voice is made as Sevda's is."""
 import json, sys
 from pathlib import Path
@@ -11,7 +11,7 @@ from piper import PiperVoice, SynthesisConfig
 from piper.phonemize_espeak import EspeakPhonemizer
 models, out, RATE = Path(sys.argv[1]), Path(sys.argv[2]), 24000; out.mkdir(parents=True, exist_ok=True)
 FULL = {1: 4, 2: 4, 3: 5, 4: 6, 5: 4, 6: 2.5, 7: 2, 8: 3.5, 9: 3.5, 10: 5, 11: 4, 12: 4.5, 13: 4, 14: 7, 15: 4, 16: 2, 17: 4, 18: 6}
-SHORT = {1: 3, 3: 4, 4: 5, 5: 3, 7: 2, 8: 3, 10: 4, 13: 3, 14: 6, 15: 3, 18: 5}
+SHORT = {1: 3, 3: 4, 4: 6, 5: 4, 7: 2, 8: 3, 10: 4, 13: 3, 14: 6, 15: 3, 18: 5}
 # line: who, the shot it begins in, seconds into it, the longest it may take, and its text
 LINES = {
  1: ('Ilkin', 1, .35, 5.6, 'This is the observatory. If anyone hears this, we are still here.', 'Bura müşahidə stansiyasıdır. Kimsə eşidirsə, biz hələ buradayıq.', 'Burası gözlem istasyonu. Duyan varsa, biz hâlâ buradayız.'),

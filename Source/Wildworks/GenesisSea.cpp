@@ -165,6 +165,7 @@ void UGenesisSession::SeaTick(float Dt)
 		Aboard=bRides=false;
 		if (C->GetCharacterMovement()->MovementMode==MOVE_None) C->GetCharacterMovement()->SetMovementMode(MOVE_Falling);
 	}
+	if (bRides&&Aboard&&!MateDrives(S->BoatAt)) {bRides=false;BoatGo=0;} // they stepped ashore, or are gone: the oar is mine
 	if (Vessel.IsValid()&&X&&(Aboard||FVector::DistSquared2D(Vessel->GetActorLocation(),C->GetActorLocation())<15000.*15000))
 	{
 		FVector At=S->BoatAt;

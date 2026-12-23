@@ -338,6 +338,7 @@ void UGenesisSession::RoadTick(float Dt)
 		Driving=-1;bRides=false;
 		if (C->GetCharacterMovement()->MovementMode==MOVE_None) C->GetCharacterMovement()->SetMovementMode(MOVE_Falling);
 	}
+	if (bRides&&Driving>=0&&!MateDrives(S->Trucks[Driving].Pos)) bRides=false; // they got out, or are gone: the wheel is mine
 	const float H=Hour();
 	for (int32 I=0;I<Rigs.Num();I++)
 	{

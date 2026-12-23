@@ -144,6 +144,7 @@ public:
 	void Settle();
 	void Blow(FVector Tree,FVector At,FVector From);
 	void Claim(class AWWAnimal& A); // the friend's PC led it, now this one does
+	bool Kill(class AWWAnimal& A,int32 Meat,int32 Hide); // is what it gives mine at once? A guest hears that from the host, so that nobody gets it twice
 	/** A choice for good is made when both have picked the same. True when it is to be done now, here; what the friend picked comes in as Pick. */
 	bool Agree(FName What,int32 Way);
 	void Point(FVector At); // "there": both see it for twenty seconds
@@ -160,13 +161,14 @@ public:
 	TMap<int32,TArray<FWWStack>> Buried; // by the host: what has been taken down or up here, and what came back for it
 
 private:
-	enum class EWord : uint8 {Hello,No,World,Ready,News,Truth,Stand,Blow,Me,Owe,Night,Bye,Voice,Line,Beasts,Lead,Raise,Break,Pick,Point};
+	enum class EWord : uint8 {Hello,No,World,Ready,News,Truth,Stand,Blow,Me,Owe,Night,Bye,Voice,Line,Beasts,Lead,Raise,Break,Pick,Point,Kill};
 	TSharedPtr<FWWWire> Wire,Door; // Door: where the host listens, while the friend is on the line of our own switchboard
 	FGXWorld Shadow;
 	FString Key,Told; // who they are to the save; the last thing there was to say
 	double Since=0,Shut=0; // when this stage began; when a refused caller is hung up on
 	float HerdIn=0,GiveIn=0;
 	int32 Tags=0;
+	TSet<int32> Paid; // beasts whose meat has been given, by the host's book
 	float StandIn=0,TruthIn=0,SumsIn=0,MeIn=0;
 	int32 Heard=0,UnitAt=0,LinkAt=0;
 	bool bFar=false,bMeStale=false,bMyNight=false,bTheirNight=false,bWatching=false;

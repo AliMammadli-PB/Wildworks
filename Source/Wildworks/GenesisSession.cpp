@@ -167,6 +167,7 @@ void UGenesisSession::Save(bool Wait)
 	S->Bag=C->Inventory->GetStacks();
 	S->Location=S->Down?SafePlace():C->bSwim&&!C->Stood.IsZero()?C->Stood:Above(C->GetActorLocation()); // nobody wakes in deep water
 	S->View=S->Down?S->SavedView:C->GetControlRotation();
+	S->Version=S->Guests.IsEmpty()?1:2; // a version from before co-op would drop a friend's bag without a word: it leaves this file alone
 	TArray<uint8> Out;
 	if (!UGameplayStatics::SaveGameToMemory(S,Out)) return;
 	bool Good=GXWritten();

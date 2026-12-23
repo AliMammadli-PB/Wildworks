@@ -853,6 +853,15 @@ void FGXCoop::Hear(TArray<uint8>& Message)
 		G->C->Sound(G->C->UiMove,.9f);
 		return;
 	}
+	case EWord::Kill: // the guest asks, the host answers with the same word
+	{
+		int32 Tag=0,Meat=0,Hide=0;Ar<<Tag<<Meat<<Hide;
+		if (!bIn||Ar.IsError()||Meat<0||Meat>40||Hide<0||Hide>40) return;
+		if (Guest()) {G->Carve(Meat,Hide);return;}
+		bool bOld=false;Paid.Add(Tag,&bOld);
+		if (!bOld) Tell(EWord::Kill,[&](FArchive& Back){Back<<Tag<<Meat<<Hide;});
+		return;
+	}
 	case EWord::Raise:
 		if (bIn) G->Raised();
 		return;
@@ -893,6 +902,14 @@ void FGXCoop::Claim(AWWAnimal& A)
 	A.Lead(true);
 	int32 Tag=A.Tag;bool bYours=false;
 	Tell(EWord::Lead,[&](FArchive& Ar){Ar<<Tag<<bYours;});
+}
+bool FGXCoop::Kill(AWWAnimal& A,int32 Meat,int32 Hide)
+{
+	if (!Two()||!A.Tag) return true;
+	if (!Guest()) {bool bOld=false;Paid.Add(A.Tag,&bOld);return !bOld;}
+	int32 Tag=A.Tag;
+	Tell(EWord::Kill,[&](FArchive& Ar){Ar<<Tag<<Meat<<Hide;});
+	return false;
 }
 void FGXCoop::Herd(UGenesisSession& G,float Dt)
 {
@@ -962,8 +979,11 @@ void FGXCoop::Write()
 }
 void FGXCoop::Go(EStage To)
 {
-	if (Stage==EStage::In&&To!=EStage::In&&Here.IsValid()) // the friend is gone, and what their PC led goes with them
-		for (const auto& B:Here->Beasts) if (B.IsValid()) {B->Tag=0;if (B->bEcho) {B->bEcho=false;B->Destroy();}}
+	if (Stage==EStage::In&&To!=EStage::In&&Here.IsValid()) // the friend is gone: what their PC led goes on under this one, in the same stride
+	{
+		for (const auto& B:Here->Beasts) if (B.IsValid()) {B->Tag=0;if (B->bEcho) B->Lead(true);}
+		Paid.Reset();
+	}
 	const bool bWent=Stage==EStage::In&&To!=EStage::In&&bBreak;
 	Stage=To;Since=FPlatformTime::Seconds();
 	if (bWent) Stop(false);

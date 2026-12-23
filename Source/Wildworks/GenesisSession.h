@@ -241,6 +241,7 @@ public:
 	int32 Herd() const {return FMath::RoundToInt32(14+34*(S->Air-15)/85);} // animals the valley's air keeps
 	void Eat();
 	void Hunt(class AWWAnimal* A);
+	void Carve(int32 N,int32 Skins); // what a beast gives
 	bool Prey(FVector Eye,FVector Way,double Far); // strikes the animal that stands in the way of a blow
 	class AWWAnimal* SpawnBeast(FRandomStream& R,double Away);
 	class AWWAnimal* Breed(EWWAnimal Kind,FVector P,float Heading,class AWWAnimal* Dam=nullptr,bool bKid=false);

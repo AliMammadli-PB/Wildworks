@@ -111,6 +111,8 @@ void UGenesisSession::TreeTest(float Dt)
 		const FVector Axis=Tree->Trunk->GetComponentLocation();
 		UE_LOG(LogTemp,Display,TEXT("GENESIS TREE %s: %d blows, %d cuts, %s, radius %.1f where it was cut, %.1f by its socket, struck %.0f cm from its axis, %d chips in the air"),*Full,Blows,Tree->CutCount(),Tree->Carved()?TEXT("a notch"):TEXT("PAINTED ONLY"),Tree->LastWide(),Tree->TrunkRadius,FVector::Dist2D(Meets,Axis),Chips);
 		if (!Tree->Carved()||Chips<1||Tree->CutCount()!=1) {Over(FString::Printf(TEXT("%s, %d chips, %d cuts from three blows in one place"),Tree->Carved()?TEXT("a notch"):TEXT("no notch"),Chips,Tree->CutCount()));return;}
+		// Struck at its own trunk, and yet the cut is a splinter's: the wrong wood was felt out. (A bush is struck at a side stem.)
+		if (FVector::Dist2D(Meets,Axis)<Tree->TrunkRadius*1.5f&&Tree->LastWide()<Tree->TrunkRadius*.4f) {Over(FString::Printf(TEXT("the cut is %.1f cm thick in a trunk of %.1f"),Tree->LastWide(),Tree->TrunkRadius));return;}
 		for (int32 I=0;I<60&&!Tree->bSpent;I++) if (!Blow()) break;
 		if (!Tree->bSpent) {Over(FString::Printf(TEXT("still stands after %d blows"),Blows));return;}
 		Stage=6;Wait=0;return;

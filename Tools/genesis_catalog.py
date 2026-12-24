@@ -89,6 +89,7 @@ add('Bio','Biogenerator/Biomass burner/Biyojeneratör','Build','2*Plate 1*Cable 
 add('Concrete','Beton/Concrete/Beton','Craft','3*Stone','Bench',era=4,by='Assembler',feed='3*Stone',time=4)
 add('Platform','Platforma/Platform/Platform','Build','4*Concrete 1*Plate',era=4)
 add('Ramp','Maili platforma/Ramp/Rampa','Build','4*Concrete 1*Plate',era=4)
+add('Container','Metal anbar/Storage container/Metal depo','Build','12*Plate 2*Gear',era=4)
 add('Splitter','Bölücü/Splitter/Ayırıcı','Build','2*Plate',power=-1,seconds=.1,era=4)
 add('Merger','Birləşdirici/Merger/Birleştirici','Build','2*Plate',power=-1,seconds=.1,era=4)
 add('Sorter','Süzgəcli bölücü/Filter splitter/Filtreli ayırıcı','Build','2*Plate 1*Gear 1*Cable',power=-1,seconds=.1,era=5)

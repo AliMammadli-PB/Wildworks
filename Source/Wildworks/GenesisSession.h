@@ -547,7 +547,7 @@ public:
 	void Interact();
 	void UpdateVisuals();
 	void AddUnit(FName Kind,FVector Location,float Heading,int32 Parent=0);
-	void AddLink(int32 From,int32 To,FName Kind,int32 Out=-1,int32 In=-1); // Out, In: the gates asked for
+	void AddLink(int32 From,int32 To,FName Kind,int32 Out=-1,int32 In=-1,const TArray<FVector>& Via={}); // Out, In: the gates asked for
 	void SpawnUnit(const FGXUnit& U);
 	void SpawnLink(FGXLink& L);
 	// GenesisBelt.cpp
@@ -555,7 +555,11 @@ public:
 	FVector Gate(const FGXUnit& U,bool Out,int32 N,FVector& Way) const;
 	TArray<int32,TInlineAllocator<3>> Doors(const FGXUnit& U,bool Out,bool Pipe) const; // which of its gates a belt or a pipe may use
 	int32 FreeGate(const FGXUnit& U,bool Out,bool Pipe=false,int32 Want=-1) const; // -1: all taken
-	TArray<FVector> Route(FVector P,FVector WayA,FVector Q,FVector WayB,bool Wire1) const;
+	TArray<FVector> Route(FVector P,FVector WayA,FVector Q,FVector WayB,bool Wire1,const TArray<FVector>& Via={}) const;
+	TArray<FVector> BeltPosts; // the posts of the belt that is being led, from the end that was chosen first
+	FVector BendAt=FVector::ZeroVector;bool bBend=false; // where a click would set the next one
+	int32 BeltUp=0; // cm it is lifted there, by the wheel
+	void AimBend(FVector Eye);
 	double Tuck(FName K);
 	// GenesisPorts.cpp: while a belt, a pipe or a wire is in the hand, where it can go shows through everything, and the aim finds it.
 	struct FGXPort{int32 At;bool Out;int32 N;FVector Pos,Way;bool Open;bool Fits;}; // At: in S->Units. Fits: a click may choose it now

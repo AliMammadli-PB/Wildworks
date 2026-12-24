@@ -542,6 +542,11 @@ void UGenesisSession::Command(int32 Key)
 	}
 	if(C->bBuild)
 	{
+		if(UGenesisSave::Laid(Building)&&StartId)
+		{
+			if(Key==11||Key==12){BeltUp=FMath::Clamp(BeltUp+(Key==11?50:-50),0,600);C->Sound(C->UiMove,.3f);return;}
+			if(Key==18){if(!BeltPosts.IsEmpty()){BeltPosts.Pop();C->Sound(C->UiBack,.35f);}return;}
+		}
 		if(Key==18)Yaw+=90;
 		if((Key==11||Key==12)&&(Building=="RoofSlope"||Building=="RoofPeak")){const float Was=Yaw;Select(Building=="RoofSlope"?"RoofPeak":"RoofSlope");Yaw=Was;return;}
 		if((Key==11||Key==12)&&Building=="Platform"){Raise=FMath::Clamp(Raise+(Key==11?100:-100),0,3000);C->Sound(C->UiMove,.3f);}

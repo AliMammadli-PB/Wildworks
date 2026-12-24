@@ -1,4 +1,5 @@
 #include "GenesisWorld.h"
+#include "Algo/Reverse.h"
 #include "Components/HierarchicalInstancedStaticMeshComponent.h"
 AGenesisGrove::AGenesisGrove()
 {
@@ -249,11 +250,12 @@ void UGenesisSave::Mend()
 		const bool Pipe=L.Kind=="Pipe";
 		if (!A||!B||!Store(A->Kind)||!L.Load.IsEmpty()||Takes(*B,Pipe)||!Sends(*B,*A,Pipe)) continue;
 		int32 Out=0,In=0;
+		const int32 Most=A->Kind=="Container"?1:3;
 		while (Out<2&&Links.ContainsByPredicate([&](const FGXLink& M){return &M!=&L&&Laid(M.Kind)&&M.From==B->Id&&M.Out==Out;})) Out++;
 		if (Out>0) continue; // the one door of the machine is in use already
-		while (In<3&&Links.ContainsByPredicate([&](const FGXLink& M){return &M!=&L&&Laid(M.Kind)&&M.To==A->Id&&M.In==In;})) In++;
-		if (In>2) continue;
-		Swap(L.From,L.To);L.Out=Out;L.In=In;
+		while (In<Most&&Links.ContainsByPredicate([&](const FGXLink& M){return &M!=&L&&Laid(M.Kind)&&M.To==A->Id&&M.In==In;})) In++;
+		if (In>=Most) continue;
+		Swap(L.From,L.To);L.Out=Out;L.In=In;Algo::Reverse(L.Via);
 	}
 }
 bool UGenesisSave::Accepts(const FGXUnit& U,FName K) const
@@ -280,7 +282,7 @@ static int32 Amount(const TArray<FWWStack>& Stacks)
 }
 bool UGenesisSave::Full(const FGXUnit& U,FName K) const
 {
-	if (Store(U.Kind)) return Amount(U.Input)>=ChestRoom;
+	if (Store(U.Kind)) return Amount(U.Input)>=Capacity(U.Kind);
 	if (U.Kind=="Tank") return Amount(U.Input)>=TankRoom;
 	if (K=="Filter"&&Smoky(U.Kind)) return WWStacks::Count(U.Input,K)>=8;
 	if (U.Kind=="CoalGen") return WWStacks::Count(U.Input,K)>=16; // or the coal, there first, leaves no room for the water
@@ -460,7 +462,7 @@ void UGenesisSave::Simulate(float Step)
 		else if (KW>0 && (U.Fuel>=KW*Step || Charge(U)>0)) {G.Supply+=KW;G.Firm+=KW;}
 	}
 	for (auto& L:Links)
-		if (Laid(L.Kind) && Units[L.A].Kind!="Chest" && Units[L.A].Kind!="Tank") Grids[Units[L.A].Circuit].Demand+=1;
+		if (Laid(L.Kind) && !Crate(Units[L.A].Kind) && Units[L.A].Kind!="Tank") Grids[Units[L.A].Circuit].Demand+=1;
 	// More is asked for than when it was stopped: a generator comes back before the lights go.
 	for (int32 I:Machines) if (auto& U=Units[I];U.Held&&Def(U.Kind)->Power>0) if (auto& G=Grids[U.Circuit];G.Firm<G.Demand)
 	{
@@ -474,7 +476,7 @@ void UGenesisSave::Simulate(float Step)
 		const auto& D=*Def(U.Kind);
 		U.Demand=G.Demand; U.Supply=G.Supply; U.Stored=G.Stored; U.Busy=false;
 		if (U.Held) {U.Live=false; U.Tripped=G.Tripped; continue;}
-		if (U.Kind=="Chest"||U.Kind=="Tank") {U.Live=true; U.Tripped=false; continue;} // what leaves it runs by its own weight
+		if (Crate(U.Kind)||U.Kind=="Tank") {U.Live=true; U.Tripped=false; continue;} // what leaves it runs by its own weight
 		// Batteries cover what the generators cannot, for as long as they last; then the fuse goes.
 		const float Lack=G.Demand-G.Supply;
 		const float Help=G.Cells&&G.Stored>FMath::Max(0.f,Lack)*Step?G.Cells*BatteryRate:0.f;
@@ -586,7 +588,7 @@ void UGenesisSave::Simulate(float Step)
 		if (L.Load[0].At+Go>=L.Length && Accepts(B,K) && !Full(B,K))
 		{
 			Add(B.Input,K,1);
-			if (B.Kind=="Chest" && K=="Plate") Milestones.AddUnique("Delivered");
+			if (Crate(B.Kind) && K=="Plate") Milestones.AddUnique("Delivered");
 			L.Load.RemoveAt(0);
 		}
 		float End=FMath::Max(L.Length,1.f);

@@ -1,0 +1,93 @@
+// dev: -gxgroundtest measures every tree, rock and plant that is set out against the land under it, and everything that lies about against whatever is
+// under that: what hangs in the air, what stands in deep water. The whole wood at once, the small cover round every place and bed. No picture is needed.
+#include "GenesisSession.h"
+#include "WWCharacter.h"
+#include "WWIsland.h"
+#include "Components/InstancedStaticMeshComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "Engine/StaticMesh.h"
+#include "Engine/StaticMeshActor.h"
+#include "EngineUtils.h"
+#include "UObject/UObjectIterator.h"
+
+void UGenesisSession::GroundTest()
+{
+#if !UE_BUILD_SHIPPING
+	static const bool bAsked=FParse::Param(FCommandLine::Get(),TEXT("gxgroundtest"));
+	static int32 Now=0;
+	if (!bAsked||Now<0||!bPlaced||Title||Intro>0||C->GetWorld()->GetTimeSeconds()<6) return;
+	auto* Isle=AWWIsland::Of(C);
+	if (!Isle) return;
+	struct FSum{int32 All=0,Up=0,Side=0,Drowned=0;double Worst=0;FVector At=FVector::ZeroVector;};
+	static TMap<FString,FSum> Sums;
+	static TSet<TWeakObjectPtr<UInstancedStaticMeshComponent>> Done;
+	TArray<FVector> Where=Isle->PlaceAt;
+	for (const FVector4& B:Isle->BedAt) Where.Add(FVector(B));
+	for (const FVector& F:Isle->Flats) Where.Add(FVector(F.X,F.Y,0));
+	if (Now>=Where.Num())
+	{
+		Now=-1;
+		int32 All=0,Up=0;
+		Sums.ValueSort([](const FSum& X,const FSum& Y){return X.Up>Y.Up;});
+		for (const auto& X:Sums)
+		{
+			All+=X.Value.All;Up+=X.Value.Up;
+			if (X.Value.Up||X.Value.Side||X.Value.Drowned)
+				UE_LOG(LogTemp,Display,TEXT("GENESIS GROUND %s: %d, in the air %d, one side %d, in water %d, worst %.0f cm at %.0f,%.0f,%.0f"),*X.Key,X.Value.All,X.Value.Up,X.Value.Side,X.Value.Drowned,X.Value.Worst,X.Value.At.X,X.Value.At.Y,X.Value.At.Z);
+		}
+		UE_LOG(LogTemp,Display,TEXT("GENESIS GROUND TEST %s (%d measured, %d in the air)"),Up?TEXT("FAIL"):TEXT("PASS"),All,Up);
+		return;
+	}
+	auto Note=[&](const FString& What,double Least,double Most1,bool bDrowned,const FVector& At)
+	{
+		FSum& X=Sums.FindOrAdd(What);
+		X.All++;X.Up+=Least>4;X.Side+=Least<=4&&Most1>45;X.Drowned+=bDrowned;
+		if (Least>X.Worst) {X.Worst=Least;X.At=At;}
+	};
+	Isle->Settle(FVector(Where[Now].X,Where[Now].Y,Land(Where[Now]).Z+170));
+	for (TObjectIterator<UInstancedStaticMeshComponent> M;M;++M)
+	{
+		const UStaticMesh* Mesh=M->GetStaticMesh();
+		if (M->GetWorld()!=C->GetWorld()||!Mesh||!M->IsRegistered()||M->GetClass()->GetName().Contains(TEXT("Grass"))||Done.Contains(*M)) continue;
+		Done.Add(*M);
+		const FString Its=Mesh->GetName();
+		const FBox Box=Mesh->GetBoundingBox();
+		const FVector Mid=Box.GetCenter(),Half1=Box.GetExtent();
+		const bool bStone=Its.Contains(TEXT("Rock"))||Its.Contains(TEXT("Stone"))||Its.Contains(TEXT("Cliff"))||Its.Contains(TEXT("Boulder"))||Its.Contains(TEXT("Stack"));
+		const bool bTrunk=!bStone&&Half1.Z>75&&Box.Min.Z>-Half1.Z*.5; // it stands on its own origin; its branches may hang lower
+		for (int32 I=0;I<M->GetInstanceCount();I++)
+		{
+			FTransform At;double Floor=0;
+			if (!M->GetInstanceTransform(I,At,true)||At.GetScale3D().GetAbsMax()<.005) continue;
+			double Least=1e9,Most1=-1e9;
+			for (const FVector2D& Rim:{FVector2D(0,0),FVector2D(1,0),FVector2D(-1,0),FVector2D(0,1),FVector2D(0,-1)})
+			{
+				const FVector P=bTrunk?At.GetLocation()+FVector(Rim.X,Rim.Y,0)*35:At.TransformPosition(FVector(Mid.X+Rim.X*Half1.X*.5,Mid.Y+Rim.Y*Half1.Y*.5,Box.Min.Z));
+				if (!Isle->Ground(P.X,P.Y,Floor)) continue;
+				if (!bTrunk||Rim.IsZero()) Least=FMath::Min(Least,P.Z-Floor);
+				Most1=FMath::Max(Most1,P.Z-Floor);
+			}
+			if (Least>1e8) continue;
+			Note(Its,Least,Most1,bTrunk&&!Its.Contains(TEXT("Reed"))&&Isle->Depth(At.GetLocation())>45,At.GetLocation());
+		}
+	}
+	if (Now==0) for (TActorIterator<AStaticMeshActor> A(C->GetWorld());A;++A) // what lies about: over the land, a floor or a table
+	{
+		const auto* M=A->GetStaticMeshComponent();
+		if (!M||!M->GetStaticMesh()||!M->IsVisible()||A->IsHidden()) continue;
+		const FBox Box=M->Bounds.GetBox();
+		const FVector Mid=Box.GetCenter(),Half1=Box.GetExtent();
+		if (Half1.GetMax()>20000) continue; // the land itself, the sky
+		FCollisionQueryParams Q;Q.bTraceComplex=true;Q.AddIgnoredActor(*A);Q.AddIgnoredActor(C);
+		double Least=1e9;
+		for (const FVector2D& Rim:{FVector2D(0,0),FVector2D(1,0),FVector2D(-1,0),FVector2D(0,1),FVector2D(0,-1)})
+		{
+			FHitResult Hit;
+			const FVector P(Mid.X+Rim.X*Half1.X*.6,Mid.Y+Rim.Y*Half1.Y*.6,Box.Min.Z+FMath::Min(40.,Half1.Z));
+			if (C->GetWorld()->LineTraceSingleByChannel(Hit,P,P-FVector(0,0,3000),ECC_Visibility,Q)) Least=FMath::Min(Least,Box.Min.Z-Hit.ImpactPoint.Z);
+		}
+		if (Least<1e8) Note(TEXT("actor ")+M->GetStaticMesh()->GetName(),Least,0,false,Mid);
+	}
+	Now++;
+#endif
+}

@@ -338,7 +338,7 @@ void AWWGameMode::SelfTest()
 	for (const FWWMachineDef& D : WWRules::Machines()) { Lines.Add(D.Name); Lines.Add(D.About); }
 	for (const FWWRecipe& R : WWRules::Recipes()) Lines.Add(FName::NameToDisplayString(R.Output.ToString(), false));
 	for (FName Item : WWRules::Sellable()) Lines.Add(FName::NameToDisplayString(Item.ToString(), false));
-	for (const FWWSettingRow& R : WWSettingRows()) Lines.Add(R.Label);
+	for (const FWWSettingRow& R : WWSettingRows()) { Lines.Add(R.Label); if (R.About) Lines.Add(R.About); }
 	for (const FString& L : Lines) Expect(WWHasText(*L), *FString::Printf(TEXT("no translation for: %s"), *L.Left(60)));
 
 	UE_LOG(LogTemp, Display, TEXT("WW SELFTEST %s"), Fails ? TEXT("FAILED") : TEXT("PASS"));

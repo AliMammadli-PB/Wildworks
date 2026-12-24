@@ -151,9 +151,12 @@ float UGenesisSession::DrawMachine(AWWHUD& H,const FGXUnit& U,float W,float K)
 		int32 Set=0; // in two columns
 		auto Key=[&](const FString& On,const FString& Does)
 		{
-			if (Set&&Set%2==0) Y+=36;
+			const bool bLong=P.Long(Does,18)>Wide/2-56; // a row of its own
+			if (Set&&(Set%2==0||bLong)) Y+=36;
+			if (bLong&&Set%2) Set++;
 			const float At=X0+(Set++%2)*(Wide/2+6),Its=P.Cap(On,At,Y,false,28)+10;
-			P.Squeeze(Does,At+Its,Y,18,Wide/2-6-Its,Hex(0xD3DCDA));
+			P.Squeeze(Does,At+Its,Y,18,(bLong?Wide:Wide/2-6)-Its,Hex(0xD3DCDA));
+			if (bLong) Set++;
 		};
 		if (U.Tripped) Key(WWKeyName(WWKey("Take")),GX("Qoruyucunu qaldır","Reset the fuse","Sigortayı kaldır"));
 		if (bCrate) {Key(WWKeyName(WWKey("Take")),GX("Aç","Open","Aç"));Key(TEXT("1"),GX("Hamısını götür","Take all","Hepsini al"));Key(TEXT("2"),GX("Yüklə","Load","Yükle"));}
@@ -194,7 +197,10 @@ void UGenesisSession::DrawPower(AWWHUD& H,float W,float K,float Top)
 	if (!U||!S->Grids.IsValidIndex(U->Circuit)) return;
 	FGXPaint P(H,W,K);
 	const auto& G=S->Grids[U->Circuit];
-	const float X0=W-456+24,X1=W-36-24,Wide=X1-X0,High=G.Cells?246:216;
+	const auto* Past=Meter.Find(U->Circuit);
+	bool bDrawn=false; // has anything run in the last minute
+	if (Past&&Past->Num()>1) for (const auto& One:*Past) bDrawn|=One.X>.5f||One.Y>.5f;
+	const float X0=W-456+24,X1=W-36-24,Wide=X1-X0,High=(G.Cells?126:96)+(bDrawn?120:0);
 	Top=FMath::Min(Top,1064-High);
 	P.Box(X0-24,Top,Wide+48,High,Panel);
 	const float Named=P.Write(GX("Elektrik","Power","Elektrik"),X0,Top+30,26,Text,TEXT("SemiBold"));
@@ -214,10 +220,10 @@ void UGenesisSession::DrawPower(AWWHUD& H,float W,float K,float Top)
 		P.Write(GX("Batareya","Battery","Batarya"),X0,Y,18,Smoky);P.Write(FString::Printf(TEXT("%.0f %%"),100*Full),X1,Y,18,Text,nullptr,2);
 		P.Box(X0+120,Y-3,Wide-190,6,Dim);P.Box(X0+120,Y-3,(Wide-190)*Full,6,Full<.15f?Red:Green);
 	}
+	if (!bDrawn) return;
 	// Used is the filled part, made the light line over it: where the filled part comes over the line there is too little.
 	const float Foot=Y+96;
 	P.Box(X0,Foot,Wide,1,Dim);
-	if (const auto* Past=Meter.Find(U->Circuit);Past&&Past->Num()>1)
 	{
 		float Most=10;
 		for (const auto& One:*Past) Most=FMath::Max3(Most,One.X,One.Y);

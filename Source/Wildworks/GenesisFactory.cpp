@@ -17,6 +17,7 @@
 #include "Sound/SoundAttenuation.h"
 #include "Sound/SoundBase.h"
 #define GX(A,E,T) Tr(TEXT(A),TEXT(E),TEXT(T))
+TArray<TObjectPtr<USoundBase>> WWLoadSounds(const TCHAR* Prefix, int32 Count); // WWCharacter.cpp
 
 // ---- the window
 void UGenesisSession::Tally()
@@ -278,13 +279,14 @@ void UGenesisSession::Hum(float Dt)
 	const float Clock1=C->GetWorld()->GetTimeSeconds();
 	auto Goes=[&](int64 Key,bool Now){if (Now) {LastRan.Add(Key,Clock1);return true;} const float* T=LastRan.Find(Key);return T&&Clock1-*T<4;};
 	auto Rank=[&](int64 Key,double Far){return VoiceOf.Contains(Key)?Far*.6:Far;};
+	static const bool bBlows=!WWLoadSounds(TEXT("press_hit"),3).IsEmpty();
 	for (int32 I:S->Machines)
 	{
 		const auto& U=S->Units[I];
 		const auto* T=GXTrade(U.Kind)&&Goes(U.Id,U.Live&&U.Busy)?GXTrade(U.Kind):nullptr;
 		if (const double D=FVector::DistSquared(U.Pos,Ear);T&&D<Reach)
 		{
-			if (U.Big&&U.Kind=="Press"&&!WWLoadSounds(TEXT("press_hit"),3).IsEmpty()) {List.Add({Rank(U.Id,D),U.Id,"LoopPump",.3f,U.Pos+FVector(0,0,300)});continue;} // its oil pump; its blows come with its ram (RunWorks)
+			if (U.Big&&U.Kind=="Press"&&bBlows) {List.Add({Rank(U.Id,D),U.Id,"LoopPump",.3f,U.Pos+FVector(0,0,300)});continue;} // its oil pump; its blows come with its ram (RunWorks)
 			if (!U.Big||U.Kind!="Miner"||!Sounds.Contains("LoopDrill")) {List.Add({Rank(U.Id,D),U.Id,T->Sound,T->Loud,U.Pos+FVector(0,0,T->Flue.Z>400?T->Flue.Z:100)});continue;}
 			// The big miner is heard twice: its auger in the rock, and the crusher that the stones fall into. No more than three of them.
 			const FRotator Face(0,U.Yaw,0);

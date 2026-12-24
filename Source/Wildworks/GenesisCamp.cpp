@@ -257,10 +257,10 @@ void UGenesisSession::CampTick(float Dt)
 	// dev: -gxcampview=N sets a scene for -wwshot: 1 the camp things in front of the player, 2 the oil seep, 3 the running observatory,
 	// 4 a line from ore to plates, 5 a deck with its ramp and a lifted belt, 6 pumps, pipes and plants, 7 the other machines, 8 a house and the grid, 9 a belt that needs a lift, 10 a sorter, drones, a trap and a roast, 11-14 the places, 15-18 the rich beds, 19-22 the four farther places, 23 water on two levels and what comes after the end,
 	// 24 the line from ore to plates with the big machines, on the flattest bed of iron. -gxcut=seconds takes its wire from the wind to the pole away so long after.
-	static double CutAt=0;static int32 CutFrom=0,CutTo=0;
-	if(CutAt>0&&C->GetWorld()->GetTimeSeconds()>CutAt)
+	static double WireAt=0;static int32 CutFrom=0,CutTo=0;
+	if(WireAt>0&&C->GetWorld()->GetTimeSeconds()>WireAt)
 	{
-		CutAt=0;
+		WireAt=0;
 		if(const int32 At=S->Links.IndexOfByPredicate([&](const FGXLink& L){return L.From==CutFrom&&L.To==CutTo;});At!=INDEX_NONE)DropLink(At);
 		UE_LOG(LogTemp,Display,TEXT("GENESIS VIEW the wire is taken away"));
 	}
@@ -371,7 +371,7 @@ void UGenesisSession::CampTick(float Dt)
 				S->Units[S->Index[Mine]].Ore="IronOre";
 				Tie(Wind1,Wind2);Tie(Wind3,Wind2);Tie(Wind2,Pole);Tie(Pole,Mine);Tie(Pole,Melt);Tie(Pole,Press);
 				Tie(Mine,Melt,"Belt");Tie(Melt,Press,"Belt");Tie(Press,Box,"Belt");
-				if(double After=0;FParse::Value(FCommandLine::Get(),TEXT("gxcut="),After)){CutAt=C->GetWorld()->GetTimeSeconds()+After;CutFrom=Wind2;CutTo=Pole;}
+				if(double After=0;FParse::Value(FCommandLine::Get(),TEXT("gxcut="),After)){WireAt=C->GetWorld()->GetTimeSeconds()+After;CutFrom=Wind2;CutTo=Pole;}
 				Eye=FVector(1250,-1900,0);To=FVector(1250,0,150);
 				UE_LOG(LogTemp,Display,TEXT("GENESIS VIEW the line begins at %s, runs to %.0f degrees, the ground under it differs by %.0f cm"),*From0.ToCompactString(),Along,Flat);
 			}

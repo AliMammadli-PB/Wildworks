@@ -56,7 +56,7 @@ def material(sheet, home=belts, runs=False, bent=False):
         wire(tex['Color'], 'RGB', own, 'A'); wire(tex['Color'], 'RGB', own, 'B'); wire(own, '', shine, 'A'); wire(glow, '', shine, 'B'); pin(shine, '', P.MP_EMISSIVE_COLOR); pin(matt, '', P.MP_SPECULAR)
     pin(tex['Normal'], 'RGB', P.MP_NORMAL); pin(tex['ORM'], 'B', P.MP_METALLIC); pin(tex['ORM'], 'R', P.MP_AMBIENT_OCCLUSION); lib.recompile_material(m); eal.save_loaded_asset(m, False); return m
 wears = {'BeltFrame': material('BeltFrame', bent=True), 'BeltKit': material('BeltKit'), 'BeltRubber': material('BeltRubber', runs=True, bent=True)}
-kin = {'MinerWheel'}   # cut out of another model and wearing its sheet
+kin = {'MinerWheel', 'PressRam'}   # cut out of another model and wearing its sheet
 names = [f.stem[3:] for f, where in files if where == works and f.stem[3:] not in kin]; mother = material(names[0], works) if names else None
 for name in names: # one material, and a child of it for each machine
     at = f'{works}/MI_{name}'
@@ -64,7 +64,7 @@ for name in names: # one material, and a child of it for each machine
     wears[name] = mi = tools.create_asset(f'MI_{name}', works, u.MaterialInstanceConstant, u.MaterialInstanceConstantFactoryNew()); lib.set_material_instance_parent(mi, mother)
     for k in ('Color', 'Normal', 'ORM'): lib.set_material_instance_texture_parameter_value(mi, k, pic[f'{name}_{k}'])
     eal.save_loaded_asset(mi, False)
-no_touch = {'Drill', 'MinerHead', 'MinerAuger', 'MinerWheel', 'Beam', 'Rotor', 'Grab', 'Blades', 'Plug', 'LiftSeg'}   # these move, or hang where one walks; the rest is walked into as it is
+no_touch = {'Drill', 'MinerHead', 'MinerAuger', 'MinerWheel', 'PressRam', 'Beam', 'Rotor', 'Grab', 'Blades', 'Plug', 'LiftSeg'}   # these move, or hang where one walks; the rest is walked into as it is
 sms, n = u.get_editor_subsystem(u.StaticMeshEditorSubsystem), 0
 for a in found:
     if kind_of(a) != 'StaticMesh': continue

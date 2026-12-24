@@ -2,7 +2,7 @@
   blender -b -P Art/blender/bigworks.py [-- names]       after Tools/fetch_polyhaven.py; WW_QUICK=1: a look only
 WW_FILM=<folder>: writes there Film_<Name>.glb too, the same model with every body that moves, and what hides its inside, as an object of its own.
 Writes Art/genesis/works/GX_<Name>.glb, as works.py does; then Tools/works_import.py. The small ones (works.py, Smelter and Assembler) stay for the ones that stand in saved games.
-Centimetres, X forward, Blender's Y: in the game it is -Y. Kept by the code (GenesisBelt.cpp): belts leave at x +150 and come in at x -150, y 0, 64 and -64, their top at z 62; the plug at (-54, -186, 112). The press: x +68 and -68, y 0; its plug (-54, -148, 112)."""
+Centimetres, X forward, Blender's Y: in the game it is -Y. Kept by the code (GenesisBelt.cpp): belts leave at x +150 and come in at x -150, y 0, 64 and -64, their top at z 62; the plug at (-54, -186, 112). The press: x +68 and -68, y 0; its plug (-54, -148, 66), low, so that one sees the plate go in; its ram is a model of its own, GX_PressRam, origin (0, 0, 162), and comes down by 56."""
 import sys, os, math, bpy, bmesh
 from math import degrees, sqrt
 from pathlib import Path
@@ -257,7 +257,7 @@ def f():
     cabinet((30, -128, 23), -pi / 2, 62, 30, 40, 'paint', False); q = len(parts); soft(box((0, 0, 0), (7, 60, 30), S('dark')), 1.2); box((3.7, 6, 2), (.4, 40, 21), panel(1)); [lathe((3.5, -21, 9 - i * 7), [(2.4, 0), (2.4, 1), (1.8, 2)], S(('green', 'red', 'yellow')[i]), 'x', 14) for i in range(3)]; [o.data.transform(Matrix.Rotation(-.62, 4, 'Y')) for o in parts[q:]]; set_down(q, (30, -127, 76), -pi / 2)
     stop((10, -143.4, 50), -pi / 2)
     soft(box((0, 60, 94), (54, 1.6, 54), S('white')), .5); [bolts((0, 59, 94), 'y', 46, 46, 3, 3, r=.8, s=-1)]; soft(box((0, 57, 118), (52, 7, 6), S('white')), .8); box((0, 53.2, 118), (47, .5, 4), lit('Tube')) # a pale splash screen and a light behind the dies: the work stands out before it
-    strut((-54, -140, 23), (-54, -140, 98), sq(8), S('yellow2'), (1, 0, 0)); box((-54, -140, 24), (18, 14, 2), S('yellow2')); soft(box((-54, -140, 111), (24, 14, 30), S('paint')), .8); bolts((-54, -147.1, 111), 'y', 19, 25, 2, 2, r=.7, s=-1); hose([(-54, -133, 100), (-54, -124, 80), (-48, -118, 50), (-40, -116, 24)], 1.8)
+    strut((-54, -140, 23), (-54, -140, 52), sq(8), S('yellow2'), (1, 0, 0)); box((-54, -140, 24), (18, 14, 2), S('yellow2')); soft(box((-54, -140, 65), (24, 14, 30), S('paint')), .8); bolts((-54, -147.1, 65), 'y', 19, 25, 2, 2, r=.7, s=-1); hose([(-54, -133, 58), (-54, -124, 48), (-48, -118, 36), (-40, -116, 24)], 1.8)
     [soft(box((-30, -112, 26 + i * 9), (28 - 3 * i, 20 - i, 8), S('steel')), .7) for i in range(2)]; G('Front')
     # on top: a rail, the lamp, a ladder up the back corner
     rail([(-50, 84), (-50, -84), (50, -84), (50, 84)], 302, h=52, mat='yellow2'); lamp((50, -84, 362), -pi / 2 + .3, .8); rod((50, -84, 352), (50, -84, 358), 1.6, 'zinc'); tower_light((-50, -84, 354)); beacon((-50, 84, 355), 3.); ladder(58, 108, 92, 350, 0, 'yellow2'); G('Top')
@@ -266,7 +266,11 @@ def go(): # as works.go, and taken apart for the film
         if works.only and name not in works.only: continue
         GROUPS.clear(); works.random.seed(sum(map(ord, name))); make(); o = one(name, works.OUT / 'sheets', size); o.hide_set(False)
         if os.environ.get('WW_FILM'): film(o, Path(os.environ['WW_FILM']) / f'Film_{name}.glb')
-        o.data.attributes.remove(o.data.attributes['body'])
+        if name == 'PressBig': # the ram moves in the game: a model of its own that wears the press's sheet, as the wheel of the miner does (bigdrill.py)
+            k, at = GROUPS['Ram'][:2]; ram = o.copy(); ram.data = o.data.copy(); ram.name = ram.data.name = 'GX_PressRam'; bpy.context.scene.collection.objects.link(ram); ram.hide_set(False)
+            for c, keep in ((o, False), (ram, True)): b = bmesh.new(); b.from_mesh(c.data); L = b.faces.layers.int['body']; bmesh.ops.delete(b, geom=[f for f in b.faces if (f[L] == k) != keep], context='FACES'); b.to_mesh(c.data); b.free(); c.data.attributes.remove(c.data.attributes['body'])
+            ram.data.transform(Matrix.Translation(Vector(at) * -.01)); bpy.ops.object.select_all(action='DESELECT'); ram.select_set(True); bpy.ops.export_scene.gltf(filepath=str(works.OUT / 'GX_PressRam.glb'), export_format='GLB', use_selection=True, export_apply=True, export_yup=True, export_image_format='NONE'); print('RAM', len(ram.data.polygons), [m.name for m in ram.data.materials]); bpy.data.objects.remove(ram)
+        else: o.data.attributes.remove(o.data.attributes['body'])
         if name != 'SmelterInside': send([o], works.OUT / f'GX_{name}.glb')
         bpy.data.objects.remove(o)
 if __name__ == '__main__': go()

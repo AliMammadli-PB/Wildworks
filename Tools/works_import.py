@@ -51,6 +51,9 @@ def material(sheet, home=belts, runs=False, bent=False):
     wire(where, '', flat, ''); wire(flat, '', size, 'A'); wire(size, '', cloud, 'UVs')
     tone, c = new('LinearInterpolate', -500, 800, const_a=.62, const_b=1.12), new('Multiply', -300, 0); wire(cloud, 'R', tone, 'Alpha'); wire(tex['Color'], 'RGB', c, 'A'); wire(tone, '', c, 'B'); pin(c, '', P.MP_BASE_COLOR)
     dull, r = new('LinearInterpolate', -500, 1000, const_a=1.18, const_b=.95), new('Multiply', -300, 500); wire(cloud, 'R', dull, 'Alpha'); wire(tex['ORM'], 'G', r, 'A'); wire(dull, '', r, 'B'); pin(r, '', P.MP_ROUGHNESS)
+    if runs: # dull rubber, not grey with sky; and its paint, by far the brightest on it, shines a little by itself, so that at night too one sees where it runs. NightGlow 0: not at all
+        matt, own, glow, shine = new('Constant', -300, 700, r=.15), new('Multiply', -500, -200), new('ScalarParameter', -500, -350, parameter_name='NightGlow', default_value=.06), new('Multiply', -300, -200)
+        wire(tex['Color'], 'RGB', own, 'A'); wire(tex['Color'], 'RGB', own, 'B'); wire(own, '', shine, 'A'); wire(glow, '', shine, 'B'); pin(shine, '', P.MP_EMISSIVE_COLOR); pin(matt, '', P.MP_SPECULAR)
     pin(tex['Normal'], 'RGB', P.MP_NORMAL); pin(tex['ORM'], 'B', P.MP_METALLIC); pin(tex['ORM'], 'R', P.MP_AMBIENT_OCCLUSION); lib.recompile_material(m); eal.save_loaded_asset(m, False); return m
 wears = {'BeltFrame': material('BeltFrame', bent=True), 'BeltKit': material('BeltKit'), 'BeltRubber': material('BeltRubber', runs=True, bent=True)}
 kin = {'MinerWheel'}   # cut out of another model and wearing its sheet

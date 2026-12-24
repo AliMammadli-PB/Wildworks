@@ -92,14 +92,14 @@ bool UGenesisSession::PlanSpot(int32 I,FVector& At) const
 	const FGXLode* Rock=K=="Miner"&&PlanLow[I]?LodeFor(At):nullptr;
 	if (Rock&&FVector::DistSquared2D(Rock->Seat,At)<450.*450) At=Rock->Seat; // each miner goes to the bed of rock beside its place
 	else if (Rock) return false;
-	else if (PlanLow[I]) Good=Level(At,Heading,K,K=="Pump"?26:K=="OilRig"?20:13);
+	else if (PlanLow[I]) Good=Level(At,Heading,Shown(K),K=="Pump"?26:K=="OilRig"?20:Shown(K)!=K?22:13);
 	else if (K=="Platform") for (int X:{-1,0,1}) for (int Y:{-1,0,1}) Good&=Land(At+FRotator(0,Heading,0).RotateVector(FVector(X,Y,0)*380)).Z<At.Z-8;
 	const auto* Bed=DepositAt(At);
 	if (K=="Miner") Good&=PlanLow[I]&&Bed&&Bed->Item!="Oil";
 	if (K=="OilRig") Good&=PlanLow[I]&&Bed&&Bed->Item=="Oil";
 	if (K=="Pump") Good&=PlanLow[I]&&PumpWater(At);
 	if (K=="Forester") Good&=PlanLow[I]&&Grove(At)>=GroveFirs;
-	const auto* Mesh=Models.Find(K=="Miner"&&Models.FindRef("MinerBig")?FName("MinerBig"):K);
+	const auto* Mesh=Models.Find(Shown(K));
 	if (!Good||!Mesh||!*Mesh) return false;
 	const auto Bounds=(*Mesh)->GetBounds();
 	const FQuat R=FRotator(0,Heading,0).Quaternion();

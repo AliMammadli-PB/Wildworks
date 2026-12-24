@@ -29,7 +29,20 @@ namespace WWLode
 // How the machine of a kind looks that is built now. The small miner is what older saves have standing.
 FName UGenesisSession::Shape(FName K,bool bBig)
 {
+	if (const auto* L=bBig?Large(K):nullptr;L&&Model(L->Look)) return L->Look;
 	return K=="Miner"&&bBig&&Model("MinerBig")&&Model("MinerHead")&&Model("MinerAuger")?FName("MinerBig"):K;
+}
+FName UGenesisSession::Shown(FName K) const
+{
+	if (const auto* L=Large(K);L&&Models.FindRef(L->Look)) return L->Look;
+	return K=="Miner"&&Models.FindRef("MinerBig")&&Models.FindRef("MinerHead")&&Models.FindRef("MinerAuger")?FName("MinerBig"):K;
+}
+// The machines of a factory at their real size, as soon as their models are there. What stands in an older save keeps its small body and its belts.
+const UGenesisSession::FGXLarge* UGenesisSession::Large(FName K)
+{
+	static const FGXLarge List[]={{"Smelter","SmelterBig",150,FVector(0,200,112),FVector(0,0,560)},{"Assembler","AssemblerBig",150,FVector(0,190,112),FVector::ZeroVector}};
+	for (const auto& L:List) if (L.Kind==K) return &L;
+	return nullptr;
 }
 // ---- the beds
 // Lies the ground here well enough? Then how the bed lies on it: half as steep as the ground, since the miner on it stands upright.

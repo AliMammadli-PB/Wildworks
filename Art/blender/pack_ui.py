@@ -17,8 +17,8 @@ def start(samples=48):
     sc.render.film_transparent = True; sc.view_settings.view_transform = 'Standard'; sc.render.image_settings.color_mode = 'RGBA'
     w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True
     w.node_tree.nodes['Background'].inputs[0].default_value = (.62, .8, .95, 1); w.node_tree.nodes['Background'].inputs[1].default_value = .32
-    IRON = steel('Iron', (.040, .062, .072), .45, .42, wear=(.17, .22, .24)); DARK = steel('Dark', (.013, .022, .027), .3, .55, wear=(.06, .085, .095))
-    FLOOR = steel('Floor', (.0042, .0078, .0098), .0, .85, wear=None); EMBER = steel('Ember', (.90, .25, .035), .0, .6, wear=(1, .42, .14), glow=.22); HOT = steel('Hot', (.12, .036, .010), .0, .7, wear=None)
+    IRON = steel('Iron', (.026, .043, .052), .45, .42, wear=(.17, .22, .24)); DARK = steel('Dark', (.0065, .012, .016), .0, .7, wear=(.06, .085, .095))
+    FLOOR = steel('Floor', (.0045, .0085, .0115), .0, .9, wear=None); EMBER = steel('Ember', (.90, .25, .035), .0, .6, wear=(1, .42, .14), glow=.22); HOT = steel('Hot', (.12, .036, .010), .0, .7, wear=None)
     CREAM = steel('Cream', (.76, .62, .44), .0, .6, wear=(1, .93, .78)); RED = steel('Red', (.62, .055, .03), .0, .4, wear=(1, .2, .1))
     LEATHER = steel('Leather', (.17, .062, .025), .0, .6, wear=(.3, .13, .06)); WOOD = steel('Wood', (.42, .25, .12), .0, .6, wear=(.62, .42, .22))
     GLOW = bpy.data.materials.new('Glow'); GLOW.use_nodes = True; b = GLOW.node_tree.nodes['Principled BSDF']; b.inputs['Emission Color'].default_value = (1, .3, .04, 1); b.inputs['Emission Strength'].default_value = 2.2; b.inputs['Base Color'].default_value = (1, .3, .04, 1)
@@ -27,7 +27,7 @@ def steel(name, tint, metal, rough, wear, glow=0):   # paint that has gone at th
     m = bpy.data.materials.new(name); m.use_nodes = True; t = m.node_tree; b = t.nodes['Principled BSDF']; L = t.links.new
     b.inputs['Metallic'].default_value = metal; b.inputs['Roughness'].default_value = rough
     b.inputs['Base Color'].default_value = (*tint, 1); b.inputs['Emission Color'].default_value = (*tint, 1); b.inputs['Emission Strength'].default_value = glow
-    if not wear: return m   # the wide floors stay plain, which also renders much sooner
+    if not wear: b.inputs['Specular IOR Level'].default_value = .12; return m   # the wide floors stay plain, which also renders much sooner
     geo, bev = t.nodes.new('ShaderNodeNewGeometry'), t.nodes.new('ShaderNodeBevel'); bev.inputs['Radius'].default_value = .022; bev.samples = 6
     dot = t.nodes.new('ShaderNodeVectorMath'); dot.operation = 'DOT_PRODUCT'; L(bev.outputs[0], dot.inputs[0]); L(geo.outputs['Normal'], dot.inputs[1])
     co = t.nodes.new('ShaderNodeTexCoord'); n = t.nodes.new('ShaderNodeTexNoise'); n.inputs['Scale'].default_value = 9; n.inputs['Detail'].default_value = 8; L(co.outputs['Object'], n.inputs['Vector'])
@@ -42,6 +42,7 @@ def link(o, mat):
 def round_rect(x0, y0, x1, y1, r, n=8):
     r = min(r, (x1 - x0) / 2 - .01, (y1 - y0) / 2 - .01)
     return [(cx + r * math.cos(a), cy + r * math.sin(a)) for cx, cy, a0 in ((x1 - r, y1 - r, 0), (x0 + r, y1 - r, 90), (x0 + r, y0 + r, 180), (x1 - r, y0 + r, 270)) for a in [math.radians(a0 + 90 * i / n) for i in range(n + 1)]] if r > 0 else [(x1, y1), (x0, y1), (x0, y0), (x1, y0)]
+def plate(x0, y0, x1, y1, r): return round_rect(x0, y0, x1, y1, r * .4)   # nearly sharp corners, as the windows have always had
 def shape(mat, rings, z=0, thick=.05, bevel=.02, k=U, flat=True):
     """A flat piece: its outline and its holes, thick from z upwards, its edges rounded."""
     c = bpy.data.curves.new('s', 'CURVE'); c.dimensions = '2D'; c.fill_mode = 'BOTH'; c.extrude = max(0, thick / 2 - bevel); c.bevel_depth = bevel; c.bevel_resolution = 3; c.offset = -bevel
@@ -64,32 +65,32 @@ def shoot(name, wide, high, scale=2, mid=None, soft=False):
 # ---- the windows, 1700 x 860. holes: the panels that lie deeper, the header is one of them
 def window(name, columns):
     start(20)
-    shape(FLOOR, [round_rect(4, 4, 1696, 856, 14)], 0, .04)
-    shape(IRON, [round_rect(0, 0, 1700, 860, 16)] + [round_rect(x0, 84, x1, 846, 9) for x0, x1 in columns] + [round_rect(14, 12, 1686, 64, 8)], .04, .13, .03)
-    shape(DARK, [round_rect(16, 14, 1684, 62, 7)], .02, .05, .01)
-    shape(EMBER, [round_rect(14, 70, 1686, 76, 3)], .155, .03, .01)
+    shape(FLOOR, [plate(4, 4, 1696, 856, 14)], 0, .04)
+    shape(IRON, [plate(0, 0, 1700, 860, 16)] + [plate(x0, 84, x1, 846, 9) for x0, x1 in columns] + [plate(14, 12, 1686, 64, 8)], .04, .13, .03)
+    shape(DARK, [plate(16, 14, 1684, 62, 7)], .02, .05, .01)
+    shape(EMBER, [plate(14, 70, 1686, 76, 3)], .155, .03, .01)
     for x, y, turn in ((11, 11, 40), (1689, 11, 15), (11, 849, 70), (1689, 849, 25)): screw(x, y, .175, turn)
     shoot(name, 1700, 860, 1.5)
 def nine(name, body, wide=160, high=160, extra=None, samples=64):
     start(samples); body(wide, high); shoot(name, wide, high)
 def slot(ring, floor, line=None):
     def make(w, h):
-        shape(floor, [round_rect(3, 3, w - 3, h - 3, 9)], 0, .03, .01)
-        shape(ring, [round_rect(0, 0, w, h, 11), round_rect(5, 5, w - 5, h - 5, 8)], .0, .12, .02)
-        if line: shape(line, [round_rect(1.5, 1.5, w - 1.5, h - 1.5, 10), round_rect(4.5, 4.5, w - 4.5, h - 4.5, 8)], .115, .02, .006)
+        shape(floor, [plate(3, 3, w - 3, h - 3, 9)], 0, .03, .01)
+        shape(ring, [plate(0, 0, w, h, 11), plate(5, 5, w - 5, h - 5, 8)], .0, .12, .02)
+        if line: shape(line, [plate(1.5, 1.5, w - 1.5, h - 1.5, 10), plate(4.5, 4.5, w - 4.5, h - 4.5, 8)], .115, .02, .006)
     return make
 def key(face, rim=None):
     def make(w, h):
-        shape(FLOOR, [round_rect(0, 0, w, h, 12)], 0, .03, .01)
-        shape(face, [round_rect(4, 4, w - 4, h - 4, 10)], .02, .16, .045)
-        if rim: shape(rim, [round_rect(8, 8, w - 8, h - 8, 7), round_rect(10.5, 10.5, w - 10.5, h - 10.5, 6)], .17, .02, .006)
+        shape(FLOOR, [plate(0, 0, w, h, 12)], 0, .03, .01)
+        shape(face, [plate(4, 4, w - 4, h - 4, 10)], .02, .16, .045)
+        if rim: shape(rim, [plate(8, 8, w - 8, h - 8, 7), plate(10.5, 10.5, w - 10.5, h - 10.5, 6)], .17, .02, .006)
     return make
 def tag(face):
-    return lambda w, h: shape(face, [round_rect(1, 1, w - 1, h - 1, 5)], 0, .08, .025)
+    return lambda w, h: shape(face, [plate(1, 1, w - 1, h - 1, 5)], 0, .08, .025)
 def menu(w, h):
-    shape(DARK, [round_rect(1, 1, w - 1, h - 1, 13)], 0, .06, .02)
-    shape(IRON, [round_rect(0, 0, w, h, 14), round_rect(7, 7, w - 7, h - 7, 9)], .02, .13, .03)
-    shape(EMBER, [round_rect(7, 7, w - 7, h - 7, 9), round_rect(9.5, 9.5, w - 9.5, h - 9.5, 8)], .06, .04, .008)
+    shape(DARK, [plate(1, 1, w - 1, h - 1, 13)], 0, .06, .02)
+    shape(IRON, [plate(0, 0, w, h, 14), plate(7, 7, w - 7, h - 7, 9)], .02, .13, .03)
+    shape(EMBER, [plate(7, 7, w - 7, h - 7, 9), plate(9.5, 9.5, w - 9.5, h - 9.5, 8)], .06, .04, .008)
 def groove(w, h):
     shape(FLOOR, [round_rect(2, 2, w - 2, h - 2, h / 2 - 2)], 0, .02, .005); shape(IRON, [round_rect(0, 0, w, h, h / 2), round_rect(4, 4, w - 4, h - 4, h / 2 - 4)], 0, .09, .018)
 def knob(w, h):

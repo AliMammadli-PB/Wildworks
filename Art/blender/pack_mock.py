@@ -44,18 +44,19 @@ class S:
         if n: d=min(w,h-(26 if cap else 0))*grow; s.item(n,x+(w-d)/2,y+(h-(24 if cap else 0)-d)/2+(3 if not cap else 2),d,al)
         if cap: s.t(x+w/2,y+h-20,cap,16.5,cc,'Medium','m')
         if q is not None:
-            m=str(q); tw=max(38,F('Bold',18).getlength(m)/Z+18); s.nine('TagFull' if full else 'Tag',x+w-tw-3,y+3,tw,27,9,.8); s.t(x+w-tw/2-3,y+17,m,18,(255,240,232) if full else INK,'Bold','m')
+            m=str(q); tw=max(38,F('Bold',18).getlength(m)/Z+18); s.nine('Tag',x+w-tw-3,y+3,tw,27,9,.8); s.t(x+w-tw/2-3,y+17,m,18,INK,'Bold','m')
+        if full: s.rect(x+6,y+h-27,50,21,(9,14,17,225),3); s.t(x+31,y+h-16,'dolu',15,EMB,'Medium','m')
     def arrow(s,x,y):
         P=[(0,0),(0,25),(6,20),(10,29),(15,27),(11,18),(18,18)];d=ImageDraw.Draw(s.im);q=[((x+a)*Z,(y+b)*Z) for a,b in P];d.polygon(q,fill=(255,255,255));d.line(q+q[:1],fill=(0,0,0),width=3)
     def window(s,n): s.shade(110,110,1700,860); s.pic(K+n+'.png',110,110,1700,860,sh=False)
-    def save(s,p): 
+    def save(s,p):
         s.rect(0,1040,1920,40,(0,0,0,150)); s.t(960,1060,'Rəsmdir, oyundan ekran şəkli deyil',18,(230,230,230),'Medium','m'); s.im.save(p,quality=90)
 ITEMS=[('StoneAxe',1),('Wood',64),('Stone',250),('Fiber',38),('Rope',7),('Branch',22),('Clay',30),('Meat',4),('Roast',3),('Coal',41),('Hide',2),('Lantern',1),('IronOre',17),('Berry',12),None,None]
 CX,CY,CP,CH=1216,246,143,130
 def cell(i): return CX+i%4*CP,CY+i//4*CH
 def pack(s,on=None,lit=None,gone=None,binopen=False):
     s.t(1222,218,'Yer',18,DIM); s.t(1262,218,'479 / 550',18,TXT,'Medium')
-    s.rect(1370,213,414,10,(6,10,12,255),5); s.nine('Fill',1370,213,414*.87,10,8,.6)
+    s.rect(1384,213,392,10,(6,10,12,255),5); s.nine('Fill',1370,213,414*.87,10,8,.6)
     for i,it in enumerate(ITEMS):
         x,y=cell(i); s.slot(x,y,CP-8,CH-8,it and it[0],it and it[1],'SlotOn' if i==on else 'SlotLit' if i==lit else 'Slot',it and it[1]==250,.35 if i==gone else 1)
     s.key(1216,774,278,56,'Sırala','Sort'); s.nine('Key',1502,774,278,56,20,.7); s.flip('On',1536,802,36,.35); s.t(1641,802,'1 / 2',19,TXT,'Medium','m'); s.sign('On',1746,802,36)
@@ -65,7 +66,7 @@ def head(s,a,xa=None):
     s.sign('Book',152,148,48); s.t(190,148,a,21,TXT,'Medium'); s.sign('Anvil',898,148,48); s.sign('Pack',1236,148,47); s.t(1274,148,'Çanta',21,TXT,'Medium'); s.sign('Cross',1772,148,38)
 def craft(s):
     head(s,'İş masası: hissələr'); s.t(932,148,'Düzəltmək',21,TXT,'Medium')
-    s.key(136,206,444,56,'Yalnız indi düzələnlər','Funnel'); s.sign('Tick',552,234,30)
+    s.key(136,206,444,56,'Yalnız indi düzələnlər','Funnel'); s.nine('Slot',540,219,30,30,10,.6)
     for i,(n,m,ok) in enumerate([('Plank','Taxta',1),('Plate','Lövhə',0),('Gear','Dişli çarx',0),('Cable','Kabel',0)]): s.slot(136+i%3*149,276+i//3*158,146,152,n,None,'SlotOn' if i==0 else 'Slot',al=1 if ok else .5,cap=m,cc=EMB if i==0 else DIM)
     s.nine('Slot',624,212,548,330,18,1.1); s.item('Plank',748,222,300)
     s.sign('Bench',654,580,60); s.t(694,580,'Taxta',25,TXT,'Bold'); s.rect(624,614,548,2,(60,84,92,255))
@@ -92,13 +93,19 @@ def halves(s,a,sa,n):
     grid(s,984,[i for i in ITEMS if i]); s.key(984,834,316,108,'Hamısını yığ','Down',p=19,sw=66); s.key(1308,834,320,108,'Sırala','Sort',p=19,sw=62); s.nine('Key',1636,834,145,108,20,.7); s.sign('Bin',1707,884,98)
 def m1(): s=S(); s.window('Window'); craft(s); pack(s,on=2); menu(s,1122,262,'Stone','Daş',125,250,'menu'); s.arrow(1518,300); return s
 def m2(): s=S(); s.window('Window'); craft(s); pack(s,gone=6,binopen=True); menu(s,1254,508,'Clay','Gil',30,30,'bin'); s.item('Clay',1650,806,92,.9); s.arrow(1722,872); return s
+def m5(): s=S(); s.window('Window'); craft(s); pack(s,gone=6); s.item('Clay',1812,500,96); s.nine('Menu',1762,602,146,44,22,.5); s.t(1835,624,'Yerə at: 30',18,EMB,'Bold','m'); s.arrow(1862,560); return s
+def m0():   # the look of now beside the new one
+    s=S(); a=Image.open('/mnt/project-files/design/inventar/kohne-inventar-oyundan.png').convert('RGB').crop((90,90,1830,990)); b=m6().im.crop((90*Z,90*Z,1830*Z,990*Z)); s.im=Image.new('RGB',(1920*Z,580*Z),(8,13,16))
+    for i,(m,t,c) in enumerate(((a,'Əvvəl (oyundan ekran şəkli)',TXT),(b,'Yeni (rəsmdir, oyundan deyil)',EMB))): s.im.paste(m.resize((940*Z,486*Z),Image.LANCZOS),((13+i*954)*Z,76*Z)); s.t(13+i*954+470,40,t,26,c,'Bold','m')
+    s.save=lambda q: s.im.save(q,quality=90); return s
+def m6(): s=S(); s.window('Window'); craft(s); pack(s); return s
 def m3():
     s=S(); halves(s,'Sandıq','Chest',0); s.t(146,222,'Yer',18,DIM); s.t(186,222,'345 / 400',18,TXT,'Medium'); s.rect(296,217,640,10,(6,10,12,255),5); s.nine('Fill',296,217,640*.86,10,8,.6)
     grid(s,142,[('IronOre',120),('CopperOre',60),('Coal',90),('Stone',40),('Plank',35)]); s.key(142,834,394,108,'Hamısını götür','Pack',p=20,sw=74); s.key(544,834,395,108,'Sırala','Sort',p=20,sw=62); return s
 def m4():
-    s=S(); halves(s,'Odun sobası','KilnCold',0); s.t(142,222,'Yanır, əridir: Külçə',20,EMB,'Medium')
+    s=S(); halves(s,'Odun sobası','KilnCold',0); s.t(142,222,'Yanır, əridir: Dəmir külçə',20,EMB,'Medium')
     s.t(140,268,'Əridiləcək',18,DIM); s.slot(140,286,190,176,'IronOre',12); s.t(140,484,'Dəmir filizi',18); s.t(140,556,'Yanacaq',18,DIM); s.slot(140,574,190,176,'Wood',8); s.t(140,772,'Odun',18)
-    s.item('KilnLit',338,318,380); s.t(740,386,'Hazırdır',18,DIM); s.slot(740,404,196,186,'Ingot',3,'SlotOn'); s.t(740,612,'Külçə',18); s.sign('On',716,497,30)
+    s.item('KilnLit',338,318,380); s.t(740,386,'Hazırdır',18,DIM); s.slot(740,404,196,186,'Ingot',3,'SlotOn'); s.t(740,612,'Dəmir külçə',18); s.sign('On',716,497,30)
     s.nine('Groove',380,716,296,24,12.5,.95); s.nine('Fill',386,721.5,150,13,7.5,.8); s.t(528,764,'6 ədəd qalıb, 0:22',19,TXT,'Regular','m')
     s.key(142,834,797,108,'Hazır olanı götür','Pack','KeyMain',INK,24,76,'Bold'); return s
 if __name__=='__main__': n=sys.argv[1]; globals()[n]().save(sys.argv[2])

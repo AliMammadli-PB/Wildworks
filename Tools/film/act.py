@@ -68,7 +68,7 @@ class Actor:
         for h in s.strands:
             ride(h, s.a, 'spine.006'); c = h.data; n = len(c.curves); p = np.empty(len(c.points) * 3, 'f'); c.attributes['position'].data.foreach_get('vector', p); r = p.reshape(n, -1, 3)[:, 0]; d, i = tree.query(r, k=3); w = 1 / (d + 1e-5); w /= w.sum(1, keepdims=True); i = face[i]
             for k in range(3): c.attributes.new(f'j{k}', 'INT', 'CURVE').data.foreach_set('value', i[:, k].astype('i'))
-            c.attributes.new('jw', 'FLOAT_VECTOR', 'CURVE').data.foreach_set('vector', w.astype('f').ravel()); c.attributes.new('foot', 'FLOAT_VECTOR', 'CURVE').data.foreach_set('vector', r.ravel()); m = h.modifiers.new('Drift', 'NODES'); m.node_group = g; soft = {'locks': 2.6, 'baby': 1.5, 'hair': 1.}.get(h.name.split('.')[0], 0); c.attributes.new('soft', 'FLOAT', 'CURVE').data.foreach_set('value', np.full(n, sway * soft, 'f'))
+            c.attributes.new('jw', 'FLOAT_VECTOR', 'CURVE').data.foreach_set('vector', w.astype('f').ravel()); c.attributes.new('foot', 'FLOAT_VECTOR', 'CURVE').data.foreach_set('vector', r.ravel()); m = h.modifiers.new('Drift', 'NODES'); s.hairs = getattr(s, 'hairs', []) + [m]; m.node_group = g; soft = {'locks': 2.6, 'baby': 1.5, 'hair': 1.}.get(h.name.split('.')[0], 0); c.attributes.new('soft', 'FLOAT', 'CURVE').data.foreach_set('value', np.full(n, sway * soft, 'f'))
     # ---- playing ----
     def fk(s, basis, n):
         b = s.B[n]; up = s.fk(basis, b.parent.name) if b.parent else Matrix(); r = s.rel[n]
@@ -79,9 +79,21 @@ class Actor:
         if q is not None: b.rotation_mode = 'QUATERNION'; p = s.last.get(n); q = q.copy(); p and q.make_compatible(p); s.last[n] = q; b.rotation_quaternion = q; b.keyframe_insert('rotation_quaternion', frame=f)
         if eul is not None: b.rotation_mode = 'XYZ'; b.rotation_euler = eul; b.keyframe_insert('rotation_euler', frame=f)
         if scale is not None: b.scale = scale; b.keyframe_insert('scale', frame=f)
+    def held_on(s, f, at, sides='LR', **k):
+        """play() for one whose hands do not let go: where an arm is too short, the body is pulled after it."""
+        s.e.location = at
+        for _ in range(6):
+            s.play(f, **k); v = max((s.short.get(x, Vector()) for x in sides), key=lambda v: v.length)
+            if v.length < .0008: break
+            s.e.location += v * 1.15
+        else: print('slip', s.who, f, round(v.length, 3), flush=True)
+        keyed(s.e, f, s.e.location)
+    def float_hair(s, f, metres):
+        """The tips of the long hair rise by so much: the plane falls away under them."""
+        for m in s.hairs: n = m.node_group.nodes['Float'].outputs[0]; n.default_value = metres; n.keyframe_insert('default_value', frame=f)
     def play(s, f, more=None, breath=0., hands=None, face=None, gaze=(0, 0)):
         """One frame. `more`: degrees added to the pose of the still, by bone; `breath`: 0..1; `hands`: like friend(); `face`: added to the expression of the still; `gaze`: degrees added, right and up."""
-        basis = {}
+        basis = {}; s.short = {}   # by how much, and which way, an arm is too short
         for n in ('spine.001', 'spine.002', 'spine.003', 'spine.004', 'spine.005', 'spine.006'):
             k = n.replace('.', '__'); r = np.array(s.pose.get(k, (0, 0, 0)), float) + np.array((more or {}).get(k, (0, 0, 0)), float); eul = Euler([math.radians(x) for x in r], 'XYZ'); s.put(f, n, eul=eul); m = eul.to_matrix().to_4x4(); loc = s.still[n].to_translation(); m.translation = loc; basis[n] = m
         for k, v in (more or {}).items():
@@ -89,7 +101,7 @@ class Actor:
             n = k.replace('__', '.'); n = n[:-2] + '.' + n[-1] if n[-2:] in ('_L', '_R') else n; eul = Euler([math.radians(x + y) for x, y in zip(s.pose.get(k, (0, 0, 0)), v)], 'XYZ'); s.put(f, n, eul=eul); basis[n] = eul.to_matrix().to_4x4()
         s.swell = (1 + .013 * breath, 1 + .024 * breath); s.put(f, 'spine.003', scale=(s.swell[0], 1, s.swell[1])); inv = s.e.matrix_basis.inverted(); r3 = inv.to_3x3().normalized()
         for side, (at_, way, back, elbow) in (hands or s.hands).items():
-            u, l, h = (x + side for x in ('upper_arm.', 'forearm.', 'hand.')); par = lambda n: s.fk(basis, s.B[n].parent.name) @ s.rel[n]; A = par(u).translation.copy(); T = inv @ Vector(at_); d = T - A; la, lb = s.B[u].length, s.B[l].length; n = min(d.length, (la + lb) * .995); slip = d.length - n; slip > .002 and print('slip', s.who, side, f, round(slip, 3), flush=True); d.normalize(); T = A + d * n; sd = (inv @ Vector(elbow)) - A; sd = (sd - d * sd.dot(d)).normalized(); c = (la * la + n * n - lb * lb) / (2 * la * n); E = A + d * la * c + sd * la * math.sqrt(max(0, 1 - c * c)); y1, y2 = (E - A).normalized(), (T - E).normalized(); x = y2.cross(y1).normalized()
+            u, l, h = (x + side for x in ('upper_arm.', 'forearm.', 'hand.')); par = lambda n: s.fk(basis, s.B[n].parent.name) @ s.rel[n]; A = par(u).translation.copy(); T = inv @ Vector(at_); d = T - A; la, lb = s.B[u].length, s.B[l].length; n = min(d.length, (la + lb) * .995); slip = d.length - n; d.normalize(); s.short[side] = (s.e.matrix_basis.to_3x3().normalized() @ d) * slip; T = A + d * n; sd = (inv @ Vector(elbow)) - A; sd = (sd - d * sd.dot(d)).normalized(); c = (la * la + n * n - lb * lb) / (2 * la * n); E = A + d * la * c + sd * la * math.sqrt(max(0, 1 - c * c)); y1, y2 = (E - A).normalized(), (T - E).normalized(); x = y2.cross(y1).normalized()
             def turn_to(b, y, x_): x_ = (x_ - y * x_.dot(y)).normalized(); W = Matrix((x_, y, x_.cross(y))).transposed(); q = (par(b).to_3x3().normalized().inverted() @ W).to_quaternion(); s.put(f, b, q=q); basis[b] = q.to_matrix().to_4x4()
             y = (r3 @ Vector(way)).normalized(); z = r3 @ Vector(back); z = (z - y * z.dot(y)).normalized(); xh = y.cross(z); turn_to(u, y1, x); x2 = x - y2 * x.dot(y2); t = xh - y2 * xh.dot(y2); x2.normalize(); t.normalize(); half = x2 + t; turn_to(l, y2, half if half.length > .4 else x2); turn_to(h, y, xh)
         for n, v in (('gazeX', gaze[0] / 8), ('gazeY', gaze[1] / 8), *(face or {}).items()): k = s.keys.get(n) or s.morph(n); k.value = v; k.keyframe_insert('value', frame=f)
@@ -113,6 +125,7 @@ def drift(who, ghost):
         q = node('GeometryNodeSampleIndex', data_type='FLOAT_VECTOR', domain='POINT'); L(src.outputs['Geometry'], q.inputs[0]); L(mv, q.inputs['Value']); L(named(f'j{k}', 'INT'), q.inputs['Index']); v = vm('SCALE', q.outputs[0], sep.outputs[k], True); total = v if total is None else vm('ADD', total, v)
     tm = node('GeometryNodeInputSceneTime'); ns = node('ShaderNodeTexNoise', noise_dimensions='4D'); ns.inputs['Scale'].default_value = 9.; ns.inputs['Detail'].default_value = 1; L(named('foot', 'FLOAT_VECTOR'), ns.inputs['Vector']); w = node('ShaderNodeMath', operation='MULTIPLY'); w.inputs[1].default_value = 1.1; L(tm.outputs['Seconds'], w.inputs[0]); L(w.outputs[0], ns.inputs['W']); half = node('ShaderNodeVectorMath', operation='SUBTRACT'); L(ns.outputs['Color'], half.inputs[0]); half.inputs[1].default_value = (.5, .5, .5)
     sp = node('GeometryNodeSplineParameter'); pw = node('ShaderNodeMath', operation='POWER'); L(sp.outputs[0], pw.inputs[0]); pw.inputs[1].default_value = 1.7; am = node('ShaderNodeMath', operation='MULTIPLY'); L(pw.outputs[0], am.inputs[0]); L(named('soft', 'FLOAT'), am.inputs[1]); a2 = node('ShaderNodeMath', operation='MULTIPLY'); L(am.outputs[0], a2.inputs[0]); a2.inputs[1].default_value = 3.; total = vm('ADD', total, vm('SCALE', half.outputs[0], a2.outputs[0], True))
+    fl = node('ShaderNodeValue', name='Float'); fl.outputs[0].default_value = 0.; sl = node('GeometryNodeSplineLength'); lg = node('ShaderNodeMapRange'); L(sl.outputs[0], lg.inputs['Value']); lg.inputs['From Min'].default_value = .10; lg.inputs['From Max'].default_value = .26; m1 = node('ShaderNodeMath', operation='MULTIPLY'); L(lg.outputs[0], m1.inputs[0]); L(pw.outputs[0], m1.inputs[1]); m2 = node('ShaderNodeMath', operation='MULTIPLY'); L(m1.outputs[0], m2.inputs[0]); L(fl.outputs[0], m2.inputs[1]); up = node('ShaderNodeCombineXYZ'); L(m2.outputs[0], up.inputs[2]); total = vm('ADD', total, up.outputs[0])   # only what is long: a plait, no fringe
     st = node('GeometryNodeSetPosition'); L(i.outputs[0], st.inputs[0]); L(total, st.inputs['Offset']); L(st.outputs[0], o.inputs[0]); return g
 
 def keyed(o, f, loc=None, rot=None):

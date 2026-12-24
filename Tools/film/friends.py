@@ -106,7 +106,7 @@ def palette(who):
 WIND = {}    # who -> the way the air pulls the hair, in the body's own axes
 MESSY = {}   # who -> 0..1: the wind, a fall and wet ground got into the hair
 def head_hair(who, o, co, sk, rng):
-    H = []; dark = hair_look(who + 'Hair', {'ali': .93, 'nigar': .84, 'rauf': .88}[who])
+    H = []; dark = hair_look(who + 'Hair', {'ali': .93, 'nigar': .89, 'rauf': .88}[who])
     H.append(fuzz(sk, rng))
     if who == 'ali':
         # cropped sides, a longer top pushed up and over to one side with the fingers: no fringe that sticks out
@@ -126,6 +126,8 @@ def head_hair(who, o, co, sk, rng):
         k = len(P); a = rng.random((k, 1)) * 6.28; q = np.sqrt(rng.random((k, 1))); P = P + np.cumsum(rng.normal(0, .00062, P.shape), 1) * np.linspace(0, 1, 18)[None, :, None]; tail = [P]; L = .27 + .07 * rng.random((k, 1)); Q = np.array([tie, tie + [-.002, .034, -.004], tie + [-.008, .066, -.045], tie + [-.012, .078, -.120], tie + [-.010, .074, -.215], tie + [-.006, .066, -.320]])
         for s in range(1, 17):
             t = s / 16; e = np.clip(t * (.80 + .7 * (L - .27)), 0, .9999) * (len(Q) - 1); i = np.minimum(e.astype(int), len(Q) - 2); w = e - i; g = lambda j: Q[np.clip(j, 0, len(Q) - 1)][:, 0]; c = .5 * (2 * g(i) + (g(i + 1) - g(i - 1)) * w + (2 * g(i - 1) - 5 * g(i) + 4 * g(i + 1) - g(i + 2)) * w ** 2 + (3 * g(i) - g(i - 1) - 3 * g(i + 1) + g(i + 2)) * w ** 3); R = (.010 + .020 * np.sin(min(t * 1.6, 1) * 1.57) * (1 - .72 * t * t)) * q; tail.append((c + np.c_[np.cos(a) * R, np.sin(a) * R * .8, np.sin(a * 2) * R * .3] + np.c_[.005 * np.sin(t * 8 + a), .005 * np.cos(t * 7 + a * 2), 0 * a])[:, None])
+        # the parting is a line, not a bare strip: finer hair crosses it from both sides
+        r2 = np.random.default_rng(77); rp, np_, _u = sow(sk, lambda uv, p: np.exp(-((p[:, 0] - .018) / .0075) ** 2) * (p[:, 1] < .080) * np.clip((p[:, 2] - 1.768) / .006, 0, 1), 2600, r2); H.append(strands('baby', grow(sk, rp, np_, .018 + .045 * r2.random(len(rp)), lambda p: unit(np.c_[np.sign(p[:, 0] - .018 + .004 * np.sin(p[:, 1] * 410)) * .75 + .35 * np.sin(p[:, 1] * 230), .80 + 0 * p[:, 0], .05 * np.sin(p[:, 0] * 300)]), 10, .62, .22, .08, r2, .30, (12, .5), .0006), .000036, dark))
         # the short new hair along the hairline that never stays in a tie
         rb, nb, _u = sow(sk, lambda uv, p: np.exp(-((p[:, 2] - (1.777 - .055 * np.clip((p[:, 1] - .005) / .035, 0, 1) - .012 * np.clip((abs(p[:, 0]) - .035) / .02, 0, 1))) / .006) ** 2) * (p[:, 1] < .055), 2600, rng); H.append(strands('baby', grow(sk, rb, nb, .010 + .030 * rng.random(len(rb)) ** 1.6, lambda p: unit(np.c_[np.sign(p[:, 0]) * .55, .75 + 0 * p[:, 0], .10 * np.sin(p[:, 0] * 300)]), 10, .72, .35, .10, rng, .35, (7, .5), .0008), .000028, dark))
         H.append(strands('hair', np.concatenate(tail, 1), .000042, dark)); band = np.linspace(0, 6.283, 25); H.append(cord('Band', np.c_[tie[0] + np.cos(band) * .012, tie[1] + .006 + np.sin(band) * .009, tie[2] + np.sin(band) * .006 - .002], .0032, plain_dark())); m = 420; t = rng.integers(0, 6, m); X = np.array([-.058, -.052, -.030, .036, .054, .060])[t] + rng.normal(0, .0065, m); front = sk[0][:, 1] < .10; F_ = sk[0][front]; r0 = F_[near_tree(F_[:, [0, 2]]).query(np.c_[X, 1.782 - 5 * np.maximum(abs(X) - .035, 0) ** 1.3 + rng.normal(0, .002, m)])[1]]; W_ = np.array([.13, .10, .07, .08, .12, .14])[t] * rng.uniform(.75, 1, m)   # a few locks that got loose

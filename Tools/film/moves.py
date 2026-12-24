@@ -2,7 +2,7 @@
 Each m.. builds its still from shots.py, wakes the people with act.py, and keys every frame. --save FILE.blend keeps the scene for a machine with plain Blender."""
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from act import *
-import act, shots, talk, thin, person, wild, friends
+import act, craft, shots, talk, thin, person, wild, friends
 FPS = 24
 def V(*v): return Vector(v)
 def named(*n): return [o for o in D.objects if o.name.split('.')[0] in n]
@@ -36,9 +36,9 @@ def plus(*ds):
     for d in ds:
         for k, v in d.items(): out[k] = tuple(a + b for a, b in zip(out.get(k, (0, 0, 0)), v))
     return out
-def says(line, who, face, t, at):
+def says(line, who, face, t, at, loud=1.):
     """The expression with the mouth of a recorded line on top, begun at second `at`."""
-    m, w = talk.mouth(line, t - at, who.face); f = dict(face)
+    m, w = talk.mouth(line, t - at, who.face, loud); f = dict(face)
     for k in m: f[k] = f.get(k, 0.) * (1 - w) + m[k]
     return f
 def m01():
@@ -90,7 +90,7 @@ def m06():
     still('s06'); return 4.6, flight(next(o for o in named('Plane') if o.type == 'EMPTY'), [], 48., -.6, 421)
 def m07():
     """A quiet night in the cabin: Rauf's head sinks and starts up, Ali turns from the window."""
-    S = bpy.context.scene; still('s07'); hs = [o for o in named('Shell', 'Cushion', 'Boom', 'Band') if o.parent is None]; n, r_, a = Actor('nigar', extra=hs), Actor('rauf', .001), Actor('ali'); cam = Shaken(S.camera); back = named('Backdrop'); [wide(b, 1.12, 1.5) for b in back]; b0 = [b.location.copy() for b in back]; side = S.camera.matrix_world.to_quaternion()
+    S = bpy.context.scene; still('s07'); hs = [o for o in named('Headset') if o.parent is None]; n, r_, a = Actor('nigar', extra=hs), Actor('rauf', .001), Actor('ali'); cam = Shaken(S.camera); back = named('Backdrop'); [wide(b, 1.12, 1.5) for b in back]; b0 = [b.location.copy() for b in back]; side = S.camera.matrix_world.to_quaternion()
     def frame(f, t):
         air = .35 * nz(t, 501, 1.4); br = breathe(t, 3.4); sleep = breathe(t, 4.2, 1.); sink = ease((t - .4) / 2.3) * (1 - ease((t - 2.75) / .28)); turn_ = ease((t - 2.6) / .8); glance = bump_(t, 1.1, .16, .5, .2)
         n.play(f, more=plus(quiet(t, 502), dict(spine__001=(-.6 * air, 0, 0), spine__006=(.8 * air - 3 * glance, -2 * glance, 0))), breath=br, hands=shifted(n.hands, R=(0, .004 * nz(t, 503, .6), .006 * nz(t, 504, .5)), L=(0, -.004 * nz(t, 503, .6), -.006 * nz(t, 504, .5))), gaze=(2 * glance + 1.4 * nz(t, 505, 1.1), -12 * glance + nz(t, 506, 1.2)), face={**both('eyeBlink', max(blink(t, 1.05, 1.80, 4.1), .2 * glance)), 'jawOpen': .02 * br})
@@ -117,23 +117,49 @@ def wide(b, scale, room):
     b.scale = (scale * room,) * 3; [setattr(u, 'uv', [(x - .5) * room + .5 for x in u.uv]) for u in b.data.uv_layers[0].data]
     for n in b.data.materials[0].node_tree.nodes:
         if n.type == 'TEX_IMAGE': n.extension = 'MIRROR'
+def pencil():
+    """A yellow pencil that lay on the panel."""
+    y = craft.simple('Lacquer', (.20, .11, .015), .45, 0, .2); w = craft.simple('Point', (.55, .38, .22), .8); g = craft.simple('Lead', (.03, .03, .03), .5); e = craft.simple('Rubber', (.55, .16, .14), .8); L = lambda n, p, r, m: cord(n, np.array([(0, 0, z) for z in p]), r, m); out = [L('Pencil', (-.075, .065), .0037, y), L('Eraser', (-.086, -.075), .0036, e)]
+    for n, z0, z1, r0, r1, m in (('Cone', .065, .084, .0037, .0010, w), ('Lead', .084, .088, .0010, .0002, g)): bpy.ops.mesh.primitive_cone_add(vertices=16, radius1=r0, radius2=r1, depth=z1 - z0, location=(0, 0, (z0 + z1) / 2)); o = bpy.context.object; o.name = n; o.data.materials.append(m); out.append(o)
+    return group('PencilTurn', V(0, 0, 0), out)
+def wisps(cam, n, far, power, seed=3):
+    """Torn cloud between us and the far clouds: soft sheets that face the camera, seen by it alone."""
+    r = np.random.default_rng(seed); m = D.materials.new('Wisp'); m.use_nodes = True; t = m.node_tree; N, L = t.nodes, t.links.new; N.clear(); c = N.new('ShaderNodeTexCoord'); oi = N.new('ShaderNodeObjectInfo'); nt = N.new('ShaderNodeTexNoise'); nt.noise_dimensions = '4D'; nt.inputs['Scale'].default_value = 1.5; nt.inputs['Detail'].default_value = 6; nt.inputs['Roughness'].default_value = .55; mul = N.new('ShaderNodeMath'); mul.operation = 'MULTIPLY'; mul.inputs[1].default_value = 40; L(oi.outputs['Random'], mul.inputs[0]); L(mul.outputs[0], nt.inputs['W']); L(c.outputs['Object'], nt.inputs['Vector'])
+    ln = N.new('ShaderNodeVectorMath'); ln.operation = 'LENGTH'; L(c.outputs['Object'], ln.inputs[0]); fall = N.new('ShaderNodeMapRange'); fall.interpolation_type = 'SMOOTHSTEP'; fall.inputs['From Min'].default_value = 1.; fall.inputs['From Max'].default_value = .1; L(ln.outputs['Value'], fall.inputs['Value']); th = N.new('ShaderNodeMapRange'); th.interpolation_type = 'SMOOTHSTEP'; th.inputs['From Min'].default_value = .40; th.inputs['From Max'].default_value = .72; L(nt.outputs[0], th.inputs['Value']); f = N.new('ShaderNodeMath'); f.operation = 'MULTIPLY'; L(fall.outputs[0], f.inputs[0]); L(th.outputs[0], f.inputs[1]); e = N.new('ShaderNodeEmission'); e.inputs[0].default_value = (.60, .74, 1, 1); e.inputs[1].default_value = power; q = N.new('ShaderNodeBsdfTransparent'); x = N.new('ShaderNodeMixShader'); o = N.new('ShaderNodeOutputMaterial'); L(f.outputs[0], x.inputs[0]); L(q.outputs[0], x.inputs[1]); L(e.outputs[0], x.inputs[2]); L(x.outputs[0], o.inputs[0]); out = []
+    for i in range(n):
+        me = D.meshes.new('Wisp'); me.from_pydata([(-1, -1, 0), (1, -1, 0), (1, 1, 0), (-1, 1, 0)], [], [(0, 1, 2, 3)]); me.materials.append(m); b = D.objects.new('Wisp', me); bpy.context.scene.collection.objects.link(b); b.scale = (r.uniform(2.2, 3.6), r.uniform(1.0, 1.7), 1); b.rotation_euler = cam.matrix_world.to_euler(); b.visible_diffuse = b.visible_glossy = b.visible_shadow = b.visible_transmission = False; z = far * r.uniform(.8, 1.3); out.append((b, V((i % 2 * 2 - 1) * r.uniform(.22, .50) * z, 0, -z), 18 * (i + r.uniform(0, .6)) / n))
+    return out
 def m09():
-    """The engine is dead. Nigar pulls, the plane drops and shudders, the red lamp beats; a look at the dials and up again."""
-    S = bpy.context.scene; mine = set(D.objects); still('s09'); hs = [o for o in named('Shell', 'Cushion', 'Boom') if o.parent is None] + [o for o in named('Band') if o.parent is None and o.type == 'CURVE']
-    n, a = Actor('nigar', extra=hs), Actor('ali'); cam = Shaken(S.camera); hub = named('Hub')[0]; mid = V(*[sum(c[i] for c in [hub.matrix_world @ Vector(b) for b in hub.bound_box]) / 8 for i in range(3)]); yoke = group('YokeTurn', mid, named('Grip', 'Horn', 'Hub', 'Badge')); Y0 = yoke.matrix_world.copy(); red = [o for o in named('Lamp') if o.data.color[1] < .1]; watt = [o.data.energy for o in red]; cold = [o for o in named('Lamp') if o not in red]; back = named('Backdrop'); b0 = [(b.location.copy(), b.rotation_euler.copy()) for b in back]; [wide(b, 1.16, 1.9) for b in back]; hits = ((.30, 1.7), (1.50, 1.2), (2.70, 2.1)); person.even(n.e, .45); side = S.camera.matrix_world.to_quaternion()
+    """The engine is dead and the plane falls away under them: three jolts, each from another side, the last the hardest. Nigar pulls, looks at the dials, breathes in and cries out; Ali grabs the seat before him."""
+    S = bpy.context.scene; still('s09'); hs = [o for o in named('Headset') if o.parent is None]
+    n, a = Actor('nigar', extra=hs), Actor('ali'); cam = Shaken(S.camera); hub = named('Hub')[0]; mid = V(*[sum(c[i] for c in [hub.matrix_world @ Vector(b) for b in hub.bound_box]) / 8 for i in range(3)]); yoke = group('YokeTurn', mid, named('Grip', 'Horn', 'Hub', 'Badge')); Y0 = yoke.matrix_world.copy(); red = [o for o in named('Lamp') if o.data.color[1] < .1]; watt = [o.data.energy for o in red]; back = named('Backdrop'); b0 = [(b.location.copy(), b.rotation_euler.copy()) for b in back]; [wide(b, 1.16, 1.9) for b in back]; person.even(n.e, .45); side = S.camera.matrix_world.to_quaternion(); eye = S.camera.location.copy(); n0, a0 = n.e.location.copy(), a.e.location.copy()
+    hits = ((.30, (.9, .7, 1.2)), (1.50, (.5, -2.2, .3)), (2.70, (2.7, 1.2, 2.5)))   # when; how much nose down, roll and drop
+    thrown = lambda t, late, f_, fade: [sum(k[i] * jolt(t, h + late, f_, fade) for h, k in hits) for i in range(3)]
+    pen = pencil(); sheet = shots.paper(shots.chart(), (0, 0, 0), .115, .15, 0); torn = wisps(S.camera, 9, 9., .026)
+    for v in sheet.data.vertices: v.co.z += .030 * math.cos(3.6 * v.co.y) + .012 * math.sin(5 * v.co.x + 2 * v.co.y)
+    r0 = a.hands['R']; over = ((-.262, .335, 1.352), (.05, -.97, -.12), (0, -.15, 1), (-.60, .75, 1.0)); mixed = lambda p, q, w: tuple(V(*p).lerp(V(*q), w)); GRIP = dict(index=(48, 62, 30), middle=(50, 64, 32), ring=(52, 64, 32), pinky=(54, 62, 30), thumb=(20, 18, 14)); WIDE = dict(index=(2, 8, 5), middle=(2, 8, 5), ring=(3, 9, 6), pinky=(5, 10, 6), thumb=(0, 2, 4))
     def frame(f, t):
-        j = sum(k * jolt(t, h) for h, k in hits); fall = ease((t - .3) / 3.2); fear = .5 + .5 * ease(t / 1.5); bank = 9 * nz(t, 31, .55) - 9. * fall; rattle = nz(t, 32, 9.) * (.5 + .5 * abs(j))
+        P, R, U = thrown(t, 0, 5.5, 5.); p, r, u = thrown(t, .10, 2.7, 3.4); q, s_, w_ = thrown(t, .17, 2.3, 3.0); fall = ease((t - .25) / 3.9); light = ease((t - .35) / .9); bank = 4 * nz(t, 31, .55) - 15. * fall; rattle = nz(t, 32, 9.) * (.45 + .35 * (abs(P) + abs(R)))
         # the yoke: she pulls, it shudders in her hands, she corrects the bank
-        pull = .034 * bump_(t, .42, .30, .35, .5) + .050 * ease((t - 2.45) / .45); turn_ = math.radians(17 * nz(t, 11, .85) + 6 * ease((t - 2.4) / .4) + 1.6 * nz(t, 12, 5.) + 2.2 * j); M = Matrix.Translation(V(0, pull, .30 * pull + .0016 * nz(t, 13, 6.))) @ Euler((math.radians(-3 * pull / .02), turn_, 0)).to_matrix().to_4x4(); yoke.location = Y0.translation + M.translation; yoke.rotation_mode = 'XYZ'; yoke.rotation_euler = M.to_euler(); keyed(yoke, f, yoke.location, yoke.rotation_euler); W = Matrix.Translation(yoke.location) @ M.to_3x3().to_4x4() @ Y0.inverted()
-        look = bump_(t, 1.05, .16, .55, .18); breath = .5 + .5 * math.sin(t * 2 * math.pi / 1.25 - .6)
-        n.play(f, more=dict(spine__001=(-3.0 - 1.4 * j + 60 * pull, 0, 0), spine__002=(-3.0 - 1.6 * j + 70 * pull, 1.6 * nz(t, 41, .6) + math.degrees(turn_) * .10, .9 * j + .10 * bank), spine__003=(1.2 * breath - .8 * j, 0, 0), spine__004=(1.8 * j, 1.5 * nz(t, 42, .7), 0), spine__005=(1.6 * j - 2.5 * look, 0, 0), spine__006=(3.0 + 2.8 * j - 8 * look + 1.6 * nz(t, 43, .8) + .5 * rattle, -4 * look + 4 * nz(t, 44, .6), 2.2 * nz(t, 45, .6) - 1.7 * j - .25 * bank)), breath=breath * 1.1, hands=carried(W, n.hands), gaze=(3 * look + 1.6 * nz(t, 46, 1.6), -13 * look + 1.2 * nz(t, 47, 1.5)),
-               face=says('F10', n, {'eyeBlinkLeft': max(blink(t, 1.02, 1.80, 3.25), .22 * look), 'eyeBlinkRight': max(blink(t, 1.02, 1.80, 3.25), .22 * look), 'jawOpen': .05 * breath - .03, 'browInnerUp': .35 * ease((t - 2.2) / .5) - .2 * look, 'browDownLeft': .35 * look + .10 * nz(t, 48), 'browDownRight': .35 * look + .10 * nz(t, 49), 'eyeWideLeft': .35 * ease((t - 2.3) / .3) * fear, 'eyeWideRight': .35 * ease((t - 2.3) / .3) * fear, 'noseSneerLeft': .15 * abs(j), 'noseSneerRight': .15 * abs(j)}, t, 1.90))
-        lag = sum(k * jolt(t, h + .05, 4.2, 4.) for h, k in hits); turnto = ease((t - 1.7) / .45) * (1 - ease((t - 3.1) / .5))
-        a.play(f, more=dict(spine__001=(-1.8 * lag, 0, 0), spine__002=(-1.6 * lag - 1.5 * fall, 0, 1.6 * lag), spine__003=(0, 1.5 * nz(t, 61, .6), 0), spine__005=(1.8 * lag, 3 * turnto, 0), spine__006=(2.4 * lag + 1.5 * nz(t, 62, .7), 12 * turnto + 2 * nz(t, 63, .5), 1.6 * nz(t, 64, .5))), breath=.5 + .5 * math.sin(t * 2 * math.pi / 1.05), gaze=(7 * turnto + 1.5 * nz(t, 65, 1.4), 1.5 * nz(t, 66, 1.3)), face={'eyeBlinkLeft': blink(t, .55, 1.72, 3.1), 'eyeBlinkRight': blink(t, .55, 1.72, 3.1), 'jawOpen': .06 * nz(t, 67, 1.2) + .10 * bump_(t, 2.0, .2, .3, .4), 'browInnerUp': .3 * ease((t - 1.7) / .4)})
-        beat = .30 + .70 * (.5 + .5 * math.cos((t - .15) * 2 * math.pi / .92)) ** 1.6
-        for o, w in zip(red, watt): o.data.energy = w * beat * 1.15; o.data.keyframe_insert('energy', frame=f)
-        for (p, r), b in zip(b0, back): keyed(b, f, p + side @ V(-3.0 * nz(t, 71, .35) + 1.2 * t, 5.5 * fall + 1.0 * j, 0), (side @ Euler((0, 0, math.radians(-bank))).to_quaternion()).to_euler('XYZ', b.rotation_euler))
-        cam.at(f, t, .014, .75, 3, (.75 * j + .10 * rattle, .45 * j + .08 * rattle, 1.1 * j + .22 * bank), (.004 * j, -.012 * j, -.07 * ease(t / 4)))
+        pull = .034 * bump_(t, .42, .30, .35, .5) + .050 * ease((t - 2.80) / .45); turn_ = math.radians(17 * nz(t, 11, .85) + 6 * ease((t - 2.8) / .4) + 1.6 * nz(t, 12, 5.) + 2.6 * R); M = Matrix.Translation(V(0, pull, .30 * pull + .0016 * nz(t, 13, 6.))) @ Euler((math.radians(-3 * pull / .02), turn_, 0)).to_matrix().to_4x4(); yoke.location = Y0.translation + M.translation; yoke.rotation_mode = 'XYZ'; yoke.rotation_euler = M.to_euler(); keyed(yoke, f, yoke.location, yoke.rotation_euler); W = Matrix.Translation(yoke.location) @ M.to_3x3().to_4x4() @ Y0.inverted()
+        look = bump_(t, 1.02, .16, .42, .16); breath = .5 + .5 * math.sin(t * 2 * math.pi / 1.25 - .6); gasp = bump_(t, 1.78, .20, .05, .10); cry = ease((t - 1.84) / .14); word = bump_(t, 2.02, .10, .10, .25) + bump_(t, 2.50, .10, .12, .22) + 1.2 * bump_(t, 3.24, .10, .30, .25); wide_ = .30 * ease((t - .3) / .2) * (1 - look) + .65 * cry; lids = max(blink(t, 1.00, 1.62, 2.98), .22 * look) - (.16 * ease((t - .3) / .2) * (1 - look) + .24 * cry) * (1 - blink(t, 1.00, 1.62, 2.98))
+        lift = .020 * light + .010 * u + .012 * gasp; up = 13 * light + 7 * u + 8 * gasp + 4 * cry
+        n.held_on(f, n0 + V(.010 * r, -.010 * p, lift), more=dict(shoulder_L=(up + 3 * r, 0, 0), shoulder_R=(up - 3 * r, 0, 0), spine__001=(-2.4 * p + 60 * pull, 0, 2.0 * r), spine__002=(-2.6 * p + 70 * pull, 1.6 * nz(t, 41, .6) + math.degrees(turn_) * .10, 2.6 * r + .10 * bank), spine__003=(1.2 * breath - 1.4 * p - 2.5 * gasp, 0, 1.0 * r), spine__004=(2.6 * q + 2 * word, 1.5 * nz(t, 42, .7), -1.2 * s_), spine__005=(2.6 * q - 2.5 * look + 2.0 * word, 0, -1.6 * s_), spine__006=(2.5 + 4.0 * q - 8 * look - 3.5 * gasp - 2.0 * word + 1.6 * nz(t, 43, .8) + .5 * rattle, -4 * look + 4 * nz(t, 44, .6), 2.2 * nz(t, 45, .6) - 3.6 * s_ - .22 * bank)), breath=breath * (1 - cry) + 1.3 * gasp, hands=carried(W, n.hands), gaze=(3 * look + 1.6 * nz(t, 46, 1.6), -13 * look + 1.2 * nz(t, 47, 1.5)),
+               face=says('F10', n, {'eyeBlinkLeft': lids, 'eyeBlinkRight': lids, 'jawOpen': .05 * breath - .03 + .20 * gasp + .10 * cry, 'browInnerUp': .45 * cry + .2 * gasp - .2 * look, 'browDownLeft': .35 * look + .10 * nz(t, 48), 'browDownRight': .35 * look + .10 * nz(t, 49), 'browOuterUpLeft': .25 * cry, 'browOuterUpRight': .25 * cry, 'eyeWideLeft': wide_, 'eyeWideRight': wide_, 'noseSneerLeft': .15 * abs(P) + .20 * cry, 'noseSneerRight': .15 * abs(P) + .20 * cry, 'cheekSquintLeft': .15 * cry, 'cheekSquintRight': .15 * cry}, t, 1.90, 1.75))
+        n.float_hair(f, .075 * light + .035 * w_)
+        # Ali: thrown aside by the second jolt, the hand flies to the top of the seat before him and stays there
+        lp, lr, lu = thrown(t, .13, 2.4, 3.2); reach_ = ease((t - 1.60) / .24); shut = ease((t - 1.80) / .12); turnto = ease((t - 1.95) / .40); arc = .05 * bump_(t, 1.72, .12, .0, .12); hold = [mixed(x, y, reach_) for x, y in zip(r0, over)]; hold[0] = tuple(V(*hold[0]) + V(0, 0, arc))
+        a.held_on(f, a0 + V(.018 * lr, -.075 * reach_ - .014 * lp, .018 * light + .010 * lu), 'R', more=dict(shoulder_L=(12 * light + 6 * lu, 0, 0), shoulder_R=(12 * light + 6 * lu + 6 * reach_, 0, 0), spine__001=(-2.6 * lp + 5 * reach_, 0, 2.4 * lr), spine__002=(-2.6 * lp + 5 * reach_, 0, 3.4 * lr), spine__003=(0, 1.5 * nz(t, 61, .6), 1.5 * lr), spine__005=(3.0 * lp - 4 * reach_, 5 * turnto, -2.0 * lr), spine__006=(4.4 * lp - 5 * reach_ + 1.5 * nz(t, 62, .7), 15 * turnto + 2 * nz(t, 63, .5), -4.0 * lr + 1.6 * nz(t, 64, .5) - .15 * bank)), breath=.5 + .5 * math.sin(t * 2 * math.pi / 1.05), hands={**a.hands, 'R': tuple(hold)}, gaze=(11 * turnto + 1.5 * nz(t, 65, 1.4), 1.5 * nz(t, 66, 1.3)), face={'eyeBlinkLeft': blink(t, .55, 1.90, 3.1), 'eyeBlinkRight': blink(t, .55, 1.90, 3.1), 'eyeWideLeft': .5 * reach_, 'eyeWideRight': .5 * reach_, 'jawOpen': .06 * nz(t, 67, 1.2) + .16 * bump_(t, 1.70, .1, .3, .4), 'browInnerUp': .3 * reach_})
+        for k, v in friends.PINCH.items():
+            for j, d in enumerate(v): d = d + (WIDE[k][j] - d) * min(1, reach_ * 1.6); d = d + (GRIP[k][j] - d) * shut; a.put(f, ('thumb' if k == 'thumb' else 'f_' + k) + f'.0{j + 1}.R', eul=(math.radians(d if k == 'thumb' else -d), 0, 0))
+        # what lay loose hangs in the air
+        k = max(0., t - .34); keyed(pen, f, V(-.100 + .012 * k + .02 * R, -.22 + .015 * math.sin(k), .950 + .15 * (1 - math.exp(-k * 3.2)) + .030 * k + .9 * max(0, t - 2.74) ** 1.15 if k else .90), (.9 + 1.3 * k, .7 + .8 * k, .9 * k)); k = max(0., t - 1.54); keyed(sheet, f, V(.525 + .012 * math.sin(3 * k), .01 - .05 * k, 1.02 + .17 * (1 - math.exp(-k * 3)) + .10 * k + .3 * max(0, t - 2.74)), (1.25 + .8 * math.sin(1.9 * k), .4 * math.sin(2.6 * k + 1), .5 + .7 * k))
+        beat = .62 + .38 * (.5 + .5 * math.cos((t - .15) * 2 * math.pi / .92)) ** 1.6
+        for o, w in zip(red, watt): o.data.energy = w * beat * 1.2; o.data.keyframe_insert('energy', frame=f)
+        run = max(0., t - .25); roll = (side @ Euler((0, 0, math.radians(-bank))).to_quaternion())
+        for (p_, r_), b in zip(b0, back): keyed(b, f, p_ + side @ V(-3.0 * nz(t, 71, .35) + 1.0 * t, 1.25 * run ** 1.5 + 1.1 * U, 0), roll.to_euler('XYZ', b.rotation_euler))
+        for b, c_, y0 in torn: y = (y0 + 3.0 * t + 2.4 * run ** 1.6) % 18 - 9; keyed(b, f, eye + side @ (V(c_.x, y, c_.z)))
+        cam.at(f, t, .014, .75, 3, (1.2 * P + .12 * rattle, .9 * R + .10 * rattle, 2.0 * R + .20 * bank), (.010 * R, -.024 * U, -.07 * ease(t / 4)))
     return 4., frame
 def m10():
     """Rauf in the open door: a look at us, a breath, and he lets himself fall into the night."""

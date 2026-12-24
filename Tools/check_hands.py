@@ -29,6 +29,9 @@ def surface(a, b, c, step=.25):  # points all over the triangles, for distances
 for f in sorted(Path(sys.argv[1] if len(sys.argv) > 1 else 'Saved/Hands').glob('*.json')):
     d = json.loads(f.read_text())
     v = np.array(d['verts']).reshape(-1, 5); p, bone, mat = v[:, :3], v[:, 3].astype(int), v[:, 4].astype(int)
+    for side, (back, thumb, turned) in zip('rl', d.get('wrist', [])):  # what the pose asks of the wrist, against what a person's can do (GenesisArms.cpp, Within)
+        ok = -62 <= back <= 60 and -46 <= thumb <= 21 and -90 <= turned <= 90
+        print(f"{f.stem} {side}: wrist folded {back:.0f}, to the thumb {thumb:.0f}, forearm turned {turned:.0f} deg{'' if ok else '  NO WRIST DOES THIS'}")
     names = [b[0] for b in d['bones']]; at = {b[0]: np.array(b[1:]) for b in d['bones']}
     of = np.array(names)[bone]; tri = np.array(d['tris']).reshape(-1, 3)
     bad = [s for s in d['slots'] if s[1] in ('None', 'WorldGridMaterial', 'DefaultMaterial')]

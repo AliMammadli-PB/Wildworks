@@ -209,6 +209,7 @@ public:
 	bool Filled(const FGXSite& P) const;
 	UPROPERTY() TArray<FGXTruck> Trucks;
 	UPROPERTY() TArray<FVector> Cut;
+	static bool SameTree(const FVector& A,const FVector& B) {return FVector::DistSquared2D(A,B)<2&&FMath::Abs(A.Z-B.Z)<130;} // before 0.9.3 trees stood higher
 	UPROPERTY() TArray<float> CutAt; // when each of Cut was felled or mined out, in Time; it grows back from there
 	UPROPERTY() TArray<FVector> CutWhere; // where on each trunk the axe went in, in the tree's own space; empty in older saves
 	UPROPERTY() TArray<FVector> Pruned; // young trees the axe has taken

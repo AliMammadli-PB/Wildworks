@@ -450,6 +450,13 @@ void AWWIsland::Plant(int32 Kind, FIntPoint Tile)
 	TArray<TArray<FTransform>, TInlineAllocator<8>> Mesh;
 	Mesh.SetNum(Models.Num());
 	auto Whole = [&](int32 M) { const FString Is = Models[M]->GetName(); return Is.Contains(TEXT("SeaRock")) || Is.Contains(TEXT("MountainRock")) || Is.Contains(TEXT("SeaStack")); }; // closed all round, with a foot some metres under its zero
+	// What stands on a stem: trees, and our own young and dead ones. Their origin is the ground, and the roots spread there and run on into it.
+	TArray<bool, TInlineAllocator<8>> Stem;
+	for (const auto& Look : Models)
+	{
+		const FString Is = Look->GetName();
+		Stem.Add((K.Ways & Tree) || Is.StartsWith(TEXT("GX_Tree_")) || Is.StartsWith(TEXT("GX_DeadTree")) || Is.StartsWith(TEXT("GX_Pine")) || Is.StartsWith(TEXT("GX_Fir")) || Is.StartsWith(TEXT("GX_Spruce")));
+	}
 	const bool bBig = (K.Ways & (Tree | Hard)) != 0;
 	const int32 Rich = K.Ways & Covers ? Scalability::GetQualityLevels().FoliageQuality : 3; // a weak computer has half of the cover, the weakest none
 	if (Rich <= 0) return;
@@ -514,6 +521,12 @@ void AWWIsland::Plant(int32 Kind, FIntPoint Tile)
 			const FBoxSphereBounds B = Models[M]->GetBounds();
 			const float Tall = Size * Times, Wide1 = Thick * Times;
 			Out = FTransform(Turn, P - Turn.GetUpVector() * Bottom(B) * Tall - FVector(0, 0, K.Sink * (K.Small > 20 ? 1.f : Tall) + (1 - Up.Z) * (K.Ways & Tree ? 60 : 0)), FVector(Wide1, Wide1, Tall));
+			if (Stem[M] && !(K.Ways & Lies)) // set down on their lowest point they stood up to half a metre high, on the tips of their roots; on a slope the side that looks down needs more
+			{
+				const double Fall = FMath::Min(FMath::Sqrt(FMath::Max(0., 1 - Up.Z * Up.Z)) / FMath::Max(.3, Up.Z), .8);
+				const double Foot = (Models[M]->GetName().StartsWith(TEXT("GX_")) ? 3 : 10) * Tall + 55 * Fall * FMath::Min(Tall, 1.5f);
+				if (const double Rise = Out.GetLocation().Z - (P.Z - Foot); Rise > 0) Out.AddToTranslation(FVector(0, 0, -Rise)); // only ever down; a felled one is known by its place (UGenesisSave::SameTree)
+			}
 			const double Height = 2 * B.BoxExtent.Z * Tall;
 			// Whatever lies on a broad foot, a stone, a root, a fallen trunk: its whole rim goes into the ground. What stands on a stem has a box as wide as its crown, and is left alone.
 			if (K.Ways & Tree || Height > 2.4 * B.BoxExtent.Size2D() * Wide1 || B.BoxExtent.Size2D() * Wide1 < 35) return true;

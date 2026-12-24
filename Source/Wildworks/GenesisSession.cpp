@@ -165,7 +165,15 @@ FVector UGenesisSession::Land(FVector P) const
 	// What the player built is left out, or after a reload the things under a house would lie on its roof.
 	Q.AddIgnoredActor(C); SkipUnits(Q);
 	// The hills of Fir Vale stand higher than that, and nothing hangs over its ground.
-	return C->GetWorld()->LineTraceSingleByChannel(Hit,FVector(P.X,P.Y,Origin.Z+(AWWIsland::Of(C)?32000:Slot==TEXT("Genesis_FirVale")?9000:1500)),FVector(P.X,P.Y,Origin.Z-(AWWIsland::Of(C)?12000:6000)),ECC_WorldStatic,Q)?Hit.ImpactPoint:FVector(P.X,P.Y,-2000000);
+	auto Down=[&]{return C->GetWorld()->LineTraceSingleByChannel(Hit,FVector(P.X,P.Y,Origin.Z+(AWWIsland::Of(C)?32000:Slot==TEXT("Genesis_FirVale")?9000:1500)),FVector(P.X,P.Y,Origin.Z-(AWWIsland::Of(C)?12000:6000)),ECC_WorldStatic,Q);};
+	bool bLand=Down();
+	for (int32 N=0;N<4&&bLand;N++) // a trunk stops this ray as it stops a man, and what is laid out there would stand on its top
+	{
+		const auto* Tree=Cast<AWWResourceNode>(Hit.GetActor());
+		if (!Tree||Tree->Item!="Wood") break;
+		Q.AddIgnoredActor(Tree);bLand=Down();
+	}
+	return bLand?Hit.ImpactPoint:FVector(P.X,P.Y,-2000000);
 }
 double UGenesisSession::Dip(FVector P, double Reach) const
 {
@@ -658,7 +666,7 @@ void UGenesisSession::Populate()
 	for (TActorIterator<AWWResourceNode> A(C->GetWorld());A;++A)
 	{
 		if (A->Item=="Wood") Dress(*A);
-		if (const int32 I=S->Cut.IndexOfByPredicate([&](FVector P){return P.Equals(A->GetActorLocation(),1);});I>=0)
+		if (const int32 I=S->Cut.IndexOfByPredicate([&](FVector P){return UGenesisSave::SameTree(P,A->GetActorLocation());});I>=0)
 		{
 			A->StayFelled(S->CutWhere.IsValidIndex(I)?S->CutWhere[I]:FVector::ZeroVector);
 			if(!A->OwnStump())A->SetActorEnableCollision(false);

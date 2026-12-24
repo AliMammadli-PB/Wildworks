@@ -54,7 +54,7 @@ void UGenesisSession::Dress(AWWResourceNode* Tree)
 }
 void UGenesisSession::Scar(AWWResourceNode* Tree)
 {
-	if (const FGXWound* Was=S->Wounds.FindByPredicate([&](const FGXWound& W){return W.Tree.Equals(Tree->GetActorLocation(),1);})) Tree->Wound(Was->Places,Was->Blows);
+	if (const FGXWound* Was=S->Wounds.FindByPredicate([&](const FGXWound& W){return UGenesisSave::SameTree(W.Tree,Tree->GetActorLocation());})) Tree->Wound(Was->Places,Was->Blows);
 }
 void UGenesisSession::Lend(FVector At,double Reach,int32 Most)
 {
@@ -76,7 +76,7 @@ void UGenesisSession::Lend(FVector At,double Reach,int32 Most)
 			N->FinishSpawning(Was);
 			Dress(N);
 			Loans.Add({N,Wood,I,Was});
-			if (const int32 Felled=S->Cut.IndexOfByPredicate([&](const FVector& P){return P.Equals(Was.GetLocation(),1);});Felled>=0)
+			if (const int32 Felled=S->Cut.IndexOfByPredicate([&](const FVector& P){return UGenesisSave::SameTree(P,Was.GetLocation());});Felled>=0)
 			{
 				N->StayFelled(S->CutWhere.IsValidIndex(Felled)?S->CutWhere[Felled]:FVector::ZeroVector);
 				if (!N->OwnStump()) N->SetActorEnableCollision(false);
@@ -453,8 +453,8 @@ void UGenesisSession::FindWild()
 	for (const FVector& P:S->Pruned) // the axe has been here
 	{
 		for (const auto& Weak:Thicket) if (auto* Painted=Weak.Get();Painted&&Painted->GetStaticMesh()&&WWYoung(Painted->GetStaticMesh()->GetPathName()))
-			for (int32 I:Painted->GetInstancesOverlappingSphere(P,40,true))
-				if (FTransform T;Painted->GetInstanceTransform(I,T,true)&&T.GetLocation().Equals(P,2)) {T.SetScale3D(FVector(.001));Painted->UpdateInstanceTransform(I,T,true,true,true);}
+			for (int32 I:Painted->GetInstancesOverlappingSphere(P,130,true))
+				if (FTransform T;Painted->GetInstanceTransform(I,T,true)&&UGenesisSave::SameTree(T.GetLocation(),P)) {T.SetScale3D(FVector(.001));Painted->UpdateInstanceTransform(I,T,true,true,true);}
 		for (const auto& Weak:Young) if (auto* A=Weak.Get();A&&A->GetActorLocation().Equals(P,2)) A->Destroy();
 	}
 	auto Free=[&](FVector P,double Room)
@@ -589,8 +589,11 @@ void UGenesisSession::ValeTrees()
 		static const float Often[]={.17f,.34f,.24f,.2f,.2f};
 		if (Lot>Often[Side]||!Clear(Flat)||!Room(Flat,430)) continue;
 		const FVector P=Land(Flat);
-		if (P.Z<-1000000||InWater(P)||FMath::Abs(Land(P+FVector(130,0,0)).Z-P.Z)>62||FMath::Abs(Land(P-FVector(130,0,0)).Z-P.Z)>62||FMath::Abs(Land(P+FVector(0,130,0)).Z-P.Z)>62) continue; // and not on a boulder
-		Sets.FindOrAdd(Sorts[Side][FMath::Min(Sorts[Side].Num()-1,int32(Pick*Sorts[Side].Num()))]).Add(FTransform(FRotator(R.FRandRange(-2.f,2.f),Turn,R.FRandRange(-2.f,2.f)),P-FVector(0,0,14),FVector(Size)));
+		if (P.Z<-1000000||InWater(P)) continue;
+		double Tip=0; // how much the land falls or rises a step away
+		for (const FVector& Step:{FVector(130,0,0),FVector(-130,0,0),FVector(0,130,0)}) Tip=FMath::Max(Tip,FMath::Abs(Land(P+Step).Z-P.Z));
+		if (Tip>62) continue; // and not on a boulder
+		Sets.FindOrAdd(Sorts[Side][FMath::Min(Sorts[Side].Num()-1,int32(Pick*Sorts[Side].Num()))]).Add(FTransform(FRotator(R.FRandRange(-2.f,2.f),Turn,R.FRandRange(-2.f,2.f)),P-FVector(0,0,14+Tip*.45),FVector(Size)));
 		Near1.FindOrAdd(Square(P)).Add(P);
 		All++;
 	}

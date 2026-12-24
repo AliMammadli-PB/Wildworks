@@ -356,7 +356,7 @@ void UGenesisSession::PassNight()
 static constexpr float GXTreeSeconds=2160,GXOreSeconds=900; // half a day, and a fifth of one
 void UGenesisSession::Fell(FVector At,FVector Where)
 {
-	if(S->Cut.ContainsByPredicate([&](const FVector& P){return P.Equals(At,1);}))return;
+	if(S->Cut.ContainsByPredicate([&](const FVector& P){return UGenesisSave::SameTree(P,At);}))return;
 	S->Cut.Add(At);S->CutAt.Add(S->Time);
 	if(S->FirstCut.IsZero())S->FirstCut=S->Cut[0];
 	if(!Self("first.fell")&&S->Seen.Contains("Self.first.fell"))Self("fell");
@@ -371,7 +371,7 @@ void UGenesisSession::GrowBack()
 	{
 		if(!A->bSpent)continue;
 		const FVector At=A->GetActorLocation();
-		const int32 I=S->Cut.IndexOfByPredicate([&](const FVector& P){return P.Equals(At,1);});
+		const int32 I=S->Cut.IndexOfByPredicate([&](const FVector& P){return UGenesisSave::SameTree(P,At);});
 		if(I<0||S->Time-S->CutAt[I]<(A->Item=="Wood"?GXTreeSeconds:GXOreSeconds))continue;
 		if(FVector::DistSquared2D(At,C->GetActorLocation())<1500*1500)continue;
 		bool bBuilt=false;EachPiece([&](const FGXUnit& U){bBuilt|=FVector::DistSquared2D(U.Pos,At)<330*330;});

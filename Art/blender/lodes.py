@@ -34,13 +34,13 @@ ORE = dict(
     IronOre=dict(rock=('rock_ground_02', (.150, .118, .100)), cell=185, crack=11, lump=(25, 1.), a=(.21, .185, .185), b=(.150, .044, .022), c=(.36, .125, .038), spots=.30, metal=.62, rough=.40, stain=(.215, .060, .026), much=.66),
     CopperOre=dict(rock=('rock_ground_02', (.175, .165, .145)), cell=150, crack=12, lump=(24, 1.), a=(.050, .140, .078), b=(.120, .092, .066), c=(.62, .27, .11), spots=.11, metal=.6, rough=.55, stain=(.052, .140, .080), much=.62, reach=13., vein=.75, green=.16),
     Coal=dict(rock=('rock_ground_02', (.125, .115, .105)), cell=190, crack=15, lump=(27, .9), a=(.013, .013, .015), b=(.030, .029, .030), c=(.055, .055, .060), spots=.25, metal=0., rough=.27, stain=(.018, .017, .017), much=.72),
-    Stone=dict(rock=('rocks_ground_09', (.255, .240, .215)), cell=160, crack=12, lump=(33, 1.1), a=(.36, .345, .315), b=(.25, .235, .21), c=(.46, .44, .40), spots=.3, metal=0., rough=.86, stain=(.40, .38, .34), much=.35),
-    Quartz=dict(rock=('lichen_rock', (.165, .150, .140)), cell=185, crack=12, lump=(17, 2.1), a=(.80, .79, .77), b=(.58, .56, .56), c=(.74, .58, .52), spots=.22, metal=0., rough=.13, stain=(.60, .58, .54), much=.32),
+    Stone=dict(rock=('rocks_ground_09', (.150, .145, .134)), cell=160, crack=12, lump=(33, 1.1), a=(.215, .208, .192), b=(.140, .134, .122), c=(.30, .29, .265), spots=.3, metal=0., rough=.86, stain=(.22, .21, .19), much=.35),
+    Quartz=dict(rock=('rock_ground_02', (.115, .098, .088)), cell=185, crack=12, lump=(17, 2.1), a=(.80, .79, .77), b=(.58, .56, .56), c=(.74, .58, .52), spots=.22, metal=0., rough=.13, stain=(.50, .47, .44), much=.30, reach=16., vein=.6),
     Titanium=dict(rock=('rock_ground_02', (.250, .235, .220)), cell=185, crack=12, lump=(22, 1.1), a=(.060, .068, .092), b=(.125, .135, .165), c=(.62, .60, .56), spots=.20, metal=.78, rough=.30, stain=(.060, .062, .075), much=.55),
     Sulfur=dict(rock=('rocks_ground_09', (.200, .185, .160)), cell=170, crack=13, lump=(21, 1.), a=(.80, .60, .040), b=(.62, .40, .018), c=(.90, .80, .30), spots=.3, metal=0., rough=.55, stain=(.66, .50, .060), much=.75),
     Salt=dict(rock=('mud_cracked_dry_riverbed_002', (.52, .47, .42)), cell=135, crack=10, lump=(24, .95), a=(.84, .81, .78), b=(.72, .56, .50), c=(.92, .91, .90), spots=.35, metal=0., rough=.22, stain=(.82, .80, .77), much=.80),
     Sand=dict(rock=('coast_sand_03', (.40, .29, .17)), cell=125, crack=12, lump=(0, 0), a=(.52, .39, .23), b=(.40, .28, .155), c=(.62, .52, .37), spots=.3, metal=0., rough=.95, stain=(.50, .37, .22), much=.55),
-    Clay=dict(rock=('mud_cracked_dry_riverbed_002', (.36, .185, .105)), cell=105, crack=9, lump=(26, .85), a=(.27, .098, .047), b=(.20, .070, .034), c=(.33, .155, .090), spots=.3, metal=0., rough=.42, stain=(.30, .125, .066), much=.45))
+    Clay=dict(rock=('mud_cracked_dry_riverbed_002', (.30, .135, .066)), cell=105, crack=9, lump=(26, .85), a=(.27, .098, .047), b=(.20, .070, .034), c=(.33, .155, .090), spots=.3, metal=0., rough=.42, stain=(.30, .125, .066), much=.45))
 def make(item):
     o = ORE[item]; s0 = 100 + 17 * list(ORE).index(item); soil = item in ('Clay', 'Sand', 'Salt'); p = ((N.arange(PIC) + .5) / PIC * WIDE - WIDE / 2).astype('f'); X, Y = N.meshgrid(p, p); R = N.hypot(X, Y); A = N.arctan2(Y, X)
     # the plates: thick in the middle ring, thinner outward, some sunk, the last ones lost in the ground

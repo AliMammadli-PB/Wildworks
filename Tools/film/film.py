@@ -137,11 +137,12 @@ def rivers():
             a, b = p[max(0, k - 1)], p[min(len(p) - 1, k + 1)]; d = Vector((b['x'] - a['x'], a['y'] - b['y'], 0)).normalized(); s = Vector((-d.y, d.x, 0)) * (q['half'] / 100 + .4); c = Vector((q['x'] / 100, -q['y'] / 100, q['z'] / 100 + .06)); v += [c - s, c + s]
             if k: n = len(v); f.append((n - 4, n - 3, n - 1, n - 2))
     mesh('Rivers', v, f, paint('River', (.05, .08, .08), .1, haze=True))
+CLEAR = 2.4   # metres without a tree round the place where he comes down
 def firs(box_=None, much=1., near=None):
     """Trees as plain cones, thick where the island's wood is thick. near: (x, y, r) a place whose trees are listed and made finer."""
     r = np.random.default_rng(11); x0, y0, x1, y1 = box_ or (-2000, -2000, 2000, 2000); n = int((x1 - x0) * (y1 - y0) / 31 * much); x, y = r.uniform(x0, x1, n), r.uniform(y0, y1, n); maps = np.fromfile(I / 'maps.bin', np.uint8).reshape(4, 1008, 1008)
     b = maps[0][(y / 4 + 504).astype(int), (x / 4 + 504).astype(int)]; want = np.array([0, 0, .30, .46, .07, .11, .02, 0, .02, .02])[b]; clump = .55 + .45 * np.sin(x / 37 + 1.7 * np.sin(y / 53)) * np.sin(y / 41 + 1.3 * np.sin(x / 61)); z = H[np.clip(y + 2016, 0, 4032).astype(int), np.clip(x + 2016, 0, 4032).astype(int)]
-    ok = (r.random(n) < want * clump * 1.5) & (z > SEA + 1.5) & (maps[3][(y / 4 + 504).astype(int), (x / 4 + 504).astype(int)] == 0) & (np.hypot(x - 60, y - 120) > 14) & (np.hypot(x - 92, y - 98) > 2.4)
+    ok = (r.random(n) < want * clump * 1.5) & (z > SEA + 1.5) & (maps[3][(y / 4 + 504).astype(int), (x / 4 + 504).astype(int)] == 0) & (np.hypot(x - 60, y - 120) > 14) & (np.hypot(x - 92, y - 98) > CLEAR)
     x, y, z = x[ok], y[ok], z[ok]; h = r.uniform(9, 21, len(x)) * np.where(b[ok] >= 8, .55, 1); v, f = [], []; sides = 6
     ang = np.arange(sides) * 2 * np.pi / sides; V = []
     for lo, hi, rad in ((.10, .62, .20), (.38, .86, .145), (.66, 1., .09)):
@@ -559,7 +560,7 @@ def settings(n):
     except Exception as e: print('on the processor:', e, flush=True)
 def shoot(n):
     global FAR
-    globals()['DARK'] = n > 500; globals()['NOW'] = n - 500 if n > 500 else n; FAR = {4: 30000.}.get(NOW, 11000.); clear(); mats.clear(); PARTS.clear(); BODIES.clear(); go = SHOTS[n](); settings(n); S.view_settings.exposure += A.lift; S.render.use_motion_blur = S.render.use_motion_blur and not A.still; count = round(SECONDS[n] * FPS); S.frame_start, S.frame_end = 1, count; asked = [int(f) for f in A.frames.split(',')] if A.frames else list(range(1, count + 1, A.step)); keyed = set()
+    globals()['DARK'] = n > 500; globals()['CLEAR'] = 26. if n == 299 else 2.4; globals()['NOW'] = n - 500 if n > 500 else n; FAR = {4: 30000.}.get(NOW, 11000.); clear(); mats.clear(); PARTS.clear(); BODIES.clear(); go = SHOTS[n](); settings(n); S.view_settings.exposure += A.lift; S.render.use_motion_blur = S.render.use_motion_blur and not A.still; count = round(SECONDS[n] * FPS); S.frame_start, S.frame_end = 1, count; asked = [int(f) for f in A.frames.split(',')] if A.frames else list(range(1, count + 1, A.step)); keyed = set()
     for f in sorted({q for a in asked for q in (a - 1, a, a + 1)}):   # its neighbours too, for the blur
         for o in go((f - 1) / FPS, f) + [cam]: key(o, f, 'location', 'rotation_euler' if o.rotation_mode == 'XYZ' else 'rotation_quaternion', 'scale')
         if cam.data.dof.use_dof: cam.data.dof.keyframe_insert('focus_distance', frame=f)

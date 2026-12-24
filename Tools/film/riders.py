@@ -119,11 +119,15 @@ def _face(s, f, R, at):
     t = f / FPS; r = random.Random(s.seed); k = 0.; b = r.uniform(.3, 1.6)
     while b < t + 1:   # one blink every two to four seconds
         k = max(k, 1 - min(1, abs(t - b) / .085)); b += r.uniform(1.6, 3.8) * (1 - .35 * s.mood)
+    if getattr(s, 'shut', False): k = 1.   # asleep
     hold_ = int(t / .75 + s.seed); j = random.Random(hold_ * 7 + s.seed); yaw, pitch = s.look[0] + j.uniform(-.045, .045), s.look[1] + j.uniform(-.03, .02); H = R['Head']
     for e in ('LEye', 'REye'): R[e] = H @ Matrix.Rotation(yaw, 3, 'Z') @ Matrix.Rotation(-pitch, 3, 'Y')
     m = s.mood; down = mix(.0034, .0006, m) + (.0100 - mix(.0034, .0006, m)) * ease(k) - .0022 * min(0, pitch) / -.3 * -1; out = {}
     for q in 'LR':
         c = 1 if q == 'L' else -1; out[f'{q}EyeBlinkTop'] = (0, 0, -down); out[f'{q}EyeBlinkBottom'] = (0, 0, mix(.0010, .0014, m)); out[f'{q}InnerEyebrow'] = (0, -c * .0016 * m, .0042 * m - .0008 * (1 - m)); out[f'{q}OuterEyebrow'] = (0, 0, .0010 * m); out[f'{q}MouthCorner'] = (-.0010 * m, c * .0022 * m, -.0022 * m); out[f'{q}Caninus'] = (0, c * .0005 * m, .0012 * m)
+    g = getattr(s, 'glad', 0.)   # a smile with the mouth shut: its corners out and up, the lower lids with them
+    if g:
+        for q, c in (('L', 1), ('R', -1)): x_, y_, z_ = out[f'{q}MouthCorner']; out[f'{q}MouthCorner'] = (x_ - .0022 * g, y_ + c * .0042 * g, z_ + .0046 * g); x_, y_, z_ = out[f'{q}EyeBlinkBottom']; out[f'{q}EyeBlinkBottom'] = (x_, y_, z_ + .0012 * g)
     if m: R['MJaw'] = H @ Matrix.Rotation(.085 * m, 3, 'Y'); [R.__setitem__(u, R['MJaw']) for u in ('MBottomLip', 'LMouthBottom', 'RMouthBottom', 'MTongue') if u in s.P]
     return out
 Rider.face = _face

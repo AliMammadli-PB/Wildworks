@@ -123,6 +123,7 @@ exec(compile((Path(__file__).parent / 'lamp.py').read_text(encoding='utf-8'), 'l
 exec(compile((Path(__file__).parent / 'endings.py').read_text(encoding='utf-8'), 'endings.py', 'exec'), globals())
 exec(compile((Path(__file__).parent / 'endings2.py').read_text(encoding='utf-8'), 'endings2.py', 'exec'), globals())
 exec(compile((Path(__file__).parent / 'friends.py').read_text(encoding='utf-8'), 'friends.py', 'exec'), globals())
+exec(compile((Path(__file__).parent / 'trip.py').read_text(encoding='utf-8'), 'trip.py', 'exec'), globals())
 exec(compile((Path(__file__).parent / 'closeups.py').read_text(encoding='utf-8'), 'closeups.py', 'exec'), globals())
 EXPOSE.update({n: 1. for n in range(101, 124)}); EXPOSE.update({109: .4, 110: .3, 111: .3, 112: .3, 114: .2, 116: .7, 120: .32, 121: .4, 122: .4})
 exec(compile((Path(__file__).parent / 'dark.py').read_text(encoding='utf-8'), 'dark.py', 'exec'), globals())

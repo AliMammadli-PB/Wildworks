@@ -1,251 +1,191 @@
 {
- "seconds": 118.7,
+ "seconds": 89.5,
  "shots": [
   {
-   "shot": 101,
-   "seconds": 6.0,
-   "start": 0,
-   "lines": [],
-   "from": 1.0
-  },
-  {
-   "shot": 102,
-   "seconds": 3.5,
-   "start": 6.0,
-   "lines": []
-  },
-  {
-   "shot": 104,
+   "shot": 291,
    "seconds": 5,
+   "start": 0,
+   "lines": [
+    [
+     "G01",
+     0.8
+    ]
+   ]
+  },
+  {
+   "shot": 292,
+   "seconds": 4.5,
+   "start": 5,
+   "lines": [
+    [
+     "G02",
+     5.4
+    ]
+   ]
+  },
+  {
+   "shot": 293,
+   "seconds": 4,
    "start": 9.5,
    "lines": [
     [
-     "D002",
-     10.1
+     "G03",
+     9.9
     ]
    ]
   },
   {
-   "shot": 109,
+   "shot": 294,
    "seconds": 5,
-   "start": 14.5,
+   "start": 13.5,
    "lines": [
     [
-     "D007",
-     15.0
+     "G04",
+     14.0
     ]
    ]
   },
   {
-   "shot": 111,
-   "seconds": 4,
-   "start": 19.5,
+   "shot": 295,
+   "seconds": 6,
+   "start": 18.5,
    "lines": [
     [
-     "D009",
-     20.0
+     "G05",
+     19.5
     ]
    ]
   },
   {
-   "shot": 115,
+   "shot": 296,
+   "seconds": 4.5,
+   "start": 24.5,
+   "lines": [
+    [
+     "G06",
+     25.7
+    ]
+   ]
+  },
+  {
+   "shot": 503,
    "seconds": 3.5,
-   "from": 0.3,
-   "start": 23.5,
-   "lines": [
-    [
-     "D013",
-     23.8
-    ]
-   ]
-  },
-  {
-   "shot": 116,
-   "seconds": 3,
-   "from": 0.6,
-   "start": 27.0,
+   "start": 29.0,
    "lines": []
   },
   {
-   "shot": 120,
-   "seconds": 3,
-   "from": 0.8,
-   "start": 30.0,
-   "lines": []
-  },
-  {
-   "shot": 122,
+   "shot": 521,
    "seconds": 5,
-   "start": 33.0,
+   "start": 32.5,
    "lines": [
     [
-     "D020",
-     35.2
+     "G07",
+     32.9
     ]
    ]
   },
   {
-   "shot": 3,
-   "seconds": 4,
-   "start": 38.0,
-   "lines": []
-  },
-  {
-   "shot": 21,
-   "seconds": 5,
-   "start": 42.0,
-   "lines": []
-  },
-  {
-   "shot": 4,
-   "seconds": 7.5,
-   "start": 47.0,
+   "shot": 506,
+   "seconds": 2.8,
+   "start": 37.5,
    "lines": [
     [
-     "D021",
-     47.4
-    ],
-    [
-     "D022",
-     52.4
+     "F09",
+     38.2
     ]
    ]
   },
   {
-   "shot": 19,
-   "seconds": 3.2,
-   "start": 54.5,
+   "shot": 507,
+   "seconds": 3.9,
+   "start": 40.3,
    "lines": [
     [
-     "D023",
-     54.65
+     "F10",
+     42.0
     ]
    ]
   },
   {
-   "shot": 2,
-   "seconds": 4,
-   "start": 57.7,
-   "lines": [
-    [
-     "D024",
-     58.3
-    ]
-   ]
-  },
-  {
-   "shot": 5,
-   "seconds": 7,
-   "start": 61.7,
-   "lines": [
-    [
-     "D025",
-     62.1
-    ],
-    [
-     "D026",
-     66.0
-    ]
-   ]
-  },
-  {
-   "shot": 6,
-   "seconds": 2.5,
-   "start": 68.7,
-   "lines": []
-  },
-  {
-   "shot": 7,
-   "seconds": 3,
-   "start": 71.2,
-   "lines": []
-  },
-  {
-   "shot": 8,
-   "seconds": 3.5,
-   "start": 74.2,
+   "shot": 508,
+   "seconds": 3.4,
+   "start": 44.2,
    "lines": [
     [
      "D027",
-     75.0
+     44.5
     ]
    ]
   },
   {
-   "shot": 9,
-   "seconds": 3.0,
-   "start": 77.7,
-   "lines": []
-  },
-  {
-   "shot": 10,
-   "seconds": 5,
-   "start": 80.7,
+   "shot": 510,
+   "seconds": 4.4,
+   "start": 47.6,
    "lines": [
     [
-     "D028",
-     81.6
+     "G08",
+     48.5
+    ]
+   ],
+   "from": 0.3
+  },
+  {
+   "shot": 788,
+   "seconds": 3.2,
+   "start": 52.0,
+   "lines": [
+    [
+     "F11",
+     52.2
+    ]
+   ],
+   "from": 1.2
+  },
+  {
+   "shot": 513,
+   "seconds": 3,
+   "start": 55.2,
+   "lines": [],
+   "from": 0.2
+  },
+  {
+   "shot": 514,
+   "seconds": 6,
+   "start": 58.2,
+   "lines": [
+    [
+     "F12",
+     59.2
     ]
    ]
   },
   {
-   "shot": 11,
-   "seconds": 3.5,
-   "start": 85.7,
+   "shot": 522,
+   "seconds": 5.4,
+   "start": 64.2,
    "lines": []
   },
   {
-   "shot": 12,
-   "seconds": 3.5,
-   "start": 89.2,
+   "shot": 516,
+   "seconds": 1.4,
+   "start": 69.6,
    "lines": []
   },
   {
-   "shot": 13,
-   "seconds": 3.5,
-   "start": 92.7,
-   "lines": []
+   "shot": 298,
+   "seconds": 8,
+   "start": 71.0,
+   "lines": [
+    [
+     "F13",
+     73.0
+    ]
+   ]
   },
   {
-   "shot": 14,
-   "seconds": 4.5,
-   "start": 96.2,
-   "lines": []
-  },
-  {
-   "shot": 22,
-   "seconds": 4,
-   "start": 100.7,
-   "lines": []
-  },
-  {
-   "shot": 15,
-   "seconds": 3.5,
-   "start": 104.7,
-   "lines": []
-  },
-  {
-   "shot": 16,
-   "seconds": 2,
-   "start": 108.2,
-   "lines": []
-  },
-  {
-   "shot": 20,
-   "seconds": 2,
-   "start": 110.2,
-   "lines": []
-  },
-  {
-   "shot": 17,
-   "seconds": 3,
-   "start": 112.2,
-   "lines": []
-  },
-  {
-   "shot": 18,
-   "seconds": 3.5,
-   "start": 115.2,
+   "shot": 299,
+   "seconds": 10.5,
+   "start": 79.0,
    "lines": []
   }
  ]

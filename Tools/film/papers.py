@@ -19,15 +19,15 @@ def soundings(d, land_, ink, size, n, seed, keep=None):
     for x, y in r.random((n, 2)) * .94 + .03:
         if o[int(y * 1000), int(x * 1000)] or keep and keep(x, y): continue
         far = min(np.hypot(*(land_[:900] - (x, y)).T)); d.text((x * W_, y * H_), str(max(2, int(far * 210 * r.uniform(.8, 1.2)))), ink, serif(size, slant=True), 'mm')
-def new_chart(sheets=False):
+def new_chart(sheets=False, hole=True):
     """The blank place in it is where the island lies"""
     im = rough_paper(W_, H_, (226, 235, 238), .03); d = ImageDraw.Draw(im); c = coast(); land_ = np.vstack([c, [(-.02, 1.02), (-.02, -.02)]]); P = lambda q: [(float(x) * W_, float(y) * H_) for x, y in q]
     for k, tone in ((420, (206, 224, 233)), (230, (187, 213, 227)), (110, (166, 200, 220))): d.line(P(c), tone, k, 'curve')   # shallow water is bluer
     d.polygon(P(land_), (233, 221, 184)); d.line(P(c), (60, 52, 44), 7, 'curve')
     for k in range(1, 12): d.line((k * W_ / 12, 0, k * W_ / 12, H_), (120, 140, 156), 2)
     for k in range(1, 9): d.line((0, k * H_ / 9, W_, k * H_ / 9), (120, 140, 156), 2)
-    blank = lambda x, y: (abs(x - MEET[0]) < .125 and abs(y - MEET[1]) < .17); soundings(d, land_, (52, 74, 104), 30, 900, 5, blank)
-    x, y = MEET[0] * W_, MEET[1] * H_; d.rectangle((x - .115 * W_, y - .155 * H_, x + .115 * W_, y + .155 * H_), (247, 249, 248), (150, 60, 110), 5); d.text((x - .110 * W_, y + .1435 * H_), 'Mədən sahəsi. Mülki sxemdən çıxarılıb.', (150, 60, 110), serif(38, slant=True), 'lm')
+    blank = lambda x, y: (abs(x - MEET[0]) < .125 and abs(y - MEET[1]) < .17); soundings(d, land_, (52, 74, 104), 30, 900, 5, blank if hole else lambda x, y: False)
+    x, y = MEET[0] * W_, MEET[1] * H_; hole and (d.rectangle((x - .115 * W_, y - .155 * H_, x + .115 * W_, y + .155 * H_), (247, 249, 248), (150, 60, 110), 5), d.text((x - .110 * W_, y + .1435 * H_), 'Mədən sahəsi. Mülki sxemdən çıxarılıb.', (150, 60, 110), serif(38, slant=True), 'lm'))
     r = np.random.default_rng(8)
     for _ in range(9): cx, cy = r.uniform(-.05, .12), r.uniform(.0, 1.); [d.ellipse(((cx - q * .02) * W_, (cy - q * .016) * H_, (cx + q * .02) * W_, (cy + q * .016) * H_), None, (196, 168, 120), 3) for q in (1, 2, 3)]
     for (px, py), name, dx in ((HARBOUR, 'LİMAN', -250), (SALT, 'Duz anbarı', -300), (CAPE, 'Şimal burnu', -330)): q = 17; d.ellipse((px * W_ - q, py * H_ - q, px * W_ + q, py * H_ + q), (250, 250, 245), (60, 40, 40), 7); d.text((px * W_ + dx, py * H_), name, (60, 40, 40), serif(58, True), 'mm')

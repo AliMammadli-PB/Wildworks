@@ -14,8 +14,12 @@ SHORT = {1: 3, 3: 4, 4: 6, 5: 4, 7: 2, 8: 3, 10: 5, 11: 1.5, 13: 3, 14: 6, 15: 3
 WHEN = {1: (1, .35), 2: (3, 3.6), 3: (4, 4.4), 4: (5, .1), 5: (5, 2.75), 6: (8, 1.1), 7: (10, .5), 8: (18, 1.7)}   # each line: the shot it begins in, and when
 INTO = {3: .5, 8: .16, 10: .5, 11: 1.9, 13: .2, 14: .5, 15: 1., 18: 1.}   # where in the full shot the short film's part of it begins
 SHOTS = SHORT if A.short else FULL; into = lambda n: INTO.get(n, 0.) if A.short or A.edit else 0.
-if A.edit: EDIT = json.loads(A.edit.read_text()); SHOTS = {s['shot']: s['seconds'] for s in EDIT['shots']}; INTO = {s['shot']: s.get('from', 0.) for s in EDIT['shots']}
-BEGIN, t = {}, 0.
+if A.edit: EDIT = json.loads(A.edit.read_text())
+class Gone(dict):   # a shot that is not in this cut: it lasts no time and lies far before the film
+    def __init__(s, d, none): super().__init__(d); s.none = none
+    def __missing__(s, k): return s.none
+if A.edit: own = lambda n: 11 if n == 788 else n - 500 if 500 < n < 600 else n; SHOTS = Gone({own(s['shot']): s['seconds'] for s in EDIT['shots']}, 0.); INTO = {own(s['shot']): s.get('from', 0.) for s in EDIT['shots']}   # a shot by night sounds like the one by day
+BEGIN, t = Gone({}, -9999.) if A.edit else {}, 0.
 for n in SHOTS: BEGIN[n] = t; t += SHOTS[n]
 LONG = t; N = int(LONG * R); rng = np.random.default_rng(5); T = np.arange(N) / R
 at = lambda n, s=0.: BEGIN[n] + s - into(n)   # a moment of a full shot, on the film's clock
@@ -57,7 +61,7 @@ def running(a):   # a loop, played as fast as the engine turns
     k = int(.4 * R); up = np.sin(np.linspace(0, np.pi / 2, k))[:, None]; b = a[:-k].copy(); b[:k] = b[:k] * up + a[-k:] * up[::-1]; i = np.cumsum(rate) % (len(b) - 2); j = i.astype(int); f = (i - j)[:, None]; return b[j] * (1 - f) + b[j + 1] * f
 alive = np.clip((hit + .03 - T) / .06, 0, 1)[:, None]; inside = running(true('plane_cabin')) * alive; outside = running(true('plane_outside', 1.12)) * alive
 bed(outside, shots(s3=1.25, s7=2.1)); bed(inside, shots(s2=.95 if not A.edit else .60, s4=.72, s5=.75, s6=1.15, s19=.66, s21=.72, s122=.66)); 1 in SHOTS and bed(band(inside, None, 260, 3), (np.clip((T - BEGIN[1] - SHOTS[1] + 1.1) / 1.1, 0, 1)[:, None] * (T < BEGIN[1] + SHOTS[1])[:, None] * .9) if 1 in SHOTS else 0)
-dying = true('engine_cough_001', 1.15, (4.5, 7.1)); k = int((BEGIN[8] - hit) * R); put(dying[:k], hit, 2.); put(band(dying[k:], None, 900), BEGIN[8], 1.5)   # it catches twice more and is gone, heard from outside and then from within
+dying = true('engine_cough_001', 1.15, (4.5, 7.1)); k = int((BEGIN[8] - hit) * R); put(dying[:k], hit, 2.); len(dying) > k and put(band(dying[k:], None, 900), BEGIN[8], 1.5)   # it catches twice more and is gone, heard from outside and then from within
 rattle = loop(true('cabin_rattle_000'), N); bed(rattle, shots(s2=.10, s4=.08, s5=.10, s6=.16, s8=.22)); bed(loop(true('cabin_rattle_001'), N), shots(s8=.35, s10=.22, s11=.18))
 
 # ---- the wind
@@ -79,7 +83,7 @@ if has(6): put(true('geese_flock', part=(8, 11.4)) * np.linspace(.1, .8, int(3.4
 put(true('wing_beats_001', 1.1, (0, 1.3)), hit - .75, 1.6); put(true('wing_beats_000', .9, (0, 1.2)), hit - .3, 1.2)
 for k, (d, v, p) in enumerate(((0, 1., 0), (.13, .8, .5), (.27, .95, -.3))): put(room(pan(thud(62, .5, .5), p), .3, .2), hit + d, .60 * v); put(pan(true(f'metal_blow_00{k}', .85), p), hit + d - .07, 2.6 * v)
 put(true('glass_crack_002'), hit + .22, 1.6); put(true('glass_crack_000', .8), hit + .34, 1.2)
-for k in range(5): put(pan(metal(.35), -.1), at(8, .15 + .22 * k + .03 * k * k), .16 / (1 + .5 * k))   # the propeller comes to a stand
+for k in range(5): put(pan(metal(.35), -.1), at(7, 1.35 + .22 * k + .03 * k * k) if SHOTS[7] > 3.5 else at(8, .15 + .22 * k + .03 * k * k), .16 / (1 + .5 * k))   # the propeller comes to a stand
 beep = np.zeros(int(3.3 * R)); x = np.arange(len(beep)) / R; beep = np.tanh(3 * np.sin(2 * np.pi * 1180 * x)) * ((x * 2.6 % 1) < .5); put(room(pan(band(beep[:, None], 500, 3500)[:, 0], .3), .15, .3), at(8, .9), .050 if has(8) else 0)
 if has(5):   # card, thread, stitches
     put(norm(band(noise(int(.5 * R)), 900, 7000) * np.hanning(int(.5 * R))[:, None]), at(5, .15), .05)
@@ -113,7 +117,7 @@ def crackle(n, dense): a = np.zeros(n); i = rng.integers(0, n, int(n / R * dense
 def hiss(long): n = int(long * R); return norm(band((rng.standard_normal(n) * slow(n, 5, .25)[:, 0] + crackle(n, 60))[:, None], 380, 3400, 3)[:, 0])
 def click(): m = int(.02 * R); return norm(band(noise(m, 1), 900, 6000)[:, 0] * np.exp(-np.arange(m) / R * 400))
 if has(1): a = hiss(SHOTS[1] + 1.6); w = np.arange(len(a)) / R; a = a * np.interp(w, [0, .25, SHOTS[1] + .9, SHOTS[1] + 1.6], [0, 1, .7, 0]); a += .20 * np.sin(2 * np.pi * np.cumsum(900 + 700 * np.exp(-w * 9)) / R) * np.exp(-w * 7); put(a, 0, .13); put(true('radio_tuning_000', part=(0, 1.5)), .02, .45); put(click(), .22, .35); put(click(), at(2, 1.9) if has(2) else BEGIN[3], .15)
-s = at(18, 1.45); a = hiss(4.6); w = np.arange(len(a)) / R; put(pan(a * np.interp(w, [0, .1, 3.7, 3.85, 4.6], [0, 1, .8, .25, .15]), .45), s, .11); put(true('radio_shortwave', part=(1, 5.4)), s, .12, .45)
+if has(18): s = at(18, 1.45); a = hiss(4.6); w = np.arange(len(a)) / R; put(pan(a * np.interp(w, [0, .1, 3.7, 3.85, 4.6], [0, 1, .8, .25, .15]), .45), s, .11); put(true('radio_shortwave', part=(1, 5.4)), s, .12, .45)
 
 if A.edit: exec(compile((Path(__file__).parent / 'cut_before.py').read_text(encoding='utf-8'), 'cut_before.py', 'exec'), globals())
 
@@ -124,9 +128,9 @@ for f, v in ((55., 1.), (82.4, .55), (110., .5), (164.8, .22), (220., .16), (329
 put(room(norm(note) * (np.clip(x / 3.5, 0, 1) ** 1.5 * np.clip((x[-1] - x) / 1.4, 0, 1) * (.85 + .15 * np.sin(x * .9)))[:, None], 1.6, .35, 1500), s, .20)
 
 if A.edit:   # the game speaks and writes the words itself: Film.wav has none; FilmAZ.wav is for the ear
-    A.out.mkdir(parents=True, exist_ok=True); say, duck, LINES = np.zeros((N, 2)), np.ones(N), [(i, x) for s in EDIT['shots'] for i, x in s['lines']]; plain = np.tanh(mix * 1.05) * .92; plain[-R // 50:] *= np.linspace(1, 0, R // 50)[:, None]; sf.write(A.out / 'Film.wav', plain, R, subtype='PCM_16'); end = 0.
+    A.out.mkdir(parents=True, exist_ok=True); say, duck, LINES = np.zeros((N, 2)), np.ones(N), [(i, x) for s in EDIT['shots'] for i, x in s['lines'] if not A.voice or (A.voice / f'{i}_AZ.flac').exists()]; plain = np.tanh(mix * 1.05) * .92; plain[-R // 50:] *= np.linspace(1, 0, R // 50)[:, None]; sf.write(A.out / 'Film.wav', plain, R, subtype='PCM_16'); end = 0.
     for i_, x in LINES if A.voice else ():
-        f = A.voice / f'{i_}_AZ.flac'; f = A.voice / 'radio' / f.name if (A.voice / 'radio' / f.name).exists() else f; a, r_ = sf.read(f); a = a.mean(1) if a.ndim > 1 else a; a = resample_poly(a, R, r_); k = int(.01 * R); a = a * (.10 / np.sqrt((a[np.abs(a) > .02 * np.abs(a).max()] ** 2).mean())); i = int(x * R); e = min(N, i + len(a)); assert x >= end - .02, (i_, x, end); end = x + len(a) / R; say[i:e] += a[:e - i, None]; duck[max(0, i - R // 8):min(N, e + R // 5)] = .50
+        f = A.voice / f'{i_}_AZ.flac'; f = A.voice / 'radio' / f.name if (A.voice / 'radio' / f.name).exists() else f; a, r_ = sf.read(f); a = a.mean(1) if a.ndim > 1 else a; a = resample_poly(a, R, r_); k = int(.01 * R); a = a * (.10 / np.sqrt((a[np.abs(a) > .02 * np.abs(a).max()] ** 2).mean())); i = int(x * R); e = min(N, i + len(a)); assert x >= end - .02, (i_, x, end); end = x + len(a) / R; say[i:e] += a[:e - i, None]; duck[max(0, i - R // 8):min(N, e + R // 5)] = .30
     k = np.hanning(R // 6); duck = fftconvolve(duck - 1, k / k.sum(), 'same') + 1; level = lambda b: 20 * np.log10(np.sqrt((band(b, 300, 3400) ** 2).mean()) + 1e-9); print(f'{LONG:.2f} s; each line over the rest, dB:', ', '.join(f'{i_} {level(say[int(x * R):int((x + 1.4) * R)]) - level((mix * duck[:, None])[int(x * R):int((x + 1.4) * R)]):.0f}' for i_, x in LINES))
     a = np.tanh((mix * duck[:, None] + say * 1.5) * 1.05) * .92; a[-R // 50:] *= np.linspace(1, 0, R // 50)[:, None]; sf.write(A.out / 'FilmAZ.wav', a, R, subtype='PCM_16')
 # ---- the words over it, the rest a little lower while somebody speaks

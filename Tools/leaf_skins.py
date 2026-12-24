@@ -1,0 +1,120 @@
+"""Leaves, needles and bark of the found plants on plain materials of our own. Until 0.9.3 build 2 they stood on the glTF importer's master:
+no light came through a leaf (nearly black against the sky), a leaf before the eye filled the view, and the palm's trunk was drawn in the
+engine's grey grid, as was a crown for a moment after its tree was felled.
+  M_FoundLeaf    one picture; light comes through; thins out from 80 to 20 cm before the eye (not in the shadow, nor for the rays)
+  M_FoundFern    the same with normals and roughness: the undergrowth
+  M_FoundBark    picture, normals, roughness; opaque. Tools/notch_fx.py makes the axe's twin of it
+  M_Default_Wind the bushes, ferns and fir twigs of /Game/Props: the same thinning laid over the mask they have; their light is left as it was
+The low patches (M_GroundCover) keep no mask: they reach the knee, and a mask on every blade of the ground would be dear.
+All instances of one stand on one set of shaders: no switches, so nothing is left to be built the first time a tree falls.
+Run after found_import.py and found_skins.py, and ALWAYS run notch_fx.py after it: the twins of the bark still hang on the old master.
+  UnrealEditor-Cmd Wildworks.uproject /Engine/Maps/Entry -ExecutePythonScript=<repo>/Tools/leaf_skins.py -unattended -RenderOffscreen -nosound
+Writes: Content/Materials/M_Default_Wind and Content/Genesis/Found (Base, the plants' Materials, and a texture only if its flags were wrong). Look for "WWL" in the log; "WWL BAD" is a fault."""
+import unreal as u
+eal, lib, tools, reg = u.EditorAssetLibrary, u.MaterialEditingLibrary, u.AssetToolsHelpers.get_asset_tools(), u.AssetRegistryHelpers.get_asset_registry()
+FOUND = '/Game/Genesis/Found'; BASE = FOUND + '/Base'; GLTF = '/InterchangeAssets/gltf/Textures'
+P, S, T = u.MaterialProperty, u.MaterialSamplerType, u.TextureCompressionSettings
+WHITE, FLAT, PLAIN = f'{GLTF}/T_White_srgb', f'{GLTF}/T_Generic_N', f'{GLTF}/T_White_Linear'
+bad = []
+def fault(s): bad.append(s); u.log_error(f'WWL BAD {s}')
+
+def sort(t):   # how a material has to read this picture
+    c = t.get_editor_property('compression_settings')
+    return S.SAMPLERTYPE_NORMAL if c == T.TC_NORMALMAP else S.SAMPLERTYPE_MASKS if c == T.TC_MASKS else S.SAMPLERTYPE_COLOR if t.get_editor_property('srgb') else S.SAMPLERTYPE_LINEAR_COLOR
+KINDS = dict(BaseColorTexture=(WHITE, S.SAMPLERTYPE_COLOR), NormalTexture=(FLAT, S.SAMPLERTYPE_NORMAL), MetallicRoughnessTexture=(PLAIN, S.SAMPLERTYPE_LINEAR_COLOR))
+
+def new(m, kind, x, y, **kw):
+    e = lib.create_material_expression(m, getattr(u, 'MaterialExpression' + kind), x, y); assert e, kind
+    for k, v in kw.items(): e.set_editor_property(k, v)
+    return e
+def wire(a, out, b, into): assert lib.connect_material_expressions(a, out, b, into), f'{a.get_name()} to {b.get_name()}.{into}'
+def pin(a, out, p): assert lib.connect_material_property(a, out, p), str(p)
+def built(m):
+    errors = lib.recompile_material(m)   # 5.x: the compiler's messages, none if all is well
+    for e in errors or (): fault(f'{m.get_name()}: {e}')
+    eal.save_loaded_asset(m, False)
+
+MARK = 'WWL near'
+def thin(m, x=-900, y=1200):   # the mask: whole from 80 cm on, gone at 20. Laid over the mask that is there, if there is one
+    was, out = lib.get_material_property_input_node(m, P.MP_OPACITY_MASK), lib.get_material_property_input_node_output_name(m, P.MP_OPACITY_MASK)
+    if was and str(was.get_editor_property('desc')) == MARK: return False   # done on an earlier run
+    def code(text, names, x, y):
+        c = new(m, 'Custom', x, y, code=text, output_type=u.CustomMaterialOutputType.CMOT_FLOAT1); ins = []
+        for n in names: i = u.CustomInput(); i.set_editor_property('input_name', n); ins.append(i)
+        c.set_editor_property('inputs', ins); return c
+    # -.2 .. 1: the dither adds up to a half to what it is given, so at 0 one leaf's pixel in six would still stand
+    near = code('return saturate((D-20)/60)*1.2-.2;', ['D'], x, y); wire(new(m, 'PixelDepth', x - 250, y), '', near, 'D')
+    dots = new(m, 'MaterialFunctionCall', x + 250, y); assert dots.set_material_function(u.load_asset('/Engine/Functions/Engine_MaterialFunctions02/Utility/DitherTemporalAA'))
+    wire(near, '', dots, str(lib.get_material_expression_input_names(dots)[0]))   # Alpha Threshold
+    whole = new(m, 'Constant', x + 250, y + 200, r=1.)
+    shade = new(m, 'ShadowReplace', x + 550, y); wire(dots, '', shade, 'Default'); wire(whole, '', shade, 'Shadow')   # the shadow keeps every leaf, or it would flicker with each step
+    rays = new(m, 'RayTracingQualitySwitch', x + 800, y); names = [str(n) for n in lib.get_material_expression_input_names(rays)]
+    wire(shade, '', rays, names[0]); wire(whole, '', rays, names[1])
+    gate = code('return N<.3333?0:M;', ['N', 'M'], x + 1050, y); gate.set_editor_property('desc', MARK); wire(rays, '', gate, 'N')
+    if was: wire(was, out, gate, 'M')
+    else: wire(whole, '', gate, 'M'); m.set_editor_property('blend_mode', u.BlendMode.BLEND_MASKED); m.set_editor_property('opacity_mask_clip_value', .3333)
+    pin(gate, '', P.MP_OPACITY_MASK); return True
+
+def master(name, leaf, rough):
+    at = f'{BASE}/{name}'
+    if eal.does_asset_exist(at): lib.delete_all_material_expressions(m := u.load_asset(at))   # the same asset again: its instances stay on it
+    else: m = tools.create_asset(name, BASE, u.Material, u.MaterialFactoryNew())
+    for k in ('nanite', 'instanced_static_meshes', 'voxels', 'static_lighting'): m.set_editor_property('used_with_' + k, True)
+    def pic(what, y): d = u.load_asset(KINDS[what][0]); assert d, KINDS[what][0]; return new(m, 'TextureSampleParameter2D', -900, y, parameter_name=what, texture=d, sampler_type=KINDS[what][1])
+    c, f, tone = pic('BaseColorTexture', 0), new(m, 'VectorParameter', -900, 250, parameter_name='BaseColorFactor', default_value=u.LinearColor(1, 1, 1, 1)), new(m, 'Multiply', -600, 0)
+    wire(c, 'RGB', tone, 'A'); wire(f, 'RGB', tone, 'B'); pin(tone, '', P.MP_BASE_COLOR)
+    r = new(m, 'ScalarParameter', -900, 450, parameter_name='RoughnessFactor', default_value=.8)
+    if rough:
+        pin(pic('NormalTexture', 600), 'RGB', P.MP_NORMAL); o = pic('MetallicRoughnessTexture', 850); by = new(m, 'Multiply', -600, 500)
+        wire(o, 'G', by, 'A'); wire(r, '', by, 'B'); pin(by, '', P.MP_ROUGHNESS)
+    else: pin(r, '', P.MP_ROUGHNESS)
+    if leaf:
+        m.set_editor_property('two_sided', True); m.set_editor_property('shading_model', u.MaterialShadingModel.MSM_TWO_SIDED_FOLIAGE)
+        pin(new(m, 'Constant', -300, 220, r=.3), '', P.MP_SPECULAR)
+        through, by = new(m, 'VectorParameter', -600, 250, parameter_name='Through', default_value=u.LinearColor(.6, .62, .28, 1)), new(m, 'Multiply', -300, 300)
+        wire(tone, '', by, 'A'); wire(through, 'RGB', by, 'B'); pin(by, '', P.MP_SUBSURFACE_COLOR); thin(m)
+    built(m); return m
+
+LEAF, FERN, BARK = master('M_FoundLeaf', True, False), master('M_FoundFern', True, True), master('M_FoundBark', False, True)
+# whose name says what, first match wins; for leaves also how much of the light comes through, and in what colour
+RULES = (('undergrowth', FERN, (.55, .58, .26)), ('treesnow', LEAF, (.5, .52, .56)), ('palmrib', LEAF, (.12, .12, .06)), ('reedhead', LEAF, (.2, .17, .1)),
+         ('needles', LEAF, (.42, .46, .22)), ('treeleaf', LEAF, (.62, .65, .28)), ('treeblade', LEAF, (.6, .62, .28)), ('reed', LEAF, (.5, .5, .24)), ('sedge', LEAF, (.5, .5, .24)), ('meadow', LEAF, (.5, .52, .24)),
+         ('bark', BARK, None), ('trunk', BARK, None), ('wildwood', BARK, None))
+PLANTS = ('GX_Tree_', 'GX_Pine', 'GX_Spruce', 'GX_SnowSpruce', 'GX_FirYoung', 'GX_Reeds', 'GX_Tussock', 'GX_MeadowTuft', 'GX_WoodWild', 'GX_FirCarpet')
+done, left = {}, []
+for d in reg.get_assets_by_path(FOUND, recursive=True):
+    where = str(d.package_name); of = where[len(FOUND) + 1:].split('/')[0]; name = str(d.asset_name)
+    if str(d.asset_class_path.asset_name) != 'MaterialInstanceConstant' or where.startswith(BASE) or name.endswith('_Cut') or not (of.startswith(PLANTS) or 'Clump' in of): continue
+    rule = next((r for r in RULES if r[0] in name.lower()), None)
+    if not rule: left.append(f'{of}/{name}'); continue
+    _, onto, through = rule; mi = d.get_asset()
+    # read before the parent goes: what the importer gave it
+    has = {str(x) for x in lib.get_texture_parameter_names(mi)}; numbers = {str(x) for x in lib.get_scalar_parameter_names(mi)}; colours = {str(x) for x in lib.get_vector_parameter_names(mi)}
+    pics = {k: lib.get_material_instance_texture_parameter_value(mi, k) for k in KINDS if k in has}
+    r = lib.get_material_instance_scalar_parameter_value(mi, 'RoughnessFactor') if 'RoughnessFactor' in numbers else 1.
+    f = lib.get_material_instance_vector_parameter_value(mi, 'BaseColorFactor') if 'BaseColorFactor' in colours else u.LinearColor(1, 1, 1, 1)
+    lib.set_material_instance_parent(mi, onto); lib.clear_all_material_instance_parameters(mi)
+    o = mi.get_editor_property('base_property_overrides')   # the importer's "opaque" would undo the mask
+    for k in ('override_blend_mode', 'override_opacity_mask_clip_value', 'override_shading_model', *(('override_two_sided',) if through else ())): o.set_editor_property(k, False)
+    mi.set_editor_property('base_property_overrides', o)
+    for k, t in pics.items():
+        if not t or t.get_path_name().split('.')[0] == KINDS[k][0] or (k != 'BaseColorTexture' and onto == LEAF): continue
+        if isinstance(t, u.Texture2D) and (t.get_editor_property('virtual_texture_streaming') or sort(t) != KINDS[k][1]):   # read the wrong way a picture is replaced by the engine's own
+            u.log_warning(f'WWL {t.get_name()} was {sort(t)}, virtual {t.get_editor_property("virtual_texture_streaming")}')
+            t.set_editor_property('virtual_texture_streaming', False); t.set_editor_property('srgb', k == 'BaseColorTexture')
+            t.set_editor_property('compression_settings', T.TC_NORMALMAP if k == 'NormalTexture' else T.TC_DEFAULT); eal.save_loaded_asset(t, False)
+        lib.set_material_instance_texture_parameter_value(mi, k, t)
+        if lib.get_material_instance_texture_parameter_value(mi, k) != t: fault(f'{of}/{name} did not take {k}')
+    lib.set_material_instance_scalar_parameter_value(mi, 'RoughnessFactor', r); lib.set_material_instance_vector_parameter_value(mi, 'BaseColorFactor', f)
+    if through: lib.set_material_instance_vector_parameter_value(mi, 'Through', u.LinearColor(*through, 1))
+    lib.update_material_instance(mi); eal.save_loaded_asset(mi, False); done.setdefault(onto.get_name(), []).append(f'{of}/{name}')
+    if not pics.get('BaseColorTexture') and 'palmrib' not in name.lower() and 'reedhead' not in name.lower(): fault(f'{of}/{name} has no picture')
+
+props = u.load_asset('/Game/Materials/M_Default_Wind')
+if not props: fault('M_Default_Wind is missing')
+elif not lib.get_material_property_input_node(props, P.MP_OPACITY_MASK): fault('M_Default_Wind has no mask to lay the thinning over: left as it was')
+elif thin(props, 2000, 2400): built(props)
+for k, v in done.items(): u.log_warning(f'WWL {k}: {len(v)} materials')
+if left: u.log_warning(f'WWL left as they were: {left}')
+if not any('GX_PalmBark' in x for x in done.get('M_FoundBark', ())): fault('the palms\' bark was not found')
+u.log_warning(f'WWL done, {len(bad)} faults. Now run notch_fx.py')

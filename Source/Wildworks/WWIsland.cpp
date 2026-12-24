@@ -411,6 +411,7 @@ void AWWIsland::Set(UStaticMesh* Mesh, const TArray<FTransform>& At, bool bHard,
 	C->ShadowCacheInvalidationBehavior = EShadowCacheInvalidationBehavior::Rigid; // as MakeSolid does with every plant
 	C->WorldPositionOffsetDisableDistance = Cull > 0 && Cull < 12000 ? 2500 : 6000; // no one sees a leaf stir further off
 	C->bReceivesDecals = bHard;
+	WWNearMask(C, true);
 	// The low cover (thousands of patches round the eye) stays out of the ray traced scene: what bounces off a leaf of sorrel nobody sees. -wwplantrays: in, to compare.
 	static const bool bRays = FParse::Param(FCommandLine::Get(), TEXT("wwplantrays"));
 	if (!bRays && Cull > 0 && Cull <= 10000) C->bVisibleInRayTracing = C->bAffectDistanceFieldLighting = C->bAffectDynamicIndirectLighting = false;

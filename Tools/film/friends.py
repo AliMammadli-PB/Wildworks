@@ -35,20 +35,20 @@ def suit(name, o, co, W, a, kind, pal, frames=(26, 12)):
     def hold(p): return np.maximum(np.maximum(*[np.clip((.03 - abs((p - q) @ d)) / .02, 0, 1) * (np.linalg.norm(p - q, axis=1) < .08) for q, d in ends.values()]) * .35, 0 if kind == 'suit' else np.clip((low + .03 - p[:, 2]) / .02, 0, 1) * (abs(p[:, 0]) < .25) * .25)
     drape(g, o, co, W, a, hold, *frames, grow_=pal.get('grow', .03), bend=pal.get('bend', .4), leash=pal.get('leash', .032)); c = Cloth(g, a); g.data.attributes.new('restn', 'FLOAT_VECTOR', 'POINT').data.foreach_set('vector', c.nr.astype('f').ravel()); g.data.materials.clear(); g.data.materials.append(pal['main']); R = rims(g); M = {b.name: np.array(a.pose.bones[b.name].matrix @ b.matrix_local.inverted())[:3, :3] for b in B}
     for s in 'LR': k = pick(c, R, ends[s][0]); cuff(ring(c.p[k], 72), M['forearm.' + s] @ ends[s][1], pal['rib'], .050, pal.get('tight', .80))
-    n = pick(c, R, neck + [0, 0, .02], .2); e = ring(c.p[n], 96); e0 = e.mean(0); e = e0 + (e - e0) * [.90, .92, 1]; mid = e.mean(0); out = unit((e - mid) * [1, 1, .0]); up = M['spine.004'] @ np.array([0, -.12, 1.]); up /= np.linalg.norm(up); way = np.arctan2(e[:, 0] - mid[0], -(e[:, 1] - mid[1])); i0 = int(np.argmin(abs(way))); roll = lambda r, cut: np.roll(r, -i0 - cut, 0)[:len(r) - 2 * cut + 1]; z0 = low + .004
+    n = pick(c, R, neck + [0, 0, .02], .2); e = ring(c.p[n], 96); raw = e; e0 = e.mean(0); e = e0 + (e - e0) * [.90, .92, 1]; mid = e.mean(0); out = unit((e - mid) * [1, 1, .0]); up = M['spine.004'] @ np.array([0, -.12, 1.]); up /= np.linalg.norm(up); way = np.arctan2(e[:, 0] - mid[0], -(e[:, 1] - mid[1])); i0 = int(np.argmin(abs(way))); roll = lambda r, cut: np.roll(r, -i0 - cut, 0)[:len(r) - 2 * cut + 1]; z0 = low + .004
     if kind != 'suit': h = pick(c, R, np.array([0, neck[1], low]), .2); cuff(ring(c.p[h], 160), np.array([0, 0, -1.]), pal['rib'], .055, .965)
     if kind == 'jacket':
-        prof = ((-.004, 0, 1), (.014, -.004, 1), (.030, -.009, 1), (.041, -.010, 1), (.046, -.004, 1), (.040, .004, 1), (.018, .011, 1), (-.002, .017, 1), (-.012, .019, 1)); sheet('Collar', [roll(e + up * u + out * v, 2) for u, v, _ in prof], pal['main'], .0022, 2, False)
+        prof = ((-.004, 0, 1), (.014, -.004, 1), (.030, -.009, 1), (.041, -.010, 1), (.046, -.004, 1), (.040, .004, 1), (.018, .011, 1), (-.002, .017, 1), (-.012, .019, 1)); sheet('Collar', [roll(raw - up * .006, 2)] + [roll(e + up * u + out * v, 2) for u, v, _ in prof], pal['main'], .0022, 2, False)
         zipper(c, z0, neck[2] - .035, 0., pal['tape'], pal['metal'])
         for x in (-.078, .078): pocket(c, x, neck[2] - .235, neck[2] - .115, .092, pal['main'])
         shirt(o, co, W, a, pal['under'], HEAD, neck)
     if kind == 'suit':
-        prof = ((-.004, 0), (.010, -.003), (.024, -.005), (.036, -.003), (.040, .003)); sheet('Collar', [roll(e + up * u + out * v, 4) for u, v in prof], pal['main'], .0024, 2, False); zipper(c, .98, neck[2] - .04, 0., pal['tape'], pal['metal'])
+        prof = ((-.004, 0), (.010, -.003), (.024, -.005), (.036, -.003), (.040, .003)); sheet('Collar', [roll(raw - up * .006, 1)] + [roll(e + up * u + out * v, 1) for u, v in prof], pal['main'], .0024, 2, False); zipper(c, .98, neck[2] - .04, 0., pal['tape'], pal['metal'])
         for x in (-.075, .075): pocket(c, x, neck[2] - .20, neck[2] - .115, .080, pal['main'], .026)
-        shirt(o, co, W, a, pal['under'], HEAD, neck)
+        shirt(o, co, W, a, pal['under'], HEAD, neck, 'suit')
     if kind == 'hoodie':
         wide = np.clip(np.cos(way) * -.5 + .5, 0, 1)[:, None] ** 1.2; back = np.array([0, 1., 0]); prof = ((-.006, .0, 0), (.022, .006, .03), (.044, .016, .10), (.050, .030, .22), (.036, .046, .42), (.004, .056, .66), (-.040, .056, .85), (-.075, .040, .95), (-.088, .015, .90), (-.070, -.004, .8)); rng = np.random.default_rng(5); wob = lambda k: (np.sin(way * 3 + k * .7) * .004 + np.sin(way * 7 - k) * .002)[:, None] * wide
-        sheet('Hood', [e + up * (u * (.55 + .45 * wide) if u < 0 else u * (.75 + .5 * wide)) + out * (v * (.45 + .9 * wide) + wob(k)) + back * w * .055 * wide for k, (u, v, w) in enumerate(prof)], pal['main'], .004, 2)
+        sheet('Hood', [raw - up * .008] + [e + up * (u * (.55 + .45 * wide) if u < 0 else u * (.75 + .5 * wide)) + out * (v * (.45 + .9 * wide) + wob(k)) + back * w * .055 * wide for k, (u, v, w) in enumerate(prof)], pal['main'], .004, 2)
         w = .125; sheet('Kangaroo', grid(c, (-w, w), (low + .012, low + .165), .004, 28, 14), pal['main'], .003, 1, False)
         for x in (-1, 1):
             i = int(np.argmin(abs(way - x * .42))); p = e[i] + up * .008 + out[i] * .012; L = np.linspace(0, 1, 30); q, nn = c.at(c.front(np.full(30, x * .035), neck[2] - .055 - L * (.19 + .02 * x))); T = np.array(q + nn * .006); T[:6] = p + (T[6] - p) * np.linspace(0, 1, 7)[:6, None]; cord('Cord', T, .0024, pal['cord'])
@@ -71,9 +71,9 @@ def legs(name, o, co, W, a, pal, who, frames):
         for i in range(4, 13): r = out[i]; p = np.stack([r[-6] + (r[6] - r[-6]) * t + (r[0] - (r[6] + r[-6]) / 2) * 1.10 * math.sin(t * math.pi) for t in np.linspace(0, 1, 10)]); cord('Lace', p, .0020, lace)
         e = rows[1][:, :2]; m = e.mean(0); R = [np.c_[m + (e - m) * k_, np.full(72, lo + z) + .012 * np.clip((m[1] - .06 - e[:, 1]) / .10, 0, 1) ** 2] for k_, z in ((.0, -.012), (.98, -.014), (1.05, -.011), (1.06, .004), (1.05, .016), (1.0, .018))]; sheet('Sole', [r @ T[:3, :3].T + T[:3, 3] for r in R], pal['sole'], 0, 1)
 def simple_lace(): m = plain_dark(); m.name = 'Lace'; return m
-def shirt(o, co, W, a, look, HEAD, neck):
+def shirt(o, co, W, a, look, HEAD, neck, name_=''):
     """What shows at the open collar."""
-    pl = [(Vector((0, neck[1] - .03, neck[2] + .026)), Vector((0, -.35, 1)).normalized(), lambda v: abs(v.x) < .13)]; g = garment('Shirt', o, co, W, (3, 4), lambda p, w: (HEAD < 2.6) & (p[:, 2] > neck[2] - .055) & (abs(p[:, 0]) < .085), .003, 3, 2, pl); islands(g); p = np.empty(len(g.data.vertices) * 3, 'f'); g.data.vertices.foreach_get('co', p); b = [x.name for x in a.data.bones]; x = skinned(p.reshape(-1, 3), groups(g, b), matrices(a, b, bpy.context.scene.frame_current)); g.data.vertices.foreach_set('co', x.astype('f').ravel()); g.data.materials.clear(); finish_on(g, look); return g
+    pl = [(Vector((0, neck[1] - .03, neck[2] + .026)), Vector((0, -.35, 1)).normalized(), lambda v: abs(v.x) < .13)]; g = garment('Shirt', o, co, W, (3, 4), lambda p, w: (HEAD < 2.6) & (p[:, 2] > neck[2] - (.055 if name_ != 'suit' else .022)) & (abs(p[:, 0]) < (.085 if name_ != 'suit' else .066)), .003, 3, 2, pl); islands(g); p = np.empty(len(g.data.vertices) * 3, 'f'); g.data.vertices.foreach_get('co', p); b = [x.name for x in a.data.bones]; x = skinned(p.reshape(-1, 3), groups(g, b), matrices(a, b, bpy.context.scene.frame_current)); g.data.vertices.foreach_set('co', x.astype('f').ravel()); g.data.materials.clear(); finish_on(g, look); return g
 def finish_on(g, look): g.data.materials.append(look); s = g.modifiers.new('Thick', 'SOLIDIFY'); s.thickness = .0018; s.offset = 1
 def cord(name, p, r, look): c = D.curves.new(name, 'CURVE'); c.dimensions = '3D'; c.bevel_depth = r; c.bevel_resolution = 3; s = c.splines.new('POLY'); s.points.add(len(p) - 1); s.points.foreach_set('co', np.c_[p, np.ones(len(p))].astype('f').ravel()); o = D.objects.new(name, c); bpy.context.scene.collection.objects.link(o); c.materials.append(look); return o
 def islands(g):
@@ -87,7 +87,7 @@ def cap(sk, look, brim):
     p, n = sk[0], sk[1]; top = p[:, 2].max(); mid = np.array([0, .062, 0]); L = []; from_ = top - .072; tree = near_tree(p); ang = np.linspace(0, 2 * np.pi, 72, endpoint=False)
     k = p[(abs(p[:, 2] - from_) < .012)]; rx, ry0, ry1 = abs(k[:, 0]).max() + .006, k[:, 1].min() - .006, k[:, 1].max() + .007; mid[1] = (ry0 + ry1) / 2; ry = (ry1 - ry0) / 2
     for t in np.linspace(0, 1, 14): h = from_ - .016 + (top + .012 - from_ + .016) * np.sin(t * 1.5708) ** 1.0; s = max(.02, np.cos(t * 1.5708) ** .62); seam = 1 - .010 * np.exp(-((ang / (np.pi / 3) + .5) % 1 - .5) ** 2 * 260) * (t > .05); L.append(np.c_[np.sin(ang) * rx * s * seam, mid[1] - np.cos(ang) * ry * s * seam, np.full(72, h) - .010 * np.cos(ang) * -(1 - t) * .8])
-    c = sheet('Cap', L, look, .0022, 2); a2 = np.linspace(-1.02, 1.02, 40); e = np.c_[np.sin(a2) * rx * 1.005, mid[1] - np.cos(a2) * ry * 1.005, np.full(40, from_ - .012)]; rows = []
+    c = sheet('Cap', L, look, .0022, 2); a2 = np.linspace(-1.02, 1.02, 40); e = np.c_[np.sin(a2) * rx * 1.005, mid[1] - np.cos(a2) * ry * 1.005, np.full(40, from_ - .012)]; rows = [(e - [0, mid[1], 0]) * [.975, .975, 1] + [0, mid[1], .022], (e - [0, mid[1], 0]) * [.99, .99, 1] + [0, mid[1], .012]]   # the peak is sewn up inside the band
     for t in np.linspace(0, 1, 9): reach = .070 * np.sqrt(np.maximum(0, 1 - (a2 / 1.022) ** 2)); rows.append(e + np.c_[np.sin(a2) * .010 * t, -reach * t, -.0135 * (abs(a2) / 1.02) ** 2 * (.4 + t) * 1.6 - .012 * t * t + .004])
     b = sheet('Peak', rows, brim, .0030, 2, False); bpy.ops.mesh.primitive_uv_sphere_add(radius=.006, location=(0, mid[1], top + .0145)); u = bpy.context.object; u.scale.z = .5; u.data.materials.append(look); return [c, b, u]
 def mood(co, m):
@@ -105,7 +105,7 @@ def palette(who):
 def head_hair(who, o, co, sk, rng):
     H = []; dark = hair_look(who + 'Hair', {'ali': .93, 'nigar': .85, 'rauf': .88}[who])
     if who == 'ali':
-        r, n, u = sow(sk, scalp(1.783), 52000, rng); up = np.clip((r[:, 2] - 1.735) / .05, 0, 1); L = (.009 + .042 * up ** 1.2) * (.75 + .45 * rng.random(len(r))); comb = lambda p: unit(np.c_[.55 + p[:, 0] * 4, -.75 + 0 * p[:, 0], np.clip((p[:, 2] - 1.80) * 10, -.8, .15)]); H.append(strands('hair', grow(sk, r, n, L, comb, 12, .80, .42, .22, rng, .10, (90, .75)), .000042, dark))
+        r, n, u = sow(sk, scalp(1.783), 80000, rng); up = np.maximum(np.clip((r[:, 2] - 1.735) / .05, 0, 1), .42 * np.clip((r[:, 1] - .085) / .05, 0, 1)); L = (.012 + .042 * up ** 1.2) * (.75 + .45 * rng.random(len(r))); comb = lambda p: unit(np.c_[.55 + p[:, 0] * 4, -.75 + 0 * p[:, 0], np.clip((p[:, 2] - 1.80) * 10, -.8, .15)]); H.append(strands('hair', grow(sk, r, n, L, comb, 12, .80, .42, .22, rng, .10, (90, .75)), .000042, dark))
         r, n, u = sow(sk, 'beard', 17000, rng); H.append(strands('beard', grow(sk, r, n, .0045 * (.5 + rng.random(len(r))), lambda p: np.tile([0, -.3, -1.], (len(p), 1)), 5, .6, .4, .4, rng, .15), .000038, dark)); H += [brows(o, sk, dark, rng, 560, .0055, .005), lashes(o, sk, dark, .0065, rng)]
     if who == 'rauf':
         r, n, u = sow(sk, scalp(1.785), 30000, rng); L = (.010 + .012 * np.clip((r[:, 1] - .06) / .08, 0, 1)) * (.7 + .5 * rng.random(len(r))); H.append(strands('hair', grow(sk, r, n, L, lambda p: np.tile([0, .5, -1.], (len(p), 1)), 8, .75, .3, .3, rng, .08, (70, .5)), .000042, dark))

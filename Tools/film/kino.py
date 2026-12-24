@@ -137,7 +137,7 @@ def act(f):
 import numpy as np
 ARM_STEP = 6
 def warm(f):   # his left hand is held out to the fire, open; when the radio speaks it stops and closes a little. All is written for the right one, seen in the mirror
-    t = (f - 1) / FPS; h1 = smooth((t - HEAR - .15) / .9); at = Vector((-.190, -.370, 1.350)) + Vector((.004 * nz(t, 91, .7), .006 * nz(t, 92, .6) + .022 * h1, .006 * nz(t, 93, .7) - .012 * h1)); d = Vector((.14, -.34, .90 - .12 * h1)).normalized(); n = Vector((.12, -.86, -.42)); hand(at, d, d.cross(n)); elbow((-.60, .16, .80))
+    t = (f - 1) / FPS; h1 = smooth((t - HEAR - .15) / .9); at = Vector((-.215, -.330, 1.205)) + Vector((.004 * nz(t, 91, .7), .006 * nz(t, 92, .6) + .022 * h1, .006 * nz(t, 93, .7) - .012 * h1)); d = Vector((.30, -.90, .22 + .10 * h1)).normalized(); n = Vector((.05, -.42, -.90)); hand(at, d, d.cross(n)); elbow((-.60, .16, .80))
     for k_, v in LEFTY.items(): eul(k_, *(x + (13 * h1 if i == 0 and 'Thumb' not in k_ else 0) + (1.5 * nz(t, 95 + len(k_), .9) if i == 0 else 0) for i, x in enumerate(v)))
     bpy.context.view_layer.update()
 LEFTY = {**{f'FK-Finger_{n}{k}.R': (g,) for n, q in (('Index', (4, 12, 8)), ('Middle', (8, 14, 9)), ('Ring', (12, 17, 10)), ('Pinky', (15, 18, 12))) for k, g in zip((1, 2, 3), q)}, 'FK-Finger_Thumb1.R': (-6, 0, 8), 'FK-Finger_Thumb2.R': (14,), 'FK-Finger_Thumb3.R': (12,)}

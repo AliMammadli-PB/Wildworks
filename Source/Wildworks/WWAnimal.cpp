@@ -18,18 +18,18 @@
 
 TArray<TObjectPtr<USoundBase>> WWLoadSounds(const TCHAR* Prefix, int32 Count);
 
-// Per kind: asset name, size against the model's own units, flee distance, walking and fleeing speed (cm/s), the ground speed the run and the walk
-// were made for at that size (0: it has no walk), what it does at rest; then how many blows it takes, where they meet it, what it leaves and what its own blow takes.
-struct FWWAnimalDef { const TCHAR* Name; float Scale, Fear, Walk, Flee, Gait, Stride; const TCHAR* Rests[3]; int32 Wounds; float Middle, Girth; int32 Meat, Hide; float Blow, Push; };
+// Per kind: asset name, size against the model's own units, flee distance, walking and fleeing speed (cm/s), the ground speed the run, the walk and
+// the trot were made for at that size (0: it has none; Art/blender/gaits.py prints them for the deer and the goat), what it does at rest; then how many blows it takes, where they meet it, what it leaves and what its own blow takes.
+struct FWWAnimalDef { const TCHAR* Name; float Scale, Fear, Walk, Flee, Gait, Stride, Trot; const TCHAR* Rests[3]; int32 Wounds; float Middle, Girth; int32 Meat, Hide; float Blow, Push; };
 static const FWWAnimalDef& Def(EWWAnimal Kind)
 {
 	static const FWWAnimalDef Defs[] = {
-		{ TEXT("rabbit"), 0.029f, 450.f, 110.f, 620.f, 330.f, 0.f, { TEXT("Idle"), TEXT("Look"), TEXT("Idle") }, 1, 14.f, 42.f, 1, 0, 0.f, 0.f },
-		{ TEXT("stag"), 0.33f, 900.f, 140.f, 900.f, 620.f, 0.f, { TEXT("Idle"), TEXT("Look"), TEXT("Eat") }, 3, 75.f, 68.f, 4, 2, 20.f, 620.f },
-		{ TEXT("doe"), 0.30f, 900.f, 140.f, 900.f, 620.f, 0.f, { TEXT("Idle"), TEXT("Look"), TEXT("Eat") }, 3, 75.f, 68.f, 3, 1, 0.f, 0.f },
-		{ TEXT("wolf"), 1.f, 1500.f, 100.f, 780.f, 665.f, 100.f, { TEXT("Idle"), TEXT("Look"), TEXT("Look") }, 3, 48.f, 62.f, 2, 1, 11.f, 260.f },
-		{ TEXT("boar"), 1.f, 650.f, 74.f, 640.f, 560.f, 74.f, { TEXT("Idle"), TEXT("Eat"), TEXT("Eat") }, 4, 45.f, 66.f, 5, 1, 17.f, 560.f },
-		{ TEXT("goat"), 0.27f, 1100.f, 90.f, 760.f, 540.f, 0.f, { TEXT("Eat"), TEXT("Look"), TEXT("Eat") }, 2, 60.f, 60.f, 3, 2, 0.f, 0.f },
+		{ TEXT("rabbit"), 0.029f, 450.f, 110.f, 620.f, 330.f, 0.f, 0.f, { TEXT("Idle"), TEXT("Look"), TEXT("Idle") }, 1, 14.f, 42.f, 1, 0, 0.f, 0.f },
+		{ TEXT("stag"), 0.33f, 900.f, 110.f, 900.f, 822.f, 106.f, 304.f, { TEXT("Idle"), TEXT("Look"), TEXT("Eat") }, 3, 75.f, 68.f, 4, 2, 20.f, 620.f },
+		{ TEXT("doe"), 0.30f, 900.f, 110.f, 900.f, 835.f, 107.f, 309.f, { TEXT("Idle"), TEXT("Look"), TEXT("Eat") }, 3, 75.f, 68.f, 3, 1, 0.f, 0.f },
+		{ TEXT("wolf"), 1.f, 1500.f, 100.f, 780.f, 665.f, 100.f, 0.f, { TEXT("Idle"), TEXT("Look"), TEXT("Look") }, 3, 48.f, 62.f, 2, 1, 11.f, 260.f },
+		{ TEXT("boar"), 1.f, 650.f, 74.f, 640.f, 560.f, 74.f, 0.f, { TEXT("Idle"), TEXT("Eat"), TEXT("Eat") }, 4, 45.f, 66.f, 5, 1, 17.f, 560.f },
+		{ TEXT("goat"), 0.27f, 1100.f, 90.f, 760.f, 613.f, 79.f, 227.f, { TEXT("Eat"), TEXT("Look"), TEXT("Eat") }, 2, 60.f, 60.f, 3, 2, 0.f, 0.f },
 	};
 	return Defs[int32(Kind)];
 }
@@ -42,7 +42,7 @@ int32 AWWAnimal::Hide() const { return bFawn ? 0 : Def(Kind).Hide; }
 void AWWAnimal::Fetch(TArray<TObjectPtr<UObject>>& Into)
 {
 	for (const TCHAR* Of : { TEXT("rabbit"), TEXT("hare"), TEXT("stag"), TEXT("doe"), TEXT("fawn"), TEXT("wolf"), TEXT("boar"), TEXT("goat") })
-		for (const TCHAR* Clip : { TEXT(""), TEXT("Idle"), TEXT("Look"), TEXT("Eat"), TEXT("Run"), TEXT("Walk"), TEXT("Attack"), TEXT("Hurt"), TEXT("Die") })
+		for (const TCHAR* Clip : { TEXT(""), TEXT("Idle"), TEXT("Look"), TEXT("Eat"), TEXT("Run"), TEXT("Walk"), TEXT("Trot"), TEXT("Attack"), TEXT("Hurt"), TEXT("Die") })
 			if (UObject* Found = LoadObject<UObject>(nullptr, *FString::Printf(TEXT("/Game/Genesis/Animals/%s/%s%s.%s%s"), Of, Of, Clip, Of, Clip), nullptr, LOAD_NoWarn | LOAD_Quiet)) Into.Add(Found);
 }
 
@@ -97,6 +97,7 @@ void AWWAnimal::BeginPlay()
 	Run = Clip(TEXT("Run"));
 	Fall = Clip(TEXT("Die"));
 	if (D.Stride > 0.f) { Walk = Clip(TEXT("Walk")); Strike = Clip(TEXT("Attack")); Ache = Clip(TEXT("Hurt")); }
+	if (D.Trot > 0.f) Trot = Clip(TEXT("Trot"));
 	for (const TCHAR* Rest : D.Rests) Rests.Add(Clip(Rest));
 	Home = Goal = Last = GetActorLocation();
 	bBold = bWild && ((Kind == EWWAnimal::Stag && FMath::RandBool()) || Kind == EWWAnimal::Boar);
@@ -346,7 +347,9 @@ void AWWAnimal::Tick(float Dt)
 		else
 		{
 			// It gathers speed and loses it, turns in an arc, and goes the way it faces: no sliding sideways to the goal.
-			Pace = FMath::FInterpConstantTo(Pace, bFleeing ? D.Flee : FMath::Min(FMath::Max(Haste, D.Walk), To.Size() + 40.f), Dt, bFleeing ? D.Flee * 2.2f : FMath::Max(Haste, D.Walk) * 1.6f);
+			// A deer that is no longer followed comes down from the gallop through the trot to the walk, and does not stop dead.
+			const float Bolt = Trot && Rage <= 0.f ? FMath::Min(D.Flee, (To.Size() - 70.f) * 2.f + D.Walk) : D.Flee;
+			Pace = FMath::FInterpConstantTo(Pace, bFleeing ? Bolt : FMath::Min(FMath::Max(Haste, D.Walk), To.Size() + 40.f), Dt, bFleeing ? D.Flee * 2.2f : FMath::Max(Haste, D.Walk) * 1.6f);
 			const float Yaw = FMath::FixedTurn(GetActorRotation().Yaw, To.Rotation().Yaw + (Dodge > 0.f ? 75.f * Veer : 0.f), (Rage > 0.f ? 105.f : bFleeing ? 400.f : 170.f) * Dt /* a charge can be sidestepped */);
 			// A trunk, a stone, a machine or a bank in the way: one that is driven goes round it on the nearer free side, one that only
 			// wanders thinks of another place. Asked as something that walks: a stick that can only be picked up is no obstacle.
@@ -404,8 +407,8 @@ void AWWAnimal::Tick(float Dt)
 		}
 	}
 
-	// Animation follows what the animal is seen to do, on every machine: the walk and the run keep pace with the ground
-	// covered, and after a stop it stands, looks around or grazes. Deer have no walk of their own: theirs is the run, slowed down.
+	// Animation follows what the animal is seen to do, on every machine: walk, trot and run keep pace with the ground
+	// covered, and after a stop it stands, looks around or grazes.
 	if (bWild) // far ones think five times a second
 	{
 		const APawn* Near = GetWorld()->GetFirstPlayerController() ? GetWorld()->GetFirstPlayerController()->GetPawn() : nullptr;
@@ -414,13 +417,27 @@ void AWWAnimal::Tick(float Dt)
 	const float Speed = Dt > 0.f ? FVector::Dist2D(GetActorLocation(), Last) / Dt : 0.f;
 	Last = GetActorLocation();
 	Still = Speed > 15.f ? 0.f : Still + Dt;
+	Going = FMath::FInterpTo(Going, Speed, Dt, 10.f);
 	if ((Act -= Dt) > 0.f) return;
-	const bool bSlow = Walk && Speed < D.Stride * (Playing == Walk ? 2.3f : 1.9f);
-	UAnimationAsset* Want = Still < 0.25f ? (bSlow ? Walk.Get() : Run.Get()) : Rests.Contains(Playing) ? Playing.Get() : Rests[FMath::RandHelper(Rests.Num())].Get();
+	const float Size = bFawn ? .55f : 1.f; // short legs: the same step covers less ground
+	const float Amble = D.Stride * Size, Jog = D.Trot * Size, Dash = D.Gait * Size;
+	UAnimationAsset* Move = Run;
+	if (Trot) // the one it is in is kept a little beyond its bounds, or it would change to and fro. One that bolts gallops from the first leap
+	{
+		const bool bBolt = bFleeing && FVector::DistSquared2D(Goal, GetActorLocation()) > 450.f * 450.f;
+		if (!bBolt && Going < Jog * (Playing == Run ? 1.3f : 1.6f)) Move = Walk && Going < Amble * (Playing == Walk ? 1.9f : 1.5f) ? Walk : Trot;
+	}
+	else if (Walk && Going < Amble * (Playing == Walk ? 2.3f : 1.9f)) Move = Walk;
+	UAnimationAsset* Want = Still < 0.25f ? Move : Rests.Contains(Playing) ? Playing.Get() : Rests[FMath::RandHelper(Rests.Num())].Get();
 	if (Want && Want != Playing)
 	{
+		// From one gait to another it goes on with the same foot: every one of them begins as the left hind foot comes down.
+		const bool bOn = Playing && (Playing == Walk || Playing == Trot || Playing == Run) && Want == Move;
+		const float Part = bOn && Playing->GetPlayLength() > 0.f ? Body->GetPosition() / Playing->GetPlayLength() : 0.f;
 		Body->PlayAnimation(Want, true);
+		if (bOn) Body->SetPosition(Part * Want->GetPlayLength(), false);
 		Playing = Want;
 	}
-	Body->SetPlayRate(Playing == Run ? FMath::Clamp(Speed / D.Gait, 0.45f, 1.6f) : Playing == Walk && Walk ? FMath::Clamp(Speed / D.Stride, 0.5f, 2.3f) : 1.f);
+	const float Own = Playing == Walk ? Amble : Playing == Trot ? Jog : Playing == Run ? Dash : 0.f;
+	Body->SetPlayRate(!Playing || Own <= 0.f ? 1.f : FMath::Clamp(Going / Own, Playing == Run ? .45f : .5f, Playing == Walk ? 2.3f : 1.8f));
 }

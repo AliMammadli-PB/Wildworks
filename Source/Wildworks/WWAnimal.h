@@ -56,7 +56,8 @@ private:
 	void Snort(FName Why, APawn* To);
 	bool bTold = false; // it has given its warning
 	UPROPERTY() TObjectPtr<UAnimationAsset> Run;
-	UPROPERTY() TObjectPtr<UAnimationAsset> Walk;   // these four only where the model has them
+	UPROPERTY() TObjectPtr<UAnimationAsset> Walk;   // these only where the model has them
+	UPROPERTY() TObjectPtr<UAnimationAsset> Trot;   // the deer and the goat
 	UPROPERTY() TObjectPtr<UAnimationAsset> Strike;
 	UPROPERTY() TObjectPtr<UAnimationAsset> Ache;
 	UPROPERTY() TObjectPtr<UAnimationAsset> Fall;
@@ -74,6 +75,7 @@ private:
 	float Wait = 0.f;   // seconds of standing still left
 	float Still = 0.f;  // seconds since it last moved
 	float Pace = 0.f;   // current ground speed, cm/s
+	float Going = 0.f;  // the speed its legs keep to: what it covers, smoothed
 	bool bFleeing = false;
 	void Alarm(FVector From); // one bolts, and those that graze with it are off a moment later
 	int32 Wounds = 0;

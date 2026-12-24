@@ -113,3 +113,157 @@ def lashes(o, skin, look, long, rng):
             f = np.sort(rng.random(n)) * (len(rim) - 1); k = np.minimum(f.astype(int), len(rim) - 2); w = (f - k)[:, None]; r = rim[k] * (1 - w) + rim[k + 1] * w + rng.normal(0, .00018, (n, 3)); side = (r[:, :1] - c[0]) / .0155
             d = unit(np.c_[side * .55 + rng.normal(0, .10, (n, 1)), -np.ones(n), np.full(n, -.22 * lift)]); L = size * (.7 + .35 * rng.random((n, 1))) * (.72 + .28 * side * np.sign(c[0])); out.append(np.stack([r + d * L * a * (1 - .25 * a) + np.array([0, 0, 1.]) * lift * L * a * a * .7 for a in np.linspace(0, 1, 7)], 1))
     return strands(o.name + '_lashes', np.concatenate(out), .000042, look, .1)
+
+# ---- bones: the plain skeleton under the skin ----
+def words(z): return [x.decode() for x in bytes(z['names']).split(b'\0')]
+def rig(o, co):
+    z = np.load(os.path.join(SRC, 'joints', 'rigify.npz')); J, k = {}, 0
+    for n, c in zip(words(z), z['cnt'].tolist()): w = z['weights'][k:k + c]; J[n[6:]] = Vector((co[z['idx'][k:k + c]] * w[:, None]).sum(0) / w.sum()); k += c
+    T = [('spine', None), ('spine.001', 'spine'), ('spine.002', 'spine.001'), ('spine.003', 'spine.002'), ('spine.004', 'spine.003'), ('spine.005', 'spine.004'), ('spine.006', 'spine.005')]
+    for s in ('.L', '.R'):
+        T += [('shoulder' + s, 'spine.003'), ('upper_arm' + s, 'shoulder' + s), ('forearm' + s, 'upper_arm' + s), ('hand' + s, 'forearm' + s), ('thigh' + s, 'spine'), ('shin' + s, 'thigh' + s), ('foot' + s, 'shin' + s), ('toe' + s, 'foot' + s)]
+        for i, f in enumerate(('f_index', 'f_middle', 'f_ring', 'f_pinky')): T += [(f'palm.0{i + 1}{s}', 'hand' + s)] + [(f'{f}.0{j}{s}', f'palm.0{i + 1}{s}' if j == 1 else f'{f}.0{j - 1}{s}') for j in (1, 2, 3)]
+        T += [(f'thumb.0{j}{s}', 'hand' + s if j == 1 else f'thumb.0{j - 1}{s}') for j in (1, 2, 3)]
+    a = D.objects.new(o.name + '_bones', D.armatures.new(o.name)); bpy.context.scene.collection.objects.link(a); bpy.context.view_layer.objects.active = a; bpy.ops.object.mode_set(mode='EDIT'); E = a.data.edit_bones
+    for n, p in T:
+        b = E.new(n); b.parent = E[p] if p else None; b.head = J.get(n + '_head') or E[p].tail; b.tail = J[n + '_tail']
+    for s in ('.L', '.R'):
+        h = E['hand' + s]; across = (E['f_index.01' + s].head - E['f_pinky.01' + s].head).normalized(); back = (h.tail - h.head).cross(across).normalized() * (1 if s == '.R' else -1)
+        a['back' + s] = list(back)
+        for b in E:
+            if b.name.endswith(s) and (b.name[:2] == 'f_' or b.name[:4] in ('palm', 'hand')): b.align_roll(back)   # turning about x closes the finger
+            if b.name.endswith(s) and b.name.startswith('thumb'): b.align_roll(((b.tail - b.head).cross(across)).cross(b.tail - b.head) * -1)
+        for n in ('upper_arm', 'forearm', 'thigh', 'shin'): E[n + s].align_roll(Vector((0, 1, 0)))
+    for n in ('', '.001', '.002', '.003', '.004', '.005', '.006'): E['spine' + n].align_roll(Vector((0, 1, 0)))
+    bpy.ops.object.mode_set(mode='OBJECT'); z = np.load(os.path.join(SRC, 'weights', 'rigify.npz')); k = 0; have = {t[0] for t in T}; W = {}
+    for n, c in zip(words(z), z['cnt'].tolist()):
+        i, w = z['idx'][k:k + c], z['weights'][k:k + c]; k += c; b = n[4:]
+        if n == 'corrective_smooth_inv': continue
+        if b not in have:
+            c_ = b[:-4] if b.endswith('.001') else b; b = c_ if c_ in have else 'spine.003' if 'breast' in b else 'spine' if 'pelvis' in b else 'spine.006'
+        W.setdefault(b, np.zeros(len(co)))[i] += w
+    weigh(o, W); m = o.modifiers.new('Bones', 'ARMATURE'); m.object = a; o.modifiers.move(len(o.modifiers) - 1, 0); return a, W
+def weigh(o, W):
+    for n, w in W.items():
+        g = o.vertex_groups.new(name=n)
+        for i in np.where(w > .001)[0]: g.add([int(i)], float(w[i]), 'REPLACE')
+def turn(a, frame=None, **R):
+    """Turn bones in their own axes, in degrees: x bends, y twists, z goes sideways. `upper_arm_L` is upper_arm.L"""
+    for n, r in R.items():
+        n = n.replace('__', '.'); n = n[:-2] + '.' + n[-1] if n[-2:] in ('_L', '_R') else n; b = a.pose.bones[n]; b.rotation_mode = 'XYZ'; b.rotation_euler = [math.radians(x) for x in r]
+        if frame is not None: b.keyframe_insert('rotation_euler', frame=frame)
+# ---- clothes: a loose shell of the body, laid on by a cloth simulation ----
+def graph(faces, n):
+    from scipy.sparse import coo_matrix
+    e = np.array([(f[i], f[(i + 1) % len(f)]) for f in faces for i in range(len(f))]); A = coo_matrix((np.ones(len(e) * 2), (np.r_[e[:, 0], e[:, 1]], np.r_[e[:, 1], e[:, 0]])), shape=(n, n)).tocsr(); A.data[:] = 1; return A
+def garment(name, o, co, W, parts, cut, ease=.012, loose=20, level=2, planes=()):
+    """`parts`: which skins it covers; `cut(p, W)`: True where there is cloth. Gives the mesh in the resting pose with the body's weights."""
+    import bmesh
+    me = o.data; hold = [p for p in me.polygons if p.material_index in parts]; keep = cut(co, W); f = [tuple(p.vertices) for p in hold if all(keep[v] for v in p.vertices)]; used = np.unique([v for t in f for v in t]); at = -np.ones(len(co), int); at[used] = np.arange(len(used)); f = [[int(at[v]) for v in t] for t in f]
+    n = np.empty(len(co) * 3, 'f'); me.vertices.foreach_get('normal', n); n = n.reshape(-1, 3)[used]; p0 = co[used].astype('f8'); A = graph(f, len(used)); deg = np.asarray(A.sum(1)).ravel(); p = p0 + n * ease
+    for _ in range(loose): p = p * .4 + (A @ p) / deg[:, None] * .6; short = np.maximum(ease - np.einsum('ij,ij->i', p - p0, n), 0); p = p + n * short[:, None]
+    m = D.meshes.new(name); m.from_pydata(p.tolist(), [], f); g = D.objects.new(name, m); bpy.context.scene.collection.objects.link(g); w = {k: v[used] for k, v in W.items() if v[used].max() > .001}; weigh(g, w); s = g.modifiers.new('s', 'SUBSURF'); s.levels = level
+    q = D.meshes.new_from_object(g.evaluated_get(bpy.context.evaluated_depsgraph_get()), preserve_all_data_layers=True, depsgraph=bpy.context.evaluated_depsgraph_get()); g.modifiers.clear(); g.data = q; b = bmesh.new(); b.from_mesh(q)
+    for at_, no, box in planes:   # the scissors: what lies on the side of `no` falls off, only where `box` says so
+        v = [x for x in b.verts if box(x.co)]; s_ = set(v); geo = v + [e for e in b.edges if all(x in s_ for x in e.verts)] + [k for k in b.faces if all(x in s_ for x in k.verts)]; bmesh.ops.bisect_plane(b, geom=geo, plane_co=at_, plane_no=no, clear_outer=True)
+    bmesh.ops.dissolve_degenerate(b, dist=.0008, edges=b.edges); bmesh.ops.remove_doubles(b, verts=b.verts, dist=.0008); b.to_mesh(q); b.free(); q.shade_smooth(); r = q.attributes.new('rest', 'FLOAT_VECTOR', 'POINT'); c = np.empty(len(q.vertices) * 3, 'f'); q.vertices.foreach_get('co', c); r.data.foreach_set('vector', c); return g
+def weights(o, W, bones): w = np.stack([W.get(b, np.zeros(len(o))) for b in bones], 1); return w / np.maximum(w.sum(1, keepdims=True), 1e-9)
+def matrices(a, bones, f): bpy.context.scene.frame_set(f); return np.array([np.array(a.pose.bones[b].matrix @ a.data.bones[b].matrix_local.inverted()) for b in bones])
+def skinned(p, w, M): q = np.c_[p, np.ones(len(p))]; return np.einsum('vb,bij,vj->vi', w, M[:, :3], q)
+def groups(g, bones):
+    w = np.zeros((len(g.data.vertices), len(bones))); at = {g.vertex_groups[b].index: i for i, b in enumerate(bones) if b in g.vertex_groups}
+    for v in g.data.vertices:
+        for e in v.groups:
+            if e.group in at: w[v.index, at[e.group]] = e.weight
+    return w / np.maximum(w.sum(1, keepdims=True), 1e-9)
+def facets(co, faces):
+    t = np.array([(f[0], f[i], f[i + 1]) for f in faces for i in range(1, len(f) - 1)]); return t
+def normals(p, t): n = np.cross(p[t[:, 1]] - p[t[:, 0]], p[t[:, 2]] - p[t[:, 0]]); out = np.stack([np.bincount(t.ravel(), np.repeat(n[:, i], 3), len(p)) for i in range(3)], 1); return unit(out)
+def drape(g, body_, co, W, a, hold, frames=30, settle=14, grow_=.05, bend=.25, clear=.006, sweeps=36, weight=9.81, thick=.004, solid=None, leash=.032):
+    """Cloth by position: the shell is carried by the bones, then its threads pull back to their length, it hangs, it never enters the body and never enters itself."""
+    from scipy.sparse import csr_matrix, coo_matrix
+    bones = [b.name for b in a.data.bones]; n = len(g.data.vertices); c = np.empty(n * 3, 'f'); g.data.vertices.foreach_get('co', c); c = c.reshape(-1, 3).astype('f8'); F = [tuple(p.vertices) for p in g.data.polygons]; w = groups(g, bones); wb = weights(co, W, bones); skip = [i for i, m in enumerate(body_.data.materials) if m.name.rsplit('_', 1)[-1] in ('Iris', 'Pupil', 'Cornea', 'Mouth', 'Tongue', 'Gums', 'Teeth')]
+    T = facets(co, [tuple(p.vertices) for p in body_.data.polygons if p.material_index not in skip]); on = np.unique(T); h = np.clip(hold(c), 0, 1)
+    E = np.array([(f[i], f[(i + 1) % len(f)]) for f in F for i in range(len(f))]); E = np.unique(np.sort(E, 1), axis=0); X = np.array([d for f in F if len(f) == 4 for d in ((f[0], f[2]), (f[1], f[3]))]); A = graph(F, n); two = (A @ A).tocoo(); B = np.c_[two.row, two.col]; B = B[(two.row < two.col) & (two.data == 1)]   # two threads away in a straight line
+    C = np.r_[E, X, B]; L = np.linalg.norm(c[C[:, 0]] - c[C[:, 1]], axis=1) * (1 + grow_); k = np.r_[np.ones(len(E)), np.full(len(X), .35), np.full(len(B), bend)]; m = len(C); G = csr_matrix((np.r_[np.ones(m), -np.ones(m)], (np.r_[np.arange(m), np.arange(m)], np.r_[C[:, 0], C[:, 1]])), shape=(m, n)); Gt = G.T.tocsr(); deg = np.maximum(np.asarray(abs(G).T @ k).ravel(), 1e-6)[:, None]; free = (1 - h)[:, None]; first = matrices(a, bones, 1); x = skinned(c, w, first); old = x.copy(); prev = x.copy(); near = None; tri = facets(c, F)
+    for f in range(1, frames + settle + 1):
+        M = matrices(a, bones, min(f, frames)); goal = skinned(c, w, M); b = skinned(co, wb, M); nb = normals(b, T); tree = near_tree(b[on]); v = (x - old) * .90; old = x.copy(); x = x + v * .5 + (goal - prev) * (.85 if f <= frames else 0) - np.array([0, 0, weight / 24 / 24 * .10]); prev = goal
+        if solid: x = solid(x)
+        for s in range(sweeps):
+            d = G @ x; l = np.linalg.norm(d, axis=1); e = (l - L) / np.maximum(l, 1e-9); e = np.where((np.arange(m) >= len(E) + len(X)) & (e > 0), 0, e); x = x - (Gt @ (d * (e * k)[:, None])) / deg * 1.25 * free; x = x + (goal - x) * h[:, None]; far = x - goal; l = np.linalg.norm(far, axis=1); x = goal + far * np.minimum(1, leash / np.maximum(l, 1e-9))[:, None]
+            if s % 4 == 3 or s == sweeps - 1:
+                dist, i = tree.query(x, k=3); i = on[i]; q = 1 / (dist + 1e-4); q /= q.sum(1, keepdims=True); nn = unit((nb[i] * q[..., None]).sum(1)); at = (b[i] * q[..., None]).sum(1); over = np.einsum('ij,ij->i', x - at, nn); push = np.where(dist[:, 0] < .06, np.maximum(clear - over, 0), 0); x = x + nn * push[:, None]
+            if s % 12 == 5 and f > frames * .5:
+                P = near_tree(x).query_pairs(thick, output_type='ndarray')
+                if len(P): r = c[P[:, 0]] - c[P[:, 1]]; P = P[np.einsum('ij,ij->i', r, r) > (thick * 3) ** 2]
+                if len(P): r = x[P[:, 0]] - x[P[:, 1]]; l = np.linalg.norm(r, axis=1); r = r / np.maximum(l, 1e-6)[:, None] * ((thick - l) * .5)[:, None]; cnt = np.maximum(np.bincount(P.ravel(), minlength=n), 1)[:, None]; x = x + np.stack([np.bincount(P[:, 0], r[:, j], n) - np.bincount(P[:, 1], r[:, j], n) for j in range(3)], 1) / cnt * free
+    g.data.vertices.foreach_set('co', x.astype('f').ravel()); g.data.update(); return x
+
+# ---- tailoring: everything that is sewn on the shell is found again on the draped cloth by where it was in the resting pose ----
+FABRIC = os.environ.get('WWFABRIC', '/tmp/w/fabric')
+class Cloth:
+    def __init__(self, g, a):
+        self.g, self.a = g, a; me = g.data; n = len(me.vertices); r = np.empty(n * 3, 'f'); me.attributes['rest'].data.foreach_get('vector', r); self.rest = r.reshape(-1, 3).astype('f8'); p = np.empty(n * 3, 'f'); me.vertices.foreach_get('co', p); self.p = p.reshape(-1, 3).astype('f8'); self.F = [tuple(f.vertices) for f in me.polygons]; self.t = facets(self.p, self.F); self.n = normals(self.p, self.t); self.nr = normals(self.rest, self.t); self.tree = near_tree(self.rest)
+    def at(self, q, k=4):
+        """Where the point `q` of the resting garment is now, its normal and the way `along` it."""
+        d, i = self.tree.query(q, k=k); w = 1 / (d + 1e-5); w /= w.sum(-1, keepdims=True); off = q - (self.rest[i] * w[..., None]).sum(-2); return (self.p[i] * w[..., None]).sum(-2) + off, unit((self.n[i] * w[..., None]).sum(-2))
+    def front(self, x, z, s=-1): """The front (or the back) of the resting garment at x, z."""; k = self.nr[:, 1] * s > .2; from scipy.spatial import cKDTree; i = cKDTree(self.rest[k][:, [0, 2]]).query(np.c_[x, z])[1]; return np.c_[x, self.rest[k][i][:, 1], z]
+    def patch(self, name, inside, out, look, thick=.0014, level=1, puff=0.):
+        """A second layer on the cloth where `inside(rest, normal)`: a pocket, a hem, a flap."""
+        k = inside(self.rest, self.nr); f = [t for t in self.F if all(k[v] for v in t)]; u = np.unique([v for t in f for v in t]); at = -np.ones(len(k), int); at[u] = np.arange(len(u)); m = D.meshes.new(name); m.from_pydata((self.p[u] + self.n[u] * out).tolist(), [], [[int(at[v]) for v in t] for t in f]); m.attributes.new('rest', 'FLOAT_VECTOR', 'POINT').data.foreach_set('vector', self.rest[u].astype('f').ravel()); m.attributes.new('restn', 'FLOAT_VECTOR', 'POINT').data.foreach_set('vector', self.nr[u].astype('f').ravel()); m.shade_smooth(); return finish(name, m, look, thick, level)
+def finish(name, m, look, thick=.0014, level=1):
+    o = D.objects.new(name, m); bpy.context.scene.collection.objects.link(o); m.materials.append(look)
+    if thick: s = o.modifiers.new('Thick', 'SOLIDIFY'); s.thickness = thick; s.offset = 1
+    s = o.modifiers.new('Fine', 'SUBSURF'); s.levels = level; s.render_levels = level; return o
+def rims(g):
+    """The open edges of the cloth, each as one ring of points in order."""
+    from collections import Counter, defaultdict
+    c = Counter(tuple(sorted((f[i], f[(i + 1) % len(f)]))) for f in [tuple(p.vertices) for p in g.data.polygons] for i in range(len(f))); N = defaultdict(list)
+    for (a, b), k in c.items():
+        if k == 1: N[a].append(b); N[b].append(a)
+    out, seen = [], set()
+    for s in N:
+        if s in seen: continue
+        r, q = [s], N[s][0]; seen.add(s)
+        while q not in seen: seen.add(q); r.append(q); q = next((x for x in N[q] if x not in seen), s)
+        out.append(r)
+    return [r for r in out if len(r) > 12]
+def ring(p, n):
+    """`n` evenly spaced, slightly smoothed points round a closed ring."""
+    q = np.r_[p, p[:1]]; l = np.r_[0, np.cumsum(np.linalg.norm(np.diff(q, axis=0), axis=1))]; t = np.linspace(0, l[-1], n, endpoint=False); r = np.stack([np.interp(t, l, q[:, i]) for i in range(3)], 1)
+    for _ in range(4): r = r * .5 + (np.roll(r, 1, 0) + np.roll(r, -1, 0)) * .25
+    return r
+def sheet(name, rows, look, thick=.0016, level=1, closed=True):
+    """A surface through rings of points: a collar, a cuff, a hood."""
+    k, n = len(rows), len(rows[0]); f = [(i * n + j, i * n + (j + 1) % n, (i + 1) * n + (j + 1) % n, (i + 1) * n + j) for i in range(k - 1) for j in range(n if closed else n - 1)]; m = D.meshes.new(name); m.from_pydata(np.concatenate(rows).tolist(), [], f); u = m.attributes.new('rest', 'FLOAT_VECTOR', 'POINT'); R = np.array(rows); run = np.cumsum(np.linalg.norm(np.diff(R.mean(0), axis=0, prepend=R.mean(0)[-1:]), axis=1)); up = np.r_[0, np.cumsum(np.linalg.norm(np.diff(R, axis=0), axis=2).mean(1))]
+    u.data.foreach_set('vector', np.stack([np.tile(run, k), np.zeros(k * n), np.repeat(up, n)], 1).astype('f').ravel()); m.attributes.new('restn', 'FLOAT_VECTOR', 'POINT').data.foreach_set('vector', np.tile([0, -1., 0], (k * n, 1)).astype('f').ravel()); m.shade_smooth(); return finish(name, m, look, thick, level)
+def cloth_look(name, fabric, rgb, scale=.25, bump=1., worn=.25, rough=.0, sheen=.25, turn=False, keep=.0):
+    """A woven or knitted material: the weave from Poly Haven (CC0), our own colour, wear and dirt on top."""
+    m = D.materials.new(name); m.use_nodes = True; t = m.node_tree; N = t.nodes; L = t.links.new; b = N['Principled BSDF']
+    def nd(k, **v):
+        n = N.new('ShaderNode' + k)
+        for a, x in v.items(): setattr(n, a, x)
+        return n
+    r = nd('Attribute', attribute_name='rest'); rn = nd('Attribute', attribute_name='restn'); sc = nd('VectorMath', operation='SCALE'); sc.inputs[3].default_value = 1 / scale; L(r.outputs['Vector'], sc.inputs[0]); sep = nd('SeparateXYZ'); L(sc.outputs[0], sep.inputs[0]); sn = nd('SeparateXYZ'); L(rn.outputs['Vector'], sn.inputs[0]); ab = [nd('Math', operation='ABSOLUTE') for _ in range(3)]
+    for i in range(3): L(sn.outputs[i], ab[i].inputs[0])
+    gt = nd('Math', operation='GREATER_THAN'); L(ab[0].outputs[0], gt.inputs[0]); L(ab[1].outputs[0], gt.inputs[1]); mx = nd('Mix', data_type='FLOAT'); L(gt.outputs[0], mx.inputs[0]); L(sep.outputs[0], mx.inputs[2]); L(sep.outputs[1], mx.inputs[3]); uv = nd('CombineXYZ'); L(mx.outputs[0], uv.inputs[1 if turn else 0]); L(sep.outputs[2], uv.inputs[0 if turn else 1])
+    def pic(k, raw=True):
+        q = next((os.path.join(FABRIC, fabric, k + e) for e in ('.jpg', '.png') if os.path.exists(os.path.join(FABRIC, fabric, k + e))), None)
+        if not q: return None
+        n = nd('TexImage', image=D.images.load(q, check_existing=True)); n.image.colorspace_settings.name = 'Non-Color' if raw else 'sRGB'; L(uv.outputs[0], n.inputs[0]); return n
+    col, hi, ro = pic('col', False), pic('disp'), pic('rough'); bw = nd('RGBToBW'); L(col.outputs[0], bw.inputs[0]); px = np.empty(col.image.size[0] * col.image.size[1] * 4, 'f'); col.image.pixels.foreach_get(px); mean = float(px.reshape(-1, 4)[::97, :3].mean()); lin = mean ** 2.2
+    big = nd('TexNoise'); big.inputs['Scale'].default_value = 7; big.inputs['Detail'].default_value = 8; big.inputs['Roughness'].default_value = .62; L(r.outputs['Vector'], big.inputs['Vector']); mr = nd('MapRange'); mr.inputs[1].default_value, mr.inputs[2].default_value, mr.inputs[3].default_value, mr.inputs[4].default_value = .35, .7, 1 - worn, 1 + worn * .8; L(big.outputs[0], mr.inputs[0])
+    d = nd('Math', operation='DIVIDE'); L(bw.outputs[0], d.inputs[0]); d.inputs[1].default_value = max(lin, .01); e = nd('Math', operation='MULTIPLY'); L(d.outputs[0], e.inputs[0]); L(mr.outputs[0], e.inputs[1]); c = nd('VectorMath', operation='SCALE'); c.inputs[0].default_value = rgb; L(e.outputs[0], c.inputs[3]); L(c.outputs[0], b.inputs['Base Color'])
+    if hi: bu = nd('Bump'); bu.inputs['Strength'].default_value = min(1, .55 * bump); bu.inputs['Distance'].default_value = .0012 * bump; L(hi.outputs[0], bu.inputs['Height']); L(bu.outputs[0], b.inputs['Normal'])
+    if ro: a_ = nd('Math', operation='ADD', use_clamp=True); a_.inputs[1].default_value = rough; L(ro.outputs[0], a_.inputs[0]); L(a_.outputs[0], b.inputs['Roughness'])
+    b.inputs['Sheen Weight'].default_value = sheen; b.inputs['Sheen Roughness'].default_value = .45; b.inputs['Specular IOR Level'].default_value = .25; return m
+def metal(name, rgb=(.42, .38, .30), rough=.38): m = D.materials.new(name); m.use_nodes = True; b = m.node_tree.nodes['Principled BSDF']; b.inputs['Base Color'].default_value = (*rgb, 1); b.inputs['Metallic'].default_value = 1; b.inputs['Roughness'].default_value = rough; return m
+def zipper(c, z0, z1, x, tape, teeth, pitch=.0032):
+    """Two rows of teeth on two bands of tape, down the front of the draped cloth, and a slider with its tab."""
+    z = np.arange(z0, z1, pitch); q = c.front(np.full(len(z), x), z); p, n = c.at(q)
+    for _ in range(6): p[1:-1] = (p[:-2] + p[2:]) * .25 + p[1:-1] * .5; n = unit(n)
+    up = unit(np.gradient(p, axis=0)); side = unit(np.cross(n, up)); p = p + n * .0030; v, f = [], []; box = np.array([(a, b, c_) for a in (-1, 1) for b in (-1, 1) for c_ in (-1, 1)]); quad = [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)]
+    for i in range(len(p)):
+        s = 1 if i % 2 else -1; o = p[i] + side[i] * .0013 * s; k = len(v); v += [o + side[i] * a * .0021 + up[i] * b * .00095 + n[i] * c_ * .0011 for a, b, c_ in box]; f += [[k + j for j in t] for t in quad]
+    m = D.meshes.new('Zip'); m.from_pydata([tuple(x_) for x_ in v], [], f); o = finish('Zip', m, teeth, 0, 0); o.modifiers.clear(); b = o.modifiers.new('b', 'BEVEL'); b.width = .0004; b.segments = 2
+    rows = [p + side * w - n * .0016 for w in (-.013, -.008, -.003, 0, .003, .008, .013)]; t = sheet('ZipTape', rows, tape, .0008, 1, False); return o, t, (p, n, up, side)

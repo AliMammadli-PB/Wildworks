@@ -514,6 +514,6 @@ Plan: oyun dizaynerinin yazısı `design/spec-after-0.7.0.md` (layihə qovluğun
   götürür, `2` burada olanlardan hamısını qoyur. Əl ilə hər dəyişiklik bir `ChestMove()`-dan keçir (co-op üçün). Pəncərə `bPack` + `ChestOpen`-dir. Sınaq: `ChestTest`.
 - **Soba (GenesisKiln.cpp):** E sobanı sandıq pəncərəsində açır (`ChestOpen` sobanın Id-si ola bilər): solda filiz, yanacaq, od və hazır olan, sağda çanta. Bir filiz, bir yanacaq növü. `1` hazır olanı götürür,
   `2` çantadan və yaxın sandıqlardan filizlə yanacaq qoyur. Hazır olan özü çantaya keçmir. Əritmə qaydası (`Smelts`, `Simulate`) dəyişməyib. Sınaq: `KilnTest`, `ChestTest`-in içində.
-- **Pəncərələrin görünüşü (GenesisWare.h):** çanta, dəzgah, soba və sandıq pəncərələri `GenesisPaint.h` üstündəki `FGXWare` ilə çəkilir: xana, düymə, say, səhifə.
-  Pəncərədə ən çox bir mis rəngli düymə olur. Klikin yeri (`FLay`, `FChestLay`) çəkilişdən ayrıdır: ikisi birlikdə dəyişməlidir.
+- **Pəncərələrin görünüşü:** Ali çantanın və düzəltmənin köhnə görünüşünü seçdi (2026-12-24): çərçivəli xanalar, narıncı say nişanı, çəkilmiş işarələr, başlığın altında narıncı xətt. Yeni menyu görünüşünə keçirmə.
+  Çanta və dəzgah `DrawCraft`-da, sandıq və soba eyni görünüşdə `FGXWare` (GenesisWare.h) ilə çəkilir. Klikin yeri (`FLay`, `FChestLay`) çəkilişdən ayrıdır: ikisi birlikdə dəyişməlidir.
 - **Sınaq:** `Tools\check.ps1 -Only era,body,camp`; çanta yoxlamaları EraTest-in içindədir. `-gxkit` çantanın həddini söndürür. Siçanla sürükləməyə əl ilə baxılmalıdır.

@@ -115,7 +115,7 @@ void UGenesisSession::DrawKiln(FGXWare& Ware, const FChestLay& P, const FGXUnit&
 	const bool bNoOre = Ore.IsNone() || WWStacks::Count(U.Input, Ore) < Each;
 	const FString Says = U.Live && Makes1 ? GX("Yanır, əridir: ", "Burning, smelting: ", "Yanıyor, eritiyor: ") + Name(Makes1->Item)
 		: bNoOre ? GX("Sönüb. Filiz qoy", "Out. Put ore in", "Sönük. Cevher koy") : GX("Sönüb. Yanacaq qoy: ", "Out. Put fuel in: ", "Sönük. Yakıt koy: ") + Name(Needs);
-	Brush.Squeeze(Says, X0, P.T + 100, 20, P.Half - 20, U.Live ? Copper : Mist);
+	Brush.Squeeze(Says, X0, P.T + 100, 20, P.Half - 20, U.Live ? Copper : Muted);
 	// The three places.
 	const FString Heads[] = { GX("Əridiləcək", "To smelt", "Eritilecek"), GX("Yanacaq", "Fuel", "Yakıt"), GX("Hazırdır", "Done", "Hazır") };
 	const FName Lies1[] = { Ore, Burns, Done };
@@ -125,23 +125,23 @@ void UGenesisSession::DrawKiln(FGXWare& Ware, const FChestLay& P, const FGXUnit&
 		const float Size = B.GetSize().X;
 		const int32 Much = Lies1[I].IsNone() ? 0 : WWStacks::Count(I == 2 ? U.Output : U.Input, Lies1[I]);
 		const bool bTakes = bOver && I < 2 && KilnRole(PackDrag) == I;
-		Brush.Write(Heads[I], B.Min.X, B.Min.Y - 18, 18, Mist);
+		Brush.Write(Heads[I], B.Min.X, B.Min.Y - 18, 18, Muted);
 		Ware.Cell(B.Min.X, B.Min.Y, Size, Size, Hover == I && Much > 0, bTakes);
 		const FName Shown = Much > 0 ? Lies1[I] : I == 1 ? Needs : I == 2 && Makes1 ? Makes1->Item : FName();
 		if (!Shown.IsNone())
 		{
-			Icon(Brush.H, Shown, B.Min.X + Size / 2, B.Min.Y + Size / 2 - 10, Size - 50, Brush.K);
-			if (Much <= 0) Brush.Box(B.Min.X, B.Min.Y, Size, Size, Hex(0x0B1114, .72f)); // only what will come here
+			Icon(Brush.H, Shown, B.Min.X + Size / 2, B.Min.Y + Size / 2 + 8, Size - 46, Brush.K);
+			if (Much <= 0) Brush.Box(B.Min.X + 2, B.Min.Y + 2, Size - 4, Size - 4, Hex(0x18242A, .78f)); // only what will come here
 		}
-		if (Much > 0) Ware.Count(FString::FromInt(Much), B.Max.X, B.Max.Y, Text);
+		if (Much > 0) Ware.Count(Much, B.Max.X, B.Min.Y);
 		const FString Under = Much > 0 ? Name(Lies1[I]) : FString();
 		Brush.Squeeze(Under, B.Min.X, B.Max.Y + 18, 18, Size + 10, Text);
 	}
 	// How far it is filled, and how long that burns.
 	const int32 Logs = Burns.IsNone() ? 0 : WWStacks::Count(U.Input, Burns);
 	const FBox2D Fire = P.Place(1);
-	Brush.Box(Fire.Min.X, Fire.Max.Y + 34, 170, 4, Dim);
-	Brush.Box(Fire.Min.X, Fire.Max.Y + 34, 170 * FMath::Min(1.f, float(Logs) / UGenesisSave::SmeltMost), 4, Copper);
+	Brush.Box(Fire.Min.X, Fire.Max.Y + 34, 170, 5, Soft);
+	Brush.Box(Fire.Min.X, Fire.Max.Y + 34, 170 * FMath::Min(1.f, float(Logs) / UGenesisSave::SmeltMost), 5, Copper);
 	// The kiln itself between them, with its fire.
 	const float Left1 = P.Place(0).Max.X, Mid = (Left1 + P.Place(2).Min.X) / 2, Wide = FMath::Min(380.f, float(P.Place(2).Min.X - Left1) - 40), Foot = P.T + 400 + Wide * .42f;
 	// Two pictures of the same view (Art/blender/kiln_icons.py): the mouth dark, and over it the mouth aglow, as strong as the fire is just now.
@@ -156,7 +156,7 @@ void UGenesisSession::DrawKiln(FGXWare& Ware, const FChestLay& P, const FGXUnit&
 	else Icon(Brush.H, "Kiln", Mid, P.T + 400, Wide, Brush.K); // they have not been brought in yet
 	// The piece that melts now, and when the last one is done.
 	const float BarY = Foot + 34, BarX = Mid - Wide * .4f, BarW = Wide * .8f, Part = FMath::Min(1.f, U.Progress / UGenesisSave::SmeltSeconds);
-	Brush.Box(BarX, BarY, BarW, 6, Dim);
+	Brush.Box(BarX, BarY, BarW, 6, Soft);
 	Brush.Box(BarX, BarY, BarW * Part, 6, Copper);
 	if (Pieces > 0)
 	{

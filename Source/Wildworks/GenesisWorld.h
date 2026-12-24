@@ -95,6 +95,21 @@ struct FGXCargo // one thing riding a belt or a pipe
 	UPROPERTY() float At = 0; // cm from the start
 };
 
+// How a belt or a pipe is led from its first end to its last: the posts it goes over, the way it runs on each of them (yaw), and the form of every length between
+// them. Forms: 0 a free curve, 1 straight with round bends of 45 and 90 degrees, 2 the same with 90 alone. Without Turn and Forms: as all were before there was a choice.
+struct FGXLay
+{
+	TArray<FVector> Via;
+	TArray<float> Turn;
+	TArray<int32> Forms;
+	FGXLay() {}
+	FGXLay(const TArray<FVector>& Posts):Via(Posts) {}
+	int32 Form(int32 Leg) const {return Forms.IsValidIndex(Leg)?Forms[Leg]:0;}
+	void Flip();
+	void Follow(const FVector& Post,float Way,const FGXLay& Next); // goes on over Post with Next
+	FGXLay Part(int32 From,int32 To) const; // its lengths From to To, with the posts between them
+};
+
 USTRUCT()
 struct FGXLink
 {
@@ -117,6 +132,10 @@ struct FGXLink
 	UPROPERTY() int32 Out = 0; // which gate of each end it uses
 	UPROPERTY() int32 In = 0;
 	UPROPERTY() TArray<FVector> Via; // the posts it was led over, from its first end to its last
+	UPROPERTY() TArray<float> Turn; // FGXLay
+	UPROPERTY() TArray<int32> Forms;
+	FGXLay Lay() const {FGXLay V(Via);V.Turn=Turn;V.Forms=Forms;return V;}
+	void Lie(const FGXLay& V) {Via=V.Via;Turn=V.Turn;Forms=V.Forms;}
 	int32 A = -1, B = -1;
 	float Rise = 0; // cm from one end up to the other
 };
@@ -291,6 +310,8 @@ public:
 	static bool Relay(FName K) {return K=="Splitter"||K=="Merger"||K=="Sorter"||K=="Booster";}
 	static bool Valve(FName K) {return K=="Tank"||K=="Booster";} // liquids stand in it or pass through
 	static bool Store(FName K) {return Crate(K)||K=="DronePort"||K=="CableTower"||K=="TruckStop";} // a TruckStop that is Open is where a truck is emptied // it holds anything and gives anything back
+	static bool Loose(FName K) {return K=="BeltEnd";} // the open end of a belt on its post: another goes on from there, and the two are one
+	const FGXUnit* Past(const FGXUnit& U) const; // what is at the other end of the belt that ends in the open at U; any other U itself
 	static bool Laid(FName K) {return K=="Pipe"||IsBelt(K);} // between gates; a wire and a drone's way are not
 	static bool Flies(FName K) {return K=="Air"||K=="Ropeway";} // goes there and back over the ground: a drone, or the cabin of a cable way
 	static float FlySpeed(FName K) {return K=="Air"?DroneSpeed:600.f;}

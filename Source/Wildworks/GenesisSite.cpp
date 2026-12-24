@@ -293,6 +293,7 @@ void UGenesisSession::DrawBuildBar(AWWHUD& H,float W,float K)
 				:bLaid?GX("Çıxış seç və ya yerə dirək qoy","Select an output, or set a post on the ground","Çıkış seç veya yere direk koy"):GX("Çıxış seç","Select an output","Çıkış seç");
 			Keys.Add({{Strikes},GX("Seç","Select","Seç")});
 			if (bLaid&&StartId) Keys.Add({{WheelM},GX("Hündürlük","Height","Yükseklik")+FString::Printf(TEXT("  %.1f m"),(62+BeltUp)/100.f)});
+			if (bLaid&&StartId) Keys.Add({{WWKeyName(WWKey("Run")),WheelM},GX("Dönmə","Turns","Dönüş")+TEXT("  ")+(BeltForm==1?GX("45° və 90°","45° and 90°","45° ve 90°"):BeltForm==2?GX("yalnız 90°","90° only","yalnızca 90°"):GX("sərbəst","free","serbest"))});
 			if (bLaid&&!BeltPosts.IsEmpty()) Keys.Add({{Turns},GX("Dirəyi geri al","Take the post back","Direği geri al")});
 		}
 		else

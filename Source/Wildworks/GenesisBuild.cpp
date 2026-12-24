@@ -33,7 +33,7 @@ void UGenesisSession::AddUnit(FName K,FVector Where,float Heading,int32 Parent,i
 void UGenesisSession::SpawnUnit(const FGXUnit& U)
 {
 	auto& V=Bodies.AddDefaulted_GetRef();
-	V.Body=Spawn(Shape(U.Kind,U.Big),U.Pos,U.Yaw);
+	V.Body=UGenesisSave::Loose(U.Kind)?Spawn(U.Kind,U.Pos+FVector(0,0,48),U.Yaw,false):Spawn(Shape(U.Kind,U.Big),U.Pos,U.Yaw); // the top of a post, the rest comes with its belt
 	Furnish(U,V);
 	const FRotator Face(0,U.Yaw,0);
 	const bool Plugged=S->Def(U.Kind)->Power!=0||UGenesisSave::Packs(U.Kind)>0;
@@ -43,7 +43,7 @@ void UGenesisSession::SpawnUnit(const FGXUnit& U)
 		V.Light=Spawn("Plug",Socket(U),U.Yaw+90,false);
 		Color(V.Light->GetStaticMeshComponent(),FLinearColor::Red,V.Light->GetStaticMeshComponent()->GetNumMaterials()-1);
 	}
-	if (U.Kind=="Platform") Prop(U,V);
+	if (U.Kind=="Platform"||UGenesisSave::Relay(U.Kind)) Prop(U,V);
 	if (U.Kind=="Base") Footing(U,V);
 	// The part that moves (GenesisBelt.cpp, Ride).
 	if (U.Kind=="Windmill") V.Part=Spawn("Rotor",U.Pos+Face.RotateVector(FVector(62,0,742)),U.Yaw,false);
@@ -54,10 +54,10 @@ void UGenesisSession::SpawnUnit(const FGXUnit& U)
 	if (V.Part.IsValid()) V.Part->GetStaticMeshComponent()->SetCastShadow(true);
 	if (U.Kind=="Door") V.Part=Spawn("DoorFrame",U.Pos,U.Yaw); // stays while the leaf swings
 }
-void UGenesisSession::AddLink(int32 From,int32 To,FName Kind,int32 Out,int32 In,const TArray<FVector>& Via)
+void UGenesisSession::AddLink(int32 From,int32 To,FName Kind,int32 Out,int32 In,const FGXLay& Lay)
 {
 	auto& L=S->Links.AddDefaulted_GetRef();
-	L.From=From;L.To=To;L.Kind=Kind;L.Via=Via;
+	L.From=From;L.To=To;L.Kind=Kind;L.Lie(Lay);
 	S->Connect();
 	if (UGenesisSave::Laid(Kind)) {L.Out=-1;L.In=-1;L.Out=FMath::Max(0,FreeGate(S->Units[L.A],true,Kind=="Pipe",Out));L.In=FMath::Max(0,FreeGate(S->Units[L.B],false,Kind=="Pipe",In));}
 	SpawnLink(L);
@@ -136,7 +136,7 @@ FString UGenesisSession::Sources() const
 }
 void UGenesisSession::Select(FName K)
 {
-	Building=K; C->BuildPick=1; SideTurn=0; SideOf=0; bDraft=false; StartId=0;StartGate=-1;StartOut=true;BeltPosts.Reset();BeltUp=0;
+	Building=K; C->BuildPick=1; SideTurn=0; SideOf=0; bDraft=false; StartId=0;StartGate=-1;StartOut=true;Unlead();CutLink=-1;
 	Yaw=FMath::GridSnap(C->GetControlRotation().Yaw,90.);
 	if(Preview.IsValid())Preview->Destroy();
 	Preview.Reset();
@@ -287,6 +287,7 @@ bool UGenesisSession::IsGround(const FHitResult& H) const
 }
 void UGenesisSession::LookAt()
 {
+	if(Planning()||!C->bBuild){Led=FGXLed();LayGhost();}
 	Plot=-1;
 	if(Planning()){Unit=Pickup=Link=-1;Focus=nullptr;AimPlan();return;}
 	Link=-1;
@@ -356,12 +357,55 @@ void UGenesisSession::LookAt()
 			H=FHitResult();H.ImpactPoint=H.Location=On;H.ImpactNormal=Out;H.Distance=float(FVector::Dist(P,On));
 		}
 	}
-	Ports.Reset();PortHot=-1;bBend=false;
-	if (C->bBuild&&!Preview.IsValid()&&!Building.IsNone()) AimPort(P,D);
+	Ports.Reset();PortHot=-1;bBend=false;Led=FGXLed();
+	if (C->bBuild&&!Preview.IsValid()&&!Building.IsNone())
+	{
+		// A mouth or a gap in a machine lets the look through: whatever's box it crosses first is meant all the same.
+		if (Unit<0&&Pickup<0&&Plot<0)
+		{
+			double Close=Hit?double(H.Distance):1050.;
+			for (int32 I=0;I<S->Units.Num()&&I<Bodies.Num();I++)
+			{
+				const auto& U=S->Units[I];
+				if (U.Id==StartId||FVector::DistSquared(U.Pos,P)>1800.*1800||!Bodies[I].Body.IsValid()) continue;
+				if (S->Def(U.Kind)->Power==0&&!UGenesisSave::Grid(U.Kind)&&!UGenesisSave::Crate(U.Kind)&&U.Kind!="Tank") continue;
+				const auto* M=Bodies[I].Body->GetStaticMeshComponent();
+				if (!M->GetStaticMesh()) continue;
+				const FBox Room=M->GetStaticMesh()->GetBoundingBox();
+				const FTransform& At=M->GetComponentTransform();
+				const FVector From=At.InverseTransformPosition(P),To=At.InverseTransformPosition(P+D*Close);
+				FVector Spot,Side;float Part=1;
+				if (Room.IsInside(From)||!FMath::LineExtentBoxIntersection(Room,From,To,FVector::ZeroVector,Spot,Side,Part)) continue;
+				Close*=Part;Unit=I;
+			}
+			if (Unit>=0) {Focus=Bodies[Unit].Body.Get();Aim=P+D*Close;}
+		}
+		AimPort(P,D);
+	}
+	LayGhost();
 	if (!Preview.IsValid())return;
 	if (Building=="Platform"||Building=="Ramp"){AimDeck(Hit,H);return;}
 	const FGXLode* Seat=Building=="Miner"?LodeAhead():nullptr; // with a free bed of rock close by it sits there, whatever is looked at
 	const auto K=Building;
+	CutLink=-1;
+	if ((K=="Splitter"||K=="Merger"||K=="Sorter")&&AimCut(P,D,Hit?FMath::Min(1050.,double(H.Distance)+40):1050))
+	{
+		const FQuat Face=FRotator(0,Yaw,0).Quaternion();
+		FVector Middle;
+		FVector Half=RoomOf(K,Placement,Face,Middle);
+		Half.Z=FMath::Max(5.,Half.Z-14);Middle.Z+=14; // the belt runs level over ground that does not
+		FCollisionQueryParams Check;Check.AddIgnoredActor(C);
+		if (Ground) Check.AddIgnoredActor(Ground->GetOwner());
+		AActor* By=nullptr;
+		Valid=!Blocked(Middle,Face,Half,Check,&By);
+		Fault=Valid?NAME_None:FName("Taken");FaultBy=By;FaultPlot=-1;
+		if (FVector::Dist(Placement,P)>=1250) {Valid=false;Fault="Far";}
+		if (!CanDraft(*S->Def(K))) Valid=false;
+		Preview->SetActorHiddenInGame(false);
+		Preview->SetActorLocationAndRotation(Placement,Face);
+		ShowValid();
+		return;
+	}
 	// A roof or an upper floor may be shown to the open sky over a room: the cell the look goes through at the height of its walls.
 	const FGXUnit* Above1=nullptr;
 	if (Pitched(K)||K=="Roof"||K=="Floor")
@@ -646,29 +690,50 @@ void UGenesisSession::Place()
 		if(bBend&&PortHot<0)
 		{
 			const auto* Begun=S->Units.FindByPredicate([&](const FGXUnit& X){return X.Id==StartId;});
-			if(!Begun)return;
-			const double Far=FVector::Dist(BeltPosts.IsEmpty()?Begun->Pos:BeltPosts.Last(),BendAt);
+			if(!Begun){Unlead();return;}
+			if(bBendEnd){EndOpen();return;}
+			const double Far=Led.Longs.IsEmpty()?0:Led.Longs.Last();
 			if(BeltPosts.Num()>=8)Feedback(Tr(TEXT("Bir yolda ən çoxu 8 dirək olur"),TEXT("One line takes 8 posts at most"),TEXT("Bir hatta en fazla 8 direk olur")));
-			else if(Far>2500)Feedback(Tr(TEXT("Çox uzaqdır"),TEXT("Too far"),TEXT("Çok uzak"))+FString::Printf(TEXT("   %.0f / 25 m"),Far/100));
-			else if(Far>120){BeltPosts.Add(BendAt);C->Sound(C->UiMove,.5f);}
+			else if(Far>BeltMost+1)Feedback(Tr(TEXT("Çox uzaqdır"),TEXT("Too far"),TEXT("Çok uzak"))+FString::Printf(TEXT("   %.0f / %.0f m"),FMath::CeilToDouble(Far/100),BeltMost/100));
+			else if(!Led.Met.IsEmpty()){Feedback(Led.Met);ToastTime=6;}
+			else if(Far<=BeltLeast)Feedback(Tr(TEXT("Dirək çox yaxındır, ən azı 1 m"),TEXT("The post is too near, at least 1 m"),TEXT("Direk çok yakın, en az 1 m")));
+			else
+			{
+				BeltPosts.Add(BendAt);BeltTurns.Add(BendTurn);BeltForms.Add(BeltForm);C->Sound(C->UiMove,.5f);
+				if(UGenesisSave::IsBelt(Building)&&!S->Seen.Contains("BeltEndHint")){S->Seen.Add("BeltEndHint");Feedback(Tr(TEXT("Konveyeri burada bitirmək üçün həmin dirəyə yenə klik et. Sonra oradan davam etmək olar"),TEXT("Click the same post again to end the belt here. It can be carried on from there later"),TEXT("Bandı burada bitirmek için aynı direğe yine tıkla. Sonra oradan devam edilebilir")));ToastTime=6;}
+			}
 			return;
 		}
 		auto* U=Target();
-		if(!U)return;
 		const bool Power=Building=="Wire",Rope=Building=="Ropeway",Air=Building=="Air"||Rope;
+		if(!U)
+		{
+			Feedback(Power?Tr(TEXT("Burada yuva yoxdur. Maşına və ya dirəyə bax"),TEXT("No socket here. Look at a machine or a pole"),TEXT("Burada priz yok. Makineye veya direğe bak"))
+				:Rope?Tr(TEXT("Kanat dirəyinə bax"),TEXT("Look at a cable tower"),TEXT("Teleferik direğine bak"))
+				:Air?Tr(TEXT("Dron meydançasına bax"),TEXT("Look at a drone port"),TEXT("Dron istasyonuna bak"))
+				:!StartId?Tr(TEXT("Burada çıxış və ya giriş yoxdur. Maşına bax"),TEXT("No output or input here. Look at a machine"),TEXT("Burada çıkış veya giriş yok. Makineye bak"))
+				:Tr(TEXT("Burada birləşmə yeri yoxdur. Maşına və ya 11 m-dən yaxın yerə bax"),TEXT("Nothing to join here. Look at a machine or at the ground within 11 m"),TEXT("Burada bağlantı yok. Makineye veya 11 m içindeki zemine bak")));
+			return;
+		}
 		if (Rope&&U->Kind!="CableTower") {Feedback(Tr(TEXT("Kanat iki kanat dirəyi arasında çəkilir"),TEXT("A cable way runs between two cable towers"),TEXT("Teleferik hattı iki teleferik direği arasına çekilir")));return;}
 		if (Air&&!Rope&&U->Kind!="DronePort") {Feedback(Tr(TEXT("Dron iki dron meydançası arasında uçur"),TEXT("A drone flies between two drone ports"),TEXT("Dron iki dron istasyonu arasında uçar")));return;}
-		if (Power?S->Def(U->Kind)->Power==0&&!UGenesisSave::Grid(U->Kind):S->Def(U->Kind)->Power==0&&!UGenesisSave::Crate(U->Kind)&&U->Kind!="Tank")return;
+		if (Power?S->Def(U->Kind)->Power==0&&!UGenesisSave::Grid(U->Kind):S->Def(U->Kind)->Power==0&&!UGenesisSave::Crate(U->Kind)&&U->Kind!="Tank"&&!UGenesisSave::Loose(U->Kind))
+		{
+			Feedback(Name(U->Kind)+Tr(TEXT("   buna heç nə qoşulmur"),TEXT("   nothing joins to this"),TEXT("   buna bir şey bağlanmaz")));
+			return;
+		}
 		if (Power&&S->Wires(U->Id)>=UGenesisSave::Sockets(U->Kind))
 		{
 			Feedback(Name(U->Kind)+FString::Printf(TEXT("   %d / %d   "),S->Wires(U->Id),UGenesisSave::Sockets(U->Kind))+Tr(TEXT("Boş yuva yoxdur. Dirək qoy"),TEXT("No free socket. Add a pole"),TEXT("Boş priz yok. Direk koy")));
 			return;
 		}
 		const FGXPort* Hot=Ports.IsValidIndex(PortHot)&&Ports[PortHot].At==Unit?&Ports[PortHot]:nullptr;
-		if(!StartId){StartId=U->Id;StartGate=Hot?Hot->N:-1;StartOut=!Hot||Hot->Out;BeltPosts.Reset();BeltUp=0;C->Sound(C->UiMove,.35f);return;}
-		if(!S->Index.Contains(StartId)){StartId=0;return;}
+		if(!StartId){Unlead();StartId=U->Id;StartGate=Hot?Hot->N:-1;StartOut=!Hot||Hot->Out;C->Sound(C->UiMove,.35f);return;}
+		if(!S->Index.Contains(StartId)){Unlead();return;}
+		if(U->Id==StartId){Feedback(Tr(TEXT("Buradan başlayır. İkinci ucu seç"),TEXT("It begins here. Choose the other end"),TEXT("Buradan başlıyor. Diğer ucu seç")));return;}
 		// Whichever end was shown first, a belt runs from what makes the thing to what takes it.
-		TArray<FVector> Via=BeltPosts;
+		FGXLay Lay(BeltPosts);
+		if (UGenesisSave::Laid(Building)) {Lay.Turn=BeltTurns;Lay.Forms=BeltForms;Lay.Forms.Add(BeltForm);}
 		int32 First=StartId,GateOut=StartOut?StartGate:-1,GateIn=Hot&&!Hot->Out?Hot->N:-1;
 		if (UGenesisSave::Laid(Building)&&U->Id!=StartId)
 		{
@@ -678,31 +743,34 @@ void UGenesisSession::Place()
 			if (Back&&(!On||!StartOut))
 			{
 				GateOut=Hot&&Hot->Out?Hot->N:-1;GateIn=StartOut?-1:StartGate;
-				Algo::Reverse(Via);
+				Lay.Flip();
 				First=U->Id;Unit=S->Index[StartId];U=Target();
 			}
 		}
 		const auto& Source=S->Units[S->Index[First]];
 		// Every post is paid for like the first length of it.
 		FGenesisDef Dear=D;
-		auto Dearer=[&]{for (int32 I=0;I<D.Cost.Num();I++) Dear.Cost[I].Count=D.Cost[I].Count*(1+Via.Num());};
+		auto Dearer=[&]{for (int32 I=0;I<D.Cost.Num();I++) Dear.Cost[I].Count=D.Cost[I].Count*(1+Lay.Via.Num());};
 		Dearer();
 		// A belt laid over another between the same two things takes its place, and its way, where no other was shown.
 		bool bOver=false;
 		if (UGenesisSave::IsBelt(Building))
 		{
 			const int32 Old=S->Links.IndexOfByPredicate([&](const FGXLink& L){return UGenesisSave::IsBelt(L.Kind)&&L.Kind!=Building&&L.From==First&&L.To==U->Id;});
-			if (Old>=0&&Via.IsEmpty()) {Via=S->Links[Old].Via;Dearer();}
+			if (Old>=0&&Lay.Via.IsEmpty()) {Lay=S->Links[Old].Lay();Dearer();}
 			if (Old>=0&&CanMake(Dear)) {GateOut=S->Links[Old].Out;GateIn=S->Links[Old].In;EraseLink(Old);bOver=true;}
 		}
 		if (Air&&!Rope&&S->Links.ContainsByPredicate([&](const FGXLink& L){return L.Kind=="Air"&&L.From==First;})) {Feedback(Tr(TEXT("Bu meydançanın dronu var"),TEXT("This port has its drone"),TEXT("Bu istasyonun dronu var")));StartId=0;return;}
 		const double Reach=Rope?60000:Air?100000:!Power?2500:Source.Kind=="Tower"&&U->Kind=="Tower"?10000:3000;
-		if (First==U->Id || S->Links.ContainsByPredicate([&](const FGXLink& L){return L.Kind==Building && ((L.From==First&&L.To==U->Id)||((Power||Rope)&&L.To==First&&L.From==U->Id));}))return;
-		double Longest=0; // from post to post, where it has any
-		{FVector Last=Source.Pos;for (const FVector& P:Via) {Longest=FMath::Max(Longest,FVector::Dist(Last,P));Last=P;}Longest=FMath::Max(Longest,FVector::Dist(Last,U->Pos));}
+		if (S->Links.ContainsByPredicate([&](const FGXLink& L){return L.Kind==Building && ((L.From==First&&L.To==U->Id)||((Power||Rope)&&L.To==First&&L.From==U->Id));}))
+		{
+			Feedback(Tr(TEXT("Bu ikisi artıq birləşib"),TEXT("These two are joined already"),TEXT("Bu ikisi zaten bağlı")));
+			return;
+		}
+		const double Longest=UGenesisSave::Laid(Building)?0:FVector::Dist(Source.Pos,U->Pos); // a belt is measured on its way: Unfit
 		if (Longest>Reach)
 		{
-			Self("too.far");Feedback(Tr(TEXT("Çox uzaqdır"),TEXT("Too far"),TEXT("Çok uzak"))+FString::Printf(TEXT("   %.0f / %.0f m"),Longest/100,Reach/100)+(UGenesisSave::Laid(Building)?Tr(TEXT("   Araya, yerə dirək qoy"),TEXT("   Set a post on the ground between"),TEXT("   Araya, yere direk koy")):FString()));
+			Self("too.far");Feedback(Tr(TEXT("Çox uzaqdır"),TEXT("Too far"),TEXT("Çok uzak"))+FString::Printf(TEXT("   %.0f / %.0f m"),Longest/100,Reach/100));
 			return;
 		}
 		if (Rope)
@@ -716,8 +784,16 @@ void UGenesisSession::Place()
 		}
 		if(!Power&&!Air)
 		{
-			const FName Kind=Source.Kind,Product=S->Product(Source);
-			const bool Relay=UGenesisSave::Relay(Kind)||UGenesisSave::Store(Kind)||UGenesisSave::Valve(Kind);
+			const auto *Fed=S->Past(Source),*Eats=S->Past(*U); // past an open end: what the whole line would join
+			if (!Fed||!Eats||Fed->Id==Eats->Id||Fed->Id==U->Id) {Feedback(Tr(TEXT("Konveyer öz-özünə bağlana bilməz"),TEXT("A belt cannot be joined to itself"),TEXT("Bant kendisine bağlanamaz")));return;}
+			for (const FGXUnit* End:{&Source,(const FGXUnit*)U}) if (UGenesisSave::Loose(End->Kind))
+				if (const auto* Its=S->Links.FindByPredicate([&](const FGXLink& L){return L.From==End->Id||L.To==End->Id;});!Its||Its->Kind!=Building)
+				{
+					Feedback(Its?Tr(TEXT("Bu ucdan yalnız eyni növ davam edir: "),TEXT("Only the same kind goes on from this end: "),TEXT("Bu uçtan yalnızca aynı tür devam eder: "))+Name(Its->Kind):FString());
+					return;
+				}
+			const FName Kind=Fed->Kind,Product=S->Product(*Fed);
+			const bool Relay=UGenesisSave::Relay(Kind)||UGenesisSave::Store(Kind)||UGenesisSave::Valve(Kind)||UGenesisSave::Loose(Kind)||UGenesisSave::Loose(Eats->Kind);
 			if (Building!="Pipe"&&(UGenesisSave::Valve(Kind)||UGenesisSave::Valve(U->Kind)))
 			{
 				Feedback(Tr(TEXT("Maye üçün boru lazımdır"),TEXT("Liquids need a pipe"),TEXT("Sıvı için boru gerekir")));
@@ -728,10 +804,14 @@ void UGenesisSession::Place()
 				Feedback(Building=="Pipe"?Tr(TEXT("Boru yalnız maye aparır"),TEXT("A pipe carries only liquids"),TEXT("Boru yalnızca sıvı taşır")):Tr(TEXT("Maye üçün boru lazımdır"),TEXT("Liquids need a pipe"),TEXT("Sıvı için boru gerekir")));
 				return;
 			}
-			if (Relay&&Building=="Pipe"&&!UGenesisSave::Valve(Kind)&&!UGenesisSave::Store(Kind))return;
-			if (!Relay&&!S->Accepts(*U,Product)&&!S->Adopt(*U,Product))
+			if (Relay&&Building=="Pipe"&&!UGenesisSave::Valve(Kind)&&!UGenesisSave::Store(Kind))
 			{
-				Feedback(Name(U->Kind)+Tr(TEXT("   bunu qəbul etmir: "),TEXT("   does not take: "),TEXT("   bunu almıyor: "))+Name(Product));
+				Feedback(Name(Kind)+Tr(TEXT("   buna boru qoşulmur"),TEXT("   takes no pipe"),TEXT("   buna boru bağlanmaz")));
+				return;
+			}
+			if (!Relay&&!S->Accepts(*Eats,Product)&&!S->Adopt(S->Units[S->Index[Eats->Id]],Product))
+			{
+				Feedback(Name(Eats->Kind)+Tr(TEXT("   bunu qəbul etmir: "),TEXT("   does not take: "),TEXT("   bunu almıyor: "))+Name(Product));
 				return;
 			}
 			if (!S->Takes(*U,Building=="Pipe"))
@@ -750,10 +830,10 @@ void UGenesisSession::Place()
 			FVector WayA,WayB;
 			const bool bLiquid=Building=="Pipe";
 			const FVector P0=Gate(Source,true,FMath::Max(0,FreeGate(Source,true,bLiquid,GateOut)),WayA),P1=Gate(*U,false,FMath::Max(0,FreeGate(*U,false,bLiquid,GateIn)),WayB);
-			if (const FString Met=InTheWay(Route(P0,WayA,P1,WayB,false,Via),First,U->Id);!Met.IsEmpty())
-			{Feedback(Tr(TEXT("Yolun üstündədir: "),TEXT("In the way: "),TEXT("Yolun üstünde: "))+Met+Tr(TEXT(". Yerə klik edib yolu dirəklərlə ətrafından apar"),TEXT(". Click on the ground to lead it round on posts"),TEXT(". Yere tıklayıp yolu direklerle çevresinden götür")));ToastTime=6;return;}
+			if (const FString Met=Unfit(P0,WayA,P1,WayB,Lay,First,U->Id);!Met.IsEmpty()) {Feedback(Met);ToastTime=6;return;}
 		}
-		if (!CanMake(Dear,true)){Self("missing");return;}
+		if (!CanMake(Dear)) {Self("missing");Feedback(WhyNot(Dear));return;}
+		CanMake(Dear,true);
 		if (Rope)
 		{
 			// A tower that carries no rope yet turns its wheels to the other one.
@@ -767,10 +847,14 @@ void UGenesisSession::Place()
 			}
 			ClearAisle(S->Units[S->Index[First]].Pos,U->Pos);
 		}
-		AddLink(First,U->Id,Building,GateOut,GateIn,Via);
-		StartId=0;BeltPosts.Reset();BeltUp=0;
+		Join(First,U->Id,Building,GateOut,GateIn,Lay);
+		Unlead();
 		S->Did(Building);
 		C->Sound(C->UiSelect,.5f);
+	}
+	else if (CutLink>=0)
+	{
+		if (Valid&&PlaceCut()) return;
 	}
 	else if (Valid&&bDraft)
 	{
@@ -876,8 +960,9 @@ void UGenesisSession::Remove()
 	auto Erase=[](FGXVisual& V){for(auto A:{V.Body,V.Part,V.Light}) if(A.IsValid())A->Destroy();};
 	for(int32 I=S->Links.Num()-1;I>=0;I--)
 	{
-		if(S->Links[I].To==U.Id||S->Links[I].From==U.Id)EraseLink(I);
+		if(S->Links.IsValidIndex(I)&&(S->Links[I].To==U.Id||S->Links[I].From==U.Id))EraseLink(I);
 	}
+	Unit=S->Index[U.Id]; // the open ends of its belts went with them
 	Return(S->Def(U.Kind)->Cost);
 	S->Did(U.Kind,-1); // a goal counts what stands: one trap set three times is one trap
 	if(!UGenesisSave::Valve(U.Kind)){Return(U.Input);Return(U.Output);} // what stood in a tank runs out on the ground
@@ -895,9 +980,130 @@ void UGenesisSession::EraseLink(int32 I)
 	for(const auto& T:S->Def(L.Kind)->Cost)Stow(T.Item,T.Count*(1+L.Via.Num()));
 	S->Did(L.Kind,-1);
 	for(const auto& Item:L.Load)Stow(Item.Item,1); // a liquid is lost with its pipe
+	DropLink(I);
+	DropEnds();
+}
+void UGenesisSession::DropLink(int32 I)
+{
 	for(auto A:{Lines[I].Body,Lines[I].Part,Lines[I].Light})if(A.IsValid())A->Destroy();
 	Lines.RemoveAt(I);S->Links.RemoveAt(I);
 	S->Connect();
+}
+void UGenesisSession::DropEnds()
+{
+	for (int32 I=S->Units.Num()-1;I>=0;I--)
+	{
+		const auto& U=S->Units[I];
+		if (!UGenesisSave::Loose(U.Kind)||S->Links.ContainsByPredicate([&](const FGXLink& L){return L.From==U.Id||L.To==U.Id;})) continue;
+		if (StartId==U.Id) Unlead();
+		for (auto A:{Bodies[I].Body,Bodies[I].Part,Bodies[I].Light}) if (A.IsValid()) A->Destroy();
+		Bodies.RemoveAt(I);S->Units.RemoveAt(I);
+		Unit=-1;
+	}
+	S->Connect();
+}
+// A belt from First to Last. What ends in the open at either becomes one line with it: the posts there stay, what rides stays on it, and nothing is paid twice.
+void UGenesisSession::Join(int32 First,int32 Last,FName Kind,int32 GateOut,int32 GateIn,FGXLay Lay)
+{
+	const FGXUnit A=S->Units[S->Index[First]],B=S->Units[S->Index[Last]];
+	auto Hangs=[&](const FGXUnit& U,bool bComes){return UGenesisSave::Loose(U.Kind)?S->Links.IndexOfByPredicate([&](const FGXLink& L){return (bComes?L.To:L.From)==U.Id;}):INDEX_NONE;};
+	const FVector Up(0,0,62);
+	TArray<FGXCargo> Rides,Later;
+	float Was=0;
+	int32 At=Hangs(A,true);
+	if (At>=0)
+	{
+		const FGXLink L=S->Links[At];
+		FGXLay Whole=L.Lay();
+		Whole.Follow(A.Pos+Up,A.Yaw,Lay);
+		Lay=Whole;First=L.From;GateOut=L.Out;Later=L.Load;
+		DropLink(At);S->Did(Kind,-1); // two are one now
+	}
+	At=Hangs(B,false);
+	if (At>=0)
+	{
+		const FGXLink L=S->Links[At];
+		Lay.Follow(B.Pos+Up,B.Yaw,L.Lay());
+		Last=L.To;GateIn=L.In;Rides=L.Load;Was=L.Length;
+		DropLink(At);S->Did(Kind,-1); // two are one now
+	}
+	AddLink(First,Last,Kind,GateOut,GateIn,Lay);
+	auto& Made=S->Links.Last();
+	for (auto Item:Rides) {Item.At=FMath::Clamp(Item.At+Made.Length-Was,0.f,Made.Length);Made.Load.Add(Item);}
+	for (auto Item:Later) {Item.At=FMath::Min(Item.At,Made.Length);Made.Load.Add(Item);}
+	DropEnds();
+}
+// The belt that is being led ends on its last post.
+void UGenesisSession::EndOpen()
+{
+	const int32* Begun=S->Index.Find(StartId);
+	if (!Begun||BeltPosts.IsEmpty()||!Led.bOk) return;
+	if (!Led.Met.IsEmpty()) {Feedback(Led.Met);ToastTime=6;return;}
+	const auto& From=S->Units[*Begun];
+	const bool bOut=Led.bOut;
+	if (FreeGate(From,bOut,false,StartGate)<0||!(bOut?S->Gives(From,false):S->Takes(From,false)))
+	{
+		Feedback(Tr(TEXT("Boş çıxış və ya giriş yoxdur. Bölücü və ya birləşdirici qoy"),TEXT("No free port. Add a splitter or a merger"),TEXT("Boş giriş veya çıkış yok. Ayırıcı veya birleştirici koy")));
+		return;
+	}
+	if (const auto* Its=S->Links.FindByPredicate([&](const FGXLink& L){return UGenesisSave::Loose(From.Kind)&&(L.From==From.Id||L.To==From.Id);});Its&&Its->Kind!=Building)
+	{
+		Feedback(Tr(TEXT("Bu ucdan yalnız eyni növ davam edir: "),TEXT("Only the same kind goes on from this end: "),TEXT("Bu uçtan yalnızca aynı tür devam eder: "))+Name(Its->Kind));
+		return;
+	}
+	FGenesisDef Dear=*S->Def(Building);
+	for (auto& T:Dear.Cost) T.Count*=BeltPosts.Num();
+	if (!CanMake(Dear)) {Self("missing");Feedback(WhyNot(Dear));return;}
+	CanMake(Dear,true);
+	const FGXLay Lay=Led.Lay;
+	const FVector Post=BeltPosts.Last();
+	const int32 Id=StartId,Port1=StartGate;
+	AddUnit("BeltEnd",Post-FVector(0,0,62),FRotator::NormalizeAxis(BeltTurns.Last()+(bOut?0.f:180.f)));
+	const int32 New=S->Units.Last().Id;
+	Join(bOut?Id:New,bOut?New:Id,Building,bOut?Port1:0,bOut?0:Port1,Lay);
+	Unlead();
+	S->Did(Building);
+	C->Sound(C->UiSelect,.5f);
+	Feedback(Tr(TEXT("Konveyer burada bitir. Davam etmək üçün ucunu seç"),TEXT("The belt ends here. Choose its end to carry it on"),TEXT("Bant burada bitiyor. Devam etmek için ucunu seç")));
+}
+// The belt is cut in two and the splitter stands between. A splitter's first way out is straight on, a merger's first way in from behind.
+bool UGenesisSession::PlaceCut()
+{
+	if (!S->Links.IsValidIndex(CutLink)||!Lines.IsValidIndex(CutLink)) return false;
+	const FGXLink Old=S->Links[CutLink];
+	const double Mid=CutAt,Half1=68;
+	const auto Path=Lines[CutLink].Path;const auto Gone=Lines[CutLink].Along;
+	// Two belts give back one length more than one did when they are taken up: it is paid for now.
+	FGenesisDef Dear=*S->Def(Building);
+	for (const auto& T:S->Def(Old.Kind)->Cost) WWStacks::Add(Dear.Cost,T.Item,T.Count);
+	if (!CanMake(Dear)) {Self("missing");Feedback(WhyNot(Dear));return true;}
+	CanMake(Dear,true);
+	int32 Before=0; // the posts that come before the cut
+	for (const FVector& P:Old.Via)
+	{
+		int32 Near=0;
+		for (int32 I=1;I<Path.Num();I++) if (FVector::DistSquared(Path[I],P)<FVector::DistSquared(Path[Near],P)) Near=I;
+		Before+=Gone[Near]<Mid;
+	}
+	const FGXLay Lay=Old.Lay();
+	DropLink(CutLink);
+	CutLink=-1;
+	AddUnit(Building,Placement,Yaw);
+	AfterBuilt();
+	const int32 New=S->Units.Last().Id;
+	AddLink(Old.From,New,Old.Kind,Old.Out,0,Lay.Part(0,Before));
+	AddLink(New,Old.To,Old.Kind,0,Old.In,Lay.Part(Before,Old.Via.Num()));
+	S->Did(Old.Kind);
+	auto &First=S->Links[S->Links.Num()-2],&Second=S->Links.Last();
+	for (auto Item:Old.Load)
+	{
+		if (Item.At>=Mid+Half1) {Item.At=FMath::Clamp(Item.At-Old.Length+Second.Length,0.f,Second.Length);Second.Load.Add(Item);}
+		else if (Item.At<=First.Length) First.Load.Add(Item);
+		else WWStacks::Add(S->Units.Last().Input,Item.Item,1);
+	}
+	Action=ActionLength=.42f;Pending="Build";
+	Feedback(Name(Building)+Tr(TEXT("   konveyerə qoyuldu. Ona elektrik çək"),TEXT("   set into the belt. Bring it power"),TEXT("   banda kondu. Ona elektrik çek")));
+	return true;
 }
 // Links have no body to look at: the one that passes closest to the line of sight, within a hand of it.
 void UGenesisSession::FindLink(FVector Eye,FVector Way,float Far)

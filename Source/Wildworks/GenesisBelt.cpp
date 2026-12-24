@@ -26,6 +26,7 @@ FVector UGenesisSession::Socket(const FGXUnit& U) const
 	if (U.Kind=="CableTower") return U.Pos+Face.RotateVector(FVector(-114,118,112)); // on a leg
 	if (U.Kind=="Greenhouse") return U.Pos+Face.RotateVector(FVector(300,208,112));
 	if (U.Big&&U.Kind=="Miner") return U.Pos+Face.RotateVector(FVector(-62,124,112)); // on its own post by the cabinet
+	if (const auto* L=U.Big?Large(U.Kind):nullptr) return U.Pos+Face.RotateVector(L->Sock);
 	if (U.Kind=="BatteryS") return U.Pos+Face.RotateVector(FVector(0,56,112));
 	const double Z=U.Kind=="Pole"?742:U.Kind=="Tower"?TowerWire:U.Kind=="Socket"?0:U.Kind=="Switch"?118:112;
 	const double Y=UGenesisSave::Grid(U.Kind)&&!UGenesisSave::Packs(U.Kind)?0:67; // poles hold a wire at the top; a machine has its socket on its left side
@@ -46,6 +47,7 @@ FVector UGenesisSession::Gate(const FGXUnit& U,bool Out,int32 N,FVector& Way) co
 	if (U.Kind=="FuelGen"&&!Out&&N==0) At.Y=44; // its filler pipe
 	if (U.Kind=="Greenhouse") {At=Out?FVector(318,0,60):FVector(312,-125,60);Dir=FVector(Out?1:-1,0,0);} // the door is at the other end
 	if (U.Big&&U.Kind=="Miner") At.X=Out?150:-150; // under the hood of its crusher
+	if (const auto* L=U.Big?Large(U.Kind):nullptr) At.X=Out?L->Mouth:-L->Mouth;
 	if (U.Kind=="Container") At.X=Out?210:-210;
 	if (UGenesisSave::Loose(U.Kind)) At.X=0; // the belt ends over the post itself
 	if (U.Kind=="CableTower") At.X=Out?122:-134; // between its legs

@@ -575,6 +575,9 @@ void UGenesisSession::Anim(float Dt)
 		const float Slack=OnShaft?0.f:(1-Hoisted)*(1-Open)*(1-Paper)*(1-Leaf); // 1: it hangs
 		if(Slack>.001f)Q=FQuat::Slerp(Q,Limp,Slack);
 		Hanging[Side]=Slack*(1-Warming)*(1-Swum)*(1-Busy)*(1-(Dines?EatUp:0.f))*(1-(Grab||Punch?Extend:0.f));
+		// A fist and a hand that holds nothing go on in one line with the forearm (PoseBody); the hook used to land on a wrist folded by fifty degrees.
+		InLine1[Side]=OnShaft?0.f:(1-Open)*(1-Paper)*(1-Leaf)*(1-Warming)*(1-Swum)*(1-Busy)*(1-(Dines?EatUp:0.f))*(1-(Grab?Extend:0.f))
+			*(1-(Struck&&!Punch?FMath::SmoothStep(0.f,.2f,Progress)*(1-FMath::SmoothStep(.62f,1.f,Progress)):0.f));
 		// Palms to the fire, fingers up, the thumbs next to each other.
 		if (Warming>.001f&&!OnShaft) Q=FQuat::Slerp(Q,FRotationMatrix::MakeFromXZ(FVector(.55,Sign*(.1+.05*FMath::Sin(T*.8+2*Side)),.83),FVector(0,-Sign,.12)).ToQuat(),Warming);
 		if (Swum>.001f&&!OnShaft) Q=FQuat::Slerp(Q,FRotationMatrix::MakeFromXZ(Stretch,Thumb).ToQuat(),Swum);

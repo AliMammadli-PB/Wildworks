@@ -653,10 +653,11 @@ void UGenesisSession::PoseBody(float Dt,const FTransform* Grip,const bool* Shown
 			UE_LOG(LogTemp,VeryVerbose,TEXT("GENESIS slide %d blow %.2f turn %.0f to %.0f, elbow %.0f to %.0f, %.0f us"),Side,Action>0?1-Action/ActionLength:0.f,FMath::RadiansToDegrees(Turn),FMath::RadiansToDegrees(T),FMath::RadiansToDegrees(Out),FMath::RadiansToDegrees(O),(FPlatformTime::Seconds()-Began)*1e6);
 		}
 		Solve(OnShaft[Side]?Turn:0,Out,FQuat::Identity);
-		if(!OnShaft[Side]&&Hanging[Side]>.001f)
+		if(!OnShaft[Side]&&InLine1[Side]>.001f)
 		{
-			// A hand that hangs goes on along its forearm, a little bent, whatever the swing of the arm does.
-			Asked.Back*=1-.6*Hanging[Side];Asked.Thumbward*=1-.75*Hanging[Side];
+			// A hand that hangs goes on along its forearm, a little bent, whatever the swing of the arm does. A fist is held straighter still.
+			const double Held1=Pending=="Punch"?.85:.6;
+			Asked.Back*=1-Held1*InLine1[Side];Asked.Thumbward*=1-FMath::Max(.75,Held1)*InLine1[Side];
 			End.SetRotation((MakeWrist(Forearm,Asked,Side)*HandIn).GetNormalized());
 		}
 		if(const FGXWrist Can=WristWithin(Asked);Can.Turned!=Asked.Turned||Can.Back!=Asked.Back||Can.Thumbward!=Asked.Thumbward)

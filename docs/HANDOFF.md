@@ -548,7 +548,7 @@ Plan: oyun dizaynerinin yazısı `design/spec-after-0.7.0.md` (layihə qovluğun
 
 ## Bilək və qol insanınkı kimi (2026-12-24, fix/wrist, 229 nömrəli nöqsan)
 - **Səbəb:** `PoseBody` sümükləri ən qısa yolla çevirirdi, dirsəyin hara baxdığını bilmirdi; alətin duruşlarında isə hər əl zərbə vaxtı sapın ətrafında 145 dərəcəyə qədər fırlanırdı. Qol 176 dərəcəyə qədər burulurdu (insanda təxminən 85), bilək 39 dərəcə hər yana qatlanırdı.
-- **İndi:** dirsək həncamadır, yuxarı qolun və qolun çevrilməsini o verir (`LimbFrame`). Biləyin üç bucağı ayrıca oxunur (`ReadWrist`) və hər birinin öz həddi var (`WristWithin`); `Strain` ən rahat yeri axtarır. Boş əl qolun davamıdır.
+- **İndi:** dirsək həncamadır, yuxarı qolun və qolun çevrilməsini o verir (`LimbFrame`). Biləyin üç bucağı ayrıca oxunur (`ReadWrist`) və hər birinin öz həddi var (`WristWithin`); `Strain` ən rahat yeri axtarır. Boş əl və yumruq qolun davamıdır (`InLine1`): yandan vurulan yumruqda bilək 50 dərəcə içəri qatlanırdı, indi ən çox 8.
 - **Dəri:** qolun çevrilməsi `lowerarm_twist_*` sümüklərinə paylanır (biləyə yaxın olan daha çox). Belə sümük yoxdursa, qolun özü 80 % çevrilir.
 - **Baş barmaq** sapın o biri tərəfindən dolanır (`Wrap`), əvvəl sapın yanında dik dururdu.
 - **Duruşlar** (`HoldOf`) yenidən tapılıb: əlin sapdakı yeri zərbə boyu dəyişmir, ağızın baxış xətti (nəyə dəydiyi) əvvəlki yolu gedir.

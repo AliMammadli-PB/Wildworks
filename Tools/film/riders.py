@@ -1,7 +1,7 @@
 # The friends themselves on the bones of the film's figures: a figure goes on being posed and led by the hands, its body is not drawn, and what its bones do is carried over to theirs. Read by film.py.
 RIDER = dict(Nigar='Nigar', Rauf='Rauf', You='Eli', NigarWork='Nigar', RaufWork='Rauf', YouWork='Eli', IlkinWork='Ilkin')
 NOW, WORK, WORKS = 0, ('NigarWork', 'RaufWork', 'YouWork', 'IlkinWork'), (101, 104, 109)   # on the ground, where more than their hands is seen: without harness and headset; the near hands of the other shots are crew.py's, made for that
-PLAIN = .85
+SHOULDER = int(os.environ.get("WWSH", 120)); PLAIN = .85
 def _bare(d, b): d = d.normalized(); b = (b - d * b.dot(d)).normalized(); return Matrix((d, b, d.cross(b))).transposed()
 class Rider:
     ONE = {'Pelvis': 'root', 'Spine': 'spine04', 'Spine1': 'spine03', 'Spine2': 'spine01', 'Neck': 'neck01', 'Head': 'head'}
@@ -27,6 +27,9 @@ class Rider:
             co = np.empty(len(o.data.vertices) * 3, 'f'); o.data.vertices.foreach_get('co', co); co = co.reshape(-1, 3); near = np.minimum(*(np.linalg.norm(co - np.array(P[f'{k} UpperArm'], 'f'), axis=1) for k in 'LR')); w_ = PLAIN * np.clip((.24 - near) / .10, 0, 1); g = o.vertex_groups.new(name='PlainBend')
             for q in np.unique(np.round(w_ * 20)): q and g.add([int(i) for i in np.nonzero(np.round(w_ * 20) == q)[0]], float(q) / 20, 'REPLACE')
             n = o.modifiers.new('Plain', 'ARMATURE'); n.object = m.object; n.use_deform_preserve_volume = False; n.use_multi_modifier = True; n.vertex_group = 'PlainBend'; o.modifiers.move(len(o.modifiers) - 1, list(o.modifiers).index(m) + 1)
+            w_ = np.clip((.27 - near) / .11, 0, 1); g = o.vertex_groups.new(name='EaseShoulder')
+            for q in np.unique(np.round(w_ * 10)): q and g.add([int(i) for i in np.nonzero(np.round(w_ * 10) == q)[0]], float(q) / 10, 'REPLACE')
+            c = o.modifiers.new('EaseShoulder', 'CORRECTIVE_SMOOTH'); c.factor = .5; c.iterations = SHOULDER; c.smooth_type = 'LENGTH_WEIGHTED'; c.rest_source = 'ORCO'; c.vertex_group = 'EaseShoulder'; o.modifiers.move(len(o.modifiers) - 1, list(o.modifiers).index(m) + 2)   # the cap of a shoulder keeps the shape it has at rest
     def headless(s):   # seen through his own eyes
         import bmesh
         s.bare = True

@@ -22,7 +22,7 @@ def cover():
         n, w = 1024, 64; t = N.linspace(1, 0, n)[:, None]; im = N.zeros((n, n, 3), 'f'); r = N.random.default_rng(3)
         for i, (a, b, c) in enumerate(TONES.values()):
             a, b, c = (N.array(q, 'f') / 255 for q in (a, b, c)); k = N.where(t < .5, a + (b - a) * t * 2, b + (c - b) * (t * 2 - 1)); vein = N.convolve(r.random(w), N.ones(5) / 5, 'same')[None, :, None]; im[:, i * w:(i + 1) * w] = k[:, None] * (.72 + .56 * vein)
-        im[-24:] *= .28   # the lowest rows: the dark inside of a bush
+        im[-72:] *= N.concatenate([N.linspace(1, .2, 32), N.full(40, .2)])[:, None, None]   # the lowest rows: the dark inside of a bush, broad enough to stay dark in the small mips
         im *= (.86 + .28 * cloud(n, .9, seed=6))[..., None]; m = surface('GroundCover', picture(save(im, 'cover_c.jpg')), None, None, k=.86); m.use_backface_culling = False; return m
     return once('cover', make)
 
@@ -46,12 +46,12 @@ class Field: # gathers triangles, then becomes one body
         V = N.stack([C, C + D * long * .5 + S * w / 2 + up * w * fold, C + D * long, C + D * long * .5 - S * w / 2 + up * w * fold], 1).reshape(-1, 3); T = (N.array(((0, 1, 2), (0, 2, 3)))[None] + N.arange(n)[:, None, None] * 4).reshape(-1, 3)
         c = N.array([COL[k] for k in tones])[r.integers(0, len(tones), n)]; u0 = (c + r.uniform(.12, .7, n)) / 16; v0 = v if isinstance(v, N.ndarray) else r.uniform(*v, n); U = N.stack([N.stack([u0 + e, N.clip(v0 + d, .02, .98)], 1) for e, d in ((.004, -.06), (0, 0), (.004, .06), (.008, 0))], 1).reshape(-1, 2); f.add(V, T, U, N.repeat(N.array((0, 0, 1.)) + D * .35, 4, 0))
     def cushions(f, C, rad, high, tone, each, tones, long, wide, leafy=False, ring=8): # low rounded bushes: a dark body deep inside, and round it stiff shoots (one triangle each) or leaves (two)
-        r = f.r; P, Z, A, G = [], [], [], []; k0 = .4 if leafy else .5
+        r = f.r; P, Z, A, G = [], [], [], []; k0 = .34
         for c in C:
             q = rad * r.uniform(.55, 1.4); h = high * r.uniform(.65, 1.25) * (q / rad) ** .5; o = r.uniform(0, 99); lob = lambda a, t: q * (1 + .55 * n2(cos(a) * 1.6 + o, sin(a) * 1.6, t)); V = [(c[0], c[1], h * k0)]
-            for j, t in enumerate((.3, .56) if leafy else (.42, .74)): V += [(c[0] + lob(a, 0) * t * cos(a), c[1] + lob(a, 0) * t * sin(a), h * k0 * (1 - t ** 2.4) - (2.5 if j else 0)) for a in [2 * pi * (i + j * .5) / ring for i in range(ring)]]
+            for j, t in enumerate((.3, .56) if leafy else (.32, .58)): V += [(c[0] + lob(a, 0) * t * cos(a), c[1] + lob(a, 0) * t * sin(a), h * k0 * (1 - t ** 2.4) - (2.5 if j else 0)) for a in [2 * pi * (i + j * .5) / ring for i in range(ring)]]
             T = [(0, 1 + i, 1 + (i + 1) % ring) for i in range(ring)] + [x for i in range(ring) for a, b, e, d in ((1 + i, 1 + (i + 1) % ring, 1 + ring + i, 1 + ring + (i + 1) % ring),) for x in ((a, e, b), (b, e, d))]
-            V = N.array(V); f.add(V, N.array(T), N.stack([(COL[tone] + .2 + .6 * r.random(len(V))) / 16, V[:, 0] * 0 + (.06 if leafy else .008)], 1), N.stack([(V[:, 0] - c[0]) / q * .6, (V[:, 1] - c[1]) / q * .6, V[:, 0] * 0 + 1], 1))
+            V = N.array(V); f.add(V, N.array(T), N.stack([(COL[tone] + .2 + .6 * r.random(len(V))) / 16, V[:, 0] * 0 + .012], 1), N.stack([(V[:, 0] - c[0]) / q * .6, (V[:, 1] - c[1]) / q * .6, V[:, 0] * 0 + 1], 1))
             k = int(each * (q / rad) ** 2); a = r.uniform(0, 2 * pi, k); t = N.sqrt(r.random(k)); w = N.array([lob(x, 0) for x in a]); P.append(N.stack([c[0] + w * t * N.cos(a), c[1] + w * t * N.sin(a)], 1)); Z.append(h * (1 - t ** 2.6)); A.append(a + r.normal(0, .5, k)); G.append(t * .8)
         P, Z, A, G = (N.concatenate(q) for q in (P, Z, A, G)); n = len(P)
         if leafy: D = N.stack([N.cos(A), N.sin(A), A * 0 + .55], 1) + r.normal(0, .45, (n, 3)); d = r.random(n); f.leaves(N.concatenate([P, (Z - d * long * 1.6)[:, None]], 1), D, long, wide, tones, N.clip(.95 - d * .75, .05, .95))

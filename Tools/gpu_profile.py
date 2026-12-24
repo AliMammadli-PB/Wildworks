@@ -1,6 +1,6 @@
 """Prints the costliest GPU passes of the last ProfileGPU dump in a game log: python3 Tools/gpu_profile.py <log> [rows]"""
-import re, sys
-L = open(sys.argv[1], errors='replace').read().split('\n')
+import re, sys; sys.stdout.reconfigure(encoding='utf-8')
+L = open(sys.argv[1], encoding='utf-8', errors='replace').read().split('\n')
 at = [i for i, l in enumerate(L) if 'GPU Profile for Frame' in l]
 if not at: sys.exit('no GPU profile in ' + sys.argv[1])
 rows = []

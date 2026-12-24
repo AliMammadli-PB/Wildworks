@@ -23,7 +23,7 @@ def needed(running):   # why the card is not ours, or None
         except (OSError, ValueError): free = 99999
         if free < 7500: return 'less than 7.5 GB of the card are free'
     if os.name == 'nt':
-        names = subprocess.run(['tasklist', '/fo', 'csv', '/nh'], capture_output=True, text=True, errors='replace', creationflags=0x08000000).stdout.lower(); hit = next((l.split('","')[0].strip('"') for l in names.splitlines() if l.startswith(tuple('"' + b for b in BUSY))), None)
+        names = subprocess.run(['tasklist', '/fo', 'csv', '/nh'], capture_output=True, text=True, errors='replace', creationflags=0x08000000).stdout.lower(); hit = next((l.split('","')[0].strip('"') for l in names.splitlines() if l.startswith(tuple('"' + b for b in (BUSY[2:] if A.share else BUSY)))), None)
         if hit: return hit
     if not A.share and idle() < (.5 if running else A.idle): return 'somebody is at the computer'
 def frames(shot, k): a = round(shot.get('from', 0) * 24); n = round(shot['seconds'] * 24); return [a + 1 + i for i in range(k, n, 2)] + ([a + n] if k == 0 and n % 2 == 0 else [])

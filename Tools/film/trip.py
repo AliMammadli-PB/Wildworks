@@ -20,13 +20,13 @@ def motor(at, turn=0.):   # the flat four out of the plane, on two blocks: finne
     return e
 def s291():
     """Əli, near, over a small open wireless in the evening light; the screwdriver turns; at the call he looks up"""
-    p = works(('You',)); L = camera(48, 2.8); y = p['You']; r, k_, n_ = receiver(); r.location = Vector((-.13, -.31, 1.165)); r.rotation_quaternion = Euler((0, -.95, -1.45)).to_quaternion(); d = thing('screwdriver', (0, 0, 0))[0]; y.curl('R', 1.0, .75); y.curl('L', .55, .4); y.pose(Stand=1); tip = Vector((-.12, -.32, 1.215)); up_ = Vector((-.45, -.25, .85)).normalized()
+    p = works(('You',)); L = camera(48, 2.8); y = p['You']; r, k_, n_ = receiver(); r.location = Vector((-.13, -.31, 1.185)); r.rotation_quaternion = Euler((0, -.95, -1.45)).to_quaternion(); d = thing('screwdriver', (0, 0, 0))[0]; y.curl('R', 1.0, .75); y.curl('L', .55, .4); y.pose(Stand=1); tip = Vector((-.125, -.325, 1.245)); up_ = Vector((-.45, -.25, .85)).normalized()
     def go(t, f):
         up = ease((t - 2.6) / .6); heed(y, t, 2, .42 * (1 - up) - .08 * up, turn=.16 * up)
         for g in (f - 1, f, f + 1): y.rider.tell(g, (.16 * up, -.34 * (1 - up) + .06 * up))
         a = .55 * math.sin(4.2 * t) * (1 - up); at_ = tip + up_ * (.115 + .03 * up); d.location = at_; d.rotation_quaternion = (-up_).to_track_quat('Z', 'Y') @ Euler((0, 0, a)).to_quaternion()
-        w = [y.hand('R', at_ + up_ * .03 + Vector((.0, -.015, 0)), (.42, -.70, -.45), (-.55, -.20, .75), .155), y.hand('L', (-.05, -.33, 1.13), (-.75, -.55, .25), (.35, -.85, -.30), .160)]
-        at = Vector((.42 - .03 * t, -1.72 + .03 * t, 1.52)); to = Vector((.05, -.08, 1.42)); look(at, to, 0, .18, t, 131); L.data.dof.focus_distance = (at - Vector((-.14, -.06, 1.62))).length; return [r, d, *w]
+        ax = r.rotation_quaternion @ Vector((0, 0, 1)); w = [clasped(y, 'R', f, at_ + up_ * .055, -up_, .0135, (.62, -.70, 0), off=.030), clasped(y, 'L', f, r.location - ax * .055, ax, .034, (-.80, -.45, 0), off=.030)]
+        at = Vector((.42 - .03 * t, -1.80 + .03 * t, 1.53)); to = Vector((.05, -.08, 1.455)); look(at, to, 0, .18, t, 131); L.data.dof.focus_distance = (at - Vector((-.14, -.06, 1.62))).length; return [r, d, *w]
     return go
 def s292():
     """An engine on the table; Rauf comes up from behind it, wiping nothing off"""

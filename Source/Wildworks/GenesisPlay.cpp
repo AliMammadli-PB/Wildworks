@@ -594,7 +594,12 @@ void UGenesisSession::Command(int32 Key)
 			else Swivel(Key==18?0:Key==11?1:-1);
 			return;
 		}
-		if(Key==20)Place();
+		if(Key==20)
+		{
+			const FName What=Building;const int32 Stood=S->Units.Num()+S->Links.Num()+BeltPosts.Num();const bool bLed=bBend;
+			Place();
+			if(S->Units.Num()+S->Links.Num()+BeltPosts.Num()==Stood&&bLed==bBend)Jot(FString::Printf(TEXT("not placed,%s,%s"),*What.ToString(),*Toast.Replace(TEXT(","),TEXT(";"))));
+		}
 		return;
 	}
 	if(Key==1)Interact();

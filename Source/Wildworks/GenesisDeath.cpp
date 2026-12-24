@@ -56,6 +56,7 @@ void UGenesisSession::Die(FName By)
 	S->Held=NAME_None;C->HeldDry=NAME_None;
 	S->Down=true;C->Cry(true);
 	Dead=.001f;DeadRow=0;DiedOf=By.IsNone()&&S->Food<=0?FName("Hunger"):By;
+	Jot(TEXT("died,")+DiedOf.ToString());
 	Action=0;Pending=NAME_None;Queued=0;bLantern=false;bLedger=bAsk=bMap=bNote=false;
 	if (Planning()) DropPlan();
 	C->bPack=C->bBuild=false;Building=NAME_None;Selected=-1;

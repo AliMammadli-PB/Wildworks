@@ -901,6 +901,7 @@ void UGenesisSession::WildTick(float Dt)
 	WildClock=0;
 	Berries();
 	Grows();
+	FirstTick();
 	if (Slot!=GXVale) return;
 	IsleTick();
 	MapWalk();

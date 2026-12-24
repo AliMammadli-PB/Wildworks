@@ -191,7 +191,10 @@ void UGenesisSession::CampTick(float Dt)
 	if(const float H=Hour();H>17&&H<19.5f&&!S->Milestones.Contains("Dusk"))
 	{
 		S->Milestones.Add("Dusk");
-		Self("dark");if(C->Inventory->CountOf("Lantern")<=0){Feedback(GX("Qaranlıq düşür. Fənər, tonqal və ya çarpayı hazırla","It is getting dark. Make a lantern, a campfire or a bed","Hava kararıyor. Fener, kamp ateşi veya yatak yap"));ToastTime=8;}
+		Self("dark");
+		const bool bBed=S->Units.ContainsByPredicate([](const FGXUnit& U){return U.Kind=="Bed";});
+		if(!bBed){Feedback(GX("Bir saata qaranlıq düşür. Çarpayı, tonqal və ya fənər hazırla","Dark in an hour. Make a bed, a campfire or a lantern","Bir saate karanlık çöker. Yatak, kamp ateşi veya fener yap"));ToastTime=8;}
+		else if(C->Inventory->CountOf("Lantern")<=0){Feedback(GX("Bir saata qaranlıq düşür. Çarpayıda səhərə qədər yatmaq olar","Dark in an hour. The bed takes you to the morning","Bir saate karanlık çöker. Yatakta sabaha kadar uyunur"));ToastTime=8;}
 	}
 	bool Trip=false;
 	for(int32 I:S->Machines)Trip|=S->Units[I].Tripped;
@@ -342,6 +345,7 @@ void UGenesisSession::LieDown()
 void UGenesisSession::PassNight()
 {
 	const float Fed1=S->Food;
+	Jot(TEXT("slept"));
 	PassTo(6.5f);
 	C->Health=100;S->Food=FMath::Max(0.f,Fed1-22*S->Need());
 	SavePoint();Checkpoint();GrowBack();Save();

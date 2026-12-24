@@ -405,6 +405,17 @@ public:
 	class UMaterialInstanceDynamic* NoteSkin(UStaticMeshComponent* M,FName Id);
 	bool Visit();
 	void NotesTick();
+	int32 TrailRead() const; // how many of the friends' pages he has read
+	// GenesisFriends.cpp: the first half hour
+	bool ShortCall() const; // this world began with the first half of her call
+	bool KnowsOf(bool bHurt) const; // that Rauf came down in the snow; bHurt: that he is hurt
+	FString FriendsGoal() const;
+	void FriendsTick();
+	bool FriendsHaul();
+	void FriendsTest();
+	int32 FriendSays=-1; // which of their words is on the air
+	double FriendAt=-1000; // when the last one ended
+	FString AiredNow,AiredLast; // the scene on the air, and the last one that was heard to its end
 	void LayLog();
 	void Confess();
 	void NoteTick(float Dt);
@@ -847,6 +858,16 @@ public:
 	struct FGXEra{const TCHAR* Az;const TCHAR* En;const TCHAR* Turk;TArray<FGXGoal> Goals;};
 	static const TArray<FGXEra>& Eras();
 	int32 Reached(const FGXGoal& G) const;
+	// GenesisFirst.cpp
+	struct FGXNeed{FString Says;int32 Have,Need;};
+	struct FGXHome{int32 Base=0,Walls=0,Door=0,Roof=0;int32 Sum() const {return Base+(Walls>2)+Door+Roof;}};
+	FGXHome Home() const; // the parts that stand together, of the house that is furthest along
+	TArray<FGXNeed> Needs(const FGXGoal& G) const; // what a goal still takes, and what of it is at hand
+	void FirstTick();
+	float StillGlow() const; // 0..1: how bright the goal's line glows for whoever has not moved on
+	void Jot(const FString& What) const; // a line in the trial's log
+	FName StillOf;int32 StillHad=0,StillPack=0,StillFor=0; // the goal, how far it was, what the pack held, and the seconds since either grew
+	TMap<int32,int32> HaulWas; // what lay in a chest a belt runs to
 	const FGXGoal* NextGoal() const; // the first goal of this era still open
 	void Sort(); // recipes and shelves hold what has been discovered
 	void DrawGoals(AWWHUD& H,float W,float K);

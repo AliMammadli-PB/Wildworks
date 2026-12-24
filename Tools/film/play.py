@@ -11,7 +11,7 @@ if opt('device', 'cpu') == 'gpu':
     c.device = 'GPU'
 LIGHTER = {'m07': .35, 'm08': .35, 'm10': .25, 'm11': .3, 'm13': .2, 'm14': .35}   # stops: night shots that were hard to read on a screen in daylight
 S.view_settings.exposure += LIGHTER.get(os.path.basename(bpy.data.filepath).split('.')[0], 0.)
-GLOW = {'m09': (1, .13, .06), 'm07': (.12, .08, .06), 'm10': (.10, .10, .11), 'm11': (.14, .145, .16), 'm13': (.14, .145, .16), 'm15': (.12, .12, .12)}   # what a face throws back into its open mouth: without it that is a black hole
+GLOW = {'m02': (.40, .34, .28), 'm09': (1, .13, .06), 'm07': (.12, .08, .06), 'm10': (.10, .10, .11), 'm11': (.14, .145, .16), 'm13': (.14, .145, .16), 'm15': (.42, .42, .42)}   # what a face throws back into its open mouth: without it that is a black hole
 DIM = {'Teeth': (.22, .21, .18), 'Gums': (.055, .016, .015), 'Tongue': (.075, .020, .018), 'Mouth': (.016, .0035, .003)}
 def mouths(k):
     for m in bpy.data.materials:

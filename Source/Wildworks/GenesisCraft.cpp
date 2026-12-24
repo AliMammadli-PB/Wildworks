@@ -21,7 +21,7 @@ namespace
 	}
 	float Cell(const FLay& P){return (P.A-P.L-40)/3;}
 	// The chosen thing of the pack: how many, take in hand, put down, destroy. From the window's top.
-	constexpr float PackMuchY=506, PackHoldY=566, PackDropY=644, PackTrashY=726, PackRowH=68;
+	constexpr float PackMuchY=506, PackHoldY=566, PackDropY=644, PackTrashY=752, PackRowH=68;
 }
 TArray<int32> UGenesisSession::CraftList()
 {
@@ -143,7 +143,7 @@ void UGenesisSession::CraftClick(float X, float Y, float W)
    const int I=CraftTop(List.Num())+int(DY/D)*3+int(DX/D);
    if(List.IsValidIndex(I)){Craft=I;Selected=-1;C->Sound(C->UiMove,.4f);}
   }
-  else if(DY>=4*D+4&&DY<4*D+60&&List.Num()>12){const int Pages=(List.Num()+11)/12;Craft=((Craft/12+1)%Pages)*12;Selected=-1;C->Sound(C->UiMove,.4f);}
+  else if(DY>=4*D+4&&DY<4*D+60&&List.Num()>12){Craft=FGXWare::Turned(Craft/12,(List.Num()+11)/12,X,P.L+20,P.A-P.L-47)*12;Selected=-1;C->Sound(C->UiMove,.4f);}
  }
 	else if (X < P.B)
 	{
@@ -170,7 +170,7 @@ void UGenesisSession::CraftClick(float X, float Y, float W)
     C->Inventory->SetStacks(Sorted);
     Selected=-1; BagPage=0;
    }
-   else Command(6);
+   else {BagPage=FGXWare::Turned(BagPage,(Bag.Num()+11)/12,X,(P.B+P.L+P.Wd)/2,(P.L+P.Wd-P.B)/2-20);Selected=-1;C->Sound(C->UiMove,.4f);}
    return;
   }
   for (int32 I = 0; I < 12; I++)
@@ -237,7 +237,7 @@ void UGenesisSession::PackTick(APlayerController* PC)
 		const double Clock = C->GetWorld()->GetRealTimeSeconds();
 		if (!bPackDrag || !bPages) PackFlip = 0;
 		else if (PackFlip == 0) PackFlip = Clock;
-		else if (Clock - PackFlip > .6) { PackFlip = Clock; BagPage = (BagPage + 1) % FMath::Max(1, (Bag.Num() + 11) / 12); C->Sound(C->UiMove, .4f); }
+		else if (Clock - PackFlip > .6) { PackFlip = Clock; BagPage = FGXWare::Turned(BagPage, (Bag.Num() + 11) / 12, X, (P.B + P.L + P.Wd) / 2, (P.L + P.Wd - P.B) / 2 - 20); C->Sound(C->UiMove, .4f); }
 		return;
 	}
 	const bool bMoved = bPackDrag;
@@ -288,7 +288,8 @@ void UGenesisSession::DrawCraft(AWWHUD& H, float W, float K)
 	// On the left what can be made here.
 	Ware.Heading(CraftAt == "Bench" ? GX("İş masası", "Workbench", "Tezgah") : CraftAt == "Kiln" ? GX("Odun sobası", "Kiln", "Ocak") : GX("Əllə düzəlt", "Made by hand", "Elle yap"), LX, P.T + 36, LW);
 	Ware.Cell(LX, P.T + 90, LW, 56, Over(LX, P.T + 90, LW, 56, 107), OnlyCan);
-	Brush.Squeeze(GX("Yalnız düzəldə bildiklərim", "Only what I can make", "Yalnız yapabildiklerim"), LX + 18, P.T + 118, 20, LW - 30, OnlyCan ? Text : Mist);
+	Brush.Squeeze(GX("Yalnız düzəldə bildiklərim", "Only what I can make", "Yalnız yapabildiklerim"), LX + 18, P.T + 118, 20, LW - 70, OnlyCan ? Text : Mist);
+	Ware.Tick(LX + LW - 16, P.T + 118, OnlyCan);
 	const int32 Top = CraftTop(List.Num());
 	const float Each = Cell(P);
 	if (List.Num() > 12) { const float Y = P.T + 172 + 4 * Each; Ware.Leaf(Top / 12 + 1, (List.Num() + 11) / 12, LX, Y, LW, 52, Over(LX, Y, LW, 52, 106)); }
@@ -300,6 +301,7 @@ void UGenesisSession::DrawCraft(AWWHUD& H, float W, float K)
 		Ware.Cell(X, Y, Each - 7, Each - 7, Focused, I + Top == Craft && Selected < 0);
 		Icon(H, D.Item, X + Each * .48f, Y + Each * .46f, Each * (Focused ? .77f : .71f), K);
 		if (CanMake(D)) Brush.Box(X + 12, Y + Each - 14, Each - 31, 3, Green);
+		else Brush.Box(X + 4, Y, Each - 11, Each - 7, Hex(0x0B1114, .5f)); // what cannot be made yet stands back
 	}
 	if (List.IsEmpty())
 	{
@@ -339,7 +341,8 @@ void UGenesisSession::DrawCraft(AWWHUD& H, float W, float K)
 		const FName Item = Bag[Selected].Item;
 		Ware.Heading(Name(Item), MX, P.T + 36, MW);
 		Icon(H, Item, (P.A + P.B) / 2, P.T + 250, FMath::Min(290.f, MW), K);
-		Brush.Write(FString::Printf(TEXT("%d / %d"), Bag[Selected].Count, ItemMost), MX, P.T + 474, 20, Bag[Selected].Count >= ItemMost && !bEndless ? Red : Text);
+		Brush.Write(FString::Printf(TEXT("%d / %d"), Bag[Selected].Count, ItemMost), MX, P.T + 474, 20, Text);
+		if (Bag[Selected].Count >= ItemMost && !bEndless) Brush.Write(GX("dolu", "full", "dolu"), MX + Brush.Long(FString::Printf(TEXT("%d / %d"), Bag[Selected].Count, ItemMost), 20) + 14, P.T + 474, 20, Copper);
 		// How many the two buttons below take.
 		const FString Often[] = { TEXT("1"), TEXT("10"), GX("Yarısı", "Half", "Yarısı"), GX("Hamısı", "All", "Hepsi") };
 		for (int32 I = 0; I < 4; I++)
@@ -369,7 +372,7 @@ void UGenesisSession::DrawCraft(AWWHUD& H, float W, float K)
 		}
 		Part(MX, MW, PackDropY, GX("Yerə at", "Drop", "Yere bırak") + Count, 115);
 		const bool bAsked = PackTrash == Item;
-		Part(MX, MW, PackTrashY, (bAsked ? GX("Əminsən? Bir də bas", "Sure? Click again", "Emin misin? Tekrar bas") : GX("Sil", "Destroy", "Yok et")) + Count, 116, false, bAsked ? Red : Text);
+		Part(MX, MW, PackTrashY, (bAsked ? GX("Əminsən? Bir də bas", "Sure? Click again", "Emin misin? Tekrar bas") : GX("Sil", "Destroy", "Yok et")) + Count, 116, false, Red);
 	}
 	else if (List.IsValidIndex(Craft))
 	{
@@ -417,7 +420,7 @@ void UGenesisSession::DrawCraft(AWWHUD& H, float W, float K)
 		Ware.Cell(X, Y, CW, 148, (bHeld && Over(X, Y, CW, 132, 30 + I)) || bHere, N == Selected);
 		if (!bHeld) continue;
 		Icon(H, Bag[N].Item, At.X, At.Y + 4, FMath::Min(CW - 14, 112.f), K);
-		Ware.Count(FString::FromInt(Bag[N].Count), X + CW, Y + 148, Bag[N].Count >= ItemMost && !bEndless ? Red : Text);
+		Ware.Count(FString::FromInt(Bag[N].Count), X + CW, Y + 148, Bag[N].Count >= ItemMost && !bEndless ? Copper : Text);
 	}
 	const float Half1 = RW / 2;
 	Ware.Button(GX("Sırala", "Sort", "Sırala"), RX, P.T + 680, Half1 - 3, 64, Over(RX, P.T + 680, Half1 - 3, 64, 118));

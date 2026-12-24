@@ -37,7 +37,7 @@ namespace
 				const float DX = X - Left(Side == 1), DY = Y - T - 130;
 				if (DX < 0 || DX >= Half) continue;
 				if (DY >= 0 && DY < 560) return Side * 100 + int32(DY / 140) * 5 + FMath::Min(4, int32(DX / Pitch));
-				if (Y >= T + 696 && Y < T + 742 && DX >= Half - 130) return 200 + Side;
+				if (Y >= T + 696 && Y < T + 742 && DX >= Half - 158) return 200 + Side;
 			}
 			if (Y < T + 764 || Y >= T + 834) return -1;
 			if (X >= L + 24 && X < L + 440) return 300 + int32((X - L - 24) / 104);
@@ -110,13 +110,15 @@ void UGenesisSession::ChestClick(float X, float Y, float W)
 {
 	const auto* U = ChestHere();
 	if (!U) return;
-	const int32 Hit = FChestLay(W).Hit(X, Y);
+	const FChestLay P(W);
+	const int32 Hit = P.Hit(X, Y);
+	auto PageX = [&](bool bPack) { return P.Left(bPack) + P.Half - 158; };
 	const auto& Bag = C->Inventory->GetStacks();
 	if (Hit >= 400) { Command(16); return; }
 	if (Hit == 310 || Hit == 311) { ChestAll(Hit == 311); return; }
 	if (Hit >= 300) { ChestMuch = Hit - 300; C->Sound(C->UiMove, .4f); return; }
-	if (Hit == 200) { ChestPage = (ChestPage + 1) % FMath::Max(1, (U->Input.Num() + 19) / 20); C->Sound(C->UiMove, .35f); return; }
-	if (Hit == 201) { BagPage = (BagPage + 1) % FMath::Max(1, (Bag.Num() + 19) / 20); C->Sound(C->UiMove, .35f); return; }
+	if (Hit == 200) { ChestPage = FGXWare::Turned(ChestPage, (U->Input.Num() + 19) / 20, X, PageX(false), 150); C->Sound(C->UiMove, .35f); return; }
+	if (Hit == 201) { BagPage = FGXWare::Turned(BagPage, (Bag.Num() + 19) / 20, X, PageX(true), 150); C->Sound(C->UiMove, .35f); return; }
 	if (Hit < 0) return;
 	bChestSide = Hit < 100;
 	const auto& From = bChestSide ? U->Input : Bag;
@@ -200,13 +202,13 @@ void UGenesisSession::DrawChest(AWWHUD& H, float W, float K)
 			Ware.Cell(At.X, At.Y, P.Pitch - 8, 132, bHeld && Hover == Side * 100 + I && !bPackDrag, bHeld && bPackDrag && bOwn != bChestSide && All[N].Item == PackDrag);
 			if (!bHeld) continue;
 			Icon(H, All[N].Item, At.X + (P.Pitch - 8) / 2, At.Y + 60, FMath::Min(P.Pitch - 22, 100.f), K);
-			Ware.Count(FString::FromInt(All[N].Count), At.X + P.Pitch - 8, At.Y + 132, bOwn && !bEndless && All[N].Count >= ItemMost ? Red : Text);
+			Ware.Count(FString::FromInt(All[N].Count), At.X + P.Pitch - 8, At.Y + 132, bOwn && !bEndless && All[N].Count >= ItemMost ? Copper : Text);
 		}
 		if (All.IsEmpty()) Brush.Write(GX("Boşdur", "Empty", "Boş"), X0 + (P.Half - 8) / 2, P.T + 196, 20, Mist, nullptr, 1);
 		// What the mouse is on, in words.
 		if (const int32 N = Leaf1 * 20 + Hover % 100; Hover >= Side * 100 && Hover < Side * 100 + 20 && All.IsValidIndex(N))
-			Brush.Squeeze(Name(All[N].Item) + FString::Printf(TEXT("   ×%d"), All[N].Count), X0, P.T + 719, 20, P.Half - 150, Text);
-		if (Pages > 1) Ware.Leaf(Leaf1 + 1, Pages, Right - 122, P.T + 696, 122, 46, Hover == 200 + Side);
+			Brush.Squeeze(Name(All[N].Item) + FString::Printf(TEXT("   ×%d"), All[N].Count), X0, P.T + 719, 20, P.Half - 180, Text);
+		if (Pages > 1) Ware.Leaf(Leaf1 + 1, Pages, Right - 150, P.T + 696, 150, 46, Hover == 200 + Side);
 	}
 	const FString Often[] = { TEXT("1"), TEXT("10"), GX("Yarısı", "Half", "Yarısı"), GX("Hamısı", "All", "Hepsi") };
 	for (int32 I = 0; I < 4; I++)

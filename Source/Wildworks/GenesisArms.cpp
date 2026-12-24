@@ -608,9 +608,9 @@ void UGenesisSession::PoseBody(float Dt,const FTransform* Grip,const bool* Shown
 			Hand=FTransform(Slid*Hand.GetRotation(),Hold+Slid.RotateVector(Hand.GetLocation()-Hold));
 			Root=World[J[0]];Joint=World[J[1]];End=World[J[2]];
 			// Follow long reaches with the shoulder before the elbow locks. Stretching the arm used to leave the wrist behind
-			// the tool at the end of a strike. With a tool the elbow stays bent, as anyone's is who works.
+			// the tool at the end of a strike. With a tool the elbow stays bent, as anyone's is who works, and opens as the blow lands.
 			const FVector ToHand=Hand.GetLocation()-Root.GetLocation();
-			const double ReachLimit=(OnShaft[Side]?.9:.96)*((Joint.GetLocation()-Root.GetLocation()).Size()+
+			const double ReachLimit=(OnShaft[Side]?.9+.08*ArmsOpen:.96)*((Joint.GetLocation()-Root.GetLocation()).Size()+
 				(End.GetLocation()-Joint.GetLocation()).Size());
 			if(ToHand.Size()>ReachLimit)
 			{

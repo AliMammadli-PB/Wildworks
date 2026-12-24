@@ -16,6 +16,13 @@ int32 UGenesisSession::KilnRole(FName Item) const
 	if (KilnMakes(Item)) return 0;
 	return S->Catalog->Entries.ContainsByPredicate([&](const FGenesisDef& D) { return D.Requires == "Kiln" && D.Group == "Craft" && D.Cost.Num() == 2 && D.Cost[1].Item == Item && S->Knows(D); }) ? 1 : -1;
 }
+// Coal melts sand and not iron: with an ore in it, only that ore and its own fuel are of use.
+bool UGenesisSession::KilnUses(const FGXUnit& U, FName Item) const
+{
+	const FName Ore = KilnLies(U, 0);
+	const auto* Out = Ore.IsNone() ? nullptr : KilnMakes(Ore);
+	return Out ? Item == Out->Cost[0].Item || Item == Out->Cost[1].Item : KilnRole(Item) >= 0;
+}
 FName UGenesisSession::KilnLies(const FGXUnit& U, int32 Place) const
 {
 	if (Place == 2) return U.Output.IsEmpty() ? FName() : U.Output[0].Item;
@@ -47,6 +54,11 @@ int32 UGenesisSession::KilnMove(FGXUnit& U, FName Item, int32 N, bool bTell)
 	if (const FName Lies = KilnLies(U, Role); !Lies.IsNone() && Lies != Item)
 	{
 		if (bTell) Feedback(GX("Əvvəlcə sobadan çıxar: ", "Take this out of the kiln first: ", "Önce ocaktan çıkar: ") + Name(Lies));
+		return 0;
+	}
+	if (const FName Ore = KilnLies(U, 0); Role == 1 && !KilnUses(U, Item))
+	{
+		if (bTell) if (const auto* Makes1 = KilnMakes(Ore)) Feedback(Name(Ore) + GX(" üçün yanacaq: ", " needs this fuel: ", " için yakıt: ") + Name(Makes1->Cost[1].Item));
 		return 0;
 	}
 	const auto* Out = Role == 0 ? KilnMakes(Item) : nullptr;
@@ -115,7 +127,7 @@ void UGenesisSession::DrawKiln(FGXWare& Ware, const FChestLay& P, const FGXUnit&
 	const bool bNoOre = Ore.IsNone() || WWStacks::Count(U.Input, Ore) < Each;
 	const FString Says = U.Live && Makes1 ? GX("Yanır, əridir: ", "Burning, smelting: ", "Yanıyor, eritiyor: ") + Name(Makes1->Item)
 		: bNoOre ? GX("Sönüb. Filiz qoy", "Out. Put ore in", "Sönük. Cevher koy") : GX("Sönüb. Yanacaq qoy: ", "Out. Put fuel in: ", "Sönük. Yakıt koy: ") + Name(Needs);
-	Brush.Squeeze(Says, X0, P.T + 100, 20, P.Half - 20, U.Live ? Copper : Smoky);
+	Brush.Squeeze(Says, X0, P.T + 100, 20, P.Half - 20, U.Live ? Copper : Muted);
 	// The three places.
 	const FString Heads[] = { GX("Əridiləcək", "To smelt", "Eritilecek"), GX("Yanacaq", "Fuel", "Yakıt"), GX("Hazırdır", "Done", "Hazır") };
 	const FName Lies1[] = { Ore, Burns, Done };
@@ -124,24 +136,24 @@ void UGenesisSession::DrawKiln(FGXWare& Ware, const FChestLay& P, const FGXUnit&
 		const FBox2D B = P.Place(I);
 		const float Size = B.GetSize().X;
 		const int32 Much = Lies1[I].IsNone() ? 0 : WWStacks::Count(I == 2 ? U.Output : U.Input, Lies1[I]);
-		const bool bTakes = bOver && I < 2 && KilnRole(PackDrag) == I;
-		Brush.Write(Heads[I], B.Min.X, B.Min.Y - 18, 18, Smoky);
+		const bool bTakes = bOver && I < 2 && KilnRole(PackDrag) == I && KilnUses(U, PackDrag);
+		Brush.Write(Heads[I], B.Min.X, B.Min.Y - 18, 18, Muted);
 		Ware.Cell(B.Min.X, B.Min.Y, Size, Size, Hover == I && Much > 0, bTakes);
 		const FName Shown = Much > 0 ? Lies1[I] : I == 1 ? Needs : I == 2 && Makes1 ? Makes1->Item : FName();
 		if (!Shown.IsNone())
 		{
-			Icon(Brush.H, Shown, B.Min.X + Size / 2, B.Min.Y + Size / 2 - 10, Size - 50, Brush.K);
-			if (Much <= 0) Brush.Box(B.Min.X, B.Min.Y, Size, Size, Hex(0x0B1114, .72f)); // only what will come here
+			Icon(Brush.H, Shown, B.Min.X + Size / 2, B.Min.Y + Size / 2 + 8, Size - 46, Brush.K);
+			if (Much <= 0) Brush.Box(B.Min.X + 2, B.Min.Y + 2, Size - 4, Size - 4, Hex(0x18242A, .78f)); // only what will come here
 		}
-		if (Much > 0) Ware.Count(FString::FromInt(Much), B.Max.X, B.Max.Y, Text);
+		if (Much > 0) Ware.Count(Much, B.Max.X, B.Min.Y);
 		const FString Under = Much > 0 ? Name(Lies1[I]) : FString();
 		Brush.Squeeze(Under, B.Min.X, B.Max.Y + 18, 18, Size + 10, Text);
 	}
 	// How far it is filled, and how long that burns.
 	const int32 Logs = Burns.IsNone() ? 0 : WWStacks::Count(U.Input, Burns);
 	const FBox2D Fire = P.Place(1);
-	Brush.Box(Fire.Min.X, Fire.Max.Y + 34, 170, 4, Dim);
-	Brush.Box(Fire.Min.X, Fire.Max.Y + 34, 170 * FMath::Min(1.f, float(Logs) / UGenesisSave::SmeltMost), 4, Copper);
+	Brush.Box(Fire.Min.X, Fire.Max.Y + 34, 170, 5, Soft);
+	Brush.Box(Fire.Min.X, Fire.Max.Y + 34, 170 * FMath::Min(1.f, float(Logs) / UGenesisSave::SmeltMost), 5, Copper);
 	// The kiln itself between them, with its fire.
 	const float Left1 = P.Place(0).Max.X, Mid = (Left1 + P.Place(2).Min.X) / 2, Wide = FMath::Min(380.f, float(P.Place(2).Min.X - Left1) - 40), Foot = P.T + 400 + Wide * .42f;
 	// Two pictures of the same view (Art/blender/kiln_icons.py): the mouth dark, and over it the mouth aglow, as strong as the fire is just now.
@@ -156,7 +168,7 @@ void UGenesisSession::DrawKiln(FGXWare& Ware, const FChestLay& P, const FGXUnit&
 	else Icon(Brush.H, "Kiln", Mid, P.T + 400, Wide, Brush.K); // they have not been brought in yet
 	// The piece that melts now, and when the last one is done.
 	const float BarY = Foot + 34, BarX = Mid - Wide * .4f, BarW = Wide * .8f, Part = FMath::Min(1.f, U.Progress / UGenesisSave::SmeltSeconds);
-	Brush.Box(BarX, BarY, BarW, 6, Dim);
+	Brush.Box(BarX, BarY, BarW, 6, Soft);
 	Brush.Box(BarX, BarY, BarW * Part, 6, Copper);
 	if (Pieces > 0)
 	{
@@ -184,6 +196,8 @@ int32 UGenesisSession::KilnTest()
 	Expect(ChestMove("Rope", 1) == 0 && ChestMove("IronOre", 4) == 4 && ChestMove("CopperOre", 2) == 0, TEXT("one ore at a time, and no rope"));
 	S->Simulate(.1f);
 	Expect(ChestHere() && !ChestHere()->Live, TEXT("without wood it stays out"));
+	C->Inventory->Add("Coal", 5);
+	Expect(!KilnUses(*ChestHere(), "Coal") && ChestMove("Coal", 5) == 0, TEXT("coal does not smelt iron"));
 	Expect(ChestMove("Wood", 1) == 1, TEXT("wood goes to the fuel"));
 	for (int32 I = 0; I < int32(UGenesisSave::SmeltSeconds * 10) + 2; I++) S->Simulate(.1f);
 	Expect(Out("Ingot") == 1 && In("IronOre") == 2 && In("Wood") == 0 && ChestHere() && !ChestHere()->Live, TEXT("one ingot of two ores and one wood, then it is out"));

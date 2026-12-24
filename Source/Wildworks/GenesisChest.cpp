@@ -149,10 +149,9 @@ void UGenesisSession::DrawChest(AWWHUD& H, float W, float K)
 	if (auto* PC = Cast<APlayerController>(C->GetController()); PC && PC->GetMousePosition(MouseX, MouseY)) { MouseX /= K; MouseY /= K; }
 	const bool bKiln = U->Kind == "Kiln";
 	const int32 Hover = bKiln ? P.HitKiln(MouseX, MouseY) : P.Hit(MouseX, MouseY);
-	Brush.Box(P.L, P.T, P.Wd, P.H, Panel);
-	Brush.Box(P.L + 24, P.T + 70, P.Wd - 48, 1, Dim);
-	Brush.Box(P.L + P.Wd / 2, P.T + 90, 1, 652, Dim);
-	Ware.Cross(P.L + P.Wd - 38, P.T + 36, Hover == 400);
+	Ware.Window(P.L, P.T, P.Wd, P.H);
+	Brush.Box(P.L + P.Wd / 2, P.T + 73, 2, 680, Line);
+	if (CraftActions) { const float Size = Hover == 400 ? 50 : 40; H.DrawTexture(CraftActions, (P.L + P.Wd - 38 - Size / 2) * K, (P.T + 35 - Size / 2) * K, Size * K, Size * K, .75f, 0, .25f, .25f); } // the cross
 	const bool bOver = bPackDrag && Hover != 500 && (MouseX < P.L + P.Wd / 2) != bChestSide; // let go here, it goes over
 	for (int32 Side = 0; Side < 2; Side++)
 	{
@@ -164,10 +163,9 @@ void UGenesisSession::DrawChest(AWWHUD& H, float W, float K)
 		Leaf1 = FMath::Clamp(Leaf1, 0, Pages - 1);
 		const int32 Now1 = bOwn ? Carried() : ChestSum(All), Most1 = bOwn ? PackRoom() : UGenesisSave::Capacity(U->Kind);
 		const bool bFull = Now1 >= Most1 && !(bOwn && bEndless);
-		Ware.Heading(bOwn ? GX("Çanta", "Pack", "Çanta") : Name(U->Kind), X0, P.T + 36, P.Half - 80);
+		Ware.Heading(bOwn ? GX("Çanta", "Pack", "Çanta") : Name(U->Kind), X0, P.T + 36);
 		if (bKiln && !bOwn) { DrawKiln(Ware, P, *U, bPackDrag ? -1 : Hover, bOver); continue; }
-		Brush.Write(FString::Printf(TEXT("%d / %d"), Now1, Most1), X0, P.T + 100, 20, bFull ? Red : Smoky);
-		if (bOver && bOwn == bChestSide) Brush.Box(X0 - 8, P.T + 122, P.Half + 8, 566, Dim);
+		Brush.Write(FString::Printf(TEXT("%d / %d"), Now1, Most1), X0, P.T + 100, 18, bFull ? Red : Muted);
 		for (int32 I = 0; I < 20; I++)
 		{
 			const FVector2D At = P.Cell(I, bOwn);
@@ -175,14 +173,14 @@ void UGenesisSession::DrawChest(AWWHUD& H, float W, float K)
 			const bool bHeld = All.IsValidIndex(N);
 			Ware.Cell(At.X, At.Y, P.Pitch - 8, 132, bHeld && Hover == Side * 100 + I && !bPackDrag, bHeld && bPackDrag && bOwn != bChestSide && All[N].Item == PackDrag);
 			if (!bHeld) continue;
-			Icon(H, All[N].Item, At.X + (P.Pitch - 8) / 2, At.Y + 60, FMath::Min(P.Pitch - 22, 100.f), K);
-			if (bKiln && KilnRole(All[N].Item) < 0) Brush.Box(At.X, At.Y, P.Pitch - 8, 132, Hex(0x0B1114, .55f)); // the kiln has no use for it
-			Ware.Count(FString::FromInt(All[N].Count), At.X + P.Pitch - 8, At.Y + 132, bOwn && !bEndless && All[N].Count >= ItemMost ? Copper : Text);
+			Icon(H, All[N].Item, At.X + (P.Pitch - 8) / 2, At.Y + 74, FMath::Min(P.Pitch - 22, 96.f), K);
+			if (bKiln && !KilnUses(*U, All[N].Item)) Brush.Box(At.X + 2, At.Y + 2, P.Pitch - 12, 128, Hex(0x18242A, .6f)); // the kiln has no use for it
+			Ware.Count(All[N].Count, At.X + P.Pitch - 8, At.Y, bOwn && !bEndless && All[N].Count >= ItemMost);
 		}
-		if (All.IsEmpty()) Brush.Write(GX("Boşdur", "Empty", "Boş"), X0 + (P.Half - 8) / 2, P.T + 196, 20, Smoky, nullptr, 1);
+		if (All.IsEmpty()) Brush.Write(GX("Boşdur", "Empty", "Boş"), X0 + 14, P.T + 196, 18, Muted);
 		// What the mouse is on, in words.
 		if (const int32 N = Leaf1 * 20 + Hover % 100; Hover >= Side * 100 && Hover < Side * 100 + 20 && All.IsValidIndex(N))
-			Brush.Squeeze(Name(All[N].Item) + FString::Printf(TEXT("   ×%d"), All[N].Count), X0, P.T + 719, 20, P.Half - 180, Text);
+			Brush.Squeeze(Name(All[N].Item) + FString::Printf(TEXT("   ×%d"), All[N].Count), X0, P.T + 719, 18, P.Half - 180, Copper);
 		if (Pages > 1) Ware.Leaf(Leaf1 + 1, Pages, Right - 150, P.T + 696, 150, 46, Hover == 200 + Side);
 	}
 	const FString Often[] = { TEXT("1"), TEXT("10"), GX("Yarısı", "Half", "Yarısı"), GX("Hamısı", "All", "Hepsi") };
@@ -190,16 +188,17 @@ void UGenesisSession::DrawChest(AWWHUD& H, float W, float K)
 	{
 		const float X = P.L + 24 + 104 * I;
 		Ware.Cell(X, P.T + 764, 98, 70, Hover == 300 + I, ChestMuch == I);
-		Brush.Squeeze(Often[I], X + 50, P.T + 799, 20, 84, ChestMuch == I ? Text : Smoky, nullptr, 1);
+		Brush.Squeeze(Often[I], X + 14, P.T + 799, 18, 76, ChestMuch == I ? Copper : Text);
 	}
 	for (int32 I = 0; I < 2; I++)
-		Ware.Button(bKiln ? (I ? GX("Filiz və yanacaq qoy", "Put in ore and fuel", "Cevher ve yakıt koy") : GX("Hazır olanı götür", "Take what is done", "Hazır olanı al"))
-			: I ? GX("Burada olanlardan hamısını qoy", "Lay in all of what is already here", "Burada olanların hepsini koy") : GX("Hamısını götür", "Take everything", "Hepsini al"),
-			P.L + 460 + P.Wide() * I, P.T + 764, P.Wide() - 8, 70, Hover == 310 + I, bKiln && I == (U->Output.IsEmpty() ? 1 : 0), I ? TEXT("2") : TEXT("1"));
+		Ware.Button((I ? TEXT("2   ") : TEXT("1   ")) + (bKiln ? (I ? GX("Filiz və yanacaq qoy", "Put in ore and fuel", "Cevher ve yakıt koy") : GX("Hazır olanı götür", "Take what is done", "Hazır olanı al"))
+			: I ? GX("Burada olanlardan hamısını qoy", "Lay in all of what is already here", "Burada olanların hepsini koy") : GX("Hamısını götür", "Take everything", "Hepsini al")),
+			P.L + 460 + P.Wide() * I, P.T + 764, P.Wide() - 8, 70, Hover == 310 + I, bKiln && I == (U->Output.IsEmpty() ? 1 : 0));
 	if (bPackDrag)
 	{
+		if (bOver) Ware.Frame(P.Left(bChestSide) - 8, P.T + 122, P.Half + 8, 566, Green);
 		Icon(H, PackDrag, MouseX, MouseY, 96, K);
-		if (Hover == 500 && !bChestSide) Brush.Write(GX("Yerə at", "Drop", "Yere bırak"), MouseX + 52, MouseY + 30, 20, Text);
+		if (Hover == 500 && !bChestSide) Brush.Write(GX("Yerə at", "Drop", "Yere bırak"), MouseX + 48, MouseY + 30, 18, Copper);
 	}
 	const int32 On = Hover >= 0 && Hover < 400 ? Hover : -1;
 	if (On != HoverCell && On >= 0) C->Sound(C->UiMove, .2f);
@@ -209,10 +208,9 @@ void UGenesisSession::DrawChest(AWWHUD& H, float W, float K)
 void UGenesisSession::DrawToast(AWWHUD& H, float K)
 {
 	if (ToastTime <= 0) return;
-	FGXPaint Brush(H, ViewW, K);
-	Brush.Box(36, 52, FMath::Max(300.f, Brush.Long(Toast, 20) + 48), 48, GXC::Panel);
-	Brush.Box(36, 52, 4, 48, GXC::Copper);
-	Brush.Write(Toast, 60, 76, 20, GXC::Text);
+	H.DrawRect(GXC::Ink, 36 * K, 52 * K, FMath::Max(460.f, Toast.Len() * 8.6f + 48) * K, 51 * K);
+	H.DrawRect(GXC::Green, 36 * K, 52 * K, 4 * K, 51 * K);
+	H.Text(Toast, 58, 64, GXC::Text, .84f);
 }
 // ---- dev: part of -gxeratest
 void UGenesisSession::ChestTest()

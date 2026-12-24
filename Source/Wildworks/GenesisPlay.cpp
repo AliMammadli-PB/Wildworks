@@ -69,7 +69,7 @@ void UGenesisSession::Interact()
 		if(const auto* Want=NextGoal()) Craft=FMath::Max(0,CraftList().IndexOfByPredicate([&](int32 I){return S->Catalog->Entries[I].Item==Want->Item;}));
 		return;
 	}
-	if (U->Kind=="Chest"){OpenChest(U->Id);return;}
+	if (UGenesisSave::Crate(U->Kind)){OpenChest(U->Id);return;}
 	if (U->Kind=="Bed"){S->HomeBed=U->Id;LieDown();return;}
 	if (U->Kind=="Campfire")
 	{
@@ -569,6 +569,11 @@ void UGenesisSession::Command(int32 Key)
 	}
 	if(C->bBuild)
 	{
+		if(UGenesisSave::Laid(Building)&&StartId)
+		{
+			if(Key==11||Key==12){BeltUp=FMath::Clamp(BeltUp+(Key==11?50:-50),0,600);C->Sound(C->UiMove,.3f);return;}
+			if(Key==18){if(!BeltPosts.IsEmpty()){BeltPosts.Pop();C->Sound(C->UiBack,.35f);}return;}
+		}
 		if(Key==18)Yaw+=90;
 		if((Key==11||Key==12)&&(Building=="RoofSlope"||Building=="RoofPeak")){const float Was=Yaw;Select(Building=="RoofSlope"?"RoofPeak":"RoofSlope");Yaw=Was;return;}
 		if((Key==11||Key==12)&&Building=="Platform"){Raise=FMath::Clamp(Raise+(Key==11?100:-100),0,3000);C->Sound(C->UiMove,.3f);}

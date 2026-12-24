@@ -104,7 +104,7 @@ void UGenesisSession::MakeWay()
 {
 	// Only what stands inside a thing: a tree the player has built beside stays.
 	for (const auto& U:S->Units)
-		ClearWood(U.Pos,S->Def(U.Kind)->Power!=0||U.Kind=="Chest"||U.Kind=="Base"||U.Kind=="Floor"||U.Kind=="Bed"||U.Kind=="Bench"||U.Kind=="Kiln"?120:40);
+		ClearWood(U.Pos,U.Kind=="Container"?270:S->Def(U.Kind)->Power!=0||U.Kind=="Chest"||U.Kind=="Base"||U.Kind=="Floor"||U.Kind=="Bed"||U.Kind=="Bench"||U.Kind=="Kiln"?120:40);
 	for (int32 J=0;J<Lines.Num()&&J<S->Links.Num();J++)
 		if (UGenesisSave::Laid(S->Links[J].Kind)) for (int32 I=0;I<Lines[J].Path.Num();I+=2) ClearWood(Lines[J].Path[I],60);
 }

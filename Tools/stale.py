@@ -42,9 +42,7 @@ def lost():
     gone = {('/Game/' + n.removeprefix('Content/').rsplit('.', 1)[0]).encode(): n for n in out if n}; ask = {}
     if gone:
         for a in (x for x in (ROOT / 'Content').rglob('*.u*') if x.suffix in ('.uasset', '.umap')):
-            b = a.read_bytes()
-            for k in gone:
-                if re.search(re.escape(k) + rb'(?![\w-])', b): ask.setdefault(k, []).append(a.relative_to(ROOT).as_posix())
+            for k in set(re.findall(rb'/Game/[\w./-]+', a.read_bytes())) & gone.keys(): ask.setdefault(k, []).append(a.relative_to(ROOT).as_posix())
     for k in gone: print(f'WW lost: {k.decode()}: {"asked for by " + ", ".join(ask[k][:6]) if k in ask else "nobody asks for it"}')
     print(f'WW lost: {len(gone)} assets did not come back, {len(ask)} of them are still asked for'); return bool(ask)
 

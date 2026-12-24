@@ -4,9 +4,10 @@ of 0.9.3 build 2, black and pale patches along the shaft). Every asset says in i
 without the editor:
   python Tools/stale.py                     lists the models with something stale, changes nothing
   python Tools/stale.py --drop [names]      takes away all that came from those files, so that the next import makes it afresh, as the first time
+  python Tools/stale.py --lost              after the import: what did not come back under its old name, and which assets still ask for it
 make_world.ps1 does the second before each import step (--drop --step found_import). The names are written to Saved/stale.txt: since.due lets those files
 through whatever -wwsince says. Afterwards run found_skins, tool_sockets, tree_sockets and genesis_catalog, as after a first import. Close the editor before."""
-import hashlib, re, sys
+import hashlib, re, subprocess, sys
 from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 STEP = {'found_import': ('Found',), 'works_import': ('Works', 'Belts'), 'factory_import': ('Field',)}   # where each import script puts its models
@@ -36,7 +37,19 @@ def look(folders):
             elif now != was: stale.setdefault(f, []).append(a)
     return came, stale, absent
 
+def lost():
+    out = subprocess.run(['git', 'diff', 'HEAD', '--name-only', '--diff-filter=D', '--', 'Content'], cwd=ROOT, capture_output=True, text=True, check=True).stdout.split('\n')
+    gone = {('/Game/' + n.removeprefix('Content/').rsplit('.', 1)[0]).encode(): n for n in out if n}; ask = {}
+    if gone:
+        for a in (x for x in (ROOT / 'Content').rglob('*.u*') if x.suffix in ('.uasset', '.umap')):
+            b = a.read_bytes()
+            for k in gone:
+                if re.search(re.escape(k) + rb'(?![\w-])', b): ask.setdefault(k, []).append(a.relative_to(ROOT).as_posix())
+    for k in gone: print(f'WW lost: {k.decode()}: {"asked for by " + ", ".join(ask[k][:6]) if k in ask else "nobody asks for it"}')
+    print(f'WW lost: {len(gone)} assets did not come back, {len(ask)} of them are still asked for'); return bool(ask)
+
 if __name__ == '__main__':
+    if '--lost' in sys.argv: sys.exit(lost())
     args = sys.argv[1:]; drop = '--drop' in args; step = args[args.index('--step') + 1] if '--step' in args else ''
     if step and step not in STEP: sys.exit()
     names = {a.removeprefix('GX_') for a in args if not a.startswith('--') and a != step}

@@ -345,7 +345,7 @@ void UGenesisSession::BodyTest(float Dt)
 			}
 		// Under a low crown one walks in as far as the wood: its leaves stop neither him nor the axe.
 		if (!bBegun&&Case==4&&Try==0)
-			for (const TCHAR* Kind:{TEXT("Rowan"),TEXT("Apple"),TEXT("Hawthorn"),TEXT("Yew"),TEXT("DatePalmClump"),TEXT("CoconutPalm")})
+			for (const TCHAR* Kind:{TEXT("Rowan"),TEXT("Apple"),TEXT("Hawthorn"),TEXT("Yew"),TEXT("DatePalm"),TEXT("CoconutPalm")})
 			{
 				auto* Look=LoadObject<UStaticMesh>(nullptr,*FString::Printf(TEXT("/Game/Genesis/Found/GX_Tree_%s/StaticMeshes/GX_Tree_%s.GX_Tree_%s"),Kind,Kind,Kind));
 				if (!Look) {Expect(false,FString::Printf(TEXT("no model %s"),Kind));continue;}

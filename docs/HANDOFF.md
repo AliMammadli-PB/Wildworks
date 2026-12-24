@@ -382,7 +382,7 @@ Plan: oyun dizaynerinin yazısı `design/spec-after-0.7.0.md` (layihə qovluğun
 - **Ehtiyat nüsxə:** serverdə `/root/wildworks-backup-0.4.0-2026-12-22/` (`windows-manifest-0.4.0.txt`, `Wildworks-Setup-0.4.0.exe`); geri qayıtmaq:
   bu manifesti `builds/windows/manifest.txt`-ə köçür. PC-də `..\Build\Wildworks-Windows-0.4.0-2026-12-22`.
 - **Personaj faylları heç vaxt git-ə düşmür** (`Content/Genesis/Character/`, `Art/user/survival_character/`): onlarsız yığılan paketdə maneken olur.
-- **Əllər rəqəmlə:** `-gxkit -gxhands -wwshot=45` 16 duruşu `Saved/Hands`-ə yazır, `python Tools/check_hands.py` ölçür (barmaq/sap, yaxın müstəvi, gövdə).
+- **Əllər rəqəmlə:** `-gxkit -gxhands -wwshot=55` 27 duruşu `Saved/Hands`-ə yazır, `python Tools/check_hands.py` ölçür (barmaq/sap, yaxın müstəvi, gövdə).
 - **Axşam:** `WWGameState.cpp`: ay günəş 4 dərəcədə olanda əvəz edir və 35 dərəcədən aşağı enmir; əvvəl saat 18:00-da ekran tam qara idi.
 - **Paketi oyunçunun yaddaşına toxunmadan sınamaq:** `-saveddirsuffix=ad` ayrıca `Saved_ad` qovluğu verir. Tiresiz `wwshot=100` şəkil çəkib bağlayır,
   amma yaddaşı söndürmür; `-gxstart` yeni oyun, `-gxclick` davam. Paketdə FPS: 1440p 112, 4K 59.
@@ -545,3 +545,12 @@ Plan: oyun dizaynerinin yazısı `design/spec-after-0.7.0.md` (layihə qovluğun
   Çanta və dəzgah `DrawCraft`-da, sandıq və soba eyni görünüşdə `FGXWare` (GenesisWare.h) ilə çəkilir. Klikin yeri (`FLay`, `FChestLay`) çəkilişdən ayrıdır: ikisi birlikdə dəyişməlidir.
 - **Sınaq:** `Tools\check.ps1 -Only era,body,camp`; çanta yoxlamaları EraTest-in içindədir. `-gxkit` çantanın həddini söndürür. Siçanla sürükləməyə əl ilə baxılmalıdır.
 - **Yerin forması uzaqda (231):** `AWWIsland::KeepShape` (WWIsland.cpp) yerin öz formasını nə qədər uzağa saxladığını oyun başlayanda qoyur, xəritə yenidən yığılmır. Dörd sətir görünüş məsafəsi ayarına görədir. `-wwoldland` köhnə hal, `-wwlandlog` hündürlük şəkillərinin tam yüklənib-yüklənmədiyini 3 saniyədən bir yazır.
+
+## Bilək və qol insanınkı kimi (2026-12-24, fix/wrist, 229 nömrəli nöqsan)
+- **Səbəb:** `PoseBody` sümükləri ən qısa yolla çevirirdi, dirsəyin hara baxdığını bilmirdi; alətin duruşlarında isə hər əl zərbə vaxtı sapın ətrafında 145 dərəcəyə qədər fırlanırdı. Qol 176 dərəcəyə qədər burulurdu (insanda təxminən 85), bilək 39 dərəcə hər yana qatlanırdı.
+- **İndi:** dirsək həncamadır, yuxarı qolun və qolun çevrilməsini o verir (`LimbFrame`). Biləyin üç bucağı ayrıca oxunur (`ReadWrist`) və hər birinin öz həddi var (`WristWithin`); `Strain` ən rahat yeri axtarır. Boş əl qolun davamıdır.
+- **Dəri:** qolun çevrilməsi `lowerarm_twist_*` sümüklərinə paylanır (biləyə yaxın olan daha çox). Belə sümük yoxdursa, qolun özü 80 % çevrilir.
+- **Baş barmaq** sapın o biri tərəfindən dolanır (`Wrap`), əvvəl sapın yanında dik dururdu.
+- **Duruşlar** (`HoldOf`) yenidən tapılıb: əlin sapdakı yeri zərbə boyu dəyişmir, ağızın baxış xətti (nəyə dəydiyi) əvvəlki yolu gedir.
+- **Yoxlama:** `Tools/check_hands.py` hər duruşda biləyin bucaqlarını yazır, insanın bacarmadığına `NO WRIST DOES THIS` deyir.
+- **Mənbələr:** biləyin hədləri PMC3016043; baltanın tutuluşu USDA Forest Service "An Ax to Grind" (sol əl sapın ucunda qalır, sağ əl sürüşür); qolun əllə birgə tədricən burulması 80.lv "Studying Realistic FPS Animation"; hazır zərbə təsvirləri MoCap Online (Rust, The Forest, Green Hell, Valheim).

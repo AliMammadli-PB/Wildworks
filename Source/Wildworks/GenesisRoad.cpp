@@ -406,7 +406,7 @@ void UGenesisSession::RoadTick(float Dt)
 				const float Pace=FMath::Min(FMath::Abs(R.Go)/1250,.999f)*3,In=FMath::Frac(Pace);
 				R.Rev=FMath::FInterpTo(R.Rev,.62f+(FMath::Abs(R.Go)<20?0:.22f+.42f*In+.07f*int32(Pace)),Dt,4.f);
 				Hum->SetPitchMultiplier(R.Rev);
-				Hum->SetVolumeMultiplier((I==Driving?.42f:.6f)+.45f*FMath::Min(1.f,FMath::Abs(R.Go)/700));
+				Hum->SetVolumeMultiplier(FMath::Max(.001f,WWFx*((I==Driving?.42f:.6f)+.45f*FMath::Min(1.f,FMath::Abs(R.Go)/700))));
 			}
 		}
 		else if (auto* Hum=R.Hum.Get()) {Hum->FadeOut(.8f,0);R.Hum.Reset();}

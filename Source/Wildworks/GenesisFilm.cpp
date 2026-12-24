@@ -28,6 +28,7 @@
 #include "WWHUD.h"
 #include "WWIsland.h"
 #include "WWSettings.h"
+#include "WWSound.h"
 #include "WWText.h"
 
 #define GX(A,E,T) Tr(TEXT(A),TEXT(E),TEXT(T))
@@ -39,8 +40,9 @@ namespace
 	};
 	// The shots of the films that are told over still pictures: the second each begins, and how long all of it is. As in design/kino/kadrlar-0.9.1.md
 	// and the sounds of Tools/film/endings.py. A shot more than there are pictures is black.
+	// The first ending has no picture of the cup (20 s): the one before it stays until the wireless is heard.
 	struct FGXShots{const TCHAR* Film;float Long;TArray<float> From;};
-	const FGXShots GXShots[]={{TEXT("Light"),30,{0,3,5.5f,9.5f,13.5f,21,27}},{TEXT("End1"),33,{0,6,11,20,26}},{TEXT("End2"),35,{0,7,14,22,29}},{TEXT("End3"),34,{0,7,12,23,28}},{TEXT("End4"),36,{0,7,16,22,31}}};
+	const FGXShots GXShots[]={{TEXT("Light"),30,{0,3,5.5f,9.5f,13.5f,21,27}},{TEXT("End1"),33,{0,6,11,26}},{TEXT("End2"),35,{0,7,14,22,29}},{TEXT("End3"),34,{0,7,12,23,28}},{TEXT("End4"),36,{0,7,16,22,31}}};
 	constexpr double GXLandX=9200,GXLandY=9800,GXLandYaw=14.2; // where the film leaves the player, and which way they look: Art/island/places.json, "Start"
 	constexpr float GXStandUp=2.6f; // seconds from lying to standing
 }
@@ -258,7 +260,7 @@ void UGenesisSession::DrawFilm(AWWHUD& H,float W,float K)
 			const FString Id=Cue.Id;
 			auto* Wave=Spoken(Id.StartsWith(TEXT("story_"))?TEXT("Self"):TEXT("Tale"),Id);
 			FilmSay=Cue.Words[Tongue]; FilmWho=Called(Cue.Who);
-			FilmVoice=Wave?UGameplayStatics::SpawnSound2D(C,Wave,1,1,0,nullptr,false,false):nullptr;
+			FilmVoice=Wave?UGameplayStatics::SpawnSound2D(C,Wave,FCString::Strcmp(Cue.Who,TEXT("Ali"))==0?UWWUserSettings::Get()->SelfVolume:WWTalk,1,0,nullptr,false,false):nullptr;
 			FilmCueEnd=T+(Wave?Wave->GetDuration():FMath::Max(1.6f,.7f+.06f*FilmSay.Len()));
 		}
 		if (T<FilmCueEnd+.25f&&!FilmSay.IsEmpty()) Say(FilmWho,FilmSay);

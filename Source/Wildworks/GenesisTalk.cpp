@@ -5,6 +5,7 @@
 #include "WWCharacter.h"
 #include "WWHUD.h"
 #include "WWSettings.h"
+#include "WWSound.h"
 #include "Algo/AnyOf.h"
 #include "Components/AudioComponent.h"
 #include "Kismet/GameplayStatics.h"
@@ -66,7 +67,7 @@ void UGenesisSession::TalkTick(float Dt)
 		const bool bOwn=FCString::Strcmp(P.Who,TEXT("Ali"))==0;
 		const FString Id=P.Id;
 		auto* Wave=Spoken(Id.StartsWith(TEXT("story_"))?TEXT("Self"):TEXT("Tale"),Id);
-		const float Loud=bOwn?UWWUserSettings::Get()->SelfVolume:1.f;
+		const float Loud=bOwn?UWWUserSettings::Get()->SelfVolume:WWTalk;
 		Radio=Wave&&Loud>0?UGameplayStatics::SpawnSound2D(C,Wave,Loud,1,0,nullptr,false,false):nullptr;
 		PartLeft=(Wave?Wave->GetDuration():FMath::Max(1.8f,.9f+.062f*GXPartText(P).Len()))+.7f;
 	}

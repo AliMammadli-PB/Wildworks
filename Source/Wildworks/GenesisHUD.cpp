@@ -308,6 +308,7 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
   for(int I=0;I<Entries.Num();I++)
    Panel(186+I*30,42,22,5,Copper);
   Panel(184,81,1320,1,Line);
+  H.Text(GX("Tikinti: yerə qoyulanlar","Build: what stands on the ground","Yapı: yere konanlar"),L.Left+186*Z,L.Top+12*Z,Text,1.02f*Z);
   H.Text(Sources(),L.Left+186*Z,L.Top+54*Z,Muted,.9f*Z);
   if(CraftActions)H.DrawTexture(CraftActions,(L.Left+1464*Z)*K,(L.Top+20*Z)*K,44*Z*K,44*Z*K,.75,0,.25,.25);
   for(int I=0;I<Entries.Num();I++){
@@ -318,6 +319,7 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
    Panel(X+2,Y+2,314,330,On?Hex(0x304043):Hex(0x1b272b));
    Draw1(D.Item,X+159,Y+112,On?200:184);
    H.Text(Name(D.Item),L.Left+(X+14)*Z,L.Top+(Y+206)*Z,Text,.88f*Z);
+   if(D.Item=="Bench"||D.Item=="Kiln")H.Text(D.Item=="Bench"?GX("Alət və hissələr burada düzəlir","Tools and parts are made here","Alet ve parçalar burada yapılır"):GX("Filiz burada külçəyə əriyir","Ore is smelted into ingots here","Cevher burada külçe olur"),L.Left+(X+14)*Z,L.Top+(Y+186)*Z,Muted,.7f*Z);
    if(D.Power)H.Text(FString::Printf(TEXT("%+.0f kW"),D.Power),L.Left+(X+228)*Z,L.Top+(Y+206)*Z,D.Power>0?Green:Muted,.84f*Z);
    Tile(Ready?30:31,X+293,Y+25,31);
    H.Text(FString::FromInt(I+1),L.Left+(X+14)*Z,L.Top+(Y+10)*Z,On?Copper:Muted,.88f*Z);
@@ -436,6 +438,8 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
 		{
 			Msg=Name(U->Kind)+(S->Def(U->Kind)->Group=="Build"&&(U->Kind=="Base"||U->Kind=="Wall"||U->Kind=="Window"||U->Kind=="Floor"||U->Kind=="Roof"||U->Kind=="Stairs"||U->Kind=="Lamp"||U->Kind=="Platform"||U->Kind=="Ramp"||U->Kind=="Pole"||U->Kind=="Tower"||U->Kind=="Socket"||UGenesisSave::Packs(U->Kind))?GX("     X   Sök","     X   Take down","     X   Sök"):TEXT("     E   /   X"));
 			if(U->Kind=="DronePort"&&U->Live)Msg+=TEXT("     ")+WWKeyName(WWKey("Photo"))+GX("   Kameralı dron","   Camera drone","   Kameralı dron");
+			if(U->Kind=="Bench")Msg=Name(U->Kind)+GX("     E   Hissə düzəlt     X   Sök","     E   Make parts     X   Take down","     E   Parça yap     X   Sök");
+			if(U->Kind=="Kiln")Msg=Name(U->Kind)+GX("     E   Filiz ərit     X   Sök","     E   Smelt ore     X   Take down","     E   Cevher erit     X   Sök");
 			if(U->Kind=="Bed")Msg=Name(U->Kind)+GX("     E   Səhərə qədər yat     X   Sök","     E   Sleep until morning     X   Take down","     E   Sabaha kadar uyu     X   Sök");
 			if(U->Kind=="Campfire")
 			{

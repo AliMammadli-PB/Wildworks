@@ -162,6 +162,35 @@ double UGenesisSession::Dip(FVector P, double Reach) const
 		if (const double Z=Land(P+FRotator(0,60.f*I,0).Vector()*Reach).Z;Z>P.Z-Reach*2) Low=FMath::Max(Low,P.Z-Z);
 	return FMath::Min(Low,Reach*.6);
 }
+FTransform UGenesisSession::LieOf(FVector P, float Heading, float Size, float Reach, float Sink) const
+{
+	const double Far=Reach*Size;
+	double Ring[16],East=0,South=0,Hang=0;
+	for (int32 I=0;I<16;I++) // the edge, and halfway to it
+	{
+		const FVector Out=FRotator(0,45.f*(I%8),0).Vector()*(I<8?Far:Far*.5);
+		Ring[I]=Land(P+Out).Z-P.Z;
+		if (FMath::Abs(Ring[I])>Far*1.5) Ring[I]=0; // off a cliff, or up on something
+		if (I<8) {East+=Out.X*Ring[I]/(4*Far*Far);South+=Out.Y*Ring[I]/(4*Far*Far);}
+	}
+	const FVector Up=FVector(-East,-South,1).GetSafeNormal();
+	for (int32 I=0;I<16;I++)
+	{
+		const FVector Out=FRotator(0,45.f*(I%8),0).Vector()*(I<8?Far:Far*.5);
+		Hang=FMath::Max(Hang,East*Out.X+South*Out.Y-Ring[I]);
+	}
+	return FTransform(FQuat::FindBetweenNormals(FVector::UpVector,Up)*FRotator(0,Heading,0).Quaternion(),P-Up*(Sink*Size+FMath::Min(Hang,Far*.35)),FVector(Size));
+}
+// Clay, sand and the like give way to a pickaxe whatever their size; a rock of that size is work for a miner.
+AWWResourceNode* UGenesisSession::SoftBank(FName Item, const FTransform& At)
+{
+	auto* N=C->GetWorld()->SpawnActorDeferred<AWWResourceNode>(AWWResourceNode::StaticClass(),At,nullptr,nullptr,ESpawnActorCollisionHandlingMethod::AlwaysSpawn);
+	N->Mesh->SetStaticMesh(Model(*(TEXT("Outcrop")+Item.ToString())));
+	N->Item=Item; N->RequiredTool=EWWTool::Pickaxe; N->Hits=6; N->YieldPerHit=2;
+	N->FinishSpawning(At);
+	if (Item=="Clay") ClayBanks.Add(N);
+	return N;
+}
 // The files are written aside, one save after the other: a big world takes long enough to be felt.
 static TFuture<bool> GXWriting;
 static bool GXWritten() // waits for the one under way; did it go well?

@@ -5,6 +5,8 @@
 #include "WWInventoryComponent.h"
 #include "WWIsland.h"
 #include "WWSettings.h"
+#include "WWSound.h"
+#include "Algo/Find.h"
 #include "Camera/CameraComponent.h"
 #include "Components/AudioComponent.h"
 #include "Components/BoxComponent.h"
@@ -220,14 +222,14 @@ bool UGenesisSession::Calls()
 void UGenesisSession::ReadNote(FName Id)
 {
 	if (!GXPage(Id)||Frozen()) return;
-	Self("see.note");
+	if (Algo::Find(GXTrail,Id)) Self("see.note"); // a hand he knows
 	bMap=false;bNote=true;NoteId=Id;
 	C->Sound(C->PickSounds,.35f);
 	// Whoever wrote the page reads it, where it has been spoken.
 	if (NoteVoice) NoteVoice->Stop();
 	const FString File1=TEXT("Note_")+Id.ToString()+Tr(TEXT("AZ"),TEXT("EN"),TEXT("TR"));
 	auto* Wave=LoadObject<USoundWave>(nullptr,*FString::Printf(TEXT("/Game/Genesis/Tale/%s.%s"),*File1,*File1),nullptr,LOAD_NoWarn|LOAD_Quiet);
-	NoteVoice=Wave?UGameplayStatics::SpawnSound2D(C,Wave,1,1,0,nullptr,false,false):nullptr;
+	NoteVoice=nullptr;NoteWave=Wave;
 	if (NoteSheet) {NoteSheet->DestroyComponent();NoteSheet=nullptr;NoteUp=0;}
 	if (S->Notes.Contains(Id)) return;
 	S->Notes.Add(Id);
@@ -271,6 +273,8 @@ bool UGenesisSession::NoteKey(int32 Key)
 void UGenesisSession::NoteTick(float Dt)
 {
 	if (bNote&&(Frozen()||C->bSwim||IsModal()||C->bBuild)) bNote=false;
+	if (!bNote) NoteWave=nullptr;
+	else if (NoteWave&&C->GetWorld()->GetTimeSeconds()>SelfEnd) {NoteVoice=UGameplayStatics::SpawnSound2D(C,NoteWave,WWTalk,1,0,nullptr,false,false);NoteWave=nullptr;}
 	if (!bNote&&NoteVoice) {NoteVoice->FadeOut(.4f,0);NoteVoice=nullptr;}
 	if (!bNote&&NoteUp<=0&&!NoteThen.IsNone()&&Voice<=0&&!Frozen()) {Air(TEXT("note.")+NoteThen.ToString());NoteThen=NAME_None;} // the page is down: what he says to it
 	NoteUp=FMath::FInterpConstantTo(NoteUp,bNote&&MapUp<=0?1.f:0.f,Dt,3.4f);

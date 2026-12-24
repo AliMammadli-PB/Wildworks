@@ -19,8 +19,16 @@ namespace
 TArray<int32> UGenesisSession::CraftList()
 {
 	TArray<int32> Out;
-	for (int32 I : Recipes) if (!OnlyCan || CanMake(S->Catalog->Entries[I])) Out.Add(I);
+	// Each place has its own list, and every recipe stands in one of them.
+	for (int32 I : Recipes) if (S->Catalog->Entries[I].Requires == CraftAt && (!OnlyCan || CanMake(S->Catalog->Entries[I]))) Out.Add(I);
 	return Out;
+}
+FString UGenesisSession::MadeAt(FName Where) const
+{
+	FString Out;
+	int32 N = 0;
+	for (int32 I : Recipes) if (S->Catalog->Entries[I].Requires == Where && ++N <= 3) Out += (N > 1 ? TEXT(", ") : TEXT("")) + Name(S->Catalog->Entries[I].Item).ToLower();
+	return N > 3 ? Out + TEXT(" ...") : Out;
 }
 int32 UGenesisSession::CraftTop(int32 Count) const { return Count <= 12 ? 0 : FMath::Clamp(Craft / 12, 0, (Count - 1) / 12) * 12; } // twelve cells to a page
 FVector2D UGenesisSession::SlotAt(int32 I) const
@@ -32,7 +40,7 @@ FVector2D UGenesisSession::ShowAt() const { const FLay P = Lay(ViewW); return FV
 void UGenesisSession::Make(const FGenesisDef& D)
 {
 	if (Action > 0) return;
-	if (!CanMake(D, true)) { Self("missing"); Feedback(Cost(D)); C->Sound(C->UiBack, .5f); return; }
+	if (!CanMake(D, true)) { Self("missing"); Feedback(WhyNot(D)); C->Sound(C->UiBack, .5f); return; }
 	C->Inventory->Add(D.Item, 1); S->Milestones.AddUnique(D.Item); S->Did(D.Item);
 	if (D.Item == "Lantern" && !bLantern) Lantern();
 	if (D.Item == "Axe" || D.Item == "Pick") { S->Held = D.Item; Equip = .36f; }
@@ -158,7 +166,8 @@ void UGenesisSession::DrawCraft(AWWHUD& H, float W, float K)
  auto Symbol=[&](int I,float X,float Y,float D){
   if(CraftActions)H.DrawTexture(CraftActions,(X-D/2)*K,(Y-D/2)*K,D*K,D*K,(I%4)*.25f,(I/4)*.25f,.25f,.25f);
  };
- Symbol(0,(P.L+P.A)/2,P.T+35,60);
+ Symbol(0,P.L+40,P.T+35,56);
+ Print(CraftAt=="Bench"?GX("İş masası: hissələr","Workbench: parts","Tezgah: parçalar"):CraftAt=="Kiln"?GX("Odun sobası: əritmə","Kiln: smelting","Ocak: eritme"):GX("Əllə düzəlt","Made by hand","Elle yap"),P.L+80,P.T+22,Text,1.02f);
  Symbol(1,(P.A+P.B)/2,P.T+35,60);
  Symbol(2,(P.B+P.L+P.Wd)/2,P.T+35,60);
  Symbol(3,P.L+P.Wd-38,P.T+35,Over(P.L+P.Wd-74,P.T,74,70,105)?50:40);
@@ -188,6 +197,20 @@ void UGenesisSession::DrawCraft(AWWHUD& H, float W, float K)
   if(CanMake(D))Box(X+8,Y+Size-15,Size-23,3,Green);
  }
  if(List.IsEmpty())Symbol(11,(P.L+P.A)/2,P.T+290,98);
+ if(List.IsEmpty()&&!OnlyCan)Print(CraftAt=="Kiln"?GX("Filiz tapanda burada əriyəcək","Ore will be smelted here","Cevher burada eritilecek"):GX("Hələ heç nə","Nothing yet","Henüz bir şey yok"),P.L+28,P.T+372,Muted,.86f);
+ // Whoever looks for a plate in the pack finds out here where it is made.
+ if(CraftAt.IsNone()&&List.Num()<=12)
+ {
+  float Y=P.T+764;
+  for(const FName At:{FName("Bench"),FName("Kiln")})
+   if(const FString What=MadeAt(At);!What.IsEmpty())
+   {
+    const bool bHas=S->Units.ContainsByPredicate([&](const FGXUnit& U){return U.Kind==At;});
+    Print(bHas?Name(At)+TEXT("   E:"):GX("Əvvəl B ilə qur:   ","First build with B:   ","Önce B ile kur:   ")+Name(At),P.L+22,Y,bHas?Copper:Muted,.78f);
+    Print(What,P.L+22,Y+19,Muted,.78f);
+    Y+=46;
+   }
+ }
 	// The middle: the chosen recipe, or the pack item that was clicked.
 	const float MX = P.A + 34, MW = P.B - P.A - 68;
 	Frame(P.A + 30, P.T + 100, P.B - P.A - 60, 300, Line);
@@ -232,6 +255,7 @@ void UGenesisSession::DrawCraft(AWWHUD& H, float W, float K)
   if(Busy)Box(MX,BY,MW*Phase,80,Copper);
   Frame(MX,BY,MW,80,Lit||OK?Copper:Line);
   Symbol(Busy?13:OK?1:11,MX+MW/2,BY+40,68);
+  if(!OK&&!Busy)Print(WhyNot(D),MX,BY+90,Red,.9f); // the lock says in words what it waits for
 	}
 	// The pack: a frame and a count for each model.
 	Box(P.B + 2, P.T + 73, P.L + P.Wd - P.B - 2, 46, Ink);

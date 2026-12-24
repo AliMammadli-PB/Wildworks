@@ -2,11 +2,7 @@
 #include "CoreMinimal.h"
 #include "CanvasItem.h"
 #include "CanvasTypes.h"
-#include "Engine/Canvas.h"
-#include "Engine/Engine.h"
 #include "Engine/Texture.h"
-#include "Fonts/FontMeasure.h"
-#include "Framework/Application/SlateApplication.h"
 
 /** Shapes with soft edges, in the HUD's own units. They are drawn when Flush is called: before a picture or a word that lies on them. */
 struct FGXPen
@@ -62,73 +58,3 @@ struct FGXPen
 	}
 };
 
-/** A line of the keys: the caps, one beside the other, and what they do. */
-struct FGXHint {TArray<FString> Caps;FString Say;};
-/** Panels, words and key caps of the interface, in the HUD's own units (the screen is 1080 high). Y of a word or a key is the middle of its line. */
-struct FGXSheet
-{
-	UCanvas* On;
-	float K;
-	static constexpr float CapHigh=32,CapPad=9,CapGap=6,SayGap=10; // a key cap, and what lies round it
-	static FLinearColor Of(uint32 V,float A) {FLinearColor T(FColor((V>>16)&255,(V>>8)&255,V&255));T.A=A;return T;}
-	static FLinearColor Ink() {return Of(0x0B1114,.92f);}
-	static FLinearColor Hair() {return FLinearColor(1,1,1,.07f);}
-	static FLinearColor Cell() {return FLinearColor(1,1,1,.05f);}
-	static FString Click() {return TEXT("<click>");} // caps drawn as a mouse: its left button, its wheel
-	static FString Wheel() {return TEXT("<wheel>");}
-	static FString Safe(const FString& V) {return V.Replace(TEXT("\x018F"),TEXT("\x04D8"),ESearchCase::CaseSensitive);} // the font has no capital schwa of ours, but its Cyrillic twin
-	FSlateFontInfo Face(float Px,bool bBold) const {return FSlateFontInfo(GEngine->GetLargeFont(),FMath::Max(8,FMath::RoundToInt32(Px*K*.75f)),bBold?"Bold":"Regular");}
-	FVector2D Size(const FString& V,float Px,bool bBold) const {return FVector2D(FSlateApplication::Get().GetRenderer()->GetFontMeasureService()->Measure(Safe(V),Face(Px,bBold)));}
-	float Long(const FString& V,float Px,bool bBold) const {return float(Size(V,Px,bBold).X)/K;}
-	void Box(float X,float Y,float W,float H,const FLinearColor& V) const
-	{
-		FCanvasTileItem Item(FVector2D(X*K,Y*K),FVector2D(W*K,H*K),V);
-		Item.BlendMode=SE_BLEND_Translucent;
-		On->DrawItem(Item);
-	}
-	/** Align: 0 from X on, 1 round X, 2 up to X. */
-	void Word(const FString& V,float X,float Y,float Px,const FLinearColor& Tint,int32 Align,bool bBold) const
-	{
-		const FVector2D Whole=Size(V,Px,bBold);
-		FCanvasTextItem Item(FVector2D(FMath::RoundToDouble(X*K-Whole.X*Align*.5),FMath::RoundToDouble(Y*K-Whole.Y*.5)),FText::FromString(Safe(V)),Face(Px,bBold),Tint);
-		On->DrawItem(Item);
-	}
-	/** Dark, with square corners and a bar down its left side that tells how things stand. */
-	void Panel(float X,float Y,float W,float H,const FLinearColor& Mark) const {Box(X,Y,W,H,Ink());Box(X,Y,4,H,Mark);}
-	float CapLong(const FString& V) const {return V==Click()||V==Wheel()?24.f:FMath::Max(CapHigh,Long(V,19,true)+2*CapPad);}
-	void Cap(const FString& V,float X,float Y) const
-	{
-		const float W=CapLong(V),Top=Y-CapHigh/2;
-		const FLinearColor Edge=Of(0x6D8085,1),Lit=Of(0xF28A3C,1);
-		if (V==Click()||V==Wheel())
-		{
-			FGXPen Pen{On->Canvas,K,{}};
-			const double R=W/2-1;
-			const FVector2D A(X+W/2,Top+R+1),B(X+W/2,Top+CapHigh-R-1),Side(R-.75,0);
-			if (V==Click()) {Pen.Arc(A,0,R-1.5,PI,1.5*PI,Lit);Pen.Quad(A-FVector2D(R-1.5,0),A,A+FVector2D(0,4),A+FVector2D(1.5-R,4),Lit,Lit);}
-			Pen.Arc(A,R-1.5,R,PI,2*PI,Edge);Pen.Arc(B,R-1.5,R,0,PI,Edge);
-			Pen.Line(A-Side,B-Side,1.5,Edge,Edge);Pen.Line(A+Side,B+Side,1.5,Edge,Edge);
-			if (V==Wheel()) Pen.Line(A-FVector2D(0,4),A+FVector2D(0,5),4,Lit,Lit);
-			else Pen.Line(A-FVector2D(0,R),A+FVector2D(0,4),1.5,Edge,Edge);
-			Pen.Flush();
-			return;
-		}
-		Box(X,Top,W,CapHigh,Edge);
-		Box(X+1,Top+1,W-2,CapHigh-4,Of(0x0B1114,1)); // its lower edge is thicker, as a key's is
-		Word(V,X+W/2,Y-1,19,Of(0xE6ECE8,1),1,true);
-	}
-	float HintLong(const FGXHint& V) const
-	{
-		float W=SayGap+Long(V.Say,18,false)-CapGap;
-		for (const auto& Name:V.Caps) W+=CapLong(Name)+CapGap;
-		return W;
-	}
-	/** Draws it from X on and gives back how long it is. */
-	float Hint(const FGXHint& V,float X,float Y) const
-	{
-		float At=X;
-		for (const auto& Name:V.Caps) {Cap(Name,At,Y);At+=CapLong(Name)+CapGap;}
-		Word(V.Say,At-CapGap+SayGap,Y,18,Of(0xA3B4B6,1),0,false);
-		return HintLong(V);
-	}
-};

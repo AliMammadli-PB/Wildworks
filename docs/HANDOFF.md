@@ -4,6 +4,7 @@ Bu faylı yeni Claude sessiyasına ver: "docs/HANDOFF.md oxu və davam et".
 İstifadəçi Azərbaycan/Türk dilində yazır; Azərbaycanca cavab ver.
 
 ## Yeni qrafika (`feature/new-look`, 0.9.3-dən ayrılıb, yalnız kod, kompilyasiya olunmayıb, FPS ölçülməyib)
+**DAYAN (Ali, 24 dekabr):** FPS işi hələ plandır; yeni sınaq faylı və skript Alinin ayrıca konkret təsdiqi olmadan PC-də işlədilmir. Aşağıdakı PC addımları da o təsdiqi gözləyir.
 Mühərrik onsuz da 5.9-dur (ən yeni). Hərəsi ayrıca söndürülə bilir. Dəyişənlər:
 | Nə | Köhnə | Yeni | Müqayisə |
 |---|---|---|---|

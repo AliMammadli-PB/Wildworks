@@ -162,7 +162,7 @@ void UGenesisSession::DrawSlots(AWWHUD& H,float W,float K)
 	else if (!SlotTold.IsEmpty()) P.Write(SlotTold,98,132,22,Green);
 	else P.Squeeze(bSave?GX("Hansı slota saxlayaq? Oyun özü indiki slota yazılmağa davam edir.","Which slot to save in? The game itself goes on being written into its own slot.","Hangi slota kaydedelim? Oyun kendi slotuna yazılmaya devam eder.")
 		:Title==4?GX("16 slotun hamısı doludur. Yeni oyun üçün birini seç.","All 16 slots are taken. Pick the one the new game may have.","16 slotun hepsi dolu. Yeni oyun için birini seç.")
-		:GX("Hansı oyunu açaq? Oynadığın slot özü yenilənir, o birilərinə toxunulmur.","Which game to open? The slot you play is kept up to date by itself, the others are not touched.","Hangi oyunu açalım? Oynadığın slot kendiliğinden güncellenir, diğerlerine dokunulmaz."),98,132,20,W-196,Mist);
+		:GX("Hansı oyunu açaq? Oynadığın slot özü yenilənir, o birilərinə toxunulmur.","Which game to open? The slot you play is kept up to date by itself, the others are not touched.","Hangi oyunu açalım? Oynadığın slot kendiliğinden güncellenir, diğerlerine dokunulmaz."),98,132,20,W-196,Grey);
 
 	const FDateTime Here=FDateTime::Now();
 	const FTimespan Zone=Here-FDateTime::UtcNow();
@@ -190,11 +190,11 @@ void UGenesisSession::DrawSlots(AWWHUD& H,float W,float K)
 			FString Name1=FString::Printf(TEXT("%s %d, %s %d"),*GX("Dövr","Era","Çağ"),G.Era+1,*GX("gün","day","gün"),FMath::FloorToInt32((G.Time/180+8)/24)+1);
 			if (G.Mode) Name1+=TEXT(", ")+(G.Mode==1?GX("sakit","calm","sakin"):GX("çətin","hard","zor"));
 			P.Squeeze(Name1,X+16,R.Max.Y-55,31,Wide-32,FLinearColor::White,TEXT("SemiBold"));
-			P.Write(FString::Printf(TEXT("%d:%02d %s"),int32(G.Time)/3600,int32(G.Time)/60%60,*GX("oynanıb","played","oynandı")),X+16,R.Max.Y-23,17,Hex(0xD3DCDA));
-			if (bPlayed) P.Write(GX("İndiki oyun","This game","Şimdiki oyun"),R.Max.X-16,R.Max.Y-23,17,Green,nullptr,2);
-			else P.Write(Then,R.Max.X-16,R.Max.Y-23,17,Hex(0xD3DCDA),nullptr,2);
+			P.Write(FString::Printf(TEXT("%d:%02d %s"),int32(G.Time)/3600,int32(G.Time)/60%60,*GX("oynanıb","played","oynandı")),X+16,R.Max.Y-24,18,Hex(0xD3DCDA));
+			if (bPlayed) P.Write(GX("İndiki oyun","This game","Şimdiki oyun"),R.Max.X-16,R.Max.Y-24,18,Green,nullptr,2);
+			else P.Write(Then,R.Max.X-16,R.Max.Y-24,18,Hex(0xD3DCDA),nullptr,2);
 		}
-		else P.Write(G.bAny?GX("Fayl zədələnib","Damaged file","Dosya bozuk"):bPlayed?GX("İndiki oyun","This game","Şimdiki oyun"):GX("Boş","Empty","Boş"),X+16,R.Max.Y-23,18,G.bAny?Red:bPlayed?Green:Mist);
+		else P.Write(G.bAny?GX("Fayl zədələnib","Damaged file","Dosya bozuk"):bPlayed?GX("İndiki oyun","This game","Şimdiki oyun"):GX("Boş","Empty","Boş"),X+16,R.Max.Y-23,18,G.bAny?Red:bPlayed?Green:Grey);
 		if (HasStrip(I))
 		{
 			const FBox2D B=SlotBox(I+SlotCount,W);

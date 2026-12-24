@@ -46,7 +46,7 @@ namespace
 	struct FGXRow {int32 I;FBox2D B;bool bNarrow;}; // a row of WWSettingRows() and its place; a heading too
 	FBox2D PauseBox(int32 I) {return FBox2D(FVector2D(98,300+64*I),FVector2D(658,364+64*I));}
 	bool IsPage(const FWWSettingRow& R) {return !R.Change&&!R.bGroup;}
-	int32 PageOf(const TArray<FWWSettingRow>& Rows,int32 Index) // the heading its page begins with
+	int32 HeadOf(const TArray<FWWSettingRow>& Rows,int32 Index) // the heading its page begins with
 	{
 		int32 Page=0;
 		for (int32 I=0;I<=Index&&I<Rows.Num();I++) if (IsPage(Rows[I])) Page=I;
@@ -89,7 +89,7 @@ namespace
 		return Out;
 	}
 	// The part of a row where its value is moved: notches, a bar, or the two arrows.
-	FBox2D Track(const FBox2D& B,bool bNarrow) {return FBox2D(FVector2D(B.Max.X-(bNarrow?250:450),B.Min.Y),FVector2D(B.Max.X-(bNarrow?92:136),B.Max.Y));}
+	FBox2D BarOf(const FBox2D& B,bool bNarrow) {return FBox2D(FVector2D(B.Max.X-(bNarrow?250:450),B.Min.Y),FVector2D(B.Max.X-(bNarrow?92:136),B.Max.Y));}
 	const TCHAR* const CardWords[][3]={{TEXT("oyun özü seçir"),TEXT("the game chooses"),TEXT("oyun seçer")},{TEXT("zəif kompüter"),TEXT("weak computer"),TEXT("zayıf bilgisayar")},{TEXT("çox FPS"),TEXT("many FPS"),TEXT("çok FPS")},{TEXT("ən gözəl görüntü"),TEXT("the finest picture"),TEXT("en güzel görüntü")}};
 }
 
@@ -120,7 +120,7 @@ void UGenesisSession::SettingsPage(int32 Way)
 	const auto& Rows=WWSettingRows();
 	const TArray<int32> All=Pages(Rows);
 	if (All.IsEmpty()) return;
-	OpenPage(All[(FMath::Max(0,All.IndexOfByKey(PageOf(Rows,C->MenuRow)))+Way+All.Num())%All.Num()]);
+	OpenPage(All[(FMath::Max(0,All.IndexOfByKey(HeadOf(Rows,C->MenuRow)))+Way+All.Num())%All.Num()]);
 }
 void UGenesisSession::OpenPage(int32 Head)
 {
@@ -171,7 +171,7 @@ bool UGenesisSession::MenuKey(int32 Key)
 	if (Key==15||Key==10) {OpenSettings(false);return true;}
 	const auto& Rows=WWSettingRows();
 	C->MenuRow=FMath::Clamp(C->MenuRow,0,Rows.Num()-1);
-	const TArray<FGXRow> All=Laid(Rows,PageOf(Rows,C->MenuRow));
+	const TArray<FGXRow> All=Laid(Rows,HeadOf(Rows,C->MenuRow));
 	const FGXRow* Now=All.FindByPredicate([&](const FGXRow& R){return R.I==C->MenuRow;});
 	if (!Now) return true;
 	const FVector2D At=Now->B.GetCenter();
@@ -214,12 +214,12 @@ void UGenesisSession::MenuClick(float X,float Y,float W)
 	}
 	const auto& Rows=WWSettingRows();
 	for (int32 I=0;I<PageBoxes.Num();I++) if (PageBoxes[I].IsInside(P)) {OpenPage(Pages(Rows)[I]);return;}
-	for (const FGXRow& R:Laid(Rows,PageOf(Rows,C->MenuRow)))
+	for (const FGXRow& R:Laid(Rows,HeadOf(Rows,C->MenuRow)))
 	{
 		const FWWSettingRow& Row=Rows[R.I];
 		if (!Row.Change||!R.B.IsInside(P)) continue;
 		C->MenuRow=R.I;
-		const FBox2D T=Track(R.B,R.bNarrow);
+		const FBox2D T=BarOf(R.B,R.bNarrow);
 		if (Row.Idle&&Row.Idle()) {C->Sound(C->UiBack,.4f);return;}
 		if (Row.Set) {if (X>T.Min.X-12&&X<T.Max.X+12) {Drag=R.I;DragBar(X,W);}}
 		else if (Row.Level) {if (X>T.Min.X-6&&X<T.Max.X+6) Turn(R.I,FMath::Clamp(int32((X-T.Min.X)/T.GetSize().X*5),0,4)-Row.Level());}
@@ -231,8 +231,8 @@ void UGenesisSession::MenuClick(float X,float Y,float W)
 void UGenesisSession::DragBar(float X,float W)
 {
 	const auto& Rows=WWSettingRows();
-	for (const FGXRow& R:Laid(Rows,PageOf(Rows,Drag)))
-		if (R.I==Drag) {const FBox2D T=Track(R.B,R.bNarrow);Rows[Drag].Set(FMath::Clamp(float((X-T.Min.X)/T.GetSize().X),0.f,1.f));return;}
+	for (const FGXRow& R:Laid(Rows,HeadOf(Rows,Drag)))
+		if (R.I==Drag) {const FBox2D T=BarOf(R.B,R.bNarrow);Rows[Drag].Set(FMath::Clamp(float((X-T.Min.X)/T.GetSize().X),0.f,1.f));return;}
 }
 // The row under the mouse is the chosen one, but only when the mouse has moved: the arrow keys must not be pulled back by a mouse at rest.
 bool UGenesisSession::MouseMoved(const AWWHUD& H,float K,FVector2D& P)
@@ -262,7 +262,7 @@ void UGenesisSession::DrawTaps(FGXPaint& P,float X,std::initializer_list<FGXTap>
 		TArray<FString> Keys;
 		FString(Tap.Keys).ParseIntoArray(Keys,TEXT("|"));
 		for (const FString& Key:Keys) X+=P.Cap(Key,X,1026)+10;
-		X+=P.Write(Tap.Says,X,1026,18,GXC::Mist);
+		X+=P.Write(Tap.Says,X,1026,18,GXC::Grey);
 		if (Tap.Key) Taps.Add({FBox2D(FVector2D(From-8,1002),FVector2D(X+8,1050)),Tap.Key});
 		X+=34;
 	}
@@ -293,7 +293,7 @@ void UGenesisSession::DrawPause(AWWHUD& H,float W,float K)
 	P.Box(X,150,Wide,214+42*Goals,Panel);
 	P.Squeeze(FString::Printf(TEXT("%s %d, %s %d"),*GX("Dövr","Era","Çağ"),S->Era+1,*GX("gün","day","gün"),FMath::FloorToInt32((S->Time/180+8)/24)+1),In,202,36,Wide-68,Text,TEXT("SemiBold"));
 	const float Now=Hour();
-	P.Write(FString::Printf(TEXT("%s %02d:%02d,  %s"),*GX("Saat","Time","Saat"),int32(Now),int32(Now*60)%60,*Played(S->Time)),In,238,19,Mist);
+	P.Write(FString::Printf(TEXT("%s %02d:%02d,  %s"),*GX("Saat","Time","Saat"),int32(Now),int32(Now*60)%60,*Played(S->Time)),In,238,19,Grey);
 	P.Write(GX("İndi nə etməli","What to do now","Şimdi ne yapmalı"),In,286,24,Text,TEXT("SemiBold"));
 	double Y=306;
 	for (int32 I=0;I<Goals;I++,Y+=42)
@@ -303,8 +303,8 @@ void UGenesisSession::DrawPause(AWWHUD& H,float W,float K)
 		if (Ended) {const FGXGoal Open=Order(I);Need=Open.Count;Have=FMath::Min(Filled(I),Need);What=Name(Open.Item);}
 		else {const FGXGoal& G=E.Goals[I];Need=G.Count;Have=FMath::Min(Reached(G),Need);What=G.Item=="Genesis"?FString(TEXT("GENESIS")):G.Item=="House"?GX("Ev","House","Ev"):Name(G.Item);}
 		const bool Done=Have>=Need;
-		P.Squeeze(What,In,Y+21,19,300,Done?Mist:Text);
-		P.Write(Done?GX("Hazır","Done","Tamam"):FString::Printf(TEXT("%d / %d"),Have,Need),Right,Y+21,19,Done?Green:Mist,nullptr,2);
+		P.Squeeze(What,In,Y+21,19,300,Done?Grey:Text);
+		P.Write(Done?GX("Hazır","Done","Tamam"):FString::Printf(TEXT("%d / %d"),Have,Need),Right,Y+21,19,Done?Green:Grey,nullptr,2);
 	}
 	P.Box(In,Y,Wide-68,1,Dim);
 	P.Write(NoSave?GX("Sınaq rejimi: saxlanmır","Test mode: nothing is saved","Deneme modu: kaydedilmez"):FString::Printf(TEXT("Slot %d:  %s"),SlotNo,*GX("oyun saxlanıldı","the game is saved","oyun kaydedildi")),In,Y+29,19,NoSave?Red:Green);
@@ -327,7 +327,7 @@ void UGenesisSession::DrawSettings(AWWHUD& H,float W,float K)
 	const auto& Rows=WWSettingRows();
 	C->MenuRow=FMath::Clamp(C->MenuRow,0,Rows.Num()-1);
 	if (!Rows[C->MenuRow].Change) for (int32 I=C->MenuRow+1;I<Rows.Num();I++) if (Rows[I].Change) {C->MenuRow=I;break;}
-	const int32 Open=PageOf(Rows,C->MenuRow);
+	const int32 Open=HeadOf(Rows,C->MenuRow);
 	const TArray<FGXRow> All=Laid(Rows,Open);
 	FVector2D Mouse;
 	if (MouseMoved(H,K,Mouse)&&Drag<0&&WWKeyWait.IsNone()&&KeepUntil<=0) for (const FGXRow& R:All) if (Rows[R.I].Change&&R.B.IsInside(Mouse)) C->MenuRow=R.I;
@@ -346,7 +346,7 @@ void UGenesisSession::DrawSettings(AWWHUD& H,float W,float K)
 	{
 		const bool On=I==Open;
 		const FString Says=WWT(*Rows[I].Label);
-		const float Wide=P.Write(Says,X,152,27,On?FLinearColor::White:Mist,On?TEXT("SemiBold"):TEXT("Medium"));
+		const float Wide=P.Write(Says,X,152,27,On?FLinearColor::White:Grey,On?TEXT("SemiBold"):TEXT("Medium"));
 		if (On) P.Box(X-4,179,Wide+8,4,Copper);
 		PageBoxes.Add(FBox2D(FVector2D(X-16,124),FVector2D(X+Wide+16,184)));
 		X+=Wide+(Heads.Num()>5?34:46);
@@ -368,14 +368,14 @@ void UGenesisSession::DrawSettings(AWWHUD& H,float W,float K)
 		{
 			if (On) P.Box(B,Copper);else {P.Box(B,Hair);P.Rim(B,1,Dim);}
 			P.Squeeze(WWT(*Row.Label),B.Min.X+16,Y-11,22,B.GetSize().X-26,On?OnEmber:Text,TEXT("SemiBold"));
-			if (Card<UE_ARRAY_COUNT(CardWords)) P.Squeeze(Tr(CardWords[Card][0],CardWords[Card][1],CardWords[Card][2]),B.Min.X+16,Y+14,16,B.GetSize().X-26,On?OnEmber:Mist);
+			if (Card<UE_ARRAY_COUNT(CardWords)) P.Squeeze(Tr(CardWords[Card][0],CardWords[Card][1],CardWords[Card][2]),B.Min.X+16,Y+14,16,B.GetSize().X-26,On?OnEmber:Grey);
 			Card++;
 			continue;
 		}
 		const bool bIdle=Row.Idle&&Row.Idle();
 		if (On) {P.Box(B,Glow);P.Box(B.Min.X,B.Min.Y,4,Tall,Copper);}
 		P.Box(B.Min.X,B.Max.Y-1,B.GetSize().X,1,Hair);
-		const FBox2D T=Track(B,R.bNarrow);
+		const FBox2D T=BarOf(B,R.bNarrow);
 		const double Room=(Row.Key.IsNone()?T.Min.X:Right-150)-B.Min.X-30;
 		const FLinearColor Word=bIdle?Hex(0x6B7B7E):On?FLinearColor::White:Hex(0xC9D3D2),Lit=bIdle?Hex(0x6B7B7E):On?Copper:Hex(0xC9D3D2);
 		P.Squeeze(WWT(*Row.Label),B.Min.X+20,Y,Px,Room,Word);
@@ -403,7 +403,7 @@ void UGenesisSession::DrawSettings(AWWHUD& H,float W,float K)
 			const bool bOn=Row.Switch();
 			const double Left=T.Max.X-64;
 			P.Box(Left,Y-14,64,28,bOn&&!bIdle?(On?Copper:Hex(0xC9D3D2)):Dim);
-			P.Box(bOn?Left+34:Left+4,Y-10,26,20,bOn&&!bIdle?OnEmber:Mist);
+			P.Box(bOn?Left+34:Left+4,Y-10,26,20,bOn&&!bIdle?OnEmber:Grey);
 			P.Write(Value,Right,Y,22,Word,TEXT("Medium"),2);
 		}
 		else if (Value==WWT(TEXT("press right arrow")))
@@ -415,7 +415,7 @@ void UGenesisSession::DrawSettings(AWWHUD& H,float W,float K)
 		else // one of several: an arrow at either side
 		{
 			const double Mid=(T.Min.X+Right)/2;
-			P.Arrow(FVector2D(T.Min.X+8,Y),2,6,bIdle?Word:On?Copper:Mist);P.Arrow(FVector2D(Right-8,Y),0,6,bIdle?Word:On?Copper:Mist);
+			P.Arrow(FVector2D(T.Min.X+8,Y),2,6,bIdle?Word:On?Copper:Grey);P.Arrow(FVector2D(Right-8,Y),0,6,bIdle?Word:On?Copper:Grey);
 			P.Squeeze(Value,Mid,Y,22,Right-T.Min.X-50,Word,TEXT("Medium"),1);
 		}
 	}
@@ -441,7 +441,7 @@ void UGenesisSession::DrawSettings(AWWHUD& H,float W,float K)
 			const FString Of[]={GX("Videokart","Graphics card","Ekran kartı"),GX("Video yaddaşı","Its memory","Ekran belleği"),GX("Prosessor","Processor","İşlemci")};
 			for (int32 I=0;I<3;I++)
 			{
-				P.Write(Of[I],Left+32,Y+20+29*I,17,Mist);
+				P.Write(Of[I],Left+32,Y+20+29*I,17,Grey);
 				for (int32 N=0;N<5;N++) P.Box(Left+188+41*N,Y+16+29*I,34,8,N<Chosen.Load[I]?Text:Dim);
 			}
 		}
@@ -466,7 +466,7 @@ void UGenesisSession::DrawSettings(AWWHUD& H,float W,float K)
 		const double M=W/2;
 		P.Box(M-380,410,760,250,Hex(0x0B1114,.98f));P.Box(M-380,410,5,250,Copper);
 		P.Write(GX("Görüntü belə qalsın?","Keep the picture like this?","Görüntü böyle kalsın mı?"),M-340,462,38,Text,TEXT("SemiBold"));
-		P.Write(FString::Printf(TEXT("%d %s"),Seconds1,*GX("saniyəyə əvvəlki görüntü özü qayıdacaq.","seconds until the picture from before comes back.","saniye sonra önceki görüntü geri gelecek.")),M-340,512,20,Mist);
+		P.Write(FString::Printf(TEXT("%d %s"),Seconds1,*GX("saniyəyə əvvəlki görüntü özü qayıdacaq.","seconds until the picture from before comes back.","saniye sonra önceki görüntü geri gelecek.")),M-340,512,20,Grey);
 		double At=M-340;
 		for (const auto& Tap:{FGXTap{TEXT("Enter"),GX("Qalsın","Keep it","Kalsın"),9},FGXTap{TEXT("Esc"),GX("Əvvəlkini qaytar","Go back","Öncekine dön"),15}})
 		{

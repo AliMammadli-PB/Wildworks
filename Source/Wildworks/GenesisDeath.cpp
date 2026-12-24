@@ -5,7 +5,7 @@
 #include "GenesisSession.h"
 #include "WWCharacter.h"
 #include "WWAnimal.h"
-#include "WWHUD.h"
+#include "GenesisPaint.h"
 #include "WWInventoryComponent.h"
 #include "WWIsland.h"
 #include "WWSettings.h"
@@ -167,8 +167,9 @@ bool UGenesisSession::DrawDead(AWWHUD& H,float W,float K)
 	Box(0,0,W,1080,FLinearColor(.05f,.004f,.002f,.74f*FMath::SmoothStep(.2f,1.6f,Dead)));
 	const float Show=FMath::SmoothStep(.8f,GXDeadWait+.5f,Dead);
 	if (Show<=0) return true;
-	auto Middle=[&](const FString& V,float Y,FLinearColor Color,float Size){Color.A*=Show;H.Middle(V,W/2,Y,Color,Size);};
-	Middle(GX("ÖLDÜN","YOU DIED","ÖLDÜN"),330,Red,3.f);
+	FGXPaint P(H,W,K);
+	auto Middle=[&](const FString& V,float Y,FLinearColor Color,float Size){Color.A*=Show;P.Squeeze(V,W/2,Y+13*Size,20*Size,W-200,Color,nullptr,1);};
+	{FLinearColor Tint=Red;Tint.A*=Show;P.Write(GX("Öldün","You died","Öldün"),W/2,372,110,Tint,TEXT("Bold"),1);}
 	const FString How=DiedOf=="Fall"?GX("Hündürdən düşdün","You fell from too high","Yüksekten düştün")
 		:DiedOf=="Wolf"?GX("Canavarlar səni yıxdı","The wolves brought you down","Kurtlar seni yere serdi")
 		:DiedOf=="Boar"?GX("Qaban səni yıxdı","The boar brought you down","Yaban domuzu seni yere serdi")
@@ -191,10 +192,9 @@ bool UGenesisSession::DrawDead(AWWHUD& H,float W,float K)
 		const FBox2D R=GXDeadBox(I,W);
 		if (Mouse&&R.IsInside(FVector2D(MX/K,MY/K))) DeadRow=I;
 		const bool On=I==DeadRow;
-		FLinearColor Back=On?Hot:Soft;Back.A*=Show;
+		FLinearColor Back=On?Copper:Dim,Word=On?OnEmber:Text;Back.A*=Show;Word.A*=Show;
 		Box(R.Min.X,R.Min.Y,460,60,Back);
-		if (On) {FLinearColor Edge1=Copper;Edge1.A*=Show;Box(R.Min.X,R.Min.Y,4,60,Edge1);}
-		Middle(Rows[I],R.Min.Y+15,On?Text:Muted,1.2f);
+		P.Write(Rows[I],W/2,R.GetCenter().Y,30,Word,TEXT("SemiBold"),1);
 	}
 	return true;
 }

@@ -338,6 +338,9 @@ void UGenesisSession::SpawnLink(FGXLink& L)
 		const int32 M=FMath::Max(1,FMath::CeilToInt32(Size/30));
 		for (int32 I=0;I<=M;I++) V.Path.Add(On(G,double(I)/M));
 	}
+	// A container has rollers of its own behind its mouths: things go on over them and are gone, or come, in the dark.
+	if (!Pipe&&U.Kind=="Container") V.Path.Insert(P-WayA*40,0);
+	if (!Pipe&&W.Kind=="Container") V.Path.Add(Q+WayB*40);
 	L.Length=0;
 	V.Along={0};
 	for (int32 I=1;I<V.Path.Num();I++) V.Along.Add(L.Length+=FVector::Dist(V.Path[I-1],V.Path[I]));
@@ -388,18 +391,19 @@ void UGenesisSession::Ride(float Dt)
 			auto* A=Riders[Used++].Get();
 			if (!A) continue;
 			auto* M=A->GetStaticMeshComponent();
-			UStaticMesh* Mesh=Model(Item.Item);
+			const bool bTub=Basin&&GXLoose(Item.Item);
+			UStaticMesh* Pile=bTub?Model(FName(*(TEXT("Heap")+Item.Item.ToString()))):nullptr; // a heap made for the tub, where there is one
+			UStaticMesh* Mesh=Pile?Pile:Model(Item.Item);
 			if (M->GetStaticMesh()!=Mesh)
 			{
 				M->EmptyOverrideMaterials();M->SetStaticMesh(Mesh);
-				if (Mesh) A->SetActorScale3D(FVector((Basin&&GXLoose(Item.Item)?17:21)/FMath::Max(1.,Mesh->GetBounds().BoxExtent.GetMax()))); // it fills the belt between its rails, so that one sees from afar what is on it
+				if (Mesh) A->SetActorScale3D(FVector(Pile?1.:(bTub?17:21)/FMath::Max(1.,Mesh->GetBounds().BoxExtent.GetMax()))); // it fills the belt between its rails, so that one sees from afar what is on it
 			}
 			const FVector Way=To-From;
-			const FRotator Turn(0,Way.SizeSquared2D()>1?Way.Rotation().Yaw+float(GetTypeHash(Item.Item)%16)-8:A->GetActorRotation().Yaw,0);
+			const FRotator Turn(0,Way.SizeSquared2D()>1?Way.Rotation().Yaw+(bTub?0.f:float(GetTypeHash(Item.Item)%16)-8):A->GetActorRotation().Yaw,0);
 			const FBoxSphereBounds B=Mesh?Mesh->GetBounds():FBoxSphereBounds(ForceInit);
 			const FVector On1=FMath::Lerp(From,To,Part);
-			const bool bTub=Basin&&GXLoose(Item.Item);
-			A->SetActorLocationAndRotation(On1+FVector(0,0,(bTub?4:0)-(B.Origin.Z-B.BoxExtent.Z)*A->GetActorScale3D().Z),Turn);
+			A->SetActorLocationAndRotation(On1+FVector(0,0,(bTub?1.6:0.)-(B.Origin.Z-B.BoxExtent.Z)*A->GetActorScale3D().Z),Turn);
 			// What is dug or picked rides in a tub.
 			UStaticMeshComponent* Tub=M->GetNumChildrenComponents()?Cast<UStaticMeshComponent>(M->GetChildComponent(0)):nullptr;
 			if (bTub&&!Tub) {Tub=GXPiece(A,Basin,FTransform(On1));Tub->SetAbsolute(true,true,true);}

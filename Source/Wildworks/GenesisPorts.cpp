@@ -355,7 +355,7 @@ void UGenesisSession::PortTest()
 		}
 		Expect(Off[0]<1&&Off[1]<1,TEXT("a belt runs over its posts"));
 		Expect(Sharp>.86,TEXT("in one bow, without a corner"));
-		Expect(FMath::Abs(Path.Last().X-(Home.X+2400-196))<1,TEXT("and ends inside the container"));
+		Expect(Path.Last().X>Home.X+2400-197&&Path.Last().X<Home.X+2400-150,TEXT("and ends inside the container"));
 	}
 	Building="Belt";StartId=Id(0);StartOut=true;StartGate=0;Focus=Bodies[Row].Body.Get();Pickup=-1;Unit=-1;Aim=Home+FVector(500,-600,0);BeltUp=100;
 	AimBend(Home+FVector(200,-300,170));

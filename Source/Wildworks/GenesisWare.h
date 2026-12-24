@@ -61,3 +61,49 @@ struct FGXWare
 		P.Pen.Line(FVector2D(X - 9, Y - 9), FVector2D(X + 9, Y + 9), 2.5, V, V); P.Pen.Line(FVector2D(X - 9, Y + 9), FVector2D(X + 9, Y - 9), 2.5, V, V); P.Pen.Flush();
 	}
 };
+
+// The window of a chest, and of the kiln. In 1080-high units, the size of the craft window. Two halves of five by four cells, a row of buttons under them.
+struct FChestLay
+{
+	float L, T, Wd, H, Half, Pitch;
+	explicit FChestLay(float W)
+	{
+		Wd = FMath::Min(1700.f, W - 60); L = (W - Wd) / 2; T = 110; H = 860;
+		Half = Wd / 2 - 40; Pitch = Half / 5;
+	}
+	float Left(bool bPack) const { return bPack ? L + Wd / 2 + 16 : L + 24; }
+	FVector2D Cell(int32 I, bool bPack) const { return FVector2D(Left(bPack) + Pitch * (I % 5), T + 130 + 140 * (I / 5)); }
+	float Wide() const { return (Wd - 484) / 2; } // each of the two long buttons
+	// 0..19 a cell of the chest, 100..119 of the pack, 200 and 201 their page buttons, 300..303 how many,
+	// 310 take all, 311 lay in what is there already, 400 close, 500 beside the window, -1 nothing
+	int32 Hit(float X, float Y) const
+	{
+		if (X < L || X > L + Wd || Y < T || Y > T + H) return 500;
+		if (Y < T + 70) return X > L + Wd - 74 ? 400 : -1;
+		for (int32 Side = 0; Side < 2; Side++)
+		{
+			const float DX = X - Left(Side == 1), DY = Y - T - 130;
+			if (DX < 0 || DX >= Half) continue;
+			if (DY >= 0 && DY < 560) return Side * 100 + int32(DY / 140) * 5 + FMath::Min(4, int32(DX / Pitch));
+			if (Y >= T + 696 && Y < T + 742 && DX >= Half - 158) return 200 + Side;
+		}
+		if (Y < T + 764 || Y >= T + 834) return -1;
+		if (X >= L + 24 && X < L + 440) return 300 + int32((X - L - 24) / 104);
+		if (X >= L + 460 && X < L + 460 + Wide() - 8) return 310;
+		if (X >= L + 460 + Wide() && X < L + 460 + 2 * Wide()) return 311;
+		return -1;
+	}
+	// The kiln has three places on its side instead of cells: 0 what is smelted, 1 what it burns, 2 what is done.
+	FBox2D Place(int32 I) const
+	{
+		const float X = I < 2 ? L + 24 : L + 24 + Half - 8 - 190, Y = I == 0 ? T + 176 : I == 1 ? T + 454 : T + 306, Size = I < 2 ? 170 : 190;
+		return FBox2D(FVector2D(X, Y), FVector2D(X + Size, Y + Size));
+	}
+	int32 HitKiln(float X, float Y) const
+	{
+		if (X >= L + Wd / 2 || Y >= T + 750 || X < L || Y < T + 70) return Hit(X, Y);
+		for (int32 I = 0; I < 3; I++)
+			if (const FBox2D B = Place(I); X >= B.Min.X && X < B.Max.X && Y >= B.Min.Y && Y < B.Max.Y) return I;
+		return -1;
+	}
+};

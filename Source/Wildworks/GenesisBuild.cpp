@@ -880,7 +880,7 @@ void UGenesisSession::Place()
 	}
 	else if (Valid&&CanMake(D,true))
 	{
-		AddUnit(Building,Placement,Building=="Platform"||Building=="Ramp"?DeckYaw:Yaw,Support,0,Building=="Miner");
+		AddUnit(Building,Placement,Building=="Platform"||Building=="Ramp"?DeckYaw:Yaw,Support,0,true);
 		AfterBuilt();
 		Action=ActionLength=.42f;Pending="Build";
 	}

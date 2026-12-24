@@ -281,8 +281,8 @@ void UGenesisSession::ChestTest()
 			for (int32 A = 0; A < 360; A += 15)
 			{
 				const FVector Way = FRotator(0, A, 0).Vector();
-				const double Edge = FMath::Min(Ext.X / FMath::Max(1e-3, FMath::Abs(Way.X)), Ext.Y / FMath::Max(1e-3, FMath::Abs(Way.Y)));
-				const FVector Eye = Mid + Way * (Edge + 280);
+				const double Brink = FMath::Min(Ext.X / FMath::Max(1e-3, FMath::Abs(Way.X)), Ext.Y / FMath::Max(1e-3, FMath::Abs(Way.Y)));
+				const FVector Eye = Mid + Way * (Brink + 280);
 				FHitResult Struck; FCollisionQueryParams Ask; Ask.bTraceComplex = true;
 				Met += Shell->GetStaticMeshComponent()->LineTraceComponent(Struck, Eye, Eye - Way * 350, Ask) && FVector::Dist(Eye, S->Units[Big].Pos) < 700;
 			}

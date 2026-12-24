@@ -34,7 +34,7 @@
 // ---------------------------------------------------------------- text (en, az, tr always together)
 enum { T_TAG, T_WHERE, T_NEEDS, T_DESKTOP, T_INSTALL, T_CANCEL, T_RETRY, T_CLOSE, T_PLAY, T_CONNECT, T_CHECK, T_GET,
 	T_NEW, T_NEW_SIZE, T_UPDATE, T_UPTODATE, T_OFFLINE, T_REPAIR, T_SETTINGS, T_BACK,
-	T_S_LANG, T_S_SCREEN, T_S_AFTER, T_S_VERIFY, T_S_FOLDER, T_SCREEN0, T_SCREEN1, T_SCREEN2, T_AFTER0, T_AFTER1, T_E_NET, T_E_LIST, T_E_DISK, T_E_DAMAGED, T_E_START, T_E_BUSY, T_UN_ASK, T_UN_DONE, T_UN_LEFT, T_CHANGE, T_FREE, T_E_ROOM, T_E_FOLDER, T_UN_BUSY, T_COUNT };
+	T_S_LANG, T_S_SCREEN, T_S_AFTER, T_S_VERIFY, T_S_FOLDER, T_SCREEN0, T_SCREEN1, T_SCREEN2, T_AFTER0, T_AFTER1, T_E_NET, T_E_LIST, T_E_DISK, T_E_DAMAGED, T_E_START, T_E_BUSY, T_UN_ASK, T_UN_DONE, T_UN_LEFT, T_CHANGE, T_FREE, T_E_ROOM, T_E_FOLDER, T_UN_BUSY, T_FIRST, T_FIRST_SIZE, T_COUNT };
 static const WCHAR* Text[T_COUNT][3] = {
 	{ L"Co-op factory game · test build", L"Birgə oynanan fabrik oyunu · test versiyası", L"Birlikte oynanan fabrika oyunu · test sürümü" },
 	{ L"Wildworks will be installed here:", L"Wildworks bura quraşdırılacaq:", L"Wildworks buraya kurulacak:" },
@@ -80,6 +80,8 @@ static const WCHAR* Text[T_COUNT][3] = {
 	{ L"Not enough free space on this disk. Still needed:", L"Bu diskdə boş yer çatmır. Hələ lazımdır:", L"Bu diskte yeterli boş alan yok. Hâlâ gereken:" },
 	{ L"Wildworks cannot write to this folder. Choose another one:", L"Wildworks bu qovluğa yaza bilmir. Başqa qovluq seç:", L"Wildworks bu klasöre yazamıyor. Başka bir klasör seç:" },
 	{ L"Wildworks is running. Close it, then remove it.", L"Wildworks açıqdır. Əvvəl onu bağla, sonra sil.", L"Wildworks açık. Önce kapat, sonra kaldır." },
+	{ L"Install Wildworks %hs", L"Wildworks %hs quraşdır", L"Wildworks %hs kur" },
+	{ L"download: %s", L"yüklənəcək: %s", L"indirilecek: %s" },
 };
 static int Lang;
 static const WCHAR* T(int id) { return Text[id][Lang]; }
@@ -707,12 +709,15 @@ static void Paint(HDC dc)
 	}
 	else if (Page == PAGE_ASK)   // the big button reads Update (or Install) until the files are the published version
 	{
-		const int fresh = !OldVersion[0] || strcmp(OldVersion, Version);
+		const int fresh = !OldVersion[0] || strcmp(OldVersion, Version), first = !Installed();
 		Fill(dc, left, bar + 18, 4, 46, EMBER);
-		Label(dc, T(fresh ? T_NEW : T_REPAIR), left + 16, bar + 16, wide - 16, 24, 16, 600, BONE, DT_SINGLELINE | DT_END_ELLIPSIS);
-		Size(TotalBytes, a); _snwprintf(s, 899, T(T_NEW_SIZE), fresh ? OldVersion : Version, Version, TotalBytes > 0 ? a : L"?");
+		if (first) _snwprintf(s, 899, T(T_FIRST), Version);   // nothing is here yet: no news of a new version, and no old one before an arrow
+		Label(dc, first ? s : T(fresh ? T_NEW : T_REPAIR), left + 16, bar + 16, wide - 16, 24, 16, 600, BONE, DT_SINGLELINE | DT_END_ELLIPSIS);
+		Size(TotalBytes, a);
+		if (first) _snwprintf(s, 899, T(T_FIRST_SIZE), TotalBytes > 0 ? a : L"?");
+		else _snwprintf(s, 899, T(T_NEW_SIZE), fresh ? OldVersion : Version, Version, TotalBytes > 0 ? a : L"?");
 		Label(dc, s, left + 16, bar + 44, wide - 16, 20, 13, 400, MIST, DT_SINGLELINE | DT_END_ELLIPSIS);
-		Button(dc, B_MAIN, T(Installed() ? T_UPDATE : T_INSTALL), bx, by, bw, bh, 1);
+		Button(dc, B_MAIN, T(first ? T_INSTALL : T_UPDATE), bx, by, bw, bh, 1);
 	}
 	else
 	{

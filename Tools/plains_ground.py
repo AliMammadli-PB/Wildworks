@@ -220,7 +220,7 @@ import rain_fx
 rained = rain_fx.wetness(m)   # rain darkens the ground and makes it shine (UGenesisSession::WeatherTick)
 assert lib.connect_material_property(mul(cross(colour, 'colour'), lerp(num(1), num(.56), rained)), '', u.MaterialProperty.MP_BASE_COLOR)
 still = lerp(link(mix(1), node(u.MaterialExpressionNormalize), 'VectorInput'), rgb(0, 0, 1), puddle)   # water lies flat
-if ISLAND:   # what stands on the ground takes it on at the foot (stone.py)
+if ISLAND and not ED:   # what stands on the ground takes it on at the foot (stone.py). Megascans' surfaces are virtual textures, and one of those may not be drawn into another: with them the vale's own ground stays out of it, as in the material the game has had
     import ground_vt
     ground_vt.write(m, (cross(colour, 'colour'), ''), (link(cross(still, 'normal'), node(u.MaterialExpressionNormalize), 'VectorInput'), ''), (cross(lerp(mul(chan(arm, 'g'), lerp(num(1), num(.5), damp)), num(.06), puddle), 'arh', 'g'), ''),
                     chan(isle.near(m), 'b'), isle.custom, node(u.MaterialExpressionVertexNormalWS))

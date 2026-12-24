@@ -25,9 +25,9 @@ void UGenesisSession::Holo(AStaticMeshActor* A)
 {
 	if (!A) return;
 	auto* Root=A->GetStaticMeshComponent();
-	// What a building gets beside its body when it stands belongs to its drawing too. (A miner's is hung on where its size is known.)
+	// What a building gets beside its body when it stands belongs to its drawing too.
 	struct FExtra {FName Of,Has;FVector At;float Turn;};
-	static const FExtra Extras[]={{"Door","DoorFrame",FVector::ZeroVector,0},{"Windmill","Rotor",FVector(62,0,742),0},{"OilRig","Beam",FVector(0,0,252),0},{"Forester","Grab",FVector(-46,34,197),-67}};
+	static const FExtra Extras[]={{"Door","DoorFrame",FVector::ZeroVector,0},{"Windmill","Rotor",FVector(62,0,742),0},{"OilRig","Beam",FVector(0,0,252),0},{"Forester","Grab",FVector(-46,34,197),-67},{"MinerBig","MinerHead",FVector(-20,0,0),0},{"MinerBig","MinerAuger",FVector(-20,0,0),0},{"MinerBig","MinerWheel",FVector(101,-57,96),0}};
 	for (const auto& X:Extras) if (Root->GetStaticMesh()&&Root->GetStaticMesh()==Model(X.Of))
 	{
 		auto* More=NewObject<UStaticMeshComponent>(A);
@@ -77,12 +77,12 @@ void UGenesisSession::HoloTint(AStaticMeshActor* A,FLinearColor V,float Done) co
 void UGenesisSession::AddSite(FName K,FVector Where,float Heading,int32 Parent)
 {
 	auto& P=S->Sites.AddDefaulted_GetRef();
-	P.U.Id=S->NextId++;P.U.Kind=K;P.U.Pos=Where;P.U.Yaw=Heading;P.U.Parent=Parent;
+	P.U.Id=S->NextId++;P.U.Kind=K;P.U.Pos=Where;P.U.Yaw=Heading;P.U.Parent=Parent;P.U.Big=K=="Miner"&&Shape(K)!=K;
 	SpawnSite(P);
 }
 void UGenesisSession::SpawnSite(const FGXSite& P)
 {
-	auto* A=Spawn(P.U.Kind,P.U.Pos,P.U.Yaw,false);
+	auto* A=Spawn(Shape(P.U.Kind,P.U.Big),P.U.Pos,P.U.Yaw,false);
 	Holo(A);
 	HoloTint(A,GXC::HoloPlan,GXShare(P,S->Def(P.U.Kind)));
 	A->ForEachComponent<UStaticMeshComponent>(false,[](UStaticMeshComponent* M){M->SetCullDistance(12000);});
@@ -108,7 +108,7 @@ int32 UGenesisSession::FindSite(FVector Eye,FVector Way,double Far,FVector& On,F
 	for (int32 I=0;I<S->Sites.Num();I++)
 	{
 		const auto& U=S->Sites[I].U;
-		const auto* Mesh=Models.Find(U.Kind);
+		const auto* Mesh=Models.Find(U.Big?Shown(U.Kind):U.Kind);
 		if (!Mesh||!*Mesh||FVector::DistSquared(U.Pos,Eye)>FMath::Square(Far+2500)) continue;
 		const FBoxSphereBounds B=(*Mesh)->GetBounds();
 		const FQuat R=FRotator(0,U.Yaw,0).Quaternion();
@@ -197,7 +197,7 @@ void UGenesisSession::PlotDone(int32 I)
 	if (SiteBodies[I].IsValid()) SiteBodies[I]->Destroy();
 	SiteBodies.RemoveAt(I);S->Sites.RemoveAt(I);
 	Plot=-1;
-	AddUnit(U.Kind,U.Pos,U.Yaw,U.Parent,U.Id);
+	AddUnit(U.Kind,U.Pos,U.Yaw,U.Parent,U.Id,U.Big);
 	TrimAt=-1;
 	AfterBuilt();
 	if (Action<=0) {Action=ActionLength=.42f;Pending="Build";}

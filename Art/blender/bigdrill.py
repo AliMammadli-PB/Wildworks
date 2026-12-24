@@ -1,0 +1,153 @@
+"""The miner that stands on a bed of ore: a derrick over the hole, a drill head that rides up and down in it, an auger, a trough and a crusher that gives the ore to the belt.
+  blender -b -P Art/blender/bigdrill.py [-- names]       after Tools/fetch_polyhaven.py; WW_QUICK=1: a look only
+Writes Art/genesis/works/GX_<Name>.glb, as works.py does; then Tools/works_import.py. The small miner (works.py, Miner and Drill) stays for the ones that stand in saved games.
+Centimetres, X forward, Blender's Y: in the game it is -Y. Kept by the code (GenesisBelt.cpp): the belt leaves at x +150, its top at z 62; the post with the plug at x -62, y -124; the hole at x -20.
+MinerHead slides along Z, its origin is the hole at the ground when the head is right up; MinerAuger slides with it and turns about Z."""
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from works import *
+import works
+pieces.clear(); HX = -20.; M = 58. # the hole, and half the side of the mast
+rod = lambda a, b, r, mat, n=10: tube([a, b], r, S(mat), n)
+def flangebolts(at, axis, w, h, s=1): bolts(at, axis, w, h, 2, 2, r=1., s=s)
+def rail(pts, z, h=92, mat='yellow', posts=True): # tubes round an edge: hand, knee and a kick plate
+    P = [Vector((*p, z)) for p in pts]
+    for k, r in ((h, 2.), (h * .52, 1.6)): tube([p + Vector((0, 0, k)) for p in P], r, S(mat), 8)
+    for a, b in zip(P, P[1:]):
+        strut(a + Vector((0, 0, 6)), b + Vector((0, 0, 6)), sq(.8, 11), S(mat)); n = max(1, round((b - a).length / 62))
+        for i in range(n + 1): q = a.lerp(b, i / n); rod(q, q + Vector((0, 0, h)), 1.9, mat, 8); lathe(q, [(4, 0), (4, 1.2)], S(mat), 'z', 8)
+def grate(x0, x1, y0, y1, z): # bars on edge, held in a frame
+    n = int((x1 - x0) / 5); [box((x0 + (i + .5) * (x1 - x0) / n, (y0 + y1) / 2, z), (.7, y1 - y0, 3), S('zinc2')) for i in range(n)]; m = max(2, int((y1 - y0) / 16)); [box(((x0 + x1) / 2, y0 + (i + .5) * (y1 - y0) / m, z + .6), (x1 - x0, .8, 1.4), S('zinc2')) for i in range(m)]
+    [box(((x0 + x1) / 2, y, z), (x1 - x0 + 1, 1.2, 6), S('dark')) for y in (y0, y1)]; [box((x, (y0 + y1) / 2, z), (1.2, y1 - y0 + 1, 6), S('dark')) for x in (x0, x1)]
+def lamp(at, yaw, tilt=.55): # a flood light on its fork
+    q = len(parts); soft(box((0, 0, 0), (9, 26, 19), S('black')), 1.2); [box((-6, y, 0), (5, .8, 16), S('black')) for y in range(-10, 11, 4)]; box((4.7, 0, 0), (.5, 22, 15), lit('Tube')); [box((5.4, y, 0), (.5, .6, 16), S('zinc')) for y in (-6, 0, 6)]; [o.data.transform(Matrix.Rotation(tilt, 4, 'Y')) for o in parts[q:]]
+    [box((0, s * 14.2, -5), (4, .8, 16), S('zinc')) for s in (-1, 1)]; box((0, 0, -13), (4, 29.2, .9), S('zinc')); rod((0, 0, -13), (0, 0, -22), 1.6, 'zinc'); set_down(q, at, yaw)
+def jack(x, y): # an outrigger: a box beam, a cylinder in a striped sleeve, a foot that finds the ground
+    sx, sy = (1 if x > 0 else -1), (1 if y > 0 else -1); soft(box((x, y, 46), (22, 22, 46), S('hazard')), .8); lathe((x, y, 69), [(8.6, 0), (8.6, 3), (6.4, 4), (6.4, 17), (4, 18)], S('dark'), 'z', 16); hose([(x, y - sy * 5, 84), (x - sx * 8, y - sy * 14, 86), (x - sx * 16, y - sy * 20, 62), (x - sx * 18, y - sy * 22, 30)], 1.2)
+    lathe((x, y, -16), [(6, 0), (6, 42)], S('steel'), 'z', 16); lathe((x, y, -25), [(20, 0), (20, 3), (17, 5), (9, 9), (9, 12)], S('cast'), 'z', 20); [box((x + cos(a) * 12, y + sin(a) * 12, -16.5), (11, 1.4, 7), S('cast'), (0, 0, a)) for a in [pi / 4 + i * pi / 2 for i in range(4)]]; flangebolts((x + sx * 11.4, y, 46), 'x', 14, 34, sx)
+def lumps(where, n, r, seed, mats=('concrete', 'cast', 'hot')): # broken rock
+    R = random.Random(seed)
+    for _ in range(n):
+        s = R.uniform(*r); b = bmesh.new(); bmesh.ops.create_icosphere(b, subdivisions=2, radius=1)
+        cut = [(Vector((R.gauss(0, 1), R.gauss(0, 1), R.gauss(0, 1))).normalized(), R.uniform(.55, .85)) for _ in range(8)]
+        for v in b.verts: d = v.co.normalized(); v.co = d * min([k / max(d.dot(a), .05) for a, k in cut] + [1.1])
+        me = bpy.data.meshes.new('l'); b.to_mesh(me); b.free(); V = [tuple(v.co * s) for v in me.vertices]; F = [tuple(p.vertices) for p in me.polygons]; turn(mesh(V, F, S(R.choice(mats)), .35), (R.uniform(0, 6), R.uniform(0, 6), R.uniform(0, 6)), where(R))
+
+@piece('MinerBig', 4096)
+def f():
+    K, Y = 'paint', 'yellow'
+    # the skid: two runners of heavy beam turned up at their ends, cross beams, plates to walk on
+    for s in (-1, 1):
+        strut((-138, s * 84, 11), (138, s * 84, 11), hbeam(16, 22, 1.8), S('dark')); [box((x, s * 92.6, 11), (1.6, 6.5, 18), S('dark')) for x in range(-120, 121, 40)]; [plate([(e * 138, 0), (e * 138, 22), (e * 152, 22), (e * 152, 13)][::e], s * 84 - 8, s * 84 + 8, S('dark')) for e in (-1, 1)]; [lathe((e * 146, s * 84 - 9, 16), [(3.2, 0), (3.2, 18)], S('steel'), 'y', 12) for e in (-1, 1)]
+    [strut((x, -78, 13), (x, 78, 13), hbeam(12, 17, 1.4), S('dark')) for x in (-132, -92, HX - M, HX + M, 78, 130)]; [box((x, y, 22.6), (w, d, 1.1), S('zinc2')) for x, y, w, d in ((-112, 0, 52, 150), (58, 62, 116, 38), (58, -62, 116, 38))]
+    [box((x, y, 23.4), (4.6, .9, .5), S('zinc2'), (0, 0, .78 if (i + j) % 2 else -.78)) for i, x in enumerate(range(4, 114, 9)) for j, y in enumerate((-76, -68, -60, -52, 52, 60, 68, 76))]
+    for x in (-124, 118):
+        for y in (-1, 1): strut((x, y * 74, 40), (x, y * 112, 40), sq(13, 13), S(K)); jack(x, y * 112); soft(box((x, y * 80, 32), (20, 14, 22), S('dark')), .6)
+    # the mast: four corners of angle steel on bolted shoes, tied and crossed, open at the front where the head is seen
+    top = 604
+    for x in (-1, 1):
+        for y in (-1, 1):
+            strut((HX + x * M, y * M, 22), (HX + x * M, y * M, top), [(a * y, -b * x) for a, b in angle(13, 1.5)][::-x * y], S(Y), (1, 0, 0)); box((HX + x * (M - 5), y * (M - 5), 23.6), (30, 30, 2.4), S(Y)); [bolt((HX + x * (M - 5) + a * 11, y * (M - 5) + b * 11, 24.8), 'z', S('zinc'), 1.5) for a in (-1, 1) for b in (-1, 1) if (a, b) != (-x, -y)]
+            plate([(HX + x * M, 26), (HX + x * (M + 17), 26), (HX + x * M, 58)][::x], y * M - .8, y * M + .8, S(Y)); [bolt((HX + x * (M + .8), y * (M - 7), z), 'x', S('zinc'), 1.1, x) for z in (246, 262, 368, 384, 484, 500)]
+    levels = (252, 374, 490, 598)
+    for z in levels: [strut((HX - M, y * M, z), (HX + M, y * M, z), channel(9, 13), S(Y)) for y in (-1, 1)]; strut((HX - M, -M, z), (HX - M, M, z), channel(9, 13), S(Y))
+    for z in (252, 598): strut((HX + M, -M, z), (HX + M, M, z), channel(9, 13), S(Y))
+    for lo, hi in zip(levels, levels[1:]):
+        for y in (-1, 1): # crossed angles with a plate where they meet
+            for a, b in ((-1, 1), (1, -1)): strut((HX + a * (M - 4), y * (M + 1.2 + (1.3 if a > 0 else 0)), lo + 9), (HX + b * (M - 4), y * (M + 1.2 + (1.3 if a > 0 else 0)), hi - 9), sq(1.1, 8), S(Y), (0, y, 0)) if False else strut((HX + a * (M - 4), y * (M + 1.2 + (1.3 if a > 0 else 0)), lo + 9), (HX + b * (M - 4), y * (M + 1.2 + (1.3 if a > 0 else 0)), hi - 9), sq(1.1, 8), S(Y))
+            lathe((HX, y * M + y * 3, (lo + hi) / 2), [(9, 0), (9, 1.2 * y)][::y], S(Y), 'y', 8); [bolt((HX + p, y * M + y * 4.2, (lo + hi) / 2 + q), 'y', S('zinc'), 1., y) for p, q in ((-5, 0), (5, 0), (0, 5), (0, -5))]
+        for a, b in ((-1, 1), (1, -1)): strut((HX - M - 1.2 - (1.3 if a > 0 else 0), a * (M - 4), lo + 9), (HX - M - 1.2 - (1.3 if a > 0 else 0), b * (M - 4), hi - 9), sq(8, 1.1), S(Y), (1, 0, 0))
+    for y in (-1, 1): # below the platform: knees, and one long brace on each side
+        [strut((HX + x * (M - 2), y * (M + 1.5), 196), (HX + x * 14, y * (M + 1.5), 246), angle(7, 1), S(Y)) for x in (-1, 1)]; strut((HX - M + 4, y * (M + 1.5), 34), (HX + M - 4, y * (M + 1.5), 118), sq(1.2, 9), S(Y)); strut((HX - M + 2, y * M, 122), (HX + M - 2, y * M, 122), angle(8, 1), S(Y))
+    for y in (-1, 1): # the rails the head runs on
+        strut((HX + 40, y * 47, 232), (HX + 40, y * 47, 600), hbeam(7, 8, 1.2), S('steel'), (1, 0, 0)); [strut((HX + 40, y * 47, z), (HX + 40, y * M, z), sq(6, 8), S(Y)) for z in (262, 374, 490, 588)]
+    # the crown: two wheels with their ropes, a cap against the rain, a lamp for whatever flies
+    for x in (-24, 24): strut((HX + x, -M, 611), (HX + x, M, 611), hbeam(10, 14, 1.4), S('dark'))
+    for y in (-22, 22):
+        lathe((HX - 14, y, 628), [(5, 0), (5, 1), (19, 1), (19, 2.5), (16.5, 4), (16.5, 5.5), (19, 7), (19, 8.5), (5, 8.5), (5, 9.5)], S('cast'), 'y', 32); [box((HX - 14 + cos(a) * 11, y + 4.7, 628 + sin(a) * 11), (13, 9.6, 2.4), S('cast'), (0, -a, 0)) for a in ()]; [soft(box((HX - 14, y + k, 622), (15, 2, 30), S('dark')), .5) for k in (-3, 12.4)]; bolt((HX - 14, y + 13.4, 628), 'y', S('zinc'), 2.2)
+        [rod((HX - 14 + e * 17.6, y + 4.7, 628), (HX - 14 + e * 17.6, y + 4.7, 118 if e < 0 else 560), .8, 'zinc', 6) for e in (-1, 1)]
+    soft(box((HX - 14, 4, 652), (54, 74, 2), S(Y), (0, .06, 0)), .5); [rod((HX - 14 + a * 24, 4 + b * 34, 617), (HX - 14 + a * 24, 4 + b * 34, 652), 1.4, 'zinc') for a in (-1, 1) for b in (-1, 1)]; beacon((HX - 14, 4, 653), 3.6); rod((HX + 40, 48, 600), (HX + 40, 48, 690), 1., 'zinc', 6); lathe((HX + 40, 48, 690), [(1.8, 0), (1.2, 5)], S('red'), 'z', 8)
+    # the platform round it, its rail, the ladder in its hoops
+    z = 262; x0, x1, y0, y1 = HX - 112, HX + M + 8, -112, 112
+    [strut((x0 + 2, y, z - 12), (x1 - 2, y, z - 12), channel(8, 14), S('dark')) for y in (y0 + 3, y1 - 3)]; [strut((x, y0 + 3, z - 12), (x, y1 - 3, z - 12), channel(8, 14), S('dark')) for x in (x0 + 3, HX - M, HX + M)]
+    for q in ((x0, HX - M - 7, y0, y1), (HX - M - 5, x1, M + 8, y1), (HX - M - 5, x1, y0, -M - 8)): grate(*q, z - 2.5)
+    rail([(x1, 66), (x1, y1 - 1), (x0 + 1, y1 - 1), (x0 + 1, 18)], z); rail([(x0 + 1, -30), (x0 + 1, y0 + 1), (x1, y0 + 1), (x1, -66)], z); [strut((HX + a * M, b * (M + 2), 196), (HX + a * M, b * 108, 246), sq(7, 7), S(Y), (1, 0, 0)) for a in (-1, 1) for b in (-1, 1)]; [strut((HX - M, b * 46, 196), (x0 + 6, b * 46, 246), sq(7, 7), S(Y)) for b in (-1, 1)]
+    lx = x0 - 14
+    for y in (-24, 12): strut((lx, y, 26), (lx, y, z + 92), sq(5, 2.4), S(Y), (0, 1, 0)); [strut((lx, y, k), (lx + 18, y, k), sq(3, 3), S(Y)) for k in (z - 6,)]
+    [rod((lx, -24, 38 + i * 25), (lx, 12, 38 + i * 25), 1.4, 'zinc', 8) for i in range(9)]; hoop = lambda k: [(lx - 34 * sin(a), -6 - 20 * cos(a), k) for a in [pi * i / 10 for i in range(11)]]
+    [tube(hoop(k), 1.3, S(Y), 6) for k in (150, 190, 230, 270, 310, 350)]; [rod(hoop(150)[i], hoop(350)[i], .9, Y, 6) for i in (2, 5, 8)]; [strut((lx, y, 27), (lx + 20, y, 27), sq(4, 3), S(Y)) for y in (-24, 12)]
+    [lamp((x1 + 3, s * 92, z + 116), s * .25, .62) for s in (-1, 1)]; [rod((x1 + 2, s * 92, z + 90), (x1 + 3, s * 92, z + 96), 1.6, 'zinc') for s in (-1, 1)]
+    # the mouth of the hole: a collar in a striped guard, half open to the front, water to lay the dust
+    lathe((HX, 0, 4), [(33, 0), (41, 0), (41, 18), (45, 18), (45, 21), (33, 21)], S('cast'), 'z', 40, .5); lathe((HX, 0, 4), [(32.9, 21), (32.9, 0), (30, 0), (30, 21.4)], S('cast'), 'z', 40); ring((HX, 0, 25), 'z', 41.5, 16, b=1.)
+    C = 47.; w = [(C * cos(a), C * sin(a)) for a in [pi * .30 + i * pi * 1.40 / 24 for i in range(25)]]; w += [(x * (C - 1.2) / C, y * (C - 1.2) / C) for x, y in w[::-1]]; o = beam(w, 24, 62, S('hazard')); o.data.transform(Matrix(((0, 1, 0, HX * .01), (0, 0, 1, 0), (1, 0, 0, 0), (0, 0, 0, 1))))
+    tube([(HX + (C + 1.5) * cos(a), (C + 1.5) * sin(a), 68) for a in [pi * .3 + i * pi * 1.4 / 24 for i in range(25)]], 1.7, S('blue'), 8); [lathe((HX + 46 * cos(a), 46 * sin(a), 64), [(.8, 0), (1.5, 1), (1.5, 4)], S('copper'), 'z', 8) for a in [pi * .36 + i * pi * 1.28 / 8 for i in range(9)]]; [rod((HX + C * cos(a), C * sin(a), 58), (HX + (C + 1.5) * cos(a), (C + 1.5) * sin(a), 68), 1., 'zinc', 6) for a in (pi * .4, pi * .8, pi * 1.2, pi * 1.6)]
+    # what comes up slides onto a trough with a ribbed belt that carries it into the crusher; the pieces that ride there are the game's (GenesisLodes.cpp), of the ore that is dug
+    a, b = Vector((HX + 40, 0, 27)), Vector((88, 0, 126)); d = (b - a).normalized(); up = Vector((-d.z, 0, d.x))
+    for s in (-1, 1): strut(a + Vector((0, s * 25, 6)), b + Vector((0, s * 25, 6)), channel(4, 22, 1.), S(Y)); [bolt(a.lerp(b, k) + Vector((0, s * 27.2, 6)), 'y', S('zinc'), 1.1, s) for k in (.06, .28, .5, .72, .94)]; strut(a.lerp(b, .55) + Vector((0, s * 25, -6)), (54, s * 32, 23), sq(6, 6), S(Y)); strut(a.lerp(b, .55) + Vector((0, s * 25, -6)), (24, s * 32, 23), sq(4, 4), S(Y))
+    strut(a + up * 2, b + up * 2, sq(45, 2.2), S('rubber')); strut(a - up * 8, b - up * 8, sq(45, 1.6), S('rubber')); [strut(a.lerp(b, k) + up * 4.6 - d * .8, a.lerp(b, k) + up * 4.6 + d * .8, sq(43, 4), S('rubber')) for k in [i / 9 for i in range(1, 9)]]; [lathe(p + Vector((0, -23, 0)) - up * 3, [(4.6, 0), (4.6, 46)], S('zinc'), 'y', 16) for p in (a, a.lerp(b, .5), b)]
+    lumps(lambda R: (lambda t, r: (HX + r * cos(t), r * sin(t), R.uniform(25, 29)))(R.uniform(-1., 1.), R.uniform(35, 48)), 20, (2.6, 6), 6)
+    # the crusher: a hopper over a cast jaw, a flywheel with its belts, a hood to the belt
+    fx = 103; soft(box((fx, 0, 78), (50, 86, 96), S(K)), 1.6); [box((fx, s * 43.6, 78 + k), (46, 2.6, 4), S(K)) for s in (-1, 1) for k in (-34, 0, 34)]; [box((fx + k, s * 43.6, 78), (4, 2.4, 88), S(K)) for s in (-1, 1) for k in (-21, 21)]
+    H0 = [(fx - 25, -36), (fx + 22, -36), (fx + 22, 36), (fx - 25, 36)]; H1 = [(fx - 34, -48), (fx + 34, -48), (fx + 34, 48), (fx - 34, 48)]
+    for i in range(4): # four plates that lean out
+        j = (i + 1) % 4; (p, q), (r, s), (u, v), (m, n) = H0[i], H0[j], H1[i], H1[j]; hi = 172 if i != 3 else 150; k = (hi - 125) / 47; A = [(p, q, 125), (r, s, 125), (r + (m - r) * k, s + (n - s) * k, hi), (p + (u - p) * k, q + (v - q) * k, hi)]; c = Vector((fx, 0, 148)); nrm = (Vector(A[1]) - Vector(A[0])).cross(Vector(A[3]) - Vector(A[0])).normalized(); mesh(A + [tuple(Vector(e) + nrm * 1.6) for e in A], [(0, 1, 2, 3), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)], S(Y))
+        if i != 3: strut(A[3], A[2], angle(5, 1), S(Y))
+    lumps(lambda R: (fx + R.uniform(-18, 18), R.uniform(-28, 28), R.uniform(126, 136)), 34, (4, 9), 8); box((fx, 0, 126), (46, 74, 3), S('ink'))
+    fy = 60; lathe((fx - 2, 45, 96), [(4, 0), (4, 6), (31, 6), (31, 8), (26, 9), (26, 13), (31, 14), (31, 16), (9, 16), (9, 20), (4, 21), (4, 24)], S('cast'), 'y', 40); [lathe((fx - 2 + 17 * cos(t), 60.5, 96 + 17 * sin(t)), [(5, 0), (5, .9)], S('ink'), 'y', 14) for t in [2 * pi * i / 6 for i in range(6)]]; tube([(fx - 2 + 34 * cos(t), 56, 96 + 34 * sin(t)) for t in [pi * (-.15 + 1.3 * i / 20) for i in range(21)]], 1.4, S(Y), 6); [rod((fx - 2 + 34 * cos(t), 56, 96 + 34 * sin(t)), (fx - 2 + 34 * cos(t), 44, 96 + 34 * sin(t)), 1., Y, 6) for t in (0, pi * .5, pi)]
+    motor((52, 74, 44), (0, -1, 0), 13, 40, 'blue'); soft(box((52, 58, 28), (34, 40, 8), S('dark')), .5); lathe((52, 74, 44), [(6, 0), (9, 1), (9, 7), (6, 8)], S('cast'), 'y', 18); [tube([(52 + 2, 77 + k, 53), (fx - 8, 54 + k * .6, 124)], .9, S('rubber'), 6) for k in (0, 2.4)]; [tube([(52, 77 + k, 35), (fx - 4, 54 + k * .6, 68)], .9, S('rubber'), 6) for k in (0, 2.4)]
+    q = len(parts); mouth(1, 0, Y); set_down(q, (82, 0, 0)); sign((fx + 25.4, 24, 114), 0, 15, 'mind'); tag((fx + 25.4, -20, 114), 0, 18, 11); [strut((fx + 20, s * 32, 70), (130, s * 32, 60), sq(5, 5), S('dark')) for s in (-1, 1)]
+    # behind: the power pack, its fan, the oil in its tank, and the hoses that climb the mast
+    soft(box((-116, 28, 62), (44, 92, 78), S('blue2')), 2.4, 2); soft(box((-116, 28, 102.6), (48, 96, 3), S('blue2')), 1.); slats((-116, 74.4, 62), pi / 2, 34, 52, 9, 'dark'); slats((-138.4, 44, 58), pi, 40, 46, 8, 'dark'); sign((-138.4, 4, 84), pi, 12); tag((-138.4, 4, 62), pi, 14, 8); [box((-138.8, y, 66), (1.2, 1, 66), S('ink')) for y in (17, 67)]; [soft(box((-139.6, 20, z), (2, 3, 7), S('black')), .4) for z in (48, 80)]
+    lathe((-116, 28, 104), [(25, 0), (25, 7), (23, 8), (23, 3), (6, 3), (6, 5)], S('dark'), 'z', 36); [box((-116 + cos(t) * 14, 28 + sin(t) * 14, 107), (17, 6, .8), S('cast'), (.5, 0, t)) for t in [2 * pi * i / 7 for i in range(7)]]; [tube([(-116 + r * cos(t), 28 + r * sin(t), 112.4) for t in [2 * pi * i / 28 for i in range(29)]], .45, S('zinc'), 5) for r in (6, 11, 16, 21, 25)]; [rod((-116 - 25 * cos(t), 28 - 25 * sin(t), 112), (-116 + 25 * cos(t), 28 + 25 * sin(t), 112), .5, 'zinc', 5) for t in (0, pi / 3, 2 * pi / 3)]
+    lathe((-134, -46, 48), [(3, 0), (19, 3), (21, 6), (21, 40), (19, 43), (3, 46)][::1], S('red'), 'x', 28); [lathe((x, -46, 48), [(21.6, 0), (21.6, 3)], S('zinc'), 'x', 28) for x in (-126, -106)]; [box((x, -46, 27), (4, 34, 10), S('dark')) for x in (-124, -104)]; lathe((-112, -46, 68), [(4, 0), (4, 3), (5, 3), (5, 6)], S('black'), 'z', 14); gauge((-88, -46, 54), 0, 6)
+    pipe([(-96, -30, 40), (-84, -30, 40), (-84, 0, 40), (-94, 12, 40)], 2.2, 'zinc', 6)
+    [hose([(-96, 4 + i * 6, 96), (-86, 2 + i * 5, 116), (HX - M - 9, -14 + i * 6, 150), (HX - M - 9, -14 + i * 6, 250), (HX - M - 9, -14 + i * 6, 420)], 1.7) for i in range(5)]; [box((HX - M - 8, -2, z), (7, 36, 3), S('zinc')) for z in (170, 230, 300, 374, 414)]; [hose([(HX - M - 8, -14 + i * 6, 418), (HX - 40, -14 + i * 5, 440), (HX - 34, -10 + i * 4, 400), (HX - 30, -10 + i * 4, 360)], 1.6, ends=False) for i in ()]
+    # beside it: the desk with its screen, spare rods in a rack, a chest for tools, an extinguisher
+    cabinet((40, 96, 24), pi / 2, 52, 22, 112, K, True); stop((78, 104, 108), pi / 2); box((74, 100, 108), (22, 3, 14), S(Y)); box((40, 90, 26), (60, 34, 4), S('dark')); tower_light((22, 92, 138))
+    for x in (4, 84): strut((x, -92, 22), (x, -92, 116), sq(7, 7), S(Y), (1, 0, 0)); [strut((x, -90, k), (x, -112, k + 4), sq(5, 4), S(Y)) for k in (52, 78, 104)]
+    for j, k in enumerate((56, 82, 108)): [(lathe((-26 + 5 * i, -99 - i * 9.4, k + 4 + i * 1.4), [(3, 0), (4.4, 2), (4.4, 118), (5.6, 120), (5.6, 130), (3.2, 132)], S('steel' if (i + j) % 2 else 'cast'), 'x', 14)) for i in range(2)]
+    soft(box((44, -64, 34), (46, 24, 22), S('red')), 1.); box((44, -64, 45.8), (47, 25, 1.6), S('red')); [soft(box((44 + s * 13, -77, 42), (4, 1.6, 6), S('zinc')), .3) for s in (-1, 1)]; lathe((HX + M + 9, 44, 126), [(5, 0), (6.4, 2), (6.4, 36), (4, 41), (1.8, 42), (1.8, 46)], S('red'), 'z', 16); hose([(HX + M + 9, 44, 170), (HX + M + 16, 40, 166), (HX + M + 17, 37, 146)], .9, ends=False); [box((HX + M + 6, 44, z), (8, 14, 2), S('zinc')) for z in (134, 156)]
+    sign((HX + M + 2, -36, 252), 0, 11, 'mind'); box((HX + M + 5, 0, 252), (1, 52, 12), S('hazard'))
+
+@piece('MinerHead')
+def f(): # origin: the hole at the ground with the head right up. Down by 150 at the most
+    z = 508; Y = 'yellow'
+    soft(box((8, 0, z), (56, 78, 34), S('cast')), 3., 2); [box((8, 0, z + k), (58.6, 80.6, 2.2), S('cast')) for k in (-8, 8)]; [bolt((x, s * 40.5, z + k), 'y', S('zinc'), 1.2, s) for s in (-1, 1) for x in (-12, 0, 12, 26) for k in (-12.5, 12.5)]
+    for s in (-1, 1): # the slides with their rollers
+        soft(box((40, s * 38, z), (13, 5, 86), S(Y)), .8); [lathe((40 + e * 8, s * 41, z + k), [(1.5, 0), (4.6, 0), (4.6, 6 * s), (1.5, 6 * s)][::s], S('steel'), 'y', 16) for e in (-1, 1) for k in (-36, 36)]; [bolts((40, s * 40.6, z + k), 'y', 7, 16, 2, 2, s=s) for k in (-16, 16)]
+        motor((6, s * 21, z + 17), (0, 0, 1), 15, 48, 'blue'); hose([(-14, s * 22, z + 40), (-26, s * 20, z + 34), (-32, s * 12, z - 10), (-30, s * 6, z - 24)], 1.8)
+    soft(box((37.2, 0, z), (3, 60, 26), S(Y)), .6); sign((38.8, 17, z - 5), 0, 14); tag((38.8, -12, z), 0, 24, 13); lathe((0, 0, z - 38), [(9, 0), (15, 0), (15, 5), (12, 7), (12, 22)], S('cast'), 'z', 28); ring((0, 0, z - 33), 'z', 13.4, 10, b=.8); lathe((0, 0, z + 17), [(8, 0), (8, 8), (5, 10), (5, 22)], S('steel'), 'z', 18)
+    for s in (-1, 1): soft(box((12, s * 6, z + 74), (18, 3, 32), S('dark')), .6)
+    lathe((12, -9, z + 82), [(4, 0), (4, 18)], S('steel'), 'y', 14); [box((x, 0, z + 62), (4, 62, 6), S('dark')) for x in (6, 18)]; [rod((12, s * 27, z + 16), (12, s * 27, z + 62), 2, 'dark') for s in (-1, 1)]
+
+@piece('MinerAuger')
+def f(): # origin as the head's; turns about Z
+    lathe((0, 0, 236), [(6.4, 0), (6.4, 236)], S('steel'), 'z', 20); [lathe((0, 0, k), [(6.4, 0), (8.6, 2), (8.6, 14), (6.4, 16)], S('cast'), 'z', 6, .4) for k in (240, 350, 440)]
+    R, hi, lo = 27., 236., 44.; turns = 6.2; n = int(turns * 28); V, F = [], []
+    for i in range(n + 1): a = -2 * pi * turns * i / n; z = hi - (hi - lo) * i / n; V += [(6.5 * cos(a), 6.5 * sin(a), z + 1.4), (R * cos(a), R * sin(a), z + 1.1), (R * cos(a), R * sin(a), z - 1.1), (6.5 * cos(a), 6.5 * sin(a), z - 1.4)]
+    F = [q for i in range(1, n + 1) for k in (4 * i,) for q in ((k - 4, k - 3, k + 1, k), (k - 3, k - 2, k + 2, k + 1), (k - 2, k - 1, k + 3, k + 2))]; mesh(V, F, S('steel'), 1.2)
+    lathe((0, 0, lo - 6), [(8, 0), (8, hi - lo + 10)], S('cast'), 'z', 18); lathe((0, 0, lo - 24), [(1, 0), (9, 14), (12, 22), (8, 26)], S('cast'), 'z', 12)
+    for i in range(3): # three wings with teeth
+        t = 2 * pi * i / 3; q = len(parts); soft(box((14, 0, lo - 8), (26, 5, 13), S('cast'), (0, -.42, 0)), .7); [lathe((9 + k * 6.4, 1, lo - 22 + k * 2.6), [(.5, 0), (2.4, 5), (2.4, 10)], S('steel'), 'z', 8) for k in range(3)]; set_down(q, (0, 0, 0), t)
+    lumps(lambda Q: (lambda a, r, i: (r * cos(a), r * sin(a), hi - (hi - lo) * i + 3.4))(*(lambda i: (-2 * pi * turns * i, Q.uniform(11, 22), i))(Q.uniform(.12, .97))), 70, (1.8, 4.6), 11)
+
+def wheel(): # the flywheel of the crusher turns in the game: cut out of the finished model, it goes on wearing that one's sheet
+    import numpy as N
+    out = ROOT / 'Art/genesis/works'; bpy.ops.wm.read_factory_settings(use_empty=True); bpy.ops.import_scene.gltf(filepath=str(out / 'GX_MinerBig.glb')); save = dict(export_format='GLB', export_yup=True, use_selection=True, export_animations=False)
+    for o in [o for o in bpy.data.objects if o.type == 'MESH']:
+        me = o.data; co = N.empty(len(me.vertices) * 3, 'f'); me.vertices.foreach_get('co', co); co = co.reshape(-1, 3) * 100; one, w = N.unique(N.round(co, 2), axis=0, return_inverse=True); w = w.ravel(); up = list(range(len(one)))
+        def root(a):
+            while up[a] != a: up[a] = up[up[a]]; a = up[a]
+            return a
+        for e in me.edges: up[root(w[e.vertices[0]])] = root(w[e.vertices[1]])
+        r = N.array([root(k) for k in w]); ok = N.ones(len(one), bool); N.logical_and.at(ok, r, (N.hypot(co[:, 0] - 101, co[:, 2] - 96) < 31.6) & (co[:, 1] > 44.4) & (co[:, 1] < 70)); v = ok[r]
+        if v.sum() < 50: continue
+        bpy.context.view_layer.objects.active = o; o.select_set(True); [f.__setattr__('select', False) for f in (*me.polygons, *me.edges)]; me.vertices.foreach_set('select', v); bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_mode(type='VERT'); bpy.ops.object.mode_set(mode='OBJECT'); me.vertices.foreach_set('select', v); before = set(bpy.data.objects)
+        bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.separate(type='SELECTED'); bpy.ops.object.mode_set(mode='OBJECT'); q = next(x for x in bpy.data.objects if x not in before); q.data.transform(Matrix.Translation((-1.01, -.57, -.96))); q.name = q.data.name = 'GX_MinerWheel'
+        [x.select_set(x is not q) for x in bpy.data.objects]; bpy.ops.export_scene.gltf(filepath=str(out / 'GX_MinerBig.glb'), export_image_format='AUTO', **save); [x.select_set(x is q) for x in bpy.data.objects]; bpy.ops.export_scene.gltf(filepath=str(out / 'GX_MinerWheel.glb'), export_image_format='NONE', **save); print('WW wheel', len(q.data.polygons), [m.name for m in q.data.materials]); return
+    print('WW wheel: it was cut out before')
+if __name__ == '__main__':
+    works.only = only
+    if 'wheel' not in only: go()
+    if not only or 'wheel' in only or 'MinerBig' in only: wheel()

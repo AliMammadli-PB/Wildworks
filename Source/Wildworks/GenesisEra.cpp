@@ -416,6 +416,7 @@ void UGenesisSession::EraTest()
 			Expect(Room>=(B.Radius>1000?12:4),TEXT("a bed has room for its miners"));
 		}
 	}
+	if (Slot==TEXT("Genesis_FirVale")&&Model("LodeClay")) LodeTest();
 	Expect(S->EraAt.Num()==UGenesisSave::LastEra+2&&S->EraAt[UGenesisSave::LastEra]>=S->EraAt[1]&&S->EraAt[1]>0,TEXT("each era knows when it began"));
 	{
 		// A game begun in the Oil Age: its first goal is open, and the chests by the camp hold what it asks for and nothing of the ages to come.

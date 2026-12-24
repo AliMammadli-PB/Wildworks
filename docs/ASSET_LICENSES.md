@@ -284,6 +284,10 @@ Voices that were tried. Up to 0.9.0 the game had others (Piper `fahrettin`, Koko
   - LoopMiner: "TOOLPneu_Pneumatic jack hammer; not much detail_CS_USC", https://archive.org/details/SSE_Library_TOOLS
   - LoopPress: "MACHInd_Metallic pounding in factory_CS_USC", https://archive.org/details/SSE_Library_MACHINES
   - LoopAssembler: "G40-08-Large Clattering Machines", https://archive.org/details/GOLD_TAPE_40_Motors
+  - LoopDrill: "R16-23-Construction Motor Running", https://archive.org/details/Red_Library_Machines_1 (the grinding in it is made in Tools/drill_audio.py)
+  - LoopCrusher: "MACHAppl_Garbage disposal grinding hard objects_CS_USC", https://archive.org/details/SSE_Library_MACHINES
+  - LoopCrusher, LoopDrill: "MACHInd_Large machine cycle; turning drum or dryer_CS_USC", https://archive.org/details/SSE_Library_MACHINES
+  - LoopCrusher: "ROCKCrsh_Heavy stone falling onto stone_CS_USC", https://archive.org/details/SSE_Library_ROCKS
   - LoopBelt: "R29-19-Conveyor Belt with Workers or Large Machine", https://archive.org/details/Red_Library_Machines_2
   - LoopPump: "G39-12-Noisy Water Pump", https://archive.org/details/GOLD_TAPE_39_Miscellaneous
   - LoopRefinery: "G39-25-Oil Boil", https://archive.org/details/GOLD_TAPE_39_Miscellaneous

@@ -53,6 +53,10 @@ SOURCES = {
     'pounding': ('SSE_Library_MACHINES', 'INDUSTRIAL/MACHInd_Metallic pounding in factory' + CC),
     'clatter': ('GOLD_TAPE_40_Motors', 'G40-08-Large Clattering Machines.wav'),
     'belt': ('Red_Library_Machines_2', 'R29-19-Conveyor Belt with Workers or Large Machine.wav'),
+    'builder': ('Red_Library_Machines_1', 'R16-23-Construction Motor Running.wav'),
+    'grinder': ('SSE_Library_MACHINES', 'APPLIANCE/MACHAppl_Garbage disposal grinding hard objects' + CC),
+    'drum': ('SSE_Library_MACHINES', 'INDUSTRIAL/MACHInd_Large machine cycle; turning drum or dryer' + CC),
+    'stones': ('SSE_Library_ROCKS', 'CRASH & DEBRIS/ROCKCrsh_Heavy stone falling onto stone' + CC),
     'pump': ('GOLD_TAPE_39_Miscellaneous', 'G39-12-Noisy Water Pump.wav'),
     'boil': ('GOLD_TAPE_39_Miscellaneous', 'G39-25-Oil Boil.wav'),
     'furnace': ('Red_Library_Ambience_3', 'R22-40-Factory Ambience - Large Furnace.wav'),
@@ -121,7 +125,6 @@ LOOPS = [
     ('LoopMiner', -26, .12, [('jackhammer', [(13.7, 15.9), (17.0, 19.2), (20.4, 22.6), (23.8, 25.9)], 0)]),
     ('LoopPress', -26, .3, [('pounding', [(20.4, 26.0), (30.0, 33.8)], 0)]),
     ('LoopAssembler', -26, 1.5, [('clatter', [(10, 23.5)], 0)]),
-    ('LoopBelt', -26, 1.5, [('belt', [(24, 36.5)], 0)]),
     ('LoopPump', -26, 1, [('pump', [(3, 14)], 0)]),
     ('LoopRefinery', -26, 1.5, [('boil', [(5, 18.5)], 0), ('generator', [(3, 16.5)], -6)]),
     ('LoopSmelter', -26, 1.5, [('furnace', [(4, 17.5)], 0)]),
@@ -201,6 +204,8 @@ def sources():
     for n, s, *_ in PIECES: use.setdefault(s, []).append(n)
     for n, _, _, L in LOOPS:
         for s, *_ in L: use.setdefault(s, []).append(n)
+    for n, L in (('LoopDrill', ('builder', 'drum')), ('LoopCrusher', ('grinder', 'drum', 'stones')), ('LoopBelt', ('belt',))):   # drill_audio.py
+        for s in L: use.setdefault(s, []).append(n)
     for s, (item, file) in SOURCES.items():
         names = sorted({n[:-4] if n[-4] == '_' and n[-3:].isdigit() else n for n in use[s]})
         print(f"  - {', '.join(names)}: \"{file.rsplit('/', 1)[-1][:-4]}\", {SITE}/details/{item}")

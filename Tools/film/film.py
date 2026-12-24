@@ -560,7 +560,7 @@ def settings(n):
     except Exception as e: print('on the processor:', e, flush=True)
 def shoot(n):
     global FAR
-    globals()['DARK'] = n > 500; globals()['CLEAR'] = 26. if n == 299 else 2.4; globals()['NOW'] = n - 500 if n > 500 else n; FAR = {4: 30000.}.get(NOW, 11000.); clear(); mats.clear(); PARTS.clear(); BODIES.clear(); go = SHOTS[n](); settings(n); S.view_settings.exposure += A.lift; S.render.use_motion_blur = S.render.use_motion_blur and not A.still; count = round(SECONDS[n] * FPS); S.frame_start, S.frame_end = 1, count; asked = [int(f) for f in A.frames.split(',')] if A.frames else list(range(1, count + 1, A.step)); keyed = set()
+    globals()['DARK'] = n > 500; globals()['CLEAR'] = 26. if n == 299 else 2.4; globals()['NOW'] = 10 if n == 788 else n - 500 if n > 500 else n; FAR = {4: 30000.}.get(NOW, 11000.); clear(); mats.clear(); PARTS.clear(); BODIES.clear(); go = SHOTS[n](); settings(n); S.view_settings.exposure += A.lift; S.render.use_motion_blur = S.render.use_motion_blur and not A.still; count = round(SECONDS[n] * FPS); S.frame_start, S.frame_end = 1, count; asked = [int(f) for f in A.frames.split(',')] if A.frames else list(range(1, count + 1, A.step)); keyed = set()
     for f in sorted({q for a in asked for q in (a - 1, a, a + 1)}):   # its neighbours too, for the blur
         for o in go((f - 1) / FPS, f) + [cam]: key(o, f, 'location', 'rotation_euler' if o.rotation_mode == 'XYZ' else 'rotation_quaternion', 'scale')
         if cam.data.dof.use_dof: cam.data.dof.keyframe_insert('focus_distance', frame=f)

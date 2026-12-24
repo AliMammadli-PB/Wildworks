@@ -13,7 +13,7 @@ def meeting(who=('You', 'Nigar', 'Rauf'), chart=True, lean=.17, wireless=True):
     for n in who: a = SEEN[n]; b = beside(n, a[0], a[1], a[2], lean, .97); b.pose(Stand=1); out[n] = b
     return w, out
 def heed(b, t, seed, at=0., nod=0., turn=0.):   # somebody who listens: breath, a head that is never quite still
-    b.bend('head', (0, 1, 0), at + .016 * wobble(seed, t, .7) + nod); b.bend('neck01', (0, 0, 1), .05 * wobble(seed + 1, t, .35) + turn); b.bend('spine01', (0, 1, 0), .012 * math.sin(1.6 * t + seed)); b.pose(Stand=1)
+    b.bend('head', (0, 1, 0), at + .016 * wobble(seed, t, .7) + nod); b.bend('neck01', (0, 0, 1), .05 * wobble(seed + 1, t, .35) + turn); b.bend('spine01', (0, 1, 0), .012 * math.sin(1.6 * t + seed)); b.pose(round(t * FPS) + 1, Stand=1)
 def rests(b, k, tip, way, s=1): return b.hand(k, Vector(tip), way, (0, .12 * s, 1), .165)
 def dial(w, f, much):
     m = mats['SetDial'].node_tree.nodes['Principled BSDF'].inputs['Emission Strength']; m.default_value = much; m.keyframe_insert('default_value', frame=f)

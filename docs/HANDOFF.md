@@ -13,6 +13,8 @@ Mühərrik onsuz da 5.9-dur (ən yeni). Hərəsi ayrıca söndürülə bilir. D�
 | Dağ daşlığı (`IsleScree`, `GX_Scree1-5`) | yalnız yerin şəkli | sınıq daş, 100 m²-də 95 (57-si yataq, 38-i tək daşlar), 18-30 m-də itir | `-wwnostones` |
 
 PC-də: `git lfs pull`, `python Tools/island_surfaces.py`, `make_world.ps1 -Only found_import,found_skins,island_ground`, kompilyasiya, sonra `look.ps1` (`dlss`, `nomega`, `nostones`). Yoxla: `r.MegaLights.EnableForProject`, `r.MegaLights.Allowed` və `bAllowMegaLights` adları 5.9-da varmı (sənəddə yalnız `Allowed` tapıldı); jurnalda "GENESIS light: MegaLights on"; daşlar kölgəsiz yaxşı otururmu; maili yerdə havada qalırmı. Daşların meşədə qiyməti ən çoxu .5 ms olmalıdır (4K DLSS Quality).
+Dizayn yoxlaması ikisini də təsdiqlədi (0eaa489e, Blender şəkilləri). Oyunda bax: gəzəndə daşlar 30 m-də birdən peyda olurmu; kölgəsiz havada durmuş kimi görünürmü (görünürsə, toxunduqları yeri tündləşdir); FPS əvvəl və sonra.
+Çınqıla növbəti dəfə toxunanda (yığmağı saxlamır): yataqlar (`GX_Shingle1-3`) yalnız yerin çınqıl qatında, ortada sıx olsun; qumda yalnız tək daşlar (`GX_Shingle4-7`) qalsın.
 Götürülmədi: Nanite tessellation (hələ experimental, 5.8-də landşaftda səhv bildirilib), Mesh Terrain, Nanite Foliage (experimental).
 
 ## 0.9.3: 0.9.2-dən sonra (`feature/0.9.3`, yalnız kod, kompilyasiya olunmayıb)

@@ -180,4 +180,4 @@ def f(): # boards on two straps, a brace, a wooden latch on both sides
     for s in (-1, 1): x = s * 2.4 - (3 if s < 0 else 0); pipe(path((x, 82, 92), (x + s * 5, 82, 97), (x + s * 5, 82, 111), (x, 82, 116), n=4), 1.3, cut_(), 9, (.2, 40))
     board((-6.4, 62, 122), (-6.4, 99, 122), 5, 2.4, (1, 0, 0), 'Beam', .5, 0)
 
-if __name__ == '__main__': run(('PlayerHouse',))
+if __name__ == '__main__': run(('PlayerHousePanes', 'PlayerHouseDoor'))

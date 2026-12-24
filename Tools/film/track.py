@@ -33,19 +33,19 @@ class Track:
     def beep(s, db, a, b, every=.92, f=880.):
         t = np.arange(int(.20 * R)) / R; y = (np.sin(2 * np.pi * f * t) + .35 * np.sin(2 * np.pi * 2 * f * t)) * np.clip(t * 200, 0, 1) * np.clip((.20 - t) * 60, 0, 1) * 10 ** (db / 20) * .7
         while a < b: s.put(s.a, np.stack([y, y * .8], 1), int((s.at[s.k] + a) * R)); a += every
-    def say(s, line, at, db=-3., how=''): y = read(line, how, A.words); s.put(s.v, y / (np.abs(y).max() + 1e-9) * 10 ** (db / 20), int((s.at[s.k] + at) * R))
+    def say(s, line, at, db=-3., how=''): y = read(line, how, A.words); y = y[:, :1].repeat(2, 1); s.put(s.v, y / (np.abs(y).max() + 1e-9) * 10 ** (db / 20), int((s.at[s.k] + at) * R))
     def put(s, to, y, i):
         if i < 0: y = y[-i:]; i = 0
         y = y[:max(0, s.n - i)]; to[i:i + len(y)] += y
     def save(s, out):
-        k = int(.12 * R); v = np.abs(s.v).max(1); c = np.concatenate([[0.], np.cumsum(v ** 2)]); i = np.arange(s.n); e = np.sqrt((c[np.minimum(i + k, s.n)] - c[np.maximum(i - k, 0)]) / (2 * k)); duck = 1 - .45 * np.clip(e / .05, 0, 1)   # the world steps back a little under a voice
+        k = int(.12 * R); v = np.abs(s.v).max(1); c = np.concatenate([[0.], np.cumsum(v ** 2)]); i = np.arange(s.n); e = np.sqrt((c[np.minimum(i + k, s.n)] - c[np.maximum(i - k, 0)]) / (2 * k)); duck = 1 - .62 * np.clip(e / .04, 0, 1)   # the world steps back a little under a voice
         y = s.a * duck[:, None] + s.v; p = np.abs(y).max(); y = np.tanh(y * 1.05) if p > .9 else y; y *= min(1., .89 / np.abs(y).max()); e = int(.02 * R); y[:e] *= np.linspace(0, 1, e)[:, None]; y[-e:] *= np.linspace(1, 0, e)[:, None]
         subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ac', '2', '-ar', str(R), '-i', '-', '-c:a', 'flac', '-sample_fmt', 's16', str(out)], input=y.astype('f4').tobytes(), check=True); print(out, round(s.n / R, 2), 's, peak before', round(float(p), 2))
 def ring(f0=3100., sec=.5, seed=1):   # a key on its ring: a few high tones that do not fit together
     g = np.random.default_rng(seed); t = np.arange(int(sec * R)) / R; y = sum(a * np.sin(2 * np.pi * f0 * m * t + g.uniform(0, 6)) * np.exp(-t * d) for m, a, d in ((1, 1, 16), (1.47, .7, 22), (2.09, .5, 30), (2.56, .35, 38))); return np.stack([y, y * .8], 1)
 def score(T):
     if T.shot('m01'):   # the iron touches the board at .2 and again after 2.6 s, the radio answers
-        T.bed('forest_morning', -37, 0, 17.8, .8, .9, 'lowpass=f=2200'); T.bed('wind_winter', -40, 0, 17.8, .8, .9, 'lowpass=f=500'); T.hit('click_001', -26, .25); T.hit('radio_tuning_000', -24, .9, 'highpass=f=400,lowpass=f=3200', sec=1.5); T.hit('click_002', -28, 2.6); T.hit('radio_shortwave', -25, 3.3, 'highpass=f=400,lowpass=f=3000', 2., 1.9)
+        T.bed('forest_morning', -33, 0, 17.8, .8, .9, 'lowpass=f=2200'); T.bed('wind_winter', -36, 0, 17.8, .8, .9, 'lowpass=f=500'); T.hit('click_001', -26, .25); T.hit('radio_tuning_000', -24, .9, 'highpass=f=400,lowpass=f=3200', sec=1.5); T.hit('click_002', -28, 2.6); T.hit('radio_shortwave', -25, 3.3, 'highpass=f=400,lowpass=f=3000', 2., 1.9)
     if T.shot('m02'):   # he comes up at .0 to 1.1 s
         T.hit('metal_blow_001', -25, .12, 'highpass=f=300,lowpass=f=4000')
         for i in range(5): T.hit(f'click_00{i % 4}', -27 - i % 2 * 3, .30 + .085 * i)
@@ -61,7 +61,7 @@ def score(T):
     if T.shot('m07'):   # quiet; at 2.75 s something is out there
         T.bed('plane_cabin', -25, -.10, 5.0, .2, .05); T.bed('cabin_rattle_001', -36, 0, 5.); T.hit('geese_near', -27, 2.55, 'lowpass=f=2200', .5, 2.45)
     if T.shot('m08'):   # the flock comes at us, the last one into the propeller
-        T.bed('plane_outside', -23, -.05, 2.2, .05, .01, skip=3.); T.hit('geese_near', -13, -.1, skip=2., sec=2.3); T.hit('wing_beats_000', -15, .15, sec=1.9); T.hit('wing_beats_001', -13, .75, sec=1.4); T.hit('metal_blow_001', -7, 2.02); T.hit('glass_crack_001', -12, 2.06); T.boom(-7, 2.04, 52); A.bare or T.say('F09', .12, -3, 'highpass=f=120')
+        T.bed('plane_outside', -23, -.05, 2.2, .05, .01, skip=3.); T.hit('geese_near', -16, -.1, skip=2., sec=2.3); T.hit('wing_beats_000', -15, .15, sec=1.9); T.hit('wing_beats_001', -13, .75, sec=1.4); T.hit('metal_blow_001', -7, 2.02); T.hit('glass_crack_001', -12, 2.06); T.boom(-7, 2.04, 52); A.bare or T.say('F09', .12, -3, 'highpass=f=120')
     if T.shot('m09'):   # jolts of the picture at .30, 1.50 and 2.70 s, the look at the dials 1.05, the line 1.90
         T.bed('engine_cough_001', -17, 0, .95, .01, .10, how='lowpass=f=2600', skip=5.0); T.hit('engine_cough_001', -13, 1.42, 'lowpass=f=2200', 6.2, .55)
         T.bed('wind_door', -25, 0, 4.0, .05, .05, how='lowpass=f=1500', curve=((0, .45), (1.0, .8), (4., 1.7))); T.bed('cabin_rattle_000', -27, 0, 4.0, .02, .05, curve=((0, .8), (.3, 1.6), (.8, .7), (1.5, 1.7), (2., .7), (2.7, 2.0), (3.3, .9), (4, 1.)))
@@ -69,9 +69,9 @@ def score(T):
         T.hit('webbing_creak_000', -24, .45, sec=1.2); T.hit('webbing_creak_001', -22, 2.55, sec=1.3); T.beep(-27, .15, 4.0)
         A.bare or T.say('F10', 1.90, -3, 'highpass=f=120')
     if T.shot('m10'):   # she calls, he nods at 1.75 and lets go at 2.75; the next call goes on over the cut
-        T.bed('wind_door', -20, -.05, 3.9, .15, .05); T.bed('cabin_rattle_001', -29, 0, 3.9, how='lowpass=f=3000'); T.beep(-31, .27, 3.8); T.hit('cloth_flap', -20, .1, sec=2.7, skip=2.); T.hit('webbing_creak_002', -22, 2.35, sec=.8); T.hit('chute_open_002', -16, 2.95, 'lowpass=f=1500', sec=.8)
+        T.bed('wind_door', -23, -.05, 3.9, .15, .05); T.bed('cabin_rattle_001', -29, 0, 3.9, how='lowpass=f=3000'); T.beep(-31, .27, 3.8); T.hit('cloth_flap', -20, .1, sec=2.7, skip=2.); T.hit('webbing_creak_002', -22, 2.35, sec=.8); T.hit('chute_open_002', -16, 2.95, 'lowpass=f=1500', sec=.8)
         A.bare or (T.say('D027', .10, -3, 'highpass=f=120'), T.say('F11', 2.82, -4, 'highpass=f=160,lowpass=f=6500'))
-    if T.shot('m11'): T.bed('wind_door', -16, -.05, 3.85, .05, .08, 'highpass=f=90', 8., ((0, 1.2), (3.8, .8))); T.bed('cloth_flap', -20, 0, 3.8, .05, .05, skip=6.); T.hit('chute_open_000', -6, 3.55); T.boom(-9, 3.62, 40)
+    if T.shot('m11'): T.bed('wind_door', -18, -.05, 3.85, .05, .08, 'highpass=f=90,equalizer=f=1800:t=q:w=.7:g=-6', 8., ((0, .75), (1.5, .8), (2.1, 1.25), (3.8, .9))); T.bed('cloth_flap', -24, 0, 3.8, .05, .05, skip=6.); T.hit('chute_open_000', -6, 3.55); T.boom(-9, 3.62, 40)
     if T.shot('m12'): T.bed('wind_canopy', -26, -.1, 10., .5, .3); T.hit('webbing_creak_000', -26, .3); T.hit('cloth_flap', -28, 1., 'lowpass=f=2500', 9., 4.); A.bare or T.say('F12', 1.15, -7, 'highpass=f=250,lowpass=f=4200,aecho=.8:.5:180|320:.22|.12')
     if T.shot('m13'): T.hit('webbing_creak_001', -19, .1); T.hit('webbing_creak_002', -21, 2.5, sec=2.4); T.hit('cloth_flap', -24, 0, 'lowpass=f=3500', 14., 4.9)
     if T.shot('m14'):   # the crowns

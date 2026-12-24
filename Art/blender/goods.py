@@ -182,7 +182,7 @@ def cast(at, turn, m, L=26., w=9.6, h=7.): # a bar poured into an open mould: th
         rows.append(row)
     for a, b_ in zip(rows, rows[1:]): F += [(b_[i], b_[(i + 1) % R], a[(i + 1) % R], a[i]) for i in range(R)]
     F.append(tuple(rows[-1][::-1])); k = len(parts); quads(V, F, m, True, 1.1); moved(k, T(*at, turn))
-def three(m): cast((-.3, -6.1, 0), .025, m); cast((.4, 6.1, 0), pi - .03, m); cast((.6, .2, 6.75), .075, m)
+def three(m): cast((-.3, -6.1, 0), .004, m); cast((.4, 6.1, 0), pi - .004, m); cast((.6, .2, 6.75), .006, m)
 @good('Copper')
 def f(): three(COPPER_())
 @good('Ingot')

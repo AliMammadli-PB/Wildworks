@@ -21,6 +21,7 @@
 #include "LandscapeProxy.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
+#include "Misc/ScopeExit.h"
 #include "Sound/SoundBase.h"
 #include "UObject/UObjectIterator.h"
 #define GX(A,E,T) Tr(TEXT(A),TEXT(E),TEXT(T))
@@ -690,6 +691,7 @@ void UGenesisSession::Camps()
 			L->ComponentTags.Add("Signal");
 			L->RegisterComponent();
 			Set->Tags.Add("Recorder");
+			Recorders.Add(Set);
 		}
 	}
 	LayFilters();
@@ -897,34 +899,42 @@ void UGenesisSession::WildTick(float Dt)
 		if (Now) {Feedback(FString::Printf(TEXT("%s   %s"),*WWKeyName(WWKey("Eat")),*GX("Ye. Aclıq yaraları sağaltmır, sonra canını alır","Eat. Hunger keeps wounds from closing, then it takes your health","Ye. Açlık yaraları kapatmaz, sonra canını alır")));ToastTime=6;}
 	}
 	LifeTick(Dt);
-	if ((WildClock+=Dt)<1) return;
-	WildClock=0;
-	Berries();
-	Grows();
-	FirstTick();
-	if (Slot!=GXVale) return;
-	IsleTick();
-	MapWalk();
-	if (bScout) MapWalk(&ScoutAt);
-	NotesTick();
+	// Once a second, but not all of it in one frame: together it took as long as a whole frame has, and one was lost every second.
+	if ((WildClock+=Dt)>=1&&!WildPart) {WildClock=0;WildPart=1;}
+	if (!WildPart) return;
+	const int32 Part=WildPart++;
 	const FVector Here=C->GetActorLocation();
-	Lend(Here,3500,8);
-	int32 Back=0;
-	for (int32 I=Loans.Num()-1;I>=0&&Back<8;I--)
+#if !UE_BUILD_SHIPPING
+	// dev: -gxwildcost names every part that takes longer than a millisecond
+	static const bool bCost=FParse::Param(FCommandLine::Get(),TEXT("gxwildcost"));
+	const double Began=FPlatformTime::Seconds();
+	ON_SCOPE_EXIT {if (const double Took=(FPlatformTime::Seconds()-Began)*1000;bCost&&Took>1) UE_LOG(LogTemp,Display,TEXT("GENESIS WILD part %d took %.1f ms"),Part,Took);};
+#endif
+	if (Part==1) {Berries();Grows();FirstTick();if (Slot!=GXVale) WildPart=0;return;}
+	if (Part==2) {IsleTick();MapWalk();if (bScout) MapWalk(&ScoutAt);return;}
+	if (Part==3) {NotesTick();return;}
+	if (Part<8) // two trees at a time are lent and two given back
 	{
-		auto* Tree=Loans[I].Tree.Get();
-		if (Tree&&(Tree->bSpent||Tree->HitsRemaining()<Tree->Hits||FVector::DistSquared2D(Loans[I].Was.GetLocation(),Here)<7000.*7000)) continue;
-		if (Tree)
+		Lend(Here,3500,2);
+		int32 Back=0;
+		for (int32 I=Loans.Num()-1;I>=0&&Back<2;I--)
 		{
-			if (auto* Wood=Loans[I].From.Get()) Wood->UpdateInstanceTransform(Loans[I].At,Loans[I].Was,true,true,true);
-			Tree->Destroy();Back++;
+			auto* Tree=Loans[I].Tree.Get();
+			if (Tree&&(Tree->bSpent||Tree->HitsRemaining()<Tree->Hits||FVector::DistSquared2D(Loans[I].Was.GetLocation(),Here)<7000.*7000)) continue;
+			if (Tree)
+			{
+				if (auto* Wood=Loans[I].From.Get()) Wood->UpdateInstanceTransform(Loans[I].At,Loans[I].Was,true,true,true);
+				Tree->Destroy();Back++;
+			}
+			Loans.RemoveAtSwap(I);
 		}
-		Loans.RemoveAtSwap(I);
+		return;
 	}
+	WildPart=0;
 	const float Clock=C->GetWorld()->GetTimeSeconds();
-	for (TActorIterator<AStaticMeshActor> A(C->GetWorld());A;++A)
-		if (A->Tags.Num()>2&&A->Tags[2]=="Recorder")
-			if (auto* L=A->FindComponentByClass<UPointLightComponent>()) L->SetIntensity(S->Found.Contains(PlaceOf(*A))?0:int32(Clock)%2?14:1);
+	for (const auto& Weak:Recorders)
+		if (auto* A=Weak.Get())
+			if (auto* L=A->FindComponentByClass<UPointLightComponent>()) L->SetIntensity(S->Found.Contains(PlaceOf(A))?0:int32(Clock)%2?14:1);
 	Beasts.RemoveAll([](const TWeakObjectPtr<AWWAnimal>& A){return !A.IsValid();});
 	if ((BeastClock+=1)>20)
 	{

@@ -502,6 +502,8 @@ public:
 	TArray<FGXLoan> Loans; // trees of the wide wood that are real ones while the player is near
 	TArray<TWeakObjectPtr<UInstancedStaticMeshComponent>> Woods,Thicket,Herbs;
 	float WildClock=0,BeastClock=0;
+	int32 WildPart=0; // which part of the work of once a second comes next; 0: none until the second is over
+	TArray<TWeakObjectPtr<AStaticMeshActor>> Recorders; // of the crew, with the lamp that blinks
 	int32 BerryDay=-1;
 	bool bHungry=false;
 	FRandomStream Wilds{2087};

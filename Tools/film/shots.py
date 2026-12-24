@@ -185,7 +185,7 @@ def s11():
     """Ali falls away from the plane into the dark, looking up."""
     S.view_settings.exposure = 0.2
     sky('qwantani_moonrise_puresky', .60, 80, .035, back=.5); sea(16000, 1., -900); clouds(-520, -260, 3600, 300, .16, .03, 2.)
-    friends.palette('ali').update(wind=(.25, -1.9, 1.1), ease=.024, grow=.06, leash=.050, legroom=.018); friends.WIND['ali'] = (.35, -1.1, .9); friends.MESSY['ali'] = .7
+    friends.palette('ali').update(wind=(.25, -1.9, 1.1), ease=.024, grow=.06, leash=.050, legroom=.018); friends.WIND['ali'] = (.6, -2.4, 2.2); friends.MESSY['ali'] = 1.6
     e = friend('ali', {'spine__001': (8, 0, 0), 'spine__003': (8, 0, 0), 'spine__004': (8, 0, 0), 'spine__006': (10, 6, 0), 'thigh_L': (-62, 0, 12), 'thigh_R': (-30, 0, -16), 'shin_L': (82, 0, 0), 'shin_R': (52, 0, 0)}, {'jawOpen': .40, 'browInnerUp': 1.0, 'mouthStretchLeft': .7, 'mouthStretchRight': .7, 'mouthUpperUpLeft': .3, 'mouthUpperUpRight': .3}, gaze=(0, 8), at=(0, 0, 0), hands={'R': ((-.40, -.36, 1.56), (-.15, -.70, .70), (-.55, .45, .60), (-.62, .02, 1.22)), 'L': ((.47, -.30, 1.40), (.35, -.85, .30), (.55, .40, .65), (.62, .06, 1.10))}, grip={'R': dict(index=(8, 12, 8), middle=(12, 16, 9), ring=(16, 20, 10), pinky=(14, 20, 10), thumb=(-4, 2, 4)), 'L': dict(index=(10, 14, 8), middle=(14, 16, 9), ring=(18, 20, 10), pinky=(16, 20, 10), thumb=(-4, 2, 4))}, wear=straps, below=True)
     e.rotation_euler = [math.radians(v) for v in (-78, 6, 14)]; e.location = (0, -.9, -1.9); lamp((2.6, 2.6, -2.4), (-.3, .6, -1.7), 190, .22, (.50, .70, 1)); lamp((-1.6, -.9, .4), (-.2, .5, -1.6), 7, .4, (1, .16, .08)); moon((.9, .2, .35), 1.1); camera((-.02, 1.20, -.02), (-.13, .43, -1.66), 19, 2.8, (-.42, .80, -1.74), 168); S.camera.data.shift_y = .012; lamp((-1.5, 1.6, -2.6), (-.42, .82, -1.75), .8, .25, (.55, .74, 1))
 def s98(near=False):
@@ -195,39 +195,32 @@ def s98(near=False):
 def s97():
     """The same, from under the hem: seams, lines, links, risers."""
     s98(True)
-def s96():
-    """Shot 12 with the new parachutes, for approval."""
+def s12():
+    """Three parachutes against the moon: navy, rust and olive, already far apart."""
     S.view_settings.exposure = 0.45
     sky('qwantani_moonrise_puresky', .60, 90, .03, back=.55, tint=(.7, .82, 1)); clouds(-520, -170, 6500, 520, .45, .02, 6.)
     for who, x, y, z, col, glow in (('rauf', -11.5, 34, 3.2, (.10, .28, 1), (.55, .72, 1)), ('nigar', .2, 27, -1.6, (1, .34, .05), (1, .70, .42)), ('ali', 8.2, 21, 1.9, (.12, 1, .28), (.80, 1, .70))):
         s = random.Random(who).uniform(-1, 1); e = friend(who, {'thigh_L': (-24, 0, 4), 'thigh_R': (-12, 0, -4), 'shin_L': (30, 0, 0), 'shin_R': (22, 0, 0), 'spine__006': (-14, 10 * s, 0)}, {}, at=(x, y, z), turn_z=-20 + 30 * s, hands={'R': ((x - .22, y - .06, z + 1.86), (0, 0, 1), (0, -1, 0), (x - .6, y, z + 1.4)), 'L': ((x + .22, y - .06, z + 1.86), (0, 0, 1), (0, -1, 0), (x + .6, y, z + 1.4))}, grip={'R': PINCH, 'L': PINCH}, size='4K', frames=(10, 6), wear=straps, below=True); chute.canopy((x + s * .5, y + .3, z + 7.8), 3.4, {'rauf': 'blue', 'nigar': 'rust', 'ali': 'olive'}[who], (x, y + .02, z + 1.47), glow, 20, seed=len(who), tilt=({'rauf': 9, 'nigar': -3, 'ali': -8}[who], -4), via=[friends.held(e, k)[0] for k in 'RL'])
-    s = D.lights.new('Moon', 'SUN'); s.energy = 1.7; s.angle = .009; s.color = (.68, .80, 1); o = D.objects.new('Moon', s); S.collection.objects.link(o); o.rotation_euler = (V(0, 0, 0) - V(.25, 1, .45)).to_track_quat('-Z', 'Y').to_euler(); camera((0, -4.5, 2.2), (0, 27, 4.6), 31, 5.6, (0, 27, 3)); fill = moon((-.80, -.55, .30), .42); fill.data.angle = .02; S.cycles.volume_step_rate = 4; S.cycles.volume_max_steps = 256
-def s12():
-    """Three parachutes against the moon: blue, orange and green, already far apart."""
-    S.view_settings.exposure = 0.45
-    sky('qwantani_moonrise_puresky', .60, 90, .03, back=.55, tint=(.7, .82, 1)); clouds(-520, -170, 6500, 520, .45, .02, 6.)
-    for who, x, y, z, col, g in (('rauf', -11.5, 34, 3.2, (.10, .28, 1), (.10, .22, .55)), ('nigar', .2, 27, -1.6, (1, .34, .05), (.62, .22, .05)), ('ali', 8.2, 21, 1.9, (.12, 1, .28), (.12, .36, .16))):
-        s = random.Random(who).uniform(-1, 1); e = friend(who, {'thigh_L': (-24, 0, 4), 'thigh_R': (-12, 0, -4), 'shin_L': (30, 0, 0), 'shin_R': (22, 0, 0), 'spine__006': (-14, 10 * s, 0)}, {}, at=(x, y, z), turn_z=-20 + 30 * s, hands={'R': ((x - .22, y - .06, z + 1.86), (0, 0, 1), (0, -1, 0), (x - .6, y, z + 1.4)), 'L': ((x + .22, y - .06, z + 1.86), (0, 0, 1), (0, -1, 0), (x + .6, y, z + 1.4))}, grip={'R': PINCH, 'L': PINCH}, size='4K', frames=(10, 6), wear=straps, below=True); canopy((x + s * .5, y, z + 7.6), 3.5, g, (x, y, z + 1.55), col, 85)
-    s = D.lights.new('Moon', 'SUN'); s.energy = 1.7; s.angle = .009; s.color = (.68, .80, 1); o = D.objects.new('Moon', s); S.collection.objects.link(o); o.rotation_euler = (V(0, 0, 0) - V(.25, 1, .45)).to_track_quat('-Z', 'Y').to_euler(); camera((0, -4.5, 2.2), (0, 27, 4.6), 31, 5.6, (0, 27, 3)); S.cycles.volume_step_rate = 4; S.cycles.volume_max_steps = 256
+    s = D.lights.new('Moon', 'SUN'); s.energy = 1.7; s.angle = .009; s.color = (.68, .80, 1); o = D.objects.new('Moon', s); S.collection.objects.link(o); o.rotation_euler = (V(0, 0, 0) - V(.25, 1, .45)).to_track_quat('-Z', 'Y').to_euler(); camera((0, -4.5, 2.2), (0, 27, 4.6), 31, 5.6, (0, 27, 3)); fill = moon((-.80, -.55, .30), .75); fill.data.angle = .02; S.cycles.volume_step_rate = 4; S.cycles.volume_max_steps = 256
 def s13():
     """Ali under the canopy, green light on the face; the other two lights are going out."""
     S.view_settings.exposure = 0.6
     sky('qwantani_moonrise_puresky', .52, 90, .05, back=.25, tint=(.7, .82, 1)); clouds(-420, -160, 5200, 420, .42, .02, 4.); x, y, z = 0, 0, 0
-    e = friend('ali', LEAN(0, 2, 26, 3), {'browInnerUp': 1.5, 'jawOpen': .10, 'mouthFrownLeft': 1.2, 'mouthFrownRight': 1.2}, gaze=(14, -3), at=(0, 0, 0), hands={'R': ((-.215, -.10, 1.86), (.42, -.10, .90), (-.80, -.45, .35), (-.60, -.10, 1.40)), 'L': ((.215, -.10, 1.86), (-.42, -.10, .90), (.80, -.45, .35), (.60, -.10, 1.40))}, grip={'R': dict(index=(66, 76, 40), middle=(68, 78, 42), ring=(70, 80, 42), pinky=(72, 80, 42), thumb=(26, 26, 28)), 'L': dict(index=(66, 76, 40), middle=(68, 78, 42), ring=(70, 80, 42), pinky=(72, 80, 42), thumb=(26, 26, 28))}, wear=straps); web = cloth_look('Riser', 'hessian_230', (.03, .03, .03), .05, 1.2, .2)
+    e = friend('ali', LEAN(0, 2, 26, 3), {'browInnerUp': 1.5, 'jawOpen': .10, 'mouthFrownLeft': 1.2, 'mouthFrownRight': 1.2}, gaze=(14, -3), at=(0, 0, 0), hands={'R': ((-.215, -.10, 1.86), (.42, -.10, .90), (-.80, -.45, .35), (-.60, -.10, 1.40)), 'L': ((.215, -.10, 1.86), (-.42, -.10, .90), (.80, -.45, .35), (.60, -.10, 1.40))}, grip={'R': dict(index=(66, 76, 40), middle=(68, 78, 42), ring=(70, 80, 42), pinky=(72, 80, 42), thumb=(26, 26, 28)), 'L': dict(index=(66, 76, 40), middle=(68, 78, 42), ring=(70, 80, 42), pinky=(72, 80, 42), thumb=(26, 26, 28))}, wear=straps); web = cloth_look('Riser', 'hessian_230', (.085, .080, .060), .05, 1.2, .3)
     bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get(); steel = metal('Ring', (.5, .5, .5), .3)
     for side, k in (('R', -1), ('L', 1)):
         c, ax = friends.held(e, side); ax = ax if ax.z > 0 else -ax; low = S.ray_cast(dg, V(k * .092, -1, 1.345), V(0, 1, 0))[1]; q = [low + V(0, -.016, 0), low + V(k * .004, -.030, .075), V(k * .115, min(low.y - .02, -.06), 1.53), c - ax * .05, c, c + ax * .05, V(k * .235, c.y + .01, 2.45)]; d = np.r_[0, np.cumsum([(q[i + 1] - q[i]).length for i in range(6)])]; u = np.linspace(0, d[-1], 60); p = np.stack([np.interp(u, d, [v[i] for v in q]) for i in range(3)], 1)
         for _ in range(5): p[1:-1] = (p[:-2] + p[2:] + 2 * p[1:-1]) / 4
-        band(p, np.tile([0, -1., 0], (60, 1)), .0135, web, 0); buckle(p[1] + [0, -.006, 0], np.array([0, 0, 1.]), np.array([0, -1., 0]), .026, .022, steel)
+        band(p, np.tile([0, -1., 0], (60, 1)), .0190, web, 0); rear = np.stack([np.interp(np.linspace(0, 1, 30), (0, .3, 1), v) for v in ((k * .100, k * .118, k * .215), (.075, .070, .13), (1.44, 1.60, 2.45))], 1); band(rear, np.tile([0, -1., 0], (30, 1)), .0190, web, 0); buckle(p[1] + [0, -.006, 0], np.array([0, 0, 1.]), np.array([0, -1., 0]), .026, .022, steel)
     lamp((.16, -.46, 1.26), (0, -.05, 1.62), .9, .30, (.80, 1, .84)); lamp((1.4, 1.5, 2.3), (0, 0, 1.6), 42, .3, (.62, .78, 1)); lamp((1.3, -1.3, 2.1), (0, 0, 1.6), 9, .5, (.56, .72, 1)); camera((-.34, -1.86, 1.52), (.02, 0, 1.725), 38, 1.8, (.01, -.07, 1.66), 4)
 def s14():
     """Branches in the dark: the last moment before the blow."""
     S.view_settings.exposure = .75
     sky('qwantani_moonrise_puresky', .60, 90, .05, back=.35, tint=(.7, .82, 1)); r = random.Random(2); t = kit('fir_sapling_medium', ('_b_', '_c_'))
     for x, y, z, sc, lean in ((-.9, 1.5, -4.6, 1., 8), (1.2, 2.3, -5.2, 1.05, -10), (.2, 3.8, -4.2, 1., 4), (-2.6, 3.6, -3.8, 1., 6), (2.9, 4.4, -4.0, 1., -4), (.1, 6.8, -3., 1.1, 0)): put(r.choice(t), (x, y, z), (lean, lean, r.uniform(0, 360)), sc)
-    lamp((.1, -.3, .1), (.1, 2, -.6), 3.2, .10, (.80, .95, 1)); moon((.5, .7, 1.1), 2.2); web = cloth_look('Riser', 'hessian_230', (.05, .05, .05), .05, 1.2, .2); knot = V(-.10, 1.05, -.42); line = simple('Line', (.20, .20, .18), .8)
-    for k in range(7): end = V(.9 + .16 * k, 2.4 + .1 * k, 1.5 - .1 * k); cord('Line', np.array([knot.lerp(end, t) + V(.06 * t * math.sin(k * 2 + t * 5), 0, -.16 * math.sin(3.14 * t) + .02 * t * math.sin(k + 9 * t)) for t in np.linspace(0, 1, 30)]), .0022, line)
-    p = np.array([[-.10 - .75 * t, 1.05 - .35 * t, -.42 - .42 * t + .07 * math.sin(t * 5)] for t in np.linspace(0, 1, 24)]); band(p, np.tile([.2, -1., .3], (24, 1)), .016, web, 0)
+    lamp((.1, -.3, .1), (.1, 2, -.6), 3.2, .10, (.80, .95, 1)); moon((.5, .7, 1.1), 2.2); web = cloth_look('Riser', 'hessian_230', (.085, .080, .060), .05, 1.2, .3); knot = V(-.10, 1.05, -.42); line = simple('Line', (.40, .38, .33), .75); steel = metal('Link', (.55, .55, .54), .30)
+    for k in range(6): end = V(.9 + .16 * k, 2.4 + .1 * k, 1.5 - .1 * k); cord('Line', np.array([(knot + V((k - 2.5) * .011, 0, .012)).lerp(end, t) + V(.06 * t * math.sin(k * 2 + t * 5), 0, -.16 * math.sin(3.14 * t) + .02 * t * math.sin(k + 9 * t)) for t in np.linspace(0, 1, 30)]), .0022, line)
+    p = np.array([[-.10 - .75 * t, 1.05 - .35 * t, -.42 - .42 * t + .07 * math.sin(t * 5)] for t in np.linspace(0, 1, 24)]); band(p, np.tile([.2, -1., .3], (24, 1)), .0215, web, 0); c_ = [knot + V(*q) for q in ((-.036, 0, .014), (.036, 0, .014), (.028, 0, -.030), (-.028, 0, -.030), (-.036, 0, .014))]; [cord('Link', np.array([c_[q], c_[q + 1]]), .0045, steel) for q in range(4)]
     camera((0, 0, 0), (.25, 2.4, -.75), 24, 2.4, (.2, 1.7, -.5), 18)
 def s15():
     """Grey morning: Ali on his back in the moss, opening his eyes."""

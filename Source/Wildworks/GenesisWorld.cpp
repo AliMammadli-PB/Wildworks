@@ -185,6 +185,12 @@ const FGenesisDef* UGenesisSave::Recipe(const FGXUnit& U) const
 	for (int32 I:*List) if (!Kept(Catalog->Entries[I].Item)) return &Catalog->Entries[I];
 	return &Catalog->Entries[(*List)[0]];
 }
+TArray<FWWStack> UGenesisSave::KilnPays(const FGenesisDef& D,const TArray<FWWStack>& Lies)
+{
+	auto Out=D.Cost;
+	if (Fires(D,"Coal")&&WWStacks::Count(Lies,Out[1].Item)<Out[1].Count&&WWStacks::Count(Lies,"Coal")>=Out[1].Count) Out[1].Item="Coal";
+	return Out;
+}
 const FGenesisDef* UGenesisSave::Smelts(const TArray<FWWStack>& Lies,FName First) const
 {
 	const FGenesisDef* Out=nullptr;
@@ -192,7 +198,7 @@ const FGenesisDef* UGenesisSave::Smelts(const TArray<FWWStack>& Lies,FName First
 	{
 		if (D.Requires!="Kiln"||D.Group!="Craft"||(Out&&D.Item!=First)) continue;
 		bool bAll=true;
-		for (const auto& T:D.Cost) bAll&=WWStacks::Count(Lies,T.Item)>=T.Count;
+		for (const auto& T:KilnPays(D,Lies)) bAll&=WWStacks::Count(Lies,T.Item)>=T.Count;
 		if (bAll) Out=&D;
 	}
 	return Out;
@@ -201,7 +207,7 @@ int32 UGenesisSave::InKiln(const FGXUnit& U) const
 {
 	auto Lies=U.Input;
 	int32 N=0;
-	while (const auto* D=Smelts(Lies)) {for (const auto& T:D->Cost) WWStacks::Add(Lies,T.Item,-T.Count);N++;}
+	while (const auto* D=Smelts(Lies)) {for (const auto& T:KilnPays(*D,Lies)) WWStacks::Add(Lies,T.Item,-T.Count);N++;}
 	return N;
 }
 FName UGenesisSave::Product(const FGXUnit& U) const
@@ -625,7 +631,7 @@ void UGenesisSave::Simulate(float Step)
 			U.Progress+=Step;
 			if (U.Progress<SmeltSeconds) continue;
 			U.Progress=0;
-			for (const auto& T:D->Cost) Add(U.Input,T.Item,-T.Count);
+			for (const auto& T:KilnPays(*D,U.Input)) Add(U.Input,T.Item,-T.Count);
 			Add(U.Output,D->Item,1);Did(D->Item);Milestones.AddUnique(D->Item);
 			continue;
 		}
@@ -770,6 +776,19 @@ void UGenesisSave::Test()
 		for(int I=0;I<int(SmeltSeconds*20)+4;I++)Sim->Simulate(.1);
 		const auto& Done=Sim->Units.Last();
 		Expect(!Done.Live&&Done.Input.IsEmpty()&&WWStacks::Count(Done.Output,"Copper")==2&&WWStacks::Count(Done.Output,"Ingot")==1&&WWStacks::Count(Sim->Made,"Copper")>=2,TEXT("all three are done, the kiln is out"));
+		// Two pieces, one log and one coal: the coal takes over when the wood has run out, and a save and a load in between change nothing.
+		Sim->Units.Last().Input={{"IronOre",4},{"Wood",1},{"Coal",1}};Sim->Units.Last().Output.Reset();
+		Expect(Sim->InKiln(Sim->Units.Last())==2,TEXT("coal burns in the kiln like wood"));
+		for(int I=0;I<int(SmeltSeconds*5);I++)Sim->Simulate(.1);
+		TArray<uint8> Halfway;UGameplayStatics::SaveGameToMemory(Sim,Halfway);
+		auto* Again=Cast<UGenesisSave>(UGameplayStatics::LoadGameFromMemory(Halfway));
+		if (Again)
+		{
+			Again->Catalog=Sim->Catalog;Again->Validate();Again->Connect();
+			for(int I=0;I<int(SmeltSeconds*20)+4;I++)Again->Simulate(.1);
+		}
+		const auto* Back=Again?Again->Units.FindByPredicate([](const FGXUnit& U){return U.Kind=="Kiln";}):nullptr;
+		Expect(Back&&!Back->Live&&Back->Input.IsEmpty()&&WWStacks::Count(Back->Output,"Ingot")==2,TEXT("a kiln saved while it burns goes on after loading"));
 		Sim->Units.Pop();Sim->Connect();
 	}
 	int Before=Amount(Sim->Units[3].Output);

@@ -577,6 +577,9 @@ public:
 	void DrawToast(AWWHUD& H,float K);
 	// ---- the kiln, in the same window (GenesisKiln.cpp)
 	const FGenesisDef* KilnMakes(FName Raw) const; // what comes of this ore, if it is known
+	bool KilnKnows(const FGenesisDef& D) const; // iron and copper melt in every age; glass and silicon wait for theirs
+	FString KilnRefuses(FName Item) const; // why it does not go in, and what does
+	void KilnLater(FName Done); // what was taken out has no use yet: from which age on it has
 	int32 KilnRole(FName Item) const; // 0 it is smelted, 1 it burns, -1 the kiln has no use for it
 	bool KilnUses(const FGXUnit& U,FName Item) const; // it can go in beside what lies there now
 	FName KilnLies(const FGXUnit& U,int32 Place) const; // 0 the ore in it, 1 the fuel, 2 what is done

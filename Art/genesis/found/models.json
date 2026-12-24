@@ -387,7 +387,7 @@
  "HeapTitanium": {"place": "in GX_BeltTray, 1.6 over its origin", "bump": "none", "axe": false, "note": "the lumps of GX_Titanium, surface at 512", "triangles": 2954},
  "HeapSulfur": {"place": "in GX_BeltTray, 1.6 over its origin", "bump": "none", "axe": false, "note": "the lumps of GX_Salt in sulfur yellow, surface at 512", "triangles": 3024},
  "HeapSalt": {"place": "in GX_BeltTray, 1.6 over its origin", "bump": "none", "axe": false, "note": "the lumps of GX_Salt, surface at 512", "triangles": 2920},
- "PlayerHouse": {"place": "built by the player, the first house", "bump": "mesh", "axe": false, "note": "Nanite on (no glass, no door in it). Origin in the middle of the floor, floor flat at 0, door to +X, ground 45 below, stones to -129; room X -231..231, Y -311..311; kiln at (-150, 150, 5) here, Y -150 in Unreal, mouth to +X", "triangles": 364744},
+ "PlayerHouse": {"place": "built by the player, the first house", "bump": "mesh", "axe": false, "note": "Nanite on (no glass, no door in it). Origin in the middle of the floor, floor flat at 0, door to +X, ground 45 below, stones to -129; room X -231..231, Y -311..311; kiln at (-150, 150, 5) here, Y -150 in Unreal, mouth to +X", "triangles": 365448},
  "PlayerHousePanes": {"place": "PlayerHouse, same transform", "bump": "none", "axe": false, "note": "glass: ClearPane, no Nanite", "triangles": 10},
  "PlayerHouseDoor": {"place": "PlayerHouse, (243, -47.5, 0); in Unreal (243, 47.5, 0)", "bump": "block", "axe": false, "note": "origin at the foot of the hinge; shut it reaches to +Y here (-Y in Unreal); swings outwards by 100", "triangles": 1064}
 }

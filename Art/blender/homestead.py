@@ -158,7 +158,8 @@ def hearth(r): # flat stones for the kiln to stand on, a hood of clay over them 
             w_, o_ = ((Vector((1, 0, 0)), Vector((0, -1, 0))), (Vector((0, 1, 0)), Vector((1, 0, 0))), (Vector((-1, 0, 0)), Vector((0, 1, 0))), (Vector((0, -1, 0)), Vector((-1, 0, 0))))[i]; m = r.uniform(-9, 9) + (8 if q % 2 else -8)
             for a, b in ((-cs - (6 if q % 2 else -6), m), (m, cs + (-6 if q % 2 else 6))): fieldstone(Vector((cx, y0, z + h / 2)) + o_ * (cs - 5) + w_ * (a + b) / 2, w_, o_, (b - a) * .54, 12, h * .57, r)
         z += h; q += 1
-    box((cx, y0, (268 + z) / 2 - 4), (cs * 2 - 12, cs * 2 - 12, z - 268 - 12), black_())
+    box((cx, y0, (250 + z) / 2), (cs * 2 + 3, cs * 2 + 3, z - 252), clay_()); box((cx, y0, z + .4), (cs * 2 - 16, cs * 2 - 16, 1), black_())      # clay between the stones; the mouth of the flue
+    c = cs + 7; q = [Vector((cx + a * c, y0 + b * c, roof_at(cx + a * c) + 11)) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1), (-1, -1))]; Q = [u.lerp(v, i / 7) for u, v in zip(q, q[1:]) for i in range(7)] + [q[-1]]; pipe(Q, 7.5, clay_(), 12, (.4, 120), lumps=.16)      # and round its foot, so that no rain runs in
     for s in (-1, 1): soften(box((cx, y0 + s * 25, z + 7), (10, 9, 14), once('hearth', None)), 1.); soften(box((cx + s * 25, y0, z + 7), (9, 10, 14), once('hearth', None)), 1.)
     soften(box((cx, y0, z + 16), (cs * 2 + 14, cs * 2 + 12, 5.4), once('hearth', None)), 1.4)
 

@@ -35,6 +35,25 @@ FString UGenesisSession::MadeAt(FName Where) const
 	for (int32 I : Recipes) if (S->Catalog->Entries[I].Requires == Where && ++N <= 3) Out += (N > 1 ? TEXT(", ") : TEXT("")) + Name(S->Catalog->Entries[I].Item).ToLower();
 	return N > 3 ? Out + TEXT(" ...") : Out;
 }
+FGXUnit* UGenesisSession::KilnHere() const
+{
+	FGXUnit* Out = nullptr;
+	double Least = 440;
+	for (auto& U : S->Units) if (const double Far = FVector::Dist(U.Pos, C->GetActorLocation()); U.Kind == "Kiln" && Far < Least) { Least = Far; Out = &U; }
+	return Out;
+}
+// While he stands before the open list, what is done comes straight into his hands.
+void UGenesisSession::KilnTick()
+{
+	if (!C->bPack || CraftAt != "Kiln") return;
+	auto* Oven = KilnHere();
+	if (!Oven || Oven->Output.IsEmpty() || RoomFor(Oven->Output[0].Item) <= 0) return;
+	const FName Done = Oven->Output[0].Item;
+	Unload(Oven->Output);
+	Self(*(TEXT("make.") + Done.ToString()));
+	Feedback(TEXT("+   ") + Name(Done));
+	C->Sound(C->ForgeSounds, .8f);
+}
 int32 UGenesisSession::CraftTop(int32 Count) const { return Count <= 12 ? 0 : FMath::Clamp(Craft / 12, 0, (Count - 1) / 12) * 12; } // twelve cells to a page
 FVector2D UGenesisSession::SlotAt(int32 I) const
 {
@@ -46,6 +65,14 @@ void UGenesisSession::Make(const FGenesisDef& D)
 {
 	if (Action > 0) return;
 	if (CanMake(D) && !FitsMade(D)) { C->Sound(C->UiBack, .5f); return; }
+	if (auto* Oven = D.Requires == "Kiln" ? KilnHere() : nullptr; Oven && CanMake(D)) // it takes its time, and burns on while he does something else
+	{
+		CanMake(D, true);
+		for (const FWWStack& T : D.Cost) WWStacks::Add(Oven->Input, T.Item, T.Count);
+		C->Sound(C->PickSounds, .7f);
+		Action = ActionLength = .2f; Pending = "Craft";
+		return;
+	}
 	if (!CanMake(D, true)) { Self("missing"); Feedback(WhyNot(D)); C->Sound(C->UiBack, .5f); return; }
 	C->Inventory->Add(D.Item, 1); S->Milestones.AddUnique(D.Item); S->Did(D.Item);
 	if (D.Item == "Lantern" && !bLantern) Lantern();
@@ -280,6 +307,16 @@ void UGenesisSession::DrawCraft(AWWHUD& H, float W, float K)
  }
  if(List.IsEmpty())Symbol(11,(P.L+P.A)/2,P.T+290,98);
  if(List.IsEmpty()&&!OnlyCan)Print(CraftAt=="Kiln"?GX("Filiz tapanda burada əriyəcək","Ore will be smelted here","Cevher burada eritilecek"):GX("Hələ heç nə","Nothing yet","Henüz bir şey yok"),P.L+28,P.T+372,Muted,.86f);
+ if (const auto* Oven=CraftAt=="Kiln"?KilnHere():nullptr;Oven&&List.Num()<=12)
+ {
+  const int32 In=S->InKiln(*Oven);
+  Print(FString::Printf(TEXT("%s   %d / %d"),*GX("Sobada:","In the kiln:","Ocakta:"),In,UGenesisSave::SmeltMost),P.L+22,P.T+764,In?Copper:Muted,.86f);
+  if(In)
+  {
+   Print(Name(Oven->Recipe),P.L+22,P.T+786,Muted,.78f);
+   Box(P.L+22,P.T+812,P.A-P.L-51,5,Soft);Box(P.L+22,P.T+812,(P.A-P.L-51)*FMath::Min(1.f,Oven->Progress/UGenesisSave::SmeltSeconds),5,Copper);
+  }
+ }
  // Whoever looks for a plate in the pack finds out here where it is made.
  if(CraftAt.IsNone()&&List.Num()<=12)
  {

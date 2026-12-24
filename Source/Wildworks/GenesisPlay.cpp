@@ -63,6 +63,7 @@ void UGenesisSession::Interact()
 	if (U->Kind=="Bench"||U->Kind=="Kiln")
 	{
 		const FName At=U->Kind;
+		if (At=="Kiln"&&!U->Output.IsEmpty()) {const FName Done=U->Output[0].Item;Unload(U->Output);C->Sound(C->ForgeSounds,.8f);Self(*(TEXT("make.")+Done.ToString()));return;}
 		Command(16);
 		CraftAt=At;Craft=0;
 		if(const auto* Want=NextGoal()) Craft=FMath::Max(0,CraftList().IndexOfByPredicate([&](int32 I){return S->Catalog->Entries[I].Item==Want->Item;}));

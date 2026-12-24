@@ -283,7 +283,8 @@ public:
 	static constexpr float TruckPace=750;
 	void Haul(FGXTruck& T,float Step);
 	static int32 FlyLoad(FName K) {return K=="Air"?DroneLoad:200;}
-	static constexpr float DroneSpeed=2000, TrapSeconds=240, FishSeconds=200, CookSeconds=20;
+	static constexpr float DroneSpeed=2000, TrapSeconds=240, FishSeconds=200, CookSeconds=20, SmeltSeconds=4;
+	static constexpr int32 SmeltMost=10; // pieces a kiln holds
 	static constexpr int32 DroneLoad=100,TankRoom=400;
 	static constexpr float PipeMost=10; // units a second through a short full pipe
 	static float Speed(const FGXLink& L); // cm a second of a belt, by its mark
@@ -303,6 +304,8 @@ public:
 	void Did(FName K,int32 N=1) {WWStacks::Add(Made,K,N);}
 	void Migrate(); // a save from before the eras is put in the era it had reached
 	const FGenesisDef* Recipe(const FGXUnit& U) const;
+	const FGenesisDef* Smelts(const TArray<FWWStack>& Lies,FName First=NAME_None) const; // what a kiln makes next of what lies in it
+	int32 InKiln(const FGXUnit& U) const; // how many pieces that is
 	// The two drawings that are earned after the end; a world whose GENESIS was woken before that was so has them.
 	bool Kept(FName K) const {return (K=="Seed"&&!Milestones.Contains("Capsule")&&Milestones.Contains("AfterStory"))||(K=="Fusion"&&!Milestones.Contains("Reactor")&&Milestones.Contains("AfterStory"));}
 	bool Knows(const FGenesisDef& D) const {return D.Era<=Age()&&(!D.Page||Found.Contains(D.Page-1))&&!Kept(D.Item);}

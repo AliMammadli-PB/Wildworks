@@ -49,16 +49,17 @@ static UPointLightComponent* GXLight(AActor* On,USceneComponent* To,FVector At,f
 	L->RegisterComponent();
 	return L;
 }
-static constexpr float GXFire=8,GXLampLight=11;
+static constexpr float GXFire=8,GXOven=2.5f,GXLampLight=11;
 // The live coals among the ash: they glow while the fire burns.
 static void GXEmber(UStaticMeshComponent* M,bool Live)
 {
-	const int32 I=M->GetMaterialIndex("GX_Ember");
+	const bool bKiln=M->GetMaterialIndex("GX_Ember")==INDEX_NONE;
+	const int32 I=M->GetMaterialIndex(bKiln?"GX_Fire":"GX_Ember");
 	auto* Coal=I<0?nullptr:M->CreateDynamicMaterialInstance(I);
 	if(!Coal)return;
 	TArray<FMaterialParameterInfo> Names;TArray<FGuid> Ids;
 	Coal->GetAllScalarParameterInfo(Names,Ids);
-	for(const auto& N:Names)if(N.Name.ToString().Contains(TEXT("EmissiveStrength")))Coal->SetScalarParameterValueByInfo(N,Live?5.f:0.f);
+	for(const auto& N:Names)if(N.Name.ToString().Contains(TEXT("EmissiveStrength")))Coal->SetScalarParameterValueByInfo(N,Live?(bKiln?14.f:5.f):0.f);
 }
 void UGenesisSession::Furnish(const FGXUnit& U,FGXVisual& V)
 {
@@ -77,15 +78,17 @@ void UGenesisSession::Furnish(const FGXUnit& U,FGXVisual& V)
 		if(auto* Mark=UGameplayStatics::SpawnDecalAttached(Skin,FVector(24,Wide,Wide),Mesh,NAME_None,V.Body->GetActorLocation(),FRotator(-90,V.Body->GetActorRotation().Yaw+90.f*(U.Id%4),0),EAttachLocation::KeepWorldPosition))Mark->SetFadeScreenSize(.012f);
 		return;
 	}
-	const bool Fire=U.Kind=="Campfire";
+	const bool Oven=U.Kind=="Kiln",Fire=U.Kind=="Campfire"||Oven;
 	if((!Fire&&U.Kind!="Lamp")||!V.Body.IsValid())return;
 	AStaticMeshActor* A=V.Body.Get();
 	auto* Root=A->GetStaticMeshComponent();
-	GXLight(A,Root,Fire?FVector(0,0,48):FVector(44,0,190),Fire?GXFire:GXLampLight,Fire?1300:1500,Fire?FLinearColor(1,.46f,.16f):FLinearColor(1,.72f,.42f))->SetVisibility(false);
+	GXLight(A,Root,Oven?FVector(46,0,16):Fire?FVector(0,0,48):FVector(44,0,190),Oven?GXOven:Fire?GXFire:GXLampLight,Oven?700:Fire?1300:1500,Fire?FLinearColor(1,.46f,.16f):FLinearColor(1,.72f,.42f))->SetVisibility(false);
 	if(!Fire)return;
 	GXEmber(Root,false);
-	if(auto* Soot=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Genesis/Found/M_SootGround.M_SootGround"),nullptr,LOAD_NoWarn|LOAD_Quiet))
+	if(!Oven)if(auto* Soot=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Genesis/Found/M_SootGround.M_SootGround"),nullptr,LOAD_NoWarn|LOAD_Quiet))
 		if(auto* Mark=UGameplayStatics::SpawnDecalAttached(Soot,FVector(24,92,92),Root,NAME_None,A->GetActorLocation(),FRotator(-90,U.Id*57.f,0),EAttachLocation::KeepWorldPosition))Mark->SetFadeScreenSize(.004f);
+	if(!Oven)
+	{
 	auto* Flame=NewObject<UStaticMeshComponent>(A);
 	Flame->SetMobility(EComponentMobility::Movable);
 	Flame->SetStaticMesh(Model("Flame"));
@@ -96,6 +99,7 @@ void UGenesisSession::Furnish(const FGXUnit& U,FGXVisual& V)
 	Flame->ComponentTags.Add("Flame");
 	Flame->RegisterComponent();
 	Flame->SetVisibility(false);
+	}
 	if(auto* Wave=Sounds.FindRef("Fire").Get())
 	{
 		auto* Near=NewObject<USoundAttenuation>(A);
@@ -106,7 +110,7 @@ void UGenesisSession::Furnish(const FGXUnit& U,FGXVisual& V)
 		Crackle->bAutoActivate=false;
 		Crackle->SetSound(Wave);
 		Crackle->AttenuationSettings=Near;
-		Crackle->SetVolumeMultiplier(.7f);
+		Crackle->SetVolumeMultiplier(Oven?.4f:.7f);
 		Crackle->RegisterComponent();
 		WWLoop(Crackle);
 	}
@@ -146,19 +150,20 @@ void UGenesisSession::Shades()
 void UGenesisSession::CampTick(float Dt)
 {
 	if(!bPlaced)return;
+	KilnTick();
 	if((ShadeClock+=Dt)>.5f){ShadeClock=0;Shades();}
 	const float Clock=C->GetWorld()->GetTimeSeconds();
 	for(int32 I=0;I<S->Units.Num()&&I<Bodies.Num();I++)
 	{
 		const auto& U=S->Units[I];
-		const bool Fire=U.Kind=="Campfire";
+		const bool Oven=U.Kind=="Kiln",Fire=U.Kind=="Campfire"||Oven;
 		if((!Fire&&U.Kind!="Lamp")||!Bodies[I].Body.IsValid())continue;
 		auto* L=Bodies[I].Body->FindComponentByClass<UPointLightComponent>();
 		if(!L)continue;
 		if(L->IsVisible()!=U.Live)
 		{
 			L->SetVisibility(U.Live);
-			if(Fire&&!U.Live&&FVector::DistSquared(U.Pos,C->GetActorLocation())<1200.*1200)Self("no.fuel");
+			if(Fire&&!Oven&&!U.Live&&FVector::DistSquared(U.Pos,C->GetActorLocation())<1200.*1200)Self("no.fuel");
 			GXEmber(Bodies[I].Body->GetStaticMeshComponent(),U.Live);
 			if(auto* Crackle=Bodies[I].Body->FindComponentByClass<UAudioComponent>()){if(U.Live)Crackle->Play(FMath::FRandRange(0.f,5.f));else Crackle->FadeOut(1.2f,0);}
 			for(auto* Part:Bodies[I].Body->GetComponentsByTag(UStaticMeshComponent::StaticClass(),"Flame"))Cast<UStaticMeshComponent>(Part)->SetVisibility(U.Live);
@@ -167,7 +172,7 @@ void UGenesisSession::CampTick(float Dt)
 		// A fire breathes: two slow swells and a quick flutter. It sinks in its last half minute, when nothing is left to add.
 		const float Low=U.Input.IsEmpty()?FMath::Clamp(U.Fuel/30.f,.3f,1.f):1.f;
 		const float Flick=(1+.13f*FMath::PerlinNoise1D(Clock*7+I*9.7f)+.1f*FMath::PerlinNoise1D(Clock*2.3f+I*3.1f))*Low;
-		L->SetIntensity(GXFire*Flick);
+		L->SetIntensity((Oven?GXOven:GXFire)*Flick);
 		for(auto* Part:Bodies[I].Body->GetComponentsByTag(UStaticMeshComponent::StaticClass(),"Flame"))Cast<UStaticMeshComponent>(Part)->SetRelativeScale3D(FVector(.75f+.25f*Low,.75f+.25f*Low,Flick));
 	}
 	if(bLantern)

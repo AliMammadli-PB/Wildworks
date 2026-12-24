@@ -461,6 +461,8 @@ public:
 	int32 Craft=0;        // the chosen row of CraftList()
 	bool OnlyCan=false;   // list only what the pack can pay for
 	FName CraftAt;        // the workbench or the kiln whose list is open; none: what the hands make
+	FGXUnit* KilnHere() const; // the nearest one within reach
+	void KilnTick();
 	FString MadeAt(FName Where) const; // the names of what is made there, as far as it is known
 	float AdaptClock=0;
 	int32 DevClick=0;

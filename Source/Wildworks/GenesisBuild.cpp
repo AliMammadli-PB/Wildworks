@@ -74,6 +74,7 @@ bool UGenesisSession::CanMake(const FGenesisDef& D,bool Charge)
 	const FName R=D.Requires;
 	if (D.Era>S->Age()||S->Kept(D.Item)) return false;
 	if ((R=="Bench"||R=="Kiln")&&!S->Units.ContainsByPredicate([&](const FGXUnit& U){return U.Kind==R && FVector::Dist(U.Pos,C->GetActorLocation())<440;})) return false;
+	if (const auto* Oven=R=="Kiln"?KilnHere():nullptr;Oven&&S->InKiln(*Oven)>=UGenesisSave::SmeltMost) return false;
 	if ((D.Item=="Pick"||D.Item=="Axe"||D.Item=="Lantern")&&C->Inventory->CountOf(D.Item)) return false;
 	for (const auto& T:D.Cost) if (Has(T.Item)<T.Count) return false;
 	if (Charge) Pay(D.Cost);
@@ -88,6 +89,7 @@ FString UGenesisSession::WhyNot(const FGenesisDef& D) const
 		if (Least>1e8) return R=="Bench"?Tr(TEXT("İş masası lazımdır: B ilə qur"),TEXT("Needs a workbench: build one with B"),TEXT("Tezgah gerekli: B ile kur")):Tr(TEXT("Odun sobası lazımdır: B ilə qur"),TEXT("Needs a kiln: build one with B"),TEXT("Ocak gerekli: B ile kur"));
 		if (Least>=440) return R=="Bench"?Tr(TEXT("İş masasına yaxınlaş"),TEXT("Go up to the workbench"),TEXT("Tezgaha yaklaş")):Tr(TEXT("Odun sobasına yaxınlaş"),TEXT("Go up to the kiln"),TEXT("Ocağa yaklaş"));
 	}
+	if (const auto* Oven=D.Requires=="Kiln"?KilnHere():nullptr;Oven&&S->InKiln(*Oven)>=UGenesisSave::SmeltMost) return Tr(TEXT("Soba doludur"),TEXT("The kiln is full"),TEXT("Ocak dolu"));
 	if ((D.Item=="Pick"||D.Item=="Axe"||D.Item=="Lantern")&&C->Inventory->CountOf(D.Item)) return Tr(TEXT("Bu səndə artıq var"),TEXT("You already have one"),TEXT("Bu sende zaten var"));
 	FString Out;
 	for (const auto& T:D.Cost)

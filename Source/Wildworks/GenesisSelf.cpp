@@ -304,7 +304,7 @@ void UGenesisSession::SelfTick(float Dt)
 		if (T.Count<=Was) {Was=T.Count;continue;}
 		Was=T.Count;
 		const auto* D=S->Def(T.Item);
-		static const TSet<FName> Late={"Roast","FishRoast","DriedMeat","Water","Oil","Station","Lantern","Raft","Rowboat","Door"};
+		static const TSet<FName> Late={"Roast","FishRoast","DriedMeat","Ingot","Copper","Glass","Silicon","Water","Oil","Station","Lantern","Raft","Rowboat","Door"};
 		if (!D||Late.Contains(T.Item)||Running.Contains(T.Item)) continue;
 		const bool bBuilt=D->Group=="Build"||D->Group=="Link",bMade=D->Group=="Craft";
 		if (T.Count<=(bBuilt||bMade?6:24)) Self(*((bBuilt?TEXT("build."):bMade?TEXT("make."):TEXT("take."))+T.Item.ToString()));

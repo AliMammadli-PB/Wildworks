@@ -578,6 +578,7 @@ public:
 	TArray<int32,TInlineAllocator<3>> Doors(const FGXUnit& U,bool Out,bool Pipe) const; // which of its gates a belt or a pipe may use
 	int32 FreeGate(const FGXUnit& U,bool Out,bool Pipe=false,int32 Want=-1) const; // -1: all taken
 	TArray<FVector> Route(FVector P,FVector WayA,FVector Q,FVector WayB,bool Wire1) const;
+	FString InTheWay(const TArray<FVector>& Way,int32 From,int32 To) const;
 	double Tuck(FName K);
 	// GenesisPorts.cpp: while a belt, a pipe or a wire is in the hand, where it can go shows through everything, and the aim finds it.
 	struct FGXPort{int32 At;bool Out;int32 N;FVector Pos,Way;bool Open;bool Fits;}; // At: in S->Units. Fits: a click may choose it now

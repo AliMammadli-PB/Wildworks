@@ -2,6 +2,8 @@
 // wires that hang, the things that ride, and raised platforms with their columns. The rules of it are in GenesisWorld.cpp.
 #include "GenesisSession.h"
 #include "WWCharacter.h"
+#include "WWIsland.h"
+#include "WWResourceNode.h"
 #include "Camera/CameraComponent.h"
 #include "Components/SplineMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -104,6 +106,42 @@ TArray<FVector> UGenesisSession::Route(FVector P,FVector WayA,FVector Q,FVector 
 		if (G.Lift) {Way.Add(G.P0);Way.Add(G.P1);}
 		else for (int32 I=0;I<=14;I++) Way.Add(On(G,I/14.));
 	return Way;
+}
+// What a belt or a pipe on this way would run through, by name: the ground, a machine, a tree. Empty: it is free. Walls let it through.
+FString UGenesisSession::InTheWay(const TArray<FVector>& Way,int32 From,int32 To) const
+{
+	const auto* Isle=AWWIsland::Of(C);
+	FCollisionQueryParams Q;Q.AddIgnoredActor(C);SkipUnits(Q);
+	double All=0,Gone=0;
+	for (int32 I=1;I<Way.Num();I++) All+=FVector::Dist(Way[I-1],Way[I]);
+	for (int32 I=1;I<Way.Num();I++)
+	{
+		const FVector A=Way[I-1],B=Way[I];
+		const double Long=FVector::Dist(A,B);
+		const int32 Steps=FMath::Max(1,FMath::CeilToInt32(Long/45));
+		for (int32 J=1;J<=Steps;J++)
+		{
+			const FVector P=FMath::Lerp(A,B,double(J)/Steps);
+			const double Here1=Gone+Long*J/Steps;
+			if (Here1<70||All-Here1<70) continue; // the mouths themselves
+			double Floor=0;
+			if (Isle&&Isle->Ground(P.X,P.Y,Floor)&&Floor>P.Z+12) return Tr(TEXT("Yer"),TEXT("The ground"),TEXT("Zemin"));
+			for (int32 N=0;N<S->Units.Num();N++)
+			{
+				const auto& U=S->Units[N];
+				if (U.Id==From||U.Id==To||FVector::DistSquared(U.Pos,P)>900.*900||!Bodies.IsValidIndex(N)||!Bodies[N].Body.IsValid()) continue;
+				if (S->Def(U.Kind)->Power==0&&U.Kind!="Chest"&&U.Kind!="Tank"&&U.Kind!="Bench"&&U.Kind!="Kiln") continue;
+				if (U.Kind=="Lamp"||U.Kind=="Windmill") continue; // thin at the foot
+				const auto* M=Bodies[N].Body->GetStaticMeshComponent();
+				if (M->GetStaticMesh()&&M->GetStaticMesh()->GetBoundingBox().ExpandBy(-6).IsInside(M->GetComponentTransform().InverseTransformPosition(P))) return Name(U.Kind);
+			}
+		}
+		FHitResult Hit;
+		if (C->GetWorld()->SweepSingleByChannel(Hit,A,B,FQuat::Identity,ECC_Visibility,FCollisionShape::MakeSphere(16),Q))
+			if (const auto* Node=Cast<AWWResourceNode>(Hit.GetActor());Node&&!Node->bSpent&&Node->Item=="Wood") return Tr(TEXT("Ağac"),TEXT("A tree"),TEXT("Ağaç"));
+		Gone+=Long;
+	}
+	return FString();
 }
 // How far a belt runs on behind the edge of a mouth, so that it ends inside the machine and not in front of it.
 double UGenesisSession::Tuck(FName K)

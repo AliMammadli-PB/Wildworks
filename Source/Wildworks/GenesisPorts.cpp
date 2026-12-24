@@ -206,7 +206,9 @@ void UGenesisSession::DrawPorts(AWWHUD& H,float W,float K)
 		FVector Way0=FVector::UpVector;
 		const FVector At0=bWire?Socket(*From):Gate(*From,bOut,N,Way0);
 		const TArray<FVector> Line1=bWire||bOut?Route(At0,Way0,Goal->Pos,Goal->Way,bWire):Route(Goal->Pos,Goal->Way,At0,Way0,false);
-		const FLinearColor V=FGXPen::Faint(GXC::Green,Hot?.9f:.28f);
+		const FString Met=Hot&&!bWire&&UGenesisSave::Laid(Building)?InTheWay(Line1,From->Id,S->Units[Goal->At].Id):FString();
+		if (!Met.IsEmpty()) Say(GX("Yolun üstündədir: ","In the way: ","Yolun üstünde: ")+Met,FVector2D(W/2,600),GXC::Red,1.f);
+		const FLinearColor V=FGXPen::Faint(Met.IsEmpty()?GXC::Green:GXC::Red,Hot?.9f:.28f);
 		for (int32 I=1;I<Line1.Num();I++) {FVector2D A,B;if (Flat(Line1[I-1],A)&&Flat(Line1[I],B)) Pen.Line(A,B,Hot?3.4:2,V,V);}
 		// The end that was chosen first.
 		FVector2D P;
@@ -294,6 +296,11 @@ void UGenesisSession::PortTest()
 	Expect(!Ports.ContainsByPredicate([](const FGXPort& X){return X.Fits&&X.Out;}),TEXT("a belt from a miner ends only in inputs"));
 	AddLink(Id(0),Id(1),"Belt",0,1);
 	Expect(S->Links.Last().In==1&&Lines.Last().Path.Num()>2&&Lines.Last().Path[0].X<Home.X+68,TEXT("it lies in that input, and begins inside the mouth"));
+	{
+		FVector WayA,WayB;
+		const FVector P0=Gate(S->Units[Row],true,0,WayA),P1=Gate(S->Units[Row+2],false,0,WayB);
+		Expect(!InTheWay(Route(P0,WayA,P1,WayB,false),Id(0),Id(2)).IsEmpty(),TEXT("a belt through the smelter is told so"));
+	}
 	// Begun at the chest, it still runs from the smelter to the chest.
 	StartId=Id(2);StartOut=true;StartGate=-1;
 	P=Look1(Home+FVector(1050,-400,170),Gate(S->Units[Row+1],true,0,Way));

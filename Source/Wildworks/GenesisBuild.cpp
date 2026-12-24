@@ -530,10 +530,11 @@ void UGenesisSession::Place()
 		}
 		const auto& Source=S->Units[S->Index[First]];
 		// A belt laid over another between the same two things takes its place.
+		bool bOver=false;
 		if (UGenesisSave::IsBelt(Building))
 		{
 			const int32 Old=S->Links.IndexOfByPredicate([&](const FGXLink& L){return UGenesisSave::IsBelt(L.Kind)&&L.Kind!=Building&&L.From==First&&L.To==U->Id;});
-			if (Old>=0&&CanMake(D)) {GateOut=S->Links[Old].Out;GateIn=S->Links[Old].In;EraseLink(Old);}
+			if (Old>=0&&CanMake(D)) {GateOut=S->Links[Old].Out;GateIn=S->Links[Old].In;EraseLink(Old);bOver=true;}
 		}
 		if (Air&&!Rope&&S->Links.ContainsByPredicate([&](const FGXLink& L){return L.Kind=="Air"&&L.From==First;})) {Feedback(Tr(TEXT("Bu meydançanın dronu var"),TEXT("This port has its drone"),TEXT("Bu istasyonun dronu var")));StartId=0;return;}
 		const double Reach=Rope?60000:Air?100000:!Power?2500:Source.Kind=="Tower"&&U->Kind=="Tower"?10000:3000;
@@ -582,6 +583,14 @@ void UGenesisSession::Place()
 				Self("no.port");Feedback(Tr(TEXT("Boş çıxış və ya giriş yoxdur. Bölücü və ya birləşdirici qoy"),TEXT("No free port. Add a splitter or a merger"),TEXT("Boş giriş veya çıkış yok. Ayırıcı veya birleştirici koy")));
 				return;
 			}
+		}
+		if (UGenesisSave::Laid(Building)&&!bOver)
+		{
+			FVector WayA,WayB;
+			const bool bLiquid=Building=="Pipe";
+			const FVector P0=Gate(Source,true,FMath::Max(0,FreeGate(Source,true,bLiquid,GateOut)),WayA),P1=Gate(*U,false,FMath::Max(0,FreeGate(*U,false,bLiquid,GateIn)),WayB);
+			if (const FString Met=InTheWay(Route(P0,WayA,P1,WayB,false),First,U->Id);!Met.IsEmpty())
+			{Feedback(Tr(TEXT("Yolun üstündədir: "),TEXT("In the way: "),TEXT("Yolun üstünde: "))+Met+Tr(TEXT(". Araya bölücü və ya birləşdirici qoy, yoxsa başqa yuva seç"),TEXT(". Put a splitter or a merger between, or choose another port"),TEXT(". Araya ayırıcı veya birleştirici koy ya da başka giriş seç")));ToastTime=6;return;}
 		}
 		if (!CanMake(D,true)){Self("missing");return;}
 		if (Rope)

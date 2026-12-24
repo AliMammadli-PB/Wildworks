@@ -59,6 +59,15 @@ def on_ring(r, a, z): return Vector((r * cos(a), r * sin(a), z))
 def hoop(r, z, t, mat, a0=0., a1=2 * pi, n=56): tube([on_ring(r, a0 + (a1 - a0) * i / n, z) for i in range(n + 1)], t, S(mat), 9)
 
 # ---- the smelter: ore goes up in an elevator and in through the roof, three electrodes melt it, the metal runs out at the front over a brick gutter into a caster
+def through(objs, X, Y_, Z): # an opening cut straight through whatever stands in it, centimetres
+    for o in objs:
+        b = bmesh.new(); b.from_mesh(o.data); bmesh.ops.delete(b, geom=[f for f in b.faces if len(f.verts) > 20], context='FACES')   # the discs that close a ring across the pot: nobody sees them, and in pieces they would float in the opened furnace
+        for k, (lo, hi) in enumerate((X, Y_, Z)):
+            for e in (lo, hi): n = Vector((0, 0, 0)); n[k] = 1; bmesh.ops.bisect_plane(b, geom=[*b.verts, *b.edges, *b.faces], plane_co=n * e * .01, plane_no=n)
+        gone = [f for f in b.faces if all(q[0] * .01 < c < q[1] * .01 for c, q in zip(f.calc_center_median(), (X, Y_, Z)))]
+        if gone: bmesh.ops.delete(b, geom=gone, context='FACES'); b.to_mesh(o.data)
+        b.free()
+    objs[:] = [o for o in objs if len(o.data.polygons)]
 @piece('SmelterBig', 4096)
 def f():
     skid(146, 194); gates(Y); G('Skid'); R = 82; D, T = -pi / 2, 0.   # the door looks to the side, the tap along the line
@@ -78,13 +87,13 @@ def f():
         tube([(R + 3.4, -8, 158), (R + 7, -8, 153), (R + 11, -8, 153)], 1.3, S('red'), 7); tube([(R + 3.4, 8, 222), (R + 7, 8, 228), (R + 11, 8, 228)], 1.3, S('blue'), 7); [bolt((R + 1.9, y, z), 'x', S('zinc'), .9) for y in (-11.4, 11.4) for z in (155, 227)]; spin(q, a)
     hoop(R + 12, 153, 2.6, 'red', D + .42, D + 2 * pi - .42); hoop(R + 12, 228, 2.6, 'blue')
     [(lathe(on_ring(R + 12, a, z - 4), [(4, 0), (4, 8)], S('cast'), 'z', 14)) for a in (.6, 1.8, 3.4, 5.6) for z in (153, 228)]
-    G('Wall', cut=True); lathe((0, 0, 233.4), [(R - 9, 0), (R - 9, 5)], lit('Heat'), 'z', 60); lathe((0, 0, 230.6), [(R - 10, 0), (R + .6, 0), (R + .6, 2.8), (R - 8.4, 3.2), (R - 8.4, 2.6)], S('brick'), 'z', 60); G('Rim')
+    through(parts, (-27, 27), (-99, -40), (91, 156)); G('Wall', cut=True); lathe((0, 0, 233.4), [(R - 9, 0), (R - 9, 5)], lit('Heat'), 'z', 60); lathe((0, 0, 230.6), [(R - 10, 0), (R + .6, 0), (R + .6, 2.8), (R - 8.4, 3.2), (R - 8.4, 2.6)], S('brick'), 'z', 60); G('Rim')
     # the roof, its ribs, the brick in the middle and the electrodes through it
     lathe((0, 0, 238), [(R + 2, 0), (R + 5, .8), (R + 5, 9), (R - 2, 12), (58, 23), (38, 28), (38, 32), (33, 32)], S('lid'), 'z', 72); lathe((0, 0, 262), [(35, 0), (35, 7), (31, 10), (.5, 10.6)], S('crown'), 'z', 40); ring((0, 0, 247), 'z', R + 1.6, 30, b=1.)
     for i in range(14): q = len(parts); beam([(-.9, 0), (.9, 0), (.9, 7), (-.9, 7)], 38, 80, S('lid')).data.transform(Matrix.Translation((0, 0, 2.722)) @ Matrix.Rotation(.36, 4, 'Y')); spin(q, 2 * pi * (i + .3) / 14)
     [tube(arc((c * 74, s_ * 74, 250), (c * 80, s_ * 80, 272), (c * 66, s_ * 66, 262), 8), 2, S('dark'), 8) for c, s_ in ((cos(a), sin(a)) for a in (.7, 2.6, 4.2, 5.6))]
     [lathe((17 * cos(a), 17 * sin(a), 270), [(11, 0), (11, 5), (9.4, 6)], S('gland'), 'z', 24) for a in (pi / 2, pi * 7 / 6, pi * 11 / 6)]; q = len(parts); [soft(box((s * 22, 0, 6), (3, 44, 20), S('cast')), .5) for s in (-1, 1)]; [soft(box((0, s * 21, 6), (44, 3, 20), S('cast')), .5) for s in (-1, 1)]; [box((0, s * 24.6, 1), (46, 5, 2), S('cast')) for s in (-1, 1)]; [bolt((x, s * 25, 2), 'z', S('zinc'), .9) for x in (-16, 0, 16) for s in (-1, 1)]; box((0, 0, 8), (41, 40, .8), S('ink')); [o.data.transform(Matrix.Rotation(-.36, 4, 'Y')) for o in parts[q:]]; set_down(q, (-54, 0, 263))
-    soft(turn(box((0, 0, 0), (3, 46, 40), S('cast')), (0, .34, 0), (-25, 0, 296)), .6); [soft(turn(box((0, 0, 0), (3.4, 3, 36), S('lid')), (0, .34, 0), (-22.4, y, 297)), .4) for y in (-14, 0, 14)]; [lathe((-32, y, 277), [(2.6, 0), (2.6, 9)], S('steel'), 'y', 14) for y in (-20, 11)]; strut((-31, 25, 279), (-14, 25, 262 + 12), sq(3), S('dark')); lathe((-15, 25, 272), [(5, 0), (5, 9)], S('cast'), 'y', 20); tube([(-31, -25, 281), (-20, -25, 306)], 1.6, S('steel'), 8)   # the hole for the ore: a collar, its flap swung open on a hinge, a weight to shut it
+    soft(box((-35.4, 0, 297), (3, 46, 40), S('cast')), .6); [soft(box((-32.8, y, 298), (2.4, 3, 36), S('lid')), .4) for y in (-14, 0, 14)]; [lathe((-33.6, y, 277), [(2.6, 0), (2.6, 9)], S('steel'), 'y', 14) for y in (-20, 11)]; strut((-34, 25, 279), (-25, 25, 274), sq(3), S('dark')); lathe((-26, 25, 272), [(5, 0), (5, 9)], S('cast'), 'y', 20); tube([(-34, -25, 281), (-34, -25, 308)], 1.6, S('steel'), 8)   # the hole for the ore: a collar, its flap standing open on a hinge, a hand clear of the electrodes, a weight to shut it
     G('Lid', cut=True)
     for k in range(3):
         a = pi / 2 + k * 2 * pi / 3; x, y = 17 * cos(a), 17 * sin(a); mx = (0, -25, 25)[k]; top = (388, 372, 380)[k]; hz = (336, 324, 330)[k]
@@ -113,12 +122,13 @@ def f():
     strut((ex + 12, 0, 326), (-54, 0, 272), sq(34, 20), S(Y)); strut((-61, 0, 281.6), (-53.4, 0, 271.4), sq(35.4, 21.4), S('cast')); [strut((ex + 12 + 47 * t, 0, 326 - 54 * t), (ex + 14.4 + 47 * t, 0, 323.2 - 54 * t), sq(39, 25), S(Y)) for t in (.1, .66)]; [bolt((ex + 13.2 + 47 * t, s * 19.6, 324.6 - 54 * t), 'y', S('zinc'), .9, s) for t in (.1, .66) for s in (-1, 1)]; tower_light((ex, -20, 370))
     G('Elevator')
     # the door: an arch of brick with the fire behind, its leaf drawn up on chains, a pot for the slag below
-    yd = -R - 26; w, z0, z1 = 27., 92., 128.; mesh([(-w - 1, -R + 1, z0), (w + 1, -R + 1, z0), (w + 1, -R + 1, z1 + 26), (-w - 1, -R + 1, z1 + 26), (-w - 1, -R - 2.6, z0), (w + 1, -R - 2.6, z0), (w + 1, -R - 2.6, z1 + 26), (-w - 1, -R - 2.6, z1 + 26)], [(0, 1, 2, 3), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)], lit('Coals')); G('DoorFire')
+    yd = -R - 26; w, z0, z1 = 27., 92., 128.; yb = -R + 60; box((0, (yb - R + 6) / 2, 162), (84, yb + R - 6, 3), S('brick')); [mesh(V, [(0, 1, 2, 3)], lit('Kiln')) for V in ([(-40, yb, 86), (40, yb, 86), (40, yb, 161), (-40, yb, 161)], [(-40, -R + 6, 86), (-40, yb, 86), (-40, yb, 161), (-40, -R + 6, 161)], [(40, yb, 86), (40, -R + 6, 86), (40, -R + 6, 161), (40, yb, 161)])]
+    mesh([(-40, -R + 4, 88.6), (40, -R + 4, 88.6), (40, yb, 88.6), (-40, yb, 88.6)], [(0, 1, 2, 3)], lit('Molten')); [box((s * 34, -R + 6.6, 124), (14, 2, 76), S('brick')) for s in (-1, 1)]; G('DoorFire')
     for s in (-1, 1): [soft(box((s * (w + 7), (yd - R + 6) / 2, z0 + 5 + i * 9.2), (13.4 if i % 2 else 14.4, 32, 8.7), S('brick')), .5) for i in range(4)]
     for i in range(9): a = pi * (i + .5) / 9; q = len(parts); soft(box((w + 7, 0, 0), (14, 32, 11.4), S('brick')), .5); m = Matrix.Translation((0, (yd - R + 6) * .005, (z1 + 1) * .01)) @ Matrix.Rotation(-a, 4, 'Y'); [o.data.transform(m) for o in parts[q:]]
     box((0, (yd - R) / 2 + 1, z0 - 5), (84, 36, 9), S('brick')); soft(box((0, yd - 6, z0 - 3.4), (46, 16, 4), S('cast'), (.22, 0, 0)), .8); [box((s * (w + 16.4), yd + 1, 122), (4, 9, 84), S('cast')) for s in (-1, 1)]; [strut((s * 30, yd + 12, 40), (s * 30, yd + 12, z0 - 9), hbeam(9, 9, 1.2), S('dark'), (1, 0, 0)) for s in (-1, 1)]
     for s in (-1, 1): strut((s * 52, yd - 6, 23), (s * 52, yd - 6, 262), channel(9, 11, 1.2), S(Y), (1, 0, 0)); box((s * 52, yd - 6, 24.2), (20, 20, 2.4), S(Y)); [bolt((s * 52 + e * 7, yd - 13, 25.4), 'z', S('zinc'), 1.2) for e in (-1, 1)]; [lathe((s * 34, yd - 6 + k * 2.2, 270), [(8, 0), (9, .6), (8, 1.2)], S('cast'), 'y', 22) for k in (-1, 1)]; chain((s * 34, yd - 6, 216), (s * 34, yd - 6, 270), 2.1); strut((s * 52, yd - 6, 240), (s * 52, -R - 2, 240), sq(6), S(Y))
-    strut((-60, yd - 6, 262), (60, yd - 6, 262), hbeam(11, 13, 1.4), S(Y)); G('DoorFrame'); soft(box((0, yd - 7, 185), (88, 8, 64), S('cast')), 1.2); [box((0, yd - 12, z), (84, 3, 4), S('cast')) for z in (157, 171, 199, 213)]; [box((x, yd - 12, 185), (4, 3, 60), S('cast')) for x in (-36, -12, 12, 36)]; lathe((0, yd - 14.6, 185), [(6, 0), (6, 3)], S('ink'), 'y', 18); lathe((0, yd - 15., 185), [(4, 0), (4, .5)], lit('Fire'), 'y', 14); G('Door', (0, yd - 7, 185))
+    strut((-60, yd - 6, 262), (60, yd - 6, 262), hbeam(11, 13, 1.4), S(Y)); G('DoorFrame'); soft(box((0, yd - 7, 185), (88, 8, 64), S('cast')), 1.2); [box((0, yd - 12, z), (84, 3, 4), S('cast')) for z in (157, 171, 199, 213)]; [box((x, yd - 12, 185), (4, 3, 60), S('cast')) for x in (-36, -12, 12, 36)]; lathe((0, yd - 15.6, 185), [(4.6, 3.6), (4.6, .6), (5.2, 0), (7, 0), (7.6, .6), (7.6, 4.6)], S('dark'), 'y', 30); lathe((0, yd - 12.8, 185), [(4.7, 0), (4.7, .5)], lit('Peep'), 'y', 24); G('Door', (0, yd - 7, 185))
     lathe((62, yd - 6, 90), [(4, 0), (4, 110), (2, 111), (2, 170)], S('steel'), 'z', 14); hose([(62, yd - 1, 94), (70, yd + 8, 80), (74, yd + 8, 40), (70, yd + 4, 24)], 1.4)
     G('DoorFrame'); lathe((0, yd - 34, 27), [(15, 0), (20, 3), (29, 36), (32, 38), (32, 42), (27, 42), (25, 34)], S('cast'), 'z', 36); lathe((0, yd - 34, 61.4), [(26, 0), (.5, 1.4)], lit('Coals'), 'z', 30); [lathe((s * 31, yd - 34, 52), [(5, 0), (5, 7 * s)][::s], S('cast'), 'x', 14) for s in (-1, 1)]; box((0, yd - 34, 25), (66, 50, 3), S('dark')); [lathe((x, yd - 34 + s * 20, 24), [(4.6, 0), (4.6, 5)], S('rubber'), 'x', 14) for x in (-30, 25) for s in (-1, 1)]
     G('SlagPot', (0, yd - 34, 24))
@@ -163,7 +173,7 @@ def f():
     # the melt itself: melt.py
     for i in range(46): a, r = random.uniform(0, 6.28), 62 * sqrt(random.random()); r = max(r, 30); a = a if r * sin(a) > -6 else -a; w = random.uniform(4, 9); soft(box((r * cos(a), r * sin(a), 125 + w * .2), (w, w * .8, w * .7), S('cast' if i % 3 else 'hot'), (random.random(), random.random(), a)), w * .22, 1)
     G('Ore', (0, 0, 125))
-    for k in range(3): a = pi / 2 + k * 2 * pi / 3; x, y = 17 * cos(a), 17 * sin(a); lathe((x, y, 176), [(7.5, 0), (7.6, 90)], S('coal'), 'z', 24); lathe((x, y, 137), [(.4, 0), (4.2, .6), (6., 5), (6.6, 12), (7.3, 22), (7.55, 32), (7.55, 39.4)], lit('Tip'), 'z', 24); G(f'Tip{k + 1}', (x, y, 264))
+    for k in range(3): a = pi / 2 + k * 2 * pi / 3; x, y = 17 * cos(a), 17 * sin(a); lathe((x, y, 176), [(7.5, 0), (7.55, 14), (7.6, 90)], S('coal2'), 'z', 24); lathe((x, y, 137), [(.4, 0), (4.2, .6), (6., 5), (6.6, 12), (7.3, 22), (7.55, 32), (7.55, 39.4)], lit('Tip'), 'z', 24); G(f'Tip{k + 1}', (x, y, 264))
     strut((60, 0, 121), (84, 0, 124), sq(12, 6), lit('Molten')); G('Taphole')
 
 # ---- the assembler: a cell of heavy frame. The line runs through, two robots take parts from the feeders, a head on a gantry drives them home, reels of wire wait behind

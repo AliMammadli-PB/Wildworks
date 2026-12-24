@@ -8,7 +8,8 @@ N = 1024
 #        name            x    y    w    h      (pixels from the top left)
 CELL = dict(GX_Panel0=(0, 0, 384, 256), GX_Panel1=(384, 0, 384, 256), GX_Panel2=(0, 256, 384, 256), GX_Panel3=(384, 256, 384, 256), GX_Coals=(0, 512, 384, 256), GX_Molten=(384, 512, 384, 256), GX_Bed=(0, 768, 384, 256),
             GX_Amber=(768, 0, 64, 256), GX_LampRed=(832, 0, 64, 256), GX_LampGreen=(896, 0, 64, 256), GX_Dim=(960, 0, 64, 256), GX_Screen=(768, 256, 64, 64), GX_Tube=(832, 256, 64, 64), GX_Fire=(896, 256, 64, 64), GX_LedGreen=(768, 320, 64, 64), GX_LedAmber=(832, 320, 64, 64), GX_LedRed=(896, 320, 64, 64),
-            GX_Plasma=(384, 768, 384, 64), GX_Level=(768, 384, 64, 256), GX_Lens=(832, 384, 64, 64), GX_Heat=(384, 832, 384, 128), GX_Ember=(896, 384, 128, 128), GX_Tip=(832, 512, 64, 256), GX_Bar=(896, 512, 128, 128))
+            GX_Plasma=(384, 768, 384, 64), GX_Level=(768, 384, 64, 256), GX_Lens=(832, 384, 64, 64), GX_Heat=(384, 832, 384, 128), GX_Ember=(896, 384, 128, 128), GX_Tip=(832, 512, 64, 256), GX_Bar=(896, 512, 128, 128),
+            GX_Peep=(896, 640, 128, 128), GX_Kiln=(768, 768, 256, 256))
 STRENGTH = 3.
 
 def fog(h, w, a, seed):
@@ -56,5 +57,7 @@ def draw(path):
     f, g = fog(128, 128, 1.5, 61), fog(128, 128, 1.1, 62); scale = np.clip((g - .5) * 5, 0, 1); put('GX_Ember', ramp(np.clip(.50 + .22 * (f - .5), 0, 1)) * (1 - .45 * scale)[..., None])   # a bar that has just set: orange, dull where scale lies on it
     y, x = np.mgrid[0:256, 0:64]; f = fog(256, 64, 1.6, 71); h = 1 - y / 255; put('GX_Tip', ramp(np.clip(1.05 * np.exp(-(h / .46) ** 1.5) + .10 * (f - .5) * (h < .7), 0, 1)) * np.clip(1.5 - h * 1.5, 0, 1)[..., None] + .01)   # an electrode: white at its foot, orange, a dull red, dark
     y, x = np.mgrid[0:128, 0:128] / 127.; rim = np.minimum(np.minimum(x, 1 - x), np.minimum(y, 1 - y)); f, g = fog(128, 128, 1.7, 81), fog(128, 128, 1.1, 82); k = np.clip(rim / .17 + (f - .5) * .3, 0, 1) ** .7; put('GX_Bar', ramp(.24 + .40 * k + .10 * (f - .5)) * (1 - .55 * np.clip((g - .88) * 9, 0, 1))[..., None])   # a bar that has just set: brightest in the middle, dark red at its edges, a few flakes of scale
+    y, x = np.mgrid[0:128, 0:128] / 127. - .5; q = np.hypot(x, y) / .5; put('GX_Peep', ramp(np.clip(1.02 - .80 * q ** 2.2, .10, 1)) * np.clip((1.02 - q) * 9, .04, 1)[..., None])   # what a spy glass shows: white in the middle, orange, dark at its rim
+    y, x = np.mgrid[0:256, 0:256]; f, g = fog(256, 256, 1.7, 91), fog(256, 256, 1.1, 92); row = y // 32; joint = np.minimum(np.minimum(y % 32, 31 - y % 32) / 2., np.minimum((x + 43 * (row % 2)) % 86, 85 - (x + 43 * (row % 2)) % 86) / 2.); tone = np.random.default_rng(93).uniform(-.05, .05, (8, 5))[row, (x + 43 * (row % 2)) // 86]; put('GX_Kiln', ramp(np.clip(.17 + .42 * (y / 255.) ** 1.6 + tone + .22 * (f - .5) + .10 * (g - .5), .06, 1)) * (.35 + .65 * np.clip(joint, 0, 1))[..., None])   # the bricks over the melt: they glow at its level and lose it upward
     Image.fromarray((np.clip(a, 0, 1) * 255).astype('u1')).save(path, quality=95)
 if __name__ == '__main__': import sys; draw(sys.argv[1])

@@ -6,6 +6,8 @@ MinerHead slides along Z, its origin is the hole at the ground when the head is 
 import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import bpy   # mathutils comes with it, so it goes first
+from mathutils import noise
 from works import *
 import works
 pieces.clear(); HX = -20.; M = 58. # the hole, and half the side of the mast
@@ -26,12 +28,12 @@ def lamp(at, yaw, tilt=.55): # a flood light on its fork
 def jack(x, y): # an outrigger: a box beam, a cylinder in a striped sleeve, a foot that finds the ground
     sx, sy = (1 if x > 0 else -1), (1 if y > 0 else -1); soft(box((x, y, 46), (22, 22, 46), S('hazard')), .8); lathe((x, y, 69), [(8.6, 0), (8.6, 3), (6.4, 4), (6.4, 17), (4, 18)], S('dark'), 'z', 16); hose([(x, y - sy * 5, 84), (x - sx * 8, y - sy * 14, 86), (x - sx * 16, y - sy * 20, 62), (x - sx * 18, y - sy * 22, 30)], 1.2)
     lathe((x, y, -16), [(6, 0), (6, 42)], S('steel'), 'z', 16); lathe((x, y, -25), [(20, 0), (20, 3), (17, 5), (9, 9), (9, 12)], S('cast'), 'z', 20); [box((x + cos(a) * 12, y + sin(a) * 12, -16.5), (11, 1.4, 7), S('cast'), (0, 0, a)) for a in [pi / 4 + i * pi / 2 for i in range(4)]]; flangebolts((x + sx * 11.4, y, 46), 'x', 14, 34, sx)
-def lumps(where, n, r, seed, mats=('concrete', 'cast', 'hot')): # broken rock
+def lumps(where, n, r, seed, mats=('rubble',)): # broken rock
     R = random.Random(seed)
     for _ in range(n):
         s = R.uniform(*r); b = bmesh.new(); bmesh.ops.create_icosphere(b, subdivisions=2, radius=1)
         cut = [(Vector((R.gauss(0, 1), R.gauss(0, 1), R.gauss(0, 1))).normalized(), R.uniform(.55, .85)) for _ in range(8)]
-        for v in b.verts: d = v.co.normalized(); v.co = d * min([k / max(d.dot(a), .05) for a, k in cut] + [1.1])
+        for v in b.verts: d = v.co.normalized(); v.co = d * min([k / max(d.dot(a), .05) for a, k in cut] + [1.1]) * (1 + .13 * noise.noise(d * 2.6 + Vector((_ * 3.7, seed, 0))))
         me = bpy.data.meshes.new('l'); b.to_mesh(me); b.free(); V = [tuple(v.co * s) for v in me.vertices]; F = [tuple(p.vertices) for p in me.polygons]; turn(mesh(V, F, S(R.choice(mats)), .35), (R.uniform(0, 6), R.uniform(0, 6), R.uniform(0, 6)), where(R))
 
 @piece('MinerBig', 4096)
@@ -86,13 +88,15 @@ def f():
     a, b = Vector((HX + 40, 0, 27)), Vector((88, 0, 126)); d = (b - a).normalized(); up = Vector((-d.z, 0, d.x))
     for s in (-1, 1): strut(a + Vector((0, s * 25, 6)), b + Vector((0, s * 25, 6)), channel(4, 22, 1.), S(Y)); [bolt(a.lerp(b, k) + Vector((0, s * 27.2, 6)), 'y', S('zinc'), 1.1, s) for k in (.06, .28, .5, .72, .94)]; strut(a.lerp(b, .55) + Vector((0, s * 25, -6)), (54, s * 32, 23), sq(6, 6), S(Y)); strut(a.lerp(b, .55) + Vector((0, s * 25, -6)), (24, s * 32, 23), sq(4, 4), S(Y))
     strut(a + up * 2, b + up * 2, sq(45, 2.2), S('rubber')); strut(a - up * 8, b - up * 8, sq(45, 1.6), S('rubber')); [strut(a.lerp(b, k) + up * 4.6 - d * .8, a.lerp(b, k) + up * 4.6 + d * .8, sq(43, 4), S('rubber')) for k in [i / 9 for i in range(1, 9)]]; [lathe(p + Vector((0, -23, 0)) - up * 3, [(4.6, 0), (4.6, 46)], S('zinc'), 'y', 16) for p in (a, a.lerp(b, .5), b)]
+    pm = a.lerp(b, .72); motor((pm.x, -32, pm.z), (0, -1, 0), 8, 27, 'blue'); soft(strut((pm.x, -28.6, pm.z), (b.x, -28.6, b.z), sq(3.4, 15), S('hazard')), .5); [lathe((e.x, -30.6, e.z), [(2.4, 0), (2.4, -1)], S('zinc'), 'y', 10) for e in (pm, b)]   # what drives it: a small motor, its chain under a guard
     lumps(lambda R: (lambda t, r: (HX + r * cos(t), r * sin(t), R.uniform(25, 29)))(R.uniform(-1., 1.), R.uniform(35, 48)), 20, (2.6, 6), 6)
     # the crusher: a hopper over a cast jaw, a flywheel with its belts, a hood to the belt
     fx = 103; soft(box((fx, 0, 78), (50, 86, 96), S(K)), 1.6); [box((fx, s * 43.6, 78 + k), (46, 2.6, 4), S(K)) for s in (-1, 1) for k in (-34, 0, 34)]; [box((fx + k, s * 43.6, 78), (4, 2.4, 88), S(K)) for s in (-1, 1) for k in (-21, 21)]
     H0 = [(fx - 25, -36), (fx + 22, -36), (fx + 22, 36), (fx - 25, 36)]; H1 = [(fx - 34, -48), (fx + 34, -48), (fx + 34, 48), (fx - 34, 48)]
     for i in range(4): # four plates that lean out
-        j = (i + 1) % 4; (p, q), (r, s), (u, v), (m, n) = H0[i], H0[j], H1[i], H1[j]; hi = 172 if i != 3 else 150; k = (hi - 125) / 47; A = [(p, q, 125), (r, s, 125), (r + (m - r) * k, s + (n - s) * k, hi), (p + (u - p) * k, q + (v - q) * k, hi)]; c = Vector((fx, 0, 148)); nrm = (Vector(A[1]) - Vector(A[0])).cross(Vector(A[3]) - Vector(A[0])).normalized(); mesh(A + [tuple(Vector(e) + nrm * 1.6) for e in A], [(0, 1, 2, 3), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)], S(Y))
+        j = (i + 1) % 4; (p, q), (r, s), (u, v), (m, n) = H0[i], H0[j], H1[i], H1[j]; hi = 172 if i != 3 else 150; k = (hi - 125) / 47; A = [(p, q, 125), (r, s, 125), (r + (m - r) * k, s + (n - s) * k, hi), (p + (u - p) * k, q + (v - q) * k, hi)]; c = Vector((fx, 0, 148)); nrm = (Vector(A[1]) - Vector(A[0])).cross(Vector(A[3]) - Vector(A[0])).normalized(); mesh(A + [tuple(Vector(e) + nrm * 1.6) for e in A], [(0, 1, 2, 3), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)], S('yellowsheet'))
         if i != 3: strut(A[3], A[2], angle(5, 1), S(Y))
+        for t in (.12, .37, .63, .88): e = Vector(A[3]).lerp(Vector(A[2]), t).lerp(Vector(A[0]).lerp(Vector(A[1]), t), .12) + nrm * 1.4; tube([e, e + nrm * 1.3], 1.15, S('zinc'), 6)
     lumps(lambda R: (lambda u, v: (fx - 1 + 14.5 * u, 27 * v, 148 + 19 * (1 - max(u * u, v * v)) + R.uniform(-2, 1)))(R.uniform(-1, 1), R.uniform(-1, 1)), 95, (4, 8.5), 8); lumps(lambda R: (fx + R.uniform(-19, 19), R.uniform(-30, 30), R.uniform(150, 162)), 60, (1.6, 3.2), 9); box((fx, 0, 149), (56, 82, 2), S('ink'))   # filled to a heap: one sees from the ground that it holds stone
     fy = 60; lathe((fx - 2, 45, 96), [(4, 0), (4, 6), (31, 6), (31, 8), (26, 9), (26, 13), (31, 14), (31, 16), (9, 16), (9, 20), (4, 21), (4, 24)], S('cast'), 'y', 40); [lathe((fx - 2 + 17 * cos(t), 60.5, 96 + 17 * sin(t)), [(5, 0), (5, .9)], S('ink'), 'y', 14) for t in [2 * pi * i / 6 for i in range(6)]]; tube([(fx - 2 + 34 * cos(t), 56, 96 + 34 * sin(t)) for t in [pi * (-.15 + 1.3 * i / 20) for i in range(21)]], 1.4, S(Y), 6); [rod((fx - 2 + 34 * cos(t), 56, 96 + 34 * sin(t)), (fx - 2 + 34 * cos(t), 44, 96 + 34 * sin(t)), 1., Y, 6) for t in (0, pi * .5, pi)]
     motor((52, 74, 44), (0, -1, 0), 13, 40, 'blue'); soft(box((52, 58, 28), (34, 40, 8), S('dark')), .5); lathe((52, 74, 44), [(6, 0), (9, 1), (9, 7), (6, 8)], S('cast'), 'y', 18); [tube([(52 + 2, 77 + k, 53), (fx - 8, 54 + k * .6, 124)], .9, S('rubber'), 6) for k in (0, 2.4)]; [tube([(52, 77 + k, 35), (fx - 4, 54 + k * .6, 68)], .9, S('rubber'), 6) for k in (0, 2.4)]
@@ -125,7 +129,7 @@ def f(): # origin: the hole at the ground with the head right up. Down by 150 at
 def f(): # origin as the head's; turns about Z
     lathe((0, 0, 236), [(6.4, 0), (6.4, 236)], S('steel'), 'z', 20); [lathe((0, 0, k), [(6.4, 0), (8.6, 2), (8.6, 14), (6.4, 16)], S('cast'), 'z', 6, .4) for k in (240, 350, 440)]
     R, hi, lo = 27., 236., 44.; turns = 6.2; n = int(turns * 28); V, F = [], []
-    for i in range(n + 1): a = -2 * pi * turns * i / n; z = hi - (hi - lo) * i / n; V += [(6.5 * cos(a), 6.5 * sin(a), z + 1.4), (R * cos(a), R * sin(a), z + 1.1), (R * cos(a), R * sin(a), z - 1.1), (6.5 * cos(a), 6.5 * sin(a), z - 1.4)]
+    for i in range(n + 1): R = 8.4 + 18.6 * math.sin(pi / 2 * min(1, i / 11)); a = -2 * pi * turns * i / n; z = hi - (hi - lo) * i / n; V += [(6.5 * cos(a), 6.5 * sin(a), z + 1.4), (R * cos(a), R * sin(a), z + 1.1), (R * cos(a), R * sin(a), z - 1.1), (6.5 * cos(a), 6.5 * sin(a), z - 1.4)]
     F = [q for i in range(1, n + 1) for k in (4 * i,) for q in ((k - 4, k - 3, k + 1, k), (k - 3, k - 2, k + 2, k + 1), (k - 2, k - 1, k + 3, k + 2))]; mesh(V, F, S('steel'), 1.2)
     lathe((0, 0, lo - 6), [(8, 0), (8, hi - lo + 10)], S('cast'), 'z', 18); lathe((0, 0, lo - 24), [(1, 0), (9, 14), (12, 22), (8, 26)], S('cast'), 'z', 12)
     for i in range(3): # three wings with teeth

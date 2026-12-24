@@ -39,10 +39,13 @@ def f():
     F = [(k * n + i, k * n + (i + 1) % n, (k + 1) * n + (i + 1) % n, (k + 1) * n + i) for k in range(len(rings) - 1) for i in range(n)]; uv = [[(i / n * .45, rings[k] / 200), ((i + 1) / n * .45, rings[k] / 200), ((i + 1) / n * .45, rings[k + 1] / 200), (i / n * .45, rings[k + 1] / 200)] for k in range(len(rings) - 1) for i in range(n)]
     F.append(tuple(range((len(rings) - 1) * n, len(rings) * n))); uv.append([(.3 + cos(2 * pi * i / n) * .05, .3 + sin(2 * pi * i / n) * .05) for i in range(n)]); o = shape('trunk', V, F, wood('Tarred'), uv); o.data.polygons.foreach_set('use_smooth', [True] * len(F)); sharp(o, 1.)
     c = lean(700); board(c + Vector((13, -96, 0)), c + Vector((13, 96, 0)), 12, 10, (1, 0, 0), 'Tarred', .8, 0); rod(c + Vector((-12, 0, 0)), c + Vector((19, 0, 0)), 1., bare()); bolt(c + Vector((18, 0, 0)), (1, 0, 0), 2.)
-    for s in (-1, 1): box(c + Vector((19, s * 27, -26)), (1, 74, 4), bare(), (s * .78, 0, 0)); [insulator(c + Vector((13, s * y, 15))) for y in (46, 88)]; bolt(c + Vector((19, s * 52, 0)), (1, 0, 0), 1.6)
+    for s in (-1, 1): # a flat brace from the arm to the pole, bent at both ends and bolted there
+        a, b = c + Vector((19, s * 52, -2)), c + Vector((12, s * 3.4, -56)); m = (a + b) / 2; o = box((0, 0, 0), (1, (b - a).length, 4), bare()); w = (b - a).normalized(); n_ = w.cross(Vector((1, 0, 0))).cross(w).normalized(); o.data.transform(Matrix.Translation(m * .01) @ Matrix((n_, w, n_.cross(w))).transposed().to_4x4()); [insulator(c + Vector((13, s * y, 15))) for y in (46, 88)]; bolt(c + Vector((19, s * 52, 0)), (1, 0, 0), 1.6)
+    box(c + Vector((10.4, 0, -56)), (2.4, 13, 6), bare()); [bolt(c + Vector((11.8, y, -56)), (1, 0, 0), 1.5) for y in (-3.6, 3.6)]
     insulator(lean(745) + Vector((0, 0, 7)), 1.05); turned(lean(738), [(12, 0), (12, 5)], bare(), n=16)
-    for s in (-1, 1): pipe(path(c + Vector((13, s * 46, 24)), c + Vector((9, s * 30, 4)), c + Vector((13, s * 15, -46)), c + Vector((23, s * 9, -86)), n=6), .8, rubber(), 6, (.1, 30))
-    t = lean(585) + Vector((31, 0, -30)); turned(t, [(15.5, -2), (17, 0), (17, 52), (18.2, 52.2), (18.2, 55), (12, 58.5)], grey(), n=28); [box(t + Vector((22 * cos(a), 22 * sin(a), 26)), (9, .8, 40), grey(), (0, 0, a)) for a in (-1.9, -1.4, -.95, -.5, 0, .5, .95, 1.4, 1.9)]
+    t = lean(585) + Vector((31, 0, -30))
+    for s in (-1, 1): e = t + Vector((3, s * 8, 57 + 11.2 * .7)); pipe(path(c + Vector((13, s * 46, 24)), c + Vector((22, s * 36, 6)), c + Vector((27, s * 16, -36)), e + Vector((0, 0, 9)), e, n=6), .8, rubber(), 6, (.1, 30)); turned(e - Vector((0, 0, .6)), [(1.9, 0), (1.9, 1.2), (1.2, 1.4), (1.2, 2.8)], copper(), n=10)   # down in front of the arm and onto the two caps
+    turned(t, [(15.5, -2), (17, 0), (17, 52), (18.2, 52.2), (18.2, 55), (12, 58.5)], grey(), n=28); [box(t + Vector((22 * cos(a), 22 * sin(a), 26)), (9, .8, 40), grey(), (0, 0, a)) for a in (-1.9, -1.4, -.95, -.5, 0, .5, .95, 1.4, 1.9)]
     for s in (-1, 1): insulator(t + Vector((3, s * 8, 57)), .7)
     for z in (6, 46): box(t + Vector((-17, 0, z)), (13, 9, 3), bare()); turned(lean(585 - 30 + z) - Vector((0, 0, 2.5)), [(12, 0), (12, 5)], bare(), n=16)
     pipe(path(t + Vector((0, 0, 0)), t + Vector((-6, 0, -16)), lean(520) + Vector((11.6, 0, 0)), lean(420) + Vector((12.4, 0, 0)), lean(230) + Vector((13, 0, 0)), n=4), 1.7, rubber(), 8, (.1, 30))

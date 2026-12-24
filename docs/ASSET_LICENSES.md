@@ -39,7 +39,7 @@ touches or was asked to touch. This file states facts found; it is not legal adv
 - `GX_StreamBank*`, `GX_GravelSpit`, `GX_WetStones*` (`Art/blender/banks.py`): our own shapes, grass and roots; stones and surfaces from Poly Haven (CC0).
 - `GX_Mine*` (`Art/blender/mine.py`): our own shapes; the fallen rocks are scans, the surfaces photographs from Poly Haven and ambientCG (CC0).
 - `GX_FilterKey` (`Art/blender/mine.py`): our own shape and surface photographs from Poly Haven or ambientCG (CC0).
-- `Art/genesis/belts`, `Art/genesis/works` (`Art/blender/belts.py`, `works.py`, `plant.py`, `yard.py`, `steel.py`, `stains.py`): belts, machines and the stains under them, our own shapes, no real make; every surface is drawn by the script, no outside model or picture is in them. Nobody to credit.
+- `Art/genesis/belts`, `Art/genesis/works` (`Art/blender/belts.py`, `works.py`, `plant.py`, `yard.py`, `steel.py`, `stains.py`): belts, machines and the stains under them, our own shapes, no real make; every surface is drawn by the script, no outside model or picture is in them, but for the logs at the sawyer's machine (`sawlogs.py`), which wear the firewood's pictures: bark_brown_02 of Poly Haven and TreeEnd001 of ambientCG, both CC0. Nobody to credit.
 - `GX_Truck*`, `GX_Cable*`, `GX_MotorBoat` (`Art/blender/road.py`): our own design and shapes, no real make; surfaces from Poly Haven and ambientCG (CC0).
 - `Wood.blend` (`Art/blender/wood.py`): Poly Haven `fir_sapling`, `dry_branches_medium_01`, `bark_debris_01`, `pine_roots`, `forest_ground_06`, `forest_leaves_02`, our moss and sorrel clumps (all CC0).
 - Surfaces: Poly Haven `brown_leather`, `rough_linen`, `rusty_metal_04`, `rusty_metal_05` and ambientCG `Leather026` (all CC0); the rest is made by the script. Letters on the pack's card and the dials: DejaVu Sans (free font licence, only the drawn picture is included).
@@ -284,6 +284,10 @@ Voices that were tried. Up to 0.9.0 the game had others (Piper `fahrettin`, Koko
   - LoopMiner: "TOOLPneu_Pneumatic jack hammer; not much detail_CS_USC", https://archive.org/details/SSE_Library_TOOLS
   - LoopPress: "MACHInd_Metallic pounding in factory_CS_USC", https://archive.org/details/SSE_Library_MACHINES
   - LoopAssembler: "G40-08-Large Clattering Machines", https://archive.org/details/GOLD_TAPE_40_Motors
+  - LoopDrill: "R16-23-Construction Motor Running", https://archive.org/details/Red_Library_Machines_1 (the grinding in it is made in Tools/drill_audio.py)
+  - LoopCrusher: "MACHAppl_Garbage disposal grinding hard objects_CS_USC", https://archive.org/details/SSE_Library_MACHINES
+  - LoopCrusher, LoopDrill: "MACHInd_Large machine cycle; turning drum or dryer_CS_USC", https://archive.org/details/SSE_Library_MACHINES
+  - LoopCrusher: "ROCKCrsh_Heavy stone falling onto stone_CS_USC", https://archive.org/details/SSE_Library_ROCKS
   - LoopBelt: "R29-19-Conveyor Belt with Workers or Large Machine", https://archive.org/details/Red_Library_Machines_2
   - LoopPump: "G39-12-Noisy Water Pump", https://archive.org/details/GOLD_TAPE_39_Miscellaneous
   - LoopRefinery: "G39-25-Oil Boil", https://archive.org/details/GOLD_TAPE_39_Miscellaneous

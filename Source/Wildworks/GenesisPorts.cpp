@@ -3,6 +3,9 @@
 #include "GenesisSession.h"
 #include "Algo/Reverse.h"
 #include "GenesisPen.h"
+#if __has_include("GenesisPaint.h")
+#include "GenesisPaint.h"
+#endif
 #include "WWCharacter.h"
 #include "WWHUD.h"
 #include "WWResourceNode.h"
@@ -17,7 +20,16 @@ namespace GXPortLook
 {
 	constexpr double Seen=1500,SeenWire=3500; // cm from the eye
 	constexpr int32 Most=40;
-	const FLinearColor In=GXC::Hex(0x5FB4E0),Wire=GXC::Hex(0xF2CF4A),White=GXC::Hex(0xF2F5F4);
+	const FLinearColor Path=GXC::Hex(0xF4E9D8),In=GXC::Hex(0x5FB4E0),Wire=GXC::Hex(0xF2CF4A),White=GXC::Hex(0xF2F5F4);
+	// In the letters of the menu, once they are there (GenesisPaint.h). At: the middle of its upper edge.
+	static void Word(AWWHUD& H,float W,float K,const FString& V,FVector2D At,const FLinearColor& Tint,float Size)
+	{
+#if __has_include("GenesisPaint.h")
+		FGXPaint(H,W,K).Write(V,At.X,At.Y+11,24*Size,Tint,TEXT("SemiBold"),1);
+#else
+		H.Text(V,At.X-V.Len()*4.6f*Size,At.Y,Tint,Size);
+#endif
+	}
 	static uint64 Key(int32 Id,bool bOut,int32 N) {return (uint64(uint32(Id))<<8)|(uint64(bOut)<<4)|uint64(N&15);}
 }
 
@@ -54,7 +66,8 @@ void UGenesisSession::FindPorts(FVector Eye)
 			Ports.Add({I,true,0,Socket(U),FVector::UpVector,bOpen,bOpen&&!bFirst&&!Tied.Contains(U.Id)&&(!From||FVector::Dist(From->Pos,U.Pos)<=Long1)});
 			continue;
 		}
-		if (KW==0&&!UGenesisSave::Crate(U.Kind)&&U.Kind!="Tank") continue;
+		if (KW==0&&!UGenesisSave::Crate(U.Kind)&&U.Kind!="Tank"&&!UGenesisSave::Loose(U.Kind)) continue;
+		if (UGenesisSave::Loose(U.Kind)&&!S->Links.ContainsByPredicate([&](const FGXLink& L){return L.Kind==Building&&(L.From==U.Id||L.To==U.Id);})) continue; // only the like goes on
 		// Which way it would run between the first end and this one: as it was begun, else the other way round.
 		int32 Wants=-1; // the gate wanted here: 1 out, 0 in, -1 none
 		if (From&&!bFirst&&!Tied.Contains(U.Id)&&FVector::Dist(BeltPosts.IsEmpty()?From->Pos:BeltPosts.Last(),U.Pos)<=2500)
@@ -82,7 +95,7 @@ void UGenesisSession::FindPorts(FVector Eye)
 // nearest to the line of sight, and once the first end is chosen the aim may be a good deal wider.
 void UGenesisSession::AimPort(FVector Eye,FVector Way)
 {
-	if (!StartId||!UGenesisSave::Laid(Building)) BeltPosts.Reset();
+	if (!StartId||!UGenesisSave::Laid(Building)) {BeltPosts.Reset();BeltTurns.Reset();BeltForms.Reset();}
 	FindPorts(Eye);
 	AimBend(Eye);
 	const auto* On=Target();
@@ -102,15 +115,71 @@ void UGenesisSession::AimPort(FVector Eye,FVector Way)
 	else if (Here>=0) PortHot=Here;
 	else if (!bKnown&&Least<(!StartId?.12:bBend&&FVector::Dist(Ports[Best].Pos,Eye)>FVector::Dist(BendAt,Eye)+300?.06:.24)) PortHot=Best; // a machine that is looked at and does not fit keeps the click, and says why
 	if (PortHot>=0) {Unit=Ports[PortHot].At;bBend=false;}
+	Lead(Eye);
+}
+// The way from the end that was chosen: to the port that is aimed at, to the post a click would set, or else, unsure, to the nearest that fits.
+void UGenesisSession::Lead(FVector Eye)
+{
+	Led=FGXLed();
+	const int32* Begun=StartId?S->Index.Find(StartId):nullptr;
+	if (!Begun||!S->Units.IsValidIndex(*Begun)) return;
+	const auto& From=S->Units[*Begun];
+	const FGXPort* Goal=Ports.IsValidIndex(PortHot)?&Ports[PortHot]:nullptr;
+	Led.bSure=Goal||bBend;
+	if (!Led.bSure)
+	{
+		double Least=1e18;
+		for (const auto& P:Ports) if (P.Fits) if (const double D=FVector::DistSquared(P.Pos,Eye);D<Least) {Least=D;Goal=&P;}
+		if (!Goal) return;
+	}
+	Led.bOk=true;Led.bWire=Building=="Wire";
+	const bool bPipe=Building=="Pipe";
+	Led.bOut=!Led.bWire&&(Goal?!Goal->Out:StartOut&&S->Gives(From,bPipe)); // does it leave the first end?
+	Led.FirstWay=FVector::UpVector;
+	Led.First=Led.bWire?Socket(From):Gate(From,Led.bOut,FMath::Max(0,FreeGate(From,Led.bOut,bPipe,Led.bOut==StartOut?StartGate:-1)),Led.FirstWay);
+	const FVector End=Goal?Goal->Pos:BendAt;
+	FVector EndWay=Goal?Goal->Way:FRotator(0,BendTurn+(Led.bOut?0:180),0).Vector();
+	if (!Led.bWire)
+	{
+		Led.Lay=FGXLay(BeltPosts);Led.Lay.Turn=BeltTurns;Led.Lay.Forms=BeltForms;Led.Lay.Forms.Add(BeltForm);
+		if (bBend&&bBendEnd) {Led.Lay=Led.Lay.Part(0,BeltPosts.Num()-1);}
+	}
+	if (Led.bWire||Led.bOut) {Led.A=Led.First;Led.WayA=Led.FirstWay;Led.B=End;Led.WayB=EndWay;}
+	else {Led.A=End;Led.WayA=EndWay;Led.B=Led.First;Led.WayB=Led.FirstWay;Led.Lay.Flip();}
+	Led.Line=Route(Led.A,Led.WayA,Led.B,Led.WayB,Led.bWire,Led.Lay);
+	if (!UGenesisSave::Laid(Building)) return;
+	Led.Longs=Lengths(Led.A,Led.WayA,Led.B,Led.WayB,Led.Lay);
+	if (!Led.bOut) Algo::Reverse(Led.Longs);
+	if (Led.bSure) Led.Met=Unfit(Led.A,Led.WayA,Led.B,Led.WayB,Led.Lay,From.Id,Goal?S->Units[Goal->At].Id:0);
+}
+// Where the length that is being led begins, the first end or the last post, and the way it is led on from there.
+bool UGenesisSession::LeadFrom(const FGXUnit& From,FVector& At,FVector& Way) const
+{
+	const bool bPipe=Building=="Pipe",bOut=StartOut&&S->Gives(From,bPipe);
+	At=Gate(From,bOut,FMath::Max(0,FreeGate(From,bOut,bPipe,StartGate)),Way);
+	if (!bOut) Way=-Way;
+	if (BeltPosts.IsEmpty()) return false;
+	At=BeltPosts.Last();
+	if (BeltTurns.Num()==BeltPosts.Num()) Way=FRotator(0,BeltTurns.Last(),0).Vector();
+	return true;
 }
 // The ground or a deck that is looked at while a belt is being led: a post would stand there.
 void UGenesisSession::AimBend(FVector Eye)
 {
-	bBend=false;
+	bBend=bBendEnd=false;
 	if (!StartId||!UGenesisSave::Laid(Building)||!Focus.IsValid()||Cast<AWWResourceNode>(Focus.Get())||Pickup>=0) return;
 	if (const auto* On=Target();On&&On->Kind!="Platform"&&On->Kind!="Ramp"&&On->Kind!="Base"&&On->Kind!="Floor") return;
 	if (FVector::DistSquared(Aim,Eye)>1100.*1100) return;
+	const int32* Begun=S->Index.Find(StartId);
+	if (!Begun) return;
 	bBend=true;BendAt=Aim+FVector(0,0,62+BeltUp);
+	FVector From,Way;
+	const bool bPost=LeadFrom(S->Units[*Begun],From,Way);
+	// The foot of the last post is looked at: the belt may end on it.
+	bBendEnd=bPost&&BeltTurns.Num()==BeltPosts.Num()&&UGenesisSave::IsBelt(Building)&&S->Def("BeltEnd")&&FVector::Dist2D(Aim,From)<70&&FMath::Abs(From.Z-Aim.Z)<700;
+	if (bBendEnd) {BendAt=From;BendTurn=BeltTurns.Last();return;}
+	Snap(From,Way,BeltForm,BendAt,BendTurn);
+	if (const double Down=Under(FVector(BendAt.X,BendAt.Y,Aim.Z+150));Down>=0&&Down<600) BendAt.Z=Aim.Z+150-Down+62+BeltUp; // the ground there, and not where he looks
 }
 
 void UGenesisSession::DrawPorts(AWWHUD& H,float W,float K)
@@ -121,7 +190,7 @@ void UGenesisSession::DrawPorts(AWWHUD& H,float W,float K)
 	const float Beat=.5f+.5f*FMath::Sin(C->GetWorld()->GetTimeSeconds()*5);
 	FGXPen Pen{H.Canvas->Canvas,K,{}};
 	auto Flat=[&](const FVector& P,FVector2D& Out){const FVector V=H.Project(P);Out=FVector2D(V.X/K,V.Y/K);return V.Z>0;};
-	auto Say=[&](const FString& V,FVector2D At,const FLinearColor& Tint,float Size){H.Text(V,At.X-V.Len()*4.6f*Size,At.Y,Tint,Size);};
+	auto Say=[&](const FString& V,FVector2D At,const FLinearColor& Tint,float Size){GXPortLook::Word(H,W,K,V,At,Tint,Size);};
 	// Four corners in the world, where all of them are before the eye.
 	auto Face=[&](const FVector& A,const FVector& B,const FVector& D,const FVector& E,const FLinearColor& V)
 	{
@@ -168,7 +237,7 @@ void UGenesisSession::DrawPorts(AWWHUD& H,float W,float K)
 		const auto* D=S->Def(Building);
 		if (!D) return;
 		FGXUnit New;
-		New.Kind=Building;New.Pos=Placement;New.Yaw=Yaw;
+		New.Kind=Building;New.Pos=Placement;New.Yaw=Yaw;New.Big=Building=="Miner"&&Shape(Building)!=Building;
 		if (D->Power!=0||UGenesisSave::Crate(Building)||Building=="Tank")
 			for (const bool bPipe:{false,true}) for (const bool bOut:{true,false})
 				if (!(bPipe&&UGenesisSave::Store(Building))&&(bOut?S->Gives(New,bPipe):S->Takes(New,bPipe))) for (int32 N:Doors(New,bOut,bPipe))
@@ -200,8 +269,6 @@ void UGenesisSession::DrawPorts(AWWHUD& H,float W,float K)
 			if (bAll) for (int32 I=0;I<8;I++) for (int32 Bit:{1,2,4}) if (!(I&Bit)) Pen.Line(P[I],P[I|Bit],1.3,V,V);
 		}
 
-	// The way it would take: to the one that is aimed at, or faintly to the nearest that fits.
-	const FGXPort* Goal=Hot;
 	bool bOnScreen=false;
 	double Near1=1e18;
 	const FGXPort* Closest=nullptr;
@@ -211,35 +278,49 @@ void UGenesisSession::DrawPorts(AWWHUD& H,float W,float K)
 		bOnScreen|=Flat(P.Pos,At)&&At.X>0&&At.X<W&&At.Y>0&&At.Y<1080;
 		if (const double D=FVector::DistSquared(P.Pos,Eye);D<Near1) {Near1=D;Closest=&P;}
 	}
-	if (!Goal&&!bBend) Goal=Closest;
-	if (From&&(Goal||bBend))
+	// The way it would take. The belt itself stands there as a preview (LayGhost); the line shows it through what is before it.
+	if (From&&Led.bOk)
 	{
-		const bool bOut=!bWire&&(Goal?!Goal->Out:StartOut&&S->Gives(*From,Building=="Pipe")); // does it leave the first end?
-		const int32 N=bWire?0:FMath::Max(0,FreeGate(*From,bOut,Building=="Pipe",bOut==StartOut?StartGate:-1));
-		FVector Way0=FVector::UpVector;
-		const FVector At0=bWire?Socket(*From):Gate(*From,bOut,N,Way0);
-		TArray<FVector> Via=BeltPosts;
-		if (!bWire&&!bOut) Algo::Reverse(Via);
-		const FVector End=Goal?Goal->Pos:BendAt,Before=BeltPosts.IsEmpty()?At0:BeltPosts.Last();
-		const FVector EndWay=Goal?Goal->Way:(bOut?End-Before:Before-End).GetSafeNormal2D();
-		const TArray<FVector> Line1=bWire||bOut?Route(At0,Way0,End,EndWay,bWire,Via):Route(End,EndWay,At0,Way0,false,Via);
-		const FString Met=(Hot||bBend)&&!bWire&&UGenesisSave::Laid(Building)?InTheWay(Line1,From->Id,Goal?S->Units[Goal->At].Id:0):FString();
-		if (!Met.IsEmpty()) Say(GX("Yolun üstündədir: ","In the way: ","Yolun üstünde: ")+Met,FVector2D(W/2,600),GXC::Red,1.f);
-		const FLinearColor V=FGXPen::Faint(Met.IsEmpty()?GXC::Green:GXC::Red,Hot||bBend?.9f:.28f);
+		if (!Led.Met.IsEmpty()) Say(Led.Met,FVector2D(W/2,650),GXC::Red,1.f);
+		const FLinearColor Tint=bWire?GXPortLook::Path:Led.Met.IsEmpty()?GXC::HoloFits:GXC::HoloBad,V=FGXPen::Faint(Tint,!Led.bSure?.3f:bWire?.95f:.5f);
 		// Its posts, and the one a click would set.
-		auto Upright=[&](const FVector& Top,double Down,const FLinearColor& Tint)
+		auto Upright=[&](const FVector& Top,double Down)
 		{
 			FVector2D A,B;
-			if (Flat(Top,A)&&Flat(Top-FVector(0,0,Down),B)) {Pen.Line(A,B,3,Tint,Tint);Pen.Disc(A,5,Tint);Pen.Disc(B,3,Tint);}
+			if (Flat(Top,A)&&Flat(Top-FVector(0,0,Down),B)) {Pen.Line(A,B,2,V,V);Pen.Disc(A,4,Tint);Pen.Disc(B,3,Tint);}
 		};
-		for (const FVector& P:BeltPosts) Upright(P,FMath::Max(0.,Under(P)),GXC::Green);
-		if (!Goal) Upright(BendAt,62+BeltUp,GXPortLook::White);
-		for (int32 I=1;I<Line1.Num();I++) {FVector2D A,B;if (Flat(Line1[I-1],A)&&Flat(Line1[I],B)) Pen.Line(A,B,Hot||bBend?3.4:2,V,V);}
-		// The end that was chosen first.
+		for (const FVector& P:BeltPosts) Upright(P,FMath::Max(0.,Under(P)));
+		if (bBend)
+		{
+			Upright(BendAt,62+BeltUp);
+			FVector2D P;
+			if (Flat(BendAt,P))
+			{
+				if (bBendEnd) Say(GX("Burada bitir","End it here","Burada bitir"),P-FVector2D(0,46),GXPortLook::White,.92f);
+				else if (!Led.Longs.IsEmpty()) Say(FString::Printf(TEXT("%.0f / %.0f m"),Led.Longs.Last()/100,BeltMost/100),P-FVector2D(0,46),Led.Longs.Last()>BeltMost+1?GXC::HoloBad:GXPortLook::White,.92f);
+			}
+		}
+		for (int32 I=1;I<Led.Line.Num();I++) {FVector2D A,B;if (Flat(Led.Line[I-1],A)&&Flat(Led.Line[I],B)) Pen.Line(A,B,Led.bSure&&bWire?3.:2.,V,V);}
+		// The end that was chosen first keeps the colour of what it is.
 		FVector2D P;
-		if (Flat(At0,P)) {if (bWire) Spark(P,12,GXC::Green);else {Arrow(At0,Way0,bOut,GXC::Green,Grown1(At0));Pen.Disc(P,4,GXC::Green);}}
+		if (Flat(Led.First,P)) {if (bWire) Spark(P,14,GXPortLook::Wire);else Sign(P,Led.First,Led.FirstWay,Led.bOut,Led.bOut?GXC::Copper:GXPortLook::In,18);}
 	}
 
+	// Signs in full only at the machine that is aimed at and at the two nearest; the others are dots, or they would run together.
+	int32 Full1[2]={-1,-1};
+	{
+		double Off[2]={1e18,1e18};
+		for (const auto& P:Ports)
+		{
+			if (!P.Open||(From&&!P.Fits)||(Hot&&P.At==Hot->At)) continue;
+			const double D=FVector::DistSquared(S->Units[P.At].Pos,Eye);
+			if (P.At==Full1[0]||P.At==Full1[1]) continue;
+			if (D<Off[0]) {Off[1]=Off[0];Full1[1]=Full1[0];Off[0]=D;Full1[0]=P.At;}
+			else if (D<Off[1]) {Off[1]=D;Full1[1]=P.At;}
+		}
+	}
+	TArray<FVector2D,TInlineAllocator<16>> Drawn;
+	if (FVector2D At;Hot&&Flat(Hot->Pos,At)) Drawn.Add(At); // nothing may cover the one a click would take
 	for (const auto& P:Ports)
 	{
 		if (From&&S->Units.IsValidIndex(P.At)&&S->Units[P.At].Id==StartId) continue;
@@ -248,11 +329,18 @@ void UGenesisSession::DrawPorts(AWWHUD& H,float W,float K)
 		if (!Flat(P.Pos,At)) continue;
 		const bool bHot=&P==Hot;
 		const FLinearColor Own=bWire?GXPortLook::Wire:P.Out?GXC::Copper:GXPortLook::In;
-		const FLinearColor V=!P.Open?FGXPen::Faint(GXC::Muted,.5f):FGXPen::Faint(Own,bHot?1.f:.62f+.25f*Beat);
+		const FLinearColor V=!P.Open?FGXPen::Faint(GXC::Muted,.5f):FGXPen::Faint(Own,bHot?1.f:.75f+.2f*Beat);
 		const double Far=FVector::Dist(P.Pos,Eye),Size=Grown1(P.Pos)*(bHot?1.25:1);
-		if (bWire) Spark(At,FMath::Clamp(11000/FMath::Max(Far,1.),12.,20.)*(bHot?1.35:1),V);
-		else if (!P.Open) Pen.Disc(At,5,V);
-		else {Arrow(P.Pos,P.Way,P.Out,FGXPen::Faint(V,.6f),Size);Sign(At,P.Pos,P.Way,P.Out,V,FMath::Clamp(11000/FMath::Max(Far,1.),13.,21.)*(bHot?1.25:1));}
+		const double R=FMath::Clamp(11000/FMath::Max(Far,1.),13.,21.)*(bHot?1.25:1);
+		const bool bFull=P.Open&&(bHot||(((Hot&&P.At==Hot->At)||P.At==Full1[0]||P.At==Full1[1])&&!Drawn.ContainsByPredicate([&](const FVector2D& Q){return (Q-At).Size()<R*2.1+(Hot?6:0);})));
+		if (bFull)
+		{
+			Drawn.Add(At);
+			if (bWire) Spark(At,R,V);
+			else {if (bHot) Arrow(P.Pos,P.Way,P.Out,FGXPen::Faint(V,.6f),Size);Sign(At,P.Pos,P.Way,P.Out,V,R);}
+		}
+		else if (!P.Open||P.Out||bWire) Pen.Disc(At,P.Open?6:4,V);
+		else Pen.Ring(At,6.5,2.2,V);
 		if (bHot) Pen.Ring(At,29+3*Beat,2.4,GXPortLook::White);
 	}
 
@@ -274,9 +362,14 @@ void UGenesisSession::DrawPorts(AWWHUD& H,float W,float K)
 		const auto& U=S->Units[Hot->At];
 		if (Flat(Hot->Pos,At))
 		{
-			const FString What=bWire?GX("YUVA","SOCKET","PRİZ"):Hot->Out?GX("ÇIXIŞ","OUTPUT","ÇIKIŞ"):GX("GİRİŞ","INPUT","GİRİŞ");
+			const FString What=bWire?GX("Yuva","Socket","Priz"):Hot->Out?GX("Çıxış","Output","Çıkış"):GX("Giriş","Input","Giriş");
 			Say(What+TEXT("   ")+Name(U.Kind),At-FVector2D(0,64),GXPortLook::White,.92f);
-			if (From) Say(FString::Printf(TEXT("%.0f m"),FVector::Dist(From->Pos,U.Pos)/100),At+FVector2D(0,38),GXC::Muted,.8f);
+			if (From)
+			{
+				const bool bLong=!bWire&&!Led.Longs.IsEmpty();
+				const double Long=bLong?Led.Longs.Last():FVector::Dist(From->Pos,U.Pos),Most1=bLong?BeltMost:From->Kind=="Tower"&&U.Kind=="Tower"?10000:3000;
+				Say(FString::Printf(TEXT("%.0f / %.0f m"),Long/100,Most1/100),At+FVector2D(0,38),Long>Most1+1?GXC::HoloBad:GXC::Muted,.8f);
+			}
 		}
 	}
 }
@@ -290,11 +383,11 @@ void UGenesisSession::DrawFull(AWWHUD& H,float K)
 		if (!UGenesisSave::Store(U.Kind)||FVector::DistSquared(U.Pos,Eye)>1500.*1500||!S->Full(U,NAME_None)) continue;
 		const FVector P=H.Project(U.Pos+FVector(0,0,U.Kind=="Container"?275:165));
 		if (P.Z<=0) continue;
-		const FString Word=GX("DOLU","FULL","DOLU")+FString::Printf(TEXT("   %d"),UGenesisSave::Capacity(U.Kind));
-		const float X=P.X/K,Y=P.Y/K,Wide=Word.Len()*9.2f+24;
+		const FString Said=GX("Dolu","Full","Dolu")+FString::Printf(TEXT("   %d"),UGenesisSave::Capacity(U.Kind));
+		const float X=P.X/K,Y=P.Y/K,Wide=Said.Len()*9.2f+24;
 		H.DrawRect(GXC::Ink,(X-Wide/2)*K,(Y-17)*K,Wide*K,34*K);
 		H.DrawRect(GXC::Red,(X-Wide/2)*K,(Y-17)*K,3*K,34*K);
-		H.Text(Word,X-Wide/2+13,Y-12,GXC::Red,.86f);
+		GXPortLook::Word(H,H.Canvas->ClipX/K,K,Said,FVector2D(X+1,Y-12),GXC::Red,.86f);
 	}
 }
 // dev: part of -gxeratest. A miner, a smelter and a chest in a row, found by the aim from the side where their gates are hidden.
@@ -305,6 +398,7 @@ void UGenesisSession::PortTest()
 	const FVector WasAim=Aim;
 	const FName Was=Building;const int32 WasStart=StartId,WasUnit=Unit,WasGate=StartGate;const bool bWasOut=StartOut;
 	const auto Pack=C->Inventory->GetStacks();
+	const FVector WasPlace=Placement;const float WasYaw=Yaw;
 	const FVector Home=Land(C->GetActorLocation()+FVector(-600,2600,0));
 	const int32 Row=S->Units.Num(),Tied=S->Links.Num();
 	AddUnit("Miner",Home,0);AddUnit("Smelter",Home+FVector(700,0,0),0);AddUnit("Chest",Home+FVector(1400,0,0),0);AddUnit("Windmill",Home+FVector(0,900,0),0);
@@ -357,6 +451,62 @@ void UGenesisSession::PortTest()
 		Expect(Sharp>.86,TEXT("in one bow, without a corner"));
 		Expect(Path.Last().X>Home.X+2400-197&&Path.Last().X<Home.X+2400-150,TEXT("and ends inside the container"));
 	}
+	// How a belt turns by itself.
+	{
+		FVector To(400,60,0);float Turned=0;
+		Snap(FVector::ZeroVector,FVector(1,0,0),1,To,Turned);
+		Expect(FMath::Abs(To.Y)<.01&&FMath::Abs(Turned)<.01,TEXT("nearly straight on is straight on"));
+		To=FVector(600,-300,0);Snap(FVector::ZeroVector,FVector(1,0,0),1,To,Turned);
+		Expect(FMath::Abs(Turned+45)<.01&&FMath::Abs(To.Y+300)<.01,TEXT("a post aside is met at 45 degrees, where it was wanted"));
+		To=FVector(600,-300,0);Snap(FVector::ZeroVector,FVector(1,0,0),2,To,Turned);
+		Expect(FMath::Abs(Turned+90)<.01,TEXT("or at 90, where only that is asked for"));
+		To=FVector(300,500,0);Snap(FVector::ZeroVector,FVector(1,0,0),1,To,Turned);
+		Expect(FMath::Abs(Turned-90)<.01,TEXT("and far aside at 90"));
+		for (const int32 Form:{1,2}) for (const FVector& End:{FVector(1200,500,62),FVector(900,900,262),FVector(-300,700,62),FVector(500,-160,62)}) for (const float Face:{0.f,90.f,180.f,-45.f})
+		{
+			FGXLay Lay;Lay.Forms={Form};
+			const FVector WayB=FRotator(0,Face,0).Vector();
+			const auto Line=Route(FVector(0,0,62),FVector(1,0,0),End,WayB,false,Lay);
+			double Sharp=1,Rough=0;
+			for (int32 I=2;I<Line.Num();I++)
+			{
+				const FVector A=Line[I-1]-Line[I-2],B=Line[I]-Line[I-1];
+				if (A.SizeSquared2D()<1||B.SizeSquared2D()<1) continue;
+				Sharp=FMath::Min(Sharp,A.GetSafeNormal2D()|B.GetSafeNormal2D());
+				if (FMath::Abs(B.Z)>1) Rough=FMath::Max(Rough,1-(A.GetSafeNormal2D()|B.GetSafeNormal2D()));
+			}
+			if (FVector::Dist(Line[0],FVector(0,0,62))<1&&FVector::Dist(Line.Last(),End)<1&&Sharp>.98&&Rough<.0001) continue;
+			UE_LOG(LogTemp,Error,TEXT("GENESIS PORTS FAIL: form %d to %s facing %.0f: sharp %.3f, turns on a slope %.4f"),Form,*End.ToCompactString(),Face,Sharp,Rough);
+		}
+	}
+	// It ends in the open, is carried on from there, and is one belt then. A splitter goes into the middle of it.
+	if (S->Def("BeltEnd"))
+	{
+		AddUnit("Miner",Home+FVector(0,-3000,0),0);AddUnit("Chest",Home+FVector(1600,-3000,0),0);
+		const int32 From=S->Units[Row+5].Id,Box1=S->Units[Row+6].Id,Belts=S->Links.Num();
+		S->Units[Row+5].Ore="IronOre";
+		AddUnit("BeltEnd",Home+FVector(800,-3000,0),0);
+		const int32 End=S->Units.Last().Id;
+		FGXLay Lay;Lay.Forms={1};
+		Join(From,End,"Belt",0,0,Lay);
+		Expect(S->Links.Num()==Belts+1&&S->Gives(S->Units[S->Index[End]],false)&&!S->Takes(S->Units[S->Index[End]],false),TEXT("a belt ends in the open and can be carried on"));
+		Expect(S->Sends(S->Units[S->Index[End]],S->Units[S->Index[Box1]],false)&&!S->Sends(S->Units[S->Index[End]],S->Units[S->Index[From]],false),TEXT("to the chest, and not back to its own miner"));
+		S->Links.Last().Load={{"IronOre",300.f}};
+		Join(End,Box1,"Belt",0,0,Lay);
+		Expect(S->Links.Num()==Belts+1&&!S->Index.Contains(End)&&S->Links.Last().From==From&&S->Links.Last().To==Box1&&S->Links.Last().Via.Num()==1&&S->Links.Last().Forms.Num()==2&&S->Links.Last().Load.Num()==1,TEXT("the two are one belt over the post, and the ore is still on it"));
+		C->Inventory->Add("Plate",20);C->Inventory->Add("Plank",20);
+		const FVector Eye1=Home+FVector(1100,-3300,250);
+		Building="Splitter";
+		const bool bFound=AimCut(Eye1,(Home+FVector(1100,-3000,62)-Eye1).GetSafeNormal(),1000);
+		Expect(bFound&&FVector::Dist(Placement,Home+FVector(1100,-3000,0))<15&&FMath::Abs(Yaw)<1,TEXT("a splitter finds the belt that is looked at"));
+		if (bFound&&PlaceCut())
+		{
+			const auto &One=S->Links[S->Links.Num()-2],&Two=S->Links.Last();
+			Expect(S->Links.Num()==Belts+2&&One.From==From&&Two.To==Box1&&One.To==Two.From&&One.Via.Num()==1&&Two.Via.IsEmpty()&&One.Load.Num()==1&&FMath::Abs(One.Length+Two.Length+136-1492)<40,TEXT("and cuts it in two, with the ore on the right one"));
+		}
+		while (S->Units.Num()>Row+5) {Unit=S->Units.Num()-1;Remove();}
+		Pending=NAME_None;Action=0;
+	}
 	Building="Belt";StartId=Id(0);StartOut=true;StartGate=0;Focus=Bodies[Row].Body.Get();Pickup=-1;Unit=-1;Aim=Home+FVector(500,-600,0);BeltUp=100;
 	AimBend(Home+FVector(200,-300,170));
 	Expect(bBend&&FMath::Abs(BendAt.Z-Aim.Z-162)<1,TEXT("a post is offered on the ground, as high as the wheel says"));
@@ -378,7 +528,7 @@ void UGenesisSession::PortTest()
 	while (S->Units.Num()>Row) {Unit=S->Units.Num()-1;Remove();}
 	Expect(S->Links.Num()==Tied&&Lines.Num()==Tied,TEXT("all taken down again"));
 	C->Inventory->SetStacks(Pack);
-	Building=Was;StartId=WasStart;Unit=WasUnit;StartGate=WasGate;StartOut=bWasOut;Ports.Reset();PortHot=-1;Aim=WasAim;Focus=nullptr;
+	Building=Was;StartId=WasStart;Unit=WasUnit;StartGate=WasGate;StartOut=bWasOut;Ports.Reset();PortHot=-1;Aim=WasAim;Focus=nullptr;Placement=WasPlace;Yaw=WasYaw;CutLink=-1;
 #endif
 }
 #undef GX

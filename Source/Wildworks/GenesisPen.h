@@ -57,3 +57,4 @@ struct FGXPen
 		All.Reset();
 	}
 };
+

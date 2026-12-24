@@ -16,6 +16,8 @@ namespace GXC
 	inline FLinearColor Hex(uint32 V, float A = 1.f) { FLinearColor C(FColor((V >> 16) & 255, (V >> 8) & 255, V & 255)); C.A = A; return C; }
 	inline const FLinearColor Ink = Hex(0x0B1114, .94f), Soft = Hex(0x18242A, .92f), Line = Hex(0x2B3D44), Text = Hex(0xE6ECE8), Muted = Hex(0x8FA3A6),
 		Green = Hex(0x5FD3A0), Copper = Hex(0xF28A3C), Red = Hex(0xE5533A), Hot = Hex(0x4A2A14, .96f), OnEmber = Hex(0x0B0703);
+	// The drawing a building is before it stands: it fits; it fits, but as a plan, for want of materials; it cannot stand there.
+	inline const FLinearColor HoloFits = Hex(0x8CC96B), HoloPlan = Hex(0x8FB9E6), HoloBad = Hex(0xE56A4E);
 }
 struct FGXVisual
 {
@@ -26,6 +28,9 @@ struct FGXVisual
 	TArray<float> Along;
 	float Pace=0; // a belt: how fast its rubber runs now, cm a second
 	int32 Spits=-1; // a campfire: what its sticks show now (GenesisMeal.cpp)
+	TWeakObjectPtr<class UStaticMeshComponent> Turns,Wheel; // the big miner (GenesisLodes.cpp): its auger, the wheel of its crusher, the ore on its trough,
+	TArray<TWeakObjectPtr<class UStaticMeshComponent>> Lumps;
+	float Drill=0,Ride=0; // how far it is through one bite, and how far the trough has run; both 0 to 1
 };
 struct FGXPickup
 {
@@ -38,6 +43,8 @@ struct FGXPickup
 	FTransform Hung; double DownAt=0; float Down=-1; // on its way down: where from, since when, how much of the way
 };
 struct FGXKept {bool bAny=false,bWhole=false;int32 Era=0,Mode=0;float Time=0;FDateTime When=FDateTime(0);}; // a saved game as its place shows it: there is a file, and it can be read
+struct FGXTap {const TCHAR* Keys;FString Says;int32 Key;}; // a hint at the foot of a menu: "Up|Down", what they do, and the key a click on it stands for (0: none)
+struct FGXTapped {FBox2D Box;int32 Key;};
 UCLASS()
 class UGenesisSession : public UObject
 {
@@ -141,6 +148,7 @@ public:
 	// edge can bite, Radius of the edge and Reach from the eye in cm, Jolt of the view, Stop and Pull: seconds held in the wood and dragged out of it.
 	struct FGXTool{FName Name;float Length,From,To,Radius,Reach,Jolt,Stop,Pull;};
 	static const FGXTool& Tool(FName Held);
+	bool TooFar(const class AWWResourceNode* Node) const; // looked at, but its tool does not reach it from here
 	void Strike();
 	void Bite(const FHitResult& H,FVector Way,float Progress);
 	TArray<FVector,TInlineAllocator<3>> Edge; // where the edge's three points were last frame, as directions from the eye
@@ -154,6 +162,23 @@ public:
 	struct FGXDeposit{FName Item;FVector Pos;float Radius;float Rich=1;FName Key;}; // Rich: how many times faster a miner fills on it. Key: one of the island's, by which the save knows it was seen
 	TArray<FGXDeposit> Deposits;
 	const FGXDeposit* DepositAt(FVector P) const {return Deposits.FindByPredicate([&](const FGXDeposit& D){return FVector::Dist2D(D.Pos,P)<=D.Radius;});}
+	// GenesisLodes.cpp: the beds of cracked rock in a deposit, and the big miner that stands on one
+	struct FGXLode{FName Item;FVector Seat;TWeakObjectPtr<AStaticMeshActor> Body;}; // Seat: where the miner stands
+	TArray<FGXLode> Lodes;
+	void LayLodes();
+	void LodeTest();
+	bool LodeLie(FVector P,float Heading,FTransform& Lie) const;
+	const FGXLode* LodeAhead() const; // the free one that a miner in hand sits on by itself
+	const FGXLode* LodeFor(FVector P) const; // the nearest free one of the deposit there
+	bool LodeTaken(const FGXLode& L) const;
+	const FGXLode* LodeUnder(FVector P,double Reach) const;
+	const FGXLode* LodeBy(FVector P,double& Off) const; // the nearest free one to a place, and how far it is from the player
+	bool Lode(const AActor* A) const;
+	FName Shape(FName K,bool bBig=true); // the model of a kind as it is built now
+	FName Shown(FName K) const {return K=="Miner"&&Models.FindRef("MinerBig")&&Models.FindRef("MinerHead")&&Models.FindRef("MinerAuger")?FName("MinerBig"):K;} // the same, where nothing may be brought in
+	void DressMiner(const FGXUnit& U,FGXVisual& V);
+	void Drill(float Dt);
+	float DustClock=0;
 	void Claim(const FHitResult& H);
 	bool Gather();
 	bool IsGround(const FHitResult& H) const;
@@ -185,7 +210,9 @@ public:
 	FVector Loll[2]={FVector(0),FVector(0)},LollTo[2]={FVector(0),FVector(0)};
 	FVector2D LollNow[2]={FVector2D(0),FVector2D(0)},LollTurn[2]={FVector2D(0),FVector2D(0)};
 	int32 Habit=-1,HabitWas=-1,HabitOut=0;
-	float LollIn=0,HabitIn=6,HabitAt=0,HabitUp=0;
+	// How far each hand is up from where it hangs, how much of that is seen in the arm (PoseBody), and how long the fists stay up after a blow.
+	float Hoist[2]={0,0},Hanging[2]={0,0},FistsUp=0,Stride1=0,Squat=0;
+	float LollIn=0,HabitIn=14,HabitAt=0,HabitUp=0;
 	// E held: what the crosshair passed over is taken, one after another, even if it was passed quickly.
 	TArray<TWeakObjectPtr<AStaticMeshActor>> Swept,Tried;
 	struct FGXFlight{TWeakObjectPtr<AStaticMeshActor> Model;FVector From;float Age=0,Size=1;};
@@ -278,6 +305,7 @@ public:
 	void ValeFloor();
 	bool OnTrail(FVector P,double Room) const; // something of the trail lies there, or will
 	void ClearWood(FVector At,double Reach);
+	void Tidy(FName K,AActor* Body,bool bIsle=true); // no grass comes through a floor, and no bush through a fire
 	void Dress(class AWWResourceNode* Tree);
 	void Camps();
 	int32 PlaceOf(const AActor* A) const; // which of the crew's places it belongs to, or -1
@@ -450,7 +478,7 @@ public:
 	TArray<TWeakObjectPtr<class AWWAnimal>> Beasts;
 	struct FGXLoan{TWeakObjectPtr<class AWWResourceNode> Tree;TWeakObjectPtr<UInstancedStaticMeshComponent> From;int32 At;FTransform Was;};
 	TArray<FGXLoan> Loans; // trees of the wide wood that are real ones while the player is near
-	TArray<TWeakObjectPtr<UInstancedStaticMeshComponent>> Woods,Thicket;
+	TArray<TWeakObjectPtr<UInstancedStaticMeshComponent>> Woods,Thicket,Herbs;
 	float WildClock=0,BeastClock=0;
 	int32 BerryDay=-1;
 	bool bHungry=false;
@@ -477,9 +505,9 @@ public:
 	FName CraftAt;        // the workbench or the kiln whose list is open; none: what the hands make
 	FGXUnit* KilnHere() const; // the nearest one within reach
 	bool bOnMake=false; // the mouse is on the button that makes the chosen thing
+	FName MakeNext;int32 MakeLeft=0; // clicks on it that came while the hands were busy: so many more of this
 	float Undoing=0; int32 UndoUnit=-1, UndoLink=-1; // seconds the key for taking down has been held, and on what
 	static constexpr float UndoHold=.45f;
-	void KilnTick();
 	FString MadeAt(FName Where) const; // the names of what is made there, as far as it is known
 	float AdaptClock=0;
 	int32 DevClick=0;
@@ -514,6 +542,15 @@ public:
 	void ChestTick(class APlayerController* PC);
 	void DrawChest(AWWHUD& H,float W,float K);
 	void DrawToast(AWWHUD& H,float K);
+	// ---- the kiln, in the same window (GenesisKiln.cpp)
+	const FGenesisDef* KilnMakes(FName Raw) const; // what comes of this ore, if it is known
+	int32 KilnRole(FName Item) const; // 0 it is smelted, 1 it burns, -1 the kiln has no use for it
+	FName KilnLies(const FGXUnit& U,int32 Place) const; // 0 the ore in it, 1 the fuel, 2 what is done
+	int32 KilnMove(FGXUnit& U,FName Item,int32 N,bool bTell);
+	void KilnLoad(); // ore and fuel for it, from the pack and the chests near by
+	void KilnTake();
+	void DrawKiln(struct FGXWare& Ware,const struct FChestLay& P,const FGXUnit& U,int32 Hover,bool bOver);
+	int32 KilnTest(); // how many failed
 	void ChestTest();
 	float ViewW=1920;     // screen width in 1080-high units, for hanging the item models where the window draws their cells
 	TArray<int32> CraftList();
@@ -560,7 +597,46 @@ public:
 	int32 FreeSlot() const;
 	void HouseOld();
 	bool SaveTo(int32 N);
-	void OpenSlots();
+	void OpenSlots(bool bLoad=false); // out of the pause menu: to save into one of them, or to load one
+	bool bSlotLoad=false;
+	// The menu that Escape opens (GenesisMenu.cpp): C->bMenu is on; the pause page, or with bSettings the settings. On the title screen only the settings.
+	bool bSettings=false;
+	int32 PauseRow=0;
+	bool MenuKey(int32 Key);
+	void MenuClick(float X,float Y,float W);
+	void PauseChoose();
+	void OpenSettings(bool bOpen);
+	void SettingsPage(int32 Way);
+	void OpenPage(int32 Head);
+	void Turn(int32 I,int32 Way);
+	void DragBar(float X,float W);
+	void Keep(bool bYes); // the answer to "keep the picture like this?"
+	double KeepUntil=0; // it is asked until then; 0: it is not
+	FIntPoint KeepSize=FIntPoint::ZeroValue;int32 KeepMode=0; // what it goes back to
+	void DrawPause(AWWHUD& H,float W,float K);
+	void DrawSettings(AWWHUD& H,float W,float K);
+	void LiveLook();
+	FString Played(float Seconds) const;
+	void DrawChoice(struct FGXPaint& P,const FBox2D& B,const FString& Says,bool On);
+	void DrawTaps(struct FGXPaint& P,float X,std::initializer_list<FGXTap> All);
+	bool TapClick(float X,float Y);
+	TArray<FGXTapped> Taps; // of the page as it was drawn last
+	TArray<FBox2D> PageBoxes;
+	bool MouseMoved(const AWWHUD& H,float K,FVector2D& P);
+	FVector2D MouseWas=FVector2D::ZeroVector;
+	float MenuFrame=.016f;
+	// A small picture of each saved game, beside its file.
+	FString PictureFile(int32 N) const;
+	void Snap();
+	bool SnapTick();
+	static void PicturesDone();
+	void LoadPictures();
+	int32 Snapping=0;
+	FDelegateHandle SnapHandle;
+	UPROPERTY() TArray<TObjectPtr<UTexture2D>> SlotArt;
+	TArray<FDateTime> SlotArtOf;
+	UPROPERTY() TObjectPtr<UTexture2D> Front; // behind the title screen
+	void DrawBack(AWWHUD& H,float W,float K);
 	FBox2D SlotBox(int32 I,float W) const;
 	bool HasStrip(int32 I) const;
 	void SlotKey(int32 Key);
@@ -597,8 +673,8 @@ public:
 	void Remove();
 	void Interact();
 	void UpdateVisuals();
-	void AddUnit(FName Kind,FVector Location,float Heading,int32 Parent=0);
-	void AddLink(int32 From,int32 To,FName Kind,int32 Out=-1,int32 In=-1,const TArray<FVector>& Via={}); // Out, In: the gates asked for
+	void AddUnit(FName Kind,FVector Location,float Heading,int32 Parent=0,int32 Id=0,bool bBig=false);
+	void AddLink(int32 From,int32 To,FName Kind,int32 Out=-1,int32 In=-1,const FGXLay& Lay=FGXLay()); // Out, In: the gates asked for
 	void SpawnUnit(const FGXUnit& U);
 	void SpawnLink(FGXLink& L);
 	// GenesisBelt.cpp
@@ -606,11 +682,35 @@ public:
 	FVector Gate(const FGXUnit& U,bool Out,int32 N,FVector& Way) const;
 	TArray<int32,TInlineAllocator<3>> Doors(const FGXUnit& U,bool Out,bool Pipe) const; // which of its gates a belt or a pipe may use
 	int32 FreeGate(const FGXUnit& U,bool Out,bool Pipe=false,int32 Want=-1) const; // -1: all taken
-	TArray<FVector> Route(FVector P,FVector WayA,FVector Q,FVector WayB,bool Wire1,const TArray<FVector>& Via={}) const;
+	TArray<FVector> Route(FVector P,FVector WayA,FVector Q,FVector WayB,bool Wire1,const FGXLay& Lay=FGXLay()) const;
+	TArray<double> Lengths(FVector P,FVector WayA,FVector Q,FVector WayB,const FGXLay& Lay) const;
+	static void Snap(FVector P,FVector Way,int32 Form,FVector& At,float& Turn);
+	FString Unfit(FVector P,FVector WayA,FVector Q,FVector WayB,const FGXLay& Lay,int32 From,int32 To) const;
+	static constexpr double BeltMost=2500,BeltLeast=100; // cm from post to post
 	TArray<FVector> BeltPosts; // the posts of the belt that is being led, from the end that was chosen first
+	TArray<float> BeltTurns;TArray<int32> BeltForms; // the way it is led on over each, and the form of the length that comes to it
+	int32 BeltForm=1; // of the next length (FGXLay): the wheel with the key for running
 	FVector BendAt=FVector::ZeroVector;bool bBend=false; // where a click would set the next one
+	float BendTurn=0;bool bBendEnd=false; // bBendEnd: the last post is looked at, and a click ends the belt there
+	bool LeadFrom(const FGXUnit& From,FVector& At,FVector& Way) const; // where the next length begins, and how it is led on
+	void Unlead() {StartId=0;BeltPosts.Reset();BeltTurns.Reset();BeltForms.Reset();BeltUp=0;}
+	void Join(int32 First,int32 Last,FName Kind,int32 GateOut,int32 GateIn,FGXLay Lay); // AddLink, and one line with what ended in the open at either
+	void EndOpen();
+	void DropLink(int32 I); // gone, and nothing given back
+	void DropEnds(); // open ends that no belt comes to any more
+	// A splitter, a merger or a sorter goes into a belt that is there: which one, how far along it, and what the other part of it costs.
+	int32 CutLink=-1;double CutAt=0;
+	bool AimCut(FVector Eye,FVector Way,double Far);
+	bool PlaceCut();
 	int32 BeltUp=0; // cm it is lifted there, by the wheel
 	void AimBend(FVector Eye);
+	struct FGXLed{bool bOk=false,bSure=false,bWire=false,bOut=true;FVector A,WayA,B,WayB,First,FirstWay;FGXLay Lay;TArray<FVector> Line;TArray<double> Longs;FString Met;}; // A, B: from where to where things go. First: the end that was chosen first
+	FGXLed Led; // the way that is being led now
+	void Lead(FVector Eye);
+	void LayGhost(); // and the belt or pipe itself on it, to be looked through
+	TWeakObjectPtr<AStaticMeshActor> BeltGhost;
+	uint32 BeltGhostKey=0;bool bGhostBad=false;
+	void LegOf(double Down,FName& Best,double& Tall); // the belt's leg that needs the least stretching
 	FString InTheWay(const TArray<FVector>& Way,int32 From,int32 To) const;
 	double Tuck(FName K);
 	// GenesisPorts.cpp: while a belt, a pipe or a wire is in the hand, where it can go shows through everything, and the aim finds it.
@@ -696,6 +796,37 @@ public:
 	void Footing(const FGXUnit& U,FGXVisual& V);
 	void ShowValid();
 	bool Blocked(FVector Centre,FQuat R,FVector Half,const FCollisionQueryParams& Q,AActor** By=nullptr) const;
+	// GenesisSite.cpp: plans, set down without the materials and filled piece by piece.
+	TArray<TWeakObjectPtr<AStaticMeshActor>> SiteBodies; // one for each of S->Sites
+	int32 Plot=-1, UndoPlot=-1, FaultPlot=-1; // the one looked at; the one the key for taking down is held on; the one in the way of what is being placed
+	int32 SideOf=0; // the floor and the side of it a wall was last held over
+	void Swivel(int32 Way); // the wheel: one step to either side; 0: R, on to the next quarter
+	int32 SideTurn=0; // R: so many sides on from the one a wall would take by itself
+	bool bDraft=false; // what is held fits, but only as a plan: something for it is missing
+	float PlotHeld=0; // seconds E has been held on plans
+	static constexpr float PlotWait=.35f, PlotEach=.1f;
+	void AddSite(FName K,FVector Where,float Heading,int32 Parent);
+	void SpawnSite(const FGXSite& P);
+	int32 FindSite(FVector Eye,FVector Way,double Far,FVector& On,FVector& Out) const;
+	int32 PlotAt(FName K,FVector Where,float Heading,int32 Under) const; // the plan that stands where this would, or -1
+	FVector RoomOf(FName K,FVector Where,const FQuat& R,FVector& Middle) const; // the half size of the box that has to be free for it, and the middle of that
+	const FGXUnit* PieceOf(int32 Id) const; // of what stands or is planned
+	template<class F> void EachPiece(F Do) const {for (const auto& U:S->Units) Do(U);for (const auto& P:S->Sites) Do(P.U);}
+	bool Bears(int32 Id) const; // does something stand on it, or is planned to?
+	bool CanDraft(const FGenesisDef& D) const {return D.Era<=S->Age()&&!S->Kept(D.Item);}
+	void DraftOrNot(); // whether what is held fits as a building or as a plan
+	bool PlotFeed(bool bSay,bool bQuiet=false); // one piece of what the plan looked at still needs
+	void PlotDone(int32 I); // all of it is there: it stands
+	void AfterBuilt(); // what follows when the last of S->Units has just been built
+	void PlotDrop(int32 I);
+	void PlotTick(float Dt,bool bHeld);
+	void PlotTest();
+	void Holo(AStaticMeshActor* A);
+	void HoloTint(AStaticMeshActor* A,FLinearColor V,float Done=0) const;
+	void DrawSites(AWWHUD& H,float W,float K);
+	void DrawBuildBar(AWWHUD& H,float W,float K);
+	uint64 BarAt=0; // the frame it was last drawn at the foot of the screen
+	float Lift() const {return BarAt+1>=GFrameCounter?66.f:0.f;} // so much higher stands what is said there
 	FName Fault; // why what is being built can't stand where it is held: Far, Water, Slope, Deck, Taken, Stand
 	TWeakObjectPtr<AActor> FaultBy;
 	FString WhyNotHere(); // the same in words

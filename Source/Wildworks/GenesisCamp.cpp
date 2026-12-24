@@ -150,7 +150,6 @@ void UGenesisSession::Shades()
 void UGenesisSession::CampTick(float Dt)
 {
 	if(!bPlaced)return;
-	KilnTick();
 	if((ShadeClock+=Dt)>.5f){ShadeClock=0;Shades();}
 	const float Clock=C->GetWorld()->GetTimeSeconds();
 	for(int32 I=0;I<S->Units.Num()&&I<Bodies.Num();I++)
@@ -371,7 +370,8 @@ void UGenesisSession::GrowBack()
 		const int32 I=S->Cut.IndexOfByPredicate([&](const FVector& P){return P.Equals(At,1);});
 		if(I<0||S->Time-S->CutAt[I]<(A->Item=="Wood"?GXTreeSeconds:GXOreSeconds))continue;
 		if(FVector::DistSquared2D(At,C->GetActorLocation())<1500*1500)continue;
-		if(S->Units.ContainsByPredicate([&](const FGXUnit& U){return FVector::DistSquared2D(U.Pos,At)<330*330;}))continue;
+		bool bBuilt=false;EachPiece([&](const FGXUnit& U){bBuilt|=FVector::DistSquared2D(U.Pos,At)<330*330;});
+		if(bBuilt)continue;
 		A->Regrow();
 		S->Cut.RemoveAt(I);S->CutAt.RemoveAt(I);if(S->CutWhere.IsValidIndex(I))S->CutWhere.RemoveAt(I);
 	}

@@ -44,66 +44,14 @@ FLinearColor DepositTint(FName Item)
  return Item=="Clay"?FLinearColor(.62f,.2f,.09f):Item=="Coal"?FLinearColor(.02f,.02f,.025f):Item=="CopperOre"?FLinearColor(.08f,.5f,.34f):Item=="IronOre"?FLinearColor(.42f,.1f,.05f):Item=="Oil"?FLinearColor(.16f,.08f,.36f):Item=="Quartz"?FLinearColor(.78f,.62f,.74f):Item=="Sulfur"?FLinearColor(.72f,.58f,.05f):Item=="Salt"?FLinearColor(.82f,.84f,.86f):Item=="Sand"?FLinearColor(.66f,.52f,.3f):Item=="Titanium"?FLinearColor(.2f,.27f,.36f):FLinearColor(.45f,.45f,.42f);
 }
 #define GX(A,E,T) Tr(TEXT(A),TEXT(E),TEXT(T))
-// Settings: the sections stand down the left, the open section's rows fill the right. The open section is the one the
-// chosen row is in, so Up / Down walks through every section and a click on a section jumps to its first row.
-static int Section(const TArray<FWWSettingRow>& Rows,int Index)
-{
-	int S=0;
-	for(int I=0;I<=Index&&I<Rows.Num();I++)if(!Rows[I].Change)S=I;
-	return S;
-}
-static float SettingStep(const TArray<FWWSettingRow>& Rows,int Open) // a long section stands closer, so that its last row does not lie on the help line at 988
-{
-	int N=0;
-	while(Rows.IsValidIndex(Open+1+N)&&Rows[Open+1+N].Change)N++;
-	return FMath::Min(54.f,762.f/FMath::Max(1,N));
-}
-static FVector2D SettingPos(const TArray<FWWSettingRow>& Rows,int Index,float W,int Open)
-{
-	if(!Rows[Index].Change)
-	{
-		int N=0;
-		for(int I=0;I<Index;I++)N+=!Rows[I].Change;
-		return {W*.5-624,214.+66*N}; // a section tab, 300 x 56
-	}
-	if(Section(Rows,Index)!=Open)return {-9999,-9999};
-	return {W*.5-272,214.+SettingStep(Rows,Open)*(Index-Open-1)}; // a row, 896 wide, 6 lower than the step
-}
-// Under the sections: back to the game, to the title screen, out of the game, and above them (3) the places to save in. On the title screen only the first.
-static FBox2D SideButton(int I,float W){const double Y=I==3?706.:772.+66*I;return FBox2D(FVector2D(W*.5-624,Y),FVector2D(W*.5-324,Y+56));}
-static bool IsAction(const FWWSettingRow& Row){return Row.Value()==WWT(TEXT("press right arrow"));}
 void UGenesisSession::Click(float X,float Y,float W)
 {
+	if(C->bOwuiOpen||!WWKeyWait.IsNone())return;
+	if((Title||C->bMenu)&&TapClick(X,Y))return;
 	if(Title && !C->bMenu){TitleClick(X,Y,W);return;}
 	if(bSlots){SlotClick(X,Y,W);return;}
 	if(Dead>0){DeadClick(X,Y,W);return;}
-	if(C->bOwuiOpen||!WWKeyWait.IsNone())return;
-	if(C->bMenu)
-	{
-		const auto& Rows=WWSettingRows();
-		const int Open=Section(Rows,C->MenuRow);
-		for(int I=0;I<Rows.Num();I++)
-		{
-			const auto P=SettingPos(Rows,I,W,Open);
-			const bool Tab=!Rows[I].Change;
-			if(X<P.X||X>P.X+(Tab?300:896)||Y<P.Y||Y>P.Y+(Tab?56:SettingStep(Rows,Open)-6))continue;
-			C->MenuRow=Tab?I+1:I;
-			if(Tab)C->Sound(C->UiMove,.5f);
-			else if(Rows[I].Set&&X>P.X+500){Drag=I;Rows[I].Set(FMath::Clamp((X-P.X-540)/240,0.f,1.f));} // a bar: it follows the mouse until the button comes up
-			else if(X>P.X+520)C->MenuNav(0,IsAction(Rows[I])||X>P.X+708?1:-1);
-			break;
-		}
-		for(int I=0;I<(Title?1:4);I++)
-		{
-			if(!SideButton(I,W).IsInside(FVector2D(X,Y)))continue;
-			C->Sound(C->UiSelect,.6f);
-			if(I==0)Command(15);
-			else if(I==3)OpenSlots();
-			else if(I==1)UGameplayStatics::OpenLevel(C,FName(TEXT("/Game/Maps/AnimQA")),true,TEXT("game=/Script/Wildworks.WWGameMode")); // no ?gxplay: the title screen
-			else FPlatformMisc::RequestExit(false);
-		}
-		return;
-	}
+	if(C->bMenu){MenuClick(X,Y,W);return;}
 	if(bLedger){LedgerClick(X,Y,W);return;}
 	if(C->bPack&&ChestOpen){ChestClick(X,Y,W);return;}
 	if(C->bPack&&!ShowSuit){CraftClick(X,Y,W);return;}
@@ -212,66 +160,11 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
 		Print(GX("Enter    Keç","Enter    Skip","Enter    Atla"),W-212,1015,Muted,.84);return;
 	}
 	if(C->bOwuiOpen)return;
+	if(SnapTick())return;
+	if(Title||C->bMenu)Taps.Reset();
+	if(Title&&C->bMenu)bSettings=true;
 	if(bSlots){DrawSlots(H,W,K);return;}
-	if(C->bMenu)
-	{
-		Box(0,0,W,1080,FLinearColor(0,.007,.011,.78));
-		Box(W/2-672,54,1344,972,Ink);
-		Box(W/2-672,54,1344,4,Copper);
-		if(Wolf)H.DrawTexture(Wolf,(W/2-630)*K,78*K,106*K,106*K,0,0,1,1);
-		if(Kit)H.DrawTexture(Kit,(W/2+520)*K,80*K,90*K,90*K,0,.5f,.5f,.5f);
-		Print(GX("Fasilə","PAUSED","DURAKLATILDI"),W/2-494,88,Copper,.87f);
-		Print(WWT(TEXT("SETTINGS")),W/2-494,120,Text,1.6);
-		Box(W/2-298,214,2,756,Line);
-		const auto& Rows=WWSettingRows();
-		const int Open=Section(Rows,C->MenuRow);
-		const float High=SettingStep(Rows,Open)-6,Lift=(48-High)/2; // the words were set for a row of 48
-		for(int I=0;I<Rows.Num();I++)
-		{
-			const auto& Row=Rows[I]; auto P=SettingPos(Rows,I,W,Open);
-			if(P.X<0)continue;
-			const bool On=I==(Row.Change?C->MenuRow:Open);
-			if(!Row.Change)
-			{
-				Box(P.X,P.Y,300,56,On?Hot:Soft);
-				if(On)Box(P.X,P.Y,4,56,Copper);
-				Print(WWT(*Row.Label),P.X+24,P.Y+16,On?Text:Muted,1.);
-				continue;
-			}
-			Box(P.X,P.Y,896,High,On?Hot:Soft);
-			if(On)Box(P.X,P.Y,4,High,Copper);
-			P.Y-=Lift;
-			Print(WWT(*Row.Label),P.X+22,P.Y+12,On?Text:Muted,.92);
-			if(IsAction(Row)) // something that happens once, not a value: a button
-			{
-				Box(P.X+596,P.Y+7,280,34,On?Copper:Line);
-				Print(GX("Tətbiq et","Apply","Uygula"),P.X+690,P.Y+13,On?OnEmber:Text,.84);
-			}
-			else if(Row.Set) // a range: a bar the mouse drags, with its number beside it
-			{
-				const float F=FMath::Clamp(Row.Get(),0.f,1.f);
-				Box(P.X+540,P.Y+22,240,4,Line);
-				Box(P.X+540,P.Y+22,240*F,4,On?Copper:Muted);
-				Box(P.X+534+240*F,P.Y+13,12,22,I==Drag||On?Copper:Text);
-				Print(Row.Value(),P.X+806,P.Y+12,Text,.9);
-			}
-			else
-			{
-				Print(TEXT("<"),P.X+540,P.Y+12,On?Copper:Muted);
-				Print(Row.Value(),P.X+580,P.Y+12,Text,.9);
-				Print(TEXT(">"),P.X+864,P.Y+12,On?Copper:Muted);
-			}
-		}
-		for(int I=0;I<(Title?1:4);I++)
-		{
-			const FBox2D B=SideButton(I,W);
-			Box(B.Min.X,B.Min.Y,300,56,Soft);
-			Box(B.Min.X,B.Max.Y-2,300,2,I==2?Red:I==1?Line:Copper);
-			Print(I==0?(Title?GX("Geri","Back","Geri"):GX("Oyuna qayıt","Back to the game","Oyuna dön")):I==1?GX("Baş menyu","Main menu","Ana menü"):I==3?GX("Yadda saxla","Save game","Oyunu kaydet"):GX("Oyundan çıx","Quit the game","Oyundan çık"),B.Min.X+24,B.Min.Y+15,I==1||I==2?Muted:Text,1.);
-		}
-		Print(WWT(TEXT("Up / Down select     Left / Right change     Esc close")),W/2-272,988,Muted,.8);
-		return;
-	}
+	if(C->bMenu){if(bSettings)DrawSettings(H,W,K);else DrawPause(H,W,K);return;}
 	if(Title){DrawTitle(H,W,K);return;}
 	if(bLedger){DrawLedger(H,W,K);return;}
 	if(C->bPack&&ChestOpen){DrawChest(H,W,K);return;}
@@ -386,7 +279,7 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
 		static const bool bShown=FParse::Param(FCommandLine::Get(),TEXT("gxcompass")); // dev: the compass as if its key were held
 		auto* Own=Cast<APlayerController>(C->GetController());
 		const bool bCompass=Own&&(Own->IsInputKeyDown(WWKey("Page"))||bShown)&&!C->bBuild;
-		if(MapUp<=0)DrawGoals(H,W,K); // the map needs the corner for its title
+		if(MapUp<=0&&!bCompass)DrawGoals(H,W,K); // the map needs the corner for its title, and the wide compass its right end
 		const auto* Open=NextGoal();
   if(Open&&(Open->Item=="Station"||Open->Item=="Genesis")&&Station.IsValid())
 		{
@@ -414,16 +307,8 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
 		else DrawFull(H,K);
 		Box(W/2-2,538,4,4,Text);
 		FString Msg;
-		if(C->bBuild)
-		{
-			Msg=Name(Building)+(Preview.IsValid()?GX("    R   Döndər    LMB   Qur","    R   Rotate    LMB   Build","    R   Döndür   LMB   Kur"):Building=="Wire"?(StartId?GX("    İkinci yuvanı seç","    Select the second socket","    İkinci prizi seç"):GX("    Yuva seç","    Select a socket","    Priz seç")):!StartId?GX("    Çıxış və ya giriş seç","    Select an output or an input","    Çıkış veya giriş seç"):StartOut?GX("    Giriş seç","    Select input","    Giriş seç"):GX("    Çıxış seç","    Select output","    Çıkış seç"));
-			if(Preview.IsValid()&&!Preview->IsHidden()&&!Valid)Msg=Name(Building)+TEXT("     ")+WhyNotHere(); // red, and why
-			if(UGenesisSave::Laid(Building)&&StartId)Msg+=GX("    və ya yerə dirək qoy    Təkər   Hündürlük","    or set a post on the ground    Wheel   Height","    veya yere direk koy    Teker   Yükseklik")+FString::Printf(TEXT("   %.1f m"),(62+BeltUp)/100.f)+(BeltPosts.IsEmpty()?FString():GX("    R   Dirəyi geri al","    R   Take the post back","    R   Direği geri al"));
-			if(Building=="Platform"&&Raise>0)Msg+=FString::Printf(TEXT("    +%d m"),Raise/100);
-			if(Building=="Platform")Msg+=GX("    Təkər   Hündürlük","    Wheel   Height","    Teker   Yükseklik");
-			if(Building=="RoofSlope"||Building=="RoofPeak")Msg+=GX("    Təkər   Bir və ya iki tərəfə","    Wheel   One fall or two","    Teker   Tek veya çift eğim");
-			if(auto* Def=S->Def(Building))Msg+=TEXT("    ")+Cost(*Def);
-		}
+		if(!Planning())DrawSites(H,W,K);
+		if(!Planning()&&(C->bBuild||S->Sites.IsValidIndex(Plot)))DrawBuildBar(H,W,K);
 		else if(Items.IsValidIndex(Pickup)&&Pending!="Grab")
 		{
 			const auto Kind=Items[Pickup].Kind;
@@ -446,19 +331,25 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
    Msg=Node->RequiredTool==EWWTool::Pickaxe?
     (C->Inventory->CountOf("Pick")?GX("E  basılı saxla","Hold E","E basılı tut"):GX("Külüng lazımdır: iş masasında düzəlt","Needs a pickaxe: make one at the workbench","Kazma gerekli: tezgahta yap"))+TEXT("   /   ")+Name(Node->Item)+FString::Printf(TEXT("   %d / %d"),Node->Hits-Node->HitsRemaining(),Node->Hits):
     Name(Node->Item)+TEXT("   /   ")+Name("Axe");
+   if(TooFar(Node)&&(Node->RequiredTool!=EWWTool::Pickaxe||C->Inventory->CountOf("Pick")))Msg=Name(Node->Item)+GX("   /   Yaxınlaş","   /   Come nearer","   /   Yaklaş");
   }
-		else if(TooBig(Focus.Get()))Msg=GX("Külüng üçün çox böyükdür. Bu yatağı mədən maşını qazar","Too big for a pickaxe. A miner can work this bed","Kazma için çok büyük. Bu yatağı maden makinesi kazar");
+		else if(TooBig(Focus.Get()))
+		{
+			Msg=GX("Külüng üçün çox böyükdür","Too big for a pickaxe","Kazma için çok büyük");
+			double Off=0;
+			if(const auto* Bed=LodeBy(Focus->GetActorLocation(),Off))Msg+=GX(". Mədən maşınının yeri yaxındadır:  ",". A miner has its place near by:  ",". Maden makinesinin yeri yakında:  ")+Name(Bed->Item)+FString::Printf(TEXT(", %d m"),FMath::Max(1,FMath::RoundToInt32(Off/100)));
+		}
 		else if(auto* U=Target())
 		{
 			Msg=Name(U->Kind)+(S->Def(U->Kind)->Group=="Build"&&(U->Kind=="Base"||U->Kind=="Wall"||U->Kind=="Window"||U->Kind=="Floor"||U->Kind=="Roof"||U->Kind=="Stairs"||U->Kind=="Lamp"||U->Kind=="Platform"||U->Kind=="Ramp"||U->Kind=="Pole"||U->Kind=="Tower"||U->Kind=="Socket"||UGenesisSave::Packs(U->Kind))?GX("     X   Sök","     X   Take down","     X   Sök"):TEXT("     E   /   X"));
 			if(U->Kind=="DronePort"&&S->Links.ContainsByPredicate([&](const FGXLink& L){return L.Kind=="Air"&&L.From==U->Id;}))Msg+=GX("   (əvvəl dron, sonra meydança)","   (the drone first, then the port)","   (önce dron, sonra istasyon)");
 			if(U->Kind=="DronePort"&&U->Live)Msg+=TEXT("     ")+WWKeyName(WWKey("Photo"))+GX("   Kameralı dron","   Camera drone","   Kameralı dron");
 			if(U->Kind=="Bench")Msg=Name(U->Kind)+GX("     E   Hissə düzəlt     X   Sök","     E   Make parts     X   Take down","     E   Parça yap     X   Sök");
-			if(U->Kind=="Kiln")Msg=Name(U->Kind)+GX("     E   Filiz ərit     X   Sök","     E   Smelt ore     X   Take down","     E   Cevher erit     X   Sök");
+			if(U->Kind=="Kiln")Msg=Name(U->Kind)+GX("     E   Aç     X   Sök","     E   Open     X   Take down","     E   Aç     X   Sök");
 			if(U->Kind=="Kiln")
 			{
-				if(const int32 In=S->InKiln(*U))Msg=Name(U->Kind)+FString::Printf(TEXT("     %s %d   %.0f %%"),*Name(U->Recipe),In,100*U->Progress/UGenesisSave::SmeltSeconds)+GX("     E   Filiz ərit","     E   Smelt ore","     E   Cevher erit");
-				if(!U->Output.IsEmpty())Msg=Name(U->Output[0].Item)+FString::Printf(TEXT("   %d     E"),U->Output[0].Count);
+				if(const int32 In=S->InKiln(*U))Msg=Name(U->Kind)+FString::Printf(TEXT("     %s %d   %.0f %%"),*Name(U->Recipe),In,100*U->Progress/UGenesisSave::SmeltSeconds)+GX("     E   Aç","     E   Open","     E   Aç");
+				if(!U->Output.IsEmpty())Msg=Name(U->Kind)+GX("     Hazırdır: ","     Done: ","     Hazır: ")+Name(U->Output[0].Item)+FString::Printf(TEXT(" %d"),U->Output[0].Count)+GX("     E   Aç","     E   Open","     E   Aç");
 			}
 			if(U->Kind=="Bed")Msg=Name(U->Kind)+GX("     E   Səhərə qədər yat     X   Sök","     E   Sleep until morning     X   Take down","     E   Sabaha kadar uyu     X   Sök");
 			if(U->Kind=="Campfire")
@@ -587,7 +478,7 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
 			+(UGenesisSave::Laid(S->Links[Link].Kind)&&!UGenesisSave::Crate(S->Units[S->Links[Link].A].Kind)&&S->Units[S->Links[Link].A].Kind!="Tank"?FString(TEXT("   1 kW")):FString())+GX("     X   Sök","     X   Take down","     X   Sök");
 		if(Planning())
 		{
-			Msg=GX("Sol düymə   Qur     ","Left button   Build     ","Sol tuş   Kur     ")+WWKeyName(WWKey("Turn"))+GX("   Döndər     ","   Turn     ","   Döndür     ")+WWKeyName(WWKey("Copy"))+GX("   Bağla","   Stop","   Kapat");
+			Msg=GX("Sol düymə   Qur     ","Left button   Build     ","Sol tuş   Kur     ")+WWKeyName(WWKey("Turn"))+GX(" və ya təkər   Döndər     "," or the wheel   Turn     "," ya da teker   Döndür     ")+WWKeyName(WWKey("Copy"))+GX("   Bağla","   Stop","   Kapat");
 			const float Wide=62*PlanCost.Num()+20,From=(W-Wide)/2;
 			Box(From,570,Wide,86,Ink);
 			for(int32 I=0;I<PlanCost.Num();I++)
@@ -625,13 +516,13 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
 			}
 			Print(GX("Bu seçim geri qaytarılmır","This cannot be taken back","Bu seçim geri alınamaz"),W/2-400,Y,Muted,.84f);
 		}
-		if(Msg.IsEmpty()&&!Preview.IsValid()&&!C->bBuild)if(const FString Sea=SeaSays();!Sea.IsEmpty())Msg=WWKeyName(WWKey("Take"))+Sea;
+		if(Msg.IsEmpty()&&!Preview.IsValid()&&!C->bBuild&&Plot<0)if(const FString Sea=SeaSays();!Sea.IsEmpty())Msg=WWKeyName(WWKey("Take"))+Sea;
 		if(!Msg.IsEmpty())
 		{
 			const float Span=FMath::Clamp(Msg.Len()*13.f+64,240.f,W-96);
 			const float Left=(W-Span)*.5f;
 			Box(Left,665,Span,54,Ink);
-			Box(Left,665,3,54,Preview.IsValid()&&!Valid?Red:Copper);
+			Box(Left,665,3,54,Copper);
 			if(Undoing>0)Box(Left,716,Span*FMath::Min(1.f,Undoing/UndoHold),3,Red); // held long enough, it comes down
 			Print(Msg,Left+22,678,Text,.92f);
 		}
@@ -744,7 +635,7 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
 		{
 			if(OnAir>=0)DrawTalk(H,W,K);
 		}
-		if(S->Time<75&&!C->bBuild&&(Voice<=0||OnAir>=0))
+		if(S->Time<75&&!C->bBuild&&Lift()<=0&&(Voice<=0||OnAir>=0))
 		{
 			const FString Keys[]={WWKeyName(WWKey("Take")),WWKeyName(WWKey("Tool")),WWKeyName(WWKey("Pack")),WWKeyName(WWKey("Build")),TEXT("Esc")};
 			const FString Labels[]={GX("Götür","Use","Al"),GX("Alət","Tool","Alet"),GX("Çanta","Pack","Çanta"),GX("Tikinti","Build","Yapı"),GX("Menyu","Menu","Menü")};

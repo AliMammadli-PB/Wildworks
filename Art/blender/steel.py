@@ -176,6 +176,12 @@ def buried(o): # faces that lie inside another body are never seen: away with th
         c = f.calc_center_median()
         if all(inside(p, f.normal) for p in [c] + [c + (v.co - c) * k for v in f.verts for k in (.93, .5, .75)]): gone.append(f)
     n = len(gone); bmesh.ops.delete(b, geom=gone, context='FACES'); b.to_mesh(o.data); b.free(); return n
+def bring_in(path): # models with a surface of their own, metres, which they keep: not baked, but they throw their shade
+    old = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=str(path)); new = [o for o in bpy.data.objects if o not in old]
+    for o in new:
+        if o.type != 'MESH': continue
+        o.data.transform(o.matrix_world); o.parent = None; o.matrix_world = Matrix(); o.data['own'] = 1; o.data.uv_layers[0].name = 'UVMap'; parts.append(o)
+    [bpy.data.objects.remove(o) for o in new if o.type != 'MESH']
 def glowing(o): # its faces on their cell of the one picture of all that glows (glow.py); each side shows the whole cell, upright
     kind = o.data.materials[0].name.split('.')[0]; x0, y0, w, h = shine_.CELL[kind]; me = o.data; lay = me.uv_layers.new(name='UVMap'); E = .03; whole = [v.co.copy() for v in me.vertices]; mid = sum(whole, Vector()) / len(whole)
     lo = [min(v[i] for v in whole) for i in range(3)]; hi = [max(v[i] for v in whole) for i in range(3)]; round_ = kind in ('GX_Amber', 'GX_LampRed', 'GX_LampGreen')
@@ -191,12 +197,13 @@ def glow_skin(out):
     path = Path(out) / 'Glow_Color.jpg'; shine_.draw(path); m = made['Glow!'] = bpy.data.materials.new('GX_Glow'); m.use_nodes = True; t = m.node_tree; b = t.nodes['Principled BSDF']; n = t.nodes.new('ShaderNodeTexImage'); n.image = bpy.data.images.load(str(path)); t.links.new(n.outputs[0], b.inputs['Base Color']); t.links.new(n.outputs[0], b.inputs['Emission Color']); b.inputs['Emission Strength'].default_value = shine_.STRENGTH; b.inputs['Roughness'].default_value = .28; return m
 def one(name, out, size=2048): # all parts since the last model, as one with one skin; what glows keeps its own
     rng = random.Random(7)
+    own = [p for p in parts if p.data.get('own')]; parts[:] = [p for p in parts if p not in own]
     for p in parts: # two faces in one plane bake each other black: every part grows by its own hair's breadth, at most half a millimetre
         lo, hi = (Vector([f(v.co[i] for v in p.data.vertices) for i in range(3)]) for f in (min, max)); c = (lo + hi) / 2; g = rng.uniform(.00005, .0005); k = [1 + 2 * g / max(h - l, .01) for l, h in zip(lo, hi)]; p.data.transform(Matrix.Translation(c) @ Matrix.Diagonal((*k, 1)) @ Matrix.Translation(-c))
     stands = name not in ('Drill', 'Beam', 'Rotor', 'Grab', 'Blades', 'LiftSeg', 'Drone'); [setattr(m.node_tree.nodes['GROUND'].outputs[0], 'default_value', float(stands)) for m in made.values() if m.node_tree.nodes.get('GROUND')]
     glow = [p for p in parts if p.data.materials[0].name.startswith('GX_')]; dull = [p for p in parts if p not in glow]; parts.clear(); o = join(dull, 'GX_' + name); n = buried(o); unwrap([o], .0018); m = bake([o], name, size, out)
     for g in glow: glowing(g); wear(g, glow_skin(out))
-    wear(o, m); o = join([o] + glow, 'GX_' + name); print(f'{name}: {n} faces were buried'); tell(o); o.hide_render = True; o.hide_set(True); return o
+    wear(o, m); o = join([o] + glow + own, 'GX_' + name); print(f'{name}: {n} faces were buried'); tell(o); o.hide_render = True; o.hide_set(True); return o
 def tell(o):
     b = [Vector(c) * 100 for c in o.bound_box]; lo, hi = ([f(p[i] for p in b) for i in range(3)] for f in (min, max)); o.data.calc_loop_triangles(); print(f'WW {o.name[3:]}: {len(o.data.loop_triangles)} triangles, {" x ".join(f"{hi[i] - lo[i]:.0f}" for i in range(3))} cm, z {lo[2]:.1f} to {hi[2]:.1f}, {len(o.material_slots)} surfaces', flush=True)
 def send(objs, path):

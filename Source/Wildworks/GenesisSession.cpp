@@ -1,5 +1,9 @@
 #include "GenesisSession.h"
 #include "Async/Async.h"
+#include "HAL/FileManager.h"
+#include "ImageUtils.h"
+#include "Misc/Paths.h"
+#include "Engine/Texture2D.h"
 #include "WWCharacter.h"
 #include "WWIsland.h"
 #include "WWResourceNode.h"
@@ -61,6 +65,8 @@ UStaticMesh* UGenesisSession::Model(FName K)
 	}
 	if (const FString Word=K.ToString();Word.StartsWith(TEXT("Hang"))||Word.StartsWith(TEXT("Skewer"))||Word.StartsWith(TEXT("FishStick"))||K=="JerkyHand"||K=="JerkyBite"||K=="MeatHand") // what hangs on the trunks, and food on a stick (Art/blender/meal.py); none of them is a must
 		return Models.Add(K,LoadObject<UStaticMesh>(nullptr,*FString::Printf(TEXT("/Game/Genesis/Found/GX_%s/StaticMeshes/GX_%s.GX_%s"),*Word,*Word,*Word),nullptr,LOAD_NoWarn|LOAD_Quiet)).Get();
+	if (const FString Word=K.ToString();Word.StartsWith(TEXT("Lode"))||K=="MinerBig"||K=="MinerHead"||K=="MinerAuger"||K=="MinerWheel") // beds of rock and the miner on them (GenesisLodes.cpp); none of them is a must
+		return Models.Add(K,LoadObject<UStaticMesh>(nullptr,*FString::Printf(TEXT("/Game/Genesis/%s/GX_%s/StaticMeshes/GX_%s.GX_%s"),Word.StartsWith(TEXT("Lode"))?TEXT("Found"):TEXT("Works"),*Word,*Word,*Word),nullptr,LOAD_NoWarn|LOAD_Quiet)).Get();
 	static const bool Free=FParse::Param(FCommandLine::Get(),TEXT("wwmannequin")); // dev: pictures anyone may look at show none of the bought models
 	if (Free&&K.ToString().StartsWith(TEXT("Trail"))) return Model(K=="TrailStone"?FName("Stone"):K=="TrailLeaf"?FName("Leaf"):FName("Wood"));
 	FString Path=TEXT("/Game/Genesis/FieldKit/StaticMeshes/GX_")+K.ToString();
@@ -117,6 +123,7 @@ UStaticMesh* UGenesisSession::Model(FName K)
  if (K=="Axe") return C->AxeMesh;
 	if (K=="Pick") return C->PickaxeMesh;
 	if (UGenesisSave::IsBelt(K)||K=="Wire") return Model("Cable");
+	if (K=="BeltEnd") return Model(Model("BeltLegS")?"BeltLegS":"BeltLeg");
 	if (K=="Air") return Model("Drone");
 	if (K=="Ropeway") return Model("CableCabin");
 	UStaticMesh* Mesh=LoadObject<UStaticMesh>(nullptr,*(Path+TEXT(".")+FPaths::GetCleanFilename(Path)));
@@ -237,6 +244,7 @@ void UGenesisSession::Begin(AWWCharacter* Owner)
 	NoSave=Factory||TestWeather||Arg(TEXT("gxtest"))||FCString::Strifind(Cmd,TEXT("-wwshot="));
 	const FString Level=UGameplayStatics::GetCurrentLevelName(C);
 	Map=Level==TEXT("Desert")?1:(Level==TEXT("Plains")||Level==TEXT("FirVale")||Level==TEXT("Island"))?2:0; // 2: the flat landscape of Tools/build_plains.py, laid out by hand in the editor
+	bSettings=FCString::Strifind(Cmd,TEXT("-wwmenurow="))!=nullptr; // dev: that row is one of the settings
 	Slot=Arg(TEXT("gxnew"))?TEXT("Genesis_Test"):Level==TEXT("ElectricDreams_Env")?TEXT("Genesis_Dreams"):Level==TEXT("FirVale")||Level==TEXT("Island")?TEXT("Genesis_FirVale"):Map==2?TEXT("Genesis_Plains"):Map?TEXT("Genesis_Desert"):TEXT("Genesis");
 	// The game opens on the title screen; choosing there reloads the map with ?gxplay (and ?gxfresh for a new game).
 	const FURL& URL=C->GetWorld()->URL;
@@ -255,7 +263,7 @@ void UGenesisSession::Begin(AWWCharacter* Owner)
 	if (!Book) { UE_LOG(LogTemp,Error,TEXT("Genesis catalog missing")); return; }
 	SlotNo=FMath::Clamp(FCString::Atoi(URL.GetOption(TEXT("gxslot="),TEXT("1"))),1,SlotCount);
 	const FString File=SlotFile(Slot,SlotNo);
-	if (URL.HasOption(TEXT("gxfresh")) && !NoSave) {WipeSave(File,Book);WipeSave(File+TEXT("_BeforeDeparture"),Book);} // the place is empty, or was given up on the page
+	if (URL.HasOption(TEXT("gxfresh")) && !NoSave) {WipeSave(File,Book);WipeSave(File+TEXT("_BeforeDeparture"),Book);IFileManager::Get().Delete(*PictureFile(SlotNo),false,true,true);} // the place is empty, or was given up on the page
 	if (!Factory && !TestWeather && !Arg(TEXT("gxnew")) && !Arg(TEXT("gxtest")))
 	{
 		S=ReadSave(URL.HasOption(TEXT("gxbefore"))?File+TEXT("_BeforeDeparture"):File,Book);
@@ -310,6 +318,7 @@ void UGenesisSession::Begin(AWWCharacter* Owner)
 		S->SavedAt=S->Location;S->SavedView=S->View;S->SavedTime=S->Time;
 	}
 	for (auto& U:S->Units) SpawnUnit(U);
+	for (const auto& P:S->Sites) SpawnSite(P);
 	S->Connect();
 	for (auto& L:S->Links) SpawnLink(L);
 	bDemo=Factory;
@@ -323,6 +332,7 @@ void UGenesisSession::Begin(AWWCharacter* Owner)
 		C->ToolMesh->SetVisibility(false);
 		static const TCHAR* Art[]={TEXT("/Game/Genesis/UI/Map_Island.Map_Island")}; // one per map on the title screen, same order as Maps in GenesisTitle.cpp
 		for (const TCHAR* Path:Art) MapArt.Add(LoadObject<UTexture2D>(nullptr,Path));
+		if (const FString Seen=FPaths::ProjectContentDir()/TEXT("Genesis/Menu/Title.jpg");FPaths::FileExists(Seen)) Front=FImageUtils::ImportFileAsTexture2D(Seen);
 		HouseOld();
 		LookAtSlots();
 	}
@@ -334,7 +344,7 @@ void UGenesisSession::Begin(AWWCharacter* Owner)
 	}
 	if (TestWeather) Weather=2;
 	bPointer=!IsModal(); // the first Tick then sets the mouse mode: the viewport keeps the last map's "look only while a button is held"
-	for (FName Sound:{FName("Wind"),FName("Rain"),FName("Breath"),FName("Birds"),FName("Leaves"),FName("Night"),FName("Music"),FName("Music2"),FName("Music3"),FName("Fire"),FName("LoopMiner"),FName("LoopSmelter"),FName("LoopPress"),FName("LoopAssembler"),FName("LoopPump"),FName("LoopOilRig"),FName("LoopRefinery"),FName("LoopCoalGen"),FName("LoopFuelGen"),FName("LoopWindmill"),FName("LoopServer"),FName("LoopBelt"),FName("LoopDrone")})
+	for (FName Sound:{FName("Wind"),FName("Rain"),FName("Breath"),FName("Birds"),FName("Leaves"),FName("Night"),FName("Music"),FName("Music2"),FName("Music3"),FName("Fire"),FName("LoopMiner"),FName("LoopDrill"),FName("LoopCrusher"),FName("LoopSmelter"),FName("LoopPress"),FName("LoopAssembler"),FName("LoopPump"),FName("LoopOilRig"),FName("LoopRefinery"),FName("LoopCoalGen"),FName("LoopFuelGen"),FName("LoopWindmill"),FName("LoopServer"),FName("LoopBelt"),FName("LoopDrone")})
 	{
 		FString Path=TEXT("/Game/Genesis/")+Sound.ToString()+TEXT(".")+Sound.ToString();
 		auto* Wave=LoadObject<USoundWave>(nullptr,*Path);

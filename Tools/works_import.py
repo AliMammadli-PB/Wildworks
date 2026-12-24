@@ -53,14 +53,15 @@ def material(sheet, home=belts, runs=False, bent=False):
     dull, r = new('LinearInterpolate', -500, 1000, const_a=1.18, const_b=.95), new('Multiply', -300, 500); wire(cloud, 'R', dull, 'Alpha'); wire(tex['ORM'], 'G', r, 'A'); wire(dull, '', r, 'B'); pin(r, '', P.MP_ROUGHNESS)
     pin(tex['Normal'], 'RGB', P.MP_NORMAL); pin(tex['ORM'], 'B', P.MP_METALLIC); pin(tex['ORM'], 'R', P.MP_AMBIENT_OCCLUSION); lib.recompile_material(m); eal.save_loaded_asset(m, False); return m
 wears = {'BeltFrame': material('BeltFrame', bent=True), 'BeltKit': material('BeltKit'), 'BeltRubber': material('BeltRubber', runs=True, bent=True)}
-names = [f.stem[3:] for f, where in files if where == works]; mother = material(names[0], works) if names else None
+kin = {'MinerWheel'}   # cut out of another model and wearing its sheet
+names = [f.stem[3:] for f, where in files if where == works and f.stem[3:] not in kin]; mother = material(names[0], works) if names else None
 for name in names: # one material, and a child of it for each machine
     at = f'{works}/MI_{name}'
     if eal.does_asset_exist(at): eal.delete_asset(at)
     wears[name] = mi = tools.create_asset(f'MI_{name}', works, u.MaterialInstanceConstant, u.MaterialInstanceConstantFactoryNew()); lib.set_material_instance_parent(mi, mother)
     for k in ('Color', 'Normal', 'ORM'): lib.set_material_instance_texture_parameter_value(mi, k, pic[f'{name}_{k}'])
     eal.save_loaded_asset(mi, False)
-no_touch = {'Drill', 'Beam', 'Rotor', 'Grab', 'Blades', 'Plug', 'LiftSeg'}   # these move, or hang where one walks; the rest is walked into as it is
+no_touch = {'Drill', 'MinerHead', 'MinerAuger', 'MinerWheel', 'Beam', 'Rotor', 'Grab', 'Blades', 'Plug', 'LiftSeg'}   # these move, or hang where one walks; the rest is walked into as it is
 sms, n = u.get_editor_subsystem(u.StaticMeshEditorSubsystem), 0
 for a in found:
     if kind_of(a) != 'StaticMesh': continue
@@ -74,6 +75,8 @@ for a in found:
     if belt or not want:
         o = u.StaticMeshReductionOptions(); o.auto_compute_lod_screen_size = False; o.reduction_settings = [u.StaticMeshReductionSettings(percent_triangles=p, screen_size=z) for p, z in ((1., 1.), (.45, .24), (.16, .10), (.06, .035))]; sms.set_lods(mesh, o)
     if not belt and short not in no_touch: mesh.get_editor_property('body_setup').set_editor_property('collision_trace_flag', u.CollisionTraceFlag.CTF_USE_COMPLEX_AS_SIMPLE)
+    if short == 'Forester' and eal.does_asset_exist(at := '/Game/Genesis/Found/GX_Wood/StaticMeshes/GX_Wood'): # its logs wear the pictures that the firewood brought already, so that each lies in memory once
+        [wears.setdefault(str(s.material_slot_name).replace('GX_', '', 1), s.material_interface) for s in u.load_asset(at).static_materials if s.material_interface]
     for i, slot in enumerate(mesh.static_materials):
         name = str(slot.material_slot_name) if str(slot.material_slot_name).startswith('GX_') else slot.material_interface.get_name() if slot.material_interface else ''
         if name == 'GX_Glow' and slot.material_interface: wears.setdefault('Glow', slot.material_interface)   # one picture and one material for all that glows (Art/blender/glow.py), not one for each file
@@ -82,4 +85,4 @@ for a in found:
         else: assert not belt, f'{short}: nothing for {name}'   # what glows keeps the importer's
     eal.save_loaded_asset(mesh, False); e = mesh.get_bounds().box_extent
     u.log_warning(f'WW work {short}: {e.x:.0f} x {e.y:.0f} x {e.z:.0f}, {[mesh.get_num_triangles(i) for i in range(mesh.get_num_lods())]} triangles, {mesh.get_num_sections(0)} paints{", Nanite" if want else ""}')
-u.log_warning(f'WW works import done: {n} models'); assert n == 5 + len(names)
+u.log_warning(f'WW works import done: {n} models'); assert n == 5 + len(names) + sum(f.stem[3:] in kin for f, _ in files)

@@ -36,6 +36,13 @@ bool UGenesisSave::Validate()
 		if (U.Upgrade) {U.Mark=FMath::Max(U.Mark,2);U.Upgrade=false;}
 		U.Mark=FMath::Clamp(U.Mark,1,3);
 	}
+	for (int32 I=Sites.Num()-1;I>=0;I--) // a plan that makes no sense is no reason to lose a game
+	{
+		const auto& P=Sites[I].U;
+		if (!Def(P.Kind)||P.Pos.ContainsNaN()||P.Id<=0||P.Id>=NextId||IDs.Contains(P.Id)) Sites.RemoveAt(I);
+		else IDs.Add(P.Id);
+	}
+	for (const auto& P:Sites) IDs.Remove(P.U.Id); // no belt may end at one
 	for (auto& L:Links)
 		if (!IDs.Contains(L.From) || !IDs.Contains(L.To) || !Def(L.Kind) || L.From==L.To) return false;
 	// Saves from before things grew back: their clock starts now.
@@ -44,6 +51,17 @@ bool UGenesisSave::Validate()
 	Migrate();
 	Mend();
 	return Def("Bio") && Def("Miner") && Def("Belt");
+}
+
+int32 UGenesisSave::Lacks(const FGXSite& P,FName K) const
+{
+	const auto* D=Def(P.U.Kind);
+	return D?FMath::Max(0,WWStacks::Count(D->Cost,K)-WWStacks::Count(P.Given,K)):0;
+}
+bool UGenesisSave::Filled(const FGXSite& P) const
+{
+	const auto* D=Def(P.U.Kind);
+	return D&&!D->Cost.ContainsByPredicate([&](const FWWStack& T){return Lacks(P,T.Item)>0;});
 }
 
 // Rebuild indices only on topology changes. Save files contain stable IDs, never array offsets.
@@ -205,8 +223,41 @@ bool UGenesisSave::Adopt(FGXUnit& U,FName K)
 	if (D) U.Recipe=D->Item;
 	return D!=nullptr;
 }
+void FGXLay::Flip()
+{
+	Algo::Reverse(Via);Algo::Reverse(Turn);Algo::Reverse(Forms);
+	for (float& W:Turn) W=FRotator::NormalizeAxis(W+180);
+}
+void FGXLay::Follow(const FVector& Post,float Way,const FGXLay& Next)
+{
+	// One of the old kind gets the numbers it did without.
+	auto Full1=[](FGXLay V)
+	{
+		while (V.Forms.Num()<=V.Via.Num()) V.Forms.Add(0);
+		for (int32 I=V.Turn.Num();I<V.Via.Num();I++) V.Turn.Add(float((V.Via[FMath::Min(I+1,V.Via.Num()-1)]-V.Via[FMath::Max(I-1,0)]).Rotation().Yaw));
+		return V;
+	};
+	*this=Full1(*this);
+	const FGXLay V=Full1(Next);
+	Via.Add(Post);Turn.Add(Way);
+	Via.Append(V.Via);Turn.Append(V.Turn);Forms.Append(V.Forms);
+}
+FGXLay FGXLay::Part(int32 From,int32 To) const
+{
+	FGXLay V;
+	for (int32 I=From;I<To;I++) {V.Via.Add(Via[I]);if (Turn.IsValidIndex(I)) V.Turn.Add(Turn[I]);}
+	for (int32 I=From;I<=To;I++) if (Forms.IsValidIndex(I)) V.Forms.Add(Forms[I]);
+	return V;
+}
+const FGXUnit* UGenesisSave::Past(const FGXUnit& U) const
+{
+	if (!Loose(U.Kind)) return &U;
+	const auto* L=Links.FindByPredicate([&](const FGXLink& X){return X.From==U.Id||X.To==U.Id;});
+	return L?Units.FindByPredicate([&](const FGXUnit& X){return X.Id==(L->From==U.Id?L->To:L->From);}):nullptr;
+}
 bool UGenesisSave::Gives(const FGXUnit& U,bool Pipe) const
 {
+	if (Loose(U.Kind)) return !Pipe&&Links.ContainsByPredicate([&](const FGXLink& L){return L.To==U.Id;});
 	if (Valve(U.Kind)) return Pipe;
 	if (Relay(U.Kind)) return !Pipe;
 	if (Store(U.Kind)) return !Pipe||U.Input.ContainsByPredicate([](const FWWStack& T){return Liquid(T.Item);});
@@ -215,6 +266,7 @@ bool UGenesisSave::Gives(const FGXUnit& U,bool Pipe) const
 }
 bool UGenesisSave::Takes(const FGXUnit& U,bool Pipe) const
 {
+	if (Loose(U.Kind)) return !Pipe&&Links.ContainsByPredicate([&](const FGXLink& L){return L.From==U.Id;});
 	if (Valve(U.Kind)) return Pipe;
 	if (Relay(U.Kind)) return !Pipe;
 	if (Store(U.Kind)||U.Kind=="CoalGen") return true;
@@ -230,6 +282,14 @@ bool UGenesisSave::Takes(const FGXUnit& U,bool Pipe) const
 bool UGenesisSave::Sends(const FGXUnit& A,const FGXUnit& B,bool Pipe) const
 {
 	if (A.Id==B.Id||!Gives(A,Pipe)||!Takes(B,Pipe)) return false;
+	if (Loose(A.Kind)||Loose(B.Kind)) // what matters is what the whole line would join
+	{
+		const auto *First=Past(A),*Last=Past(B);
+		if (!First||!Last||First->Id==Last->Id||First->Id==B.Id) return false;
+		if (Loose(First->Kind)||Loose(Last->Kind)||Valve(First->Kind)||Relay(First->Kind)||Store(First->Kind)) return true;
+		const FName K=Product(*First);
+		return Accepts(*Last,K)||Learns(*Last,K);
+	}
 	if (Valve(A.Kind)||Relay(A.Kind)||Store(A.Kind)) return true; // whatever is in it
 	const FName K=Product(A);
 	return Accepts(B,K)||Learns(B,K);
@@ -255,7 +315,9 @@ void UGenesisSave::Mend()
 		if (Out>0) continue; // the one door of the machine is in use already
 		while (In<Most&&Links.ContainsByPredicate([&](const FGXLink& M){return &M!=&L&&Laid(M.Kind)&&M.To==A->Id&&M.In==In;})) In++;
 		if (In>=Most) continue;
-		Swap(L.From,L.To);L.Out=Out;L.In=In;Algo::Reverse(L.Via);
+		Swap(L.From,L.To);L.Out=Out;L.In=In;
+		FGXLay Way=L.Lay();
+		Way.Flip();L.Lie(Way);
 	}
 }
 bool UGenesisSave::Accepts(const FGXUnit& U,FName K) const
@@ -568,6 +630,7 @@ void UGenesisSave::Simulate(float Step)
 				if (Add(U.Input,K,-1)) { U.Fuel+=BurnSeconds(K); break; }
 		U.Fuel=FMath::Max(0.f,U.Fuel-Step);
 		U.Live=U.Fuel>0;
+		if (U.Live&&!Seen.Contains("FireLit")) Seen.Add("FireLit");
 		const FName Raw=Count(U.Input,"Meat")?FName("Meat"):Count(U.Input,"Fish")?FName("Fish"):FName();
 		if (!U.Live || Raw.IsNone()) {U.Progress=0;continue;}
 		U.Progress+=Step;

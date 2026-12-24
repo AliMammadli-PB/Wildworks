@@ -10,14 +10,22 @@ from island import disc, n2, chain, rusty
 pieces.clear()
 GROUND = MADE.parents[1] / 'genesis/ground'
 
-def ember(name='Ember', heat=5.): # burnt wood in small blocks with grey ash on it, fire in its cracks
+def ember(name='Ember', heat=5.): # burnt wood: split along its grain, grey ash on its back, fire in the splits and all over its belly. The picture goes once round a log, its top at 0 and 1; its length lies upright
     def make():
-        n = 512; y, x = np.mgrid[0:n, 0:n] / n; r = np.random.default_rng(7); q = r.random((150, 2)); near = np.full((2, n, n), 9.)
-        for px, py in q: d = np.hypot((x - px + .5) % 1 - .5, ((y - py + .5) % 1 - .5) * .7); near = np.sort(np.concatenate([near, d[None]]), 0)[:2]
-        gap = near[1] - near[0]; crack = ramp(-gap, -.012, 0); hot = ramp(cloud(n, 1.7, seed=4), .48, .8); ash = ramp(cloud(n, 1.2, seed=9), .45, .9) * (1 - crack); c = (.018 + .02 * cloud(n, .8, seed=2))[..., None] * np.array([1.05, 1, .97]) + ash[..., None] * np.array([.30, .285, .27]) * .55
-        g = (np.clip(crack * 1.0 + .25 * ramp(-gap, -.05, 0), 0, 1) * hot)[..., None]; e = np.concatenate([g ** .8, g ** 1.9 * .42, g ** 3 * .10], 2); z = -crack * .5 + cloud(n, 1., seed=2) * .15; nx, ny = np.roll(z, 1, 1) - np.roll(z, -1, 1), np.roll(z, -1, 0) - np.roll(z, 1, 0); v = np.stack([nx * 2, ny * 2, np.ones_like(z)], 2); v /= np.linalg.norm(v, axis=2, keepdims=True)
+        n = 1024; y, x = np.mgrid[0:n, 0:n] / n; low = .5 - .5 * np.cos(2 * pi * x)   # 0 on top, 1 underneath
+        line = lambda beta, long, seed: np.abs(cloud(n, beta, (1, long), seed) - .5) * 2   # 0 along threads that run with the grain
+        wide = .5 + 1.1 * cloud(n, 1.8, (1, 2), 21); deep = 1 - ramp(line(1.75, 7, 4), 0, .075 * wide); fine_ = 1 - ramp(line(1.25, 9, 14), 0, .10); check = (1 - ramp(np.abs(cloud(n, 1.7, (5, 1), 31) - .5) * 2, 0, .035)) * ramp(cloud(n, 1.8, seed=33), .55, .72); crack = np.clip(np.maximum(deep, check * .7), 0, 1)
+        patch = cloud(n, 1.9, (1, 1.6), 9); dust = cloud(n, 1.1, (1, 2.5), 12); ash = np.clip(ramp(1 - low + 1.0 * (patch - .5) + .45 * (dust - .5), .66, 1.12), 0, 1) * .9 * (1 - .8 * crack) * (1 - .35 * fine_)
+        fibre = cloud(n, .9, (1, 8), 2); c = (.012 + .030 * fibre)[..., None] * np.array([1.05, 1, .97]) * (1 - .6 * crack[..., None]); grey = (.20 + .26 * dust + .10 * fibre)[..., None] * np.array([1.02, 1, .96]); c = c * (1 - ash[..., None]) + grey * ash[..., None]
+        warm = ramp(low + 1.2 * (patch[::-1] - .5), .02, .60); belly = ramp(low + .9 * (cloud(n, 1.6, (1, 2.5), 17) - .5), .52, 1.05); crust = ramp(cloud(n, 1.25, (1, 5), 23), .34, .66)
+        halo = 1 - ramp(line(1.75, 7, 4), 0, .30 * wide); g = np.clip(crack * warm + .28 * halo ** 2 * warm + belly * (.16 + .62 * crust), 0, 1) * (1 - .75 * ash); e = np.stack([g ** 1.1, g ** 2.3 * .40, g ** 4 * .10], 2)
+        z = -crack * .9 - fine_ * .25 + fibre * .3 + ash * .25; nx, ny = np.roll(z, 1, 1) - np.roll(z, -1, 1), np.roll(z, -1, 0) - np.roll(z, 1, 0); v = np.stack([nx * 2, ny * 2, np.ones_like(z)], 2); v /= np.linalg.norm(v, axis=2, keepdims=True)
         m = surface(name, picture(save(c, name + '_c.jpg')), picture(save(v * .5 + .5, name + '_n.jpg'), data=True), None, k=.95); t = m.node_tree; i = t.nodes.new('ShaderNodeTexImage'); i.image = picture(save(e, name + '_e.jpg')); b = t.nodes['Principled BSDF']; t.links.new(i.outputs['Color'], b.inputs['Emission Color']); b.inputs['Emission Strength'].default_value = heat; return m
     return once(name, make)
+def charred(points, radius, sides, lumps): # a burnt length with its ash on top, whichever way it lies
+    k = len(parts); o = pipe(points, radius, ember(), sides, (1, 26), lumps=lumps); top = max(range(sides), key=lambda j: o.data.vertices[j].co.z) / sides; v = rnd(0, 1)
+    for q in o.data.uv_layers[0].data: q.uv = (q.uv[0] - top, q.uv[1] + v)
+    return o
 def ash(): # fine grey, with crumbs of coal
     def make(): n = 1024; a = cloud(n, 1.3, seed=3); f = cloud(n, .5, seed=8); c = (.16 + .30 * a + .10 * f)[..., None] * np.array([1.02, 1., .96]); c = c * (1 - ramp(cloud(n, .75, seed=12), .82, .9)[..., None] * .85); return surface('Ash', picture(save(c, 'ash_c.jpg')), None, None, k=1.)
     return once('ash', make)
@@ -41,7 +49,10 @@ def skin_(name, at, nu, nv, mat, tile, thick=.8): # a sheet with both its sides;
     rim = [(i, 0) for i in range(nu)] + [(nu, j) for j in range(nv)] + [(i, nv) for i in range(nu, 0, -1)] + [(0, j) for j in range(nv, 0, -1)]
     for a, b in zip(rim, rim[1:] + rim[:1]): F.append((m + I(*a), m + I(*b), I(*b), I(*a))); uv.append([at_(*a), at_(*b), at_(*b), at_(*a)])
     o = shape(name, V, F, mat, uv); o.data.polygons.foreach_set('use_smooth', [True] * len(F)); return o
-def coals(n, r, size, z=1.5): [lump(lambda d, c=Vector((rr * cos(a), rr * sin(a), z + rnd(0, 2.5))), s=rnd(*size), q=rnd(0, 50): c + Vector((d.x * 1.25, d.y, d.z * .75)) * s * (1 + .25 * noise.noise(d * 1.6 + Vector((q, 0, 0)))), ember(), (9, 6), .6) for a, rr in ((rnd(0, 2 * pi), r * math.sqrt(rnd(0, 1))) for _ in range(n))]
+def coals(n, r, size, z=1.5):
+    for a, rr in [(rnd(0, 2 * pi), r * math.sqrt(rnd(0, 1))) for _ in range(n)]:
+        o = lump(lambda d, c=Vector((rr * cos(a), rr * sin(a), z + rnd(0, 2.5))), s=rnd(*size), q=rnd(0, 50): c + Vector((d.x * 1.25, d.y, d.z * .75)) * s * (1 + .25 * noise.noise(d * 1.6 + Vector((q, 0, 0)))), ember(), (9, 6), 1.)
+        for q in o.data.uv_layers[0].data: q.uv = (.13 + (1 - q.uv[1]) * .74, q.uv[0] * .4 + a)   # from its top to its foot as on a log: ash above, fire below
 
 @piece('Campfire')
 def f(): # a ring of stones, black on the side of the fire; logs burnt to a point in the middle; ash and live coals. The flame stands at its middle
@@ -53,8 +64,8 @@ def f(): # a ring of stones, black on the side of the fire; logs burnt to a poin
         sooted(o, lambda p, n: (41 - math.hypot(p.x, p.y)) / 9 - (p.x * n.x + p.y * n.y) / max(1, math.hypot(p.x, p.y)) * .5 + .15)
     for i in range(5): # logs: bark at the outer end, embers where they meet
         a = i * 2 * pi / 5 + rnd(-.2, .2); u = Vector((cos(a), sin(a), 0)); lo, hi = u * rnd(32, 38) + Vector((0, 0, 5.5)), u * -3 + Vector((rnd(-2, 2), rnd(-2, 2), 21 + 3.2 * i * .6)); mid = lo.lerp(hi, rnd(.38, .5)); r = rnd(3.4, 4.4); end = acg_end()
-        pipe([lo.lerp(mid, t / 4) for t in range(5)], r, dark(logwood(), .45), 11, (.4, 45), end, lumps=.16); pipe([lo.lerp(mid, .92)] + [mid.lerp(hi, t / 6) for t in range(1, 7)], lambda t, r=r: r * (1.03 - .55 * t ** 1.6), ember(), 11, (.8, 26), lumps=.32)
-    for i in range(3): a = i * 2.2 + .5; pipe([(cos(a) * -20 + 8 * sin(a) * t, sin(a) * -20 - 8 * cos(a) * t + 0, 4.4) for t in (0,)] + [(cos(a) * (-20 + 11 * t), sin(a) * (-20 + 11 * t), 4.6 + .4 * t) for t in (1, 2, 3)], lambda t: 3. * (1 - .35 * abs(2 * t - 1) ** 3), ember(), 10, (.8, 24), lumps=.34)
+        pipe([lo.lerp(mid, t / 4) for t in range(5)], r, dark(logwood(), .45), 11, (.4, 45), end, lumps=.16); charred([lo.lerp(mid, .92)] + [mid.lerp(hi, t / 6) for t in range(1, 7)], lambda t, r=r: r * (1.03 - .55 * t ** 1.6), 11, .32)
+    for i in range(3): a = i * 2.2 + .5; charred([(cos(a) * -20 + 8 * sin(a) * t, sin(a) * -20 - 8 * cos(a) * t + 0, 4.4) for t in (0,)] + [(cos(a) * (-20 + 11 * t), sin(a) * (-20 + 11 * t), 4.6 + .4 * t) for t in (1, 2, 3)], lambda t: 3. * (1 - .35 * abs(2 * t - 1) ** 3), 10, .34)
     coals(46, 21, (1.3, 3.)); coals(16, 33, (.7, 1.5), 1.)
 def acg_end(): return once('cut', lambda: acg('TreeEnd001', (.9, .78, .62)))
 @piece('Embers')

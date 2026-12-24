@@ -79,8 +79,8 @@ void UGenesisSession::Subtitle(AWWHUD& H,float W,const FString& Words)
 	int32 Cut=-1;
 	if (Words.Len()>64) for (int32 I=0;I<Words.Len();I++) if (Words[I]==' '&&(Cut<0||FMath::Abs(I-Words.Len()/2)<FMath::Abs(Cut-Words.Len()/2))) Cut=I;
 	const FLinearColor Tint(.93f,.9f,.83f);
-	if (Cut<0) H.Middle(Words,W/2,884,Tint,1.25f);
-	else {H.Middle(Words.Left(Cut),W/2,860,Tint,1.25f);H.Middle(Words.Mid(Cut+1),W/2,892,Tint,1.25f);}
+	if (Cut<0) H.Middle(Words,W/2,884-Lift(),Tint,1.25f);
+	else {H.Middle(Words.Left(Cut),W/2,860-Lift(),Tint,1.25f);H.Middle(Words.Mid(Cut+1),W/2,892-Lift(),Tint,1.25f);}
 }
 FString UGenesisSession::Called(const FString& Who) const
 {
@@ -101,7 +101,7 @@ void UGenesisSession::DrawTalk(AWWHUD& H,float W,float K)
 		if (Rows.Last().Len()+Word.Len()>80) Rows.AddDefaulted();
 		Rows.Last()+=(Rows.Last().IsEmpty()?TEXT(""):TEXT(" "))+Word;
 	}
-	const float High=43+27*Rows.Num(),Top=920-High;
+	const float High=43+27*Rows.Num(),Top=920-High-Lift();
 	H.DrawRect(Ink,(W/2-430)*K,Top*K,860*K,High*K);H.DrawRect(Copper,(W/2-430)*K,Top*K,4*K,High*K);
 	static const TCHAR* const Tapes[]={TEXT("scene.confession"),TEXT("scene.computer"),TEXT("scene.knock"),TEXT("scene.order")};
 	const bool bTape=Algo::AnyOf(Tapes,[&](const TCHAR* K){return FCString::Strcmp(P.Scene,K)==0;});

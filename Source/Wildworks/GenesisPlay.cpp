@@ -62,16 +62,15 @@ void UGenesisSession::Interact()
 	if(const FName Page1=NoteOf(Focus.Get());!Page1.IsNone()){ReadNote(Page1);return;}
 	auto* U=Target();
 	if (!U){SeaUse();return;}
-	if (U->Kind=="Bench"||U->Kind=="Kiln")
+	if (U->Kind=="Bench")
 	{
 		const FName At=U->Kind;
-		if (At=="Kiln"&&!U->Output.IsEmpty()) {const FName Done=U->Output[0].Item;Unload(U->Output);C->Sound(C->ForgeSounds,.8f);Self(*(TEXT("make.")+Done.ToString()));return;}
 		Command(16);
 		CraftAt=At;Craft=0;
 		if(const auto* Want=NextGoal()) Craft=FMath::Max(0,CraftList().IndexOfByPredicate([&](int32 I){return S->Catalog->Entries[I].Item==Want->Item;}));
 		return;
 	}
-	if (UGenesisSave::Crate(U->Kind)){OpenChest(U->Id);return;}
+	if (UGenesisSave::Crate(U->Kind)||U->Kind=="Kiln"){OpenChest(U->Id);return;}
 	if (U->Kind=="Bed"){S->HomeBed=U->Id;LieDown();return;}
 	if (U->Kind=="Campfire")
 	{

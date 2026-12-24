@@ -26,7 +26,7 @@ void UGenesisSession::AddUnit(FName K,FVector Where,float Heading,int32 Parent)
 	auto& U=S->Units.AddDefaulted_GetRef();
 	U.Id=S->NextId++; U.Kind=K; U.Pos=Where; U.Yaw=Heading; U.Parent=Parent;
 	SpawnUnit(U);
-	if (auto* Isle=AWWIsland::Of(C);Isle&&Bodies.Last().Body.IsValid()) Isle->Mow(Bodies.Last().Body->GetComponentsBoundingBox(true));
+	Tidy(K,Bodies.Last().Body.Get());
 	S->Connect();
 }
 void UGenesisSession::SpawnUnit(const FGXUnit& U)

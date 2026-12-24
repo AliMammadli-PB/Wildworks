@@ -63,7 +63,13 @@ FVector2D UGenesisSession::SlotAt(int32 I) const
 FVector2D UGenesisSession::ShowAt() const { const FLay P = Lay(ViewW); return FVector2D((P.A + P.B) / 2, P.T + 245); }
 void UGenesisSession::Make(const FGenesisDef& D)
 {
-	if (Action > 0) return;
+	if (Action > 0)
+	{
+		if (Pending != "Craft") return;
+		if (MakeNext != D.Item) MakeLeft = 0;
+		MakeNext = D.Item; MakeLeft = FMath::Min(MakeLeft + 1, 50); // none of ten quick clicks is lost
+		return;
+	}
 	if (CanMake(D) && !FitsMade(D)) { C->Sound(C->UiBack, .5f); return; }
 	if (auto* Oven = D.Requires == "Kiln" ? KilnHere() : nullptr; Oven && CanMake(D)) // it takes its time, and burns on while he does something else
 	{

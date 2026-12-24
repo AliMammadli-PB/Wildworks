@@ -279,7 +279,7 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
 		static const bool bShown=FParse::Param(FCommandLine::Get(),TEXT("gxcompass")); // dev: the compass as if its key were held
 		auto* Own=Cast<APlayerController>(C->GetController());
 		const bool bCompass=Own&&(Own->IsInputKeyDown(WWKey("Page"))||bShown)&&!C->bBuild;
-		if(MapUp<=0)DrawGoals(H,W,K); // the map needs the corner for its title
+		if(MapUp<=0&&!bCompass)DrawGoals(H,W,K); // the map needs the corner for its title, and the wide compass its right end
 		const auto* Open=NextGoal();
   if(Open&&(Open->Item=="Station"||Open->Item=="Genesis")&&Station.IsValid())
 		{
@@ -339,6 +339,7 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
    Msg=Node->RequiredTool==EWWTool::Pickaxe?
     (C->Inventory->CountOf("Pick")?GX("E  basılı saxla","Hold E","E basılı tut"):GX("Külüng lazımdır: iş masasında düzəlt","Needs a pickaxe: make one at the workbench","Kazma gerekli: tezgahta yap"))+TEXT("   /   ")+Name(Node->Item)+FString::Printf(TEXT("   %d / %d"),Node->Hits-Node->HitsRemaining(),Node->Hits):
     Name(Node->Item)+TEXT("   /   ")+Name("Axe");
+   if(TooFar(Node)&&(Node->RequiredTool!=EWWTool::Pickaxe||C->Inventory->CountOf("Pick")))Msg=Name(Node->Item)+GX("   /   Yaxınlaş","   /   Come nearer","   /   Yaklaş");
   }
 		else if(TooBig(Focus.Get()))Msg=GX("Külüng üçün çox böyükdür. Bu yatağı mədən maşını qazar","Too big for a pickaxe. A miner can work this bed","Kazma için çok büyük. Bu yatağı maden makinesi kazar");
 		else if(auto* U=Target())

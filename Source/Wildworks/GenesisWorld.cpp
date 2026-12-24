@@ -568,6 +568,7 @@ void UGenesisSave::Simulate(float Step)
 				if (Add(U.Input,K,-1)) { U.Fuel+=BurnSeconds(K); break; }
 		U.Fuel=FMath::Max(0.f,U.Fuel-Step);
 		U.Live=U.Fuel>0;
+		if (U.Live&&!Seen.Contains("FireLit")) Seen.Add("FireLit");
 		const FName Raw=Count(U.Input,"Meat")?FName("Meat"):Count(U.Input,"Fish")?FName("Fish"):FName();
 		if (!U.Live || Raw.IsNone()) {U.Progress=0;continue;}
 		U.Progress+=Step;

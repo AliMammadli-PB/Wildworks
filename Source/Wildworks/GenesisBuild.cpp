@@ -49,6 +49,7 @@ void UGenesisSession::SpawnUnit(const FGXUnit& U)
 	// The part that moves (GenesisBelt.cpp, Ride).
 	if (U.Kind=="Windmill") V.Part=Spawn("Rotor",U.Pos+Face.RotateVector(FVector(62,0,742)),U.Yaw,false);
 	if (Shape(U.Kind,U.Big)=="MinerBig") DressMiner(U,V);
+	else if (U.Big&&Large(U.Kind)) DressWorks(U,V);
 	else if (U.Kind=="Miner") V.Part=Spawn("Drill",U.Pos+FVector(0,0,120),U.Yaw,false);
 	if (U.Kind=="OilRig") V.Part=Spawn("Beam",U.Pos+FVector(0,0,252),U.Yaw,false);
 	if (U.Kind=="Forester") V.Part=Spawn("Grab",U.Pos+Face.RotateVector(FVector(-46,34,197)),U.Yaw-67,false);

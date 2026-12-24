@@ -24,6 +24,21 @@ namespace WWLode
 	constexpr double Hole=-20;      // of the miner, along its own X
 	constexpr double Plunge=150;    // how far the head rides down
 	constexpr int32 Lumps=6;        // that ride up the trough into the crusher
+	// A piece of a machine that moves, on the actor that carries it.
+	static UStaticMeshComponent* Fix(AActor* On,UStaticMesh* Mesh,const FTransform& At)
+	{
+		auto* M=NewObject<UStaticMeshComponent>(On);
+		M->SetMobility(EComponentMobility::Movable);
+		M->SetStaticMesh(Mesh);
+		M->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		M->SetGenerateOverlapEvents(false);
+		M->SetCastShadow(false);
+		M->SetupAttachment(On->GetRootComponent());
+		M->SetRelativeTransform(At);
+		M->RegisterComponent();
+		return M;
+	}
+	const FVector Ram(0,0,162),Guard(0,96,208),Melt(110,0,98),Mould(135,0,62),Bars(113,0,62.6); // where they rest, as Art/blender/bigworks.py cuts them off
 }
 
 // How the machine of a kind looks that is built now. The small miner is what older saves have standing.
@@ -40,7 +55,7 @@ FName UGenesisSession::Shown(FName K) const
 // The machines of a factory at their real size, as soon as their models are there. What stands in an older save keeps its small body and its belts.
 const UGenesisSession::FGXLarge* UGenesisSession::Large(FName K)
 {
-	static const FGXLarge List[]={{"Smelter","SmelterBig",150,FVector(-54,186,112),FVector(-108,-142,560)},{"Assembler","AssemblerBig",150,FVector(-54,186,112),FVector::ZeroVector}};
+	static const FGXLarge List[]={{"Smelter","SmelterBig",150,FVector(-54,186,112),FVector(-108,-142,560)},{"Assembler","AssemblerBig",150,FVector(-54,186,112),FVector::ZeroVector},{"Press","PressBig",68,FVector(-54,148,66),FVector::ZeroVector}};
 	for (const auto& L:List) if (L.Kind==K) return &L;
 	return nullptr;
 }
@@ -208,26 +223,13 @@ void UGenesisSession::DressMiner(const FGXUnit& U,FGXVisual& V)
 	const FRotator Face(0,U.Yaw,0);
 	V.Part=Spawn("MinerHead",U.Pos+Face.RotateVector(FVector(Hole,0,0)),U.Yaw,false);
 	auto* Head=V.Part->GetStaticMeshComponent();
-	auto Hang=[&](AActor* On,UStaticMesh* Mesh,const FTransform& At)
-	{
-		auto* M=NewObject<UStaticMeshComponent>(On);
-		M->SetMobility(EComponentMobility::Movable);
-		M->SetStaticMesh(Mesh);
-		M->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-		M->SetGenerateOverlapEvents(false);
-		M->SetCastShadow(false);
-		M->SetupAttachment(On->GetRootComponent());
-		M->SetRelativeTransform(At);
-		M->RegisterComponent();
-		return M;
-	};
-	V.Turns=Hang(V.Part.Get(),Model("MinerAuger"),FTransform::Identity);
+	V.Turns=Fix(V.Part.Get(),Model("MinerAuger"),FTransform::Identity);
 	Head->SetCastShadow(true);
-	if (Model("MinerWheel")) V.Wheel=Hang(V.Body.Get(),Model("MinerWheel"),FTransform(FVector(101,-57,96)));
+	if (Model("MinerWheel")) V.Wheel=Fix(V.Body.Get(),Model("MinerWheel"),FTransform(FVector(101,-57,96)));
 	V.Lumps.Reset();
 	for (int32 I=0;I<Lumps;I++)
 	{
-		auto* M=Hang(V.Body.Get(),Model(U.Mined()),FTransform(FRotator(37*I,71*I,0),FVector::ZeroVector,FVector(1)));
+		auto* M=Fix(V.Body.Get(),Model(U.Mined()),FTransform(FRotator(37*I,71*I,0),FVector::ZeroVector,FVector(1)));
 		M->SetVisibility(false);
 		V.Lumps.Add(M);
 	}
@@ -290,6 +292,60 @@ void UGenesisSession::Drill(float Dt)
 		WWPuff(C,U.Pos+FRotator(0,U.Yaw,0).RotateVector(FVector(Hole+FMath::FRandRange(-26.f,26.f),FMath::FRandRange(-26.f,26.f),24)),Dust,1.25f,2,.6f);
 	}
 }
+// The press and the smelter of real size: what moves on them while they work. Models that have not been brought in are left out, and the machine stands as it is.
+void UGenesisSession::DressWorks(const FGXUnit& U,FGXVisual& V)
+{
+	using namespace WWLode;
+	auto Set=[&](TWeakObjectPtr<UStaticMeshComponent>& To,FName K,FVector At){if (auto* Mesh=Model(K)) To=Fix(V.Body.Get(),Mesh,FTransform(At));};
+	V.Lumps.Reset();
+	V.Drill=V.Ride=0;
+	if (U.Kind=="Press") {Set(V.Turns,"PressRam",Ram);Set(V.Wheel,"PressGuard",Guard);}
+	if (U.Kind!="Smelter") return;
+	Set(V.Turns,"SmelterStream",Melt);Set(V.Wheel,"SmelterGate",Mould);Set(V.Lumps.AddDefaulted_GetRef(),"SmelterBars",Bars);
+	if (V.Turns.IsValid()) V.Turns->SetVisibility(false);
+	if (V.Lumps[0].IsValid()) V.Lumps[0]->SetVisibility(false);
+}
+// In step with what they make. The press: the guard comes down, only then the ram, and up again in the other order; its stroke ends as the plate comes out.
+// The smelter: it pours, the gate of the mould drops, the bars slide out to the belt, the gate comes up.
+void UGenesisSession::RunWorks(float Dt)
+{
+	using namespace WWLode;
+	const FVector Eye=C->Camera->GetComponentLocation();
+	auto Span=[](float From,float To,float X){return FMath::SmoothStep(From,To,X);};
+	auto Show=[](TWeakObjectPtr<UStaticMeshComponent>& M,bool Now){if (M.IsValid()&&M->GetVisibleFlag()!=Now) M->SetVisibility(Now);};
+	auto Move=[](TWeakObjectPtr<UStaticMeshComponent>& M,const FVector& At){if (M.IsValid()&&!M->GetRelativeLocation().Equals(At,.01)) M->SetRelativeLocation(At);};
+	for (int32 I:S->Machines)
+	{
+		if (!Bodies.IsValidIndex(I)||!S->Units.IsValidIndex(I)) continue;
+		const auto& U=S->Units[I];
+		if (!U.Big||(U.Kind!="Press"&&U.Kind!="Smelter")) continue;
+		auto& V=Bodies[I];
+		const double Off=FVector::DistSquared(U.Pos,Eye);
+		if (Off>9000.*9000) continue; // as far as one sees what rides the belts
+		const bool Near=Off<4000.*4000;
+		for (auto* M:{&V.Turns,&V.Wheel}) if (M->IsValid()&&bool((*M)->CastShadow)!=Near) (*M)->SetCastShadow(Near);
+		const auto* R=S->Recipe(U);
+		const float Pace=S->Pace(U)*U.Rich,Long=FMath::Max(.1f,R&&R->Time>0?R->Time:S->Def(U.Kind)->Seconds);
+		const bool Runs=U.Live&&U.Busy;
+		const float T=Runs?FMath::Min(1.f,(U.Progress+Acc*Pace)/Long):0;
+		const float Quick=Runs?FMath::Max(6.f,18*Pace/Long):1.4f; // never a jump: when it stops, it goes back to its rest, and when it goes on, it catches up
+		if (U.Kind=="Press")
+		{
+			const float X=T*3-1; // the second it waits comes first
+			V.Drill=FMath::FInterpConstantTo(V.Drill,Span(.75f,1.13f,X)-Span(1.35f,1.8f,X),Dt,Quick);
+			V.Ride=FMath::FInterpConstantTo(V.Ride,Span(.45f,.75f,X)-Span(1.6f,1.9f,X),Dt,Quick);
+			Move(V.Turns,Ram-FVector(0,0,56*V.Drill));
+			Move(V.Wheel,Guard-FVector(0,0,110*V.Ride));
+			continue;
+		}
+		V.Drill=FMath::FInterpConstantTo(V.Drill,Span(.56f,.66f,T)-Span(.92f,.99f,T),Dt,Quick);
+		Move(V.Wheel,Mould-FVector(0,0,23.5*V.Drill));
+		Show(V.Turns,Runs&&T>.04f&&T<.42f);
+		if (V.Lumps.IsEmpty()) continue;
+		Show(V.Lumps[0],Runs&&T>.4f&&(!R||R->Item!="Glass")); // a sheet of glass is no bar
+		Move(V.Lumps[0],Bars+FVector(47*Span(.66f,.9f,T),0,0));
+	}
+}
 
 // ---- check.ps1 era
 void UGenesisSession::LodeTest()
@@ -314,6 +370,34 @@ void UGenesisSession::LodeTest()
 	Expect(FMath::IsNearlyEqual((Gate(Made,true,0,Way)-Made.Pos).Size2D(),150,.5),TEXT("its belt begins under the hood"));
 	AddUnit("Miner",Seat1+FVector(0,0,3000),0);
 	Expect(!S->Units.Last().Big&&S->Units.Last().Kind=="Miner",TEXT("one of an older save stays small"));
+	AddUnit("Press",Seat1+FVector(0,0,3000),0,0,0,true);
+	if (auto& Pressed=S->Units.Last();Pressed.Big)
+	{
+		const auto Moves=[&]{return Bodies.Last().Turns.IsValid()&&Bodies.Last().Wheel.IsValid();};
+		Expect(Moves(),TEXT("a press built now is the big one, with a ram and a guard that move"));
+		Expect(FMath::IsNearlyEqual((Gate(Pressed,true,0,Way)-Pressed.Pos).Size2D(),68,.5),TEXT("and its belt begins where the small one's does"));
+		const FVector Home1=Moves()?Bodies.Last().Turns->GetRelativeLocation():FVector::ZeroVector;
+		const FVector WasEye=C->Camera->GetComponentLocation();
+		C->Camera->SetWorldLocation(Pressed.Pos);
+		S->Machines.AddUnique(S->Units.Num()-1);
+		Pressed.Live=Pressed.Busy=true;
+		float Low=0,Shut=0;bool bOrder=true;
+		for (Pressed.Progress=0;Pressed.Progress<3;Pressed.Progress+=.02f)
+		{
+			RunWorks(.02f);
+			Low=FMath::Max(Low,Bodies.Last().Drill);Shut=FMath::Max(Shut,Bodies.Last().Ride);
+			bOrder&=Bodies.Last().Drill<.02f||Bodies.Last().Ride>.4f;
+		}
+		Expect(Low>.97f&&Shut>.97f&&bOrder,FString::Printf(TEXT("one stroke: the ram comes down %.0f %%, the guard %.0f %%, the ram never without the guard"),Low*100,Shut*100));
+		Expect(Bodies.Last().Drill<.02f&&Bodies.Last().Ride<.02f,TEXT("both are up as the plate comes out"));
+		for (Pressed.Progress=2;Pressed.Progress<2.2f;Pressed.Progress+=.02f) RunWorks(.02f);
+		Pressed.Live=false;
+		for (int32 J=0;J<60;J++) RunWorks(.02f);
+		Expect(Moves()&&Bodies.Last().Turns->GetRelativeLocation().Equals(Home1,.1),TEXT("and without power it goes back up and stays there"));
+		C->Camera->SetWorldLocation(WasEye);
+	}
+	AddUnit("Press",Seat1+FVector(0,0,3000),0);
+	Expect(!S->Units.Last().Big,TEXT("a press of an older save stays small"));
 	while (S->Units.Num()>First) {Unit=S->Units.Num()-1;Remove();}
 	Building="Miner";Fault=NAME_None;Placement=Origin;
 	if (!DepositAt(Origin)) Expect(WhyNotHere().Contains(TEXT(" m"))||!CanMake(*S->Def("Miner")),TEXT("off the beds it says how far the nearest is: ")+WhyNotHere());

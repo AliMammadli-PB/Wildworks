@@ -732,7 +732,7 @@ void UGenesisSession::Ride(float Dt)
 		if (Flying||!L.Load.IsEmpty()) for (const auto& Blade:A->GetStaticMeshComponent()->GetAttachChildren()) if (Blade) Blade->AddLocalRotation(FRotator(0,Dt*1700,0));
 	}
 	for (int32 I=Used;I<Riders.Num();I++) if (Riders[I].IsValid()) Riders[I]->SetActorHiddenInGame(true);
-	Drill(Dt);
+	Drill(Dt);RunWorks(Dt);
 	// The parts of machines that move.
 	for (int32 I:S->Machines)
 	{

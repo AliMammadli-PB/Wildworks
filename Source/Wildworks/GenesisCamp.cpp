@@ -366,7 +366,7 @@ void UGenesisSession::CampTick(float Dt)
 					}
 					if(High-Low<Flat){Flat=High-Low;From0=L.Seat;Along=15.f*Way;}
 				}
-				const int32 Mine=Put("Miner",0,0,0,0,true),Melt=Put("Smelter",1000,0,0,0,true),Press=Put("Press",1700,0),Box=Put("Container",2500,0),Pole=Put("Pole",1350,420);
+				const int32 Mine=Put("Miner",0,0,0,0,true),Melt=Put("Smelter",1000,0,0,0,true),Press=Put("Press",1700,0,0,0,true),Box=Put("Container",2500,0),Pole=Put("Pole",1350,420);
 				const int32 Wind1=Put("Windmill",100,1500),Wind2=Put("Windmill",1350,1700),Wind3=Put("Windmill",2600,1500);
 				S->Units[S->Index[Mine]].Ore="IronOre";
 				Tie(Wind1,Wind2);Tie(Wind3,Wind2);Tie(Wind2,Pole);Tie(Pole,Mine);Tie(Pole,Melt);Tie(Pole,Press);

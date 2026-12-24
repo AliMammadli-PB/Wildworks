@@ -28,9 +28,9 @@ struct FGXVisual
 	TArray<float> Along;
 	float Pace=0; // a belt: how fast its rubber runs now, cm a second
 	int32 Spits=-1; // a campfire: what its sticks show now (GenesisMeal.cpp)
-	TWeakObjectPtr<class UStaticMeshComponent> Turns,Wheel; // the big miner (GenesisLodes.cpp): its auger, the wheel of its crusher, the ore on its trough,
+	TWeakObjectPtr<class UStaticMeshComponent> Turns,Wheel; // the big miner (GenesisLodes.cpp): its auger, the wheel of its crusher, the ore on its trough. The big press: its ram and its guard. The big smelter: the melt, the gate of the mould, the bars
 	TArray<TWeakObjectPtr<class UStaticMeshComponent>> Lumps;
-	float Drill=0,Ride=0; // how far it is through one bite, and how far the trough has run; both 0 to 1
+	float Drill=0,Ride=0; // how far it is through one bite, and how far the trough has run; or how far down ram or gate, and guard, are; all 0 to 1
 };
 struct FGXPickup
 {
@@ -183,6 +183,8 @@ public:
 	static const FGXLarge* Large(FName K);
 	void DressMiner(const FGXUnit& U,FGXVisual& V);
 	void Drill(float Dt);
+	void DressWorks(const FGXUnit& U,FGXVisual& V); // what moves on the big press and the big smelter
+	void RunWorks(float Dt);
 	float DustClock=0;
 	void Claim(const FHitResult& H);
 	bool Gather();

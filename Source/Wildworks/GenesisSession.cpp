@@ -65,7 +65,7 @@ UStaticMesh* UGenesisSession::Model(FName K)
 	}
 	if (const FString Word=K.ToString();Word.StartsWith(TEXT("Hang"))||Word.StartsWith(TEXT("Skewer"))||Word.StartsWith(TEXT("FishStick"))||K=="JerkyHand"||K=="JerkyBite"||K=="MeatHand") // what hangs on the trunks, and food on a stick (Art/blender/meal.py); none of them is a must
 		return Models.Add(K,LoadObject<UStaticMesh>(nullptr,*FString::Printf(TEXT("/Game/Genesis/Found/GX_%s/StaticMeshes/GX_%s.GX_%s"),*Word,*Word,*Word),nullptr,LOAD_NoWarn|LOAD_Quiet)).Get();
-	if (const FString Word=K.ToString();Word.StartsWith(TEXT("Lode"))||K=="MinerBig"||K=="MinerHead"||K=="MinerAuger"||K=="MinerWheel"||K=="SmelterBig"||K=="AssemblerBig") // beds of rock and the miner on them, and the large machines (GenesisLodes.cpp); none of them is a must
+	if (const FString Word=K.ToString();Word.StartsWith(TEXT("Lode"))||K=="MinerBig"||K=="MinerHead"||K=="MinerAuger"||K=="MinerWheel"||K=="SmelterBig"||K=="AssemblerBig"||K=="PressBig"||K=="PressRam"||K=="PressGuard"||K=="SmelterStream"||K=="SmelterBars"||K=="SmelterGate") // beds of rock and the miner on them, and the large machines (GenesisLodes.cpp); none of them is a must
 		return Models.Add(K,LoadObject<UStaticMesh>(nullptr,*FString::Printf(TEXT("/Game/Genesis/%s/GX_%s/StaticMeshes/GX_%s.GX_%s"),Word.StartsWith(TEXT("Lode"))?TEXT("Found"):TEXT("Works"),*Word,*Word,*Word),nullptr,LOAD_NoWarn|LOAD_Quiet)).Get();
 	static const bool Free=FParse::Param(FCommandLine::Get(),TEXT("wwmannequin")); // dev: pictures anyone may look at show none of the bought models
 	if (Free&&K.ToString().StartsWith(TEXT("Trail"))) return Model(K=="TrailStone"?FName("Stone"):K=="TrailLeaf"?FName("Leaf"):FName("Wood"));

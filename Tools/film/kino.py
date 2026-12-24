@@ -1,10 +1,12 @@
 """Five seconds in the look of cinema: the old man on the island hears the radio while he drinks by the fire.
 Needs, side by side in one folder (WWKINO): einar/ (Einar Rig (CC-BY) Blender Foundation | studio.blender.org) and misty_8k.exr (Poly Haven, CC0).
-python kino.py --out DIR [--frames 1,2 or 1-120] [--size 3840x2160] [--samples 128] [--device cpu|gpu] [--crop x0,y0,x1,y1]"""
+python kino.py --out DIR [--frames 1,2 or 1-120] [--size 3840x2160] [--samples 128] [--device cpu|gpu] [--crop x0,y0,x1,y1]
+To watch it work: blender.exe --python kino.py -- --live --device gpu --out DIR ..."""
 import bpy, sys, os, math, random, time, argparse
 from mathutils import Vector, Matrix, noise
 A = argparse.ArgumentParser(); A.add_argument('--out', default='/tmp/film/kino'); A.add_argument('--frames', default='1-120'); A.add_argument('--size', default='3840x2160'); A.add_argument('--samples', type=int, default=128); A.add_argument('--device', default='cpu'); A.add_argument('--crop'); A.add_argument('--step', type=int, default=1)
-a = A.parse_args(); HERE = os.environ.get('WWKINO', '/tmp/w/kino')
+A.add_argument('--live', action='store_true')   # in Blender's own window, so that one can watch each picture come
+a = A.parse_args(sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else None); HERE = os.environ.get('WWKINO', '/tmp/w/kino')
 FPS, LAST = 24, 120
 bpy.ops.wm.open_mainfile(filepath=os.path.join(HERE, 'einar', 'einar_release_v1.blend'), use_scripts=False, load_ui=False)
 S = bpy.context.scene; D = bpy.data; RIG = D.objects['RIG-einar']; B = RIG.pose.bones; S.render.fps = FPS; S.frame_start, S.frame_end = 1, LAST
@@ -149,7 +151,7 @@ def lamp(kind, at, to, watts, size, rgb, name):
 FACE = Vector((0, -.12, 1.62))
 def lights():
     global LAMPS
-    LAMPS = [lamp('AREA', (.42, -1.05, .98), FACE, 15., .34, (1., .60, .32), 'Fire'), lamp('AREA', (-.10, -.95, .80), FACE, 5., .22, (1., .54, .26), 'Fire2'), lamp('AREA', (-1.3, .85, 2.25), FACE, 58., .8, (.58, .76, 1.), 'Moon'), lamp('AREA', (-1.5, -.9, 1.9), FACE, 7., 1.6, (.55, .72, 1.), 'Sky'), lamp('AREA', (1.25, 1.0, 2.2), FACE, 22., .7, (.58, .76, 1.), 'Moon2')]
+    LAMPS = [lamp('AREA', (.42, -1.05, .98), FACE, 15., .34, (1., .60, .32), 'Fire'), lamp('AREA', (-.10, -.95, .80), FACE, 5., .22, (1., .54, .26), 'Fire2'), lamp('AREA', (-1.3, .85, 2.25), FACE, 42., .8, (.58, .76, 1.), 'Moon'), lamp('AREA', (-1.5, -.9, 1.9), FACE, 7., 1.6, (.55, .72, 1.), 'Sky'), lamp('AREA', (1.25, 1.0, 2.2), FACE, 22., .7, (.58, .76, 1.), 'Moon2')]
 def flicker(f):
     t = f / FPS
     for k, o in enumerate(LAMPS[:2]): q = 1 + .20 * nz(t, 20 + k, 3.1) + .16 * nz(t, 30 + k, 7.7); o.data.energy = (15., 5.)[k] * q; o.data.keyframe_insert('energy', frame=f); o.location = Vector(((.42, -1.05, .98), (-.10, -.95, .80))[k]) + Vector((nz(t, 40 + k, 4.), nz(t, 50 + k, 4.), nz(t, 60 + k, 4.))) * .035; o.keyframe_insert('location', frame=f)
@@ -205,10 +207,38 @@ def frames():
         if '-' in p: x, y = map(int, p.split('-')); out += list(range(x, y + 1, a.step))
         else: out.append(int(p))
     return out
+def paused():
+    up = os.path.dirname(os.path.abspath(a.out)); return any(os.path.exists(os.path.join(up, n)) for n in ('PAUSE.txt', 'MEASURE.txt'))
+def todo(): return [f for f in frames() if not os.path.exists(os.path.join(a.out, f'{f:04d}.png'))]
+def live():   # one picture after another in the render view of the window; between two of them it looks for the pause sign
+    bpy.context.preferences.view.render_display_type = 'NONE'; now = {}
+    def show():
+        for w in bpy.context.window_manager.windows:
+            big = max(w.screen.areas, key=lambda q: q.width * q.height)
+            for q in w.screen.areas:
+                if q == big or q.type == 'VIEW_3D': q.type = 'IMAGE_EDITOR'
+            for k in D.images:
+                if k.type == 'RENDER_RESULT': big.spaces.active.image = k
+    def done(*_):
+        if 'f' in now:
+            path = os.path.join(a.out, f"{now['f']:04d}.png")
+            if os.path.exists(path + '.part.png'): os.replace(path + '.part.png', path); print(f"frame {now['f']}: {time.time() - now['t']:.1f} s", flush=True)
+            now.clear()
+    def stopped(*_): now.clear(); now['end'] = True
+    def turn():
+        if 'end' in now: return None
+        if now or bpy.app.is_job_running('RENDER'): return .5
+        if paused(): return 5.
+        rest = todo()
+        if not rest: print('ALL DONE', flush=True); return None
+        now['f'], now['t'] = rest[0], time.time(); S.frame_set(rest[0]); S.render.filepath = os.path.join(a.out, f'{rest[0]:04d}.png.part.png'); show()
+        with bpy.context.temp_override(window=bpy.context.window_manager.windows[0]): bpy.ops.render.render('INVOKE_DEFAULT', write_still=True)
+        show(); return 1.
+    bpy.app.handlers.render_complete.append(done); bpy.app.handlers.render_cancel.append(stopped); bpy.app.timers.register(turn, first_interval=2.)
 if __name__ == '__main__':
     build(); setup(); os.makedirs(a.out, exist_ok=True)
-    for f in frames():
-        path = os.path.join(a.out, f'{f:04d}.png')
-        if os.path.exists(path): continue
-        if any(os.path.exists(os.path.join(os.path.dirname(os.path.abspath(a.out)), s)) for s in ('PAUSE.txt', 'MEASURE.txt')): print('PAUSED at', f, flush=True); break
-        T = time.time(); S.frame_set(f); S.render.filepath = path + '.part.png'; bpy.ops.render.render(write_still=True); os.replace(path + '.part.png', path); print(f'frame {f}: {time.time() - T:.1f} s', flush=True)
+    if a.live: live()
+    else:
+        for f in todo():
+            if paused(): print('PAUSED at', f, flush=True); break
+            path = os.path.join(a.out, f'{f:04d}.png'); T = time.time(); S.frame_set(f); S.render.filepath = path + '.part.png'; bpy.ops.render.render(write_still=True); os.replace(path + '.part.png', path); print(f'frame {f}: {time.time() - T:.1f} s', flush=True)

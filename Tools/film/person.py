@@ -104,14 +104,17 @@ def lids(o, skin):
             if len(hole) < 2: continue
             for k, l in ((max(hole) + 1, up), (min(hole) - 1, lo)):
                 if 0 <= k < len(zs): l.append((x, ys[k], zs[k]))
-        out.append((c, np.array(up), np.array(lo)))
+        shut = len(up) < 8
+        if shut:   # a closed eye: both rows of lashes lie on the one line
+            up = [(x, y(x, z), z) for x in np.linspace(c[0] - .0145, c[0] + .0145, 40) for z in [c[2] - .0042 + .0016 * ((x - c[0]) / .0155) ** 2]]; lo = up
+        out.append((c, np.array(up), np.array(lo), shut))
     return out
 def lashes(o, skin, look, long, rng):
     out = []
-    for c, up, lo in lids(o, skin):
+    for c, up, lo, shut in lids(o, skin):
         for rim, size, lift, n in ((up, long, 1., 150), (lo, long * .5, -.7, 90)):
             f = np.sort(rng.random(n)) * (len(rim) - 1); k = np.minimum(f.astype(int), len(rim) - 2); w = (f - k)[:, None]; r = rim[k] * (1 - w) + rim[k + 1] * w + rng.normal(0, .00018, (n, 3)); side = (r[:, :1] - c[0]) / .0155
-            d = unit(np.c_[side * .55 + rng.normal(0, .10, (n, 1)), -np.ones(n), np.full(n, -.22 * lift)]); L = size * (.7 + .35 * rng.random((n, 1))) * (.72 + .28 * side * np.sign(c[0])); out.append(np.stack([r + d * L * a * (1 - .25 * a) + np.array([0, 0, 1.]) * lift * L * a * a * .7 for a in np.linspace(0, 1, 7)], 1))
+            d = unit(np.c_[side * .55 + rng.normal(0, .10, (n, 1)), -np.ones(n), np.full(n, -.22 * lift)]); lift = -.45 if shut else lift; L = size * (.7 + .35 * rng.random((n, 1))) * (.72 + .28 * side * np.sign(c[0])); out.append(np.stack([r + d * L * a * (1 - .25 * a) + np.array([0, 0, 1.]) * lift * L * a * a * .7 for a in np.linspace(0, 1, 7)], 1))
     return strands(o.name + '_lashes', np.concatenate(out), .000042, look, .1)
 
 # ---- bones: the plain skeleton under the skin ----

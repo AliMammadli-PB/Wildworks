@@ -2,7 +2,7 @@
 from person import *
 LOOK = {
     'ali': (dict(Race_MiddleEastern=.8, Neck_Girth=.2), dict(Melanin=.20)),
-    'nigar': (dict(Body_FemaleNew=1., Race_MiddleEastern=.2), dict(Melanin=.10, Estrogen=1.)),
+    'nigar': (dict(Body_FemaleNew=1., Race_MiddleEastern=.15, Jaw_Mandible=-.9, Nose_NoseHeight=-.3), dict(Melanin=.10, Estrogen=1.)),
     'rauf': (dict(Race_Whiteman=.35, Race_MiddleEastern=.35, Body_ReomFat=.35, Jaw_Mandible=1.2, Cheeks_Zygomatic_Bone=.8, Nose_NoseHeight=-.6, Neck_Girth=.9), dict(Melanin=.12)),
 }
 HEIGHT = {'ali': 1.0, 'nigar': .955, 'rauf': 1.03}
@@ -70,11 +70,12 @@ def cap(sk, look, brim):
     k = p[(abs(p[:, 2] - from_) < .012)]; rx, ry0, ry1 = abs(k[:, 0]).max() + .006, k[:, 1].min() - .006, k[:, 1].max() + .007; mid[1] = (ry0 + ry1) / 2; ry = (ry1 - ry0) / 2
     for t in np.linspace(0, 1, 14): h = from_ - .016 + (top + .012 - from_ + .016) * np.sin(t * 1.5708) ** 1.0; s = max(.02, np.cos(t * 1.5708) ** .62); seam = 1 - .010 * np.exp(-((ang / (np.pi / 3) + .5) % 1 - .5) ** 2 * 260) * (t > .05); L.append(np.c_[np.sin(ang) * rx * s * seam, mid[1] - np.cos(ang) * ry * s * seam, np.full(72, h) - .010 * np.cos(ang) * -(1 - t) * .8])
     c = sheet('Cap', L, look, .0022, 2); a2 = np.linspace(-1.02, 1.02, 40); e = np.c_[np.sin(a2) * rx * 1.005, mid[1] - np.cos(a2) * ry * 1.005, np.full(40, from_ - .012)]; rows = []
-    for t in np.linspace(0, 1, 9): reach = .070 * np.sqrt(np.maximum(0, 1 - (a2 / 1.06) ** 2)); rows.append(e + np.c_[np.sin(a2) * .010 * t, -reach * t, -.0135 * (abs(a2) / 1.02) ** 2 * (.4 + t) * 1.6 - .012 * t * t + .004])
+    for t in np.linspace(0, 1, 9): reach = .070 * np.sqrt(np.maximum(0, 1 - (a2 / 1.022) ** 2)); rows.append(e + np.c_[np.sin(a2) * .010 * t, -reach * t, -.0135 * (abs(a2) / 1.02) ** 2 * (.4 + t) * 1.6 - .012 * t * t + .004])
     b = sheet('Peak', rows, brim, .0030, 2, False); bpy.ops.mesh.primitive_uv_sphere_add(radius=.006, location=(0, mid[1], top + .0145)); u = bpy.context.object; u.scale.z = .5; u.data.materials.append(look); return [c, b, u]
 def mood(co, m):
     for k, v in m.items(): morph(co, k, v, 'L3')
 _pal = {}
+def plain_dark(): m = D.materials.new('Band'); m.use_nodes = True; b = m.node_tree.nodes['Principled BSDF']; b.inputs['Base Color'].default_value = (.02, .02, .025, 1); b.inputs['Roughness'].default_value = .8; return m
 def palette(who):
     if who in _pal: return _pal[who]
     C = cloth_look; tape = C('Tape', 'hessian_230', (.02, .02, .016), .06); brass = metal('Brass'); under = C('Under' + who, 'cotton_jersey', {'ali': (.10, .10, .10), 'nigar': (.45, .43, .38), 'rauf': (.3, .3, .3)}[who], .15, .8, .15)
@@ -91,20 +92,23 @@ def head_hair(who, o, co, sk, rng):
         r, n, u = sow(sk, scalp(1.785), 30000, rng); L = (.010 + .012 * np.clip((r[:, 1] - .06) / .08, 0, 1)) * (.7 + .5 * rng.random(len(r))); H.append(strands('hair', grow(sk, r, n, L, lambda p: np.tile([0, .5, -1.], (len(p), 1)), 8, .75, .3, .3, rng, .08, (70, .5)), .000042, dark))
         r, n, u = sow(sk, 'beard', 9000, rng); k = 1 + 2.2 * np.exp(-((r[:, 2] - 1.648) / .010) ** 2) * (abs(r[:, 0]) < .034) * (r[:, 1] < -.01); H.append(strands('beard', grow(sk, r, n, .0022 * k * (.6 + .7 * rng.random(len(r))), lambda p: np.c_[np.sign(p[:, 0]) * .8, 0 * p[:, 0] - .2, 0 * p[:, 0] - 1], 5, .6, .35, .3, rng, .12), .000038, dark)); H += [brows(o, sk, dark, rng, 620, .0065, .003), lashes(o, sk, dark, .0060, rng)]
     if who == 'nigar':
-        tie = np.array([0, .185, 1.735]); r, n, u = sow(sk, scalp(1.779, .003, 1.728), 50000, rng); dist = np.linalg.norm(r - tie, axis=1); comb = lambda p: unit(tie - p) * np.minimum(1, np.linalg.norm(tie - p, axis=1)[:, None] / .02); P = grow(sk, r, n, dist * 1.12, comb, 16, .55, .10, 0, rng, .035, (120, .45), .0045); P[:, 2:] += (rng.normal(0, 1, (len(P), 1, 3)) * [.0012, .0012, .0016]) * np.sin(np.linspace(.3, 3, 14))[None, :, None]; k = len(P); a = rng.random((k, 1)) * 6.28; q = np.sqrt(rng.random((k, 1))); tail = [P]; L = .20 + .07 * rng.random((k, 1))
-        for s in range(1, 13): t = s / 12; R = (.009 + .022 * np.sin(min(t * 1.5, 1) * 1.57) * (1 - .5 * t)) * q; tail.append((tie + np.array([0, .035 * np.sin(min(t * 2.2, 1) * 1.57), 0]) + np.c_[np.cos(a) * R, np.sin(a) * R * .8, -L * t + .012 * np.sin(t * 3.14)] + np.c_[.004 * np.sin(t * 7 + a * 3), .004 * np.cos(t * 6 + a * 2), 0 * a])[:, None])
-        H.append(strands('hair', np.concatenate(tail, 1), .000042, dark)); m = 150; t = rng.integers(0, 6, m); X = np.array([-.058, -.052, -.030, .036, .054, .060])[t] + rng.normal(0, .0022, m); front = sk[0][:, 1] < .10; F_ = sk[0][front]; r0 = F_[near_tree(F_[:, [0, 2]]).query(np.c_[X, 1.782 - 5 * np.maximum(abs(X) - .035, 0) ** 1.3 + rng.normal(0, .002, m)])[1]]; W_ = np.array([.13, .10, .07, .08, .12, .14])[t] * rng.uniform(.75, 1, m)   # a few locks that got loose
+        tie = np.array([-.012, .170, 1.655]); r, n, u = sow(sk, scalp(1.779, .003, 1.728), 62000, rng); part = np.array([.018, 0, 0]); dist = np.linalg.norm(r - tie, axis=1); s0 = np.sign(r[:, 0] - .018 + 1e-6)[:, None]
+        def comb(p): v = tie - p; far = np.linalg.norm(v, axis=1)[:, None]; front_ = np.clip((.10 - p[:, 1:2]) / .10, 0, 1); return unit(unit(v) + front_ * np.c_[s0[:, 0] * .75, 0 * p[:, 0] + .1, 0 * p[:, 0] - .35]) * np.minimum(1, far / .02)
+        full = .0035 + .013 * np.clip((r[:, 2] - 1.70) / .06, 0, 1) * (.25 + .75 * rng.random(len(r))); P = grow(sk, r, n, dist * 1.22, comb, 18, .60, .16, .03, rng, .03, (110, .6), .0035); lift = np.sin(np.linspace(0, 1, 18) ** .8 * np.pi)[None, :, None]; P = P + unit(P - [0, .062, 1.71]) * full[:, None, None] * lift; k = len(P); a = rng.random((k, 1)) * 6.28; q = np.sqrt(rng.random((k, 1))); tail = [P]; L = .27 + .07 * rng.random((k, 1)); Q = np.array([tie, tie + [-.002, .034, -.004], tie + [-.008, .066, -.045], tie + [-.012, .078, -.120], tie + [-.010, .074, -.215], tie + [-.006, .066, -.320]])
+        for s in range(1, 17):
+            t = s / 16; e = np.clip(t * (.80 + .7 * (L - .27)), 0, .9999) * (len(Q) - 1); i = np.minimum(e.astype(int), len(Q) - 2); w = e - i; g = lambda j: Q[np.clip(j, 0, len(Q) - 1)][:, 0]; c = .5 * (2 * g(i) + (g(i + 1) - g(i - 1)) * w + (2 * g(i - 1) - 5 * g(i) + 4 * g(i + 1) - g(i + 2)) * w ** 2 + (3 * g(i) - g(i - 1) - 3 * g(i + 1) + g(i + 2)) * w ** 3); R = (.010 + .020 * np.sin(min(t * 1.6, 1) * 1.57) * (1 - .72 * t * t)) * q; tail.append((c + np.c_[np.cos(a) * R, np.sin(a) * R * .8, np.sin(a * 2) * R * .3] + np.c_[.005 * np.sin(t * 8 + a), .005 * np.cos(t * 7 + a * 2), 0 * a])[:, None])
+        H.append(strands('hair', np.concatenate(tail, 1), .000042, dark)); band = np.linspace(0, 6.283, 25); H.append(cord('Band', np.c_[tie[0] + np.cos(band) * .012, tie[1] + .006 + np.sin(band) * .009, tie[2] + np.sin(band) * .006 - .002], .0032, plain_dark())); m = 150; t = rng.integers(0, 6, m); X = np.array([-.058, -.052, -.030, .036, .054, .060])[t] + rng.normal(0, .0022, m); front = sk[0][:, 1] < .10; F_ = sk[0][front]; r0 = F_[near_tree(F_[:, [0, 2]]).query(np.c_[X, 1.782 - 5 * np.maximum(abs(X) - .035, 0) ** 1.3 + rng.normal(0, .002, m)])[1]]; W_ = np.array([.13, .10, .07, .08, .12, .14])[t] * rng.uniform(.75, 1, m)   # a few locks that got loose
         H.append(strands('locks', grow(sk, r0, unit(r0 - [0, .06, 1.70]), W_, lambda p: unit(np.c_[np.sign(p[:, 0]) * .30 + .3 * np.sin(p[:, 2] * 60 + t), 0 * p[:, 0] - .20, 0 * p[:, 0] - 1.]), 18, .86, .75, .20, rng, .05, (25, .7), .004), .000042, dark)); H += [brows(o, sk, dark, rng, 360, .0036, .0065), lashes(o, sk, dark, .0088, rng)]
     return H
-def friend(who, pose, face=None, clothes=True, hair=True, seed=3, size='4K', gaze=(0, 0), frames=(26, 12)):
+def friend(who, pose, face=None, clothes=True, hair=True, seed=3, size='4K', gaze=(0, 0), frames=(26, 12), at=(0, 0, 0), turn_z=0, hands=None, grip=None, wear=None):
     """`pose`: turn() arguments; `face`: ARKit-like expressions 0..1; `gaze`: degrees right and up. Returns an empty that carries everything."""
     S = bpy.context.scene; before = set(D.objects); rng = np.random.default_rng(seed); shape, skin = LOOK[who]; o, co = body(who, shape, skin, size); base = co.copy(); a, W = rig(o, co); mood(co, face or {}); eyes(co, o, gaze); o.data.vertices.foreach_set('co', co.astype('f').ravel()); o.data.update()
-    turn(a, 1, **{k: (0, 0, 0) for k in pose}); turn(a, frames[0], **pose); S.frame_set(1); o.modifiers['Bones'].show_viewport = False; sk = skin_mesh(o); H = head_hair(who, o, co, sk, rng) if hair else []; H += cap(sk, palette(who)['cap'], palette(who)['cap']) if who == 'rauf' else []
-    if clothes: suit(who, o, base, W, a, {'ali': 'jacket', 'nigar': 'suit', 'rauf': 'hoodie'}[who], palette(who), frames)
+    turn(a, 1, **{k: (0, 0, 0) for k in pose}); turn(a, frames[0], **pose); place = Matrix.Translation(at) @ Matrix.Rotation(math.radians(turn_z), 4, 'Z') @ Matrix.Diagonal([HEIGHT[who]] * 3 + [1]); reach(a, place, hands or {}, frames[0]); fists(a, grip or {}, frames[0]); S.frame_set(1); o.modifiers['Bones'].show_viewport = False; sk = skin_mesh(o); H = head_hair(who, o, co, sk, rng) if hair else []; H += cap(sk, palette(who)['cap'], palette(who)['cap']) if who == 'rauf' else []
+    if clothes: worn = suit(who, o, base, W, a, {'ali': 'jacket', 'nigar': 'suit', 'rauf': 'hoodie'}[who], palette(who), frames); wear and wear(who, worn[1], a)
     S.frame_set(sum(frames)); o.modifiers['Bones'].show_viewport = True; bpy.context.view_layer.update(); b = a.pose.bones['spine.006']; M = b.matrix @ b.bone.matrix_local.inverted()
     for h in H: h.matrix_world = M @ h.matrix_world
     if clothes: hide_under(o, W, who)
-    e = D.objects.new(who, None); S.collection.objects.link(e); e.scale = [HEIGHT[who]] * 3
+    e = D.objects.new(who, None); S.collection.objects.link(e); e.matrix_world = place
     for x in set(D.objects) - before - {e}:
         if x.parent is None: x.parent = e
     e['bones'] = a.name; e['body'] = o.name; return e
@@ -121,3 +125,20 @@ def hide_under(o, W, who):
     g = o.vertex_groups.new(name='under')
     for i in np.where(c)[0]: g.add([int(i)], 1., 'REPLACE')
     m = o.modifiers.new('Under', 'MASK'); m.vertex_group = 'under'; m.invert_vertex_group = True; o.modifiers.move(len(o.modifiers) - 1, 1)
+def reach(a, place, hands, f):
+    """hands = {'R': (wrist, fingers, back, elbow)}: where the wrist is in the world, where the fingers point, where the back of the hand looks, and a point the elbow leans to."""
+    S = bpy.context.scene; inv = place.inverted(); P = a.pose.bones; r3 = inv.to_3x3().normalized()
+    for s, (at_, way, back, elbow) in hands.items():
+        S.frame_set(f); u, l, h = P['upper_arm.' + s], P['forearm.' + s], P['hand.' + s]; par = lambda b: b.parent.matrix @ b.parent.bone.matrix_local.inverted() @ b.bone.matrix_local; A = par(u).translation.copy(); T = inv @ Vector(at_); d = T - A; la, lb = u.length, l.length; n = min(d.length, (la + lb) * .995)
+        if d.length > n + .003: print('short arm', a.name, s, round(d.length - n, 3), flush=True)
+        d.normalize(); T = A + d * n; side = (inv @ Vector(elbow)) - A; side = (side - d * side.dot(d)).normalized(); c = (la * la + n * n - lb * lb) / (2 * la * n); E = A + d * la * c + side * la * math.sqrt(max(0, 1 - c * c)); y1, y2 = (E - A).normalized(), (T - E).normalized(); x = y2.cross(y1).normalized()
+        def put(b, y, x_):
+            x_ = (x_ - y * x_.dot(y)).normalized(); W = Matrix((x_, y, x_.cross(y))).transposed(); q = (par(b).to_3x3().normalized().inverted() @ W).to_quaternion(); b.rotation_mode = 'QUATERNION'; b.rotation_quaternion = (1, 0, 0, 0); b.keyframe_insert('rotation_quaternion', frame=1); b.rotation_quaternion = q; b.keyframe_insert('rotation_quaternion', frame=f); S.frame_set(f); bpy.context.view_layer.update()
+        y = (r3 @ Vector(way)).normalized(); z = -(r3 @ Vector(back)); z = (z - y * z.dot(y)).normalized(); xh = y.cross(z); put(u, y1, x); x2 = x - y2 * x.dot(y2); t = (xh - y2 * xh.dot(y2)); x2.normalize(); t.normalize(); half = (x2 + t); put(l, y2, half if half.length > .4 else x2); put(h, y, xh)   # the forearm shares the twist of the hand
+def fists(a, grip, f):
+    """grip = {'R': dict(index=(20, 30, 20), ..., thumb=((x, y, z), ...), spread=0)}: how far each joint is closed."""
+    for s, g in grip.items():
+        for n, v in g.items():
+            for j, r in enumerate(v): b = ('thumb' if n == 'thumb' else 'f_' + n) + f'__0{j + 1}_{s}'; r = r if isinstance(r, tuple) else (r, 0, 0); turn(a, 1, **{b: (0, 0, 0)}); turn(a, f, **{b: r})
+RELAX = dict(index=(14, 18, 10), middle=(20, 24, 14), ring=(25, 28, 16), pinky=(30, 30, 18), thumb=(6, 8, 10))
+PINCH = dict(index=(42, 38, 18), middle=(48, 44, 22), ring=(56, 52, 28), pinky=(60, 55, 30), thumb=(14, 14, 18))

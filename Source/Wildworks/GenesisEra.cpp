@@ -464,11 +464,11 @@ void UGenesisSession::EraTest()
 			Expect(S->Signals(4)&&S->SignalFrom[0]==2,TEXT("signals open by era"));
 		}
 		const int32 Links=S->Links.Num();
-		{const FName Kept=Building;const int32 KeptStart=StartId;const bool Built=C->bBuild;
+		{const FName Was=Building;const int32 KeptStart=StartId;const bool Built=C->bBuild;
 		C->bBuild=true;Building="Belt3";StartId=Id(2);
 		const int32 At3=S->Links.IndexOfByPredicate([&](const FGXLink& L){return L.Kind=="Belt"&&L.From==Id(2);});
 		if (At3>=0) {EraseLink(At3);AddLink(Id(2),Id(4),"Belt3");}
-		Building=Kept;StartId=KeptStart;C->bBuild=Built;}
+		Building=Was;StartId=KeptStart;C->bBuild=Built;}
 		Expect(S->Links.Num()==Links&&S->Links.Last().Kind=="Belt3"&&Lines.Num()==Links,TEXT("an express belt in the old one's place"));
 		const bool Ended=S->Milestones.Contains("Genesis");S->Milestones.AddUnique("Genesis");
 		const auto Done=S->OrderDone,From=S->OrderFrom;const auto Machined=S->Auto;

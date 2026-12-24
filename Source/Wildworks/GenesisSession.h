@@ -561,13 +561,26 @@ public:
 	void Interact();
 	void UpdateVisuals();
 	void AddUnit(FName Kind,FVector Location,float Heading,int32 Parent=0);
-	void AddLink(int32 From,int32 To,FName Kind);
+	void AddLink(int32 From,int32 To,FName Kind,int32 Out=-1,int32 In=-1); // Out, In: the gates asked for
 	void SpawnUnit(const FGXUnit& U);
 	void SpawnLink(FGXLink& L);
 	// GenesisBelt.cpp
 	FVector Socket(const FGXUnit& U) const; // where a wire goes in
 	FVector Gate(const FGXUnit& U,bool Out,int32 N,FVector& Way) const;
-	int32 FreeGate(const FGXUnit& U,bool Out,bool Pipe=false) const; // -1: all taken
+	TArray<int32,TInlineAllocator<3>> Doors(const FGXUnit& U,bool Out,bool Pipe) const; // which of its gates a belt or a pipe may use
+	int32 FreeGate(const FGXUnit& U,bool Out,bool Pipe=false,int32 Want=-1) const; // -1: all taken
+	TArray<FVector> Route(FVector P,FVector WayA,FVector Q,FVector WayB,bool Wire1) const;
+	double Tuck(FName K);
+	// GenesisPorts.cpp: while a belt, a pipe or a wire is in the hand, where it can go shows through everything, and the aim finds it.
+	struct FGXPort{int32 At;bool Out;int32 N;FVector Pos,Way;bool Open;bool Fits;}; // At: in S->Units. Fits: a click may choose it now
+	TArray<FGXPort> Ports;
+	int32 PortHot=-1; // the one a click would take
+	int32 StartGate=-1;bool StartOut=true; // the gate that was chosen first
+	void FindPorts(FVector Eye);
+	void AimPort(FVector Eye,FVector Way);
+	void DrawPorts(AWWHUD& H,float W,float K);
+	void DrawFull(AWWHUD& H,float K); // over a chest that takes no more
+	void PortTest();
 	double Under(FVector P) const;
 	FVector DroneAt(const FGXLink& L,float Travel,float& Heading) const;
 	FVector RopeAt(FVector P,FVector Q,double T,double Side) const; // GenesisRoad.cpp: the ropes between two cable towers at P and Q

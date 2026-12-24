@@ -302,7 +302,7 @@ void UGenesisSession::Grown(int32 N)
 	{
 		const float Way=I*22.5f;
 		const FVector At=Land(C->Camp+FRotator(0,Way,0).RotateVector(FVector(700+250*(I/16),0,0)));
-		if (!Level(At,Way,"Chest",13)||C->GetWorld()->OverlapBlockingTestByChannel(At+FVector(0,0,75),FQuat::Identity,ECC_Pawn,FCollisionShape::MakeSphere(60),Q)) continue;
+		if (!Level(At,Way,"Chest",22)||C->GetWorld()->OverlapBlockingTestByChannel(At+FVector(0,0,75),FQuat::Identity,ECC_Pawn,FCollisionShape::MakeSphere(60),Q)) continue;
 		AddUnit("Chest",At,Way);
 		for (int32 K=0;K<2&&Put<Goods.Num();K++) S->Units.Last().Input.Add(Goods[Put++]);
 	}
@@ -498,6 +498,7 @@ void UGenesisSession::EraTest()
 	DeathTest();
 	PlanTest();
 	ChestTest();
+	PortTest();
 	UE_LOG(LogTemp,Display,TEXT("GENESIS ERA TEST %s (%d failed)"),Fail?TEXT("FAIL"):TEXT("PASS"),Fail);
 #endif
 }

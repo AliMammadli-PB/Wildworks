@@ -227,7 +227,7 @@ void UGenesisSession::Hum(float Dt)
 	{
 		const auto& Link1=S->Links[I];
 		const int64 Key=(int64(Link1.From)<<32)|int64(Link1.To);
-		if (!UGenesisSave::IsBelt(Link1.Kind)||!Goes(Key,!Link1.Load.IsEmpty()&&S->Units[Link1.A].Live)) continue;
+		if (!UGenesisSave::IsBelt(Link1.Kind)||!Goes(Key,!Link1.Load.IsEmpty()&&UGenesisSave::Moves(Link1)&&S->Units[Link1.A].Live)) continue;
 		double Best=1200.*1200;FVector At;bool Close=false;
 		for (int32 J=0;J<Lines[I].Path.Num();J+=4) if (const double D=FVector::DistSquared(Lines[I].Path[J],Ear);D<Best) {Best=D;At=Lines[I].Path[J];Close=true;}
 		if (Close) Belts.Add({Rank(Key,Best),Key,"LoopBelt",.3f,At});

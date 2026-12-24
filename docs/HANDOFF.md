@@ -4,7 +4,11 @@ Bu faylı yeni Claude sessiyasına ver: "docs/HANDOFF.md oxu və davam et".
 İstifadəçi Azərbaycan/Türk dilində yazır; Azərbaycanca cavab ver.
 
 ## 0.9.3: 0.9.2-dən sonra (`feature/0.9.3`, yalnız kod, kompilyasiya olunmayıb)
-İçində: 0.9.2, `feature/inventory` (yeni çanta), aşağıdakılar. `feature/ports-xray` və `feature/fps` hazır olanda bura birləşir.
+İçində: 0.9.2, `feature/inventory` (yeni çanta), aşağıdakılar. `feature/fps` hazır olanda bura birləşir.
+- **Konveyer, boru və xəttin yeri** (`GenesisPorts.cpp`, Alinin 24 dekabr qeydi): konveyer əldə olanda 15 m-də (xətt üçün 35 m) bütün giriş və çıxışlar hər şeyin içindən görünür. Çıxış dolu narıncı dairə, giriş mavi halqa, yuva sarı ildırımdır. Nişana ən yaxın yer özü seçilir (`AimPort`), birinci uc seçiləndən sonra yalnız uyğun gələnlər qalır və yol əvvəlcədən çəkilir. Hansı uca birinci basılsa da, konveyer çıxışdan girişə gedir (`Sends`); köhnə yaddaşda sandıqdan mədənə tərs çəkilmiş konveyeri `Mend` çevirir.
+  Konveyerin ucu mədənin, presin, sobanın, yığıcının və böyük sandığın ağzına 14 sm girir (`Tuck`). Üstündəkilərin hamısı növbədədirsə, rezin və səs dayanır (`Moves`).
+- **Böyük sandıq** (`GX_Chest`, `Art/blender/chest.py`, 136 x 212 x 126 sm, ayaqları -25): `make_world.ps1 -Only found_import,found_skins` lazımdır. Tutumu 400-dür; dolanda üstündə qırmızı "DOLU" yazılır, mədən 16 daş da yığıb gözləyir, heç nə itmir.
+  Yoxlama: `check.ps1 era`, jurnalda "GENESIS PORTS" (13 sətir). Oyunda bax: mədəndən sandığa daşın getməsi, dolu sandıq, xəttin maşının arxasından tapılması, köhnə yaddaşda kiçik sandığın yerində böyüyün qonşuya girməməsi. Unreal-da hələ yığılmayıb.
 - **Əvvəl ev, sonra axtarış** (Ali, 24 dekabr; `design/ssenari-yeni/ilk-saatlar.md`): `S->SearchAt` evdən (və ya üç tələdən) sonrakı ilk səhər, Mis dövründə və ya üçüncü səhər başlayır (`SearchTick`). Dostların səhifələri `MayLie` ilə bir-bir qoyulur. Yeni mətnlər (`hekaye-2.md`) Alinin razılığını gözləyir, ona görə başlanğıcdakı radio hələ köhnədir.
 - **Soba ocaq kimi yanır**: 10 parçaya qədər, hərəsi 4 s (`SmeltSeconds`), haqqı qoyanda ödənilir, sökəndə qayıdır.
 

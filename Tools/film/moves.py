@@ -11,9 +11,9 @@ def group(name, at, parts):
     e = D.objects.new(name, None); bpy.context.scene.collection.objects.link(e); e.location = at; bpy.context.view_layer.update()
     for o in parts: w = o.matrix_world.copy(); o.parent = e; o.matrix_parent_inverse = e.matrix_world.inverted(); o.matrix_basis = w
     return e
-def carried(M, hands):
-    """Hands that hold a thing go where the thing goes."""
-    r = M.to_3x3(); return {k: (M @ V(*p), r @ V(*w), r @ V(*b), V(*e) + (M @ V(*p) - V(*p)) * .5) for k, (p, w, b, e) in hands.items()}
+def carried(M, hands, body=False):
+    """Hands that hold a thing go where the thing goes; with the whole `body` the elbows go along, else half the way."""
+    r = M.to_3x3(); return {k: (M @ V(*p), r @ V(*w), r @ V(*b), M @ V(*e) if body else V(*e) + (M @ V(*p) - V(*p)) * .5) for k, (p, w, b, e) in hands.items()}
 def shifted(hands, **by):
     """The hands of the still, each moved by a vector: shifted(a.hands, R=(0, 0, .02))"""
     return {k: ((V(*p) + V(*by[k]), w, b, V(*e) + V(*by[k]) * .4) if k in by else (p, w, b, e)) for k, (p, w, b, e) in hands.items()}
@@ -141,7 +141,7 @@ def m10():
     def frame(f, t):
         nod = bump_(t, 1.75, .16, .06, .24); look = bump_(t, .45, .25, .5, .28); go = max(0., t - 2.75); lean = 9 * ease(go / .35) + 62 * min(go, 1.3) ** 2.2; br = breathe(t, 1.7) + .6 * bump_(t, 2.15, .3, .1, .4); air = .6 * nz(t, 701, 2.2)
         M = Matrix.Translation(V(0, .9 * max(0, go - .28) ** 1.6, -4.4 * max(0, go - .34) ** 2)) @ about(foot, spin(-lean, 0, 0)); world(f, a.e, M @ a.home)
-        a.play(f, more=plus(quiet(t, 702), dict(spine__001=(air, 0, 0), spine__002=(2.2 * min(1, go * 2), 0, 0), spine__005=(-3 * look, 4 * look, 0), spine__006=(-9 * look - 5 * nod + 7 * min(1, go * 2.5), 14 * look + 6 * ease((t - 1.35) / .3), 0))), breath=br, hands=carried(M, a.hands), gaze=(8 * look + 6 * ease((t - 1.35) / .25) + 1.2 * nz(t, 705, 1.4), -10 * look), face={**both('eyeBlink', blink(t, .42, 1.30, 2.45)), 'jawOpen': .10 * bump_(t, 1.45, .1, .5, .2) - .06 * ease((t - 2.2) / .3), **both('mouthPress', .5 * ease((t - 2.2) / .3)), **both('browDown', .35 * ease((t - 2.2) / .3))})
+        a.play(f, more=plus(quiet(t, 702), dict(spine__001=(air, 0, 0), spine__002=(2.2 * min(1, go * 2), 0, 0), spine__005=(-3 * look, 4 * look, 0), spine__006=(-9 * look - 5 * nod + 7 * min(1, go * 2.5), 14 * look + 6 * ease((t - 1.35) / .3), 0))), breath=br, hands=carried(M, a.hands, True), gaze=(8 * look + 6 * ease((t - 1.35) / .25) + 1.2 * nz(t, 705, 1.4), -10 * look), face={**both('eyeBlink', blink(t, .42, 1.30, 2.45)), 'jawOpen': .10 * bump_(t, 1.45, .1, .5, .2) - .06 * ease((t - 2.2) / .3), **both('mouthPress', .5 * ease((t - 2.2) / .3)), **both('browDown', .35 * ease((t - 2.2) / .3))})
         for o, w in zip(red, watt): o.data.energy = w * (.35 + .65 * (.5 + .5 * math.cos((t - .1) * 6.283 / .92)) ** 1.5) * 1.15; o.data.keyframe_insert('energy', frame=f)
         cam.at(f, t, .014, .6, 81, (.5 * air, .3 * air, .6 * air), (0, 0, -.10 * ease((t - 2.8) / .9)))
     return 3.9, frame
@@ -150,7 +150,7 @@ def m11():
     S = bpy.context.scene; still('s11'); a = Actor('ali', .016, flutter=.010); cam = Shaken(S.camera); lamps = [(o, o.location.copy()) for o in named('Lamp')]; eye = S.camera.matrix_world.to_quaternion() @ V(0, 0, -1); mid = a.home @ V(0, 0, 1.1)
     def frame(f, t):
         on = V(0, 0, -48 * t); away = eye * (-.32 + .20 * t + .10 * t * t); M = Matrix.Translation(on + away + V(.05 * nz(t, 801, .6), .05 * nz(t, 802, .7), 0)) @ about(mid, Quaternion(eye, math.radians(-9 + 7 * t + 4 * nz(t, 803, .5))).to_matrix().to_4x4() @ spin(5 * nz(t, 804, .6), 6 * nz(t, 805, .5), 0)); world(f, a.e, M @ a.home); w = lambda k, q: V(nz(t, k, q), nz(t, k + 1, q), nz(t, k + 2, q)); H = shifted(a.hands, R=tuple(w(811, 1.1) * .11 + w(814, 3.4) * .02), L=tuple(w(821, 1.0) * .11 + w(824, 3.1) * .02))
-        a.play(f, more=plus(quiet(t, 831, 1.6), dict(spine__002=(3 * nz(t, 841, .9), 3 * nz(t, 842, .8), 0), spine__006=(4 * nz(t, 843, 1.1), 8 * nz(t, 844, .8), 4 * nz(t, 845, 1.)), thigh_L=(12 * nz(t, 851, .9), 0, 5 * nz(t, 852, .8)), thigh_R=(14 * nz(t, 853, .85), 0, 5 * nz(t, 854, .9)), shin_L=(14 * nz(t, 855, 1.1), 0, 0), shin_R=(16 * nz(t, 856, 1.), 0, 0))), breath=breathe(t, .95), hands=carried(M, H), gaze=(3 * nz(t, 861, 1.6), 3 * nz(t, 862, 1.4)), face={**both('eyeBlink', max(.12, blink(t, .8, 2.1))), 'jawOpen': .18 * nz(t, 863, 1.5), **both('eyeSquint', .3)})
+        a.play(f, more=plus(quiet(t, 831, 1.6), dict(spine__002=(3 * nz(t, 841, .9), 3 * nz(t, 842, .8), 0), spine__006=(4 * nz(t, 843, 1.1), 8 * nz(t, 844, .8), 4 * nz(t, 845, 1.)), thigh_L=(12 * nz(t, 851, .9), 0, 5 * nz(t, 852, .8)), thigh_R=(14 * nz(t, 853, .85), 0, 5 * nz(t, 854, .9)), shin_L=(14 * nz(t, 855, 1.1), 0, 0), shin_R=(16 * nz(t, 856, 1.), 0, 0))), breath=breathe(t, .95), hands=carried(M, H, True), gaze=(3 * nz(t, 861, 1.6), 3 * nz(t, 862, 1.4)), face={**both('eyeBlink', max(.12, blink(t, .8, 2.1))), 'jawOpen': .18 * nz(t, 863, 1.5), **both('eyeSquint', .3)})
         for o, p in lamps: keyed(o, f, p + on + away)
         base = cam.p.copy(); cam.p = base + on; cam.at(f, t, .05, .9, 91, (.3 * nz(t, 871, 4.), .3 * nz(t, 872, 4.), 3 * nz(t, 873, .4))); cam.p = base
     return 3.8, frame

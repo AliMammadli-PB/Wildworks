@@ -1,0 +1,25 @@
+# Renders the saved shots one after another with play.py: no window, below normal priority, frames that are there are skipped.
+# Stands aside while PAUSE.txt or MEASURE.txt lies in the film folder, while one of the given programs runs, or while less than 30 GB are free on C:.
+param([string]$Shots, [string]$Size = '1920x804', [int]$Samples = 64, [string]$Frames = '', [string]$Out = 'frames', [string]$Busy = '', [int]$Stop = 0)
+$film = Split-Path $PSScriptRoot -Parent; $log = "$film\$Out.log"; $end = if ($Stop) { (Get-Date).AddMinutes($Stop) } else { [datetime]::MaxValue }
+(Get-Process -Id $PID).PriorityClass = 'BelowNormal'   # what it starts inherits this
+$blender = 'C:\Program Files\Blender Foundation\Blender 5.3\blender.exe'
+function Blocked {
+    if ((Test-Path "$film\PAUSE.txt") -or (Test-Path "$film\MEASURE.txt")) { return $true }
+    foreach ($n in ($Busy -split ',' | Where-Object { $_ })) { if (Get-Process -Name $n -ErrorAction SilentlyContinue) { return $true } }
+    return (Get-PSDrive C).Free -lt 30GB
+}
+New-Item -ItemType Directory -Force "$film\$Out" | Out-Null
+foreach ($k in ($Shots -split ',')) {
+    while ((Get-Date) -lt $end) {
+        while ((Blocked) -and (Get-Date) -lt $end) { Start-Sleep 5 }
+        if ((Get-Date) -ge $end) { break }
+        $more = @(); if ($Frames) { $more = @('--frames', $Frames) }
+        $p = Start-Process $blender -WindowStyle Hidden -PassThru -RedirectStandardOutput "$log.$k.txt" -RedirectStandardError "$log.$k.err.txt" -ArgumentList (@('-b', '--factory-startup', "`"$film\shots\$k.blend`"", '--python-exit-code', '9', '--python', "`"$PSScriptRoot\play.py`"", '--', '--device', 'gpu', '--size', $Size, '--samples', $Samples, '--out', "`"$film\$Out\$k`"") + $more)
+        $null = $p.Handle; $p.PriorityClass = 'BelowNormal'; $mine = $false
+        while (-not $p.HasExited) { Start-Sleep 2; if (((Blocked) -or (Get-Date) -ge $end) -and -not $mine) { New-Item "$film\$Out\PAUSE.txt" -Force | Out-Null; $mine = $true } }   # play.py stops after its frame
+        if ($mine) { Remove-Item "$film\$Out\PAUSE.txt" -ErrorAction SilentlyContinue }
+        "$(Get-Date -f 'HH:mm:ss') $k exit $($p.ExitCode), $(@(Get-ChildItem "$film\$Out\$k" -Filter ????.png).Count) frames" | Tee-Object -FilePath $log -Append
+        if ($p.ExitCode -ne 7) { break }
+    }
+}

@@ -2,10 +2,10 @@
 Own recordings and free ones of Art/film/sound and Art/audio/real; every sound is set on the clock of its shot, so a shot can be cut out or moved with its sound."""
 import argparse, subprocess, numpy as np
 from pathlib import Path
-R = 48000; ROOT = Path(__file__).resolve().parents[2]; HOME = [ROOT / 'Art/film/sound', ROOT / 'Art/audio/real', ROOT / 'Art/audio']; rng = np.random.default_rng(9)
+R = 48000; ROOT = Path(__file__).resolve().parents[2]; HOME = [ROOT / 'Art/film/sound', ROOT / 'Art/audio/real', ROOT / 'Art/audio', ROOT / 'Art/genesis/camp']; rng = np.random.default_rng(9)
 SECS = dict(m01=5., m02=4., m03=4., m04=4.6, m05=4.6, m06=4.6, m07=5., m08=2.2, m09=4., m10=3.9, m11=3.8, m12=5., m13=5., m14=1.6, m15=7., m16=6., m17=5.)
 def read(name, how='', words=None):
-    p = Path(words) / f'{name}_AZ.flac' if words else next((q for h in HOME for q in h.rglob(name + '.flac')), None)
+    p = Path(words) / f'{name}_AZ.flac' if words else next((q for h in HOME for x in ('.flac', '.wav') for q in h.rglob(name + x)), None)
     if p is None or not p.exists(): raise SystemExit('no sound ' + name)
     return np.frombuffer(subprocess.run(['ffmpeg', '-v', 'error', '-i', str(p), *(['-af', how] if how else []), '-f', 'f32le', '-ac', '2', '-ar', str(R), '-'], capture_output=True).stdout, 'f4').reshape(-1, 2).copy()
 def loop(x, n, seam=.5):
@@ -41,10 +41,6 @@ class Track:
         k = int(.12 * R); v = np.abs(s.v).max(1); c = np.concatenate([[0.], np.cumsum(v ** 2)]); i = np.arange(s.n); e = np.sqrt((c[np.minimum(i + k, s.n)] - c[np.maximum(i - k, 0)]) / (2 * k)); duck = 1 - .45 * np.clip(e / .05, 0, 1)   # the world steps back a little under a voice
         y = s.a * duck[:, None] + s.v; p = np.abs(y).max(); y = np.tanh(y * 1.05) if p > .9 else y; y *= min(1., .89 / np.abs(y).max()); e = int(.02 * R); y[:e] *= np.linspace(0, 1, e)[:, None]; y[-e:] *= np.linspace(1, 0, e)[:, None]
         subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ac', '2', '-ar', str(R), '-i', '-', '-c:a', 'flac', '-sample_fmt', 's16', str(out)], input=y.astype('f4').tobytes(), check=True); print(out, round(s.n / R, 2), 's, peak before', round(float(p), 2))
-def crackle(sec, seed=3):   # a small fire
-    g = np.random.default_rng(seed); n = int(sec * R); y = np.zeros(n)
-    for _ in range(int(sec * 13)): i = g.integers(0, n - 2000); k = g.integers(120, 900); y[i:i + k] += g.normal(size=k) * np.exp(-np.arange(k) / (k / 5)) * g.gamma(1.2, .35)
-    low = np.convolve(g.normal(size=n), np.ones(180) / 180, 'same'); return np.stack([y * .16 + low * .5, np.roll(y, 40) * .13 + low * .5], 1)
 def ring(f0=3100., sec=.5, seed=1):   # a key on its ring: a few high tones that do not fit together
     g = np.random.default_rng(seed); t = np.arange(int(sec * R)) / R; y = sum(a * np.sin(2 * np.pi * f0 * m * t + g.uniform(0, 6)) * np.exp(-t * d) for m, a, d in ((1, 1, 16), (1.47, .7, 22), (2.09, .5, 30), (2.56, .35, 38))); return np.stack([y, y * .8], 1)
 def score(T):
@@ -84,6 +80,9 @@ def score(T):
         T.boom(-3, 1.48, 42, 1.2); T.hit('body_fall_000', -5, 1.46)
     if T.shot('m15'): T.bed('forest_morning', -30, .5, 7.4, 1.8, .5, curve=((.5, .5), (3., 1.), (7., 1.1))); T.hit('tree_creak_000', -30, 1.2); A.bare or T.say('F13', 2.60, -5, 'highpass=f=120')
     if T.shot('m16'): T.bed('sea_surf', -24, -.6, 6.5, 1.0, .8); T.bed('sea_rocks', -31, 0, 6.0, .8, .8); T.bed('wind_winter', -27, 0, 6.6, .8, .8); T.hit('gull_000', -30, 2.2, 'aecho=.8:.6:240:.25')
-    if T.shot('m17'): T.bed('sea_surf', -40, 0, 5., .5, .8, 'lowpass=f=900'); T.lay(crackle(5.), -16, 0.); T.bed('wind_winter', -38, 0, 5., .5, .8, 'lowpass=f=700')
+    if T.shot('m17'):   # the mix of the five seconds that were liked, as in kino_finish.sh, over the last of the sea
+        g = lambda x, db: x * 10 ** (db / 20); b = lambda x, sec, at: T.put(T.a, x[:int(sec * R)], int((T.at['m17'] + at) * R)); fade = lambda x, u, d: x * np.clip(np.arange(len(x)) / R / u, 0, 1)[:, None] * np.clip((len(x) / R - np.arange(len(x)) / R) / d, 0, 1)[:, None]
+        T.bed('sea_surf', -42, 0, 5., .5, .8, 'lowpass=f=900'); b(g(fade(read('Fire')[R // 2:][:5 * R], .3, .5), -1), 5, 0); b(g(fade(read('wind_canopy')[5 * R:][:5 * R], .3, .5), -9), 5, 0); b(g(read('cricket_000'), -16), 4.5, .3)
+        b(g(fade(read('radio_tuning_000', 'highpass=f=450,lowpass=f=2900')[:int(1.1 * R)], .01, .3), 7), 1.1, 1.33); b(g(fade(read('radio_shortwave', 'highpass=f=450,lowpass=f=2700')[7 * R:][:int(3.1 * R)], .4, .8), 2), 3.1, 1.9)
 if __name__ == '__main__':
     P = argparse.ArgumentParser(); P.add_argument('words'); P.add_argument('out'); P.add_argument('--shots', default=','.join(SECS)); P.add_argument('--bare', action='store_true'); A = P.parse_args(); T = Track(A.shots.split(',')); score(T); T.save(A.out)

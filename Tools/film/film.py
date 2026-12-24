@@ -375,9 +375,9 @@ def s03():
         T = -138 + t; put_plane(e, T, .05 * wobble(3, t, .6), .012 * wobble(4, t, .6)); e.location.z += .5 * wobble(5, t, .5); at = e.location + e.rotation_quaternion @ Vector((4.5 - 4 * ease(t / 5), 15, 2.4 + .3 * wobble(6, t, .5))); look(at, e.location + e.rotation_quaternion @ Vector((-.8 - .6 * t / 5, 0, .5)), 0, .5, t, 12); return [e, *steer(n)]
     return go
 def s04():
-    light(SUN_AIR); e = plane(); n, r = seated(e, 'Nigar', 'Rauf'); camera(27); c = chart(e); T1 = -58.; mist(T1, 14, 172); island(4); sea(); rivers(); firs(much=.6); clouds(z=735, n=240, box_=(-8200, -2700, -6000, -300)); clouds(z=760, n=120, box_=(-5600, -3200, -2600, -2300), seed=9, big=1.4); clouds(z=760, n=90, box_=(-5600, 600, -2600, 1700), seed=10, big=1.4)
+    light(SUN_AIR); e = plane(); n, r = seated(e, 'Nigar', 'Rauf'); camera(26); c = chart(e); T1 = -33.; mist(T1, 14, 66); island(4); sea(); rivers(); firs(much=.6); clouds(z=640, n=34, box_=(-2500, -1500, -1500, 1500))
     def go(t, f):
-        T = T1 + t; put_plane(e, T, .03 * wobble(3, t, .5), .11 + .010 * wobble(4, t, .6)); e.rotation_quaternion = Euler((0, 0, .55)).to_quaternion() @ e.rotation_quaternion; d = shake(t, .004); at = e.matrix_basis @ (Vector((-.46, .02, 1.12)) + d); to = e.matrix_basis @ Vector((3., -.02 - .10 * ease(t / 6), .62)); look(at, to, 0, .5, t, 13)
+        T = T1 + t; put_plane(e, T, .03 * wobble(3, t, .5), .165 - .02 * ease(t / 7) + .010 * wobble(4, t, .6)); e.rotation_quaternion = Euler((0, 0, .16)).to_quaternion() @ e.rotation_quaternion; d = shake(t, .004); at = e.matrix_basis @ (Vector((-.24, .0, 1.19)) + d); to = e.matrix_basis @ Vector((3., -.0 - .04 * ease(t / 6), .62)); look(at, to, 0, .5, t, 13)
         tilt = ease((t - 4.1) / .5); turn = ease((t - 1.0) / .8) * (1 - ease((t - 4.0) / .6)); c.location = Vector((.55, -.25, .60)) + .4 * d; c.rotation_quaternion = Euler((-.15, -.85, -.10)).to_quaternion() @ Euler((0, 0, -math.pi / 2)).to_quaternion()
         n.bend('head', (.4, 0, 1), -.45 * tilt + .06 * wobble(8, t)); n.bend('neck01', (0, 1, 0), .10 * tilt); n.pose(f, Fly=1); r.bend('head', (0, .5, 1), .75 * turn + .06 * wobble(9, t)); r.pose(f, Sit=1); return [e, c, *steer(n, .3 * d), *hold(r, c)]
     return go
@@ -393,10 +393,10 @@ def s05():
 def fly(fl, mid, way, t, out):
     for g, off, ph, yaw in fl: g.location = mid + off + Vector((0, 0, .06 * math.sin(26 * t + ph))); g.rotation_quaternion = Euler((0, -.08, way + yaw)).to_quaternion(); out.append(g)
 def s06():
-    light(SUN_AIR); e = plane(); n, r = seated(e, 'Nigar', 'Rauf'); camera(28); clouds(z=850, n=260, box_=(-1900, -500, 200, 1200)); island(8); sea(); fl = geese(30, (13, 8, 4.5))
+    light(SUN_AIR); e = plane(); n, r = seated(e, 'Nigar', 'Rauf'); camera(28); clouds(z=850, n=260, box_=(-1900, -500, 200, 1200)); island(8); sea(); fl = geese(30, (6.5, 4.5, 2.4))
     def go(t, f):
-        T = -2.62 + t; bank = -.5 * ease((t - 1.7) / .8); put_plane(e, T, bank, 0); d = shake(t, .004); rot = e.matrix_basis; look(rot @ (Vector((-.28, .0, 1.06)) + d), rot @ Vector((3, .02, 1.02)), 0, .6, t, 15); out = [e, *steer(n, Vector((0, 0, -.05)) * ease((t - 1.6) / .4))]; n.bend('head', (0, 0, 1), -.12 * ease((t - 1.4) / .3)); n.pose(f, Fly=1); r.bend('head', (0, 0, 1), .15 * ease((t - 1.2) / .3)); r.pose(f, Sit=1)
-        rise = -26 * (1 - ease(t / 1.9)); mid = B(STRIKE) + Vector((9 * math.cos(HEAD), 9 * math.sin(HEAD), .5 + rise)) + (2.62 - t) * Vector((-6 * math.cos(HEAD) - 5, 9, 0)); fly(fl, mid, HEAD + math.pi * .8, t, out); return out
+        T = -2.36 + t; bank = -.5 * ease((t - 1.7) / .8); put_plane(e, T, bank, 0); d = shake(t, .004); rot = e.matrix_basis; look(rot @ (Vector((-.28, .0, 1.06)) + d), rot @ Vector((3, .02, 1.02)), 0, .6, t, 15); out = [e, *steer(n, Vector((0, 0, -.05)) * ease((t - 1.6) / .4))]; n.bend('head', (0, 0, 1), -.12 * ease((t - 1.4) / .3)); n.pose(f, Fly=1); r.bend('head', (0, 0, 1), .15 * ease((t - 1.2) / .3)); r.pose(f, Sit=1)
+        rise = -13 * (1 - ease(t / 1.5)); mid = B(STRIKE) + Vector((9 * math.cos(HEAD), 9 * math.sin(HEAD), .5 + rise)) + (2.36 - t) * Vector((-6 * math.cos(HEAD) - 5, 9, 0)); fly(fl, mid, HEAD + math.pi * .8, t, out); return out
     return go
 def s07():
     light(SUN_AIR); e = plane(); n, r = seated(e, 'Nigar', 'Rauf'); n.pose(Fly=1); r.pose(Sit=1); camera(24); clouds(z=780, n=260, box_=(-3400, -900, -600, 1500)); sea(); fl = geese(30, (6, 5., 3.)); fe = feathers(200); hit = .92; craze(e, False, 24)
@@ -425,8 +425,8 @@ def s09():
         for k, o in enumerate(sm): q = k * .024; o.location = B(plane_at(T - q)) + Vector((0, 0, .1 + .5 * q)) + Vector((WIND[0], -WIND[1], 0)) * q * .5 - 2 * Vector((math.cos(HEAD), math.sin(HEAD), 0)); o.scale = [.38 + q * .7] * 3; out.append(o)
         return out
     return go
-def s10():
-    light(SUN_AIR); e = plane('Holed', door=False, prop='dead'); n, = seated(e, 'Nigar'); r = Body('Rauf'); n.rider.mood = r.rider.mood = .6; r.rider.bare = True; camera(20); island(4); sea(); rivers(); firs(much=.6); c = canopy('Blue'); thicker(c, .010); step = 3.25; LATER = 45.; ON = np.array([*(WAY * SPEED * LATER), 0.])   # set further along, as high as he jumped: the whole island under him and behind him
+def s10(jumps='Rauf'):
+    light(SUN_AIR); e = plane('Holed', door=False, prop='dead'); n, = seated(e, 'Nigar'); r = Body(jumps); n.rider.mood = r.rider.mood = .6; r.rider.bare = True; camera(20); island(4); sea(); rivers(); firs(much=.6); c = canopy('Blue'); thicker(c, .010); step = 3.25; LATER = 45.; ON = np.array([*(WAY * SPEED * LATER), 0.])   # set further along, as high as he jumped: the whole island under him and behind him
     T0 = 7.86 - step; r.curl('L', 1.1, .8); r.curl('R', .2, .2)
     def go(t, f):
         T = T0 + t; put_plane(e, T, -.05 + .04 * wobble(3, t, .6), .05); e.location += B(ON); m = e.matrix_basis.copy(); d = shake(t, .006); lean = ease((t - step) / .9); at = m @ (Vector((-.62, .46 - 1.22 * lean, 1.02 - .06 * lean)) + d); turn = ease((t - .4) / .5) * (1 - ease((t - 2.6) / .4)); crouch = ease((t - step + .5) / .5)
@@ -481,7 +481,7 @@ def s14():
         T = T0 + t; out = []
         for n in C: hang(C[n], F_[n].root, n, T, f, 5, 9 + len(n)); out += [C[n], F_[n].root]
         r = C['You'].rotation_quaternion.to_euler(); r.z = -.65 + .12 * wobble(5, t, .4); C['You'].rotation_quaternion = F_['You'].root.rotation_quaternion = r.to_quaternion()   # its tear towards us
-        C['Rauf'].location = F_['Rauf'].root.location = seen(-15, 7.5, 68) + Vector((3.9 * t, 10.9 * t, -6.7 * t)); C['Nigar'].location = F_['Nigar'].root.location = seen(44, 5, 100) + Vector((4.4 * t, 10.6 * t, -6.7 * t))
+        d_ = ease(t / 6.5) * .8 + .2 * t / 6.5; C['Rauf'].location = F_['Rauf'].root.location = seen(6 - 22 * d_, 9 - 1 * d_, 46 + 30 * d_) + Vector((0, 0, -6.7 * t)); C['Nigar'].location = F_['Nigar'].root.location = seen(25 + 19 * d_, 7 - 1 * d_, 48 + 40 * d_) + Vector((0, 0, -6.7 * t))   # close together at first, then the wind takes them apart
         e.location = seen(33, 6, 150) + Vector((16 * t, 32 * t, -8.5 * t)); e.rotation_quaternion = Euler((-.30 - .04 * t, .12, .42 - .06 * t)).to_quaternion(); out.append(e)
         for b in F_.values(): b.rider.bare, b.rider.mood = True, .8; out += riser_grip(b); b.pose(f, Hang=1)
         at = base + (B(who_at('You', T)) - you0) * .93 + Vector((.6 * t, 0, 0)); az = math.radians(mix(11, 18, ease(t / 7))); look(at, at + Vector((math.sin(az), math.cos(az), mix(.09, -.02, ease(t / 7)))) * 100, 0, .25, t, 23); return out

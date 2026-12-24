@@ -16,6 +16,8 @@ namespace GXC
 	inline FLinearColor Hex(uint32 V, float A = 1.f) { FLinearColor C(FColor((V >> 16) & 255, (V >> 8) & 255, V & 255)); C.A = A; return C; }
 	inline const FLinearColor Ink = Hex(0x0B1114, .94f), Soft = Hex(0x18242A, .92f), Line = Hex(0x2B3D44), Text = Hex(0xE6ECE8), Muted = Hex(0x8FA3A6),
 		Green = Hex(0x5FD3A0), Copper = Hex(0xF28A3C), Red = Hex(0xE5533A), Hot = Hex(0x4A2A14, .96f), OnEmber = Hex(0x0B0703);
+	// The drawing a building is before it stands: it fits; it fits, but as a plan, for want of materials; it cannot stand there.
+	inline const FLinearColor HoloFits = Hex(0x7FD8B8), HoloPlan = Hex(0x8FB9E6), HoloBad = Hex(0xE56A4E);
 }
 struct FGXVisual
 {
@@ -170,8 +172,10 @@ public:
 	const FGXLode* LodeFor(FVector P) const; // the nearest free one of the deposit there
 	bool LodeTaken(const FGXLode& L) const;
 	const FGXLode* LodeUnder(FVector P,double Reach) const;
+	const FGXLode* LodeBy(FVector P,double& Off) const; // the nearest free one to a place, and how far it is from the player
 	bool Lode(const AActor* A) const;
 	FName Shape(FName K,bool bBig=true); // the model of a kind as it is built now
+	FName Shown(FName K) const {return K=="Miner"&&Models.FindRef("MinerBig")&&Models.FindRef("MinerHead")&&Models.FindRef("MinerAuger")?FName("MinerBig"):K;} // the same, where nothing may be brought in
 	void DressMiner(const FGXUnit& U,FGXVisual& V);
 	void Drill(float Dt);
 	float DustClock=0;
@@ -659,7 +663,7 @@ public:
 	void Remove();
 	void Interact();
 	void UpdateVisuals();
-	void AddUnit(FName Kind,FVector Location,float Heading,int32 Parent=0,bool bBig=false);
+	void AddUnit(FName Kind,FVector Location,float Heading,int32 Parent=0,int32 Id=0,bool bBig=false);
 	void AddLink(int32 From,int32 To,FName Kind,int32 Out=-1,int32 In=-1,const TArray<FVector>& Via={}); // Out, In: the gates asked for
 	void SpawnUnit(const FGXUnit& U);
 	void SpawnLink(FGXLink& L);
@@ -758,6 +762,35 @@ public:
 	void Footing(const FGXUnit& U,FGXVisual& V);
 	void ShowValid();
 	bool Blocked(FVector Centre,FQuat R,FVector Half,const FCollisionQueryParams& Q,AActor** By=nullptr) const;
+	// GenesisSite.cpp: plans, set down without the materials and filled piece by piece.
+	TArray<TWeakObjectPtr<AStaticMeshActor>> SiteBodies; // one for each of S->Sites
+	int32 Plot=-1, UndoPlot=-1, FaultPlot=-1; // the one looked at; the one the key for taking down is held on; the one in the way of what is being placed
+	int32 SideOf=0; // the floor and the side of it a wall was last held over
+	void Swivel(int32 Way); // the wheel: one step to either side; 0: R, on to the next quarter
+	int32 SideTurn=0; // R: so many sides on from the one a wall would take by itself
+	bool bDraft=false; // what is held fits, but only as a plan: something for it is missing
+	float PlotHeld=0; // seconds E has been held on plans
+	static constexpr float PlotWait=.35f, PlotEach=.1f;
+	void AddSite(FName K,FVector Where,float Heading,int32 Parent);
+	void SpawnSite(const FGXSite& P);
+	int32 FindSite(FVector Eye,FVector Way,double Far,FVector& On,FVector& Out) const;
+	int32 PlotAt(FName K,FVector Where,float Heading,int32 Under) const; // the plan that stands where this would, or -1
+	FVector RoomOf(FName K,FVector Where,const FQuat& R,FVector& Middle) const; // the half size of the box that has to be free for it, and the middle of that
+	const FGXUnit* PieceOf(int32 Id) const; // of what stands or is planned
+	template<class F> void EachPiece(F Do) const {for (const auto& U:S->Units) Do(U);for (const auto& P:S->Sites) Do(P.U);}
+	bool Bears(int32 Id) const; // does something stand on it, or is planned to?
+	bool CanDraft(const FGenesisDef& D) const {return D.Era<=S->Age()&&!S->Kept(D.Item);}
+	void DraftOrNot(); // whether what is held fits as a building or as a plan
+	bool PlotFeed(bool bSay,bool bQuiet=false); // one piece of what the plan looked at still needs
+	void PlotDone(int32 I); // all of it is there: it stands
+	void AfterBuilt(); // what follows when the last of S->Units has just been built
+	void PlotDrop(int32 I);
+	void PlotTick(float Dt,bool bHeld);
+	void PlotTest();
+	void Holo(AStaticMeshActor* A);
+	void HoloTint(AStaticMeshActor* A,FLinearColor V,float Done=0) const;
+	void DrawSites(AWWHUD& H,float W,float K);
+	void DrawBuildBar(AWWHUD& H,float W,float K);
 	FName Fault; // why what is being built can't stand where it is held: Far, Water, Slope, Deck, Taken, Stand
 	TWeakObjectPtr<AActor> FaultBy;
 	FString WhyNotHere(); // the same in words

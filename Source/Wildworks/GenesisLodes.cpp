@@ -124,7 +124,9 @@ void UGenesisSession::LayLodes()
 	{
 		const FVector P=L.Lie.GetLocation();
 		const FVector Seat1=P+FVector(0,0,Seat);
-		if (S->Units.ContainsByPredicate([&](const FGXUnit& U){return FVector::DistSquared2D(U.Pos,P)<460.*460&&!(U.Big&&FVector::DistSquared2D(U.Pos,Seat1)<150.*150)&&FMath::Abs(U.Pos.Z-P.Z)<700;})) continue;
+		bool bHeld=false;
+		EachPiece([&](const FGXUnit& U){bHeld|=FVector::DistSquared2D(U.Pos,P)<460.*460&&!(U.Big&&FVector::DistSquared2D(U.Pos,Seat1)<150.*150)&&FMath::Abs(U.Pos.Z-P.Z)<700;});
+		if (bHeld) continue;
 		auto* A=Spawn(*(TEXT("Lode")+L.Item.ToString()),P,0);
 		A->SetActorTransform(L.Lie);
 		A->Tags.Add("Lode");
@@ -136,7 +138,9 @@ void UGenesisSession::LayLodes()
 }
 bool UGenesisSession::LodeTaken(const FGXLode& L) const
 {
-	return S->Units.ContainsByPredicate([&](const FGXUnit& U){return U.Kind=="Miner"&&FVector::DistSquared2D(U.Pos,L.Seat)<200.*200;});
+	bool bAny=false; // a planned one holds its bed too
+	EachPiece([&](const FGXUnit& U){bAny|=U.Kind=="Miner"&&FVector::DistSquared2D(U.Pos,L.Seat)<200.*200;});
+	return bAny;
 }
 // The bed of rock that a miner in hand goes to by itself: free, within reach, and nearest to where the player looks. It stays there while
 // he looks about; only another bed that he turns to, or walking away, lets go.
@@ -166,6 +170,15 @@ const UGenesisSession::FGXLode* UGenesisSession::LodeFor(FVector P) const
 		if (Off>=Near||(Off>FMath::Square(WWLode::Wide)&&(!D||L.Item!=D->Item||FVector::DistSquared2D(L.Seat,D->Pos)>FMath::Square(double(D->Radius))))||LodeTaken(L)) continue;
 		Near=Off;Best=&L;
 	}
+	return Best;
+}
+// The nearest free one to a rock that no pickaxe breaks, and how far from the player it is.
+const UGenesisSession::FGXLode* UGenesisSession::LodeBy(FVector P,double& Off) const
+{
+	const FGXLode* Best=nullptr;
+	double Near=6000;
+	for (const auto& L:Lodes) if (const double Far=FVector::Dist2D(L.Seat,P);Far<Near&&!LodeTaken(L)) {Near=Far;Best=&L;}
+	if (Best) Off=FVector::Dist2D(Best->Seat,C->GetActorLocation());
 	return Best;
 }
 // Does something that is not a miner stand on a bed here? It would be in the way of one.
@@ -280,7 +293,7 @@ void UGenesisSession::LodeTest()
 	Expect(In&&In->Item=="Clay",TEXT("the bed lies in a deposit of clay"));
 	Expect(FMath::Abs(Land(Seat1).Z-Seat1.Z)<22,FString::Printf(TEXT("the rock carries the miner: it is at %.0f cm of its seat"),Land(Seat1).Z-Seat1.Z));
 	const FName Was=Building,WasFault=Fault;const FVector WasPlace=Placement;const int32 WasUnit=Unit,First=S->Units.Num();
-	AddUnit("Miner",Seat1,0,0,true);
+	AddUnit("Miner",Seat1,0,0,0,true);
 	auto& Made=S->Units.Last();Made.Ore=In?In->Item:NAME_None;
 	Expect(Made.Big&&Bodies.Last().Turns.IsValid()&&Made.Mined()=="Clay",TEXT("a miner on it is the big one and digs clay"));
 	Expect(LodeTaken(*Lodes.FindByPredicate([&](const FGXLode& L){return L.Seat==Seat1;})),TEXT("and takes the bed"));

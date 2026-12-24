@@ -317,6 +317,7 @@ void UGenesisSession::Begin(AWWCharacter* Owner)
 		S->SavedAt=S->Location;S->SavedView=S->View;S->SavedTime=S->Time;
 	}
 	for (auto& U:S->Units) SpawnUnit(U);
+	for (const auto& P:S->Sites) SpawnSite(P);
 	S->Connect();
 	for (auto& L:S->Links) SpawnLink(L);
 	bDemo=Factory;

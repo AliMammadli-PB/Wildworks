@@ -80,6 +80,14 @@ struct FGXUnit
 };
 
 USTRUCT()
+struct FGXSite // a building that is only planned: where it will stand, and what has been put into it so far
+{
+	GENERATED_BODY()
+	UPROPERTY() FGXUnit U; // it keeps this Id when it is built, so what is planned on top of it still stands on it
+	UPROPERTY() TArray<FWWStack> Given;
+};
+
+USTRUCT()
 struct FGXCargo // one thing riding a belt or a pipe
 {
 	GENERATED_BODY()
@@ -177,6 +185,9 @@ public:
 	UPROPERTY() FName Held;
 	UPROPERTY() TArray<FGXUnit> Units;
 	UPROPERTY() TArray<FGXLink> Links;
+	UPROPERTY() TArray<FGXSite> Sites; // apart from Units: nothing that works, counts or carries ever sees a plan
+	int32 Lacks(const FGXSite& P,FName K) const; // how many more K it needs
+	bool Filled(const FGXSite& P) const;
 	UPROPERTY() TArray<FGXTruck> Trucks;
 	UPROPERTY() TArray<FVector> Cut;
 	UPROPERTY() TArray<float> CutAt; // when each of Cut was felled or mined out, in Time; it grows back from there

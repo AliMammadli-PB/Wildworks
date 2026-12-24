@@ -571,6 +571,7 @@ public:
 	void SelfBreak(float Fade);
 	void DrawSelf(AWWHUD& H,float W);
 	void SelfTest();
+	void DevClayAndSound();
 	UPROPERTY() TObjectPtr<UAudioComponent> SelfVoice;
 	int32 SelfLine=-1,SelfNow=9,SelfEra=-1,SelfPart=-1,Missed=0; // SelfNow: the rank of what he said last
 	double SelfEnd=-1000,SelfBlow=-1000,SelfQuiet=-1000; // SelfQuiet: until then no lesson and no chatter, a scene of the story has just been told

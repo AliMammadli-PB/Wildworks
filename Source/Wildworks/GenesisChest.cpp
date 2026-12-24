@@ -248,9 +248,9 @@ void UGenesisSession::ChestTest()
 			{
 				const FVector Way = FRotator(0, A, 0).Vector();
 				const double Brink = FMath::Min(Ext.X / FMath::Max(1e-3, FMath::Abs(Way.X)), Ext.Y / FMath::Max(1e-3, FMath::Abs(Way.Y)));
-				const FVector Eye = Mid + Way * (Brink + 280);
+				const FVector Eye = FVector(Mid.X, Mid.Y, S->Units[Big].Pos.Z + 160) + Way * (Brink + 280), Look = (Mid - Eye).GetSafeNormal(); // as he stands: level with the mouths one looks through it
 				FHitResult Struck; FCollisionQueryParams Ask; Ask.bTraceComplex = true;
-				Met += Shell->GetStaticMeshComponent()->LineTraceComponent(Struck, Eye, Eye - Way * 350, Ask) && FVector::Dist(Eye, S->Units[Big].Pos) < 700;
+				Met += Shell->GetStaticMeshComponent()->LineTraceComponent(Struck, Eye, Eye + Look * 350, Ask) && FVector::Dist(Eye, S->Units[Big].Pos) < 700;
 			}
 		}
 		Expect(Met == 24, TEXT("the container is met from every side, near enough to be opened"));

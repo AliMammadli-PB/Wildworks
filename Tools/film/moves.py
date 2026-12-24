@@ -2,7 +2,7 @@
 Each m.. builds its still from shots.py, wakes the people with act.py, and keys every frame. --save FILE.blend keeps the scene for a machine with plain Blender."""
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from act import *
-import act, shots, person, wild, friends
+import act, shots, talk, thin, person, wild, friends
 FPS = 24
 def V(*v): return Vector(v)
 def named(*n): return [o for o in D.objects if o.name.split('.')[0] in n]
@@ -36,6 +36,11 @@ def plus(*ds):
     for d in ds:
         for k, v in d.items(): out[k] = tuple(a + b for a, b in zip(out.get(k, (0, 0, 0)), v))
     return out
+def says(line, who, face, t, at):
+    """The expression with the mouth of a recorded line on top, begun at second `at`."""
+    m, w = talk.mouth(line, t - at, who.face); f = dict(face)
+    for k in m: f[k] = f.get(k, 0.) * (1 - w) + m[k]
+    return f
 def m01():
     """The iron touches, smoke curls up, Ali lifts it, looks, and touches again."""
     S = bpy.context.scene; still('s01'); a = Actor('ali', .002); [ride(o, a.a, 'hand.R') for o in named('Grip', 'Collar', 'Shaft', 'Bit', 'Cable')]; cam = Shaken(S.camera)
@@ -122,7 +127,7 @@ def m09():
         pull = .034 * bump_(t, .42, .30, .35, .5) + .050 * ease((t - 2.45) / .45); turn_ = math.radians(17 * nz(t, 11, .85) + 6 * ease((t - 2.4) / .4) + 1.6 * nz(t, 12, 5.) + 2.2 * j); M = Matrix.Translation(V(0, pull, .30 * pull + .0016 * nz(t, 13, 6.))) @ Euler((math.radians(-3 * pull / .02), turn_, 0)).to_matrix().to_4x4(); yoke.location = Y0.translation + M.translation; yoke.rotation_mode = 'XYZ'; yoke.rotation_euler = M.to_euler(); keyed(yoke, f, yoke.location, yoke.rotation_euler); W = Matrix.Translation(yoke.location) @ M.to_3x3().to_4x4() @ Y0.inverted()
         look = bump_(t, 1.05, .16, .55, .18); breath = .5 + .5 * math.sin(t * 2 * math.pi / 1.25 - .6)
         n.play(f, more=dict(spine__001=(-3.0 - 1.4 * j + 60 * pull, 0, 0), spine__002=(-3.0 - 1.6 * j + 70 * pull, 1.6 * nz(t, 41, .6) + math.degrees(turn_) * .10, .9 * j + .10 * bank), spine__003=(1.2 * breath - .8 * j, 0, 0), spine__004=(1.8 * j, 1.5 * nz(t, 42, .7), 0), spine__005=(1.6 * j - 2.5 * look, 0, 0), spine__006=(3.0 + 2.8 * j - 8 * look + 1.6 * nz(t, 43, .8) + .5 * rattle, -4 * look + 4 * nz(t, 44, .6), 2.2 * nz(t, 45, .6) - 1.7 * j - .25 * bank)), breath=breath * 1.1, hands=carried(W, n.hands), gaze=(3 * look + 1.6 * nz(t, 46, 1.6), -13 * look + 1.2 * nz(t, 47, 1.5)),
-               face={'eyeBlinkLeft': max(blink(t, 1.02, 1.80, 3.25), .22 * look), 'eyeBlinkRight': max(blink(t, 1.02, 1.80, 3.25), .22 * look), 'jawOpen': .05 * breath + .16 * bump_(t, 2.35, .25, .6, .6) - .03, 'browInnerUp': .35 * ease((t - 2.2) / .5) - .2 * look, 'browDownLeft': .35 * look + .10 * nz(t, 48), 'browDownRight': .35 * look + .10 * nz(t, 49), 'mouthStretchLeft': -.45 * ease((t - 2.3) / .4), 'mouthStretchRight': -.45 * ease((t - 2.3) / .4), 'eyeWideLeft': .35 * ease((t - 2.3) / .3) * fear, 'eyeWideRight': .35 * ease((t - 2.3) / .3) * fear, 'noseSneerLeft': .15 * abs(j), 'noseSneerRight': .15 * abs(j)})
+               face=says('F10', n, {'eyeBlinkLeft': max(blink(t, 1.02, 1.80, 3.25), .22 * look), 'eyeBlinkRight': max(blink(t, 1.02, 1.80, 3.25), .22 * look), 'jawOpen': .05 * breath - .03, 'browInnerUp': .35 * ease((t - 2.2) / .5) - .2 * look, 'browDownLeft': .35 * look + .10 * nz(t, 48), 'browDownRight': .35 * look + .10 * nz(t, 49), 'eyeWideLeft': .35 * ease((t - 2.3) / .3) * fear, 'eyeWideRight': .35 * ease((t - 2.3) / .3) * fear, 'noseSneerLeft': .15 * abs(j), 'noseSneerRight': .15 * abs(j)}, t, 1.90))
         lag = sum(k * jolt(t, h + .05, 4.2, 4.) for h, k in hits); turnto = ease((t - 1.7) / .45) * (1 - ease((t - 3.1) / .5))
         a.play(f, more=dict(spine__001=(-1.8 * lag, 0, 0), spine__002=(-1.6 * lag - 1.5 * fall, 0, 1.6 * lag), spine__003=(0, 1.5 * nz(t, 61, .6), 0), spine__005=(1.8 * lag, 3 * turnto, 0), spine__006=(2.4 * lag + 1.5 * nz(t, 62, .7), 12 * turnto + 2 * nz(t, 63, .5), 1.6 * nz(t, 64, .5))), breath=.5 + .5 * math.sin(t * 2 * math.pi / 1.05), gaze=(7 * turnto + 1.5 * nz(t, 65, 1.4), 1.5 * nz(t, 66, 1.3)), face={'eyeBlinkLeft': blink(t, .55, 1.72, 3.1), 'eyeBlinkRight': blink(t, .55, 1.72, 3.1), 'jawOpen': .06 * nz(t, 67, 1.2) + .10 * bump_(t, 2.0, .2, .3, .4), 'browInnerUp': .3 * ease((t - 1.7) / .4)})
         beat = .30 + .70 * (.5 + .5 * math.cos((t - .15) * 2 * math.pi / .92)) ** 1.6
@@ -175,14 +180,14 @@ def m14():
     """Into the tree: branches whip past the lens, and it goes dark."""
     S = bpy.context.scene; still('s14'); cam = Shaken(S.camera); web = named('Strap', 'Link', 'Knot', 'Stitch', 'Line'); g = group('Snag', (.6, 1.9, .4), web); H = g.matrix_basis.copy()
     def frame(f, t):
-        u = t - .85; fall = V(-.10 * u, -.75 * u, .95 * u) * -1. ; hits = sum(k * jolt(t, h, 7., 7.) for h, k in ((.18, 1.), (.55, .8), (.95, 1.5), (1.32, 1.8))); world(f, g, Matrix.Translation(V(0, 0, .10 * u)) @ H @ spin(4 * hits, 7 * nz(t, 931, 2.) + 3 * hits, 4 * hits)); base = cam.p.copy(); cam.p = base + V(.05 * u, .45 * u, -.60 * u); cam.at(f, t, .03, 1.2, 99, (3.2 * hits + 1.5 * nz(t, 933, 3.), 2.2 * nz(t, 934, 2.6), 9 * u + 4 * hits), (.02 * hits, .03 * hits, 0)); cam.p = base
+        u = t - .85; fall = V(-.10 * u, -.75 * u, .95 * u) * -1. ; hits = sum(k * jolt(t, h, 7., 7.) for h, k in ((.18, 1.), (.55, .8), (.95, 1.5), (1.32, 1.8))); world(f, g, Matrix.Translation(V(0, 0, .10 * u)) @ H @ spin(4 * hits, 7 * nz(t, 931, 2.) + 3 * hits, 4 * hits)); base = cam.p.copy(); cam.p = base + V(.09 * u, .80 * u, -1.08 * u); cam.at(f, t, .03, 1.2, 99, (3.2 * hits + 1.5 * nz(t, 933, 3.), 2.2 * nz(t, 934, 2.6), 9 * u + 4 * hits), (.02 * hits, .03 * hits, 0)); cam.p = base
     return 1.6, frame
 def m15():
     """Grey morning: the eyes open, close, open again; the head turns to the light."""
     S = bpy.context.scene; still('s15'); a = Actor('ali', .0015); cam = Shaken(S.camera)
     def frame(f, t):
-        open_ = .60 * (1 - ease((t - 1.1) / .9)) + .50 * bump_(t, 2.35, .25, .12, .5) - .16 * ease((t - 3.6) / .8); br = breathe(t, 3.3, -1.); wake = ease((t - 2.9) / 1.6); a.play(f, more=plus(quiet(t, 941, .5), dict(spine__003=(1.4 * br, 0, 0), spine__005=(1.5 * wake, 3 * wake, 0), spine__006=(3 * wake, 9 * wake, 1.5 * wake))), breath=1.4 * br, gaze=(7 * wake + 1.2 * nz(t, 945, 1.2) - 3 * bump_(t, 1.6, .3, .6, .3), 5 * wake), face={**both('eyeBlink', open_ + .5 * blink(t, 4.5)), 'jawOpen': .05 * br + .05 * wake, 'browInnerUp': .25 * wake, **both('browDown', .3 * bump_(t, 1.2, .4, .8, .6))}); cam.at(f, t, .006, .18, 103, move=(0, 0, -.07 * t / 6))
-    return 6., frame
+        open_ = .60 * (1 - ease((t - 1.1) / .9)) + .50 * bump_(t, 2.35, .25, .12, .5) - .16 * ease((t - 3.6) / .8); br = breathe(t, 3.3, -1.); wake = ease((t - 2.9) / 1.6); a.play(f, more=plus(quiet(t, 941, .5), dict(spine__003=(1.4 * br, 0, 0), spine__005=(1.5 * wake, 3 * wake, 0), spine__006=(3 * wake, 9 * wake, 1.5 * wake))), breath=1.4 * br, gaze=(7 * wake + 1.2 * nz(t, 945, 1.2) - 3 * bump_(t, 1.6, .3, .6, .3), 5 * wake), face=says('F13', a, {**both('eyeBlink', open_ + .5 * blink(t, 4.5, 6.2)), 'jawOpen': .05 * br + .05 * wake, 'browInnerUp': .25 * wake, **both('browDown', .3 * bump_(t, 1.2, .4, .8, .6))}, t, 2.6)); cam.at(f, t, .006, .18, 103, move=(0, 0, -.07 * t / 7))
+    return 7., frame
 def m16():
     """Far off, a light."""
     S = bpy.context.scene; still('s16'); a = Actor('ali', .006, flutter=.004); cam = Shaken(S.camera)
@@ -202,7 +207,7 @@ def ship(folder, k):
 def main():
     a = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else sys.argv[1:]; opt = lambda k, d: a[a.index('--' + k) + 1] if '--' + k in a else d
     for k in [x for x in a if x in MOVES]:
-        friends._pal.clear(); friends.CAST.clear(); person._mask.clear(); wild._lib.clear(); bpy.ops.wm.read_factory_settings(use_empty=True); S = shots.S = bpy.context.scene; S.render.fps = FPS; import time; t0 = time.time(); secs, frame = MOVES[k](); N = round(secs * FPS); print('built', round(time.time() - t0), 's', flush=True)
+        friends._pal.clear(); friends.CAST.clear(); person._mask.clear(); wild._lib.clear(); bpy.ops.wm.read_factory_settings(use_empty=True); S = shots.S = bpy.context.scene; S.render.fps = FPS; import time; t0 = time.time(); secs, frame = MOVES[k](); [thin.thin(o, 16) for o in D.objects if o.type == 'CURVES' and len(o.data.points) > 20 * len(o.data.curves) > 4e5]; N = round(secs * FPS); print('built', round(time.time() - t0), 's', flush=True)
         for i in range(-1, N + 1): frame(T0 + i, i / FPS)
         for ac in D.actions:
             for l in getattr(ac, 'layers', []):

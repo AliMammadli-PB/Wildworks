@@ -288,7 +288,7 @@ void UGenesisSession::DrawCraft(AWWHUD& H, float W, float K)
 	// On the left what can be made here.
 	Ware.Heading(CraftAt == "Bench" ? GX("İş masası", "Workbench", "Tezgah") : CraftAt == "Kiln" ? GX("Odun sobası", "Kiln", "Ocak") : GX("Əllə düzəlt", "Made by hand", "Elle yap"), LX, P.T + 36, LW);
 	Ware.Cell(LX, P.T + 90, LW, 56, Over(LX, P.T + 90, LW, 56, 107), OnlyCan);
-	Brush.Squeeze(GX("Yalnız düzəldə bildiklərim", "Only what I can make", "Yalnız yapabildiklerim"), LX + 18, P.T + 118, 20, LW - 70, OnlyCan ? Text : Mist);
+	Brush.Squeeze(GX("Yalnız düzəldə bildiklərim", "Only what I can make", "Yalnız yapabildiklerim"), LX + 18, P.T + 118, 20, LW - 70, OnlyCan ? Text : Smoky);
 	Ware.Tick(LX + LW - 16, P.T + 118, OnlyCan);
 	const int32 Top = CraftTop(List.Num());
 	const float Each = Cell(P);
@@ -308,16 +308,16 @@ void UGenesisSession::DrawCraft(AWWHUD& H, float W, float K)
 		const FString Says = OnlyCan ? GX("Hələlik heç nəyə material çatmır", "There is not enough for anything yet", "Şimdilik hiçbir şeye malzeme yetmiyor")
 			: CraftAt == "Kiln" ? GX("Filiz tapanda burada əriyəcək", "Ore will be smelted here", "Cevher burada eritilecek") : GX("Hələ heç nə", "Nothing yet", "Henüz bir şey yok");
 		float Y = P.T + 196;
-		for (const FString& One : Brush.Lines(Says, 20, LW - 20)) { Brush.Write(One, LX, Y, 20, Mist); Y += 28; }
+		for (const FString& One : Brush.Lines(Says, 20, LW - 20)) { Brush.Write(One, LX, Y, 20, Smoky); Y += 28; }
 	}
 	if (const auto* Oven = CraftAt == "Kiln" ? KilnHere() : nullptr; Oven && List.Num() <= 12)
 	{
 		const int32 In = S->InKiln(*Oven);
-		Brush.Write(GX("Sobada:", "In the kiln:", "Ocakta:"), LX, P.T + 772, 18, Mist);
-		Brush.Write(FString::Printf(TEXT("%d / %d"), In, UGenesisSave::SmeltMost), LX + LW, P.T + 772, 18, In ? Text : Mist, nullptr, 2);
+		Brush.Write(GX("Sobada:", "In the kiln:", "Ocakta:"), LX, P.T + 772, 18, Smoky);
+		Brush.Write(FString::Printf(TEXT("%d / %d"), In, UGenesisSave::SmeltMost), LX + LW, P.T + 772, 18, In ? Text : Smoky, nullptr, 2);
 		if (In)
 		{
-			Brush.Squeeze(Name(Oven->Recipe), LX, P.T + 798, 18, LW, Mist);
+			Brush.Squeeze(Name(Oven->Recipe), LX, P.T + 798, 18, LW, Smoky);
 			Brush.Box(LX, P.T + 818, LW, 4, Dim); Brush.Box(LX, P.T + 818, LW * FMath::Min(1.f, Oven->Progress / UGenesisSave::SmeltSeconds), 4, Copper);
 		}
 	}
@@ -331,7 +331,7 @@ void UGenesisSession::DrawCraft(AWWHUD& H, float W, float K)
 				const bool bHas = S->Units.ContainsByPredicate([&](const FGXUnit& U) { return U.Kind == At; });
 				const float Used = Brush.Cap(WWKeyName(WWKey(bHas ? "Take" : "Build")), LX, Y + 10, false, 28) + 12;
 				Brush.Squeeze(bHas ? Name(At) : GX("Əvvəl qur:   ", "First build:   ", "Önce kur:   ") + Name(At), LX + Used, Y, 18, LW - Used, Text);
-				Brush.Squeeze(What, LX + Used, Y + 22, 18, LW - Used, Mist);
+				Brush.Squeeze(What, LX + Used, Y + 22, 18, LW - Used, Smoky);
 				Y += 50;
 			}
 	}
@@ -349,7 +349,7 @@ void UGenesisSession::DrawCraft(AWWHUD& H, float W, float K)
 		{
 			const float X = MX + I * MW / 4;
 			Ware.Cell(X, P.T + PackMuchY, MW / 4 - 6, 46, Over(X, P.T + PackMuchY, MW / 4 - 6, 46, 110 + I), PackMuch == I);
-			Brush.Squeeze(Often[I], X + MW / 8 - 1, P.T + PackMuchY + 23, 20, MW / 4 - 24, PackMuch == I ? Text : Mist, nullptr, 1);
+			Brush.Squeeze(Often[I], X + MW / 8 - 1, P.T + PackMuchY + 23, 20, MW / 4 - 24, PackMuch == I ? Text : Smoky, nullptr, 1);
 		}
 		const FString Count = FString::Printf(TEXT("   ×%d"), bPackDrag ? Bag[Selected].Count : PackAmount());
 		auto Part = [&](float X, float Wide, float Y, const FString& Says, int32 Id, bool bMain = false, const FLinearColor& Tint = GXC::Text)
@@ -367,7 +367,7 @@ void UGenesisSession::DrawCraft(AWWHUD& H, float W, float K)
 			{
 				const bool bFire = FireHere() != nullptr;
 				Part(MX, MW / 2 - 3, PackHoldY, GX("Ye", "Eat", "Ye"), 114);
-				Part(MX + MW / 2 + 3, MW / 2 - 3, PackHoldY, GX("Qızart", "Roast", "Kızart") + Count, 117, bFire, Mist);
+				Part(MX + MW / 2 + 3, MW / 2 - 3, PackHoldY, GX("Qızart", "Roast", "Kızart") + Count, 117, bFire, Smoky);
 			}
 		}
 		Part(MX, MW, PackDropY, GX("Yerə at", "Drop", "Yere bırak") + Count, 115);
@@ -390,27 +390,27 @@ void UGenesisSession::DrawCraft(AWWHUD& H, float W, float K)
 			Brush.Box(X - Pitch / 2 + 5, P.T + 505, Pitch - 10, 190, Hair);
 			Brush.Box(X - Pitch / 2 + 5, P.T + 692, Pitch - 10, 3, Tint);
 			Icon(H, T.Item, X, P.T + 570, FMath::Min(Pitch - 28, 106.f), K);
-			Brush.Squeeze(Name(T.Item), X, P.T + 640, 18, Pitch - 22, Mist, nullptr, 1);
+			Brush.Squeeze(Name(T.Item), X, P.T + 640, 18, Pitch - 22, Smoky, nullptr, 1);
 			Brush.Write(FString::Printf(TEXT("%d / %d"), Have, T.Count), X, P.T + 668, 22, Tint, TEXT("SemiBold"), 1);
 			X += Pitch;
 		}
-		Brush.Squeeze(Sources(), MX, P.T + 713, 18, MW, Mist);
+		Brush.Squeeze(Sources(), MX, P.T + 713, 18, MW, Smoky);
 		const float BY = P.T + P.H - 130;
 		bOnMake = Over(MX, BY, MW, 80, 100);
 		if (Busy) { Brush.Box(MX, BY, MW, 80, Dim); Brush.Box(MX, BY, MW * Phase, 80, Copper); Brush.Write(MakeLeft > 0 ? FString::Printf(TEXT("+%d"), MakeLeft) : FString(), MX + MW / 2, BY + 40, 26, Text, TEXT("SemiBold"), 1); }
 		else
 		{
 			Brush.Box(MX, BY, MW, 80, OK ? (bOnMake ? Hex(0xFFA25E) : Copper) : Dim);
-			Brush.Write(GX("Düzəlt", "Make", "Yap"), MX + MW / 2, BY + 40, 28, OK ? OnEmber : Mist, TEXT("SemiBold"), 1);
+			Brush.Write(GX("Düzəlt", "Make", "Yap"), MX + MW / 2, BY + 40, 28, OK ? OnEmber : Smoky, TEXT("SemiBold"), 1);
 		}
 		if (!OK && !Busy) Brush.Squeeze(WhyNot(D), MX, BY + 100, 18, MW, Red); // it says in words what it waits for
-		else if (OK) Brush.Squeeze(GX("Çox düzəltmək üçün basılı saxla", "Hold to make more", "Çok yapmak için basılı tut"), MX, BY + 100, 18, MW, Mist);
+		else if (OK) Brush.Squeeze(GX("Çox düzəltmək üçün basılı saxla", "Hold to make more", "Çok yapmak için basılı tut"), MX, BY + 100, 18, MW, Smoky);
 	}
 	// The pack: a cell and a count for each thing.
 	const int32 Pockets = FMath::Max(1, (Bag.Num() + 11) / 12);
 	BagPage = FMath::Clamp(BagPage, 0, Pockets - 1);
 	Ware.Heading(GX("Çanta", "Pack", "Çanta"), RX, P.T + 36, RW - 80);
-	Brush.Write(FString::Printf(TEXT("%d / %d"), Carried(), PackRoom()), RX, P.T + 102, 20, bEndless || Carried() < PackRoom() ? Mist : Red);
+	Brush.Write(FString::Printf(TEXT("%d / %d"), Carried(), PackRoom()), RX, P.T + 102, 20, bEndless || Carried() < PackRoom() ? Smoky : Red);
 	for (int32 I = 0; I < 12; I++)
 	{
 		const FVector2D At = SlotAt(I);

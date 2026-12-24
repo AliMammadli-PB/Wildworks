@@ -184,15 +184,15 @@ void UGenesisSession::DrawGoals(AWWHUD& H,float W,float K)
 		constexpr int32 Nx=10,Ny=8;
 		const double Wide=760,High=470;
 		auto At=[&](int32 I,int32 J){return FVector2D(W-Wide*I/Nx,High*J/Ny);};
-		auto Shade=[&](int32 I,int32 J){const float Off=FMath::Sqrt(FMath::Square(float(I)/Nx)+FMath::Square(float(J)/Ny));return Hex(0x080D10,.82f*(1-FMath::SmoothStep(.25f,1.f,Off)));};
+		auto Shade1=[&](int32 I,int32 J){const float Off=FMath::Sqrt(FMath::Square(float(I)/Nx)+FMath::Square(float(J)/Ny));return Hex(0x080D10,.82f*(1-FMath::SmoothStep(.25f,1.f,Off)));};
 		for (int32 I=0;I<Nx;I++) for (int32 J=0;J<Ny;J++)
 		{
-			P.Pen.Tri(At(I,J),At(I+1,J),At(I+1,J+1),Shade(I,J),Shade(I+1,J),Shade(I+1,J+1));
-			P.Pen.Tri(At(I,J),At(I+1,J+1),At(I,J+1),Shade(I,J),Shade(I+1,J+1),Shade(I,J+1));
+			P.Pen.Tri(At(I,J),At(I+1,J),At(I+1,J+1),Shade1(I,J),Shade1(I+1,J),Shade1(I+1,J+1));
+			P.Pen.Tri(At(I,J),At(I+1,J+1),At(I,J+1),Shade1(I,J),Shade1(I+1,J+1),Shade1(I,J+1));
 		}
 		P.Pen.Flush();
 	}
-	P.Squeeze(FString::Printf(TEXT("%s, %d / %d"),*Tr(E.Az,E.En,E.Turk),S->Era+1,UGenesisSave::LastEra+1),L,47,22,340,Mist,TEXT("SemiBold"));
+	P.Squeeze(FString::Printf(TEXT("%s, %d / %d"),*Tr(E.Az,E.En,E.Turk),S->Era+1,UGenesisSave::LastEra+1),L,47,22,340,Smoky,TEXT("SemiBold"));
 	P.Write(FString::Printf(TEXT("%02d:%02d"),int32(HourNow),int32(HourNow*60)%60),R,47,22,Text,TEXT("SemiBold"),2);
 	const int32 Ages=UGenesisSave::LastEra+1;
 	const float Each=(R-L+4)/Ages;
@@ -259,7 +259,7 @@ void UGenesisSession::DrawGoals(AWWHUD& H,float W,float K)
 		const float Left=R-P.Cap(Key,R,Y,true,28)-12;
 		FString Says=Gift?GX("Hədiyyə gözləyir, birini seç","A gift is waiting, choose one","Hediye bekliyor, birini seç"):bEnd?End:Tr(Beside->Az,Beside->En,Beside->Turk);
 		if (!Gift&&!bEnd) Says+=FString::Printf(TEXT("   %d / %d"),Reached(*Beside),Beside->Count);
-		P.Squeeze(Says,Left,Y,18,Left-L,Gift?Copper:Mist,nullptr,2);
+		P.Squeeze(Says,Left,Y,18,Left-L,Gift?Copper:Smoky,nullptr,2);
 	}
 }
 // A new era: its name and what it lets the player make, across the top, out of the way of the view.

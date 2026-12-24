@@ -181,7 +181,7 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
    Hit=L.Hit(MX/K,MY/K,Entries.Num());
   if(Hit>=0&&Hit!=99&&Hit!=BuildHover)C->Sound(C->UiMove,.2f);
   BuildHover=Hit;
-  auto Panel=[&](float X,float Y,float A,float B,FLinearColor Tint){
+  auto Plate1=[&](float X,float Y,float A,float B,FLinearColor Tint){
    Box(L.Left+X*Z,L.Top+Y*Z,A*Z,B*Z,Tint);
   };
   auto Tile=[&](int Id,float X,float Y,float Size){
@@ -191,20 +191,20 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
   };
   static const TArray<FName> Art={"Bench","Chest","Kiln","Base","Wall","Window","Door","Floor","Roof","Stairs","Bio","Pole","Wire","Miner","Smelter","Press","Belt","Splitter","Merger","CoalGen","Pump","Pipe","OilRig","Refinery","FuelGen"};
   Box(0,0,W,1080,Hex(0x061015,.32f));
-  Panel(0,0,1540,816,Ink);
-  Panel(0,0,162,816,Hex(0x101a1d));
+  Plate1(0,0,1540,816,Ink);
+  Plate1(0,0,162,816,Hex(0x101a1d));
   static const FName Face[ShelfCount]={"Campfire","Base","Platform","Windmill","Pole","Smelter","Belt","Pump"};
   auto Draw1=[&](FName K1,float X,float Y,float Size){if(const int Id=Art.IndexOfByKey(K1);Id>=0&&!Pictured(K1))Tile(Id,X,Y,Size);else Icon(H,K1,L.Left+X*Z,L.Top+Y*Z,Size*.95f*Z,K);}; // as it will stand there; the old sheet only for what has no picture of its own
   for(int I=0;I<ShelfCount;I++){
    const float Y=22+97*I;
-   Panel(18,Y,126,88,I==Shelf?Hot:Hit==10+I?Line:Soft);
-   if(I==Shelf)Panel(18,Y,5,88,Copper);
+   Plate1(18,Y,126,88,I==Shelf?Hot:Hit==10+I?Line:Soft);
+   if(I==Shelf)Plate1(18,Y,5,88,Copper);
    if(!Shelves[I].IsEmpty())Draw1(Face[I],81,Y+44,I==Shelf?80:70);
   }
   if(Entries.IsEmpty())H.Text(GX("Bu bölmə sonrakı dövrlərdə açılır","This shelf opens in a later era","Bu bölüm sonraki çağlarda açılır"),L.Left+560*Z,L.Top+390*Z,Muted,1.1f*Z);
   for(int I=0;I<Entries.Num();I++)
-   Panel(186+I*30,42,22,5,Copper);
-  Panel(184,81,1320,1,Line);
+   Plate1(186+I*30,42,22,5,Copper);
+  Plate1(184,81,1320,1,Line);
   H.Text(GX("Tikinti: yerə qoyulanlar","Build: what stands on the ground","Yapı: yere konanlar"),L.Left+186*Z,L.Top+12*Z,Text,1.02f*Z);
   H.Text(Sources(),L.Left+186*Z,L.Top+54*Z,Muted,.9f*Z);
   if(CraftActions)H.DrawTexture(CraftActions,(L.Left+1464*Z)*K,(L.Top+20*Z)*K,44*Z*K,44*Z*K,.75,0,.25,.25);
@@ -212,15 +212,15 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
    const auto& D=S->Catalog->Entries[Entries[I]];
    const float X=184+L.OffsetX(Entries.Num())+334*(I%4),Y=102+L.OffsetY(Entries.Num())+350*(I/4);
    const bool On=Hit==I,Ready=CanMake(D);
-   Panel(X,Y,318,334,On?Copper:Line);
-   Panel(X+2,Y+2,314,330,On?Hex(0x304043):Hex(0x1b272b));
+   Plate1(X,Y,318,334,On?Copper:Line);
+   Plate1(X+2,Y+2,314,330,On?Hex(0x304043):Hex(0x1b272b));
    Draw1(D.Item,X+159,Y+112,On?200:184);
    H.Text(Name(D.Item),L.Left+(X+14)*Z,L.Top+(Y+206)*Z,Text,.88f*Z);
    if(D.Item=="Bench"||D.Item=="Kiln")H.Text(D.Item=="Bench"?GX("Alət və hissələr burada düzəlir","Tools and parts are made here","Alet ve parçalar burada yapılır"):GX("Filiz burada külçəyə əriyir","Ore is smelted into ingots here","Cevher burada külçe olur"),L.Left+(X+14)*Z,L.Top+(Y+186)*Z,Muted,.7f*Z);
    if(D.Power)H.Text(FString::Printf(TEXT("%+.0f kW"),D.Power),L.Left+(X+228)*Z,L.Top+(Y+206)*Z,D.Power>0?Green:Muted,.84f*Z);
    Tile(Ready?30:31,X+293,Y+25,31);
    H.Text(FString::FromInt(I+1),L.Left+(X+14)*Z,L.Top+(Y+10)*Z,On?Copper:Muted,.88f*Z);
-   Panel(X+2,Y+234,314,98,Hex(0x10191c));
+   Plate1(X+2,Y+234,314,98,Hex(0x10191c));
    const float Pitch=310.f/FMath::Max(1,D.Cost.Num());
    int J=0;
    for(const auto& Need:D.Cost){

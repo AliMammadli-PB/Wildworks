@@ -34,7 +34,7 @@ struct FGXWare
 	void Leaf(int32 Now, int32 All, float X, float Y, float Wide, float High, bool bLit)
 	{
 		Cell(X, Y, Wide, High, bLit);
-		P.Write(FString::Printf(TEXT("%d / %d"), Now, All), X + Wide / 2, Y + High / 2, 20, bLit ? GXC::Text : GXC::Mist, nullptr, 1);
+		P.Write(FString::Printf(TEXT("%d / %d"), Now, All), X + Wide / 2, Y + High / 2, 20, bLit ? GXC::Text : GXC::Smoky, nullptr, 1);
 		for (int32 Way = 0; Way < 2; Way++)
 		{
 			const float At = Way ? X + Wide - 38 : X + 10;
@@ -57,7 +57,7 @@ struct FGXWare
 	}
 	void Cross(float X, float Y, bool bLit)
 	{
-		const FLinearColor& V = bLit ? GXC::Text : GXC::Mist;
+		const FLinearColor& V = bLit ? GXC::Text : GXC::Smoky;
 		P.Pen.Line(FVector2D(X - 9, Y - 9), FVector2D(X + 9, Y + 9), 2.5, V, V); P.Pen.Line(FVector2D(X - 9, Y + 9), FVector2D(X + 9, Y - 9), 2.5, V, V); P.Pen.Flush();
 	}
 };

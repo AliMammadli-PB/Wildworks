@@ -192,7 +192,7 @@ void UGenesisSession::DrawChest(AWWHUD& H, float W, float K)
 		const int32 Now1 = bOwn ? Carried() : ChestSum(All), Most1 = bOwn ? PackRoom() : UGenesisSave::Capacity(U->Kind);
 		const bool bFull = Now1 >= Most1 && !(bOwn && bEndless);
 		Ware.Heading(bOwn ? GX("Çanta", "Pack", "Çanta") : Name(U->Kind), X0, P.T + 36, P.Half - 80);
-		Brush.Write(FString::Printf(TEXT("%d / %d"), Now1, Most1), X0, P.T + 100, 20, bFull ? Red : Mist);
+		Brush.Write(FString::Printf(TEXT("%d / %d"), Now1, Most1), X0, P.T + 100, 20, bFull ? Red : Smoky);
 		if (bOver && bOwn == bChestSide) Brush.Box(X0 - 8, P.T + 122, P.Half + 8, 566, Dim);
 		for (int32 I = 0; I < 20; I++)
 		{
@@ -204,7 +204,7 @@ void UGenesisSession::DrawChest(AWWHUD& H, float W, float K)
 			Icon(H, All[N].Item, At.X + (P.Pitch - 8) / 2, At.Y + 60, FMath::Min(P.Pitch - 22, 100.f), K);
 			Ware.Count(FString::FromInt(All[N].Count), At.X + P.Pitch - 8, At.Y + 132, bOwn && !bEndless && All[N].Count >= ItemMost ? Copper : Text);
 		}
-		if (All.IsEmpty()) Brush.Write(GX("Boşdur", "Empty", "Boş"), X0 + (P.Half - 8) / 2, P.T + 196, 20, Mist, nullptr, 1);
+		if (All.IsEmpty()) Brush.Write(GX("Boşdur", "Empty", "Boş"), X0 + (P.Half - 8) / 2, P.T + 196, 20, Smoky, nullptr, 1);
 		// What the mouse is on, in words.
 		if (const int32 N = Leaf1 * 20 + Hover % 100; Hover >= Side * 100 && Hover < Side * 100 + 20 && All.IsValidIndex(N))
 			Brush.Squeeze(Name(All[N].Item) + FString::Printf(TEXT("   ×%d"), All[N].Count), X0, P.T + 719, 20, P.Half - 180, Text);
@@ -215,7 +215,7 @@ void UGenesisSession::DrawChest(AWWHUD& H, float W, float K)
 	{
 		const float X = P.L + 24 + 104 * I;
 		Ware.Cell(X, P.T + 764, 98, 70, Hover == 300 + I, ChestMuch == I);
-		Brush.Squeeze(Often[I], X + 50, P.T + 799, 20, 84, ChestMuch == I ? Text : Mist, nullptr, 1);
+		Brush.Squeeze(Often[I], X + 50, P.T + 799, 20, 84, ChestMuch == I ? Text : Smoky, nullptr, 1);
 	}
 	for (int32 I = 0; I < 2; I++)
 		Ware.Button(I ? GX("Burada olanlardan hamısını qoy", "Lay in all of what is already here", "Burada olanların hepsini koy") : GX("Hamısını götür", "Take everything", "Hepsini al"),

@@ -340,8 +340,8 @@ void UGenesisSession::DrawBuildBar(AWWHUD& H,float W,float K)
 			Icon(H,X.Item,X0+Tile/2,Top+25+Tile/2,Tile-4,K);
 			if (bPlan) Paint.Box(X0,Top+25+Tile-3,Tile*float(X.Have)/FMath::Max(1,X.Need),3,bEnough?GXC::HoloFits:GXC::HoloPlan);
 			Paint.Write(Num,X0+Tile+11,Top+37,25,bEnough?GXC::HoloFits:bPlan?GXC::Text:GXC::HoloPlan,Bold); // too few is no "no": it goes down as a plan
-			if (!X.More.IsEmpty()) Paint.Write(X.More,X0+Tile+20+Paint.Long(Num,25,Bold),Top+38,Small,GXC::Mist);
-			Paint.Write(Name(X.Item),X0+Tile+11,Top+64,Small,GXC::Mist);
+			if (!X.More.IsEmpty()) Paint.Write(X.More,X0+Tile+20+Paint.Long(Num,25,Bold),Top+38,Small,GXC::Smoky);
+			Paint.Write(Name(X.Item),X0+Tile+11,Top+64,Small,GXC::Smoky);
 			X0+=CellWide(X)+Between;
 		}
 	}
@@ -350,7 +350,7 @@ void UGenesisSession::DrawBuildBar(AWWHUD& H,float W,float K)
 	for (const auto& X:Keys)
 	{
 		for (const auto& V:X.Caps) X1+=(V==LeftM||V==WheelM?Paint.Mouse(X1,Top+118,V==WheelM):Paint.Cap(V,X1,Top+118))+6;
-		X1+=4+Paint.Write(X.Say,X1+4,Top+118,Px,GXC::Mist)+Apart;
+		X1+=4+Paint.Write(X.Say,X1+4,Top+118,Px,GXC::Smoky)+Apart;
 	}
 	if (Undoing>0) Paint.Box(Left,Top+High-3,Wide*FMath::Min(1.f,Undoing/UndoHold),3,GXC::HoloBad); // held long enough, it comes down
 }

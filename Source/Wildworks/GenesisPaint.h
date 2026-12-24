@@ -13,7 +13,7 @@
 
 namespace GXC
 {
-	inline const FLinearColor Mist = Hex(0xA3B4B6), Panel = Hex(0x0B1114, .92f), Glow = Hex(0xF28A3C, .17f), Hair = FLinearColor(1, 1, 1, .035f), Dim = FLinearColor(1, 1, 1, .09f);
+	inline const FLinearColor Smoky = Hex(0xA3B4B6), Panel = Hex(0x0B1114, .92f), Glow = Hex(0xF28A3C, .17f), Hair = FLinearColor(1, 1, 1, .035f), Dim = FLinearColor(1, 1, 1, .09f);
 }
 /** The letters of titles and keys: Barlow Condensed, "Medium", "SemiBold" or "Bold". Null if its files are not there; the engine's own font then stands in. */
 TSharedPtr<const FCompositeFont> GXTitleFont();

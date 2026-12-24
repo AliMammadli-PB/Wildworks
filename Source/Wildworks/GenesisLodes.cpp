@@ -6,7 +6,7 @@
 #include "WWIsland.h"
 #include "WWResourceNode.h"
 #include "WWStream.h"
-#include "WWUserSettings.h"
+#include "WWSettings.h"
 #include "Camera/CameraComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"

@@ -85,12 +85,12 @@ void UGenesisSession::Lend(FVector At,double Reach,int32 Most)
 		}
 	}
 }
-void UGenesisSession::Tidy(FName K,AActor* Body,bool bIsle)
+void UGenesisSession::Tidy(FName K,AActor* Body1,bool bIsle)
 {
-	if (!Body) return;
+	if (!Body1) return;
 	const double Wider=K=="Campfire"||K=="Kiln"?70:12;
-	const FBox Under=Body->GetComponentsBoundingBox(true).ExpandBy(FVector(Wider,Wider,30));
-	ALandscapeProxy::AddExclusionBox(Body,Under); // the land's own grass; it comes back by itself when the thing is taken down
+	const FBox Under=Body1->GetComponentsBoundingBox(true).ExpandBy(FVector(Wider,Wider,30));
+	ALandscapeProxy::AddExclusionBox(Body1,Under); // the land's own grass; it comes back by itself when the thing is taken down
 	if (bIsle) if (auto* Isle=AWWIsland::Of(C)) Isle->Mow(Under);
 	if (Herbs.IsEmpty()) return;
 	Unbend();

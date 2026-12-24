@@ -740,7 +740,7 @@ void UGenesisSession::Place()
 		C->Sound(C->UiSelect,.5f);
 		Plot=S->Sites.Num()-1;
 		while(PlotFeed(false,true)) {} // what he carries for it goes in at once
-		if(!S->Seen.Contains("SiteHint")){S->Seen.Add("SiteHint");Feedback(FString::Printf(*Tr(TEXT("Plan qoyuldu. Qalan materialları gətir, plana bax: %s bir-bir əlavə edir, klik hamısını"),TEXT("The plan is set. Bring the rest and look at it: %s adds one piece, a click adds all"),TEXT("Plan kondu. Kalan malzemeleri getir, plana bak: %s tek tek ekler, tıklama hepsini")),*WWKeyName(WWKey("Take"))));ToastTime=7;}
+		if(!S->Seen.Contains("SiteHint")){S->Seen.Add("SiteHint");Feedback(Tr(TEXT("Plan qoyuldu. Qalan materialları gətir, plana bax: %s bir-bir əlavə edir, klik hamısını"),TEXT("The plan is set. Bring the rest and look at it: %s adds one piece, a click adds all"),TEXT("Plan kondu. Kalan malzemeleri getir, plana bak: %s tek tek ekler, tıklama hepsini")).Replace(TEXT("%s"),*WWKeyName(WWKey("Take"))));ToastTime=7;}
 	}
 	else if (Valid&&CanMake(D,true))
 	{

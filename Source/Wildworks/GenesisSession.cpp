@@ -227,9 +227,17 @@ bool UGenesisSession::Save(bool Wait,const TCHAR* Aside,int32 To)
 	S->Bag=C->Inventory->GetStacks();
 	S->Location=S->Down?SafePlace():C->bSwim&&!C->Stood.IsZero()?C->Stood:Above(C->GetActorLocation()+FVector(0,0,C->Stoop)); // nobody wakes in deep water, nor ankle-deep in a deck
 	S->View=S->Down?S->SavedView:C->Controller?C->GetControlRotation():C->GetActorRotation(); // when the window is closed the controller is gone first, and the look it kept with it
+	S->Version=UGenesisSave::Newest;
 	TArray<uint8> Out;
 	if (!UGameplayStatics::SaveGameToMemory(S,Out)) return false;
 	bool Good=GXWritten();
+	// An older game could still open the one from before the choice, and would then write over this one.
+	for (const int32 N:{SlotNo,To})
+		if (!RenewSave(SlotFile(Slot,N)+TEXT("_BeforeDeparture"),S->Catalog))
+		{
+			Feedback(Tr(TEXT("Yaddaş xətası"),TEXT("Save failed"),TEXT("Kayıt hatası")));
+			return false;
+		}
 	GXWriting=Async(EAsyncExecution::ThreadPool,[Out=MoveTemp(Out),File=SlotFile(Slot,To)+Aside]()
 	{
 		return WriteSave(File,Out);

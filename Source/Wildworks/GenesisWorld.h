@@ -191,6 +191,10 @@ class UGenesisSave : public USaveGame
 {
 	GENERATED_BODY()
 public:
+	// 2: there are building plans in it. A game up to 0.9.2 does not know them and would lose them with all that lies in them when it
+	// saves, but it opens nothing except a 1. The default stays 1: what equals the default is not written into the file, and the older
+	// game would then read its own 1. So Save sets it.
+	static constexpr int32 Newest = 2;
 	UPROPERTY() int32 Version = 1;
 	UPROPERTY() int32 NextId = 1;
 	UPROPERTY() int32 Chapter = 0;

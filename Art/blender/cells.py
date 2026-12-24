@@ -7,9 +7,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from plant import *
 pieces.clear()
 
-def words(t, at, yaw, h, mat='ink'): # painted letters, h tall, looking along +X before the yaw
-    c = bpy.data.curves.new('t', 'FONT'); c.body = t; c.size = h * .0138; c.align_x = 'CENTER'; c.align_y = 'CENTER'; c.resolution_u = 2; o = bpy.data.objects.new('t', c); bpy.context.scene.collection.objects.link(o); bpy.context.view_layer.update()
-    me = bpy.data.meshes.new_from_object(o); bpy.data.objects.remove(o); q = len(parts); mesh([(0, v.co.x * 100, v.co.y * 100) for v in me.vertices], [tuple(p.vertices) for p in me.polygons], S(mat)); set_down(q, at, yaw)
 def dial(at, yaw, r, unit, top, v): # a round instrument: a turned rim, a scale with its numbers, a hand, a spot of light on the glass. v: where it stands, 0 to 1
     q = len(parts); A = lambda k: pi * (1.2 - 1.4 * k); lathe((0, 0, 0), [(r * 1.12, 0), (r * 1.12, 1.2), (r * 1.06, 2.2), (r * .97, 2.4), (r * .95, .6)], S('dark'), 'x', 40); lathe((.8, 0, 0), [(r * .97, 0), (r * .97, .15)], S('white'), 'x', 40)
     for i in range(21): a = A(i / 20); b = i % 5 == 0; box((1.0, r * (.80 if b else .84) * cos(a), r * (.80 if b else .84) * sin(a)), (.1, r * (.17 if b else .09), r * (.045 if b else .025)), S('ink'), (a, 0, 0))

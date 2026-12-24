@@ -129,12 +129,12 @@ def f(): # origin: the hole at the ground with the head right up. Down by 150 at
 def f(): # origin as the head's; turns about Z
     lathe((0, 0, 236), [(6.4, 0), (6.4, 236)], S('steel'), 'z', 20); [lathe((0, 0, k), [(6.4, 0), (8.6, 2), (8.6, 14), (6.4, 16)], S('cast'), 'z', 6, .4) for k in (240, 350, 440)]
     R, hi, lo = 27., 236., 44.; turns = 6.2; n = int(turns * 28); V, F = [], []
-    for i in range(n + 1): R = 8.4 + 18.6 * math.sin(pi / 2 * min(1, i / 11)); a = -2 * pi * turns * i / n; z = hi - (hi - lo) * i / n; V += [(6.5 * cos(a), 6.5 * sin(a), z + 1.4), (R * cos(a), R * sin(a), z + 1.1), (R * cos(a), R * sin(a), z - 1.1), (6.5 * cos(a), 6.5 * sin(a), z - 1.4)]
+    for i in range(n + 1): k = min(1, i / 26); R = 7.4 + 19.6 * k * k * (3 - 2 * k); a = -2 * pi * turns * i / n; z = hi - (hi - lo) * i / n; V += [(6.5 * cos(a), 6.5 * sin(a), z + 1.4), (R * cos(a), R * sin(a), z + 1.1), (R * cos(a), R * sin(a), z - 1.1), (6.5 * cos(a), 6.5 * sin(a), z - 1.4)]
     F = [q for i in range(1, n + 1) for k in (4 * i,) for q in ((k - 4, k - 3, k + 1, k), (k - 3, k - 2, k + 2, k + 1), (k - 2, k - 1, k + 3, k + 2))]; mesh(V, F, S('steel'), 1.2)
     lathe((0, 0, lo - 6), [(8, 0), (8, hi - lo + 10)], S('cast'), 'z', 18); lathe((0, 0, lo - 24), [(1, 0), (9, 14), (12, 22), (8, 26)], S('cast'), 'z', 12)
     for i in range(3): # three wings with teeth
         t = 2 * pi * i / 3; q = len(parts); soft(box((14, 0, lo - 8), (26, 5, 13), S('cast'), (0, -.42, 0)), .7); [lathe((9 + k * 6.4, 1, lo - 22 + k * 2.6), [(.5, 0), (2.4, 5), (2.4, 10)], S('steel'), 'z', 8) for k in range(3)]; set_down(q, (0, 0, 0), t)
-    lumps(lambda Q: (lambda a, r, i: (r * cos(a), r * sin(a), hi - (hi - lo) * i + 3.4))(*(lambda i: (-2 * pi * turns * i, Q.uniform(11, 22), i))(Q.uniform(.12, .97))), 70, (1.8, 4.6), 11)
+    lumps(lambda Q: (lambda a, r, i: (r * cos(a), r * sin(a), hi - (hi - lo) * i + 3.4))(*(lambda i: (-2 * pi * turns * i, Q.uniform(11, 22), i))(Q.uniform(.17, .97))), 70, (1.8, 4.6), 11)
 
 def wheel(): # the flywheel of the crusher turns in the game: cut out of the finished model, it goes on wearing that one's sheet
     import numpy as N

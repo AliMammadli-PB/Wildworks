@@ -32,7 +32,7 @@ RAIN = '''float3 d=-V;
   const float RR[7]={75.,130.,230.,410.,730.,1300.,2300.}, CELL[7]={5.,4.,4.2,5.2,7.,10.,16.}, WIDE[7]={.34,.27,.24,.24,.3,.45,.7}, FULL[7]={.3,.6,.85,.9,.8,.62,.45};
   [unroll] for(int k=0;k<7;k++)
   {
-    float kf=float(k), r=RR[k], z=e*r, around=6.2831853*r, seen=saturate((far_-r*sqrt(1.+e*e))/(r*.06)+1.)*(k<3?Near:1.);
+    float kf=float(k), r=RR[k], z=e*r, around=6.2831853*r, seen=saturate((far_-r*sqrt(1.+e*e))/(r*.06)+1.)*(k<5?Near:1.);   // under a roof nothing falls nearer than 13 m: rooms are deep
     float n=floor(around/CELL[k]*lerp(1.,1.25,Snow)), cell=around/n;
     float u=(az+dot(Lean,float2(-h.y,h.x))*z/around)*n+kf*.37, i=floor(u); i-=n*floor(i/n);
     float s=frac(sin((i+kf*71.3)*12.9898)*43758.5453), speed=lerp(780.+330.*s,85.+55.*s,Snow), gap=lerp(74.+7.*kf,48.+15.*kf,Snow);

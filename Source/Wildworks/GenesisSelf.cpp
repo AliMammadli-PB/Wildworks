@@ -357,7 +357,7 @@ void UGenesisSession::SelfTick(float Dt)
 	// The next thing to do. The first two ages he thinks through aloud, step by step; later the page in the corner is enough, until the
 	// player is stuck on it. And he thinks of it where it can be done.
 	const auto* Want=NextGoal();
-	const FString ThisGoal=Want&&!bEndless?TEXT("goal.")+Want->Item.ToString():FString();
+	const FString ThisGoal=Want&&!bEndless?TEXT("goal.")+(Want->Item=="PlayerHouse"?FString(TEXT("House")):Want->Item.ToString()):FString();
 	if (ThisGoal!=SelfGoal) {SelfGoal=ThisGoal;SelfGoalAt=Now;}
 	if (!ThisGoal.IsEmpty()&&!C->bSwim&&!IsModal()&&!Planning()&&(Much>2||S->Era<=1||Now-SelfGoalAt>300))
 	{

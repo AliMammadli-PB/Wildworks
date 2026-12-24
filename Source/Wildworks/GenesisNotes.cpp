@@ -110,7 +110,7 @@ void UGenesisSession::SearchTick()
 	const auto Morning=[](float T){return FMath::FloorToInt32((T/180+2)/24);}; // how many times it has been six
 	if (!SearchOn())
 	{
-		const auto* House=Eras()[1].Goals.FindByPredicate([](const FGXGoal& G){return G.Item=="House";});
+		const auto* House=Eras()[1].Goals.FindByPredicate([](const FGXGoal& G){return G.Item=="PlayerHouse";});
 		if (S->HouseAt<0&&House&&Reached(*House)>=House->Count) S->HouseAt=S->Time;
 		const bool bPage=TrailRead()>0||!S->CampNote.IsZero(); // a save from before this was kept
 		if (!WWFriends::Begins(ShortCall(),S->Age(),S->HouseAt>=0,Morning(S->Time)>Morning(S->HouseAt),Morning(S->Time),bPage)) return;
@@ -391,7 +391,9 @@ void UGenesisSession::NotesTest()
 	const auto Made1=S->Made;const float Began=S->SearchAt,Roof=S->HouseAt,Hour1=S->Time;const bool bPlaced1=bPlaced;
 	bPlaced=false;S->SearchAt=S->HouseAt=-1;S->Era=0;S->Notes.Reset();S->CampNote=FVector::ZeroVector;S->Made.Reset();S->Time=1800;
 	SearchTick();Expect(!SearchOn()&&!MayLie("orange_canopy")&&!MayLie("camp")&&MayLie("mechanic"),TEXT("nobody is looked for before there is a house"));
-	S->Did("Base");S->Did("Wall",3);S->Did("Door");S->Did("Roof");
+	S->Did("Base");S->Did("Wall",3);S->Did("Door");S->Did("Roof");S->Did("Trap",3);
+	SearchTick();Expect(S->HouseAt<0,TEXT("a hut of parts or three traps are not his house"));
+	S->Did("PlayerHouse");
 	SearchTick();Expect(!SearchOn()&&S->HouseAt==1800,TEXT("nor on the day it is built"));
 	S->Time=4100;SearchTick();Expect(SearchOn()&&MayLie("orange_canopy")&&MayLie("mast")&&!MayLie("blue_canopy")&&!MayLie("davits"),TEXT("the search begins with the first morning in it"));
 	S->Notes.Add("mast");Expect(MayLie("blue_canopy")&&!MayLie("lake_house")&&!MayLie("camp"),TEXT("one page leads to the next"));

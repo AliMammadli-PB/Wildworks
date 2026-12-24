@@ -52,7 +52,7 @@ def roof_z(x): return EAVES + 16 + RISE * (1 - abs(x) / X)      # the lower side
 def casing(along, at, hole, sill=True): # planks round an opening
     p, q, f, t = hole; d = 15.; put_ = lambda u, z: (at, u, z) if along else (u, at, z); face = (1, 0, 0) if along else (0, 1, 0)
     for u in (p + 1.5, q - 1.5): board(put_(u, f), put_(u, t), 2 * d, 4, (0, 1, 0) if along else (1, 0, 0), 'Beam', .6, .1)
-    board(put_(p - 2, t - 1.5), put_(q + 2, t - 1.5), 2 * d, 4, (0, 0, 1), 'Beam', .6, .1); sill and board(put_(p - 6, f + 1), put_(q + 6, f + 1), 2 * d + 6, 4.4, (0, 0, 1), 'Beam', .8, .2)
+    board(put_(p - 2, t - 1.5), put_(q + 2, t - 1.5), 2 * d + 1.4, 4, (0, 0, 1), 'Beam', .6, .1); sill and board(put_(p - 6, f + 1), put_(q + 6, f + 1), 2 * d + 6, 4.4, (0, 0, 1), 'Beam', .8, .2)
 def window(along, at, hole):
     casing(along, at, hole); p, q, f, t = (hole[0] + 4, hole[1] - 4, hole[2] + 3.4, hole[3] - 3.6); put_ = lambda u, z: (at, u, z) if along else (u, at, z); face = (1, 0, 0) if along else (0, 1, 0); m = (p + q) / 2
     for u in (p + 2.4, m, q - 2.4): board(put_(u, f), put_(u, t), 4.6, 4, face, 'Beam', .5, 0)

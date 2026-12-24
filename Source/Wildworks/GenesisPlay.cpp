@@ -87,6 +87,13 @@ void UGenesisSession::Interact()
 		return;
 	}
 	if (U->Kind=="Door"){U->Open=!U->Open;if(!U->Open)Self("build.Door");Clatter(TEXT("door_creak"),2,TEXT("creak"),3,U->Pos+FVector(0,0,110),.5f,1.f,false);return;}
+	if (U->Kind=="PlayerHouse")
+	{
+		if (!AtHouseDoor(*U)) return;
+		U->Open=!U->Open;
+		Clatter(TEXT("door_creak"),2,TEXT("creak"),3,U->Pos+FRotator(0,U->Yaw,0).RotateVector(FVector(243,0,110)),.5f,1.f,false);
+		return;
+	}
 	if (U->Kind=="Switch"){U->Open=!U->Open;S->Connect();C->Sound(C->UiSelect,.7f);return;}
 	if(U->Tripped)
 	{
@@ -900,11 +907,12 @@ void UGenesisSession::Tick(float Dt)
 	}
 	for(int32 I=0;I<S->Units.Num();I++)
 	{
-		auto& U=S->Units[I];if(U.Kind!="Door")continue;
+		auto& U=S->Units[I];if(U.Kind!="Door"&&U.Kind!="PlayerHouse")continue;
 		const float Old=U.Progress;
 		U.Progress=FMath::FInterpConstantTo(U.Progress,U.Open?1.f:0.f,Dt,2.2f);
 		if(Old>0&&U.Progress<=0)Clatter(TEXT("door_shut"),3,TEXT("impact_wood_heavy"),5,U.Pos+FVector(0,0,110),.55f,1.f,false);
-		if(Old!=U.Progress||U.Open)
+		if(U.Kind=="PlayerHouse"){if(Old!=U.Progress)SwingDoor(U,Bodies[I]);}
+		else if(Old!=U.Progress||U.Open)
 		{
 			const FRotator R(0,U.Yaw+U.Progress*95,0);
 			const FVector Pivot(0,65,0);

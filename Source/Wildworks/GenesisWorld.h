@@ -257,7 +257,7 @@ public:
 	UPROPERTY() int32 NightOn = -1;
 	UPROPERTY() bool NightBad = false;
 	UPROPERTY() float ShipAt = 0; // when the ship was first heard on the receiver
-	UPROPERTY() float HouseAt = -1; // when the first house stood, or the three traps of a hunter; -1: not yet
+	UPROPERTY() float HouseAt = -1; // when his house stood (or by the older rule a house of parts, or three traps); -1: not yet
 	UPROPERTY() float SearchAt = -1; // when the search for the two friends began: the first morning after that (GenesisNotes.cpp)
 	UPROPERTY() FVector CampNote = FVector::ZeroVector; // where Nigar left hers by the player's fire; zero: she has not come yet
 	UPROPERTY() int32 LastFire = 0; // the fire the player sat by last

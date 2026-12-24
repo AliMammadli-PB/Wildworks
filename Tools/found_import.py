@@ -12,7 +12,7 @@ SOFT = ('Branch', 'Leaf', 'Fiber', 'Rope', 'Berry', 'Meat', 'Roast', 'Fish', 'Fi
 KIND = json.loads((SRC / 'models.json').read_text(encoding='utf-8'))   # where each of the island's belongs, and whether one bumps into it
 SOFT += tuple(n for n, k in KIND.items() if k['bump'] not in ('block', 'mesh') and k['place'] != 'built by the player')   # what the player builds is aimed at, so it is solid
 CLOTH = {f'GX_{n}': SRC.parents[1] / f'film/{n}.glb' for n in ('CanopyHung', 'CanopySnow', 'CanopyHeath')}   # the three parachutes, where the film left them
-DENSE = ('LakeHouse', 'Cliff', 'Rubble', 'ShoreRock', 'Clump', 'RootGround', 'DeadTree', 'Wreck', 'Driftwood', 'Pine', 'FirYoung', 'StoneGroup', 'Patch', 'Spruce', 'SnowDrift', 'WoodWild', 'WoodPile', 'TrunkTwigs', 'StreamBank', 'GravelSpit', 'WetStones', 'Shingle', 'Scree', 'FirCarpet', 'RootBank', 'Tree_', 'SeaRock', 'SeaStack', 'MountainRock', 'PlaneHull', 'Mine', 'Lode')   # many triangles or many of them: Nanite
+DENSE = ('LakeHouse', 'PlayerHouse', 'Cliff', 'Rubble', 'ShoreRock', 'Clump', 'RootGround', 'DeadTree', 'Wreck', 'Driftwood', 'Pine', 'FirYoung', 'StoneGroup', 'Patch', 'Spruce', 'SnowDrift', 'WoodWild', 'WoodPile', 'TrunkTwigs', 'StreamBank', 'GravelSpit', 'WetStones', 'Shingle', 'Scree', 'FirCarpet', 'RootBank', 'Tree_', 'SeaRock', 'SeaStack', 'MountainRock', 'PlaneHull', 'Mine', 'Lode')   # many triangles or many of them: Nanite
 shared = {}   # one material for all clumps, one for all patches
 tools, eal, lib = u.AssetToolsHelpers.get_asset_tools(), u.EditorAssetLibrary, u.MaterialEditingLibrary
 sms, reg = u.get_editor_subsystem(u.StaticMeshEditorSubsystem), u.AssetRegistryHelpers.get_asset_registry()
@@ -107,14 +107,14 @@ for f in sorted(SRC.glob('GX_*.glb')) + sorted(CLOTH.values()):
     if name.startswith(('GX_Shingle', 'GX_Scree', 'Shingle', 'Scree')):   # thousands lie flat on the ground: neither the rays nor Lumen's far light need them
         try: mesh.set_editor_property('support_ray_tracing', False)
         except Exception as e: u.log_warning(f'{name} support_ray_tracing: {e}')
-    s = sms.get_nanite_settings(mesh); dense = any(w in name for w in DENSE) and not name.endswith('Panes')
+    s = sms.get_nanite_settings(mesh); dense = any(w in name for w in DENSE) and not name.endswith(('Panes', 'HouseDoor'))
     if s.enabled != dense or dense:
         s.enabled = dense
         needles = name.startswith(('Pine', 'FirYoung', 'Spruce', 'SnowSpruce', 'Tree_'))
         if needles:   # what the axe feels for is the plain mesh behind Nanite's: a tenth of the needles, but the trunk in its shape
             try: s.fallback_target = u.NaniteFallbackTarget.PERCENT_TRIANGLES; s.fallback_percent_triangles = .12
             except Exception as e: u.log_warning(f'WW nanite fallback: {e}')
-        elif name.startswith(('LakeHouse', 'WreckStern', 'Mine', 'PlaneHull', 'Lode')) and not kin:   # one walks in these: the plain mesh behind Nanite's is their floor and their walls. Left to itself it may be off by a hundredth of the whole length
+        elif name.startswith(('LakeHouse', 'PlayerHouse', 'WreckStern', 'Mine', 'PlaneHull', 'Lode')) and not kin:   # one walks in these: the plain mesh behind Nanite's is their floor and their walls. Left to itself it may be off by a hundredth of the whole length
             e = mesh.get_bounds().box_extent
             try: s.fallback_target = u.NaniteFallbackTarget.RELATIVE_ERROR; s.fallback_relative_error = min(1., 100. / (2 * (e.x ** 2 + e.y ** 2 + e.z ** 2) ** .5))   # about a centimetre
             except Exception as x: u.log_warning(f'WW nanite floor: {x}')

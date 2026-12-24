@@ -23,7 +23,7 @@ def lag(item): r = R.get(item, {}); return (r.get('time') or 2) + 8 + max([lag(i
 P = 'Belt*%d Wire*%d'
 ERAS = [  # name, made by hand, built, by machine
     ('Mesolithic', 'Rope*1 Axe*1 Wood*8', 'Campfire*1', ''),
-    ('Neolithic', 'Pick*1', 'Bench*1 Base*1 Wall*3 Door*1 Roof*1 Bed*1 Kiln*1', ''),
+    ('Neolithic', 'Pick*1', 'PlayerHouse*1 Bench*1 Bed*1 Kiln*1', ''),
     ('Copper Age', 'Copper*12 Cable*4', 'Windmill*1 Miner*1 Chest*1 Wire*1 Belt*1', 'CopperOre*60'),
     ('Iron Age', 'Ingot*7 Gear*2', 'Smelter*1 Press*1 Miner*1 Windmill*2 Chest*1 Belt*3 Wire*5 Pole*1', 'Plate*150'),
     ('Industrial Revolution', 'Concrete*8', 'Miner*1 Pump*1 CoalGen*1 Platform*4 Chest*1 Belt*2 Wire*3 Pipe*1', 'Coal*200'),

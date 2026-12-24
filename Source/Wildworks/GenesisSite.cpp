@@ -27,7 +27,7 @@ void UGenesisSession::Holo(AStaticMeshActor* A)
 	auto* Root=A->GetStaticMeshComponent();
 	// What a building gets beside its body when it stands belongs to its drawing too.
 	struct FExtra {FName Of,Has;FVector At;float Turn;};
-	static const FExtra Extras[]={{"Door","DoorFrame",FVector::ZeroVector,0},{"Windmill","Rotor",FVector(62,0,742),0},{"OilRig","Beam",FVector(0,0,252),0},{"Forester","Grab",FVector(-46,34,197),-67},{"MinerBig","MinerHead",FVector(-20,0,0),0},{"MinerBig","MinerAuger",FVector(-20,0,0),0},{"MinerBig","MinerWheel",FVector(101,-57,96),0}};
+	static const FExtra Extras[]={{"Door","DoorFrame",FVector::ZeroVector,0},{"PlayerHouse","PlayerHouseDoor",FVector(243,47.5,0),0},{"PlayerHouse","PlayerHousePanes",FVector::ZeroVector,0},{"Windmill","Rotor",FVector(62,0,742),0},{"OilRig","Beam",FVector(0,0,252),0},{"Forester","Grab",FVector(-46,34,197),-67},{"MinerBig","MinerHead",FVector(-20,0,0),0},{"MinerBig","MinerAuger",FVector(-20,0,0),0},{"MinerBig","MinerWheel",FVector(101,-57,96),0}};
 	for (const auto& X:Extras) if (Root->GetStaticMesh()&&Root->GetStaticMesh()==Model(X.Of))
 	{
 		auto* More=NewObject<UStaticMeshComponent>(A);

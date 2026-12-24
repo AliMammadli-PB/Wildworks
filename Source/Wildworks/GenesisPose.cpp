@@ -681,6 +681,7 @@ void UGenesisSession::WeatherTick(float Dt)
 	for(const auto& U:S->Units)
 		if ((U.Kind=="Roof"||U.Kind=="Floor"||U.Kind=="RoofSlope"||U.Kind=="RoofPeak")&&U.Pos.Z+(U.Kind=="Roof"||U.Kind=="Floor"?0:150)>C->Camera->GetComponentLocation().Z &&
 			(U.Pos-C->GetActorLocation()).GetAbs().X<150 && FMath::Abs(U.Pos.Y-C->GetActorLocation().Y)<150){Covered=true;break;}
+		else if (InRoom(U,C->Camera->GetComponentLocation())) {Covered=true;break;}
 	const bool Below1=InMine(C->GetActorLocation());
 	if((RoofLook-=Dt)<=0){RoofLook=.25f;bOverhead=!Below1&&Overhead();}
 	Covered|=Below1||bOverhead;

@@ -28,6 +28,7 @@ void UGenesisSession::AddUnit(FName K,FVector Where,float Heading,int32 Parent,i
 	U.Id=Id>0?Id:S->NextId++; U.Kind=K; U.Pos=Where; U.Yaw=Heading; U.Parent=Parent; U.Big=bBig&&Shape(K)!=K;
 	SpawnUnit(U);
 	Tidy(K,Bodies.Last().Body.Get());
+	if (K=="PlayerHouse") ClearWood(HouseMiddle(Where,Heading),HouseWide);
 	S->Connect();
 }
 void UGenesisSession::SpawnUnit(const FGXUnit& U)
@@ -53,6 +54,7 @@ void UGenesisSession::SpawnUnit(const FGXUnit& U)
 	if (U.Kind=="Forester") V.Part=Spawn("Grab",U.Pos+Face.RotateVector(FVector(-46,34,197)),U.Yaw-67,false);
 	if (V.Part.IsValid()) V.Part->GetStaticMeshComponent()->SetCastShadow(true);
 	if (U.Kind=="Door") V.Part=Spawn("DoorFrame",U.Pos,U.Yaw); // stays while the leaf swings
+	if (U.Kind=="PlayerHouse") Hang(U,V);
 }
 void UGenesisSession::AddLink(int32 From,int32 To,FName Kind,int32 Out,int32 In,const FGXLay& Lay)
 {
@@ -137,7 +139,7 @@ FString UGenesisSession::Sources() const
 void UGenesisSession::Select(FName K)
 {
 	Building=K; C->BuildPick=1; SideTurn=0; SideOf=0; bDraft=false; StartId=0;StartGate=-1;StartOut=true;Unlead();CutLink=-1;
-	Yaw=FMath::GridSnap(C->GetControlRotation().Yaw,90.);
+	Yaw=FMath::GridSnap(C->GetControlRotation().Yaw+(K=="PlayerHouse"?180.:0.),90.); // his house turns its door to him
 	if(Preview.IsValid())Preview->Destroy();
 	Preview.Reset();
 	if(S->Def(K)->Group=="Link")return;
@@ -443,7 +445,8 @@ void UGenesisSession::LookAt()
 		if (Held1) T=Held1;
 	}
 	const bool Flat=Plot<0&&IsGround(H);
-	const bool Floor=T && Deck(T->Kind);
+	const bool bRoom=T&&Plot<0&&K!="Base"&&K!="Stairs"&&K!="PlayerHouse"&&!WallPiece(K)&&InHouse(*T,Aim); // the floor of his own house; it has its walls
+	const bool Floor=T&&(Deck(T->Kind)||bRoom);
 	Placement=Aim;
 	Valid=(Flat||Floor)&&H.ImpactNormal.Z>.86;
 	Fault=Valid?NAME_None:Flat||Floor?FName("Slope"):FName("Stand");
@@ -452,6 +455,18 @@ void UGenesisSession::LookAt()
 		// On a wall, on the side the player stands on.
 		Valid=T&&(T->Kind=="Wall"||T->Kind=="Window")&&FMath::Abs(H.ImpactNormal.Z)<.3;
 		if (Valid) {Support=T->Id;Yaw=H.ImpactNormal.Rotation().Yaw;}
+	}
+	else if (K=="PlayerHouse")
+	{
+		// The door looks at the player, and the house stands as far off as it must for him not to be inside it.
+		FVector Off1=D.GetSafeNormal2D();
+		if (Off1.IsNearlyZero()) Off1=FRotator(0,C->GetControlRotation().Yaw,0).Vector();
+		FVector At1=Aim;
+		for (int32 N=0;N<16&&HouseHolds(At1,Yaw,C->GetActorLocation(),60);N++) At1+=Off1*50;
+		Placement=FVector(FMath::GridSnap(At1.X,10.),FMath::GridSnap(At1.Y,10.),0);
+		Valid=Flat;
+		if (!Flat) {Placement.Z=Aim.Z;Fault="Stand";}
+		else if (const FName Why1=HouseSits(Placement,Yaw);!Why1.IsNone()) {Valid=false;Fault=Why1;}
 	}
 	else if (K=="Base"&&T&&T->Kind=="Platform")
 	{
@@ -558,6 +573,7 @@ void UGenesisSession::LookAt()
 			const FVector Put1=T->Pos+Lies.RotateVector(In);
 			Placement.X=Put1.X;Placement.Y=Put1.Y;
 		}
+		if (bRoom&&!HouseSpot(K,*T)) {Valid=false;Fault="Stand";}
 		if(Floor) Support=T->Id;
 		const bool bAway=!Seat&&K=="Miner"&&LodeFor(Aim); // there is a free one in this deposit, but not here
 		if(Seat)Placement=Seat->Seat; // and stands level there
@@ -631,6 +647,7 @@ FVector UGenesisSession::RoomOf(FName K,FVector Where,const FQuat& R,FVector& Mi
 	if (K=="Door") Half.Y=145;
 	if (WallPiece(K)) Half.Y-=10;
 	if (K=="Base") {Half.Z=5;Middle=Where-FVector(0,0,5);}
+	if (K=="PlayerHouse") {Half.Z=215;Middle.Z=Where.Z+225;} // from a hand over its floor to the ridge: what is lower is stone in the ground
 	if (K=="Roof"||K=="Floor") Half.X=Half.Y=142; // the beams at its edge lie in those of its neighbour
 	if (UGenesisSave::Crate(K)) if (const double Sunk=FMath::Max(0.,Bounds.BoxExtent.Z-Bounds.Origin.Z);Sunk>0) {Half.Z-=Sunk/2;Middle.Z+=Sunk/2;} // its skids go into the ground
 	Half=(Half-FVector(2)).ComponentMax(FVector(1));
@@ -687,6 +704,7 @@ void UGenesisSession::AfterBuilt()
 	if (U.Parent<=0&&K!="FishTrap") WWPuff(C,U.Pos+FVector(0,0,8),FLinearColor(.42f,.36f,.28f,.1f),1.1f,3);
 	if (K=="Miner") if (const auto* Bed=DepositAt(U.Pos)) {U.Ore=Bed->Item;U.Rich=Bed->Rich;}
 	S->Milestones.AddUnique(K);
+	if (K=="PlayerHouse") S->Milestones.AddUnique("Roof");
 	if (Pitched(K)) {S->Did("Roof");S->Milestones.AddUnique("Roof");} // a roof is a roof
 }
 void UGenesisSession::Place()
@@ -932,6 +950,7 @@ FString UGenesisSession::WhyNotHere()
 		return Rock+FString::Printf(TEXT(".   %s   %.0f m"),*DepositName(Of),FMath::Sqrt(Off)/100);
 	}
 	if(Fault=="Water")return Tr(TEXT("Suda qurulmur. Suyun üstündən meydança keçir"),TEXT("Not in water. Lay a deck over it"),TEXT("Suya kurulmaz. Suyun üstüne platform kur"));
+	if(Fault=="Slope"&&Building=="PlayerHouse")return Tr(TEXT("Yer ev üçün maildir. Daha düz yer seç və ya evi döndər"),TEXT("The ground is too steep for the house. Choose a more level place or turn it"),TEXT("Zemin ev için eğimli. Daha düz bir yer seç ya da evi döndür"));
 	if(Fault=="Slope")return Tr(TEXT("Yer maildir. Düz yer seç və ya meydança qur"),TEXT("The ground is too steep. Choose a level place or build a deck"),TEXT("Zemin eğimli. Düz yer seç ya da platform kur"));
 	if(Building=="Socket")return Tr(TEXT("Rozetka divardan asılır, divara bax"),TEXT("A socket hangs on a wall, look at one"),TEXT("Priz duvara asılır, duvara bak"));
 	if(WallPiece(Building)||Building=="Stairs")return Tr(TEXT("Evin bünövrəsinin üstündə qurulur, bünövrəyə bax"),TEXT("It stands on the foundation of a house, look at one"),TEXT("Evin temelinin üstüne kurulur, temele bak"));

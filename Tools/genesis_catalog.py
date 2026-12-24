@@ -68,6 +68,7 @@ add('Bench','İş masası/Workbench/Tezgah','Build','8*Wood 4*Stone',era=1)
 add('Chest','Sandıq/Chest/Sandık','Build','6*Plank',era=1)
 add('Kiln','Odun sobası/Kiln/Ocak','Build','12*Stone 5*Clay',era=1)
 add('Bed','Çarpayı/Bed/Yatak','Build','4*Plank 8*Leaf',era=1)
+add('PlayerHouse','Evim/My house/Evim','Build','40*Wood 20*Stone 10*Rope 10*Leaf',era=1)   # the goal of the era: with the stone axe alone, three to four minutes of gathering
 add('Base','Bünövrə/Foundation/Temel','Build','3*Plank 2*Stone',era=1)
 add('Wall','Divar/Wall/Duvar','Build','2*Plank',era=1)
 add('Window','Pəncərə/Window/Pencere','Build','2*Plank',era=1)

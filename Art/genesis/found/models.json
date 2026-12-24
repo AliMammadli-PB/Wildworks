@@ -376,5 +376,15 @@
  "Salt": {"place": "carried", "bump": "none", "axe": false, "note": "rock salt, square broken", "triangles": 10362},
  "Lantern": {"place": "in the hand and in the bag", "bump": "none", "axe": false, "note": "takes the place of the one in CampKit: same height and foot; brass, glass (blended) and GX_LampGlow, 3 surfaces", "triangles": 10901},
  "Container": {"place": "built by the player, belts run through it", "bump": "block", "axe": false, "note": "420 x 234 x 242, feet to 25 under the ground; port faces at X -210 (in, blue) and 210 (out, orange), opening Y -36 to 36, Z 44 to 112, belt top 62, belt end 14 in", "triangles": 35332},
- "BeltTray": {"place": "on belts, under loose goods", "bump": "none", "axe": false, "note": "44 x 40 x 16, open on top, origin under its middle; its floor inside is at 1.6", "triangles": 272}
+ "BeltTray": {"place": "on belts, under loose goods", "bump": "none", "axe": false, "note": "44 x 40 x 16, open on top, origin under its middle; its floor inside is at 1.6", "triangles": 272},
+ "HeapIronOre": {"place": "in GX_BeltTray, 1.6 over its origin", "bump": "none", "axe": false, "note": "the lumps of GX_IronOre, surface at 512", "triangles": 1924},
+ "HeapCopperOre": {"place": "in GX_BeltTray, 1.6 over its origin", "bump": "none", "axe": false, "note": "the lumps of GX_CopperOre, surface at 512", "triangles": 1924},
+ "HeapStone": {"place": "in GX_BeltTray, 1.6 over its origin", "bump": "none", "axe": false, "note": "the lumps of GX_Stone, surface at 512", "triangles": 1900},
+ "HeapCoal": {"place": "in GX_BeltTray, 1.6 over its origin", "bump": "none", "axe": false, "note": "the lumps of GX_Coal, surface at 512", "triangles": 1924},
+ "HeapClay": {"place": "in GX_BeltTray, 1.6 over its origin", "bump": "none", "axe": false, "note": "the lumps of GX_Clay, surface at 512", "triangles": 1950},
+ "HeapSand": {"place": "in GX_BeltTray, 1.6 over its origin", "bump": "none", "axe": false, "note": "the lumps of GX_Sand, surface at 512", "triangles": 1804},
+ "HeapQuartz": {"place": "in GX_BeltTray, 1.6 over its origin", "bump": "none", "axe": false, "note": "the lumps of GX_Quartz, surface at 512; two surfaces, the crystals are blended", "triangles": 1864},
+ "HeapTitanium": {"place": "in GX_BeltTray, 1.6 over its origin", "bump": "none", "axe": false, "note": "the lumps of GX_Titanium, surface at 512", "triangles": 1924},
+ "HeapSulfur": {"place": "in GX_BeltTray, 1.6 over its origin", "bump": "none", "axe": false, "note": "the lumps of GX_Sulfur, surface at 512", "triangles": 996},
+ "HeapSalt": {"place": "in GX_BeltTray, 1.6 over its origin", "bump": "none", "axe": false, "note": "the lumps of GX_Salt, surface at 512", "triangles": 1926}
 }

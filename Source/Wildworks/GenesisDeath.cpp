@@ -164,7 +164,7 @@ bool UGenesisSession::DrawDead(AWWHUD& H,float W,float K)
 	if (Waking>0) {Box(0,0,W,1080,FLinearColor::Black);return true;}
 	if (FadeIn>0) Box(0,0,W,1080,FLinearColor(0,0,0,FMath::SmoothStep(0.f,1.f,FadeIn))); // and the game is drawn over it as always
 	if (Dead<=0) return false;
-	Box(0,0,W,1080,FLinearColor(.05f,.004f,.002f,.74f*FMath::SmoothStep(.2f,1.6f,Dead)));
+	Box(0,0,W,1080,Hex(0x0B1114,.8f*FMath::SmoothStep(.2f,1.6f,Dead)));
 	const float Show=FMath::SmoothStep(.8f,GXDeadWait+.5f,Dead);
 	if (Show<=0) return true;
 	FGXPaint P(H,W,K);

@@ -1,6 +1,7 @@
 // Where a belt, a pipe or a wire can go. While one of them is in the hand the gates and sockets near by are drawn on the screen, over whatever
 // stands before them, an arrow out of the machine and an arrow into it, and the aim takes the nearest that fits. Nothing is drawn or looked for otherwise.
 #include "GenesisSession.h"
+#include "GenesisPaint.h"
 #include "Algo/Reverse.h"
 #include "GenesisPen.h"
 #include "WWCharacter.h"
@@ -290,11 +291,11 @@ void UGenesisSession::DrawFull(AWWHUD& H,float K)
 		if (!UGenesisSave::Store(U.Kind)||FVector::DistSquared(U.Pos,Eye)>1500.*1500||!S->Full(U,NAME_None)) continue;
 		const FVector P=H.Project(U.Pos+FVector(0,0,U.Kind=="Container"?275:165));
 		if (P.Z<=0) continue;
-		const FString Word=GX("DOLU","FULL","DOLU")+FString::Printf(TEXT("   %d"),UGenesisSave::Capacity(U.Kind));
-		const float X=P.X/K,Y=P.Y/K,Wide=Word.Len()*9.2f+24;
+		const FString Word=GX("Dolu","Full","Dolu")+FString::Printf(TEXT("   %d"),UGenesisSave::Capacity(U.Kind));
+		const float X=P.X/K,Y=P.Y/K,Wide=FGXPaint(H,H.Canvas->ClipX/K,K).Long(Word,20,TEXT("SemiBold"))+28;
 		H.DrawRect(GXC::Ink,(X-Wide/2)*K,(Y-17)*K,Wide*K,34*K);
 		H.DrawRect(GXC::Red,(X-Wide/2)*K,(Y-17)*K,3*K,34*K);
-		H.Text(Word,X-Wide/2+13,Y-12,GXC::Red,.86f);
+		FGXPaint(H,H.Canvas->ClipX/K,K).Write(Word,X-Wide/2+16,Y,20,GXC::Red,TEXT("SemiBold"));
 	}
 }
 // dev: part of -gxeratest. A miner, a smelter and a chest in a row, found by the aim from the side where their gates are hidden.

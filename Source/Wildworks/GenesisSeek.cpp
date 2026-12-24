@@ -87,7 +87,7 @@ void UGenesisSession::DrawSeek(AWWHUD& H,float W,float K,bool bHeld)
 	FGXPen Pen{H.Canvas->Canvas,K,{}};
 	// Px: the height of the letters' line as the design counts it. Align: 0 from X on, 1 round X, 2 up to X. Y is the middle of the line.
 	// Names and numbers in the letters of the menus, which are narrow and so a little larger; the rest in the plain ones.
-	const FGXPaint Paint(H,W,K);
+	FGXPaint Paint(H,W,K);
 	auto Long=[&](const FString& V,float Px,bool bBold){return bBold?Paint.Long(V,Px*1.2f,TEXT("SemiBold")):Paint.Long(V,Px);};
 	auto Write=[&](FString V,float X,float Y,float Px,const FLinearColor& Tint,int32 Align=1,bool bBold=false)
 	{
@@ -162,10 +162,12 @@ void UGenesisSession::DrawSeek(AWWHUD& H,float W,float K,bool bHeld)
 	Pen.Flush();
 	const FString Ways[]={GX("Şq","E","D"),GX("C","S","G"),GX("Q","W","B"),GX("Ş","N","K")}; // east first, as the yaw counts; the map has north up, which is -Y
 	for (int32 I=0;I<4;I++) if (const float T=FMath::FindDeltaAngleDegrees(Facing,90.f*I);FMath::Abs(T)<Room-3) Write(Ways[I],W/2+T/Room*Half,Y-25,19,I==3?SeekCopper:SeekWhite,1,true);
+	auto Under=[&](float X0,float X1,float Yn,float High){Pen.Quad({X0,Yn-High/2},{X1,Yn-High/2},{X1,Yn+High/2},{X0,Yn+High/2},Hex(0x0B1114,.72f),Hex(0x0B1114,.72f));Pen.Flush();}; // so that words read on a bright sky
 	auto Named=[&](const FString& What,const FVector& At,float X,float Yn,float A) // the name, and the distance in copper after it, together round X
 	{
 		const FString Far=Metres(At);
 		const float L=Long(What,22,true),R=Long(Far,22,true),X0=FMath::Clamp(X-(L+R+8)/2,W/2-Half,W/2+Half-(L+R+8));
+		Under(X0-9,X0+L+R+17,Yn,32);
 		Write(What,X0,Yn,22,Dimmed(SeekWhite,A),0,true);Write(Far,X0+L+8,Yn,22,Dimmed(SeekCopper,A),0,true);
 	};
 	if (bHeld)
@@ -213,10 +215,10 @@ void UGenesisSession::DrawSeek(AWWHUD& H,float W,float K,bool bHeld)
 			{
 				const FVector2D At(X+Size*.5,Y+51-Size*.38);
 				Pen.Disc(At,10,Dimmed(SeekWhite,A));Pen.Flush();
-				Write(FString::FromInt(P.N),At.X,At.Y,14,GXC::OnEmber,1,true);
+				Paint.Write(FString::FromInt(P.N),At.X,At.Y,17,GXC::OnEmber,TEXT("SemiBold"),1);
 			}
 			if (I==Best) Named(P.P->Label,P.P->At,X,Y+103,1);
-			else if (const float Its=Long(Metres(P.P->At),18,false)/2;Best<0||X+Its<Name0||X-Its>Name1) Write(Metres(P.P->At),X,Y+89,18,Dimmed(SeekWhite,A));
+			else if (const float Its=Long(Metres(P.P->At),18,false)/2;Best<0||X+Its<Name0||X-Its>Name1) {Under(X-Its-6,X+Its+6,Y+89,24);Write(Metres(P.P->At),X,Y+89,18,SeekWhite);}
 		}
 	}
 	else if (Goal)
@@ -249,6 +251,7 @@ void UGenesisSession::DrawSeek(AWWHUD& H,float W,float K,bool bHeld)
 			const FLinearColor V=Dimmed(SeekCopper,A);
 			for (int32 I=0;I<4;I++) Pen.Line(FGXPen::Round(At,9,PI/2*I),FGXPen::Round(At,9,PI/2*(I+1)),2.4,V,V);
 			Pen.Flush();
+			const float Its=Long(Metres(Goal->At),16,false)/2;Pen.Quad({At.X-Its-6,At.Y+12},{At.X+Its+6,At.Y+12},{At.X+Its+6,At.Y+34},{At.X-Its-6,At.Y+34},Hex(0x0B1114,.72f*A),Hex(0x0B1114,.72f*A));Pen.Flush();
 			Write(Metres(Goal->At),At.X,At.Y+23,16,Dimmed(SeekWhite,A));
 		}
 	}

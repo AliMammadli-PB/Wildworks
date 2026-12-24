@@ -182,9 +182,9 @@ void UGenesisSession::DrawGoals(AWWHUD& H,float W,float K)
 	// The dark corner: a net of triangles, each point as dark as it is near the corner.
 	{
 		constexpr int32 Nx=10,Ny=8;
-		const double Wide=760,High=470;
+		const double Wide=800,High=560;
 		auto At=[&](int32 I,int32 J){return FVector2D(W-Wide*I/Nx,High*J/Ny);};
-		auto Darkness=[&](int32 I,int32 J){const float Off=FMath::Sqrt(FMath::Square(float(I)/Nx)+FMath::Square(float(J)/Ny));return Hex(0x080D10,.82f*(1-FMath::SmoothStep(.25f,1.f,Off)));};
+		auto Darkness=[&](int32 I,int32 J){const float Off=FMath::Sqrt(FMath::Square(float(I)/Nx)+FMath::Square(float(J)/Ny));return Hex(0x080D10,.82f*(1-FMath::SmoothStep(.35f,1.f,Off)));};
 		for (int32 I=0;I<Nx;I++) for (int32 J=0;J<Ny;J++)
 		{
 			P.Pen.Tri(At(I,J),At(I+1,J),At(I+1,J+1),Darkness(I,J),Darkness(I+1,J),Darkness(I+1,J+1));
@@ -259,7 +259,10 @@ void UGenesisSession::DrawGoals(AWWHUD& H,float W,float K)
 		const float Left=R-P.Cap(Key,R,Y,true,28)-12;
 		FString Says=Gift?GX("Hədiyyə gözləyir, birini seç","A gift is waiting, choose one","Hediye bekliyor, birini seç"):bEnd?End:Tr(Beside->Az,Beside->En,Beside->Turk);
 		if (!Gift&&!bEnd) Says+=FString::Printf(TEXT("   %d / %d"),Reached(*Beside),Beside->Count);
-		P.Squeeze(Says,Left,Y,18,Left-L,Gift?Copper:Grey,nullptr,2);
+		const float Its=FMath::Min(Left-L,P.Long(Says,18)+4);
+		P.Box(Left-Its-12,Y-18,R-Left+Its+18,36,Hex(0x0B1114,.72f)); // the corner's shade no longer reaches here
+		P.Squeeze(Says,Left,Y,18,Left-L,Gift?Copper:Soft1,nullptr,2);
+		P.Cap(Key,R,Y,true,28);
 	}
 }
 // A new era: its name and what it lets the player make, across the top, out of the way of the view.

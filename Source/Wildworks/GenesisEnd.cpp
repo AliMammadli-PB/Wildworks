@@ -343,7 +343,10 @@ void UGenesisSession::DrawEnd(AWWHUD& H,float W,float K)
 	if (bReturn)
 	{
 		FGXPaint(H,W,K).Write(GX("İşığı söndürmə","Keep the light on","Işığı söndürme"),W/2,470,72,Text,TEXT("Bold"),1);
-		H.Middle(WWKeyName(WWKey("Take"))+GX("    Adaya qayıt","    Return to the island","    Adaya dön"),W/2,560,Copper,1.2f);
+		FGXPaint P(H,W,K);
+		const FString Back=GX("Adaya qayıt","Return to the island","Adaya dön"),On=WWKeyName(WWKey("Take"));
+		const float X=W/2-(FMath::Max(32.f,P.Long(On,19.2f,TEXT("SemiBold"))+18)+12+P.Long(Back,24))/2;
+		P.Write(Back,X+P.Cap(On,X,572)+12,572,24,Text);
 	}
 }
 

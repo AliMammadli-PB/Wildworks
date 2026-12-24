@@ -3,6 +3,7 @@
 // Beside a drone port with current the same key sends up a drone with a camera instead: the world runs on, it has the inertia and the battery of a
 // real one, draws the map under it, and comes home by itself; what it photographs is marked on the map.
 #include "GenesisSession.h"
+#include "GenesisPaint.h"
 #include "WWCharacter.h"
 #include "WWHUD.h"
 #include "WWIsland.h"
@@ -233,35 +234,41 @@ void UGenesisSession::ScoutTest()
 void UGenesisSession::DrawScout(AWWHUD& H,float W,float K)
 {
 	using namespace GXC;
+	FGXPaint P(H,W,K);
 	const bool Low=ScoutPower<.25f;
-	const FString Line1=FString::Printf(TEXT("%s  %d %%        %s  %d m        %s  %d m"),*GX("Batareya","Battery","Pil"),FMath::CeilToInt32(ScoutPower*100),
-		*GX("Hündürlük","Height","Yükseklik"),FMath::RoundToInt32((ScoutAt.Z-ScoutPad.Z)/100),*GX("Evə","Home","Eve"),FMath::RoundToInt32(FVector::Dist2D(ScoutAt,ScoutPad)/100));
-	H.DrawRect(Ink,(W/2-330)*K,40*K,660*K,48*K);
-	H.DrawRect(Low?Red:Copper,(W/2-330)*K,85*K,660*ScoutPower*K,3*K);
-	H.Middle(Line1,W/2,51,Low?Copper:Text,.9f);
+	const FString Labels[]={GX("Batareya","Battery","Pil"),GX("Hündürlük","Height","Yükseklik"),GX("Evə","Home","Eve")};
+	const FString Values[]={FString::Printf(TEXT("%d %%"),FMath::CeilToInt32(ScoutPower*100)),FString::Printf(TEXT("%d m"),FMath::RoundToInt32((ScoutAt.Z-ScoutPad.Z)/100)),FString::Printf(TEXT("%d m"),FMath::RoundToInt32(FVector::Dist2D(ScoutAt,ScoutPad)/100))};
+	const float Left=W/2-330;
+	P.Box(Left,36,660,56,Panel);
+	for (int32 I=0;I<3;I++)
+	{
+		const float X=Left+20+214*I;
+		P.Write(Values[I],X+P.Write(Labels[I],X,63,18,Grey)+10,63,24,!I&&Low?Red:Text,TEXT("SemiBold"));
+	}
+	P.Box(Left,88,660,4,Dim);P.Box(Left,88,660*ScoutPower,4,Low?Red:Copper);
 	if (const FVector On=H.Project(ScoutPad);On.Z>0&&FVector::DistSquared(ScoutAt,ScoutPad)>1500.*1500)
 	{
 		// Home: a small mark over the port, so one finds the way back.
 		const float X=FMath::Clamp(float(On.X)/K,40.f,W-40),Y=FMath::Clamp(float(On.Y)/K,120.f,930.f);
-		H.DrawRect(Text,(X-1)*K,(Y-16)*K,2*K,16*K);H.DrawRect(Text,(X-6)*K,(Y-22)*K,12*K,6*K);
+		P.Box(X-1,Y-16,2,16,Text);P.Box(X-6,Y-22,12,6,Text);
 	}
-	if (bScoutHome) H.Middle(GX("Dron evə qayıdır","The drone is flying home","Dron eve dönüyor"),W/2,104,Copper,.9f);
-	else if (ToastTime>0) H.Middle(Toast,W/2,104,Text,.9f);
+	const FString Said=bScoutHome?GX("Dron evə qayıdır","The drone is flying home","Dron eve dönüyor"):ToastTime>0?Toast:FString();
+	if (!Said.IsEmpty()) {const float Wide=P.Long(Said,18)+32;P.Box(W/2-Wide/2,100,Wide,36,Panel);P.Write(Said,W/2,118,18,bScoutHome?Copper:Text,nullptr,1);}
 }
 void UGenesisSession::DrawPhoto(AWWHUD& H,float W,float K)
 {
 	using namespace GXC;
 	if (bScout&&PhotoShot<=0) DrawScout(H,W,K);
 	if (PhotoShot>0||PhotoHint<=0) return;
-	const float Show=FMath::Min(1.f,PhotoHint);
-	auto Fade=[&](FLinearColor Color){Color.A*=Show;return Color;};
-	H.DrawRect(Fade(Ink),(W/2-470)*K,968*K,940*K,64*K);
-	if (!PhotoFile.IsEmpty()&&PhotoHint<=3.5f) {H.Middle(GX("Şəkil saxlanıldı:   ","Picture saved:   ","Resim kaydedildi:   ")+PhotoFile,W/2,990,Fade(Text),.86f);return;}
-	if (bScout) {H.Middle(GX("Sol düymə  çək      Təkər  yaxınlaşdır      Space / Ctrl  yuxarı, aşağı      Shift  sürətli      Esc  evə göndər",
-		"Left button  take it      Wheel  zoom      Space / Ctrl  up, down      Shift  faster      Esc  send it home",
-		"Sol tuş  çek      Teker  yakınlaş      Space / Ctrl  yukarı, aşağı      Shift  hızlı      Esc  eve gönder"),W/2,990,Fade(Text),.86f);return;}
-	H.Middle(GX("Sol düymə  çək      Təkər  yaxınlaşdır      Space / Ctrl  yuxarı, aşağı      Shift  sürətli      Esc  çıx",
-		"Left button  take it      Wheel  zoom      Space / Ctrl  up, down      Shift  faster      Esc  leave",
-		"Sol tuş  çek      Teker  yakınlaş      Space / Ctrl  yukarı, aşağı      Shift  hızlı      Esc  çık"),W/2,990,Fade(Text),.86f);
+	FGXPaint P(H,W,K);
+	if (!PhotoFile.IsEmpty()&&PhotoHint<=3.5f)
+	{
+		const FString Said=GX("Şəkil saxlanıldı:   ","Picture saved:   ","Resim kaydedildi:   ")+PhotoFile;
+		const float Wide=FMath::Min(P.Long(Said,18)+48,W-80);
+		P.Box(W/2-Wide/2,980,Wide,40,Panel);P.Box(W/2-Wide/2,980,4,40,Copper);P.Squeeze(Said,W/2,1000,18,Wide-40,Text,nullptr,1);
+		return;
+	}
+	P.Hints(GX("Sol düymə  çək      Təkər  yaxınlaşdır      Space / Ctrl  yuxarı, aşağı      Shift  sürətli      Esc  ","Left button  take it      Wheel  zoom      Space / Ctrl  up, down      Shift  faster      Esc  ",
+		"Sol tuş  çek      Teker  yakınlaş      Space / Ctrl  yukarı, aşağı      Shift  hızlı      Esc  ")+(bScout?GX("evə göndər","send it home","eve gönder"):GX("çıx","leave","çık")),W/2,1000);
 }
 #undef GX

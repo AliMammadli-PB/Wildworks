@@ -121,6 +121,17 @@ struct FGXPaint
 		Pen.Flush();
 		return Wide;
 	}
+	/** "Esc  leave      Shift  faster": the keys as keys with what each does, on a dark strip round Mid. Two spaces part a key from its word. */
+	void Hints(const FString& Line, double Mid, double Y)
+	{
+		TArray<FString> Each; TArray<FString> Two;
+		Line.ParseIntoArray(Each, TEXT("      "));
+		double Wide = -30;
+		for (const FString& One : Each) { One.ParseIntoArray(Two, TEXT("  ")); Wide += 30 + FMath::Max(32.f, Long(Two[0], 19.2f, TEXT("SemiBold")) + 18) + (Two.Num() > 1 ? 10 + Long(Two[1], 18) : 0); }
+		double X = Mid - Wide / 2;
+		Box(X - 20, Y - 28, Wide + 40, 56, GXC::Panel);
+		for (const FString& One : Each) { One.ParseIntoArray(Two, TEXT("  ")); X += Cap(Two[0], X, Y); if (Two.Num() > 1) X += 10 + Write(Two[1], X + 10, Y, 18, GXC::Text); X += 30; }
+	}
 	/** 0 right, 1 down, 2 left, 3 up */
 	void Arrow(FVector2D At, int32 Way, double R, const FLinearColor& V)
 	{

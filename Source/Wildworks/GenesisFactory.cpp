@@ -92,7 +92,7 @@ void UGenesisSession::DrawLedger(AWWHUD& H,float W,float K)
 		if ((E&&From<=0)||(E<S->Era&&S->EraAt[E+1]<=0)) continue; // not written down at the time
 		Took+=FString::Printf(TEXT("      %d:  %.0f"),E+1,(To-From)/60);
 	}
-	Say(GX("Dövrlər, dəqiqə","Eras, minutes","Çağlar, dakika")+Took,L+230,T+GXLedgerH-34,Muted,.84f);
+	if (!Took.IsEmpty()) Say(GX("Dövrlər, dəqiqə","Eras, minutes","Çağlar, dakika")+Took,L+230,T+GXLedgerH-34,Muted,.84f);
 	// ---- side goals, or the orders once the road has ended
 	Box(Mid-20,T+24,1,GXLedgerH-48,Dim);
 	float Y=T+34;

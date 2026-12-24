@@ -182,12 +182,20 @@ def turn(a, frame=None, **R):
 def graph(faces, n):
     from scipy.sparse import coo_matrix
     e = np.array([(f[i], f[(i + 1) % len(f)]) for f in faces for i in range(len(f))]); A = coo_matrix((np.ones(len(e) * 2), (np.r_[e[:, 0], e[:, 1]], np.r_[e[:, 1], e[:, 0]])), shape=(n, n)).tocsr(); A.data[:] = 1; return A
-def garment(name, o, co, W, parts, cut, ease=.012, loose=20, level=2, planes=()):
+def garment(name, o, co, W, parts, cut, ease=.012, loose=20, level=2, planes=(), mend=None):
     """`parts`: which skins it covers; `cut(p, W)`: True where there is cloth. Gives the mesh in the resting pose with the body's weights."""
     import bmesh
     me = o.data; hold = [p for p in me.polygons if p.material_index in parts]; keep = cut(co, W); f = [tuple(p.vertices) for p in hold if all(keep[v] for v in p.vertices)]; used = np.unique([v for t in f for v in t]); at = -np.ones(len(co), int); at[used] = np.arange(len(used)); f = [[int(at[v]) for v in t] for t in f]
     n = np.empty(len(co) * 3, 'f'); me.vertices.foreach_get('normal', n); n = n.reshape(-1, 3)[used]; p0 = co[used].astype('f8'); A = graph(f, len(used)); deg = np.asarray(A.sum(1)).ravel(); p = p0 + n * ease
     for _ in range(loose): p = p * .4 + (A @ p) / deg[:, None] * .6; short = np.maximum(ease - np.einsum('ij,ij->i', p - p0, n), 0); p = p + n * short[:, None]
+    if mend:   # the body's faces under a seam can carry another look: close the small holes that leaves, `mend(middle of the hole)`
+        tie = {}; [tie.__setitem__((t[i], t[(i + 1) % len(t)]), 1) for t in f for i in range(len(t))]; go = {j: i for i, j in tie if (j, i) not in tie}
+        while go:
+            i, j = go.popitem(); loop = [i, j]
+            while loop[-1] in go: loop.append(go.pop(loop[-1]))
+            loop = loop[:-1] if loop[0] == loop[-1] else loop; mid = p[loop].mean(0)
+            if 3 <= len(loop) and mend(mid):
+                k = len(p); p = np.r_[p, [mid]]; W = {q: np.r_[v, v[used[loop]].mean()] for q, v in W.items()}; used = np.r_[used, len(next(iter(W.values()))) - 1]; f += [[loop[q], loop[(q + 1) % len(loop)], k] for q in range(len(loop))]; print('mended', name, len(loop), mid.round(3), flush=True)
     m = D.meshes.new(name); m.from_pydata(p.tolist(), [], f); g = D.objects.new(name, m); bpy.context.scene.collection.objects.link(g); w = {k: v[used] for k, v in W.items() if v[used].max() > .001}; weigh(g, w); s = g.modifiers.new('s', 'SUBSURF'); s.levels = level
     q = D.meshes.new_from_object(g.evaluated_get(bpy.context.evaluated_depsgraph_get()), preserve_all_data_layers=True, depsgraph=bpy.context.evaluated_depsgraph_get()); g.modifiers.clear(); g.data = q; b = bmesh.new(); b.from_mesh(q)
     for at_, no, box in planes:   # the scissors: what lies on the side of `no` falls off, only where `box` says so
@@ -205,15 +213,15 @@ def groups(g, bones):
 def facets(co, faces):
     t = np.array([(f[0], f[i], f[i + 1]) for f in faces for i in range(1, len(f) - 1)]); return t
 def normals(p, t): n = np.cross(p[t[:, 1]] - p[t[:, 0]], p[t[:, 2]] - p[t[:, 0]]); out = np.stack([np.bincount(t.ravel(), np.repeat(n[:, i], 3), len(p)) for i in range(3)], 1); return unit(out)
-def drape(g, body_, co, W, a, hold, frames=30, settle=14, grow_=.05, bend=.25, clear=.006, sweeps=36, weight=9.81, thick=.004, solid=None, leash=.032):
-    """Cloth by position: the shell is carried by the bones, then its threads pull back to their length, it hangs, it never enters the body and never enters itself."""
+def drape(g, body_, co, W, a, hold, frames=30, settle=14, grow_=.05, bend=.25, clear=.006, sweeps=36, weight=9.81, thick=.004, solid=None, leash=.032, wind=None):
+    """Cloth by position: the shell is carried by the bones, then its threads pull back to their length, it hangs, it never enters the body and never enters itself. `wind`: a push in place of the weight, in gusts across the cloth."""
     from scipy.sparse import csr_matrix, coo_matrix
     bones = [b.name for b in a.data.bones]; n = len(g.data.vertices); c = np.empty(n * 3, 'f'); g.data.vertices.foreach_get('co', c); c = c.reshape(-1, 3).astype('f8'); F = [tuple(p.vertices) for p in g.data.polygons]; w = groups(g, bones); wb = weights(co, W, bones); skip = [i for i, m in enumerate(body_.data.materials) if m.name.rsplit('_', 1)[-1] in ('Iris', 'Pupil', 'Cornea', 'Mouth', 'Tongue', 'Gums', 'Teeth')]
     T = facets(co, [tuple(p.vertices) for p in body_.data.polygons if p.material_index not in skip]); on = np.unique(T); h = np.clip(hold(c), 0, 1)
     E = np.array([(f[i], f[(i + 1) % len(f)]) for f in F for i in range(len(f))]); E = np.unique(np.sort(E, 1), axis=0); X = np.array([d for f in F if len(f) == 4 for d in ((f[0], f[2]), (f[1], f[3]))]); A = graph(F, n); two = (A @ A).tocoo(); B = np.c_[two.row, two.col]; B = B[(two.row < two.col) & (two.data == 1)]   # two threads away in a straight line
     C = np.r_[E, X, B]; L = np.linalg.norm(c[C[:, 0]] - c[C[:, 1]], axis=1) * (1 + grow_); k = np.r_[np.ones(len(E)), np.full(len(X), .35), np.full(len(B), bend)]; m = len(C); G = csr_matrix((np.r_[np.ones(m), -np.ones(m)], (np.r_[np.arange(m), np.arange(m)], np.r_[C[:, 0], C[:, 1]])), shape=(m, n)); Gt = G.T.tocsr(); deg = np.maximum(np.asarray(abs(G).T @ k).ravel(), 1e-6)[:, None]; free = (1 - h)[:, None]; first = matrices(a, bones, 1); x = skinned(c, w, first); old = x.copy(); prev = x.copy(); near = None; tri = facets(c, F)
     for f in range(1, frames + settle + 1):
-        M = matrices(a, bones, min(f, frames)); goal = skinned(c, w, M); b = skinned(co, wb, M); nb = normals(b, T); tree = near_tree(b[on]); v = (x - old) * .90; old = x.copy(); x = x + v * .5 + (goal - prev) * (.85 if f <= frames else 0) - np.array([0, 0, weight / 24 / 24 * .10]); prev = goal
+        M = matrices(a, bones, min(f, frames)); goal = skinned(c, w, M); b = skinned(co, wb, M); nb = normals(b, T); tree = near_tree(b[on]); v = (x - old) * .90; old = x.copy(); x = x + v * .5 + (goal - prev) * (.85 if f <= frames else 0) + (np.array([[0, 0, -weight]]) if wind is None else np.array([wind]) * weight * (1 + .9 * np.sin(x[:, :1] * 46 + x[:, 2:] * 31 + f * .9))) / 24 / 24 * .10; prev = goal
         if solid: x = solid(x)
         for s in range(sweeps):
             d = G @ x; l = np.linalg.norm(d, axis=1); e = (l - L) / np.maximum(l, 1e-9); e = np.where((np.arange(m) >= len(E) + len(X)) & (e > 0), 0, e); x = x - (Gt @ (d * (e * k)[:, None])) / deg * 1.25 * free; x = x + (goal - x) * h[:, None]; far = x - goal; l = np.linalg.norm(far, axis=1); x = goal + far * np.minimum(1, leash / np.maximum(l, 1e-9))[:, None]
@@ -308,7 +316,7 @@ def zipper(c, z0, z1, x, tape, teeth, pitch=.0032):
     """Two rows of teeth on two bands of tape, down the front of the draped cloth, and a slider with its tab."""
     z = np.arange(z0, z1, pitch); q = c.front(np.full(len(z), x), z); p, n = c.at(q)
     for _ in range(6): p[1:-1] = (p[:-2] + p[2:]) * .25 + p[1:-1] * .5; n[1:-1] = (n[:-2] + n[2:]) * .25 + n[1:-1] * .5; n = unit(n)
-    up = unit(np.gradient(p, axis=0)); side = unit(np.cross(n, up)); from scipy.spatial import cKDTree; near = cKDTree(c.p).query_ball_point(p, .015); lift = np.array([min(max([0.] + [float((c.p[j] - o) @ m_) for j in js]), .012) for o, m_, js in zip(p, n, near)]); w_ = 5; pad = np.pad(lift, w_, 'edge'); lift = np.max([pad[i:len(pad) - 2 * w_ + i] for i in range(2 * w_ + 1)], 0)  # the band rides over each crease instead of diving under it
+    up = unit(np.gradient(p, axis=0)); side = unit(np.cross(n, up)); from mathutils.bvhtree import BVHTree; skin_ = BVHTree.FromPolygons(c.p.tolist(), c.F); hits = [skin_.ray_cast(Vector(o + m_ * .055), Vector(-m_), .055)[3] for o, m_ in zip(p, n)]; lift = np.array([0. if h is None else .055 - h for h in hits]); w_ = 5; pad = np.pad(lift, w_, 'edge'); lift = np.max([pad[i:len(pad) - 2 * w_ + i] for i in range(2 * w_ + 1)], 0); [lift.__setitem__(slice(1, -1), (lift[:-2] + lift[2:]) * .25 + lift[1:-1] * .5) for _ in range(8)]  # the band rides over each crease instead of diving under it
     p = p + n * (.0032 + lift)[:, None]; v, f = [], []; box = np.array([(a, b, c_) for a in (-1, 1) for b in (-1, 1) for c_ in (-1, 1)]); quad = [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)]
     for i in range(len(p)):
         s = 1 if i % 2 else -1; o = p[i] + side[i] * .0013 * s; k = len(v); v += [o + side[i] * a * .0021 + up[i] * b * .00095 + n[i] * c_ * .0011 for a, b, c_ in box]; f += [[k + j for j in t] for t in quad]

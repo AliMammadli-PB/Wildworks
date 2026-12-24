@@ -25,8 +25,8 @@ UGenesisSession::FGXHome UGenesisSession::Home() const
 		{
 			if (FVector::DistSquared2D(U.Pos,B.Pos)>900.*900) continue;
 			One.Walls+=U.Kind=="Wall"||U.Kind=="Window";
-			One.Door|=U.Kind=="Door";
-			One.Roof|=U.Kind=="Roof"||U.Kind=="RoofSlope"||U.Kind=="RoofPeak";
+			One.Door|=int32(U.Kind=="Door");
+			One.Roof|=int32(U.Kind=="Roof"||U.Kind=="RoofSlope"||U.Kind=="RoofPeak");
 		}
 		if (One.Sum()*100+FMath::Min(One.Walls,3)>Best.Sum()*100+FMath::Min(Best.Walls,3)) Best=One;
 		if (Best.Sum()>3) return Best;
@@ -113,7 +113,7 @@ void UGenesisSession::FirstTick()
 float UGenesisSession::StillGlow() const
 {
 	if (S->Era>2||StillFor<180||(StillFor-180)%120>=6) return 0;
-	return .5f-.5f*FMath::Cos(Clock*4);
+	return .5f-.5f*FMath::Cos(float(C->GetWorld()->GetRealTimeSeconds())*4);
 }
 // For a trial with new players, in the packaged game too: -wwtrial writes the minutes of a play into Saved/trial.csv: real minutes since the start, the game's
 // day and hour, what happened. The file stays on this computer.

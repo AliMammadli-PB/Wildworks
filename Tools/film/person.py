@@ -108,7 +108,7 @@ def grow(skin, root, nrm, length, comb, steps, stiff, lift, down, rng, curl=0., 
         _, i = tree.query(q); over = np.einsum('ij,ij->i', q - skin[0][i], skin[1][i]); q = q + skin[1][i] * np.maximum(clear * min(1, s / 2) - over, 0)[:, None]; P.append(q)
     P = np.stack(P, 1)
     if clump[0]:
-        c = rng.choice(len(root), max(1, len(root) // clump[0]), replace=False); _, i = near_tree(root[c]).query(root); t = np.linspace(0, 1, steps)[None, :, None] ** 1.4; k = (clump[1] * (.6 + .4 * rng.random((len(root), 1, 1))))
+        c = rng.choice(len(root), max(1, len(root) // clump[0]), replace=False); _, i = near_tree(root[c]).query(root); t = np.linspace(0, 1, steps)[None, :, None] ** 1.4; k = clump[1] * (.6 + .4 * rng.random((len(root), 1, 1))) * (clump[2][:, None, None] if len(clump) > 2 else 1)   # the third: how much each root joins in
         P = P + (P[c][i] + (root - root[c][i])[:, None] * .35 - P) * t * k
     return P
 def hair_look(name, melanin, red=.3, rough=.28, grey=0.):
@@ -324,6 +324,14 @@ def cloth_look(name, fabric, rgb, scale=.25, bump=1., worn=.25, rough=.0, sheen=
     if hi: bu = nd('Bump'); bu.inputs['Strength'].default_value = min(1, .75 * bump); bu.inputs['Distance'].default_value = .0014 * bump; L(hi.outputs[0], bu.inputs['Height']); L(fold.outputs[0], bu.inputs['Normal']); L(bu.outputs[0], b.inputs['Normal'])
     if ro: a_ = nd('Math', operation='ADD', use_clamp=True); a_.inputs[1].default_value = rough; L(ro.outputs[0], a_.inputs[0]); L(a_.outputs[0], b.inputs['Roughness'])
     b.inputs['Sheen Weight'].default_value = sheen; b.inputs['Sheen Roughness'].default_value = .45; b.inputs['Specular IOR Level'].default_value = .25; return m
+def placket(z, look, wide=.0175):
+    """Two welts of the garment's own cloth along both sides of a zip, so that it is sewn in and not laid on."""
+    p, n, up, side = z
+    for s in (-1, 1): sheet('Placket', [p + side * s * w + n * h for w, h in ((.0052, -.0008), (.0050, .0016), (.0072, .0027), (wide * .7, .0024), (wide, .0004), (wide + .002, -.0030))], look, .0010, 1, False)
+def slider(z, look, i=-6):
+    """The slider of the zip near its end, with the tab that hangs from it."""
+    p, n, up, side = (q[i] for q in z); R = Matrix((side, up, n)).transposed().to_4x4()
+    for name, at, size in (('Slider', p + n * .0022, (.0085, .0120, .0036)), ('Tab', p + n * .0048 - up * .0165, (.0052, .0200, .0012))): bpy.ops.mesh.primitive_cube_add(size=1); o = bpy.context.object; o.name = name; o.data.transform(Matrix.Translation(Vector(at)) @ R @ Matrix.Diagonal((*size, 1))); o.data.materials.append(look); b = o.modifiers.new('b', 'BEVEL'); b.width = .0006; b.segments = 2
 def metal(name, rgb=(.42, .38, .30), rough=.38): m = D.materials.new(name); m.use_nodes = True; b = m.node_tree.nodes['Principled BSDF']; b.inputs['Base Color'].default_value = (*rgb, 1); b.inputs['Metallic'].default_value = 1; b.inputs['Roughness'].default_value = rough; return m
 def zipper(c, z0, z1, x, tape, teeth, pitch=.0032):
     """Two rows of teeth on two bands of tape, down the front of the draped cloth, and a slider with its tab."""

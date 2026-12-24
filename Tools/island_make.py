@@ -176,7 +176,7 @@ if stream is not None:   # the river's first bank was heaped over the last metre
 # ---------------------------------------------------------------- the closed shaft goes into a knoll: the plateau it stands on is flat
 x, y = next(p['pos'][:2] for p in plan['places'] if p['kind'] == 'Shaft'); a = np.radians(40.)   # the way it opens, as in island_build.py
 f, r = (X - x) * np.cos(a) + (Y - y) * np.sin(a), (Y - y) * np.cos(a) - (X - x) * np.sin(a); rough = 60 * np.sin(f / 330 + 1) * np.sin(r / 410)
-h += (430 + rough) * ease((-f - 40 - .22 * np.abs(r)) / 380) * (1 - ease((np.abs(r) - 550) / 1500)) * (1 - ease((-f - 1300) / 2600))
+h += (430 + rough) * ease((-f - 40 - .22 * np.abs(r)) / 380) * (1 - ease((np.abs(r) - 550) / 1500)) * (1 - ease((-f - 1300) / 2600)) * (1 - ease((330 - np.abs(r)) / 100) * ease((f + 930) / 100))   # the tunnel is hollow: no earth where it runs
 
 # ---------------------------------------------------------------- the dry land is a desert: the wind has heaped its sand into dunes, a long slope on the side it comes from, a short steep one behind
 def drift(much, seed): a = nd.zoom(nd.gaussian_filter(np.random.default_rng(seed).normal(size=(SIZE // 4 + 2,) * 2).astype(np.float32), much / 4), 4, order=1)[:SIZE, :SIZE]; return a / a.std()

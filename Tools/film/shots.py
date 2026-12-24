@@ -161,12 +161,22 @@ def s08():
     cord('Mid', np.array([[0, 1.2 - .95 * t, .97 + .72 * t] for t in np.linspace(0, 1, 12)]), .013, black); cord('Top', np.array([[x, .22, 1.69] for x in np.linspace(-.8, .8, 8)]), .03, black)
     for p, r, f, k in (((.55, 3.6, 1.62), (18, 25, 190), .22, 1.), ((-.75, 4.6, 1.95), (-10, -30, 170), .60, 1.), ((-1.7, 6.6, 1.30), (5, 15, 200), .85, 1.), ((1.9, 7.4, 2.25), (0, -20, 160), .1, 1.), ((.25, 9.0, 1.45), (8, 5, 185), .45, 1.), ((-2.9, 9.5, 2.5), (0, 10, 190), .3, 1.), ((3.3, 11, 1.5), (0, 30, 175), .7, 1.), ((-.9, 13, 2.9), (0, 0, 180), .5, 1.)): goose(p, r, f, k)
     lamp((0, .6, .55), (0, 9, 2.0), 1900, .30, (1, .90, .74), 'SPOT', 50); lamp((0, .25, 1.6), (0, .8, .9), .25, .2, (1, .3, .12)); camera((.10, -.62, 1.27), (.02, 3, 1.30), 25, 4.5, (.4, 4.2, 1.6), 5)
+def refinger(e, finger, bend, sides='LR'):
+    """Bends a finger anew after friend(): the keys of its closing go, else they would win."""
+    a = D.objects[e['bones']]; names = [f'f_{finger}.0{j}.{k}' for k in sides for j in (1, 2, 3)]; ac = a.animation_data and a.animation_data.action
+    for l in (ac.layers if ac else ()):
+        for st in l.strips:
+            for g in st.channelbags:
+                for c in [c for c in g.fcurves if any(f'"{n}"' in c.data_path for n in names)]: g.fcurves.remove(c)
+    for k in sides:
+        for j, x in enumerate(bend): a.pose.bones[f'f_{finger}.0{j + 1}.{k}'].rotation_euler = (math.radians(-x), 0, 0)
 def s09():
     """The engine is dead: Nigar, red light, both hands on the yoke."""
     S.view_settings.exposure = 0.25
     sky('qwantani_moonrise_puresky', .60, 20, .04, back=.30, tint=(.7, .82, 1)); cabin(); black = simple('Yoke', (.050, .048, .046), .42)
     n = friend('nigar', LEAN(12, -4, -10, 5), {'jawOpen': .15, 'mouthStretchLeft': .8, 'mouthStretchRight': .8, 'browInnerUp': 1.2, 'browDownLeft': .6, 'browDownRight': .6, 'mouthUpperUpLeft': .15, 'mouthUpperUpRight': .15}, gaze=(-6, 3), at=(.27, .06, -.30), hands={'R': ((.155, -.40, 1.03), (.15, -.75, .60), (-.75, .1, .6), (-.12, .1, .75)), 'L': ((.385, -.40, 1.03), (-.15, -.75, .60), (.75, .1, .6), (.68, .1, .75))}, grip={'R': dict(index=(66, 76, 40), middle=(68, 78, 42), ring=(70, 80, 42), pinky=(72, 80, 42), thumb=(26, 26, 28), palm=7), 'L': dict(index=(66, 76, 40), middle=(68, 78, 42), ring=(70, 80, 42), pinky=(72, 80, 42), thumb=(26, 26, 28), palm=7)}); headset(n); ends = []
-    for side in 'RL': c, ax = friends.held(n, side); ax = ax if ax.z > 0 else -ax; cord('Grip', np.array([c + ax * k for k in np.linspace(-.062, .066, 9)]), .0185, black); ends.append((c - ax * .058, ax))
+    for side in 'RL': c, ax = friends.held(n, side); ax = ax if ax.z > 0 else -ax; cord('Grip', np.array([c + ax * k for k in np.linspace(-.062, .066, 9)]), .0185, black); ends.append((c - ax * .058, ax)); bpy.ops.mesh.primitive_uv_sphere_add(segments=32, ring_count=16, radius=.0192, location=c - ax * .060); k_ = bpy.context.object; k_.name = 'Horn'; k_.data.materials.append(black); k_.data.shade_smooth()   # over the crease where the horn leaves the grip
+    refinger(n, 'pinky', (40, 92, 55))   # the bar lies where the closed hand was; the little finger, too short for it, lies down on it instead of going through
     low = min(p.z for p, _ in ends) - .035; mid = V(.27, sum(p.y for p, _ in ends) / 2 - .015, low); [cord('Horn', np.array([(p * (1 - t) ** 3 + (p - a_ * .05) * 3 * t * (1 - t) ** 2 + (mid + V((p.x - mid.x) * .55, 0, 0)) * 3 * t * t * (1 - t) + mid * t ** 3) for t in np.linspace(0, 1, 24)]), .0165, black) for p, a_ in ends]; bpy.ops.mesh.primitive_cube_add(size=1, location=mid); hub = bpy.context.object; hub.name = 'Hub'; hub.scale = (.085, .040, .062); bpy.ops.object.transform_apply(scale=True); b_ = hub.modifiers.new('b', 'BEVEL'); b_.width = .012; b_.segments = 4; hub.data.materials.append(black); hub.data.shade_smooth(); rod(mid + V(0, -.018, 0), mid + V(0, -.026, 0), .017, .017, metal('Badge', (.5, .48, .44), .3), 'Badge'); cord('Column', np.array([mid + V(0, 0, -.01), mid + V(0, -.10, -.05), mid + V(0, -.30, -.12)]), .021, black)
     friend('ali', LEAN(16, -2, -16), {'jawOpen': .16, 'browInnerUp': 1.2, 'eyeSquintLeft': 0}, gaze=(-10, 2), at=(-.02, .86, -.36), hands={'L': ((.20, .36, 1.14), (.1, -.6, .7), (.3, .6, .5), (.6, .8, .9)), 'R': ((-.24, .40, 1.12), (.1, -.6, .7), (-.3, .6, .5), (-.6, .8, .9))}, grip={'L': PINCH, 'R': PINCH})
     lamp((-.10, -.75, 1.02), (.2, 0, 1.3), 5.5, .22, (1, .07, .03)); lamp((2.6, -.3, 2.2), (.2, .1, 1.3), 60, .5, (.55, .72, 1)); lamp((-.5, 1.6, 1.6), (0, .6, 1.3), 2.2, .15, (1, .08, .03)); camera((-.12, -1.42, 1.30), (.17, .1, 1.135), 32, 2.4, (.25, -.05, 1.33), 7)

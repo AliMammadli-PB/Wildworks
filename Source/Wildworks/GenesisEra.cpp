@@ -240,7 +240,7 @@ void UGenesisSession::DrawGoals(AWWHUD& H,float W,float K)
 		X+=Wide+(Key.IsEmpty()?5:8);
 	}
 	Y+=28;
-	if (Now&&!Ended&&Now->Auto) {P.Squeeze(GX("Yalnız maşınla düzələn sayılır, əl işi yox.","Only what machines make counts, not what you make by hand.","Yalnızca makineyle yapılan sayılır, el işi değil."),L,Y,18,R-L,Copper);Y+=28;}
+	if (Now&&!Ended&&Now->Auto) for (const FString& One:P.Lines(GX("Yalnız maşınla düzələn sayılır, əl işi yox.","Only what machines make counts, not what you make by hand.","Yalnızca makineyle yapılan sayılır, el işi değil."),18,R-L)) {P.Write(One,L,Y,18,Copper);Y+=28;} // in two lines on a small screen
 	// What it takes and what of it is at hand; of a house, what is not there yet.
 	if (Now&&!Ended) if (const auto Takes=Needs(*Now);!Takes.IsEmpty())
 	{

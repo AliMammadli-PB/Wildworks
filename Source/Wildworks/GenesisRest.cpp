@@ -152,10 +152,10 @@ void UGenesisSession::RestTick(float Dt)
 		AfkFor=0;
 		return;
 	}
-	if (bLooked&&!bResting) AfkFor=0; // on his heels he may look round without getting up
+	if (bEating||(bLooked&&!bResting)) AfkFor=0; // on his heels he may look round and eat without getting up; who eats is not idle
 	else AfkFor+=Dt*Fast;
 	const double Now1=C->GetWorld()->GetTimeSeconds();
-	if (RestVoice&&RestVoice->IsPlaying()&&(Hushed()||SelfEnd>Now1)) RestVoice->FadeOut(.25f,0); // his own words, the radio: no tune under them
+	if (RestVoice&&RestVoice->IsPlaying()&&(bEating||Hushed()||SelfEnd>Now1)) RestVoice->FadeOut(.25f,0); // his own words, the radio: no tune under them
 	bool bFoe=false;
 	for (const auto& Near1:Beasts) if (Near1.IsValid()&&!Near1->bDead&&(Near1->Kind==EWWAnimal::Wolf||Near1->Kind==EWWAnimal::Boar)&&FVector::DistSquared(Near1->GetActorLocation(),C->GetActorLocation())<3000.*3000) bFoe=true;
 	if (bFoe)

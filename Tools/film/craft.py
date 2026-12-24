@@ -68,7 +68,7 @@ def wheel(x, y, z, r, rubber, alu): bpy.ops.mesh.primitive_torus_add(major_radiu
 def lens_(p, r, glow, on): bpy.ops.mesh.primitive_uv_sphere_add(radius=r, location=p); bpy.context.object.data.materials.append(simple('Lamp', glow[:3], .2, glow=(*glow[:3], glow[3] if on else 0))); bpy.context.object.data.shade_smooth()
 def clouds(z0, z1, size, cell, cover=.5, dense=.02, seed=0.):
     """A sea of cloud: a volume between two heights."""
-    bpy.ops.mesh.primitive_cube_add(size=1, location=(0, 0, (z0 + z1) / 2)); o = bpy.context.object; o.scale = (size, size, z1 - z0); o.name = 'Clouds'; m = D.materials.new('Clouds'); m.use_nodes = True; t = m.node_tree; N, L = t.nodes, t.links.new; N.clear(); g = N.new('ShaderNodeNewGeometry'); s = N.new('ShaderNodeSeparateXYZ'); L(g.outputs['Position'], s.inputs[0])
+    bpy.ops.mesh.primitive_cube_add(size=1, location=(0, 0, (z0 + z1 + .45 * (z1 - z0)) / 2)); o = bpy.context.object; o.scale = (size, size, 1.45 * (z1 - z0)); o.name = 'Clouds'; m = D.materials.new('Clouds'); m.use_nodes = True; t = m.node_tree; N, L = t.nodes, t.links.new; N.clear(); g = N.new('ShaderNodeNewGeometry'); s = N.new('ShaderNodeSeparateXYZ'); L(g.outputs['Position'], s.inputs[0])
     def M(op, a, b=None):
         k = N.new('ShaderNodeMath'); k.operation = op
         for i, x in enumerate((a, b)):

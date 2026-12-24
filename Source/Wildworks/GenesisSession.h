@@ -137,6 +137,9 @@ public:
 	FVector Origin=FVector::ZeroVector;
 	bool bPlaced=false, bDemo=false, bResumed=false;
 	float PlaceWait=0;
+	uint8 PlacementStage=0;
+	double OpeningWarmStart=0, OpeningLastFrame=0;
+	int32 OpeningStableFrames=0;
 	TArray<TWeakObjectPtr<UStaticMeshComponent>> WaterPlanes;
  bool InWater(const FVector& Feet) const;
  float SolidWait=0; TSet<TWeakObjectPtr<class UInstancedStaticMeshComponent>> SolidDone; void MakeSolid();

@@ -1,4 +1,5 @@
 #include "GenesisSession.h"
+#include "PipelineStateCache.h"
 #include "Engine/LevelStreaming.h"
 #include "WWCharacter.h"
 #include "WWInventoryComponent.h"
@@ -96,7 +97,18 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
 	};
 	if(!bReady){Print(TEXT("GENESIS   /   Data unavailable"),60,70,Red);return;}
 	if(C->Dive>0)Box(0,0,W,1080,FLinearColor(.006f,.035f,.04f,FMath::Min(.9f,C->Dive/14))); // the eye is under the water
-	if(!bPlaced||FParse::Param(FCommandLine::Get(),TEXT("gxloadpreview")))
+	// Let the world render behind the loading layer before starting the movie clock.
+	bool bWarmingOpening=false;
+	if(bPlaced && bFilm && !bFilmOn && FilmName=="Opening" && !Ground)
+	{
+		const double Now=FPlatformTime::Seconds();
+		if(!OpeningWarmStart) OpeningWarmStart=Now;
+		OpeningStableFrames=Now-OpeningLastFrame < .08 ? OpeningStableFrames+1 : 0;
+		OpeningLastFrame=Now;
+		bWarmingOpening=Now-OpeningWarmStart < 8.0 &&
+			(OpeningStableFrames < 5 || PipelineStateCache::GetNumActivePipelinePrecompileTasks()>0);
+	}
+	if(!bPlaced||bWarmingOpening||FParse::Param(FCommandLine::Get(),TEXT("gxloadpreview")))
 	{
 		// The streamed map is still arriving around the player: cover the half-built world.
 		const float T=C->GetWorld()->GetRealTimeSeconds();
@@ -127,7 +139,7 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
   const float Share=.85f+.14f*(Total>0?float(Loaded)/Total:FMath::Min(PlaceWait/1.5f,1.f));
   const float Left=W*.5f-490;
   Box(Left-24,884,1028,110,Ink);
-  Print(Arrived?GX("Ağaclar, daşlar və düşərgə yerləşdirilir","Placing trees, stones and the camp","Ağaçlar, taşlar ve kamp yerleştiriliyor")
+  Print(bWarmingOpening?GX("Görüntü hazırlanır","Preparing graphics","Görüntü hazırlanıyor"):Arrived?GX("Ağaclar, daşlar və düşərgə yerləşdirilir","Placing trees, stones and the camp","Ağaçlar, taşlar ve kamp yerleştiriliyor")
    :Total>0?FString::Printf(TEXT("%s   %d / %d"),*GX("Ətrafdakı ərazi gəlir","The land around you arrives","Çevredeki arazi geliyor"),Loaded,Total)
    :GX("Ətrafdakı ərazi gəlir","The land around you arrives","Çevredeki arazi geliyor"),Left,902,Text,1.35f);
   Print(FString::Printf(TEXT("%d %%"),FMath::RoundToInt(100*Share)),Left+900,898,Copper,1.6f);

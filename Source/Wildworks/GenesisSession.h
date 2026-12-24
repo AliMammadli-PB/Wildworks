@@ -17,7 +17,7 @@ namespace GXC
 	inline const FLinearColor Ink = Hex(0x0B1114, .94f), Soft = Hex(0x18242A, .92f), Line = Hex(0x2B3D44), Text = Hex(0xE6ECE8), Muted = Hex(0x8FA3A6),
 		Green = Hex(0x5FD3A0), Copper = Hex(0xF28A3C), Red = Hex(0xE5533A), Hot = Hex(0x4A2A14, .96f), OnEmber = Hex(0x0B0703);
 	// The drawing a building is before it stands: it fits; it fits, but as a plan, for want of materials; it cannot stand there.
-	inline const FLinearColor HoloFits = Hex(0x7FD8B8), HoloPlan = Hex(0x8FB9E6), HoloBad = Hex(0xE56A4E);
+	inline const FLinearColor HoloFits = Hex(0x8CC96B), HoloPlan = Hex(0x8FB9E6), HoloBad = Hex(0xE56A4E);
 }
 struct FGXVisual
 {
@@ -791,6 +791,8 @@ public:
 	void HoloTint(AStaticMeshActor* A,FLinearColor V,float Done=0) const;
 	void DrawSites(AWWHUD& H,float W,float K);
 	void DrawBuildBar(AWWHUD& H,float W,float K);
+	uint64 BarAt=0; // the frame it was last drawn at the foot of the screen
+	float Lift() const {return BarAt+1>=GFrameCounter?66.f:0.f;} // so much higher stands what is said there
 	FName Fault; // why what is being built can't stand where it is held: Far, Water, Slope, Deck, Taken, Stand
 	TWeakObjectPtr<AActor> FaultBy;
 	FString WhyNotHere(); // the same in words

@@ -75,6 +75,8 @@ for a in found:
     if belt or not want:
         o = u.StaticMeshReductionOptions(); o.auto_compute_lod_screen_size = False; o.reduction_settings = [u.StaticMeshReductionSettings(percent_triangles=p, screen_size=z) for p, z in ((1., 1.), (.45, .24), (.16, .10), (.06, .035))]; sms.set_lods(mesh, o)
     if not belt and short not in no_touch: mesh.get_editor_property('body_setup').set_editor_property('collision_trace_flag', u.CollisionTraceFlag.CTF_USE_COMPLEX_AS_SIMPLE)
+    if short == 'Forester' and eal.does_asset_exist(at := '/Game/Genesis/Found/GX_Wood/StaticMeshes/GX_Wood'): # its logs wear the pictures that the firewood brought already, so that each lies in memory once
+        [wears.setdefault(str(s.material_slot_name).replace('GX_', '', 1), s.material_interface) for s in u.load_asset(at).static_materials if s.material_interface]
     for i, slot in enumerate(mesh.static_materials):
         name = str(slot.material_slot_name) if str(slot.material_slot_name).startswith('GX_') else slot.material_interface.get_name() if slot.material_interface else ''
         if name == 'GX_Glow' and slot.material_interface: wears.setdefault('Glow', slot.material_interface)   # one picture and one material for all that glows (Art/blender/glow.py), not one for each file

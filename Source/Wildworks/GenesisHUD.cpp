@@ -635,7 +635,7 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
 		{
 			if(OnAir>=0)DrawTalk(H,W,K);
 		}
-		if(S->Time<75&&!C->bBuild&&(Voice<=0||OnAir>=0))
+		if(S->Time<75&&!C->bBuild&&Lift()<=0&&(Voice<=0||OnAir>=0))
 		{
 			const FString Keys[]={WWKeyName(WWKey("Take")),WWKeyName(WWKey("Tool")),WWKeyName(WWKey("Pack")),WWKeyName(WWKey("Build")),TEXT("Esc")};
 			const FString Labels[]={GX("Götür","Use","Al"),GX("Alət","Tool","Alet"),GX("Çanta","Pack","Çanta"),GX("Tikinti","Build","Yapı"),GX("Menyu","Menu","Menü")};

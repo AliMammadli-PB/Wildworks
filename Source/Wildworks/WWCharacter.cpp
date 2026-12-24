@@ -4,6 +4,7 @@
 #include <windows.h>
 #include "Windows/HideWindowsPlatformTypes.h"
 #endif
+#include "Algo/AnyOf.h"
 #include "Containers/Ticker.h"
 #include "GenesisSession.h"
 #include "WWGameMode.h"
@@ -327,18 +328,28 @@ int32 AWWCharacter::Greenery()
 	if(!bPlantsFound)
 	{
 		bPlantsFound=true;
+		// Each model's name is read once. Read for every one of its thousands of places, and each looked for among the trees
+		// found so far, this stopped the first step of every game for a quarter of a second.
+		TMap<const UStaticMesh*,int32> Sorts;
 		for(TObjectIterator<UInstancedStaticMeshComponent> It;It;++It)
 		{
-			if(It->GetWorld()!=GetWorld()||!It->GetStaticMesh())continue;
-			const FString Name=It->GetStaticMesh()->GetName().ToLower();
-			for(auto* Word:Tall)if(Name.Contains(Word)){Trees.Add(*It);break;}
-			if(!Trees.Contains(*It))for(auto* Word:Low)if(Name.Contains(Word)){Plants.Add(*It);break;}
+			const UStaticMesh* Its=It->GetStaticMesh();
+			if(!Its||It->GetWorld()!=GetWorld())continue;
+			int32* Sort=Sorts.Find(Its);
+			if(!Sort)
+			{
+				const FString Name=Its->GetName().ToLower();
+				auto Has=[&](const TCHAR* Word){return Name.Contains(Word);};
+				Sort=&Sorts.Add(Its,Algo::AnyOf(Tall,Has)?1:Algo::AnyOf(Low,Has)?2:0);
+			}
+			if(*Sort)(*Sort==1?Trees:Plants).Add(*It);
 		}
 	}
-	for(auto& Weak:Plants)if(auto* P=Weak.Get();P&&P->GetInstancesOverlappingSphere(Feet+FVector(0,0,60),80).Num())return 2;
+	auto Near=[](const UInstancedStaticMeshComponent* P,const FVector& At,float Far){return P&&P->Bounds.GetBox().ComputeSquaredDistanceToPoint(At)<Far*Far&&P->GetInstancesOverlappingSphere(At,Far).Num()>0;};
+	for(auto& Weak:Plants)if(Near(Weak.Get(),Feet+FVector(0,0,60),80))return 2;
 	for(TActorIterator<AWWResourceNode> It(GetWorld());It;++It)
 		if(It->RequiredTool==EWWTool::Axe&&FVector::DistSquared2D(It->GetActorLocation(),Feet)<FMath::Square(380.f))return FVector::DistSquared2D(It->GetActorLocation(),Feet)<FMath::Square(170.f)?2:1;
-	for(auto& Weak:Trees)if(auto* P=Weak.Get();P&&P->GetInstancesOverlappingSphere(Feet+FVector(0,0,200),380).Num())return 1;
+	for(auto& Weak:Trees)if(Near(Weak.Get(),Feet+FVector(0,0,200),380))return 1;
 	return 0;
 }
 

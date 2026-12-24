@@ -25,6 +25,7 @@ foreach ($s in $steps) {
         Get-Content $log -Tail 6
         if ($code) { Write-Output "FAILED $name, exit $code"; exit 1 }
     } else {
+        if ($name -in 'found_import', 'works_import', 'factory_import') { & python "$root\Tools\stale.py" --drop --step $name; if ($LASTEXITCODE) { Write-Output "FAILED stale before $name"; exit 1 } }   # a changed model would keep its old pictures
         $a = "`"$root\Wildworks.uproject`" /Engine/Maps/Entry -ExecutePythonScript=`"$script`" -unattended -RenderOffscreen -nosound -nosplash -abslog=`"$log`" $($s[1])$(if ($Since) { " -wwsince=$Since" })"
         $p = Start-Process $editor $a -PassThru -WindowStyle Hidden
         if (-not $p.WaitForExit($Minutes * 60000)) { $p.Kill(); Write-Output "FAILED $name, more than $Minutes minutes"; exit 1 }

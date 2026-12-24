@@ -52,13 +52,13 @@ namespace
 	const FGXHold& HoldOf(FName Tool)
 	{
 		static const FGXHold Table[]={
-			// Held across the body; drawn back over the right shoulder; round into the trunk from the right; on past it if it met nothing.
+			// Held across the body with the flat of the head to the eyes: seen along its edge the blade was hidden and the axe looked like a stick. Drawn back over the right shoulder; round into the trunk from the right; on past it if it met nothing.
 			{"Axe",-90,{-4.41,-.036},1.02f,8,8,{
-				{0,   0,    {35,-8,-20}, {.25,.86,.45}, {1,-.2,-.15},  27,-49,-17},
+				{0,   0,    {36,-14,-22},{.32,.70,.60}, {.5,-.6,.35},  27,0,32},
 				{.34f,0,    {37,4,-15},  {-.30,.72,.62},{1,.3,.1},     35,-61,-5},
 				{.57f,1.7f, {37,-5,-23}, {.88,.20,.42}, {.35,-1,.08},  24,-72,-100},
 				{.70f,.5f,  {34,-13,-22},{.80,-.36,.42},{-.4,-1,.05},  24,-78,-115},
-				{1,   0,    {35,-8,-20}, {.25,.86,.45}, {1,-.2,-.15},  27,-49,-17}}},
+				{1,   0,    {36,-14,-22},{.32,.70,.60}, {.5,-.6,.35},  27,0,32}}},
 			// The pick goes up and comes down on its point. Met by nothing at eye level it goes on down, to a low rock before the feet.
 			{"Pick",0,{-1.177,-.88},.50f,48,6,{
 				{0,   0,    {35,-8,-20}, {.25,.80,.55}, {1,-.2,-.15},  67,-58,-5},

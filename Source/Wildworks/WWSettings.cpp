@@ -8,6 +8,7 @@
 #include "Kismet/KismetSystemLibrary.h"
 #include "Kismet/GameplayStatics.h"
 #include "Misc/App.h"
+#include "Misc/ScopeExit.h"
 #include "RHIGlobals.h"
 #include "DynamicRHI.h"
 #include "HAL/IConsoleManager.h"
@@ -210,6 +211,12 @@ static int32 PresetLevel(const UGameUserSettings* S);
 
 void UWWUserSettings::Startup()
 {
+	// A change of the grass's density makes the engine sow it all anew at once, round every camera; while the map loads there is none,
+	// and then it sowed the whole island: 14 million tufts, a stop of over a second and a third of the frames in the wood.
+	auto* Grass = IConsoleManager::Get().FindConsoleVariable(TEXT("grass.Enable"));
+	const int32 GrassWas = Grass ? Grass->GetInt() : 1;
+	if (Grass) Grass->Set(0, ECVF_SetByCode);
+	ON_SCOPE_EXIT { if (Grass) Grass->Set(GrassWas, ECVF_SetByCode); };
 	if (DefaultsVersion < 1)
 	{
 		// Keep expensive lighting below High on first launch. Preserve existing preferences.

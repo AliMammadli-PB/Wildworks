@@ -776,7 +776,7 @@ void UGenesisSession::WeatherTick(float Dt)
 	{
 		// By day the eye opens wider under a roof, and a little of the sky is let in through the walls: a room with three windows was
 		// black at eleven in the morning. The mine stays dark, and so does the night.
-		static const float Wider=[]{float V=1.6f;FParse::Value(FCommandLine::Get(),TEXT("gxeye="),V);return V;}(),Leak=[]{float V=.05f;FParse::Value(FCommandLine::Get(),TEXT("gxleak="),V);return V;}(); // dev: how much of each
+		static const float Wider=[]{float V=2.1f;FParse::Value(FCommandLine::Get(),TEXT("gxeye="),V);return V;}(),Leak=[]{float V=.08f;FParse::Value(FCommandLine::Get(),TEXT("gxleak="),V);return V;}(); // dev: how much of each
 		const auto* Sky=C->GetWorld()->GetGameState<AWWGameState>();
 		const float Day1=Below1||!Sky?0:Roofed*Sky->Daylight();
 		auto& View=C->Camera->PostProcessSettings;

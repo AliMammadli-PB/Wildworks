@@ -60,23 +60,30 @@ void UGenesisSession::Interact()
 	if(const FName Page1=NoteOf(Focus.Get());!Page1.IsNone()){ReadNote(Page1);return;}
 	auto* U=Target();
 	if (!U){SeaUse();return;}
-	if (U->Kind=="Bench"||U->Kind=="Kiln"){Command(16);Page=U->Kind=="Bench"?0:0;return;}
+	if (U->Kind=="Bench"||U->Kind=="Kiln")
+	{
+		const FName At=U->Kind;
+		Command(16);
+		CraftAt=At;Craft=0;
+		if(const auto* Want=NextGoal()) Craft=FMath::Max(0,CraftList().IndexOfByPredicate([&](int32 I){return S->Catalog->Entries[I].Item==Want->Item;}));
+		return;
+	}
 	if (U->Kind=="Bed"){S->HomeBed=U->Id;LieDown();return;}
 	if (U->Kind=="Campfire")
 	{
-		if(!U->Output.IsEmpty())Unload(U->Output); // the meat is done
+		if(!U->Output.IsEmpty()){const FName Dish=U->Output[0].Item;Unload(U->Output);Self(*(TEXT("take.")+Dish.ToString()));} // the meat is done
 		else if(C->Inventory->CountOf("Branch")+C->Inventory->CountOf("Wood")+C->Inventory->CountOf("Meat")+C->Inventory->CountOf("Fish")<=0)Feedback(GXT("Budaq və ya odun lazımdır","It needs branches or wood","Dal veya odun gerekli"));
 		else {if(C->Inventory->CountOf("Meat")+C->Inventory->CountOf("Fish")>0)Self("roast");Option(1);C->Sound(C->PickSounds,.6f);if(U->Live)Shed(U->Pos+FVector(0,0,45),16,10,FLinearColor(1,.38f,.06f),3);}
 		return;
 	}
 	if (U->Kind=="SaltRack")
 	{
-		if(!U->Output.IsEmpty())Unload(U->Output);
+		if(!U->Output.IsEmpty()){Unload(U->Output);Self("take.DriedMeat");}
 		else if(C->Inventory->CountOf("Meat")+C->Inventory->CountOf("Fish")+C->Inventory->CountOf("Salt")<=0)Feedback(GXT("Çiy ət və ya balıq, bir də duz lazımdır. Duz cənubdakı laqunun kənarındadır","It needs raw meat or fish, and salt. Salt lies by the lagoon in the south","Çiğ et ya da balık ve tuz gerekir. Tuz güneydeki lagünün kıyısında"));
 		else {Option(1);C->Sound(C->PickSounds,.6f);}
 		return;
 	}
-	if (U->Kind=="Door"){U->Open=!U->Open;Clatter(TEXT("door_creak"),2,TEXT("creak"),3,U->Pos+FVector(0,0,110),.5f,1.f,false);return;}
+	if (U->Kind=="Door"){U->Open=!U->Open;if(!U->Open)Self("build.Door");Clatter(TEXT("door_creak"),2,TEXT("creak"),3,U->Pos+FVector(0,0,110),.5f,1.f,false);return;}
 	if (U->Kind=="Switch"){U->Open=!U->Open;S->Connect();C->Sound(C->UiSelect,.7f);return;}
 	if(U->Tripped)
 	{
@@ -113,7 +120,9 @@ void UGenesisSession::Perform()
 		const int32 Strands=P.Id>0&&P.Kind=="Leaf"&&C->Inventory->Add("Fiber",2)?2:0;
 		Feedback(FString::Printf(TEXT("+%d   %s"),P.Count,*Name(P.Kind))+(Strands?FString::Printf(TEXT("      +%d   %s"),Strands,*Name("Fiber")):FString()));
 		C->Sound(C->PickSounds,.8f);
-		if(SelfKnown.Contains(P.Kind)&&!Self(*(TEXT("again.")+P.Kind.ToString())))Self("again.take"); // the first one is named
+		// One word for one thing: what it is, while it is new to him; a remark later.
+		if(const FName Named=*(TEXT("take.")+P.Kind.ToString());WWStacks::Count(S->Made,P.Kind)>24||!Self(Named))
+			if((S->Seen.Contains(*(TEXT("Self.")+Named.ToString()))||WWStacks::Count(S->Made,P.Kind)>24)&&!Self(*(TEXT("again.")+P.Kind.ToString())))Self("again.take");
 		P.Model->SetActorEnableCollision(false);
 		Flights.Add({P.Model,P.Model->GetActorLocation(),0,float(P.Model->GetActorScale3D().X)});
 		Items.RemoveAt(I); Pickup=-1;
@@ -264,7 +273,13 @@ void UGenesisSession::Bite(const FHitResult& H,FVector Way,float Progress)
 	C->Jolt(T.Jolt);
 	Missed=0;
 	HangTick(A);
-	if(S->Held=="Axe"){Self("first.notch");if(!Self("chop"))Self("again.wood");}else Self("again.ore");
+	bSelfDown=A->bSpent;
+	if(S->Held!="Axe") // what it is, while it is new to him; a remark later
+	{
+		const FName Named=*(TEXT("take.")+A->Item.ToString());
+		if(!Self(Named)&&S->Seen.Contains(*(TEXT("Self.")+Named.ToString())))Self(A->Item=="Clay"?FName("again.Clay"):FName("again.ore"));
+	}
+	else if(!bSelfDown&&(A->Item!="Wood"||!Self("take.Wood"))&&!Self("first.notch")&&!Self("chop"))Self("again.wood");
 	Halt=T.Stop; Pull=T.Pull;Contact=A; Bitten=0; // the tool stops dead in the wood, then comes out against it
 	Feedback(FString::Printf(TEXT("+%d   %s"),A->YieldPerHit+More,*Name(A->Item))+(A->Strayed()?TEXT("      ")+FString(GXT("Eyni yerə vur","Strike the same place","Aynı yere vur")):FString()));
 	if(FParse::Param(FCommandLine::Get(),TEXT("gxgripqa")))UE_LOG(LogTemp,Display,TEXT("Grip QA %s remaining %d spent %d"),*A->Item.ToString(),A->HitsRemaining(),int(A->bSpent));
@@ -281,7 +296,7 @@ void UGenesisSession::Bite(const FHitResult& H,FVector Way,float Progress)
 	}
 	if(A->bSpent)
 	{
-		if(A->RequiredTool==EWWTool::Axe)Self("tree.falls");
+		if(A->RequiredTool==EWWTool::Axe&&!Self("tree.falls")&&S->Seen.Contains("Self.first.fell"))Self("again.wood");
 		Fell(A->GetActorLocation(),A->CutPlace());
 		if(A->Item=="Wood") // the crown comes with the trunk
 		{
@@ -457,6 +472,7 @@ void UGenesisSession::Command(int32 Key)
 		const bool Build=(Key==17&&!C->bBuild)||((Key==17||Back)&&C->bBuild&&!Building.IsNone());
 		if(Pack||C->bPack){HoverCell=-1;if(Pack)C->Sound(C->UiSelect,.55f);else C->Sound(C->UiBack,.35f);}
   C->bPack=Pack;C->bBuild=Build;C->bMenu=Menu;
+		if(Pack&&!CraftAt.IsNone()){CraftAt=NAME_None;Craft=0;}
 		C->BuildPick=-1; Building=NAME_None;StartId=0;
 		if(Preview.IsValid())Preview->Destroy();
 		Preview.Reset(); Page=0; Selected=-1;BagPage=0;ShowSuit=false;

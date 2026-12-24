@@ -37,6 +37,7 @@ public:
 	bool Bold() const {return bBold && !bDead;}
 	/** The pack has had enough: this one keeps away for so long. */
 	void Leave(float Seconds) {Shy = Seconds; Rage = 0.f;}
+	bool Bolts() const {return bFleeing;}
 	float Middle() const; // how high over the ground a blow meets it, and how near that must be
 	float Girth() const;
 	int32 Meat() const;

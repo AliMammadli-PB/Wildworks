@@ -22,19 +22,19 @@ const TArray<UGenesisSession::FGXEra>& UGenesisSession::Eras()
 			{"Campfire",1,false,SAY("B: tikinti. Tonqal qur və odun at","B: build. Place a campfire and feed it","B: yapı. Kamp ateşi kur ve odun at")}}},
 		{SAY("Neolit dövrü","Neolithic","Neolitik Çağ"),{
 			{"Bench",1,false,SAY("B: iş masası qur","B: build a workbench","B: tezgah kur")},
-			{"Pick",1,false,SAY("Külüng filiz qazmaq üçündür","A pickaxe breaks ore out of the rock","Kazma, kayadan cevher çıkarır")},
+			{"Pick",1,false,SAY("İş masasında E ilə külüng düzəlt. Filizi o çıxarır","Make a pickaxe at the workbench with E. It breaks ore out of the rock","Tezgahta E ile kazma yap. Cevheri o çıkarır")},
 			{"House",4,false,SAY("Ev tik: bünövrə, divar, qapı, dam. Və ya ovçu ol: üç tələ","Build a house: foundation, walls, door, roof. Or live by the hunt: three traps","Ev kur: temel, duvar, kapı, çatı. Ya da avcı ol: üç tuzak"),"Trap",3},
 			{"Bed",1,false,SAY("Çarpayı qur. Gecə E ilə səhərə qədər yat","Build a bed. At night E sleeps until morning","Yatak kur. Gece E ile sabaha kadar uyu")},
 			{"Kiln",1,false,SAY("Gil və daşdan soba tik. Gil dərənin qırağında olur","Build a kiln of clay and stone. Clay lies by the stream","Kil ve taştan ocak kur. Kil dere kenarında olur")}}},
 		{SAY("Mis dövrü","Copper Age","Bakır Çağı"),{
-			{"Copper",4,false,SAY("Mis filizini qaz, sobanın yanında ərit. C: yataqların yeri","Mine copper ore, smelt it by the kiln. C: where the deposits are","Bakır cevheri kaz, ocağın yanında erit. C: yatakların yeri")},
-			{"Cable",2,false,SAY("İş masasının yanında misdən kabel hazırla","Make copper cable at the workbench","Tezgahta bakırdan kablo yap")},
+			{"Copper",4,false,SAY("Mis filizini qaz, odun sobasında E ilə ərit. C: yataqların yeri","Mine copper ore, smelt it at the kiln with E. C: where the deposits are","Bakır cevheri kaz, ocakta E ile erit. C: yatakların yeri")},
+			{"Cable",2,false,SAY("İş masasında E ilə misdən kabel düzəlt","Make copper cable at the workbench with E","Tezgahta E ile bakırdan kablo yap")},
 			{"Windmill",1,false,SAY("Külək generatoru qur: ilk elektrik","Build a wind turbine: the first electricity","Rüzgâr türbini kur: ilk elektrik")},
 			{"Miner",1,false,SAY("Mədəni mis yatağının üstündə qur, xətlə generatora qoş","Place a miner on the copper bed and wire it to the turbine","Madeni bakır yatağına kur, hatla türbine bağla")},
 			{"CopperOre",60,true,SAY("Mədəndən sandığa konveyer çək, filiz özü yığılsın","Run a belt from the miner to a chest and let it fill","Madenden sandığa bant çek, cevher kendi biriksin")}}},
 		{SAY("Dəmir dövrü","Iron Age","Demir Çağı"),{
-			{"Ingot",4,false,SAY("Dəmir filizini qaz və sobanın yanında ərit","Mine iron ore and smelt it by the kiln","Demir cevheri kaz ve ocağın yanında erit")},
-			{"Gear",2,false,SAY("Külçədən lövhə, lövhədən dişli hazırla","Turn ingots into plates and plates into gears","Külçeden levha, levhadan dişli yap")},
+			{"Ingot",4,false,SAY("Dəmir filizini qaz, odun sobasında E ilə ərit","Mine iron ore and smelt it at the kiln with E","Demir cevheri kaz, ocakta E ile erit")},
+			{"Gear",2,false,SAY("İş masasında külçədən lövhə, lövhədən dişli düzəlt","At the workbench turn ingots into plates and plates into gears","Tezgahta külçeden levha, levhadan dişli yap")},
 			{"Smelter",1,false,SAY("Əritmə sobası qur. Güc çatmırsa, 12 m aralı daha bir generator","Build a smelter. Short of power, add a turbine 12 m away","Dökümcü kur. Güç yetmezse 12 m öteye bir türbin daha")},
 			{"Press",1,false,SAY("Pres külçəni özü lövhə edir","A press turns ingots into plates by itself","Pres külçeyi kendisi levha yapar")},
 			{"Plate",150,true,SAY("Zəncir: mədən, əritmə sobası, pres, sandıq","The chain: miner, smelter, press, chest","Zincir: maden, dökümcü, pres, sandık")}}},
@@ -331,6 +331,14 @@ void UGenesisSession::EraTest()
 		Meet(E);
 		Discover();
 		if (S->Era!=E+1) {Fail++;UE_LOG(LogTemp,Error,TEXT("GENESIS ERA %d did not open"),E+1);}
+	}
+	// Hands, workbench, kiln: every recipe stands in one list and in no other.
+	{
+		const FName At=CraftAt;const bool bCan=OnlyCan;OnlyCan=false;
+		TArray<int32> Listed;bool bTwice=false;
+		for (FName Where:{FName(),FName("Bench"),FName("Kiln")}) {CraftAt=Where;for (int32 I:CraftList()) {bTwice|=Listed.Contains(I);Listed.Add(I);}}
+		CraftAt=At;OnlyCan=bCan;
+		Expect(!bTwice&&Listed.Num()==Recipes.Num()&&Listed.Num()>0,TEXT("every recipe is in the list of one place"));
 	}
 	int32 Shown=0;
 	for (const auto& List:Shelves) {Shown+=List.Num();if (List.Num()>8) {Fail++;UE_LOG(LogTemp,Error,TEXT("GENESIS ERA a shelf holds %d"),List.Num());}}

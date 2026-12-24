@@ -1,7 +1,10 @@
 #include "WWSettings.h"
+#include "WWSound.h"
 #include "ShaderCompiler.h"
 #include "WWText.h"
+#include "Components/AudioComponent.h"
 #include "Engine/Engine.h"
+#include "UObject/UObjectIterator.h"
 #include "Kismet/KismetSystemLibrary.h"
 #include "Kismet/GameplayStatics.h"
 #include "Misc/App.h"
@@ -268,7 +271,23 @@ void UWWUserSettings::Startup()
 		ApplyNonResolutionSettings();
 	}
 	GeometryDetail(this);
+	Loud();
+}
+
+// A loop that hums on by itself with the loudness it was begun with: it is marked, so that the player's own measure reaches it too.
+void WWLoop(UAudioComponent* Hum)
+{
+	if (!Hum) return;
+	Hum->ComponentTags.AddUnique("WWFx");
+	Hum->SetVolumeMultiplier(Hum->VolumeMultiplier * FMath::Max(.01f, WWFx));
+}
+void UWWUserSettings::Loud()
+{
+	const float Was = FMath::Max(.01f, WWFx);
 	FApp::SetVolumeMultiplier(MasterVolume);
+	WWFx = EffectVolume; WWNature = NatureVolume; WWTalk = VoiceVolume;
+	if (const float Now = FMath::Max(.01f, WWFx); Now != Was)
+		for (TObjectIterator<UAudioComponent> Hum; Hum; ++Hum) if (Hum->ComponentHasTag("WWFx")) Hum->SetVolumeMultiplier(Hum->VolumeMultiplier * Now / Was);
 }
 
 // The detail level all ten graphics groups share, or -1 when they differ. The engine's own
@@ -477,18 +496,24 @@ const TArray<FWWSettingRow>& WWSettingRows()
 		[S, Saved](int32 D) { S()->FieldOfView = FMath::Clamp(S()->FieldOfView + D * 5.f, 60.f, 120.f); Saved(); });
 	Add(TEXT("Head bob"), [S] { return OnOff(S()->bHeadBob); }, [S, Saved](int32) { S()->bHeadBob = !S()->bHeadBob; Saved(); });
 	Add(TEXT("Animals attack"), [S] { return OnOff(S()->bAnimalsAttack); }, [S, Saved](int32) { S()->bAnimalsAttack = !S()->bAnimalsAttack; Saved(); });
-	Add(TEXT("Volume"), [S] { return FString::Printf(TEXT("%d %%"), FMath::RoundToInt(S()->MasterVolume * 100.f)); },
-		[S, Saved](int32 D) { S()->MasterVolume = FMath::Clamp(S()->MasterVolume + D * 0.1f, 0.f, 1.f); FApp::SetVolumeMultiplier(S()->MasterVolume); Saved(); });
-	Add(TEXT("Music"), [S] { return FString::Printf(TEXT("%d %%"), FMath::RoundToInt(S()->MusicVolume * 100.f)); },
-		[S, Saved](int32 D) { S()->MusicVolume = FMath::Clamp(S()->MusicVolume + D * 0.1f, 0.f, 1.f); Saved(); });
-	Add(TEXT("Ali talks"), [S] { static const TCHAR* Much[] = { TEXT("Off"), TEXT("only what helps"), TEXT("normal"), TEXT("much") }; return WWT(Much[FMath::Clamp(S()->SelfTalk, 0, 3)]); },
-		[S, Saved](int32 D) { S()->SelfTalk = Wrap(S()->SelfTalk + D, 4); Saved(); });
-	Add(TEXT("Ali's voice"), [S] { return FString::Printf(TEXT("%d %%"), FMath::RoundToInt(S()->SelfVolume * 100.f)); },
-		[S, Saved](int32 D) { S()->SelfVolume = FMath::Clamp(S()->SelfVolume + D * 0.1f, 0.f, 1.f); Saved(); });
-	Add(TEXT("Swearing"), [S] { return OnOff(S()->bRude); }, [S, Saved](int32) { S()->bRude = !S()->bRude; Saved(); });
 	Add(TEXT("Main menu"), [] { return WWT(TEXT("press right arrow")); },
 		[](int32 D) { if (D > 0 && GWorld) UGameplayStatics::OpenLevel(GWorld, FName(TEXT("/Game/Maps/AnimQA")), true, TEXT("game=/Script/Wildworks.WWGameMode")); });
 	Add(TEXT("Quit to desktop"), [] { return WWT(TEXT("press right arrow")); }, [](int32 D) { if (D > 0) FPlatformMisc::RequestExit(false); });
+	Head(TEXT("SOUND"));
+	auto Loudness = [&](const TCHAR* L, float UWWUserSettings::* Of)
+	{
+		Add(L, [S, Of] { return FString::Printf(TEXT("%d %%"), FMath::RoundToInt(S()->*Of * 100.f)); },
+			[S, Saved, Of](int32 D) { S()->*Of = FMath::Clamp(S()->*Of + D * 0.1f, 0.f, 1.f); S()->Loud(); Saved(); });
+	};
+	Loudness(TEXT("Volume"), &UWWUserSettings::MasterVolume);
+	Loudness(TEXT("Game sounds"), &UWWUserSettings::EffectVolume);
+	Loudness(TEXT("Background: nature"), &UWWUserSettings::NatureVolume);
+	Loudness(TEXT("Music"), &UWWUserSettings::MusicVolume);
+	Loudness(TEXT("Voices: radio, friends"), &UWWUserSettings::VoiceVolume);
+	Loudness(TEXT("Ali's voice"), &UWWUserSettings::SelfVolume);
+	Add(TEXT("Ali talks"), [S] { static const TCHAR* Much[] = { TEXT("Off"), TEXT("only what helps"), TEXT("normal"), TEXT("much") }; return WWT(Much[FMath::Clamp(S()->SelfTalk, 0, 3)]); },
+		[S, Saved](int32 D) { S()->SelfTalk = Wrap(S()->SelfTalk + D, 4); Saved(); });
+	Add(TEXT("Swearing"), [S] { return OnOff(S()->bRude); }, [S, Saved](int32) { S()->bRude = !S()->bRude; Saved(); });
 	auto Keys = [&](const TCHAR* Title, int32 From, int32 To)
 	{
 		Head(Title);
@@ -510,8 +535,8 @@ const TArray<FWWSettingRow>& WWSettingRows()
 		[S](float F) { S()->SetResolutionScaleValueEx(FMath::RoundToFloat(35.f + 65.f * F)); S()->ApplyNonResolutionSettings(); });
 	Range(TEXT("Mouse sensitivity"), [S] { return (S()->MouseSensitivity - 0.01f) / 0.29f; }, [S](float F) { S()->MouseSensitivity = 0.01f + 0.29f * F; });
 	Range(TEXT("Field of view"), [S] { return (S()->FieldOfView - 60.f) / 60.f; }, [S](float F) { S()->FieldOfView = FMath::RoundToFloat(60.f + 60.f * F); });
-	Range(TEXT("Volume"), [S] { return S()->MasterVolume; }, [S](float F) { S()->MasterVolume = FMath::RoundToFloat(F * 20.f) / 20.f; FApp::SetVolumeMultiplier(S()->MasterVolume); });
-	Range(TEXT("Music"), [S] { return S()->MusicVolume; }, [S](float F) { S()->MusicVolume = FMath::RoundToFloat(F * 20.f) / 20.f; });
-	Range(TEXT("Ali's voice"), [S] { return S()->SelfVolume; }, [S](float F) { S()->SelfVolume = FMath::RoundToFloat(F * 20.f) / 20.f; });
+	const struct FBar { const TCHAR* Label; float UWWUserSettings::* Of; } Bars[] = { { TEXT("Volume"), &UWWUserSettings::MasterVolume }, { TEXT("Game sounds"), &UWWUserSettings::EffectVolume }, { TEXT("Background: nature"), &UWWUserSettings::NatureVolume },
+		{ TEXT("Music"), &UWWUserSettings::MusicVolume }, { TEXT("Voices: radio, friends"), &UWWUserSettings::VoiceVolume }, { TEXT("Ali's voice"), &UWWUserSettings::SelfVolume } };
+	for (const auto& Bar : Bars) Range(Bar.Label, [S, Of = Bar.Of] { return S()->*Of; }, [S, Of = Bar.Of](float F) { S()->*Of = FMath::RoundToFloat(F * 20.f) / 20.f; S()->Loud(); });
 	return Rows;
 }

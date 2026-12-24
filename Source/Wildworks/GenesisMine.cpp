@@ -231,7 +231,7 @@ void UGenesisSession::MineRide(int32 Way)
 	MineGo=Way;MineFade=0;MineLift=Way>0?WWMine::Top:0;
 	C->GetCharacterMovement()->SetMovementMode(MOVE_None);
 	C->Sound(C->ForgeSounds,.5f);
-	if (auto* Hum=Sounds.FindRef("LoopAssembler").Get()) MineHum=UGameplayStatics::SpawnSound2D(C,Hum,.22f,.8f);
+	if (auto* Hum=Sounds.FindRef("LoopAssembler").Get()) WWLoop(MineHum=UGameplayStatics::SpawnSound2D(C,Hum,.22f,.8f));
 }
 void UGenesisSession::MineTick(float Dt)
 {
@@ -257,7 +257,7 @@ void UGenesisSession::MineTick(float Dt)
 		if (Lit!=bMineLit) for (const auto& L:MineLamps) if (L.IsValid()) {L->SetVisibility(Lit);if (L->GetOwner()!=MineCage.Get()) L->GetOwner()->SetActorHiddenInGame(!Lit);}
 		bMineLit=Lit;
 		const bool Runs=(Lit||MineDrain>0)&&InMine(C->GetActorLocation());
-		if (Runs&&!MinePumps) {if (auto* Hum=Sounds.FindRef("LoopPump").Get()) MinePumps=UGameplayStatics::SpawnSoundAtLocation(C,Hum,MineFoot.TransformPosition(Pump+FVector(0,0,60)),FRotator::ZeroRotator,.6f,1,0,Earshot,nullptr,false);}
+		if (Runs&&!MinePumps) {if (auto* Hum=Sounds.FindRef("LoopPump").Get()) WWLoop(MinePumps=UGameplayStatics::SpawnSoundAtLocation(C,Hum,MineFoot.TransformPosition(Pump+FVector(0,0,60)),FRotator::ZeroRotator,.6f,1,0,Earshot,nullptr,false));}
 		if (!Runs&&MinePumps) {MinePumps->FadeOut(1.2f,0);MinePumps=nullptr;}
 	}
 	if (MineDrain>0&&(MineDrain-=Dt)<=0)

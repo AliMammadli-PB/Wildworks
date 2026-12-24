@@ -80,7 +80,7 @@ void AWWResourceNode::BeginPlay()
 	}
 	HitsLeft = Hits;
 	// Made by Tools/chop_audio.py. A set that is missing is silent, not an error.
-	HitSounds = RequiredTool == EWWTool::Axe ? WWLoadSounds(TEXT("chop_hit"), 20) : WWLoadSounds(TEXT("impact_mining"), 5);
+	HitSounds = RequiredTool == EWWTool::Axe ? WWLoadSounds(TEXT("chop_hit"), 20) : Item == "Clay" ? WWLoadSounds(TEXT("nox_mud_jump"), 5) : Item == "Sand" ? WWLoadSounds(TEXT("nox_sand_jump"), 8) : WWLoadSounds(TEXT("impact_mining"), 5);
 	BarkSounds = WWLoadSounds(TEXT("chop_bark"), 4);
 	CrackSounds = WWLoadSounds(TEXT("chop_crack"), 4);
 	BranchSounds = WWLoadSounds(TEXT("chop_branch"), 6);
@@ -326,6 +326,13 @@ void AWWResourceNode::MulticastStruck_Implementation(FVector At, FVector From)
 	Say(HitSounds, Where, .85f, bWood ? FMath::GetMappedRangeValueClamped(FVector2f(18.f, 95.f), FVector2f(1.06f, .8f), float(TrunkRadius * RestScale.X)) : 1.f); // a thick trunk answers lower
 	Shake = 0.22f;
 	SetActorTickEnabled(true);
+	if (!bWood && (Item == "Clay" || Item == "Sand")) // it gives way: lumps, no dust of stone and no sparks
+	{
+		const FLinearColor Earth = Item == "Clay" ? FLinearColor(.3f, .13f, .06f) : FLinearColor(.55f, .42f, .26f);
+		Throw(Where, Out, 6, Earth, .3f, .8f, 170.f, 2.f);
+		Throw(Where, Out, 9, Earth * 1.2f, .08f, .2f, 130.f, 1.3f);
+		return;
+	}
 	WWPuff(this, Where + Out * 6.f, bWood ? FLinearColor(.74f, .62f, .44f, .07f) : FLinearColor(.56f, .53f, .5f, .3f), bWood ? .35f : .8f, bWood ? 2 : 5);
 	auto* Game = Watcher();
 	if (!bWood)

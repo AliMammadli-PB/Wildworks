@@ -9,6 +9,7 @@
 #include "WWResourceNode.h"
 #include "WWStream.h"
 #include "WWSettings.h"
+#include "WWSound.h"
 #include "Camera/CameraComponent.h"
 #include "Components/AudioComponent.h"
 #include "Components/DecalComponent.h"
@@ -107,6 +108,7 @@ void UGenesisSession::Furnish(const FGXUnit& U,FGXVisual& V)
 		Crackle->AttenuationSettings=Near;
 		Crackle->SetVolumeMultiplier(.7f);
 		Crackle->RegisterComponent();
+		WWLoop(Crackle);
 	}
 }
 void UGenesisSession::Lantern()
@@ -184,7 +186,7 @@ void UGenesisSession::CampTick(float Dt)
 	if(const float H=Hour();H>17&&H<19.5f&&!S->Milestones.Contains("Dusk"))
 	{
 		S->Milestones.Add("Dusk");
-		if(C->Inventory->CountOf("Lantern")<=0){Self("dark");Feedback(GX("Qaranlıq düşür. Fənər, tonqal və ya çarpayı hazırla","It is getting dark. Make a lantern, a campfire or a bed","Hava kararıyor. Fener, kamp ateşi veya yatak yap"));ToastTime=8;}
+		Self("dark");if(C->Inventory->CountOf("Lantern")<=0){Feedback(GX("Qaranlıq düşür. Fənər, tonqal və ya çarpayı hazırla","It is getting dark. Make a lantern, a campfire or a bed","Hava kararıyor. Fener, kamp ateşi veya yatak yap"));ToastTime=8;}
 	}
 	bool Trip=false;
 	for(int32 I:S->Machines)Trip|=S->Units[I].Tripped;
@@ -347,7 +349,7 @@ void UGenesisSession::Fell(FVector At,FVector Where)
 	if(S->Cut.ContainsByPredicate([&](const FVector& P){return P.Equals(At,1);}))return;
 	S->Cut.Add(At);S->CutAt.Add(S->Time);
 	if(S->FirstCut.IsZero())S->FirstCut=S->Cut[0];
-	Self("first.fell");Self("fell");
+	if(!Self("first.fell")&&S->Seen.Contains("Self.first.fell"))Self("fell");
 	S->CutWhere.SetNum(S->Cut.Num());S->CutWhere.Last()=Where;
 }
 // A tree or an ore boulder is back when its time has come, nobody is near enough to see it appear, and nothing was

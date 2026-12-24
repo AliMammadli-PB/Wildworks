@@ -66,8 +66,8 @@ void WWSay(const UObject* World, USoundBase* Sound, FVector At, EWWReach Reach, 
 	auto Go = [W, Sound = TWeakObjectPtr<USoundBase>(Sound), At, Reach, Volume, Pitch, On = TWeakObjectPtr<USceneComponent>(On)]
 	{
 		if (!Sound.IsValid()) return;
-		if (On.IsValid()) UGameplayStatics::SpawnSoundAttached(Sound.Get(), On.Get(), NAME_None, At, EAttachLocation::KeepWorldPosition, false, Volume, Pitch, 0.f, WWReach(Reach));
-		else UGameplayStatics::SpawnSoundAtLocation(W, Sound.Get(), At, FRotator::ZeroRotator, Volume, Pitch, 0.f, WWReach(Reach));
+		if (On.IsValid()) UGameplayStatics::SpawnSoundAttached(Sound.Get(), On.Get(), NAME_None, At, EAttachLocation::KeepWorldPosition, false, Volume * WWFx, Pitch, 0.f, WWReach(Reach));
+		else UGameplayStatics::SpawnSoundAtLocation(W, Sound.Get(), At, FRotator::ZeroRotator, Volume * WWFx, Pitch, 0.f, WWReach(Reach));
 	};
 	if (Late < .025f) { Go(); return; }
 	FTimerHandle T;

@@ -427,7 +427,8 @@ void AWWResourceNode::Tick(float Dt)
 			const FVector Arm = Body->GetComponentQuat().RotateVector(ArmLocal);
 			// .45: the crown is a sail, and the air under it slows a tree to about half of what a bare pole would do.
 			const FVector Turn = Body->GetPhysicsAngularVelocityInRadians() + (Up ^ FVector::DownVector) * (.45f * 1.5f * 980.f / (2.f * Body->GetScaledCapsuleHalfHeight())) * Dt;
-			Body->SetWorldLocation(Pivot + Arm, false, nullptr, ETeleportType::TeleportPhysics);
+			// Not as a teleport: that tells the renderer the thing has not moved, and the whole crown was smeared into long rags along its way.
+			Body->SetWorldLocation(Pivot + Arm);
 			Body->SetPhysicsAngularVelocityInRadians(Turn);
 			Body->SetPhysicsLinearVelocity(Turn ^ Arm);
 		}

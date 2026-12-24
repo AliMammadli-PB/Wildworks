@@ -35,7 +35,7 @@ void GXSettle(UWorld* World)
 // dev: -gxkit -gxtreetest fells one tree of every kind that can be felled, before the player's eyes, and says of each whether it was cut.
 // Three blows at 110 cm, a picture of the notch, then the rest, and a picture of the stump: Saved/Screenshots/tree-<kind>-cut and -stump.
 // With -wwmannequin when the pictures are shown to others. -gxtreeonly=Magnolia: that kind alone.
-// -gxtreefall: steps aside before it goes over and takes eight pictures of the fall, tree-<kind>-fall0 to 7, half a second apart.
+// -gxtreefall: steps aside before it goes over and takes fourteen pictures of the fall, tree-<kind>-fall0 to 13, half a second apart.
 void UGenesisSession::TreeTest(float Dt)
 {
 #if !UE_BUILD_SHIPPING
@@ -126,10 +126,10 @@ void UGenesisSession::TreeTest(float Dt)
 		}
 		return;
 	}
-	if (bFall&&Falls<8&&Wait>.4f+.5f*Falls) {Picture(*FString::Printf(TEXT("fall%d"),Falls));Falls++;return;}
-	if (Wait<4.5f) return;
+	if (bFall&&Falls<14&&Wait>.4f+.5f*Falls) {Picture(*FString::Printf(TEXT("fall%d"),Falls));Falls++;return;}
+	if (Wait<(bFall?7.5f:4.5f)) return;
 	if (Stage==6) {Picture(TEXT("stump"));Stage=7;return;}
-	if (Wait<5.f) return;
+	if (Wait<(bFall?8.f:5.f)) return;
 	UE_LOG(LogTemp,Display,TEXT("GENESIS TREE %s: down after %d blows, %s"),*Full,Blows,Tree->OwnStump()?TEXT("its own stump"):TEXT("the stump MODEL"));
 	Over(Tree->OwnStump()?FString():FString(TEXT("it left the stump model")));
 #endif

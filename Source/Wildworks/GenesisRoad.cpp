@@ -369,7 +369,7 @@ void UGenesisSession::RoadTick(float Dt)
 		if (Off<30000)
 		{
 			const float Shake=On1?FMath::Sin(S->Time*61)*.12f:0;
-			A->SetActorLocationAndRotation(R.At,R.Lean+FRotator(Shake,0,Shake*.7f),false,nullptr,ETeleportType::TeleportPhysics);
+			A->SetActorLocationAndRotation(R.At,R.Lean+FRotator(Shake,0,Shake*.7f)); // no teleport: it smears what moves (WWResourceNode, the hinge)
 			for (int32 N=0;N<R.Wheels.Num();N++) if (auto* W=R.Wheels[N].Get())
 				W->SetRelativeRotation(FRotator(0,N<2?R.Steer:0,0).Quaternion()*FRotator(-R.Roll,0,0).Quaternion()*FRotator(0,N%2?180:0,0).Quaternion());
 			int32 All=0,Rock=0;

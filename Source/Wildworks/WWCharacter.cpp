@@ -706,7 +706,7 @@ void AWWCharacter::Swim(float Dt)
 	{
 		Haul += Dt / HaulLong;
 		const float Up = FMath::SmoothStep(0.f, .68f, Haul), In = FMath::SmoothStep(.42f, 1.f, Haul);
-		SetActorLocation(FVector(FMath::Lerp(HaulFrom.X, HaulTo.X, In), FMath::Lerp(HaulFrom.Y, HaulTo.Y, In), FMath::Lerp(HaulFrom.Z, HaulTo.Z + 6., Up)), false, nullptr, ETeleportType::TeleportPhysics);
+		SetActorLocation(FVector(FMath::Lerp(HaulFrom.X, HaulTo.X, In), FMath::Lerp(HaulFrom.Y, HaulTo.Y, In), FMath::Lerp(HaulFrom.Z, HaulTo.Z + 6., Up)));
 		GetCharacterMovement()->Velocity = FVector::ZeroVector;
 		if (Haul < 1.f && GetCharacterMovement()->MovementMode == MOVE_Flying) return;
 		Stood = GetActorLocation();

@@ -212,12 +212,12 @@ void UGenesisSession::SeaTick(float Dt)
 		{
 			At.Z=FMath::FInterpTo(At.Z,(L[0]+L[1]+L[2]+L[3])/4,Dt,5.);
 			const FRotator Lie(FMath::RadiansToDegrees(FMath::Atan2(L[0]-L[1],X->Bow*1.6)),Course,FMath::RadiansToDegrees(FMath::Atan2(L[3]-L[2],X->Beam*1.6))*.7);
-			Vessel->SetActorLocationAndRotation(At,FMath::RInterpTo(FRotator(Vessel->GetActorRotation().Pitch,Course,Vessel->GetActorRotation().Roll),Lie,Dt,3.f),false,nullptr,ETeleportType::TeleportPhysics);
+			Vessel->SetActorLocationAndRotation(At,FMath::RInterpTo(FRotator(Vessel->GetActorRotation().Pitch,Course,Vessel->GetActorRotation().Roll),Lie,Dt,3.f)); // no teleport: it smears what moves (WWResourceNode, the hinge)
 		}
 		S->BoatAt=At;S->BoatYaw=Course;
 		if (Aboard)
 		{
-			C->SetActorLocation(Vessel->GetActorTransform().TransformPosition(FVector(X->Go>400?-60:0,0,X->Deck))+FVector(0,0,C->GetCapsuleComponent()->GetScaledCapsuleHalfHeight()),false,nullptr,ETeleportType::TeleportPhysics);
+			C->SetActorLocation(Vessel->GetActorTransform().TransformPosition(FVector(X->Go>400?-60:0,0,X->Deck))+FVector(0,0,C->GetCapsuleComponent()->GetScaledCapsuleHalfHeight()));
 			if (C->GetCharacterMovement()->MovementMode!=MOVE_None) C->GetCharacterMovement()->SetMovementMode(MOVE_None);
 		}
 		if (X->Go>400&&Aboard&&!BoatHum) if (auto* Hum=Sounds.FindRef("LoopFuelGen").Get()) BoatHum=UGameplayStatics::SpawnSound2D(C,Hum,.001f,1.5f,0,nullptr,false,false);
@@ -331,7 +331,7 @@ void UGenesisSession::LampTick(float Dt)
 	double Level=0,Deep=0;
 	if (Afloat(At,Level,Deep)) At.Z=Level;
 	const double Ahead1=Afloat(At-BerthFrom*180,Level,Deep)?Level:At.Z,Behind=Afloat(At+BerthFrom*180,Level,Deep)?Level:At.Z;
-	Friends->SetActorLocationAndRotation(At,FRotator(FMath::RadiansToDegrees(FMath::Atan2(Ahead1-Behind,360.)),(-BerthFrom).Rotation().Yaw-70*FMath::SmoothStep(.8f,1.f,Coming),1.5f*FMath::Sin(S->Time*.9f)),false,nullptr,ETeleportType::TeleportPhysics);
+	Friends->SetActorLocationAndRotation(At,FRotator(FMath::RadiansToDegrees(FMath::Atan2(Ahead1-Behind,360.)),(-BerthFrom).Rotation().Yaw-70*FMath::SmoothStep(.8f,1.f,Coming),1.5f*FMath::Sin(S->Time*.9f)));
 	// Under way for eight seconds, again and again; as the boat turns they turn to the shore, and there it is ten (Art/blender/afloat.py).
 	const float Then1=FriendsAt;
 	FriendsAt+=Dt;

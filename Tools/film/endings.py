@@ -92,7 +92,7 @@ def s244():
     e, b = boat(('You', 'Rauf')); y_, r = b['You'], b['Rauf']; L = camera(70, 2.8); lid, wv = cup_lid(.8); lid.parent = e; tea = next(o for o in bpy.data.objects if o.name.startswith('TeaTopM')); [(q.curl(k, .30, .25), q.pose(Sit=1)) for q, k in ((y_, 'R'), (r, 'L'))]; mid = Vector((-1.62, .02, .74))
     def go(t, f):
         m = rides(e, t); give = ease(t / 1.1); up = ease((t - 2.1) / .9); back = ease((t - 4.1) / .9); own = t >= 1.8; c = Vector((-1.55, -.22, .70)).lerp(mid, give).lerp(Vector((-1.80, .30, 1.30)), up * (1 - back)); lid.location = c; tea.scale = (1, 1, 1) if t < 3.4 else (1e-4,) * 3; ripple(wv, t, f)
-        out = [e, lid, tea, clasped(r, 'L', f, (c if not own else mid) + Vector((0, 0, .003)) + Vector((-.06, -.20, -.08)) * ease((t - 1.8) / .7), (0, .10, 1), .037, (.45, .85, 0), 1 - .75 * ease((t - 1.75) / .35)), clasped(y_, 'R', f, c + Vector((0, 0, .010)) + Vector((-.10, .20, .03)) * (1 - ease((t - .7) / .9)), (0, -.10, 1), .037, (-.10, -1, 0), .25 + .75 * ease((t - 1.35) / .35))]
+        out = [e, lid, tea, clasped(r, 'L', f, (c if not own else mid) + Vector((0, 0, .013)) + Vector((-.06, -.20, -.08)) * ease((t - 1.8) / .7), (0, .10, 1), .037, (.45, .85, 0), 1 - .75 * ease((t - 1.75) / .35), -.016, off=.054), clasped(y_, 'R', f, c + Vector((0, 0, .013)) + Vector((-.10, .20, .03)) * (1 - ease((t - .7) / .9)), (0, -.10, 1), .037, (-.10, -1, 0), .25 + .75 * ease((t - 1.35) / .35), -.016, off=.054)]
         at = m @ Vector((-1.10, .42, 1.06)); to = m @ (mid + Vector((-.02, 0, .02))); look(at, to, 0, .25, t, 74); L.data.dof.focus_distance = (at - to).length; return out
     return go
 def s254():

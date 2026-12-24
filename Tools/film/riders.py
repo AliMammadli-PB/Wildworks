@@ -68,33 +68,44 @@ def _hold(s, k, M, R, at):
 Rider.hold = _hold
 def _clasp(s, k, M, how, R, at):
     """The hand closes round a cylinder (a cup, a flask, a lid): every joint of a finger bends until the next one lies on it, the thumb goes round the other way"""
-    C, ax, r, much = how; C = M @ Vector(C); ax = (M.to_3x3() @ Vector(ax)).normalized(); off = lambda p: (p - C) - ax * (p - C).dot(ax); dr = R[f'{k} Hand'] @ s.A[f'{k} Hand'].transposed(); W = {u: dr @ s.A[u] for u in s.P if u.startswith(f'{k} Finger') and u in s.A}; pos = dict(at); near = off(at[f'{k} Finger2']); hinge = ax if off(at[f'{k} Finger2'] - at[f'{k} Hand'] + C).cross(-near).dot(ax) > 0 else -ax
+    C, ax, r, much, foot, own = how; C = M @ Vector(C); ax = (M.to_3x3() @ Vector(ax)).normalized(); off = lambda p: (p - C) - ax * (p - C).dot(ax); dr = R[f'{k} Hand'] @ s.A[f'{k} Hand'].transposed(); W = {u: dr @ s.A[u] for u in s.P if u.startswith(f'{k} Finger') and u in s.A}; pos = dict(at); near = off(at[f'{k} Finger2']); hinge = ax if off(at[f'{k} Finger2'] - at[f'{k} Hand'] + C).cross(-near).dot(ax) > 0 else -ax
     for n in (1, 2, 3, 4):
         U = [f'{k} Finger{n}{j}' for j in ('', '1', '2')]; end = s.P[U[2]] + (s.P[U[2]] - s.P[U[1]]).normalized() * .020
+        under = foot is not None and (pos[U[0]] - C).dot(ax) < foot; rad = .012 if under else own.get(n, r)   # a finger lower than the cup's foot folds in under it
         for j in range(3):
             nxt = s.P[U[j + 1]] if j < 2 else end; arm_ = W[U[j]] @ (nxt - s.P[U[j]]); pick = 0.
             for a in np.linspace(-.5, (1.45, 1.7, 1.2)[j], 90):
                 pick = a
-                if off(pos[U[j]] + Matrix.Rotation(a, 3, hinge) @ arm_).length <= r + (.0125, .0115, .0095)[j]: break
+                if off(pos[U[j]] + Matrix.Rotation(a, 3, hinge) @ arm_).length <= rad + (.0125, .0115, .0095)[j]: break
             q = Matrix.Rotation(pick, 3, hinge)
             for i in range(j, 3): W[U[i]] = q @ W[U[i]]
             if j < 2: pos[U[j + 1]] = pos[U[j]] + W[U[j]] @ (nxt - s.P[U[j]])
-    U = [f'{k} Finger0{j}' for j in ('', '1', '2')]; end = s.P[U[2]] + (s.P[U[2]] - s.P[U[1]]).normalized() * .020; pos[U[1]], pos[U[2]] = pos[U[0]] + W[U[0]] @ (s.P[U[1]] - s.P[U[0]]), None; pos[U[2]] = pos[U[1]] + W[U[1]] @ (s.P[U[2]] - s.P[U[1]]); d = Matrix.Rotation(-1.75, 3, hinge) @ off(at[f'{k} Hand'] + (at[f'{k} Finger2'] - at[f'{k} Hand']) * .65).normalized(); high = (at[f'{k} Finger1'] - C).dot(ax); to = C + ax * high * .8 + d * (r + .012)
-    for _ in range(50):
-        for j in (0, 1, 2):
-            tip = pos[U[2]] + W[U[2]] @ (end - s.P[U[2]]); q = Quaternion().slerp((tip - pos[U[j]]).rotation_difference(to - pos[U[j]]), (.35, .22, .16)[j]).to_matrix()
-            for i in range(j, 3):
-                W[U[i]] = q @ W[U[i]]
-                if i > j: pos[U[i]] = pos[U[i - 1]] + W[U[i - 1]] @ (s.P[U[i]] - s.P[U[i - 1]])
+    U = [f'{k} Finger0{j}' for j in ('', '1', '2')]; end = s.P[U[2]] + (s.P[U[2]] - s.P[U[1]]).normalized() * .020; low = .45; far = {u: W[u].copy() for u in U}
+    for j in range(3):   # the thumb: from well away, joint by joint, until it lies on the other side
+        nxt = s.P[U[j + 1]] if j < 2 else end; arm_ = W[U[j]] @ (nxt - s.P[U[j]]); arm_ = Matrix.Rotation(low if j == 0 else 0., 3, off(pos[U[0]]).normalized().cross(ax) * (1 if hinge.dot(ax) > 0 else -1)) @ arm_; pick = 0.
+        for a in np.linspace(.9, -1.5, 120):
+            pick = a
+            if off(pos[U[j]] + Matrix.Rotation(a, 3, hinge) @ arm_).length <= r + (.027, .019, .012)[j]: break
+        q = Matrix.Rotation(pick, 3, hinge) @ Matrix.Rotation(low if j == 0 else 0., 3, off(pos[U[0]]).normalized().cross(ax) * (1 if hinge.dot(ax) > 0 else -1))
+        for i in range(j, 3): W[U[i]] = q @ W[U[i]]
+        if j < 2: pos[U[j + 1]] = pos[U[j]] + W[U[j]] @ (nxt - s.P[U[j]])
+    if foot is not None:   # a small cup is held by the fingertips: the thumb's pad comes to it from the other side
+        W.update(far); to = C + ax * .012 + Matrix.Rotation(-1.05, 3, hinge) @ off(at[f'{k} Finger2']).normalized() * (r + .018); [pos.__setitem__(U[j + 1], pos[U[j]] + W[U[j]] @ (s.P[U[j + 1]] - s.P[U[j]])) for j in (0, 1)]
+        for _ in range(60):
+            for j in (0, 1, 2):
+                tip = pos[U[2]] + W[U[2]] @ (end - s.P[U[2]]); q = Quaternion().slerp((tip - pos[U[j]]).rotation_difference(to - pos[U[j]]), (.30, .16, .22)[j]).to_matrix()
+                for i in range(j, 3):
+                    W[U[i]] = q @ W[U[i]]
+                    if i > j: pos[U[i]] = pos[U[i - 1]] + W[U[i - 1]] @ (s.P[U[i]] - s.P[U[i - 1]])
     for n in range(5):
         for j in ('', '1', '2'):
             u = f'{k} Finger{n}{j}'; R[u] = R[u].to_quaternion().slerp(W[u].to_quaternion(), much).to_matrix(); p = s.up[u]
             if j: at[u] = at[p] + R[p] @ (s.P[u] - s.P[p])
 Rider.clasp = _clasp
-def clasped(b, k, f, C, axis, r, way, much=1.):
+def clasped(b, k, f, C, axis, r, way, much=1., foot=None, own={}, off=.024):
     """A hand round something round: the middle of it at C, its length along axis (the thumb's side), its radius r; the fingers set out along `way`. Returns what has to be keyed."""
-    up = Vector(axis).normalized(); w = Vector(way); w = (w - up * w.dot(up)).normalized(); n = w.cross(up) if k == 'R' else up.cross(w); wrist = Vector(C) + n * (r + .024) - w * .062
-    if b.rider: b.rider.around.setdefault(k, {})[f] = (Vector(C), up, r, much)
+    up = Vector(axis).normalized(); w = Vector(way); w = (w - up * w.dot(up)).normalized(); n = w.cross(up) if k == 'R' else up.cross(w); wrist = Vector(C) + n * (r + off) - w * .062
+    if b.rider: b.rider.around.setdefault(k, {})[f] = (Vector(C), up, r, much, foot, own)
     return b.hand(k, wrist + w * .12, w, n, .12)
 def _face(s, f, R, at):
     """Eyes that go ahead of the head, lids that blink, a face that is not a mask. mood: 0 calm, 1 afraid"""

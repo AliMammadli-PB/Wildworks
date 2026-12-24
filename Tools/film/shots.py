@@ -78,7 +78,7 @@ def s01():
 def s02():
     """Rauf comes up from behind the open engine, grinning."""
     sky('small_hangar_02', .47, 95, .55, back=.7); engine((-.14, -.36, .80), 14)
-    friend('rauf', LEAN(14, -8, -6, 5), {**SMILE(1.15), 'mouthUpperUpLeft': .5, 'mouthUpperUpRight': .5, 'jawOpen': .16, 'browInnerUp': .5, 'browOuterUpLeft': .5}, gaze=(-3, 1), at=(.12, .16, -.42), turn_z=0, hands={'L': ((.195, -.13, 1.012), (-.50, -.84, -.12), (.10, -.12, .98), (.47, .16, .84)), 'R': ((-.245, -.10, 1.012), (.45, -.88, -.12), (-.10, -.12, .98), (-.55, .20, .84))}, grip={'L': RELAX, 'R': RELAX})
+    friend('rauf', LEAN(14, -8, -6, 5), {**SMILE(1.15), 'mouthUpperUpLeft': .5, 'mouthUpperUpRight': .5, 'jawOpen': .16, 'browInnerUp': .5, 'browOuterUpLeft': .5}, gaze=(-3, 1), at=(.12, .16, -.42), turn_z=0, hands={'L': ((.195, -.13, .990), (-.50, -.84, -.20), (.10, -.12, .98), (.47, .16, .84)), 'R': ((-.245, -.10, .990), (.45, -.88, -.20), (-.10, -.12, .98), (-.55, .20, .84))}, grip={'L': RELAX, 'R': RELAX})
     lamp((-1.5, -1.2, 1.9), (0, 0, 1.2), 34, .7, (1, .84, .66)); lamp((1.6, 1.4, 1.9), (.1, .1, 1.25), 90, .5, (.80, .90, 1)); lamp((-.5, -1.6, 1.0), (.1, 0, 1.3), 7, .5, (1, .86, .70)); camera((-.20, -1.95, 1.30), (.03, 0, 1.165), 44, 2.0, (.10, -.02, 1.30))
 def s03():
     """Nigar in the doorway of the hangar, the key of the plane on a finger."""

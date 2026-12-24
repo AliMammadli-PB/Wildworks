@@ -17,9 +17,10 @@ float3 n=normalize(N); n*=dot(n,V)<0.?-1.:1.;
 float rim=pow(1.-saturate(dot(n,V)),3.), light_=.5+.5*saturate(.5+.5*dot(n,normalize(float3(-.35,.25,.9))));
 float own=lerp(.55,smoothstep(.12,.6,sqrt(dot(Pic,float3(.3,.59,.11)))),Pictured);
 float level=Foot+Tall*Done, full=step(.001,Done)*smoothstep(level+1.,level-1.,W.z), line_=step(.001,Done)*step(Done,.999)*exp(-abs(W.z-level)/1.1);
-float3 look=Color*light_*(.22+.95*own)*lerp(.8,1.15,full);
-look=lerp(look,lerp(Color,float3(1,1,1),.35),saturate(edge*.75+line_*.8))+Color*rim*.22;
-Alpha=front*saturate(lerp(.50,.76,full)+edge*.4+rim*.2+line_*.4);
+float ink=saturate(edge+rim*.35+line_+exp(-max(W.z-Foot,0.)/1.6));   // the colour is in the lines, at the rim and at the foot; the faces have only a hint of it
+float3 face=lerp(float3(.62,.64,.62),Color,.16+.22*full)*light_*(.1+1.15*own);
+float3 look=lerp(face,Color*1.15,ink);
+Alpha=front*saturate(lerp(.26,.52,full)+ink*.62);
 return look*Bright;'''
 
 if __name__ == '__main__':
@@ -33,7 +34,7 @@ if __name__ == '__main__':
     look = custom(m, LOOK, {'CD': (depth, 'Color'), 'Z': (node(m, u.MaterialExpressionPixelDepth, -900, 100), ''), 'W': (place, ''),
         'N': (node(m, u.MaterialExpressionPixelNormalWS, -900, 300), ''), 'V': (node(m, u.MaterialExpressionCameraVectorWS, -900, 400), ''),
         'Pic': (node(m, u.MaterialExpressionTextureSampleParameter2D, -900, 500, parameter_name='Picture', texture=white, sampler_type=u.MaterialSamplerType.SAMPLERTYPE_COLOR), 'RGB'),
-        'Color': (node(m, u.MaterialExpressionVectorParameter, -900, 700, parameter_name='Color', default_value=u.LinearColor(.21, .69, .48, 1)), 'RGB'),
+        'Color': (node(m, u.MaterialExpressionVectorParameter, -900, 700, parameter_name='Color', default_value=u.LinearColor(.26, .58, .15, 1)), 'RGB'),
         'Pictured': number('Pictured', 0., 850), 'Done': number('Done', 0., 930), 'Foot': number('Foot', 0., 1010), 'Tall': number('Tall', 100., 1090), 'Bright': number('Bright', .8, 1170)}, -400, 200, KIND.CMOT_FLOAT3, ['Alpha'])
     names = [str(n) for n in lib.get_material_expression_output_names(look)] if hasattr(lib, 'get_material_expression_output_names') else ['return', 'Alpha']
     eye = node(m, u.MaterialExpressionEyeAdaptationInverse, -100, 100)

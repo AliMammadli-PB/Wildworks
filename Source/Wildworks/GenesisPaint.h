@@ -104,6 +104,20 @@ struct FGXPaint
 		else Arrow(FVector2D(X + Wide / 2, Y - 1), Way, High * .17f, GXC::Text);
 		return Wide;
 	}
+	/** A mouse, drawn like a key: its left button is lit, or its wheel. X is its left edge. Returns its width. */
+	float Mouse(double X, double Y, bool bWheel, float High = 32)
+	{
+		const double Wide = High * .75, R = Wide / 2 - 1;
+		const FVector2D A(X + Wide / 2, Y - High / 2 + R + 1), B(X + Wide / 2, Y + High / 2 - R - 1), Side(R - .75, 0);
+		const FLinearColor Edge = GXC::Hex(0x6D8085), Lit = GXC::Copper;
+		if (!bWheel) { Pen.Arc(A, 0, R - 1.5, PI, 1.5 * PI, Lit); Pen.Quad(A - FVector2D(R - 1.5, 0), A, A + FVector2D(0, 4), A + FVector2D(1.5 - R, 4), Lit, Lit); }
+		Pen.Arc(A, R - 1.5, R, PI, 2 * PI, Edge); Pen.Arc(B, R - 1.5, R, 0, PI, Edge);
+		Pen.Line(A - Side, B - Side, 1.5, Edge, Edge); Pen.Line(A + Side, B + Side, 1.5, Edge, Edge);
+		if (bWheel) Pen.Line(A - FVector2D(0, 4), A + FVector2D(0, 5), 4, Lit, Lit);
+		else Pen.Line(A - FVector2D(0, R), A + FVector2D(0, 4), 1.5, Edge, Edge);
+		Pen.Flush();
+		return Wide;
+	}
 	/** 0 right, 1 down, 2 left, 3 up */
 	void Arrow(FVector2D At, int32 Way, double R, const FLinearColor& V)
 	{

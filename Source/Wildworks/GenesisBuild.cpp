@@ -477,6 +477,31 @@ void UGenesisSession::LookAt()
 		Placement.X=FMath::GridSnap(Aim.X,50.);
 		Placement.Y=FMath::GridSnap(Aim.Y,50.);
 		Placement.Z=Floor?T->Pos.Z:Land(Placement).Z;
+		if (Floor&&(T->Kind=="Base"||T->Kind=="Floor"))
+		{
+			// In a room every hand's breadth counts: finer steps, and what is aimed at a wall or into a corner is moved in from it until it fits.
+			const FRotator Lies(0,T->Yaw,0);
+			FVector In=Lies.UnrotateVector(Aim-T->Pos),Mid;
+			In.X=FMath::GridSnap(In.X,10.);In.Y=FMath::GridSnap(In.Y,10.);
+			const FQuat Turned=FRotator(0,Yaw-T->Yaw,0).Quaternion();
+			const FVector Size=RoomOf(K,FVector::ZeroVector,Turned,Mid),Ax=Turned.GetAxisX().GetAbs(),Ay=Turned.GetAxisY().GetAbs();
+			for (int32 Axis=0;Axis<2;Axis++)
+			{
+				const double Reach=Size.X*Ax[Axis]+Size.Y*Ay[Axis],Most=141-Reach;
+				bool bWall[2]={false,false};
+				for (int32 Far1=0;Far1<2;Far1++)
+				{
+					FVector Side(0);Side[Axis]=Far1?150:-150;
+					const FVector Stands=T->Pos+Lies.RotateVector(Side);
+					EachPiece([&](const FGXUnit& U){bWall[Far1]|=WallPiece(U.Kind)&&FVector::DistSquared(U.Pos,Stands)<30*30;}); // its own, or the next room's
+				}
+				if (bWall[1]) In[Axis]=FMath::Min(In[Axis],Most-Mid[Axis]);
+				if (bWall[0]) In[Axis]=FMath::Max(In[Axis],-Most-Mid[Axis]);
+				if (bWall[0]&&bWall[1]&&Most<0) In[Axis]=-Mid[Axis]; // too big for the room: the middle, and in red
+			}
+			const FVector Put1=T->Pos+Lies.RotateVector(In);
+			Placement.X=Put1.X;Placement.Y=Put1.Y;
+		}
 		if(Floor) Support=T->Id;
 		if(const auto* Brook=AWWStream::Of(C,Placement);Brook&&!Floor&&Flat&&Brook->By(Placement,30)){Valid=false;Fault="Water";} // nothing is set down in running water; a deck goes over it
 		if(const auto* Isle=AWWIsland::Of(C);Isle&&!Floor&&Flat&&Isle->Depth(Placement)>25){Valid=false;Fault="Water";} // nor in a lake or the sea
@@ -770,9 +795,10 @@ FString UGenesisSession::WhyNotHere()
 	{
 		if(S->Sites.IsValidIndex(FaultPlot))return Tr(TEXT("Burada plan durur:  "),TEXT("A plan stands here:  "),TEXT("Burada bir plan duruyor:  "))+Name(S->Sites[FaultPlot].U.Kind);
 		const AActor* By=FaultBy.Get();
+		if(By&&By==static_cast<const AActor*>(C.Get()))return Tr(TEXT("Sən onun yerində durursan, kənara çəkil"),TEXT("You stand where it goes, step aside"),TEXT("Onun yerinde duruyorsun, kenara çekil"));
 		const int32 At=By?Bodies.IndexOfByPredicate([&](const FGXVisual& V){return V.Body.Get()==By||V.Part.Get()==By;}):INDEX_NONE;
 		const auto* Tree=Cast<AWWResourceNode>(By);
-		const FString What=S->Units.IsValidIndex(At)?Name(S->Units[At].Kind):Tree&&Tree->Item=="Wood"?Tr(TEXT("Ağac"),TEXT("A tree"),TEXT("Ağaç")):Tree?Name(Tree->Item):By==static_cast<const AActor*>(C.Get())?Tr(TEXT("Özün"),TEXT("You yourself"),TEXT("Kendin")):FString();
+		const FString What=S->Units.IsValidIndex(At)?Name(S->Units[At].Kind):Tree&&Tree->Item=="Wood"?Tr(TEXT("Ağac"),TEXT("A tree"),TEXT("Ağaç")):Tree?Name(Tree->Item):FString();
 		return What.IsEmpty()?Tr(TEXT("Burada başqa şey durur"),TEXT("Something stands here"),TEXT("Burada başka bir şey duruyor")):Tr(TEXT("Yolda durur:  "),TEXT("In the way:  "),TEXT("Yolda duruyor:  "))+What;
 	}
 	if(Building=="Pump"&&!Ground&&!PumpWater(Placement))return Tr(TEXT("Nasos palçıqlı çökəklikdə və ya dərənin kənarında qurulur"),TEXT("A pump goes in the muddy hollow or beside the stream"),TEXT("Pompa çamurlu çukura ya da dere kenarına kurulur"));

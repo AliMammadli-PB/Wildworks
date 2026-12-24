@@ -4,6 +4,7 @@ param([string]$Shots, [string]$Size = '1920x804', [int]$Samples = 64, [string]$F
 $film = Split-Path $PSScriptRoot -Parent; $log = "$film\$Out.log"; $end = if ($Stop) { (Get-Date).AddMinutes($Stop) } else { [datetime]::MaxValue }
 (Get-Process -Id $PID).PriorityClass = 'BelowNormal'   # what it starts inherits this
 $blender = 'C:\Program Files\Blender Foundation\Blender 5.3\blender.exe'
+$env:WWKINO = "$film\kino-src"
 function Blocked {
     if ((Test-Path "$film\PAUSE.txt") -or (Test-Path "$film\MEASURE.txt")) { return $true }
     if (Get-Process -Name ($Busy -split ',') -ErrorAction SilentlyContinue | Where-Object { $_.ProcessName -ne 'WildworksLauncher' }) { return $true }
@@ -15,7 +16,9 @@ foreach ($k in ($Shots -split ',')) {
         while ((Blocked) -and (Get-Date) -lt $end) { Start-Sleep 5 }
         if ((Get-Date) -ge $end) { break }
         $more = @(); if ($Frames) { $more = @('--frames', $Frames) }
-        $p = Start-Process $blender -WindowStyle Hidden -PassThru -RedirectStandardOutput "$log.$k.txt" -RedirectStandardError "$log.$k.err.txt" -ArgumentList (@('-b', '--factory-startup', "`"$film\shots\$k.blend`"", '--python-exit-code', '9', '--python', "`"$PSScriptRoot\play.py`"", '--', '--device', 'gpu', '--size', $Size, '--samples', $Samples, '--out', "`"$film\$Out\$k`"") + $more)
+        $what = if ($k -eq 'm17') { @("`"$PSScriptRoot\kino.py`"") } else { @("`"$PSScriptRoot\play.py`"") }   # the old man builds himself from kino-src, the others were saved
+        $file = if ($k -eq 'm17') { @() } else { @("`"$film\shots\$k.blend`"") }
+        $p = Start-Process $blender -WindowStyle Hidden -PassThru -RedirectStandardOutput "$log.$k.txt" -RedirectStandardError "$log.$k.err.txt" -ArgumentList (@('-b', '--factory-startup') + $file + @('--python-exit-code', '9', '--python') + $what + @('--', '--device', 'gpu', '--size', $Size, '--samples', $Samples, '--out', "`"$film\$Out\$k`"") + $more)
         $null = $p.Handle; $p.PriorityClass = 'BelowNormal'; $mine = $false
         while (-not $p.HasExited) { Start-Sleep 2; if (((Blocked) -or (Get-Date) -ge $end) -and -not $mine) { New-Item "$film\$Out\PAUSE.txt" -Force | Out-Null; $mine = $true } }   # play.py stops after its frame
         if ($mine) { Remove-Item "$film\$Out\PAUSE.txt" -ErrorAction SilentlyContinue }

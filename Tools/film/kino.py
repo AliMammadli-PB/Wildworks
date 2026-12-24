@@ -306,5 +306,5 @@ if __name__ == '__main__':
     if a.live: live()
     else:
         for f in todo():
-            if paused(): print('PAUSED at', f, flush=True); break
+            if paused(): print('PAUSED at', f, flush=True); os._exit(7)
             path = os.path.join(a.out, f'{f:04d}.png'); T = time.time(); S.frame_set(f); S.render.filepath = path + '.part.png'; bpy.ops.render.render(write_still=True); os.replace(path + '.part.png', path); print(f'frame {f}: {time.time() - T:.1f} s', flush=True)

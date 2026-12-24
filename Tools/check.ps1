@@ -29,6 +29,7 @@ function Play([string]$Name, [string]$Flags, [string]$Last, [int]$Minutes) {
 $tests = @(
     @('rules', '', 'GENESIS TEST (PASS|FAIL)', 6), @('era', '-gxeratest', 'GENESIS ERA TEST (PASS|FAIL)', 15),
     @('camp', '-gxcamptest', 'GENESIS CAMP TEST (PASS|FAIL)', 10), @('body', '-gxbodytest', 'GENESIS BODY TEST (PASS|FAIL)', 20),
+    @('trees', '-gxtreetest -wwmannequin', 'GENESIS TREE TEST (PASS|FAIL)', 20),
     @('swim', '-gxswimtest', 'GENESIS SWIM TEST (PASS|FAIL)', 25), @('ground', '-gxgroundtest', 'GENESIS GROUND TEST (PASS|FAIL)', 15))
 $sum = @(foreach ($s in $tests) { if (-not $Only.Count -or $Only -contains $s[0]) { Play $s[0] $s[1] $s[2] $s[3] } })
 $sum += @(foreach ($s in $Shows) { Play "show-$s" "-gxshow=$s -wwmannequin -wwshot=$Shot -wwshotname=show-$s" '' 8 })

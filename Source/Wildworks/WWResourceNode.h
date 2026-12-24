@@ -38,6 +38,9 @@ public:
 	int32 LastCut() const {return Last;} // which of its cuts the last blow went into
 	/** The last blow opened another place on a tree that was begun already: true once for each tree. */
 	bool Strayed() {if (bToldStray || bSpent || Last < 1 || !Cuts.IsValidIndex(Last) || Cuts[Last].Blows != 1) return false; bToldStray = true; return true;}
+	/** How thick the trunk was felt to be at the last cut, cm, and how many cuts there are. For the tree test. */
+	float LastWide() const {return Cuts.IsValidIndex(Last) ? float(Cuts[Last].At.A * GetActorScale3D().X) : 0.f;}
+	int32 CutCount() const {return Cuts.Num();}
 	float LastDeep() const {return Cuts.IsValidIndex(Last) ? Cuts[Last].Way.B / FMath::Max(1.6f * Cuts[Last].At.A, .01f) : 0.f;} // 0 to 1
 	/** The blade is worked loose after a blow: wood lets go of it with a small dry creak. Local, heard by the one who struck. */
 	void Released();
@@ -100,7 +103,9 @@ private:
 	/** Blows left in the deepest cut before the rest cannot carry the tree. */
 	int32 Left() const;
 	FWWCut& NewCut(FVector Place);
-	void MeasureCut(FWWCut& Cut);
+	bool MeasureCut(FWWCut& Cut, float Reach = 3.5f);
+	bool Seek(FWWCut& Cut) const;
+	bool Lies(const FWWCut& Cut) const;
 public:
 	bool SkirtGap(float& Most, float& Mean) const; // dev: how far the top of the roots stands off the bark, cm
 private:

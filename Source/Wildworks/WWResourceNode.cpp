@@ -320,10 +320,12 @@ void AWWResourceNode::MulticastStruck_Implementation(FVector At, FVector From)
 	// The blow, the sound and the splinters are one moment, at the place the blade met the trunk.
 	const bool bWood = RequiredTool == EWWTool::Axe;
 	const FVector Where = At.IsZero() ? GetActorLocation() + FVector(0, 0, bWood ? 120.f : 60.f) : At;
-	FVector Out = (Where - GetActorLocation()).GetSafeNormal2D();
-	if (Out.IsZero()) Out = FVector::UpVector;
 	Strip(true);
 	Carve(At);
+	// Away from the wood that was struck: a palm that leans, or one stem of many, stands a metre from the tree's own middle.
+	const bool bMarked = bWood && !At.IsZero() && Cuts.IsValidIndex(Last);
+	FVector Out = (Where - (bMarked ? Mesh->GetComponentTransform().TransformPosition(FVector(Cuts[Last].At)) : GetActorLocation())).GetSafeNormal2D();
+	if (Out.IsZero()) Out = FVector::UpVector;
 	Say(HitSounds, Where, .85f, bWood ? FMath::GetMappedRangeValueClamped(FVector2f(18.f, 95.f), FVector2f(1.06f, .8f), float(TrunkRadius * RestScale.X)) : 1.f); // a thick trunk answers lower
 	Shake = 0.22f;
 	SetActorTickEnabled(true);
@@ -609,7 +611,7 @@ float FWWCut::Rim(const FVector2D& Q, float Up) const
 // leaning trunk it was half of what stood there, and a strip of bark was left hanging in the mouth of the notch.
 // The outline is felt at the cut and where the cut's faces come out, a little below and above: a trunk that widens
 // downwards left a black gap between the bark and the bared wood there.
-void AWWResourceNode::MeasureCut(FWWCut& Cut)
+bool AWWResourceNode::MeasureCut(FWWCut& Cut, float Reach)
 {
 	const FTransform T = Mesh->GetComponentTransform();
 	const auto Was = Mesh->GetCollisionEnabled();
@@ -641,7 +643,7 @@ void AWWResourceNode::MeasureCut(FWWCut& Cut)
 	// to the middle of what two opposite rays feel. An average of the rays stuck at the bark, where the far side looks like a twig.
 	for (int32 Pass = 0; Pass < 6 && bFelt; Pass++)
 	{
-		if (Feel(Cut.At.B, Cut.At.A * 3.5f, Mid) < GSides / 2) { bFelt = false; break; }
+		if (Feel(Cut.At.B, Cut.At.A * Reach, Mid) < GSides / 2) { bFelt = false; break; }
 		TArray<float> Across;
 		for (int32 I = 0; I < GSides / 2; I++) if (Felt[I] >= 0 && Felt[I + GSides / 2] >= 0) Across.Add(Felt[I] + Felt[I + GSides / 2]);
 		Across.Sort();
@@ -673,6 +675,47 @@ void AWWResourceNode::MeasureCut(FWWCut& Cut)
 	Cut.At.A = FMath::Max(Cut.At.A, 3.f);
 	Mesh->SetCollisionEnabled(Was);
 	UE_LOG(LogTemp, Verbose, TEXT("GENESIS tree outline: %s, radius %.1f, the collision said %.1f"), bFelt ? TEXT("felt") : TEXT("not felt"), Cut.At.A, Told);
+	return bFelt;
+}
+
+// Whether the blow that made this cut landed on the bark that was felt out for it.
+bool AWWResourceNode::Lies(const FWWCut& Cut) const
+{
+	const FVector2D Off(Cut.Place.X - Cut.At.R, Cut.Place.Y - Cut.At.G);
+	return FMath::Abs(Off.Size() - Cut.Rim(Off, 0.f)) < FMath::Max(4.f / FMath::Max(float(Mesh->GetComponentScale().X), .01f), .45f * Cut.At.A);
+}
+
+// The stem behind the blow, for a tree that is not one straight trunk: a hazel is a dozen rods and a palm leans a metre out, and
+// where the socket says the trunk is there may be no wood at that height. Felt from all round towards the blow itself: the way
+// in which the most wood lies behind it goes through the middle of the stem.
+bool AWWResourceNode::Seek(FWWCut& Cut) const
+{
+	const FTransform T = Mesh->GetComponentTransform();
+	const float Size = FMath::Max(float(T.GetScale3D().X), .01f);
+	const auto Was = Mesh->GetCollisionEnabled();
+	Mesh->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
+	FCollisionQueryParams Ask; Ask.bTraceComplex = true;
+	const FVector End = T.TransformPosition(Cut.Place);
+	float Most = 0.f;
+	FVector2D Way(1, 0);
+	for (float Far : { 12.f, 24.f, 48.f, 90.f }) // near first, so that the next stem does not count as a part of this one
+	{
+		Most = 0.f;
+		for (int32 I = 0; I < GSides; I++)
+		{
+			const float A = 2.f * PI * I / GSides;
+			const FVector2D Dir(FMath::Cos(A), FMath::Sin(A));
+			FHitResult H;
+			if (!Mesh->LineTraceComponent(H, T.TransformPosition(Cut.Place + FVector(Dir.X, Dir.Y, 0) * (Far / Size)), End, Ask)) continue;
+			const float Thick = FVector2D(T.InverseTransformPosition(H.ImpactPoint) - Cut.Place).Size();
+			if (Thick < Far * .97f / Size && Thick > Most) { Most = Thick; Way = Dir; }
+		}
+		if (Most * Size > 2.f) break;
+	}
+	Mesh->SetCollisionEnabled(Was);
+	if (Most * Size <= 2.f) return false; // a leaf, or nothing
+	Cut.At = FLinearColor(Cut.Place.X + Way.X * Most * .5f, Cut.Place.Y + Way.Y * Most * .5f, Cut.Place.Z, Most * .5f);
+	return true;
 }
 
 // What is left of a face of bared wood where other cuts have taken the trunk away, and only one side of the main cut
@@ -963,6 +1006,9 @@ bool AWWResourceNode::Open()
 		const FString Twin = Was ? Was->GetOutermost()->GetName() + TEXT("_Cut") : FString();
 		UMaterialInterface* Cut = !Twin.IsEmpty() && FPackageName::DoesPackageExist(Twin) ? LoadObject<UMaterialInterface>(nullptr, *(Twin + TEXT(".") + FPackageName::GetShortName(Twin))) : nullptr;
 		if (!Cut) continue;
+		// UE 5.8 and 5.9 can take a masked material for a solid one (Tools/notch_fx.py). Then nothing is cut out of the bark: the bared wood stuck
+		// out of it in white shards and the whole pole stood on after the crown had fallen. Better the painted mark and the common stump.
+		if (Cut->GetBlendMode() != BLEND_Masked) { UE_LOG(LogTemp, Warning, TEXT("GENESIS tree: %s cannot be cut open, its material is not masked"), *Twin); continue; }
 		CutSkins.Add(Mesh->CreateDynamicMaterialInstance(I, Cut)); CutSlots.Add(I);
 		Any = true;
 	}
@@ -977,7 +1023,26 @@ FWWCut& AWWResourceNode::NewCut(FVector Place)
 	Cut.Place = Place;
 	// The trunk's axis and thickness are the collision's, which were measured from the mesh.
 	Cut.At = FLinearColor(Trunk->GetRelativeLocation().X, Trunk->GetRelativeLocation().Y, Place.Z, FMath::Max(TrunkRadius, 6.f));
-	MeasureCut(Cut);
+	const FLinearColor Told = Cut.At;
+	if (const bool bFelt = MeasureCut(Cut); !bFelt || !Lies(Cut))
+	{
+		// Not the wood that was struck: look for that from the blow.
+		const FWWCut First = Cut;
+		if (Seek(Cut))
+		{
+			const FLinearColor Rough = Cut.At;
+			if (!MeasureCut(Cut, 1.7f) || !Lies(Cut))
+			{
+				if (bFelt) Cut = First;
+				else // too knotty to be felt out: a round stem behind the blow
+				{
+					Cut.At = Rough; Cut.At.A = FMath::Max(Cut.At.A, 3.f);
+					Cut.Around.Init(Cut.At.A, 3 * GSides);
+				}
+			}
+		}
+		else if (!bFelt) { Cut.At = Told; Cut.Around.Init(Told.A, 3 * GSides); }
+	}
 	FVector2D Side = FVector2D(Place.X - Cut.At.R, Place.Y - Cut.At.G).GetSafeNormal();
 	if (Side.IsZero()) Side = FVector2D(1, 0);
 	Cut.Way = FLinearColor(Side.X, Side.Y, 0, 0);

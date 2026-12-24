@@ -190,7 +190,7 @@ void UGenesisSession::NotesTick()
 		bool bKnows=false;for (FName K:GXTrail) bKnows|=S->Notes.Contains(K);
 		if (!bKnows)
 		{
-			Feedback(S->HouseAt>=0?GX("Səhər açıldı, heç kim gəlmədi. Nigarla Raufu axtar","Morning, and nobody has come. Look for Nigar and Rauf","Sabah oldu, kimse gelmedi. Nigar ile Rauf'u ara")
+			Feedback(S->HouseAt>=0&&Hour()>=6&&Hour()<10?GX("Səhər açıldı, heç kim gəlmədi. Nigarla Raufu axtar","Morning, and nobody has come. Look for Nigar and Rauf","Sabah oldu, kimse gelmedi. Nigar ile Rauf'u ara")
 				:GX("Nigarla Raufu axtar","Look for Nigar and Rauf","Nigar ile Rauf'u ara"));ToastTime=8;
 			Self("lonely");
 		}

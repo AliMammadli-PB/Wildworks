@@ -189,9 +189,9 @@ int32 UGenesisSession::KilnTest()
 	Expect(Out("Ingot") == 1 && In("IronOre") == 2 && In("Wood") == 0 && ChestHere() && !ChestHere()->Live, TEXT("one ingot of two ores and one wood, then it is out"));
 	Expect(ChestMove("Ingot", -1) == 1 && C->Inventory->CountOf("Ingot") == 1 && Out("Ingot") == 0, TEXT("the ingot is taken out"));
 	Expect(ChestMove("IronOre", -2) == 2 && In("IronOre") == 0, TEXT("ore can be taken back"));
-	const int32 Ores = Has("IronOre"), Woods = Has("Wood");
+	const int32 Ores = Has("IronOre"), Woods1 = Has("Wood");
 	ChestAll(true);
-	Expect(In("IronOre") + In("CopperOre") > 0 && In("Wood") > 0 && In("IronOre") + Has("IronOre") == Ores && In("Wood") + Has("Wood") == Woods, TEXT("ore and fuel are laid in together, nothing is lost"));
+	Expect(In("IronOre") + In("CopperOre") > 0 && In("Wood") > 0 && In("IronOre") + Has("IronOre") == Ores && In("Wood") + Has("Wood") == Woods1, TEXT("ore and fuel are laid in together, nothing is lost"));
 	if (auto* U = ChestHere()) { U->Input.Reset(); U->Output.Reset(); }
 	ChestOpen = 0; C->Inventory->SetStacks({});
 	Unit = S->Units.IndexOfByPredicate([&](const FGXUnit& U) { return U.Id == Id; });

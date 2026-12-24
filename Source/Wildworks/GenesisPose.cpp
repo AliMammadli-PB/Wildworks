@@ -305,7 +305,7 @@ void UGenesisSession::Anim(float Dt)
 	static const int32 Shown1=[]{int32 V=-1;FParse::Value(FCommandLine::Get(),TEXT("gxhabit="),V);return V;}(); // dev: that one over and over
 	if(Habit<0)
 	{
-		HabitIn=Idle1?HabitIn-Dt:FMath::Max(HabitIn,FMath::FRandRange(4.f,8.f));
+		HabitIn=Idle1?HabitIn-Dt:FMath::Max(HabitIn,FMath::FRandRange(12.f,20.f));
 		if(Shown1>=0&&Idle1)HabitIn=FMath::Min(HabitIn,.6f);
 		if(HabitIn<=0)
 		{
@@ -313,7 +313,7 @@ void UGenesisSession::Anim(float Dt)
 			int32 Next=Shown1>=0?FMath::Min(Shown1,6):Soaked>.25f&&HabitWas!=3?3:(Cold>.25f||S->Warmth<70)&&HabitWas!=4?4:FMath::RandHelper(4);
 			if(Shown1<0&&Next==HabitWas)Next=(Next+1)%3; // never the same twice running
 			else if(Shown1<0&&Next==3&&Soaked<=.25f)Next=5;
-			Habit=HabitWas=Next;HabitAt=0;HabitIn=FMath::FRandRange(9.f,20.f);
+			Habit=HabitWas=Next;HabitAt=0;HabitIn=FMath::FRandRange(22.f,45.f);
 			if(Next==0||Next==2||Next==5)Clatter(TEXT("hands_rub"),3,nullptr,0,C->Camera->GetComponentLocation()+C->Camera->GetForwardVector()*35-FVector(0,0,15),Next?.14f:.3f,Next?.85f:1.f,false);
 		}
 	}
@@ -321,6 +321,25 @@ void UGenesisSession::Anim(float Dt)
 	if(Habit>=0){HabitAt+=Dt;if(HabitAt>HabitLong[Habit]||!Idle1)HabitOut=Habit,Habit=-1;}
 	HabitUp=FMath::FInterpTo(HabitUp,Habit>=0?1.f:0.f,Dt,Habit>=0?4.5f:Idle1?4.f:12.f);
 	const int32 Doing1=Habit>=0?Habit:HabitOut;
+	// Nobody carries empty hands before the chest. They hang beside the body, loose and mostly out of view, swing against
+	// the legs at a walk, pump at a run, and come up only for something to do; then they sink again.
+	FistsUp=Pending=="Punch"?2.2f:FMath::Max(0.f,FistsUp-Dt); // between two blows they stay up
+	Stride1=FMath::FInterpTo(Stride1,FMath::Clamp(float(C->GetVelocity().Size2D())/C->WalkSpeed,0.f,1.f),Dt,7);
+	Squat=FMath::FInterpTo(Squat,C->bDuck||bResting||C->Slide>0?1.f:0.f,Dt,7);
+	const FQuat Eye1=FRotator(C->Camera->GetComponentRotation().Pitch,0,0).Quaternion(); // they hang from the shoulders and do not nod with the head
+	auto Dangle=[&](int Side,FVector& P,FQuat& Q)
+	{
+		const float Sign=Side?-1.f:1.f,Fore=FMath::Sin(C->Stride+(Side?PI:0.f)),Calm1=FMath::Sin(T*2.1f+.9f*Side),Going1=Stride1*(1-Run);
+		// The upper arm from straight down, and how far the elbow is bent, in degrees.
+		const float Upper1=FMath::DegreesToRadians(3+Calm1+(2+15*Fore)*Going1+(5+33*Fore)*Run+16*Squat);
+		const float Whole1=Upper1+FMath::DegreesToRadians(15+1.6f*Calm1+(5+7*Fore)*Going1+(86+20*Fore)*Run+38*Squat);
+		const FVector Joint1=FVector(1,Sign*(25+2*Run),-27)+29*FVector(FMath::Sin(Upper1),0,-FMath::Cos(Upper1));
+		const FVector Down1=FVector(FMath::Sin(Whole1),-Sign*(.05f+(.24f+.08f*Fore)*Run+.1f*Squat),-FMath::Cos(Whole1)).GetSafeNormal();
+		const FVector Front1(FMath::Cos(Whole1),-Sign*(.45f-.15f*Run+.4f*LollNow[Side].X),FMath::Sin(Whole1)); // the thumb forward, the palm to the thigh
+		const FVector At1=Joint1+34*Down1+FVector(.4f*Loll[Side].X,.4f*Sign*Loll[Side].Y,.35f*Calm1+Exert*FMath::Sin(T*4.2f+Side))+FVector(0,-Lag.Y*3.2f,-Lag.Z*5.5f);
+		P=Eye1.UnrotateVector(At1);
+		Q=Eye1.Inverse()*FRotationMatrix::MakeFromXZ(Down1,Front1).ToQuat();
+	};
 	auto Fidget=[&](int Side,FVector& P,FVector& Way1,FVector& Thumb,float& Close)
 	{
 		const float A=HabitAt;const int Sign=Side?-1:1;
@@ -332,7 +351,6 @@ void UGenesisSession::Anim(float Dt)
 		}
 		else if(Doing1==1) // one hand is held up, opened and closed, and turned over; the other hangs
 		{
-			if(Side){P={33,-21,-25};Way1={.9,.3,-.2};Thumb={.1,0,1};Close=.35f;return;}
 			const float Over=PI*Beat(1.7f,2.4f);
 			P={33,7,-9.5};Way1={.32,-.3,.88};Thumb={-.35*FMath::Sin(Over),FMath::Cos(Over),.1};Close=.12f+.6f*FMath::Square(FMath::Sin(FMath::Clamp(A-.4f,0.f,1.3f)/1.3f*2*PI))*(A<1.7f?1:0);
 		}
@@ -354,7 +372,6 @@ void UGenesisSession::Anim(float Dt)
 		}
 		else if(Doing1==6) // a yawn: the back of the right hand before the mouth
 		{
-			if(Side){P={33,-21,-25};Way1={.9,.3,-.2};Thumb={.1,0,1};Close=.35f;return;}
 			P=FVector(23,5,-10.5+.6*FMath::Sin(A*2));Way1={.15,-.8,.55};Thumb={-.6,.1,.75};Close=.3f;
 		}
 		else // the fingers are locked and stretched out in front, palms away
@@ -434,6 +451,7 @@ void UGenesisSession::Anim(float Dt)
 	}
 	FTransform Dine;
 	const bool bDine=EatUp>.001f&&!C->bPack&&!C->bMenu&&Open<.5f&&PoseMeal(Dine,nullptr); // the left hand eats, whatever the right one holds
+	const bool bOneHand=Doing1==1||Doing1==6; // a habit of the right hand alone
 	FTransform Grips[2];bool Reached[2]={false,false},Shafted[2]={false,false};
 	for(int Side=0;Side<2;Side++)
 	{
@@ -448,12 +466,18 @@ void UGenesisSession::Anim(float Dt)
 		const float BobLeft=FMath::Cos(C->Stride+.7f)*Speed, BreathLeft=FMath::Sin(T*2.1f+.9f)*.48f+Exert*FMath::Sin(T*4.2f+.5f);
 		auto P=Side?FVector(37-Pump*4.5f-2*Run,-19+BobLeft*2.6f-SwayLate.X*.6f-Run,-16.5f+BreathLeft-2.6f*FMath::Abs(BobLeft)+SwayLate.Y*.6f+11*Rise-(1.5f+Swing)*Run)+Weight:Hand;
 		FQuat Q=FQuat::Identity;
+		// How far this hand is up from where it hangs.
+		const bool bWanted=Grab||FistsUp>0||Intro>0||(Pending=="Build"&&!Side);
+		Hoist[Side]=OnShaft?1.f:FMath::FInterpTo(Hoist[Side],bWanted?1.f:0.f,Dt,bWanted?13.f:4.5f);
+		const float Hoisted=FMath::SmoothStep(0.f,1.f,Hoist[Side]);
 		if(!Carry&&Pending.IsNone()&&Intro<=0&&Open<=0)
   {
    const float Rest=1-FMath::Clamp(Speed,0.f,1.f);
    P+=FVector(.6*FMath::Sin(T*1.6+Side),Sign*(1+.55*FMath::Cos(T*1.5+Side)),-3.8+.5*FMath::Sin(T*2.1+Side))*Rest;
    P+=FVector(Loll[Side].X,Sign*Loll[Side].Y,Loll[Side].Z)*(1-.6f*Run);
   }
+		FQuat Limp=FQuat::Identity;
+		if(!OnShaft){FVector Low1;Dangle(Side,Low1,Limp);P=FMath::Lerp(Low1,P,Hoisted);}
 		if(OnShaft)
 		{
 			P=Side?Stance.Low:High;
@@ -492,10 +516,10 @@ void UGenesisSession::Anim(float Dt)
 		}
 		const bool Skinned=Ready||Fingers[Side];
 		// Fingers close round a tool, half close into a running fist, hang a little bent at rest and open to reach.
-		FVector Way2,Thumb2;float Close2=0;const float Busy=OnShaft||Struck||Grab?0.f:HabitUp;
+		FVector Way2,Thumb2;float Close2=0;const float Busy=OnShaft||Struck||Grab||(Side&&bOneHand)?0.f:HabitUp;
 		if(Busy>.001f){FVector In2;Fidget(Side,In2,Way2,Thumb2,Close2);P=FMath::Lerp(P,In2+FVector(0,-C->Sway.X*.4f,C->Sway.Y*.4f+Breath*.5f),Busy);}
 		const bool Dines=Side&&bDine;
-		const float TargetCurl=Dines&&EatUp>.3f?1.f:Busy>.3f?Close2:Struck&&!Punch?.1f:Grab?.88f*FMath::SmoothStep(.35f,.6f,Progress)*(1-FMath::SmoothStep(.8f,1.f,Progress)):(Punch||Holding)?1.f:FMath::Clamp(.25f+.27f*Run-.16f*Reach-.13f*Warming-.17f*Swum+(.045f*FMath::Sin(T*1.9f+Side)+LollNow[Side].Y*(1-Warming))*(1-Swum),0.f,1.f);
+		const float TargetCurl=Dines&&EatUp>.3f?1.f:Busy>.3f?Close2:Struck&&!Punch?.1f:Grab?.88f*FMath::SmoothStep(.35f,.6f,Progress)*(1-FMath::SmoothStep(.8f,1.f,Progress)):(Punch||Holding)?1.f:FMath::Clamp(.27f+.2f*Run+.4f*FMath::Min(1.f,FistsUp)-.16f*Reach*Hoisted-.13f*Warming-.17f*Swum+(.045f*FMath::Sin(T*1.9f+Side)+LollNow[Side].Y*(1-Warming))*(1-Swum),0.f,1.f);
 		Curl[Side]=Punch?FMath::SmoothStep(0.f,.18f,Progress):FMath::FInterpTo(Curl[Side],TargetCurl,Dt,Holding?20:11);
 		if(auto* F=Fingers[Side].Get())
 		{
@@ -545,6 +569,9 @@ void UGenesisSession::Anim(float Dt)
 		// Empty hands are carried thumbs up, leaning a little towards each other.
 		const int Flip=Ready?1:Fingers[Side]?-Sign:Sign;
 		if(Open<=0&&!OnShaft)Q=(Side?LookLate:Look)*FRotationMatrix::MakeFromXZ(P-Elbow,Skinned?FVector(0,(-.4-LollNow[Side].X)*Sign,1):FVector(0,.6*Sign,1)).ToQuat();
+		const float Slack=OnShaft?0.f:(1-Hoisted)*(1-Open)*(1-Paper)*(1-Leaf); // 1: it hangs
+		if(Slack>.001f)Q=FQuat::Slerp(Q,Limp,Slack);
+		Hanging[Side]=Slack*(1-Warming)*(1-Swum)*(1-Busy)*(1-(Dines?EatUp:0.f))*(1-(Grab||Punch?Extend:0.f));
 		// Palms to the fire, fingers up, the thumbs next to each other.
 		if (Warming>.001f&&!OnShaft) Q=FQuat::Slerp(Q,FRotationMatrix::MakeFromXZ(FVector(.55,Sign*(.1+.05*FMath::Sin(T*.8+2*Side)),.83),FVector(0,-Sign,.12)).ToQuat(),Warming);
 		if (Swum>.001f&&!OnShaft) Q=FQuat::Slerp(Q,FRotationMatrix::MakeFromXZ(Stretch,Thumb).ToQuat(),Swum);

@@ -22,10 +22,12 @@ The interface is the field instrument of a survey engineer: quiet, exact, readab
 - Text on Ember is near-black (#0B0703). Bone on Ink is 13:1; Mist on Ink is 6:1 — nothing smaller than Mist contrast.
 
 ## 2. Typography
-- One family (the engine's Roboto), two weights by size, not by colour.
-- Scale in 1080-high units: title 1.5, row 1.0, body 0.88, label 0.76. Nothing below 0.72.
+- Two families: Barlow Condensed for names, numbers, menu rows and headings; the engine's Roboto for sentences. Weight goes by size, not by colour.
+- Sizes in 1080-high units (`FGXPaint`): page title 54 to 72, panel name 32, row 20 to 27, sentence 18. Nothing below 16.
+- Words that stand on the world and not on a panel get a strip of Ink (.72) behind them: the sky is bright.
+- The windows of the pack, crafting, the chest and the stove keep their own older look: that is how Ali wants them.
 - Labels are sentence case. Capitals only for the single primary button and three-letter section tags.
-- The HUD font has no capital "Ə": never start an Azerbaijani string with it.
+- The engine's font has no capital "Ə"; `FGXPaint` and `H.Text` put its Cyrillic twin there by themselves.
 - Numbers that the player compares (have / need, kW) are right-aligned in their row.
 
 ## 3. Layout

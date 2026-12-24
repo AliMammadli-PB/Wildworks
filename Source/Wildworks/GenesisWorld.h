@@ -68,6 +68,7 @@ struct FGXUnit
 	UPROPERTY() bool Light = false; // its third mark was made with titanium
 	float Rate() const {return Mark>=3?2.25f:Mark==2?1.5f:1.f;} // how much faster it works, and how much more power it draws
 	UPROPERTY() int32 Route = 0;
+	UPROPERTY() bool Big = false; // a miner: the big one on a bed of rock (GenesisLodes.cpp). The small ones of older saves stay as they are
 	UPROPERTY() float Rich = 1; // a miner or a well on one of the wide outer beds gives more
 	UPROPERTY() float Clean = 0; // seconds the filter in its chimney still lasts
 	UPROPERTY() bool Held = false; // GENESIS has stopped it: Rein

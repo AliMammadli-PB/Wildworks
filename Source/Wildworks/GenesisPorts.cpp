@@ -169,7 +169,7 @@ void UGenesisSession::DrawPorts(AWWHUD& H,float W,float K)
 		const auto* D=S->Def(Building);
 		if (!D) return;
 		FGXUnit New;
-		New.Kind=Building;New.Pos=Placement;New.Yaw=Yaw;
+		New.Kind=Building;New.Pos=Placement;New.Yaw=Yaw;New.Big=Building=="Miner"&&Shape(Building)!=Building;
 		if (D->Power!=0||UGenesisSave::Crate(Building)||Building=="Tank")
 			for (const bool bPipe:{false,true}) for (const bool bOut:{true,false})
 				if (!(bPipe&&UGenesisSave::Store(Building))&&(bOut?S->Gives(New,bPipe):S->Takes(New,bPipe))) for (int32 N:Doors(New,bOut,bPipe))

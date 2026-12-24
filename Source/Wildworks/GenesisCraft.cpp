@@ -44,18 +44,6 @@ FGXUnit* UGenesisSession::KilnHere() const
 	for (auto& U : S->Units) if (const double Far = FVector::Dist(U.Pos, C->GetActorLocation()); U.Kind == "Kiln" && Far < Least) { Least = Far; Out = &U; }
 	return Out;
 }
-// While he stands before the open list, what is done comes straight into his hands.
-void UGenesisSession::KilnTick()
-{
-	if (!C->bPack || CraftAt != "Kiln") return;
-	auto* Oven = KilnHere();
-	if (!Oven || Oven->Output.IsEmpty() || RoomFor(Oven->Output[0].Item) <= 0) return;
-	const FName Done = Oven->Output[0].Item;
-	Unload(Oven->Output);
-	Self(*(TEXT("make.") + Done.ToString()));
-	Feedback(TEXT("+   ") + Name(Done));
-	C->Sound(C->ForgeSounds, .8f);
-}
 int32 UGenesisSession::CraftTop(int32 Count) const { return Count <= 12 ? 0 : FMath::Clamp(Craft / 12, 0, (Count - 1) / 12) * 12; } // twelve cells to a page
 FVector2D UGenesisSession::SlotAt(int32 I) const
 {
@@ -262,177 +250,197 @@ void UGenesisSession::PackTick(APlayerController* PC)
 }
 void UGenesisSession::DrawCraft(AWWHUD& H, float W, float K)
 {
-	using namespace GXC;
 	ViewW = W;
-	float MouseX = -1, MouseY = -1;
-	if (auto* PC = Cast<APlayerController>(C->GetController()); PC && PC->GetMousePosition(MouseX, MouseY)) { MouseX /= K; MouseY /= K; }
-	int32 Hover = -1;
-	auto Over = [&](float X, float Y, float Width, float Height, int32 Id)
-	{
-		if (MouseX < X || MouseX >= X + Width || MouseY < Y || MouseY >= Y + Height) return false;
-		Hover = Id; return true;
-	};
-	const float Clock = C->GetWorld()->GetRealTimeSeconds();
+ float MouseX=-1,MouseY=-1;
+ if(auto* PC=Cast<APlayerController>(C->GetController());PC&&PC->GetMousePosition(MouseX,MouseY)){MouseX/=K;MouseY/=K;}
+ int32 Hover=-1;
+ auto Over=[&](float X,float Y,float Width,float Height,int Id){
+  if(MouseX<X||MouseX>=X+Width||MouseY<Y||MouseY>=Y+Height)return false;
+  Hover=Id;return true;
+ };
+ const float Clock=C->GetWorld()->GetRealTimeSeconds();
+	using namespace GXC;
+	auto Box = [&](float X, float Y, float Width, float Height, FLinearColor Color) { H.DrawRect(Color, X * K, Y * K, Width * K, Height * K); };
+	auto Frame = [&](float X, float Y, float Width, float Height, FLinearColor Color) { Box(X, Y, Width, 2, Color); Box(X, Y + Height - 2, Width, 2, Color); Box(X, Y, 2, Height, Color); Box(X + Width - 2, Y, 2, Height, Color); };
+	auto Print = [&](const FString& V, float X, float Y, FLinearColor Color, float Size = 1.f) { H.Text(V, X, Y, Color, Size); };
 	const FLay P = Lay(W);
-	FGXWare Ware(H, W, K);
-	auto& Brush = Ware.P;
 	const TArray<int32> List = CraftList();
 	Craft = FMath::Clamp(Craft, 0, FMath::Max(0, List.Num() - 1));
 	bOnMake = false;
 	const auto& Bag = C->Inventory->GetStacks();
-	const float End = P.L + P.Wd, LX = P.L + 20, LW = P.A - P.L - 47, MX = P.A + 34, MW = P.B - P.A - 68, RX = P.B + 26, RW = End - P.B - 52;
-	Brush.Box(P.L, P.T, P.Wd, P.H, Panel);
-	Brush.Box(P.L + 20, P.T + 70, P.Wd - 40, 1, Dim);
-	for (const float X : { P.A, P.B }) Brush.Box(X, P.T + 90, 1, P.H - 110, Dim);
-	Ware.Cross(End - 38, P.T + 36, Over(End - 74, P.T, 74, 70, 105));
-	// On the left what can be made here.
-	Ware.Heading(CraftAt == "Bench" ? GX("İş masası", "Workbench", "Tezgah") : CraftAt == "Kiln" ? GX("Odun sobası", "Kiln", "Ocak") : GX("Əllə düzəlt", "Made by hand", "Elle yap"), LX, P.T + 36, LW);
-	Ware.Cell(LX, P.T + 90, LW, 56, Over(LX, P.T + 90, LW, 56, 107), OnlyCan);
-	Brush.Squeeze(GX("Yalnız düzəldə bildiklərim", "Only what I can make", "Yalnız yapabildiklerim"), LX + 18, P.T + 118, 20, LW - 70, OnlyCan ? Text : Mist);
-	Ware.Tick(LX + LW - 16, P.T + 118, OnlyCan);
-	const int32 Top = CraftTop(List.Num());
-	const float Each = Cell(P);
-	if (List.Num() > 12) { const float Y = P.T + 172 + 4 * Each; Ware.Leaf(Top / 12 + 1, (List.Num() + 11) / 12, LX, Y, LW, 52, Over(LX, Y, LW, 52, 106)); }
-	for (int32 I = 0; I + Top < List.Num() && I < 12; I++)
-	{
-		const auto& D = S->Catalog->Entries[List[I + Top]];
-		const float X = LX + (I % 3) * Each, Y = P.T + 168 + (I / 3) * Each;
-		const bool Focused = Over(X, Y, Each - 7, Each - 7, I);
-		Ware.Cell(X, Y, Each - 7, Each - 7, Focused, I + Top == Craft && Selected < 0);
-		Icon(H, D.Item, X + Each * .48f, Y + Each * .46f, Each * (Focused ? .77f : .71f), K);
-		if (CanMake(D)) Brush.Box(X + 12, Y + Each - 14, Each - 31, 3, Green);
-		else Brush.Box(X + 4, Y, Each - 11, Each - 7, Hex(0x0B1114, .5f)); // what cannot be made yet stands back
-	}
-	if (List.IsEmpty())
-	{
-		const FString Says = OnlyCan ? GX("Hələlik heç nəyə material çatmır", "There is not enough for anything yet", "Şimdilik hiçbir şeye malzeme yetmiyor")
-			: CraftAt == "Kiln" ? GX("Filiz tapanda burada əriyəcək", "Ore will be smelted here", "Cevher burada eritilecek") : GX("Hələ heç nə", "Nothing yet", "Henüz bir şey yok");
-		float Y = P.T + 196;
-		for (const FString& One : Brush.Lines(Says, 20, LW - 20)) { Brush.Write(One, LX, Y, 20, Mist); Y += 28; }
-	}
-	if (const auto* Oven = CraftAt == "Kiln" ? KilnHere() : nullptr; Oven && List.Num() <= 12)
-	{
-		const int32 In = S->InKiln(*Oven);
-		Brush.Write(GX("Sobada:", "In the kiln:", "Ocakta:"), LX, P.T + 772, 18, Mist);
-		Brush.Write(FString::Printf(TEXT("%d / %d"), In, UGenesisSave::SmeltMost), LX + LW, P.T + 772, 18, In ? Text : Mist, nullptr, 2);
-		if (In)
-		{
-			Brush.Squeeze(Name(Oven->Recipe), LX, P.T + 798, 18, LW, Mist);
-			Brush.Box(LX, P.T + 818, LW, 4, Dim); Brush.Box(LX, P.T + 818, LW * FMath::Min(1.f, Oven->Progress / UGenesisSave::SmeltSeconds), 4, Copper);
-		}
-	}
-	// Whoever looks for a plate in the pack finds out here where it is made.
-	if (CraftAt.IsNone() && List.Num() <= 12)
-	{
-		float Y = P.T + 772;
-		for (const FName At : { FName("Bench"), FName("Kiln") })
-			if (const FString What = MadeAt(At); !What.IsEmpty())
-			{
-				const bool bHas = S->Units.ContainsByPredicate([&](const FGXUnit& U) { return U.Kind == At; });
-				const float Used = Brush.Cap(WWKeyName(WWKey(bHas ? "Take" : "Build")), LX, Y + 10, false, 28) + 12;
-				Brush.Squeeze(bHas ? Name(At) : GX("Əvvəl qur:   ", "First build:   ", "Önce kur:   ") + Name(At), LX + Used, Y, 18, LW - Used, Text);
-				Brush.Squeeze(What, LX + Used, Y + 22, 18, LW - Used, Mist);
-				Y += 50;
-			}
-	}
+	Box(P.L,P.T,P.Wd,P.H,Ink); Box(P.A+2,P.T+73,P.B-P.A-4,347,Soft);
+	Box(P.L, P.T, P.Wd, 70, Ink); Box(P.L, P.T + 70, P.Wd, 3, Copper);
+ auto Symbol=[&](int I,float X,float Y,float D){
+  if(CraftActions)H.DrawTexture(CraftActions,(X-D/2)*K,(Y-D/2)*K,D*K,D*K,(I%4)*.25f,(I/4)*.25f,.25f,.25f);
+ };
+ Symbol(0,P.L+40,P.T+35,56);
+ Print(CraftAt=="Bench"?GX("İş masası: hissələr","Workbench: parts","Tezgah: parçalar"):CraftAt=="Kiln"?GX("Odun sobası: əritmə","Kiln: smelting","Ocak: eritme"):GX("Əllə düzəlt","Made by hand","Elle yap"),P.L+80,P.T+22,Text,1.02f);
+ Symbol(1,(P.A+P.B)/2,P.T+35,60);
+ Symbol(2,(P.B+P.L+P.Wd)/2,P.T+35,60);
+ Symbol(3,P.L+P.Wd-38,P.T+35,Over(P.L+P.Wd-74,P.T,74,70,105)?50:40);
+	Box(P.L, P.T + 73, P.A - P.L, P.H - 73, Ink);
+	Frame(P.L, P.T, P.Wd, P.H, Line); Box(P.A, P.T + 73, 2, P.H - 73, Line); Box(P.B, P.T + 73, 2, P.H - 73, Line);
+ Box(P.L+20,P.T+90,P.A-P.L-47,56,OnlyCan?Hot:Soft);
+ Symbol(4,(P.L+P.A)/2-24,P.T+118,48);
+ Symbol(12,(P.L+P.A)/2+24,P.T+118,OnlyCan?45:28);
+ if(OnlyCan)Frame(P.L+20,P.T+90,P.A-P.L-47,56,Green);
+	const int Top=CraftTop(List.Num());
+ if(List.Num()>12)
+ {
+  const float Y=P.T+172+4*Cell(P);
+  const bool Lit=Over(P.L+20,Y,P.A-P.L-47,52,106);
+  Box(P.L+20,Y,P.A-P.L-47,52,Lit?Line:Soft);
+  const int Leaves=(List.Num()+11)/12,Leaf1=Top/12;
+  Print(TEXT("<"),P.L+38,Y+15,Leaf1>0?Text:Line,.96f);Print(TEXT(">"),P.A-52,Y+15,Leaf1<Leaves-1?Text:Line,.96f);
+  Print(FString::Printf(TEXT("%d / %d"),Leaf1+1,Leaves),(P.L+P.A)/2-32,Y+15,Lit?Copper:Text,.96f);
+ }
+ for(int I=0;I+Top<List.Num()&&I<12;I++)
+ {
+  const auto& D=S->Catalog->Entries[List[I+Top]];
+  const float Size=Cell(P), X=P.L+20+(I%3)*Size,Y=P.T+168+(I/3)*Size;
+  const bool Active=I+Top==Craft&&Selected<0;
+  const bool Focused=Over(X,Y,Size-7,Size-7,I);
+  Box(X,Y,Size-7,Size-7,Active?Hot:Focused?Line:Soft);
+  Frame(X,Y,Size-7,Size-7,Active||Focused?Copper:Line);
+  Icon(H,D.Item,X+Size*.47f,Y+Size*.46f,Size*(Focused?.79f:.71f),K);
+  if(CanMake(D))Box(X+8,Y+Size-15,Size-23,3,Green);
+  else Box(X+2,Y+2,Size-11,Size-11,Hex(0x18242A,.5f)); // what cannot be made yet stands back
+ }
+ if(List.IsEmpty())Symbol(11,(P.L+P.A)/2,P.T+290,98);
+ if(List.IsEmpty()&&!OnlyCan)Print(CraftAt=="Kiln"?GX("Filiz tapanda burada əriyəcək","Ore will be smelted here","Cevher burada eritilecek"):GX("Hələ heç nə","Nothing yet","Henüz bir şey yok"),P.L+28,P.T+372,Muted,.86f);
+ // Whoever looks for a plate in the pack finds out here where it is made.
+ if(CraftAt.IsNone()&&List.Num()<=12)
+ {
+  float Y=P.T+764;
+  for(const FName At:{FName("Bench"),FName("Kiln")})
+   if(const FString What=MadeAt(At);!What.IsEmpty())
+   {
+    const bool bHas=S->Units.ContainsByPredicate([&](const FGXUnit& U){return U.Kind==At;});
+    Print(bHas?Name(At)+TEXT("   E:"):GX("Əvvəl B ilə qur:   ","First build with B:   ","Önce B ile kur:   ")+Name(At),P.L+22,Y,bHas?Copper:Muted,.78f);
+    Print(What,P.L+22,Y+19,Muted,.78f);
+    Y+=46;
+   }
+ }
 	// The middle: the chosen recipe, or the pack item that was clicked.
+	const float MX = P.A + 34, MW = P.B - P.A - 68;
+	Frame(P.A + 30, P.T + 100, P.B - P.A - 60, 300, Line);
 	if (Bag.IsValidIndex(Selected))
 	{
+		Box(P.A + 2, P.T + 420, P.B - P.A - 2, P.H - 420, Ink);
+		Icon(H,Bag[Selected].Item,(P.A+P.B)/2,P.T+250,FMath::Min(258.f,MW),K);
 		const FName Item = Bag[Selected].Item;
-		Ware.Heading(Name(Item), MX, P.T + 36, MW);
-		Icon(H, Item, (P.A + P.B) / 2, P.T + 250, FMath::Min(290.f, MW), K);
-		Brush.Write(FString::Printf(TEXT("%d / %d"), Bag[Selected].Count, ItemMost), MX, P.T + 474, 20, Text);
-		if (Bag[Selected].Count >= ItemMost && !bEndless) Brush.Write(GX("dolu", "full", "dolu"), MX + Brush.Long(FString::Printf(TEXT("%d / %d"), Bag[Selected].Count, ItemMost), 20) + 14, P.T + 474, 20, Copper);
+		Print(Name(Item), MX, P.T + 432, Text, 1.04f);
+		Print(FString::Printf(TEXT("%d / %d"), Bag[Selected].Count, ItemMost), MX, P.T + 464, Copper, 1.05f);
+		if (Bag[Selected].Count >= ItemMost && !bEndless) Print(GX("dolu", "full", "dolu"), MX + 112, P.T + 464, Copper, 1.05f);
 		// How many the two buttons below take.
 		const FString Often[] = { TEXT("1"), TEXT("10"), GX("Yarısı", "Half", "Yarısı"), GX("Hamısı", "All", "Hepsi") };
 		for (int32 I = 0; I < 4; I++)
 		{
 			const float X = MX + I * MW / 4;
-			Ware.Cell(X, P.T + PackMuchY, MW / 4 - 6, 46, Over(X, P.T + PackMuchY, MW / 4 - 6, 46, 110 + I), PackMuch == I);
-			Brush.Squeeze(Often[I], X + MW / 8 - 1, P.T + PackMuchY + 23, 20, MW / 4 - 24, PackMuch == I ? Text : Mist, nullptr, 1);
+			const bool Lit = Over(X, P.T + PackMuchY, MW / 4 - 6, 46, 110 + I);
+			Box(X, P.T + PackMuchY, MW / 4 - 6, 46, PackMuch == I ? Hot : Lit ? Line : Soft);
+			Frame(X, P.T + PackMuchY, MW / 4 - 6, 46, PackMuch == I ? Copper : Line);
+			Print(Often[I], X + 12, P.T + PackMuchY + 13, PackMuch == I ? Copper : Text, .9f);
 		}
-		const FString Count = FString::Printf(TEXT("   ×%d"), bPackDrag ? Bag[Selected].Count : PackAmount());
-		auto Part = [&](float X, float Wide, float Y, const FString& Says, int32 Id, bool bMain = false, const FLinearColor& Tint = GXC::Text)
+		auto Part = [&](float X, float Wide, float Y, int32 Sign, const FString& Says, FLinearColor Color, int32 Id)
 		{
-			Ware.Button(Says, X, P.T + Y, Wide, PackRowH, Over(X, P.T + Y, Wide, PackRowH, Id), bMain, FString(), Tint);
+			const bool Lit = Over(X, P.T + Y, Wide, PackRowH, Id);
+			Box(X, P.T + Y, Wide, PackRowH, Lit ? Line : Soft); Frame(X, P.T + Y, Wide, PackRowH, Lit ? Color : Line);
+			Symbol(Sign, X + 40, P.T + Y + PackRowH / 2, 54);
+			Print(Says, X + 82, P.T + Y + 23, Color, .96f);
 		};
-		if (Item == "Axe" || Item == "Pick") Part(MX, MW, PackHoldY, GX("Ələ götür", "Take in hand", "Eline al"), 114, true);
+		auto Row = [&](float Y, int32 Sign, const FString& Says, FLinearColor Color, int32 Id) { Part(MX, MW, Y, Sign, Says, Color, Id); };
+		const FString Count = FString::Printf(TEXT("   ×%d"), bPackDrag ? Bag[Selected].Count : PackAmount());
+		if (Item == "Axe" || Item == "Pick") Row(PackHoldY, 8, GX("Ələ götür", "Take in hand", "Eline al"), Text, 114);
 		else if (const FGXMeal* Dish1 = MealOf(Item))
 		{
 			// What it does for him, and the buttons: eat it, or put it on the fire while it is raw.
 			const bool bRaw = Dish1->Health < 0;
-			Brush.Write(GX("Aclıq", "Hunger", "Açlık") + FString::Printf(TEXT("  +%.0f"), Dish1->Food) + (Dish1->Health == 0 ? FString() : TEXT("     ") + GX("Can", "Health", "Can") + FString::Printf(TEXT("  %+.0f"), Dish1->Health)), MX + MW, P.T + 474, 20, bRaw ? Red : Green, nullptr, 2);
-			if (!bRaw) Part(MX, MW, PackHoldY, GX("Ye", "Eat", "Ye") + Count, 114, true);
+			Print(GX("Aclıq", "Hunger", "Açlık") + FString::Printf(TEXT("  +%.0f"), Dish1->Food) + (Dish1->Health == 0 ? FString() : TEXT("     ") + GX("Can", "Health", "Can") + FString::Printf(TEXT("  %+.0f"), Dish1->Health)), MX + 132, P.T + 466, bRaw ? Red : Green, .9f);
+			if (!bRaw) Row(PackHoldY, 8, GX("Ye", "Eat", "Ye") + Count, Copper, 114);
 			else
 			{
-				const bool bFire = FireHere() != nullptr;
-				Part(MX, MW / 2 - 3, PackHoldY, GX("Ye", "Eat", "Ye"), 114);
-				Part(MX + MW / 2 + 3, MW / 2 - 3, PackHoldY, GX("Qızart", "Roast", "Kızart") + Count, 117, bFire, Mist);
+				Part(MX, MW / 2 - 3, PackHoldY, 8, GX("Ye", "Eat", "Ye"), Text, 114);
+				Part(MX + MW / 2 + 3, MW / 2 - 3, PackHoldY, 10, GX("Qızart", "Roast", "Kızart") + Count, FireHere() ? Copper : Muted, 117);
 			}
 		}
-		Part(MX, MW, PackDropY, GX("Yerə at", "Drop", "Yere bırak") + Count, 115);
+		Row(PackDropY, 14, GX("Yerə at", "Drop", "Yere bırak") + Count, Text, 115);
 		const bool bAsked = PackTrash == Item;
-		Part(MX, MW, PackTrashY, (bAsked ? GX("Əminsən? Bir də bas", "Sure? Click again", "Emin misin? Tekrar bas") : GX("Sil", "Destroy", "Yok et")) + Count, 116, false, Red);
+		Row(PackTrashY, 3, (bAsked ? GX("Əminsən? Bir də bas", "Sure? Click again", "Emin misin? Tekrar bas") : GX("Sil", "Destroy", "Yok et")) + Count, bAsked ? Red : Text, 116);
 	}
 	else if (List.IsValidIndex(Craft))
 	{
 		const FGenesisDef& D = S->Catalog->Entries[List[Craft]];
-		const bool OK = CanMake(D), Busy = Pending == "Craft" && Action > 0;
-		const float Phase = Busy ? 1 - Action / ActionLength : 0;
-		Ware.Heading(Name(D.Item), MX, P.T + 36, MW);
-		Icon(H, D.Item, (P.A + P.B) / 2, P.T + 270 + 4 * FMath::Sin(Clock * 2), FMath::Min(280.f + 16 * FMath::Sin(Phase * PI), MW), K);
-		const float Pitch = FMath::Min(164.f, MW / FMath::Max(1, D.Cost.Num()));
-		float X = MX + MW / 2 - Pitch * (D.Cost.Num() - 1) * .5f;
+		const bool OK = CanMake(D);
+		Box(P.A + 2, P.T + 420, P.B - P.A - 2, P.H - 420, Ink);
+		const bool Busy=Pending=="Craft"&&Action>0;
+  const float Phase=Busy?1-Action/ActionLength:0;
+  Icon(H,D.Item,(P.A+P.B)/2,P.T+250+4*FMath::Sin(Clock*2),FMath::Min(232.f+16*FMath::Sin(Phase*PI),MW),K);
+  Symbol(D.Requires.IsNone()?8:D.Requires=="Kiln"?10:9,MX+30,P.T+446,54);
+  Print(Name(D.Item),MX+68,P.T+434,Text,1.04f);
+  Box(MX,P.T+475,MW,3,Line);
+  if(Busy)Box(MX,P.T+475,MW*Phase,4,Copper);
+  const float Pitch=FMath::Min(164.f,MW/FMath::Max(1,D.Cost.Num()));
+  float X=MX+MW/2-Pitch*(D.Cost.Num()-1)*.5f;
 		for (const FWWStack& T : D.Cost)
 		{
-			const int32 Have = Has(T.Item);
-			const FLinearColor& Tint = Have >= T.Count ? Green : Red;
-			Brush.Box(X - Pitch / 2 + 5, P.T + 505, Pitch - 10, 190, Hair);
-			Brush.Box(X - Pitch / 2 + 5, P.T + 692, Pitch - 10, 3, Tint);
-			Icon(H, T.Item, X, P.T + 570, FMath::Min(Pitch - 28, 106.f), K);
-			Brush.Squeeze(Name(T.Item), X, P.T + 640, 18, Pitch - 22, Mist, nullptr, 1);
-			Brush.Write(FString::Printf(TEXT("%d / %d"), Have, T.Count), X, P.T + 668, 22, Tint, TEXT("SemiBold"), 1);
-			X += Pitch;
+   const int Have=Has(T.Item);
+   Box(X-Pitch/2+5,P.T+505,Pitch-10,190,Soft);
+   Box(X-Pitch/2+5,P.T+691,Pitch-10,4,Have>=T.Count?Green:Red);
+
+   Icon(H,T.Item,X,P.T+575,FMath::Min(Pitch-28,106.f),K);
+   Print(FString::Printf(TEXT("%d / %d"),Have,T.Count),X-32,P.T+647,Have>=T.Count?Green:Red,1.04f);
+   X+=Pitch;
 		}
-		Brush.Squeeze(Sources(), MX, P.T + 713, 18, MW, Mist);
-		const float BY = P.T + P.H - 130;
-		bOnMake = Over(MX, BY, MW, 80, 100);
-		if (Busy) { Brush.Box(MX, BY, MW, 80, Dim); Brush.Box(MX, BY, MW * Phase, 80, Copper); Brush.Write(MakeLeft > 0 ? FString::Printf(TEXT("+%d"), MakeLeft) : FString(), MX + MW / 2, BY + 40, 26, Text, TEXT("SemiBold"), 1); }
-		else
-		{
-			Brush.Box(MX, BY, MW, 80, OK ? (bOnMake ? Hex(0xFFA25E) : Copper) : Dim);
-			Brush.Write(GX("Düzəlt", "Make", "Yap"), MX + MW / 2, BY + 40, 28, OK ? OnEmber : Mist, TEXT("SemiBold"), 1);
-		}
-		if (!OK && !Busy) Brush.Squeeze(WhyNot(D), MX, BY + 100, 18, MW, Red); // it says in words what it waits for
-		else if (OK) Brush.Squeeze(GX("Çox düzəltmək üçün basılı saxla", "Hold to make more", "Çok yapmak için basılı tut"), MX, BY + 100, 18, MW, Mist);
+		Print(Sources(),MX,P.T+703,Muted,.84f);
+		const float BY=P.T+P.H-130;
+  const bool Lit=Over(MX,BY,MW,80,100);
+  bOnMake=Lit;
+  Box(MX,BY,MW,80,Busy?Hot:OK?(Lit?Hex(0xffbc68):Copper):Soft);
+  if(Busy)Box(MX,BY,MW*Phase,80,Copper);
+  Frame(MX,BY,MW,80,Lit||OK?Copper:Line);
+  Symbol(Busy?13:OK?1:11,MX+MW/2,BY+40,68);
+  if(!OK&&!Busy)Print(WhyNot(D),MX,BY+90,Red,.9f); // the lock says in words what it waits for
+  else if(OK)Print(GX("Çox düzəltmək üçün basılı saxla","Hold to make more","Çok yapmak için basılı tut"),MX,BY+90,Muted,.8f);
 	}
-	// The pack: a cell and a count for each thing.
+	// The pack: a frame and a count for each model.
+	Box(P.B + 2, P.T + 73, P.L + P.Wd - P.B - 2, 46, Ink);
 	const int32 Pockets = FMath::Max(1, (Bag.Num() + 11) / 12);
-	BagPage = FMath::Clamp(BagPage, 0, Pockets - 1);
-	Ware.Heading(GX("Çanta", "Pack", "Çanta"), RX, P.T + 36, RW - 80);
-	Brush.Write(FString::Printf(TEXT("%d / %d"), Carried(), PackRoom()), RX, P.T + 102, 20, bEndless || Carried() < PackRoom() ? Mist : Red);
+ BagPage=FMath::Clamp(BagPage,0,Pockets-1);
+ const float Button=(P.L+P.Wd-P.B-40)*.5f;
+ Box(P.B+20,P.T+680,Button-3,64,Soft);
+ Box(P.B+23+Button,P.T+680,Button-3,64,Soft);
+ Symbol(5,P.B+20+Button/2,P.T+712,52);
+ // On with the right half, back with the left one, which is the same picture turned round. The one that leads nowhere is faint.
+ Symbol(6,P.B+20+Button*1.78f,P.T+712,52);
+ if(CraftActions)H.DrawTexture(CraftActions,(P.B+20+Button*1.22f-26)*K,(P.T+712-26)*K,52*K,52*K,.75f,.25f,-.25f,.25f);
+ for(const bool bOn:{false,true})if(bOn?BagPage>=Pockets-1:BagPage<=0)Box(P.B+20+Button*(bOn?1.78f:1.22f)-28,P.T+684,56,56,Hex(0x18242A,.75f));
+	Print(FString::Printf(TEXT("%d / %d"), BagPage + 1, Pockets), P.L + P.Wd - 92, P.T + 84, Muted, .78f);
+	Print(FString::Printf(TEXT("%s   %d / %d"), *GX("Yer", "Room", "Yer"), Carried(), PackRoom()), P.B + 22, P.T + 84, bEndless || Carried() <= PackRoom() ? Text : Red, .92f);
 	for (int32 I = 0; I < 12; I++)
 	{
 		const FVector2D At = SlotAt(I);
 		const int32 N = BagPage * 12 + I;
-		const float CW = P.Pitch - 12, X = At.X - CW / 2, Y = At.Y - 62;
-		const bool bHeld = Bag.IsValidIndex(N), bHere = bPackDrag && FMath::Abs(MouseX - At.X) < P.Pitch / 2 && FMath::Abs(MouseY - At.Y) < 80;
-		Ware.Cell(X, Y, CW, 148, (bHeld && Over(X, Y, CW, 132, 30 + I)) || bHere, N == Selected);
-		if (!bHeld) continue;
-		Icon(H, Bag[N].Item, At.X, At.Y + 4, FMath::Min(CW - 14, 112.f), K);
-		Ware.Count(FString::FromInt(Bag[N].Count), X + CW, Y + 148, Bag[N].Count >= ItemMost && !bEndless ? Copper : Text);
-	}
-	const float Half1 = RW / 2;
-	Ware.Button(GX("Sırala", "Sort", "Sırala"), RX, P.T + 680, Half1 - 3, 64, Over(RX, P.T + 680, Half1 - 3, 64, 118));
-	Ware.Leaf(BagPage + 1, Pockets, RX + Half1 + 3, P.T + 680, Half1 - 3, 64, Over(RX + Half1 + 3, P.T + 680, Half1 - 3, 64, 119));
-	Ware.Button(GX("Geyim", "Suit", "Giysi"), RX, P.T + P.H - 62, RW, 46, Over(RX, P.T + P.H - 62, RW, 46, 120));
+		const float CW = P.Pitch - 12;
+		const bool Lit=Bag.IsValidIndex(N)&&Over(At.X-CW/2,At.Y-62,CW,132,30+I);
+  Box(At.X-CW/2,At.Y-62,CW,148,N==Selected?Hot:Lit?Line:Soft);
+		Frame(At.X - CW / 2, At.Y - 62, CW, 148, N == Selected ? Copper : Line);
+		if (!Bag.IsValidIndex(N)) continue;
+  Icon(H,Bag[N].Item,At.X,At.Y+15,FMath::Min(CW-14,108.f),K);
+  Box(At.X+CW/2-50,At.Y-60,48,28,Bag[N].Count>=ItemMost&&!bEndless?Red:Copper);
+  Print(FString::FromInt(Bag[N].Count),At.X+CW/2-44,At.Y-60,OnEmber,1.04f);
+ }
+	Box(P.B + 2, P.T + P.H - 62, P.L + P.Wd - P.B - 2, 62, Ink);
+ Symbol(7,(P.B+P.L+P.Wd)/2,P.T+P.H-31,56);
 	if (bPackDrag)
 	{
+		for (int32 I = 0; I < 12; I++)
+			if (const FVector2D At = SlotAt(I); FMath::Abs(MouseX - At.X) < P.Pitch / 2 && FMath::Abs(MouseY - At.Y) < 80) Frame(At.X - P.Pitch / 2 + 4, At.Y - 64, P.Pitch - 8, 152, Green);
 		Icon(H, PackDrag, MouseX, MouseY, 96, K);
-		if (MouseX < P.L || MouseX > End || MouseY < P.T || MouseY > P.T + P.H) Brush.Write(GX("Yerə at", "Drop", "Yere bırak"), MouseX + 52, MouseY + 30, 20, Text);
+		if (MouseX < P.L || MouseX > P.L + P.Wd || MouseY < P.T || MouseY > P.T + P.H) Print(GX("Yerə at", "Drop", "Yere bırak"), MouseX + 44, MouseY + 20, Copper, 1.f);
 	}
-	if (Hover != HoverCell && Hover >= 0) C->Sound(C->UiMove, .22f);
-	HoverCell = Hover;
-	DrawToast(H, K);
+	if(Hover!=HoverCell&&Hover>=0)C->Sound(C->UiMove,.22f);
+ HoverCell=Hover;
+ DrawToast(H,K);
 }
 #undef GX

@@ -162,7 +162,7 @@ void UGenesisSession::DrawSlots(AWWHUD& H,float W,float K)
 	else if (!SlotTold.IsEmpty()) P.Write(SlotTold,98,132,22,Green);
 	else P.Squeeze(bSave?GX("Hansı slota saxlayaq? Oyun özü indiki slota yazılmağa davam edir.","Which slot to save in? The game itself goes on being written into its own slot.","Hangi slota kaydedelim? Oyun kendi slotuna yazılmaya devam eder.")
 		:Title==4?GX("16 slotun hamısı doludur. Yeni oyun üçün birini seç.","All 16 slots are taken. Pick the one the new game may have.","16 slotun hepsi dolu. Yeni oyun için birini seç.")
-		:GX("Hansı oyunu açaq? Oynadığın slot özü yenilənir, o birilərinə toxunulmur.","Which game to open? The slot you play is kept up to date by itself, the others are not touched.","Hangi oyunu açalım? Oynadığın slot kendiliğinden güncellenir, diğerlerine dokunulmaz."),98,132,20,W-196,Grey);
+		:GX("Hansı oyunu açaq? Oynadığın slot özü yenilənir, o birilərinə toxunulmur.","Which game to open? The slot you play is kept up to date by itself, the others are not touched.","Hangi oyunu açalım? Oynadığın slot kendiliğinden güncellenir, diğerlerine dokunulmaz."),98,132,20,W-196,Smoky);
 
 	const FDateTime Here=FDateTime::Now();
 	const FTimespan Zone=Here-FDateTime::UtcNow();
@@ -194,7 +194,7 @@ void UGenesisSession::DrawSlots(AWWHUD& H,float W,float K)
 			if (bPlayed) P.Write(GX("İndiki oyun","This game","Şimdiki oyun"),R.Max.X-16,R.Max.Y-24,18,Green,nullptr,2);
 			else P.Write(Then,R.Max.X-16,R.Max.Y-24,18,Hex(0xD3DCDA),nullptr,2);
 		}
-		else P.Write(G.bAny?GX("Fayl zədələnib","Damaged file","Dosya bozuk"):bPlayed?GX("İndiki oyun","This game","Şimdiki oyun"):GX("Boş","Empty","Boş"),X+16,R.Max.Y-23,18,G.bAny?Red:bPlayed?Green:Grey);
+		else P.Write(G.bAny?GX("Fayl zədələnib","Damaged file","Dosya bozuk"):bPlayed?GX("İndiki oyun","This game","Şimdiki oyun"):GX("Boş","Empty","Boş"),X+16,R.Max.Y-23,18,G.bAny?Red:bPlayed?Green:Smoky);
 		if (HasStrip(I))
 		{
 			const FBox2D B=SlotBox(I+SlotCount,W);

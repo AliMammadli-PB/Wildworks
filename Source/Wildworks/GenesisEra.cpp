@@ -192,7 +192,7 @@ void UGenesisSession::DrawGoals(AWWHUD& H,float W,float K)
 		}
 		P.Pen.Flush();
 	}
-	P.Squeeze(FString::Printf(TEXT("%s, %d / %d"),*Tr(E.Az,E.En,E.Turk),S->Era+1,UGenesisSave::LastEra+1),L,47,22,340,Grey,TEXT("SemiBold"));
+	P.Squeeze(FString::Printf(TEXT("%s, %d / %d"),*Tr(E.Az,E.En,E.Turk),S->Era+1,UGenesisSave::LastEra+1),L,47,22,340,Smoky,TEXT("SemiBold"));
 	P.Write(FString::Printf(TEXT("%02d:%02d"),int32(HourNow),int32(HourNow*60)%60),R,47,22,Text,TEXT("SemiBold"),2);
 	const int32 Ages=UGenesisSave::LastEra+1;
 	const float Each=(R-L+4)/Ages;
@@ -280,7 +280,7 @@ void UGenesisSession::DrawEra(AWWHUD& H,float W,float K)
 	Box(X,150,Wide,216,Panel);
 	Pen1.Write(FString::Printf(TEXT("%s, %d / %d"),*GX("Yeni dövr","New era","Yeni çağ"),S->Era+1,UGenesisSave::LastEra+1),X+30,180,22,Fade(Copper),TEXT("SemiBold"));
 	Pen1.Write(Tr(E.Az,E.En,E.Turk),X+30,216,46,Fade(Text),TEXT("Bold"));
-	Pen1.Write(GX("Kəşflər","Discoveries","Keşifler"),X+30,256,18,Fade(Grey));
+	Pen1.Write(GX("Kəşflər","Discoveries","Keşifler"),X+30,256,18,Fade(Smoky));
 	if (A>.6f) for (int32 I=0;I<New.Num();I++) Icon(H,New[I],X+72+92*I,312,72,K);
 }
 // The first time into one of the four sides of the valley: its name, for a moment.
@@ -387,6 +387,7 @@ void UGenesisSession::EraTest()
 			Expect(Room>=(B.Radius>1000?12:4),TEXT("a bed has room for its miners"));
 		}
 	}
+	if (Slot==TEXT("Genesis_FirVale")&&Model("LodeClay")) LodeTest();
 	Expect(S->EraAt.Num()==UGenesisSave::LastEra+2&&S->EraAt[UGenesisSave::LastEra]>=S->EraAt[1]&&S->EraAt[1]>0,TEXT("each era knows when it began"));
 	{
 		// A game begun in the Oil Age: its first goal is open, and the chests by the camp hold what it asks for and nothing of the ages to come.

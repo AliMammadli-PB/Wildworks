@@ -14,38 +14,6 @@
 #define GX(A,E,T) Tr(TEXT(A),TEXT(E),TEXT(T))
 namespace
 {
-	// In 1080-high units, the size of the craft window. Two halves of five by four cells, a row of buttons under them.
-	struct FChestLay
-	{
-		float L, T, Wd, H, Half, Pitch;
-		explicit FChestLay(float W)
-		{
-			Wd = FMath::Min(1700.f, W - 60); L = (W - Wd) / 2; T = 110; H = 860;
-			Half = Wd / 2 - 40; Pitch = Half / 5;
-		}
-		float Left(bool bPack) const { return bPack ? L + Wd / 2 + 16 : L + 24; }
-		FVector2D Cell(int32 I, bool bPack) const { return FVector2D(Left(bPack) + Pitch * (I % 5), T + 130 + 140 * (I / 5)); }
-		float Wide() const { return (Wd - 484) / 2; } // each of the two long buttons
-		// 0..19 a cell of the chest, 100..119 of the pack, 200 and 201 their page buttons, 300..303 how many,
-		// 310 take all, 311 lay in what is there already, 400 close, 500 beside the window, -1 nothing
-		int32 Hit(float X, float Y) const
-		{
-			if (X < L || X > L + Wd || Y < T || Y > T + H) return 500;
-			if (Y < T + 70) return X > L + Wd - 74 ? 400 : -1;
-			for (int32 Side = 0; Side < 2; Side++)
-			{
-				const float DX = X - Left(Side == 1), DY = Y - T - 130;
-				if (DX < 0 || DX >= Half) continue;
-				if (DY >= 0 && DY < 560) return Side * 100 + int32(DY / 140) * 5 + FMath::Min(4, int32(DX / Pitch));
-				if (Y >= T + 696 && Y < T + 742 && DX >= Half - 158) return 200 + Side;
-			}
-			if (Y < T + 764 || Y >= T + 834) return -1;
-			if (X >= L + 24 && X < L + 440) return 300 + int32((X - L - 24) / 104);
-			if (X >= L + 460 && X < L + 460 + Wide() - 8) return 310;
-			if (X >= L + 460 + Wide() && X < L + 460 + 2 * Wide()) return 311;
-			return -1;
-		}
-	};
 	bool ChestKeeps(FName K) { return K != "Axe" && K != "Pick" && K != "Lantern"; } // tools go over only when they are meant
 	int32 ChestSum(const TArray<FWWStack>& In) { int32 N = 0; for (const auto& T : In) N += T.Count; return N; }
 }
@@ -54,13 +22,14 @@ FGXUnit* UGenesisSession::ChestHere() const
 	const int32* At = ChestOpen ? S->Index.Find(ChestOpen) : nullptr;
 	if (!At || !S->Units.IsValidIndex(*At)) return nullptr;
 	auto& U = S->Units[*At];
-	return U.Id == ChestOpen && UGenesisSave::Crate(U.Kind) && FVector::Dist(U.Pos, C->GetActorLocation()) < 700 ? &U : nullptr;
+	return U.Id == ChestOpen && (UGenesisSave::Crate(U.Kind) || U.Kind == "Kiln") && FVector::Dist(U.Pos, C->GetActorLocation()) < 700 ? &U : nullptr;
 }
 // N of it into the open chest, or out of it when N is negative; how many went. What does not fit stays where it is.
 int32 UGenesisSession::ChestMove(FName Item, int32 N, bool bTell)
 {
 	auto* U = ChestHere();
 	if (!U || !N || Item.IsNone() || !C->HasAuthority()) return 0;
+	if (U->Kind == "Kiln") return KilnMove(*U, Item, N, bTell);
 	if (N < 0)
 	{
 		const int32 Want = FMath::Min(-FMath::Max(N, -MAX_int32), WWStacks::Count(U->Input, Item)), Goes = FMath::Min(Want, RoomFor(Item));
@@ -81,6 +50,7 @@ void UGenesisSession::ChestAll(bool bIn)
 {
 	auto* U = ChestHere();
 	if (!U) return;
+	if (U->Kind == "Kiln") { if (bIn) KilnLoad(); else KilnTake(); return; }
 	const auto Lies = U->Input; // it changes on the way
 	int32 Gone = 0; FName Stuck;
 	for (const auto& T : Lies)
@@ -111,7 +81,8 @@ void UGenesisSession::ChestClick(float X, float Y, float W)
 	const auto* U = ChestHere();
 	if (!U) return;
 	const FChestLay P(W);
-	const int32 Hit = P.Hit(X, Y);
+	const bool bKiln = U->Kind == "Kiln";
+	const int32 Hit = bKiln ? P.HitKiln(X, Y) : P.Hit(X, Y);
 	auto PageX = [&](bool bPack) { return P.Left(bPack) + P.Half - 158; };
 	const auto& Bag = C->Inventory->GetStacks();
 	if (Hit >= 400) { Command(16); return; }
@@ -121,6 +92,7 @@ void UGenesisSession::ChestClick(float X, float Y, float W)
 	if (Hit == 201) { BagPage = FGXWare::Turned(BagPage, (Bag.Num() + 19) / 20, X, PageX(true), 150); C->Sound(C->UiMove, .35f); return; }
 	if (Hit < 0) return;
 	bChestSide = Hit < 100;
+	if (bKiln && bChestSide) { PackDrag = KilnLies(*U, Hit); PackFrom = FVector2D(X, Y); bPackDrag = false; return; }
 	const auto& From = bChestSide ? U->Input : Bag;
 	const int32 N = (bChestSide ? ChestPage : BagPage) * 20 + Hit % 100;
 	if (!From.IsValidIndex(N)) return;
@@ -133,7 +105,7 @@ void UGenesisSession::ChestTick(APlayerController* PC)
 	if (!U) { Command(16); return; } // it is gone
 	if (PackDrag.IsNone()) return;
 	float X = 0, Y = 0; int32 VW = 0, VH = 0; PC->GetViewportSize(VW, VH);
-	const int32 Have = bChestSide ? WWStacks::Count(U->Input, PackDrag) : C->Inventory->CountOf(PackDrag);
+	const int32 Have = bChestSide ? WWStacks::Count(U->Input, PackDrag) + WWStacks::Count(U->Output, PackDrag) : C->Inventory->CountOf(PackDrag);
 	if (Have <= 0 || !VH || !PC->GetMousePosition(X, Y)) { PackDrag = NAME_None; bPackDrag = false; return; }
 	X *= 1080.f / VH; Y *= 1080.f / VH;
 	if (PC->IsInputKeyDown(EKeys::LeftMouseButton))
@@ -175,11 +147,11 @@ void UGenesisSession::DrawChest(AWWHUD& H, float W, float K)
 	const auto& Bag = C->Inventory->GetStacks();
 	float MouseX = -1, MouseY = -1;
 	if (auto* PC = Cast<APlayerController>(C->GetController()); PC && PC->GetMousePosition(MouseX, MouseY)) { MouseX /= K; MouseY /= K; }
-	const int32 Hover = P.Hit(MouseX, MouseY);
-	Brush.Box(P.L, P.T, P.Wd, P.H, Panel);
-	Brush.Box(P.L + 24, P.T + 70, P.Wd - 48, 1, Dim);
-	Brush.Box(P.L + P.Wd / 2, P.T + 90, 1, 652, Dim);
-	Ware.Cross(P.L + P.Wd - 38, P.T + 36, Hover == 400);
+	const bool bKiln = U->Kind == "Kiln";
+	const int32 Hover = bKiln ? P.HitKiln(MouseX, MouseY) : P.Hit(MouseX, MouseY);
+	Ware.Window(P.L, P.T, P.Wd, P.H);
+	Brush.Box(P.L + P.Wd / 2, P.T + 73, 2, 680, Line);
+	if (CraftActions) { const float Size = Hover == 400 ? 50 : 40; H.DrawTexture(CraftActions, (P.L + P.Wd - 38 - Size / 2) * K, (P.T + 35 - Size / 2) * K, Size * K, Size * K, .75f, 0, .25f, .25f); } // the cross
 	const bool bOver = bPackDrag && Hover != 500 && (MouseX < P.L + P.Wd / 2) != bChestSide; // let go here, it goes over
 	for (int32 Side = 0; Side < 2; Side++)
 	{
@@ -191,9 +163,9 @@ void UGenesisSession::DrawChest(AWWHUD& H, float W, float K)
 		Leaf1 = FMath::Clamp(Leaf1, 0, Pages - 1);
 		const int32 Now1 = bOwn ? Carried() : ChestSum(All), Most1 = bOwn ? PackRoom() : UGenesisSave::Capacity(U->Kind);
 		const bool bFull = Now1 >= Most1 && !(bOwn && bEndless);
-		Ware.Heading(bOwn ? GX("Çanta", "Pack", "Çanta") : Name(U->Kind), X0, P.T + 36, P.Half - 80);
-		Brush.Write(FString::Printf(TEXT("%d / %d"), Now1, Most1), X0, P.T + 100, 20, bFull ? Red : Mist);
-		if (bOver && bOwn == bChestSide) Brush.Box(X0 - 8, P.T + 122, P.Half + 8, 566, Dim);
+		Ware.Heading(bOwn ? GX("Çanta", "Pack", "Çanta") : Name(U->Kind), X0, P.T + 36);
+		if (bKiln && !bOwn) { DrawKiln(Ware, P, *U, bPackDrag ? -1 : Hover, bOver); continue; }
+		Brush.Write(FString::Printf(TEXT("%d / %d"), Now1, Most1), X0, P.T + 100, 18, bFull ? Red : Muted);
 		for (int32 I = 0; I < 20; I++)
 		{
 			const FVector2D At = P.Cell(I, bOwn);
@@ -201,13 +173,14 @@ void UGenesisSession::DrawChest(AWWHUD& H, float W, float K)
 			const bool bHeld = All.IsValidIndex(N);
 			Ware.Cell(At.X, At.Y, P.Pitch - 8, 132, bHeld && Hover == Side * 100 + I && !bPackDrag, bHeld && bPackDrag && bOwn != bChestSide && All[N].Item == PackDrag);
 			if (!bHeld) continue;
-			Icon(H, All[N].Item, At.X + (P.Pitch - 8) / 2, At.Y + 60, FMath::Min(P.Pitch - 22, 100.f), K);
-			Ware.Count(FString::FromInt(All[N].Count), At.X + P.Pitch - 8, At.Y + 132, bOwn && !bEndless && All[N].Count >= ItemMost ? Copper : Text);
+			Icon(H, All[N].Item, At.X + (P.Pitch - 8) / 2, At.Y + 74, FMath::Min(P.Pitch - 22, 96.f), K);
+			if (bKiln && KilnRole(All[N].Item) < 0) Brush.Box(At.X + 2, At.Y + 2, P.Pitch - 12, 128, Hex(0x18242A, .6f)); // the kiln has no use for it
+			Ware.Count(All[N].Count, At.X + P.Pitch - 8, At.Y, bOwn && !bEndless && All[N].Count >= ItemMost);
 		}
-		if (All.IsEmpty()) Brush.Write(GX("Boşdur", "Empty", "Boş"), X0 + (P.Half - 8) / 2, P.T + 196, 20, Mist, nullptr, 1);
+		if (All.IsEmpty()) Brush.Write(GX("Boşdur", "Empty", "Boş"), X0 + 14, P.T + 196, 18, Muted);
 		// What the mouse is on, in words.
 		if (const int32 N = Leaf1 * 20 + Hover % 100; Hover >= Side * 100 && Hover < Side * 100 + 20 && All.IsValidIndex(N))
-			Brush.Squeeze(Name(All[N].Item) + FString::Printf(TEXT("   ×%d"), All[N].Count), X0, P.T + 719, 20, P.Half - 180, Text);
+			Brush.Squeeze(Name(All[N].Item) + FString::Printf(TEXT("   ×%d"), All[N].Count), X0, P.T + 719, 18, P.Half - 180, Copper);
 		if (Pages > 1) Ware.Leaf(Leaf1 + 1, Pages, Right - 150, P.T + 696, 150, 46, Hover == 200 + Side);
 	}
 	const FString Often[] = { TEXT("1"), TEXT("10"), GX("Yarısı", "Half", "Yarısı"), GX("Hamısı", "All", "Hepsi") };
@@ -215,15 +188,17 @@ void UGenesisSession::DrawChest(AWWHUD& H, float W, float K)
 	{
 		const float X = P.L + 24 + 104 * I;
 		Ware.Cell(X, P.T + 764, 98, 70, Hover == 300 + I, ChestMuch == I);
-		Brush.Squeeze(Often[I], X + 50, P.T + 799, 20, 84, ChestMuch == I ? Text : Mist, nullptr, 1);
+		Brush.Squeeze(Often[I], X + 14, P.T + 799, 18, 76, ChestMuch == I ? Copper : Text);
 	}
 	for (int32 I = 0; I < 2; I++)
-		Ware.Button(I ? GX("Burada olanlardan hamısını qoy", "Lay in all of what is already here", "Burada olanların hepsini koy") : GX("Hamısını götür", "Take everything", "Hepsini al"),
-			P.L + 460 + P.Wide() * I, P.T + 764, P.Wide() - 8, 70, Hover == 310 + I, false, I ? TEXT("2") : TEXT("1"));
+		Ware.Button((I ? TEXT("2   ") : TEXT("1   ")) + (bKiln ? (I ? GX("Filiz və yanacaq qoy", "Put in ore and fuel", "Cevher ve yakıt koy") : GX("Hazır olanı götür", "Take what is done", "Hazır olanı al"))
+			: I ? GX("Burada olanlardan hamısını qoy", "Lay in all of what is already here", "Burada olanların hepsini koy") : GX("Hamısını götür", "Take everything", "Hepsini al")),
+			P.L + 460 + P.Wide() * I, P.T + 764, P.Wide() - 8, 70, Hover == 310 + I, bKiln && I == (U->Output.IsEmpty() ? 1 : 0));
 	if (bPackDrag)
 	{
+		if (bOver) Ware.Frame(P.Left(bChestSide) - 8, P.T + 122, P.Half + 8, 566, Green);
 		Icon(H, PackDrag, MouseX, MouseY, 96, K);
-		if (Hover == 500 && !bChestSide) Brush.Write(GX("Yerə at", "Drop", "Yere bırak"), MouseX + 52, MouseY + 30, 20, Text);
+		if (Hover == 500 && !bChestSide) Brush.Write(GX("Yerə at", "Drop", "Yere bırak"), MouseX + 48, MouseY + 30, 18, Copper);
 	}
 	const int32 On = Hover >= 0 && Hover < 400 ? Hover : -1;
 	if (On != HoverCell && On >= 0) C->Sound(C->UiMove, .2f);
@@ -257,6 +232,7 @@ void UGenesisSession::ChestTest()
 	ChestOpen = 0; C->Inventory->SetStacks({});
 	Unit = S->Units.IndexOfByPredicate([&](const FGXUnit& U) { return U.Id == Id; });
 	if (Unit >= 0) { S->Did("Chest"); Remove(); }
+	Fail += KilnTest();
 	// The container: the eye meets it from every side, and what a belt brings while the window is open lies in it at once.
 	AddUnit("Container", C->GetActorLocation() + FVector(300, 0, 0), 0);
 	AddUnit("Chest", C->GetActorLocation() + FVector(-600, 0, 0), 0);

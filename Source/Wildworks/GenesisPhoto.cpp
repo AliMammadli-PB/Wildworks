@@ -243,7 +243,7 @@ void UGenesisSession::DrawScout(AWWHUD& H,float W,float K)
 	for (int32 I=0;I<3;I++)
 	{
 		const float X=Left+20+214*I;
-		P.Write(Values[I],X+P.Write(Labels[I],X,63,18,Grey)+10,63,24,!I&&Low?Red:Text,TEXT("SemiBold"));
+		P.Write(Values[I],X+P.Write(Labels[I],X,63,18,Smoky)+10,63,24,!I&&Low?Red:Text,TEXT("SemiBold"));
 	}
 	P.Box(Left,88,660,4,Dim);P.Box(Left,88,660*ScoutPower,4,Low?Red:Copper);
 	if (const FVector On=H.Project(ScoutPad);On.Z>0&&FVector::DistSquared(ScoutAt,ScoutPad)>1500.*1500)

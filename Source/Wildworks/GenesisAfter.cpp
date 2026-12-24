@@ -329,7 +329,7 @@ void UGenesisSession::DrawAfter(AWWHUD& H,float W)
 	const float Wide=FMath::Max(140.f,P.Long(Said,18)+40);
 	P.Box(W/2-Wide/2,72,Wide,100,Panel); // under the compass
 	P.Write(FString::Printf(TEXT("%03d"),200+Tallied.Num()),W/2,106,48,Text,TEXT("SemiBold"),1); // it still stands where she left it
-	P.Write(Said,W/2,150,18,Grey,nullptr,1);
+	P.Write(Said,W/2,150,18,Smoky,nullptr,1);
 }
 // dev: part of -gxeratest on the island.
 void UGenesisSession::AfterTest()

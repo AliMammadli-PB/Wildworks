@@ -28,6 +28,9 @@ struct FGXVisual
 	TArray<float> Along;
 	float Pace=0; // a belt: how fast its rubber runs now, cm a second
 	int32 Spits=-1; // a campfire: what its sticks show now (GenesisMeal.cpp)
+	TWeakObjectPtr<class UStaticMeshComponent> Turns,Wheel; // the big miner (GenesisLodes.cpp): its auger, the wheel of its crusher, the ore on its trough,
+	TArray<TWeakObjectPtr<class UStaticMeshComponent>> Lumps;
+	float Drill=0,Ride=0; // how far it is through one bite, and how far the trough has run; both 0 to 1
 };
 struct FGXPickup
 {
@@ -159,6 +162,23 @@ public:
 	struct FGXDeposit{FName Item;FVector Pos;float Radius;float Rich=1;FName Key;}; // Rich: how many times faster a miner fills on it. Key: one of the island's, by which the save knows it was seen
 	TArray<FGXDeposit> Deposits;
 	const FGXDeposit* DepositAt(FVector P) const {return Deposits.FindByPredicate([&](const FGXDeposit& D){return FVector::Dist2D(D.Pos,P)<=D.Radius;});}
+	// GenesisLodes.cpp: the beds of cracked rock in a deposit, and the big miner that stands on one
+	struct FGXLode{FName Item;FVector Seat;TWeakObjectPtr<AStaticMeshActor> Body;}; // Seat: where the miner stands
+	TArray<FGXLode> Lodes;
+	void LayLodes();
+	void LodeTest();
+	bool LodeLie(FVector P,float Heading,FTransform& Lie) const;
+	const FGXLode* LodeAhead() const; // the free one that a miner in hand sits on by itself
+	const FGXLode* LodeFor(FVector P) const; // the nearest free one of the deposit there
+	bool LodeTaken(const FGXLode& L) const;
+	const FGXLode* LodeUnder(FVector P,double Reach) const;
+	const FGXLode* LodeBy(FVector P,double& Off) const; // the nearest free one to a place, and how far it is from the player
+	bool Lode(const AActor* A) const;
+	FName Shape(FName K,bool bBig=true); // the model of a kind as it is built now
+	FName Shown(FName K) const {return K=="Miner"&&Models.FindRef("MinerBig")&&Models.FindRef("MinerHead")&&Models.FindRef("MinerAuger")?FName("MinerBig"):K;} // the same, where nothing may be brought in
+	void DressMiner(const FGXUnit& U,FGXVisual& V);
+	void Drill(float Dt);
+	float DustClock=0;
 	void Claim(const FHitResult& H);
 	bool Gather();
 	bool IsGround(const FHitResult& H) const;
@@ -190,7 +210,9 @@ public:
 	FVector Loll[2]={FVector(0),FVector(0)},LollTo[2]={FVector(0),FVector(0)};
 	FVector2D LollNow[2]={FVector2D(0),FVector2D(0)},LollTurn[2]={FVector2D(0),FVector2D(0)};
 	int32 Habit=-1,HabitWas=-1,HabitOut=0;
-	float LollIn=0,HabitIn=6,HabitAt=0,HabitUp=0;
+	// How far each hand is up from where it hangs, how much of that is seen in the arm (PoseBody), and how long the fists stay up after a blow.
+	float Hoist[2]={0,0},Hanging[2]={0,0},FistsUp=0,Stride1=0,Squat=0;
+	float LollIn=0,HabitIn=14,HabitAt=0,HabitUp=0;
 	// E held: what the crosshair passed over is taken, one after another, even if it was passed quickly.
 	TArray<TWeakObjectPtr<AStaticMeshActor>> Swept,Tried;
 	struct FGXFlight{TWeakObjectPtr<AStaticMeshActor> Model;FVector From;float Age=0,Size=1;};
@@ -486,7 +508,6 @@ public:
 	FName MakeNext;int32 MakeLeft=0; // clicks on it that came while the hands were busy: so many more of this
 	float Undoing=0; int32 UndoUnit=-1, UndoLink=-1; // seconds the key for taking down has been held, and on what
 	static constexpr float UndoHold=.45f;
-	void KilnTick();
 	FString MadeAt(FName Where) const; // the names of what is made there, as far as it is known
 	float AdaptClock=0;
 	int32 DevClick=0;
@@ -521,6 +542,15 @@ public:
 	void ChestTick(class APlayerController* PC);
 	void DrawChest(AWWHUD& H,float W,float K);
 	void DrawToast(AWWHUD& H,float K);
+	// ---- the kiln, in the same window (GenesisKiln.cpp)
+	const FGenesisDef* KilnMakes(FName Raw) const; // what comes of this ore, if it is known
+	int32 KilnRole(FName Item) const; // 0 it is smelted, 1 it burns, -1 the kiln has no use for it
+	FName KilnLies(const FGXUnit& U,int32 Place) const; // 0 the ore in it, 1 the fuel, 2 what is done
+	int32 KilnMove(FGXUnit& U,FName Item,int32 N,bool bTell);
+	void KilnLoad(); // ore and fuel for it, from the pack and the chests near by
+	void KilnTake();
+	void DrawKiln(struct FGXWare& Ware,const struct FChestLay& P,const FGXUnit& U,int32 Hover,bool bOver);
+	int32 KilnTest(); // how many failed
 	void ChestTest();
 	float ViewW=1920;     // screen width in 1080-high units, for hanging the item models where the window draws their cells
 	TArray<int32> CraftList();
@@ -643,7 +673,7 @@ public:
 	void Remove();
 	void Interact();
 	void UpdateVisuals();
-	void AddUnit(FName Kind,FVector Location,float Heading,int32 Parent=0,int32 Id=0);
+	void AddUnit(FName Kind,FVector Location,float Heading,int32 Parent=0,int32 Id=0,bool bBig=false);
 	void AddLink(int32 From,int32 To,FName Kind,int32 Out=-1,int32 In=-1,const TArray<FVector>& Via={}); // Out, In: the gates asked for
 	void SpawnUnit(const FGXUnit& U);
 	void SpawnLink(FGXLink& L);

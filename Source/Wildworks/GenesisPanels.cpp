@@ -29,21 +29,21 @@ float UGenesisSession::DrawMachine(AWWHUD& H,const FGXUnit& U,float W,float K)
 		Y=Top+36;
 		// ---- its name, its mark, its power
 		float Right=X1;
-		if (Def.Power) Right-=P.Write(FString::Printf(TEXT("%.0f kW"),FMath::Abs(Def.Power)*(Def.Power<0?U.Rate():1.f)),X1,Y,22,Def.Power>0?Green:Grey,TEXT("SemiBold"),2)+16;
+		if (Def.Power) Right-=P.Write(FString::Printf(TEXT("%.0f kW"),FMath::Abs(Def.Power)*(Def.Power<0?U.Rate():1.f)),X1,Y,22,Def.Power>0?Green:Smoky,TEXT("SemiBold"),2)+16;
 		if (bStore)
 		{
 			const int32 N=Held1(U.Input),Most=UGenesisSave::Capacity(U.Kind);
-			Right-=P.Write(FString::Printf(TEXT("%d / %d"),N,Most),Right,Y,22,N>=Most?Red:Grey,TEXT("SemiBold"),2)+16;
+			Right-=P.Write(FString::Printf(TEXT("%d / %d"),N,Most),Right,Y,22,N>=Most?Red:Smoky,TEXT("SemiBold"),2)+16;
 		}
 		const float Called=FMath::Min(P.Long(Name(U.Kind),34,TEXT("SemiBold")),Right-X0-(bMarked?44:0));
 		P.Squeeze(Name(U.Kind),X0,Y,34,Called+1,Text,TEXT("SemiBold"));
-		if (bMarked) P.Write(U.Mark==3?TEXT("III"):U.Mark==2?TEXT("II"):TEXT("I"),X0+Called+14,Y+1,24,Grey,TEXT("SemiBold"));
+		if (bMarked) P.Write(U.Mark==3?TEXT("III"):U.Mark==2?TEXT("II"):TEXT("I"),X0+Called+14,Y+1,24,Smoky,TEXT("SemiBold"));
 		// ---- how it is doing, and why
 		Y+=34;
 		const bool bWorks=U.Busy||(Def.Power>0&&U.Live&&Stands.IsEmpty());
 		if (!bStore||!Stands.IsEmpty()||U.Tripped)
 		{
-			const FLinearColor Tint=U.Tripped?Red:!Stands.IsEmpty()?Copper:bWorks?Green:Grey;
+			const FLinearColor Tint=U.Tripped?Red:!Stands.IsEmpty()?Copper:bWorks?Green:Smoky;
 			const FString Says=U.Tripped?GX("Qoruyucu atıb","The fuse has blown","Sigorta attı"):!Stands.IsEmpty()?Stands:bWorks?GX("İşləyir","Working","Çalışıyor"):GX("Gözləyir","Waiting","Bekliyor");
 			P.Box(X0,Y-5,10,10,Tint);
 			for (const FString& One:P.Lines(Says,18,Wide-20)) {P.Write(One,X0+20,Y,18,Tint);Y+=25;}
@@ -56,7 +56,7 @@ float UGenesisSession::DrawMachine(AWWHUD& H,const FGXUnit& U,float W,float K)
 			P.Box(X0,Y,72,72,Cell);
 			if (N) Pic(U.Input[0].Item,X0+36,Y+36,58);
 			P.Squeeze(N?Name(U.Input[0].Item):GX("Boşdur","Empty","Boş"),X0+90,Y+18,24,Wide-90,Text,TEXT("SemiBold"));
-			P.Write(FString::Printf(TEXT("%d / %d"),N,UGenesisSave::TankRoom),X0+90,Y+46,18,Grey);
+			P.Write(FString::Printf(TEXT("%d / %d"),N,UGenesisSave::TankRoom),X0+90,Y+46,18,Smoky);
 			P.Box(X0,Y+82,Wide,6,Dim);P.Box(X0,Y+82,Wide*N/UGenesisSave::TankRoom,6,Copper);
 			Y+=108;
 		}
@@ -67,7 +67,7 @@ float UGenesisSession::DrawMachine(AWWHUD& H,const FGXUnit& U,float W,float K)
 			{
 				P.Box(X0,Y,72,72,Cell);Pic(U.Recipe,X0+36,Y+36,58);
 				P.Squeeze(Name(U.Recipe),X0+90,Y+18,24,Wide-90,Text,TEXT("SemiBold"));
-				P.Squeeze(GX("önə, qalanı yanlara","to the front, the rest to the sides","öne, kalanı yanlara"),X0+90,Y+46,18,Wide-90,Grey);
+				P.Squeeze(GX("önə, qalanı yanlara","to the front, the rest to the sides","öne, kalanı yanlara"),X0+90,Y+46,18,Wide-90,Smoky);
 				Y+=90;
 			}
 		}
@@ -83,10 +83,10 @@ float UGenesisSession::DrawMachine(AWWHUD& H,const FGXUnit& U,float W,float K)
 				const int32 Most=UGenesisSave::FlyLoad(L.Kind);
 				const float Round=2*L.Length/UGenesisSave::FlySpeed(L.Kind)+.2f*Most;
 				P.Write(Roped?Out?GX("Gedən kabina","Cabin out","Giden kabin"):GX("Gələn kabina","Cabin in","Gelen kabin"):Out?GX("Gedən dron","Drone out","Giden dron"):GX("Gələn dron","Drone in","Gelen dron"),X0,Y,18,Text);
-				P.Write(FString::Printf(TEXT("%.0f m    %d / %d    %.0f / %s"),L.Length/100,L.Load.Num(),Most,60*Most/Round,*Min),X1,Y,18,Grey,nullptr,2);
+				P.Write(FString::Printf(TEXT("%.0f m    %d / %d    %.0f / %s"),L.Length/100,L.Load.Num(),Most,60*Most/Round,*Min),X1,Y,18,Smoky,nullptr,2);
 				Y+=26;Shown++;
 			}
-			if (!Shown) Line1(Roped?GX("Kanat yoxdur. B: Kanat yolu seç, iki dirəyi göstər","No rope. B: choose Cable way, point at two towers","Halat yok. B: Teleferik hattı seç, iki direği göster"):GX("Dron yoxdur. B: Dron seç, iki meydançanı göstər","No drone. B: choose Drone, point at two ports","Dron yok. B: Dron seç, iki istasyonu göster"),Grey);
+			if (!Shown) Line1(Roped?GX("Kanat yoxdur. B: Kanat yolu seç, iki dirəyi göstər","No rope. B: choose Cable way, point at two towers","Halat yok. B: Teleferik hattı seç, iki direği göster"):GX("Dron yoxdur. B: Dron seç, iki meydançanı göstər","No drone. B: choose Drone, point at two ports","Dron yok. B: Dron seç, iki istasyonu göster"),Smoky);
 			Y+=4;
 		}
 		else if (U.Kind=="TruckStop")
@@ -94,7 +94,7 @@ float UGenesisSession::DrawMachine(AWWHUD& H,const FGXUnit& U,float W,float K)
 			Line1(U.Open?GX("Yük maşını burada boşalır","A truck is emptied here","Kamyon burada boşaltılır"):GX("Yük maşını burada dolur","A truck is loaded here","Kamyon burada yüklenir"),Text,19);
 			int32 Calls=0,Aboard1=0;
 			for (const auto& T:S->Trucks) if (T.Knows&&T.Halts.ContainsByPredicate([&](const FGXHalt& Stop){return Stop.Id==U.Id;})) {Calls++;Aboard1+=Held1(T.Load);}
-			Line1(Calls?FString::Printf(TEXT("%s %d,   %d / %d"),*GX("Gələn yük maşını:","Trucks that call:","Uğrayan kamyon:"),Calls,Aboard1,Calls*UGenesisSave::TruckRoom):GX("Yük maşını yoxdur. Düzəlt, bura qoy, o biri dayanacağa sürüb qayıt","No truck. Craft one, put it here, drive to the other stop and back","Kamyon yok. Üret, buraya koy, diğer durağa sürüp dön"),Grey);
+			Line1(Calls?FString::Printf(TEXT("%s %d,   %d / %d"),*GX("Gələn yük maşını:","Trucks that call:","Uğrayan kamyon:"),Calls,Aboard1,Calls*UGenesisSave::TruckRoom):GX("Yük maşını yoxdur. Düzəlt, bura qoy, o biri dayanacağa sürüb qayıt","No truck. Craft one, put it here, drive to the other stop and back","Kamyon yok. Üret, buraya koy, diğer durağa sürüp dön"),Smoky);
 			Y+=4;
 		}
 		else if (U.Kind=="Miner"||Now)
@@ -112,7 +112,7 @@ float UGenesisSession::DrawMachine(AWWHUD& H,const FGXUnit& U,float W,float K)
 				P.Write(FString::Printf(TEXT("%d / %d"),Have,F.Count),X+Size/2,Y+60,18,Have>=F.Count?Hex(0xD3DCDA):Red,TEXT("SemiBold"),1);
 				X+=Size+6;
 			}
-			if (!Feed.IsEmpty()) {if (!P.bDry) P.Arrow(FVector2D(X+11,Y+36),0,7,Grey);X+=28;}
+			if (!Feed.IsEmpty()) {if (!P.bDry) P.Arrow(FVector2D(X+11,Y+36),0,7,Smoky);X+=28;}
 			P.Box(X,Y,Size,72,Cell);Pic(Out,X+Size/2,Y+36,Size-14);
 			X+=Size+16;
 			const int32 Ready=Held1(U.Output);
@@ -120,10 +120,10 @@ float UGenesisSession::DrawMachine(AWWHUD& H,const FGXUnit& U,float W,float K)
 			const FString Rate=FString::Printf(TEXT("%.0f / %s"),U.Kind=="Miner"?60/Def.Seconds*Pace*U.Rich:60/(Now->Time>0?Now->Time:Def.Seconds)*Pace,*Min);
 			const FString Lies=FString::Printf(TEXT("%d %s"),Ready,*GX("hazırdır","ready","hazır"));
 			P.Squeeze(Name(U.Kind=="Miner"?Out:Now->Item)+(U.Kind=="Miner"&&U.Rich>1?TEXT("  x2"):TEXT("")),X,Y+16,24,Room,Text,TEXT("SemiBold"));
-			if (P.Long(Rate,18)+P.Long(Lies,18)+16<Room) {P.Write(Rate,X,Y+48,18,Grey);P.Write(Lies,X1,Y+48,18,Ready?Text:Grey,nullptr,2);}
-			else {P.Write(Rate,X,Y+39,17,Grey);P.Write(Lies,X,Y+60,17,Ready?Text:Grey);}
+			if (P.Long(Rate,18)+P.Long(Lies,18)+16<Room) {P.Write(Rate,X,Y+48,18,Smoky);P.Write(Lies,X1,Y+48,18,Ready?Text:Smoky,nullptr,2);}
+			else {P.Write(Rate,X,Y+39,17,Smoky);P.Write(Lies,X,Y+60,17,Ready?Text:Smoky);}
 			const float Full=Now&&Now->Time>0?Now->Time:Def.Seconds;
-			P.Box(X0,Y+82,Wide,6,Dim);P.Box(X0,Y+82,Wide*FMath::Clamp(U.Progress/FMath::Max(.01f,Full),0.f,1.f),6,U.Live?Copper:Grey);
+			P.Box(X0,Y+82,Wide,6,Dim);P.Box(X0,Y+82,Wide*FMath::Clamp(U.Progress/FMath::Max(.01f,Full),0.f,1.f),6,U.Live?Copper:Smoky);
 			Y+=108;
 		}
 		// ---- what lies in it, most of all first
@@ -137,12 +137,12 @@ float UGenesisSession::DrawMachine(AWWHUD& H,const FGXUnit& U,float W,float K)
 				P.Box(X0+Each*I,Y,Each-6,72,Cell);Pic(Most[I].Item,X0+Each*I+(Each-6)/2,Y+29,44);
 				P.Write(FString::FromInt(Most[I].Count),X0+Each*I+(Each-6)/2,Y+60,18,Hex(0xD3DCDA),TEXT("SemiBold"),1);
 			}
-			if (Most.Num()>6) P.Write(FString::Printf(TEXT("+%d"),Most.Num()-5),X0+Each*5+(Each-6)/2,Y+36,24,Grey,TEXT("SemiBold"),1);
+			if (Most.Num()>6) P.Write(FString::Printf(TEXT("+%d"),Most.Num()-5),X0+Each*5+(Each-6)/2,Y+36,24,Smoky,TEXT("SemiBold"),1);
 			Y+=88;
 		}
 		if (UGenesisSave::Smoky(U.Kind))
 		{
-			P.Write(U.Clean>0?Name("Filter"):GX("Filtrsiz tüstüləyir","Smokes without a filter","Filtresiz tütüyor"),X0,Y+4,18,U.Clean>0?Text:Grey);
+			P.Write(U.Clean>0?Name("Filter"):GX("Filtrsiz tüstüləyir","Smokes without a filter","Filtresiz tütüyor"),X0,Y+4,18,U.Clean>0?Text:Smoky);
 			if (U.Clean>0) P.Write(FString::Printf(TEXT("%d:%02d"),int32(U.Clean)/60,int32(U.Clean)%60),X1,Y+4,18,Green,nullptr,2);
 			Y+=30;
 		}
@@ -176,7 +176,7 @@ float UGenesisSession::DrawMachine(AWWHUD& H,const FGXUnit& U,float W,float K)
 				At-=P.Write(FString::Printf(TEXT("%d/%d"),FMath::Min(Have,999),Needs[I].Count),At,Y,18,Have>=Needs[I].Count?Green:Red,TEXT("SemiBold"),2)+19;
 				Pic(Needs[I].Item,At,Y,30);At-=27;
 			}
-			P.Squeeze((U.Mark==1?TEXT("II: "):TEXT("III: "))+GX("daha sürətli","faster","daha hızlı"),X,Y,18,At-X,bCan?Text:Grey);
+			P.Squeeze((U.Mark==1?TEXT("II: "):TEXT("III: "))+GX("daha sürətli","faster","daha hızlı"),X,Y,18,At-X,bCan?Text:Smoky);
 		}
 		Y+=32;
 		if (!P.bDry) break;
@@ -198,20 +198,20 @@ void UGenesisSession::DrawPower(AWWHUD& H,float W,float K,float Top)
 	Top=FMath::Min(Top,1064-High);
 	P.Box(X0-24,Top,Wide+48,High,Panel);
 	const float Named=P.Write(GX("Elektrik","Power","Elektrik"),X0,Top+30,26,Text,TEXT("SemiBold"));
-	P.Write(FString::Printf(TEXT("%s %d/%d"),*GX("yuva","sockets","priz"),S->Wires(U->Id),UGenesisSave::Sockets(U->Kind)),X0+Named+14,Top+31,17,Grey);
+	P.Write(FString::Printf(TEXT("%s %d/%d"),*GX("yuva","sockets","priz"),S->Wires(U->Id),UGenesisSave::Sockets(U->Kind)),X0+Named+14,Top+31,17,Smoky);
 	const float Over=G.Supply-G.Demand;
 	const FString State=U->Tripped?GX("Qoruyucu atıb","Fuse blown","Sigorta attı"):Over<0?FString::Printf(TEXT("%d kW %s"),FMath::CeilToInt32(-Over),*GX("çatmır","missing","eksik")):!U->Live?GX("Güc yoxdur","No power","Güç yok"):FString::Printf(TEXT("%.0f kW %s"),Over,*GX("artıqdır","to spare","fazla"));
 	P.Write(State,X1,Top+30,18,U->Tripped||Over<0||!U->Live?Red:Green,nullptr,2);
 	float Y=Top+70;
 	const float Used=P.Write(FString::Printf(TEXT("%.0f"),G.Demand),X0,Y,30,Over<0?Red:Copper,TEXT("SemiBold"));
-	P.Write(GX("kW işlənir","kW used","kW harcanıyor"),X0+Used+8,Y+2,18,Grey);
-	const float Made=P.Write(GX("kW istehsal","kW made","kW üretim"),X1,Y+2,18,Grey,nullptr,2);
+	P.Write(GX("kW işlənir","kW used","kW harcanıyor"),X0+Used+8,Y+2,18,Smoky);
+	const float Made=P.Write(GX("kW istehsal","kW made","kW üretim"),X1,Y+2,18,Smoky,nullptr,2);
 	P.Write(FString::Printf(TEXT("%.0f"),G.Supply),X1-Made-8,Y,30,Text,TEXT("SemiBold"),2);
 	if (G.Cells)
 	{
 		Y+=30;
 		const float Full=FMath::Clamp(G.Stored/(G.Cells*UGenesisSave::BatterySize),0.f,1.f);
-		P.Write(GX("Batareya","Battery","Batarya"),X0,Y,18,Grey);P.Write(FString::Printf(TEXT("%.0f %%"),100*Full),X1,Y,18,Text,nullptr,2);
+		P.Write(GX("Batareya","Battery","Batarya"),X0,Y,18,Smoky);P.Write(FString::Printf(TEXT("%.0f %%"),100*Full),X1,Y,18,Text,nullptr,2);
 		P.Box(X0+120,Y-3,Wide-190,6,Dim);P.Box(X0+120,Y-3,(Wide-190)*Full,6,Full<.15f?Red:Green);
 	}
 	// Used is the filled part, made the light line over it: where the filled part comes over the line there is too little.
@@ -238,8 +238,8 @@ void UGenesisSession::DrawPower(AWWHUD& H,float W,float K,float Top)
 		P.Write(FString::Printf(TEXT("%.0f"),Past->Last().Y),X1,Give,18,Text,TEXT("SemiBold"),2);
 		P.Write(FString::Printf(TEXT("%.0f"),Past->Last().X),X1,FMath::Min(Take,double(Foot-8)),18,Past->Last().X>Past->Last().Y?Red:Copper,TEXT("SemiBold"),2);
 	}
-	const float Ago=P.Write(GX("1 dəqiqə əvvəl","a minute ago","1 dakika önce"),X0,Foot+20,16,Grey),Late=P.Write(GX("indi","now","şimdi"),X1,Foot+20,16,Grey,nullptr,2);
-	if (G.Supply>G.Firm) P.Squeeze(FString::Printf(TEXT("%s %.0f kW"),*GX("külək dayansa, qalan","without wind","rüzgâr durursa kalan"),G.Firm),X0+Ago+(Wide-Ago-Late)/2,Foot+20,16,Wide-Ago-Late-20,G.Firm<G.Demand?Copper:Grey,nullptr,1);
+	const float Ago=P.Write(GX("1 dəqiqə əvvəl","a minute ago","1 dakika önce"),X0,Foot+20,16,Smoky),Late=P.Write(GX("indi","now","şimdi"),X1,Foot+20,16,Smoky,nullptr,2);
+	if (G.Supply>G.Firm) P.Squeeze(FString::Printf(TEXT("%s %.0f kW"),*GX("külək dayansa, qalan","without wind","rüzgâr durursa kalan"),G.Firm),X0+Ago+(Wide-Ago-Late)/2,Foot+20,16,Wide-Ago-Late-20,G.Firm<G.Demand?Copper:Smoky,nullptr,1);
 }
 
 // The line under the crosshair. It comes as one string with wide gaps ("Chest     E   Open     X   Take down"); what stands

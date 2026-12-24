@@ -23,7 +23,7 @@
 namespace
 {
 	using GXC::Hex;
-	const FLinearColor SeekDark=Hex(0x0B1114,.86f),SeekCopper=GXC::Copper,SeekFar=GXC::Grey,SeekWhite=GXC::Text,SeekRim=Hex(0x5B6D72);
+	const FLinearColor SeekDark=Hex(0x0B1114,.86f),SeekCopper=GXC::Copper,SeekFar=GXC::Smoky,SeekWhite=GXC::Text,SeekRim=Hex(0x5B6D72);
 	FLinearColor Dimmed(FLinearColor V,float A) {V.A*=A;return V;}
 }
 

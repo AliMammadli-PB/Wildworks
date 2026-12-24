@@ -10,6 +10,7 @@
 #include "Camera/CameraComponent.h"
 #include "Components/AudioComponent.h"
 #include "Components/PointLightComponent.h"
+#include "UObject/UnrealType.h"
 #include "Components/PoseableMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMeshActor.h"
@@ -250,6 +251,7 @@ void UGenesisSession::Hum(float Dt)
 		HandLight->SetSourceRadius(18);
 		HandLight->SetCastShadows(false);
 		HandLight->SetLightingChannels(false,true,false);
+		if (auto* Mega=FindFProperty<FBoolProperty>(HandLight->GetClass(),TEXT("bAllowMegaLights"))) Mega->SetPropertyValue_InContainer(HandLight,false); // the hands' own light stays as it was (Shades)
 		HandLight->RegisterComponent();
 		TArray<UPrimitiveComponent*> Near={C->ToolMesh.Get()};
 		for (auto& Part:ViewParts) Near.Add(Part.Get());

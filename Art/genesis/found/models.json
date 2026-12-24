@@ -386,5 +386,17 @@
  "HeapQuartz": {"place": "in GX_BeltTray, 1.6 over its origin", "bump": "none", "axe": false, "note": "the lumps of GX_Quartz, surface at 512; two surfaces, the crystals are blended", "triangles": 1864},
  "HeapTitanium": {"place": "in GX_BeltTray, 1.6 over its origin", "bump": "none", "axe": false, "note": "the lumps of GX_Titanium, surface at 512", "triangles": 1960},
  "HeapSulfur": {"place": "in GX_BeltTray, 1.6 over its origin", "bump": "none", "axe": false, "note": "the lumps of GX_Sulfur, surface at 512", "triangles": 1010},
- "HeapSalt": {"place": "in GX_BeltTray, 1.6 over its origin", "bump": "none", "axe": false, "note": "the lumps of GX_Salt, surface at 512", "triangles": 1960}
+ "HeapSalt": {"place": "in GX_BeltTray, 1.6 over its origin", "bump": "none", "axe": false, "note": "the lumps of GX_Salt, surface at 512", "triangles": 1960},
+ "Shingle1": {"place": "shore and river, where the ground shows pebbles", "bump": "none", "axe": false, "note": "set out by the ground (Tools/island_ground.py); its rim lies under the ground", "triangles": 54959},
+ "Shingle2": {"place": "shore and river, where the ground shows pebbles", "bump": "none", "axe": false, "note": "set out by the ground (Tools/island_ground.py); its rim lies under the ground", "triangles": 54960},
+ "Shingle3": {"place": "shore and river, where the ground shows pebbles", "bump": "none", "axe": false, "note": "set out by the ground (Tools/island_ground.py); its rim lies under the ground", "triangles": 54959},
+ "Scree1": {"place": "mountain, heath, foot of cliffs", "bump": "none", "axe": false, "note": "set out by the ground (Tools/island_ground.py); its rim lies under the ground", "triangles": 29280},
+ "Scree2": {"place": "mountain, heath, foot of cliffs", "bump": "none", "axe": false, "note": "set out by the ground (Tools/island_ground.py); its rim lies under the ground", "triangles": 26720},
+ "Scree3": {"place": "mountain, heath, foot of cliffs", "bump": "none", "axe": false, "note": "set out by the ground (Tools/island_ground.py); its rim lies under the ground", "triangles": 28000},
+ "Scree4": {"place": "mountain, heath, foot of cliffs", "bump": "none", "axe": false, "note": "set out by the ground (Tools/island_ground.py); its rim lies under the ground", "triangles": 4320},
+ "Scree5": {"place": "mountain, heath, foot of cliffs", "bump": "none", "axe": false, "note": "set out by the ground (Tools/island_ground.py); its rim lies under the ground", "triangles": 4320},
+ "Shingle4": {"place": "shore and river, where the ground shows pebbles", "bump": "none", "axe": false, "note": "set out by the ground (Tools/island_ground.py); its rim lies under the ground", "triangles": 4480},
+ "Shingle5": {"place": "shore and river, where the ground shows pebbles", "bump": "none", "axe": false, "note": "set out by the ground (Tools/island_ground.py); its rim lies under the ground", "triangles": 4480},
+ "Shingle6": {"place": "shore and river, where the ground shows pebbles", "bump": "none", "axe": false, "note": "set out by the ground (Tools/island_ground.py); its rim lies under the ground", "triangles": 4480},
+ "Shingle7": {"place": "shore and river, where the ground shows pebbles", "bump": "none", "axe": false, "note": "set out by the ground (Tools/island_ground.py); its rim lies under the ground", "triangles": 4480}
 }

@@ -19,6 +19,7 @@
 #include "Engine/StaticMeshActor.h"
 #include "EngineUtils.h"
 #include "GameFramework/CharacterMovementComponent.h"
+#include "HAL/IConsoleManager.h"
 #include "Kismet/GameplayStatics.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Sound/SoundAttenuation.h"
@@ -125,10 +126,40 @@ void UGenesisSession::Lantern()
 }
 
 // Each shadowed lamp costs the card six faces of shadow map, so only the lit ones nearest to the eye throw shadows: as many
-// as the shadow setting pays for.
+// as the shadow setting pays for. With MegaLights (r.MegaLights in DefaultEngine.ini) the card follows a fixed number of rays a pixel however many lamps
+// there are, and every one of them throws a shadow, soft as its flame is wide. That fixed price is only paid where it shows: at night, in the mine, or
+// among more than three burning lamps. -wwnomega: never, to compare.
 void UGenesisSession::Shades()
 {
 	const int32 Quality=UWWUserSettings::Get()->GetShadowQuality();
+	const FVector Eye=C->GetActorLocation();
+	TArray<UPointLightComponent*,TInlineAllocator<32>> Lamps; // all that may throw one; the headlights and the lighthouse stand inside their own glass and are left out
+	for(int32 I=0;I<S->Units.Num()&&I<Bodies.Num();I++)
+	{
+		if((S->Units[I].Kind!="Campfire"&&S->Units[I].Kind!="Lamp"&&S->Units[I].Kind!="Kiln")||!Bodies[I].Body.IsValid())continue;
+		if(auto* L=Bodies[I].Body->FindComponentByClass<UPointLightComponent>())Lamps.Add(L);
+	}
+	bool bDown=false;
+	for(const auto& L:MineLamps)if(L.IsValid()){Lamps.Add(L.Get());bDown|=L->IsVisible()&&FVector::DistSquared(L->GetComponentLocation(),Eye)<4500.*4500;}
+	if(LanternLight)Lamps.Add(LanternLight.Get());
+	int32 Burning=0;
+	const double Far=bMega?6000:4500; // not on and off at one line
+	for(const auto* L:Lamps)Burning+=L->IsVisible()&&FVector::DistSquared(L->GetComponentLocation(),Eye)<Far*Far;
+	static const bool bNever=FParse::Param(FCommandLine::Get(),TEXT("wwnomega"));
+	static IConsoleVariable* const Project=IConsoleManager::Get().FindConsoleVariable(TEXT("r.MegaLights.EnableForProject"));
+	static IConsoleVariable* const Allowed=IConsoleManager::Get().FindConsoleVariable(TEXT("r.MegaLights.Allowed"));
+	const float Now=Hour();
+	const bool bWant=!bNever&&Allowed&&Project&&Project->GetInt()&&Quality>=3&&Burning&&(bDown||Burning>3||Now<6.5f||Now>18.5f);
+	if(Allowed&&Allowed->GetInt()!=int32(bWant))Allowed->Set(bWant?1:0,ECVF_SetByGameSetting);
+	if(bMega!=bWant){bMega=bWant;UE_LOG(LogTemp,Display,TEXT("GENESIS light: MegaLights %s, %d lamps burning near"),bMega?TEXT("on"):TEXT("off"),Burning);}
+	if(bMega)
+	{
+		for(auto* L:Lamps)if(!L->CastShadows)L->SetCastShadows(true);
+		return;
+	}
+	for(const auto& L:MineLamps)if(L.IsValid()&&L->CastShadows)L->SetCastShadows(false);
+	for(int32 I=0;I<S->Units.Num()&&I<Bodies.Num();I++)if(S->Units[I].Kind=="Kiln"&&Bodies[I].Body.IsValid())
+		if(auto* L=Bodies[I].Body->FindComponentByClass<UPointLightComponent>();L&&L->CastShadows)L->SetCastShadows(false);
 	const int32 Most=Quality>=4?14:Quality==3?6:Quality==2?2:0;
 	TArray<TPair<double,UPointLightComponent*>> Lit;
 	for(int32 I=0;I<S->Units.Num()&&I<Bodies.Num();I++)

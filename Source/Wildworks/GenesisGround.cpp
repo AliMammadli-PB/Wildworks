@@ -3,6 +3,7 @@
 #include "GenesisSession.h"
 #include "WWCharacter.h"
 #include "WWIsland.h"
+#include "WWResourceNode.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
@@ -87,6 +88,13 @@ void UGenesisSession::GroundTest()
 			if (C->GetWorld()->LineTraceSingleByChannel(Hit,P,P-FVector(0,0,3000),ECC_Visibility,Q)) Least=FMath::Min(Least,Box.Min.Z-Hit.ImpactPoint.Z);
 		}
 		if (Least<1e8) Note(TEXT("actor ")+M->GetStaticMesh()->GetName(),Least,0,false,Mid);
+	}
+	if (Now==0) for (TActorIterator<AWWResourceNode> A(C->GetWorld());A;++A) // the trees that can be felled: the map's own, and those lent out near him
+	{
+		double Floor=0;
+		const FVector P=A->GetActorLocation();
+		if (A->bSpent||A->Item!="Wood"||!A->Mesh->GetStaticMesh()||!Isle->Ground(P.X,P.Y,Floor)) continue;
+		Note(TEXT("tree ")+A->Mesh->GetStaticMesh()->GetName(),P.Z-Floor,P.Z-Floor,Isle->Depth(P)>45,P);
 	}
 	Now++;
 #endif

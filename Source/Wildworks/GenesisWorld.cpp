@@ -39,7 +39,11 @@ bool UGenesisSave::Validate()
 	for (int32 I=Sites.Num()-1;I>=0;I--) // a plan that makes no sense is no reason to lose a game
 	{
 		const auto& P=Sites[I].U;
-		if (!Def(P.Kind)||P.Pos.ContainsNaN()||P.Id<=0||P.Id>=NextId||IDs.Contains(P.Id)) Sites.RemoveAt(I);
+		if (!Def(P.Kind)||P.Pos.ContainsNaN()||P.Id<=0||P.Id>=NextId||IDs.Contains(P.Id))
+		{
+			for (const auto& T:Sites[I].Given) if (T.Count>0) WWStacks::Add(Bag,T.Item,T.Count); // what was put into it is not lost with it
+			Sites.RemoveAt(I);
+		}
 		else IDs.Add(P.Id);
 	}
 	for (const auto& P:Sites) IDs.Remove(P.U.Id); // no belt may end at one

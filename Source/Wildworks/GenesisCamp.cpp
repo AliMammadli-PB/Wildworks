@@ -370,7 +370,13 @@ void UGenesisSession::GrowBack()
 		const int32 I=S->Cut.IndexOfByPredicate([&](const FVector& P){return UGenesisSave::SameTree(P,At);});
 		if(I<0||S->Time-S->CutAt[I]<(A->Item=="Wood"?GXTreeSeconds:GXOreSeconds))continue;
 		if(FVector::DistSquared2D(At,C->GetActorLocation())<1500*1500)continue;
-		bool bBuilt=false;EachPiece([&](const FGXUnit& U){bBuilt|=FVector::DistSquared2D(U.Pos,At)<330*330;});
+		bool bBuilt=false;
+		EachPiece([&](const FGXUnit& U)
+		{
+			if(FVector::DistSquared2D(U.Pos,At)>2000*2000)return;
+			FVector Mid1;const FVector Room1=RoomOf(U.Kind,U.Pos,FRotator(0,U.Yaw,0).Quaternion(),Mid1);
+			bBuilt|=FVector::Dist2D(U.Pos,At)<330||FVector::Dist2D(Mid1,At)<Room1.Size2D()+60; // a large thing reaches further than its middle
+		});
 		if(bBuilt)continue;
 		A->Regrow();
 		S->Cut.RemoveAt(I);S->CutAt.RemoveAt(I);if(S->CutWhere.IsValidIndex(I))S->CutWhere.RemoveAt(I);

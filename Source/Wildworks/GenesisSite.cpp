@@ -194,12 +194,15 @@ bool UGenesisSession::PlotFeed(bool bSay,bool bQuiet)
 void UGenesisSession::PlotDone(int32 I)
 {
 	const FGXUnit U=S->Sites[I].U;
+	auto Over=S->Sites[I].Given; // what it no longer costs: a price may have come down since it was planned
+	for (const auto& T:S->Def(U.Kind)->Cost) WWStacks::Add(Over,T.Item,-FMath::Min(T.Count,WWStacks::Count(Over,T.Item)));
 	if (SiteBodies[I].IsValid()) SiteBodies[I]->Destroy();
 	SiteBodies.RemoveAt(I);S->Sites.RemoveAt(I);
 	Plot=-1;
 	AddUnit(U.Kind,U.Pos,U.Yaw,U.Parent,U.Id,U.Big);
 	TrimAt=-1;
 	AfterBuilt();
+	for (const auto& T:Over) Stow(T.Item,T.Count);
 	if (Action<=0) {Action=ActionLength=.42f;Pending="Build";}
 	Feedback(Name(U.Kind)+GX("   quruldu","   is built","   kuruldu"));
 }
@@ -266,7 +269,7 @@ void UGenesisSession::DrawBuildBar(AWWHUD& H,float W,float K)
 	{
 		const auto& P=S->Sites[Plot];
 		Mark=GXC::HoloPlan;
-		bool bCan=false;
+		bool bCan=S->Filled(P); // its price came down: one press and it stands
 		for (const auto& T:D->Cost)
 		{
 			const int32 Need=S->Lacks(P,T.Item),Own=Has(T.Item);
@@ -388,6 +391,8 @@ void UGenesisSession::PlotTest()
 	Expect(FindSite(From,(Home+FVector(0,0,40)-From).GetSafeNormal(),1050,On,Out)==Plot&&FVector::Dist(On,Home)<200,TEXT("it is found by looking at it"));
 	Expect(FindSite(From,FVector(-1,0,0),1050,On,Out)<0,TEXT("and not by looking away"));
 	Expect(PlotAt("Chest",Home+FVector(20,0,0),40,0)==Plot&&PlotAt("Chest",Home+FVector(700,0,0),0,0)<0&&PlotAt("Chest",Home,0,Id)<0,TEXT("its place is taken, the one beside it is free"));
+	const FString Met=InTheWay({Home+FVector(-110,0,25),Home+FVector(0,0,25),Home+FVector(110,0,25)},0,0);
+	Expect(Met.Contains(Name("Chest")),TEXT("no belt is led through it"));
 	C->Inventory->SetStacks(D->Cost);
 	Expect(PlotFeed(false)&&GXSum(S->Sites[Plot].Given)==1&&GXSum(C->Inventory->GetStacks())==All-1,TEXT("one piece at a time"));
 	PlotDrop(Plot);
@@ -401,6 +406,21 @@ void UGenesisSession::PlotTest()
 	Expect(Steps==All&&S->Sites.Num()==Drawn&&S->Units.Num()==Had+1&&Bodies.Num()==S->Units.Num()&&At&&S->Units[*At].Kind=="Chest"&&C->Inventory->GetStacks().IsEmpty(),TEXT("the last piece makes it the real thing, under the same number"));
 	if (At) {Unit=*At;Remove();}
 	Expect(S->Units.Num()==Had,TEXT("which comes down like any other"));
+	// More in it than it costs, as after a price that came down: the rest comes back.
+	C->Inventory->SetStacks({});
+	AddSite("Chest",Home,15,0);
+	Plot=S->Sites.Num()-1;
+	S->Sites[Plot].Given=D->Cost;WWStacks::Add(S->Sites[Plot].Given,"Stone",3);
+	const int32 Third=S->Sites[Plot].U.Id;
+	const bool bStands=PlotFeed(false,true);
+	Expect(bStands&&S->Index.Contains(Third)&&C->Inventory->CountOf("Stone")==3&&GXSum(C->Inventory->GetStacks())==3,TEXT("what it does not cost comes back when it stands"));
+	if (const int32* Made=S->Index.Find(Third)) {Unit=*Made;Remove();}
+	// A plan that cannot be read any more gives back what was in it.
+	auto* Old=NewObject<UGenesisSave>(C.Get());
+	Old->Catalog=S->Catalog;Old->NextId=5;
+	auto& Bad=Old->Sites.AddDefaulted_GetRef();
+	Bad.U.Id=9;Bad.U.Kind="Chest";Bad.Given=D->Cost;
+	Expect(Old->Validate()&&Old->Sites.IsEmpty()&&GXSum(Old->Bag)==All,TEXT("a plan that is thrown away when a game is loaded gives its materials back"));
 	// A wall planned on a planned floor waits for the floor.
 	AddSite("Base",Home+FVector(0,0,40),0,0);
 	const int32 Low1=S->Sites.Last().U.Id;

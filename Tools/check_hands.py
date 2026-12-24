@@ -54,6 +54,7 @@ for f in sorted(Path(sys.argv[1] if len(sys.argv) > 1 else 'Saved/Hands').glob('
     pts = surface(a, b, c); tree = cKDTree(pts); axis = np.array(d['shaft'])
     for side, g in zip('rl', np.array(d['grip'])):
         along = (pts-g) @ axis; ring = np.abs(along) < 5; off = (pts-g) - np.outer(along, axis); r = np.linalg.norm(off[ring], axis=1)
+        if not len(r): print(f'  {side} holds nothing'); continue   # one-handed: the other hangs
         line = f"  {side} grip, handle radius {np.percentile(r, 5):.1f}-{np.percentile(r, 95):.1f}:"
         u = np.cross(axis, [1., 0, 0]); u /= np.linalg.norm(u); w = np.cross(axis, u); arc = []
         for name in FINGERS + ('hand',):

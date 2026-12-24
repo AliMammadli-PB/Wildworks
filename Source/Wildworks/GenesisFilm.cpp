@@ -40,8 +40,9 @@ namespace
 	};
 	// The shots of the films that are told over still pictures: the second each begins, and how long all of it is. As in design/kino/kadrlar-0.9.1.md
 	// and the sounds of Tools/film/endings.py. A shot more than there are pictures is black.
+	// The first ending has no picture of the cup (20 s): the one before it stays until the wireless is heard.
 	struct FGXShots{const TCHAR* Film;float Long;TArray<float> From;};
-	const FGXShots GXShots[]={{TEXT("Light"),30,{0,3,5.5f,9.5f,13.5f,21,27}},{TEXT("End1"),33,{0,6,11,20,26}},{TEXT("End2"),35,{0,7,14,22,29}},{TEXT("End3"),34,{0,7,12,23,28}},{TEXT("End4"),36,{0,7,16,22,31}}};
+	const FGXShots GXShots[]={{TEXT("Light"),30,{0,3,5.5f,9.5f,13.5f,21,27}},{TEXT("End1"),33,{0,6,11,26}},{TEXT("End2"),35,{0,7,14,22,29}},{TEXT("End3"),34,{0,7,12,23,28}},{TEXT("End4"),36,{0,7,16,22,31}}};
 	constexpr double GXLandX=9200,GXLandY=9800,GXLandYaw=14.2; // where the film leaves the player, and which way they look: Art/island/places.json, "Start"
 	constexpr float GXStandUp=2.6f; // seconds from lying to standing
 }

@@ -3,6 +3,11 @@
 Bu faylı yeni Claude sessiyasına ver: "docs/HANDOFF.md oxu və davam et".
 İstifadəçi Azərbaycan/Türk dilində yazır; Azərbaycanca cavab ver.
 
+## 0.9.3: 0.9.2-dən sonra (`feature/0.9.3`, yalnız kod, kompilyasiya olunmayıb)
+İçində: 0.9.2, `feature/inventory` (yeni çanta), aşağıdakılar. `feature/ports-xray` və `feature/fps` hazır olanda bura birləşir.
+- **Əvvəl ev, sonra axtarış** (Ali, 24 dekabr; `design/ssenari-yeni/ilk-saatlar.md`): `S->SearchAt` evdən (və ya üç tələdən) sonrakı ilk səhər, Mis dövründə və ya üçüncü səhər başlayır (`SearchTick`). Dostların səhifələri `MayLie` ilə bir-bir qoyulur. Yeni mətnlər (`hekaye-2.md`) Alinin razılığını gözləyir, ona görə başlanğıcdakı radio hələ köhnədir.
+- **Soba ocaq kimi yanır**: 10 parçaya qədər, hərəsi 4 s (`SmeltSeconds`), haqqı qoyanda ödənilir, sökəndə qayıdır.
+
 ## 0.9.2: növbəti (`feature/0.9.2`, hələ yığılmayıb)
 PC-də kompilyasiya olunub (editor və Shipping) və sınanıb: rules, era, camp, body, swim (42 yerdən 42-si) keçir, `-gxclimb` 13/13, budağa söykənən ağaca 6 zərbədən 6-sı dəyir, `EndTest` 163 düz, 0 səhv. Paket hələ oynanmayıb.
 Yığmazdan əvvəl PC-də ardıcıllıqla: `git lfs pull`, `Art/island/ready` qovluğunu sil, `python Tools/island_surfaces.py`, sonra `make_world.ps1 -Only people_import,found_import,found_skins,works_import,tool_sockets,island_ground,stone`. `works_import` MÜTLƏQDİR: birinci maşın dəsti (`/Game/Genesis/Works`, `/Game/Genesis/Belts`) bu budaqdan silinib.

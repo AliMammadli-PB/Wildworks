@@ -43,7 +43,7 @@ def says(line, who, face, t, at, loud=1.):
     return f
 def m01():
     """The iron touches, smoke curls up, Ali lifts it, looks, and touches again."""
-    S = bpy.context.scene; still('s01'); a = Actor('ali', .002); [ride(o, a.a, 'hand.R') for o in named('Grip', 'Collar', 'Shaft', 'Bit', 'Cable')]; cam = Shaken(S.camera)
+    S = bpy.context.scene; still('s01'); a = Actor('ali', .002); [ride(o, a.a, 'hand.R') for o in named('Grip', 'Collar', 'Shaft', 'Bit', 'Cable') if not any(m.type == 'ARMATURE' for m in o.modifiers)]; cam = Shaken(S.camera)   # the jacket has a 'Collar' too
     def frame(f, t):
         up = bump_(t, 1.7, .35, .35, .45); near = ease((t - 3.4) / .9); br = breathe(t, 3.4)
         a.play(f, more=plus(quiet(t, 1, .8), dict(spine__003=(1.2 * br, 0, 0), spine__006=(3. * up - 4. * near, 5. * up, -2. * up))), breath=br, hands=shifted(a.hands, R=(-.012 * up + .0012 * nz(t, 11, 2.2), .010 * up, .026 * up + .0010 * nz(t, 12, 2.5)), L=(.002 * nz(t, 13, .6) - .006 * up, .003 * nz(t, 14, .5), 0)), gaze=(1.2 * nz(t, 15, 1.5) + 4 * up, 1.0 * nz(t, 16, 1.3)), face={**both('eyeBlink', blink(t, 1.55, 3.15)), **both('eyeSquint', .5 * near), **both('mouthPress', .3 * near), 'jawOpen': .03 * up, **both('browDown', .25 * near)})

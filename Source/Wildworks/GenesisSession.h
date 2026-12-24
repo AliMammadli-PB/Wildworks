@@ -28,6 +28,7 @@ struct FGXVisual
 	TArray<float> Along;
 	float Pace=0; // a belt: how fast its rubber runs now, cm a second
 	float Fresh=99,Newest=MAX_flt; // a belt out of a smelter: how long ago the last bar came onto it, and where that one is (Turns is its heat)
+	int32 Dark=-1; // a machine: whether what glows on it is out (custom primitive data 1, Tools/works_import.py)
 	int32 Spits=-1; // a campfire: what its sticks show now (GenesisMeal.cpp)
 	TWeakObjectPtr<class UStaticMeshComponent> Turns,Wheel; // the big miner (GenesisLodes.cpp): its auger, the wheel of its crusher, the ore on its trough. The big press: its ram and its guard. The big smelter: the melt, the gate of the mould, the bars
 	TArray<TWeakObjectPtr<class UStaticMeshComponent>> Lumps;

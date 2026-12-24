@@ -70,6 +70,11 @@ void UGenesisSession::UpdateVisuals()
 	for(int32 I:S->Machines)
 	{
 		const auto& U=S->Units[I];auto& V=Bodies[I];
+		if (const int32 Out=U.Live?0:1;Out!=V.Dark&&U.Kind!="Lamp") // screens, lamps and coals go out with it
+		{
+			V.Dark=Out;
+			for (const auto& A:{V.Body,V.Part}) if (A.IsValid()) A->ForEachComponent<UStaticMeshComponent>(false,[&](UStaticMeshComponent* M){M->SetCustomPrimitiveDataFloat(1,Out);});
+		}
 		if(!V.Light.IsValid()||U.Kind=="Lamp")continue;
 		if (auto* M=Cast<UMaterialInstanceDynamic>(V.Light->GetStaticMeshComponent()->GetMaterial(V.Light->GetStaticMeshComponent()->GetNumMaterials()-1)))
 			M->SetVectorParameterValue("Color",U.Live?FLinearColor(.03,2,.45):U.Tripped?FLinearColor(2,.065,.025):FLinearColor(.35,.03,.01));

@@ -157,7 +157,8 @@ void UGenesisSession::DrawTitle(AWWHUD& H, float W, float K)
 		P.Across(0, W * .3, 0, 1080, Hex(0x060A10, .93f), Hex(0x060A10, .69f)); P.Across(W * .3, W * .62, 0, 1080, Hex(0x060A10, .69f), Hex(0x060A10, 0));
 		P.Down(0, W, 842, 1080, Hex(0x060A10, 0), Hex(0x060A10, .8f));
 		P.Write(TEXT("WILDWORKS"), 92, 160, 124, Text, TEXT("Bold"));
-		float X = 98;
+		P.Across(98, 652, 284, 286, Copper, Hex(0xF28A3C, 0));
+        float X = 98;
 		for (const TCHAR* Letter = TEXT("GENESIS"); *Letter; Letter++) X += P.Write(FString::Chr(*Letter), X, 240, 30, Copper, TEXT("SemiBold")) + 13;
 		static const TCHAR* Names[][3] = {
 			{ TEXT("Davam et"), TEXT("Continue"), TEXT("Devam et") }, { TEXT("Yeni oyun"), TEXT("New game"), TEXT("Yeni oyun") },

@@ -537,6 +537,7 @@ public:
 	int32 HoverCell=-1;
 	// The pack in the craft window: a thing is dragged to another cell, onto a button or out of the window.
 	FName PackDrag;       // what the mouse was pressed on
+	FIntPoint PackViewport=FIntPoint::ZeroValue; // Cancel a drag if the viewport changes before release.
 	FVector2D PackFrom=FVector2D::ZeroVector; // and where
 	bool bPackDrag=false,bPackWas=false; // it has moved since; it was the chosen one already
 	double PackFlip=0;    // since when it is held over the page button

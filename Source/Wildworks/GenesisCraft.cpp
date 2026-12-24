@@ -18,7 +18,7 @@ namespace
 		FLay R; R.Wd = FMath::Min(1700.f, W - 60); R.L = (W - R.Wd) / 2; R.T = 110; R.H = 860;
 		const float Of = R.Wd / 1700;
 		R.A = R.L + 26 * Of; R.A1 = R.L + 470 * Of; R.M = R.L + 514 * Of; R.M1 = R.L + 1062 * Of; R.B = R.L + 1106 * Of; R.B1 = R.L + 1670 * Of;
-		R.Pitch = (R.B1 - R.B + 8) / 4;
+		R.Pitch = (R.B1 - R.B + 8) / 5;
 		return R;
 	}
 	// The recipes, three in a row and four rows to a page. From the window's top.
@@ -26,19 +26,23 @@ namespace
 	float Cell(const FLay& P){return (P.A1-P.A+6)/3;}
 	// The chosen thing of the pack: how many, take in hand, put down, destroy.
 	constexpr float PackMuchY=522, PackHoldY=582, PackDropY=654, PackTrashY=726, PackRowH=64;
-	// The pack: four rows of four cells, under them sort and the page, and at the foot the outfit and the bin.
-	constexpr int32 PackPage=16;
-	constexpr float PackY=136, PackRow=130, PackCellH=122, PackSortY=662, PackSortH=58, PackFootY=728, PackFootH=106;
+	// The pack: six rows of five cells, under them sort and the page, and at the foot the outfit and the bin.
+	constexpr int32 PackPage=30;
+	constexpr float PackY=136, PackRow=87, PackCellH=PackRow-8, PackSortY=662, PackSortH=58, PackFootY=728, PackFootH=106;
 	FBox2D PackCell(const FLay& P,int32 I)
 	{
-		const float X=P.B+P.Pitch*(I%4),Y=P.T+PackY+PackRow*(I/4);
+		const float X=P.B+P.Pitch*(I%5),Y=P.T+PackY+PackRow*(I/5);
 		return FBox2D(FVector2D(X,Y),FVector2D(X+P.Pitch-8,Y+PackCellH));
 	}
-	/** Which cell lies there; the gap belongs to the cell before it. */
+	/** Which cell lies there; gaps are inert for clicks and drops. */
 	int32 InCell(const FLay& P,float X,float Y)
 	{
-		const float DX=X-P.B,DY=Y-P.T-PackY;
-		return DX<0||DX>=4*P.Pitch||DY<0||DY>=4*PackRow?-1:int32(DY/PackRow)*4+FMath::Min(3,int32(DX/P.Pitch));
+		for(int32 I=0; I<PackPage; ++I)
+        {
+            const FBox2D Q=PackCell(P,I);
+            if(X>=Q.Min.X && X<Q.Max.X && Y>=Q.Min.Y && Y<Q.Max.Y) return I;
+        }
+        return -1;
 	}
 	FBox2D PackBin(const FLay& P){const float Wide=138*P.Wd/1700;return FBox2D(FVector2D(P.B1-Wide,P.T+PackFootY),FVector2D(P.B1,P.T+PackFootY+PackFootH));}
 	bool PackInside(const FBox2D& Q,float X,float Y){return X>=Q.Min.X&&X<Q.Max.X&&Y>=Q.Min.Y&&Y<Q.Max.Y;}
@@ -143,6 +147,7 @@ void UGenesisSession::Icon(AWWHUD& H,FName Item,float X,float Y,float Size,float
 }
 void UGenesisSession::CraftClick(float X, float Y, float W)
 {
+	ViewW = W;
 	const FLay P = Lay(W);
 	if (!PackMenu.IsNone()) { PackMenuClick(X, Y); return; }
 	const TArray<int32> List = CraftList();
@@ -150,10 +155,13 @@ void UGenesisSession::CraftClick(float X, float Y, float W)
 	if (Y < P.T + 70) { if (X > P.L + P.Wd - 74) Command(16); return; }
 	if (X < P.M - 20)
 	{
-		if (Y > P.T + 90 && Y < P.T + 152) { CraftKey(3); return; }
+		if (X < P.A || X >= P.A1) return;
+        if ((X < P.A1 - 40 && Y >= P.T + 96 && Y < P.T + 152) ||
+            (X >= P.A1 - 36 && Y >= P.T + 106 && Y < P.T + 142)) { CraftKey(3); return; }
 		const float DX = X - P.A, DY = Y - P.T - CraftY, D = Cell(P);
 		if (DX >= 0 && DX < 3 * D && DY >= 0 && DY < 4 * CraftRow)
 		{
+			if (DX - int32(DX / D) * D >= D - 6 || DY - int32(DY / CraftRow) * CraftRow >= CraftRow - 6) return;
 			const int32 I = CraftTop(List.Num()) + int32(DY / CraftRow) * 3 + int32(DX / D);
 			if (List.IsValidIndex(I)) { Craft = I; Selected = -1; C->Sound(C->UiMove, .4f); }
 		}
@@ -171,7 +179,7 @@ void UGenesisSession::CraftClick(float X, float Y, float W)
 			else if (DY >= PackTrashY && DY < PackTrashY + PackRowH) TrashItem();
 			return;
 		}
-		if (Y > P.T + 736 && Y < P.T + 832 && List.IsValidIndex(Craft)) Make(S->Catalog->Entries[List[Craft]]);
+		if (Y >= P.T + 736 && Y < P.T + 832 && List.IsValidIndex(Craft)) Make(S->Catalog->Entries[List[Craft]]);
 	}
 	else
 	{
@@ -182,9 +190,10 @@ void UGenesisSession::CraftClick(float X, float Y, float W)
 			else Feedback(GX("Atmaq istədiyin əşyanı tutub zibil qabına burax", "Drag a thing here to throw it away", "Atmak istediğini tutup çöpe bırak"));
 			return;
 		}
-		if (Y >= P.T + PackFootY && Y < P.T + PackFootY + PackFootH) { if (X >= P.B) Command(4); return; }
+		if (Y >= P.T + PackFootY && Y < P.T + PackFootY + PackFootH) { if (X >= P.B && X < PackBin(P).Min.X - 8) Command(4); return; }
 		if (Y >= P.T + PackSortY && Y < P.T + PackSortY + PackSortH && X >= P.B && X < P.B1)
 		{
+			if (X >= PackLeafX(P) - 8 && X < PackLeafX(P)) return;
 			if (X < PackLeafX(P))
 			{
 				if (!C->HasAuthority()) return;
@@ -198,9 +207,12 @@ void UGenesisSession::CraftClick(float X, float Y, float W)
 		}
 		Spin = 0; PackTrash = NAME_None;
 		const int32 At = InCell(P, X, Y), N = BagPage * PackPage + At;
-		if (At < 0 || !Bag.IsValidIndex(N)) { Selected = -1; return; }
+		if (At < 0) return;
+		if (!Bag.IsValidIndex(N)) { Selected = -1; return; }
 		bPackWas = Selected == N; Selected = N; // a click on the chosen one lets it go, once the button is up: PackTick
-		PackDrag = Bag[N].Item; PackFrom = FVector2D(X, Y); bPackDrag = false; PackFlip = 0;
+		if (auto* PC = Cast<APlayerController>(C->GetController()))
+            PC->GetViewportSize(PackViewport.X, PackViewport.Y);
+        PackDrag = Bag[N].Item; PackFrom = FVector2D(X, Y); bPackDrag = false; PackFlip = 0;
 	}
 }
 int32 UGenesisSession::PackAmount() const
@@ -253,7 +265,7 @@ void UGenesisSession::PackTick(APlayerController* PC)
 	const auto& Bag = C->Inventory->GetStacks();
 	const int32 From = Bag.IndexOfByPredicate([&](const FWWStack& T) { return T.Item == PackDrag; });
 	float X = 0, Y = 0; int32 VW = 0, VH = 0; PC->GetViewportSize(VW, VH);
-	if (!C->bPack || ShowSuit || From < 0 || !VH || !PC->GetMousePosition(X, Y)) { PackDrag = NAME_None; bPackDrag = false; return; }
+	if (!C->bPack || ShowSuit || From < 0 || !VH || VW != PackViewport.X || VH != PackViewport.Y || !PC->GetMousePosition(X, Y)) { PackDrag = NAME_None; bPackDrag = false; return; }
 	X *= 1080.f / VH; Y *= 1080.f / VH;
 	const FLay P = Lay(VW * 1080.f / VH);
 	const bool bPages = X >= PackLeafX(P) && X < P.B1 && Y >= P.T + PackSortY && Y < P.T + PackSortY + PackSortH;
@@ -316,8 +328,8 @@ void UGenesisSession::DrawCraft(AWWHUD& H, float W, float K)
 
 	// The recipes.
 	const float AW = P.A1 - P.A, Size = Cell(P);
-	Ware.Button("PackSignFunnel", GX("Yalnız indi düzələnlər", "Only what can be made", "Sadece yapılabilenler"), P.A, P.T + 96, AW - 40, 56, Over(P.A, P.T + 96, AW, 56, 107), ELook::Plain, 19, 40, OnlyCan ? Copper : Text);
-	Ware.Cell(P.A1 - 36, P.T + 106, 36, 36, false);
+	Ware.Button("PackSignFunnel", GX("Yalnız indi düzələnlər", "Only what can be made", "Sadece yapılabilenler"), P.A, P.T + 96, AW - 40, 56, Over(P.A, P.T + 96, AW - 40, 56, 107), ELook::Plain, 19, 40, OnlyCan ? Copper : Text);
+	Ware.Cell(P.A1 - 36, P.T + 106, 36, 36, Over(P.A1 - 36, P.T + 106, 36, 36, 107));
 	if (OnlyCan) Ware.Sign("PackSignTick", P.A1 - 18, P.T + 124, 30);
 	const int32 Top = CraftTop(List.Num());
 	if (List.Num() > 12) Ware.Leaf(Top / 12 + 1, (List.Num() + 11) / 12, P.A, P.T + CraftLeafY, AW, 52, Over(P.A, P.T + CraftLeafY, AW, 52, 106));
@@ -329,7 +341,7 @@ void UGenesisSession::DrawCraft(AWWHUD& H, float W, float K)
 		Ware.Cell(X, Y, CW, CH, bLit, bNow);
 		Icon(H, D.Item, X + CW / 2, Y + CH / 2 - 12, FMath::Min(CW, CH) * (bLit ? .74f : .68f), K);
 		if (!bCan) Brush.Box(X + 6, Y + 6, CW - 12, CH - 12, Hex(0x0B1114, .5f)); // what cannot be made yet stands back
-		Brush.Squeeze(Name(D.Item), X + CW / 2, Y + CH - 20, 17, CW - 14, bNow ? Copper : bCan ? Text : Muted, nullptr, 1);
+		Brush.Squeeze(Name(D.Item), X + CW / 2, Y + CH - 20, 20, CW - 14, bNow ? Copper : bCan ? Text : Muted, nullptr, 1);
 		if (bCan) Brush.Box(X + 10, Y + CH - 9, CW - 20, 3, Green);
 	}
 	if (List.IsEmpty())
@@ -405,9 +417,12 @@ void UGenesisSession::DrawCraft(AWWHUD& H, float W, float K)
 			const int32 Have = Has(T.Item);
 			const float Y = P.T + 520;
 			Ware.Cell(X, Y, CW, 176, false);
+            const int32 Missing = FMath::Max(0, T.Count - Have);
+            Brush.Box(X + 8, Y + 6, CW - 16, 3, Missing ? Red : Green);
+            if (Missing) Brush.Squeeze(FString::Printf(TEXT("-%d"), Missing), X + CW - 10, Y + 23, 19, CW - 20, Red, TEXT("Bold"), 2);
 			Icon(H, T.Item, X + CW / 2, Y + 66, FMath::Min(CW - 24, 106.f), K);
 			Brush.Squeeze(FString::Printf(TEXT("%d / %d"), Have, T.Count), X + CW / 2, Y + 131, 20, CW - 14, Have >= T.Count ? Green : Red, nullptr, 1);
-			Brush.Squeeze(Name(T.Item), X + CW / 2, Y + 154, 17, CW - 14, Text, nullptr, 1);
+			Brush.Squeeze(Name(T.Item), X + CW / 2, Y + 154, 19, CW - 14, Text, nullptr, 1);
 			X += Pitch;
 		}
 		const FString From = Sources();
@@ -438,7 +453,7 @@ void UGenesisSession::DrawCraft(AWWHUD& H, float W, float K)
 		Ware.Cell(X, Y, CW, PackCellH, bLit || I == Under, bHeld && N == Selected);
 		if (!bHeld) continue;
 		if (bLit && !bPackDrag) Pointed = Name(Bag[N].Item);
-		Icon(H, Bag[N].Item, X + CW / 2, Y + PackCellH / 2 + 4, FMath::Min(CW - 18, 104.f), K);
+		Icon(H, Bag[N].Item, X + CW / 2, Y + PackCellH / 2 + 4, FMath::Min(CW - 18, PackCellH - 14), K);
 		if (bPackDrag && Bag[N].Item == PackDrag) Brush.Box(X + 6, Y + 6, CW - 12, PackCellH - 12, Hex(0x0B1114, .6f));
 		Ware.Count(Bag[N].Count, X + CW, Y);
 		if (Bag[N].Count >= ItemMost && !bEndless) Ware.Full(GX("dolu", "full", "dolu"), X, Y + PackCellH);

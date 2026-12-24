@@ -215,13 +215,15 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
    const float X=184+L.OffsetX(Entries.Num())+334*(I%4),Y=102+L.OffsetY(Entries.Num())+350*(I/4);
    const bool On=Hit==I,Ready=CanMake(D);
    Slab(X,Y,318,334,On?GXC::Glow:FLinearColor(1,1,1,.045f));
+   Slab(X,Y,318,3,On?Copper:GXC::Dim);
    if(On)Slab(X,Y,4,334,Copper);
+   Slab(X+14,Y+331,290,3,Ready?Green:Red);
    Draw1(D.Item,X+159,Y+100,On?186:172);
    P.Cap(FString::FromInt(I+1),L.Left+(X+14)*Z,L.Top+(Y+28)*Z,false,28*Z);
    if(D.Power)Say(FString::Printf(TEXT("%+.0f kW"),D.Power),X+304,Y+28,20,D.Power>0?Green:GXC::Smoky,TEXT("SemiBold"),2);
    const FString Does=D.Item=="Bench"?GX("Alət və hissələr burada düzəlir","Tools and parts are made here","Alet ve parçalar burada yapılır"):D.Item=="Kiln"?GX("Filiz burada külçəyə əriyir","Ore is smelted into ingots here","Cevher burada külçe olur"):FString();
    Say(Name(D.Item),X+16,Y+(Does.IsEmpty()?214:200),26,Ready||On?FLinearColor::White:Hex(0xC3CECD),TEXT("SemiBold"),0,288);
-   if(!Does.IsEmpty())Say(Does,X+16,Y+225,16,GXC::Smoky,nullptr,0,288);
+   if(!Does.IsEmpty())Say(Does,X+16,Y+225,18,GXC::Smoky,nullptr,0,288);
    Slab(X+14,Y+242,290,1,GXC::Dim);
    const float Pitch=FMath::Min(96.f,300.f/FMath::Max(1,D.Cost.Num()));
    int J=0;
@@ -229,7 +231,7 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
     const int Have=Has(Need.Item);
     const float CX=X+159+Pitch*(J++-.5f*(D.Cost.Num()-1));
     Icon(H,Need.Item,L.Left+CX*Z,L.Top+(Y+274)*Z,48*Z,K);
-    Say(FString::Printf(TEXT("%d/%d"),Have,Need.Count),CX,Y+314,20,Have>=Need.Count?Green:Red,TEXT("SemiBold"),1,Pitch-4);
+    Say(FString::Printf(TEXT("%d/%d"),Have,Need.Count),CX,Y+311,22,Have>=Need.Count?Green:Red,TEXT("SemiBold"),1,Pitch-4);
    }
   }
   return;
@@ -463,9 +465,11 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
   }
   const float Phase=FMath::Frac(Clock*(Life<30?1.85f:1.03f));
   const float Beat=FMath::Exp(-420.f*FMath::Square(Phase-.15f))+.52f*FMath::Exp(-530.f*FMath::Square(Phase-.32f));
-  const float BarY=977,Left=94;
+  const float BarY=936,Left=94;
   const float Heart=42+Beat*6+HealthFlash*5;
-  Box(33,BarY-9,466,56,GXC::Panel);
+  Box(32,BarY-12,474,116,GXC::Panel);
+  Box(32,BarY-12,4,116,Life<30?Red:Copper);
+  FGXPaint Vital(H,W,K);
   if(HealthBar)H.DrawTexture(HealthBar,(63-Heart/2)*K,(BarY+22-Heart/2)*K,Heart*K,Heart*K,0,402/724.f,300/2172.f,302/724.f);
   for(int Cell=0;Cell<8;++Cell)
   {
@@ -482,35 +486,46 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
     Box(X,Y,37*Fill,2,Hex(0xf2fff9,.48f));
    }
   }
-  // Hunger: one line under the cells.
-  Box(Left,BarY+34,345,7,Hex(0x304047));
-  if(S->Need()>0||S->Food<99)Box(Left,BarY+34,3.45f*S->Food,7,S->Food<25?Red:S->Strong>0?Hex(0xffd27a):Copper);
-  if(S->Strong>0&&S->Food>=25)Print(FString::Printf(TEXT("%s %d:%02d"),*Tr(TEXT("Güc"),TEXT("Strength"),TEXT("Güç")),int32(S->Strong)/60,int32(S->Strong)%60),500,BarY+6,Hex(0xffd27a),.82f);
-  if(S->Food<25)FGXPaint(H,W,K).Cap(WWKeyName(WWKey("Eat")),500,BarY+16,false,26);
-  // Warmth: a second line, there only while some of it is missing.
-  if(S->Warmth<99)
+  auto DrawVitalRow=[&](float Y,float Value,const FLinearColor& Tint)
   {
-   Box(Left,BarY+43,345,4,Hex(0x304047));
-   Box(Left,BarY+43,3.45f*S->Warmth,4,S->Warmth<24?FMath::Lerp(Hex(0x9fdcff),FLinearColor::White,Beat):Hex(0x7cc4ea));
-  }
+   const float Percent=FMath::Clamp(Value,0.f,100.f);
+   Box(Left,Y-6,345,12,Hex(0x304047));
+   if(Percent>0) Box(Left,Y-6,3.45f*Percent,12,Tint);
+   Vital.Write(FString::FromInt(FMath::RoundToInt(Percent)),452,Y,21,Tint,TEXT("SemiBold"));
+  };
+  const float FoodY=BarY+52, HeatY=BarY+83;
+  const FLinearColor FoodTint=S->Food<25?FMath::Lerp(Red,Text,.35f*Beat):S->Strong>0?Hex(0xffd27a):Copper;
+  const FLinearColor HeatTint=S->Warmth<24?FMath::Lerp(Hex(0x9fdcff),Text,Beat):Hex(0x7cc4ea);
+  DrawVitalRow(FoodY,S->Food,FoodTint);
+  DrawVitalRow(HeatY,S->Warmth,HeatTint);
+  // Fork and thermometer, independent of font glyph coverage.
+  for(int Prong=0;Prong<3;++Prong)Box(58+5*Prong,FoodY-11,3,10,FoodTint);
+  Box(58,FoodY-2,13,3,FoodTint);
+  Box(63,FoodY,3,11,FoodTint);
+  Box(62,HeatY-11,5,17,HeatTint);
+  Box(59,HeatY+3,11,8,HeatTint);
+  for(int Mark=0;Mark<3;++Mark)Box(69,HeatY-10+5*Mark,4,2,HeatTint);
+  if(S->Strong>0&&S->Food>=25)Print(FString::Printf(TEXT("%s %d:%02d"),*Tr(TEXT("Güc"),TEXT("Strength"),TEXT("Güç")),int32(S->Strong)/60,int32(S->Strong)%60),518,FoodY,Hex(0xffd27a),.82f);
+  if(S->Food<25)Vital.Cap(WWKeyName(WWKey("Eat")),518,FoodY,false,28);
   FGXPaint(H,W,K).Write(FString::FromInt(FMath::RoundToInt(Life)),452,BarY+16,26,Life<30?Red:Text,TEXT("SemiBold"));
   static const FName Belt[]={NAME_None,"Axe","Pick"};
+  const float BarStart=36;
   for(int I=0;I<UE_ARRAY_COUNT(Belt);I++)
   {
    if(I&&C->Inventory->CountOf(Belt[I])<=0)continue;
-   const float X=36+I*60,Y=BarY-70;
+   const float X=BarStart+I*68,Y=BarY-84;
    const bool Now=I<4&&S->Held==Belt[I];
-   Box(X,Y,56,56,GXC::Panel);
-   if(Now){Box(X,Y,56,56,GXC::Glow);Box(X,Y+52,56,4,Copper);}
-   if(I>0)Icon(H,Belt[I],X+28,Y+30,44,K);
+   Box(X,Y,64,64,GXC::Panel);
+   if(Now){Box(X,Y,64,64,GXC::Glow);Box(X,Y+60,64,4,Copper);}
+   if(I>0)Icon(H,Belt[I],X+34,Y+34,48,K);
    FGXPaint(H,W,K).Write(FString::FromInt(I+1),X+5,Y+11,18,Now?Copper:Muted,TEXT("SemiBold"));
   }
   if(C->Inventory->CountOf("Lantern")>0)
   {
-   const float X=36+(C->Inventory->CountOf("Pick")>0?3:C->Inventory->CountOf("Axe")>0?2:1)*60,Y=BarY-70;
-   Box(X,Y,56,56,GXC::Panel);
-   if(bLantern){Box(X,Y,56,56,GXC::Glow);Box(X,Y+52,56,4,Copper);}
-   Icon(H,"Lantern",X+28,Y+30,46,K);
+   const float X=BarStart+(C->Inventory->CountOf("Pick")>0?3:C->Inventory->CountOf("Axe")>0?2:1)*68,Y=BarY-84;
+   Box(X,Y,64,64,GXC::Panel);
+   if(bLantern){Box(X,Y,64,64,GXC::Glow);Box(X,Y+60,64,4,Copper);}
+   Icon(H,"Lantern",X+34,Y+34,48,K);
    FGXPaint(H,W,K).Write(WWKeyName(WWKey("Lamp")),X+5,Y+11,18,bLantern?Copper:Muted,TEXT("SemiBold"));
   }
   if(bCompass&&!bShown)S->Seen.AddUnique("Compass");

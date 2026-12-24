@@ -184,6 +184,7 @@ void UGenesisSession::DrawTitle(AWWHUD& H, float W, float K)
 			P.Squeeze(FString::Printf(TEXT("Slot %d, "), Last) + Played(G.Time), R.Min.X + 252, R.Min.Y + 102, 19, 296, Smoky);
 		}
 		if (SaveLost) P.Write(GX("Saxlanmış oyunlardan biri açılmır: faylı zədələnib", "One of the saved games cannot be opened: its file is damaged", "Kayıtlı oyunlardan biri açılmıyor: dosyası bozulmuş"), 98, 956, 19, Red);
+		else if (Kept.ContainsByPredicate([](const FGXKept& G) { return G.bNewer; })) P.Write(GX("Saxlanmış oyunlardan biri daha yeni versiyanındır, burada açılmır", "One of the saved games is from a newer version and cannot be opened here", "Kayıtlı oyunlardan biri daha yeni bir sürümden, burada açılmıyor"), 98, 956, 19, Copper);
 		P.Write(Version, W - 64, 1026, 18, Smoky, nullptr, 2);
 		Told();
 		DrawTaps(P, 96, { { TEXT("Up|Down"), GX("Seç", "Select", "Seç"), 0 }, { TEXT("Enter"), GX("Təsdiq", "Confirm", "Onayla"), 9 } });

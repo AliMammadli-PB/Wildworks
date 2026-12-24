@@ -155,10 +155,11 @@ void AWWGameState::Tick(float Dt)
 void AWWGameState::Shine(float Bright)
 {
 	const bool bNight = SunFull < MoonFull && Moon.IsValid(); // the eye is open wider then
+	// Under rain clouds the whole sky lights the ground: with 1.25 two in the afternoon looked like evening.
 	Sun->SetIntensity(SunFull * (1.f - .86f * GreyNow) + (bNight ? 0.f : 5.f * Bright));
 	Sun->SetLightColor(FMath::Lerp(SunColor, FLinearColor(.86f, .93f, 1.f), GreyNow));
 	if (!SkyLight.IsValid()) for (TActorIterator<ASkyLight> It(GetWorld()); It; ++It) { SkyLight = It->GetLightComponent(); SkyFull = SkyLight->Intensity; break; }
-	if (SkyLight.IsValid()) SkyLight->SetIntensity(SkyFull * FMath::Lerp(SkyFill, 1.25f, GreyNow) * (1.f + 3.f * Bright));
+	if (SkyLight.IsValid()) SkyLight->SetIntensity(SkyFull * FMath::Lerp(SkyFill, bNight ? 1.25f : 1.75f, GreyNow) * (1.f + 3.f * Bright));
 	if (!Moon.IsValid()) return;
 	Moon->SetIntensity(MoonFull * (1.f - .86f * GreyNow) + (bNight ? 1.8f * Bright : 0.f));
 	if (const int32 First = bNight ? 1 : 0; Moon->ForwardShadingPriority != First) { Moon->SetForwardShadingPriority(First); Sun->SetForwardShadingPriority(1 - First); } // water and fog take their light from one of them

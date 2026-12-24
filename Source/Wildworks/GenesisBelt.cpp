@@ -286,7 +286,7 @@ void UGenesisSession::SpawnLink(FGXLink& L)
 	if (!Pipe) {P-=WayA*Tuck(U.Kind);Q+=WayB*Tuck(W.Kind);}
 	V.Path.Reset();
 	double SinceLeg=0;
-	for (const FSpan& G:Spans(P,WayA,Via,Q,WayB))
+	for (const FSpan& G:Spans(P,WayA,L.Via,Q,WayB))
 	{
 		if (G.Lift)
 		{

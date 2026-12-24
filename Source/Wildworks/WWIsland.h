@@ -148,6 +148,8 @@ private:
 	UPROPERTY(Transient) TArray<TObjectPtr<UAudioComponent>> Voices;
 	TWeakObjectPtr<ALandscapeProxy> Land;
 	TArray<TMap<FIntPoint, FTile>> Tiles; // by kind
+	TArray<TArray<UStaticMesh*>> Looks; // by kind; kept from the garbage collector by Held
+	UPROPERTY(Transient) TArray<TObjectPtr<UStaticMesh>> Held;
 	TArray<TPair<int32, FIntPoint>> Queue;
 	float LookClock = 0.f, ShoreClock = 0.f, SeaClock = 0.f, Near = 1e6f;
 	FVector ShoreAt = FVector::ZeroVector;

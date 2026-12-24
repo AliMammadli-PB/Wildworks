@@ -20,24 +20,24 @@ bool AWWResourceNode::SkirtGap(float& Most, float& Mean) const
 	const auto& Points = Shape->GetRenderData()->LODResources[0].VertexBuffers.PositionVertexBuffer;
 	const FTransform Stands = Feet->GetComponentTransform();
 	constexpr int32 Sides = 32;
-	FVector Rim[Sides]; bool bHas[Sides] = {};
+	FVector Rim[Sides]; bool bHas[Sides] = {}; double Top = 0;
 	for (uint32 V = 0; V < Points.GetNumVertices(); V++)
 	{
 		const FVector P(Points.VertexPosition(V));
 		const int32 I = FMath::FloorToInt32((FMath::Atan2(P.Y, P.X) / (2 * PI) + 1) * Sides) % Sides;
-		if (!bHas[I] || P.Z > Rim[I].Z) { bHas[I] = true; Rim[I] = P; }
+		if (!bHas[I] || P.Z > Rim[I].Z) { bHas[I] = true; Rim[I] = P; Top = FMath::Max(Top, P.Z); }
 	}
 	Most = -1e9f; Mean = 0; int32 Met = 0;
 	for (int32 I = 0; I < Sides; I++)
 	{
-		if (!bHas[I]) continue;
+		if (!bHas[I] || Rim[I].Z < Top * .8) continue; // no point of the ring lies that way, only a root lower down
 		const FVector P = Stands.TransformPosition(Rim[I]), Middle = Stands.TransformPosition(FVector(0, 0, Rim[I].Z)), Out = (P - Middle).GetSafeNormal2D();
 		FHitResult H; FCollisionQueryParams Q(NAME_None, true);
 		if (!Mesh->LineTraceComponent(H, Middle + Out * (FVector::Dist2D(P, Middle) + 60), Middle, Q)) continue;
 		const float Gap = float(FVector::Dist2D(P, Middle) - FVector::Dist2D(H.ImpactPoint, Middle));
 		Most = FMath::Max(Most, Gap); Mean += Gap; Met++;
 	}
-	if (Met < Sides / 2) return false;
+	if (Met < Sides / 4) return false;
 	Mean /= Met;
 	return true;
 }

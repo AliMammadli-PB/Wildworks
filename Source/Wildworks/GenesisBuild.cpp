@@ -235,6 +235,7 @@ void UGenesisSession::HangUp(FGXPickup& I,int32 Key)
 	M->SetCastShadow(true);
 	M->SetCullDistance(5200);
 	I.Tree=const_cast<AWWResourceNode*>(Tree);I.Fall=P;
+	UE_LOG(LogTemp,Verbose,TEXT("GENESIS hangs: %s on %s at %s, %.0f degrees round it"),*I.Kind.ToString(),*Tree->GetName(),*A->GetActorLocation().ToCompactString(),Way.Rotation().Yaw);
 }
 // Whose tree is felled comes down with it; the first blow of an axe shakes it loose too, or it would hang before the edge.
 void UGenesisSession::HangTick(const AActor* Shaken)
@@ -249,6 +250,7 @@ void UGenesisSession::HangTick(const AActor* Shaken)
 			if(I.Tree.IsValid()&&I.Tree.Get()!=Shaken&&!Cast<AWWResourceNode>(I.Tree.Get())->bSpent)continue;
 			I.Down=0;I.DownAt=Now1;
 			if(A)I.Hung=A->GetActorTransform();
+			UE_LOG(LogTemp,Verbose,TEXT("GENESIS swing: what hung on %s lets go at %s (%s)"),*GetNameSafe(I.Tree.Get()),*I.Hung.GetLocation().ToCompactString(),*I.Kind.ToString());
 		}
 		const FVector Lies=I.Fall+FVector(0,0,6);
 		const double Drop=FMath::Max(I.Hung.GetLocation().Z-Lies.Z,1.);
@@ -257,6 +259,7 @@ void UGenesisSession::HangTick(const AActor* Shaken)
 			FQuat::Slerp(I.Hung.GetRotation(),FRotator(-78,I.Hung.Rotator().Yaw,0).Quaternion(),I.Down));
 		if(I.Down<1){bHangs=true;continue;}
 		if(A)Clatter(TEXT("chop_branch"),3,nullptr,0,Lies,.35f,1.25f,false);
+		UE_LOG(LogTemp,Verbose,TEXT("GENESIS swing: it lies at %s after %.1f s, the ground there at %.0f"),A?*A->GetActorLocation().ToCompactString():TEXT("-"),Now1-I.DownAt,Land(Lies).Z);
 		I.Fall=FVector::ZeroVector;I.Down=-1;
 	}
 }

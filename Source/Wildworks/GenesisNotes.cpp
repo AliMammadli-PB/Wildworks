@@ -183,6 +183,25 @@ void UGenesisSession::NotesTick()
 	const FVector Me=C->GetActorLocation();
 	for (const auto& U:S->Units) if (U.Kind=="Campfire"&&U.Live&&FVector::DistSquared2D(U.Pos,Me)<700.*700) {S->LastFire=U.Id;break;}
 	SearchTick();
+	// The first morning says what it is about, once he is up and has been told nothing else. Who has read a page of theirs knows.
+	if (SearchOn()&&!S->Seen.Contains("SearchSaid")&&Sleep<=0&&Intro<=0&&Voice<=0&&ToastTime<=0&&EraShow<=0&&!IsModal())
+	{
+		S->Seen.Add("SearchSaid");
+		bool bKnows=false;for (FName K:GXTrail) bKnows|=S->Notes.Contains(K);
+		if (!bKnows)
+		{
+			Feedback(S->HouseAt>=0?GX("Səhər açıldı, heç kim gəlmədi. Nigarla Raufu axtar","Morning, and nobody has come. Look for Nigar and Rauf","Sabah oldu, kimse gelmedi. Nigar ile Rauf'u ara")
+				:GX("Nigarla Raufu axtar","Look for Nigar and Rauf","Nigar ile Rauf'u ara"));ToastTime=8;
+			Self("lonely");
+		}
+	}
+	// The ages of oil and of computers each have a place that asks a question: it goes on the compass as they begin.
+	for (const auto& X:{TPair<int32,FName>(6,FName("Rig")),TPair<int32,FName>(7,FName("ReedHuts"))}) if (S->Era>=X.Key&&!S->Seen.Contains(X.Value)&&ToastTime<=0&&EraShow<=0&&Voice<=0)
+	{
+		S->Seen.Add(X.Value);
+		Feedback(GX("Pusulada:   ","On the compass:   ","Pusulada:   ")+PlaceName(X.Value));ToastTime=7;
+		break;
+	}
 	Visit();
 	LayTrail(false);
 	if (!S->CampNote.IsZero()&&!S->Notes.Contains("camp")&&!S->Seen.Contains("NoteSaid")&&FVector::DistSquared2D(S->CampNote,Me)<2200.*2200&&ToastTime<=0)
@@ -191,7 +210,7 @@ void UGenesisSession::NotesTick()
 		Feedback(GX("Burada kimsə olub.","Someone was here.","Buraya biri gelmiş."));ToastTime=7;
 	}
 	// Her canopy hangs there empty; from it the arch can be seen, where she waited.
-	if (SearchOn()&&!S->Seen.Contains("StoneArch")) if (const auto* Isle=AWWIsland::Of(C)) if (const int32 N=Isle->PlaceKind.Find("ChuteOrange");N!=INDEX_NONE&&FVector::DistSquared2D(Isle->PlaceAt[N],Me)<1500.*1500)
+	if (SearchOn()&&!S->Seen.Contains("StoneArch")) if (const auto* Isle=AWWIsland::Of(C)) if (const int32 N=Isle->PlaceKind.Find("ChuteOrange");N!=INDEX_NONE&&(S->Notes.Contains("chart")||FVector::DistSquared2D(Isle->PlaceAt[N],Me)<1500.*1500))
 	{
 		S->Seen.Add("StoneArch");
 		Feedback(GX("Pusulada:   ","On the compass:   ","Pusulada:   ")+PlaceName("StoneArch"));ToastTime=7;
@@ -239,7 +258,7 @@ bool UGenesisSession::Calls()
 {
 	if ((NoSave&&!bNotesTest)||bNote||Voice>0||Intro>0||Sleep>0||IsModal()||C->bMenu||Finale>0||EraShow>0) {CallAt=FMath::Max(CallAt,4.f);return false;}
 	auto Once=[&](const TCHAR* Which){const FName Done=*(FString(TEXT("Call."))+Which);if (S->Seen.Contains(Done)) return false;S->Seen.Add(Done);return Air(FString(TEXT("call."))+Which);};
-	if (S->Time<90&&S->Era<=0) return Once(TEXT("start"));
+	if (S->Era<=0&&(S->Time<90||!S->Seen.Contains("Call.start"))) return Once(TEXT("start")); // later too, if the first minutes were spent in windows
 	// The first computer lays the two halves of an old recording over each other, and what was missing from the receiver goes back into it.
 	if (S->Milestones.Contains("Computer")&&!S->Seen.Contains("Call.computer"))
 	{
@@ -251,15 +270,16 @@ bool UGenesisSession::Calls()
 	const auto* Isle=AWWIsland::Of(C);
 	auto Place=[&](FName Kind){const int32 N=Isle?Isle->PlaceKind.Find(Kind):INDEX_NONE;return N==INDEX_NONE?FVector(1e9):Isle->PlaceAt[N];};
 	// What Rauf left on a tape: where his roof is, or once a wind turbine stands by the mast.
-	if (const FVector Mast=Place("Mast");FVector::DistSquared2D(Place("IceStation"),C->GetActorLocation())<4000.*4000
-		||S->Units.ContainsByPredicate([&](const FGXUnit& U){return U.Kind=="Windmill"&&FVector::DistSquared2D(U.Pos,Mast)<15000.*15000;})) if (Once(TEXT("Rauf"))) return true;
+	if (const FVector Mast=Place("Mast");SearchOn()&&(FVector::DistSquared2D(Place("IceStation"),C->GetActorLocation())<4000.*4000
+		||S->Units.ContainsByPredicate([&](const FGXUnit& U){return U.Kind=="Windmill"&&FVector::DistSquared2D(U.Pos,Mast)<15000.*15000;}))) if (Once(TEXT("Rauf"))) return true;
 	// All six pages read: a few words from the shore, and the morning after a call from the ship.
 	if (S->Notes.Contains("last_call")) return false;
-	for (FName K:GXTrail) if (!S->Notes.Contains(K)) return false;
+	const bool bLate=S->Milestones.Contains("Genesis")&&!S->Milestones.Contains("LampLit"); // straight to the end without their pages: he hears that they got away before they see his light
+	if (!bLate) for (FName K:GXTrail) if (!S->Notes.Contains(K)) return false;
 	if ((CallAt-=1)>0) return false;
-	if (S->ShipAt<=0) {S->ShipAt=FMath::Max(1.f,S->Time);Air(TEXT("scene.ship"));Save();return true;}
+	if (S->ShipAt<=0&&!bLate) {S->ShipAt=FMath::Max(1.f,S->Time);Air(TEXT("scene.ship"));Save();return true;}
 	auto Morning=[](float T){return FMath::FloorToInt32((T/180+2)/24);}; // how many times it has been six
-	if (Morning(S->Time)<=Morning(S->ShipAt)) return false;
+	if (!bLate&&Morning(S->Time)<=Morning(S->ShipAt)) return false;
 	S->Notes.Add("last_call");
 	S->Seen.AddUnique("LampRock");
 	Air(TEXT("call.last_call"));
@@ -285,7 +305,7 @@ void UGenesisSession::ReadNote(FName Id)
 	FString Got;
 	if (L) for (const auto& T:L->With) if (S->Def(T.Item)) {Stow(T.Item,T.Count);Got+=FString::Printf(TEXT("+%d %s   "),T.Count,*Name(T.Item));}
 	const FName Next=Id=="camp"?FName("LakeHouse"):L?L->Next:NAME_None;
-	if (!Next.IsNone()&&!S->Seen.Contains(Next))
+	if (!Next.IsNone()&&!S->Seen.Contains(Next)&&(Id!="chart"||SearchOn())) // nothing lies under the arch before he looks for them: NotesTick
 	{
 		S->Seen.Add(Next);
 		Got+=GX("Pusulada:   ","On the compass:   ","Pusulada:   ")+PlaceName(Next);
@@ -394,12 +414,16 @@ void UGenesisSession::NotesTest()
 	S->Notes.Reset();bNotesTest=true;
 	for (FName K:GXTrail) if (K!="camp") {NoteUp=0;ReadNote(K);bNote=false;}
 	const float Clock1=S->Time;
+	const bool bWoke=S->Milestones.Remove("Genesis")>0; // awake, it would not wait for the pages
 	S->Time=FMath::Max(S->Time,100.f);S->Milestones.Remove("LampLit");S->Milestones.Remove("TestFlash");const float Ship=S->ShipAt;S->ShipAt=0;S->Seen.AddUnique("Call.computer"); // past the first call, before the lamp
 	Hush();EraShow=0;CallAt=0;Calls();Expect(!S->Notes.Contains("last_call"),TEXT("the receiver is silent while one is unread"));
 	NoteUp=0;ReadNote("camp");bNote=false;Hush();EraShow=0;CallAt=0;Calls();if (S->ShipAt<=0) {Hush();CallAt=0;Calls();}
 	Expect(S->ShipAt>0&&!S->Notes.Contains("last_call"),TEXT("then a word from the shore"));Hush();CallAt=0;Calls();Expect(!S->Notes.Contains("last_call"),TEXT("and no call before the next morning"));
 	S->Time+=4320;Hush();CallAt=0;Calls();
 	Expect(S->Notes.Contains("last_call")&&Voice>0&&S->Seen.Contains("LampRock"),TEXT("the ship calls, and the lamp is on the compass"));
+	S->Milestones.AddUnique("Genesis");S->Notes={"mast"};Hush();CallAt=0;Calls();
+	Expect(S->Notes.Contains("last_call")&&Voice>0,TEXT("GENESIS awake without their pages: she calls all the same"));
+	if (!bWoke) S->Milestones.Remove("Genesis");
 	bNotesTest=false;Finale=Ends;Hush();NoteThen=NAME_None;S->Time=Clock1;
 	for (int32 I=Laid;I<NotesLaid.Num();I++) if (auto* A=NotesLaid[I].Get()) A->Destroy();
 	NotesLaid.SetNum(FMath::Min(Laid,NotesLaid.Num()));

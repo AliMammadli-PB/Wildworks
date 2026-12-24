@@ -58,7 +58,7 @@ def finished():
             if no in NAME: lay(i, 'name', NAME[no], ease((u - .5) / .4) * ease((long - u) / .3))
             if no == 299: lay(i, 'title', 0, ease((u - 5) / 1.2))
             for line, x in s['lines']: w, text, last = SUB[line]; x - .05 <= t <= x + last + .25 and lay(i, 'sub', (w, text), 1.)
-            fade = {291: ease(u / .8), 516: 1 - ease((u - 2.05) / .3), 298: ease((u - .3) / 1.2), 299: ease((long - u) / 1.)}.get(no, 1.); yield s, k, i if fade == 1 else cv2.convertScaleAbs(i, alpha=fade); n += 1
+            fade = {291: ease(u / .8), 516: 1 - ease((u - 3.75) / .35), 298: ease((u - .1) / .8), 299: ease((long - u) / 1.)}.get(no, 1.); yield s, k, i if fade == 1 else cv2.convertScaleAbs(i, alpha=fade); n += 1
 if A.stills:
     out = Path(A.stills); out.mkdir(parents=True, exist_ok=True)
     for s, k, i in finished(): k == int(s['seconds'] * FPS * .62) and cv2.imwrite(str(out / f's{s["shot"]}.jpg'), i, [cv2.IMWRITE_JPEG_QUALITY, 93])

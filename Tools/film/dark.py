@@ -58,9 +58,9 @@ def s522():
     blue = [o for o in bpy.data.objects if o.name in PARTS and o.type == 'EMPTY' and o.name.startswith('CanopyBlue')]
     def go(t, f):
         out = step(t, f); hang(c3, n.root, 'Nigar', T0 + t, f, 5, 17); p = y.root.location; w = riser_grip(n); n.pose(f, Hang=1)
-        for cloth_, who_, off, gone in ((blue[0], r.root, Vector((-46 - 14 * t, 8 + 6 * t, 9.5 - 4.6 * t)), 2.5), (c3, n.root, Vector((-60 - 13 * t, 48 + 9 * t, 10.5 - 3.9 * t)), 3.6)):
+        for cloth_, who_, off, gone in ((blue[0], r.root, Vector((-46 - 14 * t, 8 + 6 * t, 9.5 - 4.6 * t)), 1.15), (c3, n.root, Vector((-60 - 13 * t, 48 + 9 * t, 10.5 - 3.9 * t)), 2.15)):
             cloth_.location = who_.location = p + m @ off; s = 1. if t < gone else .0001; cloth_.scale = who_.scale = [s] * 3
-        k = ease((t - .4) / .5); a = ease((t - 1.8) / .7); y.bend('head', (0, 1, 0), -.10 * k + .06 * a); y.bend('neck01', (0, 0, 1), .32 * k - .75 * a); y.rider.tell(f, (.18 * k - .40 * a, .06)); y.pose(f, Hang=1); return out + [c3, n.root, *w]
+        k = ease((t - .2) / .5); a = ease((t - 1.1) / .7); y.bend('head', (0, 1, 0), -.10 * k + .06 * a); y.bend('neck01', (0, 0, 1), .32 * k - .75 * a); y.rider.tell(f, (.18 * k - .40 * a, .06)); y.pose(f, Hang=1); return out + [c3, n.root, *w]
     return go
 SHOTS[522] = s522
 def moon(az, up, size=.9, bright=9.):   # a low moon that stands in the picture: the light comes from it, and those before it are black shapes with a bright edge
@@ -94,8 +94,8 @@ def s516():
     side = -2.3 * d.cross(Vector((0, 0, 1))).normalized(); lamp('SPOT', at + Vector((0, 0, 1.2)), aim + side - Vector((0, 0, .5)), 1100, .5, (.70, .84, 1.))   # he hangs before the sky, not before the tree
     if FINAL: boughs(rnd, g)
     def go(t, f):
-        q = max(0., t - .95); fall = 12.5 - 7.2 * t if q == 0 else 5.66 + .30 * math.exp(-3.5 * q) * math.cos(9 * q) - .30; sway = .10 * math.exp(-1.2 * q) * math.sin(5.5 * q) if q else .05 * wobble(4, t, 3.); p = Vector((x + 2.4 * sway, -y, g + fall)) + side; r = Euler((sway, .6 * sway, -1.2 + .25 * math.sin(1.4 * t))).to_quaternion(); you.root.location = p; you.root.rotation_quaternion = r
+        q = max(0., t - .95); fall = 12.5 - 7.2 * t if q == 0 else 5.66 + .30 * math.exp(-3.5 * q) * math.cos(9 * q) - .30; sway = .10 * math.exp(-1.2 * q) * math.sin(5.5 * q) if q else .05 * wobble(4, t, 3.); d_ = max(0., t - 2.75); fall -= min(.38, 3.2 * d_ * d_) if d_ < .42 else .38 + 4.9 * (d_ - .42) ** 2; p = Vector((x + 2.4 * sway, -y, g + fall)) + side; r = Euler((sway, .6 * sway, -1.2 + .25 * math.sin(1.4 * t))).to_quaternion(); you.root.location = p; you.root.rotation_quaternion = r
         c.location = p; c.rotation_quaternion = r; s = 1 - .55 * ease(q / .8); c.scale = (s, s, 1 - .22 * ease(q / .9)); kick = .5 * math.sin(9 * t) * (1 if not q else math.exp(-2 * q)); you.bend('spine01', (0, 1, 0), .15 + .2 * kick); you.pose(f, Hang=.75, Sit=.25); w = riser_grip(you)
         look(at, Vector((x, -y, g + mix(7.6, 6.2, ease(t / 1.1)))), 0, .3 + 3. * math.exp(-5 * q) * (q > 0), t, 25, 1.6); return [you.root, c, *w, *follow()]
     return go
-SHOTS[516] = s516; SECONDS[516] = 2.6; EXPOSE[516] = 1.2
+SHOTS[516] = s516; SECONDS[516] = 4.4; EXPOSE[516] = 1.2

@@ -93,6 +93,7 @@ def cap(sk, look, brim):
 def mood(co, m):
     for k, v in m.items(): morph(co, k, v, 'L3')
 _pal = {}
+CAST = {}   # who -> everything act.py needs to make the still move
 def boot_look(who): m = cloth_look('Boot' + who, 'cotton_jersey', {'ali': (.055, .032, .018), 'nigar': (.028, .022, .020), 'rauf': (.040, .034, .030)}[who], .10, .9, .5, rough=-.35, sheen=0); return m
 def plain_dark(): m = D.materials.new('Band'); m.use_nodes = True; b = m.node_tree.nodes['Principled BSDF']; b.inputs['Base Color'].default_value = (.02, .02, .025, 1); b.inputs['Roughness'].default_value = .8; return m
 def palette(who):
@@ -141,7 +142,7 @@ def friend(who, pose, face=None, clothes=True, hair=True, seed=3, size='4K', gaz
     e = D.objects.new(who, None); S.collection.objects.link(e); e.matrix_world = place
     for x in set(D.objects) - before - {e}:
         if x.parent is None: x.parent = e
-    e['bones'] = a.name; e['body'] = o.name; return e
+    e['bones'] = a.name; e['body'] = o.name; CAST[who] = dict(e=e, pose=pose, face=face, gaze=gaze, hands=hands, still=sum(frames)); return e
 def eyes(co, o, gaze):
     me = o.data; parts = [set(), set()]
     for p in me.polygons:
@@ -174,6 +175,9 @@ def fists(a, grip, f):
     """grip = {'R': dict(index=(20, 30, 20), ..., thumb=((x, y, z), ...), spread=0)}: how far each joint is closed."""
     for s, g in grip.items():
         for n, v in g.items():
+            if n == 'palm':   # degrees that draw the knuckles together, as in a hand that holds on
+                for k, w in zip('1234', (1, .33, -.33, -1)): b = f'palm__0{k}_{s}'; turn(a, 1, **{b: (0, 0, 0)}); turn(a, f, **{b: (0, 0, v * w * (1 if s == 'L' else -1))})
+                continue
             for j, r in enumerate(v): b = ('thumb' if n == 'thumb' else 'f_' + n) + f'__0{j + 1}_{s}'; r = (r[0] * (1 if n == 'thumb' else -1), *r[1:]) if isinstance(r, tuple) else (r if n == 'thumb' else -r, 0, 0); turn(a, 1, **{b: (0, 0, 0)}); turn(a, f, **{b: r})
 RELAX = dict(index=(14, 18, 10), middle=(20, 24, 14), ring=(25, 28, 16), pinky=(30, 30, 18), thumb=(6, 8, 10))
 PINCH = dict(index=(42, 38, 18), middle=(48, 44, 22), ring=(56, 52, 28), pinky=(60, 55, 30), thumb=(14, 14, 18))

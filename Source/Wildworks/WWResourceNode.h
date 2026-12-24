@@ -11,6 +11,10 @@ namespace UE::Geometry { class FDynamicMesh3; }
 /** Soft balls of dust. With Rise (cm a second) it is smoke: it goes up from a chimney and lasts longer. */
 void WWPuff(AActor* Owner, FVector At, FLinearColor Color, float Size, int32 Count, float Rise = 0.f);
 
+/** The found plants' leaves thin out before the eye (Tools/leaf_skins.py). bOnlyNear: their mask is asked for within three metres, and past
+ *  that they are drawn as the solid shapes they are, or every leaf of the wood would pay for it. false: everywhere, as a cut in the bark needs. */
+void WWNearMask(class UStaticMeshComponent* C, bool bOnlyNear);
+
 /** One cut in a trunk, in the mesh's own space. */
 struct FWWCut
 {

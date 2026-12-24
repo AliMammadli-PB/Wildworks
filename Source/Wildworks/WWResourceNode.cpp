@@ -23,6 +23,15 @@ static constexpr int32 GSides = 64; // rays round the trunk
 
 TArray<TObjectPtr<USoundBase>> WWLoadSounds(const TCHAR* Prefix, int32 Count);
 
+void WWNearMask(UStaticMeshComponent* C, bool bOnlyNear)
+{
+	if (!C || !C->GetStaticMesh() || !C->GetStaticMesh()->GetPathName().StartsWith(TEXT("/Game/Genesis/Found/GX_"))) return;
+	const auto* Near = FindFProperty<FFloatProperty>(C->GetClass(), TEXT("NanitePixelProgrammableDistance")); // by name: the engine has no setter for it
+	if (!Near) return;
+	Near->SetPropertyValue_InContainer(C, bOnlyNear ? 300.f : 0.f); // 0: no limit
+	C->MarkRenderStateDirty();
+}
+
 AWWResourceNode::AWWResourceNode()
 {
 	bReplicates = true;
@@ -66,6 +75,7 @@ void AWWResourceNode::BeginPlay()
 {
 	Super::BeginPlay();
 	FullMesh = Mesh->GetStaticMesh();
+	WWNearMask(Mesh, true);
 	RestRotation = GetActorRotation();
 	RestLocation = GetActorLocation(); RestScale = GetActorScale3D();
 	// A thick trunk takes as many blows as it is thick: six for a common fir, over twenty for an old giant of two metres.
@@ -966,6 +976,7 @@ bool AWWResourceNode::Open()
 		Any = true;
 	}
 	if (!Any) { Heal(); Whole.Add(nullptr); return false; } // this kind of tree has no twin: the old painted mark stays in charge
+	WWNearMask(Mesh, false); // the notch and the stump are cut out by a mask, and have to be seen from afar
 	return true;
 }
 

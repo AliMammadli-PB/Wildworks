@@ -69,20 +69,49 @@ void UGenesisSession::WipeSave(const FString& Name,UGenesisCatalog* Book)
 			else Files.Delete(*File,false,true,true);
 		}
 }
+// One game is laid aside whenever a new one begins, so that no press of a button takes away hours of play.
+void UGenesisSession::MoveSave(const FString& From,const FString& To)
+{
+	auto& Files=IFileManager::Get();
+	for (const TCHAR* Copy:GXCopies)
+	{
+		Files.Delete(*GXFile(To+Copy),false,true,true);
+		if (Files.FileExists(*GXFile(From+Copy))) Files.Move(*GXFile(To+Copy),*GXFile(From+Copy));
+	}
+}
+void UGenesisSession::PutAside(const FString& Name,UGenesisCatalog* Book)
+{
+	const FString Aside=Name+TEXT("_previous");
+	const auto* Old=ReadSave(Name,Book);
+	const bool bDrop=!Old||(Old->Time<GXBarelyPlayed&&ReadSave(Aside,Book)); // begun and left again: the longer one before it stays
+	for (const TCHAR* Of:{TEXT(""),TEXT("_BeforeDeparture")})
+		if (bDrop) WipeSave(Name+Of,Book);
+		else MoveSave(Name+Of,Aside+Of);
+}
+void UGenesisSession::SwapSave(const FString& Name) // the one laid aside and the present one change places
+{
+	for (const TCHAR* Of:{TEXT(""),TEXT("_BeforeDeparture")})
+	{
+		MoveSave(Name+Of,Name+TEXT("_swap")+Of);
+		MoveSave(Name+TEXT("_previous")+Of,Name+Of);
+		MoveSave(Name+TEXT("_swap")+Of,Name+TEXT("_previous")+Of);
+	}
+}
 // dev, part of -gxcamptest: a save that the power cut off, on a slot of its own.
 int32 UGenesisSession::DiskTest()
 {
 	int32 Fail=0;
 	auto Expect=[&](bool Good,const TCHAR* What){UE_LOG(LogTemp,Display,TEXT("GENESIS DISK %s: %s"),Good?TEXT("ok"):TEXT("FAIL"),What);Fail+=!Good;};
 	const FString Name=TEXT("Genesis_DiskTest");
-	const FString Aside=Name+TEXT("_damaged");
-	auto Clean=[&]{for (const FString& Of:{Name,Aside}) for (const TCHAR* Copy:GXCopies) IFileManager::Get().Delete(*GXFile(Of+Copy),false,true,true);};
+	const FString Aside=Name+TEXT("_damaged"),Before=Name+TEXT("_previous");
+	auto Clean=[&]{for (const FString& Of:{Name,Aside,Before}) for (const TCHAR* Copy:GXCopies) IFileManager::Get().Delete(*GXFile(Of+Copy),false,true,true);};
 	Clean();
 	auto* Try=NewObject<UGenesisSave>(this);
 	Try->Catalog=S->Catalog;
 	TArray<uint8> Data;
 	auto Put=[&](int32 Time){Try->Time=Time;return UGameplayStatics::SaveGameToMemory(Try,Data)&&WriteSave(Name,Data);};
-	auto Seen=[&]{const auto* Old=ReadSave(Name,S->Catalog);return Old?FMath::RoundToInt32(Old->Time):-1;};
+	auto SeenOf=[&](const FString& Of){const auto* Old=ReadSave(Of,S->Catalog);return Old?FMath::RoundToInt32(Old->Time):-1;};
+	auto Seen=[&]{return SeenOf(Name);};
 	auto Cut=[&](const TCHAR* Copy){TArray<uint8> Zero;Zero.SetNumZeroed(Data.Num());FFileHelper::SaveArrayToFile(Zero,*GXFile(Name+Copy));};
 	Expect(Put(100)&&Put(200)&&Put(300)&&Seen()==300,TEXT("the last of three saves is read"));
 	Cut(TEXT(""));
@@ -105,5 +134,14 @@ int32 UGenesisSession::DiskTest()
 	Expect(Put(500)&&Seen()==500,TEXT("the new game saves"));
 	WipeSave(Name,S->Catalog);
 	Expect(!HasSave(Name)&&!HasSave(Aside),TEXT("a save that can be read is wiped"));
+	Put(9000);PutAside(Name,S->Catalog);
+	Expect(!HasSave(Name)&&SeenOf(Before)==9000,TEXT("a new game lays the old one aside"));
+	Put(60);PutAside(Name,S->Catalog);
+	Expect(!HasSave(Name)&&SeenOf(Before)==9000,TEXT("a minute of play does not take its place"));
+	Put(7000);SwapSave(Name);
+	Expect(Seen()==9000&&SeenOf(Before)==7000,TEXT("the two change places"));
+	PutAside(Name,S->Catalog);
+	Expect(!HasSave(Name)&&SeenOf(Before)==9000,TEXT("the one played last is the one kept"));
+	Clean();
 	return Fail;
 }

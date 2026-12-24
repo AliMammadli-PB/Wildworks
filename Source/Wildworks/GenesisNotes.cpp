@@ -1,5 +1,5 @@
-// What Rauf and Nigar left behind: pages in their own hand, read as they are held. Each stands alone, in any order, and tells
-// where the next may be. The texts and the pages are made by Tools/notes_art.py from Tools/notes.json.
+// What Rauf and Nigar left behind: pages in their own hand, read as they are held. First a roof, then the search: each is laid
+// when the one before has been read, or when its age has come, and tells where the next may be. The texts and the pages are made by Tools/notes_art.py from Tools/notes.json.
 #include "GenesisSession.h"
 #include "WWCharacter.h"
 #include "WWInventoryComponent.h"
@@ -89,11 +89,58 @@ UMaterialInstanceDynamic* UGenesisSession::NoteSkin(UStaticMeshComponent* M,FNam
 // Once, when the island is furnished.
 void UGenesisSession::LayNotes()
 {
+	SearchTick();
+	LayTrail(true);
+	LayBridge();
+	if (!S->CampNote.IsZero()) LayNote("camp",S->CampNote,130);
+}
+// Nobody looks for anybody before the first morning in a house. An age that has come opens what belongs to it, so nobody is locked out.
+bool UGenesisSession::MayLie(FName Id) const
+{
+	if (!Algo::Find(GXTrail,Id)||S->Notes.Contains(Id)) return true; // what the crew left was there before them
+	if (!SearchOn()) return false;
+	const bool bIce=S->Notes.Contains("blue_canopy");
+	return Id=="blue_canopy"?S->Notes.Contains("mast")||S->Age()>=2:Id=="camp"?bIce||S->Age()>=3:Id=="lake_house"?(bIce&&!S->CampNote.IsZero())||S->Age()>=3
+		:Id=="davits"?S->Notes.Contains("lake_house")||S->Age()>=4:true;
+}
+void UGenesisSession::SearchTick()
+{
+	const auto Morning=[](float T){return FMath::FloorToInt32((T/180+2)/24);}; // how many times it has been six
+	if (!SearchOn())
+	{
+		const auto* House=Eras()[1].Goals.FindByPredicate([](const FGXGoal& G){return G.Item=="House";});
+		if (S->HouseAt<0&&House&&Reached(*House)>=House->Count) S->HouseAt=S->Time;
+		bool bOn=S->Age()>=2||!S->CampNote.IsZero()||Morning(S->Time)>=3||(S->HouseAt>=0&&Morning(S->Time)>Morning(S->HouseAt));
+		for (FName K:GXTrail) bOn|=S->Notes.Contains(K); // a save from before this was kept
+		if (!bOn) return;
+		S->SearchAt=S->Time;
+		UE_LOG(LogTemp,Display,TEXT("GENESIS the search begins at %.0f s"),S->Time);
+	}
+	// The first mark: the orange cloth, once he has had it in clear view by day; after ten minutes without it anyway.
 	const auto* Isle=AWWIsland::Of(C);
-	for (const auto& L:GXLies())
+	const int32 N=Isle?Isle->PlaceKind.Find("ChuteOrange"):INDEX_NONE;
+	if (!bPlaced||N==INDEX_NONE||S->Seen.Contains("ChuteOrange")||S->Notes.Contains("orange_canopy")) return;
+	const FVector Eye=C->Camera->GetComponentLocation(),Cloth=Isle->PlaceAt[N]+FVector(0,0,500),Way=Cloth-Eye;
+	bool bClear=!Night()&&Way.Size()<150000&&(Way.GetSafeNormal()|C->Camera->GetForwardVector())>.86;
+	for (double Far=3000;bClear&&Far<Way.Size()-2000;Far+=1000) // the land between; a tree does not hide it for long
+	{
+		const FVector P=Eye+Way.GetSafeNormal()*Far;
+		double Z=0;
+		if (Isle->Ground(P.X,P.Y,Z)&&Z>P.Z) bClear=false;
+	}
+	CanopySeen=bClear?CanopySeen+1:0;
+	if (CanopySeen<3&&S->Time-S->SearchAt<600) return;
+	S->Seen.Add("ChuteOrange");
+	Feedback(GX("Pusulada:   ","On the compass:   ","Pusulada:   ")+PlaceName("ChuteOrange"));ToastTime=7;
+}
+void UGenesisSession::LayTrail(bool bNow)
+{
+	const auto* Isle=AWWIsland::Of(C);
+	if (Isle) for (const auto& L:GXLies())
 	{
 		const int32 N=Isle->PlaceKind.Find(L.Place);
-		if (N==INDEX_NONE||L.Id=="captain") continue;
+		if (N==INDEX_NONE||L.Id=="captain"||!MayLie(L.Id)||NotesLaid.ContainsByPredicate([&](const TWeakObjectPtr<AStaticMeshActor>& W){return W.IsValid()&&W->Tags.Num()>1&&W->Tags[1]==L.Id;})) continue;
+		if (!bNow&&FVector::DistSquared2D(Isle->PlaceAt[N],C->GetActorLocation())<9000.*9000) continue; // not while he stands there
 		FVector P=Isle->PlaceAt[N]+FVector(L.At,0);
 		if (!Isle->Ground(P.X,P.Y,P.Z)) {UE_LOG(LogTemp,Error,TEXT("GENESIS note %s: no ground"),*L.Id.ToString());continue;}
 		FHitResult Hit;
@@ -101,13 +148,11 @@ void UGenesisSession::LayNotes()
 		if (L.Over>1&&C->GetWorld()->LineTraceSingleByChannel(Hit,P+FVector(0,0,L.Over),P-FVector(0,0,30),ECC_Visibility,Q)) P=Hit.ImpactPoint;
 		LayNote(L.Id,P+FVector(0,0,L.Lift),L.Turn);
 	}
-	LayBridge();
-	if (!S->CampNote.IsZero()) LayNote("camp",S->CampNote,130);
 }
 // Nigar comes to the camp once, while the player is far off: a page tied with orange cloth beside the fire used last.
 bool UGenesisSession::Visit()
 {
-	if (!S->CampNote.IsZero()||S->Age()<2||S->Milestones.Contains("TestFlash")) return false; // by then she has been seen on the water
+	if (!S->CampNote.IsZero()||!MayLie("camp")||S->Milestones.Contains("TestFlash")) return false; // by then she has been seen on the water
 	const FGXUnit* Fire=S->Units.FindByPredicate([&](const FGXUnit& U){return U.Id==S->LastFire&&U.Kind=="Campfire";});
 	const auto* Isle=AWWIsland::Of(C);
 	const int32 Old=Fire||S->LastFire>0||!Isle?INDEX_NONE:Isle->PlaceKind.Find("Camp"); // whoever never made a fire is looked for at the old camp
@@ -137,14 +182,16 @@ void UGenesisSession::NotesTick()
 	if (!HasMap()||Title||bFilm) return;
 	const FVector Me=C->GetActorLocation();
 	for (const auto& U:S->Units) if (U.Kind=="Campfire"&&U.Live&&FVector::DistSquared2D(U.Pos,Me)<700.*700) {S->LastFire=U.Id;break;}
+	SearchTick();
 	Visit();
+	LayTrail(false);
 	if (!S->CampNote.IsZero()&&!S->Notes.Contains("camp")&&!S->Seen.Contains("NoteSaid")&&FVector::DistSquared2D(S->CampNote,Me)<2200.*2200&&ToastTime<=0)
 	{
 		S->Seen.Add("NoteSaid");
 		Feedback(GX("Burada kimsə olub.","Someone was here.","Buraya biri gelmiş."));ToastTime=7;
 	}
 	// Her canopy hangs there empty; from it the arch can be seen, where she waited.
-	if (!S->Seen.Contains("StoneArch")) if (const auto* Isle=AWWIsland::Of(C)) if (const int32 N=Isle->PlaceKind.Find("ChuteOrange");N!=INDEX_NONE&&FVector::DistSquared2D(Isle->PlaceAt[N],Me)<1500.*1500)
+	if (SearchOn()&&!S->Seen.Contains("StoneArch")) if (const auto* Isle=AWWIsland::Of(C)) if (const int32 N=Isle->PlaceKind.Find("ChuteOrange");N!=INDEX_NONE&&FVector::DistSquared2D(Isle->PlaceAt[N],Me)<1500.*1500)
 	{
 		S->Seen.Add("StoneArch");
 		Feedback(GX("Pusulada:   ","On the compass:   ","Pusulada:   ")+PlaceName("StoneArch"));ToastTime=7;
@@ -309,6 +356,22 @@ void UGenesisSession::NotesTest()
 	const auto* Isle=AWWIsland::Of(C);
 	if (!Isle||!HasMap()) return;
 	auto Expect=[&](bool Good,const FString& What){if (Good) {UE_LOG(LogTemp,Display,TEXT("GENESIS NOTES ok: %s"),*What);} else {UE_LOG(LogTemp,Error,TEXT("GENESIS NOTES FAIL: %s"),*What);}};
+	const TArray<FName> Read1=S->Notes,Seen=S->Seen;const FVector Left=S->CampNote;const int32 Fire1=S->LastFire,Milestone=S->Era;
+	const int32 Units=S->Units.Num(),Laid=NotesLaid.Num();
+	// First a roof, then the search.
+	const auto Made1=S->Made;const float Began=S->SearchAt,Roof=S->HouseAt,Hour1=S->Time;const bool bPlaced1=bPlaced;
+	bPlaced=false;S->SearchAt=S->HouseAt=-1;S->Era=0;S->Notes.Reset();S->CampNote=FVector::ZeroVector;S->Made.Reset();S->Time=1800;
+	SearchTick();Expect(!SearchOn()&&!MayLie("orange_canopy")&&!MayLie("camp")&&MayLie("mechanic"),TEXT("nobody is looked for before there is a house"));
+	S->Did("Base");S->Did("Wall",3);S->Did("Door");S->Did("Roof");
+	SearchTick();Expect(!SearchOn()&&S->HouseAt==1800,TEXT("nor on the day it is built"));
+	S->Time=4100;SearchTick();Expect(SearchOn()&&MayLie("orange_canopy")&&MayLie("mast")&&!MayLie("blue_canopy")&&!MayLie("davits"),TEXT("the search begins with the first morning in it"));
+	S->Notes.Add("mast");Expect(MayLie("blue_canopy")&&!MayLie("lake_house")&&!MayLie("camp"),TEXT("one page leads to the next"));
+	S->Notes.Add("blue_canopy");Expect(MayLie("camp")&&!MayLie("lake_house"),TEXT("she comes to the camp before the lake house"));
+	S->CampNote=FVector(1);Expect(MayLie("lake_house"),TEXT("and then has been there"));
+	S->SearchAt=S->HouseAt=-1;S->Notes.Reset();S->CampNote=FVector::ZeroVector;S->Made.Reset();S->Time=180*70+10;SearchTick();Expect(SearchOn(),TEXT("whoever builds nothing searches from the third morning"));
+	S->SearchAt=-1;S->Time=100;S->Era=3;SearchTick();Expect(SearchOn()&&MayLie("lake_house"),TEXT("an old save in the Iron Age has the search on"));
+	bPlaced=bPlaced1;S->Made=Made1;S->Time=Hour1;S->HouseAt=Roof;S->Era=Milestone;S->SearchAt=0;
+	S->Notes=TArray<FName>(GXTrail,UE_ARRAY_COUNT(GXTrail));LayTrail(true);
 	for (const auto& L:GXLies())
 	{
 		const auto* A=NotesLaid.FindByPredicate([&](const TWeakObjectPtr<AStaticMeshActor>& W){return W.IsValid()&&W->Tags[1]==L.Id;});
@@ -318,11 +381,9 @@ void UGenesisSession::NotesTest()
 		Expect(A&&(*A)->GetStaticMeshComponent()->GetStaticMesh()&&Isle->Ground(P.X,P.Y,Z)&&P.Z>Z-8&&P.Z<Z+(bAloft?1200:230)&&(bAloft||!InWater(P)),FString::Printf(TEXT("%s lies %.0f cm over the land"),*L.Id.ToString(),P.Z-Z));
 		Expect(LoadObject<UTexture2D>(nullptr,*FString::Printf(TEXT("/Game/Genesis/UI/Note_%sEN.Note_%sEN"),*L.Id.ToString(),*L.Id.ToString()))!=nullptr,TEXT("and has its page"));
 	}
-	const TArray<FName> Read1=S->Notes,Seen=S->Seen;const FVector Left=S->CampNote;const int32 Fire1=S->LastFire,Milestone=S->Era;
-	const int32 Units=S->Units.Num(),Laid=NotesLaid.Num();
 	const FVector Here=C->GetActorLocation();
 	const auto Bag=C->Inventory->GetStacks();const int32 Aimed=Unit;
-	S->CampNote=FVector::ZeroVector;S->Era=FMath::Max(S->Era,2);
+	S->CampNote=FVector::ZeroVector;S->Notes={"blue_canopy"};S->Era=FMath::Max(S->Era,2);
 	AddUnit("Campfire",Land(Origin+FVector(-2600,1900,0)),0);S->LastFire=S->Units.Last().Id;
 	C->SetActorLocation(Land(Origin+FVector(-2600,2300,0))+FVector(0,0,120),false,nullptr,ETeleportType::TeleportPhysics);
 	Expect(!Visit(),TEXT("nobody comes while the player is at home"));
@@ -340,10 +401,11 @@ void UGenesisSession::NotesTest()
 	S->Time+=4320;Hush();CallAt=0;Calls();
 	Expect(S->Notes.Contains("last_call")&&Voice>0&&S->Seen.Contains("LampRock"),TEXT("the ship calls, and the lamp is on the compass"));
 	bNotesTest=false;Finale=Ends;Hush();NoteThen=NAME_None;S->Time=Clock1;
-	if (NotesLaid.Num()>Laid) {if (auto* A=NotesLaid.Last().Get()) A->Destroy();NotesLaid.SetNum(Laid);}
+	for (int32 I=Laid;I<NotesLaid.Num();I++) if (auto* A=NotesLaid[I].Get()) A->Destroy();
+	NotesLaid.SetNum(FMath::Min(Laid,NotesLaid.Num()));
 	if (S->Units.Num()>Units) {Unit=S->Units.Num()-1;Remove();}
 	Unit=Aimed;C->Inventory->SetStacks(Bag);
-	S->ShipAt=Ship;S->Notes=Read1;S->Seen=Seen;S->CampNote=Left;S->LastFire=Fire1;S->Era=Milestone;bNote=false;NoteUp=0;
+	S->SearchAt=Began;S->ShipAt=Ship;S->Notes=Read1;S->Seen=Seen;S->CampNote=Left;S->LastFire=Fire1;S->Era=Milestone;bNote=false;NoteUp=0;
 	C->SetActorLocation(Here,false,nullptr,ETeleportType::TeleportPhysics);
 #endif
 }

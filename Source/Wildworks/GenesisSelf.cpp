@@ -102,6 +102,7 @@ bool UGenesisSession::SelfFits(const FString& Id)
 	if (Id==TEXT("miss_beast_3")) return !C->bDuck;
 	if (Id==TEXT("low_health_2")) return Beasts.ContainsByPredicate([&](const auto& B){return B.IsValid()&&!B->bDead&&FVector::DistSquared(B->GetActorLocation(),Me)<2000.*2000;});
 	// What he has, and what stands near by
+	if (Id==TEXT("lonely_1")||Id==TEXT("lonely_3")||Id==TEXT("hurt_hard_9")||Id==TEXT("see_canopy_1")) return SearchOn(); // of the friends, once he looks for them
 	if (Id==TEXT("again_leaf_2")) return Wet>.2f||Soaked>.2f;
 	if (Id==TEXT("again_stone_1")||Id==TEXT("again_branch_1")) return Stands("Campfire",0);
 	if (Id==TEXT("again_wood_4")) return bSelfDown;

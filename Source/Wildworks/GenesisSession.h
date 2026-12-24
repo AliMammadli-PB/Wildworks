@@ -351,6 +351,11 @@ public:
 	FString NoteText(FName Id) const;
 	FName PageOf(FName Id) const;
 	void LayNotes();
+	void LayTrail(bool bNow); // the pages whose turn has come; bNow: also under the player's eyes, while the world is furnished
+	bool MayLie(FName Id) const; // has the turn of this page come?
+	bool SearchOn() const {return S->SearchAt>=0;}
+	void SearchTick();
+	double CanopySeen=0; // seconds the orange canopy has been in clear view
 	void LayNote(FName Id,FVector At,float Turn);
 	class UMaterialInstanceDynamic* NoteSkin(UStaticMeshComponent* M,FName Id);
 	bool Visit();

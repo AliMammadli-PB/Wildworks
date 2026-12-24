@@ -179,7 +179,7 @@ void UGenesisSession::Claim(const FHitResult& H)
 	if(!Many->UpdateInstanceTransform(H.Item,Gone,true,true,true))return;
 	if (Tree||Mine)
  {
-  if(S->Cut.ContainsByPredicate([&](const FVector& P){return P.Equals(At.GetLocation(),1);}))return;
+  if(S->Cut.ContainsByPredicate([&](const FVector& P){return UGenesisSave::SameTree(P,At.GetLocation());}))return;
   auto* N=C->GetWorld()->SpawnActorDeferred<AWWResourceNode>(AWWResourceNode::StaticClass(),At,nullptr,nullptr,ESpawnActorCollisionHandlingMethod::AlwaysSpawn);
 		N->Mesh->SetStaticMesh(Mesh);
 		for (int32 I=0;I<Many->GetNumMaterials();I++) N->Mesh->SetMaterial(I,Many->GetMaterial(I));

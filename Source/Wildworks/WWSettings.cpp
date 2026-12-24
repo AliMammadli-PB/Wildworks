@@ -14,6 +14,14 @@
 
 UWWUserSettings* UWWUserSettings::Get() { return CastChecked<UWWUserSettings>(GEngine->GetGameUserSettings()); }
 
+// How many lines are really drawn. A borderless window takes the desktop's size and leaves the chosen one as it was, so a
+// 4K screen passed for Full HD here: it got every pixel, half as many again besides, and no DLSS (0.9.3 b5: 26 fps on an RTX 5080).
+static int32 DrawnLines(const UGameUserSettings* Settings)
+{
+	const int32 Chosen = Settings->GetScreenResolution().Y;
+	return Chosen > 0 && Settings->GetFullscreenMode() != EWindowMode::WindowedFullscreen ? Chosen : Settings->GetDesktopResolution().Y;
+}
+
 static void GeometryDetail(const UGameUserSettings* Settings)
 {
 	// Always on: Electric Dreams is built for Nanite, and without it the fallback meshes cost 280 ms a frame on an RTX 5080.
@@ -76,7 +84,7 @@ void UWWUserSettings::Adapt(float FPS)
 			if (Chosen != Mode || AdaptiveFPS <= 0) { Chosen = Mode; Down = Late = Room = 0; if (bLean) Lean(false); }
 			if (AdaptiveFPS > 0 && !(GShaderCompilingManager && GShaderCompilingManager->IsCompiling()))
 			{
-				const int32 Lowest = FMath::Max(Mode, (GetScreenResolution().Y > 0 ? GetScreenResolution().Y : GetDesktopResolution().Y) > 1440 ? 4 : 3); // half the pixels' width is enough only on a 4K screen
+				const int32 Lowest = FMath::Max(Mode, DrawnLines(this) > 1440 ? 4 : 3); // half the pixels' width is enough only on a 4K screen
 				const float Took = FPlatformTime::ToMilliseconds(RHIGetGPUFrameCycles()), Able = Took > .5f ? FMath::Max(FPS, 1000.f / Took) : FPS;
 				// How much longer a frame would take one mode up: six tenths of its time go with the number of pixels.
 				const float Dearer = Down ? 1 + .6f * (FMath::Square(Scale[Mode + Down - 1] / Scale[Mode + Down]) - 1) : 1.1f;
@@ -151,7 +159,7 @@ static void RealityPreset(UWWUserSettings* S)
 {
 	S->SetOverallScalabilityLevel(3);
 	S->SetResolutionScaleValueEx(100.f);
-	const int32 High = S->GetScreenResolution().Y > 0 ? S->GetScreenResolution().Y : S->GetDesktopResolution().Y;
+	const int32 High = DrawnLines(S);
 	S->Fine = !StrongCard() || High > 1440 ? 100 : High > 1080 ? 125 : 150;
 	// DLSS draws fewer pixels and this mode wants them all: only its native mode (DLAA) goes with it, and not over 100 %.
 	S->DLSS = S->Fine == 100 && IConsoleManager::Get().FindConsoleVariable(TEXT("r.NGX.DLSS.Enable")) ? 1 : 0;
@@ -167,7 +175,8 @@ static void AutoPreset(UWWUserSettings* S)
 		S->SetOverallScalabilityLevel(2);
 		S->SetResolutionScaleValueEx(100.f);
 		S->Fine = 100;
-		S->DLSS = 0;
+		// All the pixels of a 4K screen are more than the thick wood can pay for: DLSS draws them from fewer. The menu still offers them all.
+		S->DLSS = DrawnLines(S) > 1440 && IConsoleManager::Get().FindConsoleVariable(TEXT("r.NGX.DLSS.Enable")) ? 2 : 0;
 		S->AdaptiveFPS = 60;
 		return;
 	}
@@ -266,7 +275,14 @@ void UWWUserSettings::Startup()
 		}
 		SaveSettings();
 	}
-	UE_LOG(LogTemp, Display, TEXT("WW picture: preset %d, drawn at %d %%, holds %d fps"), PresetLevel(this), Fine, AdaptiveFPS);
+	if (DefaultsVersion < 10)
+	{
+		// 90 frames without DLSS is what a borderless 4K window was given when it passed for Full HD. Once; the chosen quality stays.
+		DefaultsVersion = 10;
+		if (StrongCard() && !DLSS && AdaptiveFPS == 90 && DrawnLines(this) > 1440 && IConsoleManager::Get().FindConsoleVariable(TEXT("r.NGX.DLSS.Enable"))) { DLSS = 2; Fine = 100; AdaptiveFPS = 60; }
+		SaveSettings();
+	}
+	UE_LOG(LogTemp, Display, TEXT("WW picture: preset %d, drawn at %d %% of %d lines, holds %d fps"), PresetLevel(this), Fine, DrawnLines(this), AdaptiveFPS);
 	UE_LOG(LogTemp, Display, TEXT("WW picture: %s, DLSS %s, set to %d, frame generation %s, set to %d"), *GRHIAdapterName, IConsoleManager::Get().FindConsoleVariable(TEXT("r.NGX.DLSS.Enable")) ? TEXT("here") : TEXT("not installed"), DLSS,
 		IConsoleManager::Get().FindConsoleVariable(TEXT("r.Streamline.DLSSG.Enable")) ? TEXT("here") : TEXT("not installed"), FrameGen);
 	FParse::Value(FCommandLine::Get(), TEXT("wwlang="), Language); // dev: force a language for one run

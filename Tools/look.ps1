@@ -5,16 +5,19 @@
 #   ... -Name wood4k -Places wood -Base dlss -X 3840 -Y 2160 -Sets dlss,gi2,refl2,shade2,post2,effect2,swrt,rtnear,shadowlod,nowind,px2,noplants,rays,nopost,notwigs     what a frame of the thick wood is made of
 #   ... the same with -Profile and -Sets dlss,native,nopost   what each pass of the card costs: under the table, and whole in Saved\look\<name>-<place>-<set>.log
 #   ... -Name big -Places wood,camp -Sets epic,dlaa,dlss -X 3840 -Y 2160                         on a 4K screen, as Ali plays
+#   ... -Name base -Places factory -Factory 300 -Base dlss -X 3840 -Y 2160 -Sets dlss,noshadow,nolumen   in the middle of 300 running machines
+#   ... -Name walk -Places wood,camp -Base dlss -X 3840 -Y 2160 -Sets dlss -Stroll   walking, for the stops: low is the slowest hundredth of the frames, worst the one slowest (ms)
 #   ... -Name night -Places camp,peak -Hour 22        -Turn 0,90,180,270 looks round to choose a direction
 # Pictures: Saved_look\Screenshots\<name>-<place>-<set>.png, the table: Saved\look\<name>.csv. The vale's own ground, the hands and the figure are shown to no AI:
 # pictures to be looked at come from the free ground (plains_ground.py -wwground=cc0 -wwgroundonly) or from places outside the vale; the figure is the mannequin here.
 param([Parameter(Mandatory)][string]$Name, [string[]]$Places = @(), [string[]]$Sets = @('epic'), [double]$Hour = 12, [int[]]$Turn = @(), [int]$Shot = 40, [string]$More = '', [string]$Base = 'epic',
-    [int]$X = 1920, [int]$Y = 1080, [string]$Engine = 'C:\Users\Cavidan\Epic Games\UE_5.9', [string]$Map = '/Game/Maps/Island', [switch]$Profile)
+    [int]$X = 1920, [int]$Y = 1080, [string]$Engine = 'C:\Users\Cavidan\Epic Games\UE_5.9', [string]$Map = '/Game/Maps/Island', [switch]$Profile, [int]$Factory = 0, [switch]$Stroll)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot; $out = Join-Path $root 'Saved\look'; New-Item -ItemType Directory -Force $out | Out-Null
 # metres, and the direction looked in (yaw, pitch). The list of test\qrafika-noqteleri.md in the project's files.
 $at = [ordered]@{ landing = 92, 98, 0, -4; stream = 101, 122, 0, -10; camp = 60, 120, 0, -4; lakehouse = -700, -480, 0, -4; wreck = -980, 394, 0, -4; fen = -610, 790, 0, -4
-    arch = 1290, 480, 0, 0; ice = -330, -780, 0, -4; peak = 116, -942, 0, -8; wood = 184, 978, 0, 2 }
+    arch = 1290, 480, 0, 0; ice = -330, -780, 0, -4; peak = 116, -942, 0, -8; wood = 184, 978, 0, 2
+    factory = 101, 118, 90, -6 }   # between two rows of the base that -Factory builds beside the camp
 $set = @{ old = '-wwpreset=2 -wwscale=67'; high = '-wwpreset=2 -wwscale=100'; epic = '-wwpreset=3 -wwscale=100'; epic125 = '-wwpreset=3 -wwscale=125'; epic150 = '-wwpreset=3 -wwscale=150'
     dlaa = '-wwpreset=3 -wwdlss=1'; dlss = '-wwpreset=3 -wwdlss=2'; hold = '-wwpreset=3 -wwdlss=2 -wwhold=60'; holdall = '-wwpreset=3 -wwdlss=1 -wwhold=45'   # the last two: as it is played, DLSS goes down a mode where the card falls behind
     native = '-wwpreset=3 -wwscale=100' }
@@ -26,7 +29,10 @@ $try = @{ px1 = 'r.Nanite.MaxPixelsPerEdge 1'; fog = 'r.VolumetricFog.GridPixelS
     nowind = 'r.Nanite.AllowWPOMaterials 0'; px2 = 'r.Nanite.MaxPixelsPerEdge 2.5'; nofog = 'r.VolumetricFog 0'; noplants = 'ShowFlag.InstancedStaticMeshes 0,ShowFlag.InstancedFoliage 0'; nograss = 'ShowFlag.InstancedGrass 0'
     gi2 = 'sg.GlobalIlluminationQuality 2'; refl2 = 'sg.ReflectionQuality 2'; shade2 = 'sg.ShadowQuality 2'; post2 = 'sg.PostProcessQuality 2'; effect2 = 'sg.EffectsQuality 2' # one system a step down
     nopost = 'r.MotionBlurQuality 0,r.BloomQuality 0,r.DepthOfFieldQuality 0,r.LensFlareQuality 0,r.Tonemapper.Sharpen 0'
+    px125 = 'r.Nanite.MaxPixelsPerEdge 1.25'; px15 = 'r.Nanite.MaxPixelsPerEdge 1.5'; near80 = 'r.ViewDistanceScale 0.8'; clouds0 = 'r.VolumetricCloud 0'; noshadow = 'ShowFlag.DynamicShadows 0'; nolumen = 'r.DynamicGlobalIlluminationMethod 0,r.ReflectionMethod 0'   # what a part costs, not what to ship
     rays0 = 'r.RayTracing.Geometry.InstancedStaticMeshes 0' }
+if ($Factory) { $More += " -gxbig=$Factory" }
+if ($Stroll) { $More += ' -wwstroll -wwsample=25'; $Shot = [Math]::Max($Shot, 60) }
 if ($Profile) { $More += ' -wwexec=ProfileGPU' }
 $set.notwigs = "$($set[$Base]) -gxnotwigs"
 $set.rays = "$($set[$Base]) -wwplantrays"   # the low cover back in the ray traced scene, as it was in 0.9.0
@@ -42,7 +48,7 @@ $rows = foreach ($p in $Places) { foreach ($s in $Sets) { foreach ($t in $(if ($
     if (-not $run.WaitForExit(480000)) { Stop-Process -Id $run.Id -Force }
     $text = if (Test-Path $log) { Get-Content $log -Raw } else { '' }
     $take = { param($Pattern) if ($text -match $Pattern) { $Matches[1] } else { '' } }
-    [pscustomobject]@{ place = $p; set = $s; turn = $t; fps = & $take 'WW average FPS ([\d.]+)'; gpu = & $take 'WW frame ms: .*?gpu ([\d.]+)'; game = & $take 'WW frame ms: game ([\d.]+)'
+    [pscustomobject]@{ place = $p; set = $s; turn = $t; fps = & $take 'WW average FPS ([\d.]+)'; low = & $take 'WW slowest frames: low ([\d.]+)'; worst = & $take 'WW slowest frames: .*?worst ([\d.]+)'; stops = & $take 'WW slowest frames: .*?stops (\d+)'; gpu = & $take 'WW frame ms: .*?gpu ([\d.]+)'; game = & $take 'WW frame ms: game ([\d.]+)'
         render = & $take 'WW frame ms: .*?render ([\d.]+)'; drawn = & $take 'WW drawn (\S+ at \d+ %)'; compiling = & $take ', (\d+) shaders still compiling'; streamed = & $take 'streaming textures (\d+ MB of pool \d+ MB)' }
 } } }
 if ($Profile) { foreach ($r in $rows) { "$($r.place) $($r.set)"; & python "$PSScriptRoot\gpu_profile.py" "$out\$Name-$($r.place)-$($r.set)$(if ($Turn.Count) { "-$($r.turn)" }).log" 24 } }

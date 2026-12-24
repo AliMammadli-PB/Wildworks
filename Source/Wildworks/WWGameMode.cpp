@@ -91,11 +91,30 @@ void AWWGameMode::InitGameState()
 	{
 		bNoSave = true;
 		FTimerHandle Warmup;
+		float Sampled = 12.f;
+		FParse::Value(FCommandLine::Get(), TEXT("wwsample="), Sampled); // dev: how many seconds are measured before the shot
 		GetWorldTimerManager().SetTimer(Warmup, FTimerDelegate::CreateWeakLambda(this, [this]
 		{
 			SampleStart = FPlatformTime::Seconds();
 			SampleFrame = GFrameCounter;
-		}), FMath::Max(Seconds * .5f, Seconds - 12.f), false); // the first seconds are loading, not the picture's cost
+			// Every frame by itself: an average hides the one that stops. dev: -wwstroll walks straight on meanwhile and looks from side to side,
+			// so that new ground is planted and new shadows are drawn, as they are for a player.
+			const APlayerController* First = GetWorld()->GetFirstPlayerController();
+			FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateWeakLambda(this, [this, Last = SampleStart, Way = First ? First->GetControlRotation() : FRotator::ZeroRotator](float) mutable
+			{
+				const double Now = FPlatformTime::Seconds();
+				SampleTook.Add(float(1000 * (Now - Last)));
+				Last = Now;
+				static const bool bStroll = FParse::Param(FCommandLine::Get(), TEXT("wwstroll"));
+				APlayerController* PC = GetWorld()->GetFirstPlayerController();
+				if (bStroll && PC && PC->GetPawn())
+				{
+					PC->GetPawn()->AddMovementInput(FRotator(0, Way.Yaw, 0).Vector());
+					PC->SetControlRotation(FRotator(Way.Pitch, Way.Yaw + 50. * FMath::Sin((Now - SampleStart) * .8), 0));
+				}
+				return true;
+			}));
+		}), FMath::Max(Seconds * .5f, Seconds - Sampled), false); // the first seconds are loading, not the picture's cost
 		// Real time, not a world timer: a pause menu stops the world's timers and the shot would never come.
 		FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateWeakLambda(this, [this](float) { Shot(); return false; }), Seconds);
 		if (FParse::Param(FCommandLine::Get(), TEXT("wwgpu"))) // dev: a GPU pass breakdown in the log, just before the shot
@@ -180,6 +199,18 @@ void AWWGameMode::Shot()
 	if (SampleStart && Elapsed > 0)
 	{
 		UE_LOG(LogTemp, Display, TEXT("WW average FPS %.1f in %.2f seconds"), (GFrameCounter - SampleFrame) / Elapsed, Elapsed);
+		if (SampleTook.Num() > 100)
+		{
+			// The slowest hundredth of the frames as a frame rate, the one slowest frame, and how many took over twice the usual time.
+			SampleTook.Sort();
+			const int32 Slow = SampleTook.Num() / 100;
+			const float Usual = SampleTook[SampleTook.Num() / 2];
+			float Sum = 0;
+			for (int32 I = SampleTook.Num() - Slow; I < SampleTook.Num(); I++) Sum += SampleTook[I];
+			int32 Stops = 0;
+			for (const float Took : SampleTook) Stops += Took > 2 * Usual;
+			UE_LOG(LogTemp, Display, TEXT("WW slowest frames: low %.1f worst %.1f usual %.1f stops %d of %d"), 1000 * Slow / FMath::Max(Sum, .001f), SampleTook.Last(), Usual, Stops, SampleTook.Num());
+		}
 		// Where the last frame went: game thread, render thread, GPU.
 		UE_LOG(LogTemp, Display, TEXT("WW frame ms: game %.1f render %.1f gpu %.1f"), FPlatformTime::ToMilliseconds(GGameThreadTime), FPlatformTime::ToMilliseconds(GRenderThreadTime), FPlatformTime::ToMilliseconds(RHIGetGPUFrameCycles()));
 	}

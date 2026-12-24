@@ -321,7 +321,7 @@ void UGenesisSession::PortTest()
 	Expect(P&&P->At==Row+1&&!P->Out&&P->N==1,TEXT("the input that is aimed at, of the three of a smelter"));
 	Expect(!Ports.ContainsByPredicate([](const FGXPort& X){return X.Fits&&X.Out;}),TEXT("a belt from a miner ends only in inputs"));
 	AddLink(Id(0),Id(1),"Belt",0,1);
-	Expect(S->Links.Last().In==1&&Lines.Last().Path.Num()>2&&Lines.Last().Path[0].X<Home.X+68,TEXT("it lies in that input, and begins inside the mouth"));
+	Expect(S->Links.Last().In==1&&Lines.Last().Path.Num()>2&&Lines.Last().Path[0].X<Gate(S->Units[Row],true,0,Way).X-1,TEXT("it lies in that input, and begins inside the mouth"));
 	{
 		FVector WayA,WayB;
 		const FVector P0=Gate(S->Units[Row],true,0,WayA),P1=Gate(S->Units[Row+2],false,0,WayB);

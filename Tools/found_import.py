@@ -112,7 +112,7 @@ for f in sorted(SRC.glob('GX_*.glb')) + sorted(CLOTH.values()):
         s.enabled = dense
         needles = name.startswith(('Pine', 'FirYoung', 'Spruce', 'SnowSpruce', 'Tree_'))
         if needles:   # what the axe feels for is the plain mesh behind Nanite's: a tenth of the needles, but the trunk in its shape
-            try: s.fallback_target = u.NaniteFallbackTarget.PERCENT_TRIANGLES; s.fallback_percent_triangles = .12
+            try: s.fallback_target = u.NaniteFallbackTarget.PERCENT_TRIANGLES; s.fallback_percent_triangles = .25 if 'Magnolia' in name else .12   # at .12 the magnolia's thin trunk fell apart and the axe went through it (tree_sockets.py: 2 posts)
             except Exception as e: u.log_warning(f'WW nanite fallback: {e}')
         elif name.startswith(('LakeHouse', 'PlayerHouse', 'WreckStern', 'Mine', 'PlaneHull', 'Lode')) and not kin:   # one walks in these: the plain mesh behind Nanite's is their floor and their walls. Left to itself it may be off by a hundredth of the whole length
             e = mesh.get_bounds().box_extent

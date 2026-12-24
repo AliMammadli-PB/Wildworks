@@ -208,17 +208,27 @@ def s13():
     sky('qwantani_moonrise_puresky', .52, 90, .05, back=.25, tint=(.7, .82, 1)); clouds(-420, -160, 5200, 420, .42, .02, 4.); x, y, z = 0, 0, 0
     e = friend('ali', LEAN(0, 2, 26, 3), {'browInnerUp': 1.5, 'jawOpen': .10, 'mouthFrownLeft': 1.2, 'mouthFrownRight': 1.2}, gaze=(14, -3), at=(0, 0, 0), hands={'R': ((-.215, -.10, 1.86), (.42, -.10, .90), (-.80, -.45, .35), (-.60, -.10, 1.40)), 'L': ((.215, -.10, 1.86), (-.42, -.10, .90), (.80, -.45, .35), (.60, -.10, 1.40))}, grip={'R': dict(index=(66, 76, 40), middle=(68, 78, 42), ring=(70, 80, 42), pinky=(72, 80, 42), thumb=(26, 26, 28)), 'L': dict(index=(66, 76, 40), middle=(68, 78, 42), ring=(70, 80, 42), pinky=(72, 80, 42), thumb=(26, 26, 28))}, wear=straps)
     chute.canopy((.15, .25, 7.7), 3.3, 'olive', (0, .02, 1.47), (.80, 1, .74), 115, seed=4, tilt=(2, -3), via=[friends.held(e, k)[0] for k in 'RL'])
-    sun = moon((-.80, -.35, .50), .8); sun.data.color = (.66, .80, 1); sun.data.angle = .02
-    lamp((-.35, -.95, 1.05), (0, -.05, 1.62), 7, .55, (.84, 1, .88)); lamp((1.4, 1.5, 2.3), (0, 0, 1.6), 16, .3, (.62, .78, 1)); camera((-.30, -1.95, 1.10), (.10, 0, 2.08), 22, 4, (.01, -.07, 1.66), 3)
+    sun = moon((-.80, -.35, .50), .8); sun.data.color = (.66, .80, 1); sun.data.angle = .30
+    person.even(e); lamp((-.45, -1.0, 1.35), (0, -.05, 1.64), 7, .60, (.88, 1, .92)); lamp((1.4, 1.5, 2.3), (0, 0, 1.6), 16, .3, (.62, .78, 1)); camera((-.30, -1.95, 1.10), (.09, 0, 2.04), 26, 4, (.01, -.07, 1.66), 3)
     steel = metal('Ring', (.5, .5, .5), .3); [buckle(np.array([k * .097, -.041, 1.462]), np.array([k * .06, 0, 1.]), np.array([0, -1., .1]), .030, .021, steel) for k in (-1, 1)]
 def s14():
     """Branches in the dark: the last moment before the blow."""
     S.view_settings.exposure = .75
     sky('qwantani_moonrise_puresky', .60, 90, .05, back=.35, tint=(.7, .82, 1)); r = random.Random(2); t = kit('fir_sapling_medium', ('_b_', '_c_'))
     for x, y, z, sc, lean in ((-.9, 1.5, -4.6, 1., 8), (1.2, 2.3, -5.2, 1.05, -10), (.2, 3.8, -4.2, 1., 4), (-2.6, 3.6, -3.8, 1., 6), (2.9, 4.4, -4.0, 1., -4), (.1, 6.8, -3., 1.1, 0)): put(r.choice(t), (x, y, z), (lean, lean, r.uniform(0, 360)), sc)
-    lamp((.1, -.3, .1), (.1, 2, -.6), 3.2, .10, (.80, .95, 1)); moon((.5, .7, 1.1), 2.2); web = cloth_look('Riser', 'hessian_230', (.085, .080, .060), .05, 1.2, .3); knot = V(-.10, 1.05, -.42); line = simple('Line', (.40, .38, .33), .75); steel = metal('Link', (.55, .55, .54), .30)
-    for k in range(6): end = V(.9 + .16 * k, 2.4 + .1 * k, 1.5 - .1 * k); cord('Line', np.array([(knot + V((k - 2.5) * .011, 0, .012)).lerp(end, t) + V(.06 * t * math.sin(k * 2 + t * 5), 0, -.16 * math.sin(3.14 * t) + .02 * t * math.sin(k + 9 * t)) for t in np.linspace(0, 1, 30)]), .0022, line)
-    p = np.array([[-.10 - .75 * t, 1.05 - .35 * t, -.42 - .42 * t + .07 * math.sin(t * 5)] for t in np.linspace(0, 1, 24)]); band(p, np.tile([.2, -1., .3], (24, 1)), .0215, web, 0); c_ = [knot + V(*q) for q in ((-.036, 0, .014), (.036, 0, .014), (.028, 0, -.030), (-.028, 0, -.030), (-.036, 0, .014))]; [cord('Link', np.array([c_[q], c_[q + 1]]), .0045, steel) for q in range(4)]
+    lamp((.1, -.3, .1), (.1, 2, -.6), 3.2, .10, (.80, .95, 1)); moon((.5, .7, 1.1), 2.2); web = cloth_look('Riser', 'hessian_230', (.125, .118, .088), .05, 1.2, .3); line = simple('Line', (.40, .38, .33), .75); steel = metal('Link', (.62, .62, .61), .28)
+    # the strap comes from the left, goes round the near bar of the link and is sewn back on itself; six lines leave from the far bar
+    bar = V(-.10, 1.05, -.42); pull = V(.75, .35, .07).normalized() + V(.50, .62, .60).normalized(); pull.normalize(); S_ = V(.2, -1, .3).cross(-pull).normalized(); N_ = (-pull).cross(S_).normalized(); far = bar + pull * .050; r_ = .0085
+    if N_.y > 0: N_ = -N_
+    for k in range(6):
+        end = V(.9 + .16 * k, 2.4 + .1 * k, 1.5 - .1 * k); a_ = far + S_ * ((k - 2.5) * .010) * (1 if S_.z < 0 else -1); cord('Line', np.array([a_.lerp(end, t) + V(.06 * t * math.sin(k * 2 + t * 5), 0, -.16 * math.sin(3.14 * t) + .02 * t * math.sin(k + 9 * t)) for t in np.linspace(0, 1, 40)]), .0022, line); cord('Knot', np.array([a_ + pull * q for q in np.linspace(-.006, .016, 5)]), .0040, line)
+    c_ = [bar + S_ * .030, far + S_ * .036, far - S_ * .036, bar - S_ * .030, bar + S_ * .030]; [cord('Link', np.array([c_[q], c_[q + 1]]), .0048, steel) for q in range(4)]
+    old = lambda t: bar + V(-.75 * t, -.35 * t, -.42 * t + .07 * math.sin(t * 5)); main = []
+    for t in np.linspace(1, 0, 70): w = max(0, 1 - t / .30); w = w * w * (3 - 2 * w); main.append(old(t).lerp(bar - pull * (.83 * t), w) + N_ * r_ * w)
+    turn = [bar + N_ * r_ * math.cos(h) + pull * r_ * math.sin(h) for h in np.linspace(0, math.pi, 14)[1:]]; tail = [bar - pull * d - N_ * (r_ - (r_ + .0035) * min(1, d / .030)) for d in np.linspace(.004, .085, 22)]
+    p = np.array(main + turn + tail); T = unit(np.gradient(p, axis=0)); n0 = np.cross(T, np.array(S_)); sgn = np.sign((n0[60] @ np.array(N_))); n1 = np.tile([.2, -1., .3], (len(p), 1)); w = np.clip((np.arange(len(p)) - 45) / 20, 0, 1)[:, None]; n = unit(n0 * sgn * w + n1 * (1 - w)); sd = unit(np.cross(n, T)); sheet('Strap', [p + sd * .0215 * k for k in (-1, -.5, 0, .5, 1)], web, .0026, 1, False)
+    for d in (.036, .072): q = bar - pull * d + N_ * .0104; cord('Stitch', np.array([q - S_ * .017, q + S_ * .017]), .0011, line)
+    lamp((-.75, .15, .45), tuple(bar), 5, .12, (.72, .84, 1)); lamp((.35, .35, -.1), tuple(bar), 1.2, .15, (.72, .84, 1))
     camera((0, 0, 0), (.25, 2.4, -.75), 24, 2.4, (.2, 1.7, -.5), 18)
 def s15():
     """Grey morning: Ali on his back in the moss, opening his eyes."""

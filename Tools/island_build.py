@@ -192,7 +192,6 @@ home = math.degrees(math.atan2(-spot['LampRock'][1], -spot['LampRock'][0]))   # 
 stand('Lighthouse', 'LampRock', way=home); lens = stand('LighthouseLens', 'LampRock', way=home); lens.static_mesh_component.set_mobility(u.ComponentMobility.MOVABLE); lens.static_mesh_component.set_collision_profile_name('NoCollision')
 stand('ReedHut1', 'ReedHuts', -560, -60); stand('ReedHut2', 'ReedHuts', 380, -470, 14)
 fen = min(isle['lakes'], key=lambda l: math.dist(l['pos'][:2], spot['ReedHuts'][:2]))['pos']; way = math.degrees(math.atan2(fen[1] - spot['ReedHuts'][1], fen[0] - spot['ReedHuts'][0]))
-stand('WoodPile1', 'IceStation', 60, -392); stand('WoodPile3', 'ReedHuts', -560, -402, 4)   # firewood, along the walls
 for k in range(7): stand('ReedWalk', 'ReedHuts', 620 + 296 * k, 0, way=way, lift=-(k % 3) * 2)   # the boards they walked on, out towards the lake
 say(f'mast, ice station, shaft, lighthouse and reed huts stand; the boards run {way:.0f} degrees')
 

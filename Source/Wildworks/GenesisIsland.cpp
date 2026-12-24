@@ -203,7 +203,7 @@ void UGenesisSession::FindIsland()
 void UGenesisSession::Ruins()
 {
 	struct FBit{const TCHAR* What;FVector At;FRotator Turn;float Size;}; // as in Camps()
-	struct FLeft{FName Item;int32 Count;FVector2D At;};
+	struct FLeft{FName Item;int32 Count;FVector2D At;}; // none of it: no longer there. It keeps its line, because the save knows them by number
 	struct FSite{FName Kind;TArray<FBit> Bits;TArray<FLeft> Lying;};
 	static const TArray<FSite> Sites={
 		{"Mast",{{TEXT("/power_box_01/power_box_01"),{180,-190,0},{0,60,0},1},{TEXT("/metal_toolbox/metal_toolbox"),{-210,190,0},{0,25,0},1},{TEXT("/wooden_crate_02/wooden_crate_02"),{-260,-240,0},{0,10,0},1}},
@@ -211,15 +211,18 @@ void UGenesisSession::Ruins()
 		{"Rig",{{TEXT("OilRig"),{0,0,-30},{4,15,7},1},{TEXT("Refinery"),{620,-340,-40},{-5,40,8},1},{TEXT("Tank"),{-520,360,-30},{0,0,-11},1},{TEXT("/portable_generator/portable_generator"),{310,280,0},{0,140,0},1},{TEXT("/old_military_crate/old_military_crate"),{-300,-260,0},{0,75,0},1},{TEXT("PipeSeg"),{260,-190,8},{0,30,0},1},{TEXT("RigNet"),{-90,640,0},{0,4,0},1},{TEXT("WageTable"),{450,330,0},{0,0,0},1}},
 			{{"Gear",6,{-230,-170}},{"Plate",10,{260,120}},{"Motor",1,{360,190}}}},
 		{"IceStation",{{TEXT("/wooden_crate_02/wooden_crate_02"),{640,190,0},{0,12,0},1},{TEXT("/wooden_crate_02/wooden_crate_02"),{700,280,0},{0,55,0},1},{TEXT("Windmill"),{-820,-520,-20},{-82,40,0},1}},
-			{{"Coal",20,{-240,300}},{"Rope",4,{660,-190}},{"Plank",10,{120,350}}}},
-		{"LakeHouse",{{TEXT("Campfire"),{540,120,0},{0,0,0},1},{TEXT("CookPot"),{540,120,0},{0,35,0},1},{TEXT("/dead_tree_trunk/dead_tree_trunk"),{580,-160,0},{0,100,0},.7f}}, // the house itself is part of the map: GX_LakeHouse
-			{{"Plank",14,{480,-300}},{"Roast",3,{470,190}},{"Rope",3,{490,340}}}},
-		{"ReedHuts",{{TEXT("Bed"),{-640,60,46},{0,0,0},1},{TEXT("Bed"),{380,-440,0},{0,14,0},1},{TEXT("Campfire"),{40,20,0},{0,0,0},1},{TEXT("DryRack"),{260,190,0},{0,64,0},1},{TEXT("BlanketRoll"),{-520,60,92},{0,20,0},1},{TEXT("/wooden_crate_02/wooden_crate_02"),{-170,-330,0},{0,40,0},1},{TEXT("/dead_tree_trunk/dead_tree_trunk"),{60,330,0},{0,0,0},.7f}},
+			{{"Coal",20,{-240,300}},{"Rope",4,{660,-190}},{"Plank",0,{120,350}}}},
+		{"LakeHouse",{{TEXT("/dead_tree_trunk/dead_tree_trunk"),{580,-160,0},{0,100,0},.7f}}, // the house itself is part of the map: GX_LakeHouse
+			{{"Plank",0,{480,-300}},{"Roast",0,{470,190}},{"Rope",3,{490,340}}}},
+		{"ReedHuts",{{TEXT("/wooden_crate_02/wooden_crate_02"),{-170,-330,0},{0,40,0},1},{TEXT("/dead_tree_trunk/dead_tree_trunk"),{60,330,0},{0,0,0},.7f}},
 			{{"Fiber",20,{-120,160}},{"Clay",12,{190,190}},{"Rope",4,{120,-260}}}},
 		{"Shaft",{{TEXT("Miner"),{-63,624,-50},{12,30,14},1},{TEXT("/Lantern_01/Lantern_01"),{262,-81,0},{0,0,84},1},{TEXT("/old_military_crate/old_military_crate"),{500,-131,0},{0,33,0},1}},
-			{{"IronOre",20,{304,448}},{"Plank",8,{483,77}},{"Gear",4,{560,350}}}},
+			{{"IronOre",20,{304,448}},{"Plank",0,{483,77}},{"Gear",4,{560,350}}}},
 		{"Wreck",{},{{"Rope",5,{300,1500}},{"Plate",6,{900,1300}},{"Cable",4,{-500,1700}}}}};
 	const auto* Isle=AWWIsland::Of(C);
+	// Firewood somebody else has split: maps built before 24 December still have two stacks of it.
+	for (TActorIterator<AStaticMeshActor> A(C->GetWorld());A;++A)
+		if (const UStaticMesh* M=A->GetStaticMeshComponent()->GetStaticMesh();M&&M->GetName().StartsWith(TEXT("GX_WoodPile"))) A->Destroy();
 	for (int32 N=0;N<Isle->PlaceAt.Num();N++)
 	{
 		const FSite* Site=Sites.FindByPredicate([&](const FSite& F){return F.Kind==Isle->PlaceKind[N];});
@@ -239,6 +242,7 @@ void UGenesisSession::Ruins()
 		for (int32 I=0;I<Site->Lying.Num();I++)
 		{
 			const auto& L=Site->Lying[I];
+			if (L.Count<=0) continue;
 			const int32 Id=GXIsleLeft+int32(Site-Sites.GetData())*10+I;
 			const FVector P=Land(Isle->PlaceAt[N]+FVector(L.At,0));
 			if (P.Z>-1000000&&!S->Collected.Contains(Id)&&Model(L.Item)) AddPickup(L.Item,P+FVector(0,0,3),L.Count,Id,37.f*I);

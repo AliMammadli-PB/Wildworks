@@ -19,7 +19,7 @@ void UGenesisSession::LookAtSlots()
 	{
 		Kept.Add(PeekSave(SlotFile(Of,N),S->Catalog));
 		Shore.Add(PeekSave(SlotFile(Of,N)+TEXT("_BeforeDeparture"),S->Catalog));
-		SaveLost|=Kept.Last().bAny&&!Kept.Last().bWhole;
+		SaveLost|=Kept.Last().bAny&&!Kept.Last().bWhole&&!Kept.Last().bNewer;
 	}
 	LoadPictures();
 }
@@ -34,19 +34,25 @@ int32 UGenesisSession::FreeSlot() const
 	for (int32 I=0;I<Kept.Num();I++) if (!Kept[I].bAny&&!Shore[I].bAny) return I+1;
 	return 0;
 }
-// The version before this one laid one game aside under a name of its own. It gets the first free place from the second on.
+// Games that lie under other names each get the first free place from the second on: the one 0.9.2 laid aside, and one of ours that an
+// older game could not open and put away as damaged when a new game was begun there. With no place free they stay where they are.
 void UGenesisSession::HouseOld()
 {
-	const FString Of=TEXT("Genesis_FirVale"),Old=Of+TEXT("_previous");
-	if (NoSave||!ReadSave(Old,S->Catalog)) return;
-	for (int32 N=2;N<=SlotCount;N++)
+	if (NoSave) return;
+	const FString Of=TEXT("Genesis_FirVale"),Before=TEXT("_BeforeDeparture");
+	const FString Aside[][2]={{Of+TEXT("_previous"),Of+TEXT("_previous")+Before},{Of+TEXT("_damaged"),Of+Before+TEXT("_damaged")}};
+	for (const auto& Old:Aside)
 	{
-		const FString To=SlotFile(Of,N);
-		if (HasSave(To)||HasSave(To+TEXT("_BeforeDeparture"))) continue;
-		MoveSave(Old,To);
-		if (HasSave(Old+TEXT("_BeforeDeparture"))) MoveSave(Old+TEXT("_BeforeDeparture"),To+TEXT("_BeforeDeparture"));
-		UE_LOG(LogTemp,Display,TEXT("GENESIS the game laid aside is now in place %d"),N);
-		return;
+		if (!ReadSave(Old[0],S->Catalog)) continue;
+		for (int32 N=2;N<=SlotCount;N++)
+		{
+			const FString To=SlotFile(Of,N);
+			if (HasSave(To)||HasSave(To+Before)) continue;
+			MoveSave(Old[0],To);
+			if (ReadSave(Old[1],S->Catalog)) MoveSave(Old[1],To+Before);
+			UE_LOG(LogTemp,Display,TEXT("GENESIS the game laid aside is now in place %d"),N);
+			break;
+		}
 	}
 }
 bool UGenesisSession::SaveTo(int32 N)
@@ -54,6 +60,7 @@ bool UGenesisSession::SaveTo(int32 N)
 	if (NoSave) return false;
 	const FString To=SlotFile(Slot,N),Before=TEXT("_BeforeDeparture");
 	if (N!=SlotNo&&HasSave(To)&&!ReadSave(To,S->Catalog)) WipeSave(To,S->Catalog); // puts what cannot be read aside
+	if (N!=SlotNo&&IsNewer(To+Before)) WipeSave(To+Before,S->Catalog); // or it would stay there beside a game it does not belong to
 	SavePoint();
 	if (!Save(true,TEXT(""),N)) return false;
 	if (N==SlotNo) return true;
@@ -77,7 +84,7 @@ FBox2D UGenesisSession::SlotBox(int32 I,float W) const // a place, or from 16 on
 	const FVector2D At(96+(I%4)*(Each+34),196+((I%SlotCount)/4)*194);
 	return I<SlotCount?FBox2D(At,At+FVector2D(Each,178)):FBox2D(At+FVector2D(Each-190,12),At+FVector2D(Each-12,46));
 }
-bool UGenesisSession::HasStrip(int32 I) const {return (Title==3||(bSlots&&bSlotLoad))&&Shore.IsValidIndex(I)&&Shore[I].bWhole;}
+bool UGenesisSession::HasStrip(int32 I) const {return (Title==3||(bSlots&&bSlotLoad))&&Shore.IsValidIndex(I)&&Shore[I].bWhole&&!Kept[I].bNewer;} // nothing is written over a newer game
 void UGenesisSession::SlotKey(int32 Key)
 {
 	int32 I=TitleRow%SlotCount;
@@ -155,7 +162,10 @@ void UGenesisSession::DrawSlots(AWWHUD& H,float W,float K)
 	P.Box(0,0,W,1080,Hex(0x0A1013,bSlots?.87f:.84f));
 	P.Write(bSave?GX("Yadda saxla","Save game","Oyunu kaydet"):Title==4?GX("Yeni oyun","New game","Yeni oyun"):GX("Oyunu yüklə","Load game","Oyunu yükle"),96,76,54,Text,TEXT("Bold"));
 	const FString Again=GX("Təsdiq: Enter və ya bir də klik","Enter or another click to confirm","Onay: Enter ya da bir kez daha tıkla");
-	const FString Asks=bSave?GX("buradakı oyunun üstünə yazılacaq.","the game here will be written over.","buradaki oyunun üstüne yazılacak.")
+	const int32 Of=TitleRow%SlotCount;
+	const bool bNewer=Kept.IsValidIndex(Of)&&Kept[Of].bNewer;
+	const FString Asks=bNewer?GX("buradakı oyun daha yeni versiyanındır. Silinmir, faylı kənara qoyulacaq.","the game here is from a newer version. It is not erased, its file is put aside.","buradaki oyun daha yeni bir sürümden. Silinmez, dosyası kenara konur.")
+		:bSave?GX("buradakı oyunun üstünə yazılacaq.","the game here will be written over.","buradaki oyunun üstüne yazılacak.")
 		:Title==4?GX("buradakı oyun silinəcək, yenisi başlayacaq.","the game here will be erased and a new one begins.","buradaki oyun silinecek, yenisi başlayacak.")
 		:GX("seçimdən sonra oynadığının üstünə yazılacaq.","what you played since the choice will be written over.","seçimden sonra oynadığının üstüne yazılacak.");
 	if (TitleConfirm) P.Squeeze(FString::Printf(TEXT("Slot %d:  "),TitleRow%SlotCount+1)+Asks+TEXT("  ")+Again,98,132,22,W-196,Red);
@@ -194,7 +204,7 @@ void UGenesisSession::DrawSlots(AWWHUD& H,float W,float K)
 			if (bPlayed) P.Write(GX("İndiki oyun","This game","Şimdiki oyun"),R.Max.X-16,R.Max.Y-24,18,Green,nullptr,2);
 			else P.Write(Then,R.Max.X-16,R.Max.Y-24,18,Hex(0xD3DCDA),nullptr,2);
 		}
-		else P.Write(G.bAny?GX("Fayl zədələnib","Damaged file","Dosya bozuk"):bPlayed?GX("İndiki oyun","This game","Şimdiki oyun"):GX("Boş","Empty","Boş"),X+16,R.Max.Y-23,18,G.bAny?Red:bPlayed?Green:Smoky);
+		else P.Write(G.bNewer?GX("Oyunun yeni versiyası lazımdır","Needs a newer version of the game","Oyunun yeni sürümü gerekli"):G.bAny?GX("Fayl zədələnib","Damaged file","Dosya bozuk"):bPlayed?GX("İndiki oyun","This game","Şimdiki oyun"):GX("Boş","Empty","Boş"),X+16,R.Max.Y-23,18,G.bNewer?Copper:G.bAny?Red:bPlayed?Green:Smoky);
 		if (HasStrip(I))
 		{
 			const FBox2D B=SlotBox(I+SlotCount,W);

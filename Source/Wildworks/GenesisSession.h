@@ -210,7 +210,9 @@ public:
 	FVector Loll[2]={FVector(0),FVector(0)},LollTo[2]={FVector(0),FVector(0)};
 	FVector2D LollNow[2]={FVector2D(0),FVector2D(0)},LollTurn[2]={FVector2D(0),FVector2D(0)};
 	int32 Habit=-1,HabitWas=-1,HabitOut=0;
-	float LollIn=0,HabitIn=6,HabitAt=0,HabitUp=0;
+	// How far each hand is up from where it hangs, how much of that is seen in the arm (PoseBody), and how long the fists stay up after a blow.
+	float Hoist[2]={0,0},Hanging[2]={0,0},FistsUp=0,Stride1=0,Squat=0;
+	float LollIn=0,HabitIn=14,HabitAt=0,HabitUp=0;
 	// E held: what the crosshair passed over is taken, one after another, even if it was passed quickly.
 	TArray<TWeakObjectPtr<AStaticMeshActor>> Swept,Tried;
 	struct FGXFlight{TWeakObjectPtr<AStaticMeshActor> Model;FVector From;float Age=0,Size=1;};
@@ -506,7 +508,6 @@ public:
 	FName MakeNext;int32 MakeLeft=0; // clicks on it that came while the hands were busy: so many more of this
 	float Undoing=0; int32 UndoUnit=-1, UndoLink=-1; // seconds the key for taking down has been held, and on what
 	static constexpr float UndoHold=.45f;
-	void KilnTick();
 	FString MadeAt(FName Where) const; // the names of what is made there, as far as it is known
 	float AdaptClock=0;
 	int32 DevClick=0;
@@ -541,6 +542,15 @@ public:
 	void ChestTick(class APlayerController* PC);
 	void DrawChest(AWWHUD& H,float W,float K);
 	void DrawToast(AWWHUD& H,float K);
+	// ---- the kiln, in the same window (GenesisKiln.cpp)
+	const FGenesisDef* KilnMakes(FName Raw) const; // what comes of this ore, if it is known
+	int32 KilnRole(FName Item) const; // 0 it is smelted, 1 it burns, -1 the kiln has no use for it
+	FName KilnLies(const FGXUnit& U,int32 Place) const; // 0 the ore in it, 1 the fuel, 2 what is done
+	int32 KilnMove(FGXUnit& U,FName Item,int32 N,bool bTell);
+	void KilnLoad(); // ore and fuel for it, from the pack and the chests near by
+	void KilnTake();
+	void DrawKiln(struct FGXWare& Ware,const struct FChestLay& P,const FGXUnit& U,int32 Hover,bool bOver);
+	int32 KilnTest(); // how many failed
 	void ChestTest();
 	float ViewW=1920;     // screen width in 1080-high units, for hanging the item models where the window draws their cells
 	TArray<int32> CraftList();

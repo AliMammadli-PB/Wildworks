@@ -486,7 +486,13 @@ void UGenesisSession::PoseBody(float Dt,const FTransform* Grip,const bool* Shown
 		const FVector Centre=UsePick?FVector(1.65,Side?-.30:.30,-.85):FVector(1.85,0,-.85);
 		Palm.AddToTranslation(-Centre*Curl[Side]);
 		const FVector Hold=(Grip[Side]*View).GetLocation(),Shaft=View.TransformVectorNoScale(Side&&EatUp>.01f?EatAlong:C->ToolMesh->GetRelativeRotation().Quaternion().GetUpVector());
-		const FVector Pole=View.TransformPosition(FVector(0,Side?-20:20,-70)); // under the shoulder: out at 47 the forearms came in sideways
+		FVector Pole=View.TransformPosition(FVector(0,Side?-20:20,-70)); // under the shoulder: out at 47 the forearms came in sideways
+		// A hanging arm goes straight through that point: its elbow is behind the back, whichever way the eyes look.
+		if(Hanging[Side]>.001f)
+		{
+			const FTransform Trunk(FRotator(0,C->GetActorRotation().Yaw,0),C->Camera->GetComponentLocation());
+			Pole=FMath::Lerp(Pole,Trunk.GetRelativeTransform(Body->GetComponentTransform()).TransformPosition(FVector(-70,Side?-45:45,-70)),double(FMath::SmoothStep(0.f,.6f,Hanging[Side])));
+		}
 		FTransform Hand,Root,Joint,End;
 		FQuat Swing,Twist,Straight;
 		// The arm for a hand turned by Turn round the shaft and an elbow swung by Out about the line from shoulder to hand.

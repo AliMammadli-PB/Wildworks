@@ -44,18 +44,6 @@ FGXUnit* UGenesisSession::KilnHere() const
 	for (auto& U : S->Units) if (const double Far = FVector::Dist(U.Pos, C->GetActorLocation()); U.Kind == "Kiln" && Far < Least) { Least = Far; Out = &U; }
 	return Out;
 }
-// While he stands before the open list, what is done comes straight into his hands.
-void UGenesisSession::KilnTick()
-{
-	if (!C->bPack || CraftAt != "Kiln") return;
-	auto* Oven = KilnHere();
-	if (!Oven || Oven->Output.IsEmpty() || RoomFor(Oven->Output[0].Item) <= 0) return;
-	const FName Done = Oven->Output[0].Item;
-	Unload(Oven->Output);
-	Self(*(TEXT("make.") + Done.ToString()));
-	Feedback(TEXT("+   ") + Name(Done));
-	C->Sound(C->ForgeSounds, .8f);
-}
 int32 UGenesisSession::CraftTop(int32 Count) const { return Count <= 12 ? 0 : FMath::Clamp(Craft / 12, 0, (Count - 1) / 12) * 12; } // twelve cells to a page
 FVector2D UGenesisSession::SlotAt(int32 I) const
 {
@@ -286,7 +274,8 @@ void UGenesisSession::DrawCraft(AWWHUD& H, float W, float K)
 	for (const float X : { P.A, P.B }) Brush.Box(X, P.T + 90, 1, P.H - 110, Dim);
 	Ware.Cross(End - 38, P.T + 36, Over(End - 74, P.T, 74, 70, 105));
 	// On the left what can be made here.
-	Ware.Heading(CraftAt == "Bench" ? GX("İş masası", "Workbench", "Tezgah") : CraftAt == "Kiln" ? GX("Odun sobası", "Kiln", "Ocak") : GX("Əllə düzəlt", "Made by hand", "Elle yap"), LX, P.T + 36, LW);
+	Ware.Heading(CraftAt == "Bench" ? GX("İş masası", "Workbench", "Tezgah") : CraftAt == "Kiln" ? GX("Odun sobası", "Kiln", "Ocak") : GX("Əllə düzəlt", "Made by hand", "Elle yap"), LX, P.T + 36, LW - 90);
+	if (!CraftAt.IsNone()) Icon(H, CraftAt, LX + LW - 40, P.T + 35, 76, K); // whose window this is is seen before it is read
 	Ware.Cell(LX, P.T + 90, LW, 56, Over(LX, P.T + 90, LW, 56, 107), OnlyCan);
 	Brush.Squeeze(GX("Yalnız düzəldə bildiklərim", "Only what I can make", "Yalnız yapabildiklerim"), LX + 18, P.T + 118, 20, LW - 70, OnlyCan ? Text : Smoky);
 	Ware.Tick(LX + LW - 16, P.T + 118, OnlyCan);
@@ -309,17 +298,6 @@ void UGenesisSession::DrawCraft(AWWHUD& H, float W, float K)
 			: CraftAt == "Kiln" ? GX("Filiz tapanda burada əriyəcək", "Ore will be smelted here", "Cevher burada eritilecek") : GX("Hələ heç nə", "Nothing yet", "Henüz bir şey yok");
 		float Y = P.T + 196;
 		for (const FString& One : Brush.Lines(Says, 20, LW - 20)) { Brush.Write(One, LX, Y, 20, Smoky); Y += 28; }
-	}
-	if (const auto* Oven = CraftAt == "Kiln" ? KilnHere() : nullptr; Oven && List.Num() <= 12)
-	{
-		const int32 In = S->InKiln(*Oven);
-		Brush.Write(GX("Sobada:", "In the kiln:", "Ocakta:"), LX, P.T + 772, 18, Smoky);
-		Brush.Write(FString::Printf(TEXT("%d / %d"), In, UGenesisSave::SmeltMost), LX + LW, P.T + 772, 18, In ? Text : Smoky, nullptr, 2);
-		if (In)
-		{
-			Brush.Squeeze(Name(Oven->Recipe), LX, P.T + 798, 18, LW, Smoky);
-			Brush.Box(LX, P.T + 818, LW, 4, Dim); Brush.Box(LX, P.T + 818, LW * FMath::Min(1.f, Oven->Progress / UGenesisSave::SmeltSeconds), 4, Copper);
-		}
 	}
 	// Whoever looks for a plate in the pack finds out here where it is made.
 	if (CraftAt.IsNone() && List.Num() <= 12)

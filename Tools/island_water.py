@@ -98,12 +98,17 @@ float steep=length(float2(WWBED(400,0)-WWBED(-400,0),WWBED(0,400)-WWBED(0,-400))
 float cloud=WWFOAM(23,0).b, gust=WWFOAM(7,float2(.02,0)).b;
 float lace=saturate((WWFOAM(1.3,float2(.013,0)).r*.55+WWFOAM(3.7,float2(0,.02)).r*.45-.12)/.62);
 // waves run up the shore one after the other: a thin front that goes in, and torn lace behind it
-float run=frac((away+(cloud-.5)*5)/11+Clock*.075+WWFOAM(61,0).b*.8), wash=smoothstep(.02,.10,run)*(1-smoothstep(.10,.62,run));
-wash=pow(wash,1.5)*smoothstep(17,3,away)*smoothstep(-1,.6,away);
-float rim=smoothstep(1.6,.1,away)*(.5+.35*sin(Clock*.55+cloud*9));
+float fine=WWFOAM(.43,float2(.01,.004)).r, torn=saturate((lace*.62+fine*.38-.10)/.72);
+float run=frac((away+(cloud-.5)*5)/11+Clock*.075+WWFOAM(61,0).b*.8);
+float front=smoothstep(.02,.07,run)*(1-smoothstep(.07,.2,run)), trail=smoothstep(.05,.12,run)*(1-smoothstep(.12,.7,run));
+float wash=(front*.86+trail*.62*(1-front))*smoothstep(17,3,away)*smoothstep(-1,.6,away);
+float rim=smoothstep(1.6,.1,away)*(.42+.28*sin(Clock*.55+cloud*9));
 float caps=smoothstep(.86-.3*Rough,1.1,up+(cloud-.5)*.55+(gust-.5)*.5)*saturate(Rough*1.5-.35)*smoothstep(60,320,deep);
-float white=max(max(wash*.95,rim*.85),caps*.8)*(1-calm);
-Foam=smoothstep(1-white,1.32-white,lace)*saturate(white*4)*saturate(1-Depth/90000);
+float white=max(max(wash,rim),caps*.8)*(1-calm);
+Foam=smoothstep(1-white,1.42-white,torn)*saturate(white*3)*(.55+.45*saturate(fine*1.6));
+// From twenty metres on the picture of the lace has run together to one grey, and cut at a height it was all white, with an edge like paint: there it is as thick as the lace is on the whole.
+float blur=saturate(log2(max(max(length(DX),length(DY)),.01)/1.2)/4);
+Foam=lerp(Foam,.75*white*white*(.55+1.1*gust),blur)*saturate(1-Depth/90000);
 Shine=lerp(lerp(.05,.2,calm),.7,Foam);
 return normalize(float3(-g*1.0-slope,1));''', KIND.CMOT_FLOAT3, ['P', 'Clock', 'Rough', 'Shore', 'W', 'F', 'DX', 'DY', 'Depth', 'Rain'], [('Foam', KIND.CMOT_FLOAT1), ('Shine', KIND.CMOT_FLOAT1)])
     for a, n in ((xy, 'P'), (clock, 'Clock'), (rough, 'Rough'), (shore, 'Shore'), (number(m, 'Rain', 0.), 'Rain'), (w, 'W'), (foam_, 'F'), (link(xy, node(m, u.MaterialExpressionDDX)), 'DX'), (link(xy, node(m, u.MaterialExpressionDDY)), 'DY'), (node(m, u.MaterialExpressionPixelDepth), 'Depth')): link(a, face, n)

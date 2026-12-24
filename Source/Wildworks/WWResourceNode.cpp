@@ -53,6 +53,7 @@ void AWWResourceNode::OnConstruction(const FTransform& Transform)
 	Trunk->SetCollisionObjectType(ECC_Destructible);
 	Trunk->SetRelativeLocation(Axis + FVector(0, 0, 200));
 	Trunk->SetCollisionEnabled(TrunkRadius > 0.f ? ECollisionEnabled::QueryAndPhysics : ECollisionEnabled::NoCollision);
+	if (TrunkRadius > 0.f) Mesh->SetCollisionObjectType(ECC_Destructible); // the broad trees have posts of their own along the trunk and its limbs (Tools/tree_sockets.py)
 }
 
 void AWWResourceNode::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const

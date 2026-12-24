@@ -250,6 +250,30 @@ void UGenesisSession::BodyTest(float Dt)
 				Expect(bStands&&Then>=Most-2&&Same==Then&&N->OwnStump(),FString::Printf(TEXT("%s: eight blows in eight places and it stands (%d of %d left), %d more in one place fell it, %s"),*Look->GetName(),Then,Most,Same,N->Carved()||N->OwnStump()?TEXT("cut for real"):TEXT("PAINTED ONLY")));
 				N->Destroy();
 			}
+		// Under a low crown one walks in as far as the wood: its leaves stop neither him nor the axe.
+		if (!bBegun&&Case==4&&Try==0)
+			for (const TCHAR* Kind:{TEXT("Rowan"),TEXT("Apple"),TEXT("Hawthorn"),TEXT("Yew"),TEXT("DatePalmClump"),TEXT("CoconutPalm")})
+			{
+				auto* Look=LoadObject<UStaticMesh>(nullptr,*FString::Printf(TEXT("/Game/Genesis/Found/GX_Tree_%s/StaticMeshes/GX_Tree_%s.GX_Tree_%s"),Kind,Kind,Kind));
+				if (!Look) {Expect(false,FString::Printf(TEXT("no model %s"),Kind));continue;}
+				const FTransform Spot(Land(Origin+FVector(900,-700,0)));
+				auto* N=C->GetWorld()->SpawnActorDeferred<AWWResourceNode>(AWWResourceNode::StaticClass(),Spot,nullptr,nullptr,ESpawnActorCollisionHandlingMethod::AlwaysSpawn);
+				N->Mesh->SetStaticMesh(Look);N->Item="Wood";N->RequiredTool=EWWTool::Axe;N->Hits=6;N->YieldPerHit=2;N->TrunkRadius=28;N->FallSeconds=2.6f;
+				N->FinishSpawning(Spot);
+				const FVector Stem=N->Trunk->GetComponentLocation()*FVector(1,1,0)+FVector(0,0,Spot.GetLocation().Z);
+				int32 Held=0,Open=0,Leaves=0;
+				for (int32 A=0;A<12;A++)
+				{
+					const FVector Side=FRotator(0,30.f*A,0).Vector(),High(0,0,Half+25);
+					FHitResult H;FCollisionQueryParams Q(NAME_None,false,C);
+					if (!C->GetWorld()->SweepSingleByChannel(H,Stem+Side*260+High,Stem+High,FQuat::Identity,ECC_Pawn,FCollisionShape::MakeCapsule(Wide,Half),Q)) Open++;
+					else if (H.GetActor()==N&&FVector::Dist2D(H.Location,Stem)>Wide+N->TrunkRadius+70) Held++;
+					FCollisionQueryParams Fine(NAME_None,true,C);
+					if (FHitResult W;N->Mesh->LineTraceComponent(W,Stem+Side*260+FVector(0,0,150),Stem+FVector(0,0,150),Fine)&&FVector::Dist2D(W.ImpactPoint,Stem)>N->TrunkRadius+90) Leaves++;
+				}
+				Expect(!Open&&Held<=4&&Leaves<=4,FString::Printf(TEXT("%s: a walker comes up to the trunk (held off on %d of 12 sides, through it on %d), the axe's way is free of leaves (%d of 12 not)"),Kind,Held,Open,Leaves));
+				N->Destroy();
+			}
 		// An old giant, and one who keeps the button down: the aim wanders a hand up and down, and it goes all the same.
 		if (Case==4&&Try==0&&!bBegun)
 		{

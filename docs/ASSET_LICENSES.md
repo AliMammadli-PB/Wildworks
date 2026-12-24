@@ -383,4 +383,4 @@ Our own drawing; colour from Poly Haven brown_mud_03 (CC0).
 ## The menus (`Content/Genesis/Fonts`, `Content/Genesis/Menu`)
 
 - `BarlowCondensed-Medium/SemiBold/Bold.ttf`: Barlow Condensed (The Barlow Project Authors, https://github.com/jpt/barlow), SIL Open Font License 1.1. The licence lies beside the files and in `Content/Genesis/Licenses/THIRD_PARTY.txt`.
-- `Title.jpg`: a picture of our own game, the lighthouse at night. For the time being: a larger one without the hand and the HUD is to take its place.
+- `Title.jpg`: made by the game's owner with ChatGPT, 24 December 2026. Cut to 16:9 and enlarged from 1672 x 941 to 2560 x 1440; nothing in it is redrawn.

@@ -1,3 +1,4 @@
+import math
 """The friends, made from Reom (CC-BY: ComplexAce, Hope; CharMorph) : one body, their own shapes, skin and hair. Read by the shots of the new film."""
 import bpy, os, math, random
 import numpy as np
@@ -23,6 +24,27 @@ def calm(i):
     """The pictures of the face carry a pure red inside the lids: make it the pink of a real lid."""
     if i.get('calm'): return
     a = np.empty(i.size[0] * i.size[1] * 4, 'f'); i.pixels.foreach_get(a); a = a.reshape(-1, 4); k = np.clip((a[:, 0] - a[:, 1] - .30) / .14, 0, 1)[:, None] * (a[:, :1] > .55); a[:, :3] = a[:, :3] * (1 - k) + np.array([.80, .56, .50], 'f') * k; i.pixels.foreach_set(a.ravel()); i.pack(); i['calm'] = 1
+def micro(tree):
+    """What makes skin read as skin close up: light that stays near the surface, pores, uneven colour, a broken shine."""
+    N, L = tree.nodes, tree.links.new; b = next((n for n in N if n.type == 'BSDF_PRINCIPLED'), None)
+    if not b or N.get('Pores'): return
+    b.inputs['Subsurface Scale'].default_value = .0036; b.inputs['Subsurface Radius'].default_value = (1., .38, .20); b.inputs['Subsurface Anisotropy'].default_value = .3
+    uv = N.new('ShaderNodeTexCoord'); v = N.new('ShaderNodeTexVoronoi'); v.name = 'Pores'; v.inputs['Scale'].default_value = 330; v.inputs['Randomness'].default_value = 1; f = N.new('ShaderNodeTexNoise'); f.inputs['Scale'].default_value = 170; f.inputs['Detail'].default_value = 6; f.inputs['Roughness'].default_value = .7; big = N.new('ShaderNodeTexNoise'); big.inputs['Scale'].default_value = 16; big.inputs['Detail'].default_value = 7; big.inputs['Roughness'].default_value = .66
+    for t in (v, f, big): L(uv.outputs['UV'], t.inputs['Vector'])
+    m = N.new('ShaderNodeMath'); m.operation = 'MULTIPLY_ADD'; L(v.outputs['Distance'], m.inputs[0]); m.inputs[1].default_value = .55; L(f.outputs[0], m.inputs[2]); u = N.new('ShaderNodeBump'); u.inputs['Strength'].default_value = .8; u.inputs['Distance'].default_value = .00034; L(m.outputs[0], u.inputs['Height'])
+    for i, make in (('Normal', None), ('Base Color', 1), ('Roughness', 2)):
+        k = b.inputs[i]; was = k.links[0].from_socket if k.is_linked else None
+        if make is None:
+            if was: L(was, u.inputs['Normal'])
+            L(u.outputs[0], k)
+        elif was:
+            r = N.new('ShaderNodeMapRange'); r.inputs[1].default_value, r.inputs[2].default_value = .32, .70; L((big if make == 1 else f).outputs[0], r.inputs[0]); r.inputs[3].default_value, r.inputs[4].default_value = (1.10, .88) if make == 1 else (.80, 1.22)
+            if make == 1: d_ = N.new('ShaderNodeValue'); d_.name = 'Dirt'; d_.outputs[0].default_value = 0; dn = N.new('ShaderNodeTexNoise'); dn.inputs['Scale'].default_value = 9; dn.inputs['Detail'].default_value = 9; dn.inputs['Roughness'].default_value = .72; L(uv.outputs['UV'], dn.inputs['Vector']); dr = N.new('ShaderNodeMapRange'); dr.inputs[1].default_value, dr.inputs[2].default_value = .50, .68; L(dn.outputs[0], dr.inputs[0]); dm = N.new('ShaderNodeMath'); dm.operation = 'MULTIPLY'; L(dr.outputs[0], dm.inputs[0]); L(d_.outputs[0], dm.inputs[1]); dx = N.new('ShaderNodeMix'); dx.data_type = 'RGBA'; L(dm.outputs[0], dx.inputs[0]); L(was, dx.inputs[6]); dx.inputs[7].default_value = (.085, .055, .035, 1); was = dx.outputs[2]; q = N.new('ShaderNodeCombineXYZ'); h = N.new('ShaderNodeMath'); h.operation = 'POWER'; h.inputs[1].default_value = 1.9; L(r.outputs[0], h.inputs[0]); L(r.outputs[0], q.inputs[0]); L(h.outputs[0], q.inputs[1]); L(h.outputs[0], q.inputs[2]); x = N.new('ShaderNodeVectorMath'); x.operation = 'MULTIPLY'; L(was, x.inputs[0]); L(q.outputs[0], x.inputs[1]); L(x.outputs[0], k)
+            else: x = N.new('ShaderNodeMath'); x.operation = 'MULTIPLY'; L(was, x.inputs[0]); L(r.outputs[0], x.inputs[1]); L(x.outputs[0], k)
+def dirty(e, much):
+    for m in D.objects[e['body']].data.materials:
+        for n in m.node_tree.nodes:
+            if n.type == 'GROUP' and n.node_tree.nodes.get('Dirt'): n.node_tree.nodes['Dirt'].outputs[0].default_value = much
 def body(name, shape, skin, size='4K'):
     with D.libraries.load(os.path.join(SRC, 'char.blend')) as (a, b): b.objects = ['cm_reom']; b.materials = [m for m in a.materials if m in SLOTS]
     o = b.objects[0]; mats = {m.name.split('.')[0]: m for m in b.materials}; me = o.data; o.name = me.name = name; bpy.context.scene.collection.objects.link(o); at = np.empty(len(me.polygons), 'i'); me.polygons.foreach_get('material_index', at); me.materials.clear(); seen = set()   # clear() forgets which face has which
@@ -31,8 +53,9 @@ def body(name, shape, skin, size='4K'):
     for m in mats.values():
         for n in m.node_tree.nodes:
             if n.type == 'GROUP':
-                for k, v in {'Yellowness': .12, 'Redness': .22, 'Global Bump Strength': 2.2, **skin}.items():
+                for k, v in {'Yellowness': .12, 'Redness': .22, 'Global Bump Strength': 2.2, 'Lip Strength': .62, **skin}.items():
                     if k in n.inputs: n.inputs[k].default_value = v
+                if m.name.split('_', 1)[1] in ('Face', 'Torso', 'Arms', 'Legs'): micro(n.node_tree)
     co = np.empty(len(me.vertices) * 3, 'f'); me.vertices.foreach_get('co', co); co = co.reshape(-1, 3)
     if os.path.exists(os.path.join(SRC, 'morphs', 'L1', 'Default.npy')): co = np.load(os.path.join(SRC, 'morphs', 'L1', 'Default.npy')).copy()
     for k, v in shape.items(): morph(co, k, v)
@@ -240,7 +263,7 @@ def sheet(name, rows, look, thick=.0016, level=1, closed=True):
     """A surface through rings of points: a collar, a cuff, a hood."""
     k, n = len(rows), len(rows[0]); f = [(i * n + j, i * n + (j + 1) % n, (i + 1) * n + (j + 1) % n, (i + 1) * n + j) for i in range(k - 1) for j in range(n if closed else n - 1)]; m = D.meshes.new(name); m.from_pydata(np.concatenate(rows).tolist(), [], f); u = m.attributes.new('rest', 'FLOAT_VECTOR', 'POINT'); R = np.array(rows); run = np.cumsum(np.linalg.norm(np.diff(R.mean(0), axis=0, prepend=R.mean(0)[-1:]), axis=1)); up = np.r_[0, np.cumsum(np.linalg.norm(np.diff(R, axis=0), axis=2).mean(1))]
     u.data.foreach_set('vector', np.stack([np.tile(run, k), np.zeros(k * n), np.repeat(up, n)], 1).astype('f').ravel()); m.attributes.new('restn', 'FLOAT_VECTOR', 'POINT').data.foreach_set('vector', np.tile([0, -1., 0], (k * n, 1)).astype('f').ravel()); m.shade_smooth(); return finish(name, m, look, thick, level)
-def cloth_look(name, fabric, rgb, scale=.25, bump=1., worn=.25, rough=.0, sheen=.25, turn=False, keep=.0):
+def cloth_look(name, fabric, rgb, scale=.25, bump=1., worn=.25, rough=.0, sheen=.25, turn=False, keep=.0, seams=False, creased=1.):
     """A woven or knitted material: the weave from Poly Haven (CC0), our own colour, wear and dirt on top."""
     m = D.materials.new(name); m.use_nodes = True; t = m.node_tree; N = t.nodes; L = t.links.new; b = N['Principled BSDF']
     def nd(k, **v):
@@ -257,7 +280,27 @@ def cloth_look(name, fabric, rgb, scale=.25, bump=1., worn=.25, rough=.0, sheen=
     col, hi, ro = pic('col', False), pic('disp'), pic('rough'); bw = nd('RGBToBW'); L(col.outputs[0], bw.inputs[0]); px = np.empty(col.image.size[0] * col.image.size[1] * 4, 'f'); col.image.pixels.foreach_get(px); mean = float(px.reshape(-1, 4)[::97, :3].mean()); lin = mean ** 2.2
     big = nd('TexNoise'); big.inputs['Scale'].default_value = 7; big.inputs['Detail'].default_value = 8; big.inputs['Roughness'].default_value = .62; L(r.outputs['Vector'], big.inputs['Vector']); mr = nd('MapRange'); mr.inputs[1].default_value, mr.inputs[2].default_value, mr.inputs[3].default_value, mr.inputs[4].default_value = .35, .7, 1 - worn, 1 + worn * .8; L(big.outputs[0], mr.inputs[0])
     d = nd('Math', operation='DIVIDE'); L(bw.outputs[0], d.inputs[0]); d.inputs[1].default_value = max(lin, .01); e = nd('Math', operation='MULTIPLY'); L(d.outputs[0], e.inputs[0]); L(mr.outputs[0], e.inputs[1]); c = nd('VectorMath', operation='SCALE'); c.inputs[0].default_value = rgb; L(e.outputs[0], c.inputs[3]); L(c.outputs[0], b.inputs['Base Color'])
-    if hi: bu = nd('Bump'); bu.inputs['Strength'].default_value = min(1, .55 * bump); bu.inputs['Distance'].default_value = .0012 * bump; L(hi.outputs[0], bu.inputs['Height']); L(bu.outputs[0], b.inputs['Normal'])
+    # creases that the cloth solver is too coarse for, seams with their pucker, and the pale rubbed edge along them
+    cr = nd('TexNoise'); cr.inputs['Scale'].default_value = 38; cr.inputs['Detail'].default_value = 5; cr.inputs['Distortion'].default_value = 1.6; L(r.outputs['Vector'], cr.inputs['Vector']); s0 = nd('SeparateXYZ'); L(r.outputs['Vector'], s0.inputs[0])
+    def op(k, a, b_=None, c_=None):
+        n = nd('Math', operation=k)
+        for i, x in enumerate((a, b_, c_)):
+            if x is None: continue
+            if isinstance(x, (int, float)): n.inputs[i].default_value = x
+            else: L(x, n.inputs[i])
+        return n.outputs[0]
+    def line(v, at, w): return op('EXPONENT', op('MULTIPLY', op('POWER', op('DIVIDE', op('SUBTRACT', v, at), w), 2.), -1.))
+    ax = op('ABSOLUTE', s0.outputs[0]); inside = op('LESS_THAN', ax, .168); trunk_ = op('GREATER_THAN', s0.outputs[2], 1.02); wob = op('MULTIPLY_ADD', op('SUBTRACT', s0.outputs[2], 1.42), .22, .168)
+    lines = [op('MULTIPLY', line(ax, wob, .0016), op('GREATER_THAN', s0.outputs[2], 1.27)), op('MULTIPLY', line(s0.outputs[2], 1.425, .0014), inside)] if seams else []
+    seam = lines[0] if lines else None
+    for x in lines[1:]: seam = op('MAXIMUM', seam, x)
+    if seam is not None:
+        near = op('MAXIMUM', op('MULTIPLY', line(ax, wob, .010), op('GREATER_THAN', s0.outputs[2], 1.27)), op('MULTIPLY', line(s0.outputs[2], 1.425, .010), inside)); st = op('GREATER_THAN', op('SINE', op('MULTIPLY', op('ADD', s0.outputs[2], s0.outputs[0]), 2 * math.pi / .0042)), -.2)
+        tone = op('MULTIPLY', op('SUBTRACT', 1., op('MULTIPLY', seam, .62)), op('ADD', 1., op('MULTIPLY', near, .16))); L(op('MULTIPLY', e.outputs[0], tone), c.inputs[3])
+    fold = nd('Bump'); fold.inputs['Strength'].default_value = .55; fold.inputs['Distance'].default_value = .0042 * creased; h_ = cr.outputs[0]
+    if seam is not None: h_ = op('SUBTRACT', op('ADD', h_, op('MULTIPLY', op('MULTIPLY', near, cr.outputs[0]), .9)), op('MULTIPLY', seam, .55))
+    L(h_, fold.inputs['Height']); L(fold.outputs[0], b.inputs['Normal'])
+    if hi: bu = nd('Bump'); bu.inputs['Strength'].default_value = min(1, .75 * bump); bu.inputs['Distance'].default_value = .0014 * bump; L(hi.outputs[0], bu.inputs['Height']); L(fold.outputs[0], bu.inputs['Normal']); L(bu.outputs[0], b.inputs['Normal'])
     if ro: a_ = nd('Math', operation='ADD', use_clamp=True); a_.inputs[1].default_value = rough; L(ro.outputs[0], a_.inputs[0]); L(a_.outputs[0], b.inputs['Roughness'])
     b.inputs['Sheen Weight'].default_value = sheen; b.inputs['Sheen Roughness'].default_value = .45; b.inputs['Specular IOR Level'].default_value = .25; return m
 def metal(name, rgb=(.42, .38, .30), rough=.38): m = D.materials.new(name); m.use_nodes = True; b = m.node_tree.nodes['Principled BSDF']; b.inputs['Base Color'].default_value = (*rgb, 1); b.inputs['Metallic'].default_value = 1; b.inputs['Roughness'].default_value = rough; return m

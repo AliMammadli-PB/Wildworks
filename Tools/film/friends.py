@@ -1,9 +1,9 @@
 """Ali, Nigar and Rauf, dressed and posed: friend('ali', pose, mood) puts one of them in the scene, standing at the origin and looking to -y."""
 from person import *
 LOOK = {
-    'ali': (dict(Race_MiddleEastern=.8, Neck_Girth=.2), dict(Melanin=.20)),
-    'nigar': (dict(Body_FemaleNew=1., Race_MiddleEastern=.15, Jaw_Mandible=-.9, Nose_NoseHeight=-.3), dict(Melanin=.10, Estrogen=1.)),
-    'rauf': (dict(Race_Whiteman=.35, Race_MiddleEastern=.35, Body_ReomFat=.35, Jaw_Mandible=1.2, Cheeks_Zygomatic_Bone=.8, Nose_NoseHeight=-.6, Neck_Girth=.9), dict(Melanin=.12)),
+    'ali': (dict(Race_MiddleEastern=.8, Neck_Girth=.2), dict(Melanin=.20, Age=.45)),
+    'nigar': (dict(Body_FemaleNew=1., Race_MiddleEastern=.15, Jaw_Mandible=-.9, Nose_NoseHeight=-.3), dict(Melanin=.10, Estrogen=1., Age=.12)),
+    'rauf': (dict(Race_Whiteman=.35, Race_MiddleEastern=.35, Body_ReomFat=.35, Jaw_Mandible=1.2, Cheeks_Zygomatic_Bone=.8, Nose_NoseHeight=-.6, Neck_Girth=.9), dict(Melanin=.12, Age=.35)),
 }
 HEIGHT = {'ali': 1.0, 'nigar': .955, 'rauf': 1.03}
 def grid(c, x, z, out, nx=12, nz=12, side=-1):
@@ -39,15 +39,16 @@ def suit(name, o, co, W, a, kind, pal, frames=(26, 12)):
     if kind != 'suit': h = pick(c, R, np.array([0, neck[1], low]), .2); cuff(ring(c.p[h], 160), np.array([0, 0, -1.]), pal['rib'], .055, .965)
     if kind == 'jacket':
         prof = ((-.004, 0, 1), (.014, -.004, 1), (.030, -.009, 1), (.041, -.010, 1), (.046, -.004, 1), (.040, .004, 1), (.018, .011, 1), (-.002, .017, 1), (-.012, .019, 1)); sheet('Collar', [roll(raw - up * .006, 2)] + [roll(e + up * u + out * v, 2) for u, v, _ in prof], pal['main'], .0022, 2, False)
-        zipper(c, z0, neck[2] - .035, 0., pal['tape'], pal['metal'])
+        zipper(c, z0, neck[2] - .012, 0., pal['tape'], pal['metal'])
         for x in (-.078, .078): pocket(c, x, neck[2] - .235, neck[2] - .115, .092, pal['main'])
         shirt(o, co, W, a, pal['under'], HEAD, neck)
     if kind == 'suit':
-        prof = ((-.004, 0), (.010, -.003), (.024, -.005), (.036, -.003), (.040, .003)); sheet('Collar', [roll(raw - up * .006, 1)] + [roll(e + up * u + out * v, 1) for u, v in prof], pal['main'], .0024, 2, False); zipper(c, .98, neck[2] - .04, 0., pal['tape'], pal['metal'])
+        prof = ((-.004, 0), (.010, -.003), (.024, -.005), (.036, -.003), (.040, .003)); sheet('Collar', [roll(raw - up * .006, 1)] + [roll(e + up * u + out * v, 1) for u, v in prof], pal['main'], .0024, 2, False); zipper(c, .98, neck[2] - .014, 0., pal['tape'], pal['metal'])
         for x in (-.075, .075): pocket(c, x, neck[2] - .20, neck[2] - .115, .080, pal['main'], .026)
         shirt(o, co, W, a, pal['under'], HEAD, neck, 'suit')
     if kind == 'hoodie':
-        wide = np.clip(np.cos(way) * -.5 + .5, 0, 1)[:, None] ** 1.2; back = np.array([0, 1., 0]); prof = ((-.006, .0, 0), (.022, .006, .03), (.044, .016, .10), (.050, .030, .22), (.036, .046, .42), (.004, .056, .66), (-.040, .056, .85), (-.075, .040, .95), (-.088, .015, .90), (-.070, -.004, .8)); rng = np.random.default_rng(5); wob = lambda k: (np.sin(way * 3 + k * .7) * .004 + np.sin(way * 7 - k) * .002)[:, None] * wide
+        shirt(o, co, W, a, pal['under'], HEAD, neck)
+        wide = np.clip(np.cos(way) * -.5 + .5, 0, 1)[:, None] ** 1.2; back = np.array([0, 1., 0]); prof = ((-.006, .0, 0), (.012, .002, .03), (.022, .006, .10), (.026, .014, .22), (.020, .028, .42), (.004, .056, .66), (-.040, .056, .85), (-.075, .040, .95), (-.088, .015, .90), (-.070, -.004, .8)); rng = np.random.default_rng(5); wob = lambda k: (np.sin(way * 3 + k * .7) * .004 + np.sin(way * 7 - k) * .002)[:, None] * wide
         sheet('Hood', [raw - up * .008] + [e + up * (u * (.55 + .45 * wide) if u < 0 else u * (.75 + .5 * wide)) + out * (v * (.45 + .9 * wide) + wob(k)) + back * w * .055 * wide for k, (u, v, w) in enumerate(prof)], pal['main'], .004, 2)
         w = .125; sheet('Kangaroo', grid(c, (-w, w), (low + .012, low + .165), .004, 28, 14), pal['main'], .003, 1, False)
         for x in (-1, 1):
@@ -98,9 +99,9 @@ def plain_dark(): m = D.materials.new('Band'); m.use_nodes = True; b = m.node_tr
 def palette(who):
     if who in _pal: return _pal[who]
     C = cloth_look; tape = C('Tape', 'hessian_230', (.02, .02, .016), .06); brass = metal('Brass'); under = C('Under' + who, 'cotton_jersey', {'ali': (.10, .10, .10), 'nigar': (.45, .43, .38), 'rauf': (.3, .3, .3)}[who], .15, .8, .15)
-    if who == 'ali': p = dict(main=C('Olive', 'stretch_poplin', (.085, .090, .045), .30, 1.3, .35), rib=C('RibA', 'ribbed_corduroy', (.030, .032, .022), .10, 1.4, .2, turn=True))
-    if who == 'nigar': p = dict(main=C('Orange', 'terlenka', (.52, .125, .022), .27, 1.2, .3), rib=C('RibN', 'terlenka', (.42, .10, .02), .27, 1.2, .3), tight=.90, grow=.035)
-    if who == 'rauf': p = dict(main=C('Blue', 'jogging_melange', (.035, .075, .165), .27, 1.5, .25), rib=C('RibR', 'ribbed_corduroy', (.030, .062, .135), .09, 1.2, .2, turn=True), cord=C('CordR', 'hessian_230', (.5, .5, .46), .05), cap=C('CapR', 'stretch_poplin', (.028, .060, .150), .22, 1.2, .25), grow=.045, bend=.6, leash=.036)
+    if who == 'ali': p = dict(main=C('Olive', 'stretch_poplin', (.085, .090, .045), .30, 1.3, .45, seams=True), rib=C('RibA', 'ribbed_corduroy', (.030, .032, .022), .10, 1.4, .2, turn=True))
+    if who == 'nigar': p = dict(main=C('Orange', 'terlenka', (.52, .125, .022), .27, 1.2, .4, seams=True), rib=C('RibN', 'terlenka', (.42, .10, .02), .27, 1.2, .3), tight=.90, grow=.035)
+    if who == 'rauf': p = dict(main=C('Blue', 'jogging_melange', (.035, .075, .165), .27, 1.5, .35, seams=True, creased=.6), rib=C('RibR', 'ribbed_corduroy', (.030, .062, .135), .09, 1.2, .2, turn=True), cord=C('CordR', 'hessian_230', (.5, .5, .46), .05), cap=C('CapR', 'stretch_poplin', (.028, .060, .150), .22, 1.2, .25), grow=.045, bend=.6, leash=.036)
     p.update(legs=C('Legs' + who, 'denim_fabric', (.055, .060, .072) if who == 'ali' else (.10, .085, .062), .22, 1.2, .35), boot=boot_look(who), sole=C('Sole' + who, 'hessian_230', (.016, .015, .014), .1, 1., .2), tape=tape, metal=brass, under=under); _pal[who] = p; return p
 def head_hair(who, o, co, sk, rng):
     H = []; dark = hair_look(who + 'Hair', {'ali': .93, 'nigar': .85, 'rauf': .88}[who])
@@ -113,10 +114,10 @@ def head_hair(who, o, co, sk, rng):
     if who == 'nigar':
         tie = np.array([-.012, .170, 1.655]); r, n, u = sow(sk, scalp(1.779, .003, 1.728), 62000, rng); part = np.array([.018, 0, 0]); dist = np.linalg.norm(r - tie, axis=1); s0 = np.sign(r[:, 0] - .018 + 1e-6)[:, None]
         def comb(p): v = tie - p; far = np.linalg.norm(v, axis=1)[:, None]; front_ = np.clip((.10 - p[:, 1:2]) / .10, 0, 1); return unit(unit(v) + front_ * np.c_[s0[:, 0] * .75, 0 * p[:, 0] + .1, 0 * p[:, 0] - .35]) * np.minimum(1, far / .02)
-        full = .0035 + .013 * np.clip((r[:, 2] - 1.70) / .06, 0, 1) * (.25 + .75 * rng.random(len(r))); P = grow(sk, r, n, dist * 1.22, comb, 18, .60, .16, .03, rng, .03, (110, .6), .0035); lift = np.sin(np.linspace(0, 1, 18) ** .8 * np.pi)[None, :, None]; P = P + unit(P - [0, .062, 1.71]) * full[:, None, None] * lift; k = len(P); a = rng.random((k, 1)) * 6.28; q = np.sqrt(rng.random((k, 1))); tail = [P]; L = .27 + .07 * rng.random((k, 1)); Q = np.array([tie, tie + [-.002, .034, -.004], tie + [-.008, .066, -.045], tie + [-.012, .078, -.120], tie + [-.010, .074, -.215], tie + [-.006, .066, -.320]])
+        full = .0035 + .013 * np.clip((r[:, 2] - 1.70) / .06, 0, 1) * (.25 + .75 * rng.random(len(r))); P = grow(sk, r, n, dist * 1.22, comb, 18, .60, .16, .03, rng, .055, (70, .8), .0035); lift = np.sin(np.linspace(0, 1, 18) ** .8 * np.pi)[None, :, None]; P = P + unit(P - [0, .062, 1.71]) * full[:, None, None] * lift; k = len(P); a = rng.random((k, 1)) * 6.28; q = np.sqrt(rng.random((k, 1))); tail = [P]; L = .27 + .07 * rng.random((k, 1)); Q = np.array([tie, tie + [-.002, .034, -.004], tie + [-.008, .066, -.045], tie + [-.012, .078, -.120], tie + [-.010, .074, -.215], tie + [-.006, .066, -.320]])
         for s in range(1, 17):
             t = s / 16; e = np.clip(t * (.80 + .7 * (L - .27)), 0, .9999) * (len(Q) - 1); i = np.minimum(e.astype(int), len(Q) - 2); w = e - i; g = lambda j: Q[np.clip(j, 0, len(Q) - 1)][:, 0]; c = .5 * (2 * g(i) + (g(i + 1) - g(i - 1)) * w + (2 * g(i - 1) - 5 * g(i) + 4 * g(i + 1) - g(i + 2)) * w ** 2 + (3 * g(i) - g(i - 1) - 3 * g(i + 1) + g(i + 2)) * w ** 3); R = (.010 + .020 * np.sin(min(t * 1.6, 1) * 1.57) * (1 - .72 * t * t)) * q; tail.append((c + np.c_[np.cos(a) * R, np.sin(a) * R * .8, np.sin(a * 2) * R * .3] + np.c_[.005 * np.sin(t * 8 + a), .005 * np.cos(t * 7 + a * 2), 0 * a])[:, None])
-        H.append(strands('hair', np.concatenate(tail, 1), .000042, dark)); band = np.linspace(0, 6.283, 25); H.append(cord('Band', np.c_[tie[0] + np.cos(band) * .012, tie[1] + .006 + np.sin(band) * .009, tie[2] + np.sin(band) * .006 - .002], .0032, plain_dark())); m = 150; t = rng.integers(0, 6, m); X = np.array([-.058, -.052, -.030, .036, .054, .060])[t] + rng.normal(0, .0022, m); front = sk[0][:, 1] < .10; F_ = sk[0][front]; r0 = F_[near_tree(F_[:, [0, 2]]).query(np.c_[X, 1.782 - 5 * np.maximum(abs(X) - .035, 0) ** 1.3 + rng.normal(0, .002, m)])[1]]; W_ = np.array([.13, .10, .07, .08, .12, .14])[t] * rng.uniform(.75, 1, m)   # a few locks that got loose
+        H.append(strands('hair', np.concatenate(tail, 1), .000042, dark)); band = np.linspace(0, 6.283, 25); H.append(cord('Band', np.c_[tie[0] + np.cos(band) * .012, tie[1] + .006 + np.sin(band) * .009, tie[2] + np.sin(band) * .006 - .002], .0032, plain_dark())); m = 420; t = rng.integers(0, 6, m); X = np.array([-.058, -.052, -.030, .036, .054, .060])[t] + rng.normal(0, .0022, m); front = sk[0][:, 1] < .10; F_ = sk[0][front]; r0 = F_[near_tree(F_[:, [0, 2]]).query(np.c_[X, 1.782 - 5 * np.maximum(abs(X) - .035, 0) ** 1.3 + rng.normal(0, .002, m)])[1]]; W_ = np.array([.13, .10, .07, .08, .12, .14])[t] * rng.uniform(.75, 1, m)   # a few locks that got loose
         H.append(strands('locks', grow(sk, r0, unit(r0 - [0, .06, 1.70]), W_, lambda p: unit(np.c_[np.sign(p[:, 0]) * .30 + .3 * np.sin(p[:, 2] * 60 + t), 0 * p[:, 0] - .20, 0 * p[:, 0] - 1.]), 18, .86, .75, .20, rng, .05, (25, .7), .004), .000042, dark)); H += [brows(o, sk, dark, rng, 360, .0036, .0065), lashes(o, sk, dark, .0088, rng)]
     return H
 def friend(who, pose, face=None, clothes=True, hair=True, seed=3, size='4K', gaze=(0, 0), frames=(26, 12), at=(0, 0, 0), turn_z=0, hands=None, grip=None, wear=None, below=False):

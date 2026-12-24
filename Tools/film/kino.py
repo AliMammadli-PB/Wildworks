@@ -46,21 +46,25 @@ W_ = RIG.matrix_world
 def seg(n): b = B[n]; return W_ @ b.head, W_ @ b.tail
 def gap(p, c, ax): v = p - c; return (v - ax * v.dot(ax)).length
 def nearest(n, c, ax): h, t = seg(n); return min(gap(h.lerp(t, k / 6), c, ax) for k in range(1, 7))
-D_, T_ = Vector((.80, -.50, .10)), Vector((-.06, -.12, 1)); WAT = Vector((-.125, -.315, 1.385)); ELBOW = (-.30, .02, 1.18)
+D_, T_ = Vector((.80, -.50, .10)), Vector((-.06, -.12, 1)); WAT = Vector((-.125, -.315, 1.367)); ELBOW = (-.30, .02, 1.18)
 def elbow(p):
     n = next((x for x in ('IK-POLE-UpperArm.R', 'IK-POLE-P-UpperArm.R') if x in B), None); m = (W_ @ B[n].matrix).copy(); m.translation = p; put(n, m)
 hand(WAT, D_, T_); elbow((-.55, .10, .75))
 N_ = frame3(D_, T_).col[1].normalized(); AX = frame3(D_, T_).col[2].normalized(); kn, wr = seg('DEF-Wrist.R')[1], seg('DEF-Wrist.R')[0]
-palm = wr.lerp(kn, .80); side = 1 if (seg('Grab.R')[0] - palm).dot(N_) > 0 else -1; CEN = palm + N_ * side * (RAD + .019) + AX * .017
+palm = wr.lerp(kn, .80); side = 1 if (seg('Grab.R')[0] - palm).dot(N_) > 0 else -1; CEN = palm + N_ * side * (RAD + .019) + AX * .035
 CURL = {}
+def fan(q):   # no hand holds a mug with four fingers side by side like planks
+    for f, z in (('Index', 7), ('Middle', 1), ('Ring', -4), ('Pinky', -10)): b = B[f'FK-Finger_{f}1.R']; b.rotation_mode = 'XYZ'; b.rotation_euler = (0, 0, math.radians(z * q))
+    bpy.context.view_layer.update(); return (seg('DEF-Finger_Index3.R')[1] - seg('DEF-Finger_Pinky3.R')[1]).length
+FAN = 1 if fan(1) > fan(-1) else -1; SPREAD = {'Index': 7 * FAN, 'Middle': FAN, 'Ring': -4 * FAN, 'Pinky': -10 * FAN}
 for f in ('Index', 'Middle', 'Ring', 'Pinky'):   # every joint closes until its bone lies on the mug
     for k in (1, 2, 3):
         b = B[f'FK-Finger_{f}{k}.R']; b.rotation_mode = 'XYZ'; best = 0
         for g in range(0, 92, 3):
-            b.rotation_euler = (math.radians(g), 0, 0); bpy.context.view_layer.update()
+            b.rotation_euler = (math.radians(g), 0, math.radians(SPREAD[f]) if k == 1 else 0); bpy.context.view_layer.update()
             if nearest(f'DEF-Finger_{f}{k}.R', CEN, AX) < RAD + (.0085 if k < 3 else .0070): break
             best = g
-        b.rotation_euler = (math.radians(best), 0, 0); CURL[f, k] = best; bpy.context.view_layer.update()
+        b.rotation_euler = (math.radians(best), 0, math.radians(SPREAD[f]) if k == 1 else 0); CURL[f, k] = best; bpy.context.view_layer.update()
 def thumb(v):
     for k in (1, 2, 3): B[f'FK-Finger_Thumb{k}.R'].rotation_mode = 'XYZ'
     B['FK-Finger_Thumb1.R'].rotation_euler = [math.radians(x) for x in v[:3]]; B['FK-Finger_Thumb2.R'].rotation_euler = (math.radians(v[3]), 0, 0); B['FK-Finger_Thumb3.R'].rotation_euler = (math.radians(v[4]), 0, 0); bpy.context.view_layer.update()
@@ -68,7 +72,7 @@ def bad(v):   # the thumb lies on the near side of the mug, along it and a littl
     thumb(v); e = 0
     for n, w in (('DEF-Finger_Thumb2.R', 1), ('DEF-Finger_Thumb3.R', 2)):
         h, t = seg(n); e += w * sum(abs(gap(h.lerp(t, k / 3), CEN, AX) - RAD - .0085) + 3 * max(0, RAD + .006 - gap(h.lerp(t, k / 3), CEN, AX)) for k in (1, 2, 3))
-    tip = seg('DEF-Finger_Thumb3.R')[1]; e += .5 * abs((tip - CEN).dot(AX) - .008) + .25 * (tip - CEN - D_.normalized() * .03).length; return e + .00006 * sum(abs(x) for x in v)
+    tip = seg('DEF-Finger_Thumb3.R')[1]; e += .5 * abs((tip - CEN).dot(AX) + .010) + .25 * (tip - CEN - D_.normalized() * .03).length; return e + .00006 * sum(abs(x) for x in v)
 rnd = random.Random(3); V = [0., 0., 0., 10., 10.]; E_ = bad(V); LIM = [(-45, 45), (-40, 40), (-45, 45), (-5, 55), (-5, 55)]
 for q in range(900):
     s = 22 * (1 - q / 900) + 1.5; v = [min(hi, max(lo, x + rnd.gauss(0, s) * (rnd.random() < .6))) for x, (lo, hi) in zip(V, LIM)]; e = bad(v)
@@ -128,7 +132,7 @@ def act(f):
     # the mug comes down from the mouth and stops halfway
     g = smooth((t - HEAR - .25) / 1.5); p = Vector((-.135, -.300, 1.468)) + Vector((-.010, -.014, -.046)) * g + Vector((nz(t, 11, 1.1), nz(t, 12, 1.1), nz(t, 13, 1.3))) * .0016 + Vector((0, -.0012, .0016)) * br
     hand(p, D_ + Vector((0, 0, -.16 * (1 - g))), T_ + Vector((.08 * (1 - g), .20 * (1 - g), 0))); MUG.matrix_world = W_ @ WRIST.matrix @ MUG_IN_HAND
-    tap = smooth((t - 3.3) / .12) * (1 - smooth((t - 3.42) / .2)); eul('FK-Finger_Index1.R', CURL['Index', 1] - 7 * tap)
+    tap = smooth((t - 3.3) / .12) * (1 - smooth((t - 3.42) / .2)); eul('FK-Finger_Index1.R', CURL['Index', 1] - 7 * tap, 0, SPREAD['Index'])
     for n in ('FK-Head', 'FK-Neck', 'FK-Chest', 'FK-Shoulder.R', 'FK-Finger_Index1.R'): B[n].keyframe_insert('rotation_euler', frame=f)
     for n in ('Blink.L', 'Blink.R', 'ACT-Eyebrow_Inner.L', 'ACT-Eyebrow_Inner.R', 'ACT-Eyebrow_Outer.L', 'ACT-Eyebrow_Outer.R', 'ACT-Eyebrow_Mid', 'MSTR-TGT-Eyes'): B[n].keyframe_insert('location', frame=f)
     WRIST.rotation_mode = 'QUATERNION'; hand(p, D_ + Vector((0, 0, -.16 * (1 - g))), T_ + Vector((.08 * (1 - g), .20 * (1 - g), 0))); key(WRIST, f, 'location', 'rotation_quaternion'); key(MUG, f, 'location', 'rotation_quaternion')

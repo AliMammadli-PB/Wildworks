@@ -120,6 +120,7 @@ private:
 	class UDynamicMeshComponent* Face(USceneComponent* On, int32 Which, bool bUpper, float Side);
 	void Heal();
 	void Thud();
+	void Surface();
 	void ClearLog();
 	UFUNCTION(NetMulticast, Unreliable) void MulticastStruck(FVector At, FVector From);
 	void Say(const TArray<TObjectPtr<USoundBase>>& Set, FVector At, float Volume = 1.f, float Pitch = 1.f, bool bFar = false, USceneComponent* On = nullptr);

@@ -248,7 +248,7 @@ void UGenesisSession::ChestTest()
 			{
 				const FVector Way = FRotator(0, A, 0).Vector();
 				const double Brink = FMath::Min(Ext.X / FMath::Max(1e-3, FMath::Abs(Way.X)), Ext.Y / FMath::Max(1e-3, FMath::Abs(Way.Y)));
-				const FVector Eye = Mid + Way * (Brink + 280);
+				const FVector Eye = FVector(Mid.X, Mid.Y, Hull.Min.Z + 160) + Way * (Brink + 280); // where the eyes of one who stands there are: at half its height he looks into the belt's mouth
 				FHitResult Struck; FCollisionQueryParams Ask; Ask.bTraceComplex = true;
 				Met += Shell->GetStaticMeshComponent()->LineTraceComponent(Struck, Eye, Eye - Way * 350, Ask) && FVector::Dist(Eye, S->Units[Big].Pos) < 700;
 			}

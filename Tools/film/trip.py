@@ -1,9 +1,23 @@
 # The opening's first minute, 291 to 299: three who work in one room by the sea, a map between the tea glasses, a plane in the evening; and the grey morning after the jump.
 # Read by film.py after friends.py; its room, table and people are meeting()'s.
+def found(name, at, turn=0., size=1.):   # one of the game's own things
+    old = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=str(ROOT / f'Art/genesis/found/GX_{name}.glb')); e = empty(name); e.location = at; e.scale = [size] * 3; e.rotation_quaternion = Euler((0, 0, turn)).to_quaternion()
+    for o in [o for o in bpy.data.objects if o not in old and o is not e]: o.parent = o.parent or e
+    return e
+def evening_water():
+    m = paint('EveningSea', (.030, .060, .080), .10); t = m.node_tree; g, b = t.nodes.new('ShaderNodeNewGeometry'), t.nodes.new('ShaderNodeBump'); b.inputs['Distance'].default_value = .30; b.inputs['Strength'].default_value = .55; h = None
+    for scale, w in ((.16, 1.), (.75, .35), (2.6, .10)):
+        no = t.nodes.new('ShaderNodeTexNoise'); no.inputs['Scale'].default_value = scale; no.inputs['Detail'].default_value = 5.; t.links.new(g.outputs['Position'], no.inputs['Vector']); k = t.nodes.new('ShaderNodeMath'); k.operation = 'MULTIPLY_ADD'; k.inputs[1].default_value = w; t.links.new(no.outputs[0], k.inputs[0]); h and t.links.new(h.outputs[0], k.inputs[2]); h = k
+    t.links.new(h.outputs[0], b.inputs['Height']); t.links.new(b.outputs[0], t.nodes['Principled BSDF'].inputs['Normal']); return m
+def capes(far=1., low=0.):   # the other side of the bay, one behind the other
+    for k, (x, y, r) in enumerate(((190, -70, 0), (320, 60, 1), (420, -10, 2))): x, y = x * far, y * far; q = random.Random(k); w = 90 * far; top = [(x, y - w + w * 2 / 15 * i, low + far * (9 + 6 * q.random()) * math.sin(math.pi * (i + .3) / 15.6)) for i in range(16)]; mesh('Cape', [(x, y - w, low - 2)] + top + [(x, y + w, low - 2)], [tuple(range(18))], paint('Cape', (.20, .20, .24), 1., haze=True), False)
 def doorway(y0=-1.55, y1=-.35, high=2.15):   # the east wall with its door open on the evening sea
     bpy.data.objects.remove(bpy.data.objects['East']); wall_ = mats['Plaster'] if 'Plaster' in mats else bpy.data.materials['Plaster']; wood = surf('Jamb', 'wood_table_worn', 1.1, (.42, .36, .30), None, .6)
     mesh('East', *join([box(3.4, 3.5, -3.2, y0, 0, 3.1), box(3.4, 3.5, y1, WALL, 0, 3.1), box(3.4, 3.5, y0, y1, high, 3.1)]), wall_, False); mesh('Jambs', *join([box(3.36, 3.54, y0 - .02, y0 + .06, 0, high), box(3.36, 3.54, y1 - .06, y1 + .02, 0, high), box(3.36, 3.54, y0, y1, high - .06, high + .02)]), wood, False)
-    mesh('Quay', *box(3.5, 14, -9, 9, -.15, -.02), surf('Quay', 'asphalt_track', 5., (.72, .66, .58), None, .5), False); mesh('Out', *box(14, 4000, -3000, 3000, -3, -2.9), paint('EveningSea', (.05, .09, .12), .22), False)
+    mesh('Quay', *box(3.5, 14, -9, 9, -.15, -.02), surf('Quay', 'asphalt_track', 5., (.72, .66, .58), None, .5), False); mesh('Out', *box(9, 4000, -3000, 3000, -1.6, -1.5), evening_water(), False)
+    for y in (-4.2, -1.9, .4, 2.7): mesh('Post', *tube([(8.3, y, -.4), (8.3, y, .62)], .085, 12), surf('PostW', 'wood_table_worn', .8, (.42, .36, .30), None, .8), True)
+    mesh('PostRope', *join([tube([(8.3, a + (b - a) * k / 12, .46 - .30 * math.sin(math.pi * k / 12)) for k in range(13)], .017, 6) for a, b in ((-4.2, -1.9), (-1.9, .4), (.4, 2.7))]), paint('RopeOut', (.34, .27, .17), .9)); found('MotorBoat', (12.4, -3.6, -1.52), 1.75); found('Rowboat', (11.6, 1.5, -1.50), 1.35); thing('metal_jerrycan', (6.6, -2.75, -.02), .8); thing('old_military_crate', (7.4, .55, -.02), .3, .8)
+    capes()
     dawn(Vector((.90, -.34, .20)), 4., .5)
 def works(who, chart=False, lean=.17):
     w, p = meeting(who, chart, lean, False); doorway(); lamp('AREA', (3.2, -.95, 1.3), (0, -.2, 1.2), 95, 1.1, (1., .70, .42)); return p
@@ -26,7 +40,7 @@ def s291():
         for g in (f - 1, f, f + 1): y.rider.tell(g, (.16 * up, -.34 * (1 - up) + .06 * up))
         a = .55 * math.sin(4.2 * t) * (1 - up); at_ = tip + up_ * (.115 + .03 * up); d.location = at_; d.rotation_quaternion = (-up_).to_track_quat('Z', 'Y') @ Euler((0, 0, a)).to_quaternion()
         ax = r.rotation_quaternion @ Vector((0, 0, 1)); w = [clasped(y, 'R', f, at_ + up_ * .055, -up_, .0135, (.62, -.70, 0), off=.030), clasped(y, 'L', f, r.location - ax * .055, ax, .034, (-.80, -.45, 0), off=.030)]
-        at = Vector((.42 - .03 * t, -1.80 + .03 * t, 1.53)); to = Vector((.05, -.08, 1.455)); look(at, to, 0, .18, t, 131); L.data.dof.focus_distance = (at - Vector((-.14, -.06, 1.62))).length; return [r, d, *w]
+        at = Vector((.42 - .03 * t, -1.88 + .03 * t, 1.52)); to = Vector((.05, -.08, 1.43)); look(at, to, 0, .18, t, 131); L.data.dof.focus_distance = (at - Vector((-.14, -.06, 1.62))).length; return [r, d, *w]
     return go
 def s292():
     """An engine on the table; Rauf comes up from behind it, wiping nothing off"""
@@ -39,12 +53,12 @@ def s292():
     return go
 def s293():
     """Nigar in the open door with the sea behind; the plane's key goes round on a finger"""
-    p = works(()); L = camera(60, 2.8); n = beside('Nigar', 3.05, -.98, math.pi - .10, .0, .97); n.curl('L', .3, .25); n.curl('R', .95, .75); [n.bend(f'finger2-{j}.R', Vector(n.side['R'][0]).cross(-Vector(n.side['R'][1])), -.35) for j in (1, 2)]; n.rider.glad = .7; n.pose(Stand=1); st = paint('KeySteel', (.62, .60, .56), .25, 1.); k = empty('Key'); mesh('Ring', *tube([(.013 * math.cos(a), .013 * math.sin(a), 0) for a in np.linspace(0, 6.2832, 25)], .0011, 6), st, True, k); mesh('Bit', *join([box(.013, .062, -.003, .003, -.001, .001), box(.030, .062, -.005, .001, -.001, .001)]), st, False, k); mesh('Tag', *box(-.075, -.013, -.010, .010, -.0008, .0008), paint('Tag', (.75, .10, .04), .5), False, k)
+    p = works(()); L = camera(60, 2.8); n = beside('Nigar', 3.05, -.98, math.pi - .10, .0, .97); n.curl('L', .3, .25); n.curl('R', .95, .75); [n.bend(f'finger2-{j}.R', Vector(n.side['R'][0]).cross(-Vector(n.side['R'][1])), -.35) for j in (1, 2)]; n.rider.glad = .7; n.pose(Stand=1); st = paint('KeySteel', (.62, .60, .56), .25, 1.); k = empty('Key'); mesh('Ring', *tube([(.013 * math.cos(a), .013 * math.sin(a), 0) for a in np.linspace(0, 6.2832, 25)], .0011, 6), st, True, k); mesh('Bit', *join([box(.013, .062, -.003, .003, -.001, .001), box(.030, .062, -.005, .001, -.001, .001)]), st, False, k); mesh('Tag', *box(-.055, -.013, -.007, .007, -.0008, .0008), paint('Tag', (.75, .10, .04), .5), False, k)
     lamp('AREA', (1.6, -2.2, 1.9), (3.0, -.98, 1.45), 34, .9, (1., .82, .64))
     def go(t, f):
         heed(n, t, 5, -.03, turn=.06)
         for g in (f - 1, f, f + 1): n.rider.tell(g, (.05, .0))
-        tip = Vector((2.72, -.80, 1.30)); k.location = tip + Vector((-.004, 0, -.012)); k.rotation_quaternion = Euler((0, math.pi / 2, 0)).to_quaternion() @ Euler((0, 0, 7.5 * t)).to_quaternion(); w = [n.hand('R', tip, (-.62, -.15, .62), (.55, .45, .65), .175), n.hand('L', (3.02, -1.30, .98), (-.10, .05, -1.), (.1, -1., 0), .16)]
+        tip = Vector((2.72, -.80, 1.30)); k.location = tip + Vector((-.004, 0, -.012)); k.rotation_quaternion = Euler((0, math.pi / 2, 0)).to_quaternion() @ Euler((0, 0, 7.5 * t)).to_quaternion(); w = [n.hand('R', tip, (-.62, -.15, .62), (.55, .45, .65), .175), n.hand('L', (3.36, -1.485, 1.40), (.45, -.10, .88), (-.55, .80, .1), .16)]
         at = Vector((1.02 + .03 * t, -1.12, 1.50)); to = Vector((3.0, -.93, 1.40)); look(at, to, 0, .16, t, 133); L.data.dof.focus_distance = (at - Vector((2.92, -.98, 1.55))).length; return [k, *w]
     return go
 def s294():
@@ -65,7 +79,7 @@ def s295():
     return go
 def s296():
     """Evening, the hall open to the west: a bag goes into the cabin, a rod over a shoulder"""
-    doors = hangar(); hall_things(); dawn(Vector((.94, .28, .09)), 5., .5); e = parked(); L = camera(30, 5.)
+    doors = hangar(); hall_things(); dawn(Vector((.94, .28, .09)), 5., .5); e = parked(); L = camera(30, 5.); mesh('Out', *box(160, 9000, -6000, 6000, -.6, -.5), evening_water(), False); capes(4.5, -.5)
     for o, s in zip(doors, (-1, 1)): o.location.y = s * 5.6
     x, y = e.location.x, e.location.y; r = beside('Rauf', x - .55, y - 1.55, math.pi / 2, .10, .90); a = beside('You', x - 1.9, y - 2.5, .35, .02, .90); n = beside('Nigar', x + 1.9, y - 1.75, 2.6, .02, .90); bag, q = bring('Pack'); PARTS[bag.name] = q; rod = mesh('Rod', *tube([(0, 0, -.55), (0, 0, .2), (0, 0, 1.0), (0, .02, 1.75)], [.012, .009, .005, .002], 8), paint('Rod', (.20, .10, .04), .3)); rod.rotation_mode = 'QUATERNION'
     for b in (r, a, n): b.curl('L', .7, .55); b.curl('R', .7, .55); b.pose(Stand=1)

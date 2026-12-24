@@ -56,7 +56,7 @@ def material(sheet, home=belts, runs=False, bent=False):
         wire(tex['Color'], 'RGB', own, 'A'); wire(tex['Color'], 'RGB', own, 'B'); wire(own, '', shine, 'A'); wire(glow, '', shine, 'B'); pin(shine, '', P.MP_EMISSIVE_COLOR); pin(matt, '', P.MP_SPECULAR)
     pin(tex['Normal'], 'RGB', P.MP_NORMAL); pin(tex['ORM'], 'B', P.MP_METALLIC); pin(tex['ORM'], 'R', P.MP_AMBIENT_OCCLUSION); lib.recompile_material(m); eal.save_loaded_asset(m, False); return m
 wears = {'BeltFrame': material('BeltFrame', bent=True), 'BeltKit': material('BeltKit'), 'BeltRubber': material('BeltRubber', runs=True, bent=True)}
-kin = {'MinerWheel', 'PressRam'}   # cut out of another model and wearing its sheet
+kin = {'MinerWheel', 'PressRam', 'PressGuard', 'SmelterStream', 'SmelterBars', 'SmelterGate'}   # cut out of another model and wearing its sheet
 names = [f.stem[3:] for f, where in files if where == works and f.stem[3:] not in kin]; mother = material(names[0], works) if names else None
 for name in names: # one material, and a child of it for each machine
     at = f'{works}/MI_{name}'
@@ -64,7 +64,7 @@ for name in names: # one material, and a child of it for each machine
     wears[name] = mi = tools.create_asset(f'MI_{name}', works, u.MaterialInstanceConstant, u.MaterialInstanceConstantFactoryNew()); lib.set_material_instance_parent(mi, mother)
     for k in ('Color', 'Normal', 'ORM'): lib.set_material_instance_texture_parameter_value(mi, k, pic[f'{name}_{k}'])
     eal.save_loaded_asset(mi, False)
-no_touch = {'Drill', 'MinerHead', 'MinerAuger', 'MinerWheel', 'PressRam', 'Beam', 'Rotor', 'Grab', 'Blades', 'Plug', 'LiftSeg'}   # these move, or hang where one walks; the rest is walked into as it is
+no_touch = {'Drill', 'MinerHead', 'MinerAuger', 'MinerWheel', 'PressRam', 'PressGuard', 'SmelterStream', 'SmelterBars', 'SmelterGate', 'Beam', 'Rotor', 'Grab', 'Blades', 'Plug', 'LiftSeg'}   # these move, or hang where one walks; the rest is walked into as it is
 sms, n = u.get_editor_subsystem(u.StaticMeshEditorSubsystem), 0
 for a in found:
     if kind_of(a) != 'StaticMesh': continue
@@ -82,7 +82,7 @@ for a in found:
         [wears.setdefault(str(s.material_slot_name).replace('GX_', '', 1), s.material_interface) for s in u.load_asset(at).static_materials if s.material_interface]
     for i, slot in enumerate(mesh.static_materials):
         name = str(slot.material_slot_name) if str(slot.material_slot_name).startswith('GX_') else slot.material_interface.get_name() if slot.material_interface else ''
-        if name == 'GX_Glow' and slot.material_interface: wears.setdefault('Glow', slot.material_interface)   # one picture and one material for all that glows (Art/blender/glow.py), not one for each file
+        if name == 'GX_Glow' and slot.material_interface and short not in kin: wears.setdefault('Glow', slot.material_interface)   # one picture and one material for all that glows (Art/blender/glow.py), not one for each file
         fit = wears.get(name.replace('GX_', '', 1))
         if fit: mesh.set_material(i, fit)
         else: assert not belt, f'{short}: nothing for {name}'   # what glows keeps the importer's

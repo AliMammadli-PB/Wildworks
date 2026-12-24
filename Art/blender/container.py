@@ -2,7 +2,7 @@
   blender -b -P Art/blender/container.py      after Tools/fetch_polyhaven.py; writes Art/genesis/found/GX_Container.glb and its icon.
 Our own shape; paint and rust are CC0 photographs. X forward, Y left, Z up, centimetres; 0 is the ground.
 The game's ports count on these: a port's face at X -210 (in, blue) and X 210 (out, orange), its opening Y -36..36, Z 44..112; a belt's top is at 62 and it goes 14 in.
-Nothing solid stands behind a face above 62 for 80 cm, only strips of rubber hang there and goods pass through them: the container's own rollers, their tops at 61.6, begin 18 behind it and run into the dark, where goods appear and vanish.
+Nothing solid stands behind a face above 62 for 80 cm, only strips of rubber hang there and goods pass through them: the container's own rollers, their tops at 61.6, begin where the belt ends, 14 behind it, and run into the dark, where goods appear and vanish.
 BeltTray is the steel tub that loose goods ride in on a belt: 44 along X, 40 wide, 16 tall, its underside at 0."""
 import sys
 from pathlib import Path
@@ -70,15 +70,14 @@ def f():
             rod((e * 6.5, sy * (BY + .5), z0 + 1), (e * 6.5, sy * (BY + .5), z1 - 1), 1.6, grey(), 12)   # the bar that locks it
             for z in (38, 92, 146, 200): bar((e * 6.5, sy * (BY - .4), z), (7.5, 4.6, 4.5), frame_(), .7)
             bar((e * 14.5, sy * (BY + 2.4), 108), (22, 1.5, 3.6), bare(), .5); bar((e * 24, sy * (BY - .6), 108), (3.4, 6.4, 7.5), frame_(), .6); rod((e * 6.5, sy * (BY + .5), 104), (e * 6.5, sy * (BY + .5), 112), 2.5, bare(), 10)
-        # what stands on it: a white plate with a crate on it and the number of the container, weights sprayed on a door as on any container
+        # what stands on it: a white plate with a crate on it weights sprayed on a door as on any container
         face = Matrix(((-sy, 0, 0, 0), (0, 0, sy, 0), (0, 1, 0, 0), (0, 0, 0, 1))); right = -sy
         def words(t, size, x, y, z, mat): # upright on this side, its middle at x, z
             c = bpy.data.curves.new('t', 'FONT'); c.body = t; c.size = size * .01; c.align_x = 'CENTER'; c.align_y = 'CENTER'; c.resolution_u = 3; c.space_character = 1.12; o = bpy.data.objects.new('t', c); bpy.context.scene.collection.objects.link(o); bpy.context.view_layer.update(); me = bpy.data.meshes.new_from_object(o); bpy.data.objects.remove(o); me.transform(Matrix.Translation(Vector((x, y, z)) * .01) @ face)
             solid_([v.co * 100 for v in me.vertices], [tuple(p.vertices) for p in me.polygons], mat)
-        x = -106; y = sy * (BY + .4); bar((x, y - sy * .9, 172), (52, 1.8, 36), mark(), .5); [bolt((x + a, y, 172 + b), n, .8) for a in (-23, 23) for b in (-15, 15)]
-        k = x - right * 12; [box((k + a, y + sy * .1, 172 + b), q, dark()) for a, b, q in ((0, 9, (19, .3, 2.2)), (0, -9, (19, .3, 2.2)), (-8.4, 0, (2.2, .3, 18)), (8.4, 0, (2.2, .3, 18)))]; [box((k, y + sy * .1, 172), (22, .3, 1.8), dark(), (0, d * .82, 0)) for d in (-1, 1)]
-        words('07', 25, x + right * 12, y + sy * .2, 172, dark())
-        X = 26.6; words('WW 07', 7.4, X, sy * (BY - 1.6) + sy * .12, 182, mark()); words('MAX 24000 KG', 3.7, X, sy * (BY - 1.6) + sy * .12, 170, mark()); words('TARA 2200 KG', 3.7, X, sy * (BY - 1.6) + sy * .12, 163, mark()); words('33.2 M3', 3.7, X, sy * (BY - 1.6) + sy * .12, 156, mark())
+        x = -106; y = sy * (BY + .4); bar((x, y - sy * .9, 172), (38, 1.8, 36), mark(), .5); [bolt((x + a, y, 172 + b), n, .8) for a in (-16, 16) for b in (-15, 15)]
+        k = x; [box((k + a, y + sy * .1, 172 + b), q, dark()) for a, b, q in ((0, 10.2, (23, .3, 2.6)), (0, -10.2, (23, .3, 2.6)), (-10.2, 0, (2.6, .3, 22)), (10.2, 0, (2.6, .3, 22)))]; [box((k, y + sy * .1, 172), (27, .3, 2.2), dark(), (0, d * pi / 4, 0)) for d in (-1, 1)]
+        X = 26.6; words('MAX 24000 KG', 4.6, X, sy * (BY - 1.6) + sy * .12, 180, mark()); words('TARA 2200 KG', 4.6, X, sy * (BY - 1.6) + sy * .12, 171.5, mark()); words('33.2 M3', 4.6, X, sy * (BY - 1.6) + sy * .12, 163, mark())
         looks(n); [arrow((x, sy * (BY + .15 - 1.75 + .15), 128), (1, 0, 0), (0, 0, 1), 3.4, mark()) for x in (-118, -112, -106, 94, 100, 106)]
     # ---- the roof: two hatches, ribs between them, eyes to lift it by
     box((0, 0, TOP - 7), (2 * BX - 22, 2 * BY - 22, 3), wall())
@@ -115,7 +114,7 @@ def f():
         d0, d1 = s * (FACE - 8), s * (FACE - 84)
         for e in (-1, 1): box(((d0 + d1) / 2, e * 36.8, 78), (abs(d1 - d0), 1.2, 69), grey()); box((s * (FACE - 51), e * 33.8, 68), (66, 1.4, 7), mark())
         box(((d0 + d1) / 2, 0, 113), (abs(d1 - d0), 73, 1.6), grey()); box(((d0 + d1) / 2, 0, 43.4), (abs(d1 - d0), 73, 1.6), bare()); box((d1, 0, 78), (2, 74, 70), dark())
-        for i in range(7): turned((s * (FACE - 22 - i * 9.4), -35, 58), [(1, -1), (1, 0), (3.6, 0), (3.6, 70), (1, 70), (1, 71)], grey(), (0, 1, 0), 16)
+        for i in range(7): turned((s * (FACE - 18.2 - i * 9.4), -35, 58), [(1, -1), (1, 0), (3.6, 0), (3.6, 70), (1, 70), (1, 71)], grey(), (0, 1, 0), 16)
         [bar((s * (FACE - 11), -30.6 + i * 10.2, 99 + (i * 7 % 3) * .7), (.7, 9.6, 27), rubber(), .3, (0, s * (.05 + .03 * (i * 5 % 4)), 0)) for i in range(7)]; bar((s * (FACE - 11), 0, 112.4), (3, 72, 3), grey(), .5)   # strips that keep the rain out
         # the drive on one cheek, a lamp on the hood, arrows along the flow
         q = Vector((s * (BX + 20), -49, 62)); bar(q + Vector((0, -6, 0)), (24, 12, 26), worn(), 1.6); turned(q + Vector((0, -12, 0)), [(9.5, 0), (9.5, 21), (8.6, 22.4), (6, 23)], worn(), (0, -1, 0), 24); [box(q + Vector((10.4 * cos(a), -22.5, 10.4 * sin(a))), (3, 17, .7), worn(), (0, -a, 0)) for a in [i * pi / 8 for i in range(16)]]

@@ -1,98 +1,123 @@
-# The opening's new beginning, 281 to 286: a voice in the wireless, three friends round a table, their faces, the empty place on the chart. Read by film.py after the endings; people are the Riders in their own clothes.
-DESK = Vector((0, -.42, .84)); SET = Vector((-.60, -.42, .84)); SEEN = dict(You=(-.16, .13, -1.62), Nigar=(.36, .16, -1.75), Rauf=(.90, .12, -1.98)); TALL = dict(You=1.655, Nigar=1.555, Rauf=1.665)   # where each stands and which way they are turned
-def meeting(who=('You', 'Nigar', 'Rauf'), chart=True, lean=.17, wireless=True):
-    """The workshop with its lamp on: a table under it, the wireless at its left end, the three behind it"""
-    workshop(); bench_things(); recorders(); dark((.10, .11, .13), .10); x, y, z = DESK; wood = surf('DeskTop', 'wood_table_worn', 1.2, (.80, .62, .47), None, .7); leg = surf('DeskLeg', 'rusty_painted_metal', .9, (.45, .55, .52), None, .4)
-    for k in range(4): rounded(mesh(f'Desk{k}', *box(-1.0, 1.0, y - .42 + k * .212, y - .42 + k * .212 + .209, z - .04, z), wood, True), .003)
-    mesh('DeskLegs', *join([box(a - .03, a + .03, b - .03, b + .03, 0, z - .04) for a in (-.9, .9) for b in (y - .34, y + .34)] + [box(-.93, .93, y - .35, y - .31, z - .12, z - .04)]), leg, False); w = old_set(SET + Vector((0, .10, 0)), 1.05) if wireless else None
-    if chart: c = sheet('DeskChart', .84, .60, picture_on('DeskChart', kept('chart', new_chart) if wireless else kept('chart_plain', lambda: new_chart(hole=False)), .8), None, 60, lambda a, b: .0025 + .0018 * math.sin(9 * a + 2) * math.sin(7 * b) + .012 * max(0, abs(a) - .36) / .06 * max(0, b + .1)); c.location = Vector((.22, y - .02, z)); c.rotation_quaternion = Euler((0, 0, .06)).to_quaternion()
-    tea_glass((.80, y + .02, z)); tea_glass((-.18, y - .32, z), .6); thing('screwdriver', (-.30, y - .22, z + .014), rot=(math.pi / 2, 0, .7)); thing('stationery_supplies', (.78, y + .30, z + .07), .4, 1., ('pencilcup',)) if False else None
-    thing('hanging_industrial_lamp', (.18, y + .15, 2.02 + 1.36), 0., 1.); mesh('Bulb', *ball((.18, y + .15, 2.135), .034), paint('BulbLit', (1., .74, .46), .3, glow=60)); lamp('SPOT', (.18, y + .15, 2.06), (.18, y + .10, 0), 190, .06, (1., .72, .44), 2.5)
-    lamp('AREA', (.9, -2.3, 2.35), (.35, .25, 1.45), 62, 1.3, (1., .80, .60)); lamp('AREA', (-2.4, 1.2, 2.5), (.3, .2, 1.5), 34, .7, (.50, .66, 1.)); lamp('AREA', (.6, 1.45, 2.6), (.2, WALL, 1.4), 24, .9, (1., .78, .52)); FINAL and dusty((6.7, 5.2, 3.), (0, -.55, 1.55), .010)   # the lamp; what comes back from the walls; the window; the bench behind
-    out = {}
-    for n in who: a = SEEN[n]; b = beside(n, a[0], a[1], a[2], lean, .97); b.pose(Stand=1); out[n] = b
-    return w, out
-def heed(b, t, seed, at=0., nod=0., turn=0.):   # somebody who listens: breath, a head that is never quite still
-    b.bend('head', (0, 1, 0), at + .016 * wobble(seed, t, .7) + nod); b.bend('neck01', (0, 0, 1), .05 * wobble(seed + 1, t, .35) + turn); b.bend('spine01', (0, 1, 0), .012 * math.sin(1.6 * t + seed)); b.pose(round(t * FPS) + 1, Stand=1)
-def rests(b, k, tip, way, s=1): return b.hand(k, Vector(tip), way, (0, .12 * s, 1), .165)
-def dial(w, f, much):
-    m = mats['SetDial'].node_tree.nodes['Principled BSDF'].inputs['Emission Strength']; m.default_value = much; m.keyframe_insert('default_value', frame=f)
-def all_hands(p, t):   # on the edge of the table, in front of each
-    z = DESK.z + .010; o = []
-    if 'You' in p: o += [rests(p['You'], 'L', (.02, -.21, z), (.05, -.90, -.42)), rests(p['You'], 'R', (-.36, -.20, z), (.10, -.90, -.42))]
-    if 'Nigar' in p: o += [rests(p['Nigar'], 'L', (.52, -.21, z), (-.15, -.90, -.42)), rests(p['Nigar'], 'R', (.23, -.20, z), (.08, -.90, -.42))]
-    if 'Rauf' in p: o += [rests(p['Rauf'], 'L', (.93, -.25, z), (-.45, -.80, -.42)), rests(p['Rauf'], 'R', (.68, -.20, z), (-.25, -.90, -.42))]
-    return o
-def s281():
-    """Dark dial, a crackle; it lights up and a voice is in the room. Nothing else"""
-    w, p = meeting(()); L = camera(50, 2.8); on_ = SET + Vector((0, .10, .15))
-    def go(t, f):
-        lit = ease((t - .7) / .25) * (1 - .35 * (1.15 < t < 1.25)); dial(w, f, .02 + 1.5 * lit * (1 + .10 * wobble(3, t, 9)))
-        at = Vector((.30, -1.12, 1.12)).lerp(Vector((.12, -.96, 1.07)), ease(t / 7)); to = Vector((-.50, -.31, .985)); look(at, to, 0, .15, t, 101); L.data.dof.focus_distance = (at - on_).length; return all_hands(p, t)
-    return go
-def s282():
-    """All three round the table, listening"""
-    w, p = meeting(); L = camera(32, 4.)
-    def go(t, f):
-        dial(w, f, 1.5 * (1 + .10 * wobble(3, t, 9))); lean = .05 * ease((t - 1.) / 1.5); heed(p['You'], t, 2, -.02); heed(p['Nigar'], t, 5, .03 + lean); heed(p['Rauf'], t, 8, -.02 + lean)
-        at = Vector((.95, -2.55, 1.62)).lerp(Vector((.80, -2.15, 1.56)), ease(t / 7)); to = Vector((.22, .1, 1.24)); look(at, to, 0, .18, t, 102); L.data.dof.focus_distance = (at - Vector((.4, .25, 1.5))).length; return all_hands(p, t)
-    return go
-def near_(n, seed, side, acts, lens=75):   # acts: from, over, head's turn, head's nod, eyes' yaw and pitch
-    def shot():
-        w, p = meeting(); L = camera(lens, 2.4); a = SEEN[n]; face = Vector((a[0] + .22 * math.cos(a[2]), a[1] + .22 * math.sin(a[2]), TALL[n]))
-        def go(t, f):
-            dial(w, f, 1.5 * (1 + .10 * wobble(3, t, 9))); v = list(acts[0][2:])
-            for q in acts[1:]: k = ease((t - q[0]) / q[1]); v = [mix(x, y, k) for x, y in zip(v, q[2:])]
-            for m, s in (('You', 2), ('Nigar', 5), ('Rauf', 8)): heed(p[m], t, s, v[1] if m == n else .02, turn=v[0] if m == n else 0.)
-            for g in (f - 1, f, f + 1): p[n].rider.tell(g, (v[2], v[3]))
-            at = face + Vector((side + .015 * t, -1.30 + .03 * t, .02)); look(at, face + Vector((.10 * (1 if side > 0 else -1), 0, -.045)), 0, .20, t, seed); L.data.dof.focus_distance = (at - face).length - .06; return all_hands(p, t)
-        return go
-    return shot
-SHOTS[283] = near_('Nigar', 103, .10, ((0, 0, -.10, .10, -.05, -.28), (.7, .45, .40, -.20, .20, .10)))
-SHOTS[284] = near_('Rauf', 104, -.34, ((0, 0, -.16, .08, -.20, -.22), (1.3, .5, -.10, -.20, -.10, .08)))
-SHOTS[285] = near_('You', 105, .30, ((0, 0, -.18, .10, -.12, -.22), (1.9, .5, .20, -.22, .14, .10)))
-def s286():
-    """The chart from above: Rauf's finger goes from the coast over the sea and stops in a square with nothing in it"""
-    was = SEEN['Rauf']; SEEN['Rauf'] = (.21, -1.00, math.pi / 2 + .5); w, p = meeting(('Rauf',), lean=.20); SEEN['Rauf'] = was; bpy.data.objects['DeskChart'].location.y -= .15; L = camera(40, 5.); n = p['Rauf']; c = Vector((.22, DESK.y - .17, DESK.z)); M_ = Euler((0, 0, .06)).to_matrix(); hole = c + M_ @ Vector((.168, .012, .006)); port = c + M_ @ Vector((-.275, .095, .006)); n.curl('R', 1.15, .7); [n.bend(f'finger2-{j}.R', Vector(n.side['R'][0]).cross(-Vector(n.side['R'][1])), .12) for j in (1, 2, 3)]; n.pose(Stand=1)
-    def go(t, f):
-        heed(n, t, 5, .10); q = ease((t - 1.) / 2.2); a = 3.6 * max(0, t - 3.5); tip = port.lerp(hole, q) + Vector((0, 0, .012 * math.sin(math.pi * q))) + Vector((.030 * math.cos(a) - .030, .030 * math.sin(a), 0)) * ease((t - 3.5) / .3)
-        at = Vector((c.x + .01, c.y - .03, c.z + .90)); to = c + Vector((.01, .05, 0)); look(at, to, 0, .15, t, 106); L.data.dof.focus_distance = (at - to).length; return [rests(n, 'L', (-.14, c.y - .13, DESK.z + .010), (.10, .90, -.42), -1), n.hand('R', tip, (.02, .80, -.60), (.0, -.62, .78), .175)]
-    return go
-def s288(): return s10('You')
-def s289():
-    """On his back on the moss under the torn cloth: he opens his eyes, looks about, nobody. The wireless lies by his head"""
-    light(SUN, 5.); wood(); g = soil(*LAND_); F_ = Vector((LAND_[0], -LAND_[1], g)); hung(-.35, .55, .4); you = Body('You'); you.rider.bare = True; lie = Euler((0, 0, math.pi / 2)).to_quaternion() @ Euler((0, -math.pi / 2 + .10, 0)).to_quaternion(); you.root.location = F_ + Vector((0, .62, .17)); you.root.rotation_quaternion = lie; you.curl('L', .35, .3); you.curl('R', .35, .3); head = you.root.location + lie @ Vector((.08, 0, .72)); r, _, _ = receiver(); r.location = F_ + Vector((.27, head.y - F_.y - .12, 0)); r.location.z = soil(r.location.x, -r.location.y) + .035; r.rotation_quaternion = Euler((0, -1.35, .9)).to_quaternion(); L = camera(40, 2.8); cloth_ = lamp('AREA', head + Vector((1.2, -1.0, 1.9)), head, 45, 1.2, (1., .90, .76))
-    def go(t, f):
-        look_ = .38 * ease((t - 1.9) / .6) - .80 * ease((t - 3.2) / .8); you.bend('neck01', (0, 0, 1), look_ * .5); you.bend('head', (0, 0, 1), look_ * .6); you.bend('spine01', (0, 1, 0), .02 * math.sin(2.4 * t)); you.pose(f, Stand=1)
-        for q in (f - 1, f, f + 1): you.rider.tell(q, (look_ * .5, .0), .3)
-        w = [you.hand(k, you.root.location + Vector((s * .46, .02 + .05 * s, -.08)), Vector((s * .35, .9, -.1)), Vector((0, .1, 1)), .15) for k, s in (('L', -1), ('R', 1))]
-        at = head + Vector((.30, .34, .98 - .03 * t)); look(at, head + Vector((.03, -.02, .02)), 0, .3, t, 109); L.data.dof.focus_distance = (at - head).length - .08; return [you.root, *w]
-    return go
-def s290():
-    """The wireless on the moss, framed like the first picture; its dial lights up and behind it a face turns"""
-    light(SUN, 5.); wood(); g = soil(*LAND_); F_ = Vector((LAND_[0], -LAND_[1], g)); you = Body('You'); you.rider.bare = True; lie = Euler((0, 0, math.pi / 2)).to_quaternion() @ Euler((0, -math.pi / 2 + .02, 0)).to_quaternion(); you.root.location = F_ + Vector((0, .62, .125)); you.root.rotation_quaternion = lie; head = you.root.location + lie @ Vector((.08, 0, .72)); r, _, _ = receiver(); L = camera(50, 2.8); r.location = head + Vector((.36, -.17, 0)); r.location.z = soil(r.location.x, -r.location.y) + .06
-    def go(t, f):
-        if f == 1: print('HEAD', you.rider.arm.matrix_world, head, r.location)
-        look_ = -1.05 * ease((t - 2.0) / .9); you.bend('neck01', (0, 0, 1), look_ * .6); you.bend('head', (0, 0, 1), look_ * .6); you.pose(f, Stand=1); [you.rider.tell(q, (look_ * .3, 0.), .3) for q in (f - 1, f, f + 1)]
-        at = r.location + Vector((.62 - .012 * t, -.10, .10)); look(at, r.location + Vector((0, .075, .035)), 0, .2, t, 110); L.data.dof.focus_distance = (at - r.location).length; return [you.root]
-    return go
-for k in (281, 282, 286, 288, 289, 290): SHOTS[k] = globals()[f's{k}']
-SECONDS.update({281: 7, 282: 7, 283: 4, 284: 4, 285: 4, 286: 6, 288: 5, 289: 6, 290: 7}); EXPOSE.update({k: .15 for k in range(281, 287)}); EXPOSE.update({288: .7, 289: .6, 290: .6})
-
-_blow = SHOTS[7]
-def s07_stops():
-    """The blow, and then what it did: the propeller comes to a stand and a little smoke goes back from the engine; the last second is on it"""
-    step = _blow(); e = next(o for o in bpy.data.objects if o.name in PARTS and 'Plane_Propeller' in PARTS[o.name]); p = PARTS[e.name]['Plane_Propeller']; q = p.copy(); q.data = p.data.copy(); q.name = 'Stopped'; S.collection.objects.link(q); q.rotation_mode = 'QUATERNION'; rest = p.rotation_quaternion.copy() if p.rotation_mode == 'QUATERNION' else p.rotation_euler.to_quaternion(); blade = next(m for m in bpy.data.materials if m.name.split('.')[0] == 'GX_Blade')
-    for k, m in enumerate(q.data.materials): q.data.materials[k] = blade if m.name.startswith('Unseen') else m
-    discs = [o for o in bpy.data.objects if o.name.split('.')[0] in ('Disc', 'DiscTip')]; sm = smoke(e, 46); fume = paint('Fume', (.16, .16, .17), 1., alpha=.22); [o.data.materials.clear() or o.data.materials.append(fume) for o in sm]; hit = .92; w = Vector((math.cos(HEAD), math.sin(HEAD), 0)); s = Vector((-w.y, w.x, 0))
-    def go(t, f):
-        out = step(t, f); u = t - hit; slow_ = u > .30
-        for o, off in [(q, not slow_), (p, slow_)] + [(d, slow_) for d in discs]: o.hide_render = off; o.keyframe_insert('hide_render', frame=f)
-        v = max(0, u - .30); q.rotation_quaternion = Euler((9.5 * (1 - math.exp(-2.4 * v)) + .30 * v * math.exp(-v), 0, 0)).to_quaternion() @ rest
-        for k, o in enumerate(sm):
-            a = k * .020; o.location = B(plane_at(u - a)) + w * 2.2 + Vector((0, 0, .80 + 1.5 * a)) + s * (.10 * wobble(k, 1.) + .5 * a) if u > .25 + a else Vector((0, 0, -900)); o.scale = [(.12 + .75 * a) * min(1, .3 + max(0, u - a) * .5)] * 3
-        if u > 0:
-            now = e.location + w * 2.9 + Vector((0, 0, .4)); k = 1 - math.exp(-1.1 * u); at = now + w * (7.5 - 3.7 * k) + s * (2.6 - .9 * k) + Vector((0, 0, -.7 + .45 * k)); look(at, now + Vector((0, 0, .25 - .1 * k)) - w * .2 - s * .35 * k, 0, 1.5 + 6 * math.exp(-3 * u), t, 16, 5.)
-        return out + [q, *sm]
-    return go
-SHOTS[7] = s07_stops; SECONDS.update({4: 7.5, 6: 3, 7: 4.}); EXPOSE.update({4: .75, 6: .75, 15: 1.15, 16: 1.7})
+"""Ali, Nigar and Rauf, dressed and posed: friend('ali', pose, mood) puts one of them in the scene, standing at the origin and looking to -y."""
+from person import *
+LOOK = {
+    'ali': (dict(Race_MiddleEastern=.8, Neck_Girth=.2), dict(Melanin=.20)),
+    'nigar': (dict(Body_FemaleNew=1., Race_MiddleEastern=.2), dict(Melanin=.10, Estrogen=1.)),
+    'rauf': (dict(Race_Whiteman=.35, Race_MiddleEastern=.35, Body_ReomFat=.35, Jaw_Mandible=1.2, Cheeks_Zygomatic_Bone=.8, Nose_NoseHeight=-.6, Neck_Girth=.9), dict(Melanin=.12)),
+}
+HEIGHT = {'ali': 1.0, 'nigar': .955, 'rauf': 1.03}
+def grid(c, x, z, out, nx=12, nz=12, side=-1):
+    """Rows of points on the draped cloth over a rectangle of the resting front: straight edges, whatever the folds."""
+    X, Z = np.linspace(*x, nx), np.linspace(*z, nz); rows = []
+    for k in Z: p, n = c.at(c.front(X, np.full(nx, k), side)); rows.append(p + n * out)
+    R = np.array(rows)
+    for _ in range(2): R[1:-1] = R[1:-1] * .5 + (R[:-2] + R[2:]) * .25; R[:, 1:-1] = R[:, 1:-1] * .5 + (R[:, :-2] + R[:, 2:]) * .25
+    return [*R]
+def pocket(c, x, z0, z1, w, look, flap=.034, out=.0025):
+    bulge = np.sin(np.linspace(0, np.pi, 12)) ** .6; r = grid(c, (x - w / 2, x + w / 2), (z0, z1), out); n = grid(c, (x - w / 2, x + w / 2), (z0, z1), out + .004); r = [a + (b - a) * np.outer(np.full(12, bulge[i]), np.ones(3)) * bulge[:, None] for i, (a, b) in enumerate(zip(r, n))]; sheet('Pocket', r, look, .0016, 1, False)
+    if flap: sheet('Flap', grid(c, (x - w / 2 - .003, x + w / 2 + .003), (z1 - flap, z1 + .006), out + .005, 12, 5), look, .002, 1, False)
+def cuff(e, way, look, long=.045, tight=.86, rows=9, out=.001):
+    """A knitted band that goes on from the edge `e` along `way`, pulled in."""
+    mid = e.mean(0); R = []
+    for i in range(rows): t = i / (rows - 1); s = 1 + (tight - 1) * min(1, t * 2.2) + .02 * math.sin(t * 9); R.append(mid + (e - mid) * s * (1 + out) + way * (long * t - .004))
+    return sheet('Cuff', R, look, .0024, 1)
+def pick(c, R, where, r=.12): return next((k for k in sorted(R, key=lambda k: np.linalg.norm(c.rest[k].mean(0) - where)) if np.linalg.norm(c.rest[k].mean(0) - where) < r), None)
+def suit(name, o, co, W, a, kind, pal, frames=(26, 12)):
+    """The clothes of one friend: a jacket, a hoodie or a flight suit, and what is sewn on them."""
+    B = a.data.bones; HEAD = W['spine.004'] + W['spine.005'] * 2 + W['spine.006'] * 3; neck = np.array(B['spine.004'].head_local); chest = lambda z: neck[2] - z; low = {'suit': .10}.get(kind, neck[2] - .47); V = lambda *v: Vector(v)
+    pl = [(V(0, neck[1] - .03, neck[2] + .012), V(0, -.42, 1).normalized(), lambda v: abs(v.x) < .13 and v.z > neck[2] - .1)]
+    if kind != 'suit': pl.append((V(0, 0, low), V(0, 0, -1), lambda v: abs(v.x) < .27))
+    ends = {}
+    for s, k in (('L', 1), ('R', -1)):
+        f = B['forearm.' + s]; d = (f.tail_local - f.head_local).normalized(); at_ = f.tail_local - d * .030; ends[s] = (np.array(at_), np.array(d)); pl.append((at_.copy(), d, lambda v, t=f.tail_local.copy(): (v - t).length < .095 + .04))
+        if kind == 'suit': h = B['shin.' + s].tail_local; pl.append((V(0, 0, h.z + .05), V(0, 0, -1), lambda v: v.z < .3))
+    hands = W['hand.L'] + W['hand.R']; feet = W['foot.L'] + W['foot.R'] + W['toe.L'] + W['toe.R']; keep = lambda p, w: (hands < .97) & (HEAD < 2.4) & (feet < .9) & (p[:, 2] > low - .08); g = garment(name + '_cloth', o, co, W, (3, 4, 5, 6), keep, {'hoodie': .021, 'suit': .015}.get(kind, .016), {'hoodie': 45, 'suit': 40}.get(kind, 26), 2, pl); islands(g)
+    def hold(p): return np.maximum(np.maximum(*[np.clip((.03 - abs((p - q) @ d)) / .02, 0, 1) * (np.linalg.norm(p - q, axis=1) < .08) for q, d in ends.values()]) * .35, 0 if kind == 'suit' else np.clip((low + .03 - p[:, 2]) / .02, 0, 1) * (abs(p[:, 0]) < .25) * .25)
+    drape(g, o, co, W, a, hold, *frames, grow_=pal.get('grow', .03), bend=pal.get('bend', .4), leash=pal.get('leash', .032)); c = Cloth(g, a); g.data.attributes.new('restn', 'FLOAT_VECTOR', 'POINT').data.foreach_set('vector', c.nr.astype('f').ravel()); g.data.materials.clear(); g.data.materials.append(pal['main']); R = rims(g); M = {b.name: np.array(a.pose.bones[b.name].matrix @ b.matrix_local.inverted())[:3, :3] for b in B}
+    for s in 'LR': k = pick(c, R, ends[s][0]); cuff(ring(c.p[k], 72), M['forearm.' + s] @ ends[s][1], pal['rib'], .050, pal.get('tight', .80))
+    n = pick(c, R, neck + [0, 0, .02], .2); e = ring(c.p[n], 96); e0 = e.mean(0); e = e0 + (e - e0) * [.90, .92, 1]; mid = e.mean(0); out = unit((e - mid) * [1, 1, .0]); up = M['spine.004'] @ np.array([0, -.12, 1.]); up /= np.linalg.norm(up); way = np.arctan2(e[:, 0] - mid[0], -(e[:, 1] - mid[1])); i0 = int(np.argmin(abs(way))); roll = lambda r, cut: np.roll(r, -i0 - cut, 0)[:len(r) - 2 * cut + 1]; z0 = low + .004
+    if kind != 'suit': h = pick(c, R, np.array([0, neck[1], low]), .2); cuff(ring(c.p[h], 160), np.array([0, 0, -1.]), pal['rib'], .055, .965)
+    if kind == 'jacket':
+        prof = ((-.004, 0, 1), (.014, -.004, 1), (.030, -.009, 1), (.041, -.010, 1), (.046, -.004, 1), (.040, .004, 1), (.018, .011, 1), (-.002, .017, 1), (-.012, .019, 1)); sheet('Collar', [roll(e + up * u + out * v, 2) for u, v, _ in prof], pal['main'], .0022, 2, False)
+        zipper(c, z0, neck[2] - .035, 0., pal['tape'], pal['metal'])
+        for x in (-.078, .078): pocket(c, x, neck[2] - .235, neck[2] - .115, .092, pal['main'])
+        shirt(o, co, W, a, pal['under'], HEAD, neck)
+    if kind == 'suit':
+        prof = ((-.004, 0), (.010, -.003), (.024, -.005), (.036, -.003), (.040, .003)); sheet('Collar', [roll(e + up * u + out * v, 4) for u, v in prof], pal['main'], .0024, 2, False); zipper(c, .98, neck[2] - .04, 0., pal['tape'], pal['metal'])
+        for x in (-.075, .075): pocket(c, x, neck[2] - .20, neck[2] - .115, .080, pal['main'], .026)
+        shirt(o, co, W, a, pal['under'], HEAD, neck)
+    if kind == 'hoodie':
+        wide = np.clip(np.cos(way) * -.5 + .5, 0, 1)[:, None] ** 1.2; back = np.array([0, 1., 0]); prof = ((-.006, .0, 0), (.022, .006, .03), (.044, .016, .10), (.050, .030, .22), (.036, .046, .42), (.004, .056, .66), (-.040, .056, .85), (-.075, .040, .95), (-.088, .015, .90), (-.070, -.004, .8)); rng = np.random.default_rng(5); wob = lambda k: (np.sin(way * 3 + k * .7) * .004 + np.sin(way * 7 - k) * .002)[:, None] * wide
+        sheet('Hood', [e + up * (u * (.55 + .45 * wide) if u < 0 else u * (.75 + .5 * wide)) + out * (v * (.45 + .9 * wide) + wob(k)) + back * w * .055 * wide for k, (u, v, w) in enumerate(prof)], pal['main'], .004, 2)
+        w = .125; sheet('Kangaroo', grid(c, (-w, w), (low + .012, low + .165), .004, 28, 14), pal['main'], .003, 1, False)
+        for x in (-1, 1):
+            i = int(np.argmin(abs(way - x * .42))); p = e[i] + up * .008 + out[i] * .012; L = np.linspace(0, 1, 30); q, nn = c.at(c.front(np.full(30, x * .035), neck[2] - .055 - L * (.19 + .02 * x))); T = np.array(q + nn * .006); T[:6] = p + (T[6] - p) * np.linspace(0, 1, 7)[:6, None]; cord('Cord', T, .0024, pal['cord'])
+    s = g.modifiers.new('Fine', 'SUBSURF'); s.levels = s.render_levels = 1; return g, c
+def shirt(o, co, W, a, look, HEAD, neck):
+    """What shows at the open collar."""
+    pl = [(Vector((0, neck[1] - .03, neck[2] + .026)), Vector((0, -.35, 1)).normalized(), lambda v: abs(v.x) < .13)]; g = garment('Shirt', o, co, W, (3, 4), lambda p, w: (HEAD < 2.6) & (p[:, 2] > neck[2] - .055) & (abs(p[:, 0]) < .085), .003, 3, 2, pl); islands(g); p = np.empty(len(g.data.vertices) * 3, 'f'); g.data.vertices.foreach_get('co', p); b = [x.name for x in a.data.bones]; x = skinned(p.reshape(-1, 3), groups(g, b), matrices(a, b, bpy.context.scene.frame_current)); g.data.vertices.foreach_set('co', x.astype('f').ravel()); g.data.materials.clear(); finish_on(g, look); return g
+def finish_on(g, look): g.data.materials.append(look); s = g.modifiers.new('Thick', 'SOLIDIFY'); s.thickness = .0018; s.offset = 1
+def cord(name, p, r, look): c = D.curves.new(name, 'CURVE'); c.dimensions = '3D'; c.bevel_depth = r; c.bevel_resolution = 3; s = c.splines.new('POLY'); s.points.add(len(p) - 1); s.points.foreach_set('co', np.c_[p, np.ones(len(p))].astype('f').ravel()); o = D.objects.new(name, c); bpy.context.scene.collection.objects.link(o); c.materials.append(look); return o
+def islands(g):
+    """Only the largest piece is the garment: snippets round the thumbs go."""
+    from scipy.sparse.csgraph import connected_components
+    import bmesh
+    n, l = connected_components(graph([tuple(p.vertices) for p in g.data.polygons], len(g.data.vertices)), False); big = np.bincount(l).argmax()
+    if n > 1: b = bmesh.new(); b.from_mesh(g.data); b.verts.ensure_lookup_table(); bmesh.ops.delete(b, geom=[b.verts[int(i)] for i in np.where(l != big)[0]], context='VERTS'); b.to_mesh(g.data); b.free()
+def cap(sk, look, brim):
+    """A peaked cap on the skull: six panels, a button, a curved peak."""
+    p, n = sk[0], sk[1]; top = p[:, 2].max(); mid = np.array([0, .062, 0]); L = []; from_ = top - .072; tree = near_tree(p); ang = np.linspace(0, 2 * np.pi, 72, endpoint=False)
+    k = p[(abs(p[:, 2] - from_) < .012)]; rx, ry0, ry1 = abs(k[:, 0]).max() + .006, k[:, 1].min() - .006, k[:, 1].max() + .007; mid[1] = (ry0 + ry1) / 2; ry = (ry1 - ry0) / 2
+    for t in np.linspace(0, 1, 14): h = from_ - .016 + (top + .012 - from_ + .016) * np.sin(t * 1.5708) ** 1.0; s = max(.02, np.cos(t * 1.5708) ** .62); seam = 1 - .010 * np.exp(-((ang / (np.pi / 3) + .5) % 1 - .5) ** 2 * 260) * (t > .05); L.append(np.c_[np.sin(ang) * rx * s * seam, mid[1] - np.cos(ang) * ry * s * seam, np.full(72, h) - .010 * np.cos(ang) * -(1 - t) * .8])
+    c = sheet('Cap', L, look, .0022, 2); a2 = np.linspace(-1.02, 1.02, 40); e = np.c_[np.sin(a2) * rx * 1.005, mid[1] - np.cos(a2) * ry * 1.005, np.full(40, from_ - .012)]; rows = []
+    for t in np.linspace(0, 1, 9): reach = .070 * np.sqrt(np.maximum(0, 1 - (a2 / 1.06) ** 2)); rows.append(e + np.c_[np.sin(a2) * .010 * t, -reach * t, -.0135 * (abs(a2) / 1.02) ** 2 * (.4 + t) * 1.6 - .012 * t * t + .004])
+    b = sheet('Peak', rows, brim, .0030, 2, False); bpy.ops.mesh.primitive_uv_sphere_add(radius=.006, location=(0, mid[1], top + .0145)); u = bpy.context.object; u.scale.z = .5; u.data.materials.append(look); return [c, b, u]
+def mood(co, m):
+    for k, v in m.items(): morph(co, k, v, 'L3')
+_pal = {}
+def palette(who):
+    if who in _pal: return _pal[who]
+    C = cloth_look; tape = C('Tape', 'hessian_230', (.02, .02, .016), .06); brass = metal('Brass'); under = C('Under' + who, 'cotton_jersey', {'ali': (.10, .10, .10), 'nigar': (.45, .43, .38), 'rauf': (.3, .3, .3)}[who], .15, .8, .15)
+    if who == 'ali': p = dict(main=C('Olive', 'stretch_poplin', (.085, .090, .045), .30, 1.3, .35), rib=C('RibA', 'ribbed_corduroy', (.030, .032, .022), .10, 1.4, .2, turn=True))
+    if who == 'nigar': p = dict(main=C('Orange', 'terlenka', (.52, .125, .022), .27, 1.2, .3), rib=C('RibN', 'terlenka', (.42, .10, .02), .27, 1.2, .3), tight=.90, grow=.035)
+    if who == 'rauf': p = dict(main=C('Blue', 'jogging_melange', (.035, .075, .165), .27, 1.5, .25), rib=C('RibR', 'ribbed_corduroy', (.030, .062, .135), .09, 1.2, .2, turn=True), cord=C('CordR', 'hessian_230', (.5, .5, .46), .05), cap=C('CapR', 'stretch_poplin', (.028, .060, .150), .22, 1.2, .25), grow=.045, bend=.6, leash=.036)
+    p.update(tape=tape, metal=brass, under=under); _pal[who] = p; return p
+def head_hair(who, o, co, sk, rng):
+    H = []; dark = hair_look(who + 'Hair', {'ali': .93, 'nigar': .85, 'rauf': .88}[who])
+    if who == 'ali':
+        r, n, u = sow(sk, scalp(1.783), 52000, rng); up = np.clip((r[:, 2] - 1.735) / .05, 0, 1); L = (.009 + .042 * up ** 1.2) * (.75 + .45 * rng.random(len(r))); comb = lambda p: unit(np.c_[.55 + p[:, 0] * 4, -.75 + 0 * p[:, 0], np.clip((p[:, 2] - 1.80) * 10, -.8, .15)]); H.append(strands('hair', grow(sk, r, n, L, comb, 12, .80, .42, .22, rng, .10, (90, .75)), .000042, dark))
+        r, n, u = sow(sk, 'beard', 17000, rng); H.append(strands('beard', grow(sk, r, n, .0045 * (.5 + rng.random(len(r))), lambda p: np.tile([0, -.3, -1.], (len(p), 1)), 5, .6, .4, .4, rng, .15), .000038, dark)); H += [brows(o, sk, dark, rng, 560, .0055, .005), lashes(o, sk, dark, .0065, rng)]
+    if who == 'rauf':
+        r, n, u = sow(sk, scalp(1.785), 30000, rng); L = (.010 + .012 * np.clip((r[:, 1] - .06) / .08, 0, 1)) * (.7 + .5 * rng.random(len(r))); H.append(strands('hair', grow(sk, r, n, L, lambda p: np.tile([0, .5, -1.], (len(p), 1)), 8, .75, .3, .3, rng, .08, (70, .5)), .000042, dark))
+        r, n, u = sow(sk, 'beard', 9000, rng); k = 1 + 2.2 * np.exp(-((r[:, 2] - 1.648) / .010) ** 2) * (abs(r[:, 0]) < .034) * (r[:, 1] < -.01); H.append(strands('beard', grow(sk, r, n, .0022 * k * (.6 + .7 * rng.random(len(r))), lambda p: np.c_[np.sign(p[:, 0]) * .8, 0 * p[:, 0] - .2, 0 * p[:, 0] - 1], 5, .6, .35, .3, rng, .12), .000038, dark)); H += [brows(o, sk, dark, rng, 620, .0065, .003), lashes(o, sk, dark, .0060, rng)]
+    if who == 'nigar':
+        tie = np.array([0, .185, 1.735]); r, n, u = sow(sk, scalp(1.779, .003, 1.728), 50000, rng); dist = np.linalg.norm(r - tie, axis=1); comb = lambda p: unit(tie - p) * np.minimum(1, np.linalg.norm(tie - p, axis=1)[:, None] / .02); P = grow(sk, r, n, dist * 1.12, comb, 16, .55, .10, 0, rng, .035, (120, .45), .0045); P[:, 2:] += (rng.normal(0, 1, (len(P), 1, 3)) * [.0012, .0012, .0016]) * np.sin(np.linspace(.3, 3, 14))[None, :, None]; k = len(P); a = rng.random((k, 1)) * 6.28; q = np.sqrt(rng.random((k, 1))); tail = [P]; L = .20 + .07 * rng.random((k, 1))
+        for s in range(1, 13): t = s / 12; R = (.009 + .022 * np.sin(min(t * 1.5, 1) * 1.57) * (1 - .5 * t)) * q; tail.append((tie + np.array([0, .035 * np.sin(min(t * 2.2, 1) * 1.57), 0]) + np.c_[np.cos(a) * R, np.sin(a) * R * .8, -L * t + .012 * np.sin(t * 3.14)] + np.c_[.004 * np.sin(t * 7 + a * 3), .004 * np.cos(t * 6 + a * 2), 0 * a])[:, None])
+        H.append(strands('hair', np.concatenate(tail, 1), .000042, dark)); m = 150; t = rng.integers(0, 6, m); X = np.array([-.058, -.052, -.030, .036, .054, .060])[t] + rng.normal(0, .0022, m); front = sk[0][:, 1] < .10; F_ = sk[0][front]; r0 = F_[near_tree(F_[:, [0, 2]]).query(np.c_[X, 1.782 - 5 * np.maximum(abs(X) - .035, 0) ** 1.3 + rng.normal(0, .002, m)])[1]]; W_ = np.array([.13, .10, .07, .08, .12, .14])[t] * rng.uniform(.75, 1, m)   # a few locks that got loose
+        H.append(strands('locks', grow(sk, r0, unit(r0 - [0, .06, 1.70]), W_, lambda p: unit(np.c_[np.sign(p[:, 0]) * .30 + .3 * np.sin(p[:, 2] * 60 + t), 0 * p[:, 0] - .20, 0 * p[:, 0] - 1.]), 18, .86, .75, .20, rng, .05, (25, .7), .004), .000042, dark)); H += [brows(o, sk, dark, rng, 360, .0036, .0065), lashes(o, sk, dark, .0088, rng)]
+    return H
+def friend(who, pose, face=None, clothes=True, hair=True, seed=3, size='4K', gaze=(0, 0), frames=(26, 12)):
+    """`pose`: turn() arguments; `face`: ARKit-like expressions 0..1; `gaze`: degrees right and up. Returns an empty that carries everything."""
+    S = bpy.context.scene; before = set(D.objects); rng = np.random.default_rng(seed); shape, skin = LOOK[who]; o, co = body(who, shape, skin, size); base = co.copy(); a, W = rig(o, co); mood(co, face or {}); eyes(co, o, gaze); o.data.vertices.foreach_set('co', co.astype('f').ravel()); o.data.update()
+    turn(a, 1, **{k: (0, 0, 0) for k in pose}); turn(a, frames[0], **pose); S.frame_set(1); o.modifiers['Bones'].show_viewport = False; sk = skin_mesh(o); H = head_hair(who, o, co, sk, rng) if hair else []; H += cap(sk, palette(who)['cap'], palette(who)['cap']) if who == 'rauf' else []
+    if clothes: suit(who, o, base, W, a, {'ali': 'jacket', 'nigar': 'suit', 'rauf': 'hoodie'}[who], palette(who), frames)
+    S.frame_set(sum(frames)); o.modifiers['Bones'].show_viewport = True; bpy.context.view_layer.update(); b = a.pose.bones['spine.006']; M = b.matrix @ b.bone.matrix_local.inverted()
+    for h in H: h.matrix_world = M @ h.matrix_world
+    if clothes: hide_under(o, W, who)
+    e = D.objects.new(who, None); S.collection.objects.link(e); e.scale = [HEIGHT[who]] * 3
+    for x in set(D.objects) - before - {e}:
+        if x.parent is None: x.parent = e
+    e['bones'] = a.name; e['body'] = o.name; return e
+def eyes(co, o, gaze):
+    me = o.data; parts = [set(), set()]
+    for p in me.polygons:
+        if p.material_index in (0, 1, 2):
+            for v in p.vertices: parts[0 if co[v][0] > 0 else 1].add(v)
+    for s in parts:
+        i = np.array(sorted(s)); c = (co[i].min(0) + co[i].max(0)) / 2; ax, az = math.radians(-gaze[1]), math.radians(gaze[0]); R = np.array(Matrix.Rotation(az, 3, 'Z') @ Matrix.Rotation(ax, 3, 'X')); r = (co[i].max(0) - co[i].min(0))[2] / 2; c = np.array([c[0], co[i][:, 1].min() + r * 1.02, c[2]]); co[i] = (co[i] - c) @ R.T + c
+def hide_under(o, W, who):
+    """Skin that no one can see is not drawn, so it cannot come through the cloth."""
+    c = np.zeros(len(o.data.vertices)); n = sum(v for k, v in W.items() if k[:2] == 'f_' or k[:4] in ('hand', 'palm', 'thum')); h = W['spine.004'] + W['spine.005'] + W['spine.006']; c = (n < .02) & (h < .10)
+    g = o.vertex_groups.new(name='under')
+    for i in np.where(c)[0]: g.add([int(i)], 1., 'REPLACE')
+    m = o.modifiers.new('Under', 'MASK'); m.vertex_group = 'under'; m.invert_vertex_group = True; o.modifiers.move(len(o.modifiers) - 1, 1)

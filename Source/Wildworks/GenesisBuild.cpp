@@ -406,8 +406,9 @@ void UGenesisSession::LookAt()
 		FCollisionQueryParams Check;Check.AddIgnoredActor(C);
 		if (Ground) Check.AddIgnoredActor(Ground->GetOwner());
 		AActor* By=nullptr;
-		Valid=!Blocked(Middle,Face,Half,Check,&By);
-		Fault=Valid?NAME_None:FName("Taken");FaultBy=By;FaultPlot=-1;
+		FaultPlot=PlotAt(K,Placement,Yaw,0); // a plan has no body, and its place is taken all the same
+		Valid=!Blocked(Middle,Face,Half,Check,&By)&&FaultPlot<0;
+		Fault=Valid?NAME_None:FName("Taken");FaultBy=By;
 		if (FVector::Dist(Placement,P)>=1250) {Valid=false;Fault="Far";}
 		if (!CanDraft(*S->Def(K))) Valid=false;
 		Preview->SetActorHiddenInGame(false);

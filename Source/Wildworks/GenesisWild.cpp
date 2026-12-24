@@ -125,7 +125,9 @@ void UGenesisSession::MakeWay()
 // A forester thins and plants again: it only needs a wood to stand in.
 int32 UGenesisSession::Grove(FVector P) const
 {
-	if (S->Units.ContainsByPredicate([&](const FGXUnit& U){return U.Kind=="Forester"&&FVector::Dist2D(U.Pos,P)<GroveReach;})) return -1;
+	bool bOther=false; // a planned one keeps its distance too
+	EachPiece([&](const FGXUnit& U){bOther|=U.Kind=="Forester"&&FVector::Dist2D(U.Pos,P)<GroveReach;});
+	if (bOther) return -1;
 	int32 Firs=0;
 	for (TActorIterator<AWWResourceNode> A(C->GetWorld());A;++A) Firs+=A->Item=="Wood"&&!A->bSpent&&FVector::Dist2D(A->GetActorLocation(),P)<=GroveReach;
 	for (const auto& Weak:Woods)

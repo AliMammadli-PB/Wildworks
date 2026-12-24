@@ -604,7 +604,7 @@ void UGenesisSession::Command(int32 Key)
 	{
 		if(S->Sites.IsValidIndex(Plot)) // a click on a plan puts in all he carries for it
 		{
-			if(PlotFeed(false,true)){const int32 Now1=S->Sites.IsValidIndex(Plot)?S->Sites[Plot].U.Id:0;while(S->Sites.IsValidIndex(Plot)&&S->Sites[Plot].U.Id==Now1&&PlotFeed(false,true)) {}C->Sound(C->PickSounds,.6f);return;}
+			if(PlotFeed(false,true)){const int32 Now1=S->Sites.IsValidIndex(Plot)?S->Sites[Plot].U.Id:0;while(S->Sites.IsValidIndex(Plot)&&S->Sites[Plot].U.Id==Now1&&PlotFeed(false,true)) {}C->Sound(C->PickSounds,.6f);if(S->Sites.IsValidIndex(Plot)&&S->Sites[Plot].U.Id==Now1)PlotFeed(true);return;} // it says what is still missing, or that he stands in the way
 			PlotFeed(true); // why not, and the blow is struck as ever
 		}
 		if(S->Held.IsNone())

@@ -324,6 +324,14 @@ FString UGenesisSession::InTheWay(const TArray<FVector>& Way,int32 From,int32 To
 				const auto* M=Bodies[N].Body->GetStaticMeshComponent();
 				if (M->GetStaticMesh()&&M->GetStaticMesh()->GetBoundingBox().ExpandBy(-6).IsInside(M->GetComponentTransform().InverseTransformPosition(P))) {if (By) *By=U.Id;return Name(U.Kind);}
 			}
+			for (const auto& Site1:S->Sites) // and what is planned will stand there
+			{
+				const auto& U=Site1.U;
+				if (FVector::DistSquared(U.Pos,P)>900.*900||U.Kind=="Lamp"||U.Kind=="Windmill") continue;
+				if (S->Def(U.Kind)->Power==0&&!UGenesisSave::Crate(U.Kind)&&U.Kind!="Tank"&&U.Kind!="Bench"&&U.Kind!="Kiln") continue;
+				const auto* Mesh=Models.Find(U.Big?Shown(U.Kind):U.Kind);
+				if (Mesh&&*Mesh&&(*Mesh)->GetBoundingBox().ExpandBy(-6).IsInside(FRotator(0,U.Yaw,0).UnrotateVector(P-U.Pos))) return Tr(TEXT("Plan: "),TEXT("A plan: "),TEXT("Plan: "))+Name(U.Kind);
+			}
 		}
 		FHitResult Hit;
 		if (C->GetWorld()->SweepSingleByChannel(Hit,A,B,FQuat::Identity,ECC_Visibility,FCollisionShape::MakeSphere(16),Q))

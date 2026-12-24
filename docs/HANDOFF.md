@@ -21,6 +21,8 @@ Yığmazdan əvvəl PC-də ardıcıllıqla: `git lfs pull`, `Art/island/ready` q
   içində gəzilən Nanite modellərinin toqquşması santimetr dəqiqliyindədir (`found_import.py`). `-gxera=9`: GENESIS indicə cavab verib, sonu oynamaq üçün (`-wwat=-155600,133900` ilə mayakın yanında).
 - Qalan: qalın meşə 4K-da yüngülləşsin (baq 4), sahil (qrafika planı, 6), `stone.py` hələ heç vaxt işləməyib.
 - **Üzəndə yaxın su** (Tester, Şüşə göl): göz suyun 11–14 sm üstündə idi, 10 sm-dən yaxın olan isə çəkilmir (near clip), ona görə çənənin altındakı səth kəsilirdi. İndi göz 20 sm yuxarıdadır (`Swim`, `Level − 132`) və üzəndə `AWWCharacter::CalcCamera` yaxın həddi 2 sm edir. Müqayisə: `-gxnear=10` əvvəlki kimidir; editorda jurnalda `WW swim: eyes … cm over the water`. Mühərrikdə hələ baxılmayıb.
+- **Dəniz köpüyü** (`island_water.py`): uzaqdan boya kimi ağ və kəskin kənarlı idi; indi 20 m-dən o yana krujevanın orta sıxlığı çəkilir (`blur`). Dəyişəndən sonra `make_world.ps1 -Only island_water`.
+- Göl evi və vaqon hələ tünd idi: `-gxeye` 2.1, `-gxleak` .08 oldu. Yanan mayak lampasının içi qara idi, indi közərir (`Mantle`, GenesisSea.cpp).
 - Ölüm ekranı çantanın/son yerin hündürlük fərqini də yazır (10 m-dən çox olanda). Əli tikiləcək şeyi binaların 90 m-liyində düşünür, üzəndə hədəf cümlələri gözləyir (`SelfTick`, `bLater`).
 
 ## 0.9.1: Əli öz-özünə danışır (saytda, 23 dekabr 23:07 UTC, db3602b7, main-də)

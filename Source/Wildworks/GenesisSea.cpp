@@ -267,6 +267,12 @@ void UGenesisSession::LampTick(float Dt)
 		Bulb->SetMobility(EComponentMobility::Movable);Bulb->SetupAttachment(Root);Bulb->SetRelativeLocation(FVector(0,0,1682));
 		Bulb->SetIntensityUnits(ELightUnits::Candelas);Bulb->SetIntensity(120);Bulb->SetAttenuationRadius(2600);Bulb->SetLightColor(FLinearColor(1,.85f,.6f));Bulb->SetCastShadows(false);
 		Bulb->RegisterComponent();
+		// Its light stands inside the bulb, which was black from without: a glowing one goes over it.
+		auto* Mantle=NewObject<UStaticMeshComponent>(LampLens.Get());
+		Mantle->SetMobility(EComponentMobility::Movable);Mantle->SetStaticMesh(Model("Sphere"));Mantle->SetCollisionEnabled(ECollisionEnabled::NoCollision);Mantle->SetCastShadow(false);
+		Mantle->SetupAttachment(Root);Mantle->SetRelativeLocation(FVector(0,0,1682));Mantle->SetRelativeScale3D(FVector(.32,.32,.54));
+		if (auto* Glow=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Genesis/M_Signal.M_Signal"))) if (auto* Skin=Mantle->CreateDynamicMaterialInstance(0,Glow)) Skin->SetVectorParameterValue("Color",FLinearColor(1,.82f,.55f));
+		Mantle->RegisterComponent();
 	}
 	const bool bComing=S->Milestones.Contains("Live")&&!EndSeen();
 	if (bComing&&Friends.IsValid()&&Coming<1) // on the water ahead of them, where it is safe

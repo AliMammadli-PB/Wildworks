@@ -281,10 +281,12 @@ void WWLoop(UAudioComponent* Hum)
 	Hum->ComponentTags.AddUnique("WWFx");
 	Hum->SetVolumeMultiplier(Hum->VolumeMultiplier * FMath::Max(.01f, WWFx));
 }
+void UWWUserSettings::Shine() { if (GEngine) GEngine->DisplayGamma = 2.2f * FMath::Pow(2.f, FMath::Clamp(Brightness, 0.f, 1.f) - .5f); }
 void UWWUserSettings::Loud()
 {
 	const float Was = FMath::Max(.01f, WWFx);
 	FApp::SetVolumeMultiplier(MasterVolume);
+	Shine();
 	WWFx = EffectVolume; WWNature = NatureVolume; WWTalk = VoiceVolume;
 	if (const float Now = FMath::Max(.01f, WWFx); Now != Was)
 		for (TObjectIterator<UAudioComponent> Hum; Hum; ++Hum) if (Hum->ComponentHasTag("WWFx")) Hum->SetVolumeMultiplier(Hum->VolumeMultiplier * Now / Was);
@@ -372,6 +374,87 @@ FString WWKeyed(const FString& Line)
 static int32 Wrap(int32 V, int32 N) { return ((V % N) + N) % N; }
 static FString OnOff(bool b) { return WWT(b ? TEXT("On") : TEXT("Off")); }
 
+// What every row does and asks of the computer, how it goes back to its first value, and when it has no say.
+static void Describe(TArray<FWWSettingRow>& Rows)
+{
+	struct FNote { const TCHAR* Label; const TCHAR* About; int32 Card, Memory, Cpu; };
+	static const FNote Notes[] = {
+		{ TEXT("Window mode"), TEXT("Fullscreen gives the game the whole screen. Borderless looks the same and lets you change windows at once."), 0, 0, 0 },
+		{ TEXT("Resolution"), TEXT("How many pixels the picture has. Your screen's own size is the sharpest."), 5, 2, 0 },
+		{ TEXT("Resolution scale"), TEXT("Draws the world with fewer pixels and stretches it. The menus and letters stay sharp."), 5, 1, 0 },
+		{ TEXT("Extra sharpness"), TEXT("Draws more pixels than the screen has, so that far leaves and needles stay clean. For strong cards only."), 5, 3, 0 },
+		{ TEXT("FPS limit"), TEXT("The game never draws more frames than this. A lower number keeps the computer cooler and quieter."), 0, 0, 0 },
+		{ TEXT("VSync (lock to monitor Hz)"), TEXT("Shows a frame only when the screen is ready for it, so the picture never tears. The mouse may feel a little later."), 0, 0, 0 },
+		{ TEXT("Show FPS"), TEXT("Writes the frames per second at the upper right while you play."), 0, 0, 0 },
+		{ TEXT("Brightness"), TEXT("Lighter or darker for the whole picture. 50 is as the game was made."), 0, 0, 0 },
+		{ TEXT("DLSS"), TEXT("The card draws fewer pixels and rebuilds the rest. Quality looks almost the same and gives far more FPS."), 2, 2, 0 },
+		{ TEXT("Frame generation"), TEXT("The card adds frames of its own between the drawn ones. Motion is smoother, the mouse is not faster."), 2, 3, 1 },
+		{ TEXT("Adaptive resolution"), TEXT("Holds this many FPS by drawing fewer pixels for a moment when the wood is thick."), 0, 0, 0 },
+		{ TEXT("Fit to this computer"), TEXT("Looks at your graphics card and sets every row below for it."), 0, 0, 0 },
+		{ TEXT("Light mode (weak PC)"), TEXT("For a weak computer: plain shadows and light, thin grass, fewer pixels."), 1, 1, 1 },
+		{ TEXT("Performance mode"), TEXT("More FPS first: medium detail and two thirds of the pixels."), 2, 2, 2 },
+		{ TEXT("Reality mode"), TEXT("Everything at its finest. For a strong graphics card."), 5, 4, 3 },
+		{ TEXT("Preset"), TEXT("Moves all the rows below together, one step at a time."), 0, 0, 0 },
+		{ TEXT("View distance"), TEXT("How far trees, rocks and houses keep their fine shape."), 2, 2, 3 },
+		{ TEXT("Shadows"), TEXT("How far and how sharply the shadows of trees and houses are drawn. Too few FPS: lower this first."), 4, 2, 2 },
+		{ TEXT("Global illumination"), TEXT("Light that bounces from the ground and walls and fills the shade."), 5, 2, 1 },
+		{ TEXT("Reflections"), TEXT("The sky and the shore in water, glass and wet metal."), 4, 2, 1 },
+		{ TEXT("Anti-aliasing"), TEXT("Smooths the edges of branches and wires. From high on it is much cleaner and costs more."), 3, 1, 0 },
+		{ TEXT("Textures"), TEXT("How fine bark, stone and skin look up close. Needs graphics memory, hardly any FPS."), 1, 5, 0 },
+		{ TEXT("Effects"), TEXT("Smoke, fire, sparks and splashes."), 2, 1, 2 },
+		{ TEXT("Post-processing"), TEXT("The last touches: glow round lamps, soft depth, shaded corners."), 2, 1, 0 },
+		{ TEXT("Foliage"), TEXT("How thick the grass and small plants stand."), 3, 2, 2 },
+		{ TEXT("Shading"), TEXT("How finely the light is worked out on every surface."), 2, 1, 0 },
+		{ TEXT("Motion blur"), TEXT("Smears the picture a little when you turn fast."), 1, 0, 0 },
+		{ TEXT("Language"), TEXT("The language of every text in the game."), 0, 0, 0 },
+		{ TEXT("Field of view"), TEXT("How wide you see. A wide view helps against dizziness, but things look farther away."), 2, 0, 1 },
+		{ TEXT("Head bob"), TEXT("The view sways with your steps. Turn it off if it makes you dizzy."), 0, 0, 0 },
+		{ TEXT("Animals attack"), TEXT("Off: boars and stags run away and wolves keep their distance."), 0, 0, 0 },
+		{ TEXT("Volume"), TEXT("Everything you hear, together."), 0, 0, 0 },
+		{ TEXT("Game sounds"), TEXT("Steps, blows, machines, animals and buttons."), 0, 0, 0 },
+		{ TEXT("Background: nature"), TEXT("Wind, rain, birds and water."), 0, 0, 0 },
+		{ TEXT("Music"), TEXT("It steps back by itself when somebody speaks."), 0, 0, 0 },
+		{ TEXT("Voices: radio, friends"), TEXT("The radio, your friends and the pages read aloud."), 0, 0, 0 },
+		{ TEXT("Ali's voice"), TEXT("How loudly Ali, the one you play, talks."), 0, 0, 0 },
+		{ TEXT("Ali talks"), TEXT("How often Ali talks to himself. Only what helps: hints and warnings."), 0, 0, 0 },
+		{ TEXT("Swearing"), TEXT("Off: Ali says it without swearing."), 0, 0, 0 },
+		{ TEXT("Mouse sensitivity"), TEXT("How far you turn when the mouse moves."), 0, 0, 0 },
+		{ TEXT("Mouse up is down"), TEXT("The mouse pushed away looks down, as in an aeroplane."), 0, 0, 0 },
+		{ TEXT("Default keys"), TEXT("Every key goes back to where it was at first."), 0, 0, 0 },
+		{ TEXT("Crouch and slide"), TEXT("Hold it while walking to crouch. Press it while running to slide."), 0, 0, 0 },
+	};
+	for (const FNote& N : Notes)
+		for (FWWSettingRow& R : Rows)
+			if (R.Label == N.Label) { R.About = N.About; R.Load[0] = N.Card; R.Load[1] = N.Memory; R.Load[2] = N.Cpu; }
+	auto S = [] { return UWWUserSettings::Get(); };
+	auto Row = [&Rows](const TCHAR* L) { FWWSettingRow* R = Rows.FindByPredicate([L](const FWWSettingRow& One) { return One.Label == L; }); check(R); return R; };
+	auto Back = [&](const TCHAR* L, TFunction<void(UWWUserSettings*)> Do) { Row(L)->Reset = [S, Do] { Do(S()); S()->Loud(); S()->SaveSettings(); }; };
+	Back(TEXT("Show FPS"), [](UWWUserSettings* U) { U->bShowFPS = false; });
+	Back(TEXT("Brightness"), [](UWWUserSettings* U) { U->Brightness = .5f; });
+	Back(TEXT("Motion blur"), [](UWWUserSettings* U) { U->bMotionBlur = false; });
+	Back(TEXT("Field of view"), [](UWWUserSettings* U) { U->FieldOfView = 90.f; });
+	Back(TEXT("Head bob"), [](UWWUserSettings* U) { U->bHeadBob = true; });
+	Back(TEXT("Animals attack"), [](UWWUserSettings* U) { U->bAnimalsAttack = true; });
+	Back(TEXT("Volume"), [](UWWUserSettings* U) { U->MasterVolume = 1.f; });
+	Back(TEXT("Game sounds"), [](UWWUserSettings* U) { U->EffectVolume = 1.f; });
+	Back(TEXT("Background: nature"), [](UWWUserSettings* U) { U->NatureVolume = 1.f; });
+	Back(TEXT("Music"), [](UWWUserSettings* U) { U->MusicVolume = .5f; });
+	Back(TEXT("Voices: radio, friends"), [](UWWUserSettings* U) { U->VoiceVolume = 1.f; });
+	Back(TEXT("Ali's voice"), [](UWWUserSettings* U) { U->SelfVolume = 1.f; });
+	Back(TEXT("Ali talks"), [](UWWUserSettings* U) { U->SelfTalk = 2; });
+	Back(TEXT("Swearing"), [](UWWUserSettings* U) { U->bRude = true; });
+	Back(TEXT("Mouse sensitivity"), [](UWWUserSettings* U) { U->MouseSensitivity = .07f; });
+	Back(TEXT("Mouse up is down"), [](UWWUserSettings* U) { U->bInvertY = false; });
+	auto Has = [](const TCHAR* Var) { return IConsoleManager::Get().FindConsoleVariable(Var) != nullptr; };
+	auto Mute = [&](const TCHAR* L, TFunction<const TCHAR*()> Why) { Row(L)->Idle = MoveTemp(Why); };
+	Mute(TEXT("Resolution"), [S]() -> const TCHAR* { return S()->GetFullscreenMode() == EWindowMode::WindowedFullscreen ? TEXT("Borderless always has the screen's own size. Choose fullscreen or windowed to change it.") : nullptr; });
+	Mute(TEXT("Resolution scale"), [S, Has]() -> const TCHAR* { return S()->DLSS && Has(TEXT("r.NGX.DLSS.Enable")) ? TEXT("DLSS sets it now. Turn DLSS off to set it yourself.") : nullptr; });
+	Mute(TEXT("DLSS"), [Has]() -> const TCHAR* { return Has(TEXT("r.NGX.DLSS.Enable")) ? nullptr : TEXT("It needs an NVIDIA RTX card and its driver."); });
+	Mute(TEXT("Frame generation"), [Has]() -> const TCHAR* { return Has(TEXT("r.Streamline.DLSSG.Enable")) ? nullptr : TEXT("It needs an NVIDIA RTX card and its driver."); });
+	Mute(TEXT("Motion blur"), [S]() -> const TCHAR* { return S()->GetPostProcessingQuality() < 1 ? TEXT("Post-processing at low leaves it out.") : nullptr; });
+	Row(TEXT("Window mode"))->bAsk = Row(TEXT("Resolution"))->bAsk = true;
+}
+
 const TArray<FWWSettingRow>& WWSettingRows()
 {
 	static TArray<FWWSettingRow> Rows;
@@ -381,6 +464,13 @@ const TArray<FWWSettingRow>& WWSettingRows()
 	auto Add = [](const TCHAR* L, TFunction<FString()> V, TFunction<void(int32)> C) { Rows.Add({ L, MoveTemp(V), MoveTemp(C) }); };
 	auto Video = [S] { S()->ApplySettings(false); GeometryDetail(S()); };       // applies and saves
 	auto Saved = [S] { S()->SaveSettings(); };
+
+	auto Group = [](const TCHAR* L) { Rows.Add({ L, nullptr, nullptr }); Rows.Last().bGroup = true; };
+	auto OnOffRow = [&](const TCHAR* L, bool UWWUserSettings::* Of)
+	{
+		Add(L, [S, Of] { return OnOff(S()->*Of); }, [S, Saved, Of](int32) { S()->*Of = !(S()->*Of); Saved(); });
+		Rows.Last().Switch = [S, Of] { return S()->*Of; };
+	};
 
 	Head(TEXT("DISPLAY"));
 	Add(TEXT("Window mode"),
@@ -418,7 +508,10 @@ const TArray<FWWSettingRow>& WWSettingRows()
 			Video();
 		});
 	Add(TEXT("VSync (lock to monitor Hz)"), [S] { return OnOff(S()->IsVSyncEnabled()); }, [S, Video](int32) { S()->SetVSyncEnabled(!S()->IsVSyncEnabled()); Video(); });
-	Add(TEXT("Show FPS"), [S] { return OnOff(S()->bShowFPS); }, [S, Saved](int32) { S()->bShowFPS = !S()->bShowFPS; Saved(); });
+	Rows.Last().Switch = [S] { return S()->IsVSyncEnabled(); };
+	OnOffRow(TEXT("Show FPS"), &UWWUserSettings::bShowFPS);
+	Add(TEXT("Brightness"), [S] { return FString::Printf(TEXT("%d"), FMath::RoundToInt(S()->Brightness * 100.f)); },
+		[S, Saved](int32 D) { S()->Brightness = FMath::Clamp(S()->Brightness + D * .05f, 0.f, 1.f); S()->Shine(); Saved(); });
 
 	Add(TEXT("DLSS"),
 		[S] { static const TCHAR* Names[] = { TEXT("Off"), TEXT("DLAA (native)"), TEXT("Quality"), TEXT("Balanced"), TEXT("Performance") };
@@ -457,6 +550,7 @@ const TArray<FWWSettingRow>& WWSettingRows()
 			RealityPreset(S());
 			Video();
 		});
+	for (FWWSettingRow& R : Rows) if (R.Change && R.Value() == WWT(TEXT("press right arrow"))) R.bCard = true;
 	static const TCHAR* Levels[] = { TEXT("Low"), TEXT("Medium"), TEXT("High"), TEXT("Epic"), TEXT("Cinematic") };
 	Add(TEXT("Preset"),
 		[S] { const int32 L = PresetLevel(S()); return WWT(L >= 0 ? Levels[L] : TEXT("Custom")); },
@@ -468,12 +562,15 @@ const TArray<FWWSettingRow>& WWSettingRows()
 			S()->SetResolutionScaleValueEx(Scale); // the preset is about detail; the render scale stays the player's
 			Video();
 		});
+	Rows.Last().Level = [S] { const int32 L = PresetLevel(S()); return L < 0 ? FMath::Clamp(S()->GetShadowQuality(), 0, 4) : L; };
 	using FGet = int32 (UGameUserSettings::*)() const;
 	using FSet = void (UGameUserSettings::*)(int32);
 	auto Quality = [&](const TCHAR* L, FGet G, FSet Set)
 	{
 		Add(L, [S, G] { return WWT(Levels[FMath::Clamp((S()->*G)(), 0, 4)]); },
 			[S, G, Set, Video](int32 D) { (S()->*Set)(FMath::Clamp((S()->*G)() + D, 0, 4)); Video(); });
+		Rows.Last().Level = [S, G] { return FMath::Clamp((S()->*G)(), 0, 4); };
+		Rows.Last().Reset = [S, Set, Video] { (S()->*Set)(StrongCard() ? 3 : 2); Video(); };
 	};
 	Quality(TEXT("View distance"), &UGameUserSettings::GetViewDistanceQuality, &UGameUserSettings::SetViewDistanceQuality);
 	Quality(TEXT("Shadows"), &UGameUserSettings::GetShadowQuality, &UGameUserSettings::SetShadowQuality);
@@ -485,20 +582,16 @@ const TArray<FWWSettingRow>& WWSettingRows()
 	Quality(TEXT("Post-processing"), &UGameUserSettings::GetPostProcessingQuality, &UGameUserSettings::SetPostProcessingQuality);
 	Quality(TEXT("Foliage"), &UGameUserSettings::GetFoliageQuality, &UGameUserSettings::SetFoliageQuality);
 	Quality(TEXT("Shading"), &UGameUserSettings::GetShadingQuality, &UGameUserSettings::SetShadingQuality);
+	OnOffRow(TEXT("Motion blur"), &UWWUserSettings::bMotionBlur);
 
 	Head(TEXT("GAME"));
 	static const TCHAR* Languages[] = { TEXT("English"), TEXT("Azərbaycanca"), TEXT("Türkçe") };
 	Add(TEXT("Language"), [S] { return FString(Languages[FMath::Clamp(S()->Language, 0, 2)]); },
 		[S, Saved](int32 D) { S()->Language = Wrap(S()->Language + D, 3); Saved(); });
-	Add(TEXT("Mouse sensitivity"), [S] { return FString::Printf(TEXT("%.0f"), S()->MouseSensitivity * 1000.f); },
-		[S, Saved](int32 D) { S()->MouseSensitivity = FMath::Clamp(S()->MouseSensitivity + D * 0.005f, 0.01f, 0.3f); Saved(); });
 	Add(TEXT("Field of view"), [S] { return FString::Printf(TEXT("%.0f"), S()->FieldOfView); },
 		[S, Saved](int32 D) { S()->FieldOfView = FMath::Clamp(S()->FieldOfView + D * 5.f, 60.f, 120.f); Saved(); });
-	Add(TEXT("Head bob"), [S] { return OnOff(S()->bHeadBob); }, [S, Saved](int32) { S()->bHeadBob = !S()->bHeadBob; Saved(); });
-	Add(TEXT("Animals attack"), [S] { return OnOff(S()->bAnimalsAttack); }, [S, Saved](int32) { S()->bAnimalsAttack = !S()->bAnimalsAttack; Saved(); });
-	Add(TEXT("Main menu"), [] { return WWT(TEXT("press right arrow")); },
-		[](int32 D) { if (D > 0 && GWorld) UGameplayStatics::OpenLevel(GWorld, FName(TEXT("/Game/Maps/AnimQA")), true, TEXT("game=/Script/Wildworks.WWGameMode")); });
-	Add(TEXT("Quit to desktop"), [] { return WWT(TEXT("press right arrow")); }, [](int32 D) { if (D > 0) FPlatformMisc::RequestExit(false); });
+	OnOffRow(TEXT("Head bob"), &UWWUserSettings::bHeadBob);
+	OnOffRow(TEXT("Animals attack"), &UWWUserSettings::bAnimalsAttack);
 	Head(TEXT("SOUND"));
 	auto Loudness = [&](const TCHAR* L, float UWWUserSettings::* Of)
 	{
@@ -513,17 +606,32 @@ const TArray<FWWSettingRow>& WWSettingRows()
 	Loudness(TEXT("Ali's voice"), &UWWUserSettings::SelfVolume);
 	Add(TEXT("Ali talks"), [S] { static const TCHAR* Much[] = { TEXT("Off"), TEXT("only what helps"), TEXT("normal"), TEXT("much") }; return WWT(Much[FMath::Clamp(S()->SelfTalk, 0, 3)]); },
 		[S, Saved](int32 D) { S()->SelfTalk = Wrap(S()->SelfTalk + D, 4); Saved(); });
-	Add(TEXT("Swearing"), [S] { return OnOff(S()->bRude); }, [S, Saved](int32) { S()->bRude = !S()->bRude; Saved(); });
-	auto Keys = [&](const TCHAR* Title, int32 From, int32 To)
-	{
-		Head(Title);
-		for (int32 I = From; I < To; I++)
-			Add(WWKeys()[I].Label, [Id = WWKeys()[I].Id] { return WWKeyWait == Id ? WWT(TEXT("press a key")) : WWKeyName(WWKey(Id)); },
-				[Id = WWKeys()[I].Id](int32) { WWKeyWait = Id; });
-	};
-	Keys(TEXT("KEYS: MOVEMENT"), 0, 11);
-	Keys(TEXT("KEYS: WORK"), 11, WWKeys().Num());
+	OnOffRow(TEXT("Swearing"), &UWWUserSettings::bRude);
+	// One page for the mouse and every key. A key that is in none of the lists comes under the last heading.
+	Head(TEXT("CONTROLS"));
+	Group(TEXT("Mouse"));
+	Add(TEXT("Mouse sensitivity"), [S] { return FString::Printf(TEXT("%.0f"), S()->MouseSensitivity * 1000.f); },
+		[S, Saved](int32 D) { S()->MouseSensitivity = FMath::Clamp(S()->MouseSensitivity + D * 0.005f, 0.01f, 0.3f); Saved(); });
+	OnOffRow(TEXT("Mouse up is down"), &UWWUserSettings::bInvertY);
 	Add(TEXT("Default keys"), [] { return WWT(TEXT("press right arrow")); }, [S, Saved](int32 D) { if (D > 0) { S()->KeyBinds.Reset(); S()->KeysChanged = true; Saved(); } });
+	const struct FPart { const TCHAR* Title; TArray<FName> Ids; } Parts[] = {
+		{ TEXT("Movement"), { "Forward", "Back", "Left", "Right", "Jump", "Run", "Crouch" } },
+		{ TEXT("Tool and hand"), { "Strike", "Take", "Tool", "Lamp", "Drop", "Eat" } },
+		{ TEXT("Building"), { "Build", "Turn", "Undo", "Copy", "Ledger" } },
+		{ TEXT("Windows"), {} } };
+	TSet<FName> Placed;
+	for (const FPart& Part : Parts) for (FName Id : Part.Ids) Placed.Add(Id);
+	for (const FPart& Part : Parts)
+	{
+		Group(Part.Title);
+		for (const FWWKey& K : WWKeys())
+		{
+			if (Part.Ids.IsEmpty() ? Placed.Contains(K.Id) : !Part.Ids.Contains(K.Id)) continue;
+			Add(K.Label, [Id = K.Id] { return WWKeyWait == Id ? WWT(TEXT("press a key")) : WWKeyName(WWKey(Id)); }, [Id = K.Id](int32) { WWKeyWait = Id; });
+			Rows.Last().Key = K.Id;
+			Rows.Last().Reset = [Id = K.Id, Key = K.Default] { WWBind(Id, Key); };
+		}
+	}
 	// Ranges: the menu draws these as a bar that the mouse drags. Set applies at once; the menu saves when the drag ends.
 	auto Range = [](const TCHAR* L, TFunction<float()> G, TFunction<void(float)> P)
 	{
@@ -538,5 +646,7 @@ const TArray<FWWSettingRow>& WWSettingRows()
 	const struct FBar { const TCHAR* Label; float UWWUserSettings::* Of; } Bars[] = { { TEXT("Volume"), &UWWUserSettings::MasterVolume }, { TEXT("Game sounds"), &UWWUserSettings::EffectVolume }, { TEXT("Background: nature"), &UWWUserSettings::NatureVolume },
 		{ TEXT("Music"), &UWWUserSettings::MusicVolume }, { TEXT("Voices: radio, friends"), &UWWUserSettings::VoiceVolume }, { TEXT("Ali's voice"), &UWWUserSettings::SelfVolume } };
 	for (const auto& Bar : Bars) Range(Bar.Label, [S, Of = Bar.Of] { return S()->*Of; }, [S, Of = Bar.Of](float F) { S()->*Of = FMath::RoundToFloat(F * 20.f) / 20.f; S()->Loud(); });
+	Range(TEXT("Brightness"), [S] { return S()->Brightness; }, [S](float F) { S()->Brightness = FMath::RoundToFloat(F * 20.f) / 20.f; S()->Shine(); });
+	Describe(Rows);
 	return Rows;
 }

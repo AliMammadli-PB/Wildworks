@@ -44,66 +44,14 @@ FLinearColor DepositTint(FName Item)
  return Item=="Clay"?FLinearColor(.62f,.2f,.09f):Item=="Coal"?FLinearColor(.02f,.02f,.025f):Item=="CopperOre"?FLinearColor(.08f,.5f,.34f):Item=="IronOre"?FLinearColor(.42f,.1f,.05f):Item=="Oil"?FLinearColor(.16f,.08f,.36f):Item=="Quartz"?FLinearColor(.78f,.62f,.74f):Item=="Sulfur"?FLinearColor(.72f,.58f,.05f):Item=="Salt"?FLinearColor(.82f,.84f,.86f):Item=="Sand"?FLinearColor(.66f,.52f,.3f):Item=="Titanium"?FLinearColor(.2f,.27f,.36f):FLinearColor(.45f,.45f,.42f);
 }
 #define GX(A,E,T) Tr(TEXT(A),TEXT(E),TEXT(T))
-// Settings: the sections stand down the left, the open section's rows fill the right. The open section is the one the
-// chosen row is in, so Up / Down walks through every section and a click on a section jumps to its first row.
-static int Section(const TArray<FWWSettingRow>& Rows,int Index)
-{
-	int S=0;
-	for(int I=0;I<=Index&&I<Rows.Num();I++)if(!Rows[I].Change)S=I;
-	return S;
-}
-static float SettingStep(const TArray<FWWSettingRow>& Rows,int Open) // a long section stands closer, so that its last row does not lie on the help line at 988
-{
-	int N=0;
-	while(Rows.IsValidIndex(Open+1+N)&&Rows[Open+1+N].Change)N++;
-	return FMath::Min(54.f,762.f/FMath::Max(1,N));
-}
-static FVector2D SettingPos(const TArray<FWWSettingRow>& Rows,int Index,float W,int Open)
-{
-	if(!Rows[Index].Change)
-	{
-		int N=0;
-		for(int I=0;I<Index;I++)N+=!Rows[I].Change;
-		return {W*.5-624,214.+66*N}; // a section tab, 300 x 56
-	}
-	if(Section(Rows,Index)!=Open)return {-9999,-9999};
-	return {W*.5-272,214.+SettingStep(Rows,Open)*(Index-Open-1)}; // a row, 896 wide, 6 lower than the step
-}
-// Under the sections: back to the game, to the title screen, out of the game, and above them (3) the places to save in. On the title screen only the first.
-static FBox2D SideButton(int I,float W){const double Y=I==3?706.:772.+66*I;return FBox2D(FVector2D(W*.5-624,Y),FVector2D(W*.5-324,Y+56));}
-static bool IsAction(const FWWSettingRow& Row){return Row.Value()==WWT(TEXT("press right arrow"));}
 void UGenesisSession::Click(float X,float Y,float W)
 {
+	if(C->bOwuiOpen||!WWKeyWait.IsNone())return;
+	if((Title||C->bMenu)&&TapClick(X,Y))return;
 	if(Title && !C->bMenu){TitleClick(X,Y,W);return;}
 	if(bSlots){SlotClick(X,Y,W);return;}
 	if(Dead>0){DeadClick(X,Y,W);return;}
-	if(C->bOwuiOpen||!WWKeyWait.IsNone())return;
-	if(C->bMenu)
-	{
-		const auto& Rows=WWSettingRows();
-		const int Open=Section(Rows,C->MenuRow);
-		for(int I=0;I<Rows.Num();I++)
-		{
-			const auto P=SettingPos(Rows,I,W,Open);
-			const bool Tab=!Rows[I].Change;
-			if(X<P.X||X>P.X+(Tab?300:896)||Y<P.Y||Y>P.Y+(Tab?56:SettingStep(Rows,Open)-6))continue;
-			C->MenuRow=Tab?I+1:I;
-			if(Tab)C->Sound(C->UiMove,.5f);
-			else if(Rows[I].Set&&X>P.X+500){Drag=I;Rows[I].Set(FMath::Clamp((X-P.X-540)/240,0.f,1.f));} // a bar: it follows the mouse until the button comes up
-			else if(X>P.X+520)C->MenuNav(0,IsAction(Rows[I])||X>P.X+708?1:-1);
-			break;
-		}
-		for(int I=0;I<(Title?1:4);I++)
-		{
-			if(!SideButton(I,W).IsInside(FVector2D(X,Y)))continue;
-			C->Sound(C->UiSelect,.6f);
-			if(I==0)Command(15);
-			else if(I==3)OpenSlots();
-			else if(I==1)UGameplayStatics::OpenLevel(C,FName(TEXT("/Game/Maps/AnimQA")),true,TEXT("game=/Script/Wildworks.WWGameMode")); // no ?gxplay: the title screen
-			else FPlatformMisc::RequestExit(false);
-		}
-		return;
-	}
+	if(C->bMenu){MenuClick(X,Y,W);return;}
 	if(bLedger){LedgerClick(X,Y,W);return;}
 	if(C->bPack&&ChestOpen){ChestClick(X,Y,W);return;}
 	if(C->bPack&&!ShowSuit){CraftClick(X,Y,W);return;}
@@ -212,66 +160,11 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
 		Print(GX("Enter    Keç","Enter    Skip","Enter    Atla"),W-212,1015,Muted,.84);return;
 	}
 	if(C->bOwuiOpen)return;
+	if(SnapTick())return;
+	if(Title||C->bMenu)Taps.Reset();
+	if(Title&&C->bMenu)bSettings=true;
 	if(bSlots){DrawSlots(H,W,K);return;}
-	if(C->bMenu)
-	{
-		Box(0,0,W,1080,FLinearColor(0,.007,.011,.78));
-		Box(W/2-672,54,1344,972,Ink);
-		Box(W/2-672,54,1344,4,Copper);
-		if(Wolf)H.DrawTexture(Wolf,(W/2-630)*K,78*K,106*K,106*K,0,0,1,1);
-		if(Kit)H.DrawTexture(Kit,(W/2+520)*K,80*K,90*K,90*K,0,.5f,.5f,.5f);
-		Print(GX("Fasilə","PAUSED","DURAKLATILDI"),W/2-494,88,Copper,.87f);
-		Print(WWT(TEXT("SETTINGS")),W/2-494,120,Text,1.6);
-		Box(W/2-298,214,2,756,Line);
-		const auto& Rows=WWSettingRows();
-		const int Open=Section(Rows,C->MenuRow);
-		const float High=SettingStep(Rows,Open)-6,Lift=(48-High)/2; // the words were set for a row of 48
-		for(int I=0;I<Rows.Num();I++)
-		{
-			const auto& Row=Rows[I]; auto P=SettingPos(Rows,I,W,Open);
-			if(P.X<0)continue;
-			const bool On=I==(Row.Change?C->MenuRow:Open);
-			if(!Row.Change)
-			{
-				Box(P.X,P.Y,300,56,On?Hot:Soft);
-				if(On)Box(P.X,P.Y,4,56,Copper);
-				Print(WWT(*Row.Label),P.X+24,P.Y+16,On?Text:Muted,1.);
-				continue;
-			}
-			Box(P.X,P.Y,896,High,On?Hot:Soft);
-			if(On)Box(P.X,P.Y,4,High,Copper);
-			P.Y-=Lift;
-			Print(WWT(*Row.Label),P.X+22,P.Y+12,On?Text:Muted,.92);
-			if(IsAction(Row)) // something that happens once, not a value: a button
-			{
-				Box(P.X+596,P.Y+7,280,34,On?Copper:Line);
-				Print(GX("Tətbiq et","Apply","Uygula"),P.X+690,P.Y+13,On?OnEmber:Text,.84);
-			}
-			else if(Row.Set) // a range: a bar the mouse drags, with its number beside it
-			{
-				const float F=FMath::Clamp(Row.Get(),0.f,1.f);
-				Box(P.X+540,P.Y+22,240,4,Line);
-				Box(P.X+540,P.Y+22,240*F,4,On?Copper:Muted);
-				Box(P.X+534+240*F,P.Y+13,12,22,I==Drag||On?Copper:Text);
-				Print(Row.Value(),P.X+806,P.Y+12,Text,.9);
-			}
-			else
-			{
-				Print(TEXT("<"),P.X+540,P.Y+12,On?Copper:Muted);
-				Print(Row.Value(),P.X+580,P.Y+12,Text,.9);
-				Print(TEXT(">"),P.X+864,P.Y+12,On?Copper:Muted);
-			}
-		}
-		for(int I=0;I<(Title?1:4);I++)
-		{
-			const FBox2D B=SideButton(I,W);
-			Box(B.Min.X,B.Min.Y,300,56,Soft);
-			Box(B.Min.X,B.Max.Y-2,300,2,I==2?Red:I==1?Line:Copper);
-			Print(I==0?(Title?GX("Geri","Back","Geri"):GX("Oyuna qayıt","Back to the game","Oyuna dön")):I==1?GX("Baş menyu","Main menu","Ana menü"):I==3?GX("Yadda saxla","Save game","Oyunu kaydet"):GX("Oyundan çıx","Quit the game","Oyundan çık"),B.Min.X+24,B.Min.Y+15,I==1||I==2?Muted:Text,1.);
-		}
-		Print(WWT(TEXT("Up / Down select     Left / Right change     Esc close")),W/2-272,988,Muted,.8);
-		return;
-	}
+	if(C->bMenu){if(bSettings)DrawSettings(H,W,K);else DrawPause(H,W,K);return;}
 	if(Title){DrawTitle(H,W,K);return;}
 	if(bLedger){DrawLedger(H,W,K);return;}
 	if(C->bPack&&ChestOpen){DrawChest(H,W,K);return;}

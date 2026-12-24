@@ -1,5 +1,9 @@
 #include "GenesisSession.h"
 #include "Async/Async.h"
+#include "HAL/FileManager.h"
+#include "ImageUtils.h"
+#include "Misc/Paths.h"
+#include "Engine/Texture2D.h"
 #include "WWCharacter.h"
 #include "WWIsland.h"
 #include "WWResourceNode.h"
@@ -237,6 +241,7 @@ void UGenesisSession::Begin(AWWCharacter* Owner)
 	NoSave=Factory||TestWeather||Arg(TEXT("gxtest"))||FCString::Strifind(Cmd,TEXT("-wwshot="));
 	const FString Level=UGameplayStatics::GetCurrentLevelName(C);
 	Map=Level==TEXT("Desert")?1:(Level==TEXT("Plains")||Level==TEXT("FirVale")||Level==TEXT("Island"))?2:0; // 2: the flat landscape of Tools/build_plains.py, laid out by hand in the editor
+	bSettings=FCString::Strifind(Cmd,TEXT("-wwmenurow="))!=nullptr; // dev: that row is one of the settings
 	Slot=Arg(TEXT("gxnew"))?TEXT("Genesis_Test"):Level==TEXT("ElectricDreams_Env")?TEXT("Genesis_Dreams"):Level==TEXT("FirVale")||Level==TEXT("Island")?TEXT("Genesis_FirVale"):Map==2?TEXT("Genesis_Plains"):Map?TEXT("Genesis_Desert"):TEXT("Genesis");
 	// The game opens on the title screen; choosing there reloads the map with ?gxplay (and ?gxfresh for a new game).
 	const FURL& URL=C->GetWorld()->URL;
@@ -255,7 +260,7 @@ void UGenesisSession::Begin(AWWCharacter* Owner)
 	if (!Book) { UE_LOG(LogTemp,Error,TEXT("Genesis catalog missing")); return; }
 	SlotNo=FMath::Clamp(FCString::Atoi(URL.GetOption(TEXT("gxslot="),TEXT("1"))),1,SlotCount);
 	const FString File=SlotFile(Slot,SlotNo);
-	if (URL.HasOption(TEXT("gxfresh")) && !NoSave) {WipeSave(File,Book);WipeSave(File+TEXT("_BeforeDeparture"),Book);} // the place is empty, or was given up on the page
+	if (URL.HasOption(TEXT("gxfresh")) && !NoSave) {WipeSave(File,Book);WipeSave(File+TEXT("_BeforeDeparture"),Book);IFileManager::Get().Delete(*PictureFile(SlotNo),false,true,true);} // the place is empty, or was given up on the page
 	if (!Factory && !TestWeather && !Arg(TEXT("gxnew")) && !Arg(TEXT("gxtest")))
 	{
 		S=ReadSave(URL.HasOption(TEXT("gxbefore"))?File+TEXT("_BeforeDeparture"):File,Book);
@@ -324,6 +329,7 @@ void UGenesisSession::Begin(AWWCharacter* Owner)
 		C->ToolMesh->SetVisibility(false);
 		static const TCHAR* Art[]={TEXT("/Game/Genesis/UI/Map_Island.Map_Island")}; // one per map on the title screen, same order as Maps in GenesisTitle.cpp
 		for (const TCHAR* Path:Art) MapArt.Add(LoadObject<UTexture2D>(nullptr,Path));
+		if (const FString Seen=FPaths::ProjectContentDir()/TEXT("Genesis/Menu/Title.jpg");FPaths::FileExists(Seen)) Front=FImageUtils::ImportFileAsTexture2D(Seen);
 		HouseOld();
 		LookAtSlots();
 	}

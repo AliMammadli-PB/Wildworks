@@ -614,7 +614,9 @@ void AWWResourceNode::Release()
 	{
 		// The crown reaches far out from the trunk and is slow to turn about it: a third of the weight, half way out to its edge.
 		const float Out = FMath::Min(FullMesh->GetBounds().BoxExtent.X, FullMesh->GetBounds().BoxExtent.Y) * Scale.X / Thick;
-		Body->BodyInstance.InertiaTensorScale = FVector(1, 1, FMath::Clamp(1.f + .15f * Out * Out, 1.f, 60.f));
+		// The engine takes the scale as a stretching of the body, squared: wider across, it is that much slower about its length and hardly slower to tip.
+		const float Wider = FMath::Sqrt(FMath::Clamp(1.f + .15f * Out * Out, 1.f, 60.f));
+		Body->BodyInstance.InertiaTensorScale = FVector(Wider, Wider, 1);
 		// Nothing makes a falling trunk turn faster than its own weight does: at most by the root of 3 g / its length, and a little for a knock.
 		Body->SetPhysicsMaxAngularVelocityInRadians(FMath::Max(2.f, 1.5f * FMath::Sqrt(3.f * 980.f / (2.f * Half))));
 	}

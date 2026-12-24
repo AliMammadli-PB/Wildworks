@@ -1075,6 +1075,7 @@ void UGenesisSession::Tick(float Dt)
 	SelfTick(Dt);
 	BodyTest(Dt);
 	SwimTest(Dt);
+	GroundTest();
 	Tales(Dt);
 	Hum(Dt);
 	RestTick(Dt);

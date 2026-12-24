@@ -352,7 +352,7 @@ void UGenesisSession::EraTest()
 		if (G.Item!="Genesis"&&G.Item!="House") if (const auto* D=S->Def(G.Item);!D||D->Era>E||(G.Auto&&G.Item!="Coal"&&G.Item!="CopperOre"&&D->Machine.IsNone())) {Fail++;UE_LOG(LogTemp,Error,TEXT("GENESIS ERA goal %s of era %d cannot be met"),*G.Item.ToString(),E);}
 	// Walk the whole road: meeting the goals of each era opens the next, and nothing opens early.
 	const auto Made=S->Made,Auto=S->Auto;const auto Began=S->EraAt;
-	S->Made.Reset();S->Auto.Reset();S->Milestones.Remove("Genesis");S->Era=0;S->Recording=false;Sort(); // the camp test comes here with the game won
+	S->Made.Reset();S->Auto.Reset();S->Milestones.Remove("Genesis");S->Era=0;S->Recording=false;if(!S->Seen.Contains("FireLit"))S->Seen.Add("FireLit");Sort(); // the camp test comes here with the game won
 	Expect(!Recipes.ContainsByPredicate([&](int32 I){return S->Catalog->Entries[I].Item=="Computer";}),TEXT("no computer in the Mesolithic"));
 	for (int32 E=0;E<UGenesisSave::LastEra;E++)
 	{

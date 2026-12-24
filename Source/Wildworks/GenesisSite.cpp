@@ -46,7 +46,7 @@ void UGenesisSession::Holo(AStaticMeshActor* A)
 		for (int32 I=0;I<M->GetNumMaterials();I++)
 		{
 			UTexture* Picture=nullptr;
-			if (const auto* Skin0=M->GetMaterial(I)) for (const FName Slot:{FName("BaseColorTexture"),FName("BaseColor"),FName("Color"),FName("Diffuse")}) if (Skin0->GetTextureParameterValue(FHashedMaterialParameterInfo(Slot),Picture)&&Picture) break;
+			if (const auto* Worn=M->GetMaterial(I)) for (const FName Param:{FName("BaseColorTexture"),FName("BaseColor"),FName("Color"),FName("Diffuse")}) if (Worn->GetTextureParameterValue(FHashedMaterialParameterInfo(Param),Picture)&&Picture) break;
 			if (Picture&&Picture->VirtualTextureStreaming) Picture=nullptr; // the skin reads only plain ones
 			auto* MID=UMaterialInstanceDynamic::Create(Skin,M);
 			if (Picture) MID->SetTextureParameterValue("Picture",Picture);

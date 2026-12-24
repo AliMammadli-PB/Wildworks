@@ -139,7 +139,7 @@ namespace WWPlanting // named, and opened only in the functions that use it: oth
 	constexpr double Waves[4][3] = { { 3400, 21, -8 }, { 2100, 12, 24 }, { 1300, 7, -37 }, { 760, 3.2, 11 } };
 	constexpr double CX = 6000, CY = 12000, Half = 26000; // Fir Vale has its own wood
 
-	/** Where a scanned rock ends below: it is an open sheet, and at the ends of a cliff its edge lies metres above the foot in its middle (Tools/rock_feet.py). */
+	/** Where a scanned rock ends below: it is an open sheet, and at the ends of a cliff its edge lies metres above the foot in its middle; and of a boulder, which is round below, the underside of its outline (Tools/rock_feet.py). */
 	struct FWWFeet { const TCHAR* Name; FVector Least, Most; TArray<FVector> At; };
 	const TArray<FWWFeet>& AllFeet()
 	{
@@ -148,7 +148,7 @@ namespace WWPlanting // named, and opened only in the functions that use it: oth
 		};
 		return List;
 	}
-	const TArray<FVector>* Feet(const UStaticMesh* Mesh) // none for what is closed all round
+	const TArray<FVector>* Feet(const UStaticMesh* Mesh) // none for the big closed rocks, whose foot is metres deep
 	{
 		static TMap<FName, const FWWFeet*> Known;
 		if (!Mesh) return nullptr;
@@ -621,7 +621,8 @@ void AWWIsland::Plant(int32 Kind, FIntPoint Tile)
 			if (!(K.Ways & (Hard | Lies))) return true;
 			if (K.Ways & Lies || B.BoxExtent.Size2D() * Wide1 < 220)
 			{
-				const double Gap = FMath::Max(Hangs(B, Out), Loose(Models[M], Out) + 3 * Tall);
+				const double Edge = Models[M]->GetName().StartsWith(TEXT("GX_")) ? 3 * Tall : -FMath::Min(12., .1 * Height); // an open sheet goes right in; under a boulder's round side a hand of shade may stay
+				const double Gap = FMath::Max(Hangs(B, Out), Loose(Models[M], Out) + Edge);
 				if (Gap > FMath::Max(12., Height * .62)) return false;
 				Out.AddToTranslation(FVector(0, 0, -Gap));
 				return true;

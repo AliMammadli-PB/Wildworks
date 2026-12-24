@@ -2,6 +2,9 @@
 A scan is an open sheet, and its lower edge is not level: at the ends of a cliff it lies metres above the foot in the middle. The box round the model
 knows nothing of that, so the middle stood in the ground and the ends hung in the air. A cliff (its open side along +X) gives where it ends below in
 24 strips across, each time the highest of three narrow ones; a heap of stones, on its own sheet of ground, the highest point of its rim in each of 32 directions.
+A boulder is closed all round, but round below: its box stood on the slope and its downhill rim a metre and more in the air. It gives the underside of its
+outline, the lowest point of the outer fifth in each of 24 directions. These are Poly Haven's own models (python3 Tools/fetch_polyhaven.py <names>),
+their origin moved as Art/blender/prep_assets.py moves it: to the middle of the foot, the lowest point at zero.
     git lfs pull -I "Art/genesis/found/GX_*Cliff*.glb,Art/genesis/found/GX_Rubble*.glb,Art/genesis/found/GX_ShoreRock*.glb"
     python3 Tools/rock_feet.py        again whenever one of these models is made anew (numpy; no Unreal)"""
 import json, struct
@@ -9,6 +12,8 @@ from pathlib import Path
 import numpy as np
 ROOT = Path(__file__).resolve().parents[1]
 CLIFFS, HEAPS = ('RockCliff', 'SeaCliff1', 'SeaCliff2', 'SeaCliff3'), ('Rubble1', 'Rubble2', 'Rubble3', 'ShoreRock1', 'ShoreRock2')
+BOULDERS = {**{f'SM_Rock_{i:02}': ('rock_moss_set_01', f'rock_moss_set_01_rock{i:02}') for i in range(1, 6)}, **{f'SM_Rock_{i:02}': ('rock_moss_set_02', f'rock_moss_set_02_rock{i:02}') for i in (8, 10, 13)},
+            'boulder_01': ('boulder_01', None), **{f'namaqualand_boulder_0{i}': (f'namaqualand_boulder_0{i}', None) for i in (2, 4, 5)}}   # the asset in /Game/Props: its folder in Art/polyhaven, its part there (none: the only one)
 
 
 def model(name):
@@ -30,6 +35,21 @@ def model(name):
     return p[first], c[(c[:, 0] != c[:, 1]) & (c[:, 1] != c[:, 2]) & (c[:, 0] != c[:, 2])]
 
 
+def belly(folder, part):
+    at = ROOT / f'Art/polyhaven/{folder}/{folder}.gltf'; doc = json.loads(at.read_text()); raw = (at.parent / doc['buffers'][0]['uri']).read_bytes()
+    nodes = [n for n in doc['nodes'] if 'mesh' in n and part in (None, n['name'])]; assert len(nodes) == 1 and not {'matrix', 'rotation'} & set(nodes[0]), f'{folder}: {part}'
+    points = []
+    for piece in doc['meshes'][nodes[0]['mesh']]['primitives']:
+        a = doc['accessors'][piece['attributes']['POSITION']]; v = doc['bufferViews'][a['bufferView']]; assert a['componentType'] == 5126 and v.get('byteStride', 12) == 12
+        points.append(np.frombuffer(raw, '<f4', a['count'] * 3, v.get('byteOffset', 0) + a.get('byteOffset', 0)).reshape(-1, 3))
+    p = np.concatenate(points)[:, [0, 2, 1]] * np.array(nodes[0].get('scale', [1, 1, 1]))[[0, 2, 1]] * 100.
+    low, high = p.min(0), p.max(0); p = p - [*(low + high)[:2] / 2, low[2]]
+    far = np.hypot(p[:, 0], p[:, 1]); way = np.floor(np.arctan2(p[:, 1], p[:, 0]) / (2 * np.pi) * 24).astype(int) % 24; out = []
+    for k in range(24):
+        own = np.flatnonzero(way == k); own = own[far[own] >= .8 * far[own].max()]; out.append(p[own[p[own, 2].argmin()]])
+    return p.min(0), p.max(0), np.array(out)
+
+
 def feet(name):
     p, c = model(name); low, high = p.min(0), p.max(0); out = []
     if name in CLIFFS:
@@ -46,7 +66,7 @@ def feet(name):
 
 if __name__ == '__main__':
     text = ['// Written by Tools/rock_feet.py from the models themselves; not by hand. Where a scanned rock ends below, cm, in its own axes.', '// { model, the box it was measured in (least, most), points }']
-    for name in CLIFFS + HEAPS:
-        low, high, out = feet(name); v = lambda q: '{ ' + ', '.join(f'{x:.0f}' for x in q) + ' }'
-        text.append(f'{{ TEXT("GX_{name}"), {v(low)}, {v(high)}, {{ ' + ', '.join(v(q) for q in out) + ' } },'); print(f'GX_{name}: {len(out)} points, {out[:, 2].min() - low[2]:.0f} to {out[:, 2].max() - low[2]:.0f} cm over its lowest')
+    for name in [f'GX_{n}' for n in CLIFFS + HEAPS] + list(BOULDERS):
+        low, high, out = belly(*BOULDERS[name]) if name in BOULDERS else feet(name[3:]); v = lambda q: '{ ' + ', '.join(f'{x:.0f}' for x in q) + ' }'
+        text.append(f'{{ TEXT("{name}"), {v(low)}, {v(high)}, {{ ' + ', '.join(v(q) for q in out) + ' } },'); print(f'{name}: {len(out)} points, {out[:, 2].min() - low[2]:.0f} to {out[:, 2].max() - low[2]:.0f} cm over its lowest')
     (ROOT / 'Source/Wildworks/RockFeet.inl').write_text('\n'.join(text) + '\n', encoding='utf-8')

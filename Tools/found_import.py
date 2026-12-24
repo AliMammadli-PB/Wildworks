@@ -93,7 +93,7 @@ for f in sorted(SRC.glob('GX_*.glb')) + sorted(CLOTH.values()):
             for p in lib.get_scalar_parameter_names(m):
                 if 'EmissiveStrength' in str(p): lib.set_material_instance_scalar_parameter_value(m, p, 0.); u.log_warning(f'WW ember: {p} on {m.get_name()}')
             lib.update_material_instance(m); eal.save_loaded_asset(m, False)
-    kin = next((k for k in ('Clump', 'Patch') if k in name), '')
+    kin = '' if name.startswith('Tree_') else next((k for k in ('Clump', 'Patch') if k in name), '')   # a clump of palms is no fern: it wore their picture, and its own bark and leaves were thrown away
     if kin:   # many models, one picture: the first brings it, the others drop their copies
         if kin not in shared:
             shared[kin] = mesh.static_materials[0].material_interface; o = shared[kin].get_editor_property('base_property_overrides') if isinstance(shared[kin], u.MaterialInstanceConstant) else None

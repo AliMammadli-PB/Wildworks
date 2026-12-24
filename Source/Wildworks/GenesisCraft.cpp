@@ -213,6 +213,7 @@ void UGenesisSession::TrashItem()
 // Every frame while the window is open: the button is still down, or it has just come up over something.
 void UGenesisSession::PackTick(APlayerController* PC)
 {
+	if (ChestOpen) { ChestTick(PC); return; }
 	if (PackDrag.IsNone()) return;
 	const auto& Bag = C->Inventory->GetStacks();
 	const int32 From = Bag.IndexOfByPredicate([&](const FWWStack& T) { return T.Item == PackDrag; });
@@ -434,5 +435,6 @@ void UGenesisSession::DrawCraft(AWWHUD& H, float W, float K)
 	}
 	if(Hover!=HoverCell&&Hover>=0)C->Sound(C->UiMove,.22f);
  HoverCell=Hover;
+ DrawToast(H,K);
 }
 #undef GX

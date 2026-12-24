@@ -103,6 +103,7 @@ void UGenesisSession::Click(float X,float Y,float W)
 		return;
 	}
 	if(bLedger){LedgerClick(X,Y,W);return;}
+	if(C->bPack&&ChestOpen){ChestClick(X,Y,W);return;}
 	if(C->bPack&&!ShowSuit){CraftClick(X,Y,W);return;}
 	if(C->bBuild&&Building.IsNone())
 	{
@@ -270,6 +271,7 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
 	}
 	if(Title){DrawTitle(H,W,K);return;}
 	if(bLedger){DrawLedger(H,W,K);return;}
+	if(C->bPack&&ChestOpen){DrawChest(H,W,K);return;}
 	if(C->bPack&&!ShowSuit){DrawCraft(H,W,K);return;}
 	// Pause, pack and construction have separate input and drawing paths.
 	if(C->bBuild&&Building.IsNone())
@@ -539,10 +541,17 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
 					Box(X+16,Y+76,498,5,Line);Box(X+16,Y+76,498*FMath::Clamp(U->Progress/Full,0.f,1.f),5,U->Live?Copper:Muted);
 				}
 				auto List=[&](const TArray<FWWStack>& V){FString R;for(const auto& T:V)R+=FString::Printf(TEXT("%s %d   "),*Name(T.Item),T.Count);return R.Left(46);};
-				Print(GX("Giriş     ","In     ","Giriş     ")+List(U->Input),X+16,Y+94,Text,.86f);
+				if(U->Kind=="Chest") // what lies in it, most of all first
+				{
+					auto Most=U->Input;Most.StableSort([](const FWWStack& A,const FWWStack& B){return A.Count>B.Count;});
+					for(int32 I=0;I<Most.Num()&&I<7;I++){Icon(H,Most[I].Item,X+44+66*I,Y+60,52,K);Print(FString::FromInt(Most[I].Count),X+30+66*I,Y+94,Text,.86f);}
+					if(Most.Num()>7)Print(FString::Printf(TEXT("+%d"),Most.Num()-7),X+484,Y+50,Muted,.92f);
+				}
+				else Print(GX("Giriş     ","In     ","Giriş     ")+List(U->Input),X+16,Y+94,Text,.86f);
 				if(UGenesisSave::Smoky(U->Kind))Print(U->Clean>0?FString::Printf(TEXT("%s   %d:%02d"),*Name("Filter"),int32(U->Clean)/60,int32(U->Clean)%60):GX("Filtrsiz","No filter","Filtresiz"),X+350,Y+120,U->Clean>0?Green:Muted,.86f);
 				if(Def.Power<0&&!UGenesisSave::Store(U->Kind))Print(GX("Çıxış     ","Out   ","Çıkış     ")+List(U->Output),X+16,Y+120,Text,.86f);
-				Print(GX("1   Götür    2   Yüklə    3   Boşalt","1   Take    2   Load    3   Empty","1   Al    2   Yükle    3   Boşalt"),X+16,Y+156,Green,.86f);
+				if(U->Kind=="Chest")Print(WWKeyName(WWKey("Take"))+GX("   Aç    1   Hamısını götür    2   Yüklə","   Open    1   Take all    2   Load","   Aç    1   Hepsini al    2   Yükle"),X+16,Y+156,Green,.86f);
+				else Print(GX("1   Götür    2   Yüklə    3   Boşalt","1   Take    2   Load    3   Empty","1   Al    2   Yükle    3   Boşalt"),X+16,Y+156,Green,.86f);
 				FString More;
 				if(Marked&&U->Mark<(S->Era>=7?3:2))
 				{

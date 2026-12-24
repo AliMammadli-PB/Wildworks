@@ -492,4 +492,6 @@ Plan: oyun dizaynerinin yazısı `design/spec-after-0.7.0.md` (layihə qovluğun
   düşür (`Spill()`, `Bag` növlü `Drops`, kompasda görünür). Yeni kodda birbaşa `Inventory->Add` işlətmə. Köhnə yaddaşda artıq olan qalır.
 - **Pəncərə (GenesisCraft.cpp):** `PackTick()` sürükləməni aparır: xanaya, "Yerə at"/"Sil" düyməsinə, pəncərədən çölə (hamısı yerə), səhifə düyməsinin üstündə saxla.
   Miqdar 1/10/yarısı/hamısı (`PackMuch`). Silmək iki klikdir. Yerə atılan yığın bir əşyadır, sayı `Drop.Output[0].Count`-dadır.
+- **Sandıq (GenesisChest.cpp):** E sandığın pəncərəsini açır: solda sandıq (400), sağda çanta. Klik seçilən miqdarı, sürükləmək hamısını keçirir; `1` hamısını
+  götürür, `2` burada olanlardan hamısını qoyur. Əl ilə hər dəyişiklik bir `ChestMove()`-dan keçir (co-op üçün). Pəncərə `bPack` + `ChestOpen`-dir. Sınaq: `ChestTest`.
 - **Sınaq:** `Tools\check.ps1 -Only era,body,camp`; çanta yoxlamaları EraTest-in içindədir. `-gxkit` çantanın həddini söndürür. Siçanla sürükləməyə əl ilə baxılmalıdır.

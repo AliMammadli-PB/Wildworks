@@ -69,6 +69,7 @@ void UGenesisSession::Interact()
 		if(const auto* Want=NextGoal()) Craft=FMath::Max(0,CraftList().IndexOfByPredicate([&](int32 I){return S->Catalog->Entries[I].Item==Want->Item;}));
 		return;
 	}
+	if (U->Kind=="Chest"){OpenChest(U->Id);return;}
 	if (U->Kind=="Bed"){S->HomeBed=U->Id;LieDown();return;}
 	if (U->Kind=="Campfire")
 	{
@@ -382,6 +383,7 @@ void UGenesisSession::Option(int32 N)
 	if(bAsk){if(N<2)Choose(N);return;}
 	if(IsModal())
 	{
+		if(C->bPack&&ChestOpen){if(N<2)ChestAll(N==1);return;}
 		if(C->bPack&&!ShowSuit)
 		{
 			const TArray<int32> Shown=CraftList();
@@ -495,7 +497,7 @@ void UGenesisSession::Command(int32 Key)
 		if(Pack&&!CraftAt.IsNone()){CraftAt=NAME_None;Craft=0;}
 		C->BuildPick=-1; Building=NAME_None;StartId=0;
 		if(Preview.IsValid())Preview->Destroy();
-		Preview.Reset(); Page=0; Selected=-1;BagPage=0;ShowSuit=false;
+		Preview.Reset(); Page=0; Selected=-1;BagPage=0;ShowSuit=false;ChestOpen=0;
 		if(Menu)Save();
 		if(!Title&&Key==15)
 		{
@@ -512,6 +514,7 @@ void UGenesisSession::Command(int32 Key)
 	if(C->bMenu)return;
 	if(IsModal())
 	{
+		if(C->bPack&&ChestOpen){ChestKey(Key);return;}
 		if(C->bPack&&!ShowSuit&&CraftKey(Key))return;
 		if(C->bBuild){
    if(Key==11||Key==12||Key==3){
@@ -897,7 +900,7 @@ void UGenesisSession::Tick(float Dt)
 	}
 	if(!C->bPack)bOnMake=false;
 	// Space, or the mouse on its button, held in the pack keeps making the chosen recipe, one hammer blow each, for as long as the materials last.
-	if(C->bPack&&!C->bMenu&&!ShowSuit&&!Title&&Action<=0&&(PC->IsInputKeyDown(WWKey("Jump"))||(bOnMake&&PC->IsInputKeyDown(EKeys::LeftMouseButton))))
+	if(C->bPack&&!ChestOpen&&!C->bMenu&&!ShowSuit&&!Title&&Action<=0&&(PC->IsInputKeyDown(WWKey("Jump"))||(bOnMake&&PC->IsInputKeyDown(EKeys::LeftMouseButton))))
 		if(const TArray<int32> List=CraftList();List.IsValidIndex(Craft)&&CanMake(S->Catalog->Entries[List[Craft]]))Make(S->Catalog->Entries[List[Craft]]);
 #if !UE_BUILD_SHIPPING
  if(bPlaced&&NoSave&&FParse::Param(FCommandLine::Get(),TEXT("gxminetest")))

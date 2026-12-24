@@ -117,7 +117,7 @@ void UGenesisSession::DrawKiln(FGXWare& Ware, const FChestLay& P, const FGXUnit&
 		: bNoOre ? GX("Sönüb. Filiz qoy", "Out. Put ore in", "Sönük. Cevher koy") : GX("Sönüb. Yanacaq qoy: ", "Out. Put fuel in: ", "Sönük. Yakıt koy: ") + Name(Needs);
 	Brush.Squeeze(Says, X0, P.T + 100, 20, P.Half - 20, U.Live ? Copper : Mist);
 	// The three places.
-	const FString Heads[] = { GX("Filiz", "Ore", "Cevher"), GX("Yanacaq", "Fuel", "Yakıt"), GX("Hazırdır", "Done", "Hazır") };
+	const FString Heads[] = { GX("Əridiləcək", "To smelt", "Eritilecek"), GX("Yanacaq", "Fuel", "Yakıt"), GX("Hazırdır", "Done", "Hazır") };
 	const FName Lies1[] = { Ore, Burns, Done };
 	for (int32 I = 0; I < 3; I++)
 	{
@@ -144,26 +144,16 @@ void UGenesisSession::DrawKiln(FGXWare& Ware, const FChestLay& P, const FGXUnit&
 	Brush.Box(Fire.Min.X, Fire.Max.Y + 34, 170 * FMath::Min(1.f, float(Logs) / UGenesisSave::SmeltMost), 4, Copper);
 	// The kiln itself between them, with its fire.
 	const float Left1 = P.Place(0).Max.X, Mid = (Left1 + P.Place(2).Min.X) / 2, Wide = FMath::Min(380.f, float(P.Place(2).Min.X - Left1) - 40), Foot = P.T + 400 + Wide * .42f;
-	if (U.Live)
-		for (int32 I = 20; I > 0; I--) Brush.Pen.Disc(FVector2D(Mid, P.T + 430), Wide * (.14f + .022f * I) * (1 + .015f * FMath::Sin(Clock * 5)), Hex(0xF28A3C, .013f));
-	Brush.Pen.Flush();
-	Icon(Brush.H, "Kiln", Mid, P.T + 400, Wide, Brush.K);
-	if (U.Live)
+	// Two pictures of the same view (Art/blender/kiln_icons.py): the mouth dark, and over it the mouth aglow, as strong as the fire is just now.
+	auto* Cold = Pictured("KilnCold"); auto* Lit1 = Pictured("KilnLit");
+	const float PicX = (Mid - Wide / 2) * Brush.K, PicY = (P.T + 400 - Wide / 2) * Brush.K, PicW = Wide * Brush.K;
+	if (Cold && Lit1)
 	{
-		// Three rows of tongues, red behind, yellow in front, each lower than the last.
-		const FLinearColor Low[] = { Hex(0xD8451C, .75f), Hex(0xF28A3C, .85f), Hex(0xFFDC8C, .9f) };
-		for (int32 Row = 0; Row < 3; Row++)
-			for (int32 I = 0; I < 11; I++)
-			{
-				const float Off = (I - 5) / 5.f, Seed = I * 2.4f + Row * 1.3f;
-				const float At = Mid + Off * Wide * (.27f - .04f * Row), Lean = Wide * .025f * FMath::Sin(Clock * 3 + Seed), Thick = Wide * (.05f - .009f * Row);
-				const float High = Wide * (.2f - .055f * Row) * (1 - .6f * Off * Off) * (.78f + .3f * FMath::Sin(Clock * (5 + I % 4) + Seed * 1.9f));
-				FLinearColor Tip = Low[Row]; Tip.A = 0;
-				Brush.Pen.Tri(FVector2D(At - Thick, Foot), FVector2D(At + Thick, Foot), FVector2D(At + Lean, Foot - High), Low[Row], Low[Row], Tip);
-			}
-		Brush.Pen.Flush();
+		Brush.H.DrawTexture(Cold, PicX, PicY, PicW, PicW, 0, 0, 1, 1);
+		const float Glow1 = .84f + .09f * FMath::Sin(Clock * 7.3f) + .07f * FMath::Sin(Clock * 12.1f + 1);
+		if (U.Live) Brush.H.DrawTexture(Lit1, PicX, PicY, PicW, PicW, 0, 0, 1, 1, FLinearColor(1, 1, 1, Glow1));
 	}
-	else Brush.Box(Mid - Wide / 2, P.T + 400 - Wide / 2, Wide, Wide, Hex(0x0B1114, .45f));
+	else Icon(Brush.H, "Kiln", Mid, P.T + 400, Wide, Brush.K); // they have not been brought in yet
 	// The piece that melts now, and when the last one is done.
 	const float BarY = Foot + 34, BarX = Mid - Wide * .4f, BarW = Wide * .8f, Part = FMath::Min(1.f, U.Progress / UGenesisSave::SmeltSeconds);
 	Brush.Box(BarX, BarY, BarW, 6, Dim);
@@ -173,8 +163,8 @@ void UGenesisSession::DrawKiln(FGXWare& Ware, const FChestLay& P, const FGXUnit&
 		const int32 Secs = FMath::CeilToInt32(Pieces * UGenesisSave::SmeltSeconds - U.Progress);
 		Brush.Squeeze(FString::Printf(TEXT("%d"), Pieces) + GX(" ədəd qalıb,   ", " to go,   ", " adet kaldı,   ") + FString::Printf(TEXT("%d:%02d"), Secs / 60, Secs % 60), Mid, BarY + 28, 20, Wide, Text, nullptr, 1);
 	}
-	const float Way = P.Place(2).Min.X - 24, WayY = P.T + 400;
-	Brush.Arrow(FVector2D(Way, WayY), 0, 11, U.Live ? Copper : Hex(0x6D8085));
+	const float Way = P.Place(2).Min.X - 26, WayY = P.T + 400;
+	Brush.Arrow(FVector2D(Way, WayY), 0, 20, U.Live ? Copper : Hex(0x6D8085));
 }
 // ---- dev: part of ChestTest
 int32 UGenesisSession::KilnTest()

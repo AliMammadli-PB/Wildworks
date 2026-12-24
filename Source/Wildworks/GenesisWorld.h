@@ -350,6 +350,9 @@ public:
 	const FGenesisDef* Recipe(const FGXUnit& U) const;
 	const FGenesisDef* Smelts(const TArray<FWWStack>& Lies,FName First=NAME_None) const; // what a kiln makes next of what lies in it
 	int32 InKiln(const FGXUnit& U) const; // how many pieces that is
+	// The cost of a thing from the kiln names its ore first and its fuel last. Whatever burns with wood burns with coal too.
+	static bool Fires(const FGenesisDef& D,FName Fuel) {return D.Cost.Num()==2&&(Fuel==D.Cost[1].Item||(D.Cost[1].Item=="Wood"&&Fuel=="Coal"));}
+	static TArray<FWWStack> KilnPays(const FGenesisDef& D,const TArray<FWWStack>& Lies); // what one piece takes of what lies in it: coal where the wood has run out
 	// The two drawings that are earned after the end; a world whose GENESIS was woken before that was so has them.
 	bool Kept(FName K) const {return (K=="Seed"&&!Milestones.Contains("Capsule")&&Milestones.Contains("AfterStory"))||(K=="Fusion"&&!Milestones.Contains("Reactor")&&Milestones.Contains("AfterStory"));}
 	bool Knows(const FGenesisDef& D) const {return D.Era<=Age()&&(!D.Page||Found.Contains(D.Page-1))&&!Kept(D.Item);}

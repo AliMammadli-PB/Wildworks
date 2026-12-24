@@ -26,14 +26,14 @@ const TArray<UGenesisSession::FGXEra>& UGenesisSession::Eras()
 			{"Bed",1,false,SAY("Çarpayı qur. Gecə E ilə səhərə qədər yat","Build a bed. At night E sleeps until morning","Yatak kur. Gece E ile sabaha kadar uyu")},
 			{"Kiln",1,false,SAY("Daş və gildən soba tik (B). Gili dərənin qırağında külünglə qaz","Build a kiln of stone and clay (B). Dig the clay by the stream with a pickaxe","Taş ve kilden ocak kur (B). Kili dere kenarında kazmayla kaz")}}},
 		{SAY("Mis dövrü","Copper Age","Bakır Çağı"),{
-			{"Copper",12,false,SAY("Mis filizini qaz, odun sobasında E ilə ərit: generator, kabel və mədən üçün. C: yataqların yeri","Mine copper ore, smelt it at the kiln with E: for the turbine, cable and miner. C: where the deposits are","Bakır cevheri kaz, ocakta E ile erit: türbin, kablo ve maden için. C: yatakların yeri")},
-			{"Cable",2,false,SAY("İş masasında E ilə misdən kabel düzəlt","Make copper cable at the workbench with E","Tezgahta E ile bakırdan kablo yap")},
+			{"Copper",12,false,SAY("Mis filizini qaz, E ilə sobaya filiz və odun qoy: generator, kabel və mədən üçün. C: yataqların yeri","Mine copper ore, put ore and wood into the kiln with E: for the turbine, cable and miner. C: where the deposits are","Bakır cevheri kaz, E ile ocağa cevher ve odun koy: türbin, kablo ve maden için. C: yatakların yeri")},
+			{"Cable",4,false,SAY("İş masasında E ilə misdən kabel düzəlt: üçü generatora, biri xəttə","Make copper cable at the workbench with E: three for the turbine, one for the line","Tezgahta E ile bakırdan kablo yap: üçü türbine, biri hatta")},
 			{"Windmill",1,false,SAY("Külək generatoru qur: ilk elektrik","Build a wind turbine: the first electricity","Rüzgâr türbini kur: ilk elektrik")},
 			{"Miner",1,false,SAY("Mədəni mis yatağının üstündə qur, xətlə generatora qoş","Place a miner on the copper bed and wire it to the turbine","Madeni bakır yatağına kur, hatla türbine bağla")},
 			{"Chest",1,false,SAY("Sandıq qur: mədənin filizi ora yığılacaq","Build a chest: the miner's ore will gather in it","Sandık kur: madenin cevheri orada birikecek")},
 			{"CopperOre",60,true,SAY("Mədəndən sandığa konveyer çək, filiz özü yığılsın","Run a belt from the miner to a chest and let it fill","Madenden sandığa bant çek, cevher kendi biriksin")}}},
 		{SAY("Dəmir dövrü","Iron Age","Demir Çağı"),{
-			{"Ingot",4,false,SAY("Dəmir filizini qaz, odun sobasında E ilə ərit","Mine iron ore and smelt it at the kiln with E","Demir cevheri kaz, ocakta E ile erit")},
+			{"Ingot",7,false,SAY("Dəmir filizini qaz, E ilə sobaya filiz və odun qoy: dişli, əritmə sobası və pres üçün","Mine iron ore, put ore and wood into the kiln with E: for gears, the smelter and the press","Demir cevheri kaz, E ile ocağa cevher ve odun koy: dişli, dökümcü ve pres için")},
 			{"Gear",2,false,SAY("İş masasında külçədən lövhə, lövhədən dişli düzəlt","At the workbench turn ingots into plates and plates into gears","Tezgahta külçeden levha, levhadan dişli yap")},
 			{"Smelter",1,false,SAY("Əritmə sobası qur. Güc çatmırsa, 12 m aralı daha bir generator","Build a smelter. Short of power, add a turbine 12 m away","Dökümcü kur. Güç yetmezse 12 m öteye bir türbin daha")},
 			{"Press",1,false,SAY("Pres külçəni özü lövhə edir","A press turns ingots into plates by itself","Pres külçeyi kendisi levha yapar")},
@@ -75,6 +75,8 @@ int32 UGenesisSession::Reached(const FGXGoal& G) const
 	if (G.Item=="Campfire"&&S->LastFire<=0&&!S->Seen.Contains("FireLit")) return 0; // a heap of cold branches is no fire
 	if (G.Item=="House") return FMath::Max(Home().Sum(),FMath::Min(G.Count,G.Count*Of(G.Or)/G.OrCount)); // a floor, three walls, a door and a roof: a roof on one wall was called a house
 	if (G.Item=="Copper"&&!G.Auto&&Of("Windmill")>0) return G.Count; // four were asked for once: whoever has built with them is past it
+	if (G.Item=="Cable"&&!G.Auto&&Of("Windmill")>0) return G.Count; // the same: two were asked for, and four are needed
+	if (G.Item=="Ingot"&&!G.Auto&&(Of("Smelter")>0||Of("Press")>0)) return G.Count; // four, and seven are needed
 	if (G.Item=="Chest"&&G.Count==1&&WWStacks::Count(S->Auto,"CopperOre")>=60) return G.Count;
 	const auto& Done=G.Auto?S->Auto:S->Made;
 	// The first ore must come in by itself: dug and carried off by hand it stops one short, until a belt runs into a chest.

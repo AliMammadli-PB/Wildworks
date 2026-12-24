@@ -381,7 +381,7 @@
  "HeapCopperOre": {"place": "in GX_BeltTray, 1.6 over its origin", "bump": "none", "axe": false, "note": "the lumps of GX_CopperOre, surface at 512", "triangles": 1960},
  "HeapStone": {"place": "in GX_BeltTray, 1.6 over its origin", "bump": "none", "axe": false, "note": "the lumps of GX_Stone, surface at 512", "triangles": 1950},
  "HeapCoal": {"place": "in GX_BeltTray, 1.6 over its origin", "bump": "none", "axe": false, "note": "the lumps of GX_Coal, surface at 512", "triangles": 1960},
- "HeapClay": {"place": "in GX_BeltTray, 1.6 over its origin", "bump": "none", "axe": false, "note": "the lumps of GX_Clay, surface at 512", "triangles": 2696},
+ "HeapClay": {"place": "in GX_BeltTray, 1.6 over its origin", "bump": "none", "axe": false, "note": "the lumps of GX_Clay, surface at 512", "triangles": 2596},
  "HeapSand": {"place": "in GX_BeltTray, 1.6 over its origin", "bump": "none", "axe": false, "note": "the lumps of GX_Sand, surface at 512", "triangles": 1804},
  "HeapQuartz": {"place": "in GX_BeltTray, 1.6 over its origin", "bump": "none", "axe": false, "note": "the lumps of GX_Quartz, surface at 512; two surfaces, the crystals are blended", "triangles": 1864},
  "HeapTitanium": {"place": "in GX_BeltTray, 1.6 over its origin", "bump": "none", "axe": false, "note": "the lumps of GX_Titanium, surface at 512", "triangles": 2954},

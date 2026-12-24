@@ -345,7 +345,8 @@ const FVector* UGenesisSession::NearClay() const
 	const FVector Me=C->GetActorLocation();
 	const FVector* Near=nullptr;
 	for (const FVector& P:ClayAt)
-		if ((!Near||FVector::DistSquared2D(P,Me)<FVector::DistSquared2D(*Near,Me))&&Items.ContainsByPredicate([&](const FGXPickup& I){return I.Kind=="Clay"&&I.Model.IsValid()&&FVector::DistSquared2D(I.Model->GetActorLocation(),P)<500.*500;})) Near=&P;
+		if ((!Near||FVector::DistSquared2D(P,Me)<FVector::DistSquared2D(*Near,Me))&&(Items.ContainsByPredicate([&](const FGXPickup& I){return I.Kind=="Clay"&&I.Model.IsValid()&&FVector::DistSquared2D(I.Model->GetActorLocation(),P)<500.*500;})
+			||ClayBanks.ContainsByPredicate([&](const TWeakObjectPtr<AWWResourceNode>& B){return B.IsValid()&&!B->bSpent&&FVector::DistSquared2D(B->GetActorLocation(),P)<2200.*2200;}))) Near=&P;
 	return Near;
 }
 bool UGenesisSession::WantsBerries(FVector& At) const
@@ -363,7 +364,7 @@ bool UGenesisSession::WantsBerries(FVector& At) const
 void UGenesisSession::FindClay()
 {
 	FRandomStream R(3301);
-	ClayAt.Reset();
+	ClayAt.Reset();ClayBanks.Reset();
 	const auto* Brook=AWWStream::Of(C,Origin);
 	TArray<FVector> Spots;
 	double Across=0;
@@ -392,8 +393,11 @@ void UGenesisSession::FindClay()
 		{
 			const FVector Out=Brook&&N<ByWater?FVector(Brook->Path[Brook->Near(Bed,Across)])-Bed:FRotator(0,R.FRandRange(0.f,360.f),0).Vector();
 			const float Turn=float(Out.Rotation().Yaw);
+			// Both places are measured before either stands: the second one was laid on the first and hung in the air.
+			TArray<FTransform> Lies;
 			for (int32 I=0;I<2;I++)
-				if (const FVector P=Land(Bed-FRotator(0,Turn+(I?70:0),0).Vector()*(I?190:70));P.Z>-1000000) Spawn("OutcropClay",P-FVector(0,0,I?14:6),Turn+(I?-35:0))->SetActorScale3D(FVector(I?.7f:1.f));
+				if (const FVector P=Land(Bed-FRotator(0,Turn+(I?70:0),0).Vector()*(I?190:70));P.Z>-1000000) Lies.Add(LieOf(P,Turn+(I?-35:0),I?.7f:1.f,155,I?14:6));
+			for (const FTransform& At:Lies) SoftBank("Clay",At);
 		}
 		else // lumps as big as a sack, trodden flat and half under the ground
 		for (int32 I=0;I<7;I++)

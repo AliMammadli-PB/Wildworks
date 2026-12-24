@@ -40,7 +40,7 @@ FVector2D UGenesisSession::ShowAt() const { const FLay P = Lay(ViewW); return FV
 void UGenesisSession::Make(const FGenesisDef& D)
 {
 	if (Action > 0) return;
-	if (!CanMake(D, true)) { Self("missing"); Feedback(Cost(D)); C->Sound(C->UiBack, .5f); return; }
+	if (!CanMake(D, true)) { Self("missing"); Feedback(WhyNot(D)); C->Sound(C->UiBack, .5f); return; }
 	C->Inventory->Add(D.Item, 1); S->Milestones.AddUnique(D.Item); S->Did(D.Item);
 	if (D.Item == "Lantern" && !bLantern) Lantern();
 	if (D.Item == "Axe" || D.Item == "Pick") { S->Held = D.Item; Equip = .36f; }
@@ -255,6 +255,7 @@ void UGenesisSession::DrawCraft(AWWHUD& H, float W, float K)
   if(Busy)Box(MX,BY,MW*Phase,80,Copper);
   Frame(MX,BY,MW,80,Lit||OK?Copper:Line);
   Symbol(Busy?13:OK?1:11,MX+MW/2,BY+40,68);
+  if(!OK&&!Busy)Print(WhyNot(D),MX,BY+90,Red,.9f); // the lock says in words what it waits for
 	}
 	// The pack: a frame and a count for each model.
 	Box(P.B + 2, P.T + 73, P.L + P.Wd - P.B - 2, 46, Ink);

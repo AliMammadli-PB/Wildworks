@@ -390,6 +390,10 @@ public:
 	struct FGXTopple{TWeakObjectPtr<UStaticMeshComponent> Model;FQuat From;FVector Axis;float Age=0;};
 	TArray<FGXTopple> Topples;
 	TArray<FVector> ClayAt; // where clay lies by the water, for the compass
+	TArray<TWeakObjectPtr<class AWWResourceNode>> ClayBanks; // the banks themselves: soft enough for a pickaxe
+	/** How a wide flat thing lies on a slope: turned with the ground, and so deep that no edge of it hangs in the air. Reach: from its middle to its edge at size 1. */
+	FTransform LieOf(FVector P, float Heading, float Size, float Reach, float Sink) const;
+	class AWWResourceNode* SoftBank(FName Item, const FTransform& At);
 	// The compass and the ring that asks what to look for (GenesisSeek.cpp). Sign: a picture of ours, Glyph_<Sign>; none: the item's own.
 	struct FGXSpot{FName Kind;FString Label;FVector At;FName Sign;int32 Group=1;bool Rich=false;};
 	TArray<FGXSpot> Spots() const;
@@ -869,6 +873,7 @@ public:
 	int32 LensLook=0;
 	FVector BerthAt=FVector::ZeroVector,BerthFrom=FVector::ZeroVector;
 	void Feedback(const FString& Text) { Toast=Text; ToastTime=3.f; }
+	FString WhyNot(const FGenesisDef& D) const; // in words: what keeps it from being made here and now
 	bool CanMake(const FGenesisDef& D,bool Charge=false);
 	// What is built or made by hand may be paid for out of the chests near by: the pack first, then the nearest chest.
 	float ChestReach=3000; // cm

@@ -162,19 +162,22 @@ void UGenesisSession::FindIsland()
 		D.Key=BedKey(Item,Mid);
 		Deposits.Add(D);
 		FRandomStream R(int32(Mid.X)^int32(Mid.Y*3));
-		if (Item=="Oil") {Spawn("Seep",Mid,R.FRandRange(0.f,360.f),false)->SetActorScale3D(FVector(1.6));continue;}
+		if (Item=="Oil") {Spawn("Seep",Mid,0,false)->SetActorTransform(LieOf(Mid,R.FRandRange(0.f,360.f),1.6f,170,0));continue;}
 		const FName Look(*(TEXT("Outcrop")+Item.ToString()));
 		const int32 Rim=FMath::Clamp(FMath::RoundToInt32(Wide/110),9,20);
+		const bool bSoft=Item=="Clay"||Item=="Salt"||Item=="Sulfur"||Item=="Sand";
 		for (int32 I=0;I<Rim;I++)
 		{
 			const float Size=R.FRandRange(.8f,1.8f),Turn=360.f*I/Rim+R.FRandRange(-9.f,9.f);
 			const FVector P=Land(Mid+FRotator(0,Turn,0).Vector()*Wide*R.FRandRange(.94f,1.1f));
 			if (P.Z<-1000000||InWater(P)) continue;
-			auto* Big=Spawn(Look,P-FVector(0,0,14*Size+Dip(P,85*Size)),Item=="Clay"?Turn+180:R.FRandRange(0.f,360.f));
+			const float Heading=Item=="Clay"?Turn+180:R.FRandRange(0.f,360.f);
+			if (bSoft) {SoftBank(Item,LieOf(P,Heading,Size,150,Item=="Clay"?10:4));continue;}
+			auto* Big=Spawn(Look,P-FVector(0,0,14*Size+Dip(P,85*Size)),Heading);
 			Big->SetActorScale3D(FVector(Size));
 			Big->Tags.Add("Rim");
 		}
-		if (Item!="Clay"&&Item!="Salt"&&Item!="Sulfur"&&Item!="Sand") continue; // the soft ones can be taken by hand
+		if (!bSoft) continue; // these can be taken by hand too
 		if (Item=="Clay") ClayAt.Add(Mid);
 		for (int32 I=0;I<8;I++)
 		{

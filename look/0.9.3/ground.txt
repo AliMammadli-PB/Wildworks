@@ -1,0 +1,179 @@
+Ground check of 36e8d20f (0.9.3), 2026-12-24 04:21 UTC
+Display: GENESIS GROUND GX_PineYoungC: 5545, in the air 3699, one side 0, in water 0, worst 11 cm at -55017,-54477,2042
+Display: GENESIS GROUND SM_Branch_A: 6618, in the air 1777, one side 0, in water 0, worst 40 cm at 7511,13031,-2
+Display: GENESIS GROUND GX_DeadTree1: 1568, in the air 1568, one side 0, in water 0, worst 44 cm at -64366,46150,276
+Display: GENESIS GROUND GX_DeadTree2: 1484, in the air 1484, one side 0, in water 0, worst 46 cm at -100829,-77815,3255
+Display: GENESIS GROUND GX_DeadTree3: 1396, in the air 1396, one side 0, in water 0, worst 46 cm at 15291,-86816,15907
+Display: GENESIS GROUND GX_PineYoungB: 5452, in the air 1103, one side 1, in water 0, worst 7 cm at -68268,-65738,2901
+Display: GENESIS GROUND GX_Tree_BirchAutumn: 1241, in the air 1056, one side 1, in water 0, worst 12 cm at -37670,53810,-980
+Display: GENESIS GROUND GX_Tree_Aspen: 1149, in the air 985, one side 2, in water 0, worst 12 cm at 32061,78517,2539
+Display: GENESIS GROUND GX_Tree_Birch: 1128, in the air 953, one side 0, in water 0, worst 12 cm at -87026,92433,-167
+Display: GENESIS GROUND GX_Tree_AspenAutumn: 1151, in the air 953, one side 1, in water 0, worst 12 cm at -25660,35819,-55
+Display: GENESIS GROUND SM_Fir_B: 7774, in the air 629, one side 3, in water 0, worst 18 cm at 16618,94136,2526
+Display: GENESIS GROUND GX_FirYoungC: 3944, in the air 618, one side 1, in water 0, worst 6 cm at 46831,54168,2220
+Display: GENESIS GROUND GX_Tree_DwarfPalm: 471, in the air 471, one side 0, in water 0, worst 50 cm at 90581,42677,4454
+Display: GENESIS GROUND GX_Tree_Apple: 316, in the air 291, one side 0, in water 0, worst 14 cm at 56220,14954,-214
+Display: GENESIS GROUND GX_Tree_CherryBloom: 301, in the air 286, one side 1, in water 0, worst 16 cm at 159429,31927,23
+Display: GENESIS GROUND GX_Tree_Saxaul: 256, in the air 256, one side 0, in water 0, worst 24 cm at 68965,55617,3359
+Display: GENESIS GROUND GX_Tree_Magnolia: 275, in the air 256, one side 0, in water 0, worst 16 cm at 19273,59129,2433
+Display: GENESIS GROUND GX_Tree_Rowan: 311, in the air 226, one side 0, in water 0, worst 8 cm at 28239,91307,2492
+Display: GENESIS GROUND GX_SpruceA: 1023, in the air 224, one side 0, in water 0, worst 5 cm at -70039,-28275,1932
+Display: GENESIS GROUND GX_Tree_Hawthorn: 287, in the air 213, one side 0, in water 0, worst 8 cm at 19257,-21376,6
+Display: GENESIS GROUND GX_Tree_Tamarisk: 251, in the air 209, one side 0, in water 0, worst 6 cm at 89613,107948,509
+Display: GENESIS GROUND GX_Tree_Mulga: 253, in the air 209, one side 0, in water 0, worst 6 cm at 122638,98391,819
+Display: GENESIS GROUND SM_Fir_C: 7337, in the air 199, one side 2, in water 0, worst 6 cm at -92104,62251,-60
+Display: GENESIS GROUND GX_Tree_Yew: 188, in the air 164, one side 0, in water 0, worst 14 cm at 100963,-7822,90
+Display: GENESIS GROUND GX_Tree_Thuja: 172, in the air 158, one side 0, in water 0, worst 15 cm at -98011,5527,-306
+Display: GENESIS GROUND GX_Tree_Oak: 188, in the air 143, one side 0, in water 0, worst 8 cm at -78515,-33423,1830
+Display: GENESIS GROUND GX_Tree_Willow: 156, in the air 141, one side 0, in water 0, worst 12 cm at -23702,89227,-1003
+Display: GENESIS GROUND GX_Tree_Cypress: 152, in the air 138, one side 0, in water 0, worst 15 cm at -29174,35342,-144
+Display: GENESIS GROUND GX_Tree_BeechAutumn: 186, in the air 138, one side 0, in water 0, worst 8 cm at -146315,-79181,258
+Display: GENESIS GROUND GX_Tree_Poplar: 143, in the air 130, one side 0, in water 0, worst 12 cm at -109432,-34026,-376
+Display: GENESIS GROUND GX_Tree_BlackPine: 242, in the air 124, one side 0, in water 0, worst 7 cm at 73041,6146,-252
+Display: GENESIS GROUND GX_Tree_Beech: 169, in the air 121, one side 0, in water 0, worst 8 cm at 14214,72624,2570
+Display: GENESIS GROUND GX_Tree_Hornbeam: 156, in the air 120, one side 0, in water 0, worst 8 cm at 27903,68445,2580
+Display: GENESIS GROUND GX_Tree_LarchAutumn: 223, in the air 120, one side 0, in water 0, worst 7 cm at 71727,658,-180
+Display: GENESIS GROUND GX_Tree_LarchSnow: 207, in the air 120, one side 1, in water 0, worst 10 cm at -70629,-79650,6624
+Display: GENESIS GROUND GX_Tree_Olive: 147, in the air 119, one side 0, in water 0, worst 11 cm at 117580,34300,1749
+Display: GENESIS GROUND GX_Tree_Elm: 152, in the air 118, one side 0, in water 0, worst 7 cm at -28188,32539,-88
+Display: GENESIS GROUND GX_Tree_OakAutumn: 146, in the air 115, one side 0, in water 0, worst 8 cm at -89789,50614,528
+Display: GENESIS GROUND GX_Tree_ThujaSnow: 204, in the air 110, one side 1, in water 0, worst 10 cm at -30247,-69709,7752
+Display: GENESIS GROUND GX_Tree_OakSnow: 201, in the air 110, one side 0, in water 0, worst 10 cm at -23564,-81825,7811
+Display: GENESIS GROUND GX_Tree_Alder: 120, in the air 109, one side 0, in water 0, worst 12 cm at -156516,-64370,-93
+Display: GENESIS GROUND GX_Tree_BirchSnow: 228, in the air 106, one side 0, in water 0, worst 9 cm at -26209,-83312,7822
+Display: GENESIS GROUND GX_Tree_Larch: 216, in the air 104, one side 0, in water 0, worst 7 cm at -150559,-44469,4
+Display: GENESIS GROUND GX_Tree_WeepingWillow: 119, in the air 104, one side 0, in water 0, worst 12 cm at -144045,-26741,-147
+Display: GENESIS GROUND GX_Tree_Juniper: 173, in the air 102, one side 0, in water 0, worst 7 cm at 6253,-21830,31
+Display: GENESIS GROUND GX_Tree_Cedar: 190, in the air 100, one side 1, in water 0, worst 7 cm at 37274,-34129,1033
+Display: GENESIS GROUND GX_Tree_BeechCopper: 107, in the air 95, one side 0, in water 0, worst 9 cm at -37710,10926,-398
+Display: GENESIS GROUND GX_Tree_SweetgumAutumn: 104, in the air 92, one side 0, in water 0, worst 9 cm at -73787,45045,522
+Display: GENESIS GROUND GX_Tree_MapleRed: 112, in the air 88, one side 0, in water 0, worst 9 cm at -151260,128037,1510
+Display: GENESIS GROUND GX_Tree_Maple: 104, in the air 87, one side 0, in water 0, worst 9 cm at -14053,41460,20
+Display: GENESIS GROUND GX_Tree_RedOak: 97, in the air 84, one side 0, in water 0, worst 9 cm at -33160,-50218,1704
+Display: GENESIS GROUND GX_Tree_MapleAutumn: 100, in the air 83, one side 0, in water 0, worst 9 cm at 10089,43347,123
+Display: GENESIS GROUND GX_Tree_AcaciaDead: 90, in the air 78, one side 0, in water 0, worst 12 cm at 83444,102551,1440
+Display: GENESIS GROUND GX_Tree_SaxaulDead: 88, in the air 72, one side 0, in water 0, worst 13 cm at 84906,83391,4835
+Display: GENESIS GROUND GX_Tree_Chestnut: 76, in the air 61, one side 0, in water 0, worst 7 cm at -24054,105251,-119
+Display: GENESIS GROUND GX_Tree_Acacia: 65, in the air 58, one side 0, in water 0, worst 13 cm at 120145,58935,4903
+Display: GENESIS GROUND GX_Tree_Ivied: 73, in the air 56, one side 0, in water 0, worst 7 cm at 28747,85835,2525
+Display: GENESIS GROUND GX_Tree_Mesquite: 61, in the air 52, one side 0, in water 0, worst 13 cm at 110208,44973,4704
+Display: GENESIS GROUND GX_Tree_Linden: 79, in the air 52, one side 0, in water 0, worst 7 cm at -26860,22274,-73
+Display: GENESIS GROUND GX_Tree_Ash: 80, in the air 50, one side 0, in water 0, worst 7 cm at 44280,69846,2482
+Display: GENESIS GROUND GX_Tree_Plane: 61, in the air 50, one side 0, in water 0, worst 7 cm at 8736,88842,2537
+Display: GENESIS GROUND GX_Tree_Walnut: 65, in the air 45, one side 0, in water 0, worst 7 cm at -26837,-33683,1775
+Display: GENESIS GROUND GX_Tree_PaloVerde: 68, in the air 45, one side 0, in water 0, worst 10 cm at 80965,97557,1746
+Display: GENESIS GROUND GX_Tree_BareOld: 80, in the air 42, one side 0, in water 0, worst 6 cm at 40677,-15483,23
+Display: GENESIS GROUND GX_Tree_DragonTree: 44, in the air 41, one side 0, in water 0, worst 14 cm at 138717,52711,1022
+Display: GENESIS GROUND GX_Tree_Joshua: 40, in the air 37, one side 0, in water 0, worst 13 cm at 81914,74450,4864
+Display: GENESIS GROUND GX_Tree_FanPalm: 43, in the air 35, one side 0, in water 0, worst 11 cm at 120989,48887,4813
+Display: GENESIS GROUND GX_Tree_DatePalm: 35, in the air 30, one side 0, in water 0, worst 10 cm at 104750,92643,1161
+Display: GENESIS GROUND SM_Rock_07: 88, in the air 25, one side 0, in water 0, worst 30 cm at 11059,14027,282
+Display: GENESIS GROUND SM_Rock_08: 8069, in the air 25, one side 0, in water 0, worst 27 cm at 11070,13965,284
+Display: GENESIS GROUND actor GX_WetStones2: 77, in the air 24, one side 0, in water 0, worst 42 cm at 114421,-8893,-660
+Display: GENESIS GROUND SM_Rock_05: 5228, in the air 24, one side 0, in water 0, worst 20 cm at 9831,13662,-35
+Display: GENESIS GROUND SM_Rock_13: 3041, in the air 24, one side 0, in water 0, worst 34 cm at 11041,13946,282
+Display: GENESIS GROUND SM_Rock_01: 6660, in the air 23, one side 0, in water 0, worst 28 cm at 10536,13969,84
+Display: GENESIS GROUND SM_Rock_03: 7592, in the air 23, one side 0, in water 0, worst 23 cm at 11816,13904,445
+Display: GENESIS GROUND GX_Tree_DatePalmClump: 33, in the air 21, one side 0, in water 0, worst 7 cm at 124608,84213,1003
+Display: GENESIS GROUND SM_Rock_09: 4844, in the air 21, one side 0, in water 0, worst 19 cm at 13723,14326,882
+Display: GENESIS GROUND SM_Rock_04: 4803, in the air 21, one side 0, in water 0, worst 18 cm at 12286,13828,556
+Display: GENESIS GROUND SM_Rock_06: 1929, in the air 20, one side 0, in water 0, worst 26 cm at 10031,13693,-13
+Display: GENESIS GROUND SM_Rock_02: 3987, in the air 20, one side 0, in water 0, worst 19 cm at -6393,14595,-146
+Display: GENESIS GROUND SM_Rock_10: 6990, in the air 19, one side 0, in water 0, worst 22 cm at 9624,13449,-54
+Display: GENESIS GROUND SM_Rock_12: 5117, in the air 17, one side 0, in water 0, worst 23 cm at 13066,14087,715
+Display: GENESIS GROUND actor GX_WetStones1: 81, in the air 12, one side 0, in water 0, worst 26 cm at 124956,-6158,-1037
+Display: GENESIS GROUND SM_Rock_11: 70, in the air 12, one side 0, in water 0, worst 21 cm at 9824,13605,-46
+Display: GENESIS GROUND dead_quiver_trunk: 768, in the air 10, one side 0, in water 0, worst 7 cm at 123457,44631,4391
+Display: GENESIS GROUND actor GX_TapeShutter: 9, in the air 9, one side 0, in water 0, worst 15 cm at 6059,12024,25
+Display: GENESIS GROUND GX_Tree_AcaciaYoung: 56, in the air 8, one side 0, in water 0, worst 5 cm at 138344,73926,3128
+Display: GENESIS GROUND actor GX_HangLeaf: 6, in the air 6, one side 0, in water 0, worst 113 cm at 1517,6749,126
+Display: GENESIS GROUND actor GX_CrewLamp: 6, in the air 6, one side 0, in water 0, worst 5 cm at -156393,133750,1805
+Display: GENESIS GROUND SM_Fern_C: 22587, in the air 6, one side 0, in water 0, worst 109 cm at 9204,13345,28
+Display: GENESIS GROUND GX_Tree_CoconutPalm: 7, in the air 6, one side 0, in water 0, worst 10 cm at -93504,33346,-1228
+Display: GENESIS GROUND GX_SeaRock2: 41, in the air 5, one side 1, in water 0, worst 129 cm at -131901,126434,-1400
+Display: GENESIS GROUND SM_Fern_A: 11905, in the air 5, one side 0, in water 0, worst 64 cm at 348,13763,-4
+Display: GENESIS GROUND actor GX_Titanium: 5, in the air 5, one side 0, in water 0, worst 7 cm at 54236,-67331,2850
+Display: GENESIS GROUND SM_Fern_B: 18227, in the air 5, one side 2, in water 0, worst 106 cm at 10699,13739,299
+Display: GENESIS GROUND actor GX_MineShaftUp: 4, in the air 4, one side 0, in water 0, worst 1282 cm at 51294,-67457,4629
+Display: GENESIS GROUND actor GX_HangBranch: 4, in the air 4, one side 0, in water 0, worst 88 cm at 6997,7203,130
+Display: GENESIS GROUND nettle_plant_tall_a: 2272, in the air 3, one side 0, in water 0, worst 52 cm at -1131,14078,2
+Display: GENESIS GROUND nettle_plant_medium_a: 1251, in the air 3, one side 0, in water 0, worst 11 cm at -14535,14154,-17
+Display: GENESIS GROUND actor GX_Driftwood2: 7, in the air 3, one side 0, in water 0, worst 50 cm at -98885,41884,-1285
+Display: GENESIS GROUND actor GX_Quartz: 3, in the air 3, one side 0, in water 0, worst 7 cm at 51526,-65043,2857
+Display: GENESIS GROUND SM_FirSapling_B: 6652, in the air 2, one side 47, in water 0, worst 7 cm at -6479,14988,-4
+Display: GENESIS GROUND SM_Fern_D: 34452, in the air 2, one side 0, in water 0, worst 19 cm at -5625,13845,-9
+Display: GENESIS GROUND actor GX_Clay: 88, in the air 2, one side 0, in water 0, worst 178 cm at 4041,14749,1452
+Display: GENESIS GROUND actor SM_Branch_B: 22, in the air 2, one side 0, in water 0, worst 69 cm at 10762,13726,325
+Display: GENESIS GROUND actor GX_MineCartAxle: 2, in the air 2, one side 0, in water 0, worst 17 cm at 51520,-64467,2862
+Display: GENESIS GROUND SM_PineSapling_B: 43, in the air 2, one side 0, in water 0, worst 88 cm at 8004,13156,-5
+Display: GENESIS GROUND actor GX_MineRoom: 2, in the air 2, one side 0, in water 0, worst 13 cm at 51540,-64639,2973
+Display: GENESIS GROUND SM_Branch_C: 4757, in the air 2, one side 0, in water 0, worst 56 cm at 6893,13236,-2
+Display: GENESIS GROUND actor GX_BoardLamp: 2, in the air 2, one side 0, in water 0, worst 63 cm at -156362,133782,1865
+Display: GENESIS GROUND actor GX_Badge: 1, in the air 1, one side 0, in water 0, worst 5 cm at 52922,-66796,2978
+Display: GENESIS GROUND actor GX_MineCartLoad: 1, in the air 1, one side 0, in water 0, worst 33 cm at 51536,-64437,2913
+Display: GENESIS GROUND actor GX_MineCart: 1, in the air 1, one side 0, in water 0, worst 14 cm at 51535,-64436,2888
+Display: GENESIS GROUND actor GX_ContainerRed: 1, in the air 1, one side 0, in water 0, worst 5 cm at -97747,39277,-842
+Display: GENESIS GROUND actor power_box_01: 4, in the air 1, one side 0, in water 0, worst 24 cm at 25081,1699,74
+Display: GENESIS GROUND actor GX_PlaneDoor: 1, in the air 1, one side 0, in water 0, worst 6 cm at 90938,66085,4686
+Display: GENESIS GROUND actor GX_Cable: 3, in the air 1, one side 0, in water 0, worst 8 cm at 52451,-65978,2850
+Display: GENESIS GROUND periwinkle_plant_05: 149, in the air 1, one side 0, in water 0, worst 83 cm at -1184,13507,1
+Display: GENESIS GROUND nettle_plant_medium_b: 1303, in the air 1, one side 0, in water 0, worst 11 cm at -10549,14651,-8
+Display: GENESIS GROUND actor GX_BadgeBoard: 1, in the air 1, one side 0, in water 0, worst 112 cm at 52944,-66780,2979
+Display: GENESIS GROUND actor GX_Miner: 1, in the air 1, one side 0, in water 0, worst 1613 cm at 51506,-66564,4821
+Display: GENESIS GROUND actor GX_Coal: 37, in the air 1, one side 0, in water 0, worst 7 cm at 51295,-66137,2848
+Display: GENESIS GROUND actor GX_RelaySwitch: 1, in the air 1, one side 0, in water 0, worst 102 cm at -156369,133745,1790
+Display: GENESIS GROUND actor GX_Stairs: 1, in the air 1, one side 0, in water 0, worst 8 cm at 26141,31890,594
+Display: GENESIS GROUND actor SM_Fern_B: 9, in the air 1, one side 0, in water 0, worst 44 cm at 5283,13582,25
+Display: GENESIS GROUND actor CanopyHung: 1, in the air 1, one side 0, in water 0, worst 121 cm at 9165,9727,401
+Display: GENESIS GROUND actor GX_Computer: 1, in the air 1, one side 0, in water 0, worst 24 cm at 24961,1669,61
+Display: GENESIS GROUND actor GX_LakeHousePanes: 1, in the air 1, one side 0, in water 0, worst 15 cm at -71000,-48440,2215
+Display: GENESIS GROUND actor GX_FilterLever: 1, in the air 1, one side 0, in water 0, worst 57 cm at -6100,-3202,119
+Display: GENESIS GROUND actor GX_WreckBow: 1, in the air 1, one side 0, in water 0, worst 13 cm at -99109,40316,-698
+Display: GENESIS GROUND actor GX_IceCabinDoor: 1, in the air 1, one side 0, in water 0, worst 7 cm at -33653,-78550,7942
+Display: GENESIS GROUND actor GX_Filter: 1, in the air 1, one side 0, in water 0, worst 9 cm at 54055,-67699,2858
+Display: GENESIS GROUND shrub_03_b: 172, in the air 1, one side 0, in water 0, worst 7 cm at 6711,13436,-2
+Display: GENESIS GROUND actor SM_Fern_C: 11, in the air 1, one side 0, in water 0, worst 23 cm at 7945,13178,15
+Display: GENESIS GROUND actor GX_PlaneTail: 1, in the air 1, one side 0, in water 0, worst 27 cm at 90569,65835,4754
+Display: GENESIS GROUND actor GX_Server: 1, in the air 1, one side 0, in water 0, worst 24 cm at 25221,1639,157
+Display: GENESIS GROUND actor dead_quiver_branch_01: 16, in the air 1, one side 0, in water 0, worst 75 cm at 9162,13256,62
+Display: GENESIS GROUND actor SM_Fern_D: 8, in the air 1, one side 0, in water 0, worst 73 cm at 10388,9433,101
+Display: GENESIS GROUND actor GX_ShipBridge: 1, in the air 1, one side 0, in water 0, worst 32 cm at -100884,38443,-470
+Display: GENESIS GROUND nettle_plant_small_b: 340, in the air 1, one side 0, in water 0, worst 13 cm at -14589,14291,-124
+Display: GENESIS GROUND shrub_03_d: 159, in the air 1, one side 0, in water 0, worst 76 cm at 2500,13663,-9
+Display: GENESIS GROUND actor GX_FilterBox: 1, in the air 1, one side 0, in water 0, worst 18 cm at -6112,-3202,78
+Display: GENESIS GROUND actor dead_tree_trunk_02: 37, in the air 1, one side 0, in water 0, worst 40 cm at -7950,14781,95
+Display: GENESIS GROUND actor metal_toolbox: 4, in the air 1, one side 0, in water 0, worst 24 cm at -5938,-3542,63
+Display: GENESIS GROUND actor portable_generator: 4, in the air 1, one side 0, in water 0, worst 24 cm at -5648,-3422,78
+Display: GENESIS GROUND actor GX_Rope: 6, in the air 1, one side 0, in water 0, worst 7 cm at 52015,-66745,2845
+Display: GENESIS GROUND actor dead_tree_trunk: 38, in the air 1, one side 0, in water 0, worst 13 cm at 3301,13751,1
+Display: GENESIS GROUND periwinkle_plant_01: 5873, in the air 1, one side 0, in water 0, worst 83 cm at 5046,13655,-1
+Display: GENESIS GROUND actor GX_HangBerry: 1, in the air 1, one side 0, in water 0, worst 102 cm at 9470,10860,150
+Display: GENESIS GROUND actor GX_Sulfur: 9, in the air 1, one side 0, in water 0, worst 6 cm at 54020,-67128,2848
+Display: GENESIS GROUND periwinkle_plant_02: 1773, in the air 1, one side 0, in water 0, worst 21 cm at -1868,13959,2
+Display: GENESIS GROUND actor nettle_plant_tall_b: 9, in the air 1, one side 0, in water 0, worst 6 cm at 1752,13698,2
+Display: GENESIS GROUND actor GX_BarkBitB: 11, in the air 1, one side 0, in water 0, worst 20 cm at -100415,38336,-1345
+Display: GENESIS GROUND celandine_01_b: 7719, in the air 1, one side 0, in water 0, worst 66 cm at -3745,13251,6
+Display: GENESIS GROUND actor GX_Gear: 3, in the air 1, one side 0, in water 0, worst 7 cm at 52855,-65755,2843
+Display: GENESIS GROUND actor nettle_plant_medium_a: 14, in the air 1, one side 0, in water 0, worst 79 cm at 5193,13608,8
+Display: GENESIS GROUND shrub_04: 11265, in the air 1, one side 0, in water 0, worst 28 cm at 6875,13269,-3
+Display: GENESIS GROUND SM_Branch_B: 2889, in the air 1, one side 0, in water 0, worst 7 cm at 12960,13838,773
+Display: GENESIS GROUND celandine_01_d: 5121, in the air 1, one side 0, in water 0, worst 5 cm at -17740,15105,-52
+Display: GENESIS GROUND actor SM_NoteSheet: 2, in the air 1, one side 0, in water 0, worst 18 cm at -6113,-3124,159
+Display: GENESIS GROUND actor SM_FirSapling_A: 6, in the air 1, one side 0, in water 0, worst 13 cm at 6742,13339,47
+Display: GENESIS GROUND actor Cube: 2, in the air 1, one side 0, in water 0, worst 88 cm at -60594,79144,-957
+Display: GENESIS GROUND SM_FirSapling_C: 4726, in the air 1, one side 49, in water 0, worst 25 cm at 12309,14022,639
+Display: GENESIS GROUND actor nettle_plant_small_b: 11, in the air 1, one side 0, in water 0, worst 52 cm at 9043,13143,40
+Display: GENESIS GROUND periwinkle_plant_04: 5278, in the air 1, one side 0, in water 0, worst 122 cm at -1055,13580,3
+Display: GENESIS GROUND SM_FirSapling_A: 4386, in the air 0, one side 12, in water 0, worst 0 cm at 0,0,0
+Display: GENESIS GROUND GX_HeathPatch3: 16006, in the air 0, one side 1, in water 0, worst 2 cm at -92903,41091,622
+Display: GENESIS GROUND GX_PineYoungA: 5762, in the air 0, one side 4, in water 0, worst 4 cm at -91572,28624,-625
+Display: GENESIS GROUND GX_Tree_StonePine: 130, in the air 0, one side 43, in water 0, worst 0 cm at 0,0,0
+Display: GENESIS GROUND root_cluster_01: 1333, in the air 0, one side 1, in water 0, worst 0 cm at 0,0,0
+Display: GENESIS GROUND GX_MountainRock1: 289, in the air 0, one side 1, in water 0, worst 0 cm at 0,0,0
+Display: GENESIS GROUND shrub_02_c: 7046, in the air 0, one side 9, in water 0, worst 0 cm at 0,0,0
+Display: GENESIS GROUND GX_SeaCliff3: 3, in the air 0, one side 2, in water 0, worst 0 cm at 0,0,0
+Display: GENESIS GROUND GX_SeaRock1: 47, in the air 0, one side 1, in water 0, worst 0 cm at 0,0,0
+Display: GENESIS GROUND GX_PineC: 4167, in the air 0, one side 1, in water 0, worst 0 cm at 0,0,0
+Display: GENESIS GROUND GX_PineB: 4337, in the air 0, one side 1, in water 0, worst 0 cm at 0,0,0
+Display: GENESIS GROUND GX_Reeds3: 1964, in the air 0, one side 1, in water 0, worst 0 cm at 0,0,0
+Display: GENESIS GROUND TEST FAIL (1201038 measured, 23703 in the air)

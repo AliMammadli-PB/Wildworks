@@ -86,7 +86,7 @@ namespace
 	double Bend(const FSpan& G){return G.Pull>0?G.Pull:FMath::Clamp(FVector::Dist(G.P0,G.P1),60.,520.);}
 	FVector On(const FSpan& G,double T){const double B=Bend(G);return FMath::CubicInterp(G.P0,G.T0*B,G.P1,G.T1*B,T);}
 	FVector Along(const FSpan& G,double T){const double B=Bend(G);return FMath::CubicInterpDerivative(G.P0,G.T0*B,G.P1,G.T1*B,T);}
-	constexpr double Climb=.45; // what a belt climbs by itself, on the whole; in the middle of the slope it is half as steep again
+	constexpr double BeltClimb=.45; // what a belt climbs by itself, on the whole; in the middle of the slope it is half as steep again
 
 	// Straight lengths from P to Q that leave P along H and come to Q along G, each turned from the one before by an eighth or a quarter of a circle where
 	// the two ends allow it, with room for bends of radius R. Of all ways the shortest, and of two alike the one that turns less.
@@ -168,8 +168,8 @@ namespace
 				if (Long[I]>Long[Best]) Best=I;
 			}
 			const double Up=B.Z-A.Z;
-			if (FMath::Abs(Up)>FMath::Max(12.,All*Climb)) return false;
-			const bool bOne=FMath::Abs(Up)<=FMath::Max(12.,Long[Best]*Climb);
+			if (FMath::Abs(Up)>FMath::Max(12.,All*BeltClimb)) return false;
+			const bool bOne=FMath::Abs(Up)<=FMath::Max(12.,Long[Best]*BeltClimb);
 			double Z=A.Z;
 			for (int32 I=0;I<N;I++)
 			{
@@ -191,7 +191,7 @@ namespace
 		if (Form>0&&Angled(A,WayA,B,WayB,Form==2,Out)) return Out;
 		Out.Reset();
 		const double Up=B.Z-A.Z, Flat=FVector::Dist2D(A,B);
-		if (FMath::Abs(Up)<=FMath::Max(25.,Flat*Climb)) {Out.Add({A,WayA,B,WayB});return Out;}
+		if (FMath::Abs(Up)<=FMath::Max(25.,Flat*BeltClimb)) {Out.Add({A,WayA,B,WayB});return Out;}
 		// Too steep: level to the foot of a lift in front of the far port, straight up or down, then in.
 		const FVector Top=B-WayB*75, Foot(Top.X,Top.Y,A.Z);
 		if (Form<=0||!Angled(A,WayA,Foot,WayB,Form==2,Out)) {Out.Reset();Out.Add({A,WayA,Foot,WayB});}

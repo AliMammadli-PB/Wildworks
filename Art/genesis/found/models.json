@@ -374,5 +374,6 @@
  "Titanium": {"place": "carried", "bump": "none", "axe": false, "note": "ilmenite", "triangles": 7668},
  "Quartz": {"place": "carried", "bump": "none", "axe": false, "note": "one cluster on its rock; the crystals are a second, blended surface (GX_QuartzGlass)", "triangles": 5686},
  "Salt": {"place": "carried", "bump": "none", "axe": false, "note": "rock salt, square broken", "triangles": 10362},
- "Lantern": {"place": "in the hand and in the bag", "bump": "none", "axe": false, "note": "takes the place of the one in CampKit: same height and foot; brass, glass (blended) and GX_LampGlow, 3 surfaces", "triangles": 10901}
+ "Lantern": {"place": "in the hand and in the bag", "bump": "none", "axe": false, "note": "takes the place of the one in CampKit: same height and foot; brass, glass (blended) and GX_LampGlow, 3 surfaces", "triangles": 10901},
+ "Chest": {"place": "where the old one stood", "bump": "block", "axe": false, "note": "136 x 212 x 125, feet to 25 under the ground; a mouth in both long sides (X), Z 44 to 100, for three belts side by side: the first 16 behind the face are empty", "triangles": 13884}
 }

@@ -107,11 +107,11 @@ void UGenesisSession::Hang(const FGXUnit& U,FGXVisual& V)
 	}
 	V.Part=Spawn("PlayerHouseDoor",U.Pos,U.Yaw);
 	V.Part->GetStaticMeshComponent()->SetCastShadow(true);
-	SwingDoor(U,V);
+	SwingDoor(U,V,true); // it was made in the middle of the room, and a body that is only moved gets there with the next step of the physics
 }
-void UGenesisSession::SwingDoor(const FGXUnit& U,FGXVisual& V) const
+void UGenesisSession::SwingDoor(const FGXUnit& U,FGXVisual& V,bool bAtOnce) const
 {
-	if (V.Part.IsValid()) V.Part->SetActorLocationAndRotation(U.Pos+FRotator(0,U.Yaw,0).RotateVector(WWHouse::Hinge),FRotator(0,U.Yaw+U.Progress*WWHouse::Swings,0));
+	if (V.Part.IsValid()) V.Part->SetActorLocationAndRotation(U.Pos+FRotator(0,U.Yaw,0).RotateVector(WWHouse::Hinge),FRotator(0,U.Yaw+U.Progress*WWHouse::Swings,0),false,nullptr,bAtOnce?ETeleportType::TeleportPhysics:ETeleportType::None);
 }
 bool UGenesisSession::AtHouseDoor(const FGXUnit& U) const
 {
@@ -176,9 +176,9 @@ void UGenesisSession::HouseTest()
 	Expect(C->GetWorld()->LineTraceSingleByChannel(H1,At(0,60,160),At(0,60,-60),ECC_Visibility,Q1)&&FMath::Abs(H1.ImpactPoint.Z-U.Pos.Z)<4,TEXT("he stands on its floor"));
 	Expect(C->GetWorld()->LineTraceSingleByChannel(H1,At(0,60,160),At(0,60,700),ECC_Visibility,Q1),TEXT("the roof is over his head"));
 	Expect(!Walks(),TEXT("the shut door stops him"));
-	S->Units.Last().Progress=1;SwingDoor(S->Units.Last(),Bodies.Last());
+	S->Units.Last().Progress=1;SwingDoor(S->Units.Last(),Bodies.Last(),true);
 	Expect(Walks(),TEXT("through the open one he walks in"));
-	S->Units.Last().Progress=0;SwingDoor(S->Units.Last(),Bodies.Last());
+	S->Units.Last().Progress=0;SwingDoor(S->Units.Last(),Bodies.Last(),true);
 	Yaw=Head;Aim=At(-150,-150,5);
 	Expect(HouseSpot("Kiln",U)&&FVector::Dist(Placement,At(-150,-150,5))<1,TEXT("the kiln goes on the hearth"));
 	for (FName K:{FName("Bed"),FName("Chest"),FName("Bench")})

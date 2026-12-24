@@ -258,7 +258,7 @@ void AWWIsland::KeepShape()
 {
 	static const bool bOld = FParse::Param(FCommandLine::Get(), TEXT("wwoldland")); // dev: as it was, to compare
 	const int32 Level = FMath::Clamp(Scalability::GetQualityLevels().ViewDistanceQuality, 0, 3);
-	if (bOld || Level == ShapeLevel) return;
+	if (bOld || Level <= ShapeLevel) return; // finer at once, coarser only at the next start: the picture lowers this level by itself where frames are missing, and the hills would sink before the eye
 	ShapeLevel = Level;
 	// where a piece leaves its full shape (its size on the screen), how much further off it has become the next one, and how much further each one after that
 	static constexpr float Shape[4][3] = { { .5f, 1.25f, 3.f }, { .35f, 1.25f, 3.f }, { .25f, 2.f, 3.f }, { .25f, 2.f, 3.f } };

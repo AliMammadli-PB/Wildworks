@@ -861,7 +861,7 @@ public:
 	FName HouseSits(FVector& At,float Heading) const; // sets the height it stands at; what is wrong with the place, or nothing
 	bool HouseSpot(FName K,const FGXUnit& U); // Placement of a thing on its floor: clear of the walls, a kiln on the hearth
 	void Hang(const FGXUnit& U,FGXVisual& V); // its door and its glass
-	void SwingDoor(const FGXUnit& U,FGXVisual& V) const;
+	void SwingDoor(const FGXUnit& U,FGXVisual& V,bool bAtOnce=false) const; // at once: put there, not swung
 	bool AtHouseDoor(const FGXUnit& U) const; // he looks at its door
 	void HouseTest();
 	FVector RoomOf(FName K,FVector Where,const FQuat& R,FVector& Middle) const; // the half size of the box that has to be free for it, and the middle of that

@@ -24,7 +24,7 @@ function Play([string]$Name, [string]$Flags, [string]$Last, [int]$Minutes) {
     if (-not (Test-Path $log)) { return "$Name   NO LOG" }
     $bad = Select-String -Path $log -Pattern 'GENESIS[^:]*(FAIL|cannot)|Fatal error|=== Critical error|Ensure condition failed|LogTemp: Error' | ForEach-Object { '   ' + ($_.Line -replace '^\[[^\]]*\]\[[^\]]*\]', '').Trim() } | Select-Object -Unique -First 25
     $end = if ($Last) { Select-String -Path $log -Pattern $Last | Select-Object -Last 1 | ForEach-Object { ($_.Line -replace '^\[[^\]]*\]\[[^\]]*\]', '').Trim() } } else { 'picture' }
-    "$Name   $(if ($end) { $end } else { 'NOT FINISHED' })   $([int]((Get-Date) - $t).TotalSeconds) s"; $bad
+    "$Name   $(if ($bad) { 'FAULTS BELOW, ' })$(if ($end) { $end } else { 'NOT FINISHED' })   $([int]((Get-Date) - $t).TotalSeconds) s"; $bad
 }
 $tests = @(
     @('rules', '', 'GENESIS TEST (PASS|FAIL)', 6), @('era', '-gxeratest', 'GENESIS ERA TEST (PASS|FAIL)', 15),

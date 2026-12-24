@@ -1,5 +1,6 @@
 // dev: -gxgroundtest measures every tree, rock and plant that is set out against the land under it, and everything that lies about against whatever is
 // under that: what hangs in the air, what stands in deep water. The whole wood at once, the small cover round every place and bed. No picture is needed.
+// It also names every stone within 15 m of what the player has built, and with -gxrocks=x,y,r (metres) every one round that place.
 #include "GenesisSession.h"
 #include "WWCharacter.h"
 #include "WWIsland.h"
@@ -25,6 +26,14 @@ void UGenesisSession::GroundTest()
 	TArray<FVector> Where=Isle->PlaceAt;
 	for (const FVector4& B:Isle->BedAt) Where.Add(FVector(B));
 	for (const FVector& F:Isle->Flats) Where.Add(FVector(F.X,F.Y,0));
+	TArray<FVector> Asked; // x, y, reach
+	for (const auto& U:S->Units) Asked.Add(FVector(U.Pos.X,U.Pos.Y,1500));
+	if (FString Text;FParse::Value(FCommandLine::Get(),TEXT("gxrocks="),Text,false))
+	{
+		TArray<FString> N;
+		if (Text.ParseIntoArray(N,TEXT(","))==3) Asked.Add(FVector(FCString::Atod(*N[0]),FCString::Atod(*N[1]),FCString::Atod(*N[2]))*100);
+	}
+	for (const FVector& A:Asked) Where.Add(FVector(A.X,A.Y,0));
 	if (Now>=Where.Num())
 	{
 		Now=-1;
@@ -69,6 +78,8 @@ void UGenesisSession::GroundTest()
 				Most1=FMath::Max(Most1,P.Z-Floor);
 			}
 			if (Least>1e8) continue;
+			if (bStone&&Asked.ContainsByPredicate([&](const FVector& A){return FVector::DistSquared2D(A,At.GetLocation())<A.Z*A.Z;}))
+				UE_LOG(LogTemp,Display,TEXT("GENESIS ROCK %s at %.0f,%.0f,%.0f, %.0f cm across, %.0f high, its foot %.0f over the land, its rim %.0f"),*Its,At.GetLocation().X,At.GetLocation().Y,At.GetLocation().Z,2*Half1.GetMax()*At.GetScale3D().X,2*Half1.Z*At.GetScale3D().Z,Least,Isle->Loose(Mesh,At));
 			if (const double Rim=Isle->Loose(Mesh,At);Rim>15) Most1=FMath::Max(Most1,45+Rim); // its open edge shows: counted as "one side"
 			Note(Its,Least,Most1,bTrunk&&!Its.Contains(TEXT("Reed"))&&Isle->Depth(At.GetLocation())>45,At.GetLocation());
 		}

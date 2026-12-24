@@ -35,6 +35,7 @@ void GXSettle(UWorld* World)
 // dev: -gxkit -gxtreetest fells one tree of every kind that can be felled, before the player's eyes, and says of each whether it was cut.
 // Three blows at 110 cm, a picture of the notch, then the rest, and a picture of the stump: Saved/Screenshots/tree-<kind>-cut and -stump.
 // With -wwmannequin when the pictures are shown to others. -gxtreeonly=Magnolia: that kind alone.
+// -gxtreefall: steps aside before it goes over and takes eight pictures of the fall, tree-<kind>-fall0 to 7, half a second apart.
 void UGenesisSession::TreeTest(float Dt)
 {
 #if !UE_BUILD_SHIPPING
@@ -47,7 +48,8 @@ void UGenesisSession::TreeTest(float Dt)
 		TEXT("PineA"),TEXT("PineB"),TEXT("PineC"),TEXT("SpruceA"),TEXT("SpruceB"),TEXT("SpruceC"),TEXT("SnowSpruceA")};
 	constexpr int32 Many=int32(UE_ARRAY_COUNT(Kinds));
 	static const FString Only=[]{FString V;FParse::Value(FCommandLine::Get(),TEXT("gxtreeonly="),V);return V;}();
-	static int32 Kind=0,Stage=0,Bad=0,Blows=0,Chips=0,Seen=0;static float Wait=0;static FVector Spot,Meets;static TWeakObjectPtr<AWWResourceNode> Now;
+	static const bool bFall=FParse::Param(FCommandLine::Get(),TEXT("gxtreefall"));
+	static int32 Kind=0,Stage=0,Bad=0,Blows=0,Chips=0,Seen=0,Falls=0;static float Wait=0;static FVector Spot,Meets;static TWeakObjectPtr<AWWResourceNode> Now;
 	if (!bPlaced||Title||Intro>0||Kind>Many||C->GetWorld()->GetTimeSeconds()<6) return;
 	if (Kind==Many) {Kind++;UE_LOG(LogTemp,Display,TEXT("GENESIS TREE TEST %s (%d of %d kinds failed)"),Bad||!Seen?TEXT("FAIL"):TEXT("PASS"),Bad,Seen);return;}
 	if (!Only.IsEmpty()&&!FString(Kinds[Kind]).EndsWith(Only)) {Kind++;return;}
@@ -115,8 +117,16 @@ void UGenesisSession::TreeTest(float Dt)
 		if (FVector::Dist2D(Meets,Axis)<Tree->TrunkRadius*1.5f&&Tree->LastWide()<Tree->TrunkRadius*.4f) {Over(FString::Printf(TEXT("the cut is %.1f cm thick in a trunk of %.1f"),Tree->LastWide(),Tree->TrunkRadius));return;}
 		for (int32 I=0;I<60&&!Tree->bSpent;I++) if (!Blow()) break;
 		if (!Tree->bSpent) {Over(FString::Printf(TEXT("still stands after %d blows"),Blows));return;}
-		Stage=6;Wait=0;return;
+		Stage=6;Wait=0;Falls=0;
+		if (bFall)
+		{
+			const FVector Aside=Land(Spot+FVector(-300,1300,0));
+			C->SetActorLocation(FVector(Aside.X,Aside.Y,Aside.Z+C->GetCapsuleComponent()->GetScaledCapsuleHalfHeight()+5),false,nullptr,ETeleportType::TeleportPhysics);
+			if (auto* PC=Cast<APlayerController>(C->GetController())) PC->SetControlRotation(FRotator(16,-90,0));
+		}
+		return;
 	}
+	if (bFall&&Falls<8&&Wait>.4f+.5f*Falls) {Picture(*FString::Printf(TEXT("fall%d"),Falls));Falls++;return;}
 	if (Wait<4.5f) return;
 	if (Stage==6) {Picture(TEXT("stump"));Stage=7;return;}
 	if (Wait<5.f) return;

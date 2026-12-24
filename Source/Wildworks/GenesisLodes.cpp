@@ -40,7 +40,7 @@ FName UGenesisSession::Shown(FName K) const
 // The machines of a factory at their real size, as soon as their models are there. What stands in an older save keeps its small body and its belts.
 const UGenesisSession::FGXLarge* UGenesisSession::Large(FName K)
 {
-	static const FGXLarge List[]={{"Smelter","SmelterBig",150,FVector(0,200,112),FVector(0,0,560)},{"Assembler","AssemblerBig",150,FVector(0,190,112),FVector::ZeroVector}};
+	static const FGXLarge List[]={{"Smelter","SmelterBig",150,FVector(-54,186,112),FVector(-108,-142,560)},{"Assembler","AssemblerBig",150,FVector(-54,186,112),FVector::ZeroVector}};
 	for (const auto& L:List) if (L.Kind==K) return &L;
 	return nullptr;
 }

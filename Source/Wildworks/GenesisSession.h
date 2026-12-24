@@ -843,6 +843,14 @@ public:
 	struct FGXEra{const TCHAR* Az;const TCHAR* En;const TCHAR* Turk;TArray<FGXGoal> Goals;};
 	static const TArray<FGXEra>& Eras();
 	int32 Reached(const FGXGoal& G) const;
+	// GenesisFirst.cpp
+	struct FGXNeed{FString Says;int32 Have,Need;};
+	TArray<FGXNeed> Needs(const FGXGoal& G) const; // what a goal still takes, and what of it is at hand
+	void FirstTick();
+	float StillGlow() const; // 0..1: how bright the goal's line glows for whoever has not moved on
+	void Jot(const FString& What) const; // a line in the trial's log
+	FName StillOf;int32 StillHad=0,StillFor=0; // the goal, how far it was, and the seconds since
+	TMap<int32,int32> HaulWas; // what lay in a chest a belt runs to
 	const FGXGoal* NextGoal() const; // the first goal of this era still open
 	void Sort(); // recipes and shelves hold what has been discovered
 	void DrawGoals(AWWHUD& H,float W,float K);

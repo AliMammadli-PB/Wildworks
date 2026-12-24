@@ -326,7 +326,14 @@ def one(name, tris=None, **kw): # a scan as one body
 @piece('Hammer')
 def f(): put(middle(one('cross_pein_hammer'), (.5, .5, 0)), (0, 0, 0), (0, 0, pi / 2), 1.45)
 @piece('Chest')
-def f(): put(middle(one('wooden_crate_02'), (.5, .5, 0)), (0, 0, 0), (0, 0, pi / 2), .85)
+def f():
+    o = middle(one('wooden_crate_02'), (.5, .5, 0)); put(o, (0, 0, 0), (0, 0, pi / 2), .85)
+    # the scan wears somebody's letters on both long sides: clean wood of the same boards is laid over them, along the grain
+    im = next(n.image for n in o.data.materials[0].node_tree.nodes if n.type == 'TEX_IMAGE' and n.image and 'diff' in n.image.name.lower()); n = im.size[0]; a = np.empty(n * n * 4, 'f'); im.pixels.foreach_get(a); a = a.reshape(n, n, 4)[::-1].copy(); k = n / 2048
+    for x0, x1, y0, y1, by in ((40, 304, 1462, 1734, 284), (484, 766, 1484, 1750, -252)):
+        x0, x1, y0, y1, by, soft = (int(q * k) for q in (x0, x1, y0, y1, by, 26)); x, y = np.arange(x0, x1), np.arange(y0, y1)[:, None]; m = np.clip(np.minimum(np.minimum(x - x0, x1 - 1 - x), np.minimum(y - y0, y1 - 1 - y)) / soft, 0, 1)[..., None]; m = m * m * (3 - 2 * m)
+        a[y0:y1, x0:x1, :3] = a[y0:y1, x0:x1, :3] * (1 - m) + a[y0 + by:y1 + by, x0:x1, :3] * m
+    im.pixels.foreach_set(a[::-1].ravel()); im.pack()
 @piece('Concrete')
 def f():
     o = middle(one('cement_bag'), (.5, .5, 0)); put(o, (0, -.5, 0), (0, 0, pi / 2 + .05), .42); n = twin(o); put(n, (0, 0, 0), (0, 0, -.16)); put(n, (1, 1.2, 6.9))

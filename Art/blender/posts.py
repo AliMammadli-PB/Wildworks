@@ -10,17 +10,38 @@ pieces.clear()
 WOOD['Mossy'] = ('weathered_brown_planks', True, P1, 200, (.74, .80, .62), .55)
 post_ = lambda a, b, w=9: board(a, b, w, w, (1, 0, 0), 'Mossy', 1.1, 0)
 def moss(k=0): return once(f'moss{k}', lambda: acg('Moss002', ((.74, .70, .46), (.60, .64, .40), (.84, .74, .48), (.95, .95, .82))[k], (.35, .30, .45, .75)[k]))   # dry and olive, one of them grey lichen
-def clump(p, u, v, r, high, r_): # one small cushion of moss, sunk at its rim
-    w = u.cross(v); n = 9; s = r_.uniform(0, 99); V = []; mat = moss(r_.choices(range(4), (4, 4, 3, 2))[0]); ku = r_.uniform(.7, 1.45)
-    for q, h in ((1., -.35), (.86, .45), (.5, .92)):
-        for i in range(n): a = 2 * pi * i / n; d = u * cos(a) * ku + v * sin(a) / ku; k = 1 + .55 * noise.noise(d * 1.6 + Vector((s, 0, 0))); V.append(p + d * r * q * k + w * high * h * (1 + .5 * noise.noise(d * 2 + Vector((0, s, q * 3)))))
-    V.append(p + w * high); F = [(k * n + i, k * n + (i + 1) % n, (k + 1) * n + (i + 1) % n, (k + 1) * n + i) for k in range(2) for i in range(n)] + [(2 * n + i, 2 * n + (i + 1) % n, 3 * n) for i in range(n)]; o = shape('moss', V, F, mat, [[((V[k] - p).dot(u) / 46 + s, (V[k] - p).dot(v) / 46) for k in f] for f in F]); o.data.polygons.foreach_set('use_smooth', [True] * len(F))
-def cushion(at, u, v, L, W, seed, high=5., n=26): # moss that has crept over a surface: clumps that touch in the middle and stand alone further out. at: its middle; u, v: the ways along the surface
-    u, v, at = Vector(u).normalized(), Vector(v).normalized(), Vector(at); r_ = random.Random(seed * 7.7 + L)
-    for _ in range(int(L * W / 62)):
-        a, b = r_.gauss(0, .42), r_.gauss(0, .42); e = 1 - math.hypot(a, b) + .8 * noise.noise(Vector((a * 2.6, b * 2.6, seed)))
-        if e < r_.uniform(0, .55): continue
-        clump(at + u * a * L / 2 + v * b * W / 2 - u.cross(v) * .8, u, v, r_.uniform(2.2, 5.) + 3.6 * max(0, e) * r_.random(), min(high * .55, 1.1 + 2 * max(0, e)) * r_.uniform(.7, 1.3), r_)
+def under_(): # what stands so far, to lay moss on
+    from mathutils.bvhtree import BVHTree
+    V, F, n = [], [], 0
+    for o in parts:
+        a = np.empty(len(o.data.vertices) * 3, 'f'); o.data.vertices.foreach_get('co', a); V.append(a.reshape(-1, 3) * 100); F += [tuple(k + n for k in q.vertices) for q in o.data.polygons]; n += len(o.data.vertices)
+    return BVHTree.FromPolygons(np.concatenate(V).tolist(), F)
+def mat_of_moss(at, u, v, L, W, seed, high, cell, below=None): # moss that has crept over a surface as one low pelt: its outline frayed, bays and islands in it, its rim thin, its top uneven
+    u, v = Vector(u).normalized(), Vector(v).normalized(); w = u.cross(v); at = Vector(at); nu, nv = max(4, round(L * 1.3 / cell)), max(4, round(W * 1.3 / cell)); H, A = {}, {}; nz = lambda a, b, s_, k: noise.noise(Vector((a / s_, b / s_, seed * 3.7 + k))); size = min(L, W)
+    for i in range(nu + 1):
+        for j in range(nv + 1):
+            a, b = (i / nu - .5) * L * 1.3, (j / nv - .5) * W * 1.3; a += cell * .38 * nz(i * 3.1, j * 3.1, 1.7, 1); b += cell * .38 * nz(i * 3.1, j * 3.1, 1.7, 2); e = (.62 if below else 1) - math.hypot(a / (L / 2), b / (W / 2)) + .75 * nz(a, b, size * .30, 3) + .34 * nz(a, b, size * .11, 4) + .16 * nz(a, b, cell * 1.6, 5); A[i, j] = (a, b)
+            H[i, j] = e if e < 0 else min(1, e / .42) ** .55 * high * (.62 + .45 * nz(a, b, 13, 6) + .42 * nz(a, b, 5.2, 7) + .26 * nz(a, b, cell * 1.3, 8)) + .12
+    lie = {}
+    if below: # it follows the boards, and there is none where nothing is under it
+        for k, (a, b) in A.items():
+            if H[k] <= -.35: continue
+            hit = below.ray_cast(at + u * a + v * b + w * 9, -w, 15.)[0]
+            if hit is None: H[k] = -1.
+            else: lie[k] = (hit - at).dot(w)
+    at_, V, F, uv, own_ = {}, [], [], [], []
+    def V_(k):
+        if k not in at_: a, b = A[k]; h = H[k]; at_[k] = len(V); V.append(at + u * a + v * b + w * ((h if h > 0 else -.9) + lie.get(k, 0)))
+        return at_[k]
+    for i in range(nu):
+        for j in range(nv):
+            q = [(i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1)]
+            if sum(H[k] > 0 for k in q) < 2 or below and (any(H[k] == -1. or k not in lie for k in q) or max(lie[k] for k in q) - min(lie[k] for k in q) > 3.2): continue
+            F.append(tuple(V_(k) for k in q)); uv.append([(A[k][0] / 46 + seed, A[k][1] / 46) for k in q]); own_.append(1 if nz(*A[i, j], 21, 9) > .22 else 0)
+    if not F: return
+    o = shape('moss', V, F, moss(int(abs(seed) * 10) % 3), uv); o.data.materials.append(moss((int(abs(seed) * 10) + 1) % 4)); o.data.polygons.foreach_set('material_index', own_); o.data.polygons.foreach_set('use_smooth', [True] * len(F))
+def clump(p, u, v, r, high, r_): mat_of_moss(p, u, v, r * 2.7 * r_.uniform(.8, 1.4), r * 2.7, r_.uniform(0, 60), min(high * .75, 1.7), max(1.5, r * .42))      # one small patch of it
+def cushion(at, u, v, L, W, seed, high=5., n=26): mat_of_moss(at, u, v, L * 1.15, W * 1.15, seed, min(2.6, high * .5), 2.2, under_())      # a wide one. at: its middle; u, v: the ways along the surface
 
 @piece('Lookout')
 def f(): # boards between posts, a slit as high as the eyes, open behind; nobody has cut the moss for years

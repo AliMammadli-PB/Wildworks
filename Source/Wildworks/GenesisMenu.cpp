@@ -303,7 +303,7 @@ void UGenesisSession::DrawPause(AWWHUD& H,float W,float K)
 		P.Box(In,Y,Wide-68,1,Dim);
 		FString What;int32 Have,Need;
 		if (Ended) {const FGXGoal Open=Order(I);Need=Open.Count;Have=FMath::Min(Filled(I),Need);What=Name(Open.Item);}
-		else {const FGXGoal& G=E.Goals[I];Need=G.Count;Have=FMath::Min(Reached(G),Need);What=G.Item=="Genesis"?FString(TEXT("GENESIS")):G.Item=="House"?GX("Ev","House","Ev"):Name(G.Item);}
+		else {const FGXGoal& G=E.Goals[I];Need=G.Count;Have=FMath::Min(Reached(G),Need);What=G.Item=="Genesis"?FString(TEXT("GENESIS")):Name(G.Item);}
 		const bool Done=Have>=Need;
 		P.Squeeze(What,In,Y+21,19,300,Done?Smoky:Text);
 		P.Write(Done?GX("Hazır","Done","Tamam"):FString::Printf(TEXT("%d / %d"),Have,Need),Right,Y+21,19,Done?Green:Smoky,nullptr,2);

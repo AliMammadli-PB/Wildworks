@@ -849,6 +849,18 @@ public:
 	void SpawnSite(const FGXSite& P);
 	int32 FindSite(FVector Eye,FVector Way,double Far,FVector& On,FVector& Out) const;
 	int32 PlotAt(FName K,FVector Where,float Heading,int32 Under) const; // the plan that stands where this would, or -1
+	// The player's own house (GenesisHouse.cpp): one thing with a room in it, a door that swings and glass in its windows.
+	static constexpr double HouseWide=500; // round its middle no plant stays
+	static FVector HouseMiddle(FVector Where,float Heading);
+	static bool HouseHolds(FVector Where,float Heading,FVector P,double More); // P is within its walls, its porch or its steps, or that near to them
+	static bool InHouse(const FGXUnit& U,FVector P); // P is on the floor of its room
+	static bool InRoom(const FGXUnit& U,FVector P); // P is in its room, under its roof
+	FName HouseSits(FVector& At,float Heading) const; // sets the height it stands at; what is wrong with the place, or nothing
+	bool HouseSpot(FName K,const FGXUnit& U); // Placement of a thing on its floor: clear of the walls, a kiln on the hearth
+	void Hang(const FGXUnit& U,FGXVisual& V); // its door and its glass
+	void SwingDoor(const FGXUnit& U,FGXVisual& V) const;
+	bool AtHouseDoor(const FGXUnit& U) const; // he looks at its door
+	void HouseTest();
 	FVector RoomOf(FName K,FVector Where,const FQuat& R,FVector& Middle) const; // the half size of the box that has to be free for it, and the middle of that
 	const FGXUnit* PieceOf(int32 Id) const; // of what stands or is planned
 	template<class F> void EachPiece(F Do) const {for (const auto& U:S->Units) Do(U);for (const auto& P:S->Sites) Do(P.U);}
@@ -882,8 +894,6 @@ public:
 	int32 Reached(const FGXGoal& G) const;
 	// GenesisFirst.cpp
 	struct FGXNeed{FString Says;int32 Have,Need;};
-	struct FGXHome{int32 Base=0,Walls=0,Door=0,Roof=0;int32 Sum() const {return Base+(Walls>2)+Door+Roof;}};
-	FGXHome Home() const; // the parts that stand together, of the house that is furthest along
 	TArray<FGXNeed> Needs(const FGXGoal& G) const; // what a goal still takes, and what of it is at hand
 	void FirstTick();
 	float StillGlow() const; // 0..1: how bright the goal's line glows for whoever has not moved on

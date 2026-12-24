@@ -117,8 +117,8 @@ void UGenesisSession::ClearWood(FVector At,double Reach) // open ground: for a b
 void UGenesisSession::MakeWay()
 {
 	// Only what stands inside a thing: a tree the player has built beside stays.
-	for (const auto& U:S->Units)
-		ClearWood(U.Pos,U.Kind=="Container"||(U.Big&&Large(U.Kind))?270:S->Def(U.Kind)->Power!=0||U.Kind=="Chest"||U.Kind=="Base"||U.Kind=="Floor"||U.Kind=="Bed"||U.Kind=="Bench"||U.Kind=="Kiln"?120:40);
+	for (const auto& U:S->Units) if (U.Kind=="PlayerHouse") ClearWood(HouseMiddle(U.Pos,U.Yaw),HouseWide);
+	else ClearWood(U.Pos,U.Kind=="Container"||(U.Big&&Large(U.Kind))?270:S->Def(U.Kind)->Power!=0||U.Kind=="Chest"||U.Kind=="Base"||U.Kind=="Floor"||U.Kind=="Bed"||U.Kind=="Bench"||U.Kind=="Kiln"?120:40);
 	for (int32 J=0;J<Lines.Num()&&J<S->Links.Num();J++)
 		if (UGenesisSave::Laid(S->Links[J].Kind)) for (int32 I=0;I<Lines[J].Path.Num();I+=2) ClearWood(Lines[J].Path[I],60);
 }

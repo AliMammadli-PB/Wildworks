@@ -347,6 +347,7 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
 			Msg=Name(U->Kind)+(S->Def(U->Kind)->Group=="Build"&&(U->Kind=="Base"||U->Kind=="Wall"||U->Kind=="Window"||U->Kind=="Floor"||U->Kind=="Roof"||U->Kind=="Stairs"||U->Kind=="Lamp"||U->Kind=="Platform"||U->Kind=="Ramp"||U->Kind=="Pole"||U->Kind=="Tower"||U->Kind=="Socket"||UGenesisSave::Packs(U->Kind))?GX("     X   Sök","     X   Take down","     X   Sök"):TEXT("     E   /   X"));
 			if(U->Kind=="DronePort"&&S->Links.ContainsByPredicate([&](const FGXLink& L){return L.Kind=="Air"&&L.From==U->Id;}))Msg+=GX("   (əvvəl dron, sonra meydança)","   (the drone first, then the port)","   (önce dron, sonra istasyon)");
 			if(U->Kind=="DronePort"&&U->Live)Msg+=TEXT("     ")+WWKeyName(WWKey("Photo"))+GX("   Kameralı dron","   Camera drone","   Kameralı dron");
+			if(U->Kind=="PlayerHouse")Msg=Name(U->Kind)+(!AtHouseDoor(*U)?FString():U->Open?GX("     E   Qapını bağla","     E   Close the door","     E   Kapıyı kapat"):GX("     E   Qapını aç","     E   Open the door","     E   Kapıyı aç"))+GX("     X   Sök","     X   Take down","     X   Sök");
 			if(U->Kind=="Bench")Msg=Name(U->Kind)+GX("     E   Hissə düzəlt     X   Sök","     E   Make parts     X   Take down","     E   Parça yap     X   Sök");
 			if(U->Kind=="Kiln")Msg=Name(U->Kind)+GX("     E   Aç     X   Sök","     E   Open     X   Take down","     E   Aç     X   Sök");
 			if(U->Kind=="Kiln")

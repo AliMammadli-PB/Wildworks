@@ -20,9 +20,9 @@ const TArray<UGenesisSession::FGXEra>& UGenesisSession::Eras()
 			{"Wood",8,false,SAY("Baltanı götür (2) və ağaca vur","Take the axe (2) and strike a tree","Baltayı al (2) ve ağaca vur")},
 			{"Campfire",1,false,SAY("B: tonqal qur, odun at. Nigar tüstünü görsün","B: build a campfire and feed it wood. Let Nigar see the smoke","B: kamp ateşi kur, odun at. Nigar dumanı görsün")}}},
 		{SAY("Neolit dövrü","Neolithic","Neolitik Çağ"),{
+			{"PlayerHouse",1,false,SAY("B: öz evini tik. Material çatmasa planı qoy, sonra E ilə hissə-hissə əlavə et","B: build your own house. Short of materials, set the plan and add them bit by bit with E","B: kendi evini kur. Malzeme yetmezse planı koy, sonra E ile azar azar ekle")},
 			{"Bench",1,false,SAY("B: iş masası qur","B: build a workbench","B: tezgah kur")},
 			{"Pick",1,false,SAY("İş masasında E ilə külüng düzəlt. Filizi o çıxarır","Make a pickaxe at the workbench with E. It breaks ore out of the rock","Tezgahta E ile kazma yap. Cevheri o çıkarır")},
-			{"House",4,false,SAY("Ev tik: bünövrə, divar, qapı, dam. Və ya ovçu ol: üç tələ","Build a house: foundation, walls, door, roof. Or live by the hunt: three traps","Ev kur: temel, duvar, kapı, çatı. Ya da avcı ol: üç tuzak"),"Trap",3},
 			{"Bed",1,false,SAY("Çarpayı qur. Gecə E ilə səhərə qədər yat","Build a bed. At night E sleeps until morning","Yatak kur. Gece E ile sabaha kadar uyu")},
 			{"Kiln",1,false,SAY("Daş və gildən soba tik (B). Gili dərənin qırağında külünglə qaz","Build a kiln of stone and clay (B). Dig the clay by the stream with a pickaxe","Taş ve kilden ocak kur (B). Kili dere kenarında kazmayla kaz")}}},
 		{SAY("Mis dövrü","Copper Age","Bakır Çağı"),{
@@ -73,7 +73,7 @@ int32 UGenesisSession::Reached(const FGXGoal& G) const
 	if (G.Item=="Genesis") return S->Milestones.Contains("Genesis");
 	const auto Of=[&](FName K){return WWStacks::Count(S->Made,K);};
 	if (G.Item=="Campfire"&&S->LastFire<=0&&!S->Seen.Contains("FireLit")) return 0; // a heap of cold branches is no fire
-	if (G.Item=="House") return FMath::Max(Home().Sum(),FMath::Min(G.Count,G.Count*Of(G.Or)/G.OrCount)); // a floor, three walls, a door and a roof: a roof on one wall was called a house
+	if (G.Item=="PlayerHouse"&&S->HouseAt>=0) return G.Count; // whoever met the goal of the house by its older rule is past it
 	if (G.Item=="Copper"&&!G.Auto&&Of("Windmill")>0) return G.Count; // four were asked for once: whoever has built with them is past it
 	if (G.Item=="Cable"&&!G.Auto&&Of("Windmill")>0) return G.Count; // the same: two were asked for, and four are needed
 	if (G.Item=="Ingot"&&!G.Auto&&(Of("Smelter")>0||Of("Press")>0)) return G.Count; // four, and seven are needed
@@ -95,7 +95,7 @@ void UGenesisSession::Sort()
 	for (auto& List:Shelves) List.Reset();
 	static const TMap<FName,int32> Where=[]{
 		TMap<FName,int32> M;
-		const TArray<FName> Sets[ShelfCount]={{"Campfire","SaltRack","Trap","FishTrap","Bench","Chest","Kiln","Bed"},{"Base","Wall","Window","Door","Floor","Roof","RoofSlope","Stairs"},{"Platform","Ramp","CableTower","Ropeway","TruckStop","DronePort","Air"},
+		const TArray<FName> Sets[ShelfCount]={{"Campfire","SaltRack","Trap","FishTrap","Bench","Chest","Kiln","Bed"},{"PlayerHouse","Base","Wall","Window","Door","Floor","Roof","RoofSlope"},{"Platform","Ramp","Stairs","CableTower","Ropeway","TruckStop","DronePort","Air"},
 			{"Windmill","Bio","CoalGen","FuelGen","Battery","BatteryS","Fusion"},{"Pole","Wire","Socket","Switch","Tower","Lamp"},
 			{"Miner","Forester","Smelter","Press","Assembler","Refinery","Server","Synth"},{"Belt","Belt2","Belt3","Splitter","Sorter","Merger","Container"},{"Pump","Pipe","Tank","Booster","OilRig","Greenhouse"}};
 		for (int32 I=0;I<ShelfCount;I++) for (FName K:Sets[I]) M.Add(K,I);
@@ -186,8 +186,8 @@ void UGenesisSession::DrawGoals(AWWHUD& H,float W,float K)
 	else for (const auto& G:E.Goals)
 	{
 		if (&G==Now) First=All.Num();
-		All.Add({G.Item=="Genesis"?FName("Station"):G.Item=="House"?FName("RoofPeak"):G.Item,
-			G.Item=="Genesis"?FString(TEXT("GENESIS")):(G.Item=="House"?GX("Ev","House","Ev"):Name(G.Item))+(G.Or.IsNone()?FString():FString::Printf(TEXT(" / %d %s"),G.OrCount,*Name(G.Or))),FMath::Min(Reached(G),G.Count),G.Count});
+		All.Add({G.Item=="Genesis"?FName("Station"):G.Item,
+			G.Item=="Genesis"?FString(TEXT("GENESIS")):Name(G.Item)+(G.Or.IsNone()?FString():FString::Printf(TEXT(" / %d %s"),G.OrCount,*Name(G.Or))),FMath::Min(Reached(G),G.Count),G.Count});
 	}
 
 	// The dark corner: a net of triangles, each point as dark as it is near the corner.
@@ -243,20 +243,19 @@ void UGenesisSession::DrawGoals(AWWHUD& H,float W,float K)
 	}
 	Y+=28;
 	if (Now&&!Ended&&Now->Auto) for (const FString& One:P.Lines(GX("Yalnız maşınla düzələn sayılır, əl işi yox.","Only what machines make counts, not what you make by hand.","Yalnızca makineyle yapılan sayılır, el işi değil."),18,R-L)) {P.Write(One,L,Y,18,Copper);Y+=28;} // in two lines on a small screen
-	// What it takes and what of it is at hand; of a house, what is not there yet.
+	// What it takes and what of it is at hand.
 	if (Now&&!Ended) if (const auto Takes=Needs(*Now);!Takes.IsEmpty())
 	{
-		const bool bParts=Now->Item=="House"&&!Takes[0].Have;
-		const FString Head=bParts?GX("Çatmır:","Missing:","Eksik:"):GX("Lazım:","Needed:","Gerekli:");
+		const FString Head=GX("Lazım:","Needed:","Gerekli:");
 		P.Write(Head,L,Y,18,Soft1,TEXT("SemiBold"));
 		X=L+P.Long(Head,18,TEXT("SemiBold"))+8;
 		for (int32 I=0;I<Takes.Num();I++)
 		{
 			const auto& T=Takes[I];
-			const FString Says=T.Says+(bParts?FString():FString::Printf(TEXT(" %d/%d"),FMath::Min(T.Have,T.Need),T.Need))+(I+1<Takes.Num()?TEXT(","):TEXT(""));
+			const FString Says=T.Says+FString::Printf(TEXT(" %d/%d"),FMath::Min(T.Have,T.Need),T.Need)+(I+1<Takes.Num()?TEXT(","):TEXT(""));
 			const float Wide=P.Long(Says,18);
 			if (X>L&&X+Wide>R) {X=L;Y+=26;}
-			P.Write(Says,X,Y,18,!bParts&&T.Have>=T.Need?Green:Soft1);
+			P.Write(Says,X,Y,18,T.Have>=T.Need?Green:Soft1);
 			X+=Wide+8;
 		}
 		Y+=28;
@@ -333,7 +332,6 @@ void UGenesisSession::Meet(int32 E)
 	for (const auto& G:Eras()[E].Goals)
 	{
 		if (G.Item=="Station") S->Recording=true;
-		else if (G.Item=="House") for (FName K:{FName("Base"),FName("Wall"),FName("Door"),FName("Roof")}) WWStacks::Add(S->Made,K,K=="Wall"?3:1);
 		else WWStacks::Add(G.Auto?S->Auto:S->Made,G.Item,G.Count);
 	}
 }
@@ -386,16 +384,30 @@ void UGenesisSession::EraTest()
 	for (FName K:{FName("Column"),FName("BeltSeg"),FName("BeltLeg"),FName("LiftSeg"),FName("PipeSeg"),FName("PipeLeg"),FName("PipeRise"),FName("WireSeg"),FName("Plug"),FName("Rotor"),FName("Drill"),FName("Beam"),FName("Grab"),FName("Footing")}) Expect(Model(K)!=nullptr,*FString::Printf(TEXT("model %s"),*K.ToString()));
 	Expect(Eras().Num()==UGenesisSave::LastEra+1,TEXT("nine eras"));
 	for (int32 E=0;E<Eras().Num();E++) for (const auto& G:Eras()[E].Goals)
-		if (G.Item!="Genesis"&&G.Item!="House") if (const auto* D=S->Def(G.Item);!D||D->Era>E||(G.Auto&&G.Item!="Coal"&&G.Item!="CopperOre"&&D->Machine.IsNone())) {Fail++;UE_LOG(LogTemp,Error,TEXT("GENESIS ERA goal %s of era %d cannot be met"),*G.Item.ToString(),E);}
+		if (G.Item!="Genesis") if (const auto* D=S->Def(G.Item);!D||D->Era>E||(G.Auto&&G.Item!="Coal"&&G.Item!="CopperOre"&&D->Machine.IsNone())) {Fail++;UE_LOG(LogTemp,Error,TEXT("GENESIS ERA goal %s of era %d cannot be met"),*G.Item.ToString(),E);}
 	// Walk the whole road: meeting the goals of each era opens the next, and nothing opens early.
 	const auto Made=S->Made,Auto=S->Auto;const auto Began=S->EraAt;
 	S->Made.Reset();S->Auto.Reset();S->Milestones.Remove("Genesis");S->Era=0;S->Recording=false;if(!S->Seen.Contains("FireLit"))S->Seen.Add("FireLit");Sort(); // the camp test comes here with the game won
 	Expect(!Recipes.ContainsByPredicate([&](int32 I){return S->Catalog->Entries[I].Item=="Computer";}),TEXT("no computer in the Mesolithic"));
 	{
-		const auto& House1=*Eras()[1].Goals.FindByPredicate([](const FGXGoal& G){return G.Item=="House";});
+		const auto& House1=*Eras()[1].Goals.FindByPredicate([](const FGXGoal& G){return G.Item=="PlayerHouse";});
 		const auto& Bars=*Eras()[2].Goals.FindByPredicate([](const FGXGoal& G){return G.Item=="Copper";});
-		Expect(Needs(House1).Num()==4,TEXT("of a house four kinds of parts are missing"));
-		WWStacks::Add(S->Made,"Base",1);WWStacks::Add(S->Made,"Wall",3);Expect(Needs(House1).Num()==2,TEXT("then the door and the roof"));
+		const float Stood=S->HouseAt;S->HouseAt=-1;
+		WWStacks::Add(S->Made,"Base",1);WWStacks::Add(S->Made,"Wall",3);WWStacks::Add(S->Made,"Door",1);WWStacks::Add(S->Made,"Roof",1);WWStacks::Add(S->Made,"Trap",3);
+		Expect(Reached(House1)==0,TEXT("neither a hut of parts nor three traps are his house"));
+		Expect(Needs(House1).Num()==S->Def("PlayerHouse")->Cost.Num(),TEXT("the goal of the house names each of its materials"));
+		{
+			const int32 Rope1=Needs(House1).IndexOfByPredicate([&](const FGXNeed& N){return N.Says==Name("Rope");}),Held1=Rope1>=0?Needs(House1)[Rope1].Have:0;
+			auto& Plan1=S->Sites.AddDefaulted_GetRef();Plan1.U.Kind="PlayerHouse";WWStacks::Add(Plan1.Given,"Rope",3);
+			Expect(Rope1>=0&&Needs(House1)[Rope1].Have==Held1+3,TEXT("what lies in its plan is not missing"));
+			S->Sites.Pop();
+		}
+		// All of the age but the house: the next one stays shut. With it, it opens. A save that met the goal by its older rule goes on.
+		const int32 Age1=S->Era;S->Era=1;S->Made.Reset();Meet(1);S->Did("PlayerHouse",-1);
+		Expect(NextGoal()==&House1,TEXT("no new age without his house"));
+		S->HouseAt=100;Expect(!NextGoal(),TEXT("whoever had met the goal of the house before is not sent back"));
+		S->HouseAt=-1;S->Did("PlayerHouse");Expect(!NextGoal(),TEXT("with it the age is done"));
+		S->Era=Age1;S->HouseAt=Stood;S->Made.Reset();
 		const auto Takes=Needs(Bars);WWStacks::Add(S->Made,"Copper",4);const auto Later=Needs(Bars);
 		Expect(Takes.Num()>0&&Later.Num()==Takes.Num()&&Later[0].Need<Takes[0].Need,TEXT("the bars name their ore, and less of it once some are made"));
 		WWStacks::Add(S->Made,"Windmill",1);Expect(Reached(Bars)==Bars.Count&&Needs(Bars).IsEmpty(),TEXT("whoever has a turbine is past the bars"));
@@ -435,6 +447,7 @@ void UGenesisSession::EraTest()
 		}
 	}
 	if (Slot==TEXT("Genesis_FirVale")&&Model("LodeClay")) LodeTest();
+	HouseTest();
 	Expect(S->EraAt.Num()==UGenesisSave::LastEra+2&&S->EraAt[UGenesisSave::LastEra]>=S->EraAt[1]&&S->EraAt[1]>0,TEXT("each era knows when it began"));
 	{
 		// A game begun in the Oil Age: its first goal is open, and the chests by the camp hold what it asks for and nothing of the ages to come.

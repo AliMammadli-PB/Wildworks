@@ -89,10 +89,11 @@ bool UGenesisSession::PlanSpot(int32 I,FVector& At) const
 	if (PlanLow[I]) At.Z=Floor.Z;
 	const float Heading=U.Yaw+PlanTurn;
 	bool Good=true;
+	if (K=="PlayerHouse") {if (!HouseSits(At,Heading).IsNone()) return false;}
 	const FGXLode* Rock=K=="Miner"&&PlanLow[I]?LodeFor(At):nullptr;
 	if (Rock&&FVector::DistSquared2D(Rock->Seat,At)<450.*450) At=Rock->Seat; // each miner goes to the bed of rock beside its place
 	else if (Rock) return false;
-	else if (PlanLow[I]) Good=Level(At,Heading,Body1,K=="Pump"?26:K=="OilRig"?20:Body1!=K?22:13);
+	else if (PlanLow[I]&&K!="PlayerHouse") Good=Level(At,Heading,Body1,K=="Pump"?26:K=="OilRig"?20:Body1!=K?22:13);
 	else if (K=="Platform") for (int X:{-1,0,1}) for (int Y:{-1,0,1}) Good&=Land(At+FRotator(0,Heading,0).RotateVector(FVector(X,Y,0)*380)).Z<At.Z-8;
 	const auto* Bed=DepositAt(At);
 	if (K=="Miner") Good&=PlanLow[I]&&Bed&&Bed->Item!="Oil";
@@ -103,14 +104,15 @@ bool UGenesisSession::PlanSpot(int32 I,FVector& At) const
 	if (!Good||!Mesh||!*Mesh) return false;
 	const auto Bounds=(*Mesh)->GetBounds();
 	const FQuat R=FRotator(0,Heading,0).Quaternion();
-	FVector Half=Bounds.BoxExtent;
+	FVector Half=Bounds.BoxExtent,Mid1=At+R.RotateVector(Bounds.Origin);
 	if (K=="Roof"||K=="Floor") Half.X=Half.Y=146; // as in Aim: the beams at its edge lie in those of its neighbour
+	if (K=="PlayerHouse") Half=RoomOf(K,At,R,Mid1);
 	FCollisionQueryParams Q;
 	if (Ground) Q.AddIgnoredActor(Ground->GetOwner());
 	if (K=="Miner") for (const auto& L:Lodes) Q.AddIgnoredActor(L.Body.Get());
 	else if (PlanLow[I]&&K!="Pole"&&LodeUnder(At,FMath::Max(Half.X,Half.Y)*.7)) return false; // the rock is for miners
 	if (PlotAt(K,At,Heading,0)>=0) return false;
-	return !Blocked(At+R.RotateVector(Bounds.Origin)+FVector(0,0,3),R,(Half-FVector(6)).ComponentMax(FVector(1)),Q);
+	return !Blocked(Mid1+FVector(0,0,3),R,(Half-FVector(6)).ComponentMax(FVector(1)),Q);
 }
 void UGenesisSession::AimPlan()
 {

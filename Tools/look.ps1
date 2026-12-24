@@ -48,11 +48,17 @@ $rows = foreach ($p in $Places) { foreach ($s in $Sets) { foreach ($t in $(if ($
     $flags = if ($set.ContainsKey($s)) { $set[$s] } else { "$($set[$Base]) -ExecCmds=`"$($try[$s])`"" }
     $a = "`"$root\Wildworks.uproject`" $Map`?game=/Script/Wildworks.WWGameMode?gxplay -game -RenderOffscreen -ResX=$X -ResY=$Y -ForceRes -nosound -nosplash -unattended -genesis -gxskip -wwmannequin -wwhour=$Hour -wwat=$($at[$p][0] * 100),$($at[$p][1] * 100),$t,$($at[$p][3]) $flags -wwshot=$Shot -wwshotname=$id -saveddirsuffix=look -abslog=`"$log`" $More"
     $run = Start-Process "$Engine\Engine\Binaries\Win64\UnrealEditor.exe" $a -PassThru -WindowStyle Hidden
-    if (-not $run.WaitForExit(480000)) { Stop-Process -Id $run.Id -Force }
+    $until = (Get-Date).AddSeconds(480); $vram = 0   # the card's memory this run holds at most, asked by class name since the counters' own names are translated
+    while (-not $run.WaitForExit(10000)) {
+        if ((Get-Date) -gt $until) { Stop-Process -Id $run.Id -Force; break }
+        if ($Stroll) { continue }   # the asking itself could be the stop that is looked for
+        $held = (Get-CimInstance Win32_PerfFormattedData_GPUPerformanceCounters_GPUProcessMemory -ErrorAction SilentlyContinue | Where-Object Name -like "pid_$($run.Id)_*" | Measure-Object DedicatedUsage -Sum).Sum
+        if ($held -gt $vram) { $vram = $held }
+    }
     $text = if (Test-Path $log) { Get-Content $log -Raw } else { '' }
     $take = { param($Pattern) if ($text -match $Pattern) { $Matches[1] } else { '' } }
     [pscustomobject]@{ place = $p; set = $s; turn = $t; fps = & $take 'WW average FPS ([\d.]+)'; low = & $take 'WW slowest frames: low ([\d.]+)'; worst = & $take 'WW slowest frames: .*?worst ([\d.]+)'; stops = & $take 'WW slowest frames: .*?stops (\d+)'; gpu = & $take 'WW frame ms: .*?gpu ([\d.]+)'; game = & $take 'WW frame ms: game ([\d.]+)'
-        render = & $take 'WW frame ms: .*?render ([\d.]+)'; drawn = & $take 'WW drawn (\S+ at \d+ %)'; compiling = & $take ', (\d+) shaders still compiling'; streamed = & $take 'streaming textures (\d+ MB of pool \d+ MB)' }
+        render = & $take 'WW frame ms: .*?render ([\d.]+)'; vram = $(if ($vram) { [Math]::Round($vram / 1GB, 1) } else { '' }); drawn = & $take 'WW drawn (\S+ at \d+ %)'; compiling = & $take ', (\d+) shaders still compiling'; streamed = & $take 'streaming textures (\d+ MB of pool \d+ MB)' }
 } } }
 if ($Profile) { foreach ($r in $rows) { "$($r.place) $($r.set)"; & python "$PSScriptRoot\gpu_profile.py" "$out\$Name-$($r.place)-$($r.set)$(if ($Turn.Count) { "-$($r.turn)" }).log" 24 } }
 $rows | Export-Csv "$out\$Name.csv" -NoTypeInformation; $rows | Format-Table -AutoSize | Out-String -Width 200

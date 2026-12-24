@@ -255,7 +255,15 @@ void UGenesisSession::CampTick(float Dt)
 		for(const auto& K1:Kinds)UE_LOG(LogTemp,Display,TEXT("GENESIS VIEW plants %s: %.0f, over the ground %.0f (%.0f to %.0f) cm"),*K1.Key,K1.Value.X,K1.Value.Y/K1.Value.X,K1.Value.Z,K1.Value.W);
 	}
 	// dev: -gxcampview=N sets a scene for -wwshot: 1 the camp things in front of the player, 2 the oil seep, 3 the running observatory,
-	// 4 a line from ore to plates, 5 a deck with its ramp and a lifted belt, 6 pumps, pipes and plants, 7 the other machines, 8 a house and the grid, 9 a belt that needs a lift, 10 a sorter, drones, a trap and a roast, 11-14 the places, 15-18 the rich beds, 19-22 the four farther places, 23 water on two levels and what comes after the end.
+	// 4 a line from ore to plates, 5 a deck with its ramp and a lifted belt, 6 pumps, pipes and plants, 7 the other machines, 8 a house and the grid, 9 a belt that needs a lift, 10 a sorter, drones, a trap and a roast, 11-14 the places, 15-18 the rich beds, 19-22 the four farther places, 23 water on two levels and what comes after the end,
+	// 24 the line from ore to plates with the big machines, on the flattest bed of iron. -gxcut=seconds takes its wire from the wind to the pole away so long after.
+	static double CutAt=0;static int32 CutFrom=0,CutTo=0;
+	if(CutAt>0&&C->GetWorld()->GetTimeSeconds()>CutAt)
+	{
+		CutAt=0;
+		if(const int32 At=S->Links.IndexOfByPredicate([&](const FGXLink& L){return L.From==CutFrom&&L.To==CutTo;});At!=INDEX_NONE)DropLink(At);
+		UE_LOG(LogTemp,Display,TEXT("GENESIS VIEW the wire is taken away"));
+	}
 	if(static int32 View=[]{int32 V=0;FParse::Value(FCommandLine::Get(),TEXT("gxcampview="),V);return V;}();View&&NoSave&&C->GetWorld()->GetTimeSeconds()>6) // after -wwat has stood him in his place
 	{
 		auto Stand=[&](FVector At,FVector To){At=Land(At);C->SetActorLocation(At+FVector(0,0,105));if(auto* PC=C->GetController())PC->SetControlRotation((To-At-FVector(0,0,165)).Rotation());};
@@ -272,7 +280,9 @@ void UGenesisSession::CampTick(float Dt)
 		if(View>3)
 		{
 			const int32 N=S->Units.Num();
-			auto Put=[&](const char* K,double X,double Y,double Up=0,float Turn=0){const FVector P=Land(Here+FVector(X,Y,0));AddUnit(K,FVector(P.X,P.Y,P.Z+Up),Turn);return S->Units.Last().Id;};
+			FVector From0=Here;float Along=0; // where the scene begins and which way it runs
+			auto Lay=[&](const FVector& Off){return From0+FRotator(0,Along,0).RotateVector(Off);};
+			auto Put=[&](const char* K,double X,double Y,double Up=0,float Turn=0,bool bBig=false){const FVector P=Land(Lay(FVector(X,Y,0)));AddUnit(K,FVector(P.X,P.Y,P.Z+Up),Turn+Along,0,0,bBig);return S->Units.Last().Id;};
 			auto Tie=[&](int32 A,int32 B,const char* K="Wire"){AddLink(A,B,K);};
 			auto Give=[&](int32 Id,const char* K,int32 Count){S->Units[S->Index[Id]].Input.Add({K,Count});};
 			FVector Eye(700,-1000,0),To(700,0,60);
@@ -342,18 +352,41 @@ void UGenesisSession::CampTick(float Dt)
 				Tie(Fus,Pump);Tie(Fus,Boost1);Tie(Fus,Syn);Tie(Pump,Boost1,"Pipe");Tie(Boost1,High,"Pipe");Tie(Low,Fus,"Pipe");
 				Eye=FVector(300,-1500,0);To=FVector(700,200,250);
 			}
+			if(View==24)
+			{
+				double Flat=1e9;
+				for(const auto& L:Lodes)if(L.Item=="IronOre"&&!LodeTaken(L))for(int32 Way=0;Way<24;Way++)
+				{
+					const FQuat Q=FRotator(0,15.f*Way,0).Quaternion();
+					double Low=L.Seat.Z,High=Low;
+					for(double X=0;X<=2800;X+=350)for(double Y:{-900.,0.,900.})
+					{
+						const FVector P=Land(L.Seat+Q.RotateVector(FVector(X,Y,0)));
+						Low=FMath::Min(Low,InWater(P)?-1e9:P.Z);High=FMath::Max(High,P.Z);
+					}
+					if(High-Low<Flat){Flat=High-Low;From0=L.Seat;Along=15.f*Way;}
+				}
+				const int32 Mine=Put("Miner",0,0,0,0,true),Melt=Put("Smelter",1000,0,0,0,true),Press=Put("Press",1700,0),Box=Put("Container",2500,0),Pole=Put("Pole",1350,420);
+				const int32 Wind1=Put("Windmill",100,1500),Wind2=Put("Windmill",1350,1700),Wind3=Put("Windmill",2600,1500);
+				S->Units[S->Index[Mine]].Ore="IronOre";
+				Tie(Wind1,Wind2);Tie(Wind3,Wind2);Tie(Wind2,Pole);Tie(Pole,Mine);Tie(Pole,Melt);Tie(Pole,Press);
+				Tie(Mine,Melt,"Belt");Tie(Melt,Press,"Belt");Tie(Press,Box,"Belt");
+				if(double After=0;FParse::Value(FCommandLine::Get(),TEXT("gxcut="),After)){CutAt=C->GetWorld()->GetTimeSeconds()+After;CutFrom=Wind2;CutTo=Pole;}
+				Eye=FVector(1250,-1900,0);To=FVector(1250,0,150);
+				UE_LOG(LogTemp,Display,TEXT("GENESIS VIEW the line begins at %s, runs to %.0f degrees, the ground under it differs by %.0f cm"),*From0.ToCompactString(),Along,Flat);
+			}
 			// 11 to 14: the crew's places. 15 to 18: the rich beds.
 			const auto& Spots=View>14&&View<19?S->Outer:S->Places;
 			if(const int32 At1=View>18?View-15:View>14?View-15:View-11;View>10&&Spots.IsValidIndex(At1)){const FVector D=Spots[At1].Pos-Here;const double Off=View>14?2600:950;Eye=FVector(D.X-Off,D.Y-Off*.5,0);To=FVector(D.X,D.Y,120);}
 			for(int32 I=0;I<450;I++)S->Simulate(.1f);
 			for(int32 I=N;I<S->Units.Num();I++)UE_LOG(LogTemp,Display,TEXT("GENESIS VIEW %s live %d, in %d kinds, out %d kinds"),*S->Units[I].Kind.ToString(),S->Units[I].Live,S->Units[I].Input.Num(),S->Units[I].Output.Num());
 			for(const auto& L:S->Links)UE_LOG(LogTemp,Display,TEXT("GENESIS VIEW %s %.0f cm carries %d"),*L.Kind.ToString(),L.Length,L.Load.Num());
-			// -gxviewfrom=x,y,z,tox,toy,toz: another place to look from, in cm from where the scene was laid out; z over the eyes.
+			// -gxviewfrom=x,y,z,tox,toy,toz: another place to look from, in cm from where the scene was laid out, x along the line of scene 24; z over the eyes.
 			FString From;TArray<FString> V;
 			double Lift=0;
 			if(FParse::Value(FCommandLine::Get(),TEXT("gxviewfrom="),From,false)&&From.ParseIntoArray(V,TEXT(","))==6)
 			{Eye=FVector(FCString::Atod(*V[0]),FCString::Atod(*V[1]),0);Lift=FCString::Atod(*V[2]);To=FVector(FCString::Atod(*V[3]),FCString::Atod(*V[4]),FCString::Atod(*V[5]));}
-			const FVector Foot=Land(Here+Eye),Aim3=Land(Here+To)+FVector(0,0,To.Z);
+			const FVector Foot=Land(Lay(Eye)),Aim3=Land(Lay(FVector(To.X,To.Y,0)))+FVector(0,0,To.Z);
 			if(Lift>0)C->GetCharacterMovement()->DisableMovement(); // held up there for the picture
 			C->SetActorLocation(Foot+FVector(0,0,105+Lift));
 			if(auto* PC=C->GetController())PC->SetControlRotation((Aim3-Foot-FVector(0,0,165+Lift)).Rotation());

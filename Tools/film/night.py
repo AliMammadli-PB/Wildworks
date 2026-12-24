@@ -4,10 +4,10 @@ Times are UTC. First pass: every second frame of every shot of intro.json, which
 It waits while MEASURE.txt lies there, a game or the editor runs, or a hand has touched mouse or keyboard in the last minutes. night.log beside the frames tells what it does."""
 import argparse, ctypes, datetime as dt, json, os, subprocess, sys, time
 from pathlib import Path
-P = argparse.ArgumentParser(); [P.add_argument(a, default=d) for a, d in (('--blender', ''), ('--out', ''), ('--signs', ''), ('--begin', ''), ('--end', ''), ('--size', '1920x1080'), ('--samples', '48'), ('--only', ''))]; P.add_argument('--dry', action='store_true'); P.add_argument('--stills', action='store_true', help='stills.json first, large, into <out>/stills'); P.add_argument('--idle', type=float, default=10.); A = P.parse_args()
+P = argparse.ArgumentParser(); [P.add_argument(a, default=d) for a, d in (('--blender', ''), ('--out', ''), ('--signs', ''), ('--begin', ''), ('--end', ''), ('--size', '1920x1080'), ('--samples', '48'), ('--only', ''), ('--pictures', 'stills.json'))]; P.add_argument('--dry', action='store_true'); P.add_argument('--stills', action='store_true', help='stills.json first, large, into <out>/stills'); P.add_argument('--idle', type=float, default=10.); A = P.parse_args()
 HERE = Path(__file__).resolve().parent; OUT, SIGNS = Path(A.out), Path(A.signs); OUT.mkdir(parents=True, exist_ok=True); STOP = OUT / 'STOP'; LOG = OUT / 'night.log'; SIGN = SIGNS / 'RENDER.txt'
 when = lambda s: dt.datetime.fromisoformat(s).replace(tzinfo=dt.timezone.utc); now = lambda: dt.datetime.now(dt.timezone.utc); BEGIN, END = when(A.begin), when(A.end)
-FIRST = [21, 22, 101, 102, 104, 109, 10, 14, 13, 11, 12, 15, 16, 17, 18, 20, 9, 7, 3, 8, 6, 4, 5, 2, 19, 122, 120, 116, 111, 115]; NEXT = [13, 12, 10, 16, 15, 17, 8, 7, 104, 101, 109, 21, 22, 11, 18, 5, 2, 122, 6, 3, 14, 9, 116, 120, 111, 115, 102, 19, 20, 4]
+FIRST = [291, 292, 293, 294, 521, 514, 522, 510, 788, 298, 299, 507, 508, 506, 503, 296, 295, 513, 516]; NEXT = [508, 507, 506, 788, 510, 516, 513, 292, 293, 291, 521, 522, 514, 298, 294, 296, 503, 295, 299]
 BUSY = ('wildworks', 'unrealeditor', 'valorant', 'shootergame', 'riotclientservices_never', 'cs2.exe', 'dota2', 'gta5', 'fortnite')
 def say(*a): t = f"{now():%H:%M:%S} " + ' '.join(map(str, a)); print(t, flush=True); LOG.open('a', encoding='utf-8').write(t + '\n')
 def idle():   # minutes since mouse or keyboard were touched
@@ -23,7 +23,7 @@ def needed(running):   # why the card is not ours, or None
     if idle() < (.5 if running else A.idle): return 'somebody is at the computer'
 def frames(shot, k): a = round(shot.get('from', 0) * 24); n = round(shot['seconds'] * 24); return [a + 1 + i for i in range(k, n, 2)] + ([a + n] if k == 0 and n % 2 == 0 else [])
 def pictures():   # one still of each of the other films' shots, for the game to show until those films are there
-    J = json.loads((HERE / 'stills.json').read_text(encoding='utf-8')); D = OUT / 'stills'; D.mkdir(exist_ok=True); told = None; failed = {}
+    J = json.loads((HERE / A.pictures).read_text(encoding='utf-8')); D = OUT / 'stills'; D.mkdir(exist_ok=True); told = None; failed = {}
     while now() < END:
         todo = [q for q in J['stills'] if not (D / f"Still_{q['name']}.png").exists() and failed.get(q['name'], 0) < 2]
         if not todo: say('stills done, missing:', [k for k, v in failed.items() if v > 1]); return
@@ -49,7 +49,9 @@ def main():
     if A.only: work = [w for w in work if w[0] in map(int, A.only.split(','))]
     left = lambda n, fr: [f for f in fr if not (OUT / f's{n:02d}/{f:04d}.png').exists()]; total = sum(len(f) for _, f in work); say('frames', total, 'there already', total - sum(len(left(*w)) for w in work))
     if A.dry: return
-    if A.stills: pictures()
+    if A.stills:
+        pictures()
+        if A.pictures != 'stills.json': return   # only to look at
     failed = {}; told = None
     while now() < END:
         todo = [(n, left(n, f)) for n, f in work if left(n, f) and failed.get(n, 0) < 2]

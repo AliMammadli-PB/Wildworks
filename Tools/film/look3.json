@@ -1,0 +1,101 @@
+{
+ "size": "1920x1080",
+ "samples": 48,
+ "stills": [
+  {
+   "name": "Look_291",
+   "shot": 291,
+   "frame": 30
+  },
+  {
+   "name": "Look_292",
+   "shot": 292,
+   "frame": 80
+  },
+  {
+   "name": "Look_293",
+   "shot": 293,
+   "frame": 40
+  },
+  {
+   "name": "Look_294",
+   "shot": 294,
+   "frame": 90
+  },
+  {
+   "name": "Look_295",
+   "shot": 295,
+   "frame": 100
+  },
+  {
+   "name": "Look_296",
+   "shot": 296,
+   "frame": 50
+  },
+  {
+   "name": "Look_503",
+   "shot": 503,
+   "frame": 40
+  },
+  {
+   "name": "Look_521",
+   "shot": 521,
+   "frame": 80
+  },
+  {
+   "name": "Look_506",
+   "shot": 506,
+   "frame": 52
+  },
+  {
+   "name": "Look_507",
+   "shot": 507,
+   "frame": 84
+  },
+  {
+   "name": "Look_508",
+   "shot": 508,
+   "frame": 44
+  },
+  {
+   "name": "Look_510",
+   "shot": 510,
+   "frame": 60
+  },
+  {
+   "name": "Look_788",
+   "shot": 788,
+   "frame": 60
+  },
+  {
+   "name": "Look_513",
+   "shot": 513,
+   "frame": 50
+  },
+  {
+   "name": "Look_514",
+   "shot": 514,
+   "frame": 100
+  },
+  {
+   "name": "Look_522",
+   "shot": 522,
+   "frame": 20
+  },
+  {
+   "name": "Look_516",
+   "shot": 516,
+   "frame": 18
+  },
+  {
+   "name": "Look_298",
+   "shot": 298,
+   "frame": 70
+  },
+  {
+   "name": "Look_299",
+   "shot": 299,
+   "frame": 60
+  }
+ ]
+}

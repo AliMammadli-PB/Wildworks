@@ -120,13 +120,16 @@ def wood(f, r, X, par, R0, mat, tip=.45, flare=.8, roots_=7, tile=110., bottle=0
     def lump(P, th): z = P[:, 2][:, None]; rise = N.exp(-N.maximum(z, 0) / (R0 * 1.6)); return 1 + rise * flare * (.55 + .5 * N.cos(th * 5 + phase[0]) * .6 + .3 * N.cos(th * 3 + phase[1])) + .05 * N.sin(th * 2 + z / 60 + phase[2]) + .035 * N.sin(th * 5 + z / 27 + phase[3]) + bottle * N.exp(-((z - H * .14) / (H * .22)) ** 2)
     for c in chains(par, load):
         P = X[c].copy(); rr = R[c].copy(); big_ = c[0] == 0
-        if not big_: rr[0] = min(rr[0], rr[1] * 1.25)
+        if not big_: rr[0] = min(rr[0] * .7, rr[1] * 1.25)   # its end stays inside its bearer: as thick as that, it stood out of the bark like a sawn pipe
         if len(P) > 4: P[1:-1] = nd.gaussian_filter1d(P, .8, axis=0, mode='nearest')[1:-1]
         rr = nd.gaussian_filter1d(rr, .8, mode='nearest') if len(rr) > 4 else rr; rr[-1] *= .45; t = N.linspace(0, len(P) - 1, max(2, int((len(P) - 1) * (3 if big_ else 1.6 if rr[0] > 3 else thin_)) + 1)); P = N.stack([N.interp(t, range(len(rr)), P[:, k]) for k in range(3)], 1) if len(t) != len(P) else P; rr = N.interp(t, range(len(rr)), rr)
         if big_: P = N.concatenate([[P[0] - UP * R0 * 1.4], [P[0] - UP * R0 * .5], P[:1], [P[0] + (P[1] - P[0]) * .33], P[1:]]); rr = N.r_[rr[0], rr[0], rr[0], rr[0], rr[1:]]
         if len(P) > 1: tube(f, mat, P, rr, 26 if big_ else int(N.clip(3 + rr[0] * .9, 3, 14)), tile, lump if big_ else None)
     for k in range(roots_): # they run out over the ground and go under
-        a = 2 * pi * k / roots_ + phase[0] * .2 + r.normal(0, .22); L = R0 * r.uniform(3., 5.2) + 12; s = N.linspace(0, 1, 12); b = r.normal(0, .5); g = a + b * s ** 1.5 + .16 * N.sin(s * 7 + k); D = N.stack([N.cos(g), N.sin(g), 0 * g], 1); P = N.cumsum(D, 0) * L / 12 + D[0] * R0 * .55; rr = R0 * r.uniform(.26, .4) * (1 - s) ** .8 + .8; P[:, 2] = R0 * .5 * N.exp(-s * 5) + rr * (.1 - 1.9 * s ** 1.2) + 1.2 * N.sin(s * 9 + k); tube(f, mat, P, rr, 9, tile)
+        a = 2 * pi * k / roots_ + phase[0] * .2 + r.normal(0, .22); L = R0 * r.uniform(3., 5.2) + 12; s = N.linspace(0, 1, 12); b = r.normal(0, .5); g = a + b * s ** 1.5 + .16 * N.sin(s * 7 + k); D = N.stack([N.cos(g), N.sin(g), 0 * g], 1); P = N.cumsum(D, 0) * L / 12 + D[0] * R0 * .55; rr = R0 * r.uniform(.26, .4) * (1 - s) ** .8 + .8; P[:, 2] = R0 * .5 * N.exp(-s * 5) + rr * (.1 - 1.9 * s ** 1.2) + 1.2 * N.sin(s * 9 + k)
+        # each comes out of the trunk like a buttress, from its middle a little higher up. Begun at the bark, they stood off it with their ends open and dark
+        P = N.concatenate([[D[0] * R0 * .12 + UP * (P[0][2] + R0 * .85), D[0] * R0 * .5 + UP * (P[0][2] + R0 * .5)], P]); rr = N.r_[rr[0] * .75, rr[0] * .95, rr]
+        tube(f, mat, P, rr, 9, tile)
     return R, way, load
 def snowed(f, r, X, par, R, least=.9, much=1.): # snow lies along whatever is not steep
     i = N.flatnonzero((par >= 0) & (R > least)); d = unit(X[i] - X[par[i]]); i = i[(N.abs(d[:, 2]) < .82) & (r.random(len(i)) < .85)]; A, B = X[par[i]], X[i]; d = unit(B - A); s = unit(N.cross(d, UP)); w = (R[i] * 1.05 + 1.1)[:, None]; h = (N.clip(R[i] * 1.0 + 2.2, 2.4, 9) * r.uniform(.7, 1.3, len(i)) * much)[:, None]; top = R[i][:, None] * .55 * UP; q = []

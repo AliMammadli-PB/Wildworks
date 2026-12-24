@@ -1,0 +1,9 @@
+﻿param([string]$S,[string]$Extra='',[string]$Name=$S,[int]$Min=30)
+$R='C:\Users\Cavidan\Desktop\ali test\wildworks game\Wildworks-093'; $E='C:\Users\Cavidan\Epic Games\UE_5.9\Engine\Binaries\Win64\UnrealEditor-Cmd.exe'
+if(Get-CimInstance Win32_Process -Filter "Name like 'UnrealEditor%'" | ? {$_.CommandLine -match 'Wildworks-093'}){"UNREAL ALREADY OPEN";exit 3}
+$t=Get-Date; $L="$R\Saved\Logs\v041-$Name.log"
+$p=Start-Process $E -WindowStyle Hidden -PassThru -ArgumentList "`"$R\Wildworks.uproject`" -ExecutePythonScript=`"$($R -replace '\\','/')/Tools/$S.py`" -unattended -nosplash -RenderOffscreen -AllowCommandletRendering $Extra -abslog=`"$L`""
+$h=$p.Handle
+if(-not $p.WaitForExit($Min*60000)){Stop-Process -Id $p.Id -Force;"TIMED OUT"}
+"== $Name exit $($p.ExitCode) $([int]((Get-Date)-$t).TotalSeconds)s"
+Select-String -Path $L -Pattern 'LogPython: (Error|Warning)|\bWW[A-Z]? |Error: ' | Where-Object {$_.Line -notmatch 'NGX|Streamline|DLSS'} | Select-Object -First 60 | ForEach-Object { $l=$_.Line -replace '^\[[^\]]*\]\[[^\]]*\]',''; $l.Substring(0,[Math]::Min(330,$l.Length)) }

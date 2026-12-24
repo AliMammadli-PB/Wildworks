@@ -1,0 +1,11 @@
+@echo off
+rem The tester's copy of 0.9.3: free ground, no "no AI" files. Never published.
+rem Its own saves: Saved_tester, or Saved_NAME after  set WWSAVED=NAME . More switches may follow the name of this file, such as -wwframes
+set "WWVER=Wildworks-Test 0.9.3, commit 36e8d20f"
+if not defined WWSAVED set "WWSAVED=tester"
+echo %WWVER%, saves in Saved_%WWSAVED%
+set "WWLOG=%~dp0Wildworks\Saved_%WWSAVED%\test-log.txt"
+if not exist "%~dp0Wildworks\Saved_%WWSAVED%" mkdir "%~dp0Wildworks\Saved_%WWSAVED%"
+if not exist "%WWLOG%" >"%WWLOG%" echo %WWVER%
+>>"%WWLOG%" echo started %date% %time%, %WWVER% %*
+start "" "%~dp0Wildworks\Binaries\Win64\Wildworks.exe" -genesis -wwmannequin -saveddirsuffix=%WWSAVED% -windowed -ResX=1600 -ResY=900 %*

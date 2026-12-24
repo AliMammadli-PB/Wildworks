@@ -1,0 +1,28 @@
+﻿# The tester's twin of 0.9.0: free ground, no "no AI" files, Development (writes logs). Never published. The changed files are put back at the end.
+$sp=$PSScriptRoot; $R='C:\Users\Cavidan\Desktop\ali test\wildworks game\Wildworks-093'; Set-Location $R; $UE='C:\Users\Cavidan\Epic Games\UE_5.9\Engine'; $Out=(Resolve-Path "$R\..\Build").Path; $Tmp="$Out\twin-tmp"; $To="$Out\Wildworks-0.9.3"; if(Test-Path $To){"$To IS THERE ALREADY";exit 3}; if((Get-PSDrive C).Free -lt 70GB){'TOO LITTLE ROOM';exit 1}
+. "$sp\quiet.ps1"
+# our side of every file the ground script writes gets its own copy: Wildworks-canta shares hard links with us
+$sep=0; foreach($f in Get-ChildItem "$R\Content\Genesis\Plains","$R\Content\Genesis\Island" -Recurse -File){ if(@(& fsutil hardlink list $f.FullName).Count -gt 1){ Copy-Item $f.FullName "$($f.FullName).own"; $w=$f.LastWriteTimeUtc; Remove-Item $f.FullName; Rename-Item "$($f.FullName).own" $f.Name; (Get-Item $f.FullName).LastWriteTimeUtc=$w; $sep++ } }; "$sep files made our own"
+if(git status --short Content Config){"CONTENT OR CONFIG IS DIRTY";exit 3}
+& "$sp\ue93.ps1" plains_ground '-wwground=cc0 -wwgroundonly' cc0v 20 | select -First 1
+& "$sp\ue93.ps1" plains_ground '-wwground=cc0 -wwisland' cc0 20 | select -First 1
+if(-not (git status --short Content/Genesis/Plains)){"GROUND DID NOT CHANGE";exit 3}
+$c="$R\Config\DefaultGame.ini"; $s=[IO.File]::ReadAllText($c)
+foreach($d in '3D_Assets/SmallStonesPack','3D_Assets/WoodenSticksAndTwigs','3D_Plants/DeadLeaves'){ $a="+DirectoriesToAlwaysCook=(Path=`"/Game/Megascans/$d`")"; if(-not $s.Contains($a)){"NO $a"}; $s=$s.Replace($a,";$a") }
+$a='+MapsToCook=(FilePath="/Game/Maps/Island")'; if(-not $s.Contains($a)){"NO MAP LINE"}
+$never='/Game/Megascans','/Game/Genesis/Character','/Game/Genesis/Outfit','/Game/Genesis/Field/Rig','/Game/Genesis/Hands/Rig','/Game/Outfits','/Game/EditableCharacters','/Game/OWUI'
+$s=$s.Replace($a,$a+(($never | % {"`r`n+DirectoriesToNeverCook=(Path=`"$_`")"}) -join '')); [IO.File]::WriteAllText($c,$s)
+if(Test-Path $Tmp){Remove-Item -Recurse -Force $Tmp}
+& "$UE\Build\BatchFiles\RunUAT.bat" BuildCookRun "-project=$R\Wildworks.uproject" -platform=Win64 -clientconfig=Development -nocompileeditor -build -cook -stage -pak "-stagingdirectory=$Tmp" -nop4 -utf8output -unattended *> "$Out\twin.log"
+"uat exit $LASTEXITCODE"; Select-String "$Out\twin.log" -Pattern ': Error:|ERROR:' | select -First 12 | % { $_.Line.Substring(0,[Math]::Min(240,$_.Line.Length)) }
+git checkout -- Content/Genesis/Plains Content/Genesis/Island Config/DefaultGame.ini
+if(-not (Test-Path "$Tmp\Windows")){"NO TWIN, the old copy stays";exit 1}
+$pk=Get-ChildItem "$Tmp\Windows\Wildworks\Content\Paks" | ? {$_.Extension -in '.utoc','.pak'}; $l=@(); foreach($f in $pk){$l+=& "$UE\Binaries\Win64\UnrealPak.exe" $f.FullName -List}
+"listed $($l.Count) files, island $(@($l -match 'Maps/Island').Count)"; $bad=0; foreach($k in 'Megascans','Genesis/Character','Genesis/Outfit','/Outfits/','OWUI','Field/Rig','Hands/Rig','EditableCharacters'){$n=@($l -match $k).Count; "  $k $n"; $bad+=$n}
+$h=(git rev-parse --short HEAD); $bat=[IO.File]::ReadAllText("$sp\play-test93.bat").Replace('@COMMIT@',$h); [IO.File]::WriteAllText("$Tmp\Windows\play-test.bat",$bat); [IO.File]::WriteAllText("$Tmp\Windows\commit.txt",(git log -1 --format="%H %ci %s")+"`r`n"); $S="$Out\Wildworks-Test\Wildworks\Saved_tester"
+if(Test-Path $S){ Copy-Item $S "$Tmp\Windows\Wildworks\" -Recurse; $n={param($d)(Get-ChildItem $d -Recurse -File|Get-FileHash|% Hash|sort) -join ','}; if((& $n $S) -ne (& $n "$Tmp\Windows\Wildworks\Saved_tester")){"saved_tester differs: the Tester's game writes to it just now"}; "Saved_tester copied, $(@(Get-ChildItem "$Tmp\Windows\Wildworks\Saved_tester" -Recurse -File).Count) files" }
+if($bad){"LICENSED FILES INSIDE: left in twin-tmp, old copy stays";exit 1}
+Move-Item "$Tmp\Windows" $To; if(-not (Get-ChildItem $Tmp)){Remove-Item $Tmp}
+$exe=(Get-FileHash "$To\Wildworks\Binaries\Win64\Wildworks.exe").Hash; [IO.File]::WriteAllText("$To\BUILD.txt","version 0.9.3`r`ncommit $(git rev-parse HEAD)`r`nbuilt $((Get-Date).ToUniversalTime().ToString('yyyy-MM-dd HH:mm')) UTC, Development test copy, not published`r`nWildworks\Binaries\Win64\Wildworks.exe SHA256 $exe`r`n")
+"twin done, {0:N0} MB" -f ((Get-ChildItem $To -Recurse -File | Measure-Object Length -Sum).Sum/1MB); git status --short | select -First 5
+Get-FileHash "$To\Wildworks\Binaries\Win64\Wildworks.exe","$To\Wildworks.exe" | % {"$($_.Hash) $($_.Path)"}; "ends $(Get-Date -Format HH:mm:ss), free GB $([int]((Get-PSDrive C).Free/1GB))"

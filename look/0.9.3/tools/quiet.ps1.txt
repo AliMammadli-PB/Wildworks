@@ -1,0 +1,4 @@
+﻿# sourced first: while a game is open, everything started from here is Idle and keeps to a third of the cores
+$q=[Diagnostics.Process]::GetCurrentProcess(); $busy=[bool](Get-Process | ? {$_.Name -match '^VALORANT' -or ($_.Name -match '^Wildworks' -and $_.Path -notmatch 'Build\\Wildworks-(Test|0\.)')})
+if($busy){$q.PriorityClass='Idle'; $c=[int][Math]::Floor([Environment]::ProcessorCount/3); $q.ProcessorAffinity=[IntPtr][int64](([Math]::Pow(2,$c)-1)*[Math]::Pow(2,[Environment]::ProcessorCount-$c))}else{$q.PriorityClass='BelowNormal'}
+"quiet: a game is open $busy"

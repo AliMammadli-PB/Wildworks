@@ -462,6 +462,9 @@ public:
 	bool OnlyCan=false;   // list only what the pack can pay for
 	FName CraftAt;        // the workbench or the kiln whose list is open; none: what the hands make
 	FGXUnit* KilnHere() const; // the nearest one within reach
+	bool bOnMake=false; // the mouse is on the button that makes the chosen thing
+	float Undoing=0; int32 UndoUnit=-1, UndoLink=-1; // seconds the key for taking down has been held, and on what
+	static constexpr float UndoHold=.45f;
 	void KilnTick();
 	FString MadeAt(FName Where) const; // the names of what is made there, as far as it is known
 	float AdaptClock=0;
@@ -635,7 +638,10 @@ public:
 	void Prop(const FGXUnit& U,FGXVisual& V);
 	void Footing(const FGXUnit& U,FGXVisual& V);
 	void ShowValid();
-	bool Blocked(FVector Centre,FQuat R,FVector Half,const FCollisionQueryParams& Q) const;
+	bool Blocked(FVector Centre,FQuat R,FVector Half,const FCollisionQueryParams& Q,AActor** By=nullptr) const;
+	FName Fault; // why what is being built can't stand where it is held: Far, Water, Slope, Deck, Taken, Stand
+	TWeakObjectPtr<AActor> FaultBy;
+	FString WhyNotHere(); // the same in words
 	void AimDeck(bool Hit,const FHitResult& H);
 	void Trim(); int64 TrimAt=-1; TArray<TWeakObjectPtr<AStaticMeshActor>> RoofTrim;
 	int32 Raise=0; // cm a new platform is lifted, by the wheel

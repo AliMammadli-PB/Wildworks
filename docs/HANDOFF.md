@@ -3,6 +3,15 @@
 Bu faylı yeni Claude sessiyasına ver: "docs/HANDOFF.md oxu və davam et".
 İstifadəçi Azərbaycan/Türk dilində yazır; Azərbaycanca cavab ver.
 
+## 0.9.3: 0.9.2-dən sonra (`feature/0.9.3`, yalnız kod, kompilyasiya olunmayıb)
+İçində: 0.9.2, `feature/inventory` (yeni çanta), aşağıdakılar. `feature/fps` hazır olanda bura birləşir.
+- **Konveyer, boru və xəttin yeri** (`GenesisPorts.cpp`, Alinin 24 dekabr qeydi): konveyer əldə olanda 15 m-də (xətt üçün 35 m) bütün giriş və çıxışlar hər şeyin içindən görünür. Çıxış dolu narıncı dairə, giriş mavi halqa, yuva sarı ildırımdır. Nişana ən yaxın yer özü seçilir (`AimPort`), birinci uc seçiləndən sonra yalnız uyğun gələnlər qalır və yol əvvəlcədən çəkilir. Hansı uca birinci basılsa da, konveyer çıxışdan girişə gedir (`Sends`); köhnə yaddaşda sandıqdan mədənə tərs çəkilmiş konveyeri `Mend` çevirir.
+  Konveyerin ucu mədənin, presin, sobanın, yığıcının və böyük sandığın ağzına 14 sm girir (`Tuck`). Üstündəkilərin hamısı növbədədirsə, rezin və səs dayanır (`Moves`).
+- **Böyük sandıq** (`GX_Chest`, `Art/blender/chest.py`, 136 x 212 x 126 sm, ayaqları -25): `make_world.ps1 -Only found_import,found_skins` lazımdır. Tutumu 400-dür; dolanda üstündə qırmızı "DOLU" yazılır, mədən 16 daş da yığıb gözləyir, heç nə itmir.
+  Yoxlama: `check.ps1 era`, jurnalda "GENESIS PORTS" (13 sətir). Oyunda bax: mədəndən sandığa daşın getməsi, dolu sandıq, xəttin maşının arxasından tapılması, köhnə yaddaşda kiçik sandığın yerində böyüyün qonşuya girməməsi. Unreal-da hələ yığılmayıb.
+- **Əvvəl ev, sonra axtarış** (Ali, 24 dekabr; `design/ssenari-yeni/ilk-saatlar.md`): `S->SearchAt` evdən (və ya üç tələdən) sonrakı ilk səhər, Mis dövründə və ya üçüncü səhər başlayır (`SearchTick`). Dostların səhifələri `MayLie` ilə bir-bir qoyulur. Yeni mətnlər (`hekaye-2.md`) Alinin razılığını gözləyir, ona görə başlanğıcdakı radio hələ köhnədir.
+- **Soba ocaq kimi yanır**: 10 parçaya qədər, hərəsi 4 s (`SmeltSeconds`), haqqı qoyanda ödənilir, sökəndə qayıdır.
+
 ## 0.9.2: növbəti (`feature/0.9.2`, hələ yığılmayıb)
 PC-də kompilyasiya olunub (editor və Shipping) və sınanıb: rules, era, camp, body, swim (42 yerdən 42-si) keçir, `-gxclimb` 13/13, budağa söykənən ağaca 6 zərbədən 6-sı dəyir, `EndTest` 163 düz, 0 səhv. Paket hələ oynanmayıb.
 Yığmazdan əvvəl PC-də ardıcıllıqla: `git lfs pull`, `Art/island/ready` qovluğunu sil, `python Tools/island_surfaces.py`, sonra `make_world.ps1 -Only people_import,found_import,found_skins,works_import,tool_sockets,island_ground,stone`. `works_import` MÜTLƏQDİR: birinci maşın dəsti (`/Game/Genesis/Works`, `/Game/Genesis/Belts`) bu budaqdan silinib.
@@ -25,6 +34,12 @@ Yığmazdan əvvəl PC-də ardıcıllıqla: `git lfs pull`, `Art/island/ready` q
 - **Launcher**: heç nə quraşdırılmayıbsa "yeni versiya çıxıb" yox, "quraşdır" yazır (`T_FIRST`, launcher.c).
 - Sonluqların şəkilləri: 26-dan 25-i oyundadır. `Still_End1_4` (fincan əlin yanında havada idi) götürülüb, ona görə `GXShots`-da End1-in dörd vaxtı var; düzgün şəkil gələndə 20-ci saniyə geri qoyulur.
 - Qalan: sahil (qrafika planı, 6), böyük zavodun içində FPS ölçülməyib.
+- **Ali 0.9.1-i oynayanda dedikləri (24 dekabr 01:58–02:15 UTC)**. Kod yazılıb; kompilyasiya və sınaq yuxarıdakı nəticələrdən sonradır, yenidən keçirilməlidir:
+  - *Əli hər sözü öz vaxtında deyir* (`GenesisSelf.cpp`): 447 cümlənin hamısı qalır. Hadisə baş verən an deyilir, ya da növbəti dəfəyə qalır; növbə yoxdur (yalnız `GXRest`-də `Wait`-i olanlar qısa gözləyir). `GXRest`: hər növdən sonra nə qədər sakitlik. `SelfFits`: cümlənin öz şərti (gecə, fənər, canavar sayı). Götürdüyünün adı elə götürəndə, gördüyünün adı ekranda 0,9 s aydın görünəndə. 25 s düymə basılmayıbsa susur. Hər hadisənin vaxtı: `design/ilkin/ne-vaxt.md`.
+  - *SƏS səhifəsi*: ümumi, oyun səsləri (`WWFx`), arxa plan (`WWNature`), musiqi, danışıq (`WWTalk`), Əlinin səsi (`WWSound.h`). Dövrə ilə çalan səs heç vaxt tam 0 olmur (.001/.002), yoxsa dayanır və qayıtmır.
+  - *Üç siyahı* (`CraftAt`, `CraftList`): Tab yalnız əl ilə düzələnlər, iş masası və soba öz siyahısı; kataloqda `Requires` müəyyən edir, külüng indi iş masasındadır (`genesis_catalog` işlət). `WhyNot`: kilidli reseptin altında nəyin çatmadığı sözlə.
+  - *Gil yatağı* (`SoftBank`): külünglə qazılır (6 zərbə, hərəsi 2 gil), əvvəl yalnız görüntü idi. `LieOf` yastı parçaları yamacın meylinə qoyur; duz, qum, kükürd və neft də belədir.
+  - Yağışda gündüz göyün işığı 1.25 deyil 1.75 (`AWWGameState::Shine`).
 - **Üzəndə yaxın su** (Tester, Şüşə göl): göz suyun 11–14 sm üstündə idi, 10 sm-dən yaxın olan isə çəkilmir (near clip), ona görə çənənin altındakı səth kəsilirdi. İndi göz 20 sm yuxarıdadır (`Swim`, `Level − 132`) və üzəndə `AWWCharacter::CalcCamera` yaxın həddi 2 sm edir. Müqayisə: `-gxnear=10` əvvəlki kimidir; editorda jurnalda `WW swim: eyes … cm over the water`. PC-də baxılıb: su ekranın aşağı kənarına qədər görünür.
 - **Dəniz köpüyü** (`island_water.py`): uzaqdan boya kimi ağ və kəskin kənarlı idi; indi 20 m-dən o yana krujevanın orta sıxlığı çəkilir (`blur`). Dəyişəndən sonra `make_world.ps1 -Only island_water`.
 - Göl evi və vaqon hələ tünd idi: `-gxeye` 2.1, `-gxleak` .08 oldu. Yanan mayak lampasının içi qara idi, indi közərir (`Mantle`, GenesisSea.cpp).

@@ -94,6 +94,7 @@ FString UGenesisSession::Why(const FGXUnit& U) const
 {
 	const auto* D=S->Def(U.Kind);
 	if (U.Held) return GX("GENESIS: Bunu mən dayandırmışam. Filtr qoy, yaxud havanın {back} olmasını gözlə.","GENESIS: I stopped this one. Fit a filter, or wait until the air is back to {back}.","GENESIS: Bunu ben durdurdum. Filtre tak ya da havanın {back} olmasını bekle.").Replace(TEXT("{back}"),*FString::FromInt(int32(UGenesisSave::ReinBack)));
+	if (UGenesisSave::Store(U.Kind)) return S->Full(U,NAME_None)?GX("Doludur: boşalt və ya birini də qur","It is full: empty it or build another","Dolu: boşalt ya da bir tane daha kur"):FString();
 	if (!D||U.Busy||D->Power==0||UGenesisSave::Relay(U.Kind)||UGenesisSave::Store(U.Kind)||UGenesisSave::Valve(U.Kind)||UGenesisSave::Grid(U.Kind)||U.Kind=="Lamp"||U.Kind=="Windmill") return FString();
 	if (U.Tripped) return FString(); // the panel has its own line for the fuse
 	auto Lacks=[&](const TArray<FName>& Any){FString R;for (FName K:Any) R+=(R.IsEmpty()?TEXT(""):TEXT(", "))+Name(K);return GX("Çatmır: ","Missing: ","Eksik: ")+R;};
@@ -112,8 +113,8 @@ FString UGenesisSession::Why(const FGXUnit& U) const
 			:FString::Printf(TEXT("%s   %.0f / %.0f kW"),*GX("Elektrik çatmır","Not enough power","Elektrik yetmiyor"),U.Supply,U.Demand);
 	int32 Made=0;
 	for (const auto& T:U.Output) Made+=T.Count;
-	if (Made>=16) for (const auto& L:S->Links) if (L.From==U.Id&&UGenesisSave::Laid(L.Kind)&&S->Units.IsValidIndex(L.B)&&UGenesisSave::Store(S->Units[L.B].Kind)&&S->Full(S->Units[L.B],S->Product(U)))
-		return Name(S->Units[L.B].Kind)+GX(" doludur: boşalt, iş özü davam edəcək"," is full: empty it and the work goes on by itself"," dolu: boşalt, iş kendiliğinden sürer");
+	if (Made>=16) if (const auto* L=S->Links.FindByPredicate([&](const FGXLink& X){return X.From==U.Id&&X.Kind!="Wire";}))
+		if (const int32* At=S->Index.Find(L->To);At&&S->Units.IsValidIndex(*At)) return S->Full(S->Units[*At],U.Output[0].Item)?Name(S->Units[*At].Kind)+GX(" doludur, ona görə dayanıb"," is full, so it waits"," dolu, o yüzden bekliyor"):GX("Çıxan yol yavaşdır: daha sürətlisini çək","What leads away is too slow: lay a faster one","Çıkan hat yavaş: daha hızlısını çek");
 	if (Made>=16) return GX("Çıxışı doludur: lent və ya boru qoş, ya da götür","Its output is full: add a belt or a pipe, or take it","Çıkışı dolu: bant ya da boru bağla, ya da al");
 	if (const auto* R=S->Recipe(U))
 	{

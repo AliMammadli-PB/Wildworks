@@ -377,12 +377,12 @@ void UGenesisSession::ShowValid()
 	if (auto* M=Cast<UMaterialInstanceDynamic>(Preview->GetStaticMeshComponent()->GetMaterial(0)))
 		M->SetVectorParameterValue("Color",Valid?FLinearColor(.02,.94,.59):FLinearColor(1,.04,.01));
 }
-bool UGenesisSession::Blocked(FVector Centre,FQuat R,FVector Half,const FCollisionQueryParams& Q) const
+bool UGenesisSession::Blocked(FVector Centre,FQuat R,FVector Half,const FCollisionQueryParams& Q,AActor** By) const
 {
 	TArray<FOverlapResult> Met;
 	C->GetWorld()->OverlapMultiByChannel(Met,Centre,R,ECC_Pawn,FCollisionShape::MakeBox(Half),Q);
 	for (const auto& O:Met)
-		if (O.bBlockingHit&&O.GetActor()&&!O.GetActor()->GetClass()->GetName().Contains(TEXT("Landscape"))) return true;
+		if (O.bBlockingHit&&O.GetActor()&&!O.GetActor()->GetClass()->GetName().Contains(TEXT("Landscape"))) {if (By) *By=O.GetActor();return true;}
 	return false;
 }
 // Where the next platform or ramp goes: on the free side of a deck the player looks at (or past), above one when raised by
@@ -441,7 +441,10 @@ void UGenesisSession::AimDeck(bool Hit,const FHitResult& H)
 		for (int X:{-1,0,1}) for (int Y:{-1,0,1}) Valid&=Land(Placement+R.RotateVector(FVector(X,Y,0)*GXCell*.48)).Z<Placement.Z-8;
 	FCollisionQueryParams Q;Q.AddIgnoredActor(C);
 	const double Tall=Slope?GXRise:GXSlab;
-	Valid&=!Blocked(Placement+FVector(0,0,Slope?Tall/2+12:-Tall/2),R,FVector(GXCell/2-6,GXCell/2-6,Tall/2-(Slope?14:4)),Q);
-	Valid&=FVector::Dist(Placement,Eye)<2000&&CanMake(*S->Def(Building));
+	Fault=Valid?NAME_None:FName("Slope");
+	AActor* By=nullptr;
+	if (Blocked(Placement+FVector(0,0,Slope?Tall/2+12:-Tall/2),R,FVector(GXCell/2-6,GXCell/2-6,Tall/2-(Slope?14:4)),Q,&By)) {if (Valid) {Fault="Taken";FaultBy=By;}Valid=false;}
+	if (FVector::Dist(Placement,Eye)>=2000) {Valid=false;Fault="Far";}
+	Valid&=CanMake(*S->Def(Building));
 	ShowValid();
 }

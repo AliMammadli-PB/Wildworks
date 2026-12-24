@@ -16,7 +16,7 @@ namespace GXC
 	inline const FLinearColor Mist = Hex(0xA3B4B6), Smoky = Mist, Panel = Hex(0x0B1114, .92f), Glow = Hex(0xF28A3C, .17f), Hair = FLinearColor(1, 1, 1, .035f), Dim = FLinearColor(1, 1, 1, .09f);
 }
 /** The letters of titles and keys: Barlow Condensed, "Medium", "SemiBold" or "Bold". Null if its files are not there; the engine's own font then stands in. */
-TSharedPtr<const FCompositeFont> GXTitleFont();
+UFont* GXTitleFont();
 
 struct FGXPaint
 {
@@ -56,7 +56,7 @@ struct FGXPaint
 	FSlateFontInfo Face(float Px, const TCHAR* Weight) const
 	{
 		const float Points = FMath::Max(7.f, FMath::RoundToFloat(Px * K * .75f));
-		if (Weight) if (const auto Title = GXTitleFont()) return FSlateFontInfo(Title, Points, Weight);
+		if (Weight) if (const UFont* Title = GXTitleFont()) return FSlateFontInfo(Title, Points, Weight);
 		return FSlateFontInfo(GEngine->GetLargeFont(), Points, Weight ? "Bold" : "Regular");
 	}
 	static FString Fit(const FString& V, const TCHAR* Weight) // the engine's font has no capital schwa of ours, but its Cyrillic twin

@@ -217,9 +217,10 @@ def s13():
     S.view_settings.exposure = 0.6
     sky('qwantani_moonrise_puresky', .52, 90, .05, back=.25, tint=(.7, .82, 1)); clouds(-420, -160, 5200, 420, .42, .02, 4.); x, y, z = 0, 0, 0
     e = friend('ali', LEAN(0, 2, 26, 3), {'browInnerUp': 1.5, 'jawOpen': .10, 'mouthFrownLeft': 1.2, 'mouthFrownRight': 1.2}, gaze=(14, -3), at=(0, 0, 0), hands={'R': ((-.215, -.10, 1.86), (.42, -.10, .90), (-.80, -.45, .35), (-.60, -.10, 1.40)), 'L': ((.215, -.10, 1.86), (-.42, -.10, .90), (.80, -.45, .35), (.60, -.10, 1.40))}, grip={'R': dict(index=(66, 76, 40), middle=(68, 78, 42), ring=(70, 80, 42), pinky=(72, 80, 42), thumb=(26, 26, 28)), 'L': dict(index=(66, 76, 40), middle=(68, 78, 42), ring=(70, 80, 42), pinky=(72, 80, 42), thumb=(26, 26, 28))}, wear=straps)
-    chute.canopy((.15, .25, 7.7), 3.3, 'olive', (0, .02, 1.47), (.80, 1, .74), 115, seed=4, tilt=(2, -3), via=[friends.held(e, k)[0] for k in 'RL'])
-    sun = moon((-.80, -.35, .50), .8); sun.data.color = (.66, .80, 1); sun.data.angle = .30
-    person.even(e); lamp((-.45, -1.0, 1.35), (0, -.05, 1.64), 7, .60, (.88, 1, .92)); lamp((1.4, 1.5, 2.3), (0, 0, 1.6), 16, .3, (.62, .78, 1)); camera((-.30, -2.08, 1.06), (.08, 0, 1.87), 26, 4, (.01, -.07, 1.66), 3)
+    chute.canopy((.15, .25, 7.7), 3.3, 'olive', (0, .02, 1.47), (.80, 1, .74), 34, seed=4, tilt=(2, -3), via=[friends.held(e, k)[0] for k in 'RL'])
+    sun = moon((.74, .60, .36), 11); sun.data.color = (.70, .83, 1); sun.data.angle = .03   # from where the moon stands: an edge on hair, shoulder, arms and the rim of the canopy
+    person.even(e); lamp((-.55, -1.2, .75), (0, -.05, 1.62), 3.0, .80, (.62, .77, 1)); lamp((1.55, .55, 2.0), (.05, 0, 1.62), 120, .16, (.66, .81, 1)); lamp((-1.3, 1.1, 2.1), (-.05, 0, 1.66), 16, .2, (.66, .81, 1));   # the clouds below throw a little blue back; the moon's edge once more, for the face
+    camera((-.30, -2.08, 1.06), (.08, 0, 1.87), 26, 4, (.01, -.07, 1.66), 3)
     steel = metal('Ring', (.5, .5, .5), .3); [buckle(np.array([k * .097, -.041, 1.462]), np.array([k * .06, 0, 1.]), np.array([0, -1., .1]), .030, .021, steel) for k in (-1, 1)]
 def s14():
     """Branches in the dark: the last moment before the blow."""
@@ -244,7 +245,9 @@ def s14():
     for o in set(D.objects) - old: o.visible_shadow = False   # the head sits where the lens is
     bpy.context.view_layer.update(); mine = D.collections.new('NotOnTheArm'); [mine.objects.link(o) for o in set(D.objects) - old]; [setattr(k.light_linking, 'link_state', 'EXCLUDE') for k in mine.collection_objects]
     for o in old:
-        if o.type == 'LIGHT' and o.data.type == 'AREA' and o.location.x > 0: o.light_linking.receiver_collection = mine   # the lamps near the lens would burn the hand
+        if o.type == 'LIGHT' and o.data.type == 'AREA': o.light_linking.receiver_collection = mine   # the lamps among the branches would burn the hand
+    arm = D.collections.new('OnlyTheArm'); [arm.objects.link(o) for o in mine.objects]; lamp((-.55, .75, .55), (.05, .45, -.10), 1.5, .16, (.70, .83, 1)); lamp((.50, .95, .35), (.05, .45, -.10), .9, .12, (.70, .83, 1))
+    for o in set(D.objects) - old - set(mine.objects): o.light_linking.receiver_collection = arm
     camera((0, 0, 0), (.25, 2.4, -.75), 24, 2.4, (.2, 1.7, -.5), 18); S.camera.data.clip_start = .17
 def s15():
     """Grey morning: Ali on his back in the moss, opening his eyes."""

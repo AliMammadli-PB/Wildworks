@@ -39,7 +39,7 @@ def suit(name, o, co, W, a, kind, pal, frames=(26, 12)):
     if kind != 'suit': h = pick(c, R, np.array([0, neck[1], low]), .2); cuff(ring(c.p[h], 160), np.array([0, 0, -1.]), pal['rib'], .055, .965)
     if kind == 'jacket':
         prof = ((-.004, 0, 1), (.014, -.004, 1), (.030, -.009, 1), (.041, -.010, 1), (.046, -.004, 1), (.040, .004, 1), (.018, .011, 1), (-.002, .017, 1), (-.012, .019, 1)); sheet('Collar', [roll(raw - up * .006, 2)] + [roll(e + up * u + out * v, 2) for u, v, _ in prof], pal['main'], .0022, 2, False)
-        zipper(c, z0, neck[2] - .012, 0., pal['rib'], pal['metal'])
+        slider(zipper(c, z0, neck[2] + .006, 0., pal['rib'], pal['metal'])[2], pal['metal'])
         for x in (-.078, .078): pocket(c, x, neck[2] - .235, neck[2] - .115, .092, pal['main'])
         shirt(o, co, W, a, pal['under'], HEAD, neck)
     if kind == 'suit':

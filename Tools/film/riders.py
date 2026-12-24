@@ -81,7 +81,7 @@ def _clasp(s, k, M, how, R, at):
         under = foot is not None and (pos[U[0]] - C).dot(ax) < foot; rad = .012 if under else own.get(n, r)   # a finger lower than the cup's foot folds in under it
         for j in range(3):
             nxt = s.P[U[j + 1]] if j < 2 else end; arm_ = W[U[j]] @ (nxt - s.P[U[j]]); pick = 0.
-            for a in np.linspace(-.5, (1.45, 1.7, 1.2)[j], 90):
+            for a in np.linspace(-.5, ((.95, 1.05, .45) if under else (1.45, 1.7, 1.2))[j], 90):
                 pick = a
                 if off(pos[U[j]] + Matrix.Rotation(a, 3, hinge) @ arm_).length <= rad + (.0125, .0115, .0095)[j]: break
             q = Matrix.Rotation(pick, 3, hinge)
@@ -97,7 +97,7 @@ def _clasp(s, k, M, how, R, at):
         for i in range(j, 3): W[U[i]] = q @ W[U[i]]
         if j < 2: pos[U[j + 1]] = pos[U[j]] + W[U[j]] @ (nxt - s.P[U[j]])
     if foot is not None:   # a small cup is held by the fingertips: the thumb's pad comes to it from the other side
-        W.update(far); to = C + ax * .012 + Matrix.Rotation(-1.05, 3, hinge) @ off(at[f'{k} Finger2']).normalized() * (r + .018); [pos.__setitem__(U[j + 1], pos[U[j]] + W[U[j]] @ (s.P[U[j + 1]] - s.P[U[j]])) for j in (0, 1)]
+        W.update(far); to = C + ax * .012 + Matrix.Rotation(-1.05, 3, hinge) @ off(at[f'{k} Finger2']).normalized() * (r + .017); [pos.__setitem__(U[j + 1], pos[U[j]] + W[U[j]] @ (s.P[U[j + 1]] - s.P[U[j]])) for j in (0, 1)]
         for _ in range(60):
             for j in (0, 1, 2):
                 tip = pos[U[2]] + W[U[2]] @ (end - s.P[U[2]]); q = Quaternion().slerp((tip - pos[U[j]]).rotation_difference(to - pos[U[j]]), (.30, .16, .22)[j]).to_matrix()

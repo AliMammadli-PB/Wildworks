@@ -159,6 +159,21 @@ void UGenesisSession::DrawMap()
 		Item.bCentreX=Middle;Item.BlendMode=SE_BLEND_Translucent;
 		Page1->DrawItem(Item);
 	};
+	// A name beside its sign: under it, over it, at the right or at the left, wherever no other name stands; the first ones written keep their place.
+	TArray<FBox2D> Written;
+	auto Mark1=[&](const FString& Words,FVector2D At,double Off,FLinearColor Tint)
+	{
+		const FSlateFontInfo Face(GEngine->GetLargeFont(),15,"Regular");
+		const FVector2D Its(FSlateApplication::Get().GetRenderer()->GetFontMeasureService()->Measure(Words,Face));
+		const FVector2D Tries[]={{-Its.X/2,Off},{-Its.X/2,-Off-Its.Y},{Off+3,-Its.Y/2},{-Off-3-Its.X,-Its.Y/2}};
+		for (const FVector2D& Try:Tries)
+		{
+			const FBox2D B(At+Try-FVector2D(3,0),At+Try+Its+FVector2D(3,0));
+			if (B.Min.X<4||B.Max.X>GXLand-4||Written.ContainsByPredicate([&](const FBox2D& Old){return Old.Intersect(B);})) continue;
+			Written.Add(B);Say(Words,B.Min+FVector2D(3,0),15,Tint);
+			return;
+		}
+	};
 	auto Line1=[&](FVector2D From,FVector2D To,float Wide,FLinearColor Tint){FCanvasLineItem L(From,To);L.LineThickness=Wide;L.SetColor(Tint);Page1->DrawItem(L);};
 	auto Dot=[&](FVector2D At,float R,FLinearColor Tint,int32 Sides=12){FCanvasNGonItem N(At,FVector2D(R,R),Sides,Tint);Page1->DrawItem(N);};
 	auto Walked=[&](FVector P){const int32 X=int32((P.X+GXHalf)/(2*GXHalf)*GXCells),Y=int32((P.Y+GXHalf)/(2*GXHalf)*GXCells);const int32 I=Y*GXCells+X;return X>=0&&Y>=0&&X<GXCells&&Y<GXCells&&S->Walked.IsValidIndex(I/8)&&(S->Walked[I/8]&(1<<(I&7)));};
@@ -176,16 +191,16 @@ void UGenesisSession::DrawMap()
 		Dot(P,D.Rich>1?10:7.5f,Dark,4);Dot(P,D.Rich>1?7.6f:5.2f,DepositTint(D.Item)*.55f,4);
 		Kinds1.AddUnique(D.Item);
 	}
-	// Places: a ring and the name.
+	// Places: a ring and the name. The observatory comes first, the story needs its name.
+	if (Station.IsValid()&&Walked(Station->GetActorLocation())) {const FVector2D P=OnPage(Station->GetActorLocation());Dot(P,9,Blue,3);Mark1(Name("Station"),P,10,Blue);}
 	if (const auto* Isle=AWWIsland::Of(C)) for (int32 N=0;N<Isle->PlaceAt.Num();N++)
 	{
 		const FName K=Isle->PlaceKind[N];
 		if (!S->Seen.Contains(K)||PlaceName(K).IsEmpty()) continue;
 		const FVector2D P=OnPage(Isle->PlaceAt[N]);
 		Dot(P,7,Dark);Dot(P,4.2f,FLinearColor(.75f,.62f,.4f));
-		Say(PlaceName(K),P+FVector2D(0,9),15,Dark,true);
+		Mark1(PlaceName(K),P,9,Dark);
 	}
-	if (Station.IsValid()&&Walked(Station->GetActorLocation())) {const FVector2D P=OnPage(Station->GetActorLocation());Dot(P,9,Blue,3);Say(Name("Station"),P+FVector2D(0,10),15,Blue,true);}
 	for (const auto& U:S->Units) if (U.Kind=="Bed") // where one sleeps: a small house
 	{
 		const FVector2D P=OnPage(U.Pos)-FVector2D(0,14);

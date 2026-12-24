@@ -338,7 +338,7 @@ void UGenesisSession::SelfTick(float Dt)
 		TSet<FName> Runs1;
 		TSet<int32> Loaded;
 		for (const auto& L:S->Links)
-			if ((L.Load.Num()>0||L.Fill>0)&&S->Units.IsValidIndex(L.A)&&S->Units.IsValidIndex(L.B)&&FVector::DistSquared((S->Units[L.A].Pos+S->Units[L.B].Pos)/2,Me)<2500.*2500)
+			if ((L.Load.Num()>0||L.Fill>0)&&S->Units.IsValidIndex(L.A)&&S->Units.IsValidIndex(L.B)&&S->Units[L.A].Live&&FVector::DistSquared((S->Units[L.A].Pos+S->Units[L.B].Pos)/2,Me)<2500.*2500)
 			{
 				Loaded.Add(L.A);
 				if (L.Kind!="Belt"||UGenesisSave::Crate(S->Units[L.B].Kind)) Runs1.Add(L.Kind); // "straight into the chest"

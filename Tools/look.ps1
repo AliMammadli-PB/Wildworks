@@ -12,7 +12,7 @@
 # Pictures: Saved_look\Screenshots\<name>-<place>-<set>.png, the table: Saved\look\<name>.csv. The vale's own ground, the hands and the figure are shown to no AI:
 # pictures to be looked at come from the free ground (plains_ground.py -wwground=cc0 -wwgroundonly) or from places outside the vale; the figure is the mannequin here.
 param([Parameter(Mandatory)][string]$Name, [string[]]$Places = @(), [string[]]$Sets = @('epic'), [double]$Hour = 12, [int[]]$Turn = @(), [int]$Shot = 40, [string]$More = '', [string]$Base = 'epic',
-    [int]$X = 1920, [int]$Y = 1080, [string]$Engine = 'C:\Users\Cavidan\Epic Games\UE_5.9', [string]$Map = '/Game/Maps/Island', [switch]$Profile, [int]$Factory = 0, [switch]$Stroll, [switch]$Rain)
+    [int]$X = 1920, [int]$Y = 1080, [string]$Engine = 'C:\Users\Cavidan\Epic Games\UE_5.9', [string]$Map = '/Game/Maps/Island', [switch]$Profile, [int]$Factory = 0, [switch]$Stroll, [switch]$Rain, [switch]$Lamps)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot; $out = Join-Path $root 'Saved\look'; New-Item -ItemType Directory -Force $out | Out-Null
 # metres, and the direction looked in (yaw, pitch). The list of test\qrafika-noqteleri.md in the project's files.
@@ -33,7 +33,7 @@ $try = @{ px1 = 'r.Nanite.MaxPixelsPerEdge 1'; fog = 'r.VolumetricFog.GridPixelS
     px125 = 'r.Nanite.MaxPixelsPerEdge 1.25'; px15 = 'r.Nanite.MaxPixelsPerEdge 1.5'; near80 = 'r.ViewDistanceScale 0.8'; clouds0 = 'r.VolumetricCloud 0'; noshadow = 'ShowFlag.DynamicShadows 0'; nolumen = 'r.DynamicGlobalIlluminationMethod 0,r.ReflectionMethod 0'   # what a part costs, not what to ship
     notrans = 'ShowFlag.Translucency 0'; nodecals = 'ShowFlag.Decals 0'; nowater = 'ShowFlag.SingleLayerWater 0'; nomist = 'r.LocalFogVolume 0'   # the veil of rain; the wet skin on things; the stream; the mist over it
     rays0 = 'r.RayTracing.Geometry.InstancedStaticMeshes 0' }
-if ($Factory) { $More += " -gxbig=$Factory" }
+if ($Factory) { $More += " -gxbig=$Factory$(if ($Lamps) { ' -gxlamps' })" }   # -Lamps: a burning lamp in every aisle of it, for -Hour 22
 if ($Stroll) { $More += ' -wwstroll -wwsample=25'; $Shot = [Math]::Max($Shot, 60) }
 if ($Rain) { $More += ' -gxweather'; $Shot = [Math]::Max($Shot, 80) }   # it pours from the start; the ground needs most of a minute to be wet through
 if ($Profile) { $More += ' -wwexec=ProfileGPU' }

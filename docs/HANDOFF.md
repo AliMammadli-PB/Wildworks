@@ -3,7 +3,8 @@
 Bu faylı yeni Claude sessiyasına ver: "docs/HANDOFF.md oxu və davam et".
 İstifadəçi Azərbaycan/Türk dilində yazır; Azərbaycanca cavab ver.
 
-## 0.9.2: növbəti (`feature/0.9.2`, hələ yığılmayıb və mühərrikdə heç nə yoxlanmayıb)
+## 0.9.2: növbəti (`feature/0.9.2`, hələ yığılmayıb)
+PC-də kompilyasiya olunub (editor və Shipping) və sınanıb: rules, era, camp, body, swim (42 yerdən 42-si) keçir, `-gxclimb` 13/13, budağa söykənən ağaca 6 zərbədən 6-sı dəyir, `EndTest` 163 düz, 0 səhv. Paket hələ oynanmayıb.
 Yığmazdan əvvəl PC-də ardıcıllıqla: `git lfs pull`, `Art/island/ready` qovluğunu sil, `python Tools/island_surfaces.py`, sonra `make_world.ps1 -Only people_import,found_import,found_skins,works_import,tool_sockets,island_ground,stone`. `works_import` MÜTLƏQDİR: birinci maşın dəsti (`/Game/Genesis/Works`, `/Game/Genesis/Belts`) bu budaqdan silinib.
 - **Daş balta** əldədir (`GX_StoneAxe`, müqayisə `-gxoldaxe`). Yoxlama: `-gxhands` + `Tools/check_hands.py`, əl sapı köhnə baltadakı kimi tutmalıdır (350 dərəcə).
 - **Maşınların və konveyerlərin ikinci dəsti** (`assets/machines-2`): işıqlar bir materialdadır (`GX_Glow`, gücü `Art/blender/glow.py` `STRENGTH`). Yoxla: ekrandakı rəqəmlər düz və güzgüsüz görünsün, işıq bloom ilə çox güclü olmasın, dönən hissələr, tüstü və elektrik xətləri yerində olsun. Üçüncü baxış (62dcb64): 14 maşının altında yağ, kül, yonqar və nəm ləkəsi (`Furnish`, `M_Stain_*`): düz yatsın, konveyerin ayağına çıxmasın, çox maşında FPS-i yoxla.
@@ -19,8 +20,12 @@ Yığmazdan əvvəl PC-də ardıcıllıqla: `git lfs pull`, `Art/island/ready` q
   adanın öz damı da damdır (`Overhead`: göl evi, buz vaqonu, gəminin göyərtəsi; qar yağmır, soyuq dörddə bir); gündüz dam altında göz daha geniş açılır və bir az göy işığı girir (`-gxeye=1.6`, `-gxleak=.05` ilə tənzimlənir, şaxtaya aid deyil);
   kökün ətəyi gövdənin yuxarıdakı eninə uyğunlaşır (`AWWResourceNode::Root`); oyun filmdəki kimi günəşli açılır; sahildəki kvadratlar `coast_sand_03` şəklinin öz tikişi idi, bütün torpaq şəkilləri hamarlandı, qardan ayaq izləri götürüldü (`island_surfaces.py`, `even`, `mended`);
   içində gəzilən Nanite modellərinin toqquşması santimetr dəqiqliyindədir (`found_import.py`). `-gxera=9`: GENESIS indicə cavab verib, sonu oynamaq üçün (`-wwat=-155600,133900` ilə mayakın yanında).
-- Qalan: qalın meşə 4K-da yüngülləşsin (baq 4), sahil (qrafika planı, 6), `stone.py` hələ heç vaxt işləməyib.
-- **Üzəndə yaxın su** (Tester, Şüşə göl): göz suyun 11–14 sm üstündə idi, 10 sm-dən yaxın olan isə çəkilmir (near clip), ona görə çənənin altındakı səth kəsilirdi. İndi göz 20 sm yuxarıdadır (`Swim`, `Level − 132`) və üzəndə `AWWCharacter::CalcCamera` yaxın həddi 2 sm edir. Müqayisə: `-gxnear=10` əvvəlki kimidir; editorda jurnalda `WW swim: eyes … cm over the water`. Mühərrikdə hələ baxılmayıb.
+- **Qalın meşənin FPS-i** (`docs/perf/wood-4k.md`, RTX 5080, Epic, günorta, kadr generasiyası olmadan): 4K DLSS Quality 55, göl evi 78, düşərgə 65–67; Full HD native 89. `UWWUserSettings::Lean`: kart hədəfin 94 %-indən geridə qalanda `Adapt` əvvəl işığı bir pillə yüngülləşdirir (`sg.GlobalIlluminationQuality` 3→2, meşədə 55→57), sonra DLSS rejimini. Bu, oyunçunun seçimi deyil: `SaveSettings()` yazmazdan əvvəl öz dəyərini qaytarır, ini-də 3 qalmalıdır. Jurnal: `WW DLSS: the light a step coarser`.
+- **Yer örtükləri** (`Art/blender/cover.py`): qaragilənin tünd günbəzi və süpürgəkolunun lövhəsi götürüldü, ikisi də yerdən çıxan yarpaq və zoğdur; on GLB yenidən düzəldilib.
+- **Launcher**: heç nə quraşdırılmayıbsa "yeni versiya çıxıb" yox, "quraşdır" yazır (`T_FIRST`, launcher.c).
+- Sonluqların şəkilləri: 26-dan 25-i oyundadır. `Still_End1_4` (fincan əlin yanında havada idi) götürülüb, ona görə `GXShots`-da End1-in dörd vaxtı var; düzgün şəkil gələndə 20-ci saniyə geri qoyulur.
+- Qalan: sahil (qrafika planı, 6), böyük zavodun içində FPS ölçülməyib.
+- **Üzəndə yaxın su** (Tester, Şüşə göl): göz suyun 11–14 sm üstündə idi, 10 sm-dən yaxın olan isə çəkilmir (near clip), ona görə çənənin altındakı səth kəsilirdi. İndi göz 20 sm yuxarıdadır (`Swim`, `Level − 132`) və üzəndə `AWWCharacter::CalcCamera` yaxın həddi 2 sm edir. Müqayisə: `-gxnear=10` əvvəlki kimidir; editorda jurnalda `WW swim: eyes … cm over the water`. PC-də baxılıb: su ekranın aşağı kənarına qədər görünür.
 - **Dəniz köpüyü** (`island_water.py`): uzaqdan boya kimi ağ və kəskin kənarlı idi; indi 20 m-dən o yana krujevanın orta sıxlığı çəkilir (`blur`). Dəyişəndən sonra `make_world.ps1 -Only island_water`.
 - Göl evi və vaqon hələ tünd idi: `-gxeye` 2.1, `-gxleak` .08 oldu. Yanan mayak lampasının içi qara idi, indi közərir (`Mantle`, GenesisSea.cpp).
 - Ölüm ekranı çantanın/son yerin hündürlük fərqini də yazır (10 m-dən çox olanda). Əli tikiləcək şeyi binaların 90 m-liyində düşünür, üzəndə hədəf cümlələri gözləyir (`SelfTick`, `bLater`).

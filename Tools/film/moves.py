@@ -227,6 +227,7 @@ def m15():
 def m16():
     """Far off, a light."""
     S = bpy.context.scene; still('s16'); a = Actor('ali', .006, flutter=.004); cam = Shaken(S.camera)
+    D.objects['Shirt'].hide_render = D.objects['Shirt'].hide_viewport = True  # seen only from behind: its back came through the jacket under the collar
     def frame(f, t):
         br = breathe(t, 3.6); see = ease((t - 1.6) / 1.1); a.play(f, more=plus(quiet(t, 951, 1.2), dict(spine__001=(.6 * nz(t, 955, .3), 0, .8 * nz(t, 956, .25)), spine__006=(-7 * (1 - see), -9 * (1 - see), 0))), breath=br); flows(f, 'Sea', (.8 * t, 1.6 * t, .5 * t)); cam.at(f, t, .012, .16, 107, move=(0, .22 * ease(t / 6), -.30 * t / 6))
     return 6., frame

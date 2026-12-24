@@ -251,7 +251,7 @@ void UGenesisSession::Hum(float Dt)
 		HandLight->SetSourceRadius(18);
 		HandLight->SetCastShadows(false);
 		HandLight->SetLightingChannels(false,true,false);
-		if (auto* Mega=FindFProperty<FBoolProperty>(HandLight->GetClass(),TEXT("bAllowMegaLights"))) Mega->SetPropertyValue_InContainer(HandLight,false); // the hands' own light stays as it was (Shades)
+		if (auto* Mega=FindFProperty<FBoolProperty>(HandLight->GetClass(),TEXT("bAllowMegaLights"))) Mega->SetPropertyValue_InContainer(HandLight.Get(),false); // the hands' own light stays as it was (Shades)
 		HandLight->RegisterComponent();
 		TArray<UPrimitiveComponent*> Near={C->ToolMesh.Get()};
 		for (auto& Part:ViewParts) Near.Add(Part.Get());

@@ -9,6 +9,8 @@ if opt('device', 'cpu') == 'gpu':
     p = bpy.context.preferences.addons['cycles'].preferences; p.compute_device_type = 'OPTIX'; p.get_devices()
     for d in p.devices: d.use = d.type == 'OPTIX'
     c.device = 'GPU'
+LIGHTER = {'m07': .35, 'm08': .35, 'm11': .5}   # stops: night shots that were hard to read on a screen in daylight
+S.view_settings.exposure += LIGHTER.get(os.path.basename(bpy.data.filepath).split('.')[0], 0.)
 q = opt('border', ''); r.use_border = r.use_crop_to_border = bool(q)   # x0,x1,y0,y1 from below left, to look at a part
 if q: r.border_min_x, r.border_max_x, r.border_min_y, r.border_max_y = map(float, q.split(','))
 want = []

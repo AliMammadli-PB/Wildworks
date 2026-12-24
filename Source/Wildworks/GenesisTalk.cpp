@@ -79,8 +79,8 @@ void UGenesisSession::Subtitle(AWWHUD& H,float W,const FString& Words)
 	int32 Cut=-1;
 	if (Words.Len()>64) for (int32 I=0;I<Words.Len();I++) if (Words[I]==' '&&(Cut<0||FMath::Abs(I-Words.Len()/2)<FMath::Abs(Cut-Words.Len()/2))) Cut=I;
 	const FLinearColor Tint(.93f,.9f,.83f);
-	if (Cut<0) H.Middle(Words,W/2,884,Tint,1.25f);
-	else {H.Middle(Words.Left(Cut),W/2,860,Tint,1.25f);H.Middle(Words.Mid(Cut+1),W/2,892,Tint,1.25f);}
+	if (Cut<0) H.Middle(Words,W/2,884-Lift(),Tint,1.25f);
+	else {H.Middle(Words.Left(Cut),W/2,860-Lift(),Tint,1.25f);H.Middle(Words.Mid(Cut+1),W/2,892-Lift(),Tint,1.25f);}
 }
 FString UGenesisSession::Called(const FString& Who) const
 {
@@ -99,6 +99,6 @@ void UGenesisSession::DrawTalk(AWWHUD& H,float W,float K)
 	// Who stands here has no receiver before the name: he himself, and the two in the boat.
 	const bool bHere=FCString::Strcmp(P.Who,TEXT("Ali"))==0||FCString::Strncmp(P.Scene,TEXT("scene.shore"),11)==0||FCString::Strncmp(P.Scene,TEXT("scene.wait"),10)==0;
 	const FString Of=TaleList().IsValidIndex(Speech)?Tr(TaleList()[Speech].Name[1],TaleList()[Speech].Name[0],TaleList()[Speech].Name[2]):bTape?GX("Arxiv","Archive","Arşiv"):GX("Qəbuledici","Receiver","Alıcı");
-	DrawWords(H,bHere||FCString::Strcmp(P.Who,TEXT("Cup"))==0?Who:Of+(Who.IsEmpty()?FString():TEXT("   /   ")+Who)+(FCString::Strcmp(P.Scene,TEXT("call.Rauf"))==0?GX("   (yazı)","   (a recording)","   (kayıt)"):FString()),GXPartText(P),920,W,K);
+	DrawWords(H,bHere||FCString::Strcmp(P.Who,TEXT("Cup"))==0?Who:Of+(Who.IsEmpty()?FString():TEXT("   /   ")+Who)+(FCString::Strcmp(P.Scene,TEXT("call.Rauf"))==0?GX("   (yazı)","   (a recording)","   (kayıt)"):FString()),GXPartText(P),920-Lift(),W,K);
 }
 #undef GX

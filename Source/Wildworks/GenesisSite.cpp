@@ -1,7 +1,7 @@
 // Plans: what the player sets down without having all the materials. It stands there as a drawing, tells what it still needs,
 // takes it piece by piece, and is the real building as soon as the last piece is in.
 #include "GenesisSession.h"
-#include "GenesisPen.h"
+#include "GenesisPaint.h"
 #include "WWCharacter.h"
 #include "WWHUD.h"
 #include "WWInventoryComponent.h"
@@ -227,7 +227,7 @@ void UGenesisSession::PlotTick(float Dt,bool bHeld)
 // The numbers over the plans near by, so that he sees from afar which one still waits.
 void UGenesisSession::DrawSites(AWWHUD& H,float W,float K)
 {
-	FGXSheet Sheet{H.Canvas,K};
+	FGXPaint Paint(H,W,K);
 	const FVector Eye=C->Camera->GetComponentLocation();
 	for (int32 I=0;I<S->Sites.Num();I++)
 	{
@@ -240,27 +240,28 @@ void UGenesisSession::DrawSites(AWWHUD& H,float W,float K)
 		const float X=At.X/K,Y=At.Y/K,A=FMath::Clamp(float(2500-Away)/600,0.f,1.f);
 		if (At.Z<=0||X<60||X>W-60||Y<90||Y>640) continue;
 		const FString Said=FString::Printf(TEXT("%d / %d"),GXSum(P.Given),GXSum(D->Cost));
-		const float Wide=Sheet.Long(Said,17,true)+22;
-		Sheet.Box(X-Wide/2,Y-14,Wide,28,FGXPen::Faint(FGXSheet::Ink(),.85f*A));
-		Sheet.Box(X-Wide/2,Y+12,Wide*GXShare(P,D),2,FGXPen::Faint(GXC::HoloPlan,A));
-		Sheet.Word(Said,X,Y-1,17,FGXPen::Faint(GXC::Text,A),1,true);
+		const float Wide=Paint.Long(Said,20,TEXT("SemiBold"))+22;
+		Paint.Box(X-Wide/2,Y-15,Wide,30,FGXPen::Faint(GXC::Panel,.85f*A));
+		Paint.Box(X-Wide/2,Y+13,Wide*GXShare(P,D),2,FGXPen::Faint(GXC::HoloPlan,A));
+		Paint.Write(Said,X,Y-1,20,FGXPen::Faint(GXC::Text,A),TEXT("SemiBold"),1);
 	}
 }
 // What is being placed, or the plan looked at: its name and how it stands with it, what it takes and what there is of that, and the keys.
 void UGenesisSession::DrawBuildBar(AWWHUD& H,float W,float K)
 {
 	struct FCell {FName Item;int32 Have,Need;FString More;};
+	struct FHint {TArray<FString> Caps;FString Say;}; // keys that do one thing, and what they do
 	const bool bPlan=!C->bBuild;
 	if (bPlan?!S->Sites.IsValidIndex(Plot):Building.IsNone()) return;
 	const FName Of=bPlan?S->Sites[Plot].U.Kind:Building;
 	const auto* D=S->Def(Of);
 	if (!D) return;
 	const bool bLink=D->Group=="Link",bLaid=UGenesisSave::Laid(Of);
-	const FString LeftM=FGXSheet::Click(),WheelM=FGXSheet::Wheel(),Turns=WWKeyName(WWKey("Turn")),Strikes=WWKey("Strike")==EKeys::LeftMouseButton?LeftM:WWKeyName(WWKey("Strike"));
+	const FString LeftM=TEXT("<click>"),WheelM=TEXT("<wheel>"),Turns=WWKeyName(WWKey("Turn")),Strikes=WWKey("Strike")==EKeys::LeftMouseButton?LeftM:WWKeyName(WWKey("Strike"));
 	FString State;
 	FLinearColor Mark=GXC::Copper;
 	TArray<FCell> Cells;
-	TArray<FGXHint> Keys;
+	TArray<FHint> Keys;
 	if (bPlan)
 	{
 		const auto& P=S->Sites[Plot];
@@ -307,44 +308,51 @@ void UGenesisSession::DrawBuildBar(AWWHUD& H,float W,float K)
 		}
 	}
 
-	FGXSheet Sheet{H.Canvas,K};
-	const float Pad=26,Tile=46,Between=26;
+	FGXPaint Paint(H,W,K);
+	const float Pad=26,Tile=48,Between=28,Apart=34,Px=19,Small=17; // nothing smaller than 16
+	const TCHAR* const Bold=TEXT("SemiBold");
 	const FString Headline=Name(Of);
-	const float Head=FMath::Max(Sheet.Long(Headline,30,true),Sheet.Long(State,18,false));
+	const float Head=FMath::Max(Paint.Long(Headline,34,Bold),Paint.Long(State,Px));
+	auto CapLong=[&](const FString& V){return V==LeftM||V==WheelM?24.f:FMath::Max(32.f,Paint.Long(V,19.2f,Bold)+18);};
+	auto HintLong=[&](const FHint& X){float L=4+Paint.Long(X.Say,Px);for (const auto& V:X.Caps) L+=CapLong(V)+6;return L;};
+	auto NumOf=[](const FCell& X){return FString::Printf(TEXT("%d / %d"),X.Have,X.Need);};
+	auto CellWide=[&](const FCell& X){return Tile+11+FMath::Max(Paint.Long(NumOf(X),25,Bold)+(X.More.IsEmpty()?0:9+Paint.Long(X.More,Small)),Paint.Long(Name(X.Item),Small));};
 	float Tiles=0,Row=0;
-	auto CellWide=[&](const FCell& X)
-	{
-		const float Num=Sheet.Long(FString::Printf(TEXT("%d / %d"),X.Have,X.Need),21,true)+(X.More.IsEmpty()?0:9+Sheet.Long(X.More,15,false));
-		return Tile+10+FMath::Max(Num,Sheet.Long(Name(X.Item),15,false));
-	};
 	for (const auto& X:Cells) Tiles+=Between+CellWide(X);
-	for (const auto& X:Keys) Row+=Sheet.HintLong(X)+(Row>0?34:0);
+	for (const auto& X:Keys) Row+=HintLong(X)+(Row>0?Apart:0);
 	const bool bTiles=Head+Tiles+20+2*Pad<=W-96; // a long reason needs the room
-	const float Wide=FMath::Min(W-96,2*Pad+FMath::Max(Head+(bTiles&&!Cells.IsEmpty()?Tiles+20:0),Row)),High=142,Left=(W-Wide)/2,Top=700;
-	Sheet.Panel(Left,Top,Wide,High,Mark);
-	Sheet.Word(Headline,Left+Pad,Top+33,30,GXC::Text,0,true);
-	Sheet.Word(State,Left+Pad,Top+62,18,Mark,0,false);
+	const float Wide=FMath::Min(W-96,2*Pad+FMath::Max(Head+(bTiles&&!Cells.IsEmpty()?Tiles+20:0),Row)),High=146,Left=(W-Wide)/2;
+	// At the foot of the screen, off the view; on a narrow screen a wide one goes over his health and tool, not on them. What is said meanwhile stands above it (Lift).
+	const float Top=Left<510?700:1015-High;
+	if (Left>=510) BarAt=GFrameCounter;
+	Paint.Box(Left,Top,Wide,High,GXC::Panel);Paint.Box(Left,Top,4,High,Mark);
+	Paint.Write(Headline,Left+Pad,Top+34,34,GXC::Text,Bold);
+	Paint.Write(State,Left+Pad,Top+66,Px,Mark);
 	if (bTiles)
 	{
 		float X0=Left+Wide-Pad-Tiles+Between;
-		if (!Cells.IsEmpty()) Sheet.Box(X0-Between/2-10,Top+20,1,54,FGXSheet::Hair());
+		if (!Cells.IsEmpty()) Paint.Box(X0-Between/2-10,Top+20,1,58,GXC::Dim);
 		for (const auto& X:Cells)
 		{
 			const bool bEnough=X.Have>=X.Need;
-			Sheet.Box(X0,Top+24,Tile,Tile,FGXSheet::Cell());
-			Icon(H,X.Item,X0+Tile/2,Top+24+Tile/2,Tile-6,K);
-			if (bPlan) Sheet.Box(X0,Top+24+Tile-3,Tile*float(X.Have)/FMath::Max(1,X.Need),3,bEnough?GXC::HoloFits:GXC::HoloPlan);
-			const FString Num=FString::Printf(TEXT("%d / %d"),X.Have,X.Need);
-			Sheet.Word(Num,X0+Tile+10,Top+37,21,bEnough?GXC::HoloFits:bPlan?GXC::Text:GXC::HoloBad,0,true);
-			if (!X.More.IsEmpty()) Sheet.Word(X.More,X0+Tile+19+Sheet.Long(Num,21,true),Top+38,15,GXC::Muted,0,false);
-			Sheet.Word(Name(X.Item),X0+Tile+10,Top+60,15,GXC::Muted,0,false);
+			const FString Num=NumOf(X);
+			Paint.Box(X0,Top+25,Tile,Tile,GXC::Hair);
+			Icon(H,X.Item,X0+Tile/2,Top+25+Tile/2,Tile-4,K);
+			if (bPlan) Paint.Box(X0,Top+25+Tile-3,Tile*float(X.Have)/FMath::Max(1,X.Need),3,bEnough?GXC::HoloFits:GXC::HoloPlan);
+			Paint.Write(Num,X0+Tile+11,Top+37,25,bEnough?GXC::HoloFits:bPlan?GXC::Text:GXC::HoloPlan,Bold); // too few is no "no": it goes down as a plan
+			if (!X.More.IsEmpty()) Paint.Write(X.More,X0+Tile+20+Paint.Long(Num,25,Bold),Top+38,Small,GXC::Mist);
+			Paint.Write(Name(X.Item),X0+Tile+11,Top+64,Small,GXC::Mist);
 			X0+=CellWide(X)+Between;
 		}
 	}
-	Sheet.Box(Left+4,Top+88,Wide-4,1,FGXSheet::Hair());
+	Paint.Box(Left+4,Top+90,Wide-4,1,GXC::Dim);
 	float X1=Left+(Wide-Row)/2;
-	for (const auto& X:Keys) X1+=Sheet.Hint(X,X1,Top+115)+34;
-	if (Undoing>0) Sheet.Box(Left,Top+High-3,Wide*FMath::Min(1.f,Undoing/UndoHold),3,GXC::HoloBad); // held long enough, it comes down
+	for (const auto& X:Keys)
+	{
+		for (const auto& V:X.Caps) X1+=(V==LeftM||V==WheelM?Paint.Mouse(X1,Top+118,V==WheelM):Paint.Cap(V,X1,Top+118))+6;
+		X1+=4+Paint.Write(X.Say,X1+4,Top+118,Px,GXC::Mist)+Apart;
+	}
+	if (Undoing>0) Paint.Box(Left,Top+High-3,Wide*FMath::Min(1.f,Undoing/UndoHold),3,GXC::HoloBad); // held long enough, it comes down
 }
 
 void UGenesisSession::PlotTest()

@@ -59,6 +59,8 @@ float meadow=saturate(1-oldw-heath-dry-sand), fen=smoothstep(.2,.34,gb.r)*meadow
 float bank=smoothstep(.55,.95,wet)*(1-snow);
 float a=n60.b*.55+n12.g*.45, b=n12.b*.6+n3.r*.4;
 #define RAMP(v,from,width) saturate(((v)-(from))/(width))
+// the rock with lichen (10): brought to a common brightness its spots had become six times lighter than the stone, and on a slope they ran together into white lines. about its mean, half of that
+#define CALM(c) sqrt((c)*float3(.125,.120,.110))
 '''
 GROUND = 'const float S[23]={' + ','.join(f'{s}.' for s in SIZES) + '};' + LAND.replace('NZ(9000)', 'NG(9000)').replace('NZ(1900)', 'NG(1900)').replace('NZ(520)', 'NG(520)').replace('NG(', 'Nz.SampleGrad(NzSampler,P/').replace('P/9000)', 'P/9000,DX/9000,DY/9000).rgb').replace('P/1900)', 'P/1900,DX/1900,DY/1900).rgb').replace('P/520)', 'P/520,DX/520,DY/520).rgb') + '''
 float low=1-hi, w[22];
@@ -91,6 +93,7 @@ float3 col=0, nor=0, o=0; float sandy=0; float close=saturate(1.3-Depth/420);   
   float z=S[id[q]], y=z*5.3; float3 c=0;
   [branch] if(far<1) c+=C.SampleGrad(CSampler,float3(P/z,id[q]),DX/z,DY/z).rgb*(1-far);
   [branch] if(far>0) c+=C.SampleGrad(CSampler,float3(P/y+.37,id[q]),DX/y,DY/y).rgb*far;
+  if(id[q]==10) c=CALM(c);
   [branch] if(close>.01&&!(id[q]==14||id[q]==17||id[q]>=20))   // sand has grains of its own below
   {
     float m=z*.19; float h=A.SampleGrad(ASampler,float3(P/m+.21,id[q]),DX/m,DY/m).b; c*=lerp(1,.64+.72*h,close*.7);
@@ -110,18 +113,30 @@ float grain=sandy*saturate(1-(Depth-260)/700);
 }
 { float3 sc=saturate(col*1.22); col=lerp(col,lerp(dot(sc,.3333)*float3(.96,1,1.05),sc,.35),sn); }   // snow is white, blue in its hollows; the scans carry a brown grain
 float cl=RAMP(1-N.z+(b-.5)*.14,.23,.1)*(1-sand);
-[branch] if(cl>.01)   // steep: rock, from the east and from the south
+[branch] if(cl>.01)   // steep: rock, from the east, from the south and from above. From the sides alone a slope of forty degrees was drawn askew, in long streaks
 {
-  float e=dry>.4?12:10, z=420; float2 k2=pow(abs(N.xy)+1e-3,4); k2/=k2.x+k2.y;
-  const float tall=1.4;   // seen from the side a slope of forty degrees is drawn out by half along its fall, in long grey streaks: height counts for more, and only a sheer wall gets its beds a little thin
-  float2 u1=float2(P.y,-Z*tall)/z, u2=float2(P.x,-Z*tall)/z, x1=float2(DX.y,-DZ.x*tall)/z, y1=float2(DY.y,-DZ.y*tall)/z, x2=float2(DX.x,-DZ.x*tall)/z, y2=float2(DY.x,-DZ.y*tall)/z;
-  float2 wave=(Nz.SampleLevel(NzSampler,P/9000,6).rg-.5)*.9+(Nz.SampleLevel(NzSampler,P/1900,6).rg-.5)*.22; u1+=wave; u2+=wave;   // only the large swell of the noise: its fine part folded the rock into streaks. the beds of the rock rise and sink: dead level, the same four metres drew stripes round every hill
-  float3 c1=0; float farc=saturate((Depth-700)/3500);   // from afar five times larger here too, and sooner
-  [branch] if(farc<1) c1+=(C.SampleGrad(CSampler,float3(u1,e),x1,y1).rgb*k2.x+C.SampleGrad(CSampler,float3(u2,e),x2,y2).rgb*k2.y)*(1-farc);
-  [branch] if(farc>0) { const float big=.183; float2 sway=.37; c1+=(C.SampleGrad(CSampler,float3(u1*big+sway,e),x1*big,y1*big).rgb*k2.x+C.SampleGrad(CSampler,float3(u2*big+sway,e),x2*big,y2*big).rgb*k2.y)*farc; }
-  float3 r1=A.SampleGrad(ASampler,float3(u1,e),x1,y1).rgb*k2.x+A.SampleGrad(ASampler,float3(u2,e),x2,y2).rgb*k2.y;
-  float3 b1=UnpackNormalMap(B.SampleGrad(BSampler,float3(u1,e),x1,y1)).xyz, b2=UnpackNormalMap(B.SampleGrad(BSampler,float3(u2,e),x2,y2)).xyz;
-  float3 b3=normalize(float3(b1.y*-sign(N.x)*k2.x+b2.x*k2.y, b1.x*k2.x+b2.y*-sign(N.y)*k2.y, b1.z*k2.x+b2.z*k2.y));
+  float e=dry>.4?12:10, z=420; float3 k3=pow(abs(N)+1e-3,6); k3/=dot(k3,1);
+  float2 u1=float2(P.y,-Z)/z, u2=float2(P.x,-Z)/z+.45, x1=float2(DX.y,-DZ.x)/z, y1=float2(DY.y,-DZ.y)/z, x2=float2(DX.x,-DZ.x)/z, y2=float2(DY.x,-DZ.y)/z;
+  float wave=(Nz.SampleLevel(NzSampler,P/9000,6).g-.5)*.9+(Nz.SampleLevel(NzSampler,P/1900,6).g-.5)*.12; u1.y+=wave; u2.y+=wave;   // only the large swell of the noise: its fine part folded the rock into streaks. the beds of the rock rise and sink: dead level, the same four metres drew stripes round every hill
+  float3 c1=0, r1=0, b3=0; float farc=saturate((Depth-700)/3500);   // from afar five times larger here too, and sooner
+  const float big=.183, sway=.37;
+  [branch] if(k3.z<.96)
+  {
+    [branch] if(farc<1) c1+=(C.SampleGrad(CSampler,float3(u1,e),x1,y1).rgb*k3.x+C.SampleGrad(CSampler,float3(u2,e),x2,y2).rgb*k3.y)*(1-farc);
+    [branch] if(farc>0) c1+=(C.SampleGrad(CSampler,float3(u1*big+sway,e),x1*big,y1*big).rgb*k3.x+C.SampleGrad(CSampler,float3(u2*big+sway,e),x2*big,y2*big).rgb*k3.y)*farc;
+    r1=A.SampleGrad(ASampler,float3(u1,e),x1,y1).rgb*k3.x+A.SampleGrad(ASampler,float3(u2,e),x2,y2).rgb*k3.y;
+    float3 b1=UnpackNormalMap(B.SampleGrad(BSampler,float3(u1,e),x1,y1)).xyz, b2=UnpackNormalMap(B.SampleGrad(BSampler,float3(u2,e),x2,y2)).xyz;
+    b3=float3(b1.y*-sign(N.x)*k3.x+b2.x*k3.y, b1.x*k3.x+b2.y*-sign(N.y)*k3.y, b1.z*k3.x+b2.z*k3.y);
+  }
+  else k3.z=1;
+  [branch] if(k3.z>.04)
+  {
+    [branch] if(farc<1) c1+=C.SampleGrad(CSampler,float3(P/z,e),DX/z,DY/z).rgb*k3.z*(1-farc);
+    [branch] if(farc>0) c1+=C.SampleGrad(CSampler,float3(P/z*big+sway,e),DX/z*big,DY/z*big).rgb*k3.z*farc;
+    r1+=A.SampleGrad(ASampler,float3(P/z,e),DX/z,DY/z).rgb*k3.z; b3+=UnpackNormalMap(B.SampleGrad(BSampler,float3(P/z,e),DX/z,DY/z)).xyz*k3.z;
+  }
+  else { c1/=1-k3.z; r1/=1-k3.z; }
+  b3=normalize(b3); if(e<11) c1=CALM(c1);
   float g=saturate(cl+(r1.b-o.b)*2*cl*(1-cl));
   col=lerp(col,c1*lerp(.8,1.12,n60.r),g); nor=lerp(nor,b3*float3(1.3,1.3,1),g); o=lerp(o,r1,g);
 }

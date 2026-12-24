@@ -148,7 +148,7 @@ namespace WWPlanting // named, and opened only in the functions that use it: oth
 		};
 		return List;
 	}
-	const TArray<FVector>* Feet(const UStaticMesh* Mesh) // none for the big closed rocks, whose foot is metres deep
+	const TArray<FVector>* Feet(const UStaticMesh* Mesh) // none for the closed rocks of the sea, whose foot is metres deep
 	{
 		static TMap<FName, const FWWFeet*> Known;
 		if (!Mesh) return nullptr;

@@ -136,7 +136,7 @@ void UGenesisSession::FindIsland()
 		{
 			const double Off=FVector::DistSquaredXY(S->Units[N].Pos,P);
 			if (Off<FMath::Square(double(Room+110))) return true; // and see ByRope below
-			if (Off<FMath::Square(1600.)&&Bodies.IsValidIndex(N)&&Bodies[N].Body.IsValid()&&Bodies[N].Body->GetComponentsBoundingBox(true).ExpandBy(FVector(Room*.5,Room*.5,0)).IsInsideXY(P)) return true; // a wide machine
+			if (Off<FMath::Square(1600.)&&Bodies.IsValidIndex(N)&&Bodies[N].Body.IsValid()&&Bodies[N].Body->GetComponentsBoundingBox(true).ExpandBy(FVector(Room<100?85:Room*.5,Room<100?85:Room*.5,0)).IsInsideXY(P)) return true; // a wide machine; a patch of moss is a metre and a half across
 		}
 		if (Room<100&&AWWIsland::InVale(P)) // the moss of the vale leaves bare what the player looks for, and the ground that is trodden
 		{

@@ -72,6 +72,7 @@ int32 UGenesisSession::Reached(const FGXGoal& G) const
 	if (G.Item=="Station") return S->Recording;
 	if (G.Item=="Genesis") return S->Milestones.Contains("Genesis");
 	const auto Of=[&](FName K){return WWStacks::Count(S->Made,K);};
+	if (G.Item=="Campfire"&&S->LastFire<=0&&!S->Seen.Contains("FireLit")) return 0; // a heap of cold branches is no fire
 	if (G.Item=="House") return FMath::Max((Of("Base")>0)+(Of("Wall")+Of("Window")>2)+(Of("Door")>0)+(Of("Roof")>0),FMath::Min(G.Count,G.Count*Of(G.Or)/G.OrCount)); // a floor, three walls, a door and a roof: a roof on one wall was called a house
 	const auto& Done=G.Auto?S->Auto:S->Made;
 	return FMath::Min(G.Count,FMath::Max(WWStacks::Count(Done,G.Item),G.Or.IsNone()?0:G.Count*WWStacks::Count(Done,G.Or)/G.OrCount));

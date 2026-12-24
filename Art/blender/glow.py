@@ -8,7 +8,7 @@ N = 1024
 #        name            x    y    w    h      (pixels from the top left)
 CELL = dict(GX_Panel0=(0, 0, 384, 256), GX_Panel1=(384, 0, 384, 256), GX_Panel2=(0, 256, 384, 256), GX_Panel3=(384, 256, 384, 256), GX_Coals=(0, 512, 384, 256), GX_Molten=(384, 512, 384, 256), GX_Bed=(0, 768, 384, 256),
             GX_Amber=(768, 0, 64, 256), GX_LampRed=(832, 0, 64, 256), GX_LampGreen=(896, 0, 64, 256), GX_Dim=(960, 0, 64, 256), GX_Screen=(768, 256, 64, 64), GX_Tube=(832, 256, 64, 64), GX_Fire=(896, 256, 64, 64), GX_LedGreen=(768, 320, 64, 64), GX_LedAmber=(832, 320, 64, 64), GX_LedRed=(896, 320, 64, 64),
-            GX_Plasma=(384, 768, 384, 64), GX_Level=(768, 384, 64, 256), GX_Lens=(832, 384, 64, 64))
+            GX_Plasma=(384, 768, 384, 64), GX_Level=(768, 384, 64, 256), GX_Lens=(832, 384, 64, 64), GX_Heat=(384, 832, 384, 128), GX_Ember=(896, 384, 128, 128), GX_Tip=(832, 512, 64, 256), GX_Bar=(896, 512, 128, 128))
 STRENGTH = 3.
 
 def fog(h, w, a, seed):
@@ -32,9 +32,10 @@ def panel(i): # numbers, needles, curves; no words, so that they fit every langu
     a *= (1 - .12 * (y % 4 < 1))[..., None]; dust = np.clip((f - .42) * 1.5, 0, .5) + np.clip(1 - rim, 0, 1) * .35 + (g > .72) * .12
     for _ in range(6): cx, cy, rr = r.uniform(.2, .9) * W, r.uniform(.4, .95) * H, r.uniform(9, 15); dust += .22 * np.clip(1 - np.hypot((x - cx) / rr, (y - cy) / rr / 1.4) ** 4, 0, 1) * (.6 + .4 * np.sin(np.hypot(x - cx, y - cy) * 1.6))   # fingers
     dust = np.clip(dust, 0, .85)[..., None]; return a * .62 * (1 - dust) + np.array((.035, .031, .025)) * dust
-def coals(H, W): # lumps with fire between them, flames over the back
-    r = np.random.default_rng(5); y, x = np.mgrid[0:H, 0:W].astype('f'); p = r.uniform(0, 1, (150, 2)) * (W, H); d = np.sort(np.stack([np.hypot(x - a, (y - b) * 1.25) for a, b in p]), 0)[:2]; gap = np.exp(-(d[1] - d[0]) / 5.); own = np.argmin(np.stack([np.hypot(x - a, (y - b) * 1.25) for a, b in p]), 0); t = r.uniform(0, 1, 150)[own]; f = fog(H, W, 1.5, 6)
-    heat = np.clip(gap * (.35 + .9 * f) + t ** 3 * .55 * f + .10, 0, 1); fl = fog(H * 1, W, 1.7, 7); flame = np.clip((1 - y / H) * 1.5 - .35 + (np.roll(fl, 9, 1) - .5) * 1.5, 0, 1); heat = np.maximum(heat * (.45 + .55 * y / H), flame * .72); return ramp(heat)
+def coals(H, W): # a bed of embers: every lump burns as it will, under more or less ash, darker where they shade each other, the heat of the bed between them; flames over the back
+    r = np.random.default_rng(5); y, x = np.mgrid[0:H, 0:W].astype('f'); f, g = fog(H, W, 1.7, 6), fog(H, W, 1.05, 8); x_, y_ = x + 14 * (g - .5), y + 14 * (fog(H, W, 1.2, 9) - .5); p = r.uniform(0, 1, (210, 2)) * (W, H); D = np.stack([np.hypot(x_ - a, (y_ - b) * 1.3) for a, b in p]); own = np.argmin(D, 0); d = np.sort(D, 0)[:2]; gap = np.exp(-(d[1] - d[0]) / 3.5)
+    burns = np.clip(r.normal(.42, .2, 210), .06, .85)[own]; ash = np.clip((g - .42) * 3.2, 0, 1); round_ = np.clip(1.15 - (d[0] / 17) ** 2 * .6, .3, 1); heat = burns * round_ * (1 - .75 * ash); heat = heat * (1 - .55 * gap) + gap * np.clip((f - .52) * 3.4, 0, .75)
+    flame = np.clip((1 - y / H) * 1.5 - .35 + (np.roll(fog(H, W, 1.7, 7), 9, 1) - .5) * 1.5, 0, 1); heat = np.maximum(heat * (.6 + .4 * y / H), flame * .72); grey = (ash * round_ * (1 - gap) * .05)[..., None] * np.array((1., .95, .9)); return ramp(np.clip(heat, 0, 1)) + grey
 def ramp(h): return np.dstack([np.clip(h * 1.75, 0, 1), np.clip(h * 1.5 - .34, 0, 1) ** 1.35, np.clip(h * 1.7 - 1.1, 0, 1)]) * np.clip(.12 + h * 1.1, 0, 1)[..., None]
 def molten(H, W): f, g = fog(H, W, 1.6, 11), fog(H, W, 1.15, 12); crust = np.clip((f - .5) * 4, 0, 1) * np.clip(.6 + (g - .5) * 2, 0, 1); return ramp(np.clip(.92 - .62 * crust + (g - .5) * .3, 0, 1))
 def lamp(H, W, c, hot): # bulb behind ribs of glass
@@ -51,5 +52,9 @@ def draw(path):
     y, x = np.mgrid[0:256, 0:64]; u, v = x / 63, y / 255; f, g = fog(256, 64, 1.5, 41), fog(256, 64, 1., 42); top = .34; wet = v > top; a_ = np.where(wet[..., None], np.array((.045, .115, .105)) * (.55 + .5 * (1 - v) + .5 * (f - .5))[..., None], np.array((.050, .060, .058)) * (.8 + .6 * (f - .5))[..., None]); a_ += np.exp(-((v - top) / .006) ** 2)[..., None] * np.array((.14, .24, .22)) + (np.exp(-((u - .30) / .06) ** 2) * (.05 + .05 * g))[..., None]   # a gauge glass: what is in it, its skin, the light along the tube, scale and dirt
     put('GX_Level', np.clip(a_ * (1 - .75 * np.clip((g - .55) * 3, 0, 1) * np.where(wet, .5, 1.))[..., None], 0, 1))
     y, x = np.mgrid[0:64, 0:64] / 63. - .5; q = np.hypot(x, y); put('GX_Lens', (.012 + .05 * np.exp(-((q - .20) / .03) ** 2) + .30 * np.exp(-((x + .13) ** 2 + (y + .15) ** 2) / .0035))[..., None] * np.array((.55, .62, 1.)))
+    y, x = np.mgrid[0:128, 0:384]; f, g = fog(128, 384, 1.6, 51), fog(128, 384, 1.1, 52); v = 1 - y / 127; put('GX_Heat', ramp(np.clip((.78 + 1.1 * (f - .5)) * np.exp(-((v - .30 - .3 * (g - .5)) / .30) ** 2) + .05, 0, 1)) ** 1.15)   # heat that comes out of a gap: hottest low in it, gone at its lips
+    f, g = fog(128, 128, 1.5, 61), fog(128, 128, 1.1, 62); scale = np.clip((g - .5) * 5, 0, 1); put('GX_Ember', ramp(np.clip(.50 + .22 * (f - .5), 0, 1)) * (1 - .45 * scale)[..., None])   # a bar that has just set: orange, dull where scale lies on it
+    y, x = np.mgrid[0:256, 0:64]; f = fog(256, 64, 1.6, 71); h = 1 - y / 255; put('GX_Tip', ramp(np.clip(1.05 * np.exp(-(h / .46) ** 1.5) + .10 * (f - .5) * (h < .7), 0, 1)) * np.clip(1.5 - h * 1.5, 0, 1)[..., None] + .01)   # an electrode: white at its foot, orange, a dull red, dark
+    y, x = np.mgrid[0:128, 0:128] / 127.; rim = np.minimum(np.minimum(x, 1 - x), np.minimum(y, 1 - y)); f, g = fog(128, 128, 1.7, 81), fog(128, 128, 1.1, 82); k = np.clip(rim / .16 + (f - .5) * .5, 0, 1) ** .7; put('GX_Bar', ramp(.30 + .27 * k) * (1 - .30 * np.clip((g - .56) * 6, 0, 1))[..., None])   # a bar that has just set: an even orange, its edges dark first, thin scale
     Image.fromarray((np.clip(a, 0, 1) * 255).astype('u1')).save(path, quality=95)
 if __name__ == '__main__': import sys; draw(sys.argv[1])

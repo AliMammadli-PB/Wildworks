@@ -24,7 +24,8 @@ KIND = dict(
     zinc=dict(c=(.42, .435, .44), worn=0, dirt=.5, r=(.32, .52), metal=.92, spangle=.5), steel=dict(c=(.50, .49, .47), worn=0, dirt=.35, r=(.20, .38), metal=.95), cast=dict(c=(.105, .10, .095), worn=.15, dirt=.6, r=(.5, .75), metal=.6),
     black=dict(c=(.018, .018, .019), worn=0, dirt=.45, r=(.45, .65)), strip=dict(c=(.30, .33, .27), worn=0, dirt=.7, r=(.35, .5)), rubber=dict(c=(.020, .020, .020), worn=0, dirt=.6, r=(.7, .88)), ink=dict(c=(.012, .012, .013), worn=.2, dirt=.3, r=(.4, .6)), sign2=dict(c=(.56, .185, .015), worn=1.05, dirt=.8, r=(.3, .5)), sign=dict(c=(.62, .36, .012), worn=.3, dirt=.45, r=(.35, .5)), alu=dict(c=(.56, .565, .57), worn=0, dirt=.4, r=(.30, .46), metal=.95), brick=dict(c=(.24, .13, .085), worn=0, dirt=.9, r=(.85, .95)), concrete=dict(c=(.30, .29, .27), worn=0, dirt=.95, r=(.82, .95), oil=.38, seep=.10),
     blue2=dict(c=(.10, .125, .14), worn=1.45, dirt=1.25, r=(.45, .7)), yellow2=dict(c=(.46, .235, .018), worn=1.42, dirt=1.15, r=(.42, .68)), zinc2=dict(c=(.33, .34, .335), worn=.78, dirt=.95, r=(.42, .66), metal=.8, spangle=.5), wood3=dict(c=(.235, .185, .135), worn=0, dirt=.6, r=(.75, .95)), grease=dict(c=(.014, .011, .008), worn=0, dirt=.1, r=(.16, .34)),
-    hot=dict(c=(.17, .125, .10), worn=.35, dirt=.8, r=(.55, .8), metal=.5), coal=dict(c=(.022, .022, .024), worn=0, dirt=.2, r=(.35, .8)), hazard=dict(c=(.54, .29, .015), worn=1.2, dirt=.85, r=(.38, .62), stripe=9.), copper=dict(c=(.55, .25, .13), worn=0, dirt=.4, r=(.25, .45), metal=.95),
+    weld=dict(c=(.21, .185, .16), worn=0, dirt=.35, r=(.32, .55), metal=.75), bright=dict(c=(.62, .63, .64), worn=0, dirt=.08, r=(.18, .30), metal=.95), tool=dict(c=(.13, .135, .145), worn=0, dirt=.35, r=(.16, .34), metal=.95),
+    hot=dict(c=(.17, .125, .10), worn=.35, dirt=.8, r=(.55, .8), metal=.5), lid=dict(c=(.17, .125, .10), worn=.35, dirt=.45, r=(.55, .8), metal=.5, oil=0., soot=((0, 0, .37), (-.54, 0, .27))), coal=dict(c=(.022, .022, .024), worn=0, dirt=.2, r=(.35, .8)), hazard=dict(c=(.54, .29, .015), worn=1.2, dirt=.85, r=(.38, .62), stripe=9.), copper=dict(c=(.55, .25, .13), worn=0, dirt=.4, r=(.25, .45), metal=.95),
     bark=dict(c=(.135, .095, .068), grain=1., worn=0, dirt=.9, r=(.85, .98)), wood=dict(c=(.42, .27, .14), worn=0, dirt=.45, r=(.6, .85)), wood2=dict(c=(.29, .165, .080), worn=0, dirt=.5, r=(.65, .9)), leaf=dict(c=(.034, .075, .026), worn=0, dirt=.25, r=(.6, .85)), leaf2=dict(c=(.085, .115, .030), worn=0, dirt=.2, r=(.6, .85)), soil=dict(c=(.040, .027, .018), worn=0, dirt=.3, r=(.9, .98)))
 made = {}
 def stuff(name, period=None):
@@ -57,9 +58,14 @@ def stuff(name, period=None):
     n3 = new('ShaderNodeSeparateXYZ'); l(geo.outputs['True Normal'], n3.inputs[0]); up = step(n3.outputs[2], .55, .95); side = step(do('ABSOLUTE', n3.outputs[2]), .6, .2)
     fine, mid, big = fog(.45, 3), fog(3.2, 6), fog(24, 5, off=3.)
     convex = do('MULTIPLY', step(off_flat(wide), .004, .10), step(near, .55, .25))
+    rim = new('ShaderNodeBevel'); rim.samples = 4 if QUICK else 10; rim.inputs['Radius'].default_value = .045; rim = step(off_flat(rim), .004, .09)   # within a hand of an edge or of what is bolted on
+    def above(depth, length): # is there something over this place, this near? 1 right under it, 0 at the length. depth: from how far out of the face one looks up; less than nothing: how near is the face's own upper edge
+        q = new('ShaderNodeVectorMath'); q.operation = 'MULTIPLY_ADD'; l(geo.outputs['True Normal'], q.inputs[0]); q.inputs[1].default_value = (depth,) * 3; l(geo.outputs['Position'], q.inputs[2]); c = new('ShaderNodeRaycast'); l(q.outputs[0], c.inputs['Position']); z_ = new('ShaderNodeCombineXYZ'); z_.inputs[2].default_value = 1; l(z_.outputs[0], c.inputs['Direction']); c.inputs['Length'].default_value = length
+        return do('MULTIPLY', do('MULTIPLY', c.outputs['Is Hit'], step(c.outputs['Hit Distance'], length, length * .05)), side)
+    drips = step(fog(.9, 4, (1, 1, .035), 191.), .44, .64); under = do('MULTIPLY', above(.004, .20), drips); fromtop = do('MULTIPLY', above(-.004, .30), do('MULTIPLY', drips, step(fog(9, 4, off=195.), .46, .66)))   # water comes down from bolts and ledges, and over the upper edge
     # paint, a little faded and uneven; or bare metal
     c0 = tuple(k['c']); base = mix(step(big, .32, .68), tuple(v * .84 for v in c0), tuple(min(1, v * 1.13) for v in c0)); base = mix(do('MULTIPLY', step(mid, .4, .75), .22), base, tuple(v * .6 + .02 for v in c0))
-    if k['stripe']: base = mix(do('GREATER_THAN', do('FRACT', do('DIVIDE', do('ADD', do('ADD', x, y), z), k['stripe'] * .02)), .5), base, (.022, .022, .023))
+    if k['stripe']: base = mix(step(do('ABSOLUTE', do('SUBTRACT', do('FRACT', do('DIVIDE', do('ADD', do('ADD', x, y), z), k['stripe'] * .02)), .5)), .238, .262, 1., 0.), base, (.022, .022, .023))
     metal, rough = k['metal'], step(do('ADD', do('MULTIPLY', mid, .6), do('MULTIPLY', fine, .4)), .35, .65, *k['r']); high = do('MULTIPLY', fine, .10)
     if k['grain']: # bark: plates along the log with deep cracks between
         g = do('MULTIPLY', step(fog(1.5, 4, (.16, 1, 1), 151.), .40, .56), step(fog(4., 3, (.35, 1, 1), 161.), .30, .46)); base = mix(g, (.022, .015, .011), base); high = do('ADD', high, do('MULTIPLY', g, 4.))
@@ -67,20 +73,22 @@ def stuff(name, period=None):
         v = new('ShaderNodeTexVoronoi'); v.inputs['Scale'].default_value = 1; v.voronoi_dimensions = '4D'; c = new('ShaderNodeCombineXYZ'); [l(do('MULTIPLY', q, 100 / 1.5), c.inputs[i]) for i, q in enumerate((x0, y, z))]; l(c.outputs[0], v.inputs['Vector']); period and l(do('MULTIPLY', w0, 100 / 1.5), v.inputs['W'])
         g = new('ShaderNodeSeparateColor'); l(v.outputs['Color'], g.inputs[0]); base = mix(do('MULTIPLY', g.outputs[0], .22), base, (.24, .25, .26)); rough = do('MULTIPLY_ADD', g.outputs[1], .12, rough)
     if k['worn']: # rubbed edges, small chips; grey primer round the bare steel, rust in the older ones
-        w = k['worn']; edge = do('MULTIPLY', convex, step(do('ADD', do('MULTIPLY', fog(1.1, 5, off=7.), .6), do('MULTIPLY', fog(9, 4, off=9.), .4)), .60 - .22 * w, .66 - .22 * w)); spots = do('MULTIPLY', step(fog(1.6, 6, off=17.), .70 - .085 * w, .712 - .085 * w), step(fog(18, 4, off=21.), .44, .60)); bare = do('MAXIMUM', edge, spots, clamp=True)
-        halo = do('MAXIMUM', do('MULTIPLY', convex, step(fog(3.5, 6, off=31.), .5, .72)), step(fog(1.6, 6, off=17.), .655 - .085 * w, .712 - .085 * w)); halo = do('MULTIPLY', halo, step(fog(18, 4, off=21.), .42, .58)); weep = do('MULTIPLY', do('MULTIPLY', step(fog(1.3, 4, (1, 1, .07), 171.), .50, .68), step(fog(15, 4, off=181.), .50, .66)), side); halo = do('MAXIMUM', halo, do('MULTIPLY', weep, min(1., .8 * w)))   # rust weeps down from the bolts and chips
+        w = k['worn']; edge = do('MULTIPLY', convex, step(do('ADD', do('MULTIPLY', fog(1.1, 5, off=7.), .6), do('MULTIPLY', fog(9, 4, off=9.), .4)), .60 - .22 * w, .66 - .22 * w)); spots = do('MULTIPLY', step(fog(1.6, 6, off=17.), .70 - .085 * w, .712 - .085 * w), do('MULTIPLY', step(fog(18, 4, off=21.), .44, .60), do('MULTIPLY_ADD', rim, .90, .04))); bare = do('MAXIMUM', edge, spots, clamp=True)
+        halo = do('MAXIMUM', do('MULTIPLY', convex, step(fog(3.5, 6, off=31.), .5, .72)), step(fog(1.6, 6, off=17.), .655 - .085 * w, .712 - .085 * w)); halo = do('MULTIPLY', do('MULTIPLY', halo, step(fog(18, 4, off=21.), .42, .58)), do('MULTIPLY_ADD', rim, .94, .06)); weep = do('ADD', do('MULTIPLY', under, step(fog(11, 4, off=181.), .40, .64)), do('MULTIPLY', fromtop, .55), clamp=True); halo = do('MAXIMUM', halo, do('MULTIPLY', weep, min(1., .95 * w)))   # rust weeps down from bolts, ledges and edges, and stays where it began
         old = step(fog(7, 5, off=41.), .42, .60)
-        base = mix(do('MULTIPLY', halo, .55), base, (.16, .085, .045)); base = mix(bare, base, mix(old, (.30, .29, .275), (.115, .050, .024)))
+        base = mix(do('MULTIPLY', halo, .72), base, mix(fine, (.095, .040, .018), (.19, .092, .042))); base = mix(bare, base, mix(old, (.30, .29, .275), (.115, .050, .024)))
         shine = do('MULTIPLY', bare, do('SUBTRACT', 1., old)); metal = do('MULTIPLY_ADD', shine, .9, metal, clamp=True); rough = do('ADD', do('MULTIPLY', rough, do('SUBTRACT', 1., bare)), do('MULTIPLY', bare, do('MULTIPLY_ADD', old, .42, .36))); high = do('SUBTRACT', high, do('MULTIPLY', bare, .5))
     else:
         halo = do('MULTIPLY', step(fog(6, 6, off=11.), .56, .74), step(near, .05, .5)); base = mix(do('MULTIPLY', halo, .6 if k['metal'] else 0.), base, (.13, .065, .035)); metal = do('MULTIPLY', metal, do('SUBTRACT', 1., do('MULTIPLY', halo, .8)))
     ground = new('ShaderNodeValue'); ground.name = 'GROUND'; ground.outputs[0].default_value = 0
     # grease and soot where nothing wipes, runs of water on what stands, dust on what lies
     d = k['dirt']; corner = do('MULTIPLY', step(near, .18, .75), step(fog(4, 5, off=51.), .25, .62)); shade = step(far.outputs['AO'], .75, .25)
-    runs = do('MULTIPLY', do('MULTIPLY', step(fog(2.2, 4, (1, 1, .06), 61.), .50, .72), step(fog(20, 4, off=71.), .42, .66)), side); soot = do('MULTIPLY', do('ADD', do('ADD', do('MULTIPLY', corner, .85), do('MULTIPLY', runs, .45)), do('MULTIPLY', shade, .30)), d, clamp=True)
+    runs = do('ADD', do('MULTIPLY', fromtop, .8), do('MULTIPLY', under, .6), clamp=True); soot = do('MULTIPLY', do('ADD', do('ADD', do('MULTIPLY', corner, .85), do('MULTIPLY', runs, .45)), do('MULTIPLY', shade, .30)), d, clamp=True)
     base = mix(soot, base, (.030, .026, .021)); dust = do('MULTIPLY', do('ADD', do('MULTIPLY', up, step(fog(5, 6, off=81.), .30, .75, .15, .85)), do('MULTIPLY', step(fog(13, 6, off=91.), .52, .78), .30)), d, clamp=True)
     base = mix(do('MULTIPLY', dust, .75), base, (.205, .175, .135))
     low = do('MULTIPLY', do('MULTIPLY', ground.outputs[0], step(do('ADD', z, do('MULTIPLY', do('SUBTRACT', fog(7, 5, off=101.), .5), -.34)), .20, .015)), step(fog(2.4, 5, off=111.), .30, .52, .55, 1.)); base = mix(do('MULTIPLY', low, .86), base, mix(mid, (.070, .050, .034), (.165, .125, .085)))   # what rain and boots throw up from the ground
+    for u_, v_, r_ in k.get('soot', ()): # black round a place where smoke gets out, ragged and thinner outward
+        q_ = do('SQRT', do('ADD', do('POWER', do('SUBTRACT', x, u_), 2.), do('POWER', do('SUBTRACT', y, v_), 2.))); q_ = do('MULTIPLY', step(do('ADD', q_, do('MULTIPLY', do('SUBTRACT', fog(9, 6, off=211.), .5), .22)), r_ * 1.25, r_ * .45), .86); base = mix(q_, base, (.017, .015, .014)); soot = do('MAXIMUM', soot, q_)
     cover = do('MAXIMUM', do('MAXIMUM', soot, dust), low); metal = do('MULTIPLY', metal, do('SUBTRACT', 1., do('MULTIPLY', cover, .9)), clamp=True); rough = do('ADD', do('MULTIPLY', rough, do('SUBTRACT', 1., cover)), do('MULTIPLY', cover, .84), clamp=True)
     leak = do('MULTIPLY', do('MULTIPLY', do('MAXIMUM', do('MULTIPLY', up, step(fog(11, 3 if k['oil'] > .5 else 5, off=121.), .60, .60 + k['seep'])), do('MULTIPLY', do('MULTIPLY', side, step(fog(3.4, 3, (1, 1, .05), 131.), .66, .72)), step(fog(26, 3, off=141.), .52, .60))), ground.outputs[0]), k['oil'])   # oil: pools on what lies, long tongues on what stands
     base = mix(leak, base, (.010, .008, .006)); rough = do('ADD', do('MULTIPLY', rough, do('SUBTRACT', 1., leak)), do('MULTIPLY', leak, .22), clamp=True); metal = do('MULTIPLY', metal, do('SUBTRACT', 1., leak), clamp=True)
@@ -111,9 +119,9 @@ def lathe(at, prof, mat, axis='x', n=16, flat=.6): # prof: (radius, how far alon
 def plate(outline, a, b, mat, axis='y'): # a flat outline [(x, z)] from y a to b
     o = beam(outline, a, b, mat); o.data.transform(Matrix(((0, 1, 0, 0), (1, 0, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1)))); o.data.flip_normals(); return o
 def soft(o, w=.5, n=1): # its corners taken off
-    b = bmesh.new(); b.from_mesh(o.data); bmesh.ops.bevel(b, geom=[e for e in b.edges if len(e.link_faces) == 2 and e.calc_face_angle(0) > .8], offset=w * .01, segments=n, affect='EDGES', profile=.5, clamp_overlap=True)
+    b = bmesh.new(); b.from_mesh(o.data); cut = set(bmesh.ops.bevel(b, geom=[e for e in b.edges if len(e.link_faces) == 2 and e.calc_face_angle(0) > .8], offset=w * .01, segments=n, affect='EDGES', profile=.5, clamp_overlap=True)['faces'])
     for f in b.faces: f.smooth = True
-    for e in b.edges: e.smooth = len(e.link_faces) == 2 and e.calc_face_angle(4) < .9
+    for e in b.edges: e.smooth = len(e.link_faces) == 2 and e.calc_face_angle(4) < .9 and (all(f in cut for f in e.link_faces) or e.calc_face_angle(4) < .1)   # what is flat stays flat: no shading that swells towards its corners
     b.to_mesh(o.data); b.free(); return o
 def set_down(n0, at, yaw=0.): # what was made since n0, at the origin and looking along +X, put in its place
     m = Matrix.Translation(Vector(at) * .01) @ Matrix.Rotation(yaw, 4, 'Z'); [o.data.transform(m) for o in parts[n0:]]
@@ -124,6 +132,11 @@ def sq(w, h=None): h = h or w; return [(-w / 2, -h / 2), (w / 2, -h / 2), (w / 2
 def angle(w, t=.7): return [(0, 0), (w, 0), (w, t), (t, t), (t, w), (0, w)]
 def channel(w, h, t=.8): return [(-w / 2, -h / 2), (w / 2, -h / 2), (w / 2, -h / 2 + t), (-w / 2 + t, -h / 2 + t), (-w / 2 + t, h / 2 - t), (w / 2, h / 2 - t), (w / 2, h / 2), (-w / 2, h / 2)]
 def hbeam(w, h, t=.9): a, c = w / 2, h / 2; return [(-a, -c), (a, -c), (a, -c + t), (t / 2, -c + t), (t / 2, c - t), (a, c - t), (a, c), (-a, c), (-a, c - t), (-t / 2, c - t), (-t / 2, -c + t), (-a, -c + t)]
+def weld(pts, r=.8, mat='weld'): return tube(pts, r, mat if not isinstance(mat, str) else stuff(mat), 5) # a bead laid along a seam
+def seam(at, size, face, r=.8): # a bead right round a face of a box: at, size as box() has them; face: '+x', '-y', ...
+    i = 'xyz'.index(face[1]); s = 1 if face[0] == '+' else -1; j, k = [q for q in range(3) if q != i]; c = Vector(at); c[i] += s * size[i] / 2; P = []
+    for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1), (-1, -1)): v = c.copy(); v[j] += a * size[j] / 2; v[k] += b * size[k] / 2; P.append(v)
+    return [weld([a, b], r) for a, b in zip(P, P[1:])]
 def bolt(at, axis, mat, r=1.1, s=1): return lathe(at, [(r * 1.6, 0), (r * 1.6, .25 * s), (r, .25 * s), (r, 1.1 * s)], mat, axis, 6, .4)
 def tube(pts, r, mat, n=8): # a bent rod or cable
     p = [Vector(q) for q in pts]; V, F, u = [], [], None
@@ -190,7 +203,7 @@ def glowing(o): # its faces on their cell of the one picture of all that glows (
         for i in p.loop_indices:
             c = whole[me.loops[i].vertex_index]; u, v = ((c.dot(d) - a[j]) / max(b[j] - a[j], 1e-6) for j, d in enumerate((U, V)))
             if round_: u, v = .5, (c.z - lo[2]) / max(hi[2] - lo[2], 1e-6)
-            if kind == 'GX_Plasma': u, v = abs(math.atan2(c.y - mid.y, c.x - mid.x) * 1.5 / pi % 1 * 2 - 1), (c.z - lo[2]) / max(hi[2] - lo[2], 1e-6)   # round the ring and back, no seam
+            if kind in ('GX_Plasma', 'GX_Heat') and max(hi[0] - lo[0], hi[1] - lo[1]) > .8: u, v = abs(math.atan2(c.y - mid.y, c.x - mid.x) * 1.5 / pi % 1 * 2 - 1), (c.z - lo[2]) / max(hi[2] - lo[2], 1e-6)   # round the ring and back, no seam
             u, v = E + u * (1 - 2 * E), E + v * (1 - 2 * E); lay.data[i].uv = ((x0 + u * w) / shine_.N, 1 - (y0 + (1 - v) * h) / shine_.N)
 def glow_skin(out):
     if 'Glow!' in made: return made['Glow!']

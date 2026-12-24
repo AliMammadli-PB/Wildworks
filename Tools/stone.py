@@ -51,7 +51,8 @@ float s=RAMP(n.z*.6+N.z*.4+(fine.r-.5)*.4,1.02-.62*snow,.1)*step(.06,snow);
   const float z=300, e=15; float3 c=C.SampleGrad(CSampler,float3(P.xy/z,e),DX.xy/z,DY.xy/z).rgb; float2 b=UnpackNormalMap(B.SampleGrad(BSampler,float3(P.xy/z,e),DX.xy/z,DY.xy/z)).xy;
   c=saturate(c*1.22); c=lerp(c,dot(c,.3333)*float3(.96,1,1.05),.35); col=lerp(col,c,s); n=normalize(lerp(n,normalize(N+float3(b,.4)),s*.85)); rough=lerp(rough,.62,s); ao=lerp(ao,1,s*.7);
 }
-float reach=Foot*(.35+1.1*saturate(fine.r*.75+big.g*.5-.12)), f=(1-smoothstep(reach*.3,reach,up))*there;
+float lie=smoothstep(.15,.55,N.z);   // the ground's picture is laid on from straight above and is drawn out 1/N.z times: long streaks on a steep face, which so keeps its own stone down to a hand's breadth
+float reach=lerp(min(Foot,14),Foot,lie)*(.35+1.1*saturate(fine.r*.75+big.g*.5-.12)), f=(1-smoothstep(reach*.3,reach,up))*there;
 col*=lerp(1,.74,saturate(1-up/(Foot*2.6))*there*(1-f)*(1-s));   // what the rain throws up
 col=lerp(col,GC,f); n=normalize(lerp(n,GN,f*.85)); rough=lerp(rough,GR,f); ao=lerp(ao,.9,f);
 float bank=smoothstep(.55,.95,g2.r)*(1-vale)*(1-snow), soak=saturate(max(bank*saturate(1.5-up/40),sand*RAMP(-P.z,1290,70)))*(1-f);

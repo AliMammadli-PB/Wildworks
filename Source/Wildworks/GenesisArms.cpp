@@ -184,7 +184,7 @@ static void Wrap(const FGXBody& B,float Handle,FGXPose& To,FVector2D Centre)
 				if(I==B.Arm[Side][2]){Up=Up*B.HandInGrip[Side];break;}
 				Up=Up*B.RestLocal[I];
 			}
-			const double Sense=Side?-1.:1.,Ring=Clear+.15;
+			const double Sense=Side?-1.:1.,Ring=Clear+.55;
 			float Off=0;
 			for(int K=0;K<3;K++)
 			{

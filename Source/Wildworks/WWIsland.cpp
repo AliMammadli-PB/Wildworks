@@ -720,7 +720,11 @@ void AWWIsland::PlantGroups(int32 Kind, FIntPoint Tile, FTile& Mine)
 			{
 				const FBoxSphereBounds B = Piece.Mesh->GetBounds();
 				const double Meant = Hangs(B, FTransform(Piece.Turn.Quaternion(), FVector(0, 0, Piece.At.Z * Size), FVector(Scale)), true);
-				Spot.AddToTranslation(FVector(0, 0, -FMath::Clamp(Hangs(B, Spot) - Meant, 0., .7 * Tall)));
+				// A rock on a steep slope showed its open underside, up to a metre and a half of it: down till its whole rim is in, and none at all where that would bury it.
+				const double Height = 2 * B.BoxExtent.Z * Scale;
+				const double Rim = Loose(Piece.Mesh.Get(), Spot) + (Piece.Mesh->GetName().StartsWith(TEXT("GX_")) ? 3 * Scale : -FMath::Min(12., .1 * Height));
+				if (Rim > .62 * Height) { Kept[Q] = false; continue; }
+				Spot.AddToTranslation(FVector(0, 0, -FMath::Max(FMath::Clamp(Hangs(B, Spot) - Meant, 0., .7 * Tall), Rim)));
 			}
 			(Tall < 30 ? Heap.Near : Tall < 90 ? Heap.Mid : Heap.Far).Add(Spot);
 		}

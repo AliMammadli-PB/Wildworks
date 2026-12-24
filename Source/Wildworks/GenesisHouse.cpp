@@ -11,6 +11,9 @@
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMeshActor.h"
 #include "Engine/World.h"
+#if WITH_EDITOR
+#include "StaticMeshCompiler.h"
+#endif
 
 namespace WWHouse
 {
@@ -175,6 +178,10 @@ void UGenesisSession::HouseTest()
 	auto Walks=[&]{return !C->GetWorld()->SweepSingleByChannel(H1,At(360,0,Tall+8),At(100,0,Tall+8),FQuat::Identity,ECC_Pawn,Man,Q1);};
 	Expect(C->GetWorld()->LineTraceSingleByChannel(H1,At(0,60,160),At(0,60,-60),ECC_Visibility,Q1)&&FMath::Abs(H1.ImpactPoint.Z-U.Pos.Z)<4,TEXT("he stands on its floor"));
 	Expect(C->GetWorld()->LineTraceSingleByChannel(H1,At(0,60,160),At(0,60,700),ECC_Visibility,Q1),TEXT("the roof is over his head"));
+#if WITH_EDITOR
+	UStaticMesh* Leaf=Model("PlayerHouseDoor"); // the editor may still be building it, and until then it has no body
+	FStaticMeshCompilingManager::Get().FinishCompilation(MakeArrayView(&Leaf,1));
+#endif
 	Expect(!Walks(),TEXT("the shut door stops him"));
 	S->Units.Last().Progress=1;SwingDoor(S->Units.Last(),Bodies.Last(),true);
 	Expect(Walks(),TEXT("through the open one he walks in"));

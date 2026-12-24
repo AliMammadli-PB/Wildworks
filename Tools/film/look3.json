@@ -75,7 +75,7 @@
   {
    "name": "Look_514",
    "shot": 514,
-   "frame": 100
+   "frame": 60
   },
   {
    "name": "Look_522",
@@ -95,7 +95,12 @@
   {
    "name": "Look_299",
    "shot": 299,
-   "frame": 60
+   "frame": 120
+  },
+  {
+   "name": "Look_299b",
+   "shot": 299,
+   "frame": 230
   }
  ]
 }

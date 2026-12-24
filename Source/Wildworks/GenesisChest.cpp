@@ -205,13 +205,6 @@ void UGenesisSession::DrawChest(AWWHUD& H, float W, float K)
 	HoverCell = On;
 	DrawToast(H, K);
 }
-void UGenesisSession::DrawToast(AWWHUD& H, float K)
-{
-	if (ToastTime <= 0) return;
-	H.DrawRect(GXC::Ink, 36 * K, 52 * K, FMath::Max(460.f, Toast.Len() * 8.6f + 48) * K, 51 * K);
-	H.DrawRect(GXC::Green, 36 * K, 52 * K, 4 * K, 51 * K);
-	H.Text(Toast, 58, 64, GXC::Text, .84f);
-}
 // ---- dev: part of -gxeratest
 void UGenesisSession::ChestTest()
 {

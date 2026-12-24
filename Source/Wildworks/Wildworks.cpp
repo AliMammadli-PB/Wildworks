@@ -93,7 +93,7 @@ class FWildworksModule : public FDefaultGameModuleImpl
 						]
 						+SVerticalBox::Slot().AutoHeight().Padding(0,12,0,0)
 						[
-							SNew(SBox).HeightOverride(22)
+							SNew(SBox).HeightOverride(8)
 							[
 								SNew(SOverlay)
 								+SOverlay::Slot()[SNew(SBorder).BorderImage(White).BorderBackgroundColor(FLinearColor::FromSRGBColor(FColor(0x18,0x24,0x2A)))]

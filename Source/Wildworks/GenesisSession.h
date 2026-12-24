@@ -845,7 +845,11 @@ public:
 	void Sort(); // recipes and shelves hold what has been discovered
 	void DrawGoals(AWWHUD& H,float W,float K);
 	void DrawEra(AWWHUD& H,float W,float K);
-	void DrawPower(AWWHUD& H,float W,float K);
+	void DrawPower(AWWHUD& H,float W,float K,float Top);
+	// GenesisPanels.cpp
+	float DrawMachine(AWWHUD& H,const FGXUnit& U,float W,float K);
+	void DrawNotice(AWWHUD& H,const FString& Said,float W,float K,bool bBad);
+	void DrawWords(AWWHUD& H,const FString& Who,const FString& Said,float Foot,float W,float K);
 	void Cycle(); // the machine looked at takes its next recipe
 	void Discover();
 	void Meet(int32 E); // its goals, as if they had been played

@@ -181,10 +181,10 @@ void UGenesisSession::DrawTitle(AWWHUD& H, float W, float K)
 			if (On) P.Box(R.Min.X, R.Min.Y, 5, R.GetSize().Y, Copper);
 			P.Write(Says, R.Min.X + 252, R.Min.Y + 36, 42, On ? FLinearColor::White : Hex(0xC3CECD), TEXT("SemiBold"));
 			P.Write(FString::Printf(TEXT("%s %d, %s %d"), *GX("Dövr", "Era", "Çağ"), G.Era + 1, *GX("gün", "day", "gün"), FMath::FloorToInt32((G.Time / 180 + 8) / 24) + 1), R.Min.X + 252, R.Min.Y + 76, 19, Text);
-			P.Squeeze(FString::Printf(TEXT("Slot %d, "), Last) + Played(G.Time), R.Min.X + 252, R.Min.Y + 102, 19, 296, Mist);
+			P.Squeeze(FString::Printf(TEXT("Slot %d, "), Last) + Played(G.Time), R.Min.X + 252, R.Min.Y + 102, 19, 296, Smoky);
 		}
 		if (SaveLost) P.Write(GX("Saxlanmış oyunlardan biri açılmır: faylı zədələnib", "One of the saved games cannot be opened: its file is damaged", "Kayıtlı oyunlardan biri açılmıyor: dosyası bozulmuş"), 98, 956, 19, Red);
-		P.Write(Version, W - 64, 1026, 18, Mist, nullptr, 2);
+		P.Write(Version, W - 64, 1026, 18, Smoky, nullptr, 2);
 		Told();
 		DrawTaps(P, 96, { { TEXT("Up|Down"), GX("Seç", "Select", "Seç"), 0 }, { TEXT("Enter"), GX("Təsdiq", "Confirm", "Onayla"), 9 } });
 		return;
@@ -192,7 +192,7 @@ void UGenesisSession::DrawTitle(AWWHUD& H, float W, float K)
 
 	P.Box(0, 0, W, 1080, Hex(0x0A1013, .84f));
 	P.Write(GX("Yeni oyun", "New game", "Yeni oyun"), 96, 76, 54, Text, TEXT("Bold"));
-	P.Write(GX("Necə oynamaq istəyirsən?", "How do you want to play?", "Nasıl oynamak istiyorsun?"), 98, 132, 20, Mist);
+	P.Write(GX("Necə oynamaq istəyirsən?", "How do you want to play?", "Nasıl oynamak istiyorsun?"), 98, 132, 20, Smoky);
 	for (int32 I = 0; I < UE_ARRAY_COUNT(Maps); I++)
 	{
 		const FBox2D R = CardBox(I, W);
@@ -202,7 +202,7 @@ void UGenesisSession::DrawTitle(AWWHUD& H, float W, float K)
 		float Y = R.Min.Y + Picture + 38;
 		P.Write(Tr(Maps[I].Az, Maps[I].En, Maps[I].Tr), R.Min.X + 28, Y, 36, Text, TEXT("SemiBold"));
 		Y += 38;
-		for (const FString& Note : P.Lines(Tr(Maps[I].AzNote, Maps[I].EnNote, Maps[I].TrNote), 19, CW - 56)) { P.Write(Note, R.Min.X + 28, Y, 19, Mist); Y += 27; }
+		for (const FString& Note : P.Lines(Tr(Maps[I].AzNote, Maps[I].EnNote, Maps[I].TrNote), 19, CW - 56)) { P.Write(Note, R.Min.X + 28, Y, 19, Smoky); Y += 27; }
 		P.Box(R.Min.X + 28, R.Max.Y - 56, CW - 56, 1, Dim);
 		const int32 Free = FreeSlot();
 		P.Squeeze(Free ? FString::Printf(TEXT("Slot %d "), Free) + GX("boşdur, yeni oyun ora yazılacaq", "is free, the new game goes there", "boş, yeni oyun oraya yazılacak") : GX("Bütün slotlar doludur, birini seçəcəksən", "All slots are taken, you will pick one", "Bütün slotlar dolu, birini seçeceksin"), R.Min.X + 28, R.Max.Y - 28, 19, CW - 56, Free ? Green : Copper);
@@ -223,7 +223,7 @@ void UGenesisSession::DrawTitle(AWWHUD& H, float W, float K)
 		if (On) { P.Box(R, Glow); P.Box(R.Min.X, R.Min.Y, 5, R.GetSize().Y, Copper); }
 		else if (bOver) P.Box(R, Hair);
 		P.Write(Tr(GXModes[I].Az, GXModes[I].En, GXModes[I].Tr), R.Min.X + 32, R.Min.Y + 36, 34, On ? FLinearColor::White : Hex(0xC3CECD), TEXT("SemiBold"));
-		P.Squeeze(Tr(GXModes[I].AzNote, GXModes[I].EnNote, GXModes[I].TrNote), R.Min.X + 32, R.Min.Y + 76, 19, MW - 60, Mist);
+		P.Squeeze(Tr(GXModes[I].AzNote, GXModes[I].EnNote, GXModes[I].TrNote), R.Min.X + 32, R.Min.Y + 76, 19, MW - 60, Smoky);
 	}
 	for (int32 I = 0; I < 2; I++)
 	{

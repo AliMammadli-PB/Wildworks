@@ -568,6 +568,7 @@ void AWWIsland::Plant(int32 Kind, FIntPoint Tile)
 		const FVector Up = FVector(Z - Zx, Z - Zy, Far).GetSafeNormal();
 		P.Z = Z;
 		if (Up.Z < K.Slope || Up.Z > K.Least) continue;
+		if (K.Ways & Blown && Snow(P) < .5f) continue; // a drift on bare rock looked like a white stone
 		if (K.Ways & Wades) // with its feet in still water, or beside it
 		{
 			const int32 Lake = Read(3, P);

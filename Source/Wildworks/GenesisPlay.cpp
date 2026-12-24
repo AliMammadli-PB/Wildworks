@@ -36,6 +36,7 @@ void UGenesisSession::CycleTool()
 }
 void UGenesisSession::Interact()
 {
+	if(S->Sites.IsValidIndex(Plot)){PlotHeld=PlotFeed(true)?.001f:0;return;}
  if(auto* Node=Cast<AWWResourceNode>(Focus.Get());Node&&!Node->bSpent&&Node->RequiredTool==EWWTool::Pickaxe)
  {
   if(C->Inventory->CountOf("Pick")==0){Feedback(GXT("Külüng lazımdır: iş masasında düzəlt","It needs a pickaxe: make one at the workbench","Kazma gerekli: tezgahta yap"));return;}
@@ -478,7 +479,7 @@ void UGenesisSession::Command(int32 Key)
 	if(bAsk&&Key!=20&&Key!=14){bAsk=false;if(Key==1||Key==10||Key==15)return;}
 	if(Planning())
 	{
-		if(Key==18){PlanTurn+=90;PlanNext=0;C->Sound(C->UiMove,.3f);return;}
+		if(Key==18||Key==11||Key==12){PlanTurn+=Key==12?-90:90;PlanNext=0;C->Sound(C->UiMove,.3f);return;}
 		if(Key==20){PlacePlan();return;}
 		if(Key!=13&&Key!=14&&Key!=21&&Key!=23){DropPlan();C->Sound(C->UiBack,.35f);if(Key==24||Key==10||Key==15)return;}
 	}
@@ -580,17 +581,31 @@ void UGenesisSession::Command(int32 Key)
 			if(Key==11||Key==12){BeltUp=FMath::Clamp(BeltUp+(Key==11?50:-50),0,600);C->Sound(C->UiMove,.3f);return;}
 			if(Key==18){if(!BeltPosts.IsEmpty()){BeltPosts.Pop();C->Sound(C->UiBack,.35f);}return;}
 		}
-		if(Key==18)Yaw+=90;
-		if((Key==11||Key==12)&&(Building=="RoofSlope"||Building=="RoofPeak")){const float Was=Yaw;Select(Building=="RoofSlope"?"RoofPeak":"RoofSlope");Yaw=Was;return;}
-		if((Key==11||Key==12)&&Building=="Platform"){Raise=FMath::Clamp(Raise+(Key==11?100:-100),0,3000);C->Sound(C->UiMove,.3f);}
+		if(Key==18||Key==11||Key==12)
+		{
+			// One rule for all that is placed: the wheel turns it, with the key for running held it changes its height or its shape.
+			auto* PC=Cast<APlayerController>(C->GetController());
+			if(Key!=18&&PC&&PC->IsInputKeyDown(WWKey("Run")))
+			{
+				if(Building=="RoofSlope"||Building=="RoofPeak"){const float Was=Yaw;Select(Building=="RoofSlope"?"RoofPeak":"RoofSlope");Yaw=Was;}
+				else if(Building=="Platform"){Raise=FMath::Clamp(Raise+(Key==11?100:-100),0,3000);C->Sound(C->UiMove,.3f);}
+			}
+			else Swivel(Key==18?0:Key==11?1:-1);
+			return;
+		}
 		if(Key==20)Place();
 		return;
 	}
 	if(Key==1)Interact();
-	if(Key==2){Undoing=.001f;UndoUnit=Unit;UndoLink=Link;} // a tap took down a full chest: it has to be held
+	if(Key==2){Undoing=.001f;UndoUnit=Unit;UndoLink=Link;UndoPlot=Plot;} // a tap took down a full chest: it has to be held
 	if(Key==19)CycleTool();
 	if(Key==20)
 	{
+		if(S->Sites.IsValidIndex(Plot)) // a click on a plan puts in all he carries for it
+		{
+			if(PlotFeed(false,true)){const int32 Now1=S->Sites.IsValidIndex(Plot)?S->Sites[Plot].U.Id:0;while(S->Sites.IsValidIndex(Plot)&&S->Sites[Plot].U.Id==Now1&&PlotFeed(false,true)) {}C->Sound(C->PickSounds,.6f);return;}
+			PlotFeed(true); // why not, and the blow is struck as ever
+		}
 		if(S->Held.IsNone())
 		{
 			JabLeft=!JabLeft;
@@ -936,8 +951,8 @@ void UGenesisSession::Tick(float Dt)
 	if(Undoing>0)
 	{
 		const bool bHeld=PC->IsInputKeyDown(WWKey("Undo"));
-		if(C->bBuild||IsModal()||Unit!=UndoUnit||Link!=UndoLink)Undoing=0;
-		else if(!bHeld){Undoing=0;if(Unit>=0||Link>=0||SeaKey()==2)Feedback(FString::Printf(TEXT("%s   %s"),*WWKeyName(WWKey("Undo")),*GXT("Sökmək üçün basılı saxla","Hold it to take this down","Sökmek için basılı tut")));}
+		if(C->bBuild||IsModal()||Unit!=UndoUnit||Link!=UndoLink||Plot!=UndoPlot)Undoing=0;
+		else if(!bHeld){Undoing=0;if(Unit>=0||Link>=0||Plot>=0||SeaKey()==2)Feedback(FString::Printf(TEXT("%s   %s"),*WWKeyName(WWKey("Undo")),*GXT("Sökmək üçün basılı saxla","Hold it to take this down","Sökmek için basılı tut")));}
 		else if((Undoing+=Dt)>=UndoHold){Undoing=0;Remove();}
 	}
 	if(!C->bPack)bOnMake=false;
@@ -998,12 +1013,13 @@ void UGenesisSession::Tick(float Dt)
  }
 #endif
  if(!IsModal())LookAt();
+ PlotTick(Dt,HoldMine);
  if(!HoldMine){Swept.Reset();Tried.Reset();}
  if(!IsModal()&&!C->bBuild&&Action<=0&&HoldMine)
  {
   auto* Node=Cast<AWWResourceNode>(Focus.Get());
   if(Node&&!Node->bSpent&&Node->RequiredTool==EWWTool::Pickaxe)Interact();
-  else if(Unit<0&&Focus.Get()!=Station.Get()&&!C->bPack&&!C->bMenu&&!Frozen())Gather(); // E held: takes whatever the crosshair passes over
+  else if(Unit<0&&Plot<0&&PlotHeld<=0&&Focus.Get()!=Station.Get()&&!C->bPack&&!C->bMenu&&!Frozen())Gather(); // E held: takes whatever the crosshair passes over
  }
  else if(!IsModal()&&!C->bBuild&&HoldMine&&Pending=="Grab"&&Items.IsValidIndex(Pickup))Swept.AddUnique(Items[Pickup].Model); // the hand is busy: it is next
 #if !UE_BUILD_SHIPPING

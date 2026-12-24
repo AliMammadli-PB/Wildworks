@@ -287,11 +287,12 @@ void UGenesisSession::DrawToast(AWWHUD& H,float K)
 {
 	if (ToastTime<=0) return;
 	FGXPaint P(H,H.Canvas->ClipX/K,K);
-	const auto Rows=P.Lines(Toast,19,620);
-	float Wide=0;
-	for (const FString& Row:Rows) Wide=FMath::Max(Wide,P.Long(Row,19));
-	P.Box(36,52,Wide+52,24+28*Rows.Num(),GXC::Panel);P.Box(36,52,4,24+28*Rows.Num(),GXC::Copper);
-	for (int32 I=0;I<Rows.Num();I++) P.Write(Rows[I],64,78+28*I,19,GXC::Text);
+	const auto Rows=P.Lines(Toast,20,620);
+	float Wide=252;
+	for (const FString& Row:Rows) Wide=FMath::Max(Wide,P.Long(Row,20));
+	const float High=20+28*Rows.Num();
+	P.Box(36,52,Wide+48,High,GXC::Panel);P.Box(36,52,4,High,GXC::Copper);
+	for (int32 I=0;I<Rows.Num();I++) P.Write(Rows[I],60,76+28*I,20,GXC::Text);
 }
 // A few lines somebody says or that are read, on a dark ground with the copper edge: Top is counted from the foot up.
 void UGenesisSession::DrawWords(AWWHUD& H,const FString& Who,const FString& Said,float Foot,float W,float K)

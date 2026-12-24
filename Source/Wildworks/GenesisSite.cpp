@@ -291,6 +291,17 @@ void UGenesisSession::DrawBuildBar(AWWHUD& H,float W,float K)
 				:!StartId?GX("Çıxış və ya giriş seç","Select an output or an input","Çıkış veya giriş seç")
 				:StartOut?bLaid?GX("Giriş seç və ya yerə dirək qoy","Select an input, or set a post on the ground","Giriş seç veya yere direk koy"):GX("Giriş seç","Select an input","Giriş seç")
 				:bLaid?GX("Çıxış seç və ya yerə dirək qoy","Select an output, or set a post on the ground","Çıkış seç veya yere direk koy"):GX("Çıxış seç","Select an output","Çıkış seç");
+			// What is aimed at, how far it is and what speaks against it.
+			if (StartId&&Led.bOk&&Led.bSure)
+			{
+				const auto* At=Ports.IsValidIndex(PortHot)&&S->Units.IsValidIndex(Ports[PortHot].At)?&S->Units[Ports[PortHot].At]:nullptr;
+				const int32* Begun=S->Index.Find(StartId);
+				const bool bHigh=At&&Begun&&At->Kind=="Tower"&&S->Units[*Begun].Kind=="Tower";
+				const double Long=!Led.Longs.IsEmpty()?Led.Longs.Last():At&&Begun?FVector::Dist(S->Units[*Begun].Pos,At->Pos):FVector::Dist(Led.A,Led.B),Most=bLaid?BeltMost:bHigh?10000:3000;
+				State=!Led.Met.IsEmpty()?Led.Met:(At?Name(At->Kind):bBendEnd?GX("Konveyer burada bitir","The belt ends here","Bant burada bitiyor"):GX("Dirək","A post","Direk"))+FString::Printf(TEXT("   %.0f / %.0f m"),Long/100,Most/100);
+				Mark=Led.Met.IsEmpty()?GXC::HoloFits:GXC::HoloBad;
+			}
+			else if (!StartId&&Ports.IsValidIndex(PortHot)&&S->Units.IsValidIndex(Ports[PortHot].At)) State=Name(S->Units[Ports[PortHot].At].Kind)+TEXT("   ")+(Of=="Wire"?GX("Yuva","Socket","Priz"):Ports[PortHot].Out?GX("Çıxış","Output","Çıkış"):GX("Giriş","Input","Giriş"));
 			Keys.Add({{Strikes},GX("Seç","Select","Seç")});
 			if (bLaid&&StartId) Keys.Add({{WheelM},GX("Hündürlük","Height","Yükseklik")+FString::Printf(TEXT("  %.1f m"),(62+BeltUp)/100.f)});
 			if (bLaid&&StartId) Keys.Add({{WWKeyName(WWKey("Run")),WheelM},GX("Dönmə","Turns","Dönüş")+TEXT("  ")+(BeltForm==1?GX("45° və 90°","45° and 90°","45° ve 90°"):BeltForm==2?GX("yalnız 90°","90° only","yalnızca 90°"):GX("sərbəst","free","serbest"))});

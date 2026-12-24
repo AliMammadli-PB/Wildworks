@@ -285,18 +285,18 @@ void UGenesisSession::Snap(FVector P,FVector Way,int32 Form,FVector& At,float& T
 	At.X=To.X;At.Y=To.Y;
 }
 // What speaks against this way, in words; empty: nothing.
-FString UGenesisSession::Unfit(FVector P,FVector WayA,FVector Q,FVector WayB,const FGXLay& Lay,int32 From,int32 To) const
+FString UGenesisSession::Unfit(FVector P,FVector WayA,FVector Q,FVector WayB,const FGXLay& Lay,int32 From,int32 To,int32* By) const
 {
 	for (const double Long:Lengths(P,WayA,Q,WayB,Lay)) if (Long>BeltMost+1)
 		return Tr(TEXT("Çox uzundur"),TEXT("Too long"),TEXT("Çok uzun"))+FString::Printf(TEXT("   %.0f / %.0f m.   "),FMath::CeilToDouble(Long/100),BeltMost/100)+Tr(TEXT("Araya dirək qoy"),TEXT("Set a post between"),TEXT("Araya direk koy"));
 	for (const FSpan& G:Spans(P,WayA,Lay,Q,WayB)) if (Tightest(G)<50)
 		return Tr(TEXT("Dönmə çox sıxdır, ən kiçik radius 0,5 m"),TEXT("The turn is too tight, the least radius is 0.5 m"),TEXT("Dönüş çok dar, en küçük yarıçap 0,5 m"));
-	if (const FString Met=InTheWay(Route(P,WayA,Q,WayB,false,Lay),From,To);!Met.IsEmpty())
+	if (const FString Met=InTheWay(Route(P,WayA,Q,WayB,false,Lay),From,To,By);!Met.IsEmpty())
 		return Tr(TEXT("Yolun üstündədir: "),TEXT("In the way: "),TEXT("Yolun üstünde: "))+Met+Tr(TEXT(". Yolu dirəklərlə ətrafından apar"),TEXT(". Lead it round on posts"),TEXT(". Yolu direklerle çevresinden götür"));
 	return FString();
 }
 // What a belt or a pipe on this way would run through, by name: the ground, a machine, a tree. Empty: it is free. Walls let it through.
-FString UGenesisSession::InTheWay(const TArray<FVector>& Way,int32 From,int32 To) const
+FString UGenesisSession::InTheWay(const TArray<FVector>& Way,int32 From,int32 To,int32* By) const
 {
 	const auto* Isle=AWWIsland::Of(C);
 	FCollisionQueryParams Q;Q.AddIgnoredActor(C);SkipUnits(Q);
@@ -321,7 +321,7 @@ FString UGenesisSession::InTheWay(const TArray<FVector>& Way,int32 From,int32 To
 				if (S->Def(U.Kind)->Power==0&&!UGenesisSave::Crate(U.Kind)&&U.Kind!="Tank"&&U.Kind!="Bench"&&U.Kind!="Kiln") continue;
 				if (U.Kind=="Lamp"||U.Kind=="Windmill") continue; // thin at the foot
 				const auto* M=Bodies[N].Body->GetStaticMeshComponent();
-				if (M->GetStaticMesh()&&M->GetStaticMesh()->GetBoundingBox().ExpandBy(-6).IsInside(M->GetComponentTransform().InverseTransformPosition(P))) return Name(U.Kind);
+				if (M->GetStaticMesh()&&M->GetStaticMesh()->GetBoundingBox().ExpandBy(-6).IsInside(M->GetComponentTransform().InverseTransformPosition(P))) {if (By) *By=U.Id;return Name(U.Kind);}
 			}
 		}
 		FHitResult Hit;

@@ -449,6 +449,8 @@ void AWWResourceNode::Tick(float Dt)
 		{
 			const FVector Whirl = Body->GetPhysicsAngularVelocityInRadians();
 			if (const float Roll = Whirl | Up; FMath::Abs(Roll) > .02f) Body->SetPhysicsAngularVelocityInRadians(Whirl - Up * (Roll * (1.f - FMath::Exp(-8.f * Dt))));
+			if (Landed > 3.f) Body->SetLinearDamping(Landed); // a heavy one that still creeps downhill digs itself in
+			Surface();
 		}
 		if (UE_LOG_ACTIVE(LogTemp, VeryVerbose) && FMath::Fmod(Falling, .5f) < Dt)
 			UE_LOG(LogTemp, VeryVerbose, TEXT("GENESIS tree falling %.1f s: up %.2f, crown speed %.0f, middle %.0f cm from the stump and %.0f high, landed %.1f, leans to %.0f"), Falling, Up.Z, Speed, FVector::Dist2D(Body->GetComponentLocation(), RestLocation), Body->GetComponentLocation().Z - RestLocation.Z, Landed, Up.Rotation().Yaw);
@@ -535,6 +537,29 @@ void AWWResourceNode::ClearLog()
 	if (Body) { Body->DestroyComponent(); Body = nullptr; }
 }
 
+// On a slow computer a frame is long, and the thin trunk's end is through the ground between one and the next: the ground is a skin with
+// nothing under it, and the whole tree was gone. With its middle under the land and nothing below it, it is laid on the land where it went in.
+void AWWResourceNode::Surface()
+{
+	const auto* Game = Watcher();
+	const FVector Middle = Body->GetComponentLocation();
+	FHitResult Under;
+	FCollisionQueryParams Ask(NAME_None, true, this);
+	if (!Game || GetWorld()->LineTraceSingleByChannel(Under, Middle, Middle - FVector(0, 0, 20000), ECC_WorldStatic, Ask)) return;
+	const FVector Over = Game->Land(Middle);
+	if (Over.Z < Middle.Z || Over.Z > Middle.Z + 20000) return; // no land here at all
+	FVector Along = Body->GetUpVector().GetSafeNormal2D();
+	if (Along.IsZero()) Along = FRotator(0, FallYaw, 0).Vector();
+	Along *= Body->GetScaledCapsuleHalfHeight() * .8f;
+	const FVector Butt = Game->Land(Middle - Along), Top = Game->Land(Middle + Along);
+	const FVector Rest(Middle.X, Middle.Y, FMath::Max(Over.Z, (Butt.Z + Top.Z) * .5) + Body->GetScaledCapsuleRadius());
+	Body->SetWorldLocationAndRotation(Rest, FQuat::FindBetweenVectors(Body->GetUpVector(), (Top - Butt).GetSafeNormal()) * Body->GetComponentQuat(), false, nullptr, ETeleportType::TeleportPhysics);
+	Body->SetPhysicsLinearVelocity(FVector::ZeroVector);
+	Body->SetPhysicsAngularVelocityInRadians(FVector::ZeroVector);
+	UE_LOG(LogTemp, Display, TEXT("GENESIS tree went through the ground %.1f s into the fall and is laid on it, %.0f cm up"), Falling, Rest.Z - Middle.Z);
+	Thud();
+}
+
 // The trunk parts from the stump at the cut. The actor stays where it always stood and goes on as its own foot, drawn up to
 // the cut; what was above it is handed to a capsule as long and as thick as that part, which the physics engine owns.
 // ponytail: each machine topples its own copy, so two players can see the trunk come to rest a little differently.
@@ -611,6 +636,7 @@ void AWWResourceNode::Release()
 		Mesh->SetVisibility(SpentMesh != nullptr);
 		Mesh->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
 	}
+	Body->SetUseCCD(true); // it is thin and its end is fast: see Surface
 	if (!LooseTrunk())
 	{
 		// The crown reaches far out from the trunk and is slow to turn about it: a third of the weight, half way out to its edge.

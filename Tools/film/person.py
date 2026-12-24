@@ -307,8 +307,9 @@ def metal(name, rgb=(.42, .38, .30), rough=.38): m = D.materials.new(name); m.us
 def zipper(c, z0, z1, x, tape, teeth, pitch=.0032):
     """Two rows of teeth on two bands of tape, down the front of the draped cloth, and a slider with its tab."""
     z = np.arange(z0, z1, pitch); q = c.front(np.full(len(z), x), z); p, n = c.at(q)
-    for _ in range(6): p[1:-1] = (p[:-2] + p[2:]) * .25 + p[1:-1] * .5; n = unit(n)
-    up = unit(np.gradient(p, axis=0)); side = unit(np.cross(n, up)); p = p + n * .0030; v, f = [], []; box = np.array([(a, b, c_) for a in (-1, 1) for b in (-1, 1) for c_ in (-1, 1)]); quad = [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)]
+    for _ in range(6): p[1:-1] = (p[:-2] + p[2:]) * .25 + p[1:-1] * .5; n[1:-1] = (n[:-2] + n[2:]) * .25 + n[1:-1] * .5; n = unit(n)
+    up = unit(np.gradient(p, axis=0)); side = unit(np.cross(n, up)); from scipy.spatial import cKDTree; near = cKDTree(c.p).query_ball_point(p, .015); lift = np.array([min(max([0.] + [float((c.p[j] - o) @ m_) for j in js]), .012) for o, m_, js in zip(p, n, near)]); w_ = 5; pad = np.pad(lift, w_, 'edge'); lift = np.max([pad[i:len(pad) - 2 * w_ + i] for i in range(2 * w_ + 1)], 0)  # the band rides over each crease instead of diving under it
+    p = p + n * (.0032 + lift)[:, None]; v, f = [], []; box = np.array([(a, b, c_) for a in (-1, 1) for b in (-1, 1) for c_ in (-1, 1)]); quad = [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)]
     for i in range(len(p)):
         s = 1 if i % 2 else -1; o = p[i] + side[i] * .0013 * s; k = len(v); v += [o + side[i] * a * .0021 + up[i] * b * .00095 + n[i] * c_ * .0011 for a, b, c_ in box]; f += [[k + j for j in t] for t in quad]
     m = D.meshes.new('Zip'); m.from_pydata([tuple(x_) for x_ in v], [], f); o = finish('Zip', m, teeth, 0, 0); o.modifiers.clear(); b = o.modifiers.new('b', 'BEVEL'); b.width = .0004; b.segments = 2

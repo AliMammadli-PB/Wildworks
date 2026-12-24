@@ -22,7 +22,7 @@ touches or was asked to touch. This file states facts found; it is not legal adv
 - `GX_Friends` (`Art/blender/friends.py`): the same base body, CC0, under our own clothes, with a face in plain colours; the boat is our own.
 - `GX_Bag` (`Art/blender/bag.py`): our own shape; surfaces drawn by the script or CC0 (Poly Haven linen and leather). Not the survival character's rucksack.
 - `GX_OutcropClay` (`Art/blender/clay.py`): our own shape; surfaces mud_cracked_dry_riverbed_002 and brown_mud_03 (Poly Haven, CC0).
-- `GX_Shingle1-3`, `GX_Scree1-3` (`Art/blender/stonebeds.py`): our own shapes, the shingle's relief raised from the height picture; surfaces from Poly Haven `ganges_river_pebbles` and `rock_face_03` (CC0).
+- `GX_Shingle1-7`, `GX_Scree1-5` (`Art/blender/stonebeds.py`): our own shapes, the shingle's relief raised from the height picture; surfaces from Poly Haven `ganges_river_pebbles` and `rock_face_03`, the rubble toned after `rocks_ground_09` (CC0).
 - `GX_Tree_*` (`Art/blender/species.py`): our own shapes; leaves cut from ambientCG LeafSet001-030, bark from ambientCG Bark001-016, all CC0; birch and palm bark and snow are our own pictures.
 - `GX_BlueCup`, `GX_Badge*`, `GX_TapeBox`, `GX_TapeShutter`, `GX_WageEnvelope`, `GX_HandCounter` (`Art/blender/story.py`): our own shapes, drawings and lettering; steel and wood from Poly Haven (CC0). `GX_Boot`: Poly Haven `rubber_boots`, `GX_WorkGlove`: Poly Haven `garden_gloves_01` (both CC0), repainted, the maker's word on the boot taken out.
 

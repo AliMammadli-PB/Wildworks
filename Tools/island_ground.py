@@ -158,8 +158,8 @@ Nor=normalize(nor); Arh=float3(o.r,lerp(lerp(o.g,o.g*.55,soak),.06,pool),1);
 return col;'''
 GRASS = LAND.replace('NZ(9000)', 'Nz.SampleLevel(NzSampler,P/9000,0).rgb').replace('NZ(1900)', 'Nz.SampleLevel(NzSampler,P/1900,0).rgb').replace('NZ(520)', 'Nz.SampleLevel(NzSampler,P/520,0).rgb') + '''
 float soft=(1-hi)*(1-saturate(snow*1.6))*(1-stones)*(1-RAMP(wet,.86,.1)*(1-fen)), bare=1-RAMP(snow,.12,.2);
-float shingle=saturate(sand*(1-hi)*RAMP(b,.645,.04)+RAMP(stones,.3,.3))*bare*RAMP(N.z,.86,.05);   // where GROUND shows its pebbles (w[19]): the same stones, standing up
-float scree=saturate(hi*(1-dry)*(1-RAMP(a,.5,.08))*RAMP(n12.r,.4,.12))*bare*RAMP(N.z,.8,.05);   // and its rubble (w[11]), with paths left between; the steep rock is a wall and carries none
+float shingle=saturate(sand*(1-hi)*RAMP(b,.58,.075)+RAMP(stones,.3,.3))*bare*RAMP(N.z,.86,.05);   // where GROUND shows its pebbles (w[19]): the same stones, standing up, and the last of them a step or two out on the sand
+float scree=saturate(hi*(1-dry)*(1-RAMP(a,.48,.12))*RAMP(n12.r,.36,.18))*bare*RAMP(N.z,.8,.05);   // and its rubble (w[11]), with paths left between; the steep rock is a wall and carries none
 Two=float4(oldw*.9*RAMP(b,.4,.15)*soft, oldw*.8*soft+fen*.15*soft, (hi*.7+heath*.5*RAMP(b,.5,.15)+dry*.6*RAMP(a,.58,.08)+sand*.35*RAMP(b,.6,.08))*(1-saturate(snow*2))+stones*.9, shingle);
 Walk=float4(saturate(oldw*(1-hi)),saturate(max(fen,bank*(1-stones))),saturate(hi),saturate(max(sand,dry*(1-hi)*(1-.7*RAMP(a,.62,.06)))));
 return float4(meadow*(1-.8*RAMP(n60.g,.7,.06))+fen*.35+heath*.3+oldw*.4*RAMP(b,.6,.1), meadow*RAMP(n60.g,.42,.14)*(1-RAMP(n60.g,.66,.05))+fen*.6*RAMP(b,.45,.15), heath*.8*RAMP(a,.38,.2)+sand*.2*RAMP(b,.55,.1)+dry*.05, 0)*soft+float4(0,0,0,scree);'''
@@ -221,8 +221,8 @@ GRASSES = dict(
     IsleLitter=(lambda: meshes('dry_branches_medium_01') + [ours(f'BarkBit{k}') for k in 'ABCD'], 16, 1800, 3000, .6, 1.2, False),
     IslePebble=(lambda: meshes('namaqualand_rocks_01') + meshes('rock_moss_set_01')[:3], 26, 1800, 3200, .12, .34, False),
     # The ground's own pebbles and rubble with relief (Art/blender/stonebeds.py), edge to edge; past thirty metres its picture is enough. -wwnostones: without
-    IsleShingle=(lambda: [ours(f'Shingle{n}') for n in (1, 2, 3)], 64, 1800, 3000, .8, 1.1, False),
-    IsleScree=(lambda: [ours(f'Scree{n}') for n in (1, 2, 3)], 56, 1800, 3000, .8, 1.25, False))
+    IsleShingle=(lambda: [ours(f'Shingle{n}') for n in (1, 2, 3, 4, 5, 6, 7)], 150, 1800, 3000, .8, 1.1, False),
+    IsleScree=(lambda: [ours(f'Scree{n}') for n in (1, 2, 3, 4, 5)], 95, 1800, 3000, .8, 1.25, False))
 def grasses():
     out = {}
     for name, (pool, density, start, stop, small, big, shadow) in GRASSES.items():

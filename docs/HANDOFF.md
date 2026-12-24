@@ -9,8 +9,8 @@ Mühərrik onsuz da 5.9-dur (ən yeni). Hərəsi ayrıca söndürülə bilir. D�
 |---|---|---|---|
 | `r.MegaLights.EnableForProject` (DefaultEngine.ini) | yox | 1 | `-wwnomega` |
 | Lampaların kölgəsi (`Shades`) | ən yaxın 6 (Epic), 14 (ən yüksək); soba və mədəndə yox | gecə, mədəndə və ya 3-dən çox lampa yananda hamısı; kölgə ayarı Epic-dən aşağı olsa köhnə qayda | `-wwnomega` |
-| Çınqıl (`IsleShingle`, `GX_Shingle1-3`) | yalnız yerin şəkli | relyefli daş, 100 m²-də 64, 18-30 m-də itir | `-wwnostones` |
-| Dağ daşlığı (`IsleScree`, `GX_Scree1-3`) | yalnız yerin şəkli | sınıq daş, 100 m²-də 56, 18-30 m-də itir | `-wwnostones` |
+| Çınqıl (`IsleShingle`, `GX_Shingle1-7`) | yalnız yerin şəkli | relyefli daş, 100 m²-də 150 (64-ü yataq, 86-sı kənardakı tək daşlar), 18-30 m-də itir | `-wwnostones` |
+| Dağ daşlığı (`IsleScree`, `GX_Scree1-5`) | yalnız yerin şəkli | sınıq daş, 100 m²-də 95 (57-si yataq, 38-i tək daşlar), 18-30 m-də itir | `-wwnostones` |
 
 PC-də: `git lfs pull`, `python Tools/island_surfaces.py`, `make_world.ps1 -Only found_import,found_skins,island_ground`, kompilyasiya, sonra `look.ps1` (`dlss`, `nomega`, `nostones`). Yoxla: `r.MegaLights.EnableForProject`, `r.MegaLights.Allowed` və `bAllowMegaLights` adları 5.9-da varmı (sənəddə yalnız `Allowed` tapıldı); jurnalda "GENESIS light: MegaLights on"; daşlar kölgəsiz yaxşı otururmu; maili yerdə havada qalırmı. Daşların meşədə qiyməti ən çoxu .5 ms olmalıdır (4K DLSS Quality).
 Götürülmədi: Nanite tessellation (hələ experimental, 5.8-də landşaftda səhv bildirilib), Mesh Terrain, Nanite Foliage (experimental).

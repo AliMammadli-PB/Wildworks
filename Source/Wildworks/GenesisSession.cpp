@@ -244,7 +244,7 @@ void UGenesisSession::Begin(AWWCharacter* Owner)
 	BuildSupplies=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Genesis/Field/BuildSupplies.BuildSupplies"));
 	auto* Book=LoadObject<UGenesisCatalog>(nullptr,TEXT("/Game/Genesis/Catalog.Catalog"));
 	if (!Book) { UE_LOG(LogTemp,Error,TEXT("Genesis catalog missing")); return; }
-	if (URL.HasOption(TEXT("gxfresh")) && !NoSave) {WipeSave(Slot,Book);WipeSave(Slot+TEXT("_BeforeDeparture"),Book);}
+	if (URL.HasOption(TEXT("gxfresh")) && !NoSave) PutAside(Slot,Book);
 	if (!Factory && !TestWeather && !Arg(TEXT("gxnew")) && !Arg(TEXT("gxtest")))
 	{
 		S=ReadSave(URL.HasOption(TEXT("gxbefore"))?Slot+TEXT("_BeforeDeparture"):Slot,Book);
@@ -313,10 +313,12 @@ void UGenesisSession::Begin(AWWCharacter* Owner)
 		static const TCHAR* Art[]={TEXT("/Game/Genesis/UI/Map_Island.Map_Island")};
 		auto Told1=[&](const UGenesisSave* Old){return FString::Printf(TEXT("%s %02d     %d:%02d"),*Tr(TEXT("Dövr"),TEXT("Era"),TEXT("Çağ")),Old->Era+1,int32(Old->Time)/3600,int32(Old->Time)/60%60);};
 		if (const auto* Old=ReadSave(FString(Slots[0])+TEXT("_BeforeDeparture"),Book)) BeforeInfo=Told1(Old);
+		if (const auto* Old=ReadSave(FString(Slots[0])+TEXT("_previous"),Book)) PreviousInfo=Told1(Old);
 		for (int32 I=0;I<UE_ARRAY_COUNT(Slots);I++)
 		{
 			auto* Old=ReadSave(Slots[I],Book);
 			SaveLost|=!Old&&HasSave(Slots[I]);
+			bDropsOld|=Old&&Old->Time>=GXBarelyPlayed&&!PreviousInfo.IsEmpty();
 			SaveInfo.Add(Old?Told1(Old)+(Old->Mode==1?TEXT("     ")+Tr(TEXT("Sakit"),TEXT("Calm"),TEXT("Sakin")):Old->Mode==2?TEXT("     ")+Tr(TEXT("Çətin"),TEXT("Hard"),TEXT("Zor")):FString()):FString());
 			MapArt.Add(LoadObject<UTexture2D>(nullptr,Art[I]));
 		}

@@ -481,7 +481,7 @@ def s14():
         T = T0 + t; out = []
         for n in C: hang(C[n], F_[n].root, n, T, f, 5, 9 + len(n)); out += [C[n], F_[n].root]
         r = C['You'].rotation_quaternion.to_euler(); r.z = -.65 + .12 * wobble(5, t, .4); C['You'].rotation_quaternion = F_['You'].root.rotation_quaternion = r.to_quaternion()   # its tear towards us
-        d_ = ease(t / 6.5) * .8 + .2 * t / 6.5; C['Rauf'].location = F_['Rauf'].root.location = seen(6 - 22 * d_, 9 - 1 * d_, 46 + 30 * d_) + Vector((0, 0, -6.7 * t)); C['Nigar'].location = F_['Nigar'].root.location = seen(25 + 19 * d_, 7 - 1 * d_, 48 + 40 * d_) + Vector((0, 0, -6.7 * t))   # close together at first, then the wind takes them apart
+        with_ = (B(who_at('You', T)) - you0) * .93; d_ = ease(t / 6.5) * .8 + .2 * t / 6.5; C['Rauf'].location = F_['Rauf'].root.location = seen(6 - 19 * d_, 9 - 4 * d_, 46 + 30 * d_) + with_; C['Nigar'].location = F_['Nigar'].root.location = seen(25 + 20 * d_, 7 - 4 * d_, 48 + 40 * d_) + with_   # close together at first, then the wind takes them apart
         e.location = seen(33, 6, 150) + Vector((16 * t, 32 * t, -8.5 * t)); e.rotation_quaternion = Euler((-.30 - .04 * t, .12, .42 - .06 * t)).to_quaternion(); out.append(e)
         for b in F_.values(): b.rider.bare, b.rider.mood = True, .8; out += riser_grip(b); b.pose(f, Hang=1)
         at = base + (B(who_at('You', T)) - you0) * .93 + Vector((.6 * t, 0, 0)); az = math.radians(mix(11, 18, ease(t / 7))); look(at, at + Vector((math.sin(az), math.cos(az), mix(.09, -.02, ease(t / 7)))) * 100, 0, .25, t, 23); return out
@@ -559,11 +559,11 @@ def settings(n):
     except Exception as e: print('on the processor:', e, flush=True)
 def shoot(n):
     global FAR
-    globals()['NOW'] = n; FAR = {4: 30000.}.get(n, 11000.); clear(); mats.clear(); PARTS.clear(); BODIES.clear(); go = SHOTS[n](); settings(n); S.view_settings.exposure += A.lift; S.render.use_motion_blur = S.render.use_motion_blur and not A.still; count = round(SECONDS[n] * FPS); S.frame_start, S.frame_end = 1, count; asked = [int(f) for f in A.frames.split(',')] if A.frames else list(range(1, count + 1, A.step)); keyed = set()
+    globals()['DARK'] = n > 500; globals()['NOW'] = n - 500 if n > 500 else n; FAR = {4: 30000.}.get(NOW, 11000.); clear(); mats.clear(); PARTS.clear(); BODIES.clear(); go = SHOTS[n](); settings(n); S.view_settings.exposure += A.lift; S.render.use_motion_blur = S.render.use_motion_blur and not A.still; count = round(SECONDS[n] * FPS); S.frame_start, S.frame_end = 1, count; asked = [int(f) for f in A.frames.split(',')] if A.frames else list(range(1, count + 1, A.step)); keyed = set()
     for f in sorted({q for a in asked for q in (a - 1, a, a + 1)}):   # its neighbours too, for the blur
         for o in go((f - 1) / FPS, f) + [cam]: key(o, f, 'location', 'rotation_euler' if o.rotation_mode == 'XYZ' else 'rotation_quaternion', 'scale')
         if cam.data.dof.use_dof: cam.data.dof.keyframe_insert('focus_distance', frame=f)
-    stood = {b.who: empty('Stand') for b in BODIES if n > 100 and b.parent is None}   # each stands a little nearer than it was put, so that its arms reach: stand.json, found by --fit
+    stood = {b.who: empty('Stand') for b in BODIES if NOW > 100 and b.parent is None}   # each stands a little nearer than it was put, so that its arms reach: stand.json, found by --fit
     for b in BODIES:
         if b.who in stood: stood[b.who].location = STAND.get(f'{n} {b.who}', (0, 0, 0)); b.root.parent = stood[b.who]
     if A.fit:

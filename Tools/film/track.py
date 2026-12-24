@@ -74,8 +74,8 @@ def score(T):
         for t, d in ((.30, -10), (1.50, -13), (2.70, -8)): T.boom(d, t); T.hit('metal_blow_000' if t < 2 else 'metal_blow_002', d - 10, t, 'lowpass=f=1400')
         T.hit('webbing_creak_000', -24, .45, sec=1.2); T.hit('webbing_creak_001', -22, 2.55, sec=1.3); T.beep(-27, .15, 4.0)
         A.bare or T.say('F10', 1.90, -3, 'highpass=f=120')
-    if T.shot('m10'):   # she calls, he nods at 1.75 and lets go at 2.75; the next call goes on over the cut
-        T.bed('wind_door', -23, -.05, 3.9, .15, .05); T.bed('cabin_rattle_001', -29, 0, 3.9, how='lowpass=f=3000'); T.beep(-31, .27, 3.8); T.hit('cloth_flap', -20, .1, sec=2.7, skip=2.); T.hit('webbing_creak_002', -22, 2.35, sec=.8); T.hit('chute_open_002', -16, 2.95, 'lowpass=f=1500', sec=.8)
+    if T.shot('m10'):   # she calls, he nods at 1.75 and lets go at 2.62; the next call goes on over the cut
+        T.bed('wind_door', -23, -.05, 3.9, .15, .05); T.bed('cabin_rattle_001', -29, 0, 3.9, how='lowpass=f=3000'); T.beep(-31, .27, 3.8); T.hit('cloth_flap', -20, .1, sec=2.7, skip=2.); T.hit('webbing_creak_002', -22, 2.22, sec=.8); T.hit('chute_open_002', -16, 2.82, 'lowpass=f=1500', sec=.8)
         A.bare or (T.say('D027', .10, -3, 'highpass=f=120'), T.say('F11', 2.82, -4, 'highpass=f=160,lowpass=f=6500'))
     if T.shot('m11'): T.bed('wind_door', -18, -.05, 3.85, .05, .08, 'highpass=f=90,equalizer=f=1800:t=q:w=.7:g=-6', 8., ((0, .75), (1.5, .8), (2.1, 1.25), (3.8, .9))); T.bed('cloth_flap', -24, 0, 3.8, .05, .05, skip=6.); T.hit('chute_open_000', -6, 3.55); T.boom(-9, 3.62, 40)
     if T.shot('m12'): T.bed('wind_canopy', -26, -.1, 10., .5, .3); T.hit('webbing_creak_000', -26, .3); T.hit('cloth_flap', -28, 1., 'lowpass=f=2500', 9., 4.); A.bare or T.say('F12', 1.15, -7, 'highpass=f=250,lowpass=f=4200,aecho=.8:.5:180|320:.22|.12')
@@ -84,7 +84,7 @@ def score(T):
         T.bed('wind_door', -21, -.3, 1.45, .3, .05); T.hit('branches_whip_000', -8, 0., sec=1.5); T.hit('cloth_rip_000', -12, .60)
         for t, n, d in ((.18, 0, -11), (.55, 3, -10), (.95, 1, -7), (1.32, 5, -5)): T.hit(f'branch_snap_00{n}', d, t)
         T.boom(-3, 1.48, 42, 1.2); T.hit('body_fall_000', -5, 1.46)
-    if T.shot('m15'): T.bed('forest_morning', -30, .5, 7.4, 1.8, .5, curve=((.5, .5), (3., 1.), (7., 1.1))); T.hit('tree_creak_000', -30, 1.2); A.bare or T.say('F13', 2.60, -5, 'highpass=f=120')
+    if T.shot('m15'): T.bed('forest_morning', -30, .5, 7.4, 1.8, .5, curve=((.5, .5), (3., 1.), (7., 1.1))); T.hit('tree_creak_000', -30, 1.2); T.hit('cloth_flap', -33, 2.05, 'highpass=f=300,lowpass=f=4000', 3., .9); A.bare or T.say('F13', 2.60, -5, 'highpass=f=120')
     if T.shot('m16'): T.bed('sea_surf', -24, -.6, 6.5, 1.0, .8); T.bed('sea_rocks', -31, 0, 6.0, .8, .8); T.bed('wind_winter', -27, 0, 6.6, .8, .8); T.hit('gull_000', -30, 2.2, 'aecho=.8:.6:240:.25')
     if T.shot('m17'):   # the mix of the five seconds that were liked, as in kino_finish.sh, over the last of the sea
         g = lambda x, db: x * 10 ** (db / 20); b = lambda x, sec, at: T.put(T.a, x[:int(sec * R)], int((T.at['m17'] + at) * R)); fade = lambda x, u, d: x * np.clip(np.arange(len(x)) / R / u, 0, 1)[:, None] * np.clip((len(x) / R - np.arange(len(x)) / R) / d, 0, 1)[:, None]

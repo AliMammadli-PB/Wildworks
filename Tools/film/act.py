@@ -24,13 +24,13 @@ def meshed(o):
 def points(me, n='position'): p = np.empty(len(me.vertices) * 3, 'f'); (me.vertices.foreach_get('co', p) if n == 'position' else me.attributes[n].data.foreach_get('vector', p)); return p.reshape(-1, 3)
 
 class Actor:
-    def __init__(s, who, hair_sway=.004, extra=(), sewn=(), flutter=0.):
-        """`extra`: things fixed to the head; `sewn`: straps that the shot added later, they bend with the clothes; `flutter`: metres the cloth beats in the wind."""
+    def __init__(s, who, hair_sway=.004, extra=(), sewn=(), flutter=0., free=False):
+        """`extra`: things fixed to the head; `sewn`: straps that the shot added later, they bend with the clothes; `flutter`: metres the cloth beats in the wind; `free`: the straps stay on the body when the hands let go of them."""
         c = friends.CAST[who]; s.who, s.e, s.pose, s.face, s.gaze, s.hands = who, c['e'], c['pose'], c['face'] or {}, c['gaze'], c['hands'] or {}; S = bpy.context.scene; s.a, s.o = D.objects[s.e['bones']], D.objects[s.e['body']]; bpy.context.view_layer.update(); s.keys = {}; s.last = {}; s.swell = (1, 1)
         s.B = {b.name: b for b in s.a.data.bones}; s.rel = {n: (b.parent.matrix_local.inverted() @ b.matrix_local if b.parent else b.matrix_local.copy()) for n, b in s.B.items()}; s.still = {n: s.a.pose.bones[n].matrix_basis.copy() for n in s.B}
         D_ = s.e.matrix_world @ c['place'].inverted(); r_ = D_.to_3x3(); s.home = s.e.matrix_basis.copy()
         s.hands = {k: (tuple(s.e.matrix_world @ s.a.pose.bones['hand.' + k].head), r_ @ Vector(v[1]), r_ @ Vector(v[2]), D_ @ Vector(v[3])) for k, v in s.hands.items()}   # where the wrist really came to, also when the arm was too short
-        s._skeleton(); s._clothes(extra, sewn, flutter); s._face(); s._hair(hair_sway)
+        s._skeleton(); s._clothes(extra, sewn, flutter, free); s._face(); s._hair(hair_sway)
     def _skeleton(s):
         a2 = s.a.copy(); a2.data = s.a.data.copy(); a2.name = s.who + '_follow'; bpy.context.scene.collection.objects.link(a2); a2.animation_data_clear()
         for n in s.B: a2.pose.bones[n].matrix_basis = s.still[n]
@@ -40,7 +40,7 @@ class Actor:
         for a in (s.a, a2):
             for n in ('spine.004', 'shoulder.L', 'shoulder.R'): a.data.bones[n].inherit_scale = 'NONE'   # the chest may swell with breath, the head not
         a2.hide_render = True; s.a2 = a2
-    def _clothes(s, extra, sewn, flutter):
+    def _clothes(s, extra, sewn, flutter, free=False):
         inv = s.e.matrix_world.inverted(); sewn = [meshed(o) if o.type == 'CURVE' else o for o in sewn]; bpy.context.view_layer.update()
         for o in sewn: o.data.transform(inv @ o.matrix_world); o.parent = s.e; o.matrix_parent_inverse = Matrix(); o.matrix_basis = Matrix()
         [ride(o, s.a, 'spine.003') for o in children(s.e) if o.name.startswith('ChutePack')]; bpy.context.view_layer.update()
@@ -52,7 +52,7 @@ class Actor:
         for o in cloth:
             if o.type == 'CURVE': o = meshed(o)
             if not len(o.vertex_groups):
-                d, i = tree.query(points(o.data), k=4); w = 1 / (d + 1e-4); w /= w.sum(1, keepdims=True); w = (Q[i] * w[..., None]).sum(1); weigh(o, {n: w[:, k] for k, n in enumerate(names) if w[:, k].max() > .004})
+                d, i = tree.query(points(o.data), k=4); w = 1 / (d + 1e-4); w /= w.sum(1, keepdims=True); w = (Q[i] * w[..., None]).sum(1); arms = [k for k, n in enumerate(names) if free and o.name.startswith('Strap') and n[-2:] in ('.L', '.R') and n.startswith(('upper', 'fore', 'hand', 'palm', 'f_', 'thumb'))]; w[:, arms] = 0; w[:, names.index('spine.003')] += 1e-3; w /= w.sum(1, keepdims=True); weigh(o, {n: w[:, k] for k, n in enumerate(names) if w[:, k].max() > .004})
             m = o.modifiers.new('Follow', 'ARMATURE'); m.object = s.a2; o.modifiers.move(len(o.modifiers) - 1, 0)
             if flutter: beat(o, flutter)
     def _face(s):

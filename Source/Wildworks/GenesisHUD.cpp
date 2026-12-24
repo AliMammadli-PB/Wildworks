@@ -447,6 +447,11 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
 			if(U->Kind=="DronePort"&&U->Live)Msg+=TEXT("     ")+WWKeyName(WWKey("Photo"))+GX("   Kameralı dron","   Camera drone","   Kameralı dron");
 			if(U->Kind=="Bench")Msg=Name(U->Kind)+GX("     E   Hissə düzəlt     X   Sök","     E   Make parts     X   Take down","     E   Parça yap     X   Sök");
 			if(U->Kind=="Kiln")Msg=Name(U->Kind)+GX("     E   Filiz ərit     X   Sök","     E   Smelt ore     X   Take down","     E   Cevher erit     X   Sök");
+			if(U->Kind=="Kiln")
+			{
+				if(const int32 In=S->InKiln(*U))Msg=Name(U->Kind)+FString::Printf(TEXT("     %s %d   %.0f %%"),*Name(U->Recipe),In,100*U->Progress/UGenesisSave::SmeltSeconds)+GX("     E   Filiz ərit","     E   Smelt ore","     E   Cevher erit");
+				if(!U->Output.IsEmpty())Msg=Name(U->Output[0].Item)+FString::Printf(TEXT("   %d     E"),U->Output[0].Count);
+			}
 			if(U->Kind=="Bed")Msg=Name(U->Kind)+GX("     E   Səhərə qədər yat     X   Sök","     E   Sleep until morning     X   Take down","     E   Sabaha kadar uyu     X   Sök");
 			if(U->Kind=="Campfire")
 			{

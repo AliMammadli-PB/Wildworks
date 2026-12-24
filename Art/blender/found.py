@@ -325,8 +325,7 @@ def one(name, tris=None, **kw): # a scan as one body
     return bpy.context.object
 @piece('Hammer')
 def f(): put(middle(one('cross_pein_hammer'), (.5, .5, 0)), (0, 0, 0), (0, 0, pi / 2), 1.45)
-@piece('Chest')
-def f(): put(middle(one('wooden_crate_02'), (.5, .5, 0)), (0, 0, 0), (0, 0, pi / 2), .85)
+# the chest: chest.py
 @piece('Concrete')
 def f():
     o = middle(one('cement_bag'), (.5, .5, 0)); put(o, (0, -.5, 0), (0, 0, pi / 2 + .05), .42); n = twin(o); put(n, (0, 0, 0), (0, 0, -.16)); put(n, (1, 1.2, 6.9))

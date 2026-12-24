@@ -162,6 +162,25 @@ const FGenesisDef* UGenesisSave::Recipe(const FGXUnit& U) const
 	for (int32 I:*List) if (!Kept(Catalog->Entries[I].Item)) return &Catalog->Entries[I];
 	return &Catalog->Entries[(*List)[0]];
 }
+const FGenesisDef* UGenesisSave::Smelts(const TArray<FWWStack>& Lies,FName First) const
+{
+	const FGenesisDef* Out=nullptr;
+	for (const auto& D:Catalog->Entries)
+	{
+		if (D.Requires!="Kiln"||D.Group!="Craft"||(Out&&D.Item!=First)) continue;
+		bool bAll=true;
+		for (const auto& T:D.Cost) bAll&=Count(Lies,T.Item)>=T.Count;
+		if (bAll) Out=&D;
+	}
+	return Out;
+}
+int32 UGenesisSave::InKiln(const FGXUnit& U) const
+{
+	auto Lies=U.Input;
+	int32 N=0;
+	while (const auto* D=Smelts(Lies)) {for (const auto& T:D->Cost) Add(Lies,T.Item,-T.Count);N++;}
+	return N;
+}
 FName UGenesisSave::Product(const FGXUnit& U) const
 {
 	if (U.Kind=="Miner") return U.Mined();
@@ -529,6 +548,18 @@ void UGenesisSave::Simulate(float Step)
 			if (U.Progress>=DrySeconds) {U.Progress=0;Add(U.Input,Wet1,-1);Add(U.Input,"Salt",-1);Add(U.Output,"DriedMeat",2);Did("DriedMeat",2);}
 			continue;
 		}
+		if (U.Kind=="Kiln") // the wood was paid with the ore: it burns as long as something lies in it
+		{
+			const auto* D=Smelts(U.Input,U.Recipe);
+			U.Live=U.Busy=D!=nullptr;U.Recipe=D?D->Item:NAME_None;
+			if (!D) {U.Progress=0;continue;}
+			U.Progress+=Step;
+			if (U.Progress<SmeltSeconds) continue;
+			U.Progress=0;
+			for (const auto& T:D->Cost) Add(U.Input,T.Item,-T.Count);
+			Add(U.Output,D->Item,1);Did(D->Item);Milestones.AddUnique(D->Item);
+			continue;
+		}
 		if (U.Kind!="Campfire") continue;
 		if (U.Fuel<=0)
 			for (FName K:{FName("Branch"),FName("Wood")})
@@ -651,6 +682,17 @@ void UGenesisSave::Test()
 	for(int I=0;I<int(BurnSeconds("Branch")*10)+5;I++)Sim->Simulate(.1);
 	Expect(!Sim->Units.Last().Live,TEXT("fire out"));
 	Sim->Units.Pop(); Sim->Connect();
+	{
+		FGXUnit Oven;Oven.Kind="Kiln";Oven.Id=Sim->NextId++;Oven.Input={{"CopperOre",4},{"Wood",3},{"IronOre",2}}; // two of copper, one of iron
+		Sim->Units.Add(Oven);Sim->Connect();
+		Expect(Sim->InKiln(Sim->Units.Last())==3,TEXT("three pieces in the kiln"));
+		for(int I=0;I<int(SmeltSeconds*10)+2;I++)Sim->Simulate(.1);
+		Expect(Sim->Units.Last().Live&&Amount(Sim->Units.Last().Output)==1&&Sim->InKiln(Sim->Units.Last())==2,TEXT("one is done, the kiln burns on"));
+		for(int I=0;I<int(SmeltSeconds*20)+4;I++)Sim->Simulate(.1);
+		const auto& Done=Sim->Units.Last();
+		Expect(!Done.Live&&Done.Input.IsEmpty()&&WWStacks::Count(Done.Output,"Copper")==2&&WWStacks::Count(Done.Output,"Ingot")==1&&WWStacks::Count(Sim->Made,"Copper")>=2,TEXT("all three are done, the kiln is out"));
+		Sim->Units.Pop();Sim->Connect();
+	}
 	int Before=Amount(Sim->Units[3].Output);
 	Chest.Input.Reset();
 	for(int I=0;I<25;I++)Sim->Simulate(.1);

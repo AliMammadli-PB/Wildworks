@@ -36,6 +36,13 @@ bool UGenesisSave::Validate()
 		if (U.Upgrade) {U.Mark=FMath::Max(U.Mark,2);U.Upgrade=false;}
 		U.Mark=FMath::Clamp(U.Mark,1,3);
 	}
+	for (int32 I=Sites.Num()-1;I>=0;I--) // a plan that makes no sense is no reason to lose a game
+	{
+		const auto& P=Sites[I].U;
+		if (!Def(P.Kind)||P.Pos.ContainsNaN()||P.Id<=0||P.Id>=NextId||IDs.Contains(P.Id)) Sites.RemoveAt(I);
+		else IDs.Add(P.Id);
+	}
+	for (const auto& P:Sites) IDs.Remove(P.U.Id); // no belt may end at one
 	for (auto& L:Links)
 		if (!IDs.Contains(L.From) || !IDs.Contains(L.To) || !Def(L.Kind) || L.From==L.To) return false;
 	// Saves from before things grew back: their clock starts now.
@@ -44,6 +51,17 @@ bool UGenesisSave::Validate()
 	Migrate();
 	Mend();
 	return Def("Bio") && Def("Miner") && Def("Belt");
+}
+
+int32 UGenesisSave::Lacks(const FGXSite& P,FName K) const
+{
+	const auto* D=Def(P.U.Kind);
+	return D?FMath::Max(0,WWStacks::Count(D->Cost,K)-WWStacks::Count(P.Given,K)):0;
+}
+bool UGenesisSave::Filled(const FGXSite& P) const
+{
+	const auto* D=Def(P.U.Kind);
+	return D&&!D->Cost.ContainsByPredicate([&](const FWWStack& T){return Lacks(P,T.Item)>0;});
 }
 
 // Rebuild indices only on topology changes. Save files contain stable IDs, never array offsets.

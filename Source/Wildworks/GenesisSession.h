@@ -487,6 +487,20 @@ public:
 	void MovePack(int32 From,int32 To);
 	void TrashItem();
 	void PackTick(class APlayerController* PC);
+	// The window of a chest (GenesisChest.cpp).
+	int32 ChestOpen=0;    // the Id of the chest whose window is open instead of the craft window
+	int32 ChestPage=0,ChestMuch=3; // as PackMuch
+	bool bChestSide=false; // what is dragged came out of the chest
+	FGXUnit* ChestHere() const;
+	int32 ChestMove(FName Item,int32 N,bool bTell=true); // every change of a chest by hand; N below 0: out of it
+	void ChestAll(bool bIn); // in: of what already lies there
+	void OpenChest(int32 Id);
+	void ChestKey(int32 Key);
+	void ChestClick(float X,float Y,float W);
+	void ChestTick(class APlayerController* PC);
+	void DrawChest(AWWHUD& H,float W,float K);
+	void DrawToast(AWWHUD& H,float K);
+	void ChestTest();
 	float ViewW=1920;     // screen width in 1080-high units, for hanging the item models where the window draws their cells
 	TArray<int32> CraftList();
 	int32 CraftTop(int32 Count) const;

@@ -135,8 +135,8 @@ def rev(prof, mat, a0=SEEN[1], a1=SEEN[0] + 360, n=45): # a closed outline [(rad
 def f():
     for i in range(20): z = 66 + i * 8.2; rev([(67 + .5 * (i % 3), z), (78.5, z), (78.5, z + 7.8), (67 + .5 * (i % 3), z + 7.8)], S('brick')) # course upon course
     rev([(1, 40), (54, 40), (70, 52), (78, 65.6), (66, 65.6), (50, 56), (1, 52)], S('brick')); [rev([(r, 243 + (58 - r) * .3), (r + 9.4, 240 + (58 - r) * .3), (r + 9.4, 247 + (58 - r) * .3), (r, 250 + (58 - r) * .3)], S('brick')) for r in (38, 48, 58)]; G('Lining')
-    lathe((0, 0, 52.4), [(1, 0), (49, 4), (64, 14), (66, 20), (66, 72), (.5, 72.6)], lit('Molten'), 'z', 60); G('Melt', (0, 0, 124))
-    for i in range(46): a, r = random.uniform(0, 6.28), 62 * sqrt(random.random()); r = max(r, 30); w = random.uniform(4, 9); soft(box((r * cos(a), r * sin(a), 125 + w * .2), (w, w * .8, w * .7), S('cast' if i % 3 else 'hot'), (random.random(), random.random(), a)), w * .22, 1)
+    # the melt itself: melt.py
+    for i in range(46): a, r = random.uniform(0, 6.28), 62 * sqrt(random.random()); r = max(r, 30); a = a if r * sin(a) > -6 else -a; w = random.uniform(4, 9); soft(box((r * cos(a), r * sin(a), 125 + w * .2), (w, w * .8, w * .7), S('cast' if i % 3 else 'hot'), (random.random(), random.random(), a)), w * .22, 1)
     G('Ore', (0, 0, 125))
     for k in range(3): a = pi / 2 + k * 2 * pi / 3; x, y = 17 * cos(a), 17 * sin(a); lathe((x, y, 150), [(4.6, 0), (7.2, 5), (7.6, 12), (7.6, 116)], S('coal'), 'z', 24); lathe((x, y, 137), [(.4, 0), (4.4, .6), (6.4, 6), (5.6, 13)], lit('Fire'), 'z', 20); G(f'Tip{k + 1}', (x, y, 264))
     strut((60, 0, 121), (84, 0, 124), sq(12, 6), lit('Molten')); G('Taphole')

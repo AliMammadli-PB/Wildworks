@@ -182,7 +182,10 @@ def skin():   # the skin was painted for another renderer: here the blood under 
     for n in ('einar.skin', 'einar.skin.fingers'):
         t = D.materials[n].node_tree
         for p in [x for x in t.nodes if x.type == 'BSDF_PRINCIPLED' and x.inputs['Subsurface Weight'].default_value > .5]:
-            p.inputs['Subsurface Scale'].default_value = .0034; p.inputs['Subsurface Radius'].default_value = (1., .34, .18); q = p.inputs['Base Color']; src = q.links[0].from_socket; h = node(t, 'ShaderNodeHueSaturation', Saturation=.74, Hue=.512, Value=1.06); t.links.new(src, h.inputs['Color']); t.links.new(h.outputs[0], q)
+            p.inputs['Subsurface Scale'].default_value = .0034; p.inputs['Subsurface Radius'].default_value = (1., .34, .18); q = p.inputs['Base Color']; src = q.links[0].from_socket; co = p.inputs['Coat Weight']; sp = p.inputs['Specular IOR Level']
+            for k_ in (co, sp):   # the scar shone like wet plastic
+                if k_.is_linked: w_ = k_.links[0].from_socket; m_ = node(t, 'ShaderNodeMath', operation='MULTIPLY'); m_.inputs[1].default_value = .12 if k_ is co else .7; t.links.new(w_, m_.inputs[0]); t.links.new(m_.outputs[0], k_)
+            h = node(t, 'ShaderNodeHueSaturation', Saturation=.74, Hue=.512, Value=1.06); t.links.new(src, h.inputs['Color']); t.links.new(h.outputs[0], q)
 def world():
     w = D.worlds.new('Dusk'); S.world = w; w.use_nodes = True; t = w.node_tree; bg = t.nodes['Background']; e = node(t, 'ShaderNodeTexEnvironment'); e.image = D.images.load(os.path.join(HERE, 'misty_8k.exr')); mp = node(t, 'ShaderNodeMapping'); tc = node(t, 'ShaderNodeTexCoord'); mp.inputs['Rotation'].default_value = (0, 0, math.radians(TURN)); t.links.new(tc.outputs['Generated'], mp.inputs[0]); t.links.new(mp.outputs[0], e.inputs[0])
     hs = node(t, 'ShaderNodeHueSaturation', Saturation=.35); mul = node(t, 'ShaderNodeMix', data_type='RGBA', blend_type='MULTIPLY'); mul.inputs[0].default_value = 1; mul.inputs[7].default_value = (.36, .58, 1., 1); t.links.new(e.outputs[0], hs.inputs['Color']); t.links.new(hs.outputs[0], mul.inputs[6]); t.links.new(mul.outputs[2], bg.inputs[0]); bg.inputs[1].default_value = SKY
@@ -220,12 +223,12 @@ def camera():
 def shoot(f):
     t = (f - 1) / FPS; k = smooth(t / 5.6); CAM.location = Vector((.30, -1.42, 1.505)).lerp(Vector((.255, -1.28, 1.53)), k) + Vector((nz(t, 71, .55), nz(t, 72, .55), nz(t, 73, .7))) * .006; at = Vector((-.005, -.16, 1.512)) + Vector((nz(t, 74, .6), 0, nz(t, 75, .6))) * .004; look(CAM, at)
     CAM.data.dof.focus_distance = ((W_ @ B['Blink.L'].matrix).translation - CAM.location).length; key(CAM, f, 'location', 'rotation_euler'); CAM.data.dof.keyframe_insert('focus_distance', frame=f)
-def sparks():
+def sparks():   # behind him: near the lens a spark is only a blot
     m = D.materials.new('Spark'); m.use_nodes = True; t = m.node_tree; t.nodes.clear(); e = node(t, 'ShaderNodeEmission', Strength=60.); e.inputs[0].default_value = (1., .30, .06, 1); t.links.new(e.outputs[0], node(t, 'ShaderNodeOutputMaterial').inputs[0]); r = random.Random(9); me = None
     for i in range(70):
         if me is None:
             import bmesh; q = bmesh.new(); bmesh.ops.create_uvsphere(q, u_segments=12, v_segments=8, radius=1.); me = D.meshes.new('Spark'); q.to_mesh(me); q.free(); me.materials.append(m)
-        o = link(D.objects.new(f'Spark{i}', me)); born = r.uniform(-2.2, 4.8); life = r.uniform(1.2, 2.6); x, y = r.uniform(-.55, .75), r.choice((r.uniform(-1.12, -.62), r.uniform(.25, 1.6))); v = r.uniform(.28, .60); size = r.uniform(.0005, .0012); q = r.uniform(0, 99)
+        o = link(D.objects.new(f'Spark{i}', me)); born = r.uniform(-2.2, 4.8); life = r.uniform(1.2, 2.6); y = r.uniform(.25, 1.7); x = r.uniform(-.75, 1.05); v = r.uniform(.28, .60); size = r.uniform(.0005, .0012); q = r.uniform(0, 99)
         for f in range(1, LAST + 2, 2):
             u = (f - 1) / FPS - born; s = size * smooth(u / .15) * (1 - smooth((u - life + .5) / .5)) if 0 < u < life else 0.; o.location = (x + .10 * nz(u, q, .9), y + .07 * nz(u, q + 3, .9), 1.02 + v * u + .05 * nz(u, q + 5, 1.4)); o.scale = [max(s, 1e-6)] * 3; key(o, f, 'location', 'scale')
 def steam():   # thin sheets that rise out of the mug and tear

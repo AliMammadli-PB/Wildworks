@@ -9,6 +9,7 @@
 #include "HAL/PlatformTime.h"
 #include "Kismet/GameplayStatics.h"
 #include "Landscape.h"
+#include "LandscapeGrassType.h"
 #include "LandscapeInfo.h"
 #include "LandscapeProxy.h"
 #include "Materials/MaterialInstanceDynamic.h"
@@ -257,6 +258,9 @@ void AWWIsland::BeginPlay()
 	if (Sheets.IsEmpty()) Lay();
 	for (TActorIterator<ALandscapeProxy> A(GetWorld()); A; ++A) if (A->GetLandscapeInfo()) { Land = *A; break; }
 	Tiles.SetNum(Kinds().Num());
+	// dev: what the relief of pebbles and rubble costs (Tools/look.ps1 -Sets dlss,nostones); only this run's copy of the two sorts is emptied
+	if (FParse::Param(FCommandLine::Get(), TEXT("wwnostones"))) for (const TCHAR* Sort : { TEXT("/Game/Genesis/Island/GT_IsleShingle.GT_IsleShingle"), TEXT("/Game/Genesis/Island/GT_IsleScree.GT_IsleScree") })
+		if (auto* Grass = LoadObject<ULandscapeGrassType>(nullptr, Sort)) Grass->GrassVarieties.Reset();
 	// Every model is fetched now and held. Fetched at the first tile that wanted it, it stopped the walk into each new wood, and again
 	// whenever the last tile of its kind had been left behind and the engine had thrown it out.
 	const double Fetching = FPlatformTime::Seconds();

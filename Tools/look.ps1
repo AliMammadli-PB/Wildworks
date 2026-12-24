@@ -38,6 +38,8 @@ if ($Stroll) { $More += ' -wwstroll -wwsample=25'; $Shot = [Math]::Max($Shot, 60
 if ($Rain) { $More += ' -gxweather'; $Shot = [Math]::Max($Shot, 80) }   # it pours from the start; the ground needs most of a minute to be wet through
 if ($Profile) { $More += ' -wwexec=ProfileGPU' }
 $set.notwigs = "$($set[$Base]) -gxnotwigs"
+$set.nomega = "$($set[$Base]) -wwnomega"      # lamps as in 0.9.2: the nearest six with shadow maps, the rest without
+$set.nostones = "$($set[$Base]) -wwnostones"  # the pebbles and rubble of the ground as a picture alone
 $set.rays = "$($set[$Base]) -wwplantrays"   # the low cover back in the ray traced scene, as it was in 0.9.0
 if (-not $Places.Count) { $Places = @($at.Keys) }
 $Places = @($Places -split ','); $Sets = @($Sets -split ',')   # -File hands a list over as one word

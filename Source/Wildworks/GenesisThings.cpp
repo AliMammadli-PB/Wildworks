@@ -1,4 +1,4 @@
-// Things the story is told by, each to be found once: the blue cup by the fire of the old camp, Rauf's boot at the lake house, and in the mine Tofiq's badge and
+// Things the story is told by, each to be found once: the blue cup at the old camp, Rauf's boot at the lake house, and in the mine Tofiq's badge and
 // the wagon the cup may be laid on. None of them is needed for anything. What has become of them is in S->Milestones (Cup, CupLaid, Boot, Badge), and is
 // remembered on the shore and in the endings (GenesisEnd.cpp, GenesisFilm.cpp).
 #include "GenesisSession.h"
@@ -53,13 +53,6 @@ void UGenesisSession::LayThings()
 		LayOldCamp(Camp);
 		FVector P;
 		if (!Is(TEXT("Cup"))&&Free(130,30,P)) CupThing=Put(TEXT("BlueCup"),P,FRotator(0,200,0),TEXT("Cylinder"),FVector(.09,.09,.08),Blue);
-		for (const auto& Pile:{TPair<const TCHAR*,double>(TEXT("WoodPile2"),420),TPair<const TCHAR*,double>(TEXT("WoodPile4"),640)}) // what they split for that fire
-			if (auto* Mesh=LoadObject<UStaticMesh>(nullptr,*FString::Printf(TEXT("/Game/Genesis/Found/GX_%s/StaticMeshes/GX_%s.GX_%s"),Pile.Key,Pile.Key,Pile.Key),nullptr,LOAD_NoWarn|LOAD_Quiet);Mesh&&Free(Pile.Value,110,P))
-			{
-				auto* A=Spawn("Cube",P-FVector(0,0,1),Pile.Value,true);
-				A->GetStaticMeshComponent()->SetStaticMesh(Mesh);
-				A->Tags.Add("GenesisThing");
-			}
 	}
 	if (const FVector House=Place("LakeHouse");House.X<1e8)
 	{

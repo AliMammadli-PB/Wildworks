@@ -1,11 +1,12 @@
 # Renders the saved shots one after another with play.py: no window, below normal priority, frames that are there are skipped.
-# Stands aside while PAUSE.txt or MEASURE.txt lies in the film folder, while the game, its editor or a build runs, or while less than 30 GB are free on C:.
-param([string]$Shots, [string]$Size = '1920x804', [int]$Samples = 64, [string]$Frames = '', [string]$Out = 'frames', [string]$Busy = 'Wildworks*,UnrealEditor*,UnrealBuildTool*,AutomationTool*,ShaderCompileWorker*', [int]$Stop = 0)
+# Stands aside while PAUSE.txt or MEASURE.txt lies in the film folder, while the game or any Steam game, the editor or a build runs, or while less than 30 GB are free on C:.
+param([string]$Shots, [string]$Size = '1920x804', [int]$Samples = 64, [string]$Frames = '', [string]$Out = 'frames', [string]$Busy = 'Wildworks*,UnrealEditor*,UnrealBuildTool*,AutomationTool*,ShaderCompileWorker*,cod,cod2*,cod_*,codhq*,sp2*-cod,mp2*-cod', [int]$Stop = 0)
 $film = Split-Path $PSScriptRoot -Parent; $log = "$film\$Out.log"; $end = if ($Stop) { (Get-Date).AddMinutes($Stop) } else { [datetime]::MaxValue }
 (Get-Process -Id $PID).PriorityClass = 'BelowNormal'   # what it starts inherits this
 $blender = 'C:\Program Files\Blender Foundation\Blender 5.3\blender.exe'
 $env:WWKINO = "$film\kino-src"
 function Blocked {
+    $steam = Get-ItemProperty 'HKCU:\Software\Valve\Steam' -ErrorAction SilentlyContinue; if ($steam -and $steam.RunningAppID) { return $true }   # any game started through Steam
     if ((Test-Path "$film\PAUSE.txt") -or (Test-Path "$film\MEASURE.txt")) { return $true }
     if (Get-Process -Name ($Busy -split ',') -ErrorAction SilentlyContinue | Where-Object { $_.ProcessName -ne 'WildworksLauncher' }) { return $true }
     return (Get-PSDrive C).Free -lt 30GB

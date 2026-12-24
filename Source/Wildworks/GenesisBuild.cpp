@@ -341,7 +341,16 @@ void UGenesisSession::LookAt()
 			if (Dist<Best){Best=Dist; Pickup=I;}
 		}
 	}
-	if(!C->bBuild&&Pickup<0&&Unit<0&&!Cast<AWWResourceNode>(Focus.Get())&&Focus.Get()!=Station.Get())FindLink(P,D,Hit?H.Distance+20:350);
+	if(!C->bBuild&&Pickup<0&&Unit<0&&!Cast<AWWResourceNode>(Focus.Get())&&Focus.Get()!=Station.Get())
+	{
+		// A switch is thin and its lines meet on it: whoever looks close beside it means the switch.
+		const double Far=Hit?H.Distance+20:350;
+		for(int32 I=0;I<S->Units.Num()&&Unit<0;I++)
+			if(S->Units[I].Kind=="Switch"&&FVector::DistSquared(S->Units[I].Pos,P)<520.*520&&Bodies.IsValidIndex(I)&&Bodies[I].Body.IsValid())
+				if(const FBox Room=Bodies[I].Body->GetStaticMeshComponent()->Bounds.GetBox().ExpandBy(16);FMath::LineBoxIntersection(Room,P,P+D*Far,D*Far))
+				{Unit=I;Focus=Bodies[I].Body.Get();}
+		if(Unit<0)FindLink(P,D,Far);
+	}
 	Valid=bDraft=false; Support=0;
 	{
 		// A plan has no body to meet: whichever is nearer, it or the thing behind it, is what is looked at.
@@ -831,6 +840,11 @@ void UGenesisSession::Place()
 			const bool bLiquid=Building=="Pipe";
 			const FVector P0=Gate(Source,true,FMath::Max(0,FreeGate(Source,true,bLiquid,GateOut)),WayA),P1=Gate(*U,false,FMath::Max(0,FreeGate(*U,false,bLiquid,GateIn)),WayB);
 			if (const FString Met=Unfit(P0,WayA,P1,WayB,Lay,First,U->Id);!Met.IsEmpty()) {Feedback(Met);ToastTime=6;return;}
+		}
+		if (Power) if (const FString Met=WireMeets(Socket(Source),Socket(*U));!Met.IsEmpty())
+		{
+			Feedback(Tr(TEXT("Yolun üstündədir: "),TEXT("In the way: "),TEXT("Yolun üstünde: "))+Met+Tr(TEXT(". Kabeli dirəklə ətrafından apar"),TEXT(". Lead the cable round it on a pole"),TEXT(". Kabloyu direkle çevresinden götür")));ToastTime=6;
+			return;
 		}
 		if (!CanMake(Dear)) {Self("missing");Feedback(WhyNot(Dear));return;}
 		CanMake(Dear,true);

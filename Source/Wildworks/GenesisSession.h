@@ -714,6 +714,7 @@ public:
 	uint32 BeltGhostKey=0;bool bGhostBad=false;
 	void LegOf(double Down,FName& Best,double& Tall); // the belt's leg that needs the least stretching
 	FString InTheWay(const TArray<FVector>& Way,int32 From,int32 To,int32* By=nullptr) const;
+	FString WireMeets(FVector A,FVector B) const; // the same of a cable
 	double Tuck(FName K);
 	// GenesisPorts.cpp: while a belt, a pipe or a wire is in the hand, where it can go shows through everything, and the aim finds it.
 	struct FGXPort{int32 At;bool Out;int32 N;FVector Pos,Way;bool Open;bool Fits;}; // At: in S->Units. Fits: a click may choose it now

@@ -10,6 +10,7 @@
 #include "Engine/OverlapResult.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/StaticMeshActor.h"
+#include "LandscapeProxy.h"
 #include "Materials/MaterialInstanceDynamic.h"
 
 static constexpr double GXCell=800, GXSlab=50, GXRise=400; // a platform's side and thickness, and how high a ramp climbs
@@ -330,6 +331,30 @@ FString UGenesisSession::InTheWay(const TArray<FVector>& Way,int32 From,int32 To
 		Gone+=Long;
 	}
 	return FString();
+}
+// What a cable between two sockets would run through: a hill, or a rock of more than half a metre. Trees and walls let it through. Empty: it is free.
+FString UGenesisSession::WireMeets(FVector A,FVector B) const
+{
+	FCollisionQueryParams Q;Q.AddIgnoredActor(C);SkipUnits(Q);Q.bTraceComplex=true;
+	FString Met;
+	auto First=[&](FHitResult& H,FVector From,FVector To)
+	{
+		for (int32 N=0;N<8;N++)
+		{
+			if (!C->GetWorld()->LineTraceSingleByChannel(H,From,To,ECC_Visibility,Q)) return false;
+			const auto* Node=Cast<AWWResourceNode>(H.GetActor());
+			const auto* Seen=Cast<UStaticMeshComponent>(H.GetComponent());
+			const FString Its=Seen&&Seen->GetStaticMesh()?Seen->GetStaticMesh()->GetName():FString();
+			if (Node&&Node->Item!="Wood"&&!Node->bSpent) {Met=Name(Node->Item);return true;}
+			if (Cast<ALandscapeProxy>(H.GetActor())) {Met=Tr(TEXT("Yer"),TEXT("The ground"),TEXT("Zemin"));return true;}
+			if (!Node&&(Its.Contains(TEXT("Rock"))||Its.Contains(TEXT("Cliff"))||Its.Contains(TEXT("Boulder"))||Its.Contains(TEXT("Stone")))) {Met=Tr(TEXT("Qaya"),TEXT("A rock"),TEXT("Kaya"));return true;}
+			if (Seen) Q.AddIgnoredComponent(Seen);else Q.AddIgnoredActor(H.GetActor());
+		}
+		return false;
+	};
+	FHitResult In,Out;
+	if (!First(In,A,B)||!First(Out,B,A)||FVector::Dist(In.ImpactPoint,Out.ImpactPoint)<50) return FString();
+	return Met;
 }
 // How far a belt runs on behind the edge of a mouth, so that it ends inside the machine and not in front of it.
 double UGenesisSession::Tuck(FName K)

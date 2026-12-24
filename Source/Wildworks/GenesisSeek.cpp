@@ -3,6 +3,7 @@
 // the mouse while the view holds still; the middle is everything. Afterwards the compass and a mark in the world show only what was chosen.
 #include "GenesisSession.h"
 #include "GenesisPaint.h"
+#include "WWAnimal.h"
 #include "WWCharacter.h"
 #include "WWHUD.h"
 #include "WWIsland.h"
@@ -49,6 +50,10 @@ TArray<UGenesisSession::FGXSpot> UGenesisSession::Spots() const
 	if (!Mud.IsEmpty()) Put("Water",GX("Su","Water","Su"),FVector(Mud[0]),"Water",1);
 	if (const auto* Brook=AWWStream::Of(C,Me)) {double Across;const int32 I=Brook->Near(Me,Across);if (I>=0&&Across>500) Put("Stream",GX("Dərə","Stream","Dere"),FVector(Brook->Path[I]),"Stream",1);}
 	if (FVector Bush;WantsBerries(Bush)) Put("Berry",Name("Berry"),Bush,NAME_None,1);
+	const AWWAnimal* Game=nullptr; // what can be hunted: the nearest of them, as far as one would see or hear it
+	double Off=40000.*40000;
+	for (const auto& Weak:Beasts) if (const auto* A=Weak.Get();A&&!A->bDead&&A->Meat()>0&&A->Kind!=EWWAnimal::Wolf) if (const double Far=FVector::DistSquared2D(A->GetActorLocation(),Me);Far<Off) {Off=Far;Game=A;}
+	if (Game) Put("Meat",GX("Ov heyvanı","Game to hunt","Av hayvanı"),Game->GetActorLocation(),NAME_None,1);
 	for (const auto& Laid:NotesLaid) if (const auto* A=Laid.Get();A&&!S->Notes.Contains(A->Tags[1])&&FVector::DistSquared2D(A->GetActorLocation(),Me)<4500.*4500&&InMine(A->GetActorLocation())==InMine(Me))
 	{
 		const bool bChart=A->Tags[1]=="chart";

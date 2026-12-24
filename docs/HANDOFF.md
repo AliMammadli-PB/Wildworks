@@ -327,7 +327,8 @@ Plan: oyun dizaynerinin yazısı `design/spec-after-0.7.0.md` (layihə qovluğun
   - Sınaq: `-gxfell=N -gxfellround=90` (hər zərbə 90 dərəcə yandan), `-gxfellbig` (yalnız qalın ağac).
 - **Borular** `GenesisWorld.cpp` → `Pour`, `Head`: boruda `Fluid` və `Fill` var; dolu boru tez verir, yavaş alır. Maşın mayeni 20 m, təzyiq nasosu (`Booster`)
   40 m qaldırır, çən (`Tank`, 400) öz səviyyəsi qədər; iki çən arasında axın hər iki tərəfə gedir. Köhnə yaddaşda borunun yükü `Fill`-ə keçir.
-- **Köçürmə** `GenesisPlan.cpp`: maşına bax, Z: 12 m ətrafı (40 hissəyə qədər) xətləri ilə birlikdə surət olur; sol düymə qurur, R döndərir. Dəmir dövründən.
+- **Köçürmə** `GenesisPlan.cpp`: maşına bax, Z: 12 m ətrafı (40 hissəyə qədər) xətləri ilə birlikdə surət olur; sol düymə qurur, təkər və ya R döndərir. Dəmir dövründən.
+- **Tikinti planı** `GenesisSite.cpp`: material çatmayanda klik şəffaf plan qoyur (`S->Sites`, `Units`-dən ayrı), E bir-bir, klik hamısını əlavə edir, X qaytarır; dolanda eyni Id ilə əsl bina olur. Görünüşü `M_Hologram` (`Tools/hologram.py`, PC-də bir dəfə işlədilməlidir, yoxsa köhnə `M_Preview` görünür), aşağıdakı panel `DrawBuildBar` (`GenesisPen.h`, `FGXSheet`). Təkər hər şeyi döndərir (15°, ev hissələri 90°), Shift+təkər platformanın hündürlüyü və damın növüdür. Sınaq: `PlotTest` (`GENESIS SITES`).
 - **Sonluq**: nüvə hazır olanda `bAsk`, 1 və ya 2 (`Choose`): `Path` 1 maşınlar +25 % sürət, 2 elektrik -30 %. Sonuncu mesaj da fərqlidir (`TaleOf`).
 - **Sonluqdan sonra** (`Age()` = 9): `Fusion` (600 kW, su), `Synth` (kapsul, mühərrik, kompüter), `Seed`.
 - **Dövrlərdə ikinci yol**: `FGXGoal::Or`, `OrCount`.

@@ -404,7 +404,7 @@ void UGenesisSession::EraTest()
 		Expect(Carried()==Holds&&!Heap.IsEmpty()&&RoomFor("Plate")==0&&RoomFor("Axe")>0&&!Fits(1,"Plate"),TEXT("a pack holds so much and no more"));
 		{
 			// What is given to a full pack lies at his feet, in one sack; nothing is lost.
-			const auto Lay0=S->Drops;const int32 Things=Items.Num();
+			const auto Lay0=S->Drops;const int32 Lain=Items.Num();
 			Stow("Plate",30);Stow("Gear",5);
 			Expect(Carried()==Holds&&S->Drops.Num()==Lay0.Num()+1&&S->Drops.Last().Kind=="Bag"&&WWStacks::Count(S->Drops.Last().Output,"Plate")==30&&WWStacks::Count(S->Drops.Last().Output,"Gear")==5,TEXT("what does not fit lies in one sack"));
 			// A heap put down is one thing, and is taken up again as far as there is room.
@@ -426,7 +426,7 @@ void UGenesisSession::EraTest()
 			TrashItem();const bool bAsked=C->Inventory->CountOf("Stone")==40;TrashItem();
 			Expect(bAsked&&C->Inventory->CountOf("Stone")==20,TEXT("a thing is destroyed at the second click"));
 			Selected=-1;PackMuch=0;PackTrash=NAME_None;bSpilled=false;
-			while (Items.Num()>Things) {if (Items.Last().Model.IsValid()) Items.Last().Model->Destroy();Items.Pop();}
+			while (Items.Num()>Lain) {if (Items.Last().Model.IsValid()) Items.Last().Model->Destroy();Items.Pop();}
 			S->Drops=Lay0;C->Inventory->SetStacks(Full);
 		}
 		C->Inventory->Add("Stone",5);Tales(0);Expect(bHeavy,TEXT("too much is too heavy to run with"));

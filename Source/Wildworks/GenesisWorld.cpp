@@ -169,7 +169,7 @@ const FGenesisDef* UGenesisSave::Smelts(const TArray<FWWStack>& Lies,FName First
 	{
 		if (D.Requires!="Kiln"||D.Group!="Craft"||(Out&&D.Item!=First)) continue;
 		bool bAll=true;
-		for (const auto& T:D.Cost) bAll&=Count(Lies,T.Item)>=T.Count;
+		for (const auto& T:D.Cost) bAll&=WWStacks::Count(Lies,T.Item)>=T.Count;
 		if (bAll) Out=&D;
 	}
 	return Out;
@@ -178,7 +178,7 @@ int32 UGenesisSave::InKiln(const FGXUnit& U) const
 {
 	auto Lies=U.Input;
 	int32 N=0;
-	while (const auto* D=Smelts(Lies)) {for (const auto& T:D->Cost) Add(Lies,T.Item,-T.Count);N++;}
+	while (const auto* D=Smelts(Lies)) {for (const auto& T:D->Cost) WWStacks::Add(Lies,T.Item,-T.Count);N++;}
 	return N;
 }
 FName UGenesisSave::Product(const FGXUnit& U) const

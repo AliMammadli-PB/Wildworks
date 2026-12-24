@@ -362,8 +362,8 @@ void UGenesisSession::DrawCraft(AWWHUD& H, float W, float K)
 		const FString Count = FString::Printf(TEXT("   ×%d"), bPackDrag ? Bag[Selected].Count : PackAmount());
 		if (Item == "Axe" || Item == "Pick") Row(PackHoldY, 8, GX("Ələ götür", "Take in hand", "Eline al"), Text, 114);
 		Row(PackDropY, 14, GX("Yerə at", "Drop", "Yere bırak") + Count, Text, 115);
-		const bool bSure = PackTrash == Item;
-		Row(PackTrashY, 3, (bSure ? GX("Əminsən? Bir də bas", "Sure? Click again", "Emin misin? Tekrar bas") : GX("Sil", "Destroy", "Yok et")) + Count, bSure ? Red : Text, 116);
+		const bool bAsked = PackTrash == Item;
+		Row(PackTrashY, 3, (bAsked ? GX("Əminsən? Bir də bas", "Sure? Click again", "Emin misin? Tekrar bas") : GX("Sil", "Destroy", "Yok et")) + Count, bAsked ? Red : Text, 116);
 	}
 	else if (List.IsValidIndex(Craft))
 	{

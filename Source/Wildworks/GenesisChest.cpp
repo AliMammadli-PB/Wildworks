@@ -4,6 +4,8 @@
 #include "WWCharacter.h"
 #include "WWHUD.h"
 #include "WWInventoryComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "Engine/StaticMeshActor.h"
 #include "Engine/Texture2D.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
@@ -71,7 +73,7 @@ int32 UGenesisSession::ChestMove(FName Item, int32 N, bool bTell)
 		C->Inventory->Add(Item, -Goes); WWStacks::Add(U->Input, Item, Goes);
 		if (S->Held == Item && C->Inventory->CountOf(Item) <= 0) S->Held = NAME_None;
 	}
-	if (bTell && Goes < Want) Feedback(GX("Sandıq doludur", "The chest is full", "Sandık dolu"));
+	if (bTell && Goes < Want) Feedback(GX("Yer qalmayıb", "There is no room left in it", "Yer kalmadı"));
 	return FMath::Max(0, Goes);
 }
 void UGenesisSession::ChestAll(bool bIn)
@@ -90,7 +92,7 @@ void UGenesisSession::ChestAll(bool bIn)
 	}
 	C->Sound(Gone ? C->PickSounds : C->UiBack, .6f);
 	if (Stuck.IsNone()) return;
-	if (bIn) Feedback(GX("Sandıq doludur", "The chest is full", "Sandık dolu"));
+	if (bIn) Feedback(GX("Yer qalmayıb", "There is no room left in it", "Yer kalmadı"));
 	else Fits(1, Stuck);
 }
 void UGenesisSession::OpenChest(int32 Id)
@@ -265,6 +267,38 @@ void UGenesisSession::ChestTest()
 	ChestOpen = 0; C->Inventory->SetStacks({});
 	Unit = S->Units.IndexOfByPredicate([&](const FGXUnit& U) { return U.Id == Id; });
 	if (Unit >= 0) { S->Did("Chest"); Remove(); }
+	// The container: the eye meets it from every side, and what a belt brings while the window is open lies in it at once.
+	AddUnit("Container", C->GetActorLocation() + FVector(300, 0, 0), 0);
+	AddUnit("Chest", C->GetActorLocation() + FVector(-600, 0, 0), 0);
+	{
+		const int32 Big = S->Units.Num() - 2, Most1 = UGenesisSave::Capacity("Container");
+		auto* Shell = Cast<AStaticMeshActor>(Bodies[Big].Body.Get());
+		int32 Met = 0;
+		if (Shell)
+		{
+			const FBox Hull = Shell->GetStaticMeshComponent()->Bounds.GetBox();
+			const FVector Mid = Hull.GetCenter(), Ext = Hull.GetExtent();
+			for (int32 A = 0; A < 360; A += 15)
+			{
+				const FVector Way = FRotator(0, A, 0).Vector();
+				const double Brink = FMath::Min(Ext.X / FMath::Max(1e-3, FMath::Abs(Way.X)), Ext.Y / FMath::Max(1e-3, FMath::Abs(Way.Y)));
+				const FVector Eye = Mid + Way * (Brink + 280);
+				FHitResult Struck; FCollisionQueryParams Ask; Ask.bTraceComplex = true;
+				Met += Shell->GetStaticMeshComponent()->LineTraceComponent(Struck, Eye, Eye - Way * 350, Ask) && FVector::Dist(Eye, S->Units[Big].Pos) < 700;
+			}
+		}
+		Expect(Met == 24, TEXT("the container is met from every side, near enough to be opened"));
+		FGXLink L; L.From = S->Units[Big + 1].Id; L.To = S->Units[Big].Id; L.Kind = "Belt"; L.Length = 100;
+		S->Links.Add(L); S->Units[Big + 1].Input = { { "Stone", 40 } }; S->Units[Big].Input = { { "Clay", Most1 - 5 } }; S->Connect();
+		ChestOpen = S->Units[Big].Id; C->Inventory->SetStacks({});
+		for (int32 I = 0; I < 200; I++) S->Simulate(.1f);
+		Expect(In("Stone") == 5, TEXT("a belt fills it to the last place while it is open"));
+		Expect(ChestMove("Clay", -50) == 50 && C->Inventory->CountOf("Clay") == 50, TEXT("things come out of it"));
+		for (int32 I = 0; I < 200; I++) S->Simulate(.1f);
+		Expect(In("Stone") > 5 && In("Stone") + In("Clay") <= Most1, TEXT("and the belt goes on into the room they left"));
+		ChestOpen = 0; S->Links.Pop();
+		for (int32 I = Big + 1; I >= Big; I--) { S->Units[I].Input.Reset(); C->Inventory->SetStacks({}); S->Did(S->Units[I].Kind); Unit = I; Remove(); }
+	}
 	Unit = Aimed; bEndless = bWas; ChestMuch = Much1; S->Held = Hand; C->Inventory->SetStacks(Bag); StoresAt = 0; ToastTime = 0;
 	UE_LOG(LogTemp, Display, TEXT("GENESIS CHEST TEST %s"), Fail ? TEXT("FAIL") : TEXT("PASS"));
 #endif

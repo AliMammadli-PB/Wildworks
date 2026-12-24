@@ -143,6 +143,7 @@ public:
 	// edge can bite, Radius of the edge and Reach from the eye in cm, Jolt of the view, Stop and Pull: seconds held in the wood and dragged out of it.
 	struct FGXTool{FName Name;float Length,From,To,Radius,Reach,Jolt,Stop,Pull;};
 	static const FGXTool& Tool(FName Held);
+	bool TooFar(const class AWWResourceNode* Node) const; // looked at, but its tool does not reach it from here
 	void Strike();
 	void Bite(const FHitResult& H,FVector Way,float Progress);
 	TArray<FVector,TInlineAllocator<3>> Edge; // where the edge's three points were last frame, as directions from the eye
@@ -280,6 +281,7 @@ public:
 	void ValeFloor();
 	bool OnTrail(FVector P,double Room) const; // something of the trail lies there, or will
 	void ClearWood(FVector At,double Reach);
+	void Tidy(FName K,AActor* Body,bool bIsle=true); // no grass comes through a floor, and no bush through a fire
 	void Dress(class AWWResourceNode* Tree);
 	void Camps();
 	int32 PlaceOf(const AActor* A) const; // which of the crew's places it belongs to, or -1
@@ -452,7 +454,7 @@ public:
 	TArray<TWeakObjectPtr<class AWWAnimal>> Beasts;
 	struct FGXLoan{TWeakObjectPtr<class AWWResourceNode> Tree;TWeakObjectPtr<UInstancedStaticMeshComponent> From;int32 At;FTransform Was;};
 	TArray<FGXLoan> Loans; // trees of the wide wood that are real ones while the player is near
-	TArray<TWeakObjectPtr<UInstancedStaticMeshComponent>> Woods,Thicket;
+	TArray<TWeakObjectPtr<UInstancedStaticMeshComponent>> Woods,Thicket,Herbs;
 	float WildClock=0,BeastClock=0;
 	int32 BerryDay=-1;
 	bool bHungry=false;
@@ -479,6 +481,7 @@ public:
 	FName CraftAt;        // the workbench or the kiln whose list is open; none: what the hands make
 	FGXUnit* KilnHere() const; // the nearest one within reach
 	bool bOnMake=false; // the mouse is on the button that makes the chosen thing
+	FName MakeNext;int32 MakeLeft=0; // clicks on it that came while the hands were busy: so many more of this
 	float Undoing=0; int32 UndoUnit=-1, UndoLink=-1; // seconds the key for taking down has been held, and on what
 	static constexpr float UndoHold=.45f;
 	void KilnTick();

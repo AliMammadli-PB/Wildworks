@@ -46,7 +46,7 @@ void UGenesisSession::CopyAround()
 		U.Pos=Was.Pos-FVector(From.X,From.Y,Floor);
 		PlanUnits.Add(U);
 		PlanLow.Add(!GXRaised(U.Kind)&&FMath::Abs(Was.Pos.Z-Land(Was.Pos).Z)<40);
-		auto* Ghost=Spawn(U.Kind,Was.Pos,U.Yaw,false);
+		auto* Ghost=Spawn(Shape(U.Kind),Was.Pos,U.Yaw,false);
 		for (int32 M=0;M<Ghost->GetStaticMeshComponent()->GetNumMaterials();M++) Ghost->GetStaticMeshComponent()->CreateDynamicMaterialInstance(M,Skin);
 		Ghosts.Add(Ghost);
 	}
@@ -88,14 +88,17 @@ bool UGenesisSession::PlanSpot(int32 I,FVector& At) const
 	if (PlanLow[I]) At.Z=Floor.Z;
 	const float Heading=U.Yaw+PlanTurn;
 	bool Good=true;
-	if (PlanLow[I]) Good=Level(At,Heading,K,K=="Pump"?26:K=="OilRig"?20:13);
+	const FGXLode* Rock=K=="Miner"&&PlanLow[I]?LodeFor(At):nullptr;
+	if (Rock&&FVector::DistSquared2D(Rock->Seat,At)<450.*450) At=Rock->Seat; // each miner goes to the bed of rock beside its place
+	else if (Rock) return false;
+	else if (PlanLow[I]) Good=Level(At,Heading,K,K=="Pump"?26:K=="OilRig"?20:13);
 	else if (K=="Platform") for (int X:{-1,0,1}) for (int Y:{-1,0,1}) Good&=Land(At+FRotator(0,Heading,0).RotateVector(FVector(X,Y,0)*380)).Z<At.Z-8;
 	const auto* Bed=DepositAt(At);
 	if (K=="Miner") Good&=PlanLow[I]&&Bed&&Bed->Item!="Oil";
 	if (K=="OilRig") Good&=PlanLow[I]&&Bed&&Bed->Item=="Oil";
 	if (K=="Pump") Good&=PlanLow[I]&&PumpWater(At);
 	if (K=="Forester") Good&=PlanLow[I]&&Grove(At)>=GroveFirs;
-	const auto* Mesh=Models.Find(K);
+	const auto* Mesh=Models.Find(K=="Miner"&&Models.FindRef("MinerBig")?FName("MinerBig"):K);
 	if (!Good||!Mesh||!*Mesh) return false;
 	const auto Bounds=(*Mesh)->GetBounds();
 	const FQuat R=FRotator(0,Heading,0).Quaternion();
@@ -103,6 +106,8 @@ bool UGenesisSession::PlanSpot(int32 I,FVector& At) const
 	if (K=="Roof"||K=="Floor") Half.X=Half.Y=146; // as in Aim: the beams at its edge lie in those of its neighbour
 	FCollisionQueryParams Q;
 	if (Ground) Q.AddIgnoredActor(Ground->GetOwner());
+	if (K=="Miner") for (const auto& L:Lodes) Q.AddIgnoredActor(L.Body.Get());
+	else if (PlanLow[I]&&K!="Pole"&&LodeUnder(At,FMath::Max(Half.X,Half.Y)*.7)) return false; // the rock is for miners
 	return !Blocked(At+R.RotateVector(Bounds.Origin)+FVector(0,0,3),R,(Half-FVector(6)).ComponentMax(FVector(1)),Q);
 }
 void UGenesisSession::AimPlan()
@@ -165,7 +170,7 @@ void UGenesisSession::SetPlan()
 	for (int32 I=0;I<PlanUnits.Num();I++) if (PlanFine[I])
 	{
 		const auto& U=PlanUnits[I];
-		AddUnit(U.Kind,Spots[I],FRotator::NormalizeAxis(U.Yaw+PlanTurn),New.FindRef(U.Parent));
+		AddUnit(U.Kind,Spots[I],FRotator::NormalizeAxis(U.Yaw+PlanTurn),New.FindRef(U.Parent),U.Kind=="Miner");
 		auto& Made=S->Units.Last();
 		Made.Recipe=U.Recipe;Made.Mark=U.Mark;Made.Light=U.Light;Made.Open=(U.Kind=="Switch"||U.Kind=="TruckStop")&&U.Open;
 		if (U.Kind=="Miner") if (const auto* Bed=DepositAt(Spots[I])) {Made.Ore=Bed->Item;Made.Rich=Bed->Rich;}

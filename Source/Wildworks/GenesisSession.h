@@ -26,6 +26,9 @@ struct FGXVisual
 	TArray<float> Along;
 	float Pace=0; // a belt: how fast its rubber runs now, cm a second
 	int32 Spits=-1; // a campfire: what its sticks show now (GenesisMeal.cpp)
+	TWeakObjectPtr<class UStaticMeshComponent> Turns,Wheel; // the big miner (GenesisLodes.cpp): its auger, the wheel of its crusher, the ore on its trough,
+	TArray<TWeakObjectPtr<class UStaticMeshComponent>> Lumps;
+	float Drill=0,Ride=0; // how far it is through one bite, and how far the trough has run; both 0 to 1
 };
 struct FGXPickup
 {
@@ -154,6 +157,21 @@ public:
 	struct FGXDeposit{FName Item;FVector Pos;float Radius;float Rich=1;FName Key;}; // Rich: how many times faster a miner fills on it. Key: one of the island's, by which the save knows it was seen
 	TArray<FGXDeposit> Deposits;
 	const FGXDeposit* DepositAt(FVector P) const {return Deposits.FindByPredicate([&](const FGXDeposit& D){return FVector::Dist2D(D.Pos,P)<=D.Radius;});}
+	// GenesisLodes.cpp: the beds of cracked rock in a deposit, and the big miner that stands on one
+	struct FGXLode{FName Item;FVector Seat;TWeakObjectPtr<AStaticMeshActor> Body;}; // Seat: where the miner stands
+	TArray<FGXLode> Lodes;
+	void LayLodes();
+	void LodeTest();
+	bool LodeLie(FVector P,float Heading,FTransform& Lie) const;
+	const FGXLode* LodeAhead() const; // the free one that a miner in hand sits on by itself
+	const FGXLode* LodeFor(FVector P) const; // the nearest free one of the deposit there
+	bool LodeTaken(const FGXLode& L) const;
+	const FGXLode* LodeUnder(FVector P,double Reach) const;
+	bool Lode(const AActor* A) const;
+	FName Shape(FName K,bool bBig=true); // the model of a kind as it is built now
+	void DressMiner(const FGXUnit& U,FGXVisual& V);
+	void Drill(float Dt);
+	float DustClock=0;
 	void Claim(const FHitResult& H);
 	bool Gather();
 	bool IsGround(const FHitResult& H) const;
@@ -597,7 +615,7 @@ public:
 	void Remove();
 	void Interact();
 	void UpdateVisuals();
-	void AddUnit(FName Kind,FVector Location,float Heading,int32 Parent=0);
+	void AddUnit(FName Kind,FVector Location,float Heading,int32 Parent=0,bool bBig=false);
 	void AddLink(int32 From,int32 To,FName Kind,int32 Out=-1,int32 In=-1); // Out, In: the gates asked for
 	void SpawnUnit(const FGXUnit& U);
 	void SpawnLink(FGXLink& L);

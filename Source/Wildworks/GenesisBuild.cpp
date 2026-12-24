@@ -20,10 +20,10 @@ static constexpr double GXEaves=289.4; // how high the walls of a house stand ov
 static bool WallPiece(FName K){return K=="Wall"||K=="Door"||K=="Window";}
 static bool Pitched(FName K){return K=="RoofSlope"||K=="RoofPeak";} // a cell of a roof with a fall: to one side, or to both
 static bool Deck(FName K){return K=="Floor"||K=="Base"||K=="Roof"||K=="Platform";}
-void UGenesisSession::AddUnit(FName K,FVector Where,float Heading,int32 Parent)
+void UGenesisSession::AddUnit(FName K,FVector Where,float Heading,int32 Parent,bool bBig)
 {
 	auto& U=S->Units.AddDefaulted_GetRef();
-	U.Id=S->NextId++; U.Kind=K; U.Pos=Where; U.Yaw=Heading; U.Parent=Parent;
+	U.Id=S->NextId++; U.Kind=K; U.Pos=Where; U.Yaw=Heading; U.Parent=Parent; U.Big=bBig&&Shape(K)!=K;
 	SpawnUnit(U);
 	if (auto* Isle=AWWIsland::Of(C);Isle&&Bodies.Last().Body.IsValid()) Isle->Mow(Bodies.Last().Body->GetComponentsBoundingBox(true));
 	S->Connect();
@@ -31,7 +31,7 @@ void UGenesisSession::AddUnit(FName K,FVector Where,float Heading,int32 Parent)
 void UGenesisSession::SpawnUnit(const FGXUnit& U)
 {
 	auto& V=Bodies.AddDefaulted_GetRef();
-	V.Body=Spawn(U.Kind,U.Pos,U.Yaw);
+	V.Body=Spawn(Shape(U.Kind,U.Big),U.Pos,U.Yaw);
 	Furnish(U,V);
 	const FRotator Face(0,U.Yaw,0);
 	const bool Plugged=S->Def(U.Kind)->Power!=0||UGenesisSave::Packs(U.Kind)>0;
@@ -45,7 +45,8 @@ void UGenesisSession::SpawnUnit(const FGXUnit& U)
 	if (U.Kind=="Base") Footing(U,V);
 	// The part that moves (GenesisBelt.cpp, Ride).
 	if (U.Kind=="Windmill") V.Part=Spawn("Rotor",U.Pos+Face.RotateVector(FVector(62,0,742)),U.Yaw,false);
-	if (U.Kind=="Miner") V.Part=Spawn("Drill",U.Pos+FVector(0,0,120),U.Yaw,false);
+	if (Shape(U.Kind,U.Big)=="MinerBig") DressMiner(U,V);
+	else if (U.Kind=="Miner") V.Part=Spawn("Drill",U.Pos+FVector(0,0,120),U.Yaw,false);
 	if (U.Kind=="OilRig") V.Part=Spawn("Beam",U.Pos+FVector(0,0,252),U.Yaw,false);
 	if (U.Kind=="Forester") V.Part=Spawn("Grab",U.Pos+Face.RotateVector(FVector(-46,34,197)),U.Yaw-67,false);
 	if (V.Part.IsValid()) V.Part->GetStaticMeshComponent()->SetCastShadow(true);
@@ -138,7 +139,7 @@ void UGenesisSession::Select(FName K)
 	if(Preview.IsValid())Preview->Destroy();
 	Preview.Reset();
 	if(S->Def(K)->Group=="Link")return;
-	Preview=Spawn(K,C->GetActorLocation(),0,false);
+	Preview=Spawn(Shape(K),C->GetActorLocation(),0,false);
 	auto* M=Preview->GetStaticMeshComponent();
 	auto* Mat=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Genesis/M_Preview.M_Preview"));
 	auto* MID=UMaterialInstanceDynamic::Create(Mat,this);
@@ -346,10 +347,11 @@ void UGenesisSession::LookAt()
 	if (C->bBuild&&!Preview.IsValid()&&!Building.IsNone()) AimPort(P,D);
 	if (!Preview.IsValid())return;
 	if (Building=="Platform"||Building=="Ramp"){AimDeck(Hit,H);return;}
-	Preview->SetActorHiddenInGame(!Hit);
-	if (!Hit)return;
+	const FGXLode* Seat=Building=="Miner"?LodeAhead():nullptr; // with a free bed of rock close by it sits there, whatever is looked at
+	Preview->SetActorHiddenInGame(!Hit&&!Seat);
+	if (!Hit&&!Seat)return;
 	const auto K=Building;
-	const FGXUnit* T=Target();
+	const FGXUnit* T=Seat?nullptr:Target();
 	const bool Flat=IsGround(H);
 	const bool Floor=T && Deck(T->Kind);
 	Placement=Aim;
@@ -437,6 +439,8 @@ void UGenesisSession::LookAt()
 		Placement.Y=FMath::GridSnap(Aim.Y,50.);
 		Placement.Z=Floor?T->Pos.Z:Land(Placement).Z;
 		if(Floor) Support=T->Id;
+		const bool bAway=!Seat&&K=="Miner"&&LodeFor(Aim); // there is a free one in this deposit, but not here
+		if(Seat)Placement=Seat->Seat; // and stands level there
 		if(const auto* Brook=AWWStream::Of(C,Placement);Brook&&!Floor&&Flat&&Brook->By(Placement,30)){Valid=false;Fault="Water";} // nothing is set down in running water; a deck goes over it
 		if(const auto* Isle=AWWIsland::Of(C);Isle&&!Floor&&Flat&&Isle->Depth(Placement)>25){Valid=false;Fault="Water";} // nor in a lake or the sea
 		if (K=="FishTrap") // it stands on the bottom, to the knee or to the belt
@@ -445,13 +449,15 @@ void UGenesisSession::LookAt()
 			Valid=Flat&&!Floor&&Deep>22&&Deep<115&&Level(Placement,Yaw,K,45);
 		}
 		else if(K=="Pump")Valid=Flat&&(Ground?Placement.Z<-120:PumpWater(Placement)&&Level(Placement,Yaw,K,26));
-		else if (Flat&&!Level(Placement,Yaw,K,K=="CableTower"?70:K=="TruckStop"||K=="Greenhouse"?35:K=="OilRig"?20:K=="Chest"?22:13)) {Valid=false;if (Fault.IsNone()) Fault="Slope";} // a tower's foot goes deep, and a chest stands on skids
-		if (K=="Miner"||K=="OilRig"||K=="Pump"||K=="Forester") {Valid&=Flat;if (Floor) Fault="Deck";} // these reach into the ground: a deck is in the way
+		else if (Flat&&!Seat&&!Level(Placement,Yaw,K=="Miner"?Shape(K):K,K=="Miner"&&Shape(K)!=K?22:K=="CableTower"?70:K=="TruckStop"||K=="Greenhouse"?35:K=="OilRig"?20:K=="Chest"?22:13)) {Valid=false;if (Fault.IsNone()) Fault="Slope";} // a tower's foot goes deep, and a chest stands on skids
+		if (!Seat&&(K=="Miner"||K=="OilRig"||K=="Pump"||K=="Forester")) {Valid&=Flat;if (Floor) Fault="Deck";} // these reach into the ground: a deck is in the way
 		if (K=="Forester") Valid&=Grove(Placement)>=GroveFirs;
 		if (K=="Miner")
 		{
 			const auto* Bed=DepositAt(Placement);
-			bool Seam=Bed&&Bed->Item!="Oil";
+			bool Seam=Seat||(Bed&&Bed->Item!="Oil");
+			if(Seat){Valid=true;Fault=NAME_None;}
+			if(bAway){Valid=false;Fault="Lode";}
 			if(Deposits.IsEmpty())for(TActorIterator<AWWResourceNode> A(C->GetWorld());A;++A) // a map without beds: beside hand ore, as before
 				if(A->Item=="IronOre"&&FVector::Dist2D(Placement,A->GetActorLocation())<=2500){Seam=true;break;}
 			Valid&=Seam;
@@ -467,7 +473,7 @@ void UGenesisSession::LookAt()
 	if (Valid) Fault=NAME_None;
 	else if (Fault.IsNone()||WallPiece(K)||Pitched(K)||K=="Stairs"||K=="Roof"||K=="Floor"||K=="Socket") Fault="Stand";
 	Preview->SetActorLocationAndRotation(Placement,R);
-	const auto Bounds=Model(K)->GetBounds();
+	const auto Bounds=Model(Shape(K))->GetBounds();
 	const FVector Centre=Placement+R.RotateVector(Bounds.Origin);
 	FVector Half=Bounds.BoxExtent;
 	if (K=="Door")Half.Y=145;
@@ -481,6 +487,13 @@ void UGenesisSession::LookAt()
 	if (Ground)Check.AddIgnoredActor(Ground->GetOwner());
 	else if (H.GetActor())Check.AddIgnoredActor(H.GetActor()); // the piece of ground it stands on
 	if (Support && T) Check.AddIgnoredActor(Bodies[Unit].Body.Get());
+	if (K=="Miner") for (const auto& L:Lodes) Check.AddIgnoredActor(L.Body.Get());
+	else if (const auto* Under1=Valid&&Support<=0&&!WallPiece(K)&&!Pitched(K)&&K!="Pole"?LodeUnder(Placement,FMath::Max(Half.X,Half.Y)*.7):nullptr) {Valid=false;Fault="Taken";FaultBy=Under1->Body;} // the rock is for a miner
+	if (Seat) // the ground under the rock may be another piece than the one looked at
+	{
+		FHitResult Under2;
+		if (C->GetWorld()->LineTraceSingleByChannel(Under2,Placement+FVector(0,0,60),Placement-FVector(0,0,300),ECC_Visibility,Check)&&!Under2.GetActor()->IsA<AWWResourceNode>()) Check.AddIgnoredActor(Under2.GetActor());
+	}
 	if (Pitched(K)) // it lies on the walls and against its neighbours: only what stands inside it is in the way
 	{
 		for (int32 I=0;I<S->Units.Num()&&I<Bodies.Num();I++) if (const FName Of=S->Units[I].Kind;(Pitched(Of)||WallPiece(Of)||Of=="Roof"||Of=="Floor")&&FVector::DistSquared(S->Units[I].Pos,Placement)<700*700) Check.AddIgnoredActor(Bodies[I].Body.Get());
@@ -614,7 +627,7 @@ void UGenesisSession::Place()
 	else if (!CanMake(D)) Self("missing");
 	else if (Valid&&CanMake(D,true))
 	{
-		AddUnit(Building,Placement,Building=="Platform"||Building=="Ramp"?DeckYaw:Yaw,Support);
+		AddUnit(Building,Placement,Building=="Platform"||Building=="Ramp"?DeckYaw:Yaw,Support,Building=="Miner");
 		S->Did(Building);
 		{
 			const bool bWood=D.Cost.ContainsByPredicate([](const auto& T){return T.Item=="Wood"||T.Item=="Plank"||T.Item=="Branch";});
@@ -647,6 +660,7 @@ FString UGenesisSession::WhyNotHere()
 	if(Fault=="Taken")
 	{
 		const AActor* By=FaultBy.Get();
+		if(const auto* L=Lode(By)?Lodes.FindByPredicate([&](const FGXLode& B){return B.Body.Get()==By;}):nullptr)return Tr(TEXT("Bu qaya mədən maşınının yeridir:  "),TEXT("This rock is a place for a miner:  "),TEXT("Bu kaya maden makinesinin yeridir:  "))+Name(L->Item);
 		const int32 At=By?Bodies.IndexOfByPredicate([&](const FGXVisual& V){return V.Body.Get()==By||V.Part.Get()==By;}):INDEX_NONE;
 		const auto* Tree=Cast<AWWResourceNode>(By);
 		const FString What=S->Units.IsValidIndex(At)?Name(S->Units[At].Kind):Tree&&Tree->Item=="Wood"?Tr(TEXT("Ağac"),TEXT("A tree"),TEXT("Ağaç")):Tree?Name(Tree->Item):By==static_cast<const AActor*>(C.Get())?Tr(TEXT("Özün"),TEXT("You yourself"),TEXT("Kendin")):FString();
@@ -659,8 +673,16 @@ FString UGenesisSession::WhyNotHere()
 	if(const int32 Firs=Building=="Forester"?Grove(Placement):GroveFirs;Firs<GroveFirs)
 		return Firs<0?Tr(TEXT("İki meşə stansiyası arasında 20 m olmalıdır"),TEXT("Two foresters stand at least 20 m apart"),TEXT("İki orman istasyonu arasında 20 m olmalı"))
 			:FString::Printf(TEXT("%s   %d / %d"),*Tr(TEXT("Yaxında dayanan küknar lazımdır (20 m)"),TEXT("It needs standing firs near by (20 m)"),TEXT("Yakında ayakta köknar gerekir (20 m)")),Firs,GroveFirs);
-	if(Building=="Miner"&&!Deposits.IsEmpty()&&!DepositAt(Placement))
-		return Tr(TEXT("Mədən yalnız yatağın üstündə qurulur.   C   /   yataqlar"),TEXT("A miner goes on a deposit.   C   /   deposits"),TEXT("Maden yalnızca yatağa kurulur.   C   /   yataklar"));
+	if(Building=="Miner"&&(Fault=="Lode"||(!Deposits.IsEmpty()&&!DepositAt(Placement))))
+	{
+		// How far it is to the nearest place that will do, and of what.
+		const FString Rock=Tr(TEXT("Mədən çatlı filiz qayasının üstündə qurulur"),TEXT("A miner goes on the cracked rock of a deposit"),TEXT("Maden, yatağın çatlak kayasına kurulur"));
+		double Off=1e18;FName Of;
+		for(const auto& L:Lodes)if(const double Way=FVector::DistSquared2D(L.Seat,Placement);Way<Off&&!LodeTaken(L)){Off=Way;Of=L.Item;}
+		if(Of.IsNone())for(const auto& D1:Deposits)if(const double Way=FVector::DistSquared2D(D1.Pos,Placement);Way<Off&&D1.Item!="Oil"){Off=Way;Of=D1.Item;}
+		if(Of.IsNone()||Off>30000.*30000)return Rock+TEXT(".   C   /   ")+Tr(TEXT("yataqlar"),TEXT("deposits"),TEXT("yataklar"));
+		return Rock+FString::Printf(TEXT(".   %s   %.0f m"),*DepositName(Of),FMath::Sqrt(Off)/100);
+	}
 	if(Fault=="Water")return Tr(TEXT("Suda qurulmur. Suyun üstündən meydança keçir"),TEXT("Not in water. Lay a deck over it"),TEXT("Suya kurulmaz. Suyun üstüne platform kur"));
 	if(Fault=="Slope")return Tr(TEXT("Yer maildir. Düz yer seç və ya meydança qur"),TEXT("The ground is too steep. Choose a level place or build a deck"),TEXT("Zemin eğimli. Düz yer seç ya da platform kur"));
 	if(Building=="Socket")return Tr(TEXT("Rozetka divardan asılır, divara bax"),TEXT("A socket hangs on a wall, look at one"),TEXT("Priz duvara asılır, duvara bak"));

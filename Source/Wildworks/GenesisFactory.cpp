@@ -209,7 +209,7 @@ void UGenesisSession::Hum(float Dt)
 	Smoke();
 	// The nearest machines at work, and the three nearest belts that carry something, each with a voice of its own.
 	struct FHeard{double Far;int64 Key;FName Sound;float Loud;FVector At;};
-	TArray<FHeard> List,Belts;
+	TArray<FHeard> List,Belts,Drills;
 	const FVector Ear=C->Camera->GetComponentLocation();
 	constexpr double Reach=2600.*2600;
 	// A belt is empty for a moment between two things and a press waits for the next plate: the sound goes on for a while, and
@@ -221,7 +221,14 @@ void UGenesisSession::Hum(float Dt)
 	{
 		const auto& U=S->Units[I];
 		const auto* T=GXTrade(U.Kind)&&Goes(U.Id,U.Live&&U.Busy)?GXTrade(U.Kind):nullptr;
-		if (const double D=FVector::DistSquared(U.Pos,Ear);T&&D<Reach) List.Add({Rank(U.Id,D),U.Id,T->Sound,T->Loud,U.Pos+FVector(0,0,T->Flue.Z>400?T->Flue.Z:100)});
+		if (const double D=FVector::DistSquared(U.Pos,Ear);T&&D<Reach)
+		{
+			if (!U.Big||U.Kind!="Miner"||!Sounds.Contains("LoopDrill")) {List.Add({Rank(U.Id,D),U.Id,T->Sound,T->Loud,U.Pos+FVector(0,0,T->Flue.Z>400?T->Flue.Z:100)});continue;}
+			// The big miner is heard twice: its auger in the rock, and the crusher that the stones fall into. No more than three of them.
+			const FRotator Face(0,U.Yaw,0);
+			Drills.Add({Rank(U.Id,D),U.Id,"LoopDrill",.75f,U.Pos+Face.RotateVector(FVector(-20,0,40))});
+			Drills.Add({Rank(U.Id,D)+1,int64(U.Id)|(int64(1)<<62),"LoopCrusher",.6f,U.Pos+Face.RotateVector(FVector(103,0,110))});
+		}
 	}
 	for (int32 I=0;I<Lines.Num()&&I<S->Links.Num();I++)
 	{
@@ -230,7 +237,7 @@ void UGenesisSession::Hum(float Dt)
 		if (!UGenesisSave::IsBelt(Link1.Kind)||!Goes(Key,!Link1.Load.IsEmpty()&&UGenesisSave::Moves(Link1)&&S->Units[Link1.A].Live)) continue;
 		double Best=1200.*1200;FVector At;bool Close=false;
 		for (int32 J=0;J<Lines[I].Path.Num();J+=4) if (const double D=FVector::DistSquared(Lines[I].Path[J],Ear);D<Best) {Best=D;At=Lines[I].Path[J];Close=true;}
-		if (Close) Belts.Add({Rank(Key,Best),Key,"LoopBelt",.3f,At});
+		if (Close) Belts.Add({Rank(Key,Best),Key,"LoopBelt",.42f,At});
 	}
 	for (int32 I=0;I<Lines.Num()&&I<S->Links.Num();I++)
 		if (const auto& Way=S->Links[I];UGenesisSave::Flies(Way.Kind)&&Lines[I].Part.IsValid())
@@ -240,8 +247,9 @@ void UGenesisSession::Hum(float Dt)
 			if (const double D=FVector::DistSquared(At,Ear);D<Reach&&Way.Travel>0&&S->Units[Way.A].Live&&S->Units[Way.B].Live) List.Add({Rank(Key,D),Key,Way.Kind=="Air"?FName("LoopDrone"):FName("LoopWindmill"),Way.Kind=="Air"?.55f:.4f,At});
 		}
 	auto Nearer=[](const FHeard& A,const FHeard& B){return A.Far<B.Far;};
-	List.Sort(Nearer);Belts.Sort(Nearer);
-	List.SetNum(FMath::Min(List.Num(),13));Belts.SetNum(FMath::Min(Belts.Num(),3));
+	List.Sort(Nearer);Belts.Sort(Nearer);Drills.Sort(Nearer);
+	Drills.SetNum(FMath::Min(Drills.Num(),6));
+	List.SetNum(FMath::Min(List.Num(),13-Drills.Num()));List.Append(Drills);Belts.SetNum(FMath::Min(Belts.Num(),3));
 	List.Append(Belts);
 	if (!Earshot) Earshot=WWReach(EWWReach::Machine);
 	for (int32 I=0;I<Voices.Num();I++)

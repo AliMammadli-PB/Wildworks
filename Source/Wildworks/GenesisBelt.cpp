@@ -24,6 +24,7 @@ FVector UGenesisSession::Socket(const FGXUnit& U) const
 	if (U.Kind=="TruckStop") return U.Pos+Face.RotateVector(FVector(-197,16,112)); // on the post at its back
 	if (U.Kind=="CableTower") return U.Pos+Face.RotateVector(FVector(-114,118,112)); // on a leg
 	if (U.Kind=="Greenhouse") return U.Pos+Face.RotateVector(FVector(300,208,112));
+	if (U.Big&&U.Kind=="Miner") return U.Pos+Face.RotateVector(FVector(-62,124,112)); // on its own post by the cabinet
 	if (U.Kind=="BatteryS") return U.Pos+Face.RotateVector(FVector(0,56,112));
 	const double Z=U.Kind=="Pole"?742:U.Kind=="Tower"?TowerWire:U.Kind=="Socket"?0:U.Kind=="Switch"?118:112;
 	const double Y=UGenesisSave::Grid(U.Kind)&&!UGenesisSave::Packs(U.Kind)?0:67; // poles hold a wire at the top; a machine has its socket on its left side
@@ -43,6 +44,7 @@ FVector UGenesisSession::Gate(const FGXUnit& U,bool Out,int32 N,FVector& Way) co
 	}
 	if (U.Kind=="FuelGen"&&!Out&&N==0) At.Y=44; // its filler pipe
 	if (U.Kind=="Greenhouse") {At=Out?FVector(318,0,60):FVector(312,-125,60);Dir=FVector(Out?1:-1,0,0);} // the door is at the other end
+	if (U.Big&&U.Kind=="Miner") At.X=Out?150:-150; // under the hood of its crusher
 	if (U.Kind=="CableTower") At.X=Out?122:-134; // between its legs
 	if (U.Kind=="TruckStop") {At=FVector(-206,Out?-225:N==0?75:N==1?225:-75,62);Dir=FVector(Out?-1:1,0,0);} // all at its back: the truck stands before it
 	Way=R.RotateVector(Dir);
@@ -382,6 +384,7 @@ void UGenesisSession::Ride(float Dt)
 		if (Flying||!L.Load.IsEmpty()) for (const auto& Blade:A->GetStaticMeshComponent()->GetAttachChildren()) if (Blade) Blade->AddLocalRotation(FRotator(0,Dt*1700,0));
 	}
 	for (int32 I=Used;I<Riders.Num();I++) if (Riders[I].IsValid()) Riders[I]->SetActorHiddenInGame(true);
+	Drill(Dt);
 	// The parts of machines that move.
 	for (int32 I:S->Machines)
 	{
@@ -391,6 +394,7 @@ void UGenesisSession::Ride(float Dt)
 		if (U.Kind=="Windmill") Part->AddActorLocalRotation(FRotator(0,0,Dt*(U.Live||U.Demand<=0?95:20))); // it turns with the wind, whether or not anyone uses it
 		else if (!U.Live) continue;
 		else if (U.Kind=="OilRig") Part->SetActorRotation(FRotator(11*FMath::Sin(S->Time*1.9f+U.Id),U.Yaw,0));
+		else if (U.Kind=="Miner"&&U.Big) continue; // Drill
 		else if (U.Kind=="Miner") Part->AddActorLocalRotation(FRotator(0,Dt*300,0));
 		else if (U.Kind=="Forester"&&U.Busy) Part->SetActorRotation(FRotator(0,U.Yaw-43-24*FMath::Cos(U.Progress*PI/2),0)); // from the pile to the bench and back, once for every log
 	}

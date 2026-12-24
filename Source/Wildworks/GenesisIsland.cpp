@@ -143,9 +143,11 @@ void UGenesisSession::FindIsland()
 			const auto* Brook=AWWStream::Of(C,P);
 			if ((Brook&&Brook->By(P,170))||InWater(P)||FVector::DistSquared2D(P,Origin)<FMath::Square(330+120*FMath::PerlinNoise2D(FVector2D(P)/260))
 				||Deposits.ContainsByPredicate([&](const FGXDeposit& D){return FVector::DistSquared2D(D.Pos,P)<FMath::Square(D.Radius+60.);})
+				||Lodes.ContainsByPredicate([&](const FGXLode& L){return FVector::DistSquared2D(L.Seat,P)<330.*330;})
 				||Items.ContainsByPredicate([&](const FGXPickup& I){return I.Model.IsValid()&&FVector::DistSquared2D(I.Model->GetActorLocation(),P)<95*95;})
 				||S->Places.ContainsByPredicate([&](const FGXBed& B){return B.Radius>0&&FVector::DistSquared2D(B.Pos,P)<FMath::Square(B.Radius*.6);})||OnTrail(P,75)) return true;
 		}
+		if (Lodes.ContainsByPredicate([&](const FGXLode& L){return FVector::DistSquared2D(L.Seat,P)<FMath::Square(Room<100?300.:Room+300.);})) return true;
 		if (OffDrag(P)<(Room<100?95:Room+120)) return true;
 		return Room>=200&&ByRope(P,520); // no tree grows into a cable way
 	};
@@ -194,6 +196,7 @@ void UGenesisSession::FindIsland()
 	LayTower();
 	LayThings();
 	LayAfter();
+	LayLodes();
 	AWWAnimal::Fetch(BeastModels);
 	Isle->Settle(C->GetActorLocation());
 	UE_LOG(LogTemp,Display,TEXT("GENESIS island: %d deposits in all, %d places, %d of them seen"),Deposits.Num(),Isle->PlaceAt.Num(),S->Seen.Num());

@@ -264,6 +264,7 @@ public:
 	float GrowClock=0;
 	float ShadeClock=0;
 	void Shades();
+	bool bMega=false; // MegaLights light the lamps just now
 	bool bTripped=false;
 	// The four sides of Fir Vale (GenesisWild.cpp): 0 stony heath, 1 old wood, 2 fen, 3 meadow. Each has its air, its light and its sound.
 	FVector Marks[4]={FVector::ZeroVector,FVector::ZeroVector,FVector::ZeroVector,FVector::ZeroVector}; // their landmarks, from the map

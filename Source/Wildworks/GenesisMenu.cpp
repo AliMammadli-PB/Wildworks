@@ -20,20 +20,22 @@
 
 static TFuture<void> GXPictured; // the picture that is being made small
 
-TSharedPtr<const FCompositeFont> GXTitleFont()
+UFont* GXTitleFont()
 {
-	// Kept for good on purpose: a font must not go while the engine shuts down round it.
-	static const TSharedPtr<const FCompositeFont>& Font=*[]
+	// A UFont, because the canvas silently leaves out every word whose font is none (FCanvasSimpleTextItem::HasValidText). Kept for good on purpose.
+	static UFont* const Font=[]()->UFont*
 	{
 		const FString Folder=FPaths::ProjectContentDir()/TEXT("Genesis/Fonts/BarlowCondensed-");
-		TSharedPtr<FStandaloneCompositeFont> Made=MakeShared<FStandaloneCompositeFont>();
+		UFont* Made=NewObject<UFont>(GetTransientPackage(),TEXT("GXTitleFont"));
+		Made->FontCacheType=EFontCacheType::Runtime;
 		for (const TCHAR* Weight:{TEXT("Medium"),TEXT("SemiBold"),TEXT("Bold")})
 		{
 			const FString File=Folder+Weight+TEXT(".ttf");
-			if (!FPaths::FileExists(File)) {UE_LOG(LogTemp,Warning,TEXT("GENESIS MENU no font at %s"),*File);Made.Reset();break;}
-			Made->DefaultTypeface.AppendFont(Weight,File,EFontHinting::Default,EFontLoadingPolicy::LazyLoad);
+			if (!FPaths::FileExists(File)) {UE_LOG(LogTemp,Warning,TEXT("GENESIS MENU no font at %s"),*File);return nullptr;}
+			Made->GetMutableInternalCompositeFont().DefaultTypeface.AppendFont(Weight,File,EFontHinting::Default,EFontLoadingPolicy::LazyLoad);
 		}
-		return new TSharedPtr<const FCompositeFont>(Made);
+		Made->AddToRoot();
+		return Made;
 	}();
 	return Font;
 }

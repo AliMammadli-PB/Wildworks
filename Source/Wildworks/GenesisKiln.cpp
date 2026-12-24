@@ -145,11 +145,11 @@ void UGenesisSession::DrawKiln(FGXWare& Ware, const FChestLay& P, const FGXUnit&
 	// The kiln itself between them, with its fire.
 	const float Left1 = P.Place(0).Max.X, Mid = (Left1 + P.Place(2).Min.X) / 2, Wide = FMath::Min(380.f, float(P.Place(2).Min.X - Left1) - 40), Foot = P.T + 400 + Wide * .42f;
 	// Two pictures of the same view (Art/blender/kiln_icons.py): the mouth dark, and over it the mouth aglow, as strong as the fire is just now.
-	auto* Cold = Pictured("KilnCold"); auto* Lit1 = Pictured("KilnLit");
+	auto* Out1 = Pictured("KilnCold"); auto* Lit1 = Pictured("KilnLit");
 	const float PicX = (Mid - Wide / 2) * Brush.K, PicY = (P.T + 400 - Wide / 2) * Brush.K, PicW = Wide * Brush.K;
-	if (Cold && Lit1)
+	if (Out1 && Lit1)
 	{
-		Brush.H.DrawTexture(Cold, PicX, PicY, PicW, PicW, 0, 0, 1, 1);
+		Brush.H.DrawTexture(Out1, PicX, PicY, PicW, PicW, 0, 0, 1, 1);
 		const float Glow1 = .84f + .09f * FMath::Sin(Clock * 7.3f) + .07f * FMath::Sin(Clock * 12.1f + 1);
 		if (U.Live) Brush.H.DrawTexture(Lit1, PicX, PicY, PicW, PicW, 0, 0, 1, 1, FLinearColor(1, 1, 1, Glow1));
 	}

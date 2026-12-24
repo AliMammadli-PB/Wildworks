@@ -142,7 +142,7 @@ def friend(who, pose, face=None, clothes=True, hair=True, seed=3, size='4K', gaz
     e = D.objects.new(who, None); S.collection.objects.link(e); e.matrix_world = place
     for x in set(D.objects) - before - {e}:
         if x.parent is None: x.parent = e
-    e['bones'] = a.name; e['body'] = o.name; CAST[who] = dict(e=e, pose=pose, face=face, gaze=gaze, hands=hands, still=sum(frames)); return e
+    e['bones'] = a.name; e['body'] = o.name; CAST[who] = dict(e=e, pose=pose, face=face, gaze=gaze, hands=hands, still=sum(frames), place=place.copy()); return e
 def eyes(co, o, gaze):
     me = o.data; parts = [set(), set()]
     for p in me.polygons:

@@ -5,6 +5,8 @@
 #include "WWInventoryComponent.h"
 #include "WWSettings.h"
 #include "Components/AudioComponent.h"
+#include "Components/CapsuleComponent.h"
+#include "Engine/World.h"
 #include "Kismet/GameplayStatics.h"
 #include "Sound/SoundBase.h"
 #define GX(A,E,T) Tr(TEXT(A),TEXT(E),TEXT(T))
@@ -23,24 +25,61 @@ int32 UGenesisSession::Carried() const
 	for (const auto& T:C->Inventory->GetStacks()) if (T.Item!="Axe"&&T.Item!="Pick"&&T.Item!="Lantern") N+=T.Count;
 	return N;
 }
-bool UGenesisSession::Fits(int32 N)
+int32 UGenesisSession::RoomFor(FName K) const
 {
-	if (bEndless||Carried()+N<=PackRoom()) return true;
+	if (bEndless) return MAX_int32;
+	const int32 Of=ItemMost-C->Inventory->CountOf(K);
+	return FMath::Max(0,K=="Axe"||K=="Pick"||K=="Lantern"?Of:FMath::Min(Of,PackRoom()-Carried()));
+}
+bool UGenesisSession::Fits(int32 N,FName K)
+{
+	if (N<=RoomFor(K)) return true;
 	Self("full");
+	if (C->Inventory->CountOf(K)+N>ItemMost)
+	{
+		Feedback(Name(K)+FString::Printf(TEXT("   %d / %d      "),C->Inventory->CountOf(K),ItemMost)+GX("Bundan artıq götürmək olmur","You cannot carry more of it","Bundan fazlası taşınmaz"));
+		return false;
+	}
 	Feedback(GX("Çanta doludur. Sandıq qur və ya nəsə at","The pack is full. Build a chest or drop something","Çanta dolu. Sandık kur ya da bir şey bırak"));
 	return false;
 }
+bool UGenesisSession::FitsMade(const FGenesisDef& D)
+{
+	int32 Spent=0;
+	for (const auto& T:D.Cost) if (T.Item!="Axe"&&T.Item!="Pick"&&T.Item!="Lantern") Spent+=FMath::Min(T.Count,C->Inventory->CountOf(T.Item)); // the rest comes out of chests
+	if (Spent>0&&C->Inventory->CountOf(D.Item)<ItemMost) return true;
+	return Fits(1,D.Item);
+}
+FVector UGenesisSession::FeetSpot() const
+{
+	const FVector Here=(Aboard||C->bSwim)&&!C->Stood.IsZero()?C->Stood:C->GetActorLocation();
+	FHitResult Below;FCollisionQueryParams Q(NAME_None,true,C);
+	return C->GetWorld()->LineTraceSingleByChannel(Below,Here,Here-FVector(0,0,6000),ECC_WorldStatic,Q)?Below.ImpactPoint:Here-FVector(0,0,C->GetCapsuleComponent()->GetScaledCapsuleHalfHeight());
+}
+void UGenesisSession::Stow(FName K,int32 N)
+{
+	const int32 In=FMath::Min(N,RoomFor(K));
+	if (In>0) C->Inventory->Add(K,In);
+	if (N>In) Spill(K,N-In);
+}
+void UGenesisSession::Spill(FName K,int32 N)
+{
+	const FVector At=FeetSpot();
+	bSpilled=true;
+	if (auto* Near=S->Drops.FindByPredicate([&](const FGXUnit& U){return U.Kind=="Bag"&&FVector::DistSquared(U.Pos,At)<300.*300;})) {WWStacks::Add(Near->Output,K,N);return;}
+	auto& Heap=S->Drops.AddDefaulted_GetRef();
+	Heap.Id=S->NextId++;Heap.Kind="Bag";Heap.Pos=At;Heap.Output={{K,N}};
+	AddPickup("Bag",At,1,-Heap.Id,C->GetActorRotation().Yaw+70);
+}
 void UGenesisSession::Unload(TArray<FWWStack>& From)
 {
-	int32 Free=bEndless?MAX_int32:PackRoom()-Carried();
-	if (!From.IsEmpty()&&Free<=0) {Fits(1);return;}
-	for (int32 I=From.Num()-1;I>=0&&Free>0;I--)
+	for (int32 I=From.Num()-1;I>=0;I--)
 	{
-		const int32 N=FMath::Min(Free,From[I].Count);
-		C->Inventory->Add(From[I].Item,N);
-		Free-=N;
+		const int32 N=FMath::Min(RoomFor(From[I].Item),From[I].Count);
+		if (N>0) C->Inventory->Add(From[I].Item,N);
 		if ((From[I].Count-=N)<=0) From.RemoveAt(I);
 	}
+	if (!From.IsEmpty()) Fits(1,From.Last().Item); // the rest stays where it was
 }
 
 // ---- beside the road
@@ -125,6 +164,11 @@ void UGenesisSession::Tales(float Dt)
 	{
 		bHeavy=Now;C->ApplySpeed();
 		if (bHeavy) {Self("heavy");Feedback(GX("Çanta çox ağırdır: qaçmaq olmur","The pack is too heavy to run with","Çanta çok ağır: koşamazsın"));ToastTime=5;}
+	}
+	if (bSpilled&&ToastTime<=0)
+	{
+		bSpilled=false;
+		Feedback(GX("Çantaya sığmayan yerdəki torbadadır","What did not fit is in a sack on the ground","Çantaya sığmayan yerdeki torbada"));ToastTime=5;
 	}
 	// What a free GENESIS does about the smoke, in its own words.
 	if (S->JustHeld&&!NoSave&&ToastTime<=0)

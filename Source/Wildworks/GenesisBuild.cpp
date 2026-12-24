@@ -621,7 +621,7 @@ void UGenesisSession::Remove()
 	const auto U=*Target();
 	if (S->Units.ContainsByPredicate([&](const FGXUnit& B){return B.Parent==U.Id;}))
 	{Feedback(Tr(TEXT("Əvvəlcə bunun üstündə duranları sök"),TEXT("First take down what stands on it"),TEXT("Önce bunun üstünde duranları sök")));return;}
-	auto Return=[&](const TArray<FWWStack>& V){for(auto I:V) C->Inventory->Add(I.Item,I.Count);};
+	auto Return=[&](const TArray<FWWStack>& V){for(const auto& I:V) Stow(I.Item,I.Count);};
 	auto Erase=[](FGXVisual& V){for(auto A:{V.Body,V.Part,V.Light}) if(A.IsValid())A->Destroy();};
 	for(int32 I=S->Links.Num()-1;I>=0;I--)
 	{
@@ -641,9 +641,9 @@ void UGenesisSession::EraseLink(int32 I)
 	Link=-1;
 	if(!S->Links.IsValidIndex(I))return;
 	const auto L=S->Links[I];
-	for(const auto& T:S->Def(L.Kind)->Cost)C->Inventory->Add(T.Item,T.Count);
+	for(const auto& T:S->Def(L.Kind)->Cost)Stow(T.Item,T.Count);
 	S->Did(L.Kind,-1);
-	for(const auto& Item:L.Load)C->Inventory->Add(Item.Item,1); // a liquid is lost with its pipe
+	for(const auto& Item:L.Load)Stow(Item.Item,1); // a liquid is lost with its pipe
 	for(auto A:{Lines[I].Body,Lines[I].Part,Lines[I].Light})if(A.IsValid())A->Destroy();
 	Lines.RemoveAt(I);S->Links.RemoveAt(I);
 	S->Connect();

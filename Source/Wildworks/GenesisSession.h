@@ -462,6 +462,17 @@ public:
 	float Run=0; // 0 walking .. 1 at a full sprint, eased
 	FVector Lag=FVector::ZeroVector; // how far the arms trail the body: sideways (Y) and up-down (Z), -1..1
 	int32 HoverCell=-1;
+	// The pack in the craft window: a thing is dragged to another cell, onto a button or out of the window.
+	FName PackDrag;       // what the mouse was pressed on
+	FVector2D PackFrom=FVector2D::ZeroVector; // and where
+	bool bPackDrag=false,bPackWas=false; // it has moved since; it was the chosen one already
+	double PackFlip=0;    // since when it is held over the page button
+	int32 PackMuch=0;     // 0 one, 1 ten, 2 half, 3 all
+	FName PackTrash;      // the next click on the button destroys it
+	int32 PackAmount() const;
+	void MovePack(int32 From,int32 To);
+	void TrashItem();
+	void PackTick(class APlayerController* PC);
 	float ViewW=1920;     // screen width in 1080-high units, for hanging the item models where the window draws their cells
 	TArray<int32> CraftList();
 	int32 CraftTop(int32 Count) const;
@@ -633,7 +644,14 @@ public:
 	// What the pack holds: GenesisStory.cpp
 	int32 PackRoom() const;
 	int32 Carried() const;
-	bool Fits(int32 N);
+	static constexpr int32 ItemMost=250; // no more of one thing than this
+	int32 RoomFor(FName K) const; // how many more of it go in
+	bool Fits(int32 N,FName K);   // and if they do not, he is told why
+	bool FitsMade(const FGenesisDef& D); // what is made takes the place of what it is made from
+	void Stow(FName K,int32 N);   // into the pack; what does not go in lies in a sack at his feet
+	void Spill(FName K,int32 N);
+	FVector FeetSpot() const;     // the ground under him, or where he last had ground
+	bool bSpilled=false;          // he has yet to be told
 	void Unload(TArray<FWWStack>& From); // into the pack, as much as goes in
 	bool bHeavy=false;
 	// The radio: one message for each era and one after the end.
@@ -680,7 +698,7 @@ public:
  void AddPickup(FName K,FVector P,int32 N,int32 Key,float Heading);
 	struct FToss{TWeakObjectPtr<AActor> What;FVector From,To;FQuat Turn;float Way=0;};
 	TArray<FToss> Tosses; // dropped things on their way from the hand to the ground
-	void DropItem();
+	void DropItem(int32 N=0); // of the chosen thing; 0: as many as PackAmount says
 	void Demo();
 	void Checkpoint();
 	// On the water, and the lamp on the rock (GenesisSea.cpp).

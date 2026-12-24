@@ -202,8 +202,8 @@ void UGenesisSession::GetOut()
 void UGenesisSession::PackTruck(int32 I)
 {
 	if (!S->Trucks.IsValidIndex(I)||Driving>=0) return;
-	for (const auto& T:S->Trucks[I].Load) C->Inventory->Add(T.Item,T.Count);
-	C->Inventory->Add("Truck",1);
+	for (const auto& T:S->Trucks[I].Load) Stow(T.Item,T.Count);
+	Stow("Truck",1);
 	S->Trucks.RemoveAt(I);
 	Garage();
 	C->Sound(C->PickSounds,.6f);

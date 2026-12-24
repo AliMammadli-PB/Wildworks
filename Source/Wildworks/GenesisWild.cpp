@@ -333,7 +333,7 @@ bool UGenesisSession::Prune(FVector Eye,FVector Way,double Far)
 	FHitResult Before;FCollisionQueryParams Ask(NAME_None,false,C);
 	if (C->GetWorld()->LineTraceSingleByChannel(Before,Eye,Eye+Way*Best,ECC_Visibility,Ask)) return false; // a trunk or a wall stands before it
 	Topple(Look,Was,From,Which,One,Way); // it goes over away from the blow
-	C->Inventory->Add("Branch",2);C->Inventory->Add("Fiber",1);
+	Stow("Branch",2);Stow("Fiber",1);
 	S->Did("Branch",2);S->Did("Fiber",1);
 	Feedback(FString::Printf(TEXT("+2   %s      +1   %s"),*Name("Branch"),*Name("Fiber")));
 	static const TCHAR* Heard[]={TEXT("chop_hit"),TEXT("chop_branch")};
@@ -682,7 +682,7 @@ void UGenesisSession::Listen(int32 Site)
 		{{"Concrete",40},{"Plank",30}},{{"IronOre",40},{"Gear",10},{"Lantern",0}},{{"Fuel",12},{"Plastic",20},{"Filter",4}},{{"Computer",2},{"Silicon",30},{"NeuralChip",4}}};
 	FString Got;
 	if (Site>=0&&Site<UE_ARRAY_COUNT(Left))
-		for (const auto& T:Left[Site]) if (T.Count>0) {C->Inventory->Add(T.Item,T.Count);Got+=FString::Printf(TEXT("+%d %s   "),T.Count,*Name(T.Item));}
+		for (const auto& T:Left[Site]) if (T.Count>0) {Stow(T.Item,T.Count);Got+=FString::Printf(TEXT("+%d %s   "),T.Count,*Name(T.Item));}
 	for (const auto& D:S->Catalog->Entries) if (D.Page==Site+1) Got+=FString::Printf(TEXT("%s: %s"),*GX("Yeni resept","New recipe","Yeni tarif"),*Name(D.Item));
 	Feedback(Got);ToastTime=9;
 	C->Sound(C->UiSelect,1.f);
@@ -752,10 +752,10 @@ void UGenesisSession::Hunt(AWWAnimal* A)
 	if (A->Kind==EWWAnimal::Wolf) for (const auto& B:Beasts) if (B.IsValid()&&B->Kind==EWWAnimal::Wolf) B->Leave(120); // the others have seen enough for tonight
 	if(!Self("first.kill")&&S->Seen.Contains("Self.first.kill"))Self("hunt.kill");
 	const int32 N=A->Meat();
-	C->Inventory->Add("Meat",N);
+	Stow("Meat",N);
 	S->Did("Meat",N);
 	const int32 Skins=A->Hide();
-	if (Skins&&S->Def("Hide")) {C->Inventory->Add("Hide",Skins);S->Did("Hide",Skins);}
+	if (Skins&&S->Def("Hide")) {Stow("Hide",Skins);S->Did("Hide",Skins);}
 	C->Sound(C->PickSounds,.9f);
 	Feedback(FString::Printf(TEXT("+%d   %s%s      %s"),N,*Name("Meat"),*(Skins?FString::Printf(TEXT("      +%d   %s"),Skins,*Name("Hide")):FString()),*GX("Tonqalda E ilə qızart","Roast it at a campfire with E","Kamp ateşinde E ile kızart")));
 }

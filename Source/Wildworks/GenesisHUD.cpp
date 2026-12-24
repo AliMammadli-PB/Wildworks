@@ -421,6 +421,13 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
 			H.DrawRect(GXC::Ink,(W/2-58)*K,593*K,116*K,70*K);
    H.Text(WWKeyName(WWKey("Take")),W/2-43,611,GXC::Copper,1.3f);
    Icon(H,Kind,W/2+20,628,58,K);
+   const int32 Lies=Items[Pickup].Count,Free=Kind=="Bag"?1:RoomFor(Kind);
+   if(Lies>1)H.Text(FString::Printf(TEXT("×%d"),Lies),W/2+64,617,GXC::Text,1.f);
+   if(Free<(Items[Pickup].Id<0?1:Lies)) // seen before the hand goes out
+   {
+    H.DrawRect(GXC::Red,(W/2-58)*K,663*K,116*K,3*K);
+    H.Middle(C->Inventory->CountOf(Kind)+Lies>ItemMost?GX("Bundan artıq götürmək olmur","You cannot carry more of it","Bundan fazlası taşınmaz"):GX("Çanta doludur","The pack is full","Çanta dolu"),W/2,672,GXC::Red,1.f);
+   }
   }
 		else if(Station.IsValid()&&Focus.Get()==Station.Get())Msg=TEXT("E    /    ")+(!bCoreAsk()||S->Milestones.Contains("Genesis")?Name("Station"):!S->Seen.Contains("Confession")?GX("Cihazları dinlə","Listen to the instruments","Cihazları dinle"):!CoreFull()?GX("Nüvəyə hissələri ver","Give parts to the core","Çekirdeğe parça ver")+[&]{FString R;for(const auto& N:CoreNeeds())R+=FString::Printf(TEXT("    %s %d/%d"),*Name(N.Item),WWStacks::Count(S->Core,N.Item),N.Count);return R;}():GX("GENESIS-i işə sal","Start GENESIS","GENESIS'i başlat"));
 		else if(!NoteOf(Focus.Get()).IsNone())Msg=bNote?FString():WWKeyName(WWKey("Take"))+(NoteOf(Focus.Get())=="chart"?GX("    /    Xəritəyə bax","    /    Look at the chart","    /    Haritaya bak"):GX("    /    Qeydi oxu","    /    Read the note","    /    Notu oku"));

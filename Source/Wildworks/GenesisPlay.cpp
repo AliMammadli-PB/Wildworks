@@ -106,18 +106,28 @@ void UGenesisSession::Perform()
 			if (!Left) return;
 			Unload(Left->Output);
 			C->Sound(C->PickSounds,.9f);
-			if (!Left->Output.IsEmpty()) {Fits(1);return;}
+			if (!Left->Output.IsEmpty()) return; // Unload has said why
 			Self("bag");Feedback(GXT("Hər şeyin geri qayıtdı","You have your things back","Eşyaların geri döndü"));
 			S->Drops.RemoveAll([&](const FGXUnit& U){return U.Id==-P.Id;});
 			P.Model->Destroy();Items.RemoveAt(I);Pickup=-1;
 			return;
 		}
-		if (!Fits(P.Count)||!C->Inventory->Add(P.Kind,P.Count))return;
+		if (const int32 Free=RoomFor(P.Kind);P.Id<0&&Free>0&&Free<P.Count) // of a heap he put down himself, as much as goes in
+		{
+			auto* Heap=S->Drops.FindByPredicate([&](const FGXUnit& U){return U.Id==-P.Id;});
+			if (!Heap) return;
+			C->Inventory->Add(P.Kind,Free);
+			Items[I].Count-=Free;Heap->Output={{P.Kind,Items[I].Count}};
+			Feedback(FString::Printf(TEXT("+%d   %s"),Free,*Name(P.Kind)));
+			C->Sound(C->PickSounds,.8f);
+			return;
+		}
+		if (!Fits(P.Count,P.Kind)||!C->Inventory->Add(P.Kind,P.Count))return;
 		if (P.Id>0) S->Did(P.Kind,P.Count); // taking up again what one put down is not gathering
 		if(P.Id>0)S->Collected.Add(P.Id);
 		else S->Drops.RemoveAll([&](const FGXUnit& U){return U.Id==-P.Id;});
 		// Leaves are stripped for fibre on the spot: fibre alone was too rare to make the first rope.
-		const int32 Strands=P.Id>0&&P.Kind=="Leaf"&&C->Inventory->Add("Fiber",2)?2:0;
+		const int32 Strands=P.Id>0&&P.Kind=="Leaf"&&RoomFor("Fiber")>=2&&C->Inventory->Add("Fiber",2)?2:0;
 		Feedback(FString::Printf(TEXT("+%d   %s"),P.Count,*Name(P.Kind))+(Strands?FString::Printf(TEXT("      +%d   %s"),Strands,*Name("Fiber")):FString()));
 		C->Sound(C->PickSounds,.8f);
 		// One word for one thing: what it is, while it is new to him; a remark later.
@@ -261,13 +271,18 @@ void UGenesisSession::Bite(const FHitResult& H,FVector Way,float Progress)
 	UE_LOG(LogTemp,Verbose,TEXT("GENESIS swing %d: %s edge met %s at %.0f cm, %.0f%% through, %d blows left"),SwingId,*S->Held.ToString(),*A->GetName(),H.Distance+25,Progress*100,A->HitsRemaining());
 	if(A->bSpent)return;
 	A->RegrowSeconds=0; // the session's own clock brings it back (GrowBack), so that it holds through a save and a night's sleep
+	const int32 More=S->Gift(0)==2?(A->YieldPerHit+(SwingId&1))/2:0; // half as much again: every other blow where one gives one
+	if(A->RequiredTool==(S->Held=="Axe"?EWWTool::Axe:EWWTool::Pickaxe)&&!Fits(A->YieldPerHit+More,A->Item)) // nothing is cut that cannot be carried
+	{
+		Halt=T.Stop; Bitten=0;
+		return;
+	}
 	if(!A->Hit(C->Inventory,S->Held=="Axe"?EWWTool::Axe:EWWTool::Pickaxe,C->GetActorLocation(),H.ImpactPoint))
 	{
 		Self("wrong.tool");Feedback(GXT("Aləti dəyiş   Q","Switch tool   Q","Alet değiştir   Q"));
 		Halt=T.Stop; Bitten=0; // the wrong tool glances off; it does not pass through
 		return;
 	}
-	const int32 More=S->Gift(0)==2?(A->YieldPerHit+(SwingId&1))/2:0; // half as much again: every other blow where one gives one
 	C->Inventory->Add(A->Item,More);
 	S->Did(A->Item,A->YieldPerHit+More);
 	C->Jolt(T.Jolt);
@@ -297,7 +312,7 @@ void UGenesisSession::Bite(const FHitResult& H,FVector Way,float Progress)
 		if(A->Item=="Wood") // the crown comes with the trunk
 		{
 			const int32 Big=FMath::Max(1,A->Hits/6); // an old giant has a crown to match
-			C->Inventory->Add("Branch",2*Big);C->Inventory->Add("Leaf",3*Big);C->Inventory->Add("Fiber",2*Big);
+			Stow("Branch",2*Big);Stow("Leaf",3*Big);Stow("Fiber",2*Big);
 			Feedback(FString::Printf(TEXT("+%d   %s      +%d   %s      +%d   %s"),A->YieldPerHit+More,*Name(A->Item),2*Big,*Name("Branch"),3*Big,*Name("Leaf")));
 		}
 	}
@@ -329,25 +344,28 @@ void UGenesisSession::Notch(AWWResourceNode* Tree, FVector At, FVector Normal)
 	Mark->DecalSize=FVector(Girth*.9f,11+9*Deep,6+7*Deep);
 	Mark->MarkRenderStateDirty();
 }
-void UGenesisSession::DropItem()
+void UGenesisSession::DropItem(int32 N)
 {
 	auto& Bag=C->Inventory->GetStacks();
 	if(!Bag.IsValidIndex(Selected))return;
-	FName K=Bag[Selected].Item;
+	const FName K=Bag[Selected].Item;
+	N=FMath::Min(N>0?N:PackAmount(),Bag[Selected].Count);
 	FVector P=C->GetActorLocation()+C->GetActorForwardVector()*120;
 	FHitResult Below; FCollisionQueryParams Q; Q.AddIgnoredActor(C); Q.bTraceComplex=true;
 	// From the player's own height, so that indoors it lies on the floor and not on the roof.
 	P=!Ground&&C->GetWorld()->LineTraceSingleByChannel(Below,P,P-FVector(0,0,6000),ECC_WorldStatic,Q)?Below.ImpactPoint:Land(P);
-	if (P.Z<(Ground?-125.:-1000000.)||!C->Inventory->Add(K,-1))return;
-	if(S->Held==K) S->Held=NAME_None;
+	if (P.Z<(Ground?-125.:-1000000.)||!C->Inventory->Add(K,-N))return;
+	const bool bLast=C->Inventory->CountOf(K)<=0;
+	if(S->Held==K&&bLast) S->Held=NAME_None;
 	auto& Drop=S->Drops.AddDefaulted_GetRef();
-	Drop.Id=S->NextId++; Drop.Kind=K; Drop.Pos=P;
+	Drop.Id=S->NextId++; Drop.Kind=K; Drop.Pos=P; Drop.Output={{K,N}};
 	auto* A=Spawn(K,P,0,false);
 	auto* M=A->GetStaticMeshComponent();
 	M->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
 	M->SetCollisionResponseToAllChannels(ECR_Ignore);
 	M->SetCollisionResponseToChannel(ECC_Visibility,ECR_Block);
-	Items.Add({-Drop.Id,K,A,1}); Selected=-1;
+	Items.Add({-Drop.Id,K,A,N}); PackTrash=NAME_None; if(bLast)Selected=-1;
+	Feedback(FString::Printf(TEXT("-%d   %s"),N,*Name(K)));
 	const FTransform Eye=C->Camera->GetComponentTransform();
 	Tosses.Add({A,Eye.TransformPosition(FVector(45,18,-22)),A->GetActorLocation(),A->GetActorQuat()});
 	A->GetRootComponent()->SetMobility(EComponentMobility::Movable);
@@ -375,6 +393,7 @@ void UGenesisSession::Option(int32 N)
   }
   if(!Recipes.IsValidIndex(Page*8+N))return;
   const FGenesisDef& D=S->Catalog->Entries[Recipes[Page*8+N]];
+		if (CanMake(D)&&!FitsMade(D)) return;
 		if (!CanMake(D,true)){Self("missing");Feedback(Cost(D));return;}
 		C->Inventory->Add(D.Item,1); S->Milestones.AddUnique(D.Item);S->Did(D.Item);
 		if(D.Item=="Axe"||D.Item=="Pick"){S->Held=D.Item;Equip=.36f;}
@@ -549,6 +568,7 @@ void UGenesisSession::Listen()
 {
 	auto* PC=Cast<APlayerController>(C->GetController());
 	if(!PC)return;
+	PackTick(PC);
 #if !UE_BUILD_SHIPPING
 	// dev: -gxkeytest opens the menu in the stopped game, waits on the crouch row and presses K, as a player does.
 	static int32 Stage=FParse::Param(FCommandLine::Get(),TEXT("gxkeytest"))?0:9;
@@ -710,7 +730,7 @@ void UGenesisSession::Tick(float Dt)
 		DevClick=1; GXClicked=true; int32 VW,VH; PC->GetViewportSize(VW,VH); FString A,B;
 		if(At.Split(TEXT(","),&A,&B)&&VH){UE_LOG(LogTemp,Display,TEXT("GENESIS click %s"),*At);Click(FCString::Atof(*A),FCString::Atof(*B),VW*1080.f/VH);}
 	}
-	if (C->bPack && PC->IsInputKeyDown(EKeys::LeftMouseButton))
+	if (C->bPack && PackDrag.IsNone() && PC->IsInputKeyDown(EKeys::LeftMouseButton))
 	{
 		float X,Y;PC->GetInputMouseDelta(X,Y);Spin+=X*1.5f;
 	}

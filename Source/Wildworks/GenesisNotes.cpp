@@ -236,7 +236,7 @@ void UGenesisSession::ReadNote(FName Id)
 	CallAt=20;NoteThen=Id;
 	const auto* L=GXLies().FindByPredicate([&](const FGXLies& X){return X.Id==Id;});
 	FString Got;
-	if (L) for (const auto& T:L->With) if (S->Def(T.Item)&&C->Inventory->Add(T.Item,T.Count)) Got+=FString::Printf(TEXT("+%d %s   "),T.Count,*Name(T.Item));
+	if (L) for (const auto& T:L->With) if (S->Def(T.Item)) {Stow(T.Item,T.Count);Got+=FString::Printf(TEXT("+%d %s   "),T.Count,*Name(T.Item));}
 	const FName Next=Id=="camp"?FName("LakeHouse"):L?L->Next:NAME_None;
 	if (!Next.IsNone()&&!S->Seen.Contains(Next))
 	{

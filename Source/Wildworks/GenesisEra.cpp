@@ -140,7 +140,7 @@ void UGenesisSession::Cycle()
 	if (Known.Num()<2) return;
 	const auto* Now=S->Recipe(*U);
 	const int32 At=Known.IndexOfByPredicate([&](int32 I){return &S->Catalog->Entries[I]==Now;});
-	for (const auto* Bag:{&U->Input,&U->Output}) for (const auto& T:*Bag) C->Inventory->Add(T.Item,T.Count); // like what is taken down, it always comes back
+	for (const auto* Bag:{&U->Input,&U->Output}) for (const auto& T:*Bag) Stow(T.Item,T.Count); // like what is taken down, it always comes back
 	U->Input.Reset();U->Output.Reset();U->Progress=0;
 	U->Recipe=S->Catalog->Entries[Known[(At+1)%Known.Num()]].Item;
 	// A pipe cannot carry the new thing if it is solid, nor a belt if it flows.
@@ -395,9 +395,39 @@ void UGenesisSession::EraTest()
 		auto Clear=[&]{C->Inventory->SetStacks({});};
 		bEndless=false;Clear();
 		const int32 Holds=PackRoom();
-		TArray<FWWStack> Heap;Heap.Add({"Stone",Holds+70});
+		TArray<FWWStack> Heap={{"Stone",ItemMost+70}};
 		Unload(Heap);
-		Expect(Carried()==Holds&&WWStacks::Count(Heap,"Stone")==70&&!Fits(1),TEXT("a pack holds so much and no more"));
+		Expect(C->Inventory->CountOf("Stone")==FMath::Min(ItemMost,Holds)&&WWStacks::Count(Heap,"Stone")==ItemMost+70-FMath::Min(ItemMost,Holds)&&!Fits(1,"Stone"),TEXT("so many of one thing and no more"));
+		Heap.Reset();for (FName Item:{FName("Clay"),FName("Coal"),FName("Leaf"),FName("Fiber"),FName("Branch"),FName("IronOre"),FName("CopperOre"),FName("Sand")}) Heap.Add({Item,ItemMost-1});
+		Unload(Heap);
+		Expect(Carried()==Holds&&!Heap.IsEmpty()&&RoomFor("Plate")==0&&RoomFor("Axe")>0&&!Fits(1,"Plate"),TEXT("a pack holds so much and no more"));
+		{
+			// What is given to a full pack lies at his feet, in one sack; nothing is lost.
+			const auto Lay0=S->Drops;const int32 Things=Items.Num();
+			Stow("Plate",30);Stow("Gear",5);
+			Expect(Carried()==Holds&&S->Drops.Num()==Lay0.Num()+1&&S->Drops.Last().Kind=="Bag"&&WWStacks::Count(S->Drops.Last().Output,"Plate")==30&&WWStacks::Count(S->Drops.Last().Output,"Gear")==5,TEXT("what does not fit lies in one sack"));
+			// A heap put down is one thing, and is taken up again as far as there is room.
+			const auto Full=C->Inventory->GetStacks();
+			C->Inventory->SetStacks({{"Stone",40},{"Clay",7},{"Coal",3}});
+			MovePack(0,2);Expect(C->Inventory->GetStacks()[2].Item=="Stone"&&C->Inventory->GetStacks()[0].Item=="Coal",TEXT("two things change places"));
+			MovePack(0,9);Expect(C->Inventory->GetStacks().Num()==3&&C->Inventory->GetStacks()[2].Item=="Coal",TEXT("and an empty cell takes the last place"));
+			MovePack(1,0);Selected=0;DropItem(MAX_int32);
+			const bool bHeap=S->Drops.Last().Kind=="Stone"&&Items.Last().Count==40;
+			Expect(bHeap&&C->Inventory->CountOf("Stone")==0,TEXT("all of it is put down in one heap"));
+			if (bHeap)
+			{
+				C->Inventory->SetStacks({{"Stone",ItemMost-15}});
+				auto Take=[&]{Contact=Items.Last().Model.Get();Pending="Grab";Perform();Pending=NAME_None;Contact.Reset();};
+				Take();Expect(C->Inventory->CountOf("Stone")==FMath::Min(ItemMost,Holds)&&Items.Last().Count==25&&S->Drops.Last().Output[0].Count==25,TEXT("as much as goes in is taken from a heap"));
+				C->Inventory->SetStacks({});Take();Expect(C->Inventory->CountOf("Stone")==25&&S->Drops.Num()==Lay0.Num()+1,TEXT("and then the rest"));
+			}
+			C->Inventory->SetStacks({{"Stone",40}});Selected=0;PackMuch=2;PackTrash=NAME_None;
+			TrashItem();const bool bAsked=C->Inventory->CountOf("Stone")==40;TrashItem();
+			Expect(bAsked&&C->Inventory->CountOf("Stone")==20,TEXT("a thing is destroyed at the second click"));
+			Selected=-1;PackMuch=0;PackTrash=NAME_None;bSpilled=false;
+			while (Items.Num()>Things) {if (Items.Last().Model.IsValid()) Items.Last().Model->Destroy();Items.Pop();}
+			S->Drops=Lay0;C->Inventory->SetStacks(Full);
+		}
 		C->Inventory->Add("Stone",5);Tales(0);Expect(bHeavy,TEXT("too much is too heavy to run with"));
 		Clear();Tales(0);Expect(!bHeavy&&Holds>=200+50*S->Era,TEXT("and light again"));
 		for (FName Item:{FName("Gear"),FName("Plate"),FName("Motor"),FName("Circuit"),FName("Plastic")}) C->Inventory->Add(Item,20);

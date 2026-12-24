@@ -3,6 +3,9 @@
 #include "WWCharacter.h"
 #include "WWHUD.h"
 #include "WWInventoryComponent.h"
+#include "Engine/World.h"
+#include "GameFramework/PlayerController.h"
+#include "InputCoreTypes.h"
 #define GX(A,E,T) Tr(TEXT(A),TEXT(E),TEXT(T))
 namespace
 {
@@ -15,6 +18,8 @@ namespace
 		return R;
 	}
 	float Cell(const FLay& P){return (P.A-P.L-40)/3;}
+	// The chosen thing of the pack: how many, take in hand, put down, destroy. From the window's top.
+	constexpr float PackMuchY=506, PackHoldY=566, PackDropY=644, PackTrashY=726, PackRowH=68;
 }
 TArray<int32> UGenesisSession::CraftList()
 {
@@ -40,6 +45,7 @@ FVector2D UGenesisSession::ShowAt() const { const FLay P = Lay(ViewW); return FV
 void UGenesisSession::Make(const FGenesisDef& D)
 {
 	if (Action > 0) return;
+	if (CanMake(D) && !FitsMade(D)) { C->Sound(C->UiBack, .5f); return; }
 	if (!CanMake(D, true)) { Self("missing"); Feedback(Cost(D)); C->Sound(C->UiBack, .5f); return; }
 	C->Inventory->Add(D.Item, 1); S->Milestones.AddUnique(D.Item); S->Did(D.Item);
 	if (D.Item == "Lantern" && !bLantern) Lantern();
@@ -107,8 +113,11 @@ void UGenesisSession::CraftClick(float X, float Y, float W)
 	else if (X < P.B)
 	{
 		if(Selected>=0&&X>P.A+34&&X<P.B-34){
-   if(Y>P.T+560&&Y<P.T+634)Command(1);
-   else if(Y>P.T+650&&Y<P.T+724)Command(5);
+   if(Y>P.T+PackMuchY&&Y<P.T+PackMuchY+46){PackMuch=FMath::Clamp(int32((X-P.A-34)/((P.B-P.A-68)/4)),0,3);PackTrash=NAME_None;C->Sound(C->UiMove,.4f);}
+   else if(Y>P.T+PackHoldY&&Y<P.T+PackHoldY+PackRowH){PackTrash=NAME_None;Command(1);}
+   else if(Y>P.T+PackDropY&&Y<P.T+PackDropY+PackRowH)Command(5);
+   else if(Y>P.T+PackTrashY&&Y<P.T+PackTrashY+PackRowH)TrashItem();
+   else PackTrash=NAME_None;
    return;
   }
   if (Y > P.T + P.H - 130 && Y < P.T + P.H - 50 && List.IsValidIndex(Craft) && Selected < 0) Make(S->Catalog->Entries[List[Craft]]);
@@ -135,12 +144,85 @@ void UGenesisSession::CraftClick(float X, float Y, float W)
 			if (FMath::Abs(X - At.X) < P.Pitch / 2 - 6 && FMath::Abs(Y - At.Y) < 70)
 			{
 				const int32 N = BagPage * 12 + I;
-				Selected = Bag.IsValidIndex(N) && Selected != N ? N : -1; Spin = 0;
+				Spin = 0; PackTrash = NAME_None;
+				if (!Bag.IsValidIndex(N)) { Selected = -1; return; }
+				bPackWas = Selected == N; Selected = N; // a click on the chosen one lets it go, once the button is up: PackTick
+				PackDrag = Bag[N].Item; PackFrom = FVector2D(X, Y); bPackDrag = false; PackFlip = 0;
 				return;
 			}
 		}
 		Selected = -1;
 	}
+}
+int32 UGenesisSession::PackAmount() const
+{
+	const auto& Bag = C->Inventory->GetStacks();
+	const int32 All = Bag.IsValidIndex(Selected) ? Bag[Selected].Count : 0;
+	return PackMuch == 0 ? FMath::Min(1, All) : PackMuch == 1 ? FMath::Min(10, All) : PackMuch == 2 ? (All + 1) / 2 : All;
+}
+void UGenesisSession::MovePack(int32 From, int32 To)
+{
+	auto Bag = C->Inventory->GetStacks();
+	if (!C->HasAuthority() || !Bag.IsValidIndex(From) || From == To || To < 0) return;
+	if (Bag.IsValidIndex(To)) Bag.Swap(From, To);
+	else { const FWWStack One = Bag[From]; Bag.RemoveAt(From); To = Bag.Add(One); } // the cells are filled without gaps
+	C->Inventory->SetStacks(Bag);
+	Selected = To;
+}
+// What is destroyed does not come back: the first click only asks.
+void UGenesisSession::TrashItem()
+{
+	const auto& Bag = C->Inventory->GetStacks();
+	if (!Bag.IsValidIndex(Selected)) return;
+	const FName Item = Bag[Selected].Item;
+	if (PackTrash != Item) { PackTrash = Item; C->Sound(C->UiMove, .5f); return; }
+	const int32 N = PackAmount();
+	PackTrash = NAME_None;
+	if (N <= 0 || !C->Inventory->Add(Item, -N)) return;
+	if (C->Inventory->CountOf(Item) <= 0) { if (S->Held == Item) S->Held = NAME_None; Selected = -1; }
+	Feedback(FString::Printf(TEXT("-%d   %s"), N, *Name(Item)));
+	C->Sound(C->UiBack, .6f);
+}
+// Every frame while the window is open: the button is still down, or it has just come up over something.
+void UGenesisSession::PackTick(APlayerController* PC)
+{
+	if (PackDrag.IsNone()) return;
+	const auto& Bag = C->Inventory->GetStacks();
+	const int32 From = Bag.IndexOfByPredicate([&](const FWWStack& T) { return T.Item == PackDrag; });
+	float X = 0, Y = 0; int32 VW = 0, VH = 0; PC->GetViewportSize(VW, VH);
+	if (!C->bPack || ShowSuit || From < 0 || !VH || !PC->GetMousePosition(X, Y)) { PackDrag = NAME_None; bPackDrag = false; return; }
+	X *= 1080.f / VH; Y *= 1080.f / VH;
+	const FLay P = Lay(VW * 1080.f / VH);
+	const bool bPages = X > (P.B + P.L + P.Wd) / 2 && X < P.L + P.Wd - 20 && Y >= P.T + 680 && Y < P.T + 744;
+	if (PC->IsInputKeyDown(EKeys::LeftMouseButton))
+	{
+		if (!bPackDrag && FVector2D::DistSquared(FVector2D(X, Y), PackFrom) > 14 * 14) bPackDrag = true;
+		// Held over the page button it turns the page.
+		const double Clock = C->GetWorld()->GetRealTimeSeconds();
+		if (!bPackDrag || !bPages) PackFlip = 0;
+		else if (PackFlip == 0) PackFlip = Clock;
+		else if (Clock - PackFlip > .6) { PackFlip = Clock; BagPage = (BagPage + 1) % FMath::Max(1, (Bag.Num() + 11) / 12); C->Sound(C->UiMove, .4f); }
+		return;
+	}
+	const bool bMoved = bPackDrag;
+	PackDrag = NAME_None; bPackDrag = false;
+	if (!bMoved) { if (bPackWas) Selected = -1; return; }
+	Selected = From;
+	if (X < P.L || X > P.L + P.Wd || Y < P.T || Y > P.T + P.H) { DropItem(MAX_int32); return; }
+	if (X > P.A + 34 && X < P.B - 34)
+	{
+		if (Y > P.T + PackHoldY && Y < P.T + PackHoldY + PackRowH) Command(1);
+		else if (Y > P.T + PackDropY && Y < P.T + PackDropY + PackRowH) DropItem(MAX_int32);
+		else if (Y > P.T + PackTrashY && Y < P.T + PackTrashY + PackRowH) { PackMuch = 3; PackTrash = NAME_None; TrashItem(); }
+		return;
+	}
+	for (int32 I = 0; I < 12; I++)
+		if (const FVector2D At = SlotAt(I); FMath::Abs(X - At.X) < P.Pitch / 2 && FMath::Abs(Y - At.Y) < 80)
+		{
+			MovePack(From, BagPage * 12 + I);
+			C->Sound(C->UiSelect, .4f);
+			return;
+		}
 }
 void UGenesisSession::DrawCraft(AWWHUD& H, float W, float K)
 {
@@ -218,11 +300,31 @@ void UGenesisSession::DrawCraft(AWWHUD& H, float W, float K)
 	{
 		Box(P.A + 2, P.T + 420, P.B - P.A - 2, P.H - 420, Ink);
 		Icon(H,Bag[Selected].Item,(P.A+P.B)/2,P.T+250,FMath::Min(258.f,MW),K);
-		Print(FString::Printf(TEXT("× %d"), Bag[Selected].Count), MX, P.T + 496, Copper, 1.05f);
-  if(Bag[Selected].Item=="Axe"||Bag[Selected].Item=="Pick"){
-   Box(MX,P.T+560,MW,74,Soft); Symbol(8,MX+MW/2,P.T+597,62);
-  }
-  Box(MX,P.T+650,MW,74,Soft); Symbol(14,MX+MW/2,P.T+687,62);
+		const FName Item = Bag[Selected].Item;
+		Print(Name(Item), MX, P.T + 432, Text, 1.04f);
+		Print(FString::Printf(TEXT("%d / %d"), Bag[Selected].Count, ItemMost), MX, P.T + 464, Bag[Selected].Count >= ItemMost ? Red : Copper, 1.05f);
+		// How many the two buttons below take.
+		const FString Often[] = { TEXT("1"), TEXT("10"), GX("Yarısı", "Half", "Yarısı"), GX("Hamısı", "All", "Hepsi") };
+		for (int32 I = 0; I < 4; I++)
+		{
+			const float X = MX + I * MW / 4;
+			const bool Lit = Over(X, P.T + PackMuchY, MW / 4 - 6, 46, 110 + I);
+			Box(X, P.T + PackMuchY, MW / 4 - 6, 46, PackMuch == I ? Hot : Lit ? Line : Soft);
+			Frame(X, P.T + PackMuchY, MW / 4 - 6, 46, PackMuch == I ? Copper : Line);
+			Print(Often[I], X + 12, P.T + PackMuchY + 13, PackMuch == I ? Copper : Text, .9f);
+		}
+		auto Row = [&](float Y, int32 Sign, const FString& Says, FLinearColor Color, int32 Id)
+		{
+			const bool Lit = Over(MX, P.T + Y, MW, PackRowH, Id);
+			Box(MX, P.T + Y, MW, PackRowH, Lit ? Line : Soft); Frame(MX, P.T + Y, MW, PackRowH, Lit ? Color : Line);
+			Symbol(Sign, MX + 40, P.T + Y + PackRowH / 2, 54);
+			Print(Says, MX + 82, P.T + Y + 23, Color, .96f);
+		};
+		const FString Count = FString::Printf(TEXT("   ×%d"), bPackDrag ? Bag[Selected].Count : PackAmount());
+		if (Item == "Axe" || Item == "Pick") Row(PackHoldY, 8, GX("Ələ götür", "Take in hand", "Eline al"), Text, 114);
+		Row(PackDropY, 14, GX("Yerə at", "Drop", "Yere bırak") + Count, Text, 115);
+		const bool bSure = PackTrash == Item;
+		Row(PackTrashY, 3, (bSure ? GX("Əminsən? Bir də bas", "Sure? Click again", "Emin misin? Tekrar bas") : GX("Sil", "Destroy", "Yok et")) + Count, bSure ? Red : Text, 116);
 	}
 	else if (List.IsValidIndex(Craft))
 	{
@@ -277,11 +379,18 @@ void UGenesisSession::DrawCraft(AWWHUD& H, float W, float K)
 		Frame(At.X - CW / 2, At.Y - 62, CW, 148, N == Selected ? Copper : Line);
 		if (!Bag.IsValidIndex(N)) continue;
   Icon(H,Bag[N].Item,At.X,At.Y+15,FMath::Min(CW-14,108.f),K);
-  Box(At.X+CW/2-50,At.Y-60,48,28,Copper);
+  Box(At.X+CW/2-50,At.Y-60,48,28,Bag[N].Count>=ItemMost&&!bEndless?Red:Copper);
   Print(FString::FromInt(Bag[N].Count),At.X+CW/2-44,At.Y-60,OnEmber,1.04f);
  }
 	Box(P.B + 2, P.T + P.H - 62, P.L + P.Wd - P.B - 2, 62, Ink);
  Symbol(7,(P.B+P.L+P.Wd)/2,P.T+P.H-31,56);
+	if (bPackDrag)
+	{
+		for (int32 I = 0; I < 12; I++)
+			if (const FVector2D At = SlotAt(I); FMath::Abs(MouseX - At.X) < P.Pitch / 2 && FMath::Abs(MouseY - At.Y) < 80) Frame(At.X - P.Pitch / 2 + 4, At.Y - 64, P.Pitch - 8, 152, Green);
+		Icon(H, PackDrag, MouseX, MouseY, 96, K);
+		if (MouseX < P.L || MouseX > P.L + P.Wd || MouseY < P.T || MouseY > P.T + P.H) Print(GX("Yerə at", "Drop", "Yere bırak"), MouseX + 44, MouseY + 20, Copper, 1.f);
+	}
 	if(Hover!=HoverCell&&Hover>=0)C->Sound(C->UiMove,.22f);
  HoverCell=Hover;
 }

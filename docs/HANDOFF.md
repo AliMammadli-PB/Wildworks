@@ -473,3 +473,12 @@ Plan: oyun dizaynerinin yazısı `design/spec-after-0.7.0.md` (layihə qovluğun
 - Sınaq: `-gxhold=0.57` duruşu dondurur (`-gxkit`, `-gxkit -gxpick`, `-gxkit -gxhammer`).
 - Külüng düz baxanda heç nəyə dəyməsə, aşağı, ayaq qabağındakı alçaq daşa qədər enir (pəncərə `.74`-ə qədər). Külüng və çəkicin yumru sapı üçün
   barmaq bucaqları ayrıca ölçülüb (`RoundBend`). Manşetin ucu yelləmənin bəzi anlarında ekranda görünür: yalnız bilək çəkildiyi üçündür.
+
+## Çanta yenidən (feature/inventory, 0.9.2-dən sonrakı versiya) — YIĞILMAYIB, OYUNDA BAXILMAYIB
+- **Hədd:** bir əşyadan ən çox `ItemMost`=250 (GenesisSession.h), çantanın ümumi yeri əvvəlki kimi `PackRoom()`. Balta, külüng və fənər ümumi yeri tutmur.
+  `RoomFor(K)` neçə dənə sığdığını deyir, `Fits(N,K)` sığmayanda səbəbini yazır. Sığmayanı yerdən götürmək, kəsmək, qazmaq olmur.
+- **Verilən şey itmir:** oyunçuya nə verilirsə (söküntü, yük maşını, qeydin payı, ov, ağacın tacı) `Stow()` ilə verilir; sığmayan ayağının altındakı torbaya
+  düşür (`Spill()`, `Bag` növlü `Drops`, kompasda görünür). Yeni kodda birbaşa `Inventory->Add` işlətmə. Köhnə yaddaşda artıq olan qalır.
+- **Pəncərə (GenesisCraft.cpp):** `PackTick()` sürükləməni aparır: xanaya, "Yerə at"/"Sil" düyməsinə, pəncərədən çölə (hamısı yerə), səhifə düyməsinin üstündə saxla.
+  Miqdar 1/10/yarısı/hamısı (`PackMuch`). Silmək iki klikdir. Yerə atılan yığın bir əşyadır, sayı `Drop.Output[0].Count`-dadır.
+- **Sınaq:** `Tools\check.ps1 -Only era,body,camp`; çanta yoxlamaları EraTest-in içindədir. `-gxkit` çantanın həddini söndürür. Siçanla sürükləməyə əl ilə baxılmalıdır.

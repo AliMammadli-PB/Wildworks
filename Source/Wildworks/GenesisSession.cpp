@@ -475,7 +475,7 @@ void UGenesisSession::SpawnPickups()
    const FVector P=Land(Bed->Pos+FRotator(0,137.5f*I,0).Vector()*Bed->Radius*(.25f+.045f*I));
    if(P.Z>-1000000)AddPickup("CopperOre",P,1,5300+I,53.f*I);
   }
- for (const auto& Drop:S->Drops) AddPickup(Drop.Kind,Drop.Pos,1,-Drop.Id,Lay.FRandRange(0,360));
+ for (const auto& Drop:S->Drops) AddPickup(Drop.Kind,Drop.Pos,Drop.Kind!="Bag"&&Drop.Output.Num()?Drop.Output[0].Count:1,-Drop.Id,Lay.FRandRange(0,360));
 }
 
 void UGenesisSession::Demo()

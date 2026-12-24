@@ -105,7 +105,7 @@ bool UGenesisSession::SeaUse()
 		double Level=0,Deep=0;
 		if (!Afloat(Me+Ahead*330,Level,Deep)) return true;
 		C->Inventory->Add(K,-1);
-		if (!S->Boat.IsNone()) C->Inventory->Add(S->Boat,1); // the other one comes back: there is one on the water at a time
+		if (!S->Boat.IsNone()) Stow(S->Boat,1); // the other one comes back: there is one on the water at a time
 		S->Boat=K;S->BoatAt=FVector(Me.X+Ahead.X*360,Me.Y+Ahead.Y*360,Level);S->BoatYaw=C->GetControlRotation().Yaw;
 		Moor();
 		AWWIsland::Splash(C,S->BoatAt,26,2.6f);

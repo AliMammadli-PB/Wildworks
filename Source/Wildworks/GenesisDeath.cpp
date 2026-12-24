@@ -43,10 +43,7 @@ void UGenesisSession::Die(FName By)
 	if (!Alive()) return;
 	// The bag lies on what is under the player: a floor if there is one. Off the shore it is washed to where the feet last had ground.
 	Self("die");
-	const bool Afloat1=Aboard||C->bSwim;
-	const FVector Here=Afloat1&&!C->Stood.IsZero()?C->Stood:C->GetActorLocation();
-	FHitResult Below;FCollisionQueryParams Q(NAME_None,true,C);
-	const FVector At=C->GetWorld()->LineTraceSingleByChannel(Below,Here,Here-FVector(0,0,6000),ECC_WorldStatic,Q)?Below.ImpactPoint:Here-FVector(0,0,C->GetCapsuleComponent()->GetScaledCapsuleHalfHeight());
+	const FVector At=FeetSpot();
 	Dropped=0;
 	for (const auto& T:C->Inventory->GetStacks()) Dropped+=T.Count;
 	if (Dropped>0)

@@ -183,6 +183,7 @@ Tester üçün: `-gxskip -gxera=N` boş yaddaşda oyunu N-ci dövrdə başladır
 - Testerin ilk saatından düzəlişlər: kök yerə görə əyilir (`AWWResourceNode::Root`, modellər `Art/blender/roots.py` → `Tools/roots_import.py`), damın arxası bağlıdır (`RoofBack`, `Trim`), xəritə və kağız gündüz günəş kölgəsi tutmur (`ByDay`), pusula zolağı həmişə yuxarıdadır, tikinti menyusu modelin öz şəklini göstərir (`Pictured`), siçan oxu pəncərənin kənarına getmir (`GenesisPlay.cpp`, `SetMouseLocation`).
 - Bütün sınaqlar bir əmrlə: `powershell -ExecutionPolicy Bypass -File Tools\check.ps1` (yığır, `gxtest`, `gxeratest`, `gxcamptest`, `gxbodytest`; `-Shows ad,ad` şəkil çəkir).
 - Bir yerdə nə durduğunu bilmək: `-wwat=x,y,yaw,pitch -gxwhat=20`, logda `GENESIS what` sətirləri. Dərənin köpüyü dəyişəndə yalnız `vale_stream.py -wwlook`.
+- **Qayaların ayağı (230):** skan edilmiş qayanın alt kənarı düz deyil, ucları havada qalırdı. `Tools/rock_feet.py` hər modelin alt kənarını `RockFeet.inl`-ə yazır, `Stands` (WWIsland.cpp) qayanı bütün kənarı yerə girənə qədər endirir. GX_*Cliff, GX_Rubble, GX_ShoreRock yenidən hazırlansa, skripti yenidən işlət. `-gxgroundtest` qalan kənarı "one side" kimi sayır.
 - Bütöv qayalar `GX_SeaRock*`, `GX_MountainRock*`, `GX_SeaStack` (`Whole`, `WWIsland.cpp`): skan qayanın açıq arxası görünən yerdə bunlar durur. Çay sahilləri `GX_StreamBank*`, `GX_GravelSpit`, `GX_WetStones*` `island_build.py`-də.
 
 ## Layihə

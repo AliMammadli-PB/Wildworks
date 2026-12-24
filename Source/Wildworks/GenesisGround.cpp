@@ -69,6 +69,7 @@ void UGenesisSession::GroundTest()
 				Most1=FMath::Max(Most1,P.Z-Floor);
 			}
 			if (Least>1e8) continue;
+			if (const double Rim=Isle->Loose(Mesh,At);Rim>15) Most1=FMath::Max(Most1,45+Rim); // its open edge shows: counted as "one side"
 			Note(Its,Least,Most1,bTrunk&&!Its.Contains(TEXT("Reed"))&&Isle->Depth(At.GetLocation())>45,At.GetLocation());
 		}
 	}

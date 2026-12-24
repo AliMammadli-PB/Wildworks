@@ -93,6 +93,8 @@ public:
 	static bool InVale(FVector P) { return FMath::Max(FMath::Abs(P.X - 6000.), FMath::Abs(P.Y - 12000.)) < 26000.; }
 	/** The land's own height, without anything on it. */
 	bool Ground(double X, double Y, double& Z) const;
+	/** How high the highest point of a scanned rock's lower edge is above the ground or the sea, cm; far below 0 for a model that has no open edge. */
+	double Loose(const UStaticMesh* Mesh, const FTransform& At) const;
 	/** How high the sea stands over its level at a place just now, cm (the same sum as in the sea's material). */
 	double Wave(FVector P) const;
 

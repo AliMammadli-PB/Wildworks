@@ -651,6 +651,31 @@ static bool GXLoose(FName K)
 	static const TSet<FName> All={"Stone","IronOre","CopperOre","Coal","Clay","Sand","Quartz","Titanium","Sulfur","Salt","Biomass","Leaf","Berry","Seed","Silicon"};
 	return All.Contains(K);
 }
+// The bar that has just left the mould glows, and cools on its way: a shell of light over it (Tools/heat.py). Only the newest: the one before it is cold by then.
+static void GXGlow(FGXVisual& V,UStaticMesh* Bar,const FTransform& At,float Heat)
+{
+	auto* M=V.Turns.Get();
+	if (Heat<=0||!Bar) {if (M&&M->GetVisibleFlag()) M->SetVisibility(false);return;}
+	if (!M)
+	{
+		auto* Skin=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Genesis/M_Heat.M_Heat"),nullptr,LOAD_NoWarn|LOAD_Quiet);
+		if (!Skin||!V.Body.IsValid()) return;
+		M=GXPiece(V.Body.Get(),Bar,At,false);
+		if (!M) return;
+		M->SetAbsolute(true,true,true);
+		for (int32 I=0;I<M->GetNumMaterials();I++) M->CreateDynamicMaterialInstance(I,Skin);
+		V.Turns=M;
+	}
+	if (M->GetStaticMesh()!=Bar)
+	{
+		auto* Skin=Cast<UMaterialInstanceDynamic>(M->GetMaterial(0));
+		M->EmptyOverrideMaterials();M->SetStaticMesh(Bar);
+		for (int32 I=0;I<M->GetNumMaterials();I++) M->SetMaterial(I,Skin);
+	}
+	M->SetWorldTransform(At);
+	for (int32 I=0;I<M->GetNumMaterials();I++) if (auto* Skin=Cast<UMaterialInstanceDynamic>(M->GetMaterial(I))) Skin->SetScalarParameterValue("Heat",Heat);
+	if (!M->GetVisibleFlag()) M->SetVisibility(true);
+}
 void UGenesisSession::Ride(float Dt)
 {
 	UStaticMesh* Basin=Model("BeltTray");
@@ -665,11 +690,17 @@ void UGenesisSession::Ride(float Dt)
 				Lines[I].Pace=Pace;
 				V.Body->ForEachComponent<USplineMeshComponent>(false,[&](USplineMeshComponent* M){M->SetCustomPrimitiveDataFloat(0,Pace/FMath::Max(20.,FVector::Dist(M->GetStartPosition(),M->GetEndPosition())));});
 			}
-		if (!UGenesisSave::IsBelt(L.Kind)||V.Path.Num()<2||L.Load.IsEmpty()) continue; // a pipe shows nothing: what it carries is inside
+		if (!UGenesisSave::IsBelt(L.Kind)||V.Path.Num()<2) continue; // a pipe shows nothing: what it carries is inside
+		if (L.Load.IsEmpty()) {GXGlow(Lines[I],nullptr,FTransform::Identity,0);continue;}
 		if (!V.Body.IsValid()) continue;
 		double Off=FMath::Min(FVector::DistSquared(Eye,V.Path[0]),FVector::DistSquared(Eye,V.Path.Last())); // a long one is seen from either end
 		for (const FVector& P:L.Via) Off=FMath::Min(Off,FVector::DistSquared(Eye,P));
 		if (Off>9000.*9000) continue;
+		const auto& New=L.Load.Last();
+		if (New.At<Lines[I].Newest-1) Lines[I].Fresh=New.At<60?0:99; // one that was behind it, or one just laid on
+		Lines[I].Newest=New.At;Lines[I].Fresh+=Dt;
+		const float Heat=S->Units[L.A].Kind=="Smelter"&&(New.Item=="Ingot"||New.Item=="Copper")?.62f*FMath::Pow(FMath::Max(0.f,1-V.Fresh/2.4f),1.2f):0;
+		if (Heat<=0) GXGlow(Lines[I],nullptr,FTransform::Identity,0);
 		const float Ahead=S->Units[L.A].Live?Acc*UGenesisSave::Speed(L):0;
 		float End=L.Length;
 		int32 K=V.Path.Num()-2;
@@ -708,6 +739,7 @@ void UGenesisSession::Ride(float Dt)
 			if (bTub&&!Tub) {Tub=GXPiece(A,Basin,FTransform(On1));Tub->SetAbsolute(true,true,true);}
 			if (Tub) {Tub->SetVisibility(bTub);if (bTub) Tub->SetWorldTransform(FTransform(Turn,On1));}
 			A->SetActorHiddenInGame(false);
+			if (Heat>0&&&Item==&New&&!bTub) GXGlow(Lines[I],Mesh,A->GetActorTransform(),Heat);
 		}
 	}
 	for (int32 I=0;I<Lines.Num()&&I<S->Links.Num();I++)

@@ -86,7 +86,7 @@ def f():
     for x in (-1, 1):
         for y in (-1, 1): strut((x * 56, y * 54, 12), (x * 56, y * 54, 160), [(a * y, -b * x) for a, b in angle(9, 1.1)][::-x * y], S(K), (1, 0, 0)); box((x * 52, y * 50, 13.8), (18, 18, 1.4), S(K)); plate([(-x * 0, 14), (-x * 14, 14), (0, 32)], y * 54.6, y * 53.6, S(K)).data.transform(shift_(x * 56)); [bolt((x * 47, y * k, 14.4), 'z', S('zinc'), 1.1) for k in (45,)]
     for y in (-1, 1): # crossed flats, bolted where they meet
-        for a, b in ((-1, 1), (1, -1)): strut((a * 54, y * (55.2 + (.5 if a > 0 else 0)), 22), (b * 54, y * (55.2 + (.5 if a > 0 else 0)), 102), sq(.8, 6), S(K)); [bolt((s * 50, y * 55.8, 25), 'y', S('zinc'), 1., y) for s in (-1, 1)]
+        for a, b in ((-1, 1), (1, -1)): strut((a * 54, y * (55.2 + (.5 if a > 0 else 0)), 22), (b * 54, y * (55.2 + (.5 if a > 0 else 0)), 102), sq(.8, 6), S(K)); [bolt((s * 51, y * 55.8, z), 'y', S('zinc'), 1., y) for s in (-1, 1) for z in (24.8, 99.2)]
         bolt((0, y * 56, 62), 'y', S('zinc'), 1.2, y); strut((-54, y * 54, 108), (54, y * 54, 108), angle(7), S(K)); strut((-60, y * 54, 164), (60, y * 54, 164), channel(9, 12), S(K)); [bolts((s * 54, y * 54 + y * 4.4, 164), 'y', 6, 6, 2, 2, s=y) for s in (-1, 1)]
     for a, b in ((-1, 1), (1, -1)): strut((-55.4, a * 52, 22), (-55.4, b * 52, 102), sq(6, .8), S(K), (1, 0, 0))
     for x in (-54, 54): strut((x, -50, 164), (x, 50, 164), channel(9, 12), S(K))
@@ -152,8 +152,9 @@ def f():
     lathe((-48, -34, 14), [(7, 0), (7, 130), (5, 130), (5, 154)], S('dark'), 'z', 18); lathe((-48, -34, 141), [(9, 0), (9, 5)], S('cast'), 'z', 18); soft(box((-48, -34, 164.5), (13, 30, 11), S('dark')), .8); box((-48, -34, 15), (24, 24, 2), S('dark')); ring((-48, -34, 16), 'z', 9.4, 6, b=1.)
     # the transformer, up on a stand: the belt on this side runs in under it, and the furnace is seen past it
     soft(box((-44, -72, 122.5), (38, 38, 53), S('paint')), 1.2); [box((-44 + 20.4, -72 + y, 111), (3, 1.2, 27), S('paint')) for y in (-14, -8, -2, 4, 10, 16)]; [box((-44 + x, -92.6, 118), (1.2, 3.4, 40), S('paint')) for x in range(-15, 16, 6)]; box((-44, -72, 150.4), (42, 42, 2), S('paint'))
-    for x in (-59, -29): soft(box((x, -62.5, 93.4), (5, 60, 5), S('dark')), .4); soft(box((x, -90, 52.6), (5, 5, 77), S('dark')), .4); box((x, -89, 15), (10, 9, 1.6), S('dark')); [bolt((x + e * 3.8, -86, 15.8), 'z', S('zinc'), .8) for e in (-1, 1)]; strut((x, -90, 78), (x, -76, 92), sq(3), S('dark'))
-    soft(box((-44, -34, 93.4), (35, 5, 5), S('dark')), .4); lathe((-48, -34, 88), [(7, 0), (9.4, 0), (9.4, 11), (7, 11)], S('cast'), 'z', 18); soft(box((-44, -90, 34), (26, 3, 4), S('dark')), .4)
+    soft(box((-44, -90, 91), (37, 5, 5), S('dark')), .4)
+    for x in (-45, -27): soft(box((x, -62.5, 93.4), (5, 60, 5), S('dark')), .4); soft(box((x, -90, 52.6), (5, 5, 77), S('dark')), .4); box((x, -89, 15), (10, 9, 1.6), S('dark')); [bolt((x + e * 3.8, -86, 15.8), 'z', S('zinc'), .8) for e in (-1, 1)]; strut((x, -90, 78), (x, -76, 92), sq(3), S('dark'))
+    soft(box((-44, -34, 93.4), (35, 5, 5), S('dark')), .4); lathe((-48, -34, 88), [(7, 0), (9.4, 0), (9.4, 11), (7, 11)], S('cast'), 'z', 18); soft(box((-36, -90, 34), (14, 3, 4), S('dark')), .4)
     for k in range(3): lathe((-50 , -62 - k * 9, 151), [(3.4, 0), (3.6, 1), (2.4, 1.6), (3.4, 2.6), (2.4, 3.2), (3.2, 4.2), (1.4, 5), (1.4, 8)], S('red'), 'z', 14)
     sign((-23.0, -80, 134), 0, 13); tag((-24.4, -62, 135), 0, 12, 8)
     # the tap: a trough of brick with the metal running, a hood over the belt
@@ -163,8 +164,10 @@ def f():
     q = len(parts); soft(box((50.4, 0, 74), (4, 27, 25), S('cast')), 1.); box((52.2, 0, 74), (.8, 16, 14), lit('Coals')); [soft(box((53, e * 9.8, 74), (3, 3.4, 21), S('brick')), .4) for e in (-1, 1)]; [soft(box((53, 0, 74 + e * 8.8), (3, 23, 3.4), S('brick')), .4) for e in (-1, 1)]; [box((54.4, y, 74), (1, 1, 15), S('cast')) for y in (-4, 0, 4)]; soft(box((56, 24, 74), (2, 20, 24), S('cast'), (0, 0, -.5)), .7); lathe((52.6, 14.6, 64), [(1.4, 0), (1.4, 20)], S('steel'), 'z', 10); set_down(q, (0, 0, 0), 1.02)   # a door left open: one sees that it burns
     for y in (-64, 64): # two more ways in
         for s in (-1, 1): box((-58, y + s * 31, 68), (20, 1.2, 16), S('yellow')); strut((-58, y + s * 29, 14), (-58, y + s * 29, 60), sq(5), S('dark'))
-        lathe((-65, y - 29, 59.4), [(.8, 0), (.8, 1), (2.2, 1), (2.2, 57), (.8, 57), (.8, 58)], S('zinc'), 'y', 12); box((-57, y, 60.4), (18, 58, 1), S('steel')); q = len(parts); beam([(-24, -10), (24, -10), (24, -9), (-24, -9)], 0, 34, S('steel')); [beam([(s * 24, -10), (s * 24.9, -10), (s * 24.9, 6), (s * 24, 6)], 0, 34, S('hot')) for s in (-1, 1)]; set_down(q, (-52, y * .96, 70), -.62 if y > 0 else .62)
-    cabinet((22, 78, 16), pi / 2, 44, 20, 78, 'paint', True); soft(box((22, 78, 15), (46, 22, 3), S('dark')), .3); hose([(6, 68, 40), (-6, 60, 30), (-20, 50, 24), (-34, 30, 20)], 1.8); hose([(38, 68, 84), (40, 60, 100), (30, 50, 104)], 1.2); stop((43.8, 80, 78)); box((45, 84, 78), (3, 9, 9), S('yellow'))
+        lathe((-65, y - 29, 59.4), [(.8, 0), (.8, 1), (2.2, 1), (2.2, 57), (.8, 57), (.8, 58)], S('zinc'), 'y', 12); box((-57, y, 60.4), (18, 58, 1), S('steel')); e = 1 if y > 0 else -1; T_ = [(-49, 32), (-49, 88), (-17, 44), (-33, 32)]; mesh([(u, v * e, h) for h in (59.6, 60.8) for u, v in T_], [(0, 1, 2, 3), (4, 5, 6, 7)] + [(i, (i + 1) % 4, 4 + (i + 1) % 4, 4 + i) for i in range(4)], S('steel'))
+        for (ax, ay), (bx, by) in (((-49, 33), (-35.4, 33)), ((-49, 87), (-18.6, 45.4)), ((-48.4, 95.6), (-48.4, 86.4))): d = Vector((bx - ax, (by - ay) * e, 0)); box(((ax + bx) / 2, (ay + by) / 2 * e, 68), (d.length, 1.2, 16), S('yellow'), (0, 0, math.atan2(d.y, d.x)))
+        for w, h, t, m in ((29, 21, 3, 'cast'), (24, 16, 3.6, 'rubber')): o = soft(box((49.4, 0, 69.4), (t, w, h), S(m)), .4); o.data.transform(Matrix.Rotation(e * 2.13, 4, 'Z'))   # the door it goes in by
+    cabinet((22, 78, 16), pi / 2, 44, 20, 78, 'paint', True); soft(box((22, 78, 15), (46, 22, 3), S('dark')), .3); hose([(6, 68, 40), (5, 62, 40), (-1, 57, 46), (-4, 54, 51), (-4.4, 50, 52)], 1.8); hose([(38, 68, 84), (40, 60, 100), (30, 50, 104)], 1.2); stop((43.8, 80, 78)); box((45, 84, 78), (3, 9, 9), S('yellow'))
     [pipe([(56 - i * 8, 89, 10), (56 - i * 8, 60, 10), (56 - i * 8, 60, 34 + i * 6), (33 - i * 8, 33 - i * 6, 34 + i * 6)], 2, 'blue' if i else 'red', 5, 10, False) for i in range(2)]; [box((x, s * 90.6, 7), (40, .6, 7), S('hazard')) for x in (-40, 40) for s in (-1, 1)]
 
 # ---- the cell: two arms over the line, in a frame with its lights

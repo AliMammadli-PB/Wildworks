@@ -186,6 +186,7 @@ Tester üçün: `-gxskip -gxera=N` boş yaddaşda oyunu N-ci dövrdə başladır
 - **Qayaların ayağı (230):** skan edilmiş qayanın alt kənarı düz deyil, ucları havada qalırdı. `Tools/rock_feet.py` hər modelin alt kənarını `RockFeet.inl`-ə yazır, `Stands` (WWIsland.cpp) qayanı bütün kənarı yerə girənə qədər endirir. GX_*Cliff, GX_Rubble, GX_ShoreRock yenidən hazırlansa, skripti yenidən işlət. `-gxgroundtest` qalan kənarı "one side" kimi sayır.
 - **Qaya ayağında uzun boz zolaqlar (230 d):** yerin rəngi qayaya düz yuxarıdan salınır və dik üzdə 1/N.z dəfə dartılır (`GX_RockCliff`-in alt hissəsinin yarıya yaxınında 3 dəfədən çox). `Tools/stone.py` dik üzdə bu qatı 130 sm-dən ən çoxu 20 sm-ə endirir. Dəyişiklik `stone.py -wwstonelook` ilə `M_Stone`-a keçir; oyunda hələ yoxlanmayıb.
 - Bütöv qayalar `GX_SeaRock*`, `GX_MountainRock*`, `GX_SeaStack` (`Whole`, `WWIsland.cpp`): skan qayanın açıq arxası görünən yerdə bunlar durur. Çay sahilləri `GX_StreamBank*`, `GX_GravelSpit`, `GX_WetStones*` `island_build.py`-də.
+- **İri daşların aşağı kənarı (230 b, c):** `SM_Rock_*`, `boulder_01`, `namaqualand_boulder_*` altdan yumrudur; qutusu yamacda dururdu, aşağı kənarı isə havada qalırdı. `RockFeet.inl` indi onların da kənarını saxlayır (`Tools/rock_feet.py`, mənbə `Tools/fetch_polyhaven.py`). Daş kənarı yerdən ən çoxu 12 sm qalana qədər enir. Oyunda hələ yoxlanmayıb.
 
 ## Layihə
 - Birinci şəxsdən, döyüşsüz, co-op fabrik oyunu. Unreal Engine 5.9, C++.

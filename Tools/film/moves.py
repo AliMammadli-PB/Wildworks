@@ -186,7 +186,7 @@ def m15():
     """Grey morning: the eyes open, close, open again; the head turns to the light."""
     S = bpy.context.scene; still('s15'); a = Actor('ali', .0015); cam = Shaken(S.camera)
     def frame(f, t):
-        open_ = .60 * (1 - ease((t - 1.1) / .9)) + .50 * bump_(t, 2.35, .25, .12, .5) - .16 * ease((t - 3.6) / .8); br = breathe(t, 3.3, -1.); wake = ease((t - 2.9) / 1.6); a.play(f, more=plus(quiet(t, 941, .5), dict(spine__003=(1.4 * br, 0, 0), spine__005=(1.5 * wake, 3 * wake, 0), spine__006=(3 * wake, 9 * wake, 1.5 * wake))), breath=1.4 * br, gaze=(7 * wake + 1.2 * nz(t, 945, 1.2) - 3 * bump_(t, 1.6, .3, .6, .3), 5 * wake), face=says('F13', a, {**both('eyeBlink', open_ + .5 * blink(t, 4.5, 6.2)), 'jawOpen': .05 * br + .05 * wake, 'browInnerUp': .25 * wake, **both('browDown', .3 * bump_(t, 1.2, .4, .8, .6))}, t, 2.6)); cam.at(f, t, .006, .18, 103, move=(0, 0, -.07 * t / 7))
+        open_ = .60 * (1 - ease((t - 1.1) / .9)) + .50 * bump_(t, 2.35, .25, .12, .5) - .16 * ease((t - 3.6) / .8); br = breathe(t, 3.3, -1.); wake = ease((t - 2.9) / 1.6); a.play(f, more=plus(quiet(t, 941, .5), dict(spine__003=(1.4 * br, 0, 0), spine__005=(1.5 * wake, 3 * wake, 0), spine__006=(3 * wake, 9 * wake, 1.5 * wake))), breath=1.4 * br, gaze=(7 * wake + 1.2 * nz(t, 945, 1.2) - 3 * bump_(t, 1.6, .3, .6, .3), -1.5 * wake), face=says('F13', a, {**both('eyeBlink', open_ + .5 * blink(t, 4.5, 6.2)), 'jawOpen': .05 * br + .05 * wake, 'browInnerUp': .25 * wake, **both('browDown', .3 * bump_(t, 1.2, .4, .8, .6))}, t, 2.6)); cam.at(f, t, .006, .18, 103, move=(0, 0, -.07 * t / 7))
     return 7., frame
 def m16():
     """Far off, a light."""

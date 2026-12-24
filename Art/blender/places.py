@@ -32,20 +32,23 @@ def crust(): # clean snow, blown hard: its own even white and only the grain of 
     def make():
         a = cloud(512, 1.8, seed=6)[..., None]; g_ = photo('snow_02', 'Diffuse', 512).mean(-1, keepdims=True); g_ = np.clip((g_ - g_.mean()) * .35, -.05, .05); return surface('SnowCrust', picture(save((np.array([.80, .84, .89], 'f') * (.93 + .10 * a) + g_).clip(0, 1), 'snowcrust_c.jpg')), picture(SRC / 'snow_02/snow_02_nor_gl.jpg', data=True), k=.75, bump=1.3)
     return once('crust', make)
-def snowcap(hx, hy, z, seed=0., deep=15., lean=(.55, .6), cr=16.): # what the wind has left on a flat roof with round edges: packed deep on the lee side, scoured to nothing on the other, its edge broken off steeply. Gives its rim, its depth
-    N, V = 320, []; nz = lambda x, y, s, k: noise.noise(Vector((x / s, y / s, seed + k)))
-    def T(x, y): return max(1.2, deep * (1 + .62 * (lean[0] * x / hx + lean[1] * y / hy)) + deep * .55 * nz(x, y, 90, 1) + 2.2 * nz(x, y, 22, 2) + 1.4 * sin((x * .8 - y * .5) / 13 + 2 * nz(x, y, 60, 5)) * float(ramp(deep, 4, 14)))
+def snowcap(hx, hy, z, seed=0., deep=15., lean=(.55, .6), cr=16.): # what the wind has left on a flat roof with round edges: scoured to bare sheet on the side it comes from, thickening in ripples towards the lee, where it hangs over the edge in a rounded lip. Gives its rim, its depth
+    N, V, L_ = 288, [], Vector((lean[0] / hx, lean[1] / hy, 0)).normalized(); nz = lambda x, y, s, k: noise.noise(Vector((x / s, y / s, seed + k)))
+    def T(x, y):
+        u = lean[0] * x / hx + lean[1] * y / hy; along = x * L_.x + y * L_.y; ripple = along / 21 + 2.4 * nz(x, y, 75, 5); ripple = (ripple % 1.) ; ripple = ripple / .72 if ripple < .72 else (1 - ripple) / .28   # long to the wind, short behind
+        return max(.3, deep * (.80 + .80 * u) + deep * .95 * nz(x, y, 105, 1) + deep * .34 * nz(x, y, 41, 8) + 1.8 * (ripple - .5) * float(ramp(deep * (.9 + u), 5, 14)) + 1.1 * nz(x, y, 17, 2))
     def rim(t):
-        a = 2 * pi * t; k = max(abs(cos(a)) / hx, abs(sin(a)) / hy); x, y = cos(a) / k, sin(a) / k; c_ = 20.; ix, iy = max(-hx + c_, min(hx - c_, x)), max(-hy + c_, min(hy - c_, y)); d = Vector((x - ix, y - iy, 0)); d = d.normalized() if d.length > .01 else Vector((1, 0, 0)); p = Vector((ix, iy, 0)) + d * c_; h = T(p.x, p.y)
-        back = 5 - 10 * float(ramp(h, 5, 17)) + 40 * float(ramp(h, 9, 1.5)) + 9 * nz(p.x, p.y, 38, 3) + 15 * max(0, nz(p.x, p.y, 17, 4) - .12) + 3 * nz(p.x, p.y, 6, 7); return p - d * back, d, back, h
+        a = 2 * pi * t; k = max(abs(cos(a)) / hx, abs(sin(a)) / hy); x, y = cos(a) / k, sin(a) / k; c_ = 20.; ix, iy = max(-hx + c_, min(hx - c_, x)), max(-hy + c_, min(hy - c_, y)); d = Vector((x - ix, y - iy, 0)); d = d.normalized() if d.length > .01 else Vector((1, 0, 0)); p = Vector((ix, iy, 0)) + d * c_
+        lee = float(ramp(d.x * L_.x * 1. + d.y * L_.y + .5 * nz(p.x, p.y, 120, 9), -.15, .75)); h = T(p.x, p.y) * (.45 + .55 * lee)
+        back = (20 + 38 * nz(p.x, p.y, 58, 3) + 17 * nz(p.x, p.y, 21, 4)) * (1 - lee) + (-3.5 - 4.5 * float(ramp(h, 9, 24)) + 5 * nz(p.x, p.y, 33, 6) + 22 * max(0, nz(p.x, p.y, 24, 12) - .30)) * lee + 1.2 * nz(p.x, p.y, 6, 7); return p - d * back, d, back, h
     drop = lambda back: 0. if back >= cr else cr - math.sqrt(max(0, cr * cr - min(cr, cr - back) ** 2))   # how far the round edge of the roof has fallen here
-    ring = [rim(i / N) for i in range(N)]
-    for k_ in (0., .25, .5, .72, .88, .96, 1.):
-        for p, d, back, h in ring: q = (p - d * 14) * k_; V.append(Vector((q.x, q.y, z + T(q.x, q.y))))
-    for inn, f_ in ((5, .99), (.6, .93), (-1.4, .70), (.2, .42), (-1.8, .20), (.5, -.04), (10, -.06)): # the lip, the broken face, back under
-        for p, d, back, h in ring:
-            q = p + d * (-inn + (2.6 * nz(p.x, p.y, 7, 10 + f_ * 4) + 1.2 * nz(p.x, p.y, 3, 20 + f_ * 5)) * min(1, h / 9)); foot = z - drop(back); V.append(Vector((q.x, q.y, foot + (z + T(q.x, q.y) - foot) * f_ + (.8 * nz(p.x, p.y, 5, 30 + f_) if 0 < f_ < .95 else 0))))
-    F = [(k_ * N + i, (k_ + 1) * N + i, (k_ + 1) * N + (i + 1) % N, k_ * N + (i + 1) % N) for k_ in range(len(V) // N - 1) for i in range(N)]; o = shape('snow', V, F, crust(), [[((V[k][0] + .5 * V[k][2]) / 150, (V[k][1] + .6 * V[k][2]) / 150) for k in f_] for f_ in F]); o.data.polygons.foreach_set('use_smooth', [True] * len(F)); sharp(o, .75); return rim, T
+    ring = [rim(i / N) for i in range(N)]; lee_ = [float(ramp(d.x * L_.x + d.y * L_.y + .5 * nz(p.x + d.x * b, p.y + d.y * b, 120, 9), -.15, .75)) for p, d, b, h in ring]; inner = min(hx, hy)
+    for s_ in (inner, inner * .84, inner * .68, inner * .54, 58, 46, 36, 27, 20, 14, 9, 5.5, 3, 1.4, .4, 0.):   # rings from the middle out: so far from the edge
+        for (p, d, back, h), w in zip(ring, lee_):
+            q = Vector((p.x * (1 - s_ / hx), p.y * (1 - s_ / hy), 0)); r_ = 7 + .5 * h; lip = math.sqrt(max(0, 1 - max(0, 1 - s_ / r_) ** 2)); thin = 1 - math.exp(-s_ / 24); here = max(0., back + s_); V.append(Vector((q.x, q.y, z - drop(here) * (1 if back > -2 else .55) + T(q.x, q.y) * (thin * (1 - w) + (.12 + .88 * lip) * w) - .5 * (s_ < .3) * (1 - w))))
+    for inn, dn in ((1.6, 2.2), (6, 3.4), (16, 5.)):   # and back under the lip
+        for (p, d, back, h), w in zip(ring, lee_): q = p - d * inn; V.append(Vector((q.x, q.y, z - max(drop(max(0., back + inn)), drop(max(0., back)) * .55) - dn * (.4 + .6 * w))))
+    F = [(k_ * N + i, (k_ + 1) * N + i, (k_ + 1) * N + (i + 1) % N, k_ * N + (i + 1) % N) for k_ in range(len(V) // N - 1) for i in range(N)]; o = shape('snow', V, F, crust(), [[((V[k][0] + .5 * V[k][2]) / 150, (V[k][1] + .6 * V[k][2]) / 150) for k in f_] for f_ in F]); o.data.polygons.foreach_set('use_smooth', [True] * len(F)); return rim, T
 def skin_of(m): # the colour picture of a scan's material as numbers, and its normal map
     b = m.node_tree.nodes['Principled BSDF']; seek = lambda n, seen=0: n.image if n.type == 'TEX_IMAGE' else next((i for i in (seek(l.from_node) for q in n.inputs for l in q.links) if i), None)
     im, nm = (next((seek(l.from_node) for l in b.inputs[k].links), None) for k in ('Base Color', 'Normal')); a = np.empty(len(im.pixels), 'f'); im.pixels.foreach_get(a); a = a.reshape(im.size[1], im.size[0], -1)[::-1, :, :3]; return a, nm
@@ -347,26 +350,6 @@ def f(): # 3 m of a footway on poles, end to end over the wet
     for y in (-22, 0, 22): board((-150, y, 29), (150, y + rnd(-1, 1), 29), 20, 4.4, (0, 0, 1), 'Board', .6, .8)
 
 # ---- the ice station: two old cabins on legs
-def cabin(L, mat, door=True):
-    W, H, z = 250, 250, 96; o = box((0, 0, z + H / 2), (L, W, H), mat); soften(o, 14); n = round(L / 62)
-    for i in range(1, n): x = -L / 2 + i * L / n; o = box((x, 0, z + H / 2), (9, W + 5, H + 5), mat); soften(o, 3)
-    for x in (-L * .4, 0, L * .4):
-        for s in (-1, 1): rod((x, s * 96, -40), (x, s * 88, z + 4), 6, bare(), 10); turned((x, s * 96, -3), [(24, 0), (24, 4), (9, 7)], bare(), n=16)
-        rod((x - 0, -96, 8), (x, 88, z - 6), 2.4, bare(), 6)
-    [box((0, s * 88, z - 8), (L - 30, 10, 18), bare()) for s in (-1, 1)]
-    for s in (-1, 1):
-        for i in range(n):
-            if i % 2 == (0 if s > 0 else 1) and not (door and s > 0 and i == n - 1):
-                x = -L / 2 + (i + .5) * L / n; o = box((x, s * (W / 2 + 1), z + 154), (46, 7, 56), rubber()); soften(o, 3); o = box((x, s * (W / 2 + 3), z + 154), (36, 5, 46), glass()); soften(o, 1.5)
-    snowcap(L / 2 + 1, W / 2 + 1, z + H, 7., 14.); return W, H, z
-# IceCabin, the larger one that can be entered: icecabin.py
-@piece('IceShed')
-def f(): # the smaller one, without a door to the front; drifts have reached its window
-    cabin(370, rusty('Blue', (44, 84, 112), .30, 1024), False); n, m = 64, 26; V = []   # wind from -Y-X: a steep lee, a long tail
-    for j in range(m + 1):
-        for i in range(n):
-            a = 2 * pi * i / n; t = j / m; w = 1 + .16 * noise.noise(Vector((cos(a) * 1.6, sin(a) * 1.6, 3))); x, y = -70 + cos(a) * 470 * t * w, -205 + sin(a) * 250 * t * w; h = 138 * (1 - t * t) ** 1.7 * (.7 + .3 * cos(a - .4) * min(1, t * 2.2)) + 34 * (1 - t) * noise.noise(Vector((x / 150, y / 70, 1))) + 5 * (1 - t) * noise.noise(Vector((x / 40, y / 14, 6)))
-            V.append((x, y, h - 14 * t ** 3))
-    F = [(j * n + i, j * n + (i + 1) % n, (j + 1) * n + (i + 1) % n, (j + 1) * n + i)[::-1] for j in range(m) for i in range(n)]; o = shape('drift', V, F, crust(), [[(V[k][0] / 200, V[k][1] / 200) for k in f_] for f_ in F]); o.data.polygons.foreach_set('use_smooth', [True] * len(F))
+# IceCabin, the larger one that can be entered: icecabin.py; IceShed, the smaller one: iceshed.py
 
 if __name__ == '__main__': run(('Light', 'Mine', 'Weather', 'Ice', 'ReedH', 'ReedW'))

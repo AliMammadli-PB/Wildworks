@@ -18,7 +18,7 @@ def waves(x, y, s, seed): # soft noise over a grid
     for _ in range(9): a = r.uniform(0, 6.283); q += N.sin((x * N.cos(a) + y * N.sin(a)) / s * r.uniform(.6, 1.7) + r.uniform(0, 6.283))
     return q / 3.
 def skin(x, y): # how high the hill stands
-    ay = N.abs(y); edge = N.maximum(smooth((ay - 420) / 330), smooth((-x - 720) / 190)); cover = 46 * (1 - edge) - 46 * edge + 12 * waves(x, y, 95, 3) * (1 - edge)
+    ay = N.abs(y); edge = N.maximum(smooth((ay - 420) / 330), smooth((-x - 720) / 190)); cover = 46 * (1 - edge) - 120 * edge + 12 * waves(x, y, 95, 3) * (1 - edge)
     face = (418 + 34 * waves(x * 0, y, 120, 5)) * smooth((-x + 26 + 20 * waves(y, y * 0, 80, 8)) / 150) * (1 - smooth((ay - 215 - .75 * N.clip(-x - 40, 0, 260) + 26 * waves(x, y, 130, 9)) / 250)) * (1 - smooth((-x - 420) / 330)); low = -34 + 36 * (1 - smooth((N.hypot((x - 40) / 230, y / 215) - .45) / .55))
     back = smooth((-x - 30 - .2 * ay) / 120); return N.maximum(N.maximum((land(x, y) + cover) * back - 60 * (1 - back), face - 60 * (1 - smooth(face / 110))), low)
 def hill():
@@ -36,14 +36,15 @@ def hill():
     for _ in range(4):
         q = N.zeros_like(V); [N.add.at(q, F[:, i], lie) for i in range(3)]; lie = q[F].sum(1); lie /= N.linalg.norm(lie, axis=1, keepdims=True) + 1e-9
     hollow = (N.abs(mid[:, 1]) < WIDE + 26) & (mid[:, 2] < TALL + 30) & (mid[:, 0] < 4); k = n2; j = N.array([12 * n2(q[0] / 40, q[1] / 40, 2) for q in mid])
-    way = (mid[:, 2] < 16) & (n[:, 2] > .6) & (N.abs(mid[:, 1]) < 190 + j) ; rocky = (lie[:, 2] < .64 + j * .012) & ~way; bare_ = ~rocky & ~way & ~hollow & ((lie[:, 2] < .84 + j * .01)); under = n[:, 2] < -.2
+    way = (mid[:, 2] < 16) & (n[:, 2] > .6) & (N.abs(mid[:, 1]) < 190 + j) ; above = mid[:, 2] - land(mid[:, 0], mid[:, 1]); side = (N.abs(mid[:, 1]) > 330) | (mid[:, 0] < -640); soil = side & (above < 30 + 1.6 * j) & ~hollow      # where the hill's own ground meets the model: a skirt of earth
+    rocky = (lie[:, 2] < .64 + j * .012) & ~way & ~soil; bare_ = ~rocky & ~way & ~hollow & (soil | (lie[:, 2] < .84 + j * .01)); under = n[:, 2] < -.2
     ax = N.abs(n * (1, 1, .9)).argmax(1)
     for sel, mat, t in ((rocky | (hollow & ~way), cliff(), 300.), (way, mud(), 200.), (bare_, earth(), 220.), (~rocky & ~way & ~bare_ & ~hollow, turf(), 240.)):
         f_ = F[sel]; used, inv = N.unique(f_, return_inverse=True); f_ = inv.reshape(-1, 3); v = V[used]; A = ax[sel] if mat is cliff() else ax[sel] * 0 + 2; T = v[f_]; uv = N.where((A == 2)[:, None, None], T[:, :, :2], N.where((A == 1)[:, None, None], T[:, :, (0, 2)], T[:, :, (1, 2)])) / t
         o = mesh('hill', v.tolist(), f_.tolist(), mat, uv.reshape(-1, 2).tolist()); o.data.set_sharp_from_angle(angle=.6 if mat is cliff() else 1.4); parts.append(o)
-    return mid[~rocky & ~way & ~hollow], n[~rocky & ~way & ~hollow]
-def grass(mid, n, many, seed): # tufts along the lip of the rock and over the bank: they hide where stone meets turf
-    r = N.random.default_rng(seed); w = (n[:, 2] < .93) * 3. + .35; w *= (mid[:, 2] > 25) * (N.abs(mid[:, 1]) < 640) * (mid[:, 0] > -420); I = r.choice(len(mid), many, p=w / w.sum()); G = [[], [], []], [[], [], []]
+    seam = side & (N.abs(above) < 13) & (mid[:, 2] > -12); return mid[~rocky & ~way & ~hollow], n[~rocky & ~way & ~hollow], mid[seam], n[seam]
+def grass(mid, n, many, seed, all_=False): # tufts along the lip of the rock and over the bank: they hide where stone meets turf
+    r = N.random.default_rng(seed); w = (n[:, 2] < .93) * 3. + .35; w *= all_ or (mid[:, 2] > 25) * (N.abs(mid[:, 1]) < 640) * (mid[:, 0] > -420); I = r.choice(len(mid), many, p=w / w.sum()); G = [[], [], []], [[], [], []]
     for i in I:
         p, m = mid[i], n[i]
         for _ in range(r.integers(9, 15)):
@@ -78,7 +79,8 @@ def stripes(at, w, h, turn): # slanting bars painted on a plate w to each side a
 @piece('MineEntrance')
 def f():
     from island import rusty, solid; globals().update(rusty=rusty, solid=solid)
-    mid, n = hill(); grass(mid, n, 1000, 2)
+    mid, n, seam, sn = hill(); grass(mid, n, 1000, 2); grass(seam, sn, 620, 12, True)      # the seam with the hill lies under grass, soil and stones
+    r = N.random.default_rng(14); rubble([(r.choice((3, 4, 5)), *(seam[i] + (r.normal(0, 12), r.normal(0, 12), -d * .08)), d, r.uniform(0, 6)) for i, d in zip(r.choice(len(seam), 74), N.minimum(9 + r.exponential(15, 74), 70))], 15)
     # props every 150 cm: two legs that lean inwards, a cap, wedges, boards behind them
     for i in range(5):
         x = 6 - i * 150; e = rnd(-3, 3); w = WIDE - 14; hang = -9 if i == 3 else 0

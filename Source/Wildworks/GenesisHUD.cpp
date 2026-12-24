@@ -222,8 +222,8 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
    P.Cap(FString::FromInt(I+1),L.Left+(X+14)*Z,L.Top+(Y+28)*Z,false,28*Z);
    if(D.Power)Say(FString::Printf(TEXT("%+.0f kW"),D.Power),X+304,Y+28,20,D.Power>0?Green:GXC::Smoky,TEXT("SemiBold"),2);
    const FString Does=D.Item=="Bench"?GX("Alət və hissələr burada düzəlir","Tools and parts are made here","Alet ve parçalar burada yapılır"):D.Item=="Kiln"?GX("Filiz burada külçəyə əriyir","Ore is smelted into ingots here","Cevher burada külçe olur"):FString();
-   Say(Name(D.Item),X+16,Y+(Does.IsEmpty()?214:200),26,Ready||On?FLinearColor::White:Hex(0xC3CECD),TEXT("SemiBold"),0,288);
-   if(!Does.IsEmpty())Say(Does,X+16,Y+225,18,GXC::Smoky,nullptr,0,288);
+   Say(Name(D.Item),X+16,Y+(Does.IsEmpty()?214:197),26,Ready||On?FLinearColor::White:Hex(0xC3CECD),TEXT("SemiBold"),0,288);
+   if(!Does.IsEmpty())Say(Does,X+16,Y+222,18,GXC::Smoky,nullptr,0,288);
    Slab(X+14,Y+242,290,1,GXC::Dim);
    const float Pitch=FMath::Min(96.f,300.f/FMath::Max(1,D.Cost.Num()));
    int J=0;
@@ -470,7 +470,7 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
   Box(32,BarY-12,474,116,GXC::Panel);
   Box(32,BarY-12,4,116,Life<30?Red:Copper);
   FGXPaint Vital(H,W,K);
-  if(HealthBar)H.DrawTexture(HealthBar,(63-Heart/2)*K,(BarY+22-Heart/2)*K,Heart*K,Heart*K,0,402/724.f,300/2172.f,302/724.f);
+  if(HealthBar)H.DrawTexture(HealthBar,(63-Heart/2)*K,(BarY+16-Heart/2)*K,Heart*K,Heart*K,0,402/724.f,300/2172.f,302/724.f);
   for(int Cell=0;Cell<8;++Cell)
   {
    const float X=Left+44*Cell,Y=BarY+4-Beat*(Life<30?2:1);
@@ -493,7 +493,7 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
    if(Percent>0) Box(Left,Y-6,3.45f*Percent,12,Tint);
    Vital.Write(FString::FromInt(FMath::RoundToInt(Percent)),452,Y,21,Tint,TEXT("SemiBold"));
   };
-  const float FoodY=BarY+52, HeatY=BarY+83;
+  const float FoodY=BarY+57, HeatY=BarY+86; // clear of the wolf above, also when it beats
   const FLinearColor FoodTint=S->Food<25?FMath::Lerp(Red,Text,.35f*Beat):S->Strong>0?Hex(0xffd27a):Copper;
   const FLinearColor HeatTint=S->Warmth<24?FMath::Lerp(Hex(0x9fdcff),Text,Beat):Hex(0x7cc4ea);
   DrawVitalRow(FoodY,S->Food,FoodTint);
@@ -517,7 +517,7 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
    const bool Now=I<4&&S->Held==Belt[I];
    Box(X,Y,64,64,GXC::Panel);
    if(Now){Box(X,Y,64,64,GXC::Glow);Box(X,Y+60,64,4,Copper);}
-   if(I>0)Icon(H,Belt[I],X+34,Y+34,48,K);
+   if(I>0)Icon(H,Belt[I],X+34,Y+(I==1?32:34),I==1?58:48,K); // the axe is a thin stick in its picture
    FGXPaint(H,W,K).Write(FString::FromInt(I+1),X+5,Y+11,18,Now?Copper:Muted,TEXT("SemiBold"));
   }
   if(C->Inventory->CountOf("Lantern")>0)
@@ -550,6 +550,7 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
 			float Wide=0;
 			for(int I=0;I<5;I++)Wide+=(I?30:0)+FMath::Max(32.f,P.Long(Keys[I],19.2f,TEXT("SemiBold"))+18)+10+P.Long(Labels[I],18);
 			float X=FMath::Max(520.f,(W-Wide)/2);
+			if(X+Wide<W-20)P.Box(X-14,984,Wide+28,52,GXC::Panel); // the words lie over the hand and bright leaves
 			if(X+Wide<W-20)for(int I=0;I<5;I++){X+=P.Cap(Keys[I],X,1010)+10;X+=P.Write(Labels[I],X,1010,18,Text)+30;}
 		}
 	}

@@ -244,6 +244,16 @@ void UGenesisSession::TrashItem()
 // Every frame while the window is open: the button is still down, or it has just come up over something.
 void UGenesisSession::PackTick(APlayerController* PC)
 {
+#if !UE_BUILD_SHIPPING
+	// dev: -gxpack -gxpackmenu=Coal opens the menu a right click opens, for a picture of it.
+	if (static FString Asked = [] { FString V; FParse::Value(FCommandLine::Get(), TEXT("gxpackmenu="), V); return V; }(); !Asked.IsEmpty() && C->bPack && !ChestOpen)
+	{
+		int32 Wide = 0, High = 0; PC->GetViewportSize(Wide, High);
+		const auto& All = C->Inventory->GetStacks();
+		const int32 Its = All.IndexOfByPredicate([&](const FWWStack& T) { return T.Item == FName(*Asked); });
+		if (High > 0 && All.IsValidIndex(Its)) { BagPage = Its / PackPage; Selected = Its; OpenPackMenu(All[Its].Item, false, PackCell(Lay(Wide * 1080.f / High), Its % PackPage).Min, All[Its].Count); Asked.Reset(); }
+	}
+#endif
 	if (ChestOpen) { ChestTick(PC); return; }
 	if (PackMenuTick(PC) && !PC->WasInputKeyJustPressed(EKeys::RightMouseButton)) return;
 	if (C->bPack && !ShowSuit && PC->WasInputKeyJustPressed(EKeys::RightMouseButton))
@@ -419,7 +429,7 @@ void UGenesisSession::DrawCraft(AWWHUD& H, float W, float K)
 			Ware.Cell(X, Y, CW, 176, false);
             const int32 Missing = FMath::Max(0, T.Count - Have);
             Brush.Box(X + 8, Y + 6, CW - 16, 3, Missing ? Red : Green);
-            if (Missing) Brush.Squeeze(FString::Printf(TEXT("-%d"), Missing), X + CW - 10, Y + 23, 19, CW - 20, Red, TEXT("Bold"), 2);
+            if (Missing) Brush.Squeeze(FString::Printf(TEXT("-%d"), Missing), X + CW - 12, Y + 27, 26, CW - 20, Red, TEXT("Bold"), 2);
 			Icon(H, T.Item, X + CW / 2, Y + 66, FMath::Min(CW - 24, 106.f), K);
 			Brush.Squeeze(FString::Printf(TEXT("%d / %d"), Have, T.Count), X + CW / 2, Y + 131, 20, CW - 14, Have >= T.Count ? Green : Red, nullptr, 1);
 			Brush.Squeeze(Name(T.Item), X + CW / 2, Y + 154, 19, CW - 14, Text, nullptr, 1);
@@ -453,7 +463,7 @@ void UGenesisSession::DrawCraft(AWWHUD& H, float W, float K)
 		Ware.Cell(X, Y, CW, PackCellH, bLit || I == Under, bHeld && N == Selected);
 		if (!bHeld) continue;
 		if (bLit && !bPackDrag) Pointed = Name(Bag[N].Item);
-		Icon(H, Bag[N].Item, X + CW / 2, Y + PackCellH / 2 + 4, FMath::Min(CW - 18, PackCellH - 14), K);
+		Icon(H, Bag[N].Item, X + CW / 2 - 9, Y + PackCellH / 2 + 5, FMath::Min(CW - 18, PackCellH - 16), K); // clear of the count in the corner
 		if (bPackDrag && Bag[N].Item == PackDrag) Brush.Box(X + 6, Y + 6, CW - 12, PackCellH - 12, Hex(0x0B1114, .6f));
 		Ware.Count(Bag[N].Count, X + CW, Y);
 		if (Bag[N].Count >= ItemMost && !bEndless) Ware.Full(GX("dolu", "full", "dolu"), X, Y + PackCellH);

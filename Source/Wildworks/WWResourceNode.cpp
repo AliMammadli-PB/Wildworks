@@ -458,7 +458,8 @@ void AWWResourceNode::Tick(float Dt)
 			Landed += Dt;
 			// Once it has lain still for half a second it stays there, also with the player beside it, and the player's weight does
 			// not roll a tonne of wood. It is as solid as it looks as soon as nobody stands in it: something to climb over or go round.
-			Still = Speed < 20.f && Body->GetPhysicsAngularVelocityInRadians().Size() < .15f ? Still + Dt : 0.f;
+			// (A short thick one creeps down a slope at ten centimetres a second for ever: that is still, too.)
+			Still = Speed < 20.f && Body->GetPhysicsAngularVelocityInRadians().Size() < .5f ? Still + Dt : 0.f;
 			if (Landed > 1.f && Still > .5f && Landed < Lie && Body->GetCollisionResponseToChannel(ECC_Pawn) != ECR_Block)
 			{
 				Body->SetSimulatePhysics(false);

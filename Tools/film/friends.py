@@ -1,9 +1,9 @@
 """Ali, Nigar and Rauf, dressed and posed: friend('ali', pose, mood) puts one of them in the scene, standing at the origin and looking to -y."""
 from person import *
 LOOK = {
-    'ali': (dict(Race_MiddleEastern=.8, Neck_Girth=.2, Eyes_EyeBagSize=.35, Mouth_Lips_Height=-.35, Eyes_EyelidsCrease=.5), dict(Melanin=.20, Age=.80)),
-    'nigar': (dict(Body_FemaleNew=1., Race_MiddleEastern=.15, Jaw_Mandible=-.9, Nose_NoseHeight=-.3, Neck_Girth=.35, Eyes_EyelidsCrease=.4), dict(Melanin=.10, Estrogen=1., Age=.35)),
-    'rauf': (dict(Race_Whiteman=.35, Race_MiddleEastern=.35, Body_ReomFat=.35, Jaw_Mandible=1.2, Cheeks_Zygomatic_Bone=.8, Nose_NoseHeight=-.6, Neck_Girth=.9, Eyes_EyeBagSize=.4, Eyes_EyelidsCrease=.5, Mouth_Lips_Height=-.6), dict(Melanin=.12, Age=.75)),
+    'ali': (dict(Race_MiddleEastern=.8, Neck_Girth=.2, Eyes_EyeBagSize=.35, Mouth_Lips_Height=-.35, Eyes_EyelidsCrease=.5), dict(Melanin=.21, Age=1.05)),
+    'nigar': (dict(Body_FemaleNew=1., Race_MiddleEastern=.15, Jaw_Mandible=-.9, Nose_NoseHeight=-.3, Neck_Girth=.35, Eyes_EyelidsCrease=.4), dict(Melanin=.12, Estrogen=1., Age=.75)),
+    'rauf': (dict(Race_Whiteman=.35, Race_MiddleEastern=.35, Body_ReomFat=.35, Jaw_Mandible=1.2, Cheeks_Zygomatic_Bone=.8, Nose_NoseHeight=-.6, Neck_Girth=.9, Eyes_EyeBagSize=.4, Eyes_EyelidsCrease=.5, Mouth_Lips_Height=-.6), dict(Melanin=.14, Age=1.05)),
 }
 HEIGHT = {'ali': 1.0, 'nigar': .955, 'rauf': 1.03}
 def grid(c, x, z, out, nx=12, nz=12, side=-1):
@@ -106,6 +106,7 @@ WIND = {}    # who -> the way the air pulls the hair, in the body's own axes
 MESSY = {}   # who -> 0..1: the wind, a fall and wet ground got into the hair
 def head_hair(who, o, co, sk, rng):
     H = []; dark = hair_look(who + 'Hair', {'ali': .93, 'nigar': .84, 'rauf': .88}[who])
+    H.append(fuzz(sk, rng))
     if who == 'ali':
         # cropped sides, a longer top pushed up and over to one side with the fingers: no fringe that sticks out
         r, n, u = sow(sk, scalp(1.779), 85000, rng); top = np.clip((r[:, 2] - 1.755) / .045, 0, 1); front_ = np.clip((.050 - r[:, 1]) / .09, 0, 1); L = (.011 + .036 * top ** 1.3 * (.72 + .28 * front_)) * (.62 + .60 * rng.random(len(r))); L *= .45 + .55 * np.clip((r[:, 2] - 1.777 + .06 * np.clip(r[:, 1] + .02, 0, 1) * 10) / .014, 0, 1)

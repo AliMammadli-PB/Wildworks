@@ -2,7 +2,7 @@
 Every shot sets its own place, light, people and camera. Backgrounds are photographed places (Poly Haven, CC0), things near the lens are scanned models."""
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from friends import *
-import friends, person
+import friends, person, chute
 from craft import *
 from craft import lens_
 from wild import *
@@ -188,6 +188,20 @@ def s11():
     friends.palette('ali').update(wind=(.25, -1.9, 1.1), ease=.024, grow=.06, leash=.050, legroom=.018); friends.WIND['ali'] = (.35, -1.1, .9); friends.MESSY['ali'] = .7
     e = friend('ali', {'spine__001': (8, 0, 0), 'spine__003': (8, 0, 0), 'spine__004': (8, 0, 0), 'spine__006': (10, 6, 0), 'thigh_L': (-62, 0, 12), 'thigh_R': (-30, 0, -16), 'shin_L': (82, 0, 0), 'shin_R': (52, 0, 0)}, {'jawOpen': .40, 'browInnerUp': 1.0, 'mouthStretchLeft': .7, 'mouthStretchRight': .7, 'mouthUpperUpLeft': .3, 'mouthUpperUpRight': .3}, gaze=(0, 8), at=(0, 0, 0), hands={'R': ((-.40, -.36, 1.56), (-.15, -.70, .70), (-.55, .45, .60), (-.62, .02, 1.22)), 'L': ((.47, -.30, 1.40), (.35, -.85, .30), (.55, .40, .65), (.62, .06, 1.10))}, grip={'R': dict(index=(8, 12, 8), middle=(12, 16, 9), ring=(16, 20, 10), pinky=(14, 20, 10), thumb=(-4, 2, 4)), 'L': dict(index=(10, 14, 8), middle=(14, 16, 9), ring=(18, 20, 10), pinky=(16, 20, 10), thumb=(-4, 2, 4))}, wear=straps, below=True)
     e.rotation_euler = [math.radians(v) for v in (-78, 6, 14)]; e.location = (0, -.9, -1.9); lamp((2.6, 2.6, -2.4), (-.3, .6, -1.7), 190, .22, (.50, .70, 1)); lamp((-1.6, -.9, .4), (-.2, .5, -1.6), 7, .4, (1, .16, .08)); moon((.9, .2, .35), 1.1); camera((-.02, 1.20, -.02), (-.13, .43, -1.66), 19, 2.8, (-.42, .80, -1.74), 168); S.camera.data.shift_y = .012; lamp((-1.5, 1.6, -2.6), (-.42, .82, -1.75), .8, .25, (.55, .74, 1))
+def s98(near=False):
+    """The design of the parachute, close: Ali hangs under it at dusk."""
+    sky('belfast_sunset_puresky', .52, 78, .55, (1, .93, .86), back=.7, sat=1.05); e = friend('ali', {'thigh_L': (-24, 0, 4), 'thigh_R': (-12, 0, -4), 'shin_L': (30, 0, 0), 'shin_R': (22, 0, 0), 'spine__006': (-10, 8, 0)}, {}, at=(0, 0, 0), hands={'R': ((-.24, -.12, 1.80), (.15, -.1, 1), (-.8, -.45, .35), (-.62, -.06, 1.36)), 'L': ((.24, -.12, 1.80), (-.15, -.1, 1), (.8, -.45, .35), (.62, -.06, 1.36))}, grip={k: dict(index=(66, 76, 40), middle=(68, 78, 42), ring=(70, 80, 42), pinky=(72, 80, 42), thumb=(26, 26, 28)) for k in 'RL'}, wear=straps, below=True)
+    via = [friends.held(e, k)[0] for k in 'RL']; chute.canopy((.15, .25, 7.7), 3.3, 'olive', (0, .02, 1.47), seed=4, tilt=(2, -3), via=via); sun = moon((-.85, -.45, .40), 3.4); sun.data.color = (1, .78, .56); sun.data.angle = .03; camera((-5.2, -8.6, .3), (.25, .2, 4.75), 30, 8, (0, 0, 5)) if not near else camera((-1.35, -2.75, 1.55), (.12, .2, 3.62), 21, 5.6, (0, 0, 2.6))
+def s97():
+    """The same, from under the hem: seams, lines, links, risers."""
+    s98(True)
+def s96():
+    """Shot 12 with the new parachutes, for approval."""
+    S.view_settings.exposure = 0.45
+    sky('qwantani_moonrise_puresky', .60, 90, .03, back=.55, tint=(.7, .82, 1)); clouds(-520, -170, 6500, 520, .45, .02, 6.)
+    for who, x, y, z, col, glow in (('rauf', -11.5, 34, 3.2, (.10, .28, 1), (.55, .72, 1)), ('nigar', .2, 27, -1.6, (1, .34, .05), (1, .70, .42)), ('ali', 8.2, 21, 1.9, (.12, 1, .28), (.80, 1, .70))):
+        s = random.Random(who).uniform(-1, 1); e = friend(who, {'thigh_L': (-24, 0, 4), 'thigh_R': (-12, 0, -4), 'shin_L': (30, 0, 0), 'shin_R': (22, 0, 0), 'spine__006': (-14, 10 * s, 0)}, {}, at=(x, y, z), turn_z=-20 + 30 * s, hands={'R': ((x - .22, y - .06, z + 1.86), (0, 0, 1), (0, -1, 0), (x - .6, y, z + 1.4)), 'L': ((x + .22, y - .06, z + 1.86), (0, 0, 1), (0, -1, 0), (x + .6, y, z + 1.4))}, grip={'R': PINCH, 'L': PINCH}, size='4K', frames=(10, 6), wear=straps, below=True); chute.canopy((x + s * .5, y + .3, z + 7.8), 3.4, {'rauf': 'blue', 'nigar': 'rust', 'ali': 'olive'}[who], (x, y + .02, z + 1.47), glow, 20, seed=len(who), tilt=({'rauf': 9, 'nigar': -3, 'ali': -8}[who], -4), via=[friends.held(e, k)[0] for k in 'RL'])
+    s = D.lights.new('Moon', 'SUN'); s.energy = 1.7; s.angle = .009; s.color = (.68, .80, 1); o = D.objects.new('Moon', s); S.collection.objects.link(o); o.rotation_euler = (V(0, 0, 0) - V(.25, 1, .45)).to_track_quat('-Z', 'Y').to_euler(); camera((0, -4.5, 2.2), (0, 27, 4.6), 31, 5.6, (0, 27, 3)); fill = moon((-.80, -.55, .30), .42); fill.data.angle = .02; S.cycles.volume_step_rate = 4; S.cycles.volume_max_steps = 256
 def s12():
     """Three parachutes against the moon: blue, orange and green, already far apart."""
     S.view_settings.exposure = 0.45

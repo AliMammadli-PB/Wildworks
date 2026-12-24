@@ -49,7 +49,7 @@ const TArray<UGenesisSession::FGXEra>& UGenesisSession::Eras()
 			{"Cable",200,true,SAY("Mis külçə verilən yığım maşını kabel hazırlayır","An assembler fed with copper makes cable","Bakır verilen montaj makinesi kablo yapar")},
 			{"Battery",1,false,SAY("Batareya artıq gücü saxlayır, çatmayanda verir","A battery keeps spare power and gives it back","Batarya fazla gücü saklar, gerekince verir"),"CoalGen",3},
 			{"Motor",60,true,SAY("Dişli və kabeldən mühərrik yığ","Assemble motors from gears and cable","Dişli ve kablodan motor yap")},
-			{"Station",1,false,SAY("Stansiyanın qeydini dinlə","Play the observatory's recording","İstasyonun kaydını dinle")}}},
+			{"Station",1,false,SAY("Səsin gəldiyi yerə get və köhnə yazını dinlə","Go to where the voice came from and play the old recording","Sesin geldiği yere git ve eski kaydı dinle")}}},
 		{SAY("Neft dövrü","Oil Age","Petrol Çağı"),{
 			{"OilRig",1,false,SAY("Neft gölməçəsinin yanında quyu qur. C: yeri. Neftsiz yol: iki emal, kömür","Place a well by the oil seep. C: where. Without oil: two refineries on coal","Petrol sızıntısının yanına kuyu kur. C: yeri. Petrolsüz: iki rafineri, kömür"),"Refinery",2},
 			{"Refinery",1,false,SAY("Neft borusunu neft emalına çək","Pipe the oil to a refinery","Petrol borusunu rafineriye çek")},
@@ -160,18 +160,20 @@ void UGenesisSession::DrawGoals(AWWHUD& H,float W,float K)
 	const auto* Beside=NextSide();
 	const bool Ended=S->Milestones.Contains("Genesis");
 	const bool Gift=S->OpenGift()>=0; // it stands in the side goal's line until it is taken
-	const FString End=EndGoal(); // of the story's end: over the orders after GENESIS, in the line below before it
+	const FString End=EndGoal(); // of the story's end: over the orders after GENESIS, in lines of its own before it
 	const bool bEnd=!Ended&&!End.IsEmpty();
 
 	const FLinearColor Soft1=Hex(0xD3DCDA);
 	struct FShown {FName Pic;FString Says;int32 Have,Need;};
 	TArray<FShown> All;
 	int32 First=INDEX_NONE; // the one that stands large
+	const bool bShoreward=Ended&&!End.IsEmpty()&&!EndSeen(); // they are waiting: the lighthouse stands large, the orders small
+	if (bShoreward) {First=0;All.Add({"Lamp",PlaceName("LampRock"),0,1});}
 	if (Ended) for (int32 I=0;I<3;I++)
 	{
 		const FGXGoal Order1=Order(I);
 		All.Add({Order1.Item,Name(Order1.Item),FMath::Min(Filled(I),Order1.Count),Order1.Count});
-		if (First<0&&All[I].Have<All[I].Need) First=I;
+		if (First<0&&All.Last().Have<All.Last().Need) First=All.Num()-1;
 	}
 	else for (const auto& G:E.Goals)
 	{
@@ -252,13 +254,21 @@ void UGenesisSession::DrawGoals(AWWHUD& H,float W,float K)
 		}
 		Y+=80;
 	}
-	if (Beside||Gift||bEnd)
+	if (bEnd) // what the story waits for, whole, above the side goal
+	{
+		const auto Rows=P.Lines(End,18,R-L-4);
+		Y+=14;
+		P.Box(L-10,Y,R-L+20,Rows.Num()*25+11,Hex(0x0B1114,.72f));
+		for (const FString& One:Rows) {P.Write(One,L,Y+18,18,Soft1);Y+=25;}
+		Y+=5;
+	}
+	if (Beside||Gift)
 	{
 		Y+=30;
 		const FString Key=WWKeyName(WWKey("Ledger"));
 		const float Left=R-P.Cap(Key,R,Y,true,28)-12;
-		FString Says=Gift?GX("Hədiyyə gözləyir, birini seç","A gift is waiting, choose one","Hediye bekliyor, birini seç"):bEnd?End:Tr(Beside->Az,Beside->En,Beside->Turk);
-		if (!Gift&&!bEnd) Says+=FString::Printf(TEXT("   %d / %d"),Reached(*Beside),Beside->Count);
+		FString Says=Gift?GX("Hədiyyə gözləyir, birini seç","A gift is waiting, choose one","Hediye bekliyor, birini seç"):Tr(Beside->Az,Beside->En,Beside->Turk);
+		if (!Gift) Says+=FString::Printf(TEXT("   %d / %d"),Reached(*Beside),Beside->Count);
 		const float Its=FMath::Min(Left-L,P.Long(Says,18)+4);
 		P.Box(Left-Its-12,Y-18,R-Left+Its+18,36,Hex(0x0B1114,.72f)); // the corner's shade no longer reaches here
 		P.Squeeze(Says,Left,Y,18,Left-L,Gift?Copper:Soft1,nullptr,2);

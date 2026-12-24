@@ -120,9 +120,9 @@ void UGenesisSession::Sprout(UInstancedStaticMeshComponent* T)
 	if (Has(TEXT("Branch"))||Has(TEXT("WoodWild"))||Has(TEXT("fern"))) Join(Forage);
 	if (!Young1||S->Pruned.IsEmpty()) return;
 	const FBox Box=T->Bounds.GetBox();
-	for (const FVector& P:S->Pruned) if (Box.ComputeSquaredDistanceToPoint(P)<1)
-		for (int32 I:T->GetInstancesOverlappingSphere(P,40,true))
-			if (FTransform X;T->GetInstanceTransform(I,X,true)&&X.GetLocation().Equals(P,2)) {X.SetScale3D(FVector(.001));T->UpdateInstanceTransform(I,X,true,true,true);}
+	for (const FVector& P:S->Pruned) if (Box.ComputeSquaredDistanceToPoint(P)<FMath::Square(130.))
+		for (int32 I:T->GetInstancesOverlappingSphere(P,130,true))
+			if (FTransform X;T->GetInstanceTransform(I,X,true)&&UGenesisSave::SameTree(X.GetLocation(),P)) {X.SetScale3D(FVector(.001));T->UpdateInstanceTransform(I,X,true,true,true);}
 }
 
 // ---- once, when the world is furnished

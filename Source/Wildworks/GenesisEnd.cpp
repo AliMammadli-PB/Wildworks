@@ -100,7 +100,7 @@ void UGenesisSession::LayTower()
 	Shine(FVector(34,33,184),FLinearColor(1,.62f,.3f),3);Shine(FVector(34,-33,184),FLinearColor(.45f,1,.6f),3);Shine(FVector(32,0,123.4),FLinearColor(1,.96f,.88f),2.4f);
 	BoardWas=-1;SwitchAt=ArmAt=S->Milestones.Contains("Relay")?1:0;
 	// The tape that lay under the drive.
-	if (S->Milestones.Contains("TestFlash")&&!S->Milestones.Contains("RightTape")) DropTape();
+	if ((S->Milestones.Contains("TestFlash")||S->Milestones.Contains("ClearPass"))&&!S->Milestones.Contains("RightTape")&&!S->Milestones.Contains("Tracks")) DropTape();
 }
 void UGenesisSession::DropTape()
 {
@@ -146,7 +146,7 @@ int32 UGenesisSession::EndKey() const
 	if (AtBoard(In)&&Is(TEXT("LampLit"))&&Is(TEXT("ClearPass")))
 	{
 		if (!Is(TEXT("Relay"))) return Trial==0?WWEnd::Begin:Trial==2?WWEnd::Throw:0;
-		if (!Is(TEXT("Tracks"))) return Voice>0||Trial==3?0:WWEnd::Slide;
+		if (!Is(TEXT("Tracks"))) return Voice>0||Trial==3||!Is(TEXT("RightTape"))?0:WWEnd::Slide;
 	}
 	// On the shore: by the boat, or turned back to the lighthouse. Either way both are offered, and the feet only say which of them is on top (ShoreKey).
 	if (Is(TEXT("Friends"))&&S->Seen.Contains("ShoreSaid")&&Voice<=0&&Friends.IsValid()&&Coming>=1&&!Aboard)
@@ -345,8 +345,9 @@ void UGenesisSession::DrawEnd(AWWHUD& H,float W,float K)
 		FGXPaint(H,W,K).Write(GX("İşığı söndürmə","Keep the light on","Işığı söndürme"),W/2,470,72,Text,TEXT("Bold"),1);
 		FGXPaint P(H,W,K);
 		const FString Back=GX("Adaya qayıt","Return to the island","Adaya dön"),On=WWKeyName(WWKey("Take"));
+		if (S->Milestones.Contains("Left")) P.Write(GX("Bir müddət sonra","Some time later","Bir süre sonra"),W/2,528,22,GXC::Smoky,nullptr,1); // he sailed away with them, and stands here again
 		const float X=W/2-(FMath::Max(32.f,P.Long(On,19.2f,TEXT("SemiBold"))+18)+12+P.Long(Back,24))/2;
-		P.Write(Back,X+P.Cap(On,X,572)+12,572,24,Text);
+		P.Write(Back,X+P.Cap(On,X,592)+12,592,24,Text);
 	}
 }
 
@@ -368,6 +369,7 @@ void UGenesisSession::TowerTick(float Dt)
 	if (M.Contains("Genesis")&&!M.Contains("ClearPass")&&Finale<=0&&Voice<=0&&!IsModal()&&(NoSave||S->Heard>UGenesisSave::LastEra+1))
 	{
 		M.Add("ClearPass");S->Seen.AddUnique("LampRock");Tear=WWEnd::Tears;
+		if (!M.Contains("RightTape")&&!M.Contains("Tracks")) DropTape(); // for whoever never tried the lamp before
 		Air(TEXT("scene.resume"));
 		Feedback(GX("Qərb işığını sabitləşdir.   Pusulada:   ","Steady the west light.   On the compass:   ","Batı ışığını sabitle.   Pusulada:   ")+PlaceName("LampRock"));ToastTime=10;
 		Save();
@@ -562,12 +564,17 @@ FString UGenesisSession::EndGoal() const
 	auto Is=[&](const TCHAR* K){return S->Milestones.Contains(FName(K));};
 	if (!bTower) return FString();
 	if (EndSeen()) return AfterGoal();
-	if (!Is(TEXT("ClearPass"))) return Is(TEXT("Genesis"))||!S->Seen.Contains("LampRock")||S->Era<5||Is(TEXT("TestFlash"))?FString():Is(TEXT("LampMended"))?GX("Mayakın işığını qaranlıqda sına","Try the lighthouse lamp in the dark","Fenerin ışığını karanlıkta dene")
+	if (!Is(TEXT("ClearPass"))&&!Is(TEXT("Genesis"))&&Is(TEXT("TestFlash")))
+		return GX("Gəmi mayakın qabağındakı sarı laydan keçə bilmir. Onu ancaq GENESIS dağıda bilər","The boat cannot get through the yellow layer off the lighthouse. Only GENESIS can break it up","Tekne fenerin önündeki sarı tabakayı geçemiyor. Onu ancak GENESIS dağıtabilir");
+	if (!Is(TEXT("ClearPass"))&&!Is(TEXT("Genesis"))&&S->Era<5&&S->Notes.Contains("last_call"))
+		return GX("Nigar mayakın işığını gözləyir. Lampa üçün şüşə və mühərrik lazımdır: Elektrik dövrü","Nigar is waiting for the lighthouse. The lamp needs glass and a motor: Electric Age","Nigar fenerin ışığını bekliyor. Lamba için cam ve motor gerek: Elektrik Çağı");
+	if (!Is(TEXT("ClearPass"))) return Is(TEXT("Genesis"))||!S->Seen.Contains("LampRock")||S->Era<5?FString():Is(TEXT("LampMended"))?GX("Mayakın işığını qaranlıqda sına","Try the lighthouse lamp in the dark","Fenerin ışığını karanlıkta dene")
 		:GX("Mayakın lampasını düzəlt","Mend the lamp of the lighthouse","Fenerin lambasını onar");
 	if (Is(TEXT("Left"))||Is(TEXT("Stayed"))) return FString(); // an old save that has had its end: this one waits to be found
 	if (!Is(TEXT("LampLit"))) return Is(TEXT("LampMended"))?GX("Qərb işığını sabitləşdir: mayakın başına qalx","Steady the west light: go up to the lamp","Batı ışığını sabitle: fenerin tepesine çık")
 		:GX("Qərb işığını sabitləşdir: mayaka 4 şüşə, 1 mühərrik və 10 kabel apar","Steady the west light: bring 4 glass, 1 motor and 10 cable to the lighthouse","Batı ışığını sabitle: fenere 4 cam, 1 motor ve 10 kablo götür");
 	if (!Is(TEXT("Relay"))) return GX("Mayakın aşağı mərtəbəsində köhnə sınağı bərpa et","Resume the old test at the foot of the lighthouse","Fenerin alt katında eski testi sürdür");
+	if (!Is(TEXT("Tracks"))&&!Is(TEXT("RightTape"))) return GX("Mayakın başındakı lent qutusunu götür","Take the tape box at the top of the lighthouse","Fenerin tepesindeki bant kutusunu al");
 	if (!Is(TEXT("Tracks"))) return GX("Sınaq lövhəsində lentin iki kanalını üst-üstə qoy","At the test board, lay the two tracks of the tape over each other","Test panosunda bandın iki kanalını üst üste koy");
 	if (!Is(TEXT("Answered"))) return GX("Mayakın yanında ona cavab ver","Answer him, at the lighthouse","Fenerin yanında ona cevap ver");
 	if (!Is(TEXT("Friends"))) return GX("Qayıq işığın içindən keçir. Mayakın yanında gözlə","The boat is coming through the light. Wait by the lighthouse","Tekne ışığın içinden geçiyor. Fenerin yanında bekle");
@@ -632,12 +639,18 @@ void UGenesisSession::EndTest()
 			Expect(EndKey()==WWEnd::Flash&&!Dusky(),TEXT("by day it waits for the dark"));SeaUse();Pass1(2);
 			Expect(Is(TEXT("TestFlash"))&&!Is(TEXT("LampLit"))&&Dusky(),TEXT("tried in the dark, and out again"));
 			Expect(EndKey()==WWEnd::Tape,TEXT("a tape box lies there"));SeaUse();Expect(Is(TEXT("RightTape")),TEXT("and is taken"));
-			Hush();Expect(EndKey()==0,TEXT("nothing more to do before GENESIS"));
+			Hush();Expect(EndKey()==0&&EndGoal().Contains(TEXT("GENESIS")),TEXT("nothing more to do before GENESIS, and the goal says why it is needed"));
 		}
 		S->Milestones.Add("Genesis");S->Path=End%2?1:2;Hush();Pass1(1);
 		Expect(Is(TEXT("ClearPass"))&&Voice>0&&Tear>60,TEXT("the layer tears open"));Pass1(80);Expect(Tear<=0&&LayerBanks.IsEmpty(),TEXT("and is gone"));Hush();
 		Go(WWEnd::Stand);
-		if (End==4) {for (const auto& N:WWEnd::Parts) C->Inventory->Add(N.Key,N.Value);SeaUse();}
+		if (End==4)
+		{
+			Expect(EndKey()==WWEnd::Tape,TEXT("the tape box lies there for whoever comes after GENESIS too"));SeaUse();
+			for (const auto& N:WWEnd::Parts) C->Inventory->Add(N.Key,N.Value);
+			SeaUse();
+		}
+		else Expect(EndGoal().Contains(TEXT("GENESIS"))==false,TEXT("the goal no longer asks for GENESIS"));
 		Expect(EndKey()==WWEnd::Steady,TEXT("the light can be made steady"));SeaUse();Expect(Is(TEXT("LampLit")),TEXT("it burns"));
 		Go(FVector(-60,0,14));Pass1(.2f);Expect(BoardWas==1,TEXT("the main lamp of the board burns"));
 		Expect(EndKey()==WWEnd::Begin,TEXT("the old test can be begun"));SeaUse();Expect(EndKey()==0,TEXT("the tape plays"));

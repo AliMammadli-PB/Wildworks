@@ -315,7 +315,7 @@ void UGenesisSession::Bite(const FHitResult& H,FVector Way,float Progress)
 	if(A->RequiredTool==EWWTool::Axe)
 	{
 		const FVector Foot=A->GetActorLocation();
-		const int32 Old=S->Wounds.IndexOfByPredicate([&](const FGXWound& W){return W.Tree.Equals(Foot,1);});
+		const int32 Old=S->Wounds.IndexOfByPredicate([&](const FGXWound& W){return UGenesisSave::SameTree(W.Tree,Foot);});
 		if(A->bSpent){if(Old>=0)S->Wounds.RemoveAtSwap(Old);}
 		else if(A->Marked())
 		{

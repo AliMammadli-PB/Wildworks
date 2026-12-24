@@ -179,7 +179,7 @@ void UGenesisSession::Claim(const FHitResult& H)
 	if(!Many->UpdateInstanceTransform(H.Item,Gone,true,true,true))return;
 	if (Tree||Mine)
  {
-  if(S->Cut.ContainsByPredicate([&](const FVector& P){return P.Equals(At.GetLocation(),1);}))return;
+  if(S->Cut.ContainsByPredicate([&](const FVector& P){return UGenesisSave::SameTree(P,At.GetLocation());}))return;
   auto* N=C->GetWorld()->SpawnActorDeferred<AWWResourceNode>(AWWResourceNode::StaticClass(),At,nullptr,nullptr,ESpawnActorCollisionHandlingMethod::AlwaysSpawn);
 		N->Mesh->SetStaticMesh(Mesh);
 		for (int32 I=0;I<Many->GetNumMaterials();I++) N->Mesh->SetMaterial(I,Many->GetMaterial(I));
@@ -569,7 +569,7 @@ void UGenesisSession::LookAt()
 			Valid=Flat&&!Floor&&Deep>22&&Deep<115&&Level(Placement,Yaw,K,45);
 		}
 		else if(K=="Pump")Valid=Flat&&(Ground?Placement.Z<-120:PumpWater(Placement)&&Level(Placement,Yaw,K,26));
-		else if (Flat&&!Seat&&!Level(Placement,Yaw,K=="Miner"?Shape(K):K,K=="Miner"&&Shape(K)!=K?22:K=="CableTower"?70:K=="TruckStop"||K=="Greenhouse"?35:K=="OilRig"?20:UGenesisSave::Crate(K)?22:13)) {Valid=false;if (Fault.IsNone()) Fault="Slope";} // a tower's foot goes deep, and a chest stands on skids
+		else if (Flat&&!Seat&&!Level(Placement,Yaw,Shape(K),Shape(K)!=K?22:K=="CableTower"?70:K=="TruckStop"||K=="Greenhouse"?35:K=="OilRig"?20:UGenesisSave::Crate(K)?22:13)) {Valid=false;if (Fault.IsNone()) Fault="Slope";} // a tower's foot goes deep, and a chest stands on skids
 		if (!Seat&&(K=="Miner"||K=="OilRig"||K=="Pump"||K=="Forester")) {Valid&=Flat;if (Floor) Fault="Deck";} // these reach into the ground: a deck is in the way
 		if (K=="Forester") Valid&=Grove(Placement)>=GroveFirs;
 		if (K=="Miner")
@@ -881,7 +881,7 @@ void UGenesisSession::Place()
 	}
 	else if (Valid&&CanMake(D,true))
 	{
-		AddUnit(Building,Placement,Building=="Platform"||Building=="Ramp"?DeckYaw:Yaw,Support,0,Building=="Miner");
+		AddUnit(Building,Placement,Building=="Platform"||Building=="Ramp"?DeckYaw:Yaw,Support,0,true);
 		AfterBuilt();
 		Action=ActionLength=.42f;Pending="Build";
 	}

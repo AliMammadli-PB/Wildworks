@@ -77,7 +77,7 @@ void UGenesisSession::HoloTint(AStaticMeshActor* A,FLinearColor V,float Done) co
 void UGenesisSession::AddSite(FName K,FVector Where,float Heading,int32 Parent)
 {
 	auto& P=S->Sites.AddDefaulted_GetRef();
-	P.U.Id=S->NextId++;P.U.Kind=K;P.U.Pos=Where;P.U.Yaw=Heading;P.U.Parent=Parent;P.U.Big=K=="Miner"&&Shape(K)!=K;
+	P.U.Id=S->NextId++;P.U.Kind=K;P.U.Pos=Where;P.U.Yaw=Heading;P.U.Parent=Parent;P.U.Big=Shape(K)!=K;
 	SpawnSite(P);
 }
 void UGenesisSession::SpawnSite(const FGXSite& P)

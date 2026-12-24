@@ -175,7 +175,9 @@ public:
 	const FGXLode* LodeBy(FVector P,double& Off) const; // the nearest free one to a place, and how far it is from the player
 	bool Lode(const AActor* A) const;
 	FName Shape(FName K,bool bBig=true); // the model of a kind as it is built now
-	FName Shown(FName K) const {return K=="Miner"&&Models.FindRef("MinerBig")&&Models.FindRef("MinerHead")&&Models.FindRef("MinerAuger")?FName("MinerBig"):K;} // the same, where nothing may be brought in
+	FName Shown(FName K) const; // the same, where nothing may be brought in
+	struct FGXLarge{FName Kind,Look;double Mouth;FVector Sock,Flue;}; // Mouth: from the middle to where a belt goes in and out; Sock: where its wire is plugged in; Flue: where its smoke comes out
+	static const FGXLarge* Large(FName K);
 	void DressMiner(const FGXUnit& U,FGXVisual& V);
 	void Drill(float Dt);
 	float DustClock=0;

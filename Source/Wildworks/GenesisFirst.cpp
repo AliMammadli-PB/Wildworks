@@ -50,7 +50,8 @@ void UGenesisSession::FirstTick()
 	const FName Its=Want?Want->Item:NAME_None;
 	int32 Got=0;
 	if (Want) {Got=Reached(*Want)*10000;for (const auto& N:Needs(*Want)) Got+=FMath::Min(N.Have,N.Need);}
-	if (Its!=StillOf||Got!=StillHad)
+	const int32 Bears=Carried();const bool bMore=Bears>StillPack;StillPack=Bears; // whoever cuts trees for the house is not standing still
+	if (Its!=StillOf||Got!=StillHad||bMore)
 	{
 		if (Its!=StillOf) Jot(FString::Printf(TEXT("goal,%d,%s"),S->Era+1,*Its.ToString()));
 		StillOf=Its;StillHad=Got;StillFor=0;
@@ -84,7 +85,7 @@ void UGenesisSession::FirstTick()
 		}
 	}
 }
-// Three minutes at one goal and nothing gathered for it: its line glows for six seconds, and again every two minutes. Only in the first three ages; later a goal takes its time.
+// Three minutes at one goal and nothing gathered: its line glows for six seconds, and again every two minutes. Only in the first three ages; later a goal takes its time.
 float UGenesisSession::StillGlow() const
 {
 	if (S->Era>2||StillFor<180||(StillFor-180)%120>=6) return 0;

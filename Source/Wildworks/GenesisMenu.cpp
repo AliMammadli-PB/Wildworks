@@ -314,7 +314,8 @@ void UGenesisSession::DrawPause(AWWHUD& H,float W,float K)
 }
 void UGenesisSession::DrawChoice(FGXPaint& P,const FBox2D& B,const FString& Says,bool On)
 {
-	if (On) {P.Across(B.Min.X,B.Max.X,B.Min.Y,B.Max.Y,GXC::Hex(0xF28A3C,.3f),GXC::Hex(0xF28A3C,0));P.Box(B.Min.X,B.Min.Y,5,B.GetSize().Y,GXC::Copper);}
+	P.Across(B.Min.X,B.Max.X,B.Max.Y-1,B.Max.Y,On?GXC::Copper:GXC::Dim,GXC::Hex(0xF28A3C,0));
+    if (On) {P.Across(B.Min.X,B.Max.X,B.Min.Y,B.Max.Y,GXC::Hex(0xF28A3C,.3f),GXC::Hex(0xF28A3C,0));P.Box(B.Min.X,B.Min.Y,5,B.GetSize().Y,GXC::Copper);}
 	P.Squeeze(Says,B.Min.X+26,B.GetCenter().Y,42,B.GetSize().X-40,On?FLinearColor::White:GXC::Hex(0xC3CECD),On?TEXT("SemiBold"):TEXT("Medium"));
 }
 FString UGenesisSession::Played(float Seconds) const

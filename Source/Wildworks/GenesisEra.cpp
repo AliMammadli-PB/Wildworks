@@ -73,10 +73,13 @@ int32 UGenesisSession::Reached(const FGXGoal& G) const
 	if (G.Item=="Genesis") return S->Milestones.Contains("Genesis");
 	const auto Of=[&](FName K){return WWStacks::Count(S->Made,K);};
 	if (G.Item=="Campfire"&&S->LastFire<=0&&!S->Seen.Contains("FireLit")) return 0; // a heap of cold branches is no fire
-	if (G.Item=="House") return FMath::Max((Of("Base")>0)+(Of("Wall")+Of("Window")>2)+(Of("Door")>0)+(Of("Roof")>0),FMath::Min(G.Count,G.Count*Of(G.Or)/G.OrCount)); // a floor, three walls, a door and a roof: a roof on one wall was called a house
+	if (G.Item=="House") return FMath::Max(Home().Sum(),FMath::Min(G.Count,G.Count*Of(G.Or)/G.OrCount)); // a floor, three walls, a door and a roof: a roof on one wall was called a house
 	if (G.Item=="Copper"&&!G.Auto&&Of("Windmill")>0) return G.Count; // four were asked for once: whoever has built with them is past it
 	if (G.Item=="Chest"&&G.Count==1&&WWStacks::Count(S->Auto,"CopperOre")>=60) return G.Count;
 	const auto& Done=G.Auto?S->Auto:S->Made;
+	// The first ore must come in by itself: dug and carried off by hand it stops one short, until a belt runs into a chest.
+	if (G.Auto&&G.Item=="CopperOre"&&!NoSave&&S->Age()==2&&!S->Links.ContainsByPredicate([&](const FGXLink& L){const int32* At=S->Index.Find(L.To);return UGenesisSave::IsBelt(L.Kind)&&At&&UGenesisSave::Crate(S->Units[*At].Kind);}))
+		return FMath::Min(G.Count-1,WWStacks::Count(Done,G.Item));
 	return FMath::Min(G.Count,FMath::Max(WWStacks::Count(Done,G.Item),G.Or.IsNone()?0:G.Count*WWStacks::Count(Done,G.Or)/G.OrCount));
 }
 const UGenesisSession::FGXGoal* UGenesisSession::NextGoal() const

@@ -847,6 +847,8 @@ public:
 	int32 Reached(const FGXGoal& G) const;
 	// GenesisFirst.cpp
 	struct FGXNeed{FString Says;int32 Have,Need;};
+	struct FGXHome{int32 Base=0,Walls=0,Door=0,Roof=0;int32 Sum() const {return Base+(Walls>2)+Door+Roof;}};
+	FGXHome Home() const; // the parts that stand together, of the house that is furthest along
 	TArray<FGXNeed> Needs(const FGXGoal& G) const; // what a goal still takes, and what of it is at hand
 	void FirstTick();
 	float StillGlow() const; // 0..1: how bright the goal's line glows for whoever has not moved on

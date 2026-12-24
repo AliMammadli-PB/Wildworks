@@ -11,6 +11,31 @@
 #include "Misc/Paths.h"
 #define GX(A,B,T) Tr(TEXT(A),TEXT(B),TEXT(T))
 
+// Four parts on four hills are no house: they count when they stand within nine metres of one foundation. Where none stands (a game begun in a later
+// age, the tests) it goes by what has been made.
+UGenesisSession::FGXHome UGenesisSession::Home() const
+{
+	FGXHome Best;
+	bool bAny=false;
+	if (!NoSave) for (const auto& B:S->Units) if (B.Kind=="Base")
+	{
+		bAny=true;
+		FGXHome One;One.Base=1;
+		for (const auto& U:S->Units)
+		{
+			if (FVector::DistSquared2D(U.Pos,B.Pos)>900.*900) continue;
+			One.Walls+=U.Kind=="Wall"||U.Kind=="Window";
+			One.Door|=U.Kind=="Door";
+			One.Roof|=U.Kind=="Roof"||U.Kind=="RoofSlope"||U.Kind=="RoofPeak";
+		}
+		if (One.Sum()*100+FMath::Min(One.Walls,3)>Best.Sum()*100+FMath::Min(Best.Walls,3)) Best=One;
+		if (Best.Sum()>3) return Best;
+	}
+	if (bAny) return Best;
+	auto Of=[&](FName K){return WWStacks::Count(S->Made,K);};
+	Best.Base=Of("Base")>0;Best.Walls=Of("Wall")+Of("Window");Best.Door=Of("Door")>0;Best.Roof=Of("Roof")>0;
+	return Best;
+}
 // What the rest of a goal is made of, and how much of it is at hand; of a house the parts that are not there yet. Nothing for what machines
 // make and for what is picked up from the ground: there the goal's own words are enough.
 TArray<UGenesisSession::FGXNeed> UGenesisSession::Needs(const FGXGoal& G) const
@@ -19,17 +44,16 @@ TArray<UGenesisSession::FGXNeed> UGenesisSession::Needs(const FGXGoal& G) const
 	if (G.Auto||Reached(G)>=G.Count) return Out;
 	if (G.Item=="House")
 	{
-		auto Of=[&](FName K){return WWStacks::Count(S->Made,K);};
-		if (const int32 Laid1=Of("Trap");Laid1>0&&Of("Base")+Of("Wall")+Of("Door")+Of("Roof")<=0) // he lives by the hunt
+		const auto Now=Home();
+		if (const int32 Laid1=WWStacks::Count(S->Made,"Trap");Laid1>0&&Now.Base+Now.Walls+Now.Door+Now.Roof<=0) // he lives by the hunt
 		{
 			Out.Add({Name("Trap"),Laid1,G.OrCount});
 			return Out;
 		}
-		const int32 Walls=Of("Wall")+Of("Window");
-		if (Of("Base")<=0) Out.Add({GX("bünövrə","foundation","temel"),0,1});
-		if (Walls<3) Out.Add({3-Walls==1?GX("1 divar","1 wall","1 duvar"):FString::FromInt(3-Walls)+GX(" divar"," walls"," duvar"),0,1});
-		if (Of("Door")<=0) Out.Add({GX("qapı","door","kapı"),0,1});
-		if (Of("Roof")<=0) Out.Add({GX("dam","roof","çatı"),0,1});
+		if (!Now.Base) Out.Add({GX("bünövrə","foundation","temel"),0,1});
+		if (Now.Walls<3) Out.Add({Now.Walls==2?GX("1 divar","1 wall","1 duvar"):FString::FromInt(3-Now.Walls)+GX(" divar"," walls"," duvar"),0,1});
+		if (!Now.Door) Out.Add({GX("qapı","door","kapı"),0,1});
+		if (!Now.Roof) Out.Add({GX("dam","roof","çatı"),0,1});
 		return Out;
 	}
 	const auto* D=S->Def(G.Item);

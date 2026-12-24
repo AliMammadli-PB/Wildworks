@@ -171,6 +171,10 @@ public:
 	TArray<FString> SaveInfo;     // per map: stage and time played, empty when it has no save
 	FString BeforeInfo;           // the same of the save that is laid aside on the shore, before the choice (GenesisEnd.cpp)
 	int32 TitleCards() const;
+	FString PreviousInfo;         // and of the game that was laid aside when a new one began
+	bool bDropsOld=false;         // a new game now would put the present one in its place
+	double TitleAsked=0;          // when it asked: the second half of a double click is no answer
+	TArray<int32> TitleExtras() const; // the cards beside the map on the load screen: 1 before the choice, 2 the game laid aside
 	bool SaveLost=false;          // there is one, and none of its files can be read
 	UPROPERTY() TArray<TObjectPtr<class UTexture2D>> MapArt;
 	UPROPERTY() TObjectPtr<UTexture2D> BuildSupplies;
@@ -509,6 +513,10 @@ public:
 	static bool WriteSave(const FString& To,TArray<uint8> Data);
 	static UGenesisSave* ReadSave(const FString& From,UGenesisCatalog* Book); // the first of them that can be read, or null
 	static bool HasSave(const FString& Name); // is there any of them, readable or not?
+	static constexpr float GXBarelyPlayed=600; // seconds
+	static void MoveSave(const FString& From,const FString& To);
+	static void PutAside(const FString& Name,UGenesisCatalog* Book); // for a new game: the old one becomes <name>_previous
+	static void SwapSave(const FString& Name);
 	static void WipeSave(const FString& Name,UGenesisCatalog* Book); // for a new game. What cannot be read is put aside as <name>_damaged: it may be mended, or be from a newer game
 	int32 DiskTest();
 	void Save(bool Wait=false,const TCHAR* Aside=TEXT("")); // the file is written aside; Wait: be back only when it lies on the disk. Aside: a copy under another name, which the ordinary save leaves alone
@@ -586,6 +594,7 @@ public:
 	void SelfBreak(float Fade);
 	void DrawSelf(AWWHUD& H,float W);
 	void SelfTest();
+	void DevClayAndSound();
 	UPROPERTY() TObjectPtr<UAudioComponent> SelfVoice;
 	int32 SelfLine=-1,SelfNow=9,SelfEra=-1,SelfPart=-1,Missed=0; // SelfNow: the rank of what he said last
 	double SelfEnd=-1000,SelfBlow=-1000,SelfQuiet=-1000; // SelfQuiet: until then no lesson and no chatter, a scene of the story has just been told
@@ -779,7 +788,8 @@ public:
 	float CensusFor=0,NightLook=0; // seconds of counting left; until the grid is looked at again
 	TArray<TWeakObjectPtr<class AWWAnimal>> Tallied; // deer counted this morning
 	int32 TallyFawn=0,Grazed=-1; // the day whose herd has come
-	// GenesisOldCamp.cpp: seven beds, and the box the tapes come from
+	// GenesisOldCamp.cpp: what the seven left, and the box the tapes come from
+	static void DeadFire(class AStaticMeshActor* A);
 	bool ClearSpot(FVector P,double Room,double Near) const;
 	void LayOldCamp(FVector Camp);
 	void BoxTick(float Dt);

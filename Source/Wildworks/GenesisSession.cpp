@@ -248,7 +248,7 @@ void UGenesisSession::Begin(AWWCharacter* Owner)
 	BuildSupplies=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Genesis/Field/BuildSupplies.BuildSupplies"));
 	auto* Book=LoadObject<UGenesisCatalog>(nullptr,TEXT("/Game/Genesis/Catalog.Catalog"));
 	if (!Book) { UE_LOG(LogTemp,Error,TEXT("Genesis catalog missing")); return; }
-	if (URL.HasOption(TEXT("gxfresh")) && !NoSave) {WipeSave(Slot,Book);WipeSave(Slot+TEXT("_BeforeDeparture"),Book);}
+	if (URL.HasOption(TEXT("gxfresh")) && !NoSave) PutAside(Slot,Book);
 	auto& Co=FGXCoop::Get();
 	Co.Here=this;
 	if ((Title||!NoSave)&&!FApp::IsUnattended()) Co.Watch();
@@ -327,10 +327,12 @@ void UGenesisSession::Begin(AWWCharacter* Owner)
 		static const TCHAR* Art[]={TEXT("/Game/Genesis/UI/Map_Island.Map_Island")};
 		auto Told1=[&](const UGenesisSave* Old){return FString::Printf(TEXT("%s %02d     %d:%02d"),*Tr(TEXT("Dövr"),TEXT("Era"),TEXT("Çağ")),Old->Era+1,int32(Old->Time)/3600,int32(Old->Time)/60%60);};
 		if (const auto* Old=ReadSave(FString(Slots[0])+TEXT("_BeforeDeparture"),Book)) BeforeInfo=Told1(Old);
+		if (const auto* Old=ReadSave(FString(Slots[0])+TEXT("_previous"),Book)) PreviousInfo=Told1(Old);
 		for (int32 I=0;I<UE_ARRAY_COUNT(Slots);I++)
 		{
 			auto* Old=ReadSave(Slots[I],Book);
 			SaveLost|=!Old&&HasSave(Slots[I]);
+			bDropsOld|=Old&&Old->Time>=GXBarelyPlayed&&!PreviousInfo.IsEmpty();
 			SaveInfo.Add(Old?Told1(Old)+(Old->Mode==1?TEXT("     ")+Tr(TEXT("Sakit"),TEXT("Calm"),TEXT("Sakin")):Old->Mode==2?TEXT("     ")+Tr(TEXT("Çətin"),TEXT("Hard"),TEXT("Zor")):FString()):FString());
 			MapArt.Add(LoadObject<UTexture2D>(nullptr,Art[I]));
 		}
@@ -382,7 +384,7 @@ void UGenesisSession::Begin(AWWCharacter* Owner)
   Shelf=FMath::Clamp(Shelf,0,ShelfCount-1); C->bBuild=true;
  }
  bLedger=Arg(TEXT("gxledger")); // dev: open on the factory window
- if (Arg(TEXT("gxpack"))) { C->bPack=true; FParse::Value(Cmd,TEXT("gxcraft="),Craft); } // dev: open on the craft window
+ if (Arg(TEXT("gxpack"))) { C->bPack=true; FParse::Value(Cmd,TEXT("gxcraft="),Craft); if (FString At;FParse::Value(Cmd,TEXT("gxcraftat="),At)) CraftAt=*At; } // dev: open on the craft window; -gxcraftat=Bench|Kiln on that list
 	if (Arg(TEXT("gxended"))) S->Milestones.AddUnique("Genesis"); // dev: after the end, with the orders
 	if (int32 Tale=0;FParse::Value(Cmd,TEXT("gxtale="),Tale)) Speak(Tale); // dev: that radio message at once
 	bReady=true;

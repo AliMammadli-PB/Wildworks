@@ -610,7 +610,7 @@ void UGenesisSession::Camps()
 	struct FBit{const TCHAR* What;FVector At;FRotator Turn;float Size;}; // What: a model of ours, or /folder/mesh of the props
 	static const TArray<TArray<FBit>> Sets={
 		{ // where the last seven slept
-			{TEXT("Campfire"),{0,0,0},{0,20,0},1},{TEXT("CookPot"),{0,0,0},{0,50,0},1},{TEXT("DryRack"),{120,-420,0},{0,12,0},1},{TEXT("BlanketRoll"),{-250,-130,0},{0,70,0},1},{TEXT("Bed"),{260,-190,0},{0,115,0},1},{TEXT("Bed"),{330,150,0},{0,70,0},1},{TEXT("Bed"),{-60,330,0},{0,8,0},1},
+			{TEXT("Campfire"),{0,0,0},{0,20,0},1}, // long dead: her tape says "by this fire"
 			{TEXT("/dead_tree_trunk/dead_tree_trunk"),{-300,-60,0},{0,80,0},.8f},{TEXT("/wooden_crate_02/wooden_crate_02"),{-170,-250,0},{0,33,0},1},{TEXT("/Lantern_01/Lantern_01"),{-90,-290,0},{0,0,0},1}},
 		{ // the first turbine, blown over
 			{TEXT("Windmill"),{420,0,60},{-86,24,0},1},{TEXT("/metal_toolbox/metal_toolbox"),{-60,-210,0},{0,60,0},1},{TEXT("/power_box_01/power_box_01"),{-190,150,0},{0,-30,0},1},
@@ -622,7 +622,7 @@ void UGenesisSession::Camps()
 			{TEXT("Tower"),{260,120,-30},{0,30,4},1},{TEXT("/power_box_01/power_box_01"),{150,-140,0},{0,75,0},1},{TEXT("/portable_generator/portable_generator"),{-240,150,0},{0,40,0},1},
 			{TEXT("/wooden_crate_02/wooden_crate_02"),{-160,-230,0},{0,-20,0},1},{TEXT("/dead_tree_trunk/dead_tree_trunk"),{-60,300,0},{0,5,0},.7f}},
 		{ // the tower that was never finished
-			{TEXT("Base"),{260,120,24},{0,0,0},1},{TEXT("Stairs"),{260,120,24},{0,0,0},1},{TEXT("Kiln"),{-260,160,0},{0,-40,0},1},{TEXT("Tower"),{520,-260,30},{-84,60,0},.8f},
+			{TEXT("Base"),{260,120,24},{0,0,0},1},{TEXT("Stairs"),{260,120,24},{0,0,0},1},{TEXT("Tower"),{520,-260,30},{-84,60,0},.8f},
 			{TEXT("/metal_toolbox/metal_toolbox"),{-160,-230,0},{0,20,0},1},{TEXT("/wooden_crate_02/wooden_crate_02"),{40,330,0},{0,65,0},1}},
 		{ // the mine that took a man
 			{TEXT("Miner"),{270,90,-46},{14,30,17},1},{TEXT("OutcropIronOre"),{420,220,-20},{0,0,0},1.5f},{TEXT("OutcropIronOre"),{180,300,-16},{0,120,0},1.2f},{TEXT("OutcropStone"),{60,240,-16},{0,60,0},1.3f},
@@ -650,7 +650,7 @@ void UGenesisSession::Camps()
 			A->Tags={"Place",FName(*FString::FromInt(N))};
 			return A;
 		};
-		for (const auto& Bit:Sets[N]) Put(Bit.What,Bit.At,Bit.Turn,Bit.Size);
+		for (const auto& Bit:Sets[N]) if (auto* A=Put(Bit.What,Bit.At,Bit.Turn,Bit.Size);A&&FString(Bit.What)==TEXT("Campfire")) DeadFire(A);
 		// The recorder, on its crate, and a lamp that still blinks: at night it is seen from far.
 		auto* Crate=Put(TEXT("/old_military_crate/old_military_crate"),FVector(-20,-120,0),FRotator(0,40,0),1);
 		if (!Crate) continue;

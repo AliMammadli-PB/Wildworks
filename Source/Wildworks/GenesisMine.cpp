@@ -38,8 +38,7 @@ namespace WWMine
 	struct FThing{const TCHAR* Model;FVector At;float Yaw,Size;bool Solid;}; // in the mine's own measure, cm
 	const FThing Things[]={
 		{TEXT("MineLift"),{0,0,0},0,1,true},
-		// The room by the shaft: where they ate.
-		{TEXT("Bench"),{1830,-330,0},4,1,true},{TEXT("CookPot"),{1700,-120,0},30,1,false},{TEXT("BlanketRoll"),{2400,-420,0},70,1,false},{TEXT("Blanket"),{2380,-260,0},84,1,false},
+		// The room by the shaft.
 		{TEXT("CrateAshore"),{2420,330,0},12,.8f,true},{TEXT("MinePump"),{1650,400,0},90,1,true},
 		// The far room, under the best of the ore: his cart, and what he had filled it with.
 		{TEXT("MineCart"),{2130,2160,0},24,1,true},{TEXT("MineCartLoad"),{2130,2160,0},24,1,false},{TEXT("OutcropTitanium"),{2440,1700,-20},0,1.5f,true},{TEXT("OutcropTitanium"),{2450,1980,-30},130,1.2f,true},

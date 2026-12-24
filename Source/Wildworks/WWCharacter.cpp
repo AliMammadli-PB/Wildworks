@@ -235,7 +235,8 @@ void AWWCharacter::BeginPlay()
 	}
 	if (!IsLocallyControlled()) Arms->SetComponentTickEnabled(false);
 	else UWWUserSettings::Get()->Startup();
-	bMenu = FParse::Param(FCommandLine::Get(), TEXT("wwmenu")); // dev: start with the settings menu open
+	bMenu = FParse::Param(FCommandLine::Get(), TEXT("wwmenu")); // dev: start with the settings menu open; -wwmenurow=Volume on that line
+	if (FString Row; FParse::Value(FCommandLine::Get(), TEXT("wwmenurow="), Row)) MenuRow = FMath::Max(1, WWSettingRows().IndexOfByPredicate([&](const FWWSettingRow& R) { return R.Label == Row; }));
 	bPack = FParse::Param(FCommandLine::Get(), TEXT("wwpack"));       // dev: start with the pack or the build menu open
 	bBuild = FParse::Param(FCommandLine::Get(), TEXT("wwbuildmenu"));
 	if (FParse::Param(FCommandLine::Get(), TEXT("wwpick"))) SwitchTool();

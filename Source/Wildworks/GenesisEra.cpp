@@ -25,7 +25,7 @@ const TArray<UGenesisSession::FGXEra>& UGenesisSession::Eras()
 			{"Pick",1,false,SAY("İş masasında E ilə külüng düzəlt. Filizi o çıxarır","Make a pickaxe at the workbench with E. It breaks ore out of the rock","Tezgahta E ile kazma yap. Cevheri o çıkarır")},
 			{"House",4,false,SAY("Ev tik: bünövrə, divar, qapı, dam. Və ya ovçu ol: üç tələ","Build a house: foundation, walls, door, roof. Or live by the hunt: three traps","Ev kur: temel, duvar, kapı, çatı. Ya da avcı ol: üç tuzak"),"Trap",3},
 			{"Bed",1,false,SAY("Çarpayı qur. Gecə E ilə səhərə qədər yat","Build a bed. At night E sleeps until morning","Yatak kur. Gece E ile sabaha kadar uyu")},
-			{"Kiln",1,false,SAY("Gil və daşdan soba tik. Gil dərənin qırağında olur","Build a kiln of clay and stone. Clay lies by the stream","Kil ve taştan ocak kur. Kil dere kenarında olur")}}},
+			{"Kiln",1,false,SAY("Daş və gildən soba tik (B). Gili dərənin qırağında külünglə qaz","Build a kiln of stone and clay (B). Dig the clay by the stream with a pickaxe","Taş ve kilden ocak kur (B). Kili dere kenarında kazmayla kaz")}}},
 		{SAY("Mis dövrü","Copper Age","Bakır Çağı"),{
 			{"Copper",4,false,SAY("Mis filizini qaz, odun sobasında E ilə ərit. C: yataqların yeri","Mine copper ore, smelt it at the kiln with E. C: where the deposits are","Bakır cevheri kaz, ocakta E ile erit. C: yatakların yeri")},
 			{"Cable",2,false,SAY("İş masasında E ilə misdən kabel düzəlt","Make copper cable at the workbench with E","Tezgahta E ile bakırdan kablo yap")},

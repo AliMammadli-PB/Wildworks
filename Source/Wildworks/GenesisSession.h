@@ -686,7 +686,7 @@ public:
 	TArray<FVector> Route(FVector P,FVector WayA,FVector Q,FVector WayB,bool Wire1,const FGXLay& Lay=FGXLay()) const;
 	TArray<double> Lengths(FVector P,FVector WayA,FVector Q,FVector WayB,const FGXLay& Lay) const;
 	static void Snap(FVector P,FVector Way,int32 Form,FVector& At,float& Turn);
-	FString Unfit(FVector P,FVector WayA,FVector Q,FVector WayB,const FGXLay& Lay,int32 From,int32 To) const;
+	FString Unfit(FVector P,FVector WayA,FVector Q,FVector WayB,const FGXLay& Lay,int32 From,int32 To,int32* By=nullptr) const; // By: the machine that is in the way
 	static constexpr double BeltMost=2500,BeltLeast=100; // cm from post to post
 	TArray<FVector> BeltPosts; // the posts of the belt that is being led, from the end that was chosen first
 	TArray<float> BeltTurns;TArray<int32> BeltForms; // the way it is led on over each, and the form of the length that comes to it
@@ -705,14 +705,14 @@ public:
 	bool PlaceCut();
 	int32 BeltUp=0; // cm it is lifted there, by the wheel
 	void AimBend(FVector Eye);
-	struct FGXLed{bool bOk=false,bSure=false,bWire=false,bOut=true;FVector A,WayA,B,WayB,First,FirstWay;FGXLay Lay;TArray<FVector> Line;TArray<double> Longs;FString Met;}; // A, B: from where to where things go. First: the end that was chosen first
+	struct FGXLed{bool bOk=false,bSure=false,bWire=false,bOut=true;FVector A,WayA,B,WayB,First,FirstWay;FGXLay Lay;TArray<FVector> Line;TArray<double> Longs;FString Met;int32 MetBy=0;}; // A, B: from where to where things go. First: the end that was chosen first
 	FGXLed Led; // the way that is being led now
 	void Lead(FVector Eye);
 	void LayGhost(); // and the belt or pipe itself on it, to be looked through
 	TWeakObjectPtr<AStaticMeshActor> BeltGhost;
 	uint32 BeltGhostKey=0;bool bGhostBad=false;
 	void LegOf(double Down,FName& Best,double& Tall); // the belt's leg that needs the least stretching
-	FString InTheWay(const TArray<FVector>& Way,int32 From,int32 To) const;
+	FString InTheWay(const TArray<FVector>& Way,int32 From,int32 To,int32* By=nullptr) const;
 	double Tuck(FName K);
 	// GenesisPorts.cpp: while a belt, a pipe or a wire is in the hand, where it can go shows through everything, and the aim finds it.
 	struct FGXPort{int32 At;bool Out;int32 N;FVector Pos,Way;bool Open;bool Fits;}; // At: in S->Units. Fits: a click may choose it now

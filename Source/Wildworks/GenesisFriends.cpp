@@ -1,0 +1,113 @@
+// The two friends in the first half hour: Nigar's call in two halves, a word at the fire, over the pickaxe and when the house stands, and Rauf's voice
+// once the first ore comes in by itself. When: GenesisFriends.h. Plan: design/ilk-30/plan.md, section 9. Only recordings that were there already.
+#include "GenesisFriends.h"
+#include "GenesisSession.h"
+#include "WWCharacter.h"
+#include "WWSettings.h"
+#include "Engine/StaticMeshActor.h"
+#include "Engine/World.h"
+#include "Kismet/GameplayStatics.h"
+#include "Sound/SoundBase.h"
+#define GX(A,B,T) Tr(TEXT(A),TEXT(B),TEXT(T))
+using WWFriends::ESay;
+
+struct FGXWord{ESay Says;const TCHAR* Scene;const TCHAR* Key;}; // Key: what the save remembers it by
+static const FGXWord GXWords[]={
+	{ESay::Rest,TEXT("call.rest"),TEXT("Word.rest")},{ESay::Rauf,TEXT("call.Rauf"),TEXT("Call.Rauf")},{ESay::Smoke,TEXT("word.smoke"),TEXT("Word.smoke")},
+	{ESay::Promise,TEXT("word.promise"),TEXT("Word.promise")},{ESay::Handle,TEXT("word.handle"),TEXT("Word.handle")}};
+
+bool UGenesisSession::ShortCall() const {return S->Seen.Contains("Call.half");}
+bool UGenesisSession::KnowsOf(bool bHurt) const
+{
+	if (S->Seen.Contains("Call.Rauf")) return true;
+	for (FName K:{FName("blue_canopy"),FName("camp"),FName("lake_house"),FName("davits"),FName("last_call")}) if (S->Notes.Contains(K)) return true;
+	return !bHurt&&S->Notes.Contains("orange_canopy");
+}
+// The line under the goals until the search begins: why he builds first.
+FString UGenesisSession::FriendsGoal() const
+{
+	if (!ShortCall()||SearchOn()||KnowsOf(false)||S->Seen.Contains("Word.rest")) return FString();
+	return GX("Nigar sağdır, Raufdan xəbər yoxdur. Əvvəl ocaq və dam, sonra axtarış","Nigar is alive, no word from Rauf. Fire and a roof first, then the search","Nigar yaşıyor, Rauf'tan haber yok. Önce ateş ve çatı, sonra arama");
+}
+// Once a second, before the calls. A word counts as said when it has been heard to its end: cut off by a page, by death or by leaving the game it comes again.
+void UGenesisSession::FriendsTick()
+{
+	const double Now=C->GetWorld()->GetTimeSeconds();
+	if (const auto* W=FriendSays<0?nullptr:&GXWords[FriendSays])
+	{
+		const bool bOn=!Speakers.IsEmpty()&&AiredNow==W->Scene;
+		if (bOn) return;
+		FriendAt=Now;
+		if (AiredLast==W->Scene)
+		{
+			S->Seen.AddUnique(W->Key);Jot(FString(TEXT("friends,"))+W->Scene);
+			if (W->Says==ESay::Rest||W->Says==ESay::Rauf) Save();
+		}
+		FriendSays=-1;AiredLast.Reset();
+		return;
+	}
+	if (!ShortCall()) return;
+	auto Said=[&](const TCHAR* K){return S->Seen.Contains(FName(K));};
+	WWFriends::FNow N;
+	N.bShort=true;
+	N.bQuiet=!NoSave&&!Hushed()&&ToastTime<=0&&EraShow<=3&&!IsModal();
+	if (!N.bQuiet) return;
+	N.Alone=Now-FriendAt;N.Still=Now-SelfEnd;N.Age=S->Age();N.bSearch=SearchOn();
+	const FVector Me=C->GetActorLocation();
+	for (const auto& U:S->Units) if (U.Live)
+	{
+		N.bFire|=U.Kind=="Campfire"&&FVector::DistSquared2D(U.Pos,Me)<700.*700;
+		if (const auto* D=S->Def(U.Kind)) N.bPower|=D->Power>0;
+	}
+	N.bTalks=UWWUserSettings::Get()->SelfTalk>0;
+	N.bFire&=!N.bTalks||Said(TEXT("Self.build.Campfire")); // first what he shouts as it catches
+	N.bPick=S->Held=="Pick";
+	N.House=S->HouseAt<0?-1:S->Time-S->HouseAt;
+	N.bHaul=Said(TEXT("Word.free"));
+	N.bTower=Station.IsValid()&&FVector::DistSquared2D(Station->GetActorLocation(),Me)<1500.*1500;
+	N.bAnyPage=TrailRead()>0;N.bSnow=KnowsOf(false);N.bHurt=KnowsOf(true);
+	N.bRest=Said(TEXT("Word.rest"));N.bRauf=Said(TEXT("Call.Rauf"));N.bSmoke=Said(TEXT("Word.smoke"));N.bPromise=Said(TEXT("Word.promise"));N.bHandle=Said(TEXT("Word.handle"));N.bMeet=Said(TEXT("Word.meet"));
+	const ESay Says=WWFriends::Next(N);
+	if (Says==ESay::None) return;
+	if (Says==ESay::Meet)
+	{
+		S->Seen.AddUnique("Word.meet");Jot(TEXT("friends,meet"));FriendAt=Now;
+		Feedback(GX("Rauf görüş yeri kimi bura demişdi. Hələ heç kim yoxdur","Rauf said to meet here. Nobody has come yet","Rauf burada buluşalım demişti. Henüz kimse yok"));ToastTime=8;
+		return;
+	}
+	for (int32 I=0;I<UE_ARRAY_COUNT(GXWords);I++) if (GXWords[I].Says==Says&&Air(GXWords[I].Scene)) {FriendSays=I;AiredLast.Reset();}
+	if (Says==ESay::Rest&&FriendSays>=0) {Feedback(GX("Qəbuledici cərəyan aldı. Nigarın yazısının qalanı:","The receiver has power. The rest of Nigar's recording:","Alıcıya elektrik geldi. Nigar'ın kaydının devamı:"));ToastTime=8;}
+}
+// The first ore that came in by itself: now there is time to look for them, and the search is on from here if no morning has opened it yet. False: this world knows better.
+bool UGenesisSession::FriendsHaul()
+{
+	if (!ShortCall()||S->Notes.Contains("davits")||S->Notes.Contains("last_call")) return false;
+	S->Seen.AddUnique("Word.free");S->Seen.AddUnique("SearchSaid");
+	if (!SearchOn()) S->SearchAt=S->Time;
+	FriendAt=C->GetWorld()->GetTimeSeconds()-12; // Rauf eight seconds after the line on the screen
+	Feedback(GX("Filiz özü yığılır. İndi Nigarla Raufu axtarmağa vaxtın var","The ore gathers by itself. Now you have time to look for Nigar and Rauf","Cevher kendi birikiyor. Artık Nigar ile Rauf'u aramaya vaktin var"));ToastTime=8;
+	return true;
+}
+// Part of -gxeratest: the recordings are there, the words are kept by a save, a world from before hears none of this.
+void UGenesisSession::FriendsTest()
+{
+#if !UE_BUILD_SHIPPING
+	auto Expect=[&](bool Good,const TCHAR* What){if (Good) {UE_LOG(LogTemp,Display,TEXT("GENESIS FRIENDS ok: %s"),What);} else {UE_LOG(LogTemp,Error,TEXT("GENESIS FRIENDS FAIL: %s"),What);}};
+	for (const TCHAR* Id:{TEXT("D030a"),TEXT("D030b"),TEXT("D038"),TEXT("D041"),TEXT("D056"),TEXT("D057")}) Expect(Spoken(TEXT("Tale"),Id)!=nullptr,*FString::Printf(TEXT("%s is recorded"),Id));
+	for (const TCHAR* Id:{TEXT("lonely_1"),TEXT("lonely_3")}) Expect(Spoken(TEXT("Self"),Id)!=nullptr,*FString::Printf(TEXT("%s is recorded"),Id));
+	const auto Seen1=S->Seen;const auto Notes1=S->Notes;const float Began=S->SearchAt,Alone1=FriendAt,Toast1=ToastTime;
+	S->Seen.Reset();S->Notes.Reset();S->SearchAt=-1;
+	Expect(FriendsGoal().IsEmpty()&&!FriendsHaul()&&!SearchOn(),TEXT("a world from before hears none of it"));
+	S->Seen.Add("Call.half");
+	Expect(!FriendsGoal().IsEmpty(),TEXT("a new one says why he builds first"));
+	Expect(FriendsHaul()&&SearchOn()&&MayLie("orange_canopy")&&FriendsGoal().IsEmpty(),TEXT("the first ore opens the search, and the pages lie there"));
+	TArray<uint8> Bytes;
+	UGameplayStatics::SaveGameToMemory(S,Bytes);
+	const auto* Read=Cast<UGenesisSave>(UGameplayStatics::LoadGameFromMemory(Bytes));
+	Expect(Read&&Read->Seen.Contains("Call.half")&&Read->Seen.Contains("Word.free")&&Read->SearchAt>=0,TEXT("a save keeps it"));
+	S->Notes.Add("orange_canopy");Expect(KnowsOf(false)&&!KnowsOf(true),TEXT("her page tells of the snow, not of the leg"));
+	S->Notes.Add("davits");Expect(!FriendsHaul(),TEXT("whoever knows that they got away is not sent to look for them"));
+	S->Seen=Seen1;S->Notes=Notes1;S->SearchAt=Began;FriendAt=Alone1;ToastTime=Toast1;
+#endif
+}
+#undef GX

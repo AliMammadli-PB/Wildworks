@@ -1,6 +1,7 @@
 // What Rauf and Nigar left behind: pages in their own hand, read as they are held. First a roof, then the search: each is laid
 // when the one before has been read, or when its age has come, and tells where the next may be. The texts and the pages are made by Tools/notes_art.py from Tools/notes.json.
 #include "GenesisSession.h"
+#include "GenesisFriends.h"
 #include "WWCharacter.h"
 #include "WWInventoryComponent.h"
 #include "WWIsland.h"
@@ -103,6 +104,7 @@ bool UGenesisSession::MayLie(FName Id) const
 	return Id=="blue_canopy"?S->Notes.Contains("mast")||S->Age()>=2:Id=="camp"?bIce||S->Age()>=3:Id=="lake_house"?(bIce&&!S->CampNote.IsZero())||S->Age()>=3
 		:Id=="davits"?S->Notes.Contains("lake_house")||S->Age()>=4:true;
 }
+int32 UGenesisSession::TrailRead() const {int32 N=0;for (FName K:GXTrail) N+=S->Notes.Contains(K);return N;}
 void UGenesisSession::SearchTick()
 {
 	const auto Morning=[](float T){return FMath::FloorToInt32((T/180+2)/24);}; // how many times it has been six
@@ -110,9 +112,8 @@ void UGenesisSession::SearchTick()
 	{
 		const auto* House=Eras()[1].Goals.FindByPredicate([](const FGXGoal& G){return G.Item=="House";});
 		if (S->HouseAt<0&&House&&Reached(*House)>=House->Count) S->HouseAt=S->Time;
-		bool bOn=S->Age()>=2||!S->CampNote.IsZero()||Morning(S->Time)>=3||(S->HouseAt>=0&&Morning(S->Time)>Morning(S->HouseAt));
-		for (FName K:GXTrail) bOn|=S->Notes.Contains(K); // a save from before this was kept
-		if (!bOn) return;
+		const bool bPage=TrailRead()>0||!S->CampNote.IsZero(); // a save from before this was kept
+		if (!WWFriends::Begins(ShortCall(),S->Age(),S->HouseAt>=0,Morning(S->Time)>Morning(S->HouseAt),Morning(S->Time),bPage)) return;
 		S->SearchAt=S->Time;
 		UE_LOG(LogTemp,Display,TEXT("GENESIS the search begins at %.0f s"),S->Time);
 	}
@@ -184,7 +185,7 @@ void UGenesisSession::NotesTick()
 	for (const auto& U:S->Units) if (U.Kind=="Campfire"&&U.Live&&FVector::DistSquared2D(U.Pos,Me)<700.*700) {S->LastFire=U.Id;break;}
 	SearchTick();
 	// The first morning says what it is about, once he is up and has been told nothing else. Who has read a page of theirs knows.
-	if (SearchOn()&&!S->Seen.Contains("SearchSaid")&&Sleep<=0&&Intro<=0&&Voice<=0&&ToastTime<=0&&EraShow<=0&&!IsModal())
+	if (SearchOn()&&!S->Seen.Contains("SearchSaid")&&Sleep<=0&&Intro<=0&&Voice<=0&&ToastTime<=0&&EraShow<=0&&!IsModal()&&(!ShortCall()||C->GetWorld()->GetTimeSeconds()>SelfEnd+1.5))
 	{
 		S->Seen.Add("SearchSaid");
 		bool bKnows=false;for (FName K:GXTrail) bKnows|=S->Notes.Contains(K);
@@ -192,7 +193,8 @@ void UGenesisSession::NotesTick()
 		{
 			Feedback(S->HouseAt>=0&&Hour()>=6&&Hour()<10?GX("Səhər açıldı, heç kim gəlmədi. Nigarla Raufu axtar","Morning, and nobody has come. Look for Nigar and Rauf","Sabah oldu, kimse gelmedi. Nigar ile Rauf'u ara")
 				:GX("Nigarla Raufu axtar","Look for Nigar and Rauf","Nigar ile Rauf'u ara"));ToastTime=8;
-			Self("lonely");
+			if (ShortCall()&&UWWUserSettings::Get()->SelfTalk>0) {Air(TEXT("word.search"));FriendAt=C->GetWorld()->GetTimeSeconds();} // his call to them, not one of several
+			else Self("lonely");
 		}
 	}
 	// The ages of oil and of computers each have a place that asks a question: it goes on the compass as they begin.
@@ -228,6 +230,7 @@ void UGenesisSession::NotesTick()
 		S->Seen.Add(Said);Air(FString(TEXT("scene."))+X.Value);break;
 	}
 	LayLog();
+	FriendsTick();
 	Calls();
 }
 // The page of the night shift, by the door of the observatory, from the day its instruments have current.
@@ -258,7 +261,13 @@ bool UGenesisSession::Calls()
 {
 	if ((NoSave&&!bNotesTest)||bNote||Voice>0||Intro>0||Sleep>0||IsModal()||C->bMenu||Finale>0||EraShow>0) {CallAt=FMath::Max(CallAt,4.f);return false;}
 	auto Once=[&](const TCHAR* Which){const FName Done=*(FString(TEXT("Call."))+Which);if (S->Seen.Contains(Done)) return false;S->Seen.Add(Done);return Air(FString(TEXT("call."))+Which);};
-	if (S->Era<=0&&(S->Time<90||!S->Seen.Contains("Call.start"))) return Once(TEXT("start")); // later too, if the first minutes were spent in windows
+	if (S->Era<=0&&(S->Time<90||!S->Seen.Contains("Call.start")))
+	{
+		if (!Once(TEXT("start"))) return false;
+		S->Seen.AddUnique("Call.half"); // the rest of it waits for the first current: GenesisFriends.cpp
+		FriendAt=C->GetWorld()->GetTimeSeconds();
+		return true;
+	} // later too, if the first minutes were spent in windows
 	// The first computer lays the two halves of an old recording over each other, and what was missing from the receiver goes back into it.
 	if (S->Milestones.Contains("Computer")&&!S->Seen.Contains("Call.computer"))
 	{
@@ -271,7 +280,7 @@ bool UGenesisSession::Calls()
 	auto Place=[&](FName Kind){const int32 N=Isle?Isle->PlaceKind.Find(Kind):INDEX_NONE;return N==INDEX_NONE?FVector(1e9):Isle->PlaceAt[N];};
 	// What Rauf left on a tape: where his roof is, or once a wind turbine stands by the mast.
 	if (const FVector Mast=Place("Mast");SearchOn()&&(FVector::DistSquared2D(Place("IceStation"),C->GetActorLocation())<4000.*4000
-		||S->Units.ContainsByPredicate([&](const FGXUnit& U){return U.Kind=="Windmill"&&FVector::DistSquared2D(U.Pos,Mast)<15000.*15000;}))) if (Once(TEXT("Rauf"))) return true;
+		||((!ShortCall()||S->Age()>2)&&S->Units.ContainsByPredicate([&](const FGXUnit& U){return U.Kind=="Windmill"&&FVector::DistSquared2D(U.Pos,Mast)<15000.*15000;})))) if (Once(TEXT("Rauf"))) return true;
 	// All six pages read: a few words from the shore, and the morning after a call from the ship.
 	if (S->Notes.Contains("last_call")) return false;
 	const bool bLate=S->Milestones.Contains("Genesis")&&!S->Milestones.Contains("LampLit"); // straight to the end without their pages: he hears that they got away before they see his light

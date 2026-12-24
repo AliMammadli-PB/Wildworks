@@ -45,7 +45,7 @@ bool UGenesisSession::Air(const FString& Scene,bool bFirst)
 	for (int32 I=0;I<UE_ARRAY_COUNT(GXParts);I++) if (const auto& P=GXParts[I];Scene==P.Scene&&(bFirst||!P.After)&&P.Rude!=Without&&Fits(P.Id)) Next.Add(I);
 	if (Next.IsEmpty()) return false;
 	Hush();
-	Speakers=MoveTemp(Next);OnAir=-1;PartLeft=.3f;Voice=PartLeft+1;bGrave=Scene.StartsWith(TEXT("scene."));
+	Speakers=MoveTemp(Next);AiredNow=Scene;OnAir=-1;PartLeft=.3f;Voice=PartLeft+1;bGrave=Scene.StartsWith(TEXT("scene."));
 	return true;
 }
 void UGenesisSession::Hush()
@@ -61,12 +61,12 @@ void UGenesisSession::TalkTick(float Dt)
 	if ((PartLeft-=Dt)<=0)
 	{
 		const int32 At=OnAir<0?0:Speakers.Find(OnAir)+1;
-		if (At>=Speakers.Num()) {Hush();return;}
+		if (At>=Speakers.Num()) {AiredLast=AiredNow;Hush();return;}
 		OnAir=Speakers[At];
 		const auto& P=GXParts[OnAir];
 		const bool bOwn=FCString::Strcmp(P.Who,TEXT("Ali"))==0;
 		const FString Id=P.Id;
-		auto* Wave=Spoken(Id.StartsWith(TEXT("story_"))?TEXT("Self"):TEXT("Tale"),Id);
+		auto* Wave=Spoken(Id.StartsWith(TEXT("story_"))||Id.StartsWith(TEXT("lonely_"))?TEXT("Self"):TEXT("Tale"),Id);
 		const float Loud=bOwn?UWWUserSettings::Get()->SelfVolume:WWTalk;
 		Radio=Wave&&Loud>0?UGameplayStatics::SpawnSound2D(C,Wave,Loud,1,0,nullptr,false,false):nullptr;
 		PartLeft=(Wave?Wave->GetDuration():FMath::Max(1.8f,.9f+.062f*GXPartText(P).Len()))+.7f;
@@ -99,6 +99,6 @@ void UGenesisSession::DrawTalk(AWWHUD& H,float W,float K)
 	// Who stands here has no receiver before the name: he himself, and the two in the boat.
 	const bool bHere=FCString::Strcmp(P.Who,TEXT("Ali"))==0||FCString::Strncmp(P.Scene,TEXT("scene.shore"),11)==0||FCString::Strncmp(P.Scene,TEXT("scene.wait"),10)==0;
 	const FString Of=TaleList().IsValidIndex(Speech)?Tr(TaleList()[Speech].Name[1],TaleList()[Speech].Name[0],TaleList()[Speech].Name[2]):bTape?GX("Arxiv","Archive","Arşiv"):GX("Qəbuledici","Receiver","Alıcı");
-	DrawWords(H,bHere||FCString::Strcmp(P.Who,TEXT("Cup"))==0?Who:Of+(Who.IsEmpty()?FString():TEXT("   /   ")+Who)+(FCString::Strcmp(P.Scene,TEXT("call.Rauf"))==0?GX("   (yazı)","   (a recording)","   (kayıt)"):FString()),GXPartText(P),920-Lift(),W,K);
+	DrawWords(H,bHere||FCString::Strcmp(P.Who,TEXT("Cup"))==0?Who:Of+(Who.IsEmpty()?FString():TEXT("   /   ")+Who)+(FCString::Strcmp(P.Scene,TEXT("call.Rauf"))==0||FCString::Strcmp(P.Scene,TEXT("call.rest"))==0?GX("   (yazı)","   (a recording)","   (kayıt)"):FString()),GXPartText(P),920-Lift(),W,K);
 }
 #undef GX

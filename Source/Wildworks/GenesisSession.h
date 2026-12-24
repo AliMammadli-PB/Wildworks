@@ -405,6 +405,17 @@ public:
 	class UMaterialInstanceDynamic* NoteSkin(UStaticMeshComponent* M,FName Id);
 	bool Visit();
 	void NotesTick();
+	int32 TrailRead() const; // how many of the friends' pages he has read
+	// GenesisFriends.cpp: the first half hour
+	bool ShortCall() const; // this world began with the first half of her call
+	bool KnowsOf(bool bHurt) const; // that Rauf came down in the snow; bHurt: that he is hurt
+	FString FriendsGoal() const;
+	void FriendsTick();
+	bool FriendsHaul();
+	void FriendsTest();
+	int32 FriendSays=-1; // which of their words is on the air
+	double FriendAt=-1000; // when the last one ended
+	FString AiredNow,AiredLast; // the scene on the air, and the last one that was heard to its end
 	void LayLog();
 	void Confess();
 	void NoteTick(float Dt);

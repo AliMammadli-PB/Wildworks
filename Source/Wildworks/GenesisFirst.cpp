@@ -103,6 +103,7 @@ void UGenesisSession::FirstTick()
 			if (!bCame||!bQuiet) continue;
 			S->Seen.Add("FirstHaul");Jot(TEXT("first haul"));
 			C->Sound(C->UiSelect,1.f);
+			if (FriendsHaul()) break;
 			Feedback(GX("Filiz özü yığılır. Əllərin başqa işə qaldı","The ore comes in by itself. Your hands are free for other work","Cevher kendi birikiyor. Ellerin başka işe kaldı"));ToastTime=8;
 			Self("works");
 			break;

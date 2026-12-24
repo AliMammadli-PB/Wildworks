@@ -24,6 +24,10 @@ SCENES = {
     'census_two': 'D101', 'census_none': 'D100', 'census_zero': 'D206', 'census_fawn': 'D207', 'aerial': 'D104', 'aerial_early': 'X006',   # GenesisAfter.cpp
     'job': 'D203 D204 D205', 'night': 'D208 D209 D210',
     'early_boat': 'D176', 'early_snow': 'D177', 'early_lamp': 'D178'}
+# The first half hour (GenesisFriends.cpp). Nigar's first call is heard in two halves, cut from one recording: 3.25 s into Art/genesis/tale/D030_AZ.flac.
+HALVES = {'D030a': {'az': 'Əli! Mən şərqdə... əlimi tərpədə bilirəm.', 'en': "Ali! I'm east of... I can move my hand.", 'tr': 'Ali! Ben doğuda... elimi oynatabiliyorum.'},
+          'D030b': {'az': 'Rauf qarlı dağa düşdü. Eşidirsənsə...', 'en': 'Rauf landed on the snowy mountain. If you can hear...', 'tr': 'Rauf karlı dağa düştü. Duyuyorsan...'}}
+WORDS = {'word.smoke': 'D041', 'word.handle': 'D038', 'word.promise': 'lonely_3', 'word.search': 'lonely_1'}
 if len(sys.argv) > 3:
     said, places, own = {x['id']: x for x in load(sys.argv[1])}, load(sys.argv[2]), {x['id']: x for x in load(sys.argv[3])}
     upto = int(sys.argv[4]) if len(sys.argv) > 4 else 5
@@ -54,6 +58,11 @@ if len(sys.argv) > 3:
     # The first call: he lies there, it comes, he cannot answer, he gets up.
     if 'call.start' in scenes: s = scenes['call.start']; s.insert(0, s.pop(next(n for n, p in enumerate(s) if p['id'] == 'D029')))
     for p in scenes.get('call.start', []): p['after'] = False
+    if 'call.start' in scenes:
+        for p in scenes['call.start']:
+            if p['id'] == 'D030': p.update(id='D030a', **HALVES['D030a'])
+        scenes['call.rest'] = [{'id': 'D030b', 'who': 'Nigar', 'after': False, **HALVES['D030b']}]
+    for key, i in WORDS.items(): scenes[key] = [part(i, False)]
     if 'note.orange_canopy' in scenes: scenes['note.orange_canopy'].insert(0, part('story_knot_1', True))
     pages, notes = {e['id']: e['play'] for e in places if e['kind'] in ('note', 'page') and e['play'] and due(e)}, {n['id']: n for n in load(ROOT / 'Tools/notes.json')}
     sign = {'NİGAR': ' N.', 'RAUF': ' R.'}
@@ -95,5 +104,5 @@ row = lambda key, p: '\t{%s,%s,%s,%s,%d,{%s}},' % (q(key), q(p['id']), q(p['who'
 (SRC / 'GenesisFilms.inl').write_text('// Written by Tools/talk_lines.py from Tools/films.json. A film, a line of it, and the second it may begin at. Azerbaijani, English, Turkish.\n' + '\n'.join(
     '\t{%s,%s,%s,%sf,{%s}},' % (q(n), q(p['id']), q(p['who']), float(p['at']), ','.join(q(p[k]) for k in LANGS)) for n, f in films.items() for p in f['lines']) + '\n', encoding='utf-8')
 parts = {p['id']: p for s in [*scenes.values(), *(f['lines'] for f in films.values())] for p in s}
-left = [i for i in parts if not i.startswith(('story_', 'knock_', 'D034')) and any(not (ROOT / f'Art/genesis/tale/{i}_{k.upper()}.flac').exists() for k in LANGS)]
+left = [i for i in parts if not i.startswith(('story_', 'lonely_', 'knock_', 'D034')) and any(not (ROOT / f'Art/genesis/tale/{i}_{k.upper()}.flac').exists() for k in LANGS)]
 print(len(scenes), 'scenes,', len(parts), 'parts;', len(left), 'still to be recorded:', ' '.join(left))

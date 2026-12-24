@@ -18,7 +18,7 @@ const TArray<UGenesisSession::FGXEra>& UGenesisSession::Eras()
 			{"Rope",1,false,SAY("E ilə yerdən lif topla. Tab: çantada ip hazırla","Gather fibre with E. Tab: make rope in the pack","E ile lif topla. Tab: çantada ip yap")},
 			{"Axe",1,false,SAY("Daş və budaq topla, Tab ilə balta hazırla","Gather stone and branches, make an axe with Tab","Taş ve dal topla, Tab ile balta yap")},
 			{"Wood",8,false,SAY("Baltanı götür (2) və ağaca vur","Take the axe (2) and strike a tree","Baltayı al (2) ve ağaca vur")},
-			{"Campfire",1,false,SAY("B: tikinti. Tonqal qur və odun at","B: build. Place a campfire and feed it","B: yapı. Kamp ateşi kur ve odun at")}}},
+			{"Campfire",1,false,SAY("B: tonqal qur, odun at. Nigar tüstünü görsün","B: build a campfire and feed it wood. Let Nigar see the smoke","B: kamp ateşi kur, odun at. Nigar dumanı görsün")}}},
 		{SAY("Neolit dövrü","Neolithic","Neolitik Çağ"),{
 			{"Bench",1,false,SAY("B: iş masası qur","B: build a workbench","B: tezgah kur")},
 			{"Pick",1,false,SAY("İş masasında E ilə külüng düzəlt. Filizi o çıxarır","Make a pickaxe at the workbench with E. It breaks ore out of the rock","Tezgahta E ile kazma yap. Cevheri o çıkarır")},
@@ -166,7 +166,7 @@ void UGenesisSession::DrawGoals(AWWHUD& H,float W,float K)
 	const auto* Beside=NextSide();
 	const bool Ended=S->Milestones.Contains("Genesis");
 	const bool Gift=S->OpenGift()>=0; // it stands in the side goal's line until it is taken
-	const FString End=EndGoal(); // of the story's end: over the orders after GENESIS, in lines of its own before it
+	const FString Near=EndGoal(),End=Near.IsEmpty()&&!Ended?FriendsGoal():Near; // of the story's end: over the orders after GENESIS, in lines of its own before it
 	const bool bEnd=!Ended&&!End.IsEmpty();
 
 	const FLinearColor Soft1=Hex(0xD3DCDA);
@@ -564,6 +564,7 @@ void UGenesisSession::EraTest()
 	LifeTest();
 	RoadTest();
 	NotesTest();
+	FriendsTest();
 	SeaTest();
 	EndTest();
 	ThingTest();

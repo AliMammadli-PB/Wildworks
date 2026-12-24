@@ -543,3 +543,4 @@ Plan: oyun dizaynerinin yazısı `design/spec-after-0.7.0.md` (layihə qovluğun
 - **Pəncərələrin görünüşü:** Ali çantanın və düzəltmənin köhnə görünüşünü seçdi (2026-12-24): çərçivəli xanalar, narıncı say nişanı, çəkilmiş işarələr, başlığın altında narıncı xətt. Yeni menyu görünüşünə keçirmə.
   Çanta və dəzgah `DrawCraft`-da, sandıq və soba eyni görünüşdə `FGXWare` (GenesisWare.h) ilə çəkilir. Klikin yeri (`FLay`, `FChestLay`) çəkilişdən ayrıdır: ikisi birlikdə dəyişməlidir.
 - **Sınaq:** `Tools\check.ps1 -Only era,body,camp`; çanta yoxlamaları EraTest-in içindədir. `-gxkit` çantanın həddini söndürür. Siçanla sürükləməyə əl ilə baxılmalıdır.
+- **Yerin forması uzaqda (231):** `AWWIsland::KeepShape` (WWIsland.cpp) yerin öz formasını nə qədər uzağa saxladığını oyun başlayanda qoyur, xəritə yenidən yığılmır. Dörd sətir görünüş məsafəsi ayarına görədir. `-wwoldland` köhnə hal, `-wwlandlog` hündürlük şəkillərinin tam yüklənib-yüklənmədiyini 3 saniyədən bir yazır.

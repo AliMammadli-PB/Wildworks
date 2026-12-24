@@ -49,7 +49,7 @@ for c in land.get_components_by_class(u.LandscapeComponent):   # only the pieces
     p = c.get_world_location()
     if p.x < CX + HALF + 100 and p.x + 12600 > CX - HALF - 100 and p.y < CY + HALF + 100 and p.y + 12600 > CY - HALF - 100: c.set_editor_property('override_material', rim); inner += 1
 say(f'{COMPONENTS * COMPONENTS} pieces of land, {inner} of them the vale and its rim')
-for prop, value in (('cast_shadow', True), ('static_lighting_resolution', 0.), ('lod0_screen_size', 1.2)):
+for prop, value in (('cast_shadow', True), ('static_lighting_resolution', 0.), ('lod0_screen_size', .25), ('lod0_distribution_setting', 2.), ('lod_distribution_setting', 3.)):   # how long the land keeps its shape: as AWWIsland::KeepShape
     try: land.set_editor_property(prop, value)
     except Exception as e: u.log_warning(f'WWI land {prop}: {e}')
 import ground_vt; ground_vt.lay(land)

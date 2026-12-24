@@ -131,6 +131,10 @@ public:
 private:
 	uint8 Read(int32 Map, FVector P) const;
 	void Lay();
+	void KeepShape();
+	void LandLog(FVector At) const;
+	int32 ShapeLevel = -1;
+	float LogClock = 0.f;
 	using FTile = TArray<TWeakObjectPtr<UInstancedStaticMeshComponent>>;
 	void Plant(int32 Kind, FIntPoint Tile);
 	void PlantGroups(int32 Kind, FIntPoint Tile, FTile& Mine);

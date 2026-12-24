@@ -5,10 +5,12 @@
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
+#include "Engine/Texture2D.h"
 #include "EngineUtils.h"
 #include "HAL/PlatformTime.h"
 #include "Kismet/GameplayStatics.h"
 #include "Landscape.h"
+#include "LandscapeComponent.h"
 #include "LandscapeGrassType.h"
 #include "LandscapeInfo.h"
 #include "LandscapeProxy.h"
@@ -218,6 +220,44 @@ bool AWWIsland::Ground(double X, double Y, double& Z) const
 	return true;
 }
 
+// The land is drawn coarser with distance, piece by piece (126 m each), and slides from one shape to the next as the eye moves; what stands on it was set
+// down on the full shape and stays. The map was saved with a screen size of 1.2 (the engine's own is .5): a piece left its full shape some 70 m from its
+// middle, so hills rose and sank as one walked, by up to a metre close by and ten far off, and rocks showed daylight under them. Now a piece keeps its full
+// shape to some 330 m, and no point of it is drawn a pixel off on a 1440 lines screen (99 in 100, 90 degree lens). It costs triangles: 2.2 million in view, not .2.
+// The numbers are read when a piece is made ready for drawing, so all are made ready anew: at the start, and when the player changes the view distance.
+void AWWIsland::KeepShape()
+{
+	static const bool bOld = FParse::Param(FCommandLine::Get(), TEXT("wwoldland")); // dev: as it was, to compare
+	const int32 Level = FMath::Clamp(Scalability::GetQualityLevels().ViewDistanceQuality, 0, 3);
+	if (bOld || Level == ShapeLevel) return;
+	ShapeLevel = Level;
+	// where a piece leaves its full shape (its size on the screen), how much further off it has become the next one, and how much further each one after that
+	static constexpr float Shape[4][3] = { { .5f, 1.25f, 3.f }, { .35f, 1.25f, 3.f }, { .25f, 2.f, 3.f }, { .25f, 2.f, 3.f } };
+	for (TActorIterator<ALandscapeProxy> A(GetWorld()); A; ++A)
+	{
+		UE_LOG(LogTemp, Display, TEXT("WW land: %s kept its shape down to %.2f of the screen (%.2f, %.2f), now %.2f (%.2f, %.2f)"), *A->GetName(), A->LOD0ScreenSize, A->LOD0DistributionSetting, A->LODDistributionSetting, Shape[Level][0], Shape[Level][1], Shape[Level][2]);
+		A->LOD0ScreenSize = Shape[Level][0];
+		A->LOD0DistributionSetting = Shape[Level][1];
+		A->LODDistributionSetting = Shape[Level][2];
+		A->MarkComponentsRenderStateDirty();
+	}
+}
+
+// dev, -wwlandlog: a piece can be no finer than what is loaded of its picture of heights. How many near the eye are short of it?
+void AWWIsland::LandLog(FVector At) const
+{
+	int32 Near1 = 0, Short = 0, Worst = 0;
+	if (Land.IsValid()) for (ULandscapeComponent* Piece : Land->LandscapeComponents)
+	{
+		if (!Piece || FVector::DistSquared2D(Piece->Bounds.Origin, At) > FMath::Square(30000.)) continue;
+		const UTexture2D* Heights = Piece->GetHeightmap();
+		if (!Heights) continue;
+		const int32 Less = Heights->GetNumMips() - Heights->GetNumResidentMips();
+		Near1++; Short += Less > 0; Worst = FMath::Max(Worst, Less);
+	}
+	UE_LOG(LogTemp, Display, TEXT("WW land: %d pieces within 300 m of %s, %d without their finest heights, %d steps short at worst"), Near1, *At.ToCompactString(), Short, Worst);
+}
+
 // ---------------------------------------------------------------- the water
 void AWWIsland::OnConstruction(const FTransform& Transform)
 {
@@ -257,6 +297,7 @@ void AWWIsland::BeginPlay()
 	Super::BeginPlay();
 	if (Sheets.IsEmpty()) Lay();
 	for (TActorIterator<ALandscapeProxy> A(GetWorld()); A; ++A) if (A->GetLandscapeInfo()) { Land = *A; break; }
+	KeepShape();
 	Tiles.SetNum(Kinds().Num());
 	// dev: what the relief of pebbles and rubble costs (Tools/look.ps1 -Sets dlss,nostones); only this run's copy of the two sorts is emptied
 	if (FParse::Param(FCommandLine::Get(), TEXT("wwnostones"))) for (const TCHAR* Sort : { TEXT("/Game/Genesis/Island/GT_IsleShingle.GT_IsleShingle"), TEXT("/Game/Genesis/Island/GT_IsleScree.GT_IsleScree") })
@@ -310,7 +351,9 @@ void AWWIsland::Tick(float Dt)
 	const FVector At = Eye->GetCameraLocation();
 	// The sheet is fine under the eye and coarse far out, so it goes along. In steps, or its corners would crawl over the waves.
 	if (Sea) Sea->SetWorldLocation(FVector(FMath::GridSnap(At.X, 200.), FMath::GridSnap(At.Y, 200.), SeaLevel));
-	if ((LookClock -= Dt) <= 0) { LookClock = .3f; Look(At); }
+	if ((LookClock -= Dt) <= 0) { LookClock = .3f; Look(At); KeepShape(); }
+	static const bool bLandLog = FParse::Param(FCommandLine::Get(), TEXT("wwlandlog"));
+	if (bLandLog && (LogClock -= Dt) <= 0) { LogClock = 3.f; LandLog(At); }
 	for (const double Until = FPlatformTime::Seconds() + .0012; !Queue.IsEmpty() && FPlatformTime::Seconds() < Until;)
 	{
 		const auto Next = Queue.Pop(EAllowShrinking::No);

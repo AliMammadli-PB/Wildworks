@@ -91,11 +91,11 @@ void UGenesisSession::Interact()
 	{
 		// With the same load it would blow again at once, so it says what is missing instead.
 		const auto G=S->Grids.IsValidIndex(U->Circuit)?S->Grids[U->Circuit]:UGenesisSave::FGrid();
-		const float Kept=G.Cells&&G.Stored>0?G.Cells*UGenesisSave::BatteryRate:0.f,Lack=G.Demand-G.Supply-Kept;
+		const float Spare=G.Cells&&G.Stored>0?G.Cells*UGenesisSave::BatteryRate:0.f,Lack=G.Demand-G.Supply-Spare;
 		if(Lack>0){Feedback(FString::Printf(TEXT("%s   %d kW"),*GXT("Güc çatmır, yenə atacaq. Generator əlavə et və ya maşın söndür. Çatmayan:","Not enough power, it would blow again. Add a generator or switch a machine off. Missing:","Güç yetmiyor, yine atar. Jeneratör ekle veya makine kapat. Eksik:"),FMath::CeilToInt32(Lack)));ToastTime=6;C->Sound(C->UiBack,.5f);return;}
 		for(auto& Peer:S->Units)if(Peer.Circuit==U->Circuit)Peer.Tripped=false;
 		C->Sound(C->UiSelect,.7f);
-		if(G.Supply>G.Firm&&G.Demand>G.Firm+Kept){Feedback(FString::Printf(TEXT("%s   %d kW"),*GXT("Şəbəkə işə düşür. Külək zəifləsə, yenə ata bilər. Küləksiz çatmayan:","The grid starts. It may blow again when the wind drops. Missing without wind:","Şebeke açılıyor. Rüzgâr düşerse yine atabilir. Rüzgârsız eksik:"),FMath::CeilToInt32(G.Demand-G.Firm-Kept)));ToastTime=6;}
+		if(G.Supply>G.Firm&&G.Demand>G.Firm+Spare){Feedback(FString::Printf(TEXT("%s   %d kW"),*GXT("Şəbəkə işə düşür. Külək zəifləsə, yenə ata bilər. Küləksiz çatmayan:","The grid starts. It may blow again when the wind drops. Missing without wind:","Şebeke açılıyor. Rüzgâr düşerse yine atabilir. Rüzgârsız eksik:"),FMath::CeilToInt32(G.Demand-G.Firm-Spare)));ToastTime=6;}
 		else Feedback(GXT("Şəbəkə işə düşür","The grid starts","Şebeke açılıyor"));
 		return;
 	}

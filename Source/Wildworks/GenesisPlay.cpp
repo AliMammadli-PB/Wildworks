@@ -577,8 +577,10 @@ void UGenesisSession::Command(int32 Key)
 	{
 		if(UGenesisSave::Laid(Building)&&StartId)
 		{
+			// The wheel lifts the post, with the key for running it changes how the belt turns.
+			if(auto* Hand=Cast<APlayerController>(C->GetController());(Key==11||Key==12)&&Hand&&Hand->IsInputKeyDown(WWKey("Run"))){BeltForm=(BeltForm+(Key==11?1:2))%3;C->Sound(C->UiMove,.3f);return;}
 			if(Key==11||Key==12){BeltUp=FMath::Clamp(BeltUp+(Key==11?50:-50),0,600);C->Sound(C->UiMove,.3f);return;}
-			if(Key==18){if(!BeltPosts.IsEmpty()){BeltPosts.Pop();C->Sound(C->UiBack,.35f);}return;}
+			if(Key==18){if(!BeltPosts.IsEmpty()){BeltPosts.Pop();if(!BeltTurns.IsEmpty())BeltTurns.Pop();if(!BeltForms.IsEmpty())BeltForms.Pop();C->Sound(C->UiBack,.35f);}return;}
 		}
 		if(Key==18||Key==11||Key==12)
 		{

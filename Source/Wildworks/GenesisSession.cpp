@@ -123,6 +123,7 @@ UStaticMesh* UGenesisSession::Model(FName K)
  if (K=="Axe") return C->AxeMesh;
 	if (K=="Pick") return C->PickaxeMesh;
 	if (UGenesisSave::IsBelt(K)||K=="Wire") return Model("Cable");
+	if (K=="BeltEnd") return Model(Model("BeltLegS")?"BeltLegS":"BeltLeg");
 	if (K=="Air") return Model("Drone");
 	if (K=="Ropeway") return Model("CableCabin");
 	UStaticMesh* Mesh=LoadObject<UStaticMesh>(nullptr,*(Path+TEXT(".")+FPaths::GetCleanFilename(Path)));

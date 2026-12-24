@@ -174,7 +174,7 @@ void UGenesisSession::DrawChest(AWWHUD& H, float W, float K)
 			Ware.Cell(At.X, At.Y, P.Pitch - 8, 132, bHeld && Hover == Side * 100 + I && !bPackDrag, bHeld && bPackDrag && bOwn != bChestSide && All[N].Item == PackDrag);
 			if (!bHeld) continue;
 			Icon(H, All[N].Item, At.X + (P.Pitch - 8) / 2, At.Y + 74, FMath::Min(P.Pitch - 22, 96.f), K);
-			if (bKiln && KilnRole(All[N].Item) < 0) Brush.Box(At.X + 2, At.Y + 2, P.Pitch - 12, 128, Hex(0x18242A, .6f)); // the kiln has no use for it
+			if (bKiln && !KilnUses(*U, All[N].Item)) Brush.Box(At.X + 2, At.Y + 2, P.Pitch - 12, 128, Hex(0x18242A, .6f)); // the kiln has no use for it
 			Ware.Count(All[N].Count, At.X + P.Pitch - 8, At.Y, bOwn && !bEndless && All[N].Count >= ItemMost);
 		}
 		if (All.IsEmpty()) Brush.Write(GX("Boşdur", "Empty", "Boş"), X0 + 14, P.T + 196, 18, Muted);

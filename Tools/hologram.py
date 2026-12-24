@@ -26,6 +26,7 @@ return look*Bright;'''
 if __name__ == '__main__':
     m = new('M_Hologram')
     m.set_editor_property('shading_model', u.MaterialShadingModel.MSM_UNLIT)
+    m.set_editor_property('used_with_spline_meshes', True)   # a belt that bends wears it too, and a game build cannot add that by itself
     m.set_editor_property('allow_translucent_custom_depth_writes', True)   # or a see-through thing leaves no custom depth
     white = u.load_asset('/Engine/EngineResources/WhiteSquareTexture'); assert white
     def number(name, value, y): return node(m, u.MaterialExpressionScalarParameter, -900, y, parameter_name=name, default_value=value), ''

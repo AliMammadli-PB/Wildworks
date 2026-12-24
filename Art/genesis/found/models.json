@@ -118,7 +118,7 @@
  "LighthouseLens": {"place": "Lamp Rock", "bump": "none", "axe": false, "note": "same place as Lighthouse; turns about its own Z when the light works; beams to +X and -X at z 1682; LampGlow is the bulb", "triangles": 6200},
  "Raft": {"place": "the sea, lakes", "bump": "mesh", "axe": false, "note": "waterline at z 0; the player stands on the boards, top at z 15", "triangles": 17950},
  "Rowboat": {"place": "the sea, lakes", "bump": "mesh", "axe": false, "note": "waterline at z 0, bow to +X, motor at -X; floor at z 7, over the water", "triangles": 10052},
- "MineEntrance": {"place": "Closed shaft", "bump": "mesh", "axe": false, "note": "opens to +X; the back (-X, 930 cm) goes into the knoll, which island_make.py leaves hollow along the tunnel", "triangles": 267216},
+ "MineEntrance": {"place": "Closed shaft", "bump": "mesh", "axe": false, "note": "opens to +X; the back (-X, 930 cm) goes into the knoll, which island_make.py leaves hollow along the tunnel", "triangles": 267180},
  "WeatherMast": {"place": "Weather mast", "bump": "mesh", "axe": false, "note": "guys reach 660 cm to 60, 180 and 300 degrees", "triangles": 5552},
  "ReedHut1": {"place": "Reed huts", "bump": "mesh", "axe": false, "note": "on piles, floor at z 46, door to +X", "triangles": 15476},
  "ReedHut2": {"place": "Reed huts", "bump": "mesh", "axe": false, "note": "open to +Y, half fallen", "triangles": 9380},

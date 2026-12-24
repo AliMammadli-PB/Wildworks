@@ -64,6 +64,17 @@ def tub(at, turn, tilt=0.):
     r = random.Random(4); rubble([(r.choice((3, 4, 5)), r.uniform(-48, 48), r.uniform(-26, 26), r.uniform(58, 76), r.uniform(28, 46), r.uniform(0, 6)) for _ in range(16)], 21)
     moved(n, T(*at, turn))
 
+def stripes(at, w, h, turn): # slanting bars painted on a plate w to each side and h up and down: they end where the plate ends
+    for i in range(-2, 3):
+        q = [(i * 19 + side * 4.6 - .7 * z, z) for side, z in ((-1, -h), (1, -h), (1, h), (-1, h))]
+        for s in (-1, 1):
+            cut = []
+            for (a, b), (c, d) in zip(q, q[1:] + q[:1]):
+                if a * s <= w: cut.append((a, b))
+                if (a * s <= w) != (c * s <= w): t = (s * w - a) / (c - a); cut.append((s * w, b + (d - b) * t))
+            q = cut
+            if not q: break
+        if len(q) > 2: solid([(at[0], at[1] + y * cos(turn) - z * sin(turn), at[2] + y * sin(turn) + z * cos(turn)) for y, z in q], [tuple(range(len(q)))], black_())
 @piece('MineEntrance')
 def f():
     from island import rusty, solid; globals().update(rusty=rusty, solid=solid)
@@ -81,7 +92,7 @@ def f():
                     if random.random() < .72: board((x + 4, s * (w + 15 - z * .03), z + rnd(-3, 3)), (x - 154, s * (w + 15 - z * .03), z + rnd(-3, 3)), 21 - rnd(0, 4), 4, (0, s, 0), 'Beam', .6, .6)
     # shut: two boards across, one that came loose, a plate that says keep out by its colours. One sees in between them
     for z, a, b, k in ((66, -126, 130, .05), (150, -130, 126, -.08)): board((23, a, z), (23, b, z + (b - a) * k), 21, 4, (1, 0, 0), 'Board', .6, .5); [nail((25.4, y, z + (y - a) * k + e), (1, 0, 0), .9) for y in (a + 20, b - 20) for e in (-4, 4)]
-    board((26, -112, 196), (40, -58, 4), 19, 4, (1, .1, 0), 'Board', .6, .5); box((29, 10, 150), (1.2, 70, 38), rusty('KeepOut', (206, 158, 30), .3, 512), (.05, 0, 0)); [box((29.8, -20 + i * 19, 150), (.6, 8, 37), black_(), (.62, 0, 0)) for i in range(4)]
+    board((26, -112, 196), (40, -58, 4), 19, 4, (1, .1, 0), 'Board', .6, .5); box((29, 10, 150), (1.2, 70, 38), rusty('KeepOut', (206, 158, 30), .3, 512), (.05, 0, 0)); stripes((29.65, 10, 150), 34.6, 18.6, .05)
     # rails out of the dark, sleepers half sunk
     for i in range(16): x = -712 + i * 62 + rnd(-5, 5); board((x, -54, 1.5), (x + rnd(-4, 4), 54 + rnd(-4, 6), 1.5), 16, 9, (0, 0, 1), 'Tarred', .8, .5)
     rail = rusty('Rail', (92, 86, 80), .75, 1024); [box(((a + b) / 2, s * 31, z), (b - a, w, h), rail) for s, b in ((-1, 262), (1, 236)) for a in (-735,) for z, w, h in ((7, 6.5, 1.2), (11, 1.4, 8), (16, 4.2, 2.6))]

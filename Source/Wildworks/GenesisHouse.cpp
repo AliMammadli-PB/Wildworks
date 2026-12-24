@@ -181,6 +181,7 @@ void UGenesisSession::HouseTest()
 #if WITH_EDITOR
 	UStaticMesh* Leaf=Model("PlayerHouseDoor"); // the editor may still be building it, and until then it has no body
 	FStaticMeshCompilingManager::Get().FinishCompilation(MakeArrayView(&Leaf,1));
+	if (Bodies.Last().Part.IsValid()) Bodies.Last().Part->GetStaticMeshComponent()->RecreatePhysicsState();
 #endif
 	Expect(!Walks(),TEXT("the shut door stops him"));
 	S->Units.Last().Progress=1;SwingDoor(S->Units.Last(),Bodies.Last(),true);

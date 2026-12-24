@@ -711,16 +711,23 @@ bool AWWResourceNode::Seek(FWWCut& Cut) const
 	for (float Far : { 12.f, 24.f, 48.f, 90.f }) // near first, so that the next stem does not count as a part of this one
 	{
 		Most = 0.f;
+		int32 Through = 0;
+		float Thick[GSides] = {};
 		for (int32 I = 0; I < GSides; I++)
 		{
 			const float A = 2.f * PI * I / GSides;
 			const FVector2D Dir(FMath::Cos(A), FMath::Sin(A));
 			FHitResult H;
 			if (!Mesh->LineTraceComponent(H, T.TransformPosition(Cut.Place + FVector(Dir.X, Dir.Y, 0) * (Far / Size)), End, Ask)) continue;
-			const float Thick = FVector2D(T.InverseTransformPosition(H.ImpactPoint) - Cut.Place).Size();
-			if (Thick < Far * .97f / Size && Thick > Most) { Most = Thick; Way = Dir; }
+			const float Here = FVector2D(T.InverseTransformPosition(H.ImpactPoint) - Cut.Place).Size();
+			if (Here >= Far * .97f / Size) continue;
+			Thick[I] = Here;
+			if (Here > Most) { Most = Here; Way = Dir; Through = I; }
 		}
-		if (Most * Size > 2.f) break;
+		// A stem thicker than Far is only grazed: the ways into the middle of it begin inside the wood and feel nothing, and the
+		// longest of the others lies beside such a one. That made a cut three cm wide on a Joshua tree of forty.
+		const float Beside = FMath::Min(Thick[(Through + 1) % GSides], Thick[(Through + GSides - 1) % GSides]);
+		if (Most * Size > 2.f && Beside > Most * .5f) break;
 	}
 	Mesh->SetCollisionEnabled(Was);
 	if (Most * Size <= 2.f) return false; // a leaf, or nothing

@@ -186,7 +186,9 @@ public:
 	FVector Loll[2]={FVector(0),FVector(0)},LollTo[2]={FVector(0),FVector(0)};
 	FVector2D LollNow[2]={FVector2D(0),FVector2D(0)},LollTurn[2]={FVector2D(0),FVector2D(0)};
 	int32 Habit=-1,HabitWas=-1,HabitOut=0;
-	float LollIn=0,HabitIn=6,HabitAt=0,HabitUp=0;
+	// How far each hand is up from where it hangs, how much of that is seen in the arm (PoseBody), and how long the fists stay up after a blow.
+	float Hoist[2]={0,0},Hanging[2]={0,0},FistsUp=0,Stride1=0,Squat=0;
+	float LollIn=0,HabitIn=14,HabitAt=0,HabitUp=0;
 	// E held: what the crosshair passed over is taken, one after another, even if it was passed quickly.
 	TArray<TWeakObjectPtr<AStaticMeshActor>> Swept,Tried;
 	struct FGXFlight{TWeakObjectPtr<AStaticMeshActor> Model;FVector From;float Age=0,Size=1;};

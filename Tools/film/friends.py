@@ -53,6 +53,24 @@ def suit(name, o, co, W, a, kind, pal, frames=(26, 12)):
         for x in (-1, 1):
             i = int(np.argmin(abs(way - x * .42))); p = e[i] + up * .008 + out[i] * .012; L = np.linspace(0, 1, 30); q, nn = c.at(c.front(np.full(30, x * .035), neck[2] - .055 - L * (.19 + .02 * x))); T = np.array(q + nn * .006); T[:6] = p + (T[6] - p) * np.linspace(0, 1, 7)[:6, None]; cord('Cord', T, .0024, pal['cord'])
     s = g.modifiers.new('Fine', 'SUBSURF'); s.levels = s.render_levels = 1; return g, c
+def legs(name, o, co, W, a, pal, who, frames):
+    """Trousers (not for the flight suit) and laced boots."""
+    B = a.data.bones; feet = W['foot.L'] + W['foot.R'] + W['toe.L'] + W['toe.R']; hip = B['thigh.L'].head_local.z; hands = sum(v for k, v in W.items() if k[:2] == 'f_' or k[:4] in ('hand', 'palm', 'thum', 'fore', 'uppe')); an = B['shin.L'].tail_local.z; top = B['spine.004'].head_local.z - .478
+    if who != 'nigar':
+        g = garment(name + '_trousers', o, co, W, (4, 5, 6), lambda p, w: (p[:, 2] < hip + .16) & (feet < .97) & (hands < .02), .011, 14, 2, [(Vector((0, 0, top)), Vector((0, 0, 1)), lambda v: v.z > hip), (Vector((0, 0, an + .035)), Vector((0, 0, -1)), lambda v: v.z < .3)]); islands(g); drape(g, o, co, W, a, lambda p: np.clip((p[:, 2] - top + .04) / .03, 0, 1), *frames, grow_=.035, bend=.5, leash=.028); c = Cloth(g, a); g.data.attributes.new('restn', 'FLOAT_VECTOR', 'POINT').data.foreach_set('vector', c.nr.astype('f').ravel()); g.data.materials.clear(); g.data.materials.append(pal['legs']); q = g.modifiers.new('Fine', 'SUBSURF'); q.levels = q.render_levels = 1
+    from scipy.spatial import ConvexHull
+    b = [x.name for x in B]; M = matrices(a, b, sum(frames)); lo = co[:, 2].min(); wb = weights(co, W, b)
+    for s, n in ((1, 'L'), (-1, 'R')):
+        k = (co[:, 0] * s > 0) & (co[:, 2] < an + .20); q, w = co[k], wb[k]; T = M[b.index('foot.' + n)]; T2 = M[b.index('shin.' + n)]; rows = []; mid0 = None
+        for z in np.r_[np.linspace(lo + .006, an, 13), an + .035, an + .07, an + .105, an + .125]:
+            d = .011 if z < an else .016; u = q[abs(q[:, 2] - z) < d][:, :2]; h = u[ConvexHull(u).vertices]; e = ring(np.c_[h, np.zeros(len(h))], 72)[:, :2]; m = (e.max(0) + e.min(0)) / 2; ang = np.arctan2(e[:, 0] - m[0], -(e[:, 1] - m[1])); e = np.roll(e, -int(np.argmin(abs(ang))), 0); e = e if (e[5] - e[0])[0] * (m - e[0])[1] - (e[5] - e[0])[1] * (m - e[0])[0] > 0 else np.roll(e[::-1], 1, 0); g_ = .009 if z < an else .012; rows.append(np.c_[m + (e - m) * (1 + g_ / np.linalg.norm(e - m, axis=1, keepdims=True)), np.full(72, z + (.012 if z < lo + .05 else 0))])
+        for _ in range(3): rows = [rows[0]] + [(rows[i - 1] + 2 * rows[i] + rows[i + 1]) / 4 for i in range(1, len(rows) - 1)] + [rows[-1]]
+        out = [];
+        for r in rows: f = np.clip((r[:, 2:] - an + .02) / .07, 0, 1); out.append((r @ T[:3, :3].T + T[:3, 3]) * (1 - f) + (r @ T2[:3, :3].T + T2[:3, 3]) * f)
+        sheet('Boot', out, pal['boot'], .003, 1); lace = simple_lace()
+        for i in range(4, 13): r = out[i]; p = np.stack([r[-6] + (r[6] - r[-6]) * t + (r[0] - (r[6] + r[-6]) / 2) * 1.10 * math.sin(t * math.pi) for t in np.linspace(0, 1, 10)]); cord('Lace', p, .0020, lace)
+        e = rows[1][:, :2]; m = e.mean(0); R = [np.c_[m + (e - m) * k_, np.full(72, lo + z) + .012 * np.clip((m[1] - .06 - e[:, 1]) / .10, 0, 1) ** 2] for k_, z in ((.0, -.012), (.98, -.014), (1.05, -.011), (1.06, .004), (1.05, .016), (1.0, .018))]; sheet('Sole', [r @ T[:3, :3].T + T[:3, 3] for r in R], pal['sole'], 0, 1)
+def simple_lace(): m = plain_dark(); m.name = 'Lace'; return m
 def shirt(o, co, W, a, look, HEAD, neck):
     """What shows at the open collar."""
     pl = [(Vector((0, neck[1] - .03, neck[2] + .026)), Vector((0, -.35, 1)).normalized(), lambda v: abs(v.x) < .13)]; g = garment('Shirt', o, co, W, (3, 4), lambda p, w: (HEAD < 2.6) & (p[:, 2] > neck[2] - .055) & (abs(p[:, 0]) < .085), .003, 3, 2, pl); islands(g); p = np.empty(len(g.data.vertices) * 3, 'f'); g.data.vertices.foreach_get('co', p); b = [x.name for x in a.data.bones]; x = skinned(p.reshape(-1, 3), groups(g, b), matrices(a, b, bpy.context.scene.frame_current)); g.data.vertices.foreach_set('co', x.astype('f').ravel()); g.data.materials.clear(); finish_on(g, look); return g
@@ -75,6 +93,7 @@ def cap(sk, look, brim):
 def mood(co, m):
     for k, v in m.items(): morph(co, k, v, 'L3')
 _pal = {}
+def boot_look(who): m = cloth_look('Boot' + who, 'cotton_jersey', {'ali': (.055, .032, .018), 'nigar': (.028, .022, .020), 'rauf': (.040, .034, .030)}[who], .10, .9, .5, rough=-.35, sheen=0); return m
 def plain_dark(): m = D.materials.new('Band'); m.use_nodes = True; b = m.node_tree.nodes['Principled BSDF']; b.inputs['Base Color'].default_value = (.02, .02, .025, 1); b.inputs['Roughness'].default_value = .8; return m
 def palette(who):
     if who in _pal: return _pal[who]
@@ -82,7 +101,7 @@ def palette(who):
     if who == 'ali': p = dict(main=C('Olive', 'stretch_poplin', (.085, .090, .045), .30, 1.3, .35), rib=C('RibA', 'ribbed_corduroy', (.030, .032, .022), .10, 1.4, .2, turn=True))
     if who == 'nigar': p = dict(main=C('Orange', 'terlenka', (.52, .125, .022), .27, 1.2, .3), rib=C('RibN', 'terlenka', (.42, .10, .02), .27, 1.2, .3), tight=.90, grow=.035)
     if who == 'rauf': p = dict(main=C('Blue', 'jogging_melange', (.035, .075, .165), .27, 1.5, .25), rib=C('RibR', 'ribbed_corduroy', (.030, .062, .135), .09, 1.2, .2, turn=True), cord=C('CordR', 'hessian_230', (.5, .5, .46), .05), cap=C('CapR', 'stretch_poplin', (.028, .060, .150), .22, 1.2, .25), grow=.045, bend=.6, leash=.036)
-    p.update(tape=tape, metal=brass, under=under); _pal[who] = p; return p
+    p.update(legs=C('Legs' + who, 'denim_fabric', (.055, .060, .072) if who == 'ali' else (.10, .085, .062), .22, 1.2, .35), boot=boot_look(who), sole=C('Sole' + who, 'hessian_230', (.016, .015, .014), .1, 1., .2), tape=tape, metal=brass, under=under); _pal[who] = p; return p
 def head_hair(who, o, co, sk, rng):
     H = []; dark = hair_look(who + 'Hair', {'ali': .93, 'nigar': .85, 'rauf': .88}[who])
     if who == 'ali':
@@ -100,11 +119,11 @@ def head_hair(who, o, co, sk, rng):
         H.append(strands('hair', np.concatenate(tail, 1), .000042, dark)); band = np.linspace(0, 6.283, 25); H.append(cord('Band', np.c_[tie[0] + np.cos(band) * .012, tie[1] + .006 + np.sin(band) * .009, tie[2] + np.sin(band) * .006 - .002], .0032, plain_dark())); m = 150; t = rng.integers(0, 6, m); X = np.array([-.058, -.052, -.030, .036, .054, .060])[t] + rng.normal(0, .0022, m); front = sk[0][:, 1] < .10; F_ = sk[0][front]; r0 = F_[near_tree(F_[:, [0, 2]]).query(np.c_[X, 1.782 - 5 * np.maximum(abs(X) - .035, 0) ** 1.3 + rng.normal(0, .002, m)])[1]]; W_ = np.array([.13, .10, .07, .08, .12, .14])[t] * rng.uniform(.75, 1, m)   # a few locks that got loose
         H.append(strands('locks', grow(sk, r0, unit(r0 - [0, .06, 1.70]), W_, lambda p: unit(np.c_[np.sign(p[:, 0]) * .30 + .3 * np.sin(p[:, 2] * 60 + t), 0 * p[:, 0] - .20, 0 * p[:, 0] - 1.]), 18, .86, .75, .20, rng, .05, (25, .7), .004), .000042, dark)); H += [brows(o, sk, dark, rng, 360, .0036, .0065), lashes(o, sk, dark, .0088, rng)]
     return H
-def friend(who, pose, face=None, clothes=True, hair=True, seed=3, size='4K', gaze=(0, 0), frames=(26, 12), at=(0, 0, 0), turn_z=0, hands=None, grip=None, wear=None):
+def friend(who, pose, face=None, clothes=True, hair=True, seed=3, size='4K', gaze=(0, 0), frames=(26, 12), at=(0, 0, 0), turn_z=0, hands=None, grip=None, wear=None, below=False):
     """`pose`: turn() arguments; `face`: ARKit-like expressions 0..1; `gaze`: degrees right and up. Returns an empty that carries everything."""
     S = bpy.context.scene; before = set(D.objects); rng = np.random.default_rng(seed); shape, skin = LOOK[who]; o, co = body(who, shape, skin, size); base = co.copy(); a, W = rig(o, co); mood(co, face or {}); eyes(co, o, gaze); o.data.vertices.foreach_set('co', co.astype('f').ravel()); o.data.update()
     turn(a, 1, **{k: (0, 0, 0) for k in pose}); turn(a, frames[0], **pose); place = Matrix.Translation(at) @ Matrix.Rotation(math.radians(turn_z), 4, 'Z') @ Matrix.Diagonal([HEIGHT[who]] * 3 + [1]); reach(a, place, hands or {}, frames[0]); fists(a, grip or {}, frames[0]); S.frame_set(1); o.modifiers['Bones'].show_viewport = False; sk = skin_mesh(o); H = head_hair(who, o, co, sk, rng) if hair else []; H += cap(sk, palette(who)['cap'], palette(who)['cap']) if who == 'rauf' else []
-    if clothes: worn = suit(who, o, base, W, a, {'ali': 'jacket', 'nigar': 'suit', 'rauf': 'hoodie'}[who], palette(who), frames); wear and wear(who, worn[1], a)
+    if clothes: worn = suit(who, o, base, W, a, {'ali': 'jacket', 'nigar': 'suit', 'rauf': 'hoodie'}[who], palette(who), frames); wear and wear(who, worn[1], a); below and legs(who, o, base, W, a, palette(who), who, frames)
     S.frame_set(sum(frames)); o.modifiers['Bones'].show_viewport = True; bpy.context.view_layer.update(); b = a.pose.bones['spine.006']; M = b.matrix @ b.bone.matrix_local.inverted()
     for h in H: h.matrix_world = M @ h.matrix_world
     if clothes: hide_under(o, W, who)
@@ -134,11 +153,11 @@ def reach(a, place, hands, f):
         d.normalize(); T = A + d * n; side = (inv @ Vector(elbow)) - A; side = (side - d * side.dot(d)).normalized(); c = (la * la + n * n - lb * lb) / (2 * la * n); E = A + d * la * c + side * la * math.sqrt(max(0, 1 - c * c)); y1, y2 = (E - A).normalized(), (T - E).normalized(); x = y2.cross(y1).normalized()
         def put(b, y, x_):
             x_ = (x_ - y * x_.dot(y)).normalized(); W = Matrix((x_, y, x_.cross(y))).transposed(); q = (par(b).to_3x3().normalized().inverted() @ W).to_quaternion(); b.rotation_mode = 'QUATERNION'; b.rotation_quaternion = (1, 0, 0, 0); b.keyframe_insert('rotation_quaternion', frame=1); b.rotation_quaternion = q; b.keyframe_insert('rotation_quaternion', frame=f); S.frame_set(f); bpy.context.view_layer.update()
-        y = (r3 @ Vector(way)).normalized(); z = -(r3 @ Vector(back)); z = (z - y * z.dot(y)).normalized(); xh = y.cross(z); put(u, y1, x); x2 = x - y2 * x.dot(y2); t = (xh - y2 * xh.dot(y2)); x2.normalize(); t.normalize(); half = (x2 + t); put(l, y2, half if half.length > .4 else x2); put(h, y, xh)   # the forearm shares the twist of the hand
+        y = (r3 @ Vector(way)).normalized(); z = r3 @ Vector(back); z = (z - y * z.dot(y)).normalized(); xh = y.cross(z); put(u, y1, x); x2 = x - y2 * x.dot(y2); t = (xh - y2 * xh.dot(y2)); x2.normalize(); t.normalize(); half = (x2 + t); put(l, y2, half if half.length > .4 else x2); put(h, y, xh)   # the forearm shares the twist of the hand
 def fists(a, grip, f):
     """grip = {'R': dict(index=(20, 30, 20), ..., thumb=((x, y, z), ...), spread=0)}: how far each joint is closed."""
     for s, g in grip.items():
         for n, v in g.items():
-            for j, r in enumerate(v): b = ('thumb' if n == 'thumb' else 'f_' + n) + f'__0{j + 1}_{s}'; r = r if isinstance(r, tuple) else (r, 0, 0); turn(a, 1, **{b: (0, 0, 0)}); turn(a, f, **{b: r})
+            for j, r in enumerate(v): b = ('thumb' if n == 'thumb' else 'f_' + n) + f'__0{j + 1}_{s}'; r = (r[0] * (1 if n == 'thumb' else -1), *r[1:]) if isinstance(r, tuple) else (r if n == 'thumb' else -r, 0, 0); turn(a, 1, **{b: (0, 0, 0)}); turn(a, f, **{b: r})
 RELAX = dict(index=(14, 18, 10), middle=(20, 24, 14), ring=(25, 28, 16), pinky=(30, 30, 18), thumb=(6, 8, 10))
 PINCH = dict(index=(42, 38, 18), middle=(48, 44, 22), ring=(56, 52, 28), pinky=(60, 55, 30), thumb=(14, 14, 18))

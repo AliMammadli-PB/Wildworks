@@ -10,6 +10,9 @@ touches or was asked to touch. This file states facts found; it is not legal adv
 ## Opening film (Art/film)
 - Plane, canopies (in the air and fallen), pack, receiver, goose, feathers, the three figures: our own, `Art/blender/film.py`. No real maker's name or registration.
 - Under the figures' clothes: MakeHuman's base mesh, default skeleton and weights (`Art/makehuman`), released as CC0 by the MakeHuman team / Data Collection AB; each file says so. Not the supplied main character.
+- The friends in the film (Əli, Nigar, Rauf): "Reom" from CharMorph, mesh by ComplexAce, morphs and textures by Hope, CC-BY (the character's own config.yaml; it names no version): https://github.com/Upliner/CharMorph-db. The credit must go with every release of the film.
+- The old man in the film: "Einar Rig (CC-BY) Blender Foundation | studio.blender.org"; that line must go with every release of the film.
+- Skies, grounds and hangar in the film: Poly Haven, CC0.
 - `GX_Friends` (`Art/blender/friends.py`, then `Art/blender/friends_boat.py`): the boat is our own; Rauf and Nigar are the film's people, Microsoft Rocketbox avatars, MIT (see "People: Microsoft Rocketbox avatars" below).
 - `GX_Bag` (`Art/blender/bag.py`): our own shape; surfaces drawn by the script or CC0 (Poly Haven linen and leather). Not the survival character's rucksack.
 - `GX_OutcropClay` (`Art/blender/clay.py`): our own shape; surfaces mud_cracked_dry_riverbed_002 and brown_mud_03 (Poly Haven, CC0).

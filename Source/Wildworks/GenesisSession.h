@@ -545,15 +545,30 @@ public:
 	void MovePack(int32 From,int32 To);
 	void TrashItem();
 	void PackTick(class APlayerController* PC);
+	// The small menu beside a thing, opened with the right button (GenesisPackMenu.cpp). While PackTrash names the same thing it asks whether to destroy it.
+	FName PackMenu;       // the thing it is open for; none: closed
+	bool bPackMenuChest=false,bPackSlide=false; // the thing lies in the chest and not in the pack; the bar is being pulled
+	int32 PackMenuN=0;    // how many
+	FVector2D PackMenuAt=FVector2D::ZeroVector; // beside this
+	TArray<int32> PackMenuRows() const;
+	int32 PackMenuHas() const; // how many there are at most, 0 when it is gone
+	void OpenPackMenu(FName Item,bool bChest,FVector2D At,int32 N,bool bAsks=false);
+	void ClosePackMenu();
+	void PackMenuDo(int32 Row1);
+	void PackMenuAnswer(); // yes, destroy it
+	void PackMenuClick(float X,float Y);
+	bool PackMenuTick(class APlayerController* PC); // true while it is open
+	void DrawPackMenu(struct FGXWare& Ware);
 	// The window of a chest (GenesisChest.cpp).
 	int32 ChestOpen=0;    // the Id of the chest whose window is open instead of the craft window
-	int32 ChestPage=0,ChestMuch=3; // as PackMuch
+	int32 ChestPage=0;
 	bool bChestSide=false; // what is dragged came out of the chest
 	FGXUnit* ChestHere() const;
 	int32 ChestMove(FName Item,int32 N,bool bTell=true); // every change of a chest by hand; N below 0: out of it
 	void ChestAll(bool bIn); // in: of what already lies there
 	void OpenChest(int32 Id);
 	void ChestKey(int32 Key);
+	FName ChestLies(int32 Hit) const; // what lies in that cell of the window
 	void ChestClick(float X,float Y,float W);
 	void ChestTick(class APlayerController* PC);
 	void DrawChest(AWWHUD& H,float W,float K);

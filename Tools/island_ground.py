@@ -113,7 +113,8 @@ float cl=RAMP(1-N.z+(b-.5)*.14,.23,.1)*(1-sand);
 [branch] if(cl>.01)   // steep: rock, from the east and from the south
 {
   float e=dry>.4?12:10, z=420; float2 k2=pow(abs(N.xy)+1e-3,4); k2/=k2.x+k2.y;
-  float2 u1=float2(P.y,-Z)/z, u2=float2(P.x,-Z)/z, x1=float2(DX.y,-DZ.x)/z, y1=float2(DY.y,-DZ.y)/z, x2=float2(DX.x,-DZ.x)/z, y2=float2(DY.x,-DZ.y)/z;
+  const float tall=1.4;   // seen from the side a slope of forty degrees is drawn out by half along its fall, in long grey streaks: height counts for more, and only a sheer wall gets its beds a little thin
+  float2 u1=float2(P.y,-Z*tall)/z, u2=float2(P.x,-Z*tall)/z, x1=float2(DX.y,-DZ.x*tall)/z, y1=float2(DY.y,-DZ.y*tall)/z, x2=float2(DX.x,-DZ.x*tall)/z, y2=float2(DY.x,-DZ.y*tall)/z;
   float2 wave=(Nz.SampleLevel(NzSampler,P/9000,6).rg-.5)*.9+(Nz.SampleLevel(NzSampler,P/1900,6).rg-.5)*.22; u1+=wave; u2+=wave;   // only the large swell of the noise: its fine part folded the rock into streaks. the beds of the rock rise and sink: dead level, the same four metres drew stripes round every hill
   float3 c1=0; float farc=saturate((Depth-700)/3500);   // from afar five times larger here too, and sooner
   [branch] if(farc<1) c1+=(C.SampleGrad(CSampler,float3(u1,e),x1,y1).rgb*k2.x+C.SampleGrad(CSampler,float3(u2,e),x2,y2).rgb*k2.y)*(1-farc);

@@ -69,12 +69,13 @@ static FVector2D SettingPos(const TArray<FWWSettingRow>& Rows,int Index,float W,
 	if(Section(Rows,Index)!=Open)return {-9999,-9999};
 	return {W*.5-272,214.+SettingStep(Rows,Open)*(Index-Open-1)}; // a row, 896 wide, 6 lower than the step
 }
-// Under the sections: back to the game, to the title screen, out of the game. On the title screen only the first.
-static FBox2D SideButton(int I,float W){return FBox2D(FVector2D(W*.5-624,772.+66*I),FVector2D(W*.5-324,828.+66*I));}
+// Under the sections: back to the game, to the title screen, out of the game, and above them (3) the places to save in. On the title screen only the first.
+static FBox2D SideButton(int I,float W){const double Y=I==3?706.:772.+66*I;return FBox2D(FVector2D(W*.5-624,Y),FVector2D(W*.5-324,Y+56));}
 static bool IsAction(const FWWSettingRow& Row){return Row.Value()==WWT(TEXT("press right arrow"));}
 void UGenesisSession::Click(float X,float Y,float W)
 {
 	if(Title && !C->bMenu){TitleClick(X,Y,W);return;}
+	if(bSlots){SlotClick(X,Y,W);return;}
 	if(Dead>0){DeadClick(X,Y,W);return;}
 	if(C->bOwuiOpen||!WWKeyWait.IsNone())return;
 	if(C->bMenu)
@@ -92,11 +93,12 @@ void UGenesisSession::Click(float X,float Y,float W)
 			else if(X>P.X+520)C->MenuNav(0,IsAction(Rows[I])||X>P.X+708?1:-1);
 			break;
 		}
-		for(int I=0;I<(Title?1:3);I++)
+		for(int I=0;I<(Title?1:4);I++)
 		{
 			if(!SideButton(I,W).IsInside(FVector2D(X,Y)))continue;
 			C->Sound(C->UiSelect,.6f);
 			if(I==0)Command(15);
+			else if(I==3)OpenSlots();
 			else if(I==1)UGameplayStatics::OpenLevel(C,FName(TEXT("/Game/Maps/AnimQA")),true,TEXT("game=/Script/Wildworks.WWGameMode")); // no ?gxplay: the title screen
 			else FPlatformMisc::RequestExit(false);
 		}
@@ -210,6 +212,7 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
 		Print(GX("Enter    Keç","Enter    Skip","Enter    Atla"),W-212,1015,Muted,.84);return;
 	}
 	if(C->bOwuiOpen)return;
+	if(bSlots){DrawSlots(H,W,K);return;}
 	if(C->bMenu)
 	{
 		Box(0,0,W,1080,FLinearColor(0,.007,.011,.78));
@@ -259,12 +262,12 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
 				Print(TEXT(">"),P.X+864,P.Y+12,On?Copper:Muted);
 			}
 		}
-		for(int I=0;I<(Title?1:3);I++)
+		for(int I=0;I<(Title?1:4);I++)
 		{
 			const FBox2D B=SideButton(I,W);
 			Box(B.Min.X,B.Min.Y,300,56,Soft);
-			Box(B.Min.X,B.Max.Y-2,300,2,I==2?Red:I?Line:Copper);
-			Print(I==0?(Title?GX("Geri","Back","Geri"):GX("Oyuna qayıt","Back to the game","Oyuna dön")):I==1?GX("Baş menyu","Main menu","Ana menü"):GX("Oyundan çıx","Quit the game","Oyundan çık"),B.Min.X+24,B.Min.Y+15,I?Muted:Text,1.);
+			Box(B.Min.X,B.Max.Y-2,300,2,I==2?Red:I==1?Line:Copper);
+			Print(I==0?(Title?GX("Geri","Back","Geri"):GX("Oyuna qayıt","Back to the game","Oyuna dön")):I==1?GX("Baş menyu","Main menu","Ana menü"):I==3?GX("Yadda saxla","Save game","Oyunu kaydet"):GX("Oyundan çıx","Quit the game","Oyundan çık"),B.Min.X+24,B.Min.Y+15,I==1||I==2?Muted:Text,1.);
 		}
 		Print(WWT(TEXT("Up / Down select     Left / Right change     Esc close")),W/2-272,988,Muted,.8);
 		return;

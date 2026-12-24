@@ -37,6 +37,12 @@ class Track:
     def put(s, to, y, i):
         if i < 0: y = y[-i:]; i = 0
         y = y[:max(0, s.n - i)]; to[i:i + len(y)] += y
+    def music(s, path, db=-25.):
+        """The score of score.py; each shot takes its own piece of it."""
+        x = np.frombuffer(subprocess.run(['ffmpeg', '-v', 'error', '-i', path, '-f', 'f32le', '-ac', '2', '-ar', str(R), '-'], capture_output=True).stdout, 'f4').reshape(-1, 2).astype('f8'); x *= 10 ** (db / 20) / np.sqrt((x ** 2).mean()); t = 0.
+        for k, d in SECS.items():
+            if k in s.at: s.put(s.a, x[int(t * R):int((t + d) * R)], int(s.at[k] * R))
+            t += d
     def save(s, out):
         k = int(.12 * R); v = np.abs(s.v).max(1); c = np.concatenate([[0.], np.cumsum(v ** 2)]); i = np.arange(s.n); e = np.sqrt((c[np.minimum(i + k, s.n)] - c[np.maximum(i - k, 0)]) / (2 * k)); duck = 1 - .62 * np.clip(e / .04, 0, 1)   # the world steps back a little under a voice
         y = s.a * duck[:, None] + s.v; p = np.abs(y).max(); y = np.tanh(y * 1.05) if p > .9 else y; y *= min(1., .89 / np.abs(y).max()); e = int(.02 * R); y[:e] *= np.linspace(0, 1, e)[:, None]; y[-e:] *= np.linspace(1, 0, e)[:, None]
@@ -85,4 +91,4 @@ def score(T):
         T.bed('sea_surf', -42, 0, 5., .5, .8, 'lowpass=f=900'); b(g(fade(read('Fire')[R // 2:][:5 * R], .3, .5), -1), 5, 0); b(g(fade(read('wind_canopy')[5 * R:][:5 * R], .3, .5), -9), 5, 0); b(g(read('cricket_000'), -16), 4.5, .3)
         b(g(fade(read('radio_tuning_000', 'highpass=f=450,lowpass=f=2900')[:int(1.1 * R)], .01, .3), 7), 1.1, 1.33); b(g(fade(read('radio_shortwave', 'highpass=f=450,lowpass=f=2700')[7 * R:][:int(3.1 * R)], .4, .8), 2), 3.1, 1.9)
 if __name__ == '__main__':
-    P = argparse.ArgumentParser(); P.add_argument('words'); P.add_argument('out'); P.add_argument('--shots', default=','.join(SECS)); P.add_argument('--bare', action='store_true'); A = P.parse_args(); T = Track(A.shots.split(',')); score(T); T.save(A.out)
+    P = argparse.ArgumentParser(); P.add_argument('words'); P.add_argument('out'); P.add_argument('--shots', default=','.join(SECS)); P.add_argument('--bare', action='store_true'); P.add_argument('--music', default='', help='what score.py wrote'); A = P.parse_args(); T = Track(A.shots.split(',')); score(T); A.music and T.music(A.music); T.save(A.out)

@@ -454,6 +454,7 @@ void UGenesisSession::Command(int32 Key)
 	if(!bReady)return;
 	if (bFilm) return; // it has its own way out: any key, held
 	if (Title && !C->bMenu && Key!=20) { TitleKey(Key); return; }
+	if (bSlots && Key!=20) { SlotKey(Key); return; }
 	if (Intro>0) { if(Key==15||Key==9||Key==20)Intro=.001f;return; }
 	if (bReturn) { if(Key==1||Key==9||Key==15||Key==20){bReturn=false;DarkFor=.5f;C->Sound(C->UiSelect,.6f);}return; }
 	if (DarkFor>0) return;
@@ -763,7 +764,7 @@ void UGenesisSession::Tick(float Dt)
 		// The world turns slowly behind the menu.
 		PC->SetControlRotation(FRotator(-3,PC->GetControlRotation().Yaw+Dt*2.2f,0));
 		ToastTime-=Dt; S->Time+=Dt*.2f; WeatherTick(Dt);
-		if (bPlaced&&Title&&FParse::Param(FCommandLine::Get(),TEXT("gxclick"))) Play(0,SaveInfo[0].IsEmpty()); // dev: as if Continue (or New game, with no save) was clicked
+		if (bPlaced&&Title&&FParse::Param(FCommandLine::Get(),TEXT("gxclick"))) Play(0,!LastSlot(),LastSlot()?LastSlot():FMath::Max(1,FreeSlot())); // dev: as if Continue (or New game, with no save) was clicked
 		return;
 	}
 	Average=FMath::Lerp(Average,Dt,FMath::Min(.2f,Dt*3));

@@ -36,6 +36,7 @@ struct FGXPickup
 	FVector Fall=FVector::ZeroVector;
 	FTransform Hung; double DownAt=0; float Down=-1; // on its way down: where from, since when, how much of the way
 };
+struct FGXKept {bool bAny=false,bWhole=false;int32 Era=0,Mode=0;float Time=0;FDateTime When=FDateTime(0);}; // a saved game as its place shows it: there is a file, and it can be read
 UCLASS()
 class UGenesisSession : public UObject
 {
@@ -121,7 +122,7 @@ public:
 	bool bEndless=false; // dev, -gxkit: the pack has no bottom
 	bool bLedger=false;  // the factory window is open
 	bool bPointer=false, bReady=false, bRecorded=false, bContact=false;
-	// The title screen: 0 playing, 1 main rows, 2 new game (pick a map), 3 load game (pick a map).
+	// The title screen: 0 playing, 1 main rows, 2 new game (how to play it), 3 load game (the places), 4 new game with all places taken (pick one).
 	int32 Title=0, TitleRow=0, Map=0;
 	// A map with no single "Terrain" mesh (Electric Dreams: landscape, streamed in pieces). Everything the game stands on the
 	// ground is placed around Origin, and only once the pieces around the player have arrived (Populate).
@@ -161,14 +162,8 @@ public:
 	static float GXTimes(int32 I) {return I<=0?.5f:I==1?1.f:2.f;}
 	void Price();
 	void Grows();
-	bool TitleConfirm=false;      // a new game on a map that has a save asks once more
-	TArray<FString> SaveInfo;     // per map: stage and time played, empty when it has no save
-	FString BeforeInfo;           // the same of the save that is laid aside on the shore, before the choice (GenesisEnd.cpp)
-	int32 TitleCards() const;
-	FString PreviousInfo;         // and of the game that was laid aside when a new one began
-	bool bDropsOld=false;         // a new game now would put the present one in its place
+	bool TitleConfirm=false;      // what would write over a saved game asks once more
 	double TitleAsked=0;          // when it asked: the second half of a double click is no answer
-	TArray<int32> TitleExtras() const; // the cards beside the map on the load screen: 1 before the choice, 2 the game laid aside
 	bool SaveLost=false;          // there is one, and none of its files can be read
 	UPROPERTY() TArray<TObjectPtr<class UTexture2D>> MapArt;
 	UPROPERTY() TObjectPtr<UTexture2D> BuildSupplies;
@@ -519,7 +514,7 @@ public:
 	void TitleChoose();
 	void TitleClick(float X,float Y,float W);
 	void DrawTitle(AWWHUD& H,float W,float K);
-	void Play(int32 Index,bool Fresh);
+	void Play(int32 Index,bool Fresh,int32 N,bool bBefore=false); // N: the place
 	FString Toast,Slot,Hint;
 	FRandomStream Random{8523};
 	TArray<float> Samples;
@@ -531,13 +526,32 @@ public:
 	static bool WriteSave(const FString& To,TArray<uint8> Data);
 	static UGenesisSave* ReadSave(const FString& From,UGenesisCatalog* Book); // the first of them that can be read, or null
 	static bool HasSave(const FString& Name); // is there any of them, readable or not?
-	static constexpr float GXBarelyPlayed=600; // seconds
 	static void MoveSave(const FString& From,const FString& To);
-	static void PutAside(const FString& Name,UGenesisCatalog* Book); // for a new game: the old one becomes <name>_previous
-	static void SwapSave(const FString& Name);
+	static void CopySave(const FString& From,const FString& To); // To is gone if there is no From
+	static FGXKept PeekSave(const FString& Name,UGenesisCatalog* Book); // read once, and again only when the file has changed
 	static void WipeSave(const FString& Name,UGenesisCatalog* Book); // for a new game. What cannot be read is put aside as <name>_damaged: it may be mended, or be from a newer game
 	int32 DiskTest();
-	void Save(bool Wait=false,const TCHAR* Aside=TEXT("")); // the file is written aside; Wait: be back only when it lies on the disk. Aside: a copy under another name, which the ordinary save leaves alone
+	bool Save(bool Wait=false,const TCHAR* Aside=TEXT(""),int32 To=0); // the file is written aside; Wait: be back only when it lies on the disk. Aside: a copy under another name, which the ordinary save leaves alone. To: another of the sixteen places than the one that is played
+	// The sixteen places (GenesisSlots.cpp).
+	static constexpr int32 SlotCount=16;
+	int32 SlotNo=1; // the one this game is written into
+	bool bFromFile=false; // this game was read from the disk, or its file could not be
+	bool bSlots=false; // the page is open in the pause menu
+	TArray<FGXKept> Kept,Shore; // per place: the game, and the one from before the choice on the shore (GenesisEnd.cpp)
+	FString SlotTold;
+	static FString SlotFile(const FString& Of,int32 N);
+	void LookAtSlots();
+	int32 LastSlot() const;
+	int32 FreeSlot() const;
+	void HouseOld();
+	bool SaveTo(int32 N);
+	void OpenSlots();
+	FBox2D SlotBox(int32 I,float W) const;
+	bool HasStrip(int32 I) const;
+	void SlotKey(int32 Key);
+	void SlotClick(float X,float Y,float W);
+	void SlotChoose();
+	void DrawSlots(AWWHUD& H,float W,float K);
 	void Command(int32 Key);
 	void Option(int32 N);
 	void Click(float X,float Y,float W);

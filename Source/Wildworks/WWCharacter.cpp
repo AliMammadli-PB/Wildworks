@@ -1140,7 +1140,7 @@ void AWWCharacter::SendReport(const FString& Text)
 void AWWCharacter::MenuNav(int32 Rows, int32 Dir)
 {
 	if (!WWKeyWait.IsNone()) return;
-	if (Genesis && !bMenu) { Genesis->Command(Rows ? (Rows>0 ? 12:11) : (Dir>0 ? 3:10)); return; }
+	if (Genesis && (!bMenu || Genesis->bSlots)) { Genesis->Command(Rows ? (Rows>0 ? 12:11) : (Dir>0 ? 3:10)); return; }
 	if (!bMenu) return;
 	const TArray<FWWSettingRow>& All = WWSettingRows();
 	for (int32 i = 0; Rows && i < All.Num(); ++i) // step over section headings

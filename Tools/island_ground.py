@@ -113,29 +113,24 @@ float grain=sandy*saturate(1-(Depth-260)/700);
 }
 { float3 sc=saturate(col*1.22); col=lerp(col,lerp(dot(sc,.3333)*float3(.96,1,1.05),sc,.35),sn); }   // snow is white, blue in its hollows; the scans carry a brown grain
 float cl=RAMP(1-N.z+(b-.5)*.14,.23,.1)*(1-sand);
-[branch] if(cl>.01)   // steep: rock, from the east, from the south and from above. From the sides alone a slope of forty degrees was drawn askew, in long streaks
+[branch] if(cl>.01)   // steep: rock, from the east, from the south, and from above with its beds laid across the slope. From the sides alone a slope of forty degrees was drawn askew, in long streaks
 {
-  float e=dry>.4?12:10, z=420; float3 k3=pow(abs(N)+1e-3,6); k3/=dot(k3,1);
-  float2 u1=float2(P.y,-Z)/z, u2=float2(P.x,-Z)/z+.45, x1=float2(DX.y,-DZ.x)/z, y1=float2(DY.y,-DZ.y)/z, x2=float2(DX.x,-DZ.x)/z, y2=float2(DY.x,-DZ.y)/z;
-  float wave=(Nz.SampleLevel(NzSampler,P/9000,6).g-.5)*.9+(Nz.SampleLevel(NzSampler,P/1900,6).g-.5)*.12; u1.y+=wave; u2.y+=wave;   // only the large swell of the noise: its fine part folded the rock into streaks. the beds of the rock rise and sink: dead level, the same four metres drew stripes round every hill
-  float3 c1=0, r1=0, b3=0; float farc=saturate((Depth-700)/3500);   // from afar five times larger here too, and sooner
+  float e=dry>.4?12:10, z=420, sx=N.x<0?-1:1, sy=N.y<0?-1:1; float3 k3=pow(abs(N)+1e-3,6); k3/=dot(k3,1);
+  float side=k3.x/(k3.x+k3.y); float4 k4=float4(k3.xy,k3.z*side,k3.z*(1-side)), s4=-9;
+  float2 u4[4]={float2(P.y,-Z)/z, float2(P.x,-Z)/z+.45, float2(P.y,sx*P.x)/z+.2, float2(P.x,sy*P.y)/z+.65}, x4[4]={float2(DX.y,-DZ.x)/z, float2(DX.x,-DZ.x)/z, float2(DX.y,sx*DX.x)/z, float2(DX.x,sy*DX.y)/z}, y4[4]={float2(DY.y,-DZ.y)/z, float2(DY.x,-DZ.y)/z, float2(DY.y,sx*DY.x)/z, float2(DY.x,sy*DY.y)/z};
+  float wave=(Nz.SampleLevel(NzSampler,P/9000,6).g-.5)*.9+(Nz.SampleLevel(NzSampler,P/1900,6).g-.5)*.12; u4[0].y+=wave; u4[1].y+=wave;   // only the large swell of the noise: its fine part folded the rock into streaks. the beds of the rock rise and sink: dead level, the same four metres drew stripes round every hill
+  float3 c1=0, r1=0, b3=0, r4[4]; float farc=saturate((Depth-700)/3500);   // from afar five times larger here too, and sooner
   const float big=.183, sway=.37;
-  [branch] if(k3.z<.96)
+  [unroll] for(int d=0;d<4;d++) { r4[d]=0; [branch] if(k4[d]>.04) { r4[d]=A.SampleGrad(ASampler,float3(u4[d],e),x4[d],y4[d]).rgb; s4[d]=k4[d]+r4[d].b*.5; } }
+  float4 f4=max(s4-(max(max(s4.x,s4.y),max(s4.z,s4.w))-.12),0); f4/=dot(f4,1);   // where two meet, the one that stands higher there shows: laid over each other they looked woven
+  [unroll] for(int g4=0;g4<4;g4++) [branch] if(f4[g4]>.004)
   {
-    [branch] if(farc<1) c1+=(C.SampleGrad(CSampler,float3(u1,e),x1,y1).rgb*k3.x+C.SampleGrad(CSampler,float3(u2,e),x2,y2).rgb*k3.y)*(1-farc);
-    [branch] if(farc>0) c1+=(C.SampleGrad(CSampler,float3(u1*big+sway,e),x1*big,y1*big).rgb*k3.x+C.SampleGrad(CSampler,float3(u2*big+sway,e),x2*big,y2*big).rgb*k3.y)*farc;
-    r1=A.SampleGrad(ASampler,float3(u1,e),x1,y1).rgb*k3.x+A.SampleGrad(ASampler,float3(u2,e),x2,y2).rgb*k3.y;
-    float3 b1=UnpackNormalMap(B.SampleGrad(BSampler,float3(u1,e),x1,y1)).xyz, b2=UnpackNormalMap(B.SampleGrad(BSampler,float3(u2,e),x2,y2)).xyz;
-    b3=float3(b1.y*-sign(N.x)*k3.x+b2.x*k3.y, b1.x*k3.x+b2.y*-sign(N.y)*k3.y, b1.z*k3.x+b2.z*k3.y);
+    float2 v=u4[g4], vx=x4[g4], vy=y4[g4];
+    [branch] if(farc<1) c1+=C.SampleGrad(CSampler,float3(v,e),vx,vy).rgb*f4[g4]*(1-farc);
+    [branch] if(farc>0) c1+=C.SampleGrad(CSampler,float3(v*big+sway,e),vx*big,vy*big).rgb*f4[g4]*farc;
+    float3 b1=UnpackNormalMap(B.SampleGrad(BSampler,float3(v,e),vx,vy)).xyz;
+    r1+=r4[g4]*f4[g4]; b3+=(g4==0||g4==2?float3(b1.y*sx,b1.x,b1.z):float3(b1.x,b1.y*sy,b1.z))*f4[g4];   // down the picture is down the slope
   }
-  else k3.z=1;
-  [branch] if(k3.z>.04)
-  {
-    [branch] if(farc<1) c1+=C.SampleGrad(CSampler,float3(P/z,e),DX/z,DY/z).rgb*k3.z*(1-farc);
-    [branch] if(farc>0) c1+=C.SampleGrad(CSampler,float3(P/z*big+sway,e),DX/z*big,DY/z*big).rgb*k3.z*farc;
-    r1+=A.SampleGrad(ASampler,float3(P/z,e),DX/z,DY/z).rgb*k3.z; b3+=UnpackNormalMap(B.SampleGrad(BSampler,float3(P/z,e),DX/z,DY/z)).xyz*k3.z;
-  }
-  else { c1/=1-k3.z; r1/=1-k3.z; }
   b3=normalize(b3); if(e<11) c1=CALM(c1);
   float g=saturate(cl+(r1.b-o.b)*2*cl*(1-cl));
   col=lerp(col,c1*lerp(.8,1.12,n60.r),g); nor=lerp(nor,b3*float3(1.3,1.3,1),g); o=lerp(o,r1,g);

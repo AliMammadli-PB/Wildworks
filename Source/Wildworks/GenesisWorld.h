@@ -308,7 +308,13 @@ public:
 	bool Knows(const FGenesisDef& D) const {return D.Era<=Age()&&(!D.Page||Found.Contains(D.Page-1))&&!Kept(D.Item);}
 	FName Product(const FGXUnit& U) const; // what comes out of it; none for a chest, a splitter or a generator
 	bool Full(const FGXUnit& U,FName K) const; // no room for one more K
-	bool Adopt(FGXUnit& U,FName K); // an idle machine takes up a known recipe that uses K
+	const FGenesisDef* Learns(const FGXUnit& U,FName K) const; // the known recipe that uses K which an idle machine would take up
+	bool Adopt(FGXUnit& U,FName K); // and it does
+	bool Gives(const FGXUnit& U,bool Pipe) const; // has it a door a belt (or a pipe) can leave by,
+	bool Takes(const FGXUnit& U,bool Pipe) const; // or come in by?
+	bool Sends(const FGXUnit& A,const FGXUnit& B,bool Pipe) const; // would a belt or a pipe from A to B carry anything?
+	static bool Moves(const FGXLink& L); // a belt: is there anything on it that can still move on, or is it empty? Its rubber stands when all of it queues
+	void Mend(); // belts of older saves that were laid from a chest to a miner, and so ran the wrong way
 	static bool Liquid(FName K) {return K=="Water"||K=="Oil"||K=="Fuel";}
 	static float BurnSeconds(FName K) {return K=="Wood"?300.f:120.f;} // one log or one branch on a campfire
 	bool Validate();

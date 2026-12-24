@@ -405,11 +405,13 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
 					Point(*Bank,GX("Gil yatağı","Clay bank","Kil yatağı"),DepositTint("Clay"));
 			if(FVector Bush;WantsBerries(Bush))Point(Bush,Name("Berry"),Red);
 		}
+		if(C->bBuild)DrawPorts(H,W,K);
+		else DrawFull(H,K);
 		Box(W/2-2,538,4,4,Text);
 		FString Msg;
 		if(C->bBuild)
 		{
-			Msg=Name(Building)+(Preview.IsValid()?GX("    R   Döndər    LMB   Qur","    R   Rotate    LMB   Build","    R   Döndür   LMB   Kur"):StartId?GX("    Giriş seç","    Select input","    Giriş seç"):GX("    Çıxış seç","    Select output","    Çıkış seç"));
+			Msg=Name(Building)+(Preview.IsValid()?GX("    R   Döndər    LMB   Qur","    R   Rotate    LMB   Build","    R   Döndür   LMB   Kur"):Building=="Wire"?(StartId?GX("    İkinci yuvanı seç","    Select the second socket","    İkinci prizi seç"):GX("    Yuva seç","    Select a socket","    Priz seç")):!StartId?GX("    Çıxış və ya giriş seç","    Select an output or an input","    Çıkış veya giriş seç"):StartOut?GX("    Giriş seç","    Select input","    Giriş seç"):GX("    Çıxış seç","    Select output","    Çıkış seç"));
 			if(Building=="Platform"&&Raise>0)Msg+=FString::Printf(TEXT("    +%d m"),Raise/100);
 			if(Building=="Platform")Msg+=GX("    Təkər   Hündürlük","    Wheel   Height","    Teker   Yükseklik");
 			if(Building=="RoofSlope"||Building=="RoofPeak")Msg+=GX("    Təkər   Bir və ya iki tərəfə","    Wheel   One fall or two","    Teker   Tek veya çift eğim");
@@ -472,7 +474,7 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
 				const float Pace=S->Pace(*U);
 				const bool Marked=Def.Seconds>0&&!UGenesisSave::Relay(U->Kind);
 				Print(Name(U->Kind)+(!Marked?TEXT(""):U->Mark==3?TEXT("  III"):U->Mark==2?TEXT("  II"):TEXT("  I")),X+16,Y+8,Copper,1.1f);
-				if(UGenesisSave::Store(U->Kind)){int32 N=0;for(const auto& Held1:U->Input)N+=Held1.Count;Print(FString::Printf(TEXT("%d / %d"),N,UGenesisSave::ChestRoom),X+(Def.Power?290:420),Y+9,Muted,.92f);}
+				if(UGenesisSave::Store(U->Kind)){int32 N=0;for(const auto& Held1:U->Input)N+=Held1.Count;Print(FString::Printf(TEXT("%d / %d"),N,UGenesisSave::ChestRoom),X+(Def.Power?290:420),Y+9,N>=UGenesisSave::ChestRoom?Red:Muted,.92f);if(N>=UGenesisSave::ChestRoom)Print(GX("DOLU","FULL","DOLU"),X+(Def.Power?230:350),Y+9,Red,.92f);}
 				if(Def.Power)Print(FString::Printf(TEXT("%+.0f kW"),Def.Power*(Def.Power<0?U->Rate():1.f)),X+420,Y+9,Def.Power>0?Green:Muted,.92f);
 				Y+=54;
 				if(U->Kind=="Tank")

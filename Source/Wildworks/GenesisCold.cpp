@@ -112,6 +112,8 @@ FString UGenesisSession::Why(const FGXUnit& U) const
 			:FString::Printf(TEXT("%s   %.0f / %.0f kW"),*GX("Elektrik çatmır","Not enough power","Elektrik yetmiyor"),U.Supply,U.Demand);
 	int32 Made=0;
 	for (const auto& T:U.Output) Made+=T.Count;
+	if (Made>=16) for (const auto& L:S->Links) if (L.From==U.Id&&UGenesisSave::Laid(L.Kind)&&S->Units.IsValidIndex(L.B)&&UGenesisSave::Store(S->Units[L.B].Kind)&&S->Full(S->Units[L.B],S->Product(U)))
+		return Name(S->Units[L.B].Kind)+GX(" doludur: boşalt, iş özü davam edəcək"," is full: empty it and the work goes on by itself"," dolu: boşalt, iş kendiliğinden sürer");
 	if (Made>=16) return GX("Çıxışı doludur: lent və ya boru qoş, ya da götür","Its output is full: add a belt or a pipe, or take it","Çıkışı dolu: bant ya da boru bağla, ya da al");
 	if (const auto* R=S->Recipe(U))
 	{

@@ -51,12 +51,12 @@ void UGenesisSession::SpawnUnit(const FGXUnit& U)
 	if (V.Part.IsValid()) V.Part->GetStaticMeshComponent()->SetCastShadow(true);
 	if (U.Kind=="Door") V.Part=Spawn("DoorFrame",U.Pos,U.Yaw); // stays while the leaf swings
 }
-void UGenesisSession::AddLink(int32 From,int32 To,FName Kind)
+void UGenesisSession::AddLink(int32 From,int32 To,FName Kind,int32 Out,int32 In)
 {
 	auto& L=S->Links.AddDefaulted_GetRef();
 	L.From=From;L.To=To;L.Kind=Kind;
 	S->Connect();
-	if (UGenesisSave::Laid(Kind)) {L.Out=-1;L.In=-1;L.Out=FMath::Max(0,FreeGate(S->Units[L.A],true));L.In=FMath::Max(0,FreeGate(S->Units[L.B],false,Kind=="Pipe"));}
+	if (UGenesisSave::Laid(Kind)) {L.Out=-1;L.In=-1;L.Out=FMath::Max(0,FreeGate(S->Units[L.A],true,Kind=="Pipe",Out));L.In=FMath::Max(0,FreeGate(S->Units[L.B],false,Kind=="Pipe",In));}
 	SpawnLink(L);
 }
 void UGenesisSession::UpdateVisuals()
@@ -131,7 +131,7 @@ FString UGenesisSession::Sources() const
 }
 void UGenesisSession::Select(FName K)
 {
-	Building=K; C->BuildPick=1; StartId=0;
+	Building=K; C->BuildPick=1; StartId=0;StartGate=-1;StartOut=true;
 	Yaw=FMath::GridSnap(C->GetControlRotation().Yaw,90.);
 	if(Preview.IsValid())Preview->Destroy();
 	Preview.Reset();
@@ -340,6 +340,8 @@ void UGenesisSession::LookAt()
 	}
 	if(!C->bBuild&&Pickup<0&&Unit<0&&!Cast<AWWResourceNode>(Focus.Get())&&Focus.Get()!=Station.Get())FindLink(P,D,Hit?H.Distance+20:350);
 	Valid=false; Support=0;
+	Ports.Reset();PortHot=-1;
+	if (C->bBuild&&!Preview.IsValid()&&!Building.IsNone()) AimPort(P,D);
 	if (!Preview.IsValid())return;
 	if (Building=="Platform"||Building=="Ramp"){AimDeck(Hit,H);return;}
 	Preview->SetActorHiddenInGame(!Hit);
@@ -439,7 +441,7 @@ void UGenesisSession::LookAt()
 			Valid=Flat&&!Floor&&Deep>22&&Deep<115&&Level(Placement,Yaw,K,45);
 		}
 		else if(K=="Pump")Valid=Flat&&(Ground?Placement.Z<-120:PumpWater(Placement)&&Level(Placement,Yaw,K,26));
-		else if (Flat) Valid&=Level(Placement,Yaw,K,K=="CableTower"?70:K=="TruckStop"||K=="Greenhouse"?35:K=="OilRig"?20:13); // a tower's foot goes deep
+		else if (Flat) Valid&=Level(Placement,Yaw,K,K=="CableTower"?70:K=="TruckStop"||K=="Greenhouse"?35:K=="OilRig"?20:K=="Chest"?22:13); // a tower's foot goes deep, and a chest stands on skids
 		if (K=="Miner"||K=="OilRig"||K=="Pump"||K=="Forester") Valid&=Flat; // these reach into the ground: a deck is in the way
 		if (K=="Forester") Valid&=Grove(Placement)>=GroveFirs;
 		if (K=="Miner")
@@ -466,6 +468,8 @@ void UGenesisSession::LookAt()
 	if(WallPiece(K))Half.Y-=10;
 	if (K=="Base"){Half.Z=5;}
 	if (K=="Roof"||K=="Floor")Half.X=Half.Y=142; // the beams at its edge lie in those of its neighbour
+	FVector Middle=Centre;
+	if (K=="Chest") if (const double Sunk=FMath::Max(0.,Bounds.BoxExtent.Z-Bounds.Origin.Z);Sunk>0) {Half.Z-=Sunk/2;Middle.Z+=Sunk/2;} // its skids go into the ground
 	Half=(Half-FVector(2)).ComponentMax(FVector(1));
 	FCollisionQueryParams Check;
 	if (Ground)Check.AddIgnoredActor(Ground->GetOwner());
@@ -477,7 +481,7 @@ void UGenesisSession::LookAt()
 		for (const auto& A:RoofTrim) if (A.IsValid()) Check.AddIgnoredActor(A.Get());
 		Half.X=Half.Y=130;Half.Z-=10;
 	}
-	Valid&=!Blocked(K=="Base"?Placement-FVector(0,0,5):Centre,R,Half,Check);
+	Valid&=!Blocked(K=="Base"?Placement-FVector(0,0,5):Middle,R,Half,Check);
 	Valid&=FVector::Dist(Placement,P)<1250 && CanMake(*S->Def(K));
 	ShowValid();
 }
@@ -500,18 +504,32 @@ void UGenesisSession::Place()
 			Feedback(Name(U->Kind)+FString::Printf(TEXT("   %d / %d   "),S->Wires(U->Id),UGenesisSave::Sockets(U->Kind))+Tr(TEXT("Boş yuva yoxdur. Dirək qoy"),TEXT("No free socket. Add a pole"),TEXT("Boş priz yok. Direk koy")));
 			return;
 		}
-		if(!StartId){StartId=U->Id;return;}
+		const FGXPort* Hot=Ports.IsValidIndex(PortHot)&&Ports[PortHot].At==Unit?&Ports[PortHot]:nullptr;
+		if(!StartId){StartId=U->Id;StartGate=Hot?Hot->N:-1;StartOut=!Hot||Hot->Out;C->Sound(C->UiMove,.35f);return;}
 		if(!S->Index.Contains(StartId)){StartId=0;return;}
-		const auto& Source=S->Units[S->Index[StartId]];
+		// Whichever end was shown first, a belt runs from what makes the thing to what takes it.
+		int32 First=StartId,GateOut=StartOut?StartGate:-1,GateIn=Hot&&!Hot->Out?Hot->N:-1;
+		if (UGenesisSave::Laid(Building)&&U->Id!=StartId)
+		{
+			const bool bLiquid=Building=="Pipe";
+			const auto& Begun=S->Units[S->Index[StartId]];
+			const bool On=S->Sends(Begun,*U,bLiquid),Back=S->Sends(*U,Begun,bLiquid);
+			if (Back&&(!On||!StartOut))
+			{
+				GateOut=Hot&&Hot->Out?Hot->N:-1;GateIn=StartOut?-1:StartGate;
+				First=U->Id;Unit=S->Index[StartId];U=Target();
+			}
+		}
+		const auto& Source=S->Units[S->Index[First]];
 		// A belt laid over another between the same two things takes its place.
 		if (UGenesisSave::IsBelt(Building))
 		{
-			const int32 Old=S->Links.IndexOfByPredicate([&](const FGXLink& L){return UGenesisSave::IsBelt(L.Kind)&&L.Kind!=Building&&L.From==StartId&&L.To==U->Id;});
-			if (Old>=0&&CanMake(D)) EraseLink(Old);
+			const int32 Old=S->Links.IndexOfByPredicate([&](const FGXLink& L){return UGenesisSave::IsBelt(L.Kind)&&L.Kind!=Building&&L.From==First&&L.To==U->Id;});
+			if (Old>=0&&CanMake(D)) {GateOut=S->Links[Old].Out;GateIn=S->Links[Old].In;EraseLink(Old);}
 		}
-		if (Air&&!Rope&&S->Links.ContainsByPredicate([&](const FGXLink& L){return L.Kind=="Air"&&L.From==StartId;})) {Feedback(Tr(TEXT("Bu meydançanın dronu var"),TEXT("This port has its drone"),TEXT("Bu istasyonun dronu var")));StartId=0;return;}
+		if (Air&&!Rope&&S->Links.ContainsByPredicate([&](const FGXLink& L){return L.Kind=="Air"&&L.From==First;})) {Feedback(Tr(TEXT("Bu meydançanın dronu var"),TEXT("This port has its drone"),TEXT("Bu istasyonun dronu var")));StartId=0;return;}
 		const double Reach=Rope?60000:Air?100000:!Power?2500:Source.Kind=="Tower"&&U->Kind=="Tower"?10000:3000;
-		if (StartId==U->Id || S->Links.ContainsByPredicate([&](const FGXLink& L){return L.Kind==Building && ((L.From==StartId&&L.To==U->Id)||((Power||Rope)&&L.To==StartId&&L.From==U->Id));}))return;
+		if (First==U->Id || S->Links.ContainsByPredicate([&](const FGXLink& L){return L.Kind==Building && ((L.From==First&&L.To==U->Id)||((Power||Rope)&&L.To==First&&L.From==U->Id));}))return;
 		if (FVector::Dist(Source.Pos,U->Pos)>Reach)
 		{
 			Self("too.far");Feedback(Tr(TEXT("Çox uzaqdır"),TEXT("Too far"),TEXT("Çok uzak"))+FString::Printf(TEXT("   %.0f / %.0f m"),FVector::Dist(Source.Pos,U->Pos)/100,Reach/100));
@@ -546,7 +564,12 @@ void UGenesisSession::Place()
 				Feedback(Name(U->Kind)+Tr(TEXT("   bunu qəbul etmir: "),TEXT("   does not take: "),TEXT("   bunu almıyor: "))+Name(Product));
 				return;
 			}
-			if (FreeGate(Source,true)<0||FreeGate(*U,false,Building=="Pipe")<0)
+			if (!S->Takes(*U,Building=="Pipe"))
+			{
+				Feedback(Name(U->Kind)+Tr(TEXT("   giriş yoxdur: ona heç nə verilmir"),TEXT("   has no input: nothing goes into it"),TEXT("   girişi yok: ona bir şey verilmez")));
+				return;
+			}
+			if (FreeGate(Source,true,Building=="Pipe")<0||FreeGate(*U,false,Building=="Pipe")<0)
 			{
 				Self("no.port");Feedback(Tr(TEXT("Boş çıxış və ya giriş yoxdur. Bölücü və ya birləşdirici qoy"),TEXT("No free port. Add a splitter or a merger"),TEXT("Boş giriş veya çıkış yok. Ayırıcı veya birleştirici koy")));
 				return;
@@ -556,7 +579,7 @@ void UGenesisSession::Place()
 		if (Rope)
 		{
 			// A tower that carries no rope yet turns its wheels to the other one.
-			for (const auto& End:{TPair<int32,int32>(StartId,U->Id),TPair<int32,int32>(U->Id,StartId)})
+			for (const auto& End:{TPair<int32,int32>(First,U->Id),TPair<int32,int32>(U->Id,First)})
 			{
 				const int32 N=S->Index[End.Key];
 				if (S->Links.ContainsByPredicate([&](const FGXLink& L){return L.Kind=="Ropeway"&&(L.From==End.Key||L.To==End.Key);})) continue;
@@ -564,9 +587,9 @@ void UGenesisSession::Place()
 				if (Bodies[N].Body.IsValid()) Bodies[N].Body->SetActorRotation(FRotator(0,S->Units[N].Yaw,0));
 				if (Bodies[N].Light.IsValid()) Bodies[N].Light->SetActorLocationAndRotation(Socket(S->Units[N]),FRotator(0,S->Units[N].Yaw+90,0));
 			}
-			ClearAisle(S->Units[S->Index[StartId]].Pos,U->Pos);
+			ClearAisle(S->Units[S->Index[First]].Pos,U->Pos);
 		}
-		AddLink(StartId,U->Id,Building);
+		AddLink(First,U->Id,Building,GateOut,GateIn);
 		StartId=0;
 		S->Did(Building);
 		C->Sound(C->UiSelect,.5f);

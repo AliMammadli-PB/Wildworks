@@ -1,7 +1,7 @@
 """Draws the wanted windows from the rendered pieces, as a picture to agree on: python Art/blender/pack_mock.py m1 out.jpg (m1 menu, m2 bin, m3 chest, m4 kiln)."""
 import sys
 from PIL import Image,ImageDraw,ImageFont,ImageFilter
-R=str(__import__('pathlib').Path(__file__).resolve().parents[2])+'/';K=R+'Art/genesis/pack/';Z=2
+R=str(__import__('pathlib').Path(__file__).resolve().parents[2])+'/';K=R+'Art/genesis/pack/Icon_Pack';Z=2
 TXT=(230,236,232);DIM=(150,168,172);EMB=(245,142,62);INK=(20,10,4);GRN=(95,211,160);CRM=(236,222,196);REDT=(255,150,130)
 _t={}
 def tex(p):

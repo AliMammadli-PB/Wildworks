@@ -1,4 +1,4 @@
-"""The windows of the pack, the crafting, the chest and the kiln, modelled and rendered: Art/genesis/pack/<piece>.png.
+"""The windows of the pack, the crafting, the chest and the kiln, modelled and rendered: Art/genesis/pack/Icon_Pack<piece>.png, brought in by Tools/interface_import.py.
 Everything lies flat on the XY plane and is seen from straight above; one Blender unit is 100 units of the 1080-high screen, two pixels to a unit.
   python Art/blender/pack_ui.py                 all pieces      (python with bpy, or blender -b -P ... --)
   python Art/blender/pack_ui.py Window Slot     just these
@@ -60,7 +60,7 @@ def shoot(name, wide, high, scale=2, mid=None, soft=False):
     sun((-.75, .95, .8), 2.1, .2, (1, .94, .86)); sun((.9, -.3, .5), .5, .8, (.5, .75, 1))
     c = bpy.data.objects.new('c', bpy.data.cameras.new('c')); sc.collection.objects.link(c); sc.camera = c; c.data.type = 'ORTHO'; c.data.ortho_scale = max(wide, high) * U
     c.location = ((mid or (wide / 2, high / 2))[0] * U, -(mid or (wide / 2, high / 2))[1] * U, 20)
-    sc.render.resolution_x, sc.render.resolution_y = int(wide * scale), int(high * scale); sc.render.filepath = str(OUT / f'{name}.png'); bpy.ops.render.render(write_still=True)
+    sc.render.resolution_x, sc.render.resolution_y = int(wide * scale), int(high * scale); sc.render.filepath = str(OUT / f'Icon_Pack{name}.png'); bpy.ops.render.render(write_still=True)
 
 # ---- the windows, 1700 x 860. holes: the panels that lie deeper, the header is one of them
 def window(name, columns):

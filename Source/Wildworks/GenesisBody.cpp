@@ -36,6 +36,8 @@ void GXSettle(UWorld* World)
 // Three blows at 110 cm, a picture of the notch, then the rest, and a picture of the stump: Saved/Screenshots/tree-<kind>-cut and -stump.
 // With -wwmannequin when the pictures are shown to others. -gxtreeonly=Magnolia: that kind alone.
 // -gxtreefall: steps aside before it goes over and takes fourteen pictures of the fall, tree-<kind>-fall0 to 13, half a second apart.
+// Of the felled trunk it says how far it turned about its own axis, how fast at most and when it lay still; more than a third of a turn fails.
+// -gxtreeslope: on a hillside that falls off to the side of the trunk, where a log would roll. -gxloosetrunk: as it was up to 0.9.3 b4.
 void UGenesisSession::TreeTest(float Dt)
 {
 #if !UE_BUILD_SHIPPING
@@ -49,6 +51,8 @@ void UGenesisSession::TreeTest(float Dt)
 	constexpr int32 Many=int32(UE_ARRAY_COUNT(Kinds));
 	static const FString Only=[]{FString V;FParse::Value(FCommandLine::Get(),TEXT("gxtreeonly="),V);return V;}();
 	static const bool bFall=FParse::Param(FCommandLine::Get(),TEXT("gxtreefall"));
+	static const bool bSlope=FParse::Param(FCommandLine::Get(),TEXT("gxtreeslope"));
+	static float Rounds=0,Fastest=0,Twist=0,Moved=0;
 	static int32 Kind=0,Stage=0,Bad=0,Blows=0,Chips=0,Seen=0,Falls=0;static float Wait=0;static FVector Spot,Meets;static TWeakObjectPtr<AWWResourceNode> Now;
 	if (!bPlaced||Title||Intro>0||Kind>Many||C->GetWorld()->GetTimeSeconds()<6) return;
 	if (Kind==Many) {Kind++;UE_LOG(LogTemp,Display,TEXT("GENESIS TREE TEST %s (%d of %d kinds failed)"),Bad||!Seen?TEXT("FAIL"):TEXT("PASS"),Bad,Seen);return;}
@@ -80,7 +84,21 @@ void UGenesisSession::TreeTest(float Dt)
 		if (Wait<.3f) return;
 		auto* Look=LoadObject<UStaticMesh>(nullptr,*FString::Printf(TEXT("/Game/Genesis/Found/%s/StaticMeshes/%s.%s"),*Full,*Full,*Full));
 		if (!Look) {Over(TEXT("no model"));return;}
-		if (Spot.IsZero()) {Spot=Land(C->GetActorLocation()+FVector(900,0,0));ClearWood(Spot,1500);}
+		if (Spot.IsZero())
+		{
+			Spot=Land(C->GetActorLocation()+FVector(900,0,0));
+			auto Rise=[&](const FVector& P,const FVector& Way,double Far){return (Land(P+Way*Far).Z-Land(P-Way*Far).Z)/(2*Far);};
+			if (bSlope) for (int32 I=0;I<500;I++)
+			{
+				const FVector P=Land(C->GetActorLocation()+FRotator(0,I*137.5,0).Vector()*(600+60*I));
+				if (P.Z<-15000||FMath::Abs(Rise(P,FVector::XAxisVector,300))>.12) continue;
+				const double Near=Rise(P,FVector::YAxisVector,200),Wide=Rise(P,FVector::YAxisVector,800);
+				if (FMath::Abs(Near)<.25||FMath::Abs(Near)>.5||Near*Wide<0||FMath::Abs(Wide)<.2) continue;
+				Spot=P;break;
+			}
+			UE_LOG(LogTemp,Display,TEXT("GENESIS TREE ground: %s, rises %.2f along the fall and %.2f across it"),*Spot.ToCompactString(),Rise(Spot,FVector::XAxisVector,300),Rise(Spot,FVector::YAxisVector,300));
+			ClearWood(Spot,1500);
+		}
 		const FTransform At(Spot);
 		auto* N=C->GetWorld()->SpawnActorDeferred<AWWResourceNode>(AWWResourceNode::StaticClass(),At,nullptr,nullptr,ESpawnActorCollisionHandlingMethod::AlwaysSpawn);
 		N->Mesh->SetStaticMesh(Look);N->Item="Wood";N->RequiredTool=EWWTool::Axe;N->Hits=6;N->YieldPerHit=2;N->TrunkRadius=28;N->FallSeconds=2.6f;
@@ -117,7 +135,7 @@ void UGenesisSession::TreeTest(float Dt)
 		if (FVector::Dist2D(Meets,Axis)<Tree->TrunkRadius*1.5f&&Tree->LastWide()<Tree->TrunkRadius*.4f) {Over(FString::Printf(TEXT("the cut is %.1f cm thick in a trunk of %.1f"),Tree->LastWide(),Tree->TrunkRadius));return;}
 		for (int32 I=0;I<60&&!Tree->bSpent;I++) if (!Blow()) break;
 		if (!Tree->bSpent) {Over(FString::Printf(TEXT("still stands after %d blows"),Blows));return;}
-		Stage=6;Wait=0;Falls=0;
+		Stage=6;Wait=0;Falls=0;Rounds=Fastest=Twist=Moved=0;
 		if (bFall)
 		{
 			const FVector Aside=Land(Spot+FVector(-300,1300,0));
@@ -126,12 +144,29 @@ void UGenesisSession::TreeTest(float Dt)
 		}
 		return;
 	}
+	if (const auto* Log=Tree->Fallen())
+	{
+		const FVector Whirl=Log->GetPhysicsAngularVelocityInRadians();
+		const float Along=FMath::Abs(float(Whirl|Log->GetUpVector()));
+		Rounds+=Along*Dt/(2.f*PI);Twist=FMath::Max(Twist,Along);Fastest=FMath::Max(Fastest,float(Whirl.Size()));
+		if (Whirl.Size()>.1||Log->GetPhysicsLinearVelocity().Size()>10) Moved=Wait;
+	}
 	if (bFall&&Falls<14&&Wait>.4f+.5f*Falls) {Picture(*FString::Printf(TEXT("fall%d"),Falls));Falls++;return;}
 	if (Wait<(bFall?7.5f:4.5f)) return;
 	if (Stage==6) {Picture(TEXT("stump"));Stage=7;return;}
-	if (Wait<(bFall?8.f:5.f)) return;
+	if (Wait<(bFall?8.f:5.f)||(Wait<Moved+1.f&&Wait<22.f)) return;
+	FString Lies;
+	if (const auto* Log=Tree->Fallen())
+	{
+		double Gap=1e9; // how far its lower side stands off the ground where it is nearest to it
+		for (float Far:{-.8f,-.4f,0.f,.4f,.8f}) {const FVector P=Log->GetComponentLocation()+Log->GetUpVector()*Far*Log->GetScaledCapsuleHalfHeight();Gap=FMath::Min(Gap,P.Z-Log->GetScaledCapsuleRadius()-Land(P).Z);}
+		UE_LOG(LogTemp,Display,TEXT("GENESIS TREE %s: turned %.2f times about its own axis, at most %.1f rad/s so and %.1f in all, lay still after %.1f s, %.0f cm off the ground, up %.2f"),*Full,Rounds,Twist,Fastest,Moved,Gap,Log->GetUpVector().Z);
+		if (Rounds>.34f) Lies=FString::Printf(TEXT("it whirled %.1f times about its own axis"),Rounds);
+		else if (Wait>=22.f) Lies=TEXT("it did not come to rest in 22 seconds");
+		else if (Gap>60) Lies=FString::Printf(TEXT("it hangs %.0f cm over the ground"),Gap);
+	}
 	UE_LOG(LogTemp,Display,TEXT("GENESIS TREE %s: down after %d blows, %s"),*Full,Blows,Tree->OwnStump()?TEXT("its own stump"):TEXT("the stump MODEL"));
-	Over(Tree->OwnStump()?FString():FString(TEXT("it left the stump model")));
+	Over(Tree->OwnStump()?Lies:FString(TEXT("it left the stump model")));
 #endif
 }
 void UGenesisSession::BodyTest(float Dt)

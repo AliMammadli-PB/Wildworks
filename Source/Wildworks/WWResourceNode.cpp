@@ -378,6 +378,17 @@ void AWWResourceNode::Rain(FVector At, float Wide, int32 Count, float Loud)
 	if (Loud > 0.f) Game->Clatter(TEXT("needle_fall"), 4, nullptr, 0, At, Loud, 1.f, true);
 }
 
+// dev: -gxloosetrunk leaves a felled trunk to roll as it did up to 0.9.3 b4, to measure one against the other.
+static bool LooseTrunk()
+{
+#if UE_BUILD_SHIPPING
+	return false;
+#else
+	static const bool bLoose = FParse::Param(FCommandLine::Get(), TEXT("gxloosetrunk"));
+	return bLoose;
+#endif
+}
+
 void AWWResourceNode::Tick(float Dt)
 {
 	Super::Tick(Dt);
@@ -426,11 +437,18 @@ void AWWResourceNode::Tick(float Dt)
 			if (Closed > 0.f && Up.Z < FMath::Cos(Closed)) { Closed = 0.f; Pivot = Lip; ArmLocal = Body->GetComponentQuat().UnrotateVector(Body->GetComponentLocation() - Pivot); }
 			const FVector Arm = Body->GetComponentQuat().RotateVector(ArmLocal);
 			// .45: the crown is a sail, and the air under it slows a tree to about half of what a bare pole would do.
-			const FVector Turn = Body->GetPhysicsAngularVelocityInRadians() + (Up ^ FVector::DownVector) * (.45f * 1.5f * 980.f / (2.f * Body->GetScaledCapsuleHalfHeight())) * Dt;
+			FVector Turn = Body->GetPhysicsAngularVelocityInRadians() + (Up ^ FVector::DownVector) * (.45f * 1.5f * 980.f / (2.f * Body->GetScaledCapsuleHalfHeight())) * Dt;
+			if (!LooseTrunk()) Turn -= Up * (Turn | Up); // and the fibres hold the butt: it does not twist on them, whatever brushes it on the way
 			// Not as a teleport: that tells the renderer the thing has not moved, and the whole crown was smeared into long rags along its way.
 			Body->SetWorldLocation(Pivot + Arm);
 			Body->SetPhysicsAngularVelocityInRadians(Turn);
 			Body->SetPhysicsLinearVelocity(Turn ^ Arm);
+		}
+		// Its branches prop it. The body is a smooth pole, and a pole on a slope rolls on and on and whirls the crown round like a drill.
+		else if (!LooseTrunk() && Body->IsSimulatingPhysics())
+		{
+			const FVector Whirl = Body->GetPhysicsAngularVelocityInRadians();
+			if (const float Roll = Whirl | Up; FMath::Abs(Roll) > .02f) Body->SetPhysicsAngularVelocityInRadians(Whirl - Up * (Roll * (1.f - FMath::Exp(-8.f * Dt))));
 		}
 		if (UE_LOG_ACTIVE(LogTemp, VeryVerbose) && FMath::Fmod(Falling, .5f) < Dt)
 			UE_LOG(LogTemp, VeryVerbose, TEXT("GENESIS tree falling %.1f s: up %.2f, crown speed %.0f, middle %.0f cm from the stump and %.0f high, landed %.1f, leans to %.0f"), Falling, Up.Z, Speed, FVector::Dist2D(Body->GetComponentLocation(), RestLocation), Body->GetComponentLocation().Z - RestLocation.Z, Landed, Up.Rotation().Yaw);
@@ -438,13 +456,15 @@ void AWWResourceNode::Tick(float Dt)
 		if (Landed >= 0.f)
 		{
 			Landed += Dt;
-			// Once it lies still it is as solid as it looks: something to climb over or go round.
-			if (Landed > 1.f && Speed < 20.f && Landed < Lie && Body->GetCollisionResponseToChannel(ECC_Pawn) != ECR_Block)
+			// Once it has lain still for half a second it stays there, also with the player beside it, and the player's weight does
+			// not roll a tonne of wood. It is as solid as it looks as soon as nobody stands in it: something to climb over or go round.
+			Still = Speed < 20.f && Body->GetPhysicsAngularVelocityInRadians().Size() < .15f ? Still + Dt : 0.f;
+			if (Landed > 1.f && Still > .5f && Landed < Lie && Body->GetCollisionResponseToChannel(ECC_Pawn) != ECR_Block)
+			{
+				Body->SetSimulatePhysics(false);
 				if (const auto* Near = UGameplayStatics::GetPlayerPawn(this, 0); Near && FMath::PointDistToSegment(Near->GetActorLocation(), Body->GetComponentLocation() - Up * Body->GetScaledCapsuleHalfHeight(), Body->GetComponentLocation() + Up * Body->GetScaledCapsuleHalfHeight()) > Body->GetScaledCapsuleRadius() + 110.f)
-				{
 					Body->SetCollisionResponseToChannel(ECC_Pawn, ECR_Block);
-					Body->SetSimulatePhysics(false); // and the player's weight does not roll a tonne of wood
-				}
+			}
 			if (Landed > Lie)
 			{
 				if (Body->GetCollisionEnabled() != ECollisionEnabled::NoCollision) { Body->SetSimulatePhysics(false); Body->SetCollisionEnabled(ECollisionEnabled::NoCollision); }
@@ -589,6 +609,14 @@ void AWWResourceNode::Release()
 		Fit();
 		Mesh->SetVisibility(SpentMesh != nullptr);
 		Mesh->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
+	}
+	if (!LooseTrunk())
+	{
+		// The crown reaches far out from the trunk and is slow to turn about it: a third of the weight, half way out to its edge.
+		const float Out = FMath::Min(FullMesh->GetBounds().BoxExtent.X, FullMesh->GetBounds().BoxExtent.Y) * Scale.X / Thick;
+		Body->BodyInstance.InertiaTensorScale = FVector(1, 1, FMath::Clamp(1.f + .15f * Out * Out, 1.f, 60.f));
+		// Nothing makes a falling trunk turn faster than its own weight does: at most by the root of 3 g / its length, and a little for a knock.
+		Body->SetPhysicsMaxAngularVelocityInRadians(FMath::Max(2.f, 1.5f * FMath::Sqrt(3.f * 980.f / (2.f * Half))));
 	}
 	Body->SetSimulatePhysics(true);
 	// The weight of green softwood, about 0.8 g a cubic centimetre, for a cone as tall and as thick as this trunk.
@@ -919,6 +947,7 @@ void AWWResourceNode::Thud()
 {
 	if (Landed >= 0.f || !Body) return;
 	Landed = 0.f;
+	if (!LooseTrunk()) { Body->SetAngularDamping(1.5f); Body->SetLinearDamping(.3f); } // the branches dig in
 	const FVector Up = Body->GetUpVector(), Middle = Body->GetComponentLocation();
 	const float Half = Body->GetScaledCapsuleHalfHeight();
 	const FVector Crown = Middle + Up * Half * .5f;

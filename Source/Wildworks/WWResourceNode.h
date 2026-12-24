@@ -45,6 +45,7 @@ public:
 	/** How thick the trunk was felt to be at the last cut, cm, and how many cuts there are. For the tree test. */
 	float LastWide() const {return Cuts.IsValidIndex(Last) ? float(Cuts[Last].At.A * GetActorScale3D().X) : 0.f;}
 	int32 CutCount() const {return Cuts.Num();}
+	const class UCapsuleComponent* Fallen() const {return Body;} // the felled trunk while it is there
 	float LastDeep() const {return Cuts.IsValidIndex(Last) ? Cuts[Last].Way.B / FMath::Max(1.6f * Cuts[Last].At.A, .01f) : 0.f;} // 0 to 1
 	/** The blade is worked loose after a blow: wood lets go of it with a small dry creak. Local, heard by the one who struck. */
 	void Released();
@@ -162,7 +163,7 @@ private:
 	UPROPERTY() TObjectPtr<class UDynamicMeshComponent> StumpTop; // the cut wood on the stump that stays
 	bool bStump = false;    // the mesh is drawn only up to the cut
 	FVector Pivot = FVector::ZeroVector, ArmLocal = FVector::ZeroVector; // the hinge the trunk goes over on, and the body's middle from it
-	float TopSpeed = 0.f;
+	float TopSpeed = 0.f, Still = 0.f; // the crown's speed a frame ago; seconds the felled trunk has lain without moving
 	float Lean = 0.f;     // degrees the wounded tree already hangs towards FallYaw
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> Feet; // the roots: they stay as they are when the tree sways, falls or is a stump
 	void Root();

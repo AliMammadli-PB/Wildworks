@@ -41,6 +41,8 @@ struct FGXPickup
 	FTransform Hung; double DownAt=0; float Down=-1; // on its way down: where from, since when, how much of the way
 };
 struct FGXKept {bool bAny=false,bWhole=false;int32 Era=0,Mode=0;float Time=0;FDateTime When=FDateTime(0);}; // a saved game as its place shows it: there is a file, and it can be read
+struct FGXTap {const TCHAR* Keys;FString Says;int32 Key;}; // a hint at the foot of a menu: "Up|Down", what they do, and the key a click on it stands for (0: none)
+struct FGXTapped {FBox2D Box;int32 Key;};
 UCLASS()
 class UGenesisSession : public UObject
 {
@@ -581,7 +583,46 @@ public:
 	int32 FreeSlot() const;
 	void HouseOld();
 	bool SaveTo(int32 N);
-	void OpenSlots();
+	void OpenSlots(bool bLoad=false); // out of the pause menu: to save into one of them, or to load one
+	bool bSlotLoad=false;
+	// The menu that Escape opens (GenesisMenu.cpp): C->bMenu is on; the pause page, or with bSettings the settings. On the title screen only the settings.
+	bool bSettings=false;
+	int32 PauseRow=0;
+	bool MenuKey(int32 Key);
+	void MenuClick(float X,float Y,float W);
+	void PauseChoose();
+	void OpenSettings(bool bOpen);
+	void SettingsPage(int32 Way);
+	void OpenPage(int32 Head);
+	void Turn(int32 I,int32 Way);
+	void DragBar(float X,float W);
+	void Keep(bool bYes); // the answer to "keep the picture like this?"
+	double KeepUntil=0; // it is asked until then; 0: it is not
+	FIntPoint KeepSize=FIntPoint::ZeroValue;int32 KeepMode=0; // what it goes back to
+	void DrawPause(AWWHUD& H,float W,float K);
+	void DrawSettings(AWWHUD& H,float W,float K);
+	void LiveLook();
+	FString Played(float Seconds) const;
+	void DrawChoice(struct FGXPaint& P,const FBox2D& B,const FString& Says,bool On);
+	void DrawTaps(struct FGXPaint& P,float X,std::initializer_list<FGXTap> All);
+	bool TapClick(float X,float Y);
+	TArray<FGXTapped> Taps; // of the page as it was drawn last
+	TArray<FBox2D> PageBoxes;
+	bool MouseMoved(const AWWHUD& H,float K,FVector2D& P);
+	FVector2D MouseWas=FVector2D::ZeroVector;
+	float MenuFrame=.016f;
+	// A small picture of each saved game, beside its file.
+	FString PictureFile(int32 N) const;
+	void Snap();
+	bool SnapTick();
+	static void PicturesDone();
+	void LoadPictures();
+	int32 Snapping=0;
+	FDelegateHandle SnapHandle;
+	UPROPERTY() TArray<TObjectPtr<UTexture2D>> SlotArt;
+	TArray<FDateTime> SlotArtOf;
+	UPROPERTY() TObjectPtr<UTexture2D> Front; // behind the title screen
+	void DrawBack(AWWHUD& H,float W,float K);
 	FBox2D SlotBox(int32 I,float W) const;
 	bool HasStrip(int32 I) const;
 	void SlotKey(int32 Key);

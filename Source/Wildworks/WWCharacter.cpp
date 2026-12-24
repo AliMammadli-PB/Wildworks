@@ -546,6 +546,7 @@ void AWWCharacter::Tick(float Dt)
 	Dip = FMath::FInterpTo(Dip, 0.f, Dt, 9.f);
 	if (const float Weak = FMath::Min(1.f, Stumble); Weak > 0.f) Bob += FVector(0, Set->bHeadBob ? 6.f * Weak * FMath::Sin(Stumble * 7.f) : 0.f, -8.f * Weak); // down on the knees and up again, a step to the side
 	Camera->SetRelativeLocation(EyeHeight + Bob + FVector(BodyDrop.X, 0, Stoop - Dip - FMath::Max(Crouch, float(BodyDrop.Z))));
+	Camera->PostProcessSettings.MotionBlurAmount = Set->bMotionBlur ? .35f : 0.f;
 	Camera->SetFieldOfView(FMath::FInterpTo(Camera->FieldOfView, Set->FieldOfView + (Slide > 0.f ? 14.f : Speed > WalkSpeed + 50.f ? 7.f : 0.f), Dt, Slide > 0.f ? 10.f : 6.f)); // a slide opens the view wide: speed
 
 	Sway = FMath::Vector2DInterpTo(Sway, FVector2D::ZeroVector, Dt, 7.f);
@@ -960,7 +961,7 @@ void AWWCharacter::Look(const FInputActionValue& V)
 	const FVector2D A = V.Get<FVector2D>() * UWWUserSettings::Get()->MouseSensitivity * 3.f; // three times the old speed at every slider position
 	if (Genesis && Genesis->Seeking()) { Genesis->SeekPoint(A); return; } // the ring is open: the mouse points in it, the view holds still
 	AddControllerYawInput(A.X);
-	AddControllerPitchInput(A.Y); // mouse forward looks up (legacy input scales are off, so positive pitch is up)
+	AddControllerPitchInput(UWWUserSettings::Get()->bInvertY ? -A.Y : A.Y); // mouse forward looks up (legacy input scales are off, so positive pitch is up)
 	Sway = (Sway + A * 0.6f).ClampAxes(-5.f, 5.f);
 }
 
@@ -1140,7 +1141,7 @@ void AWWCharacter::SendReport(const FString& Text)
 void AWWCharacter::MenuNav(int32 Rows, int32 Dir)
 {
 	if (!WWKeyWait.IsNone()) return;
-	if (Genesis && (!bMenu || Genesis->bSlots)) { Genesis->Command(Rows ? (Rows>0 ? 12:11) : (Dir>0 ? 3:10)); return; }
+	if (Genesis) { Genesis->Command(Rows ? (Rows>0 ? 12:11) : (Dir>0 ? 3 : bMenu && !Genesis->bSlots ? 30 : 10)); return; } // 10 is the right mouse button too, and that goes back in a menu
 	if (!bMenu) return;
 	const TArray<FWWSettingRow>& All = WWSettingRows();
 	for (int32 i = 0; Rows && i < All.Num(); ++i) // step over section headings

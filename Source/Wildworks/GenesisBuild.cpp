@@ -79,6 +79,21 @@ bool UGenesisSession::CanMake(const FGenesisDef& D,bool Charge)
 	if (Charge) Pay(D.Cost);
 	return true;
 }
+FString UGenesisSession::WhyNot(const FGenesisDef& D) const
+{
+	if (const FName R=D.Requires;R=="Bench"||R=="Kiln")
+	{
+		double Least=1e9;
+		for (const auto& U:S->Units) if (U.Kind==R) Least=FMath::Min(Least,FVector::Dist(U.Pos,C->GetActorLocation()));
+		if (Least>1e8) return R=="Bench"?Tr(TEXT("İş masası lazımdır: B ilə qur"),TEXT("Needs a workbench: build one with B"),TEXT("Tezgah gerekli: B ile kur")):Tr(TEXT("Odun sobası lazımdır: B ilə qur"),TEXT("Needs a kiln: build one with B"),TEXT("Ocak gerekli: B ile kur"));
+		if (Least>=440) return R=="Bench"?Tr(TEXT("İş masasına yaxınlaş"),TEXT("Go up to the workbench"),TEXT("Tezgaha yaklaş")):Tr(TEXT("Odun sobasına yaxınlaş"),TEXT("Go up to the kiln"),TEXT("Ocağa yaklaş"));
+	}
+	if ((D.Item=="Pick"||D.Item=="Axe"||D.Item=="Lantern")&&C->Inventory->CountOf(D.Item)) return Tr(TEXT("Bu səndə artıq var"),TEXT("You already have one"),TEXT("Bu sende zaten var"));
+	FString Out;
+	for (const auto& T:D.Cost)
+		if (const int32 Short=T.Count-Has(T.Item);Short>0) Out+=(Out.IsEmpty()?FString():FString(TEXT(", ")))+FString::Printf(TEXT("%d "),Short)+Name(T.Item).ToLower();
+	return Out.IsEmpty()?Out:Tr(TEXT("Çatmır:  "),TEXT("Missing:  "),TEXT("Eksik:  "))+Out;
+}
 const TArray<int32>& UGenesisSession::NearChests() const
 {
 	if (StoresAt==GFrameCounter) return Stores;

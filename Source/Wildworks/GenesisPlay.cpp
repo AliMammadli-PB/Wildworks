@@ -289,7 +289,11 @@ void UGenesisSession::Bite(const FHitResult& H,FVector Way,float Progress)
 	Missed=0;
 	HangTick(A);
 	bSelfDown=A->bSpent;
-	if(S->Held!="Axe")Self("again.ore");
+	if(S->Held!="Axe") // what it is, while it is new to him; a remark later
+	{
+		const FName Named=*(TEXT("take.")+A->Item.ToString());
+		if(!Self(Named)&&S->Seen.Contains(*(TEXT("Self.")+Named.ToString())))Self(A->Item=="Clay"?FName("again.Clay"):FName("again.ore"));
+	}
 	else if(!bSelfDown&&(A->Item!="Wood"||!Self("take.Wood"))&&!Self("first.notch")&&!Self("chop"))Self("again.wood");
 	Halt=T.Stop; Pull=T.Pull;Contact=A; Bitten=0; // the tool stops dead in the wood, then comes out against it
 	Feedback(FString::Printf(TEXT("+%d   %s"),A->YieldPerHit+More,*Name(A->Item))+(A->Strayed()?TEXT("      ")+FString(GXT("Eyni yerə vur","Strike the same place","Aynı yere vur")):FString()));

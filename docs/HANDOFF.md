@@ -556,3 +556,6 @@ Plan: oyun dizaynerinin yazısı `design/spec-after-0.7.0.md` (layihə qovluğun
 - **Duruşlar** (`HoldOf`) yenidən tapılıb: əlin sapdakı yeri zərbə boyu dəyişmir, ağızın baxış xətti (nəyə dəydiyi) əvvəlki yolu gedir.
 - **Yoxlama:** `Tools/check_hands.py` hər duruşda biləyin bucaqlarını yazır, insanın bacarmadığına `NO WRIST DOES THIS` deyir.
 - **Mənbələr:** biləyin hədləri PMC3016043; baltanın tutuluşu USDA Forest Service "An Ax to Grind" (sol əl sapın ucunda qalır, sağ əl sürüşür); qolun əllə birgə tədricən burulması 80.lv "Studying Realistic FPS Animation"; hazır zərbə təsvirləri MoCap Online (Rust, The Forest, Green Hell, Valheim).
+- **7 Days to Die üslubu (Alinin xahişi, 2026-12-24):** balta və külüng indi bir əllə tutulur (`HoldOf`-da `Lower`=-1): yumruq sağda aşağıda, alətin başı yuxarıda. Geri çəkiləndə
+  ekrandan çıxır (`.44`), nişanın üstünə düşür (`.57`), orada bir az çox qalır (`Stop` .13 və .15) və ən qısa yolla qayıdır. Zərbədə qollar açılır (`ArmsOpen`).
+  Yuxarıda yazılan "iki əlli" tutuş artıq yoxdur; geri qaytarmaq üçün `HoldOf`-un əvvəlki cədvəli 638be951-dədir. Oyunda hələ baxılmayıb.

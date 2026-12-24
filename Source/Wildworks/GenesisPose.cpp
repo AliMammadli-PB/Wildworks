@@ -35,7 +35,7 @@ namespace
 	{
 		float At;            // the part of the blow this stance belongs to; the first and the last are the tool at rest
 		float Ease;          // how the stance is reached: 0 smoothly, above 1 speeding up, below 1 slowing down
-		FVector Low;         // the lower hand (the only one on a hammer)
+		FVector Low;         // the lower hand, or the only one
 		FVector Shaft,Edge;  // where the shaft points, butt to head, and where the edge or face looks
 		float Upper;         // the right hand's place on the shaft, from the butt: it slides up for the wind-up and down with the blow
 		float RollR,RollL;   // each hand's turn about the shaft, degrees from the edge's side
@@ -54,20 +54,21 @@ namespace
 	const FGXHold& HoldOf(FName Tool)
 	{
 		static const FGXHold Table[]={
-			// Held across the body with the flat of the head to the eyes: seen along its edge the blade was hidden and the axe looked like a stick. Drawn back over the right shoulder; round into the trunk from the right; on past it if it met nothing.
-			{"Axe",-90,{-4.41,-.036},1.02f,8,8,{
-				{0,   0,    {38,-18,-25},{.36,.68,.63}, {.62,-.68,.39},27,21,43},
-				{.34f,0,    {41,5,-18},  {-.41,.72,.56},{.87,.11,.49}, 35,18,42},
-				{.57f,1.7f, {47,-17,-35},{.58,.42,.70}, {.57,-.82,.02},25,22,44},
-				{.70f,.5f,  {43,-18,-34},{.24,-.21,.95},{.47,-.83,-.31},24,22,43},
-				{1,   0,    {38,-18,-25},{.36,.68,.63}, {.62,-.68,.39},27,21,43}}},
-			// The pick goes up and comes down on its point. Met by nothing at eye level it goes on down, to a low rock before the feet.
-			{"Pick",0,{-1.177,-.88},.50f,48,6,{
-				{0,   0,    {39,-22,-27},{.38,.64,.67}, {.66,-.69,.29},67,-14,12},
-				{.34f,0,    {38,3,-25},  {-.24,.51,.82},{.97,.06,.24}, 68,-14,12},
-				{.57f,1.7f, {46,-16,-37},{.61,.34,.72}, {.79,-.12,-.61},66,-14,7},
-				{.70f,.8f,  {23,-9,-84}, {.94,.10,.31}, {.29,.18,-.94},61,-17,11},
-				{1,   0,    {39,-22,-27},{.38,.64,.67}, {.66,-.69,.29},67,-14,12}}},
+			// Held as in 7 Days to Die, which Ali asked for: the fist low at the right, the head up beside the view. Back over the right
+			// shoulder till it is out of sight, down to the crosshair within a tenth of a second, held there, and back by the shortest way.
+			{"Axe",-90,{-4.41,-.036},1.02f,-1,8,{
+				{0,   0,    {39,20,-17}, {.14,.10,.99}, {.69,-.72,-.02},22,54,0},
+				{.44f,0,    {35,28,0},   {-.62,.22,.76},{.74,-.16,.65}, 22,54,0},
+				{.57f,2.2f, {59,16,-24}, {.49,-.22,.84},{.46,-.76,-.46},22,51,0},
+				{.72f,.6f,  {50,-3,-20}, {.04,-.99,-.11},{.14,.11,-.98}, 22,61,0},
+				{1,   0,    {39,20,-17}, {.14,.10,.99}, {.69,-.72,-.02},22,54,0}}},
+			// Met by nothing at eye level the pick goes on down, to a low rock before the feet.
+			{"Pick",0,{-1.177,-.88},.50f,-1,6,{
+				{0,   0,    {40,21,-18}, {.12,.10,.99}, {.72,-.69,-.02},66,26,0},
+				{.44f,0,    {31,29,5},   {-.55,.30,.78},{.80,-.10,.60}, 66,25,0},
+				{.57f,2.2f, {57,16,-24}, {.50,-.30,.82},{.77,-.29,-.57},66,20,0},
+				{.72f,.7f,  {44,27,-64}, {.65,-.74,.16},{.29,.05,-.96}, 66,29,0},
+				{1,   0,    {40,21,-18}, {.12,.10,.99}, {.72,-.69,-.02},66,26,0}}},
 			{"Hammer",-90,{.8,.35},1,-1,6,{
 				{0,   0,    {43,19,-16}, {.12,-.36,.92},{.99,-.03,-.14},0,27,0},
 				{.34f,0,    {37,23,-11}, {-.44,-.02,.90},{.88,-.19,.43},0,27,0},
@@ -405,10 +406,12 @@ void UGenesisSession::Anim(float Dt)
 	Drawn1=Carry?FMath::Min(1.f,Drawn1+Dt/.3f):0.f; // a tool taken into empty hands comes up from below with them
 	const bool Two=Hold.Lower>=0;
 	FGXStance Stance;
+	ArmsOpen=0;
 	if(Carry)
 	{
 		const bool Blow=Pending=="Chop"&&Action>0;
 		Stance=StanceAt(Hold,Blow?Progress:0.f);
+		if(Blow)ArmsOpen=FMath::SmoothStep(.46f,.56f,Progress)*(1-FMath::SmoothStep(.72f,.92f,Progress)); // the arms open into the blow
 		if(Blow&&Bitten>=0)Stance=GXBlend(StanceAt(Hold,BiteAt),StanceAt(Hold,0),FMath::SmoothStep(BiteAt,1.f,Progress));
 		// Steps, breath and turns of the head move the tool as a whole, and hardly at all while it strikes.
 		const float Calm=Blow?1-.8f*FMath::SmoothStep(0.f,.2f,Progress)*(1-FMath::SmoothStep(.75f,1.f,Progress)):1.f;

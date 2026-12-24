@@ -545,6 +545,7 @@ public:
 	// ---- the kiln, in the same window (GenesisKiln.cpp)
 	const FGenesisDef* KilnMakes(FName Raw) const; // what comes of this ore, if it is known
 	int32 KilnRole(FName Item) const; // 0 it is smelted, 1 it burns, -1 the kiln has no use for it
+	bool KilnUses(const FGXUnit& U,FName Item) const; // it can go in beside what lies there now
 	FName KilnLies(const FGXUnit& U,int32 Place) const; // 0 the ore in it, 1 the fuel, 2 what is done
 	int32 KilnMove(FGXUnit& U,FName Item,int32 N,bool bTell);
 	void KilnLoad(); // ore and fuel for it, from the pack and the chests near by

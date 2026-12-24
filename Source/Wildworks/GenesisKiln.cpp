@@ -16,6 +16,13 @@ int32 UGenesisSession::KilnRole(FName Item) const
 	if (KilnMakes(Item)) return 0;
 	return S->Catalog->Entries.ContainsByPredicate([&](const FGenesisDef& D) { return D.Requires == "Kiln" && D.Group == "Craft" && D.Cost.Num() == 2 && D.Cost[1].Item == Item && S->Knows(D); }) ? 1 : -1;
 }
+// Coal melts sand and not iron: with an ore in it, only that ore and its own fuel are of use.
+bool UGenesisSession::KilnUses(const FGXUnit& U, FName Item) const
+{
+	const FName Ore = KilnLies(U, 0);
+	const auto* Out = Ore.IsNone() ? nullptr : KilnMakes(Ore);
+	return Out ? Item == Out->Cost[0].Item || Item == Out->Cost[1].Item : KilnRole(Item) >= 0;
+}
 FName UGenesisSession::KilnLies(const FGXUnit& U, int32 Place) const
 {
 	if (Place == 2) return U.Output.IsEmpty() ? FName() : U.Output[0].Item;
@@ -47,6 +54,11 @@ int32 UGenesisSession::KilnMove(FGXUnit& U, FName Item, int32 N, bool bTell)
 	if (const FName Lies = KilnLies(U, Role); !Lies.IsNone() && Lies != Item)
 	{
 		if (bTell) Feedback(GX("Əvvəlcə sobadan çıxar: ", "Take this out of the kiln first: ", "Önce ocaktan çıkar: ") + Name(Lies));
+		return 0;
+	}
+	if (const FName Ore = KilnLies(U, 0); Role == 1 && !KilnUses(U, Item))
+	{
+		if (bTell) if (const auto* Makes1 = KilnMakes(Ore)) Feedback(Name(Ore) + GX(" üçün yanacaq: ", " needs this fuel: ", " için yakıt: ") + Name(Makes1->Cost[1].Item));
 		return 0;
 	}
 	const auto* Out = Role == 0 ? KilnMakes(Item) : nullptr;
@@ -124,7 +136,7 @@ void UGenesisSession::DrawKiln(FGXWare& Ware, const FChestLay& P, const FGXUnit&
 		const FBox2D B = P.Place(I);
 		const float Size = B.GetSize().X;
 		const int32 Much = Lies1[I].IsNone() ? 0 : WWStacks::Count(I == 2 ? U.Output : U.Input, Lies1[I]);
-		const bool bTakes = bOver && I < 2 && KilnRole(PackDrag) == I;
+		const bool bTakes = bOver && I < 2 && KilnRole(PackDrag) == I && KilnUses(U, PackDrag);
 		Brush.Write(Heads[I], B.Min.X, B.Min.Y - 18, 18, Muted);
 		Ware.Cell(B.Min.X, B.Min.Y, Size, Size, Hover == I && Much > 0, bTakes);
 		const FName Shown = Much > 0 ? Lies1[I] : I == 1 ? Needs : I == 2 && Makes1 ? Makes1->Item : FName();
@@ -184,6 +196,8 @@ int32 UGenesisSession::KilnTest()
 	Expect(ChestMove("Rope", 1) == 0 && ChestMove("IronOre", 4) == 4 && ChestMove("CopperOre", 2) == 0, TEXT("one ore at a time, and no rope"));
 	S->Simulate(.1f);
 	Expect(ChestHere() && !ChestHere()->Live, TEXT("without wood it stays out"));
+	C->Inventory->Add("Coal", 5);
+	Expect(!KilnUses(*ChestHere(), "Coal") && ChestMove("Coal", 5) == 0, TEXT("coal does not smelt iron"));
 	Expect(ChestMove("Wood", 1) == 1, TEXT("wood goes to the fuel"));
 	for (int32 I = 0; I < int32(UGenesisSave::SmeltSeconds * 10) + 2; I++) S->Simulate(.1f);
 	Expect(Out("Ingot") == 1 && In("IronOre") == 2 && In("Wood") == 0 && ChestHere() && !ChestHere()->Live, TEXT("one ingot of two ores and one wood, then it is out"));

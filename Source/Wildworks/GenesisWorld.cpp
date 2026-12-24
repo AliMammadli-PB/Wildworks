@@ -349,6 +349,7 @@ bool UGenesisSave::Full(const FGXUnit& U,FName K) const
 	if (K=="Filter"&&Smoky(U.Kind)) return WWStacks::Count(U.Input,K)>=8;
 	if (U.Kind=="CoalGen") return WWStacks::Count(U.Input,K)>=16; // or the coal, there first, leaves no room for the water
 	if (U.Kind=="Sorter") return WWStacks::Count(U.Input,K)>=4; // a thing with nowhere to go must not stop the others
+	if (U.Kind=="Campfire"&&(K=="Meat"||K=="Fish")&&WWStacks::Count(U.Input,"Meat")+WWStacks::Count(U.Input,"Fish")>=CookMost) return true; // the rest is for the wood
 	// Each part of a recipe has its own room, so that one part arriving fast cannot shut the others out.
 	if (const auto* R=Recipe(U)) return WWStacks::Count(U.Input,K)>=FMath::Max(8,4*WWStacks::Count(R->Feed,K));
 	return Amount(U.Input)>=32;
@@ -632,6 +633,15 @@ void UGenesisSave::Simulate(float Step)
 		U.Live=U.Fuel>0;
 		if (U.Live&&!Seen.Contains("FireLit")) Seen.Add("FireLit");
 		const FName Raw=Count(U.Input,"Meat")?FName("Meat"):Count(U.Input,"Fish")?FName("Fish"):FName();
+		// Food that is done and forgotten burns, but late, and nothing of it is lost: it only fills less. While something is still raw,
+		// somebody is busy at the fire and nothing burns; once the fire is out, nothing burns either.
+		const FName Good=Count(U.Output,"Roast")?FName("Roast"):Count(U.Output,"FishRoast")?FName("FishRoast"):FName();
+		if (Good.IsNone()) U.Over=0;
+		else if (U.Live&&Raw.IsNone()&&(U.Over+=Step)>=CharSeconds)
+		{
+			U.Over-=CharNext;
+			Add(U.Output,Good,-1);Add(U.Output,Good=="Roast"?FName("Burnt"):FName("FishBurnt"),1);
+		}
 		if (!U.Live || Raw.IsNone()) {U.Progress=0;continue;}
 		U.Progress+=Step;
 		if (U.Progress>=CookSeconds) {U.Progress=0;Add(U.Input,Raw,-1);Add(U.Output,Raw=="Meat"?FName("Roast"):FName("FishRoast"),1);Did("Roast");}
@@ -798,6 +808,30 @@ void UGenesisSave::Test()
 		for(int I=0;I<2100;I++)Bay->Simulate(.1f);
 		Expect(WWStacks::Count(Bay->Units[0].Output,"Fish")==0&&WWStacks::Count(Bay->Units[1].Output,"Fish")==0&&WWStacks::Count(Bay->Units[2].Output,"Fish")==1,TEXT("a basket catches a fish, two side by side half as many"));
 		Expect(WWStacks::Count(Bay->Units[3].Output,"FishRoast")==2&&WWStacks::Count(Bay->Units[3].Input,"Fish")==0,TEXT("fish is roasted"));
+	}
+	{
+		// What is left over the flames: good for three minutes after the last piece is done, then one burns after the other. None is lost.
+		auto* Hearth=NewObject<UGenesisSave>();
+		Hearth->Catalog=Catalog;
+		auto& Pit=Hearth->Units.AddDefaulted_GetRef();
+		Pit.Kind="Campfire";Pit.Id=Hearth->NextId++;Pit.Input={{"Wood",2},{"Meat",2},{"Fish",1}};
+		Hearth->Validate();Hearth->Connect();
+		auto Cook=[&](float Seconds){for(int I=0;I<int(Seconds*10);I++)Hearth->Simulate(.1f);};
+		auto Has=[&](FName K){return WWStacks::Count(Hearth->Units[0].Output,K);};
+		Cook(3*CookSeconds+CharSeconds-5);
+		Expect(Has("Roast")==2&&Has("FishRoast")==1&&Has("Burnt")==0,TEXT("nothing burns within three minutes"));
+		Cook(10);
+		Expect(Has("Roast")==1&&Has("Burnt")==1&&Has("FishRoast")==1,TEXT("then the first piece burns"));
+		Hearth->Units[0].Input.Add({"Meat",1});Cook(CookSeconds-2);
+		Expect(Has("Burnt")==1,TEXT("nothing burns while something is raw"));
+		Cook(60);
+		Expect(Has("Roast")+Has("FishRoast")==0&&Has("Burnt")==3&&Has("FishBurnt")==1,TEXT("in the end all of it is burnt and none is lost"));
+		Hearth->Units[0].Output.Reset();Cook(1);
+		Expect(Hearth->Units[0].Over==0,TEXT("an empty fire counts from the start"));
+		Hearth->Units[0].Input.Reset();Hearth->Units[0].Output={{"Roast",1}};Hearth->Units[0].Fuel=30;Cook(CharSeconds+40);
+		Expect(Has("Roast")==1,TEXT("nothing burns over a dead fire"));
+		FGXUnit Pile;Pile.Kind="Campfire";Pile.Input={{"Meat",CookMost-1},{"Fish",1}};
+		Expect(Hearth->Full(Pile,"Meat")&&Hearth->Full(Pile,"Fish")&&!Hearth->Full(Pile,"Wood"),TEXT("meat leaves room for the wood"));
 	}
 	{
 		// What the dry land and the lagoon give: meat that keeps, fibre from under glass, and a battery that holds three times as much.

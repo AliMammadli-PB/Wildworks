@@ -58,16 +58,20 @@ def crisp(g): # done over embers: brown, gold where fat ran, black on the corner
     seam, knife, seed = g.attr('flesh'); own_ = g.attr('own'); a, b, f = g.fog(2.6, 7, .64), g.fog(.8, 7, .7, off=4.), g.fog(.24, 5, .7); fibre = g.fog(.30, 5, .62, .4, stretch=(6, 1, 1)); out = own_[0]
     c = g.mix(a, (.055, .0165, .0065), (.145, .047, .0165)); c = g.mix(g.mul(g.ramp(fibre, .45, .72), .5), c, (.23, .092, .036)); c = g.mix(g.mul(g.ramp(b, .58, .74), .45), c, (.33, .145, .046)); c = g.mix(g.mul(g.ramp(seam, .5, .05), .4), c, (.30, .15, .06))
     char = g.ramp(g.add(g.mul(out, .55), g.add(g.mul(g.sub(b, .5), .75), g.mul(g.sub(a, .5), .75))), .17, .40); c = g.mix(g.mul(char, .94), c, g.mix(f, (.0065, .0040, .0032), (.050, .019, .0085))); c = g.mix(g.mul(g.sub(1, g.ramp(g.hollow(1.1), .2, .85)), .6), c, (.022, .008, .004)); wet = g.ramp(g.fog(1.7, 5, off=15.), .42, .6); return c, g.mix(char, g.mix(wet, .42, .16), g.ramp(f, .3, .7, .42, .74)), 0., g.add(g.mul(fibre, .13), g.add(g.mul(b, .16), g.mul(char, f, .10)))
+def cinder(g): # forgotten over the fire: a black crust, split open, grey where it burnt through; deep in the splits a dull red brown
+    seam, knife, seed = g.attr('flesh'); own_ = g.attr('own'); a, b, f = g.fog(2.2, 7, .64), g.fog(.7, 7, .7, off=4.), g.fog(.22, 5, .7); split = g.ramp(g.cells(1.25, 'DISTANCE_TO_EDGE', .55), .085, .012); some = g.ramp(g.fog(2.6, 4, off=21.), .40, .56); split = g.mul(split, some)
+    c = g.mix(f, (.0050, .0042, .0040), (.022, .017, .015)); grey = g.mul(g.ramp(g.add(g.mul(own_[0], .9), g.add(g.mul(g.sub(b, .5), .9), g.mul(g.sub(a, .5), .7))), .22, .46), g.ramp(f, .35, .65, .4, 1.)); c = g.mix(g.mul(grey, .8), c, g.mix(f, (.075, .070, .066), (.25, .235, .22))); c = g.mix(g.mul(split, .9), c, g.mix(f, (.030, .008, .004), (.095, .026, .010))); return c, g.mix(grey, g.ramp(b, .3, .7, .55, .80), .96), 0., g.add(g.mul(split, -.16), g.add(g.mul(b, .16), g.mul(f, .07)))
 @good('Roast')
-def f(): # venison on two peeled sticks: no two pieces alike, burnt where they stood out
-    stick = stuff('stick', lambda g: (lambda a, f, x: (g.mix(g.ramp(g.add(x, g.mul(g.fog(3, 5), 6.)), 14., 20.5), g.mix(a, (.20, .125, .060), (.38, .265, .15)), (.020, .012, .008)), .78, 0., g.mul(f, .04)))(g.fog(1.2, 6, .6, stretch=(9, 1, 1)), g.fog(.35, 5, stretch=(12, 1, 1)), g.xyz[0]), .05); m = stuff('crisp', crisp, 0); n = 0
+def f(burnt=False): # venison on two peeled sticks: no two pieces alike, burnt where they stood out
+    stick = stuff('stick', lambda g: (lambda a, f, x: (g.mix(g.ramp(g.add(x, g.mul(g.fog(3, 5), 6.)), 14., 20.5), g.mix(a, (.20, .125, .060), (.38, .265, .15)), (.020, .012, .008)), .78, 0., g.mul(f, .04)))(g.fog(1.2, 6, .6, stretch=(9, 1, 1)), g.fog(.35, 5, stretch=(12, 1, 1)), g.xyz[0]), .05); m = stuff('cinder', cinder, 0) if burnt else stuff('crisp', crisp, 0); n = 0
     for r_, (y, z, a, sizes) in enumerate(((-3.9, 3.1, .05, (5.6, 3.9, 5.0, 3.3, 4.6)), (3.7, 2.9, -.08, (4.2, 5.5, 3.4, 4.9, 3.7)))):
         k = len(parts); pipe(path((-19.5, .3, -.5), (-8, .15, .1), (6, -.15, -.05), (15, .15, .05), (18.6, 0, 0), n=4), lambda t: .40 if t < .93 else .40 * (1 - (t - .93) / .075), stick, 8); x = -9.6 + rnd(0, .5)
         for L in sizes:
-            n += 1; h, w = rnd(2.5, 3.6), rnd(2.6, 3.7); e = lambda: rnd(-.45, .45); q = len(parts)
+            n += 1; room = L; h, w = rnd(2.5, 3.6), rnd(2.6, 3.7); L, h, w = (L * .70, h * .66, w * .66) if burnt else (L, h, w); e = lambda: rnd(-.45, .45); q = len(parts)
             o = flesh_body([((0, 0, 0), (L * .66, h, w), (rnd(0, 3), 0, 0)), ((rnd(-.6, .6), rnd(.7, 1.3), rnd(-.8, .8)), (L * .56, h * .66, w * .66), (rnd(0, 3), 0, e() * .5))], m, 760, [((L / 2, 0, 0), (1, e(), e())), ((-L / 2, 0, 0), (-1, e(), e())), ((0, h * rnd(.40, .72), 0), (e(), 1, e())), ((0, 0, -w * rnd(.45, .75)), (e(), e(), -1)), ((0, 0, w * rnd(.5, .85)), (e(), e(), 1)), ((0, -h * rnd(.5, .9), 0), (e(), -1, e()))][:int(rnd(4, 6.99))], cell=.10, wrinkle=1.9, soften_=3, seed=n * 1.9)
-            P = [v.co * 100 for v in o.data.vertices]; far = max(p.length for p in P); tag(o, 'own', [(p.length / far - .55 + .45 * max(0, p.normalized().z), 0, 0) for p in P]); moved(q, T(x + L / 2, rnd(-.55, .55), rnd(-.45, .45)) @ Matrix.Rotation(rnd(0, 6.28), 4, 'X') @ Matrix.Rotation(e() * .5, 4, 'Z')); x += L + rnd(-.25, .45)
+            P = [v.co * 100 for v in o.data.vertices]; far = max(p.length for p in P); tag(o, 'own', [(p.length / far - .55 + .45 * max(0, p.normalized().z), 0, 0) for p in P]); moved(q, T(x + room / 2, rnd(-.55, .55), rnd(-.45, .45)) @ Matrix.Rotation(rnd(0, 6.28), 4, 'X') @ Matrix.Rotation(e() * .5, 4, 'Z')); x += room + rnd(-.25, .45)
         moved(k, T(0, y, z, a))
+good('Burnt')(lambda f=f: f(True))
 
 def laid(tone): # cord of three strands: the groove runs round it
     def make(g):
@@ -150,4 +154,34 @@ def f():
     z = lambda x, y: along(x, 2) * (1 - min(.95, abs(y) / along(x, 1)) ** 2.3) ** .5; fin((at(8.7, -1.5, z(8.7, -1.5) - .10), at(8.4, -.75, z(8.4, -.75) - .10)), (at(5.0, -2.4, z(5, -2.4) + .20), at(4.8, -1.3, z(4.8, -1.3) + .22)), 6, 6., .10, .09)
     k = len(parts); pipe(path((36, 2., 1.2), (26, 2.2, 1.7), (15.0, 2., 1.95), (12, 1.6, 2.), n=5), lambda t: .53 + .035 * sin(t * 31) + .02 * sin(t * 77), m, 10, lumps=.0); pipe(path((-11, 1.5, 2.), (-15, 2.2, 1.9), (-18, 2.8, 1.8), (-20.5, 3.3, 1.7), n=3), lambda t: .40 * (1 - t) ** .6 + .02, m, 8); [tag(o, 'trout', [(0., 3., 0.)] * len(o.data.vertices)) for o in parts[k:]]
 
-if __name__ == '__main__': run()
+trout = f
+def cindered(g): # the same trout burnt: skin black and split, grey along the ridges, the cuts gone brown and dry
+    c, r, k, h = roasted(g); cut, kind, _ = g.attr('trout'); a, b, f = g.fog(2.6, 7, .64), g.fog(.6, 6, .68, off=6.), g.fog(.2, 5, .7); wood = g.ramp(kind, 2.5, 2.9); split = g.mul(g.ramp(g.cells(1.1, 'DISTANCE_TO_EDGE', .5), .08, .012), g.ramp(a, .42, .58)); d = g.mix(f, (.0050, .0042, .0040), (.024, .018, .015)); grey = g.mul(g.ramp(g.add(b, g.mul(g.sub(a, .5), .8)), .58, .78), g.ramp(f, .35, .65, .4, 1.)); d = g.mix(g.mul(grey, .75), d, g.mix(f, (.07, .066, .062), (.23, .215, .20)))
+    d = g.mix(g.ramp(cut, .45, .85), d, g.mix(f, (.020, .010, .006), (.090, .044, .022))); d = g.mix(g.mul(split, .8), d, (.055, .020, .010)); return g.mix(wood, d, c), g.mix(wood, g.ramp(b, .3, .7, .6, .92), r), k, g.add(h, g.mul(g.sub(1, wood), g.add(g.mul(split, -.12), g.mul(b, .10))))
+SPINE = lambda x: .0105 * x * x
+def warped(o, R=0., belly=1., slim=1., fins=1.):
+    """The trout after its bake, still lying along X: heat bends its tail towards the belly (R: how tightly, cm), draws the body in and burns the fins short. The stick stays as it is, but no longer comes out at the tail"""
+    kind = np.empty(len(o.data.vertices) * 3); o.data.attributes['trout'].data.foreach_get('vector', kind); kind = kind.reshape(-1, 3)[:, 1]; x0 = -5.5; y0 = SPINE(x0)
+    for v, k in zip(o.data.vertices, kind):
+        if k > 2.5: # the stick; where the tail bends away its thin end stays inside the body
+            if R and v.co.x < 0: v.co = Vector((-3., SPINE(-3.), 2.)) * .01
+            continue
+        x, y, z = v.co * 100; u, w = y - SPINE(x), z - 2.
+        if .5 < k < 1.5: # a fin: what stands out beyond the body
+            lim = along(max(-12.4, min(15.8, x)), 1); out = abs(u) - lim
+            if out > 0: u = math.copysign(lim + out * fins, u)
+            if x < -12.4: x = -12.4 + (x + 12.4) * fins
+        if u < 0: u *= 1 + (belly - 1) * math.exp(-((x - 2.) / 6.5) ** 2)
+        u *= slim; w *= slim; y = SPINE(x) + u
+        if R and x < x0: t = (x0 - x) / R; q = R + y - y0 - (SPINE(x) - y0) * .8; x, y = x0 - q * sin(t), y0 - R + q * cos(t)
+        v.co = Vector((x, y, z if slim == 1 else 2. + w)) * .01
+    o.data.update()
+def f(): KNOWN.pop('roasted', None); stuff('roasted', cindered, 0); trout(); bake('FishBurnt'); warped(parts[0], 5.6, .74, .80, .34); KNOWN.pop('roasted', None)
+pieces['FishBurnt'] = f
+
+def lifted(name, k=.55): # what is black must still be seen on the dark window of the pack
+    f_ = OUT / f'Icon_{name}.png'; im = bpy.data.images.load(str(f_)); a = np.empty(len(im.pixels), 'f'); im.pixels.foreach_get(a); a = a.reshape(-1, 4); a[:, :3] = a[:, :3] ** k; im.pixels.foreach_set(a.ravel()); im.filepath_raw = str(f_); im.file_format = 'PNG'; im.save()
+
+if __name__ == '__main__':
+    run()
+    for o in finished: o.name in ('GX_Burnt', 'GX_FishBurnt') and lifted(o.name[3:])

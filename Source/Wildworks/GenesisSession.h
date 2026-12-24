@@ -291,6 +291,7 @@ public:
 	void EatTick(float Dt);
 	bool PoseMeal(FTransform& Hand,class UStaticMeshComponent* Shown); // where the left hand is while it eats, and the food in it
 	FGXUnit* FireHere() const;   // the nearest campfire within reach
+	FString Dishes(const FGXUnit& U) const; // what lies ready on a campfire, for the line on the screen
 	void PutOn();                // the chosen raw meat or fish goes to that fire
 	void HoldRow(float Across);  // the row of the craft window under the amounts: 0 its left end, 1 its right
 	void Spits(int32 I);

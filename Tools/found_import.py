@@ -8,7 +8,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from since import due
 SRC, DEST = Path(__file__).resolve().parents[1] / 'Art/genesis/found', '/Game/Genesis/Found'
 SKIP = ('Hammer', 'Roots1', 'Roots2', 'Roots3')   # the hammer has another grip; the firs have roots of their own bark (Tools/roots_import.py)
-SOFT = ('Branch', 'Leaf', 'Fiber', 'Rope', 'Berry', 'Meat', 'Roast', 'Fish', 'FishRoast', 'Grouse', 'Gull', 'Duck', 'DuckSwim', 'HangFiber', 'HangBranch', 'HangLeaf', 'HangBerry', 'SkewerRaw', 'SkewerHalf', 'SkewerDone', 'SkewerBite1', 'SkewerBite2', 'FishStickRaw', 'FishStickDone', 'FishStickBite', 'JerkyHand', 'JerkyBite', 'MeatHand')   # carried or picked up: nothing to walk into
+SOFT = ('Branch', 'Leaf', 'Fiber', 'Rope', 'Berry', 'Meat', 'Roast', 'Fish', 'FishRoast', 'Burnt', 'FishBurnt', 'Grouse', 'Gull', 'Duck', 'DuckSwim', 'HangFiber', 'HangBranch', 'HangLeaf', 'HangBerry', 'SkewerRaw', 'SkewerHalf', 'SkewerDone', 'SkewerBite1', 'SkewerBite2', 'SkewerBurnt', 'SkewerBurntBite', 'FishStickRaw', 'FishStickDone', 'FishStickBite', 'FishStickHalf', 'FishStickBurnt', 'JerkyHand', 'JerkyBite', 'MeatHand')   # carried or picked up: nothing to walk into
 KIND = json.loads((SRC / 'models.json').read_text(encoding='utf-8'))   # where each of the island's belongs, and whether one bumps into it
 SOFT += tuple(n for n, k in KIND.items() if k['bump'] not in ('block', 'mesh') and k['place'] != 'built by the player')   # what the player builds is aimed at, so it is solid
 CLOTH = {f'GX_{n}': SRC.parents[1] / f'film/{n}.glb' for n in ('CanopyHung', 'CanopySnow', 'CanopyHeath')}   # the three parachutes, where the film left them

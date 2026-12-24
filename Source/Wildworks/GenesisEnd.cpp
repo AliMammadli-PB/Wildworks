@@ -9,6 +9,7 @@
 #include "WWInventoryComponent.h"
 #include "WWIsland.h"
 #include "WWSettings.h"
+#include "WWSound.h"
 #include "WWText.h"
 #include "Camera/CameraComponent.h"
 #include "Components/AudioComponent.h"
@@ -388,7 +389,7 @@ void UGenesisSession::TowerTick(float Dt)
 		if (Was<WWEnd::Silence&&TrialFor>=WWEnd::Silence)
 		{
 			Stillness(false);
-			if (auto* Clank=Spoken(TEXT("Tale"),TEXT("knock_one"))) UGameplayStatics::PlaySound2D(C,Clank,.9f,.7f);
+			if (auto* Clank=Spoken(TEXT("Tale"),TEXT("knock_one"))) UGameplayStatics::PlaySound2D(C,Clank,.9f*WWFx,.7f);
 			C->Sound(C->ForgeSounds,.7f);C->Jolt(1);
 			M.AddUnique("Relay");Save();
 		}
@@ -435,7 +436,7 @@ void UGenesisSession::TowerTick(float Dt)
 		if (TrackFor>25&&FMath::Abs(TrackOff)>.02f) TrackOff=FMath::FInterpConstantTo(TrackOff,0.f,Dt,.05f);
 		const float Was=TrackBeat;
 		TrackBeat+=Dt;
-		auto Hit=[&](float At){if (Was<At&&TrackBeat>=At) if (auto* Knock1=Spoken(TEXT("Tale"),TEXT("knock_one"))) UGameplayStatics::PlaySound2D(C,Knock1,.35f);};
+		auto Hit=[&](float At){if (Was<At&&TrackBeat>=At) if (auto* Knock1=Spoken(TEXT("Tale"),TEXT("knock_one"))) UGameplayStatics::PlaySound2D(C,Knock1,.35f*WWFx);};
 		Hit(.4f);Hit(.42f+.6f*FMath::Abs(TrackOff));
 		if (TrackBeat>2.4f) TrackBeat=0;
 	}

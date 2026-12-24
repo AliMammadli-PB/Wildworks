@@ -251,6 +251,7 @@ void UGenesisSession::Hum(float Dt)
 		if (Still&&Voices[I]->Sound==Sounds.FindRef(Still->Sound)) {if (Still->Sound=="LoopBelt"||Still->Sound=="LoopDrone") Voices[I]->SetWorldLocation(Still->At);continue;}
 		Voices[I]->FadeOut(.7f,0);VoiceOf[I]=0;
 	}
+	for (const auto& V:Voices) V->SetVolumeMultiplier(FMath::Max(.001f,WWFx));
 	for (const auto& Heard:List)
 	{
 		auto* Wave=Sounds.FindRef(Heard.Sound).Get();

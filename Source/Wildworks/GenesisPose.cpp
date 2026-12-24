@@ -229,7 +229,7 @@ void UGenesisSession::Anim(float Dt)
 	SwayLate=FMath::Vector2DInterpTo(SwayLate,C->Sway,Dt,9); // exponential easing: the same motion at 30, 60 or 120 frames a second
 	const float Exert=1-C->Stamina/100.f;
 	const float Breath=FMath::Sin(T*2.1f)*.48f+Exert*FMath::Sin(T*4.2f)+Numb*.13f*FMath::Sin(T*46)*FMath::Max(0.f,FMath::Sin(T*1.7f)); // and the cold shivers in it
-	if (BreathLoop){BreathLoop->SetVolumeMultiplier(.08f+.6f*Exert+.3f*Speed+(Intro>0?.55f:0));BreathLoop->SetPitchMultiplier(1+.6f*Exert);}
+	if (BreathLoop){BreathLoop->SetVolumeMultiplier(FMath::Max(.001f,WWFx*(.08f+.6f*Exert+.3f*Speed+(Intro>0?.55f:0))));BreathLoop->SetPitchMultiplier(1+.6f*Exert);}
 	if(Intro>0)
 	{
 		Intro=FMath::Max(0.f,Intro-Dt);
@@ -692,7 +692,8 @@ void UGenesisSession::WeatherTick(float Dt)
 	if(auto& View=C->Camera->PostProcessSettings;Slot==TEXT("Genesis_FirVale")&&View.bOverride_ColorSaturation)View.ColorSaturation=FVector4(1,1,1,.92f*Here(.85f,.9f,.8f,1.08f)*(1-(Murk>0?.18f:.05f)*Murk)); // WWGameState sets the .92 and leaves it
 	if(Soil){Soil->SetScalarParameterValue("Dryness",1-Wet*.76f);Soil->SetScalarParameterValue("SoilTint",.91f-.45f*Wet);}
 	if(Needle)Needle->SetScalarParameterValue("WindIntensity",Blow*4.8f);
-	WWDuck=FMath::FInterpTo(WWDuck,(Radio&&Radio->IsPlaying())||(NoteVoice&&NoteVoice->IsPlaying())?.35f:1.f,Dt,4.f);
+	WWHush=FMath::FInterpTo(WWHush,(Radio&&Radio->IsPlaying())||(NoteVoice&&NoteVoice->IsPlaying())?.35f:1.f,Dt,4.f);
+	WWDuck=WWHush*FMath::Max(.002f,WWNature); // never nought: a loop at nought ends
 	if(WindLoop) WindLoop->SetVolumeMultiplier(WWDuck*(Covered?Hush*.1f:.42f)*Blow);
 	if(Rains.Num()==4) // a drizzle, rain, a downpour, and all of it on the roof overhead
 	{
@@ -718,7 +719,7 @@ void UGenesisSession::WeatherTick(float Dt)
 	if(NightLoop) NightLoop->SetVolumeMultiplier(FMath::Max(.001f,WWDuck*(1-Daylight)*(1-Wet)*(Covered?Hush*.15f:.45f)));
 	if(MusicLoop)
 	{
-		MusicLoop->SetVolumeMultiplier(FMath::Max(.001f,(Voice>0?.12f:.4f*WWDuck)*UWWUserSettings::Get()->MusicVolume)); // it steps back while someone speaks
+		MusicLoop->SetVolumeMultiplier(FMath::Max(.001f,(Voice>0?.12f:.4f*WWHush)*UWWUserSettings::Get()->MusicVolume)); // it steps back while someone speaks
 		if(!MusicLoop->IsPlaying()&&(Quiet+=Dt)>50) // a piece, a quiet minute, the next
 		{
 			static const FName Pieces[]={"Music","Music2","Music3"};

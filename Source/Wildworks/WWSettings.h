@@ -16,6 +16,10 @@ public:
 	UPROPERTY(config) float FieldOfView = 90.f;
 	UPROPERTY(config) float MasterVolume = 1.f;
 	UPROPERTY(config) float MusicVolume = .5f;
+	UPROPERTY(config) float EffectVolume = 1.f; // steps, blows, machines, beasts, buttons
+	UPROPERTY(config) float NatureVolume = 1.f; // wind, rain, birds, water
+	UPROPERTY(config) float VoiceVolume = 1.f;  // the radio, the friends, pages read aloud
+	void Loud(); // hands all of them to those who make the sounds
 	/** Ali, the one who is played, talking to himself (GenesisSelf.cpp): 0 never, 1 only what helps, 2 normal, 3 much. */
 	UPROPERTY(config) int32 SelfTalk = 2;
 	UPROPERTY(config) float SelfVolume = 1.f;

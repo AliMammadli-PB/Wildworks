@@ -91,6 +91,7 @@ public:
 	UPROPERTY() TObjectPtr<class UStaticMeshComponent> Ground;
 	UPROPERTY() TObjectPtr<UAudioComponent> WindLoop;
 	UPROPERTY() TObjectPtr<UAudioComponent> NoteVoice; // reads the open page aloud
+	UPROPERTY() TObjectPtr<class USoundWave> NoteWave; // it is about to
 	UPROPERTY() TObjectPtr<UAudioComponent> RainLoop;
 	UPROPERTY() TArray<TObjectPtr<UAudioComponent>> Rains; // rain_light, rain, rain_heavy, rain_roof; empty where they have not been brought in
 	UPROPERTY() TObjectPtr<UAudioComponent> BirdLoop;
@@ -450,6 +451,8 @@ public:
 	// The craft window (GenesisCraft.cpp).
 	int32 Craft=0;        // the chosen row of CraftList()
 	bool OnlyCan=false;   // list only what the pack can pay for
+	FName CraftAt;        // the workbench or the kiln whose list is open; none: what the hands make
+	FString MadeAt(FName Where) const; // the names of what is made there, as far as it is known
 	float AdaptClock=0;
 	int32 DevClick=0;
 	void Listen();
@@ -551,6 +554,7 @@ public:
 	bool Self(FName On); // something happened he may have a word on; true when he says something
 	bool Utter(FName On,int32 Rank);
 	bool Hushed() const;
+	bool SelfFits(const FString& Id); // what this line names is there just now
 	void SelfTick(float Dt);
 	void SelfBreak(float Fade);
 	void DrawSelf(AWWHUD& H,float W);
@@ -565,8 +569,14 @@ public:
 	FName SelfSore;                          // the beast he has yet to swear at
 	int32 SelfSky=-1;
 	TSet<int32> SelfUsed;
-	TSet<FName> SelfKnown;
-	TArray<FName> SelfWait; // what he will teach next
+	TMap<FName,int32> SelfKnown; // how many of each he had taken, made or set up when it was last looked
+	TMap<FName,double> SelfWait; // the few that may wait for the end of a sentence, and since when
+	TMap<FName,double> SelfSince; // since when it is on the screen
+	FName SelfSlip; // the mistake he scolds himself for
+	double SelfRan=-1000; // machines before him were running then
+	float SelfSwam=0;
+	bool bSelfOver=false,bSelfDown=false,bSelfOpen=false; // the fight is over; this blow felled it; the world has been looked over
+	FString SelfGoal;double SelfGoalAt=-1000; // what is to be done, and since when it has been that
 	FRotator SelfEyes=FRotator::ZeroRotator;
 	FVector SelfSpot=FVector::ZeroVector;
 	float SelfStill=0,SelfLook=0,SelfAlone=0,SelfHealth=100,SelfFood=100,SelfWarm=100,SelfDry=1;

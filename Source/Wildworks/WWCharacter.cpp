@@ -270,7 +270,7 @@ void AWWCharacter::BeginPlay()
 void AWWCharacter::Sound(const TArray<TObjectPtr<USoundBase>>& From, float Volume)
 {
 	if (!From.IsEmpty())
-		UGameplayStatics::PlaySoundAtLocation(this, From[FMath::RandHelper(From.Num())], GetActorLocation(), Volume, FMath::FRandRange(0.92f, 1.08f));
+		UGameplayStatics::PlaySoundAtLocation(this, From[FMath::RandHelper(From.Num())], GetActorLocation(), Volume * WWFx, FMath::FRandRange(0.92f, 1.08f));
 }
 
 // A footfall is heard at the foot, left and right in turn, never the same recording twice running.
@@ -396,7 +396,7 @@ void AWWCharacter::Cry(bool bHard)
 	const double Now = GetWorld()->GetTimeSeconds();
 	if (PainSounds.Num() < 6 || Now - Cried < .5) return;
 	Cried = Now;
-	UGameplayStatics::PlaySoundAtLocation(this, PainSounds[(bHard ? 3 : 0) + FMath::RandHelper(3)], Camera->GetComponentLocation(), bHard ? 1.f : .8f, FMath::FRandRange(.96f, 1.03f));
+	UGameplayStatics::PlaySoundAtLocation(this, PainSounds[(bHard ? 3 : 0) + FMath::RandHelper(3)], Camera->GetComponentLocation(), (bHard ? 1.f : .8f) * UWWUserSettings::Get()->SelfVolume, FMath::FRandRange(.96f, 1.03f));
 }
 
 // A blow is felt, heard and explained: the view jolts, the player cries out, the side it came from goes red and a line says

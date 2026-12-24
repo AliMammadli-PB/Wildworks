@@ -136,7 +136,7 @@ bool UGenesisSession::Launch()
 			B->RegisterComponent();
 		}
 		ScoutBody=A;ScoutAt=ScoutPad;ScoutGo=FVector(0,0,420);ScoutPower=1;
-		if (auto* Hum=Sounds.FindRef("LoopDrone").Get()) UGameplayStatics::SpawnSoundAttached(Hum,A->GetRootComponent(),NAME_None,FVector::ZeroVector,EAttachLocation::KeepRelativeOffset,true,.3f,1.25f,0,WWReach(EWWReach::Machine));
+		if (auto* Hum=Sounds.FindRef("LoopDrone").Get()) WWLoop(UGameplayStatics::SpawnSoundAttached(Hum,A->GetRootComponent(),NAME_None,FVector::ZeroVector,EAttachLocation::KeepRelativeOffset,true,.3f,1.25f,0,WWReach(EWWReach::Machine)));
 	}
 	else if (ScoutPower<.08f) {Feedback(GX("Batareya bitib, dron evə qayıdır","The battery is empty, the drone is coming home","Pil bitti, dron eve dönüyor"));return true;}
 	ScoutBody->SetActorHiddenInGame(true); // the eye is in it

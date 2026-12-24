@@ -211,7 +211,7 @@ void UGenesisSession::SeaTick(float Dt)
 			if (C->GetCharacterMovement()->MovementMode!=MOVE_None) C->GetCharacterMovement()->SetMovementMode(MOVE_None);
 		}
 		if (X->Go>400&&Aboard&&!BoatHum) if (auto* Hum=Sounds.FindRef("LoopFuelGen").Get()) BoatHum=UGameplayStatics::SpawnSound2D(C,Hum,.001f,1.5f,0,nullptr,false,false);
-		if (BoatHum) {const float Pace=X->Fast>0?FMath::Abs(BoatGo)/X->Fast:0;if (Aboard) BoatHum->SetVolumeMultiplier(.16f+.3f*Pace);else {BoatHum->FadeOut(.5f,0);BoatHum=nullptr;}if (BoatHum) BoatHum->SetPitchMultiplier(1.15f+.9f*Pace);}
+		if (BoatHum) {const float Pace=X->Fast>0?FMath::Abs(BoatGo)/X->Fast:0;if (Aboard) BoatHum->SetVolumeMultiplier(FMath::Max(.001f,WWFx*(.16f+.3f*Pace)));else {BoatHum->FadeOut(.5f,0);BoatHum=nullptr;}if (BoatHum) BoatHum->SetPitchMultiplier(1.15f+.9f*Pace);}
 	}
 	TowerTick(Dt);
 	FilterTick(Dt);

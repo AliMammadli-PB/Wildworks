@@ -28,6 +28,7 @@
 #include "WWHUD.h"
 #include "WWIsland.h"
 #include "WWSettings.h"
+#include "WWSound.h"
 #include "WWText.h"
 
 #define GX(A,E,T) Tr(TEXT(A),TEXT(E),TEXT(T))
@@ -258,7 +259,7 @@ void UGenesisSession::DrawFilm(AWWHUD& H,float W,float K)
 			const FString Id=Cue.Id;
 			auto* Wave=Spoken(Id.StartsWith(TEXT("story_"))?TEXT("Self"):TEXT("Tale"),Id);
 			FilmSay=Cue.Words[Tongue]; FilmWho=Called(Cue.Who);
-			FilmVoice=Wave?UGameplayStatics::SpawnSound2D(C,Wave,1,1,0,nullptr,false,false):nullptr;
+			FilmVoice=Wave?UGameplayStatics::SpawnSound2D(C,Wave,FCString::Strcmp(Cue.Who,TEXT("Ali"))==0?UWWUserSettings::Get()->SelfVolume:WWTalk,1,0,nullptr,false,false):nullptr;
 			FilmCueEnd=T+(Wave?Wave->GetDuration():FMath::Max(1.6f,.7f+.06f*FilmSay.Len()));
 		}
 		if (T<FilmCueEnd+.25f&&!FilmSay.IsEmpty()) Say(FilmWho,FilmSay);

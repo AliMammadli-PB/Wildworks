@@ -750,7 +750,7 @@ void UGenesisSession::Hunt(AWWAnimal* A)
 	}
 	if (!A->Struck(C->GetActorLocation())) {Self("hunt.hit");return;} // it runs, wounded
 	if (A->Kind==EWWAnimal::Wolf) for (const auto& B:Beasts) if (B.IsValid()&&B->Kind==EWWAnimal::Wolf) B->Leave(120); // the others have seen enough for tonight
-	Self("first.kill");Self("hunt.kill");
+	if(!Self("first.kill")&&S->Seen.Contains("Self.first.kill"))Self("hunt.kill");
 	const int32 N=A->Meat();
 	C->Inventory->Add("Meat",N);
 	S->Did("Meat",N);

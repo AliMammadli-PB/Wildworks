@@ -463,8 +463,7 @@ void UGenesisSession::Footing(const FGXUnit& U,FGXVisual& V) // the wall under a
 }
 void UGenesisSession::ShowValid()
 {
-	if (auto* M=Cast<UMaterialInstanceDynamic>(Preview->GetStaticMeshComponent()->GetMaterial(0)))
-		M->SetVectorParameterValue("Color",Valid?FLinearColor(.02,.94,.59):FLinearColor(1,.04,.01));
+	HoloTint(Preview.Get(),!Valid?GXC::HoloBad:bDraft?GXC::HoloPlan:GXC::HoloFits);
 }
 bool UGenesisSession::Blocked(FVector Centre,FQuat R,FVector Half,const FCollisionQueryParams& Q,AActor** By) const
 {
@@ -482,10 +481,10 @@ void UGenesisSession::AimDeck(bool Hit,const FHitResult& H)
 	const FVector Eye=C->Camera->GetComponentLocation(),Dir=C->Camera->GetForwardVector();
 	const bool Lower=Slope&&FMath::RoundToInt(Yaw/90)%2!=0; // R: the ramp goes down instead of up
 	double Near=1600; bool Found=false; float Turn=Yaw;
-	auto Taken=[&](FVector P){return S->Units.ContainsByPredicate([&](const FGXUnit& U){return GXDeck(U.Kind)&&FVector::DistSquared(U.Pos,P)<100*100;});};
-	for (const auto& U:S->Units)
+	auto Taken=[&](FVector P){bool bAny=false;EachPiece([&](const FGXUnit& U){bAny|=GXDeck(U.Kind)&&FVector::DistSquared(U.Pos,P)<100*100;});return bAny;};
+	EachPiece([&](const FGXUnit& U)
 	{
-		if (!GXDeck(U.Kind)||FVector::DistSquared(U.Pos,Eye)>3200*3200) continue;
+		if (!GXDeck(U.Kind)||FVector::DistSquared(U.Pos,Eye)>3200*3200) return;
 		for (int32 I=0;I<4;I++)
 		{
 			if (U.Kind=="Ramp"&&I%2) continue;
@@ -503,15 +502,15 @@ void UGenesisSession::AimDeck(bool Hit,const FHitResult& H)
 			Near=T;Found=true;Placement=Cell;
 			Turn=Slope?Face.Yaw+(Lower?180:0):U.Yaw;
 		}
-	}
-	const FGXUnit* Over=Hit?Target():nullptr;
+	});
+	const FGXUnit* Over=Plot>=0?&S->Sites[Plot].U:Hit?Target():nullptr;
 	bool Good=Found;
 	if (!Found&&Over&&Over->Kind=="Platform"&&!Slope)
 	{
 		Placement=Over->Pos+FVector(0,0,FMath::Max(300,Raise));Turn=Over->Yaw;
 		Good=!Taken(Placement);
 	}
-	else if (!Found&&Hit&&IsGround(H))
+	else if (!Found&&Hit&&Plot<0&&IsGround(H))
 	{
 		Placement=FVector(FMath::GridSnap(Aim.X,100.),FMath::GridSnap(Aim.Y,100.),0);
 		double High=-1e9;
@@ -533,7 +532,9 @@ void UGenesisSession::AimDeck(bool Hit,const FHitResult& H)
 	Fault=Valid?NAME_None:FName("Slope");
 	AActor* By=nullptr;
 	if (Blocked(Placement+FVector(0,0,Slope?Tall/2+12:-Tall/2),R,FVector(GXCell/2-6,GXCell/2-6,Tall/2-(Slope?14:4)),Q,&By)) {if (Valid) {Fault="Taken";FaultBy=By;}Valid=false;}
+	FaultPlot=PlotAt(Building,Placement,DeckYaw,0);
+	if (FaultPlot>=0) {if (Valid) {Fault="Taken";FaultBy=nullptr;}Valid=false;}
 	if (FVector::Dist(Placement,Eye)>=2000) {Valid=false;Fault="Far";}
-	Valid&=CanMake(*S->Def(Building));
+	DraftOrNot();
 	ShowValid();
 }

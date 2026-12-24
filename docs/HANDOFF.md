@@ -327,7 +327,8 @@ Plan: oyun dizaynerinin yazısı `design/spec-after-0.7.0.md` (layihə qovluğun
   - Sınaq: `-gxfell=N -gxfellround=90` (hər zərbə 90 dərəcə yandan), `-gxfellbig` (yalnız qalın ağac).
 - **Borular** `GenesisWorld.cpp` → `Pour`, `Head`: boruda `Fluid` və `Fill` var; dolu boru tez verir, yavaş alır. Maşın mayeni 20 m, təzyiq nasosu (`Booster`)
   40 m qaldırır, çən (`Tank`, 400) öz səviyyəsi qədər; iki çən arasında axın hər iki tərəfə gedir. Köhnə yaddaşda borunun yükü `Fill`-ə keçir.
-- **Köçürmə** `GenesisPlan.cpp`: maşına bax, Z: 12 m ətrafı (40 hissəyə qədər) xətləri ilə birlikdə surət olur; sol düymə qurur, R döndərir. Dəmir dövründən.
+- **Köçürmə** `GenesisPlan.cpp`: maşına bax, Z: 12 m ətrafı (40 hissəyə qədər) xətləri ilə birlikdə surət olur; sol düymə qurur, təkər və ya R döndərir. Dəmir dövründən.
+- **Tikinti planı** `GenesisSite.cpp`: material çatmayanda klik şəffaf plan qoyur (`S->Sites`, `Units`-dən ayrı), E bir-bir, klik hamısını əlavə edir, X qaytarır; dolanda eyni Id ilə əsl bina olur. Görünüşü `M_Hologram` (`Tools/hologram.py`, PC-də bir dəfə işlədilməlidir, yoxsa köhnə `M_Preview` görünür), aşağıdakı panel `DrawBuildBar` (`GenesisPen.h`, `FGXSheet`). Təkər hər şeyi döndərir (15°, ev hissələri 90°), Shift+təkər platformanın hündürlüyü və damın növüdür. Sınaq: `PlotTest` (`GENESIS SITES`).
 - **Sonluq**: nüvə hazır olanda `bAsk`, 1 və ya 2 (`Choose`): `Path` 1 maşınlar +25 % sürət, 2 elektrik -30 %. Sonuncu mesaj da fərqlidir (`TaleOf`).
 - **Sonluqdan sonra** (`Age()` = 9): `Fusion` (600 kW, su), `Synth` (kapsul, mühərrik, kompüter), `Seed`.
 - **Dövrlərdə ikinci yol**: `FGXGoal::Or`, `OrCount`.
@@ -507,4 +508,6 @@ Plan: oyun dizaynerinin yazısı `design/spec-after-0.7.0.md` (layihə qovluğun
   Miqdar 1/10/yarısı/hamısı (`PackMuch`). Silmək iki klikdir. Yerə atılan yığın bir əşyadır, sayı `Drop.Output[0].Count`-dadır.
 - **Sandıq (GenesisChest.cpp):** E sandığın pəncərəsini açır: solda sandıq (400), sağda çanta. Klik seçilən miqdarı, sürükləmək hamısını keçirir; `1` hamısını
   götürür, `2` burada olanlardan hamısını qoyur. Əl ilə hər dəyişiklik bir `ChestMove()`-dan keçir (co-op üçün). Pəncərə `bPack` + `ChestOpen`-dir. Sınaq: `ChestTest`.
+- **Pəncərələrin görünüşü (GenesisWare.h):** çanta, dəzgah, soba və sandıq pəncərələri `GenesisPaint.h` üstündəki `FGXWare` ilə çəkilir: xana, düymə, say, səhifə.
+  Pəncərədə ən çox bir mis rəngli düymə olur. Klikin yeri (`FLay`, `FChestLay`) çəkilişdən ayrıdır: ikisi birlikdə dəyişməlidir.
 - **Sınaq:** `Tools\check.ps1 -Only era,body,camp`; çanta yoxlamaları EraTest-in içindədir. `-gxkit` çantanın həddini söndürür. Siçanla sürükləməyə əl ilə baxılmalıdır.

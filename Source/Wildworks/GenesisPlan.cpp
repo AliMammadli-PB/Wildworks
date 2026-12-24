@@ -36,7 +36,6 @@ void UGenesisSession::CopyAround()
 	if (Over>0) Near.SetNum(GXPlanMost);
 	const double Floor=Land(From).Z;
 	TSet<int32> In;
-	auto* Skin=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Genesis/M_Preview.M_Preview"));
 	for (int32 I:Near)
 	{
 		const auto& Was=S->Units[I];
@@ -47,7 +46,7 @@ void UGenesisSession::CopyAround()
 		PlanUnits.Add(U);
 		PlanLow.Add(!GXRaised(U.Kind)&&FMath::Abs(Was.Pos.Z-Land(Was.Pos).Z)<40);
 		auto* Ghost=Spawn(U.Kind,Was.Pos,U.Yaw,false);
-		for (int32 M=0;M<Ghost->GetStaticMeshComponent()->GetNumMaterials();M++) Ghost->GetStaticMeshComponent()->CreateDynamicMaterialInstance(M,Skin);
+		Holo(Ghost);
 		Ghosts.Add(Ghost);
 	}
 	for (const auto& Was:S->Links)
@@ -104,6 +103,7 @@ bool UGenesisSession::PlanSpot(int32 I,FVector& At) const
 	if (K=="Roof"||K=="Floor") Half.X=Half.Y=146; // as in Aim: the beams at its edge lie in those of its neighbour
 	FCollisionQueryParams Q;
 	if (Ground) Q.AddIgnoredActor(Ground->GetOwner());
+	if (PlotAt(K,At,Heading,0)>=0) return false;
 	return !Blocked(At+R.RotateVector(Bounds.Origin)+FVector(0,0,3),R,(Half-FVector(6)).ComponentMax(FVector(1)),Q);
 }
 void UGenesisSession::AimPlan()
@@ -136,8 +136,7 @@ void UGenesisSession::AimPlan()
 		if (!Ghost) continue;
 		Ghost->SetActorHiddenInGame(Spot.Z<-1000000);
 		Ghost->SetActorLocationAndRotation(Spot,FRotator(0,PlanUnits[I].Yaw+PlanTurn,0));
-		auto* M=Ghost->GetStaticMeshComponent();
-		for (int32 J=0;J<M->GetNumMaterials();J++) if (auto* Skin=Cast<UMaterialInstanceDynamic>(M->GetMaterial(J))) Skin->SetVectorParameterValue("Color",Fine?FLinearColor(.02,.94,.59):FLinearColor(1,.04,.01));
+		HoloTint(Ghost,Fine?GXC::HoloFits:GXC::HoloBad);
 	}
 }
 void UGenesisSession::PlacePlan()

@@ -1,0 +1,114 @@
+#pragma once
+// What the menus are drawn with (GenesisMenu.cpp, GenesisTitle.cpp, GenesisSlots.cpp). Everything in units of a screen 1080 high.
+#include "CanvasItem.h"
+#include "Engine/Canvas.h"
+#include "Engine/Engine.h"
+#include "Engine/Font.h"
+#include "Engine/Texture2D.h"
+#include "Fonts/FontMeasure.h"
+#include "Framework/Application/SlateApplication.h"
+#include "GenesisPen.h"
+#include "GenesisSession.h"
+#include "WWHUD.h"
+
+namespace GXC
+{
+	inline const FLinearColor Mist = Hex(0xA3B4B6), Panel = Hex(0x0B1114, .92f), Glow = Hex(0xF28A3C, .17f), Hair = FLinearColor(1, 1, 1, .035f), Dim = FLinearColor(1, 1, 1, .09f);
+}
+/** The letters of titles and keys: Barlow Condensed, "Medium", "SemiBold" or "Bold". Null if its files are not there; the engine's own font then stands in. */
+TSharedPtr<const FCompositeFont> GXTitleFont();
+
+struct FGXPaint
+{
+	AWWHUD& H;
+	float W, K;
+	FGXPen Pen;
+	FGXPaint(AWWHUD& On, float Wide, float Scale) : H(On), W(Wide), K(Scale), Pen{ On.Canvas->Canvas, Scale, {} } {}
+
+	void Box(double X, double Y, double Wide, double High, const FLinearColor& V) { H.DrawRect(V, X * K, Y * K, Wide * K, High * K); }
+	void Box(const FBox2D& B, const FLinearColor& V) { Box(B.Min.X, B.Min.Y, B.GetSize().X, B.GetSize().Y, V); }
+	void Rim(const FBox2D& B, double T, const FLinearColor& V)
+	{
+		Box(B.Min.X, B.Min.Y, B.GetSize().X, T, V); Box(B.Min.X, B.Max.Y - T, B.GetSize().X, T, V);
+		Box(B.Min.X, B.Min.Y + T, T, B.GetSize().Y - 2 * T, V); Box(B.Max.X - T, B.Min.Y + T, T, B.GetSize().Y - 2 * T, V);
+	}
+	/** One colour runs into the other from left to right. */
+	void Across(double X0, double X1, double Y0, double Y1, const FLinearColor& A, const FLinearColor& B)
+	{
+		Pen.Quad({ X0, Y1 }, { X0, Y0 }, { X1, Y0 }, { X1, Y1 }, A, B); Pen.Flush();
+	}
+	/** The same from the top down. */
+	void Down(double X0, double X1, double Y0, double Y1, const FLinearColor& A, const FLinearColor& B)
+	{
+		Pen.Quad({ X0, Y0 }, { X1, Y0 }, { X1, Y1 }, { X0, Y1 }, A, B); Pen.Flush();
+	}
+	/** Fills the box with the picture and cuts off what is too much of it. */
+	void Picture(UTexture2D* T, const FBox2D& B, const FLinearColor& V = FLinearColor::White)
+	{
+		if (!T || T->GetSizeX() < 1 || T->GetSizeY() < 1) return;
+		const double Wide = B.GetSize().X, High = B.GetSize().Y, Its = double(T->GetSizeX()) / T->GetSizeY(), Mine = Wide / High;
+		const double U = Its > Mine ? Mine / Its : 1, Q = Its > Mine ? 1 : Its / Mine;
+		H.DrawTexture(T, B.Min.X * K, B.Min.Y * K, Wide * K, High * K, (1 - U) / 2, (1 - Q) / 2, U, Q, V);
+	}
+
+	/** Px is the size of the letters. Weight: none for running text, or one of the title font's. */
+	FSlateFontInfo Face(float Px, const TCHAR* Weight) const
+	{
+		const float Points = FMath::Max(7.f, FMath::RoundToFloat(Px * K * .75f));
+		if (Weight) if (const auto Title = GXTitleFont()) return FSlateFontInfo(Title, Points, Weight);
+		return FSlateFontInfo(GEngine->GetLargeFont(), Points, Weight ? "Bold" : "Regular");
+	}
+	static FString Fit(const FString& V, const TCHAR* Weight) // the engine's font has no capital schwa of ours, but its Cyrillic twin
+	{
+		return Weight && GXTitleFont() ? V : V.Replace(TEXT("\x018F"), TEXT("\x04D8"), ESearchCase::CaseSensitive);
+	}
+	float Long(const FString& V, float Px, const TCHAR* Weight = nullptr) const
+	{
+		return FSlateApplication::Get().GetRenderer()->GetFontMeasureService()->Measure(Fit(V, Weight), Face(Px, Weight)).X / K;
+	}
+	/** Y is the middle of the line. Align: 0 from X on, 1 round X, 2 up to X. Returns how wide it came out. */
+	float Write(const FString& Said, double X, double Y, float Px, const FLinearColor& V, const TCHAR* Weight = nullptr, int32 Align = 0)
+	{
+		if (Said.IsEmpty()) return 0;
+		const FString Now = Fit(Said, Weight);
+		const FSlateFontInfo F = Face(Px, Weight);
+		const FVector2D Size(FSlateApplication::Get().GetRenderer()->GetFontMeasureService()->Measure(Now, F));
+		FCanvasTextItem Item(FVector2D(FMath::RoundToDouble(X * K - Size.X * Align * .5), FMath::RoundToDouble(Y * K - Size.Y * .5)), FText::FromString(Now), F, V);
+		H.Canvas->DrawItem(Item);
+		return Size.X / K;
+	}
+	/** Smaller letters if it is wider than Most. */
+	float Squeeze(const FString& V, double X, double Y, float Px, float Most, const FLinearColor& Tint, const TCHAR* Weight = nullptr, int32 Align = 0)
+	{
+		const float Wide = Long(V, Px, Weight);
+		return Write(V, X, Y, Wide > Most ? Px * Most / Wide : Px, Tint, Weight, Align);
+	}
+	TArray<FString> Lines(const FString& V, float Px, float Most) const
+	{
+		TArray<FString> Out, Words;
+		V.ParseIntoArray(Words, TEXT(" "));
+		for (const FString& One : Words)
+			if (Out.Num() && Long(Out.Last() + TEXT(" ") + One, Px) <= Most) Out.Last() += TEXT(" ") + One;
+			else Out.Add(One);
+		return Out;
+	}
+	/** A key as it looks on the keyboard; an arrow for "Up", "Down", "Left", "Right". X is its left edge, or its right one. Returns its width. */
+	float Cap(const FString& Key, double X, double Y, bool bToLeft = false, float High = 32)
+	{
+		const int32 Way = Key == TEXT("Right") ? 0 : Key == TEXT("Down") ? 1 : Key == TEXT("Left") ? 2 : Key == TEXT("Up") ? 3 : -1;
+		const float Wide = Way >= 0 ? High : FMath::Max(High, Long(Key, High * .6f, TEXT("SemiBold")) + 18);
+		if (bToLeft) X -= Wide;
+		const FBox2D B(FVector2D(X, Y - High / 2), FVector2D(X + Wide, Y + High / 2));
+		Box(B, GXC::Panel); Rim(B, 1, GXC::Hex(0x6D8085)); Box(X, B.Max.Y - 3, Wide, 3, GXC::Hex(0x6D8085));
+		if (Way < 0) Write(Key, X + Wide / 2, Y - 1, High * .6f, GXC::Text, TEXT("SemiBold"), 1);
+		else Arrow(FVector2D(X + Wide / 2, Y - 1), Way, High * .17f, GXC::Text);
+		return Wide;
+	}
+	/** 0 right, 1 down, 2 left, 3 up */
+	void Arrow(FVector2D At, int32 Way, double R, const FLinearColor& V)
+	{
+		const double A = Way * HALF_PI;
+		const FVector2D F(FMath::RoundToDouble(FMath::Cos(A)), FMath::RoundToDouble(FMath::Sin(A))), S(-F.Y, F.X);
+		Pen.Line(At - F * R * .5 - S * R, At + F * R * .5, 2, V, V); Pen.Line(At - F * R * .5 + S * R, At + F * R * .5, 2, V, V); Pen.Flush();
+	}
+};

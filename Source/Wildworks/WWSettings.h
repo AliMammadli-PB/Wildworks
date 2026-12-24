@@ -27,6 +27,10 @@ public:
 	UPROPERTY(config) bool bHeadBob = true;
 	UPROPERTY(config) bool bAnimalsAttack = true; // off: boars and stags run like a doe, wolves keep away at night too
 	UPROPERTY(config) bool bShowFPS = false;
+	UPROPERTY(config) bool bInvertY = false;    // the mouse pushed away looks down
+	UPROPERTY(config) bool bMotionBlur = false;
+	UPROPERTY(config) float Brightness = .5f;  // 0 to 1, the middle is the picture as it was made
+	void Shine(); // hands the brightness to the screen
 	/** NVIDIA DLSS: 0 off, 1 DLAA (native), 2 Quality, 3 Balanced, 4 Performance. Does nothing without the plugin or an RTX card. */
 	UPROPERTY(config) int32 DLSS = 0;
 	/** DLSS frame generation: 0 off, else that many made-up frames per drawn one (1 to 3). Turns NVIDIA Reflex on with it. */
@@ -73,7 +77,7 @@ FString WWKeyed(const FString& Line);
 /** The action whose row in the menu is waiting for a key, or none. */
 extern FName WWKeyWait;
 
-/** One line of the settings menu. A row without Change is a section heading. */
+/** One line of the settings menu. A row without Change is a heading: a page of its own, or with bGroup a part of the page. */
 struct FWWSettingRow
 {
 	FString Label;
@@ -81,5 +85,15 @@ struct FWWSettingRow
 	TFunction<void(int32 Dir)> Change; // Dir is -1 or +1
 	TFunction<float()> Get;            // a range only: where the value stands, 0..1
 	TFunction<void(float)> Set;        // a range only: put it there (applies at once; the menu saves when the drag ends)
+	bool bGroup = false;
+	bool bCard = false;                // something that happens once and is shown as a card, side by side with its like
+	TFunction<int32()> Level;          // one of five steps, drawn as notches
+	TFunction<bool()> Switch;          // on or off
+	TFunction<void()> Reset;           // back to how the game comes
+	TFunction<const TCHAR*()> Idle;    // why it changes nothing just now, or null
+	FName Key;                         // a key's row: its action
+	const TCHAR* About = nullptr;      // what it does, in a sentence or two (English, a row of WWText.cpp)
+	int32 Load[3] = { 0, 0, 0 };       // how much it asks of the graphics card, its memory and the processor, 0 to 5
+	bool bAsk = false;                 // the picture may be lost by it: the menu asks whether to keep it
 };
 const TArray<FWWSettingRow>& WWSettingRows();

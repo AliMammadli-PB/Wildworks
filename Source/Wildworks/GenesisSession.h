@@ -42,7 +42,7 @@ struct FGXPickup
 	FVector Fall=FVector::ZeroVector;
 	FTransform Hung; double DownAt=0; float Down=-1; // on its way down: where from, since when, how much of the way
 };
-struct FGXKept {bool bAny=false,bWhole=false;int32 Era=0,Mode=0;float Time=0;FDateTime When=FDateTime(0);}; // a saved game as its place shows it: there is a file, and it can be read
+struct FGXKept {bool bAny=false,bWhole=false,bNewer=false;int32 Era=0,Mode=0;float Time=0;FDateTime When=FDateTime(0);}; // a saved game as its place shows it: there is a file, it can be read, or it cannot because a newer game wrote it
 struct FGXTap {const TCHAR* Keys;FString Says;int32 Key;}; // a hint at the foot of a menu: "Up|Down", what they do, and the key a click on it stands for (0: none)
 struct FGXTapped {FBox2D Box;int32 Key;};
 UCLASS()
@@ -582,10 +582,12 @@ public:
 	static bool WriteSave(const FString& To,TArray<uint8> Data);
 	static UGenesisSave* ReadSave(const FString& From,UGenesisCatalog* Book); // the first of them that can be read, or null
 	static bool HasSave(const FString& Name); // is there any of them, readable or not?
+	static bool IsNewer(const FString& Name); // did a newer game write one of them? Then none is read, and nothing is written over them
+	static bool RenewSave(const FString& Name,UGenesisCatalog* Book); // one of an older game is written anew, so that the older game leaves it alone; false: the disk would not
 	static void MoveSave(const FString& From,const FString& To);
 	static void CopySave(const FString& From,const FString& To); // To is gone if there is no From
 	static FGXKept PeekSave(const FString& Name,UGenesisCatalog* Book); // read once, and again only when the file has changed
-	static void WipeSave(const FString& Name,UGenesisCatalog* Book); // for a new game. What cannot be read is put aside as <name>_damaged: it may be mended, or be from a newer game
+	static void WipeSave(const FString& Name,UGenesisCatalog* Book); // for a new game. What cannot be read is put aside as <name>_damaged, for it may be mended, and that of a newer game as <name>_newer
 	int32 DiskTest();
 	bool Save(bool Wait=false,const TCHAR* Aside=TEXT(""),int32 To=0); // the file is written aside; Wait: be back only when it lies on the disk. Aside: a copy under another name, which the ordinary save leaves alone. To: another of the sixteen places than the one that is played
 	// The sixteen places (GenesisSlots.cpp).

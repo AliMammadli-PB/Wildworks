@@ -2,6 +2,8 @@
 // wires that hang, the things that ride, and raised platforms with their columns. The rules of it are in GenesisWorld.cpp.
 #include "GenesisSession.h"
 #include "WWCharacter.h"
+#include "WWIsland.h"
+#include "WWResourceNode.h"
 #include "Camera/CameraComponent.h"
 #include "Components/SplineMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -46,21 +48,27 @@ FVector UGenesisSession::Gate(const FGXUnit& U,bool Out,int32 N,FVector& Way) co
 	Way=R.RotateVector(Dir);
 	return U.Pos+R.RotateVector(At);
 }
-int32 UGenesisSession::FreeGate(const FGXUnit& U,bool Out,bool Pipe) const
+TArray<int32,TInlineAllocator<3>> UGenesisSession::Doors(const FGXUnit& U,bool Out,bool Pipe) const
 {
 	const bool Wide=U.Kind=="Tank"||(Out?U.Kind=="Splitter"||U.Kind=="Sorter":U.Kind=="Merger"||U.Kind=="Smelter"||U.Kind=="Assembler"||U.Kind=="Synth"||UGenesisSave::Store(U.Kind));
-	TArray<int32,TInlineAllocator<3>> Doors={0};
-	if (Wide) Doors={0,1,2};
-	else if (!Out&&UGenesisSave::Smoky(U.Kind))
+	if (Wide) return {0,1,2};
+	if (!Out&&UGenesisSave::Smoky(U.Kind))
 	{
 		// A plant has its hatch in the middle, a pipe for water beside it, and a third door for filters. A belt leaves the middle to
 		// the pipe where the machine lives on a liquid.
 		const auto* R=S->Recipe(U);
-		if (Pipe) Doors={U.Kind=="CoalGen"?1:0};
-		else if (U.Kind=="CoalGen"||(R&&!R->Feed.IsEmpty()&&!UGenesisSave::Liquid(R->Feed[0].Item))) Doors={0,2};
-		else Doors={2};
+		if (Pipe) return {U.Kind=="CoalGen"?1:0};
+		if (U.Kind=="CoalGen"||(R&&!R->Feed.IsEmpty()&&!UGenesisSave::Liquid(R->Feed[0].Item))) return {0,2};
+		return {2};
 	}
-	for (int32 I:Doors)
+	return {0};
+}
+// The gate that was asked for, where it is one of U's and free; else the first free one.
+int32 UGenesisSession::FreeGate(const FGXUnit& U,bool Out,bool Pipe,int32 Want) const
+{
+	auto Ways=Doors(U,Out,Pipe);
+	if (Ways.Contains(Want)) Ways.Insert(Want,0);
+	for (int32 I:Ways)
 		if (!S->Links.ContainsByPredicate([&](const FGXLink& L){return UGenesisSave::Laid(L.Kind)&&(Out?L.From==U.Id&&L.Out==I:L.To==U.Id&&L.In==I);})) return I;
 	return -1;
 }
@@ -83,6 +91,63 @@ namespace
 		Out.Add({Top,WayB,B,WayB});
 		return Out;
 	}
+}
+// The way a belt, a pipe or a wire would take, as points: what is shown before it is laid.
+TArray<FVector> UGenesisSession::Route(FVector P,FVector WayA,FVector Q,FVector WayB,bool Wire1) const
+{
+	TArray<FVector> Way;
+	if (Wire1)
+	{
+		const double Sag=FMath::Min(FVector::Dist(P,Q)*.05,120.);
+		for (int32 I=0;I<=14;I++) {const double T=I/14.;Way.Add(FMath::Lerp(P,Q,T)-FVector(0,0,4*Sag*T*(1-T)));}
+		return Way;
+	}
+	for (const FSpan& G:Spans(P,WayA,Q,WayB))
+		if (G.Lift) {Way.Add(G.P0);Way.Add(G.P1);}
+		else for (int32 I=0;I<=14;I++) Way.Add(On(G,I/14.));
+	return Way;
+}
+// What a belt or a pipe on this way would run through, by name: the ground, a machine, a tree. Empty: it is free. Walls let it through.
+FString UGenesisSession::InTheWay(const TArray<FVector>& Way,int32 From,int32 To) const
+{
+	const auto* Isle=AWWIsland::Of(C);
+	FCollisionQueryParams Q;Q.AddIgnoredActor(C);SkipUnits(Q);
+	double All=0,Gone=0;
+	for (int32 I=1;I<Way.Num();I++) All+=FVector::Dist(Way[I-1],Way[I]);
+	for (int32 I=1;I<Way.Num();I++)
+	{
+		const FVector A=Way[I-1],B=Way[I];
+		const double Long=FVector::Dist(A,B);
+		const int32 Steps=FMath::Max(1,FMath::CeilToInt32(Long/45));
+		for (int32 J=1;J<=Steps;J++)
+		{
+			const FVector P=FMath::Lerp(A,B,double(J)/Steps);
+			const double Here1=Gone+Long*J/Steps;
+			if (Here1<70||All-Here1<70) continue; // the mouths themselves
+			double Floor=0;
+			if (Isle&&Isle->Ground(P.X,P.Y,Floor)&&Floor>P.Z+12) return Tr(TEXT("Yer"),TEXT("The ground"),TEXT("Zemin"));
+			for (int32 N=0;N<S->Units.Num();N++)
+			{
+				const auto& U=S->Units[N];
+				if (U.Id==From||U.Id==To||FVector::DistSquared(U.Pos,P)>900.*900||!Bodies.IsValidIndex(N)||!Bodies[N].Body.IsValid()) continue;
+				if (S->Def(U.Kind)->Power==0&&U.Kind!="Chest"&&U.Kind!="Tank"&&U.Kind!="Bench"&&U.Kind!="Kiln") continue;
+				if (U.Kind=="Lamp"||U.Kind=="Windmill") continue; // thin at the foot
+				const auto* M=Bodies[N].Body->GetStaticMeshComponent();
+				if (M->GetStaticMesh()&&M->GetStaticMesh()->GetBoundingBox().ExpandBy(-6).IsInside(M->GetComponentTransform().InverseTransformPosition(P))) return Name(U.Kind);
+			}
+		}
+		FHitResult Hit;
+		if (C->GetWorld()->SweepSingleByChannel(Hit,A,B,FQuat::Identity,ECC_Visibility,FCollisionShape::MakeSphere(16),Q))
+			if (const auto* Node=Cast<AWWResourceNode>(Hit.GetActor());Node&&!Node->bSpent&&Node->Item=="Wood") return Tr(TEXT("Ağac"),TEXT("A tree"),TEXT("Ağaç"));
+		Gone+=Long;
+	}
+	return FString();
+}
+// How far a belt runs on behind the edge of a mouth, so that it ends inside the machine and not in front of it.
+double UGenesisSession::Tuck(FName K)
+{
+	if (K=="Chest") {const auto* Mesh=Model(K);return Mesh&&Mesh->GetBounds().BoxExtent.X>60?14:0;} // the small old box has no mouth
+	return K=="Miner"||K=="Press"||K=="Smelter"||K=="Assembler"?14:0;
 }
 static UStaticMeshComponent* GXPiece(AActor* A,UStaticMesh* Mesh,const FTransform& At,bool Shadow=true)
 {
@@ -196,7 +261,8 @@ void UGenesisSession::SpawnLink(FGXLink& L)
 		GXPiece(A,Model(Best),FTransform(Lie,Top,FVector(1,1,(Down+1)/Tall)));
 	};
 	FVector WayA,WayB;
-	const FVector P=Gate(U,true,L.Out,WayA),Q=Gate(W,false,L.In,WayB);
+	FVector P=Gate(U,true,L.Out,WayA),Q=Gate(W,false,L.In,WayB);
+	if (!Pipe) {P-=WayA*Tuck(U.Kind);Q+=WayB*Tuck(W.Kind);}
 	V.Path.Reset();
 	double SinceLeg=0;
 	for (const FSpan& G:Spans(P,WayA,Q,WayB))
@@ -254,7 +320,7 @@ void UGenesisSession::Ride(float Dt)
 	{
 		const auto& V=Lines[I];const auto& L=S->Links[I];
 		if (UGenesisSave::IsBelt(L.Kind)&&V.Body.IsValid())
-			if (const float Pace=S->Units[L.A].Live?UGenesisSave::Speed(L):0;Pace!=Lines[I].Pace) // its rubber runs and stops with the machine that drives it
+			if (const float Pace=S->Units[L.A].Live&&UGenesisSave::Moves(L)?UGenesisSave::Speed(L):0;Pace!=Lines[I].Pace) // its rubber runs and stops with the machine that drives it, and stands when all on it waits for room
 			{
 				Lines[I].Pace=Pace;
 				V.Body->ForEachComponent<USplineMeshComponent>(false,[&](USplineMeshComponent* M){M->SetCustomPrimitiveDataFloat(0,Pace/FMath::Max(20.,FVector::Dist(M->GetStartPosition(),M->GetEndPosition())));});
@@ -349,12 +415,12 @@ void UGenesisSession::ShowValid()
 	if (auto* M=Cast<UMaterialInstanceDynamic>(Preview->GetStaticMeshComponent()->GetMaterial(0)))
 		M->SetVectorParameterValue("Color",Valid?FLinearColor(.02,.94,.59):FLinearColor(1,.04,.01));
 }
-bool UGenesisSession::Blocked(FVector Centre,FQuat R,FVector Half,const FCollisionQueryParams& Q) const
+bool UGenesisSession::Blocked(FVector Centre,FQuat R,FVector Half,const FCollisionQueryParams& Q,AActor** By) const
 {
 	TArray<FOverlapResult> Met;
 	C->GetWorld()->OverlapMultiByChannel(Met,Centre,R,ECC_Pawn,FCollisionShape::MakeBox(Half),Q);
 	for (const auto& O:Met)
-		if (O.bBlockingHit&&O.GetActor()&&!O.GetActor()->GetClass()->GetName().Contains(TEXT("Landscape"))) return true;
+		if (O.bBlockingHit&&O.GetActor()&&!O.GetActor()->GetClass()->GetName().Contains(TEXT("Landscape"))) {if (By) *By=O.GetActor();return true;}
 	return false;
 }
 // Where the next platform or ramp goes: on the free side of a deck the player looks at (or past), above one when raised by
@@ -413,7 +479,10 @@ void UGenesisSession::AimDeck(bool Hit,const FHitResult& H)
 		for (int X:{-1,0,1}) for (int Y:{-1,0,1}) Valid&=Land(Placement+R.RotateVector(FVector(X,Y,0)*GXCell*.48)).Z<Placement.Z-8;
 	FCollisionQueryParams Q;Q.AddIgnoredActor(C);
 	const double Tall=Slope?GXRise:GXSlab;
-	Valid&=!Blocked(Placement+FVector(0,0,Slope?Tall/2+12:-Tall/2),R,FVector(GXCell/2-6,GXCell/2-6,Tall/2-(Slope?14:4)),Q);
-	Valid&=FVector::Dist(Placement,Eye)<2000&&CanMake(*S->Def(Building));
+	Fault=Valid?NAME_None:FName("Slope");
+	AActor* By=nullptr;
+	if (Blocked(Placement+FVector(0,0,Slope?Tall/2+12:-Tall/2),R,FVector(GXCell/2-6,GXCell/2-6,Tall/2-(Slope?14:4)),Q,&By)) {if (Valid) {Fault="Taken";FaultBy=By;}Valid=false;}
+	if (FVector::Dist(Placement,Eye)>=2000) {Valid=false;Fault="Far";}
+	Valid&=CanMake(*S->Def(Building));
 	ShowValid();
 }

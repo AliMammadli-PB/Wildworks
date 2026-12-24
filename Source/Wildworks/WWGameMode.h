@@ -29,6 +29,7 @@ private:
 	void Shot();
 	double SampleStart = 0;
 	uint64 SampleFrame = 0;
+	TArray<float> SampleTook; // every measured frame, ms
 
 	UPROPERTY() TObjectPtr<class UWWSaveGame> Loaded;
 	bool bNoSave = false;

@@ -69,20 +69,54 @@ void UGenesisSession::WipeSave(const FString& Name,UGenesisCatalog* Book)
 			else Files.Delete(*File,false,true,true);
 		}
 }
+void UGenesisSession::MoveSave(const FString& From,const FString& To)
+{
+	auto& Files=IFileManager::Get();
+	for (const TCHAR* Copy:GXCopies)
+	{
+		Files.Delete(*GXFile(To+Copy),false,true,true);
+		if (Files.FileExists(*GXFile(From+Copy))) Files.Move(*GXFile(To+Copy),*GXFile(From+Copy));
+	}
+}
+void UGenesisSession::CopySave(const FString& From,const FString& To)
+{
+	auto& Files=IFileManager::Get();
+	for (const TCHAR* Copy:GXCopies)
+	{
+		Files.Delete(*GXFile(To+Copy),false,true,true);
+		if (Files.FileExists(*GXFile(From+Copy))) Files.Copy(*GXFile(To+Copy),*GXFile(From+Copy));
+	}
+}
+FGXKept UGenesisSession::PeekSave(const FString& Name,UGenesisCatalog* Book)
+{
+	static TMap<FString,FGXKept> Known; // a big world takes long to read, and there are thirty-two files to look at
+	FGXKept Now;
+	for (const TCHAR* Copy:GXCopies)
+		if (const FString File=GXFile(Name+Copy);IFileManager::Get().FileExists(*File))
+		{
+			Now.bAny=true;
+			Now.When=FMath::Max(Now.When,IFileManager::Get().GetTimeStamp(*File));
+		}
+	if (!Now.bAny) {Known.Remove(Name);return Now;}
+	if (const auto* Was=Known.Find(Name);Was&&Was->When==Now.When) return *Was;
+	if (const auto* Old=ReadSave(Name,Book)) {Now.bWhole=true;Now.Era=Old->Era;Now.Mode=Old->Mode;Now.Time=Old->Time;}
+	return Known.Add(Name,Now);
+}
 // dev, part of -gxcamptest: a save that the power cut off, on a slot of its own.
 int32 UGenesisSession::DiskTest()
 {
 	int32 Fail=0;
 	auto Expect=[&](bool Good,const TCHAR* What){UE_LOG(LogTemp,Display,TEXT("GENESIS DISK %s: %s"),Good?TEXT("ok"):TEXT("FAIL"),What);Fail+=!Good;};
 	const FString Name=TEXT("Genesis_DiskTest");
-	const FString Aside=Name+TEXT("_damaged");
-	auto Clean=[&]{for (const FString& Of:{Name,Aside}) for (const TCHAR* Copy:GXCopies) IFileManager::Get().Delete(*GXFile(Of+Copy),false,true,true);};
+	const FString Aside=Name+TEXT("_damaged"),Second=SlotFile(Name,2);
+	auto Clean=[&]{for (const FString& Of:{Name,Aside,Second}) for (const TCHAR* Copy:GXCopies) IFileManager::Get().Delete(*GXFile(Of+Copy),false,true,true);};
 	Clean();
 	auto* Try=NewObject<UGenesisSave>(this);
 	Try->Catalog=S->Catalog;
 	TArray<uint8> Data;
 	auto Put=[&](int32 Time){Try->Time=Time;return UGameplayStatics::SaveGameToMemory(Try,Data)&&WriteSave(Name,Data);};
-	auto Seen=[&]{const auto* Old=ReadSave(Name,S->Catalog);return Old?FMath::RoundToInt32(Old->Time):-1;};
+	auto SeenOf=[&](const FString& Of){const auto* Old=ReadSave(Of,S->Catalog);return Old?FMath::RoundToInt32(Old->Time):-1;};
+	auto Seen=[&]{return SeenOf(Name);};
 	auto Cut=[&](const TCHAR* Copy){TArray<uint8> Zero;Zero.SetNumZeroed(Data.Num());FFileHelper::SaveArrayToFile(Zero,*GXFile(Name+Copy));};
 	Expect(Put(100)&&Put(200)&&Put(300)&&Seen()==300,TEXT("the last of three saves is read"));
 	Cut(TEXT(""));
@@ -105,5 +139,18 @@ int32 UGenesisSession::DiskTest()
 	Expect(Put(500)&&Seen()==500,TEXT("the new game saves"));
 	WipeSave(Name,S->Catalog);
 	Expect(!HasSave(Name)&&!HasSave(Aside),TEXT("a save that can be read is wiped"));
+	Put(9000);MoveSave(Name,Second);
+	Expect(!HasSave(Name)&&SeenOf(Second)==9000,TEXT("a game is moved into the second place"));
+	Put(7000);
+	Expect(Seen()==7000&&SeenOf(Second)==9000,TEXT("two places do not touch each other"));
+	Expect(PeekSave(Second,S->Catalog).bWhole&&PeekSave(Second,S->Catalog).Time==9000,TEXT("the page shows what lies there"));
+	CopySave(Name,Second);
+	Expect(Seen()==7000&&SeenOf(Second)==7000,TEXT("a copy leaves the first where it is"));
+	WipeSave(Second,S->Catalog);
+	Expect(Seen()==7000&&!PeekSave(Second,S->Catalog).bAny,TEXT("an emptied place is empty, the other is not"));
+	TSet<FString> Names;
+	for (int32 N=1;N<=SlotCount;N++) Names.Add(SlotFile(Name,N));
+	Expect(Names.Num()==SlotCount&&Names.Contains(Name),TEXT("sixteen places, and the first is the file of old"));
+	Clean();
 	return Fail;
 }

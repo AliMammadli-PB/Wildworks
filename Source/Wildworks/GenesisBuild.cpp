@@ -51,12 +51,12 @@ void UGenesisSession::SpawnUnit(const FGXUnit& U)
 	if (V.Part.IsValid()) V.Part->GetStaticMeshComponent()->SetCastShadow(true);
 	if (U.Kind=="Door") V.Part=Spawn("DoorFrame",U.Pos,U.Yaw); // stays while the leaf swings
 }
-void UGenesisSession::AddLink(int32 From,int32 To,FName Kind)
+void UGenesisSession::AddLink(int32 From,int32 To,FName Kind,int32 Out,int32 In)
 {
 	auto& L=S->Links.AddDefaulted_GetRef();
 	L.From=From;L.To=To;L.Kind=Kind;
 	S->Connect();
-	if (UGenesisSave::Laid(Kind)) {L.Out=-1;L.In=-1;L.Out=FMath::Max(0,FreeGate(S->Units[L.A],true));L.In=FMath::Max(0,FreeGate(S->Units[L.B],false,Kind=="Pipe"));}
+	if (UGenesisSave::Laid(Kind)) {L.Out=-1;L.In=-1;L.Out=FMath::Max(0,FreeGate(S->Units[L.A],true,Kind=="Pipe",Out));L.In=FMath::Max(0,FreeGate(S->Units[L.B],false,Kind=="Pipe",In));}
 	SpawnLink(L);
 }
 void UGenesisSession::UpdateVisuals()
@@ -133,7 +133,7 @@ FString UGenesisSession::Sources() const
 }
 void UGenesisSession::Select(FName K)
 {
-	Building=K; C->BuildPick=1; StartId=0;
+	Building=K; C->BuildPick=1; StartId=0;StartGate=-1;StartOut=true;
 	Yaw=FMath::GridSnap(C->GetControlRotation().Yaw,90.);
 	if(Preview.IsValid())Preview->Destroy();
 	Preview.Reset();
@@ -342,6 +342,8 @@ void UGenesisSession::LookAt()
 	}
 	if(!C->bBuild&&Pickup<0&&Unit<0&&!Cast<AWWResourceNode>(Focus.Get())&&Focus.Get()!=Station.Get())FindLink(P,D,Hit?H.Distance+20:350);
 	Valid=false; Support=0;
+	Ports.Reset();PortHot=-1;
+	if (C->bBuild&&!Preview.IsValid()&&!Building.IsNone()) AimPort(P,D);
 	if (!Preview.IsValid())return;
 	if (Building=="Platform"||Building=="Ramp"){AimDeck(Hit,H);return;}
 	Preview->SetActorHiddenInGame(!Hit);
@@ -352,6 +354,7 @@ void UGenesisSession::LookAt()
 	const bool Floor=T && Deck(T->Kind);
 	Placement=Aim;
 	Valid=(Flat||Floor)&&H.ImpactNormal.Z>.86;
+	Fault=Valid?NAME_None:Flat||Floor?FName("Slope"):FName("Stand");
 	if (K=="Socket")
 	{
 		// On a wall, on the side the player stands on.
@@ -379,6 +382,7 @@ void UGenesisSession::LookAt()
 		for (int X:{-1,1}) for(int Y:{-1,1}) {const double Z=Land(Placement+FVector(X*125,Y*125,0)).Z;Top=FMath::Max(Top,Z);Low=FMath::Min(Low,Z);}
 		if (!Floor&&Placement.Z-Top<=8) Placement.Z=FMath::GridSnap(Top,10.)+20;
 		Valid&=Placement.Z-Top>8&&Placement.Z-Low<GXDeepest;
+		if (!Valid&&Fault.IsNone()) Fault="Slope";
 	}
 	else if (WallPiece(K)||K=="Stairs")
 	{
@@ -433,16 +437,16 @@ void UGenesisSession::LookAt()
 		Placement.Y=FMath::GridSnap(Aim.Y,50.);
 		Placement.Z=Floor?T->Pos.Z:Land(Placement).Z;
 		if(Floor) Support=T->Id;
-		if(const auto* Brook=AWWStream::Of(C,Placement);Brook&&!Floor&&Flat&&Brook->By(Placement,30))Valid=false; // nothing is set down in running water; a deck goes over it
-		if(const auto* Isle=AWWIsland::Of(C);Isle&&!Floor&&Flat&&Isle->Depth(Placement)>25)Valid=false; // nor in a lake or the sea
+		if(const auto* Brook=AWWStream::Of(C,Placement);Brook&&!Floor&&Flat&&Brook->By(Placement,30)){Valid=false;Fault="Water";} // nothing is set down in running water; a deck goes over it
+		if(const auto* Isle=AWWIsland::Of(C);Isle&&!Floor&&Flat&&Isle->Depth(Placement)>25){Valid=false;Fault="Water";} // nor in a lake or the sea
 		if (K=="FishTrap") // it stands on the bottom, to the knee or to the belt
 		{
 			const double Deep=AWWIsland::Over(C,Placement)-Placement.Z;
 			Valid=Flat&&!Floor&&Deep>22&&Deep<115&&Level(Placement,Yaw,K,45);
 		}
 		else if(K=="Pump")Valid=Flat&&(Ground?Placement.Z<-120:PumpWater(Placement)&&Level(Placement,Yaw,K,26));
-		else if (Flat) Valid&=Level(Placement,Yaw,K,K=="CableTower"?70:K=="TruckStop"||K=="Greenhouse"?35:K=="OilRig"?20:13); // a tower's foot goes deep
-		if (K=="Miner"||K=="OilRig"||K=="Pump"||K=="Forester") Valid&=Flat; // these reach into the ground: a deck is in the way
+		else if (Flat&&!Level(Placement,Yaw,K,K=="CableTower"?70:K=="TruckStop"||K=="Greenhouse"?35:K=="OilRig"?20:K=="Chest"?22:13)) {Valid=false;if (Fault.IsNone()) Fault="Slope";} // a tower's foot goes deep, and a chest stands on skids
+		if (K=="Miner"||K=="OilRig"||K=="Pump"||K=="Forester") {Valid&=Flat;if (Floor) Fault="Deck";} // these reach into the ground: a deck is in the way
 		if (K=="Forester") Valid&=Grove(Placement)>=GroveFirs;
 		if (K=="Miner")
 		{
@@ -460,6 +464,8 @@ void UGenesisSession::LookAt()
 	}
 	const FQuat R=FRotator(0,Yaw,0).Quaternion();
 	if(Placement.Z<-1000000){Valid=false;Preview->SetActorHiddenInGame(true);return;}
+	if (Valid) Fault=NAME_None;
+	else if (Fault.IsNone()||WallPiece(K)||Pitched(K)||K=="Stairs"||K=="Roof"||K=="Floor"||K=="Socket") Fault="Stand";
 	Preview->SetActorLocationAndRotation(Placement,R);
 	const auto Bounds=Model(K)->GetBounds();
 	const FVector Centre=Placement+R.RotateVector(Bounds.Origin);
@@ -468,6 +474,8 @@ void UGenesisSession::LookAt()
 	if(WallPiece(K))Half.Y-=10;
 	if (K=="Base"){Half.Z=5;}
 	if (K=="Roof"||K=="Floor")Half.X=Half.Y=142; // the beams at its edge lie in those of its neighbour
+	FVector Middle=Centre;
+	if (K=="Chest") if (const double Sunk=FMath::Max(0.,Bounds.BoxExtent.Z-Bounds.Origin.Z);Sunk>0) {Half.Z-=Sunk/2;Middle.Z+=Sunk/2;} // its skids go into the ground
 	Half=(Half-FVector(2)).ComponentMax(FVector(1));
 	FCollisionQueryParams Check;
 	if (Ground)Check.AddIgnoredActor(Ground->GetOwner());
@@ -479,8 +487,10 @@ void UGenesisSession::LookAt()
 		for (const auto& A:RoofTrim) if (A.IsValid()) Check.AddIgnoredActor(A.Get());
 		Half.X=Half.Y=130;Half.Z-=10;
 	}
-	Valid&=!Blocked(K=="Base"?Placement-FVector(0,0,5):Centre,R,Half,Check);
-	Valid&=FVector::Dist(Placement,P)<1250 && CanMake(*S->Def(K));
+	AActor* By=nullptr;
+	if (Blocked(K=="Base"?Placement-FVector(0,0,5):Middle,R,Half,Check,&By)) {if (Valid) {Fault="Taken";FaultBy=By;}Valid=false;}
+	if (FVector::Dist(Placement,P)>=1250) {Valid=false;Fault="Far";}
+	Valid&=CanMake(*S->Def(K));
 	ShowValid();
 }
 void UGenesisSession::Place()
@@ -502,18 +512,33 @@ void UGenesisSession::Place()
 			Feedback(Name(U->Kind)+FString::Printf(TEXT("   %d / %d   "),S->Wires(U->Id),UGenesisSave::Sockets(U->Kind))+Tr(TEXT("Boş yuva yoxdur. Dirək qoy"),TEXT("No free socket. Add a pole"),TEXT("Boş priz yok. Direk koy")));
 			return;
 		}
-		if(!StartId){StartId=U->Id;return;}
+		const FGXPort* Hot=Ports.IsValidIndex(PortHot)&&Ports[PortHot].At==Unit?&Ports[PortHot]:nullptr;
+		if(!StartId){StartId=U->Id;StartGate=Hot?Hot->N:-1;StartOut=!Hot||Hot->Out;C->Sound(C->UiMove,.35f);return;}
 		if(!S->Index.Contains(StartId)){StartId=0;return;}
-		const auto& Source=S->Units[S->Index[StartId]];
+		// Whichever end was shown first, a belt runs from what makes the thing to what takes it.
+		int32 First=StartId,GateOut=StartOut?StartGate:-1,GateIn=Hot&&!Hot->Out?Hot->N:-1;
+		if (UGenesisSave::Laid(Building)&&U->Id!=StartId)
+		{
+			const bool bLiquid=Building=="Pipe";
+			const auto& Begun=S->Units[S->Index[StartId]];
+			const bool On=S->Sends(Begun,*U,bLiquid),Back=S->Sends(*U,Begun,bLiquid);
+			if (Back&&(!On||!StartOut))
+			{
+				GateOut=Hot&&Hot->Out?Hot->N:-1;GateIn=StartOut?-1:StartGate;
+				First=U->Id;Unit=S->Index[StartId];U=Target();
+			}
+		}
+		const auto& Source=S->Units[S->Index[First]];
 		// A belt laid over another between the same two things takes its place.
+		bool bOver=false;
 		if (UGenesisSave::IsBelt(Building))
 		{
-			const int32 Old=S->Links.IndexOfByPredicate([&](const FGXLink& L){return UGenesisSave::IsBelt(L.Kind)&&L.Kind!=Building&&L.From==StartId&&L.To==U->Id;});
-			if (Old>=0&&CanMake(D)) EraseLink(Old);
+			const int32 Old=S->Links.IndexOfByPredicate([&](const FGXLink& L){return UGenesisSave::IsBelt(L.Kind)&&L.Kind!=Building&&L.From==First&&L.To==U->Id;});
+			if (Old>=0&&CanMake(D)) {GateOut=S->Links[Old].Out;GateIn=S->Links[Old].In;EraseLink(Old);bOver=true;}
 		}
-		if (Air&&!Rope&&S->Links.ContainsByPredicate([&](const FGXLink& L){return L.Kind=="Air"&&L.From==StartId;})) {Feedback(Tr(TEXT("Bu meydançanın dronu var"),TEXT("This port has its drone"),TEXT("Bu istasyonun dronu var")));StartId=0;return;}
+		if (Air&&!Rope&&S->Links.ContainsByPredicate([&](const FGXLink& L){return L.Kind=="Air"&&L.From==First;})) {Feedback(Tr(TEXT("Bu meydançanın dronu var"),TEXT("This port has its drone"),TEXT("Bu istasyonun dronu var")));StartId=0;return;}
 		const double Reach=Rope?60000:Air?100000:!Power?2500:Source.Kind=="Tower"&&U->Kind=="Tower"?10000:3000;
-		if (StartId==U->Id || S->Links.ContainsByPredicate([&](const FGXLink& L){return L.Kind==Building && ((L.From==StartId&&L.To==U->Id)||((Power||Rope)&&L.To==StartId&&L.From==U->Id));}))return;
+		if (First==U->Id || S->Links.ContainsByPredicate([&](const FGXLink& L){return L.Kind==Building && ((L.From==First&&L.To==U->Id)||((Power||Rope)&&L.To==First&&L.From==U->Id));}))return;
 		if (FVector::Dist(Source.Pos,U->Pos)>Reach)
 		{
 			Self("too.far");Feedback(Tr(TEXT("Çox uzaqdır"),TEXT("Too far"),TEXT("Çok uzak"))+FString::Printf(TEXT("   %.0f / %.0f m"),FVector::Dist(Source.Pos,U->Pos)/100,Reach/100));
@@ -548,17 +573,30 @@ void UGenesisSession::Place()
 				Feedback(Name(U->Kind)+Tr(TEXT("   bunu qəbul etmir: "),TEXT("   does not take: "),TEXT("   bunu almıyor: "))+Name(Product));
 				return;
 			}
-			if (FreeGate(Source,true)<0||FreeGate(*U,false,Building=="Pipe")<0)
+			if (!S->Takes(*U,Building=="Pipe"))
+			{
+				Feedback(Name(U->Kind)+Tr(TEXT("   giriş yoxdur: ona heç nə verilmir"),TEXT("   has no input: nothing goes into it"),TEXT("   girişi yok: ona bir şey verilmez")));
+				return;
+			}
+			if (FreeGate(Source,true,Building=="Pipe")<0||FreeGate(*U,false,Building=="Pipe")<0)
 			{
 				Self("no.port");Feedback(Tr(TEXT("Boş çıxış və ya giriş yoxdur. Bölücü və ya birləşdirici qoy"),TEXT("No free port. Add a splitter or a merger"),TEXT("Boş giriş veya çıkış yok. Ayırıcı veya birleştirici koy")));
 				return;
 			}
 		}
+		if (UGenesisSave::Laid(Building)&&!bOver)
+		{
+			FVector WayA,WayB;
+			const bool bLiquid=Building=="Pipe";
+			const FVector P0=Gate(Source,true,FMath::Max(0,FreeGate(Source,true,bLiquid,GateOut)),WayA),P1=Gate(*U,false,FMath::Max(0,FreeGate(*U,false,bLiquid,GateIn)),WayB);
+			if (const FString Met=InTheWay(Route(P0,WayA,P1,WayB,false),First,U->Id);!Met.IsEmpty())
+			{Feedback(Tr(TEXT("Yolun üstündədir: "),TEXT("In the way: "),TEXT("Yolun üstünde: "))+Met+Tr(TEXT(". Araya bölücü və ya birləşdirici qoy, yoxsa başqa yuva seç"),TEXT(". Put a splitter or a merger between, or choose another port"),TEXT(". Araya ayırıcı veya birleştirici koy ya da başka giriş seç")));ToastTime=6;return;}
+		}
 		if (!CanMake(D,true)){Self("missing");return;}
 		if (Rope)
 		{
 			// A tower that carries no rope yet turns its wheels to the other one.
-			for (const auto& End:{TPair<int32,int32>(StartId,U->Id),TPair<int32,int32>(U->Id,StartId)})
+			for (const auto& End:{TPair<int32,int32>(First,U->Id),TPair<int32,int32>(U->Id,First)})
 			{
 				const int32 N=S->Index[End.Key];
 				if (S->Links.ContainsByPredicate([&](const FGXLink& L){return L.Kind=="Ropeway"&&(L.From==End.Key||L.To==End.Key);})) continue;
@@ -566,9 +604,9 @@ void UGenesisSession::Place()
 				if (Bodies[N].Body.IsValid()) Bodies[N].Body->SetActorRotation(FRotator(0,S->Units[N].Yaw,0));
 				if (Bodies[N].Light.IsValid()) Bodies[N].Light->SetActorLocationAndRotation(Socket(S->Units[N]),FRotator(0,S->Units[N].Yaw+90,0));
 			}
-			ClearAisle(S->Units[S->Index[StartId]].Pos,U->Pos);
+			ClearAisle(S->Units[S->Index[First]].Pos,U->Pos);
 		}
-		AddLink(StartId,U->Id,Building);
+		AddLink(First,U->Id,Building,GateOut,GateIn);
 		StartId=0;
 		S->Did(Building);
 		C->Sound(C->UiSelect,.5f);
@@ -598,15 +636,37 @@ void UGenesisSession::Place()
 		if(!Nearest.IsNone())S->Seek=Nearest;
 		Feedback(Tr(TEXT("Nasos palçıqlı çökəklikdə və dərənin kənarında su tapır. Kompas ən yaxın suyu göstərir"),TEXT("A pump finds water in the muddy hollow and beside the stream. The compass shows the nearest"),TEXT("Pompa çamurlu çukurda ve derenin kenarında su bulur. Pusula en yakın suyu gösteriyor")));
 	}
-	else if(Building=="FishTrap"&&!Valid&&CanMake(D))
-		Feedback(Tr(TEXT("Səbət dayaz suya qoyulur: dizdən belədək dərinlikdə, göldə, dərədə və ya dəniz kənarında"),TEXT("The basket goes into shallow water, knee to waist deep: a lake, a stream or the edge of the sea"),TEXT("Sepet sığ suya konur: diz ile bel arası derinlikte, gölde, derede ya da deniz kıyısında")));
-	else if(Building=="OilRig"&&!Valid&&CanMake(D)&&Deposits.ContainsByPredicate([](const FGXDeposit& B){return B.Item=="Oil";}))
-		Feedback(Tr(TEXT("Neft quyusu neft gölməçəsinin yanında qurulur.   C   /   yataqlar"),TEXT("An oil well goes by the oil seep.   C   /   deposits"),TEXT("Petrol kuyusu petrol sızıntısının yanına kurulur.   C   /   yataklar")));
-	else if(const int32 Firs=Building=="Forester"&&!Valid&&CanMake(D)?Grove(Placement):GroveFirs;Firs<GroveFirs)
-		Feedback(Firs<0?Tr(TEXT("İki meşə stansiyası arasında 20 m olmalıdır"),TEXT("Two foresters stand at least 20 m apart"),TEXT("İki orman istasyonu arasında 20 m olmalı"))
-			:FString::Printf(TEXT("%s   %d / %d"),*Tr(TEXT("Yaxında dayanan küknar lazımdır (20 m)"),TEXT("It needs standing firs near by (20 m)"),TEXT("Yakında ayakta köknar gerekir (20 m)")),Firs,GroveFirs));
-	else if(Building=="Miner"&&!Deposits.IsEmpty()&&!DepositAt(Placement))
-		Feedback(Tr(TEXT("Mədən yalnız yatağın üstündə qurulur.   C   /   yataqlar"),TEXT("A miner goes on a deposit.   C   /   deposits"),TEXT("Maden yalnızca yatağa kurulur.   C   /   yataklar")));
+	else Feedback(WhyNotHere());
+}
+FString UGenesisSession::WhyNotHere()
+{
+	const auto& D=*S->Def(Building);
+	if(!CanMake(D))return WhyNot(D);
+	if(Fault=="Far")return Tr(TEXT("Çox uzaqdır, yaxınlaş"),TEXT("Too far, go closer"),TEXT("Çok uzak, yaklaş"));
+	if(Fault=="Deck")return Tr(TEXT("Bu, yerin özündə durur, döşəmədə yox"),TEXT("This one stands on the ground, not on a floor"),TEXT("Bu, zemine kurulur, döşemeye değil"));
+	if(Fault=="Taken")
+	{
+		const AActor* By=FaultBy.Get();
+		const int32 At=By?Bodies.IndexOfByPredicate([&](const FGXVisual& V){return V.Body.Get()==By||V.Part.Get()==By;}):INDEX_NONE;
+		const auto* Tree=Cast<AWWResourceNode>(By);
+		const FString What=S->Units.IsValidIndex(At)?Name(S->Units[At].Kind):Tree&&Tree->Item=="Wood"?Tr(TEXT("Ağac"),TEXT("A tree"),TEXT("Ağaç")):Tree?Name(Tree->Item):By==static_cast<const AActor*>(C.Get())?Tr(TEXT("Özün"),TEXT("You yourself"),TEXT("Kendin")):FString();
+		return What.IsEmpty()?Tr(TEXT("Burada başqa şey durur"),TEXT("Something stands here"),TEXT("Burada başka bir şey duruyor")):Tr(TEXT("Yolda durur:  "),TEXT("In the way:  "),TEXT("Yolda duruyor:  "))+What;
+	}
+	if(Building=="Pump"&&!Ground&&!PumpWater(Placement))return Tr(TEXT("Nasos palçıqlı çökəklikdə və ya dərənin kənarında qurulur"),TEXT("A pump goes in the muddy hollow or beside the stream"),TEXT("Pompa çamurlu çukura ya da dere kenarına kurulur"));
+	if(Building=="FishTrap")return Tr(TEXT("Səbət dayaz suya qoyulur: dizdən belədək dərinlikdə, göldə, dərədə və ya dəniz kənarında"),TEXT("The basket goes into shallow water, knee to waist deep: a lake, a stream or the edge of the sea"),TEXT("Sepet sığ suya konur: diz ile bel arası derinlikte, gölde, derede ya da deniz kıyısında"));
+	if(Building=="OilRig"&&Deposits.ContainsByPredicate([](const FGXDeposit& B){return B.Item=="Oil";}))if(const auto* Bed=DepositAt(Placement);!Bed||Bed->Item!="Oil")
+		return Tr(TEXT("Neft quyusu neft gölməçəsinin yanında qurulur.   C   /   yataqlar"),TEXT("An oil well goes by the oil seep.   C   /   deposits"),TEXT("Petrol kuyusu petrol sızıntısının yanına kurulur.   C   /   yataklar"));
+	if(const int32 Firs=Building=="Forester"?Grove(Placement):GroveFirs;Firs<GroveFirs)
+		return Firs<0?Tr(TEXT("İki meşə stansiyası arasında 20 m olmalıdır"),TEXT("Two foresters stand at least 20 m apart"),TEXT("İki orman istasyonu arasında 20 m olmalı"))
+			:FString::Printf(TEXT("%s   %d / %d"),*Tr(TEXT("Yaxında dayanan küknar lazımdır (20 m)"),TEXT("It needs standing firs near by (20 m)"),TEXT("Yakında ayakta köknar gerekir (20 m)")),Firs,GroveFirs);
+	if(Building=="Miner"&&!Deposits.IsEmpty()&&!DepositAt(Placement))
+		return Tr(TEXT("Mədən yalnız yatağın üstündə qurulur.   C   /   yataqlar"),TEXT("A miner goes on a deposit.   C   /   deposits"),TEXT("Maden yalnızca yatağa kurulur.   C   /   yataklar"));
+	if(Fault=="Water")return Tr(TEXT("Suda qurulmur. Suyun üstündən meydança keçir"),TEXT("Not in water. Lay a deck over it"),TEXT("Suya kurulmaz. Suyun üstüne platform kur"));
+	if(Fault=="Slope")return Tr(TEXT("Yer maildir. Düz yer seç və ya meydança qur"),TEXT("The ground is too steep. Choose a level place or build a deck"),TEXT("Zemin eğimli. Düz yer seç ya da platform kur"));
+	if(Building=="Socket")return Tr(TEXT("Rozetka divardan asılır, divara bax"),TEXT("A socket hangs on a wall, look at one"),TEXT("Priz duvara asılır, duvara bak"));
+	if(WallPiece(Building)||Building=="Stairs")return Tr(TEXT("Evin bünövrəsinin üstündə qurulur, bünövrəyə bax"),TEXT("It stands on the foundation of a house, look at one"),TEXT("Evin temelinin üstüne kurulur, temele bak"));
+	if(Pitched(Building)||Building=="Roof"||Building=="Floor")return Tr(TEXT("Divarın üstünə qoyulur, divara bax"),TEXT("It lies on a wall, look at one"),TEXT("Duvarın üstüne konur, duvara bak"));
+	return Tr(TEXT("Yerə bax, burada qurulmur"),TEXT("Look at the ground, it can't stand here"),TEXT("Yere bak, burada kurulmaz"));
 }
 // The ridge where two slopes meet and the boards that close a roof's ends are nobody's to place, pay for or take down: they are
 // set again whenever something was built or removed.
@@ -634,8 +694,10 @@ void UGenesisSession::Trim()
 }
 void UGenesisSession::Remove()
 {
-	if (!Target()){if (!S->Links.IsValidIndex(Link)&&NearTruck()>=0) PackTruck(NearTruck());else EraseLink(Link);return;}
+	if (!Target()){if (!S->Links.IsValidIndex(Link)&&NearTruck()>=0) PackTruck(NearTruck());else if (!S->Links.IsValidIndex(Link)&&SeaKey()==2) PackBoat();else EraseLink(Link);return;}
 	const auto U=*Target();
+	if (const int32 Air=S->Links.IndexOfByPredicate([&](const FGXLink& L){return L.Kind=="Air"&&L.From==U.Id;});Air>=0) // a drone in the air can't be aimed at: its port gives it back first
+	{EraseLink(Air);C->Sound(C->PickSounds,.5f);Feedback(Tr(TEXT("Dron çantadadır. Meydançanı sökmək üçün yenə basılı saxla"),TEXT("The drone is in the pack. Hold again to take the port down"),TEXT("Dron çantada. İstasyonu sökmek için yine basılı tut")));return;}
 	if (S->Units.ContainsByPredicate([&](const FGXUnit& B){return B.Parent==U.Id;}))
 	{Feedback(Tr(TEXT("Əvvəlcə bunun üstündə duranları sök"),TEXT("First take down what stands on it"),TEXT("Önce bunun üstünde duranları sök")));return;}
 	auto Return=[&](const TArray<FWWStack>& V){for(const auto& I:V) Stow(I.Item,I.Count);};

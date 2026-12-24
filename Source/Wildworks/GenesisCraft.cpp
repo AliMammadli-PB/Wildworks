@@ -213,6 +213,7 @@ void UGenesisSession::TrashItem()
 // Every frame while the window is open: the button is still down, or it has just come up over something.
 void UGenesisSession::PackTick(APlayerController* PC)
 {
+	if (ChestOpen) { ChestTick(PC); return; }
 	if (PackDrag.IsNone()) return;
 	const auto& Bag = C->Inventory->GetStacks();
 	const int32 From = Bag.IndexOfByPredicate([&](const FWWStack& T) { return T.Item == PackDrag; });
@@ -269,6 +270,7 @@ void UGenesisSession::DrawCraft(AWWHUD& H, float W, float K)
 	const FLay P = Lay(W);
 	const TArray<int32> List = CraftList();
 	Craft = FMath::Clamp(Craft, 0, FMath::Max(0, List.Num() - 1));
+	bOnMake = false;
 	const auto& Bag = C->Inventory->GetStacks();
 	Box(P.L,P.T,P.Wd,P.H,Ink); Box(P.A+2,P.T+73,P.B-P.A-4,347,Soft);
 	Box(P.L, P.T, P.Wd, 70, Ink); Box(P.L, P.T + 70, P.Wd, 3, Copper);
@@ -373,8 +375,8 @@ void UGenesisSession::DrawCraft(AWWHUD& H, float W, float K)
 			}
 		}
 		Row(PackDropY, 14, GX("Yerə at", "Drop", "Yere bırak") + Count, Text, 115);
-		const bool bSure = PackTrash == Item;
-		Row(PackTrashY, 3, (bSure ? GX("Əminsən? Bir də bas", "Sure? Click again", "Emin misin? Tekrar bas") : GX("Sil", "Destroy", "Yok et")) + Count, bSure ? Red : Text, 116);
+		const bool bAsked = PackTrash == Item;
+		Row(PackTrashY, 3, (bAsked ? GX("Əminsən? Bir də bas", "Sure? Click again", "Emin misin? Tekrar bas") : GX("Sil", "Destroy", "Yok et")) + Count, bAsked ? Red : Text, 116);
 	}
 	else if (List.IsValidIndex(Craft))
 	{
@@ -403,11 +405,13 @@ void UGenesisSession::DrawCraft(AWWHUD& H, float W, float K)
 		Print(Sources(),MX,P.T+703,Muted,.84f);
 		const float BY=P.T+P.H-130;
   const bool Lit=Over(MX,BY,MW,80,100);
+  bOnMake=Lit;
   Box(MX,BY,MW,80,Busy?Hot:OK?(Lit?Hex(0xffbc68):Copper):Soft);
   if(Busy)Box(MX,BY,MW*Phase,80,Copper);
   Frame(MX,BY,MW,80,Lit||OK?Copper:Line);
   Symbol(Busy?13:OK?1:11,MX+MW/2,BY+40,68);
   if(!OK&&!Busy)Print(WhyNot(D),MX,BY+90,Red,.9f); // the lock says in words what it waits for
+  else if(OK)Print(GX("Çox düzəltmək üçün basılı saxla","Hold to make more","Çok yapmak için basılı tut"),MX,BY+90,Muted,.8f);
 	}
 	// The pack: a frame and a count for each model.
 	Box(P.B + 2, P.T + 73, P.L + P.Wd - P.B - 2, 46, Ink);
@@ -444,5 +448,6 @@ void UGenesisSession::DrawCraft(AWWHUD& H, float W, float K)
 	}
 	if(Hover!=HoverCell&&Hover>=0)C->Sound(C->UiMove,.22f);
  HoverCell=Hover;
+ DrawToast(H,K);
 }
 #undef GX

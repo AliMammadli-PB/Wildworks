@@ -257,6 +257,17 @@ void AWWIsland::BeginPlay()
 	if (Sheets.IsEmpty()) Lay();
 	for (TActorIterator<ALandscapeProxy> A(GetWorld()); A; ++A) if (A->GetLandscapeInfo()) { Land = *A; break; }
 	Tiles.SetNum(Kinds().Num());
+	// Every model is fetched now and held. Fetched at the first tile that wanted it, it stopped the walk into each new wood, and again
+	// whenever the last tile of its kind had been left behind and the engine had thrown it out.
+	const double Fetching = FPlatformTime::Seconds();
+	Looks.SetNum(Kinds().Num());
+	for (int32 K = 0; K < Kinds().Num(); K++) for (const TCHAR* Path : Kinds()[K].Meshes)
+	{
+		FString Folder, Name, Full = FString::Printf(TEXT("/Game/Genesis/Found/%s/StaticMeshes/%s.%s"), Path, Path, Path);
+		if (FString(Path).Split(TEXT("/"), &Folder, &Name)) Full = FString::Printf(TEXT("/Game/Props/%s/StaticMeshes/%s.%s"), *Folder, *Name, *Name);
+		if (auto* M = LoadObject<UStaticMesh>(nullptr, *Full)) { Looks[K].Add(M); Held.AddUnique(M); }
+	}
+	UE_LOG(LogTemp, Display, TEXT("WW island: %d models of plants and stones fetched, %.0f ms"), Held.Num(), 1000 * (FPlatformTime::Seconds() - Fetching));
 	const double From = FPlatformTime::Seconds();
 	for (int32 K = 0; K < Kinds().Num(); K++)
 	{
@@ -299,7 +310,10 @@ void AWWIsland::Tick(float Dt)
 	for (const double Until = FPlatformTime::Seconds() + .0012; !Queue.IsEmpty() && FPlatformTime::Seconds() < Until;)
 	{
 		const auto Next = Queue.Pop(EAllowShrinking::No);
-		if (!Tiles[Next.Key].Contains(Next.Value)) Plant(Next.Key, Next.Value);
+		if (Tiles[Next.Key].Contains(Next.Value)) continue;
+		const double Began = FPlatformTime::Seconds();
+		Plant(Next.Key, Next.Value);
+		if (const double Took = 1000 * (FPlatformTime::Seconds() - Began); Took > 4) UE_LOG(LogTemp, Display, TEXT("WW island: a tile of kind %d took %.1f ms"), Next.Key, Took); // one tile is never cut in two: this is what a walk stumbles over
 	}
 	if (Voices.IsEmpty()) return;
 	if ((ShoreClock -= Dt) <= 0)
@@ -431,13 +445,7 @@ void AWWIsland::Plant(int32 Kind, FIntPoint Tile)
 	auto& Mine = Tiles[Kind].Add(Tile);
 	if (K.Ways & Many) { PlantGroups(Kind, Tile, Mine); return; }
 	const int32 N = FMath::RoundToInt32(Wide(K) / K.Pitch);
-	TArray<UStaticMesh*, TInlineAllocator<8>> Models;
-	for (const TCHAR* Path : K.Meshes)
-	{
-		FString Folder, Name, Full = FString::Printf(TEXT("/Game/Genesis/Found/%s/StaticMeshes/%s.%s"), Path, Path, Path);
-		if (FString(Path).Split(TEXT("/"), &Folder, &Name)) Full = FString::Printf(TEXT("/Game/Props/%s/StaticMeshes/%s.%s"), *Folder, *Name, *Name);
-		if (auto* M = LoadObject<UStaticMesh>(nullptr, *Full)) Models.Add(M);
-	}
+	const auto& Models = Looks[Kind];
 	if (Models.IsEmpty()) { UE_LOG(LogTemp, Error, TEXT("WW island: no model for plant %d"), Kind); return; }
 	TArray<TArray<FTransform>, TInlineAllocator<8>> Mesh;
 	Mesh.SetNum(Models.Num());

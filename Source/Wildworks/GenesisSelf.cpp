@@ -3,6 +3,7 @@
 // The lines are Tools/ali.json, brought in by Tools/self_lines.py (GenesisSelf.inl); a recording of each, where there is one, is
 // /Game/Genesis/Self/<id>_<AZ|EN|TR>. Without one the words are only read. The triggers are listed in design/ilkin/hadiseler.md.
 #include "GenesisSession.h"
+#include "Camera/CameraComponent.h"
 #include "WWAnimal.h"
 #include "WWCharacter.h"
 #include "WWHUD.h"
@@ -11,6 +12,7 @@
 #include "WWResourceNode.h"
 #include "WWSettings.h"
 #include "Components/AudioComponent.h"
+#include "Engine/StaticMeshActor.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "GameFramework/CharacterMovementComponent.h"

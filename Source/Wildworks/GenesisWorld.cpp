@@ -41,6 +41,7 @@ bool UGenesisSave::Validate()
 	while (CutAt.Num()<Cut.Num()) CutAt.Add(Time);
 	CutAt.SetNum(Cut.Num());
 	Migrate();
+	Mend();
 	return Def("Bio") && Def("Miner") && Def("Belt");
 }
 
@@ -168,7 +169,7 @@ const FGenesisDef* UGenesisSave::Smelts(const TArray<FWWStack>& Lies,FName First
 	{
 		if (D.Requires!="Kiln"||D.Group!="Craft"||(Out&&D.Item!=First)) continue;
 		bool bAll=true;
-		for (const auto& T:D.Cost) bAll&=Count(Lies,T.Item)>=T.Count;
+		for (const auto& T:D.Cost) bAll&=WWStacks::Count(Lies,T.Item)>=T.Count;
 		if (bAll) Out=&D;
 	}
 	return Out;
@@ -177,7 +178,7 @@ int32 UGenesisSave::InKiln(const FGXUnit& U) const
 {
 	auto Lies=U.Input;
 	int32 N=0;
-	while (const auto* D=Smelts(Lies)) {for (const auto& T:D->Cost) Add(Lies,T.Item,-T.Count);N++;}
+	while (const auto* D=Smelts(Lies)) {for (const auto& T:D->Cost) WWStacks::Add(Lies,T.Item,-T.Count);N++;}
 	return N;
 }
 FName UGenesisSave::Product(const FGXUnit& U) const
@@ -186,16 +187,74 @@ FName UGenesisSave::Product(const FGXUnit& U) const
 	const auto* R=Recipe(U);
 	return !R?NAME_None:R->Gives.IsNone()?R->Item:R->Gives;
 }
-bool UGenesisSave::Adopt(FGXUnit& U,FName K)
+const FGenesisDef* UGenesisSave::Learns(const FGXUnit& U,FName K) const
 {
 	const auto* List=Makes.Find(U.Kind);
-	if (!List||!U.Recipe.IsNone()||!U.Input.IsEmpty()||!U.Output.IsEmpty()) return false;
+	if (!List||!U.Recipe.IsNone()||!U.Input.IsEmpty()||!U.Output.IsEmpty()) return nullptr;
 	for (int32 I:*List)
 	{
 		const auto& D=Catalog->Entries[I];
-		if (Knows(D) && WWStacks::Count(D.Feed,K)) {U.Recipe=D.Item; return true;}
+		if (Knows(D) && WWStacks::Count(D.Feed,K)) return &D;
 	}
+	return nullptr;
+}
+bool UGenesisSave::Adopt(FGXUnit& U,FName K)
+{
+	const auto* D=Learns(U,K);
+	if (D) U.Recipe=D->Item;
+	return D!=nullptr;
+}
+bool UGenesisSave::Gives(const FGXUnit& U,bool Pipe) const
+{
+	if (Valve(U.Kind)) return Pipe;
+	if (Relay(U.Kind)) return !Pipe;
+	if (Store(U.Kind)) return !Pipe||U.Input.ContainsByPredicate([](const FWWStack& T){return Liquid(T.Item);});
+	const FName K=Product(U);
+	return !K.IsNone()&&Def(U.Kind)->Power!=0&&Liquid(K)==Pipe;
+}
+bool UGenesisSave::Takes(const FGXUnit& U,bool Pipe) const
+{
+	if (Valve(U.Kind)) return Pipe;
+	if (Relay(U.Kind)) return !Pipe;
+	if (Store(U.Kind)||U.Kind=="CoalGen") return true;
+	if (U.Kind=="Bio") return !Pipe;
+	if (!Pipe&&Smoky(U.Kind)) if (const auto* Net=Def("Filter");Net&&Knows(*Net)) return true;
+	if (U.Kind=="FuelGen"||U.Kind=="Fusion") return Pipe;
+	if (Def(U.Kind)->Power==0) return false;
+	const auto Eats=[&](const FGenesisDef& D){return D.Feed.ContainsByPredicate([&](const FWWStack& T){return Liquid(T.Item)==Pipe;});};
+	if (const auto* R=Recipe(U);R&&Eats(*R)) return true;
+	const auto* List=Makes.Find(U.Kind);
+	return List&&U.Recipe.IsNone()&&U.Input.IsEmpty()&&U.Output.IsEmpty()&&List->ContainsByPredicate([&](int32 I){return Knows(Catalog->Entries[I])&&Eats(Catalog->Entries[I]);});
+}
+bool UGenesisSave::Sends(const FGXUnit& A,const FGXUnit& B,bool Pipe) const
+{
+	if (A.Id==B.Id||!Gives(A,Pipe)||!Takes(B,Pipe)) return false;
+	if (Valve(A.Kind)||Relay(A.Kind)||Store(A.Kind)) return true; // whatever is in it
+	const FName K=Product(A);
+	return Accepts(B,K)||Learns(B,K);
+}
+bool UGenesisSave::Moves(const FGXLink& L)
+{
+	if (L.Load.IsEmpty()) return true;
+	float End=FMath::Max(L.Length,1.f);
+	for (const auto& Item:L.Load) {if (Item.At<End-1) return true;End=Item.At-BeltGap;}
 	return false;
+}
+void UGenesisSave::Mend()
+{
+	for (auto& L:Links)
+	{
+		if (!Laid(L.Kind)) continue;
+		const auto *A=Units.FindByPredicate([&](const FGXUnit& U){return U.Id==L.From;}),*B=Units.FindByPredicate([&](const FGXUnit& U){return U.Id==L.To;});
+		const bool Pipe=L.Kind=="Pipe";
+		if (!A||!B||!Store(A->Kind)||!L.Load.IsEmpty()||Takes(*B,Pipe)||!Sends(*B,*A,Pipe)) continue;
+		int32 Out=0,In=0;
+		while (Out<2&&Links.ContainsByPredicate([&](const FGXLink& M){return &M!=&L&&Laid(M.Kind)&&M.From==B->Id&&M.Out==Out;})) Out++;
+		if (Out>0) continue; // the one door of the machine is in use already
+		while (In<3&&Links.ContainsByPredicate([&](const FGXLink& M){return &M!=&L&&Laid(M.Kind)&&M.To==A->Id&&M.In==In;})) In++;
+		if (In>2) continue;
+		Swap(L.From,L.To);L.Out=Out;L.In=In;
+	}
 }
 bool UGenesisSave::Accepts(const FGXUnit& U,FName K) const
 {

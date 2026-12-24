@@ -198,22 +198,24 @@ static bool GXWritten() // waits for the one under way; did it go well?
 	GXWriting=TFuture<bool>();
 	return Good;
 }
-void UGenesisSession::Save(bool Wait,const TCHAR* Aside)
+bool UGenesisSession::Save(bool Wait,const TCHAR* Aside,int32 To)
 {
-	if (!bReady||NoSave||Title||!S||!IsValid(C->Inventory)) return;
+	if (!bReady||NoSave||Title||!S||!IsValid(C->Inventory)) return false;
+	if (!To) To=SlotNo;
 	S->Bag=C->Inventory->GetStacks();
 	S->Location=S->Down?SafePlace():C->bSwim&&!C->Stood.IsZero()?C->Stood:Above(C->GetActorLocation()+FVector(0,0,C->Stoop)); // nobody wakes in deep water, nor ankle-deep in a deck
 	S->View=S->Down?S->SavedView:C->GetControlRotation();
 	TArray<uint8> Out;
-	if (!UGameplayStatics::SaveGameToMemory(S,Out)) return;
+	if (!UGameplayStatics::SaveGameToMemory(S,Out)) return false;
 	bool Good=GXWritten();
-	GXWriting=Async(EAsyncExecution::ThreadPool,[Out=MoveTemp(Out),To=Slot+Aside]()
+	GXWriting=Async(EAsyncExecution::ThreadPool,[Out=MoveTemp(Out),File=SlotFile(Slot,To)+Aside]()
 	{
-		return WriteSave(To,Out);
+		return WriteSave(File,Out);
 	});
 	if (Wait) Good&=GXWritten();
 	if (!Good) Feedback(Tr(TEXT("Yaddaş xətası"),TEXT("Save failed"),TEXT("Kayıt hatası")));
-	if (!*Aside) SinceSave=0;
+	if (!*Aside&&To==SlotNo) SinceSave=0;
+	return Good;
 }
 void UGenesisSession::Begin(AWWCharacter* Owner)
 {
@@ -244,11 +246,14 @@ void UGenesisSession::Begin(AWWCharacter* Owner)
 	BuildSupplies=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Genesis/Field/BuildSupplies.BuildSupplies"));
 	auto* Book=LoadObject<UGenesisCatalog>(nullptr,TEXT("/Game/Genesis/Catalog.Catalog"));
 	if (!Book) { UE_LOG(LogTemp,Error,TEXT("Genesis catalog missing")); return; }
-	if (URL.HasOption(TEXT("gxfresh")) && !NoSave) {WipeSave(Slot,Book);WipeSave(Slot+TEXT("_BeforeDeparture"),Book);}
+	SlotNo=FMath::Clamp(FCString::Atoi(URL.GetOption(TEXT("gxslot="),TEXT("1"))),1,SlotCount);
+	const FString File=SlotFile(Slot,SlotNo);
+	if (URL.HasOption(TEXT("gxfresh")) && !NoSave) {WipeSave(File,Book);WipeSave(File+TEXT("_BeforeDeparture"),Book);} // the place is empty, or was given up on the page
 	if (!Factory && !TestWeather && !Arg(TEXT("gxnew")) && !Arg(TEXT("gxtest")))
 	{
-		S=ReadSave(URL.HasOption(TEXT("gxbefore"))?Slot+TEXT("_BeforeDeparture"):Slot,Book);
-		if (!S && HasSave(Slot)) NoSave=true;
+		S=ReadSave(URL.HasOption(TEXT("gxbefore"))?File+TEXT("_BeforeDeparture"):File,Book);
+		if (!S && HasSave(File)) NoSave=true;
+		bFromFile=S||HasSave(File);
 	}
 	if (!S)
 	{
@@ -309,17 +314,10 @@ void UGenesisSession::Begin(AWWCharacter* Owner)
 	{
 		C->GetCharacterMovement()->DisableMovement();
 		C->ToolMesh->SetVisibility(false);
-		static const TCHAR* Slots[]={TEXT("Genesis_FirVale")}; // one per map on the title screen, same order as Maps in GenesisTitle.cpp
-		static const TCHAR* Art[]={TEXT("/Game/Genesis/UI/Map_Island.Map_Island")};
-		auto Told1=[&](const UGenesisSave* Old){return FString::Printf(TEXT("%s %02d     %d:%02d"),*Tr(TEXT("Dövr"),TEXT("Era"),TEXT("Çağ")),Old->Era+1,int32(Old->Time)/3600,int32(Old->Time)/60%60);};
-		if (const auto* Old=ReadSave(FString(Slots[0])+TEXT("_BeforeDeparture"),Book)) BeforeInfo=Told1(Old);
-		for (int32 I=0;I<UE_ARRAY_COUNT(Slots);I++)
-		{
-			auto* Old=ReadSave(Slots[I],Book);
-			SaveLost|=!Old&&HasSave(Slots[I]);
-			SaveInfo.Add(Old?Told1(Old)+(Old->Mode==1?TEXT("     ")+Tr(TEXT("Sakit"),TEXT("Calm"),TEXT("Sakin")):Old->Mode==2?TEXT("     ")+Tr(TEXT("Çətin"),TEXT("Hard"),TEXT("Zor")):FString()):FString());
-			MapArt.Add(LoadObject<UTexture2D>(nullptr,Art[I]));
-		}
+		static const TCHAR* Art[]={TEXT("/Game/Genesis/UI/Map_Island.Map_Island")}; // one per map on the title screen, same order as Maps in GenesisTitle.cpp
+		for (const TCHAR* Path:Art) MapArt.Add(LoadObject<UTexture2D>(nullptr,Path));
+		HouseOld();
+		LookAtSlots();
 	}
 	else if (!S->Awakened)
 	{
@@ -368,7 +366,7 @@ void UGenesisSession::Begin(AWWCharacter* Owner)
   Shelf=FMath::Clamp(Shelf,0,ShelfCount-1); C->bBuild=true;
  }
  bLedger=Arg(TEXT("gxledger")); // dev: open on the factory window
- if (Arg(TEXT("gxpack"))) { C->bPack=true; FParse::Value(Cmd,TEXT("gxcraft="),Craft); } // dev: open on the craft window
+ if (Arg(TEXT("gxpack"))) { C->bPack=true; FParse::Value(Cmd,TEXT("gxcraft="),Craft); if (FString At;FParse::Value(Cmd,TEXT("gxcraftat="),At)) CraftAt=*At; } // dev: open on the craft window; -gxcraftat=Bench|Kiln on that list
 	if (Arg(TEXT("gxended"))) S->Milestones.AddUnique("Genesis"); // dev: after the end, with the orders
 	if (int32 Tale=0;FParse::Value(Cmd,TEXT("gxtale="),Tale)) Speak(Tale); // dev: that radio message at once
 	bReady=true;

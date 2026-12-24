@@ -4,6 +4,7 @@
 #include "WWCharacter.h"
 #include "WWInventoryComponent.h"
 #include "WWIsland.h"
+#include "WWSettings.h"
 #include "WWSound.h"
 #include "Animation/AnimSequence.h"
 #include "Camera/CameraComponent.h"
@@ -83,7 +84,7 @@ FString UGenesisSession::SeaSays() const
 	switch (SeaKey())
 	{
 		case 1: return GX("    /    Suya at:   ","    /    Put on the water:   ","    /    Suya indir:   ")+Name(Pocket());
-		case 2: return GX("    /    Min:   ","    /    Get on:   ","    /    Bin:   ")+Name(S->Boat);
+		case 2: return GX("    /    Min:   ","    /    Get on:   ","    /    Bin:   ")+Name(S->Boat)+TEXT("     ")+WWKeyName(WWKey("Undo"))+GX("   Çantaya qoy","   Into the pack","   Çantaya koy");
 		case 6: case 7: case 11: return MineSays(SeaKey());
 		case 8: case 9: case 10: return RoadSays(SeaKey());
 		case 0: case 3: return FString();
@@ -94,6 +95,15 @@ FString UGenesisSession::SeaSays() const
 		case 34: case 35: return BridgeSays(SeaKey());
 		default: return EndSays(SeaKey());
 	}
+}
+void UGenesisSession::PackBoat() // drawn ashore and carried on
+{
+	if (S->Boat.IsNone()||Aboard) return;
+	Stow(S->Boat,1);
+	S->Boat=NAME_None;
+	Moor();
+	C->Sound(C->PickSounds,.6f);
+	Save();
 }
 bool UGenesisSession::SeaUse()
 {
@@ -381,11 +391,11 @@ void UGenesisSession::SeaTest()
 	if (Rock>=0)
 	{
 		const FVector Foot=Isle->PlaceAt[Rock],Home=(FVector(0,0,0)-Foot).GetSafeNormal2D();
-		FVector Shore=Foot;double Level=0,Deep=0;
+		FVector Brink=Foot;double Level=0,Deep=0;
 		// Off the shelf that lies round the rock: a sandbar stands there on the side of the island. Seventy metres of open water ahead.
-		for (double Out=1000,Open=0;Out<60000&&Open<7000;Out+=100) if (Afloat(Foot+Home*Out,Level,Deep)&&Deep>90) {if (Open<=0) Shore=Foot+Home*Out;Open+=100;} else Open=0;
-		Afloat(Shore,Level,Deep);
-		S->Boat="Raft";S->BoatAt=FVector(Shore.X,Shore.Y,Level);S->BoatYaw=Home.Rotation().Yaw;Moor();
+		for (double Out=1000,Open=0;Out<60000&&Open<7000;Out+=100) if (Afloat(Foot+Home*Out,Level,Deep)&&Deep>90) {if (Open<=0) Brink=Foot+Home*Out;Open+=100;} else Open=0;
+		Afloat(Brink,Level,Deep);
+		S->Boat="Raft";S->BoatAt=FVector(Brink.X,Brink.Y,Level);S->BoatYaw=Home.Rotation().Yaw;Moor();
 		C->SetActorLocation(S->BoatAt+FVector(0,0,120),false,nullptr,ETeleportType::TeleportPhysics);
 		Expect(SeaKey()==2,TEXT("E gets on the raft"));SeaUse();
 		Expect(Aboard,TEXT("and one is on it"));

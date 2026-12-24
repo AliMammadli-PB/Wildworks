@@ -202,6 +202,7 @@ void UGenesisSession::CampTick(float Dt)
 	if(!TestWeather&&S->Milestones.Contains("Genesis"))Weather=Spell()%5==2&&Spell()%15!=2?0:-1;
 #if !UE_BUILD_SHIPPING
 	if(static bool bTested=false;!bTested&&NoSave){bTested=true;if(FParse::Param(FCommandLine::Get(),TEXT("gxcamptest")))CampTest();else if(FParse::Param(FCommandLine::Get(),TEXT("gxeratest")))EraTest();else if(FParse::Param(FCommandLine::Get(),TEXT("gxselftest")))SelfTest();} // the camp test ends with the era test
+	DevClayAndSound();
 	// dev: after a -gxcampview, how high each kind of plant round the player stands over the ground.
 	static double Afloat=0;
 	if(Afloat>0&&C->GetWorld()->GetTimeSeconds()>Afloat)

@@ -38,7 +38,7 @@ void UGenesisSession::Interact()
 {
  if(auto* Node=Cast<AWWResourceNode>(Focus.Get());Node&&!Node->bSpent&&Node->RequiredTool==EWWTool::Pickaxe)
  {
-  if(C->Inventory->CountOf("Pick")==0)return;
+  if(C->Inventory->CountOf("Pick")==0){Feedback(GXT("Külüng lazımdır: iş masasında düzəlt","It needs a pickaxe: make one at the workbench","Kazma gerekli: tezgahta yap"));return;}
   S->Held="Pick";
   Command(20);
   return;
@@ -69,6 +69,7 @@ void UGenesisSession::Interact()
 		if(const auto* Want=NextGoal()) Craft=FMath::Max(0,CraftList().IndexOfByPredicate([&](int32 I){return S->Catalog->Entries[I].Item==Want->Item;}));
 		return;
 	}
+	if (U->Kind=="Chest"){OpenChest(U->Id);return;}
 	if (U->Kind=="Bed"){S->HomeBed=U->Id;LieDown();return;}
 	if (U->Kind=="Campfire")
 	{
@@ -88,8 +89,15 @@ void UGenesisSession::Interact()
 	if (U->Kind=="Switch"){U->Open=!U->Open;S->Connect();C->Sound(C->UiSelect,.7f);return;}
 	if(U->Tripped)
 	{
+		// With the same load it would blow again at once, so it says what is missing instead.
+		const auto G=S->Grids.IsValidIndex(U->Circuit)?S->Grids[U->Circuit]:UGenesisSave::FGrid();
+		const float Spare=G.Cells&&G.Stored>0?G.Cells*UGenesisSave::BatteryRate:0.f,Lack=G.Demand-G.Supply-Spare;
+		if(Lack>0){Feedback(FString::Printf(TEXT("%s   %d kW"),*GXT("Güc çatmır, yenə atacaq. Generator əlavə et və ya maşın söndür. Çatmayan:","Not enough power, it would blow again. Add a generator or switch a machine off. Missing:","Güç yetmiyor, yine atar. Jeneratör ekle veya makine kapat. Eksik:"),FMath::CeilToInt32(Lack)));ToastTime=6;C->Sound(C->UiBack,.5f);return;}
 		for(auto& Peer:S->Units)if(Peer.Circuit==U->Circuit)Peer.Tripped=false;
-		Feedback(GXT("Şəbəkə yoxlanılır","Restarting circuit","Şebeke deneniyor"));return;
+		C->Sound(C->UiSelect,.7f);
+		if(G.Supply>G.Firm&&G.Demand>G.Firm+Spare){Feedback(FString::Printf(TEXT("%s   %d kW"),*GXT("Şəbəkə işə düşür. Külək zəifləsə, yenə ata bilər. Küləksiz çatmayan:","The grid starts. It may blow again when the wind drops. Missing without wind:","Şebeke açılıyor. Rüzgâr düşerse yine atabilir. Rüzgârsız eksik:"),FMath::CeilToInt32(G.Demand-G.Firm-Spare)));ToastTime=6;}
+		else Feedback(GXT("Şəbəkə işə düşür","The grid starts","Şebeke açılıyor"));
+		return;
 	}
 	if(S->Def(U->Kind)->Power>0){Option(1);return;}
 	Option(0);
@@ -382,6 +390,7 @@ void UGenesisSession::Option(int32 N)
 	if(bAsk){if(N<2)Choose(N);return;}
 	if(IsModal())
 	{
+		if(C->bPack&&ChestOpen){if(N<2)ChestAll(N==1);return;}
 		if(C->bPack&&!ShowSuit)
 		{
 			const TArray<int32> Shown=CraftList();
@@ -445,6 +454,7 @@ void UGenesisSession::Command(int32 Key)
 	if(!bReady)return;
 	if (bFilm) return; // it has its own way out: any key, held
 	if (Title && !C->bMenu && Key!=20) { TitleKey(Key); return; }
+	if (bSlots && Key!=20) { SlotKey(Key); return; }
 	if (Intro>0) { if(Key==15||Key==9||Key==20)Intro=.001f;return; }
 	if (bReturn) { if(Key==1||Key==9||Key==15||Key==20){bReturn=false;DarkFor=.5f;C->Sound(C->UiSelect,.6f);}return; }
 	if (DarkFor>0) return;
@@ -476,7 +486,16 @@ void UGenesisSession::Command(int32 Key)
 		else if(!bEating)Eat();
 		return;
 	}
-	if(Key==13 && !Title) {Self("first.save");SavePoint();Save();Feedback(NoSave?GXT("Sınaq rejimi","Test mode","Deneme modu"):GXT("Saxlanıldı. Ölsən, bu yerdə doğulacaqsan","Saved. If you die, you come back here","Kaydedildi. Ölürsen burada doğacaksın"));return;}
+	if(Key==13 && !Title)
+	{
+		Self("first.save");
+		const bool bKept=SavePoint();
+		Save();
+		Feedback(NoSave?GXT("Sınaq rejimi","Test mode","Deneme modu"):!bKept?GXT("Saxlanıldı. Ölsən, əvvəl saxladığın yerdə doğulacaqsan","Saved. If you die, you come back to where you saved before","Kaydedildi. Ölürsen daha önce kaydettiğin yerde doğacaksın")
+			:Aboard||C->bSwim?GXT("Saxlanıldı. Ölsən, axırıncı dəfə durduğun quruda doğulacaqsan","Saved. If you die, you come back to where you last stood on land","Kaydedildi. Ölürsen en son bastığın karada doğacaksın")
+			:GXT("Saxlanıldı. Ölsən, bu yerdə doğulacaqsan","Saved. If you die, you come back here","Kaydedildi. Ölürsen burada doğacaksın"));
+		return;
+	}
 	if(Key==14){ShowFPS=!ShowFPS;return;}
 	if(Key==7 && TestWeather) {Weather=(Weather+1)%5;return;}
 	if(Key==20 && IsModal())
@@ -501,7 +520,7 @@ void UGenesisSession::Command(int32 Key)
 		if(Pack&&!CraftAt.IsNone()){CraftAt=NAME_None;Craft=0;}
 		C->BuildPick=-1; Building=NAME_None;StartId=0;
 		if(Preview.IsValid())Preview->Destroy();
-		Preview.Reset(); Page=0; Selected=-1;BagPage=0;ShowSuit=false;
+		Preview.Reset(); Page=0; Selected=-1;BagPage=0;ShowSuit=false;ChestOpen=0;
 		if(Menu)Save();
 		if(!Title&&Key==15)
 		{
@@ -518,6 +537,7 @@ void UGenesisSession::Command(int32 Key)
 	if(C->bMenu)return;
 	if(IsModal())
 	{
+		if(C->bPack&&ChestOpen){ChestKey(Key);return;}
 		if(C->bPack&&!ShowSuit&&CraftKey(Key))return;
 		if(C->bBuild){
    if(Key==11||Key==12||Key==3){
@@ -556,7 +576,7 @@ void UGenesisSession::Command(int32 Key)
 		return;
 	}
 	if(Key==1)Interact();
-	if(Key==2)Remove();
+	if(Key==2){Undoing=.001f;UndoUnit=Unit;UndoLink=Link;} // a tap took down a full chest: it has to be held
 	if(Key==19)CycleTool();
 	if(Key==20)
 	{
@@ -751,7 +771,7 @@ void UGenesisSession::Tick(float Dt)
 		// The world turns slowly behind the menu.
 		PC->SetControlRotation(FRotator(-3,PC->GetControlRotation().Yaw+Dt*2.2f,0));
 		ToastTime-=Dt; S->Time+=Dt*.2f; WeatherTick(Dt);
-		if (bPlaced&&Title&&FParse::Param(FCommandLine::Get(),TEXT("gxclick"))) Play(0,SaveInfo[0].IsEmpty()); // dev: as if Continue (or New game, with no save) was clicked
+		if (bPlaced&&Title&&FParse::Param(FCommandLine::Get(),TEXT("gxclick"))) Play(0,!LastSlot(),LastSlot()?LastSlot():FMath::Max(1,FreeSlot())); // dev: as if Continue (or New game, with no save) was clicked
 		return;
 	}
 	Average=FMath::Lerp(Average,Dt,FMath::Min(.2f,Dt*3));
@@ -895,8 +915,16 @@ void UGenesisSession::Tick(float Dt)
 		}
 	}
 #endif
-	// Space held in the pack keeps making the chosen recipe, one hammer blow each, for as long as the materials last.
-	if(C->bPack&&!C->bMenu&&!ShowSuit&&!Title&&Action<=0&&PC->IsInputKeyDown(WWKey("Jump")))
+	if(Undoing>0)
+	{
+		const bool bHeld=PC->IsInputKeyDown(WWKey("Undo"));
+		if(C->bBuild||IsModal()||Unit!=UndoUnit||Link!=UndoLink)Undoing=0;
+		else if(!bHeld){Undoing=0;if(Unit>=0||Link>=0||SeaKey()==2)Feedback(FString::Printf(TEXT("%s   %s"),*WWKeyName(WWKey("Undo")),*GXT("Sökmək üçün basılı saxla","Hold it to take this down","Sökmek için basılı tut")));}
+		else if((Undoing+=Dt)>=UndoHold){Undoing=0;Remove();}
+	}
+	if(!C->bPack)bOnMake=false;
+	// Space, or the mouse on its button, held in the pack keeps making the chosen recipe, one hammer blow each, for as long as the materials last.
+	if(C->bPack&&!ChestOpen&&!C->bMenu&&!ShowSuit&&!Title&&Action<=0&&(PC->IsInputKeyDown(WWKey("Jump"))||(bOnMake&&PC->IsInputKeyDown(EKeys::LeftMouseButton))))
 		if(const TArray<int32> List=CraftList();List.IsValidIndex(Craft)&&CanMake(S->Catalog->Entries[List[Craft]]))Make(S->Catalog->Entries[List[Craft]]);
 #if !UE_BUILD_SHIPPING
  if(bPlaced&&NoSave&&FParse::Param(FCommandLine::Get(),TEXT("gxminetest")))

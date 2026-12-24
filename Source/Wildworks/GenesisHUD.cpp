@@ -69,12 +69,13 @@ static FVector2D SettingPos(const TArray<FWWSettingRow>& Rows,int Index,float W,
 	if(Section(Rows,Index)!=Open)return {-9999,-9999};
 	return {W*.5-272,214.+SettingStep(Rows,Open)*(Index-Open-1)}; // a row, 896 wide, 6 lower than the step
 }
-// Under the sections: back to the game, to the title screen, out of the game. On the title screen only the first.
-static FBox2D SideButton(int I,float W){return FBox2D(FVector2D(W*.5-624,772.+66*I),FVector2D(W*.5-324,828.+66*I));}
+// Under the sections: back to the game, to the title screen, out of the game, and above them (3) the places to save in. On the title screen only the first.
+static FBox2D SideButton(int I,float W){const double Y=I==3?706.:772.+66*I;return FBox2D(FVector2D(W*.5-624,Y),FVector2D(W*.5-324,Y+56));}
 static bool IsAction(const FWWSettingRow& Row){return Row.Value()==WWT(TEXT("press right arrow"));}
 void UGenesisSession::Click(float X,float Y,float W)
 {
 	if(Title && !C->bMenu){TitleClick(X,Y,W);return;}
+	if(bSlots){SlotClick(X,Y,W);return;}
 	if(Dead>0){DeadClick(X,Y,W);return;}
 	if(C->bOwuiOpen||!WWKeyWait.IsNone())return;
 	if(C->bMenu)
@@ -92,17 +93,19 @@ void UGenesisSession::Click(float X,float Y,float W)
 			else if(X>P.X+520)C->MenuNav(0,IsAction(Rows[I])||X>P.X+708?1:-1);
 			break;
 		}
-		for(int I=0;I<(Title?1:3);I++)
+		for(int I=0;I<(Title?1:4);I++)
 		{
 			if(!SideButton(I,W).IsInside(FVector2D(X,Y)))continue;
 			C->Sound(C->UiSelect,.6f);
 			if(I==0)Command(15);
+			else if(I==3)OpenSlots();
 			else if(I==1)UGameplayStatics::OpenLevel(C,FName(TEXT("/Game/Maps/AnimQA")),true,TEXT("game=/Script/Wildworks.WWGameMode")); // no ?gxplay: the title screen
 			else FPlatformMisc::RequestExit(false);
 		}
 		return;
 	}
 	if(bLedger){LedgerClick(X,Y,W);return;}
+	if(C->bPack&&ChestOpen){ChestClick(X,Y,W);return;}
 	if(C->bPack&&!ShowSuit){CraftClick(X,Y,W);return;}
 	if(C->bBuild&&Building.IsNone())
 	{
@@ -209,6 +212,7 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
 		Print(GX("Enter    Keç","Enter    Skip","Enter    Atla"),W-212,1015,Muted,.84);return;
 	}
 	if(C->bOwuiOpen)return;
+	if(bSlots){DrawSlots(H,W,K);return;}
 	if(C->bMenu)
 	{
 		Box(0,0,W,1080,FLinearColor(0,.007,.011,.78));
@@ -258,18 +262,19 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
 				Print(TEXT(">"),P.X+864,P.Y+12,On?Copper:Muted);
 			}
 		}
-		for(int I=0;I<(Title?1:3);I++)
+		for(int I=0;I<(Title?1:4);I++)
 		{
 			const FBox2D B=SideButton(I,W);
 			Box(B.Min.X,B.Min.Y,300,56,Soft);
-			Box(B.Min.X,B.Max.Y-2,300,2,I==2?Red:I?Line:Copper);
-			Print(I==0?(Title?GX("Geri","Back","Geri"):GX("Oyuna qayıt","Back to the game","Oyuna dön")):I==1?GX("Baş menyu","Main menu","Ana menü"):GX("Oyundan çıx","Quit the game","Oyundan çık"),B.Min.X+24,B.Min.Y+15,I?Muted:Text,1.);
+			Box(B.Min.X,B.Max.Y-2,300,2,I==2?Red:I==1?Line:Copper);
+			Print(I==0?(Title?GX("Geri","Back","Geri"):GX("Oyuna qayıt","Back to the game","Oyuna dön")):I==1?GX("Baş menyu","Main menu","Ana menü"):I==3?GX("Yadda saxla","Save game","Oyunu kaydet"):GX("Oyundan çıx","Quit the game","Oyundan çık"),B.Min.X+24,B.Min.Y+15,I==1||I==2?Muted:Text,1.);
 		}
 		Print(WWT(TEXT("Up / Down select     Left / Right change     Esc close")),W/2-272,988,Muted,.8);
 		return;
 	}
 	if(Title){DrawTitle(H,W,K);return;}
 	if(bLedger){DrawLedger(H,W,K);return;}
+	if(C->bPack&&ChestOpen){DrawChest(H,W,K);return;}
 	if(C->bPack&&!ShowSuit){DrawCraft(H,W,K);return;}
 	// Pause, pack and construction have separate input and drawing paths.
 	if(C->bBuild&&Building.IsNone())
@@ -405,11 +410,14 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
 					Point(*Bank,GX("Gil yatağı","Clay bank","Kil yatağı"),DepositTint("Clay"));
 			if(FVector Bush;WantsBerries(Bush))Point(Bush,Name("Berry"),Red);
 		}
+		if(C->bBuild)DrawPorts(H,W,K);
+		else DrawFull(H,K);
 		Box(W/2-2,538,4,4,Text);
 		FString Msg;
 		if(C->bBuild)
 		{
-			Msg=Name(Building)+(Preview.IsValid()?GX("    R   Döndər    LMB   Qur","    R   Rotate    LMB   Build","    R   Döndür   LMB   Kur"):StartId?GX("    Giriş seç","    Select input","    Giriş seç"):GX("    Çıxış seç","    Select output","    Çıkış seç"));
+			Msg=Name(Building)+(Preview.IsValid()?GX("    R   Döndər    LMB   Qur","    R   Rotate    LMB   Build","    R   Döndür   LMB   Kur"):Building=="Wire"?(StartId?GX("    İkinci yuvanı seç","    Select the second socket","    İkinci prizi seç"):GX("    Yuva seç","    Select a socket","    Priz seç")):!StartId?GX("    Çıxış və ya giriş seç","    Select an output or an input","    Çıkış veya giriş seç"):StartOut?GX("    Giriş seç","    Select input","    Giriş seç"):GX("    Çıxış seç","    Select output","    Çıkış seç"));
+			if(Preview.IsValid()&&!Preview->IsHidden()&&!Valid)Msg=Name(Building)+TEXT("     ")+WhyNotHere(); // red, and why
 			if(Building=="Platform"&&Raise>0)Msg+=FString::Printf(TEXT("    +%d m"),Raise/100);
 			if(Building=="Platform")Msg+=GX("    Təkər   Hündürlük","    Wheel   Height","    Teker   Yükseklik");
 			if(Building=="RoofSlope"||Building=="RoofPeak")Msg+=GX("    Təkər   Bir və ya iki tərəfə","    Wheel   One fall or two","    Teker   Tek veya çift eğim");
@@ -435,13 +443,14 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
 		else if(auto* Node=Cast<AWWResourceNode>(Focus.Get());Node&&!Node->bSpent&&Pending!="Chop")
   {
    Msg=Node->RequiredTool==EWWTool::Pickaxe?
-    (C->Inventory->CountOf("Pick")?GX("E  basılı saxla","Hold E","E basılı tut"):Name("Pick"))+TEXT("   /   ")+Name(Node->Item)+FString::Printf(TEXT("   %d / %d"),Node->Hits-Node->HitsRemaining(),Node->Hits):
+    (C->Inventory->CountOf("Pick")?GX("E  basılı saxla","Hold E","E basılı tut"):GX("Külüng lazımdır: iş masasında düzəlt","Needs a pickaxe: make one at the workbench","Kazma gerekli: tezgahta yap"))+TEXT("   /   ")+Name(Node->Item)+FString::Printf(TEXT("   %d / %d"),Node->Hits-Node->HitsRemaining(),Node->Hits):
     Name(Node->Item)+TEXT("   /   ")+Name("Axe");
   }
 		else if(TooBig(Focus.Get()))Msg=GX("Külüng üçün çox böyükdür. Bu yatağı mədən maşını qazar","Too big for a pickaxe. A miner can work this bed","Kazma için çok büyük. Bu yatağı maden makinesi kazar");
 		else if(auto* U=Target())
 		{
 			Msg=Name(U->Kind)+(S->Def(U->Kind)->Group=="Build"&&(U->Kind=="Base"||U->Kind=="Wall"||U->Kind=="Window"||U->Kind=="Floor"||U->Kind=="Roof"||U->Kind=="Stairs"||U->Kind=="Lamp"||U->Kind=="Platform"||U->Kind=="Ramp"||U->Kind=="Pole"||U->Kind=="Tower"||U->Kind=="Socket"||UGenesisSave::Packs(U->Kind))?GX("     X   Sök","     X   Take down","     X   Sök"):TEXT("     E   /   X"));
+			if(U->Kind=="DronePort"&&S->Links.ContainsByPredicate([&](const FGXLink& L){return L.Kind=="Air"&&L.From==U->Id;}))Msg+=GX("   (əvvəl dron, sonra meydança)","   (the drone first, then the port)","   (önce dron, sonra istasyon)");
 			if(U->Kind=="DronePort"&&U->Live)Msg+=TEXT("     ")+WWKeyName(WWKey("Photo"))+GX("   Kameralı dron","   Camera drone","   Kameralı dron");
 			if(U->Kind=="Bench")Msg=Name(U->Kind)+GX("     E   Hissə düzəlt     X   Sök","     E   Make parts     X   Take down","     E   Parça yap     X   Sök");
 			if(U->Kind=="Kiln")Msg=Name(U->Kind)+GX("     E   Filiz ərit     X   Sök","     E   Smelt ore     X   Take down","     E   Cevher erit     X   Sök");
@@ -457,6 +466,7 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
 				Msg=Name(U->Kind)+FString::Printf(TEXT("   %d:%02d"),Left/60,Left%60)+GX("     E   Odun və ya ət qoy     X   Sök","     E   Add wood or meat     X   Take down","     E   Odun veya et koy     X   Sök");
 				bool Cooks=false;
 				for(FName Raw:{FName("Meat"),FName("Fish")})if(const int32 N=WWStacks::Count(U->Input,Raw)){Msg+=FString::Printf(TEXT("     %s %d"),*Name(Raw),N)+(Cooks?FString():FString::Printf(TEXT("   %.0f %%"),100*U->Progress/UGenesisSave::CookSeconds));Cooks=true;}
+				if(Cooks&&!U->Live)Msg+=GX("   yanmır, odun qoy","   not burning, add wood","   yanmıyor, odun koy");
 				for(FName Made:{FName("FishRoast"),FName("Roast")})if(const int32 N=WWStacks::Count(U->Output,Made))Msg=Name(Made)+FString::Printf(TEXT("   %d     E"),N);
 			}
 			const auto& Def=*S->Def(U->Kind);
@@ -477,7 +487,7 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
 				const float Pace=S->Pace(*U);
 				const bool Marked=Def.Seconds>0&&!UGenesisSave::Relay(U->Kind);
 				Print(Name(U->Kind)+(!Marked?TEXT(""):U->Mark==3?TEXT("  III"):U->Mark==2?TEXT("  II"):TEXT("  I")),X+16,Y+8,Copper,1.1f);
-				if(UGenesisSave::Store(U->Kind)){int32 N=0;for(const auto& Held1:U->Input)N+=Held1.Count;Print(FString::Printf(TEXT("%d / %d"),N,UGenesisSave::ChestRoom),X+(Def.Power?290:420),Y+9,Muted,.92f);}
+				if(UGenesisSave::Store(U->Kind)){int32 N=0;for(const auto& Held1:U->Input)N+=Held1.Count;Print(FString::Printf(TEXT("%d / %d"),N,UGenesisSave::ChestRoom),X+(Def.Power?290:420),Y+9,N>=UGenesisSave::ChestRoom?Red:Muted,.92f);if(N>=UGenesisSave::ChestRoom)Print(GX("DOLU","FULL","DOLU"),X+(Def.Power?230:350),Y+9,Red,.92f);}
 				if(Def.Power)Print(FString::Printf(TEXT("%+.0f kW"),Def.Power*(Def.Power<0?U->Rate():1.f)),X+420,Y+9,Def.Power>0?Green:Muted,.92f);
 				Y+=54;
 				if(U->Kind=="Tank")
@@ -537,10 +547,17 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
 					Box(X+16,Y+76,498,5,Line);Box(X+16,Y+76,498*FMath::Clamp(U->Progress/Full,0.f,1.f),5,U->Live?Copper:Muted);
 				}
 				auto List=[&](const TArray<FWWStack>& V){FString R;for(const auto& T:V)R+=FString::Printf(TEXT("%s %d   "),*Name(T.Item),T.Count);return R.Left(46);};
-				Print(GX("Giriş     ","In     ","Giriş     ")+List(U->Input),X+16,Y+94,Text,.86f);
+				if(U->Kind=="Chest") // what lies in it, most of all first
+				{
+					auto Most=U->Input;Most.StableSort([](const FWWStack& A,const FWWStack& B){return A.Count>B.Count;});
+					for(int32 I=0;I<Most.Num()&&I<7;I++){Icon(H,Most[I].Item,X+44+66*I,Y+60,52,K);Print(FString::FromInt(Most[I].Count),X+30+66*I,Y+94,Text,.86f);}
+					if(Most.Num()>7)Print(FString::Printf(TEXT("+%d"),Most.Num()-7),X+484,Y+50,Muted,.92f);
+				}
+				else Print(GX("Giriş     ","In     ","Giriş     ")+List(U->Input),X+16,Y+94,Text,.86f);
 				if(UGenesisSave::Smoky(U->Kind))Print(U->Clean>0?FString::Printf(TEXT("%s   %d:%02d"),*Name("Filter"),int32(U->Clean)/60,int32(U->Clean)%60):GX("Filtrsiz","No filter","Filtresiz"),X+350,Y+120,U->Clean>0?Green:Muted,.86f);
 				if(Def.Power<0&&!UGenesisSave::Store(U->Kind))Print(GX("Çıxış     ","Out   ","Çıkış     ")+List(U->Output),X+16,Y+120,Text,.86f);
-				Print(GX("1   Götür    2   Yüklə    3   Boşalt","1   Take    2   Load    3   Empty","1   Al    2   Yükle    3   Boşalt"),X+16,Y+156,Green,.86f);
+				if(U->Kind=="Chest")Print(WWKeyName(WWKey("Take"))+GX("   Aç    1   Hamısını götür    2   Yüklə","   Open    1   Take all    2   Load","   Aç    1   Hepsini al    2   Yükle"),X+16,Y+156,Green,.86f);
+				else Print(GX("1   Götür    2   Yüklə    3   Boşalt","1   Take    2   Load    3   Empty","1   Al    2   Yükle    3   Boşalt"),X+16,Y+156,Green,.86f);
 				FString More;
 				if(Marked&&U->Mark<(S->Era>=7?3:2))
 				{
@@ -556,6 +573,7 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
 				if(U->Tripped)Print(GX("E   Qoruyucunu qaldır","E   Reset the fuse","E   Sigortayı kaldır"),X+16,Y+208,Red,.86f);
 			}
 			if(S->Era>=3&&!C->bBuild&&(Def.Power!=0||UGenesisSave::Grid(U->Kind)||U->Kind=="Chest"||U->Kind=="Tank"))Msg+=TEXT("     ")+WWKeyName(WWKey("Copy"))+GX("   Ətrafı ilə köçür","   Copy with what is round it","   Çevresiyle kopyala");
+			if(U->Tripped)Msg=Name(U->Kind)+GX("     E   Qoruyucunu qaldır     X   Sök","     E   Reset the fuse     X   Take down","     E   Sigortayı kaldır     X   Sök");
 			if(U->Kind!="Chest"&&(Def.Power!=0||UGenesisSave::Grid(U->Kind)))DrawPower(H,W,K);
 		}
 		else if(S->Links.IsValidIndex(Link)&&S->Links[Link].Kind=="Pipe")
@@ -564,7 +582,8 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
 			Msg=Name(L.Fluid.IsNone()?L.Kind:L.Fluid)+(L.Weak?GX("   təzyiq ora çatmır: təzyiq nasosu qoy","   the pressure does not lift it that high: add a booster pump","   basınç oraya yetmiyor: basınç pompası koy")
 				:FString::Printf(TEXT("   %.0f / %s      %s %.0f %%"),L.Rate,*GX("dəq","min","dk"),*GX("Dolu","Full","Dolu"),100*L.Fill/UGenesisSave::Volume(L)))+GX("     X   Sök","     X   Take down","     X   Sök");
 		}
-		else if(S->Links.IsValidIndex(Link))Msg=Name(S->Links[Link].Kind)+(S->Links[Link].Kind=="Wire"?FString():FString::Printf(TEXT("   %.0f / %s"),UGenesisSave::PerMinute(S->Links[Link]),*GX("dəq","min","dk")))+GX("     X   Sök","     X   Take down","     X   Sök");
+		else if(S->Links.IsValidIndex(Link))Msg=Name(S->Links[Link].Kind)+(S->Links[Link].Kind=="Wire"?FString():FString::Printf(TEXT("   %.0f / %s"),UGenesisSave::PerMinute(S->Links[Link]),*GX("dəq","min","dk")))
+			+(UGenesisSave::Laid(S->Links[Link].Kind)&&S->Units[S->Links[Link].A].Kind!="Chest"&&S->Units[S->Links[Link].A].Kind!="Tank"?FString(TEXT("   1 kW")):FString())+GX("     X   Sök","     X   Take down","     X   Sök");
 		if(Planning())
 		{
 			Msg=GX("Sol düymə   Qur     ","Left button   Build     ","Sol tuş   Kur     ")+WWKeyName(WWKey("Turn"))+GX("   Döndər     ","   Turn     ","   Döndür     ")+WWKeyName(WWKey("Copy"))+GX("   Bağla","   Stop","   Kapat");
@@ -612,6 +631,7 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
 			const float Left=(W-Span)*.5f;
 			Box(Left,665,Span,54,Ink);
 			Box(Left,665,3,54,Preview.IsValid()&&!Valid?Red:Copper);
+			if(Undoing>0)Box(Left,716,Span*FMath::Min(1.f,Undoing/UndoHold),3,Red); // held long enough, it comes down
 			Print(Msg,Left+22,678,Text,.92f);
 		}
 		// Vitals and equipped tool

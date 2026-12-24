@@ -246,7 +246,8 @@ void UGenesisSession::DrawPower(AWWHUD& H,float W,float K)
 	if (G.Cells) H.Text(FString::Printf(TEXT("%s   %.0f %%"),*GX("Batareya","Battery","Batarya"),100*G.Stored/(G.Cells*UGenesisSave::BatterySize)),X+16,Y+68,Text,.86f);
 	H.Text(FString::Printf(TEXT("%s   %d / %d"),*GX("Yuva","Sockets","Priz"),S->Wires(U->Id),UGenesisSave::Sockets(U->Kind)),X+270,Y+68,Muted,.86f);
 	const bool OnWind=G.Supply>G.Firm;
-	if (OnWind) H.Text(FString::Printf(TEXT("%s   %.0f kW      %s   %.0f %%"),*GX("Küləksiz","Without wind","Rüzgârsız"),G.Firm,*GX("Külək indi","Wind now","Rüzgâr şimdi"),100*S->Wind()),X+16,Y+91,Muted,.84f);
+	if (G.Demand>G.Supply) H.Text(FString::Printf(TEXT("%s   %d kW"),*GX("Çatmır","Missing","Eksik"),FMath::CeilToInt32(G.Demand-G.Supply)),X+16,Y+91,Red,.84f);
+	else if (OnWind) H.Text(FString::Printf(TEXT("%s   %.0f kW      %s   %.0f %%"),*GX("Küləksiz","Without wind","Rüzgârsız"),G.Firm,*GX("Külək indi","Wind now","Rüzgâr şimdi"),100*S->Wind()),X+16,Y+91,Muted,.84f);
 	Box(X+16,Y+118,498,78,Hex(0x081014));
 	if (const auto* Past=Meter.Find(U->Circuit))
 	{
@@ -302,7 +303,7 @@ void UGenesisSession::Grown(int32 N)
 	{
 		const float Way=I*22.5f;
 		const FVector At=Land(C->Camp+FRotator(0,Way,0).RotateVector(FVector(700+250*(I/16),0,0)));
-		if (!Level(At,Way,"Chest",13)||C->GetWorld()->OverlapBlockingTestByChannel(At+FVector(0,0,75),FQuat::Identity,ECC_Pawn,FCollisionShape::MakeSphere(60),Q)) continue;
+		if (!Level(At,Way,"Chest",22)||C->GetWorld()->OverlapBlockingTestByChannel(At+FVector(0,0,75),FQuat::Identity,ECC_Pawn,FCollisionShape::MakeSphere(60),Q)) continue;
 		AddUnit("Chest",At,Way);
 		for (int32 K=0;K<2&&Put<Goods.Num();K++) S->Units.Last().Input.Add(Goods[Put++]);
 	}
@@ -403,7 +404,7 @@ void UGenesisSession::EraTest()
 		Expect(Carried()==Holds&&!Heap.IsEmpty()&&RoomFor("Plate")==0&&RoomFor("Axe")>0&&!Fits(1,"Plate"),TEXT("a pack holds so much and no more"));
 		{
 			// What is given to a full pack lies at his feet, in one sack; nothing is lost.
-			const auto Lay0=S->Drops;const int32 Things=Items.Num();
+			const auto Lay0=S->Drops;const int32 Lain=Items.Num();
 			Stow("Plate",30);Stow("Gear",5);
 			Expect(Carried()==Holds&&S->Drops.Num()==Lay0.Num()+1&&S->Drops.Last().Kind=="Bag"&&WWStacks::Count(S->Drops.Last().Output,"Plate")==30&&WWStacks::Count(S->Drops.Last().Output,"Gear")==5,TEXT("what does not fit lies in one sack"));
 			// A heap put down is one thing, and is taken up again as far as there is room.
@@ -425,7 +426,7 @@ void UGenesisSession::EraTest()
 			TrashItem();const bool bAsked=C->Inventory->CountOf("Stone")==40;TrashItem();
 			Expect(bAsked&&C->Inventory->CountOf("Stone")==20,TEXT("a thing is destroyed at the second click"));
 			Selected=-1;PackMuch=0;PackTrash=NAME_None;bSpilled=false;
-			while (Items.Num()>Things) {if (Items.Last().Model.IsValid()) Items.Last().Model->Destroy();Items.Pop();}
+			while (Items.Num()>Lain) {if (Items.Last().Model.IsValid()) Items.Last().Model->Destroy();Items.Pop();}
 			S->Drops=Lay0;C->Inventory->SetStacks(Full);
 		}
 		C->Inventory->Add("Stone",5);Tales(0);Expect(bHeavy,TEXT("too much is too heavy to run with"));
@@ -463,11 +464,11 @@ void UGenesisSession::EraTest()
 			Expect(S->Signals(4)&&S->SignalFrom[0]==2,TEXT("signals open by era"));
 		}
 		const int32 Links=S->Links.Num();
-		{const FName Kept=Building;const int32 KeptStart=StartId;const bool Built=C->bBuild;
+		{const FName Held0=Building;const int32 KeptStart=StartId;const bool Built=C->bBuild;
 		C->bBuild=true;Building="Belt3";StartId=Id(2);
 		const int32 At3=S->Links.IndexOfByPredicate([&](const FGXLink& L){return L.Kind=="Belt"&&L.From==Id(2);});
 		if (At3>=0) {EraseLink(At3);AddLink(Id(2),Id(4),"Belt3");}
-		Building=Kept;StartId=KeptStart;C->bBuild=Built;}
+		Building=Held0;StartId=KeptStart;C->bBuild=Built;}
 		Expect(S->Links.Num()==Links&&S->Links.Last().Kind=="Belt3"&&Lines.Num()==Links,TEXT("an express belt in the old one's place"));
 		const bool Ended=S->Milestones.Contains("Genesis");S->Milestones.AddUnique("Genesis");
 		const auto Done=S->OrderDone,From=S->OrderFrom;const auto Machined=S->Auto;
@@ -497,6 +498,8 @@ void UGenesisSession::EraTest()
 	ScoutTest();
 	DeathTest();
 	PlanTest();
+	ChestTest();
+	PortTest();
 	UE_LOG(LogTemp,Display,TEXT("GENESIS ERA TEST %s (%d failed)"),Fail?TEXT("FAIL"):TEXT("PASS"),Fail);
 #endif
 }

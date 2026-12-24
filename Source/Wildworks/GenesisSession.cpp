@@ -554,9 +554,10 @@ void UGenesisSession::Demo()
 // ground around the player has loaded.
 void UGenesisSession::Populate()
 {
-	bPlaced=true;
+	// Keep streamed worlds behind the loading screen while each stage runs.
+    bPlaced=Ground != nullptr || PlacementStage==2;
 	GAreScreenMessagesEnabled=false; // the engine's red development warnings (Lumen and ray tracing budgets) are not for the player
-	if (!Ground)
+	if (!Ground && PlacementStage==0)
 	{
 		MakeSolid(); // first, so neither the player nor the camp is put inside a rock
 		// The player start of a borrowed map may hang in the air or sit inside a rock: stand the player on what is below.
@@ -668,8 +669,15 @@ void UGenesisSession::Populate()
   }
   UE_LOG(LogTemp,Display,TEXT("GENESIS cleared %d low plants at camp"),Cleared);
   // On the plain these twenty trees and few rocks by the camp are all that grows; the rest is the owner's, in the editor (Tools/editor.bat).
-  SpawnNodes();
-  if (!NoSave||bFilm) LandHere();
+  PlacementStage=1;
+  return;
+    }
+    if (!Ground && PlacementStage==1)
+    {
+        SpawnNodes();
+        if (!NoSave||bFilm) LandHere();
+        PlacementStage=2;
+        return;
 	}
 	for (TActorIterator<AWWResourceNode> A(C->GetWorld());A;++A)
 	{

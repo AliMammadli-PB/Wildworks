@@ -112,7 +112,8 @@ void UWWUserSettings::Adapt(float FPS)
 	const float Least = Fine > 100 ? Mine * 100.f / Fine : FMath::Min(67.f, Mine); // below two thirds the picture is visibly soft
 	// What the card alone could do: where the monitor, the FPS limit or the processor holds the frames back, fewer pixels would give nothing.
 	const float Card = FPlatformTime::ToMilliseconds(RHIGetGPUFrameCycles()), Could = Card > .5f ? FMath::Max(FPS, 1000.f / Card) : FPS;
-	const float Next = FMath::Clamp(AdaptiveScale + (Could < AdaptiveFPS * .92f ? -5.f : Could > AdaptiveFPS * 1.2f ? 5.f : 0.f), Least, Mine);
+	// Drop excess pixels immediately when the GPU is far behind.
+    const float Next = Could < 20.f && AdaptiveFPS >= 30 ? Least : FMath::Clamp(AdaptiveScale + (Could < AdaptiveFPS * .92f ? -5.f : Could > AdaptiveFPS * 1.2f ? 5.f : 0.f), Least, Mine);
 	if (Next != AdaptiveScale) SP->Set(AdaptiveScale = Next, ECVF_SetByGameSetting);
 	// Fewer pixels were not enough: after three seconds at the lowest scale and still far under the target, drop every
 	// quality group one level and start over. It only ever steps down; raising is the player's choice in the menu.
@@ -123,15 +124,16 @@ void UWWUserSettings::Adapt(float FPS)
 	const bool bLimited = GetFrameRateLimit() > 0.f && FPS > GetFrameRateLimit() * .9f; // the player's own limit is not slowness
 	Starved = !bCompiling && !bMorePixels && !bLimited && FPS < FMath::Min(AdaptiveFPS * .7f, 40.f) ? Starved + 1 : 0;
 	const int32 Level = FMath::Max3(GetShadowQuality(), GetGlobalIlluminationQuality(), GetViewDistanceQuality());
-	if (Starved >= 6 && Level > 0)
+	if (Starved >= (FPS < 12.f ? 3 : 6) && Level > 0)
 	{
 		Starved = 0; AdaptiveScale = Mine;
-		SetOverallScalabilityLevel(Level - 1);
+		const int32 TargetLevel = FPS < 12.f && Level > 2 ? 2 : Level - 1;
+        SetOverallScalabilityLevel(TargetLevel);
 		SetResolutionScaleValueEx(FMath::Min(Mine, 100.f));
 		if (Fine > 100) { Fine = 100; Mine = FMath::Min(Mine, 100.f); }
 		ApplyNonResolutionSettings(); GeometryDetail(this); SaveSettings();
 		SP->Set(Mine, ECVF_SetByGameSetting);
-		UE_LOG(LogTemp, Display, TEXT("WW adaptive: %.0f fps under the %d target, preset lowered to %d"), FPS, AdaptiveFPS, Level - 1);
+		UE_LOG(LogTemp, Display, TEXT("WW adaptive: %.0f fps under the %d target, preset lowered to %d"), FPS, AdaptiveFPS, TargetLevel);
 	}
 }
 
@@ -159,14 +161,17 @@ static void RealityPreset(UWWUserSettings* S)
 // Fits the settings to this computer by measuring the game itself.
 static void AutoPreset(UWWUserSettings* S)
 {
-	if (StrongCard())
-	{
-		RealityPreset(S);
-		// All the pixels of a 4K screen are more than the thick wood can pay for: DLSS draws them from fewer. The menu still offers them all.
-		if (S->DLSS == 1 && (S->GetScreenResolution().Y > 0 ? S->GetScreenResolution().Y : S->GetDesktopResolution().Y) > 1440) { S->DLSS = 2; S->AdaptiveFPS = 60; }
-		return;
-	}
-	S->Fine = 100;
+	// Never start a cold map at 125-150% supersampling. Reality remains opt-in.
+    if (StrongCard())
+    {
+        S->SetOverallScalabilityLevel(2);
+        S->SetResolutionScaleValueEx(100.f);
+        S->Fine = 100;
+        S->DLSS = 0;
+        S->AdaptiveFPS = 60;
+        return;
+    }
+    S->Fine = 100;
 	// ponytail: not the engine's RunHardwareBenchmark; on this Vulkan laptop it scored an RTX 3050 at 13000 (about 50x
 	// too high) and chose Epic. Start at High and let Adapt() step down from the frame rate the real scene gives.
 	S->SetOverallScalabilityLevel(2);
@@ -250,7 +255,18 @@ void UWWUserSettings::Startup()
 		if (StrongCard() && DLSS && !AdaptiveFPS && GetDesktopResolution().Y > 1440) AdaptiveFPS = DLSS == 1 ? 45 : 60; // who asked for every pixel keeps them wherever that is no crawl
 		SaveSettings();
 	}
-	UE_LOG(LogTemp, Display, TEXT("WW picture: preset %d, drawn at %d %%, holds %d fps"), PresetLevel(this), Fine, AdaptiveFPS);
+    if (DefaultsVersion < 9)
+    {
+        DefaultsVersion = 9;
+        // Only migrate the previous automatic oversampling profile.
+        if (StrongCard() && PresetLevel(this) == 3 && !DLSS && AdaptiveFPS == 90 && (Fine == 125 || Fine == 150))
+        {
+            AutoPreset(this);
+            ApplyNonResolutionSettings();
+        }
+        SaveSettings();
+    }
+    UE_LOG(LogTemp, Display, TEXT("WW picture: preset %d, drawn at %d %%, holds %d fps"), PresetLevel(this), Fine, AdaptiveFPS);
 	UE_LOG(LogTemp, Display, TEXT("WW picture: %s, DLSS %s, set to %d, frame generation %s, set to %d"), *GRHIAdapterName, IConsoleManager::Get().FindConsoleVariable(TEXT("r.NGX.DLSS.Enable")) ? TEXT("here") : TEXT("not installed"), DLSS,
 		IConsoleManager::Get().FindConsoleVariable(TEXT("r.Streamline.DLSSG.Enable")) ? TEXT("here") : TEXT("not installed"), FrameGen);
 	FParse::Value(FCommandLine::Get(), TEXT("wwlang="), Language); // dev: force a language for one run

@@ -727,7 +727,12 @@ void UGenesisSession::Tick(float Dt)
 		auto* M=C->GetCharacterMovement(); M->GravityScale=0; M->Velocity=FVector::ZeroVector;
 		auto* Streaming=C->GetWorld()->GetSubsystem<UWorldPartitionSubsystem>();
 		PlaceWait+=Dt;
-		if((PlaceWait>1.5f&&(!Streaming||Streaming->IsAllStreamingCompleted()))||PlaceWait>60){ M->GravityScale=1; Populate(); }
+		if(PlacementStage || (PlaceWait>1.5f&&(!Streaming||Streaming->IsAllStreamingCompleted())) || PlaceWait>60)
+        {
+            Populate();
+            if (!bPlaced) return;
+            M->GravityScale=1;
+        }
 	}
 	if(bPlaced)Trim();
 	if(bPlaced&&!Ground&&(SolidWait+=Dt)>2){ SolidWait=0; MakeSolid(); RefreshTrail(); Pickup=-1; } // more of the map streams in as the player walks
@@ -873,7 +878,13 @@ void UGenesisSession::Tick(float Dt)
 		if(Fast!=C->bSprint)C->Sprint(Fast);
 		PC->SetControlRotation(Pan==0?FRotator(-6,0,0):PC->GetControlRotation()+FRotator(0,Pan*Dt,0));
 	}
-	if((AdaptClock+=Dt)>.5f&&!Title){AdaptClock=0;UWWUserSettings::Get()->Adapt(1/FMath::Max(Average,.001f));}
+	// Map placement and decoder startup are not sustained rendering load.
+    if (!bPlaced || bFilm || PlacementStage==2)
+    {
+        Average=.02f; AdaptClock=-1.f;
+        if (bPlaced) PlacementStage=3;
+    }
+    else if((AdaptClock+=Dt)>.5f&&!Title){AdaptClock=0;UWWUserSettings::Get()->Adapt(1/FMath::Max(Average,.001f));}
 	if(!bFilm&&!bReturn&&DarkFor<=0)ToastTime-=Dt;
 	Voice-=Dt;TalkTick(Dt);
 	if(!C->bMenu)

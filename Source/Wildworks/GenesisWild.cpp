@@ -368,7 +368,7 @@ const FVector* UGenesisSession::NearClay() const
 bool UGenesisSession::WantsBerries(FVector& At) const
 {
 	if (S->Food>=50) return false;
-	for (FName K:{FName("Berry"),FName("Roast"),FName("FishRoast"),FName("DriedMeat"),FName("Meat"),FName("Fish")}) if (C->Inventory->CountOf(K)>0) return false;
+	for (FName K:{FName("Berry"),FName("Roast"),FName("FishRoast"),FName("DriedMeat"),FName("Burnt"),FName("FishBurnt"),FName("Meat"),FName("Fish")}) if (C->Inventory->CountOf(K)>0) return false;
 	const FVector Me=C->GetActorLocation();
 	double Least=1e18;
 	for (const auto& I:Items)
@@ -953,6 +953,8 @@ void UGenesisSession::WildTest()
 	// What is chosen in the pack: several at once, but none that he has no room for.
 	S->Food=80;C->Inventory->Add("Berry",10);C->Inventory->Add("Roast",1);Eat("Berry",10);
 	Expect(C->Inventory->CountOf("Berry")==7&&C->Inventory->CountOf("Roast")==1&&S->Food==100,TEXT("he eats what was chosen and stops when he is full"));
+	S->Food=10;S->Strong=0;C->Inventory->SetStacks({{"Meat",1},{"Burnt",1}});C->Health=60;Eat();
+	Expect(S->Food==25&&C->Health==60&&S->Strong==0&&C->Inventory->CountOf("Meat")==1,TEXT("burnt meat fills a little, before raw meat, and gives no strength"));
 	S->Food=10;C->Inventory->SetStacks({{"Meat",3}});Eat("Meat",3);Expect(C->Inventory->CountOf("Meat")==2,TEXT("raw meat one at a time"));
 	{
 		// The button in the pack puts raw meat on a fire that stands near, with the wood it takes.
@@ -967,6 +969,10 @@ void UGenesisSession::WildTest()
 			for (int32 I=0;I<650;I++) S->Simulate(.1f);
 			Spits(Units0);
 			Expect(WWStacks::Count(S->Units[Units0].Output,"Roast")==3,TEXT("and is roasted there"));
+			S->Units[Units0].Fuel=600;S->Units[Units0].Over=0;
+			for (int32 I=0;I<2050;I++) S->Simulate(.1f);
+			Spits(Units0);
+			Expect(WWStacks::Count(S->Units[Units0].Output,"Burnt")==3&&Dishes(S->Units[Units0]).Contains(Name("Burnt")),TEXT("and burns when it is forgotten"));
 		}
 		if (S->Units.Num()>Units0)
 		{

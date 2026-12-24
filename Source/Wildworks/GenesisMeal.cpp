@@ -15,6 +15,7 @@ static constexpr float GXHotMeal=480;
 // The bites, in seconds after the food came up, and how long all of it takes.
 static constexpr float GXBiteAt[]={.75f,1.4f,2.05f},GXMealLong=2.75f;
 static bool GXRoasted(FName K){return K=="Roast"||K=="FishRoast";}
+static bool GXCharred(FName K){return K=="Burnt"||K=="FishBurnt";}
 
 const UGenesisSession::FGXMeal* UGenesisSession::MealOf(FName K)
 {
@@ -23,6 +24,8 @@ const UGenesisSession::FGXMeal* UGenesisSession::MealOf(FName K)
 		{"FishRoast",34,10,{"FishStickDone","FishStickBite","FishStickBite"},13,235},
 		{"DriedMeat",30,4,{"JerkyHand","JerkyBite",NAME_None},3,90},
 		{"Berry",7,0,{NAME_None,NAME_None,NAME_None},0,0},
+		{"Burnt",15,0,{"SkewerBurnt","SkewerBurntBite","SkewerBurntBite"},27,35}, // forgotten over the fire: it fills a little and gives no strength
+		{"FishBurnt",12,0,{"FishStickBurnt","FishStickBurnt","FishStickBurnt"},13,235},
 		{"Meat",12,-8,{"MeatHand","MeatHand",NAME_None},2,0},
 		{"Fish",10,-5,{"FishStickRaw","FishStickRaw","FishStickRaw"},13,235}};
 	for (const auto& M:Meals) if (M.Item==K) return &M;
@@ -31,7 +34,7 @@ const UGenesisSession::FGXMeal* UGenesisSession::MealOf(FName K)
 void UGenesisSession::Eat(FName What,int32 Most)
 {
 	const bool bPicked=!What.IsNone();
-	static const FName Best[]={"Roast","FishRoast","DriedMeat","Berry","Meat","Fish"};
+	static const FName Best[]={"Roast","FishRoast","DriedMeat","Berry","Burnt","FishBurnt","Meat","Fish"};
 	if (What.IsNone()) for (FName K:Best) if (C->Inventory->CountOf(K)>0) {What=K;break;}
 	const FGXMeal* M=MealOf(What);
 	const bool bHot=bPicked&&S->Strong<60&&GXRoasted(What)&&C->Inventory->CountOf(What)>0; // a full stomach still has room for strength, when it was asked for by name
@@ -52,7 +55,7 @@ void UGenesisSession::Eat(FName What,int32 Most)
 	else Self("eat");
 	if (GXRoasted(What)) S->Strong=GXHotMeal;
 	if (What=="DriedMeat") S->Fed=900;
-	Feedback((Eaten>1?FString::Printf(TEXT("%d   "),Eaten):FString())+Name(What)+FString::Printf(TEXT("   +%.0f"),Eaten>1?S->Food-Before:M->Food)+(bRaw?GX("   Çiy ət mədəni ağrıdır, tonqalda qızart","   Raw meat makes you sick, roast it","   Çiğ et mideyi bozar, ateşte kızart"):GXRoasted(What)?GX("   Güc gəldi: 8 dəqiqə alət cəld işləyir, yara tez sağalır","   Strength: for 8 minutes tools work quicker and wounds close faster","   Güç geldi: 8 dakika alet hızlı çalışır, yara çabuk kapanır"):FString()));
+	Feedback((Eaten>1?FString::Printf(TEXT("%d   "),Eaten):FString())+Name(What)+FString::Printf(TEXT("   +%.0f"),Eaten>1?S->Food-Before:M->Food)+(bRaw?GX("   Çiy ət mədəni ağrıdır, tonqalda qızart","   Raw meat makes you sick, roast it","   Çiğ et mideyi bozar, ateşte kızart"):GXRoasted(What)?GX("   Güc gəldi: 8 dəqiqə alət cəld işləyir, yara tez sağalır","   Strength: for 8 minutes tools work quicker and wounds close faster","   Güç geldi: 8 dakika alet hızlı çalışır, yara çabuk kapanır"):GXCharred(What)?GX("   Yanıb, az doyurur. Əti tonqalda çox saxlama","   Burnt, it fills little. Do not leave meat on the fire too long","   Yanmış, az doyurur. Eti ateşte çok bırakma"):FString()));
 	if (GXRoasted(What)) ToastTime=5;
 	bEating=true;EatItem=What;EatFor=0;
 }
@@ -132,6 +135,19 @@ FGXUnit* UGenesisSession::FireHere() const
 	for (auto& U:S->Units) if (const double Far=FVector::Dist(U.Pos,C->GetActorLocation());U.Kind=="Campfire"&&Far<Least) {Least=Far;Out=&U;}
 	return Out;
 }
+FString UGenesisSession::Dishes(const FGXUnit& U) const
+{
+	FString Out;
+	for (FName K:{FName("Roast"),FName("FishRoast"),FName("Burnt"),FName("FishBurnt")}) if (const int32 N=WWStacks::Count(U.Output,K)) Out+=Name(K)+FString::Printf(TEXT(" %d     "),N);
+	const bool bGood=WWStacks::Count(U.Output,"Roast")+WWStacks::Count(U.Output,"FishRoast")>0;
+	if (const int32 Raw1=WWStacks::Count(U.Input,"Meat")+WWStacks::Count(U.Input,"Fish")) Out+=U.Live?FString::Printf(TEXT("%s %d  %.0f %%     "),*GX("Bişir","Roasting","Pişiyor"),Raw1,100*U.Progress/UGenesisSave::CookSeconds):FString::Printf(TEXT("%s %d     "),*GX("Çiy","Raw","Çiğ"),Raw1);
+	else if (bGood&&U.Live&&U.Over>UGenesisSave::CharSeconds/2)
+	{
+		const int32 Left1=FMath::Max(0,FMath::CeilToInt32(UGenesisSave::CharSeconds-U.Over));
+		Out+=FString::Printf(TEXT("%s %d:%02d     "),*GX("Yanmağa qalır","Burns in","Yanmasına"),Left1/60,Left1%60);
+	}
+	return Out+GX("E   Götür","E   Take","E   Al");
+}
 void UGenesisSession::PutOn()
 {
 	const auto& Bag=C->Inventory->GetStacks();
@@ -147,7 +163,7 @@ void UGenesisSession::PutOn()
 		return;
 	}
 	// Twenty pieces at most, or they would leave no room for the wood. As much wood as it takes, branches before logs.
-	const int32 Waits=WWStacks::Count(Pit->Input,"Meat")+WWStacks::Count(Pit->Input,"Fish"),Much=FMath::Min(PackAmount(),20-Waits);
+	const int32 Waits=WWStacks::Count(Pit->Input,"Meat")+WWStacks::Count(Pit->Input,"Fish"),Much=FMath::Min(PackAmount(),UGenesisSave::CookMost-Waits);
 	if (Much<=0) {Feedback(GX("Tonqal doludur","The campfire is full","Kamp ateşi dolu"));C->Sound(C->UiBack,.5f);return;}
 	auto Burns=[&]{return Pit->Fuel+WWStacks::Count(Pit->Input,"Branch")*UGenesisSave::BurnSeconds("Branch")+WWStacks::Count(Pit->Input,"Wood")*UGenesisSave::BurnSeconds("Wood");};
 	for (FName Log1:{FName("Branch"),FName("Wood")})
@@ -169,21 +185,22 @@ void UGenesisSession::HoldRow(float Across)
 	else if (M->Health<0&&Across>.5f) PutOn();
 	else EatChosen();
 }
-// Sticks round the fire, one for each piece: first what is done, then what roasts now, then what waits. Told from what lies in the
+// Sticks round the fire, one for each piece: first what is done, then what has burnt, then what roasts now, then what waits. Told from what lies in the
 // campfire, so they are right after loading too; they are only touched when that changes.
 void UGenesisSession::Spits(int32 I)
 {
 	static constexpr int32 Ring=8;
 	const FGXUnit& U=S->Units[I];
 	auto& V=Bodies[I];
-	const int32 Count1[]={FMath::Min(Ring,WWStacks::Count(U.Output,"Roast")),FMath::Min(Ring,WWStacks::Count(U.Output,"FishRoast")),FMath::Min(Ring,WWStacks::Count(U.Input,"Meat")),FMath::Min(Ring,WWStacks::Count(U.Input,"Fish"))};
-	const bool bHalf=Count1[2]>0&&U.Progress>.45f*UGenesisSave::CookSeconds; // meat turns grey before it turns brown
-	const int32 Now=Count1[0]+16*(Count1[1]+16*(Count1[2]+16*(Count1[3]+16*int32(bHalf))));
+	static const FName Kinds[]={"Roast","FishRoast","Burnt","FishBurnt","Meat","Fish"},Looks[]={"SkewerDone","FishStickDone","SkewerBurnt","FishStickBurnt","SkewerRaw","FishStickRaw"};
+	int32 Count1[6],Now=U.Progress>.45f*UGenesisSave::CookSeconds; // the piece whose turn it is looks half done from here on
+	const int32 Turn0=Now?WWStacks::Count(U.Input,"Meat")>0?4:5:-1;
+	for (int32 N=0;N<6;N++) {Count1[N]=FMath::Min(Ring,WWStacks::Count(N<4?U.Output:U.Input,Kinds[N]));Now=Now*16+Count1[N];}
 	if (V.Spits==Now||(V.Spits<0&&!Now)) return;
 	V.Spits=Now;
 	TArray<FName,TInlineAllocator<Ring>> Row1;
-	static const FName Looks[]={"SkewerDone","FishStickDone","SkewerRaw","FishStickRaw"};
-	for (int32 N=0;N<4;N++) for (int32 J=0;J<Count1[N]&&Row1.Num()<Ring;J++) Row1.Add(N==2&&!J&&bHalf?FName("SkewerHalf"):Looks[N]);
+	for (int32 N=0;N<6;N++) for (int32 J=0;J<Count1[N]&&Row1.Num()<Ring;J++) Row1.Add(N==Turn0&&!J?N==4?FName("SkewerHalf"):FName("FishStickHalf"):Looks[N]);
+	for (FName& Look1:Row1) if (!Model(Look1)) Look1=Look1==FName("SkewerBurnt")?FName("SkewerDone"):Look1==FName("FishStickBurnt")?FName("FishStickDone"):Look1==FName("FishStickHalf")?FName("FishStickRaw"):Look1; // not brought in yet
 	auto* Root1=V.Body->GetStaticMeshComponent();
 	const auto Have=V.Body->GetComponentsByTag(UStaticMeshComponent::StaticClass(),"Spit");
 	for (int32 N=0;N<FMath::Max(Row1.Num(),Have.Num());N++)

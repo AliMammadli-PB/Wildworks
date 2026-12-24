@@ -360,7 +360,8 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
 				bool Cooks=false;
 				for(FName Raw:{FName("Meat"),FName("Fish")})if(const int32 N=WWStacks::Count(U->Input,Raw)){Msg+=FString::Printf(TEXT("     %s %d"),*Name(Raw),N)+(Cooks?FString():FString::Printf(TEXT("   %.0f %%"),100*U->Progress/UGenesisSave::CookSeconds));Cooks=true;}
 				if(Cooks&&!U->Live)Msg+=GX("   yanmır, odun qoy","   not burning, add wood","   yanmıyor, odun koy");
-				for(FName Made:{FName("FishRoast"),FName("Roast")})if(const int32 N=WWStacks::Count(U->Output,Made))Msg=Name(Made)+FString::Printf(TEXT("   %d     E"),N);
+				if(!U->Output.IsEmpty())Msg=Dishes(*U);
+				else if(Cooks)Msg+=GX("     3   Geri götür","     3   Take back","     3   Geri al");
 			}
 			const auto& Def=*S->Def(U->Kind);
 			if(U->Kind=="Switch")Msg=Name(U->Kind)+(U->Open?GX("     E   Qoş","     E   Switch on","     E   Aç"):GX("     E   Söndür","     E   Switch off","     E   Kapat"))+GX("     X   Sök","     X   Take down","     X   Sök");

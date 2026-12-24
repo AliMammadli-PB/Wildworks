@@ -80,10 +80,14 @@ def snow(): # on the roof; and what the wind has carried in at the door
         p, d, back, h = rim(r.choice((.12, .17, .21, .24, .30, .36, .71, .78)) + r.gauss(0, .014))
         if h < 8 or back > 12 or p.x > D - 20 and p.y < 60: continue
         l = r.uniform(5, 30) * r.random() + 4; a = Vector((p.x, p.y, Z + H - 7 + max(0, back) * .5)) + d * .5; pipe([a, a + Vector((rnd(-.4, .4), 0, -l * .5)), a + Vector((rnd(-.8, .8), 0, -l))], lambda t, l=l: (1.0 + l * .035) * (1 - t) ** .7 + .12, ice, 7, (.1, 60), lumps=.12)
-    V, F = [], []; n, m = 30, 14
+    V = []; n, m = 46, 24      # blown in at the door: a low tongue that starts on the landing, squeezes past the frame, leans on the hinge side and thins out over the floor
     for i in range(n + 1):
-        for j in range(m + 1): u, v = i / n, j / m * 2 - 1; x = D - 9 - u * 175; w = 44 + 42 * u + 9 * noise.noise(Vector((u * 4, 7, 0))); y = max(-W / 2 + 10, min(W / 2 - 10, 14 * u + v * w)); h = 15 * (1 - u) ** 1.3 * (1 - abs(v) ** 2.4) * (1 + .5 * noise.noise(Vector((x / 40, y / 30, 2)))) ; V.append((x, y, Z + 8.6 + h - (1.2 if h < .8 else 0)))
+        for j in range(m + 1):
+            u, v = i / n, j / m * 2 - 1; x = D + 44 - u * 262; inside = float(ramp(D - 6 - x, 0, 70)); w = 41 + 34 * inside - 40 * u ** 5 + 7 * noise.noise(Vector((x / 28, 7, v > 0))) * inside; y = -9 * inside + v * w
+            long = float(ramp(u, 0, .24)) * (1 - u) ** .9 * 1.35; side = max(0, 1 - abs(v) ** 2.2) if inside > .02 else max(.2, 1 - abs(v) ** 5); h = 17 * long * side * (1 - .42 * v) * (1 + .5 * noise.noise(Vector((x / 46, y / 26, 2)))) + 1.5 * side * noise.noise(Vector((x / 13, y / 40, 5))); base = Z + (8.9 if x < D - 8 else .4 if x > D + 6 else .4 + 8.5 * (D + 6 - x) / 14)
+            V.append((x, y, base + max(-1.6, h - 1.1 - (2 if abs(v) > .99 or i in (0, n) else 0))))
     F = [(i * (m + 1) + j, i * (m + 1) + j + 1, (i + 1) * (m + 1) + j + 1, (i + 1) * (m + 1) + j) for i in range(n) for j in range(m)]; o = shape('drift', V, F, crust(), [[(V[k][0] / 200, V[k][1] / 200) for k in f_] for f_ in F]); o.data.polygons.foreach_set('use_smooth', [True] * len(F))
+    if o.data.polygons[n * m // 2].normal.z < 0: o.data.flip_normals()
 def canopy(): # the blue canopy: one end frozen to the roof, the cloth hangs over the corner beside the door; its cord goes in, to the bunk
     # thin cloth let fall over the edge of the roof by Blender itself, so that its folds are real ones
     n, m, S_ = 92, 46, .01; V = []

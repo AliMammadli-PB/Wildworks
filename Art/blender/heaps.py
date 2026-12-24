@@ -1,11 +1,14 @@
 """Heaps of loose goods for the tub that rides on a belt (GX_BeltTray, container.py): the lumps of each item's own model, made light, let fall into the tub and left as they lie.
   blender -b -P Art/blender/heaps.py [-- names]      after container.py and ores.py; writes Art/genesis/found/GX_Heap<Item>.glb.
-X along the tub; 0 is the tub's floor (1.6 over the tub's own origin), so a heap goes to z 1.6 at scale 1. Each has its item's surface at 512 pixels, and under 2,000 triangles."""
+X along the tub; 0 is the tub's floor (1.6 over the tub's own origin), so a heap goes to z 1.6 at scale 1. Each has its item's surface at 512 pixels, and under 2,000 triangles, or 3,100 where its faces are broken."""
 import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from power import *
 import bmesh
+import numpy as np
+from mathutils import noise
+from island import cloud, big as big_
 pieces.clear()
 FLOOR, S = 1.6, 20.   # S: the reckoning of the fall likes metres
 def inner(z): t = min(1, max(0, z / 12.8)); return 17.8 + 2.2 * t, 15.8 + 2.2 * t   # half of the room inside at height z over the floor
@@ -56,13 +59,66 @@ def fall(lumps): # one after another into the tub
     for o in lumps: o.matrix_world = Matrix(); o.data.transform(Matrix.Diagonal((1 / S,) * 3).to_4x4() @ got[o])
     [bpy.data.objects.remove(o) for o in (ground, tub)]; sc.frame_set(1); [within(o) for o in lumps]; out = [o for o in lumps if max(v.co.z for v in o.data.vertices) > .27 or max(abs(v.co.x) for v in o.data.vertices) > .24]
     if out: print('WW fell out or stands high:', len(out))
+ROUGH = dict(   # what looked like cut gems or bricks: how far its faces are broken up, how wide the breaks are; its colour (a mean to go to, how far), its roughness, its metal; how many crumbs lie between
+    Sulfur=(.15, .30, (.80, .67, .20), .97, .92, 0., 46), Salt=(.13, .26, (.60, .575, .545), .45, .86, 0., 46), Clay=(.07, .75, (.30, .155, .092), .30, .90, 0., 30), Titanium=(.15, .28, (.135, .083, .046), .93, .88, 0., 40))
+def kneaded(o, much, wide, seed): # wet earth that was pressed and let go: no edge left, dents as wide as a hand
+    while tris(o) < 700: b = bmesh.new(); b.from_mesh(o.data); bmesh.ops.triangulate(b, faces=b.faces); bmesh.ops.subdivide_edges(b, edges=b.edges, cuts=1, use_grid_fill=True); b.to_mesh(o.data); b.free()
+    m = o.modifiers.new('s', 'SMOOTH'); m.factor = .5; m.iterations = 11; bpy.context.view_layer.objects.active = o; bpy.ops.object.modifier_apply(modifier='s')
+    size = big(o); off = Vector((seed * 7.3, seed * 3.1, 0)); N_ = [v.normal.copy() for v in o.data.vertices]
+    for v, n in zip(o.data.vertices, N_): v.co += n * noise.noise(v.co * 100 / (size * wide) * 1.6 + off) * size * much * .02
+    o.data.update()
+def broken(o, much, wide, seed): # faces that chipped and crumbled instead of parting clean
+    while tris(o) < 500: b = bmesh.new(); b.from_mesh(o.data); bmesh.ops.triangulate(b, faces=b.faces); bmesh.ops.subdivide_edges(b, edges=b.edges, cuts=1, use_grid_fill=True); b.to_mesh(o.data); b.free()
+    size = big(o); off = Vector((seed * 7.3, seed * 3.1, 0)); N_ = [v.normal.copy() for v in o.data.vertices]
+    for v, n in zip(o.data.vertices, N_):
+        q = v.co * 100 / (size * wide) + off; d = .75 * noise.noise(q) - .9 * abs(noise.noise(q * 1.9 + Vector((5, 0, 0)))) + .16 * noise.noise(q * 3.7) + .18; v.co += n * d * size * much * .01
+    o.data.update()
+def seek(n): return n.image if n.type == 'TEX_IMAGE' else next((i for i in (seek(l.from_node) for q in n.inputs for l in q.links) if i), None)
+def lines(w, seed, wide, fine=1.3): # thin winding lines, 0 to 1
+    f = big_(cloud(256, fine, seed=seed), w)[:w, :w]; gy, gx = np.gradient(f); return np.clip(1 - np.abs(f - .5) / (np.hypot(gx, gy) + 1e-5) / wide, 0, 1)
+def pressed(mats_): # clay: its own colour a little uneven, smooth, with a few drying cracks and faint strokes of the hand
+    for m in mats_:
+        b = next(n for n in m.node_tree.nodes if n.type == 'BSDF_PRINCIPLED'); im = seek(b.inputs['Base Color'].links[0].from_node); w, h = im.size; a = np.empty(w * h * 4, 'f'); im.pixels.foreach_get(a); a = a.reshape(h, w, 4)
+        crack = lines(w, 51, 1.5, 2.3) * np.clip((big_(cloud(256, 1.9, seed=52), w)[:h] - .5) * 7, 0, 1); f = big_(cloud(256, 1.4, seed=53), w)[:h]; g = cloud(w, .7, seed=54)[:h]; t = np.array(ROUGH['Clay'][2], 'f') ** (1 / 2.2)
+        c = a[..., :3] * .45 + t * .55; c = c * (.86 + .22 * f + .07 * g)[..., None]; a[..., :3] = np.clip(c * (1 - .55 * crack)[..., None], 0, 1); im.pixels.foreach_set(a.ravel()); im.pack()
+        nm = next((seek(l.from_node) for l in b.inputs['Normal'].links), None)
+        if nm: w, h = nm.size; q = big_(cloud(256, 1.5, seed=55), w)[:h] * 6 + .10 * g - 1.1 * crack; gy, gx = np.gradient(q); a = np.ones((h, w, 4), 'f'); a[..., 0] = np.clip(.5 - gx * .5, .1, .9); a[..., 1] = np.clip(.5 - gy * .5, .1, .9); nm.pixels.foreach_set(a.ravel()); nm.pack()
+        [m.node_tree.links.remove(l) for k in ('Roughness', 'Metallic') for l in list(b.inputs[k].links)]; b.inputs['Roughness'].default_value = ROUGH['Clay'][4]; b.inputs['Metallic'].default_value = 0
+def steel(m, b, im): # titanium: patches and veins of dark metal in brown rock, as in the bed it is dug from
+    w, h = im.size; a = np.empty(w * h * 4, 'f'); im.pixels.foreach_get(a); a = a.reshape(h, w, 4); f = big_(cloud(256, 1.15, seed=71), w)[:h] + .22 * (cloud(w, .8, seed=72)[:h] - .5); k = np.clip(np.clip((f - .57) * 16, 0, 1) + .9 * lines(w, 73, 5.) * np.clip((big_(cloud(256, 1.3, seed=74), w)[:h] - .42) * 8, 0, 1), 0, 1); g = cloud(w, .5, seed=75)[:h]
+    dark = np.array([.050, .054, .062], 'f') ** (1 / 2.2) * (.8 + .4 * g)[..., None]; a[..., :3] = a[..., :3] * (1 - k[..., None]) + dark * k[..., None]; im.pixels.foreach_set(a.ravel()); im.pack()
+    o = bpy.data.images.new('GX_HeapTitanium_ORM', w, h); o.colorspace_settings.name = 'Non-Color'; p = np.ones((h, w, 4), 'f'); p[..., 1] = .88 * (1 - k) + (.36 + .16 * g) * k; p[..., 2] = .85 * k; o.pixels.foreach_set(p.ravel()); o.pack()
+    T = m.node_tree; t = T.nodes.new('ShaderNodeTexImage'); t.image = o; q = T.nodes.new('ShaderNodeSeparateColor'); T.links.new(t.outputs[0], q.inputs[0]); T.links.new(q.outputs[1], b.inputs['Roughness']); T.links.new(q.outputs[2], b.inputs['Metallic'])
+def regrade(mats_, item): # the same pictures, matter and more broken in tone, with dust of its own kind on them
+    much, wide, tone, far, rough, metal, _ = ROUGH[item]
+    if item == 'Clay': return pressed(mats_)
+    for m in mats_:
+        b = next(n for n in m.node_tree.nodes if n.type == 'BSDF_PRINCIPLED'); im = next(seek(l.from_node) for l in b.inputs['Base Color'].links)
+        w, h = im.size; a = np.empty(w * h * 4, 'f'); im.pixels.foreach_get(a); a = a.reshape(h, w, 4); c = a[..., :3]; lum = c.mean(-1, keepdims=True); t = np.array(tone, 'f') ** (1 / 2.2); f = big_(cloud(256, 1.3, seed=len(item)), w)[:h][..., None]; g = big_(cloud(256, .5, seed=len(item) + 9), w)[:h][..., None]
+        c = c * (1 - far) + t * (.55 + .45 * lum / max(1e-3, lum.mean())) * far; k_ = cloud(w, .55, seed=len(item) + 30)[:h][..., None]; spots = np.clip((cloud(w, .9, seed=len(item) + 31)[:h][..., None] - .70) * 7, 0, 1); c = c * (.62 + .40 * f + .16 * g + .36 * k_); c = c * (1 - .42 * spots) + np.array([.30, .25, .20], 'f') * (1 if item != 'Titanium' else .5) * .42 * spots; dust = np.clip((f * .6 + g * .5 - .58) * 3, 0, .55); a[..., :3] = np.clip(c * (1 - dust) + (t * 1.18) * dust, 0, 1); im.pixels.foreach_set(a.ravel()); im.pack()
+        nm = next((seek(l.from_node) for l in b.inputs['Normal'].links), None)
+        if nm: # grain and pits, pressed into the picture of its relief
+            w, h = nm.size; a = np.empty(w * h * 4, 'f'); nm.pixels.foreach_get(a); a = a.reshape(h, w, 4); q = cloud(w, .75, seed=len(item) + 40)[:h] + .5 * cloud(w, .3, seed=len(item) + 41)[:h]; gy, gx = np.gradient(q); a[..., 0] = np.clip(a[..., 0] - gx * 1.5, .06, .94); a[..., 1] = np.clip(a[..., 1] - gy * 1.5, .06, .94); nm.pixels.foreach_set(a.ravel()); nm.pack()
+        for k, v_ in (('Roughness', rough), ('Metallic', metal)): [m.node_tree.links.remove(l) for l in list(b.inputs[k].links)]; b.inputs[k].default_value = v_
+        for k in ('Transmission Weight', 'Subsurface Weight', 'Coat Weight'):
+            if k in b.inputs: [m.node_tree.links.remove(l) for l in list(b.inputs[k].links)]; b.inputs[k].default_value = 0
+        if item == 'Titanium': steel(m, b, im)
+def crumbs(L, n): # small pieces and grit on the floor of the tub and in the gaps
+    for i in range(n):
+        a = L[i % len(L)]; q = a.copy(); q.data = a.data.copy(); sc.collection.objects.link(q); k = rnd(1.6, 4.2) / big(q); q.data.transform(Matrix.Translation((rnd(-17, 17) * .01, rnd(-15, 15) * .01, rnd(.4, 6.5) * .01)) @ Matrix.Rotation(rnd(0, 6), 4, 'Z') @ Matrix.Rotation(rnd(0, 6), 4, 'X') @ Matrix.Diagonal((k, k, k, 1))); lighter(q, 12); within(q); parts.append(q)
 def heap(item, count, size, each): # count lumps, the largest size cm across, of so many triangles
-    o = bring(item); L = [q for q in alone(o) if big(q) > 2]; bpy.data.objects.remove(o); L = [middle(q) for q in L]; L = L[:max(4, int(len(L) * .75))]; lumps = []
+    o = bring('Salt' if item == 'Sulfur' else item)
+    if item == 'Sulfur': # its own lumps carry too coarse a picture for this; those of the salt break as it does
+        for m in o.data.materials:
+            m.name = m.name.replace('Salt', 'Sulfur')
+            for n in m.node_tree.nodes:
+                if n.type == 'TEX_IMAGE' and n.image: n.image.name = n.image.name.replace('Salt', 'Sulfur').replace('salt', 'sulfur')
+    L = [q for q in alone(o) if big(q) > 2]; bpy.data.objects.remove(o); L = [middle(q) for q in L]; L = L[:max(4, int(len(L) * .75))]; lumps = []; R_ = ROUGH.get(item); R_ and regrade({m for q in L for m in q.data.materials}, item)
     for i in range(count):
-        a = L[i % len(L)]; q = a.copy(); q.data = a.data.copy(); sc.collection.objects.link(q); k = size * (1 - .42 * i / count) * rnd(.9, 1.1) / big(q); q.data.transform(Matrix.Diagonal((k, k, k, 1))); lighter(q, each); q.data.polygons.foreach_set('use_smooth', [True] * len(q.data.polygons)); sharp(q, .5); lumps.append(q)
-    [bpy.data.objects.remove(q) for q in L]; fall(lumps); parts.extend(lumps)
+        a = L[i % len(L)]; q = a.copy(); q.data = a.data.copy(); sc.collection.objects.link(q); k = size * (1 - .42 * i / count) * rnd(.9, 1.1) / big(q); q.data.transform(Matrix.Diagonal((k, k, k, 1))); R_ and (kneaded if item == 'Clay' else broken)(q, R_[0], R_[1], i + 1); lighter(q, each); q.data.polygons.foreach_set('use_smooth', [True] * len(q.data.polygons)); item == 'Clay' or sharp(q, .95 if R_ else .5); lumps.append(q)
+    R_ and crumbs(L, R_[6]); [bpy.data.objects.remove(q) for q in L]; fall(lumps); parts.extend(lumps)
 
-for item, a in dict(IronOre=(28, 13.5, 70), CopperOre=(28, 13.5, 70), Stone=(25, 14.5, 78), Coal=(28, 13.5, 70), Titanium=(28, 13.5, 70), Sulfur=(28, 13.5, 70), Salt=(28, 13.5, 70), Clay=(15, 15.5, 130)).items():
+for item, a in dict(IronOre=(28, 13.5, 70), CopperOre=(28, 13.5, 70), Stone=(25, 14.5, 78), Coal=(28, 13.5, 70), Titanium=(27, 13.5, 92), Sulfur=(24, 13.5, 104), Salt=(23, 13.5, 104), Clay=(14, 15.5, 165)).items():
     pieces['Heap' + item] = lambda item=item, a=a: heap(item, *a)
 @piece('HeapQuartz')
 def f(): # the crystals stand on their rock, so whole clusters stand here: the rock made light, only the larger crystals

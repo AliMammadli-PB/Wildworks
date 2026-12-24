@@ -130,6 +130,10 @@ for f in sorted(SRC.glob('GX_*.glb')) + sorted(CLOTH.values()):
         o = u.StaticMeshReductionOptions(); o.auto_compute_lod_screen_size = False
         o.reduction_settings = [u.StaticMeshReductionSettings(percent_triangles=p, screen_size=z) for p, z in ((1., 1.), (.4, .25), (.12, .08))]
         sms.set_lods(mesh, o)
+    if name.startswith('Heap'):   # hundreds ride by in their tubs: about 500 triangles from some fifteen metres on
+        o = u.StaticMeshReductionOptions(); o.auto_compute_lod_screen_size = False
+        o.reduction_settings = [u.StaticMeshReductionSettings(percent_triangles=p, screen_size=z) for p, z in ((1., 1.), (min(1., 500 / tris), .035))]
+        sms.set_lods(mesh, o)
     sms.remove_collisions(mesh)
     if cloth:   # it hangs over the head or lies under the boot: seen, not bumped into
         for slot in mesh.static_materials:

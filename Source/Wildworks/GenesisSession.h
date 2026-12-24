@@ -1010,6 +1010,7 @@ public:
 	// GenesisThings.cpp: the cup, the boot, the badge
 	void LayThings();
 	void MoveBadge();
+	void HouseLight(); // in the house on the lake
 	void HangBadge();
 	void LayCup();
 	int32 ThingKey() const;
@@ -1075,6 +1076,7 @@ public:
 	TWeakObjectPtr<AStaticMeshActor> FilterDoor,FilterArm;
 	float FilterSwing=0,FilterDown=0; // the door, the lever: 0 to 1
 	TWeakObjectPtr<AStaticMeshActor> CupThing,BootThing,BadgeThing;
+	TArray<TWeakObjectPtr<class UPointLightComponent>> HouseLamps;
 	FTransform BoardOn;
 	bool bTower=false;FTransform TowerAt; // the foot of the lighthouse, its door to +X
 	TWeakObjectPtr<AStaticMeshActor> TowerDoor,TowerSwitch,TowerArm,TapeBox;

@@ -181,7 +181,7 @@ void UGenesisSession::Shades()
 void UGenesisSession::CampTick(float Dt)
 {
 	if(!bPlaced)return;
-	if((ShadeClock+=Dt)>.5f){ShadeClock=0;Shades();}
+	if((ShadeClock+=Dt)>.5f){ShadeClock=0;Shades();HouseLight();}
 	const float Clock=C->GetWorld()->GetTimeSeconds();
 	for(int32 I=0;I<S->Units.Num()&&I<Bodies.Num();I++)
 	{

@@ -22,7 +22,7 @@ DOORWAY, PANES = (-46., 46., -30., 190.), (-346., -254., 88., 172.)       # from
 BACK, SIDE = (-420., -340., 92., 168.), (-40., 40., 92., 162.)            # in the wall at -X along Y; in the far end along X
 
 PANE = []
-def peel(k): return once(f'peeled{k}', lambda: ph('bark_brown_02', ((1.30, 1.16, 1.00), (1.05, .93, .80), (1.46, 1.36, 1.22), (1.16, .98, .78))[k], (.62, .55, .72, .45)[k]))   # barked logs, each gone its own way
+def peel(k): return once(f'peeled{k}', lambda: ph('bark_brown_02', ((1.62, 1.46, 1.27), (1.33, 1.19, 1.03), (1.80, 1.68, 1.52), (1.46, 1.25, 1.01))[k], (.62, .55, .72, .45)[k]))   # barked logs, each gone its own way
 def log(a, b, r=R, seed=0.):
     a, b = Vector(a), Vector(b); n = max(2, round((b - a).length / 60)); L = (b - a).length; s = random.uniform(0, 99); thin_ = random.choice((-1, 1)); bow = rnd(-1.1, 1.1); side = (b - a).cross(Vector((0, 0, 1))); side = side.normalized() if side.length > 1 else Vector((1, 0, 0))
     k = len(parts); pipe([a.lerp(b, i / n) + side * bow * sin(pi * i / n) + Vector((0, 0, rnd(-.8, .8) if 0 < i < n else 0)) for i in range(n + 1)], lambda t: r * (1 + thin_ * .07 * (t - .5) * min(1.6, L / 300) + .035 * sin(t * 9 + s)), peel(random.randrange(4)), 14, (2, rnd(135, 190)), ends=cut_(), lumps=.075)
@@ -187,18 +187,23 @@ def inside():
     [board((-70, y, top - 10), (10, y, top - 10), 11, 3.4, (0, 1, 0), 'Beam', .4, 0) for y in (-436, -312)]
     o = [q for q in scan('vintage_oil_lamp', tris=5000, skip=('flame',))]; [put(q, (-66, -420, top), (0, 0, 0), .62) for q in o]; turned((-12, -414, top), [(3.6, 0), (4, .4), (4, 8), (3.7, 8), (3.7, .8), (.1, .8)], rusty('MugTin', (150, 150, 140), .28, 1024), n=20); turned((-58, -352, top), [(5, 0), (11, 3), (13.4, 7), (13, 7), (10.4, 3.6), (4.6, .9), (.1, .8)], cut_(), n=28); pipe([(-57, -353, top + 3), (-46, -340, top + 9)], .7, cut_(), 6, (.2, 60))
     cloth = once('bandage', lambda: ph('rough_linen', (1.5, 1.48, 1.40), .7)); turned((6, -392, top), [(4, 0), (4.4, .6), (4.4, 6.6), (4, 7), (1.2, 7), (1.1, 5.4)], cloth, n=20); q = path((9.6, -390, top + .25), (15, -376, top + .6), (10, -360, top + .25), (17, -346, top + .3), n=5); V = [p + Vector((0, 0, h)) + Vector((3, 1, 0)) * e for p in q for h, e in ((0, -1), (.12, 1))]; F = [(2 * i, 2 * i + 1, 2 * i + 3, 2 * i + 2) for i in range(len(q) - 1)]; solid(V, F, cloth, 60); solid([v - Vector((0, 0, .08)) for v in V], [g[::-1] for g in F], cloth, 60)
-    log((58, -372, 0), (58, -372, 43), 17); log((-128, -372, 0), (-128, -372, 41), 16)   # two blocks to sit on
+    turned((58, -372, 40), [(.1, 0), (15.5, 0), (17.4, .8), (17.6, 3.6), (16.6, 4.6), (.1, 4.2)], cut_(), n=32)      # a stool on three legs let into its seat
+    for q in (.5, 2.6, 4.7): pipe([(58 + cos(q) * 16.5, -372 + sin(q) * 16.5, 0), (58 + cos(q) * 10, -372 + sin(q) * 10, 41)], lambda t: 1.9 + .5 * t, cut_(), 10, (.3, 60), lumps=.04)
+    for q in (.5, 2.6, 4.7): u, v = (Vector((58 + cos(g) * 13.6, -372 + sin(g) * 13.6, 18)) for g in (q, q + 2.095)); pipe([u, v], 1.1, cut_(), 8, (.3, 40))
+    log((-128, -372, 0), (-128, -372, 41), 16)   # and a block to sit on
     # a shelf by the door with what a fisherman leaves, pegs with a coat of oilskin and a net, two rods over the beams
     board((-60, 140, 150), (110, 140, 150), 23, 3, (0, 0, 1), 'Beam', .6, .2); [board((x, 128 + 20, 116), (x, 130, 147), 4, 4, (1, 0, 0), 'Beam', .4, 0) for x in (-44, 94)]
     jar_ = once('jarclear', lambda: flat('JarGreen', (.10, .17, .13), .12)); [turned((x, 141, 151.6), [(r_, 0), (r_ + .4, 1), (r_ + .4, h_), (r_ * .7, h_ + 3), (r_ * .7, h_ + 5)], jar_ if i % 2 else rusty('TinOld', (128, 118, 92), .45, 1024), n=18) for i, (x, r_, h_) in enumerate(((-46, 5, 13), (-31, 4.4, 9), (-17, 5.4, 15), (2, 4.6, 10), (16, 5, 12)))]; put(one('wicker_basket_01', 5000), (74, 141, 151.6), (0, 0, .1), .9); put(one('wooden_bucket_02', 3000), (118, 108, 0), (0, 0, .6), .62)
     for y in (74, 98, 122): pipe([(148, y, 158), (136, y, 162)], 1.5, cut_(), 8, (.2, 40))
-    cork = once('cork', lambda: ph('rough_linen', (1.05, .74, .42), .1)); P = lambda i, j: Vector((137 - 3 * sin(i * 1.3) - .02 * j * j, 88 + (i - 6) * (2.2 + .24 * j), 160 - j * 9.5 - 3 * abs(sin(i * .9))))
-    [string(P(i, j), P(i + e, j + 1), .42, cord('NetOld', (.30, .26, .19))) for i in range(1, 12) for j in range(11) for e in (-1, 1) if (i + j) % 2 == 0]; [lump(lambda q, i=i: P(i, 11) + Vector((q.x * 2.6, q.y * 4, q.z * 2.6)), cork, (10, 7)) for i in (1, 4, 7, 10)]
+    cork = once('cork', lambda: ph('rough_linen', (1.05, .74, .42), .1)); P = lambda i, j: Vector((137 - 2.4 * sin(i * .9 + j * .3) - .004 * j * j, 98 + (i - 12) * (2.05 - .035 * j) + 1.2 * sin(j * .5), 160.6 - 5.5 * abs(sin((i - 12) * pi / 11.7)) * (1 - j / 40) - j * 4.7))      # over its three pegs
+    net(P, 24, 22, .24, cord('NetOld', (.40, .35, .25)), .03)
+    for j, r_ in ((0, 1.), (22, .8)): pipe([P(i, j) for i in range(0, 25)], r_, cord('NetRope', (.46, .39, .27)), 8, (.2, 20))      # the rope it hangs by, and the one along its foot
+    for i in (3, 6, 9, 15, 18, 21): a = P(i, 0); w = (P(i + 1, 0) - P(i - 1, 0)).normalized(); turned(a - w * 3.4, [(1.1, .8), (2.7, 1.1), (3.1, 3.4), (2.7, 5.7), (1.1, 6)], cork, w, 16)      # cork floats, threaded on the upper one
     for k_ in (0, 1): a = Vector((-96 + k_ * 14, -330, EAVES + 17)); pipe([a, a + Vector((6, 165, 2)), a + Vector((3, 340, 3))], lambda q: 1.7 - 1.2 * q, cut_(), 7, (.2, 90))
     # herbs drying on the beam
     green = [once(f'herb{i}', lambda c=c: flat(f'Herb{i}', c, .95)) for i, c in enumerate(((.13, .13, .055), (.17, .14, .07), (.10, .115, .05)))]
     for x in (34, 48, 63, 79):
-        lash((x, -160, EAVES - 9), 1.5, (0, 0, 1), 2, .35); string((x, -160, EAVES - 9), (x, -160, EAVES + 2), .3, cord())
+        lash((x, -160, EAVES - 9), 1.5, (0, 0, 1), 2, .35); pipe([(x, -160, EAVES - 9), (x, -160, EAVES + 2)], .3, cord(), 5)
         for _ in range(26): a, l = rnd(0, 6.3), rnd(13, 25); t = Vector((cos(a), sin(a), 0)) * rnd(1.5, 6.4); q = [Vector((x, -160, EAVES - 6)), Vector((x, -160, EAVES - 9)) + t * .12, Vector((x, -160, EAVES - 9 - l * .55)) + t * .5, Vector((x, -160, EAVES - 9 - l)) + t]; m = random.choice(green); pipe(q, .22, m, 3, (.1, 30)); [solid([p + Vector((rnd(-2, 2), rnd(-2, 2), rnd(-2, 2))) for _ in range(3)], [(0, 1, 2), (2, 1, 0)], m) for p in (q[2], q[2].lerp(q[3], .5), q[3], q[3])]
 
 @piece('LakeHousePanes')

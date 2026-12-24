@@ -5,6 +5,7 @@
 #include "WWCharacter.h"
 #include "WWIsland.h"
 #include "Camera/CameraComponent.h"
+#include "Components/PointLightComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/StaticMeshActor.h"
@@ -59,6 +60,36 @@ void UGenesisSession::LayThings()
 		FVector P=House+FVector(-30,245,0);
 		if (C->GetWorld()->LineTraceSingleByChannel(Hit,P+FVector(0,0,170),P-FVector(0,0,60),ECC_Visibility,Q)) P=Hit.ImpactPoint;
 		BootThing=Put(TEXT("Boot"),P+FVector(0,0,Is(TEXT("Boot"))?5:0),FRotator(0,70,Is(TEXT("Boot"))?88:0),TEXT("Cube"),FVector(.28,.1,.26),Leather);
+		// The sky in its three windows and the door, which alone left the bed and the shelf black at noon, the lamp on the table and the coals in the open stove.
+		// In the measure of the model (Art/blender/lakehouse.py; its Y turned), from the floor the boot stands on. HouseLight says when each of them is lit.
+		struct FGlow {FVector At;float Reach,Wide;FLinearColor Tint;};
+		const FLinearColor Sky(.78f,.89f,1),Oil(1,.66f,.34f),Coals(1,.36f,.1f);
+		HouseLamps.Reset();
+		for (const FGlow& G:{FGlow{{105,300,130},420,30,Sky},{{-105,380,130},420,30,Sky},{{0,405,127},420,30,Sky},{{95,0,110},420,40,Sky},{{-66,420,125},900,3,Oil},{{-58,232,42},300,10,Coals}})
+		{
+			auto* L=NewObject<UPointLightComponent>(BootThing.Get());
+			L->SetMobility(EComponentMobility::Movable);
+			L->SetWorldLocation(FVector(House.X,House.Y,P.Z)+G.At);
+			L->SetIntensityUnits(ELightUnits::Candelas);L->SetAttenuationRadius(G.Reach);L->SetSourceRadius(G.Wide);L->SetLightColor(G.Tint);
+			L->SetCastShadows(false);L->SetVisibility(false);
+			L->RegisterComponent();
+			HouseLamps.Add(L);
+		}
+	}
+}
+void UGenesisSession::HouseLight()
+{
+	if (HouseLamps.Num()<6||!HouseLamps[4].IsValid()) return;
+	static const float Much=[]{float V=1;FParse::Value(FCommandLine::Get(),TEXT("gxhouselight="),V);return V;}(); // dev: how much of the sky's part
+	const float Clock=Hour(),Day=FMath::Clamp(Clock-5.5f,0.f,1.f)*FMath::Clamp(19.5f-Clock,0.f,1.f);
+	const double Far=FVector::Dist(HouseLamps[4]->GetComponentLocation(),C->GetActorLocation());
+	for (int32 I=0;I<HouseLamps.Num();I++) if (auto* L=HouseLamps[I].Get())
+	{
+		// The lamp and the stove burn once somebody has been there: from when the page lies on the table.
+		const bool bSky=I<4,bLit=bSky?Day>0&&Far<2500:Far<9000&&MayLie("lake_house");
+		if (bLit) L->SetIntensity(bSky?.7f*Day*Much:I==4?6.f:1.6f);
+		if (L->IsVisible()!=bLit) L->SetVisibility(bLit);
+		if (const bool bThrows=I==4&&Far<1800;bool(L->CastShadows)!=bThrows) L->SetCastShadows(bThrows);
 	}
 }
 // The board on the wall of the room by the shaft, and the cup on his cart. The tunnels are met by a line only some time after they are set out, so this is tried until it is done.

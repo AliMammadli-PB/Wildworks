@@ -3,7 +3,8 @@
 Bu faylı yeni Claude sessiyasına ver: "docs/HANDOFF.md oxu və davam et".
 İstifadəçi Azərbaycan/Türk dilində yazır; Azərbaycanca cavab ver.
 
-## 0.9.3: 0.9.2-dən sonra (`feature/0.9.3`, yalnız kod, kompilyasiya olunmayıb)
+## 0.9.3: 0.9.2-dən sonra (`feature/0.9.3`, 24 dekabr 07:55 Bakı-dan yığılır, sınaqlar gedir)
+Ali (24 dekabr): bu budağa yalnız Kodlayan birləşdirir, bir faylı eyni vaxtda bir söhbət dəyişir (bölgü `/mnt/project-files/test/novbeti-versiya-siyahisi.md`). Çanta və düzəltmənin görünüşünü Ali özü dəyişir (`feature/ali-canta`).
 İçində: 0.9.2, `feature/inventory` (yeni çanta), aşağıdakılar. `feature/fps` hazır olanda bura birləşir.
 - **Konveyer, boru və xəttin yeri** (`GenesisPorts.cpp`, Alinin 24 dekabr qeydi): konveyer əldə olanda 15 m-də (xətt üçün 35 m) bütün giriş və çıxışlar hər şeyin içindən görünür. Çıxış dolu narıncı dairə, giriş mavi halqa, yuva sarı ildırımdır. Nişana ən yaxın yer özü seçilir (`AimPort`), birinci uc seçiləndən sonra yalnız uyğun gələnlər qalır və yol əvvəlcədən çəkilir. Hansı uca birinci basılsa da, konveyer çıxışdan girişə gedir (`Sends`); köhnə yaddaşda sandıqdan mədənə tərs çəkilmiş konveyeri `Mend` çevirir.
   Konveyerin ucu mədənin, presin, sobanın, yığıcının və metal anbarın ağzına 14 sm girir (`Tuck`). Üstündəkilərin hamısı növbədədirsə, rezin və səs dayanır (`Moves`).

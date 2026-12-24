@@ -15,6 +15,7 @@
 #include "WWStation.h"
 #include "EngineUtils.h"
 #include "Misc/FileHelper.h"
+#include "HAL/FileManager.h"
 #include "Misc/Paths.h"
 #include "Misc/CommandLine.h"
 #include "Engine/StaticMeshActor.h"
@@ -64,6 +65,25 @@ void AWWGameMode::InitGameState()
 	}
 	FTimerHandle T, T2, T3;
 	GetWorldTimerManager().SetTimer(T, this, &AWWGameMode::SaveNow, 60.f, true);
+
+	// dev, in the packaged game too: -wwframes writes how long every frame of a whole play took to Saved/frames.csv (second, ms, where), once a minute. Tools/frames.py reads it.
+	if (FParse::Param(FCommandLine::Get(), TEXT("wwframes")))
+		FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateWeakLambda(this, [this, From = FPlatformTime::Seconds(), Last = FPlatformTime::Seconds(), Told = FPlatformTime::Seconds(), Lines = FString::Printf(TEXT("# %s\n"), *GetWorld()->GetMapName())](float) mutable
+		{
+			const double Now = FPlatformTime::Seconds(), Took = 1000 * (Now - Last);
+			Last = Now;
+			Lines += FString::Printf(TEXT("%.2f,%.2f"), Now - From, Took);
+			const APlayerController* PC = Took > 50 ? GetWorld()->GetFirstPlayerController() : nullptr;
+			if (PC && PC->GetPawn()) Lines += TEXT(",") + PC->GetPawn()->GetActorLocation().ToCompactString();
+			Lines += TEXT("\n");
+			if (Now - Told > 60)
+			{
+				FFileHelper::SaveStringToFile(Lines, *(FPaths::ProjectSavedDir() / TEXT("frames.csv")), FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM, &IFileManager::Get(), FILEWRITE_Append);
+				Lines.Reset();
+				Told = Last = FPlatformTime::Seconds(); // the writing is no frame of the game's
+			}
+			return true;
+		}));
 
 	float Seconds = 0.f;
 	if (FParse::Param(FCommandLine::Get(), TEXT("wwselftest")))

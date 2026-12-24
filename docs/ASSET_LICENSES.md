@@ -31,6 +31,7 @@ touches or was asked to touch. This file states facts found; it is not legal adv
 - `GX_IceShed` (`Art/blender/iceshed.py`): our own shape, frost and snow; rust and snow surfaces from Poly Haven and ambientCG (CC0).
 - `GX_RigTower`, `GX_Column` (`Art/blender/rig.py`): our own shapes; surfaces rusty_metal_04/05, brown_planks_03, weathered_brown_planks, concrete_floor_02, bark_brown_02 from Poly Haven (CC0); the sign is drawn by the script.
 - `GX_Container`, `GX_BeltTray` (`Art/blender/container.py`): our own shapes; paint and rust from rusty_metal_04/05 (Poly Haven, CC0).
+- `GX_PlayerHouse`, `GX_PlayerHousePanes`, `GX_PlayerHouseDoor` (`Art/blender/homestead.py`): our own shapes; surfaces brown_planks_03, weathered_brown_planks, bark_brown_02, rock_pitted_mossy, castle_wall_slates, concrete_floor_02, brown_mud_03 (Poly Haven, CC0), Moss002 (ambientCG, CC0).
 - `GX_Heap*` (`Art/blender/heaps.py`): the lumps of `GX_IronOre`, `GX_CopperOre`, `GX_Stone`, `GX_Coal`, `GX_Clay`, `GX_Sand`, `GX_Quartz`, `GX_Titanium`, `GX_Sulfur` and `GX_Salt`, made light; their sources are those of the items. The sulfur heap uses the salt lumps, recoloured.
 - `GX_Chest` (`Art/blender/found.py`): Poly Haven `wooden_crate_02` (CC0), with the letters on it covered by its own wood.
 - `GX_FirCarpet1-3` (`Art/blender/carpet.py`): moss Ground037 (ambientCG) and needles forest_ground_06 (Poly Haven), both CC0, with our own grass and the clumps' sheet. `GX_RootBank` (`Art/blender/bank.py`): Poly Haven root_cluster_01, CC0, levelled.

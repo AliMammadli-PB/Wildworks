@@ -352,6 +352,7 @@ void UGenesisSession::LookAt()
 	const bool Floor=T && Deck(T->Kind);
 	Placement=Aim;
 	Valid=(Flat||Floor)&&H.ImpactNormal.Z>.86;
+	Fault=Valid?NAME_None:Flat||Floor?FName("Slope"):FName("Stand");
 	if (K=="Socket")
 	{
 		// On a wall, on the side the player stands on.
@@ -379,6 +380,7 @@ void UGenesisSession::LookAt()
 		for (int X:{-1,1}) for(int Y:{-1,1}) {const double Z=Land(Placement+FVector(X*125,Y*125,0)).Z;Top=FMath::Max(Top,Z);Low=FMath::Min(Low,Z);}
 		if (!Floor&&Placement.Z-Top<=8) Placement.Z=FMath::GridSnap(Top,10.)+20;
 		Valid&=Placement.Z-Top>8&&Placement.Z-Low<GXDeepest;
+		if (!Valid&&Fault.IsNone()) Fault="Slope";
 	}
 	else if (WallPiece(K)||K=="Stairs")
 	{
@@ -433,16 +435,16 @@ void UGenesisSession::LookAt()
 		Placement.Y=FMath::GridSnap(Aim.Y,50.);
 		Placement.Z=Floor?T->Pos.Z:Land(Placement).Z;
 		if(Floor) Support=T->Id;
-		if(const auto* Brook=AWWStream::Of(C,Placement);Brook&&!Floor&&Flat&&Brook->By(Placement,30))Valid=false; // nothing is set down in running water; a deck goes over it
-		if(const auto* Isle=AWWIsland::Of(C);Isle&&!Floor&&Flat&&Isle->Depth(Placement)>25)Valid=false; // nor in a lake or the sea
+		if(const auto* Brook=AWWStream::Of(C,Placement);Brook&&!Floor&&Flat&&Brook->By(Placement,30)){Valid=false;Fault="Water";} // nothing is set down in running water; a deck goes over it
+		if(const auto* Isle=AWWIsland::Of(C);Isle&&!Floor&&Flat&&Isle->Depth(Placement)>25){Valid=false;Fault="Water";} // nor in a lake or the sea
 		if (K=="FishTrap") // it stands on the bottom, to the knee or to the belt
 		{
 			const double Deep=AWWIsland::Over(C,Placement)-Placement.Z;
 			Valid=Flat&&!Floor&&Deep>22&&Deep<115&&Level(Placement,Yaw,K,45);
 		}
 		else if(K=="Pump")Valid=Flat&&(Ground?Placement.Z<-120:PumpWater(Placement)&&Level(Placement,Yaw,K,26));
-		else if (Flat) Valid&=Level(Placement,Yaw,K,K=="CableTower"?70:K=="TruckStop"||K=="Greenhouse"?35:K=="OilRig"?20:13); // a tower's foot goes deep
-		if (K=="Miner"||K=="OilRig"||K=="Pump"||K=="Forester") Valid&=Flat; // these reach into the ground: a deck is in the way
+		else if (Flat&&!Level(Placement,Yaw,K,K=="CableTower"?70:K=="TruckStop"||K=="Greenhouse"?35:K=="OilRig"?20:13)) {Valid=false;if (Fault.IsNone()) Fault="Slope";} // a tower's foot goes deep
+		if (K=="Miner"||K=="OilRig"||K=="Pump"||K=="Forester") {Valid&=Flat;if (Floor) Fault="Deck";} // these reach into the ground: a deck is in the way
 		if (K=="Forester") Valid&=Grove(Placement)>=GroveFirs;
 		if (K=="Miner")
 		{
@@ -460,6 +462,8 @@ void UGenesisSession::LookAt()
 	}
 	const FQuat R=FRotator(0,Yaw,0).Quaternion();
 	if(Placement.Z<-1000000){Valid=false;Preview->SetActorHiddenInGame(true);return;}
+	if (Valid) Fault=NAME_None;
+	else if (Fault.IsNone()||WallPiece(K)||Pitched(K)||K=="Stairs"||K=="Roof"||K=="Floor"||K=="Socket") Fault="Stand";
 	Preview->SetActorLocationAndRotation(Placement,R);
 	const auto Bounds=Model(K)->GetBounds();
 	const FVector Centre=Placement+R.RotateVector(Bounds.Origin);
@@ -479,8 +483,10 @@ void UGenesisSession::LookAt()
 		for (const auto& A:RoofTrim) if (A.IsValid()) Check.AddIgnoredActor(A.Get());
 		Half.X=Half.Y=130;Half.Z-=10;
 	}
-	Valid&=!Blocked(K=="Base"?Placement-FVector(0,0,5):Centre,R,Half,Check);
-	Valid&=FVector::Dist(Placement,P)<1250 && CanMake(*S->Def(K));
+	AActor* By=nullptr;
+	if (Blocked(K=="Base"?Placement-FVector(0,0,5):Centre,R,Half,Check,&By)) {if (Valid) {Fault="Taken";FaultBy=By;}Valid=false;}
+	if (FVector::Dist(Placement,P)>=1250) {Valid=false;Fault="Far";}
+	Valid&=CanMake(*S->Def(K));
 	ShowValid();
 }
 void UGenesisSession::Place()
@@ -598,15 +604,37 @@ void UGenesisSession::Place()
 		if(!Nearest.IsNone())S->Seek=Nearest;
 		Feedback(Tr(TEXT("Nasos palçıqlı çökəklikdə və dərənin kənarında su tapır. Kompas ən yaxın suyu göstərir"),TEXT("A pump finds water in the muddy hollow and beside the stream. The compass shows the nearest"),TEXT("Pompa çamurlu çukurda ve derenin kenarında su bulur. Pusula en yakın suyu gösteriyor")));
 	}
-	else if(Building=="FishTrap"&&!Valid&&CanMake(D))
-		Feedback(Tr(TEXT("Səbət dayaz suya qoyulur: dizdən belədək dərinlikdə, göldə, dərədə və ya dəniz kənarında"),TEXT("The basket goes into shallow water, knee to waist deep: a lake, a stream or the edge of the sea"),TEXT("Sepet sığ suya konur: diz ile bel arası derinlikte, gölde, derede ya da deniz kıyısında")));
-	else if(Building=="OilRig"&&!Valid&&CanMake(D)&&Deposits.ContainsByPredicate([](const FGXDeposit& B){return B.Item=="Oil";}))
-		Feedback(Tr(TEXT("Neft quyusu neft gölməçəsinin yanında qurulur.   C   /   yataqlar"),TEXT("An oil well goes by the oil seep.   C   /   deposits"),TEXT("Petrol kuyusu petrol sızıntısının yanına kurulur.   C   /   yataklar")));
-	else if(const int32 Firs=Building=="Forester"&&!Valid&&CanMake(D)?Grove(Placement):GroveFirs;Firs<GroveFirs)
-		Feedback(Firs<0?Tr(TEXT("İki meşə stansiyası arasında 20 m olmalıdır"),TEXT("Two foresters stand at least 20 m apart"),TEXT("İki orman istasyonu arasında 20 m olmalı"))
-			:FString::Printf(TEXT("%s   %d / %d"),*Tr(TEXT("Yaxında dayanan küknar lazımdır (20 m)"),TEXT("It needs standing firs near by (20 m)"),TEXT("Yakında ayakta köknar gerekir (20 m)")),Firs,GroveFirs));
-	else if(Building=="Miner"&&!Deposits.IsEmpty()&&!DepositAt(Placement))
-		Feedback(Tr(TEXT("Mədən yalnız yatağın üstündə qurulur.   C   /   yataqlar"),TEXT("A miner goes on a deposit.   C   /   deposits"),TEXT("Maden yalnızca yatağa kurulur.   C   /   yataklar")));
+	else Feedback(WhyNotHere());
+}
+FString UGenesisSession::WhyNotHere()
+{
+	const auto& D=*S->Def(Building);
+	if(!CanMake(D))return WhyNot(D);
+	if(Fault=="Far")return Tr(TEXT("Çox uzaqdır, yaxınlaş"),TEXT("Too far, go closer"),TEXT("Çok uzak, yaklaş"));
+	if(Fault=="Deck")return Tr(TEXT("Bu, yerin özündə durur, döşəmədə yox"),TEXT("This one stands on the ground, not on a floor"),TEXT("Bu, zemine kurulur, döşemeye değil"));
+	if(Fault=="Taken")
+	{
+		const AActor* By=FaultBy.Get();
+		const int32 At=By?Bodies.IndexOfByPredicate([&](const FGXVisual& V){return V.Body.Get()==By||V.Part.Get()==By;}):INDEX_NONE;
+		const auto* Tree=Cast<AWWResourceNode>(By);
+		const FString What=S->Units.IsValidIndex(At)?Name(S->Units[At].Kind):Tree&&Tree->Item=="Wood"?Tr(TEXT("Ağac"),TEXT("A tree"),TEXT("Ağaç")):Tree?Name(Tree->Item):By==static_cast<const AActor*>(C.Get())?Tr(TEXT("Özün"),TEXT("You yourself"),TEXT("Kendin")):FString();
+		return What.IsEmpty()?Tr(TEXT("Burada başqa şey durur"),TEXT("Something stands here"),TEXT("Burada başka bir şey duruyor")):Tr(TEXT("Yolda durur:  "),TEXT("In the way:  "),TEXT("Yolda duruyor:  "))+What;
+	}
+	if(Building=="Pump"&&!Ground&&!PumpWater(Placement))return Tr(TEXT("Nasos palçıqlı çökəklikdə və ya dərənin kənarında qurulur"),TEXT("A pump goes in the muddy hollow or beside the stream"),TEXT("Pompa çamurlu çukura ya da dere kenarına kurulur"));
+	if(Building=="FishTrap")return Tr(TEXT("Səbət dayaz suya qoyulur: dizdən belədək dərinlikdə, göldə, dərədə və ya dəniz kənarında"),TEXT("The basket goes into shallow water, knee to waist deep: a lake, a stream or the edge of the sea"),TEXT("Sepet sığ suya konur: diz ile bel arası derinlikte, gölde, derede ya da deniz kıyısında"));
+	if(Building=="OilRig"&&Deposits.ContainsByPredicate([](const FGXDeposit& B){return B.Item=="Oil";}))if(const auto* Bed=DepositAt(Placement);!Bed||Bed->Item!="Oil")
+		return Tr(TEXT("Neft quyusu neft gölməçəsinin yanında qurulur.   C   /   yataqlar"),TEXT("An oil well goes by the oil seep.   C   /   deposits"),TEXT("Petrol kuyusu petrol sızıntısının yanına kurulur.   C   /   yataklar"));
+	if(const int32 Firs=Building=="Forester"?Grove(Placement):GroveFirs;Firs<GroveFirs)
+		return Firs<0?Tr(TEXT("İki meşə stansiyası arasında 20 m olmalıdır"),TEXT("Two foresters stand at least 20 m apart"),TEXT("İki orman istasyonu arasında 20 m olmalı"))
+			:FString::Printf(TEXT("%s   %d / %d"),*Tr(TEXT("Yaxında dayanan küknar lazımdır (20 m)"),TEXT("It needs standing firs near by (20 m)"),TEXT("Yakında ayakta köknar gerekir (20 m)")),Firs,GroveFirs);
+	if(Building=="Miner"&&!Deposits.IsEmpty()&&!DepositAt(Placement))
+		return Tr(TEXT("Mədən yalnız yatağın üstündə qurulur.   C   /   yataqlar"),TEXT("A miner goes on a deposit.   C   /   deposits"),TEXT("Maden yalnızca yatağa kurulur.   C   /   yataklar"));
+	if(Fault=="Water")return Tr(TEXT("Suda qurulmur. Suyun üstündən meydança keçir"),TEXT("Not in water. Lay a deck over it"),TEXT("Suya kurulmaz. Suyun üstüne platform kur"));
+	if(Fault=="Slope")return Tr(TEXT("Yer maildir. Düz yer seç və ya meydança qur"),TEXT("The ground is too steep. Choose a level place or build a deck"),TEXT("Zemin eğimli. Düz yer seç ya da platform kur"));
+	if(Building=="Socket")return Tr(TEXT("Rozetka divardan asılır, divara bax"),TEXT("A socket hangs on a wall, look at one"),TEXT("Priz duvara asılır, duvara bak"));
+	if(WallPiece(Building)||Building=="Stairs")return Tr(TEXT("Evin bünövrəsinin üstündə qurulur, bünövrəyə bax"),TEXT("It stands on the foundation of a house, look at one"),TEXT("Evin temelinin üstüne kurulur, temele bak"));
+	if(Pitched(Building)||Building=="Roof"||Building=="Floor")return Tr(TEXT("Divarın üstünə qoyulur, divara bax"),TEXT("It lies on a wall, look at one"),TEXT("Duvarın üstüne konur, duvara bak"));
+	return Tr(TEXT("Yerə bax, burada qurulmur"),TEXT("Look at the ground, it can't stand here"),TEXT("Yere bak, burada kurulmaz"));
 }
 // The ridge where two slopes meet and the boards that close a roof's ends are nobody's to place, pay for or take down: they are
 // set again whenever something was built or removed.

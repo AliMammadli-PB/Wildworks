@@ -269,6 +269,7 @@ void UGenesisSession::DrawCraft(AWWHUD& H, float W, float K)
 	const FLay P = Lay(W);
 	const TArray<int32> List = CraftList();
 	Craft = FMath::Clamp(Craft, 0, FMath::Max(0, List.Num() - 1));
+	bOnMake = false;
 	const auto& Bag = C->Inventory->GetStacks();
 	Box(P.L,P.T,P.Wd,P.H,Ink); Box(P.A+2,P.T+73,P.B-P.A-4,347,Soft);
 	Box(P.L, P.T, P.Wd, 70, Ink); Box(P.L, P.T + 70, P.Wd, 3, Copper);
@@ -390,11 +391,13 @@ void UGenesisSession::DrawCraft(AWWHUD& H, float W, float K)
 		Print(Sources(),MX,P.T+703,Muted,.84f);
 		const float BY=P.T+P.H-130;
   const bool Lit=Over(MX,BY,MW,80,100);
+  bOnMake=Lit;
   Box(MX,BY,MW,80,Busy?Hot:OK?(Lit?Hex(0xffbc68):Copper):Soft);
   if(Busy)Box(MX,BY,MW*Phase,80,Copper);
   Frame(MX,BY,MW,80,Lit||OK?Copper:Line);
   Symbol(Busy?13:OK?1:11,MX+MW/2,BY+40,68);
   if(!OK&&!Busy)Print(WhyNot(D),MX,BY+90,Red,.9f); // the lock says in words what it waits for
+  else if(OK)Print(GX("Çox düzəltmək üçün basılı saxla","Hold to make more","Çok yapmak için basılı tut"),MX,BY+90,Muted,.8f);
 	}
 	// The pack: a frame and a count for each model.
 	Box(P.B + 2, P.T + 73, P.L + P.Wd - P.B - 2, 46, Ink);

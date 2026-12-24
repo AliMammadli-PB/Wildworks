@@ -38,7 +38,7 @@ void UGenesisSession::Interact()
 {
  if(auto* Node=Cast<AWWResourceNode>(Focus.Get());Node&&!Node->bSpent&&Node->RequiredTool==EWWTool::Pickaxe)
  {
-  if(C->Inventory->CountOf("Pick")==0)return;
+  if(C->Inventory->CountOf("Pick")==0){Feedback(GXT("Külüng lazımdır: iş masasında düzəlt","It needs a pickaxe: make one at the workbench","Kazma gerekli: tezgahta yap"));return;}
   S->Held="Pick";
   Command(20);
   return;
@@ -549,7 +549,7 @@ void UGenesisSession::Command(int32 Key)
 		return;
 	}
 	if(Key==1)Interact();
-	if(Key==2)Remove();
+	if(Key==2){Undoing=.001f;UndoUnit=Unit;UndoLink=Link;} // a tap took down a full chest: it has to be held
 	if(Key==19)CycleTool();
 	if(Key==20)
 	{
@@ -888,8 +888,16 @@ void UGenesisSession::Tick(float Dt)
 		}
 	}
 #endif
-	// Space held in the pack keeps making the chosen recipe, one hammer blow each, for as long as the materials last.
-	if(C->bPack&&!C->bMenu&&!ShowSuit&&!Title&&Action<=0&&PC->IsInputKeyDown(WWKey("Jump")))
+	if(Undoing>0)
+	{
+		const bool bHeld=PC->IsInputKeyDown(WWKey("Undo"));
+		if(C->bBuild||IsModal()||Unit!=UndoUnit||Link!=UndoLink)Undoing=0;
+		else if(!bHeld){Undoing=0;if(Unit>=0||Link>=0)Feedback(FString::Printf(TEXT("%s   %s"),*WWKeyName(WWKey("Undo")),*GXT("Sökmək üçün basılı saxla","Hold it to take this down","Sökmek için basılı tut")));}
+		else if((Undoing+=Dt)>=UndoHold){Undoing=0;Remove();}
+	}
+	if(!C->bPack)bOnMake=false;
+	// Space, or the mouse on its button, held in the pack keeps making the chosen recipe, one hammer blow each, for as long as the materials last.
+	if(C->bPack&&!C->bMenu&&!ShowSuit&&!Title&&Action<=0&&(PC->IsInputKeyDown(WWKey("Jump"))||(bOnMake&&PC->IsInputKeyDown(EKeys::LeftMouseButton))))
 		if(const TArray<int32> List=CraftList();List.IsValidIndex(Craft)&&CanMake(S->Catalog->Entries[List[Craft]]))Make(S->Catalog->Entries[List[Craft]]);
 #if !UE_BUILD_SHIPPING
  if(bPlaced&&NoSave&&FParse::Param(FCommandLine::Get(),TEXT("gxminetest")))

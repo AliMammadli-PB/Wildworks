@@ -391,11 +391,11 @@ void UGenesisSession::SeaTest()
 	if (Rock>=0)
 	{
 		const FVector Foot=Isle->PlaceAt[Rock],Home=(FVector(0,0,0)-Foot).GetSafeNormal2D();
-		FVector Edge=Foot;double Level=0,Deep=0;
+		FVector Brink=Foot;double Level=0,Deep=0;
 		// Off the shelf that lies round the rock: a sandbar stands there on the side of the island. Seventy metres of open water ahead.
-		for (double Out=1000,Open=0;Out<60000&&Open<7000;Out+=100) if (Afloat(Foot+Home*Out,Level,Deep)&&Deep>90) {if (Open<=0) Edge=Foot+Home*Out;Open+=100;} else Open=0;
-		Afloat(Edge,Level,Deep);
-		S->Boat="Raft";S->BoatAt=FVector(Edge.X,Edge.Y,Level);S->BoatYaw=Home.Rotation().Yaw;Moor();
+		for (double Out=1000,Open=0;Out<60000&&Open<7000;Out+=100) if (Afloat(Foot+Home*Out,Level,Deep)&&Deep>90) {if (Open<=0) Brink=Foot+Home*Out;Open+=100;} else Open=0;
+		Afloat(Brink,Level,Deep);
+		S->Boat="Raft";S->BoatAt=FVector(Brink.X,Brink.Y,Level);S->BoatYaw=Home.Rotation().Yaw;Moor();
 		C->SetActorLocation(S->BoatAt+FVector(0,0,120),false,nullptr,ETeleportType::TeleportPhysics);
 		Expect(SeaKey()==2,TEXT("E gets on the raft"));SeaUse();
 		Expect(Aboard,TEXT("and one is on it"));

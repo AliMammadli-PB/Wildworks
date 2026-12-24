@@ -756,6 +756,7 @@ public:
 	void Checkpoint();
 	// On the water, and the lamp on the rock (GenesisSea.cpp).
 	bool Afloat(FVector P,double& Level,double& Deep) const;
+	void PackBoat();
 	void Moor();
 	int32 SeaKey() const;
 	FName Pocket() const;

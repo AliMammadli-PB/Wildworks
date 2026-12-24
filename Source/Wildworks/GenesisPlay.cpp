@@ -89,8 +89,15 @@ void UGenesisSession::Interact()
 	if (U->Kind=="Switch"){U->Open=!U->Open;S->Connect();C->Sound(C->UiSelect,.7f);return;}
 	if(U->Tripped)
 	{
+		// With the same load it would blow again at once, so it says what is missing instead.
+		const auto G=S->Grids.IsValidIndex(U->Circuit)?S->Grids[U->Circuit]:UGenesisSave::FGrid();
+		const float Kept=G.Cells&&G.Stored>0?G.Cells*UGenesisSave::BatteryRate:0.f,Lack=G.Demand-G.Supply-Kept;
+		if(Lack>0){Feedback(FString::Printf(TEXT("%s   %d kW"),*GXT("Güc çatmır, yenə atacaq. Generator əlavə et və ya maşın söndür. Çatmayan:","Not enough power, it would blow again. Add a generator or switch a machine off. Missing:","Güç yetmiyor, yine atar. Jeneratör ekle veya makine kapat. Eksik:"),FMath::CeilToInt32(Lack)));ToastTime=6;C->Sound(C->UiBack,.5f);return;}
 		for(auto& Peer:S->Units)if(Peer.Circuit==U->Circuit)Peer.Tripped=false;
-		Feedback(GXT("Şəbəkə yoxlanılır","Restarting circuit","Şebeke deneniyor"));return;
+		C->Sound(C->UiSelect,.7f);
+		if(G.Supply>G.Firm&&G.Demand>G.Firm+Kept){Feedback(FString::Printf(TEXT("%s   %d kW"),*GXT("Şəbəkə işə düşür. Külək zəifləsə, yenə ata bilər. Küləksiz çatmayan:","The grid starts. It may blow again when the wind drops. Missing without wind:","Şebeke açılıyor. Rüzgâr düşerse yine atabilir. Rüzgârsız eksik:"),FMath::CeilToInt32(G.Demand-G.Firm-Kept)));ToastTime=6;}
+		else Feedback(GXT("Şəbəkə işə düşür","The grid starts","Şebeke açılıyor"));
+		return;
 	}
 	if(S->Def(U->Kind)->Power>0){Option(1);return;}
 	Option(0);
@@ -472,7 +479,16 @@ void UGenesisSession::Command(int32 Key)
 	if(Key==22){if(!IsModal()&&!C->bBuild&&!Title){bLedger=true;C->Sound(C->UiSelect,.55f);}return;}
 	if(Key==21){if(!IsModal())Lantern();return;}
 	if(Key==23){if(!C->bMenu&&!Title)Eat();return;}
-	if(Key==13 && !Title) {Self("first.save");SavePoint();Save();Feedback(NoSave?GXT("Sınaq rejimi","Test mode","Deneme modu"):GXT("Saxlanıldı. Ölsən, bu yerdə doğulacaqsan","Saved. If you die, you come back here","Kaydedildi. Ölürsen burada doğacaksın"));return;}
+	if(Key==13 && !Title)
+	{
+		Self("first.save");
+		const bool bKept=SavePoint();
+		Save();
+		Feedback(NoSave?GXT("Sınaq rejimi","Test mode","Deneme modu"):!bKept?GXT("Saxlanıldı. Ölsən, əvvəl saxladığın yerdə doğulacaqsan","Saved. If you die, you come back to where you saved before","Kaydedildi. Ölürsen daha önce kaydettiğin yerde doğacaksın")
+			:Aboard||C->bSwim?GXT("Saxlanıldı. Ölsən, axırıncı dəfə durduğun quruda doğulacaqsan","Saved. If you die, you come back to where you last stood on land","Kaydedildi. Ölürsen en son bastığın karada doğacaksın")
+			:GXT("Saxlanıldı. Ölsən, bu yerdə doğulacaqsan","Saved. If you die, you come back here","Kaydedildi. Ölürsen burada doğacaksın"));
+		return;
+	}
 	if(Key==14){ShowFPS=!ShowFPS;return;}
 	if(Key==7 && TestWeather) {Weather=(Weather+1)%5;return;}
 	if(Key==20 && IsModal())
@@ -895,7 +911,7 @@ void UGenesisSession::Tick(float Dt)
 	{
 		const bool bHeld=PC->IsInputKeyDown(WWKey("Undo"));
 		if(C->bBuild||IsModal()||Unit!=UndoUnit||Link!=UndoLink)Undoing=0;
-		else if(!bHeld){Undoing=0;if(Unit>=0||Link>=0)Feedback(FString::Printf(TEXT("%s   %s"),*WWKeyName(WWKey("Undo")),*GXT("Sökmək üçün basılı saxla","Hold it to take this down","Sökmek için basılı tut")));}
+		else if(!bHeld){Undoing=0;if(Unit>=0||Link>=0||SeaKey()==2)Feedback(FString::Printf(TEXT("%s   %s"),*WWKeyName(WWKey("Undo")),*GXT("Sökmək üçün basılı saxla","Hold it to take this down","Sökmek için basılı tut")));}
 		else if((Undoing+=Dt)>=UndoHold){Undoing=0;Remove();}
 	}
 	if(!C->bPack)bOnMake=false;

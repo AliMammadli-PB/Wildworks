@@ -4,6 +4,7 @@
 #include "WWCharacter.h"
 #include "WWInventoryComponent.h"
 #include "WWIsland.h"
+#include "WWSettings.h"
 #include "WWSound.h"
 #include "Animation/AnimSequence.h"
 #include "Camera/CameraComponent.h"
@@ -83,7 +84,7 @@ FString UGenesisSession::SeaSays() const
 	switch (SeaKey())
 	{
 		case 1: return GX("    /    Suya at:   ","    /    Put on the water:   ","    /    Suya indir:   ")+Name(Pocket());
-		case 2: return GX("    /    Min:   ","    /    Get on:   ","    /    Bin:   ")+Name(S->Boat);
+		case 2: return GX("    /    Min:   ","    /    Get on:   ","    /    Bin:   ")+Name(S->Boat)+TEXT("     ")+WWKeyName(WWKey("Undo"))+GX("   Çantaya qoy","   Into the pack","   Çantaya koy");
 		case 6: case 7: case 11: return MineSays(SeaKey());
 		case 8: case 9: case 10: return RoadSays(SeaKey());
 		case 0: case 3: return FString();
@@ -94,6 +95,15 @@ FString UGenesisSession::SeaSays() const
 		case 34: case 35: return BridgeSays(SeaKey());
 		default: return EndSays(SeaKey());
 	}
+}
+void UGenesisSession::PackBoat() // drawn ashore and carried on
+{
+	if (S->Boat.IsNone()||Aboard) return;
+	Stow(S->Boat,1);
+	S->Boat=NAME_None;
+	Moor();
+	C->Sound(C->PickSounds,.6f);
+	Save();
 }
 bool UGenesisSession::SeaUse()
 {

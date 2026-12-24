@@ -15,7 +15,8 @@ CUTS = [
     ('tool_touch_000', 'tool_0', .05, 2.1, 70, -21), ('tool_touch_001', 'tool_1', 0, 1.45, 70, -21),
     ('tool_touch_002', 'tool_2', 0, 1.6, 70, -21), ('tool_touch_003', 'tool_3', 0, 1.5, 70, -21),
     *[(f'needle_fall_{i:03d}', f'needles_{i}', 0, 0, 120, -22) for i in range(4)],
-    *[(f'eat_{i:03d}', f'eat_{k}', 0, 2.2, 80, -20) for i, k in enumerate((0, 1, 3))],
+    # one bite each: a meal plays three of them, .65 s apart (GXBiteAt in GenesisMeal.cpp)
+    ('eat_000', 'eat_0', .1, .6, 80, -20), ('eat_001', 'eat_1', .52, 1.02, 80, -20), ('eat_002', 'eat_3', 0, .5, 80, -20),
     ('build_set_000', 'build_0', .1, .9, 50, -18), ('build_set_001', 'build_0', 1.75, 2.6, 50, -18), ('build_set_002', 'build_1', .3, 1., 50, -18),
     ('build_set_003', 'build_1', 2.35, 3., 50, -18), ('build_set_004', 'build_2', 1.5, 2.4, 50, -18),
     ('door_creak_000', 'door_0', .1, 1., 60, -21), ('door_creak_001', 'door_0', 2.1, 3., 60, -21),

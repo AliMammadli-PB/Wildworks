@@ -26,7 +26,13 @@ void UGenesisSession::Clatter(const TCHAR* Prefix,int32 Count,const TCHAR* Inste
 {
 	auto Of=WWLoadSounds(Prefix,Count);
 	if (Of.IsEmpty()&&Instead) Of=WWLoadSounds(Instead,Others);
-	if (!Of.IsEmpty()) WWSay(C,Of[FMath::RandHelper(Of.Num())],Spot1,bFar?EWWReach::Blow:EWWReach::Step,Loud*FMath::FRandRange(.88f,1.f),High*FMath::FRandRange(.94f,1.06f));
+	if (Of.IsEmpty()) return;
+	static TMap<FString,int32> Before1; // never the same recording twice running
+	int32& Was1=Before1.FindOrAdd(Prefix,-1);
+	int32 Now1=FMath::RandHelper(Of.Num());
+	if (Now1==Was1&&Of.Num()>1) Now1=(Now1+1+FMath::RandHelper(Of.Num()-1))%Of.Num();
+	Was1=Now1;
+	WWSay(C,Of[Now1],Spot1,bFar?EWWReach::Blow:EWWReach::Step,Loud*FMath::FRandRange(.88f,1.f),High*FMath::FRandRange(.94f,1.06f));
 }
 
 // Sort: 0 needles, 1 leaves, 2 sparks, 3 embers, 4 tufts and clods. None at the lowest effects setting, fewer at the middle ones, none far away.
@@ -146,10 +152,10 @@ void UGenesisSession::RestTick(float Dt)
 		AfkFor=0;
 		return;
 	}
-	if (bLooked&&!bResting) AfkFor=0; // on his heels he may look round without getting up
+	if (bEating||(bLooked&&!bResting)) AfkFor=0; // on his heels he may look round and eat without getting up; who eats is not idle
 	else AfkFor+=Dt*Fast;
 	const double Now1=C->GetWorld()->GetTimeSeconds();
-	if (RestVoice&&RestVoice->IsPlaying()&&(Hushed()||SelfEnd>Now1)) RestVoice->FadeOut(.25f,0); // his own words, the radio: no tune under them
+	if (RestVoice&&RestVoice->IsPlaying()&&(bEating||Hushed()||SelfEnd>Now1)) RestVoice->FadeOut(.25f,0); // his own words, the radio: no tune under them
 	bool bFoe=false;
 	for (const auto& Near1:Beasts) if (Near1.IsValid()&&!Near1->bDead&&(Near1->Kind==EWWAnimal::Wolf||Near1->Kind==EWWAnimal::Boar)&&FVector::DistSquared(Near1->GetActorLocation(),C->GetActorLocation())<3000.*3000) bFoe=true;
 	if (bFoe)

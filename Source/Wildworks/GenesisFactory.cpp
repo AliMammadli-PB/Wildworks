@@ -314,6 +314,7 @@ void UGenesisSession::Smoke()
 void UGenesisSession::BigFactory(int32 N)
 {
 #if !UE_BUILD_SHIPPING
+	const bool bLamps=FParse::Param(FCommandLine::Get(),TEXT("gxlamps")); // and a burning lamp in every aisle, for the price of light at night
 	FName Chain[]={"FuelGen","Miner","Smelter","Press","Chest"};
 	for (int32 I=0;I<N/5;I++)
 	{
@@ -325,6 +326,7 @@ void UGenesisSession::BigFactory(int32 N)
 		auto Id=[&](int32 J){return S->Units[First+J].Id;};
 		AddLink(Id(1),Id(2),I%3==0?"Belt":I%3==1?"Belt2":"Belt3");AddLink(Id(2),Id(3),"Belt");AddLink(Id(3),Id(4),"Belt");
 		AddLink(Id(0),Id(1),"Wire");AddLink(Id(1),Id(2),"Wire");AddLink(Id(2),Id(3),"Wire");
+		if (bLamps) {AddUnit("Lamp",Land(At+FVector(260,450,0)),90);AddLink(Id(0),Id(5),"Wire");}
 	}
 	S->Connect();ShowFPS=true;
 	UE_LOG(LogTemp,Display,TEXT("GENESIS big factory: %d machines, %d belts and wires"),S->Units.Num(),S->Links.Num());

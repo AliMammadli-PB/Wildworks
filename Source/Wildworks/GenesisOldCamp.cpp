@@ -1,5 +1,5 @@
-// The camp of those who came before, a stone's throw from where one lands: seven beds round a dead fire, six of them made, on the seventh a pair of gloves and an
-// empty wage envelope; and on a crate the box with nine windows. İlkin's nine tapes come from it: with every age one more of its windows stands open.
+// What is left where the seven had their camp, a stone's throw from where one lands: two crates. On one lie a pair of gloves and an empty wage envelope, on the other
+// stands the box with nine windows. No beds, no fire and no wood: whatever is of use, the player makes (Ali, 24 December). İlkin's nine tapes come from it: with every age one more of its windows stands open.
 #include "GenesisSession.h"
 #include "WWCharacter.h"
 #include "WWIsland.h"
@@ -28,6 +28,19 @@ bool UGenesisSession::ClearSpot(FVector P,double Room,double Near) const
 	return true;
 }
 
+// A fire that went out years ago: ash and stones, trodden flat, nothing one could light.
+void UGenesisSession::DeadFire(AStaticMeshActor* A)
+{
+	auto* Burnt=A->GetStaticMeshComponent();
+	const TArray<FName> Slots=Burnt->GetMaterialSlotNames();
+	for (int32 I=0;I<Slots.Num();I++) if (Slots[I].ToString().Contains(TEXT("Ember")))
+	{
+		auto* Ash=UMaterialInstanceDynamic::Create(LoadObject<UMaterialInterface>(nullptr,TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial")),Burnt);
+		Ash->SetVectorParameterValue("Color",FLinearColor(.035f,.033f,.03f));
+		Burnt->SetMaterial(I,Ash);
+	}
+	A->SetActorScale3D(FVector(1,1,.3));
+}
 void UGenesisSession::LayOldCamp(FVector Camp)
 {
 	TapeCase.Reset();Wage.Reset();Shutters.Reset();BoxShown=-1;
@@ -44,35 +57,24 @@ void UGenesisSession::LayOldCamp(FVector Camp)
 		return false;
 	};
 	// Where somebody has made the place their own, it is theirs.
-	FVector Fire;
-	if (S->Units.ContainsByPredicate([&](const FGXUnit& U){return FVector::DistSquared2D(U.Pos,Camp)<900.*900;})||!Look(0,700,70,Fire)) {UE_LOG(LogTemp,Display,TEXT("GENESIS old camp: taken"));return;}
-	const bool bWoods=S->Cut.IsEmpty(); // the first time the young growth is trodden down here; where one has been at work, nothing vanishes under the hands
-	if (bWoods) ClearWood(Fire,520);
-	auto* Ash=Set("Campfire",Fire,20,false);
-	auto* Burnt=Ash->GetStaticMeshComponent();
-	const TArray<FName> Slots=Burnt->GetMaterialSlotNames();
-	for (int32 I=0;I<Slots.Num();I++) if (Slots[I].ToString().Contains(TEXT("Ember"))) // cold for years
-	{
-		auto* Cold1=UMaterialInstanceDynamic::Create(LoadObject<UMaterialInterface>(nullptr,TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial")),Burnt);
-		Cold1->SetVectorParameterValue("Color",FLinearColor(.035f,.033f,.03f));
-		Burnt->SetMaterial(I,Cold1);
-	}
-	Set("CookPot",Fire,50,false);
-	// The crate with the box, within reach of the fire.
+	FVector Mid0;
+	if (S->Units.ContainsByPredicate([&](const FGXUnit& U){return FVector::DistSquared2D(U.Pos,Camp)<900.*900;})||!Look(0,700,70,Mid0)) {UE_LOG(LogTemp,Display,TEXT("GENESIS old camp: taken"));return;}
+	if (S->Cut.IsEmpty()) ClearWood(Mid0,320); // the first time the young growth is trodden down here; where one has been at work, nothing vanishes under the hands
 	FCollisionQueryParams Q;Q.bTraceComplex=true;Q.AddIgnoredActor(C);
 	FHitResult Hit;
-	FVector P;
-	for (int32 I=0;I<16&&!TapeCase.IsValid();I++)
+	// A crate, and the middle of its top. Its front looks to where one stands between the two.
+	auto Crate=[&](FVector P,float Turn)
 	{
-		P=Land(Fire+FRotator(0,45*(I%8)+100,0).Vector()*(I<8?165:215));
-		if (!ClearSpot(P,45,200)) continue;
-		const float Turn=(Fire-P).Rotation().Yaw;
-		auto* Crate=Set("Cube",P,Turn+90,true);
-		if (auto* Wood=LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Props/wooden_crate_02/StaticMeshes/wooden_crate_02.wooden_crate_02"),nullptr,LOAD_NoWarn|LOAD_Quiet)) Crate->GetStaticMeshComponent()->SetStaticMesh(Wood);
-		else Crate->SetActorScale3D(FVector(.5));
-		const FVector Mid=Crate->GetStaticMeshComponent()->Bounds.Origin;
+		auto* A=Set("Cube",P,Turn+90,true);
+		if (auto* Wood=LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Props/wooden_crate_02/StaticMeshes/wooden_crate_02.wooden_crate_02"),nullptr,LOAD_NoWarn|LOAD_Quiet)) A->GetStaticMeshComponent()->SetStaticMesh(Wood);
+		else A->SetActorScale3D(FVector(.5));
+		const FVector Mid=A->GetStaticMeshComponent()->Bounds.Origin;
 		const FVector Top=C->GetWorld()->LineTraceSingleByChannel(Hit,Mid+FVector(0,0,120),Mid-FVector(0,0,60),ECC_Visibility,Q)?Hit.ImpactPoint:P+FVector(0,0,50);
-		const FTransform On(FRotator(0,Turn,0),FVector(Mid.X,Mid.Y,Top.Z));
+		return FTransform(FRotator(0,Turn,0),FVector(Mid.X,Mid.Y,Top.Z));
+	};
+	{
+		const FTransform On=Crate(Mid0,100);
+		const float Turn=100;
 		// 34 deep, 46 wide, 20 high, its lid to the sky and its front to the fire; the windows three by three, the first on the left.
 		auto* Case=Set("Cube",On.GetLocation(),Turn,false);
 		auto* Steel=GXCampMesh(TEXT("TapeBox"));
@@ -94,35 +96,27 @@ void UGenesisSession::LayOldCamp(FVector Camp)
 			Shutters.Add(Lid);
 		}
 	}
-	// The beds, their feet to the fire.
-	int32 Made=0;
-	TArray<FVector> Laid;
-	for (int32 N=0;N<7;N++) for (int32 Try=0;Try<18;Try++)
+	// The other crate beside it, with what the seventh of them left.
+	FVector P;
+	for (int32 I=0;I<16&&!Wage.IsValid();I++)
 	{
-		P=Land(Fire+FRotator(0,51.4*N+10+(Try%3-1)*13,0).Vector()*(330+45*(Try/3)));
-		if (FMath::Abs(P.Z-Fire.Z)>110||!ClearSpot(P,105,250)||Laid.ContainsByPredicate([&](const FVector& B){return FVector::DistSquared2D(B,P)<215.*215;})) continue;
-		const FRotator Face(0,(Fire-P).Rotation().Yaw+3*(N%3)-3,0);
-		auto* Bed1=Set("Bed",P,Face.Yaw,true);
-		Laid.Add(P);
-		auto Over=[&](FVector At){const FVector R=P+Face.RotateVector(At);return Bed1->GetStaticMeshComponent()->LineTraceComponent(Hit,R+FVector(0,0,170),R-FVector(0,0,20),Q)?Hit.ImpactPoint:R+FVector(0,0,50);};
-		if (++Made<7) Set("BlanketRoll",Over(FVector(-60,0,0)),Face.Yaw+4*(N%2),false);
-		else
+		P=Land(Mid0+FRotator(0,45*(I%8)+190,0).Vector()*(I<8?165:215));
+		if (!ClearSpot(P,45,200)) continue;
+		const float Turn=(Mid0-P).Rotation().Yaw+60;
+		const FTransform On=Crate(P,Turn);
+		if (auto* Pair=GXCampMesh(TEXT("WorkGlove"))) Set("Cube",On.TransformPosition(FVector(0,-14,0)),Turn-8,false)->GetStaticMeshComponent()->SetStaticMesh(Pair);
+		else for (double Y:{-20.,-6.})
 		{
-			if (auto* Pair=GXCampMesh(TEXT("WorkGlove"))) Set("Cube",Over(FVector(18,-7,0)),Face.Yaw-8,false)->GetStaticMeshComponent()->SetStaticMesh(Pair);
-			else for (double Y:{-9.,8.})
-			{
-				auto* Glove=Set("Cube",Over(FVector(18,Y,0)),Face.Yaw+(Y<0?-8:14),false);
-				Glove->SetActorScale3D(FVector(.24,.11,.022));Color(Glove->GetStaticMeshComponent(),FLinearColor(.2f,.14f,.07f));Glove->AddActorWorldOffset(FVector(0,0,1));
-			}
-			auto* Paper=Set("Cube",Over(FVector(20,17,0))+FVector(0,0,.4),Face.Yaw+32,false);
-			if (auto* Mesh=GXCampMesh(TEXT("WageEnvelope"))) Paper->GetStaticMeshComponent()->SetStaticMesh(Mesh);
-			else {Paper->SetActorScale3D(FVector(.22,.11,.004));Color(Paper->GetStaticMeshComponent(),FLinearColor(.55f,.47f,.34f));}
-			Wage=Paper;
+			auto* Glove=Set("Cube",On.TransformPosition(FVector(0,Y,1)),Turn+(Y<-10?-8:14),false);
+			Glove->SetActorScale3D(FVector(.24,.11,.022));Color(Glove->GetStaticMeshComponent(),FLinearColor(.2f,.14f,.07f));
 		}
-		break;
+		auto* Paper=Set("Cube",On.TransformPosition(FVector(2,14,.4)),Turn+32,false);
+		if (auto* Mesh=GXCampMesh(TEXT("WageEnvelope"))) Paper->GetStaticMeshComponent()->SetStaticMesh(Mesh);
+		else {Paper->SetActorScale3D(FVector(.22,.11,.004));Color(Paper->GetStaticMeshComponent(),FLinearColor(.55f,.47f,.34f));}
+		Wage=Paper;
 	}
 	BoxTick(0);
-	UE_LOG(LogTemp,Display,TEXT("GENESIS old camp at %s: %d beds, box %s"),*Fire.ToCompactString(),Made,TapeCase.IsValid()?TEXT("on its crate"):TEXT("has no place"));
+	UE_LOG(LogTemp,Display,TEXT("GENESIS old camp at %s: box %s, envelope %s"),*Mid0.ToCompactString(),TapeCase.IsValid()?TEXT("on its crate"):TEXT("has no place"),Wage.IsValid()?TEXT("beside it"):TEXT("has no place"));
 }
 // The windows of the ages one has heard from stand open.
 void UGenesisSession::BoxTick(float Dt)

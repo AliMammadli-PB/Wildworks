@@ -787,7 +787,8 @@ public:
 	float CensusFor=0,NightLook=0; // seconds of counting left; until the grid is looked at again
 	TArray<TWeakObjectPtr<class AWWAnimal>> Tallied; // deer counted this morning
 	int32 TallyFawn=0,Grazed=-1; // the day whose herd has come
-	// GenesisOldCamp.cpp: seven beds, and the box the tapes come from
+	// GenesisOldCamp.cpp: what the seven left, and the box the tapes come from
+	static void DeadFire(class AStaticMeshActor* A);
 	bool ClearSpot(FVector P,double Room,double Near) const;
 	void LayOldCamp(FVector Camp);
 	void BoxTick(float Dt);

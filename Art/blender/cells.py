@@ -1,6 +1,6 @@
 """The accumulators, of the same parts as the machines of works.py: jars on a rack, tied by copper, over them the cabinet that turns their current into the net's.
   blender -b -P Art/blender/cells.py [-- names]       Writes Art/genesis/works/GX_<Name>.glb; then Tools/works_import.py
-They stand where Battery (power.py) and BatteryS (farm.py) stood, no larger. The post with the plug stands at y 67, their own cable goes to it."""
+They stand where Battery (power.py) and BatteryS (farm.py) stood, no larger. The post with the plug stands at y 67 (BatteryS: 56), their own cable goes to it."""
 import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -65,6 +65,6 @@ def sulfur(F, C):
 @piece('Battery')
 def f(): rack(58, 30, 168, (16, 72), 5, 22.5, -45, 14, (19.6, 24, 29), 'blue', 'blue', 'jar', ('2 V', '800 Ah'), plain); tube([(0, 35, 134)] + arc((0, 41, 134), (0, 50, 130), (0, 52, 118), 6) + arc((0, 54, 106), (0, 58, 98), (0, 64, 103), 6), 1.7, S('black'), 9)
 @piece('BatteryS')
-def f(): rack(92, 44, 222, (14, 70, 126), 6, 30, -75, 21, (27, 36, 33), 'blue', 'yellow', 'jarsulfur', ('2 V', '2400 Ah'), sulfur)
+def f(): rack(92, 44, 222, (14, 70, 126), 6, 30, -75, 21, (27, 36, 33), 'blue', 'yellow', 'jarsulfur', ('2 V', '2400 Ah'), sulfur); tube([(0, 45, 188)] + arc((0, 48, 188), (0, 50.8, 187.6), (0, 50.8, 181), 5) + arc((0, 50.8, 112), (0, 50.8, 104), (0, 53.6, 103), 5), 1.7, S('black'), 9)
 
 if __name__ == '__main__': go()

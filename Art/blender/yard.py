@@ -56,7 +56,10 @@ def f():
     q = len(parts); soft(box((24.0, 0, 66), (4, 26, 64), S('white')), 1.2); soft(box((26, 0, 66), (1.4, 20, 56), S('paint')), .6); [lathe((26, 9.4, z), [(1, 0), (1, 6)], S('zinc'), 'z', 8) for z in (46, 82)]; box((27.4, -6, 66), (1.4, 2, 8), S('black')); sign((26.8, 1, 80), 0, 9); tag((26.8, 1, 60), 0, 10, 6); [box((33 + 7 * i, 0, 28 - 7 * i), (9, 26, 1.4), S('zinc')) for i in range(2)]; [plate([(25, 17), (44, 17), (44, 20.3), (37, 20.3), (37, 27.3), (25, 27.3)], y - .4, y + .4, S('zinc')) for y in (-12, 12)]; set_down(q, (0, 0, 0), 0)
     for i, z0 in enumerate((20, 86, 160, 258, 340, 420, 500, 580, 656)): # plates rolled and welded: a seam round, one up and down
         z1 = (86, 160, 256, 340, 420, 498, 580, 656, 726)[i]; r = lambda z: 25 - 11 * (z - 19) / 711; a = 1.3 + 2.1 * i; c, d = cos(a), sin(a); strut((c * (r(z0) + .1), d * (r(z0) + .1), z0), (c * (r(z1) + .1), d * (r(z1) + .1), z1), sq(1.1, .5), S('white'), (c, d, 0)); i % 3 and lathe((0, 0, z0 - .6), [(r(z0), 0), (r(z0) + .3, .3), (r(z0) + .3, .9), (r(z0), 1.2)], S('white'), 'z', 48)
-    lathe((0, 0, 104), [(21.6 + 2.1, 0), (21.6 + 2.35, .2), (21.6 + 2.1, 11.8), (21.6 + 1.8, 12)], S('hazard'), 'z', 48); cable_(1.1, 72); cable_(1.24, 60); [box(((R_(z) + 1.2) * cos(1.17), (R_(z) + 1.2) * sin(1.17), z), (1.6, 8, 2.4), S('zinc'), (0, 0, 1.17)) for z in range(118, 720, 62)]   # from the house on top all the way down, under clamps, round and into the cabinet
+    lathe((0, 0, 104), [(21.6 + 2.1, 0), (21.6 + 2.35, .2), (21.6 + 2.1, 11.8), (21.6 + 1.8, 12)], S('yellow'), 'z', 48)
+    for i in range(12): # the black of the band, wound round the tower at one angle
+        P = [((24.22 - .0216 * z) * cos(a), (24.22 - .0216 * z) * sin(a), 104 + z) for z in (.3, 4.1, 7.9, 11.7) for a in [2 * pi * (i + k / 8) / 12 + z / 24 for k in range(5)]]; o = mesh(P, [(r * 5 + k, r * 5 + k + 1, r * 5 + k + 6, r * 5 + k + 5) for r in range(3) for k in range(4)], S('hazard2')); f_ = o.data.polygons[0]; f_.normal.dot(f_.center - Vector((0, 0, f_.center.z))) < 0 and o.data.flip_normals()
+    cable_(1.1, 72); cable_(1.24, 60); [box(((R_(z) + 1.2) * cos(1.17), (R_(z) + 1.2) * sin(1.17), z), (1.6, 8, 2.4), S('zinc'), (0, 0, 1.17)) for z in range(118, 720, 62)]   # from the house on top all the way down, under clamps, round and into the cabinet
     tube([(24, 11, 44), (25, 15, 42)] + arc((26, 18, 40), (27, 26, 19), (20, 36, 18.6), 6) + arc((12, 46, 18.6), (0, 61, 18.6), (0, 62.5, 30), 6) + [(0, 62.8, 60), (0, 62.8, 92), (0, 64, 100), (0, 66, 104)], 1.5, S('black'), 9); lathe((24, 12.6, 44), [(2.4, 0), (2.4, 2.4)], S('black'), 'y', 12); [box((0, 62.8, z), (5, 5.4, 1.6), S('zinc')) for z in (50, 84)]; soft(box((17, 39, 18), (7, 3, 3.4), S('zinc')), .3)   # its own cable, over the slab to the post with the plug; [lathe((x * 52, y * 52, 17), [(3.4, 0), (3.4, 1), (1.6, 1.2), (1.6, 6)], S('zinc2'), 'z', 10) for x in (-1, 1) for y in (-1, 1)]
     for i in range(48): z = 100 + i * 13; r = 25 - 11 * (z - 19) / 711; tube([(-r + 3, -8, z), (-r - 6, -8, z), (-r - 6, 8, z), (-r + 3, 8, z)], .8, S('zinc'), 5)
     # the house on top
@@ -73,6 +76,11 @@ def f(): # turns about X, its hub at the origin
             for j in range(n): # round at the root, a wing further out
                 u = 2 * pi * j / n; e = cos(u); w = sin(u) * (1 if rnd else (.62 + .52 * e - .14 * e * e)); y, x = e * c / 2 - (0 if rnd else c * .12), w * th / 2; V.append((x * cos(tw) + y * sin(tw) - 1.8 * t * t * 3, y * cos(tw) - x * sin(tw), r))
         mesh(V, [(i * n + j, i * n + (j + 1) % n, (i + 1) * n + (j + 1) % n, (i + 1) * n + j) for i in range(N) for j in range(n)] + [tuple(range(n)), tuple(range(N * n, N * n + n))], S('white'), .9); lathe((0, 0, 14), [(8.2, 0), (8.2, 4)], S('cast'), 'z', 22); m = Matrix.Rotation(k * 2 * pi / 3, 4, 'X'); [o.data.transform(m) for o in parts[q:]]
+def feet(a, c, a0, lean, K): # two gussets inside the angle of the leg, against its flanges, leaning in with it
+    O = [(2.4, 26), (19, 26), (19, 28.4), (9.4, 52), (2.4, 52)]; n = len(O)
+    for turn in (0, 1):
+        V = [(u + lean * (h - 20), v + lean * (h - 20), h) for v in (1.1, 2.1) for u, h in O]; V = [(v, u, h) if turn else (u, v, h) for u, v, h in V]
+        mesh([(a * (a0 - x), c * (a0 - y), h) for x, y, h in V], [tuple(range(n)), tuple(range(2 * n - 1, n - 1, -1))] + [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)], S(K), .3)
 @piece('Tower')
 def f(): # 22 m of lattice for the long lines. Wires hang from the ends of its arms
     H, a0, a1 = 2200, 118, 26; w = lambda h: a1 + (a0 - a1) * max(0, 1 - h / 1500) ** 1.15; z = [20]; K = 'zinc2'
@@ -80,7 +88,7 @@ def f(): # 22 m of lattice for the long lines. Wires hang from the ends of its a
     z[-1] = H
     for a in (-1, 1):
         for c in (-1, 1):
-            soft(box((a * a0, c * a0, -8), (92, 92, 28), S('concrete')), 1.6); lathe((a * a0, c * a0, 5), [(43, 0), (42, 1.5), (31, 17), (30, 19)], S('concrete'), 'z', 4); soft(box((a * a0, c * a0, 25), (30, 30, 2.4), S(K)), .3); [plate([(1, 26), (15, 26), (1, 48)], -.5, .5, S(K)).data.transform(Matrix.Translation((a * a0 * .01, c * a0 * .01, 0)) @ Matrix.Rotation(g, 4, 'Z')) for g in (-c * pi / 2, 0 if a < 0 else pi)]; [bolt((a * a0 + i * 9, c * a0 + j * 9, 26), 'z', S(K), 1.6) for i in (-1, 1) for j in (-1, 1)]
+            soft(box((a * a0, c * a0, -8), (92, 92, 28), S('concrete')), 1.6); lathe((a * a0, c * a0, 5), [(43, 0), (42, 1.5), (31, 17), (30, 19)], S('concrete'), 'z', 4); soft(box((a * a0, c * a0, 25), (30, 30, 2.4), S(K)), .3); feet(a, c, a0, (w(20) - w(z[1])) / (z[1] - 20), K); [bolt((a * a0 + i * 9, c * a0 + j * 9, 26), 'z', S(K), 1.6) for i in (-1, 1) for j in (-1, 1)]
             for p, q in zip(z, z[1:]): t = 10 if p < 1500 else 7.5; strut((a * w(p), c * w(p), p), (a * w(q), c * w(q), q), [(u * -a * c, v) for u, v in angle(t, 1.2)][::1 if a * c < 0 else -1], S(K), (-a, 0, 0)); [bolt((a * w(p) - a * 5, c * w(p) + c * .4, p + d), 'y', S(K), .9, c) for d in (-8, 0, 8) if p > 20]
     L = lambda a, b, t: strut(a, b, angle(t, max(.5, t * .12)), S(K))
     for p, q in zip(z, z[1:]):

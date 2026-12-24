@@ -34,16 +34,16 @@ def suit(name, o, co, W, a, kind, pal, frames=(26, 12)):
     hands = W['hand.L'] + W['hand.R']; feet = W['foot.L'] + W['foot.R'] + W['toe.L'] + W['toe.R']; keep = lambda p, w: (hands < .97) & (HEAD < 2.4) & (feet < .9) & (p[:, 2] > low - .08); g = garment(name + '_cloth', o, co, W, (3, 4, 5, 6), keep, {'hoodie': .021, 'suit': .015}.get(kind, .016), {'hoodie': 45, 'suit': 40}.get(kind, 26), 2, pl); islands(g)
     def hold(p): return np.maximum(np.maximum(*[np.clip((.03 - abs((p - q) @ d)) / .02, 0, 1) * (np.linalg.norm(p - q, axis=1) < .08) for q, d in ends.values()]) * .35, 0 if kind == 'suit' else np.clip((low + .03 - p[:, 2]) / .02, 0, 1) * (abs(p[:, 0]) < .25) * .25)
     drape(g, o, co, W, a, hold, *frames, grow_=pal.get('grow', .03), bend=pal.get('bend', .4), leash=pal.get('leash', .032)); c = Cloth(g, a); g.data.attributes.new('restn', 'FLOAT_VECTOR', 'POINT').data.foreach_set('vector', c.nr.astype('f').ravel()); g.data.materials.clear(); g.data.materials.append(pal['main']); R = rims(g); M = {b.name: np.array(a.pose.bones[b.name].matrix @ b.matrix_local.inverted())[:3, :3] for b in B}
-    for s in 'LR': k = pick(c, R, ends[s][0]); cuff(ring(c.p[k], 72), M['forearm.' + s] @ ends[s][1], pal['rib'], .050, pal.get('tight', .80))
+    for s in 'LR': k = pick(c, R, ends[s][0]); cuff(ring(c.p[k], 72), M['forearm.' + s] @ ends[s][1], pal['rib'], .050, pal.get('tight', .70))
     n = pick(c, R, neck + [0, 0, .02], .2); e = ring(c.p[n], 96); raw = e; e0 = e.mean(0); e = e0 + (e - e0) * ([.80, .86, 1] if kind == 'hoodie' else [.90, .92, 1]); mid = e.mean(0); out = unit((e - mid) * [1, 1, .0]); up = M['spine.004'] @ np.array([0, -.12, 1.]); up /= np.linalg.norm(up); way = np.arctan2(e[:, 0] - mid[0], -(e[:, 1] - mid[1])); i0 = int(np.argmin(abs(way))); roll = lambda r, cut: np.roll(r, -i0 - cut, 0)[:len(r) - 2 * cut + 1]; z0 = low + .004
     if kind != 'suit': h = pick(c, R, np.array([0, neck[1], low]), .2); cuff(ring(c.p[h], 160), np.array([0, 0, -1.]), pal['rib'], .055, .965)
     if kind == 'jacket':
         prof = ((-.004, 0, 1), (.014, -.004, 1), (.030, -.009, 1), (.041, -.010, 1), (.046, -.004, 1), (.040, .004, 1), (.018, .011, 1), (-.002, .017, 1), (-.012, .019, 1)); sheet('Collar', [roll(raw - up * .006, 2)] + [roll(e + up * u + out * v, 2) for u, v, _ in prof], pal['main'], .0022, 2, False)
-        zipper(c, z0, neck[2] - .012, 0., pal['tape'], pal['metal'])
+        zipper(c, z0, neck[2] - .012, 0., pal['rib'], pal['metal'])
         for x in (-.078, .078): pocket(c, x, neck[2] - .235, neck[2] - .115, .092, pal['main'])
         shirt(o, co, W, a, pal['under'], HEAD, neck)
     if kind == 'suit':
-        prof = ((-.004, 0), (.010, -.003), (.024, -.005), (.036, -.003), (.040, .003)); sheet('Collar', [roll(raw - up * .006, 1)] + [roll(e + up * u + out * v, 1) for u, v in prof], pal['main'], .0024, 2, False); zipper(c, .98, neck[2] - .014, 0., pal['tape'], pal['metal'])
+        prof = ((-.004, 0), (.010, -.003), (.024, -.005), (.036, -.003), (.040, .003)); sheet('Collar', [roll(raw - up * .006, 1)] + [roll(e + up * u + out * v, 1) for u, v in prof], pal['main'], .0024, 2, False); zipper(c, .98, neck[2] - .014, 0., pal['rib'], pal['metal'])
         for x in (-.075, .075): pocket(c, x, neck[2] - .20, neck[2] - .115, .080, pal['main'], .026)
         shirt(o, co, W, a, pal['under'], HEAD, neck, 'suit')
     if kind == 'hoodie':
@@ -99,8 +99,8 @@ def palette(who):
     if who in _pal: return _pal[who]
     C = cloth_look; tape = C('Tape', 'hessian_230', (.02, .02, .016), .06); brass = metal('Brass'); under = C('Under' + who, 'cotton_jersey', {'ali': (.10, .10, .10), 'nigar': (.45, .43, .38), 'rauf': (.3, .3, .3)}[who], .15, .8, .15)
     if who == 'ali': p = dict(main=C('Olive', 'stretch_poplin', (.085, .090, .045), .30, 1.3, .45, seams=True), rib=C('RibA', 'ribbed_corduroy', (.030, .032, .022), .10, 1.4, .2, turn=True))
-    if who == 'nigar': p = dict(main=C('Orange', 'terlenka', (.52, .125, .022), .27, 1.2, .4, seams=True), rib=C('RibN', 'terlenka', (.42, .10, .02), .27, 1.2, .3), tight=.90, grow=.035)
-    if who == 'rauf': p = dict(main=C('Blue', 'jogging_melange', (.035, .075, .165), .27, 1.5, .35, seams=True, creased=.6), rib=C('RibR', 'ribbed_corduroy', (.030, .062, .135), .09, 1.2, .2, turn=True), cord=C('CordR', 'hessian_230', (.5, .5, .46), .05), cap=C('CapR', 'stretch_poplin', (.028, .060, .150), .22, 1.2, .25), grow=.045, bend=.6, leash=.036)
+    if who == 'nigar': p = dict(main=C('Orange', 'terlenka', (.52, .125, .022), .27, 1.2, .4, seams=True), rib=C('RibN', 'terlenka', (.42, .10, .02), .27, 1.2, .3), tight=.62, grow=.035)
+    if who == 'rauf': p = dict(main=C('Blue', 'jogging_melange', (.035, .075, .165), .27, 1.5, .35, seams=True, creased=.6), rib=C('RibR', 'ribbed_corduroy', (.030, .062, .135), .09, 1.2, .2, turn=True), cord=C('CordR', 'hessian_230', (.5, .5, .46), .05), cap=C('CapR', 'stretch_poplin', (.028, .060, .150), .22, 1.2, .25), grow=.045, bend=.6, leash=.036, tight=.62)
     p.update(legs=C('Legs' + who, 'denim_fabric', (.055, .060, .072) if who == 'ali' else (.10, .085, .062), .22, 1.2, .35, creased=.35), boot=boot_look(who), sole=C('Sole' + who, 'hessian_230', (.016, .015, .014), .1, 1., .2), tape=tape, metal=brass, under=under); _pal[who] = p; return p
 def head_hair(who, o, co, sk, rng):
     H = []; dark = hair_look(who + 'Hair', {'ali': .93, 'nigar': .93, 'rauf': .88}[who])

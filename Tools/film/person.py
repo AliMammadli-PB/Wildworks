@@ -312,4 +312,4 @@ def zipper(c, z0, z1, x, tape, teeth, pitch=.0032):
     for i in range(len(p)):
         s = 1 if i % 2 else -1; o = p[i] + side[i] * .0013 * s; k = len(v); v += [o + side[i] * a * .0021 + up[i] * b * .00095 + n[i] * c_ * .0011 for a, b, c_ in box]; f += [[k + j for j in t] for t in quad]
     m = D.meshes.new('Zip'); m.from_pydata([tuple(x_) for x_ in v], [], f); o = finish('Zip', m, teeth, 0, 0); o.modifiers.clear(); b = o.modifiers.new('b', 'BEVEL'); b.width = .0004; b.segments = 2
-    rows = [p + side * w - n * .0016 for w in (-.013, -.008, -.003, 0, .003, .008, .013)]; t = sheet('ZipTape', rows, tape, .0008, 1, False); return o, t, (p, n, up, side)
+    rows = [p + side * w - n * .0016 for w in (-.0085, -.0055, -.0025, 0, .0025, .0055, .0085)]; t = sheet('ZipTape', rows, tape, .0008, 1, False); return o, t, (p, n, up, side)

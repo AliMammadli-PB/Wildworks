@@ -85,9 +85,9 @@ def s02():
     lamp((-1.5, -1.2, 1.9), (0, 0, 1.2), 34, .7, (1, .84, .66)); lamp((1.6, 1.4, 1.9), (.1, .1, 1.25), 90, .5, (.80, .90, 1)); lamp((-.5, -1.6, 1.0), (.1, 0, 1.3), 7, .5, (1, .86, .70)); camera((-.20, -1.95, 1.30), (.03, 0, 1.165), 44, 2.0, (.10, -.02, 1.30))
 def s03():
     """Nigar in the doorway of the hangar, the key of the plane on a finger."""
-    sky('small_hangar_02', .625, 90, .55, back=.55); steel = metal('Steel', (.55, .5, .42), .3)
+    sky('small_hangar_02', .625, 90, .34, (1, .93, .82), back=.20); steel = metal('Steel', (.55, .5, .42), .3)
     e = friend('nigar', {**LEAN(0, 3, 22, -4), 'shoulder_L': (0, 0, 0)}, {**SMILE(.70), 'browOuterUpLeft': .4, 'eyeSquintLeft': .4, 'eyeSquintRight': .4}, gaze=(-14, 0), at=(0, 0, 0), turn_z=8, hands={'R': ((-.235, -.27, 1.335), (.66, -.40, .52), (-.42, -.30, .80), (-.60, .02, 1.0)), 'L': ((.28, .02, .93), (-.25, -.15, -.95), (.85, -.4, -.1), (.55, .35, 1.1))}, grip={'R': PINCH, 'L': RELAX})
-    key(e); lamp((.7, -1.8, 1.7), (0, 0, 1.5), 16, .8, (1, .93, .84)); lamp((-1.5, -1.6, 2.1), (0, 0, 1.4), 40, .9, (1, .88, .74)); lamp((.9, 1.7, 2.2), (0, 0, 1.4), 45, .8, (1, .93, .84)); camera((.10, -2.16, 1.45), (-.0, 0, 1.47), 55, 2.0, (0, -.06, 1.52))
+    key(e); lamp((.7, -1.8, 1.7), (0, 0, 1.5), 3, .8, (.80, .88, 1)); lamp((1.9, -.75, 1.9), (0, 0, 1.45), 46, .55, (1, .84, .66)); lamp((-.9, 1.7, 2.2), (0, 0, 1.4), 9, .9, (.86, .92, 1)); camera((.10, -2.16, 1.45), (-.0, 0, 1.47), 55, 2.0, (0, -.06, 1.52))
 def engine(at, turn_z):
     """An open aircraft engine: a crankcase with finned cylinders, pipes, bolts. Own work."""
     cast = plain('Cast', (.16, .16, .155), .52, .85); black = plain('Paint', (.018, .019, .02), .42, .1, coat=.3); steel = metal('Bolt', (.45, .44, .42), .32); brass = metal('Copper', (.55, .27, .14), .36); e = D.objects.new('Engine', None); S.collection.objects.link(e); old = set(D.objects); rng = random.Random(4)
@@ -174,7 +174,7 @@ def s11():
     S.view_settings.exposure = 0.5
     sky('qwantani_moonrise_puresky', .60, 80, .035, back=.5); sea(16000, 1., -900); clouds(-520, -260, 3600, 300, .16, .03, 2.)
     e = friend('ali', {'spine__001': (8, 0, 0), 'spine__003': (8, 0, 0), 'spine__004': (8, 0, 0), 'spine__006': (10, 6, 0), 'thigh_L': (-34, 0, 14), 'thigh_R': (-22, 0, -14), 'shin_L': (58, 0, 0), 'shin_R': (44, 0, 0)}, {'jawOpen': .40, 'browInnerUp': 1.0, 'mouthStretchLeft': .7, 'mouthStretchRight': .7, 'mouthUpperUpLeft': .3, 'mouthUpperUpRight': .3}, gaze=(0, 8), at=(0, 0, 0), hands={'R': ((-.36, -.50, 1.60), (-.10, -.75, .60), (-.15, .55, .80), (-.70, -.05, 1.25)), 'L': ((.64, -.24, 1.44), (.55, -.62, .50), (.10, .70, .72), (.52, .12, 1.15))}, grip={'R': dict(index=(8, 12, 8), middle=(12, 16, 9), ring=(16, 20, 10), pinky=(14, 20, 10), thumb=(-4, 2, 4)), 'L': dict(index=(10, 14, 8), middle=(14, 16, 9), ring=(18, 20, 10), pinky=(16, 20, 10), thumb=(-4, 2, 4))}, wear=straps, below=True)
-    e.rotation_euler = [math.radians(v) for v in (-78, 6, 14)]; e.location = (0, -.9, -1.9); lamp((2.6, 2.6, -2.4), (-.3, .6, -1.7), 150, .30, (.62, .78, 1)); lamp((-1.6, -.9, .4), (-.2, .5, -1.6), 34, .4, (1, .13, .06)); moon((.9, .2, .35), 1.1); camera((-.02, 1.20, -.02), (-.16, .55, -1.66), 23, 2.8, (-.42, .80, -1.74), 168); lamp((-1.5, 1.6, -2.6), (-.42, .82, -1.75), .8, .25, (.55, .74, 1))
+    e.rotation_euler = [math.radians(v) for v in (-78, 6, 14)]; e.location = (0, -.9, -1.9); lamp((2.6, 2.6, -2.4), (-.3, .6, -1.7), 150, .30, (.62, .78, 1)); lamp((-1.6, -.9, .4), (-.2, .5, -1.6), 34, .4, (1, .13, .06)); moon((.9, .2, .35), 1.1); camera((-.02, 1.20, -.02), (-.16, .55, -1.66), 23, 2.8, (-.42, .80, -1.74), 168); S.camera.data.shift_y = .072; lamp((-1.5, 1.6, -2.6), (-.42, .82, -1.75), .8, .25, (.55, .74, 1))
 def s12():
     """Three parachutes against the moon: blue, orange and green, already far apart."""
     S.view_settings.exposure = 0.45
@@ -192,7 +192,7 @@ def s13():
         c, ax = friends.held(e, side); ax = ax if ax.z > 0 else -ax; low = S.ray_cast(dg, V(k * .092, -1, 1.345), V(0, 1, 0))[1]; q = [low + V(0, -.016, 0), low + V(k * .004, -.030, .075), V(k * .115, min(low.y - .02, -.06), 1.53), c - ax * .05, c, c + ax * .05, V(k * .235, c.y + .01, 2.45)]; d = np.r_[0, np.cumsum([(q[i + 1] - q[i]).length for i in range(6)])]; u = np.linspace(0, d[-1], 60); p = np.stack([np.interp(u, d, [v[i] for v in q]) for i in range(3)], 1)
         for _ in range(5): p[1:-1] = (p[:-2] + p[2:] + 2 * p[1:-1]) / 4
         band(p, np.tile([0, -1., 0], (60, 1)), .0135, web, 0); buckle(p[1] + [0, -.006, 0], np.array([0, 0, 1.]), np.array([0, -1., 0]), .026, .022, steel)
-    lamp((.16, -.46, 1.26), (0, -.05, 1.62), 1.0, .16, (.50, 1, .58)); lamp((1.4, 1.5, 2.3), (0, 0, 1.6), 42, .3, (.62, .78, 1)); lamp((1.3, -1.3, 2.1), (0, 0, 1.6), 9, .5, (.56, .72, 1)); camera((-.34, -1.86, 1.52), (.02, 0, 1.725), 38, 1.8, (.01, -.07, 1.66), 4)
+    lamp((.16, -.46, 1.26), (0, -.05, 1.62), .9, .30, (.80, 1, .84)); lamp((1.4, 1.5, 2.3), (0, 0, 1.6), 42, .3, (.62, .78, 1)); lamp((1.3, -1.3, 2.1), (0, 0, 1.6), 9, .5, (.56, .72, 1)); camera((-.34, -1.86, 1.52), (.02, 0, 1.725), 38, 1.8, (.01, -.07, 1.66), 4)
 def s14():
     """Branches in the dark: the last moment before the blow."""
     S.view_settings.exposure = .75
@@ -204,7 +204,7 @@ def s14():
     camera((0, 0, 0), (.25, 2.4, -.75), 24, 2.4, (.2, 1.7, -.5), 18)
 def s15():
     """Grey morning: Ali on his back in the moss, opening his eyes."""
-    sky('misty_8k', .40, 60, .75, back=.9, sat=.8); r = random.Random(7); near = lambda x, y: np.exp(-((x / .55) ** 2 + ((y - .1) / 1.2) ** 2)); g, z = ground(16, 460, lambda x, y: near(x, y) * .9, 1.7, .045, .8); b = bark_look(.8)
+    sky('misty_8k', .40, 60, .75, back=.9, sat=.8); r = random.Random(7); near = lambda x, y: np.exp(-((x / .55) ** 2 + ((y - .1) / 1.2) ** 2)); g, z = ground(16, 460, lambda x, y: near(x, y) * .9, 1.7, .045, .8); b = bark_look(.8); friends.MESSY['ali'] = 1.
     e = friend('ali', {'spine__004': (-10, 0, 0), 'spine__005': (-4, -16, 0), 'spine__006': (-4, -34, -6), 'thigh_L': (-16, 0, 6), 'shin_L': (30, 0, 0), 'thigh_R': (-3, 0, -5)}, {'browInnerUp': .45, 'eyeBlinkLeft': .42, 'eyeBlinkRight': .46, 'jawOpen': .05}, gaze=(-4, 4), at=(0, 0, 0), hands={'R': ((-.40, -.02, .96), (.05, -.05, -1), (-.6, -.8, 0), (-.66, .06, 1.12)), 'L': ((.40, -.04, .97), (-.05, -.10, -1), (.6, -.8, 0), (.66, .06, 1.12))}, grip={'R': RELAX, 'L': RELAX}, wear=straps, below=True)
     e.matrix_world = Matrix.Translation((.05, -1.42, .135)) @ Matrix.Rotation(math.radians(-88), 4, 'X') @ Matrix.Rotation(math.radians(0), 4, 'Z'); clear = lambda x, y: abs(x) > .42 or y > .62 or y < -1.7; cam = lambda x, y: math.hypot(x + 1.2, y + .65) > .55
     scatter(kit('fern_02'), 34, ((-3.5, 4.5), (-1.5, 5.5)), z, r, (.8, 1.5), lambda x, y: (abs(x) > .75 or y > 1.0) and cam(x, y)); scatter(kit('dry_branches_medium_01'), 22, ((-2, 3), (-1.6, 3)), z, r, (.6, 1.1), clear); scatter(kit('bark_debris_01'), 14, ((-1.5, 2), (-1.5, 2)), z, r, (.6, 1.), clear); scatter(kit('fern_02', ('_a', '_d')), 16, ((-1.0, 1.6), (.62, 1.9)), z, r, (.5, .9), lambda x, y: cam(x, y)); scatter(kit('rock_moss_set_01'), 5, ((1.0, 4), (1.2, 4)), z, r, (.22, .4), clear, .08); [put(k, (x, y, z(x, y) - .02), (0, 0, a), 1.) for k, x, y, a in ((kit('pine_roots')[0], 1.2, 1.1, 30), (kit('pine_roots')[1], 1.8, -.2, 100))]

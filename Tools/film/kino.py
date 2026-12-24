@@ -133,6 +133,50 @@ def act(f):
     for n in ('Blink.L', 'Blink.R', 'ACT-Eyebrow_Inner.L', 'ACT-Eyebrow_Inner.R', 'ACT-Eyebrow_Outer.L', 'ACT-Eyebrow_Outer.R', 'ACT-Eyebrow_Mid', 'MSTR-TGT-Eyes'): B[n].keyframe_insert('location', frame=f)
     WRIST.rotation_mode = 'QUATERNION'; hand(p, D_ + Vector((0, 0, -.16 * (1 - g))), T_ + Vector((.08 * (1 - g), .20 * (1 - g), 0))); key(WRIST, f, 'location', 'rotation_quaternion'); key(MUG, f, 'location', 'rotation_quaternion')
 
+# ---- the other arm: in his own film it is a machine. Here it is the mirror picture of his right one, worked out for a pose of its own every few frames
+import numpy as np
+ARM_STEP = 6
+def warm(f):   # his left hand is held out to the fire, open; when the radio speaks it stops and closes a little. All is written for the right one, seen in the mirror
+    t = (f - 1) / FPS; h1 = smooth((t - HEAR - .15) / .9); at = Vector((-.190, -.370, 1.350)) + Vector((.004 * nz(t, 91, .7), .006 * nz(t, 92, .6) + .022 * h1, .006 * nz(t, 93, .7) - .012 * h1)); d = Vector((.14, -.34, .90 - .12 * h1)).normalized(); n = Vector((.12, -.86, -.42)); hand(at, d, d.cross(n)); elbow((-.60, .16, .80))
+    for k_, v in LEFTY.items(): eul(k_, *(x + (13 * h1 if i == 0 and 'Thumb' not in k_ else 0) + (1.5 * nz(t, 95 + len(k_), .9) if i == 0 else 0) for i, x in enumerate(v)))
+    bpy.context.view_layer.update()
+LEFTY = {**{f'FK-Finger_{n}{k}.R': (g,) for n, q in (('Index', (4, 12, 8)), ('Middle', (8, 14, 9)), ('Ring', (12, 17, 10)), ('Pinky', (15, 18, 12))) for k, g in zip((1, 2, 3), q)}, 'FK-Finger_Thumb1.R': (-6, 0, 8), 'FK-Finger_Thumb2.R': (14,), 'FK-Finger_Thumb3.R': (12,)}
+def left_arm():
+    src = [(D.objects['GEO-einar_jacket_main'], SEAM), (D.objects['GEO-einar_glove'], None), (D.objects['GEO-einar_fingers'], None), (D.objects['GEO-einar_jacket_tape'], None)]; Q = B['Properties_Character_Einar']; keep = {n: tuple(B[n].rotation_euler) for n in LEFTY}
+    for o, cut in src:
+        at = o.data.attributes.new('RestX', 'FLOAT', 'POINT'); at.data.foreach_set('value', np.array([v.co.x for v in o.data.vertices], 'f'))
+    keys = [f for f in range(1, LAST + ARM_STEP, ARM_STEP) if len(frames()) > 20 or any(abs(f - g) <= ARM_STEP for g in frames())]; made = {}
+    Q['Quality'] = 3; RIG.update_tag()
+    pole = next(x for x in ('IK-POLE-UpperArm.R', 'IK-POLE-P-UpperArm.R') if x in B); was = B[pole].matrix_basis.copy()
+    for f in keys:
+        S.frame_set(f); act_pose(f); warm(f); dg = None
+        for o, _ in src: o.hide_viewport = False
+        bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get()
+        for o, cut in src:
+            e = o.evaluated_get(dg)
+            if o not in made:
+                me = D.meshes.new_from_object(e, preserve_all_data_layers=True, depsgraph=dg); x = np.empty(len(me.vertices), 'f'); me.attributes['RestX'].data.foreach_get('value', x); co = np.empty(len(me.vertices) * 3, 'f'); me.vertices.foreach_get('co', co)
+                n = link(D.objects.new('Left_' + o.name[10:], me)); n.matrix_world = Matrix.Scale(-1, 4, Vector((1, 0, 0))) @ o.matrix_world; n.shape_key_add(name='Basis'); made[o] = n
+                if cut is not None:   # the body of the coat is his own; only the sleeve is taken, from a little inside the armhole
+                    g = n.vertex_groups.new(name='Sleeve'); g.add([int(i) for i in np.nonzero(x < cut)[0]], 1., 'REPLACE'); k = n.modifiers.new('Sleeve', 'MASK'); k.vertex_group = 'Sleeve'
+            n = made[o]; me = e.to_mesh(preserve_all_data_layers=False, depsgraph=dg); co = np.empty(len(me.vertices) * 3, 'f'); me.vertices.foreach_get('co', co); e.to_mesh_clear(); b = n.shape_key_add(name=f'F{f}'); b.data.foreach_set('co', co)
+        for o, _ in src: o.hide_viewport = True
+    for n in made.values():
+        for i, f in enumerate(keys):
+            b = n.data.shape_keys.key_blocks[f'F{f}']
+            for q, v in ((f - ARM_STEP, 0.), (f, 1.), (f + ARM_STEP, 0.)): b.value = v; b.keyframe_insert('value', frame=q)
+        for c in curves_of(n.data.shape_keys.animation_data):
+            for q in c.keyframe_points: q.interpolation = 'LINEAR'
+    B[pole].matrix_basis = was
+    for n, v in keep.items(): B[n].rotation_euler = v
+    Q['Quality'] = 0; RIG.update_tag(); S.frame_set(keys[0])
+SEAM = -.150
+def curves_of(ad):
+    act_ = ad.action
+    if hasattr(act_, 'fcurves'): return list(act_.fcurves)
+    return [c for l in act_.layers for s_ in l.strips for b in s_.channelbags for c in b.fcurves]
+def act_pose(f): MUG.matrix_world = W_ @ WRIST.matrix @ MUG_IN_HAND
+
 # ---- light, air, camera
 def skin():   # the skin was painted for another renderer: here the blood under it shines through too strongly
     for n in ('einar.skin', 'einar.skin.fingers'):
@@ -152,20 +196,35 @@ FACE = Vector((0, -.12, 1.62))
 def lights():
     global LAMPS
     LAMPS = [lamp('AREA', (.42, -1.05, .98), FACE, 15., .34, (1., .60, .32), 'Fire'), lamp('AREA', (-.10, -.95, .80), FACE, 5., .22, (1., .54, .26), 'Fire2'), lamp('AREA', (-1.3, .85, 2.25), FACE, 42., .8, (.58, .76, 1.), 'Moon'), lamp('AREA', (-1.5, -.9, 1.9), FACE, 7., 1.6, (.55, .72, 1.), 'Sky'), lamp('AREA', (1.25, 1.0, 2.2), FACE, 22., .7, (.58, .76, 1.), 'Moon2')]
+def eyes():   # the front of the eye is clear glass without a shadow; the flames are too near and would lie on it as a long smear, so it gets a small light of its own
+    t = D.materials['eyes_shell'].node_tree; out = next(x for x in t.nodes if x.type == 'OUTPUT_MATERIAL' and x.is_active_output); b = t.nodes['Bump']; fr, gl, tr, mx = node(t, 'ShaderNodeFresnel', IOR=1.38), node(t, 'ShaderNodeBsdfGlossy', Roughness=.035), node(t, 'ShaderNodeBsdfTransparent'), node(t, 'ShaderNodeMixShader')
+    for x in (fr, gl): t.links.new(b.outputs[0], x.inputs['Normal'])
+    t.links.new(fr.outputs[0], mx.inputs[0]); t.links.new(tr.outputs[0], mx.inputs[1]); t.links.new(gl.outputs[0], mx.inputs[2]); t.links.new(mx.outputs[0], out.inputs[0])
+    t = D.materials['eyes.white'].node_tree; q = t.nodes['Principled BSDF'].inputs['Base Color']; src = q.links[0].from_socket; h = node(t, 'ShaderNodeHueSaturation', Saturation=.42, Value=.92); t.links.new(src, h.inputs['Color']); t.links.new(h.outputs[0], q)
+    glass = [o for o in D.objects if 'cornea' in o.name or 'meniscus' in o.name]; no, only = D.collections.new('NoFire'), D.collections.new('Glass')
+    for o in glass: no.objects.link(o); only.objects.link(o)
+    for c in no.collection_objects: c.light_linking.link_state = 'EXCLUDE'
+    for o in LAMPS: o.light_linking.receiver_collection = no
+    global GLINT; k = GLINT = lamp('AREA', (.62, -1.55, 2.02), FACE, 9., .11, (1., .80, .58), 'Glint'); k.light_linking.receiver_collection = only
+def glint():   # it stands where it shows in the upper part of the iris while he listens and looks up
+    at = Vector()
+    for f in (70, 110):
+        S.frame_set(f); act(f); shoot(f); e = (W_ @ B['Blink.R'].matrix).translation.lerp((W_ @ B['Blink.L'].matrix).translation, .5); g = ((W_ @ B['MSTR-TGT-Eyes'].matrix).translation - e).normalized(); v = (CAM.location - e).normalized(); n = (g + Vector((-.12, 0, .10))).normalized(); at += (e + (2 * n.dot(v) * n - v) * 1.5) / 2
+    GLINT.location = at; look(GLINT, FACE); GLINT.data.use_shadow = False; GLINT.data.cycles.use_multiple_importance_sampling = False; print('GLINT', [round(x, 2) for x in at], flush=True)
 def flicker(f):
     t = f / FPS
     for k, o in enumerate(LAMPS[:2]): q = 1 + .20 * nz(t, 20 + k, 3.1) + .16 * nz(t, 30 + k, 7.7); o.data.energy = (15., 5.)[k] * q; o.data.keyframe_insert('energy', frame=f); o.location = Vector(((.42, -1.05, .98), (-.10, -.95, .80))[k]) + Vector((nz(t, 40 + k, 4.), nz(t, 50 + k, 4.), nz(t, 60 + k, 4.))) * .035; o.keyframe_insert('location', frame=f)
 def camera():
     global CAM
-    CAM = link(D.objects.new('KinoCam', D.cameras.new('KinoCam'))); S.camera = CAM; c = CAM.data; c.sensor_width = 36.; c.lens = 56.; c.dof.use_dof = True; c.dof.aperture_fstop = 1.7; c.dof.aperture_blades = 9; c.dof.aperture_rotation = .3; c.dof.aperture_ratio = 1.35; c.clip_start = .02   # the bokeh of a film lens stands upright
+    CAM = link(D.objects.new('KinoCam', D.cameras.new('KinoCam'))); S.camera = CAM; c = CAM.data; c.sensor_width = 36.; c.lens = 43.; c.dof.use_dof = True; c.dof.aperture_fstop = 1.7; c.dof.aperture_blades = 9; c.dof.aperture_rotation = .3; c.dof.aperture_ratio = 1.35; c.clip_start = .02   # the bokeh of a film lens stands upright
 def shoot(f):
-    t = (f - 1) / FPS; k = smooth(t / 5.6); CAM.location = Vector((.30, -1.42, 1.505)).lerp(Vector((.255, -1.28, 1.53)), k) + Vector((nz(t, 71, .55), nz(t, 72, .55), nz(t, 73, .7))) * .006; at = Vector((-.012, -.16, 1.565)) + Vector((nz(t, 74, .6), 0, nz(t, 75, .6))) * .004; look(CAM, at)
+    t = (f - 1) / FPS; k = smooth(t / 5.6); CAM.location = Vector((.30, -1.42, 1.505)).lerp(Vector((.255, -1.28, 1.53)), k) + Vector((nz(t, 71, .55), nz(t, 72, .55), nz(t, 73, .7))) * .006; at = Vector((-.005, -.16, 1.512)) + Vector((nz(t, 74, .6), 0, nz(t, 75, .6))) * .004; look(CAM, at)
     CAM.data.dof.focus_distance = ((W_ @ B['Blink.L'].matrix).translation - CAM.location).length; key(CAM, f, 'location', 'rotation_euler'); CAM.data.dof.keyframe_insert('focus_distance', frame=f)
 def sparks():
     m = D.materials.new('Spark'); m.use_nodes = True; t = m.node_tree; t.nodes.clear(); e = node(t, 'ShaderNodeEmission', Strength=60.); e.inputs[0].default_value = (1., .30, .06, 1); t.links.new(e.outputs[0], node(t, 'ShaderNodeOutputMaterial').inputs[0]); r = random.Random(9); me = None
     for i in range(70):
         if me is None:
-            bpy.ops.mesh.primitive_uv_sphere_add(segments=12, ring_count=8, radius=1.); me = bpy.context.object.data; me.materials.append(m); D.objects.remove(bpy.context.object)
+            import bmesh; q = bmesh.new(); bmesh.ops.create_uvsphere(q, u_segments=12, v_segments=8, radius=1.); me = D.meshes.new('Spark'); q.to_mesh(me); q.free(); me.materials.append(m)
         o = link(D.objects.new(f'Spark{i}', me)); born = r.uniform(-2.2, 4.8); life = r.uniform(1.2, 2.6); x, y = r.uniform(-.55, .75), r.choice((r.uniform(-1.12, -.62), r.uniform(.25, 1.6))); v = r.uniform(.28, .60); size = r.uniform(.0005, .0012); q = r.uniform(0, 99)
         for f in range(1, LAST + 2, 2):
             u = (f - 1) / FPS - born; s = size * smooth(u / .15) * (1 - smooth((u - life + .5) / .5)) if 0 < u < life else 0.; o.location = (x + .10 * nz(u, q, .9), y + .07 * nz(u, q + 3, .9), 1.02 + v * u + .05 * nz(u, q + 5, 1.4)); o.scale = [max(s, 1e-6)] * 3; key(o, f, 'location', 'scale')
@@ -188,9 +247,9 @@ def drift(f):
     for k, o in enumerate(VEILS): p = MUG.matrix_world @ Vector((0, 0, .030)); o.location = p + Vector(((k - 1.5) * .008, (k - 1.5) * .010, 0)); o.rotation_euler = (.0, .10 * nz(f / FPS, 80 + k, .5), math.atan2(CAM.location.x - p.x, -(CAM.location.y - p.y)) + (k - 1.5) * .25); key(o, f, 'location', 'rotation_euler')
 def near(f): return len(frames()) > 20 or any(abs(f - g) < 3 for g in frames())   # a look at a few frames poses only those
 def build():
-    skin(); world(); lights(); camera(); sparks(); steam()
+    skin(); world(); lights(); eyes(); camera(); sparks(); steam(); glint()
     for f in range(1, LAST + 2): (S.frame_set(f), act(f), flicker(f), shoot(f), drift(f)) if near(f) else None
-    quiet(False)
+    left_arm(); quiet(False)
 def setup():
     W, H = map(int, a.size.split('x')); r = S.render; r.engine = 'CYCLES'; r.resolution_x, r.resolution_y, r.resolution_percentage = W, H, 100; r.use_compositing = r.use_sequencer = False; r.use_simplify = False; r.use_motion_blur = True; r.motion_blur_shutter = .5; r.use_persistent_data = False; r.image_settings.file_format = 'PNG'; r.image_settings.color_depth = '16'; r.film_transparent = False
     c = S.cycles; c.samples = a.samples; c.use_adaptive_sampling = True; c.adaptive_threshold = .012; c.use_denoising = True; c.denoiser = 'OPENIMAGEDENOISE'; c.denoising_prefilter = 'ACCURATE'; c.max_bounces = 10; c.transparent_max_bounces = 24; c.caustics_reflective = c.caustics_refractive = False; c.sample_clamp_indirect = 6.; c.device = 'CPU'

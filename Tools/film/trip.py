@@ -58,7 +58,7 @@ def s293():
     def go(t, f):
         heed(n, t, 5, -.03, turn=.06)
         for g in (f - 1, f, f + 1): n.rider.tell(g, (.05, .0))
-        tip = Vector((2.72, -.80, 1.30)); k.location = tip + Vector((-.004, 0, -.012)); k.rotation_quaternion = Euler((0, math.pi / 2, 0)).to_quaternion() @ Euler((0, 0, 7.5 * t)).to_quaternion(); w = [n.hand('R', tip, (-.62, -.15, .62), (.55, .45, .65), .175), n.hand('L', (3.36, -1.485, 1.40), (.45, -.10, .88), (-.55, .80, .1), .16)]
+        tip = Vector((2.72, -.80, 1.30)); k.location = tip + Vector((-.004, -.024, -.016)); k.rotation_quaternion = Euler((0, math.pi / 2, 0)).to_quaternion() @ Euler((0, 0, 7.5 * t)).to_quaternion(); w = [n.hand('R', tip, (-.62, -.15, .62), (.55, .45, .65), .175), n.hand('L', (3.36, -1.485, 1.40), (.45, -.10, .88), (-.55, .80, .1), .16)]
         at = Vector((1.02 + .03 * t, -1.12, 1.50)); to = Vector((3.0, -.93, 1.40)); look(at, to, 0, .16, t, 133); L.data.dof.focus_distance = (at - Vector((2.92, -.98, 1.55))).length; return [k, *w]
     return go
 def s294():
@@ -82,6 +82,9 @@ def s295():
         heed(n, t, 5, .10); q = 3 * ease((t - .8) / 2.4); i = min(2, int(q)); tip = way[i].lerp(way[i + 1], q - i)
         at = Vector((c.x - .19, c.y - .150 + .002 * t, c.z + .70 - .014 * t)); to = c + Vector((-.19, -.125, 0)); look(at, to, 0, .15, t, 135); L.data.dof.focus_distance = (at - to).length; return [rests(n, 'L', (-.34, c.y - .16, DESK.z + .010), (.10, .90, -.42), -1), n.hand('R', tip, (.02, .80, -.60), (.0, -.62, .78), .175)]
     return go
+def dark_shoes():   # his light brown shoes look like bare feet from afar
+    for m in {s.material for o in bpy.data.objects if o.type == 'MESH' for s in o.material_slots if s.material and 'Eli_body' in s.material.name}:
+        t = m.node_tree; b = t.nodes['Principled BSDF'].inputs['Base Color']; g, s, c, x = (t.nodes.new('ShaderNode' + k) for k in ('TexCoord', 'SeparateXYZ', 'Math', 'Mix')); x.data_type = 'RGBA'; x.blend_type = 'MULTIPLY'; c.operation = 'LESS_THAN'; c.inputs[1].default_value = .062; t.links.new(g.outputs['Generated'], s.inputs[0]); t.links.new(s.outputs['Z'], c.inputs[0]); t.links.new(c.outputs[0], x.inputs[0]); q = [i for i in x.inputs if i.type == 'RGBA']; q[1].default_value = (.22, .17, .14, 1); t.links.new(b.links[0].from_socket, q[0]); t.links.new(next(o for o in x.outputs if o.type == 'RGBA'), b)
 def far_side():   # seen past the plane: a wooded spit, then two ranges
     q = random.Random(4)
     for k, (a0, a1, d, h) in enumerate(((.10, 1.30, 420, 16), (-.2, 1.5, 1500, 95), (-.3, 1.6, 3200, 260))):
@@ -94,6 +97,7 @@ def s296():
     doors = hangar(); hall_things(); dawn(Vector((.94, .28, .09)), 5., .5); e = parked(); L = camera(30, 5.); mesh('Out', *box(160, 9000, -6000, 6000, -.6, -.5), evening_water(), False); far_side()
     for o, s in zip(doors, (-1, 1)): o.location.y = s * 5.6
     x, y = e.location.x, e.location.y; r = beside('Rauf', x - .55, y - 1.55, math.pi / 2, .10, .90); a = beside('You', x - 1.9, y - 2.5, .35, .02, .90); n = beside('Nigar', x + 1.9, y - 1.75, 2.6, .02, .90); bag, q = bring('Pack'); PARTS[bag.name] = q; rod = mesh('Rod', *tube([(0, 0, -.55), (0, 0, .2), (0, 0, 1.0), (0, .02, 1.75)], [.012, .009, .005, .002], 8), paint('Rod', (.035, .06, .045), .25)); rod.rotation_mode = 'QUATERNION'; metal = paint('Reel', (.55, .55, .54), .3, 1.); mesh('Cork', *join([tube([(0, 0, -.55), (0, 0, -.22)], .019, 14), tube([(0, 0, -.12), (0, 0, .16)], .018, 14)]), paint('Cork', (.52, .32, .16), .85), True, rod); mesh('ReelBody', *join([tube([(-.045, .062, -.17), (.045, .062, -.17)], .043, 20), tube([(-.058, .062, -.17), (-.046, .062, -.17)], .052, 24), tube([(.046, .062, -.17), (.058, .062, -.17)], .052, 24), tube([(0, .012, -.17), (0, .03, -.17)], .012, 8), tube([(.058, .062, -.17), (.075, .062, -.17), (.075, .062, -.115), (.10, .062, -.115)], .006, 8)]), metal, True, rod); rings = [(.35, .030), (.75, .022), (1.15, .015), (1.5, .010)]; mesh('Rings', *join([tube([(s * math.cos(a), .012 + s + s * math.sin(a), h) for a in np.linspace(0, 6.2832, 13)], .0018, 5) for h, s in rings]), metal, True, rod); mesh('Line', *tube([(0, .10, -.15)] + [(0, .012 + s, h) for h, s in rings] + [(0, .03, 1.74)], .0009, 4), paint('LineF', (.8, .8, .75), .3), False, rod)
+    dark_shoes()
     for b in (r, a, n): b.curl('L', .7, .55); b.curl('R', .7, .55); b.pose(Stand=1)
     lamp('AREA', (x + .5, y - 5.5, 3.2), (x - .3, y - 1.5, 1.2), 160, 1.6, (1., .80, .58))
     def go(t, f):

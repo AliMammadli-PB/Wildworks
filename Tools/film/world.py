@@ -80,11 +80,11 @@ def haven(name, pick=None, haze=False):
         w = o.matrix_world.copy(); o.parent = None; o.data.transform(w.to_3x3().to_4x4()); o.matrix_world = Matrix(); c = np.empty(len(o.data.vertices) * 3, np.float32); o.data.vertices.foreach_get('co', c); c = c.reshape(-1, 3); o['tall'] = float(c[:, 2].max()); out.append(o)
     [bpy.data.objects.remove(o) for o in new if o not in out]; return out
 def far_fir(k):   # a fir of about 1500 triangles for woods seen from the air: whorls of drooping boughs, one metre tall
-    r = np.random.default_rng(100 + k); v, f = [], []; n = 26
+    r = np.random.default_rng(100 + k); v, f = [], []; n = 40
     for w in range(n):
-        u = .07 + .93 * (w / n) ** .92; reach = (.185 + .03 * r.random()) * (1 - u) ** .82 + .008; arms = r.integers(6, 9); a0 = r.random() * 6.28
+        u = .07 + .93 * (w / n) ** .92; reach = (.185 + .03 * r.random()) * (1 - u) ** .82 + .008; arms = r.integers(9, 13); a0 = r.random() * 6.28
         for b in range(arms):
-            a = a0 + 6.283 * b / arms + r.normal(0, .16); l = reach * r.uniform(.72, 1.15); d, s = np.array([np.cos(a), np.sin(a), 0]), np.array([-np.sin(a), np.cos(a), 0]); wide = l * r.uniform(.26, .36) + .006; drop = l * r.uniform(.22, .42); o = np.array([0, 0, u]); i = len(v)
+            a = a0 + 6.283 * b / arms + r.normal(0, .25); l = reach * r.uniform(.50, 1.22); d, s = np.array([np.cos(a), np.sin(a), 0]), np.array([-np.sin(a), np.cos(a), 0]); wide = l * r.uniform(.13, .22) + .004; drop = l * r.uniform(.15, .55); o = np.array([0, 0, min(.985, u + r.normal(0, .016))]); i = len(v)
             v += [o + [0, 0, .014], o + d * l * .45 + s * wide - [0, 0, drop * .42], o + d * l * .45 - s * wide - [0, 0, drop * .42], o + d * l * .5 + [0, 0, .010 - drop * .28], o + d * l - [0, 0, drop], o + d * l * .78 + s * wide * .8 - [0, 0, drop * .98], o + d * l * .78 - s * wide * .8 - [0, 0, drop * .98]]; f += [(i, i + 1, i + 3), (i, i + 3, i + 2), (i + 3, i + 1, i + 5), (i + 3, i + 5, i + 4), (i + 3, i + 4, i + 6), (i + 3, i + 6, i + 2)]
     tv, tf = tube([(0, 0, -.02), (0, 0, .5), (0, 0, .97)], [.013, .008, .002], 6); i = len(v); v += [tuple(p) for p in tv]; f += [tuple(q + i for q in p) for p in tf]; o = mesh(f'FarFir{k}', v, f, None, False); m = bpy.data.materials.get('FarFir')
     if not m:

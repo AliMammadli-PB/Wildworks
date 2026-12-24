@@ -46,7 +46,7 @@ SHOTS[521] = s521
 def carried_lamp(shot, watts, rgb, at=(.10, -.35, -.25)):   # the lamp of the one through whose eyes we look
     def made(): go = shot(); lamp('POINT', at, (0, 0, -3), watts, .05, rgb, parent=cam); return go
     return made
-SHOTS[512] = carried_lamp(SHOTS[512], 14, (1., .84, .66)); SHOTS[516] = carried_lamp(SHOTS[516], 75, (.84, 1., .84), (.30, .05, -1.3)); EXPOSE[512] = 1.4; EXPOSE[516] = 2.
+SHOTS[512] = carried_lamp(SHOTS[512], 14, (1., .84, .66)); EXPOSE[512] = 1.4
 _birds = SHOTS[506]
 def s506():   # the landing light is on: out of the dark they come white
     go = _birds(); e = next(o for o in bpy.data.objects if o.name in PARTS and 'Plane_Propeller' in PARTS[o.name]); lamp('SPOT', (2.6, -.5, -.35), (40, 0, 1.5), 60000, .1, (1., .95, .86), .9, parent=e); return go
@@ -58,9 +58,9 @@ def s522():
     blue = [o for o in bpy.data.objects if o.name in PARTS and o.type == 'EMPTY' and o.name.startswith('CanopyBlue')]
     def go(t, f):
         out = step(t, f); hang(c3, n.root, 'Nigar', T0 + t, f, 5, 17); p = y.root.location; w = riser_grip(n); n.pose(f, Hang=1)
-        for cloth_, who_, off, gone in ((blue[0], r.root, Vector((-46 - 14 * t, 8 + 6 * t, 9.5 - 4.6 * t)), 3.4), (c3, n.root, Vector((-60 - 13 * t, 48 + 9 * t, 10.5 - 3.9 * t)), 4.6)):
+        for cloth_, who_, off, gone in ((blue[0], r.root, Vector((-46 - 14 * t, 8 + 6 * t, 9.5 - 4.6 * t)), 2.5), (c3, n.root, Vector((-60 - 13 * t, 48 + 9 * t, 10.5 - 3.9 * t)), 3.6)):
             cloth_.location = who_.location = p + m @ off; s = 1. if t < gone else .0001; cloth_.scale = who_.scale = [s] * 3
-        k = ease((t - .4) / .5); a = ease((t - 2.6) / .7); y.bend('head', (0, 1, 0), -.10 * k + .06 * a); y.bend('neck01', (0, 0, 1), .32 * k - .75 * a); y.rider.tell(f, (.18 * k - .40 * a, .06)); y.pose(f, Hang=1); return out + [c3, n.root, *w]
+        k = ease((t - .4) / .5); a = ease((t - 1.8) / .7); y.bend('head', (0, 1, 0), -.10 * k + .06 * a); y.bend('neck01', (0, 0, 1), .32 * k - .75 * a); y.rider.tell(f, (.18 * k - .40 * a, .06)); y.pose(f, Hang=1); return out + [c3, n.root, *w]
     return go
 SHOTS[522] = s522
 def moon(az, up, size=.9, bright=9.):   # a low moon that stands in the picture: the light comes from it, and those before it are black shapes with a bright edge
@@ -88,3 +88,14 @@ def against_moon(shot, aside, up, energy=3.):   # the moon stands a little to on
         return lambda t, f: go(t, f) + follow()
     return made
 SHOTS[503] = against_moon(SHOTS[503], 13., 5.5, 2.2); SHOTS[507] = against_moon(SHOTS[507], 24., 12., 2.4)
+def s516():
+    """From beside the trees: the green cloth comes down against the moon, the man under it breaks through the boughs and hangs"""
+    light(SUN, 5.); wood(); x, y = LAND_; g = land(x, y); c = canopy('Torn'); you = Body('You'); you.rider.bare = True; you.rider.mood = 1.; dark_shoes(); camera(30); aim = Vector((x, -y, g + 6.)); at = Vector((x - 5.6, -y - 6.4, g + 4.4)); d = (aim - at).normalized(); follow = moon(math.degrees(math.atan2(d.x, d.y)) + 13, 24., 1.); bpy.data.objects['Moon'].data.energy = 2.2; rnd = random.Random(3); lamp('AREA', at + Vector((-1.5, 2.5, 3.)), aim, 260, 2., (.62, .78, 1.))
+    side = -2.3 * d.cross(Vector((0, 0, 1))).normalized(); lamp('SPOT', at + Vector((0, 0, 1.2)), aim + side - Vector((0, 0, .5)), 1100, .5, (.70, .84, 1.))   # he hangs before the sky, not before the tree
+    if FINAL: boughs(rnd, g)
+    def go(t, f):
+        q = max(0., t - .95); fall = 12.5 - 7.2 * t if q == 0 else 5.66 + .30 * math.exp(-3.5 * q) * math.cos(9 * q) - .30; sway = .10 * math.exp(-1.2 * q) * math.sin(5.5 * q) if q else .05 * wobble(4, t, 3.); p = Vector((x + 2.4 * sway, -y, g + fall)) + side; r = Euler((sway, .6 * sway, -1.2 + .25 * math.sin(1.4 * t))).to_quaternion(); you.root.location = p; you.root.rotation_quaternion = r
+        c.location = p; c.rotation_quaternion = r; s = 1 - .55 * ease(q / .8); c.scale = (s, s, 1 - .22 * ease(q / .9)); kick = .5 * math.sin(9 * t) * (1 if not q else math.exp(-2 * q)); you.bend('spine01', (0, 1, 0), .15 + .2 * kick); you.pose(f, Hang=.75, Sit=.25); w = riser_grip(you)
+        look(at, Vector((x, -y, g + mix(7.6, 6.2, ease(t / 1.1)))), 0, .3 + 3. * math.exp(-5 * q) * (q > 0), t, 25, 1.6); return [you.root, c, *w, *follow()]
+    return go
+SHOTS[516] = s516; SECONDS[516] = 2.6; EXPOSE[516] = 1.2

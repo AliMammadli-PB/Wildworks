@@ -40,5 +40,18 @@ def s265():   # the desk by night, a hand on the switch
     y=p['You']; y.curl('R',.5,.35); L=camera(48,2.8); mats['SetDial'].node_tree.nodes['Principled BSDF'].inputs['Emission Strength'].default_value=2.4; R_=Euler((0,0,1.05)).to_matrix(); O=SET+Vector((0,.10,0)); K=O+R_@Vector((.17,-.225,.055))
     def go(t,f): heed(y,t,2,.1); at=O+R_@Vector((-.42,-1.0,.36)); look(at,O+R_@Vector((.05,-.20,.13)),0,.1,t,7); L.data.dof.focus_distance=.85; return [y.hand('R',K,R_@Vector((-.1,.95,-.2)),(.1,-.1,1),.16)]
     return go
-for n,x in ((261,.6),(262,.6),(263,.0),(264,.2),(265,.7)): SHOTS[n]=globals()[f's{n}']; SECONDS[n]=6; EXPOSE[n]=x
+def s266():   # the friends come for him: the boat under the lighthouse, first light
+    dawn(Vector((-.60,.80,.12)),4.,.6); mesh('Out',*box(-4000,4000,-3000,9000,-.6,-.12),evening_water(),False); e=empty('BoatAt'); old=set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=str(ROOT/'Art/genesis/found/GX_MotorBoat.glb')); [setattr(o,'parent',o.parent or e) for o in bpy.data.objects if o not in old and o!=e]; wake(e); mats['Foam'].node_tree.nodes['Principled BSDF'].inputs['Alpha'].default_value=.16
+    p={}
+    for w,at in (('Ilkin',(-2.02,.38,.47)),('Rauf',(-2.02,-.34,.47)),('Nigar',(.60,-.31,.45))): b=p[w]=Body(w,e); b.root.location=at; b.pose(Sit=1)
+    b=p['Nigar']; b.curl('L',.75,.5); b.curl('R',.75,.5); p['Ilkin'].curl('L',.35,.3); p['Ilkin'].curl('R',.35,.3); p['Rauf'].curl('L',.35,.3); p['Rauf'].curl('R',.05,.05)
+    for k,(a,far,size,turn) in enumerate(((157.,330,2.6,.4),(163.,380,3.0,1.9),(150.5,420,2.2,2.6),(170.,420,2.6,.9))): a=math.radians(a); found('SeaCliff'+str(k%3+1),(far*math.cos(a),far*math.sin(a),-2),turn,size)
+    a=math.radians(157.5); T=Vector((345*math.cos(a),345*math.sin(a),22.)); found('Lighthouse',T,0,1.6); g=mesh('LampOn',*ball((0,0,0),1.6,(1,1,1),16),paint('LampOnM',(1.,.72,.38),.5,glow=40.)); g.location=T+Vector((0,0,25.5))
+    L=camera(38,4.); lamp('AREA',(3.8,-4.,2.8),(-1.0,0,1.),150,2.4,(1.,.84,.70),parent=e)
+    def go(t,f):
+        n_,r_,i_=(p[k] for k in ('Nigar','Rauf','Ilkin')); m=rides(e,t); n_.bend('spine01',(0,1,0),.12); n_.bend('head',(0,1,0),-.16); r_.bend('head',(0,0,1),-.35); i_.bend('head',(0,0,1),-.25+.05*wobble(5,t,2.)); [b.pose(f,Sit=1) for b in p.values()]; w=.13*math.sin(6.5*t)
+        out=[n_.hand('L',(1.0,-.17,.76),(.75,.1,.45),(-.2,.5,.85),.13),n_.hand('R',(1.0,-.47,.76),(.75,-.1,.45),(-.2,-.5,.85),.13),r_.hand('L',(-1.46,-.22,.66),(.95,.0,-.25),(.25,0,1),.15),r_.hand('R',(-1.62,-.72+w,1.72),(.05,.7*w,1.),(-1.,.1,.05),.15),i_.hand('R',(-1.46,.28,.66),(.95,.0,-.25),(.25,0,1),.15),i_.hand('L',(-1.46,.50,.66),(.95,.0,-.25),(.25,0,1),.15)]
+        at=Vector((4.5-.04*t,-2.75,1.62)); to=Vector((-.7,.28,1.12)); look(at,to,0,.12,t,9); L.data.dof.focus_distance=4.9; return [e,*out]+[b.root for b in p.values()]
+    return go
+for n,x in ((266,.0),(261,.6),(262,.6),(263,.0),(264,.2),(265,.7)): SHOTS[n]=globals()[f's{n}']; SECONDS[n]=6; EXPOSE[n]=x
 for n in A.shot.split(','): shoot(int(n))

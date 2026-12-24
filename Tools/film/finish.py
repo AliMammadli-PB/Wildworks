@@ -38,7 +38,11 @@ def look(i, k):
     small = cv2.resize(i, (W // 4, H // 4), interpolation=cv2.INTER_AREA); hot = cv2.subtract(small, (205, 205, 205, 0)); glow = cv2.addWeighted(cv2.GaussianBlur(hot, (0, 0), 5), .45, cv2.GaussianBlur(hot, (0, 0), 22), .55, 0); i = cv2.add(i, cv2.resize(glow, (W, H), interpolation=cv2.INTER_LINEAR)); i = cv2.multiply(i, VIG, scale=1 / 255.); return cv2.addWeighted(i, 1., GRAIN[k % 8], 1., -128)
 def drawn(kind, arg):
     im = Image.new('RGBA', (W, H)); d = ImageDraw.Draw(im)
-    if kind == 'sub': w, t = arg; f, g = font(37, *BOLD), font(43, *PLAIN); a, b = d.textlength(w + ':  ', f), d.textlength(t, g); x, y = (W - a - b) / 2, H - 92; d.rounded_rectangle((x - 26, y - 37, x + a + b + 26, y + 37), 14, (8, 10, 14, 150)); d.text((x, y), w + ':', COL[w], f, 'lm'); d.text((x + a, y), t, (245, 245, 245), g, 'lm')
+    if kind == 'sub':   # read on a telephone too: 5 % of the height, two lines when it is long
+        w, t = arg; f, g = font(50, *BOLD), font(56, *PLAIN); head = d.textlength(w + ':  ', f); words, rows = t.split(), [t]
+        if head + d.textlength(t, g) > W * .62: k = min(range(1, len(words)), key=lambda k: abs(head + d.textlength(' '.join(words[:k]), g) - d.textlength(' '.join(words[k:]), g))); rows = [' '.join(words[:k]), ' '.join(words[k:])]
+        wide = [d.textlength(r, g) + (head if k == 0 else 0) for k, r in enumerate(rows)]; low = H - 92; top = low - 68 * (len(rows) - 1); d.rounded_rectangle((W / 2 - max(wide) / 2 - 32, top - 46, W / 2 + max(wide) / 2 + 32, low + 46), 16, (8, 10, 14, 190))
+        for k, r in enumerate(rows): x = (W - wide[k]) / 2; k or d.text((x, top), w + ':', COL[w], f, 'lm'); d.text((x + (0 if k else head), top + 68 * k), r, (250, 250, 248), g, 'lm')
     elif kind == 'name': w, (x, y) = arg; f = font(68, *BOLD); d.text((x * W, y * H), w, COL[w], f, 'lm', stroke_width=4, stroke_fill=(10, 12, 16)); d.line((x * W, y * H + 50, x * W + d.textlength(w, f), y * H + 50), COL[w], 6)
     else: f = font(128, 'DejaVuSansCondensed-Bold.ttf', *BOLD); word = 'WILDWORKS'; gap = 22; x = (W - sum(d.textlength(c, f) + gap for c in word) + gap) / 2; [(d.text((x + sum(d.textlength(c, f) + gap for c in word[:k]), H * .30), c, (246, 245, 238), f, 'lm', stroke_width=2, stroke_fill=(24, 30, 36))) for k, c in enumerate(word)]
     a = np.asarray(im); ys, xs = np.nonzero(a[..., 3]); box = slice(ys.min(), ys.max() + 1), slice(xs.min(), xs.max() + 1); return box, a[box][..., 2::-1].astype(np.float32), a[box][..., 3:].astype(np.float32) / 255
@@ -54,7 +58,7 @@ def finished():
             if no in NAME: lay(i, 'name', NAME[no], ease((u - .5) / .4) * ease((long - u) / .3))
             if no == 299: lay(i, 'title', 0, ease((u - 5) / 1.2))
             for line, x in s['lines']: w, text, last = SUB[line]; x - .05 <= t <= x + last + .25 and lay(i, 'sub', (w, text), 1.)
-            fade = {291: ease(u / .8), 516: float(u < 1.05), 298: ease((u - .3) / 1.2), 299: ease((long - u) / 1.)}.get(no, 1.); yield s, k, i if fade == 1 else cv2.convertScaleAbs(i, alpha=fade); n += 1
+            fade = {291: ease(u / .8), 516: 1 - ease((u - 2.05) / .3), 298: ease((u - .3) / 1.2), 299: ease((long - u) / 1.)}.get(no, 1.); yield s, k, i if fade == 1 else cv2.convertScaleAbs(i, alpha=fade); n += 1
 if A.stills:
     out = Path(A.stills); out.mkdir(parents=True, exist_ok=True)
     for s, k, i in finished(): k == int(s['seconds'] * FPS * .62) and cv2.imwrite(str(out / f's{s["shot"]}.jpg'), i, [cv2.IMWRITE_JPEG_QUALITY, 93])

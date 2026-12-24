@@ -266,29 +266,7 @@ def painted(name, color, worn): # the planks of house.py under old paint
         return surface(name, picture(save(c * (1 - keep) + p * keep, name + '_c.jpg')), picture(save(photo(f, 'nor_gl', n), name + '_n.jpg'), data=True), None, k=.72)
     return once(name, make)
 
-# ---- the closed shaft
-@piece('MineEntrance')
-def f(): # opens to +X. Its back goes into the hill; rocks lie over the timber
-    H, W, N = 236, 118, 5
-    for i in range(N):
-        x = -i * 118; e = rnd(-2, 2); [pipe([(x, s * (W + 14), -30), (x + e, s * (W - 6), H - 8)], 13.5, logwood(), 12, (1.5, 90), ends=once('cut', lambda: acg('TreeEnd001')), lumps=.07) for s in (-1, 1)]; pipe([(x + 1, -W - 34, H + 4), (x - 1, 0, H + 2), (x, W + 34, H + 4)], 15, logwood(), 12, (1.5, 90), ends=once('cut', lambda: acg('TreeEnd001')), lumps=.07)
-        if i < N - 1:
-            for y, d in widths(-W - 20, W + 20, 22): board((x + 8, y, H + 20 + rnd(-1, 1)), (x - 126, y, H + 20 + rnd(-1, 1)), d - rnd(.6, 2.5), 4, (0, 0, 1), 'Beam', .6, .6)
-            for s in (-1, 1): [board((x + 6, s * (W + 27 - z * .085), z), (x - 124, s * (W + 27 - z * .085), z), 23.4 - rnd(0, 2), 4, (0, s, 0), 'Beam', .6, .6) for z in range(8, H, 24)]
-    solid([(-460, -128, -5), (-460, 128, -5), (-460, 116, 246), (-460, -116, 246)], [(0, 1, 2, 3)], black_()); solid([(-460, -135, 1), (60, -135, 1), (60, 135, 1), (-460, 135, 1)], [(0, 1, 2, 3)], once('pit', lambda: ph('brown_mud_03', (.55, .52, .5))), 200)
-    # shut: boards across, one hangs, a plate that says keep out by its colours
-    for z, a, b, k in ((60, -126, 128, .05), (112, -128, 124, -.07), (168, -122, 126, .03)): board((20, a, z), (20, b, z + (b - a) * k), 22, 4, (1, 0, 0), 'Board', .6, .5); [nail((22.2, y, z + (y - a) * k + e), (1, 0, 0), .9) for y in (a + 12, b - 12) for e in (-4, 4)]
-    board((24, -120, 204), (30, 20, 96), 20, 4, (1, 0, .05), 'Board', .6, .5); box((26, 6, 142), (1.2, 74, 40), yellow(), (.06, 0, 0)); [box((26.8, -22 + i * 19, 142), (.6, 8, 38), black_(), (.62, 0, 0)) for i in range(4)]
-    # rails, sleepers, and a tub that was left
-    for i in range(11): board((-250 + i * 66 + rnd(-4, 4), -52, 3), (-250 + i * 66 + rnd(-4, 4), 52 + rnd(-4, 6), 3), 15, 9, (0, 0, 1), 'Tarred', .8, .5)
-    for s in (-1, 1): [box((100, s * 31, z), (720, w, h), bare()) for z, w, h in ((8, 6.5, 1.2), (12, 1.4, 8), (17, 4.2, 2.6))]
-    n = len(parts); V = [(-62, -34, 24), (62, -34, 24), (62, 34, 24), (-62, 34, 24), (-74, -46, 84), (74, -46, 84), (74, 46, 84), (-74, 46, 84)]; I = [(x * .955, y * .93, z + (3 if z < 50 else 0)) for x, y, z in V]; solid(V, QUADS_, bare()); solid(I, [(0, 1, 2, 3)] + [f_[::-1] for f_ in QUADS_[2:]], bare())
-    [box((x, y, 84), d, bare()) for x, y, d in ((0, 46, (152, 5, 5)), (0, -46, (152, 5, 5)), (74, 0, (5, 96, 5)), (-74, 0, (5, 96, 5)))]
-    for x in (-36, 36): rod((x, -40, 16), (x, 40, 16), 3, bare(), 10); [turned((x, s * 27, 16), [(13, 0), (13, 7), (16.5, 7.4), (16.5, 9.5)], bare(), (0, -s, 0), 24) for s in (-1, 1)]
-    o = paint(heap(tris=3600, size=1.9), pale, 'TubStone', 1024); o.data.transform(Matrix.Translation((0, 0, .56)) @ Matrix.Diagonal((1.5, 1, .8, 1))); moved(n, T(290, 0, 3.5, .0))
-    # the rock round it
-    for x, y, z, s, a, kind in ((-110, -252, -20, 2.5, .3, 'namaqualand_boulder_05'), (-120, 258, -25, 2.6, 2.2, 'namaqualand_boulder_05'), (-120, -90, 236, 1.9, 1.1, 'namaqualand_boulder_03'), (-90, 70, 238, 1.7, 3.9, 'boulder_01'), (-250, 60, 226, 2.6, 2.6, 'namaqualand_boulder_05'), (48, -205, -12, .9, 5., 'boulder_01'), (70, 212, -14, .7, 1.6, 'boulder_01'), (-330, -190, 0, 3.2, 4.4, 'namaqualand_boulder_05'), (-340, 200, -10, 3.4, .9, 'namaqualand_boulder_05'), (-400, 0, 190, 3.0, 5.6, 'namaqualand_boulder_05'), (-200, -210, 140, 1.6, 5.6, 'namaqualand_boulder_04'), (-190, 215, 150, 1.6, 2.6, 'namaqualand_boulder_04')):
-        o = middle(one(kind, 7000), (.5, .5, 0)); d = max(o.dimensions) * 100; put(o, (x, y, z), (rnd(-.2, .2), rnd(-.2, .2), a), s * 130 / d); tone(o, (.40, .36, .30), .45, kind)
+# ---- the closed shaft is in adit.py
 QUADS_ = [(4, 5, 6, 7), (3, 2, 1, 0), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)]
 
 # ---- the weather mast

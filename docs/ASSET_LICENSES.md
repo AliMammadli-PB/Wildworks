@@ -39,6 +39,7 @@ touches or was asked to touch. This file states facts found; it is not legal adv
 - `GX_SeaRock*`, `GX_SeaStack`, `GX_MountainRock*` (`Art/blender/cliffs.py`): cliff scans and surfaces from Poly Haven (CC0), bent and closed by us.
 - `GX_StreamBank*`, `GX_GravelSpit`, `GX_WetStones*` (`Art/blender/banks.py`): our own shapes, grass and roots; stones and surfaces from Poly Haven (CC0).
 - `GX_Mine*` (`Art/blender/mine.py`): our own shapes; the fallen rocks are scans, the surfaces photographs from Poly Haven and ambientCG (CC0).
+- `GX_MineEntrance` (`Art/blender/adit.py`): our own shapes; the boulders are scans, the surfaces photographs from Poly Haven and ambientCG (CC0).
 - `GX_FilterKey` (`Art/blender/mine.py`): our own shape and surface photographs from Poly Haven or ambientCG (CC0).
 - `Art/genesis/belts`, `Art/genesis/works` (`Art/blender/belts.py`, `works.py`, `plant.py`, `yard.py`, `steel.py`, `stains.py`): belts, machines and the stains under them, our own shapes, no real make; every surface is drawn by the script, no outside model or picture is in them. Nobody to credit.
 - `GX_Truck*`, `GX_Cable*`, `GX_MotorBoat` (`Art/blender/road.py`): our own design and shapes, no real make; surfaces from Poly Haven and ambientCG (CC0).

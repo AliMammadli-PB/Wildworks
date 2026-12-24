@@ -32,8 +32,11 @@ def hill():
     V, F, _, _ = marching_cubes(D, 0., spacing=(S,) * 3); V += (g[0][0], g[1][0], g[2][0]); a, b, c = (V[F[:, i]] for i in range(3)); n = N.cross(b - a, c - a); n /= N.linalg.norm(n, axis=1, keepdims=True) + 1e-9; mid = (a + b + c) / 3
     up = n[(mid[:, 0] < -300) & (mid[:, 2] > 330)][:, 2].mean()
     if up < 0: F = F[:, ::-1]; n = -n
+    lie = n.copy()      # how the land lies about each face, not the face alone: rock, earth and turf meet along clean edges
+    for _ in range(4):
+        q = N.zeros_like(V); [N.add.at(q, F[:, i], lie) for i in range(3)]; lie = q[F].sum(1); lie /= N.linalg.norm(lie, axis=1, keepdims=True) + 1e-9
     hollow = (N.abs(mid[:, 1]) < WIDE + 26) & (mid[:, 2] < TALL + 30) & (mid[:, 0] < 4); k = n2; j = N.array([12 * n2(q[0] / 40, q[1] / 40, 2) for q in mid])
-    way = (mid[:, 2] < 16) & (n[:, 2] > .6) & (N.abs(mid[:, 1]) < 190 + j) ; rocky = (n[:, 2] < .64 + j * .012) & ~way; bare_ = ~rocky & ~way & ~hollow & ((n[:, 2] < .84 + j * .01)); under = n[:, 2] < -.2
+    way = (mid[:, 2] < 16) & (n[:, 2] > .6) & (N.abs(mid[:, 1]) < 190 + j) ; rocky = (lie[:, 2] < .64 + j * .012) & ~way; bare_ = ~rocky & ~way & ~hollow & ((lie[:, 2] < .84 + j * .01)); under = n[:, 2] < -.2
     ax = N.abs(n * (1, 1, .9)).argmax(1)
     for sel, mat, t in ((rocky | (hollow & ~way), cliff(), 300.), (way, mud(), 200.), (bare_, earth(), 220.), (~rocky & ~way & ~bare_ & ~hollow, turf(), 240.)):
         f_ = F[sel]; used, inv = N.unique(f_, return_inverse=True); f_ = inv.reshape(-1, 3); v = V[used]; A = ax[sel] if mat is cliff() else ax[sel] * 0 + 2; T = v[f_]; uv = N.where((A == 2)[:, None, None], T[:, :, :2], N.where((A == 1)[:, None, None], T[:, :, (0, 2)], T[:, :, (1, 2)])) / t

@@ -6,8 +6,10 @@
   <trunk>_Cut      a twin of every trunk and bark material instance under /Game/Props and of the found trees, on that parent. The bark of
                    the found trees stands on the glTF importer's Substrate material. A masked copy of that one is taken for solid by
                    UE 5.8 and 5.9 (bCanMaskedBeAssumedOpaque stays set, UE-423070): up to 0.9.3 build 2 nothing was cut out of any
-                   GX_ tree, and the whole bare pole stood on after the crown had fallen. So their twins stand on M_Default_Notch as
-                   well, with the pictures and numbers of the original handed over.
+                   GX_ tree, and the whole bare pole stood on after the crown had fallen. So the found trees have a bark of our own
+                   (Tools/leaf_skins.py, M_FoundBark), and their twins a masked copy of that; one that stands on anything else still
+                   gets M_Default_Notch, with the pictures and numbers of the original handed over.
+  M_FoundBark_Notch the same as M_Default_Notch, made from M_FoundBark
   M_CutWood        the bared wood of a stump and of the butt of its trunk: rings, bark at the rim, torn fibres
   M_Gone           draws nothing: the needles and twigs of a tree that is now a stump
   M_NotchWood      the fresh pale wood of the two faces that close the wound"""
@@ -101,8 +103,10 @@ def handed(mi, path):   # a twin on M_Default_Notch that looks like mi, whatever
     assert lib.get_material_instance_texture_parameter_value(t, 'BaseColorTexture') == lib.get_material_instance_texture_parameter_value(mi, 'BaseColorTexture'), f'{path} has not the bark of its tree'
     return t
 
+BARK = '/Game/Genesis/Found/Base/M_FoundBark'
 parent, twins = notched(SRC, DST), 0
-assert not solid(DST), f'{DST} is saved as a solid material: no tree could be cut'
+parents = {SRC: parent, **({BARK: notched(BARK, f'{FX}/M_FoundBark_Notch')} if eal.does_asset_exist(BARK) else {})}
+for m in parents.values(): assert not solid(at := m.get_path_name().split('.')[0]), f'{at} is saved as a solid material: no tree could be cut'
 for d in [*reg.get_assets_by_path('/Game/Props', recursive=True), *(d for d in reg.get_assets_by_path('/Game/Genesis/Found', recursive=True) if any(k in str(d.package_name) for k in ('/GX_Pine', '/GX_Spruce', '/GX_SnowSpruceA', '/GX_Tree_')) and ('Young' not in str(d.package_name) or 'AcaciaYoung' in str(d.package_name)))]:
     name = str(d.asset_name)
     if str(d.asset_class_path.asset_name) != 'MaterialInstanceConstant' or name.endswith('_Cut') or not ('trunk' in name.lower() or 'bark' in name.lower()): continue
@@ -110,9 +114,9 @@ for d in [*reg.get_assets_by_path('/Game/Props', recursive=True), *(d for d in r
     base = mi.get_base_material() and mi.get_base_material().get_path_name().split('.')[0]
     if not base or (base != SRC and '/GX_' not in str(d.package_name)): continue
     path = str(d.package_name) + '_Cut'
-    if base == SRC:
+    if base in parents:
         twin = eal.duplicate_asset(str(d.package_name), path)
-        lib.set_material_instance_parent(twin, parent)
+        lib.set_material_instance_parent(twin, parents[base])
     else: twin = handed(mi, path)
     o = twin.get_editor_property('base_property_overrides')   # nothing of the original may undo the mask
     was = (o.get_editor_property('override_blend_mode'), o.get_editor_property('override_opacity_mask_clip_value'), o.get_editor_property('opacity_mask_clip_value'))
@@ -177,4 +181,4 @@ for x in (gone, chip):
     x.set_editor_property('used_with_nanite', True)
     x.set_editor_property('used_with_voxels', True)   # the needles far off are voxels: a felled fir would have kept a grey ghost of them
     lib.recompile_material(x); eal.save_loaded_asset(x, False)
-u.log_warning(f'WW notch fx: {twins} trunk twins on {parent.get_name()}')
+u.log_warning(f'WW notch fx: {twins} trunk twins on {[m.get_name() for m in parents.values()]}')

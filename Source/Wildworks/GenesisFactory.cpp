@@ -369,7 +369,8 @@ void UGenesisSession::Smoke()
 	{
 		const auto& U=S->Units[Lit[N].Value];
 		const auto* T=GXTrade(U.Kind);
-		const FVector At=U.Pos+(T?FRotator(0,U.Yaw,0).RotateVector(T->Flue):FVector(0,0,U.Kind=="Kiln"?150:85));
+		const auto* Tall=U.Big?Large(U.Kind):nullptr;
+		const FVector At=U.Pos+(T?FRotator(0,U.Yaw,0).RotateVector(Tall?Tall->Flue:T->Flue):FVector(0,0,U.Kind=="Kiln"?150:85));
 		const FLinearColor Tint=!T?FLinearColor(.5f,.5f,.5f,.05f):U.Clean>0?FLinearColor(.7f,.74f,.8f,.14f):U.Kind=="CoalGen"?FLinearColor(.06f,.065f,.075f,.6f):U.Kind=="Refinery"?FLinearColor(.66f,.7f,.76f,.32f):FLinearColor(.2f,.22f,.25f,.42f); // a little blue: the low sun turned it red
 		WWPuff(Bodies[Lit[N].Value].Body.Get(),At,Tint,T?T->Puff:.8f,1,85+15*Gust);
 	}

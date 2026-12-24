@@ -186,11 +186,11 @@ void UGenesisSession::Tales(float Dt)
 		Feedback(GX("Hava təhlükəlidir. Bu maşınları dayandırsam, şəbəkə sönəcək. Dayandırmıram. Filtr qoy.","The air is dangerous. If I stop these machines, the grid goes down. I am not stopping them. Fit filters.","Hava tehlikeli. Bu makineleri durdurursam şebeke çöker. Durdurmuyorum. Filtre tak."));ToastTime=10;
 	}
 	// What the valley's air has come to is said once each way.
-	if (const int32 Bit=S->Air>80?1:S->Air<35?2:0;Bit&&!(S->AirSaid&Bit)&&!NoSave&&Intro<=0&&Voice<=0&&ToastTime<=0&&!IsModal())
+	if (const int32 Bit=S->Air>80&&S->Milestones.Contains("ClearPass")?1:S->Air<35?2:0;Bit&&!(S->AirSaid&Bit)&&!NoSave&&Intro<=0&&Voice<=0&&ToastTime<=0&&!IsModal())
 	{
 		S->AirSaid|=Bit;
-		Feedback(Bit==1?GX("Sevda:   Hava təmizlənib, quşlar qayıdıb. Biz bunu görə bilmədik","Sevda:   The air is clean and the birds are back. We never got to see this","Sevda:   Hava temizlendi, kuşlar döndü. Biz bunu göremedik")
-			:GX("Sevda:   Tüstü vadidən çıxmır. Bizdə də belə başlamışdı. Bacalara filtr qoy","Sevda:   The smoke no longer leaves the valley. It began like this for us too. Put filters in the chimneys","Sevda:   Duman vadiden çıkmıyor. Bizde de böyle başlamıştı. Bacalara filtre koy"));
+		Feedback(Bit==1?GX("Hava təmizlənib, quşlar qayıdıb","The air is clean and the birds are back","Hava temizlendi, kuşlar döndü")
+			:GX("Tüstü vadidən çıxmır. Sevdanın vaxtında da belə başlamışdı. Bacalara filtr qoy","The smoke no longer leaves the valley. In Sevda's time it began like this too. Put filters in the chimneys","Duman vadiden çıkmıyor. Sevda'nın zamanında da böyle başlamıştı. Bacalara filtre koy"));
 		ToastTime=10;
 	}
 	// The next message comes a few seconds after its era has begun, once nothing else is being said or shown.

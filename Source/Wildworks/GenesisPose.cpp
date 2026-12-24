@@ -331,8 +331,8 @@ void UGenesisSession::Anim(float Dt)
 	{
 		const float Sign=Side?-1.f:1.f,Fore=FMath::Sin(C->Stride+(Side?PI:0.f)),Calm1=FMath::Sin(T*2.1f+.9f*Side),Going1=Stride1*(1-Run);
 		// The upper arm from straight down, and how far the elbow is bent, in degrees.
-		const float Upper1=FMath::DegreesToRadians(3+Calm1+(2+15*Fore)*Going1+(5+33*Fore)*Run+16*Squat);
-		const float Whole1=Upper1+FMath::DegreesToRadians(15+1.6f*Calm1+(5+7*Fore)*Going1+(86+20*Fore)*Run+38*Squat);
+		const float Upper1=FMath::DegreesToRadians(3+Calm1+(2+15*Fore)*Going1+(4+28*Fore)*Run+16*Squat);
+		const float Whole1=Upper1+FMath::DegreesToRadians(15+1.6f*Calm1+(5+7*Fore)*Going1+(80+12*Fore)*Run+38*Squat);
 		const FVector Joint1=FVector(1,Sign*(25+2*Run),-27)+29*FVector(FMath::Sin(Upper1),0,-FMath::Cos(Upper1));
 		const FVector Down1=FVector(FMath::Sin(Whole1),-Sign*(.05f+(.24f+.08f*Fore)*Run+.1f*Squat),-FMath::Cos(Whole1)).GetSafeNormal();
 		const FVector Front1(FMath::Cos(Whole1),-Sign*(.45f-.15f*Run+.4f*LollNow[Side].X),FMath::Sin(Whole1)); // the thumb forward, the palm to the thigh
@@ -400,6 +400,7 @@ void UGenesisSession::Anim(float Dt)
 	// The tool: at rest across the body, or somewhere along its blow. One that bit goes back out the way it came in,
 	// from the very place where it stopped; one that met nothing carries on round.
 	const FGXHold& Hold=HoldOf(S->Held);
+	Drawn1=Carry?FMath::Min(1.f,Drawn1+Dt/.3f):0.f; // a tool taken into empty hands comes up from below with them
 	const bool Two=Hold.Lower>=0;
 	FGXStance Stance;
 	if(Carry)
@@ -410,7 +411,7 @@ void UGenesisSession::Anim(float Dt)
 		// Steps, breath and turns of the head move the tool as a whole, and hardly at all while it strikes.
 		const float Calm=Blow?1-.8f*FMath::SmoothStep(0.f,.2f,Progress)*(1-FMath::SmoothStep(.75f,1.f,Progress)):1.f;
 		const FVector Move=Weight+FVector(Pump*3-2*Run,Bob*2-C->Sway.X,Breath-2*FMath::Abs(Bob)+C->Sway.Y+(Swing-1.5f)*Run);
-		Stance.Low+=Move*Calm-FVector(0,0,FMath::Sin(PI*Equip/.32f)*21)+FVector(-2,9,-10)*EatUp; // out of the way while the other hand eats
+		Stance.Low+=Move*Calm-FVector(0,0,FMath::Sin(PI*Equip/.32f)*21)-FVector(0,0,55*(1-FMath::SmoothStep(0.f,1.f,Drawn1)))+FVector(-2,9,-10)*EatUp; // out of the way while the other hand eats
 		const FQuat Gait=FRotator(3.6f*Pump+1.6f*Speed*FMath::Sin(C->Stride-.5f)-6*Run,1.7f*Bob+Lag.Y*3,-1.3f*Bob-Lag.Y*4).Quaternion();
 		Stance.Frame=FQuat::Slerp(FQuat::Identity,Look*Gait,Calm)*Stance.Frame;
 		// Whoever stands about with a tool looks it over, weighs it, or lets it sink (RestTick). The hands are on its shaft and go with it.
@@ -583,6 +584,14 @@ void UGenesisSession::Anim(float Dt)
    Q=FQuat::Slerp(Q,FRotationMatrix::MakeFromXZ(Axis,FVector(0,-Sign,.1)).ToQuat(),Extend);
   }
 		if(Dines){P=FMath::Lerp(P,Dine.GetLocation(),EatUp);Q=FQuat::Slerp(Q,Dine.GetRotation(),EatUp);}
+		// A tool put away: the hands leave the place where its shaft was, they do not jump from it.
+		if(OnShaft){ShaftP[Side]=P;ShaftQ[Side]=Q;Parted[Side]=1;}
+		else if(Parted[Side]>0)
+		{
+			Parted[Side]=FMath::Max(0.f,Parted[Side]-Dt/.28f);
+			const float From1=FMath::SmoothStep(0.f,1.f,Parted[Side]);
+			P=FMath::Lerp(P,ShaftP[Side],From1);Q=FQuat::Slerp(Q,ShaftQ[Side],From1);
+		}
 		Pose(Side,P,Q,FVector(1,Flip,1));
 		Grips[Side]=FTransform(Q,P);Reached[Side]=BareRig;Shafted[Side]=Holding||(Dines&&EatUp>.5f);
 	}

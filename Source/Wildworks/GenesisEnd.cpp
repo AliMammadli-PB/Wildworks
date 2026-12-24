@@ -5,7 +5,7 @@
 // Relay, Tracks, Answered, Live, Friends, then Left or Stayed, and End1 to End4. It belongs to the world, not to a player.
 #include "GenesisSession.h"
 #include "WWCharacter.h"
-#include "WWHUD.h"
+#include "GenesisPaint.h"
 #include "WWInventoryComponent.h"
 #include "WWIsland.h"
 #include "WWSettings.h"
@@ -281,9 +281,10 @@ void UGenesisSession::DrawEnd(AWWHUD& H,float W,float K)
 	if (bTracks)
 	{
 		const float X=W/2-460,Y=330;
-		Box(X,Y,920,330,Ink);Box(X,Y,4,330,Copper);
-		H.Text(GX("QAYIT • sağ kanal","RETURN • right channel","DÖN • sağ kanal"),X+28,Y+18,Copper,1.05f);
-		H.Text(GX("İlk zərbələri üst-üstə gətir","Bring the first knocks together","İlk vuruşları üst üste getir"),X+28,Y+50,Text,1.05f);
+		FGXPaint P(H,W,K);
+		Box(X,Y,920,330,GXC::Panel);Box(X,Y,4,330,Copper);
+		P.Write(GX("İlk zərbələri üst-üstə gətir","Bring the first knocks together","İlk vuruşları üst üste getir"),X+28,Y+34,32,Text,TEXT("SemiBold"));
+		P.Write(GX("Qayıt, sağ kanal","Return, right channel","Dön, sağ kanal"),X+28,Y+68,18,GXC::Smoky);
 		const bool bGood=FMath::Abs(TrackOff)<=.035f;
 		// A track: the hiss of the tape, and in it two quick knocks and one apart.
 		auto Row=[&](float Top,float Off,FLinearColor Tint)
@@ -298,42 +299,54 @@ void UGenesisSession::DrawEnd(AWWHUD& H,float W,float K)
 			}
 		};
 		Row(Y+92,0,Muted);Row(Y+176,TrackOff,bGood?Green:Copper);
-		H.Text(GX("Sol","Left","Sol"),X+28,Y+88,Muted,.8f);H.Text(GX("Sağ","Right","Sağ"),X+28,Y+172,Muted,.8f);
-		H.Text(bGood?WWKeyName(WWKey("Take"))+GX("    Birləşdir","    Join them","    Birleştir"):WWKeyName(WWKey("Left"))+TEXT("   ")+WWKeyName(WWKey("Right"))+GX("   və ya siçan təkəri    /    Sağ kanalı çək","   or the wheel    /    Slide the right channel","   ya da fare tekerleği    /    Sağ kanalı kaydır"),X+28,Y+284,bGood?Green:Text,.95f);
+		P.Write(GX("Sol","Left","Sol"),X+28,Y+100,16,GXC::Smoky);P.Write(GX("Sağ","Right","Sağ"),X+28,Y+184,16,GXC::Smoky);
+		float KX=X+28;
+		if (bGood) {KX+=P.Cap(WWKeyName(WWKey("Take")),KX,Y+294)+10;P.Write(GX("Birləşdir","Join them","Birleştir"),KX,Y+294,20,Green);}
+		else
+		{
+			KX+=P.Cap(WWKeyName(WWKey("Left")),KX,Y+294)+8;KX+=P.Cap(WWKeyName(WWKey("Right")),KX,Y+294)+10;
+			P.Write(GX("və ya siçan təkəri: sağ kanalı çək","or the wheel: slide the right channel","ya da fare tekerleği: sağ kanalı kaydır"),KX,Y+294,20,Text);
+		}
 	}
 	if (bShore)
 	{
 		const int32 Choices=S->Seen.Contains("WaitSaid")?2:3;
 		const float High=bSure?(Dusky()?196.f:226.f):118.f+76*Choices,X=W/2-430,Y=880-High;
-		Box(X,Y,860,High,Ink);Box(X,Y,4,High,Copper);
+		FGXPaint P(H,W,K);
+		Box(X,Y,860,High,GXC::Panel);Box(X,Y,4,High,Copper);
+		float KX=X+28;
+		const float Foot=Y+High-34;
+		auto Key=[&](const FString& On,const FString& Does){KX+=P.Cap(On,KX,Foot)+(Does.IsEmpty()?8:10);if (!Does.IsEmpty()) KX+=P.Write(Does,KX,Foot,18,Text)+30;};
 		if (bSure)
 		{
-			H.Text(Sure==0?GX("Onlarla qayıdıram","I am going back with them","Onlarla dönüyorum"):GX("Hələlik adada qalıram","I am staying on the island for now","Şimdilik adada kalıyorum"),X+28,Y+20,Text,1.6f);
-			H.Text(GX("Hekayə bu seçimlə bitir. Ondan sonra ada yenə sənindir.","The story ends with this choice. After it the island is still yours.","Hikâye bu seçimle biter. Ondan sonra ada yine senin."),X+28,Y+76,Muted,1);
-			if (!Dusky()) H.Text(GX("Qayıq qaranlıqda yola düşür: axşama kimi gözləyəcəksən.","The boat leaves in the dark: you will wait for evening.","Tekne karanlıkta yola çıkar: akşama kadar bekleyeceksin."),X+28,Y+106,Muted,1);
-			H.Text(WWKeyName(WWKey("Take"))+GX("    Təsdiqlə","    Confirm","    Onayla"),X+28,Y+High-48,Copper,1.1f);
-			H.Text(TEXT("Esc")+FString(GX("    Hələ yox","    Not yet","    Henüz değil")),X+300,Y+High-48,Muted,1.1f);
+			P.Write(Sure==0?GX("Onlarla qayıdıram","I am going back with them","Onlarla dönüyorum"):GX("Hələlik adada qalıram","I am staying on the island for now","Şimdilik adada kalıyorum"),X+28,Y+42,40,Text,TEXT("SemiBold"));
+			P.Write(GX("Hekayə bu seçimlə bitir. Ondan sonra ada yenə sənindir.","The story ends with this choice. After it the island is still yours.","Hikâye bu seçimle biter. Ondan sonra ada yine senin."),X+28,Y+88,20,GXC::Smoky);
+			if (!Dusky()) P.Write(GX("Qayıq qaranlıqda yola düşür: axşama kimi gözləyəcəksən.","The boat leaves in the dark: you will wait for evening.","Tekne karanlıkta yola çıkar: akşama kadar bekleyeceksin."),X+28,Y+118,20,GXC::Smoky);
+			Key(WWKeyName(WWKey("Take")),GX("Təsdiqlə","Confirm","Onayla"));Key(TEXT("Esc"),GX("Hələ yox","Not yet","Henüz değil"));
 		}
 		else
 		{
-			H.Text(GX("Qayıq gözləyir","The boat is waiting","Tekne bekliyor"),X+28,Y+16,Copper,1.05f);
+			P.Write(GX("Qayıq gözləyir","The boat is waiting","Tekne bekliyor"),X+28,Y+30,28,Text,TEXT("SemiBold"));
 			const FString What[]={GX("Onlarla qayıt","Go back with them","Onlarla dön"),GX("Hələlik adada qal","Stay on the island for now","Şimdilik adada kal"),GX("Bir az gözlə","Wait a little","Biraz bekle")};
 			const FString More[]={GX("Rauf və Nigarla birlikdə evə","Home, together with Rauf and Nigar","Rauf ve Nigar'la birlikte eve"),GX("Onlar gedir, işıq səninlə qalır","They leave, the light stays with you","Onlar gider, ışık seninle kalır"),GX("Qayıq hələ tələsmir","The boat is in no hurry yet","Teknenin henüz acelesi yok")};
 			for (int32 I=0;I<Choices;I++)
 			{
 				const float Top=Y+54+76*I;
-				if (I==Sure) {Box(X+16,Top,828,68,Hot);Box(X+16,Top,4,68,Copper);}
-				H.Text(What[I],X+40,Top+7,I==Sure?Text:Muted,1.2f);H.Text(More[I],X+40,Top+39,Muted,.86f);
+				if (I==Sure) {Box(X+16,Top,828,68,GXC::Glow);Box(X+16,Top,4,68,Copper);}
+				P.Write(What[I],X+40,Top+23,28,I==Sure?FLinearColor::White:Hex(0xC3CECD),TEXT("SemiBold"));P.Write(More[I],X+40,Top+50,18,GXC::Smoky);
 			}
-			H.Text(WWKeyName(WWKey("Forward"))+TEXT("  ")+WWKeyName(WWKey("Back"))+GX("    Seç          ","    Choose          ","    Seç          ")+WWKeyName(WWKey("Take"))+GX("    Davam          Esc    Geri","    Go on          Esc    Back","    Devam          Esc    Geri"),X+28,Y+High-44,Muted,.95f);
+			Key(WWKeyName(WWKey("Forward")),FString());Key(WWKeyName(WWKey("Back")),GX("Seç","Choose","Seç"));Key(WWKeyName(WWKey("Take")),GX("Davam","Go on","Devam"));Key(TEXT("Esc"),GX("Geri","Back","Geri"));
 		}
 	}
 	const float Dark=bReturn?1.f:DarkFor<=0?0.f:DarkDo?FMath::Clamp((1.5f-DarkFor)/.8f,0.f,1.f):FMath::Clamp(DarkFor/.5f,0.f,1.f);
 	if (Dark>0) Box(0,0,W,1080,FLinearColor(0,0,0,Dark));
 	if (bReturn)
 	{
-		H.Middle(GX("İşığı söndürmə","Keep the light on","Işığı söndürme"),W/2,440,Text,2.4f);
-		H.Middle(WWKeyName(WWKey("Take"))+GX("    Adaya qayıt","    Return to the island","    Adaya dön"),W/2,560,Copper,1.2f);
+		FGXPaint(H,W,K).Write(GX("İşığı söndürmə","Keep the light on","Işığı söndürme"),W/2,470,72,Text,TEXT("Bold"),1);
+		FGXPaint P(H,W,K);
+		const FString Back=GX("Adaya qayıt","Return to the island","Adaya dön"),On=WWKeyName(WWKey("Take"));
+		const float X=W/2-(FMath::Max(32.f,P.Long(On,19.2f,TEXT("SemiBold"))+18)+12+P.Long(Back,24))/2;
+		P.Write(Back,X+P.Cap(On,X,572)+12,572,24,Text);
 	}
 }
 

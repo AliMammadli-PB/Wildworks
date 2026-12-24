@@ -54,6 +54,7 @@ void UGenesisSession::CopyAround()
 		if (UGenesisSave::Flies(Was.Kind)||!In.Contains(Was.From)||!In.Contains(Was.To)) continue;
 		FGXLink L;
 		L.From=Was.From;L.To=Was.To;L.Kind=Was.Kind;L.Out=Was.Out;L.In=Was.In;
+		L.Turn=Was.Turn;L.Forms=Was.Forms;
 		for (const FVector& P:Was.Via) L.Via.Add(P-FVector(From.X,From.Y,Floor));
 		PlanLinks.Add(L);
 	}
@@ -181,6 +182,7 @@ void UGenesisSession::SetPlan()
 		FGXLink L=Was;
 		L.From=New[Was.From];L.To=New[Was.To];
 		for (FVector& P:L.Via) {P=PlanAt+FRotator(0,PlanTurn,0).RotateVector(P);P.Z=FMath::Max(P.Z,Land(P).Z+62);}
+		for (float& Way1:L.Turn) Way1=FRotator::NormalizeAxis(Way1+PlanTurn);
 		S->Links.Add(L);
 		S->Connect();
 		SpawnLink(S->Links.Last());

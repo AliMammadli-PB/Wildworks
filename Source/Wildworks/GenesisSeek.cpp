@@ -2,7 +2,8 @@
 // The compass key held: a sign for every kind of thing around, by its bearing. The seek key held: a ring of all that is known, chosen with
 // the mouse while the view holds still; the middle is everything. Afterwards the compass and a mark in the world show only what was chosen.
 #include "GenesisSession.h"
-#include "GenesisPen.h"
+#include "GenesisPaint.h"
+#include "WWAnimal.h"
 #include "WWCharacter.h"
 #include "WWHUD.h"
 #include "WWIsland.h"
@@ -23,7 +24,7 @@
 namespace
 {
 	using GXC::Hex;
-	const FLinearColor SeekDark=Hex(0x101A22,.85f),SeekInk=Hex(0x0C151C,.90f),SeekCopper=Hex(0xEE8A4C),SeekFar=Hex(0xA9B8C0),SeekWarm=Hex(0xFFC39A),SeekWhite=Hex(0xF2F5F4);
+	const FLinearColor SeekDark=Hex(0x0B1114,.86f),SeekCopper=GXC::Copper,SeekFar=GXC::Smoky,SeekWhite=GXC::Text,SeekRim=Hex(0x5B6D72);
 	FLinearColor Dimmed(FLinearColor V,float A) {V.A*=A;return V;}
 }
 
@@ -49,6 +50,10 @@ TArray<UGenesisSession::FGXSpot> UGenesisSession::Spots() const
 	if (!Mud.IsEmpty()) Put("Water",GX("Su","Water","Su"),FVector(Mud[0]),"Water",1);
 	if (const auto* Brook=AWWStream::Of(C,Me)) {double Across;const int32 I=Brook->Near(Me,Across);if (I>=0&&Across>500) Put("Stream",GX("Dərə","Stream","Dere"),FVector(Brook->Path[I]),"Stream",1);}
 	if (FVector Bush;WantsBerries(Bush)) Put("Berry",Name("Berry"),Bush,NAME_None,1);
+	const AWWAnimal* Game=nullptr; // what can be hunted: the nearest of them, as far as one would see or hear it
+	double Off=40000.*40000;
+	for (const auto& Weak:Beasts) if (const auto* A=Weak.Get();A&&!A->bDead&&A->Meat()>0&&A->Kind!=EWWAnimal::Wolf) if (const double Far=FVector::DistSquared2D(A->GetActorLocation(),Me);Far<Off) {Off=Far;Game=A;}
+	if (Game) Put("Meat",GX("Ov heyvanı","Game to hunt","Av hayvanı"),Game->GetActorLocation(),NAME_None,1);
 	for (const auto& Laid:NotesLaid) if (const auto* A=Laid.Get();A&&!S->Notes.Contains(A->Tags[1])&&FVector::DistSquared2D(A->GetActorLocation(),Me)<4500.*4500&&InMine(A->GetActorLocation())==InMine(Me))
 	{
 		const bool bChart=A->Tags[1]=="chart";
@@ -86,13 +91,14 @@ void UGenesisSession::DrawSeek(AWWHUD& H,float W,float K,bool bHeld)
 	auto* Own=Cast<APlayerController>(C->GetController());
 	FGXPen Pen{H.Canvas->Canvas,K,{}};
 	// Px: the height of the letters' line as the design counts it. Align: 0 from X on, 1 round X, 2 up to X. Y is the middle of the line.
-	auto Face=[&](float Px,bool bBold){return FSlateFontInfo(GEngine->GetLargeFont(),FMath::Max(8,FMath::RoundToInt32(Px*K*.75f)),bBold?"Bold":"Regular");};
-	auto Long=[&](const FString& V,float Px,bool bBold){return float(FSlateApplication::Get().GetRenderer()->GetFontMeasureService()->Measure(V,Face(Px,bBold)).X)/K;};
+	// Names and numbers in the letters of the menus, which are narrow and so a little larger; the rest in the plain ones.
+	FGXPaint Paint(H,W,K);
+	auto Long=[&](const FString& V,float Px,bool bBold){return bBold?Paint.Long(V,Px*1.2f,TEXT("SemiBold")):Paint.Long(V,Px);};
 	auto Write=[&](FString V,float X,float Y,float Px,const FLinearColor& Tint,int32 Align=1,bool bBold=false)
 	{
-		V=V.Replace(TEXT("\x018F"),TEXT("\x04D8"),ESearchCase::CaseSensitive); // the font has no capital schwa of ours, but its Cyrillic twin
-		const FSlateFontInfo F=Face(Px,bBold);
-		const FVector2D Box1=FSlateApplication::Get().GetRenderer()->GetFontMeasureService()->Measure(V,F);
+		V=FGXPaint::Fit(V,bBold?TEXT("SemiBold"):nullptr);
+		const FSlateFontInfo F=bBold?Paint.Face(Px*1.2f,TEXT("SemiBold")):Paint.Face(Px,nullptr);
+		const FVector2D Box1(FSlateApplication::Get().GetRenderer()->GetFontMeasureService()->Measure(V,F));
 		FCanvasTextItem Item(FVector2D(FMath::RoundToDouble(X*K-Box1.X*Align*.5),FMath::RoundToDouble(Y*K-Box1.Y*.5)),FText::FromString(V),F,Tint);
 		Item.EnableShadow(FLinearColor(0,0,0,.8f*Tint.A),FVector2D(1.5*K,1.5*K));
 		H.Canvas->DrawItem(Item);
@@ -106,7 +112,7 @@ void UGenesisSession::DrawSeek(AWWHUD& H,float W,float K,bool bHeld)
 	};
 	auto Badge=[&](const FGXSpot& P,FVector2D At,float Size,float A)
 	{
-		Pen.Disc(At,Size/2,Dimmed(SeekDark,A));Pen.Ring(At,Size/2,2,Dimmed(SeekTint(P.Kind),A));Pen.Flush();
+		Pen.Disc(At,Size/2,Dimmed(SeekDark,A));if (P.Kind==S->Seek) Pen.Ring(At,Size/2,3,Dimmed(SeekCopper,A));else Pen.Ring(At,Size/2,1.5,Dimmed(SeekRim,A));Pen.Flush();
 		Sign(P,At,Size,A);
 	};
 	auto Metres=[&](const FVector& At){return FString::Printf(TEXT("%d m"),FMath::RoundToInt32(FVector::Dist2D(At,Me)/100));};
@@ -161,15 +167,17 @@ void UGenesisSession::DrawSeek(AWWHUD& H,float W,float K,bool bHeld)
 	Pen.Flush();
 	const FString Ways[]={GX("Şq","E","D"),GX("C","S","G"),GX("Q","W","B"),GX("Ş","N","K")}; // east first, as the yaw counts; the map has north up, which is -Y
 	for (int32 I=0;I<4;I++) if (const float T=FMath::FindDeltaAngleDegrees(Facing,90.f*I);FMath::Abs(T)<Room-3) Write(Ways[I],W/2+T/Room*Half,Y-25,19,I==3?SeekCopper:SeekWhite,1,true);
+	auto Under=[&](float X0,float X1,float Yn,float High){Pen.Quad({X0,Yn-High/2},{X1,Yn-High/2},{X1,Yn+High/2},{X0,Yn+High/2},Hex(0x0B1114,.72f),Hex(0x0B1114,.72f));Pen.Flush();}; // so that words read on a bright sky
 	auto Named=[&](const FString& What,const FVector& At,float X,float Yn,float A) // the name, and the distance in copper after it, together round X
 	{
 		const FString Far=Metres(At);
 		const float L=Long(What,22,true),R=Long(Far,22,true),X0=FMath::Clamp(X-(L+R+8)/2,W/2-Half,W/2+Half-(L+R+8));
-		Write(What,X0,Yn,22,Dimmed(SeekWhite,A),0,true);Write(Far,X0+L+8,Yn,22,Dimmed(SeekWarm,A),0,true);
+		Under(X0-9,X0+L+R+17,Yn,32);
+		Write(What,X0,Yn,22,Dimmed(SeekWhite,A),0,true);Write(Far,X0+L+8,Yn,22,Dimmed(SeekCopper,A),0,true);
 	};
 	if (bHeld)
 	{
-		if (const float From=FMath::FindDeltaAngleDegrees(Facing,float((-WindWay()).Rotation().Yaw));FMath::Abs(From)<Room-4) Write(GX("külək","wind","rüzgâr"),W/2+From/Room*Half,Y-10,13,SeekFar); // where it comes from
+		if (const float From=FMath::FindDeltaAngleDegrees(Facing,float((-WindWay()).Rotation().Yaw));FMath::Abs(From)<Room-4) Write(GX("külək","wind","rüzgâr"),W/2+From/Room*Half,Y-46,16,SeekFar); // where it comes from
 		// One sign for the things of one kind that lie together; of two that would lie over each other the nearer stays, and the other is a dot.
 		struct FHeap{const FGXSpot* P;float T;int32 N;bool bRich;};
 		TArray<FHeap> Heaps;
@@ -191,9 +199,17 @@ void UGenesisSession::DrawSeek(AWWHUD& H,float W,float K,bool bHeld)
 				const bool Mine=Heaps[I].P->Kind==S->Seek,Other=Best>=0&&Heaps[Best].P->Kind==S->Seek;
 				if (FMath::Abs(Heaps[I].T)<8&&!Other&&(Best<0||Mine||FMath::Abs(Heaps[I].T)<FMath::Abs(Heaps[Best].T))) Best=I;
 			}
-			else Pen.Disc({W/2+X,Y},3.5,SeekTint(Heaps[I].P->Kind));
+			else Pen.Disc({W/2+X,Y},3.5,Heaps[I].P->Kind==S->Seek?SeekCopper:Dimmed(SeekWhite,.7f));
 		}
 		Pen.Flush();
+		// Only the one in the middle is named. Of the others the distance is told where the name leaves room for it.
+		float Name0=0,Name1=0;
+		if (Best>=0)
+		{
+			const FHeap& P=Heaps[Best];
+			const float L1=Long(P.P->Label,22,true)+8+Long(Metres(P.P->At),22,true),X0=FMath::Clamp(W/2+P.T/Room*Half-L1/2,W/2-Half,W/2+Half-L1);
+			Name0=X0-12;Name1=X0+L1+12;
+		}
 		for (int32 I:Stand)
 		{
 			const FHeap& P=Heaps[I];
@@ -203,11 +219,11 @@ void UGenesisSession::DrawSeek(AWWHUD& H,float W,float K,bool bHeld)
 			if (P.N>1)
 			{
 				const FVector2D At(X+Size*.5,Y+51-Size*.38);
-				Pen.Disc(At,10,Dimmed(P.bRich?SeekCopper:SeekWhite,A));Pen.Flush();
-				Write(FString::FromInt(P.N),At.X,At.Y,14,Hex(0x101A22),1,true);
+				Pen.Disc(At,10,Dimmed(SeekWhite,A));Pen.Flush();
+				Paint.Write(FString::FromInt(P.N),At.X,At.Y,17,GXC::OnEmber,TEXT("SemiBold"),1);
 			}
 			if (I==Best) Named(P.P->Label,P.P->At,X,Y+103,1);
-			else Write(Metres(P.P->At),X,Y+88,18,Dimmed(SeekWhite,A));
+			else if (const float Its=Long(Metres(P.P->At),18,false)/2;Best<0||X+Its<Name0||X-Its>Name1) {Under(X-Its-6,X+Its+6,Y+89,24);Write(Metres(P.P->At),X,Y+89,18,SeekWhite);}
 		}
 	}
 	else if (Goal)
@@ -223,7 +239,7 @@ void UGenesisSession::DrawSeek(AWWHUD& H,float W,float K,bool bHeld)
 	}
 	else
 	{
-		for (const auto& P:All) if (const float T=Turn(P.At);FMath::Abs(T)<Room-3&&FVector::DistSquared2D(P.At,Me)<80000.*80000) Pen.Disc({W/2+T/Room*Half,Y},3.5,Dimmed(SeekTint(P.Kind),.9f));
+		for (const auto& P:All) if (const float T=Turn(P.At);FMath::Abs(T)<Room-3&&FVector::DistSquared2D(P.At,Me)<80000.*80000) Pen.Disc({W/2+T/Room*Half,Y},3.5,Dimmed(SeekWhite,.7f));
 		Pen.Flush();
 		const bool bKnown=S->Seen.Contains("Compass"),bRing=S->Seen.Contains("SeekRing");
 		if (!bKnown||!bRing) Write(!bKnown?WWKeyName(WWKey("Page"))+GX("   saxla: pusula","   hold: compass","   basılı tut: pusula"):WWKeyName(WWKey("Seek"))+GX("   saxla: nə axtarırsan","   hold: what to look for","   basılı tut: ne arıyorsun"),W/2+Half+16,Y,16,SeekWhite,0);
@@ -237,9 +253,10 @@ void UGenesisSession::DrawSeek(AWWHUD& H,float W,float K,bool bHeld)
 		{
 			const float A=FMath::Clamp((Far-2500)/1000,0.f,1.f);
 			const FVector2D At(P.X/K,P.Y/K);
-			const FLinearColor V=Dimmed(SeekTint(Goal->Kind),A);
+			const FLinearColor V=Dimmed(SeekCopper,A);
 			for (int32 I=0;I<4;I++) Pen.Line(FGXPen::Round(At,9,PI/2*I),FGXPen::Round(At,9,PI/2*(I+1)),2.4,V,V);
 			Pen.Flush();
+			const float Its=Long(Metres(Goal->At),16,false)/2;Pen.Quad({At.X-Its-6,At.Y+12},{At.X+Its+6,At.Y+12},{At.X+Its+6,At.Y+34},{At.X-Its-6,At.Y+34},Hex(0x0B1114,.72f*A),Hex(0x0B1114,.72f*A));Pen.Flush();
 			Write(Metres(Goal->At),At.X,At.Y+23,16,Dimmed(SeekWhite,A));
 		}
 	}
@@ -258,10 +275,10 @@ void UGenesisSession::DrawSeek(AWWHUD& H,float W,float K,bool bHeld)
 	for (int32 I=0;I<N;I++)
 	{
 		const double A=Each*I-PI/2;
-		if (I==Chosen) {Pen.Arc(Mid,Inner-3,Outer+18.5,A-Each/2,A+Each/2,Dimmed(SeekCopper,Come),1.5);Pen.Arc(Mid,Inner,Outer+16,A-Each/2,A+Each/2,Dimmed(Hex(0x6B3F28),Come),4);}
-		else {Pen.Arc(Mid,Inner,Outer,A-Each/2,A+Each/2,Dimmed(Hex(0x0C151C,.84f),Come),3);Pen.Arc(Mid,Outer-1.2,Outer,A-Each/2,A+Each/2,Dimmed(Hex(0xFFFFFF,.11f),Come),3);}
+		if (I==Chosen) {Pen.Arc(Mid,Inner,Outer+10,A-Each/2,A+Each/2,Dimmed(Hex(0x24333A,.96f),Come),3);Pen.Arc(Mid,Outer+10,Outer+16,A-Each/2,A+Each/2,Dimmed(SeekCopper,Come),3);}
+		else {Pen.Arc(Mid,Inner,Outer,A-Each/2,A+Each/2,Dimmed(Hex(0x0B1114,.84f),Come),3);Pen.Arc(Mid,Outer-1.2,Outer,A-Each/2,A+Each/2,Dimmed(Hex(0xFFFFFF,.11f),Come),3);}
 	}
-	Pen.Disc(Mid,164,Dimmed(Hex(0x0C151C,.88f),Come));
+	Pen.Disc(Mid,164,Dimmed(Hex(0x0B1114,.88f),Come));
 	if (Chosen>=0)
 	{
 		const double A=Each*Chosen-PI/2;
@@ -272,7 +289,7 @@ void UGenesisSession::DrawSeek(AWWHUD& H,float W,float K,bool bHeld)
 	{
 		const FVector2D At=FGXPen::Round(Mid,I==Chosen?256:248,Each*I-PI/2)-FVector2D(0,10);
 		Badge(*P,At,I==Chosen?66:54,Come);
-		Write(Metres(P->At),At.X,At.Y+(I==Chosen?46:40),17,Dimmed(I==Chosen?SeekWarm:SeekWhite,Come),1,I==Chosen);
+		Write(Metres(P->At),At.X,At.Y+(I==Chosen?46:40),17,Dimmed(I==Chosen?SeekCopper:SeekWhite,Come),1,I==Chosen);
 	}
 	Write(GX("Nə axtarırsan?","What are you looking for?","Ne arıyorsun?"),Mid.X,Mid.Y-83,17,Dimmed(SeekFar,Come));
 	if (Goal)
@@ -281,9 +298,9 @@ void UGenesisSession::DrawSeek(AWWHUD& H,float W,float K,bool bHeld)
 		for (const auto& P:All) if (P.Kind==S->Seek) {Many++;Rich+=P.Rich;}
 		const float L=Long(Goal->Label,36,true);
 		Write(Goal->Label,Mid.X,Mid.Y-33,L>290?FMath::Max(20.f,36*290/L):36,Dimmed(SeekWhite,Come),1,true);
-		Write(Metres(Goal->At),Mid.X,Mid.Y+12,28,Dimmed(SeekWarm,Come));
+		Write(Metres(Goal->At),Mid.X,Mid.Y+12,28,Dimmed(SeekCopper,Come));
 		if (Goal->Group==0) Write(FString::Printf(TEXT("%s: %d"),*GX("Bildiyin yataqlar","Beds you know","Bildiğin yataklar"),Many)+(Rich?FString::Printf(TEXT(",  %s: %d"),*GX("zəngin","rich","zengin"),Rich):FString()),Mid.X,Mid.Y+58,16,Dimmed(SeekFar,Come));
-		Write(GX("Ortada: hamısı","Middle: everything","Ortada: hepsi"),Mid.X,Mid.Y+100,15,Dimmed(SeekFar,.8f*Come));
+		Write(GX("Ortada: hamısı","Middle: everything","Ortada: hepsi"),Mid.X,Mid.Y+100,16,Dimmed(SeekFar,.8f*Come));
 	}
 	else
 	{
@@ -291,19 +308,12 @@ void UGenesisSession::DrawSeek(AWWHUD& H,float W,float K,bool bHeld)
 		if (!N) Write(GX("Hələ heç nə tapmamısan","You have found nothing yet","Henüz bir şey bulmadın"),Mid.X,Mid.Y+30,16,Dimmed(SeekFar,Come));
 	}
 	// The keys, each in its own frame, and what they do.
+	FGXPaint Foot(H,W,K);
 	const FString Keys[]={GX("Siçan","Mouse","Fare"),WWKeyName(WWKey("Seek"))},Say[]={GX("istiqamət seç","point the way","yön seç"),GX("burax: axtar","let go: seek","bırak: ara")};
-	float Total=0;
-	for (int32 I=0;I<2;I++) Total+=Long(Keys[I],16,false)+20+8+Long(Say[I],16,false)+(I?0:20);
+	float Total=30;
+	for (int32 I=0;I<2;I++) {Foot.bDry=true;Total+=Foot.Cap(Keys[I],0,0)+10+Foot.Long(Say[I],18);}
+	Foot.bDry=false;
 	float X=Mid.X-Total/2;
-	for (int32 I=0;I<2;I++)
-	{
-		const float Kw=Long(Keys[I],16,false)+20,Sw=Long(Say[I],16,false);
-		const FVector2D A(X,912),B(X+Kw,912),D(X+Kw,936),E(X,936);
-		Pen.Quad(A,B,D,E,Dimmed(SeekInk,.8f*Come),Dimmed(SeekInk,.8f*Come));
-		const FLinearColor Rim=Dimmed(SeekFar,.8f*Come);
-		Pen.Line(A,B,1.2,Rim,Rim);Pen.Line(B,D,1.2,Rim,Rim);Pen.Line(D,E,1.2,Rim,Rim);Pen.Line(E,A,1.2,Rim,Rim);Pen.Flush();
-		Write(Keys[I],X+Kw/2,924,16,Dimmed(SeekWhite,Come));Write(Say[I],X+Kw+8,924,16,Dimmed(SeekWhite,Come),0);
-		X+=Kw+8+Sw+20;
-	}
+	for (int32 I=0;I<2;I++) {X+=Foot.Cap(Keys[I],X,924)+10;X+=Foot.Write(Say[I],X,924,18,Dimmed(SeekWhite,Come))+30;}
 }
 #undef GX

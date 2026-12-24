@@ -190,9 +190,9 @@ void UGenesisSession::DrawSlots(AWWHUD& H,float W,float K)
 			FString Name1=FString::Printf(TEXT("%s %d, %s %d"),*GX("Dövr","Era","Çağ"),G.Era+1,*GX("gün","day","gün"),FMath::FloorToInt32((G.Time/180+8)/24)+1);
 			if (G.Mode) Name1+=TEXT(", ")+(G.Mode==1?GX("sakit","calm","sakin"):GX("çətin","hard","zor"));
 			P.Squeeze(Name1,X+16,R.Max.Y-55,31,Wide-32,FLinearColor::White,TEXT("SemiBold"));
-			P.Write(FString::Printf(TEXT("%d:%02d %s"),int32(G.Time)/3600,int32(G.Time)/60%60,*GX("oynanıb","played","oynandı")),X+16,R.Max.Y-23,17,Hex(0xD3DCDA));
-			if (bPlayed) P.Write(GX("İndiki oyun","This game","Şimdiki oyun"),R.Max.X-16,R.Max.Y-23,17,Green,nullptr,2);
-			else P.Write(Then,R.Max.X-16,R.Max.Y-23,17,Hex(0xD3DCDA),nullptr,2);
+			P.Write(FString::Printf(TEXT("%d:%02d %s"),int32(G.Time)/3600,int32(G.Time)/60%60,*GX("oynanıb","played","oynandı")),X+16,R.Max.Y-24,18,Hex(0xD3DCDA));
+			if (bPlayed) P.Write(GX("İndiki oyun","This game","Şimdiki oyun"),R.Max.X-16,R.Max.Y-24,18,Green,nullptr,2);
+			else P.Write(Then,R.Max.X-16,R.Max.Y-24,18,Hex(0xD3DCDA),nullptr,2);
 		}
 		else P.Write(G.bAny?GX("Fayl zədələnib","Damaged file","Dosya bozuk"):bPlayed?GX("İndiki oyun","This game","Şimdiki oyun"):GX("Boş","Empty","Boş"),X+16,R.Max.Y-23,18,G.bAny?Red:bPlayed?Green:Smoky);
 		if (HasStrip(I))

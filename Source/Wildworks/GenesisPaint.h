@@ -13,7 +13,7 @@
 
 namespace GXC
 {
-	inline const FLinearColor Smoky = Hex(0xA3B4B6), Panel = Hex(0x0B1114, .92f), Glow = Hex(0xF28A3C, .17f), Hair = FLinearColor(1, 1, 1, .035f), Dim = FLinearColor(1, 1, 1, .09f);
+	inline const FLinearColor Mist = Hex(0xA3B4B6), Smoky = Mist, Panel = Hex(0x0B1114, .92f), Glow = Hex(0xF28A3C, .17f), Hair = FLinearColor(1, 1, 1, .035f), Dim = FLinearColor(1, 1, 1, .09f);
 }
 /** The letters of titles and keys: Barlow Condensed, "Medium", "SemiBold" or "Bold". Null if its files are not there; the engine's own font then stands in. */
 TSharedPtr<const FCompositeFont> GXTitleFont();
@@ -23,9 +23,10 @@ struct FGXPaint
 	AWWHUD& H;
 	float W, K;
 	FGXPen Pen;
+	bool bDry=false; // only measures: Box, Write and Cap return what they would take and draw nothing
 	FGXPaint(AWWHUD& On, float Wide, float Scale) : H(On), W(Wide), K(Scale), Pen{ On.Canvas->Canvas, Scale, {} } {}
 
-	void Box(double X, double Y, double Wide, double High, const FLinearColor& V) { H.DrawRect(V, X * K, Y * K, Wide * K, High * K); }
+	void Box(double X, double Y, double Wide, double High, const FLinearColor& V) { if (!bDry) H.DrawRect(V, X * K, Y * K, Wide * K, High * K); }
 	void Box(const FBox2D& B, const FLinearColor& V) { Box(B.Min.X, B.Min.Y, B.GetSize().X, B.GetSize().Y, V); }
 	void Rim(const FBox2D& B, double T, const FLinearColor& V)
 	{
@@ -73,6 +74,7 @@ struct FGXPaint
 		const FString Now = Fit(Said, Weight);
 		const FSlateFontInfo F = Face(Px, Weight);
 		const FVector2D Size(FSlateApplication::Get().GetRenderer()->GetFontMeasureService()->Measure(Now, F));
+		if (bDry) return Size.X / K;
 		FCanvasTextItem Item(FVector2D(FMath::RoundToDouble(X * K - Size.X * Align * .5), FMath::RoundToDouble(Y * K - Size.Y * .5)), FText::FromString(Now), F, V);
 		H.Canvas->DrawItem(Item);
 		return Size.X / K;
@@ -81,7 +83,7 @@ struct FGXPaint
 	float Squeeze(const FString& V, double X, double Y, float Px, float Most, const FLinearColor& Tint, const TCHAR* Weight = nullptr, int32 Align = 0)
 	{
 		const float Wide = Long(V, Px, Weight);
-		return Write(V, X, Y, Wide > Most ? Px * Most / Wide : Px, Tint, Weight, Align);
+		return Write(V, X, Y, Wide > Most ? FMath::Max(16.f, Px * Most / Wide) : Px, Tint, Weight, Align);
 	}
 	TArray<FString> Lines(const FString& V, float Px, float Most) const
 	{
@@ -100,6 +102,7 @@ struct FGXPaint
 		if (bToLeft) X -= Wide;
 		const FBox2D B(FVector2D(X, Y - High / 2), FVector2D(X + Wide, Y + High / 2));
 		Box(B, GXC::Panel); Rim(B, 1, GXC::Hex(0x6D8085)); Box(X, B.Max.Y - 3, Wide, 3, GXC::Hex(0x6D8085));
+		if (bDry) return Wide;
 		if (Way < 0) Write(Key, X + Wide / 2, Y - 1, High * .6f, GXC::Text, TEXT("SemiBold"), 1);
 		else Arrow(FVector2D(X + Wide / 2, Y - 1), Way, High * .17f, GXC::Text);
 		return Wide;
@@ -117,6 +120,17 @@ struct FGXPaint
 		else Pen.Line(A - FVector2D(0, R), A + FVector2D(0, 4), 1.5, Edge, Edge);
 		Pen.Flush();
 		return Wide;
+	}
+	/** "Esc  leave      Shift  faster": the keys as keys with what each does, on a dark strip round Mid. Two spaces part a key from its word. */
+	void Hints(const FString& Line, double Mid, double Y)
+	{
+		TArray<FString> Each; TArray<FString> Two;
+		Line.ParseIntoArray(Each, TEXT("      "));
+		double Wide = -30;
+		for (const FString& One : Each) { One.ParseIntoArray(Two, TEXT("  ")); Wide += 30 + FMath::Max(32.f, Long(Two[0], 19.2f, TEXT("SemiBold")) + 18) + (Two.Num() > 1 ? 10 + Long(Two[1], 18) : 0); }
+		double X = Mid - Wide / 2;
+		Box(X - 20, Y - 28, Wide + 40, 56, GXC::Panel);
+		for (const FString& One : Each) { One.ParseIntoArray(Two, TEXT("  ")); X += Cap(Two[0], X, Y); if (Two.Num() > 1) X += 10 + Write(Two[1], X + 10, Y, 18, GXC::Text); X += 30; }
 	}
 	/** 0 right, 1 down, 2 left, 3 up */
 	void Arrow(FVector2D At, int32 Way, double R, const FLinearColor& V)

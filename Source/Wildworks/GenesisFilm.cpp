@@ -18,6 +18,7 @@
 #include "FileMediaSource.h"
 #include "GameFramework/PlayerController.h"
 #include "GenesisSession.h"
+#include "GenesisPaint.h"
 #include "HAL/FileManager.h"
 #include "Kismet/GameplayStatics.h"
 #include "MediaPlayer.h"
@@ -280,8 +281,9 @@ void UGenesisSession::DrawFilm(AWWHUD& H,float W,float K)
 	if (T<4||T<FilmHint)
 	{
 		const FString Skip=GX("Keçmək üçün istənilən düyməni saxla","Hold any key to skip","Geçmek için herhangi bir tuşu basılı tut");
-		H.Text(Skip,W-24-Skip.Len()*9.6f,1026,GXC::Muted,.9f);
-		if (FilmHold>0) H.DrawRect(GXC::Copper,(W-24-Skip.Len()*9.6f)*K,1052*K,Skip.Len()*8.6f*FMath::Min(1.f,FilmHold)*K,3*K);
+		FGXPaint P(H,W,K);
+		const float Wide=P.Write(Skip,W-36,1032,18,GXC::Muted,nullptr,2);
+		if (FilmHold>0) P.Box(W-36-Wide,1048,Wide*FMath::Min(1.f,FilmHold),4,GXC::Copper);
 	}
 	if (FilmHold>=1) { FilmShut=.9f; EndFilm(); }
 }

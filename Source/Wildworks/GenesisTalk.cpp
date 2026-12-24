@@ -3,7 +3,7 @@
 // (/Game/Genesis/Tale/<id>_<AZ|EN|TR>) lasts as long as it; one without is only read.
 #include "GenesisSession.h"
 #include "WWCharacter.h"
-#include "WWHUD.h"
+#include "GenesisPaint.h"
 #include "WWSettings.h"
 #include "WWSound.h"
 #include "Algo/AnyOf.h"
@@ -93,23 +93,12 @@ void UGenesisSession::DrawTalk(AWWHUD& H,float W,float K)
 	if (OnAir<0) return;
 	const auto& P=GXParts[OnAir];
 	if (FCString::Strcmp(P.Who,TEXT("Ali"))==0) {Subtitle(H,W,GXPartText(P));return;}
-	TArray<FString> Words,Rows;
-	GXPartText(P).ParseIntoArray(Words,TEXT(" "));
-	Rows.AddDefaulted();
-	for (const FString& Word:Words)
-	{
-		if (Rows.Last().Len()+Word.Len()>80) Rows.AddDefaulted();
-		Rows.Last()+=(Rows.Last().IsEmpty()?TEXT(""):TEXT(" "))+Word;
-	}
-	const float High=43+27*Rows.Num(),Top=920-High-Lift();
-	H.DrawRect(Ink,(W/2-430)*K,Top*K,860*K,High*K);H.DrawRect(Copper,(W/2-430)*K,Top*K,4*K,High*K);
 	static const TCHAR* const Tapes[]={TEXT("scene.confession"),TEXT("scene.computer"),TEXT("scene.knock"),TEXT("scene.order")};
 	const bool bTape=Algo::AnyOf(Tapes,[&](const TCHAR* K){return FCString::Strcmp(P.Scene,K)==0;});
 	const FString Who=Called(P.Who);
 	// Who stands here has no receiver before the name: he himself, and the two in the boat.
 	const bool bHere=FCString::Strcmp(P.Who,TEXT("Ali"))==0||FCString::Strncmp(P.Scene,TEXT("scene.shore"),11)==0||FCString::Strncmp(P.Scene,TEXT("scene.wait"),10)==0;
 	const FString Of=TaleList().IsValidIndex(Speech)?Tr(TaleList()[Speech].Name[1],TaleList()[Speech].Name[0],TaleList()[Speech].Name[2]):bTape?GX("Arxiv","Archive","Arşiv"):GX("Qəbuledici","Receiver","Alıcı");
-	H.Text(bHere||FCString::Strcmp(P.Who,TEXT("Cup"))==0?Who:Of+(Who.IsEmpty()?FString():TEXT("   /   ")+Who)+(FCString::Strcmp(P.Scene,TEXT("call.Rauf"))==0?GX("   (yazı)","   (a recording)","   (kayıt)"):FString()),W/2-407,Top+5,Copper,.82f);
-	for (int32 R=0;R<Rows.Num();R++) H.Text(Rows[R],W/2-407,Top+34+27*R,Text,.96f);
+	DrawWords(H,bHere||FCString::Strcmp(P.Who,TEXT("Cup"))==0?Who:Of+(Who.IsEmpty()?FString():TEXT("   /   ")+Who)+(FCString::Strcmp(P.Scene,TEXT("call.Rauf"))==0?GX("   (yazı)","   (a recording)","   (kayıt)"):FString()),GXPartText(P),920-Lift(),W,K);
 }
 #undef GX

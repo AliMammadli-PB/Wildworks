@@ -123,6 +123,7 @@ UStaticMesh* UGenesisSession::Model(FName K)
  if (K=="Axe") return C->AxeMesh;
 	if (K=="Pick") return C->PickaxeMesh;
 	if (UGenesisSave::IsBelt(K)||K=="Wire") return Model("Cable");
+	if (K=="BeltEnd") return Model(Model("BeltLegS")?"BeltLegS":"BeltLeg");
 	if (K=="Air") return Model("Drone");
 	if (K=="Ropeway") return Model("CableCabin");
 	UStaticMesh* Mesh=LoadObject<UStaticMesh>(nullptr,*(Path+TEXT(".")+FPaths::GetCleanFilename(Path)));
@@ -217,7 +218,7 @@ bool UGenesisSession::Save(bool Wait,const TCHAR* Aside,int32 To)
 	if (!To) To=SlotNo;
 	S->Bag=C->Inventory->GetStacks();
 	S->Location=S->Down?SafePlace():C->bSwim&&!C->Stood.IsZero()?C->Stood:Above(C->GetActorLocation()+FVector(0,0,C->Stoop)); // nobody wakes in deep water, nor ankle-deep in a deck
-	S->View=S->Down?S->SavedView:C->GetControlRotation();
+	S->View=S->Down?S->SavedView:C->Controller?C->GetControlRotation():C->GetActorRotation(); // when the window is closed the controller is gone first, and the look it kept with it
 	TArray<uint8> Out;
 	if (!UGameplayStatics::SaveGameToMemory(S,Out)) return false;
 	bool Good=GXWritten();

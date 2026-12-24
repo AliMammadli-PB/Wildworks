@@ -212,6 +212,7 @@ public:
 	int32 Habit=-1,HabitWas=-1,HabitOut=0;
 	// How far each hand is up from where it hangs, how much of that is seen in the arm (PoseBody), and how long the fists stay up after a blow.
 	float Hoist[2]={0,0},Hanging[2]={0,0},FistsUp=0,Stride1=0,Squat=0;
+	float Drawn1=0,Parted[2]={0,0};FVector ShaftP[2]={FVector(0),FVector(0)};FQuat ShaftQ[2]={FQuat::Identity,FQuat::Identity}; // from empty hands to a tool and back (Anim)
 	float LollIn=0,HabitIn=14,HabitAt=0,HabitUp=0;
 	// E held: what the crosshair passed over is taken, one after another, even if it was passed quickly.
 	TArray<TWeakObjectPtr<AStaticMeshActor>> Swept,Tried;
@@ -675,7 +676,7 @@ public:
 	void Interact();
 	void UpdateVisuals();
 	void AddUnit(FName Kind,FVector Location,float Heading,int32 Parent=0,int32 Id=0,bool bBig=false);
-	void AddLink(int32 From,int32 To,FName Kind,int32 Out=-1,int32 In=-1,const TArray<FVector>& Via={}); // Out, In: the gates asked for
+	void AddLink(int32 From,int32 To,FName Kind,int32 Out=-1,int32 In=-1,const FGXLay& Lay=FGXLay()); // Out, In: the gates asked for
 	void SpawnUnit(const FGXUnit& U);
 	void SpawnLink(FGXLink& L);
 	// GenesisBelt.cpp
@@ -683,12 +684,37 @@ public:
 	FVector Gate(const FGXUnit& U,bool Out,int32 N,FVector& Way) const;
 	TArray<int32,TInlineAllocator<3>> Doors(const FGXUnit& U,bool Out,bool Pipe) const; // which of its gates a belt or a pipe may use
 	int32 FreeGate(const FGXUnit& U,bool Out,bool Pipe=false,int32 Want=-1) const; // -1: all taken
-	TArray<FVector> Route(FVector P,FVector WayA,FVector Q,FVector WayB,bool Wire1,const TArray<FVector>& Via={}) const;
+	TArray<FVector> Route(FVector P,FVector WayA,FVector Q,FVector WayB,bool Wire1,const FGXLay& Lay=FGXLay()) const;
+	TArray<double> Lengths(FVector P,FVector WayA,FVector Q,FVector WayB,const FGXLay& Lay) const;
+	static void Snap(FVector P,FVector Way,int32 Form,FVector& At,float& Turn);
+	FString Unfit(FVector P,FVector WayA,FVector Q,FVector WayB,const FGXLay& Lay,int32 From,int32 To,int32* By=nullptr) const; // By: the machine that is in the way
+	static constexpr double BeltMost=2500,BeltLeast=100; // cm from post to post
 	TArray<FVector> BeltPosts; // the posts of the belt that is being led, from the end that was chosen first
+	TArray<float> BeltTurns;TArray<int32> BeltForms; // the way it is led on over each, and the form of the length that comes to it
+	int32 BeltForm=1; // of the next length (FGXLay): the wheel with the key for running
 	FVector BendAt=FVector::ZeroVector;bool bBend=false; // where a click would set the next one
+	float BendTurn=0;bool bBendEnd=false; // bBendEnd: the last post is looked at, and a click ends the belt there
+	bool LeadFrom(const FGXUnit& From,FVector& At,FVector& Way) const; // where the next length begins, and how it is led on
+	void Unlead() {StartId=0;BeltPosts.Reset();BeltTurns.Reset();BeltForms.Reset();BeltUp=0;}
+	void Join(int32 First,int32 Last,FName Kind,int32 GateOut,int32 GateIn,FGXLay Lay); // AddLink, and one line with what ended in the open at either
+	void EndOpen();
+	void DropLink(int32 I); // gone, and nothing given back
+	void DropEnds(); // open ends that no belt comes to any more
+	// A splitter, a merger or a sorter goes into a belt that is there: which one, how far along it, and what the other part of it costs.
+	int32 CutLink=-1;double CutAt=0;
+	bool AimCut(FVector Eye,FVector Way,double Far);
+	bool PlaceCut();
 	int32 BeltUp=0; // cm it is lifted there, by the wheel
 	void AimBend(FVector Eye);
-	FString InTheWay(const TArray<FVector>& Way,int32 From,int32 To) const;
+	struct FGXLed{bool bOk=false,bSure=false,bWire=false,bOut=true;FVector A,WayA,B,WayB,First,FirstWay;FGXLay Lay;TArray<FVector> Line;TArray<double> Longs;FString Met;int32 MetBy=0;}; // A, B: from where to where things go. First: the end that was chosen first
+	FGXLed Led; // the way that is being led now
+	void Lead(FVector Eye);
+	void LayGhost(); // and the belt or pipe itself on it, to be looked through
+	TWeakObjectPtr<AStaticMeshActor> BeltGhost;
+	uint32 BeltGhostKey=0;bool bGhostBad=false;
+	void LegOf(double Down,FName& Best,double& Tall); // the belt's leg that needs the least stretching
+	FString InTheWay(const TArray<FVector>& Way,int32 From,int32 To,int32* By=nullptr) const;
+	FString WireMeets(FVector A,FVector B) const; // the same of a cable
 	double Tuck(FName K);
 	// GenesisPorts.cpp: while a belt, a pipe or a wire is in the hand, where it can go shows through everything, and the aim finds it.
 	struct FGXPort{int32 At;bool Out;int32 N;FVector Pos,Way;bool Open;bool Fits;}; // At: in S->Units. Fits: a click may choose it now
@@ -821,7 +847,11 @@ public:
 	void Sort(); // recipes and shelves hold what has been discovered
 	void DrawGoals(AWWHUD& H,float W,float K);
 	void DrawEra(AWWHUD& H,float W,float K);
-	void DrawPower(AWWHUD& H,float W,float K);
+	void DrawPower(AWWHUD& H,float W,float K,float Top);
+	// GenesisPanels.cpp
+	float DrawMachine(AWWHUD& H,const FGXUnit& U,float W,float K);
+	void DrawNotice(AWWHUD& H,const FString& Said,float W,float K,bool bBad);
+	void DrawWords(AWWHUD& H,const FString& Who,const FString& Said,float Foot,float W,float K);
 	void Cycle(); // the machine looked at takes its next recipe
 	void Discover();
 	void Meet(int32 E); // its goals, as if they had been played

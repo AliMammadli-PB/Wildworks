@@ -30,10 +30,11 @@ const UGenesisSession::FGXMeal* UGenesisSession::MealOf(FName K)
 }
 void UGenesisSession::Eat(FName What,int32 Most)
 {
+	const bool bPicked=!What.IsNone();
 	static const FName Best[]={"Roast","FishRoast","DriedMeat","Berry","Meat","Fish"};
 	if (What.IsNone()) for (FName K:Best) if (C->Inventory->CountOf(K)>0) {What=K;break;}
 	const FGXMeal* M=MealOf(What);
-	const bool bHot=S->Strong<60&&GXRoasted(What)&&C->Inventory->CountOf(What)>0; // a full stomach still has room for strength
+	const bool bHot=bPicked&&S->Strong<60&&GXRoasted(What)&&C->Inventory->CountOf(What)>0; // a full stomach still has room for strength, when it was asked for by name
 	if (S->Food>94&&!bHot) {Self("eat.full");Feedback(GX("Ac deyilsən","You are not hungry","Aç değilsin"));return;}
 	if (!M||C->Inventory->CountOf(What)<=0) {Self("eat.none");Feedback(GX("Yeməyə heç nə yoxdur. Giləmeyvə yığ və ya ov et","Nothing to eat. Pick berries or hunt","Yiyecek yok. Böğürtlen topla ya da avlan"));return;}
 	const bool bRaw=M->Health<0;

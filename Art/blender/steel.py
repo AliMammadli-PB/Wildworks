@@ -61,7 +61,10 @@ def stuff(name, period=None):
     rim = new('ShaderNodeBevel'); rim.samples = 4 if QUICK else 10; rim.inputs['Radius'].default_value = .045; rim = step(off_flat(rim), .004, .09)   # within a hand of an edge or of what is bolted on
     if 'sheet' in k: rim = .10   # a thin sheet is near an edge everywhere
     def above(depth, length): # is there something over this place, this near? 1 right under it, 0 at the length. depth: from how far out of the face one looks up; less than nothing: how near is the face's own upper edge
-        q = new('ShaderNodeVectorMath'); q.operation = 'MULTIPLY_ADD'; l(geo.outputs['True Normal'], q.inputs[0]); q.inputs[1].default_value = (depth,) * 3; l(geo.outputs['Position'], q.inputs[2]); c = new('ShaderNodeRaycast'); l(q.outputs[0], c.inputs['Position']); z_ = new('ShaderNodeCombineXYZ'); z_.inputs[2].default_value = 1; l(z_.outputs[0], c.inputs['Direction']); c.inputs['Length'].default_value = length
+        q = new('ShaderNodeVectorMath'); q.operation = 'MULTIPLY_ADD'; l(geo.outputs['True Normal'], q.inputs[0]); q.inputs[1].default_value = (depth,) * 3; l(geo.outputs['Position'], q.inputs[2]); c = new('ShaderNodeRaycast'); l(q.outputs[0], c.inputs['Position']); z_ = new('ShaderNodeCombineXYZ'); z_.inputs[2].default_value = 1; way = z_.outputs[0]
+        if 'sheet' in k: # up along the plate: straight up from under one that leans, there is always the plate itself
+            f = new('ShaderNodeVectorMath'); f.operation = 'SCALE'; l(geo.outputs['True Normal'], f.inputs[0]); g_ = new('ShaderNodeSeparateXYZ'); l(geo.outputs['True Normal'], g_.inputs[0]); l(g_.outputs[2], f.inputs['Scale']); h = new('ShaderNodeVectorMath'); h.operation = 'SUBTRACT'; l(way, h.inputs[0]); l(f.outputs[0], h.inputs[1]); way = h.outputs[0]
+        l(way, c.inputs['Direction']); c.inputs['Length'].default_value = length
         return do('MULTIPLY', do('MULTIPLY', c.outputs['Is Hit'], step(c.outputs['Hit Distance'], length, length * .05)), side)
     drips = step(fog(.9, 4, (1, 1, .035), 191.), .44, .64); under = do('MULTIPLY', above(.004, .20), drips); fromtop = do('MULTIPLY', above(-.004, .30), do('MULTIPLY', drips, step(fog(9, 4, off=195.), .46, .66)))   # water comes down from bolts and ledges, and over the upper edge
     if 'sheet' in k: fromtop = 0.   # and one that leans has its own other side above it

@@ -31,7 +31,7 @@ def micro(tree):
     b.inputs['Subsurface Scale'].default_value = .0036; b.inputs['Subsurface Radius'].default_value = (1., .38, .20); b.inputs['Subsurface Anisotropy'].default_value = .3
     uv = N.new('ShaderNodeTexCoord'); v = N.new('ShaderNodeTexVoronoi'); v.name = 'Pores'; v.inputs['Scale'].default_value = 330; v.inputs['Randomness'].default_value = 1; f = N.new('ShaderNodeTexNoise'); f.inputs['Scale'].default_value = 170; f.inputs['Detail'].default_value = 6; f.inputs['Roughness'].default_value = .7; big = N.new('ShaderNodeTexNoise'); big.inputs['Scale'].default_value = 16; big.inputs['Detail'].default_value = 7; big.inputs['Roughness'].default_value = .66
     for t in (v, f, big): L(uv.outputs['UV'], t.inputs['Vector'])
-    m = N.new('ShaderNodeMath'); m.operation = 'MULTIPLY_ADD'; L(v.outputs['Distance'], m.inputs[0]); m.inputs[1].default_value = .55; L(f.outputs[0], m.inputs[2]); u = N.new('ShaderNodeBump'); u.inputs['Strength'].default_value = .8; u.inputs['Distance'].default_value = .00034; L(m.outputs[0], u.inputs['Height'])
+    m = N.new('ShaderNodeMath'); m.operation = 'MULTIPLY_ADD'; L(v.outputs['Distance'], m.inputs[0]); m.inputs[1].default_value = .55; L(f.outputs[0], m.inputs[2]); u = N.new('ShaderNodeBump'); u.inputs['Strength'].default_value = .8; u.inputs['Distance'].default_value = .00052; L(m.outputs[0], u.inputs['Height'])
     for i, make in (('Normal', None), ('Base Color', 1), ('Roughness', 2)):
         k = b.inputs[i]; was = k.links[0].from_socket if k.is_linked else None
         if make is None:
@@ -53,7 +53,7 @@ def body(name, shape, skin, size='4K'):
     for m in mats.values():
         for n in m.node_tree.nodes:
             if n.type == 'GROUP':
-                for k, v in {'Yellowness': .12, 'Redness': .22, 'Global Bump Strength': 2.2, 'Lip Strength': .62, **skin}.items():
+                for k, v in {'Yellowness': .34, 'Redness': .34, 'Global Bump Strength': 3.4, 'Lip Strength': .42, **skin}.items():
                     if k in n.inputs: n.inputs[k].default_value = v
                 if m.name.split('_', 1)[1] in ('Face', 'Torso', 'Arms', 'Legs'): micro(n.node_tree)
     co = np.empty(len(me.vertices) * 3, 'f'); me.vertices.foreach_get('co', co); co = co.reshape(-1, 3)
@@ -85,7 +85,7 @@ def sow(skin, channel, count, rng):
 def scalp(front, temple=.006, side=1.722):
     """The picture's scalp, with the hairline brought down over the forehead to the height `front`."""
     m = mask('scalp')
-    def f(uv, p): line = front - temple * np.clip((abs(p[:, 0]) - .035) / .02, 0, 1) + .004 * np.sin(p[:, 0] * 190) + (side - front) * np.clip((p[:, 1] - .012) / .035, 0, 1) ** 1.5; return np.maximum(m(uv), np.clip((p[:, 2] - line) / .008, 0, 1) * (p[:, 1] < .06))
+    def f(uv, p): line = front - temple * np.clip((abs(p[:, 0]) - .035) / .02, 0, 1) + .004 * np.sin(p[:, 0] * 190) + (side - front) * np.clip((p[:, 1] - .012) / .035, 0, 1) ** 1.5; return np.maximum(m(uv), np.clip((p[:, 2] - line + .004) / .020, 0, 1) ** 1.3 * (p[:, 1] < .06))   # a hairline thins out, it is no edge
     return f
 def grow(skin, root, nrm, length, comb, steps, stiff, lift, down, rng, curl=0., clump=(0, 0), clear=.0015):
     """Every strand walks from its root along `comb(p)`, bends down by its weight and never goes under the skin."""

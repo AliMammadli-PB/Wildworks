@@ -135,5 +135,5 @@ def canopy(top, r, rgb, hang, lamp_rgb, watt, look='Canopy', gores=24):
     for s in np.linspace(.07, 1, 22): f = s * 1.72; R = r * np.sin(min(f, 1.5708)) * (1 - .09 * max(0, f - 1.35) / .37); z = r * .62 * (np.cos(f) - 1); belly = 1 + .055 * g * s; rows.append(np.c_[np.cos(ang) * R * belly, np.sin(ang) * R * belly, np.full(n, z) + g * .035 * r * s ** 6])
     o = loft(look, [k + top for k in rows], m, True, False, 1); line = simple('Lines', (.5, .5, .48), .6); hem = rows[-1] + top
     for i in range(gores): p = hem[(i * 8) % n]; e = hang + np.array([.11 * (1 if math.cos(ang[(i * 8) % n]) > 0 else -1), 0, .42]); cord('Line', np.stack([p + (e - p) * k - np.array([0, 0, .02 * r * math.sin(k * 3.14)]) for k in np.linspace(0, 1, 8)]), .0045, line)
-    if watt: l = D.lights.new('ChuteLamp', 'POINT'); l.energy = watt; l.color = lamp_rgb; l.shadow_soft_size = .05; k = D.objects.new('ChuteLamp', l); pic().collection.objects.link(k); k.location = hang + [0, -.35, .55]
+    if watt: l = D.lights.new('ChuteLamp', 'POINT'); l.energy = watt; l.color = lamp_rgb; l.shadow_soft_size = .05; k = D.objects.new('ChuteLamp', l); pic().collection.objects.link(k); k.location = top - [0, 0, .62 * r + .5]   # the lamp hangs under the cloth: it lights the canopy, not the one below
     return o

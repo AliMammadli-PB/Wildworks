@@ -843,7 +843,7 @@ void AWWCharacter::SetupPlayerInputComponent(UInputComponent* Input)
 	{
 		UInputAction* A = MakeAction(*FString::Printf(TEXT("IA_%s"), *K.ToString()), EInputActionValueType::Boolean);
 		OptionActions.Add(A);
-		A->bTriggerWhenPaused=K==EKeys::Escape||K==EKeys::F10||K.IsMouseButton()||K==EKeys::Left||K==EKeys::Right||K==EKeys::Up||K==EKeys::Down;
+		A->bTriggerWhenPaused=K==EKeys::Escape||K==EKeys::F10||K==EKeys::Enter||K.IsMouseButton()||K==EKeys::Left||K==EKeys::Right||K==EKeys::Up||K==EKeys::Down;
 		FixedKeys.Emplace(K, A);
 		EIC->BindAction(A, ETriggerEvent::Started, this, Fn, Args...);
 	};

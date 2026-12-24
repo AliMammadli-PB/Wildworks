@@ -455,6 +455,7 @@ void UGenesisSession::Command(int32 Key)
 	if (bFilm) return; // it has its own way out: any key, held
 	if (Title && !C->bMenu && Key!=20) { TitleKey(Key); return; }
 	if (bSlots && Key!=20) { SlotKey(Key); return; }
+	if (C->bMenu && Key!=20 && Intro<=0 && MenuKey(Key)) return;
 	if (Intro>0) { if(Key==15||Key==9||Key==20)Intro=.001f;return; }
 	if (bReturn) { if(Key==1||Key==9||Key==15||Key==20){bReturn=false;DarkFor=.5f;C->Sound(C->UiSelect,.6f);}return; }
 	if (DarkFor>0) return;
@@ -490,7 +491,7 @@ void UGenesisSession::Command(int32 Key)
 	{
 		Self("first.save");
 		const bool bKept=SavePoint();
-		Save();
+		Save();Snap();
 		Feedback(NoSave?GXT("Sınaq rejimi","Test mode","Deneme modu"):!bKept?GXT("Saxlanıldı. Ölsən, əvvəl saxladığın yerdə doğulacaqsan","Saved. If you die, you come back to where you saved before","Kaydedildi. Ölürsen daha önce kaydettiğin yerde doğacaksın")
 			:Aboard||C->bSwim?GXT("Saxlanıldı. Ölsən, axırıncı dəfə durduğun quruda doğulacaqsan","Saved. If you die, you come back to where you last stood on land","Kaydedildi. Ölürsen en son bastığın karada doğacaksın")
 			:GXT("Saxlanıldı. Ölsən, bu yerdə doğulacaqsan","Saved. If you die, you come back here","Kaydedildi. Ölürsen burada doğacaksın"));
@@ -521,7 +522,7 @@ void UGenesisSession::Command(int32 Key)
 		C->BuildPick=-1; Building=NAME_None;StartId=0;
 		if(Preview.IsValid())Preview->Destroy();
 		Preview.Reset(); Page=0; Selected=-1;BagPage=0;ShowSuit=false;ChestOpen=0;
-		if(Menu)Save();
+		if(Menu){Save();Snap();bSettings=false;PauseRow=0;}
 		if(!Title&&Key==15)
 		{
 			if(auto* PC=Cast<APlayerController>(C->GetController()))
@@ -628,19 +629,26 @@ void UGenesisSession::Listen()
 	// A key's row in the settings waits for the next key pressed. The click that opened it is over before it listens.
 	if(UWWUserSettings::Get()->KeysChanged)C->ApplyKeys();
 	static double Asked=0;
+	static uint64 Listened=0;
 	if(WWKeyWait.IsNone()||!C->bMenu){WWKeyWait=NAME_None;Asked=0;}
 	else if(Asked==0)Asked=FPlatformTime::Seconds();
 	else if(FPlatformTime::Seconds()-Asked>.15)
 	{
 		static const TArray<FKey> Every=[]{TArray<FKey> K;EKeys::GetAllKeys(K);return K;}();
-		for(const FKey& K:Every)if(PC->WasInputKeyJustPressed(K)&&WWBind(WWKeyWait,K)){WWKeyWait=NAME_None;C->Sound(C->UiSelect,.6f);break;}
+		for(const FKey& K:Every)if(PC->WasInputKeyJustPressed(K)&&WWBind(WWKeyWait,K)){WWKeyWait=NAME_None;Listened=GFrameCounter;C->Sound(C->UiSelect,.6f);break;}
+	}
+	if(C->bMenu&&bSettings&&WWKeyWait.IsNone()&&Asked==0&&Listened!=GFrameCounter) // the two keys that turn the pages; a key that was just given to an action is not one of them
+	{
+		if(PC->WasInputKeyJustPressed(EKeys::Q))MenuKey(27);
+		else if(PC->WasInputKeyJustPressed(EKeys::E))MenuKey(28);
+		else if(PC->WasInputKeyJustPressed(EKeys::BackSpace))MenuKey(29);
 	}
 	if(Drag>=0)
 	{
 		const auto& Rows=WWSettingRows();
 		float X,Y; int32 VW,VH; PC->GetViewportSize(VW,VH);
 		if(!C->bMenu||!PC->IsInputKeyDown(EKeys::LeftMouseButton)||!Rows.IsValidIndex(Drag)){Drag=-1;UWWUserSettings::Get()->SaveSettings();}
-		else if(VH&&PC->GetMousePosition(X,Y))Rows[Drag].Set(FMath::Clamp((X*1080/VH-(VW*540.f/VH-272+540))/240,0.f,1.f)); // the bar of GenesisHUD.cpp: 240 wide from the row's +540
+		else if(VH&&PC->GetMousePosition(X,Y))DragBar(X*1080/VH,VW*1080.f/VH);
 	}
 }
 void UGenesisSession::Checkpoint() {if(!Title){Discover();Orders();}}

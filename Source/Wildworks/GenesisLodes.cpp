@@ -332,7 +332,9 @@ void UGenesisSession::RunWorks(float Dt)
 		if (U.Kind=="Press")
 		{
 			const float X=T*3-1; // the second it waits comes first
+			const float Above=V.Drill;
 			V.Drill=FMath::FInterpConstantTo(V.Drill,Span(.75f,1.13f,X)-Span(1.35f,1.8f,X),Dt,Quick);
+			if (Above<.94f&&V.Drill>=.94f&&Off<3000.*3000) Clatter(TEXT("press_hit"),3,nullptr,0,U.Pos+FVector(0,0,90),.7f,1.f,true); // Tools/press_audio.py
 			V.Ride=FMath::FInterpConstantTo(V.Ride,Span(.45f,.75f,X)-Span(1.6f,1.9f,X),Dt,Quick);
 			Move(V.Turns,Ram-FVector(0,0,56*V.Drill));
 			Move(V.Wheel,Guard-FVector(0,0,110*V.Ride));

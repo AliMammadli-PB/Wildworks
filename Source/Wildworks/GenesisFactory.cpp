@@ -284,6 +284,7 @@ void UGenesisSession::Hum(float Dt)
 		const auto* T=GXTrade(U.Kind)&&Goes(U.Id,U.Live&&U.Busy)?GXTrade(U.Kind):nullptr;
 		if (const double D=FVector::DistSquared(U.Pos,Ear);T&&D<Reach)
 		{
+			if (U.Big&&U.Kind=="Press"&&!WWLoadSounds(TEXT("press_hit"),3).IsEmpty()) {List.Add({Rank(U.Id,D),U.Id,"LoopPump",.3f,U.Pos+FVector(0,0,300)});continue;} // its oil pump; its blows come with its ram (RunWorks)
 			if (!U.Big||U.Kind!="Miner"||!Sounds.Contains("LoopDrill")) {List.Add({Rank(U.Id,D),U.Id,T->Sound,T->Loud,U.Pos+FVector(0,0,T->Flue.Z>400?T->Flue.Z:100)});continue;}
 			// The big miner is heard twice: its auger in the rock, and the crusher that the stones fall into. No more than three of them.
 			const FRotator Face(0,U.Yaw,0);

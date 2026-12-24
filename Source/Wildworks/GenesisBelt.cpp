@@ -45,6 +45,7 @@ FVector UGenesisSession::Gate(const FGXUnit& U,bool Out,int32 N,FVector& Way) co
 	if (U.Kind=="FuelGen"&&!Out&&N==0) At.Y=44; // its filler pipe
 	if (U.Kind=="Greenhouse") {At=Out?FVector(318,0,60):FVector(312,-125,60);Dir=FVector(Out?1:-1,0,0);} // the door is at the other end
 	if (U.Big&&U.Kind=="Miner") At.X=Out?150:-150; // under the hood of its crusher
+	if (U.Kind=="Container") At.X=Out?210:-210;
 	if (U.Kind=="CableTower") At.X=Out?122:-134; // between its legs
 	if (U.Kind=="TruckStop") {At=FVector(-206,Out?-225:N==0?75:N==1?225:-75,62);Dir=FVector(Out?-1:1,0,0);} // all at its back: the truck stands before it
 	Way=R.RotateVector(Dir);
@@ -52,6 +53,7 @@ FVector UGenesisSession::Gate(const FGXUnit& U,bool Out,int32 N,FVector& Way) co
 }
 TArray<int32,TInlineAllocator<3>> UGenesisSession::Doors(const FGXUnit& U,bool Out,bool Pipe) const
 {
+	if (U.Kind=="Container") return {0}; // in at one end, out at the other
 	const bool Wide=U.Kind=="Tank"||(Out?U.Kind=="Splitter"||U.Kind=="Sorter":U.Kind=="Merger"||U.Kind=="Smelter"||U.Kind=="Assembler"||U.Kind=="Synth"||UGenesisSave::Store(U.Kind));
 	if (Wide) return {0,1,2};
 	if (!Out&&UGenesisSave::Smoky(U.Kind))
@@ -77,11 +79,11 @@ int32 UGenesisSession::FreeGate(const FGXUnit& U,bool Out,bool Pipe,int32 Want) 
 // ---- the way between two ports
 namespace
 {
-	struct FSpan{FVector P0,T0,P1,T1;bool Lift=false;};
+	struct FSpan{FVector P0,T0,P1,T1;bool Lift=false,Post=false;};
 	double Bend(const FSpan& G){return FMath::Clamp(FVector::Dist(G.P0,G.P1),60.,520.);}
 	FVector On(const FSpan& G,double T){const double B=Bend(G);return FMath::CubicInterp(G.P0,G.T0*B,G.P1,G.T1*B,T);}
 	FVector Along(const FSpan& G,double T){const double B=Bend(G);return FMath::CubicInterpDerivative(G.P0,G.T0*B,G.P1,G.T1*B,T);}
-	TArray<FSpan,TInlineAllocator<3>> Spans(FVector A,FVector WayA,FVector B,FVector WayB)
+	TArray<FSpan,TInlineAllocator<3>> Leg1(FVector A,FVector WayA,FVector B,FVector WayB)
 	{
 		TArray<FSpan,TInlineAllocator<3>> Out;
 		const double Up=B.Z-A.Z, Flat=FVector::Dist2D(A,B);
@@ -93,9 +95,27 @@ namespace
 		Out.Add({Top,WayB,B,WayB});
 		return Out;
 	}
+	// Over every post on the way: level there, and turned to what comes after as much as to what was before, so that it runs in one bow.
+	TArray<FSpan,TInlineAllocator<3>> Spans(FVector A,FVector WayA,const TArray<FVector>& Via,FVector B,FVector WayB)
+	{
+		TArray<FSpan,TInlineAllocator<3>> Out;
+		FVector From=A,Way=WayA;
+		for (int32 I=0;I<Via.Num();I++)
+		{
+			const FVector Next=I+1<Via.Num()?Via[I+1]:B;
+			FVector Turn=(Via[I]-From).GetSafeNormal2D()+(Next-Via[I]).GetSafeNormal2D();
+			if (Turn.SizeSquared()<.01) Turn=FVector(-(Next-Via[I]).Y,(Next-Via[I]).X,0); // straight back: round it
+			Turn=Turn.GetSafeNormal2D();
+			Out.Append(Leg1(From,Way,Via[I],Turn));
+			Out.Last().Post=true;
+			From=Via[I];Way=Turn;
+		}
+		Out.Append(Leg1(From,Way,B,WayB));
+		return Out;
+	}
 }
 // The way a belt, a pipe or a wire would take, as points: what is shown before it is laid.
-TArray<FVector> UGenesisSession::Route(FVector P,FVector WayA,FVector Q,FVector WayB,bool Wire1) const
+TArray<FVector> UGenesisSession::Route(FVector P,FVector WayA,FVector Q,FVector WayB,bool Wire1,const TArray<FVector>& Via) const
 {
 	TArray<FVector> Way;
 	if (Wire1)
@@ -104,7 +124,7 @@ TArray<FVector> UGenesisSession::Route(FVector P,FVector WayA,FVector Q,FVector 
 		for (int32 I=0;I<=14;I++) {const double T=I/14.;Way.Add(FMath::Lerp(P,Q,T)-FVector(0,0,4*Sag*T*(1-T)));}
 		return Way;
 	}
-	for (const FSpan& G:Spans(P,WayA,Q,WayB))
+	for (const FSpan& G:Spans(P,WayA,Via,Q,WayB))
 		if (G.Lift) {Way.Add(G.P0);Way.Add(G.P1);}
 		else for (int32 I=0;I<=14;I++) Way.Add(On(G,I/14.));
 	return Way;
@@ -132,7 +152,7 @@ FString UGenesisSession::InTheWay(const TArray<FVector>& Way,int32 From,int32 To
 			{
 				const auto& U=S->Units[N];
 				if (U.Id==From||U.Id==To||FVector::DistSquared(U.Pos,P)>900.*900||!Bodies.IsValidIndex(N)||!Bodies[N].Body.IsValid()) continue;
-				if (S->Def(U.Kind)->Power==0&&U.Kind!="Chest"&&U.Kind!="Tank"&&U.Kind!="Bench"&&U.Kind!="Kiln") continue;
+				if (S->Def(U.Kind)->Power==0&&!UGenesisSave::Crate(U.Kind)&&U.Kind!="Tank"&&U.Kind!="Bench"&&U.Kind!="Kiln") continue;
 				if (U.Kind=="Lamp"||U.Kind=="Windmill") continue; // thin at the foot
 				const auto* M=Bodies[N].Body->GetStaticMeshComponent();
 				if (M->GetStaticMesh()&&M->GetStaticMesh()->GetBoundingBox().ExpandBy(-6).IsInside(M->GetComponentTransform().InverseTransformPosition(P))) return Name(U.Kind);
@@ -148,8 +168,7 @@ FString UGenesisSession::InTheWay(const TArray<FVector>& Way,int32 From,int32 To
 // How far a belt runs on behind the edge of a mouth, so that it ends inside the machine and not in front of it.
 double UGenesisSession::Tuck(FName K)
 {
-	if (K=="Chest") {const auto* Mesh=Model(K);return Mesh&&Mesh->GetBounds().BoxExtent.X>60?14:0;} // the small old box has no mouth
-	return K=="Miner"||K=="Press"||K=="Smelter"||K=="Assembler"?14:0;
+	return K=="Container"||K=="Miner"||K=="Press"||K=="Smelter"||K=="Assembler"?14:0;
 }
 static UStaticMeshComponent* GXPiece(AActor* A,UStaticMesh* Mesh,const FTransform& At,bool Shadow=true)
 {
@@ -260,14 +279,16 @@ void UGenesisSession::SpawnLink(FGXLink& L)
 		const TCHAR* Best=TEXT("BeltLeg");double Tall=100;
 		for (const auto& [Name,High]:{MakeTuple(TEXT("BeltLegS"),48.),MakeTuple(TEXT("BeltLegL"),220.)})
 			if (FMath::Abs(FMath::Loge(Down/High))<FMath::Abs(FMath::Loge(Down/Tall))&&Model(Name)) {Best=Name;Tall=High;}
-		GXPiece(A,Model(Best),FTransform(Lie,Top,FVector(1,1,(Down+1)/Tall)));
+		// A high one is several, one bolted on the other: one that is drawn out long has long bolts.
+		const int32 Parts=FMath::Max(1,FMath::RoundToInt32(Down/(Tall*1.15)));
+		for (int32 I=0;I<Parts;I++) GXPiece(A,Model(Best),FTransform(Lie,Top-FVector(0,0,Down*I/Parts),FVector(1,1,(Down/Parts+1)/Tall)));
 	};
 	FVector WayA,WayB;
 	FVector P=Gate(U,true,L.Out,WayA),Q=Gate(W,false,L.In,WayB);
 	if (!Pipe) {P-=WayA*Tuck(U.Kind);Q+=WayB*Tuck(W.Kind);}
 	V.Path.Reset();
 	double SinceLeg=0;
-	for (const FSpan& G:Spans(P,WayA,Q,WayB))
+	for (const FSpan& G:Spans(P,WayA,L.Via,Q,WayB))
 	{
 		if (G.Lift)
 		{
@@ -295,7 +316,7 @@ void UGenesisSession::SpawnLink(FGXLink& L)
 				const FRotator Lie=Along(G,Mid).Rotation();
 				for (int32 Side:{-1,1}) GXPiece(A,Model("Cube"),FTransform(Lie,On(G,Mid)+Lie.RotateVector(FVector(0,Side*31,-6)),FVector(.34,.012,.07)),false)->SetMaterial(0,Badge);
 			}
-			if ((SinceLeg+=Size/N)<240&&!(N==1&&V.Path.IsEmpty())) continue;
+			if (((SinceLeg+=Size/N)<240&&!(N==1&&V.Path.IsEmpty()))||(G.Post&&I+1>=N)) continue; // its own post is right there
 			const FVector Here=On(G,Mid)-FVector(0,0,Pipe?0:14);
 			if (const double Down=Under(Here);Down>8&&Down<3000)
 			{
@@ -305,17 +326,37 @@ void UGenesisSession::SpawnLink(FGXLink& L)
 				else GXLeg(Here,Lie,Down);
 			}
 		}
+		if (G.Post)
+		{
+			const FVector Here=G.P1-FVector(0,0,Pipe?0:14);
+			if (const double Down=Under(Here);Down>8&&Down<3000)
+			{
+				SinceLeg=0;
+				const FRotator Lie(0,G.T1.Rotation().Yaw,0);
+				if (Pipe) GXPiece(A,Model("PipeLeg"),FTransform(Lie,Here,FVector(1,1,Down/100+.02)));
+				else GXLeg(Here,Lie,Down);
+			}
+		}
 		const int32 M=FMath::Max(1,FMath::CeilToInt32(Size/30));
 		for (int32 I=0;I<=M;I++) V.Path.Add(On(G,double(I)/M));
 	}
+	// A container has rollers of its own behind its mouths: things go on over them and are gone, or come, in the dark.
+	if (!Pipe&&U.Kind=="Container") V.Path.Insert(P-WayA*40,0);
+	if (!Pipe&&W.Kind=="Container") V.Path.Add(Q+WayB*40);
 	L.Length=0;
 	V.Along={0};
 	for (int32 I=1;I<V.Path.Num();I++) V.Along.Add(L.Length+=FVector::Dist(V.Path[I-1],V.Path[I]));
 	for (auto& Item:L.Load) Item.At=FMath::Min(Item.At,L.Length);
 }
 // What rides the belts, every frame: the simulation runs ten times a second, so between two of its steps things are carried on.
+static bool GXLoose(FName K)
+{
+	static const TSet<FName> All={"Stone","IronOre","CopperOre","Coal","Clay","Sand","Quartz","Titanium","Sulfur","Salt","Biomass","Leaf","Berry","Seed","Silicon"};
+	return All.Contains(K);
+}
 void UGenesisSession::Ride(float Dt)
 {
+	UStaticMesh* Basin=Model("BeltTray");
 	int32 Used=0;
 	const FVector Eye=C->Camera->GetComponentLocation();
 	for (int32 I=0;I<Lines.Num()&&I<S->Links.Num();I++)
@@ -328,7 +369,10 @@ void UGenesisSession::Ride(float Dt)
 				V.Body->ForEachComponent<USplineMeshComponent>(false,[&](USplineMeshComponent* M){M->SetCustomPrimitiveDataFloat(0,Pace/FMath::Max(20.,FVector::Dist(M->GetStartPosition(),M->GetEndPosition())));});
 			}
 		if (!UGenesisSave::IsBelt(L.Kind)||V.Path.Num()<2||L.Load.IsEmpty()) continue; // a pipe shows nothing: what it carries is inside
-		if (!V.Body.IsValid()||FVector::DistSquared(Eye,V.Body->GetActorLocation())>9000*9000) continue;
+		if (!V.Body.IsValid()) continue;
+		double Off=FMath::Min(FVector::DistSquared(Eye,V.Path[0]),FVector::DistSquared(Eye,V.Path.Last())); // a long one is seen from either end
+		for (const FVector& P:L.Via) Off=FMath::Min(Off,FVector::DistSquared(Eye,P));
+		if (Off>9000.*9000) continue;
 		const float Ahead=S->Units[L.A].Live?Acc*UGenesisSave::Speed(L):0;
 		float End=L.Length;
 		int32 K=V.Path.Num()-2;
@@ -349,16 +393,23 @@ void UGenesisSession::Ride(float Dt)
 			auto* A=Riders[Used++].Get();
 			if (!A) continue;
 			auto* M=A->GetStaticMeshComponent();
-			UStaticMesh* Mesh=Model(Item.Item);
+			const bool bTub=Basin&&GXLoose(Item.Item);
+			UStaticMesh* Pile=bTub?Model(FName(*(TEXT("Heap")+Item.Item.ToString()))):nullptr; // a heap made for the tub, where there is one
+			UStaticMesh* Mesh=Pile?Pile:Model(Item.Item);
 			if (M->GetStaticMesh()!=Mesh)
 			{
 				M->EmptyOverrideMaterials();M->SetStaticMesh(Mesh);
-				if (Mesh) A->SetActorScale3D(FVector(17/FMath::Max(1.,Mesh->GetBounds().BoxExtent.GetMax()))); // nothing on a belt is smaller than a loaf of bread
+				if (Mesh) A->SetActorScale3D(FVector(Pile?1.:(bTub?17:21)/FMath::Max(1.,Mesh->GetBounds().BoxExtent.GetMax()))); // it fills the belt between its rails, so that one sees from afar what is on it
 			}
 			const FVector Way=To-From;
-			const FRotator Turn(0,Way.SizeSquared2D()>1?Way.Rotation().Yaw+float(GetTypeHash(Item.Item)%40)-20:A->GetActorRotation().Yaw,0);
+			const FRotator Turn(0,Way.SizeSquared2D()>1?Way.Rotation().Yaw+(bTub?0.f:float(GetTypeHash(Item.Item)%16)-8):A->GetActorRotation().Yaw,0);
 			const FBoxSphereBounds B=Mesh?Mesh->GetBounds():FBoxSphereBounds(ForceInit);
-			A->SetActorLocationAndRotation(FMath::Lerp(From,To,Part)-FVector(0,0,(B.Origin.Z-B.BoxExtent.Z)*A->GetActorScale3D().Z),Turn);
+			const FVector On1=FMath::Lerp(From,To,Part);
+			A->SetActorLocationAndRotation(On1+FVector(0,0,(bTub?1.6:0.)-(B.Origin.Z-B.BoxExtent.Z)*A->GetActorScale3D().Z),Turn);
+			// What is dug or picked rides in a tub.
+			UStaticMeshComponent* Tub=M->GetNumChildrenComponents()?Cast<UStaticMeshComponent>(M->GetChildComponent(0)):nullptr;
+			if (bTub&&!Tub) {Tub=GXPiece(A,Basin,FTransform(On1));Tub->SetAbsolute(true,true,true);}
+			if (Tub) {Tub->SetVisibility(bTub);if (bTub) Tub->SetWorldTransform(FTransform(Turn,On1));}
 			A->SetActorHiddenInGame(false);
 		}
 	}

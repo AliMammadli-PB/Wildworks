@@ -51,7 +51,7 @@ FGXUnit* UGenesisSession::ChestHere() const
 	const int32* At = ChestOpen ? S->Index.Find(ChestOpen) : nullptr;
 	if (!At || !S->Units.IsValidIndex(*At)) return nullptr;
 	auto& U = S->Units[*At];
-	return U.Id == ChestOpen && U.Kind == "Chest" && FVector::Dist(U.Pos, C->GetActorLocation()) < 700 ? &U : nullptr;
+	return U.Id == ChestOpen && UGenesisSave::Crate(U.Kind) && FVector::Dist(U.Pos, C->GetActorLocation()) < 700 ? &U : nullptr;
 }
 // N of it into the open chest, or out of it when N is negative; how many went. What does not fit stays where it is.
 int32 UGenesisSession::ChestMove(FName Item, int32 N, bool bTell)
@@ -65,7 +65,7 @@ int32 UGenesisSession::ChestMove(FName Item, int32 N, bool bTell)
 		if (bTell && Goes < Want) Fits(1, Item);
 		return FMath::Max(0, Goes);
 	}
-	const int32 Want = FMath::Min(N, C->Inventory->CountOf(Item)), Goes = FMath::Min(Want, UGenesisSave::ChestRoom - ChestSum(U->Input));
+	const int32 Want = FMath::Min(N, C->Inventory->CountOf(Item)), Goes = FMath::Min(Want, UGenesisSave::Capacity(U->Kind) - ChestSum(U->Input));
 	if (Goes > 0)
 	{
 		C->Inventory->Add(Item, -Goes); WWStacks::Add(U->Input, Item, Goes);
@@ -182,8 +182,8 @@ void UGenesisSession::DrawChest(AWWHUD& H, float W, float K)
 		const int32 Pages = FMath::Max(1, (All.Num() + 19) / 20);
 		int32& Leaf1 = bOwn ? BagPage : ChestPage;
 		Leaf1 = FMath::Clamp(Leaf1, 0, Pages - 1);
-		const int32 Now1 = bOwn ? Carried() : ChestSum(All), Most1 = bOwn ? PackRoom() : UGenesisSave::ChestRoom;
-		H.Text(bOwn ? GX("Çanta", "Pack", "Çanta") : Name("Chest"), X0, P.T + 22, Text, 1.1f);
+		const int32 Now1 = bOwn ? Carried() : ChestSum(All), Most1 = bOwn ? PackRoom() : UGenesisSave::Capacity(U->Kind);
+		H.Text(bOwn ? GX("Çanta", "Pack", "Çanta") : Name(U->Kind), X0, P.T + 22, Text, 1.1f);
 		H.Text(FString::Printf(TEXT("%d / %d"), Now1, Most1), X0, P.T + 90, Now1 >= Most1 && !(bOwn && bEndless) ? Red : Muted, 1.f);
 		for (int32 I = 0; I < 20; I++)
 		{

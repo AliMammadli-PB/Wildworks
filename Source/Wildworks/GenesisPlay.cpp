@@ -40,6 +40,7 @@ void UGenesisSession::Interact()
  {
   if(C->Inventory->CountOf("Pick")==0){Feedback(GXT("Külüng lazımdır: iş masasında düzəlt","It needs a pickaxe: make one at the workbench","Kazma gerekli: tezgahta yap"));return;}
   S->Held="Pick";
+  if(TooFar(Node))return; // the line on the screen says to come nearer
   Command(20);
   return;
  }
@@ -69,7 +70,7 @@ void UGenesisSession::Interact()
 		if(const auto* Want=NextGoal()) Craft=FMath::Max(0,CraftList().IndexOfByPredicate([&](int32 I){return S->Catalog->Entries[I].Item==Want->Item;}));
 		return;
 	}
-	if (U->Kind=="Chest"){OpenChest(U->Id);return;}
+	if (UGenesisSave::Crate(U->Kind)){OpenChest(U->Id);return;}
 	if (U->Kind=="Bed"){S->HomeBed=U->Id;LieDown();return;}
 	if (U->Kind=="Campfire")
 	{
@@ -171,6 +172,10 @@ const UGenesisSession::FGXTool& UGenesisSession::Tool(FName Held)
 		{"Hammer",.68f,.44f,.70f,4.f,150.f,1.6f,.05f,.06f}};
 	for(const FGXTool& T:Tools)if(T.Name==Held)return T;
 	return Tools[0];
+}
+bool UGenesisSession::TooFar(const AWWResourceNode* Node) const
+{
+	return FVector::Dist(C->Camera->GetComponentLocation(),Aim)>Tool(Node->RequiredTool==EWWTool::Pickaxe?FName("Pick"):FName("Axe")).Reach;
 }
 // The blow itself. The click only starts the swing; wood is given when the tool's edge, followed frame by frame, crosses
 // something. The edge's three points (sockets Blade_Top/Center/Bottom, measured from the mesh by Tools/tool_sockets.py)
@@ -569,6 +574,11 @@ void UGenesisSession::Command(int32 Key)
 	}
 	if(C->bBuild)
 	{
+		if(UGenesisSave::Laid(Building)&&StartId)
+		{
+			if(Key==11||Key==12){BeltUp=FMath::Clamp(BeltUp+(Key==11?50:-50),0,600);C->Sound(C->UiMove,.3f);return;}
+			if(Key==18){if(!BeltPosts.IsEmpty()){BeltPosts.Pop();C->Sound(C->UiBack,.35f);}return;}
+		}
 		if(Key==18)Yaw+=90;
 		if((Key==11||Key==12)&&(Building=="RoofSlope"||Building=="RoofPeak")){const float Was=Yaw;Select(Building=="RoofSlope"?"RoofPeak":"RoofSlope");Yaw=Was;return;}
 		if((Key==11||Key==12)&&Building=="Platform"){Raise=FMath::Clamp(Raise+(Key==11?100:-100),0,3000);C->Sound(C->UiMove,.3f);}
@@ -926,6 +936,13 @@ void UGenesisSession::Tick(float Dt)
 	// Space, or the mouse on its button, held in the pack keeps making the chosen recipe, one hammer blow each, for as long as the materials last.
 	if(C->bPack&&!ChestOpen&&!C->bMenu&&!ShowSuit&&!Title&&Action<=0&&(PC->IsInputKeyDown(WWKey("Jump"))||(bOnMake&&PC->IsInputKeyDown(EKeys::LeftMouseButton))))
 		if(const TArray<int32> List=CraftList();List.IsValidIndex(Craft)&&CanMake(S->Catalog->Entries[List[Craft]]))Make(S->Catalog->Entries[List[Craft]]);
+	if(MakeLeft>0&&!C->bPack)MakeLeft=0;
+	if(MakeLeft>0&&Action<=0)
+	{
+		const auto* More=S->Def(MakeNext);
+		if(More&&CanMake(*More)&&FitsMade(*More)){MakeLeft--;Make(*More);}
+		else MakeLeft=0;
+	}
 #if !UE_BUILD_SHIPPING
  if(bPlaced&&NoSave&&FParse::Param(FCommandLine::Get(),TEXT("gxminetest")))
  {

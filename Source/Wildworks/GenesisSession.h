@@ -144,6 +144,7 @@ public:
 	// edge can bite, Radius of the edge and Reach from the eye in cm, Jolt of the view, Stop and Pull: seconds held in the wood and dragged out of it.
 	struct FGXTool{FName Name;float Length,From,To,Radius,Reach,Jolt,Stop,Pull;};
 	static const FGXTool& Tool(FName Held);
+	bool TooFar(const class AWWResourceNode* Node) const; // looked at, but its tool does not reach it from here
 	void Strike();
 	void Bite(const FHitResult& H,FVector Way,float Progress);
 	TArray<FVector,TInlineAllocator<3>> Edge; // where the edge's three points were last frame, as directions from the eye
@@ -296,6 +297,7 @@ public:
 	void ValeFloor();
 	bool OnTrail(FVector P,double Room) const; // something of the trail lies there, or will
 	void ClearWood(FVector At,double Reach);
+	void Tidy(FName K,AActor* Body,bool bIsle=true); // no grass comes through a floor, and no bush through a fire
 	void Dress(class AWWResourceNode* Tree);
 	void Camps();
 	int32 PlaceOf(const AActor* A) const; // which of the crew's places it belongs to, or -1
@@ -468,7 +470,7 @@ public:
 	TArray<TWeakObjectPtr<class AWWAnimal>> Beasts;
 	struct FGXLoan{TWeakObjectPtr<class AWWResourceNode> Tree;TWeakObjectPtr<UInstancedStaticMeshComponent> From;int32 At;FTransform Was;};
 	TArray<FGXLoan> Loans; // trees of the wide wood that are real ones while the player is near
-	TArray<TWeakObjectPtr<UInstancedStaticMeshComponent>> Woods,Thicket;
+	TArray<TWeakObjectPtr<UInstancedStaticMeshComponent>> Woods,Thicket,Herbs;
 	float WildClock=0,BeastClock=0;
 	int32 BerryDay=-1;
 	bool bHungry=false;
@@ -495,6 +497,7 @@ public:
 	FName CraftAt;        // the workbench or the kiln whose list is open; none: what the hands make
 	FGXUnit* KilnHere() const; // the nearest one within reach
 	bool bOnMake=false; // the mouse is on the button that makes the chosen thing
+	FName MakeNext;int32 MakeLeft=0; // clicks on it that came while the hands were busy: so many more of this
 	float Undoing=0; int32 UndoUnit=-1, UndoLink=-1; // seconds the key for taking down has been held, and on what
 	static constexpr float UndoHold=.45f;
 	void KilnTick();
@@ -616,7 +619,7 @@ public:
 	void Interact();
 	void UpdateVisuals();
 	void AddUnit(FName Kind,FVector Location,float Heading,int32 Parent=0,bool bBig=false);
-	void AddLink(int32 From,int32 To,FName Kind,int32 Out=-1,int32 In=-1); // Out, In: the gates asked for
+	void AddLink(int32 From,int32 To,FName Kind,int32 Out=-1,int32 In=-1,const TArray<FVector>& Via={}); // Out, In: the gates asked for
 	void SpawnUnit(const FGXUnit& U);
 	void SpawnLink(FGXLink& L);
 	// GenesisBelt.cpp
@@ -624,7 +627,11 @@ public:
 	FVector Gate(const FGXUnit& U,bool Out,int32 N,FVector& Way) const;
 	TArray<int32,TInlineAllocator<3>> Doors(const FGXUnit& U,bool Out,bool Pipe) const; // which of its gates a belt or a pipe may use
 	int32 FreeGate(const FGXUnit& U,bool Out,bool Pipe=false,int32 Want=-1) const; // -1: all taken
-	TArray<FVector> Route(FVector P,FVector WayA,FVector Q,FVector WayB,bool Wire1) const;
+	TArray<FVector> Route(FVector P,FVector WayA,FVector Q,FVector WayB,bool Wire1,const TArray<FVector>& Via={}) const;
+	TArray<FVector> BeltPosts; // the posts of the belt that is being led, from the end that was chosen first
+	FVector BendAt=FVector::ZeroVector;bool bBend=false; // where a click would set the next one
+	int32 BeltUp=0; // cm it is lifted there, by the wheel
+	void AimBend(FVector Eye);
 	FString InTheWay(const TArray<FVector>& Way,int32 From,int32 To) const;
 	double Tuck(FName K);
 	// GenesisPorts.cpp: while a belt, a pipe or a wire is in the hand, where it can go shows through everything, and the aim finds it.

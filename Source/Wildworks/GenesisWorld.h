@@ -108,6 +108,7 @@ struct FGXLink
 	bool Weak = false; // the far end is higher than the pressure lifts it
 	UPROPERTY() int32 Out = 0; // which gate of each end it uses
 	UPROPERTY() int32 In = 0;
+	UPROPERTY() TArray<FVector> Via; // the posts it was led over, from its first end to its last
 	int32 A = -1, B = -1;
 	float Rise = 0; // cm from one end up to the other
 };
@@ -273,10 +274,12 @@ public:
 	bool Signals(int32 Place) const {return Place<8&&Era>=SignalFrom[Place];}
 	static constexpr float BeltGap=110; // cm between two things on a belt
 	static constexpr int32 ChestRoom=400;
+	static bool Crate(FName K) {return K=="Chest"||K=="Container";} // holds things and draws no power
+	static int32 Capacity(FName K) {return K=="Container"?1600:ChestRoom;} // of anything that is a Store
 	static bool IsBelt(FName K) {return K=="Belt"||K=="Belt2"||K=="Belt3";}
 	static bool Relay(FName K) {return K=="Splitter"||K=="Merger"||K=="Sorter"||K=="Booster";}
 	static bool Valve(FName K) {return K=="Tank"||K=="Booster";} // liquids stand in it or pass through
-	static bool Store(FName K) {return K=="Chest"||K=="DronePort"||K=="CableTower"||K=="TruckStop";} // a TruckStop that is Open is where a truck is emptied // it holds anything and gives anything back
+	static bool Store(FName K) {return Crate(K)||K=="DronePort"||K=="CableTower"||K=="TruckStop";} // a TruckStop that is Open is where a truck is emptied // it holds anything and gives anything back
 	static bool Laid(FName K) {return K=="Pipe"||IsBelt(K);} // between gates; a wire and a drone's way are not
 	static bool Flies(FName K) {return K=="Air"||K=="Ropeway";} // goes there and back over the ground: a drone, or the cabin of a cable way
 	static float FlySpeed(FName K) {return K=="Air"?DroneSpeed:600.f;}

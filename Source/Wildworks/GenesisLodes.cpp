@@ -12,6 +12,7 @@
 #include "Engine/StaticMesh.h"
 #include "Engine/StaticMeshActor.h"
 #include "EngineUtils.h"
+#include "LandscapeProxy.h"
 
 namespace WWLode
 {
@@ -128,6 +129,7 @@ void UGenesisSession::LayLodes()
 		A->SetActorTransform(L.Lie);
 		A->Tags.Add("Lode");
 		ClearWood(P,Wide-60);
+		ALandscapeProxy::AddExclusionBox(A,FBox(P-FVector(240,240,100),P+FVector(240,240,100))); // the land's own grass; what stands in the cracks at the rim may stay
 		Lodes.Add({L.Item,Seat1,A});
 	}
 	UE_LOG(LogTemp,Display,TEXT("GENESIS lodes: %d of %d places, %d of %d clay banks have one"),Lodes.Num(),Lay.Num(),Deposits.Num()-Before,Banks);

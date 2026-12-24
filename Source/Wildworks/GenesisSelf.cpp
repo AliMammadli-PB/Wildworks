@@ -341,7 +341,7 @@ void UGenesisSession::SelfTick(float Dt)
 			if ((L.Load.Num()>0||L.Fill>0)&&S->Units.IsValidIndex(L.A)&&S->Units.IsValidIndex(L.B)&&FVector::DistSquared((S->Units[L.A].Pos+S->Units[L.B].Pos)/2,Me)<2500.*2500)
 			{
 				Loaded.Add(L.A);
-				if (L.Kind!="Belt"||S->Units[L.B].Kind=="Chest") Runs1.Add(L.Kind); // "straight into the chest"
+				if (L.Kind!="Belt"||UGenesisSave::Crate(S->Units[L.B].Kind)) Runs1.Add(L.Kind); // "straight into the chest"
 			}
 			else if (L.Kind=="Wire"&&S->Units.IsValidIndex(L.A)&&S->Units.IsValidIndex(L.B)&&S->Units[L.A].Live&&S->Units[L.B].Live&&Sees(S->Units[L.B].Pos,1500,.6,nullptr)) Runs1.Add(L.Kind);
 		for (int32 I=0;I<S->Units.Num();I++)
@@ -349,7 +349,7 @@ void UGenesisSession::SelfTick(float Dt)
 			const auto& U=S->Units[I];
 			if (!Idle1.Contains(U.Kind)||Runs1.Contains(U.Kind)||!Sees(U.Pos+FVector(0,0,90),1500,.75,nullptr)) continue;
 			const auto* D=S->Def(U.Kind);
-			if (U.Kind=="Chest"?U.Input.Num()+U.Output.Num()>0:U.Kind=="Splitter"||U.Kind=="Merger"||U.Kind=="Sorter"?Loaded.Contains(I):U.Live&&(U.Busy||U.Kind=="Campfire"||U.Kind=="Lamp"||U.Kind=="DronePort"||(D&&D->Power>0))) Runs1.Add(U.Kind);
+			if (UGenesisSave::Crate(U.Kind)?U.Input.Num()+U.Output.Num()>0:U.Kind=="Splitter"||U.Kind=="Merger"||U.Kind=="Sorter"?Loaded.Contains(I):U.Live&&(U.Busy||U.Kind=="Campfire"||U.Kind=="Lamp"||U.Kind=="DronePort"||(D&&D->Power>0))) Runs1.Add(U.Kind);
 		}
 		for (FName K:Idle1) if (Runs1.Contains(K)) Self(*(TEXT("build.")+K.ToString()));
 	}

@@ -55,6 +55,7 @@ void UGenesisSession::CopyAround()
 		if (UGenesisSave::Flies(Was.Kind)||!In.Contains(Was.From)||!In.Contains(Was.To)) continue;
 		FGXLink L;
 		L.From=Was.From;L.To=Was.To;L.Kind=Was.Kind;L.Out=Was.Out;L.In=Was.In;
+		for (const FVector& P:Was.Via) L.Via.Add(P-FVector(From.X,From.Y,Floor));
 		PlanLinks.Add(L);
 	}
 	PlanFine.Init(true,PlanUnits.Num());
@@ -75,7 +76,7 @@ void UGenesisSession::PricePlan()
 		Pay(S->Def(PlanUnits[I].Kind)->Cost);
 		for (int32 M=2;M<=PlanUnits[I].Mark;M++) Pay(UGenesisSave::MarkCost(M,PlanUnits[I].Light));
 	}
-	for (const auto& L:PlanLinks) if (In.Contains(L.From)&&In.Contains(L.To)) Pay(S->Def(L.Kind)->Cost);
+	for (const auto& L:PlanLinks) if (In.Contains(L.From)&&In.Contains(L.To)) for (int32 N=0;N<=L.Via.Num();N++) Pay(S->Def(L.Kind)->Cost);
 }
 bool UGenesisSession::PlanSpot(int32 I,FVector& At) const
 {
@@ -180,6 +181,7 @@ void UGenesisSession::SetPlan()
 	{
 		FGXLink L=Was;
 		L.From=New[Was.From];L.To=New[Was.To];
+		for (FVector& P:L.Via) {P=PlanAt+FRotator(0,PlanTurn,0).RotateVector(P);P.Z=FMath::Max(P.Z,Land(P).Z+62);}
 		S->Links.Add(L);
 		S->Connect();
 		SpawnLink(S->Links.Last());

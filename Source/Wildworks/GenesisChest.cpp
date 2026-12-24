@@ -1,5 +1,5 @@
-// The window of a chest: what lies in it on the left, the pack on the right. A click sends over as many as the row below
-// says, a drag all of it. Every change goes through ChestMove, so that one day a host can be asked instead.
+// The window of a chest: what lies in it on the left, the pack on the right. A click or a drag sends all of it over; for fewer
+// the right button opens a menu with a bar (GenesisPackMenu.cpp). Every change goes through ChestMove, so that one day a host can be asked instead.
 #include "GenesisSession.h"
 #include "GenesisWare.h"
 #include "WWCharacter.h"
@@ -75,39 +75,72 @@ void UGenesisSession::OpenChest(int32 Id)
 void UGenesisSession::ChestKey(int32 Key)
 {
 	if (Key == 1) Command(16); // the key that opened it closes it
+	else if (!PackMenu.IsNone() && (Key == 11 || Key == 12)) PackMenuN = FMath::Clamp(PackMenuN + (Key == 11 ? 1 : -1), 1, FMath::Max(1, PackMenuHas())); // the wheel moves the bar
 }
 void UGenesisSession::ChestClick(float X, float Y, float W)
 {
-	const auto* U = ChestHere();
+	auto* U = ChestHere();
 	if (!U) return;
+	if (!PackMenu.IsNone()) { PackMenuClick(X, Y); return; }
 	const FChestLay P(W);
 	const bool bKiln = U->Kind == "Kiln";
-	const int32 Hit = bKiln ? P.HitKiln(X, Y) : P.Hit(X, Y);
-	auto PageX = [&](bool bPack) { return P.Left(bPack) + P.Half - 158; };
+	const int32 Hit = P.Hit(X, Y, bKiln);
 	const auto& Bag = C->Inventory->GetStacks();
 	if (Hit >= 400) { Command(16); return; }
 	if (Hit == 310 || Hit == 311) { ChestAll(Hit == 311); return; }
-	if (Hit >= 300) { ChestMuch = Hit - 300; C->Sound(C->UiMove, .4f); return; }
-	if (Hit == 200) { ChestPage = FGXWare::Turned(ChestPage, (U->Input.Num() + 19) / 20, X, PageX(false), 150); C->Sound(C->UiMove, .35f); return; }
-	if (Hit == 201) { BagPage = FGXWare::Turned(BagPage, (Bag.Num() + 19) / 20, X, PageX(true), 150); C->Sound(C->UiMove, .35f); return; }
+	if (Hit == 312 || Hit == 313)
+	{
+		if (!C->HasAuthority()) return;
+		auto Most1 = [](const FWWStack& A, const FWWStack& B) { return A.Count > B.Count; };
+		if (Hit == 312) { U->Input.StableSort(Most1); ChestPage = 0; }
+		else { auto Sorted = Bag; Sorted.StableSort(Most1); C->Inventory->SetStacks(Sorted); BagPage = 0; }
+		C->Sound(C->UiMove, .4f);
+		return;
+	}
+	if (Hit == 320) { Feedback(GX("Atmaq istədiyin əşyanı tutub zibil qabına burax", "Drag a thing here to throw it away", "Atmak istediğini tutup çöpe bırak")); return; }
+	if (Hit == 200) { ChestPage = FGXWare::Turned(ChestPage, (U->Input.Num() + 19) / 20, X, P.Page(false), 150); C->Sound(C->UiMove, .35f); return; }
+	if (Hit == 201) { BagPage = FGXWare::Turned(BagPage, (Bag.Num() + 19) / 20, X, P.Page(true), 150); C->Sound(C->UiMove, .35f); return; }
 	if (Hit < 0) return;
+	const FName Item = ChestLies(Hit);
+	if (Item.IsNone()) return;
 	bChestSide = Hit < 100;
-	if (bKiln && bChestSide) { PackDrag = KilnLies(*U, Hit); PackFrom = FVector2D(X, Y); bPackDrag = false; return; }
-	const auto& From = bChestSide ? U->Input : Bag;
-	const int32 N = (bChestSide ? ChestPage : BagPage) * 20 + Hit % 100;
-	if (!From.IsValidIndex(N)) return;
-	PackDrag = From[N].Item; PackFrom = FVector2D(X, Y); bPackDrag = false; // what comes of it is seen when the button is up: ChestTick
+	PackDrag = Item; PackFrom = FVector2D(X, Y); bPackDrag = false; // what comes of it is seen when the button is up: ChestTick
+}
+// What lies in that cell of the window (FChestLay::Hit), if anything.
+FName UGenesisSession::ChestLies(int32 Hit) const
+{
+	const auto* U = ChestHere();
+	if (!U || Hit < 0 || Hit >= 120) return NAME_None;
+	if (U->Kind == "Kiln" && Hit < 100)
+	{
+		const FName Item = KilnLies(*U, Hit);
+		return !Item.IsNone() && WWStacks::Count(Hit == 2 ? U->Output : U->Input, Item) > 0 ? Item : FName();
+	}
+	const auto& From = Hit < 100 ? U->Input : C->Inventory->GetStacks();
+	const int32 N = (Hit < 100 ? ChestPage : BagPage) * 20 + Hit % 100;
+	return From.IsValidIndex(N) ? From[N].Item : FName();
 }
 void UGenesisSession::ChestTick(APlayerController* PC)
 {
 	if (!C->bPack) { ChestOpen = 0; PackDrag = NAME_None; bPackDrag = false; return; }
 	const auto* U = ChestHere();
 	if (!U) { Command(16); return; } // it is gone
-	if (PackDrag.IsNone()) return;
+	const bool bKiln = U->Kind == "Kiln", bRight = PC->WasInputKeyJustPressed(EKeys::RightMouseButton);
+	if (!bRight && (PackMenuTick(PC) || PackDrag.IsNone())) return;
 	float X = 0, Y = 0; int32 VW = 0, VH = 0; PC->GetViewportSize(VW, VH);
-	const int32 Have = bChestSide ? WWStacks::Count(U->Input, PackDrag) + WWStacks::Count(U->Output, PackDrag) : C->Inventory->CountOf(PackDrag);
-	if (Have <= 0 || !VH || !PC->GetMousePosition(X, Y)) { PackDrag = NAME_None; bPackDrag = false; return; }
+	if (!VH || !PC->GetMousePosition(X, Y)) { PackDrag = NAME_None; bPackDrag = false; return; }
 	X *= 1080.f / VH; Y *= 1080.f / VH;
+	const FChestLay P(VW * 1080.f / VH);
+	const int32 Hit = P.Hit(X, Y, bKiln);
+	if (bRight) // the menu of what it is pressed on; beside, it only closes
+	{
+		ClosePackMenu();
+		if (const FName Item = ChestLies(Hit); !Item.IsNone())
+			OpenPackMenu(Item, Hit < 100, bKiln && Hit < 3 ? P.Place(Hit).Min : P.Cell(Hit % 100, Hit >= 100), MAX_int32);
+		return;
+	}
+	const int32 Have = bChestSide ? WWStacks::Count(U->Input, PackDrag) + WWStacks::Count(U->Output, PackDrag) : C->Inventory->CountOf(PackDrag);
+	if (Have <= 0) { PackDrag = NAME_None; bPackDrag = false; return; }
 	if (PC->IsInputKeyDown(EKeys::LeftMouseButton))
 	{
 		if (FVector2D::DistSquared(FVector2D(X, Y), PackFrom) > 14 * 14) bPackDrag = true;
@@ -115,91 +148,96 @@ void UGenesisSession::ChestTick(APlayerController* PC)
 	}
 	const FName Item = PackDrag; const bool bMoved = bPackDrag;
 	PackDrag = NAME_None; bPackDrag = false;
-	int32 N = Have;
-	if (!bMoved) N = ChestMuch == 0 ? 1 : ChestMuch == 1 ? FMath::Min(10, Have) : ChestMuch == 2 ? (Have + 1) / 2 : Have;
-	else
+	if (bMoved)
 	{
-		const FChestLay P(VW * 1080.f / VH);
-		const int32 Hit = P.Hit(X, Y);
 		const int32 Own = C->Inventory->GetStacks().IndexOfByPredicate([&](const FWWStack& T) { return T.Item == Item; });
 		if (Hit == 500) // out of the window: from the pack it falls to the ground
 		{
 			if (!bChestSide) { Selected = Own; DropItem(MAX_int32); Selected = -1; }
 			return;
 		}
+		if (Hit == 320) { OpenPackMenu(Item, bChestSide, FVector2D(P.Bin().Max.X - 20, P.Bin().Min.Y - 380), MAX_int32, true); return; } // the bin asks first
 		if ((X < P.L + P.Wd / 2) == bChestSide) // let go on its own side
 		{
 			if (!bChestSide && Hit >= 100 && Hit < 120) { MovePack(Own, BagPage * 20 + Hit - 100); Selected = -1; }
 			return;
 		}
 	}
-	C->Sound(ChestMove(Item, bChestSide ? -N : N) ? C->PickSounds : C->UiBack, .6f);
+	C->Sound(ChestMove(Item, bChestSide ? -Have : Have) ? C->PickSounds : C->UiBack, .6f);
 }
 void UGenesisSession::DrawChest(AWWHUD& H, float W, float K)
 {
 	using namespace GXC;
+	using ELook = FGXWare::ELook;
 	ViewW = W;
 	const auto* U = ChestHere();
 	if (!U) return;
 	const FChestLay P(W);
-	FGXWare Ware(H, W, K);
+	FGXWare Ware(H, W, K, [this](FName Of) { return Pictured(Of); });
 	auto& Brush = Ware.P;
 	const auto& Bag = C->Inventory->GetStacks();
 	float MouseX = -1, MouseY = -1;
 	if (auto* PC = Cast<APlayerController>(C->GetController()); PC && PC->GetMousePosition(MouseX, MouseY)) { MouseX /= K; MouseY /= K; }
 	const bool bKiln = U->Kind == "Kiln";
-	const int32 Hover = bKiln ? P.HitKiln(MouseX, MouseY) : P.Hit(MouseX, MouseY);
-	Ware.Window(P.L, P.T, P.Wd, P.H);
-	Brush.Box(P.L + P.Wd / 2, P.T + 73, 2, 680, Line);
-	if (CraftActions) { const float Size = Hover == 400 ? 50 : 40; H.DrawTexture(CraftActions, (P.L + P.Wd - 38 - Size / 2) * K, (P.T + 35 - Size / 2) * K, Size * K, Size * K, .75f, 0, .25f, .25f); } // the cross
-	const bool bOver = bPackDrag && Hover != 500 && (MouseX < P.L + P.Wd / 2) != bChestSide; // let go here, it goes over
+	const int32 Hover = PackMenu.IsNone() ? P.Hit(MouseX, MouseY, bKiln) : -1; // the menu lies over the rest
+	Ware.Window(P.L, P.T, P.Wd, P.H, true);
+	Icon(H, bKiln ? FName("KilnCold") : U->Kind, P.L + 42, P.T + 37, 52, K);
+	Ware.Heading(Name(U->Kind), P.L + 80, P.T + 38, P.Half - 80);
+	Ware.Sign("PackSignPack", P.Left(true) + 22, P.T + 38, 47);
+	Ware.Heading(GX("Çanta", "Pack", "Çanta"), P.Left(true) + 58, P.T + 38, P.Half - 140);
+	Ware.Sign("PackSignCross", P.L + P.Wd - 38, P.T + 38, Hover == 400 ? 46 : 38);
+	const bool bBin = bPackDrag && Hover == 320;
+	const bool bOver = bPackDrag && !bBin && Hover != 500 && (MouseX < P.L + P.Wd / 2) != bChestSide; // let go here, it goes over
 	for (int32 Side = 0; Side < 2; Side++)
 	{
 		const bool bOwn = Side == 1;
 		const auto& All = bOwn ? Bag : U->Input;
-		const float X0 = P.Left(bOwn), Right = X0 + P.Half - 8;
+		const float X0 = P.Left(bOwn), CW = P.Pitch - 8 * P.S;
+		if (bKiln && !bOwn) { DrawKiln(Ware, P, *U, bPackDrag ? -1 : Hover, bOver); continue; }
 		const int32 Pages = FMath::Max(1, (All.Num() + 19) / 20);
 		int32& Leaf1 = bOwn ? BagPage : ChestPage;
 		Leaf1 = FMath::Clamp(Leaf1, 0, Pages - 1);
-		const int32 Now1 = bOwn ? Carried() : ChestSum(All), Most1 = bOwn ? PackRoom() : UGenesisSave::Capacity(U->Kind);
-		const bool bFull = Now1 >= Most1 && !(bOwn && bEndless);
-		Ware.Heading(bOwn ? GX("Çanta", "Pack", "Çanta") : Name(U->Kind), X0, P.T + 36);
-		if (bKiln && !bOwn) { DrawKiln(Ware, P, *U, bPackDrag ? -1 : Hover, bOver); continue; }
-		Brush.Write(FString::Printf(TEXT("%d / %d"), Now1, Most1), X0, P.T + 100, 18, bFull ? Red : Muted);
+		Ware.Room(GX("Yer", "Room", "Yer"), bOwn ? Carried() : ChestSum(All), bOwn ? PackRoom() : UGenesisSave::Capacity(U->Kind), bOwn && bEndless, X0 + 4, P.T + 112, P.Half - 8 - (Pages > 1 ? 164 : 0));
+		if (Pages > 1) Ware.Leaf(Leaf1 + 1, Pages, P.Page(bOwn), P.T + 94, 150, 36, Hover == 200 + Side);
 		for (int32 I = 0; I < 20; I++)
 		{
 			const FVector2D At = P.Cell(I, bOwn);
 			const int32 N = Leaf1 * 20 + I;
 			const bool bHeld = All.IsValidIndex(N);
-			Ware.Cell(At.X, At.Y, P.Pitch - 8, 132, bHeld && Hover == Side * 100 + I && !bPackDrag, bHeld && bPackDrag && bOwn != bChestSide && All[N].Item == PackDrag);
+			Ware.Cell(At.X, At.Y, CW, P.CellHigh, bHeld && Hover == Side * 100 + I && !bPackDrag, bHeld && bPackDrag && bOwn != bChestSide && All[N].Item == PackDrag);
 			if (!bHeld) continue;
-			Icon(H, All[N].Item, At.X + (P.Pitch - 8) / 2, At.Y + 74, FMath::Min(P.Pitch - 22, 96.f), K);
-			if (bKiln && !KilnUses(*U, All[N].Item)) Brush.Box(At.X + 2, At.Y + 2, P.Pitch - 12, 128, Hex(0x18242A, .6f)); // the kiln has no use for it
-			Ware.Count(All[N].Count, At.X + P.Pitch - 8, At.Y, bOwn && !bEndless && All[N].Count >= ItemMost);
+			Icon(H, All[N].Item, At.X + CW / 2, At.Y + P.CellHigh / 2 + 5, FMath::Min(CW - 14, 108.f), K);
+			if (bKiln && !KilnUses(*U, All[N].Item)) Brush.Box(At.X + 6, At.Y + 6, CW - 12, P.CellHigh - 12, Hex(0x0B1114, .6f)); // the kiln has no use for it
+			Ware.Count(All[N].Count, At.X + CW, At.Y);
+			if (bOwn && !bEndless && All[N].Count >= ItemMost) Ware.Full(GX("dolu", "full", "dolu"), At.X, At.Y + P.CellHigh);
 		}
-		if (All.IsEmpty()) Brush.Write(GX("Boşdur", "Empty", "Boş"), X0 + 14, P.T + 196, 18, Muted);
-		// What the mouse is on, in words.
-		if (const int32 N = Leaf1 * 20 + Hover % 100; Hover >= Side * 100 && Hover < Side * 100 + 20 && All.IsValidIndex(N))
-			Brush.Squeeze(Name(All[N].Item) + FString::Printf(TEXT("   ×%d"), All[N].Count), X0, P.T + 719, 18, P.Half - 180, Copper);
-		if (Pages > 1) Ware.Leaf(Leaf1 + 1, Pages, Right - 150, P.T + 696, 150, 46, Hover == 200 + Side);
+		if (All.IsEmpty()) Brush.Write(GX("Boşdur", "Empty", "Boş"), X0 + CW / 2, P.T + 140 + P.CellHigh / 2, 18, Muted, nullptr, 1);
 	}
-	const FString Often[] = { TEXT("1"), TEXT("10"), GX("Yarısı", "Half", "Yarısı"), GX("Hamısı", "All", "Hepsi") };
+	// The buttons below, and the bin.
+	const int32 Ids[] = { 310, 312, 311, 313 };
+	const FName Signs[] = { "PackSignPack", "PackSignSort", "PackSignDown", "PackSignSort" };
+	const FString Sort1 = GX("Sırala", "Sort", "Sırala"), Says[] = { bKiln ? GX("Hazır olanı götür", "Take what is done", "Hazır olanı al") : GX("Hamısını götür", "Take everything", "Hepsini al"), Sort1,
+		bKiln ? GX("Filiz və yanacaq qoy", "Put in ore and fuel", "Cevher ve yakıt koy") : GX("Oxşarları yığ", "Lay in the same kinds", "Aynılarını koy"), Sort1 };
 	for (int32 I = 0; I < 4; I++)
 	{
-		const float X = P.L + 24 + 104 * I;
-		Ware.Cell(X, P.T + 764, 98, 70, Hover == 300 + I, ChestMuch == I);
-		Brush.Squeeze(Often[I], X + 14, P.T + 799, 18, 76, ChestMuch == I ? Copper : Text);
+		if (bKiln && I == 1) continue;
+		const FBox2D B = P.Foot(I, bKiln);
+		const bool bMain = bKiln && I == (U->Output.IsEmpty() ? 2 : 0);
+		Ware.Button(Signs[I], Says[I], B.Min.X, B.Min.Y, B.GetSize().X, B.GetSize().Y, Hover == Ids[I], bMain ? ELook::Main : ELook::Plain, bMain && I == 0 ? 24 : 19, 66);
 	}
-	for (int32 I = 0; I < 2; I++)
-		Ware.Button((I ? TEXT("2   ") : TEXT("1   ")) + (bKiln ? (I ? GX("Filiz və yanacaq qoy", "Put in ore and fuel", "Cevher ve yakıt koy") : GX("Hazır olanı götür", "Take what is done", "Hazır olanı al"))
-			: I ? GX("Burada olanlardan hamısını qoy", "Lay in all of what is already here", "Burada olanların hepsini koy") : GX("Hamısını götür", "Take everything", "Hepsini al")),
-			P.L + 460 + P.Wide() * I, P.T + 764, P.Wide() - 8, 70, Hover == 310 + I, bKiln && I == (U->Output.IsEmpty() ? 1 : 0));
+	const FBox2D Bin = P.Bin();
+	Ware.Face(Bin.Min.X, Bin.Min.Y, Bin.GetSize().X, Bin.GetSize().Y, Hover == 320, bBin ? ELook::Red : ELook::Plain);
+	Ware.Sign(bBin || (!PackMenu.IsNone() && PackTrash == PackMenu) ? "PackSignBinOpen" : "PackSignBin", (Bin.Min.X + Bin.Max.X) / 2, (Bin.Min.Y + Bin.Max.Y) / 2, 94);
 	if (bPackDrag)
 	{
-		if (bOver) Ware.Frame(P.Left(bChestSide) - 8, P.T + 122, P.Half + 8, 566, Green);
+		if (bOver) Ware.Frame(P.Left(bChestSide) - 7, P.T + 133, P.Half + 14, 574, Green);
 		Icon(H, PackDrag, MouseX, MouseY, 96, K);
-		if (Hover == 500 && !bChestSide) Brush.Write(GX("Yerə at", "Drop", "Yere bırak"), MouseX + 48, MouseY + 30, 18, Copper);
+		if (bBin) Ware.Tip(GX("Zibil qabına", "To the bin", "Çöpe"), MouseX - 60, MouseY - 110);
+		else if (Hover == 500 && !bChestSide) Ware.Tip(GX("Yerə at", "Drop", "Yere bırak") + FString::Printf(TEXT(": %d"), C->Inventory->CountOf(PackDrag)), MouseX, MouseY + 20);
 	}
+	else if (const FName Lies = ChestLies(Hover); !Lies.IsNone() && !(bKiln && Hover < 3)) Ware.Tip(Name(Lies), MouseX, MouseY);
+	else if (Hover == 320) Ware.Tip(GX("Zibil qabı", "Bin", "Çöp kutusu"), MouseX, MouseY - 70);
+	DrawPackMenu(Ware);
 	const int32 On = Hover >= 0 && Hover < 400 ? Hover : -1;
 	if (On != HoverCell && On >= 0) C->Sound(C->UiMove, .2f);
 	HoverCell = On;
@@ -211,7 +249,7 @@ void UGenesisSession::ChestTest()
 #if !UE_BUILD_SHIPPING
 	int32 Fail = 0;
 	auto Expect = [&](bool bGood, const TCHAR* What) { Fail += !bGood; UE_LOG(LogTemp, Display, TEXT("GENESIS CHEST %s: %s"), bGood ? TEXT("ok") : TEXT("FAIL"), What); };
-	const auto Bag = C->Inventory->GetStacks(); const bool bWas = bEndless; const int32 Aimed = Unit, Much1 = ChestMuch; const FName Hand = S->Held;
+	const auto Bag = C->Inventory->GetStacks(); const bool bWas = bEndless; const int32 Aimed = Unit; const FName Hand = S->Held;
 	AddUnit("Chest", C->GetActorLocation() + FVector(200, 0, 0), 0); S->Connect();
 	const int32 Id = S->Units.Last().Id;
 	bEndless = false; ChestOpen = Id;
@@ -248,7 +286,7 @@ void UGenesisSession::ChestTest()
 			{
 				const FVector Way = FRotator(0, A, 0).Vector();
 				const double Brink = FMath::Min(Ext.X / FMath::Max(1e-3, FMath::Abs(Way.X)), Ext.Y / FMath::Max(1e-3, FMath::Abs(Way.Y)));
-				const FVector Eye = Mid + Way * (Brink + 280);
+				const FVector Eye = FVector(Mid.X, Mid.Y, Hull.Min.Z + 160) + Way * (Brink + 280); // where the eyes of one who stands there are: at half its height he looks into the belt's mouth
 				FHitResult Struck; FCollisionQueryParams Ask; Ask.bTraceComplex = true;
 				Met += Shell->GetStaticMeshComponent()->LineTraceComponent(Struck, Eye, Eye - Way * 350, Ask) && FVector::Dist(Eye, S->Units[Big].Pos) < 700;
 			}
@@ -265,7 +303,7 @@ void UGenesisSession::ChestTest()
 		ChestOpen = 0; S->Links.Pop();
 		for (int32 I = Big + 1; I >= Big; I--) { S->Units[I].Input.Reset(); C->Inventory->SetStacks({}); S->Did(S->Units[I].Kind); Unit = I; Remove(); }
 	}
-	Unit = Aimed; bEndless = bWas; ChestMuch = Much1; S->Held = Hand; C->Inventory->SetStacks(Bag); StoresAt = 0; ToastTime = 0;
+	Unit = Aimed; bEndless = bWas; S->Held = Hand; C->Inventory->SetStacks(Bag); StoresAt = 0; ToastTime = 0;
 	UE_LOG(LogTemp, Display, TEXT("GENESIS CHEST TEST %s"), Fail ? TEXT("FAIL") : TEXT("PASS"));
 #endif
 }

@@ -1,0 +1,102 @@
+GENESIS GROUND, the last -gxgroundtest on the PC: 2026-12-24 06:49 UTC, 0.9.3 code in Wildworks-093 (before build 5).
+1149159 measured, 2240 in the air. Measured against the land's exact height (its collision), not against the land as drawn from afar.
+Every model with at least one in the air: model, how many stand there, in the air, worst gap in cm, place of the worst (x,y,z in cm).
+
+SM_Branch_A	6618	1777	40	7511,13031,-2
+SM_Rock_07	88	25	30	11059,14027,282
+SM_Rock_08	8077	25	27	11070,13965,284
+actor GX_WetStones2	77	24	42	114421,-8893,-660
+SM_Rock_13	3041	24	34	11041,13946,282
+SM_Rock_05	5227	24	20	9831,13662,-35
+SM_Rock_01	6663	23	28	10536,13969,84
+SM_Rock_03	7600	23	23	11816,13904,445
+SM_Rock_09	4857	21	19	13723,14326,882
+SM_Rock_04	4815	21	18	12286,13828,556
+SM_Rock_06	1936	20	26	10031,13693,-13
+SM_Rock_02	3985	20	19	-6393,14595,-146
+SM_Rock_10	6999	19	22	9624,13449,-54
+SM_Rock_12	5124	17	23	13066,14087,715
+actor GX_WetStones1	81	12	26	124956,-6158,-1037
+SM_Rock_11	70	12	21	9824,13605,-46
+dead_quiver_trunk	807	10	7	123457,44631,4391
+actor GX_TapeShutter	9	9	15	6059,12024,25
+actor GX_HangLeaf	6	6	113	1517,6749,126
+SM_Fern_C	22591	6	109	9204,13345,28
+actor GX_CrewLamp	6	6	5	-156393,133750,1805
+GX_SeaRock2	41	5	129	-131901,126434,-1400
+SM_Fern_B	18227	5	106	10699,13739,299
+SM_Fern_A	11905	5	64	348,13763,-4
+actor GX_Titanium	5	5	7	54236,-67331,2850
+actor GX_MineShaftUp	4	4	1282	51294,-67457,4629
+actor GX_HangBranch	4	4	88	6997,7203,130
+nettle_plant_tall_a	2272	3	52	-1131,14078,2
+actor GX_Driftwood2	7	3	50	-98885,41884,-1285
+nettle_plant_medium_a	1251	3	11	-14535,14154,-17
+actor GX_Quartz	3	3	7	51526,-65043,2857
+actor GX_HangBerry	2	2	114	1181,7190,134
+SM_PineSapling_B	43	2	88	8004,13156,-5
+actor SM_Branch_B	22	2	69	10762,13726,325
+actor GX_BoardLamp	2	2	63	-156362,133782,1865
+SM_Branch_C	4757	2	56	6893,13236,-2
+SM_Fern_D	34460	2	19	-5625,13845,-9
+actor GX_MineCartAxle	2	2	17	51520,-64467,2862
+actor GX_MineRoom	2	2	13	51540,-64639,2973
+SM_FirSapling_B	6652	2	7	-6479,14988,-4
+actor GX_Miner	1	1	1613	51506,-66564,4821
+periwinkle_plant_04	5278	1	122	-1055,13580,3
+actor CanopyHung	1	1	121	9165,9727,401
+actor GX_BadgeBoard	1	1	112	52944,-66780,2979
+actor GX_RelaySwitch	1	1	102	-156369,133745,1790
+actor Cube	2	1	88	-60594,79144,-957
+tree SM_Fir_A	158	1	87	-1074,13546,-18
+periwinkle_plant_01	5873	1	83	5046,13655,-1
+periwinkle_plant_05	149	1	83	-1184,13507,1
+actor nettle_plant_medium_a	14	1	79	5193,13608,8
+shrub_03_d	159	1	76	2500,13663,-9
+actor dead_quiver_branch_01	16	1	75	9162,13256,62
+actor SM_Fern_D	8	1	73	10388,9433,101
+celandine_01_b	7725	1	66	-3745,13251,6
+actor GX_FilterLever	1	1	57	-6100,-3202,119
+actor nettle_plant_small_b	11	1	52	9043,13143,40
+actor SM_Fern_B	9	1	44	5283,13582,25
+actor dead_tree_trunk_02	37	1	40	-7950,14781,95
+tree SM_Fir_B	154	1	38	4414,14099,-27
+actor GX_MineCartLoad	1	1	33	51536,-64437,2913
+actor GX_ShipBridge	1	1	32	-100884,38443,-470
+shrub_04	11308	1	28	6875,13269,-3
+actor GX_PlaneTail	1	1	27	90569,65835,4754
+SM_FirSapling_C	4728	1	25	12309,14022,639
+actor GX_Computer	1	1	24	24961,1669,61
+actor GX_Server	1	1	24	25221,1639,157
+actor metal_toolbox	4	1	24	-5938,-3542,63
+actor portable_generator	4	1	24	-5648,-3422,78
+actor power_box_01	4	1	24	25081,1699,74
+tree SM_Fir_C	157	1	24	2977,14006,-28
+actor SM_Fern_C	11	1	23	7945,13178,15
+periwinkle_plant_02	1773	1	21	-1868,13959,2
+actor GX_BarkBitB	11	1	20	-100415,38336,-1345
+actor GX_FilterBox	1	1	18	-6112,-3202,78
+actor SM_NoteSheet	2	1	18	-6113,-3124,159
+actor GX_LakeHousePanes	1	1	15	-71000,-48440,2215
+actor GX_MineCart	1	1	14	51535,-64436,2888
+actor GX_WreckBow	1	1	13	-99109,40316,-698
+actor SM_FirSapling_A	6	1	13	6742,13339,47
+actor dead_tree_trunk	38	1	13	3301,13751,1
+nettle_plant_small_b	340	1	13	-14589,14291,-124
+nettle_plant_medium_b	1303	1	11	-10549,14651,-8
+actor GX_Filter	1	1	9	54055,-67699,2858
+actor GX_Cable	3	1	8	52451,-65978,2850
+actor GX_Stairs	1	1	8	26141,31890,594
+SM_Branch_B	2889	1	7	12960,13838,773
+actor GX_Coal	37	1	7	51295,-66137,2848
+actor GX_Gear	3	1	7	52855,-65755,2843
+actor GX_IceCabinDoor	1	1	7	-33653,-78550,7942
+actor GX_Rope	6	1	7	52015,-66745,2845
+shrub_03_b	172	1	7	6711,13436,-2
+actor GX_Clay	88	1	6	-7774,14528,-22
+actor GX_PlaneDoor	1	1	6	90938,66085,4686
+actor GX_Sulfur	9	1	6	54020,-67128,2848
+actor nettle_plant_tall_b	9	1	6	1752,13698,2
+actor GX_Badge	1	1	5	52922,-66796,2978
+actor GX_ContainerRed	1	1	5	-97747,39277,-842
+celandine_01_d	5125	1	5	-17740,15105,-52

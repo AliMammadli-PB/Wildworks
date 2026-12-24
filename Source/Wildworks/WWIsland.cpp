@@ -136,6 +136,35 @@ namespace WWPlanting // named, and opened only in the functions that use it: oth
 	// sea's material (Tools/island_build.py), or a swimmer would bob beside the water.
 	constexpr double Waves[4][3] = { { 3400, 21, -8 }, { 2100, 12, 24 }, { 1300, 7, -37 }, { 760, 3.2, 11 } };
 	constexpr double CX = 6000, CY = 12000, Half = 26000; // Fir Vale has its own wood
+
+	/** Where a scanned rock ends below: it is an open sheet, and at the ends of a cliff its edge lies metres above the foot in its middle (Tools/rock_feet.py). */
+	struct FWWFeet { const TCHAR* Name; FVector Least, Most; TArray<FVector> At; };
+	const TArray<FWWFeet>& AllFeet()
+	{
+		static const TArray<FWWFeet> List = {
+#include "RockFeet.inl"
+		};
+		return List;
+	}
+	const TArray<FVector>* Feet(const UStaticMesh* Mesh) // none for what is closed all round
+	{
+		static TMap<FName, const FWWFeet*> Known;
+		if (!Mesh) return nullptr;
+		const FName Is = Mesh->GetFName();
+		if (const auto* Seen = Known.Find(Is)) return *Seen ? &(*Seen)->At : nullptr;
+		const FWWFeet* Its = AllFeet().FindByPredicate([&](const FWWFeet& F) { return Is.ToString() == F.Name; });
+		if (Its)
+		{
+			const FBoxSphereBounds B = Mesh->GetBounds();
+			if (!(B.Origin - B.BoxExtent).Equals(Its->Least, 12.) || !(B.Origin + B.BoxExtent).Equals(Its->Most, 12.))
+			{
+				UE_LOG(LogTemp, Warning, TEXT("WW island: %s has changed since its feet were measured: run Tools/rock_feet.py"), *Is.ToString());
+				Its = nullptr;
+			}
+		}
+		Known.Add(Is, Its);
+		return Its ? &Its->At : nullptr;
+	}
 }
 
 AWWIsland::AWWIsland()
@@ -443,6 +472,17 @@ double AWWIsland::Hangs(const FBoxSphereBounds& B, const FTransform& At, bool bL
 	return Most;
 }
 
+double AWWIsland::Loose(const UStaticMesh* Mesh, const FTransform& At) const
+{
+	double Most = -1e9, Under = 0;
+	if (const TArray<FVector>* Feet = WWPlanting::Feet(Mesh)) for (const FVector& Foot : *Feet)
+	{
+		const FVector P = At.TransformPosition(Foot);
+		if (Ground(P.X, P.Y, Under)) Most = FMath::Max(Most, P.Z - FMath::Max(Under, SeaLevel)); // under water nobody sees it
+	}
+	return Most;
+}
+
 void AWWIsland::Plant(int32 Kind, FIntPoint Tile)
 {
 	using namespace WWPlanting;
@@ -538,7 +578,7 @@ void AWWIsland::Plant(int32 Kind, FIntPoint Tile)
 			if (!(K.Ways & (Hard | Lies))) return true;
 			if (K.Ways & Lies || B.BoxExtent.Size2D() * Wide1 < 220)
 			{
-				const double Gap = Hangs(B, Out);
+				const double Gap = FMath::Max(Hangs(B, Out), Loose(Models[M], Out) + 3 * Tall);
 				if (Gap > FMath::Max(12., Height * .62)) return false;
 				Out.AddToTranslation(FVector(0, 0, -Gap));
 				return true;
@@ -553,8 +593,25 @@ void AWWIsland::Plant(int32 Kind, FIntPoint Tile)
 			};
 			if (!(K.Ways & Coast)) // a slab on a ridge goes down until its foot is in the ground, unless that would bury it
 			{
-				const double Gap = Hangs(B, Out);
+				const double Gap = FMath::Max(Hangs(B, Out), Loose(Models[M], Out) + 3 * Tall);
 				if (Gap > Height * .62) return false;
+				Out.AddToTranslation(FVector(0, 0, -Gap));
+				if (!Whole(M) && Out.TransformPosition(B.Origin + FVector(0, 0, B.BoxExtent.Z)).Z - P.Z < .45 * Height) return false; // with its ends in the ground too little of it would be left to see
+			}
+			else if (Whole(M)) // in water deeper than its foot is long it hung over the bottom
+			{
+				double Rest = 1e9;
+				for (int32 I = 0; I <= 8; I++)
+				{
+					const double A = I * PI / 4, Out1 = I < 8 ? .5 : 0.;
+					Rest = FMath::Min(Rest, Over(Out1 * FMath::Cos(A), Out1 * FMath::Sin(A)));
+				}
+				if (Rest > Height * .3) return false;
+				if (Rest > 0) Out.AddToTranslation(FVector(0, 0, -Rest - 20));
+			}
+			else if (const double Gap = Loose(Models[M], Out); Gap > 0)
+			{
+				if (Gap > Height * .3) return false;
 				Out.AddToTranslation(FVector(0, 0, -Gap));
 			}
 			if (K.Ways & Faces && !Whole(M)) for (double Aside : { -.8, -.4, 0., .4, .8 }) if (Over(-.8, Aside) > -.5 * Height) return false; // land must lie behind it, all along

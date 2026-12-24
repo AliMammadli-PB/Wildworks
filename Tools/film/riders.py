@@ -16,7 +16,7 @@ class Rider:
                     u = f'{k} Finger{f}{j or ""}'; d = f'finger{f + 1}-{j + 1}.{k}'; s.map[u] = d
                     if j < 2: way = (H @ (P[f'{k} Finger{f}{j + 1}'] - P[u])).normalized().rotation_difference((D[f'finger{f + 1}-{j + 2}.{k}'] - D[d]).normalized()).to_matrix() @ H
                     A_[u] = way
-        s.A = A_; s.order = [b.name[6:] for b in s.arm.data.bones]; s.up = {b.name[6:]: b.parent.name[6:] if b.parent else None for b in s.arm.data.bones}; s.rest = {b.name[6:]: b.matrix_local.copy() for b in s.arm.data.bones}; s.hip = (P['L Thigh'] + P['R Thigh']) / 2; s.look = (0., 0.); s.mood, s.bare = 0., fig.who in WORK; s.seed = {'Nigar': 3, 'Rauf': 8, 'Eli': 14, 'Ilkin': 21}[name]; s.eyes = {}; s.grasp = {}
+        s.A = A_; s.order = [b.name[6:] for b in s.arm.data.bones]; s.up = {b.name[6:]: b.parent.name[6:] if b.parent else None for b in s.arm.data.bones}; s.rest = {b.name[6:]: b.matrix_local.copy() for b in s.arm.data.bones}; s.hip = (P['L Thigh'] + P['R Thigh']) / 2; s.look = (0., 0.); s.mood, s.bare = 0., fig.who in WORK; s.seed = {'Nigar': 3, 'Rauf': 8, 'Eli': 14, 'Ilkin': 21}[name]; s.eyes = {}; s.grasp = {}; s.around = {}
         for k in 'LR': S0, E0, W0 = (P[f'{k} {n}'] for n in ('UpperArm', 'Forearm', 'Hand')); s.A[f'{k} hinge'] = (E0 - S0).cross(W0 - E0).normalized()
         
         for b in s.arm.pose.bones: b.rotation_mode = 'QUATERNION'
@@ -45,6 +45,8 @@ class Rider:
                 n_ = (E - S0).cross(S0 + v * d - E); n_ = n_.normalized() if n_.length > 1e-5 else side.cross(v); hinge = s.A[f'{k} hinge']; g = f'{k} Forearm'; h0 = s.P[f'{k} Hand'] - s.P[g]   # an elbow bends one way only: the sleeve must not be wrung there
                 R[u] = _bare(E - S0, n_) @ _bare(s.P[g] - s.P[u], hinge).transposed(); R[g] = _bare(S0 + v * d - E, n_) @ _bare(h0, hinge).transposed(); ax = (S0 + v * d - E).normalized(); q = (R[f'{k} Hand'] @ R[g].transposed()).to_quaternion(); tw = (2 * math.atan2(Vector((q.x, q.y, q.z)).dot(ax), q.w) + math.pi) % (2 * math.pi) - math.pi; R[g] = Matrix.Rotation(tw * .5, 3, ax) @ R[g]
         for k, pen in s.grasp.items(): s.hold(k, a.matrix_world.inverted() @ pen.evaluated_get(dg).matrix_world, R, at)
+        for k, at_f in s.around.items():
+            if f in at_f: s.clasp(k, a.matrix_world.inverted() @ (s.fig.parent.evaluated_get(dg).matrix_world if s.fig.parent else Matrix()), at_f[f], R, at)
         s.look, s.mood = s.eyes.get(f, (s.look, s.mood)); self_ = s.face(f, R, at)
         for u in s.order:
             m = (R[u] @ s.rest[u].to_3x3()).to_4x4(); m.translation = at[u]; M_[u] = m; p = s.up[u]; b = s.arm.pose.bones['Bip01 ' + u]; basis = s.rest[u].inverted() @ (s.rest[p] @ M_[p].inverted() if p else Matrix()) @ m; q = basis.to_quaternion()
@@ -64,6 +66,36 @@ def _hold(s, k, M, R, at):
                     R[U[i]] = q @ R[U[i]]
                     if i > j: at[U[i]] = at[U[i - 1]] + R[U[i - 1]] @ (s.P[U[i]] - s.P[U[i - 1]])
 Rider.hold = _hold
+def _clasp(s, k, M, how, R, at):
+    """The hand closes round a cylinder (a cup, a flask, a lid): every joint of a finger bends until the next one lies on it, the thumb goes round the other way"""
+    C, ax, r, much = how; C = M @ Vector(C); ax = (M.to_3x3() @ Vector(ax)).normalized(); off = lambda p: (p - C) - ax * (p - C).dot(ax); dr = R[f'{k} Hand'] @ s.A[f'{k} Hand'].transposed(); W = {u: dr @ s.A[u] for u in s.P if u.startswith(f'{k} Finger') and u in s.A}; pos = dict(at); near = off(at[f'{k} Finger2']); hinge = ax if off(at[f'{k} Finger2'] - at[f'{k} Hand'] + C).cross(-near).dot(ax) > 0 else -ax
+    for n in (1, 2, 3, 4):
+        U = [f'{k} Finger{n}{j}' for j in ('', '1', '2')]; end = s.P[U[2]] + (s.P[U[2]] - s.P[U[1]]).normalized() * .020
+        for j in range(3):
+            nxt = s.P[U[j + 1]] if j < 2 else end; arm_ = W[U[j]] @ (nxt - s.P[U[j]]); pick = 0.
+            for a in np.linspace(-.5, (1.45, 1.7, 1.2)[j], 90):
+                pick = a
+                if off(pos[U[j]] + Matrix.Rotation(a, 3, hinge) @ arm_).length <= r + (.0125, .0115, .0095)[j]: break
+            q = Matrix.Rotation(pick, 3, hinge)
+            for i in range(j, 3): W[U[i]] = q @ W[U[i]]
+            if j < 2: pos[U[j + 1]] = pos[U[j]] + W[U[j]] @ (nxt - s.P[U[j]])
+    U = [f'{k} Finger0{j}' for j in ('', '1', '2')]; end = s.P[U[2]] + (s.P[U[2]] - s.P[U[1]]).normalized() * .020; pos[U[1]], pos[U[2]] = pos[U[0]] + W[U[0]] @ (s.P[U[1]] - s.P[U[0]]), None; pos[U[2]] = pos[U[1]] + W[U[1]] @ (s.P[U[2]] - s.P[U[1]]); d = Matrix.Rotation(-1.75, 3, hinge) @ off(at[f'{k} Hand'] + (at[f'{k} Finger2'] - at[f'{k} Hand']) * .65).normalized(); high = (at[f'{k} Finger1'] - C).dot(ax); to = C + ax * high * .8 + d * (r + .012)
+    for _ in range(50):
+        for j in (0, 1, 2):
+            tip = pos[U[2]] + W[U[2]] @ (end - s.P[U[2]]); q = Quaternion().slerp((tip - pos[U[j]]).rotation_difference(to - pos[U[j]]), (.35, .22, .16)[j]).to_matrix()
+            for i in range(j, 3):
+                W[U[i]] = q @ W[U[i]]
+                if i > j: pos[U[i]] = pos[U[i - 1]] + W[U[i - 1]] @ (s.P[U[i]] - s.P[U[i - 1]])
+    for n in range(5):
+        for j in ('', '1', '2'):
+            u = f'{k} Finger{n}{j}'; R[u] = R[u].to_quaternion().slerp(W[u].to_quaternion(), much).to_matrix(); p = s.up[u]
+            if j: at[u] = at[p] + R[p] @ (s.P[u] - s.P[p])
+Rider.clasp = _clasp
+def clasped(b, k, f, C, axis, r, way, much=1.):
+    """A hand round something round: the middle of it at C, its length along axis (the thumb's side), its radius r; the fingers set out along `way`. Returns what has to be keyed."""
+    up = Vector(axis).normalized(); w = Vector(way); w = (w - up * w.dot(up)).normalized(); n = w.cross(up) if k == 'R' else up.cross(w); wrist = Vector(C) + n * (r + .024) - w * .062
+    if b.rider: b.rider.around.setdefault(k, {})[f] = (Vector(C), up, r, much)
+    return b.hand(k, wrist + w * .12, w, n, .12)
 def _face(s, f, R, at):
     """Eyes that go ahead of the head, lids that blink, a face that is not a mask. mood: 0 calm, 1 afraid"""
     t = f / FPS; r = random.Random(s.seed); k = 0.; b = r.uniform(.3, 1.6)

@@ -8,11 +8,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from since import due
 SRC, DEST = Path(__file__).resolve().parents[1] / 'Art/genesis/found', '/Game/Genesis/Found'
 SKIP = ('Hammer', 'Roots1', 'Roots2', 'Roots3')   # the hammer has another grip; the firs have roots of their own bark (Tools/roots_import.py)
-SOFT = ('Branch', 'Leaf', 'Fiber', 'Rope', 'Berry', 'Meat', 'Roast', 'Fish', 'FishRoast', 'Grouse', 'Gull', 'Duck', 'DuckSwim', 'HangFiber', 'HangBranch', 'HangLeaf', 'HangBerry', 'SkewerRaw', 'SkewerHalf', 'SkewerDone', 'SkewerBite1', 'SkewerBite2', 'FishStickRaw', 'FishStickDone', 'FishStickBite', 'JerkyHand', 'JerkyBite', 'MeatHand')   # carried or picked up: nothing to walk into
+SOFT = ('Branch', 'Leaf', 'Fiber', 'Rope', 'Berry', 'Meat', 'Roast', 'Fish', 'FishRoast', 'Burnt', 'FishBurnt', 'Grouse', 'Gull', 'Duck', 'DuckSwim', 'HangFiber', 'HangBranch', 'HangLeaf', 'HangBerry', 'SkewerRaw', 'SkewerHalf', 'SkewerDone', 'SkewerBite1', 'SkewerBite2', 'SkewerBurnt', 'SkewerBurntBite', 'FishStickRaw', 'FishStickDone', 'FishStickBite', 'FishStickHalf', 'FishStickBurnt', 'JerkyHand', 'JerkyBite', 'MeatHand')   # carried or picked up: nothing to walk into
 KIND = json.loads((SRC / 'models.json').read_text(encoding='utf-8'))   # where each of the island's belongs, and whether one bumps into it
 SOFT += tuple(n for n, k in KIND.items() if k['bump'] not in ('block', 'mesh') and k['place'] != 'built by the player')   # what the player builds is aimed at, so it is solid
 CLOTH = {f'GX_{n}': SRC.parents[1] / f'film/{n}.glb' for n in ('CanopyHung', 'CanopySnow', 'CanopyHeath')}   # the three parachutes, where the film left them
-DENSE = ('LakeHouse', 'Cliff', 'Rubble', 'ShoreRock', 'Clump', 'RootGround', 'DeadTree', 'Wreck', 'Driftwood', 'Pine', 'FirYoung', 'StoneGroup', 'Patch', 'Spruce', 'SnowDrift', 'WoodWild', 'WoodPile', 'TrunkTwigs', 'StreamBank', 'GravelSpit', 'WetStones', 'FirCarpet', 'RootBank', 'Tree_', 'SeaRock', 'SeaStack', 'MountainRock', 'PlaneHull', 'Mine', 'Lode')   # many triangles or many of them: Nanite
+DENSE = ('LakeHouse', 'Cliff', 'Rubble', 'ShoreRock', 'Clump', 'RootGround', 'DeadTree', 'Wreck', 'Driftwood', 'Pine', 'FirYoung', 'StoneGroup', 'Patch', 'Spruce', 'SnowDrift', 'WoodWild', 'WoodPile', 'TrunkTwigs', 'StreamBank', 'GravelSpit', 'WetStones', 'Shingle', 'Scree', 'FirCarpet', 'RootBank', 'Tree_', 'SeaRock', 'SeaStack', 'MountainRock', 'PlaneHull', 'Mine', 'Lode')   # many triangles or many of them: Nanite
 shared = {}   # one material for all clumps, one for all patches
 tools, eal, lib = u.AssetToolsHelpers.get_asset_tools(), u.EditorAssetLibrary, u.MaterialEditingLibrary
 sms, reg = u.get_editor_subsystem(u.StaticMeshEditorSubsystem), u.AssetRegistryHelpers.get_asset_registry()
@@ -104,6 +104,9 @@ for f in sorted(SRC.glob('GX_*.glb')) + sorted(CLOTH.values()):
             for d in reg.get_assets_by_path(f'{DEST}/{f.stem}', recursive=True):
                 if str(d.asset_class_path.asset_name) != 'StaticMesh': eal.delete_asset(str(d.package_name))
     if name in FLIERS: wings(name, mesh)
+    if name.startswith(('GX_Shingle', 'GX_Scree', 'Shingle', 'Scree')):   # thousands lie flat on the ground: neither the rays nor Lumen's far light need them
+        try: mesh.set_editor_property('support_ray_tracing', False)
+        except Exception as e: u.log_warning(f'{name} support_ray_tracing: {e}')
     s = sms.get_nanite_settings(mesh); dense = any(w in name for w in DENSE) and not name.endswith('Panes')
     if s.enabled != dense or dense:
         s.enabled = dense

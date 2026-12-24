@@ -74,7 +74,7 @@ void UGenesisSession::Interact()
 	if (U->Kind=="Bed"){S->HomeBed=U->Id;LieDown();return;}
 	if (U->Kind=="Campfire")
 	{
-		if(!U->Output.IsEmpty()){const FName Dish=U->Output[0].Item;Unload(U->Output);Self(*(TEXT("take.")+Dish.ToString()));if(U->Output.IsEmpty()){Feedback(Name(Dish)+TEXT("     ")+WWKeyName(WWKey("Eat"))+GXT("   Ye","   Eat","   Ye"));ToastTime=5;}} // the meat is done
+		if(!U->Output.IsEmpty()){const FName Dish=U->Output[FMath::Max(0,U->Output.IndexOfByPredicate([](const FWWStack& T){return T.Item!="Burnt"&&T.Item!="FishBurnt";}))].Item;Unload(U->Output);Self(*(TEXT("take.")+Dish.ToString()));if(U->Output.IsEmpty()){Feedback(Name(Dish)+TEXT("     ")+WWKeyName(WWKey("Eat"))+GXT("   Ye","   Eat","   Ye"));ToastTime=5;}} // the meat is done
 		else if(C->Inventory->CountOf("Branch")+C->Inventory->CountOf("Wood")+C->Inventory->CountOf("Meat")+C->Inventory->CountOf("Fish")<=0)Feedback(GXT("Budaq və ya odun lazımdır","It needs branches or wood","Dal veya odun gerekli"));
 		else {if(C->Inventory->CountOf("Meat")+C->Inventory->CountOf("Fish")>0)Self("roast");Option(1);C->Sound(C->PickSounds,.6f);if(U->Live)Shed(U->Pos+FVector(0,0,45),16,10,FLinearColor(1,.38f,.06f),3);}
 		return;
@@ -594,7 +594,12 @@ void UGenesisSession::Command(int32 Key)
 			else Swivel(Key==18?0:Key==11?1:-1);
 			return;
 		}
-		if(Key==20)Place();
+		if(Key==20)
+		{
+			const FName What=Building;const int32 Stood=S->Units.Num()+S->Links.Num()+BeltPosts.Num();const bool bLed=bBend;
+			Place();
+			if(S->Units.Num()+S->Links.Num()+BeltPosts.Num()==Stood&&bLed==bBend)Jot(FString::Printf(TEXT("not placed,%s,%s"),*What.ToString(),*Toast.Replace(TEXT(","),TEXT(";"))));
+		}
 		return;
 	}
 	if(Key==1)Interact();

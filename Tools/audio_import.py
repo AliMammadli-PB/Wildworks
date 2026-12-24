@@ -1,12 +1,16 @@
 """Import the recorded lines (Art/genesis/tale, by talk_voices.py; Art/genesis/self, Ali) and what machine_audio.py made (Art/genesis/machine):
   UnrealEditor-Cmd Wildworks.uproject -run=pythonscript -script=<repo>/Tools/audio_import.py"""
+import sys
 import unreal as u
 from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from since import due
 root = Path(__file__).resolve().parents[1] / 'Art/genesis'
 files = [(f, '/Game/Genesis/Tale') for f in sorted((root / 'tale').glob('*.flac'))] + [(f, '/Game/Genesis') for f in sorted((root / 'machine').glob('*.flac'))]
 files += [(f, '/Game/Genesis/Self') for f in sorted((root / 'self').glob('*.flac'))]   # Ali (Tools/self_lines.py)
 tasks = []
 for f, where in files:
+    if not due(f): continue
     t = u.AssetImportTask()
     t.filename, t.destination_path = str(f), where
     t.automated = t.replace_existing = t.save = True

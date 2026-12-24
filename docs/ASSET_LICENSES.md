@@ -10,8 +10,8 @@ touches or was asked to touch. This file states facts found; it is not legal adv
 ## Goods, food and tools (0.9.1)
 - `GX_Copper`, `GX_Ingot`, `GX_Plate`, `GX_Gear`, `GX_Motor`, `GX_Filter` (`Art/blender/goods.py`): our own shapes and surfaces; rust from Poly Haven `rust_coarse_01` (CC0). The motor's plate names no real maker.
 - `GX_StoneAxe` (`Art/blender/tools.py`): shaft of Poly Haven `wooden_axe_03` (CC0), stone and lashing our own. `GX_HandHammer`: Poly Haven `cross_pein_hammer` (CC0), in place of the CC-BY hammer by Qubzy, whose credit can go when its model does.
-- `GX_Coal`, `GX_IronOre`, `GX_CopperOre`, `GX_Titanium`, `GX_Quartz`, `GX_Salt`, `GX_Sulfur`, `GX_Sand` (`Art/blender/ores.py`), `GX_Meat`, `GX_Roast`, `GX_DriedMeat`, `GX_FishRoast` (`Art/blender/food.py`): our own shapes and surfaces, no photographs.
-- `GX_SkewerRaw`, `GX_SkewerHalf`, `GX_SkewerDone`, `GX_SkewerBite1`, `GX_SkewerBite2`, `GX_FishStickRaw`, `GX_FishStickDone`, `GX_FishStickBite`, `GX_JerkyHand`, `GX_JerkyBite`, `GX_MeatHand` (`Art/blender/meal.py`): our own shapes and surfaces, no photographs.
+- `GX_Coal`, `GX_IronOre`, `GX_CopperOre`, `GX_Titanium`, `GX_Quartz`, `GX_Salt`, `GX_Sulfur`, `GX_Sand` (`Art/blender/ores.py`), `GX_Meat`, `GX_Roast`, `GX_DriedMeat`, `GX_FishRoast`, `GX_Burnt`, `GX_FishBurnt` (`Art/blender/food.py`): our own shapes and surfaces, no photographs.
+- `GX_SkewerRaw`, `GX_SkewerHalf`, `GX_SkewerDone`, `GX_SkewerBite1`, `GX_SkewerBite2`, `GX_SkewerBurnt`, `GX_SkewerBurntBite`, `GX_FishStickRaw`, `GX_FishStickHalf`, `GX_FishStickBurnt`, `GX_FishStickDone`, `GX_FishStickBite`, `GX_JerkyHand`, `GX_JerkyBite`, `GX_MeatHand` (`Art/blender/meal.py`): our own shapes and surfaces, no photographs.
 - `GX_Lantern` (`Art/blender/tools.py`): Poly Haven `Lantern_01` (CC0), with our own wick and flame.
 - `Art/blender/gathered.py`: `GX_Fish`, `GX_Fiber`, `GX_Rope` are our own shapes and surfaces now, no photographs. Made anew by us in models that otherwise stay as listed elsewhere: the berries of `GX_Berry`, the slab and bait of `GX_Trap`, the hide of `GX_Coat`, the case of `GX_Model`, the water of `GX_Water`, and the linen of `GX_Bed` (weave from Poly Haven `rough_linen`, CC0).
 - Poly Haven's licence page (read 2026-12-23): CC0 for all assets, commercial use and redistribution allowed, no credit needed.
@@ -22,6 +22,7 @@ touches or was asked to touch. This file states facts found; it is not legal adv
 - `GX_Friends` (`Art/blender/friends.py`): the same base body, CC0, under our own clothes, with a face in plain colours; the boat is our own.
 - `GX_Bag` (`Art/blender/bag.py`): our own shape; surfaces drawn by the script or CC0 (Poly Haven linen and leather). Not the survival character's rucksack.
 - `GX_OutcropClay` (`Art/blender/clay.py`): our own shape; surfaces mud_cracked_dry_riverbed_002 and brown_mud_03 (Poly Haven, CC0).
+- `GX_Shingle1-7`, `GX_Scree1-5` (`Art/blender/stonebeds.py`): our own shapes, the shingle's relief raised from the height picture; surfaces from Poly Haven `ganges_river_pebbles` and `rock_face_03`, the rubble toned after `rocks_ground_09` (CC0).
 - `GX_Tree_*` (`Art/blender/species.py`): our own shapes; leaves cut from ambientCG LeafSet001-030, bark from ambientCG Bark001-016, all CC0; birch and palm bark and snow are our own pictures.
 - `GX_BlueCup`, `GX_Badge*`, `GX_TapeBox`, `GX_TapeShutter`, `GX_WageEnvelope`, `GX_HandCounter` (`Art/blender/story.py`): our own shapes, drawings and lettering; steel and wood from Poly Haven (CC0). `GX_Boot`: Poly Haven `rubber_boots`, `GX_WorkGlove`: Poly Haven `garden_gloves_01` (both CC0), repainted, the maker's word on the boot taken out.
 

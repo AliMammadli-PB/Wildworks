@@ -3,6 +3,22 @@
 Bu faylı yeni Claude sessiyasına ver: "docs/HANDOFF.md oxu və davam et".
 İstifadəçi Azərbaycan/Türk dilində yazır; Azərbaycanca cavab ver.
 
+## Yeni qrafika (`feature/new-look`, 0.9.3-dən ayrılıb, yalnız kod, kompilyasiya olunmayıb, FPS ölçülməyib)
+**DAYAN (Ali, 24 dekabr):** FPS işi hələ plandır; yeni sınaq faylı və skript Alinin ayrıca konkret təsdiqi olmadan PC-də işlədilmir. Aşağıdakı PC addımları da o təsdiqi gözləyir.
+Mühərrik onsuz da 5.9-dur (ən yeni). Hərəsi ayrıca söndürülə bilir. Dəyişənlər:
+| Nə | Köhnə | Yeni | Müqayisə |
+|---|---|---|---|
+| `r.MegaLights.EnableForProject` (DefaultEngine.ini) | yox | 1 | `-wwnomega` |
+| Lampaların kölgəsi (`Shades`) | ən yaxın 6 (Epic), 14 (ən yüksək); soba və mədəndə yox | gecə, mədəndə və ya 3-dən çox lampa yananda hamısı; kölgə ayarı Epic-dən aşağı olsa köhnə qayda | `-wwnomega` |
+| Çınqıl (`IsleShingle`, `GX_Shingle1-7`) | yalnız yerin şəkli | relyefli daş, 100 m²-də 150 (64-ü yataq, 86-sı kənardakı tək daşlar), 18-30 m-də itir | `-wwnostones` |
+| Dağ daşlığı (`IsleScree`, `GX_Scree1-5`) | yalnız yerin şəkli | sınıq daş, 100 m²-də 95 (57-si yataq, 38-i tək daşlar), 18-30 m-də itir | `-wwnostones` |
+
+Sabit baza `36e8d20f` (0.9.3, build 1) bu budağa birləşdirilib; budaq 0.9.3-ə və 0.9.4-ə qoşulmur (inteqrator: B10). Ayrı nüsxə `Wildworks-look`-dur; `Content`-in çoxu Wildworks-canta ilə sərt bağlantıdadır, ona görə idxaldan ƏVVƏL `Content/Genesis` altında `Found`, `Island`, `Plains` və `UI` faylları (idxal bu dördünə yazır) öz surətinə çevrilir (`look/0.9.3/tools/pack93.ps1.txt`-də Plains və Island üçün edildiyi kimi). Plan: `/mnt/project-files/design/fps/fps-plani-0.9.3.md`, 10.
+PC-də: `git lfs pull`, `python Tools/island_surfaces.py`, `make_world.ps1 -Only found_import,found_skins,island_ground`, kompilyasiya, sonra `look.ps1` (`dlss`, `nomega`, `nostones`). Yoxla: `r.MegaLights.EnableForProject`, `r.MegaLights.Allowed` və `bAllowMegaLights` adları 5.9-da varmı (sənəddə yalnız `Allowed` tapıldı); jurnalda "GENESIS light: MegaLights on"; daşlar kölgəsiz yaxşı otururmu; maili yerdə havada qalırmı. Daşların meşədə qiyməti ən çoxu .5 ms olmalıdır (4K DLSS Quality).
+Dizayn yoxlaması ikisini də təsdiqlədi (0eaa489e, Blender şəkilləri). Oyunda bax: gəzəndə daşlar 30 m-də birdən peyda olurmu; kölgəsiz havada durmuş kimi görünürmü (görünürsə, toxunduqları yeri tündləşdir); FPS əvvəl və sonra.
+Çınqıla növbəti dəfə toxunanda (yığmağı saxlamır): yataqlar (`GX_Shingle1-3`) yalnız yerin çınqıl qatında, ortada sıx olsun; qumda yalnız tək daşlar (`GX_Shingle4-7`) qalsın.
+Götürülmədi: Nanite tessellation (hələ experimental, 5.8-də landşaftda səhv bildirilib), Mesh Terrain, Nanite Foliage (experimental).
+
 ## 0.9.3: 0.9.2-dən sonra (`feature/0.9.3`, 24 dekabr 07:55 Bakı-dan yığılır, sınaqlar gedir)
 Ali (24 dekabr): bu budağa yalnız Kodlayan birləşdirir, bir faylı eyni vaxtda bir söhbət dəyişir (bölgü `/mnt/project-files/test/novbeti-versiya-siyahisi.md`). Çanta, düzəltmə, sandıq və soba fayllarını (GenesisCraft, GenesisWare.h, GenesisChest, GenesisKiln) yalnız inventar söhbəti dəyişir; ChatGPT-nin dizaynı götürülmür (Ali, 24 dekabr 09:30). `Wildworks-canta` qovluğuna toxunulmur.
 İçində: 0.9.2, `feature/inventory` (yeni çanta), aşağıdakılar. `feature/fps` hazır olanda bura birləşir.
@@ -21,7 +37,7 @@ Ali (24 dekabr): bu budağa yalnız Kodlayan birləşdirir, bir faylı eyni vaxt
   Vadidəki gil bankları `Deposits`-də yox idi, ona görə mədən gilə qoyulmurdu: indi hər bankın yanında gil yatağı var, siyahının sonuna düşür. Əllə qazılan parçalar yerindədir.
   Yeni maşın `FGXUnit::Big`-dir: ağzı x +150, z 62, yuvası (-62, 124, 112), hissələri `MinerHead` (150 sm enir), `MinerAuger`, `MinerWheel`. Köhnə yaddaşdakı kiçik mədənlər olduğu kimi qalır (`Big` = false). Səslər: `LoopDrill`, `LoopCrusher`, dolğun `LoopBelt` (`Tools/drill_audio.py`), eyni anda ən çoxu 3 maşın eşidilir.
   `make_world.ps1 -Only works_import,found_import,real_import` lazımdır; onsuz hər şey əvvəlki kimi işləyir. Yoxlama: `check.ps1 -Only era`, jurnalda "GENESIS LODE". Oyunda bax: maşının maildəki qayada durması, qayanın kənarının yerlə birləşməsi, 12 maşınlı bazada FPS. Unreal-da hələ yığılmayıb.
-- **Yemək** (`GenesisMeal.cpp`, `Art/blender/meal.py`, Alinin 24 dekabr qeydi): çantada yeməyə klik edəndə "Ye" çıxır, çiy ət və balıqda yanında "Qızart" (yaxın tonqala odunu ilə birgə qoyur). Yeyəndə pəncərə bağlanır, sol əl yeməyi ağıza aparır, model hər dişləmdə dəyişir. Tonqalın ətrafında ət və balıq çubuqlarda bişir (`Spits`, ən çoxu 8, işıqsız və toqquşmasız).
+- **Yemək** (`GenesisMeal.cpp`, `Art/blender/meal.py`, Alinin 24 dekabr qeydi): çantada yeməyə klik edəndə "Ye" çıxır, çiy ət və balıqda yanında "Qızart" (yaxın tonqala odunu ilə birgə qoyur). Yeyəndə pəncərə bağlanır, sol əl yeməyi ağıza aparır, model hər dişləmdə dəyişir. Tonqalın ətrafında ət və balıq çubuqlarda bişir (`Spits`, ən çoxu 8, işıqsız və toqquşmasız). Yanan odda qalan bişmiş ət son tikə bişəndən 3 dəqiqə sonra yanmağa başlayır, sonra hər 10 saniyədə biri (`FGXUnit::Over`, `CharSeconds`, `CharNext`): `Burnt` +15, `FishBurnt` +12 aclıq, güc və can vermir. Odda çiy nəsə varsa və ya od sönübsə, heç nə yanmır. Kataloq yenidən işlədilməlidir (`Tools/genesis_catalog.py`), yoxsa bu iki əşyanın adı yoxdur.
   `make_world.ps1 -Only found_import` lazımdır (11 yeni GLB və yenilənmiş `GX_Campfire`, `GX_Embers`; onsuz əldə çantadakı model görünür). Yoxlama: `check.ps1 -Only era,camp`. Oyunda bax: sol əlin tutuşu və yeməyin ekrandakı yeri (`PoseMeal`: `Rest1`, `Lips`), çubuqların daşların arasında durması, balta əldə olanda yemək. Unreal-da hələ yığılmayıb.
 - **Əvvəl ev, sonra axtarış** (Ali, 24 dekabr; `design/ssenari-yeni/ilk-saatlar.md`): `S->SearchAt` evdən (və ya üç tələdən) sonrakı ilk səhər, Mis dövründə və ya üçüncü səhər başlayır (`SearchTick`). Dostların səhifələri `MayLie` ilə bir-bir qoyulur. Yeni mətnlər (`hekaye-2.md`) Alinin razılığını gözləyir, ona görə başlanğıcdakı radio hələ köhnədir.
 - **Soba ocaq kimi yanır**: 10 parçaya qədər, hərəsi 4 s (`SmeltSeconds`), haqqı qoyanda ödənilir, sökəndə qayıdır.

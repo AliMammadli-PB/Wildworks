@@ -18,7 +18,7 @@ const TArray<UGenesisSession::FGXEra>& UGenesisSession::Eras()
 			{"Rope",1,false,SAY("E ilə yerdən lif topla. Tab: çantada ip hazırla","Gather fibre with E. Tab: make rope in the pack","E ile lif topla. Tab: çantada ip yap")},
 			{"Axe",1,false,SAY("Daş və budaq topla, Tab ilə balta hazırla","Gather stone and branches, make an axe with Tab","Taş ve dal topla, Tab ile balta yap")},
 			{"Wood",8,false,SAY("Baltanı götür (2) və ağaca vur","Take the axe (2) and strike a tree","Baltayı al (2) ve ağaca vur")},
-			{"Campfire",1,false,SAY("B: tikinti. Tonqal qur və odun at","B: build. Place a campfire and feed it","B: yapı. Kamp ateşi kur ve odun at")}}},
+			{"Campfire",1,false,SAY("B: tonqal qur, odun at. Nigar tüstünü görsün","B: build a campfire and feed it wood. Let Nigar see the smoke","B: kamp ateşi kur, odun at. Nigar dumanı görsün")}}},
 		{SAY("Neolit dövrü","Neolithic","Neolitik Çağ"),{
 			{"Bench",1,false,SAY("B: iş masası qur","B: build a workbench","B: tezgah kur")},
 			{"Pick",1,false,SAY("İş masasında E ilə külüng düzəlt. Filizi o çıxarır","Make a pickaxe at the workbench with E. It breaks ore out of the rock","Tezgahta E ile kazma yap. Cevheri o çıkarır")},
@@ -26,10 +26,11 @@ const TArray<UGenesisSession::FGXEra>& UGenesisSession::Eras()
 			{"Bed",1,false,SAY("Çarpayı qur. Gecə E ilə səhərə qədər yat","Build a bed. At night E sleeps until morning","Yatak kur. Gece E ile sabaha kadar uyu")},
 			{"Kiln",1,false,SAY("Daş və gildən soba tik (B). Gili dərənin qırağında külünglə qaz","Build a kiln of stone and clay (B). Dig the clay by the stream with a pickaxe","Taş ve kilden ocak kur (B). Kili dere kenarında kazmayla kaz")}}},
 		{SAY("Mis dövrü","Copper Age","Bakır Çağı"),{
-			{"Copper",4,false,SAY("Mis filizini qaz, odun sobasında E ilə ərit. C: yataqların yeri","Mine copper ore, smelt it at the kiln with E. C: where the deposits are","Bakır cevheri kaz, ocakta E ile erit. C: yatakların yeri")},
+			{"Copper",12,false,SAY("Mis filizini qaz, odun sobasında E ilə ərit: generator, kabel və mədən üçün. C: yataqların yeri","Mine copper ore, smelt it at the kiln with E: for the turbine, cable and miner. C: where the deposits are","Bakır cevheri kaz, ocakta E ile erit: türbin, kablo ve maden için. C: yatakların yeri")},
 			{"Cable",2,false,SAY("İş masasında E ilə misdən kabel düzəlt","Make copper cable at the workbench with E","Tezgahta E ile bakırdan kablo yap")},
 			{"Windmill",1,false,SAY("Külək generatoru qur: ilk elektrik","Build a wind turbine: the first electricity","Rüzgâr türbini kur: ilk elektrik")},
 			{"Miner",1,false,SAY("Mədəni mis yatağının üstündə qur, xətlə generatora qoş","Place a miner on the copper bed and wire it to the turbine","Madeni bakır yatağına kur, hatla türbine bağla")},
+			{"Chest",1,false,SAY("Sandıq qur: mədənin filizi ora yığılacaq","Build a chest: the miner's ore will gather in it","Sandık kur: madenin cevheri orada birikecek")},
 			{"CopperOre",60,true,SAY("Mədəndən sandığa konveyer çək, filiz özü yığılsın","Run a belt from the miner to a chest and let it fill","Madenden sandığa bant çek, cevher kendi biriksin")}}},
 		{SAY("Dəmir dövrü","Iron Age","Demir Çağı"),{
 			{"Ingot",4,false,SAY("Dəmir filizini qaz, odun sobasında E ilə ərit","Mine iron ore and smelt it at the kiln with E","Demir cevheri kaz, ocakta E ile erit")},
@@ -72,8 +73,13 @@ int32 UGenesisSession::Reached(const FGXGoal& G) const
 	if (G.Item=="Genesis") return S->Milestones.Contains("Genesis");
 	const auto Of=[&](FName K){return WWStacks::Count(S->Made,K);};
 	if (G.Item=="Campfire"&&S->LastFire<=0&&!S->Seen.Contains("FireLit")) return 0; // a heap of cold branches is no fire
-	if (G.Item=="House") return FMath::Max((Of("Base")>0)+(Of("Wall")+Of("Window")>2)+(Of("Door")>0)+(Of("Roof")>0),FMath::Min(G.Count,G.Count*Of(G.Or)/G.OrCount)); // a floor, three walls, a door and a roof: a roof on one wall was called a house
+	if (G.Item=="House") return FMath::Max(Home().Sum(),FMath::Min(G.Count,G.Count*Of(G.Or)/G.OrCount)); // a floor, three walls, a door and a roof: a roof on one wall was called a house
+	if (G.Item=="Copper"&&!G.Auto&&Of("Windmill")>0) return G.Count; // four were asked for once: whoever has built with them is past it
+	if (G.Item=="Chest"&&G.Count==1&&WWStacks::Count(S->Auto,"CopperOre")>=60) return G.Count;
 	const auto& Done=G.Auto?S->Auto:S->Made;
+	// The first ore must come in by itself: dug and carried off by hand it stops one short, until a belt runs into a chest.
+	if (G.Auto&&G.Item=="CopperOre"&&!NoSave&&S->Age()==2&&!S->Links.ContainsByPredicate([&](const FGXLink& L){const int32* At=S->Index.Find(L.To);return UGenesisSave::IsBelt(L.Kind)&&At&&UGenesisSave::Crate(S->Units[*At].Kind);}))
+		return FMath::Min(G.Count-1,WWStacks::Count(Done,G.Item));
 	return FMath::Min(G.Count,FMath::Max(WWStacks::Count(Done,G.Item),G.Or.IsNone()?0:G.Count*WWStacks::Count(Done,G.Or)/G.OrCount));
 }
 const UGenesisSession::FGXGoal* UGenesisSession::NextGoal() const
@@ -160,7 +166,7 @@ void UGenesisSession::DrawGoals(AWWHUD& H,float W,float K)
 	const auto* Beside=NextSide();
 	const bool Ended=S->Milestones.Contains("Genesis");
 	const bool Gift=S->OpenGift()>=0; // it stands in the side goal's line until it is taken
-	const FString End=EndGoal(); // of the story's end: over the orders after GENESIS, in lines of its own before it
+	const FString Near=EndGoal(),End=Near.IsEmpty()&&!Ended?FriendsGoal():Near; // of the story's end: over the orders after GENESIS, in lines of its own before it
 	const bool bEnd=!Ended&&!End.IsEmpty();
 
 	const FLinearColor Soft1=Hex(0xD3DCDA);
@@ -205,6 +211,7 @@ void UGenesisSession::DrawGoals(AWWHUD& H,float W,float K)
 	if (All.IsValidIndex(First))
 	{
 		const FShown& G=All[First];
+		if (const float Glows=Ended?0.f:StillGlow();Glows>0) {P.Box(L-12,86,R-L+24,76,FGXPen::Faint(Copper,.3f*Glows));P.Box(L-12,86,4,76,FGXPen::Faint(Copper,Glows));}
 		Icon(H,G.Pic,L+34,124,72,K);
 		const FString Count=FString::Printf(TEXT("%d / %d"),G.Have,G.Need);
 		P.Write(Count,R,106,34,Text,TEXT("SemiBold"),2);
@@ -234,6 +241,24 @@ void UGenesisSession::DrawGoals(AWWHUD& H,float W,float K)
 	}
 	Y+=28;
 	if (Now&&!Ended&&Now->Auto) {P.Squeeze(GX("Yalnız maşınla düzələn sayılır, əl işi yox.","Only what machines make counts, not what you make by hand.","Yalnızca makineyle yapılan sayılır, el işi değil."),L,Y,18,R-L,Copper);Y+=28;}
+	// What it takes and what of it is at hand; of a house, what is not there yet.
+	if (Now&&!Ended) if (const auto Takes=Needs(*Now);!Takes.IsEmpty())
+	{
+		const bool bParts=Now->Item=="House"&&!Takes[0].Have;
+		const FString Head=bParts?GX("Çatmır:","Missing:","Eksik:"):GX("Lazım:","Needed:","Gerekli:");
+		P.Write(Head,L,Y,18,Soft1,TEXT("SemiBold"));
+		X=L+P.Long(Head,18,TEXT("SemiBold"))+8;
+		for (int32 I=0;I<Takes.Num();I++)
+		{
+			const auto& T=Takes[I];
+			const FString Says=T.Says+(bParts?FString():FString::Printf(TEXT(" %d/%d"),FMath::Min(T.Have,T.Need),T.Need))+(I+1<Takes.Num()?TEXT(","):TEXT(""));
+			const float Wide=P.Long(Says,18);
+			if (X>L&&X+Wide>R) {X=L;Y+=26;}
+			P.Write(Says,X,Y,18,!bParts&&T.Have>=T.Need?Green:Soft1);
+			X+=Wide+8;
+		}
+		Y+=28;
+	}
 
 	// The others, in the order they are asked for.
 	Y-=8;
@@ -364,6 +389,16 @@ void UGenesisSession::EraTest()
 	const auto Made=S->Made,Auto=S->Auto;const auto Began=S->EraAt;
 	S->Made.Reset();S->Auto.Reset();S->Milestones.Remove("Genesis");S->Era=0;S->Recording=false;if(!S->Seen.Contains("FireLit"))S->Seen.Add("FireLit");Sort(); // the camp test comes here with the game won
 	Expect(!Recipes.ContainsByPredicate([&](int32 I){return S->Catalog->Entries[I].Item=="Computer";}),TEXT("no computer in the Mesolithic"));
+	{
+		const auto& House1=*Eras()[1].Goals.FindByPredicate([](const FGXGoal& G){return G.Item=="House";});
+		const auto& Bars=*Eras()[2].Goals.FindByPredicate([](const FGXGoal& G){return G.Item=="Copper";});
+		Expect(Needs(House1).Num()==4,TEXT("of a house four kinds of parts are missing"));
+		WWStacks::Add(S->Made,"Base",1);WWStacks::Add(S->Made,"Wall",3);Expect(Needs(House1).Num()==2,TEXT("then the door and the roof"));
+		const auto Takes=Needs(Bars);WWStacks::Add(S->Made,"Copper",4);const auto Later=Needs(Bars);
+		Expect(Takes.Num()>0&&Later.Num()==Takes.Num()&&Later[0].Need<Takes[0].Need,TEXT("the bars name their ore, and less of it once some are made"));
+		WWStacks::Add(S->Made,"Windmill",1);Expect(Reached(Bars)==Bars.Count&&Needs(Bars).IsEmpty(),TEXT("whoever has a turbine is past the bars"));
+		S->Made.Reset();
+	}
 	for (int32 E=0;E<UGenesisSave::LastEra;E++)
 	{
 		Discover();
@@ -529,6 +564,7 @@ void UGenesisSession::EraTest()
 	LifeTest();
 	RoadTest();
 	NotesTest();
+	FriendsTest();
 	SeaTest();
 	EndTest();
 	ThingTest();

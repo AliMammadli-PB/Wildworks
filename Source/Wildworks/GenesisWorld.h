@@ -71,6 +71,7 @@ struct FGXUnit
 	UPROPERTY() bool Big = false; // a miner: the big one on a bed of rock (GenesisLodes.cpp). The small ones of older saves stay as they are
 	UPROPERTY() float Rich = 1; // a miner or a well on one of the wide outer beds gives more
 	UPROPERTY() float Clean = 0; // seconds the filter in its chimney still lasts
+	UPROPERTY() float Over = 0; // a campfire: for how many seconds what is done has been left over the flames with nothing raw beside it
 	UPROPERTY() bool Held = false; // GENESIS has stopped it: Rein
 	bool Live = false;
 	bool Busy = false; // it did something in the last step
@@ -325,6 +326,8 @@ public:
 	void Haul(FGXTruck& T,float Step);
 	static int32 FlyLoad(FName K) {return K=="Air"?DroneLoad:200;}
 	static constexpr float DroneSpeed=2000, TrapSeconds=240, FishSeconds=200, CookSeconds=20, SmeltSeconds=4;
+	static constexpr float CharSeconds=180,CharNext=10; // so long after the last piece is done the first one burns, and then one after the other
+	static constexpr int32 CookMost=20; // pieces over a campfire
 	static constexpr int32 SmeltMost=10; // pieces a kiln holds
 	static constexpr int32 DroneLoad=100,TankRoom=400;
 	static constexpr float PipeMost=10; // units a second through a short full pipe

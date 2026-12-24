@@ -406,12 +406,12 @@
    "tr": "Bir... iki... Evet. İkisi de oynuyor."
   },
   {
-   "id": "D030",
+   "id": "D030a",
    "who": "Nigar",
    "after": false,
-   "az": "Əli! Mən şərqdə... əlimi tərpədə bilirəm. Rauf qarlı dağa düşdü. Eşidirsənsə...",
-   "en": "Ali! I'm east of... I can move my hand. Rauf landed on the snowy mountain. If you can hear...",
-   "tr": "Ali! Ben doğuda... elimi oynatabiliyorum. Rauf karlı dağa düştü. Duyuyorsan..."
+   "az": "Əli! Mən şərqdə... əlimi tərpədə bilirəm.",
+   "en": "Ali! I'm east of... I can move my hand.",
+   "tr": "Ali! Ben doğuda... elimi oynatabiliyorum."
   },
   {
    "id": "story_radio_1",
@@ -428,6 +428,16 @@
    "az": "Dur, Əli. Əvvəl dur.",
    "en": "Up, Ali. First, get up.",
    "tr": "Kalk, Ali. Önce kalk."
+  }
+ ],
+ "call.rest": [
+  {
+   "id": "D030b",
+   "who": "Nigar",
+   "after": false,
+   "az": "Rauf qarlı dağa düşdü. Eşidirsənsə...",
+   "en": "Rauf landed on the snowy mountain. If you can hear...",
+   "tr": "Rauf karlı dağa düştü. Duyuyorsan..."
   }
  ],
  "call.Rauf": [
@@ -1169,6 +1179,46 @@
    "az": "Dənizdən baxsan, kibrit də bundan yaxşı görünər.",
    "en": "A match would show up better from sea.",
    "tr": "Denizden bakınca kibrit daha iyi görünür."
+  }
+ ],
+ "word.smoke": [
+  {
+   "id": "D041",
+   "who": "Ali",
+   "after": false,
+   "az": "Gör bunu. Nolar, bircə bunu gör.",
+   "en": "See this. Please, at least see this.",
+   "tr": "Gör bunu. Ne olur, bari bunu gör."
+  }
+ ],
+ "word.handle": [
+  {
+   "id": "D038",
+   "who": "Ali",
+   "after": false,
+   "az": "Rauf görsəydi, deyərdi buna zəmanət verirsən?",
+   "en": "Rauf would ask if it comes with a warranty.",
+   "tr": "Rauf görse bunun garantisi var mı derdi."
+  }
+ ],
+ "word.promise": [
+  {
+   "id": "lonely_3",
+   "who": "Ali",
+   "after": false,
+   "az": "Bir az gecikirəm, bilirəm. Amma ikinizi də tapacam. Söz.",
+   "en": "I'll find you. I promise.",
+   "tr": "Bulacağım sizi. Söz."
+  }
+ ],
+ "word.search": [
+  {
+   "id": "lonely_1",
+   "who": "Ali",
+   "after": false,
+   "az": "Nigar... Rauf... Hardasız, ə? Biriniz cavab verin də.",
+   "en": "Nigar... Rauf... Where are you?",
+   "tr": "Nigar... Rauf... Neredesiniz?"
   }
  ],
  "films": {

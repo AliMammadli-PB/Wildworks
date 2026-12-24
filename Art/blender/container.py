@@ -13,7 +13,7 @@ pieces.clear()
 BX, BY, LOW, TOP, FACE = 165., 110., 16., 222., 210.
 wall, frame_, dark, mark = (lambda: rusty('Hold', (112, 142, 124), .13, 2048, .5, .35)), (lambda: rusty('HoldFrame', (70, 74, 74), .13, 1024, .5, .35)), (lambda: once('holddark', lambda: flat('HoldDark', (.018, .018, .018), .85))), (lambda: rusty('HoldMark', (214, 208, 190), .16, 1024, .55))
 orange = lambda: rusty('HoldOut', (212, 104, 30), .12, 1024)
-blue = lambda: rusty('HoldIn', (44, 104, 160), .12, 1024)
+blue = lambda: rusty('HoldIn', (44, 100, 152), .2, 1024, .55, .45)
 def soften(o, r): # two cuts to an edge are enough here
     m = o.modifiers.new('b', 'BEVEL'); m.width = r * .01; m.segments = 2; m.limit_method = 'NONE'; bpy.context.view_layer.objects.active = o; bpy.ops.object.modifier_apply(modifier='b'); o.data.polygons.foreach_set('use_smooth', [True] * len(o.data.polygons)); o.modifiers.new('n', 'WEIGHTED_NORMAL'); bpy.ops.object.modifier_apply(modifier='n'); return o
 def bar(at, size, mat, r=1.2, turn=(0, 0, 0)): return soften(box(at, size, mat, turn), r)

@@ -62,7 +62,7 @@ def heap(item, count, size, each): # count lumps, the largest size cm across, of
         a = L[i % len(L)]; q = a.copy(); q.data = a.data.copy(); sc.collection.objects.link(q); k = size * (1 - .42 * i / count) * rnd(.9, 1.1) / big(q); q.data.transform(Matrix.Diagonal((k, k, k, 1))); lighter(q, each); q.data.polygons.foreach_set('use_smooth', [True] * len(q.data.polygons)); sharp(q, .5); lumps.append(q)
     [bpy.data.objects.remove(q) for q in L]; fall(lumps); parts.extend(lumps)
 
-for item, a in dict(IronOre=(21, 13.5, 92), CopperOre=(21, 13.5, 92), Stone=(19, 14.5, 100), Coal=(21, 13.5, 92), Titanium=(21, 13.5, 92), Sulfur=(21, 13.5, 92), Salt=(21, 13.5, 92), Clay=(15, 15.5, 130)).items():
+for item, a in dict(IronOre=(28, 13.5, 70), CopperOre=(28, 13.5, 70), Stone=(25, 14.5, 78), Coal=(28, 13.5, 70), Titanium=(28, 13.5, 70), Sulfur=(28, 13.5, 70), Salt=(28, 13.5, 70), Clay=(15, 15.5, 130)).items():
     pieces['Heap' + item] = lambda item=item, a=a: heap(item, *a)
 @piece('HeapQuartz')
 def f(): # the crystals stand on their rock, so whole clusters stand here: the rock made light, only the larger crystals

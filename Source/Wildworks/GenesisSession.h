@@ -1045,6 +1045,7 @@ public:
 	float TrackOff=0,TrackFor=0,TrackBeat=0;
 	void SeaTest();
 	void SwimTest(float Dt);
+	void GroundTest(); // GenesisGround.cpp
 	void SeaShow(const FString& What);
 	// GenesisMine.cpp: the closed shaft and what lies under it
 	bool bMine=false;

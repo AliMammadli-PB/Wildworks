@@ -523,7 +523,7 @@ void UGenesisSession::SelfTest()
 		Self("hurt.fall");Expect(!S->Seen.Contains("Self.take.Stone"),TEXT("a lesson cut short is given again with the next stone"));
 		Calm();Self("take.Stone");Calm();Expect(!Self("take.Stone"),TEXT("and then never again"));
 		// As he comes out of the box: every word at its moment, one at a time, and none to fill the air.
-		Set->SelfTalk=2;S->Seen.Reset();
+		Set->SelfTalk=2;S->Seen.Reset();SelfUsed.Reset();SelfLine=-1; // nor does he remember what the tests before had him say
 		const double Now1=C->GetWorld()->GetTimeSeconds();
 		Calm();Self("take.Stone");const int32 First1=SelfLine;Self("take.Branch");Self("take.Leaf");Self("see.deer");Self("goal.Axe");
 		Expect(FName(List[First1].On)=="take.Stone"&&SelfLine==First1&&SelfWait.IsEmpty(),TEXT("stone, branch and leaf in one breath: only the stone, and nothing waits behind it"));

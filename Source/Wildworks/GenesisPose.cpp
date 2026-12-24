@@ -271,7 +271,7 @@ void UGenesisSession::Anim(float Dt)
 	if(Bitten>=0)Bitten+=Dt;
 	const float Rise=Intro>0?FMath::Sin((10-Intro)*PI*.1f):0.f;
 	// Cold or wet, standing before a fire with nothing in the hands: they go out to it, and both warm up twice as fast.
-	const bool Cosy=bHearth&&!Carry&&Pending.IsNone()&&Speed<.08f&&Open<=0&&Paper<=0&&Leaf<=0&&Intro<=0&&!C->bBuild&&!C->bSwim&&(S->Warmth<92||Soaked>.04f||Cold>.25f||Night())
+	const bool Cosy=bHearth&&!Carry&&!bEating&&Pending.IsNone()&&Speed<.08f&&Open<=0&&Paper<=0&&Leaf<=0&&Intro<=0&&!C->bBuild&&!C->bSwim&&(S->Warmth<92||Soaked>.04f||Cold>.25f||Night())
 		&&(C->Camera->GetForwardVector().GetSafeNormal2D()|(HearthAt-C->GetActorLocation()).GetSafeNormal2D())>.7;
 	CosyFor=Cosy?CosyFor+Dt:0;
 	Warming=FMath::FInterpTo(Warming,CosyFor>1.2f?1.f:0.f,Dt,CosyFor>1.2f?2.6f:8.f);
@@ -294,7 +294,8 @@ void UGenesisSession::Anim(float Dt)
 		if(Side){P.Y=-P.Y;Way1.Y=-Way1.Y;Thumb.Y=-Thumb.Y;}
 	};
 	// Empty hands are never quite the same twice: how they hang changes every few seconds, and whoever stands still for a while finds something to do with them.
-	const bool Idle1=!Carry&&Pending.IsNone()&&Speed<.12f&&Open<=0&&Paper<=0&&Leaf<=0&&Intro<=0&&!C->bBuild&&!C->bSwim&&Warming<.01f&&C->Slide<=0&&C->OnGround>.3f;
+	EatTick(Dt);
+	const bool Idle1=!Carry&&EatUp<.01f&&Pending.IsNone()&&Speed<.12f&&Open<=0&&Paper<=0&&Leaf<=0&&Intro<=0&&!C->bBuild&&!C->bSwim&&Warming<.01f&&C->Slide<=0&&C->OnGround>.3f;
 	if((LollIn-=Dt)<=0)
 	{
 		LollIn=FMath::FRandRange(3.5f,7.f);
@@ -392,7 +393,7 @@ void UGenesisSession::Anim(float Dt)
 		// Steps, breath and turns of the head move the tool as a whole, and hardly at all while it strikes.
 		const float Calm=Blow?1-.8f*FMath::SmoothStep(0.f,.2f,Progress)*(1-FMath::SmoothStep(.75f,1.f,Progress)):1.f;
 		const FVector Move=Weight+FVector(Pump*3-2*Run,Bob*2-C->Sway.X,Breath-2*FMath::Abs(Bob)+C->Sway.Y+(Swing-1.5f)*Run);
-		Stance.Low+=Move*Calm-FVector(0,0,FMath::Sin(PI*Equip/.32f)*21);
+		Stance.Low+=Move*Calm-FVector(0,0,FMath::Sin(PI*Equip/.32f)*21)+FVector(-2,9,-10)*EatUp; // out of the way while the other hand eats
 		const FQuat Gait=FRotator(3.6f*Pump+1.6f*Speed*FMath::Sin(C->Stride-.5f)-6*Run,1.7f*Bob+Lag.Y*3,-1.3f*Bob-Lag.Y*4).Quaternion();
 		Stance.Frame=FQuat::Slerp(FQuat::Identity,Look*Gait,Calm)*Stance.Frame;
 		// Whoever stands about with a tool looks it over, weighs it, or lets it sink (RestTick). The hands are on its shaft and go with it.
@@ -431,6 +432,8 @@ void UGenesisSession::Anim(float Dt)
 		const FVector Gripped(Hold.Centre.X*Hold.Width,Hold.Centre.Y*Hold.Width,Stance.Upper); // the point of the shaft in the right hand
 		C->ToolMesh->SetRelativeTransform(FTransform(Stance.Frame*FRotator(0,Hold.Yaw,0).Quaternion(),High-Stance.Frame.RotateVector(Gripped),FVector(Hold.Width,Hold.Width,1)));
 	}
+	FTransform Dine;
+	const bool bDine=EatUp>.001f&&!C->bPack&&!C->bMenu&&Open<.5f&&PoseMeal(Dine,nullptr); // the left hand eats, whatever the right one holds
 	FTransform Grips[2];bool Reached[2]={false,false},Shafted[2]={false,false};
 	for(int Side=0;Side<2;Side++)
 	{
@@ -491,7 +494,8 @@ void UGenesisSession::Anim(float Dt)
 		// Fingers close round a tool, half close into a running fist, hang a little bent at rest and open to reach.
 		FVector Way2,Thumb2;float Close2=0;const float Busy=OnShaft||Struck||Grab?0.f:HabitUp;
 		if(Busy>.001f){FVector In2;Fidget(Side,In2,Way2,Thumb2,Close2);P=FMath::Lerp(P,In2+FVector(0,-C->Sway.X*.4f,C->Sway.Y*.4f+Breath*.5f),Busy);}
-		const float TargetCurl=Busy>.3f?Close2:Struck&&!Punch?.1f:Grab?.88f*FMath::SmoothStep(.35f,.6f,Progress)*(1-FMath::SmoothStep(.8f,1.f,Progress)):(Punch||Holding)?1.f:FMath::Clamp(.25f+.27f*Run-.16f*Reach-.13f*Warming-.17f*Swum+(.045f*FMath::Sin(T*1.9f+Side)+LollNow[Side].Y*(1-Warming))*(1-Swum),0.f,1.f);
+		const bool Dines=Side&&bDine;
+		const float TargetCurl=Dines&&EatUp>.3f?1.f:Busy>.3f?Close2:Struck&&!Punch?.1f:Grab?.88f*FMath::SmoothStep(.35f,.6f,Progress)*(1-FMath::SmoothStep(.8f,1.f,Progress)):(Punch||Holding)?1.f:FMath::Clamp(.25f+.27f*Run-.16f*Reach-.13f*Warming-.17f*Swum+(.045f*FMath::Sin(T*1.9f+Side)+LollNow[Side].Y*(1-Warming))*(1-Swum),0.f,1.f);
 		Curl[Side]=Punch?FMath::SmoothStep(0.f,.18f,Progress):FMath::FInterpTo(Curl[Side],TargetCurl,Dt,Holding?20:11);
 		if(auto* F=Fingers[Side].Get())
 		{
@@ -551,8 +555,9 @@ void UGenesisSession::Anim(float Dt)
    const FVector Axis=Punch?FVector(1,-Sign*.34,.27):FVector(1,-Sign*.23,.12);
    Q=FQuat::Slerp(Q,FRotationMatrix::MakeFromXZ(Axis,FVector(0,-Sign,.1)).ToQuat(),Extend);
   }
+		if(Dines){P=FMath::Lerp(P,Dine.GetLocation(),EatUp);Q=FQuat::Slerp(Q,Dine.GetRotation(),EatUp);}
 		Pose(Side,P,Q,FVector(1,Flip,1));
-		Grips[Side]=FTransform(Q,P);Reached[Side]=BareRig;Shafted[Side]=Holding;
+		Grips[Side]=FTransform(Q,P);Reached[Side]=BareRig;Shafted[Side]=Holding||(Dines&&EatUp>.5f);
 	}
 	Show(Pack,false);
 	Show(Sheet,false);
@@ -580,7 +585,7 @@ void UGenesisSession::Anim(float Dt)
 		ViewParts[Slot0+I]->SetStaticMesh(Mesh);
 		Pose(Slot0+I,P-Q.RotateVector(Bounds.Origin*Size),Q,FVector(Size));
 	}
-	Show(Inspected,false);
+	if(!bDine||!bEating||EatFor<=0)Show(Inspected,false); // else it is the food in the hand
 	if(!Loot && Open>0 && !ShowSuit)
 	{
 		// The middle of the craft window: the pack item that was clicked, else what the chosen recipe makes.
@@ -594,6 +599,7 @@ void UGenesisSession::Anim(float Dt)
 			Pose(Inspected,Hang(ShowAt(),32)-Q.RotateVector(B.Origin*Size),Q,FVector(Size));
 		}
 	}
+	if(bDine&&bEating&&EatFor>0)PoseMeal(Dine,ViewParts[Inspected]);
 	const bool Avatar=ShowSuit&&C->bPack;
 	if(Figure)
 	{

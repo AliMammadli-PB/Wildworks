@@ -790,31 +790,6 @@ void UGenesisSession::Berries()
 	UE_LOG(LogTemp,Display,TEXT("GENESIS berries: %d places, %d of them within 52 m of the camp"),All,Close);
 }
 
-// ---- hunger. An empty stomach stops wounds from closing, and then takes the health too: the player faints and wakes at the camp.
-// Food is a gain before it is a duty: a hot meal gives eight minutes of strength, so a camp with a fire is worth going back to,
-// and nobody who is busy building has to eat more than once in three quarters of an hour.
-static constexpr float HotMeal=480;
-void UGenesisSession::Eat()
-{
-	struct FMeal{FName Item;float Food,Health;};
-	static const FMeal Meals[]={{"Roast",45,12},{"FishRoast",34,10},{"DriedMeat",30,4},{"Berry",7,0},{"Meat",12,-8},{"Fish",10,-5}};
-	const bool Hot=S->Strong<60&&C->Inventory->CountOf("Roast")+C->Inventory->CountOf("FishRoast")>0; // a full stomach still has room for strength
-	if (S->Food>94&&!Hot) {Self("eat.full");Feedback(GX("Ac deyilsən","You are not hungry","Aç değilsin"));return;}
-	for (const auto& M:Meals)
-	{
-		if (!C->Inventory->Add(M.Item,-1)) continue;
-		S->Food=FMath::Min(100.f,S->Food+M.Food);
-		if (M.Health<0) {Self("hurt.raw");C->Hurt(FMath::Clamp(C->Health-20.f,0.f,-M.Health));} // felt like any other hurt, but nobody dies of a meal
-		else {C->Health=FMath::Min(100.f,C->Health+M.Health);Self("eat");}
-		const bool Roast=M.Item=="Roast"||M.Item=="FishRoast";
-		if (Roast) S->Strong=HotMeal;
-		if (M.Item=="DriedMeat") S->Fed=900;
-		Clatter(TEXT("eat"),3,TEXT("pickup"),3,C->Camera->GetComponentLocation()-FVector(0,0,12),.6f,1.f,false);
-		Feedback(Name(M.Item)+FString::Printf(TEXT("   +%.0f"),M.Food)+(M.Health<0?GX("   Çiy ət mədəni ağrıdır, tonqalda qızart","   Raw meat makes you sick, roast it","   Çiğ et mideyi bozar, ateşte kızart"):Roast?GX("   Güc gəldi: 8 dəqiqə alət cəld işləyir, yara tez sağalır","   Strength: for 8 minutes tools work quicker and wounds close faster","   Güç geldi: 8 dakika alet hızlı çalışır, yara çabuk kapanır"):FString()));if (Roast) ToastTime=5;
-		return;
-	}
-	Self("eat.none");Feedback(GX("Yeməyə heç nə yoxdur. Giləmeyvə yığ və ya ov et","Nothing to eat. Pick berries or hunt","Yiyecek yok. Böğürtlen topla ya da avlan"));
-}
 // What building costs in this game: the book is copied and its prices changed, so everything that reads a price reads the right one.
 void UGenesisSession::Price()
 {
@@ -950,8 +925,34 @@ void UGenesisSession::WildTest()
 	C->Inventory->SetStacks({});
 	S->Food=10;Eat();Expect(S->Food==10,TEXT("nothing to eat, nothing eaten"));
 	C->Inventory->Add("Meat",1);C->Inventory->Add("Roast",1);C->Health=60;
-	Eat();Expect(S->Food==55&&C->Inventory->CountOf("Roast")==0&&C->Inventory->CountOf("Meat")==1&&C->Health==72&&S->Strong==HotMeal,TEXT("the best thing first, and it gives strength"));
+	Eat();Expect(S->Food==55&&C->Inventory->CountOf("Roast")==0&&C->Inventory->CountOf("Meat")==1&&C->Health==72&&S->Strong==480,TEXT("the best thing first, and it gives strength"));
 	Eat();Expect(S->Food==67&&C->Health==64,TEXT("raw meat makes sick"));
+	// What is chosen in the pack: several at once, but none that he has no room for.
+	S->Food=80;C->Inventory->Add("Berry",10);C->Inventory->Add("Roast",1);Eat("Berry",10);
+	Expect(C->Inventory->CountOf("Berry")==7&&C->Inventory->CountOf("Roast")==1&&S->Food==100,TEXT("he eats what was chosen and stops when he is full"));
+	S->Food=10;C->Inventory->SetStacks({{"Meat",3}});Eat("Meat",3);Expect(C->Inventory->CountOf("Meat")==2,TEXT("raw meat one at a time"));
+	{
+		// The button in the pack puts raw meat on a fire that stands near, with the wood it takes.
+		const auto Made0=S->Made;const float Time0=S->Time;
+		const int32 Units0=S->Units.Num(),Chosen0=Selected,Much0=PackMuch;
+		AddUnit("Campfire",C->GetActorLocation()+FVector(150,0,-90),0);
+		C->Inventory->SetStacks({{"Meat",3},{"Branch",5}});Selected=0;PackMuch=3;PutOn();
+		auto* Pit=S->Units.IsValidIndex(Units0)?&S->Units[Units0]:nullptr;
+		Expect(Pit&&FireHere()&&C->Inventory->CountOf("Meat")==0&&WWStacks::Count(FireHere()->Input,"Meat")==3&&C->Inventory->CountOf("Branch")<5,TEXT("raw meat goes from the pack to the fire, with wood under it"));
+		if (Pit&&FireHere()==Pit)
+		{
+			for (int32 I=0;I<650;I++) S->Simulate(.1f);
+			Spits(Units0);
+			Expect(WWStacks::Count(S->Units[Units0].Output,"Roast")==3,TEXT("and is roasted there"));
+		}
+		if (S->Units.Num()>Units0)
+		{
+			for (auto A:{Bodies[Units0].Body,Bodies[Units0].Part,Bodies[Units0].Light}) if (A.IsValid()) A->Destroy();
+			Bodies.RemoveAt(Units0);S->Units.RemoveAt(Units0);S->Connect();Unit=-1;
+		}
+		Selected=Chosen0;PackMuch=Much0;S->Made=Made0;S->Time=Time0;
+	}
+	bEating=false;
 	for (int32 I=0;I<4&&Slot==GXVale;I++)
 	{
 		float Share[4];const float Far=SideShare(FVector(ValeX,ValeY,0)+FRotator(0,90*I,0).Vector()*20000,Share);

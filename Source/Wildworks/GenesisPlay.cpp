@@ -72,7 +72,7 @@ void UGenesisSession::Interact()
 	if (U->Kind=="Bed"){S->HomeBed=U->Id;LieDown();return;}
 	if (U->Kind=="Campfire")
 	{
-		if(!U->Output.IsEmpty()){const FName Dish=U->Output[0].Item;Unload(U->Output);Self(*(TEXT("take.")+Dish.ToString()));} // the meat is done
+		if(!U->Output.IsEmpty()){const FName Dish=U->Output[0].Item;Unload(U->Output);Self(*(TEXT("take.")+Dish.ToString()));if(U->Output.IsEmpty()){Feedback(Name(Dish)+TEXT("     ")+WWKeyName(WWKey("Eat"))+GXT("   Ye","   Eat","   Ye"));ToastTime=5;}} // the meat is done
 		else if(C->Inventory->CountOf("Branch")+C->Inventory->CountOf("Wood")+C->Inventory->CountOf("Meat")+C->Inventory->CountOf("Fish")<=0)Feedback(GXT("Budaq və ya odun lazımdır","It needs branches or wood","Dal veya odun gerekli"));
 		else {if(C->Inventory->CountOf("Meat")+C->Inventory->CountOf("Fish")>0)Self("roast");Option(1);C->Sound(C->PickSounds,.6f);if(U->Live)Shed(U->Pos+FVector(0,0,45),16,10,FLinearColor(1,.38f,.06f),3);}
 		return;
@@ -469,7 +469,13 @@ void UGenesisSession::Command(int32 Key)
 	if(Key==24){if(!IsModal()&&!C->bBuild&&Action<=0)CopyAround();return;}
 	if(Key==22){if(!IsModal()&&!C->bBuild&&!Title){bLedger=true;C->Sound(C->UiSelect,.55f);}return;}
 	if(Key==21){if(!IsModal())Lantern();return;}
-	if(Key==23){if(!C->bMenu&&!Title)Eat();return;}
+	if(Key==23)
+	{
+		if(C->bMenu||Title)return;
+		if(const auto& Bag=C->Inventory->GetStacks();C->bPack&&!ShowSuit&&Bag.IsValidIndex(Selected)&&MealOf(Bag[Selected].Item))EatChosen();
+		else if(!bEating)Eat();
+		return;
+	}
 	if(Key==13 && !Title) {Self("first.save");SavePoint();Save();Feedback(NoSave?GXT("Sınaq rejimi","Test mode","Deneme modu"):GXT("Saxlanıldı. Ölsən, bu yerdə doğulacaqsan","Saved. If you die, you come back here","Kaydedildi. Ölürsen burada doğacaksın"));return;}
 	if(Key==14){ShowFPS=!ShowFPS;return;}
 	if(Key==7 && TestWeather) {Weather=(Weather+1)%5;return;}
@@ -532,6 +538,7 @@ void UGenesisSession::Command(int32 Key)
 		{
 			auto K=C->Inventory->GetStacks()[Selected].Item;
 			if(K=="Axe"||K=="Pick"){S->Held=K;Command(16);}
+			else if(MealOf(K))EatChosen();
 		}
 		return;
 	}

@@ -141,7 +141,7 @@ void UGenesisSession::CraftClick(float X, float Y, float W)
 	{
 		if(Selected>=0&&X>P.A+34&&X<P.B-34){
    if(Y>P.T+PackMuchY&&Y<P.T+PackMuchY+46){PackMuch=FMath::Clamp(int32((X-P.A-34)/((P.B-P.A-68)/4)),0,3);PackTrash=NAME_None;C->Sound(C->UiMove,.4f);}
-   else if(Y>P.T+PackHoldY&&Y<P.T+PackHoldY+PackRowH){PackTrash=NAME_None;Command(1);}
+   else if(Y>P.T+PackHoldY&&Y<P.T+PackHoldY+PackRowH){PackTrash=NAME_None;HoldRow((X-P.A-34)/(P.B-P.A-68));}
    else if(Y>P.T+PackDropY&&Y<P.T+PackDropY+PackRowH)Command(5);
    else if(Y>P.T+PackTrashY&&Y<P.T+PackTrashY+PackRowH)TrashItem();
    else PackTrash=NAME_None;
@@ -238,7 +238,7 @@ void UGenesisSession::PackTick(APlayerController* PC)
 	if (X < P.L || X > P.L + P.Wd || Y < P.T || Y > P.T + P.H) { DropItem(MAX_int32); return; }
 	if (X > P.A + 34 && X < P.B - 34)
 	{
-		if (Y > P.T + PackHoldY && Y < P.T + PackHoldY + PackRowH) Command(1);
+		if (Y > P.T + PackHoldY && Y < P.T + PackHoldY + PackRowH) { if (MealOf(Bag[From].Item)) PackMuch = 3; PackTrash = NAME_None; HoldRow((X - P.A - 34) / (P.B - P.A - 68)); }
 		else if (Y > P.T + PackDropY && Y < P.T + PackDropY + PackRowH) DropItem(MAX_int32);
 		else if (Y > P.T + PackTrashY && Y < P.T + PackTrashY + PackRowH) { PackMuch = 3; PackTrash = NAME_None; TrashItem(); }
 		return;
@@ -350,15 +350,28 @@ void UGenesisSession::DrawCraft(AWWHUD& H, float W, float K)
 			Frame(X, P.T + PackMuchY, MW / 4 - 6, 46, PackMuch == I ? Copper : Line);
 			Print(Often[I], X + 12, P.T + PackMuchY + 13, PackMuch == I ? Copper : Text, .9f);
 		}
-		auto Row = [&](float Y, int32 Sign, const FString& Says, FLinearColor Color, int32 Id)
+		auto Part = [&](float X, float Wide, float Y, int32 Sign, const FString& Says, FLinearColor Color, int32 Id)
 		{
-			const bool Lit = Over(MX, P.T + Y, MW, PackRowH, Id);
-			Box(MX, P.T + Y, MW, PackRowH, Lit ? Line : Soft); Frame(MX, P.T + Y, MW, PackRowH, Lit ? Color : Line);
-			Symbol(Sign, MX + 40, P.T + Y + PackRowH / 2, 54);
-			Print(Says, MX + 82, P.T + Y + 23, Color, .96f);
+			const bool Lit = Over(X, P.T + Y, Wide, PackRowH, Id);
+			Box(X, P.T + Y, Wide, PackRowH, Lit ? Line : Soft); Frame(X, P.T + Y, Wide, PackRowH, Lit ? Color : Line);
+			Symbol(Sign, X + 40, P.T + Y + PackRowH / 2, 54);
+			Print(Says, X + 82, P.T + Y + 23, Color, .96f);
 		};
+		auto Row = [&](float Y, int32 Sign, const FString& Says, FLinearColor Color, int32 Id) { Part(MX, MW, Y, Sign, Says, Color, Id); };
 		const FString Count = FString::Printf(TEXT("   ×%d"), bPackDrag ? Bag[Selected].Count : PackAmount());
 		if (Item == "Axe" || Item == "Pick") Row(PackHoldY, 8, GX("Ələ götür", "Take in hand", "Eline al"), Text, 114);
+		else if (const FGXMeal* Dish1 = MealOf(Item))
+		{
+			// What it does for him, and the buttons: eat it, or put it on the fire while it is raw.
+			const bool bRaw = Dish1->Health < 0;
+			Print(GX("Aclıq", "Hunger", "Açlık") + FString::Printf(TEXT("  +%.0f"), Dish1->Food) + (Dish1->Health == 0 ? FString() : TEXT("     ") + GX("Can", "Health", "Can") + FString::Printf(TEXT("  %+.0f"), Dish1->Health)), MX + 132, P.T + 466, bRaw ? Red : Green, .9f);
+			if (!bRaw) Row(PackHoldY, 8, GX("Ye", "Eat", "Ye") + Count, Copper, 114);
+			else
+			{
+				Part(MX, MW / 2 - 3, PackHoldY, 8, GX("Ye", "Eat", "Ye"), Text, 114);
+				Part(MX + MW / 2 + 3, MW / 2 - 3, PackHoldY, 10, GX("Qızart", "Roast", "Kızart") + Count, FireHere() ? Copper : Muted, 117);
+			}
+		}
 		Row(PackDropY, 14, GX("Yerə at", "Drop", "Yere bırak") + Count, Text, 115);
 		const bool bSure = PackTrash == Item;
 		Row(PackTrashY, 3, (bSure ? GX("Əminsən? Bir də bas", "Sure? Click again", "Emin misin? Tekrar bas") : GX("Sil", "Destroy", "Yok et")) + Count, bSure ? Red : Text, 116);

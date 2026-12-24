@@ -485,7 +485,7 @@ void UGenesisSession::PoseBody(float Dt,const FTransform* Grip,const bool* Shown
 		FTransform Palm=B.HandInGrip[Side];
 		const FVector Centre=UsePick?FVector(1.65,Side?-.30:.30,-.85):FVector(1.85,0,-.85);
 		Palm.AddToTranslation(-Centre*Curl[Side]);
-		const FVector Hold=(Grip[Side]*View).GetLocation(),Shaft=View.TransformVectorNoScale(C->ToolMesh->GetRelativeRotation().Quaternion().GetUpVector());
+		const FVector Hold=(Grip[Side]*View).GetLocation(),Shaft=View.TransformVectorNoScale(Side&&EatUp>.01f?EatAlong:C->ToolMesh->GetRelativeRotation().Quaternion().GetUpVector());
 		const FVector Pole=View.TransformPosition(FVector(0,Side?-20:20,-70)); // under the shoulder: out at 47 the forearms came in sideways
 		FTransform Hand,Root,Joint,End;
 		FQuat Swing,Twist,Straight;

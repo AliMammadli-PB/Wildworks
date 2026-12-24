@@ -158,6 +158,7 @@ void UGenesisSession::CampTick(float Dt)
 		const auto& U=S->Units[I];
 		const bool Oven=U.Kind=="Kiln",Fire=U.Kind=="Campfire"||Oven;
 		if((!Fire&&U.Kind!="Lamp")||!Bodies[I].Body.IsValid())continue;
+		if(Fire&&!Oven)Spits(I);
 		auto* L=Bodies[I].Body->FindComponentByClass<UPointLightComponent>();
 		if(!L)continue;
 		if(L->IsVisible()!=U.Live)

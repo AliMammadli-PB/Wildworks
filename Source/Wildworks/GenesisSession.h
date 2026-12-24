@@ -25,6 +25,7 @@ struct FGXVisual
 	TArray<FVector> Path; // a belt: the way things ride, and how far along each point is
 	TArray<float> Along;
 	float Pace=0; // a belt: how fast its rubber runs now, cm a second
+	int32 Spits=-1; // a campfire: what its sticks show now (GenesisMeal.cpp)
 };
 struct FGXPickup
 {
@@ -253,7 +254,21 @@ public:
 	void WildTick(float Dt);
 	void FindWild();
 	int32 Herd() const {return FMath::RoundToInt32(14+34*(S->Air-15)/85);} // animals the valley's air keeps
-	void Eat();
+	// GenesisMeal.cpp: what is eaten, how it looks in the hand, and what roasts over a fire.
+	struct FGXMeal{FName Item;float Food,Health;FName Held[3];float Grip,Face;}; // the model before the first bite, after it, after the second; how far up it is held, cm; its turn, so that the bites are seen
+	static const FGXMeal* MealOf(FName K);
+	void Eat(FName What=NAME_None,int32 Most=1); // none: the best thing in the pack
+	void EatChosen();            // the thing chosen in the craft window
+	void EatTick(float Dt);
+	bool PoseMeal(FTransform& Hand,class UStaticMeshComponent* Shown); // where the left hand is while it eats, and the food in it
+	FGXUnit* FireHere() const;   // the nearest campfire within reach
+	void PutOn();                // the chosen raw meat or fish goes to that fire
+	void HoldRow(float Across);  // the row of the craft window under the amounts: 0 its left end, 1 its right
+	void Spits(int32 I);
+	bool bEating=false;
+	FName EatItem;
+	float EatFor=0,EatUp=0;
+	FVector EatAlong=FVector::UpVector; // the way the stick in the left hand points, seen from the eyes
 	void Hunt(class AWWAnimal* A);
 	bool Prey(FVector Eye,FVector Way,double Far); // strikes the animal that stands in the way of a blow
 	class AWWAnimal* SpawnBeast(FRandomStream& R,double Away);

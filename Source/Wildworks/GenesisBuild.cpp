@@ -41,7 +41,7 @@ void UGenesisSession::SpawnUnit(const FGXUnit& U)
 	if (Plugged&&U.Kind!="Lamp")
 	{
 		// The socket its wire goes into, and a lamp above it: green while it works.
-		V.Light=Spawn("Plug",Socket(U),U.Yaw+90,false);
+		V.Light=Spawn("Plug",Socket(U),PlugYaw(U),false);
 		Color(V.Light->GetStaticMeshComponent(),FLinearColor::Red,V.Light->GetStaticMeshComponent()->GetNumMaterials()-1);
 	}
 	if (U.Kind=="Platform"||UGenesisSave::Relay(U.Kind)) Prop(U,V);
@@ -877,7 +877,7 @@ void UGenesisSession::Place()
 				if (S->Links.ContainsByPredicate([&](const FGXLink& L){return L.Kind=="Ropeway"&&(L.From==End.Key||L.To==End.Key);})) continue;
 				S->Units[N].Yaw=float((S->Units[S->Index[End.Value]].Pos-S->Units[N].Pos).Rotation().Yaw);
 				if (Bodies[N].Body.IsValid()) Bodies[N].Body->SetActorRotation(FRotator(0,S->Units[N].Yaw,0));
-				if (Bodies[N].Light.IsValid()) Bodies[N].Light->SetActorLocationAndRotation(Socket(S->Units[N]),FRotator(0,S->Units[N].Yaw+90,0));
+				if (Bodies[N].Light.IsValid()) Bodies[N].Light->SetActorLocationAndRotation(Socket(S->Units[N]),FRotator(0,PlugYaw(S->Units[N]),0));
 			}
 			ClearAisle(S->Units[S->Index[First]].Pos,U->Pos);
 		}

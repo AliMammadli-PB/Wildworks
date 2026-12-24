@@ -726,6 +726,7 @@ public:
 	void SpawnLink(FGXLink& L);
 	// GenesisBelt.cpp
 	FVector Socket(const FGXUnit& U) const; // where a wire goes in
+	static float PlugYaw(const FGXUnit& U); // and which way its post looks
 	FVector Gate(const FGXUnit& U,bool Out,int32 N,FVector& Way) const;
 	TArray<int32,TInlineAllocator<3>> Doors(const FGXUnit& U,bool Out,bool Pipe) const; // which of its gates a belt or a pipe may use
 	int32 FreeGate(const FGXUnit& U,bool Out,bool Pipe=false,int32 Want=-1) const; // -1: all taken

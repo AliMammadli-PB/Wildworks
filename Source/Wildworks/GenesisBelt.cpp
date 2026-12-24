@@ -17,6 +17,8 @@ static constexpr double GXCell=800, GXSlab=50, GXRise=400; // a platform's side 
 static bool GXDeck(FName K){return K=="Platform"||K=="Ramp";}
 
 // ---- ports
+static bool GXOtherSide(FName K) {return K=="Windmill"||UGenesisSave::Packs(K)>0;} // their own cable comes out on the right (Art/blender/yard.py, cells.py)
+float UGenesisSession::PlugYaw(const FGXUnit& U) {return U.Yaw+(GXOtherSide(U.Kind)?-90:90);}
 FVector UGenesisSession::Socket(const FGXUnit& U) const
 {
 	const FRotator Face(0,U.Yaw,0);
@@ -27,9 +29,9 @@ FVector UGenesisSession::Socket(const FGXUnit& U) const
 	if (U.Kind=="Greenhouse") return U.Pos+Face.RotateVector(FVector(300,208,112));
 	if (U.Big&&U.Kind=="Miner") return U.Pos+Face.RotateVector(FVector(-62,124,112)); // on its own post by the cabinet
 	if (const auto* L=U.Big?Large(U.Kind):nullptr) return U.Pos+Face.RotateVector(L->Sock);
-	if (U.Kind=="BatteryS") return U.Pos+Face.RotateVector(FVector(0,56,112));
+	if (U.Kind=="BatteryS") return U.Pos+Face.RotateVector(FVector(0,-56,112));
 	const double Z=U.Kind=="Pole"?742:U.Kind=="Tower"?TowerWire:U.Kind=="Socket"?0:U.Kind=="Switch"?118:112;
-	const double Y=UGenesisSave::Grid(U.Kind)&&!UGenesisSave::Packs(U.Kind)?0:67; // poles hold a wire at the top; a machine has its socket on its left side
+	const double Y=UGenesisSave::Grid(U.Kind)&&!UGenesisSave::Packs(U.Kind)?0:GXOtherSide(U.Kind)?-67:67; // poles hold a wire at the top; a machine has its socket on its left side
 	return U.Pos+Face.RotateVector(FVector(U.Kind=="Socket"?5:0,Y,Z));
 }
 // Where a belt or pipe leaves (Out) or enters U, and Way: the direction things move there. A splitter gives to three

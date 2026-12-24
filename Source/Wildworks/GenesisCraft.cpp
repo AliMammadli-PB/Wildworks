@@ -1,4 +1,5 @@
 #include "GenesisSession.h"
+#include "GenesisWare.h"
 #include "Engine/Texture2D.h"
 #include "WWCharacter.h"
 #include "WWHUD.h"
@@ -6,6 +7,7 @@
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
 #include "InputCoreTypes.h"
+#include "WWSettings.h"
 #define GX(A,E,T) Tr(TEXT(A),TEXT(E),TEXT(T))
 namespace
 {
@@ -19,7 +21,7 @@ namespace
 	}
 	float Cell(const FLay& P){return (P.A-P.L-40)/3;}
 	// The chosen thing of the pack: how many, take in hand, put down, destroy. From the window's top.
-	constexpr float PackMuchY=506, PackHoldY=566, PackDropY=644, PackTrashY=726, PackRowH=68;
+	constexpr float PackMuchY=506, PackHoldY=566, PackDropY=644, PackTrashY=752, PackRowH=68;
 }
 TArray<int32> UGenesisSession::CraftList()
 {
@@ -42,18 +44,6 @@ FGXUnit* UGenesisSession::KilnHere() const
 	for (auto& U : S->Units) if (const double Far = FVector::Dist(U.Pos, C->GetActorLocation()); U.Kind == "Kiln" && Far < Least) { Least = Far; Out = &U; }
 	return Out;
 }
-// While he stands before the open list, what is done comes straight into his hands.
-void UGenesisSession::KilnTick()
-{
-	if (!C->bPack || CraftAt != "Kiln") return;
-	auto* Oven = KilnHere();
-	if (!Oven || Oven->Output.IsEmpty() || RoomFor(Oven->Output[0].Item) <= 0) return;
-	const FName Done = Oven->Output[0].Item;
-	Unload(Oven->Output);
-	Self(*(TEXT("make.") + Done.ToString()));
-	Feedback(TEXT("+   ") + Name(Done));
-	C->Sound(C->ForgeSounds, .8f);
-}
 int32 UGenesisSession::CraftTop(int32 Count) const { return Count <= 12 ? 0 : FMath::Clamp(Craft / 12, 0, (Count - 1) / 12) * 12; } // twelve cells to a page
 FVector2D UGenesisSession::SlotAt(int32 I) const
 {
@@ -63,7 +53,13 @@ FVector2D UGenesisSession::SlotAt(int32 I) const
 FVector2D UGenesisSession::ShowAt() const { const FLay P = Lay(ViewW); return FVector2D((P.A + P.B) / 2, P.T + 245); }
 void UGenesisSession::Make(const FGenesisDef& D)
 {
-	if (Action > 0) return;
+	if (Action > 0)
+	{
+		if (Pending != "Craft") return;
+		if (MakeNext != D.Item) MakeLeft = 0;
+		MakeNext = D.Item; MakeLeft = FMath::Min(MakeLeft + 1, 50); // none of ten quick clicks is lost
+		return;
+	}
 	if (CanMake(D) && !FitsMade(D)) { C->Sound(C->UiBack, .5f); return; }
 	if (auto* Oven = D.Requires == "Kiln" ? KilnHere() : nullptr; Oven && CanMake(D)) // it takes its time, and burns on while he does something else
 	{
@@ -102,7 +98,7 @@ UTexture2D* UGenesisSession::Pictured(FName Item) // a picture made from its mod
 }
 void UGenesisSession::Icon(AWWHUD& H,FName Item,float X,float Y,float Size,float K)
 {
- if(Item=="Belt2"||Item=="Belt3"){Icon(H,"Belt",X,Y,Size,K);H.Text(Item=="Belt2"?TEXT("II"):TEXT("III"),X+Size*.22f,Y+Size*.1f,GXC::Copper,.9f);return;}
+ if(Item=="Belt2"||Item=="Belt3"){Icon(H,"Belt",X,Y,Size,K);H.Text(Item=="Belt2"?TEXT("II"):TEXT("III"),X+Size*.22f,Y+FMath::Min(Size*.1f,Size*.5f-20),GXC::Copper,.9f);return;}
  if(auto* Own=Pictured(Item)){H.DrawTexture(Own,(X-Size/2)*K,(Y-Size/2)*K,Size*K,Size*K,0,0,1,1);return;} // its own picture, made from its model
  // These have no picture of their own, only a tile on the build sheets; without it their name was drawn over the text beside.
  if(const int32 Tile=Item=="Bench"?0:Item=="Chest"?1:Item=="Wire"?12:Item=="Belt"?16:Item=="Pipe"?21:-1;Tile>=0&&SiteKit[Tile/16])
@@ -135,7 +131,7 @@ void UGenesisSession::CraftClick(float X, float Y, float W)
    const int I=CraftTop(List.Num())+int(DY/D)*3+int(DX/D);
    if(List.IsValidIndex(I)){Craft=I;Selected=-1;C->Sound(C->UiMove,.4f);}
   }
-  else if(DY>=4*D+4&&DY<4*D+60&&List.Num()>12){const int Pages=(List.Num()+11)/12;Craft=((Craft/12+1)%Pages)*12;Selected=-1;C->Sound(C->UiMove,.4f);}
+  else if(DY>=4*D+4&&DY<4*D+60&&List.Num()>12){Craft=FGXWare::Turned(Craft/12,(List.Num()+11)/12,X,P.L+20,P.A-P.L-47)*12;Selected=-1;C->Sound(C->UiMove,.4f);}
  }
 	else if (X < P.B)
 	{
@@ -162,7 +158,7 @@ void UGenesisSession::CraftClick(float X, float Y, float W)
     C->Inventory->SetStacks(Sorted);
     Selected=-1; BagPage=0;
    }
-   else Command(6);
+   else {BagPage=FGXWare::Turned(BagPage,(Bag.Num()+11)/12,X,(P.B+P.L+P.Wd)/2,(P.L+P.Wd-P.B)/2-20);Selected=-1;C->Sound(C->UiMove,.4f);}
    return;
   }
   for (int32 I = 0; I < 12; I++)
@@ -229,7 +225,7 @@ void UGenesisSession::PackTick(APlayerController* PC)
 		const double Clock = C->GetWorld()->GetRealTimeSeconds();
 		if (!bPackDrag || !bPages) PackFlip = 0;
 		else if (PackFlip == 0) PackFlip = Clock;
-		else if (Clock - PackFlip > .6) { PackFlip = Clock; BagPage = (BagPage + 1) % FMath::Max(1, (Bag.Num() + 11) / 12); C->Sound(C->UiMove, .4f); }
+		else if (Clock - PackFlip > .6) { PackFlip = Clock; BagPage = FGXWare::Turned(BagPage, (Bag.Num() + 11) / 12, X, (P.B + P.L + P.Wd) / 2, (P.L + P.Wd - P.B) / 2 - 20); C->Sound(C->UiMove, .4f); }
 		return;
 	}
 	const bool bMoved = bPackDrag;
@@ -294,7 +290,9 @@ void UGenesisSession::DrawCraft(AWWHUD& H, float W, float K)
   const float Y=P.T+172+4*Cell(P);
   const bool Lit=Over(P.L+20,Y,P.A-P.L-47,52,106);
   Box(P.L+20,Y,P.A-P.L-47,52,Lit?Line:Soft);
-  Print(FString::Printf(TEXT("%d / %d     >"),Top/12+1,(List.Num()+11)/12),(P.L+P.A)/2-44,Y+15,Lit?Copper:Text,.96f);
+  const int Leaves=(List.Num()+11)/12,Leaf1=Top/12;
+  Print(TEXT("<"),P.L+38,Y+15,Leaf1>0?Text:Line,.96f);Print(TEXT(">"),P.A-52,Y+15,Leaf1<Leaves-1?Text:Line,.96f);
+  Print(FString::Printf(TEXT("%d / %d"),Leaf1+1,Leaves),(P.L+P.A)/2-32,Y+15,Lit?Copper:Text,.96f);
  }
  for(int I=0;I+Top<List.Num()&&I<12;I++)
  {
@@ -306,19 +304,10 @@ void UGenesisSession::DrawCraft(AWWHUD& H, float W, float K)
   Frame(X,Y,Size-7,Size-7,Active||Focused?Copper:Line);
   Icon(H,D.Item,X+Size*.47f,Y+Size*.46f,Size*(Focused?.79f:.71f),K);
   if(CanMake(D))Box(X+8,Y+Size-15,Size-23,3,Green);
+  else Box(X+2,Y+2,Size-11,Size-11,Hex(0x18242A,.5f)); // what cannot be made yet stands back
  }
  if(List.IsEmpty())Symbol(11,(P.L+P.A)/2,P.T+290,98);
  if(List.IsEmpty()&&!OnlyCan)Print(CraftAt=="Kiln"?GX("Filiz tapanda burada əriyəcək","Ore will be smelted here","Cevher burada eritilecek"):GX("Hələ heç nə","Nothing yet","Henüz bir şey yok"),P.L+28,P.T+372,Muted,.86f);
- if (const auto* Oven=CraftAt=="Kiln"?KilnHere():nullptr;Oven&&List.Num()<=12)
- {
-  const int32 In=S->InKiln(*Oven);
-  Print(FString::Printf(TEXT("%s   %d / %d"),*GX("Sobada:","In the kiln:","Ocakta:"),In,UGenesisSave::SmeltMost),P.L+22,P.T+764,In?Copper:Muted,.86f);
-  if(In)
-  {
-   Print(Name(Oven->Recipe),P.L+22,P.T+786,Muted,.78f);
-   Box(P.L+22,P.T+812,P.A-P.L-51,5,Soft);Box(P.L+22,P.T+812,(P.A-P.L-51)*FMath::Min(1.f,Oven->Progress/UGenesisSave::SmeltSeconds),5,Copper);
-  }
- }
  // Whoever looks for a plate in the pack finds out here where it is made.
  if(CraftAt.IsNone()&&List.Num()<=12)
  {
@@ -341,7 +330,8 @@ void UGenesisSession::DrawCraft(AWWHUD& H, float W, float K)
 		Icon(H,Bag[Selected].Item,(P.A+P.B)/2,P.T+250,FMath::Min(258.f,MW),K);
 		const FName Item = Bag[Selected].Item;
 		Print(Name(Item), MX, P.T + 432, Text, 1.04f);
-		Print(FString::Printf(TEXT("%d / %d"), Bag[Selected].Count, ItemMost), MX, P.T + 464, Bag[Selected].Count >= ItemMost ? Red : Copper, 1.05f);
+		Print(FString::Printf(TEXT("%d / %d"), Bag[Selected].Count, ItemMost), MX, P.T + 464, Copper, 1.05f);
+		if (Bag[Selected].Count >= ItemMost && !bEndless) Print(GX("dolu", "full", "dolu"), MX + 112, P.T + 464, Copper, 1.05f);
 		// How many the two buttons below take.
 		const FString Often[] = { TEXT("1"), TEXT("10"), GX("Yarısı", "Half", "Yarısı"), GX("Hamısı", "All", "Hepsi") };
 		for (int32 I = 0; I < 4; I++)
@@ -421,7 +411,10 @@ void UGenesisSession::DrawCraft(AWWHUD& H, float W, float K)
  Box(P.B+20,P.T+680,Button-3,64,Soft);
  Box(P.B+23+Button,P.T+680,Button-3,64,Soft);
  Symbol(5,P.B+20+Button/2,P.T+712,52);
- Symbol(6,P.B+20+Button*1.5f,P.T+712,52);
+ // On with the right half, back with the left one, which is the same picture turned round. The one that leads nowhere is faint.
+ Symbol(6,P.B+20+Button*1.78f,P.T+712,52);
+ if(CraftActions)H.DrawTexture(CraftActions,(P.B+20+Button*1.22f-26)*K,(P.T+712-26)*K,52*K,52*K,.75f,.25f,-.25f,.25f);
+ for(const bool bOn:{false,true})if(bOn?BagPage>=Pockets-1:BagPage<=0)Box(P.B+20+Button*(bOn?1.78f:1.22f)-28,P.T+684,56,56,Hex(0x18242A,.75f));
 	Print(FString::Printf(TEXT("%d / %d"), BagPage + 1, Pockets), P.L + P.Wd - 92, P.T + 84, Muted, .78f);
 	Print(FString::Printf(TEXT("%s   %d / %d"), *GX("Yer", "Room", "Yer"), Carried(), PackRoom()), P.B + 22, P.T + 84, bEndless || Carried() <= PackRoom() ? Text : Red, .92f);
 	for (int32 I = 0; I < 12; I++)

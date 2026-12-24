@@ -1,12 +1,10 @@
 // The title screen: continue, new game (pick a map), load game, settings, quit. The world keeps turning behind it.
 #include "Camera/CameraComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
-#include "GenesisSession.h"
+#include "GenesisPaint.h"
 #include "WWCharacter.h"
-#include "WWHUD.h"
 #include "WWText.h"
 #include "WWVersion.h"
-#include "Engine/Texture2D.h"
 #include "Kismet/GameplayStatics.h"
 
 #define GX(A,E,T) Tr(TEXT(A),TEXT(E),TEXT(T))
@@ -21,11 +19,12 @@ namespace
 	};
 	enum { Continue, NewGame, LoadGame, Settings, Quit };
 	// Layout, in 1080-high units. Shared by drawing and clicking.
-	FBox2D RowBox(int32 I) { return FBox2D(FVector2D(80, 420 + 68 * I), FVector2D(540, 474 + 68 * I)); }
+	// The first row is a card with the picture of the last game, when there is one.
+	FBox2D RowBox(int32 I, bool bCard) { return bCard && !I ? FBox2D(FVector2D(98, 350), FVector2D(658, 476)) : FBox2D(FVector2D(98, (bCard ? 440 : 360) + 64 * I), FVector2D(658, (bCard ? 504 : 424) + 64 * I)); }
 	FBox2D CardBox(int32 I, float W)
 	{
-		const float Each = (W - 700 - 70 - 40) / 2;
-		return FBox2D(FVector2D(700 + I * (Each + 40), 210), FVector2D(700 + I * (Each + 40) + Each, 850));
+		const float Each = (W - 192 - 40) / 2;
+		return FBox2D(FVector2D(96 + I * (Each + 40), 210), FVector2D(96 + I * (Each + 40) + Each, 850));
 	}
 	// Beside the map, for a new game: three ways to play it, and the button that begins.
 	struct FGXMode { int32 Mode; const TCHAR *Az, *En, *Tr, *AzNote, *EnNote, *TrNote; };
@@ -51,7 +50,7 @@ void UGenesisSession::Play(int32 Index, bool Fresh, int32 N, bool bBefore)
 	// The title screen stands in the small test map (GameDefaultMap), so the menu is up in seconds and the two-minute
 	// Electric Dreams load happens once, after the choice. Started straight in a play map, no second load is needed.
 	const bool bHere = UWorld::RemovePIEPrefix(C->GetWorld()->GetOutermost()->GetName()) == Maps[Index].Level;
-	if (bHere && !bBefore && (Fresh ? !bFromFile && Kept.IsValidIndex(N - 1) && !Kept[N - 1].bAny : bFromFile && N == SlotNo))
+	if (bHere && Title && !bBefore && (Fresh ? !bFromFile && Kept.IsValidIndex(N - 1) && !Kept[N - 1].bAny : bFromFile && N == SlotNo))
 	{
 		SlotNo = N;
 		Title = 0;
@@ -104,7 +103,7 @@ void UGenesisSession::TitleChoose()
 		case Continue: Play(0, false, LastSlot()); break; // the one saved last
 		case NewGame: Title = 2; TitleRow = 0; break;
 		case LoadGame: Title = 3; TitleRow = FMath::Max(0, LastSlot() - 1); break;
-		case Settings: C->bMenu = true; break;
+		case Settings: OpenSettings(true); break;
 		case Quit: FPlatformMisc::RequestExit(false); break;
 		}
 		return;
@@ -121,7 +120,7 @@ void UGenesisSession::TitleClick(float X, float Y, float W)
 	if (Title == 3 || Title == 4) { SlotClick(X, Y, W); return; }
 	const int32 Count = Title == 1 ? TitleRows().Num() : UE_ARRAY_COUNT(Maps);
 	for (int32 I = 0; I < Count; I++)
-		if ((Title == 1 ? RowBox(I) : CardBox(I, W)).IsInside(P))
+		if ((Title == 1 ? RowBox(I, LastSlot() > 0) : CardBox(I, W)).IsInside(P))
 		{
 			if (TitleRow != I) TitleConfirm = false;
 			TitleRow = I;
@@ -137,7 +136,6 @@ void UGenesisSession::TitleClick(float X, float Y, float W)
 		}
 	for (int32 I = 0; Title == 2 && I < 2; I++) for (int32 N = 0; N < 3; N++)
 		if (DialBox(I, N, W).IsInside(P)) { (I ? TitlePower : TitleCost) = N; TitleConfirm = false; C->Sound(C->UiMove, .5f); return; }
-	if (Title > 1 && X < 620) { Title = 1; TitleRow = 0; TitleConfirm = false; C->Sound(C->UiBack, .6f); } // a click on the side panel goes back
 }
 
 void UGenesisSession::DrawTitle(AWWHUD& H, float W, float K)
@@ -146,103 +144,101 @@ void UGenesisSession::DrawTitle(AWWHUD& H, float W, float K)
 	// dev: -gxstart chooses "new game" on the first map by itself, through the call a click makes. A packaged game takes no
 	// map on its command line, so this is how the road from the menu into the map is tried there (with -wwshot: no save).
 	if (static bool bAuto = FParse::Param(FCommandLine::Get(), TEXT("gxstart")); bAuto && C->GetWorld()->GetTimeSeconds() > 3.f) { bAuto = false; if (FreeSlot()) Play(0, true, FreeSlot()); return; }
-	using namespace GXC;
-	auto Box = [&](float X, float Y, float Width, float Height, FLinearColor Color) { H.DrawRect(Color, X * K, Y * K, Width * K, Height * K); };
-	auto Print = [&](const FString& V, float X, float Y, FLinearColor Color, float Size = 1.f) { H.Text(V, X, Y, Color, Size); };
-	if (Forest && !C->GetWorld()->GetMapName().EndsWith(TEXT("ElectricDreams_Env"))) // the small title map is nothing to look at
-	{
-		const float Scale = FMath::Max(W / 1672.f, 1080.f / 941.f);
-		H.DrawTexture(Forest, (W - 1672 * Scale) * K / 2, (1080 - 941 * Scale) * K / 2, 1672 * Scale * K, 941 * Scale * K, 0, 0, 1, 1);
-	}
-	Box(620, 0, W - 620, 1080, FLinearColor(0, .008, .012, Title == 1 ? .2f : .62f));
-	Box(0, 0, 620, 1080, Ink);
-	Box(620, 0, 3, 1080, Copper);
-	Print(TEXT("G E N E S I S"), 80, 150, Copper, 2.5f);
-	Print(TEXT("W I L D W O R K S"), 84, 232, Muted, .9f);
-	Box(84, 286, 56, 3, Green);
-	Print(GX("Boş əllərlə başla. Planeti bərpa et.", "Start with empty hands. Restore the planet.", "Boş ellerle başla. Gezegeni onar."), 84, 312, Text, .92f);
-
-	if (SaveLost) Print(GX("Saxlanmış oyunlardan biri açılmır: faylı zədələnib", "One of the saved games cannot be opened: its file is damaged", "Kayıtlı oyunlardan biri açılmıyor: dosyası bozulmuş"), 84, 366, Red, .82f);
-
-	static const TCHAR* Names[][3] = {
-		{ TEXT("Davam et"), TEXT("Continue"), TEXT("Devam et") }, { TEXT("Yeni oyun"), TEXT("New game"), TEXT("Yeni oyun") },
-		{ TEXT("Oyunu yüklə"), TEXT("Load game"), TEXT("Oyunu yükle") }, { TEXT("Ayarlar"), TEXT("Settings"), TEXT("Ayarlar") },
-		{ TEXT("Çıxış"), TEXT("Quit"), TEXT("Çıkış") } };
-	const TArray<int32> Rows = TitleRows();
-	for (int32 I = 0; I < Rows.Num(); I++)
-	{
-		const FBox2D R = RowBox(I);
-		const int32 What = Rows[I];
-		const bool On = Title == 1 ? I == TitleRow : What == (Title == 2 || Title == 4 ? NewGame : LoadGame);
-		Box(R.Min.X, R.Min.Y, R.GetSize().X, R.GetSize().Y, On ? Hot : Soft);
-		if (On) Box(R.Min.X, R.Min.Y, 4, R.GetSize().Y, Copper);
-		Print(Tr(Names[What][0], Names[What][1], Names[What][2]), R.Min.X + 24, R.Min.Y + 12, On ? Text : Muted, 1.1f);
-	}
-	Print(Title == 1 ? GX("↑ ↓  seç      Enter  təsdiq", "Up / Down  select      Enter  confirm", "↑ ↓  seç      Enter  onayla")
-		: Title == 2 ? GX("↑ ↓  çətinlik      Enter  başla      Esc  geri", "Up / Down  difficulty      Enter  start      Esc  back", "↑ ↓  zorluk      Enter  başla      Esc  geri")
-		: GX("Oxlar  seç      Enter  təsdiq      Esc  geri", "Arrows  select      Enter  confirm      Esc  back", "Oklar  seç      Enter  onayla      Esc  geri"), 84, 1000, Muted, .8f);
-	Print(FString(TEXT("v")) + WW_VERSION, 84, 1036, Muted, .7f);
-	if (ToastTime > 0) { Box(700, 900, 620, 52, Ink); Print(Toast, 724, 913, Red, .95f); }
-	if (Title == 1) return;
 	if (Title > 2) { DrawSlots(H, W, K); return; }
+	using namespace GXC;
+	FGXPaint P(H, W, K);
+	DrawBack(H, W, K);
+	const FString Version = FString(TEXT("v")) + WW_VERSION;
+	FVector2D Mouse;
+	const bool bMoved = MouseMoved(H, K, Mouse);
+	auto Told = [&] { if (ToastTime > 0) { const float Long = P.Long(Toast, 20); P.Box(W / 2 - Long / 2 - 28, 900, Long + 56, 54, Panel); P.Write(Toast, W / 2, 927, 20, Red, nullptr, 1); } };
+	if (Title == 1)
+	{
+		P.Across(0, W * .3, 0, 1080, Hex(0x060A10, .93f), Hex(0x060A10, .69f)); P.Across(W * .3, W * .62, 0, 1080, Hex(0x060A10, .69f), Hex(0x060A10, 0));
+		P.Down(0, W, 842, 1080, Hex(0x060A10, 0), Hex(0x060A10, .8f));
+		P.Write(TEXT("WILDWORKS"), 92, 160, 124, Text, TEXT("Bold"));
+		float X = 98;
+		for (const TCHAR* Letter = TEXT("GENESIS"); *Letter; Letter++) X += P.Write(FString::Chr(*Letter), X, 240, 30, Copper, TEXT("SemiBold")) + 13;
+		static const TCHAR* Names[][3] = {
+			{ TEXT("Davam et"), TEXT("Continue"), TEXT("Devam et") }, { TEXT("Yeni oyun"), TEXT("New game"), TEXT("Yeni oyun") },
+			{ TEXT("Oyunu yüklə"), TEXT("Load game"), TEXT("Oyunu yükle") }, { TEXT("Ayarlar"), TEXT("Settings"), TEXT("Ayarlar") },
+			{ TEXT("Çıxış"), TEXT("Quit"), TEXT("Çıkış") } };
+		const TArray<int32> Rows = TitleRows();
+		const int32 Last = LastSlot();
+		for (int32 I = 0; bMoved && I < Rows.Num(); I++) if (RowBox(I, Last > 0).IsInside(Mouse)) TitleRow = I;
+		for (int32 I = 0; I < Rows.Num(); I++)
+		{
+			const FBox2D R = RowBox(I, Last > 0);
+			const FString Says = Tr(Names[Rows[I]][0], Names[Rows[I]][1], Names[Rows[I]][2]);
+			const bool On = I == TitleRow;
+			if (Rows[I] != Continue) { DrawChoice(P, R, Says, On); continue; }
+			const FGXKept& G = Kept[Last - 1];
+			const FBox2D Seen(R.Min, FVector2D(R.Min.X + 224, R.Max.Y));
+			UTexture2D* Art = SlotArt.IsValidIndex(Last - 1) ? SlotArt[Last - 1].Get() : nullptr;
+			P.Box(R, Hex(0x0B1114, .79f));
+			if (On) P.Across(Seen.Max.X, R.Max.X, R.Min.Y, R.Max.Y, Hex(0xF28A3C, .3f), Hex(0xF28A3C, 0));
+			P.Picture(Art ? Art : MapArt.IsValidIndex(0) ? MapArt[0].Get() : nullptr, Seen);
+			if (On) P.Box(R.Min.X, R.Min.Y, 5, R.GetSize().Y, Copper);
+			P.Write(Says, R.Min.X + 252, R.Min.Y + 36, 42, On ? FLinearColor::White : Hex(0xC3CECD), TEXT("SemiBold"));
+			P.Write(FString::Printf(TEXT("%s %d, %s %d"), *GX("Dövr", "Era", "Çağ"), G.Era + 1, *GX("gün", "day", "gün"), FMath::FloorToInt32((G.Time / 180 + 8) / 24) + 1), R.Min.X + 252, R.Min.Y + 76, 19, Text);
+			P.Squeeze(FString::Printf(TEXT("Slot %d, "), Last) + Played(G.Time), R.Min.X + 252, R.Min.Y + 102, 19, 296, Smoky);
+		}
+		if (SaveLost) P.Write(GX("Saxlanmış oyunlardan biri açılmır: faylı zədələnib", "One of the saved games cannot be opened: its file is damaged", "Kayıtlı oyunlardan biri açılmıyor: dosyası bozulmuş"), 98, 956, 19, Red);
+		P.Write(Version, W - 64, 1026, 18, Smoky, nullptr, 2);
+		Told();
+		DrawTaps(P, 96, { { TEXT("Up|Down"), GX("Seç", "Select", "Seç"), 0 }, { TEXT("Enter"), GX("Təsdiq", "Confirm", "Onayla"), 9 } });
+		return;
+	}
 
-	Print(GX("YENİ OYUN", "NEW GAME", "YENİ OYUN"), 700, 96, Green, .9f);
-	Print(GX("Necə oynamaq istəyirsən", "How do you want to play", "Nasıl oynamak istiyorsun"), 700, 130, Text, 1.7f);
+	P.Box(0, 0, W, 1080, Hex(0x0A1013, .84f));
+	P.Write(GX("Yeni oyun", "New game", "Yeni oyun"), 96, 76, 54, Text, TEXT("Bold"));
+	P.Write(GX("Necə oynamaq istəyirsən?", "How do you want to play?", "Nasıl oynamak istiyorsun?"), 98, 132, 20, Smoky);
 	for (int32 I = 0; I < UE_ARRAY_COUNT(Maps); I++)
 	{
 		const FBox2D R = CardBox(I, W);
-		const float CW = R.GetSize().X, Picture = CW * 9 / 16;
-		const bool On = I == TitleRow;
-		Box(R.Min.X, R.Min.Y, CW, R.GetSize().Y, Ink);
-		if (MapArt[I]) H.DrawTexture(MapArt[I], R.Min.X * K, R.Min.Y * K, CW * K, Picture * K, 0, 0, 1, 1, FLinearColor(1, 1, 1, On || Title == 1 ? 1.f : .55f));
-		else Box(R.Min.X, R.Min.Y, CW, Picture, Soft);
-		float Y = R.Min.Y + Picture + 22;
-		Print(FString::Printf(TEXT("%02d"), I + 1), R.Min.X + 24, Y + 6, On ? Copper : Muted, .9f);
-		Print(Tr(Maps[I].Az, Maps[I].En, Maps[I].Tr), R.Min.X + 74, Y, On ? Text : Muted, 1.5f);
-		// The note wraps by hand at the last space that fits the card.
-		FString Note = Tr(Maps[I].AzNote, Maps[I].EnNote, Maps[I].TrNote);
-		const int32 Fit = FMath::Max(18, int32(CW / 8.5f));
-		for (Y += 58; !Note.IsEmpty(); Y += 30)
-		{
-			int32 Cut = Note.Len() <= Fit ? Note.Len() : Note.Left(Fit).Find(TEXT(" "), ESearchCase::IgnoreCase, ESearchDir::FromEnd);
-			if (Cut <= 0) Cut = FMath::Min(Fit, Note.Len());
-			Print(Note.Left(Cut), R.Min.X + 24, Y, Muted, .8f);
-			Note = Note.Mid(Cut).TrimStart();
-		}
-		Y = R.Max.Y - 62;
-		Box(R.Min.X + 24, Y - 14, CW - 48, 1, Soft);
+		const float CW = R.GetSize().X, Picture = FMath::Min(CW * 9 / 16, 440.f);
+		P.Box(R, Panel);
+		P.Picture(MapArt.IsValidIndex(I) ? MapArt[I].Get() : nullptr, FBox2D(R.Min, FVector2D(R.Max.X, R.Min.Y + Picture)));
+		float Y = R.Min.Y + Picture + 38;
+		P.Write(Tr(Maps[I].Az, Maps[I].En, Maps[I].Tr), R.Min.X + 28, Y, 36, Text, TEXT("SemiBold"));
+		Y += 38;
+		for (const FString& Note : P.Lines(Tr(Maps[I].AzNote, Maps[I].EnNote, Maps[I].TrNote), 19, CW - 56)) { P.Write(Note, R.Min.X + 28, Y, 19, Smoky); Y += 27; }
+		P.Box(R.Min.X + 28, R.Max.Y - 56, CW - 56, 1, Dim);
 		const int32 Free = FreeSlot();
-		Print(Free ? FString::Printf(TEXT("Slot %d   "), Free) + GX("boşdur, yeni oyun ora yazılacaq", "is free, the new game goes there", "boş, yeni oyun oraya yazılacak") : GX("Bütün slotlar doludur, birini seçəcəksən", "All slots are taken, you will pick one", "Bütün slotlar dolu, birini seçeceksin"), R.Min.X + 24, Y, Free ? Green : Copper, .82f);
-		if (On) { Box(R.Min.X, R.Min.Y, CW, 4, Copper); Box(R.Min.X, R.Max.Y - 4, CW, 4, Copper); Box(R.Min.X, R.Min.Y, 4, R.GetSize().Y, Copper); Box(R.Max.X - 4, R.Min.Y, 4, R.GetSize().Y, Copper); }
+		P.Squeeze(Free ? FString::Printf(TEXT("Slot %d "), Free) + GX("boşdur, yeni oyun ora yazılacaq", "is free, the new game goes there", "boş, yeni oyun oraya yazılacak") : GX("Bütün slotlar doludur, birini seçəcəksən", "All slots are taken, you will pick one", "Bütün slotlar dolu, birini seçeceksin"), R.Min.X + 28, R.Max.Y - 28, 19, CW - 56, Free ? Green : Copper);
 	}
-	for (int32 I = 0; Title == 2 && I < 4; I++)
+	for (int32 I = 0; I < 4; I++)
 	{
 		const FBox2D R = ModeBox(I, W);
-		const bool On = I < 3 && GXModes[I].Mode == TitleMode;
 		const float MW = R.GetSize().X;
+		const bool bOver = R.IsInside(MouseWas);
 		if (I == 3)
 		{
-			Box(R.Min.X, R.Min.Y, MW, 112, Copper);
-			Print(GX("Başla", "Start", "Başla"), R.Min.X + 28, R.Min.Y + 38, OnEmber, 1.5f);
+			P.Box(R, bOver ? Hex(0xFFA25C) : Copper);
+			P.Write(GX("Başla", "Start", "Başla"), R.Min.X + 32, R.GetCenter().Y, 48, OnEmber, TEXT("SemiBold"));
 			break;
 		}
-		Box(R.Min.X, R.Min.Y, MW, 106, On ? Hot : Ink);
-		if (On) Box(R.Min.X, R.Min.Y, 4, 106, Copper);
-		Print(Tr(GXModes[I].Az, GXModes[I].En, GXModes[I].Tr), R.Min.X + 28, R.Min.Y + 14, On ? Text : Muted, 1.35f);
-		Print(Tr(GXModes[I].AzNote, GXModes[I].EnNote, GXModes[I].TrNote), R.Min.X + 28, R.Min.Y + 64, Muted, .82f);
+		const bool On = GXModes[I].Mode == TitleMode;
+		P.Box(R, Panel);
+		if (On) { P.Box(R, Glow); P.Box(R.Min.X, R.Min.Y, 5, R.GetSize().Y, Copper); }
+		else if (bOver) P.Box(R, Hair);
+		P.Write(Tr(GXModes[I].Az, GXModes[I].En, GXModes[I].Tr), R.Min.X + 32, R.Min.Y + 36, 34, On ? FLinearColor::White : Hex(0xC3CECD), TEXT("SemiBold"));
+		P.Squeeze(Tr(GXModes[I].AzNote, GXModes[I].EnNote, GXModes[I].TrNote), R.Min.X + 32, R.Min.Y + 76, 19, MW - 60, Smoky);
 	}
-	for (int32 I = 0; Title == 2 && I < 2; I++)
+	for (int32 I = 0; I < 2; I++)
 	{
 		const FBox2D First = DialBox(I, 0, W), Whole = CardBox(1, W);
-		Box(Whole.Min.X, First.Min.Y, Whole.GetSize().X, 56, Ink);
-		Print(I ? GX("Maşınların işlətdiyi güc", "Power that machines draw", "Makinelerin çektiği güç") : GX("Tikintinin qiyməti", "What building costs", "Yapıların maliyeti"), Whole.Min.X + 28, First.Min.Y + 16, Text, .92f);
+		P.Box(Whole.Min.X, First.Min.Y, Whole.GetSize().X, 56, Panel);
+		P.Write(I ? GX("Maşınların işlətdiyi güc", "Power that machines draw", "Makinelerin çektiği güç") : GX("Tikintinin qiyməti", "What building costs", "Yapıların maliyeti"), Whole.Min.X + 32, First.Min.Y + 28, 20, Text);
 		for (int32 N = 0; N < 3; N++)
 		{
-			const FBox2D R = DialBox(I, N, W);
+			const FBox2D D = DialBox(I, N, W), B(D.Min + FVector2D(0, 8), D.Max - FVector2D(8, 8));
 			const bool On = (I ? TitlePower : TitleCost) == N;
-			Box(R.Min.X, R.Min.Y + 6, R.GetSize().X - 6, 44, On ? Copper : Hot);
-			Print(N == 0 ? TEXT("x 0.5") : N == 1 ? TEXT("x 1") : TEXT("x 2"), R.Min.X + (N == 0 ? 14 : 24), R.Min.Y + 15, On ? OnEmber : Text, .92f);
+			P.Box(B, On ? Copper : Dim);
+			P.Write(N == 0 ? TEXT("0.5x") : N == 1 ? TEXT("1x") : TEXT("2x"), B.GetCenter().X, B.GetCenter().Y, 22, On ? OnEmber : Text, TEXT("SemiBold"), 1);
 		}
 	}
+	Told();
+	DrawTaps(P, 96, { { TEXT("Up|Down"), GX("Çətinlik", "Difficulty", "Zorluk"), 0 }, { TEXT("Enter"), GX("Başla", "Start", "Başla"), 9 }, { TEXT("Esc"), GX("Geri", "Back", "Geri"), 15 } });
 }
 #undef GX

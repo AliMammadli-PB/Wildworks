@@ -1,9 +1,8 @@
 // The road from the Mesolithic to artificial intelligence. Every era has a few goals; when all are met the next era begins
 // and what it discovers appears in the craft window and on the shelves (FGenesisDef::Era, Tools/genesis_catalog.py).
 // Goals with Auto count only what machines made: each age is finished by making its new thing without hands.
-#include "GenesisSession.h"
+#include "GenesisPaint.h"
 #include "WWCharacter.h"
-#include "WWHUD.h"
 #include "WWInventoryComponent.h"
 #include "WWSettings.h"
 #include "Components/AudioComponent.h"
@@ -72,6 +71,7 @@ int32 UGenesisSession::Reached(const FGXGoal& G) const
 	if (G.Item=="Station") return S->Recording;
 	if (G.Item=="Genesis") return S->Milestones.Contains("Genesis");
 	const auto Of=[&](FName K){return WWStacks::Count(S->Made,K);};
+	if (G.Item=="Campfire"&&S->LastFire<=0&&!S->Seen.Contains("FireLit")) return 0; // a heap of cold branches is no fire
 	if (G.Item=="House") return FMath::Max((Of("Base")>0)+(Of("Wall")+Of("Window")>2)+(Of("Door")>0)+(Of("Roof")>0),FMath::Min(G.Count,G.Count*Of(G.Or)/G.OrCount)); // a floor, three walls, a door and a roof: a roof on one wall was called a house
 	const auto& Done=G.Auto?S->Auto:S->Made;
 	return FMath::Min(G.Count,FMath::Max(WWStacks::Count(Done,G.Item),G.Or.IsNone()?0:G.Count*WWStacks::Count(Done,G.Or)/G.OrCount));
@@ -148,60 +148,121 @@ void UGenesisSession::Cycle()
 	for (int32 I=S->Links.Num()-1;I>=0;I--) if (S->Links[I].From==Id&&S->Links[I].Kind!="Wire"&&(S->Links[I].Kind=="Pipe")!=Wet2) EraseLink(I);
 	Feedback(Name(Made));C->Sound(C->UiMove,.5f);
 }
+// What to do now, at the upper right: the goal that is next stands large, the others of this era small below it. No box: the
+// corner of the view only gets darker, so that the letters are read on a bright sky too.
 void UGenesisSession::DrawGoals(AWWHUD& H,float W,float K)
 {
 	using namespace GXC;
-	auto Box=[&](float X,float Y,float A,float B,FLinearColor Tint){H.DrawRect(Tint,X*K,Y*K,A*K,B*K);};
+	FGXPaint P(H,W,K);
 	const auto& E=Eras()[S->Era];
-	const float X=W-566,HourNow=Hour();
+	const float L=W-456,R=W-36,HourNow=Hour();
 	const auto* Now=NextGoal();
 	const auto* Beside=NextSide();
 	const bool Ended=S->Milestones.Contains("Genesis");
 	const bool Gift=S->OpenGift()>=0; // it stands in the side goal's line until it is taken
 	const FString End=EndGoal(); // of the story's end: over the orders after GENESIS, in the line below before it
 	const bool bEnd=!Ended&&!End.IsEmpty();
-	const float Tall=48+34*(Ended?3:E.Goals.Num())+(Now||Ended?66:40)+(Beside||Gift||bEnd?32:0);
-	Box(X,36,530,Tall,Ink);Box(X,36,530,36,Soft);
-	H.Text(FString::Printf(TEXT("%d / %d   %s"),S->Era+1,UGenesisSave::LastEra+1,*Tr(E.Az,E.En,E.Turk)),X+16,42,Copper,.96f);
-	H.Text(FString::Printf(TEXT("%02d:%02d"),int(HourNow),int(HourNow*60)%60),X+445,40,Text,1.04f);
-	float Y=80;
-	if (Ended) for (int32 I=0;I<3;I++,Y+=34)
+
+	const FLinearColor Soft1=Hex(0xD3DCDA);
+	struct FShown {FName Pic;FString Says;int32 Have,Need;};
+	TArray<FShown> All;
+	int32 First=INDEX_NONE; // the one that stands large
+	if (Ended) for (int32 I=0;I<3;I++)
 	{
-		const FGXGoal Open=Order(I);
-		const int32 Have=FMath::Min(Filled(I),Open.Count);
-		Icon(H,Open.Item,X+34,Y+14,30,K);
-		H.Text(Name(Open.Item),X+62,Y+4,Text,.92f);
-		H.Text(FString::Printf(TEXT("%d / %d"),Have,Open.Count),X+438,Y+4,Text,.92f);
-		Box(X+62,Y+28,438,2,Line);Box(X+62,Y+28,438.f*Have/Open.Count,2,Copper);
+		const FGXGoal Order1=Order(I);
+		All.Add({Order1.Item,Name(Order1.Item),FMath::Min(Filled(I),Order1.Count),Order1.Count});
+		if (First<0&&All[I].Have<All[I].Need) First=I;
 	}
 	else for (const auto& G:E.Goals)
 	{
-		const int32 Have=Reached(G);
-		const bool Done=Have>=G.Count,On=&G==Now;
-		if (On) Box(X+4,Y-2,522,32,Hot);
-		if (On) Box(X+4,Y-2,3,32,Copper);
-		Icon(H,G.Item=="Genesis"?FName("Station"):G.Item=="House"?FName("RoofPeak"):G.Item,X+34,Y+14,30,K);
-		H.Text(G.Item=="Genesis"?FString(TEXT("GENESIS")):(G.Item=="House"?GX("Ev","House","Ev"):Name(G.Item))+(G.Or.IsNone()?FString():FString::Printf(TEXT(" / %d %s"),G.OrCount,*Name(G.Or))),X+62,Y+4,Done?Muted:Text,.92f);
-		if (G.Auto) H.Text(GX("maşınla","by machine","makineyle"),X+300,Y+5,Done?Muted:Copper,.82f);
-		H.Text(Done?GX("Hazır","Done","Tamam"):FString::Printf(TEXT("%d / %d"),Have,G.Count),X+438,Y+4,Done?Green:Text,.92f);
-		Y+=34;
+		if (&G==Now) First=All.Num();
+		All.Add({G.Item=="Genesis"?FName("Station"):G.Item=="House"?FName("RoofPeak"):G.Item,
+			G.Item=="Genesis"?FString(TEXT("GENESIS")):(G.Item=="House"?GX("Ev","House","Ev"):Name(G.Item))+(G.Or.IsNone()?FString():FString::Printf(TEXT(" / %d %s"),G.OrCount,*Name(G.Or))),FMath::Min(Reached(G),G.Count),G.Count});
 	}
-	Box(X+12,Y+2,506,1,Line);
+
+	// The dark corner: a net of triangles, each point as dark as it is near the corner.
+	{
+		constexpr int32 Nx=10,Ny=8;
+		const double Wide=860,High=600;
+		auto At=[&](int32 I,int32 J){return FVector2D(W-Wide*I/Nx,High*J/Ny);};
+		auto Darkness=[&](int32 I,int32 J){const float Off=FMath::Sqrt(FMath::Square(float(I)/Nx)+FMath::Square(float(J)/Ny));return Hex(0x080D10,.9f*(1-FMath::SmoothStep(.45f,1.f,Off)));};
+		for (int32 I=0;I<Nx;I++) for (int32 J=0;J<Ny;J++)
+		{
+			P.Pen.Tri(At(I,J),At(I+1,J),At(I+1,J+1),Darkness(I,J),Darkness(I+1,J),Darkness(I+1,J+1));
+			P.Pen.Tri(At(I,J),At(I+1,J+1),At(I,J+1),Darkness(I,J),Darkness(I+1,J+1),Darkness(I,J+1));
+		}
+		P.Pen.Flush();
+	}
+	P.Squeeze(FString::Printf(TEXT("%s, %d / %d"),*Tr(E.Az,E.En,E.Turk),S->Era+1,UGenesisSave::LastEra+1),L,47,22,340,Soft1,TEXT("SemiBold"));
+	P.Write(FString::Printf(TEXT("%02d:%02d"),int32(HourNow),int32(HourNow*60)%60),R,47,22,Text,TEXT("SemiBold"),2);
+	const int32 Ages=UGenesisSave::LastEra+1;
+	const float Each=(R-L+4)/Ages;
+	for (int32 I=0;I<Ages;I++) P.Box(L+I*Each,68,Each-4,4,I<S->Era||Ended?Copper:I==S->Era?FGXPen::Faint(Copper,.4f):Dim);
+
+	double Y=92;
+	if (All.IsValidIndex(First))
+	{
+		const FShown& G=All[First];
+		Icon(H,G.Pic,L+34,124,72,K);
+		const FString Count=FString::Printf(TEXT("%d / %d"),G.Have,G.Need);
+		P.Write(Count,R,106,34,Text,TEXT("SemiBold"),2);
+		P.Squeeze(G.Says,L+84,106,34,R-L-84-P.Long(Count,34,TEXT("SemiBold"))-18,Text,TEXT("SemiBold"));
+		P.Box(L+84,136,R-L-84,6,Dim);
+		P.Box(L+84,136,(R-L-84)*G.Have/FMath::Max(1,G.Need),6,Copper);
+		Y=182;
+	}
+	// How to go about it. A key in it ("5: recipe") is drawn as the key, and as the one the player has put it on.
 	const FString Way=Ended&&!End.IsEmpty()?End:Now&&!Ended?Tr(Now->Az,Now->En,Now->Turk):GX("GENESIS sifariş verir. Hər sifariş maşınları 5 % sürətləndirir, 50 %-ə qədər","GENESIS sends orders. Each one makes all machines 5 % faster, up to 50 %","GENESIS sipariş veriyor. Her sipariş makineleri %5 hızlandırır, %50'ye kadar");
-	// Two lines at most, broken at a word.
-	int32 Cut=Way.Len();
-	if (Cut>58) {Cut=58;while (Cut>20&&Way[Cut]!=' ') Cut--;}
-	H.Text(Way.Left(Cut),X+16,Y+10,Text,.84f);
-	if (Cut<Way.Len()) H.Text(Way.Mid(Cut+1),X+16,Y+32,Text,.84f);
+		TArray<FString> Words;
+	Way.ParseIntoArray(Words,TEXT(" "));
+	double X=L;
+	for (const FString& Word:Words)
+	{
+		FString Key;
+		if (Word.EndsWith(TEXT(":")))
+		{
+			const FString Bare=Word.LeftChop(1);
+			if (Bare.Len()==1&&FChar::IsDigit(Bare[0])) Key=Bare;
+			else if (const FWWKey* Its=WWKeys().FindByPredicate([&](const FWWKey& One){return WWKeyName(One.Default)==Bare;})) Key=WWKeyName(WWKey(Its->Id));
+		}
+		const float Wide=Key.IsEmpty()?P.Long(Word,18):FMath::Max(26.f,P.Long(Key,15.6f,TEXT("SemiBold"))+18);
+		if (X>L&&X+Wide>R) {X=L;Y+=28;}
+		if (Key.IsEmpty()) P.Write(Word,X,Y,18,Soft1);else P.Cap(Key,X,Y,false,26);
+		X+=Wide+(Key.IsEmpty()?5:8);
+	}
+	Y+=28;
+	if (Now&&!Ended&&Now->Auto) {P.Squeeze(GX("Yalnız maşınla düzələn sayılır, əl işi yox.","Only what machines make counts, not what you make by hand.","Yalnızca makineyle yapılan sayılır, el işi değil."),L,Y,18,R-L,Copper);Y+=28;}
+
+	// The others, in the order they are asked for.
+	Y-=8;
+	if (const int32 Others=All.Num()-(First>=0))
+	{
+		const float Step=(R-L+6)/FMath::Max(5,Others);
+		X=L;
+		for (int32 I=0;I<All.Num();I++)
+		{
+			if (I==First) continue;
+			const bool Done=All[I].Have>=All[I].Need;
+			const FBox2D B(FVector2D(X,Y),FVector2D(X+Step-6,Y+80));
+			P.Box(B,Hex(0x0B1114,Done?.35f:.65f));
+			Icon(H,All[I].Pic,B.GetCenter().X,Y+31,FMath::Min(46.f,Step-14),K);
+			if (Done) P.Box(B,Hex(0x0B1114,.5f));
+			P.Squeeze(Done?GX("Hazır","Done","Tamam"):FString::Printf(TEXT("%d/%d"),All[I].Have,All[I].Need),B.GetCenter().X,Y+66,18,Step-10,Done?Green:Soft1,TEXT("SemiBold"),1);
+			X+=Step;
+		}
+		Y+=80;
+	}
 	if (Beside||Gift||bEnd)
 	{
-		const float At=36+Tall-32;
-		Box(X,At,530,32,Gift?Hot:Soft);
-		H.Text(WWKeyName(WWKey("Ledger")),X+12,At+7,Copper,.84f);
-		if (Gift) {H.Text(GX("Dövrün hədiyyəsi: ikisindən birini seç","A gift of the age: choose one of two","Çağın hediyesi: ikisinden birini seç"),X+36,At+7,Text,.84f);return;}
-		if (bEnd) {H.Text(End,X+36,At+7,Text,.82f);return;}
-		H.Text(Tr(Beside->Az,Beside->En,Beside->Turk).Left(50),X+36,At+7,Muted,.82f);
-		H.Text(FString::Printf(TEXT("%d / %d"),Reached(*Beside),Beside->Count),X+450,At+7,Muted,.82f);
+		Y+=30;
+		const FString Key=WWKeyName(WWKey("Ledger"));
+		const float Left=R-P.Cap(Key,R,Y,true,28)-12;
+		FString Says=Gift?GX("Hədiyyə gözləyir, birini seç","A gift is waiting, choose one","Hediye bekliyor, birini seç"):bEnd?End:Tr(Beside->Az,Beside->En,Beside->Turk);
+		if (!Gift&&!bEnd) Says+=FString::Printf(TEXT("   %d / %d"),Reached(*Beside),Beside->Count);
+		const float Its=FMath::Min(Left-L,P.Long(Says,18)+4);
+		P.Box(Left-Its-12,Y-18,R-Left+Its+18,36,Hex(0x0B1114,.72f)); // the corner's shade no longer reaches here
+		P.Squeeze(Says,Left,Y,18,Left-L,Gift?Copper:Soft1,nullptr,2);
+		P.Cap(Key,R,Y,true,28);
 	}
 }
 // A new era: its name and what it lets the player make, across the top, out of the way of the view.
@@ -215,10 +276,11 @@ void UGenesisSession::DrawEra(AWWHUD& H,float W,float K)
 	TArray<FName> New;
 	for (const auto& D:S->Catalog->Entries) if (D.Era==S->Era&&D.Group!="Raw"&&D.Group!="Alt"&&New.Num()<9) New.Add(D.Item);
 	const float Wide=FMath::Max(560.f,New.Num()*92.f+60),X=(W-Wide)/2;
-	Box(X,150,Wide,216,Ink);Box(X,150,Wide,4,Copper);
-	H.Text(FString::Printf(TEXT("%s   %d / %d"),*GX("YENİ DÖVR","NEW ERA","YENİ ÇAĞ"),S->Era+1,UGenesisSave::LastEra+1),X+30,170,Fade(Copper),.9f);
-	H.Text(Tr(E.Az,E.En,E.Turk),X+30,196,Fade(Text),1.9f);
-	H.Text(GX("Kəşflər","Discoveries","Keşifler"),X+30,244,Fade(Muted),.86f);
+	FGXPaint Pen1(H,W,K);
+	Box(X,150,Wide,216,Panel);
+	Pen1.Write(FString::Printf(TEXT("%s, %d / %d"),*GX("Yeni dövr","New era","Yeni çağ"),S->Era+1,UGenesisSave::LastEra+1),X+30,180,22,Fade(Copper),TEXT("SemiBold"));
+	Pen1.Write(Tr(E.Az,E.En,E.Turk),X+30,216,46,Fade(Text),TEXT("Bold"));
+	Pen1.Write(GX("Kəşflər","Discoveries","Keşifler"),X+30,256,18,Fade(Smoky));
 	if (A>.6f) for (int32 I=0;I<New.Num();I++) Icon(H,New[I],X+72+92*I,312,72,K);
 }
 // The first time into one of the four sides of the valley: its name, for a moment.
@@ -227,40 +289,7 @@ void UGenesisSession::DrawSide(AWWHUD& H,float W,float K)
 	using namespace GXC;
 	FLinearColor Tint=Text;Tint.A*=FMath::Clamp(FMath::Min(6-SideShow,SideShow)*1.2f,0.f,1.f);
 	const FString Called=SideName(SideAt);
-	H.Text(Called,W/2-Called.Len()*12.5f,206,Tint,2.4f);
-}
-// The grid the thing looked at belongs to: what is made, used and stored, and the last minute of it.
-void UGenesisSession::DrawPower(AWWHUD& H,float W,float K)
-{
-	using namespace GXC;
-	const auto* U=Target();
-	if (!U||!S->Grids.IsValidIndex(U->Circuit)) return;
-	auto Box=[&](float X,float Y,float A,float B,FLinearColor Tint){H.DrawRect(Tint,X*K,Y*K,A*K,B*K);};
-	const auto& G=S->Grids[U->Circuit];
-	const float X=W-566,Y=702;
-	Box(X,Y,530,212,Ink);Box(X,Y,530,34,Soft);
-	H.Text(GX("Elektrik şəbəkəsi","Power grid","Elektrik şebekesi"),X+16,Y+6,Copper,.9f);
-	H.Text(U->Tripped?GX("Qoruyucu atıb","Fuse blown","Sigorta attı"):U->Live?GX("İşləyir","On","Açık"):GX("Güc yoxdur","No power","Güç yok"),X+360,Y+6,U->Live?Green:Red,.9f);
-	H.Text(FString::Printf(TEXT("%s   %.0f kW"),*GX("İstehsal","Production","Üretim"),G.Supply),X+16,Y+44,Text,.86f);
-	H.Text(FString::Printf(TEXT("%s   %.0f kW"),*GX("Sərfiyyat","Consumption","Tüketim"),G.Demand),X+270,Y+44,G.Demand>G.Supply?Red:Text,.86f);
-	if (G.Cells) H.Text(FString::Printf(TEXT("%s   %.0f %%"),*GX("Batareya","Battery","Batarya"),100*G.Stored/(G.Cells*UGenesisSave::BatterySize)),X+16,Y+68,Text,.86f);
-	H.Text(FString::Printf(TEXT("%s   %d / %d"),*GX("Yuva","Sockets","Priz"),S->Wires(U->Id),UGenesisSave::Sockets(U->Kind)),X+270,Y+68,Muted,.86f);
-	const bool OnWind=G.Supply>G.Firm;
-	if (G.Demand>G.Supply) H.Text(FString::Printf(TEXT("%s   %d kW"),*GX("Çatmır","Missing","Eksik"),FMath::CeilToInt32(G.Demand-G.Supply)),X+16,Y+91,Red,.84f);
-	else if (OnWind) H.Text(FString::Printf(TEXT("%s   %.0f kW      %s   %.0f %%"),*GX("Küləksiz","Without wind","Rüzgârsız"),G.Firm,*GX("Külək indi","Wind now","Rüzgâr şimdi"),100*S->Wind()),X+16,Y+91,Muted,.84f);
-	Box(X+16,Y+118,498,78,Hex(0x081014));
-	if (const auto* Past=Meter.Find(U->Circuit))
-	{
-		float Most=10;
-		for (const auto& P:*Past) Most=FMath::Max3(Most,P.X,P.Y);
-		for (int32 I=0;I<Past->Num();I++)
-		{
-			const auto& P=(*Past)[I];
-			const float At=X+16+I*8.3f;
-			Box(At,Y+196-75*P.X/Most,7.3f,75*P.X/Most,P.X>P.Y?Red:Copper);
-			Box(At,Y+195-75*P.Y/Most,8.3f,2,Green);
-		}
-	}
+	FGXPaint(H,W,K).Write(Called,W/2,230,64,Tint,TEXT("Bold"),1);
 }
 void UGenesisSession::Meet(int32 E)
 {
@@ -358,6 +387,7 @@ void UGenesisSession::EraTest()
 			Expect(Room>=(B.Radius>1000?12:4),TEXT("a bed has room for its miners"));
 		}
 	}
+	if (Slot==TEXT("Genesis_FirVale")&&Model("LodeClay")) LodeTest();
 	Expect(S->EraAt.Num()==UGenesisSave::LastEra+2&&S->EraAt[UGenesisSave::LastEra]>=S->EraAt[1]&&S->EraAt[1]>0,TEXT("each era knows when it began"));
 	{
 		// A game begun in the Oil Age: its first goal is open, and the chests by the camp hold what it asks for and nothing of the ages to come.
@@ -498,6 +528,7 @@ void UGenesisSession::EraTest()
 	ScoutTest();
 	DeathTest();
 	PlanTest();
+	PlotTest();
 	ChestTest();
 	PortTest();
 	UE_LOG(LogTemp,Display,TEXT("GENESIS ERA TEST %s (%d failed)"),Fail?TEXT("FAIL"):TEXT("PASS"),Fail);

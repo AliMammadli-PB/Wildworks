@@ -2,7 +2,7 @@
 // sound of the nearest machines, the smoke over their chimneys, and a big test factory to measure the frame rate with.
 #include "GenesisSession.h"
 #include "WWCharacter.h"
-#include "WWHUD.h"
+#include "GenesisPaint.h"
 #include "WWInventoryComponent.h"
 #include "WWResourceNode.h"
 #include "WWSettings.h"
@@ -27,16 +27,52 @@ void UGenesisSession::Tally()
 	S->Flow.Reset();
 	if (FlowPast.Num()>12) FlowPast.RemoveAt(0);
 }
-namespace {constexpr float GXLedgerW=1560,GXLedgerH=884,GXTaleTop=520,GXTaleRow=24,GXGiftTop=64,GXGiftRow=36;}
+// Where the window's parts stand; drawing and clicking both read it here. While the things made fit into one column, the right side has
+// room for the goals and the messages beside each other. With two columns they stand one under the other and closer together.
+namespace
+{
+	constexpr float GXLedgerW=1660,GXLedgerH=960;
+	constexpr int32 GXLedgerRows=18;
+	struct FGXLedgerPlan
+	{
+		float L,T,Mid,Wide,TaleX,TaleTop,TaleRow,Foot; // Foot: the goals end above it
+		bool bRoomy;
+		FGXLedgerPlan(float W,const TArray<TMap<FName,FIntPoint>>& Past)
+		{
+			TSet<FName> Made;
+			for (const auto& Slice:Past) for (const auto& Two:Slice) Made.Add(Two.Key);
+			bRoomy=Made.Num()<=GXLedgerRows;
+			L=(W-GXLedgerW)/2;T=(1080-GXLedgerH)/2;
+			Mid=L+(bRoomy?480:875);Wide=bRoomy?560:755;
+			TaleX=bRoomy?Mid+590:Mid;TaleTop=T+(bRoomy?82:566);TaleRow=bRoomy?42:29;
+			Foot=T+(bRoomy?GXLedgerH-40:520);
+		}
+		FBox2D Gift(int32 Way) const
+		{
+			const FVector2D At(Mid+(bRoomy?0:Way*(Wide+10)/2),T+70+(bRoomy?Way*56:0));
+			return FBox2D(At,At+FVector2D(bRoomy?Wide:(Wide-10)/2,46));
+		}
+		FBox2D Tale(int32 I,int32 First) const // First: how many stand in the first column
+		{
+			const float Each=((bRoomy?560:Wide)-10)/2;
+			const FVector2D At(TaleX+(Each+10)*(I/First),TaleTop+TaleRow*(I%First));
+			return FBox2D(At,At+FVector2D(Each,TaleRow-3));
+		}
+	};
+}
 void UGenesisSession::DrawLedger(AWWHUD& H,float W,float K)
 {
 	using namespace GXC;
 	auto Box=[&](float X,float Y,float A,float B,FLinearColor Tint){H.DrawRect(Tint,X*K,Y*K,A*K,B*K);};
-	auto Cut=[](const FString& V,int32 N){return V.Len()>N?V.Left(N-1)+TEXT("."):V;};
-	const float L=(W-GXLedgerW)/2,T=(1080-GXLedgerH)/2,Mid=L+960;
+	FGXPaint P(H,W,K);
+	// The sizes were set for the older letters: 1 is a line of 14 points, and Y its upper edge.
+	auto Say=[&](const FString& V,double X,double Y,const FLinearColor& Tint,float Size){P.Write(V,X,Y+Size*11.5,Size*20.5f,Tint);};
+	auto Head=[&](const FString& V,double X,double Y){P.Write(V,X,Y+11,24,Text,TEXT("SemiBold"));};
+	const FGXLedgerPlan At0(W,FlowPast);
+	const float L=At0.L,T=At0.T,Mid=At0.Mid,Right=Mid+At0.Wide,TaleEnd=At0.TaleX+(At0.bRoomy?560:At0.Wide);
 	Box(0,0,W,1080,Hex(0x061015,.4f));
-	Box(L,T,GXLedgerW,GXLedgerH,Ink);Box(L,T,GXLedgerW,4,Copper);
-	H.Text(GX("Zavod","Factory","Fabrika"),L+30,T+22,Text,1.6f);
+	Box(L,T,GXLedgerW,GXLedgerH,Hex(0x0B1114,.955f));
+	P.Write(GX("Zavod","Factory","Fabrika"),L+30,T+44,44,Text,TEXT("Bold"));
 	// All the grids together, and how many machines have something to do.
 	float Supply=0,Demand=0,Firm=0;int32 Busy=0,All=0;
 	TSet<int32> Seen;
@@ -48,39 +84,45 @@ void UGenesisSession::DrawLedger(AWWHUD& H,float W,float K)
 		if (Old) continue;
 		const auto& G=S->Grids[U.Circuit];Supply+=G.Supply;Demand+=G.Demand;Firm+=G.Firm;
 	}
-	H.Text(FString::Printf(TEXT("%s   %d / %d"),*GX("İşləyən maşın","Machines working","Çalışan makine"),Busy,All),L+200,T+36,Text,.84f);
-	H.Text(FString::Printf(TEXT("%s   %.0f / %.0f kW"),*GX("Sərfiyyat","Power used","Tüketim"),Demand,Supply),L+450,T+36,Demand>Supply?Red:Text,.84f);
-	H.Text(FString::Printf(TEXT("%s   %.0f kW"),*GX("Küləksiz","Without wind","Rüzgârsız"),Firm),L+730,T+36,Muted,.84f);
-	Box(L+30,T+78,890,1,Line);
+	// Beside the name where two columns leave the room, else in the table's foot.
+	const FString Facts[][2]={{GX("İşləyən maşın","Machines working","Çalışan makine"),FString::Printf(TEXT("%d / %d"),Busy,All)},{GX("Sərfiyyat","Power used","Tüketim"),FString::Printf(TEXT("%.0f / %.0f kW"),Demand,Supply)},{GX("Küləksiz","Without wind","Rüzgârsız"),FString::Printf(TEXT("%.0f kW"),Firm)}};
+	for (int32 I=0;I<3;I++)
+	{
+		const FLinearColor Tint=I==1&&Demand>Supply?Red:Text;
+		if (At0.bRoomy) {const float Its=T+GXLedgerH-146+30*I;P.Write(Facts[I][0],L+36,Its,18,Smoky);P.Write(Facts[I][1],L+424,Its,18,Tint,nullptr,2);}
+		else P.Write(Facts[I][1],L+220+215*I,T+56,20,Tint,TEXT("SemiBold")),P.Write(Facts[I][0],L+220+215*I,T+30,16,Smoky);
+	}
+	P.Box(L+30,T+78,At0.bRoomy?400:815,1,Dim);
 	// ---- made and used a minute
 	const float Minutes=FMath::Max(1,FlowPast.Num())/12.f;
 	TMap<FName,FIntPoint> Sum;
-	for (const auto& Slice:FlowPast) for (const auto& P:Slice) Sum.FindOrAdd(P.Key,FIntPoint(0,0))+=P.Value;
-	for (int32 Side=0;Side<(Sum.Num()>17?2:1);Side++)
+	for (const auto& Slice:FlowPast) for (const auto& Two:Slice) Sum.FindOrAdd(Two.Key,FIntPoint(0,0))+=Two.Value;
+	for (int32 Side=0;Side<(At0.bRoomy?1:2);Side++)
 	{
-		const float X=L+30+455*Side;
-		H.Text(GX("Dəqiqədə","A minute","Dakikada"),X+6,T+90,Copper,.84f);
-		H.Text(GX("hazır","made","yapılan"),X+222,T+90,Muted,.84f);
-		H.Text(GX("sərf","used","harcanan"),X+300,T+90,Muted,.84f);
-		H.Text(GX("qalır","left","kalan"),X+382,T+90,Muted,.84f);
+		const float X=L+30+415*Side;
+		Say(GX("Dəqiqədə","A minute","Dakikada"),X+6,T+90,Copper,.84f);
+		Say(GX("hazır","made","yapılan"),X+196,T+90,Muted,.84f);
+		Say(GX("sərf","used","harcanan"),X+266,T+90,Muted,.84f);
+		Say(GX("qalır","left","kalan"),X+344,T+90,Muted,.84f);
 	}
 	int32 Row=0;
-	for (int32 I=0;I<S->Catalog->Entries.Num()&&Row<34;I++)
+	for (int32 I=0;I<S->Catalog->Entries.Num()&&Row<2*GXLedgerRows;I++)
 	{
 		const FName Item=S->Catalog->Entries[I].Item;
 		const auto* N=Sum.Find(Item);
 		if (!N) continue;
-		const float X=L+30+455*(Row/17),Y=T+118+43*(Row%17);
+		const float X=L+30+415*(Row/GXLedgerRows),Y=T+118+(At0.bRoomy?37:43)*(Row%GXLedgerRows);
 		const float Made=N->X/Minutes,Used=N->Y/Minutes,Left=Made-Used;
-		Box(X,Y,440,39,Soft);
-		Icon(H,Item,X+22,Y+20,34,K);
-		H.Text(Cut(Name(Item),18),X+48,Y+9,Text,.88f);
-		H.Text(FString::Printf(TEXT("%.0f"),Made),X+228,Y+9,Text,.92f);
-		H.Text(FString::Printf(TEXT("%.0f"),Used),X+306,Y+9,Text,.92f);
-		H.Text(FString::Printf(TEXT("%+.0f"),Left),X+384,Y+9,Left<-.5f?Red:Left>.5f?Green:Muted,.92f);
+		const float High=At0.bRoomy?34:40;
+		Box(X,Y,400,High,Hair);
+		Icon(H,Item,X+22,Y+High/2,32,K);
+		P.Squeeze(Name(Item),X+48,Y+High/2,18,144,Text);
+		Say(FString::Printf(TEXT("%.0f"),Made),X+202,Y+High/2-10.6f,Text,.92f);
+		Say(FString::Printf(TEXT("%.0f"),Used),X+272,Y+High/2-10.6f,Text,.92f);
+		Say(FString::Printf(TEXT("%+.0f"),Left),X+344,Y+High/2-10.6f,Left<-.5f?Red:Left>.5f?Green:Muted,.92f);
 		Row++;
 	}
-	if (!Row) H.Text(GX("Hələ heç bir maşın işləmir. Mədən, sandıq və generatordan başla","No machine is at work yet. Begin with a miner, a chest and a turbine","Henüz çalışan makine yok. Maden, sandık ve türbinle başla"),L+36,T+130,Muted,.9f);
+	if (!Row) for (const FString& Line1:P.Lines(GX("Hələ heç bir maşın işləmir. Mədən, sandıq və generatordan başla","No machine is at work yet. Begin with a miner, a chest and a turbine","Henüz çalışan makine yok. Maden, sandık ve türbinle başla"),18,388)) P.Write(Line1,L+36,T+142+26*Row++,18,Smoky);
 	// How many minutes each era took, and how long this one has lasted.
 	FString Took;
 	for (int32 E=0;E<=UGenesisSave::LastEra&&E<=S->Era;E++)
@@ -89,76 +131,93 @@ void UGenesisSession::DrawLedger(AWWHUD& H,float W,float K)
 		if ((E&&From<=0)||(E<S->Era&&S->EraAt[E+1]<=0)) continue; // not written down at the time
 		Took+=FString::Printf(TEXT("      %d:  %.0f"),E+1,(To-From)/60);
 	}
-	H.Text(GX("Dövrlər, dəqiqə","Eras, minutes","Çağlar, dakika")+Took,L+230,T+GXLedgerH-34,Muted,.84f);
+	if (!Took.IsEmpty()&&!At0.bRoomy) P.Squeeze(GX("Dövrlər, dəqiqə","Eras, minutes","Çağlar, dakika")+Took,L+230,T+GXLedgerH-25,17,610,Smoky);
+	else if (!Took.IsEmpty()) P.Squeeze(GX("Dövrlər, dəqiqə","Eras, minutes","Çağlar, dakika")+Took,At0.TaleX,T+GXLedgerH-25,17,560,Smoky);
 	// ---- side goals, or the orders once the road has ended
-	Box(Mid-20,T+24,1,GXLedgerH-48,Line);
+	Box(Mid-20,T+24,1,GXLedgerH-48,Dim);
 	float Y=T+34;
 	if (const int32 Gift=S->OpenGift();Gift>=0)
 	{
-		H.Text(GX("Dövrün hədiyyəsi: birini seç","A gift of the age: choose one","Çağın hediyesi: birini seç"),Mid,Y,Copper,.96f);
+		Head(GX("Dövrün hədiyyəsi: birini seç","A gift of the age: choose one","Çağın hediyesi: birini seç"),Mid,Y);
 		for (int32 Way=0;Way<2;Way++)
 		{
-			const auto& Line1=GiftText(Gift,Way);const float At=T+GXGiftTop+GXGiftRow*Way;
-			Box(Mid,At,570,GXGiftRow-4,Hot);Box(Mid,At,3,GXGiftRow-4,Copper);
-			H.Text(FString::Printf(TEXT("%d     "),Way+1)+Tr(Line1[0],Line1[1],Line1[2]),Mid+16,At+7,Text,.9f);
+			const auto& Line1=GiftText(Gift,Way);
+			const FBox2D Row1=At0.Gift(Way);
+			float MX=0,MY=0;
+			const auto* PC=Cast<APlayerController>(C->GetController());
+			const bool bOver=PC&&PC->GetMousePosition(MX,MY)&&Row1.IsInside(FVector2D(MX/K,MY/K));
+			P.Box(Row1,bOver?Copper:Glow);if (!bOver) P.Box(Row1.Min.X,Row1.Min.Y,4,Row1.GetSize().Y,Copper);
+			P.Squeeze(Tr(Line1[0],Line1[1],Line1[2]),Row1.Min.X+18,Row1.GetCenter().Y,20,Row1.GetSize().X-32,bOver?OnEmber:Text);
 		}
-		Y+=GXGiftRow*2+40;
+		Y=At0.Gift(1).Max.Y+(At0.bRoomy?30:20);
 	}
 	if (S->Milestones.Contains("Genesis"))
 	{
-		H.Text(FString::Printf(TEXT("%s      %s   +%.0f %%"),*GX("Sifarişlər","Orders","Siparişler"),*GX("Maşınlar","Machines","Makineler"),100*(S->Boost()-1)),Mid,Y,Copper,.96f);
+		Say(FString::Printf(TEXT("%s      %s   +%.0f %%"),*GX("Sifarişlər","Orders","Siparişler"),*GX("Maşınlar","Machines","Makineler"),100*(S->Boost()-1)),Mid,Y,Copper,.96f);
 		Y+=36;
 		for (int32 I=0;I<3;I++)
 		{
 			const FGXGoal Open=Order(I);const int32 Have=FMath::Min(Filled(I),Open.Count);
-			Box(Mid,Y,570,40,Soft);Box(Mid,Y+37,570.f*Have/Open.Count,3,Copper);
+			Box(Mid,Y,At0.Wide,40,Hair);Box(Mid,Y+37,At0.Wide*Have/Open.Count,3,Copper);
 			Icon(H,Open.Item,Mid+24,Y+19,34,K);
-			H.Text(Name(Open.Item),Mid+52,Y+9,Text,.9f);H.Text(FString::Printf(TEXT("%d / %d"),Have,Open.Count),Mid+440,Y+9,Text,.9f);
+			P.Write(Name(Open.Item),Mid+52,Y+19,19,Text);P.Write(FString::Printf(TEXT("%d / %d"),Have,Open.Count),Right-14,Y+19,19,Text,nullptr,2);
 			Y+=45;
 		}
 	}
 	else
 	{
-		H.Text(FString::Printf(TEXT("%s      %s   %d / %d"),*GX("Əlavə məqsədlər: hərəsi çantaya +25 yer","Side goals: each makes the pack hold 25 more","Yan hedefler: her biri çantaya +25 yer"),*GX("Çanta","Pack","Çanta"),Carried(),PackRoom()),Mid,Y,Copper,.84f);
-		Y+=34;
+		Head(GX("Əlavə məqsədlər","Side goals","Yan hedefler"),Mid,Y);
+		P.Squeeze(FString::Printf(TEXT("%s     %s %d / %d"),*GX("hərəsi çantaya +25 yer","each: pack holds 25 more","her biri çantaya +25 yer"),*GX("Çanta","Pack","Çanta"),Carried(),PackRoom()),Right,Y+12,18,At0.Wide-190,Smoky,nullptr,2);
+		Y+=36;
 	}
 	for (int32 Pass=0;Pass<2;Pass++) for (const auto& Side:SideGoals()) // what is still open first
 	{
-		if (Side.Era>S->Age()||S->Kept(Side.Goal.Item)||Y>T+GXTaleTop-66||(Reached(Side.Goal)>=Side.Goal.Count)!=(Pass==1)) continue;
+		if (Side.Era>S->Age()||S->Kept(Side.Goal.Item)||Y+36>At0.Foot||(Reached(Side.Goal)>=Side.Goal.Count)!=(Pass==1)) continue;
 		const auto& G=Side.Goal;const int32 Have=Reached(G);const bool Done=Have>=G.Count;
 		if (Done&&S->Milestones.Contains("Genesis")) continue;
-		Icon(H,G.Item,Mid+16,Y+15,28,K);
-		H.Text(Cut(Tr(G.Az,G.En,G.Turk),52),Mid+42,Y+5,Done?Muted:Text,.86f);
-		H.Text(Done?GX("Hazır","Done","Tamam"):FString::Printf(TEXT("%d / %d"),Have,G.Count),Mid+484,Y+5,Done?Green:Text,.86f);
-		Y+=34;
+		const float High=At0.bRoomy?46:36,In=Y+High/2;
+		if (At0.bRoomy) Box(Mid,Y,At0.Wide,High-3,Hair);
+		Icon(H,G.Item,Mid+22,In-1,At0.bRoomy?34:30,K);
+		const float Its=P.Write(Done?GX("Hazır","Done","Tamam"):FString::Printf(TEXT("%d / %d"),Have,G.Count),Right-14,In-1,18,Done?Green:Text,nullptr,2);
+		const float Room=At0.Wide-50-14-Its-12;
+		const FString Goal1=Tr(G.Az,G.En,G.Turk);
+		const auto Two=P.Lines(Goal1,16,Room);
+		if (!At0.bRoomy||P.Long(Goal1,18)<=Room) P.Squeeze(Goal1,Mid+50,In-1,18,Room,Done?Smoky:Text);
+		else for (int32 N=0;N<Two.Num()&&N<2;N++) P.Write(Two[N],Mid+50,In-1+(Two.Num()>1?19*N-9.5:0),16,Done?Smoky:Text);
+		Y+=High;
 	}
 	// ---- the messages heard so far
-	H.Text(GX("Radio mesajları və tapılan qeydlər: klik yenidən səsləndirir","Radio messages and notes found: a click plays one again","Radyo mesajları ve bulunan notlar: tık yeniden çalar"),Mid,T+GXTaleTop-30,Copper,.84f);
+	Head(GX("Radio və qeydlər","Radio and notes","Radyo ve notlar"),At0.TaleX,At0.TaleTop-48);
+	P.Squeeze(GX("klik yenidən səsləndirir","a click plays one again","tık yeniden çalar"),TaleEnd,At0.TaleTop-36,18,340,Smoky,nullptr,2);
 	for (int32 I=0;I+1<TaleList().Num();I++) // in two columns: the radio, the notes
 	{
-		const float At=T+GXTaleTop+GXTaleRow*(I%RadioTales),Mid1=Mid+288*(I/RadioTales);
+		const FBox2D B=At0.Tale(I,RadioTales);
 		const bool Known=Told(I),On=Known&&Voice>0&&Speech==TaleOf(I);
-		Box(Mid1,At,282,GXTaleRow-2,On?Hot:Soft);
-		H.Text(I<RadioTales?FString::FromInt(I+1):FString(TEXT("*")),Mid1+12,At+1,Known?Copper:Muted,.82f);
+		P.Box(B,On?Glow:Hair);
+		const double In=B.GetCenter().Y;
+		if (I<RadioTales) P.Write(FString::FromInt(I+1),B.Min.X+30,In,18,Known?Copper:Smoky,TEXT("SemiBold"),2);
+		else P.Box(B.Min.X+18,In-3,6,6,Known?Copper:Dim);
 		const auto& Tale=TaleList()[TaleOf(I)];
-		H.Text(Known?Tr(Tale.Name[1],Tale.Name[0],Tale.Name[2]):FString(TEXT(". . .")),Mid1+42,At+1,Known?Text:Muted,.82f);
+		if (Known) P.Squeeze(Tr(Tale.Name[1],Tale.Name[0],Tale.Name[2]),B.Min.X+44,In,18,B.GetSize().X-54,Text);
+		else P.Box(B.Min.X+44,In-1,28,2,Dim); // not heard yet
 	}
 	{
-		const float At=T+GXTaleTop+GXTaleRow*RadioTales+22;
-		H.Text(FString::Printf(TEXT("%s   %.0f / 100"),*GX("Vadinin havası","The valley's air","Vadinin havası"),S->Air),Mid,At,Copper,.9f);
-		H.Text(FString::Printf(TEXT("%+.1f / %s"),S->AirRate,*GX("dəq","min","dk")),Mid+250,At,S->AirRate<0?Red:Green,.86f);
-		if (S->AirRate<0) H.Text(GX("Filtr tüstünü saxlayır","A filter holds the smoke back","Filtre dumanı tutar"),Mid+340,At,Muted,.84f);
-		Box(Mid,At+26,570,4,Line);Box(Mid,At+26,5.7f*S->Air,4,S->Air<35?Red:Copper);
+		const float At=At0.TaleTop+At0.TaleRow*RadioTales+(At0.bRoomy?50:28),X=At0.TaleX;
+		const float Its=P.Write(GX("Vadinin havası","The valley's air","Vadinin havası"),X,At,20,Text,TEXT("SemiBold"));
+		P.Write(FString::Printf(TEXT("%.0f / 100"),S->Air),X+Its+14,At,20,S->Air<35?Red:Text,TEXT("SemiBold"));
+		const float Rate=P.Write(FString::Printf(TEXT("%+.1f / %s"),S->AirRate,*GX("dəq","min","dk")),TaleEnd,At,18,S->AirRate<0?Red:Green,nullptr,2);
+		if (S->AirRate<0) P.Squeeze(GX("Filtr tüstünü saxlayır","A filter holds the smoke back","Filtre dumanı tutar"),TaleEnd-Rate-16,At,17,TaleEnd-X-Rate-Its-130,Smoky,nullptr,2);
+		P.Box(X,At+20,TaleEnd-X,6,Dim);P.Box(X,At+20,(TaleEnd-X)*S->Air/100,6,S->Air<35?Red:Copper);
 	}
-	H.Text(FString::Printf(TEXT("%s / Esc   %s"),*WWKeyName(WWKey("Ledger")),*GX("Bağla","Close","Kapat")),L+30,T+GXLedgerH-34,Muted,.84f);
+	float KX=L+30;KX+=P.Cap(WWKeyName(WWKey("Ledger")),KX,T+GXLedgerH-25,false,28)+8;KX+=P.Cap(TEXT("Esc"),KX,T+GXLedgerH-25,false,28)+10;P.Write(GX("Bağla","Close","Kapat"),KX,T+GXLedgerH-25,18,Smoky);
 }
 void UGenesisSession::LedgerClick(float X,float Y,float W)
 {
-	const float L=(W-GXLedgerW)/2,T=(1080-GXLedgerH)/2;
-	if (X<L||X>L+GXLedgerW||Y<T||Y>T+GXLedgerH) {Command(22);return;}
-	if (S->OpenGift()>=0&&X>L+960&&X<L+1530&&Y>=T+GXGiftTop&&Y<T+GXGiftTop+2*GXGiftRow) {TakeGift(int32((Y-T-GXGiftTop)/GXGiftRow));return;}
-	const int32 I=FMath::FloorToInt32((Y-T-GXTaleTop)/GXTaleRow);
-	if (X>L+960&&X<L+1530&&I>=0&&I<RadioTales) Speak(I+(X>L+1246?RadioTales:0));
+	const FGXLedgerPlan At0(W,FlowPast);
+	const FVector2D P(X,Y);
+	if (X<At0.L||X>At0.L+GXLedgerW||Y<At0.T||Y>At0.T+GXLedgerH) {Command(22);return;}
+	if (S->OpenGift()>=0) for (int32 Way=0;Way<2;Way++) if (At0.Gift(Way).IsInside(P)) {TakeGift(Way);return;}
+	for (int32 I=0;I+1<TaleList().Num();I++) if (At0.Tale(I,RadioTales).IsInside(P)) {Speak(I);return;}
 }
 
 // ---- what a machine sounds like, and how far its chimney is from its foot
@@ -211,7 +270,7 @@ void UGenesisSession::Hum(float Dt)
 	Smoke();
 	// The nearest machines at work, and the three nearest belts that carry something, each with a voice of its own.
 	struct FHeard{double Far;int64 Key;FName Sound;float Loud;FVector At;};
-	TArray<FHeard> List,Belts;
+	TArray<FHeard> List,Belts,Drills;
 	const FVector Ear=C->Camera->GetComponentLocation();
 	constexpr double Reach=2600.*2600;
 	// A belt is empty for a moment between two things and a press waits for the next plate: the sound goes on for a while, and
@@ -223,7 +282,14 @@ void UGenesisSession::Hum(float Dt)
 	{
 		const auto& U=S->Units[I];
 		const auto* T=GXTrade(U.Kind)&&Goes(U.Id,U.Live&&U.Busy)?GXTrade(U.Kind):nullptr;
-		if (const double D=FVector::DistSquared(U.Pos,Ear);T&&D<Reach) List.Add({Rank(U.Id,D),U.Id,T->Sound,T->Loud,U.Pos+FVector(0,0,T->Flue.Z>400?T->Flue.Z:100)});
+		if (const double D=FVector::DistSquared(U.Pos,Ear);T&&D<Reach)
+		{
+			if (!U.Big||U.Kind!="Miner"||!Sounds.Contains("LoopDrill")) {List.Add({Rank(U.Id,D),U.Id,T->Sound,T->Loud,U.Pos+FVector(0,0,T->Flue.Z>400?T->Flue.Z:100)});continue;}
+			// The big miner is heard twice: its auger in the rock, and the crusher that the stones fall into. No more than three of them.
+			const FRotator Face(0,U.Yaw,0);
+			Drills.Add({Rank(U.Id,D),U.Id,"LoopDrill",.75f,U.Pos+Face.RotateVector(FVector(-20,0,40))});
+			Drills.Add({Rank(U.Id,D)+1,int64(U.Id)|(int64(1)<<62),"LoopCrusher",.6f,U.Pos+Face.RotateVector(FVector(103,0,110))});
+		}
 	}
 	for (int32 I=0;I<Lines.Num()&&I<S->Links.Num();I++)
 	{
@@ -232,7 +298,7 @@ void UGenesisSession::Hum(float Dt)
 		if (!UGenesisSave::IsBelt(Link1.Kind)||!Goes(Key,!Link1.Load.IsEmpty()&&UGenesisSave::Moves(Link1)&&S->Units[Link1.A].Live)) continue;
 		double Best=1200.*1200;FVector At;bool Close=false;
 		for (int32 J=0;J<Lines[I].Path.Num();J+=4) if (const double D=FVector::DistSquared(Lines[I].Path[J],Ear);D<Best) {Best=D;At=Lines[I].Path[J];Close=true;}
-		if (Close) Belts.Add({Rank(Key,Best),Key,"LoopBelt",.3f,At});
+		if (Close) Belts.Add({Rank(Key,Best),Key,"LoopBelt",.42f,At});
 	}
 	for (int32 I=0;I<Lines.Num()&&I<S->Links.Num();I++)
 		if (const auto& Way=S->Links[I];UGenesisSave::Flies(Way.Kind)&&Lines[I].Part.IsValid())
@@ -242,8 +308,9 @@ void UGenesisSession::Hum(float Dt)
 			if (const double D=FVector::DistSquared(At,Ear);D<Reach&&Way.Travel>0&&S->Units[Way.A].Live&&S->Units[Way.B].Live) List.Add({Rank(Key,D),Key,Way.Kind=="Air"?FName("LoopDrone"):FName("LoopWindmill"),Way.Kind=="Air"?.55f:.4f,At});
 		}
 	auto Nearer=[](const FHeard& A,const FHeard& B){return A.Far<B.Far;};
-	List.Sort(Nearer);Belts.Sort(Nearer);
-	List.SetNum(FMath::Min(List.Num(),13));Belts.SetNum(FMath::Min(Belts.Num(),3));
+	List.Sort(Nearer);Belts.Sort(Nearer);Drills.Sort(Nearer);
+	Drills.SetNum(FMath::Min(Drills.Num(),6));
+	List.SetNum(FMath::Min(List.Num(),13-Drills.Num()));List.Append(Drills);Belts.SetNum(FMath::Min(Belts.Num(),3));
 	List.Append(Belts);
 	if (!Earshot) Earshot=WWReach(EWWReach::Machine);
 	for (int32 I=0;I<Voices.Num();I++)

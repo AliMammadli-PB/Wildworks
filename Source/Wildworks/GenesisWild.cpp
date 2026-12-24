@@ -18,6 +18,7 @@
 #include "Engine/StaticMeshActor.h"
 #include "EngineUtils.h"
 #include "Materials/MaterialInstanceDynamic.h"
+#include "LandscapeProxy.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
 #include "Sound/SoundBase.h"
@@ -83,6 +84,19 @@ void UGenesisSession::Lend(FVector At,double Reach,int32 Most)
 			else Scar(N);
 		}
 	}
+}
+void UGenesisSession::Tidy(FName K,AActor* Body1,bool bIsle)
+{
+	if (!Body1) return;
+	const double Wider=K=="Campfire"||K=="Kiln"?70:12;
+	const FBox Under=Body1->GetComponentsBoundingBox(true).ExpandBy(FVector(Wider,Wider,30));
+	ALandscapeProxy::AddExclusionBox(Body1,Under); // the land's own grass; it comes back by itself when the thing is taken down
+	if (bIsle) if (auto* Isle=AWWIsland::Of(C)) Isle->Mow(Under);
+	if (Herbs.IsEmpty()) return;
+	Unbend();
+	for (const auto& Weak:Herbs) if (auto* Low=Weak.Get();Low&&Low->Bounds.GetBox().Intersect(Under))
+		for (int32 I:Low->GetInstancesOverlappingBox(Under,true))
+			if (FTransform At;Low->GetInstanceTransform(I,At,true)&&At.GetScale3D().GetAbsMax()>.005) {At.SetScale3D(FVector(.001));Low->UpdateInstanceTransform(I,At,true,true,true);}
 }
 void UGenesisSession::ClearWood(FVector At,double Reach) // open ground: for a bed or a camp
 {
@@ -434,6 +448,8 @@ void UGenesisSession::FindWild()
 	}
 	for (TActorIterator<AStaticMeshActor> A(C->GetWorld());A;++A)
 		if (const UStaticMesh* M=A->GetStaticMeshComponent()->GetStaticMesh();M&&WWYoung(M->GetPathName())) Young.Add(*A);
+	for (TObjectIterator<UInstancedStaticMeshComponent> T;T;++T) // painted, and neither a tree nor a stone
+		if (T->GetWorld()==C->GetWorld()&&T->GetStaticMesh()&&T->GetOwner()&&T->GetOwner()->GetClass()->GetName().Contains(TEXT("InstancedFoliage"))&&!Woods.Contains(*T)&&!T->GetStaticMesh()->GetPathName().Contains(TEXT("rock"))) Herbs.Add(*T);
 	for (const FVector& P:S->Pruned) // the axe has been here
 	{
 		for (const auto& Weak:Thicket) if (auto* Painted=Weak.Get();Painted&&Painted->GetStaticMesh()&&WWYoung(Painted->GetStaticMesh()->GetPathName()))
@@ -517,6 +533,7 @@ void UGenesisSession::FindWild()
 	FindClay();
 	FindIsland();
 	ValeTrees();
+	for (int32 I=0;I<S->Units.Num()&&I<Bodies.Num();I++) Tidy(S->Units[I].Kind,Bodies[I].Body.Get(),false); // the island's own plants know the units (Taken)
 	FRandomStream R(2087);
 	for (int32 I=0;I<Herd();I++) SpawnBeast(R,2500);
 	UE_LOG(LogTemp,Display,TEXT("GENESIS wild: %d kinds of far firs, %d rich beds, %d places, %d animals"),Woods.Num(),S->Outer.Num(),S->Places.Num(),Beasts.Num());

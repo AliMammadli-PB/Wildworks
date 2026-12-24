@@ -3,6 +3,7 @@
 // S->Milestones: Job (she has called), Census, Capsule, NightAsk, Reactor, Aerial. AfterStory: this world's GENESIS was woken when the two drawings had
 // already to be earned; the worlds from before keep them (UGenesisSave::Kept).
 #include "GenesisSession.h"
+#include "GenesisPaint.h"
 #include "WWAnimal.h"
 #include "WWCharacter.h"
 #include "WWHUD.h"
@@ -323,8 +324,12 @@ void UGenesisSession::DrawAfter(AWWHUD& H,float W)
 {
 	if (CensusFor<=0) return;
 	using namespace GXC;
-	H.Middle(FString::Printf(TEXT("%03d"),200+Tallied.Num()),W/2,60,Text,2.f); // it still stands where she left it
-	H.Middle(FString::Printf(TEXT("%s %d      %d:%02d"),*GX("Bu səhər","This morning","Bu sabah"),Tallied.Num(),int32(CensusFor)/60,int32(CensusFor)%60),W/2,112,Muted,.95f);
+	FGXPaint P(H,W,H.Canvas->ClipY/1080.f);
+	const FString Said=FString::Printf(TEXT("%s %d      %d:%02d"),*GX("Bu səhər","This morning","Bu sabah"),Tallied.Num(),int32(CensusFor)/60,int32(CensusFor)%60);
+	const float Wide=FMath::Max(140.f,P.Long(Said,18)+40);
+	P.Box(W/2-Wide/2,72,Wide,100,Panel); // under the compass
+	P.Write(FString::Printf(TEXT("%03d"),200+Tallied.Num()),W/2,106,48,Text,TEXT("SemiBold"),1); // it still stands where she left it
+	P.Write(Said,W/2,150,18,Smoky,nullptr,1);
 }
 // dev: part of -gxeratest on the island.
 void UGenesisSession::AfterTest()

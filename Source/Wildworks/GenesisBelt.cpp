@@ -10,6 +10,7 @@
 #include "Engine/OverlapResult.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/StaticMeshActor.h"
+#include "LandscapeProxy.h"
 #include "Materials/MaterialInstanceDynamic.h"
 
 static constexpr double GXCell=800, GXSlab=50, GXRise=400; // a platform's side and thickness, and how high a ramp climbs
@@ -24,6 +25,7 @@ FVector UGenesisSession::Socket(const FGXUnit& U) const
 	if (U.Kind=="TruckStop") return U.Pos+Face.RotateVector(FVector(-197,16,112)); // on the post at its back
 	if (U.Kind=="CableTower") return U.Pos+Face.RotateVector(FVector(-114,118,112)); // on a leg
 	if (U.Kind=="Greenhouse") return U.Pos+Face.RotateVector(FVector(300,208,112));
+	if (U.Big&&U.Kind=="Miner") return U.Pos+Face.RotateVector(FVector(-62,124,112)); // on its own post by the cabinet
 	if (U.Kind=="BatteryS") return U.Pos+Face.RotateVector(FVector(0,56,112));
 	const double Z=U.Kind=="Pole"?742:U.Kind=="Tower"?TowerWire:U.Kind=="Socket"?0:U.Kind=="Switch"?118:112;
 	const double Y=UGenesisSave::Grid(U.Kind)&&!UGenesisSave::Packs(U.Kind)?0:67; // poles hold a wire at the top; a machine has its socket on its left side
@@ -43,7 +45,9 @@ FVector UGenesisSession::Gate(const FGXUnit& U,bool Out,int32 N,FVector& Way) co
 	}
 	if (U.Kind=="FuelGen"&&!Out&&N==0) At.Y=44; // its filler pipe
 	if (U.Kind=="Greenhouse") {At=Out?FVector(318,0,60):FVector(312,-125,60);Dir=FVector(Out?1:-1,0,0);} // the door is at the other end
+	if (U.Big&&U.Kind=="Miner") At.X=Out?150:-150; // under the hood of its crusher
 	if (U.Kind=="Container") At.X=Out?210:-210;
+	if (UGenesisSave::Loose(U.Kind)) At.X=0; // the belt ends over the post itself
 	if (U.Kind=="CableTower") At.X=Out?122:-134; // between its legs
 	if (U.Kind=="TruckStop") {At=FVector(-206,Out?-225:N==0?75:N==1?225:-75,62);Dir=FVector(Out?-1:1,0,0);} // all at its back: the truck stands before it
 	Way=R.RotateVector(Dir);
@@ -51,7 +55,7 @@ FVector UGenesisSession::Gate(const FGXUnit& U,bool Out,int32 N,FVector& Way) co
 }
 TArray<int32,TInlineAllocator<3>> UGenesisSession::Doors(const FGXUnit& U,bool Out,bool Pipe) const
 {
-	if (U.Kind=="Container") return {0}; // in at one end, out at the other
+	if (U.Kind=="Container"||UGenesisSave::Loose(U.Kind)) return {0}; // in at one end, out at the other
 	const bool Wide=U.Kind=="Tank"||(Out?U.Kind=="Splitter"||U.Kind=="Sorter":U.Kind=="Merger"||U.Kind=="Smelter"||U.Kind=="Assembler"||U.Kind=="Synth"||UGenesisSave::Store(U.Kind));
 	if (Wide) return {0,1,2};
 	if (!Out&&UGenesisSave::Smoky(U.Kind))
@@ -77,43 +81,172 @@ int32 UGenesisSession::FreeGate(const FGXUnit& U,bool Out,bool Pipe,int32 Want) 
 // ---- the way between two ports
 namespace
 {
-	struct FSpan{FVector P0,T0,P1,T1;bool Lift=false,Post=false;};
-	double Bend(const FSpan& G){return FMath::Clamp(FVector::Dist(G.P0,G.P1),60.,520.);}
+	struct FSpan{FVector P0,T0,P1,T1;bool Lift=false,Post=false;double Pull=0;bool Round=false;}; // Pull: how far its ends hold their way; 0: by the distance. Round: part of a circle
+	using FSpans=TArray<FSpan,TInlineAllocator<8>>;
+	double Bend(const FSpan& G){return G.Pull>0?G.Pull:FMath::Clamp(FVector::Dist(G.P0,G.P1),60.,520.);}
 	FVector On(const FSpan& G,double T){const double B=Bend(G);return FMath::CubicInterp(G.P0,G.T0*B,G.P1,G.T1*B,T);}
 	FVector Along(const FSpan& G,double T){const double B=Bend(G);return FMath::CubicInterpDerivative(G.P0,G.T0*B,G.P1,G.T1*B,T);}
-	TArray<FSpan,TInlineAllocator<3>> Leg1(FVector A,FVector WayA,FVector B,FVector WayB)
+	constexpr double BeltClimb=.45; // what a belt climbs by itself, on the whole; in the middle of the slope it is half as steep again
+
+	// Straight lengths from P to Q that leave P along H and come to Q along G, each turned from the one before by an eighth or a quarter of a circle where
+	// the two ends allow it, with room for bends of radius R. Of all ways the shortest, and of two alike the one that turns less.
+	bool GXCorners(FVector2D P,FVector2D H,FVector2D Q,FVector2D G,double R,bool bSquare,TArray<FVector2D>& Out)
 	{
-		TArray<FSpan,TInlineAllocator<3>> Out;
+		const FVector2D D=Q-P;
+		auto Cross=[](FVector2D A,FVector2D B){return A.X*B.Y-A.Y*B.X;};
+		auto Angle=[&](FVector2D A,FVector2D B){return FMath::Atan2(FMath::Abs(Cross(A,B)),A|B);};
+		auto Room=[&](FVector2D A,FVector2D B){return R*FMath::Tan(Angle(A,B)/2);};
+		double Least=1e18;
+		auto Try=[&](std::initializer_list<FVector2D> Ways,std::initializer_list<double> Longs)
+		{
+			const FVector2D* W=Ways.begin();const double* L=Longs.begin();
+			const int32 N=int32(Ways.size());
+			double Cost=0;
+			for (int32 I=0;I<N;I++)
+			{
+				if (I>0&&Angle(W[I-1],W[I])>PI*.56) return;
+				if (L[I]<(I>0?Room(W[I-1],W[I]):0)+(I+1<N?Room(W[I],W[I+1]):0)-.05) return;
+				Cost+=L[I]+(I>0?20+120*Angle(W[I-1],W[I]):0);
+			}
+			if (Cost>=Least-.01) return;
+			Least=Cost;Out.Reset();
+			FVector2D At=P;
+			for (int32 I=0;I+1<N;I++) Out.Add(At+=W[I]*L[I]);
+		};
+		// How far along A and along B, to have gone V.
+		auto Split=[&](FVector2D V,FVector2D A,FVector2D B,double& X,double& Y){const double C=Cross(A,B);if (FMath::Abs(C)<.05) return false;X=Cross(V,B)/C;Y=Cross(A,V)/C;return true;};
+		if ((H|G)>.99999&&FMath::Abs(Cross(H,D))<.6&&(H|D)>0) {Out.Reset();return true;}
+		double X,Y;
+		if (Split(D,H,G,X,Y)) Try({H,G},{X,Y});
+		TArray<FVector2D,TInlineAllocator<16>> Mid;
+		for (const FVector2D& From:{H,G}) for (int32 I=1;I<8;I++) if (!bSquare||I%2==0) {const FVector2D V=From.GetRotated(45*I);if (!Mid.ContainsByPredicate([&](FVector2D U){return (U|V)>.9999;})) Mid.Add(V);}
+		for (const FVector2D& M:Mid)
+		{
+			const double A0=Room(H,M),B0=Room(M,G);
+			if (Split(D-H*A0,M,G,X,Y)) Try({H,M,G},{A0,X,Y});
+			if (Split(D-G*B0,H,M,X,Y)) Try({H,M,G},{X,Y,B0});
+			if ((H|G)>.999&&Split(D,M,H,X,Y)) {Least+=1;Try({H,M,G},{Y/2,X,Y/2});if (Least<1e17) Least-=1;} // side by side: the step in the middle, if there is nothing against it
+		}
+		if (Least<1e17) return true;
+		for (const FVector2D& M:Mid) for (const FVector2D& V:Mid)
+			for (double Far:{0.,60.,200.})
+			{
+				const double A0=Room(H,M)+Far,B0=Room(V,G);
+				if (Split(D-H*A0-G*B0,M,V,X,Y)) Try({H,M,V,G},{A0,X,Y,B0});
+				if (Split(D-H*Room(H,M)-G*(B0+Far),M,V,X,Y)) Try({H,M,V,G},{Room(H,M),X,Y,B0+Far});
+			}
+		if (Least<1e17) return true;
+		// The far end lies behind and looks the same way: out, back past the near one, and round again.
+		for (const FVector2D& M:Mid) for (const FVector2D& V:Mid) for (const FVector2D& Back:{H*-1.,G*-1.})
+		{
+			const double A0=Room(H,M),B0=Room(V,G),First=A0+Room(M,Back),Last=Room(Back,V)+B0;
+			if (Split(D-H*A0-M*First-G*B0,Back,V,X,Y)) Try({H,M,Back,V,G},{A0,First,X,Y,B0});
+			if (Split(D-H*A0-V*Last-G*B0,M,Back,X,Y)) Try({H,M,Back,V,G},{A0,X,Y,Last,B0});
+		}
+		return Least<1e17;
+	}
+	// The same as spans. It climbs only where it is straight: on the longest length if that is enough, else on all of them.
+	bool Angled(FVector A,FVector WayA,FVector B,FVector WayB,bool bSquare,FSpans& Out)
+	{
+		const FVector2D P(A),Q(B),H=FVector2D(WayA).GetSafeNormal(),G=FVector2D(WayB).GetSafeNormal();
+		for (const double R:{150.,110.,75.})
+		{
+			TArray<FVector2D> Turns;
+			if (!GXCorners(P,H,Q,G,R,bSquare,Turns)) continue;
+			TArray<FVector2D> Pts={P};Pts.Append(Turns);Pts.Add(Q);
+			const int32 N=Pts.Num()-1;
+			TArray<FVector2D> Way;TArray<double> Cut,Long;
+			for (int32 I=0;I<N;I++) Way.Add((Pts[I+1]-Pts[I]).GetSafeNormal());
+			if (N>1) {Way[0]=H;Way[N-1]=G;}
+			auto Turned=[&](int32 I){return FMath::Acos(FMath::Clamp(Way[I]|Way[I+1],-1.,1.));};
+			for (int32 I=0;I+1<N;I++) Cut.Add(R*FMath::Tan(Turned(I)/2));
+			double All=0;int32 Best=0;
+			for (int32 I=0;I<N;I++)
+			{
+				Long.Add(FMath::Max(0.,FVector2D::Distance(Pts[I],Pts[I+1])-(I>0?Cut[I-1]:0)-(I+1<N?Cut[I]:0)));
+				All+=Long[I];
+				if (Long[I]>Long[Best]) Best=I;
+			}
+			const double Up=B.Z-A.Z;
+			if (FMath::Abs(Up)>FMath::Max(12.,All*BeltClimb)) return false;
+			const bool bOne=FMath::Abs(Up)<=FMath::Max(12.,Long[Best]*BeltClimb);
+			double Z=A.Z;
+			for (int32 I=0;I<N;I++)
+			{
+				const FVector W(Way[I],0);
+				const FVector2D From=Pts[I]+(I>0?Way[I]*Cut[I-1]:FVector2D::ZeroVector),To=Pts[I+1]-(I+1<N?Way[I]*Cut[I]:FVector2D::ZeroVector);
+				const double Next=I+1==N&&!bOne?B.Z:Z+(bOne?(I==Best?Up:0):Up*Long[I]/All);
+				if (Long[I]>.5||N==1) Out.Add({FVector(From,Z),W,FVector(To,Next),W,false,false,FMath::Max(1.,Long[I])});
+				else if (I==Best) return false;
+				Z=Next;
+				if (I+1<N) Out.Add({FVector(To,Z),W,FVector(Pts[I+1]+Way[I+1]*Cut[I],Z),FVector(Way[I+1],0),false,false,4*R*FMath::Tan(Turned(I)/4),true});
+			}
+			return true;
+		}
+		return false;
+	}
+	FSpans Leg1(FVector A,FVector WayA,FVector B,FVector WayB,int32 Form=0)
+	{
+		FSpans Out;
+		if (Form>0&&Angled(A,WayA,B,WayB,Form==2,Out)) return Out;
+		Out.Reset();
 		const double Up=B.Z-A.Z, Flat=FVector::Dist2D(A,B);
-		if (FMath::Abs(Up)<=FMath::Max(25.,Flat*.45)) {Out.Add({A,WayA,B,WayB});return Out;} // what a belt can climb by itself
+		if (FMath::Abs(Up)<=FMath::Max(25.,Flat*BeltClimb)) {Out.Add({A,WayA,B,WayB});return Out;}
 		// Too steep: level to the foot of a lift in front of the far port, straight up or down, then in.
 		const FVector Top=B-WayB*75, Foot(Top.X,Top.Y,A.Z);
-		Out.Add({A,WayA,Foot,WayB});
+		if (Form<=0||!Angled(A,WayA,Foot,WayB,Form==2,Out)) {Out.Reset();Out.Add({A,WayA,Foot,WayB});}
 		Out.Add({Foot,FVector(0,0,FMath::Sign(Up)),Top,FVector(0,0,FMath::Sign(Up)),true});
 		Out.Add({Top,WayB,B,WayB});
 		return Out;
 	}
-	// Over every post on the way: level there, and turned to what comes after as much as to what was before, so that it runs in one bow.
-	TArray<FSpan,TInlineAllocator<3>> Spans(FVector A,FVector WayA,const TArray<FVector>& Via,FVector B,FVector WayB)
+	// Over every post on the way. Laid before there was a choice: turned there to what comes after as much as to what was before, so that it runs in one bow.
+	FSpans Spans(FVector A,FVector WayA,const FGXLay& Lay,FVector B,FVector WayB)
 	{
-		TArray<FSpan,TInlineAllocator<3>> Out;
+		FSpans Out;
+		const auto& Via=Lay.Via;
 		FVector From=A,Way=WayA;
 		for (int32 I=0;I<Via.Num();I++)
 		{
 			const FVector Next=I+1<Via.Num()?Via[I+1]:B;
-			FVector Turn=(Via[I]-From).GetSafeNormal2D()+(Next-Via[I]).GetSafeNormal2D();
-			if (Turn.SizeSquared()<.01) Turn=FVector(-(Next-Via[I]).Y,(Next-Via[I]).X,0); // straight back: round it
-			Turn=Turn.GetSafeNormal2D();
-			Out.Append(Leg1(From,Way,Via[I],Turn));
+			FVector Turn;
+			if (Lay.Turn.IsValidIndex(I)) Turn=FRotator(0,Lay.Turn[I],0).Vector();
+			else
+			{
+				Turn=(Via[I]-From).GetSafeNormal2D()+(Next-Via[I]).GetSafeNormal2D();
+				if (Turn.SizeSquared()<.01) Turn=FVector(-(Next-Via[I]).Y,(Next-Via[I]).X,0); // straight back: round it
+				Turn=Turn.GetSafeNormal2D();
+			}
+			Out.Append(Leg1(From,Way,Via[I],Turn,Lay.Form(I)));
 			Out.Last().Post=true;
 			From=Via[I];Way=Turn;
 		}
-		Out.Append(Leg1(From,Way,B,WayB));
+		Out.Append(Leg1(From,Way,B,WayB,Lay.Form(Via.Num())));
 		return Out;
+	}
+	double Sized(const FSpan& G)
+	{
+		if (G.Lift) return FVector::Dist(G.P0,G.P1);
+		double Size=0;
+		for (int32 I=0;I<24;I++) Size+=FVector::Dist(On(G,I/24.),On(G,(I+1)/24.));
+		return Size;
+	}
+	int32 Pieces1(const FSpan& G,double Size) {return FMath::Max(1,FMath::CeilToInt32(Size/(G.Round?80:120)));} // a tight bend needs more of them to look round
+	// The smallest circle in it, seen from above.
+	double Tightest(const FSpan& G)
+	{
+		if (G.Lift||G.Round) return 1e9;
+		double Least=1e9;
+		for (int32 I=1;I<24;I++)
+		{
+			const FVector2D A(On(G,(I-1)/24.)),B(On(G,I/24.)),D(On(G,(I+1)/24.)),U=B-A,V=D-B;
+			const double Turned=FMath::Abs(FMath::Atan2(U.X*V.Y-U.Y*V.X,U|V));
+			if (Turned>.02) Least=FMath::Min(Least,(U.Size()+V.Size())/2/Turned);
+		}
+		return Least;
 	}
 }
 // The way a belt, a pipe or a wire would take, as points: what is shown before it is laid.
-TArray<FVector> UGenesisSession::Route(FVector P,FVector WayA,FVector Q,FVector WayB,bool Wire1,const TArray<FVector>& Via) const
+TArray<FVector> UGenesisSession::Route(FVector P,FVector WayA,FVector Q,FVector WayB,bool Wire1,const FGXLay& Lay) const
 {
 	TArray<FVector> Way;
 	if (Wire1)
@@ -122,13 +255,49 @@ TArray<FVector> UGenesisSession::Route(FVector P,FVector WayA,FVector Q,FVector 
 		for (int32 I=0;I<=14;I++) {const double T=I/14.;Way.Add(FMath::Lerp(P,Q,T)-FVector(0,0,4*Sag*T*(1-T)));}
 		return Way;
 	}
-	for (const FSpan& G:Spans(P,WayA,Via,Q,WayB))
+	for (const FSpan& G:Spans(P,WayA,Lay,Q,WayB))
 		if (G.Lift) {Way.Add(G.P0);Way.Add(G.P1);}
 		else for (int32 I=0;I<=14;I++) Way.Add(On(G,I/14.));
 	return Way;
 }
+// How long it is from post to post, and all of it.
+TArray<double> UGenesisSession::Lengths(FVector P,FVector WayA,FVector Q,FVector WayB,const FGXLay& Lay) const
+{
+	TArray<double> Out={0};
+	for (const FSpan& G:Spans(P,WayA,Lay,Q,WayB)) {Out.Last()+=Sized(G);if (G.Post) Out.Add(0);}
+	return Out;
+}
+// Where the next post goes and which way the belt runs on it: straight on, or round one bend of 45 or 90 degrees, whichever comes nearest to At.
+void UGenesisSession::Snap(FVector P,FVector Way,int32 Form,FVector& At,float& Turn)
+{
+	const FVector H=Way.GetSafeNormal2D(),Off(At.X-P.X,At.Y-P.Y,0);
+	const double Ahead=Off|H,Side=H.X*Off.Y-H.Y*Off.X,Wide=FMath::Abs(Side),Sign=Side<0?-1:1;
+	Turn=float(H.Rotation().Yaw);
+	if (Form<=0) {if (Off.SizeSquared()>1) Turn=float(Off.Rotation().Yaw);return;}
+	const FVector Out(-H.Y*Sign,H.X*Sign,0);
+	double Go=FMath::Max(Ahead,60.),Over=0;
+	if (Ahead<=0||Wide>=FMath::Max(45.,Ahead*.27))
+	{
+		if (Form==1&&Ahead-Wide>=63) {Over=Wide;Turn+=float(45*Sign);}
+		else {Go=FMath::Max(Ahead,150.);Over=FMath::Max(Wide,150.);Turn+=float(90*Sign);}
+	}
+	Turn=FRotator::NormalizeAxis(Turn);
+	const FVector To=P+H*Go+Out*Over;
+	At.X=To.X;At.Y=To.Y;
+}
+// What speaks against this way, in words; empty: nothing.
+FString UGenesisSession::Unfit(FVector P,FVector WayA,FVector Q,FVector WayB,const FGXLay& Lay,int32 From,int32 To,int32* By) const
+{
+	for (const double Long:Lengths(P,WayA,Q,WayB,Lay)) if (Long>BeltMost+1)
+		return Tr(TEXT("Çox uzundur"),TEXT("Too long"),TEXT("Çok uzun"))+FString::Printf(TEXT("   %.0f / %.0f m.   "),FMath::CeilToDouble(Long/100),BeltMost/100)+Tr(TEXT("Araya dirək qoy"),TEXT("Set a post between"),TEXT("Araya direk koy"));
+	for (const FSpan& G:Spans(P,WayA,Lay,Q,WayB)) if (Tightest(G)<50)
+		return Tr(TEXT("Dönmə çox sıxdır, ən kiçik radius 0,5 m"),TEXT("The turn is too tight, the least radius is 0.5 m"),TEXT("Dönüş çok dar, en küçük yarıçap 0,5 m"));
+	if (const FString Met=InTheWay(Route(P,WayA,Q,WayB,false,Lay),From,To,By);!Met.IsEmpty())
+		return Tr(TEXT("Yolun üstündədir: "),TEXT("In the way: "),TEXT("Yolun üstünde: "))+Met+Tr(TEXT(". Yolu dirəklərlə ətrafından apar"),TEXT(". Lead it round on posts"),TEXT(". Yolu direklerle çevresinden götür"));
+	return FString();
+}
 // What a belt or a pipe on this way would run through, by name: the ground, a machine, a tree. Empty: it is free. Walls let it through.
-FString UGenesisSession::InTheWay(const TArray<FVector>& Way,int32 From,int32 To) const
+FString UGenesisSession::InTheWay(const TArray<FVector>& Way,int32 From,int32 To,int32* By) const
 {
 	const auto* Isle=AWWIsland::Of(C);
 	FCollisionQueryParams Q;Q.AddIgnoredActor(C);SkipUnits(Q);
@@ -153,7 +322,7 @@ FString UGenesisSession::InTheWay(const TArray<FVector>& Way,int32 From,int32 To
 				if (S->Def(U.Kind)->Power==0&&!UGenesisSave::Crate(U.Kind)&&U.Kind!="Tank"&&U.Kind!="Bench"&&U.Kind!="Kiln") continue;
 				if (U.Kind=="Lamp"||U.Kind=="Windmill") continue; // thin at the foot
 				const auto* M=Bodies[N].Body->GetStaticMeshComponent();
-				if (M->GetStaticMesh()&&M->GetStaticMesh()->GetBoundingBox().ExpandBy(-6).IsInside(M->GetComponentTransform().InverseTransformPosition(P))) return Name(U.Kind);
+				if (M->GetStaticMesh()&&M->GetStaticMesh()->GetBoundingBox().ExpandBy(-6).IsInside(M->GetComponentTransform().InverseTransformPosition(P))) {if (By) *By=U.Id;return Name(U.Kind);}
 			}
 		}
 		FHitResult Hit;
@@ -162,6 +331,30 @@ FString UGenesisSession::InTheWay(const TArray<FVector>& Way,int32 From,int32 To
 		Gone+=Long;
 	}
 	return FString();
+}
+// What a cable between two sockets would run through: a hill, or a rock of more than half a metre. Trees and walls let it through. Empty: it is free.
+FString UGenesisSession::WireMeets(FVector A,FVector B) const
+{
+	FCollisionQueryParams Q;Q.AddIgnoredActor(C);SkipUnits(Q);Q.bTraceComplex=true;
+	FString Met;
+	auto First=[&](FHitResult& H,FVector From,FVector To)
+	{
+		for (int32 N=0;N<8;N++)
+		{
+			if (!C->GetWorld()->LineTraceSingleByChannel(H,From,To,ECC_Visibility,Q)) return false;
+			const auto* Node=Cast<AWWResourceNode>(H.GetActor());
+			const auto* Seen=Cast<UStaticMeshComponent>(H.GetComponent());
+			const FString Its=Seen&&Seen->GetStaticMesh()?Seen->GetStaticMesh()->GetName():FString();
+			if (Node&&Node->Item!="Wood"&&!Node->bSpent) {Met=Name(Node->Item);return true;}
+			if (Cast<ALandscapeProxy>(H.GetActor())) {Met=Tr(TEXT("Yer"),TEXT("The ground"),TEXT("Zemin"));return true;}
+			if (!Node&&(Its.Contains(TEXT("Rock"))||Its.Contains(TEXT("Cliff"))||Its.Contains(TEXT("Boulder"))||Its.Contains(TEXT("Stone")))) {Met=Tr(TEXT("Qaya"),TEXT("A rock"),TEXT("Kaya"));return true;}
+			if (Seen) Q.AddIgnoredComponent(Seen);else Q.AddIgnoredActor(H.GetActor());
+		}
+		return false;
+	};
+	FHitResult In,Out;
+	if (!First(In,A,B)||!First(Out,B,A)||FVector::Dist(In.ImpactPoint,Out.ImpactPoint)<50) return FString();
+	return Met;
 }
 // How far a belt runs on behind the edge of a mouth, so that it ends inside the machine and not in front of it.
 double UGenesisSession::Tuck(FName K)
@@ -181,7 +374,7 @@ static UStaticMeshComponent* GXPiece(AActor* A,UStaticMesh* Mesh,const FTransfor
 	M->RegisterComponent();
 	return M;
 }
-static void GXBend(AActor* A,UStaticMesh* Mesh,FVector P0,FVector T0,FVector P1,FVector T1,double Wide=1)
+static USplineMeshComponent* GXBend(AActor* A,UStaticMesh* Mesh,FVector P0,FVector T0,FVector P1,FVector T1,double Wide=1)
 {
 	auto* M=NewObject<USplineMeshComponent>(A);
 	M->SetMobility(EComponentMobility::Movable);
@@ -194,6 +387,7 @@ static void GXBend(AActor* A,UStaticMesh* Mesh,FVector P0,FVector T0,FVector P1,
 	const FVector O=A->GetActorLocation();
 	M->SetStartAndEnd(P0-O,T0,P1-O,T1,true);
 	M->RegisterComponent();
+	return M;
 }
 // Up from one pad, over the trees, down on the other. Travel runs there and back.
 FVector UGenesisSession::DroneAt(const FGXLink& L,float Travel,float& Heading) const
@@ -221,6 +415,97 @@ double UGenesisSession::Under(FVector P) const
 		if (const FName K=S->Units[I].Kind;!GXDeck(K)&&K!="Base"&&K!="Floor")
 			for (const auto& A:{Bodies[I].Body,Bodies[I].Part,Bodies[I].Light}) if (A.IsValid()) Q.AddIgnoredActor(A.Get());
 	return C->GetWorld()->LineTraceSingleByChannel(H,P,P-FVector(0,0,8000),ECC_WorldStatic,Q)?H.Distance:-1;
+}
+void UGenesisSession::LegOf(double Down,FName& Best,double& Tall)
+{
+	Best="BeltLeg";Tall=100;
+	for (const auto& [Which,High]:{MakeTuple(FName("BeltLegS"),48.),MakeTuple(FName("BeltLegL"),220.)})
+		if (FMath::Abs(FMath::Loge(Down/High))<FMath::Abs(FMath::Loge(Down/Tall))&&Model(Which)) {Best=Which;Tall=High;}
+}
+// The belt or pipe that a click would lay, piece by piece where SpawnLink will put them, legs too. Its parts are kept and moved.
+void UGenesisSession::LayGhost()
+{
+	auto* A=BeltGhost.Get();
+	if (!Led.bOk||!Led.bSure||Led.bWire||!UGenesisSave::Laid(Building)||Led.Line.Num()<2) {if (A) A->SetActorHiddenInGame(true);return;}
+	if (!A)
+	{
+		A=C->GetWorld()->SpawnActor<AStaticMeshActor>(Led.A,FRotator::ZeroRotator);
+		A->GetStaticMeshComponent()->SetMobility(EComponentMobility::Movable);
+		A->GetStaticMeshComponent()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		BeltGhost=A;BeltGhostKey=0;
+	}
+	A->SetActorHiddenInGame(false);
+	const bool Pipe=Building=="Pipe";
+	uint32 Now=Pipe?2:1;
+	for (const FVector& P:Led.Line) Now=HashCombine(Now,GetTypeHash(FIntVector(FMath::RoundToInt32(P.X),FMath::RoundToInt32(P.Y),FMath::RoundToInt32(P.Z))));
+	const bool bBad=!Led.Met.IsEmpty();
+	if (Now==BeltGhostKey&&bBad==bGhostBad) return;
+	BeltGhostKey=Now;bGhostBad=bBad;
+	A->SetActorLocation(Led.A);
+	TArray<USplineMeshComponent*> Bent;
+	TArray<UStaticMeshComponent*> Stiff;
+	A->ForEachComponent<UStaticMeshComponent>(false,[&](UStaticMeshComponent* M){if (auto* Of=Cast<USplineMeshComponent>(M)) Bent.Add(Of);else if (M!=A->GetStaticMeshComponent()) Stiff.Add(M);});
+	int32 Used=0,Set=0;
+	bool bNew=false;
+	// A part that takes another shape puts its own paint on again: Holo makes the skin of that.
+	auto Clad=[&](UStaticMeshComponent* M,UStaticMesh* Mesh,bool bMade){if (bMade||M->GetStaticMesh()!=Mesh) {M->EmptyOverrideMaterials();M->SetStaticMesh(Mesh);bNew=true;}M->SetVisibility(true);};
+	auto Piece=[&](FName K,const FTransform& At)
+	{
+		auto* Mesh=Model(K);
+		if (!Mesh) return;
+		const bool bMade=!Stiff.IsValidIndex(Set);
+		if (bMade) Stiff.Add(GXPiece(A,Mesh,At,false));
+		auto* M=Stiff[Set++];
+		Clad(M,Mesh,bMade);M->SetWorldTransform(At);
+	};
+	auto Leg=[&](FVector Top,FRotator Lie)
+	{
+		const double Down=Under(Top);
+		if (Down<=8||Down>=3000) return;
+		if (Pipe) {Piece("PipeLeg",FTransform(Lie,Top,FVector(1,1,Down/100+.02)));return;}
+		FName Best;double Tall;
+		LegOf(Down,Best,Tall);
+		const int32 Parts=FMath::Max(1,FMath::RoundToInt32(Down/(Tall*1.15)));
+		for (int32 I=0;I<Parts;I++) Piece(Best,FTransform(Lie,Top-FVector(0,0,Down*I/Parts),FVector(1,1,(Down/Parts+1)/Tall)));
+	};
+	double SinceLeg=0;
+	for (const FSpan& G:Spans(Led.A,Led.WayA,Led.Lay,Led.B,Led.WayB))
+	{
+		if (G.Lift)
+		{
+			const FVector Low=G.P0.Z<G.P1.Z?G.P0:G.P1;
+			const double All=FMath::Abs(G.P1.Z-G.P0.Z)+(Pipe?0:60),Bottom=Low.Z-(Pipe?0:30);
+			const int32 Pieces=FMath::Max(1,FMath::RoundToInt32(All/100));
+			for (int32 I=0;I<Pieces;I++) Piece(Pipe?"PipeRise":"LiftSeg",FTransform(Led.WayB.Rotation(),FVector(Low.X,Low.Y,Bottom+All*I/Pieces),FVector(1,1,All/Pieces/100)));
+			continue;
+		}
+		const double Size=Sized(G);
+		const int32 N=Pieces1(G,Size);
+		for (int32 I=0;I<N;I++)
+		{
+			const double T0=double(I)/N,T1=double(I+1)/N,Mid=(T0+T1)*.5;
+			auto* Mesh=Model(Pipe?"PipeSeg":"BeltSeg");
+			const bool bMade=!Bent.IsValidIndex(Used);
+			if (bMade) Bent.Add(GXBend(A,Mesh,On(G,T0),Along(G,T0)/N,On(G,T1),Along(G,T1)/N));
+			auto* M=Bent[Used++];
+			Clad(M,Mesh,bMade);
+			M->SetStartAndEnd(On(G,T0)-Led.A,Along(G,T0)/N,On(G,T1)-Led.A,Along(G,T1)/N,true);
+			if ((SinceLeg+=Size/N)<240||(G.Post&&I+1>=N)) continue;
+			SinceLeg=0;
+			Leg(On(G,Mid)-FVector(0,0,Pipe?0:14),FRotator(0,Along(G,Mid).Rotation().Yaw,0));
+		}
+		if (G.Post) {SinceLeg=0;Leg(G.P1-FVector(0,0,Pipe?0:14),FRotator(0,G.T1.Rotation().Yaw,0));}
+	}
+	if (bBend) {const FVector Way=Led.bOut?Led.WayB:Led.WayA;Leg(BendAt-FVector(0,0,Pipe?0:14),FRotator(0,Way.Rotation().Yaw,0));} // the post this click would set
+	for (int32 I=Used;I<Bent.Num();I++) Bent[I]->SetVisibility(false);
+	for (int32 I=Set;I<Stiff.Num();I++) Stiff[I]->SetVisibility(false);
+	if (bNew) // all of them in their own paint first: the skin is made from its picture
+	{
+		for (auto* M:Bent) M->EmptyOverrideMaterials();
+		for (auto* M:Stiff) M->EmptyOverrideMaterials();
+		Holo(A);
+	}
+	HoloTint(A,bBad?GXC::HoloBad:GXC::HoloFits);
 }
 void UGenesisSession::SpawnLink(FGXLink& L)
 {
@@ -274,9 +559,8 @@ void UGenesisSession::SpawnLink(FGXLink& L)
 	// Legs come in three heights; the nearest is stretched the little that is left, so its feet and bolts keep their shape.
 	const auto GXLeg=[&](FVector Top,FRotator Lie,double Down)
 	{
-		const TCHAR* Best=TEXT("BeltLeg");double Tall=100;
-		for (const auto& [Name,High]:{MakeTuple(TEXT("BeltLegS"),48.),MakeTuple(TEXT("BeltLegL"),220.)})
-			if (FMath::Abs(FMath::Loge(Down/High))<FMath::Abs(FMath::Loge(Down/Tall))&&Model(Name)) {Best=Name;Tall=High;}
+		FName Best;double Tall;
+		LegOf(Down,Best,Tall);
 		// A high one is several, one bolted on the other: one that is drawn out long has long bolts.
 		const int32 Parts=FMath::Max(1,FMath::RoundToInt32(Down/(Tall*1.15)));
 		for (int32 I=0;I<Parts;I++) GXPiece(A,Model(Best),FTransform(Lie,Top-FVector(0,0,Down*I/Parts),FVector(1,1,(Down/Parts+1)/Tall)));
@@ -286,7 +570,7 @@ void UGenesisSession::SpawnLink(FGXLink& L)
 	if (!Pipe) {P-=WayA*Tuck(U.Kind);Q+=WayB*Tuck(W.Kind);}
 	V.Path.Reset();
 	double SinceLeg=0;
-	for (const FSpan& G:Spans(P,WayA,L.Via,Q,WayB))
+	for (const FSpan& G:Spans(P,WayA,L.Lay(),Q,WayB))
 	{
 		if (G.Lift)
 		{
@@ -299,9 +583,8 @@ void UGenesisSession::SpawnLink(FGXLink& L)
 			V.Path.Add(G.P0);V.Path.Add(G.P1);
 			continue;
 		}
-		double Size=0;
-		for (int32 I=0;I<24;I++) Size+=FVector::Dist(On(G,I/24.),On(G,(I+1)/24.));
-		const int32 N=FMath::Max(1,FMath::CeilToInt32(Size/120));
+		const double Size=Sized(G);
+		const int32 N=Pieces1(G,Size);
 		for (int32 I=0;I<N;I++)
 		{
 			const double T0=double(I)/N,T1=double(I+1)/N;
@@ -337,6 +620,12 @@ void UGenesisSession::SpawnLink(FGXLink& L)
 		}
 		const int32 M=FMath::Max(1,FMath::CeilToInt32(Size/30));
 		for (int32 I=0;I<=M;I++) V.Path.Add(On(G,double(I)/M));
+	}
+	// It ends in the open: the post there carries it from the ground.
+	if (!Pipe) for (const FGXUnit* End:{&U,&W}) if (UGenesisSave::Loose(End->Kind))
+	{
+		const FVector Here=End->Pos+FVector(0,0,48);
+		if (const double Down=Under(Here);Down>8&&Down<3000) GXLeg(Here,FRotator(0,End->Yaw,0),Down);
 	}
 	// A container has rollers of its own behind its mouths: things go on over them and are gone, or come, in the dark.
 	if (!Pipe&&U.Kind=="Container") V.Path.Insert(P-WayA*40,0);
@@ -433,6 +722,7 @@ void UGenesisSession::Ride(float Dt)
 		if (Flying||!L.Load.IsEmpty()) for (const auto& Blade:A->GetStaticMeshComponent()->GetAttachChildren()) if (Blade) Blade->AddLocalRotation(FRotator(0,Dt*1700,0));
 	}
 	for (int32 I=Used;I<Riders.Num();I++) if (Riders[I].IsValid()) Riders[I]->SetActorHiddenInGame(true);
+	Drill(Dt);
 	// The parts of machines that move.
 	for (int32 I:S->Machines)
 	{
@@ -442,13 +732,59 @@ void UGenesisSession::Ride(float Dt)
 		if (U.Kind=="Windmill") Part->AddActorLocalRotation(FRotator(0,0,Dt*(U.Live||U.Demand<=0?95:20))); // it turns with the wind, whether or not anyone uses it
 		else if (!U.Live) continue;
 		else if (U.Kind=="OilRig") Part->SetActorRotation(FRotator(11*FMath::Sin(S->Time*1.9f+U.Id),U.Yaw,0));
+		else if (U.Kind=="Miner"&&U.Big) continue; // Drill
 		else if (U.Kind=="Miner") Part->AddActorLocalRotation(FRotator(0,Dt*300,0));
 		else if (U.Kind=="Forester"&&U.Busy) Part->SetActorRotation(FRotator(0,U.Yaw-43-24*FMath::Cos(U.Progress*PI/2),0)); // from the pile to the bench and back, once for every log
 	}
 }
+// ---- into a belt that is there
+// The straight place of a belt nearest to the look, long enough for a splitter between two mouths.
+bool UGenesisSession::AimCut(FVector Eye,FVector Way,double Far)
+{
+	constexpr double Half1=68,Spare=20; // from its middle to its mouths, and what has to be left of the belt before and behind it
+	CutLink=-1;
+	double Near=60;
+	for (int32 I=0;I<S->Links.Num()&&I<Lines.Num();I++)
+	{
+		const auto& V=Lines[I];const auto& L=S->Links[I];
+		if (!UGenesisSave::IsBelt(L.Kind)||V.Path.Num()<2||V.Along.Num()!=V.Path.Num()) continue;
+		double Off=Near,At=-1;
+		for (int32 J=1;J<V.Path.Num();J++)
+		{
+			FVector P,Q;
+			FMath::SegmentDistToSegmentSafe(Eye,Eye+Way*Far,V.Path[J-1],V.Path[J],P,Q);
+			if (const double D=FVector::Dist(P,Q);D<Off) {Off=D;At=V.Along[J-1]+FVector::Dist(V.Path[J-1],Q);}
+		}
+		if (At<0) continue;
+		auto Point=[&](double X){int32 J=1;while (J+1<V.Path.Num()&&V.Along[J]<X) J++;return FMath::Lerp(V.Path[J-1],V.Path[J],FMath::Clamp((X-V.Along[J-1])/FMath::Max(.01,double(V.Along[J]-V.Along[J-1])),0.,1.));};
+		for (int32 K=0;K<30;K++) // here, or a little to either side
+		{
+			const double X=At+(K%2?1:-1)*((K+1)/2)*10;
+			if (X<Half1+Spare||X>L.Length-Half1-Spare) continue;
+			const FVector A=Point(X-Half1),M=Point(X),B=Point(X+Half1);
+			if (FMath::Abs(B.Z-A.Z)>4||FMath::PointDistToSegment(M,A,B)>1.5||FVector::Dist(A,B)<2*Half1-1) continue;
+			Near=Off;CutLink=I;CutAt=X;
+			Placement=M-FVector(0,0,62);Yaw=float((B-A).Rotation().Yaw);
+			break;
+		}
+	}
+	return CutLink>=0;
+}
 // ---- decks
 void UGenesisSession::Prop(const FGXUnit& U,FGXVisual& V) // the column that carries a platform
 {
+	if (UGenesisSave::Relay(U.Kind)) // set into a belt that runs high: on two of the belt's legs
+	{
+		const double Room=Under(U.Pos+FVector(0,0,12))-12;
+		if (Room<16||Room>3000) return;
+		FName Best;double Tall;
+		LegOf(Room,Best,Tall);
+		const int32 Parts=FMath::Max(1,FMath::RoundToInt32(Room/(Tall*1.15)));
+		const FRotator Face(0,U.Yaw,0);
+		for (const double X:{-34.,34.}) for (int32 I=0;I<Parts;I++)
+			GXPiece(V.Body.Get(),Model(Best),FTransform(Face,U.Pos+Face.RotateVector(FVector(X,0,3))-FVector(0,0,(Room+3)*I/Parts),FVector(1,1,((Room+3)/Parts+1)/Tall)));
+		return;
+	}
 	const double Down=Under(U.Pos-FVector(0,0,GXSlab+4));
 	if (Down<20) return;
 	GXPiece(V.Body.Get(),Model("Column"),FTransform(FRotator(0,U.Yaw,0),U.Pos-FVector(0,0,GXSlab),FVector(1,1,(Down+10)/100)));
@@ -463,8 +799,7 @@ void UGenesisSession::Footing(const FGXUnit& U,FGXVisual& V) // the wall under a
 }
 void UGenesisSession::ShowValid()
 {
-	if (auto* M=Cast<UMaterialInstanceDynamic>(Preview->GetStaticMeshComponent()->GetMaterial(0)))
-		M->SetVectorParameterValue("Color",Valid?FLinearColor(.02,.94,.59):FLinearColor(1,.04,.01));
+	HoloTint(Preview.Get(),!Valid?GXC::HoloBad:bDraft?GXC::HoloPlan:GXC::HoloFits);
 }
 bool UGenesisSession::Blocked(FVector Centre,FQuat R,FVector Half,const FCollisionQueryParams& Q,AActor** By) const
 {
@@ -482,10 +817,10 @@ void UGenesisSession::AimDeck(bool Hit,const FHitResult& H)
 	const FVector Eye=C->Camera->GetComponentLocation(),Dir=C->Camera->GetForwardVector();
 	const bool Lower=Slope&&FMath::RoundToInt(Yaw/90)%2!=0; // R: the ramp goes down instead of up
 	double Near=1600; bool Found=false; float Turn=Yaw;
-	auto Taken=[&](FVector P){return S->Units.ContainsByPredicate([&](const FGXUnit& U){return GXDeck(U.Kind)&&FVector::DistSquared(U.Pos,P)<100*100;});};
-	for (const auto& U:S->Units)
+	auto Taken=[&](FVector P){bool bAny=false;EachPiece([&](const FGXUnit& U){bAny|=GXDeck(U.Kind)&&FVector::DistSquared(U.Pos,P)<100*100;});return bAny;};
+	EachPiece([&](const FGXUnit& U)
 	{
-		if (!GXDeck(U.Kind)||FVector::DistSquared(U.Pos,Eye)>3200*3200) continue;
+		if (!GXDeck(U.Kind)||FVector::DistSquared(U.Pos,Eye)>3200*3200) return;
 		for (int32 I=0;I<4;I++)
 		{
 			if (U.Kind=="Ramp"&&I%2) continue;
@@ -503,15 +838,15 @@ void UGenesisSession::AimDeck(bool Hit,const FHitResult& H)
 			Near=T;Found=true;Placement=Cell;
 			Turn=Slope?Face.Yaw+(Lower?180:0):U.Yaw;
 		}
-	}
-	const FGXUnit* Over=Hit?Target():nullptr;
+	});
+	const FGXUnit* Over=Plot>=0?&S->Sites[Plot].U:Hit?Target():nullptr;
 	bool Good=Found;
 	if (!Found&&Over&&Over->Kind=="Platform"&&!Slope)
 	{
 		Placement=Over->Pos+FVector(0,0,FMath::Max(300,Raise));Turn=Over->Yaw;
 		Good=!Taken(Placement);
 	}
-	else if (!Found&&Hit&&IsGround(H))
+	else if (!Found&&Hit&&Plot<0&&IsGround(H))
 	{
 		Placement=FVector(FMath::GridSnap(Aim.X,100.),FMath::GridSnap(Aim.Y,100.),0);
 		double High=-1e9;
@@ -533,7 +868,9 @@ void UGenesisSession::AimDeck(bool Hit,const FHitResult& H)
 	Fault=Valid?NAME_None:FName("Slope");
 	AActor* By=nullptr;
 	if (Blocked(Placement+FVector(0,0,Slope?Tall/2+12:-Tall/2),R,FVector(GXCell/2-6,GXCell/2-6,Tall/2-(Slope?14:4)),Q,&By)) {if (Valid) {Fault="Taken";FaultBy=By;}Valid=false;}
+	FaultPlot=PlotAt(Building,Placement,DeckYaw,0);
+	if (FaultPlot>=0) {if (Valid) {Fault="Taken";FaultBy=nullptr;}Valid=false;}
 	if (FVector::Dist(Placement,Eye)>=2000) {Valid=false;Fault="Far";}
-	Valid&=CanMake(*S->Def(Building));
+	DraftOrNot();
 	ShowValid();
 }

@@ -4,7 +4,8 @@ import bpy, sys
 from pathlib import Path
 from mathutils import Vector
 ROOT = Path(__file__).resolve().parents[2]; W = ROOT / 'Art/genesis/works'; only = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
-SHOWN = dict(Windmill={'Rotor': (62, 0, 742)}, Miner={'Drill': (0, 0, 120)}, OilRig={'Beam': (0, 0, 252)}, Forester={'Grab': (-46, -34, 197)}); PARTS = {'Rotor', 'Drill', 'Beam', 'Grab', 'Blades', 'LiftSeg'}
+# the miner of the menu is the big one (bigdrill.py)
+SHOWN = dict(Windmill={'Rotor': (62, 0, 742)}, Miner={'MinerHead': (-20, 0, -40), 'MinerAuger': (-20, 0, -40), 'MinerWheel': (101, 57, 96)}, OilRig={'Beam': (0, 0, 252)}, Forester={'Grab': (-46, -34, 197)}); PARTS = {'Rotor', 'Drill', 'MinerHead', 'MinerAuger', 'MinerWheel', 'MinerBig', 'Beam', 'Grab', 'Blades', 'LiftSeg'}
 bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; sc.render.engine = 'CYCLES'; sc.cycles.use_denoising = True; sc.cycles.samples = 32; sc.render.film_transparent = True
 sc.render.resolution_x = sc.render.resolution_y = 256; sc.view_settings.view_transform = 'Standard'; sc.world = bpy.data.worlds.new('w'); sc.world.use_nodes = True; b = sc.world.node_tree.nodes['Background'].inputs; b[0].default_value = (.75, .85, 1, 1); b[1].default_value = .7
 sun = bpy.data.objects.new('sun', bpy.data.lights.new('sun', 'SUN')); sun.data.energy = 4.5; sun.data.angle = .15; sun.rotation_euler = (.75, .15, .6); sc.collection.objects.link(sun)
@@ -21,6 +22,6 @@ def shoot(name, objs):
 for f in sorted(W.glob('GX_*.glb')):
     name = f.stem[3:]
     if name in PARTS or (only and name not in only): continue
-    shoot(name, load(f) + [o for k, at in SHOWN.get(name, {}).items() for o in load(W / f'GX_{k}.glb', at)])
+    shoot(name, load(W / 'GX_MinerBig.glb' if name == 'Miner' else f) + [o for k, at in SHOWN.get(name, {}).items() for o in load(W / f'GX_{k}.glb', at)])
 if not only or 'Belt' in only: # two metres of it on their legs
     B = ROOT / 'Art/genesis/belts/Belts.glb'; shoot('Belt', load(B, (-50, 0, 62), ('GX_BeltSeg',)) + load(B, (50, 0, 62), ('GX_BeltSeg',)) + load(B, (-55, 0, 48), ('GX_BeltLegS',)) + load(B, (55, 0, 48), ('GX_BeltLegS',)))

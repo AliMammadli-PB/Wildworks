@@ -1,0 +1,309 @@
+// The ground a miner stands on: beds of cracked rock with the ore in the cracks (Art/blender/lodes.py), a few of them in every deposit,
+// and the big miner (Art/blender/bigdrill.py) that is set down on one and works there. Where the models have not been brought in,
+// and for a miner that was standing before there were any, all is as it was: any level place in a deposit will do.
+#include "GenesisSession.h"
+#include "WWCharacter.h"
+#include "WWIsland.h"
+#include "WWResourceNode.h"
+#include "WWStream.h"
+#include "WWSettings.h"
+#include "Camera/CameraComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "Engine/StaticMesh.h"
+#include "Engine/StaticMeshActor.h"
+#include "EngineUtils.h"
+#include "LandscapeProxy.h"
+
+namespace WWLode
+{
+	constexpr double Wide=340;      // how far a bed reaches from its middle
+	constexpr double Apart=780;     // from one to the next
+	constexpr double Seat=15;       // how high over the ground at its middle the skid of a miner lies
+	constexpr double Steep=.14;     // the fall of the ground it still lies on
+	constexpr double Pull=1230;     // from how far off it draws a miner that is being placed: as far as one builds (Far)
+	constexpr double Hole=-20;      // of the miner, along its own X
+	constexpr double Plunge=150;    // how far the head rides down
+	constexpr int32 Lumps=6;        // that ride up the trough into the crusher
+}
+
+// How the machine of a kind looks that is built now. The small miner is what older saves have standing.
+FName UGenesisSession::Shape(FName K,bool bBig)
+{
+	return K=="Miner"&&bBig&&Model("MinerBig")&&Model("MinerHead")&&Model("MinerAuger")?FName("MinerBig"):K;
+}
+// ---- the beds
+// Lies the ground here well enough? Then how the bed lies on it: half as steep as the ground, since the miner on it stands upright.
+bool UGenesisSession::LodeLie(FVector P,float Heading,FTransform& Lie) const
+{
+	using namespace WWLode;
+	double Ring[24],East=0,South=0;
+	for (int32 I=0;I<24;I++)
+	{
+		const double Far=I<8?Wide:I<16?200:100;
+		const FVector Out=FRotator(0,45.f*(I%8),0).Vector()*Far,At=Land(P+Out);
+		if (At.Z<-1000000||InWater(At)) return false;
+		Ring[I]=At.Z-P.Z;
+		if (I<8) {East+=Out.X*Ring[I]/(4*Far*Far);South+=Out.Y*Ring[I]/(4*Far*Far);}
+	}
+	if (East*East+South*South>Steep*Steep) return false;
+	double Lift=0;
+	for (int32 I=0;I<24;I++)
+	{
+		const double Far=I<8?Wide:I<16?200:100;
+		const FVector Out=FRotator(0,45.f*(I%8),0).Vector()*Far;
+		const double Off=Ring[I]-(East*Out.X+South*Out.Y);
+		if (FMath::Abs(Off)>(I<8?30:18)) return false;
+		if (I>=8) Lift=FMath::Max(Lift,Ring[I]-.5*(East*Out.X+South*Out.Y)-8); // no hump of the ground stands up through the rock
+	}
+	const FVector Up=FVector(-East*.5,-South*.5,1).GetSafeNormal();
+	Lie=FTransform(FQuat::FindBetweenNormals(FVector::UpVector,Up)*FRotator(0,Heading,0).Quaternion(),P+FVector(0,0,FMath::Min(Lift,10.)));
+	return true;
+}
+// Once, when everything else has been set out. The places come from the map alone, never from what the player has built, so that
+// they are the same each time; one that something older stands on is left bare.
+void UGenesisSession::LayLodes()
+{
+	using namespace WWLode;
+	Lodes.Reset();
+	if (Slot!=TEXT("Genesis_FirVale")||!AWWIsland::Of(C)) return;
+	TArray<FVector4> Rocks; // what lies there already: middle, and how near a bed may come
+	for (TActorIterator<AStaticMeshActor> A(C->GetWorld());A;++A) if (A->Tags.Contains("Rim")) Rocks.Add(FVector4(A->GetActorLocation(),190+90*A->GetActorScale3D().X));
+	for (TActorIterator<AWWResourceNode> A(C->GetWorld());A;++A) Rocks.Add(FVector4(A->GetActorLocation(),A->Item=="Wood"?230:200+110*A->GetActorScale3D().X));
+	auto Clear=[&](FVector P)
+	{
+		if (Rocks.ContainsByPredicate([&](const FVector4& R){return FVector::DistSquared2D(FVector(R),P)<R.W*R.W;})) return false;
+		const auto* Brook=AWWStream::Of(C,P);
+		return !(Brook&&Brook->By(P,Wide+40))&&!OnTrail(P,150);
+	};
+	struct FLay{FName Item;FTransform Lie;};
+	TArray<FLay> Lay;
+	auto Free=[&](FVector P){return !Lay.ContainsByPredicate([&](const FLay& L){return FVector::DistSquared2D(L.Lie.GetLocation(),P)<Apart*Apart;});};
+
+	// Clay is dug from the bank by hand; beside each bank, where the ground is level, is now a bed of it too. They come last in the
+	// list: the miners of older saves know their beds by the place.
+	const int32 Before=Deposits.Num();
+	int32 Banks=0;
+	if (Model("LodeClay")) for (const FVector& Bank:ClayAt)
+	{
+		if (Deposits.ContainsByPredicate([&](const FGXDeposit& D){return D.Item=="Clay"&&FVector::DistSquared2D(D.Pos,Bank)<FMath::Square(D.Radius+100.);})) continue;
+		Banks++;
+		bool bFound=false;
+		for (int32 I=0;I<72&&!bFound;I++) // round it, further out each time
+		{
+			const FVector P=Land(Bank+FRotator(0,30.f*(I%12)+11*(I/12),0).Vector()*(520+190*(I/12)));
+			FTransform Lie;
+			if (P.Z<-1000000||FVector::DistSquared2D(P,Origin)<1300.*1300||!Clear(P)||!Free(P)||!LodeLie(P,FRandomStream(I).FRandRange(0.f,360.f),Lie)) continue;
+			if (Deposits.ContainsByPredicate([&](const FGXDeposit& D){return FVector::DistSquared2D(D.Pos,P)<FMath::Square(D.Radius+400.);})) continue;
+			Deposits.Add({"Clay",P,430});
+			Lay.Add({"Clay",Lie});
+			bFound=true;
+		}
+		if (!bFound) UE_LOG(LogTemp,Warning,TEXT("GENESIS no level place for a bed of clay by the bank at %s"),*Bank.ToCompactString());
+	}
+	for (int32 N=0;N<Before;N++)
+	{
+		const FGXDeposit D=Deposits[N];
+		if (D.Item=="Oil"||D.Key=="ShaftBed"||!Model(*(TEXT("Lode")+D.Item.ToString()))) continue;
+		FRandomStream R(int32(D.Pos.X)*7^int32(D.Pos.Y));
+		int32 Here=0;
+		// The middle first, then rings; a small deposit has one, a wide one half a dozen.
+		const int32 Most=D.Radius>1200?6:D.Radius>800?4:2;
+		for (int32 I=0;I<60&&Here<Most;I++)
+		{
+			const double Far=FMath::Max(0.,FMath::Min(1.,(I+R.FRand())/36.))*FMath::Max(0.,D.Radius*.92-Wide*.6);
+			const FVector P=Land(D.Pos+FRotator(0,R.FRandRange(0.f,360.f),0).Vector()*Far);
+			const float Heading=R.FRandRange(0.f,360.f);
+			FTransform Lie;
+			if (P.Z<-1000000||FMath::Abs(P.Z-D.Pos.Z)>900||!Clear(P)||!Free(P)||!LodeLie(P,Heading,Lie)) continue;
+			Lay.Add({D.Item,Lie});Here++;
+		}
+		if (!Here) UE_LOG(LogTemp,Display,TEXT("GENESIS no bed of rock fits into the deposit of %s at %s"),*D.Item.ToString(),*D.Pos.ToCompactString());
+	}
+	// Every place was measured before the first was laid, or one would lie on the rim of another.
+	for (const auto& L:Lay)
+	{
+		const FVector P=L.Lie.GetLocation();
+		const FVector Seat1=P+FVector(0,0,Seat);
+		bool bHeld=false;
+		EachPiece([&](const FGXUnit& U){bHeld|=FVector::DistSquared2D(U.Pos,P)<460.*460&&!(U.Big&&FVector::DistSquared2D(U.Pos,Seat1)<150.*150)&&FMath::Abs(U.Pos.Z-P.Z)<700;});
+		if (bHeld) continue;
+		auto* A=Spawn(*(TEXT("Lode")+L.Item.ToString()),P,0);
+		A->SetActorTransform(L.Lie);
+		A->Tags.Add("Lode");
+		ClearWood(P,Wide-60);
+		ALandscapeProxy::AddExclusionBox(A,FBox(P-FVector(240,240,100),P+FVector(240,240,100))); // the land's own grass; what stands in the cracks at the rim may stay
+		Lodes.Add({L.Item,Seat1,A});
+	}
+	UE_LOG(LogTemp,Display,TEXT("GENESIS lodes: %d of %d places, %d of %d clay banks have one"),Lodes.Num(),Lay.Num(),Deposits.Num()-Before,Banks);
+}
+bool UGenesisSession::LodeTaken(const FGXLode& L) const
+{
+	bool bAny=false; // a planned one holds its bed too
+	EachPiece([&](const FGXUnit& U){bAny|=U.Kind=="Miner"&&FVector::DistSquared2D(U.Pos,L.Seat)<200.*200;});
+	return bAny;
+}
+// The bed of rock that a miner in hand goes to by itself: free, within reach, and nearest to where the player looks. It stays there while
+// he looks about; only another bed that he turns to, or walking away, lets go.
+const UGenesisSession::FGXLode* UGenesisSession::LodeAhead() const
+{
+	const FVector Eye=C->Camera->GetComponentLocation(),Look=C->Camera->GetForwardVector();
+	const FGXLode* Best=nullptr;
+	double Most=.45; // the cosine: some sixty degrees to each side
+	for (const auto& L:Lodes)
+	{
+		const FVector Off=L.Seat-Eye;
+		if (Off.SizeSquared()>FMath::Square(WWLode::Pull)) continue;
+		const double Flat1=Off.Size2D(),Ahead=Flat1<250?1:(Off.GetSafeNormal2D()|Look.GetSafeNormal2D()); // standing on it is near enough
+		if (Ahead<=Most||LodeTaken(L)) continue;
+		Most=Ahead;Best=&L;
+	}
+	return Best;
+}
+const UGenesisSession::FGXLode* UGenesisSession::LodeFor(FVector P) const
+{
+	const FGXDeposit* D=DepositAt(P);
+	const FGXLode* Best=nullptr;
+	double Near=1e18;
+	for (const auto& L:Lodes)
+	{
+		const double Off=FVector::DistSquared2D(L.Seat,P);
+		if (Off>=Near||(Off>FMath::Square(WWLode::Wide)&&(!D||L.Item!=D->Item||FVector::DistSquared2D(L.Seat,D->Pos)>FMath::Square(double(D->Radius))))||LodeTaken(L)) continue;
+		Near=Off;Best=&L;
+	}
+	return Best;
+}
+// The nearest free one to a rock that no pickaxe breaks, and how far from the player it is.
+const UGenesisSession::FGXLode* UGenesisSession::LodeBy(FVector P,double& Off) const
+{
+	const FGXLode* Best=nullptr;
+	double Near=6000;
+	for (const auto& L:Lodes) if (const double Far=FVector::Dist2D(L.Seat,P);Far<Near&&!LodeTaken(L)) {Near=Far;Best=&L;}
+	if (Best) Off=FVector::Dist2D(Best->Seat,C->GetActorLocation());
+	return Best;
+}
+// Does something that is not a miner stand on a bed here? It would be in the way of one.
+const UGenesisSession::FGXLode* UGenesisSession::LodeUnder(FVector P,double Reach) const
+{
+	return Lodes.FindByPredicate([&](const FGXLode& L){return FVector::DistSquared2D(L.Seat,P)<FMath::Square(WWLode::Wide*.8+Reach)&&FMath::Abs(L.Seat.Z-P.Z)<150;});
+}
+bool UGenesisSession::Lode(const AActor* A) const {return A&&A->ActorHasTag("Lode");}
+
+// ---- the miner at work
+void UGenesisSession::DressMiner(const FGXUnit& U,FGXVisual& V)
+{
+	using namespace WWLode;
+	const FRotator Face(0,U.Yaw,0);
+	V.Part=Spawn("MinerHead",U.Pos+Face.RotateVector(FVector(Hole,0,0)),U.Yaw,false);
+	auto* Head=V.Part->GetStaticMeshComponent();
+	auto Hang=[&](AActor* On,UStaticMesh* Mesh,const FTransform& At)
+	{
+		auto* M=NewObject<UStaticMeshComponent>(On);
+		M->SetMobility(EComponentMobility::Movable);
+		M->SetStaticMesh(Mesh);
+		M->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		M->SetGenerateOverlapEvents(false);
+		M->SetCastShadow(false);
+		M->SetupAttachment(On->GetRootComponent());
+		M->SetRelativeTransform(At);
+		M->RegisterComponent();
+		return M;
+	};
+	V.Turns=Hang(V.Part.Get(),Model("MinerAuger"),FTransform::Identity);
+	Head->SetCastShadow(true);
+	if (Model("MinerWheel")) V.Wheel=Hang(V.Body.Get(),Model("MinerWheel"),FTransform(FVector(101,-57,96)));
+	V.Lumps.Reset();
+	for (int32 I=0;I<Lumps;I++)
+	{
+		auto* M=Hang(V.Body.Get(),Model(U.Mined()),FTransform(FRotator(37*I,71*I,0),FVector::ZeroVector,FVector(1)));
+		M->SetVisibility(false);
+		V.Lumps.Add(M);
+	}
+	V.Drill=FMath::Frac(U.Id*.37f); // no two in step
+}
+// The drill bites its way down, turning, and comes up again quickly; the ore rides up the trough; dust stands over the hole.
+void UGenesisSession::Drill(float Dt)
+{
+	using namespace WWLode;
+	const FVector Eye=C->Camera->GetComponentLocation();
+	const bool bDust=UWWUserSettings::Get()->GetVisualEffectQuality()>0;
+	DustClock+=Dt;
+	const bool bPuff=bDust&&DustClock>.45f;
+	if (bPuff) DustClock=0;
+	TArray<TPair<double,int32>> Dusty;
+	for (int32 I:S->Machines)
+	{
+		if (!Bodies.IsValidIndex(I)||!S->Units.IsValidIndex(I)||!S->Units[I].Big||S->Units[I].Kind!="Miner") continue;
+		const auto& U=S->Units[I];
+		auto& V=Bodies[I];
+		auto* Head=V.Part.Get();
+		if (!Head||!V.Turns.IsValid()) continue;
+		const double Off=FVector::DistSquared(U.Pos,Eye);
+		const bool Near=Off<4000.*4000,Runs=U.Live&&U.Busy;
+		auto* Case=Head->GetStaticMeshComponent();
+		if (bool(Case->CastShadow)!=Near) {Case->SetCastShadow(Near);V.Turns->SetCastShadow(Near);}
+		const bool Rides=Near&&Off<3000.*3000;
+		if (V.Lumps.Num()&&V.Lumps[0].IsValid()&&V.Lumps[0]->GetVisibleFlag()!=Rides) for (auto& M:V.Lumps) if (M.IsValid()) M->SetVisibility(Rides);
+		if (!Runs||Off>12000.*12000) continue; // from so far away nobody sees it turn
+		V.Drill=FMath::Frac(V.Drill+Dt/11);
+		const float Down=V.Drill<.8f?FMath::Pow(V.Drill/.8f,.85f):1-FMath::SmoothStep(0.f,1.f,(V.Drill-.8f)/.2f);
+		const bool Bites=V.Drill<.8f;
+		const FRotator Face(0,U.Yaw,0);
+		const FVector Hole1=U.Pos+Face.RotateVector(FVector(Hole,0,0));
+		const float Shake=Near&&Bites?.35f*FMath::Sin(S->Time*61+U.Id):0; // it does not go through rock quietly
+		Head->SetActorLocation(Hole1-FVector(0,0,Plunge*Down)+Face.RotateVector(FVector(0,Shake,0)));
+		V.Turns->AddLocalRotation(FRotator(0,Dt*(Bites?310:120),0));
+		if (Near&&V.Wheel.IsValid()) V.Wheel->AddLocalRotation(FRotator(-Dt*410,0,0));
+		if (Rides)
+		{
+			// From the hole to the mouth of the crusher, as the trough of the model lies.
+			const FVector A(Hole+40,0,31),B(88,0,130);
+			V.Ride=FMath::Frac(V.Ride+Dt*U.Rate()*.28f);
+			for (int32 J=0;J<V.Lumps.Num();J++) if (V.Lumps[J].IsValid())
+			{
+				const float T=FMath::Frac(V.Ride+float(J)/Lumps);
+				V.Lumps[J]->SetRelativeLocation(FMath::Lerp(A,B,T)+FVector(0,((J*5)%7-3)*2.2,0));
+				const float Size=FMath::Min(1.f,FMath::Min(T,1-T)*9)*(.75f+.09f*((J*3)%5)); // comes out of the hole and goes into the mouth, not out of nothing
+				V.Lumps[J]->SetRelativeScale3D(FVector(FMath::Max(.01f,Size)));
+			}
+		}
+		if (bPuff&&Bites&&Near) Dusty.Emplace(Off,I);
+	}
+	Dusty.Sort([](const auto& A,const auto& B){return A.Key<B.Key;});
+	for (int32 N=0;N<FMath::Min(3,Dusty.Num());N++)
+	{
+		const auto& U=S->Units[Dusty[N].Value];
+		const FName Of=U.Mined();
+		const FLinearColor Dust=Of=="Coal"?FLinearColor(.05f,.05f,.05f,.16f):Of=="IronOre"?FLinearColor(.36f,.20f,.13f,.13f):Of=="Clay"?FLinearColor(.42f,.24f,.15f,.12f):Of=="Sulfur"?FLinearColor(.62f,.54f,.22f,.12f):Of=="Salt"||Of=="Quartz"?FLinearColor(.74f,.72f,.69f,.12f):FLinearColor(.44f,.39f,.32f,.12f);
+		WWPuff(C,U.Pos+FRotator(0,U.Yaw,0).RotateVector(FVector(Hole+FMath::FRandRange(-26.f,26.f),FMath::FRandRange(-26.f,26.f),24)),Dust,1.25f,2,.6f);
+	}
+}
+
+// ---- check.ps1 era
+void UGenesisSession::LodeTest()
+{
+#if !UE_BUILD_SHIPPING
+	auto Expect=[&](bool Good,const FString& What){if (Good) {UE_LOG(LogTemp,Display,TEXT("GENESIS LODE ok: %s"),*What);} else {UE_LOG(LogTemp,Error,TEXT("GENESIS LODE FAIL: %s"),*What);}};
+	for (FName Item:{FName("IronOre"),FName("CopperOre"),FName("Coal"),FName("Stone"),FName("Clay")})
+		Expect(Lodes.ContainsByPredicate([&](const FGXLode& L){return L.Item==Item;}),TEXT("a bed of rock of ")+Item.ToString());
+	for (const auto& D:Deposits) if (D.Item!="Oil"&&D.Key!="ShaftBed"&&!LodeFor(D.Pos)) UE_LOG(LogTemp,Warning,TEXT("GENESIS LODE no free bed in the deposit of %s at %s"),*D.Item.ToString(),*D.Pos.ToCompactString());
+	const FGXLode* Bed=Lodes.FindByPredicate([&](const FGXLode& L){return L.Item=="Clay"&&!LodeTaken(L);});
+	if (!Bed) return;
+	const FVector Seat1=Bed->Seat;
+	const FGXDeposit* In=DepositAt(Seat1);
+	Expect(In&&In->Item=="Clay",TEXT("the bed lies in a deposit of clay"));
+	Expect(FMath::Abs(Land(Seat1).Z-Seat1.Z)<22,FString::Printf(TEXT("the rock carries the miner: it is at %.0f cm of its seat"),Land(Seat1).Z-Seat1.Z));
+	const FName Was=Building,WasFault=Fault;const FVector WasPlace=Placement;const int32 WasUnit=Unit,First=S->Units.Num();
+	AddUnit("Miner",Seat1,0,0,0,true);
+	auto& Made=S->Units.Last();Made.Ore=In?In->Item:NAME_None;
+	Expect(Made.Big&&Bodies.Last().Turns.IsValid()&&Made.Mined()=="Clay",TEXT("a miner on it is the big one and digs clay"));
+	Expect(LodeTaken(*Lodes.FindByPredicate([&](const FGXLode& L){return L.Seat==Seat1;})),TEXT("and takes the bed"));
+	FVector Way;
+	Expect(FMath::IsNearlyEqual((Gate(Made,true,0,Way)-Made.Pos).Size2D(),150,.5),TEXT("its belt begins under the hood"));
+	AddUnit("Miner",Seat1+FVector(0,0,3000),0);
+	Expect(!S->Units.Last().Big&&S->Units.Last().Kind=="Miner",TEXT("one of an older save stays small"));
+	while (S->Units.Num()>First) {Unit=S->Units.Num()-1;Remove();}
+	Building="Miner";Fault=NAME_None;Placement=Origin;
+	if (!DepositAt(Origin)) Expect(WhyNotHere().Contains(TEXT(" m"))||!CanMake(*S->Def("Miner")),TEXT("off the beds it says how far the nearest is: ")+WhyNotHere());
+	Building=Was;Fault=WasFault;Placement=WasPlace;Unit=WasUnit;
+#endif
+}

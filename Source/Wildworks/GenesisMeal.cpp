@@ -192,14 +192,15 @@ void UGenesisSession::Spits(int32 I)
 		if (!Stick)
 		{
 			if (!Mesh) continue;
-			// Planted outside the stones, leaning in over the embers.
-			const double Turn1=FMath::DegreesToRadians(22.+45*(N*3%Ring));
-			const FVector Out1(FMath::Cos(Turn1),FMath::Sin(Turn1),0);
+			// Stuck into the ground outside the stones, all leaning in over the embers at the same slope. At these eight places none of
+			// them goes through a stone (measured on GX_Campfire; measure again if its ring changes).
+			const double Turn1=FMath::DegreesToRadians(44.+45*(N*3%Ring));
+			const FVector Out1(FMath::Cos(Turn1),FMath::Sin(Turn1),0),Up1=FVector(0,0,.743)-Out1*.669;
 			Stick=NewObject<UStaticMeshComponent>(V.Body.Get());
 			Stick->SetMobility(EComponentMobility::Movable);
 			Stick->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 			Stick->SetupAttachment(Root1);
-			Stick->SetRelativeTransform(FTransform(FRotationMatrix::MakeFromZX(FVector(0,0,.72)-Out1*.69,FVector(-Out1.Y,Out1.X,0)).ToQuat(),Out1*62-FVector(0,0,8)));
+			Stick->SetRelativeTransform(FTransform(FRotationMatrix::MakeFromZX(Up1,FVector(-Out1.Y,Out1.X,0)).ToQuat(),Out1*62-Up1*5));
 			Stick->ComponentTags.Add("Spit");
 			Stick->RegisterComponent();
 		}

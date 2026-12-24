@@ -97,7 +97,7 @@ void UGenesisSession::PhotoTick()
 	PC->GetInputMouseDelta(TurnX,TurnY);
 	const float Slow=UWWUserSettings::Get()->MouseSensitivity*3*FMath::Min(1.f,PhotoLens/90);
 	FRotator Look=Eye->GetActorRotation();
-	Look.Yaw+=TurnX*Slow;Look.Pitch=FMath::Clamp(FRotator::NormalizeAxis(Look.Pitch)+TurnY*Slow,-88.,88.);Look.Roll=0;
+	Look.Yaw+=TurnX*Slow;Look.Pitch=FMath::Clamp(FRotator::NormalizeAxis(Look.Pitch)+TurnY*(UWWUserSettings::Get()->bInvertY?-Slow:Slow),-88.,88.);Look.Roll=0;
 	if (bScout) {Eye->GetCameraComponent()->PostProcessSettings=C->Camera->PostProcessSettings;Eye->SetActorLocationAndRotation(ScoutAt,Look);return;} // ScoutTick flies it
 	auto Held1=[&](FName Id){return PC->IsInputKeyDown(WWKey(Id))?1.:0.;};
 	const FVector Go=Look.Vector()*(Held1("Forward")-Held1("Back"))+FRotationMatrix(Look).GetUnitAxis(EAxis::Y)*(Held1("Right")-Held1("Left"))+FVector(0,0,Held1("Jump")-Held1("Crouch"));

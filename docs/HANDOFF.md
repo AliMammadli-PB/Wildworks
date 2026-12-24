@@ -14,7 +14,7 @@ Bu faylı yeni Claude sessiyasına ver: "docs/HANDOFF.md oxu və davam et".
 - **Testerin 0.9.1 tapıntıları (71, 74, 78, 79, 82)**: tikilinin altında heç nə bitmir (`Tidy`, GenesisWild.cpp: landşaft otu `AddExclusionBox` ilə kəsilir, rənglənmiş bitkilər və adanın öz bitkiləri götürülür; tonqal və sobanın ətrafı 70 sm); külüng və ya
   balta çatmayanda yazı "Yaxınlaş" deyir (`TooFar`, alətin `Reach` ölçüsü); tonqal tapşırığı yalnız od yananda sayılır (`Seen` içində `FireLit`); düzəltmə düyməsinə tez kliklər itmir (`MakeLeft`); kompas geniş açılanda məqsəd lövhəsi gizlənir.
 - **Yemək** (`GenesisMeal.cpp`, `Art/blender/meal.py`, Alinin 24 dekabr qeydi): çantada yeməyə klik edəndə "Ye" çıxır, çiy ət və balıqda yanında "Qızart" (yaxın tonqala odunu ilə birgə qoyur). Yeyəndə pəncərə bağlanır, sol əl yeməyi ağıza aparır, model hər dişləmdə dəyişir. Tonqalın ətrafında ət və balıq çubuqlarda bişir (`Spits`, ən çoxu 8, işıqsız və toqquşmasız).
-  `make_world.ps1 -Only found_import` lazımdır (11 yeni GLB; onsuz əldə çantadakı model görünür). Yoxlama: `check.ps1 -Only era,camp`. Oyunda bax: sol əlin tutuşu və yeməyin ekrandakı yeri (`PoseMeal`: `Rest1`, `Lips`), çubuqların daşların arasında durması, balta əldə olanda yemək. Unreal-da hələ yığılmayıb.
+  `make_world.ps1 -Only found_import` lazımdır (11 yeni GLB və yenilənmiş `GX_Campfire`, `GX_Embers`; onsuz əldə çantadakı model görünür). Yoxlama: `check.ps1 -Only era,camp`. Oyunda bax: sol əlin tutuşu və yeməyin ekrandakı yeri (`PoseMeal`: `Rest1`, `Lips`), çubuqların daşların arasında durması, balta əldə olanda yemək. Unreal-da hələ yığılmayıb.
 - **Əvvəl ev, sonra axtarış** (Ali, 24 dekabr; `design/ssenari-yeni/ilk-saatlar.md`): `S->SearchAt` evdən (və ya üç tələdən) sonrakı ilk səhər, Mis dövründə və ya üçüncü səhər başlayır (`SearchTick`). Dostların səhifələri `MayLie` ilə bir-bir qoyulur. Yeni mətnlər (`hekaye-2.md`) Alinin razılığını gözləyir, ona görə başlanğıcdakı radio hələ köhnədir.
 - **Soba ocaq kimi yanır**: 10 parçaya qədər, hərəsi 4 s (`SmeltSeconds`), haqqı qoyanda ödənilir, sökəndə qayıdır.
 
@@ -327,7 +327,8 @@ Plan: oyun dizaynerinin yazısı `design/spec-after-0.7.0.md` (layihə qovluğun
   - Sınaq: `-gxfell=N -gxfellround=90` (hər zərbə 90 dərəcə yandan), `-gxfellbig` (yalnız qalın ağac).
 - **Borular** `GenesisWorld.cpp` → `Pour`, `Head`: boruda `Fluid` və `Fill` var; dolu boru tez verir, yavaş alır. Maşın mayeni 20 m, təzyiq nasosu (`Booster`)
   40 m qaldırır, çən (`Tank`, 400) öz səviyyəsi qədər; iki çən arasında axın hər iki tərəfə gedir. Köhnə yaddaşda borunun yükü `Fill`-ə keçir.
-- **Köçürmə** `GenesisPlan.cpp`: maşına bax, Z: 12 m ətrafı (40 hissəyə qədər) xətləri ilə birlikdə surət olur; sol düymə qurur, R döndərir. Dəmir dövründən.
+- **Köçürmə** `GenesisPlan.cpp`: maşına bax, Z: 12 m ətrafı (40 hissəyə qədər) xətləri ilə birlikdə surət olur; sol düymə qurur, təkər və ya R döndərir. Dəmir dövründən.
+- **Tikinti planı** `GenesisSite.cpp`: material çatmayanda klik şəffaf plan qoyur (`S->Sites`, `Units`-dən ayrı), E bir-bir, klik hamısını əlavə edir, X qaytarır; dolanda eyni Id ilə əsl bina olur. Görünüşü `M_Hologram` (`Tools/hologram.py`, PC-də bir dəfə işlədilməlidir, yoxsa köhnə `M_Preview` görünür), aşağıdakı panel `DrawBuildBar` (menyuların `GenesisPaint.h` köməkçisi ilə). Təkər hər şeyi döndərir (15°, ev hissələri 90°), Shift+təkər platformanın hündürlüyü və damın növüdür. Sınaq: `PlotTest` (`GENESIS SITES`).
 - **Sonluq**: nüvə hazır olanda `bAsk`, 1 və ya 2 (`Choose`): `Path` 1 maşınlar +25 % sürət, 2 elektrik -30 %. Sonuncu mesaj da fərqlidir (`TaleOf`).
 - **Sonluqdan sonra** (`Age()` = 9): `Fusion` (600 kW, su), `Synth` (kapsul, mühərrik, kompüter), `Seed`.
 - **Dövrlərdə ikinci yol**: `FGXGoal::Or`, `OrCount`.
@@ -507,4 +508,6 @@ Plan: oyun dizaynerinin yazısı `design/spec-after-0.7.0.md` (layihə qovluğun
   Miqdar 1/10/yarısı/hamısı (`PackMuch`). Silmək iki klikdir. Yerə atılan yığın bir əşyadır, sayı `Drop.Output[0].Count`-dadır.
 - **Sandıq (GenesisChest.cpp):** E sandığın pəncərəsini açır: solda sandıq (400), sağda çanta. Klik seçilən miqdarı, sürükləmək hamısını keçirir; `1` hamısını
   götürür, `2` burada olanlardan hamısını qoyur. Əl ilə hər dəyişiklik bir `ChestMove()`-dan keçir (co-op üçün). Pəncərə `bPack` + `ChestOpen`-dir. Sınaq: `ChestTest`.
+- **Pəncərələrin görünüşü (GenesisWare.h):** çanta, dəzgah, soba və sandıq pəncərələri `GenesisPaint.h` üstündəki `FGXWare` ilə çəkilir: xana, düymə, say, səhifə.
+  Pəncərədə ən çox bir mis rəngli düymə olur. Klikin yeri (`FLay`, `FChestLay`) çəkilişdən ayrıdır: ikisi birlikdə dəyişməlidir.
 - **Sınaq:** `Tools\check.ps1 -Only era,body,camp`; çanta yoxlamaları EraTest-in içindədir. `-gxkit` çantanın həddini söndürür. Siçanla sürükləməyə əl ilə baxılmalıdır.

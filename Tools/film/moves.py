@@ -190,6 +190,15 @@ def m16():
         br = breathe(t, 3.6); see = ease((t - 1.6) / 1.1); a.play(f, more=plus(quiet(t, 951, 1.2), dict(spine__001=(.6 * nz(t, 955, .3), 0, .8 * nz(t, 956, .25)), spine__006=(-7 * (1 - see), -9 * (1 - see), 0))), breath=br); flows(f, 'Sea', (.8 * t, 1.6 * t, .5 * t)); cam.at(f, t, .012, .16, 107, move=(0, .22 * ease(t / 6), -.30 * t / 6))
     return 6., frame
 MOVES = {k: v for k, v in list(globals().items()) if k[0] == 'm' and k[1:3].isdigit()}
+def ship(folder, k):
+    """One .blend for play.py, its pictures once for all shots in folder/lib."""
+    import hashlib, shutil
+    lib = os.path.join(folder, 'lib'); os.makedirs(lib, exist_ok=True); out = os.path.join(folder, k + '.blend'); bpy.ops.wm.save_as_mainfile(filepath=out, compress=True)
+    for i in D.images:
+        p = bpy.path.abspath(i.filepath)
+        if i.packed_file or i.source != 'FILE' or not os.path.exists(p): i.packed_file or i.source != 'FILE' or print('no file for', i.name, flush=True); continue
+        q = hashlib.md5(open(p, 'rb').read()).hexdigest()[:12] + os.path.splitext(p)[1].lower(); os.path.exists(os.path.join(lib, q)) or shutil.copy(p, os.path.join(lib, q)); i.filepath = '//lib/' + q
+    bpy.ops.wm.save_as_mainfile(filepath=out, compress=True)
 def main():
     a = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else sys.argv[1:]; opt = lambda k, d: a[a.index('--' + k) + 1] if '--' + k in a else d
     for k in [x for x in a if x in MOVES]:
@@ -208,7 +217,7 @@ def main():
             if m and m.render_levels > 2: m.render_levels = 2
             if m and '--draft' in a: m.render_levels = min(1, m.render_levels)
             if '--draft' in a and o.name.startswith('fuzz'): o.hide_render = True
-        if opt('save', ''): bpy.ops.file.pack_all(); bpy.ops.wm.save_as_mainfile(filepath=opt('save', ''), compress=True); print('saved', flush=True)
+        if opt('save', ''): ship(opt('save', ''), k); print('saved', k, flush=True); continue
         q = opt('border', ''); r.use_border = r.use_crop_to_border = bool(q); (r.border_min_x, r.border_max_x, r.border_min_y, r.border_max_y) = map(float, q.split(',')) if q else (0, 1, 0, 1); out = opt('out', '/tmp/film/mv/' + k); os.makedirs(out, exist_ok=True); L = [int(x) for x in opt('frames', '').split(',') if x] or range(int(opt('from', 0)), min(N, int(opt('to', N - 1)) + 1), int(opt('step', 1)))
         for i in L:
             p = os.path.join(out, f'{i:04d}.png')

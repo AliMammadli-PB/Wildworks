@@ -34,6 +34,10 @@ public:
 	UPROPERTY(config) int32 AdaptiveFPS = 0;
 	float AdaptiveScale = 0; // the render scale it is using now, in percent; 0 = the player's own
 	void Adapt(float FPS);
+	// The light that things throw on one another is drawn a step coarser for now, because the card falls behind (Adapt): a tenth faster, and hardly seen.
+	bool bLean = false;
+	void Lean(bool bOn);
+	virtual void SaveSettings() override; // the engine writes down what is set, not what was chosen: never the coarser step
 	/** 0 English, 1 Azerbaijani, 2 Turkish. */
 	UPROPERTY(config) int32 Language = 0;
 	/** Keys the player moved, as "Crouch=LeftControl"; an action that is not listed is on its default key. */

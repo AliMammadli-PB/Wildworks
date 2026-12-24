@@ -71,8 +71,9 @@ void UGenesisSession::Furnish(const FGXUnit& U,FGXVisual& V)
 		auto* Mesh=V.Body->GetStaticMeshComponent();
 		if(!Skin||!Mesh->GetStaticMesh())return;
 		const FVector Half=Mesh->GetStaticMesh()->GetBounds().BoxExtent;
-		const double Wide=FMath::Clamp((Half.X+Half.Y)*.95,70.,170.); // the picture has a machine of half its width in the middle
+		const double Wide=FMath::Clamp((Half.X+Half.Y)*1.45,100.,250.); // the picture has a machine of half its width in the middle; what shows is a good step wide all round
 		Mesh->bReceivesDecals=false;Mesh->MarkRenderStateDirty(); // it lies on the ground, not on the machine
+		UE_LOG(LogTemp,Verbose,TEXT("GENESIS stain: %s under %s, %.0f cm each way"),*Kind,*U.Kind.ToString(),Wide);
 		if(auto* Mark=UGameplayStatics::SpawnDecalAttached(Skin,FVector(24,Wide,Wide),Mesh,NAME_None,V.Body->GetActorLocation(),FRotator(-90,V.Body->GetActorRotation().Yaw+90.f*(U.Id%4),0),EAttachLocation::KeepWorldPosition))Mark->SetFadeScreenSize(.012f);
 		return;
 	}

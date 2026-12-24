@@ -40,6 +40,19 @@ static void GeometryDetail(const UGameUserSettings* Settings)
 // Adaptive resolution, called about twice a second with the smoothed frame rate. The engine's own dynamic resolution
 // does not run on Vulkan, so this moves the render scale itself: down 5 % when under the target, back up when well over.
 // ponytail: steps on a timer, no GPU-time prediction; switch to r.DynamicRes if the Vulkan RHI ever supports it.
+void UWWUserSettings::Lean(bool bOn)
+{
+	bLean = bOn;
+	const int32 Chose = GetGlobalIlluminationQuality(), Want = bOn ? FMath::Min(Chose, 2) : Chose;
+	if (auto* Light = IConsoleManager::Get().FindConsoleVariable(TEXT("sg.GlobalIlluminationQuality")); Light && Light->GetInt() != Want) Light->SetWithCurrentPriority(Want);
+}
+void UWWUserSettings::SaveSettings()
+{
+	const bool bWas = bLean;
+	if (bWas) Lean(false);
+	Super::SaveSettings();
+	if (bWas) Lean(true);
+}
 void UWWUserSettings::Adapt(float FPS)
 {
 	auto* SP = IConsoleManager::Get().FindConsoleVariable(TEXT("r.ScreenPercentage"));
@@ -54,7 +67,7 @@ void UWWUserSettings::Adapt(float FPS)
 		if (auto* Reflex = IConsoleManager::Get().FindConsoleVariable(TEXT("t.Streamline.Reflex.Enable")); Reflex && Frames) Reflex->Set(1, ECVF_SetByGameSetting); // made-up frames add delay; Reflex takes it back
 	}
 	// DLSS draws fewer pixels and rebuilds the rest, so it owns the render scale; the adaptive steps below stand down. With a frame rate to hold,
-	// it goes from the player's own mode to the next one down where the card falls behind (thick wood on a 4K screen), and back where there is room.
+	// it takes first a step of the thrown back light, then goes from the player's own mode to the next one down where the card falls behind (thick wood on a 4K screen), and back where there is room.
 	if (auto* Enable = IConsoleManager::Get().FindConsoleVariable(TEXT("r.NGX.DLSS.Enable")))
 	{
 		static const float Scale[] = { 0, 100, 66.7f, 58, 50 };
@@ -63,17 +76,29 @@ void UWWUserSettings::Adapt(float FPS)
 		if (Mode)
 		{
 			static int32 Down = 0, Chosen = 0, Late = 0, Room = 0;
-			if (Chosen != Mode || AdaptiveFPS <= 0) { Chosen = Mode; Down = Late = Room = 0; }
+			if (Chosen != Mode || AdaptiveFPS <= 0) { Chosen = Mode; Down = Late = Room = 0; if (bLean) Lean(false); }
 			if (AdaptiveFPS > 0 && !(GShaderCompilingManager && GShaderCompilingManager->IsCompiling()))
 			{
 				const int32 Lowest = FMath::Max(Mode, (GetScreenResolution().Y > 0 ? GetScreenResolution().Y : GetDesktopResolution().Y) > 1440 ? 4 : 3); // half the pixels' width is enough only on a 4K screen
 				const float Took = FPlatformTime::ToMilliseconds(RHIGetGPUFrameCycles()), Able = Took > .5f ? FMath::Max(FPS, 1000.f / Took) : FPS;
 				// How much longer a frame would take one mode up: six tenths of its time go with the number of pixels.
-				const float Dearer = Down ? 1 + .6f * (FMath::Square(Scale[Mode + Down - 1] / Scale[Mode + Down]) - 1) : 1;
-				Late = Able < AdaptiveFPS * .92f ? Late + 1 : 0;
-				Room = Down && Able > AdaptiveFPS * 1.1f * Dearer ? Room + 1 : 0;
-				if (Late >= 4 && Mode + Down < Lowest) { Down++; Late = Room = 0; }
-				else if (Room >= 12) { Down--; Late = Room = 0; }
+				const float Dearer = Down ? 1 + .6f * (FMath::Square(Scale[Mode + Down - 1] / Scale[Mode + Down]) - 1) : 1.1f;
+				const bool bLight = !bLean && GetGlobalIlluminationQuality() > 2;
+				Late = Able < AdaptiveFPS * .94f ? Late + 1 : 0;
+				Room = (Down || bLean) && Able > AdaptiveFPS * 1.1f * Dearer ? Room + 1 : 0;
+				if (Late >= 4 && (bLight || Mode + Down < Lowest))
+				{
+					if (bLight) { Lean(true); UE_LOG(LogTemp, Display, TEXT("WW DLSS: the light a step coarser, %.0f fps, %d to hold"), FPS, AdaptiveFPS); }
+					else Down++;
+					Late = Room = 0;
+				}
+				else if (Room >= 12)
+				{
+					if (Down) Down--;
+					else { Lean(false); UE_LOG(LogTemp, Display, TEXT("WW DLSS: the light as chosen, %.0f fps, %d to hold"), FPS, AdaptiveFPS); }
+					Late = Room = 0;
+				}
+				else if (bLean) Lean(true); // the menu may have set it anew
 			}
 			if (const float Share = Scale[Mode + Down]; AdaptiveScale != Share)
 			{
@@ -83,6 +108,7 @@ void UWWUserSettings::Adapt(float FPS)
 			return;
 		}
 	}
+	if (bLean) Lean(false);
 	if (AdaptiveFPS <= 0) { if (AdaptiveScale != Mine) SP->Set(AdaptiveScale = Mine, ECVF_SetByGameSetting); return; }
 	if (!AdaptiveScale) AdaptiveScale = Mine;
 	if (GShaderCompilingManager && GShaderCompilingManager->IsCompiling()) return; // slowness that passes by itself must not blur the picture

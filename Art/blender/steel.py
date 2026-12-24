@@ -25,7 +25,7 @@ KIND = dict(
     black=dict(c=(.018, .018, .019), worn=0, dirt=.45, r=(.45, .65)), strip=dict(c=(.30, .33, .27), worn=0, dirt=.7, r=(.35, .5)), rubber=dict(c=(.020, .020, .020), worn=0, dirt=.6, r=(.7, .88)), ink=dict(c=(.012, .012, .013), worn=.2, dirt=.3, r=(.4, .6)), sign2=dict(c=(.56, .185, .015), worn=1.05, dirt=.8, r=(.3, .5)), sign=dict(c=(.62, .36, .012), worn=.3, dirt=.45, r=(.35, .5)), alu=dict(c=(.56, .565, .57), worn=0, dirt=.4, r=(.30, .46), metal=.95), brick=dict(c=(.24, .13, .085), worn=0, dirt=.9, r=(.85, .95)), concrete=dict(c=(.30, .29, .27), worn=0, dirt=.95, r=(.82, .95), oil=.38, seep=.10),
     blue2=dict(c=(.10, .125, .14), worn=1.45, dirt=1.25, r=(.45, .7)), yellow2=dict(c=(.46, .235, .018), worn=1.42, dirt=1.15, r=(.42, .68)), zinc2=dict(c=(.33, .34, .335), worn=.78, dirt=.95, r=(.42, .66), metal=.8, spangle=.5), wood3=dict(c=(.235, .185, .135), worn=0, dirt=.6, r=(.75, .95)), grease=dict(c=(.014, .011, .008), worn=0, dirt=.1, r=(.16, .34)),
     weld=dict(c=(.21, .185, .16), worn=0, dirt=.35, r=(.32, .55), metal=.75), bright=dict(c=(.62, .63, .64), worn=0, dirt=.08, r=(.18, .30), metal=.95), tool=dict(c=(.13, .135, .145), worn=0, dirt=.35, r=(.16, .34), metal=.95),
-    hot=dict(c=(.17, .125, .10), worn=.35, dirt=.8, r=(.55, .8), metal=.5), lid=dict(c=(.17, .125, .10), worn=.35, dirt=.45, r=(.55, .8), metal=.5, oil=0., soot=((0, 0, .37), (-.54, 0, .27))), coal=dict(c=(.022, .022, .024), worn=0, dirt=.2, r=(.35, .8)), hazard=dict(c=(.54, .29, .015), worn=1.2, dirt=.85, r=(.38, .62), stripe=9.), copper=dict(c=(.55, .25, .13), worn=0, dirt=.4, r=(.25, .45), metal=.95),
+    hot=dict(c=(.17, .125, .10), worn=.35, dirt=.8, r=(.55, .8), metal=.5), lid=dict(c=(.17, .125, .10), worn=.35, dirt=.45, r=(.55, .8), metal=.5, oil=0., soot=((0, 0, .70), (-.54, 0, .52))), coal=dict(c=(.022, .022, .024), worn=0, dirt=.2, r=(.35, .8)), hazard=dict(c=(.54, .29, .015), worn=1.2, dirt=.85, r=(.38, .62)), hazard2=dict(c=(.022, .022, .023), worn=1.2, dirt=.85, r=(.38, .62)), copper=dict(c=(.55, .25, .13), worn=0, dirt=.4, r=(.25, .45), metal=.95),
     bark=dict(c=(.135, .095, .068), grain=1., worn=0, dirt=.9, r=(.85, .98)), wood=dict(c=(.42, .27, .14), worn=0, dirt=.45, r=(.6, .85)), wood2=dict(c=(.29, .165, .080), worn=0, dirt=.5, r=(.65, .9)), leaf=dict(c=(.034, .075, .026), worn=0, dirt=.25, r=(.6, .85)), leaf2=dict(c=(.085, .115, .030), worn=0, dirt=.2, r=(.6, .85)), soil=dict(c=(.040, .027, .018), worn=0, dirt=.3, r=(.9, .98)))
 made = {}
 def stuff(name, period=None):
@@ -148,10 +148,29 @@ def arc(a, b, c, n=5): a, b, c = map(Vector, (a, b, c)); return [a * (1 - t) ** 
 # ---- from parts to models
 def join(objs, name):
     bpy.ops.object.select_all(action='DESELECT'); [o.select_set(True) for o in objs]; bpy.context.view_layer.objects.active = objs[0]; len(objs) > 1 and bpy.ops.object.join(); o = bpy.context.object; o.name = o.data.name = name; return o
+STRIPE = 9.
+def striped(o): # warning stripes are cut into the faces, not drawn on them: an edge of its own stays sharp however near one stands
+    me = o.data; mine = [i for i, m in enumerate(me.materials) if m and m.name == 'S_hazard']
+    if not mine: return
+    if 'S_hazard2' not in [m.name for m in me.materials if m]: me.materials.append(stuff('hazard2'))
+    black = [m.name if m else '' for m in me.materials].index('S_hazard2'); b = bmesh.new(); b.from_mesh(me); way = Vector((1, 1, 1)); F = [f for f in b.faces if f.material_index in mine]; q = [sum(v.co) for f in F for v in f.verts]; w = STRIPE * .01
+    for i in range(math.floor(min(q) / w), math.ceil(max(q) / w) + 1): # every half of a period, from a quarter on
+        g = [f for f in b.faces if f.material_index in mine]; g = [f for f in g if min(sum(v.co) for v in f.verts) < (i + .5) * w < max(sum(v.co) for v in f.verts)]
+        if g: bmesh.ops.bisect_plane(b, geom=g + list({e for f in g for e in f.edges}) + list({v for f in g for v in f.verts}), dist=1e-6, plane_co=way * (i + .5) * w / 3, plane_no=way)
+    for f in b.faces:
+        if f.material_index in mine and math.floor(sum(f.calc_center_median()) / w - .5) % 2: f.material_index = black
+    b.to_mesh(me); b.free()
 def unwrap(objs, margin=.003): # all of them on one sheet
     bpy.ops.object.select_all(action='DESELECT')
     for o in objs: [o.data.uv_layers.remove(u) for u in list(o.data.uv_layers)]; o.data.uv_layers.new(name='UVMap'); o.select_set(True)
     bpy.context.view_layer.objects.active = objs[0]; bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.smart_project(angle_limit=1.0, island_margin=margin, scale_to_bounds=False)
+    bpy.ops.object.mode_set(mode='OBJECT')
+    for o in objs: # the black stripes lift off the yellow ones, so each is an island with its own border
+        dark = {i for i, m in enumerate(o.data.materials) if m and m.name == 'S_hazard2'}; uv = o.data.uv_layers.active.data
+        for p in o.data.polygons:
+            if p.material_index in dark:
+                for i in p.loop_indices: uv[i].uv.x += 3.
+    bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT')
     bpy.ops.uv.select_all(action='SELECT'); bpy.ops.uv.average_islands_scale(); bpy.ops.uv.pack_islands(rotate=True, margin=margin, shape_method='CONCAVE'); bpy.ops.object.mode_set(mode='OBJECT')
 def copy(o, m): # a copy moved by a matrix, or mirrored
     c = o.copy(); c.data = o.data.copy(); c.data.transform(m); m.determinant() < 0 and c.data.flip_normals(); sc.collection.objects.link(c); return c
@@ -214,7 +233,7 @@ def one(name, out, size=2048): # all parts since the last model, as one with one
     for p in parts: # two faces in one plane bake each other black: every part grows by its own hair's breadth, at most half a millimetre
         lo, hi = (Vector([f(v.co[i] for v in p.data.vertices) for i in range(3)]) for f in (min, max)); c = (lo + hi) / 2; g = rng.uniform(.00005, .0005); k = [1 + 2 * g / max(h - l, .01) for l, h in zip(lo, hi)]; p.data.transform(Matrix.Translation(c) @ Matrix.Diagonal((*k, 1)) @ Matrix.Translation(-c))
     stands = name not in ('Drill', 'Beam', 'Rotor', 'Grab', 'Blades', 'LiftSeg', 'Drone'); [setattr(m.node_tree.nodes['GROUND'].outputs[0], 'default_value', float(stands)) for m in made.values() if m.node_tree.nodes.get('GROUND')]
-    glow = [p for p in parts if p.data.materials[0].name.startswith('GX_')]; dull = [p for p in parts if p not in glow]; parts.clear(); o = join(dull, 'GX_' + name); n = buried(o); unwrap([o], .0018); m = bake([o], name, size, out)
+    glow = [p for p in parts if p.data.materials[0].name.startswith('GX_')]; dull = [p for p in parts if p not in glow]; parts.clear(); o = join(dull, 'GX_' + name); n = buried(o); striped(o); unwrap([o], .0018); m = bake([o], name, size, out)
     for g in glow: glowing(g); wear(g, glow_skin(out))
     wear(o, m); o = join([o] + glow + own, 'GX_' + name); print(f'{name}: {n} faces were buried'); tell(o); o.hide_render = True; o.hide_set(True); return o
 def tell(o):

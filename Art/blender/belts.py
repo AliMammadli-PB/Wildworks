@@ -73,9 +73,9 @@ def leg(H, name): # two posts on levelling feet, tied across; from z 0 down to -
     for a, b in zip(levels, levels[1:]): h = b - a - 6; box((-1.9, 0, (a + b) / 2), (.6, math.hypot(44, h), 3.2), p('paint'), (math.atan2(h, 44), 0, 0)); 
     o = join(list(parts), 'GX_' + name); parts.clear(); return o
 S2 = lambda k: stuff(k)
-def drive(): # under the belt: side plates, three drums the belt goes round, a geared motor and the guard of its chain
+def drive(): # under the belt: side plates cut open so that one sees the rubber go in and come out, three drums the belt goes round, a geared motor and the guard of its chain
     p = S2; parts.clear()
-    for s in (-1, 1): plate([(-23, -14.5), (23, -14.5), (23, -22), (13, -37), (-13, -37), (-23, -22)], s * 25.4 - .4, s * 25.4 + .4, p('paint')); [bolt((x, s * 25.8, -17), 'y', p('zinc'), .9, s) for x in (-19, 0, 19)]; lathe((0, s * 25.8, -27), [(4.6, 0), (4.6, 1.2 * s), (3, 2.2 * s), (1.3, 2.2 * s), (1.3, 3 * s)], p('cast'), 'y', 16); [lathe((x, s * 25.8, -20.5), [(2.2, 0), (2.2, 1 * s), (.9, 1 * s), (.9, 1.8 * s)], p('zinc'), 'y', 10) for x in (-14, 14)]
+    for s in (-1, 1): plate([(-23, -14.5), (23, -14.5), (23, -17.2), (17.4, -18), (16.8, -22.6), (11.2, -22.6), (10.6, -18), (7, -18), (3.6, -30.4), (-3.6, -30.4), (-7, -18), (-10.6, -18), (-11.2, -22.6), (-16.8, -22.6), (-17.4, -18), (-23, -17.2)], s * 25.4 - .5, s * 25.4 + .5, p('paint')); [bolt((x, s * 25.8, -17), 'y', p('zinc'), .9, s) for x in (-19, 0, 19)]; lathe((0, s * 25.8, -27), [(4.6, 0), (4.6, 1.2 * s), (3, 2.2 * s), (1.3, 2.2 * s), (1.3, 3 * s)], p('cast'), 'y', 16); [lathe((x, s * 25.8, -20.5), [(2.2, 0), (2.2, 1 * s), (.9, 1 * s), (.9, 1.8 * s)], p('zinc'), 'y', 10) for x in (-14, 14)]
     lathe((0, -25, -27), [(7, 0), (7, 50)], p('rubber'), 'y', 24); [lathe((x, -25, -20.5), [(3.2, 0), (3.2, 50)], p('zinc'), 'y', 14) for x in (-14, 14)]
     # the rubber itself: down from the way back over the first small drum, round the big one, up over the other
     def round_(c, R, a0, a1, n): return [(c[0] + R * cos(a0 + (a1 - a0) * i / n), c[1] + R * sin(a0 + (a1 - a0) * i / n)) for i in range(n + 1)]

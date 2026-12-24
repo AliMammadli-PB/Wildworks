@@ -95,7 +95,7 @@ def f():
     for y in (-1, 1): strut((0, y * 23, 54), (0, y * 54, 66), sq(6, 6), S(K)); weld([(0, y * 24, 57.4), (0, y * 27, 58.6)]); plate([(12, 95), (12, 66), (52, 58), (52, 92)], y * 25 - .5, y * 25 + .5, S('paint'))
     box((32, 0, 63.4), (42, 50, 1), S('steel'), (0, .16, 0)); box((32, 0, 95.4), (42, 52, 1.2), S('paint'), (0, .06, 0)); mouth(1, 0, K)
     cabinet((-46, 18, 100), pi, 40, 17, 50, 'paint'); [box((-46, 18, z), (20, 44, 3), S('dark')) for z in (98,)]; soft(box((-34, 0, 26), (36, 60, 25), S('blue')), 1.); lathe((-34, 14, 38), [(4, 0), (4, 2.5), (3, 4)], S('black'), 'z', 14); gauge((-15.8, -12, 32)); motor((-38, -10, 47), (0, -1, 0), 7.5, 28, 'blue'); [hose([(-30, y, 38), (-28, y, 58), (-44, y + 4, 84), (-50, y * .8 + 20, 130), (-44, y * .5 + 16, 168), (-16, y * .3 + 6, 176)], 1.4) for y in (4, 10)]
-    beacon((50, -44, 170)); stop((57.5, 50, 118)); box((55.6, 50, 118), (3, 12, 12), S(K)); sign((60.8, 44, 142), 0, 12, 'mind'); [strut((57.4, y - 1.2 * (1 if y > 0 else -1), 34), (57.4, y - 1.2 * (1 if y > 0 else -1), 58), sq(8, .5), S('hazard'), (1, 0, 0)) for y in (-49, 49)]
+    beacon((50, -44, 170)); stop((57.5, 50, 118)); box((55.6, 50, 118), (3, 12, 12), S(K)); sign((58.9, 0, 163.5), 0, 8, 'mind'); [strut((57.4, y - 1.2 * (1 if y > 0 else -1), 34), (57.4, y - 1.2 * (1 if y > 0 else -1), 58), sq(8, .5), S('hazard'), (1, 0, 0)) for y in (-49, 49)]
 def shift_(x): return Matrix.Translation((x * .01, 0, 0))
 @piece('Drill', 1024)
 def f(): # turns about Z; its top at the origin
@@ -123,7 +123,7 @@ def f():
     soft(box((-2, 56, 30), (72, 15, 32), S('blue')), 1.); gauge((20, 63.4, 36), pi / 2, 4); lathe((-22, 57, 46), [(3.4, 0), (3.4, 3)], S('black'), 'z', 12); motor((16, 57, 54), (-1, 0, 0), 7, 28, 'blue'); soft(box((-26, 57, 58), (20, 13, 14), S('alu')), .5); [lathe((-32 + i * 6, 57, 65), [(2, 0), (2, 7), (1.4, 8)], S('dark'), 'z', 10) for i in range(3)]
     for i, (x, z) in enumerate(((-32, 212), (-24, 206))): hose([(x, 63.5, 58), (x - 3, 68, 76), (x - 2, 66, 130), (x, 62, 190), (-14 + i * 6, 40, 214 + i * 3), (-6 + i * 6, 14, 206 + i * 2)], 1.6)
     # in front, beside the post of the plug: the controls
-    cabinet((40, -58, 86), -pi / 2, 30, 12, 46, 'paint', True, False); [box((s, -53, 100), (4, 10, 6), S(K)) for s in (30, 50)]; stop((22, -52.2, 100), -pi / 2); tower_light((-38, -46, 192)); [soft(box((x, s * 49, 93), (3.4, 4, 50), S('yellow')), .4) for x in (-46, 46) for s in (-1, 1)]; [box((x, s * 46.8, 93), (1.6, .4, 44), S('ink')) for x in (-46, 46) for s in (-1, 1)]; [box((s * 44.2, 0, 27), (.7, 98, 7), S('hazard')) for s in (-1, 1)]
+    cabinet((28, -57, 14), -pi / 2, 34, 11, 45, 'paint', True, False); stop((46, -51, 108), -pi / 2); soft(box((0, 0, 62.6), (46, 46, 2.6), S('steel')), .5); [lathe((x * 20, y * 20, 63.6), [(1.6, 0), (1.6, 9), (1., 10)], S('zinc'), 'z', 12) for x in (-1, 1) for y in (-1, 1)]; soft(box((0, 0, 64.8), (34, 38, 1.4), S('bright')), .4); [soft(box((x, 0, 65.8), (3.4, 32, 1.6), S('bright')), .7, 2) for x in (-11, -3.7, 3.7, 11)]; tower_light((-38, -46, 192)); [soft(box((x, s * 49, 93), (3.4, 4, 50), S('yellow')), .4) for x in (-46, 46) for s in (-1, 1)]; [box((x, s * 46.8, 93), (1.6, .4, 44), S('ink')) for x in (-46, 46) for s in (-1, 1)]; [box((s * 44.2, 0, 27), (.7, 98, 7), S('hazard')) for s in (-1, 1)]
 
 # ---- the furnace: a steel shell lined with brick, a lid on an arm with three electrodes, cables cooled by water, its transformer at the back
 @piece('Smelter')
@@ -156,7 +156,7 @@ def f():
     for y in (-64, 64): # two more ways in
         for s in (-1, 1): box((-58, y + s * 31, 68), (20, 1.2, 16), S('yellow')); strut((-58, y + s * 29, 14), (-58, y + s * 29, 60), sq(5), S('dark'))
         lathe((-65, y - 29, 59.4), [(.8, 0), (.8, 1), (2.2, 1), (2.2, 57), (.8, 57), (.8, 58)], S('zinc'), 'y', 12); box((-57, y, 60.4), (18, 58, 1), S('steel')); q = len(parts); beam([(-24, -10), (24, -10), (24, -9), (-24, -9)], 0, 34, S('steel')); [beam([(s * 24, -10), (s * 24.9, -10), (s * 24.9, 6), (s * 24, 6)], 0, 34, S('hot')) for s in (-1, 1)]; set_down(q, (-52, y * .96, 70), -.62 if y > 0 else .62)
-    cabinet((22, 78, 16), pi / 2, 44, 20, 78, 'paint', True); soft(box((22, 78, 15), (46, 22, 3), S('dark')), .3); hose([(6, 68, 40), (-6, 60, 30), (-20, 50, 24), (-34, 30, 20)], 1.8); hose([(38, 68, 84), (40, 60, 100), (30, 50, 104)], 1.2); stop((47, 84, 78)); box((45, 84, 78), (3, 9, 9), S('yellow'))
+    cabinet((22, 78, 16), pi / 2, 44, 20, 78, 'paint', True); soft(box((22, 78, 15), (46, 22, 3), S('dark')), .3); hose([(6, 68, 40), (-6, 60, 30), (-20, 50, 24), (-34, 30, 20)], 1.8); hose([(38, 68, 84), (40, 60, 100), (30, 50, 104)], 1.2); stop((43.8, 80, 78)); box((45, 84, 78), (3, 9, 9), S('yellow'))
     [pipe([(56 - i * 8, 60, 18), (56 - i * 8, 60, 34 + i * 6), (46 - i * 6, 47 - i * 3, 34 + i * 6)], 2, 'blue' if i else 'red', 5, 10, False) for i in range(2)]; [box((x, s * 90.6, 7), (40, .6, 7), S('hazard')) for x in (-40, 40) for s in (-1, 1)]
 
 # ---- the cell: two arms over the line, in a frame with its lights

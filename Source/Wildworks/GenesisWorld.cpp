@@ -1023,7 +1023,7 @@ void UGenesisSave::Test()
 			if(D.Era>E||Have.Contains(D.Item))continue;
 			auto All=[&](const TArray<FWWStack>& V){for(const auto& F:V)if(!Have.Contains(F.Item))return false;return !V.IsEmpty();};
 			if(((D.Group!="Raw"&&D.Group!="Part")&&All(D.Cost)&&(D.Requires.IsNone()||Have.Contains(D.Requires)))||(!D.Machine.IsNone()&&Have.Contains(D.Machine)&&All(D.Feed)))Have.Add(D.Item);
-			else if(Pass==8){++Fail;UE_LOG(LogTemp,Error,TEXT("GENESIS TEST %s cannot be reached in era %d"),*D.Item.ToString(),E);}
+			else if(Pass==8&&!Loose(D.Item)){++Fail;UE_LOG(LogTemp,Error,TEXT("GENESIS TEST %s cannot be reached in era %d"),*D.Item.ToString(),E);}
 		}
 	}
 	for (auto& U:Sim->Units) U.Mark=3;

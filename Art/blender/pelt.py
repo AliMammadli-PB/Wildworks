@@ -100,6 +100,7 @@ def fine(s, paint, base, near):  # every point of the picture by itself, on the 
         u = ((x + .5 - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (y + .5 - a[1])) / d; v = ((b[0] - a[0]) * (y + .5 - a[1]) - (x + .5 - a[0]) * (b[1] - a[1])) / d; e = 1.6 / max(1., abs(d) ** .5); k = (u > -e) & (v > -e) & (u + v < 1 + e) & (x >= 0) & (y >= 0) & (x < size) & (y < size); w = np.stack([1 - u - v, u, v], 1)[k]; at.append(np.stack([y[k], x[k]], 1)); P.append(w @ s.V[s.T[t]]); N.append(w @ s.N[s.T[t]])
     if at: at, P, N = np.concatenate(at), np.concatenate(P), np.concatenate(N); base[at[:, 0], at[:, 1]] = np.clip(paint(P, unit(N)), 0, 255)
     return base
+def facing(n, g, least=.12): return unit(n + g * np.maximum(0, least - (n * g).sum(1, keepdims=True)))   # a light direction n that never looks away from the side g one sees
 class Fur:
     TONES, ROWS, W, H = 16, 2, 128, 512
     def __init__(s, name, hairs=30, dark=.55, tip=.62, wide=1.): s.name, s.hairs, s.dark, s.tip, s.wide, s.jobs = name, hairs, dark, tip, wide, []
@@ -131,7 +132,7 @@ class Fur:
             n, m_ = len(P), R.shape[1]; k = np.linspace(0, 1, m_); tone = near[i0:i0 + n]; i0 += n; taper = 1 - .25 * k
             v = np.stack([R - S[:, None] * taper[None, :, None], R + S[:, None] * taper[None, :, None]], 2).reshape(n, -1, 3); u0 = (tone + .03) / s.TONES; u1 = (tone + .97) / s.TONES; swap = rng.random(n) < .5; u0, u1 = np.where(swap, u1, u0), np.where(swap, u0, u1); v0 = 1 - (row + 1) / s.ROWS + .002; hh = 1 / s.ROWS - .004
             uv = np.stack([np.stack([np.repeat(u0[:, None], m_, 1), np.repeat(u1[:, None], m_, 1)], 2), np.repeat((v0[:, None] + hh * k)[:, :, None], 2, 2)], -1).reshape(n, -1, 2); a = np.array([[2 * j, 2 * j + 1, 2 * j + 3, 2 * j + 2] for j in range(m_ - 1)]); f = (np.arange(n)[:, None, None] * 2 * m_ + a).reshape(-1, 4) + base
-            total = n * 2 * m_; V += [v.reshape(-1, 3), v.reshape(-1, 3)]; UV += [uv.reshape(-1, 2)] * 2; F += [f, f[:, ::-1] + total]; G = unit(np.cross(S, R[:, -1] - R[:, 0])); G *= np.sign((G * N).sum(1, keepdims=True) + 1e-9); first = np.sign((np.cross(v[:, 1] - v[:, 0], v[:, 3] - v[:, 0]) * G).sum(1, keepdims=True)); gap = (G * first * np.linalg.norm(S, axis=1, keepdims=True) * .006)[:, None]; V[-2], V[-1] = (v + gap).reshape(-1, 3), (v - gap).reshape(-1, 3); NN += [np.repeat(unit(N * (1 - own) + G * own * first), 2 * m_, 0), np.repeat(unit(N * (1 - own) - G * own * first), 2 * m_, 0)]; w = np.zeros((n, len(names)), np.float32); w[:, [names.index(g) for g in skin.names]] = skin.at(skin.W, t_, q); w = np.repeat(w, 2 * m_, 0); W += [w, w]; base += 2 * total
+            total = n * 2 * m_; V += [v.reshape(-1, 3), v.reshape(-1, 3)]; UV += [uv.reshape(-1, 2)] * 2; F += [f, f[:, ::-1] + total]; G = unit(np.cross(S, R[:, -1] - R[:, 0])); G *= np.sign((G * N).sum(1, keepdims=True) + 1e-9); first = np.sign((np.cross(v[:, 1] - v[:, 0], v[:, 3] - v[:, 0]) * G).sum(1, keepdims=True)); gap = (G * first * np.linalg.norm(S, axis=1, keepdims=True) * .006)[:, None]; V[-2], V[-1] = (v + gap).reshape(-1, 3), (v - gap).reshape(-1, 3); NN += [np.repeat(facing(unit(N * (1 - own) + g * own), g), 2 * m_, 0) for g in (G * first, -G * first)]; w = np.zeros((n, len(names)), np.float32); w[:, [names.index(g) for g in skin.names]] = skin.at(skin.W, t_, q); w = np.repeat(w, 2 * m_, 0); W += [w, w]; base += 2 * total
         V, F, NN, UV, W = map(np.concatenate, (V, F, NN, UV, W)); o = mesh('fur', V, F, UV, m); o.data.normals_split_custom_set_from_vertices([tuple(x) for x in NN.tolist()])
         W[W < .03] = 0; W /= np.maximum(W.sum(1, keepdims=True), 1e-6)
         for j, g_ in enumerate(names):
@@ -155,6 +156,12 @@ def balls(e, mat):
     out = [e.ball(side, mat) for side in (1, -1)]; [o.vertex_groups.new(name='Head').add(list(range(len(o.data.vertices))), 1., 'REPLACE') for o in out]; return out
 def seen(s, img):  # the colours of a picture asked for by place
     t, q = s.spots(150000); uv = (s.UV[t] * q[..., None]).sum(1); soft = cv2.GaussianBlur(np.clip(img, 0, 255).astype(np.uint8), (0, 0), 9); n = len(soft); x, y = np.clip((uv * [1, -1] + [0, 1]) * n, 0, n - 1).astype(int).T; col = soft[y, x].astype(float); near = cKDTree(s.at(s.V, t, q)); return lambda P, N: col[near.query(P, k=16)[1]].mean(1)
+def shaded(s, img, factor):  # a picture made lighter or darker by place: factor(P, N)
+    t, q = s.spots(500000); P, N = s.at(s.V, t, q), s.at(s.N, t, q); uv = (s.UV[t] * q[..., None]).sum(1); n = 1024; x, y = np.clip((uv * [1, -1] + [0, 1]) * n, 0, n - 1).astype(int).T; im, no = np.ones((n, n), np.float32), np.ones((n, n), np.uint8); im[y, x] = factor(P, N); no[y, x] = 0; _, lab = cv2.distanceTransformWithLabels(no, cv2.DIST_L2, 5, labelType=cv2.DIST_LABEL_PIXEL); table = np.ones(lab.max() + 1, np.float32); table[lab[no == 0]] = im[no == 0]
+    k = cv2.resize(cv2.GaussianBlur(table[lab], (0, 0), 3), (img.shape[1], img.shape[0])); return np.clip(img.astype(np.float32) * k[..., None], 0, 255).astype(np.uint8)
+def opened(e, paint, to, much=.7):  # the dark patch about an eye lightened, so that it is no black hole from afar
+    def f(P, N): c = paint(P, N); k = much * np.clip((4.6 - e.near(P)) / 1.8, 0, 1)[:, None]; return c * (1 - k) + np.maximum(c, np.array(to, float)) * k
+    return f
 def rimmed(e, paint, dark=(26, 20, 17)):  # the same colours with the dark skin of the lids and the tear duct
     def f(P, N):
         c = paint(P, N); k = np.clip((1.24 - e.near(P)) / .22, 0, 1)[:, None]; Q = np.abs(P[:, :1]) * [1, 0, 0] + P * [0, 1, 1] - e.h; a, b = Q @ e.b / e.r, Q @ e.u / e.r; duct = np.clip(1.25 - np.hypot((a + 1.75) / .75, (b + .28 + (a + 1.4) * -.25) / .26), 0, 1)[:, None] * .85 * (np.abs(Q @ e.g) < 3 * e.r)[:, None]; k = np.maximum(k, duct); return c * (1 - k) + np.array(dark, float) * k

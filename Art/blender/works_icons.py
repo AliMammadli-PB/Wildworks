@@ -5,7 +5,7 @@ from pathlib import Path
 from mathutils import Vector
 ROOT = Path(__file__).resolve().parents[2]; W = ROOT / 'Art/genesis/works'; only = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
 # the menu shows the big ones (bigdrill.py, bigworks.py)
-SHOWN = dict(Windmill={'Rotor': (62, 0, 742)}, Miner={'MinerHead': (-20, 0, -40), 'MinerAuger': (-20, 0, -40), 'MinerWheel': (101, 57, 96)}, OilRig={'Beam': (0, 0, 252)}, Forester={'Grab': (-46, -34, 197)}, Press={'PressRam': (0, 0, 162)}); PARTS = {'PressRam', 'Rotor', 'Drill', 'MinerHead', 'MinerAuger', 'MinerWheel', 'Beam', 'Grab', 'Blades', 'LiftSeg'}
+SHOWN = dict(Windmill={'Rotor': (62, 0, 742)}, Miner={'MinerHead': (-20, 0, -40), 'MinerAuger': (-20, 0, -40), 'MinerWheel': (101, 57, 96)}, OilRig={'Beam': (0, 0, 252)}, Forester={'Grab': (-46, -34, 197)}, Press={'PressRam': (0, 0, 162)}, Burner={'BurnerWheel': (-36, -78, 74), 'BurnerRun': (0, 0, 0)}); PARTS = {'BurnerWheel', 'BurnerRun', 'PressRam', 'Rotor', 'Drill', 'MinerHead', 'MinerAuger', 'MinerWheel', 'Beam', 'Grab', 'Blades', 'LiftSeg'}
 bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; sc.render.engine = 'CYCLES'; sc.cycles.use_denoising = True; sc.cycles.samples = 32; sc.render.film_transparent = True
 sc.render.resolution_x = sc.render.resolution_y = 256; sc.view_settings.view_transform = 'Standard'; sc.world = bpy.data.worlds.new('w'); sc.world.use_nodes = True; b = sc.world.node_tree.nodes['Background'].inputs; b[0].default_value = (.75, .85, 1, 1); b[1].default_value = .7
 sun = bpy.data.objects.new('sun', bpy.data.lights.new('sun', 'SUN')); sun.data.energy = 4.5; sun.data.angle = .15; sun.rotation_euler = (.75, .15, .6); sc.collection.objects.link(sun)

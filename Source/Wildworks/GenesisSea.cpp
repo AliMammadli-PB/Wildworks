@@ -166,6 +166,7 @@ void UGenesisSession::Ashore()
 }
 void UGenesisSession::SeaTick(float Dt)
 {
+	LadderTick(Dt); // before the hands are put on the rungs
 	const auto* Isle=AWWIsland::Of(C);
 	if (!Isle||!bPlaced||Title||bFilm) return;
 	if (!Vessel.IsValid()&&!S->Boat.IsNone()) Moor();

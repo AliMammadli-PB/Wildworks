@@ -103,10 +103,10 @@ FArchive& operator<<(FArchive& Ar,FGXPerson& P);
 /** How the other one stands, twenty times a second. */
 struct FGXStand
 {
-	enum EBit : uint8 {Duck=1,Swim=2,Air=4,Lamp=8,Lies=16,Busy=32,Hurt=64,Drives=128}; // Lies: dead or asleep; Hurt: down, and to be helped up
+	enum EBit : uint16 {Duck=1,Swim=2,Air=4,Lamp=8,Lies=16,Busy=32,Hurt=64,Drives=128,Under=256,Climbs=512}; // Lies: dead or asleep; Hurt: down, and to be helped up; Under: swims below the surface; Climbs: up a bank by the hands
 	FVector At=FVector::ZeroVector,Go=FVector::ZeroVector; // the feet, and how fast they go
 	float Yaw=0,Pitch=0;
-	uint8 Bits=0;
+	uint16 Bits=0;
 	FName Held,Doing; // what is in the hand, and what the hands are at
 	float Done=0,Long=0; // seconds since that began, and how many it takes
 	void Talk(FArchive& Ar);

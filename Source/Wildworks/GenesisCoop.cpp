@@ -561,12 +561,12 @@ FGXStand UGenesisSession::Standing() const
 {
 	FGXStand T;
 	const FRotator View=C->GetControlRotation();
-	T.At=C->GetActorLocation()-FVector(0,0,C->GetCapsuleComponent()->GetScaledCapsuleHalfHeight());
+	T.At=C->GetActorLocation()-FVector(0,0,C->GetCapsuleComponent()->GetScaledCapsuleHalfHeight()+(C->bSwim?C->Drawn:0)); // over a shallow bed he lies in the water
 	T.Go=C->GetVelocity();T.Yaw=float(View.Yaw);T.Pitch=float(View.GetNormalized().Pitch);
 	T.Held=S->Held;
 	if (Action>0&&ActionLength>0) {T.Doing=Pending;T.Long=ActionLength;T.Done=ActionLength-Action;}
 	const bool Falls=C->GetCharacterMovement()->IsFalling()&&!C->bSwim;
-	T.Bits=uint8((C->bDuck||S->bRests?FGXStand::Duck:0)|(C->bSwim?FGXStand::Swim:0)|(Falls?FGXStand::Air:0)|(bLantern?FGXStand::Lamp:0)|(Dead>0||Sleep>0?FGXStand::Lies:0)|(Faint>0?FGXStand::Hurt:0)|(IsModal()?FGXStand::Busy:0)|((Driving>=0||Aboard)&&!bRides?FGXStand::Drives:0));
+	T.Bits=uint16((C->bDuck||S->bRests?FGXStand::Duck:0)|(C->bSwim?FGXStand::Swim:0)|(Falls?FGXStand::Air:0)|(bLantern?FGXStand::Lamp:0)|(Dead>0||Sleep>0?FGXStand::Lies:0)|(Faint>0?FGXStand::Hurt:0)|(IsModal()?FGXStand::Busy:0)|((Driving>=0||Aboard)&&!bRides?FGXStand::Drives:0)|(C->bSwim&&C->bUnder?FGXStand::Under:0)|(C->Haul>0||C->Scaling>0?FGXStand::Climbs:0));
 	return T;
 }
 
@@ -575,7 +575,7 @@ struct FGXReader : FMemoryReader // nothing in a message can be longer than the 
 {
 	explicit FGXReader(const TArray<uint8>& From):FMemoryReader(From) {ArMaxSerializeSize=From.Num();}
 };
-static constexpr int32 GXMagic=0x43575757,GXSpeech=3; // GXSpeech goes up when the words change
+static constexpr int32 GXMagic=0x43575757,GXSpeech=4; // GXSpeech goes up when the words change
 static const TCHAR* GXTitleMap=TEXT("/Game/Maps/AnimQA");
 static const TCHAR* GXMode1=TEXT("game=/Script/Wildworks.WWGameMode");
 

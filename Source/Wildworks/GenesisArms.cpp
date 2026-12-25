@@ -850,7 +850,7 @@ extern UPointLightComponent* GXLight(AActor* On,USceneComponent* To,FVector At,f
 struct FGXMate
 {
 	FVector At=FVector::ZeroVector;
-	float Yaw=0,Phase=0,Idle=0,Duck=0,Swim=0,Air=0,Act=0,Lie=0,Pitch=0;
+	float Yaw=0,Phase=0,Idle=0,Duck=0,Swim=0,Air=0,Act=0,Lie=0,Pitch=0,Climb=0,Tilt=0;
 	FName Doing,Tool;
 	FGXPose Pose,Next;
 	TSharedPtr<FGXBody> Bones; // their own; none while they wear the player's body
@@ -921,7 +921,7 @@ void UGenesisSession::MateTick(float Dt)
 	}
 	M.Yaw+=FMath::FindDeltaAngleDegrees(M.Yaw,They.Yaw)*FMath::Min(1.f,Dt*12);
 	M.Pitch=FMath::FInterpTo(M.Pitch,FMath::Clamp(They.Pitch,-60.f,55.f),Dt,12);
-	auto Is=[&](uint8 Bit){return (They.Bits&Bit)!=0;};
+	auto Is=[&](uint16 Bit){return (They.Bits&Bit)!=0;};
 	auto Ease=[&](float& Now,bool On,float Rate){Now=FMath::FInterpTo(Now,On?1.f:0.f,Dt,Rate);return Now;};
 	Ease(M.Lie,Is(FGXStand::Lies)||Is(FGXStand::Hurt),4);
 	if (const bool bNow=Is(FGXStand::Hurt);bNow!=bFellThere)
@@ -959,9 +959,30 @@ void UGenesisSession::MateTick(float Dt)
 		if (const auto* K=Clip(Name)) {Sample(B,*K,Time,M.Next);Mix(P,M.Next,Weight,Top?&B.Upper:nullptr);}
 	};
 	auto Round=[&](FName Name,float Weight){if (const auto* K=Clip(Name)) Lay(Name,FMath::Fmod(M.Idle,K->Length),Weight);};
-	Round(V>40?"Crouch_Fwd_Loop":"Crouch_Idle_Loop",Ease(M.Duck,Is(FGXStand::Duck),9));
-	Round("Jump_Loop",Ease(M.Air,Is(FGXStand::Air),11));
-	Round(V>40?"Swim_Fwd_Loop":"Swim_Idle_Loop",Ease(M.Swim,Is(FGXStand::Swim),6));
+	Ease(M.Climb,Is(FGXStand::Climbs),9);
+	const bool bDeep=Is(FGXStand::Under);
+	Round(V>40||M.Climb>.5f?"Crouch_Fwd_Loop":"Crouch_Idle_Loop",FMath::Max(Ease(M.Duck,Is(FGXStand::Duck),9),M.Climb*.6f)); // on a bank the legs push after the hands
+	Round("Jump_Loop",Ease(M.Air,Is(FGXStand::Air)&&!Is(FGXStand::Climbs),11));
+	Round("Swim_Idle_Loop",Ease(M.Swim,Is(FGXStand::Swim)&&!Is(FGXStand::Climbs),6));
+	Round("Swim_Fwd_Loop",M.Swim*.92f*FMath::SmoothStep(20.f,105.f,bDeep?float(They.Go.Size()):V));
+	auto Swivel=[&](int32 Bone,const FQuat& By){FQuat Above=FQuat::Identity;for (int32 Up=B.Parent[Bone];Up>=0;Up=B.Parent[Up]) Above=P[Up].GetRotation()*Above;P[Bone].SetRotation((Above.Inverse()*By*Above*P[Bone].GetRotation()).GetNormalized());};
+	M.Tilt=FMath::FInterpTo(M.Tilt,bDeep&&They.Go.Size()>30?FMath::Asin(float(They.Go.GetSafeNormal().Z)):0.f,Dt,4); // down to the bottom head first
+	if (M.Swim>.001f&&B.Neck>=0) // the clip lies lower than the swimmer's eyes are: the neck is put where it is when he stands
+		if (const int32 Hips=B.Pelvis;Hips>0&&P.IsValidIndex(Hips))
+		{
+			Swivel(Hips,FQuat(FVector::ForwardVector,M.Tilt*M.Swim));
+			FTransform Neck=P[B.Neck];
+			for (int32 Up=B.Parent[B.Neck];Up>=0;Up=B.Parent[Up]) Neck=Neck*P[Up];
+			FTransform Above=FTransform::Identity;
+			for (int32 Up=B.Parent[Hips];Up>=0;Up=B.Parent[Up]) Above=Above*P[Up];
+			P[Hips].AddToTranslation(Above.InverseTransformVector(B.RestCS[B.Neck].GetLocation()-Neck.GetLocation())*M.Swim);
+		}
+	if (M.Climb>.001f) for (int32 Side=0;Side<2;Side++) // one hand after the other over the head, and down to the ribs
+	{
+		const float Beat1=FMath::Frac(M.Idle*.85f+Side*.5f),Down1=Beat1<.6f?FMath::SmoothStep(0.f,.6f,Beat1):1-FMath::SmoothStep(.6f,1.f,Beat1);
+		Swivel(B.Arm[Side][0],FQuat(FVector::ForwardVector,FMath::DegreesToRadians(FMath::Lerp(150.f,55.f,Down1)*M.Climb)));
+		Swivel(B.Arm[Side][1],FQuat(FVector::ForwardVector,FMath::DegreesToRadians(70*Down1*M.Climb)));
+	}
 	const bool Works=They.Long>0&&!They.Doing.IsNone();
 	if (Works) M.Doing=They.Doing;
 	if (Ease(M.Act,Works,12)>0)

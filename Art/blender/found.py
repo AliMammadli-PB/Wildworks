@@ -441,7 +441,7 @@ def f(): # a deadfall: a slab on a notched stick, a fence of sticks that leads i
     blue = flat('Berry', (.035, .045, .16), .32); [lump(lambda d, c=Vector((14 + rnd(-6, 6), rnd(-7, 7), 1)): c + d * 1.1, blue, (8, 6)) for _ in range(9)]
 
 finished = []
-MEND = ('Station', 'Container', 'IceShed', 'IceCabin', 'LakeHouse', 'PlayerHouse', 'PlayerHouseDoor')   # these are looked through for faults before they are written
+MEND = ('BigHouse', 'BigHouseCellar', 'Station', 'Container', 'IceShed', 'IceCabin', 'LakeHouse', 'PlayerHouse', 'PlayerHouseDoor')   # these are looked through for faults before they are written
 def mend(o): # faces without area go; where two bodies share a plane and look the same way the game flickers between them, so the smaller one steps back a little over a millimetre
     b = bmesh.new(); b.from_mesh(o.data); bmesh.ops.dissolve_degenerate(b, dist=2e-6, edges=b.edges[:]); b.to_mesh(o.data); b.free(); me = o.data; moved_ = 0
     for _ in range(8):

@@ -7,7 +7,7 @@ import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from homestead import *
-from math import atan2, degrees, radians
+from math import atan2, degrees, radians, tan
 pieces.clear()
 
 UP, DOWN = 290., -450.      # the floors of the other two storeys
@@ -170,6 +170,12 @@ def plain_(v, u): return np.where((np.abs(u - .09) < .02) | (np.abs(u - .91) < .
 
 def flour(v, u): d = np.abs(u - .5); return np.where((d < .012) | (np.abs(d - .03) < .006) | (np.abs(u - .02) < .004), 4, np.where((v * 260).astype(int) % 5 == 0, 2, 5))      # sackcloth with three blue threads down its front, as millers marked theirs
 sackcloth = lambda: woven('Sackcloth', 132, 96, flour, 31)
+def potato(): # their skin: dull brown, eyes, and the earth still on it
+    from scipy.ndimage import gaussian_filter as soft
+    r = np.random.default_rng(8); f = lambda k: (lambda a: (a - a.min()) / (a.max() - a.min()))(soft(r.standard_normal((512, 512)), k, mode='wrap')); c = np.array((150, 116, 76), 'f') * (.74 + .5 * f(26) + .16 * (f(1.2) - .5))[..., None]; earth = np.clip((f(20) * .7 + f(5) * .4 - .60) * 7, 0, 1)[..., None]; c += (np.array((66, 50, 37), 'f') * (.7 + .6 * f(1.5)[..., None]) - c) * earth * .7; h = f(9) * 2.5 + f(2.) * 1.6 + earth[..., 0]
+    yy, xx = np.mgrid[:512, :512]
+    for _ in range(34): x, y = r.uniform(20, 492, 2); q = np.exp(-(((xx - x) / 9) ** 2 + ((yy - y) / 5) ** 2)); c *= 1 - .5 * q[..., None]; h -= 3 * q
+    gy, gx = np.gradient(h); N = np.dstack([-gx * 1.4, gy * 1.4, np.ones_like(h)]); N /= np.linalg.norm(N, axis=2, keepdims=True); a, b = MADE / 'Potato_c.jpg', MADE / 'Potato_n.jpg'; keep(Image.fromarray(c.clip(0, 255).astype('uint8')), a); keep(Image.fromarray(((N * .5 + .5) * 255).astype('uint8')), b); return surface('Potato', picture(a), picture(b, data=True), k=.92)
 def sack(at, w, h, turn=0., tied=True): # a sack of real cloth: sacks.py let it fall. Tied by its neck, or its mouth rolled down and potatoes in it
     k = len(parts); kind = ('tied' if h >= 56 else 'slump') if tied else 'open'; p = np.load(ROOT / 'Art/genesis/drawings/Sacks.npz')[kind].astype('f8'); n, rows, R = 88, 72, 9; p[:, 2] -= p[:, 2].min(); s = w / 45; p = p * (s, s, s if tied else s * .86); base = (rows + 1) * n; c = len(p) - 1
     ring = lambda q, i: i % n if q == 0 else base + (q - 1) * n + i % n; cell = lambda j, i: (j * n + i, j * n + (i + 1) % n, (j + 1) * n + (i + 1) % n, (j + 1) * n + i); box = lambda j, i: ((i / n, j / rows), ((i + 1) / n, j / rows), ((i + 1) / n, (j + 1) / rows), (i / n, (j + 1) / rows))
@@ -180,10 +186,10 @@ def sack(at, w, h, turn=0., tied=True): # a sack of real cloth: sacks.py let it 
         j = 58; r = p[j * n:(j + 1) * n]; m = r.mean(0); d = np.percentile(np.linalg.norm(r[:, :2] - m[:2], axis=1), 88) + .35; jute = once('jute', lambda: ph('rough_linen', (.52, .40, .24), .1)); a_ = [i * 2 * pi / 12 for i in range(31)]
         pipe([(m[0] + cos(a) * d, m[1] + sin(a) * d, m[2] - 1. + a * .16) for a in a_], .42, jute, 6, (.4, 5)); [pipe([(m[0] + d, m[1], m[2]), (m[0] + d + 2.4, m[1] + y * .4, m[2] - 1.), (m[0] + d + 3.6, m[1] + y, m[2] - 9 - y)], .36, jute, 5, (.4, 5)) for y in (-1.8, 2.2)]
     else:
-        z = p[60 * n:base, 2].min() - 2; skin = once('potato', lambda: ph('clay_plaster', (.98, .86, .68), 0.)); m = p[:base].mean(0)
-        for i in range(46):
-            a, d = i * 2.4, (i / 46) ** .5 * w * .345; r = rnd(2.3, 4.2); e = Vector((rnd(-1, 1), rnd(-1, 1), rnd(-.4, .4))).normalized(); seed = rnd(0, 99); at_ = Vector((m[0] + cos(a) * d, m[1] + sin(a) * d, z + 4.6 * (1 - (d / (w * .345)) ** 2) + rnd(-.8, .8)))
-            lump(lambda v: at_ + (v + e * v.dot(e) * .38) * r * (1 + .16 * noise.noise(v * 1.4 + Vector((seed, 0, 0)))), skin, (12, 8), 2.)
+        z = p[60 * n:base, 2].min() - 2; m = p[:base].mean(0)
+        for i in range(30):
+            a, d = i * 2.4, (i / 30) ** .5 * w * .36; r = rnd(2.4, 3.5); e = Vector((rnd(-1, 1), rnd(-1, 1), rnd(-.25, .25))).normalized(); long_, seed = rnd(.15, .5), rnd(0, 99); at_ = Vector((m[0] + cos(a) * d, m[1] + sin(a) * d, z + 4.6 * (1 - (d / (w * .36)) ** 2) + (1.5 if i % 3 == 0 else -.9) + rnd(-.4, .4)))
+            lump(lambda v: at_ + (v + e * v.dot(e) * long_) * r * (.95 + .17 * noise.noise(v * 1.1 + Vector((seed, 0, 0))) + .045 * noise.noise(v * 2.8 + Vector((0, seed, 0)))), once('potato', potato), (16, 11), 1.)
     for o in parts[k:k + 2]: thin(o, .55)
     turned_(k, at, turn)
 def crock(at, r, h, lid=True, gain=(1.12, .84, .64)): # a jar of burnt clay under a cloth
@@ -238,10 +244,10 @@ def dresser(at, turn):
     thing('wicker_basket_02', p(5, -34), turn, 1.15, 6000); [bottle(p(5, u, v), h) for u, v, h in ((14, 2, 30), (24, -3, 28), (33, 3, 31))]; crock(p(5, 48), 7, 15, True, red)
     thing('wicker_basket_01', p(6, 14), turn + 4, 1.1, 4200)
 def bookcase(at, turn):
-    p = case(at, turn, 106); long_ = (B[0], B[1], B[2], B[3], B[4], B[5]) * 4
+    p = case(at, turn, 106)
     own_('BlanketRoll', p(0, -14), radians(turn) + pi / 2, 1., 4000); x, y, z = p(0, 30); crock((x, y, z), 9, 17)
-    books(p(1, -42), turn, long_[:18], (17,), .88); books(p(2, -4), turn, long_[3:18], (), .88); thing('wooden_bowl_02', p(2, -28), turn, 1.3, 900)
-    thing('mantel_clock_01', p(3, -20), turn, 1.05, 6000); books(p(3, 6), turn, long_[5:18], (12,), .98); books(p(4, -42), turn, long_[2:15], (12,)); thing('metal_jug', p(4, 32), turn, .8, 1800)
+    books(p(1, -43), turn, 88, .88, 1, 1); books(p(2, -6), turn, 51, .88, 2, 2); thing('wooden_bowl_02', p(2, -28), turn, 1.3, 900)
+    thing('mantel_clock_01', p(3, -20), turn, 1.05, 6000); books(p(3, 3), turn, 41, .98, 1, 3); books(p(4, -43), turn, 60, 1.08, 2, 4); thing('metal_jug', p(4, 32), turn, .8, 1800)
     thing('wooden_lantern_01', p(5, -26), turn + 12, .6, 4200); [bottle(p(5, u, v), h) for u, v, h in ((8, 2, 29), (18, -3, 31))]; crock(p(5, 36), 8, 19, True, (.86, .66, .50))
     a = radians(turn); [put(o, p(6, 0), (0, 0, a), .0178) for o in shipped()]
 def shipped(): # a ship under sail, whittled in the evenings; its middle over the origin, its keel at 0
@@ -259,14 +265,43 @@ def cards(at, n, seed): # a game broken off: a pack, two hands face down, some t
     for i in range(6): one_(-16 + r.uniform(-.3, .3), 4 + r.uniform(-.3, .3), .2 + i * .35, .3 + r.uniform(-.05, .05), back)
     for i in range(n): one_(r.uniform(-7, 12), r.uniform(-9, 9), .2 + i * .16, r.uniform(-1.5, 1.5), face, r.choice((1, 3, 5)))
     for sx, a0 in ((30, .2), (-34, -.3)): [one_(sx + i * 1.3, -13 + i * .5, .2 + i * .14, a0 + i * .12, back) for i in range(5)]
-def books(at, turn, order, lean=(), size=1.12): # upright, their backs to the room; at: the foot of the first on the wall side
-    x = 0.
-    for i, n in enumerate(order):
-        key = 'book_encyclopedia_set_01', n
-        if key not in stock: stock[key] = [middle(o, (.5, .5, 0)) for o in scan('book_encyclopedia_set_01', n, 700)]
-        wide = max(o.dimensions.x for o in stock[key]) * 100 * size; h = rnd(.94, 1.04); a = radians(turn); [put(twin(o), (at[0] + (x + wide / 2) * cos(a), at[1] + (x + wide / 2) * sin(a), at[2]), (0, radians(9) if i in lean else 0, a), (size, size, size * h)) for o in stock[key]]; x += wide + (3.4 if i in lean else .25)
-    return x
-B = ('book01', 'book07', 'book12', 'book04', 'book15', 'book09')
+BOUND = ((92, 40, 32), (46, 58, 45), (44, 52, 66), (132, 96, 62), (68, 48, 36), (122, 113, 97), (38, 35, 34), (138, 108, 62), (58, 74, 71), (108, 62, 43), (66, 72, 50), (164, 149, 120))      # calf, cloth and vellum, long on a shelf
+def bindings(): # one picture for all books: a back with its bands and label for each of BOUND, under it their boards, at the foot the edges of leaves
+    from scipy.ndimage import gaussian_filter as soft
+    r = np.random.default_rng(5); n = len(BOUND); c = np.zeros((1024, 128 * n, 3), 'f'); h = np.zeros((1024, 128 * n), 'f'); gilt = np.array((158, 126, 70), 'f')
+    for i, tone in enumerate(BOUND):
+        a = c[:, i * 128:(i + 1) * 128]; b = h[:, i * 128:(i + 1) * 128]; a[:900] = tone; cloth = i % 3 == 1
+        for y in ((70, 190, 310, 430, 550) if i % 2 == 0 else (60, 560)): # raised bands with a gilt line to either side, or only the lines
+            if not cloth: b[y - 7:y + 7] = np.sin(np.linspace(0, pi, 14))[:, None] * 5; a[y - 7:y + 7] *= 1.12
+            for q in (y - 13, y + 11): a[q:q + 2] = gilt * (.55 + .45 * r.random((2, 128, 1)))
+        y = 92 + 120 * (i % 2); a[y:y + 76, 16:112] = ((46, 30, 26), (150, 136, 108), (30, 34, 30))[i % 3] if not cloth else (158, 145, 116); ink = gilt if a[y + 5, 40].mean() < 80 else np.array((52, 42, 34), 'f')
+        for q in range(4): w = int(r.uniform(18, 42)); m = r.random(w * 2) > .24; a[y + 12 + q * 15:y + 18 + q * 15, 64 - w:64 + w][:, m] = ink
+        a[640:900] *= .94; b[:900] += (1.1 * np.sin(np.arange(900) * 1.6)[:, None] * np.sin(np.arange(128) * 1.6)) if cloth else soft(r.standard_normal((900, 128)), 1.6) * 5
+        side = np.minimum(np.arange(128), 127 - np.arange(128)) / 9.; worn = np.maximum(np.exp(-side)[None], np.maximum(np.exp(-np.arange(640) / 9.), np.exp(-(639 - np.arange(640)) / 9.))[:, None]) * np.clip(.5 + soft(r.standard_normal((640, 128)), 5) * 9, 0, 1); a[:640] += (np.array((150, 124, 92), 'f') - a[:640]) * .55 * worn[..., None]
+    c[900:] = np.array((176, 158, 122), 'f') * (.80 + .20 * soft(r.standard_normal((1, 128 * n)), (0, .7)) * 1.6)[..., None]; c *= 1 + .5 * np.clip(soft(r.standard_normal(h.shape), 14) * 16, -.4, .3)[..., None]
+    gy, gx = np.gradient(h); N = np.dstack([-gx * .5, gy * .5, np.ones_like(h)]); N /= np.linalg.norm(N, axis=2, keepdims=True); a, b = MADE / 'Books_c.jpg', MADE / 'Books_n.jpg'; keep(Image.fromarray(c.clip(0, 255).astype('uint8')), a); keep(Image.fromarray(((N * .5 + .5) * 255).astype('uint8')), b); return surface('Books', picture(a), picture(b, data=True), k=.68)
+def tome(kind, t, d, h): # a book on its foot, its back to -Y and its left board on X 0
+    V, F, T = [], [], []; u0 = kind / len(BOUND); U = lambda u, v: (u0 + (.03 + .94 * u) / len(BOUND), v); y0, y1 = -d / 2, d / 2; e, k = .32, 8
+    def face(q, uv): F.append(tuple(range(len(V), len(V) + len(q)))); V.extend(q); T.extend(uv)
+    arc = [(t * (.5 - .5 * cos(pi * i / k)), y0 + .5 - (.5 + t * .13) * sin(pi * i / k) ** .7) for i in range(k + 1)]; n = len(V); V += [(x, y, z) for x, y in arc for z in (0, h)]      # the back is one round skin
+    for i in range(k): F.append((n + 2 * i, n + 2 * i + 2, n + 2 * i + 3, n + 2 * i + 1)); T.extend((U(i / k, .377), U((i + 1) / k, .377), U((i + 1) / k, .998), U(i / k, .998)))
+    out = [(0, y1)] + arc + [(t, y1)]; ins = [(e, y1)] + [(min(t - e, max(e, x)), y0 + .85) for x, _ in arc] + [(t - e, y1)]; C = [U(.1, .14), U(.9, .14), U(.9, .36), U(.1, .36)]
+    face([(0, y1, 0), (0, y0 + .5, 0), (0, y0 + .5, h), (0, y1, h)], C); face([(t, y0 + .5, 0), (t, y1, 0), (t, y1, h), (t, y0 + .5, h)], C); face([(e, y0 + .85, 0), (e, y1, 0), (e, y1, h), (e, y0 + .85, h)], C); face([(t - e, y1, 0), (t - e, y0 + .85, 0), (t - e, y0 + .85, h), (t - e, y1, h)], C)
+    for x in (0, t - e): face([(x + e, y1, 0), (x, y1, 0), (x, y1, h), (x + e, y1, h)], C)
+    for a, b, p, q in zip(out, out[1:], ins, ins[1:]): face([(*a, h), (*b, h), (*q, h), (*p, h)], C); face([(*b, 0), (*a, 0), (*p, 0), (*q, 0)], C)
+    a, b, c_, d_, lo, hi = e, t - e, y0 + .85, y1 - .45, .35, h - .4; P = [U(.1, .01), U(.9, .01), U(.9, .11), U(.1, .11)]; face([(a, c_, hi), (b, c_, hi), (b, d_, hi), (a, d_, hi)], P); face([(b, d_, lo), (a, d_, lo), (a, d_, hi), (b, d_, hi)], P)      # leaves
+    parts.append(mesh('book', V, F, once('books', bindings), T)); return parts[-1]
+def books(at, turn, wide, size=1., lean=1, seed=0): # upright, their backs to the room, till the shelf is full; the last ones lean on the rest. at: the foot of the first on the wall side
+    r = np.random.default_rng(seed); k = len(parts); x, last, run, row = 0., 0., 0, []
+    while True:
+        if not run: run = int(r.integers(3, 6)) if r.random() < .3 else 1; kind = int(r.choice([q for q in range(len(BOUND)) if q not in [g[0] for g in row[-3:]]])); t, d, h = r.uniform(2.2, 4.9) * size, r.uniform(12.5, 16) * size, r.uniform(18.5, 26.5) * size      # now and then the volumes of one work
+        run -= 1; row.append((kind, t, d, h + r.uniform(-.1, .1)))
+        if sum(g[1] + .12 for g in row) > wide - (4.5 if lean else 0): row.pop(); break
+    for i, (kind, t, d, h) in enumerate(row):
+        o = tome(kind, t, d, h); tilt = radians(9.5) if i >= len(row) - lean else 0.
+        if tilt and i == len(row) - lean: x += min(last * tan(tilt), h * sin(tilt))
+        o.data.transform(Matrix.Translation(Vector((x, d / 2 - 8.2 + r.uniform(0, 1.3), 0)) * .01) @ Matrix.Rotation(-tilt, 4, 'Y')); x += t / cos(tilt) + .12; last = h
+    turned_(k, at, turn)
 def block(at, r=21, h=44): # a piece of trunk to split wood on, the axe left in it
     k = len(parts); pipe([(0, 0, 0), (.6, .3, h * .5), (0, 0, h)], lambda t: r * (1.06 - .06 * t), once('chopbark', lambda: ph('bark_brown_02', (1.1, .98, .84), .3)), 22, (3, 90), ends=ringed(), lumps=.05); turned_(k, at, 25)
 @piece('BigHouseThings')
@@ -289,7 +324,7 @@ def f():
     j = len(parts); own_('Rope', (0, 0, 0), 0, 1., 5000); [o.data.transform(Matrix.Translation(Vector((h[5].x, h[5].y - 1, h[5].z - 11)) * .01) @ Matrix.Rotation(pi / 2, 4, 'X')) for o in parts[j:]]
     M('shelf'); shelf((53.6, 296), (53.6, 456), 128, 26, (-1, 0), 2); crock((42, 316, 130), 9, 22); crock((41, 340, 130), 8, 18, True, (.86, .66, .50)); thing('ceramic_pot', (41, 376, 130), 90, .5, 1500); thing('hand_plane_no4', (42, 414, 130), 80, 1., 3000); crock((42, 440, 130), 7.5, 20, False, (1.36, 1.22, .98)); M('onions'); onions((40, 330, 125)); onions((41, 352, 125), 8)
     # ---- the room to sleep in
-    M('on the shelf'); books((-388, 24, 157.8), -90, (B[0], B[3], B[1], B[2]), (3,), 1.); thing('wooden_lantern_01', (-388, -60, 157.8), 80, .78, 4200); M('night table'); thing('small_wooden_table_01', (-372, -62, 0), 90, (.72, 1.1, .98)); thing('wooden_candlestick', (-380, -80, 52), 0, 1., 1200)
+    M('on the shelf'); books((-388, 24, 157.8), -90, 22, .92, 1, 5); thing('wooden_lantern_01', (-388, -60, 157.8), 80, .78, 4200); M('night table'); thing('small_wooden_table_01', (-372, -62, 0), 90, (.72, 1.1, .98)); thing('wooden_candlestick', (-380, -80, 52), 0, 1., 1200)
     M('rug'); rug((-246, -190, 0), 200, 128, 90, woven('Broad', 200, 128, lambda v, u: broad(u, v), 13)); M('picture'); drawing('Nigar', (-96.4, -175, 156), (-1, 0), 42); M('pegs'); h = pegs((-96.4, -470), (-96.4, -340), 162, (-1, 0), 4); M('basket'); thing('wicker_basket_01', (-120, -500, 0), 90, 1.3, 4200)
     M('suitcase'); [put(o, (-352, -488, 0), (0, 0, radians(16)), .95) for o in base_(scan('vintage_suitcase', 'case_01', None))]
     # ---- the room for the evening: a table with a game of cards, darts, books, a chair that rocks, an ukulele
@@ -306,11 +341,10 @@ def f():
     M('picture'); drawing('Wolf', (343, 527, 162), (0, -1), 60); M('picture'); drawing('Goat', (66.4, 220, 156), (1, 0), 52, False, 1.6)
     # ---- the upper floor: a desk under the window with the map of the island, portraits, stores where the roof is low
     T = 76.; k = len(parts); M('desk'); table((0, 492, 0), 0, 134, 62, 76); own('PaperMap', (-8, 493, T + .2), radians(94), .98); thing('seadogs_compass', (24, 482, T), -30, 1.3, 5200); thing('wooden_candlestick', (-54, 512, T), 0, 1., 1200); M('stool'); thing('wooden_stool_01', (4, 432, 0), 12, 1., 2600)
-    books((0, 0, 0), 0, B[:3]); [bpy.data.objects.remove(parts.pop()) for _ in range(3)]
-    M('books'); [0 for _ in ()]
-    for i, (n, t) in enumerate(((B[0], 8), (B[1], -5), (B[2], 20))): [put(twin(o), (50, 482, T + 1.7 + i * 3.3), (0, pi / 2, radians(t)), 1.12) for o in stock['book_encyclopedia_set_01', n]]
+    M('books'); z = T + .1
+    for kind, t, d, h, a in ((4, 4.2, 17, 25, 8), (1, 3.1, 15, 22, -5), (7, 2.6, 13, 19, 20)): o = tome(kind, t, d, h); o.data.transform(Matrix.Translation(Vector((50, 482, z)) * .01) @ Matrix.Rotation(radians(a), 4, 'Z') @ Matrix.Rotation(pi / 2, 4, 'Y') @ Matrix.Translation(Vector((-t, 0, -h / 2)) * .01)); z += t + .1      # three lie on the desk
     M('rug'); rug((0, 270, 0), 232, 150, 88, woven('Loft', 232, 150, zigzag, 11)); M('rocking chair'); thing('Rockingchair_01', (182, 330, -10), -70, 1.02, 7000); M('spinning wheel'); thing('spinning_wheel_01', (200, 455, 0), 200, 1., 9000); M('basket'); thing('wicker_basket_02', (140, 470, 0), 20, 1.5, 6000)
-    M('picture'); drawing('Rauf', (-108, 533.6, 158), (0, -1), 46); M('picture'); drawing('Dost', (108, 533.6, 158), (0, -1), 46); M('picture'); drawing('Fawn', (221, 46.6, 156), (0, 1), 58, False, -1.4)
+    M('picture'); drawing('Rauf', (-108, 533.6, 158), (0, -1), 46); M('picture'); drawing('Dost', (108, 533.6, 158), (0, -1), 46); M('picture'); drawing('Fawn', (221, 46.6, 156), (0, 1), 58)
     for y_, t, s in ((-300, 20, .74), (-232, 200, .76), (-164, 80, .72)): M('barrel'); thing('wine_barrel_01', (-356, y_, 0), t, s, 4600)
     M('sacks'); sack((352, -262, 0), 46, 58, 20); sack((356, -216, 0), 42, 52, 70); sack((312, -238, 0), 40, 34, 130, False); M('baskets'); thing('wicker_basket_02', (350, -168, 0), 20, 1.7, 6000); thing('wicker_basket_01', (352, -112, 0), 95, 1.3, 4200); M('basket'); thing('wicker_basket_01', (-352, -96, 0), 80, 1.4, 4200)
     M('curtain'); curtains(0, 531, -1, -62, 62, 106, 206); curtains(0, -531, 1, -62, 62, 106, 206)

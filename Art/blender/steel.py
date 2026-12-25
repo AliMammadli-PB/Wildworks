@@ -173,6 +173,7 @@ def weighted(o): # the large faces decide which way a corner looks: flat sheet s
     bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active = o; q = o.modifiers.new('w', 'WEIGHTED_NORMAL'); q.keep_sharp = True; q.weight = 80; bpy.ops.object.modifier_apply(modifier='w')
 def grain(o): # a second UV, in repeats of the grain's sheet and near nought (half floats), and which grain: red = (number + .5) / 8
     me = o.data; uv = (me.uv_layers.get('Grain') or me.uv_layers.new(name='Grain', do_init=False)).data; col = (me.color_attributes.get('Grain') or me.color_attributes.new('Grain', 'FLOAT_COLOR', 'CORNER')).data; me.color_attributes.active_color_name = 'Grain'; me.color_attributes.render_color_index = me.color_attributes.active_color_index
+    own = [not m.name.startswith('S_') for m in me.materials]
     which = [GRAIN.index(REAL[n]['grain']) if (n := m.name.split('.')[0].replace('S_', '', 1)) in REAL else 7 for m in me.materials]; way = [max(range(3), key=lambda i: abs(p.normal[i]) + .001 * i) for p in me.polygons]; edge = {}; group = list(range(len(me.polygons)))
     def root(i):
         while group[i] != i: group[i] = group[group[i]]; i = group[i]
@@ -187,7 +188,7 @@ def grain(o): # a second UV, in repeats of the grain's sheet and near nought (ha
         i = way[p.index]; j, k = ((1, 2), (0, 2), (0, 1))[i]; q = [(me.vertices[v].co[j] / TILE, me.vertices[v].co[k] / TILE) for v in p.vertices]; at[p.index] = q; g = root(p.index); lo = edge.setdefault(('lo', g), [1e9, 1e9]); lo[0] = min(lo[0], *(a for a, _ in q)); lo[1] = min(lo[1], *(b for _, b in q))
     for p in me.polygons:
         lo = edge[('lo', root(p.index))]
-        for c, (a, b) in zip(p.loop_indices, at[p.index]): uv[c].uv = a - math.floor(lo[0]), b - math.floor(lo[1]); col[c].color = ((which[p.material_index] + .5) / 8, 0, 0, 1)
+        for c, (a, b) in zip(p.loop_indices, at[p.index]): uv[c].uv = a - math.floor(lo[0]), b - math.floor(lo[1]); col[c].color = (1, 1, 1, 1) if own[p.material_index] else ((which[p.material_index] + .5) / 8, 0, 0, 1) # a photographed surface of its own (bark) is multiplied by this in some viewers
 
 # ---- shapes: centimetres; each returns its object. bend: cuts along X, for what the game bends
 parts = []
@@ -394,7 +395,7 @@ def settle(name): # nothing hangs in the air: what touches nothing is set agains
 def one(name, out, size=2048): # all parts since the last model, as one with one skin; what glows keeps its own
     LOOK == 'real' and name not in ('SkinPlate', 'Tower', 'DronePort', 'LiftSeg') and settle(name)
     rng = random.Random(7)
-    own = [p for p in parts if p.data.get('own')]; parts[:] = [p for p in parts if p not in own]
+    own = [p for p in parts if p.data.get('own')]; parts[:] = [p for p in parts if p not in own]; LOOK == 'real' and [grain(p) for p in own]
     for p in parts: # two faces in one plane bake each other black: every part grows by its own hair's breadth, at most half a millimetre
         lo, hi = (Vector([f(v.co[i] for v in p.data.vertices) for i in range(3)]) for f in (min, max)); c = (lo + hi) / 2; g = rng.uniform(.00005, .0005); k = [1 + 2 * g / max(h - l, .01) for l, h in zip(lo, hi)]; p.data.transform(Matrix.Translation(c) @ Matrix.Diagonal((*k, 1)) @ Matrix.Translation(-c))
     stands = name not in ('SkinPlate', 'Drill', 'Beam', 'Rotor', 'Grab', 'Blades', 'LiftSeg', 'LiftHead', 'LiftFoot', 'Drone', 'OilCrank', 'OilArms', 'OilRod', 'AsmTurret', 'AsmUpper', 'AsmFore', 'AsmHand'); [setattr(m.node_tree.nodes['GROUND'].outputs[0], 'default_value', float(stands)) for m in made.values() if m.node_tree.nodes.get('GROUND')]

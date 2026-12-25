@@ -385,6 +385,15 @@ void UGenesisSession::BodyTest(float Dt)
 				auto Swing=[&](float Turn,float Up){const FVector Side=FRotator(0,Turn,0).Vector();N->Hit(C->Inventory,EWWTool::Axe,Spot.GetLocation()+Side*150,N->Trunk->GetComponentLocation()*FVector(1,1,0)+FVector(0,0,Spot.GetLocation().Z+Up)+Side*R);};
 				for (int32 I=0;I<8;I++) Swing(I*137.f,80.f+I%4*28.f);
 				const bool bStands=!N->bSpent;const int32 Most=N->Hits,Then=N->HitsRemaining();
+				// Saved half cut and loaded again: the same marks, as deep as they were.
+				{
+					TArray<FVector> Marks;TArray<int32> Times;N->Wounds(Marks,Times);
+					auto* Twin=C->GetWorld()->SpawnActorDeferred<AWWResourceNode>(AWWResourceNode::StaticClass(),Spot,nullptr,nullptr,ESpawnActorCollisionHandlingMethod::AlwaysSpawn);
+					Twin->Mesh->SetStaticMesh(Look);Twin->Item="Wood";Twin->RequiredTool=EWWTool::Axe;Twin->Hits=6;Twin->YieldPerHit=2;Twin->TrunkRadius=28;Twin->FallSeconds=2.6f;
+					Twin->FinishSpawning(Spot);Twin->Wound(Marks,Times);
+					Expect(N->CutCount()>1&&Twin->CutCount()==N->CutCount()&&Twin->HitsRemaining()==Then,FString::Printf(TEXT("%s: half cut, saved and loaded: %d cuts and %d blows left, before it %d and %d"),*Look->GetName(),Twin->CutCount(),Twin->HitsRemaining(),N->CutCount(),Then));
+					Twin->Destroy();
+				}
 				int32 Same=0;
 				for (;Same<60&&!N->bSpent;Same++) Swing(0,80);
 				Expect(bStands&&Then>=Most-2&&Same==Then&&N->OwnStump(),FString::Printf(TEXT("%s: eight blows in eight places and it stands (%d of %d left), %d more in one place fell it, %s"),*Look->GetName(),Then,Most,Same,N->Carved()||N->OwnStump()?TEXT("cut for real"):TEXT("PAINTED ONLY")));

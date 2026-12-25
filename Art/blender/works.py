@@ -73,7 +73,7 @@ def tower_light(at): # red, amber, green on a stalk
 def lens(at, yaw, r, mat, lit_=None): # a signal lamp: a rim, coloured glass, its core brighter
     q = len(parts); lathe((0, 0, 0), [(r * 1.4, 0), (r * 1.4, .7), (r * 1.2, 1.3), (r, 1.4), (r, .9)], S('zinc'), 'x', 20); lathe((.8, 0, 0), [(r, 0), (r * .96, .5), (r * .84, .85)], S(mat), 'x', 20); lathe((.8, 0, 0), [(r * .84, .84), (r * .66, 1.12), (r * .38, 1.34), (r * .06, 1.42)], lit(lit_) if lit_ else S(mat), 'x', 20); set_down(q, at, yaw)
 def words(t, at, yaw, h, mat='ink'): # painted letters, h tall, looking along +X before the yaw
-    c = bpy.data.curves.new('t', 'FONT'); c.body = t; c.size = h * .0138; c.align_x = 'CENTER'; c.align_y = 'CENTER'; c.resolution_u = 2; o = bpy.data.objects.new('t', c); bpy.context.scene.collection.objects.link(o); bpy.context.view_layer.update()
+    c = bpy.data.curves.new('t', 'FONT'); c.body = t; c.size = h * .0138; c.align_x = 'CENTER'; c.align_y = 'CENTER'; c.resolution_u = 6; o = bpy.data.objects.new('t', c); bpy.context.scene.collection.objects.link(o); bpy.context.view_layer.update()
     me = bpy.data.meshes.new_from_object(o); bpy.data.objects.remove(o); q = len(parts); mesh([(0, v.co.x * 100, v.co.y * 100) for v in me.vertices], [tuple(p.vertices) for p in me.polygons], S(mat)); set_down(q, at, yaw)
 def stop(at, yaw=0.): # the red button under a yellow collar
     q = len(parts); soft(box((1.6, 0, 0), (3.2, 7, 7), S('yellow')), .4); lathe((3.2, 0, 0), [(1.5, 0), (1.5, 1), (2.6, 1.2), (2.6, 2), (1.6, 2.7)], S('red'), 'x', 14); set_down(q, at, yaw)

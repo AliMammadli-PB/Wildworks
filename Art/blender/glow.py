@@ -1,5 +1,6 @@
 """One small picture for everything that glows on the machines: screens with readings under dust and fingers, coals, molten metal, lamps behind ribbed glass, plain lights.
 steel.one() lays the parts on its cells. All drawn here."""
+import os
 import numpy as np
 from math import pi
 from pathlib import Path
@@ -32,6 +33,7 @@ def panel(i): # numbers, needles, curves; no words, so that they fit every langu
     a = np.asarray(im, 'f') / 255; a = np.maximum(a, np.asarray(im.filter(ImageFilter.GaussianBlur(5)), 'f') / 255 * .55); y, x = np.mgrid[0:H, 0:W]; f, g = fog(H, W, 1.6, 60 + i), fog(H, W, 1.1, 70 + i); rim = np.minimum(np.minimum(x, W - x), np.minimum(y, H - y)) / 40
     a *= (1 - .12 * (y % 4 < 1))[..., None]; dust = np.clip((f - .42) * 1.5, 0, .5) + np.clip(1 - rim, 0, 1) * .35 + (g > .72) * .12
     for _ in range(6): cx, cy, rr = r.uniform(.2, .9) * W, r.uniform(.4, .95) * H, r.uniform(9, 15); dust += .22 * np.clip(1 - np.hypot((x - cx) / rr, (y - cy) / rr / 1.4) ** 4, 0, 1) * (.6 + .4 * np.sin(np.hypot(x - cx, y - cy) * 1.6))   # fingers
+    if os.environ.get('WW_LOOK', 'new') != 'old': dust = dust * .12
     dust = np.clip(dust, 0, .85)[..., None]; return a * .62 * (1 - dust) + np.array((.035, .031, .025)) * dust
 def coals(H, W): # a bed of embers: every lump burns as it will, under more or less ash, darker where they shade each other, the heat of the bed between them; flames over the back
     r = np.random.default_rng(5); y, x = np.mgrid[0:H, 0:W].astype('f'); f, g = fog(H, W, 1.7, 6), fog(H, W, 1.05, 8); x_, y_ = x + 14 * (g - .5), y + 14 * (fog(H, W, 1.2, 9) - .5); p = r.uniform(0, 1, (210, 2)) * (W, H); D = np.stack([np.hypot(x_ - a, (y_ - b) * 1.3) for a, b in p]); own = np.argmin(D, 0); d = np.sort(D, 0)[:2]; gap = np.exp(-(d[1] - d[0]) / 3.5)

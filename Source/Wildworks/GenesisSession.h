@@ -181,14 +181,15 @@ public:
 	bool Lode(const AActor* A) const;
 	FName Shape(FName K,bool bBig=true); // the model of a kind as it is built now
 	FName Shown(FName K) const; // the same, where nothing may be brought in
-	struct FGXLarge{FName Kind,Look;double Mouth;FVector Sock,Flue;float Thick=1;}; // Mouth: from the middle to where a belt goes in and out; Sock: where its wire is plugged in; Flue: where its smoke comes out; Thick: how much more of it than from the small one
+	struct FGXLarge{FName Kind,Look;double Mouth;FVector Sock,Flue;float Thick=1;double In[3]={0,64,-64};}; // Mouth: from the middle to where a belt goes in and out; Sock: where its wire is plugged in; Flue: where its smoke comes out; Thick: how much more of it than from the small one; In: how far to the side its ways in lie
 	double Rests(FName Look) const; // how far the ground may fall away under the corners of a machine at its real size
 	static const FGXLarge* Large(FName K);
 	void DressMiner(const FGXUnit& U,FGXVisual& V);
 	void Drill(float Dt);
 	void DressWorks(const FGXUnit& U,FGXVisual& V); // what moves on the big press and the big smelter
 	void RunWorks(float Dt);
-	void RunGen(const FGXUnit& U,FGXVisual& V,float Dt); // the big generator: how it starts, runs and comes to rest
+	static bool Plant(const FGXUnit& U) {return U.Big&&(U.Kind=="FuelGen"||U.Kind=="CoalGen"||U.Kind=="Bio"||U.Kind=="Fusion");}
+	void RunGen(const FGXUnit& U,FGXVisual& V,float Dt); // a big power plant: how it starts, runs and comes to rest
 	void DressRig(const FGXUnit& U,FGXVisual& V); // the crank, the arms and the rod of the oil well, where there are models of them
 	void RunRig(const FGXUnit& U,FGXVisual& V,float Dt);
 	float DustClock=0;

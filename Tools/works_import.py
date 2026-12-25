@@ -96,7 +96,8 @@ def shining():
     lib.recompile_material(m); eal.save_loaded_asset(m, False); return m
 wears['Glow'] = shining()
 arms = {f'Big{part}{side}' for part in ('Turret', 'Arm', 'Fore', 'Grip', 'Held') for side in 'AB'}   # the two robots of the big assembler
-gen = {f'FuelGen{part}' for part in ('FanA', 'FanB', 'Wheel', 'Flap', 'Ready', 'Run', 'Beacon')}   # what turns, lifts and shines on the big generator
+lamps = 'Ready', 'Run', 'Beacon'
+gen = {name + part for name, parts in (('FuelGen', ('FanA', 'FanB', 'Wheel', 'Flap', *lamps)), ('CoalGen', ('Fan', 'Wheel', *lamps)), ('BioGen', ('Fan', 'Wheel', *lamps)), ('Fusion', ('Fan', *lamps))) for part in parts}   # what turns, lifts and shines on the big power plants
 kin = {'MinerWheel', 'PressRam', 'PressGuard', 'SmelterStream', 'SmelterBars', 'SmelterGate', 'AssemblerBigCell'} | arms | gen   # cut out of another model and wearing its sheet
 names = [f.stem[3:] for f, where in files if where == works and f.stem[3:] not in kin]; mother = material(names[0], works) if names else None
 rich = {f.stem[3:] for f, where in files if where == works and grained(f)}; finer = material(names[0], works, grain=skin()) if rich else None   # the sheet of a machine of twelve metres is coarse from near: these have the grain over it

@@ -245,16 +245,16 @@ void UGenesisSession::RunGen(const FGXUnit& U,FGXVisual& V,float Dt)
 	const float Clock=C->GetWorld()->GetTimeSeconds();
 	const double Off=FVector::DistSquared(U.Pos,C->Camera->GetComponentLocation());
 	if (U.Live&&U.Busy) V.Newest=Clock;
-	const bool Runs=Clock-V.Newest<1.5f; // what is asked of it comes and goes; it does not stop for a moment without
+	const bool Runs=Clock-V.Newest<1.5f,bDiesel=U.Kind=="FuelGen"; // what is asked of it comes and goes; it does not stop for a moment without
 	V.Fresh+=Dt;
 	if (Runs!=(V.Ride>0))
 	{
 		V.Ride=Runs;V.Fresh=0;
 		if (Clock<15&&Runs) {V.Fresh=99;V.Pace=1;} // it was running when he came
-		else if (GXStarts()&&Off<9000.*9000) WWSay(C,WWLoadSounds(Runs?TEXT("gen_start"):TEXT("gen_stop"),1)[0],U.Pos+FVector(0,0,150),EWWReach::Machine,.6f,GXPitch(U.Id));
+		else if (bDiesel&&GXStarts()&&Off<9000.*9000) WWSay(C,WWLoadSounds(Runs?TEXT("gen_start"):TEXT("gen_stop"),1)[0],U.Pos+FVector(0,0,150),EWWReach::Machine,.6f,GXPitch(U.Id));
 	}
-	const bool Turning=Runs&&V.Fresh>1.6f; // first the starter
-	V.Pace=FMath::FInterpConstantTo(V.Pace,Turning?1.f:0.f,Dt,Turning?.3f:.25f);
+	const bool Turning=Runs&&(!bDiesel||V.Fresh>1.6f); // first the starter
+	V.Pace=FMath::FInterpConstantTo(V.Pace,Turning?1.f:0.f,Dt,bDiesel?(Turning?.3f:.25f):Turning?.16f:.1f); // a turbine takes its time
 	if (Off>9000.*9000||V.Lumps.Num()<5) return;
 	auto Dark=[](TWeakObjectPtr<UStaticMeshComponent>& M,float Out) // custom primitive data 1, as UpdateVisuals gives it to the whole machine
 	{
@@ -263,15 +263,15 @@ void UGenesisSession::RunGen(const FGXUnit& U,FGXVisual& V,float Dt)
 		if (!Now.IsValidIndex(1)||FMath::Abs(Now[1]-Out)>.01f) M->SetCustomPrimitiveDataFloat(1,Out);
 	};
 	Dark(V.Lumps[2],U.Live?0:1);
-	Dark(V.Lumps[3],Turning?0:1);
 	const float Blink=FMath::Frac(Clock*.8f+U.Id*.37f);
 	Dark(V.Lumps[4],Runs?1-FMath::SmoothStep(0.f,.08f,Blink)*(1-FMath::SmoothStep(.3f,.45f,Blink)):1);
 	const float Speed=FMath::SmoothStep(0.f,1.f,V.Pace);
+	Dark(V.Lumps[3],bDiesel?(Turning?0:1):1-Speed); // a fire, or the plasma, comes and goes slowly
 	if (V.Lumps[1].IsValid()) // the gas holds the lid of its stack open, and it trembles on it
 		V.Lumps[1]->SetRelativeRotation(FQuat(FVector::YAxisVector,FMath::DegreesToRadians(Speed*(56+1.6f*FMath::Sin(Clock*23+U.Id)+1.1f*FMath::Sin(Clock*37)))));
 	if (Speed<=0) return;
 	for (auto* Fan:{&V.Turns,&V.Lumps[0]}) if (Fan->IsValid()) (*Fan)->AddLocalRotation(FQuat(FVector::ZAxisVector,Dt*Speed*8.4f));
-	if (V.Wheel.IsValid()) V.Wheel->AddLocalRotation(FQuat(FVector::XAxisVector,Dt*Speed*11.f));
+	if (V.Wheel.IsValid()) V.Wheel->AddLocalRotation(FQuat(FVector::XAxisVector,Dt*Speed*(bDiesel?11.f:9.f)));
 }
 void UGenesisSession::Hum(float Dt)
 {

@@ -373,9 +373,14 @@ void UGenesisSession::CampTick(float Dt)
 			if(View==25)
 			{
 				// Fuel out of a tank into the generator at its real size, and what it drives.
-				const int32 Box=Put("Tank",500,0),Gen=Put("FuelGen",1500,0,0,0,true),Pole=Put("Pole",1500,480),Melt=Put("Smelter",2400,0,0,0,true),Lamp=Put("Lamp",1950,420);
-				Give(Box,"Fuel",200);Give(Gen,"Fuel",20);Give(Melt,"IronOre",40);
-				Tie(Box,Gen,"Pipe");Tie(Gen,Pole);Tie(Pole,Melt);Tie(Pole,Lamp);
+				// -gxplant=CoalGen, Bio or Fusion puts another plant in its place.
+				FString Which=TEXT("FuelGen");FParse::Value(FCommandLine::Get(),TEXT("gxplant="),Which);
+				const bool bCoal=Which==TEXT("CoalGen"),bBio=Which==TEXT("Bio"),bCore=Which==TEXT("Fusion"),bWet=!bCoal&&!bBio;
+				const char *Its=bCoal?"CoalGen":bBio?"Bio":bCore?"Fusion":"FuelGen",*Eats=bCoal?"Coal":bBio?"Biomass":bCore?"Water":"Fuel";
+				const int32 Box=Put(bWet?"Tank":"Chest",500,0),Gen=Put(Its,1500,0,0,0,true),Pole=Put("Pole",1500,480),Melt=Put("Smelter",2400,0,0,0,true),Lamp=Put("Lamp",1950,420);
+				Give(Box,Eats,200);Give(Gen,Eats,16);Give(Melt,"IronOre",40);
+				if(bCoal){const int32 Butt=Put("Tank",500,-420);Give(Butt,"Water",200);Give(Gen,"Water",16);Tie(Butt,Gen,"Pipe");}
+				Tie(Box,Gen,bWet?"Pipe":"Belt");Tie(Gen,Pole);Tie(Pole,Melt);Tie(Pole,Lamp);
 				Eye=FVector(900,-1300,0);To=FVector(1500,0,170);
 			}
 			if(View==24)

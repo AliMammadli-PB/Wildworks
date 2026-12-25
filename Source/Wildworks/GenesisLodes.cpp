@@ -56,7 +56,9 @@ FName UGenesisSession::Shown(FName K) const
 const UGenesisSession::FGXLarge* UGenesisSession::Large(FName K)
 {
 	static const FGXLarge List[]={{"Smelter","SmelterBig",150,FVector(-54,186,112),FVector(-108,-142,560)},{"Assembler","AssemblerBig",150,FVector(-54,186,112),FVector::ZeroVector},{"Press","PressBig",68,FVector(-54,148,66),FVector::ZeroVector},
-		{"FuelGen","FuelGenBig",404,FVector(0,205,112),FVector(296,-58,452),1.6f}};
+		// the power plants: fuel or coal, or water, comes in first, then the water of the coal plant, then the filters
+		{"FuelGen","FuelGenBig",404,FVector(0,205,112),FVector(296,-58,452),1.6f,{44,64,-118}},{"CoalGen","CoalGenBig",346,FVector(0,205,112),FVector(-20,-136,808),1.6f,{10,-75,-155}},
+		{"Bio","BioGenBig",406,FVector(40,205,112),FVector(366,-120,440),1.4f,{118,64,-64}},{"Fusion","FusionBig",446,FVector(100,315,112),FVector::ZeroVector,1,{40,64,-64}}};
 	for (const auto& L:List) if (L.Kind==K) return &L;
 	return nullptr;
 }
@@ -308,11 +310,16 @@ void UGenesisSession::DressWorks(const FGXUnit& U,FGXVisual& V)
 	V.Lumps.Reset();
 	V.Drill=V.Ride=0;
 	if (U.Kind=="Press") {Set(V.Turns,"PressRam",Ram);Set(V.Wheel,"PressGuard",Guard);}
-	if (U.Kind=="FuelGen") // two fans on the roof, the flywheel, the lid of the stack; the lamps that stand ready, that show it runs, and the beacon (RunGen, GenesisFactory.cpp)
+	if (Plant(U)) // the fans on the roof, the flywheel, the lid of the stack; the lamps that stand ready, that show it runs, and the beacon (RunGen, GenesisFactory.cpp)
 	{
 		V.Lumps.SetNum(5);
-		Set(V.Turns,"FuelGenFanA",FVector(-186,-62,349));Set(V.Lumps[0],"FuelGenFanB",FVector(-52,-62,349));Set(V.Wheel,"FuelGenWheel",FVector(194,-40,110));Set(V.Lumps[1],"FuelGenFlap",FVector(312,-58,453));
-		Set(V.Lumps[2],"FuelGenReady",FVector::ZeroVector);Set(V.Lumps[3],"FuelGenRun",FVector::ZeroVector);Set(V.Lumps[4],"FuelGenBeacon",FVector::ZeroVector);
+		if (U.Kind=="FuelGen") {Set(V.Turns,"FuelGenFanA",FVector(-186,-62,349));Set(V.Lumps[0],"FuelGenFanB",FVector(-52,-62,349));Set(V.Wheel,"FuelGenWheel",FVector(194,-40,110));Set(V.Lumps[1],"FuelGenFlap",FVector(312,-58,453));}
+		if (U.Kind=="CoalGen") {Set(V.Turns,"CoalGenFan",FVector(244,-90,302));Set(V.Wheel,"CoalGenWheel",FVector(192,-34,124));}
+		if (U.Kind=="Bio") {Set(V.Turns,"BioGenFan",FVector(296,-6,312));Set(V.Wheel,"BioGenWheel",FVector(220,-26,92));}
+		if (U.Kind=="Fusion") Set(V.Turns,"FusionFan",FVector(322,-60,402));
+		const FString Its=U.Kind=="Bio"?FString(TEXT("BioGen")):U.Kind.ToString();
+		int32 N=2;
+		for (const TCHAR* Lamps:{TEXT("Ready"),TEXT("Run"),TEXT("Beacon")}) Set(V.Lumps[N++],FName(*(Its+Lamps)),FVector::ZeroVector);
 		V.Pace=0;V.Newest=-99;
 	}
 	if (U.Kind!="Smelter") return;
@@ -360,9 +367,9 @@ void UGenesisSession::RunWorks(float Dt)
 	{
 		if (!Bodies.IsValidIndex(I)||!S->Units.IsValidIndex(I)) continue;
 		const auto& U=S->Units[I];
-		if (!U.Big||(U.Kind!="Press"&&U.Kind!="Smelter"&&U.Kind!="FuelGen")) continue;
+		if (!U.Big||(U.Kind!="Press"&&U.Kind!="Smelter"&&!Plant(U))) continue;
 		auto& V=Bodies[I];
-		if (U.Kind=="FuelGen") {RunGen(U,V,Dt);continue;}
+		if (Plant(U)) {RunGen(U,V,Dt);continue;}
 		const double Off=FVector::DistSquared(U.Pos,Eye);
 		if (Off>9000.*9000) continue; // as far as one sees what rides the belts
 		const bool Near=Off<4000.*4000;

@@ -772,8 +772,8 @@ bool AWWCharacter::Face(FVector Way, FHitResult& Wall) const
 	const UPrimitiveComponent* What = Wall.GetComponent();
 	if (!What) return false;
 	if (What->GetClass()->GetName().Contains(TEXT("Landscape")) || Cast<AWWIsland>(Wall.GetActor())) return true;
-	const auto* Mesh = Cast<UStaticMeshComponent>(What);
-	const FString Is = Mesh && Mesh->GetStaticMesh() ? Mesh->GetStaticMesh()->GetName() : FString();
+	const auto* Block = Cast<UStaticMeshComponent>(What);
+	const FString Is = Block && Block->GetStaticMesh() ? Block->GetStaticMesh()->GetName() : FString();
 	for (const TCHAR* Stone : { TEXT("Rock"), TEXT("rock"), TEXT("Cliff"), TEXT("cliff"), TEXT("Boulder"), TEXT("boulder"), TEXT("Bank"), TEXT("Stone"), TEXT("stone") }) if (Is.Contains(Stone, ESearchCase::CaseSensitive)) return true;
 	return false;
 }

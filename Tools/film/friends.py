@@ -101,7 +101,7 @@ def stitches(name, path, normal, look, step=.0038, long=.0030, r=.00030, on=None
 def cap(sk, look, brim):
     """A worn peaked cap: six panels sewn with two rows of thread at every seam, eyelets, a covered button, a hem, a stitched peak with a rubbed edge. The front stands up, the back has gone soft."""
     p, n = sk[0], sk[1]; top = p[:, 2].max(); mid = np.array([0, .062, 0]); from_ = top - .072; A, T = 360, 34; ang = np.linspace(0, 2 * np.pi, A, endpoint=False); bpy.context.view_layer.update(); rng = np.random.default_rng(12); thread = simple_thread('CapThread', (.040, .072, .160)); pale = simple_thread('CapRub', (.105, .130, .190))
-    k = p[(abs(p[:, 2] - from_) < .012)]; rx, ry0, ry1 = abs(k[:, 0]).max() + .006, k[:, 1].min() - .006, k[:, 1].max() + .007; mid[1] = (ry0 + ry1) / 2; ry = (ry1 - ry0) / 2
+    k = p[(abs(p[:, 2] - from_) < .012)]; rx, ry0, ry1 = abs(k[:, 0]).max() + .006, k[:, 1].min() - .006, k[:, 1].max() + .009; mid[1] = (ry0 + ry1) / 2; ry = (ry1 - ry0) / 2
     waves = [(rng.integers(2, 9), rng.uniform(2, 7), rng.uniform(0, 6.283), rng.uniform(.4, 1.)) for _ in range(12)]; back = np.clip((-np.cos(ang) + .35) / 1.1, 0, 1); near = abs(((ang / (np.pi / 3) + .5) % 1) - .5) * (np.pi / 3); L = []
     for t in np.r_[0, .012, .03, np.linspace(.055, 1, T - 3)]:
         h = from_ - .016 + (top + .006 - from_ + .016) * np.sin(t * 1.5708); s = max(.012, np.cos(t * 1.5708) ** .60); arc = near * rx * s; w = sum(a * np.cos(m * ang + q + v * t * 3) for m, v, q, a in waves) / 4.5; soft_ = (.0004 + .0030 * back) * np.sin(np.pi * min(1, t * 1.15)) ** .8
@@ -119,7 +119,7 @@ def cap(sk, look, brim):
     for t in np.linspace(0, 1, 16): rows.append(brow(t))
     peak = sheet('Peak', rows, brim, .0026, 1, False); H.append(peak); bpy.context.view_layer.update(); up = np.tile([0, -.12, 1.], (90, 1))
     for t in (.16, .33, .50, .67, .84): k_ = 7 + int(12 * t); q = brow(t); H += [stitches('CapStitch', q[k_:-k_], sg * up[k_:-k_], thread, on=peak) for sg in (1, -1)]   # they end before they meet at the corner of the peak
-    q = brow(1.) + [0, 0, .0013]; a = np.linspace(0, 2 * np.pi, 13)[:-1]; tube = [q[i] + np.outer(np.cos(a), [0, -1, 0]) * .0019 + np.outer(np.sin(a), [0, 0, 1]) * .0023 for i in range(2, 88)]; H.append(sheet('PeakEdge', tube, pale, 0, 0))
+    q = brow(1.) + [0, 0, .0013]; a = np.linspace(0, 2 * np.pi, 13)[:-1]; thin_ = [.04 + .96 * math.sin(min(1, i / 16, (89 - i) / 16) * math.pi / 2) for i in range(90)]; tube = [q[i] + [0, .002 * (1 - thin_[i]), -.0013 * (1 - thin_[i])] + (np.outer(np.cos(a), [0, -1, 0]) * .0019 + np.outer(np.sin(a), [0, 0, 1]) * .0023) * thin_[i] for i in range(90)]   # the edging runs out to nothing where the peak goes under the band; H.append(sheet('PeakEdge', tube, pale, 0, 0))
     bpy.ops.mesh.primitive_uv_sphere_add(radius=.0078, segments=48, ring_count=24, location=(0, mid[1], top + .0085)); u = bpy.context.object; u.name = 'CapButton'; u.scale.z = .42; u.data.materials.append(look); [r.data.foreach_set('vector', [x for v in u.data.vertices for x in v.co]) for r in (u.data.attributes.new('rest', 'FLOAT_VECTOR', 'POINT'),)]; u.data.shade_smooth(); return H + [u]
 def simple_thread(name, rgb): m = D.materials.new(name); m.use_nodes = True; b = m.node_tree.nodes['Principled BSDF']; b.inputs['Base Color'].default_value = (*rgb, 1); b.inputs['Roughness'].default_value = .7; b.inputs['Sheen Weight'].default_value = .08; return m
 def mood(co, m):
@@ -148,7 +148,8 @@ def head_hair(who, o, co, sk, rng):
         H.append(strands('hair', grow(sk, r, n, L, comb, 12, .74, .62, .30, rng, .24 + .22 * wild, (46 + int(50 * wild), .82)), .000042, dark))
         r, n, u = sow(sk, 'beard', 17000, rng); H.append(strands('beard', grow(sk, r, n, .0045 * (.5 + rng.random(len(r))), lambda p: np.tile([0, -.3, -1.], (len(p), 1)), 5, .6, .4, .4, rng, .15), .000038, dark)); H += [brows(o, sk, dark, rng, 560, .0055, .005), lashes(o, sk, dark, .0065, rng)]
     if who == 'rauf':
-        r, n, u = sow(sk, scalp(1.785), 30000, rng); L = (.0085 - .0035 * np.clip((r[:, 1] - .06) / .08, 0, 1)) * (.7 + .5 * rng.random(len(r))); H.append(strands('hair', grow(sk, r, n, L, lambda p: np.tile([0, .5, -1.], (len(p), 1)), 8, .75, .3, .3, rng, .08, (70, .5)), .000042, dark))
+        r, n, u = sow(sk, scalp(1.785), 30000, rng); p_ = sk[0]; z_ = p_[:, 2].max() - .072; b_ = p_[abs(p_[:, 2] - z_) < .012][:, 1]; free = r[:, 2] < z_ - .013 + .008 * np.clip(((b_.min() + b_.max()) / 2 - r[:, 1]) / ((b_.max() - b_.min()) / 2), -1, 1); r, n = r[free], n[free]   # no hair under the cap: it would come through the cloth
+        L = (.0085 - .0035 * np.clip((r[:, 1] - .06) / .08, 0, 1)) * (.7 + .5 * rng.random(len(r))); H.append(strands('hair', grow(sk, r, n, L, lambda p: np.tile([0, .5, -1.], (len(p), 1)), 8, .75, .3, .3, rng, .08, (70, .5)), .000042, dark))
         r, n, u = sow(sk, 'beard', 9000, rng); k = 1 + 2.2 * np.exp(-((r[:, 2] - 1.648) / .010) ** 2) * (abs(r[:, 0]) < .034) * (r[:, 1] < -.01); H.append(strands('beard', grow(sk, r, n, .0022 * k * (.6 + .7 * rng.random(len(r))), lambda p: np.c_[np.sign(p[:, 0]) * .8, 0 * p[:, 0] - .2, 0 * p[:, 0] - 1], 5, .6, .35, .3, rng, .12), .000038, dark)); H += [brows(o, sk, dark, rng, 620, .0065, .003), lashes(o, sk, dark, .0060, rng)]
     if who == 'nigar':
         tie = np.array([-.012, .170, 1.655]); r, n, u = sow(sk, scalp(1.779, .003, 1.728), 62000, rng); part = np.array([.018, 0, 0]); dist = np.linalg.norm(r - tie, axis=1); s0 = np.sign(r[:, 0] - .018 + 1e-6)[:, None]

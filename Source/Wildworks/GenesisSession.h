@@ -189,6 +189,7 @@ public:
 	struct FGXLarge{FName Kind,Look;double Mouth;FVector Sock,Flue;float Thick=1;double In[3]={0,64,-64};double Flank=68;}; // Mouth: from the middle to where a belt goes in and out; Sock: where its wire is plugged in; Flue: where its smoke comes out; Thick: how much more of it than from the small one; In: how far to the side its ways in lie; Flank: how far out its ways out at the sides
 	double Rests(FName Look) const; // how far the ground may fall away under the corners of a machine at its real size
 	static const FGXLarge* Large(FName K);
+	static double PadOf(const FGXUnit& U) {return U.Big?330:176;} // how high over the ground a drone stands on its port
 	void DressMiner(const FGXUnit& U,FGXVisual& V);
 	void Drill(float Dt);
 	void DressWorks(const FGXUnit& U,FGXVisual& V); // what moves on the big press and the big smelter

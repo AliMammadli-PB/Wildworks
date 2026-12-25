@@ -120,20 +120,22 @@ bool UGenesisSession::Launch()
 	if (!Port) return false;
 	if (!Port->Live&&!ScoutBody.IsValid()) {Feedback(GX("Dron meydançasında cərəyan yoxdur","The drone port has no current","Dron istasyonunda elektrik yok"));return true;}
 	if (Wet>.3f) {Feedback(GX("Yağışda kameralı dron qalxmır","The camera drone does not fly in the rain","Kameralı dron yağmurda kalkmaz"));return true;}
-	ScoutPad=Port->Pos+FVector(0,0,190);
+	ScoutPad=Port->Pos+FVector(0,0,PadOf(*Port)+14);
+	const bool bLarge=Port->Big&&Model("DroneBig")&&Model("BladesBig");
+	const double Arm=bLarge?84:52;
 	if (!ScoutBody.IsValid())
 	{
-		auto* A=Spawn("Drone",ScoutPad,C->GetControlRotation().Yaw,false);
+		auto* A=Spawn(bLarge?"DroneBig":"Drone",ScoutPad,C->GetControlRotation().Yaw,false);
 		if (!A) return true;
 		A->GetStaticMeshComponent()->SetCastShadow(true);
 		for (int32 I=0;I<4;I++)
 		{
 			auto* B=NewObject<UStaticMeshComponent>(A);
 			B->SetMobility(EComponentMobility::Movable);
-			B->SetStaticMesh(Model("Blades"));
+			B->SetStaticMesh(Model(bLarge?"BladesBig":"Blades"));
 			B->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 			B->SetupAttachment(A->GetRootComponent());
-			B->SetRelativeLocationAndRotation(FVector(I&1?52:-52,I&2?52:-52,31),FRotator(0,40*I,0));
+			B->SetRelativeLocationAndRotation(FVector(I&1?Arm:-Arm,I&2?Arm:-Arm,bLarge?54:31),FRotator(0,40*I,0));
 			B->RegisterComponent();
 		}
 		ScoutBody=A;ScoutAt=ScoutPad;ScoutGo=FVector(0,0,420);ScoutPower=1;

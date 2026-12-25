@@ -206,7 +206,7 @@ void UGenesisSession::MakeWay()
 		const int32 Steps=FMath::CeilToInt32(2*Ends/Wide);
 		for (int32 I=0;I<=Steps;I++) {const double Off=-Ends+2*Ends*I/Steps;ClearWood(U.Pos+Lies.RotateVector(FVector(Box.Origin.X+(bAlong?Off:0),Box.Origin.Y+(bAlong?0:Off),0)),Wide*1.3);}
 	}
-	else ClearWood(U.Pos,U.Kind=="Container"||(U.Big&&Large(U.Kind)&&!UGenesisSave::Relay(U.Kind))?270:S->Def(U.Kind)->Power!=0||U.Kind=="Chest"||U.Kind=="Base"||U.Kind=="Floor"||U.Kind=="Bed"||U.Kind=="Bench"||U.Kind=="Kiln"?120:40);
+	else ClearWood(U.Pos,U.Kind=="Container"||(U.Big&&(U.Kind=="Miner"||(Large(U.Kind)&&(!UGenesisSave::Relay(U.Kind)||U.Kind=="Booster"))))?270:S->Def(U.Kind)->Power!=0||U.Kind=="Chest"||U.Kind=="Base"||U.Kind=="Floor"||U.Kind=="Bed"||U.Kind=="Bench"||U.Kind=="Kiln"?120:40);
 	for (int32 J=0;J<Lines.Num()&&J<S->Links.Num();J++)
 		if (UGenesisSave::Laid(S->Links[J].Kind)) for (int32 I=0;I<Lines[J].Path.Num();I+=2) ClearWood(Lines[J].Path[I],60);
 }

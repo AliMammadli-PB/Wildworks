@@ -393,6 +393,18 @@ def sooted(o, where, steps=(.62, .36, .18), whole=False): # the further where(pl
             i = f.material_index
             if (i, k) not in new: me.materials.append(dark(me.materials[i], steps[k - 1])); new[i, k] = len(me.materials) - 1
             f.material_index = new[i, k]
+FIRED = (.66, .69, .70)      # an old pipe is browner than a new pot
+def fired(gain=(1., 1., 1.)): # clay burnt in an open fire: smoothed round with a wet hand, clouded where flame and smoke touched it, grit and hair cracks. 60 cm to a picture, its lines across it
+    from scipy.ndimage import gaussian_filter as soft; from PIL import Image; import os; made = SRC / 'made'; made.mkdir(exist_ok=True)
+    paths = [made / f'fired_{k}.jpg' for k in ('c', 'n', 'arm')]
+    if not all(p.exists() for p in paths):
+        r = np.random.default_rng(11); n = 1024; cloud = lambda s: (lambda q: (q - q.mean()) / q.std())(soft(r.standard_normal((n, n)).astype('f'), s, mode='wrap'))
+        hand = cloud((3., 60.)) * .6 + cloud((9., 140.)) * .4; pores = np.clip(cloud(1.6) - 2.3, 0, 1); grit = np.clip(cloud(2.2) - 2.5, 0, 1); fine = cloud(1.0); hair = np.clip(1 - np.abs(cloud(34) + .25 * cloud(7)) / .018, 0, 1) * np.clip(cloud(60) - .7, 0, 1)
+        smoke_, heat = np.clip(.45 * cloud((70, 95)) - .15, 0, 1), np.clip(.5 + .3 * cloud(48), 0, 1)
+        c = np.array([.50, .245, .145], 'f') * (1 - heat[..., None]) + np.array([.62, .37, .235], 'f') * heat[..., None]; c = c * (1 + .06 * hand + .035 * fine)[..., None]; c = c * (1 - .62 * smoke_[..., None]) + np.array([.02, .02, .022], 'f') * smoke_[..., None]; c = c * (1 - .55 * pores - .6 * hair)[..., None] + np.array([.30, .27, .23], 'f') * grit[..., None] * .7
+        H = soft(.9 * hand + .22 * fine + 1.2 * grit - 1.8 * pores - 2.4 * hair, .6, mode='wrap'); gy, gx = (np.roll(H, -1, k) - np.roll(H, 1, k) for k in (0, 1)); N = np.dstack([-gx * .8, gy * .8, np.ones_like(H)]); N /= np.linalg.norm(N, axis=2, keepdims=True)
+        for q, p in zip((c, N * .5 + .5, np.dstack([1 - .5 * pores, np.clip(.80 + .06 * smoke_ - .05 * heat + .04 * fine, .5, .97), pores * 0])), paths): t = p.with_name(f'{os.getpid()}_{p.name}'); Image.fromarray((np.clip(q, 0, 1) * 255).astype('uint8')).save(t, quality=93); os.replace(t, p)
+    return surface('FiredClay', picture(paths[0], gain), picture(paths[1], data=True), picture(paths[2], data=True))
 @piece('Kiln')
 def f(): # fieldstones laid in clay round a fire: a mouth with a lintel in front, a clay chimney on top
     clay = acg('Clay005', (.62, .50, .40)); char = flat('Soot', (.012, .010, .009), .95); wide = lambda z: 60 * math.sqrt(max(0, 1 - (max(0, z - 30) / 95) ** 2))
@@ -409,7 +421,7 @@ def f(): # fieldstones laid in clay round a fire: a mouth with a lintel in front
     inner = lump(lambda d: Vector((d.x * 40 - 4, d.y * 21, max(0, d.z) * 39 + .6)), char, (24, 14)); inner.data.flip_normals()
     for s in (-1, 1): [fieldstone((56 - .06 * z, s * 27, z), 24, pi / 2, .8) for z in (8, 24)]
     lintel = twin(rocks(300)[1]); m = max(lintel.dimensions) * 100; put(lintel, (0, 0, 0), (0, 0, 0), 78 / m); d = lintel.dimensions; put(lintel, (52, 0, 45), (0, 0, 0 if d.y > d.x else pi / 2), (1, 1, .8))
-    pipe([(0, 0, z) for z in range(100, 152, 5)], lambda t: 17 - 4 * t + 1.2 * (t > .93), clay, 20, (3, 40), char, lumps=.12)
+    pipe([(0, 0, z) for z in range(100, 152, 5)], lambda t: 16.6 - 4.4 * t + 1.0 * (t > .93), fired(FIRED), 28, (2., 60), char, lumps=.05)
     wood, end = ph('bark_brown_02'), acg('TreeEnd001', (.8, .7, .6)); [pipe(path((28, -13 + 9 * i, 5 + i % 2 * 5), (76 + rnd(-6, 6), -15 + 10 * i, 4 + i % 2 * 3), n=4), 3.6, wood, 9, (.35, 40), end, lumps=.25) for i in range(4)]
     ember = flat('GX_Fire'[3:], (1., .22, .03), 1., 0., 14.); [lump(lambda d, c=Vector((rnd(8, 34), rnd(-15, 15), rnd(2.5, 5))), s=rnd(2.6, 4.6): c + Vector((d.x * s * 1.3, d.y * s, d.z * s * .7)), ember if i % 2 else char, (8, 6)) for i in range(16)]
     def smoke(p, n): return max(1.4 - math.hypot((p.x - 58) / 26, p.y / 34, max(0, p.z - 42) / 48, max(0, 30 - p.z) / 30), (p.z - 122) / 34) if p.x > 0 or p.z > 118 else -1

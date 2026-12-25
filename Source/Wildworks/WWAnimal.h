@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
 #include "WWWay.h"
+#include "WWWind.h"
 #include "WWAnimal.generated.h"
 
 UENUM()
@@ -84,6 +85,7 @@ private:
 	float Going = 0.f;  // the speed its legs keep to: what it covers, smoothed
 	float Spin = 0.f;   // how fast it is turning, degrees a second
 	bool bFleeing = false;
+	FWWWind Wind;       // a deer: how much of its flight is still in its legs
 	void Alarm(FVector From); // one bolts, and those that graze with it are off a moment later
 	int32 Wounds = 0;
 	bool bBold = false; // it stands its ground instead of running

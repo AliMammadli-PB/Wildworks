@@ -1138,8 +1138,8 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE prev, PWSTR line, int show)
 	{
 		if (_wgetenv(L"WW_INSTALL_DIR")) wcsncpy(Dir, _wgetenv(L"WW_INSTALL_DIR"), MAX_PATH - 1);   // for testing
 		else { SHGetFolderPathW(0, CSIDL_PROGRAM_FILES, 0, 0, Dir); wcscat(Dir, L"\\Wildworks"); }   // never ...\Local\Wildworks: the game keeps its saves there
-		WCHAR was[MAX_PATH]; DWORD n = sizeof was;   // installed before: the same place again
-		if (!_wgetenv(L"WW_INSTALL_DIR") && !RegGetValueW(HKEY_CURRENT_USER, UNINSTALL_KEY, L"InstallLocation", RRF_RT_REG_SZ, 0, was, &n) && was[0]) UseFolder(was);
+		WCHAR was[MAX_PATH]; DWORD n = sizeof was;   // installed before and still there: the same place again
+		if (!_wgetenv(L"WW_INSTALL_DIR") && !RegGetValueW(HKEY_CURRENT_USER, UNINSTALL_KEY, L"InstallLocation", RRF_RT_REG_SZ, 0, was, &n) && was[0] && GetFileAttributesW(was) != INVALID_FILE_ATTRIBUTES) UseFolder(was);
 	}
 	// One launcher per install folder. Two at once used to write over each other's downloads.
 	WCHAR mutex[MAX_PATH + 32]; _snwprintf(mutex, MAX_PATH + 31, L"WildworksLauncher:%s", Dir);

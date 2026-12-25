@@ -124,7 +124,7 @@ TConstArrayView<UGenesisSession::FGXPiece> UGenesisSession::Pieces()
 		{"OilRig","OilRigReady",O,false},{"OilRig","OilRigRun",O,false},{"OilRig","OilRigCrank",FVector(-84,0,116),true},{"OilRig","OilRigArms",FVector(-116,0,464),true},{"OilRig","OilRigBeam",FVector(0,0,504),true},{"OilRig","OilRigRod",FVector(116,0,0),true},
 		{"Pump","PumpReady",O,false},{"Pump","PumpRun",O,false},{"Pump","PumpShaft",FVector(-46,22,149),false},{"Pump","PumpFan",FVector(-46,22,315),false},
 		{"Refinery","RefineryReady",O,false},{"Refinery","RefineryRun",O,false},{"Refinery","RefineryWheel",FVector(-85.5,96,66),false},{"Refinery","RefineryFan",FVector(92,60,316),false},
-		{"Tank","TankReady",O,false},{"Tank","TankRun",O,false},{"Tank","TankPointer",FVector(136,-85,90),false},
+		{"Tank","TankReady",O,false},{"Tank","TankRun",O,false},{"Tank","TankPointer",FVector(136,-85,90),false},{"Tank","TankLevel",FVector(136,-85,90),false},
 		{"Windmill","WindReady",O,false},{"Windmill","WindRun",O,false},{"Windmill","WindRotor",FVector(146,0,1198),true},{"Windmill","WindBeacon",O,false},
 		{"Splitter","SplitReady",O,false},{"Splitter","SplitRun",O,false},{"Splitter","SplitArm",FVector(0,0,163),false},
 		{"Merger","MergeReady",O,false},{"Merger","MergeRun",O,false},{"Merger","MergeRollL",FVector(44,-34,94),false},{"Merger","MergeRollR",FVector(44,34,94),false},
@@ -492,6 +492,7 @@ void UGenesisSession::RunKit(const FGXUnit& U,FGXVisual& V,float Dt)
 		if (Dt>0&&FMath::Abs(Holds-V.Drill)<.002f) return;
 		V.Drill=Dt>0?FMath::FInterpTo(V.Drill,Holds,Dt,1.5f):Holds;
 		Put(2,FVector(136,-85,90+220*(V.Drill-.73f))); // drawn at 73 %, as its screen says
+		if (V.Lumps.IsValidIndex(3)&&V.Lumps[3].IsValid()) V.Lumps[3]->SetRelativeScale3D(FVector(1,1,FMath::Max(V.Drill/.73f,.01f))); // the green bar beside it stands on its foot
 		return;
 	}
 	if (Dt>0&&V.Pace<=0) return;

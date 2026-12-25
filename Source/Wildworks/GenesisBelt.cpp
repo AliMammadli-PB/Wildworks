@@ -42,7 +42,7 @@ FVector UGenesisSession::Hook(const FGXUnit& U) const
 	static const TPair<FName,FVector> Heads[]={
 		{"FuelGen",FVector(399,79,524)},{"CoalGen",FVector(-159,20,771)},{"Fusion",FVector(188,120,636)},{"Bio",FVector(63,-41,586)},
 		{"Press",FVector(-64,-138,476)},{"Smelter",FVector(157,-120,376)},{"Assembler",FVector(-149,160,398)},{"Miner",FVector(-62,43,726)},
-		{"Synth",FVector(111,-168,456)},{"Server",FVector(96,-133,386)},{"OilRig",FVector(-212,-64,406)},{"Pump",FVector(127,104,356)},{"Refinery",FVector(-6,-176,716)},{"Windmill",FVector(-124,-10,356)}};
+		{"Synth",FVector(111,-168,456)},{"Server",FVector(96,-133,386)},{"OilRig",FVector(-212,-64,406)},{"Pump",FVector(127,104,356)},{"Refinery",FVector(-6,-176,716)},{"Windmill",FVector(-124,-10,356)},{"Battery",FVector(94,-46,422)},{"BatteryS",FVector(196,-74,458)}};
 	if (U.Big) for (const auto& One:Heads) if (One.Key==U.Kind) return U.Pos+FRotator(0,U.Yaw,0).RotateVector(One.Value);
 	return Socket(U);
 }

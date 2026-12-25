@@ -19,7 +19,7 @@ PLACES = {'G': [('Kiln', -320, 361, 0), ('Bench', -130, 494, 180), ('Chest', 30,
                 ('Chest', -65, -520, 0), ('Chest', -445, -395, -90), ('Chest', -445, -285, -90), ('SaltRack', 30, 210, 0)]}
 # lights: model, x, y, height over that floor, turn. A torch looks along its +X from the wall, a hanging lamp hangs from its origin on the hooks of bighouse.py
 LIGHTS = {'G': [('WallTorch', 400, -80, 172, 180), ('WallTorch', -83, 60, 168, 0), ('WallTorch', -83, -345, 168, 0), ('HangLamp', 160, -90, 261, 0),
-                ('WallTorch', 53, 262, 168, 180), ('HangLamp', -160, 314, 261, 0), ('HangLamp', 230, 314, 261, 0), ('ClayLamp', 262, 362, 76, 200), ('HangLamp', -250, -205, 261, 0), ('ClayLamp', -372, -58, 54, 20)],
+                ('WallTorch', 53, 262, 168, 180), ('HangLamp', -160, 314, 261, 0), ('HangLamp', 230, 314, 261, 0), ('WallTorch', 400, 254, 172, 180), ('ClayLamp', 262, 362, 76, 200), ('HangLamp', -250, -205, 261, 0), ('ClayLamp', -372, -58, 54, 20)],
           'U': [('HangLamp', 0, -230, 303, 0), ('HangLamp', 0, 180, 303, 0), ('ClayLamp', 44, 512, 76, 200), ('WallTorch', 95, 47, 165, 90), ('WallTorch', 100, 33, 165, -90)],
           'C': [('WallTorch', 306, -330, 165, 180), ('WallTorch', -246, 541, 175, -90), ('WallTorch', -466, -225, 175, 0), ('WallTorch', -20, -541, 175, 90), ('HangLamp', 100, 60, 275, 0), ('HangLamp', -250, 316, 275, 0)]}
 
@@ -29,10 +29,10 @@ def span(got): # their box as they lie now (an object's own bound_box lags behin
     for o in got: v = np.empty(len(o.data.vertices) * 3, 'f'); o.data.vertices.foreach_get('co', v); v = v.reshape(-1, 3); lo, hi = np.minimum(lo, v.min(0)), np.maximum(hi, v.max(0))
     return Vector(lo), Vector(hi)
 def M(name): marks.append((name, len(parts)))      # what comes now is this thing
-def boxes(piece_): # what each takes of the room: X0 X1 Y0 Y1 Z0 Z1. Pictures and rugs are left out
+def boxes(piece_): # what each takes of the room: X0 X1 Y0 Y1 Z0 Z1. Pictures, curtains and rugs are left out
     out = []
     for (name, i), (_, j) in zip(marks, marks[1:] + [('', len(parts))]):
-        if j > i: lo, hi = span(parts[i:j]); q = [round(v[k] * 100) for k in range(3) for v in (lo, hi)]; min(q[1] - q[0], q[3] - q[2], q[5] - q[4]) > 7 and out.append({'thing': name, 'box': q})
+        if j > i and name != 'curtain': lo, hi = span(parts[i:j]); q = [round(v[k] * 100) for k in range(3) for v in (lo, hi)]; min(q[1] - q[0], q[3] - q[2], q[5] - q[4]) > 7 and out.append({'thing': name, 'box': q})
     marks.clear(); BOXES[piece_] = out
 TINTS = {}
 def tint(name, color, k=.6): # a plain colour for something small. All of them share one picture and one surface at the end (join_tints): a mesh of the game carries 64 surfaces at most
@@ -140,6 +140,23 @@ def kilim(v, u): # bands with stepped diamonds between them
     b = (u * 9).astype(int); d = np.abs((v * 5) % 1 - .5) * 2; e = np.abs((u * 9) % 1 - .5) * 2; step = np.floor(d * 6) / 6 + np.floor(e * 6) / 6; c = np.where(b % 2 == 0, 1, 4); c = np.where((b % 2 == 0) & (step < .84), 3, c); c = np.where((b % 2 == 0) & (step < .5), 0, c); c = np.where((b % 2 == 1) & (np.abs(e) < .34), 2, c); c = np.where(e > .93, 3, c); return np.where((v < .035) | (v > .965), 0, c)
 def kilim2(v, u): # two borders round a dark field with one row of large diamonds
     e = np.minimum(np.minimum(u, 1 - u) * 1.4, np.minimum(v, 1 - v)); d = np.abs((u * 3) % 1 - .5) * 2; f = np.abs(v - .5) * 2.6; m = np.floor((d + f) * 9) / 9; c = np.where(m < .3, 2, np.where(m < .55, 0, np.where(m < .8, 1, 4))); t = ((u * 40).astype(int) + (v * 28).astype(int)) % 2; c = np.where(e < .17, 1, c); c = np.where((e < .13) & (e > .08) & (t == 0), 3, c); c = np.where((e < .19) & (e > .17), 2, c); return np.where(e < .035, 0, c)
+def curtains(along, at, out, a, b, z0, z1): # linen on a rod before a window, each half drawn to its side and tied. at: the wall; out: the way into the room; a, b, z0, z1: the opening
+    cloth = woven('Curtain', 64, 112, linen_, 5); put_ = lambda u, d, z: (at + out * d, u, z) if along else (u, at + out * d, z); zr = z1 + 9
+    pipe([put_(a - 15, 7, zr), put_((a + b) / 2, 7, zr - .8), put_(b + 15, 7, zr)], 1.3, peel(1), 9, (.4, 120), ends=cut_(), lumps=.06); [pipe([put_(u, -1, zr - 1), put_(u, 8.5, zr + 1.2)], 1., wood('Fresh'), 7, (.05, 200)) for u in (a - 11, b + 11)]
+    for s, e in ((1, a - 10), (-1, b + 10)):
+        n, m = 40, 22; q = rnd(0, 9); L = zr - z0 + 7; P = []
+        for j in range(m + 1):
+            t = j / m; tie = 1 - .52 * max(0, 1 - abs(t - .62) / (.5 if t < .62 else .34)) ** 1.5; w = 31 * tie * (1 + .06 * t)
+            for i in range(n + 1): u = i / n; f = sin(u * 2 * pi * 5.5 + q + .5 * sin(t * 3 + q)); P.append(put_(e + s * (u * w + .5 * sin(t * 7 + u * 4)), 7 + (1.5 + 1.5 * t) * f * (.55 + .45 * tie) + .5 * sin(u * 23 + t * 5), zr + 1.4 - t * L + .7 * f * t))
+        F = [(j * (n + 1) + i, j * (n + 1) + i + 1, (j + 1) * (n + 1) + i + 1, (j + 1) * (n + 1) + i) for j in range(m) for i in range(n)]; T = len(P); back = [Vector(x) + Vector((out * .25, 0, 0) if along else (0, out * .25, 0)) for x in P]; G = [tuple(T + k for k in f[::-1]) for f in F]
+        uv = lambda k: ((k % T) % (n + 1) / n, 1 - (k % T) // (n + 1) / m); o = mesh('curtain', [tuple(x) for x in P] + [tuple(x) for x in back], F + G, cloth, [uv(k) for f in F + G for k in f]); parts.append(o)
+        z = zr + 1.4 - .62 * L; w = 31 * .48; pipe(path(put_(e - s * 1, 3, z + 2), put_(e + s * w * .3, 11, z), put_(e + s * (w + 1.5), 9, z - 1.5), put_(e + s * (w + .5), 4, z - 1), n=5), .55, tint('Yarn', (.40, .33, .22)), 6, (.2, 30))
+def linen_(v, u): return np.where((np.abs(v - .10) < .018) | (np.abs(v - .15) < .006), 1, 3)       # undyed, two red lines above the hem
+def onions(at, n=11): # plaited by their leaves, hung up to dry
+    x, y, z = at; pipe([(x, y, z), (x + .4, y, z - 14), (x, y, z - n * 4.2)], 1., tint('Yarn', (.40, .33, .22)), 6, (.2, 30))
+    for i in range(n):
+        a = i * 2.4; r = rnd(3., 3.9); k = len(parts); turned((0, 0, 0), [(.3, -r * .92), (r * .6, -r * .8), (r, -r * .1), (r * .82, r * .5), (r * .3, r * .95), (.5, r * 1.5), (.2, r * 2.1)], tint('Onion' + 'AB'[i % 2], ((.36, .15, .05), (.27, .09, .05))[i % 2], .38), n=12)
+        [o.data.transform(Matrix.Translation(Vector((x + cos(a) * r * .75, y + sin(a) * r * .75, z - 6 - i * 4.)) * .01) @ Matrix.Rotation(.5, 4, Vector((-sin(a), cos(a), 0)))) for o in parts[k:]]
 def plain_(v, u): return np.where((np.abs(u - .09) < .02) | (np.abs(u - .91) < .02) | (np.abs(u - .13) < .008) | (np.abs(u - .87) < .008), 1, np.where((v * 80).astype(int) % 7 == 0, 3, 2))
 
 sacking = lambda: once('sacking', lambda: ph('rough_linen', (.92, .74, .48), 0.))
@@ -169,7 +186,7 @@ def shelf(a, b, z, deep, wall, brackets=2, inset=.1): # a plank on hewn brackets
     a, b, w = Vector((*a, z)), Vector((*b, z)), Vector((*wall, 0)); n = (b - a).normalized(); board(a + w * deep / 2, b + w * deep / 2, deep, 3.6, (0, 0, 1), 'Fresh', .6, .2)
     for i in range(brackets): p = a.lerp(b, inset + (1 - 2 * inset) * i / max(1, brackets - 1)); board(p + w * 2 - Vector((0, 0, 28)), p + w * (deep * .86) - Vector((0, 0, 2.6)), 5, 4.6, n, 'Beam', .4, 0); board(p + w * 1.8 - Vector((0, 0, 32)), p + w * 1.8 - Vector((0, 0, 2)), 7, 3.6, w, 'Beam', .4, 0)
 def pegs(a, b, z, wall, n): # a rail with whittled pegs
-    a, b, w = Vector((*a, z)), Vector((*b, z)), Vector((*wall, 0)); board(a + w * 1.6, b + w * 1.6, 11, 3, w, 'Fresh', .5, .1); out = [a.lerp(b, (i + .5) / n) for i in range(n)]; [pipe([p + w * 2.6, p + w * 9 + Vector((0, 0, 1.6)), p + w * 14 + Vector((0, 0, 4))], lambda t: 1.5 - .3 * t, cut_(), 9, (.2, 40)) for p in out]; return [p + w * 11 + Vector((0, 0, 1)) for p in out]
+    a, b, w = Vector((*a, z)), Vector((*b, z)), Vector((*wall, 0)); board(a + w * 1.6, b + w * 1.6, 11, 3, w, 'Fresh', .5, .1); out = [a.lerp(b, (i + .5) / n) for i in range(n)]; [pipe([p + w * 2.6, p + w * 9 + Vector((0, 0, 1.6)), p + w * 14 + Vector((0, 0, 4))], lambda t: 1.5 - .3 * t, wood('Fresh'), 9, (.05, 200)) for p in out]; return [p + w * 11 + Vector((0, 0, 1)) for p in out]
 def seat(at, turn, W, D, H): # a bench of one thick board on four legs that go through it
     k = len(parts); [board((-W / 2 + rnd(-1, 1), s * D / 4, H - 2.4), (W / 2 + rnd(-1, 1), s * D / 4, H - 2.4), D / 2 - .5, 4.8, (0, 0, 1), 'Fresh', .9, .3) for s in (-1, 1)]
     for x in (-1, 1): board((x * (W / 2 - 16), -D / 2 + 1, H - 7), (x * (W / 2 - 16), D / 2 - 1, H - 7), 8, 4.4, (1, 0, 0), 'Beam', .5, 0); [leg((x * (W / 2 - 16), s * (D / 2 - 5), H - 5), (x * (W / 2 - 9), s * (D / 2 - 1), 0)) for s in (-1, 1)]
@@ -237,21 +254,22 @@ def block(at, r=21, h=44): # a piece of trunk to split wood on, the axe left in 
 @piece('BigHouseThings')
 def f():
     # ---- the hall: pegs and a seat between two doors, a dresser, water by the front door
-    y = 138.6; M('pegs and seat'); at = pegs((68, y), (160, y), 166, (0, -1), 4); shelf((54, y), (174, y), 192, 26, (0, -1), 2, .045); seat((114, 121, 0), 180, 112, 30, 44)
+    y = 138.6; M('pegs and seat'); at = pegs((76, y), (162, y), 166, (0, -1), 4); shelf((64, y), (172, y), 192, 26, (0, -1), 2, .045); seat((118, 121, 0), 180, 104, 30, 44)
     j = len(parts); own_('Rope', (0, 0, 0), 0, 1.1, 5000); [o.data.transform(Matrix.Translation(Vector((at[0].x, at[0].y - 1, at[0].z - 12)) * .01) @ Matrix.Rotation(pi / 2, 4, 'X')) for o in parts[j:]]
-    thing('wooden_lantern_01', (at[1].x, at[1].y - 2, at[1].z - 52), 25, 1., 5200); thing('fishermans_hat', (at[3].x, 134, at[3].z - 7), 0, 1., 1600, tilt=(74, 0)); own_('Bag', (142, 122, 44.4), radians(100), .86, 11000); own_('BlanketRoll', (86, 126, 194), pi / 2, 1., 4000); thing('wicker_basket_01', (142, 126, 194), 3, 1., 4200)
+    thing('wooden_lantern_01', (at[1].x, at[1].y - 2, at[1].z - 52), 25, 1., 5200); thing('fishermans_hat', (at[3].x, 134, at[3].z - 7), 0, 1., 1600, tilt=(74, 0)); own_('Bag', (142, 122, 44.4), radians(100), .86, 11000); own_('BlanketRoll', (92, 126, 194), pi / 2, 1., 4000); thing('wicker_basket_01', (142, 126, 194), 3, 1., 4200)
     thing('rubber_boots', (74 + 20, 122, 0), 184, 1., 4200, pick='boots_l'); thing('rubber_boots', (126 - 20, 120, 0), 176, 1., 4200, pick='boots_r')
     M('dresser'); dresser((-60, -262), 90)
     M('water barrel'); thing('wine_barrel_01', (360, -116, 0), 40, .92, 4600); thing('wooden_bowl_01', (362, -112, 87 * .92 - 3), 120, .8, 1500); M('bucket'); thing('wooden_bucket_01', (366, -178, 0), 30, 1.05, 2600)
     M('broom'); thing('wooden_broom', (384, 126, 13), 88, 1.05, 4600, tilt=(0, 5)); M('mat'); rug((345, 0, 0), 96, 72, 90, woven('Mat', 96, 72, plain_, 3))
-    M('picture'); drawing('Light', (-83.6, -160, 158), (1, 0), 62)
+    M('picture'); drawing('Light', (-83.6, -160, 158), (1, 0), 62); M('rug'); rug((168, -150, 0), 236, 160, 90, woven('Kilim', 200, 128, kilim, 7))
+    M('curtain'); curtains(1, 401, -1, -290, -186, 96, 192); curtains(0, 531, -1, -200, -96, 84, 180); curtains(0, -531, 1, -300, -196, 84, 180); curtains(1, -401, 1, -250, -140, 96, 192); curtains(1, -401, 1, -470, -366, 96, 192); curtains(1, 401, -1, 290, 394, 96, 192); curtains(0, 531, -1, 180, 284, 84, 180)
     # ---- the room to work in: split wood, a block with the axe, tools on the wall
     M('firewood'); stack((-340, 178, 0), 0, 8, 8); thing('wicker_basket_01', (-262, 174, 0), 8, 1.35, 4200)
     for i in range(9): leg((-274 + i * 3 + rnd(-2, 2), 168 + rnd(-6, 6), 10 + i % 3 * 4), (-256 + i * 2 + rnd(-3, 3), 180 + rnd(-6, 6), 15 + i % 3 * 5), 1.5)
     M('chopping block'); block((-196, 226, 0)); thing('wooden_axe_03', (-196, 226, 60), 65, 1.2, 2600, tilt=(0, 152)); yw = 151.4; M('tools'); h = pegs((-224, yw), (-56, yw), 158, (0, 1), 7)
     thing('handsaw_wood', (h[1].x, h[1].y - 6, 152), 90, 1.1, 1700, tilt=(90, 0)); thing('rusted_spade_01', (h[6].x, h[6].y - 5, 99), 0, 1., 3400); thing('cross_pein_hammer', (h[3].x, h[3].y - 6, 134), 0, 1.15, 1500); thing('vintage_hand_drill', (h[4].x, h[4].y - 5, 140), 0, 1.15, 4200)
     j = len(parts); own_('Rope', (0, 0, 0), 0, 1., 5000); [o.data.transform(Matrix.Translation(Vector((h[5].x, h[5].y - 1, h[5].z - 11)) * .01) @ Matrix.Rotation(pi / 2, 4, 'X')) for o in parts[j:]]
-    M('shelf'); shelf((53.6, 296), (53.6, 456), 128, 26, (-1, 0), 2); crock((42, 316, 130), 9, 22); crock((41, 340, 130), 8, 18, True, (.86, .66, .50)); thing('ceramic_pot', (41, 376, 130), 90, .5, 1500); thing('hand_plane_no4', (42, 414, 130), 80, 1., 3000); crock((42, 440, 130), 7.5, 20, False, (1.36, 1.22, .98))
+    M('shelf'); shelf((53.6, 296), (53.6, 456), 128, 26, (-1, 0), 2); crock((42, 316, 130), 9, 22); crock((41, 340, 130), 8, 18, True, (.86, .66, .50)); thing('ceramic_pot', (41, 376, 130), 90, .5, 1500); thing('hand_plane_no4', (42, 414, 130), 80, 1., 3000); crock((42, 440, 130), 7.5, 20, False, (1.36, 1.22, .98)); M('onions'); onions((40, 330, 125)); onions((41, 352, 125), 8)
     # ---- the room to sleep in
     M('on the shelf'); books((-388, 24, 157.8), -90, (B[0], B[3], B[1], B[2]), (3,), 1.); thing('wooden_lantern_01', (-388, -60, 157.8), 80, .78, 4200); M('night table'); thing('small_wooden_table_01', (-372, -62, 0), 90, (.72, 1.1, .98)); thing('wooden_candlestick', (-380, -80, 52), 0, 1., 1200)
     M('rug'); rug((-246, -190, 0), 200, 128, 90, woven('Kilim', 200, 128, kilim, 7)); M('picture'); drawing('Nigar', (-96.4, -190, 156), (-1, 0), 42); M('pegs'); h = pegs((-96.4, -470), (-96.4, -340), 162, (-1, 0), 4); M('basket'); thing('wicker_basket_01', (-120, -500, 0), 90, 1.3, 4200)
@@ -266,7 +284,7 @@ def f():
     [o.data.transform(Matrix.Translation(Vector((66.4, 372, 173)) * .01)) for o in parts[j:]]; thing('dartboard', (66.8, 372, 173), 90, 1.06, 4200)
     dart((71, 372 + 4, 173 + 9), 8); dart((71, 372 - 11, 173 + 2), -6); dart((71, 372 + 2, 173 - 5), 3)
     M('bookcase'); bookcase((122, 508), 0)
-    M('rocking chair'); thing('Rockingchair_01', (340, 470, -10), -42, 1.02, 7000); M('ukulele'); thing('Ukulele_01', (394, 226, 92), -90, 1.25, 5200); [pipe([(400, 226 + s * 3.4, 158), (389, 226 + s * 3.4, 160)], .9, cut_(), 7, (.2, 40)) for s in (-1, 1)]; M('bench'); thing('painted_wooden_bench', (375, 338, 0), -90, (1.05, 1., .88))
+    M('rocking chair'); thing('Rockingchair_01', (340, 470, -10), -42, 1.02, 7000); M('ukulele'); thing('Ukulele_01', (394, 226, 92), -90, 1.25, 5200); [pipe([(400, 226 + s * 3.4, 158), (389, 226 + s * 3.4, 160)], .9, wood('Fresh'), 7, (.05, 200)) for s in (-1, 1)]; M('bench'); thing('painted_wooden_bench', (375, 338, 0), -90, (1.05, 1., .88))
     M('picture'); drawing('Wolf', (343, 530, 162), (0, -1), 60); M('picture'); drawing('Goat', (66.4, 262, 160), (1, 0), 52, False, 1.6)
     # ---- the upper floor: a desk under the window with the map of the island, portraits, stores where the roof is low
     T = 76.; k = len(parts); M('desk'); table((0, 492, 0), 0, 134, 62, 76); own('PaperMap', (-8, 493, T + .2), radians(94), .98); thing('seadogs_compass', (24, 482, T), -30, 1.3, 5200); thing('wooden_candlestick', (-54, 512, T), 0, 1., 1200); M('stool'); thing('wooden_stool_01', (4, 432, 0), 12, 1., 2600)
@@ -277,6 +295,7 @@ def f():
     M('picture'); drawing('Rauf', (-108, 529.6, 158), (0, -1), 46); M('picture'); drawing('Dost', (108, 529.6, 158), (0, -1), 46); M('picture'); drawing('Fawn', (190, 46.6, 150), (0, 1), 58, False, -1.4)
     for y_, t, s in ((-300, 20, .74), (-232, 200, .76), (-164, 80, .72)): M('barrel'); thing('wine_barrel_01', (-356, y_, 0), t, s, 4600)
     M('sacks'); sack((352, -262, 0), 46, 58, 20); sack((356, -216, 0), 42, 52, 70); sack((312, -238, 0), 40, 34, 130, False); M('baskets'); thing('wicker_basket_02', (350, -168, 0), 20, 1.7, 6000); thing('wicker_basket_01', (352, -112, 0), 95, 1.3, 4200); M('basket'); thing('wicker_basket_01', (-352, -96, 0), 80, 1.4, 4200)
+    M('curtain'); curtains(0, 531, -1, -62, 62, 106, 206); curtains(0, -531, 1, -62, 62, 106, 206)
     for o in parts[k:]: o.data.transform(Matrix.Translation((0, 0, UP * .01)))
     done('BigHouseThings')
 

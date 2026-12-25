@@ -354,9 +354,9 @@ public:
 	float Pace(const FGXUnit& U) const {return U.Rate()*Boost()*((U.Kind=="Miner"&&Gift(1)==1)||(U.Kind=="Assembler"&&Gift(3)==1)?1.2f:1);}
 	float Gale(const FGXUnit& U) const {return Wind()*U.Calm*(Gift(1)==2?1.25f:1);} // what of its power a turbine gives now
 	static TArray<FWWStack> MarkCost(int32 Mark,bool Light=false); // Light: the third mark with titanium in it takes half the motors and circuits
-	static int32 Packs(FName K) {return K=="Battery"?1:K=="BatteryS"?3:0;} // a battery, by how many of the plain ones it is worth
+	static int32 Packs(FName K) {return K=="BatteryH"?1:K=="Battery"?3:K=="BatteryS"?9:0;} // a battery, by how many of the small house ones it is worth
 	static constexpr float DrySeconds=60;
-	static constexpr float BatterySize=18000, BatteryRate=50; // kW seconds held, and kW given or taken at most
+	static constexpr float BatterySize=6000, BatteryRate=50/3.f; // of the smallest: kW seconds held, and kW given or taken at most
 	static int32 Sockets(FName K) {return K=="Pole"||K=="Socket"?4:K=="Tower"?8:2;} // how many wires a thing takes: a machine passes the power on to the next one
 	int32 Wires(int32 Id) const {int32 N=0;for(const auto& L:Links)N+=L.Kind=="Wire"&&(L.From==Id||L.To==Id);return N;}
 	static bool Grid(FName K) {return K=="Pole"||K=="Tower"||K=="Socket"||K=="Switch"||Packs(K)>0;} // carries power, makes and uses none

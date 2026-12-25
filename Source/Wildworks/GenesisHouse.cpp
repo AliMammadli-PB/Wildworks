@@ -61,8 +61,8 @@ namespace WWHouse
 		}();
 		static const FPlan Large=[] // Art/genesis/found/models.json, "BigHouse", its points: the Y and every yaw turned round. Three rooms and the hall below, two under the roof, the cellar
 		{
-			FPlan P={-545,700,595,45,125,75,780,860,FVector(-320,-361,5),0,-400,-210,-529,-269,5,FVector(-320,-361,832)};
-			P.Pot=FVector(-320,-447,826);
+			FPlan P={-545,732,595,45,125,75,780,860,FVector(-320,-361,5),0,-400,-210,-529,-269,5,FVector(-320,-361,836)};
+			P.Pot=FVector(-320,-447,830);
 			P.Knob=FVector(-150,-574,238);
 			P.Rooms={FRoom{-85,401,-140,441,0,261,285},FRoom{-401,-95,-140,531,0,261,285},FRoom{-401,55,-531,-150,0,261,285},FRoom{65,401,-531,-150,0,261,285}, // hall, sleep, work, play
 				FRoom{-401,401,-35,531,290,300,480,96,.9},FRoom{-401,401,-531,-45,290,300,480,96,.9},FRoom{-470,310,-545,545,-450,253,300}};

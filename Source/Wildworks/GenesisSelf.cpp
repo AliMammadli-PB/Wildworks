@@ -434,7 +434,7 @@ void UGenesisSession::SelfTick(float Dt)
 		static const TSet<FName> Late={"Roast","FishRoast","DriedMeat","Ingot","Copper","Glass","Silicon","Water","Oil","Station","Lantern","Raft","Rowboat","Door"};
 		if (!D||Late.Contains(T.Item)||Running.Contains(T.Item)) continue;
 		const bool bBuilt=D->Group=="Build"||D->Group=="Link",bMade=D->Group=="Craft";
-		if (T.Count<=(bBuilt||bMade?6:24)) Self(*((bBuilt?TEXT("build."):bMade?TEXT("make."):TEXT("take."))+T.Item.ToString()));
+		if (T.Count<=(bBuilt||bMade?6:24)) Self(*((bBuilt?TEXT("build."):bMade?TEXT("make."):TEXT("take."))+(T.Item=="BatteryH"?FString(TEXT("Battery")):T.Item.ToString())));
 	}
 	SelfHouse();
 	if (S->Era!=SelfEra) {const bool bNew=SelfEra>=0;SelfEra=S->Era;if (bNew&&S->Era>0) Self(*FString::Printf(TEXT("era.%d"),S->Era));}

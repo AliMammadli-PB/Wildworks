@@ -82,6 +82,8 @@ int32 UGenesisSession::Reached(const FGXGoal& G) const
 	if (!G.Auto&&((G.Item=="Copper"&&S->Seen.Contains("Goal.2.Copper"))||(G.Item=="Cable"&&S->Seen.Contains("Goal.2.Cable"))||(G.Item=="Ingot"&&S->Seen.Contains("Goal.3.Ingot")))) return G.Count;
 	if (G.Item=="Ingot"&&!G.Auto&&(Of("Smelter")>0||Of("Press")>0)) return G.Count; // seven, and fourteen are needed
 	if (G.Item=="Chest"&&G.Count==1&&WWStacks::Count(S->Auto,"CopperOre")>=60) return G.Count;
+	if (G.Item=="Battery") if (const int32 Small=Of("BatteryH");Small>0) // the first may be either; where more are asked for, three small ones are one
+		if (const int32 All=Of("Battery")+(G.Count==1?Small:Small/3);All>=G.Count) return G.Count;
 	const auto& Done=G.Auto?S->Auto:S->Made;
 	// The first ore must come in by itself: dug and carried off by hand it stops one short, until a belt runs into a chest.
 	if (G.Auto&&G.Item=="CopperOre"&&!NoSave&&S->Age()==2&&!S->Links.ContainsByPredicate([&](const FGXLink& L){const int32* At=S->Index.Find(L.To);return UGenesisSave::IsBelt(L.Kind)&&At&&UGenesisSave::Crate(S->Units[*At].Kind);}))
@@ -100,8 +102,8 @@ void UGenesisSession::Sort()
 	static const TMap<FName,int32> Where=[]{
 		TMap<FName,int32> M;
 		const TArray<FName> Sets[ShelfCount]={{"Campfire","SaltRack","Trap","FishTrap","Bench","Chest","Kiln","Bed"},{"PlayerHouse","Base","Wall","Window","Door","Floor","Roof","RoofSlope"},{"Platform","Ramp","Stairs","CableTower","Ropeway","TruckStop","DronePort","Air"},
-			{"Burner","Windmill","Bio","CoalGen","FuelGen","Battery","BatteryS","Fusion"},{"Torch","ClayLamp","Pole","Wire","Socket","Switch","Tower","Lamp"},
-			{"Miner","Forester","Smelter","Press","Assembler","Refinery","Server","Synth"},{"Belt","Belt2","Belt3","Splitter","Sorter","Merger","Container"},{"Pump","Pipe","Tank","Booster","OilRig","Greenhouse"}};
+			{"Burner","Windmill","Bio","CoalGen","FuelGen","BatteryH","Battery","BatteryS"},{"Torch","ClayLamp","Pole","Wire","Socket","Switch","Tower","Lamp"},
+			{"Miner","Forester","Smelter","Press","Assembler","Refinery","Server","Synth"},{"Belt","Belt2","Belt3","Splitter","Sorter","Merger","Container"},{"Pump","Pipe","Tank","Booster","OilRig","Greenhouse","Fusion"}};
 		for (int32 I=0;I<ShelfCount;I++) for (FName K:Sets[I]) M.Add(K,I);
 		return M;}();
 	for (int32 I=0;I<S->Catalog->Entries.Num();I++)

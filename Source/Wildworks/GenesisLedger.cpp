@@ -21,7 +21,7 @@ namespace
 	const TArray<FGXInk>& GXLedgerInk()
 	{
 		static const TArray<FGXInk> All={
-		{"Assembler",12,19,85,99},{"Battery",25,11,77,98},{"BatteryS",19,19,86,96},{"Belt",14,27,91,74},{"Bio",16,22,91,94},{"Booster",17,13,81,100},{"Burner",16,14,81,99},
+		{"Assembler",12,19,85,99},{"Battery",25,11,77,98},{"BatteryS",19,19,86,96},{"BatteryH",25,8,77,95},{"Belt",14,27,91,74},{"Bio",16,22,91,94},{"Booster",17,13,81,100},{"Burner",16,14,81,99},
 		{"CoalGen",21,11,81,97},{"Drone",5,29,93,71},{"DronePort",19,13,82,95},{"Forester",18,18,81,99},{"FuelGen",15,22,93,93},{"Fusion",13,22,90,95},{"Merger",22,11,81,97},
 		{"Miner",29,10,73,98},{"OilRig",20,15,81,99},{"Press",26,3,72,99},{"Pump",16,21,79,92},{"Refinery",26,6,75,100},{"Server",16,18,83,99},{"Smelter",21,7,77,100},
 		{"Sorter",18,8,80,99},{"Splitter",23,7,77,99},{"Switch",30,4,70,99},{"Synth",18,13,80,100},{"Tank",20,11,79,99},{"Tower",40,2,59,93},{"Windmill",40,8,69,90}};

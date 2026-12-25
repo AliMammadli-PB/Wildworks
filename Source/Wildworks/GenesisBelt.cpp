@@ -19,7 +19,7 @@ static bool GXDeck(FName K){return K=="Platform"||K=="Ramp";}
 
 // ---- ports
 static bool GXOtherSide(FName K) {return K=="Windmill"||UGenesisSave::Packs(K)>0;} // their own cable comes out on the right (Art/blender/yard.py, cells.py)
-float UGenesisSession::PlugYaw(const FGXUnit& U) {const auto* L=U.Big?Large(U.Kind):nullptr;return U.Yaw+((L?L->Sock.Y<0:GXOtherSide(U.Kind))?-90:90);}
+float UGenesisSession::PlugYaw(const FGXUnit& U) {if (U.Kind=="BatteryH") return U.Yaw;const auto* L=U.Big?Large(U.Kind):nullptr;return U.Yaw+((L?L->Sock.Y<0:GXOtherSide(U.Kind))?-90:90);}
 FVector UGenesisSession::Socket(const FGXUnit& U) const
 {
 	const FRotator Face(0,U.Yaw,0);
@@ -43,7 +43,7 @@ FVector UGenesisSession::Hook(const FGXUnit& U) const
 	static const TPair<FName,FVector> Heads[]={
 		{"FuelGen",FVector(399,79,524)},{"CoalGen",FVector(-159,20,771)},{"Fusion",FVector(188,120,636)},{"Bio",FVector(63,-41,586)},
 		{"Press",FVector(-64,-138,476)},{"Smelter",FVector(157,-120,376)},{"Assembler",FVector(-149,160,398)},{"Miner",FVector(-62,43,726)},
-		{"Synth",FVector(111,-168,456)},{"Server",FVector(96,-133,386)},{"OilRig",FVector(-212,-64,406)},{"Pump",FVector(127,104,356)},{"Refinery",FVector(-6,-176,716)},{"Windmill",FVector(-124,-10,356)},{"Battery",FVector(94,-46,422)},{"BatteryS",FVector(196,-74,458)},{"Booster",FVector(122,-134,426)},{"Forester",FVector(-132,118,446)},{"DronePort",FVector(138,-142,466)}};
+		{"Synth",FVector(111,-168,456)},{"Server",FVector(96,-133,386)},{"OilRig",FVector(-212,-64,406)},{"Pump",FVector(127,104,356)},{"Refinery",FVector(-6,-176,716)},{"Windmill",FVector(-124,-10,356)},{"Battery",FVector(94,-46,422)},{"BatteryS",FVector(196,-74,458)},{"BatteryH",FVector(-22,-32,196)},{"Booster",FVector(122,-134,426)},{"Forester",FVector(-132,118,446)},{"DronePort",FVector(138,-142,466)}};
 	if (U.Kind=="Burner"&&Models.FindRef("BurnerWheel")) return U.Pos+FRotator(0,U.Yaw,0).RotateVector(FVector(-97,82,252));
 	if (U.Big) for (const auto& One:Heads) if (One.Key==U.Kind) return U.Pos+FRotator(0,U.Yaw,0).RotateVector(One.Value);
 	return Socket(U);

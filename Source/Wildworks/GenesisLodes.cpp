@@ -107,7 +107,7 @@ const UGenesisSession::FGXLarge* UGenesisSession::Large(FName K)
 		{"FuelGen","FuelGenBig",404,FVector(0,205,112),FVector(296,-58,452),1.6f,{44,64,-118}},{"CoalGen","CoalGenBig",346,FVector(0,205,112),FVector(-20,-136,808),1.6f,{10,-75,-160}},
 		{"Bio","BioGenBig",406,FVector(40,205,112),FVector(366,-120,440),1.4f,{118,64,-64}},{"Fusion","FusionBig",446,FVector(100,315,112),FVector::ZeroVector,1,{40,64,-64}},
 		// the batteries: no belt goes to them
-		{"Battery","BatteryBig",0,FVector(23,82,112),FVector::ZeroVector},{"BatteryS","BatterySBig",0,FVector(24,104,112),FVector::ZeroVector},
+		{"Battery","BatteryBig",0,FVector(23,82,112),FVector::ZeroVector},{"BatteryS","BatterySBig",0,FVector(24,104,112),FVector::ZeroVector},{"BatteryH","BatteryHBig",0,FVector(32,-29.5,31),FVector::ZeroVector},
 		// the synthesiser, the servers, the oil well, the pump, the refinery (coal and filters come in on either side of its way out), the tank and the wind turbine: their sockets stand at the edge of the skid
 		{"Synth","SynthBig",150,FVector(130,186,112),FVector::ZeroVector},{"Server","ServerBig",150,FVector(130,186,112),FVector::ZeroVector},{"OilRig","OilRigBig",230,FVector(212,142,112),FVector::ZeroVector},
 		{"Pump","PumpBig",150,FVector(134,142,112),FVector::ZeroVector},{"Refinery","RefineryBig",150,FVector(130,186,112),FVector(122,-168,726),1.4f,{0,66.5,-66.5}},{"Tank","TankBig",150,FVector(134,-142,112),FVector::ZeroVector,1,{0,66.5,-66.5},154},{"Windmill","WindmillBig",0,FVector(-104,92,112),FVector::ZeroVector},
@@ -413,14 +413,14 @@ void UGenesisSession::DressWorks(const FGXUnit& U,FGXVisual& V)
 		for (const TCHAR* Lamps:{TEXT("Ready"),TEXT("Run"),TEXT("Beacon")}) Set(V.Lumps[N++],FName(*(Its+Lamps)),FVector::ZeroVector);
 		V.Pace=0;V.Newest=-99;
 	}
-	if (const bool bSulfur=U.Kind=="BatteryS";bSulfur||U.Kind=="Battery") // its fans, the lamp that says it is on the net, and five that show how full it is, a fifth each
+	if (UGenesisSave::Packs(U.Kind)) // its fans (the small one for the house has none), the lamp that says it is on the net, and five that show how full it is, a fifth each
 	{
 		V.Lumps.SetNum(7);
-		if (bSulfur) {Set(V.Turns,"BatterySFanA",FVector(-150,-13,274));Set(V.Lumps[0],"BatterySFanB",FVector(150,-13,274));}
-		else Set(V.Turns,"BatteryFan",FVector(-72,-10,238));
-		const TCHAR* Its=bSulfur?TEXT("BatteryS"):TEXT("Battery");
-		Set(V.Lumps[1],FName(*FString::Printf(TEXT("%sReady"),Its)),FVector::ZeroVector);
-		for (int32 I=1;I<6;I++) Set(V.Lumps[I+1],FName(*FString::Printf(TEXT("%sCharge%d"),Its,I)),FVector::ZeroVector);
+		if (U.Kind=="BatteryS") {Set(V.Turns,"BatterySFanA",FVector(-150,-13,274));Set(V.Lumps[0],"BatterySFanB",FVector(150,-13,274));}
+		else if (U.Kind=="Battery") Set(V.Turns,"BatteryFan",FVector(-72,-10,238));
+		const FString Its=U.Kind.ToString();
+		Set(V.Lumps[1],FName(*(Its+TEXT("Ready"))),FVector::ZeroVector);
+		for (int32 I=1;I<6;I++) Set(V.Lumps[I+1],FName(*FString::Printf(TEXT("%sCharge%d"),*Its,I)),FVector::ZeroVector);
 		V.Pace=0;V.Newest=-99;V.Drill=U.Fuel;
 	}
 	if (Kitted(U))
@@ -717,7 +717,7 @@ void UGenesisSession::LodeTest()
 		C->Camera->SetWorldLocation(WasEye);
 	}
 	// The large plants and batteries: every part they are dressed with is there, on the machine and not beside it, moves while it runs and stands when it doesn't.
-	for (const TCHAR* Sort:{TEXT("FuelGen"),TEXT("CoalGen"),TEXT("Bio"),TEXT("Fusion"),TEXT("Battery"),TEXT("BatteryS")})
+	for (const TCHAR* Sort:{TEXT("FuelGen"),TEXT("CoalGen"),TEXT("Bio"),TEXT("Fusion"),TEXT("Battery"),TEXT("BatteryS"),TEXT("BatteryH")})
 	{
 		AddUnit(Sort,Seat1+FVector(0,0,3000),0,0,0,true);
 		const int32 Last1=S->Units.Num()-1;
@@ -736,7 +736,7 @@ void UGenesisSession::LodeTest()
 		for (int32 I=bPack?1:2;I<V.Lumps.Num();I++) Lamps+=V.Lumps[I].IsValid();
 		for (const auto* M:Spins) Beside+=!Whole.IsInside(M->Bounds.Origin);
 		for (const auto& M:V.Lumps) if (M.IsValid()) Beside+=!Whole.IsInside(M->Bounds.Origin);
-		const int32 Wanted=FCString::Strcmp(Sort,TEXT("FuelGen"))==0?3:FCString::Strcmp(Sort,TEXT("Fusion"))==0||FCString::Strcmp(Sort,TEXT("Battery"))==0?1:2;
+		const int32 Wanted=FCString::Strcmp(Sort,TEXT("BatteryH"))==0?0:FCString::Strcmp(Sort,TEXT("FuelGen"))==0?3:FCString::Strcmp(Sort,TEXT("Fusion"))==0||FCString::Strcmp(Sort,TEXT("Battery"))==0?1:2;
 		Expect(Spins.Num()==Wanted&&Lamps==(bPack?6:3),FString::Printf(TEXT("%s: %d of %d turning parts, %d of %d lamps"),Sort,Spins.Num(),Wanted,Lamps,bPack?6:3));
 		Expect(Beside==0,FString::Printf(TEXT("%s: %d of its parts beside the machine"),Sort,Beside));
 		auto Lit=[&](int32 I){if (!V.Lumps.IsValidIndex(I)||!V.Lumps[I].IsValid()) return false;const auto& Its=V.Lumps[I]->GetCustomPrimitiveData().Data;return Its.IsValidIndex(1)&&Its[1]<.05f;};

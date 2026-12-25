@@ -111,6 +111,7 @@ add('Booster','Təzyiq nasosu/Booster pump/Basınç pompası','Build','2*Plate 1
 add('Lamp','Elektrik lampası/Lamp/Elektrik lambası','Build','1*Cable 1*Plate',power=-1,era=5)
 add('Socket','Elektrik yuvası/Power socket/Elektrik prizi','Build','1*Plate 1*Cable',era=5)
 add('Switch','Elektrik açarı/Power switch/Elektrik şalteri','Build','1*Plate 2*Cable',era=5)
+add('BatteryH','Ev batareyası/House battery/Ev bataryası','Build','2*Plate 2*Copper 3*Salt 1*Cable',era=3)   # a third of the big one, low enough for the cellar
 add('Battery','Batareya/Battery/Batarya','Build','4*Plate 6*Copper 8*Salt 2*Cable',era=3)   # plates of two metals in brine
 add('BatteryS','Kükürdlü batareya/Sulfur battery/Kükürtlü batarya','Build','6*Plate 10*Sulfur 4*Cable 2*Glass',era=6)
 add('Greenhouse','İstixana/Greenhouse/Sera','Build','24*Glass 8*Plate 6*Plank',power=-4,seconds=20,era=5)

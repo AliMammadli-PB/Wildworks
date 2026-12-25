@@ -886,7 +886,7 @@ void UGenesisSave::Test()
 		for(int I=0;I<9000;I++){Dry->Units[0].Input={{"Coal",16},{"Water",16}};Dry->Simulate(.1f);}
 		Expect(WWStacks::Count(Dry->Units[3].Output,"DriedMeat")==6&&WWStacks::Count(Dry->Units[3].Input,"Fish")==1,TEXT("three pieces and three of salt dry, the fourth waits"));
 		Expect(WWStacks::Count(Dry->Units[1].Output,"Fiber")==6,TEXT("fibre grows under glass"));
-		Expect(FMath::IsWithin(Dry->Units[2].Fuel,2.9f*BatterySize,3.01f*BatterySize),TEXT("a sulfur battery holds three times as much"));
+		Expect(FMath::IsWithin(Dry->Units[2].Fuel,2.9f*Packs("Battery")*BatterySize,3.01f*Packs("Battery")*BatterySize),TEXT("a sulfur battery holds three times as much"));
 		Dry->PowerX=2;const float Whole=Dry->Thrift();Dry->PowerX=1;
 		Expect(FMath::IsWithin(Whole,1.99f*Dry->Thrift(),2.01f*Dry->Thrift()),TEXT("double power is double power"));
 	}

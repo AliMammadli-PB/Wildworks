@@ -856,9 +856,12 @@ float FWWCut::Rim(const FVector2D& Q, float Up) const
 bool AWWResourceNode::MeasureCut(FWWCut& Cut, float Reach)
 {
 	const FTransform T = Mesh->GetComponentTransform();
-	const auto Was = Mesh->GetCollisionEnabled();
+	// The true trunk where there is one (TrueTrunk) and as high as it goes; above that, and for every other kind, the tree itself.
+	const bool bTrue = Exact && Exact->GetStaticMesh() && Mesh->GetStaticMesh() == FullMesh && Cut.At.B + 60.f < Exact->GetStaticMesh()->GetBounds().Origin.Z + Exact->GetStaticMesh()->GetBounds().BoxExtent.Z;
+	UStaticMeshComponent* Bole = bTrue ? Exact.Get() : Mesh.Get();
+	const auto Was = Bole->GetCollisionEnabled();
 	const float Told = Cut.At.A;
-	Mesh->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
+	Bole->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
 	FCollisionQueryParams Ask; Ask.bTraceComplex = true;
 	TArray<float> Felt;
 	// One round of rays at a height, inwards from Far. Returns how many met wood and the middle one of the distances.
@@ -872,7 +875,7 @@ bool AWWResourceNode::MeasureCut(FWWCut& Cut, float Reach)
 			const float A = 2.f * PI * I / GSides;
 			const FVector Way(FMath::Cos(A), FMath::Sin(A), 0);
 			FHitResult H;
-			if (!Mesh->LineTraceComponent(H, T.TransformPosition(Heart + Way * Far), T.TransformPosition(Heart), Ask)) continue;
+			if (!Bole->LineTraceComponent(H, T.TransformPosition(Heart + Way * Far), T.TransformPosition(Heart), Ask)) continue;
 			Felt[I] = FVector2D(T.InverseTransformPosition(H.ImpactPoint) - Heart).Size(); Met.Add(Felt[I]);
 		}
 		Met.Sort();
@@ -915,9 +918,31 @@ bool AWWResourceNode::MeasureCut(FWWCut& Cut, float Reach)
 	}
 	if (bFelt) { Cut.At.A = 0.f; for (int32 I = 0; I < GSides; I++) Cut.At.A = FMath::Max(Cut.At.A, Cut.Around[GSides + I] * 1.02f); }
 	Cut.At.A = FMath::Max(Cut.At.A, 3.f);
-	Mesh->SetCollisionEnabled(Was);
-	UE_LOG(LogTemp, Verbose, TEXT("GENESIS tree outline: %s, radius %.1f, the collision said %.1f"), bFelt ? TEXT("felt") : TEXT("not felt"), Cut.At.A, Told);
+	Bole->SetCollisionEnabled(Was);
+	UE_LOG(LogTemp, Verbose, TEXT("GENESIS tree outline: %s%s, radius %.1f, the collision said %.1f"), bFelt ? TEXT("felt") : TEXT("not felt"), bTrue ? TEXT(" on the true trunk") : TEXT(""), Cut.At.A, Told);
 	return bFelt;
+}
+
+// Rays do not feel the bark that is drawn but the coarse stand-in Nanite keeps for them. On a common fir the two are close; an old giant is the
+// same scan six to nine times as thick, and there the bared wood stood out over the bark like a lid. Tools/trunk_twins.py keeps the lower
+// trunk of such a tree as it was scanned: never drawn, only felt.
+void AWWResourceNode::TrueTrunk()
+{
+	if (Exact || !FullMesh) return;
+	const FString Name1 = FullMesh->GetOutermost()->GetName() + TEXT("_Trunk");
+	UStaticMesh* Look = FPackageName::DoesPackageExist(Name1) ? LoadObject<UStaticMesh>(nullptr, *(Name1 + TEXT(".") + FPackageName::GetShortName(Name1))) : nullptr;
+	if (!Look) return;
+	Exact = NewObject<UStaticMeshComponent>(this);
+	Exact->SetMobility(EComponentMobility::Movable);
+	Exact->SetStaticMesh(Look);
+	Exact->SetVisibility(false);
+	Exact->SetCastShadow(false);
+	Exact->SetCanEverAffectNavigation(false);
+	Exact->SetGenerateOverlapEvents(false);
+	Exact->SetCollisionResponseToAllChannels(ECR_Ignore);
+	Exact->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	Exact->SetupAttachment(Mesh);
+	Exact->RegisterComponent();
 }
 
 // Whether the blow that made this cut landed on the bark that was felt out for it.
@@ -1327,6 +1352,7 @@ bool AWWResourceNode::Open()
 // A cut with no depth yet, its mouth where the edge met the bark.
 FWWCut& AWWResourceNode::NewCut(FVector Place)
 {
+	TrueTrunk();
 	FWWCut& Cut = Cuts.AddDefaulted_GetRef();
 	Cut.Place = Place;
 	// The trunk's axis and thickness are the collision's, which were measured from the mesh.

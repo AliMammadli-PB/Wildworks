@@ -372,7 +372,7 @@ UGenesisSession* AWWResourceNode::Watcher() const
 void AWWResourceNode::Rain(FVector At, float Wide, int32 Count, float Loud)
 {
 	UGenesisSession* Game = Watcher();
-	FLinearColor Tint; int32 Sort = 0;
+	FLinearColor Tint=FLinearColor::White; int32 Sort = 0;
 	if (!Game || !FullMesh || !UGenesisSession::CrownOf(FullMesh->GetName(), Tint, Sort)) return;
 	Game->Shed(At, Wide, Count, Tint, Sort);
 	if (Loud > 0.f) Game->Clatter(TEXT("needle_fall"), 4, nullptr, 0, At, Loud, 1.f, true);
@@ -1048,21 +1048,42 @@ void AWWResourceNode::Carve(FVector At)
 	if (RequiredTool != EWWTool::Axe || bSpent || At.IsZero() || !Mesh->GetStaticMesh()) return;
 	const FVector P = Mesh->GetComponentTransform().InverseTransformPosition(At), Scale = Mesh->GetComponentScale();
 	if (Whole.IsEmpty()) { Blow = P; Open(); }
-	int32 Into = INDEX_NONE, Near = 0;
-	float Best = 1e9f, Nearest = 1e9f;
-	for (int32 I = 0; I < Cuts.Num(); I++)
-	{
-		const FWWCut& Cut = Cuts[I];
-		const FVector2D Way = FVector2D(P.X - Cut.At.R, P.Y - Cut.At.G).GetSafeNormal();
-		const float Off = FMath::Abs(P.Z - Cut.At.B), Turn = FMath::Acos(FMath::Clamp(float(Way | FVector2D(Cut.Way.R, Cut.Way.G)), -1.f, 1.f));
-		const float Mouth = FMath::Acos(FMath::Clamp(1.f - Cut.Way.B / Cut.At.A, -1.f, 1.f)); // half of the round its mouth takes
-		const float Far = Off * Scale.Z + Turn * Cut.At.A * Scale.X;
-		if (Far < Nearest) { Nearest = Far; Near = I; }
-		if (Off * Scale.Z < Cut.Way.A * Scale.Z + (Hits > 10 ? 20.f : 6.f) && Turn < FMath::Clamp(Mouth, .7f, 1.45f) && Far < Best) { Best = Far; Into = I; }
-	}
-	if (Into == INDEX_NONE && Cuts.Num() < GCuts) { NewCut(P); Into = Cuts.Num() - 1; }
-	else if (Into == INDEX_NONE) Into = Near;
-	FWWCut& Cut = Cuts[Into];
+	int32 Into = INDEX_NONE;
+    double Best = 1.e12;
+    for (int32 I=0; I<Cuts.Num(); ++I)
+    {
+        const FWWCut& Existing=Cuts[I];
+        const FVector2D Dir=FVector2D(P.X-Existing.At.R,P.Y-Existing.At.G).GetSafeNormal();
+        const double Angle=FMath::Acos(FMath::Clamp(Dir|FVector2D(Existing.Way.R,Existing.Way.G),-1.,1.));
+        const double Height=FMath::Abs((P.Z-Existing.At.B)*Scale.Z);
+        const double Arc=Angle*Existing.At.A*FMath::Abs(Scale.X);
+        const double Score=Height*Height+Arc*Arc;
+        if(Height<=FMath::Clamp(Existing.Way.A*FMath::Abs(Scale.Z),3.,7.) && Angle<.65 && Arc<=6. && Score<Best)
+        {
+            Best=Score;
+            Into=I;
+        }
+    }
+    if(Into==INDEX_NONE)
+    {
+        // Only eight material slots. Retain the load-bearing cut, recycle
+        // the weakest secondary mark rather than deepen unrelated wood.
+        if(Cuts.Num()>=GCuts)
+        {
+            const int32 MainIndex=Main();
+            int32 Weak=INDEX_NONE;
+            for(int32 I=0; I<Cuts.Num(); ++I)
+                if(I!=MainIndex && I!=Settled && (Weak==INDEX_NONE || Cuts[I].Blows<Cuts[Weak].Blows))Weak=I;
+            if(Weak==INDEX_NONE)return;
+            Cuts.RemoveAt(Weak);
+            if(Settled>Weak)--Settled;
+        }
+        NewCut(P);
+        Into=Cuts.Num()-1;
+    }
+    if(FParse::Param(FCommandLine::Get(),TEXT("wwaxetest")))
+        UE_LOG(LogTemp,Display,TEXT("AxeQA hit %s slot %d count %d height %.2f local %.2f"),*At.ToString(),Into,Cuts.Num(),P.Z,Cuts[Into].At.B);
+    FWWCut& Cut = Cuts[Into];
 	Last = Into;
 	// Every blow in the same cut pulls its mouth a little to where that blow came in.
 	const FVector2D Was(Cut.Way.R, Cut.Way.G), To = FVector2D(P.X - Cut.At.R, P.Y - Cut.At.G).GetSafeNormal();
@@ -1089,7 +1110,32 @@ bool AWWResourceNode::Open()
 		Any = true;
 	}
 	if (!Any) { Heal(); Whole.Add(nullptr); return false; } // this kind of tree has no twin: the old painted mark stays in charge
-	WWNearMask(Mesh, false); // the notch and the stump are cut out by a mask, and have to be seen from afar
+	// Keep the original bark on screen while the renderer creates the masked
+    // proxy. This temporary visual has no collision, navigation or gameplay role.
+    if(!bSpent && HitsLeft>0 && GetNetMode()!=NM_DedicatedServer && Mesh->GetStaticMesh())
+    {
+        UStaticMeshComponent* Bark=NewObject<UStaticMeshComponent>(this);
+        Bark->SetMobility(EComponentMobility::Movable);
+        Bark->SetCanEverAffectNavigation(false);
+        Bark->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+        Bark->SetGenerateOverlapEvents(false);
+        Bark->SetStaticMesh(Mesh->GetStaticMesh());
+        Bark->SetupAttachment(Mesh);
+        for(int32 I=0;I<Whole.Num();++I)if(Whole[I])Bark->SetMaterial(I,Whole[I]);
+        Bark->RegisterComponent();
+        FTimerHandle Timer;
+        auto Ready=FTimerDelegate::CreateWeakLambda(Bark,[this,Bark,Start=GFrameCounter]()
+        {
+            if(bSpent || !Mesh || Mesh->GetStaticMesh()!=Bark->GetStaticMesh() ||
+               GFrameCounter>Start+120 || (GFrameCounter>Start+1 && Mesh->GetSceneProxy() && !Mesh->IsPSOPrecaching()))
+            {
+                // DestroyComponent invalidates this weak timer. Clearing it here would free its own captures mid-call.
+                Bark->DestroyComponent();
+            }
+        });
+        GetWorldTimerManager().SetTimer(Timer,Ready,.016f,true);
+    }
+    WWNearMask(Mesh, false); // the notch and the stump are cut out by a mask, and have to be seen from afar
 	return true;
 }
 

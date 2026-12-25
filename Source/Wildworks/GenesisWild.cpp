@@ -857,7 +857,8 @@ void UGenesisSession::Grows()
 // A loss that nobody explains looks like a fault of the game. Soon: it has not happened yet and can still be helped.
 void UGenesisSession::Danger(FName By,bool bSoon)
 {
-	if (bSoon) Self(By=="Wolf"?FName("wolf.near"):By=="Tree"?FName("tree.falls.here"):FName("boar.warns"));
+	if (bSoon&&By=="Tree") SelfUnder=C->GetActorLocation(); // it only leans: he shouts when it comes (Self, tree.falls)
+	else if (bSoon) Self(By=="Wolf"?FName("wolf.near"):FName("boar.warns"));
 	else if (By=="Water") Self("swim.tired");
 	if (By=="Stag") Feedback(bSoon?GX("Maral geri çəkilmir. Yaxın getsən, buynuzla vuracaq","The stag stands its ground. Come closer and it will gore you","Geyik geri çekilmiyor. Yaklaşırsan boynuz vurur"):GX("Maral buynuzla vurdu. Yana qaç","The stag gored you. Step aside","Geyik boynuz vurdu. Yana kaç"));
 	else if (By=="Boar") Feedback(bSoon?GX("Qaban yolunu kəsir. Yavaş-yavaş geri çəkil","The boar holds its ground. Back away slowly","Yaban domuzu yolunu kesiyor. Yavaşça geri çekil"):GX("Qaban dişi ilə vurdu. Yana qaç","The boar gored you. Step aside","Yaban domuzu seni yaraladı. Yana kaç"));

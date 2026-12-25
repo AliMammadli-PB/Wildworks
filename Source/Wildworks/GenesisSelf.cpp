@@ -76,6 +76,7 @@ static FGXRest GXRest(FName On,int32 Rank,int32 Much)
 	}
 	static const TSet<FName> Great={"make.Axe","make.Computer","build.Campfire","build.Kiln","build.Windmill","build.Miner","take.Station","see.wreck","see.mine","see.lighthouse","see.mast","see.canopy","see.house","see.wolf","first.notch"};
 	if (On=="start"||On=="see.note") return {0,0};
+	if (On=="first.thunder") return {3,0,2}; // startled ten seconds late is not startled
 	if (K.StartsWith(TEXT("story."))) return {1,0,30};
 	if (K.StartsWith(TEXT("era."))) return {bMuch?3.f:12,0,40};
 	if (Great.Contains(On)) return {3,0};
@@ -83,6 +84,21 @@ static FGXRest GXRest(FName On,int32 Rank,int32 Much)
 	if (K.StartsWith(TEXT("goal."))) return {bMuch?5.f:20,0};
 	return {bMuch?4.f:12,0};
 }
+// He speaks of what has been seen and heard, not over it: so long the thing itself is heard before he begins. The line is chosen at once
+// and holds its place; if something worse happens meanwhile, it is never begun. Pain and a beast that charges wait for nothing.
+static float GXLead(FName On)
+{
+	static const TMap<FName,float> Of={{"thunder",2.6f},{"first.thunder",2.6f}, // the clap is loudest for its first three seconds
+		{"fell",1.2f},{"first.fell",1.2f},                                     // the trunk has come down, and the branches after it
+		{"wolf.near",.9f},{"boar.warns",1.3f},{"dark",.4f},                    // it growls, it snorts
+		{"hunt.hit",.35f},{"hunt.kill",1.3f},{"first.kill",1.6f},{"hurt.raw",2.9f}, // the beast goes down; the raw meat has to be swallowed first
+		{"no.fuel",1.2f},{"overload",.6f},{"build.Door",.9f},                  // the crackle dies, the hum stops, the hinge creaks
+		{"chop",.4f},{"again.wood",.4f},{"first.notch",.4f},{"take.Wood",.4f},{"again.ore",.4f},{"wrong.tool",.3f},{"wrong.fist",.3f}}; // the blow rings out
+	const float* Lead=Of.Find(On);
+	return Lead?*Lead:0;
+}
+// What is said when a thing is done, not when it is begun: seconds until it is looked at again.
+static float GXAfter(FName On) {return On=="roast"?5.f:On=="eat"?.5f:0.f;}
 // Is this very line true just now? What it names has to be there: a fire, a second wolf, a windmill. Another of its kind is taken otherwise.
 bool UGenesisSession::SelfFits(const FString& Id)
 {
@@ -113,7 +129,7 @@ bool UGenesisSession::SelfFits(const FString& Id)
 	if (Id==TEXT("cold_2")) return C->Inventory->CountOf("Coat")<=0&&S->Seen.Contains("Self.take.Hide")&&C->Inventory->CountOf("Hide")<=0;
 	if (Id==TEXT("freeze_2")) return bByLamp;
 	if (Id==TEXT("dark_1")) return C->Inventory->CountOf("Lantern")>0&&!bLantern;
-	if (Id==TEXT("dark_2")) return bByFire;
+	if (Id==TEXT("dark_2")) return bByFire&&C->GetWorld()->GetTimeSeconds()-SelfHowl<20; // "that sound is coming closer": there has to have been one
 	if (Id==TEXT("wrong_9")) return SelfSlip=="missing";
 	if (Id==TEXT("wrong_fist_1")) return C->Inventory->CountOf("Axe")>0;
 	if (Id==TEXT("full_1")) return !Stands("Chest",0);
@@ -125,6 +141,9 @@ bool UGenesisSession::SelfFits(const FString& Id)
 	if (Id==TEXT("build_fusion_2")) return Night();
 	// Sky and hour
 	if (Id==TEXT("rain_3")) return bByFire;
+	if (Id==TEXT("thunder_1")) return SelfClapOff<1000; // "no time to count": three seconds at most
+	if (Id==TEXT("thunder_2")) return !Covered;         // away from the trees
+	if (Id==TEXT("first_thunder_1")) return !Covered&&SelfClapOff<1500;
 	if (Id==TEXT("wind_1")) return Stands("Windmill",4000);
 	if (Id==TEXT("wind_2")) return GroundAt(Me)==4;
 	if (Id==TEXT("night_2")) return !Covered&&Wet<.1f;
@@ -132,7 +151,7 @@ bool UGenesisSession::SelfFits(const FString& Id)
 	if (Id==TEXT("morning_2")) return S->Time/180+8>48;
 	if (Id==TEXT("sail_1")) return Gust<1.1f;
 	if (Id==TEXT("sail_2")) return Gust>1.4f;
-	if (Id==TEXT("eat_1")||Id==TEXT("eat_3")) return SelfFood<35;
+	if (Id==TEXT("eat_1")||Id==TEXT("eat_3")) return SelfHunger<35;
 	return true;
 }
 bool UGenesisSession::Hushed() const // somebody else has the word, or nobody has
@@ -144,8 +163,20 @@ bool UGenesisSession::Self(FName On)
 {
 	const int32 Much=UWWUserSettings::Get()->SelfTalk;
 	if (!GXSelfOf(On)||!S||!bPlaced||Much<=0||(NoSave&&!bSelfTest)) return false;
-	const int32 Rank=SelfRank(On);
 	const double Now=C->GetWorld()->GetTimeSeconds();
+	if (On=="tree.falls") // his way, and he still stands there
+	{
+		if (!SelfUnder.IsZero()&&FVector::DistSquared2D(SelfUnder,C->GetActorLocation())<250.*250) On="tree.falls.here";
+		SelfUnder=FVector::ZeroVector;
+	}
+	if (On=="again.wood"&&bSelfDown&&!bSelfLanded) return false; // of the wood he speaks when the trunk lies (SelfLanded)
+	if (const float After=GXAfter(On);After>0&&!bSelfDue)
+	{
+		if (On=="eat"&&!SelfDue.Contains(On)) SelfHunger=SelfFood; // looked at twice a second: still what it was before the meal
+		SelfDue.Add(On,Now+After);
+		return false;
+	}
+	const int32 Rank=SelfRank(On);
 	const FGXRest Rest=GXRest(On,Rank,Much);
 	const bool bAway=SelfStill>25; // nobody has touched the keys for a while: he starts nothing
 	if (Rank==0&&On!="die")
@@ -181,7 +212,9 @@ bool UGenesisSession::Self(FName On)
 	static const TSet<FName> Sky={"rain","thunder","snow","heat","wind"};
 	const int32 Today=int32((S->Time/180+8)/24);
 	if (Sky.Contains(On)&&SelfSky==Today) return false;
-	const bool bBusy=Now<SelfEnd;
+	// A warning that has not begun yet gives way to the next, and "it stands and looks at me" to "it is coming".
+	const bool bGivesWay=Rank==1&&SelfNow>0&&(Now<SelfStart||(On=="boar.charges"&&SelfLines().IsValidIndex(SelfLine)&&FName(SelfLines()[SelfLine].On)=="boar.warns"));
+	const bool bBusy=Now<SelfEnd&&!bGivesWay;
 	if (Rank==2)
 	{
 		if (S->Seen.Contains(*(TEXT("Self.")+On.ToString()))) return false;
@@ -217,7 +250,7 @@ void UGenesisSession::SelfBreak(float Fade)
 		if (GXRest(L.On,2,2).Wait>0) SelfWait.Add(L.On,Now);
 	}
 	if (SelfVoice) SelfVoice->FadeOut(Fade,0);
-	SelfVoice=nullptr;SelfEnd=FMath::Min(SelfEnd,Now);
+	SelfVoice=nullptr;SelfWave=nullptr;SelfEnd=FMath::Min(SelfEnd,Now);SelfStart=FMath::Min(SelfStart,Now);
 }
 bool UGenesisSession::Utter(FName On,int32 Rank)
 {
@@ -245,11 +278,44 @@ bool UGenesisSession::Utter(FName On,int32 Rank)
 	SelfAt.Add(On,Now);
 	auto* Wave=Spoken(TEXT("Self"),L.Id);
 	const float Loud=UWWUserSettings::Get()->SelfVolume;
-	if (Wave&&Loud>0) SelfVoice=UGameplayStatics::SpawnSound2D(C,Wave,Loud,1,0,nullptr,false,false);
+	const float Lead1=GXLead(On);
+	SelfStart=Now+Lead1;
+	if (Lead1>0) SelfWave=Wave; // SelfTick begins it
+	else if (Wave&&Loud>0) SelfVoice=UGameplayStatics::SpawnSound2D(C,Wave,Loud,1,0,nullptr,false,false);
 	const float Long=Wave?Wave->GetDuration():FMath::Max(1.6f,.9f+.065f*Written(L.Az,L.En,L.Tr).Len());
-	SelfEnd=Now+Long+.25;
+	SelfEnd=Now+Lead1+Long+.25;
 	if (bSelfTest) UE_LOG(LogTemp,Display,TEXT("GENESIS SELF says %s (%s), %.1f s"),L.Id,*On.ToString(),Long);
 	return true;
+}
+// The last blow: the trunk begins to go over, and has yet to come down.
+void UGenesisSession::SelfFell(FVector Foot)
+{
+	SelfTrunk=C->GetWorld()->GetTimeSeconds();SelfTrunkAt=Foot;
+}
+void UGenesisSession::SelfLanded(FVector Near)
+{
+	const double Now=C->GetWorld()->GetTimeSeconds();
+	if (SelfTrunk<0||FVector::DistSquared2D(Near,SelfTrunkAt)>5000.*5000) return; // another's
+	const bool bLate=Now-SelfTrunk>20,bHit1=SelfBlow>SelfTrunk; // it came down on him: he has other things to say
+	SelfTrunk=-1;
+	if (bLate||bHit1) return;
+	bSelfLanded=true;
+	if (!Self("first.fell")&&S->Seen.Contains("Self.first.fell")&&!Self("fell")) Self("again.wood");
+	bSelfLanded=false;
+}
+// The light is there at once, the sound comes at 343 m a second (WeatherTick, Rolls). He says nothing of a far rumble, nor under the mountain.
+void UGenesisSession::SelfThunder()
+{
+	const double Now=C->GetWorld()->GetTimeSeconds();
+	for (const auto& R:Rolls)
+	{
+		const float Off=float(R.Value.Size());
+		if (Off<2500&&(SelfClap<0||Now+R.Key<SelfClap-.05)) {SelfClap=Now+R.Key;SelfClapOff=Off;}
+	}
+	if (SelfClap<0||Now<SelfClap) return;
+	const bool bHeard=Now-SelfClap<1.5&&!InMine(C->GetActorLocation());
+	SelfClap=-1;
+	if (bHeard) Self(GXSelfOf("first.thunder")&&!S->Seen.Contains("Self.first.thunder")?FName("first.thunder"):FName("thunder"));
 }
 // What nobody tells him: the state of his body, the hour, the weather, what stands before him.
 void UGenesisSession::SelfTick(float Dt)
@@ -259,6 +325,11 @@ void UGenesisSession::SelfTick(float Dt)
 	if (Voice>0&&bGrave) SelfQuiet=FMath::Max(SelfQuiet,Now+60);
 	const bool bPage=bNote&&Voice<=0&&SelfLines().IsValidIndex(SelfLine)&&FCString::Strcmp(SelfLines()[SelfLine].On,TEXT("see.note"))==0; // his word over the page: who reads it aloud waits for him
 	if (Hushed()&&Now<SelfEnd&&SelfNow>0&&!bPage) SelfBreak(.3f); // the radio, a note: he listens
+	if (SelfWave&&Now>=SelfStart)
+	{
+		if (const float Loud=UWWUserSettings::Get()->SelfVolume;Loud>0) SelfVoice=UGameplayStatics::SpawnSound2D(C,SelfWave,Loud,1,0,nullptr,false,false);
+		SelfWave=nullptr;
+	}
 	const FVector Me=C->GetActorLocation();
 	const FRotator Eyes=C->GetControlRotation();
 	if (!Eyes.Equals(SelfEyes,.05f)||FVector::DistSquared(Me,SelfSpot)>400||Action>0)
@@ -275,6 +346,16 @@ void UGenesisSession::SelfTick(float Dt)
 	// The few that may wait for the end of a sentence.
 	for (auto It=SelfWait.CreateIterator();It;++It) if (Now-It.Value()>GXRest(It.Key(),2,Much).Wait||S->Seen.Contains(*(TEXT("Self.")+It.Key().ToString()))) It.RemoveCurrent();
 	if (!SelfWait.IsEmpty()&&!IsModal()&&!Planning()) {const FName Next=SelfWait.CreateConstIterator().Key();if (Self(Next)) SelfWait.Remove(Next);}
+	// The meal is eaten, the meat has begun to smell.
+	for (auto It=SelfDue.CreateIterator();It;++It)
+	{
+		if (Now<It.Value()||(It.Key()=="eat"&&bEating)) continue;
+		const FName On=It.Key();
+		const bool bLate=Now-It.Value()>6,bGone=On=="roast"&&!S->Units.ContainsByPredicate([&](const FGXUnit& U){return U.Kind=="Campfire"&&U.Live&&FVector::DistSquared(U.Pos,Me)<600.*600&&WWStacks::Count(U.Input,"Meat")+WWStacks::Count(U.Input,"Fish")>0;});
+		It.RemoveCurrent();
+		if (bLate||bGone||C->Health<=0) continue;
+		bSelfDue=true;Self(On);bSelfDue=false;
+	}
 	// The beast is gone or down, and he finds his words. Too late is too late.
 	if (!SelfSore.IsNone()&&Now-SelfBlow>4)
 	{
@@ -374,7 +455,9 @@ void UGenesisSession::SelfTick(float Dt)
 
 	// The body
 	auto Falls=[](float& Was,float Is,float Under){const bool b=Was>=Under&&Is<Under;Was=Is;return b;};
-	if (Falls(SelfHealth,C->Health,25)&&C->Health>0) Self("low.health");
+	// Mostly it is a blow that brings him so low, and he is still crying out over that: he says it when he has done.
+	if (Falls(SelfHealth,C->Health,25)) SelfFaint=Now;
+	if (SelfFaint>=0&&(C->Health<=0||C->Health>=25||Now-SelfFaint>10||Self("low.health"))) SelfFaint=-1;
 	if (Falls(SelfFood,S->Food,25)) Self("low.food");
 	if (S->Food<=0) Self("starve");
 	const float Warm=S->Warmth;
@@ -392,9 +475,13 @@ void UGenesisSession::SelfTick(float Dt)
 		SelfPart=Part;
 	}
 	const int32 Ground1=GroundAt(Me);
-	const bool bRain=Wet>.35f&&!InMine(Me);
-	if (bRain!=bSelfRain) {bSelfRain=bRain;if (bRain) {if (Ground1==7) Self("snow");else Turn(TEXT("rain"));}}
-	if (BoltAge<1.2f&&BoltNear>.4f) Turn(TEXT("thunder"));
+	// Rain is heard from .02 on: with the first drops he speaks of it, not when it has been pouring for half a minute. Snow is Flurry; Wet is nought where it falls.
+	const bool bRain=Wet>(bSelfRain?.05f:.15f)&&!InMine(Me),bSnow=Ground1==7&&Flurry>(bSelfSnow?.1f:.3f)&&!Covered&&!InMine(Me);
+	if (bRain!=bSelfRain) {bSelfRain=bRain;if (bRain&&Ground1!=7) Turn(TEXT("rain"));}
+	if (bSnow!=bSelfSnow) {bSelfSnow=bSnow;if (bSnow) Self("snow");}
+	SelfThunder();
+	// A wolf far off, while he sits by the fire at night: once it has been heard to the end, and once in a day.
+	if (const int32 Day=int32((S->Time/180+8)/24);Now-SelfHowl>5.5&&Now-SelfHowl<9&&Day!=SelfHowlDay&&bByFire&&Night()&&Self("dark")) SelfHowlDay=Day;
 
 	// Where he is, and what stands before him
 	const bool bFoot=!Aboard&&Driving<0&&!C->bSwim&&!InMine(Me);
@@ -478,7 +565,7 @@ void UGenesisSession::SelfTick(float Dt)
 }
 void UGenesisSession::DrawSelf(AWWHUD& H,float W)
 {
-	if (!SelfLines().IsValidIndex(SelfLine)||C->GetWorld()->GetTimeSeconds()>SelfEnd||Voice>0||bFilm||Title>0||!Alive()) return;
+	if (!SelfLines().IsValidIndex(SelfLine)||C->GetWorld()->GetTimeSeconds()>SelfEnd||C->GetWorld()->GetTimeSeconds()<SelfStart||Voice>0||bFilm||Title>0||!Alive()) return;
 	const auto& L=SelfLines()[SelfLine];
 	Subtitle(H,W,Written(L.Az,L.En,L.Tr));
 }
@@ -491,7 +578,7 @@ void UGenesisSession::SelfTest()
 	auto* Set=UWWUserSettings::Get();
 	const int32 Much=Set->SelfTalk;const bool Rude=Set->bRude;const TArray<FName> Seen0=S->Seen;
 	bSelfTest=true;Set->SelfTalk=3;Set->bRude=true;
-	auto Calm=[&]{SelfEnd=SelfBlow=-1000;SelfAt.Reset();SelfErr.Reset();SelfFault.Reset();SelfSky=-1;SelfSore=NAME_None;SelfNow=9;SelfWait.Reset();SelfQuiet=-1000;SelfStill=0;};
+	auto Calm=[&]{SelfEnd=SelfBlow=-1000;SelfAt.Reset();SelfErr.Reset();SelfFault.Reset();SelfSky=-1;SelfSore=NAME_None;SelfNow=9;SelfWait.Reset();SelfQuiet=-1000;SelfStill=0;SelfStart=-1000;SelfWave=nullptr;SelfDue.Reset();SelfClap=SelfTrunk=-1;SelfUnder=FVector::ZeroVector;bSelfDown=false;};
 	TMap<FName,int32> Many;
 	for (const auto& L:List) Many.FindOrAdd(FName(L.On))++;
 	int32 Sounds1=0,Twice=0,Mute=0;
@@ -536,6 +623,27 @@ void UGenesisSession::SelfTest()
 		Calm();SelfStill=60;Self("eat");Self("lonely");Self("take.Leaf");Self("idle");Expect(SelfLine<0&&SelfWait.IsEmpty(),TEXT("left alone he is silent"));
 		Calm();SelfEnd=Now1-5;Self("full");Self("goal.Axe");Self("era.1");Expect(SelfLine<0&&SelfWait.Num()==1&&SelfWait.Contains("era.1"),TEXT("a new age waits for its turn, a goal and a mistake do not"));
 		Self("wolf.near");Expect(SelfLine>=0&&FName(List[SelfLine].On)=="wolf.near",TEXT("but of danger he warns at once"));
+		// He speaks after the thing, not before it and not over it.
+		const auto Rolls0=Rolls;const FVector Here1=C->GetActorLocation();
+		auto Says=[&](const TCHAR* K){return SelfLine>=0&&FName(List[SelfLine].On)==K;};
+		if (Many.Contains("thunder")&&Many.Contains("first.fell")&&Many.Contains("tree.falls.here")&&Many.Contains("boar.charges"))
+		{
+			S->Seen.AddUnique("Self.first.thunder");
+			Calm();SelfLine=-1;Rolls.Reset();Rolls.Add({2.f,FVector(686,0,0)});SelfThunder();
+			Expect(SelfLine<0&&FMath::IsNearlyEqual(SelfClap,Now1+2,.01),TEXT("lightning: he counts, and says nothing yet"));
+			Rolls.Reset();SelfClap=Now1-.1;SelfThunder();
+			Expect(Says(TEXT("thunder"))&&SelfStart>Now1+2&&!SelfVoice,TEXT("the clap has sounded: now he has a word, and lets it ring out first"));
+			Calm();SelfLine=-1;Rolls.Add({12.f,FVector(4100,0,0)});SelfThunder();Expect(SelfClap<0,TEXT("of a far rumble he says nothing"));
+			Rolls.Reset();
+			S->Seen.Remove("Self.first.fell");Calm();SelfLine=-1;bSelfDown=true;SelfFell(Here1);Self("again.wood");
+			Expect(SelfLine<0,TEXT("the trunk still falls: not a word of the wood"));
+			SelfLanded(Here1);Expect(Says(TEXT("first.fell"))&&SelfTrunk<0,TEXT("it lies: he felled it"));
+			Calm();SelfLine=-1;SelfUnder=Here1;Self("tree.falls");Expect(Says(TEXT("tree.falls.here")),TEXT("it comes his way: he shouts when it comes, not a blow before"));
+			Calm();SelfLine=-1;Self("boar.warns");const bool bWarns=Says(TEXT("boar.warns"));Self("boar.charges");
+			Expect(bWarns&&Says(TEXT("boar.charges"))&&SelfStart<=Now1,TEXT("it charges: the warning gives way at once"));
+			Calm();SelfLine=-1;Self("eat");Expect(SelfLine<0&&SelfDue.Contains("eat"),TEXT("he does not speak with his mouth full"));
+		}
+		Rolls=Rolls0;
 		Set->SelfTalk=0;Calm();SelfLine=-1;Self("full");Expect(SelfLine<0,TEXT("told to be silent, he is"));
 		Set->SelfTalk=3;Set->bRude=false;int32 Bad=0;
 		for (const auto& [On,N]:Many) for (int32 I=0;I<4;I++) {Calm();SelfLine=-1;Utter(On,SelfRank(On));Bad+=SelfLine>=0&&List[SelfLine].Rude;}

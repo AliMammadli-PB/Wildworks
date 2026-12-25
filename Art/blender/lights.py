@@ -15,6 +15,21 @@ tallow = lambda: once('tallow', lambda: flat('Tallow', (.17, .105, .04), .30))
 oak = lambda: once('oldwood', lambda: ph('bark_brown_02', (.78, .68, .58), .5))
 def lit(name, *points): print('WW flame of', name, *('(%.1f, %.1f, %.1f)' % tuple(p) for p in points), flush=True)
 
+CLOTH = (.46, .34, .22)
+STRIPS = ((1., 1., 5.4, -7.5, 12., 5.6), (7., -1., 2.6, -5., 9.5, 4.6))      # each strip of cloth: where it starts, which way it winds, turns, from, to, width
+def scorched(): # the strips laid out flat, one over the other, burnt more and more towards the flame: the edge of the burn runs through the threads
+    from scipy.ndimage import gaussian_filter as soft, map_coordinates as at_; from PIL import Image; made = SRC / 'made'; made.mkdir(exist_ok=True); W, H = 4096, 256; r = np.random.default_rng(5); got = {'c': [], 'n': [], 'arm': []}
+    load = lambda k: np.asarray(Image.open(SRC / 'rough_linen' / f'rough_linen_{k}.jpg').convert('RGB'), 'f')[::-1] / 255; linen = {'c': load('Diffuse'), 'n': load('nor_gl'), 'arm': load('arm')}
+    cloud = lambda s_: (lambda q: (q - q.mean()) / q.std())(soft(r.standard_normal((512, 512)).astype('f'), s_, mode='wrap')); clouds = 1.5 * cloud(34) + .9 * cloud(11) + .35 * cloud(3.5)       # round the head, and 512 / 30 to a centimetre along it
+    for S, lean, turns, l0, l1, wide in STRIPS:
+        t, e = np.meshgrid((np.arange(W) + .5) / W, (np.arange(H) + .5) / H - .5); q = lean * t * turns * 2 * pi + S; h = l0 + (l1 - l0) * t + e * wide; n = linen['c'].shape[0]
+        lay = [(e + .5) * .12 * n + S * .1 * n, t * turns * .62 * n]; pic = {k: np.dstack([at_(v[..., c], lay, order=1, mode='grid-wrap') for c in range(3)]) for k, v in linen.items()}
+        c = pic['c']; thread = c.mean(2) - soft(c.mean(2), 6); c = c + (c.mean(2, keepdims=True) - c) * .3; c = c * np.array(CLOTH, 'f')
+        h = h + at_(clouds, [q / (2 * pi) * 512, h * 17], order=1, mode='grid-wrap') - 5 * thread - 1.2 * np.clip(np.abs(e) - .40, 0, 1) * 10 * thread
+        k = np.interp(h, (-4.5, -1.2, 1.2, 4.2), (1, .56, .20, .075))[..., None]; brown = np.clip(1 - np.abs(h + 1.6) / 2.4, 0, 1)[..., None]; c = c * (1 - brown * np.array([.02, .10, .22], 'f')); c = (c + (c.mean(2, keepdims=True) - c) * np.clip((h[..., None] - .5) / 3, 0, .85)) * k ** .45
+        got['c'].append(c); got['n'].append(pic['n']); a = pic['arm'].copy(); a[..., 1] = a[..., 1] + (.93 - a[..., 1]) * np.clip((h + 2) / 5, 0, 1); got['arm'].append(a)
+    for k, v in got.items(): Image.fromarray((np.clip(np.vstack(v)[::-1], 0, 1) * 255).astype('uint8')).save(made / f'scorched_{k}.jpg', quality=93)
+    return surface('ScorchedCloth', picture(made / 'scorched_c.jpg'), picture(made / 'scorched_n.jpg', data=True), picture(made / 'scorched_arm.jpg', data=True))
 @piece('WallTorch')
 def f(): # a stave with a head of bark and cord soaked in pitch, in a holder of split oak
     hewn((2.6, 0, -25), (2.6, 0, 25), 13, 5.2, (1, 0, 0), 'Beam', wave=.3)
@@ -25,19 +40,18 @@ def f(): # a stave with a head of bark and cord soaked in pitch, in a holder of 
         for s in (-1, 1): pipe(path((x - 5, s * 2.2, z), (x, s * 4.2, z + .3), (x + 5.5, s * 3.7, z + .8), n=4), lambda t: 1.7 - .5 * t, oak(), 9, (.3, 40), lumps=.08)
         lash(at((z - a.z) / way.z), (4.1), way, 3, .55)
     pipe([at(L * i / 8) + Vector((0, .5 * sin(i * 1.3), 0)) for i in range(9)], lambda t: 2.5 + .35 * t, oak(), 14, (.5, 60), ends=ringed(), lumps=.10)
-    side = Vector((0, 1, 0)); out = way.cross(side); wrap = once('wrap', lambda: ph('rough_linen', (.46, .34, .22), .3)); burnt = [wrap, dark(wrap, .5), dark(wrap, .22), char()]
+    side = Vector((0, 1, 0)); out = way.cross(side); wrap = once('wrap', lambda: ph('rough_linen', CLOTH, .3)); burnt = once('scorched', scorched)
     lump(lambda d: at(L + 4 + d.z * 11.5) + (side * d.x + out * d.y) * (4.4 + .5 * noise.noise(d * 3)), char(), (18, 12))      # what is wound, and round it strips of old cloth soaked in pitch, each turn over the last
-    for S, lean, turns, l0, l1, wide in ((1., 1., 5.4, -7.5, 12., 5.6), (7., -1., 2.6, -5., 9.5, 4.6)):
+    for row, (S, lean, turns, l0, l1, wide) in enumerate(STRIPS):
         n, m = int(turns * 48), 9; V, F, uv, off = [], [], [], []
         for i in range(n + 1):
             t = i / n; q = lean * t * turns * 2 * pi + S; l = L + l0 + (l1 - l0) * t; r0 = 2.9 + 2.5 * math.sin(pi * min(1, .10 + t * .82)) ** .7 + (.9 if S > 2 else 0); u = side * cos(q) + out * sin(q)
             for j in range(m + 1): e = j / m - .5; w = r0 + .85 * (.5 - e) - .5 * (abs(e) > .45) + .55 * noise.noise(Vector((q * 1.4, e * 3, S))) + .25 * noise.noise(Vector((q * 5, e * 5, S))); V.append(at(l + e * wide * (1 + .25 * noise.noise(Vector((q, S, 4))))) + u * w); off.append(u * .28)
         K = len(V); V += [v - o for v, o in zip(V, off)]
         for i in range(n):
-            for j in range(m): a_ = i * (m + 1) + j; f_ = (a_, a_ + 1, a_ + m + 2, a_ + m + 1); g = [((i + x) / 48 * .62, (j + y) / m * .12 + S * .1) for x, y in ((0, 0), (0, 1), (1, 1), (1, 0))]; f_, g = (f_, g) if lean < 0 else (f_[::-1], g[::-1]); F += [f_, tuple(v + K for v in f_[::-1])]; uv += [g, g[::-1]]
-        o = shape('strip', V, F, wrap, uv); [o.data.materials.append(x) for x in burnt[1:]]; o.data.polygons.foreach_set('use_smooth', [True] * len(F))
+            for j in range(m): a_ = i * (m + 1) + j; f_ = (a_, a_ + 1, a_ + m + 2, a_ + m + 1); g = [((i + x) / n, (row + .01 + .98 * (j + y) / m) / 2) for x, y in ((0, 0), (0, 1), (1, 1), (1, 0))]; f_, g = (f_, g) if lean < 0 else (f_[::-1], g[::-1]); F += [f_, tuple(v + K for v in f_[::-1])]; uv += [g, g[::-1]]
+        o = shape('strip', V, F, burnt, uv); o.data.polygons.foreach_set('use_smooth', [True] * len(F))
         if (o.data.polygons[0].normal).dot(off[0]) < 0: o.data.flip_normals()
-        for f_ in o.data.polygons: h = (f_.center * 100 - at(L)).dot(way); f_.material_index = max(0, min(3, int((h + 3.5 + 3.2 * noise.noise(f_.center * 26)) / 2.6)))
     for q, l, n in ((.6, 13, 8), (2.7, 9, 6)): # two ends that have come loose and hang
         u = side * cos(q) + out * sin(q); p0 = at(L - 6) + u * 4.6; T = Vector((-u.y, u.x, 0)).normalized(); V = [p0 + u * (1.6 * sin(i / n * 2.6) + .5 * noise.noise(Vector((i, q, 0)))) + Vector((0, 0, -l * i / n)) + T * (e * (3.6 - 1.4 * i / n) + .7 * noise.noise(Vector((i * .7, q, 5)))) for i in range(n + 1) for e in (-.5, 0, .5)]; K = len(V)
         F = [(i * 3 + j, i * 3 + j + 1, i * 3 + j + 4, i * 3 + j + 3) for i in range(n) for j in range(2)]; F += [tuple(v + K for v in f_[::-1]) for f_ in F]; V += [v - u * .25 for v in V]; o = shape('end', V, F, wrap, [[(v % K % 3 * .02, v % K // 3 * .02) for v in f_] for f_ in F]); o.data.polygons.foreach_set('use_smooth', [True] * len(F))

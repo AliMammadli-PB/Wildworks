@@ -65,6 +65,12 @@ UStaticMesh* UGenesisSession::Model(FName K)
 	}
 	if (const FString Word=K.ToString();Word.StartsWith(TEXT("Hang"))||Word.StartsWith(TEXT("Skewer"))||Word.StartsWith(TEXT("FishStick"))||K=="JerkyHand"||K=="JerkyBite"||K=="MeatHand") // what hangs on the trunks, and food on a stick (Art/blender/meal.py); none of them is a must
 		return Models.Add(K,LoadObject<UStaticMesh>(nullptr,*FString::Printf(TEXT("/Game/Genesis/Found/GX_%s/StaticMeshes/GX_%s.GX_%s"),*Word,*Word,*Word),nullptr,LOAD_NoWarn|LOAD_Quiet)).Get();
+	if (K=="PressBig"||K=="PressRam"||K=="PressGuard") // the big press as it was built anew (Art/blender/modern.py), once all three of its pieces are there
+	{
+		auto Piece=[](const TCHAR* Of){return LoadObject<UStaticMesh>(nullptr,*FString::Printf(TEXT("/Game/Genesis/Works/GX_PressNew%s/StaticMeshes/GX_PressNew%s.GX_PressNew%s"),Of,Of,Of),nullptr,LOAD_NoWarn|LOAD_Quiet);};
+		UStaticMesh* const Anew[]={Piece(TEXT("")),Piece(TEXT("Ram")),Piece(TEXT("Guard"))};
+		if (Anew[0]&&Anew[1]&&Anew[2]) return Models.Add(K,Anew[K=="PressBig"?0:K=="PressRam"?1:2]).Get();
+	}
 	if (const FString Word=K.ToString();Word.StartsWith(TEXT("Lode"))||Word.EndsWith(TEXT("Big"))||Word.StartsWith(TEXT("Big"))||K=="AssemblerBigCell"||K=="MinerHead"||K=="MinerAuger"||K=="MinerWheel"||K=="PressRam"||K=="PressGuard"||K=="SmelterStream"||K=="SmelterBars"||K=="SmelterGate"||(Word.StartsWith(TEXT("FuelGen"))&&K!="FuelGen")||(Word.StartsWith(TEXT("CoalGen"))&&K!="CoalGen")||Word.StartsWith(TEXT("BioGen"))||(Word.StartsWith(TEXT("Fusion"))&&K!="Fusion")||K=="OilCrank"||K=="OilArms"||K=="OilRod"||K=="LiftFoot"||K=="LiftHead") // beds of rock and the miner on them, the large machines and what moves the beam of the oil well (GenesisLodes.cpp), the ends of a lift; none of them is a must
 		return Models.Add(K,LoadObject<UStaticMesh>(nullptr,*FString::Printf(TEXT("/Game/Genesis/%s/GX_%s/StaticMeshes/GX_%s.GX_%s"),Word.StartsWith(TEXT("Lode"))?TEXT("Found"):TEXT("Works"),*Word,*Word,*Word),nullptr,LOAD_NoWarn|LOAD_Quiet)).Get();
 	static const bool Free=FParse::Param(FCommandLine::Get(),TEXT("wwmannequin")); // dev: pictures anyone may look at show none of the bought models

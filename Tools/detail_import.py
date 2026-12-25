@@ -1,6 +1,7 @@
 """Takes the fine relief drawn with Material Maker (Tools/detail_maps.py, Art/detail/*.png) into the project, and lays the soil's into the vale's own ground.
 What a scan has no pixels for when the eye is half a metre away: 4K shows a quarter of a millimetre there, the scans have one to two. It is drawn near the eye only and fades out by five and a half metres.
   D_rock   Tools/stone.py lays it on every rock, Tools/leaf_skins.py on the found trees' trunks      D_soil   laid here
+  D_cliff  a scan of 2 m, Tools/stone.py lays it on the shore's cliffs, whose own scan has 67 pixels to the metre
 The vale's ground is not built anew: into M_ValeOnIsland and M_PlainsGround, as they are saved, three nodes are set between what they have and what they give.
 Its surfaces, its grass and its map stay as they are. Running it again renews them.
 UnrealEditor-Cmd Wildworks.uproject /Engine/Maps/Entry -ExecutePythonScript=<repo>/Tools/detail_import.py -unattended -RenderOffscreen -nosound
@@ -72,7 +73,7 @@ def lay(path, out=False):
 if __name__ == '__main__':
     out = '-wwnofine' in u.SystemLibrary.get_command_line().lower()
     if not out:
-        for n in ('rock', 'soil'): picture(n, True)
+        for n in ('rock', 'soil', 'cliff'): picture(n, True)
     for path in ('/Game/Genesis/Plains/M_ValeOnIsland', '/Game/Genesis/Plains/M_PlainsGround'):
         if eal.does_asset_exist(path): lay(path, out)
         else: u.log_warning(f'WWF {path} is not here')

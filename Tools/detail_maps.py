@@ -3,6 +3,7 @@ What is ours in it is the graphs, Art/detail/<name>.ptex: they open in Material 
 of its own, only a Vulkan driver; Mesa's lavapipe will do) and packs what comes out: red and green the normal (DirectX: green down the picture), blue the height, alpha how rough it is about .5.
     python3 Tools/detail_maps.py --godot <Godot 4.7> --mm <checkout of Material Maker 1.8>     draws both into Art/detail/<name>.png
     python3 Tools/detail_maps.py --graphs                                                      only writes the graphs
+    python3 Tools/detail_maps.py --cliff <folder with dark_rock_02_{diff,nor_gl,arm}_2k.jpg>   packs Poly Haven's scan (CC0) for the shore's cliffs into Art/detail/cliff.png
 Needs numpy and pillow. Tools/detail_import.py takes the pictures into the project."""
 import argparse, json, os, subprocess, sys, tempfile
 from pathlib import Path
@@ -81,9 +82,21 @@ def pack(name, at):
     Image.fromarray((np.clip(np.dstack([.5 - gx * z / 2, .5 - gy * z / 2, h - h.mean() + .5, r]), 0, 1) * 255 + .5).astype(np.uint8)).save(ART / f'{name}.png')
     print(f'{name}: {wide} cm wide, {deep} mm deep, leans {np.degrees(np.arccos(z)).mean():.0f} degrees on average, at most {np.degrees(np.arccos(z.min())):.0f}')
 
+def cliff(at):
+    """2 m of a scanned cliff: red and green the normal (DirectX), blue how light against its middle (.5), alpha how rusty (.5). The colour itself stays the model's own."""
+    import numpy as np
+    from PIL import Image
+    c, n = (np.asarray(Image.open(Path(at) / f'dark_rock_02_{k}_2k.jpg').convert('RGB')).astype(np.float32) / 255 for k in ('diff', 'nor_gl'))
+    c = np.where(c <= .04045, c / 12.92, ((c + .055) / 1.055) ** 2.4); light = c @ np.array([.3, .6, .1], np.float32); warm = np.log2((c[..., 0] + 1e-3) / (c[..., 2] + 1e-3)); f = np.fft.fftfreq(N)
+    low = lambda x: np.fft.ifft2(np.fft.fft2(x) * np.exp(-2 * (np.pi * .16 * N) ** 2 * (f[:, None] ** 2 + f[None] ** 2))).real
+    light = light / low(light); warm = warm - low(warm)   # nothing slower than a yard, or its two metres would show again and again
+    n[..., 1] = 1 - n[..., 1]; n[..., :2] -= n[..., :2].mean((0, 1)) - .5
+    Image.fromarray((np.clip(np.dstack([n[..., :2], light / light.mean() / 2, .5 + warm / 2]), 0, 1) * 255 + .5).astype(np.uint8)).save(ART / 'cliff.png')
+
 
 if __name__ == '__main__':
-    p = argparse.ArgumentParser(); p.add_argument('--godot'); p.add_argument('--mm'); p.add_argument('--graphs', action='store_true'); p.add_argument('names', nargs='*'); a = p.parse_args()
+    p = argparse.ArgumentParser(); p.add_argument('--godot'); p.add_argument('--mm'); p.add_argument('--graphs', action='store_true'); p.add_argument('--cliff'); p.add_argument('names', nargs='*'); a = p.parse_args()
+    if a.cliff: sys.exit(cliff(a.cliff))
     names = a.names or list(KINDS)
     for n in names: KINDS[n]()
     if not a.graphs:

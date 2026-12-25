@@ -2,6 +2,7 @@
   - at its foot the ground it stands on, in that ground's own colour and relief, whatever lies there (Tools/ground_vt.py), with a ragged edge, and earth splashed up above it
   - moss on what faces up where the land is damp and green, snow where snow lies; both known from the two maps the ground itself is drawn from (island_ground.py)
   - wet and dark along rivers and the sea, and in the rain (MPC_Weather)
+  - on the shore's cliffs (Bed) the layers and cracks of a sharp scan, nearer than ten metres: their own has 67 pixels to the metre and is a cloud from close by. Its colour stays, as the slow colour over them
   - a fine grain of its own nearer than five metres, where the scan runs out of pixels: broken stone, drawn with Material Maker (Tools/detail_maps.py). Before, it was the scan with lichen, on every rock
 The models' slots are given an instance <old>_Stone beside the old one; running it again finds the old one and makes it anew.
   before it: found_import.py, found_skins.py, island_ground.py, detail_import.py
@@ -16,8 +17,10 @@ from island_ground import lib, eal, tools, KIND, P, ST, custom, node, link, mask
 # begins with: how high the ground climbs its foot (cm), how much moss it takes, how strong the fine grain is
 PROPS = {'rock_07': (16, .9, .5), 'rock_09': (16, .9, .5), 'rock_moss_set': (18, .5, .5), 'boulder_01': (26, .9, .8), 'namaqualand_boulder': (30, .8, .8), 'namaqualand_cliff': (60, .7, 1), 'namaqualand_rocks': (6, .5, .4),
          'rock_face': (60, .8, 1), 'stone_01': (8, .6, .4), 'tree_stump': (16, .9, .3), 'dead_tree_trunk': (14, 1, .3), 'root_cluster': (10, .7, .3), 'single_root': (8, .7, .3), 'dead_quiver_trunk': (10, 0, .3)}
-FOUND = {'RockCliff': (90, .8, 1), 'SeaCliff': (90, .5, 1.3), 'SeaRock': (60, .4, 1), 'SeaStack': (80, .4, 1), 'MountainRock': (70, .7, 1), 'Rubble': (22, .7, .7), 'ShoreRock': (30, .3, .8), 'StoneGroup': (10, .6, .5), 'WetStones': (12, .5, .5),
+FOUND = {'RockCliff': (90, .8, 1), 'SeaCliff': (90, .5, 1), 'SeaRock': (60, .4, 1), 'SeaStack': (80, .4, 1), 'MountainRock': (70, .7, 1), 'Rubble': (22, .7, .7), 'ShoreRock': (30, .3, .8), 'StoneGroup': (10, .6, .5), 'WetStones': (12, .5, .5),
          'Driftwood': (12, .1, .3), 'RootGround': (12, .8, .3)}
+
+BED = ('SeaCliff', 'SeaRock', 'SeaStack')   # these wear the sharp scan (D_cliff)
 
 STONE = '''#define RAMP(v,from,width) saturate(((v)-(from))/(width))
 float2 at=P.xy/403200+.5; float4 g1=G1.SampleLevel(G1Sampler,at,0), g2=G2.SampleLevel(G2Sampler,at,0);
@@ -28,6 +31,19 @@ float2 q=P.xy+P.z*float2(.73,.41), qx=DX.xy+DX.z*float2(.73,.41), qy=DY.xy+DY.z*
 float3 fine=Nz.SampleGrad(NzSampler,q/310,qx/310,qy/310).rgb;
 float3 col=Col, n=normalize(NW); float ao=lerp(1,Arm.r,Shade), rough=saturate(Arm.g*Rough);
 float3 k=pow(abs(N)+1e-3,4); k/=k.x+k.y+k.z;
+float bed=saturate(1.5-Depth/700)*Bed;   // whole to three and a half metres, gone by ten and a half: from farther off its two metres would show again and again
+[branch] if(bed>.01)
+{
+  bed*=lerp(1,smoothstep(.36,.56,Nz.SampleGrad(NzSampler,q/900+.3,qx/900,qy/900).r),saturate((Depth-150)/350));   // from five metres on in places only, a yard or two wide
+  const float z=200.;
+  float3 dx=DX/z, dy=DY/z, w=P/z;   // on a wall its layers lie level, as the sea laid them: the picture's own down is down
+  // every two metres of height begin at another place along the wall, or the same crack would stand above itself; the cut runs in a bed's own dark joint
+  float2 lay=frac(sin(floor(-w.z-.163)*float2(12.99,78.23))*float2(437.6,358.5));
+  float4 x=L.SampleGrad(LSampler,float2(w.y+lay.x,-w.z),float2(dx.y,-dx.z),float2(dy.y,-dy.z)), y=L.SampleGrad(LSampler,float2(w.x+lay.y,-w.z),float2(dx.x,-dx.z),float2(dy.x,-dy.z)), t=L.SampleGrad(LSampler,w.xy+.71,dx.xy,dy.xy);
+  float2 h=x.ba*k.x+y.ba*k.y+t.ba*k.z; float2 a=x.rg*2-1, b=y.rg*2-1, c=t.rg*2-1;
+  col*=lerp(1,h.x*2,bed)*lerp(1,exp2((h.y-.5)*float3(1,0,-1)),bed); rough=saturate(rough+(h.x-.5)*.25*bed); ao*=lerp(1,saturate(.35+h.x*1.4),bed*.6);
+  n=normalize(n+bed*(float3(0,a.x,-a.y)*k.x+float3(b.x,0,-b.y)*k.y+float3(c,0)*k.z));
+}
 float close=saturate(1.3-Depth/420)*Detail;
 [branch] if(close>.01)
 {
@@ -88,6 +104,7 @@ def look(first):
             'Col': (tint, ''), 'Arm': (arm, 'RGB'), 'GC': (ground, 'BaseColor'), 'GN': (ground, 'Normal'), 'GR': (ground, 'Roughness'), 'GZ': (height, 'WorldHeight'), 'Wet': (rain_fx.wetness(m), ''),
             'G1': (obj('ground1', ST.SAMPLERTYPE_LINEAR_COLOR), ''), 'G2': (obj('ground2', ST.SAMPLERTYPE_LINEAR_COLOR), ''), 'Nz': (obj('noise', ST.SAMPLERTYPE_MASKS), ''), 'C': (obj('c', ST.SAMPLERTYPE_COLOR), ''), 'B': (obj('n', ST.SAMPLERTYPE_NORMAL), ''), 'A': (obj('arh', ST.SAMPLERTYPE_LINEAR_COLOR), ''),
             'F': (node(m, u.MaterialExpressionTextureObject, texture=detail_import.picture('rock'), sampler_type=ST.SAMPLERTYPE_LINEAR_COLOR), ''),
+            'L': (node(m, u.MaterialExpressionTextureObject, texture=detail_import.picture('cliff'), sampler_type=ST.SAMPLERTYPE_LINEAR_COLOR), ''), 'Bed': (number('Bed', 0.), ''),
             'Foot': (number('Foot', 16.), ''), 'Moss': (number('Moss', .8), ''), 'Detail': (number('Detail', .5), ''), 'Rough': (number('Rough', 1.), ''), 'Shade': (number('Shade', 1.), ''), 'Metal': (number('Metal', 0.), '')}
     c = custom(m, STONE, KIND.CMOT_FLOAT3, list(pins), [('Nor', KIND.CMOT_FLOAT3), ('Arh', KIND.CMOT_FLOAT3)])
     for n, (e, out) in pins.items(): link(e, c, n, out)
@@ -115,6 +132,7 @@ def cut_out(m):   # leaves and the like: what is not solid
         m = m.get_editor_property('parent')
     return bool(m) and m.get_editor_property('blend_mode') != u.BlendMode.BLEND_OPAQUE
 def dress(mesh, foot, moss, detail, done):
+    bed = any(f'/GX_{k}' in mesh.get_path_name() for k in BED)
     n = 0
     for i, slot in enumerate(mesh.static_materials):
         old = slot.material_interface
@@ -134,7 +152,7 @@ def dress(mesh, foot, moss, detail, done):
         to = f'{path}_Stone'; x = u.load_asset(to) if eal.does_asset_exist(to) else tools.create_asset(to.rsplit('/', 1)[1], to.rsplit('/', 1)[0], u.MaterialInstanceConstant, u.MaterialInstanceConstantFactoryNew()); assert x, to
         lib.set_material_instance_parent(x, SKIN)
         for name, t in zip(('Colour', 'Normals', 'Arm'), d['pics']): lib.set_material_instance_texture_parameter_value(x, name, t)
-        for name, v in (('Foot', foot), ('Moss', moss), ('Detail', detail), ('Rough', d['rough']), ('Shade', d['shade'])): lib.set_material_instance_scalar_parameter_value(x, name, float(v))
+        for name, v in (('Foot', foot), ('Moss', moss), ('Detail', detail), ('Bed', bed), ('Rough', d['rough']), ('Shade', d['shade'])): lib.set_material_instance_scalar_parameter_value(x, name, float(v))
         if d['tone']: lib.set_material_instance_vector_parameter_value(x, 'Tint', d['tone'])
         lib.update_material_instance(x); eal.save_loaded_asset(x, False); mesh.set_material(i, x); n += 1
     if n: eal.save_loaded_asset(mesh, False)

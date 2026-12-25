@@ -152,6 +152,7 @@ private:
 	void ApplySpeed();
 	bool SurfaceSound(const FHitResult& Floor,float Volume,int32 Gait=0);
 	float Wade=0; // how deep the feet stand in water, cm
+	float Wedged=0; // seconds he has pushed without getting on
 	float Tangled=0,Caught=0; // how much the crown of a felled tree holds him, 0 to 1, and what he has met of it since the last frame
 	/** Deeper than the chest the ground lets go and the player swims. Some sixty metres from any shore the strength goes: a current draws them
 	 *  to the nearest one, stronger than their arms, and lets go when it is close. Water never kills. */

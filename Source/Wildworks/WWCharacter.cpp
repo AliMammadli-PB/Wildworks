@@ -544,6 +544,21 @@ void AWWCharacter::Tick(float Dt)
 	OnGround = M->IsMovingOnGround() ? OnGround + Dt : 0.f;
 	if (Hops && OnGround > 0.25f && Slide <= 0.f) { Hops = 0; ApplySpeed(); } // a slide is part of the chain: jump out of it to keep going
 	if (Stumble > 0.f && (Stumble -= Dt) <= 0.f) { Stumble = 0.f; ApplySpeed(); }
+	// He pushes and does not get on, and it is no wall he leans on: something stands where he stands (a tree that grew back, a place from another version).
+	Wedged = M->IsMovingOnGround() && Speed < 8.f && M->GetCurrentAcceleration().SizeSquared2D() > 1.f && HasAuthority() ? Wedged + Dt : 0.f;
+	if (Wedged > 1.5f)
+	{
+		Wedged = 0.f;
+		for (const double Over : { 0., 60., 140. })
+		{
+			FVector Free = GetActorLocation() + FVector(0, 0, Over);
+			if (!GetWorld()->EncroachingBlockingGeometry(this, GetActorLocation(), GetActorRotation())) break;
+			if (!GetWorld()->FindTeleportSpot(this, Free, GetActorRotation())) continue;
+			UE_LOG(LogTemp, Display, TEXT("GENESIS he was stuck at %s and is put %.0f cm beside it"), *GetActorLocation().ToCompactString(), FVector::Dist(Free, GetActorLocation()));
+			SetActorLocation(Free, false, nullptr, ETeleportType::TeleportPhysics);
+			break;
+		}
+	}
 	// A slide ends when its time is up, when it has lost its speed, or when the ground is gone.
 	if (Slide > 0.f && ((Slide -= Dt) <= 0.f || Speed < 260.f || !M->IsMovingOnGround()))
 	{

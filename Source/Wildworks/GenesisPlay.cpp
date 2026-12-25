@@ -598,6 +598,7 @@ void UGenesisSession::Command(int32 Key)
 			if(K=="Axe"||K=="Pick"){S->Held=K;Command(16);}
 			else if(MealOf(K))EatChosen();
 		}
+		else if(Key==1&&C->bPack)Command(16); // the key that opened the workbench closes it
 		return;
 	}
 	if (Action>0)

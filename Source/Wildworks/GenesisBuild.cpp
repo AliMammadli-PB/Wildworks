@@ -367,7 +367,14 @@ void UGenesisSession::LookAt()
 		if(Hit)Far=FMath::Min(Far,double(H.Distance)+8);
 		if(!C->bBuild&&Items.IsValidIndex(Pickup)&&Items[Pickup].Model.IsValid())Far=FMath::Min(Far,FVector::Dist(P,Items[Pickup].Model->GetStaticMeshComponent()->Bounds.Origin));
 		FVector On,Out;
-		Plot=FindSite(P,D,Far,On,Out);
+		// What lies or grows inside the drawing of a house is behind its face: looked at itself, it is what E takes.
+		bool bThing=false;
+		if(!C->bBuild&&Items.IsValidIndex(Pickup)&&Items[Pickup].Model.IsValid())
+		{
+			const FVector V=Items[Pickup].Model->GetStaticMeshComponent()->Bounds.Origin-P;
+			bThing=Focus.Get()==Items[Pickup].Model.Get()||(V-D*V.Dot(D)).Size()<20;
+		}
+		Plot=bThing?-1:FindSite(P,D,Far,On,Out);
 		if(Plot>=0&&C->bBuild){const FName Its=S->Sites[Plot].U.Kind;if(!Deck(Its)&&!WallPiece(Its)&&!Pitched(Its)&&Its!="Stairs"&&Its!="Ramp")Plot=-1;} // nothing goes on a planned chest: he means the ground behind it
 		if(Plot>=0)
 		{
@@ -452,10 +459,12 @@ void UGenesisSession::LookAt()
 		if (Held1) T=Held1;
 	}
 	const bool Flat=Plot<0&&IsGround(H);
-	const bool bRoom=T&&Plot<0&&K!="Base"&&K!="Stairs"&&K!="PlayerHouse"&&!WallPiece(K)&&InHouse(*T,Aim); // the floor of his own house; it has its walls
+	const bool bGoesIn=T&&Plot<0&&K!="Base"&&K!="Stairs"&&K!="PlayerHouse"&&!WallPiece(K);
+	const bool bFoot=bGoesIn&&InRoom(*T,C->GetActorLocation())&&InRoom(*T,Aim)&&!InHouse(*T,Aim); // indoors he looks at a wall: it goes to its foot
+	const bool bRoom=bGoesIn&&(bFoot||InHouse(*T,Aim)); // the floor of his own house; it has its walls
 	const bool Floor=T&&(Deck(T->Kind)||bRoom);
 	Placement=Aim;
-	Valid=(Flat||Floor)&&H.ImpactNormal.Z>.86;
+	Valid=(Flat||Floor)&&(H.ImpactNormal.Z>.86||bFoot);
 	Fault=Valid?NAME_None:Flat||Floor?FName("Slope"):FName("Stand");
 	if (K=="Socket")
 	{

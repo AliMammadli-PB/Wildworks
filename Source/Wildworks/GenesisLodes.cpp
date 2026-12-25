@@ -512,6 +512,7 @@ void UGenesisSession::LodeTest()
 	AddUnit("Assembler",Seat1+FVector(0,0,3000),0,0,0,true);
 	if (auto& Robot=S->Units.Last();Robot.Big&&Robotic())
 	{
+		using namespace WWLode;
 		const FVector WasEye=C->Camera->GetComponentLocation();
 		C->Camera->SetWorldLocation(Robot.Pos);
 		S->Machines.AddUnique(S->Units.Num()-1);

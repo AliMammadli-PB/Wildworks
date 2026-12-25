@@ -942,10 +942,24 @@ void UGenesisSession::WeatherTick(float Dt)
 		const auto* Sky=C->GetWorld()->GetGameState<AWWGameState>();
 		const float Day1=Below1||!Sky?0:Roofed*Sky->Daylight();
 		auto& View=C->Camera->PostProcessSettings;
-		C->EyeWide=Wider*Day1;
+		C->EyeWide=FMath::Max(Wider*Day1,Sky&&!Below1?1.2f*Cloud*Sky->Daylight():0.f); // under rain clouds too: at one in the afternoon a pouring rain was as dark as night
 		if(C->EyeFloor>-90)View.AutoExposureMinBrightness=C->EyeFloor-C->EyeWide;
 		View.bOverride_LumenSkylightLeaking=Day1>.01f;
 		View.LumenSkylightLeaking=Leak*Day1;
+		// The drawing of a whole house is as bright as the eye makes it. When it fills the view the eye shuts itself against it, further and further, until the
+		// day is black: as long as one stands that near, the eye stays as it was.
+		bool bDrawn=false;
+		auto Fills=[&](const AActor* A)
+		{
+			if(bDrawn||!A||A->IsHidden())return;
+			const FBox Room=A->GetComponentsBoundingBox(true);
+			const double Half=Room.GetExtent().GetMax();
+			bDrawn=Half>250&&Room.ComputeSquaredDistanceToPoint(C->Camera->GetComponentLocation())<FMath::Square(Half*1.6);
+		};
+		Fills(Preview.Get());
+		for(const auto& A:SiteBodies)Fills(A.Get());
+		View.bOverride_AutoExposureSpeedUp=View.bOverride_AutoExposureSpeedDown=bDrawn;
+		View.AutoExposureSpeedUp=View.AutoExposureSpeedDown=.03f;
 	}
 	for(int32 I=0;I<2;I++)if(auto* Over=SoakOver[I].Get())
 	{

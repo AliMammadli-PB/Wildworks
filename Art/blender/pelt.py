@@ -150,7 +150,7 @@ class Fur:
 def islands(UV):  # which piece of the picture each triangle belongs to
     from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components
     _, v = np.unique(np.round(UV.reshape(-1, 2) * 1e5).astype(np.int64), axis=0, return_inverse=True); v = v.reshape(-1, 3); n = v.max() + 1; g = coo_matrix((np.ones(len(v) * 2), (np.r_[v[:, 0], v[:, 1]], np.r_[v[:, 1], v[:, 2]])), (n, n)); return connected_components(g, False)[1][v[:, 0]]
-def groomed(s, paint, base, hairs, length, flow, bare, tip=None, black=(40, 36, 33), wide=None, deep=.022, blur=.6, root=.70):
+def groomed(s, paint, base, hairs, length, flow, bare, tip=None, black=(40, 36, 33), wide=None, deep=.022, blur=.6, root=.70, stray=.0011):
     """The coat's picture with every hair drawn by itself, darker at the root, and its normals. length(P): metres; tip(P): the share of black-tipped hairs; wide(P): how many points of the picture a hair is thick; as many hairs go to a place as it has points in the picture"""
     size = len(base); Q = np.stack([s.UV[..., 0], 1 - s.UV[..., 1]], -1) * size; e1, e2 = Q[:, 1] - Q[:, 0], Q[:, 2] - Q[:, 0]; patch = np.abs(e1[:, 0] * e2[:, 1] - e1[:, 1] * e2[:, 0]); t, q = s.spots(hairs, patch / np.maximum(s.area, 1e-12) * ~(bare(s.V[s.T].mean(1)) & np.all([bare(s.V[s.T[:, k]]) for k in range(3)], 0)))
     P, N = s.at(s.V, t, q), unit(s.at(s.N, t, q)); on = ~bare(P); t, q, P, N = t[on], q[on], P[on], N[on]; n = len(t); D = flow(P, N) + rng.normal(0, .10, (n, 3)); D = unit(D - N * (D * N).sum(1, keepdims=True)); L = length(P) * rng.uniform(.6, 1.25, n)
@@ -163,7 +163,7 @@ def groomed(s, paint, base, hairs, length, flow, bare, tip=None, black=(40, 36, 
     def onto(X): z = X - v0; z1, z2 = (z * w1).sum(1), (z * w2).sum(1); return Q[first, 0] + ((h22 * z1 - h12 * z2) / dt)[:, None] * e1[first] + ((h11 * z2 - h12 * z1) / dt)[:, None] * e2[first]
     more = [onto(P[over] + go * (out[over] + (1 - out[over]) * k)[:, None]) for k in (0, .55, 1.)]; sane = (np.linalg.norm(more[2] - more[0], axis=1) < size / 24); more = [np.clip(m, -99, size + 99) for m in more]
     for m in more: x, y = np.clip(m, 0, size - 1).astype(int).T; sane &= (field[y, x] == 0) | (field[y, x] == own[first] + 1)
-    step *= free[:, None]; side = np.stack([-step[:, 1], step[:, 0]], 1) * rng.normal(0, .07, (n, 1)); tone = np.clip(rng.normal(1, .13, n), .6, 1.5); col = paint(P + rng.normal(0, .003, P.shape), N) * tone[:, None]
+    step *= free[:, None]; side = np.stack([-step[:, 1], step[:, 0]], 1) * rng.normal(0, .07, (n, 1)); tone = np.clip(rng.normal(1, .13, n), .6, 1.5); col = paint(P + rng.normal(0, stray, P.shape), N) * tone[:, None]
     ends = rng.random(n) < (tip(P) if tip else 0); root, end = np.clip(col * root, 0, 255), np.where(ends[:, None], np.array(black) * tone[:, None], np.clip(col * 1.08, 0, 255)); col = np.clip(col, 0, 255); high = np.clip(120 + (tone - 1) * 250 + rng.normal(0, 22, n), 30, 235); w = np.ones(n, int) if wide is None else np.maximum(1, np.round(wide(P))).astype(int)
     img = np.ascontiguousarray(base.copy()); H = np.full((size, size), 110, np.uint8); K = [np.round((A + step * k + side * sin(pi * k)) * 16).astype(int).tolist() for k in (0, .34, .7, 1.)]; tones = [x.tolist() for x in (root, col, end)]; hs = [np.clip(high * k, 0, 255).tolist() for k in (.55, 1., .9)]; w = w.tolist()
     for i in range(n):

@@ -296,8 +296,11 @@ void UGenesisSession::DrawToast(AWWHUD& H,float K)
 	const auto Rows=P.Lines(Toast,20,620);
 	float Wide=252;
 	for (const FString& Row:Rows) Wide=FMath::Max(Wide,P.Long(Row,20));
+	const float Ends=ToastSum.IsEmpty()||Rows.IsEmpty()?0:P.Long(Rows.Last(),20)+30; // what the goal has of it now stands behind the last word
+	if (Ends>0) Wide=FMath::Max(Wide,Ends+P.Long(ToastSum,20,TEXT("SemiBold")));
 	const float High=20+28*Rows.Num();
 	P.Box(36,52,Wide+48,High,GXC::Panel);P.Box(36,52,4,High,GXC::Copper);
+	if (Ends>0) P.Write(ToastSum,60+Ends,76+28*(Rows.Num()-1),20,bToastFull?GXC::Green:GXC::Copper,TEXT("SemiBold"));
 	for (int32 I=0;I<Rows.Num();I++) P.Write(Rows[I],60,76+28*I,20,GXC::Text);
 }
 // A few lines somebody says or that are read, on a dark ground with the copper edge: Top is counted from the foot up.

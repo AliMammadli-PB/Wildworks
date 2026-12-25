@@ -3,7 +3,7 @@
 Animals: a wolf is 210 000 triangles, 174 000 of them hair, and the engine's own merging tears the leaves of the coat. Behind the first body stand the three of
 Tools/animal_lods.py. Rays (Lumen's light and reflections) meet the skin alone: a moving coat had to be sorted anew for them in every frame.
 Models that stand still, heavy, without glass, and still plain: Nanite. What one walks into and what rays meet stays the whole mesh, as before."""
-import hashlib, json, struct
+import hashlib, json, re, struct
 import unreal as u
 from pathlib import Path
 SRC, HOME, FOUND = Path(__file__).resolve().parents[1] / 'Art/genesis/animals', '/Game/Genesis/Animals', '/Game/Genesis/Found'
@@ -19,10 +19,17 @@ def right(mesh, k, points, names):   # is body k the one we made: about as many 
     if skel.get_lod_count(mesh) <= k or slots(mesh) != names: return False
     n, parts = skel.get_num_verts(mesh, k), [skel.get_lod_material_slot(mesh, k, s) for s in range(skel.get_num_sections(mesh, k))]
     return .7 * points < n < 1.5 * points and sorted(set(parts)) == list(range(len(names)))
-def plain(mesh, k):   # nothing is taken off a body that is light already
-    infos = list(mesh.get_editor_property('lod_info')); r = infos[k].get_editor_property('reduction_settings')
-    for key, v in (('num_of_triangles_percentage', 1.), ('num_of_vert_percentage', 1.), ('base_lod', k)): r.set_editor_property(key, v)
-    infos[k].set_editor_property('reduction_settings', r); mesh.set_editor_property('lod_info', infos)
+def tell(mesh, k, change):   # the properties of a body, as the engine writes them: {name: {member: text}}, or {name: text} where it has no members
+    has, new = {str(a): str(b) for a, b in skel.get_lod_properties(mesh, k).items()}, {}
+    for name, want in change.items():
+        text = has[name]
+        for member, v in (want.items() if isinstance(want, dict) else ()):
+            text, n = re.subn(rf'\b{member}=[^,()]*', f'{member}={v}', text)
+            if not n: text = f'({member}={v})' if '(' not in text else text[:-1] + ('' if text[:-1].endswith('(') else ',') + f'{member}={v})'
+        new[name] = text if isinstance(want, dict) else want
+    skel.set_lod_properties(mesh, k, new)
+def plain(mesh, k): tell(mesh, k, {'ReductionSettings': {'NumOfTrianglesPercentage': '1.000000', 'NumOfVertPercentage': '1.000000', 'BaseLOD': k}})   # nothing is taken off a body that is light already
+def starts(mesh): return [round(float(b.get_editor_property('screen_size')), 3) for b in skel.list_lods(mesh)]
 def by_import(mesh, k, f, where):
     if skel.get_lod_count(mesh) > k: skel.remove_lods(mesh, list(range(k, skel.get_lod_count(mesh))))
     skel.import_lod(mesh, k, str(f))
@@ -64,10 +71,8 @@ def animal(f):
     if eal.does_directory_exist(f'{where}/Far'): eal.delete_directory(f'{where}/Far')
     assert skel.get_num_verts(mesh, 0) == first and slots(mesh) == names, f'{kind}: the first body is not what it was'
     if ok:
-        infos = list(mesh.get_editor_property('lod_info'))
-        for k, z in FROM.items():
-            s = infos[k].get_editor_property('screen_size'); s.set_editor_property('default', z); infos[k].set_editor_property('screen_size', s); infos[k].set_editor_property('lod_hysteresis', .01)
-        mesh.set_editor_property('lod_info', infos)
+        for k, z in FROM.items(): tell(mesh, k, {'ScreenSize': {'Default': f'{z:.6f}'}, 'LODHysteresis': '0.010000'})
+        assert starts(mesh)[1:] == [FROM[k] for k in sorted(FROM)], f'{kind}: the bodies begin at {starts(mesh)}, not at {FROM}: {dict(skel.get_lod_properties(mesh, 1))}'
     hair = next(i for i, n in enumerate(names) if n.lower().endswith('fur'))
     for k in range(skel.get_lod_count(mesh)):
         for s in range(skel.get_num_sections(mesh, k)):
@@ -76,7 +81,7 @@ def animal(f):
             if ok and k == 3: skel.set_section_cast_shadow(mesh, k, s, False)   # a few centimetres of hair in the shadow of an animal thirty metres away
     if ok: mesh.set_editor_property('ray_tracing_min_lod', 1); eal.set_metadata_tag(mesh, TAG, mark)
     eal.save_loaded_asset(mesh, False)
-    say(f'{kind}: points {[skel.get_num_verts(mesh, k) for k in range(skel.get_lod_count(mesh))]}, from {[round(i.get_editor_property("screen_size").get_editor_property("default"), 3) for i in mesh.get_editor_property("lod_info")]} {ways}'); return ok
+    say(f'{kind}: points {[skel.get_num_verts(mesh, k) for k in range(skel.get_lod_count(mesh))]}, from {starts(mesh)} {ways}'); return ok
 
 # Six thousand triangles and more, no glass, not carried in the hand, no nets or ropes (thin threads are where Nanite could show).
 SOLID = ('GreenhouseCrop1', 'GreenhouseCrop2', 'GreenhouseCrop3', 'SaltRackFull', 'RigTower', 'TruckStop', 'IceShed', 'LakeWinch', 'CableTower', 'Kiln', 'TruckOre', 'TruckOreFull', 'TruckWheel',

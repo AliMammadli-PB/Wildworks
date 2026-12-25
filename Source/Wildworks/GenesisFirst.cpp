@@ -4,11 +4,14 @@
 #include "WWCharacter.h"
 #include "WWInventoryComponent.h"
 #include "WWSettings.h"
+#include "WWSound.h"
 #include "HAL/FileManager.h"
+#include "Kismet/GameplayStatics.h"
 #include "Misc/CommandLine.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Parse.h"
 #include "Misc/Paths.h"
+#include "TimerManager.h"
 #define GX(A,B,T) Tr(TEXT(A),TEXT(B),TEXT(T))
 
 // What the rest of a goal is made of, and how much of it is at hand. Nothing for what machines
@@ -24,9 +27,72 @@ TArray<UGenesisSession::FGXNeed> UGenesisSession::Needs(const FGXGoal& G) const
 		int32 Here=Has(T.Item);
 		for (const auto& P:S->Sites) if (P.U.Kind==G.Item) Here+=WWStacks::Count(P.Given,T.Item); // nor what lies in its plan already
 		if (D->Requires=="Kiln") for (const auto& U:S->Units) if (U.Kind=="Kiln") Here+=WWStacks::Count(U.Input,T.Item); // what lies in the fire is not missing
-		Out.Add({Name(T.Item),Here,T.Count*(G.Count-Reached(G))});
+		Out.Add({Name(T.Item),Here,T.Count*(G.Count-Reached(G)),T.Item});
 	}
 	return Out;
+}
+int32 UGenesisSession::Gathered(const FGXGoal& G) const
+{
+	if (G.Count!=1) return -1;
+	int32 Have=0,Need=0;
+	for (const auto& N:Needs(G)) {Have+=FMath::Min(N.Have,N.Need);Need+=N.Need;}
+	return Need>0?FMath::Min(99,100*Have/Need):-1; // whole only when it stands
+}
+bool UGenesisSession::Toward(FName K)
+{
+	const auto* G=StillGoal&&StillEra==S->Era?StillGoal:NextGoal(); // that of a second ago: the last piece of it reads 40 / 40
+	if (!G||G->Auto) return false;
+	int32 Have=0,Need=0;
+	if (G->Item==K&&G->Count>1) {Have=Reached(*G);Need=G->Count;}
+	else for (const auto& N:Needs(*G)) if (N.Item==K) {Have=FMath::Min(N.Have,N.Need);Need=N.Need;}
+	if (Need<=0) return false;
+	ToastSum=FString::Printf(TEXT("%d / %d"),Have,Need);bToastFull=Have>=Need;
+	return true;
+}
+void UGenesisSession::Chime()
+{
+	if (C->UiSelect.IsEmpty()) return;
+	UGameplayStatics::PlaySound2D(C,C->UiSelect[0],.6f*WWFx);
+	FTimerHandle After;
+	C->GetWorldTimerManager().SetTimer(After,FTimerDelegate::CreateWeakLambda(C.Get(),[Who=C.Get()]{UGameplayStatics::PlaySound2D(Who,Who->UiSelect[0],.6f*WWFx,1.335f);}),.12f,false);
+}
+void UGenesisSession::ReachTick(bool bQuiet)
+{
+	// The goal that stood large a second ago has been met. A new age has a banner of its own.
+	if (const auto* Now=NextGoal();Now&&StillGoal&&StillGoal!=Now&&StillEra==S->Era&&EraShow<=0&&Reached(*StillGoal)>=StillGoal->Count)
+		if (const FName Met=*FString::Printf(TEXT("Goal.%d.%s%s"),S->Era,*StillGoal->Item.ToString(),StillGoal->Auto?TEXT(".Auto"):TEXT(""));!S->Seen.Contains(Met))
+		{
+			S->Seen.Add(Met);
+			GoalMet=StillGoal;GoalMetTill=C->GetWorld()->GetTimeSeconds()+2.5;
+			Chime();
+		}
+	// The side goals. Those a save comes with are not news.
+	for (const auto& Side:SideGoals()) if (Reached(Side.Goal)>=Side.Goal.Count)
+	{
+		const FName Met=*(TEXT("Side.")+Side.Goal.Item.ToString());
+		if (S->Seen.Contains(Met)||(bSidesRead&&(!bQuiet||ToastTime>0))) continue;
+		S->Seen.Add(Met);
+		if (!bSidesRead) continue;
+		Feedback(GX("Əlavə məqsəd hazırdır: çantaya +25 yer","Side goal done: the pack holds 25 more","Yan hedef tamam: çantaya +25 yer"));ToastTime=5;
+		Chime();
+	}
+	bSidesRead=true;
+	// What went on without him, within sixty metres.
+	for (const auto& U:S->Units)
+	{
+		const bool bTrap=U.Kind=="Trap";
+		if (!bTrap&&U.Kind!="Kiln") continue;
+		const int32 Burns=bTrap?U.Output.IsEmpty():S->InKiln(U);
+		int32& Was=Awaited.FindOrAdd(U.Id,Burns);
+		if (Burns>0||U.Output.IsEmpty()) {Was=Burns;continue;}
+		const double Off=FVector::DistSquared(U.Pos,C->GetActorLocation());
+		if (IsModal()&&Off<400.*400) Was=0; // he stands at it with its window open
+		if (Was<=0||!bQuiet||ToastTime>0||(bTrap&&S->Time-TrapSaid<240)||Off>6000.*6000) continue;
+		Was=0;
+		if (bTrap) {TrapSaid=S->Time;Feedback(GX("Tələyə ov düşdü","The trap has caught something","Tuzağa av düştü"));}
+		else Feedback(GX("Soba işini bitirdi: ","The kiln is done: ","Ocak işini bitirdi: ")+FString::Printf(TEXT("%d %s"),U.Output[0].Count,*Name(U.Output[0].Item)));
+		ToastTime=5;C->Sound(C->UiSelect,.6f);
+	}
 }
 // Once a second.
 void UGenesisSession::FirstTick()
@@ -45,6 +111,8 @@ void UGenesisSession::FirstTick()
 	else if (!IsModal()&&!C->bMenu&&Sleep<=0) StillFor++;
 
 	const bool bQuiet=ToastTime<=0&&Voice<=0&&Sleep<=0&&EraShow<=0&&!IsModal()&&!C->bMenu;
+	ReachTick(bQuiet);
+	StillGoal=Want;StillEra=S->Era;
 	// Hunger is named once while there is still time to look for something.
 	if (bQuiet&&S->Need()>0&&S->Food<60&&S->Food>=25&&!S->Seen.Contains("EatSaid"))
 	{

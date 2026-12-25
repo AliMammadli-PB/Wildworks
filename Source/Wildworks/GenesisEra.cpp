@@ -226,14 +226,18 @@ void UGenesisSession::DrawGoals(AWWHUD& H,float W,float K)
 	double Y=92;
 	if (All.IsValidIndex(First))
 	{
-		const FShown& G=All[First];
-		if (const float Glows=Ended?0.f:StillGlow();Glows>0) {P.Box(L-12,86,R-L+24,76,FGXPen::Faint(Copper,.3f*Glows));P.Box(L-12,86,4,76,FGXPen::Faint(Copper,Glows));}
+		FShown G=All[First];
+		const bool bMet=GoalMet&&!Ended&&C->GetWorld()->GetTimeSeconds()<GoalMetTill;
+		if (bMet) G={GoalMet->Item,GX("Hazır: ","Done: ","Tamam: ")+Name(GoalMet->Item),GoalMet->Count,GoalMet->Count};
+		const int32 Part=bMet||Ended||!Now?-1:Gathered(*Now); // what is built once fills with what it is built of
+		const FLinearColor Tone1=bMet?Green:Text;
+		if (const float Glows=Ended||bMet?0.f:StillGlow();Glows>0) {P.Box(L-12,86,R-L+24,76,FGXPen::Faint(Copper,.3f*Glows));P.Box(L-12,86,4,76,FGXPen::Faint(Copper,Glows));}
 		Icon(H,G.Pic,L+34,124,72,K);
-		const FString Count=FString::Printf(TEXT("%d / %d"),G.Have,G.Need);
-		P.Write(Count,R,106,34,Text,TEXT("SemiBold"),2);
-		P.Squeeze(G.Says,L+84,106,34,R-L-84-P.Long(Count,34,TEXT("SemiBold"))-18,Text,TEXT("SemiBold"));
+		const FString Count=Part>=0?FString::Printf(TEXT("%d %%"),Part):FString::Printf(TEXT("%d / %d"),G.Have,G.Need);
+		P.Write(Count,R,106,34,Tone1,TEXT("SemiBold"),2);
+		P.Squeeze(G.Says,L+84,106,34,R-L-84-P.Long(Count,34,TEXT("SemiBold"))-18,Tone1,TEXT("SemiBold"));
 		P.Box(L+84,136,R-L-84,6,Dim);
-		P.Box(L+84,136,(R-L-84)*G.Have/FMath::Max(1,G.Need),6,Copper);
+		P.Box(L+84,136,(R-L-84)*(Part>=0?Part/100.f:float(G.Have)/FMath::Max(1,G.Need)),6,bMet?Green:Copper);
 		Y=182;
 	}
 	// How to go about it. A key in it ("5: recipe") is drawn as the key, and as the one the player has put it on.
@@ -257,6 +261,19 @@ void UGenesisSession::DrawGoals(AWWHUD& H,float W,float K)
 	}
 	Y+=28;
 	if (Now&&!Ended&&Now->Auto) for (const FString& One:P.Lines(GX("Yalnız maşınla düzələn sayılır, əl işi yox.","Only what machines make counts, not what you make by hand.","Yalnızca makineyle yapılan sayılır, el işi değil."),18,R-L)) {P.Write(One,L,Y,18,Copper);Y+=28;} // in two lines on a small screen
+	// How fast it comes, from the last minute.
+	if (Now&&!Ended&&Now->Auto&&Reached(*Now)<Now->Count)
+	{
+		int32 Came=0,Other=0;
+		for (const auto& Slice:FlowPast) {if (const auto* Its=Slice.Find(Now->Item)) Came+=Its->X;if (const auto* Else=Slice.Find(Now->Or)) Other+=Else->X;}
+		if (Came>0&&FlowPast.Num()>=6)
+		{
+			const float Pace=Came*12.f/FlowPast.Num();
+			P.Squeeze(GX("Dəqiqədə ","Per minute: ","Dakikada ")+FString::Printf(TEXT("%d"),FMath::Max(1,FMath::RoundToInt32(Pace)))+GX(", təxminən ",", about ",", yaklaşık ")+FString::Printf(TEXT("%d"),FMath::CeilToInt32((Now->Count-Reached(*Now))/Pace))+GX(" dəqiqə qalıb"," minutes left"," dakika kaldı"),L,Y,18,R-L,Soft1);
+			Y+=28;
+		}
+		else if (Came<=0&&Other<=0&&FlowPast.Num()>=12&&WWStacks::Count(S->Auto,Now->Item)>0) {P.Write(GX("Xətt dayanıb","The line has stopped","Hat durdu"),L,Y,18,Copper);Y+=28;}
+	}
 	// What it takes and what of it is at hand.
 	if (Now&&!Ended) if (const auto Takes=Needs(*Now);!Takes.IsEmpty())
 	{
@@ -416,11 +433,21 @@ void UGenesisSession::EraTest()
 			const int32 Rope1=Needs(House1).IndexOfByPredicate([&](const FGXNeed& N){return N.Says==Name("Rope");}),Held1=Rope1>=0?Needs(House1)[Rope1].Have:0;
 			auto& Plan1=S->Sites.AddDefaulted_GetRef();Plan1.U.Kind="PlayerHouse";WWStacks::Add(Plan1.Given,"Rope",3);
 			Expect(Rope1>=0&&Needs(House1)[Rope1].Have==Held1+3,TEXT("what lies in its plan is not missing"));
+			const auto Rope2=Needs(House1);int32 Has2=0,All2=0;
+			for (const auto& N:Rope2) {Has2+=FMath::Min(N.Have,N.Need);All2+=N.Need;}
+			Expect(Gathered(House1)==FMath::Min(99,100*Has2/All2)&&Gathered(Bars)<0,TEXT("the house fills with what it is built of, the bars are counted"));
 			S->Sites.Pop();
 		}
 		// All of the age but the house: the next one stays shut. With it, it opens. A save that met the goal by its older rule goes on.
 		const int32 Age1=S->Era;S->Era=1;S->Made.Reset();Meet(1);S->Did("PlayerHouse",-1);
 		Expect(NextGoal()==&House1,TEXT("no new age without his house"));
+		{
+			const auto* Held2=StillGoal;const int32 Era2=StillEra;const FString Toast2=Toast;const float Time2=ToastTime;
+			StillGoal=nullptr;
+			Expect(Toward("Rope")&&ToastSum.Contains(TEXT(" / "))&&!Toward("Computer"),TEXT("rope for the house is counted beside the line, a computer is not"));
+			Feedback(TEXT("-"));Expect(ToastSum.IsEmpty(),TEXT("the next line begins without the sum"));
+			StillGoal=Held2;StillEra=Era2;Toast=Toast2;ToastTime=Time2;
+		}
 		S->HouseAt=100;Expect(!NextGoal(),TEXT("whoever had met the goal of the house before is not sent back"));
 		S->HouseAt=-1;S->Did("PlayerHouse");Expect(!NextGoal(),TEXT("with it the age is done"));
 		S->Era=Age1;S->HouseAt=Stood;S->Made.Reset();

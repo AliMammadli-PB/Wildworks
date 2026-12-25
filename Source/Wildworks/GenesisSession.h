@@ -945,9 +945,17 @@ public:
 	static const TArray<FGXEra>& Eras();
 	int32 Reached(const FGXGoal& G) const;
 	// GenesisFirst.cpp
-	struct FGXNeed{FString Says;int32 Have,Need;};
+	struct FGXNeed{FString Says;int32 Have,Need;FName Item;};
 	TArray<FGXNeed> Needs(const FGXGoal& G) const; // what a goal still takes, and what of it is at hand
 	void FirstTick();
+	void ReachTick(bool bQuiet); // a goal that has just been met, a side goal, a stove that is done, a trap that has caught something: said once each
+	int32 Gathered(const FGXGoal& G) const; // of a thing that is built once, how much of what it takes is at hand, in percent; -1: it is counted another way
+	bool Toward(FName K); // beside the line of what was just gathered: how much of it the goal has now
+	void Chime(); // two short tones: something is done
+	const FGXGoal* StillGoal=nullptr;int32 StillEra=-1; // the goal that stood there a second ago, and in which era
+	const FGXGoal* GoalMet=nullptr;double GoalMetTill=0; // what has just been met stands in its place a little longer
+	FString ToastSum;bool bToastFull=false; // the end of the line at the upper left: 24 / 40
+	bool bSidesRead=false;TMap<int32,int32> Awaited;float TrapSaid=-1000; // what burned in a stove (or whether a trap was full) when it was last looked at
 	float StillGlow() const; // 0..1: how bright the goal's line glows for whoever has not moved on
 	void Jot(const FString& What) const; // a line in the trial's log
 	FName StillOf;int32 StillHad=0,StillPack=0,StillFor=0; // the goal, how far it was, what the pack held, and the seconds since either grew
@@ -1229,7 +1237,7 @@ public:
 	TArray<TWeakObjectPtr<USkeletalMeshComponent>> FriendsIn; // Nigar and Rauf in their boat; FriendsAt: where in their clip
 	int32 LensLook=0;
 	FVector BerthAt=FVector::ZeroVector,BerthFrom=FVector::ZeroVector;
-	void Feedback(const FString& Text) { Toast=Text; ToastTime=3.f; }
+	void Feedback(const FString& Text) { Toast=Text; ToastTime=3.f; ToastSum.Reset(); }
 	FString WhyNot(const FGenesisDef& D) const; // in words: what keeps it from being made here and now
 	bool CanMake(const FGenesisDef& D,bool Charge=false);
 	// What is built or made by hand may be paid for out of the chests near by: the pack first, then the nearest chest.

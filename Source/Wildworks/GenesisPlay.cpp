@@ -153,7 +153,7 @@ void UGenesisSession::Perform()
 			if (!Heap) return;
 			C->Inventory->Add(P.Kind,Free);
 			Items[I].Count-=Free;Heap->Output={{P.Kind,Items[I].Count}};
-			Feedback(FString::Printf(TEXT("+%d   %s"),Free,*Name(P.Kind)));
+			Feedback(FString::Printf(TEXT("+%d   %s"),Free,*Name(P.Kind)));Toward(P.Kind);
 			C->Sound(C->PickSounds,.8f);
 			return;
 		}
@@ -165,6 +165,7 @@ void UGenesisSession::Perform()
 		// Leaves are stripped for fibre on the spot: fibre alone was too rare to make the first rope.
 		const int32 Strands=P.Id>0&&P.Kind=="Leaf"&&RoomFor("Fiber")>=2&&C->Inventory->Add("Fiber",2)?2:0;
 		Feedback(FString::Printf(TEXT("+%d   %s"),P.Count,*Name(P.Kind))+(Strands?FString::Printf(TEXT("      +%d   %s"),Strands,*Name("Fiber")):FString()));
+		if (!Toward(P.Kind)&&Strands) Toward("Fiber");
 		C->Sound(C->PickSounds,.8f);
 		// One word for one thing: what it is, while it is new to him; a remark later.
 		if(const FName Named=*(TEXT("take.")+P.Kind.ToString());WWStacks::Count(S->Made,P.Kind)>24||!Self(Named))
@@ -376,6 +377,7 @@ void UGenesisSession::Bite(const FHitResult& H,FVector Way,float Progress)
 	FString Told1=Got>0?FString::Printf(TEXT("+%d   %s"),Got,*Name(A->Item)):FString();
 	if(A->Strayed()||Got<=0)Told1+=(Got>0?TEXT("      "):TEXT(""))+FString(GXT("Eyni yerə vur","Strike the same place","Aynı yere vur"));
 	Feedback(Told1);
+	if(Got>0)Toward(A->Item);
 	if(FParse::Param(FCommandLine::Get(),TEXT("gxgripqa")))UE_LOG(LogTemp,Display,TEXT("Grip QA %s remaining %d spent %d"),*A->Item.ToString(),A->HitsRemaining(),int(A->bSpent));
 	if(A->RequiredTool==EWWTool::Axe)
 	{
@@ -396,7 +398,7 @@ void UGenesisSession::Bite(const FHitResult& H,FVector Way,float Progress)
 		{
 			const int32 Big=FMath::Max(1,A->Hits/6); // an old giant has a crown to match
 			Stow("Branch",2*Big);Stow("Leaf",3*Big);Stow("Fiber",2*Big);
-			Feedback(FString::Printf(TEXT("+%d   %s      +%d   %s      +%d   %s"),Got,*Name(A->Item),2*Big,*Name("Branch"),3*Big,*Name("Leaf")));
+			Feedback(FString::Printf(TEXT("+%d   %s      +%d   %s      +%d   %s"),Got,*Name(A->Item),2*Big,*Name("Branch"),3*Big,*Name("Leaf")));Toward(A->Item);
 		}
 	}
 	if(A->RequiredTool==EWWTool::Axe)Notch(A,H.ImpactPoint,H.ImpactNormal);

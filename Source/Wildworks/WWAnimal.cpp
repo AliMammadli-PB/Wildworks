@@ -24,12 +24,12 @@ struct FWWAnimalDef { const TCHAR* Name; float Scale, Fear, Walk, Flee, Gait, St
 static const FWWAnimalDef& Def(EWWAnimal Kind)
 {
 	static const FWWAnimalDef Defs[] = {
-		{ TEXT("rabbit"), 0.029f, 450.f, 110.f, 620.f, 330.f, 0.f, 0.f, { TEXT("Idle"), TEXT("Look"), TEXT("Idle") }, 1, 14.f, 42.f, 1, 0, 0.f, 0.f },
+		{ TEXT("rabbit"), 0.029f, 450.f, 110.f, 620.f, 290.f, 0.f, 0.f, { TEXT("Idle"), TEXT("Look"), TEXT("Eat") }, 1, 14.f, 42.f, 1, 0, 0.f, 0.f },
 		{ TEXT("stag"), 0.33f, 900.f, 110.f, 900.f, 822.f, 106.f, 304.f, { TEXT("Idle"), TEXT("Look"), TEXT("Eat") }, 3, 75.f, 68.f, 4, 2, 20.f, 620.f },
 		{ TEXT("doe"), 0.30f, 900.f, 110.f, 900.f, 835.f, 107.f, 309.f, { TEXT("Idle"), TEXT("Look"), TEXT("Eat") }, 3, 75.f, 68.f, 3, 1, 0.f, 0.f },
 		{ TEXT("wolf"), 1.f, 1500.f, 100.f, 780.f, 665.f, 100.f, 0.f, { TEXT("Idle"), TEXT("Look"), TEXT("Look") }, 3, 48.f, 62.f, 2, 1, 11.f, 260.f },
 		{ TEXT("boar"), 1.f, 650.f, 74.f, 640.f, 560.f, 74.f, 0.f, { TEXT("Idle"), TEXT("Eat"), TEXT("Eat") }, 4, 45.f, 66.f, 5, 1, 17.f, 560.f },
-		{ TEXT("goat"), 0.27f, 1100.f, 90.f, 760.f, 613.f, 79.f, 227.f, { TEXT("Eat"), TEXT("Look"), TEXT("Eat") }, 2, 60.f, 60.f, 3, 2, 0.f, 0.f },
+		{ TEXT("goat"), 0.27f, 1100.f, 90.f, 760.f, 601.f, 77.f, 222.f, { TEXT("Eat"), TEXT("Look"), TEXT("Eat") }, 2, 60.f, 60.f, 3, 2, 0.f, 0.f },
 	};
 	return Defs[int32(Kind)];
 }

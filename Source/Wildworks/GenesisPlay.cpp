@@ -336,7 +336,8 @@ void UGenesisSession::Bite(const FHitResult& H,FVector Way,float Progress)
 	const FGXTool& T=Tool(S->Held);
 	if(!A) // a big stone on the rim of a bed: it only rings, low
 	{
-		if(const auto Of=WWLoadSounds(TEXT("impact_mining"),5);!Of.IsEmpty())WWSay(C,Of[FMath::RandHelper(Of.Num())],H.ImpactPoint,EWWReach::Blow,.8f,FMath::FRandRange(.56f,.64f));
+		auto Of=WWLoadSounds(TEXT("pick_stone"),7);if(Of.IsEmpty())Of=WWLoadSounds(TEXT("impact_mining"),5);
+		if(!Of.IsEmpty())WWSay(C,Of[FMath::RandHelper(Of.Num())],H.ImpactPoint,EWWReach::Blow,.8f,FMath::FRandRange(.56f,.64f));
 		C->Jolt(T.Jolt*.6f);
 		Shed(H.ImpactPoint+H.ImpactNormal*3,2,9,FLinearColor(1,.62f,.22f),2);
 		Halt=T.Stop; Bitten=0;

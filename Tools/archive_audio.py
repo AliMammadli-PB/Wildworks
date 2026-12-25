@@ -1,6 +1,6 @@
 """Cuts sounds for the game from old film studio recordings: the USC / Sunset Editorial sound effects libraries on archive.org, CC0.
   python Tools/archive_audio.py            downloads what is missing into Saved/archive_audio and writes Art/audio/real/*.flac
-  python Tools/archive_audio.py rain rain_light       only these loops
+  python Tools/archive_audio.py rain owl pick_stone   only these loops, pieces and strikes
   python Tools/archive_audio.py sources    prints the list for docs/ASSET_LICENSES.md
 Many of these tapes start with a spoken title or a test tone: the times below keep clear of them. The cutting itself is real_audio.py's."""
 import json, sys, urllib.parse, urllib.request
@@ -76,6 +76,11 @@ SOURCES = {
     'frogs_two': ('Red_Library_Animals_Misc', 'R28-20-Two Frogs Chirping.wav'),
     'cricket': ('Red_Library_Animals_Misc', 'R24-14-Cricket Chirps Outside.wav'),
     'gurgle': ('Red_Library_Water_1', 'R13-57-Heavy Water Gurgles.wav'),
+    'fire': ('Red_Library_Fire', 'R09-67-Small Crackling Fire.wav'),
+    'wind': ('SSE_Library_WIND', 'GENERAL/WIND_Steady wind' + CC),
+    'owl': ('Red_Library_Animals_Birds', 'R01-27-Great Horned Owl Hoot.wav'),
+    'stone_iron': ('Red_Library_Tools', 'R26-21-Metal Hand Tools on Stone.wav'),
+    'stone_dig': ('Red_Library_Tools', 'R29-01-Dig Tunnel with Pick and Shovel.wav'),
     'rain_concrete': ('GOLD_TAPE_39_Miscellaneous', 'G39-22-Rain on Concrete.wav'),
     'rain_pool': ('Red_Library_Nature_Rain', 'R30-25-Strange Rain into Water.wav'),
     'rain_hard': ('Red_Library_Nature_Rain', 'R22-16-Rain on Hard Surface.wav'),
@@ -92,6 +97,8 @@ HITS = [
     ('snow_step', 'snow', None, .42),
     ('snow_fall', 'snowfall', [5.0, 10.65, 16.5], .9),
 ]
+# A pick on rock: the ring of iron on stone, and under it the thud of a pick in a tunnel. (name, ring, [starts], thud, [starts], dB of the thud against the ring, longest)
+STRIKES = [('pick_stone', 'stone_iron', [2.19, 4.62, 7.53, 10.50, 17.11, 20.14, 23.16], 'stone_dig', [1.27, 3.74, 5.91, 7.83], -3, .5)]
 # One stretch: (name, source, from, to, fade in, fade out, loudness)
 PIECES = [
     *[(f'chop_thud_{i:03d}', s, a, a + 2.4, .15, 1.2, -18) for i, (s, a) in enumerate([('tree_2', 10.9), ('tree_2', 22.2), ('tree_3', 21.4), ('tree_3', 34.3), ('tree_3', 47.7)])],
@@ -118,6 +125,7 @@ PIECES = [
     *[(f'duck_{i:03d}', 'ducks', a, b, .03, .25, -21) for i, (a, b) in enumerate([(.95, 2.3), (4.7, 6.1), (8.6, 10.2), (11.1, 12.7)])],
     *[(f'frog_{i:03d}', s, a, b, .02, .12, -22) for i, (s, a, b) in enumerate([('frogs', 2.75, 4.6), ('frogs', 9.95, 11.25), ('frogs_two', 4.85, 6.0), ('frogs_two', 10.4, 12.2)])],
     *[(f'cricket_{i:03d}', 'cricket', a, b, .02, .06, -26) for i, (a, b) in enumerate([(3.9, 5.5), (5.52, 7.5), (7.84, 10.22), (10.88, 12.0)])],
+    ('owl_000', 'owl', 2.55, 5.15, .03, .25, -24), ('owl_001', 'owl', 6.55, 9.1, .03, .2, -24),
     *[(f'belly_{i:03d}', 'gurgle', a, b, .06, .3, -24) for i, (a, b) in enumerate([(1., 1.9), (4.2, 5.3), (8., 8.8)])],   # the game plays them at half the speed
 ]
 # Loops: (name, loudness, seconds the end fades into the start, layers of (source, [stretches], dB against the first))
@@ -134,6 +142,8 @@ LOOPS = [
     ('LoopWindmill', -26, 1, [('windmill', [(.3, 9.3)], 0)]),
     ('LoopDrone', -26, 1.5, [('highspeed', [(10, 21.5)], 0)]),
     ('LoopServer', -28, 1.5, [('fan', [(12, 23.5)], 0)]),
+    ('Fire', -32, 2, [('fire', [(1.5, 26.8)], 0)]),      # these two as loud as the loops made of noise that they replace
+    ('Wind', -43, 2, [('wind', [(.3, 16.2)], 0)]),
     ('wind_winter', -26, 2, [('wind_winter', [(21, 53)], 0)]),
     ('wind_arctic', -26, 2, [('wind_arctic', [(15.5, 28)], 0)]),
     ('sea_surf', -26, 2, [('surf', [(0, 41.6)], 0)]),
@@ -176,7 +186,7 @@ def steps(a):   # the steps of a walk: far enough apart, clear of the ends
 def main():
     only = sys.argv[1:]   # names of loops: only those are cut
     count = {}
-    if only: HITS.clear(); PIECES.clear(); LOOPS[:] = [l for l in LOOPS if l[0] in only]
+    if only: HITS.clear(); PIECES[:] = [p for p in PIECES if p[0][:-4] in only]; STRIKES[:] = [k for k in STRIKES if k[0] in only]; LOOPS[:] = [l for l in LOOPS if l[0] in only]
     for name, src, at, long in HITS:
         a = sound(src); at = at or steps(a)
         for i, s in enumerate(at):
@@ -185,6 +195,12 @@ def main():
             x = max(0, int((s - .04) * R.RATE)); y = np.abs(a[x:x + int(.2 * R.RATE), 0]); x += int(np.argmax(y > .25 * y.max()))
             n = count.get(name, 0); count[name] = n + 1
             R.save(f'{name}_{n:03d}', R.level(R.edges(a[max(0, x - 140):int(end * R.RATE)]), -15, .12))
+    for name, ring, at, thud, under, gain, long in STRIKES:
+        def blow(src, t):   # from the moment itself, to the sample
+            a = sound(src); x = max(0, int((t - .04) * R.RATE)); y = np.abs(a[x:x + int(.2 * R.RATE), 0]); x += int(np.argmax(y > .25 * y.max())); return R.edges(a[max(0, x - 140):x + int(long * R.RATE)], last=.2)
+        rms = lambda a: np.sqrt((a[:int(.12 * R.RATE)] ** 2).mean())
+        for i, t in enumerate(at):
+            a, b = blow(ring, t), blow(thud, under[i % len(under)]); R.save(f'{name}_{i:03d}', R.level(a + b * rms(a) / rms(b) * 10 ** (gain / 20), -13.5, .12))
     for name, src, x, y, i, o, loud in PIECES:
         a = sound(src)[int(x * R.RATE):int(y * R.RATE)]
         if name.startswith('chop_thud'):   # the game plays it as the trunk lands (the rush comes before): it starts just ahead of the blow
@@ -201,6 +217,7 @@ def main():
 def sources():
     use = {}
     for n, s, *_ in HITS: use.setdefault(s, []).append(n)
+    for n, a, _, b, *_ in STRIKES: use.setdefault(a, []).append(n + '_000'); use.setdefault(b, []).append(n + '_000')
     for n, s, *_ in PIECES: use.setdefault(s, []).append(n)
     for n, _, _, L in LOOPS:
         for s, *_ in L: use.setdefault(s, []).append(n)

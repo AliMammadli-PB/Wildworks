@@ -85,7 +85,7 @@ def animal(f):
 
 # Six thousand triangles and more, no glass, not carried in the hand, no nets or ropes (thin threads are where Nanite could show).
 SOLID = ('GreenhouseCrop1', 'GreenhouseCrop2', 'GreenhouseCrop3', 'SaltRackFull', 'RigTower', 'TruckStop', 'IceShed', 'LakeWinch', 'CableTower', 'Kiln', 'TruckOre', 'TruckOreFull', 'TruckWheel',
-    'OutcropClay', 'OutcropSand', 'OutcropStone', 'OutcropCoal', 'OutcropCopperOre', 'OutcropIronOre', 'OutcropTitanium', 'OutcropQuartz', 'OutcropSalt', 'OutcropSulfur', 'Flotsam1', 'Flotsam2')
+    'OutcropClay', 'OutcropSand', 'OutcropStone', 'OutcropCoal', 'OutcropCopperOre', 'OutcropIronOre', 'OutcropTitanium', 'OutcropQuartz', 'OutcropSalt', 'OutcropSulfur', 'Flotsam1', 'Flotsam2', 'Flotsam3', 'Buoy')
 def solid(name):
     at = f'{FOUND}/GX_{name}/StaticMeshes/GX_{name}'
     if not eal.does_asset_exist(at): say(f'{name} is not there'); return False

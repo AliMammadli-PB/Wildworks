@@ -1,5 +1,5 @@
 """Brings Art/genesis/camp (Art/blender/camp.py, Tools/camp_audio.py) into the game: the models in /Game/Genesis/CampKit,
-their icons, the fire's sound and its material M_Flame. Needs a renderer:
+their icons and the fire's material M_Flame (its sound is a recording: Tools/real_import.py). Needs a renderer:
   UnrealEditor-Cmd Wildworks.uproject /Engine/Maps/Entry -ExecutePythonScript=<repo>/Tools/camp_import.py -unattended -RenderOffscreen -nosound
 Then run Tools/genesis_catalog.py the same way (it holds what these things cost)."""
 import unreal as u
@@ -14,7 +14,6 @@ def bring(f, where):
     tools.import_asset_tasks([t])
 
 bring(src / 'CampKit.glb', '/Game/Genesis')
-bring(src / 'Fire.wav', '/Game/Genesis')
 for f in sorted(src.glob('Icon_*.png')):
     bring(f, '/Game/Genesis/UI')
     x = u.load_asset('/Game/Genesis/UI/' + f.stem)

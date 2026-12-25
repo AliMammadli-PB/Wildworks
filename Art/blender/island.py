@@ -315,6 +315,14 @@ def f(): # a life jacket, a box that floated, a drum
     [plank((x, y, z), l, t) for x, y, z, l, t in ((-46, 40, 2.5, 150, (0, .02, -.3)), (40, 52, 2.5, 110, (.04, 0, .7)))]; o = middle(one('life_jacket')); d = o.dimensions; put(o, (52, -26, 7), (pi / 2 if d.y < d.z else 0, 0, 1.1), .9); put(middle(one('plastic_container'), (.5, .5, 0)), (-6, 4, -6), (.13, .06, .5), .9)
     o = middle(one('barrel_03')); put(o, (-78, -34, 20), (0, pi / 2 - .1, .8), .95)
 
+@piece('Flotsam3')
+def f(): # a crate of plastic, a can and an oil tin, half in the sand, and the boards they came with
+    [plank((x, y, z), l, t) for x, y, z, l, t in ((-34, 46, 2.5, 140, (0, .03, -.2)), (58, 34, 2, 100, (.03, 0, .9)))]
+    put(middle(one('plastic_crate_02'), (.5, .5, 0)), (-18, -4, -7), (.10, -.09, .5), 1.); put(middle(one('plastic_jerrycan')), (44, -18, 8), (pi / 2 - .1, .06, 1.2), 1.); put(middle(one('oil_tin'), (.5, .5, 0)), (-62, -40, -6), (.22, .12, 1.9), 1.)
+@piece('Buoy')
+def f(): # a harbour buoy torn from its chain: on its side, its float a hand deep in the sand
+    o = middle(one('ocean_buoy')); put(o, (0, 0, 0), (0, pi / 2 - .16, 0), 1.); lo = min(v.co.z for v in o.data.vertices) * 100; o.data.transform(Matrix.Translation((0, 0, (-lo - 28) * .01)))
+
 # ---- beds of the far parts of the island, and what is dug from them
 def prism(foot, way, long, r, mat, sides=6): # a crystal: six flat sides and a point
     foot, way = Vector(foot), Vector(way).normalized(); u = way.orthogonal().normalized(); w = way.cross(u); a0 = rnd(0, 6.28); k = [r * rnd(.8, 1.15) for _ in range(sides)]; ring = lambda t, g: [foot + way * long * t + (u * cos(a0 + i * 2 * pi / sides) + w * sin(a0 + i * 2 * pi / sides)) * k[i] * g for i in range(sides)]
@@ -357,4 +365,4 @@ def f(): # oil that comes up by itself: a black pool, a stained rim, bubbles
     disc(lambda x, y, t: .5, 150, tar, 48, 3); [lump(lambda d, c=(rnd(-80, 80), rnd(-80, 80)), s=rnd(4, 11): Vector((c[0] + d.x * s, c[1] + d.y * s, .3 + max(0, d.z) * s * .6)), tar, (14, 8)) for _ in range(9)]
     for i in range(9): a = i * .7 + rnd(-.2, .2); q = rnd(125, 165); fieldstone((q * cos(a), q * sin(a), 3), rnd(18, 42), a, .7)
 
-if __name__ == '__main__': run(('Outcrop', 'Wreck', 'Driftwood', 'Flotsam', 'Container', 'Crate', 'HullPlate'))
+if __name__ == '__main__': run(('Outcrop', 'Wreck', 'Driftwood', 'Flotsam', 'Buoy', 'Container', 'Crate', 'HullPlate'))

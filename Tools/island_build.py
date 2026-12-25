@@ -142,6 +142,11 @@ for k in range(70):   # along the high-water mark, thicker near the ship
     if r is None: continue
     name = rnd.choice(('Driftwood1', 'Driftwood2', 'Driftwood3', 'Flotsam1', 'Flotsam2', 'BarkBitB', 'BarkBitD')); at, turn, size = by(f, r - rnd.uniform(-120, 160)), rnd.uniform(0, 360), rnd.uniform(.8, 1.2)
     if math.dist(at, foot) > 480: thing(name, *at, turn, 6, size, solid=name in ('Driftwood1', 'Driftwood2')); ashore += 1
+tide = lambda f: next((r for r in range(2600, -5000, -60) if (height(*by(f, r)) or -9e9) > isle['sea'] + 55), None)   # after the others and without their dice, so that those stay where they were
+for name, f, up, yaw in (('Buoy', 2300, 140, 65), ('Flotsam3', 1750, 60, 20), ('Flotsam3', -2100, 90, 205), ('Flotsam3', -4300, 40, 110)):
+    r = tide(f)
+    if r is None: say(f'{name}: no beach at {f}'); continue
+    at = by(f, r - up); thing(name, *at, yaw, z=height(*at), solid=name == 'Buoy'); ashore += 1   # both models have the sand at their own nought
 say(f'the wreck lies, {ashore} things along the tide line')
 
 # ---- what the opening film left behind (Tools/film): the plane in the dry pan, a parachute where each of the three came down

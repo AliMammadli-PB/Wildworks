@@ -907,7 +907,7 @@ void UGenesisSession::Place()
 			const FVector P0=Gate(Source,true,FMath::Max(0,FreeGate(Source,true,bLiquid,GateOut)),WayA),P1=Gate(*U,false,FMath::Max(0,FreeGate(*U,false,bLiquid,GateIn)),WayB);
 			if (const FString Met=Unfit(P0,WayA,P1,WayB,Lay,First,U->Id);!Met.IsEmpty()) {Feedback(Met);ToastTime=6;return;}
 		}
-		if (Power) if (const FString Met=WireMeets(Socket(Source),Socket(*U));!Met.IsEmpty())
+		if (Power) if (const FString Met=WireMeets(Hook(Source),Hook(*U));!Met.IsEmpty())
 		{
 			Feedback(Tr(TEXT("Yolun üstündədir: "),TEXT("In the way: "),TEXT("Yolun üstünde: "))+Met+Tr(TEXT(". Kabeli dirəklə ətrafından apar"),TEXT(". Lead the cable round it on a pole"),TEXT(". Kabloyu direkle çevresinden götür")));ToastTime=6;
 			return;
@@ -1198,7 +1198,7 @@ void UGenesisSession::FindLink(FVector Eye,FVector Way,float Far)
 		auto Pass=[&](FVector P,FVector Q){FVector On,At;FMath::SegmentDistToSegmentSafe(Eye,Eye+Way*Far,P,Q,On,At);D=FMath::Min(D,FVector::Dist(On,At));};
 		const auto& Path=Lines[I].Path;
 		if(L.Kind=="Ropeway"){const FVector P=S->Units[L.A].Pos,Q=S->Units[L.B].Pos;for(int32 J=0;J<24;J++)for(double Side:{-170.,170.})Pass(RopeAt(P,Q,J/24.,Side),RopeAt(P,Q,(J+1)/24.,Side));}
-		else if(Wire)Pass(Socket(S->Units[L.A]),Socket(S->Units[L.B]));
+		else if(Wire)Pass(Hook(S->Units[L.A]),Hook(S->Units[L.B]));
 		else for(int32 J=1;J<Path.Num();J++)Pass(Path[J-1],Path[J]);
 		if(D<(L.Kind=="Ropeway"?60:UGenesisSave::IsBelt(L.Kind)?32:18)&&D<Near){Near=D;Link=I;}
 	}

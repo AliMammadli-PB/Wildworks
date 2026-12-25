@@ -144,6 +144,7 @@ void UGenesisSession::Lead(FVector Eye)
 	}
 	if (Led.bWire||Led.bOut) {Led.A=Led.First;Led.WayA=Led.FirstWay;Led.B=End;Led.WayB=EndWay;}
 	else {Led.A=End;Led.WayA=EndWay;Led.B=Led.First;Led.WayB=Led.FirstWay;Led.Lay.Flip();}
+	if (Led.bWire) {Led.A=Hook(From);if (Goal) Led.B=Hook(S->Units[Goal->At]);}
 	Led.Line=Route(Led.A,Led.WayA,Led.B,Led.WayB,Led.bWire,Led.Lay);
 	if (!UGenesisSave::Laid(Building)) return;
 	Led.Longs=Lengths(Led.A,Led.WayA,Led.B,Led.WayB,Led.Lay);

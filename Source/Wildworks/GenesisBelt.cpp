@@ -34,6 +34,16 @@ FVector UGenesisSession::Socket(const FGXUnit& U) const
 	const double Y=UGenesisSave::Grid(U.Kind)&&!UGenesisSave::Packs(U.Kind)?0:GXOtherSide(U.Kind)?-67:67; // poles hold a wire at the top; a machine has its socket on its left side
 	return U.Pos+Face.RotateVector(FVector(U.Kind=="Socket"?5:0,Y,Z));
 }
+// Where a wire hangs at U. On the large machines a conduit leads from the socket up the wall to an insulator over the roof (Art/blender/heads.py),
+// so that no wire runs through the machine it feeds.
+FVector UGenesisSession::Hook(const FGXUnit& U) const
+{
+	static const TPair<FName,FVector> Heads[]={
+		{"FuelGen",FVector(399,79,524)},{"CoalGen",FVector(-159,43,771)},{"Fusion",FVector(188,120,636)},{"Bio",FVector(63,-41,586)},
+		{"Press",FVector(-64,94,476)},{"Smelter",FVector(157,-120,376)},{"Assembler",FVector(-149,160,398)},{"Miner",FVector(-62,43,726)}};
+	if (U.Big) for (const auto& One:Heads) if (One.Key==U.Kind) return U.Pos+FRotator(0,U.Yaw,0).RotateVector(One.Value);
+	return Socket(U);
+}
 // Where a belt or pipe leaves (Out) or enters U, and Way: the direction things move there. A splitter gives to three
 // sides, a merger takes from three; a machine that takes several parts takes them side by side.
 FVector UGenesisSession::Gate(const FGXUnit& U,bool Out,int32 N,FVector& Way) const
@@ -532,7 +542,7 @@ void UGenesisSession::SpawnLink(FGXLink& L)
 	if (L.Kind=="Wire")
 	{
 		// It hangs: the longer the span, the deeper, but never into the ground a pole keeps it from.
-		const FVector P=Socket(U),Q=Socket(W);
+		const FVector P=Hook(U),Q=Hook(W);
 		const double Far=FVector::Dist(P,Q),Sag=FMath::Min(Far*.05,120.);
 		L.Length=Far;
 		const int32 N=FMath::Clamp(FMath::CeilToInt32(Far/220),2,16);

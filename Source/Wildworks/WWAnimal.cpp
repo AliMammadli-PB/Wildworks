@@ -318,7 +318,7 @@ void AWWAnimal::Tick(float Dt)
 		else if (To.Size() < 70.f)
 		{
 			bFleeing = false;
-			Pace = 0.f;
+			Pace = Spin = 0.f;
 			Wait = FMath::FRandRange(1.f, 6.f);
 			Goal = Home + FVector(FMath::FRandRange(-1200.f, 1200.f), FMath::FRandRange(-1200.f, 1200.f), 0);
 			if (const auto* Dam = Mother.Get(); Dam && !Dam->bDead)
@@ -349,8 +349,15 @@ void AWWAnimal::Tick(float Dt)
 			// It gathers speed and loses it, turns in an arc, and goes the way it faces: no sliding sideways to the goal.
 			// A deer that is no longer followed comes down from the gallop through the trot to the walk, and does not stop dead.
 			const float Bolt = Trot && Rage <= 0.f ? FMath::Min(D.Flee, (To.Size() - 70.f) * 2.f + D.Walk) : D.Flee;
-			Pace = FMath::FInterpConstantTo(Pace, bFleeing ? Bolt : FMath::Min(FMath::Max(Haste, D.Walk), To.Size() + 40.f), Dt, bFleeing ? D.Flee * 2.2f : FMath::Max(Haste, D.Walk) * 1.6f);
-			const float Yaw = FMath::FixedTurn(GetActorRotation().Yaw, To.Rotation().Yaw + (Dodge > 0.f ? 75.f * Veer : 0.f), (Rage > 0.f ? 105.f : bFleeing ? 400.f : 170.f) * Dt /* a charge can be sidestepped */);
+			// The deer and the goat turn as something with weight: the turn begins and ends softly, and while the way lies to the side or behind
+			// they step round slowly before they are off. A charge keeps its own measure.
+			const bool bHeavy = Trot && Rage <= 0.f;
+			const float Aside = FMath::FindDeltaAngleDegrees(GetActorRotation().Yaw, To.Rotation().Yaw + (Dodge > 0.f ? 75.f * Veer : 0.f));
+			const float Swift = bHeavy ? FMath::GetMappedRangeValueClamped(FVector2f(35.f, 110.f), FVector2f(1.f, .25f), FMath::Abs(Aside)) : 1.f;
+			const float Most = bFleeing ? 230.f : 100.f;
+			Spin = bHeavy ? FMath::FInterpTo(Spin, FMath::Clamp(Aside * 5.f, -Most, Most), Dt, 9.f) : 0.f;
+			Pace = FMath::FInterpConstantTo(Pace, Swift * (bFleeing ? Bolt : FMath::Min(FMath::Max(Haste, D.Walk), To.Size() + 40.f)), Dt, bFleeing ? D.Flee * 2.2f : FMath::Max(Haste, D.Walk) * 1.6f);
+			const float Yaw = bHeavy ? GetActorRotation().Yaw + Spin * Dt : FMath::FixedTurn(GetActorRotation().Yaw, To.Rotation().Yaw + (Dodge > 0.f ? 75.f * Veer : 0.f), (Rage > 0.f ? 105.f : bFleeing ? 400.f : 170.f) * Dt /* a charge can be sidestepped */);
 			// A trunk, a stone, a machine or a bank in the way: one that is driven goes round it on the nearer free side, one that only
 			// wanders thinks of another place. Asked as something that walks: a stick that can only be picked up is no obstacle.
 			FCollisionQueryParams Params;
@@ -388,7 +395,8 @@ void AWWAnimal::Tick(float Dt)
 			{
 				Loc.Z = Ground.ImpactPoint.Z;
 				// The body lies along the slope it stands on.
-				const float Head = Yaw + FMath::FindDeltaAngleDegrees(Yaw, Course) * FMath::Min(1.f, 7.f * Dt);
+				float Head = Yaw + FMath::FindDeltaAngleDegrees(Yaw, Course) * FMath::Min(1.f, 7.f * Dt);
+				if (bHeavy) Head = FMath::FixedTurn(GetActorRotation().Yaw, Head, Most * 1.2f * Dt);
 				FRotator Lie = FMath::RInterpTo(GetActorRotation(), FRotationMatrix::MakeFromZX(Ground.ImpactNormal, FRotator(0, Head, 0).Vector()).Rotator(), Dt, 5.f);
 				Lie.Yaw = Head;
 				SetActorLocationAndRotation(Loc, Lie);

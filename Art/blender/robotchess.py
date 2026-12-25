@@ -54,12 +54,12 @@ def f():
     [strut((s * 32, t * 47.5, 48), (s * 32, t * 32, 64), sq(2.4), S('dark'), (1, 0, 0)) for s in (-1, 1) for t in (-1, 1)]
     for i in range(5): soft(box((-33.6 + 16.8 * i, 0, 71.9), (16.5, 116, 6), S('plank')), .5, 2)
     [soft(box((0, y, 72.1), (84.8, .5, 6.6), S('dark')), .15) for y in (-58.1, 58.1)]; [bolt((x, y * 58.35, 72), 'y', S('steel'), .55, y) for x in (-33.6, -16.8, 0, 16.8, 33.6) for y in (-1, 1)]
-    # the board: a frame of walnut, mitred, a thin line of brass, sixty-four squares of two woods with a hair between them
+    # the board (a1, at the player's left, is dark: here that is i 0, j 7): a frame of walnut, mitred, a thin line of brass, sixty-four squares of two woods with a hair between them
     for a in range(4): # mitred corners
         q = len(parts); me = mesh([(28, -28, 74.4), (28, 28, 74.4), (24.5, 24.5, 74.4), (24.5, -24.5, 74.4), (28, -28, 77.1), (28, 28, 77.1), (24.5, 24.5, 77.1), (24.5, -24.5, 77.1)], [(0, 1, 2, 3)[::-1], (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)], S('walnut' if a % 2 == 0 else 'walnut2')); soft(me, .22, 2); set_down(q, (0, 0, 0), a * pi / 2)
     [box((s * 24.25, 0, 75.8), (.5, 49, 2.5), S('brass')) for s in (-1, 1)]; [box((0, s * 24.25, 75.8), (48, .5, 2.5), S('brass')) for s in (-1, 1)]; box((0, 0, 75.2), (48, 48, 1.6), S('ink'))
     for i in range(8):
-        for j in range(8): soft(box((-21 + 6 * i, -21 + 6 * j, 76.3), (5.96, 5.96, 1.4), S('walnut' if (i + j) % 2 == 0 else 'maple')), .05)
+        for j in range(8): soft(box((-21 + 6 * i, -21 + 6 * j, 76.3), (5.96, 5.96, 1.4), S('walnut' if (i + j) % 2 else 'maple')), .05)
     for s, x in ((1, 18), (-1, -18)): soft(box((x, s * 44.5, 75.1), (40, 22, .7), S('felt')), .2); [soft(box((x, s * 44.5 + t * 11.2, 75.5), (41, .7, 1.6), S('walnut')), .2) for t in (-1, 1)]; [soft(box((x + t * 20.2, s * 44.5, 75.5), (.7, 23, 1.6), S('walnut')), .2) for t in (-1, 1)]
     # what stands by the clock's place opposite: nothing but the maker's plate
     plate_((-42.1, 0, 72), 'back', 14, 3.6, ('WILDWORKS', 'CH-1'))

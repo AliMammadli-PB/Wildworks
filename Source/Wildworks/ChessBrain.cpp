@@ -594,6 +594,7 @@ EEnd FGame::End() const
 	return std::count(Seen.begin(),Seen.end(),Now.Key)>=2?EEnd::Threefold:EEnd::Going;
 }
 int Judge(const FBoard& B) {return Weigh(B);}
+bool Gains(const FBoard& B,FMove M,int Least) {return Pays(B,M,Least);}
 long long Count(const FBoard& B,int Depth)
 {
 	if (!Depth) return 1;
@@ -620,8 +621,9 @@ struct FMind::FInner
 	bool bOut=false;
 	const std::atomic<bool>* Stop=nullptr;
 	std::chrono::steady_clock::time_point Until;bool bTimed=false;
-	FMove Best;
+	FMove Best,Not;
 
+	void Dig(const FGame& G,int To,FThought& Out);
 	FInner() : Table(Size),Plies(Deepest+8) {Forget();}
 	void Forget() {std::memset(History,0,sizeof(History));for (auto& A:Reply) for (auto& B:A) for (auto& M:B) M=FMove();}
 	bool Over()
@@ -767,6 +769,7 @@ struct FMind::FInner
 		for (int I=0;I<P.L.Num;++I)
 		{
 			const FMove M=Pick(P,I);
+			if (!Ply&&M==Not) continue;
 			const bool bLoud=P.B.At[M.To()]!=Nothing||M.Kind()>=Passing;
 			if (Ply&&!bCheck&&Fairs&&Top>-MateSeen&&!bWide)
 			{
@@ -824,6 +827,7 @@ struct FMind::FInner
 			if (!bLoud) {if (Quiets<64) P.Tried[Quiets]=M;++Quiets;}
 		}
 		if (!Fairs) return bCheck?-Mated+Ply:0;
+		if (!Ply&&!Not.None()) return Top; // that is not the truth about this position
 		if (E.Key!=P.B.Key||Depth>=E.Depth-2||E.Age!=Age||Top>Low1)
 		{
 			if (!Best1.None()||E.Key!=P.B.Key) E.Move=Best1.Bits;
@@ -851,19 +855,54 @@ FThought FMind::Think(const FGame& G,const FLevel& L,uint64_t Seed,const std::at
 	if (L.Book) {const std::vector<FMove> K=Known(G.Now);if (!K.empty()) {Out.Move=K[size_t(Next(Luck)>>8)%K.size()];return Out;}}
 	if (Can.size()==1) {Out.Move=Can[0];return Out;}
 	FInner& I=*In;
-	I.Nodes=0;I.Limit=L.Nodes;I.Fog=L.Fog;I.Salt=Seed*0x9E3779B97F4A7C15ull;I.bOut=false;I.Stop=Stop;++I.Age;
+	I.Limit=L.Nodes;I.Fog=L.Fog;I.Salt=Seed*0x9E3779B97F4A7C15ull;I.Stop=Stop;I.Not=FMove();
 	I.bTimed=Seconds>0;
 	if (I.bTimed) I.Until=std::chrono::steady_clock::now()+std::chrono::microseconds((long long)(Seconds*1e6));
-	I.Best=Out.Move;
 	if (L.Fog) for (FEntry& E:I.Table) E=FEntry(); // what was seen through the last move's fog is worth nothing in this one's
+	const bool bSlips=L.Slip>0&&int((Next(Luck)>>8)%100)<L.Slip;
+	I.Dig(G,bSlips?2:Deepest-4,Out);
+	return Out;
+}
+FStudy FMind::Study(const FGame& G,int Nodes,const std::atomic<bool>* Stop,FMove Not)
+{
+	FStudy Out;
+	FThought Found;
+	for (FMove M:G.Now.Legal()) if (!(M==Not)) {Found.Move=M;break;}
+	if (Found.Move.None()) {Out.Score=G.Now.Check()?-Mated:0;return Out;}
+	FInner& I=*In;
+	I.Limit=Nodes;I.Fog=0;I.Salt=0;I.Stop=Stop;I.bTimed=false;I.Not=Not;
+	// Who only plays may call a position that comes back a draw. Who judges may not: only its third time is one.
+	FGame Twice=G;
+	for (U64& K:Twice.Seen) if (std::count(G.Seen.begin(),G.Seen.end(),K)<2) K=0;
+	I.Dig(Twice,Deepest-4,Found);
+	I.Not=FMove();
+	Out.Best=Found.Move;Out.Score=Found.Score;Out.Depth=Found.Depth;
+	// How it goes on stands in what it remembers.
+	FBoard B=G.Now;
+	std::vector<U64> Been{B.Key};
+	for (FMove M=Out.Best;!M.None()&&Out.Line.size()<12;)
+	{
+		Out.Line.push_back(M);B.Do(M);
+		if (std::count(Been.begin(),Been.end(),B.Key)) break;
+		Been.push_back(B.Key);
+		const FEntry& E=I.Table[B.Key&(FInner::Size-1)];
+		M=FMove();
+		if (E.Key==B.Key&&E.Move) for (FMove O:B.Legal()) if (O.Bits==E.Move) M=O;
+	}
+	return Out;
+}
+// Deeper and deeper, until it has seen as many positions as it may.
+void FMind::FInner::Dig(const FGame& G,int To,FThought& Out)
+{
+	FInner& I=*this;
+	Nodes=0;bOut=false;++Age;Best=Out.Move;
 	for (auto& S:I.History) for (auto& A:S) for (int& V:A) V/=4;
 	I.Past.assign(G.Seen.end()-std::min<size_t>(G.Seen.size(),G.Now.Quiet),G.Seen.end());
 	I.Past.reserve(400);
 	for (auto& P:I.Plies) {P.Killer[0]=P.Killer[1]=FMove();}
 	I.Plies[0].B=G.Now;
-	const bool bSlips=L.Slip>0&&int((Next(Luck)>>8)%100)<L.Slip;
 	int Last=0;
-	for (int D=1;D<(bSlips?2:Deepest-4);++D)
+	for (int D=1;D<To;++D)
 	{
 		int Room=D<5?Endless:28,V=0;
 		for (;;)
@@ -881,6 +920,5 @@ FThought FMind::Think(const FGame& G,const FLevel& L,uint64_t Seed,const std::at
 		if (V<-MateSeen&&Mated+V<=D) break;
 	}
 	Out.Nodes=I.Nodes;
-	return Out;
 }
 }

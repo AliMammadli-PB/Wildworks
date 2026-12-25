@@ -67,6 +67,15 @@ static FGXRest GXRest(FName On,int32 Rank,int32 Much)
 		if (Now1.Contains(On)) return {0,25};
 		if (Grave.Contains(On)||On=="starve") return {0,On=="starve"?300.f:120};
 		if (On=="wrong") return {4,bMuch?12.f:240};
+		if (K.StartsWith(TEXT("chess."))) // GenesisChess.cpp, ChessMood: he sits there for a long time, and talks a good deal
+		{
+			static const TMap<FName,FGXRest> At={{"chess.sit",{0,0}},{"chess.win",{0,0}},{"chess.lose",{0,0}},{"chess.resign",{0,0}},{"chess.draw",{0,0}},
+				{"chess.blunder",{4,15}},{"chess.lost",{5,20}},{"chess.took",{12,45}},{"chess.gift",{10,60}},{"chess.good",{15,60}},{"chess.slip",{15,50}},
+				{"chess.pressed",{22,70}},{"chess.losing",{22,120}},{"chess.winning",{22,120}},{"chess.long",{25,80}}};
+			const FGXRest* Its=At.Find(On);
+			const float Slow=Much<2?2.f:bMuch?.6f:1.f;
+			return Its?FGXRest{Its->Quiet*Slow,Its->Again*Slow}:FGXRest{20,60};
+		}
 		return {bMuch?0.f:12,bMuch?25.f:300};
 	}
 	if (Rank==3)
@@ -93,6 +102,7 @@ static float GXLead(FName On)
 		{"fell",1.2f},{"first.fell",1.2f},                                     // the trunk has come down, and the branches after it
 		{"wolf.near",.9f},{"boar.warns",1.3f},{"dark",.4f},                    // it growls, it snorts
 		{"hunt.hit",.35f},{"hunt.kill",1.3f},{"first.kill",1.6f},{"hurt.raw",2.9f}, // the beast goes down; the raw meat has to be swallowed first
+		{"chess.blunder",.5f},{"chess.slip",.5f},{"chess.lost",.6f},{"chess.took",.4f},{"chess.good",.5f},{"chess.gift",.7f},{"chess.win",.5f},{"chess.lose",.6f}, // the piece is put down first
 		{"no.fuel",1.2f},{"overload",.6f},{"build.Door",.9f},{"build.PlayerHouse",1.f},{"house.plan",.5f},                  // the crackle dies, the hum stops, the hinge creaks
 		{"chop",.4f},{"again.wood",.4f},{"first.notch",.4f},{"take.Wood",.4f},{"again.ore",.4f},{"wrong.tool",.3f},{"wrong.fist",.3f}}; // the blow rings out
 	const float* Lead=Of.Find(On);
@@ -608,12 +618,19 @@ void UGenesisSession::SelfTick(float Dt)
 	if (Runs>0) SelfRan=Now;
 	else if (Stops>0&&Now-SelfRan<20) {if (Self("stopped")) SelfRan=-1000;} // it ran a moment ago
 }
+FString UGenesisSession::SelfWords() const
+{
+	if (!SelfLines().IsValidIndex(SelfLine)||C->GetWorld()->GetTimeSeconds()>SelfEnd||C->GetWorld()->GetTimeSeconds()<SelfStart||Voice>0||bFilm||Title>0||!Alive()) return FString();
+	const auto& L=SelfLines()[SelfLine];
+	return Written(L.Az,L.En,L.Tr);
+}
 void UGenesisSession::DrawSelf(AWWHUD& H,float W)
 {
-	if (!SelfLines().IsValidIndex(SelfLine)||C->GetWorld()->GetTimeSeconds()>SelfEnd||C->GetWorld()->GetTimeSeconds()<SelfStart||Voice>0||bFilm||Title>0||!Alive()) return;
+	const FString Says=SelfWords();
+	if (Says.IsEmpty()) return;
 	const auto& L=SelfLines()[SelfLine];
 	if (static double Shown1=-1;Shown1!=SelfStart) {Shown1=SelfStart;GXTime(C->GetWorld()->GetTimeSeconds(),FString::Printf(TEXT("words %s"),L.Id));}
-	Subtitle(H,W,Written(L.Az,L.En,L.Tr));
+	Subtitle(H,W,Says);
 }
 // dev: -gxselftest. Every line can be chosen, none twice running, pain cuts in, teaching comes once and waits its turn, the switches hold.
 void UGenesisSession::SelfTest()

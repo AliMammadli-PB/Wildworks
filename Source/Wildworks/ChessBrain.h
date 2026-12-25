@@ -73,16 +73,20 @@ namespace WWChess
 	};
 	const FLevel& Level(int I); // 0 weak, 1 medium, 2 strong
 	struct FThought {FMove Move;int Score=0;int Depth=0;long long Nodes=0;}; // Score: hundredths of a pawn for the side that moves; over 29000 a mate is seen
+	struct FStudy {FMove Best;int Score=0;int Depth=0;std::vector<FMove> Line;}; // as FThought; Line: how both would go on, with Best at its head
 	class FMind
 	{
 	public:
 		FMind();
 		~FMind();
 		FThought Think(const FGame& G,const FLevel& L,uint64_t Seed,const std::atomic<bool>* Stop,double Seconds=0);
+		// Looks at a position as well as it can, with no level of its own. Not: a move it has to do without (there must be another).
+		FStudy Study(const FGame& G,int Nodes,const std::atomic<bool>* Stop,FMove Not=FMove());
 	private:
 		struct FInner;
 		std::unique_ptr<FInner> In;
 	};
+	bool Gains(const FBoard& B,FMove M,int Least); // when all have taken on that square, is at least so much won (hundredths of a pawn)
 	int Judge(const FBoard& B);                 // for the tests
 	long long Count(const FBoard& B,int Depth); // perft
 }

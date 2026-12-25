@@ -8,6 +8,7 @@ from since import due
 root = Path(__file__).resolve().parents[1] / 'Art/genesis'
 files = [(f, '/Game/Genesis/Tale') for f in sorted((root / 'tale').glob('*.flac'))] + [(f, '/Game/Genesis') for f in sorted((root / 'machine').glob('*.flac'))]
 files += [(f, '/Game/Genesis/Self') for f in sorted((root / 'self').glob('*.flac'))]   # Ali (Tools/self_lines.py)
+files += [(f, '/Game/Genesis/Coach') for f in sorted((root / 'coach').glob('*.flac'))]  # the robot in the analysis of a chess game (Tools/coach_voice.py)
 tasks = []
 for f, where in files:
     if not due(f): continue

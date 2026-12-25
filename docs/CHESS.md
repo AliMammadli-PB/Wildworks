@@ -46,3 +46,21 @@ The key of "Page" (or the button) shows the table itself, and one plays on that.
 `UGenesisSave::Chess`: `2|on level black helped solid|seconds seconds|nine numbers|e2e4 e7e5 ...`. The nine are won, lost, drawn for each level. A game with a move taken back is not counted. The moves are in it only while the game goes on.
 
 Each game that ends, by mate, draw or resigning, is also written as a file of its own, `Saved/Chess/robot-<day>-<time>.pgn` (`FGXChess::Record`, `FGame::Pgn`); so is one that a new game is begun over, with the result `*`. Lichess and other sites open it as it is.
+
+A sixth number after `solid`: 1 if the robot's voice is muted in the analysis.
+
+## The analysis
+
+"Analiz et" after a game, or "Köhnə oyunları analiz et" before one (every `.pgn` in `Saved/Chess`, the newest first). `ChessCoach.*` thinks (no Unreal in it), `GenesisCoach.cpp` shows and speaks.
+Every position is looked at with 250000 nodes on another thread, about ten seconds for a game of 47 moves. The score becomes a chance of winning as on Lichess; what a move loses of it makes its grade: from 5 points inexact, from 10 a mistake, from 20 a blunder.
+Beside the board stands the bar, on it the badge of the move, a green arrow for the right move and a red one for the answer that punishes the bad one. The panel has the accuracy, the opening (3865 names), the course of the game, the moves.
+"Robot izah etsin": the robot goes through the game by itself. "Özüm tapım": the board goes back and he looks for the better move. Any piece can be moved to try something out.
+Keys: left and right or the wheel, Home, End, Space for the round, Esc closes.
+
+The robot speaks only here. Its sentences are put together from 262 recorded pieces (`/Game/Genesis/Coach`), by `Tools/chess/words.py` through `Tools/coach_lines.py`, which writes `ChessWords.inl` and `ChessBook.inl`.
+During the game Ali talks to himself instead (`ChessMood`, the `chess.` lines in `Tools/ali.json`): the same head judges his moves, and that has nothing to do with the robot's strength.
+
+Against Stockfish 16 at 400000 nodes, 9 games of players of 1320 to 2070, 837 moves: the loss differs by 1.7 points on average, the best move is the same in 56 %. Of 37 mistakes it calls 20 mistakes and 6 inexact; of its own 38 mistakes Stockfish finds 9 good.
+
+    g++ -std=c++20 -O2 -ISource/Wildworks Tools/chess/coach_test.cpp Source/Wildworks/ChessCoach.cpp Source/Wildworks/ChessBrain.cpp -o /tmp/coach && /tmp/coach game.pgn
+    python Tools/chess/coach_match.py /tmp/coach 9

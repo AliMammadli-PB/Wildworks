@@ -1,5 +1,6 @@
 #include "GenesisSession.h"
 #include "Algo/Reverse.h"
+#include "GenesisCoop.h"
 #include "PhysicsEngine/BodySetup.h"
 #include "UObject/UObjectIterator.h"
 #include "WWCharacter.h"
@@ -1068,8 +1069,8 @@ void UGenesisSession::Remove()
 	{Feedback(Tr(TEXT("Əvvəlcə bunun üstündə duranları sök"),TEXT("First take down what stands on it"),TEXT("Önce bunun üstünde duranları sök")));return;}
 	if (U.Kind=="PlayerHouse"&&U.Big&&C->GetActorLocation().Z<U.Pos.Z-150&&InRoom(U,C->GetActorLocation())) // it would come down over his head
 	{Feedback(Tr(TEXT("Əvvəlcə zirzəmidən yuxarı çıx"),TEXT("First go up out of the cellar"),TEXT("Önce bodrumdan yukarı çık")));return;}
-	auto Return=[&](const TArray<FWWStack>& V){for(const auto& I:V) Stow(I.Item,I.Count);};
-	auto Erase=[](FGXVisual& V){for(auto A:{V.Body,V.Part,V.Light}) if(A.IsValid())A->Destroy();};
+	TArray<FWWStack> Back;
+	auto Return=[&](const TArray<FWWStack>& V){for(const auto& I:V) Stow(I.Item,I.Count);Back.Append(V);};
 	for(int32 I=S->Links.Num()-1;I>=0;I--)
 	{
 		if(S->Links.IsValidIndex(I)&&(S->Links[I].To==U.Id||S->Links[I].From==U.Id))EraseLink(I);
@@ -1080,8 +1081,8 @@ void UGenesisSession::Remove()
 	if(!UGenesisSave::Valve(U.Kind)){Return(U.Input);Return(U.Output);} // what stood in a tank runs out on the ground
 	for(int32 I=2;I<=U.Mark;I++)Return(UGenesisSave::MarkCost(I,U.Light));
 	Vanish(Unit);
-	Erase(Bodies[Unit]);Bodies.RemoveAt(Unit);S->Units.RemoveAt(Unit);
-	S->Connect(); Unit=-1;
+	if(auto& Co=FGXCoop::Get();Co.Two()&&!bGuest)Co.Buried.Add(U.Id,Back); // the friend may be taking it down in the same moment
+	DropUnit(Unit); Unit=-1;
 }
 
 // One belt, pipe or wire, with what it carries: back into the pack.

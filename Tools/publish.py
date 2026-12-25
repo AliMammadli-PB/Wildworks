@@ -2,10 +2,13 @@
     python -I Tools/publish.py <folder> <linux|windows> <version> [--dry]
 Writes the manifest ("version X", then "sha256 mode path" per file), uploads as objects/<sha256> only the files the
 server lacks, checks their sums there, and puts the manifest up last: that is the moment the version goes live.
---dry stops before anything is sent and says what would be."""
+--dry stops before anything is sent and says what would be.
+The version that was live is kept on the server beside the new one; it comes back with
+    python -I Tools/publish.py --back <linux|windows> <version>"""
 import datetime, hashlib, io, json, subprocess, sys, tarfile
 from pathlib import Path
 
+back = sys.argv[1] == '--back'
 game, platform, version = Path(sys.argv[1]).resolve(), sys.argv[2], sys.argv[3]
 dry = '--dry' in sys.argv
 BASE = f'/var/www/playmint-game/builds/{platform}'
@@ -28,6 +31,11 @@ def runs(path):
     with open(path, 'rb') as f:
         return path.suffix in ('.exe', '.sh') or f.read(4) == b'\x7fELF'
 
+
+if back:   # its files are still in objects/: only the list and the page's numbers change
+    ssh(f'cd {BASE} && test -s manifest-{version}.txt && for s in $(tail -n +2 manifest-{version}.txt | cut -d" " -f1 | sort -u); do test -f objects/$s || {{ echo missing $s; exit 1; }}; done'
+        f' && cp manifest-{version}.txt manifest.new && mv manifest.new manifest.txt && if test -f info-{version}.json; then cp info-{version}.json info.new && mv info.new info.json; fi && chmod -R a+rX .')
+    sys.exit(f'{platform} is {version} again')
 
 files = sorted(p for p in game.rglob('*') if p.is_file() and p.name != 'manifest.txt')
 lines, by_sum = [f'version {version}'], {}
@@ -62,6 +70,7 @@ if need:
     if bad:
         sys.exit(f'damaged on the way: {bad}')
     ssh(f'mv {BASE}/incoming/* {BASE}/objects/ && rmdir {BASE}/incoming')
+ssh(f"cd {BASE} && if test -s manifest.txt; then was=$(head -1 manifest.txt | cut -d' ' -f2); if test $was != {version}; then cp -p manifest.txt manifest-$was.txt; if test -f info.json; then cp -p info.json info-$was.json; fi; fi; fi")   # to go back to
 subprocess.run(['ssh', '-o', 'BatchMode=yes', 'pos', f'cat > {BASE}/manifest.new && mv {BASE}/manifest.new {BASE}/manifest.txt && chmod -R a+rX /var/www/playmint-game'],
                input=manifest.encode(), check=True)
 # For the web page: what is live, since when and how much there is to download.

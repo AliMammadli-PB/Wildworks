@@ -191,6 +191,34 @@ struct FGXBed // a seam a Miner stands on, found once by the game where the map 
 	UPROPERTY() float Radius = 0;
 };
 
+USTRUCT()
+struct FGXPerson // of the save, what belongs to the one who plays and not to the world: a friend has their own
+{
+	GENERATED_BODY()
+	UPROPERTY() FString Key; // who it is: made once on their PC. Names change, and two may choose the same one
+	UPROPERTY() FString Name;
+	UPROPERTY() FVector Location = FVector::ZeroVector;
+	UPROPERTY() FRotator View = FRotator::ZeroRotator;
+	UPROPERTY() TArray<FWWStack> Bag;
+	UPROPERTY() FName Held;
+	UPROPERTY() float Fed = 0;
+	UPROPERTY() float Food = 100;
+	UPROPERTY() float Warmth = 100;
+	UPROPERTY() float Strong = 0;
+	UPROPERTY() FName Seek;
+	UPROPERTY() TArray<FName> Notes;
+	UPROPERTY() int32 Heard = 0;
+	UPROPERTY() int32 HomeBed = 0;
+	UPROPERTY() int32 LastFire = 0;
+	UPROPERTY() FVector SavedAt = FVector::ZeroVector;
+	UPROPERTY() FRotator SavedView = FRotator::ZeroRotator;
+	UPROPERTY() float SavedTime = 0;
+	UPROPERTY() bool Down = false;
+	UPROPERTY() int32 Era = -1; // how far the world was when they left it: era, goals reached, places found
+	UPROPERTY() int32 Goals = 0;
+	UPROPERTY() int32 Places = 0;
+};
+
 UCLASS()
 class UGenesisSave : public USaveGame
 {
@@ -199,7 +227,8 @@ public:
 	// 2: there are building plans in it. A game up to 0.9.2 does not know them and would lose them with all that lies in them when it
 	// saves, but it opens nothing except a 1. The default stays 1: what equals the default is not written into the file, and the older
 	// game would then read its own 1. So Save sets it.
-	static constexpr int32 Newest = 2;
+	// 3: friends who have played in it, and what they carry (Guests). A game that does not know them would drop their things without a word.
+	static constexpr int32 Newest = 3;
 	UPROPERTY() int32 Version = 1;
 	UPROPERTY() int32 NextId = 1;
 	UPROPERTY() int32 Chapter = 0;
@@ -253,7 +282,8 @@ public:
 	UPROPERTY() float Fed = 0; // seconds that dried meat still holds the hunger back
 	UPROPERTY() int32 Mode = 0; // chosen with a new game: 0 as it was meant, 1 calm, 2 hard, 3 creative
 	bool Ample() const {return Mode==3;} // the creative game: every era is open, the pack is never empty and nothing hurts (GenesisStory.cpp, Provide)
-	float Need() const {return Mode==1||Ample()?0.f:Mode==2?1.5f:1.f;} // how fast hunger and cold take hold
+	bool bRests=false; // with two: whoever has not touched a key for five minutes sits, and neither hunger nor cold goes on
+	float Need() const {return Mode==1||Ample()||bRests?0.f:Mode==2?1.5f:1.f;} // how fast hunger and cold take hold
 	float Pain() const {return Mode==1?.6f:Mode==2?1.5f:1.f;} // how much a blow or a fall takes
 	UPROPERTY() float Food = 100;
 	UPROPERTY() float Warmth = 100; // 0 to 100: snow, the high ground and wet clothes at night take it, a fire gives it back (GenesisCold.cpp)
@@ -288,6 +318,9 @@ public:
 	UPROPERTY() int32 AirSaid = 0; // which of the two lines about it have been said; 4: that GENESIS cannot stop the smoke without the lights going out
 	UPROPERTY() FString Chess; // the game against the robot in the cellar, move by move, and how often who has won (GenesisChess.cpp)
 	float AirRate = 0; // what it gains a minute now
+	UPROPERTY() TArray<FGXPerson> Guests; // friends who have played in this world (GenesisCoop.cpp)
+	FGXPerson Person() const;
+	void Be(const FGXPerson& P);
 	UPROPERTY() int32 Path = 0; // how GENESIS was woken: 1 it leads the machines, 2 it obeys the hand
 	UPROPERTY() TArray<int32> Gifts; // at each of GiftEra: 0 not chosen yet, 1 or 2 which of the two was taken
 	UPROPERTY() int32 Heard = 0; // how many of the radio messages have been played (GenesisStory.cpp)

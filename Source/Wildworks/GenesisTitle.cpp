@@ -4,6 +4,8 @@
 #include "GenesisPaint.h"
 #include "WWCharacter.h"
 #include "WWText.h"
+#include "WWSettings.h"
+#include "GenesisCoop.h"
 #include "WWVersion.h"
 #include "Kismet/GameplayStatics.h"
 
@@ -17,7 +19,7 @@ namespace
   { TEXT("/Game/Maps/Island"), TEXT("Genesis_FirVale"), TEXT("Ada"), TEXT("The island"), TEXT("Ada"),
    TEXT("Küknar dərəsi, çaylar, bataqlıq, quru torpaq və qarlı dağ."), TEXT("Fir Vale, rivers, a fen, dry land and a snowy mountain."), TEXT("Köknar vadisi, nehirler, bataklık, kurak topraklar ve karlı dağ.") },
 	};
-	enum { Continue, NewGame, LoadGame, Settings, Report, Quit };
+	enum { Continue, NewGame, LoadGame, JoinFriend, Settings, Report, Quit };
 	// Layout, in 1080-high units. Shared by drawing and clicking.
 	// The first row is a card with the picture of the last game, when there is one.
 	FBox2D RowBox(int32 I, bool bCard) { return bCard && !I ? FBox2D(FVector2D(98, 350), FVector2D(658, 476)) : FBox2D(FVector2D(98, (bCard ? 440 : 360) + 64 * I), FVector2D(658, (bCard ? 504 : 424) + 64 * I)); }
@@ -42,7 +44,7 @@ TArray<int32> UGenesisSession::TitleRows() const
 {
 	TArray<int32> Rows;
 	if (LastSlot()) Rows.Add(Continue);
-	Rows.Append({ NewGame, LoadGame, Settings, Report, Quit });
+	Rows.Append({ NewGame, LoadGame, JoinFriend, Settings, Report, Quit });
 	return Rows;
 }
 
@@ -92,6 +94,7 @@ void UGenesisSession::TitleKey(int32 Key)
 		TitleConfirm = false;
 		C->Sound(C->UiMove, .5f);
 	}
+	else if (Key == 15 && Title == 1 && FGXCoop::Get().Guest()) FGXCoop::Get().Leave(); // no longer waits for the friend
 	else if (Key == 15 && Title > 1) { Title = 1; TitleRow = 0; TitleConfirm = false; C->Sound(C->UiBack, .6f); }
 	else if (Key == 9 || Key == 1) TitleChoose();
 }
@@ -106,6 +109,7 @@ void UGenesisSession::TitleChoose()
 		case Continue: Play(0, false, LastSlot()); break; // the one saved last
 		case NewGame: Title = 2; TitleRow = 0; break;
 		case LoadGame: Title = 3; TitleRow = FMath::Max(0, LastSlot() - 1); break;
+		case JoinFriend: OpenLobby(true); break;
 		case Settings: OpenSettings(true); break;
 		case Report: C->OpenReport(); break;
 		case Quit: FPlatformMisc::RequestExit(false); break;
@@ -166,7 +170,8 @@ void UGenesisSession::DrawTitle(AWWHUD& H, float W, float K)
 		for (const TCHAR* Letter = TEXT("GENESIS"); *Letter; Letter++) X += P.Write(FString::Chr(*Letter), X, 240, 30, Copper, TEXT("SemiBold")) + 13;
 		static const TCHAR* Names[][3] = {
 			{ TEXT("Davam et"), TEXT("Continue"), TEXT("Devam et") }, { TEXT("Yeni oyun"), TEXT("New game"), TEXT("Yeni oyun") },
-			{ TEXT("Oyunu yüklə"), TEXT("Load game"), TEXT("Oyunu yükle") }, { TEXT("Ayarlar"), TEXT("Settings"), TEXT("Ayarlar") },
+			{ TEXT("Oyunu yüklə"), TEXT("Load game"), TEXT("Oyunu yükle") },
+			{ TEXT("Birgə oyna"), TEXT("Play together"), TEXT("Birlikte oyna") }, { TEXT("Ayarlar"), TEXT("Settings"), TEXT("Ayarlar") },
 			{ TEXT("Problem bildir"), TEXT("Report a problem"), TEXT("Sorun bildir") },
 			{ TEXT("Çıxış"), TEXT("Quit"), TEXT("Çıkış") } };
 		const TArray<int32> Rows = TitleRows();
@@ -192,6 +197,7 @@ void UGenesisSession::DrawTitle(AWWHUD& H, float W, float K)
 		if (SaveLost) P.Write(GX("Saxlanmış oyunlardan biri açılmır: faylı zədələnib", "One of the saved games cannot be opened: its file is damaged", "Kayıtlı oyunlardan biri açılmıyor: dosyası bozulmuş"), 98, 956, 19, Red);
 		else if (Kept.ContainsByPredicate([](const FGXKept& G) { return G.bNewer; })) P.Write(GX("Saxlanmış oyunlardan biri daha yeni versiyanındır, burada açılmır", "One of the saved games is from a newer version and cannot be opened here", "Kayıtlı oyunlardan biri daha yeni bir sürümden, burada açılmıyor"), 98, 956, 19, Copper);
 		P.Write(Version, W - 64, 1026, 18, Smoky, nullptr, 2);
+		P.Write(TEXT("NVIDIA DLSS © NVIDIA Corporation"), W - 64, 1050, 14, Smoky, nullptr, 2); // its licence wants to be named where the game names itself
 		Told();
 		DrawTaps(P, 96, { { TEXT("Up|Down"), GX("Seç", "Select", "Seç"), 0 }, { TEXT("Enter"), GX("Təsdiq", "Confirm", "Onayla"), 9 } });
 		return;

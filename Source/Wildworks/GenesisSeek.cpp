@@ -4,6 +4,7 @@
 #include "GenesisSession.h"
 #include "GenesisPaint.h"
 #include "WWAnimal.h"
+#include "GenesisCoop.h"
 #include "WWCharacter.h"
 #include "WWHUD.h"
 #include "WWIsland.h"
@@ -80,10 +81,15 @@ TArray<UGenesisSession::FGXSpot> UGenesisSession::Spots() const
 		Put("Home",Name("PlayerHouse"),At,"House",2);
 	}
 	for (const auto& P:S->Sites) if (P.U.Kind=="PlayerHouse") Put("Home",GX("Evinin planı","The plan of your house","Evinin planı"),HouseMiddle(P.U),"House",2); // to find it again with the next load
+	if (Mate.IsValid()) Put("Mate",FGXCoop::Get().Friend,Mate->GetActorLocation(),"Friends",2);
 	if (Friends.IsValid()) Put("Friends",GX("Nigar və Rauf","Nigar and Rauf","Nigar ve Rauf"),Friends->GetActorLocation(),"Friends",2);
 	if (Vessel.IsValid()&&!Aboard) Put("Boat",Name(S->Boat),Vessel->GetActorLocation(),"Boat",2);
 	for (int32 N=0;N<S->Trucks.Num();N++) if (N!=Driving) Put("Truck",Name("Truck"),S->Trucks[N].Pos,"Truck",2);
-	for (const auto& D:S->Drops) if (D.Kind=="Bag") Put("Bag",GX("Çantan","Your bag","Çantan"),D.Pos,"Bag",2);
+	for (const auto& D:S->Drops) if (D.Kind=="Bag")
+	{
+		const FString Who=WhoseBag(D);
+		Put("Bag",Who.IsEmpty()?GX("Çantan","Your bag","Çantan"):GX("Çanta: ","The bag of ","Çanta: ")+Who,D.Pos,"Bag",2);
+	}
 	for (const FVector& Pin:S->Pins) Put("Mark",GX("Sənin nişanın","Your mark","Senin işaretin"),Pin,"Mark",2);
 	return Out;
 }
@@ -153,7 +159,7 @@ void UGenesisSession::DrawSeek(AWWHUD& H,float W,float K,bool bHeld)
 		auto Group=[&](FName Kind){return All.FindByPredicate([&](const FGXSpot& P){return P.Kind==Kind;})->Group;};
 		for (int32 I=SeekRing.Num()-1;I>=0&&SeekRing.Num()>14;I--) if (Group(SeekRing[I])==1&&SeekRing[I]!=S->Seek&&SeekRing[I]!="Water"&&SeekRing[I]!="Stream") SeekRing.RemoveAt(I); // no room for all: the farthest places are left out
 		for (int32 I=SeekRing.Num()-1;I>=0&&SeekRing.Num()>14;I--) if (Group(SeekRing[I])!=2&&SeekRing[I]!=S->Seek) SeekRing.RemoveAt(I); // but never what is his own: his bag lay two kilometres off and was not in the ring
-		static const FName First[]={"Fiber","Branch","CopperOre","IronOre","Clay","Coal","Oil","Stone"},After[]={"Water","Stream","Station","Side1","FirRing"},Last[]={"Home","Boat","Truck","Friends","Bag","Mark"};
+		static const FName First[]={"Fiber","Branch","CopperOre","IronOre","Clay","Coal","Oil","Stone"},After[]={"Water","Stream","Station","Side1","FirRing"},Last[]={"Mate","Home","Boat","Truck","Friends","Bag","Mark"};
 		auto Place=[&](FName Kind)
 		{
 			for (int32 I=0;I<UE_ARRAY_COUNT(First);I++) if (First[I]==Kind) return I;

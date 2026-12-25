@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/GameUserSettings.h"
+#include "Misc/SecureHash.h"
 #include "WWSettings.generated.h"
 
 /** The engine's saved video settings plus the few of our own. Lives in GameUserSettings.ini. */
@@ -69,6 +70,20 @@ public:
 	/** Keys the player moved, as "Crouch=LeftControl"; an action that is not listed is on its default key. */
 	UPROPERTY(config) TArray<FString> KeyBinds;
 	bool KeysChanged = false; // the character maps its keys again
+	/** Two in one world: what the friend reads over this player's head, the address called last, and by what a friend's save knows this PC. */
+	UPROPERTY(config) FString Nickname;
+	UPROPERTY(config) int32 Jacket = 0; // 0 to 5: what the friend sees this player in (GXJackets)
+	UPROPERTY(config) FString LastCall;
+	UPROPERTY(config) FString CoopKey;
+	/** Talking to them: 0 while the key is held, 1 always, 2 not at all. */
+	UPROPERTY(config) int32 TalkMode = 0;
+	UPROPERTY(config) float TalkVolume = .5f; // the own microphone; .5 leaves it as it is
+	UPROPERTY(config) float FriendVolume = 1.f;
+	UPROPERTY(config) bool bTalkTold = false; // that nothing is recorded
+	FString Nick() const;
+	const FString& PersonKey(); // a secret between this PC and our switchboard: it owns the name
+	FString PersonId() { return FMD5::HashAnsiString(*(TEXT("friend:") + PersonKey())); } // and what a friend's save may know
+	static FString Clean(const FString& Name);
 	/** 0 until the first-run defaults have been written. */
 	UPROPERTY(config) int32 DefaultsVersion = 0;
 

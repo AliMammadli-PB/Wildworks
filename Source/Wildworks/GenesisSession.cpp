@@ -1,4 +1,6 @@
 #include "GenesisSession.h"
+#include "GenesisCoop.h"
+#include "WWText.h"
 #include "Async/Async.h"
 #include "HAL/FileManager.h"
 #include "ImageUtils.h"
@@ -85,7 +87,8 @@ UStaticMesh* UGenesisSession::Model(FName K)
 	static const bool Free=FParse::Param(FCommandLine::Get(),TEXT("wwmannequin")); // dev: pictures anyone may look at show none of the bought models
 	if (Free&&K.ToString().StartsWith(TEXT("Trail"))) return Model(K=="TrailStone"?FName("Stone"):K=="TrailLeaf"?FName("Leaf"):FName("Wood"));
 	FString Path=TEXT("/Game/Genesis/FieldKit/StaticMeshes/GX_")+K.ToString();
-	if (K=="Open"||K=="Grip"||K=="Forearm") Path=TEXT("/Game/Genesis/Hands/StaticMeshes/GX_")+K.ToString(); // real hands, see Art/blender/hands.py
+	if (K=="Open"||K=="Grip"||K=="Forearm") // the first pair of hands (Art/blender/hands.py), from before there was a body: the public game goes without (docs/ASSET_LICENSES.md)
+		return Models.Add(K,LoadObject<UStaticMesh>(nullptr,*FString::Printf(TEXT("/Game/Genesis/Hands/StaticMeshes/GX_%s.GX_%s"),*K.ToString(),*K.ToString()),nullptr,LOAD_NoWarn|LOAD_Quiet)).Get();
 	if (K=="Cube"||K=="Cylinder"||K=="Sphere") Path=TEXT("/Engine/BasicShapes/")+K.ToString();
 	if(K=="TrailStone")Path=TEXT("/Game/Megascans/3D_Assets/SmallStonesPack/SM_SmallStonesPack_03");
  if(K=="TrailLeaf")Path=TEXT("/Game/Megascans/3D_Plants/DeadLeaves/SM_DeadLeaves_02");
@@ -238,6 +241,7 @@ static bool GXWritten() // waits for the one under way; did it go well?
 }
 bool UGenesisSession::Save(bool Wait,const TCHAR* Aside,int32 To)
 {
+	if (bGuest) {FGXCoop::Get().Me();return true;} // the friend's PC keeps it
 	if (!bReady||NoSave||Title||!S||!IsValid(C->Inventory)) return false;
 	if (!To) To=SlotNo;
 	S->Bag=C->Inventory->GetStacks();
@@ -297,7 +301,17 @@ void UGenesisSession::Begin(AWWCharacter* Owner)
 	SlotNo=FMath::Clamp(FCString::Atoi(URL.GetOption(TEXT("gxslot="),TEXT("1"))),1,SlotCount);
 	const FString File=SlotFile(Slot,SlotNo);
 	if (URL.HasOption(TEXT("gxfresh")) && !NoSave) {WipeSave(File,Book);WipeSave(File+TEXT("_BeforeDeparture"),Book);IFileManager::Get().Delete(*PictureFile(SlotNo),false,true,true);} // the place is empty, or was given up on the page
-	if (!Factory && !TestWeather && !Arg(TEXT("gxnew")) && !Arg(TEXT("gxtest")))
+	auto& Co=FGXCoop::Get();
+	Co.Here=this;
+	if ((Title||!NoSave)&&!FApp::IsUnattended()) Co.Watch();
+	if (URL.HasOption(TEXT("gxguest")))
+	{
+		bGuest=NoSave=true;
+		S=Cast<UGenesisSave>(UGameplayStatics::LoadGameFromMemory(Co.World));
+		if (S) S->Catalog=Book;
+		if (!S||!S->Validate()) {S=nullptr;UE_LOG(LogTemp,Error,TEXT("GENESIS co-op: the friend's world cannot be read"));Co.Leave(WWT(TEXT("The friend's world could not be read")));return;}
+	}
+	else if (!Factory && !TestWeather && !Arg(TEXT("gxnew")) && !Arg(TEXT("gxtest")))
 	{
 		S=ReadSave(URL.HasOption(TEXT("gxbefore"))?File+TEXT("_BeforeDeparture"):File,Book);
 		if (!S && HasSave(File)) NoSave=true;

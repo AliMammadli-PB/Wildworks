@@ -10,6 +10,7 @@ class AStaticMeshActor;
 namespace WWChess {struct FMove;}
 class UStaticMeshComponent;
 class UAudioComponent;
+struct FGXLobbyRow;
 
 // The interface palette, from docs/brand-guidelines.md. One accent (Ember); Moss and Rust only say can / cannot.
 namespace GXC
@@ -36,6 +37,10 @@ struct FGXVisual
 	TArray<TWeakObjectPtr<class UStaticMeshComponent>> Leaves;TArray<float> Ajar; // the doors of the player's house, the front one first, and how far each is open
 	float Drill=0,Ride=0; // how far it is through one bite, and how far the trough has run; or how far down ram or gate, and guard, are; all 0 to 1. Of the oil well: the angle of its crank, and how fast that turns, 0 to 1. Of the big generator: Ride 1 while it runs, Pace how far it has run up, Fresh how long since it began or ended, Newest when it last gave power
 };
+struct FGXNews;
+struct FGXTruth;
+struct FGXStand;
+struct FGXMate;
 struct FGXPickup
 {
 	int32 Id;
@@ -76,6 +81,7 @@ public:
 	UPROPERTY() TObjectPtr<class UPoseableMeshComponent> Figure; // and whole, in the suit window; only the supplied character
 	bool bOwnHands=false; // the supplied character: its own gloved hands hold the tools
 	void MakeBody();
+	TSharedPtr<FGXBody> BonesOf(class USkeletalMesh* Skin,bool Own,float& Lift);
 	void PoseFigure(const FQuat& Turn);
 	void PoseBody(float Dt,const FTransform* Grip,const bool* Shown,const bool* OnShaft,bool Seen);
 	void MeasureHands(float& Held);
@@ -114,6 +120,7 @@ public:
 	UPROPERTY() TObjectPtr<UAudioComponent> NightLoop;
 	UPROPERTY() TObjectPtr<UAudioComponent> BreathLoop;
 	UPROPERTY() TObjectPtr<UAudioComponent> Radio;
+	UPROPERTY() TObjectPtr<UAudioComponent> MateVoice; // the friend, talking (WWTalk)
 	TArray<FGXVisual> Bodies;
 	TArray<FGXVisual> Lines;
 	TArray<FGXPickup> Items;
@@ -342,9 +349,10 @@ public:
 	float EatLife=0; // his health a frame ago
 	FVector EatAlong=FVector::UpVector; // the way the stick in the left hand points, seen from the eyes
 	void Hunt(class AWWAnimal* A);
+	void Carve(int32 N,int32 Skins); // what a beast gives
 	bool Prey(FVector Eye,FVector Way,double Far); // strikes the animal that stands in the way of a blow
 	class AWWAnimal* SpawnBeast(FRandomStream& R,double Away);
-	class AWWAnimal* Breed(EWWAnimal Kind,FVector P,float Heading,class AWWAnimal* Dam=nullptr);
+	class AWWAnimal* Breed(EWWAnimal Kind,FVector P,float Heading,class AWWAnimal* Dam=nullptr,bool bKid=false);
 	void Berries();
 	void Lend(FVector At,double Reach,int32 Most);
 	void ValeTrees();
@@ -394,7 +402,7 @@ public:
 	int32 PhotoShot=0; // frames since the button: the words leave the screen before the picture is taken
 	FString PhotoFile;
 	// GenesisDeath.cpp: the end, the bag that is left there, and the way back to the last save.
-	bool Alive() const {return Dead<=0&&Waking<=0;}
+	bool Alive() const {return Dead<=0&&Waking<=0&&Faint<=0;}
 	void Die(FName By);
 	void Restore();
 	void Revive();
@@ -405,7 +413,17 @@ public:
 	void DeadClick(float X,float Y,float W);
 	void DeadChoose(int32 Row);
 	bool DrawDead(AWWHUD& H,float W,float K);
+	FString WhoseBag(const FGXUnit& D) const; // the friend's name, if it is not the player's own
 	void DeathTest();
+	// With a friend in the world one lies for a minute first, and can be helped up.
+	bool Faints(FName By);
+	void LetGo(); // of everything the hands were at
+	void Raised();
+	bool ByFallen() const; // the friend lies within reach
+	void DrawFaint(AWWHUD& H,float W,float K);
+	float Faint=0,Lifting=0;
+	FName FaintBy;
+	bool bLost=false,bFellThere=false; // nobody comes; the friend is known to lie
 	float Dead=0,Waking=0,FadeIn=0; // seconds since the fall; seconds in the dark on the way back; how much of the dark is left
 	float SinceAuto=0;
 	int32 DeadRow=0,Dropped=0; // the button chosen; how many things the bag holds
@@ -701,6 +719,20 @@ public:
 	// The menu that Escape opens (GenesisMenu.cpp): C->bMenu is on; the pause page, or with bSettings the settings. On the title screen only the settings.
 	bool bSettings=false;
 	int32 PauseRow=0;
+	// Playing together (GenesisLobby.cpp): over the title screen, or over the pause page.
+	bool bLobby=false,LobbyElse=false; // LobbyElse: on the second button of the row
+	FString LobbyAt,LobbySaid,LobbyAsk;
+	double LobbyUntil=0,LobbyAskAt=-9;
+	float LobbyWide=1920;
+	void OpenLobby(bool bOpen);
+	bool LobbyKey(int32 Key);
+	void LobbyClick(float X,float Y,float W);
+	void DrawLobby(AWWHUD& H,float W,float K);
+	TArray<FGXLobbyRow> LobbyRows();
+	void LobbyLay(TArray<FGXLobbyRow>& Rows,float W) const;
+	void LobbyTell(const FString& Text);
+	bool LobbySure(const FString& Id) const;
+	bool LobbyAsks(const FString& Id);
 	bool MenuKey(int32 Key);
 	void MenuClick(float X,float Y,float W);
 	void PauseChoose();
@@ -871,6 +903,12 @@ public:
 	UPROPERTY() TArray<TObjectPtr<class UMaterialInterface>> TyreMarks; // on earth, on snow
 	TArray<FGXRig> Rigs; // one for each of S->Trucks
 	int32 Driving=-1;
+	float IdleFor=0;
+	FVector IdleAt=FVector::ZeroVector;
+	FRotator IdleView=FRotator::ZeroRotator;
+	bool bRides=false; // beside the friend, who has the wheel or the oar
+	bool Steers(int32 I) const {return I==Driving&&!bRides;}
+	bool MateDrives(FVector Seat) const; // the friend sits there
 	// GenesisSelf.cpp: Ali, the one who is played, talks to himself
 	struct FGXSelf{const TCHAR* Id;const TCHAR* On;bool Once;bool Rude;bool Half;bool Lost;const TCHAR* Az;const TCHAR* En;const TCHAR* Tr;}; // Half: one of a strong and a calm line; Lost: not once the friends have answered
 	static const TArray<FGXSelf>& SelfLines();
@@ -882,6 +920,7 @@ public:
 	void SelfTick(float Dt);
 	void SelfBreak(float Fade);
 	void DrawSelf(AWWHUD& H,float W);
+	FString SelfWords() const; // what he is saying just now
 	void SelfTest();
 	void DevClayAndSound();
 	UPROPERTY() TObjectPtr<UAudioComponent> SelfVoice;
@@ -997,6 +1036,17 @@ public:
 	void ChessSlide(WWChess::FMove M,bool bSlides);
 	void ChessDraw(AWWHUD& H);
 	void ChessFlat(AWWHUD& H,const FVector2D& Mouse,int32& On); // the board as it is drawn over the picture, with its own panel
+	void ChessMood(float Dt); // what he thinks of the game while he plays it, aloud
+	// GenesisCoach.cpp: a game that has been played is gone through, on the same flat board
+	void ChessStudy(const FString& File); // empty: the one that has just been played here
+	void ChessTeach(float Dt);
+	void ChessGo(int32 Ply,bool bTold);   // to the position after so many moves
+	void ChessTry(WWChess::FMove M,bool bSlides);
+	bool ChessAsk(int32 Which);           // a button; true: it was one of its own
+	void ChessOld();                      // looks for the games that are kept
+	void ChessMarks(struct FGXPaint& P);  // arrows and badges on the board, and the bar beside it
+	void ChessReview(AWWHUD& H,struct FGXPaint& P,const FVector2D& Mouse,int32& On);
+	void ChessBubble(struct FGXPaint& P,const FString& Who,const FString& Said); // beside the flat board
 	FVector RoomOf(FName K,FVector Where,const FQuat& R,FVector& Middle) const; // the half size of the box that has to be free for it, and the middle of that
 	const FGXUnit* PieceOf(int32 Id) const; // of what stands or is planned
 	template<class F> void EachPiece(F Do) const {for (const auto& U:S->Units) Do(U);for (const auto& P:S->Sites) Do(P.U);}
@@ -1356,6 +1406,27 @@ public:
 	TArray<TWeakObjectPtr<USkeletalMeshComponent>> FriendsIn; // Nigar and Rauf in their boat; FriendsAt: where in their clip
 	int32 LensLook=0;
 	FVector BerthAt=FVector::ZeroVector,BerthFrom=FVector::ZeroVector;
+	// Two in one world (GenesisCoop.cpp). A guest plays in the friend's world: it is kept on the friend's PC, and nothing of it here.
+	bool bGuest=false;
+	TArray<uint8> WorldFor(const FString& Who,const FString& Called);
+	void Learn(FGXNews& N,TArray<FWWStack>& Owe);
+	void Right(FGXTruth& T);
+	void Replay(FVector Tree,FVector At,FVector From);
+	void PruneAt(FVector P);
+	void DropUnit(int32 I);
+	FGXStand Standing() const;
+	void SkipNight();
+	void DrawCoop(AWWHUD& H,float W,float K);
+	void Picked(FName What,int32 Way);
+	FString PickSays(FName What,int32 Way) const;
+	void CoopTest();
+	void CoopPlay(float Dt);
+	TWeakObjectPtr<AActor> Mate; // the friend, as they are seen here (GenesisArms.cpp)
+	UPROPERTY() TObjectPtr<class UPoseableMeshComponent> MateBody;
+	UPROPERTY() TObjectPtr<UStaticMeshComponent> MateTool;
+	UPROPERTY() TObjectPtr<class UPointLightComponent> MateLamp;
+	TSharedPtr<FGXMate> MateRig;
+	void MateTick(float Dt);
 	void Feedback(const FString& Text) { Toast=Text; ToastTime=3.f; ToastSum.Reset(); }
 	FString WhyNot(const FGenesisDef& D) const; // in words: what keeps it from being made here and now
 	bool CanMake(const FGenesisDef& D,bool Charge=false);

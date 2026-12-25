@@ -1,6 +1,7 @@
 // The wide valley round the first wood: its trees, the rich beds far out, the animals and berries that feed the player, hunger,
 // and the eight places the crew left behind, each with a note by Sevda Quliyeva and another way to make something.
 #include "GenesisSession.h"
+#include "GenesisCoop.h"
 #include "WWAnimal.h"
 #include "WWCharacter.h"
 #include "WWInventoryComponent.h"
@@ -914,13 +915,13 @@ void UGenesisSession::Listen(int32 Site)
 }
 
 // ---- animals and berries
-AWWAnimal* UGenesisSession::Breed(EWWAnimal Kind,FVector P,float Heading,AWWAnimal* Dam)
+AWWAnimal* UGenesisSession::Breed(EWWAnimal Kind,FVector P,float Heading,AWWAnimal* Dam,bool bKid)
 {
 	const FTransform At(FRotator(0,Heading,0),P);
 	auto* A=C->GetWorld()->SpawnActorDeferred<AWWAnimal>(AWWAnimal::StaticClass(),At,nullptr,nullptr,ESpawnActorCollisionHandlingMethod::AlwaysSpawn);
 	A->Kind=Kind;
 	A->bWild=true;
-	A->Mother=Dam;
+	A->Mother=Dam;A->bYoung=bKid;
 	A->FinishSpawning(At);
 	Beasts.Add(A);
 	return A;
@@ -967,6 +968,7 @@ bool UGenesisSession::Prey(FVector Eye,FVector Way,double Far)
 void UGenesisSession::Hunt(AWWAnimal* A)
 {
 	C->Jolt(1.8f);C->Sound(C->SwishSounds,.6f);
+	if (A->bEcho) FGXCoop::Get().Claim(*A); // whoever strikes it has it from now on
 	{
 		const FVector Side1=A->GetActorLocation()+FVector(0,0,A->Middle())+(C->GetActorLocation()-A->GetActorLocation()).GetSafeNormal2D()*A->Girth()*.4f;
 		Clatter(TEXT("hide_hit"),3,TEXT("impact_generic_light"),3,Side1,.8f,1.f,true);
@@ -975,10 +977,13 @@ void UGenesisSession::Hunt(AWWAnimal* A)
 	if (!A->Struck(C->GetActorLocation())) {Self("hunt.hit");return;} // it runs, wounded
 	if (A->Kind==EWWAnimal::Wolf) for (const auto& B:Beasts) if (B.IsValid()&&B->Kind==EWWAnimal::Wolf) B->Leave(120); // the others have seen enough for tonight
 	if(!Self("first.kill")&&S->Seen.Contains("Self.first.kill"))Self("hunt.kill");
-	const int32 N=A->Meat();
+	const int32 N=A->Meat(),Skins=A->Hide();
+	if (FGXCoop::Get().Kill(*A,N,Skins)) Carve(N,Skins);
+}
+void UGenesisSession::Carve(int32 N,int32 Skins)
+{
 	Stow("Meat",N);
 	S->Did("Meat",N);
-	const int32 Skins=A->Hide();
 	if (Skins&&S->Def("Hide")) {Stow("Hide",Skins);S->Did("Hide",Skins);}
 	C->Sound(C->PickSounds,.9f);
 	Feedback(FString::Printf(TEXT("+%d   %s%s      %s"),N,*Name("Meat"),*(Skins?FString::Printf(TEXT("      +%d   %s"),Skins,*Name("Hide")):FString()),*GX("Tonqalda E ilə qızart","Roast it at a campfire with E","Kamp ateşinde E ile kızart")));
@@ -1139,11 +1144,11 @@ void UGenesisSession::WildTick(float Dt)
 	{
 		// They come and go with the air, one at a time and out of sight.
 		BeastClock=0;
-		if (AWWIsland::Of(C)) for (int32 I=Beasts.Num()-1;I>=0;I--) if (Beasts[I].IsValid()&&!Beasts[I]->bDead&&FVector::Dist2D(Beasts[I]->GetActorLocation(),C->GetActorLocation())>32000) {Beasts[I]->Destroy();Beasts.RemoveAt(I);} // left behind
+		if (AWWIsland::Of(C)) for (int32 I=Beasts.Num()-1;I>=0;I--) if (Beasts[I].IsValid()&&!Beasts[I]->bDead&&!Beasts[I]->bEcho&&FVector::Dist2D(Beasts[I]->GetActorLocation(),C->GetActorLocation())>32000) {Beasts[I]->Destroy();Beasts.RemoveAt(I);} // left behind
 		for (int32 More=Herd()-Beasts.Num();AWWIsland::Of(C)&&More>3;More-=2) SpawnBeast(Wilds,9000);
 		if (Beasts.Num()<Herd()) SpawnBeast(Wilds,9000);
 		else if (Beasts.Num()>Herd())
-			for (int32 I=0;I<Beasts.Num();I++) if (Beasts[I].IsValid()&&!Beasts[I]->bDead&&FVector::Dist2D(Beasts[I]->GetActorLocation(),C->GetActorLocation())>9000) {Beasts[I]->Destroy();Beasts.RemoveAt(I);break;}
+			for (int32 I=0;I<Beasts.Num();I++) if (Beasts[I].IsValid()&&!Beasts[I]->bDead&&!Beasts[I]->bEcho&&FVector::Dist2D(Beasts[I]->GetActorLocation(),C->GetActorLocation())>9000) {Beasts[I]->Destroy();Beasts.RemoveAt(I);break;}
 	}
 }
 

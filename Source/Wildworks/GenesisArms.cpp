@@ -6,15 +6,19 @@
 // ponytail: the states are blended here in code, not in an Animation Blueprint asset; an anim graph cannot be built
 // without the editor open. Move it to a Blueprint if designers need to edit it.
 #include "GenesisSession.h"
+#include "GenesisCoop.h"
 #include "WWCharacter.h"
 #include "WWIsland.h"
+#include "WWSound.h"
 #include "WWStream.h"
 #include "TwoBoneIK.h"
 #include "Animation/AnimSequence.h"
 #include "Animation/Skeleton.h"
 #include "Camera/CameraComponent.h"
 #include "Components/CapsuleComponent.h"
+#include "Components/PointLightComponent.h"
 #include "Components/StaticMeshComponent.h"
+#include "Engine/StaticMeshActor.h"
 #include "Components/PoseableMeshComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Engine/SkeletalMesh.h"
@@ -216,23 +220,12 @@ static void Wrap(const FGXBody& B,float Handle,FGXPose& To,FVector2D Centre)
 	}
 }
 
-void UGenesisSession::MakeBody()
+/** The bones of a body as the clips move them: how it stands in the T pose, where its hands and fingers are, and how they close. Own: the clips' own mannequin.
+Lift: how much lower its neck is than the mannequin's, which the view was set up on. */
+TSharedPtr<FGXBody> UGenesisSession::BonesOf(USkeletalMesh* Skin,bool Own,float& Lift)
 {
-	if(FParse::Param(FCommandLine::Get(),TEXT("wwoldhands")))return;
-	// The player's character (Tools/character_import.py; its licence keeps it out of the repository) brings its own clothes,
-	// gloves and hands. Without it, the owner's MetaHuman body and its techwear outfit (Content/Outfits, not in the repository; Tools/outfit_import.py
-	// makes the outfit's mesh). Without them, or with -wwmannequin, the library's own mannequin.
-	const bool Plain=FParse::Param(FCommandLine::Get(),TEXT("wwmannequin"));
-	auto* Skin=Plain?nullptr:LoadObject<USkeletalMesh>(nullptr,TEXT("/Game/Genesis/Character/Survivor.Survivor"),nullptr,LOAD_NoWarn|LOAD_Quiet);
-	bOwnHands=Skin!=nullptr;
-	if(!Skin&&!Plain)Skin=LoadObject<USkeletalMesh>(nullptr,TEXT("/Game/Outfits/techwearOutfit/techwearOutfit/Meshes/bodyShapeG_CombinedSkelMesh.bodyShapeG_CombinedSkelMesh"));
-	auto* Wear=Skin&&!bOwnHands?LoadObject<USkeletalMesh>(nullptr,TEXT("/Game/Genesis/Outfit/Techwear.Techwear")):nullptr;
-	const bool Own=!Skin; // the mannequin is the clips' own rig
-	if(!Skin)Skin=LoadObject<USkeletalMesh>(nullptr,TEXT("/Game/Genesis/Arms/UAL2/UAL2/SkeletalMeshes/UAL2.UAL2"));
-	if(!Skin)return;
-	float Lift=0; // how much lower this body's neck is than the mannequin's, which the view was set up on
-	Rig=MakeShared<FGXBody>();
-	auto& B=*Rig;
+	auto Made=MakeShared<FGXBody>();
+	auto& B=*Made;
 	const auto& Ref=Skin->GetRefSkeleton();
 	const int N=Ref.GetNum();
     B.Feet[0]=Ref.FindBoneIndex(TEXT("foot_r"));
@@ -297,7 +290,7 @@ void UGenesisSession::MakeBody()
 				}
 			}
 		}
-	if(B.RestCS.Num()!=N){Rig.Reset();return;}
+	if(B.RestCS.Num()!=N)return nullptr;
 	static const TCHAR* First[]={TEXT("Idle_Loop"),TEXT("Walk_Loop"),TEXT("Jog_Fwd_Loop"),TEXT("Sprint_Loop"),TEXT("Jump_Start"),TEXT("Jump_Loop"),TEXT("Jump_Land"),
 		TEXT("Crouch_Idle_Loop"),TEXT("Crouch_Fwd_Loop"),TEXT("PickUp_Table"),TEXT("Interact"),TEXT("Punch_Jab"),TEXT("Punch_Cross"),TEXT("Sword_Idle"),TEXT("Swim_Idle_Loop"),TEXT("Swim_Fwd_Loop")};
 	static const TCHAR* Second[]={TEXT("Slide_Start"),TEXT("Slide_Loop"),TEXT("TreeChopping_Loop"),TEXT("Farm_Harvest")};
@@ -305,7 +298,7 @@ void UGenesisSession::MakeBody()
 	for(auto* Name:Second)Load(2,Name);
 	for(auto& [Name,K]:B.Clips)if(auto* R=Rests.Find(K.Seq->GetSkeleton()))K.Rest=*R;
 	for(auto It=B.Clips.CreateIterator();It;++It)if(!It.Value().Rest.Num())It.RemoveCurrent();
-	if(!B.Clips.Contains("Idle_Loop")){Rig.Reset();return;}
+	if(!B.Clips.Contains("Idle_Loop"))return nullptr;
 	auto Bone=[&](const TCHAR* Name){return Ref.FindBoneIndex(Name);};
 	B.Pelvis=Bone(TEXT("pelvis"));B.Neck=Bone(TEXT("neck_01"));
 	const int Spine=Bone(TEXT("spine_01"));
@@ -318,7 +311,7 @@ void UGenesisSession::MakeBody()
 		for(auto* Name:{TEXT("index"),TEXT("middle"),TEXT("ring"),TEXT("pinky"),TEXT("thumb")})
 			for(int K=1;K<4;K++)if(const int I=Bone(*FString::Printf(TEXT("%s_%02d_%s"),Name,K,E));I>=0)B.Digits[Side].Add(I);
 		const int Hand=B.Arm[Side][2],Knuckle=Bone(*FString::Printf(TEXT("middle_01_%s"),E));
-		if(Hand<0||Knuckle<0||B.Arm[Side][0]<0||B.Arm[Side][1]<0){Rig.Reset();return;}
+		if(Hand<0||Knuckle<0||B.Arm[Side][0]<0||B.Arm[Side][1]<0)return nullptr;
 		// What a hand holds, in the T pose: X along the fingers, Z out of the fist on the first finger's side, the
 		// middle of the palm 3 cm under the knuckles' line. GenesisPose gives each grip in this same frame.
 		const FVector At=B.RestCS[Hand].GetLocation(),Along=B.RestCS[Knuckle].GetLocation()-At;
@@ -401,6 +394,28 @@ void UGenesisSession::MakeBody()
 	}
 	Wrap(B,1.5f,B.Fist,FVector2D(1.85,0));
 	Wrap(B,1.5f,B.WideGrip,FVector2D(1.65,.30));
+	return Made;
+}
+
+void UGenesisSession::MakeBody()
+{
+	if(FParse::Param(FCommandLine::Get(),TEXT("wwoldhands")))return;
+	// The player's character (Tools/character_import.py; its licence keeps it out of the repository) brings its own clothes,
+	// gloves and hands. Without it, the owner's MetaHuman body and its techwear outfit (Content/Outfits, not in the repository; Tools/outfit_import.py
+	// makes the outfit's mesh). Without them, or with -wwmannequin, the library's own mannequin.
+	const bool Plain=FParse::Param(FCommandLine::Get(),TEXT("wwmannequin"));
+	auto* Skin=Plain?nullptr:LoadObject<USkeletalMesh>(nullptr,TEXT("/Game/Genesis/Character/Survivor.Survivor"),nullptr,LOAD_NoWarn|LOAD_Quiet);
+	bOwnHands=Skin!=nullptr;
+	if(!Skin&&!Plain)Skin=LoadObject<USkeletalMesh>(nullptr,TEXT("/Game/Outfits/techwearOutfit/techwearOutfit/Meshes/bodyShapeG_CombinedSkelMesh.bodyShapeG_CombinedSkelMesh"));
+	auto* Wear=Skin&&!bOwnHands?LoadObject<USkeletalMesh>(nullptr,TEXT("/Game/Genesis/Outfit/Techwear.Techwear")):nullptr;
+	const bool Own=!Skin; // the mannequin is the clips' own rig
+	if(!Skin)Skin=LoadObject<USkeletalMesh>(nullptr,TEXT("/Game/Genesis/Arms/UAL2/UAL2/SkeletalMeshes/UAL2.UAL2"));
+	if(!Skin)return;
+	float Lift=0;
+	Rig=BonesOf(Skin,Own,Lift);
+	if(!Rig)return;
+	auto& B=*Rig;
+	const int N=B.Parent.Num();
 	Body=NewObject<UPoseableMeshComponent>(C);
 	Body->AddTickPrerequisiteActor(C); // C's tick sets the pose and puts the tool in place; drawn before it the hands hung a frame behind the axe
 	Body->SetupAttachment(C->GetCapsuleComponent());
@@ -827,6 +842,181 @@ void UGenesisSession::PoseBody(float Dt,const FTransform* Grip,const bool* Shown
 	if(B.Neck>=0)P[B.Neck].SetScale3D(FVector(.001)); // the camera is the head
 	for(int I=0;I<P.Num()&&I<Body->BoneSpaceTransforms.Num();I++)Body->BoneSpaceTransforms[I]=P[I];
 	Body->MarkRefreshTransformDirty();
+}
+
+// ---- the friend (GenesisCoop.cpp): the same body and the same clips, moved by what their PC tells twenty times a second
+extern FTransform GXInHand(FName Tool);
+extern UPointLightComponent* GXLight(AActor* On,USceneComponent* To,FVector At,float Candela,float Reach,FLinearColor Tint);
+struct FGXMate
+{
+	FVector At=FVector::ZeroVector;
+	float Yaw=0,Phase=0,Idle=0,Duck=0,Swim=0,Air=0,Act=0,Lie=0,Pitch=0,Climb=0,Tilt=0;
+	FName Doing,Tool;
+	FGXPose Pose,Next;
+	TSharedPtr<FGXBody> Bones; // their own; none while they wear the player's body
+};
+// The jackets (UWWUserSettings::Jacket). Orange and blue are not among them: those are Nigar's and Rauf's.
+// The cloth in the picture is grey, .28 on the mean: each is the colour wanted over that.
+static const FLinearColor GXJackets[]={{.36f,.61f,.18f},{1.07f,.125f,.107f},{1.64f,.96f,.125f},{.71f,.71f,.75f},{.46f,.25f,.125f},{.46f,.16f,.71f}};
+void UGenesisSession::MateTick(float Dt)
+{
+	const auto& Co=FGXCoop::Get();
+	if (!Co.Two()||Co.TheyAt<=0||!Rig||!Shade)
+	{
+		if (Mate.IsValid()) Mate->Destroy();
+		bFellThere=false;Mate.Reset();MateRig.Reset();MateBody=nullptr;MateTool=nullptr;MateLamp=nullptr;
+		return;
+	}
+	const auto& They=Co.They;
+	if (!Mate.IsValid())
+	{
+		// A person of their own (Tools/people_import.py), in the jacket they chose. Without it: the player's body once more.
+		auto* Look=LoadObject<USkeletalMesh>(nullptr,TEXT("/Game/Genesis/People/GX_Mate.GX_Mate"),nullptr,LOAD_NoWarn|LOAD_Quiet);
+		float Lower=0;
+		TSharedPtr<FGXBody> Bones;
+		if (Look) Bones=BonesOf(Look,false,Lower);
+		USkinnedAsset* Wears=Shade->GetSkinnedAsset();
+		if (Bones) Wears=Look;
+		auto* A=C->GetWorld()->SpawnActor<AActor>();
+		if (!A) return;
+		auto* Root=NewObject<USceneComponent>(A);
+		A->SetRootComponent(Root);Root->RegisterComponent();
+		MateBody=NewObject<UPoseableMeshComponent>(A);
+		MateBody->SetSkinnedAssetAndUpdate(Wears);
+		if (!Bones) for (int32 I=0;I<Shade->GetNumMaterials();I++) MateBody->SetMaterial(I,Shade->GetMaterial(I));
+		else for (int32 I=0;I<MateBody->GetNumMaterials();I++)
+			if (auto* Cloth=MateBody->GetMaterial(I);Cloth&&Cloth->GetName().Contains(TEXT("Jacket")))
+			{
+				auto* Dyed=UMaterialInstanceDynamic::Create(Cloth,A);
+				Dyed->SetVectorParameterValue("Tint",GXJackets[FMath::Clamp(Co.Jacket,0,int32(UE_ARRAY_COUNT(GXJackets))-1)]);
+				MateBody->SetMaterial(I,Dyed);
+			}
+		MateBody->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		MateBody->SetGenerateOverlapEvents(false);
+		MateBody->SetupAttachment(Root);
+		MateBody->SetRelativeRotation(FRotator(0,-90,0)); // it faces +Y and stands on its origin
+		MateBody->RegisterComponent();
+		MateTool=NewObject<UStaticMeshComponent>(A);
+		MateTool->SetMobility(EComponentMobility::Movable);
+		MateTool->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		MateTool->SetupAttachment(MateBody);
+		MateTool->RegisterComponent();
+		MateLamp=GXLight(A,Root,FVector(34,30,95),11,1600,FLinearColor(1,.66f,.34f));
+		Mate=A;
+		MateRig=MakeShared<FGXMate>();
+		MateRig->At=They.At;MateRig->Yaw=They.Yaw;MateRig->Bones=Bones;
+		UE_LOG(LogTemp,Display,TEXT("GENESIS friend's body: %s, %d bones, jacket %d"),*Wears->GetName(),Bones?Bones->Parent.Num():Rig->Parent.Num(),Co.Jacket);
+	}
+	auto& M=*MateRig;
+	const auto& B=M.Bones?*M.Bones:*Rig;
+	// Where they are by now, from where they were and how they went; what is still off is made good over a few frames.
+	const double Old=FMath::Min(FPlatformTime::Seconds()-Co.TheyAt,.25);
+	const FVector Want=They.At+They.Go*Old;
+	M.At=FVector::DistSquared(M.At,Want)>600.*600?Want:FMath::VInterpTo(M.At,Want,Dt,14);
+	if (They.Bits&FGXStand::Drives) // held by what carries them, not a step behind it
+	{
+		const float Tall=C->GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
+		if (Vessel.IsValid()&&FVector::DistSquared2D(Vessel->GetActorLocation(),They.At)<500.*500) M.At+=(Vessel->GetActorLocation()-S->BoatAt)*FVector(1,1,0)*FMath::Min(1.f,Dt*8);
+		for (const auto& R:Rigs) if (R.Body.IsValid()&&FVector::DistSquared2D(R.At,They.At)<500.*500) M.At=R.Body->GetActorTransform().TransformPosition(FVector(-26,-34,84))-FVector(0,0,Tall);
+	}
+	M.Yaw+=FMath::FindDeltaAngleDegrees(M.Yaw,They.Yaw)*FMath::Min(1.f,Dt*12);
+	M.Pitch=FMath::FInterpTo(M.Pitch,FMath::Clamp(They.Pitch,-60.f,55.f),Dt,12);
+	auto Is=[&](uint16 Bit){return (They.Bits&Bit)!=0;};
+	auto Ease=[&](float& Now,bool On,float Rate){Now=FMath::FInterpTo(Now,On?1.f:0.f,Dt,Rate);return Now;};
+	Ease(M.Lie,Is(FGXStand::Lies)||Is(FGXStand::Hurt),4);
+	if (const bool bNow=Is(FGXStand::Hurt);bNow!=bFellThere)
+	{
+		bFellThere=bNow;
+		if (bNow&&Alive())
+		{
+			Self("friend.down");
+			Feedback(FString::Printf(TEXT("%s %s"),*Co.Friend,*Tr(TEXT("yerə yıxıldı. Yanına çat və E düyməsini basılı saxla"),TEXT("is down. Get there and hold E"),TEXT("yere yığıldı. Yanına git ve E tuşunu basılı tut"))));ToastTime=8;
+			C->Sound(C->UiSelect,1.f);
+		}
+	}
+	Mate->SetActorLocationAndRotation(M.At+FVector(0,0,14*M.Lie),FRotator(88*M.Lie,M.Yaw,0));
+	if (MateLamp->IsVisible()!=Is(FGXStand::Lamp)) MateLamp->SetVisibility(Is(FGXStand::Lamp));
+	if (FVector::DistSquared(M.At,C->GetActorLocation())>25000.*25000) return; // a dot on a hillside: it stands as it stood
+
+	const float V=float(They.Go.Size2D());
+	auto Clip=[&](FName Name){return B.Clips.Find(Name);};
+	const float Stops[]={0,.45f*C->WalkSpeed,C->WalkSpeed,C->SprintSpeed};
+	static const FName Gait[]={"Idle_Loop","Walk_Loop","Jog_Fwd_Loop","Sprint_Loop"};
+	int32 G=0;while (G<2&&V>Stops[G+1]) G++;
+	const float W=FMath::Clamp((V-Stops[G])/(Stops[G+1]-Stops[G]),0.f,1.f);
+	const FGXClip *A=Clip(Gait[G]),*Z=Clip(Gait[G+1]);
+	M.Idle+=Dt;
+	const float Before=M.Phase;
+	M.Phase=FMath::Frac(M.Phase+Dt*(Z?FMath::Lerp(G&&A?1/A->Length:1/Z->Length,1/Z->Length,W):1));
+	auto Looped=[&](const FGXClip& K){return &K==Clip(Gait[0])?FMath::Fmod(M.Idle,K.Length):M.Phase*K.Length;};
+	auto& P=M.Pose;
+	P=B.RestLocal;
+	if (A) Sample(B,*A,Looped(*A),P);
+	if (Z&&W>0) {Sample(B,*Z,Looped(*Z),M.Next);Mix(P,M.Next,W);}
+	auto Lay=[&](FName Name,float Time,float Weight,bool Top=false)
+	{
+		if (Weight<=.001f) return;
+		if (const auto* K=Clip(Name)) {Sample(B,*K,Time,M.Next);Mix(P,M.Next,Weight,Top?&B.Upper:nullptr);}
+	};
+	auto Round=[&](FName Name,float Weight){if (const auto* K=Clip(Name)) Lay(Name,FMath::Fmod(M.Idle,K->Length),Weight);};
+	Ease(M.Climb,Is(FGXStand::Climbs),9);
+	const bool bDeep=Is(FGXStand::Under);
+	Round(V>40||M.Climb>.5f?"Crouch_Fwd_Loop":"Crouch_Idle_Loop",FMath::Max(Ease(M.Duck,Is(FGXStand::Duck),9),M.Climb*.6f)); // on a bank the legs push after the hands
+	Round("Jump_Loop",Ease(M.Air,Is(FGXStand::Air)&&!Is(FGXStand::Climbs),11));
+	Round("Swim_Idle_Loop",Ease(M.Swim,Is(FGXStand::Swim)&&!Is(FGXStand::Climbs),6));
+	Round("Swim_Fwd_Loop",M.Swim*.92f*FMath::SmoothStep(20.f,105.f,bDeep?float(They.Go.Size()):V));
+	auto Swivel=[&](int32 Bone,const FQuat& By){FQuat Above=FQuat::Identity;for (int32 Up=B.Parent[Bone];Up>=0;Up=B.Parent[Up]) Above=P[Up].GetRotation()*Above;P[Bone].SetRotation((Above.Inverse()*By*Above*P[Bone].GetRotation()).GetNormalized());};
+	M.Tilt=FMath::FInterpTo(M.Tilt,bDeep&&They.Go.Size()>30?FMath::Asin(float(They.Go.GetSafeNormal().Z)):0.f,Dt,4); // down to the bottom head first
+	if (M.Swim>.001f&&B.Neck>=0) // the clip lies lower than the swimmer's eyes are: the neck is put where it is when he stands
+		if (const int32 Hips=B.Pelvis;Hips>0&&P.IsValidIndex(Hips))
+		{
+			Swivel(Hips,FQuat(FVector::ForwardVector,M.Tilt*M.Swim));
+			FTransform Neck=P[B.Neck];
+			for (int32 Up=B.Parent[B.Neck];Up>=0;Up=B.Parent[Up]) Neck=Neck*P[Up];
+			FTransform Above=FTransform::Identity;
+			for (int32 Up=B.Parent[Hips];Up>=0;Up=B.Parent[Up]) Above=Above*P[Up];
+			P[Hips].AddToTranslation(Above.InverseTransformVector(B.RestCS[B.Neck].GetLocation()-Neck.GetLocation())*M.Swim);
+		}
+	if (M.Climb>.001f) for (int32 Side=0;Side<2;Side++) // one hand after the other over the head, and down to the ribs
+	{
+		const float Beat1=FMath::Frac(M.Idle*.85f+Side*.5f),Down1=Beat1<.6f?FMath::SmoothStep(0.f,.6f,Beat1):1-FMath::SmoothStep(.6f,1.f,Beat1);
+		Swivel(B.Arm[Side][0],FQuat(FVector::ForwardVector,FMath::DegreesToRadians(FMath::Lerp(150.f,55.f,Down1)*M.Climb)));
+		Swivel(B.Arm[Side][1],FQuat(FVector::ForwardVector,FMath::DegreesToRadians(70*Down1*M.Climb)));
+	}
+	const bool Works=They.Long>0&&!They.Doing.IsNone();
+	if (Works) M.Doing=They.Doing;
+	if (Ease(M.Act,Works,12)>0)
+	{
+		const float Part=Works?FMath::Clamp(float(They.Done+FPlatformTime::Seconds()-Co.TheyAt)/They.Long,0.f,1.f):1;
+		const bool Chops=M.Doing=="Chop";
+		const FName Name1=Chops?"TreeChopping_Loop":M.Doing=="Punch"?"Punch_Jab":M.Doing=="Grab"?"PickUp_Table":"Interact";
+		if (const auto* K=Clip(Name1)) // the clip strikes at a quarter of its loop, the tool at 57 % of the blow
+			Lay(Name1,(Chops?FMath::Frac(Part<.57f?FMath::Lerp(.7f,1.27f,Part/.57f):FMath::Lerp(.27f,.7f,(Part-.57f)/.43f)):Part)*K->Length,M.Act,true);
+	}
+	// The head follows the eyes, and the fingers close round what is held.
+	if (B.Neck>=0&&M.Lie<.1f)
+	{
+		FQuat Above=FQuat::Identity;
+		for (int32 Up=B.Parent[B.Neck];Up>=0;Up=B.Parent[Up]) Above=P[Up].GetRotation()*Above;
+		const FQuat Nod(FVector::ForwardVector,FMath::DegreesToRadians(M.Pitch*.7f)); // the body faces +Y: its left and right lie along X
+		P[B.Neck].SetRotation((Above.Inverse()*Nod*Above*P[B.Neck].GetRotation()).GetNormalized());
+	}
+	const bool Tool1=They.Held=="Axe"||They.Held=="Pick"||They.Held=="Hammer",Holds=Tool1&&!Is(FGXStand::Swim)&&!Is(FGXStand::Lies);
+	if (Holds) for (int32 I:B.Digits[0]) P[I].SetRotation((They.Held=="Pick"?B.WideGrip:B.Fist)[I].GetRotation());
+	for (int32 I=0;I<P.Num()&&I<MateBody->BoneSpaceTransforms.Num();I++) MateBody->BoneSpaceTransforms[I]=P[I];
+	MateBody->MarkRefreshTransformDirty();
+	if (MateTool->IsVisible()!=Holds) MateTool->SetVisibility(Holds);
+	if (Holds)
+	{
+		if (M.Tool!=They.Held) {M.Tool=They.Held;MateTool->SetStaticMesh(Model(M.Tool));}
+		FTransform Hand=P[B.Arm[0][2]];
+		for (int32 Up=B.Parent[B.Arm[0][2]];Up>=0;Up=B.Parent[Up]) Hand=Hand*P[Up];
+		FTransform Palm=B.HandInGrip[0];
+		Palm.AddToTranslation(-FVector(1.85,0,-.85));
+		MateTool->SetRelativeTransform(GXInHand(M.Tool)*(Palm.Inverse()*Hand));
+	}
+	if (V>60&&!Is(FGXStand::Air)&&!Is(FGXStand::Swim)&&((Before<.5f)!=(M.Phase<.5f)))
+		if (const auto& Set=V>C->WalkSpeed*1.1f?C->RunSounds:C->StepSounds;!Set.IsEmpty()) WWSay(C,Set[FMath::RandHelper(Set.Num())],M.At,EWWReach::Step,Is(FGXStand::Duck)?.25f:.6f,FMath::FRandRange(.94f,1.06f));
 }
 
 // dev: -gxhands goes through the stances (empty, axe, pick; at rest, drawn back, at the bite, past it, ducked, looking

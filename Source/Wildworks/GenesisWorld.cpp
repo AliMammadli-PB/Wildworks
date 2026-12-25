@@ -31,8 +31,9 @@ bool UGenesisSave::Validate()
 	TSet<int32> IDs;
 	for (auto& U:Units)
 	{
-		if (!Def(U.Kind) || U.Pos.ContainsNaN() || IDs.Contains(U.Id) || U.Id<=0 || U.Id>=NextId) return false;
+		if (!Def(U.Kind) || U.Pos.ContainsNaN() || IDs.Contains(U.Id) || U.Id<=0) return false;
 		IDs.Add(U.Id);
+		NextId=FMath::Max(NextId,U.Id+1); // what a friend has built is numbered far ahead (WorldFor)
 		if (U.Upgrade) {U.Mark=FMath::Max(U.Mark,2);U.Upgrade=false;}
 		U.Mark=FMath::Clamp(U.Mark,1,3);
 	}
@@ -47,6 +48,7 @@ bool UGenesisSave::Validate()
 		else IDs.Add(P.Id);
 	}
 	for (const auto& P:Sites) IDs.Remove(P.U.Id); // no belt may end at one
+	for (const auto& D:Drops) NextId=FMath::Max(NextId,D.Id+1);
 	for (auto& L:Links)
 		if (!IDs.Contains(L.From) || !IDs.Contains(L.To) || !Def(L.Kind) || L.From==L.To) return false;
 	// Saves from before things grew back: their clock starts now.
@@ -179,6 +181,7 @@ void UGenesisSave::Migrate()
 	for (FName K:{FName("Wood"),FName("Rope"),FName("Campfire"),FName("Bed"),FName("Copper"),FName("Windmill")}) Did(K,50);
 	if (Has("Automatic")) for (FName K:{FName("IronOre"),FName("Ingot"),FName("Plate"),FName("CopperOre"),FName("Coal")}) WWStacks::Add(Auto,K,100);
 	Era=Has("FuelGen")?7:Has("CoalGen")?5:Has("Automatic")?4:Has("Ingot")?3:Has("Roof")||Has("Kiln")?2:Has("Axe")?1:0;
+	if (!Heard&&Era>0) Heard=Era+1; // as above, for those whose era has only just been found out
 }
 const FGenesisDef* UGenesisSave::Recipe(const FGXUnit& U) const
 {

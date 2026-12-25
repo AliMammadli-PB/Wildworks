@@ -2,7 +2,9 @@
 // places (GenesisSlots.cpp) are drawn with the same hand (GenesisPaint.h).
 // The settings leave the right side of the screen free: what is changed is seen there at once, in the stopped game itself.
 #include "GenesisPaint.h"
+#include "GenesisCoop.h"
 #include "WWCharacter.h"
+#include "WWLine.h"
 #include "WWSettings.h"
 #include "WWText.h"
 #include "Camera/CameraComponent.h"
@@ -43,7 +45,7 @@ UFont* GXTitleFont()
 // ---- where everything stands. Drawing, clicking and the arrow keys all read it here.
 namespace
 {
-	enum {Resume,SaveGame,LoadGame,Options,Report,TitleScreen,Leave,PauseRows};
+	enum {Resume,Share,SaveGame,LoadGame,Options,Report,TitleScreen,Leave,PauseRows};
 	constexpr double RowsX=96,RowsY=200,RowsWide=1040,RowsEnd=972;
 	struct FGXRow {int32 I;FBox2D B;bool bNarrow;}; // a row of WWSettingRows() and its place; a heading too
 	FBox2D PauseBox(int32 I) {return FBox2D(FVector2D(98,300+64*I),FVector2D(658,364+64*I));}
@@ -110,7 +112,8 @@ void UGenesisSession::PauseChoose()
 	switch (PauseRow)
 	{
 	case Resume: Command(15);break;
-	case SaveGame: OpenSlots(false);break;
+	case Share: OpenLobby(true);break;
+	case SaveGame: if (bGuest) Save(true);else OpenSlots(false);break; // a guest's place is on the friend's PC
 	case LoadGame: OpenSlots(true);break;
 	case Options: OpenSettings(true);break;
 	case Report: C->OpenReport();break;
@@ -283,10 +286,18 @@ void UGenesisSession::DrawPause(AWWHUD& H,float W,float K)
 	if (MouseMoved(H,K,Mouse)) for (int32 I=0;I<PauseRows;I++) if (PauseBox(I).IsInside(Mouse)) PauseRow=I;
 	const FLinearColor Dark=Hex(0x080D10,.95f),Thin=Hex(0x080D10,.34f);
 	P.Across(0,W*.34,0,1080,Dark,Hex(0x080D10,.88f));P.Across(W*.34,W*.6,0,1080,Hex(0x080D10,.88f),Thin);P.Box(W*.6,0,W*.4,1080,Thin);
-	P.Write(GX("Oyun dayanıb","The game is stopped","Oyun durdu"),98,136,26,Copper,TEXT("SemiBold"));
-	P.Write(GX("Fasilə","Paused","Mola"),96,196,84,Text,TEXT("Bold"));
-	const FString Names[]={GX("Oyuna qayıt","Back to the game","Oyuna dön"),GX("Yadda saxla","Save game","Oyunu kaydet"),GX("Oyunu yüklə","Load game","Oyunu yükle"),GX("Ayarlar","Settings","Ayarlar"),GX("Problem bildir","Report a problem","Sorun bildir"),GX("Baş menyu","Main menu","Ana menü"),GX("Oyundan çıx","Quit the game","Oyundan çık")};
+	const auto& Co=FGXCoop::Get();
+	const bool bRuns=Co.Two()&&!Co.bBreak; // with a friend in it the world does not wait for a menu
+	P.Write(bRuns?GX("Oyun davam edir","The game goes on","Oyun devam ediyor"):GX("Oyun dayanıb","The game is stopped","Oyun durdu"),98,136,26,Copper,TEXT("SemiBold"));
+	P.Write(bRuns?GX("Menyu","Menu","Menü"):GX("Fasilə","Paused","Mola"),96,196,84,Text,TEXT("Bold"));
+	const FString Names[]={GX("Oyuna qayıt","Back to the game","Oyuna dön"),GX("Dostunla paylaş / LAN","Play with a friend / LAN","Arkadaşınla paylaş / LAN"),GX("Yadda saxla","Save game","Oyunu kaydet"),GX("Oyunu yüklə","Load game","Oyunu yükle"),GX("Ayarlar","Settings","Ayarlar"),GX("Problem bildir","Report a problem","Sorun bildir"),GX("Baş menyu","Main menu","Ana menü"),GX("Oyundan çıx","Quit the game","Oyundan çık")};
 	for (int32 I=0;I<PauseRows;I++) DrawChoice(P,PauseBox(I),Names[I],I==PauseRow);
+
+	if (Co.Role!=FGXCoop::ERole::Alone||!FWWLine::Get().Asks.IsEmpty())
+	{
+		const FBox2D B=PauseBox(Share);
+		P.Squeeze(Co.Role!=FGXCoop::ERole::Alone?Co.Says():GX("Yeni dostluq istəyi var","There is a friend request","Yeni arkadaşlık isteği var"),B.Max.X+20,B.GetCenter().Y,20,FMath::Max(120.,W-96-528-B.Max.X-50),Co.Asks()?Copper:Green);
+	}
 
 	// Where the game stands.
 	const auto& E=Eras()[S->Era];
@@ -310,7 +321,7 @@ void UGenesisSession::DrawPause(AWWHUD& H,float W,float K)
 		P.Write(Done?GX("Hazır","Done","Tamam"):FString::Printf(TEXT("%d / %d"),Have,Need),Right,Y+21,19,Done?Green:Smoky,nullptr,2);
 	}
 	P.Box(In,Y,Wide-68,1,Dim);
-	P.Write(NoSave?GX("Sınaq rejimi: saxlanmır","Test mode: nothing is saved","Deneme modu: kaydedilmez"):FString::Printf(TEXT("Slot %d:  %s"),SlotNo,*GX("oyun saxlanıldı","the game is saved","oyun kaydedildi")),In,Y+29,19,NoSave?Red:Green);
+	P.Write(bGuest?GX("Dostunun kompüterində saxlanır","It is kept on your friend's PC","Arkadaşının bilgisayarında saklanır"):NoSave?GX("Sınaq rejimi: saxlanmır","Test mode: nothing is saved","Deneme modu: kaydedilmez"):FString::Printf(TEXT("Slot %d:  %s"),SlotNo,*GX("oyun saxlanıldı","the game is saved","oyun kaydedildi")),In,Y+29,19,NoSave&&!bGuest?Red:Green);
 	DrawTaps(P,96,{{TEXT("Up|Down"),GX("Seç","Select","Seç"),0},{TEXT("Enter"),GX("Təsdiq","Confirm","Onayla"),9},{TEXT("Esc"),GX("Oyuna qayıt","Back to the game","Oyuna dön"),15}});
 }
 void UGenesisSession::DrawChoice(FGXPaint& P,const FBox2D& B,const FString& Says,bool On)
@@ -492,13 +503,14 @@ void UGenesisSession::DrawReport(AWWHUD& H,float W,float K)
 	{
 		P.Box(0,0,W,1080,FLinearColor(0,0,0,.6f));
 		P.Box(M-560,400,1120,300,Hex(0x0B1114,.98f));P.Box(M-560,400,5,300,Copper);
-		P.Write(GX("Problem bildir","Report a problem","Sorun bildir"),M-500,448,38,Text,TEXT("SemiBold"));
+		const bool bReport=C->BoxTitle.IsEmpty(); // or a line of another kind: a name, a code, a word to the friend
+		P.Squeeze(bReport?GX("Problem bildir","Report a problem","Sorun bildir"):C->BoxTitle,M-500,448,38,1000,Text,TEXT("SemiBold"));
 		double Y=600;
-		for (const FString& Line1:P.Lines(GX("Yazdığınla birlikdə oyunun versiyası, sistemin, prosessorun, videokartın, ekran ölçüsü, FPS və oyundakı yerin oyunun serverinə göndərilir.",
+		if (bReport) for (const FString& Line1:P.Lines(GX("Yazdığınla birlikdə oyunun versiyası, sistemin, prosessorun, videokartın, ekran ölçüsü, FPS və oyundakı yerin oyunun serverinə göndərilir.",
 			"What you write goes to the game's server, together with the game's version, your system, processor, graphics card, screen size, FPS and where you are in the game.",
 			"Yazdığınla birlikte oyunun sürümü, sistemin, işlemcin, ekran kartın, ekran boyutu, FPS ve oyundaki yerin oyunun sunucusuna gönderilir."),18,1000)) {P.Write(Line1,M-500,Y,18,Smoky);Y+=26;}
 		double At=M-500;
-		At+=P.Cap(TEXT("Enter"),At,670)+12;At+=P.Write(GX("Göndər","Send","Gönder"),At,670,20,Text)+44;
+		At+=P.Cap(TEXT("Enter"),At,670)+12;At+=P.Write(bReport?GX("Göndər","Send","Gönder"):GX("Təsdiq","Confirm","Onayla"),At,670,20,Text)+44;
 		At+=P.Cap(TEXT("Esc"),At,670)+12;P.Write(GX("Ləğv et","Cancel","Vazgeç"),At,670,20,Text);
 	}
 	else if (FPlatformTime::Seconds()<C->ReportStatusUntil)

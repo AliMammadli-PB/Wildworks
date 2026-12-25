@@ -183,3 +183,13 @@ INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
 DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
 FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
+
+
+=== NVIDIA DLSS, DLSS Frame Generation, Reflex and Streamline ===
+
+This game uses NVIDIA DLSS and the NVIDIA Streamline libraries (the files nvngx_*.dll and sl.*.dll).
+Copyright (c) NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+They are given to you as a part of this game only, under the NVIDIA RTX SDKs License
+(https://developer.nvidia.com/rtx/dlss), and may not be taken out of it, changed or handed on by themselves.
+NVIDIA, the NVIDIA logo, NVIDIA DLSS and NVIDIA Reflex are trademarks or registered trademarks of
+NVIDIA Corporation in the U.S. and other countries.

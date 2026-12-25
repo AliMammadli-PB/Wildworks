@@ -93,6 +93,23 @@ touches or was asked to touch. This file states facts found; it is not legal adv
 2. Where did `Art/user/hands` come from and what is its licence? If unknown, it needs replacing before release.
 3. Check the Fab flag and licence of the factory models in `Content/Meshes`.
 
+## Left out of the public game (Ali's choice, 2026-12-25)
+
+What has no proof of its licence and is not seen in the game stays out of the package players get:
+the glove and the hands made of it (`Genesis/Hands`, `Genesis/Field/Rig`), the first hand model (`Hands.fbx`), the Techwear outfit (`Outfits`,
+`Genesis/Outfit`), the pause menu OWUI, and the sounds of Electric Dreams (`Audio/Aud_Source`, `Metasounds`, `Metasound_Presets`, `Soundscape`): `DirectoriesToNeverCook` in `Config/DefaultGame.ini`.
+The old factory machines' materials (`/Game/Materials/MI_Boiler_01` and the like) were not in the package before either: of that folder only the importer's
+own `M_Default*`, `MI_Default*` and `M_Transmission` are, which the Poly Haven models wear.
+`Tools/left_out.py` shows whether anything still refers to what is left out. On 2026-12-25 nothing did: 346 packages fewer. They stay in the project; nothing was deleted.
+
+What stays, on Ali's word that it came from their own Fab and ChatGPT accounts: the player's character (Arberry), the ground and the small things
+on it (Electric Dreams, Megascans), and the wolf pictures of the interface. No receipt has been seen.
+
+NVIDIA DLSS and Streamline: the notice is in `Content/Genesis/Licenses/THIRD_PARTY.txt` and on the title screen. The RTX SDKs license that lies in the plugin
+(14 March 2024) lets their DLLs go out inside a game, not the tools for developers (1c): `sl.imgui` and the "Development" folders are taken out of the public package
+(`Tools/release.ps1`). Its supplement also asks for the NVIDIA marks on the splash screen and in the credits (7.1b), each use shown to NVIDIA two weeks before (7.2c), and to be
+told before a commercial release (4). Only the owner can do these, at https://developer.nvidia.com/sw-notification. Not done.
+
 ## Quaternius Universal Animation Library 1 and 2 (added 2026-12-21)
 
 - Source: https://opengameart.org/content/universal-animation-library and .../universal-animation-library-2 (author's own uploads; also quaternius.com). Free "Standard" versions only; the paid Pro/Source tiers were not bought.
@@ -428,3 +445,8 @@ M_DustPuff, M_Flame, M_Drop, M_Undone and M_Made are made by the script from its
 - Pictures of the pieces for the flat board (`Icon_Chess*.png`): drawn point by point in `Art/blender/chessmen2d.py`, our own. Nothing of any chess site or font is in them.
 - Sounds: `Tools/chess_audio.py` makes them from sines and noise. No recording.
 - The engine (`Source/Wildworks/ChessBrain.cpp`): written for this game. No code, tables or network of another program is in it. Stockfish 16 (GPL 3) was used on the developer's side only, as an opponent to measure the strength; it is not distributed.
+
+## The analysis of a chess game, 2026-12-25
+- `Art/chess/*.tsv`: the openings, from https://github.com/lichess-org/chess-openings, CC0. The Azerbaijani names are ours (`Tools/chess/openings.py`).
+- `Art/genesis/coach/*_AZ.flac`: our own text (`Tools/chess/words.py`), spoken by the ElevenLabs library voice "Aslan - Azerbaijani Narrator" (model eleven_v4) on the owner's paid account, cut by `Tools/coach_voice.py`.
+- Stockfish and python-chess only measured how good the analysis is (`Tools/chess/coach_match.py`). Nothing of them is in the game.

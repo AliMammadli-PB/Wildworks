@@ -1,6 +1,7 @@
 // Night and camp (lantern, campfire, lamp, bed), what grows back, where water and oil are, and the end of the story:
 // the GENESIS core in the observatory.
 #include "GenesisSession.h"
+#include "GenesisCoop.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "UObject/UObjectIterator.h"
 #include "WWCharacter.h"
@@ -35,7 +36,7 @@ float UGenesisSession::Hour() const
 }
 
 // ---- light
-static UPointLightComponent* GXLight(AActor* On,USceneComponent* To,FVector At,float Candela,float Reach,FLinearColor Tint)
+UPointLightComponent* GXLight(AActor* On,USceneComponent* To,FVector At,float Candela,float Reach,FLinearColor Tint)
 {
 	auto* L=NewObject<UPointLightComponent>(On);
 	L->SetMobility(EComponentMobility::Movable);
@@ -242,7 +243,7 @@ void UGenesisSession::CampTick(float Dt)
 	// With the core running, two rains out of three no longer come.
 	if(!TestWeather&&S->Milestones.Contains("Genesis"))Weather=Spell()%5==2&&Spell()%15!=2?0:-1;
 #if !UE_BUILD_SHIPPING
-	if(static bool bTested=false;!bTested&&NoSave){bTested=true;if(FParse::Param(FCommandLine::Get(),TEXT("gxcamptest")))CampTest();else if(FParse::Param(FCommandLine::Get(),TEXT("gxeratest")))EraTest();else if(FParse::Param(FCommandLine::Get(),TEXT("gxselftest")))SelfTest();} // the camp test ends with the era test
+	if(static bool bTested=false;!bTested&&NoSave){bTested=true;if(FParse::Param(FCommandLine::Get(),TEXT("gxcamptest")))CampTest();else if(FParse::Param(FCommandLine::Get(),TEXT("gxeratest")))EraTest();else if(FParse::Param(FCommandLine::Get(),TEXT("gxselftest")))SelfTest();else if(FParse::Param(FCommandLine::Get(),TEXT("gxcooptest")))CoopTest();} // the camp test ends with the era test
 	DevClayAndSound();
 	// dev: after a -gxcampview, how high each kind of plant round the player stands over the ground.
 	static double Afloat=0;
@@ -463,10 +464,19 @@ void UGenesisSession::PassNight()
 {
 	const float Fed1=S->Food;
 	Jot(TEXT("slept"));
-	PassTo(6.5f);
+	const bool Morning=FGXCoop::Get().Night(); // with two, it passes when both have lain down
+	if(Morning)SkipNight();
 	C->Health=100;S->Food=FMath::Max(0.f,Fed1-22*S->Need());
-	SavePoint();Checkpoint();GrowBack();Save();
-	Feedback(GX("Sabahın xeyir","Good morning","Günaydın"));
+	SavePoint();Checkpoint();Save();
+	Feedback(Morning?GX("Sabahın xeyir","Good morning","Günaydın"):GX("Dincəldin. Dostun da uzananda gecə keçəcək","You have rested. The night passes once your friend lies down too","Dinlendin. Arkadaşın da uzanınca gece geçecek"));
+}
+void UGenesisSession::SkipNight()
+{
+	auto& Co=FGXCoop::Get();
+	Co.Gather();
+	PassTo(6.5f);
+	Co.Settle();
+	GrowBack();
 }
 
 // ---- what grows back
@@ -507,10 +517,12 @@ void UGenesisSession::LayBack(FVector Here)
 		if(Items[I].Model.IsValid())Items[I].Model->Destroy();
 		Items.RemoveAt(I);Pickup=-1;
 	}
+	if(bGuest)return; // what comes back is told by the friend's PC
+	const auto& Co=FGXCoop::Get();
 	for(int32 I=S->Lifted.Num()-1;I>=0;I--)
 	{
 		if(!S->LiftedAt.IsValidIndex(I)||S->Time-S->LiftedAt[I]<GXTreeSeconds)continue;
-		if(const FGXLain* X=LooseWas.Find(S->Lifted[I]);X&&X->From.IsValid()&&(FVector::DistSquared2D(X->Was.GetLocation(),Here)<1500*1500||BuiltOn(X->Was.GetLocation())))continue;
+		if(const FGXLain* X=LooseWas.Find(S->Lifted[I]);X&&X->From.IsValid()&&(FVector::DistSquared2D(X->Was.GetLocation(),Here)<1500*1500||(Co.Two()&&FVector::DistSquared2D(X->Was.GetLocation(),Co.They.At)<1500*1500)||BuiltOn(X->Was.GetLocation())))continue;
 		PutBack(S->Lifted[I]);
 		S->Lifted.RemoveAt(I);S->LiftedAt.RemoveAt(I);
 	}
@@ -537,14 +549,15 @@ void UGenesisSession::GrowBack()
 {
 	Grub();
 	LayBack(C->GetActorLocation());
-	if(S->Cut.IsEmpty()||S->CutAt.Num()!=S->Cut.Num())return;
+	if(bGuest||S->Cut.IsEmpty()||S->CutAt.Num()!=S->Cut.Num())return;
+	const auto& Co=FGXCoop::Get();
 	for(TActorIterator<AWWResourceNode> A(C->GetWorld());A;++A)
 	{
 		if(!A->bSpent)continue;
 		const FVector At=A->GetActorLocation();
 		const int32 I=S->Cut.IndexOfByPredicate([&](const FVector& P){return UGenesisSave::SameTree(P,At);});
 		if(I<0||S->Time-S->CutAt[I]<(A->Item=="Wood"?GXTreeSeconds:GXOreSeconds))continue;
-		if(FVector::DistSquared2D(At,C->GetActorLocation())<1500*1500)continue;
+		if(FVector::DistSquared2D(At,C->GetActorLocation())<1500*1500||(Co.Two()&&FVector::DistSquared2D(At,Co.They.At)<1500*1500))continue;
 		if(BuiltOn(At))continue;
 		A->Regrow();
 		S->Cut.RemoveAt(I);S->CutAt.RemoveAt(I);if(S->CutWhere.IsValidIndex(I))S->CutWhere.RemoveAt(I);
@@ -724,7 +737,7 @@ void UGenesisSession::FeedCore()
 void UGenesisSession::Choose(int32 Way)
 {
 	bAsk=false;
-	if(S->Milestones.Contains("Genesis")||!CoreFull())return;
+	if(S->Milestones.Contains("Genesis")||!CoreFull()||!FGXCoop::Get().Agree("Core",Way))return;
 	S->Path=Way==1?2:1;
 	S->Milestones.AddUnique("AfterStory");S->Milestones.AddUnique("Reins"); // what the question says about dirty machines was agreed to: UGenesisSave::Rein
 	Awaken(true);

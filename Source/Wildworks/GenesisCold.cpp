@@ -1,6 +1,7 @@
 // Cold: the snow, the high ground and a wet coat of water at night take the warmth out of the player; a fire, a roof, a fur
 // coat and a hot meal keep it or give it back. It slows the player down and nothing more: nobody dies of it and nothing is lost.
 #include "GenesisSession.h"
+#include "GenesisCoop.h"
 #include "WWCharacter.h"
 #include "WWInventoryComponent.h"
 #include "WWIsland.h"
@@ -29,6 +30,10 @@ void UGenesisSession::ColdTick(float Dt)
 {
 	const FVector Me=C->GetActorLocation();
 	const int32 On=GroundAt(Me);
+	const FRotator View=C->GetControlRotation();
+	if (!FGXCoop::Get().Two()||Action>0||!View.Equals(IdleView,.01f)||FVector::DistSquared(Me,IdleAt)>25) {IdleFor=0;IdleAt=Me;IdleView=View;}
+	else IdleFor+=Dt;
+	S->bRests=IdleFor>300;
 	if ((ColdLook-=Dt)<=0)
 	{
 		ColdLook=.5f;bByFire=bByLamp=bHearth=bCampNear=false;

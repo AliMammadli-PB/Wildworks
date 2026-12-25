@@ -101,9 +101,34 @@ def lamp(name, tint, on, r=24):
     if on:  # its shine on the plate round it
         from PIL import Image; p = OUT / (name + '.png'); a = np.asarray(Image.open(p).convert('RGBA')).astype(float) / 255; n = a.shape[0]; y, x = np.mgrid[:n, :n]; d = np.hypot(x - n / 2 + .5, y - n / 2 + .5) / (n / 2); halo = np.clip(1 - (d - .5) / .5, 0, 1) ** 2.4 * .55 * (d > .3); A = a[..., 3]; out = A + halo * (1 - A); rgb = (a[..., :3] * A[..., None] + np.array([int(tint[i:i + 2], 16) / 255 for i in (0, 2, 4)]) * (halo * (1 - A))[..., None]) / np.maximum(out, 1e-6)[..., None]; Image.fromarray((np.dstack([rgb, out]).clip(0, 1) * 255 + .5).astype(np.uint8)).save(p)
 
+def shape(P, z0, z1, mat, bevel=2.2, holes=()):  # an outline cut from thick board
+    c = bpy.data.curves.new('sign', 'CURVE'); c.dimensions = '2D'; c.fill_mode = 'BOTH'
+    for line in (P, *holes): s = c.splines.new('POLY'); s.points.add(len(line) - 1); s.use_cyclic_u = True; s.points.foreach_set('co', [v for x, y in line for v in (x, y, 0, 1)])
+    c.extrude = (z1 - z0) / 2 - bevel; c.bevel_depth = bevel; c.offset = -bevel; c.bevel_resolution = 3; o = bpy.data.objects.new('sign', c); S.collection.objects.link(o); o.location.z = (z0 + z1) / 2; c.materials.append(mat); return o
+def round_(r, n=64, x=0, y=0, a=0, b=360): return [(x + r * cos(radians(a + (b - a) * i / n)), y + r * sin(radians(a + (b - a) * i / n))) for i in range(n if b - a >= 360 else n + 1)]
+def sign(name):  # in the manner of the pack's signs: bone and copper, thick, seen a little from above
+    fresh(128, 128, 128); bone, copper, dark = flat('MAT_Bone', 'D8CCB4', .6), flat('MAT_CopperPaint', 'F58A3A', .55), flat('MAT_DarkPaint', '2B3439', .6); cam = S.camera; cam.rotation_euler = (radians(12), radians(-5), 0); cam.location = Vector((0, 0, 0)) - (cam.rotation_euler.to_matrix() @ Vector((0, 0, -1))) * 2000
+    if name == 'Bolt': shape([(10, 54), (-30, -6), (-4, -6), (-14, -54), (32, 10), (5, 10), (24, 54)], 0, 18, copper, 2.6)
+    if name == 'Gear':
+        P = [(r * cos(radians(a)), r * sin(radians(a))) for k in range(8) for r, a in ((38, 45 * k - 15), (51, 45 * k - 9), (51, 45 * k + 9), (38, 45 * k + 15))]; shape(P, 0, 18, bone, 2.4, [round_(17)[::-1]]); shape(round_(27), 4, 24, copper, 2.2, [round_(17)[::-1]])
+    if name == 'Leaf':
+        L = [(-40 + 88 * t + 0 * t, 0) for t in np.linspace(0, 1, 24)]; w = lambda t: 32 * sin(pi * t ** .8) ** .9; axis = np.array([cos(radians(48)), sin(radians(48))]); n = np.array([-axis[1], axis[0]]); T = np.linspace(.001, .999, 40); up = [tuple(axis * (-46 + 98 * t) + n * w(t)) for t in T]; dn = [tuple(axis * (-46 + 98 * t) - n * w(t)) for t in T[::-1]]; shape(up + dn, 0, 14, bone, 2.4)
+        shape([tuple(axis * a + n * b) for a, b in ((-62, -3), (34, -1.2), (34, 1.2), (-62, 3))], 10, 20, copper, 1.1)
+        for a, s in ((-18, 1), (4, 1), (-18, -1), (4, -1)): shape([tuple(axis * (a + u) + n * (s * v)) for u, v in ((0, 0), (15, 17), (18, 15), (6, 0))], 10, 18, copper, .9)
+    if name == 'Flag': shape([(-34, -56), (-26, -56), (-26, 54), (-34, 54)], 0, 12, bone, 2); shape([(-26, 50), (42, 44), (24, 22), (42, 2), (-26, 6)], 2, 16, copper, 2.4)
+    if name == 'Radio':
+        shape([(-50, -42), (50, -42), (50, 20), (-50, 20)], 0, 20, bone, 3); shape(round_(20, x=-20, y=-11), 18, 24, copper, 1.6); shape(round_(11, x=-20, y=-11), 22, 27, dark, 1.2); shape([(12, 2), (42, 2), (42, 10), (12, 10)], 17, 23, dark, 1); shape(round_(7, x=20, y=-20), 17, 25, copper, 1.4); shape(round_(7, x=38, y=-20), 17, 25, copper, 1.4); shape([(28, 20), (33, 20), (48, 54), (43, 56)], 4, 12, dark, 1.4)
+    if name == 'Note':
+        shape([(-34, -52), (34, -52), (34, 34), (16, 52), (-34, 52)], 0, 12, bone, 2.2); shape([(16, 52), (34, 34), (16, 34)], 8, 18, copper, 1.2)
+        for y, w in ((14, 44), (0, 44), (-14, 44), (-28, 26)): shape([(-22, y), (-22 + w, y), (-22 + w, y + 5), (-22, y + 5)], 10, 15, dark, .8)
+    if name == 'Gift':
+        shape([(-42, -50), (42, -50), (42, 14), (-42, 14)], 0, 22, bone, 2.6); shape([(-48, 12), (48, 12), (48, 32), (-48, 32)], 0, 27, bone, 2.6); shape([(-8, -50), (8, -50), (8, 32), (-8, 32)], 14, 31, copper, 1.6)
+        for s in (-1, 1): shape([(s * x, y) for x, y in ((2, 32), (30, 36), (36, 50), (22, 56), (6, 44))][::s], 6, 20, copper, 2.2)
+    draw('LedgerSign' + name)
+
 if __name__ == '__main__':
     parts = {'window': window, 'tile': lambda: tile('LedgerTile'), 'lit': lambda: tile('LedgerTileLit', look='lit'), 'short': lambda: tile('LedgerTileShort', look='short'),
              'load': lambda: gauge('LedgerDialLoad', ((0, .5334, GREEN), (.5334, .6667, AMBER), (.6667, 1, RED))), 'part': lambda: gauge('LedgerDialPart', ((0, .35, RED), (.35, .7, AMBER), (.7, 1, GREEN))), 'needle': needle,
-             'green': lambda: lamp('LedgerLampGreen', '39E08E', True), 'amber': lambda: lamp('LedgerLampAmber', 'FF9A2E', True), 'red': lambda: lamp('LedgerLampRed', 'FF3B24', True), 'off': lambda: lamp('LedgerLampOff', '39454B', False)}
+             'green': lambda: lamp('LedgerLampGreen', '39E08E', True), 'amber': lambda: lamp('LedgerLampAmber', 'FF9A2E', True), 'red': lambda: lamp('LedgerLampRed', 'FF3B24', True), 'off': lambda: lamp('LedgerLampOff', '39454B', False), **{'sign' + n: lambda n=n: sign(n) for n in ('Bolt', 'Gear', 'Leaf', 'Flag', 'Radio', 'Note', 'Gift')}}
     for k, f in parts.items():
         if not ONLY or k in ONLY: f()

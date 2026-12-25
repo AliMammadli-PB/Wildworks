@@ -203,8 +203,8 @@ void UGenesisSession::DrawMap()
 		Dot(P,7,Dark);Dot(P,4.2f,FLinearColor(.75f,.62f,.4f));
 		Mark1(PlaceName(K),P,9,Dark);
 	}
-	for (const auto& U:S->Units) if (U.Kind=="PlayerHouse") {const FVector2D P=OnPage(HouseMiddle(U.Pos,U.Yaw));Dot(P,8,Dark,4);Dot(P,5.6f,Red,4);Mark1(Name("PlayerHouse"),P,10,Dark);} // his house, with its name
-	for (const auto& U:S->Units) if (U.Kind=="Bed"&&!S->Units.ContainsByPredicate([&](const FGXUnit& O){return O.Kind=="PlayerHouse"&&FVector::DistSquared2D(HouseMiddle(O.Pos,O.Yaw),U.Pos)<1500.*1500;})) // where one sleeps: a small house
+	for (const auto& U:S->Units) if (U.Kind=="PlayerHouse") {const FVector2D P=OnPage(HouseMiddle(U));Dot(P,8,Dark,4);Dot(P,5.6f,Red,4);Mark1(Name("PlayerHouse"),P,10,Dark);} // his house, with its name
+	for (const auto& U:S->Units) if (U.Kind=="Bed"&&!S->Units.ContainsByPredicate([&](const FGXUnit& O){return O.Kind=="PlayerHouse"&&FVector::DistSquared2D(HouseMiddle(O),U.Pos)<1500.*1500;})) // where one sleeps: a small house
 	{
 		const FVector2D P=OnPage(U.Pos)-FVector2D(0,14);
 		for (int32 I=0;I<4;I++) {static const FVector2D Of[5]={{-7,0},{-7,10},{7,10},{7,0},{-7,0}};Line1(P+Of[I],P+Of[I+1],2.4f,Dark);}

@@ -75,10 +75,11 @@ TArray<UGenesisSession::FGXSpot> UGenesisSession::Spots() const
 	// Where he lives: his house; without one near, a bed, or the door of a house of single pieces, as older saves have them.
 	for (const FName K:{FName("PlayerHouse"),FName("Bed"),FName("Door")}) for (const auto& U:S->Units) if (U.Kind==K)
 	{
-		const FVector At=K=="PlayerHouse"?HouseMiddle(U.Pos,U.Yaw):U.Pos;
+		const FVector At=K=="PlayerHouse"?HouseMiddle(U):U.Pos;
 		if (K!="PlayerHouse"&&Out.ContainsByPredicate([&](const FGXSpot& P){return P.Kind=="Home"&&FVector::DistSquared2D(P.At,At)<1500.*1500;})) continue;
 		Put("Home",Name("PlayerHouse"),At,"House",2);
 	}
+	for (const auto& P:S->Sites) if (P.U.Kind=="PlayerHouse") Put("Home",GX("Evinin planı","The plan of your house","Evinin planı"),HouseMiddle(P.U),"House",2); // to find it again with the next load
 	if (Friends.IsValid()) Put("Friends",GX("Nigar və Rauf","Nigar and Rauf","Nigar ve Rauf"),Friends->GetActorLocation(),"Friends",2);
 	if (Vessel.IsValid()&&!Aboard) Put("Boat",Name(S->Boat),Vessel->GetActorLocation(),"Boat",2);
 	for (int32 N=0;N<S->Trucks.Num();N++) if (N!=Driving) Put("Truck",Name("Truck"),S->Trucks[N].Pos,"Truck",2);
@@ -284,9 +285,8 @@ void UGenesisSession::DrawSeek(AWWHUD& H,float W,float K,bool bHeld)
 	if (Home&&!C->bBuild)
 	{
 		const float Far=float(FVector::Dist(Home->At,Me));
-		const bool bWhole=S->Units.ContainsByPredicate([&](const FGXUnit& U){return U.Kind=="PlayerHouse"&&FVector::DistSquared2D(HouseMiddle(U.Pos,U.Yaw),Home->At)<100;});
-		const auto* Walls=bWhole?Model("PlayerHouse"):nullptr;
-		const double Rise=Walls?Walls->GetBoundingBox().Max.Z+150:450; // over the ridge, however high the house is
+		const auto* Whole=S->Units.FindByPredicate([&](const FGXUnit& U){return U.Kind=="PlayerHouse"&&FVector::DistSquared2D(HouseMiddle(U),Home->At)<100;});
+		const double Rise=Whole?HouseRidge(Whole->Big)+190:450; // over the ridge, however high the house is
 		if (const FVector P=H.Project(Home->At+FVector(0,0,Rise));P.Z>0&&Far>4000)
 		{
 			const FVector2D At(P.X/K,P.Y/K);

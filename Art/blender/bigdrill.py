@@ -3,7 +3,7 @@
 Writes Art/genesis/works/GX_<Name>.glb, as works.py does; then Tools/works_import.py. The small miner (works.py, Miner and Drill) stays for the ones that stand in saved games.
 Centimetres, X forward, Blender's Y: in the game it is -Y. Kept by the code (GenesisBelt.cpp): the belt leaves at x +150, its top at z 62; the post with the plug at x -62, y -124; the hole at x -20.
 MinerHead slides along Z, its origin is the hole at the ground when the head is right up; MinerAuger slides with it and turns about Z."""
-import sys
+import os, sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import bpy   # mathutils comes with it, so it goes first
@@ -168,7 +168,7 @@ def f(): # origin as the head's; turns about Z
 
 def wheel(): # the flywheel of the crusher turns in the game: cut out of the finished model, it goes on wearing that one's sheet
     import numpy as N
-    out = ROOT / 'Art/genesis/works'; bpy.ops.wm.read_factory_settings(use_empty=True); bpy.ops.import_scene.gltf(filepath=str(out / 'GX_MinerBig.glb')); save = dict(export_format='GLB', export_yup=True, export_vertex_color='ACTIVE', use_selection=True, export_animations=False)
+    out = Path(os.environ.get('WW_OUT', ROOT / 'Art/genesis/works')); bpy.ops.wm.read_factory_settings(use_empty=True); bpy.ops.import_scene.gltf(filepath=str(out / 'GX_MinerBig.glb')); save = dict(export_format='GLB', export_yup=True, export_vertex_color='ACTIVE', use_selection=True, export_animations=False)
     for o in [o for o in bpy.data.objects if o.type == 'MESH']:
         me = o.data; co = N.empty(len(me.vertices) * 3, 'f'); me.vertices.foreach_get('co', co); co = co.reshape(-1, 3) * 100; one, w = N.unique(N.round(co, 2), axis=0, return_inverse=True); w = w.ravel(); up = list(range(len(one)))
         def root(a):

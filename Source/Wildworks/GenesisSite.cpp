@@ -27,7 +27,7 @@ void UGenesisSession::Holo(AStaticMeshActor* A)
 	auto* Root=A->GetStaticMeshComponent();
 	// What a building gets beside its body when it stands belongs to its drawing too.
 	struct FExtra {FName Of,Has;FVector At;float Turn;};
-	static const FExtra Extras[]={{"Door","DoorFrame",FVector::ZeroVector,0},{"PlayerHouse","PlayerHouseDoor",FVector(243,47.5,0),0},{"PlayerHouse","PlayerHousePanes",FVector::ZeroVector,0},{"Windmill","Rotor",FVector(62,0,742),0},{"OilRig","Beam",FVector(0,0,252),0},{"Forester","Grab",FVector(-46,34,197),-67},{"MinerBig","MinerHead",FVector(-20,0,0),0},{"MinerBig","MinerAuger",FVector(-20,0,0),0},{"MinerBig","MinerWheel",FVector(101,-57,96),0},
+	static const FExtra Extras[]={{"Door","DoorFrame",FVector::ZeroVector,0},{"PlayerHouse","PlayerHouseDoor",FVector(243,47.5,0),0},{"PlayerHouse","PlayerHousePanes",FVector::ZeroVector,0},{"BigHouse","BigHousePanes",FVector::ZeroVector,0},{"Windmill","Rotor",FVector(62,0,742),0},{"OilRig","Beam",FVector(0,0,252),0},{"Forester","Grab",FVector(-46,34,197),-67},{"MinerBig","MinerHead",FVector(-20,0,0),0},{"MinerBig","MinerAuger",FVector(-20,0,0),0},{"MinerBig","MinerWheel",FVector(101,-57,96),0},
 		{"PressBig","PressRam",FVector(0,0,162),0},{"PressBig","PressGuard",FVector(0,96,208),0},{"SmelterBig","SmelterGate",FVector(135,0,62),0}, // as in DressWorks
 		{"FuelGenBig","FuelGenFanA",FVector(-186,-62,349),0},{"FuelGenBig","FuelGenFanB",FVector(-52,-62,349),0},{"FuelGenBig","FuelGenWheel",FVector(194,-40,110),0},{"FuelGenBig","FuelGenFlap",FVector(312,-58,453),0},
 		{"CoalGenBig","CoalGenFan",FVector(244,-90,302),0},{"CoalGenBig","CoalGenWheel",FVector(192,-34,124),0},{"BioGenBig","BioGenFan",FVector(296,-6,312),0},{"BioGenBig","BioGenWheel",FVector(220,-26,92),0},{"FusionBig","FusionFan",FVector(322,-60,402),0},
@@ -44,6 +44,7 @@ void UGenesisSession::Holo(AStaticMeshActor* A)
 		A->AddInstanceComponent(More);
 	};
 	for (const auto& X:Extras) if (Root->GetStaticMesh()&&Root->GetStaticMesh()==Model(X.Of)) Add(X.Has,X.At,X.Turn);
+	if (Root->GetStaticMesh()&&Root->GetStaticMesh()==Model("BigHouse")) HouseLeaves([&](FName Look,const FVector& At,float Turn){if (Model(Look)) Add(Look,At,Turn);});
 	for (const auto& P:Pieces()) if (!P.At.IsZero()&&Root->GetStaticMesh()&&Root->GetStaticMesh()==Model(Large(P.Of)->Look)) Add(P.Look,P.At,0);
 	auto* Skin=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Genesis/M_Hologram.M_Hologram"),nullptr,LOAD_NoWarn|LOAD_Quiet);
 	if (!Skin) Skin=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Genesis/M_Preview.M_Preview")); // not made yet

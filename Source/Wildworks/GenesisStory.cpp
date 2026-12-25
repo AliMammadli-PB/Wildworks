@@ -59,6 +59,11 @@ bool UGenesisSession::Fits(int32 N,FName K)
 		Feedback(Name(K)+FString::Printf(TEXT("   %d / %d      "),C->Inventory->CountOf(K),ItemMost)+GX("Bundan artıq götürmək olmur","You cannot carry more of it","Bundan fazlası taşınmaz"));
 		return false;
 	}
+	if (S->Sites.ContainsByPredicate([](const FGXSite& P){return P.U.Kind=="PlayerHouse";}))
+	{
+		Feedback(GX("Çanta doludur. Yükü evin planına apar, sonra qayıt","The pack is full. Take the load to the plan of the house, then come back","Çanta dolu. Yükü evin planına götür, sonra dön"));
+		return false;
+	}
 	Feedback(GX("Çanta doludur. Sandıq qur və ya nəsə at","The pack is full. Build a chest or drop something","Çanta dolu. Sandık kur ya da bir şey bırak"));
 	return false;
 }

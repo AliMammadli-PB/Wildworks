@@ -32,6 +32,7 @@ struct FGXVisual
 	int32 Spits=-1; // a campfire: what its sticks show now (GenesisMeal.cpp)
 	TWeakObjectPtr<class UStaticMeshComponent> Turns,Wheel; // the big miner (GenesisLodes.cpp): its auger, the wheel of its crusher, the ore on its trough. The big press: its ram and its guard. The big smelter: the melt, the gate of the mould, the bars. The oil well: its crank, its arms, its rod
 	TArray<TWeakObjectPtr<class UStaticMeshComponent>> Lumps;
+	TArray<TWeakObjectPtr<class UStaticMeshComponent>> Leaves;TArray<float> Ajar; // the doors of the player's house, the front one first, and how far each is open
 	float Drill=0,Ride=0; // how far it is through one bite, and how far the trough has run; or how far down ram or gate, and guard, are; all 0 to 1. Of the oil well: the angle of its crank, and how fast that turns, 0 to 1. Of the big generator: Ride 1 while it runs, Pace how far it has run up, Fresh how long since it began or ended, Newest when it last gave power
 };
 struct FGXPickup
@@ -197,6 +198,8 @@ public:
 	void RunPack(const FGXUnit& U,FGXVisual& V,float Dt);
 	bool Robotic(); // the two robots of the big assembler and its cell without them have been brought in
 	static bool Plant(const FGXUnit& U) {return U.Big&&(U.Kind=="FuelGen"||U.Kind=="CoalGen"||U.Kind=="Bio"||U.Kind=="Fusion");}
+	void DressBurner(const FGXUnit& U,FGXVisual& V); // the first generator: its flywheel and its fire
+	void RunBurner(const FGXUnit& U,FGXVisual& V,float Dt);
 	void RunGen(const FGXUnit& U,FGXVisual& V,float Dt); // a big power plant: how it starts, runs and comes to rest
 	struct FGXPiece{FName Of,Look;FVector At;bool bCasts;}; // a piece of a large machine: what moves on it, its two lamps (Ready and Run come first), its panes; bCasts: with a shadow
 	static TConstArrayView<FGXPiece> Pieces();
@@ -415,6 +418,10 @@ public:
 	bool bByFire=false,bByLamp=false,bHearth=false,bCampNear=false; // the last: a burning campfire within seven metres, where wounds heal faster
 	FVector HearthAt=FVector::ZeroVector; // the open fire within reach of the hands
 	float SoakShown=0; // what the clothes were last told
+	float RungUp[4]={0,0,0,0},RungLift[4]={0,0,0,0}; // on a ladder: how far each limb (LadderLimb: hands, then feet) is given to it, and how far it is off its rung
+	FVector RungAt[4]={FVector::ZeroVector,FVector::ZeroVector,FVector::ZeroVector,FVector::ZeroVector},RungThumb[2]={FVector::UpVector,FVector::UpVector},RungAhead=FVector::ForwardVector; // where that is, as the eyes have it; in the world, where each thumb points and which way the ladder is
+	FQuat RungTurn[2]={FQuat::Identity,FQuat::Identity};
+	void RungTick(float Dt);
 	float Swum=0,SwimBeat=0; // how far the hands are given to swimming; where in the stroke they are, 0 to 1
 	float Warming=0,CosyFor=0; // how far the empty hands are out to it; how long the player has stood so
 	bool Lit() const {return bLantern||bByLamp||Covered;} // wolves do not come into the light, nor under a roof
@@ -896,6 +903,8 @@ public:
 	float SelfClapOff=0,SelfHunger=100;                // how far that lightning was, in metres; what he was like before the meal
 	FVector SelfTrunkAt=FVector::ZeroVector,SelfUnder=FVector::ZeroVector; // the tree that falls; where he stood when it leaned his way
 	int32 SelfHowlDay=-1;
+	void SelfHouse(); // the plan of his house: it is set, a load is in it, it nears its end
+	int32 SelfLaid=-2;double SelfLaidAt=-1; // pieces in it when it was last looked (-2 not looked yet, -1 no plan), and when the last one went in
 	bool bSelfDue=false,bSelfLanded=false,bSelfSnow=false;
 	void SelfFell(FVector Foot);   // the last blow is struck
 	void SelfLanded(FVector Near); // and the trunk lies
@@ -943,16 +952,27 @@ public:
 	int32 FindSite(FVector Eye,FVector Way,double Far,FVector& On,FVector& Out) const;
 	int32 PlotAt(FName K,FVector Where,float Heading,int32 Under) const; // the plan that stands where this would, or -1
 	// The player's own house (GenesisHouse.cpp): one thing with a room in it, a door that swings and glass in its windows.
-	static constexpr double HouseWide=500; // round its middle no plant stays
-	static FVector HouseMiddle(FVector Where,float Heading);
-	static bool HouseHolds(FVector Where,float Heading,FVector P,double More); // P is within its walls, its porch or its steps, or that near to them
-	static bool InHouse(const FGXUnit& U,FVector P); // P is on the floor of its room
-	static bool InRoom(const FGXUnit& U,FVector P); // P is in its room, under its roof
-	FName HouseSits(FVector& At,float Heading) const; // sets the height it stands at; what is wrong with the place, or nothing
+	static double HouseWide(bool bBig); // round its middle no plant stays
+	static double HouseRidge(bool bBig);
+	static FVector HouseMiddle(FVector Where,float Heading,bool bBig);
+	static FVector HouseMiddle(const FGXUnit& U) {return HouseMiddle(U.Pos,U.Yaw,U.Big);}
+	static FVector HouseChimney(const FGXUnit& U);
+	static bool HouseHolds(FVector Where,float Heading,FVector P,double More,bool bBig); // P is within its walls, its porch or its steps, or that near to them
+	static bool InHouse(const FGXUnit& U,FVector P); // P is on the floor of one of its rooms
+	static bool InRoom(const FGXUnit& U,FVector P); // P is in one of its rooms, under its roof
+	static double HouseFloor(const FGXUnit& U,FVector P); // how high the floor of the room is that P is in
+	FName HouseSits(FVector& At,float Heading,bool bBig) const; // sets the height it stands at; what is wrong with the place, or nothing
+	static constexpr int32 HouseHatch=100,HouseTrap=101;
+	int32 HouseTurn=0,HouseWall=-1; // R: so many quarters on from the way a thing takes by itself in a room; the wall it has its back to
+	int32 HouseGo=0,HouseIn=0,HouseSunk=0;float HouseDark=0,HouseLook=0;bool bCellar=false; // on the way: 1 down, -1 up; in which house; how often he was found under it
+	int32 HouseDoor(const FGXUnit& U) const; // the door he looks at, or its frame: 0 the front door, then those inside, HouseHatch, HouseTrap; -1 none
+	FString HouseSays(const FGXUnit& U) const;
+	static void HouseLeaves(TFunctionRef<void(FName,const FVector&,float)> Each); // the doors of the big one, shut
+	void HouseUse(FGXUnit& U);
+	void HouseTick(float Dt);
 	bool HouseSpot(FName K,const FGXUnit& U); // Placement of a thing on its floor: clear of the walls, a kiln on the hearth
 	void Hang(const FGXUnit& U,FGXVisual& V); // its door and its glass
 	void SwingDoor(const FGXUnit& U,FGXVisual& V,bool bAtOnce=false) const; // at once: put there, not swung
-	bool AtHouseDoor(const FGXUnit& U) const; // he looks at its door
 	void HouseTest();
 	FVector RoomOf(FName K,FVector Where,const FQuat& R,FVector& Middle) const; // the half size of the box that has to be free for it, and the middle of that
 	const FGXUnit* PieceOf(int32 Id) const; // of what stands or is planned

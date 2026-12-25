@@ -28,7 +28,7 @@ void UGenesisSession::AddUnit(FName K,FVector Where,float Heading,int32 Parent,i
 	U.Id=Id>0?Id:S->NextId++; U.Kind=K; U.Pos=Where; U.Yaw=Heading; U.Parent=Parent; U.Big=bBig&&Shape(K)!=K;
 	SpawnUnit(U);
 	Tidy(K,Bodies.Last().Body.Get());
-	if (K=="PlayerHouse") ClearWood(HouseMiddle(Where,Heading),HouseWide);
+	if (K=="PlayerHouse") ClearWood(HouseMiddle(S->Units.Last()),HouseWide(S->Units.Last().Big));
 	S->Connect();
 }
 void UGenesisSession::SpawnUnit(const FGXUnit& U)
@@ -37,6 +37,7 @@ void UGenesisSession::SpawnUnit(const FGXUnit& U)
 	V.Body=UGenesisSave::Loose(U.Kind)?Spawn(U.Kind,U.Pos+FVector(0,0,48),U.Yaw,false):Spawn(Shape(U.Kind,U.Big),U.Pos,U.Yaw); // the top of a post, the rest comes with its belt
 	Furnish(U,V);
 	const FRotator Face(0,U.Yaw,0);
+	if (U.Kind=="Burner") Model("BurnerWheel"); // Socket asks whether it wears its own body
 	const bool Plugged=S->Def(U.Kind)->Power!=0||UGenesisSave::Packs(U.Kind)>0;
 	if (Plugged&&U.Kind!="Lamp")
 	{
@@ -57,6 +58,7 @@ void UGenesisSession::SpawnUnit(const FGXUnit& U)
 	if (V.Part.IsValid()) V.Part->GetStaticMeshComponent()->SetCastShadow(true);
 	if (U.Kind=="Door") V.Part=Spawn("DoorFrame",U.Pos,U.Yaw); // stays while the leaf swings
 	if (U.Kind=="PlayerHouse") Hang(U,V);
+	if (U.Kind=="Burner") DressBurner(U,V);
 }
 void UGenesisSession::AddLink(int32 From,int32 To,FName Kind,int32 Out,int32 In,const FGXLay& Lay)
 {
@@ -146,7 +148,7 @@ FString UGenesisSession::Sources() const
 }
 void UGenesisSession::Select(FName K)
 {
-	Building=K; C->BuildPick=1; SideTurn=0; SideOf=0; bDraft=false; StartId=0;StartGate=-1;StartOut=true;Unlead();CutLink=-1;
+	Building=K; C->BuildPick=1; SideTurn=0; SideOf=0; HouseTurn=0; HouseWall=-1; bDraft=false; StartId=0;StartGate=-1;StartOut=true;Unlead();CutLink=-1;
 	Yaw=FMath::GridSnap(C->GetControlRotation().Yaw+(K=="PlayerHouse"?180.:0.),90.); // his house turns its door to him
 	if(Preview.IsValid())Preview->Destroy();
 	Preview.Reset();
@@ -513,11 +515,11 @@ void UGenesisSession::LookAt()
 		FVector Off1=D.GetSafeNormal2D();
 		if (Off1.IsNearlyZero()) Off1=FRotator(0,C->GetControlRotation().Yaw,0).Vector();
 		FVector At1=Aim;
-		for (int32 N=0;N<16&&HouseHolds(At1,Yaw,C->GetActorLocation(),60);N++) At1+=Off1*50;
+		for (int32 N=0;N<24&&HouseHolds(At1,Yaw,C->GetActorLocation(),60,Shape(K)!=K);N++) At1+=Off1*50;
 		Placement=FVector(FMath::GridSnap(At1.X,10.),FMath::GridSnap(At1.Y,10.),0);
 		Valid=Flat;
 		if (!Flat) {Placement.Z=Aim.Z;Fault="Stand";}
-		else if (const FName Why1=HouseSits(Placement,Yaw);!Why1.IsNone()) {Valid=false;Fault=Why1;}
+		else if (const FName Why1=HouseSits(Placement,Yaw,Shape(K)!=K);!Why1.IsNone()) {Valid=false;Fault=Why1;}
 	}
 	else if (K=="Base"&&T&&T->Kind=="Platform")
 	{
@@ -624,7 +626,7 @@ void UGenesisSession::LookAt()
 			const FVector Put1=T->Pos+Lies.RotateVector(In);
 			Placement.X=Put1.X;Placement.Y=Put1.Y;
 		}
-		if (bRoom&&!HouseSpot(K,*T)) {Valid=false;Fault="Stand";}
+		if (bRoom&&!HouseSpot(K,*T)) {Valid=false;Fault="Room";}
 		if(Floor) Support=T->Id;
 		const bool bAway=!Seat&&K=="Miner"&&LodeFor(Aim); // there is a free one in this deposit, but not here
 		if(Seat)Placement=Seat->Seat; // and stands level there
@@ -704,7 +706,7 @@ FVector UGenesisSession::RoomOf(FName K,FVector Where,const FQuat& R,FVector& Mi
 	if (K=="Door") Half.Y=145;
 	if (WallPiece(K)) Half.Y-=10;
 	if (K=="Base") {Half.Z=5;Middle=Where-FVector(0,0,5);}
-	if (K=="PlayerHouse") {Half.Z=215;Middle.Z=Where.Z+225;} // from a hand over its floor to the ridge: what is lower is stone in the ground
+	if (K=="PlayerHouse") {const double Ridge=HouseRidge(Shown(K)!=K);Half.Z=Ridge/2-5;Middle.Z=Where.Z+Ridge/2+5;} // from a hand over its floor to the ridge: what is lower is stone in the ground
 	if (K=="Roof"||K=="Floor") Half.X=Half.Y=142; // the beams at its edge lie in those of its neighbour
 	if (UGenesisSave::Crate(K)) if (const double Sunk=FMath::Max(0.,Bounds.BoxExtent.Z-Bounds.Origin.Z);Sunk>0) {Half.Z-=Sunk/2;Middle.Z+=Sunk/2;} // its skids go into the ground
 	Half=(Half-FVector(2)).ComponentMax(FVector(1));
@@ -748,6 +750,7 @@ void UGenesisSession::Swivel(int32 Way)
 	if (WallPiece(K)||Pitched(K)||Deck(K)||K=="Stairs"||K=="Ramp") {SideTurn=(SideTurn+(Way?Way:1)+4)%4;Yaw+=90*(Way?Way:1);} // a house has four sides
 	else if (Way) Yaw+=15*Way;
 	else Yaw=90*(FMath::FloorToFloat((Yaw+.5f)/90)+1);
+	HouseTurn=(HouseTurn+(Way?Way:1)+4)%4; // in his own house things stand by its walls (HouseSpot)
 	Yaw=FRotator::NormalizeAxis(Yaw);
 	C->Sound(C->UiMove,.3f);
 }
@@ -1013,6 +1016,10 @@ FString UGenesisSession::WhyNotHere()
 	if(Fault=="Water")return Tr(TEXT("Suda qurulmur. Suyun üstündən meydança keçir"),TEXT("Not in water. Lay a deck over it"),TEXT("Suya kurulmaz. Suyun üstüne platform kur"));
 	if(Fault=="Slope"&&Building=="PlayerHouse")return Tr(TEXT("Yer ev üçün maildir. Daha düz yer seç və ya evi döndər"),TEXT("The ground is too steep for the house. Choose a more level place or turn it"),TEXT("Zemin ev için eğimli. Daha düz bir yer seç ya da evi döndür"));
 	if(Fault=="Slope")return Tr(TEXT("Yer maildir. Düz yer seç və ya meydança qur"),TEXT("The ground is too steep. Choose a level place or build a deck"),TEXT("Zemin eğimli. Düz yer seç ya da platform kur"));
+	if(Fault=="Room"&&Building=="Burner")return Tr(TEXT("Evdə onun yeri zirzəmidir, bacanın dibində"),TEXT("In the house its place is in the cellar, at the foot of the chimney"),TEXT("Evde yeri bodrumdur, bacanın dibinde"));
+	if(Fault=="Room"&&Building=="Campfire")return Tr(TEXT("Taxta evin içində tonqal qalamaq olmaz"),TEXT("No open fire inside a house of wood"),TEXT("Ahşap evin içinde ateş yakılmaz"));
+	if(Fault=="Room"&&Building=="Kiln")return Tr(TEXT("Sobanın yeri birinci mərtəbədə, bacanın altındadır"),TEXT("The place of the kiln is on the ground floor, under the chimney"),TEXT("Ocağın yeri zemin katta, bacanın altında"));
+	if(Fault=="Room")return Tr(TEXT("Bura sığmır. Boş divara bax, R döndərir"),TEXT("It does not fit here. Look at a free wall, R turns it"),TEXT("Buraya sığmıyor. Boş duvara bak, R çevirir"));
 	if(Building=="Torch")return Tr(TEXT("Məşəl divardan asılır, divara bax"),TEXT("A torch hangs on a wall, look at one"),TEXT("Meşale duvara asılır, duvara bak"));
 	if(Building=="ClayLamp")return Tr(TEXT("Lampa masaya, sandığa və ya döşəməyə qoyulur, tavana baxsan asılır"),TEXT("The lamp goes on a table, a chest or the floor, or hangs from the ceiling you look at"),TEXT("Lamba masaya, sandığa ya da zemine konur, tavana bakarsan asılır"));
 	if(Building=="Socket")return Tr(TEXT("Rozetka divardan asılır, divara bax"),TEXT("A socket hangs on a wall, look at one"),TEXT("Priz duvara asılır, duvara bak"));

@@ -1,7 +1,7 @@
 """The first machine the player ever builds: a generator that burns wood (Burner, 6 kW). A cast firebox on a foot of field stones laid in clay, a riveted boiler, one
 upright cylinder, a flywheel and an open two-pole dynamo with its copper to be seen. 2 m by 1.7 m, 2.5 m high; nothing electronic on it.
   python burner.py -- [Burner]      writes Art/genesis/works/GX_Burner.glb, GX_BurnerWheel.glb and GX_BurnerRun.glb, as bigworks.py does
-The game: the fire door is at (72, 20, 90), logs go in by hand; smoke from (38, 20, 250); the wheel turns about Y at (-36, -78, 74); GX_BurnerRun is the fire, seen through the slots."""
+The game: the fire door is at (72, 20, 90), logs go in by hand; smoke from (38, 20, 247); the wheel turns about Y at (-36, -78, 74); GX_BurnerRun is the fire, seen through the slots."""
 import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))

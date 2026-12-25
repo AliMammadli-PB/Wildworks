@@ -154,7 +154,7 @@ void UGenesisSession::Thin(UInstancedStaticMeshComponent* T)
 	for (const auto& L:Lodes) Round(L.Seat,280);
 	for (const auto& B:S->Outer) Round(B.Pos,B.Radius+150);
 	for (const auto& B:S->Places) if (B.Radius>0) Round(B.Pos,B.Radius+100);
-	for (const auto& U:S->Units) if (U.Kind=="PlayerHouse") Round(HouseMiddle(U.Pos,U.Yaw),HouseWide);
+	for (const auto& U:S->Units) if (U.Kind=="PlayerHouse") Round(HouseMiddle(U),HouseWide(U.Big));
 	if (Thicket.Contains(T)) for (const FVector& P:S->Pruned) if (All.ComputeSquaredDistanceToPoint(P)<130.*130)
 		for (int32 I:T->GetInstancesOverlappingSphere(P,130,true)) if (FTransform X;T->GetInstanceTransform(I,X,true)&&UGenesisSave::SameTree(X.GetLocation(),P)) Gone(I); // the axe has been here
 }
@@ -195,7 +195,7 @@ void UGenesisSession::ClearWood(FVector At,double Reach) // open ground: for a b
 void UGenesisSession::MakeWay()
 {
 	// Only what stands inside a thing: a tree the player has built beside stays.
-	for (const auto& U:S->Units) if (U.Kind=="PlayerHouse") ClearWood(HouseMiddle(U.Pos,U.Yaw),HouseWide);
+	for (const auto& U:S->Units) if (U.Kind=="PlayerHouse") ClearWood(HouseMiddle(U),HouseWide(U.Big));
 	else if (const auto* Look=U.Big&&Large(U.Kind)?Models.Find(Shown(U.Kind)):nullptr;Look&&*Look&&FMath::Abs((*Look)->GetBounds().BoxExtent.X-(*Look)->GetBounds().BoxExtent.Y)>60)
 	{
 		// A long one: circles along it, so that what grows at its sides stays.

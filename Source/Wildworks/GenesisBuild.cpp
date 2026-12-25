@@ -1065,6 +1065,8 @@ void UGenesisSession::Remove()
 	{EraseLink(Air);C->Sound(C->PickSounds,.5f);Feedback(Tr(TEXT("Dron çantadadır. Meydançanı sökmək üçün yenə basılı saxla"),TEXT("The drone is in the pack. Hold again to take the port down"),TEXT("Dron çantada. İstasyonu sökmek için yine basılı tut")));return;}
 	if (Bears(U.Id))
 	{Feedback(Tr(TEXT("Əvvəlcə bunun üstündə duranları sök"),TEXT("First take down what stands on it"),TEXT("Önce bunun üstünde duranları sök")));return;}
+	if (U.Kind=="PlayerHouse"&&U.Big&&C->GetActorLocation().Z<U.Pos.Z-150&&InRoom(U,C->GetActorLocation())) // it would come down over his head
+	{Feedback(Tr(TEXT("Əvvəlcə zirzəmidən yuxarı çıx"),TEXT("First go up out of the cellar"),TEXT("Önce bodrumdan yukarı çık")));return;}
 	auto Return=[&](const TArray<FWWStack>& V){for(const auto& I:V) Stow(I.Item,I.Count);};
 	auto Erase=[](FGXVisual& V){for(auto A:{V.Body,V.Part,V.Light}) if(A.IsValid())A->Destroy();};
 	for(int32 I=S->Links.Num()-1;I>=0;I--)

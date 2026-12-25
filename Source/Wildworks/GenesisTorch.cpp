@@ -210,6 +210,44 @@ void UGenesisSession::DressTorch(const FGXUnit& U,FGXVisual& V)
 		WWLoop(Crackle);
 	}
 }
+// The light of a lamp that belongs to a house and not to him: its four flames, all of it under one name, dark until somebody comes.
+void UGenesisSession::HouseLamp(UStaticMeshComponent* Lamp,FName Its)
+{
+	AActor* A=Lamp?Lamp->GetOwner():nullptr;
+	if (!A) return;
+	Lamp->SetCastShadow(false);
+	auto* L=NewObject<UPointLightComponent>(A);
+	L->SetMobility(EComponentMobility::Movable);
+	L->SetupAttachment(Lamp);
+	L->SetRelativeLocation(WWTorch::Hung1.Flame);
+	L->SetIntensityUnits(ELightUnits::Candelas);
+	L->SetIntensity(WWTorch::Hung1.Candela*1.6f);
+	L->SetAttenuationRadius(1200);
+	L->SetLightColor(FLinearColor(1,.62f,.3f));
+	L->SetSourceRadius(4);
+	L->SetCastShadows(true);
+	L->ComponentTags.Add(Its);
+	L->RegisterComponent();
+	L->SetVisibility(false);
+	auto* Tongue=Model("Flame");
+	if (!Tongue) return;
+	const double Size=WWTorch::Hung1.Tall/FMath::Max(1.,Tongue->GetBounds().BoxExtent.Z*2);
+	for (int32 N=0;N<4;N++)
+	{
+		auto* Flame=NewObject<UStaticMeshComponent>(A);
+		Flame->SetMobility(EComponentMobility::Movable);
+		Flame->SetStaticMesh(Tongue);
+		if (auto* Fiery=Flame->CreateDynamicMaterialInstance(0)) Fiery->SetScalarParameterValue("Seed",N*11.3f);
+		Flame->SetCollisionProfileName("NoCollision");
+		Flame->SetCastShadow(false);
+		Flame->SetupAttachment(Lamp);
+		Flame->SetRelativeLocation(WWTorch::Wicks[N]);
+		Flame->SetRelativeScale3D(FVector(Size));
+		Flame->ComponentTags.Add(Its);
+		Flame->RegisterComponent();
+		Flame->SetVisibility(false);
+	}
+}
 void UGenesisSession::TorchTick(float Dt)
 {
 	if ((FlueClock+=Dt)>2) {FlueClock=0;TendFlues();}

@@ -43,6 +43,7 @@ namespace WWHouse
 		FHole Hatch={},Trap={};       // from above: comes out below. From below: comes out above
 		FVector Fire=FVector::ZeroVector;float FireLook=0; // the wood generator's place in the cellar
 		FVector Pot=FVector::ZeroVector; // and where the smoke of that comes out
+		FVector Lamp=FVector::ZeroVector;  // the cellar's own light
 		FVector Chess=FVector::ZeroVector; // the table he plays the robot at; the robot sits with its back to the wall behind, he towards +X
 	};
 	constexpr double Clear=14;        // so far the ground stays under the floor
@@ -72,6 +73,7 @@ namespace WWHouse
 			P.Trap=FHole{FVector(0,486,-170),150,FVector(90,400,0),-90};
 			P.Fire=FVector(-358,-427,-450);
 			P.Chess=FVector(-340,80,-450);
+			P.Lamp=FVector(100,330,-176);
 			return P;
 		}();
 		return bBig?Large:Small;
@@ -225,6 +227,7 @@ void UGenesisSession::Hang(const FGXUnit& U,FGXVisual& V)
 		return;
 	}
 	if (auto* Under=Put("BigHouseCellar",FVector::ZeroVector,true)) Under->ComponentTags.Add("Shell");
+	HouseLamp(Put("HangLamp",Its.Lamp,false),"Cellar"); // no day comes in there: one lamp is the house's own, and burns while somebody is below
 	V.Leaves.Reset();V.Ajar.Reset();
 	for (int32 I=0;I<Its.Leaves.Num();I++)
 	{
@@ -300,6 +303,12 @@ void UGenesisSession::HouseTick(float Dt)
 		const auto& U=S->Units[N];
 		if (U.Kind!="PlayerHouse"||!U.Big) continue;
 		auto& V=Bodies[N];
+		if (V.Body.IsValid())
+		{
+			const FVector Me1=C->GetActorLocation();
+			const bool bBelow=Me1.Z<U.Pos.Z-150&&HouseHolds(U.Pos,U.Yaw,Me1,100,true);
+			for (auto* Part:V.Body->GetComponentsByTag(USceneComponent::StaticClass(),"Cellar")) if (auto* Of=Cast<USceneComponent>(Part);Of->IsVisible()!=bBelow) Of->SetVisibility(bBelow);
+		}
 		bool bMoves=false;
 		for (int32 I=1;I<V.Ajar.Num();I++)
 		{

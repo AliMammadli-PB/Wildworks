@@ -794,7 +794,7 @@ void UGenesisSession::Place()
 		if (Air&&!Rope&&U->Kind!="DronePort") {Feedback(Tr(TEXT("Dron iki dron meydançası arasında uçur"),TEXT("A drone flies between two drone ports"),TEXT("Dron iki dron istasyonu arasında uçar")));return;}
 		if (Power?S->Def(U->Kind)->Power==0&&!UGenesisSave::Grid(U->Kind):S->Def(U->Kind)->Power==0&&!UGenesisSave::Crate(U->Kind)&&U->Kind!="Tank"&&!UGenesisSave::Loose(U->Kind))
 		{
-			Feedback(Name(U->Kind)+Tr(TEXT("   buna heç nə qoşulmur"),TEXT("   nothing joins to this"),TEXT("   buna bir şey bağlanmaz")));
+			Feedback(Name(U->Kind)+Tr(TEXT(": bura heç nə qoşulmur"),TEXT(": nothing joins to this"),TEXT(": buna bir şey bağlanmaz")));
 			return;
 		}
 		if (Power&&S->Wires(U->Id)>=UGenesisSave::Sockets(U->Kind))

@@ -610,6 +610,32 @@ void UGenesisSession::SitDown()
 			Sunk++;Most=FMath::Max(Most,Off);
 		}
 	}
+	// The wet stones of the island's rivers were laid at the height of the water, and where that is deep they swam in it. A heap goes down as one,
+	// as far as most of it has under it: what lies nearer to the bank is then stuck in it.
+	int32 Heaps=0;double Down1=0;
+	for (TActorIterator<AStaticMeshActor> A(C->GetWorld());A;++A)
+	{
+		auto* M=A->GetStaticMeshComponent();
+		const UStaticMesh* Look=M?M->GetStaticMesh():nullptr;
+		if (!Look||!Look->GetName().Contains(TEXT("WetStones"))) continue;
+		const FBox Box=Look->GetBoundingBox();
+		const FVector Mid=Box.GetCenter(),Half1=Box.GetExtent();
+		TArray<double> Gaps;
+		for (int32 I=-1;I<2;I++) for (int32 J=-1;J<2;J++)
+		{
+			const FVector P=A->GetActorTransform().TransformPosition(FVector(Mid.X+I*Half1.X*.55,Mid.Y+J*Half1.Y*.65,Box.Min.Z));
+			double Z=P.Z;
+			if (Isle->Ground(P.X,P.Y,Z)) Gaps.Add(P.Z-Z);
+		}
+		if (Gaps.Num()<9) continue;
+		Gaps.Sort();
+		const double Off=Gaps[5]+3;
+		if (Off<4||Off>150) continue;
+		M->SetMobility(EComponentMobility::Movable);
+		A->SetActorLocation(A->GetActorLocation()-FVector(0,0,Off));
+		Heaps++;Down1=FMath::Max(Down1,Off);
+	}
+	UE_LOG(LogTemp,Display,TEXT("GENESIS rivers: %d heaps of wet stones set down on the bed, the deepest by %.0f cm"),Heaps,Down1);
 	UE_LOG(LogTemp,Display,TEXT("GENESIS brook: %d of %d plants and stones on its banks set down, the highest by %.0f cm, in %.0f ms"),Sunk,Asked,Most,(FPlatformTime::Seconds()-Begun)*1000);
 }
 

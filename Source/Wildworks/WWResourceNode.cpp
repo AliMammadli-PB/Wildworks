@@ -731,6 +731,7 @@ void AWWResourceNode::Tick(float Dt)
 				if (Body->IsSimulatingPhysics()) Body->SetSimulatePhysics(false);
 				Harden();
 			}
+			if (Landed > .6f && Landed < Lie) Tangle(Up, Dt);
 			if (Landed > Lie)
 			{
 				if (Body->GetCollisionEnabled() != ECollisionEnabled::NoCollision)
@@ -871,6 +872,23 @@ void AWWResourceNode::Harden()
 		P->SetCollisionResponseToChannel(ECC_Pawn, ECR_Block);
 		P->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
 	}
+}
+
+// Only the trunk is as solid as it looks: a limb has no body of its own, and through the crown of a felled tree one walked as through air (296).
+// Now it holds whoever goes into it, the more the nearer he is to the wood, and it rustles as he works his way through.
+void AWWResourceNode::Tangle(const FVector& Up, float Dt)
+{
+	auto* Man = Cast<AWWCharacter>(UGameplayStatics::GetPlayerPawn(this, 0));
+	if (!Man || !FullMesh) return;
+	const float Half = Body->GetScaledCapsuleHalfHeight();
+	const FVector From = Body->GetComponentLocation() - Up * Half, To = Man->GetActorLocation() - From, Size = FullMesh->GetBounds().BoxExtent * GetActorScale3D();
+	const double Along = (To | Up) / (2. * Half), Reach = FMath::Clamp(FMath::Min(Size.X, Size.Y) * .55, 60., 260.), Off = (To - Up * (To | Up)).Size();
+	if (Along < .34 || Along > .97 || Off > Reach) return; // beside the bare trunk, or past its end
+	Man->Snag(1.f - .6f * float(Off / Reach));
+	if ((Crackle += Man->GetVelocity().Size2D() * Dt) < 95.f) return;
+	Crackle = 0.f;
+	Say(LeafSounds, Man->GetActorLocation() + FMath::VRand() * 60.f, FMath::FRandRange(.25f, .45f), FMath::FRandRange(.85f, 1.1f));
+	if (Off < Reach * .5 && FMath::RandRange(0, 2) == 0) Say(BranchSounds, Man->GetActorLocation() - FVector(0, 0, 60), .22f, 1.35f); // a twig goes under his foot
 }
 
 UPhysicalMaterial* WWDull(UObject* Of, float Friction, float Bounce)

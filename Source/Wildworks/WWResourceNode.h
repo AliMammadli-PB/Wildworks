@@ -203,6 +203,8 @@ private:
 	void Mend();
 	UPROPERTY() TArray<TObjectPtr<class UCapsuleComponent>> Posts; // what one walks into once it lies: along the spine
 	void Harden();
+	void Tangle(const FVector& Up, float Dt);
+	float Crackle = 0.f; // how far someone has gone through its crown since it last rustled, cm
 	float TopSpeed = 0.f, Still = 0.f; // the crown's speed a frame ago; seconds the felled trunk has lain without moving
 	float Lean = 0.f;     // degrees the wounded tree already hangs towards FallYaw
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> Feet; // the roots: they stay as they are when the tree sways, falls or is a stump

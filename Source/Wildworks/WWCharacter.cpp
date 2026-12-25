@@ -763,6 +763,8 @@ void AWWCharacter::Swim(float Dt)
 	const double Level = AWWIsland::Over(this, Feet);
 	const float Deep = float(FMath::Max(0., Level - Feet.Z));
 	Dive = Level > AWWIsland::Nowhere ? float(FMath::Max(0., Level - Camera->GetComponentLocation().Z)) : 0.f;
+	if (Tangled != Caught) { Tangled = FMath::Abs(Tangled - Caught) < .04f ? Caught : FMath::Lerp(Tangled, Caught, .2f); ApplySpeed(); } // into the crown of a felled tree, and out of it
+	Caught = 0.f;
 	// Water holds the legs: knee deep, a run is a slow walk.
 	if (const float Now = bSwim ? 0.f : Deep; FMath::Abs(Now - Wade) > 3.f || (Now <= 0.f) != (Wade <= 0.f)) { Wade = Now; ApplySpeed(); }
 	if (M->IsMovingOnGround() && Deep < 120.f) Stood = GetActorLocation();
@@ -1031,7 +1033,7 @@ void AWWCharacter::JumpKey(bool bDown)
 // Top speed: walking or running, plus 6 % for every hop or slide in the current chain (twelve at most: +72 %).
 void AWWCharacter::ApplySpeed()
 {
-	const float Max = (Genesis && Genesis->bHeavy ? WalkSpeed * .6f : (bSprint ? SprintSpeed * (Genesis ? 1.f - .25f * Genesis->Numb : 1.f) : WalkSpeed) * (1.f + 0.06f * Hops)) * (bDuck ? .5f : 1.f) * (Stumble > 0.f ? .45f : 1.f) * FMath::GetMappedRangeValueClamped(FVector2f(8.f, 60.f), FVector2f(1.f, .5f), Wade); // a pack too full to run with; water round the legs
+	const float Max = (Genesis && Genesis->bHeavy ? WalkSpeed * .6f : (bSprint ? SprintSpeed * (Genesis ? 1.f - .25f * Genesis->Numb : 1.f) : WalkSpeed) * (1.f + 0.06f * Hops)) * (bDuck ? .5f : 1.f) * (Stumble > 0.f ? .45f : 1.f) * FMath::GetMappedRangeValueClamped(FVector2f(8.f, 60.f), FVector2f(1.f, .5f), Wade) * (1.f - .55f * Tangled); // a pack too full to run with; water round the legs; the branches of a felled tree
 	GetCharacterMovement()->MaxWalkSpeed = Max; // predicted locally
 	ServerSpeed(Max);
 }

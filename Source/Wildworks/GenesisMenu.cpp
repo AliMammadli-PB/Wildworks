@@ -370,9 +370,11 @@ void UGenesisSession::DrawSettings(AWWHUD& H,float W,float K)
 		if (Row.bGroup) {P.Write(WWT(*Row.Label),B.Min.X+20,Y,Tall<42?24:27,Text,TEXT("SemiBold"));continue;}
 		if (Row.bCard)
 		{
-			if (On) P.Box(B,Copper);else {P.Box(B,Hair);P.Rim(B,1,Dim);}
+			const bool bStands=Row.Switch&&Row.Switch(); // the game is set so now
+			if (On) P.Box(B,Copper);else {P.Box(B,Hair);P.Rim(B,bStands?3:1,bStands?Copper:Dim);}
 			P.Squeeze(WWT(*Row.Label),B.Min.X+16,Y-11,22,B.GetSize().X-26,On?OnEmber:Text,TEXT("SemiBold"));
-			if (Card<UE_ARRAY_COUNT(CardWords)) P.Squeeze(Tr(CardWords[Card][0],CardWords[Card][1],CardWords[Card][2]),B.Min.X+16,Y+14,16,B.GetSize().X-26,On?OnEmber:Smoky);
+			if (bStands) P.Squeeze(GX("Seçilib","Selected","Seçili"),B.Min.X+16,Y+14,16,B.GetSize().X-26,On?OnEmber:Copper,TEXT("SemiBold"));
+			else if (Card<UE_ARRAY_COUNT(CardWords)) P.Squeeze(Tr(CardWords[Card][0],CardWords[Card][1],CardWords[Card][2]),B.Min.X+16,Y+14,16,B.GetSize().X-26,On?OnEmber:Smoky);
 			Card++;
 			continue;
 		}

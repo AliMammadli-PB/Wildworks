@@ -394,6 +394,18 @@ static int32 PresetLevel(const UGameUserSettings* S)
 	return FMath::Clamp(L[0], 0, 4);
 }
 
+// Which of the four ways of the graphics page the settings stand at now, as those ways leave them: 0 fitted to this computer, 1 light, 2 fast, 3 real, -1 none.
+static int32 ModeNow(const UWWUserSettings* S)
+{
+	float N, Scale, Lo, Hi;
+	S->GetResolutionScaleInformationEx(N, Scale, Lo, Hi);
+	const int32 Level = PresetLevel(S), Shade = S->GetShadowQuality(), Skins = S->GetTextureQuality(), Green = S->GetFoliageQuality();
+	if (Scale > 99.f && Level == 2 && S->Fine == 100 && S->AdaptiveFPS == (StrongCard() ? 60 : 45)) return 0;
+	if (Scale > 99.f && Level == 3 && S->AdaptiveFPS == (S->Fine > 100 ? 90 : S->DLSS ? 45 : 0)) return 3;
+	if (Scale < 66.f || Scale > 68.f || S->Fine != 100) return -1;
+	return Shade == 0 && Skins == 1 && Green == 1 ? 1 : Shade == 1 && Skins == 2 && Green == 1 ? 2 : -1;
+}
+
 const TArray<FWWKey>& WWKeys()
 {
 	static const TArray<FWWKey> Keys = {
@@ -640,6 +652,7 @@ const TArray<FWWSettingRow>& WWSettingRows()
 	Head(TEXT("GRAPHICS"));
 	Add(TEXT("Fit to this computer"), [] { return WWT(TEXT("press right arrow")); },
 		[S, Video](int32 D) { if (D < 0) return; AutoPreset(S()); Video(); });
+	Rows.Last().Switch = [S] { return ModeNow(S()) == 0; };
 	Add(TEXT("Light mode (weak PC)"), [] { return WWT(TEXT("press right arrow")); },
 		[S, Video](int32 D)
 		{
@@ -647,6 +660,7 @@ const TArray<FWWSettingRow>& WWSettingRows()
 			LightPreset(S());
 			Video();
 		});
+	Rows.Last().Switch = [S] { return ModeNow(S()) == 1; };
 	Add(TEXT("Performance mode"), [] { return WWT(TEXT("press right arrow")); },
 		[S, Video](int32 D)
 		{
@@ -654,6 +668,7 @@ const TArray<FWWSettingRow>& WWSettingRows()
 			PerformancePreset(S());
 			Video();
 		});
+	Rows.Last().Switch = [S] { return ModeNow(S()) == 2; };
 	Add(TEXT("Reality mode"), [] { return WWT(TEXT("press right arrow")); },
 		[S, Video](int32 D)
 		{
@@ -661,6 +676,7 @@ const TArray<FWWSettingRow>& WWSettingRows()
 			RealityPreset(S());
 			Video();
 		});
+	Rows.Last().Switch = [S] { return ModeNow(S()) == 3; };
 	for (FWWSettingRow& R : Rows) if (R.Change && R.Value() == WWT(TEXT("press right arrow"))) R.bCard = true;
 	static const TCHAR* Levels[] = { TEXT("Low"), TEXT("Medium"), TEXT("High"), TEXT("Epic"), TEXT("Cinematic") };
 	Add(TEXT("Preset"),

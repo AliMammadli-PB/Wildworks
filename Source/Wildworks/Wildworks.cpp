@@ -38,7 +38,7 @@ static void WWRenewLauncher()
 	const FString New=Root/TEXT("Launcher/WildworksLauncher.exe"),Now=Root/TEXT("WildworksLauncher.exe"),Old=Root/TEXT("WildworksLauncher.old");
 	IFileManager& Files=IFileManager::Get();
 	if (!Files.FileExists(*New)||!Files.FileExists(*Now)) return;
-	if (FPlatformMisc::GetFileVersion(Now)!=TEXT("1.0.0.0")) return;   // every launcher before the first that renews itself says 1.0.0.0
+	if (FPlatformMisc::GetFileVersion(Now)!=uint64(1)<<48) return;   // every launcher before the first that renews itself says 1.0.0.0
 	if (!Files.Move(*Old,*Now,true)) return;
 	if (Files.Copy(*Now,*New)!=COPY_OK) Files.Move(*Now,*Old,true);
 #endif

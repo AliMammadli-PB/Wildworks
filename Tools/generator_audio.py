@@ -8,7 +8,7 @@ import numpy as np
 import soundfile as sf
 from scipy.signal import butter, sosfilt, sosfiltfilt
 ROOT = Path(__file__).resolve().parents[1]; SRC = ROOT / 'Art/audio/src/generator'; OUT = ROOT / 'Art/audio/real'; sys.path.insert(0, str(ROOT / 'Art/blender'))
-from gen_film import WHEN, LONG, speed, way, ease
+from gen_film import WHEN, LONG, speed, way, ease, lamp
 R = 48000; LOOP = 8.
 def load(name):
     x, r = sf.read(SRC / name, dtype='float64', always_2d=True); x = x.mean(1); x = np.interp(np.arange(int(len(x) * R / r)) * r / R, np.arange(len(x)), x); return x - x.mean()
@@ -46,6 +46,14 @@ def track(near): # the whole run; near(t): 0 behind closed doors .. 1 in front o
 def finish(x, peak=.89): x = np.tanh(x * 1.25) / 1.25; return x * peak / np.abs(x).max()
 if __name__ == '__main__':
     g = np.arange(0, LONG + .05, .05); far = np.array([np.linalg.norm(np.array(way(min(a, LONG), 1)) - (1.6, -.4, 1.5)) for a in g]); f = track(lambda t: np.interp(t, g, np.clip(1.25 - (far - 2.6) / 6.5, .12, 1)))
+    if len(sys.argv) > 1: # the film's own balance, for small speakers too: one hears the current before the engine is there, and the metal while it runs
+        s_ = np.arange(len(f)) / R; w_ = WHEN; quiet = np.clip(1 - (s_ - w_['crank'] + .3) / .35, 0, 1) + .55 * np.clip((s_ - w_['still'] + .2) / .5, 0, 1); live = np.clip((s_ - w_['fire'] + .1) / .5, 0, 1) * np.clip((w_['still'] - s_) / 1., 0, 1)
+        tick = load('switch_01.ogg'); last = lamp(0, w_['run'], w_['dark'], 2)
+        for s0 in np.arange(w_['run'] - .05, w_['run'] + 1.2, 1 / 30): # a tick each time the tubes strike
+            now = lamp(s0, w_['run'], w_['dark'], 2)
+            if now - last > .25: once(f, cut(slow(tick, 1.7), 1500), s0, .035)
+            last = now
+        f = f * (1 + 1.9 * quiet); f = f + cut(cut(f, 300), None, 3000) * .95 * live
     if len(sys.argv) > 1: # two channels: a breath of the yard, and a slow drift between the ears
         x = finish(f); d = int(.011 * R); echo = cut(np.concatenate([np.zeros(d), x[:-d]]), None, 2500) * .22; echo2 = cut(np.concatenate([np.zeros(2 * d), x[:-2 * d]]), None, 2000) * .22; s = np.stack([x + echo, x + echo2], 1); s[:int(.05 * R)] *= np.linspace(0, 1, int(.05 * R))[:, None]; s[-int(.3 * R):] *= np.linspace(1, 0, int(.3 * R))[:, None]; sf.write(sys.argv[1], s * .89 / np.abs(s).max(), R, subtype='PCM_24')
     whole = track(lambda t: 0 * t + .8); n = int(LOOP * R); L = layers(); t = np.arange(n) / R; loop = L['engine'] * 1.12 + L['clatter'] + L['low'] + L['sheet'] * 1.07 + L['air'] * 1.1 + hum(t) * .036; k = int(.5 * R); w = np.linspace(0, 1, k)

@@ -1,13 +1,16 @@
 """Does every pipe and cable lead somewhere? Each end must sit in or on another part: a housing, a flange, a cap, a gland.
-  blender -b -P Art/blender/pipes.py [-- names]       No bake, no file written; ends with an error if an end hangs in the air."""
+  blender -b -P Art/blender/pipes.py [-- names]       the large machines; `-- yard` (works, plant, yard, bigworks, power): that file's pieces. No bake, no file written; ends with an error if an end hangs in the air."""
 import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 names = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
-import modern, bigworks, works, steel
+import importlib, steel, works
+of = importlib.import_module(names.pop(0)) if names and names[0] in ('works', 'plant', 'yard', 'bigworks', 'power') else None; todo = dict(of.pieces) if of else {}
+import modern, bigworks
 from modern import *
 from mathutils.bvhtree import BVHTree
-todo = dict(modern.pieces); import bigpower; todo.update(bigpower.pieces); bad = 0; GAP = 1. # cm
+if not of: todo = dict(modern.pieces); import bigpower; todo.update(bigpower.pieces)
+bad = 0; GAP = 1. # cm
 for name, (make, _) in todo.items():
     if names and name not in names: continue
     parts.clear(); steel.ENDS.clear(); modern.DOORS.clear(); bigworks.GROUPS.clear(); works.random.seed(sum(map(ord, name))); make(); bpy.context.view_layer.update(); V, F, who = [], [], []

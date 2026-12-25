@@ -355,7 +355,7 @@ void UGenesisSession::Bite(const FHitResult& H,FVector Way,float Progress)
 		Halt=T.Stop; Bitten=0;
 		return;
 	}
-	if(!A->Hit(C->Inventory,S->Held=="Axe"?EWWTool::Axe:EWWTool::Pickaxe,C->GetActorLocation(),H.ImpactPoint))
+	if(!A->Hit(C->Inventory,S->Held=="Axe"?EWWTool::Axe:EWWTool::Pickaxe,C->GetActorLocation(),H.ImpactPoint,S->Held=="Axe"?BladeFlat():FVector::ZeroVector))
 	{
 		Self("wrong.tool");Feedback(GXT("Aləti dəyiş   Q","Switch tool   Q","Alet değiştir   Q"));
 		Halt=T.Stop; Bitten=0; // the wrong tool glances off; it does not pass through
@@ -426,6 +426,9 @@ void UGenesisSession::Notch(AWWResourceNode* Tree, FVector At, FVector Normal)
 		Mark->SetFadeScreenSize(0);
 		Mark->ComponentTags.Add(Which);
 	}
+	// The painted one lies as the blade did, too.
+	if(const FVector In=-Normal.GetSafeNormal2D(),Line=(In^BladeFlat()).GetSafeNormal();!In.IsNearlyZero()&&!Line.IsNearlyZero())
+		Mark->SetWorldRotation(FRotationMatrix::MakeFromXY(In,Line).Rotator());
 	Mark->SetDecalMaterial(Wood);
 	Mark->DecalSize=FVector(Girth*.9f,11+9*Deep,6+7*Deep);
 	Mark->MarkRenderStateDirty();
@@ -720,6 +723,7 @@ void UGenesisSession::Command(int32 Key)
 			if(PlotFeed(false,true)){const int32 Now1=S->Sites.IsValidIndex(Plot)?S->Sites[Plot].U.Id:0;while(S->Sites.IsValidIndex(Plot)&&S->Sites[Plot].U.Id==Now1&&PlotFeed(false,true)) {}C->Sound(C->PickSounds,.6f);if(S->Sites.IsValidIndex(Plot)&&S->Sites[Plot].U.Id==Now1)PlotFeed(true);return;} // it says what is still missing, or that he stands in the way
 			PlotFeed(true); // why not, and the blow is struck as ever
 		}
+		if(bEating)return; // the click that ate struck out as well: nobody hits with his mouth full
 		if(S->Held.IsNone())
 		{
 			JabLeft=!JabLeft;
@@ -730,6 +734,7 @@ void UGenesisSession::Command(int32 Key)
 			return;
 		}
 		Action=ActionLength=Tool(S->Held).Length*(S->Strong>0?.82f:1.f)*(1+.33f*Numb);
+		if(S->Held=="Axe")NextAxeWay();
 		Pending="Chop";Contact=Focus;bContact=bStruck=bSwished=false;Bitten=-1;Pull=0;Queued=0;Edge.Reset();Barred=nullptr;Swung=S->Held;++SwingId;
 	}
 }

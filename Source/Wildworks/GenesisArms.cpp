@@ -581,6 +581,22 @@ void UGenesisSession::PoseBody(float Dt,const FTransform* Grip,const bool* Shown
 			if(auto* K=Clip(Name))Lay(Name,Done*K->Length,B.Act,true);
 		}
 	}
+	// Running, the clip carries the chest a foot ahead of the hips, and the eyes stay where they are: whoever looked down then looked into
+	// his own collar. The further down he looks, the more the back comes up straight over the hips, as it is when he stands.
+	const float Peers=FMath::SmoothStep(.10f,.32f,float(-C->Camera->GetForwardVector().Z))*(1-B.Air)*(1-B.Swim)*(1-B.Slide)*(1-B.Duck);
+	if(const int Back=Body->GetSkinnedAsset()->GetRefSkeleton().FindBoneIndex("spine_01");Peers>.001f&&Back>0&&B.Neck>=0)
+	{
+		auto InBody=[&](int I){FTransform At=P[I];for(int Up=B.Parent[I];Up>=0;Up=B.Parent[Up])At=At*P[Up];return At;};
+		const FTransform Hinge=InBody(Back);
+		const FVector Up1=InBody(B.Neck).GetLocation()-Hinge.GetLocation(); // the body faces +Y
+		const double Ahead=Hinge.GetLocation().Y+Up1.Y-B.RestCS[B.Neck].GetLocation().Y-1,Long=FVector2D(Up1.Y,Up1.Z).Size();
+		if(Ahead>0&&Long>1)
+		{
+			const double By=FMath::Min(FMath::Atan2(Up1.Y,Up1.Z)-FMath::Asin(FMath::Clamp((Up1.Y-Ahead)/Long,-1.,1.)),.9);
+			const FTransform Hips=InBody(B.Parent[Back]);
+			P[Back].SetRotation((Hips.GetRotation().Inverse()*FQuat(FVector::ForwardVector,By*Peers)*Hinge.GetRotation()).GetNormalized());
+		}
+	}
 	// Fingers: loose at rest, closed round a tool or into a running fist.
 	const bool UsePick=S->Held=="Pick"&&C->ToolMesh->IsVisible();
 	const FGXPose& Closed=(Pending=="Punch" || (FistsUp>.01f && S->Held.IsNone()))?B.Knuckles:UsePick?B.WideGrip:B.Fist;
@@ -779,9 +795,12 @@ void UGenesisSession::MeasureHands(float& Held)
 #if WITH_EDITOR
 	static const bool bOn=FParse::Param(FCommandLine::Get(),TEXT("gxhands"));
 	if(!bOn||!Body||!bPlaced||Intro>0||C->GetWorld()->GetTimeSeconds()<6)return;
-	struct FStance{const TCHAR* Name;const TCHAR* Tool;float At;bool Duck;float Pitch;};
+	struct FStance{const TCHAR* Name;const TCHAR* Tool;float At;bool Duck;float Pitch;int32 Way=0;};
 	static const FStance All[]={{TEXT("empty_idle"),TEXT(""),-1,false,0},{TEXT("empty_duck"),TEXT(""),-1,true,0},{TEXT("empty_down"),TEXT(""),-1,false,-60},{TEXT("empty_up"),TEXT(""),-1,false,50},
 		{TEXT("axe_idle"),TEXT("Axe"),-1,false,0},{TEXT("axe_back"),TEXT("Axe"),.36f,false,0},{TEXT("axe_bite"),TEXT("Axe"),.57f,false,0},{TEXT("axe_past"),TEXT("Axe"),.74f,false,0},{TEXT("axe_t20"),TEXT("Axe"),.20f,false,0},{TEXT("axe_t45"),TEXT("Axe"),.45f,false,0},{TEXT("axe_t52"),TEXT("Axe"),.52f,false,0},{TEXT("axe_t85"),TEXT("Axe"),.85f,false,0},{TEXT("axe_duck"),TEXT("Axe"),-1,true,0},{TEXT("axe_down"),TEXT("Axe"),-1,false,-60},{TEXT("axe_up"),TEXT("Axe"),-1,false,60},{TEXT("axe_bite_up"),TEXT("Axe"),.57f,false,40},
+		{TEXT("axedown_back"),TEXT("Axe"),.36f,false,0,1},{TEXT("axedown_t45"),TEXT("Axe"),.45f,false,0,1},{TEXT("axedown_t52"),TEXT("Axe"),.52f,false,0,1},{TEXT("axedown_bite"),TEXT("Axe"),.57f,false,0,1},{TEXT("axedown_past"),TEXT("Axe"),.74f,false,0,1},
+		{TEXT("axelevel_back"),TEXT("Axe"),.36f,false,0,2},{TEXT("axelevel_t45"),TEXT("Axe"),.45f,false,0,2},{TEXT("axelevel_t52"),TEXT("Axe"),.52f,false,0,2},{TEXT("axelevel_bite"),TEXT("Axe"),.57f,false,0,2},{TEXT("axelevel_past"),TEXT("Axe"),.74f,false,0,2},
+		{TEXT("axeup_back"),TEXT("Axe"),.36f,false,0,3},{TEXT("axeup_t45"),TEXT("Axe"),.45f,false,0,3},{TEXT("axeup_t52"),TEXT("Axe"),.52f,false,0,3},{TEXT("axeup_bite"),TEXT("Axe"),.57f,false,0,3},{TEXT("axeup_past"),TEXT("Axe"),.74f,false,0,3},
 		{TEXT("pick_idle"),TEXT("Pick"),-1,false,0},{TEXT("pick_back"),TEXT("Pick"),.34f,false,0},{TEXT("pick_bite"),TEXT("Pick"),.57f,false,0},{TEXT("pick_past"),TEXT("Pick"),.70f,false,0},{TEXT("pick_t20"),TEXT("Pick"),.20f,false,0},{TEXT("pick_t45"),TEXT("Pick"),.45f,false,0},{TEXT("pick_t52"),TEXT("Pick"),.52f,false,0},{TEXT("pick_t85"),TEXT("Pick"),.85f,false,0},{TEXT("pick_duck"),TEXT("Pick"),-1,true,0},{TEXT("pick_down"),TEXT("Pick"),-1,false,-60},
 		{TEXT("hammer_idle"),TEXT("Hammer"),-1,false,0},{TEXT("hammer_back"),TEXT("Hammer"),.34f,false,0},{TEXT("hammer_bite"),TEXT("Hammer"),.57f,false,0}};
 	static int32 N=0;static double Since=0;
@@ -789,7 +808,7 @@ void UGenesisSession::MeasureHands(float& Held)
 	if(N>=UE_ARRAY_COUNT(All))return;
 	if(Since<=0)Since=Now;
 	const FStance& Q=All[N];
-	S->Held=FName(Q.Tool);Held=Q.At;C->bDuck=Q.Duck;Bitten=-1;
+	S->Held=FName(Q.Tool);Held=Q.At;AxeWay=Q.Way;C->bDuck=Q.Duck;Bitten=-1;
 	if(Q.At<0&&Pending=="Chop"){Action=0;Pending=NAME_None;}
 	if(C->Controller)C->Controller->SetControlRotation(FRotator(Q.Pitch,C->Controller->GetControlRotation().Yaw,0));
 	if(Now-Since<1.3)return;

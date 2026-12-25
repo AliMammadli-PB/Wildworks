@@ -936,8 +936,9 @@ bool UGenesisSession::Blocked(FVector Centre,FQuat R,FVector Half,const FCollisi
 {
 	TArray<FOverlapResult> Met;
 	C->GetWorld()->OverlapMultiByChannel(Met,Centre,R,ECC_Pawn,FCollisionShape::MakeBox(Half),Q);
+	// belts are asked about by their way, not by what one stands on
 	for (const auto& O:Met)
-		if (O.bBlockingHit&&O.GetActor()&&!O.GetActor()->GetClass()->GetName().Contains(TEXT("Landscape"))&&!(O.GetComponent()&&O.GetComponent()->ComponentHasTag("Belt"))) // belts are asked about by their way, not by what one stands on {if (By) *By=O.GetActor();return true;}
+		if (O.bBlockingHit&&O.GetActor()&&!O.GetActor()->GetClass()->GetName().Contains(TEXT("Landscape"))&&!(O.GetComponent()&&O.GetComponent()->ComponentHasTag("Belt"))) {if (By) *By=O.GetActor();return true;}
 	return false;
 }
 // Where the next platform or ramp goes: on the free side of a deck the player looks at (or past), above one when raised by

@@ -30,7 +30,7 @@ def stage(glb, sky, back, floor, W, H, N): # the machine on its concrete, the sk
         if gpu: c.device = 'GPU'
     except (KeyError, TypeError): pass
 
-    bpy.ops.import_scene.gltf(filepath=glb)
+    for f in glb.split(","): bpy.ops.import_scene.gltf(filepath=f)   # one model, or several at the same place
     for o in [o for o in bpy.data.objects if o.type == 'MESH']:
         for m in o.data.materials:
             if m and 'Glow' in m.name: b = m.node_tree.nodes['Principled BSDF']; b.inputs['Emission Strength'].default_value = 3.

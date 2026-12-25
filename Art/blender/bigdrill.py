@@ -134,7 +134,7 @@ def f():
     soft(box((44, -64, 34), (46, 24, 22), S(K)), 1.); box((44, -64, 45.8), (47, 25, 1.6), S('blue2')); [soft(box((44 + s * 13, -77, 42), (4, 1.6, 6), S('zinc')), .3) for s in (-1, 1)]; lathe((HX + M + 9, 44, 126), [(5, 0), (6.4, 2), (6.4, 36), (4, 41), (1.8, 42), (1.8, 46)], S('red'), 'z', 16); hose([(HX + M + 9, 44, 170), (HX + M + 16, 40, 166), (HX + M + 17, 37, 146)], .9, ends=False); [box((HX + M + 6, 44, z), (8, 14, 2), S('zinc')) for z in (134, 156)]
     sign((HX + M + 2, -36, 252), 0, 11, 'mind'); box((HX + M + 5, 0, 252), (1, 52, 12), S('hazard'))
 
-    service([(-62, -122, 8), (-62, -122, 28), (-62, -43, 28), (-62, -43, 700)], (0, 9, 0)); soft(box((-62, -115, 14), (16, 24, 20), S(K)), 1., 2)   # from the player's plug up the mast
+    service([(-62, -122, 8), (-62, -122, 28), (-62, -43, 28), (-62, -43, 700)], (0, 9, 0)); soft(box((-62, -115, 14), (16, 24, 20), S(K)), 1., 2); soft(box((-62, -116, -8), (26, 30, 24), S('concrete')), 1.2, 2); [bolt((-62 + s * 9.6, -125, 4), 'z', S('zinc'), 1.2) for s in (-1, 1)]   # from the player's plug up the mast
     soft(box(((x0 + x1) / 2, y0 - 1, z + 50), (62, 2.4, 44), S(K)), .8, 2); title('13', ((x0 + x1) / 2, y0 - 2.4, z + 50), 'right', 32); strip((x0 + 4, y0 - 1, z - 9), (x1 - 4, y0 - 1, z - 9), 'right', 'LedGreen', 2.4)
 @piece('MinerHead')
 def f(): # origin: the hole at the ground with the head right up. Down by 150 at the most

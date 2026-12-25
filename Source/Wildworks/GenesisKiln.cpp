@@ -186,7 +186,7 @@ void UGenesisSession::SmelterLoad()
 	{
 		const int32 In = WWStacks::Count(U->Input, T.Item), N = FMath::Min(Most - In, Has(T.Item));
 		if (N > 0) Goes.Add({ T.Item, N });
-		if (In + FMath::Max(0, N) < T.Count) Lacks += (Lacks.IsEmpty() ? TEXT("") : TEXT(", ")) + Name(T.Item);
+		if (In + FMath::Max(0, N) < T.Count) Lacks += (Lacks.IsEmpty() ? TEXT("") : TEXT(", ")) + Name(T.Item) + FString::Printf(TEXT(" %d / %d"), In + FMath::Max(0, N), T.Count);
 	}
 	if (!Goes.IsEmpty())
 	{
@@ -245,7 +245,7 @@ void UGenesisSession::KilnLoad(bool bOnly)
 		else if (!bOre && Few) Feedback(Name(Few->Cost[0].Item) + FString::Printf(TEXT("   %d / %d   "), WWStacks::Count(U->Input, Few->Cost[0].Item) + Has(Few->Cost[0].Item), Few->Cost[0].Count) + GX("çatmır", "not enough", "yetmiyor"));
 		else if (!bOre) Feedback(GX("Filiz yoxdur. Mis və ya dəmir filizini külünglə qaz", "There is no ore. Dig copper or iron ore with the pickaxe", "Cevher yok. Kazmayla bakır ya da demir cevheri kaz"));
 		else if (Best) Feedback(GX("Filiz və ya yanacaq çatmır", "There is not enough ore or fuel", "Cevher ya da yakıt yetmiyor")); // what lies in it is all there is
-		else Feedback(GX("Yanacaq çatmır: ", "It needs fuel: ", "Yakıt eksik: ") + (Out ? Name(Out->Cost[1].Item) : GX("odun və ya kömür", "wood or coal", "odun ya da kömür")));
+		else Feedback(GX("Yanacaq çatmır: ", "It needs fuel: ", "Yakıt eksik: ") + (Out ? Name(Out->Cost[1].Item) + FString::Printf(TEXT("   %d / %d"), WWStacks::Count(U->Input, Out->Cost[1].Item) + Has(Out->Cost[1].Item), Out->Cost[1].Count) : GX("odun və ya kömür", "wood or coal", "odun ya da kömür")));
 		C->Sound(C->UiBack, .5f);
 		return;
 	}
@@ -300,7 +300,7 @@ void UGenesisSession::DrawKiln(FGXWare& Ware, const FChestLay& P, const FGXUnit&
 		: !Makes1 ? GX("Nə əridəcəyini yuxarıdan seç", "Choose above what to smelt", "Ne eriteceğini yukarıdan seç")
 		: !bHand ? Stands
 		: bNoOre ? GX("Sönüb. Bir ədədə lazımdır: ", "Out. For one it takes: ", "Sönük. Bir tane için gerekli: ") + One1
-		: GX("Sönüb. Yanacaq qoy: ", "Out. Put fuel in: ", "Sönük. Yakıt koy: ") + Name(Needs);
+		: GX("Sönüb. Yanacaq qoy: ", "Out. Put fuel in: ", "Sönük. Yakıt koy: ") + FString::Printf(TEXT("%d "), Feed1.Num() > 1 ? Feed1[1].Count : 1) + Name(Needs);
 	const float SaysX = P.Place(0).Max.X + 20;
 	Brush.Squeeze(Says, (SaysX + X0 + P.Half) / 2, P.T + 172, 20, X0 + P.Half - SaysX - 10, bBurns || !Makes1 || !Stands.IsEmpty() ? Copper : Muted, nullptr, 1);
 	// The three places.

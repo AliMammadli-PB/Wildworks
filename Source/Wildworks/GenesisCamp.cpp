@@ -354,6 +354,7 @@ void UGenesisSession::CampTick(float Dt)
 			}
 			if(View==24)
 			{
+				const bool bFree=FParse::Param(FCommandLine::Get(),TEXT("wwmannequin")); // pictures anyone may look at: not on the ground of the vale, nor where it runs out
 				double Flat=1e9;
 				for(const auto& L:Lodes)if(L.Item=="IronOre"&&!LodeTaken(L))for(int32 Way=0;Way<24;Way++)
 				{
@@ -364,6 +365,7 @@ void UGenesisSession::CampTick(float Dt)
 						const FVector P=Land(L.Seat+Q.RotateVector(FVector(X,Y,0)));
 						Low=FMath::Min(Low,InWater(P)?-1e9:P.Z);High=FMath::Max(High,P.Z);
 					}
+					if(bFree&&FMath::Max(FMath::Abs(L.Seat.X-6000),FMath::Abs(L.Seat.Y-12000))<34500)High+=1e6;
 					if(High-Low<Flat){Flat=High-Low;From0=L.Seat;Along=15.f*Way;}
 				}
 				const int32 Mine=Put("Miner",0,0,0,0,true),Melt=Put("Smelter",1000,0,0,0,true),Press=Put("Press",1700,0,0,0,true),Box=Put("Container",2500,0),Pole=Put("Pole",1350,420);

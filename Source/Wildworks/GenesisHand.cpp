@@ -6,6 +6,7 @@
 //   go 12.5 -40 [30]  walk there with W (metres), at most so many seconds; stops where it no longer gets on
 //   at 960 540        lay the pointer there, in a picture 1080 high                click 960 540 [RMB]       drag 400 300 700 300 [0.5]
 //   world / title     wait until the loading picture is gone and he stands in the world, or on the title
+//   var sg.ShadowQuality 1      set a console variable
 //   wheel -1          wait 5          shot name  (Saved/Hand/name.png)             say (where he stands)     quit
 // -gxhandfile=<file> takes all the orders from that file instead and plays them in one go, the way a person would: the game never stands still between them,
 // so its frames can be read in the diary (Tools/walks has such files). A file without quit at its end leaves the game running.
@@ -18,6 +19,7 @@
 #include "Engine/Engine.h"
 #include "GameFramework/PlayerController.h"
 #include "HAL/FileManager.h"
+#include "HAL/IConsoleManager.h"
 #include "HAL/PlatformProcess.h"
 #include "HAL/ThreadHeartBeat.h"
 #include "Misc/FileHelper.h"
@@ -101,6 +103,16 @@ struct FGXHand
 		const auto* C=Cast<AWWCharacter>(PC->GetPawn());
 		if (Order==TEXT("wait")) return Clock>=Number(1,1);
 		if (Order==TEXT("say")) return true;
+		if (Order==TEXT("var")) // what a change of the picture costs shows in the diary's next long frame
+		{
+			if (auto* Var=IConsoleManager::Get().FindConsoleVariable(*Word(1)))
+			{
+				WWNote(TEXT("HAND %s %s -> %s"),*Word(1),*Var->GetString(),*Word(2));
+				Var->SetWithCurrentPriority(*Word(2));
+			}
+			else What+=TEXT(" ?? no such variable");
+			return true;
+		}
 		if (Order==TEXT("world")||Order==TEXT("title")) // until the loading picture is gone and he stands there; seven minutes at most
 		{
 			const auto* G=C?C->Genesis.Get():nullptr;

@@ -1,0 +1,85 @@
+# Each part of the picture a step coarser and back again while he looks at the wood: which of them stops the game, and for how long. The diary has a line HAND before each.
+# Wildworks -genesis -saveddirsuffix=<name> -wwlang=1 -wwmannequin -RenderOffscreen -resx=1920 -resy=1080 -wwpreset=3 -gxstart -gxnofilm -gxhandfile=<this file>
+world
+wait 20
+var sg.ViewDistanceQuality 2
+wait 5
+var sg.ViewDistanceQuality 1
+wait 5
+var sg.ViewDistanceQuality 0
+wait 5
+var sg.ViewDistanceQuality 3
+wait 5
+var sg.ShadowQuality 2
+wait 5
+var sg.ShadowQuality 1
+wait 5
+var sg.ShadowQuality 0
+wait 5
+var sg.ShadowQuality 3
+wait 5
+var sg.GlobalIlluminationQuality 2
+wait 5
+var sg.GlobalIlluminationQuality 1
+wait 5
+var sg.GlobalIlluminationQuality 0
+wait 5
+var sg.GlobalIlluminationQuality 3
+wait 5
+var sg.ReflectionQuality 2
+wait 5
+var sg.ReflectionQuality 1
+wait 5
+var sg.ReflectionQuality 0
+wait 5
+var sg.ReflectionQuality 3
+wait 5
+var sg.AntiAliasingQuality 2
+wait 5
+var sg.AntiAliasingQuality 1
+wait 5
+var sg.AntiAliasingQuality 0
+wait 5
+var sg.AntiAliasingQuality 3
+wait 5
+var sg.TextureQuality 2
+wait 5
+var sg.TextureQuality 1
+wait 5
+var sg.TextureQuality 0
+wait 5
+var sg.TextureQuality 3
+wait 5
+var sg.EffectsQuality 2
+wait 5
+var sg.EffectsQuality 1
+wait 5
+var sg.EffectsQuality 0
+wait 5
+var sg.EffectsQuality 3
+wait 5
+var sg.PostProcessQuality 2
+wait 5
+var sg.PostProcessQuality 1
+wait 5
+var sg.PostProcessQuality 0
+wait 5
+var sg.PostProcessQuality 3
+wait 5
+var sg.FoliageQuality 2
+wait 5
+var sg.FoliageQuality 1
+wait 5
+var sg.FoliageQuality 0
+wait 5
+var sg.FoliageQuality 3
+wait 5
+var sg.ShadingQuality 2
+wait 5
+var sg.ShadingQuality 1
+wait 5
+var sg.ShadingQuality 0
+wait 5
+var sg.ShadingQuality 3
+wait 5
+quit

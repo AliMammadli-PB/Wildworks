@@ -439,7 +439,7 @@ void UGenesisSession::EraTest()
 			Expect(Rope1>=0&&Needs(House1)[Rope1].Have==Held1+3,TEXT("what lies in its plan is not missing"));
 			const auto Rope2=Needs(House1);int32 Has2=0,All2=0;
 			for (const auto& N:Rope2) {Has2+=FMath::Min(N.Have,N.Need);All2+=N.Need;}
-			Expect(Gathered(House1)==FMath::Min(99,100*Has2/All2)&&Gathered(Bars)<0,TEXT("the house fills with what it is built of, the bars are counted"));
+			Expect(Gathered(House1)==100*Has2/All2&&Gathered(Bars)<0,TEXT("the house fills with what it is built of, the bars are counted"));
 			S->Sites.Pop();
 		}
 		// All of the age but the house: the next one stays shut. With it, it opens. A save that met the goal by its older rule goes on.

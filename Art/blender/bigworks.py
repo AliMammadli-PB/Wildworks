@@ -332,7 +332,7 @@ def go(): # as works.go, and taken apart for the film
                 for c, keep in ((o, False), (ram, True)): b = bmesh.new(); b.from_mesh(c.data); L = b.faces.layers.int['body']; bmesh.ops.delete(b, geom=[f for f in b.faces if (f[L] == k) != keep], context='FACES'); b.to_mesh(c.data); b.free()
                 ram.data.attributes.remove(ram.data.attributes['body']); ram.data.transform(Matrix.Translation(Vector(at) * -.01)); bpy.ops.object.select_all(action='DESELECT'); ram.select_set(True); bpy.ops.export_scene.gltf(filepath=str(works.OUT / f'GX_{title}.glb'), export_format='GLB', use_selection=True, export_apply=True, export_yup=True, export_image_format='NONE', export_vertex_color='ACTIVE'); print('APART', title, tuple(at), len(ram.data.polygons), [m.name for m in ram.data.materials]); bpy.data.objects.remove(ram)
             o.data.attributes.remove(o.data.attributes['body'])
-        else: o.data.attributes.remove(o.data.attributes['body'])
+        elif 'body' in o.data.attributes: o.data.attributes.remove(o.data.attributes['body'])
         if name != 'SmelterInside': send([o], works.OUT / f'GX_{name}.glb')
         bpy.data.objects.remove(o)
 if __name__ == '__main__': go()

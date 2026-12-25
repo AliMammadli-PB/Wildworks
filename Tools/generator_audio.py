@@ -1,5 +1,5 @@
 """The large generator's sound: start, loop and stop for the game, and the whole track for the film of it (Art/blender/gen_film.py keeps the same times).
-  python Tools/generator_audio.py [FILM.wav]      reads Art/audio/src/generator, writes Art/audio/real/Generator{Start,Loop,Stop}.flac
+  python Tools/generator_audio.py [FILM.wav]      reads Art/audio/src/generator, writes Art/audio/real/gen_start_000, LoopGenBig and gen_stop_000 (.flac)
 Recordings, all CC0 (sources in docs/ASSET_LICENSES.md); what is made here is the hum of the mains and the way everything is joined.
 The loop has no seam: each recording is laid over itself where it ends, and the hum has a whole number of waves in it."""
 import sys
@@ -49,5 +49,5 @@ if __name__ == '__main__':
         x = finish(f); d = int(.011 * R); echo = cut(np.concatenate([np.zeros(d), x[:-d]]), None, 2500) * .22; echo2 = cut(np.concatenate([np.zeros(2 * d), x[:-2 * d]]), None, 2000) * .22; s = np.stack([x + echo, x + echo2], 1); s[:int(.05 * R)] *= np.linspace(0, 1, int(.05 * R))[:, None]; s[-int(.3 * R):] *= np.linspace(1, 0, int(.3 * R))[:, None]; sf.write(sys.argv[1], s * .89 / np.abs(s).max(), R, subtype='PCM_24')
     whole = track(lambda t: 0 * t + .8); n = int(LOOP * R); L = layers(); t = np.arange(n) / R; loop = L['engine'] * 1.12 + L['low'] + L['sheet'] * 1.07 + L['air'] * 1.1 + hum(t) * .021; k = int(.5 * R); w = np.linspace(0, 1, k)
     start = whole[int(.95 * R):int(6.6 * R)].copy(); start[-k:] = start[-k:] * np.sqrt(1 - w) + loop[-k:] * np.sqrt(w); stop = whole[int((WHEN['off'] - .5) * R):int(17.6 * R)].copy(); stop[:k] = stop[:k] * np.sqrt(w) + loop[:k] * np.sqrt(1 - w)
-    top = max(np.abs(q).max() for q in (start, loop, stop)); [sf.write(OUT / f'Generator{m}.flac', tail(q, .02) * .89 / top if m == 'Stop' else q * .89 / top, R, subtype='PCM_16') for m, q in dict(Start=start, Loop=loop, Stop=stop).items()]
+    top = max(np.abs(q).max() for q in (start, loop, stop)); [sf.write(OUT / (dict(Start='gen_start_000', Loop='LoopGenBig', Stop='gen_stop_000')[m] + '.flac'), tail(q, .02) * .89 / top if m == 'Stop' else q * .89 / top, R, subtype='PCM_16') for m, q in dict(Start=start, Loop=loop, Stop=stop).items()]
     print({m: round(len(q) / R, 2) for m, q in dict(start=start, loop=loop, stop=stop).items()})

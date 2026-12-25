@@ -18,7 +18,7 @@ def lamp(t, on, off, seed): # a tube that starts: two flashes, then it stays
     if t < on or t > off: return .0
     d = t - on; return 1. if d > .34 else (.8 if d < .05 or .13 < d < .2 else .08)
 # the camera: time, eye, what it looks at (metres)
-WAY = [(0., (10.6, -7.6, 1.9), (1.2, -.2, 2.5)), (3.7, (9.0, -7.7, 1.95), (1.4, -.2, 2.65)), (6.2, (4.3, -4.9, 2.0), (1.6, .1, 1.7)), (8., (1.6, -3.6, 1.95), (1.35, .1, 1.45)), (10., (-1.1, -3.6, 1.95), (-.6, -.7, 1.7)), (12.2, (-4.9, -5.3, 2.5), (-1.7, -.9, 1.8)), (14.4, (-6.6, -7.2, 4.6), (-.2, -.2, 2.8)), (18., (-4.4, -8.4, 5.0), (.2, 0., 2.7))]
+WAY = [(0., (13.0, -9.6, 1.9), (.9, -.2, 2.35)), (3.7, (11.0, -9.6, 1.95), (1.2, -.2, 2.55)), (6.2, (5.2, -5.9, 2.0), (1.7, .1, 1.75)), (8., (1.9, -4.3, 1.95), (1.4, .1, 1.5)), (10., (-1.2, -4.3, 1.95), (-.6, -.7, 1.75)), (12.2, (-5.6, -6.4, 2.6), (-1.7, -.9, 1.8)), (14.4, (-8.0, -9.0, 4.6), (-.3, -.2, 2.5)), (18., (-5.6, -10.6, 5.2), (.1, 0., 2.45))]
 def way(t, k): # an even curve through them
     i = max(0, min(len(WAY) - 2, sum(w[0] <= t for w in WAY) - 1)); a, b = WAY[i], WAY[i + 1]; h = b[0] - a[0]; u = (t - a[0]) / h; out = []
     for j in range(3):
@@ -30,7 +30,10 @@ def main():
     import bpy
     from mathutils import Vector
     import shots
-    glb, out, sky, back, floor, *n = sys.argv[sys.argv.index('--') + 1:]; W, H, N, first, last, *step = map(int, n); step = step[0] if step else 1; sc, cam = shots.stage(glb, sky, back, floor, W, H, N); r = sc.render; r.fps = FPS; r.use_persistent_data = True; r.use_motion_blur = True; r.motion_blur_shutter = .5; cam.data.lens = 28; cam.rotation_mode = 'QUATERNION'
+    glb, out, sky, back, floor, *n = sys.argv[sys.argv.index('--') + 1:]; W, H, N, first, last, *step = map(int, n); step = step[0] if step else 1; sc, cam = shots.stage(glb, sky, back, floor, W, H, N); r = sc.render; r.fps = FPS; r.use_persistent_data = True; sc.cycles.max_bounces = 10; r.use_motion_blur = True; r.motion_blur_shutter = .5; cam.data.lens = 35; cam.data.dof.use_dof = True; cam.data.dof.aperture_fstop = 4.; sc.view_settings.exposure = .1; cam.rotation_mode = 'QUATERNION'
+    # black metal shows only what it mirrors: beside the overcast sky a cool rim from behind that draws the roof line and the rails, a long low strip before it whose streak runs along the brushed sheets as the camera passes
+    for name, at, to, size, watt, tint in (('LGT_Rim_Back', (-3., 9.5, 8.5), (0, 0, 3.4), (12, 2.2), 1300, (.80, .90, 1.)), ('LGT_Fill_Strip', (1., -13., 6.5), (0, 0, 1.8), (14, 1.2), 320, (1., .95, .88)), ('LGT_Rim_Tank', (-11., 1., 5.), (-3., -1., 1.6), (3, 2), 500, (.80, .90, 1.))):
+        d = bpy.data.lights.new(name, 'AREA'); d.shape = 'RECTANGLE'; d.size, d.size_y = size; d.energy = watt; d.color = tint; o = bpy.data.objects.new(name, d); sc.collection.objects.link(o); o.location = at; o.rotation_mode = 'QUATERNION'; o.rotation_quaternion = (Vector(to) - Vector(at)).to_track_quat('-Z', 'Y'); o.visible_camera = False
     O = bpy.data.objects; glow = {}
     for k in ('Ready', 'Run', 'Beacon'): # each group of lights has a switch of its own
         for i, m in enumerate(O[k].data.materials):
@@ -52,7 +55,7 @@ def main():
         [O[k].keyframe_insert('rotation_euler', frame=f) for k in ('Wheel', 'FanA', 'FanB', 'Flap')]
         light = dict(Ready=3.4 * lamp(t, WHEN['ready'], 99, 1), Run=5. * lamp(t, WHEN['run'], WHEN['dark'], 2), Beacon=(.2 + 7. * max(0., sin(2 * pi * 1.1 * (t - WHEN['warn']))) ** 3) if WHEN['warn'] < t < WHEN['still'] else .05)
         for k, a in light.items(): glow[k]['Emission Strength'].default_value = a; glow[k]['Emission Strength'].keyframe_insert('default_value', frame=f)
-        eye, to = Vector(way(t, 1)), Vector(way(t, 2)); eye += Vector((sin(t * 1.3) * .010, sin(t * 1.7 + 1) * .008, sin(t * 2.1 + 2) * .007)); look = (to - eye).to_track_quat('-Z', 'Y'); cam.location = eye; cam.rotation_quaternion = look; cam.keyframe_insert('location', frame=f); cam.keyframe_insert('rotation_quaternion', frame=f)
+        eye, to = Vector(way(t, 1)), Vector(way(t, 2)); eye += Vector((sin(t * 1.3) * .010, sin(t * 1.7 + 1) * .008, sin(t * 2.1 + 2) * .007)); look = (to - eye).to_track_quat('-Z', 'Y'); cam.location = eye; cam.data.dof.focus_distance = max(2.2, (to - eye).length - .8); cam.data.dof.keyframe_insert('focus_distance', frame=f); cam.rotation_quaternion = look; cam.keyframe_insert('location', frame=f); cam.keyframe_insert('rotation_quaternion', frame=f)
         for j, c in enumerate(cards):
             c.color = (0, 0, 0, 1); c.location = (2.96, .58, 4.4); c.scale = (.02,) * 3; mine = [i for i in range(j, len(born), len(cards)) if 0 <= t - born[i] < life]
             for i in mine:

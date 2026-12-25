@@ -25,7 +25,7 @@ def young(objs, eye, J, forward=.64):  # the finished fawn drawn younger: a shor
         n = len(o.data.vertices); V = np.empty(n * 3, np.float32); o.data.vertices.foreach_get('co', V); P = V.reshape(-1, 3).astype(float); side = np.where(P[:, 0] < 0, -1., 1.); P[:, 0] = np.abs(P[:, 0])
         k = soft(P[:, 1], start + .10, start - .02) * (P[:, 2] > 1.2); d = np.maximum(0, start - P[:, 1]) * (P[:, 2] > 1.2); P[:, 1] += d * (1 - forward); axis = h[2] - .22 - d * .42; g = 1 - .10 * soft(d, 0, .5); P[:, 0] *= g; P[:, 2] = axis + (P[:, 2] - axis) * g
         O = P - [0, h[1] + .10, h[2] + .27]; brow = np.exp(-(np.hypot(O[:, 0] * .8, np.hypot(O[:, 1], O[:, 2])) / .30) ** 2); P += brow[:, None] * np.array([0, -.035, .085])
-        O = P - h; r = np.linalg.norm(O, axis=1); P += O * (.34 * np.exp(-(r / .17) ** 4))[:, None]
+        O = P - h; r = np.linalg.norm(O, axis=1); k = np.exp(-(r / .17) ** 4)[:, None]; P += O * .15 * k - np.array(eye.g, float) * .024 * k
         e = (soft(P[:, 2], h[2] + .10, h[2] + .32) * soft(P[:, 0], .20, .32) * (P[:, 1] > h[1] + .1))[:, None]; P += (P - np.array(J['Head_L.001'])) * .17 * e
         best, foot, along, which = np.full(n, 1e9), P.copy(), np.zeros(n), np.zeros(n, int)
         for i, line in enumerate(legs):
@@ -36,7 +36,7 @@ def young(objs, eye, J, forward=.64):  # the finished fawn drawn younger: a shor
 
 def make(look):
     old, arm, body, head, eyes, J = ready('/tmp/fawn_plain.glb', 21, LONG=LONG, DROP=2.85 * (1 - LEG) - .06, build=slight)
-    eye = pelt.sockets(head, eyes, .066, (.90, -.42, .08), wide=66, up=42, low=36, tilt=8, reach=2.1, sink=.58, gaze=(.86, -.50, .04)); s, h = Skin(body), Skin(head)
+    eye = pelt.sockets(head, eyes, .066, (.90, -.42, .08), wide=68, up=27, low=33, tilt=8, reach=2.1, sink=.66, gaze=(.86, -.50, .04)); s, h = Skin(body), Skin(head)
     for q in (s, h): q.leg = q.W[:, [i for i, n in enumerate(q.names) if 'leg' in n]].sum(1)
     lo = s.V[:, 2].min(); top = s.V[np.abs(s.V[:, 1] + .4) < .5][:, 2].max(); nose = h.V[:, 1].min(); nk, hip = J['Backbone.002'], J['Hip']; print('WW', dict(lo=lo, back=top, nose=nose, neck=nk, hip=hip))
     U = lambda P: (P[:, 2] - lo) / (top - lo)   # 0 the ground, 1 the back

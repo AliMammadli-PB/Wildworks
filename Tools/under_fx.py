@@ -71,7 +71,7 @@ def shots(m, folder):
         a = actors.spawn_actor_from_object(ball, u.Vector(x, y, z)); a.set_actor_scale3d(u.Vector(sx, sy, sz))
     sun = actors.spawn_actor_from_class(u.DirectionalLight, u.Vector(0, 0, 500), u.Rotator(0, -55, 30)); sun.light_component.set_mobility(u.ComponentMobility.MOVABLE); sun.light_component.set_intensity(7.)
     actors.spawn_actor_from_class(u.SkyAtmosphere, u.Vector(0, 0, 0)); sky = actors.spawn_actor_from_class(u.SkyLight, u.Vector(0, 0, 300)); sky.light_component.set_mobility(u.ComponentMobility.MOVABLE); sky.light_component.set_editor_property('real_time_capture', True)
-    look = u.MaterialEditingLibrary; mid = u.KismetMaterialLibrary.create_dynamic_material_instance(world, m); mid.set_scalar_parameter_value('Clock', 3.)
+    look = u.MaterialEditingLibrary; mid = u.MaterialLibrary.create_dynamic_material_instance(world, m); mid.set_scalar_parameter_value('Clock', 3.)
     rt = u.RenderingLibrary.create_render_target2d(world, 1280, 720, u.TextureRenderTargetFormat.RTF_RGBA8_SRGB)
     for k, (z, pitch) in enumerate(((-150, -12), (-350, 28), (-560, -20))):
         cam = actors.spawn_actor_from_class(u.SceneCapture2D, u.Vector(-300, 0, z), u.Rotator(0, pitch, 15)); c = cam.capture_component2d

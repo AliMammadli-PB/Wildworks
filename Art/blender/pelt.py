@@ -73,12 +73,12 @@ def iris(size=512, inner=(150, 104, 42), outer=(92, 58, 20), pupil=.30, edge=.66
     p = r / pupil if slot is None else np.maximum(np.hypot(x / (pupil * slot), y / pupil), np.abs(y) / pupil * .98); k = np.clip((1.06 - p) / .10, 0, 1)[..., None]; c = c * (1 - k) + 5 * k; return np.clip(c * (1 - shade * np.clip((.42 - y) / .5, 0, 1)[..., None] ** 1.5), 0, 255).astype(np.uint8)   # shade: the shadow of the upper lid
 
 # --- ears --------------------------------------------------------------------------------------------------------------
-def ear(root, axis, face, high, width, side, form, wrap=(118, 46), thick=.0035, bend=.0, n=15, m=16):
-    """A cupped leaf with two skins. root: middle of its foot; axis: the way it stands; face: the way it opens; form(v): share of the width at height v; wrap: how far it closes at the foot and at the tip (degrees)."""
+def ear(root, axis, face, high, width, side, form, wrap=(118, 46), thick=.0035, bend=.0, n=15, m=16, foot=.12):
+    """A cupped leaf with two skins. root: middle of its foot; axis: the way it stands; face: the way it opens; form(v): share of the width at height v; foot: how much of its height goes on down into the skull; wrap: how far it closes at the foot and at the tip (degrees)."""
     a = unit(np.array(axis, float)); f = np.array(face, float); f = unit(f - a * (f @ a)); s = np.cross(a, f); V, kind = [], []
     for skin in (0, 1):   # inside, outside
         for i in range(m):
-            v = -.12 + 1.12 * (1 - (1 - i / (m - 1)) ** 1.35); w = width / 2 * form(max(v, 0)); q = radians(wrap[0] + (wrap[1] - wrap[0]) * max(0, min(1, v * 1.25)) ** .7); r = w / max(sin(min(q, pi / 2)), .3)
+            v = -foot + (1 + foot) * (1 - (1 - i / (m - 1)) ** 1.35); w = width / 2 * form(max(v, 0)); q = radians(wrap[0] + (wrap[1] - wrap[0]) * max(0, min(1, v * 1.25)) ** .7); r = w / max(sin(min(q, pi / 2)), .3)
             for j in range(n):
                 u = -1 + 2 * j / (n - 1); h = q * u; out = thick * (1 - u ** 4) * (1 - .6 * max(v, 0)) * skin * 1.
                 V.append(np.array(root) + a * high * v + s * (r + out) * sin(h) - f * ((r + out) * cos(h) - r * cos(q)) + f * bend * max(v, 0) ** 2); kind.append((max(v, 0), u, skin))
@@ -167,12 +167,12 @@ def groomed(s, paint, base, hairs, length, flow, bare, tip=None, black=(40, 36, 
     step *= free[:, None]; side = np.stack([-step[:, 1], step[:, 0]], 1) * rng.normal(0, .07, (n, 1)); tone = np.clip(rng.normal(1, .13, n), .6, 1.5); col = paint(P + rng.normal(0, stray, P.shape), N) * tone[:, None]
     ends = rng.random(n) < (tip(P) if tip else 0); root, end = np.clip(col * root, 0, 255), np.where(ends[:, None], np.array(black) * tone[:, None], np.clip(col * 1.08, 0, 255)); col = np.clip(col, 0, 255); high = np.clip(120 + (tone - 1) * 250 + rng.normal(0, 22, n), 30, 235); w = np.ones(n, int) if wide is None else np.maximum(1, np.round(wide(P, fine[t]))).astype(int)
     img = np.ascontiguousarray(base.copy()); H = np.full((size, size), 110, np.uint8); K = [np.round((A + step * k + side * sin(pi * k)) * 16).astype(int).tolist() for k in (0, .34, .7, 1.)]; tones = [x.tolist() for x in (root, col, end)]; hs = [np.clip(high * k, 0, 255).tolist() for k in (.55, 1., .9)]; w = w.tolist()
+    G = [np.round(m * 16).astype(int).tolist() for m in more]; next_ = {int(over[i]): i for i in np.flatnonzero(sane).tolist()}
     for i in range(n):
         for j in range(3): cv2.line(img, K[j][i], K[j + 1][i], tones[j][i], w[i], cv2.LINE_AA, 4); cv2.line(H, K[j][i], K[j + 1][i], hs[j][i], w[i], cv2.LINE_AA, 4)
-    G = [np.round(m * 16).astype(int).tolist() for m in more]
-    for i in np.flatnonzero(sane).tolist():
-        o = int(over[i])
-        for j in (0, 1): cv2.line(img, G[j][i], G[j + 1][i], tones[j + 1][o], w[o], cv2.LINE_AA, 4); cv2.line(H, G[j][i], G[j + 1][i], hs[j + 1][o], w[o], cv2.LINE_AA, 4)
+        if i in next_:   # its end in the next piece, in its turn among the hairs of that piece and not on top of them all
+            g = next_[i]
+            for j in (0, 1): cv2.line(img, G[j][g], G[j + 1][g], tones[j + 1][i], w[i], cv2.LINE_AA, 4); cv2.line(H, G[j][g], G[j + 1][g], hs[j + 1][i], w[i], cv2.LINE_AA, 4)
     h = cv2.GaussianBlur(H.astype(np.float32), (0, 0), blur); return img, h, deep
 def normals(h, deep):  # a height picture to a normal picture
     gx, gy = cv2.Sobel(h, cv2.CV_32F, 1, 0) / 8, cv2.Sobel(h, cv2.CV_32F, 0, 1) / 8; n = np.dstack([-gx * deep, gy * deep, np.ones_like(gx)]); n /= np.linalg.norm(n, axis=2, keepdims=True); return ((n * .5 + .5) * 255).astype(np.uint8)

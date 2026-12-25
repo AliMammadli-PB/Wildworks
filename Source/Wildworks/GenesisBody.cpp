@@ -192,7 +192,7 @@ void UGenesisSession::TreeQA(float Dt)
 	static const bool bEach=FParse::Param(FCommandLine::Get(),TEXT("gxtreeall"));
 	static const TArray<FString> Only=[]{FString V;TArray<FString> L;if (FParse::Value(FCommandLine::Get(),TEXT("gxtreeonly="),V,false)) V.ParseIntoArray(L,TEXT(","));return L;}();
 	static const int32 From=[]{int32 V=0;FParse::Value(FCommandLine::Get(),TEXT("gxtreefrom="),V);return V;}(),To=[]{int32 V=GXTreeKinds;FParse::Value(FCommandLine::Get(),TEXT("gxtreeto="),V);return FMath::Min(V,GXTreeKinds);}();
-	static int32 Turn=0,Stage=0,Landed=0,Misses=0,Bad=0,Seen=0,Falls=0;
+	static int32 Turn=0,Stage=0,Landed=0,Misses=0,Bad=0,Seen=0,Falls=0,Taken=0;
 	static float Wait=0,QuietFor=0,FirstHit=0,LastHit=0,Rest=0;
 	static bool bSwings=false,bHalf=false,bLast=false;
 	static FVector Spot=FVector::ZeroVector,AimAt,Beside,End;static double High=0;
@@ -232,7 +232,7 @@ void UGenesisSession::TreeQA(float Dt)
 		if (!Mesh1) {Over(TEXT("no model"));return;}
 		Tree=GXPlant(C->GetWorld(),Mesh1,FTransform(Spot));
 		Now=Tree;High=Mesh1->GetBounds().BoxExtent.Z*2;
-		Landed=Misses=Falls=0;bSwings=bHalf=bLast=false;FirstHit=LastHit=QuietFor=Rest=0;
+		Landed=Misses=Falls=Taken=0;bSwings=bHalf=bLast=false;FirstHit=LastHit=QuietFor=Rest=0;
 		S->Held="Axe";
 		Stand(Spot-FVector(High*.9+500,0,0));
 		Stage=1;Wait=0;return;
@@ -264,11 +264,10 @@ void UGenesisSession::TreeQA(float Dt)
 				AimAt=Spot+Way*High*.25+FVector(0,0,High*.25);End=Axis;
 				Stand(Beside);Look(AimAt);
 				Due.Reset();
-				for (int32 I=0;I<4;I++) Due.Emplace(Clock+.35f+.8f*I,FString::Printf(TEXT("%02dfall"),6+I));
 				Stage=3;Wait=0;return;
 			}
 			if (Landed==1) Due.Emplace(Clock+.85f,FString(TEXT("02first")));
-			else if (Landed==2) Due.Emplace(Clock+.06f,FString(TEXT("03chips")));
+			else if (Landed==2) Due.Emplace(Clock+.17f,FString(TEXT("03chips")));
 			else if (!bLast&&Tree->HitsRemaining()<=1) {bLast=true;Due.Emplace(Clock+.85f,FString(TEXT("05last")));}
 			else if (!bHalf&&Tree->LastDeep()>=.45f) {bHalf=true;Due.Emplace(Clock+.85f,FString(TEXT("04half")));}
 		}
@@ -289,6 +288,10 @@ void UGenesisSession::TreeQA(float Dt)
 		Look(AimAt);
 		const bool bMoves=Log&&(Log->GetPhysicsLinearVelocity().Size()>10||Log->GetPhysicsAngularVelocityInRadians().Size()>.1);
 		if (bMoves) Rest=Wait;
+		// Four of the fall, by how far over it is: a tall one takes twice as long as a small one.
+		static const double Leans[]={10,35,60,84};
+		const double Tilt=Log?FMath::RadiansToDegrees(FMath::Acos(FMath::Clamp(double(Log->GetUpVector().Z),-1.,1.))):0;
+		if (Taken<4&&(Tilt>=Leans[Taken]||(Wait>4.f&&Wait>Rest+1.f))) {Picture(FString::Printf(TEXT("%02dfall"),6+Taken));Taken++;return;}
 		if (!Due.IsEmpty()||(Wait<Rest+1.f&&Wait<25.f)||Wait<4.f) return;
 		if (Falls==0) {Falls=1;AimAt=Log?Log->GetComponentLocation():Spot;Look(AimAt);QuietFor=Clock;return;}
 		if (Clock<QuietFor+.6f) return;

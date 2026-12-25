@@ -15,13 +15,13 @@ UP, DOWN = 290., -450.      # the floors of the other two storeys
 PLACES = {'G': [('Kiln', -320, 361, 0), ('Bench', -130, 494, 180), ('Chest', 30, 318, 90), ('Chest', 30, 432, 90),
                 ('Bed', -290, 80, 0), ('Bed', -290, -390, 0), ('Chest', -119, 62, 90), ('Chest', -119, -262, 90), ('Chest', -248, -506, 0)],
           'U': [('Chest', -290, 8, 180), ('Chest', -165, 8, 180), ('Chest', 165, 8, 180), ('Chest', 290, 8, 180), ('Bed', -205, 116, 0), ('DryRack', 190, -200, 0)],
-          'C': [('Burner', -358, 427, 0), ('BatteryS', -413, 184, -90), ('BatteryS', -5, 487, 180), ('BatteryS', 200, 487, 180), ('Chest', -410, -520, 0), ('Chest', -295, -520, 0), ('Chest', -180, -520, 0),
-                ('Chest', -65, -520, 0), ('Chest', -445, -395, -90), ('Chest', -445, -285, -90), ('SaltRack', 30, 210, 0)]}
+          'C': [('Burner', -358, 427, 0), ('Chest', -410, -520, 0), ('Chest', -295, -520, 0), ('Chest', -180, -520, 0),
+                ('Chest', -65, -520, 0), ('Chest', -445, -395, -90), ('Chest', -445, -285, -90), ('SaltRack', -434, 206, -90)]}
 # lights: model, x, y, height over that floor, turn. A torch looks along its +X from the wall, a hanging lamp hangs from its origin on the hooks of bighouse.py
 LIGHTS = {'G': [('WallTorch', 398, -80, 172, 180), ('WallTorch', -83, 60, 168, 0), ('WallTorch', -83, -345, 168, 0), ('HangLamp', 160, -90, 261, 0),
                 ('WallTorch', 53, 262, 168, 180), ('HangLamp', -160, 314, 261, 0), ('HangLamp', 230, 314, 261, 0), ('WallTorch', 398, 254, 172, 180), ('ClayLamp', 262, 362, 76, 200), ('HangLamp', -250, -205, 261, 0), ('ClayLamp', -372, -58, 54, 20), ('WallTorch', -97, -275, 168, 180), ('HangLamp', 335, 494, 261, 0), ('ClayLamp', 390, 440, 130, 180)],
           'U': [('HangLamp', 0, -230, 303, 0), ('HangLamp', 0, 180, 303, 0), ('ClayLamp', 44, 512, 76, 200), ('WallTorch', 95, 47, 165, 90), ('WallTorch', 100, 33, 165, -90), ('WallTorch', -196, 533, 150, -90), ('WallTorch', -200, -533, 150, 90), ('WallTorch', 196, 533, 150, -90), ('HangLamp', 0, 330, 303, 0)],
-          'C': [('WallTorch', 306, -330, 165, 180), ('WallTorch', -246, 541, 175, -90), ('WallTorch', -466, -225, 175, 0), ('WallTorch', -20, -541, 175, 90), ('HangLamp', 100, 60, 275, 0), ('HangLamp', -250, 316, 275, 0)]}
+          'C': [('WallTorch', 306, -330, 165, 180), ('WallTorch', -246, 541, 175, -90), ('WallTorch', -466, -225, 175, 0), ('WallTorch', -20, -541, 175, 90), ('HangLamp', 100, 60, 275, 0), ('HangLamp', -250, 316, 275, 0), ('HangLamp', 110, 316, 275, 0)]}
 
 marks, BOXES = [], {}
 def span(got): # their box as they lie now (an object's own bound_box lags behind)
@@ -123,7 +123,7 @@ def leg(p, q, r=2.6): pipe([p, Vector(p).lerp(Vector(q), .5), q], lambda t: r * 
 def woven(name, W, H, rows, seed): # a flat weave: weft in bands, worn along its folds. rows(v 0..1, u 0..1) -> index into the colours
     def make():
         n, m = 1024, round(1024 * H / W); r = np.random.default_rng(seed); from scipy.ndimage import gaussian_filter as soft
-        u, v = np.meshgrid(np.arange(n) / n, np.arange(m) / m); pal = np.array([(58, 44, 36), (118, 42, 30), (168, 120, 58), (186, 170, 138), (44, 52, 58)], 'f') / 255
+        u, v = np.meshgrid(np.arange(n) / n, np.arange(m) / m); pal = np.array([(58, 44, 36), (118, 42, 30), (168, 120, 58), (186, 170, 138), (44, 52, 58), (142, 120, 88)], 'f') / 255
         c = pal[rows(v, u)]; c *= 1 + .10 * soft(r.standard_normal((m, n, 1)), (.6, 5, 0)) * 3; threads = .5 + .5 * np.sin(np.arange(m) * pi / 2.6)[:, None]; warp_ = .5 + .5 * np.cos(np.arange(n) * pi / 3.1 + (np.arange(m) // 5 % 2)[:, None] * pi); h = .6 * threads + .4 * warp_
         worn = np.clip(.5 + soft(r.standard_normal((m, n)), 40) * 26, 0, 1)[..., None]; c = c * (.66 + .34 * h[..., None]); c += (c.mean(2, keepdims=True) * 1.12 - c) * .34 * worn; hh = soft(h, .6); gy, gx = np.gradient(hh); N = np.dstack([-gx * 1.6, gy * 1.6, np.ones_like(hh)]); N /= np.linalg.norm(N, axis=2, keepdims=True)
         a, b = MADE / f'{name}_c.jpg', MADE / f'{name}_n.jpg'; keep(Image.fromarray((np.clip(c, 0, 1) * 255).astype('uint8')), a); keep(Image.fromarray(((N * .5 + .5) * 255).astype('uint8')), b); return surface(name, picture(a), picture(b, data=True), k=.95)
@@ -158,6 +158,8 @@ def curtains(along, at, out, a, b, z0, z1): # linen on a rod before a window, ea
         z = zr + 1.4 - knot * L; w = full * .5; pipe(path(put_(e - s * 1, 6, z + 2), put_(e + s * w * .3, 15.6, z), put_(e + s * (w + 1.5), 13.6, z - 1.5), put_(e + s * (w + .5), 8.6, z - 1), n=5), .55, tint('Yarn', (.40, .33, .22)), 6, (.2, 30))
 def zigzag(v, u): # broad waves of slate and undyed wool, a thread of ochre between
     d = np.abs((v * 7) % 1 - .5) * 2; b = (u * 11 + np.floor(d * 9) / 9 * 1.3) % 4; c = np.where(b < 1.6, 4, np.where(b < 1.85, 2, np.where(b < 3.4, 3, np.where(b < 3.65, 1, 0)))); return np.where((v < .05) | (v > .95), 0, np.where((v < .065) | (v > .935), 3, c))
+def broad(v, u): # undyed wool, a broad slate band at either end with a thin red line on both its sides
+    e = np.minimum(v, 1 - v); c = np.where((e > .10) & (e < .20), 4, 3); c = np.where(((e > .075) & (e < .088)) | ((e > .212) & (e < .225)), 1, c); d = np.abs((u * 14) % 1 - .5) * 2; return np.where((np.abs(v - .5) < .05 * (1 - np.floor(d * 5) / 5)) & (np.abs(u - .5) < .43), 4, c)
 def linen_(v, u): return np.where((np.abs(v - .10) < .018) | (np.abs(v - .15) < .006), 1, 3)       # undyed, two red lines above the hem
 def onions(at, n=11): # plaited by their leaves, hung up to dry
     x, y, z = at; pipe([(x, y, z), (x + .4, y, z - 14), (x, y, z - n * 4.2)], 1., tint('Yarn', (.40, .33, .22)), 6, (.2, 30))
@@ -166,14 +168,23 @@ def onions(at, n=11): # plaited by their leaves, hung up to dry
         [o.data.transform(Matrix.Translation(Vector((x + cos(a) * r * .75, y + sin(a) * r * .75, z - 6 - i * 4.)) * .01) @ Matrix.Rotation(.5, 4, Vector((-sin(a), cos(a), 0)))) for o in parts[k:]]
 def plain_(v, u): return np.where((np.abs(u - .09) < .02) | (np.abs(u - .91) < .02) | (np.abs(u - .13) < .008) | (np.abs(u - .87) < .008), 1, np.where((v * 80).astype(int) % 7 == 0, 3, 2))
 
-sacking = lambda: once('sacking', lambda: ph('rough_linen', (.92, .74, .48), 0.))
-def sack(at, w, h, turn=0., tied=True): # a linen sack, full, slumped on its foot
-    k = len(parts); s = rnd(0, 99)
-    def skin(d):
-        z = d.z; r = w / 2 * (1 - max(0, -z - .75) * 1.2) * (1 - (.30 if tied else .1) * max(0, z) ** 2.2); fold = 1 + .06 * sin(atan2(d.y, d.x) * 7 + s) * (.35 + max(0, z)) + .07 * noise.noise(d * 2.2 + Vector((s, 0, 0))); xy = Vector((d.x, d.y, 0)); xy = xy.normalized() * min(1., xy.length * 1.5) if xy.length > 1e-4 else xy
-        return Vector((xy.x * r * fold, xy.y * r * .84 * fold, h * (.46 + .5 * max(-.92, min(1, z * 1.06)))))
-    lump(skin, sacking(), (28, 20), 2.)
-    if tied: pipe([Vector((0, 0, h * .93)), Vector((.6, 0, h * 1.0)), Vector((1.4, .6, h * 1.12))], lambda t: w * (.12 + .10 * abs(t - .25) * 1.6), sacking(), 14, (1.5, 20), lumps=.22); pipe([(cos(a) * w * .135 + .3, sin(a) * w * .135, h * .975 + .3 * sin(a * 2)) for a in [i * 2 * pi / 10 for i in range(11)]], .7, once('jute', lambda: ph('rough_linen', (.52, .40, .24), .1)), 6, (.4, 5))
+def flour(v, u): d = np.abs(u - .5); return np.where((d < .012) | (np.abs(d - .03) < .006) | (np.abs(u - .02) < .004), 4, np.where((v * 260).astype(int) % 5 == 0, 2, 5))      # sackcloth with three blue threads down its front, as millers marked theirs
+sackcloth = lambda: woven('Sackcloth', 132, 96, flour, 31)
+def sack(at, w, h, turn=0., tied=True): # a sack of real cloth: sacks.py let it fall. Tied by its neck, or its mouth rolled down and potatoes in it
+    k = len(parts); kind = ('tied' if h >= 56 else 'slump') if tied else 'open'; p = np.load(ROOT / 'Art/genesis/drawings/Sacks.npz')[kind].astype('f8'); n, rows, R = 88, 72, 9; p[:, 2] -= p[:, 2].min(); s = w / 45; p = p * (s, s, s if tied else s * .86); base = (rows + 1) * n; c = len(p) - 1
+    ring = lambda q, i: i % n if q == 0 else base + (q - 1) * n + i % n; cell = lambda j, i: (j * n + i, j * n + (i + 1) % n, (j + 1) * n + (i + 1) % n, (j + 1) * n + i); box = lambda j, i: ((i / n, j / rows), ((i + 1) / n, j / rows), ((i + 1) / n, (j + 1) / rows), (i / n, (j + 1) / rows))
+    F = [cell(j, i) for j in range(rows) for i in range(n)]; T = [t for j in range(rows) for i in range(n) for t in box(j, i)]; foot = [(ring(q, i + 1), ring(q, i), ring(q + 1, i), ring(q + 1, i + 1)) for q in range(R - 1) for i in range(n)] + [(ring(R - 1, i + 1), ring(R - 1, i), c) for i in range(n)]
+    lo, hi = p[:, :2].min(0), p[:, :2].max(0); T += [tuple((p[v, :2] - lo) / (hi - lo) * .3 + .1) for f in foot for v in f]; body = mesh('sack', p.tolist(), F + foot, sackcloth(), T); parts.append(body)
+    j0 = 60 if tied else 48; N = np.empty(len(p) * 3, 'f'); body.data.vertices.foreach_get('normal', N); q = p - N.reshape(-1, 3) * .28; parts.append(mesh('inside', q[j0 * n:base].tolist(), [tuple(v - j0 * n for v in cell(j, i)[::-1]) for j in range(j0, rows) for i in range(n)], sackcloth(), [t for j in range(j0, rows) for i in range(n) for t in box(j, i)[::-1]]))      # the other side of the cloth, where it shows
+    if tied:
+        j = 58; r = p[j * n:(j + 1) * n]; m = r.mean(0); d = np.percentile(np.linalg.norm(r[:, :2] - m[:2], axis=1), 88) + .35; jute = once('jute', lambda: ph('rough_linen', (.52, .40, .24), .1)); a_ = [i * 2 * pi / 12 for i in range(31)]
+        pipe([(m[0] + cos(a) * d, m[1] + sin(a) * d, m[2] - 1. + a * .16) for a in a_], .42, jute, 6, (.4, 5)); [pipe([(m[0] + d, m[1], m[2]), (m[0] + d + 2.4, m[1] + y * .4, m[2] - 1.), (m[0] + d + 3.6, m[1] + y, m[2] - 9 - y)], .36, jute, 5, (.4, 5)) for y in (-1.8, 2.2)]
+    else:
+        z = p[60 * n:base, 2].min() - 2; skin = once('potato', lambda: ph('clay_plaster', (.98, .86, .68), 0.)); m = p[:base].mean(0)
+        for i in range(46):
+            a, d = i * 2.4, (i / 46) ** .5 * w * .345; r = rnd(2.3, 4.2); e = Vector((rnd(-1, 1), rnd(-1, 1), rnd(-.4, .4))).normalized(); seed = rnd(0, 99); at_ = Vector((m[0] + cos(a) * d, m[1] + sin(a) * d, z + 4.6 * (1 - (d / (w * .345)) ** 2) + rnd(-.8, .8)))
+            lump(lambda v: at_ + (v + e * v.dot(e) * .38) * r * (1 + .16 * noise.noise(v * 1.4 + Vector((seed, 0, 0)))), skin, (12, 8), 2.)
+    for o in parts[k:k + 2]: thin(o, .55)
     turned_(k, at, turn)
 def crock(at, r, h, lid=True, gain=(1.12, .84, .64)): # a jar of burnt clay under a cloth
     clay = once(f'crock{gain[0]}', lambda: ph('clay_plaster', gain, 0.)); x, y, z = at; q = path(*[(k * r, 0, t * h) for k, t in ((.62, 0), (.92, .22), (1., .48), (.86, .74), (.62, .88), (.66, 1.))], n=3); n = 20; V = [(x + p.x * cos(2 * pi * i / n), y + p.x * sin(2 * pi * i / n), z + p.z) for p in q for i in range(n)]; m = len(q)
@@ -279,7 +290,7 @@ def f():
     M('shelf'); shelf((53.6, 296), (53.6, 456), 128, 26, (-1, 0), 2); crock((42, 316, 130), 9, 22); crock((41, 340, 130), 8, 18, True, (.86, .66, .50)); thing('ceramic_pot', (41, 376, 130), 90, .5, 1500); thing('hand_plane_no4', (42, 414, 130), 80, 1., 3000); crock((42, 440, 130), 7.5, 20, False, (1.36, 1.22, .98)); M('onions'); onions((40, 330, 125)); onions((41, 352, 125), 8)
     # ---- the room to sleep in
     M('on the shelf'); books((-388, 24, 157.8), -90, (B[0], B[3], B[1], B[2]), (3,), 1.); thing('wooden_lantern_01', (-388, -60, 157.8), 80, .78, 4200); M('night table'); thing('small_wooden_table_01', (-372, -62, 0), 90, (.72, 1.1, .98)); thing('wooden_candlestick', (-380, -80, 52), 0, 1., 1200)
-    M('rug'); rug((-246, -190, 0), 200, 128, 90, woven('Kilim', 200, 128, kilim, 7)); M('picture'); drawing('Nigar', (-96.4, -175, 156), (-1, 0), 42); M('pegs'); h = pegs((-96.4, -470), (-96.4, -340), 162, (-1, 0), 4); M('basket'); thing('wicker_basket_01', (-120, -500, 0), 90, 1.3, 4200)
+    M('rug'); rug((-246, -190, 0), 200, 128, 90, woven('Broad', 200, 128, lambda v, u: broad(u, v), 13)); M('picture'); drawing('Nigar', (-96.4, -175, 156), (-1, 0), 42); M('pegs'); h = pegs((-96.4, -470), (-96.4, -340), 162, (-1, 0), 4); M('basket'); thing('wicker_basket_01', (-120, -500, 0), 90, 1.3, 4200)
     M('suitcase'); [put(o, (-352, -488, 0), (0, 0, radians(16)), .95) for o in base_(scan('vintage_suitcase', 'case_01', None))]
     # ---- the room for the evening: a table with a game of cards, darts, books, a chair that rocks, an ukulele
     M('table'); table((232, 346, 0), 0, 158, 82, 76); T = 76.; cards((226, 344, T), 7, 4); thing('sungka_board', (290, 344, T), 8, 1., 3000); thing('wooden_candlestick', (252, 370, T), 0, 1., 1200); thing('wooden_bowl_02', (184, 370, T), 0, 1.25, 900); bottle((208, 374, T), 29)
@@ -299,7 +310,7 @@ def f():
     M('books'); [0 for _ in ()]
     for i, (n, t) in enumerate(((B[0], 8), (B[1], -5), (B[2], 20))): [put(twin(o), (50, 482, T + 1.7 + i * 3.3), (0, pi / 2, radians(t)), 1.12) for o in stock['book_encyclopedia_set_01', n]]
     M('rug'); rug((0, 270, 0), 232, 150, 88, woven('Loft', 232, 150, zigzag, 11)); M('rocking chair'); thing('Rockingchair_01', (182, 330, -10), -70, 1.02, 7000); M('spinning wheel'); thing('spinning_wheel_01', (200, 455, 0), 200, 1., 9000); M('basket'); thing('wicker_basket_02', (140, 470, 0), 20, 1.5, 6000)
-    M('picture'); drawing('Rauf', (-108, 533.6, 158), (0, -1), 46); M('picture'); drawing('Dost', (108, 533.6, 158), (0, -1), 46); M('picture'); drawing('Fawn', (190, 46.6, 150), (0, 1), 58, False, -1.4)
+    M('picture'); drawing('Rauf', (-108, 533.6, 158), (0, -1), 46); M('picture'); drawing('Dost', (108, 533.6, 158), (0, -1), 46); M('picture'); drawing('Fawn', (221, 46.6, 156), (0, 1), 58, False, -1.4)
     for y_, t, s in ((-300, 20, .74), (-232, 200, .76), (-164, 80, .72)): M('barrel'); thing('wine_barrel_01', (-356, y_, 0), t, s, 4600)
     M('sacks'); sack((352, -262, 0), 46, 58, 20); sack((356, -216, 0), 42, 52, 70); sack((312, -238, 0), 40, 34, 130, False); M('baskets'); thing('wicker_basket_02', (350, -168, 0), 20, 1.7, 6000); thing('wicker_basket_01', (352, -112, 0), 95, 1.3, 4200); M('basket'); thing('wicker_basket_01', (-352, -96, 0), 80, 1.4, 4200)
     M('curtain'); curtains(0, 531, -1, -62, 62, 106, 206); curtains(0, -531, 1, -62, 62, 106, 206)
@@ -314,6 +325,10 @@ def f():
     while x < -62: r = rnd(8.5, 11.5); (crock((x + r, W + 16, 114), r, rnd(20, 27), random.random() < .75, random.choice(((1.12, .84, .64), (.86, .66, .50), (1.36, 1.22, .98))))); x += 2 * r + rnd(3, 9) + (rnd(20, 40) if random.random() < .18 else 0)
     y = W + 15; thing('wicker_basket_02', (-420, y, 156), 180, 1.15, 6000); thing('ceramic_pot', (-350, y, 156), 180, .5, 1500); thing('wicker_basket_01', (-290, y, 156), 0, 1., 4200); thing('brass_pot_02', (-226, y, 156), 20, .8, 1500); crock((-180, y, 156), 10, 24); thing('wicker_basket_01', (-128, y, 156), 4, 1., 4200); crock((-78, y, 156), 9, 20, True, (.86, .66, .50))
     M('barrel'); thing('wine_barrel_01', (36, -400, 0), 100, 1., 4600); M('barrel'); thing('wine_barrel_01', (114, -400, 0), 220, 1., 4600); M('jug'); thing('metal_jug', (76, -348, 0), 20, 1.7, 2200); M('sack'); sack((-446, -468, 0), 38, 48, 10)
+    M('barrels on their side'); T = [(82, 482, 47.5), (160, 482, 47.5), (238, 482, 47.5), (121, 484, 112), (199, 480, 112)]      # against the end wall, their lids to the room, on two sills
+    for y_ in (456, 510): hewn((40, y_, 5.5), (280, y_, 5.5), 11, 11, (0, 0, 1), 'Beam', wave=.3); [board((x + s * 27, y_, 9), (x + s * 38, y_, 21), 9, 7, (0, 1, 0), 'Beam', .5, 0) for x in (82, 160, 238) for s in (-1, 1)]
+    for i, (x, y_, z) in enumerate(T): thing('wine_barrel_01', (x, y_ + 43, z), (3, -4, 2, 5, -3)[i], 1., 4600, tilt=(90, 0))
+    M('sacks'); sack((4, 506, 0), 46, 58, 15); sack((-50, 510, 0), 48, 62, 80); sack((-78, 462, 0), 42, 40, 140, False); M('basket'); thing('wicker_basket_02', (-14, 452, 0), 30, 1.5, 6000)
     for o in parts[k:]: o.data.transform(Matrix.Translation((0, 0, DOWN * .01)))
     done('BigHouseCellarThings')
 

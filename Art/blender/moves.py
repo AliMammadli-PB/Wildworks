@@ -166,7 +166,7 @@ class Animal:
         k = (u - d) / (1 - d); m = -min(far * (1 - d), dict(Walk=1.1 if hop else 2.0, Trot=1.3, Run=.9)[w['name']] * reach); z = -reach / 2 * (2 * k ** 3 - 3 * k ** 2 + 1) + m * (k ** 3 - 2 * k ** 2 + k) + reach / 2 * (3 * k ** 2 - 2 * k ** 3) + m * (k ** 3 - k ** 2)   # it is drawn back already as it meets the ground
         curl = dict(Walk=(-.75, -1.0), Trot=(-.95, -1.35), Run=(-1.15, -1.55))[w['name']][l['fore']] if not long else -.32; return 0., up * sin(pi * k ** .85) ** 1.25, z + mid, push * (1 - ease(k / .4)) + curl * ease(k / .35) * (1 - ease((k - .45) / .5))
     def print_(s, w, n, mid):  # a wolf sets the hind foot into the print of the fore foot of that side: where the hind feet work for that
-        gap = (s.legs[2]['tip'][2] - s.legs[0]['tip'][2]) / s.leg; far = w['speed'] / s.cm * n / s.leg; later = (w['at'][0] - w['at'][2]) % 1; want = gap + mid[1] + far * (w['duty'][1] - w['duty'][0]) / 2 - far * later; print('WW', s.name, f'hind print off by {(want - mid[0]) * s.leg * s.cm:.0f} cm before'); return (float(np.clip(want, mid[0] - .14, mid[0] + .14)), mid[1])
+        gap = (s.legs[2]['tip'][2] - s.legs[0]['tip'][2]) / s.leg; far = w['speed'] / s.cm * n / s.leg; later = (w['at'][0] - w['at'][2]) % 1; want = gap + mid[1] + far * (w['duty'][1] - w['duty'][0]) / 2 - far * later; print('WW', s.name, f'hind print off by {(want - mid[0]) * s.leg * s.cm:.0f} cm before'); return (float(np.clip(want, mid[0] - .06, mid[0] + .06)), mid[1])
     def gait(s, w, t):
         k = w['name']; hop, wolf = s.name in ('Rabbit', 'Hare'), s.name == 'Wolf'; e = lambda a, o=0.: ((a, o), (a, o))
         if hop and k == 'Walk':   # the hind feet come up under it together, then the fore feet go ahead one after the other
@@ -191,7 +191,7 @@ class Animal:
         ear = lambda o: (.10 * up + .3 * flick(t, 2.55 + o * 1.9), .5 * np.clip(side_(t + .35) * (1, -1)[o], -.35, 1) * up); return dict(move=(-.02 * a, .012 * up, 0), chest=.02 * up, cyaw=.14 * a, neck=(.02 if boar else .10) * up, head=-.06 * up + .012 * S(t, .7) * up, nyaw=.50 * a, hyaw=.36 * side_(t - .07) * far, hroll=-.06 * a, gaze=(np.clip(1.1 * d + .10 * S(t, .45) * up, -.32, .32), 0), lid=blinks(t, .42, 2.98, 5.15), ears=(ear(0), ear(1)), tail=(.10 if s.name == 'Wolf' else .05) * up, wag=.04 * S(t, .8) * up)
     def eat(s, t, D):
         if not hasattr(s, 'down'):   # how far the neck goes for the mouth to be at the ground
-            s.down = dict(Wolf=dict(move=(0, -.13, 0), pitch=-.10, chest=-.10, head=.35, fall=1.6), Boar=dict(move=(0, -.06, 0), pitch=-.05, chest=-.06, head=.05, fall=1.2), Rabbit=dict(move=(0, -.10, .10), pitch=-.13, chest=-.16, head=.12, fall=1.5), Hare=dict(move=(0, -.10, .10), pitch=-.13, chest=-.16, head=.12, fall=1.5)).get(s.name, dict(move=(0, .0, -.03), pitch=-.02, chest=-.05, face=-1.12, fall=1.7 if s.name == 'Fawn' else 1.85))
+            s.down = dict(Wolf=dict(move=(0, -.11, 0), pitch=-.08, chest=-.10, face=-.95, fall=1.5), Boar=dict(move=(0, -.06, 0), pitch=-.05, chest=-.06, head=.05, fall=1.2), Rabbit=dict(move=(0, -.10, .10), pitch=-.13, chest=-.16, head=.12, fall=1.5), Hare=dict(move=(0, -.10, .10), pitch=-.13, chest=-.16, head=.12, fall=1.5)).get(s.name, dict(move=(0, .0, -.03), pitch=-.02, chest=-.05, face=-1.12, fall=1.7 if s.name == 'Fawn' else 1.85))
             m = s.skull; fall = s.down.pop('fall')
             face = s.down.pop('face', None); nod = lambda a: s.down['head'] if face is None else face - s.down['pitch'] - s.down['chest'] + a   # the face of a grazing deer hangs a little ahead of its mouth, however low the neck
             for _ in range(5 if s.name == 'Fawn' else 9):   # a short neck: the withers come down too, as far as it takes
@@ -231,12 +231,12 @@ class Animal:
             for c in l['b'] + ([l['blade']] if l.get('blade') is not None else []):
                 x, y = quat(R[c]), quat(R2[c]); y = y if x @ y >= 0 else -y; R[c] = mat(x + (y - x) * u); T[c] = T[c] + (T2[c] - T[c]) * u
         if q <= .3: s.aside = [0.] * 4
-        for n, l in enumerate(s.legs) if q > .3 else ():   # a leg that would go into the ground swings aside as the body comes down on it
+        for n, l in enumerate(s.legs) if q > .3 else ():   # a leg that would go into the ground swings out from under the body, away from the side it falls on
             c = l['b'][0]; on = s.part(*(s.nodes[i]['name'] for i in l['b'][1:])); R0 = R[c]
-            for a in sorted(np.arange(-20, 35) * .04, key=lambda a: abs(a - s.aside[n] * .6)):   # as near as may be to where it was a moment ago
+            for a in sorted((x for x in np.arange(0, 35) * .04 if x < s.aside[n] + .30), key=lambda a: abs(a - s.aside[n] * .6)):   # as near as may be to where it was a moment ago
                 P, W = s.world(T, R); R[c] = W[s.up[c]].T @ roll(a) @ W[s.up[c]] @ R0; P, W = s.world(T, R)
                 if s.skinned(P, W, on)[:, 1].min() - s.ground > -.012 * s.leg: s.aside[n] = a; break
-            else: R[c] = R0
+            else: s.aside[n] += .26; R[c] = W[s.up[c]].T @ roll(s.aside[n]) @ W[s.up[c]] @ R0
         P, W = s.world(T, R); hip = s.id[s.b['trunk']]; low = float(np.percentile(s.skinned(P, W)[:, 1], .08)) - s.ground; T[hip] = T[hip] - (W[s.up[hip]].T if hip in s.up else np.eye(3)) @ np.array([0, low if q > .64 else min(low, 0), 0]); return T, R, P, W   # whatever is lowest lies on the ground
 
     # --- into the file ----------------------------------------------------------------------------------------------------

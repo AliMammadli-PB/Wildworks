@@ -24,7 +24,7 @@ namespace WWTorch
 	struct FLight {FVector Flame;double Tall;float Candela,Reach;}; // where its flame stands, how high that is, and how far it lights
 	const FLight Wall1{FVector(34,0,41),26,6.5f,1000},Table1{FVector(12.9,0,8.6),5,2.8f,700},Hung1{FVector(0,0,-52),4.5,4.8f,950}; // the light of the hanging one is under its arms, or they would lie across the room as shadows
 	const FVector Wicks[]={FVector(40,0,-30.6),FVector(0,40,-29.4),FVector(-40,0,-30.6),FVector(0,-40,-29.4)}; // it has four flames
-	const FLight& Of(FName Kind,bool bHangs) {return Kind=="Torch"?Wall1:bHangs?Hung1:Table1;}
+	const FLight& Of(FName Kind,bool bHung) {return Kind=="Torch"?Wall1:bHung?Hung1:Table1;}
 	constexpr double Low1=95,High1=165; // so high over the floor a torch is hung
 	const FVector KilnPipe(0,0,150); // the mouth of the pipe a kiln has of itself
 	constexpr double OverRoof=32,CapMouth=57; // so far a pipe stands out of a roof, and so high over it the hat on it lets the smoke out
@@ -107,9 +107,9 @@ bool UGenesisSession::LampHangs(const FGXUnit& U) const
 	return On->Kind=="RoofSlope"||On->Kind=="RoofPeak"||(On->Kind=="PlayerHouse"?U.Pos.Z-HouseFloor(*On,U.Pos)>150:WWTorch::Ceils(On->Kind)&&Up<-2);
 }
 // The lamp has two shapes: with a foot, and with chains.
-bool UGenesisSession::Relamp(AStaticMeshActor* A,bool bHangs)
+bool UGenesisSession::Relamp(AStaticMeshActor* A,bool bHung)
 {
-	auto* Mesh=Model(bHangs?"HangLamp":"ClayLamp");
+	auto* Mesh=Model(bHung?"HangLamp":"ClayLamp");
 	if (!A||!Mesh||A->GetStaticMeshComponent()->GetStaticMesh()==Mesh) return false;
 	A->GetStaticMeshComponent()->EmptyOverrideMaterials();
 	A->GetStaticMeshComponent()->SetStaticMesh(Mesh);
@@ -141,7 +141,7 @@ void UGenesisSession::AimLight(const FHitResult& H,const FGXUnit* T)
 		Valid=true;
 		return;
 	}
-	bool bHangs=false;
+	bool bHung=false;
 	if (Out.Z>.86)
 	{
 		const auto* D=T?S->Def(T->Kind):nullptr;
@@ -152,22 +152,22 @@ void UGenesisSession::AimLight(const FHitResult& H,const FGXUnit* T)
 	{
 		const bool bOver=!bHouse||Aim.Z>HouseFloor(*T,Aim-FVector(0,0,15))+190;
 		FHitResult Hit;
-		if (Out.Z<-.5) bHangs=bOver;
+		if (Out.Z<-.5) bHung=bOver;
 		else if (bOver&&Its) // the side of a beam: from its underside
-			if (const FVector P=Aim-Out.GetSafeNormal2D()*5;Meets(P-FVector(0,0,60),P+FVector(0,0,30),Hit)&&Hit.ImpactNormal.Z<-.5) {Placement=Hit.ImpactPoint;bHangs=true;}
-		Valid=bHangs;
+			if (const FVector P=Aim-Out.GetSafeNormal2D()*5;Meets(P-FVector(0,0,60),P+FVector(0,0,30),Hit)&&Hit.ImpactNormal.Z<-.5) {Placement=Hit.ImpactPoint;bHung=true;}
+		Valid=bHung;
 	}
-	if (Preview.IsValid()&&Relamp(Preview.Get(),bHangs)) Holo(Preview.Get());
+	if (Preview.IsValid()&&Relamp(Preview.Get(),bHung)) Holo(Preview.Get());
 }
 void UGenesisSession::DressTorch(const FGXUnit& U,FGXVisual& V)
 {
 	AStaticMeshActor* A=V.Body.Get();
 	if (!A) return;
 	auto* Root=A->GetStaticMeshComponent();
-	const bool bHangs=LampHangs(U);
-	if (U.Kind=="ClayLamp") Relamp(A,bHangs);
+	const bool bHung=LampHangs(U);
+	if (U.Kind=="ClayLamp") Relamp(A,bHung);
 	Root->SetCollisionResponseToChannel(ECC_Pawn,ECR_Ignore); // he does not bump his head on it
-	const auto& Its=WWTorch::Of(U.Kind,bHangs);
+	const auto& Its=WWTorch::Of(U.Kind,bHung);
 	auto* L=NewObject<UPointLightComponent>(A);
 	L->SetMobility(EComponentMobility::Movable);
 	L->SetupAttachment(Root);
@@ -180,7 +180,7 @@ void UGenesisSession::DressTorch(const FGXUnit& U,FGXVisual& V)
 	L->SetCastShadows(false); // the nearest ones get theirs in Shades
 	L->RegisterComponent();
 	L->SetVisibility(false);
-	if (auto* Tongue=Model("Flame")) for (int32 N=0;N<(bHangs?4:1);N++)
+	if (auto* Tongue=Model("Flame")) for (int32 N=0;N<(bHung?4:1);N++)
 	{
 		auto* Flame=NewObject<UStaticMeshComponent>(A);
 		Flame->SetMobility(EComponentMobility::Movable);
@@ -189,7 +189,7 @@ void UGenesisSession::DressTorch(const FGXUnit& U,FGXVisual& V)
 		Flame->SetCollisionProfileName("NoCollision");
 		Flame->SetCastShadow(false);
 		Flame->SetupAttachment(Root);
-		Flame->SetRelativeLocation(bHangs?WWTorch::Wicks[N]:Its.Flame);
+		Flame->SetRelativeLocation(bHung?WWTorch::Wicks[N]:Its.Flame);
 		Flame->ComponentTags.Add("Flame");
 		Flame->RegisterComponent();
 		Flame->SetVisibility(false);

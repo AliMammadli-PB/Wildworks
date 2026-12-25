@@ -169,8 +169,8 @@ void UGenesisSession::LadderTick(float Dt)
 		const double Up=LadderAt-L->First;
 		if (FMath::Abs(Push)>.2f)
 		{
-			const double Pull=.62+.62*FMath::Square(FMath::Sin(PI*(FMath::Frac(Up/L->Step+.04)))); // never quite still
-			LadderAt+=(C->bSprint?Quick:Slow)*Pull*FMath::Sign(Push)*Dt;
+			const double Haul=.62+.62*FMath::Square(FMath::Sin(PI*(FMath::Frac(Up/L->Step+.04)))); // never quite still
+			LadderAt+=(C->bSprint?Quick:Slow)*Haul*FMath::Sign(Push)*Dt;
 		}
 		else // let go of the key, the hand that is under way still finds its rung
 			LadderAt=FMath::FInterpConstantTo(LadderAt,L->First+L->Step*FMath::RoundToDouble(Up/L->Step),double(Dt),55.);

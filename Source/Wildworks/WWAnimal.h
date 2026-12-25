@@ -76,6 +76,7 @@ private:
 	float Still = 0.f;  // seconds since it last moved
 	float Pace = 0.f;   // current ground speed, cm/s
 	float Going = 0.f;  // the speed its legs keep to: what it covers, smoothed
+	float Spin = 0.f;   // how fast it is turning, degrees a second
 	bool bFleeing = false;
 	void Alarm(FVector From); // one bolts, and those that graze with it are off a moment later
 	int32 Wounds = 0;

@@ -24,6 +24,13 @@ def flows(f, material, by):
         if m.name.split('.')[0] == material:
             for n in m.node_tree.nodes:
                 if n.type == 'MAPPING': n.inputs['Location'].default_value = by; n.inputs['Location'].keyframe_insert('default_value', frame=f)
+def drifting(f, t, by, boil=0.):
+    """The sea of cloud goes by and changes its shape."""
+    for n in D.materials['Clouds'].node_tree.nodes:
+        if n.type == 'MAPPING': k = n.inputs['Location']; k.default_value = [b * t * c for b, c in zip(by, n.inputs['Scale'].default_value)]
+        elif n.type == 'TEX_NOISE': n['seed'] = n.get('seed', n.inputs['W'].default_value); k = n.inputs['W']; k.default_value = n['seed'] + boil * t
+        else: continue
+        k.keyframe_insert('default_value', frame=f)
 def about(p, M): p = Matrix.Translation(p); return p @ M @ p.inverted()
 def spin(x=0, y=0, z=0): return Euler([math.radians(v) for v in (x, y, z)], 'XYZ').to_matrix().to_4x4()
 def both(n, v): return {n + 'Left': v, n + 'Right': v}
@@ -70,8 +77,8 @@ def m04():
     """The finger runs along the coast and stops: here."""
     S = bpy.context.scene; still('s04'); a = Actor('ali'); cam = Shaken(S.camera)
     def frame(f, t):
-        g = 1 - ease((t - .25) / 2.7); tap = bump_(t, 3.15, .10, .02, .10) + bump_(t, 3.50, .10, .02, .10); go = V(-.155 * g, .075 * g + .022 * math.sin(g * 5.5) * g, .010 * tap + .002 * g); br = breathe(t, 3.6)
-        a.play(f, more=plus(quiet(t, 301), dict(spine__003=(1.1 * br, 0, 0))), breath=br, hands=shifted(a.hands, R=tuple(go + V(nz(t, 305, 1.7), nz(t, 306, 1.6), 0) * .0012), L=(0, .003 * nz(t, 307, .4), 0))); cam.at(f, t, .006, .20, 51, move=(-.03 * g, 0, -.05 * t / 4.6))
+        g = 1 - ease((t - .25) / 2.7); tap = bump_(t, 3.15, .10, .02, .10) + bump_(t, 3.50, .10, .02, .10); go = V(-.155 * g, .075 * g + .022 * math.sin(g * 5.5) * g, .010 * tap - .0065 + .0037 * g); br = breathe(t, 3.6)   # the tip lies on the paper
+        a.play(f, more=plus(quiet(t, 301), dict(spine__003=(1.1 * br, 0, 0))), breath=br, hands=shifted(a.hands, R=tuple(go + V(nz(t, 305, 1.7), nz(t, 306, 1.6), 0) * .0012), L=(0, .003 * nz(t, 307, .4), .0062))); cam.at(f, t, .006, .20, 51, move=(-.03 * g, 0, -.05 * t / 4.6))
     return 4.6, frame
 def flight(e, others, speed, drift_, k):
     """Everything flies on together; the plane has its own small life in front of the camera."""
@@ -193,7 +200,7 @@ def m12():
         for i, ((g, lamps, who), H) in enumerate(zip(G, home)):
             way = {'rauf': V(-.34, .5, -.20), 'nigar': V(.10, .1, -.75), 'ali': V(.36, -.2, -.42)}[who]; world(f, g, Matrix.Translation(way * u) @ H @ spin(2.2 * math.sin(t * 1.55 + i * 2.1), 3.2 * math.sin(t * 1.35 + i * 1.7), 3. * nz(t, 901 + i, .3)))
             for l in lamps: w = l.get('w') or l.data.energy; l['w'] = w; off = {'rauf': 2.1, 'nigar': 3.5, 'ali': 99}[who]; l.data.energy = w * (1 - .97 * ease((t - off) / .5)) * (1 - .6 * bump_(t, off - .45, .05, .04, .08)); l.data.keyframe_insert('energy', frame=f)
-        cam.at(f, t, .05, .25, 95, move=(0, -.12 * u, 0))
+        cam.at(f, t, .05, .25, 95, move=(0, -.12 * u, 0)); drifting(f, t, (26., 10., -5.), .06)
     return 5., frame
 def m13():
     """Under the canopy: Ali sways, looks for the others, finds only the moon."""

@@ -387,10 +387,10 @@ void UGenesisSession::BodyTest(float Dt)
 				const bool bStands=!N->bSpent;const int32 Most=N->Hits,Then=N->HitsRemaining();
 				// Saved half cut and loaded again: the same marks, as deep as they were.
 				{
-					TArray<FVector> Marks;TArray<int32> Times;N->Wounds(Marks,Times);
+					TArray<FVector> Cut1;TArray<int32> Times1;N->Wounds(Cut1,Times1);
 					auto* Twin=C->GetWorld()->SpawnActorDeferred<AWWResourceNode>(AWWResourceNode::StaticClass(),Spot,nullptr,nullptr,ESpawnActorCollisionHandlingMethod::AlwaysSpawn);
 					Twin->Mesh->SetStaticMesh(Look);Twin->Item="Wood";Twin->RequiredTool=EWWTool::Axe;Twin->Hits=6;Twin->YieldPerHit=2;Twin->TrunkRadius=28;Twin->FallSeconds=2.6f;
-					Twin->FinishSpawning(Spot);Twin->Wound(Marks,Times);
+					Twin->FinishSpawning(Spot);Twin->Wound(Cut1,Times1);
 					Expect(N->CutCount()>1&&Twin->CutCount()==N->CutCount()&&Twin->HitsRemaining()==Then,FString::Printf(TEXT("%s: half cut, saved and loaded: %d cuts and %d blows left, before it %d and %d"),*Look->GetName(),Twin->CutCount(),Twin->HitsRemaining(),N->CutCount(),Then));
 					Twin->Destroy();
 				}

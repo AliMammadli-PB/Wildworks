@@ -93,14 +93,19 @@ def f():
         [rod((HX - 14 + e * 17.6, y + 4.7, 628), (HX - 14 + e * 17.6, y + 4.7, 118 if e < 0 else 560), .8, 'zinc', 6) for e in (-1, 1)]
     soft(box((HX - 14, 4, 652), (54, 74, 2), S('blue2'), (0, .06, 0)), .5); [rod((HX - 14 + a * 24, 4 + b * 34, 617), (HX - 14 + a * 24, 4 + b * 34, 652), 1.4, 'zinc') for a in (-1, 1) for b in (-1, 1)]; beacon((HX - 14, 4, 653), 3.6); rod((HX + 40, 48, 600), (HX + 40, 48, 690), 1., 'zinc', 6); lathe((HX + 40, 48, 690), [(1.8, 0), (1.2, 5)], S('red'), 'z', 8)
     # the platform round it, its rail, the ladder in its hoops
-    z = 262; x0, x1, y0, y1 = HX - 112, HX + M + 8, -112, 112
+    z = 262; x0, x1, y0, y1 = HX - 155, HX + M + 8, -150, 150 # wide enough to walk on: 81 between the mast and the rail, a man takes 68
     [strut((x0 + 2, y, z - 12), (x1 - 2, y, z - 12), channel(8, 14), S('dark')) for y in (y0 + 3, y1 - 3)]; [strut((x, y0 + 3, z - 12), (x, y1 - 3, z - 12), channel(8, 14), S('dark')) for x in (x0 + 3, HX - M, HX + M)]
     for q in ((x0, HX - M - 7, y0, y1), (HX - M - 5, x1, M + 8, y1), (HX - M - 5, x1, y0, -M - 8)): grate(*q, z - 2.5)
-    rail([(x1, 66), (x1, y1 - 1), (x0 + 1, y1 - 1), (x0 + 1, 18)], z); rail([(x0 + 1, -30), (x0 + 1, y0 + 1), (x1, y0 + 1), (x1, -66)], z); [strut((HX + a * M, b * (M + 2), 196), (HX + a * M, b * 108, 246), sq(7, 7), S('blue2'), (1, 0, 0)) for a in (-1, 1) for b in (-1, 1)]; [strut((HX - M, b * 46, 196), (x0 + 6, b * 46, 246), sq(7, 7), S('blue2')) for b in (-1, 1)]
-    lx = x0 - 14
-    for y in (-24, 12): strut((lx, y, 26), (lx, y, z + 92), sq(5, 2.4), S(Y), (0, 1, 0)); [strut((lx, y, k), (lx + 18, y, k), sq(3, 3), S(Y)) for k in (z - 6,)]
-    [rod((lx, -24, 38 + i * 25), (lx, 12, 38 + i * 25), 1.4, 'zinc', 8) for i in range(9)]; hoop = lambda k: [(lx - 34 * sin(a), -6 - 20 * cos(a), k) for a in [pi * i / 10 for i in range(11)]]
-    [tube(hoop(k), 1.3, S(Y), 6) for k in (150, 190, 230, 270, 310, 350)]; [rod(hoop(150)[i], hoop(350)[i], .9, Y, 6) for i in (2, 5, 8)]; [strut((lx, y, 27), (lx + 20, y, 27), sq(4, 3), S(Y)) for y in (-24, 12)]
+    rail([(x1, 66), (x1, y1 - 1), (x0 + 1, y1 - 1), (x0 + 1, 24)], z); rail([(x0 + 1, -36), (x0 + 1, y0 + 1), (x1, y0 + 1), (x1, -66)], z); [strut((HX + a * M, b * (M + 2), 196), (HX + a * M, b * (y1 - 4), 246), sq(7, 7), S('blue2'), (1, 0, 0)) for a in (-1, 1) for b in (-1, 1)]; [strut((HX - M, b * 46, 196), (x0 + 6, b * 46, 246), sq(7, 7), S('blue2')) for b in (-1, 1)]
+    # The player climbs it (GenesisLadder.cpp has the same numbers): rungs every 25 from 38 to the deck, 52 between the stiles, which go on 104 over the deck to
+    # hold on to; the cage begins over a man's head and leaves him 80 behind the rungs.
+    lx = x0 - 14; ym = -6
+    for y in (ym - 26, ym + 26):
+        strut((lx, y, 2), (lx, y, z + 104), sq(5, 2.4), S(Y), (0, 1, 0)); strut((lx, y, z - 6), (x0 + 3, y, z - 6), sq(3, 5), S(Y)); strut((lx, y, z + 90), (x0 + 1, y + (4 if y > ym else -4), z + 90), sq(3, 3), S(Y)); box((lx, y, 1.6), (15, 11, 1.4), S('dark')); [bolt((lx + e * 5, y, 2.3), 'z', S('zinc'), 1.1) for e in (-1, 1)]
+        strut((lx, y, 132), (HX - M - 1, y, 132), sq(3, 4), S(Y))
+    for i in range(10): k = 38 + i * 25; rod((lx, ym - 26, k), (lx, ym + 26, k), 1.5, 'zinc', 12); [lathe((lx, ym + s * 24.8, k), [(2.5, 0), (2.5, -s * 1.2)][::s], S('zinc'), 'y', 12) for s in (-1, 1)]
+    hoop = lambda k: [(lx, ym - 26, k)] + [(lx - 40 - 40 * sin(a), ym - 40 * cos(a), k) for a in [pi * i / 14 for i in range(15)]] + [(lx, ym + 26, k)]
+    [tube(hoop(k), 1.6, S(Y), 8) for k in (222, 270, 318, 364)]; [rod(hoop(222)[i], hoop(364)[i], 1.1, Y, 8) for i in (2, 5, 8, 11, 14)]
     [lamp((x1 + 3, s * 92, z + 116), s * .25, .62) for s in (-1, 1)]; [rod((x1 + 2, s * 92, z + 90), (x1 + 3, s * 92, z + 96), 1.6, 'zinc') for s in (-1, 1)]
     # the mouth of the hole: a collar in a striped guard, half open to the front, water to lay the dust
     lathe((HX, 0, 4), [(33, 0), (41, 0), (41, 18), (45, 18), (45, 21), (33, 21)], S('cast'), 'z', 40, .5); lathe((HX, 0, 4), [(32.9, 21), (32.9, 0), (30, 0), (30, 21.4)], S('cast'), 'z', 40); ring((HX, 0, 25), 'z', 41.5, 16, b=1.)

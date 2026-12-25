@@ -581,6 +581,8 @@ void UGenesisSession::Command(int32 Key)
 	if(NoteKey(Key))return;
 	if(MapKey(Key))return;
 	if((Aboard||Driving>=0)&&!IsModal()&&Key==1){SeaUse();return;}
+	if(Key==1&&!IsModal()&&LadderUse())return;
+	if(Climbing()&&!IsModal()&&(Key==2||Key==17||Key==19||Key==24||(Key==20&&!Title)))return; // both hands are on the rungs
 	if((Aboard||Driving>=0)&&!IsModal()&&(Key==2||Key==17||Key==19||Key==24||(Key==20&&!Title)))return; // both hands are on the oar, or the wheel
 	if(Key==20&&!C->bSwim&&EndKnock())return;
 	if(C->bSwim&&!IsModal()&&(Key==17||Key==19||Key==24||(Key==20&&!Title))){Feedback(GXT("Üzərkən əllərin boş deyil","Your hands are busy swimming","Yüzerken ellerin dolu"));return;}

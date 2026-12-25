@@ -2,7 +2,7 @@
   blender -b -P Art/blender/works_icons.py [-- names]       after belts.py, works.py, plant.py and yard.py"""
 import bpy, os, sys
 from pathlib import Path
-from mathutils import Vector
+from mathutils import Matrix, Vector
 ROOT = Path(__file__).resolve().parents[2]; W = ROOT / 'Art/genesis/works'; only = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
 # the menu shows the big ones (bigdrill.py, bigworks.py)
 SHOWN = dict(Windmill={'Rotor': (62, 0, 742)}, Miner={'MinerHead': (-20, 0, -40), 'MinerAuger': (-20, 0, -40), 'MinerWheel': (101, 57, 96)}, OilRig={'Beam': (0, 0, 252)}, Forester={'Grab': (-46, -34, 197)}, Press={'PressRam': (0, 0, 162)}, Burner={'BurnerWheel': (-36, -78, 74), 'BurnerRun': (0, 0, 0)}); PARTS = {'BurnerWheel', 'BurnerRun', 'PressRam', 'Rotor', 'Drill', 'MinerHead', 'MinerAuger', 'MinerWheel', 'Beam', 'Grab', 'Blades', 'LiftSeg'}
@@ -31,5 +31,9 @@ for f in sorted(W.glob('GX_*.glb')):
     if film.exists() and film.stat().st_size > 1000: shoot(name, load(film)); continue
     if name == 'Drone' and (W / 'GX_DroneBig.glb').exists(): shoot(name, load(W / 'GX_DroneBig.glb') + [o for x in (-84, 84) for y in (-84, 84) for o in load(W / 'GX_BladesBig.glb', (x, y, 54))]); continue
     shoot(name, load(W / f'GX_{name}Big.glb' if (W / f'GX_{name}Big.glb').exists() else f) + [o for k, at in SHOWN.get(name, {}).items() for o in load(W / f'GX_{k}.glb', at)])
+if (not only or 'BatteryH' in only) and (FILM / 'Film_BatteryHBig.glb').exists(): # it looks along +X, so it is turned to show its face; its lamps have their picture only in the whole one
+    it = load(FILM / 'Film_BatteryHBig.glb')
+    for o in it: o.matrix_world = Matrix.Rotation(-1.5708, 4, 'Z') @ o.matrix_world
+    shoot('BatteryH', it)
 if not only or 'Belt' in only: # two metres of it on their legs
     B = ROOT / 'Art/genesis/belts/Belts.glb'; shoot('Belt', load(B, (-50, 0, 62), ('GX_BeltSeg',)) + load(B, (50, 0, 62), ('GX_BeltSeg',)) + load(B, (-55, 0, 48), ('GX_BeltLegS',)) + load(B, (55, 0, 48), ('GX_BeltLegS',)))

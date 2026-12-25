@@ -4,7 +4,9 @@
 #include "GenesisSession.h"
 #include "WWCharacter.h"
 #include "WWInventoryComponent.h"
+#include "WWResourceNode.h"
 #include "WWSettings.h"
+#include "WWSound.h"
 #include "Camera/CameraComponent.h"
 #include "Components/AudioComponent.h"
 #include "Components/PointLightComponent.h"
@@ -25,6 +27,7 @@ namespace WWTorch
 	constexpr double Low1=95,High1=165; // so high over the floor a torch is hung
 	const FVector ChimneyTop(-200,-150,560),KilnPipe(0,0,150); // the mouth of the chimney of his own house, and of the pipe a kiln has of itself
 	constexpr double OverRoof=60; // so far a pipe stands out of a roof
+	bool Ceils(FName K) {return K=="RoofSlope"||K=="RoofPeak"||K=="Roof"||K=="Floor";}
 	TArray<FName> Food(FName Kind) {return Kind=="Torch"?TArray<FName>{"Branch","Wood"}:TArray<FName>{"Burnt","FishBurnt","Fish","Meat"};} // a lamp burns fat, and what was burnt at the fire is good enough for it
 }
 
@@ -58,7 +61,7 @@ void UGenesisSession::TendFlues()
 		{
 			const AActor* On=Hit.GetActor();
 			const int32 Its=Bodies.IndexOfByPredicate([&](const FGXVisual& V){return On&&V.Body.Get()==On;});
-			if (RoofTrim.ContainsByPredicate([&](const TWeakObjectPtr<AStaticMeshActor>& R){return On&&R.Get()==On;})||(S->Units.IsValidIndex(Its)&&(Pitched(S->Units[Its].Kind)||S->Units[Its].Kind=="Roof"||S->Units[Its].Kind=="Floor"))) {Top=Hit.ImpactPoint.Z+WWTorch::OverRoof;break;}
+			if (RoofTrim.ContainsByPredicate([&](const TWeakObjectPtr<AStaticMeshActor>& R){return On&&R.Get()==On;})||(S->Units.IsValidIndex(Its)&&WWTorch::Ceils(S->Units[Its].Kind))) {Top=Hit.ImpactPoint.Z+WWTorch::OverRoof;break;}
 			if (On) Q.AddIgnoredActor(On);
 			High=Hit.ImpactPoint;
 		}
@@ -96,7 +99,7 @@ bool UGenesisSession::LampHangs(const FGXUnit& U) const
 	if (!On) if (const auto* P=S->Sites.FindByPredicate([&](const FGXSite& X){return X.U.Id==U.Parent;})) On=&P->U;
 	if (!On) return false;
 	const double Up=U.Pos.Z-On->Pos.Z;
-	return Pitched(On->Kind)||(On->Kind=="PlayerHouse"?Up>150:(On->Kind=="Roof"||On->Kind=="Floor")&&Up<-2);
+	return On->Kind=="RoofSlope"||On->Kind=="RoofPeak"||(On->Kind=="PlayerHouse"?Up>150:WWTorch::Ceils(On->Kind)&&Up<-2);
 }
 // The lamp has two shapes: with a foot, and with chains.
 bool UGenesisSession::Relamp(AStaticMeshActor* A,bool bHangs)
@@ -140,7 +143,7 @@ void UGenesisSession::AimLight(const FHitResult& H,const FGXUnit* T)
 		static const TSet<FName> Not={"Campfire","Kiln","Trap","FishTrap","SaltRack","Bed","Torch","ClayLamp"};
 		Valid=!T?IsGround(H):D&&D->Power==0&&D->Group=="Build"&&!Not.Contains(T->Kind)&&!UGenesisSave::Relay(T->Kind)&&!UGenesisSave::Valve(T->Kind)&&!UGenesisSave::Loose(T->Kind)&&!UGenesisSave::Grid(T->Kind);
 	}
-	else if (bShell&&(bHouse||Pitched(T->Kind)||T->Kind=="Roof"||T->Kind=="Floor"))
+	else if (bShell&&(bHouse||WWTorch::Ceils(T->Kind)))
 	{
 		const bool bOver=!bHouse||Aim.Z>T->Pos.Z+190;
 		FHitResult Hit;

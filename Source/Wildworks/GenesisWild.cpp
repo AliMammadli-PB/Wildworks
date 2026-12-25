@@ -84,7 +84,7 @@ void UGenesisSession::Dress(AWWResourceNode* Tree)
 }
 void UGenesisSession::Scar(AWWResourceNode* Tree)
 {
-	if (const FGXWound* Was=S->Wounds.FindByPredicate([&](const FGXWound& W){return UGenesisSave::SameTree(W.Tree,Tree->GetActorLocation());})) Tree->Wound(Was->Places,Was->Blows);
+	if (const FGXWound* Was=S->Wounds.FindByPredicate([&](const FGXWound& W){return UGenesisSave::SameTree(W.Tree,Tree->GetActorLocation());})) Tree->Wound(Was->Places,Was->Blows,Was->Leans);
 }
 void UGenesisSession::Lend(FVector At,double Reach,int32 Most)
 {

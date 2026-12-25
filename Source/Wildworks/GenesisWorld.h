@@ -178,6 +178,7 @@ struct FGXWound // a tree that was cut and still stands
 	UPROPERTY() FVector Tree = FVector::ZeroVector;
 	UPROPERTY() TArray<FVector> Places;
 	UPROPERTY() TArray<int32> Blows;
+	UPROPERTY() TArray<float> Leans; // how each of them slants; saves before 0.9.3 b10 have none, and their cuts are level
 };
 
 USTRUCT()

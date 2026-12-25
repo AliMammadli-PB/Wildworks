@@ -390,7 +390,7 @@ void UGenesisSession::Bite(const FHitResult& H,FVector Way,float Progress)
 		else if(A->Marked())
 		{
 			auto& W=Old>=0?S->Wounds[Old]:S->Wounds.AddDefaulted_GetRef();
-			W.Tree=Foot;A->Wounds(W.Places,W.Blows);
+			W.Tree=Foot;A->Wounds(W.Places,W.Blows,&W.Leans);
 		}
 	}
 	if(A->bSpent)

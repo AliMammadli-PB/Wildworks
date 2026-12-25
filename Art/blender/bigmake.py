@@ -200,7 +200,7 @@ def f():
 # ---- the tank: a sphere on eight legs. Three ways in at -X, out at +X and at both sides, all meet under it; a pointer beside it climbs as it fills
 def cabinet_(no, name, power, a0, a1, b0, b1, U, serial): # a tall black cabinet that says which machine this is: number, light, screen, stop, plate
     house(a0, a1, b0, b1, U); roof(a0, a1, b0, b1, U, 1); w, d = a1 - a0, b1 - b0; wall('right', (a0, b0, F + 2), [w], [(U - F - 6, ['plain'])]); wall('left', (a1, b1, F + 2), [w], [(120, ['door']), (U - F - 126, ['vent'])]); wall('front', (a1, b0, F + 2), [d], [(120, ['plain']), (U - F - 126, ['vent'])]); wall('back', (a0, b1, F + 2), [d], [(120, ['plain']), (U - F - 126, ['vent'])])
-    c = (a0 + a1) / 2; title(no, (c, b0 - 3.4, U - 28), 'right', 42); strip((a0 + 4, b0 - 3.5, U - 54), (a1 - 4, b0 - 3.5, U - 54), 'right', 'LedGreen', 2.4); desk((c, b0 - 2.9, U - 82), 'right', min(58, w - 14), 40, 1); stop((c + 20, b0 - 2.8, U - 118), -pi / 2); plate_((c - 10, b0 - 2.9, U - 118), 'right', 22, 14, ('WILDWORKS', no), (name, ''), (power, '400 V'), ('50 Hz', serial)); sign((c, b0 - 3, U - 152), -pi / 2, 18)
+    c = (a0 + a1) / 2; title(no, (c, b0 - 3.4, U - 31), 'right', 40); shade((c, b0 - 3, U - 4), 'right'); strip((a0 + 4, b0 - 3.5, U - 54), (a1 - 4, b0 - 3.5, U - 54), 'right', 'LedGreen', 2.4); desk((c, b0 - 2.9, U - 82), 'right', min(58, w - 14), 40, 1); stop((c + 20, b0 - 2.8, U - 118), -pi / 2); plate_((c - 10, b0 - 2.9, U - 118), 'right', 22, 14, ('WILDWORKS', no), (name, ''), (power, '400 V'), ('50 Hz', serial)); sign((c, b0 - 3, U - 152), -pi / 2, 18)
 bigworks.APART['TankBig'] = dict(Pointer='TankPointer', Ready='TankReady', Run='TankRun')
 @piece('TankBig', 4096)
 def f():

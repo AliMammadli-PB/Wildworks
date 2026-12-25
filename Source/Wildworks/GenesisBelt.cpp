@@ -822,7 +822,10 @@ void UGenesisSession::Ride(float Dt)
 			if (!A) continue;
 			auto* M=A->GetStaticMeshComponent();
 			const bool bTub=Basin&&GXLoose(Item.Item);
-			UStaticMesh* Pile=bTub?Model(FName(*(TEXT("Heap")+Item.Item.ToString()))):nullptr; // a heap made for the tub, where there is one
+			static TMap<FName,FName> Heaps; // put together once, not for every tub in every frame
+			const FName* Heap=bTub?Heaps.Find(Item.Item):nullptr;
+			if (bTub&&!Heap) Heap=&Heaps.Add(Item.Item,FName(*(TEXT("Heap")+Item.Item.ToString())));
+			UStaticMesh* Pile=Heap?Model(*Heap):nullptr; // a heap made for the tub, where there is one
 			UStaticMesh* Mesh=Pile?Pile:Model(Item.Item);
 			if (M->GetStaticMesh()!=Mesh)
 			{
@@ -872,6 +875,9 @@ void UGenesisSession::Ride(float Dt)
 		auto* Part=Bodies.IsValidIndex(I)?Bodies[I].Part.Get():nullptr;
 		const auto& U=S->Units[I];
 		if (!Part||UGenesisSave::Store(U.Kind)) continue;
+		// Whatever moves has its shadow drawn anew. The big ones are seen turning from far off, a drill or a saw is not.
+		const double Seen=U.Kind=="Windmill"||U.Kind=="OilRig"?40000:15000;
+		if (FVector::DistSquared(Eye,U.Pos)>Seen*Seen) continue;
 		if (U.Kind=="Windmill") Part->AddActorLocalRotation(FRotator(0,0,Dt*(U.Live||U.Demand<=0?95:20))); // it turns with the wind, whether or not anyone uses it
 		else if (U.Kind=="OilRig"&&Bodies[I].Turns.IsValid()) RunRig(U,Bodies[I],Dt); // it comes to rest by itself
 		else if (!U.Live) continue;

@@ -13,7 +13,9 @@ for f, _ in files: assert f.stat().st_size > 1e3, f'{f.name} is only a pointer: 
 def bring(f, where):
     t = u.AssetImportTask(); t.filename, t.destination_path = str(f), where
     t.automated = t.replace_existing = t.save = True; tools.import_asset_tasks([t])
-for f, where in files + [(art / 'belts/BeltGrime_Mask.jpg', belts)]: bring(f, where)
+for n, (f, where) in enumerate(files + [(art / 'belts/BeltGrime_Mask.jpg', belts)]):
+    bring(f, where)
+    if n % 8 == 7: u.SystemLibrary.execute_console_command(None, 'obj gc')   # 153 models held at once took all the memory of the PC
 for f in sorted((art / 'works').glob('Icon_*.png')): # for the building menu; after found_import.py and machines_import.py, which have older ones of the same names
     bring(f, '/Game/Genesis/UI'); x = u.load_asset('/Game/Genesis/UI/' + f.stem); x.set_editor_property('lod_group', u.TextureGroup.TEXTUREGROUP_UI); x.set_editor_property('never_stream', True); eal.save_loaded_asset(x, False)
 bring(art / 'works/GlowRest.png', works); rest = u.load_asset(f'{works}/GlowRest')   # what glows, with every reading at nought (Art/blender/glow.py rest): M_Glow shows it on a machine that stands

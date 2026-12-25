@@ -81,6 +81,8 @@ struct FGXBody
 	TArray<FTransform> RestLocal,RestCS,Pose,Next,Knuckles,Fist,WideGrip,Loose;
 	TArray<bool> Upper;          // everything above the hips: what an action takes over
 	TArray<int32> Digits[2];
+	int32 Feet[2]={-1,-1};
+	float Standing=0;
 	int32 Pelvis=-1,Neck=-1,Arm[2][3]={{-1,-1,-1},{-1,-1,-1}};
 	FTransform HandInGrip[2];    // the hand bone in the frame of what it holds
 	float Phase=0,Idle=0,Air=0,AirTime=0,Duck=0,Slide=0,SlideTime=0,Act=0,LandTime=9,Swim=0;
@@ -233,6 +235,8 @@ void UGenesisSession::MakeBody()
 	auto& B=*Rig;
 	const auto& Ref=Skin->GetRefSkeleton();
 	const int N=Ref.GetNum();
+    B.Feet[0]=Ref.FindBoneIndex(TEXT("foot_r"));
+    B.Feet[1]=Ref.FindBoneIndex(TEXT("foot_l"));
 	TMap<const USkeleton*,TArray<FQuat>> Rests; // one T pose per library
 	auto Load=[&](int Library,const TCHAR* Name)->FGXClip*
 	{
@@ -571,7 +575,27 @@ void UGenesisSession::PoseBody(float Dt,const FTransform* Grip,const bool* Shown
 	// The arms: shoulder, elbow and wrist solved to the grip in front of the camera.
 	TArray<FTransform> World;World.SetNum(P.Num());
 	for(int I=0;I<P.Num();I++)World[I]=B.Parent[I]<0?P[I]:P[I]*World[B.Parent[I]];
-	const FTransform View=C->Camera->GetComponentTransform().GetRelativeTransform(Body->GetComponentTransform());
+	// Neutralise the idle clip's stagger without changing ankle height or foot rotation.
+    const float Plant=Ease(B.Standing,Landed && !C->bSwim && !C->bDuck && !bResting && C->Slide<=0 && V<8,10);
+    if(Plant>.001f && Landed && !C->bSwim)
+    {
+        for(int Foot:B.Feet)
+        {
+            if(Foot<0)continue;
+            const int Knee=B.Parent[Foot],Hip=Knee>=0?B.Parent[Knee]:-1;
+            if(Hip<0 || B.Parent[Hip]!=B.Pelvis || B.Pelvis<0)continue;
+            FTransform Upper=World[Hip],Lower=World[Knee],Ankle=World[Foot];
+            FVector Goal=Ankle.GetLocation();
+            Goal.Y=FMath::Lerp(Goal.Y,Foot==B.Feet[0]?-4.:3.,double(Plant));
+            const FVector Pole=Upper.GetLocation()+FVector(0,100,-35);
+            AnimationCore::SolveTwoBoneIK(Upper,Lower,Ankle,Pole,Goal,false,1.,1.);
+            Ankle.SetRotation(World[Foot].GetRotation());
+            P[Hip]=Upper.GetRelativeTransform(World[B.Pelvis]);
+            P[Knee]=Lower.GetRelativeTransform(Upper);
+            P[Foot]=Ankle.GetRelativeTransform(Lower);
+        }
+    }
+    const FTransform View=C->Camera->GetComponentTransform().GetRelativeTransform(Body->GetComponentTransform());
 	for(int Side=0;Side<2;Side++)
 	{
 		const int *J=B.Arm[Side],Clavicle=B.Parent[J[0]];

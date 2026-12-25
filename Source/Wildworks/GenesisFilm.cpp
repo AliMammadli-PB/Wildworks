@@ -249,18 +249,17 @@ void UGenesisSession::DrawFilm(AWWHUD& H,float W,float K)
 			{35.f,22.f,3.1f,TEXT("Rauf"),TEXT("Səsin dalınca gedin. Orada görüşərik."),TEXT("Follow the voice. We meet there."),TEXT("Sesin peşinden gidin. Orada buluşuruz.")},
 			{71.2f,41.2f,3.5f,TEXT("Nigar"),TEXT("Mən yerdəyəm... deyəsən, səndən şərqdə. Rauf şimala düşdü. Sən..."),TEXT("I am down... east of you, I think. Rauf went north. Can you..."),TEXT("Yerdeyim... sanırım senin doğunda. Rauf kuzeye düştü. Sen...")},
 		};
-		for (const FLine& L:Script) if (const float From=Long>60?L.Full:L.Short;T>=From&&T<From+L.Last) Say(L.Who,Tr(L.Az,L.En,L.Tr));
+		for (const FLine& L:Script) if (const float From=Long>60?L.Full:L.Short;T>=From&&T<From+L.Last) Say(L.Who,Written(L.Az,L.En,L.Tr));
 	}
 	else
 	{
-		const int32 Tongue=UWWUserSettings::Get()->Language==1?0:UWWUserSettings::Get()->Language==2?2:1;
 		while (FilmCue<UE_ARRAY_COUNT(GXCues)&&Film!=GXCues[FilmCue].Film) FilmCue++;
 		if (FilmCue<UE_ARRAY_COUNT(GXCues)&&T>=(bStill&&FilmStills.IsEmpty()?FilmCueEnd+1.1f:FMath::Max(GXCues[FilmCue].At,FilmCueEnd+.2f)))
 		{
 			const auto& Cue=GXCues[FilmCue++];
 			const FString Id=Cue.Id;
 			auto* Wave=Spoken(Id.StartsWith(TEXT("story_"))?TEXT("Self"):TEXT("Tale"),Id);
-			FilmSay=Cue.Words[Tongue]; FilmWho=Called(Cue.Who);
+			FilmSay=Written(Cue.Words[0],Cue.Words[1],Cue.Words[2]); FilmWho=Called(Cue.Who);
 			FilmVoice=Wave?UGameplayStatics::SpawnSound2D(C,Wave,FCString::Strcmp(Cue.Who,TEXT("Ali"))==0?UWWUserSettings::Get()->SelfVolume:WWTalk,1,0,nullptr,false,false):nullptr;
 			FilmCueEnd=T+(Wave?Wave->GetDuration():FMath::Max(1.6f,.7f+.06f*FilmSay.Len()));
 		}

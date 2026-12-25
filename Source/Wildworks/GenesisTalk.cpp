@@ -10,25 +10,26 @@
 #include "Components/AudioComponent.h"
 #include "Kismet/GameplayStatics.h"
 #include "Sound/SoundBase.h"
-#define GX(A,E,T) Tr(TEXT(A),TEXT(E),TEXT(T))
+#define GX(A,E,T) Written(TEXT(A),TEXT(E),TEXT(T)) // all of this file is subtitles
 
 struct FGXPart{const TCHAR* Scene;const TCHAR* Id;const TCHAR* Who;bool After;int32 Rude;const TCHAR* Words[3];}; // After: only the first time; Rude: 1 only with swearing on, -1 only with it off
 static const FGXPart GXParts[]={
 #include "GenesisTalk.inl"
 };
-static int32 GXTongue() {static const int32 Of[]={1,0,2};return Of[FMath::Clamp(UWWUserSettings::Get()->Language,0,2)];} // Azerbaijani, English, Turkish
-// In the language of the game, or else as it was first spoken, in Azerbaijani, with the words below in the other.
+static int32 GXTongue(int32 Setting) {static const int32 Of[]={1,0,2};return Of[FMath::Clamp(Setting,0,2)];} // the settings count English, Azerbaijani, Turkish; the lines Azerbaijani, English, Turkish
+FString UGenesisSession::Written(const TCHAR* Az,const TCHAR* En,const TCHAR* Turkish) {const int32 L=UWWUserSettings::Get()->WrittenIn();return L==1?Az:L==2?Turkish:En;}
+// In the language of the voices, or else as it was first spoken, in Azerbaijani. The words below have a language of their own.
 USoundBase* UGenesisSession::Spoken(const TCHAR* Of,const FString& Id)
 {
 	static const TCHAR* const Names[]={TEXT("_AZ"),TEXT("_EN"),TEXT("_TR")};
-	for (const TCHAR* Tongue:{Names[GXTongue()],Names[0]})
+	for (const TCHAR* Tongue:{Names[GXTongue(UWWUserSettings::Get()->SpokenIn())],Names[0]})
 	{
 		const FString File=Id+Tongue;
 		if (auto* Wave=LoadObject<USoundBase>(nullptr,*FString::Printf(TEXT("/Game/Genesis/%s/%s.%s"),Of,*File,*File),nullptr,LOAD_NoWarn|LOAD_Quiet)) return Wave;
 	}
 	return nullptr;
 }
-static FString GXPartText(const FGXPart& P) {return P.Words[GXTongue()];}
+static FString GXPartText(const FGXPart& P) {return P.Words[GXTongue(UWWUserSettings::Get()->WrittenIn())];}
 
 // What he says only when he knows, or does not know, something.
 bool UGenesisSession::Fits(const FString& Id) const
@@ -98,7 +99,7 @@ void UGenesisSession::DrawTalk(AWWHUD& H,float W,float K)
 	const FString Who=Called(P.Who);
 	// Who stands here has no receiver before the name: he himself, and the two in the boat.
 	const bool bHere=FCString::Strcmp(P.Who,TEXT("Ali"))==0||FCString::Strncmp(P.Scene,TEXT("scene.shore"),11)==0||FCString::Strncmp(P.Scene,TEXT("scene.wait"),10)==0;
-	const FString Of=TaleList().IsValidIndex(Speech)?Tr(TaleList()[Speech].Name[1],TaleList()[Speech].Name[0],TaleList()[Speech].Name[2]):bTape?GX("Arxiv","Archive","Arşiv"):GX("Qəbuledici","Receiver","Alıcı");
+	const FString Of=TaleList().IsValidIndex(Speech)?Written(TaleList()[Speech].Name[1],TaleList()[Speech].Name[0],TaleList()[Speech].Name[2]):bTape?GX("Arxiv","Archive","Arşiv"):GX("Qəbuledici","Receiver","Alıcı");
 	DrawWords(H,bHere||FCString::Strcmp(P.Who,TEXT("Cup"))==0?Who:Of+(Who.IsEmpty()?FString():TEXT("   /   ")+Who)+(FCString::Strcmp(P.Scene,TEXT("call.Rauf"))==0||FCString::Strcmp(P.Scene,TEXT("call.rest"))==0?GX("   (yazı)","   (a recording)","   (kayıt)"):FString()),GXPartText(P),920-Lift(),W,K);
 }
 #undef GX

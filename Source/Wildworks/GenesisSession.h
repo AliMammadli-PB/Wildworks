@@ -970,6 +970,8 @@ public:
 	void Hush();
 	void TalkTick(float Dt);
 	static class USoundBase* Spoken(const TCHAR* Of,const FString& Id);
+	static FString Written(const TCHAR* Az,const TCHAR* En,const TCHAR* Turkish); // like Tr, for what stands below a voice: in the language of the subtitles
+	void DrawReport(AWWHUD& H,float W,float K); // GenesisMenu.cpp: round the box a problem is typed into, and what became of it
 	void DrawTalk(AWWHUD& H,float W,float K);
 	FString Called(const FString& Who) const;
 	bool Fits(const FString& Id) const;

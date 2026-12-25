@@ -246,7 +246,7 @@ bool UGenesisSession::Utter(FName On,int32 Rank)
 	auto* Wave=Spoken(TEXT("Self"),L.Id);
 	const float Loud=UWWUserSettings::Get()->SelfVolume;
 	if (Wave&&Loud>0) SelfVoice=UGameplayStatics::SpawnSound2D(C,Wave,Loud,1,0,nullptr,false,false);
-	const float Long=Wave?Wave->GetDuration():FMath::Max(1.6f,.9f+.065f*Tr(L.Az,L.En,L.Tr).Len());
+	const float Long=Wave?Wave->GetDuration():FMath::Max(1.6f,.9f+.065f*Written(L.Az,L.En,L.Tr).Len());
 	SelfEnd=Now+Long+.25;
 	if (bSelfTest) UE_LOG(LogTemp,Display,TEXT("GENESIS SELF says %s (%s), %.1f s"),L.Id,*On.ToString(),Long);
 	return true;
@@ -480,7 +480,7 @@ void UGenesisSession::DrawSelf(AWWHUD& H,float W)
 {
 	if (!SelfLines().IsValidIndex(SelfLine)||C->GetWorld()->GetTimeSeconds()>SelfEnd||Voice>0||bFilm||Title>0||!Alive()) return;
 	const auto& L=SelfLines()[SelfLine];
-	Subtitle(H,W,Tr(L.Az,L.En,L.Tr));
+	Subtitle(H,W,Written(L.Az,L.En,L.Tr));
 }
 // dev: -gxselftest. Every line can be chosen, none twice running, pain cuts in, teaching comes once and waits its turn, the switches hold.
 void UGenesisSession::SelfTest()

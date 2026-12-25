@@ -106,7 +106,8 @@ public:
 	/** Bug report box (F8): open, and the last result to show on the HUD. */
 	bool bReporting = false;
 	FString ReportStatus;
-	float ReportStatusUntil = 0.f;
+	double ReportStatusUntil = 0; // by the clock on the wall: the menu stops the world's
+	void OpenReport();
 	int32 MenuRow = 1;
 
 	virtual void Tick(float Dt) override;
@@ -130,7 +131,6 @@ private:
 	void TogglePack();
 	void ToggleBuild();
 	void TurnGhost();
-	void OpenReport();
 	void CloseReport();
 	void SendReport(const FString& Text);
 	void MenuNav(int32 Rows, int32 Dir);
@@ -208,6 +208,7 @@ private:
 	FName Underfoot; // what the last step was heard on
 
 	TSharedPtr<class SWidget> ReportWidget;
+	FString ReportDraft; // what could not be sent: it stands in the box the next time
 	float GhostYaw = 0.f;
 	FVector Camp = FVector::ZeroVector; // where a fallen player wakes up
 	float SinceHurt = 0.f;

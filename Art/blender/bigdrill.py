@@ -33,7 +33,9 @@ def round_on(objs): # figures laid round a tank whose axis is Z through the midd
 def service(path, way, r=2.6): # the player's wire goes in at the socket; from there a conduit under the deck and up a wall to a head above the roof, where the cable to the pole begins. way: from the pipe to its wall
     p = [Vector(v) for v in path]; pipe([tuple(v) for v in p], r, 'dark', 12, 18, False); foot, top = p[-2], p[-1]; w = Vector(way); n = max(2, round((top.z - foot.z - 40) / 95)); K_ = S('dark')
     for i in range(n): z = foot.z + 40 + (top.z - foot.z - 110) * i / (n - 1); c = Vector((top.x, top.y, z)); lathe(c, [(r, -2), (r + .9, -2), (r + .9, 2), (r, 2)], S('steel'), 'z', 24); w.length > 0 and strut(c + w.normalized() * r, c + w, sq(5, 1.4), K_)
-    lathe(top, [(r, -10), (r + 1.4, -10), (r + 1.4, -2), (r + 3.4, -1), (r + 3.4, 1), (1.6, 1)], S('steel'), 'z', 28); lathe(top, [(1.6, 1), (5.4, 2), (5.8, 4), (3, 5.4), (4.9, 8), (5.2, 10), (2.7, 11.4), (4.4, 14), (4.6, 16), (2.2, 17.4), (1.4, 18)], S('brick2'), 'z', 30); lathe(top, [(1.2, 17), (1.2, 25), (2.3, 25), (2.3, 28), (.4, 28.6)], S('copper'), 'z', 20); HEADS.append(tuple(round(v, 1) for v in top + Vector((0, 0, 26))))
+    head(top, r)
+def head(top, r=2.6): # the insulator on the end of the conduit, the copper bolt the cable is tied to
+    top = Vector(top); lathe(top, [(r, -10), (r + 1.4, -10), (r + 1.4, -2), (r + 3.4, -1), (r + 3.4, 1), (1.6, 1)], S('steel'), 'z', 28); lathe(top, [(1.6, 1), (5.4, 2), (5.8, 4), (3, 5.4), (4.9, 8), (5.2, 10), (2.7, 11.4), (4.4, 14), (4.6, 16), (2.2, 17.4), (1.4, 18)], S('brick2'), 'z', 30); lathe(top, [(1.2, 17), (1.2, 25), (2.3, 25), (2.3, 28), (.4, 28.6)], S('copper'), 'z', 20); HEADS.append(tuple(round(v, 1) for v in top + Vector((0, 0, 26))))
 HEADS = [] # where the cable is tied, one for each machine
 def rail(pts, z, h=92, mat='yellow', posts=True): # tubes round an edge: hand, knee and a kick plate
     P = [Vector((*p, z)) for p in pts]

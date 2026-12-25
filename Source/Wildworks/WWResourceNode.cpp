@@ -252,7 +252,7 @@ bool AWWResourceNode::Hit(UWWInventoryComponent* Harvester, EWWTool Tool, FVecto
 void AWWResourceNode::Wear()
 {
 	const double Part = 1. - .34 * (Hits - HitsLeft) / FMath::Max(Hits, 1);
-	const auto* Look = Mesh->GetStaticMesh();
+	const UStaticMesh* Look = Mesh->GetStaticMesh();
 	const double Foot = Look ? (Look->GetBounds().Origin.Z - Look->GetBounds().BoxExtent.Z) * RestScale.Z : 0.;
 	SetActorScale3D(RestScale * Part);
 	SetActorLocation(RestLocation + FVector(0, 0, FMath::Min(Foot, 0.) * (1. - Part)));

@@ -79,7 +79,7 @@ def master(name, leaf, rough, card=False):
         uv, times, at = new(m, 'TextureCoordinate', -1700, 1300), new(m, 'AppendVector', -1500, 1400), new(m, 'Multiply', -1300, 1300)
         wire(new(m, 'ScalarParameter', -1750, 1400, parameter_name='FineAcross', default_value=2.), '', times, 'A'); wire(new(m, 'ScalarParameter', -1750, 1500, parameter_name='FineUp', default_value=2.), '', times, 'B'); wire(uv, '', at, 'A'); wire(times, '', at, 'B')
         d = new(m, 'TextureSample', -1100, 1300, texture=detail_import.picture('rock'), sampler_type=S.SAMPLERTYPE_LINEAR_COLOR); wire(at, '', d, 'UVs')
-        near = detail_import.code(m, 'return saturate(1.3-Depth/420)*Fine;', u.CustomMaterialOutputType.CMOT_FLOAT1, ['Depth', 'Fine'], -1100, 1600); wire(new(m, 'PixelDepth', -1300, 1600), '', near, 'Depth'); wire(new(m, 'ScalarParameter', -1300, 1700, parameter_name='Fine', default_value=.55), '', near, 'Fine')
+        near = detail_import.code(m, 'return saturate(1.3-Depth/420)*Fine;', u.CustomMaterialOutputType.CMOT_FLOAT1, ['Depth', 'Fine'], -1100, 1600); wire(new(m, 'PixelDepth', -1300, 1600), '', near, 'Depth'); wire(new(m, 'ScalarParameter', -1300, 1700, parameter_name='Fine', default_value=.45), '', near, 'Fine')
         for p, text, kind, y in ((P.MP_BASE_COLOR, 'return A*(1+(D.b-.5)*1.3*W);', 'CMOT_FLOAT3', 0), (P.MP_NORMAL, 'return normalize(float3(A.xy+(D.rg*2-1)*W,max(A.z,.05)));', 'CMOT_FLOAT3', 600), (P.MP_ROUGHNESS, 'return saturate(A+(E-.5)*.4*W);', 'CMOT_FLOAT1', 500)):
             was, out = lib.get_material_property_input_node(m, p), str(lib.get_material_property_input_node_output_name(m, p)); last = p == P.MP_ROUGHNESS
             c = detail_import.code(m, text, getattr(u.CustomMaterialOutputType, kind), ['A', 'E' if last else 'D', 'W'], -250, y); wire(was, out, c, 'A'); wire(d, 'A' if last else 'RGB', c, 'E' if last else 'D'); wire(near, '', c, 'W'); pin(c, '', p)
@@ -97,9 +97,9 @@ LEAF, FERN, BARK, CARD = master('M_FoundLeaf', True, False), master('M_FoundFern
 RULES = (('undergrowth', FERN, (.55, .58, .26)), ('treesnow', LEAF, (.5, .52, .56)), ('palmrib', LEAF, (.12, .12, .06)), ('reedhead', LEAF, (.2, .17, .1)),
          ('needles', LEAF, (.42, .46, .22)), ('treeleaf', LEAF, (.62, .65, .28)), ('treeblade', LEAF, (.6, .62, .28)), ('reed', LEAF, (.5, .5, .24)), ('sedge', LEAF, (.5, .5, .24)), ('meadow', LEAF, (.5, .52, .24)),
          ('bark', BARK, None), ('trunk', BARK, None), ('wildwood', BARK, None))
-# Of the fine relief: how many of it to one repeat of the trunk's own picture, across and up, and how strong. The first that fits; the rest 2, 2, .55. Measured on the models:
+# Of the fine relief: how many of it to one repeat of the trunk's own picture, across and up, and how strong. The first that fits; the rest 2, 2, .45. Measured on the models:
 # the trees' bark lies 1.1 m high and .5 to 1.3 m wide, the pines' scanned trunks 2.1 m, the spruces' .7 m. Smooth barks get little of it; young trees and dead wood, whose pictures are fine enough, none
-FINE = (('firyoung', (3, 3, 0)), ('pineyoung', (3, 3, 0)), ('spruceyoung', (3, 3, 0)), ('wildwood', (3, 3, 0)), ('pinetrunk', (4, 4, .55)), ('pinebark', (2, 2, .3)), ('sprucetrunk', (1, 1, .45)), ('palmbark', (1, 1, .25)), ('baobab', (4, 4, .3)),
+FINE = (('firyoung', (3, 3, 0)), ('pineyoung', (3, 3, 0)), ('spruceyoung', (3, 3, 0)), ('wildwood', (3, 3, 0)), ('pinetrunk', (4, 4, .45)), ('pinebark', (2, 2, .3)), ('sprucetrunk', (1, 1, .45)), ('palmbark', (1, 1, .25)), ('baobab', (4, 4, .3)),
         *((k, (2, 2, .25)) for k in ('birchbark', 'bark005', 'bark007', 'bark008', 'bark009', 'bark010')))
 CARDS, LEAFSET = ('GX_Leaf', 'GX_Berry', 'GX_GreenhouseCrop1', 'GX_GreenhouseCrop2', 'GX_GreenhouseCrop3'), ('leafset', CARD, (.6, .64, .28))   # of these only the leaves: their twigs and fruit stay as they are
 PLANTS = ('GX_Tree_', 'GX_Pine', 'GX_Spruce', 'GX_SnowSpruce', 'GX_FirYoung', 'GX_Reeds', 'GX_Tussock', 'GX_MeadowTuft', 'GX_WoodWild', 'GX_FirCarpet')
@@ -132,7 +132,7 @@ for d in reg.get_assets_by_path(FOUND, recursive=True):
         if lib.get_material_instance_texture_parameter_value(mi, k) != t: fault(f'{of}/{name} did not take {k}')
     lib.set_material_instance_scalar_parameter_value(mi, 'RoughnessFactor', r); lib.set_material_instance_vector_parameter_value(mi, 'BaseColorFactor', f)
     if onto == BARK:
-        for k, v in zip(('FineAcross', 'FineUp', 'Fine'), next((v for w, v in FINE if w in f'{of}/{name}'.lower()), (2, 2, .55))): lib.set_material_instance_scalar_parameter_value(mi, k, float(v))
+        for k, v in zip(('FineAcross', 'FineUp', 'Fine'), next((v for w, v in FINE if w in f'{of}/{name}'.lower()), (2, 2, .45))): lib.set_material_instance_scalar_parameter_value(mi, k, float(v))
     if through: lib.set_material_instance_vector_parameter_value(mi, 'Through', u.LinearColor(*through, 1))
     lib.update_material_instance(mi); eal.save_loaded_asset(mi, False); done.setdefault(onto.get_name(), []).append(f'{of}/{name}')
     if not pics.get('BaseColorTexture') and 'palmrib' not in name.lower() and 'reedhead' not in name.lower(): fault(f'{of}/{name} has no picture')

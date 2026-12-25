@@ -43,12 +43,17 @@ def bent(g, what, by, much): return g.node('warp2', what, by, mode=0, amount=muc
 def rock():
     g = Graph()
     swell, broken = noise(g, PERLIN, 9, 9, 7, .58, .11), g.node('shard_fbm', sharp=.6, sx=10, sy=10, folds=0, iter=6, per=.58, off=0, seed=.23)
-    grain, grit = cells(g, 120, 120, .31), noise(g, PERLIN, 95, 95, 3, .5, .43)
-    pits, where = noise(g, PERLIN, 30, 30, 4, .62, .57), noise(g, PERLIN, 5, 5, 3, .5, .61)
-    crack = bent(g, (cells(g, 5, 5, .71), 1), noise(g, PERLIN, 8, 8, 4, .5, .73), .0009)
-    high = g.code('stone', '(@a*.30+@b*.48+(1.0-clamp(@c*1.3,0.0,1.0))*.06+@d*.09-smoothstep(.56,.80,@e)*.11-(1.0-smoothstep(0.0,.022,@g))*smoothstep(.55,.68,@f)*.05)',
-                  swell, broken, (grain, 0), grit, pits, where, crack)
-    rough = g.code('rough', 'clamp(.5+(@a-.5)*.5+(@b-.5)*.5+smoothstep(.56,.80,@c)*.18,0.0,1.0)', swell, grit, pits)
+    fine, coarse, grit = cells(g, 150, 150, .31), cells(g, 64, 64, .37), noise(g, PERLIN, 95, 95, 3, .5, .43)
+    pits, where, sort = noise(g, PERLIN, 26, 26, 4, .62, .57), noise(g, PERLIN, 5, 5, 3, .5, .61), noise(g, PERLIN, 11, 11, 3, .55, .67)
+    crack, hair = (bent(g, (cells(g, n, n, s), 1), noise(g, PERLIN, 8, 8, 4, .5, s + .02), .0011) for n, s in ((4, .71), (9, .83)))
+    # one size of grain all over reads as leather: it comes in two sizes and in patches, and goes where the stone is worn
+    grain = g.code('grain', 'mix((1.0-clamp(@a*1.3,0.0,1.0))*.07,(1.0-clamp(@b*1.3,0.0,1.0))*.10,smoothstep(.48,.62,@c))*smoothstep(.38,.62,@d)+@e*.10*smoothstep(.34,.60,@d)', (fine, 0), (coarse, 0), sort, where, grit)
+    high = g.code('stone', '(@a*.30+@b*.48+@c-smoothstep(.60,.80,@d)*.15-(1.0-smoothstep(0.0,.022,@e))*smoothstep(.46,.58,@f)*.06-(1.0-smoothstep(0.0,.030,@g))*smoothstep(.56,.66,@h)*.025)',
+                  swell, broken, grain, pits, crack, where, hair, sort)
+    # what it is made of: pale and rough grains, a few dark and smooth ones. The materials let the same picture move the colour
+    big, small = cells(g, 170, 170, .41), cells(g, 330, 330, .53); sort1, sort2 = noise(g, PERLIN, 90, 90, 1, .5, .17), noise(g, PERLIN, 170, 170, 1, .5, .29)
+    speck = lambda v, d: f'((1.0-smoothstep(.22,.38,{v}))*.28-smoothstep(.64,.80,{v})*.36)*(1.0-smoothstep(.10,.55,{d}))'
+    rough = g.code('minerals', f'clamp(.5+(@a-.5)*.35+(@b-.5)*.4+{speck("@c", "@d")}+{speck("@e", "@f")}*.7,0.0,1.0)', swell, grit, sort1, (big, 0), sort2, (small, 0))
     g.out('rock', high, rough)
 def soil():
     g = Graph(); push = noise(g, PERLIN, 24, 24, 3, .5, .13)

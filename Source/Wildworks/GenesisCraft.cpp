@@ -122,6 +122,7 @@ bool UGenesisSession::CraftKey(int32 Key)
 }
 UTexture2D* UGenesisSession::Pictured(FName Item) // a picture made from its model, if there is one
 {
+ if(Item=="Torch")Item="WallTorch";else if(Item=="PlayerHouse")Item="BigHouse"; // named after the model they were made from
  if(!Icons.Contains(Item))Icons.Add(Item,LoadObject<UTexture2D>(nullptr,*FString::Printf(TEXT("/Game/Genesis/UI/Icon_%s.Icon_%s"),*Item.ToString(),*Item.ToString()),nullptr,LOAD_NoWarn|LOAD_Quiet));
  return Icons.FindRef(Item).Get();
 }

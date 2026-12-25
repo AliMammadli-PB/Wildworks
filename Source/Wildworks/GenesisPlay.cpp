@@ -27,7 +27,7 @@
 TArray<TObjectPtr<USoundBase>> WWLoadSounds(const TCHAR* Prefix, int32 Count);
 
 #define GXT(A,E,T) Tr(TEXT(A),TEXT(E),TEXT(T))
-bool UGenesisSession::IsModal() const {return bLedger||Dead>0||Title>0||C->bMenu||C->bPack||(C->bBuild&&Building.IsNone());}
+bool UGenesisSession::IsModal() const {return bLedger||bChess||Dead>0||Title>0||C->bMenu||C->bPack||(C->bBuild&&Building.IsNone());}
 void UGenesisSession::CycleTool()
 {
 	const bool Axe=C->Inventory->CountOf("Axe")>0,Pick=C->Inventory->CountOf("Pick")>0;
@@ -81,6 +81,7 @@ void UGenesisSession::Interact()
 		else {if(C->Inventory->CountOf("Meat")+C->Inventory->CountOf("Fish")>0)Self("roast");Option(1);C->Sound(C->PickSounds,.6f);if(U->Live)Shed(U->Pos+FVector(0,0,45),16,10,FLinearColor(1,.38f,.06f),3);}
 		return;
 	}
+	if (UGenesisSave::Lights(U->Kind)){UseLight(*U);return;}
 	if (U->Kind=="SaltRack")
 	{
 		if(!U->Output.IsEmpty()){Unload(U->Output);Self("take.DriedMeat");}
@@ -89,13 +90,7 @@ void UGenesisSession::Interact()
 		return;
 	}
 	if (U->Kind=="Door"){U->Open=!U->Open;if(!U->Open)Self("build.Door");Clatter(TEXT("door_creak"),2,TEXT("creak"),3,U->Pos+FVector(0,0,110),.5f,1.f,false);return;}
-	if (U->Kind=="PlayerHouse")
-	{
-		if (!AtHouseDoor(*U)) return;
-		U->Open=!U->Open;
-		Clatter(TEXT("door_creak"),2,TEXT("creak"),3,U->Pos+FRotator(0,U->Yaw,0).RotateVector(FVector(243,0,110)),.5f,1.f,false);
-		return;
-	}
+	if (U->Kind=="PlayerHouse") {HouseUse(*U);return;}
 	if (U->Kind=="Switch"){U->Open=!U->Open;S->Connect();C->Sound(C->UiSelect,.7f);return;}
 	if(U->Tripped)
 	{
@@ -109,6 +104,7 @@ void UGenesisSession::Interact()
 		else Feedback(GXT("Şəbəkə işə düşür","The grid starts","Şebeke açılıyor"));
 		return;
 	}
+	if (U->Kind=="Smelter"){OpenChest(U->Id);return;} // what it melts is chosen there
 	if(const int32 N=GivesE(*U);N>=0)Option(N);
 	else if(S->Def(U->Kind)->Power!=0&&U->Kind!="Lamp"&&U->Kind!="Windmill")Feedback(GXT("Burada götürməyə heç nə yoxdur, çantanda da ona lazım olan yoxdur","There is nothing to take here, and nothing in your pack that it needs","Burada alacak bir şey yok, çantanda da ona gereken yok"));
 }
@@ -123,7 +119,7 @@ int32 UGenesisSession::GivesE(const FGXUnit& U) const
 }
 FString UGenesisSession::TakesE(const FGXUnit& U) const
 {
-	if(UGenesisSave::Crate(U.Kind))return GXT("     E   Aç","     E   Open","     E   Aç");
+	if(UGenesisSave::Crate(U.Kind)||U.Kind=="Smelter")return GXT("     E   Aç","     E   Open","     E   Aç");
 	const int32 N=GivesE(U);
 	return N==0?GXT("     E   Götür","     E   Take","     E   Al"):N==1?GXT("     E   Yüklə","     E   Load","     E   Yükle"):FString();
 }
@@ -355,7 +351,7 @@ void UGenesisSession::Bite(const FHitResult& H,FVector Way,float Progress)
 		Halt=T.Stop; Bitten=0;
 		return;
 	}
-	if(!A->Hit(C->Inventory,S->Held=="Axe"?EWWTool::Axe:EWWTool::Pickaxe,C->GetActorLocation(),H.ImpactPoint))
+	if(!A->Hit(C->Inventory,S->Held=="Axe"?EWWTool::Axe:EWWTool::Pickaxe,C->GetActorLocation(),H.ImpactPoint,S->Held=="Axe"?BladeFlat():FVector::ZeroVector))
 	{
 		Self("wrong.tool");Feedback(GXT("Aləti dəyiş   Q","Switch tool   Q","Alet değiştir   Q"));
 		Halt=T.Stop; Bitten=0; // the wrong tool glances off; it does not pass through
@@ -388,7 +384,7 @@ void UGenesisSession::Bite(const FHitResult& H,FVector Way,float Progress)
 		else if(A->Marked())
 		{
 			auto& W=Old>=0?S->Wounds[Old]:S->Wounds.AddDefaulted_GetRef();
-			W.Tree=Foot;A->Wounds(W.Places,W.Blows);
+			W.Tree=Foot;A->Wounds(W.Places,W.Blows,&W.Leans);
 		}
 	}
 	if(A->bSpent)
@@ -426,6 +422,9 @@ void UGenesisSession::Notch(AWWResourceNode* Tree, FVector At, FVector Normal)
 		Mark->SetFadeScreenSize(0);
 		Mark->ComponentTags.Add(Which);
 	}
+	// The painted one lies as the blade did, too.
+	if(const FVector In=-Normal.GetSafeNormal2D(),Line=(In^BladeFlat()).GetSafeNormal();!In.IsNearlyZero()&&!Line.IsNearlyZero())
+		Mark->SetWorldRotation(FRotationMatrix::MakeFromXY(In,Line).Rotator());
 	Mark->SetDecalMaterial(Wood);
 	Mark->DecalSize=FVector(Girth*.9f,11+9*Deep,6+7*Deep);
 	Mark->MarkRenderStateDirty();
@@ -457,6 +456,33 @@ static UBoxComponent* GXHurl(AActor* A,const FVector& From,const FVector& To)
 	Box->SetPhysicsLinearVelocity(Way);
 	Box->SetPhysicsAngularVelocityInRadians(FQuat(FVector::UpVector,FMath::FRandRange(-.5f,.5f)).RotateVector(FVector::UpVector^(To-From).GetSafeNormal2D())*FMath::FRandRange(2.f,3.5f));
 	return Box;
+}
+// The rock under them has come apart, or its rubble has sunk away: stones, branches and what was put down there do not stay in the air. Looked at
+// twice, because a piece may lie under them for a moment longer.
+void UGenesisSession::Unseat(FVector Middle,float Wide,float Wait)
+{
+	if(!C||!C->GetWorld())return;
+	for(float More:{0.f,1.2f})
+	{
+		FTimerHandle Soon;
+		C->GetWorldTimerManager().SetTimer(Soon,FTimerDelegate::CreateWeakLambda(this,[this,Middle,Wide]
+		{
+			for(const auto& Lies:Items)
+			{
+				auto* A=Lies.Model.Get();
+				if(!A||Lies.Tree.IsValid()||A->IsHidden()||!A->GetActorEnableCollision()||FVector::DistSquared2D(A->GetActorLocation(),Middle)>FMath::Square(Wide)||FMath::Abs(A->GetActorLocation().Z-Middle.Z)>400)continue;
+				if(Tosses.ContainsByPredicate([A](const FToss& T){return T.What.Get()==A;}))continue;
+				const FBoxSphereBounds Box=A->GetStaticMeshComponent()->Bounds;
+				FHitResult Under;FCollisionQueryParams Ask(NAME_None,true,C);Ask.AddIgnoredActor(A);
+				if(!C->GetWorld()->LineTraceSingleByChannel(Under,Box.Origin,Box.Origin-FVector(0,0,1000),ECC_WorldStatic,Ask)||Under.bStartPenetrating)continue;
+				if(Box.Origin.Z-Box.BoxExtent.Z-Under.ImpactPoint.Z<7)continue; // it still lies on something
+				const FVector From=A->GetActorLocation(),To=From-FVector(0,0,Box.Origin.Z-Box.BoxExtent.Z-Under.ImpactPoint.Z);
+				A->GetRootComponent()->SetMobility(EComponentMobility::Movable);
+				Tosses.Add({A,From,To,A->GetActorQuat()});
+				GXHurl(A,From,To);
+			}
+		}),Wait+More,false);
+	}
 }
 void UGenesisSession::DropItem(int32 N)
 {
@@ -565,6 +591,7 @@ void UGenesisSession::Command(int32 Key)
 {
 	if(!bReady)return;
 	if (bFilm) return; // it has its own way out: any key, held
+	if (ChessKey(Key)) return;
 	if (Title && !C->bMenu && Key!=20) { TitleKey(Key); return; }
 	if (bSlots && Key!=20) { SlotKey(Key); return; }
 	if (C->bMenu && Key!=20 && Intro<=0 && MenuKey(Key)) return;
@@ -578,6 +605,8 @@ void UGenesisSession::Command(int32 Key)
 	if(NoteKey(Key))return;
 	if(MapKey(Key))return;
 	if((Aboard||Driving>=0)&&!IsModal()&&Key==1){SeaUse();return;}
+	if(Key==1&&!IsModal()&&LadderUse())return;
+	if(Climbing()&&!IsModal()&&(Key==2||Key==17||Key==19||Key==24||(Key==20&&!Title)))return; // both hands are on the rungs
 	if((Aboard||Driving>=0)&&!IsModal()&&(Key==2||Key==17||Key==19||Key==24||(Key==20&&!Title)))return; // both hands are on the oar, or the wheel
 	if(Key==20&&!C->bSwim&&EndKnock())return;
 	if(C->bSwim&&!IsModal()&&(Key==17||Key==19||Key==24||(Key==20&&!Title))){Feedback(GXT("Üzərkən əllərin boş deyil","Your hands are busy swimming","Yüzerken ellerin dolu"));return;}
@@ -589,6 +618,7 @@ void UGenesisSession::Command(int32 Key)
 		if(Key==20){PlacePlan();return;}
 		if(Key!=13&&Key!=14&&Key!=21&&Key!=23){DropPlan();C->Sound(C->UiBack,.35f);if(Key==24||Key==10||Key==15)return;}
 	}
+	if(WreckKey(Key))return;
 	if(Key==24){if(!IsModal()&&!C->bBuild&&Action<=0)CopyAround();return;}
 	if(Key==22){if(!IsModal()&&!C->bBuild&&!Title){bLedger=true;C->Sound(C->UiSelect,.55f);}return;}
 	if(Key==21){if(!IsModal())Lantern();return;}
@@ -713,6 +743,7 @@ void UGenesisSession::Command(int32 Key)
 	if(Key==1)Interact();
 	if(Key==2){Undoing=.001f;UndoUnit=Unit;UndoLink=Link;UndoPlot=Plot;} // a tap took down a full chest: it has to be held
 	if(Key==19)CycleTool();
+	if(Key==20&&bEating)return; // with food in the hand nobody strikes
 	if(Key==20)
 	{
 		if(S->Sites.IsValidIndex(Plot)) // a click on a plan puts in all he carries for it
@@ -720,6 +751,7 @@ void UGenesisSession::Command(int32 Key)
 			if(PlotFeed(false,true)){const int32 Now1=S->Sites.IsValidIndex(Plot)?S->Sites[Plot].U.Id:0;while(S->Sites.IsValidIndex(Plot)&&S->Sites[Plot].U.Id==Now1&&PlotFeed(false,true)) {}C->Sound(C->PickSounds,.6f);if(S->Sites.IsValidIndex(Plot)&&S->Sites[Plot].U.Id==Now1)PlotFeed(true);return;} // it says what is still missing, or that he stands in the way
 			PlotFeed(true); // why not, and the blow is struck as ever
 		}
+		if(bEating)return; // the click that ate struck out as well: nobody hits with his mouth full
 		if(S->Held.IsNone())
 		{
 			JabLeft=!JabLeft;
@@ -730,6 +762,7 @@ void UGenesisSession::Command(int32 Key)
 			return;
 		}
 		Action=ActionLength=Tool(S->Held).Length*(S->Strong>0?.82f:1.f)*(1+.33f*Numb);
+		if(S->Held=="Axe")NextAxeWay();
 		Pending="Chop";Contact=Focus;bContact=bStruck=bSwished=false;Bitten=-1;Pull=0;Queued=0;Edge.Reset();Barred=nullptr;Swung=S->Held;++SwingId;
 	}
 }
@@ -1063,6 +1096,7 @@ void UGenesisSession::Tick(float Dt)
 	}
 	if(!bFilm&&!bReturn&&DarkFor<=0)ToastTime-=Dt;
 	Voice-=Dt;TalkTick(Dt);
+	ChessTick(Dt);
 	if(!C->bMenu)
 	{
 		S->Time+=Dt;
@@ -1207,6 +1241,7 @@ void UGenesisSession::Tick(float Dt)
  }
 #endif
  if(!IsModal())LookAt();
+ WreckTick(Dt);
  PlotTick(Dt,HoldMine);
  if(!HoldMine){Swept.Reset();Tried.Reset();}
  if(!IsModal()&&!C->bBuild&&Action<=0&&HoldMine)
@@ -1281,7 +1316,11 @@ void UGenesisSession::Tick(float Dt)
 	// survives a menu, the pack, building or a change of tool.
 	if(Queued>0)Queued-=Dt;
 	if(IsModal()||C->bMenu||C->bPack||C->bBuild||Frozen()||S->Held!=Swung)Queued=0; // a click meant for another tool or another moment is forgotten
-	if(Action<=0&&!S->Held.IsNone()&&(Queued>0||HoldUse)&&!bMap&&!bNote&&!IsModal()&&!C->bMenu&&!C->bPack&&!C->bBuild&&!Frozen()){Queued=0;Command(20);}
+	const bool bWindow=IsModal()||C->bMenu||C->bPack;
+	if(!HoldUse)bHoldSpent=false;
+	else if(bWindow||bWasWindow||bEating)bHoldSpent=true; // "Eat" is clicked, the pack closes, and the button is still down: that was no blow
+	bWasWindow=bWindow;
+	if(Action<=0&&!S->Held.IsNone()&&(Queued>0||(HoldUse&&!bHoldSpent))&&!bMap&&!bNote&&!IsModal()&&!C->bMenu&&!C->bPack&&!C->bBuild&&!Frozen()){Queued=0;Command(20);}
 	if((SinceSave+=Dt)>45.f && !NoSave)Save();
 	if(ShowFPS)
 	{

@@ -21,6 +21,7 @@ HOOVES = dict(trunk='Hip', loin='Backbone', chest='Backbone.001', neck='Backbone
 WOLF = dict(Walk=dict(speed=100, seconds=1.0667, duty=(.61, .58), at=(0., .5, .27, .77), lift=(.10, .12), low=.03), Trot=dict(speed=285, seconds=.6, duty=(.40, .36), at=(0., .5, .5, 0.), lift=(.16, .19), low=.05), Run=dict(speed=665, seconds=.4667, duty=(.20, .17), at=(0., .12, .60, .48), lift=(.26, .28), low=.10))
 BOAR = dict(Walk=dict(speed=74, seconds=.80, duty=(.61, .58), at=(0., .5, .27, .77), lift=(.11, .12), low=.03), Trot=dict(speed=210, seconds=.4333, duty=(.42, .38), at=(0., .5, .5, 0.), lift=(.17, .19), low=.04), Run=dict(speed=560, seconds=.40, duty=(.18, .155), at=(0., .11, .58, .47), lift=(.24, .26), low=.08))
 HARE = dict(Walk=dict(speed=80, seconds=.4667, duty=(.38, .26), at=(0., .03, .50, .62), lift=(.14, .20), low=.0), Run=dict(speed=345, seconds=.40, duty=(1 / 12, 1 / 12), at=(0., 1 / 12, 7 / 12, 9 / 12), lift=(.36, .36), low=.0))
+TRAIL = 1.60   # leg lengths: how far the hind feet of a hare are left behind in the leap
 PRINT = .09   # leg lengths: between those two pictures the foot goes through an arc, half of it above the ground and half below
 GAITS = dict(Wolf=WOLF, Boar=BOAR, Rabbit=HARE, Hare=HARE)
 S = lambda t, k=1., p=0.: sin(2 * pi * (k * t + p))
@@ -46,13 +47,15 @@ class Animal:
         s.order = []; todo = [i for i in range(len(s.nodes)) if i not in s.up]
         while todo: i = todo.pop(0); s.order.append(i); todo += s.nodes[i].get('children', [])
         p = g['meshes'][0]['primitives']; kinds = [g['materials'][q['material']]['name'] for q in p]; rd = lambda k: np.concatenate([s.f.read(q['attributes'][k]) for q in p]); s.J, W, s.V = rd('JOINTS_0'), rd('WEIGHTS_0').astype(float), rd('POSITION').astype(float); s.W = W / W.sum(1, keepdims=True)
-        s.firm = np.concatenate([np.full(g['accessors'][q['attributes']['POSITION']]['count'], not k.endswith(('Fur', 'Eyes'))) for q, k in zip(p, kinds)]); s.V, s.J, s.W = s.V[s.firm], s.J[s.firm], s.W[s.firm]; s.horn = np.concatenate([np.full(g['accessors'][q['attributes']['POSITION']]['count'], k.endswith(('Horns', 'Antlers'))) for q, k in zip(p, kinds)])[s.firm]
+        s.firm = np.concatenate([np.full(g['accessors'][q['attributes']['POSITION']]['count'], not k.endswith(('Fur', 'Eyes'))) for q, k in zip(p, kinds)]); whole = s.firm; s.V, s.J, s.W = s.V[s.firm], s.J[s.firm], s.W[s.firm]; s.horn = np.concatenate([np.full(g['accessors'][q['attributes']['POSITION']]['count'], k.endswith(('Horns', 'Antlers'))) for q, k in zip(p, kinds)])[s.firm]
         k = g['skins'][0]; s.joints = k['joints']; s.bind = s.f.read(k['inverseBindMatrices']).reshape(-1, 4, 4).transpose(0, 2, 1).astype(float); s.P0, s.W0 = s.world(s.T, s.R); X = s.skinned(s.P0, s.W0); s.legs = []
         s.part = lambda *names: (s.W * np.isin(s.J, [s.joints.index(s.id[n]) for n in names])).sum(1) > .5
         for t in ('_L', '_R'): s.legs.append(dict(fore=0, side=t, b=[s.id[q + t] if s.paws else s.id[b['hind'][0] + t + (q if j else '')] for j, q in enumerate(b['hind'])]))
         for t in ('_L', '_R'): s.legs.append(dict(fore=1, side=t, b=[s.id[q + t] if s.paws else s.id[b['fore'][0] + t + (q if j else '')] for j, q in enumerate(b['fore'])], blade=s.id[b['blade'] + t] if b['blade'] else None))
         for l in s.legs: l['sole'] = s.part(s.nodes[l['b'][-1]]['name']); h = X[l['sole']]; low = h[:, 1].min(); l['tip'] = np.array([s.P0[l['b'][-1]][0], low, np.percentile(h[h[:, 1] < low + 3 / s.cm][:, 2], 92)])
         s.ground = float(np.mean([l['tip'][1] for l in s.legs])); s.leg = float(np.mean([s.P0[l['b'][0]][1] for l in s.legs[:2]])) - s.ground; s.skull = s.part(b['head'], *([b['jaw']] if b['jaw'] else [])); s.stiff = ~s.part(*b['ears'])   # ears give way under a head
+        if s.name in ('Rabbit', 'Hare'): s.stiff &= ~np.concatenate([np.full(g['accessors'][q['attributes']['POSITION']]['count'], k.endswith('Teeth')) for q, k in zip(p, kinds)])[whole]   # and so do whiskers
+        s.give = np.where(s.part(b['neck']), .055 * s.leg if s.name == 'Wolf' else 0., 0.)   # and the ruff of a wolf, by so much, when it lies on it
     def first(s, clip, T, R):
         a = next(a for a in s.f.g['animations'] if a['name'] == clip)
         for c in a['channels']:
@@ -123,9 +126,9 @@ class Animal:
 
     # --- a pose -----------------------------------------------------------------------------------------------------------
     def pose(s, p):
-        """move: (left, up, ahead) in leg lengths; pitch, roll, yaw of the trunk; bend: the back rounded (more than 0: hind quarters under it); chest, neck, head: nose up; nyaw, hyaw: aside; steady: how much of the trunk's
+        """move: (left, up, ahead) in leg lengths; pitch, roll, yaw of the trunk; bend: the back rounded (more than 0: hind quarters under it); chest, neck, head: nose up; nyaw, hyaw: aside; tilt: aside within the roll, so that one lying on its side comes down at the chest; steady: how much of the trunk's
         turning the neck is carried along by; ears: (pitch, turn out) each; tail: up; wag; feet: (left, up, ahead, tip) from where it stands, in leg lengths; limp: the legs hang on the trunk with these turns"""
-        q = lambda k, d=0.: p.get(k, d); n, b, L = s.id, s.b, s.leg; T, R = {i: v.copy() for i, v in s.T.items()}, {i: v.copy() for i, v in s.R.items()}; W = dict(s.W0); full = lambda k=1.: yaw(q('yaw') * k) @ roll(q('roll') * k) @ pitch(q('pitch') * k); B = full(); st = q('steady', .4); N = full(st)
+        q = lambda k, d=0.: p.get(k, d); n, b, L = s.id, s.b, s.leg; T, R = {i: v.copy() for i, v in s.T.items()}, {i: v.copy() for i, v in s.R.items()}; W = dict(s.W0); full = lambda k=1.: yaw(q('yaw') * k) @ roll(q('roll') * k) @ yaw(q('tilt') * k) @ pitch(q('pitch') * k); B = full(); st = q('steady', .4); N = full(st)
         turn = {b['trunk']: B @ pitch(q('bend')), b['loin']: B @ pitch(-q('bend') * .25), b['chest']: B @ roll(q('croll')) @ yaw(q('cyaw')) @ pitch(q('chest') - q('bend') * .75), b['neck']: N @ yaw(q('cyaw') + q('nyaw')) @ pitch(q('chest') * st + q('neck')) @ roll(q('nroll')), b['head']: N @ yaw(q('cyaw') + q('nyaw') + q('hyaw')) @ pitch(q('chest') * st + q('neck') + q('head')) @ roll(q('nroll') + q('hroll'))}
         head = turn[b['head']]
         if b['jaw']: turn[b['jaw']] = head @ yaw(q('grind')) @ pitch(-q('jaw'))
@@ -168,7 +171,7 @@ class Animal:
             a, e = u1[1] * u2[1] + u1[2] * u2[2], u1[1] * u2[2] - u1[2] * u2[1]; m = hypot(a, e); g = acos(np.clip(((r * r - u1 @ u1 - u2 @ u2) / 2 - u1[0] * u2[0]) / m, -1, 1)); o = atan2(e, a); f = min((o + g, o - g), key=lambda f: abs((f + pi) % (2 * pi) - pi) + (0 if ((f - o + pi) % (2 * pi) - pi) * ((-o + pi) % (2 * pi) - pi) >= 0 else 9)); K = pitch(f)
             w0 = u1 + K @ u2; A = pitch(side(v) - side(w0)) ; A = turnto(A @ w0, v) @ A; W[c[0]] = A @ s.W0[c[0]]; W[c[1]] = A @ K @ s.W0[c[1]]; W[c[2]] = H @ s.W0[c[2]]; P = settle()
         return T, R, P, W
-    def lowest(s, p, on): T, R, P, W = s.pose(p); return float(s.skinned(P, W, on)[:, 1].min()) - s.ground
+    def lowest(s, p, on): T, R, P, W = s.pose(p); return float((s.skinned(P, W, on)[:, 1] + s.give[on]).min()) - s.ground
     def solve(s, f, a, b, want=0.):  # the value between a and b at which f is `want`; f falls from a to b
         for _ in range(16): m = (a + b) / 2; a, b = (m, b) if f(m) > want else (a, m)
         return (a + b) / 2
@@ -181,7 +184,9 @@ class Animal:
         bound = hop and w['name'] == 'Run'   # one foot stands for a single picture of the clip: it comes down on one and leaves on the next, and is well clear of the ground on the one after
         if u < d - 1e-6: k = u / d; return 0., PRINT if bound else 0., reach * (.5 - k) + mid, push * ease((k - .5) / .5)
         k = (u - d) / (1 - d); m = -min(far * (1 - d), dict(Walk=1.1 if hop else 2.0, Trot=1.3, Run=.9)[w['name']] * reach); z = -reach / 2 * (2 * k ** 3 - 3 * k ** 2 + 1) + m * (k ** 3 - 2 * k ** 2 + k) + reach / 2 * (3 * k ** 2 - 2 * k ** 3) + m * (k ** 3 - k ** 2)   # it is drawn back already as it meets the ground
-        curl = dict(Walk=(-.75, -1.0), Trot=(-.95, -1.35), Run=(-1.15, -1.55))[w['name']][l['fore']] if not long else -.32; return 0., PRINT + up * sin(pi * np.clip(k, 0, 1)) ** .55 if bound else up * sin(pi * k ** .85) ** 1.25, z + mid, push * (1 - ease(k / .4)) + curl * ease(k / .35) * (1 - ease((k - .45) / .5))
+        curl = dict(Walk=(-.75, -1.0), Trot=(-.95, -1.35), Run=(-1.15, -1.55))[w['name']][l['fore']] if not long else -.32
+        if long and bound: trail = line(k, (0, 0), (.18, 1), (.32, .92), (.66, 0)); return 0., PRINT + up * sin(pi * np.clip(k, 0, 1)) ** .55 * (1 - .15 * trail), z + mid - TRAIL * trail, push * (1 - ease(k / .4)) + curl * ease(k / .35) * (1 - ease((k - .45) / .5)) - 1.75 * trail ** 2   # after the push the hind legs stay stretched out behind for a while
+        return 0., PRINT + up * sin(pi * np.clip(k, 0, 1)) ** .55 if bound else up * sin(pi * k ** .85) ** 1.25, z + mid, push * (1 - ease(k / .4)) + curl * ease(k / .35) * (1 - ease((k - .45) / .5))
     def print_(s, w, n, mid):  # a wolf sets the hind foot into the print of the fore foot of that side: where the hind feet work for that
         gap = (s.legs[2]['tip'][2] - s.legs[0]['tip'][2]) / s.leg; far = w['speed'] / s.cm * n / s.leg; later = (w['at'][0] - w['at'][2]) % 1; want = gap + mid[1] + far * (w['duty'][1] - w['duty'][0]) / 2 - far * later; print('WW', s.name, f'hind print off by {(want - mid[0]) * s.leg * s.cm:.0f} cm before'); return (float(np.clip(want, mid[0] - .06, mid[0] + .06)), mid[1])
     def gait(s, w, t):
@@ -238,30 +243,39 @@ class Animal:
 
     # --- the fall ---------------------------------------------------------------------------------------------------------
     def rest(s):  # how it lies: on its right side, the trunk, the head and all four feet on the ground
-        side_ = 1.48; hind = (-.42, -.20, -.15, -.35) if s.paws else (-.40, -.18, .10); fore = (.45, .22, -.15, -.30) if s.paws else (.42, .12, -.35)   # loose and half stretched
+        side_ = 1.48; skull = s.skull & s.stiff; hind = (-.42, -.20, -.15, -.35) if s.paws else (-.40, -.18, .10); fore = (.45, .22, -.15, -.30) if s.paws else (.42, .12, -.35)   # loose and half stretched
         if s.name in ('Rabbit', 'Hare'): hind = (-.55, .45, -.75, -.5); fore = (-.10, -.25, -.55, -.4)
         turns = [[v * (1 if l['side'] == '_L' else .72) + (.0 if l['side'] == '_L' else (-.16 if l['fore'] else .14)) for v in (fore if l['fore'] else hind)] for l in s.legs]; p = dict(roll=side_, steady=1., neck=-.30, head=.05, tail=.25 if s.paws else 0, jaw=.10); trunk = s.part(s.b['trunk'], s.b['loin'], s.b['chest'])
+        if s.name in ('Rabbit', 'Hare', 'Wolf'):   # haunch, chest and neck are not equally thick: the trunk tips and bows until the whole flank is as near to the ground as it goes
+            under = s.stiff & s.part(s.b['trunk'], s.b['loin'], s.b['chest'], s.b['neck'], 'Flank_L', 'Flank_R', *(s.nodes[l['b'][0]]['name'] for l in s.legs), *(s.nodes[l['blade']]['name'] for l in s.legs if l.get('blade') is not None)); ruff = s.part(s.b['neck']); best = None; down = [s.part(*k)[under] for k in ((s.b['trunk'],), (s.b['chest'],), ('Flank_R',), ('Thigh_R',), ('Upper_R', 'Shoulder_R'))]
+            for r_ in (1.40, 1.48, 1.56, 1.64):
+                for tilt in np.linspace(-.36, .36, 19):
+                    for bow in np.linspace(-.3, .3, 7):
+                        q = dict(p, roll=r_, tilt=tilt, cyaw=bow, limp=[(0., a) for a in turns]); T, R, P, W = s.pose(q); y = s.skinned(P, W, under)[:, 1] + s.give[under]; score = (sum(y[k].min() for k in down) / len(down) - y.min()) / s.leg + .06 * abs(bow)
+                        if best is None or score < best[0]: best = score, dict(roll=r_, tilt=tilt, cyaw=bow)
+            p.update(best[1])
+            trunk = under
         def made(outs, ny): return dict(p, limp=[(o, a) for o, a in zip(outs, turns)], nyaw=ny * .7, hyaw=ny * .3)
         outs = [0.] * 4; low = s.lowest(made(outs, 0), trunk & s.stiff)
         for i, l in enumerate(s.legs):
             on = s.part(*(s.nodes[c]['name'] for c in l['b'][-2:])); f = lambda a: s.lowest(made([a if j == i else o for j, o in enumerate(outs)], 0), on) - low; outs[i] = s.solve(f, .9, -.9, .0)
         # the head: turned at the neck and rolled until the face lies as low as it can, with nothing of it, nor of the horns, in the ground
-        face = s.skull & ~s.horn; on = s.stiff & ~s.skull
+        face = skull & ~s.horn; on = s.stiff & ~skull
         for again in range(2):   # the second time on the ground that the shoulder and the legs have found
             low = s.lowest(made(outs, 0), on) if again else low; best = None
             for ny in np.linspace(-.9, .9, 13):
-                for turned in np.linspace(-1.5, 1.5, 13) if s.horn.any() else (0., .25, -.25):
+                for turned in np.linspace(-1.5, 1.5, 13) if s.horn.any() or 'tilt' in p else (0., .25, -.25):
                     for nod in (-.55, -.25, .05, .35, .65) if s.horn.any() else (.05,):
-                        q = dict(made(outs, ny), hroll=turned, head=nod); T, R, P, W = s.pose(q); X = s.skinned(P, W, s.skull)[:, 1] - s.ground - low; h = X[face[s.skull]].mean() / s.leg + (.5 * X[s.horn[s.skull]].mean() / s.leg if s.horn.any() else 0.); deep = max(0., -X.min() / s.leg - .012); score = h + 8 * deep + .035 * abs(turned) + .03 * abs(ny)
+                        q = dict(made(outs, ny), hroll=turned, head=nod); T, R, P, W = s.pose(q); X = s.skinned(P, W, skull)[:, 1] - s.ground - low; h = X[face[skull]].mean() / s.leg + (.5 * X[s.horn[skull]].mean() / s.leg if s.horn.any() else 0.); deep = max(0., -X.min() / s.leg - .012, *([-float((s.skinned(P, W, ruff)[:, 1] + s.give[ruff]).min() - s.ground - low) / s.leg] if 'tilt' in p else [])); score = h + 8 * deep + .035 * abs(turned) + .03 * abs(ny)
                         if best is None or score < best[0]: best = score, q, ny
-            q = best[1]; near = [(abs(s.lowest(dict(q, **{k: made(outs, v)[k] for k in ('nyaw', 'hyaw')}), s.skull) - low), v) for v in best[2] + np.linspace(-.2, .2, 41)]; v = min(near)[1]; q.update({k: made(outs, v)[k] for k in ('nyaw', 'hyaw')})   # and down by the last centimetres
+            q = best[1]; near = [(abs(s.lowest(dict(q, **{k: made(outs, v)[k] for k in ('nyaw', 'hyaw')}), skull) - low), v) for v in best[2] + np.linspace(-.2, .2, 41)]; v = min(near)[1]; q.update({k: made(outs, v)[k] for k in ('nyaw', 'hyaw')})   # and down by the last centimetres
         # the ear on the side it lies on folds away from the ground, no more than it must
         ear = s.part(s.b['ears'][1]); q['ear'] = min((max(0., low - .01 * s.leg - s.lowest(dict(q, ears=((-.3, 0), (a, o))), ear)) / s.leg * 20 + .1 * abs(a + .3) + .1 * abs(o), a, o) for a in np.linspace(-1.5, .6, 8) for o in np.linspace(-1.2, 1.2, 9))[1:]
         s.lies = q; return s.lies
     def die(s, t, D):  # the fore legs give way with the feet still in their places, the hind quarters follow, it goes over by its weight and the head comes down last and knocks once
         if not hasattr(s, 'lies'): s.rest(); s.sunk = -s.lowest(s.lies, s.stiff) / s.leg
         e = s.lies; q = t / D; hop = s.name in ('Rabbit', 'Hare'); give = ease(q / .40); over = .14 * ease(q / .30) + .86 * np.clip((q - .16) / .50, 0, 1) ** 1.35; neck = np.clip((q - .32) / .42, 0, 1) ** 1.8; knock = lambda a, h: h * sin(pi * np.clip((q - a) / .11, 0, 1)); air = sin(pi * min(1, q / .75))
-        p = dict(roll=e['roll'] * over - knock(.67, .05), pitch=(-.05 if hop else -.17) * sin(pi * min(1, q / .62)), steady=.4 + .6 * over, neck=e['neck'] * neck + .16 * air, head=e['head'] * neck - .10 * air, nyaw=e['nyaw'] * neck - knock(.74, .10) * np.sign(e['nyaw']), hyaw=e['hyaw'] * neck, jaw=e['jaw'] * neck, tail=e['tail'] * neck, ears=((-.30 * give + knock(.80, .25), 0), (-.30 * give + (e['ear'][0] + .30) * neck, e['ear'][1] * neck)), lid=.6 * ease((q - .5) / .35), hroll=e['hroll'] * neck, croll=.20 * sin(pi * np.clip((q - .12) / .52, 0, 1)), air=.5 * (1 - ease((q - .6) / .3)), slack=1, move=(-.22 * over, s.sunk * np.clip(q / .67, 0, 1) ** 1.35, .06 * give), feet=[(0, 0, 0, 0)] * 4)
+        p = dict(roll=e['roll'] * over - knock(.67, .05), tilt=e.get('tilt', 0.) * over, cyaw=e.get('cyaw', 0.) * over, pitch=(-.05 if hop else -.17) * sin(pi * min(1, q / .62)), steady=.4 + .6 * over, neck=e['neck'] * neck + .16 * air, head=e['head'] * neck - .10 * air, nyaw=e['nyaw'] * neck - knock(.74, .10) * np.sign(e['nyaw']), hyaw=e['hyaw'] * neck, jaw=e['jaw'] * neck, tail=e['tail'] * neck, ears=((-.30 * give + knock(.80, .25), 0), (-.30 * give + (e['ear'][0] + .30) * neck, e['ear'][1] * neck)), lid=.6 * ease((q - .5) / .35), hroll=e['hroll'] * neck, croll=.20 * sin(pi * np.clip((q - .12) / .52, 0, 1)), air=.5 * (1 - ease((q - .6) / .3)), slack=1, move=(-.22 * over, s.sunk * np.clip(q / .67, 0, 1) ** 1.35, .06 * give), feet=[(0, 0, 0, 0)] * 4)
         T, R, P, W = s.pose(p)
         if q == 0: s.hold = [None] * 4; s.turned = {}   # which way round a bone goes to its end is settled once
         for n, l in enumerate(s.legs):   # folded as far as it goes, a leg stays so
@@ -280,7 +294,7 @@ class Animal:
                 P, W = s.world(T, R); R[c] = W[s.up[c]].T @ roll(a) @ W[s.up[c]] @ R0; P, W = s.world(T, R)
                 if s.skinned(P, W, on)[:, 1].min() - s.ground > -.012 * s.leg: s.aside[n] = a; break
             else: s.aside[n] += .26; R[c] = W[s.up[c]].T @ roll(s.aside[n]) @ W[s.up[c]] @ R0
-        P, W = s.world(T, R); hip = s.id[s.b['trunk']]; low = float(s.skinned(P, W, s.stiff)[:, 1].min()) - s.ground; T[hip] = T[hip] - (W[s.up[hip]].T if hip in s.up else np.eye(3)) @ np.array([0, (low if q > .66 else min(low, 0)) - knock(.67, .025) * s.leg, 0]); return T, R, P, W   # whatever is lowest lies on the ground
+        P, W = s.world(T, R); hip = s.id[s.b['trunk']]; low = float((s.skinned(P, W, s.stiff)[:, 1] + s.give[s.stiff]).min()) - s.ground; T[hip] = T[hip] - (W[s.up[hip]].T if hip in s.up else np.eye(3)) @ np.array([0, (low if q > .66 else min(low, 0)) - knock(.67, .025) * s.leg, 0]); return T, R, P, W   # whatever is lowest lies on the ground
 
     # --- into the file ----------------------------------------------------------------------------------------------------
     def put(s, name, seconds, f, extras=None):  # f(second) gives the pose

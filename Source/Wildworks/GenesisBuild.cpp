@@ -28,7 +28,7 @@ void UGenesisSession::AddUnit(FName K,FVector Where,float Heading,int32 Parent,i
 	U.Id=Id>0?Id:S->NextId++; U.Kind=K; U.Pos=Where; U.Yaw=Heading; U.Parent=Parent; U.Big=bBig&&Shape(K)!=K;
 	SpawnUnit(U);
 	Tidy(K,Bodies.Last().Body.Get());
-	if (K=="PlayerHouse") ClearWood(HouseMiddle(Where,Heading),HouseWide);
+	if (K=="PlayerHouse") ClearWood(HouseMiddle(S->Units.Last()),HouseWide(S->Units.Last().Big));
 	S->Connect();
 }
 void UGenesisSession::SpawnUnit(const FGXUnit& U)
@@ -37,6 +37,7 @@ void UGenesisSession::SpawnUnit(const FGXUnit& U)
 	V.Body=UGenesisSave::Loose(U.Kind)?Spawn(U.Kind,U.Pos+FVector(0,0,48),U.Yaw,false):Spawn(Shape(U.Kind,U.Big),U.Pos,U.Yaw); // the top of a post, the rest comes with its belt
 	Furnish(U,V);
 	const FRotator Face(0,U.Yaw,0);
+	if (U.Kind=="Burner") Model("BurnerWheel"); // Socket asks whether it wears its own body
 	const bool Plugged=S->Def(U.Kind)->Power!=0||UGenesisSave::Packs(U.Kind)>0;
 	if (Plugged&&U.Kind!="Lamp")
 	{
@@ -53,10 +54,11 @@ void UGenesisSession::SpawnUnit(const FGXUnit& U)
 	else if (U.Big&&Large(U.Kind)) DressWorks(U,V);
 	else if (U.Kind=="Miner") V.Part=Spawn("Drill",U.Pos+FVector(0,0,120),U.Yaw,false);
 	if (U.Kind=="OilRig"&&bSmall) {V.Part=Spawn("Beam",U.Pos+FVector(0,0,252),U.Yaw,false);DressRig(U,V);}
-	if (U.Kind=="Forester") V.Part=Spawn("Grab",U.Pos+Face.RotateVector(FVector(-46,34,197)),U.Yaw-67,false);
+	if (U.Kind=="Forester"&&bSmall) V.Part=Spawn("Grab",U.Pos+Face.RotateVector(FVector(-46,34,197)),U.Yaw-67,false);
 	if (V.Part.IsValid()) V.Part->GetStaticMeshComponent()->SetCastShadow(true);
 	if (U.Kind=="Door") V.Part=Spawn("DoorFrame",U.Pos,U.Yaw); // stays while the leaf swings
 	if (U.Kind=="PlayerHouse") Hang(U,V);
+	if (U.Kind=="Burner") DressBurner(U,V);
 }
 void UGenesisSession::AddLink(int32 From,int32 To,FName Kind,int32 Out,int32 In,const FGXLay& Lay)
 {
@@ -146,7 +148,7 @@ FString UGenesisSession::Sources() const
 }
 void UGenesisSession::Select(FName K)
 {
-	Building=K; C->BuildPick=1; SideTurn=0; SideOf=0; bDraft=false; StartId=0;StartGate=-1;StartOut=true;Unlead();CutLink=-1;
+	Building=K; C->BuildPick=1; SideTurn=0; SideOf=0; HouseTurn=0; HouseWall=-1; bDraft=false; StartId=0;StartGate=-1;StartOut=true;Unlead();CutLink=-1;
 	Yaw=FMath::GridSnap(C->GetControlRotation().Yaw+(K=="PlayerHouse"?180.:0.),90.); // his house turns its door to him
 	if(Preview.IsValid())Preview->Destroy();
 	Preview.Reset();
@@ -337,6 +339,7 @@ void UGenesisSession::LookAt()
 	if(Planning()||!C->bBuild){Led=FGXLed();LayGhost();}
 	Plot=-1;
 	if(Planning()){Unit=Pickup=Link=-1;Focus=nullptr;AimPlan();return;}
+	if(bWreck){Unit=Pickup=Link=-1;Focus=nullptr;return;} // WreckTick looks for itself, and much farther
 	Link=-1;
 	FHitResult H;
 	FCollisionQueryParams Q;Q.AddIgnoredActor(C);Q.bTraceComplex=true;
@@ -505,17 +508,18 @@ void UGenesisSession::LookAt()
 		Valid=T&&(T->Kind=="Wall"||T->Kind=="Window")&&FMath::Abs(H.ImpactNormal.Z)<.3;
 		if (Valid) {Support=T->Id;Yaw=H.ImpactNormal.Rotation().Yaw;}
 	}
+	else if (UGenesisSave::Lights(K)) AimLight(H,T);
 	else if (K=="PlayerHouse")
 	{
 		// The door looks at the player, and the house stands as far off as it must for him not to be inside it.
 		FVector Off1=D.GetSafeNormal2D();
 		if (Off1.IsNearlyZero()) Off1=FRotator(0,C->GetControlRotation().Yaw,0).Vector();
 		FVector At1=Aim;
-		for (int32 N=0;N<16&&HouseHolds(At1,Yaw,C->GetActorLocation(),60);N++) At1+=Off1*50;
+		for (int32 N=0;N<24&&HouseHolds(At1,Yaw,C->GetActorLocation(),60,Shape(K)!=K);N++) At1+=Off1*50;
 		Placement=FVector(FMath::GridSnap(At1.X,10.),FMath::GridSnap(At1.Y,10.),0);
 		Valid=Flat;
 		if (!Flat) {Placement.Z=Aim.Z;Fault="Stand";}
-		else if (const FName Why1=HouseSits(Placement,Yaw);!Why1.IsNone()) {Valid=false;Fault=Why1;}
+		else if (const FName Why1=HouseSits(Placement,Yaw,Shape(K)!=K);!Why1.IsNone()) {Valid=false;Fault=Why1;}
 	}
 	else if (K=="Base"&&T&&T->Kind=="Platform")
 	{
@@ -622,7 +626,7 @@ void UGenesisSession::LookAt()
 			const FVector Put1=T->Pos+Lies.RotateVector(In);
 			Placement.X=Put1.X;Placement.Y=Put1.Y;
 		}
-		if (bRoom&&!HouseSpot(K,*T)) {Valid=false;Fault="Stand";}
+		if (bRoom&&!HouseSpot(K,*T)) {Valid=false;Fault="Room";}
 		if(Floor) Support=T->Id;
 		const bool bAway=!Seat&&K=="Miner"&&LodeFor(Aim); // there is a free one in this deposit, but not here
 		if(Seat)Placement=Seat->Seat; // and stands level there
@@ -682,6 +686,9 @@ void UGenesisSession::LookAt()
 		for (int32 I=0;I<S->Units.Num()&&I<Bodies.Num();I++) if (const FName Of=S->Units[I].Kind;(Pitched(Of)||WallPiece(Of)||Of=="Roof"||Of=="Floor")&&FVector::DistSquared(S->Units[I].Pos,Placement)<700*700) Check.AddIgnoredActor(Bodies[I].Body.Get());
 		for (const auto& A:RoofTrim) if (A.IsValid()) Check.AddIgnoredActor(A.Get());
 	}
+	// Whoever wants to build here has felled what stood here: the stumps do not keep a house or a great machine from its place, they are grubbed up when it stands (Grub).
+	if (K=="PlayerHouse"||Large(K)) for (TActorIterator<AWWResourceNode> A(C->GetWorld());A;++A)
+		if (A->bSpent&&A->Item=="Wood"&&FVector::DistSquared2D(A->GetActorLocation(),Middle)<FMath::Square(Half.Size2D()+200)) Check.AddIgnoredActor(*A);
 	AActor* By=nullptr;
 	if (Blocked(Middle,R,Half,Check,&By)) {if (Valid) {Fault="Taken";FaultBy=By;}Valid=false;}
 	FaultPlot=PlotAt(K,Placement,Yaw,Support);
@@ -702,7 +709,7 @@ FVector UGenesisSession::RoomOf(FName K,FVector Where,const FQuat& R,FVector& Mi
 	if (K=="Door") Half.Y=145;
 	if (WallPiece(K)) Half.Y-=10;
 	if (K=="Base") {Half.Z=5;Middle=Where-FVector(0,0,5);}
-	if (K=="PlayerHouse") {Half.Z=215;Middle.Z=Where.Z+225;} // from a hand over its floor to the ridge: what is lower is stone in the ground
+	if (K=="PlayerHouse") {const double Ridge=HouseRidge(Shown(K)!=K);Half.Z=Ridge/2-5;Middle.Z=Where.Z+Ridge/2+5;} // from a hand over its floor to the ridge: what is lower is stone in the ground
 	if (K=="Roof"||K=="Floor") Half.X=Half.Y=142; // the beams at its edge lie in those of its neighbour
 	if (UGenesisSave::Crate(K)) if (const double Sunk=FMath::Max(0.,Bounds.BoxExtent.Z-Bounds.Origin.Z);Sunk>0) {Half.Z-=Sunk/2;Middle.Z+=Sunk/2;} // its skids go into the ground
 	Half=(Half-FVector(2)).ComponentMax(FVector(1));
@@ -746,6 +753,7 @@ void UGenesisSession::Swivel(int32 Way)
 	if (WallPiece(K)||Pitched(K)||Deck(K)||K=="Stairs"||K=="Ramp") {SideTurn=(SideTurn+(Way?Way:1)+4)%4;Yaw+=90*(Way?Way:1);} // a house has four sides
 	else if (Way) Yaw+=15*Way;
 	else Yaw=90*(FMath::FloorToFloat((Yaw+.5f)/90)+1);
+	HouseTurn=(HouseTurn+(Way?Way:1)+4)%4; // in his own house things stand by its walls (HouseSpot)
 	Yaw=FRotator::NormalizeAxis(Yaw);
 	C->Sound(C->UiMove,.3f);
 }
@@ -758,9 +766,11 @@ void UGenesisSession::AfterBuilt()
 	Clatter(bWood?TEXT("build_set"):TEXT("impact_generic_light"),bWood?5:3,TEXT("impact_wood_heavy"),5,U.Pos+FVector(0,0,30),.8f,bWood?1.f:.7f,true);
 	if (U.Parent<=0&&K!="FishTrap") WWPuff(C,U.Pos+FVector(0,0,8),FLinearColor(.42f,.36f,.28f,.1f),1.1f,3);
 	if (K=="Miner") if (const auto* Bed=DepositAt(U.Pos)) {U.Ore=Bed->Item;U.Rich=Bed->Rich;}
+	if (UGenesisSave::Lights(K)) U.Fuel=UGenesisSave::LightFirst;
 	S->Milestones.AddUnique(K);
 	if (K=="PlayerHouse") S->Milestones.AddUnique("Roof");
 	if (Pitched(K)) {S->Did("Roof");S->Milestones.AddUnique("Roof");} // a roof is a roof
+	Appear(S->Units.Num()-1);
 }
 void UGenesisSession::Place()
 {
@@ -915,7 +925,9 @@ void UGenesisSession::Place()
 			const FVector P0=Gate(Source,true,FMath::Max(0,FreeGate(Source,true,bLiquid,GateOut)),WayA),P1=Gate(*U,false,FMath::Max(0,FreeGate(*U,false,bLiquid,GateIn)),WayB);
 			if (const FString Met=Unfit(P0,WayA,P1,WayB,Lay,First,U->Id);!Met.IsEmpty()) {Feedback(Met);ToastTime=6;return;}
 		}
-		if (Power) if (const FString Met=WireMeets(Hook(Source),Hook(*U));!Met.IsEmpty())
+		FVector End1,End2;
+		if (Power) WireEnds(Source,*U,End1,End2);
+		if (Power) if (const FString Met=WireMeets(End1,End2);!Met.IsEmpty())
 		{
 			Feedback(Tr(TEXT("Yolun üstündədir: "),TEXT("In the way: "),TEXT("Yolun üstünde: "))+Met+Tr(TEXT(". Kabeli dirəklə ətrafından apar"),TEXT(". Lead the cable round it on a pole"),TEXT(". Kabloyu direkle çevresinden götür")));ToastTime=6;
 			return;
@@ -1009,6 +1021,12 @@ FString UGenesisSession::WhyNotHere()
 	if(Fault=="Water")return Tr(TEXT("Suda qurulmur. Suyun üstündən meydança keçir"),TEXT("Not in water. Lay a deck over it"),TEXT("Suya kurulmaz. Suyun üstüne platform kur"));
 	if(Fault=="Slope"&&Building=="PlayerHouse")return Tr(TEXT("Yer ev üçün maildir. Daha düz yer seç və ya evi döndər"),TEXT("The ground is too steep for the house. Choose a more level place or turn it"),TEXT("Zemin ev için eğimli. Daha düz bir yer seç ya da evi döndür"));
 	if(Fault=="Slope")return Tr(TEXT("Yer maildir. Düz yer seç və ya meydança qur"),TEXT("The ground is too steep. Choose a level place or build a deck"),TEXT("Zemin eğimli. Düz yer seç ya da platform kur"));
+	if(Fault=="Room"&&Building=="Burner")return Tr(TEXT("Evdə onun yeri zirzəmidir, bacanın dibində"),TEXT("In the house its place is in the cellar, at the foot of the chimney"),TEXT("Evde yeri bodrumdur, bacanın dibinde"));
+	if(Fault=="Room"&&Building=="Campfire")return Tr(TEXT("Taxta evin içində tonqal qalamaq olmaz"),TEXT("No open fire inside a house of wood"),TEXT("Ahşap evin içinde ateş yakılmaz"));
+	if(Fault=="Room"&&Building=="Kiln")return Tr(TEXT("Sobanın yeri birinci mərtəbədə, bacanın altındadır"),TEXT("The place of the kiln is on the ground floor, under the chimney"),TEXT("Ocağın yeri zemin katta, bacanın altında"));
+	if(Fault=="Room")return Tr(TEXT("Bura sığmır. Boş divara bax, R döndərir"),TEXT("It does not fit here. Look at a free wall, R turns it"),TEXT("Buraya sığmıyor. Boş duvara bak, R çevirir"));
+	if(Building=="Torch")return Tr(TEXT("Məşəl divardan asılır, divara bax"),TEXT("A torch hangs on a wall, look at one"),TEXT("Meşale duvara asılır, duvara bak"));
+	if(Building=="ClayLamp")return Tr(TEXT("Lampa masaya, sandığa və ya döşəməyə qoyulur, tavana baxsan asılır"),TEXT("The lamp goes on a table, a chest or the floor, or hangs from the ceiling you look at"),TEXT("Lamba masaya, sandığa ya da zemine konur, tavana bakarsan asılır"));
 	if(Building=="Socket")return Tr(TEXT("Rozetka divardan asılır, divara bax"),TEXT("A socket hangs on a wall, look at one"),TEXT("Priz duvara asılır, duvara bak"));
 	if(WallPiece(Building)||Building=="Stairs")return Tr(TEXT("Evin bünövrəsinin üstündə qurulur, bünövrəyə bax"),TEXT("It stands on the foundation of a house, look at one"),TEXT("Evin temelinin üstüne kurulur, temele bak"));
 	if(Pitched(Building)||Building=="Roof"||Building=="Floor")return Tr(TEXT("Divarın üstünə qoyulur, divara və ya otağın döşəməsinə bax"),TEXT("It lies on walls, look at one or at the floor of the room"),TEXT("Duvarın üstüne konur, duvara ya da odanın zeminine bak"));
@@ -1047,6 +1065,8 @@ void UGenesisSession::Remove()
 	{EraseLink(Air);C->Sound(C->PickSounds,.5f);Feedback(Tr(TEXT("Dron çantadadır. Meydançanı sökmək üçün yenə basılı saxla"),TEXT("The drone is in the pack. Hold again to take the port down"),TEXT("Dron çantada. İstasyonu sökmek için yine basılı tut")));return;}
 	if (Bears(U.Id))
 	{Feedback(Tr(TEXT("Əvvəlcə bunun üstündə duranları sök"),TEXT("First take down what stands on it"),TEXT("Önce bunun üstünde duranları sök")));return;}
+	if (U.Kind=="PlayerHouse"&&U.Big&&C->GetActorLocation().Z<U.Pos.Z-150&&InRoom(U,C->GetActorLocation())) // it would come down over his head
+	{Feedback(Tr(TEXT("Əvvəlcə zirzəmidən yuxarı çıx"),TEXT("First go up out of the cellar"),TEXT("Önce bodrumdan yukarı çık")));return;}
 	auto Return=[&](const TArray<FWWStack>& V){for(const auto& I:V) Stow(I.Item,I.Count);};
 	auto Erase=[](FGXVisual& V){for(auto A:{V.Body,V.Part,V.Light}) if(A.IsValid())A->Destroy();};
 	for(int32 I=S->Links.Num()-1;I>=0;I--)
@@ -1058,6 +1078,7 @@ void UGenesisSession::Remove()
 	S->Did(U.Kind,-1); // a goal counts what stands: one trap set three times is one trap
 	if(!UGenesisSave::Valve(U.Kind)){Return(U.Input);Return(U.Output);} // what stood in a tank runs out on the ground
 	for(int32 I=2;I<=U.Mark;I++)Return(UGenesisSave::MarkCost(I,U.Light));
+	Vanish(Unit);
 	Erase(Bodies[Unit]);Bodies.RemoveAt(Unit);S->Units.RemoveAt(Unit);
 	S->Connect(); Unit=-1;
 }
@@ -1071,6 +1092,7 @@ void UGenesisSession::EraseLink(int32 I)
 	for(const auto& T:S->Def(L.Kind)->Cost)Stow(T.Item,T.Count*(1+L.Via.Num()));
 	S->Did(L.Kind,-1);
 	for(const auto& Item:L.Load)Stow(Item.Item,1); // a liquid is lost with its pipe
+	VanishLink(I);
 	DropLink(I);
 	DropEnds();
 }
@@ -1208,7 +1230,7 @@ void UGenesisSession::FindLink(FVector Eye,FVector Way,float Far)
 		auto Pass=[&](FVector P,FVector Q){FVector On,At;FMath::SegmentDistToSegmentSafe(Eye,Eye+Way*Far,P,Q,On,At);D=FMath::Min(D,FVector::Dist(On,At));};
 		const auto& Path=Lines[I].Path;
 		if(L.Kind=="Ropeway"){const FVector P=S->Units[L.A].Pos,Q=S->Units[L.B].Pos;for(int32 J=0;J<24;J++)for(double Side:{-170.,170.})Pass(RopeAt(P,Q,J/24.,Side),RopeAt(P,Q,(J+1)/24.,Side));}
-		else if(Wire)Pass(Hook(S->Units[L.A]),Hook(S->Units[L.B]));
+		else if(Wire){FVector From1,To1;WireEnds(S->Units[L.A],S->Units[L.B],From1,To1);Pass(From1,To1);}
 		else for(int32 J=1;J<Path.Num();J++)Pass(Path[J-1],Path[J]);
 		if(D<(L.Kind=="Ropeway"?60:UGenesisSave::IsBelt(L.Kind)?32:18)&&D<Near){Near=D;Link=I;}
 	}
@@ -1276,6 +1298,7 @@ void UGenesisSession::MakeSolid()
 		if (T->GetWorld()!=C->GetWorld() || SolidDone.Contains(*T)) continue;
 		SolidDone.Add(*T);
 		if (T->GetOwner()&&T->GetOwner()->IsA<AWWIsland>()) continue; // it makes its own as they should be
+		if (bRooted) {Rooted(*T);Thin(*T);}
 		// Wind sway must not throw away the cached shadow maps: left alone, every swaying plant redraws its shadow pages
 		// every frame and the shadows never settle.
 		if(T->ShadowCacheInvalidationBehavior!=EShadowCacheInvalidationBehavior::Rigid){T->ShadowCacheInvalidationBehavior=EShadowCacheInvalidationBehavior::Rigid;T->MarkRenderStateDirty();}

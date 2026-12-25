@@ -36,7 +36,7 @@ int32 UGenesisSession::Gathered(const FGXGoal& G) const
 	if (G.Count!=1) return -1;
 	int32 Have=0,Need=0;
 	for (const auto& N:Needs(G)) {Have+=FMath::Min(N.Have,N.Need);Need+=N.Need;}
-	return Need>0?FMath::Min(99,100*Have/Need):-1; // whole only when it stands
+	return Need>0?100*Have/Need:-1;
 }
 bool UGenesisSession::Toward(FName K)
 {

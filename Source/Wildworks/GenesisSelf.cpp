@@ -45,7 +45,7 @@ int32 UGenesisSession::SelfRank(FName On)
 	const FString K=On.ToString();
 	if (K.StartsWith(TEXT("hurt."))||K==TEXT("die")) return 0;
 	if (K.StartsWith(TEXT("again."))) return 3;
-	for (const TCHAR* Head:{TEXT("goal."),TEXT("era."),TEXT("take."),TEXT("make."),TEXT("build."),TEXT("see."),TEXT("first."),TEXT("story."),TEXT("start")}) if (K.StartsWith(Head)) return 2;
+	for (const TCHAR* Head:{TEXT("goal."),TEXT("era."),TEXT("take."),TEXT("make."),TEXT("build."),TEXT("see."),TEXT("first."),TEXT("story."),TEXT("house."),TEXT("start")}) if (K.StartsWith(Head)) return 2;
 	static const TSet<FString> Talk={TEXT("chop"),TEXT("fell"),TEXT("hunt.start"),TEXT("hunt.hit"),TEXT("hunt.kill"),TEXT("roast"),TEXT("eat"),
 		TEXT("rain"),TEXT("thunder"),TEXT("snow"),TEXT("heat"),TEXT("wind"),TEXT("night"),TEXT("morning"),TEXT("fire"),TEXT("idle"),TEXT("lonely"),TEXT("works"),TEXT("stopped"),TEXT("drive"),TEXT("sail")};
 	return Talk.Contains(K)?3:1;
@@ -77,7 +77,8 @@ static FGXRest GXRest(FName On,int32 Rank,int32 Much)
 	static const TSet<FName> Great={"make.Axe","make.Computer","build.Campfire","build.Kiln","build.Windmill","build.Miner","take.Station","see.wreck","see.mine","see.lighthouse","see.mast","see.canopy","see.house","see.wolf","first.notch"};
 	if (On=="start"||On=="see.note") return {0,0};
 	if (On=="first.thunder") return {3,0,2}; // startled ten seconds late is not startled
-	if (K.StartsWith(TEXT("story."))) return {1,0,30};
+	if (K.StartsWith(TEXT("story."))||On=="build.PlayerHouse") return {1,0,30}; // the house stands: he waits for whoever speaks, and is before the word to his friends (WWFriends, Still>=4)
+	if (K.StartsWith(TEXT("house."))) return {2,0,6};
 	if (K.StartsWith(TEXT("era."))) return {bMuch?3.f:12,0,40};
 	if (Great.Contains(On)) return {3,0};
 	if (K.StartsWith(TEXT("first."))) return {3,0,8};
@@ -92,7 +93,7 @@ static float GXLead(FName On)
 		{"fell",1.2f},{"first.fell",1.2f},                                     // the trunk has come down, and the branches after it
 		{"wolf.near",.9f},{"boar.warns",1.3f},{"dark",.4f},                    // it growls, it snorts
 		{"hunt.hit",.35f},{"hunt.kill",1.3f},{"first.kill",1.6f},{"hurt.raw",2.9f}, // the beast goes down; the raw meat has to be swallowed first
-		{"no.fuel",1.2f},{"overload",.6f},{"build.Door",.9f},                  // the crackle dies, the hum stops, the hinge creaks
+		{"no.fuel",1.2f},{"overload",.6f},{"build.Door",.9f},{"build.PlayerHouse",1.f},{"house.plan",.5f},                  // the crackle dies, the hum stops, the hinge creaks
 		{"chop",.4f},{"again.wood",.4f},{"first.notch",.4f},{"take.Wood",.4f},{"again.ore",.4f},{"wrong.tool",.3f},{"wrong.fist",.3f}}; // the blow rings out
 	const float* Lead=Of.Find(On);
 	return Lead?*Lead:0;
@@ -145,6 +146,8 @@ bool UGenesisSession::SelfFits(const FString& Id)
 	if (Id==TEXT("bag_1")) return C->Inventory->CountOf("Axe")>0&&C->Inventory->CountOf("Rope")>0;
 	if (Id==TEXT("woke_2")) return S->Drops.ContainsByPredicate([](const FGXUnit& U){return U.Kind=="Bag";});
 	if (Id==TEXT("build_fusion_2")) return Night();
+	// The house: "the first night" only until it has come
+	if (Id==TEXT("goal_house_1")||Id==TEXT("goal_house_2")) return (S->Time/180+8<19)==(Id==TEXT("goal_house_2"));
 	// Sky and hour
 	if (Id==TEXT("rain_3")) return bByFire;
 	if (Id==TEXT("thunder_1")) return SelfClapOff<1000; // "no time to count": three seconds at most
@@ -331,6 +334,31 @@ void UGenesisSession::SelfThunder()
 	SelfClap=-1;
 	if (bHeard) Self(GXSelfOf("first.thunder")&&!S->Seen.Contains("Self.first.thunder")?FName("first.thunder"):FName("thunder"));
 }
+// His house takes more than one pack: he looks at the plan when it is set, and has a word when a load is in and he turns to go for the next.
+void UGenesisSession::SelfHouse()
+{
+	const double Now=C->GetWorld()->GetTimeSeconds();
+	const auto* P=S->Sites.FindByPredicate([](const FGXSite& X){return X.U.Kind=="PlayerHouse";});
+	const auto* D=S->Def("PlayerHouse");
+	int32 All=0,Lack=0;
+	bool bMore=false; // he still has something that goes in
+	if (P&&D) for (const auto& T:D->Cost) {const int32 N=S->Lacks(*P,T.Item);All+=T.Count;Lack+=N;bMore|=N>0&&Has(T.Item)>0;}
+	const int32 In=P&&D?All-Lack:-1;
+	if (SelfLaid==-2) SelfLaid=In; // it was there when the world was opened
+	if (In>SelfLaid)
+	{
+		if (SelfLaid<0) Self("house.plan");
+		if (In>0) SelfLaidAt=Now;
+	}
+	SelfLaid=In;
+	if (In<=0) SelfLaidAt=-1;
+	if (SelfLaidAt<0||Now-SelfLaidAt<1.5||(bMore&&FVector::DistSquared2D(HouseMiddle(P->U),C->GetActorLocation())<1200.*1200)) return;
+	SelfLaidAt=-1;
+	const float Part=float(In)/FMath::Max(1,All);
+	if (Part>=.8f) Self("house.near");
+	else if (Part>=.45f) Self("house.half");
+	else Self("house.more");
+}
 // What nobody tells him: the state of his body, the hour, the weather, what stands before him.
 void UGenesisSession::SelfTick(float Dt)
 {
@@ -383,7 +411,7 @@ void UGenesisSession::SelfTick(float Dt)
 	// What was there when the world was opened is no news.
 	const bool bOld=!S->Seen.Contains("Self.on")&&S->Time>30;
 	S->Seen.AddUnique("Self.on");
-	static const TArray<FName> Running={"Campfire","Smelter","Windmill","CoalGen","Bio","FuelGen","Fusion","Lamp","Miner","Press","Assembler","OilRig","Refinery","Server","Synth","Pump","Booster","Greenhouse","Forester",
+	static const TArray<FName> Running={"Campfire","Smelter","Burner","Windmill","CoalGen","Bio","FuelGen","Fusion","Lamp","Miner","Press","Assembler","OilRig","Refinery","Server","Synth","Pump","Booster","Greenhouse","Forester",
 		"Splitter","Merger","Sorter","DronePort","Chest","Wire","Belt","Belt2","Belt3","Pipe","Ropeway","Air"};
 	if (!bSelfOpen)
 	{
@@ -408,6 +436,7 @@ void UGenesisSession::SelfTick(float Dt)
 		const bool bBuilt=D->Group=="Build"||D->Group=="Link",bMade=D->Group=="Craft";
 		if (T.Count<=(bBuilt||bMade?6:24)) Self(*((bBuilt?TEXT("build."):bMade?TEXT("make."):TEXT("take."))+T.Item.ToString()));
 	}
+	SelfHouse();
 	if (S->Era!=SelfEra) {const bool bNew=SelfEra>=0;SelfEra=S->Era;if (bNew&&S->Era>0) Self(*FString::Printf(TEXT("era.%d"),S->Era));}
 	if (S->Time<120) Self("start");
 	// Something is on the screen: near the middle of it, near enough, nothing before it, and not only for the blink of an eye.
@@ -450,10 +479,11 @@ void UGenesisSession::SelfTick(float Dt)
 		}
 		for (FName K:Idle1) if (Runs1.Contains(K)) Self(*(TEXT("build.")+K.ToString()));
 	}
+	if (!S->Seen.Contains("FireLit")&&S->Units.ContainsByPredicate([&](const FGXUnit& U){return U.Kind=="Campfire"&&FVector::DistSquared(U.Pos,Me)<600.*600;})) Self("goal.Campfire"); // laid, and not lit yet
 	// The next thing to do. The first two ages he thinks through aloud, step by step; later the page in the corner is enough, until the
 	// player is stuck on it. And he thinks of it where it can be done.
 	const auto* Want=NextGoal();
-	const FString ThisGoal=Want&&!bEndless?TEXT("goal.")+(Want->Item=="PlayerHouse"?FString(TEXT("House")):Want->Item.ToString()):FString();
+	const FString ThisGoal=Want&&!bEndless?TEXT("goal.")+(Want->Item=="PlayerHouse"?FString(TEXT("House")):Want->Item=="CopperOre"&&!Want->Auto?FString(TEXT("Copper")):Want->Item.ToString()):FString(); // the ore he digs with his own hands: "this is copper"; that he is tired of carrying it he says at the belt
 	if (ThisGoal!=SelfGoal) {SelfGoal=ThisGoal;SelfGoalAt=Now;}
 	if (!ThisGoal.IsEmpty()&&!C->bSwim&&!IsModal()&&!Planning()&&(Much>2||S->Era<=1||Now-SelfGoalAt>300))
 	{
@@ -461,7 +491,7 @@ void UGenesisSession::SelfTick(float Dt)
 		const auto* About=S->Def(Of1);
 		auto Bed1=[&](FName What,double Within){return Deposits.ContainsByPredicate([&](const FGXDeposit& D){return D.Item==What&&FVector::DistSquared2D(D.Pos,Me)<FMath::Square(Within+D.Radius);});};
 		auto Unit1=[&](FName What,double Within){return S->Units.ContainsByPredicate([&](const FGXUnit& U){return (What.IsNone()||U.Kind==What)&&FVector::DistSquared(U.Pos,Me)<Within*Within;});};
-		const bool bHere=Of1=="Wood"?S->Held=="Axe":Of1=="Copper"||Of1=="Miner"?Bed1("CopperOre",1000):Of1=="CopperOre"?Unit1("Miner",2000):Of1=="Coal"?Bed1("Coal",1000):Of1=="OilRig"?Bed1("Oil",1500):Of1=="Pump"?PumpWater(Me)
+		const bool bHere=Of1=="Wood"?S->Held=="Axe":Of1=="Copper"||Of1=="Miner"||(Of1=="CopperOre"&&!Want->Auto)?Bed1("CopperOre",1000):Of1=="CopperOre"?Unit1("Miner",2000):Of1=="Coal"?Bed1("Coal",1000):Of1=="OilRig"?Bed1("Oil",1500):Of1=="Pump"?PumpWater(Me)
 			:Of1=="Windmill"?!Covered&&!InMine(Me):!About||(About->Group!="Build"&&About->Group!="Link")||S->Units.Num()<=3||Unit1(NAME_None,9000);
 		if (bHere) Self(*(Want->Auto&&S->Seen.Contains(*(TEXT("Self.")+ThisGoal))?ThisGoal+TEXT("Auto"):ThisGoal)); // the same thing once more, now by machines
 	}
@@ -660,6 +690,18 @@ void UGenesisSession::SelfTest()
 			Calm();SelfLine=-1;Self("eat");Expect(SelfLine<0&&SelfDue.Contains("eat"),TEXT("he does not speak with his mouth full"));
 		}
 		Rolls=Rolls0;
+		if (const auto* D1=S->Def("PlayerHouse");D1&&Many.Contains("house.plan")&&Many.Contains("house.more")&&Many.Contains("house.near"))
+		{
+			const auto Sites0=S->Sites;const int32 Laid0=SelfLaid;
+			for (FName K:{FName("Self.house.plan"),FName("Self.house.more"),FName("Self.house.near")}) S->Seen.Remove(K);
+			S->Sites.Reset();SelfLaid=-1;SelfLaidAt=-1;
+			auto& Plan1=S->Sites.AddDefaulted_GetRef();Plan1.U.Kind="PlayerHouse";Plan1.U.Pos=Here1+FVector(9000,0,0);
+			Calm();SelfLine=-1;SelfHouse();Expect(Says(TEXT("house.plan")),TEXT("the plan of the house is set: he looks at it"));
+			WWStacks::Add(Plan1.Given,"Wood",5);Calm();SelfLine=-1;SelfHouse();Expect(SelfLine<0&&SelfLaidAt>0,TEXT("while he puts things in he says nothing"));
+			SelfLaidAt-=2;SelfHouse();Expect(Says(TEXT("house.more")),TEXT("a load is in: he goes for the next"));
+			Plan1.Given=D1->Cost;WWStacks::Add(Plan1.Given,"Wood",-1);Calm();SelfLine=-1;SelfHouse();SelfLaidAt-=2;SelfHouse();Expect(Says(TEXT("house.near")),TEXT("little is missing: he says so"));
+			S->Sites=Sites0;SelfLaid=Laid0;SelfLaidAt=-1;
+		}
 		Set->SelfTalk=0;Calm();SelfLine=-1;Self("full");Expect(SelfLine<0,TEXT("told to be silent, he is"));
 		Set->SelfTalk=3;Set->bRude=false;int32 Bad=0;
 		for (const auto& [On,N]:Many) for (int32 I=0;I<4;I++) {Calm();SelfLine=-1;Utter(On,SelfRank(On));Bad+=SelfLine>=0&&List[SelfLine].Rude;}

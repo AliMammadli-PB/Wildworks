@@ -59,6 +59,11 @@ bool UGenesisSession::Fits(int32 N,FName K)
 		Feedback(Name(K)+FString::Printf(TEXT("   %d / %d      "),C->Inventory->CountOf(K),ItemMost)+GX("Bundan artıq götürmək olmur","You cannot carry more of it","Bundan fazlası taşınmaz"));
 		return false;
 	}
+	if (S->Sites.ContainsByPredicate([](const FGXSite& P){return P.U.Kind=="PlayerHouse";}))
+	{
+		Feedback(GX("Çanta doludur. Yükü evin planına apar, sonra qayıt","The pack is full. Take the load to the plan of the house, then come back","Çanta dolu. Yükü evin planına götür, sonra dön"));
+		return false;
+	}
 	Feedback(GX("Çanta doludur. Sandıq qur və ya nəsə at","The pack is full. Build a chest or drop something","Çanta dolu. Sandık kur ya da bir şey bırak"));
 	return false;
 }
@@ -106,6 +111,7 @@ const TArray<UGenesisSession::FGXSide>& UGenesisSession::SideGoals()
 {
 	static const TArray<FGXSide> List={
 		{0,{"Trap",1,false,SAY("Tələ qur: sən işləyəndə ət özü gəlsin","Set a trap: meat comes by itself while you work","Tuzak kur: sen çalışırken et kendiliğinden gelsin")}},
+		{0,{"Campfire",1,false,SAY("Evin yanında tonqal qur: ət orada bişir","Build a campfire beside the house: meat is roasted there","Evin yanında kamp ateşi kur: et orada pişer")}},
 		{0,{"Roast",1,false,SAY("Ov et, əti tonqalda qızart","Hunt, and roast the meat on a campfire","Avlan, eti kamp ateşinde kızart")}},
 		{0,{"FishTrap",1,false,SAY("Balıq səbətini dayaz suya qoy","Set a fish basket in shallow water","Balık sepetini sığ suya koy")}},
 		{1,{"Lantern",1,false,SAY("Fənər düzəlt: gecə yol görünsün","Make a lantern to see by at night","Fener yap: gece yolu göster")}},

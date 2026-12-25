@@ -234,7 +234,7 @@ static const FWWTextRow TextRows[] = {
 	{ TEXT("Take down"), TEXT("Sök"), TEXT("Sök") },
 	{ TEXT("Drop"), TEXT("Yerə at"), TEXT("Bırak") },
 	{ TEXT("Suit"), TEXT("Geyim"), TEXT("Giysi") },
-	{ TEXT("Next pocket"), TEXT("Növbəti cib"), TEXT("Sonraki cep") },
+	{ TEXT("Take down from afar, next pocket"), TEXT("Uzaqdan sök, növbəti cib"), TEXT("Uzaktan sök, sonraki cep") },
 	{ TEXT("Choose what to seek"), TEXT("Axtarılanı seç"), TEXT("Aranacağı seç") },
 	{ TEXT("Next page and compass"), TEXT("Növbəti səhifə və kompas"), TEXT("Sonraki sayfa ve pusula") },
 	{ TEXT("Save the game"), TEXT("Oyunu saxla"), TEXT("Oyunu kaydet") },

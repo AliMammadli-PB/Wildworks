@@ -179,6 +179,7 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
 	if(C->bMenu){if(bSettings)DrawSettings(H,W,K);else DrawPause(H,W,K);return;}
 	if(Title){DrawTitle(H,W,K);return;}
 	if(bLedger){DrawLedger(H,W,K);return;}
+	if(bChess){ChessDraw(H);return;}
 	if(C->bPack&&ChestOpen){DrawChest(H,W,K);return;}
 	if(C->bPack&&!ShowSuit){DrawCraft(H,W,K);return;}
 	// Pause, pack and construction have separate input and drawing paths.
@@ -233,7 +234,7 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
    Draw1(D.Item,X+159,Y+100,On?186:172);
    P.Cap(FString::FromInt(I+1),L.Left+(X+14)*Z,L.Top+(Y+28)*Z,false,28*Z);
    if(D.Power)Say(FString::Printf(TEXT("%+.0f kW"),D.Power),X+304,Y+28,20,D.Power>0?Green:GXC::Smoky,TEXT("SemiBold"),2);
-   const FString Does=D.Item=="Bench"?GX("Alət və hissələr burada düzəlir","Tools and parts are made here","Alet ve parçalar burada yapılır"):D.Item=="Kiln"?GX("Filiz burada külçəyə əriyir","Ore is smelted into ingots here","Cevher burada külçe olur"):FString();
+   const FString Does=D.Item=="Bench"?GX("Alət və hissələr burada düzəlir","Tools and parts are made here","Alet ve parçalar burada yapılır"):D.Item=="Kiln"?GX("Filiz burada külçəyə əriyir","Ore is smelted into ingots here","Cevher burada külçe olur"):D.Item=="Torch"?GX("Divardan asılır, budaqla yanır","Hangs on a wall, burns branches","Duvara asılır, dalla yanar"):D.Item=="ClayLamp"?GX("Masaya qoyulur və ya tavandan asılır","On a table or from the ceiling","Masaya konur ya da tavana asılır"):FString();
    Say(Name(D.Item),X+16,Y+(Does.IsEmpty()?214:197),26,Ready||On?FLinearColor::White:Hex(0xC3CECD),TEXT("SemiBold"),0,288);
    if(!Does.IsEmpty())Say(Does,X+16,Y+222,18,GXC::Smoky,nullptr,0,288);
    Slab(X+14,Y+242,290,1,GXC::Dim);
@@ -241,6 +242,13 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
    int J=0;
    for(const auto& Need:D.Cost){
     const int Have=Has(Need.Item);
+    if(D.Cost.Num()>5){ // the house takes seven things: two rows of four, the number beside its picture
+     const float CellX=X+16+73*(J%4),CellY=Y+266+41*(J/4);
+     J++;
+     Icon(H,Need.Item,L.Left+(CellX+14)*Z,L.Top+CellY*Z,30*Z,K);
+     Say(FString::Printf(TEXT("%d/%d"),Have,Need.Count),CellX+31,CellY,18,Have>=Need.Count?Green:Red,TEXT("SemiBold"),0,41);
+     continue;
+    }
     const float CX=X+159+Pitch*(J++-.5f*(D.Cost.Num()-1));
     Icon(H,Need.Item,L.Left+CX*Z,L.Top+(Y+274)*Z,48*Z,K);
     Say(FString::Printf(TEXT("%d/%d"),Have,Need.Count),CX,Y+311,22,Have>=Need.Count?Green:Red,TEXT("SemiBold"),1,Pitch-4);
@@ -329,6 +337,7 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
 		Box(W/2-2,538,4,4,Text);
 		FString Msg;
 		if(!Planning())DrawSites(H,W,K);
+		if(bWreck)DrawWreck(H,W,K);
 		if(!Planning()&&(C->bBuild||S->Sites.IsValidIndex(Plot)))DrawBuildBar(H,W,K);
 		else if(Items.IsValidIndex(Pickup)&&Pending!="Grab")
 		{
@@ -366,7 +375,7 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
 			Msg=Name(U->Kind)+(S->Def(U->Kind)->Group=="Build"&&(U->Kind=="Base"||U->Kind=="Wall"||U->Kind=="Window"||U->Kind=="Floor"||U->Kind=="Roof"||U->Kind=="Stairs"||U->Kind=="Lamp"||U->Kind=="Platform"||U->Kind=="Ramp"||U->Kind=="Pole"||U->Kind=="Tower"||U->Kind=="Socket"||UGenesisSave::Packs(U->Kind))?FString():TakesE(*U))+GX("     X   Sök","     X   Take down","     X   Sök");
 			if(U->Kind=="DronePort"&&S->Links.ContainsByPredicate([&](const FGXLink& L){return L.Kind=="Air"&&L.From==U->Id;}))Msg+=GX("   (əvvəl dron, sonra meydança)","   (the drone first, then the port)","   (önce dron, sonra istasyon)");
 			if(U->Kind=="DronePort"&&U->Live)Msg+=TEXT("     ")+WWKeyName(WWKey("Photo"))+GX("   Kameralı dron","   Camera drone","   Kameralı dron");
-			if(U->Kind=="PlayerHouse")Msg=Name(U->Kind)+(!AtHouseDoor(*U)?FString():U->Open?GX("     E   Qapını bağla","     E   Close the door","     E   Kapıyı kapat"):GX("     E   Qapını aç","     E   Open the door","     E   Kapıyı aç"))+GX("     X   Sök","     X   Take down","     X   Sök");
+			if(U->Kind=="PlayerHouse")Msg=HouseSays(*U);
 			if(U->Kind=="Bench")Msg=Name(U->Kind)+GX("     E   Hissə düzəlt     X   Sök","     E   Make parts     X   Take down","     E   Parça yap     X   Sök");
 			if(U->Kind=="Kiln")Msg=Name(U->Kind)+GX("     E   Aç     X   Sök","     E   Open     X   Take down","     E   Aç     X   Sök");
 			if(U->Kind=="Kiln")
@@ -374,6 +383,7 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
 				if(const int32 In=S->InKiln(*U))Msg=Name(U->Kind)+FString::Printf(TEXT("     %s %d   %.0f %%"),*Name(U->Recipe),In,100*U->Progress/UGenesisSave::SmeltSeconds)+GX("     E   Aç","     E   Open","     E   Aç");
 				if(!U->Output.IsEmpty())Msg=Name(U->Kind)+GX("     Hazırdır: ","     Done: ","     Hazır: ")+Name(U->Output[0].Item)+FString::Printf(TEXT(" %d"),U->Output[0].Count)+GX("     E   Aç","     E   Open","     E   Aç");
 			}
+			if(UGenesisSave::Lights(U->Kind))Msg=LightSays(*U);
 			if(U->Kind=="Bed")Msg=Name(U->Kind)+GX("     E   Səhərə qədər yat     X   Sök","     E   Sleep until morning     X   Take down","     E   Sabaha kadar uyu     X   Sök");
 			if(U->Kind=="Campfire")
 			{
@@ -446,6 +456,7 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
 			P.Write(GX("Bu seçim geri qaytarılmır","This cannot be taken back","Bu seçim geri alınamaz"),W/2-398,Y+4,18,Copper);
 		}
 		if(Msg.IsEmpty()&&!Preview.IsValid()&&!C->bBuild&&Plot<0)if(const FString Sea=SeaSays();!Sea.IsEmpty())Msg=WWKeyName(WWKey("Take"))+Sea;
+		if(!Preview.IsValid()&&!C->bBuild)if(const FString Rungs=LadderSays();!Rungs.IsEmpty())Msg=Rungs;
 		if(!Msg.IsEmpty())
 		{
 			DrawNotice(H,Msg,W,K,Preview.IsValid()&&!Valid);

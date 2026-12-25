@@ -581,16 +581,59 @@ void UGenesisSession::PoseBody(float Dt,const FTransform* Grip,const bool* Shown
 			if(auto* K=Clip(Name))Lay(Name,Done*K->Length,B.Act,true);
 		}
 	}
+	// Running, the clip carries the chest a foot ahead of the hips, and the eyes stay where they are: whoever looked down then looked into
+	// his own collar. The further down he looks, the more the back comes up straight over the hips, as it is when he stands.
+	auto InBody=[&](int I){FTransform At=P[I];for(int Up=B.Parent[I];Up>=0;Up=B.Parent[Up])At=At*P[Up];return At;};
+	const FTransform View=C->Camera->GetComponentTransform().GetRelativeTransform(Body->GetComponentTransform());
+	// On a ladder the body faces it wherever he looks: all of it is turned about the eyes (Faces). The hips go as far towards the rungs as
+	// the legs need to stand on them, and the back leans out over them, below, so that the neck stays behind the eyes.
+	const float Rungs=FMath::Max(RungUp[2],RungUp[3]);
+	FTransform Faces=FTransform::Identity;
+	FVector Ankles[2]={FVector::ZeroVector,FVector::ZeroVector};
+	if(Rungs>.001f&&B.Pelvis>0)
+	{
+		const FVector Way=Body->GetComponentTransform().InverseTransformVectorNoScale(RungAhead),About(View.GetLocation().X,View.GetLocation().Y,0);
+		const FQuat Round(FVector::UpVector,FMath::Atan2(-Way.X,Way.Y)*Rungs);
+		Faces=FTransform(Round,About-Round.RotateVector(About));
+		double Nearer=0,Lower1=0;
+		for(int Side=0;Side<2;Side++)
+		{
+			const int Foot=B.Feet[Side],Knee=Foot>=0?B.Parent[Foot]:-1,Hip=Knee>=0?B.Parent[Knee]:-1;
+			if(Hip<0)continue;
+			// The ball of the foot on the rung, the ankle behind and above it.
+			Ankles[Side]=Faces.InverseTransformPosition(View.TransformPosition(RungAt[2+Side]))+FVector(0,-11,B.RestCS[Foot].GetLocation().Z+1.5);
+			const FVector To=Ankles[Side]-InBody(Hip).GetLocation();
+			const double Leg=.97*(FVector::Dist(B.RestCS[Hip].GetLocation(),B.RestCS[Knee].GetLocation())+FVector::Dist(B.RestCS[Knee].GetLocation(),B.RestCS[Foot].GetLocation()));
+			const double Sinks=FMath::Clamp(-To.Z-.95*Leg,0.,20.);
+			Lower1=FMath::Max(Lower1,Sinks);
+			Nearer=FMath::Max(Nearer,To.Y-FMath::Sqrt(FMath::Max(0.,Leg*Leg-To.X*To.X-FMath::Square(To.Z+Sinks))));
+		}
+		P[B.Pelvis].AddToTranslation(InBody(B.Parent[B.Pelvis]).InverseTransformVector(FVector(0,FMath::Clamp(Nearer,20.,34.),-Lower1))*Rungs);
+	}
+	const float Peers=FMath::Max(Rungs,FMath::SmoothStep(.10f,.32f,float(-C->Camera->GetForwardVector().Z))*(1-B.Air)*(1-B.Swim)*(1-B.Slide)*(1-B.Duck));
+	if(const int Back=Body->GetSkinnedAsset()->GetRefSkeleton().FindBoneIndex("spine_01");Peers>.001f&&Back>0&&B.Neck>=0)
+	{
+		const FTransform Hinge=InBody(Back);
+		const FVector Up1=InBody(B.Neck).GetLocation()-Hinge.GetLocation(); // the body faces +Y
+		const double Ahead=Hinge.GetLocation().Y+Up1.Y-B.RestCS[B.Neck].GetLocation().Y-1-8*Rungs,Long=FVector2D(Up1.Y,Up1.Z).Size();
+		if(Ahead>0&&Long>1)
+		{
+			const double By=FMath::Min(FMath::Atan2(Up1.Y,Up1.Z)-FMath::Asin(FMath::Clamp((Up1.Y-Ahead)/Long,-1.,1.)),.9);
+			const FTransform Hips=InBody(B.Parent[Back]);
+			P[Back].SetRotation((Hips.GetRotation().Inverse()*FQuat(FVector::ForwardVector,By*Peers)*Hinge.GetRotation()).GetNormalized());
+		}
+	}
+	if(Rungs>.001f)P[0]=P[0]*Faces;
 	// Fingers: loose at rest, closed round a tool or into a running fist.
 	const bool UsePick=S->Held=="Pick"&&C->ToolMesh->IsVisible();
-	const FGXPose& Closed=(Pending=="Punch" || (FistsUp>.01f && S->Held.IsNone()))?B.Knuckles:UsePick?B.WideGrip:B.Fist;
+	const FGXPose& Closed=(Pending=="Punch" || (FistsUp>.01f && S->Held.IsNone() && RungUp[0]<=0))?B.Knuckles:UsePick?B.WideGrip:B.Fist;
 	for(int Side=0;Side<2;Side++)for(int I:B.Digits[Side])
 		P[I].SetRotation(FQuat::Slerp(B.Loose[I].GetRotation(),Closed[I].GetRotation(),Curl[Side]));
 	// The arms: shoulder, elbow and wrist solved to the grip in front of the camera.
 	TArray<FTransform> World;World.SetNum(P.Num());
 	for(int I=0;I<P.Num();I++)World[I]=B.Parent[I]<0?P[I]:P[I]*World[B.Parent[I]];
 	// Neutralise the idle clip's stagger with a planted ankle.
-    const float Plant=Ease(B.Standing,Landed && !C->bSwim && !bResting && C->Slide<=0 && V<8,10);
+    const float Plant=Ease(B.Standing,Landed && !C->bSwim && !bResting && C->Slide<=0 && V<8,10)*(1-Rungs);
     if(Plant>.001f && Landed && !C->bSwim)
     {
         for(int Foot:B.Feet)
@@ -614,7 +657,21 @@ void UGenesisSession::PoseBody(float Dt,const FTransform* Grip,const bool* Shown
             P[Foot]=Ankle.GetRelativeTransform(Lower);
         }
     }
-    const FTransform View=C->Camera->GetComponentTransform().GetRelativeTransform(Body->GetComponentTransform());
+	// The feet on their rungs.
+	for(int Side=0;Side<2&&Rungs>.001f;Side++)
+	{
+		const int Foot=B.Feet[Side],Knee=Foot>=0?B.Parent[Foot]:-1,Hip=Knee>=0?B.Parent[Knee]:-1;
+		if(Hip<0||B.Parent[Hip]!=B.Pelvis||B.Pelvis<0)continue;
+		const double On=RungUp[2+Side];
+		FTransform Upper=P[Hip]*World[B.Pelvis],Lower=P[Knee]*Upper,Ankle=P[Foot]*Lower;
+		const FQuat Flat=FQuat::Slerp(Ankle.GetRotation(),Faces.GetRotation()*B.RestCS[Foot].GetRotation(),On);
+		const FVector Goal=FMath::Lerp(Ankle.GetLocation(),Faces.TransformPosition(Ankles[Side]),On),Pole=Upper.GetLocation()+Faces.TransformVectorNoScale(FVector(Side?22:-22,100,20));
+		AnimationCore::SolveTwoBoneIK(Upper,Lower,Ankle,Pole,Goal,false,1.,1.);
+		Ankle.SetRotation(Flat);
+		P[Hip]=Upper.GetRelativeTransform(World[B.Pelvis]);
+		P[Knee]=Lower.GetRelativeTransform(Upper);
+		P[Foot]=Ankle.GetRelativeTransform(Lower);
+	}
 	for(int Side=0;Side<2;Side++)
 	{
 		const int *J=B.Arm[Side],Clavicle=B.Parent[J[0]];
@@ -624,11 +681,11 @@ void UGenesisSession::PoseBody(float Dt,const FTransform* Grip,const bool* Shown
 		FTransform Palm=B.HandInGrip[Side];
 		const FVector Centre=UsePick?FVector(1.65,Side?-.30:.30,-.85):FVector(1.85,0,-.85);
 		Palm.AddToTranslation(-Centre*Curl[Side]);
-		const FVector Hold=(Grip[Side]*View).GetLocation(),Shaft=View.TransformVectorNoScale(Side&&EatUp>.01f?EatAlong:C->ToolMesh->GetRelativeRotation().Quaternion().GetUpVector());
+		const FVector Hold=(Grip[Side]*View).GetLocation(),Shaft=View.TransformVectorNoScale(Side&&EatUp>.01f?EatAlong:RungUp[Side]>.5f?Grip[Side].GetRotation().GetUpVector():C->ToolMesh->GetRelativeRotation().Quaternion().GetUpVector());
 		// Eyes turned up leave the shoulders behind them, and the hands stay before the eyes: the arms went past the face and their cut upper
 		// ends stood in the picture. Raised arms follow the eyes up, as shoulders lean back with the head; nothing but the arms is seen there.
 		const double UpBy=FMath::Asin(FMath::Clamp(double(View.TransformVectorNoScale(FVector::ForwardVector).Z),-1.,1.));
-		const FQuat LeanBack(View.TransformVectorNoScale(FVector::RightVector),-UpBy*FMath::SmoothStep(.05f,.45f,float(UpBy))*(1-Hanging[Side]));
+		const FQuat LeanBack(View.TransformVectorNoScale(FVector::RightVector),-UpBy*FMath::SmoothStep(.05f,.45f,float(UpBy))*(1-Hanging[Side])*(1-RungUp[Side]));
 		const FVector Beside=World[J[0]].GetLocation()-View.GetLocation(),Follows=LeanBack.RotateVector(Beside)-Beside;
 		FVector Pole=View.TransformPosition(FVector(0,Side?-20:20,-70)); // under the shoulder: out at 47 the forearms came in sideways
 		// A hanging arm goes straight through that point: its elbow is behind the back, whichever way the eyes look.
@@ -637,6 +694,7 @@ void UGenesisSession::PoseBody(float Dt,const FTransform* Grip,const bool* Shown
 			const FTransform Trunk(FRotator(0,C->GetActorRotation().Yaw,0),C->Camera->GetComponentLocation());
 			Pole=FMath::Lerp(Pole,Trunk.GetRelativeTransform(Body->GetComponentTransform()).TransformPosition(FVector(-70,Side?-45:45,-70)),double(FMath::SmoothStep(0.f,.6f,Hanging[Side])));
 		}
+		if(RungUp[Side]>.001f)Pole=FMath::Lerp(Pole,World[J[0]].GetLocation()+Faces.TransformVectorNoScale(FVector(Side?25:-25,-20,-80)),double(RungUp[Side]));
 		FTransform Hand,Root,Joint,End;
 		FQuat Forearm;     // the forearm with its thumb side where the elbow's hinge puts it
 		FGXWrist Asked;    // what the hand's place asks of forearm and wrist
@@ -666,7 +724,7 @@ void UGenesisSession::PoseBody(float Dt,const FTransform* Grip,const bool* Shown
 			// Follow long reaches with the shoulder before the elbow locks. Stretching the arm used to leave the wrist behind
 			// the tool at the end of a strike. With a tool the elbow stays bent, as anyone's is who works, and opens as the blow lands.
 			const FVector ToHand=Hand.GetLocation()-Root.GetLocation();
-			const double ReachLimit=(OnShaft[Side]?.9+.08*ArmsOpen:.96-.05*GuardBlend)*((Joint.GetLocation()-Root.GetLocation()).Size()+
+			const double ReachLimit=(OnShaft[Side]?.9+.08*FMath::Max(ArmsOpen,RungUp[Side]):.96-.05*GuardBlend)*((Joint.GetLocation()-Root.GetLocation()).Size()+
 				(End.GetLocation()-Joint.GetLocation()).Size());
 			if(ToHand.Size()>ReachLimit)
 			{
@@ -779,9 +837,12 @@ void UGenesisSession::MeasureHands(float& Held)
 #if WITH_EDITOR
 	static const bool bOn=FParse::Param(FCommandLine::Get(),TEXT("gxhands"));
 	if(!bOn||!Body||!bPlaced||Intro>0||C->GetWorld()->GetTimeSeconds()<6)return;
-	struct FStance{const TCHAR* Name;const TCHAR* Tool;float At;bool Duck;float Pitch;};
+	struct FStance{const TCHAR* Name;const TCHAR* Tool;float At;bool Duck;float Pitch;int32 Way=0;};
 	static const FStance All[]={{TEXT("empty_idle"),TEXT(""),-1,false,0},{TEXT("empty_duck"),TEXT(""),-1,true,0},{TEXT("empty_down"),TEXT(""),-1,false,-60},{TEXT("empty_up"),TEXT(""),-1,false,50},
 		{TEXT("axe_idle"),TEXT("Axe"),-1,false,0},{TEXT("axe_back"),TEXT("Axe"),.36f,false,0},{TEXT("axe_bite"),TEXT("Axe"),.57f,false,0},{TEXT("axe_past"),TEXT("Axe"),.74f,false,0},{TEXT("axe_t20"),TEXT("Axe"),.20f,false,0},{TEXT("axe_t45"),TEXT("Axe"),.45f,false,0},{TEXT("axe_t52"),TEXT("Axe"),.52f,false,0},{TEXT("axe_t85"),TEXT("Axe"),.85f,false,0},{TEXT("axe_duck"),TEXT("Axe"),-1,true,0},{TEXT("axe_down"),TEXT("Axe"),-1,false,-60},{TEXT("axe_up"),TEXT("Axe"),-1,false,60},{TEXT("axe_bite_up"),TEXT("Axe"),.57f,false,40},
+		{TEXT("axedown_back"),TEXT("Axe"),.36f,false,0,1},{TEXT("axedown_t45"),TEXT("Axe"),.45f,false,0,1},{TEXT("axedown_t52"),TEXT("Axe"),.52f,false,0,1},{TEXT("axedown_bite"),TEXT("Axe"),.57f,false,0,1},{TEXT("axedown_past"),TEXT("Axe"),.74f,false,0,1},
+		{TEXT("axelevel_back"),TEXT("Axe"),.36f,false,0,2},{TEXT("axelevel_t45"),TEXT("Axe"),.45f,false,0,2},{TEXT("axelevel_t52"),TEXT("Axe"),.52f,false,0,2},{TEXT("axelevel_bite"),TEXT("Axe"),.57f,false,0,2},{TEXT("axelevel_past"),TEXT("Axe"),.74f,false,0,2},
+		{TEXT("axeup_back"),TEXT("Axe"),.36f,false,0,3},{TEXT("axeup_t45"),TEXT("Axe"),.45f,false,0,3},{TEXT("axeup_t52"),TEXT("Axe"),.52f,false,0,3},{TEXT("axeup_bite"),TEXT("Axe"),.57f,false,0,3},{TEXT("axeup_past"),TEXT("Axe"),.74f,false,0,3},
 		{TEXT("pick_idle"),TEXT("Pick"),-1,false,0},{TEXT("pick_back"),TEXT("Pick"),.34f,false,0},{TEXT("pick_bite"),TEXT("Pick"),.57f,false,0},{TEXT("pick_past"),TEXT("Pick"),.70f,false,0},{TEXT("pick_t20"),TEXT("Pick"),.20f,false,0},{TEXT("pick_t45"),TEXT("Pick"),.45f,false,0},{TEXT("pick_t52"),TEXT("Pick"),.52f,false,0},{TEXT("pick_t85"),TEXT("Pick"),.85f,false,0},{TEXT("pick_duck"),TEXT("Pick"),-1,true,0},{TEXT("pick_down"),TEXT("Pick"),-1,false,-60},
 		{TEXT("hammer_idle"),TEXT("Hammer"),-1,false,0},{TEXT("hammer_back"),TEXT("Hammer"),.34f,false,0},{TEXT("hammer_bite"),TEXT("Hammer"),.57f,false,0}};
 	static int32 N=0;static double Since=0;
@@ -789,7 +850,7 @@ void UGenesisSession::MeasureHands(float& Held)
 	if(N>=UE_ARRAY_COUNT(All))return;
 	if(Since<=0)Since=Now;
 	const FStance& Q=All[N];
-	S->Held=FName(Q.Tool);Held=Q.At;C->bDuck=Q.Duck;Bitten=-1;
+	S->Held=FName(Q.Tool);Held=Q.At;AxeWay=Q.Way;C->bDuck=Q.Duck;Bitten=-1;
 	if(Q.At<0&&Pending=="Chop"){Action=0;Pending=NAME_None;}
 	if(C->Controller)C->Controller->SetControlRotation(FRotator(Q.Pitch,C->Controller->GetControlRotation().Yaw,0));
 	if(Now-Since<1.3)return;

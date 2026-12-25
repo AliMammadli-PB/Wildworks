@@ -27,7 +27,7 @@ void UGenesisSession::Holo(AStaticMeshActor* A)
 	auto* Root=A->GetStaticMeshComponent();
 	// What a building gets beside its body when it stands belongs to its drawing too.
 	struct FExtra {FName Of,Has;FVector At;float Turn;};
-	static const FExtra Extras[]={{"Door","DoorFrame",FVector::ZeroVector,0},{"PlayerHouse","PlayerHouseDoor",FVector(243,47.5,0),0},{"PlayerHouse","PlayerHousePanes",FVector::ZeroVector,0},{"Windmill","Rotor",FVector(62,0,742),0},{"OilRig","Beam",FVector(0,0,252),0},{"Forester","Grab",FVector(-46,34,197),-67},{"MinerBig","MinerHead",FVector(-20,0,0),0},{"MinerBig","MinerAuger",FVector(-20,0,0),0},{"MinerBig","MinerWheel",FVector(101,-57,96),0},
+	static const FExtra Extras[]={{"Door","DoorFrame",FVector::ZeroVector,0},{"PlayerHouse","PlayerHouseDoor",FVector(243,47.5,0),0},{"PlayerHouse","PlayerHousePanes",FVector::ZeroVector,0},{"BigHouse","BigHousePanes",FVector::ZeroVector,0},{"Windmill","Rotor",FVector(62,0,742),0},{"OilRig","Beam",FVector(0,0,252),0},{"Forester","Grab",FVector(-46,34,197),-67},{"MinerBig","MinerHead",FVector(-20,0,0),0},{"MinerBig","MinerAuger",FVector(-20,0,0),0},{"MinerBig","MinerWheel",FVector(101,-57,96),0},
 		{"PressBig","PressRam",FVector(0,0,162),0},{"PressBig","PressGuard",FVector(0,96,208),0},{"SmelterBig","SmelterGate",FVector(135,0,62),0}, // as in DressWorks
 		{"FuelGenBig","FuelGenFanA",FVector(-186,-62,349),0},{"FuelGenBig","FuelGenFanB",FVector(-52,-62,349),0},{"FuelGenBig","FuelGenWheel",FVector(194,-40,110),0},{"FuelGenBig","FuelGenFlap",FVector(312,-58,453),0},
 		{"CoalGenBig","CoalGenFan",FVector(244,-90,302),0},{"CoalGenBig","CoalGenWheel",FVector(192,-34,124),0},{"BioGenBig","BioGenFan",FVector(296,-6,312),0},{"BioGenBig","BioGenWheel",FVector(220,-26,92),0},{"FusionBig","FusionFan",FVector(322,-60,402),0},
@@ -44,6 +44,7 @@ void UGenesisSession::Holo(AStaticMeshActor* A)
 		A->AddInstanceComponent(More);
 	};
 	for (const auto& X:Extras) if (Root->GetStaticMesh()&&Root->GetStaticMesh()==Model(X.Of)) Add(X.Has,X.At,X.Turn);
+	if (Root->GetStaticMesh()&&Root->GetStaticMesh()==Model("BigHouse")) HouseLeaves([&](FName Look,const FVector& At,float Turn){if (Model(Look)) Add(Look,At,Turn);});
 	for (const auto& P:Pieces()) if (!P.At.IsZero()&&Root->GetStaticMesh()&&Root->GetStaticMesh()==Model(Large(P.Of)->Look)) Add(P.Look,P.At,0);
 	auto* Skin=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Genesis/M_Hologram.M_Hologram"),nullptr,LOAD_NoWarn|LOAD_Quiet);
 	if (!Skin) Skin=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Genesis/M_Preview.M_Preview")); // not made yet
@@ -89,6 +90,7 @@ void UGenesisSession::AddSite(FName K,FVector Where,float Heading,int32 Parent)
 void UGenesisSession::SpawnSite(const FGXSite& P)
 {
 	auto* A=Spawn(Shape(P.U.Kind,P.U.Big),P.U.Pos,P.U.Yaw,false);
+	if (LampHangs(P.U)) Relamp(A,true);
 	Holo(A);
 	HoloTint(A,GXC::HoloPlan,GXShare(P,S->Def(P.U.Kind)));
 	A->ForEachComponent<UStaticMeshComponent>(false,[](UStaticMeshComponent* M){M->SetCullDistance(12000);});
@@ -321,6 +323,7 @@ void UGenesisSession::DrawBuildBar(AWWHUD& H,float W,float K)
 			const bool bShown=Preview.IsValid()&&!Preview->IsHidden();
 			Mark=!bShown?GXC::Muted:!Valid?GXC::HoloBad:bDraft?GXC::HoloPlan:GXC::HoloFits;
 			State=!bShown?GX("Yer seç","Choose a place","Yer seç"):!Valid?WhyNotHere():bDraft?GX("Plan kimi qoyulur, materialı sonra əlavə edərsən","Goes down as a plan, add the materials later","Plan olarak konur, malzemeyi sonra eklersin"):GX("Qurula bilər","It fits here","Kurulabilir");
+			if (bShown&&Valid&&(D->Power!=0||UGenesisSave::Grid(Of))) State+=TEXT("     ")+ReachSays();
 			if (Valid) Keys.Add({{Strikes},bDraft?GX("Planı qoy","Set the plan","Planı koy"):GX("Qur","Build","Kur")});
 			Keys.Add({{WheelM,Turns},GX("Döndər","Turn","Döndür")});
 			const FString Runs=WWKeyName(WWKey("Run"));
@@ -330,16 +333,27 @@ void UGenesisSession::DrawBuildBar(AWWHUD& H,float W,float K)
 	}
 
 	FGXPaint Paint(H,W,K);
-	const float Pad=26,Tile=48,Between=28,Apart=34,Px=19,Small=17; // nothing smaller than 16
+	const float Pad=26,Apart=34,Px=19,Small=17; // nothing smaller than 16
+	float Tile=48,Between=28,Digit=25;
+	bool bTight=false; // a house of seven things: closer together, and what he has of it stands under the number instead of the name
 	const TCHAR* const Bold=TEXT("SemiBold");
 	const FString Headline=Name(Of);
 	const float Head=FMath::Max(Paint.Long(Headline,34,Bold),Paint.Long(State,Px));
 	auto CapLong=[&](const FString& V){return V==LeftM||V==WheelM?24.f:FMath::Max(32.f,Paint.Long(V,19.2f,Bold)+18);};
 	auto HintLong=[&](const FHint& X){float L=4+Paint.Long(X.Say,Px);for (const auto& V:X.Caps) L+=CapLong(V)+6;return L;};
 	auto NumOf=[](const FCell& X){return FString::Printf(TEXT("%d / %d"),X.Have,X.Need);};
-	auto CellWide=[&](const FCell& X){return Tile+11+FMath::Max(Paint.Long(NumOf(X),25,Bold)+(X.More.IsEmpty()?0:9+Paint.Long(X.More,Small)),Paint.Long(Name(X.Item),Small));};
+	auto CellWide=[&](const FCell& X)
+	{
+		if (bTight) return Tile+9+FMath::Max(Paint.Long(NumOf(X),Digit,Bold),Paint.Long(X.More.IsEmpty()?Name(X.Item):X.More,Small));
+		return Tile+11+FMath::Max(Paint.Long(NumOf(X),Digit,Bold)+(X.More.IsEmpty()?0:9+Paint.Long(X.More,Small)),Paint.Long(Name(X.Item),Small));
+	};
 	float Tiles=0,Row=0;
 	for (const auto& X:Cells) Tiles+=Between+CellWide(X);
+	if (Head+Tiles+20+2*Pad>W-96)
+	{
+		bTight=true;Tile=44;Between=18;Digit=21;Tiles=0;
+		for (const auto& X:Cells) Tiles+=Between+CellWide(X);
+	}
 	for (const auto& X:Keys) Row+=HintLong(X)+(Row>0?Apart:0);
 	const bool bTiles=Head+Tiles+20+2*Pad<=W-96; // a long reason needs the room
 	const float Wide=FMath::Min(W-96,2*Pad+FMath::Max(Head+(bTiles&&!Cells.IsEmpty()?Tiles+20:0),Row)),High=146,Left=(W-Wide)/2;
@@ -360,9 +374,10 @@ void UGenesisSession::DrawBuildBar(AWWHUD& H,float W,float K)
 			Paint.Box(X0,Top+25,Tile,Tile,GXC::Hair);
 			Icon(H,X.Item,X0+Tile/2,Top+25+Tile/2,Tile-4,K);
 			if (bPlan) Paint.Box(X0,Top+25+Tile-3,Tile*float(X.Have)/FMath::Max(1,X.Need),3,bEnough?GXC::HoloFits:GXC::HoloPlan);
-			Paint.Write(Num,X0+Tile+11,Top+37,25,bEnough?GXC::HoloFits:bPlan?GXC::Text:GXC::HoloPlan,Bold); // too few is no "no": it goes down as a plan
-			if (!X.More.IsEmpty()) Paint.Write(X.More,X0+Tile+20+Paint.Long(Num,25,Bold),Top+38,Small,GXC::Smoky);
-			Paint.Write(Name(X.Item),X0+Tile+11,Top+64,Small,GXC::Smoky);
+			const float X2=X0+Tile+(bTight?9:11);
+			Paint.Write(Num,X2,Top+37,Digit,bEnough?GXC::HoloFits:bPlan?GXC::Text:GXC::HoloPlan,Bold); // too few is no "no": it goes down as a plan
+			if (!X.More.IsEmpty()&&!bTight) Paint.Write(X.More,X2+9+Paint.Long(Num,Digit,Bold),Top+38,Small,GXC::Smoky);
+			Paint.Write(bTight&&!X.More.IsEmpty()?X.More:Name(X.Item),X2,Top+64,Small,GXC::Smoky);
 			X0+=CellWide(X)+Between;
 		}
 	}

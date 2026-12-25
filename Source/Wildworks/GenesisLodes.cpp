@@ -89,11 +89,13 @@ namespace WWLode
 // How the machine of a kind looks that is built now. The small miner is what older saves have standing.
 FName UGenesisSession::Shape(FName K,bool bBig)
 {
+	if (K=="PlayerHouse") return bBig&&Model("BigHouse")?FName("BigHouse"):K;
 	if (const auto* L=bBig?Large(K):nullptr;L&&Model(L->Look)) return L->Look;
 	return K=="Miner"&&bBig&&Model("MinerBig")&&Model("MinerHead")&&Model("MinerAuger")?FName("MinerBig"):K;
 }
 FName UGenesisSession::Shown(FName K) const
 {
+	if (K=="PlayerHouse") return Models.FindRef("BigHouse")?FName("BigHouse"):K;
 	if (const auto* L=Large(K);L&&Models.FindRef(L->Look)) return L->Look;
 	return K=="Miner"&&Models.FindRef("MinerBig")&&Models.FindRef("MinerHead")&&Models.FindRef("MinerAuger")?FName("MinerBig"):K;
 }
@@ -110,7 +112,9 @@ const UGenesisSession::FGXLarge* UGenesisSession::Large(FName K)
 		{"Synth","SynthBig",150,FVector(130,186,112),FVector::ZeroVector},{"Server","ServerBig",150,FVector(130,186,112),FVector::ZeroVector},{"OilRig","OilRigBig",230,FVector(212,142,112),FVector::ZeroVector},
 		{"Pump","PumpBig",150,FVector(134,142,112),FVector::ZeroVector},{"Refinery","RefineryBig",150,FVector(130,186,112),FVector(122,-168,726),1.4f,{0,66.5,-66.5}},{"Tank","TankBig",150,FVector(134,-142,112),FVector::ZeroVector,1,{0,66.5,-66.5},154},{"Windmill","WindmillBig",0,FVector(-104,92,112),FVector::ZeroVector},
 		// what parts, joins and sorts the belts: as wide as the small ones, so that they go into a running belt the same way; the wire is held where it was (Socket)
-		{"Splitter","SplitterBig",68,FVector(-50,57,82),FVector::ZeroVector},{"Merger","MergerBig",68,FVector(-50,57,82),FVector::ZeroVector},{"Sorter","SorterBig",68,FVector(-50,57,82),FVector::ZeroVector}};
+		{"Splitter","SplitterBig",68,FVector(-50,57,82),FVector::ZeroVector},{"Merger","MergerBig",68,FVector(-50,57,82),FVector::ZeroVector},{"Sorter","SorterBig",68,FVector(-50,57,82),FVector::ZeroVector},
+		// the booster pump, the sawmill and the drone port
+		{"Booster","BoosterBig",150,FVector(134,-142,112),FVector::ZeroVector},{"Forester","ForesterBig",150,FVector(-54,180,112),FVector::ZeroVector},{"DronePort","DronePortBig",150,FVector(96,-144,112),FVector::ZeroVector}};
 	for (const auto& L:List) if (L.Kind==K) return &L;
 	return nullptr;
 }
@@ -128,7 +132,10 @@ TConstArrayView<UGenesisSession::FGXPiece> UGenesisSession::Pieces()
 		{"Windmill","WindReady",O,false},{"Windmill","WindRun",O,false},{"Windmill","WindRotor",FVector(146,0,1198),true},{"Windmill","WindBeacon",O,false},
 		{"Splitter","SplitReady",O,false},{"Splitter","SplitRun",O,false},{"Splitter","SplitArm",FVector(0,0,163),false},
 		{"Merger","MergeReady",O,false},{"Merger","MergeRun",O,false},{"Merger","MergeRollL",FVector(44,-34,94),false},{"Merger","MergeRollR",FVector(44,34,94),false},
-		{"Sorter","SortReady",O,false},{"Sorter","SortRun",O,false}};
+		{"Sorter","SortReady",O,false},{"Sorter","SortRun",O,false},
+		{"Booster","BoosterReady",O,false},{"Booster","BoosterRun",O,false},{"Booster","BoosterShaft",FVector(0,-46,100),false},
+		{"Forester","WoodReady",O,false},{"Forester","WoodRun",O,false},{"Forester","WoodSaw",FVector(72,0,128),false},{"Forester","WoodCrane",FVector(-47,-71,323),true},
+		{"DronePort","PortReady",O,false},{"DronePort","PortRun",O,false},{"DronePort","PortLift",FVector(-35,22,62),false}};
 	return List;
 }
 // The foundation of a longer one goes deeper.
@@ -421,7 +428,7 @@ void UGenesisSession::DressWorks(const FGXUnit& U,FGXVisual& V)
 		for (const auto& P:Pieces()) if (P.Of==U.Kind) {auto& M=V.Lumps.AddDefaulted_GetRef();Set(M,P.Look,P.At);if (P.bCasts&&M.IsValid()) M->SetCastShadow(true);}
 		V.Pace=0;V.Newest=-99;
 		V.Ride=U.Gone;
-		V.Drill=UGenesisSave::Relay(U.Kind)?0:U.Kind=="Tank"?float(WWStacks::Count(U.Input,U.Input.IsEmpty()?FName():U.Input[0].Item))/UGenesisSave::TankRoom:FMath::Fmod(U.Id*1.7f,2*PI); // no two in step
+		V.Drill=UGenesisSave::Relay(U.Kind)||U.Kind=="Forester"||U.Kind=="DronePort"?0:U.Kind=="Tank"?float(WWStacks::Count(U.Input,U.Input.IsEmpty()?FName():U.Input[0].Item))/UGenesisSave::TankRoom:FMath::Fmod(U.Id*1.7f,2*PI); // no two in step
 		if (U.Kind=="Windmill"&&V.Lumps[2].IsValid()) V.Lumps[2]->SetRelativeRotation(FQuat(FVector::XAxisVector,V.Drill));
 		RunKit(U,V,0);
 	}
@@ -461,10 +468,14 @@ void UGenesisSession::RunRig(const FGXUnit& U,FGXVisual& V,float Dt)
 void UGenesisSession::RunKit(const FGXUnit& U,FGXVisual& V,float Dt)
 {
 	if (V.Lumps.Num()<2) return;
-	const bool bMill=U.Kind=="Windmill",bTank=U.Kind=="Tank",bRelay=UGenesisSave::Relay(U.Kind);
+	const bool bMill=U.Kind=="Windmill",bTank=U.Kind=="Tank",bBoost=U.Kind=="Booster",bRelay=UGenesisSave::Relay(U.Kind)&&!bBoost,bPort=U.Kind=="DronePort";
 	const float Clock=C->GetWorld()->GetTimeSeconds();
 	const double Off=FVector::DistSquared(U.Pos,C->Camera->GetComponentLocation());
-	if (bMill?U.Live||U.Demand<=0:bTank?!U.Input.IsEmpty():bRelay?U.Live&&float(U.Gone)!=V.Ride:U.Live&&U.Busy) V.Newest=Clock;
+	bool bLands=false; // one of its drones stands on the roof, or is about to
+	if (bPort&&U.Live&&Off<12000.*12000)
+		for (const auto& L:S->Links)
+			if (L.Kind=="Air"&&(L.From==U.Id||L.To==U.Id)) {const double Gone1=L.From==U.Id?FMath::Min(double(L.Travel),2.*L.Length-L.Travel):FMath::Abs(double(L.Travel)-L.Length);bLands|=Gone1<900;}
+	if (bMill?U.Live||U.Demand<=0:bBoost?U.Live:bPort?bLands:bTank?!U.Input.IsEmpty():bRelay?U.Live&&float(U.Gone)!=V.Ride:U.Live&&U.Busy) V.Newest=Clock;
 	if (bRelay) V.Ride=U.Gone;
 	const bool Runs=Clock-V.Newest<(bRelay?3.f:1.5f); // it does not stop for a moment without work
 	V.Pace=FMath::FInterpConstantTo(V.Pace,Runs?1.f:bMill?.2f:0.f,Dt,bMill?.12f:.5f); // it turns with the wind, whether or not anyone uses it
@@ -495,7 +506,23 @@ void UGenesisSession::RunKit(const FGXUnit& U,FGXVisual& V,float Dt)
 		if (V.Lumps.IsValidIndex(3)&&V.Lumps[3].IsValid()) V.Lumps[3]->SetRelativeScale3D(FVector(1,1,FMath::Max(V.Drill/.73f,.01f))); // the green bar beside it stands on its foot
 		return;
 	}
+	if (bPort) // its lift goes up to the drone and down to the belts
+	{
+		V.Drill=FMath::FInterpConstantTo(V.Drill,bLands?1.f:0.f,Dt,.4f);
+		Put(2,FVector(-35,22,62+140*FMath::SmoothStep(0.f,1.f,V.Drill)));
+		return;
+	}
 	if (Dt>0&&V.Pace<=0) return;
+	if (bBoost) {Turn(2,FVector::YAxisVector,V.Pace*13);return;}
+	if (U.Kind=="Forester") // the claw goes from the pile over the bench and back, once for every log, always round by the way in; the blade runs all the time
+	{
+		Turn(2,FVector::YAxisVector,V.Pace*23);
+		const auto* Log=S->Recipe(U);
+		const float Long=FMath::Max(1.f,Log&&Log->Time>0?Log->Time:S->Def(U.Kind)->Seconds),Over=.5f-.5f*FMath::Cos(2*PI*FMath::Frac(U.Progress/Long));
+		V.Drill=Dt>0?FMath::FInterpTo(V.Drill,Over,Dt,7.f):Over;
+		if (V.Lumps.IsValidIndex(3)&&V.Lumps[3].IsValid()) V.Lumps[3]->SetRelativeRotation(FQuat(FVector::ZAxisVector,-PI*V.Drill));
+		return;
+	}
 	if (bRelay)
 	{
 		if (U.Kind=="Merger") {Turn(2,FVector::ZAxisVector,-8*V.Pace);Turn(3,FVector::ZAxisVector,8*V.Pace);} // between them the load goes forward
@@ -558,6 +585,7 @@ void UGenesisSession::RunWorks(float Dt)
 	{
 		if (!Bodies.IsValidIndex(I)||!S->Units.IsValidIndex(I)) continue;
 		const auto& U=S->Units[I];
+		if (U.Kind=="Burner") {RunBurner(U,Bodies[I],Dt);continue;}
 		if (!U.Big||(U.Kind!="Press"&&U.Kind!="Smelter"&&U.Kind!="Assembler"&&!UGenesisSave::Packs(U.Kind)&&!Plant(U)&&!Kitted(U))) continue;
 		auto& V=Bodies[I];
 		if (Plant(U)) {RunGen(U,V,Dt);continue;}
@@ -735,7 +763,7 @@ void UGenesisSession::LodeTest()
 		C->Camera->SetWorldLocation(Eye1);
 	}
 	// The other large machines: all their pieces are there, move while they work and stand when they don't.
-	for (const TCHAR* Sort:{TEXT("Synth"),TEXT("Server"),TEXT("OilRig"),TEXT("Pump"),TEXT("Refinery"),TEXT("Tank"),TEXT("Windmill"),TEXT("Splitter"),TEXT("Merger"),TEXT("Sorter")})
+	for (const TCHAR* Sort:{TEXT("Synth"),TEXT("Server"),TEXT("OilRig"),TEXT("Pump"),TEXT("Refinery"),TEXT("Tank"),TEXT("Windmill"),TEXT("Splitter"),TEXT("Merger"),TEXT("Sorter"),TEXT("Booster")})
 	{
 		AddUnit(Sort,Seat1+FVector(0,0,3000),0,0,0,true);
 		const int32 Last2=S->Units.Num()-1;

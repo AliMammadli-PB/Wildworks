@@ -84,7 +84,7 @@ void UGenesisSession::Dress(AWWResourceNode* Tree)
 }
 void UGenesisSession::Scar(AWWResourceNode* Tree)
 {
-	if (const FGXWound* Was=S->Wounds.FindByPredicate([&](const FGXWound& W){return UGenesisSave::SameTree(W.Tree,Tree->GetActorLocation());})) Tree->Wound(Was->Places,Was->Blows);
+	if (const FGXWound* Was=S->Wounds.FindByPredicate([&](const FGXWound& W){return UGenesisSave::SameTree(W.Tree,Tree->GetActorLocation());})) Tree->Wound(Was->Places,Was->Blows,Was->Leans);
 }
 void UGenesisSession::Lend(FVector At,double Reach,int32 Most)
 {
@@ -115,6 +115,49 @@ void UGenesisSession::Lend(FVector At,double Reach,int32 Most)
 		}
 	}
 }
+void UGenesisSession::Rooted(UInstancedStaticMeshComponent* T)
+{
+	if (!T||T->GetWorld()!=C->GetWorld()||!T->GetStaticMesh()) return;
+	const FString Name1=T->GetStaticMesh()->GetName(),Path=T->GetStaticMesh()->GetPathName();
+	auto Bushy=[&]{for (const TCHAR* Word:{TEXT("Tamarisk"),TEXT("Saxaul"),TEXT("Mulga"),TEXT("DwarfPalm")}) if (Name1.Contains(Word)) return true;return false;}; // no trunk to fell
+	if (Name1.StartsWith(TEXT("SM_Fir_"))||((Name1.StartsWith(TEXT("GX_Pine"))||Name1.Contains(TEXT("Spruce"))||(Name1.StartsWith(TEXT("GX_Tree_"))&&!Bushy()))&&!WWYoung(Name1))) {Woods.AddUnique(T);return;}
+	if (WWYoung(Path)||Path.Contains(TEXT("rock_moss"))) Thicket.AddUnique(T);
+	if (T->GetOwner()&&T->GetOwner()->GetClass()->GetName().Contains(TEXT("InstancedFoliage"))&&!Path.Contains(TEXT("rock"))) Herbs.AddUnique(T); // painted, and neither a tree nor a stone
+}
+bool UGenesisSession::Built(const FVector& P,double Room) const
+{
+	for (int32 I=0;I<S->Units.Num()&&I<Bodies.Num();I++)
+		if (FVector::DistSquaredXY(S->Units[I].Pos,P)<1600.*1600&&Bodies[I].Body.IsValid()&&Bodies[I].Body->GetComponentsBoundingBox(true).ExpandBy(FVector(Room,Room,60)).IsInsideOrOn(P)) return true;
+	return false;
+}
+// The land comes in piece by piece as the player walks, and goes again behind him: each time its plants stood whole in the machines he had built there.
+void UGenesisSession::Thin(UInstancedStaticMeshComponent* T)
+{
+	const bool bTree=Woods.Contains(T),bBrush=Herbs.Contains(T)||Thicket.Contains(T);
+	if (!bTree&&!bBrush) return;
+	auto Gone=[&](int32 I) {if (FTransform X;T->GetInstanceTransform(I,X,true)&&X.GetScale3D().GetAbsMax()>.005) {X.SetScale3D(FVector(.001));T->UpdateInstanceTransform(I,X,true,true,true);}};
+	const FBox All=T->Bounds.GetBox();
+	for (int32 N=0;N<S->Units.Num()&&N<Bodies.Num();N++)
+	{
+		const auto* Body1=Bodies[N].Body.Get();
+		if (!Body1||All.ComputeSquaredDistanceToPoint(S->Units[N].Pos)>1600.*1600) continue;
+		const FBox Under=Body1->GetComponentsBoundingBox(true).ExpandBy(FVector(12,12,30));
+		if (!All.Intersect(Under)) continue;
+		for (int32 I:T->GetInstancesOverlappingBox(Under,true)) if (FTransform X;!bTree||(T->GetInstanceTransform(I,X,true)&&Under.IsInsideXY(X.GetLocation()))) Gone(I); // a tree only when its trunk stands there
+	}
+	if (Herbs.Contains(T)&&!Thicket.Contains(T)) return;
+	auto Round=[&](const FVector& At,double Reach) // the open places, as FindLodes and FindWild clear them
+	{
+		if (All.ComputeSquaredDistanceToPoint(At)>FMath::Square(Reach)) return;
+		for (int32 I:T->GetInstancesOverlappingSphere(At,Reach,true)) if (FTransform X;T->GetInstanceTransform(I,X,true)&&FVector::Dist2D(X.GetLocation(),At)<=Reach) Gone(I);
+	};
+	for (const auto& L:Lodes) Round(L.Seat,280);
+	for (const auto& B:S->Outer) Round(B.Pos,B.Radius+150);
+	for (const auto& B:S->Places) if (B.Radius>0) Round(B.Pos,B.Radius+100);
+	for (const auto& U:S->Units) if (U.Kind=="PlayerHouse") Round(HouseMiddle(U),HouseWide(U.Big));
+	if (Thicket.Contains(T)) for (const FVector& P:S->Pruned) if (All.ComputeSquaredDistanceToPoint(P)<130.*130)
+		for (int32 I:T->GetInstancesOverlappingSphere(P,130,true)) if (FTransform X;T->GetInstanceTransform(I,X,true)&&UGenesisSave::SameTree(X.GetLocation(),P)) Gone(I); // the axe has been here
+}
 void UGenesisSession::Tidy(FName K,AActor* Body1,bool bIsle)
 {
 	if (!Body1) return;
@@ -122,8 +165,13 @@ void UGenesisSession::Tidy(FName K,AActor* Body1,bool bIsle)
 	const FBox Under=Body1->GetComponentsBoundingBox(true).ExpandBy(FVector(Wider,Wider,30));
 	ALandscapeProxy::AddExclusionBox(Body1,Under); // the land's own grass; it comes back by itself when the thing is taken down
 	if (bIsle) if (auto* Isle=AWWIsland::Of(C)) Isle->Mow(Under);
-	if (Herbs.IsEmpty()) return;
+	for (int32 I=Items.Num()-1;I>=0;I--) if (const auto* A=Items[I].Model.Get();A&&Items[I].Kind!="Bag"&&Items[I].Id>0&&Under.IsInsideOrOn(A->GetActorLocation())) // a plant to be picked is a plant too
+	{
+		Items[I].Model->Destroy();Items.RemoveAt(I);Pickup=-1;
+	}
 	Unbend();
+	for (const auto& Weak:Young) if (auto* A=Weak.Get();A&&Under.IsInsideXY(A->GetActorLocation())&&FMath::Abs(A->GetActorLocation().Z-Under.Min.Z)<300) {S->Pruned.Add(A->GetActorLocation());A->Destroy();}
+	if (Herbs.IsEmpty()) return;
 	for (const auto& Weak:Herbs) if (auto* Low=Weak.Get();Low&&Low->Bounds.GetBox().Intersect(Under))
 		for (int32 I:Low->GetInstancesOverlappingBox(Under,true))
 			if (FTransform At;Low->GetInstanceTransform(I,At,true)&&At.GetScale3D().GetAbsMax()>.005) {At.SetScale3D(FVector(.001));Low->UpdateInstanceTransform(I,At,true,true,true);}
@@ -147,7 +195,7 @@ void UGenesisSession::ClearWood(FVector At,double Reach) // open ground: for a b
 void UGenesisSession::MakeWay()
 {
 	// Only what stands inside a thing: a tree the player has built beside stays.
-	for (const auto& U:S->Units) if (U.Kind=="PlayerHouse") ClearWood(HouseMiddle(U.Pos,U.Yaw),HouseWide);
+	for (const auto& U:S->Units) if (U.Kind=="PlayerHouse") ClearWood(HouseMiddle(U),HouseWide(U.Big));
 	else if (const auto* Look=U.Big&&Large(U.Kind)?Models.Find(Shown(U.Kind)):nullptr;Look&&*Look&&FMath::Abs((*Look)->GetBounds().BoxExtent.X-(*Look)->GetBounds().BoxExtent.Y)>60)
 	{
 		// A long one: circles along it, so that what grows at its sides stays.
@@ -158,7 +206,7 @@ void UGenesisSession::MakeWay()
 		const int32 Steps=FMath::CeilToInt32(2*Ends/Wide);
 		for (int32 I=0;I<=Steps;I++) {const double Off=-Ends+2*Ends*I/Steps;ClearWood(U.Pos+Lies.RotateVector(FVector(Box.Origin.X+(bAlong?Off:0),Box.Origin.Y+(bAlong?0:Off),0)),Wide*1.3);}
 	}
-	else ClearWood(U.Pos,U.Kind=="Container"||(U.Big&&Large(U.Kind)&&!UGenesisSave::Relay(U.Kind))?270:S->Def(U.Kind)->Power!=0||U.Kind=="Chest"||U.Kind=="Base"||U.Kind=="Floor"||U.Kind=="Bed"||U.Kind=="Bench"||U.Kind=="Kiln"?120:40);
+	else ClearWood(U.Pos,U.Kind=="Container"||(U.Big&&(U.Kind=="Miner"||(Large(U.Kind)&&(!UGenesisSave::Relay(U.Kind)||U.Kind=="Booster"))))?270:S->Def(U.Kind)->Power!=0||U.Kind=="Chest"||U.Kind=="Base"||U.Kind=="Floor"||U.Kind=="Bed"||U.Kind=="Bench"||U.Kind=="Kiln"?120:40);
 	for (int32 J=0;J<Lines.Num()&&J<S->Links.Num();J++)
 		if (UGenesisSave::Laid(S->Links[J].Kind)) for (int32 I=0;I<Lines[J].Path.Num();I+=2) ClearWood(Lines[J].Path[I],60);
 }
@@ -562,6 +610,32 @@ void UGenesisSession::SitDown()
 			Sunk++;Most=FMath::Max(Most,Off);
 		}
 	}
+	// The wet stones of the island's rivers were laid at the height of the water, and where that is deep they swam in it. A heap goes down as one,
+	// as far as most of it has under it: what lies nearer to the bank is then stuck in it.
+	int32 Heaps=0;double Down1=0;
+	for (TActorIterator<AStaticMeshActor> A(C->GetWorld());A;++A)
+	{
+		auto* M=A->GetStaticMeshComponent();
+		const UStaticMesh* Look=M?M->GetStaticMesh():nullptr;
+		if (!Look||!Look->GetName().Contains(TEXT("WetStones"))) continue;
+		const FBox Box=Look->GetBoundingBox();
+		const FVector Mid=Box.GetCenter(),Half1=Box.GetExtent();
+		TArray<double> Gaps;
+		for (int32 I=-1;I<2;I++) for (int32 J=-1;J<2;J++)
+		{
+			const FVector P=A->GetActorTransform().TransformPosition(FVector(Mid.X+I*Half1.X*.55,Mid.Y+J*Half1.Y*.65,Box.Min.Z));
+			double Z=P.Z;
+			if (Isle->Ground(P.X,P.Y,Z)) Gaps.Add(P.Z-Z);
+		}
+		if (Gaps.Num()<9) continue;
+		Gaps.Sort();
+		const double Off=Gaps[5]+3;
+		if (Off<4||Off>150) continue;
+		M->SetMobility(EComponentMobility::Movable);
+		A->SetActorLocation(A->GetActorLocation()-FVector(0,0,Off));
+		Heaps++;Down1=FMath::Max(Down1,Off);
+	}
+	UE_LOG(LogTemp,Display,TEXT("GENESIS rivers: %d heaps of wet stones set down on the bed, the deepest by %.0f cm"),Heaps,Down1);
 	UE_LOG(LogTemp,Display,TEXT("GENESIS brook: %d of %d plants and stones on its banks set down, the highest by %.0f cm, in %.0f ms"),Sunk,Asked,Most,(FPlatformTime::Seconds()-Begun)*1000);
 }
 
@@ -569,18 +643,10 @@ void UGenesisSession::SitDown()
 void UGenesisSession::FindWild()
 {
 	if (Slot!=GXVale) return;
-	auto Bushy=[](const FString& N){for (const TCHAR* Word:{TEXT("Tamarisk"),TEXT("Saxaul"),TEXT("Mulga"),TEXT("DwarfPalm")}) if (N.Contains(Word)) return true;return false;}; // no trunk to fell
-	for (TObjectIterator<UInstancedStaticMeshComponent> T;T;++T)
-	{
-		if (T->GetWorld()!=C->GetWorld()||!T->GetStaticMesh()) continue;
-		const FString Name1=T->GetStaticMesh()->GetName();
-		if (Name1.StartsWith(TEXT("SM_Fir_"))||((Name1.StartsWith(TEXT("GX_Pine"))||Name1.Contains(TEXT("Spruce"))||(Name1.StartsWith(TEXT("GX_Tree_"))&&!Bushy(Name1)))&&!WWYoung(Name1))) Woods.Add(*T);
-		else if (const FString Path=T->GetStaticMesh()->GetPathName();WWYoung(Path)||Path.Contains(TEXT("rock_moss"))) Thicket.Add(*T);
-	}
+	for (TObjectIterator<UInstancedStaticMeshComponent> T;T;++T) Rooted(*T);
+	bRooted=true;
 	for (TActorIterator<AStaticMeshActor> A(C->GetWorld());A;++A)
 		if (const UStaticMesh* M=A->GetStaticMeshComponent()->GetStaticMesh();M&&WWYoung(M->GetPathName())) Young.Add(*A);
-	for (TObjectIterator<UInstancedStaticMeshComponent> T;T;++T) // painted, and neither a tree nor a stone
-		if (T->GetWorld()==C->GetWorld()&&T->GetStaticMesh()&&T->GetOwner()&&T->GetOwner()->GetClass()->GetName().Contains(TEXT("InstancedFoliage"))&&!Woods.Contains(*T)&&!T->GetStaticMesh()->GetPathName().Contains(TEXT("rock"))) Herbs.Add(*T);
 	for (const FVector& P:S->Pruned) // the axe has been here
 	{
 		Sprouts(Thicket,P,130,[&](UInstancedStaticMeshComponent* Painted,int32 I,const FTransform& T)
@@ -1099,6 +1165,14 @@ void UGenesisSession::WildTest()
 	S->Food=10;S->Strong=0;C->Inventory->SetStacks({{"Meat",1},{"Burnt",1}});C->Health=60;Eat();
 	Expect(S->Food==25&&C->Health==60&&S->Strong==0&&C->Inventory->CountOf("Meat")==1,TEXT("burnt meat fills a little, before raw meat, and gives no strength"));
 	S->Food=10;C->Inventory->SetStacks({{"Meat",3}});Eat("Meat",3);Expect(C->Inventory->CountOf("Meat")==2,TEXT("raw meat one at a time"));
+	if (!IsModal()&&!C->bPack&&Action<=0)
+	{
+		S->Food=10;C->Inventory->SetStacks({{"Berry",1}});Eat("Berry");
+		Command(20);Expect(bEating&&Action<=0,TEXT("a click does not strike while he eats"));
+		for (int32 I=0;I<60&&bEating;I++) EatTick(.05f);
+		Expect(!bEating&&C->Inventory->CountOf("Berry")==0,TEXT("the meal comes to its end"));
+		C->Inventory->SetStacks({{"Berry",1}});S->Food=10;Eat("Berry");EatTick(.05f);C->Health-=11;EatTick(.05f);Expect(!bEating,TEXT("who is bitten drops the food"));C->Health+=11;
+	}
 	{
 		// The button in the pack puts raw meat on a fire that stands near, with the wood it takes.
 		const auto Made0=S->Made;const float Time0=S->Time;

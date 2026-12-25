@@ -36,6 +36,7 @@ touches or was asked to touch. This file states facts found; it is not legal adv
 - `GX_Container`, `GX_BeltTray` (`Art/blender/container.py`): our own shapes; paint and rust from rusty_metal_04/05 (Poly Haven, CC0).
 - `GX_PlayerHouse`, `GX_PlayerHousePanes`, `GX_PlayerHouseDoor` (`Art/blender/homestead.py`): our own shapes; surfaces brown_planks_03, weathered_brown_planks, bark_brown_02, rock_pitted_mossy, castle_wall_slates, concrete_floor_02, brown_mud_03 (Poly Haven, CC0), Moss002 (ambientCG, CC0). The cut ends of timbers and logs (`cutend` in `Art/blender/house.py`, also on GX_LakeHouse) are our own picture.
 - `GX_BigHouse`, `GX_BigHousePanes`, `GX_BigHouseCellar`, `GX_HouseInnerDoor` (`Art/blender/bighouse.py`): our own shapes; the surfaces of GX_PlayerHouse and rock_face_03, clay_plaster, concrete_floor_02 (Poly Haven, CC0).
+- `GX_BigHouseThings`, `GX_BigHouseCellarThings` (`Art/blender/housethings.py`): table, desk, benches, shelves, pegs, rugs, jars, bottles, sacks, cards, frames and firewood are our own shapes under brown_planks_03, weathered_brown_planks, bark_brown_02, clay_plaster, rough_linen (Poly Haven, CC0); the weave of the rugs is our own picture. From Poly Haven (CC0): Rockingchair_01, wooden_stool_01, wooden_bookshelf_worn, wine_barrel_01, wicker_basket_01/02, wooden_bucket_01, wooden_bowl_01/02, wooden_cutting_board, brass_pot_01/02, brass_pan_01, brass_goblets, ceramic_pot, metal_jug, wooden_candlestick, wooden_lantern_01, book_encyclopedia_set_01, mantel_clock_01, dutch_ship_medium, dartboard, Ukulele_01, sungka_board, painted_wooden_bench, small_wooden_table_01, spinning_wheel_01, seadogs_compass, vintage_suitcase, fishermans_hat, rubber_boots, wooden_axe_03, cross_pein_hammer, handsaw_wood, hand_plane_no4, vintage_hand_drill, rusted_spade_01, wooden_broom. The bag, blanket roll, rope and map are our own models. `Art/genesis/drawings` are charcoal drawings made by a script from our own renders of the game's people (Microsoft Rocketbox, MIT) and animals and of the lighthouse.
 - `GX_WallTorch`, `GX_ClayLamp`, `GX_HangLamp`, `GX_FluePipe`, `GX_FlueCollar`, `GX_FlueCap` (`Art/blender/lights.py`): our own shapes; the burnt clay (`fired` in `found.py`, also on GX_Kiln and GX_PlayerHouse) is our own picture; bark_brown_02, brown_planks_03, rough_linen, concrete_floor_02, brown_mud_03 (Poly Haven, CC0), Rope001 (ambientCG, CC0).
 - `GX_Heap*` (`Art/blender/heaps.py`): the lumps of `GX_IronOre`, `GX_CopperOre`, `GX_Stone`, `GX_Coal`, `GX_Clay`, `GX_Sand`, `GX_Quartz`, `GX_Titanium`, `GX_Sulfur` and `GX_Salt`, made light; their sources are those of the items. The sulfur heap uses the salt lumps, recoloured.
 - `GX_Chest` (`Art/blender/found.py`): Poly Haven `wooden_crate_02` (CC0), with the letters on it covered by its own wood.
@@ -409,10 +410,21 @@ Our own drawing; colour from Poly Haven brown_mud_03 (CC0).
 - switch_01, slam_03, door_close_03.ogg: "100 CC0 SFX" by rubberduck, https://opengameart.org/content/100-cc0-sfx
 
 ## Air effects (Tools/air_fx.py, 2026-12-25)
-M_DustPuff, M_Flame and M_Drop are made by the script from its own code: no pictures, nothing from outside.
+M_DustPuff, M_Flame, M_Drop, M_Undone and M_Made are made by the script from its own code: no pictures, nothing from outside.
 
 ## Fine relief of rock and soil (`Art/detail`, `Tools/detail_maps.py`)
 
 `rock.png`, `soil.png`: our own graphs (`rock.ptex`, `soil.ptex` beside them), drawn with Material Maker 1.8 (Rodolphe Suescun and contributors, MIT, https://github.com/RodZill4/material-maker). Only the pictures go into the game, nothing of the program. No photograph or scan is in them.
 
 `cliff.png`, `cliff_far.png`: made from the scan `dark_rock_02` of Poly Haven (https://polyhaven.com/a/dark_rock_02, CC0) by `detail_maps.py --cliff`: its normals, and how light and how rusty it is; worn by the shore's cliffs.
+
+## Mined rocks in pieces (`Art/genesis/rubble`, `Art/blender/rubble.py`, `Tools/rubble_import.py`, 2026-12-25)
+
+`GX_RubbleCopperOre`, `IronOre`, `Clay`, `Sand`, `Salt`, `Sulfur`, `Stone`: our own `GX_Outcrop...` models cut apart by the script, in the same surfaces (Poly Haven, CC0, see above). The fresh breaks `T_Break...` are drawn by the script: nothing from outside.
+
+## The chess table and its robot (`Art/genesis/found/GX_Chess*`, `Art/audio/real/chess_*`, 2026-12-25)
+
+- Models: our own, made from nothing by `Art/blender/robotchess.py`; the grain of the woods is drawn by the script, wear and dirt come from `Art/skin` as for the machines (see above). The pieces have the common shape of tournament sets, no maker's model was copied.
+- Pictures of the pieces for the flat board (`Icon_Chess*.png`): drawn point by point in `Art/blender/chessmen2d.py`, our own. Nothing of any chess site or font is in them.
+- Sounds: `Tools/chess_audio.py` makes them from sines and noise. No recording.
+- The engine (`Source/Wildworks/ChessBrain.cpp`): written for this game. No code, tables or network of another program is in it. Stockfish 16 (GPL 3) was used on the developer's side only, as an opponent to measure the strength; it is not distributed.

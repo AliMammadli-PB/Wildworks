@@ -28,6 +28,10 @@ struct FWWCut
 	TArray<float> Around;                      // the trunk's real outline there: below the cut, at it and above it, the radius every few degrees
 	float Step = 1.f;                          // how far below and above
 	int32 Blows = 0;
+	float Lean = 0.f;                          // how much it rises for each cm towards the striker's left: the slant of the blade that made it
+	float Rise = 0.f;                          // a gash uses the outline of the cut beside it: how far it lies above that one
+	/** How much higher the slanting cut is at P than at the trunk's axis. */
+	double Slant(double X, double Y) const {return Lean * ((Y - At.G) * Way.R - (X - At.R) * Way.G);}
 	/** The outline in the direction of Q, Up above the cut. */
 	float Rim(const FVector2D& Q, float Up) const;
 };
@@ -64,15 +68,15 @@ public:
 	/** Where it was cut, in its own space: goes into the save, so the stump is as high after loading as it was left. */
 	FVector CutPlace() const {return Cuts.IsEmpty() ? Blow : Cuts[Main()].Place;}
 	/** Every cut in a trunk that still stands and the blows in it; and the same put back after loading. */
-	void Wounds(TArray<FVector>& Places, TArray<int32>& Blows) const;
-	void Wound(const TArray<FVector>& Places, const TArray<int32>& Blows);
+	void Wounds(TArray<FVector>& Places, TArray<int32>& Blows, TArray<float>* Leans = nullptr) const;
+	void Wound(const TArray<FVector>& Places, const TArray<int32>& Blows, const TArray<float>& Leans = {});
 	void Twigs(UStaticMesh* Look, float Turn);
 	/** Its own foot stands where it was felled, not the stump model. */
 	bool OwnStump() const {return bStump;}
 	AWWResourceNode();
 
-	/** Server only. One hit, struck from From. Returns false if the tool is wrong or the node is spent. */
-	bool Hit(class UWWInventoryComponent* Harvester, EWWTool Tool, FVector From = FVector::ZeroVector, FVector At = FVector::ZeroVector);
+	/** Server only. One hit, struck from From. Flat: square to the blade as it goes in, zero for a level cut. Returns false if the tool is wrong or the node is spent. */
+	bool Hit(class UWWInventoryComponent* Harvester, EWWTool Tool, FVector From = FVector::ZeroVector, FVector At = FVector::ZeroVector, FVector Flat = FVector::ZeroVector);
 
 	UPROPERTY(VisibleAnywhere) TObjectPtr<UStaticMeshComponent> Mesh;
 	/** Blocks walking through a tree trunk; tree meshes carry no collision of their own. */
@@ -104,7 +108,11 @@ private:
 	UFUNCTION() void OnRep_Spent();
 	UFUNCTION() void LogHit(UPrimitiveComponent* Self, AActor* Other, UPrimitiveComponent* OtherPart, FVector Impulse, const FHitResult& Hit);
 	void Release();
-	void Carve(FVector At);
+	void Carve(FVector At, FVector Flat);
+	void Gash(const FWWCut& In, const FVector& P, float Rises);
+	void Grown(FWWCut& Cut) const;
+	FVector2D MouthWay(const FWWCut& Cut, const FVector& P) const;
+	float LeanOf(const FWWCut& Cut, const FVector& Flat) const;
 	bool Open();
 	bool Stump();
 	void Deepen();
@@ -127,11 +135,13 @@ private:
 	void Trim(UE::Geometry::FDynamicMesh3& M, int32 Own, float Side) const;
 	class UDynamicMeshComponent* Cap(UStaticMeshComponent* On, bool bLog);
 	class UDynamicMeshComponent* Face(USceneComponent* On, int32 Which, bool bUpper, float Side);
+	class UDynamicMeshComponent* GashFaces(USceneComponent* On, float Side);
+	bool Wedge(UE::Geometry::FDynamicMesh3& M, const FWWCut& Cut, bool bUpper, int32 Across, int32 Rows, int32 Fine) const;
 	void Heal();
 	void Thud();
 	void Surface();
 	void ClearLog();
-	UFUNCTION(NetMulticast, Unreliable) void MulticastStruck(FVector At, FVector From);
+	UFUNCTION(NetMulticast, Unreliable) void MulticastStruck(FVector At, FVector From, FVector Flat);
 	void Say(const TArray<TObjectPtr<USoundBase>>& Set, FVector At, float Volume = 1.f, float Pitch = 1.f, bool bFar = false, USceneComponent* On = nullptr);
 	void Throw(FVector At, FVector Out, int32 Count, FLinearColor Color, float Small, float Big, float Speed, float Seconds);
 	void ShowSpent();
@@ -161,6 +171,8 @@ private:
 	UPROPERTY() TObjectPtr<class UCapsuleComponent> Body;
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> Log;
 	float Landed = -1.f;  // seconds since the trunk first hit something hard, or -1
+	TArray<FWWCut> Gashes; // the marks single blows left on and about the lips of a cut, each where the blade went in and slanting as it did
+	bool bSlants = false; // its bark can show a slanting cut (Tools/notch_fx.py, build 10)
 	TArray<FWWCut> Cuts;  // up to eight, each fed to the trunk's material, which stops drawing its wedge
 	bool bToldStray = false;
 	int32 Last = 0;       // the one the last blow went into
@@ -178,9 +190,21 @@ private:
 	FVector Pivot = FVector::ZeroVector, ArmLocal = FVector::ZeroVector; // the hinge the trunk goes over on, and the body's middle from it
 	TArray<FVector4> Spine; // the trunk above the cut as it has grown, in the tree's own space: where its middle runs and how thick it is
 	void Grow();
-	void Wear();
+	// A rock that is mined keeps its size and comes apart, in the pieces it was cut into beforehand (Art/blender/rubble.py, Tools/rubble_import.py).
+	UPROPERTY() TArray<TObjectPtr<UStaticMesh>> Bits;                // the shapes of its pieces
+	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Shards;     // the ones that still stand, each at its own number; none before the first blow
+	struct FWWLoose {TWeakObjectPtr<UStaticMeshComponent> Bit; float Age = 0.f, Life = 60.f, Sunk = -1.f; bool bMeetsRock = false;};
+	TArray<FWWLoose> Rubble;                                        // what has come off and lies about
+	FTimerHandle RubbleClock;
+	void Wear(FVector At);
+	void Loosen(UStaticMeshComponent* Bit, const FVector& Flow, float Life, bool bSoft);
+	UStaticMeshComponent* Crumb(FVector At, float Size, bool bFresh, UStaticMesh* Shape = nullptr);
+	void Settle();
+	void Mend();
 	UPROPERTY() TArray<TObjectPtr<class UCapsuleComponent>> Posts; // what one walks into once it lies: along the spine
 	void Harden();
+	void Tangle(const FVector& Up, float Dt);
+	float Crackle = 0.f; // how far someone has gone through its crown since it last rustled, cm
 	float TopSpeed = 0.f, Still = 0.f; // the crown's speed a frame ago; seconds the felled trunk has lain without moving
 	float Lean = 0.f;     // degrees the wounded tree already hangs towards FallYaw
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> Feet; // the roots: they stay as they are when the tree sways, falls or is a stump

@@ -544,6 +544,21 @@ void AWWCharacter::Tick(float Dt)
 	OnGround = M->IsMovingOnGround() ? OnGround + Dt : 0.f;
 	if (Hops && OnGround > 0.25f && Slide <= 0.f) { Hops = 0; ApplySpeed(); } // a slide is part of the chain: jump out of it to keep going
 	if (Stumble > 0.f && (Stumble -= Dt) <= 0.f) { Stumble = 0.f; ApplySpeed(); }
+	// He pushes and does not get on, and it is no wall he leans on: something stands where he stands (a tree that grew back, a place from another version).
+	Wedged = M->IsMovingOnGround() && Speed < 8.f && M->GetCurrentAcceleration().SizeSquared2D() > 1.f && HasAuthority() ? Wedged + Dt : 0.f;
+	if (Wedged > 1.5f)
+	{
+		Wedged = 0.f;
+		for (const double Over : { 0., 60., 140. })
+		{
+			FVector Free = GetActorLocation() + FVector(0, 0, Over);
+			if (!GetWorld()->EncroachingBlockingGeometry(this, GetActorLocation(), GetActorRotation())) break;
+			if (!GetWorld()->FindTeleportSpot(this, Free, GetActorRotation())) continue;
+			UE_LOG(LogTemp, Display, TEXT("GENESIS he was stuck at %s and is put %.0f cm beside it"), *GetActorLocation().ToCompactString(), FVector::Dist(Free, GetActorLocation()));
+			SetActorLocation(Free, false, nullptr, ETeleportType::TeleportPhysics);
+			break;
+		}
+	}
 	// A slide ends when its time is up, when it has lost its speed, or when the ground is gone.
 	if (Slide > 0.f && ((Slide -= Dt) <= 0.f || Speed < 260.f || !M->IsMovingOnGround()))
 	{
@@ -763,6 +778,8 @@ void AWWCharacter::Swim(float Dt)
 	const double Level = AWWIsland::Over(this, Feet);
 	const float Deep = float(FMath::Max(0., Level - Feet.Z));
 	Dive = Level > AWWIsland::Nowhere ? float(FMath::Max(0., Level - Camera->GetComponentLocation().Z)) : 0.f;
+	if (Tangled != Caught) { Tangled = FMath::Abs(Tangled - Caught) < .04f ? Caught : FMath::Lerp(Tangled, Caught, .2f); ApplySpeed(); } // into the crown of a felled tree, and out of it
+	Caught = 0.f;
 	// Water holds the legs: knee deep, a run is a slow walk.
 	if (const float Now = bSwim ? 0.f : Deep; FMath::Abs(Now - Wade) > 3.f || (Now <= 0.f) != (Wade <= 0.f)) { Wade = Now; ApplySpeed(); }
 	if (M->IsMovingOnGround() && Deep < 120.f) Stood = GetActorLocation();
@@ -1031,7 +1048,7 @@ void AWWCharacter::JumpKey(bool bDown)
 // Top speed: walking or running, plus 6 % for every hop or slide in the current chain (twelve at most: +72 %).
 void AWWCharacter::ApplySpeed()
 {
-	const float Max = (Genesis && Genesis->bHeavy ? WalkSpeed * .6f : (bSprint ? SprintSpeed * (Genesis ? 1.f - .25f * Genesis->Numb : 1.f) : WalkSpeed) * (1.f + 0.06f * Hops)) * (bDuck ? .5f : 1.f) * (Stumble > 0.f ? .45f : 1.f) * FMath::GetMappedRangeValueClamped(FVector2f(8.f, 60.f), FVector2f(1.f, .5f), Wade); // a pack too full to run with; water round the legs
+	const float Max = (Genesis && Genesis->bHeavy ? WalkSpeed * .6f : (bSprint ? SprintSpeed * (Genesis ? 1.f - .25f * Genesis->Numb : 1.f) : WalkSpeed) * (1.f + 0.06f * Hops)) * (bDuck ? .5f : 1.f) * (Stumble > 0.f ? .45f : 1.f) * FMath::GetMappedRangeValueClamped(FVector2f(8.f, 60.f), FVector2f(1.f, .5f), Wade) * (1.f - .55f * Tangled); // a pack too full to run with; water round the legs; the branches of a felled tree
 	GetCharacterMovement()->MaxWalkSpeed = Max; // predicted locally
 	ServerSpeed(Max);
 }

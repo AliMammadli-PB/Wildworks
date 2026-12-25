@@ -63,6 +63,15 @@ UStaticMesh* UGenesisSession::Model(FName K)
 		Models.Add(K,Mesh);
 		return Mesh;
 	}
+	if (K=="Torch"||K=="ClayLamp"||K=="FluePipe"||K=="FlueCollar"||K=="FlueCap") // light for the house and the pipe of its kiln (Art/blender/lights.py)
+	{
+		const FString Its=K=="Torch"?FString(TEXT("WallTorch")):K.ToString();
+		auto* Mesh=LoadObject<UStaticMesh>(nullptr,*FString::Printf(TEXT("/Game/Genesis/Found/GX_%s/StaticMeshes/GX_%s.GX_%s"),*Its,*Its,*Its),nullptr,LOAD_NoWarn|LOAD_Quiet);
+		if (!Mesh&&(K=="Torch"||K=="ClayLamp")) Mesh=Model("Lantern"); // not brought in yet
+		return Models.Add(K,Mesh).Get();
+	}
+	if (const FString Word=K.ToString();Word.StartsWith(TEXT("BigHouse"))||K=="HouseInnerDoor") // his house as it is built now (Art/blender/homestead.py); the small one stays in older saves
+		return Models.Add(K,LoadObject<UStaticMesh>(nullptr,*FString::Printf(TEXT("/Game/Genesis/Found/GX_%s/StaticMeshes/GX_%s.GX_%s"),*Word,*Word,*Word),nullptr,LOAD_NoWarn|LOAD_Quiet)).Get();
 	if (const FString Word=K.ToString();Word.StartsWith(TEXT("Hang"))||Word.StartsWith(TEXT("Skewer"))||Word.StartsWith(TEXT("FishStick"))||K=="JerkyHand"||K=="JerkyBite"||K=="MeatHand") // what hangs on the trunks, and food on a stick (Art/blender/meal.py); none of them is a must
 		return Models.Add(K,LoadObject<UStaticMesh>(nullptr,*FString::Printf(TEXT("/Game/Genesis/Found/GX_%s/StaticMeshes/GX_%s.GX_%s"),*Word,*Word,*Word),nullptr,LOAD_NoWarn|LOAD_Quiet)).Get();
 	if (K=="PressBig"||K=="PressRam"||K=="PressGuard") // the big press as it was built anew (Art/blender/modern.py), once all three of its pieces are there
@@ -71,7 +80,7 @@ UStaticMesh* UGenesisSession::Model(FName K)
 		UStaticMesh* const Anew[]={Piece(TEXT("")),Piece(TEXT("Ram")),Piece(TEXT("Guard"))};
 		if (Anew[0]&&Anew[1]&&Anew[2]) return Models.Add(K,Anew[K=="PressBig"?0:K=="PressRam"?1:2]).Get();
 	}
-	if (const FString Word=K.ToString();Word.StartsWith(TEXT("Lode"))||Word.EndsWith(TEXT("Big"))||Word.StartsWith(TEXT("Big"))||K=="AssemblerBigCell"||K=="MinerHead"||K=="MinerAuger"||K=="MinerWheel"||K=="PressRam"||K=="PressGuard"||K=="SmelterStream"||K=="SmelterBars"||K=="SmelterGate"||(Word.StartsWith(TEXT("FuelGen"))&&K!="FuelGen")||(Word.StartsWith(TEXT("CoalGen"))&&K!="CoalGen")||Word.StartsWith(TEXT("BioGen"))||(Word.StartsWith(TEXT("Fusion"))&&K!="Fusion")||(Word.StartsWith(TEXT("Battery"))&&K!="Battery"&&K!="BatteryS")||K=="OilCrank"||K=="OilArms"||K=="OilRod"||K=="LiftFoot"||K=="LiftHead"||Pieces().ContainsByPredicate([&](const FGXPiece& P){return P.Look==K;})) // beds of rock and the miner on them, the large machines and what moves the beam of the oil well (GenesisLodes.cpp), the ends of a lift; none of them is a must
+	if (const FString Word=K.ToString();Word.StartsWith(TEXT("Lode"))||Word.EndsWith(TEXT("Big"))||Word.StartsWith(TEXT("Big"))||K=="AssemblerBigCell"||K=="MinerHead"||K=="MinerAuger"||K=="MinerWheel"||K=="PressRam"||K=="PressGuard"||K=="SmelterStream"||K=="SmelterBars"||K=="SmelterGate"||(Word.StartsWith(TEXT("FuelGen"))&&K!="FuelGen")||(Word.StartsWith(TEXT("CoalGen"))&&K!="CoalGen")||Word.StartsWith(TEXT("BioGen"))||K=="BurnerWheel"||K=="BurnerRun"||(Word.StartsWith(TEXT("Fusion"))&&K!="Fusion")||(Word.StartsWith(TEXT("Battery"))&&K!="Battery"&&K!="BatteryS")||K=="OilCrank"||K=="OilArms"||K=="OilRod"||K=="LiftFoot"||K=="LiftHead"||Pieces().ContainsByPredicate([&](const FGXPiece& P){return P.Look==K;})) // beds of rock and the miner on them, the large machines and what moves the beam of the oil well (GenesisLodes.cpp), the ends of a lift; none of them is a must
 		return Models.Add(K,LoadObject<UStaticMesh>(nullptr,*FString::Printf(TEXT("/Game/Genesis/%s/GX_%s/StaticMeshes/GX_%s.GX_%s"),Word.StartsWith(TEXT("Lode"))?TEXT("Found"):TEXT("Works"),*Word,*Word,*Word),nullptr,LOAD_NoWarn|LOAD_Quiet)).Get();
 	static const bool Free=FParse::Param(FCommandLine::Get(),TEXT("wwmannequin")); // dev: pictures anyone may look at show none of the bought models
 	if (Free&&K.ToString().StartsWith(TEXT("Trail"))) return Model(K=="TrailStone"?FName("Stone"):K=="TrailLeaf"?FName("Leaf"):FName("Wood"));
@@ -108,7 +117,7 @@ UStaticMesh* UGenesisSession::Model(FName K)
 		if (Mesh||(K!="BeltSeg"&&K!="BeltLeg")) {Models.Add(K,Mesh);return Mesh;}
 	}
 	// The machines and joints of rolled steel (Art/blender/works.py, the same script), as far as they have been made.
-	static const TSet<FName> Works={"Miner","Drill","Press","Smelter","Assembler","Splitter","Merger","Sorter","LiftSeg","FuelGen","CoalGen","Bio","Pump","Booster","Tank","OilRig","Beam","Switch","Server","Refinery","Windmill","Rotor","Tower","Forester","Grab","DronePort","Drone","Blades","Synth","Fusion","Battery","BatteryS"};
+	static const TSet<FName> Works={"Miner","Drill","Press","Smelter","Assembler","Splitter","Merger","Sorter","LiftSeg","FuelGen","CoalGen","Bio","Pump","Booster","Tank","OilRig","Beam","Switch","Server","Refinery","Windmill","Rotor","Tower","Forester","Grab","DronePort","Drone","Blades","Synth","Fusion","Battery","BatteryS","Burner"};
 	if (Works.Contains(K))
 		if (auto* Mesh=LoadObject<UStaticMesh>(nullptr,*FString::Printf(TEXT("/Game/Genesis/Works/GX_%s/StaticMeshes/GX_%s.GX_%s"),*K.ToString(),*K.ToString(),*K.ToString()),nullptr,LOAD_NoWarn|LOAD_Quiet)) {if (K=="Tower") TowerWire=2140;Models.Add(K,Mesh);return Mesh;}
 	// The machines with real paint and rust (Tools/machines_import.py), where they have been brought in.
@@ -123,6 +132,7 @@ UStaticMesh* UGenesisSession::Model(FName K)
 		}
 	if (Scanned.Contains(K))
 		if (auto* Mesh=LoadObject<UStaticMesh>(nullptr,*FString::Printf(TEXT("/Game/Genesis/Found/GX_%s/StaticMeshes/GX_%s.GX_%s"),*K.ToString(),*K.ToString(),*K.ToString()))) {Models.Add(K,Mesh);return Mesh;}
+	if (K=="Burner") return Model("Bio"); // until its own body has been brought in
 	if (K=="Bench") Path=TEXT("/Game/Props/WoodenTable_03/StaticMeshes/WoodenTable_03");
 	if (K=="Chest") Path=TEXT("/Game/Props/old_military_crate/StaticMeshes/old_military_crate");
 	if(K=="Hammer")Path=TEXT("/Game/Genesis/Found/GX_HandHammer/StaticMeshes/GX_HandHammer");
@@ -455,7 +465,7 @@ void UGenesisSession::RefreshTrail()
   if(FVector::DistSquared2D(Point,C->Camp)<4400*4400)continue;
   FHitResult Hit;
   if(C->GetWorld()->LineTraceSingleByChannel(Hit,Point+FVector(0,0,350),Point-FVector(0,0,850),ECC_WorldStatic,Q)
-   &&!Hit.bStartPenetrating&&Hit.ImpactNormal.Z>.72&&!InWater(Hit.ImpactPoint))
+   &&!Hit.bStartPenetrating&&Hit.ImpactNormal.Z>.72&&!InWater(Hit.ImpactPoint)&&!Built(Hit.ImpactPoint,20))
   {
    const FName Kind=Types[Row][R.RandRange(0,3)];
    AddPickup(Kind,Hit.ImpactPoint,Kind=="Branch"?2:3,Key,R.FRandRange(0,360));if(Key%5<2)HangUp(Items.Last(),Key); // a handful, not one at a time: twelve stones for a kiln were five minutes of stooping

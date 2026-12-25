@@ -98,8 +98,8 @@ def solid(name):
     s.enabled = True; s.fallback_target = u.NaniteFallbackTarget.PERCENT_TRIANGLES; s.fallback_percent_triangles = 1.
     if name.startswith('GreenhouseCrop'): s.shape_preservation = u.NaniteShapePreservation.PRESERVE_AREA   # leaves stay full far away
     sms.set_nanite_settings(mesh, s, apply_changes=True); now, b = mesh.get_num_triangles(0), mesh.get_bounds().box_extent
-    good = sms.get_nanite_settings(mesh).enabled and now > .97 * was and abs(b.x - box.x) + abs(b.y - box.y) + abs(b.z - box.z) < 1
-    if not good: say(f'NOT DONE {name}: {was} triangles became {now}, not saved'); return False
+    grew = abs(b.x - box.x) + abs(b.y - box.y) + abs(b.z - box.z); on = sms.get_nanite_settings(mesh).enabled; good = on and now > .97 * was and grew < 1
+    if not good: say(f'NOT DONE {name}: {was} triangles became {now}, Nanite {on}, the box {box.x:.1f} {box.y:.1f} {box.z:.1f} became {b.x:.1f} {b.y:.1f} {b.z:.1f}, not saved'); return False
     eal.save_loaded_asset(mesh, False); say(f'{name}: Nanite, {was} triangles, what one walks into {now}'); return True
 
 beasts = [f for f in sorted(SRC.glob('*.glb'))]; a, b = sum(animal(f) for f in beasts), sum(solid(n) for n in SOLID)

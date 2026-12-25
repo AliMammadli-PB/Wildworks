@@ -9,7 +9,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from steel import *
 from PIL import Image
-OUT = ROOT / 'Art/genesis/belts'; OUT.mkdir(parents=True, exist_ok=True); random.seed(4)
+OUT = Path(os.environ['WW_OUT']) if os.environ.get('WW_OUT') else ROOT / 'Art/genesis/belts'; OUT.mkdir(parents=True, exist_ok=True); random.seed(4)
 S = lambda k: stuff(k, 100.); mirror = Matrix.Diagonal((1, -1, 1, 1)); shift = lambda x: Matrix.Translation((x * .01, 0, 0))
 
 # ---- rubber: the print of a woven press cloth, scuffs along the way, dust towards the edges. 48 cm by 1 m, runs on in V

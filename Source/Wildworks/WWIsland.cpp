@@ -276,7 +276,7 @@ void AWWIsland::KeepShape()
 	}
 }
 
-// dev, -wwlandlog: a piece can be no finer than what is loaded of its picture of heights. How many near the eye are short of it?
+// Every half minute, and with -wwlandlog every three seconds: a piece can be no finer than what is loaded of its picture of heights. How many near the eye are short of it?
 void AWWIsland::LandLog(FVector At) const
 {
 	int32 Near1 = 0, Short = 0, Worst = 0;
@@ -331,6 +331,11 @@ void AWWIsland::BeginPlay()
 	if (Sheets.IsEmpty()) Lay();
 	for (TActorIterator<ALandscapeProxy> A(GetWorld()); A; ++A) if (A->GetLandscapeInfo()) { Land = *A; break; }
 	KeepShape();
+	// Near the eye too a piece is drawn no finer than what is loaded of its picture of heights, and that is streamed like any other picture. With its finest step
+	// missing the crests of the banks were cut off while grass, pebbles and boulders stood on the true ones, 20 to 60 cm in the air, and the water's edge had
+	// teeth (0.9.3 b10, bugs 332 and 336). All of them stay in memory now, some 90 MB of the video card's.
+	if (Land.IsValid()) for (ULandscapeComponent* Piece : Land->LandscapeComponents)
+		if (UTexture2D* Heights = Piece ? Piece->GetHeightmap() : nullptr) Heights->bForceMiplevelsToBeResident = true;
 	Tiles.SetNum(Kinds().Num());
 	// dev: what the relief of pebbles and rubble costs (Tools/look.ps1 -Sets dlss,nostones); only this run's copy of the two sorts is emptied
 	if (FParse::Param(FCommandLine::Get(), TEXT("wwnostones"))) for (const TCHAR* Sort : { TEXT("/Game/Genesis/Island/GT_IsleShingle.GT_IsleShingle"), TEXT("/Game/Genesis/Island/GT_IsleScree.GT_IsleScree") })
@@ -340,6 +345,10 @@ void AWWIsland::BeginPlay()
 	if (!GIsEditor) for (const auto& Sort : Moved)
 		if (auto* Grass = LoadObject<ULandscapeGrassType>(nullptr, *FString::Printf(TEXT("/Game/Genesis/Island/GT_%s.GT_%s"), Sort.Key, Sort.Key)))
 			Grass->GrassVarieties.RemoveAll([&](const FGrassVariety& V) { return !*Sort.Value || (V.GrassMesh && V.GrassMesh->GetName().Contains(Sort.Value)); });
+	// Each stands square on the very triangle under it. By default it leans to a smooth normal made of its neighbours, and on a sharp crest that lifted one side of a tuft.
+	if (!GIsEditor) for (const TCHAR* Sort : { TEXT("IsleShort"), TEXT("IsleTall"), TEXT("IsleDry"), TEXT("IsleFloor"), TEXT("IsleLitter"), TEXT("IsleShingle"), TEXT("IsleScree") })
+		if (auto* Grass = LoadObject<ULandscapeGrassType>(nullptr, *FString::Printf(TEXT("/Game/Genesis/Island/GT_%s.GT_%s"), Sort, Sort)))
+			for (FGrassVariety& V : Grass->GrassVarieties) V.bAlignToTriangleNormals = true;
 	// Every model is fetched now and held. Fetched at the first tile that wanted it, it stopped the walk into each new wood, and again
 	// whenever the last tile of its kind had been left behind and the engine had thrown it out.
 	const double Fetching = FPlatformTime::Seconds();
@@ -391,7 +400,7 @@ void AWWIsland::Tick(float Dt)
 	if (Sea) Sea->SetWorldLocation(FVector(FMath::GridSnap(At.X, 200.), FMath::GridSnap(At.Y, 200.), SeaLevel));
 	if ((LookClock -= Dt) <= 0) { LookClock = .3f; Look(At); KeepShape(); }
 	static const bool bLandLog = FParse::Param(FCommandLine::Get(), TEXT("wwlandlog"));
-	if (bLandLog && (LogClock -= Dt) <= 0) { LogClock = 3.f; LandLog(At); }
+	if ((LogClock -= Dt) <= 0) { LogClock = bLandLog ? 3.f : 30.f; LandLog(At); }
 	for (const double Until = FPlatformTime::Seconds() + .0012; !Queue.IsEmpty() && FPlatformTime::Seconds() < Until;)
 	{
 		const auto Next = Queue.Pop(EAllowShrinking::No);

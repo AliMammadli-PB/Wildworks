@@ -136,7 +136,7 @@ private:
 	void KeepShape();
 	void LandLog(FVector At) const;
 	int32 ShapeLevel = -1;
-	float LogClock = 0.f;
+	float LogClock = 12.f; // the first time when the start is over
 	using FTile = TArray<TWeakObjectPtr<UInstancedStaticMeshComponent>>;
 	void Plant(int32 Kind, FIntPoint Tile);
 	void PlantGroups(int32 Kind, FIntPoint Tile, FTile& Mine);

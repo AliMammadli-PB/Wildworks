@@ -459,7 +459,7 @@ void UGenesisSession::Option(int32 N)
 	}
 	if(C->bBuild)return;
 	auto* U=Target();
-	if(!U)
+	if(!U||U->Kind=="Kiln"||U->Kind=="Bench"||U->Kind=="Bed"||U->Kind=="PlayerHouse") // these have a window or a key of their own: 1 took the melt out of the kiln without a word
 	{
 		// No machine in front: the number keys are the tool belt. 1 bare hands, 2 crafted axe, 3 crafted pick.
 		static const FName Belt[]={NAME_None,"Axe","Pick"};

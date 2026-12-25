@@ -215,6 +215,7 @@ void UGenesisSession::DrawGoals(AWWHUD& H,float W,float K)
 			P.Squeeze(Row.Value,L+FMath::Max(26.f,P.Long(Row.Key,15.6f,TEXT("SemiBold"))+18)+10,Low,18,R-L-80,Soft1);
 			Low+=34;
 		}
+		GoalsLow=Low;
 		return;
 	}
 	P.Squeeze(FString::Printf(TEXT("%s, %d / %d"),*Tr(E.Az,E.En,E.Turk),S->Era+1,UGenesisSave::LastEra+1),L,47,22,340,Soft1,TEXT("SemiBold"));
@@ -312,7 +313,9 @@ void UGenesisSession::DrawGoals(AWWHUD& H,float W,float K)
 		P.Box(Left-Its-12,Y-18,R-Left+Its+18,36,Hex(0x0B1114,.72f)); // the corner's shade no longer reaches here
 		P.Squeeze(Says,Left,Y,18,Left-L,Gift?Copper:Soft1,nullptr,2);
 		P.Cap(Key,R,Y,true,28);
+		Y+=18;
 	}
+	GoalsLow=Y;
 }
 // A new era: its name and what it lets the player make, across the top, out of the way of the view.
 void UGenesisSession::DrawEra(AWWHUD& H,float W,float K)

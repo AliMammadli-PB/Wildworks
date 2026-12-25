@@ -14,7 +14,7 @@ float UGenesisSession::DrawMachine(AWWHUD& H,const FGXUnit& U,float W,float K)
 	FGXPaint P(H,W,K);
 	const auto& Def=*S->Def(U.Kind);
 	const auto* Now=S->Recipe(U);
-	const float X0=W-456+24,X1=W-36-24,Wide=X1-X0,Top=400;
+	const float X0=W-456+24,X1=W-36-24,Wide=X1-X0,Top=FMath::Max(400.f,GoalsLow+14); // under the goals, however long they are
 	const float Pace=S->Pace(U);
 	const bool bMarked=Def.Seconds>0&&!UGenesisSave::Relay(U.Kind),bStore=UGenesisSave::Store(U.Kind),bCrate=UGenesisSave::Crate(U.Kind);
 	const FString Stands=Why(U),Min=GX("dəq","min","dk");

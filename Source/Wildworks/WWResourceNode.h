@@ -168,6 +168,7 @@ private:
 	FVector Pivot = FVector::ZeroVector, ArmLocal = FVector::ZeroVector; // the hinge the trunk goes over on, and the body's middle from it
 	TArray<FVector4> Spine; // the trunk above the cut as it has grown, in the tree's own space: where its middle runs and how thick it is
 	void Grow();
+	void Wear();
 	UPROPERTY() TArray<TObjectPtr<class UCapsuleComponent>> Posts; // what one walks into once it lies: along the spine
 	void Harden();
 	float TopSpeed = 0.f, Still = 0.f; // the crown's speed a frame ago; seconds the felled trunk has lain without moving

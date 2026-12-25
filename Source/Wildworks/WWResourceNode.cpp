@@ -182,6 +182,7 @@ bool AWWResourceNode::Hit(UWWInventoryComponent* Harvester, EWWTool Tool, FVecto
 	MulticastStruck(At, From);
 	const int32 Before = HitsLeft;
 	HitsLeft = Cuts.IsEmpty() ? HitsLeft - 1 : Left(); // it is not the count that fells it but the wood that is gone
+	if (RequiredTool == EWWTool::Pickaxe && HitsLeft > 0) Wear();
 	// A thick trunk answers on the way: softly at half and at three quarters.
 	if (RequiredTool == EWWTool::Axe && Hits > 10 && HitsLeft > 1)
 		for (int32 Mark : { Hits / 2, Hits / 4 }) if (Before > Mark && HitsLeft <= Mark) { Say(CrackSounds, GetActorLocation() + FVector(0, 0, 150), .22f, .85f, true); break; }
@@ -245,6 +246,16 @@ bool AWWResourceNode::Hit(UWWInventoryComponent* Harvester, EWWTool Tool, FVecto
 		if (FTimerHandle T; RegrowSeconds > 0.f) GetWorldTimerManager().SetTimer(T, this, &AWWResourceNode::Regrow, RegrowSeconds);
 	}
 	return true;
+}
+
+// A rock grows smaller with every blow, down to two thirds before the last one, and keeps its foot on the ground: it stood there whole and was gone.
+void AWWResourceNode::Wear()
+{
+	const double Part = 1. - .34 * (Hits - HitsLeft) / FMath::Max(Hits, 1);
+	const auto* Look = Mesh->GetStaticMesh();
+	const double Foot = Look ? (Look->GetBounds().Origin.Z - Look->GetBounds().BoxExtent.Z) * RestScale.Z : 0.;
+	SetActorScale3D(RestScale * Part);
+	SetActorLocation(RestLocation + FVector(0, 0, FMath::Min(Foot, 0.) * (1. - Part)));
 }
 
 // One of a set, never the one heard last, a little higher or lower and louder or softer each time.

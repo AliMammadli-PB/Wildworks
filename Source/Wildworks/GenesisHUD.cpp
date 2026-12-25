@@ -294,6 +294,12 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
 		static const bool bShown=FParse::Param(FCommandLine::Get(),TEXT("gxcompass")); // dev: the compass as if its key were held
 		auto* Own=Cast<APlayerController>(C->GetController());
 		const bool bCompass=Own&&(Own->IsInputKeyDown(WWKey("Page"))||bShown)&&!C->bBuild;
+		if(Numb>.02f) // the ice grows in from the edges, under everything that is to be read
+		{
+			static TWeakObjectPtr<UTexture2D> Ice;
+			if(!Ice.IsValid())Ice=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Genesis/UI/Frost.Frost"));
+			if(Ice.IsValid())H.DrawTexture(Ice.Get(),0,0,W*K,1080*K,0,0,1,1,FLinearColor(1,1,1,.85f*Numb),BLEND_Translucent);
+		}
 		if(MapUp<=0&&!bCompass)DrawGoals(H,W,K); // the map needs the corner for its title, and the wide compass its right end
 		const auto* Open=NextGoal();
   if(Open&&(Open->Item=="Station"||Open->Item=="Genesis")&&Station.IsValid())
@@ -344,7 +350,7 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
 		else if(auto* Node=Cast<AWWResourceNode>(Focus.Get());Node&&!Node->bSpent&&Pending!="Chop")
   {
    Msg=Node->RequiredTool==EWWTool::Pickaxe?
-    (C->Inventory->CountOf("Pick")?GX("E  basılı saxla","Hold E","E basılı tut"):GX("Külüng lazımdır: iş masasında düzəlt","Needs a pickaxe: make one at the workbench","Kazma gerekli: tezgahta yap"))+TEXT("   /   ")+Name(Node->Item)+FString::Printf(TEXT("   %d / %d"),Node->Hits-Node->HitsRemaining(),Node->Hits):
+    (C->Inventory->CountOf("Pick")?GX("Sol düymə ilə vur və ya E basılı saxla","Strike with the left button or hold E","Sol tuşla vur ya da E basılı tut"):GX("Külüng lazımdır: iş masasında düzəlt","Needs a pickaxe: make one at the workbench","Kazma gerekli: tezgahta yap"))+TEXT("   /   ")+Name(Node->Item)+FString::Printf(TEXT("   %d / %d"),Node->Hits-Node->HitsRemaining(),Node->Hits):
     Name(Node->Item)+TEXT("   /   ")+Name("Axe");
    if(TooFar(Node)&&(Node->RequiredTool!=EWWTool::Pickaxe||C->Inventory->CountOf("Pick")))Msg=Name(Node->Item)+GX("   /   Yaxınlaş","   /   Come nearer","   /   Yaklaş");
   }
@@ -453,12 +459,6 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
   HealthLast=Life;
   HealthFlash=FMath::Max(0.f,HealthFlash-Dt*2.4f);
   HealthTrail=FMath::Max(Life,HealthTrail-Dt*32.f*(1-HealthFlash));
-  if(Numb>.02f)
-  {
-   static TWeakObjectPtr<UTexture2D> Ice;
-   if(!Ice.IsValid())Ice=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Genesis/UI/Frost.Frost"));
-   if(Ice.IsValid())H.DrawTexture(Ice.Get(),0,0,W*K,1080*K,0,0,1,1,FLinearColor(1,1,1,.85f*Numb),BLEND_Translucent);
-  }
   if(C->HurtShow>0)
   {
    // Which side the blow came from: that edge of the screen goes red, and all of it when it came from nowhere, like a fall.

@@ -78,6 +78,7 @@ public:
 	void PoseBody(float Dt,const FTransform* Grip,const bool* Shown,const bool* OnShaft,bool Seen);
 	void MeasureHands(float& Held);
 	float HealthTrail=-1,HealthLast=-1,HealthFlash=0;
+	float GoalsLow=0; // where the goals in the corner end, on the 1080 screen: a machine's box stands under them
  float Curl[2]={0,0}; // how closed each hand is, 0 open to 1 round a tool
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> Veil; // rain or snow in the air
 	UPROPERTY() TObjectPtr<class UMaterialInstanceDynamic> VeilLook;

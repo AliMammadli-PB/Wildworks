@@ -1017,6 +1017,7 @@ void UGenesisSession::Tick(float Dt)
 		return;
 	}
 	Average=FMath::Lerp(Average,Dt,FMath::Min(.2f,Dt*3));
+	if(!Title)UWWUserSettings::Get()->Tally();
 #if !UE_BUILD_SHIPPING
  if(NoSave&&bPlaced&&FParse::Param(FCommandLine::Get(),TEXT("gxgripqa")))
  {

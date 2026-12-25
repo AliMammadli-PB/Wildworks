@@ -47,9 +47,13 @@ static int32 ScreenHz()
 }
 // The frames to hold on such a screen, among those the menu offers. A strong card held 60 on a screen of 240 before.
 static int32 HoldFor(int32 Most) { const int32 Hz = ScreenHz(); return FMath::Min(Most, Hz >= 119 ? 120 : Hz >= 85 ? 90 : 60); }
+// A screen of 60 throws made-up frames away, and making them costs drawn ones: there they rest. The choice stays in the menu and the file.
+static bool SlowScreen() { return ScreenHz() < 85; }
 static bool HasDLSS() { return IConsoleManager::Get().FindConsoleVariable(TEXT("r.NGX.DLSS.Enable")) != nullptr; }
 // Made-up frames need an RTX 40 or 50; only these are given them unasked.
 static bool MakesFrames() { return IConsoleManager::Get().FindConsoleVariable(TEXT("r.Streamline.DLSSG.Enable")) && (GRHIAdapterName.Contains(TEXT("RTX 40")) || GRHIAdapterName.Contains(TEXT("RTX 50"))); }
+
+static int32 PresetLevel(const UGameUserSettings* S);
 
 static void GeometryDetail(const UWWUserSettings* Settings)
 {
@@ -143,6 +147,23 @@ bool UWWUserSettings::Strain(float FPS, float Could, bool bMore, bool bFull)
 	if (Eased != Measured && (Eased < 0 ? Measured >= 0 : Stood >= 600)) { Measured = Eased; SaveSettings(); } // five minutes are no passing slowness
 	return false;
 }
+// Once a minute: what the game really ran at, and how it was drawn. Without it the log of an hour's play told the first five seconds.
+void UWWUserSettings::Tally()
+{
+	static double Was = 0, Since = 0;
+	static TArray<float> Took;
+	const double Now = FPlatformTime::Seconds();
+	if (Was > 0 && Now - Was < 5) Took.Add(float((Now - Was) * 1000)); else { Took.Reset(); Since = Now; } // the first frame, or back from the title
+	Was = Now;
+	if (Now - Since < 60 || Took.Num() < 100) return;
+	Took.Sort();
+	const int32 Slow = Took.Num() / 100;
+	double All = 0, Worst = 0;
+	for (int32 I = 0; I < Took.Num(); ++I) { All += Took[I]; if (I >= Took.Num() - Slow) Worst += Took[I]; }
+	UE_LOG(LogTemp, Display, TEXT("WW minute: %.0f fps, 1%% low %.0f, longest %.0f ms, card %.1f ms now, %.0f %% of %d lines, preset %d, DLSS %d, made-up frames %d, holds %d, screen %d Hz"),
+		1000 * Took.Num() / All, 1000 * Slow / Worst, Took.Last(), FPlatformTime::ToMilliseconds(RHIGetGPUFrameCycles()), AdaptiveScale, DrawnLines(this), Eased < 0 ? PresetLevel(this) : Eased, DLSS, SlowScreen() ? 0 : FrameGen, AdaptiveFPS, ScreenHz());
+	Took.Reset(); Since = Now;
+}
 void UWWUserSettings::Adapt(float FPS)
 {
 	auto* SP = IConsoleManager::Get().FindConsoleVariable(TEXT("r.ScreenPercentage"));
@@ -151,7 +172,7 @@ void UWWUserSettings::Adapt(float FPS)
 	Mine *= FMath::Clamp(Fine, 100, 200) / 100.f; // the upscaler gathers up to twice the screen's width and height
 	if (auto* Gen = IConsoleManager::Get().FindConsoleVariable(TEXT("r.Streamline.DLSSG.Enable")))
 	{
-		const int32 Frames = FMath::Clamp(FrameGen, 0, 3);
+		const int32 Frames = SlowScreen() ? 0 : FMath::Clamp(FrameGen, 0, 3);
 		if (Gen->GetInt() != (Frames > 0)) Gen->Set(Frames > 0 ? 1 : 0, ECVF_SetByGameSetting);
 		if (auto* Count = IConsoleManager::Get().FindConsoleVariable(TEXT("r.Streamline.DLSSG.FramesToGenerate")); Count && Frames) Count->Set(Frames, ECVF_SetByGameSetting);
 		if (auto* Reflex = IConsoleManager::Get().FindConsoleVariable(TEXT("t.Streamline.Reflex.Enable")); Reflex && Frames) Reflex->Set(1, ECVF_SetByGameSetting); // made-up frames add delay; Reflex takes it back
@@ -603,7 +624,7 @@ static void Describe(TArray<FWWSettingRow>& Rows)
 	Mute(TEXT("Resolution"), [S]() -> const TCHAR* { return S()->GetFullscreenMode() == EWindowMode::WindowedFullscreen ? TEXT("Borderless always has the screen's own size. Choose fullscreen or windowed to change it.") : nullptr; });
 	Mute(TEXT("Resolution scale"), [S, Has]() -> const TCHAR* { return S()->DLSS && Has(TEXT("r.NGX.DLSS.Enable")) ? TEXT("DLSS sets it now. Turn DLSS off to set it yourself.") : nullptr; });
 	Mute(TEXT("DLSS"), [Has]() -> const TCHAR* { return Has(TEXT("r.NGX.DLSS.Enable")) ? nullptr : TEXT("It needs an NVIDIA RTX card and its driver."); });
-	Mute(TEXT("Frame generation"), [Has]() -> const TCHAR* { return Has(TEXT("r.Streamline.DLSSG.Enable")) ? nullptr : TEXT("It needs an NVIDIA RTX card and its driver."); });
+	Mute(TEXT("Frame generation"), [Has]() -> const TCHAR* { return !Has(TEXT("r.Streamline.DLSSG.Enable")) ? TEXT("It needs an NVIDIA RTX card and its driver.") : SlowScreen() ? TEXT("Windows shows only about 60 pictures a second on this screen, so more could not be seen. Raise it in Windows under Display, Advanced display, if the screen can do more, and start the game again.") : nullptr; });
 	Mute(TEXT("Voice language"), []() -> const TCHAR* { return UWWUserSettings::Recorded(0) || UWWUserSettings::Recorded(2) ? nullptr : TEXT("Only Azerbaijani has been recorded so far."); });
 	Mute(TEXT("Motion blur"), [S]() -> const TCHAR* { return S()->GetPostProcessingQuality() < 1 ? TEXT("Post-processing at low leaves it out.") : nullptr; });
 	Row(TEXT("Window mode"))->bAsk = Row(TEXT("Resolution"))->bAsk = true;

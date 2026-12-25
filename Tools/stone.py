@@ -31,15 +31,20 @@ float2 q=P.xy+P.z*float2(.73,.41), qx=DX.xy+DX.z*float2(.73,.41), qy=DY.xy+DY.z*
 float3 fine=Nz.SampleGrad(NzSampler,q/310,qx/310,qy/310).rgb;
 float3 col=Col, n=normalize(NW); float ao=lerp(1,Arm.r,Shade), rough=saturate(Arm.g*Rough);
 float3 k=pow(abs(N)+1e-3,4); k/=k.x+k.y+k.z;
-float bed=saturate(1.5-Depth/700)*Bed;   // whole to three and a half metres, gone by ten and a half: from farther off its two metres would show again and again
+float bed=saturate(1.5-Depth/700)*Bed;   // whole to three and a half metres, gone by ten and a half
 [branch] if(bed>.01)
 {
-  bed*=lerp(1,smoothstep(.36,.56,Nz.SampleGrad(NzSampler,q/900+.3,qx/900,qy/900).r),saturate((Depth-150)/350));   // from five metres on in places only, a yard or two wide
+  // from close by all of it; from farther off only in places a yard or two wide, and only on the dark bare stone: over pale lichen and green its cracks look drawn on
+  float bare=(1-smoothstep(.12,.26,dot(col,float3(.3,.6,.1))))*(1-smoothstep(.04,.16,(col.g-col.r)/(col.g+col.r+.01))), some=smoothstep(.36,.56,Nz.SampleGrad(NzSampler,q/900+.3,qx/900,qy/900).r);
+  bed*=lerp(.6+.4*bare,bare*some,saturate((Depth-150)/350));
   const float z=200.;
-  float3 dx=DX/z, dy=DY/z, w=P/z;   // on a wall its layers lie level, as the sea laid them: the picture's own down is down
+  float3 dx=DX/z, dy=DY/z, w=P/z;   // by the world, not by the model: its layers lie level on every wall, as the sea laid them. The picture's own down is down
   // every two metres of height begin at another place along the wall, or the same crack would stand above itself; the cut runs in a bed's own dark joint
   float2 lay=frac(sin(floor(-w.z-.163)*float2(12.99,78.23))*float2(437.6,358.5));
-  float4 x=L.SampleGrad(LSampler,float2(w.y+lay.x,-w.z),float2(dx.y,-dx.z),float2(dy.y,-dy.z)), y=L.SampleGrad(LSampler,float2(w.x+lay.y,-w.z),float2(dx.x,-dx.z),float2(dy.x,-dy.z)), t=L.SampleGrad(LSampler,w.xy+.71,dx.xy,dy.xy);
+  float4 x=0, y=0, t=0; float2 e=float2(w.y+lay.x,-w.z), ex=float2(dx.y,-dx.z), ey=float2(dy.y,-dy.z), s=float2(w.x+lay.y,-w.z), sx=float2(dx.x,-dx.z), sy=float2(dy.x,-dy.z);
+  float whole=saturate((420-Depth)/120);   // the large stepped cracks: gone by 4.2 m, where one would see the same one twice
+  [branch] if(whole>.001) { x+=whole*L.SampleGrad(LSampler,e,ex,ey); y+=whole*L.SampleGrad(LSampler,s,sx,sy); t+=whole*L.SampleGrad(LSampler,w.xy+.71,dx.xy,dy.xy); }
+  [branch] if(whole<.999) { x+=(1-whole)*L2.SampleGrad(L2Sampler,e,ex,ey); y+=(1-whole)*L2.SampleGrad(L2Sampler,s,sx,sy); t+=(1-whole)*L2.SampleGrad(L2Sampler,w.xy+.71,dx.xy,dy.xy); }
   float2 h=x.ba*k.x+y.ba*k.y+t.ba*k.z; float2 a=x.rg*2-1, b=y.rg*2-1, c=t.rg*2-1;
   col*=lerp(1,h.x*2,bed)*lerp(1,exp2((h.y-.5)*float3(1,0,-1)),bed); rough=saturate(rough+(h.x-.5)*.25*bed); ao*=lerp(1,saturate(.35+h.x*1.4),bed*.6);
   n=normalize(n+bed*(float3(0,a.x,-a.y)*k.x+float3(b.x,0,-b.y)*k.y+float3(c,0)*k.z));
@@ -104,7 +109,7 @@ def look(first):
             'Col': (tint, ''), 'Arm': (arm, 'RGB'), 'GC': (ground, 'BaseColor'), 'GN': (ground, 'Normal'), 'GR': (ground, 'Roughness'), 'GZ': (height, 'WorldHeight'), 'Wet': (rain_fx.wetness(m), ''),
             'G1': (obj('ground1', ST.SAMPLERTYPE_LINEAR_COLOR), ''), 'G2': (obj('ground2', ST.SAMPLERTYPE_LINEAR_COLOR), ''), 'Nz': (obj('noise', ST.SAMPLERTYPE_MASKS), ''), 'C': (obj('c', ST.SAMPLERTYPE_COLOR), ''), 'B': (obj('n', ST.SAMPLERTYPE_NORMAL), ''), 'A': (obj('arh', ST.SAMPLERTYPE_LINEAR_COLOR), ''),
             'F': (node(m, u.MaterialExpressionTextureObject, texture=detail_import.picture('rock'), sampler_type=ST.SAMPLERTYPE_LINEAR_COLOR), ''),
-            'L': (node(m, u.MaterialExpressionTextureObject, texture=detail_import.picture('cliff'), sampler_type=ST.SAMPLERTYPE_LINEAR_COLOR), ''), 'Bed': (number('Bed', 0.), ''),
+            'L': (node(m, u.MaterialExpressionTextureObject, texture=detail_import.picture('cliff'), sampler_type=ST.SAMPLERTYPE_LINEAR_COLOR), ''), 'L2': (node(m, u.MaterialExpressionTextureObject, texture=detail_import.picture('cliff_far'), sampler_type=ST.SAMPLERTYPE_LINEAR_COLOR), ''), 'Bed': (number('Bed', 0.), ''),
             'Foot': (number('Foot', 16.), ''), 'Moss': (number('Moss', .8), ''), 'Detail': (number('Detail', .5), ''), 'Rough': (number('Rough', 1.), ''), 'Shade': (number('Shade', 1.), ''), 'Metal': (number('Metal', 0.), '')}
     c = custom(m, STONE, KIND.CMOT_FLOAT3, list(pins), [('Nor', KIND.CMOT_FLOAT3), ('Arh', KIND.CMOT_FLOAT3)])
     for n, (e, out) in pins.items(): link(e, c, n, out)

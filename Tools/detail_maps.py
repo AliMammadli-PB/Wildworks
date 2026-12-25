@@ -82,6 +82,8 @@ def pack(name, at):
     Image.fromarray((np.clip(np.dstack([.5 - gx * z / 2, .5 - gy * z / 2, h - h.mean() + .5, r]), 0, 1) * 255 + .5).astype(np.uint8)).save(ART / f'{name}.png')
     print(f'{name}: {wide} cm wide, {deep} mm deep, leans {np.degrees(np.arccos(z)).mean():.0f} degrees on average, at most {np.degrees(np.arccos(z.min())):.0f}')
 
+CRACKS = (((-30, 556, 26), (100, 545, 40), (150, 478, 48), (250, 448, 38), (320, 405, 34), (415, 392, 34), (455, 350, 34), (545, 340, 34)), ((545, 340, 34), (550, 280, 40), (530, 210, 75), (575, 150, 70), (690, 130, 48)), ((565, 150, 40), (572, 40, 24)),
+          ((720, 962, 26), (850, 945, 28), (960, 925, 28), (1050, 893, 34), (1085, 870, 34), (1130, 800, 34), (1150, 720, 40), (1165, 640, 34)), ((590, 685, 24), (625, 800, 28)), ((98, 285, 24), (130, 385, 20)))   # the large ones of dark_rock_02 on 1024: x, y, how wide
 def cliff(at):
     """2 m of a scanned cliff: red and green the normal (DirectX), blue how light against its middle (.5), alpha how rusty (.5). The colour itself stays the model's own."""
     import numpy as np
@@ -91,7 +93,21 @@ def cliff(at):
     low = lambda x: np.fft.ifft2(np.fft.fft2(x) * np.exp(-2 * (np.pi * .16 * N) ** 2 * (f[:, None] ** 2 + f[None] ** 2))).real
     light = light / low(light); warm = warm - low(warm)   # nothing slower than a yard, or its two metres would show again and again
     n[..., 1] = 1 - n[..., 1]; n[..., :2] -= n[..., :2].mean((0, 1)) - .5
-    Image.fromarray((np.clip(np.dstack([n[..., :2], light / light.mean() / 2, .5 + warm / 2]), 0, 1) * 255 + .5).astype(np.uint8)).save(ART / 'cliff.png')
+    a = np.clip(np.dstack([n[..., :2], light / light.mean() / 2, .5 + warm / 2]), 0, 1); Image.fromarray((a * 255 + .5).astype(np.uint8)).save(ART / 'cliff.png')
+    # and once more for the farther eye, half as large and without its large stepped cracks: six of the same in one view were seen at once.
+    # Each is covered with what lies beside it at the same height, so that the beds run on level
+    from PIL import ImageDraw, ImageFilter
+    M = 1024; a = a.reshape(M, 2, M, 2, 4).mean((1, 3)); out = a.copy(); every = np.zeros((M, M), np.float32); masks = []
+    for way in CRACKS:
+        im = Image.new('L', (3 * M, 3 * M)); d = ImageDraw.Draw(im)
+        for (x, y, r), (X, Y, R) in zip(way, way[1:]):
+            for t in np.linspace(0, 1, 40): u, v, w = x + (X - x) * t + M, y + (Y - y) * t + M, r + (R - r) * t; d.ellipse((u - w, v - w, u + w, v + w), fill=255)
+        m = np.asarray(im.filter(ImageFilter.GaussianBlur(7)), np.float32) / 255; m = m.reshape(3, M, 3, M).max((0, 2)); masks.append(m); every = np.maximum(every, m)
+    for m in masks:
+        rim = (m > .05) & (m < .6); cost = {s: 4 * (np.roll(every, s, 1) * m).sum() / m.sum() + np.abs(np.roll(a, s, 1) - a)[rim].mean() * 6 for s in range(120, M - 119, 8)}; s = min(cost, key=cost.get)
+        out += (np.roll(a, s, 1) - out) * m[..., None]; print(f'a crack covered from {s} px beside it, {100 * (np.roll(every, s, 1) * m).sum() / m.sum():.0f} % of that is a crack too')
+    out[..., 2] = np.where(out[..., 2] > .5, .5 + .15 * np.tanh((out[..., 2] - .5) / .15), out[..., 2])   # nor its few white spots
+    out[..., :2] -= out[..., :2].mean((0, 1)) - .5; Image.fromarray((np.clip(out, 0, 1) * 255 + .5).astype(np.uint8)).save(ART / 'cliff_far.png')
 
 
 if __name__ == '__main__':

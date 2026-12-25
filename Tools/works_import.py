@@ -95,7 +95,9 @@ def shining():
     for a, p in ((glow, P.MP_EMISSIVE_COLOR), (skin, P.MP_BASE_COLOR), (rough, P.MP_ROUGHNESS)): assert lib.connect_material_property(a, '', p), p
     lib.recompile_material(m); eal.save_loaded_asset(m, False); return m
 wears['Glow'] = shining()
-kin = {'MinerWheel', 'PressRam', 'PressGuard', 'SmelterStream', 'SmelterBars', 'SmelterGate'}   # cut out of another model and wearing its sheet
+arms = {f'Big{part}{side}' for part in ('Turret', 'Arm', 'Fore', 'Grip', 'Held') for side in 'AB'}   # the two robots of the big assembler
+gen = {f'FuelGen{part}' for part in ('FanA', 'FanB', 'Wheel', 'Flap', 'Ready', 'Run', 'Beacon')}   # what turns, lifts and shines on the big generator
+kin = {'MinerWheel', 'PressRam', 'PressGuard', 'SmelterStream', 'SmelterBars', 'SmelterGate', 'AssemblerBigCell'} | arms | gen   # cut out of another model and wearing its sheet
 names = [f.stem[3:] for f, where in files if where == works and f.stem[3:] not in kin]; mother = material(names[0], works) if names else None
 rich = {f.stem[3:] for f, where in files if where == works and grained(f)}; finer = material(names[0], works, grain=skin()) if rich else None   # the sheet of a machine of twelve metres is coarse from near: these have the grain over it
 for name in names: # one material, and a child of it for each machine
@@ -104,7 +106,7 @@ for name in names: # one material, and a child of it for each machine
     wears[name] = mi = tools.create_asset(f'MI_{name}', works, u.MaterialInstanceConstant, u.MaterialInstanceConstantFactoryNew()); lib.set_material_instance_parent(mi, finer if name in rich else mother)
     for k in ('Color', 'Normal', 'ORM'): lib.set_material_instance_texture_parameter_value(mi, k, pic[f'{name}_{k}'])
     eal.save_loaded_asset(mi, False)
-no_touch = {'Drill', 'MinerHead', 'MinerAuger', 'MinerWheel', 'PressRam', 'PressGuard', 'SmelterStream', 'SmelterBars', 'SmelterGate', 'Beam', 'Rotor', 'Grab', 'Blades', 'Plug', 'LiftSeg'}   # these move, or hang where one walks; the rest is walked into as it is
+no_touch = {'Drill', 'MinerHead', 'MinerAuger', 'MinerWheel', 'PressRam', 'PressGuard', 'SmelterStream', 'SmelterBars', 'SmelterGate', 'Beam', 'Rotor', 'Grab', 'Blades', 'Plug', 'LiftSeg', 'LiftHead', 'OilCrank', 'OilArms', 'OilRod', 'AsmTurret', 'AsmUpper', 'AsmFore', 'AsmHand'} | arms | gen   # these move, or hang where one walks; the rest is walked into as it is
 sms, n = u.get_editor_subsystem(u.StaticMeshEditorSubsystem), 0
 for a in found:
     if kind_of(a) != 'StaticMesh': continue

@@ -23,6 +23,7 @@ touches or was asked to touch. This file states facts found; it is not legal adv
 - `GX_Bag` (`Art/blender/bag.py`): our own shape; surfaces drawn by the script or CC0 (Poly Haven linen and leather). Not the survival character's rucksack.
 - `GX_OutcropClay` (`Art/blender/clay.py`): our own shape; surfaces mud_cracked_dry_riverbed_002 and brown_mud_03 (Poly Haven, CC0).
 - `GX_Shingle1-7`, `GX_Scree1-5` (`Art/blender/stonebeds.py`): our own shapes, the shingle's relief raised from the height picture; surfaces from Poly Haven `ganges_river_pebbles` and `rock_face_03`, the rubble toned after `rocks_ground_09` (CC0).
+- `Art/skin/` (`Art/blender/skin.py`), worn by the machines: masks and grains made from ambientCG Metal009, Metal016, Metal046B, Metal049A, Metal055A, Metal061B, Rubber004, Concrete034, PaintedMetal004 (all CC0).
 - `GX_Tree_*` (`Art/blender/species.py`): our own shapes; leaves cut from ambientCG LeafSet001-030, bark from ambientCG Bark001-016, all CC0; birch and palm bark and snow are our own pictures.
 - `GX_BlueCup`, `GX_Badge*`, `GX_TapeBox`, `GX_TapeShutter`, `GX_WageEnvelope`, `GX_HandCounter` (`Art/blender/story.py`): our own shapes, drawings and lettering; steel and wood from Poly Haven (CC0). `GX_Boot`: Poly Haven `rubber_boots`, `GX_WorkGlove`: Poly Haven `garden_gloves_01` (both CC0), repainted, the maker's word on the boot taken out.
 
@@ -388,3 +389,12 @@ Our own drawing; colour from Poly Haven brown_mud_03 (CC0).
 
 - `BarlowCondensed-Medium/SemiBold/Bold.ttf`: Barlow Condensed (The Barlow Project Authors, https://github.com/jpt/barlow), SIL Open Font License 1.1. The licence lies beside the files and in `Content/Genesis/Licenses/THIRD_PARTY.txt`.
 - `Title.jpg`: made by the game's owner with ChatGPT, 24 December 2026. Cut to 16:9 and enlarged from 1672 x 941 to 2560 x 1440; nothing in it is redrawn.
+
+## Large generator: start, loop, stop (Tools/generator_audio.py, 2026-12-25)
+`Art/audio/real/gen_start_000.flac`, `LoopGenBig.flac` and `gen_stop_000.flac` from the recordings in `Art/audio/src/generator`. Every one is CC0 1.0, read on its page on 2026-12-25; the hum of the mains is made in the script.
+- LoopFuelGen.flac: "G40-14-Diesel Engine", https://archive.org/details/GOLD_TAPE_40_Motors (USC / Sunset Editorial)
+- loop_generator_1.mp3: "Generator (loop)" by YCbCr, https://opengameart.org/content/generator-loop
+- fan_interval.wav: "(defect) motor loop" by qubodup, https://opengameart.org/content/defect-motor-loop
+- qubodup-edev.flac: "Electronic device loop" by qubodup, https://opengameart.org/content/electronic-device-loop
+- sfx100v2_*.ogg: "100 CC0 SFX #2" by rubberduck, https://opengameart.org/content/100-cc0-sfx-2
+- switch_01, slam_03, door_close_03.ogg: "100 CC0 SFX" by rubberduck, https://opengameart.org/content/100-cc0-sfx

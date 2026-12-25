@@ -13,7 +13,7 @@
 // and nobody who is busy building has to eat more than once in three quarters of an hour.
 static constexpr float GXHotMeal=480;
 // The bites, in seconds after the food came up, and how long all of it takes.
-static constexpr float GXBiteAt[]={.75f,1.4f,2.05f},GXMealLong=2.75f;
+static constexpr float GXBiteAt[]={.4f,1.05f,1.7f},GXMealLong=2.4f; // the first at once: who has clicked waits for it
 static bool GXRoasted(FName K){return K=="Roast"||K=="FishRoast";}
 static bool GXCharred(FName K){return K=="Burnt"||K=="FishBurnt";}
 
@@ -57,7 +57,7 @@ void UGenesisSession::Eat(FName What,int32 Most)
 	if (What=="DriedMeat") S->Fed=900;
 	Feedback((Eaten>1?FString::Printf(TEXT("%d   "),Eaten):FString())+Name(What)+FString::Printf(TEXT("   +%.0f"),Eaten>1?S->Food-Before:M->Food)+(bRaw?GX("   Çiy ət mədəni ağrıdır, tonqalda qızart","   Raw meat makes you sick, roast it","   Çiğ et mideyi bozar, ateşte kızart"):GXRoasted(What)?GX("   Güc gəldi: 8 dəqiqə alət cəld işləyir, yara tez sağalır","   Strength: for 8 minutes tools work quicker and wounds close faster","   Güç geldi: 8 dakika alet hızlı çalışır, yara çabuk kapanır"):GXCharred(What)?GX("   Yanıb, az doyurur. Əti tonqalda çox saxlama","   Burnt, it fills little. Do not leave meat on the fire too long","   Yanmış, az doyurur. Eti ateşte çok bırakma"):FString()));
 	if (GXRoasted(What)) ToastTime=5;
-	bEating=true;EatItem=What;EatFor=0;
+	bEating=true;EatItem=What;EatFor=0;EatLife=C->Health;
 }
 void UGenesisSession::EatChosen()
 {
@@ -77,15 +77,16 @@ void UGenesisSession::EatTick(float Dt)
 	if (bEating)
 	{
 		const bool bBusy=(Action>0&&Pending!="Craft")||C->bBuild||bMap||bNote;
-		if (!Alive()||C->bSwim||Aboard||Driving>=0||Sleep>0||(bBusy&&EatFor>0)) bEating=false;
+		if (!Alive()||C->bSwim||Aboard||Driving>=0||Sleep>0||(bBusy&&EatFor>0)||C->Health<EatLife-4) bEating=false; // who is bitten drops the food and has his hands free
 		else if (!bBusy&&!IsModal())
 		{
 			const float Was=EatFor;
 			EatFor+=Dt;
-			for (float At1:GXBiteAt) if (Was<At1&&EatFor>=At1) Clatter(TEXT("eat"),3,TEXT("pickup"),3,C->Camera->GetComponentLocation()-FVector(0,0,12),.6f,1.f,false);
+			for (float At1:GXBiteAt) if (Was<At1&&EatFor>=At1) Clatter(TEXT("eat"),3,TEXT("pickup"),3,C->Camera->GetComponentLocation()-FVector(0,0,12),.95f,1.f,false);
 			if (EatFor>=GXMealLong) bEating=false;
 		}
 	}
+	EatLife=C->Health;
 	const bool bOut=bEating&&EatFor>0;
 	EatUp=FMath::FInterpTo(EatUp,bOut?1.f:0.f,Dt,bOut?14.f:7.f);
 	if (!bOut&&EatUp<.002f) EatUp=0;
@@ -101,7 +102,7 @@ bool UGenesisSession::PoseMeal(FTransform& Hand,UStaticMeshComponent* Shown)
 		if (Off<1) Bite1=FMath::Max(Bite1,FMath::SmoothStep(0.f,1.f,1-Off));
 		if (EatFor>=At1) Bitten1++;
 	}
-	const float Below=1-FMath::SmoothStep(0.f,.4f,EatFor)+FMath::SmoothStep(GXMealLong-.4f,GXMealLong-.05f,EatFor);
+	const float Below=1-FMath::SmoothStep(0.f,.25f,EatFor)+FMath::SmoothStep(GXMealLong-.4f,GXMealLong-.05f,EatFor);
 	const bool bStick=M->Grip>10;
 	const FVector Rest1=bStick?FVector(34,-15,-20):FVector(31,-11,-15),Lips=bStick?FVector(27,-13,-28):FVector(20,-5,-17);
 	const FVector P1=FMath::Lerp(Rest1,Lips,double(Bite1))-FVector(0,0,34*Below)+FVector(0,-C->Sway.X*.4,C->Sway.Y*.4);

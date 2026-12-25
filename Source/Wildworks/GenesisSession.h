@@ -161,6 +161,7 @@ public:
 	float EdgeAt=0, BiteAt=0; // how far through the blow the edge was last frame, and where it bit
 	int32 SwingId=0; // every swing has its own number: one swing, one bite
 	float Pull=0, Queued=0;
+	bool bHoldSpent=false,bWasWindow=false; // the button that is down was pressed in a window, or he has eaten since: it strikes again only after it was let go
 	bool bStruck=false, bSwished=false;
 	FName Swung;
 	TWeakObjectPtr<const AActor> Barred; // what else the edge met in this swing
@@ -329,6 +330,7 @@ public:
 	bool bEating=false;
 	FName EatItem;
 	float EatFor=0,EatUp=0;
+	float EatLife=0; // his health a frame ago
 	FVector EatAlong=FVector::UpVector; // the way the stick in the left hand points, seen from the eyes
 	void Hunt(class AWWAnimal* A);
 	bool Prey(FVector Eye,FVector Way,double Far); // strikes the animal that stands in the way of a blow

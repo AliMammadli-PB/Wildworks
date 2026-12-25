@@ -29,7 +29,7 @@ def tell(mesh, k, change):   # the properties of a body, as the engine writes th
         new[name] = text if isinstance(want, dict) else want
     skel.set_lod_properties(mesh, k, new)
 def plain(mesh, k): tell(mesh, k, {'ReductionSettings': {'NumOfTrianglesPercentage': '1.000000', 'NumOfVertPercentage': '1.000000', 'BaseLOD': k}})   # nothing is taken off a body that is light already
-def starts(mesh): return [round(float(b.get_editor_property('screen_size')), 3) for b in skel.list_lods(mesh)]
+def starts(mesh): return [round(float(b.get_editor_property('screen_size')), 3) for b in skel.list_lo_ds(mesh)]
 def by_import(mesh, k, f, where):
     if skel.get_lod_count(mesh) > k: skel.remove_lods(mesh, list(range(k, skel.get_lod_count(mesh))))
     skel.import_lod(mesh, k, str(f))

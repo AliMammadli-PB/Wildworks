@@ -89,4 +89,10 @@ private:
 	int32 Drank = -1;                    // the day it last went
 	float Shy = 0.f;    // seconds before it dares again
 	float Lying = 0.f;  // seconds since it died
+	void Lie(float Dt);  // dead: it settles on the ground as it is there, and is gone after a while
+	bool Slump();        // the clip has laid it down, from here on its weight does. False: it has no body for that
+	void Stiffen(float Hold);
+	int32 Limp = 0;      // 0 the clip has it, 1 its weight, 2 it lies for good
+	float Quiet = 0.f;   // seconds that nothing in it has moved
+	FTransform Stood;    // how the body hangs on the actor, to go back to
 };

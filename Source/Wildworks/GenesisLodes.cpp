@@ -72,6 +72,17 @@ namespace WWLode
 		const bool Holds=T>.07&&T<.45;
 		if (auto* M=V.Lumps[Side*5+4].Get();M&&M->GetVisibleFlag()!=Holds) M->SetVisibility(Holds);
 	}
+	// The big oil well: how far its beam leans while the crank stands at T (Art/blender/crankturn.py, pose). The arms reach from the pin of the crank to the tail
+	// of the beam; Pin and Tail are where those are, x and z.
+	static double Beam(double T,FVector2D& Pin,FVector2D& Tail)
+	{
+		constexpr double Hub=504,TailX=-116,TailZ=-40,Reach=348;
+		Pin=FVector2D(-84-32*FMath::Cos(T),116+32*FMath::Sin(T));
+		const double Dz=Pin.Y-Hub,D=FMath::Sqrt(Pin.X*Pin.X+Dz*Dz),R=FMath::Sqrt(TailX*TailX+TailZ*TailZ);
+		const double At=FMath::Atan2(Dz,Pin.X)-FMath::Acos(FMath::Clamp((R*R+D*D-Reach*Reach)/(2*R*D),-1.,1.));
+		Tail=FVector2D(R*FMath::Cos(At),Hub+R*FMath::Sin(At));
+		return FMath::FindDeltaAngleRadians(FMath::Atan2(TailZ,TailX),At); // more than nought: the head is up
+	}
 	const FVector Ram(0,0,162),Guard(0,96,208),Melt(110,0,98),Mould(135,0,62),Bars(113,0,62.6); // where they rest, as Art/blender/bigworks.py cuts them off
 }
 
@@ -94,9 +105,25 @@ const UGenesisSession::FGXLarge* UGenesisSession::Large(FName K)
 		{"FuelGen","FuelGenBig",404,FVector(0,205,112),FVector(296,-58,452),1.6f,{44,64,-118}},{"CoalGen","CoalGenBig",346,FVector(0,205,112),FVector(-20,-136,808),1.6f,{10,-75,-160}},
 		{"Bio","BioGenBig",406,FVector(40,205,112),FVector(366,-120,440),1.4f,{118,64,-64}},{"Fusion","FusionBig",446,FVector(100,315,112),FVector::ZeroVector,1,{40,64,-64}},
 		// the batteries: no belt goes to them
-		{"Battery","BatteryBig",0,FVector(23,82,112),FVector::ZeroVector},{"BatteryS","BatterySBig",0,FVector(24,104,112),FVector::ZeroVector}};
+		{"Battery","BatteryBig",0,FVector(23,82,112),FVector::ZeroVector},{"BatteryS","BatterySBig",0,FVector(24,104,112),FVector::ZeroVector},
+		// the synthesiser, the servers, the oil well, the pump, the tank and the wind turbine: their sockets stand at the edge of the skid
+		{"Synth","SynthBig",150,FVector(130,186,112),FVector::ZeroVector},{"Server","ServerBig",150,FVector(130,186,112),FVector::ZeroVector},{"OilRig","OilRigBig",230,FVector(212,142,112),FVector::ZeroVector},
+		{"Pump","PumpBig",150,FVector(134,142,112),FVector::ZeroVector},{"Tank","TankBig",150,FVector(134,-142,112),FVector::ZeroVector,1,{0,66.5,-66.5},154},{"Windmill","WindmillBig",0,FVector(-104,92,112),FVector::ZeroVector}};
 	for (const auto& L:List) if (L.Kind==K) return &L;
 	return nullptr;
+}
+// Art/blender: each piece is drawn round the point it turns about, and here is where that lies on its machine.
+TConstArrayView<UGenesisSession::FGXPiece> UGenesisSession::Pieces()
+{
+	static const FVector O=FVector::ZeroVector;
+	static const FGXPiece List[]={
+		{"Synth","SynthReady",O,false},{"Synth","SynthRun",O,false},{"Synth","SynthHead",FVector(-27,0,172),true},{"Synth","SynthFanA",FVector(-52,-34,351),false},{"Synth","SynthFanB",FVector(52,-34,351),false},{"Synth","SynthGlass",O,false},
+		{"Server","ServerReady",O,false},{"Server","ServerRun",O,false},{"Server","ServerCarriage",FVector(-8,61,118),false},{"Server","ServerFanA",FVector(-105,-12,259),false},{"Server","ServerFanB",FVector(-35,-12,259),false},{"Server","ServerFanC",FVector(35,-12,259),false},{"Server","ServerFanD",FVector(105,-12,259),false},{"Server","ServerGlass",O,false},
+		{"OilRig","OilRigReady",O,false},{"OilRig","OilRigRun",O,false},{"OilRig","OilRigCrank",FVector(-84,0,116),true},{"OilRig","OilRigArms",FVector(-116,0,464),true},{"OilRig","OilRigBeam",FVector(0,0,504),true},{"OilRig","OilRigRod",FVector(116,0,0),true},
+		{"Pump","PumpReady",O,false},{"Pump","PumpRun",O,false},{"Pump","PumpShaft",FVector(-46,22,149),false},{"Pump","PumpFan",FVector(-46,22,315),false},
+		{"Tank","TankReady",O,false},{"Tank","TankRun",O,false},{"Tank","TankPointer",FVector(134,119,90),false},
+		{"Windmill","WindReady",O,false},{"Windmill","WindRun",O,false},{"Windmill","WindRotor",FVector(146,0,1198),true},{"Windmill","WindBeacon",O,false}};
+	return List;
 }
 // The foundation of a longer one goes deeper.
 double UGenesisSession::Rests(FName Look) const
@@ -383,6 +410,14 @@ void UGenesisSession::DressWorks(const FGXUnit& U,FGXVisual& V)
 		for (int32 I=1;I<6;I++) Set(V.Lumps[I+1],FName(*FString::Printf(TEXT("%sCharge%d"),Its,I)),FVector::ZeroVector);
 		V.Pace=0;V.Newest=-99;V.Drill=U.Fuel;
 	}
+	if (Kitted(U))
+	{
+		for (const auto& P:Pieces()) if (P.Of==U.Kind) {auto& M=V.Lumps.AddDefaulted_GetRef();Set(M,P.Look,P.At);if (P.bCasts&&M.IsValid()) M->SetCastShadow(true);}
+		V.Pace=0;V.Newest=-99;
+		V.Drill=U.Kind=="Tank"?float(WWStacks::Count(U.Input,U.Input.IsEmpty()?FName():U.Input[0].Item))/UGenesisSave::TankRoom:FMath::Fmod(U.Id*1.7f,2*PI); // no two in step
+		if (U.Kind=="Windmill"&&V.Lumps[2].IsValid()) V.Lumps[2]->SetRelativeRotation(FQuat(FVector::XAxisVector,V.Drill));
+		RunKit(U,V,0);
+	}
 	if (U.Kind!="Smelter") return;
 	Set(V.Turns,"SmelterStream",Melt);Set(V.Wheel,"SmelterGate",Mould);Set(V.Lumps.AddDefaulted_GetRef(),"SmelterBars",Bars);
 	if (V.Turns.IsValid()) V.Turns->SetVisibility(false);
@@ -414,6 +449,64 @@ void UGenesisSession::RunRig(const FGXUnit& U,FGXVisual& V,float Dt)
 	V.Wheel->SetRelativeLocationAndRotation(FVector(Tx,0,Tz),FQuat(FVector::YAxisVector,FMath::Atan2(Tx-Px,Tz-Pz)));
 	V.Lumps[0]->SetRelativeLocation(FVector(58,0,-58*Tip));
 	V.Part->SetActorRotation(FRotator(0,U.Yaw,0).Quaternion()*FQuat(FVector::YAxisVector,Tip));
+}
+// The large synthesiser, servers, oil well, pump, tank and wind turbine. The two lamps are first in Lumps, then come the pieces in the order of the table.
+void UGenesisSession::RunKit(const FGXUnit& U,FGXVisual& V,float Dt)
+{
+	if (V.Lumps.Num()<3) return;
+	const bool bMill=U.Kind=="Windmill",bTank=U.Kind=="Tank";
+	const float Clock=C->GetWorld()->GetTimeSeconds();
+	const double Off=FVector::DistSquared(U.Pos,C->Camera->GetComponentLocation());
+	if (bMill?U.Live||U.Demand<=0:bTank?!U.Input.IsEmpty():U.Live&&U.Busy) V.Newest=Clock;
+	const bool Runs=Clock-V.Newest<1.5f; // it does not stop for a moment without work
+	V.Pace=FMath::FInterpConstantTo(V.Pace,Runs?1.f:bMill?.2f:0.f,Dt,bMill?.12f:.5f); // it turns with the wind, whether or not anyone uses it
+	if (Dt>0&&Off>(bMill?40000.*40000:9000.*9000)) return;
+	auto Dark=[&](int32 I,float Out) // custom primitive data 1: 1 is dark
+	{
+		if (!V.Lumps.IsValidIndex(I)||!V.Lumps[I].IsValid()) return;
+		const auto& Now=V.Lumps[I]->GetCustomPrimitiveData().Data;
+		if (!Now.IsValidIndex(1)||FMath::Abs(Now[1]-Out)>.01f) V.Lumps[I]->SetCustomPrimitiveDataFloat(1,Out);
+	};
+	auto Turn=[&](int32 I,const FVector& Axis,float Speed){if (V.Lumps.IsValidIndex(I)&&V.Lumps[I].IsValid()) V.Lumps[I]->AddLocalRotation(FQuat(Axis,Dt*Speed));};
+	auto Put=[&](int32 I,const FVector& At){if (V.Lumps.IsValidIndex(I)&&V.Lumps[I].IsValid()) V.Lumps[I]->SetRelativeLocation(At);};
+	Dark(0,U.Live?0:1);
+	Dark(1,Runs&&U.Live?0:1);
+	if (bMill)
+	{
+		const float Blink=FMath::Frac(Clock*.5f+U.Id*.37f);
+		Dark(3,1-FMath::SmoothStep(0.f,.08f,Blink)*(1-FMath::SmoothStep(.3f,.45f,Blink)));
+		Turn(2,FVector::XAxisVector,V.Pace*(1.12f+.3f*FMath::Frac(U.Id*.37f))); // eleven to fourteen turns a minute
+		return;
+	}
+	if (bTank) // the pointer beside its scale, two metres and twenty for a full one
+	{
+		const float Holds=float(WWStacks::Count(U.Input,U.Input.IsEmpty()?FName():U.Input[0].Item))/UGenesisSave::TankRoom;
+		if (Dt>0&&FMath::Abs(Holds-V.Drill)<.002f) return;
+		V.Drill=Dt>0?FMath::FInterpTo(V.Drill,Holds,Dt,1.5f):Holds;
+		Put(2,FVector(134,119,90+220*(V.Drill-.5f)));
+		return;
+	}
+	if (Dt>0&&V.Pace<=0) return;
+	if (U.Kind=="OilRig") // seven strokes a minute
+	{
+		V.Drill=FMath::Fmod(V.Drill+Dt*V.Pace*2*PI/8.5f,2*PI);
+		FVector2D Pin,Tail;
+		const double Lean=WWLode::Beam(V.Drill,Pin,Tail);
+		if (V.Lumps.Num()<6||!V.Lumps[2].IsValid()||!V.Lumps[3].IsValid()||!V.Lumps[4].IsValid()) return;
+		V.Lumps[2]->SetRelativeRotation(FQuat(FVector::YAxisVector,V.Drill));
+		V.Lumps[3]->SetRelativeLocationAndRotation(FVector(Tail.X,0,Tail.Y),FQuat(FVector::YAxisVector,FMath::Atan2(Tail.X-Pin.X,Tail.Y-Pin.Y)));
+		V.Lumps[4]->SetRelativeRotation(FQuat(FVector::YAxisVector,-Lean));
+		Put(5,FVector(116,0,115.4*Lean));
+		return;
+	}
+	if (U.Kind=="Pump") {for (int32 I:{2,3}) Turn(I,FVector::ZAxisVector,V.Pace*12);return;}
+	const bool bSynth=U.Kind=="Synth";
+	for (int32 I=3;I<(bSynth?5:7);I++) Turn(I,FVector::ZAxisVector,V.Pace*(I%2?9.f:-9.f));
+	V.Drill+=Dt*V.Pace*(bSynth?1.3f:.45f);
+	if (bSynth) {Put(2,FVector(-27+13*FMath::Sin(V.Drill),0,172));return;} // to and fro over the plate
+	auto Bay=[](int32 N){return FMath::Frac(FMath::Sin(N*12.9898)*43758.5453);}; // the carriage goes from one shelf to another and waits there
+	const int32 Step=FMath::FloorToInt32(V.Drill);
+	Put(2,FVector(-8,61,58+110*FMath::Lerp(Bay(Step),Bay(Step+1),FMath::SmoothStep(0.,.55,double(FMath::Frac(V.Drill))))));
 }
 // A battery: its fans turn while it takes or gives, and of its five lamps as many shine as it holds fifths. The last one blinks: soon it is empty.
 void UGenesisSession::RunPack(const FGXUnit& U,FGXVisual& V,float Dt)
@@ -447,9 +540,10 @@ void UGenesisSession::RunWorks(float Dt)
 	{
 		if (!Bodies.IsValidIndex(I)||!S->Units.IsValidIndex(I)) continue;
 		const auto& U=S->Units[I];
-		if (!U.Big||(U.Kind!="Press"&&U.Kind!="Smelter"&&U.Kind!="Assembler"&&!UGenesisSave::Packs(U.Kind)&&!Plant(U))) continue;
+		if (!U.Big||(U.Kind!="Press"&&U.Kind!="Smelter"&&U.Kind!="Assembler"&&!UGenesisSave::Packs(U.Kind)&&!Plant(U)&&!Kitted(U))) continue;
 		auto& V=Bodies[I];
 		if (Plant(U)) {RunGen(U,V,Dt);continue;}
+		if (Kitted(U)) {RunKit(U,V,Dt);continue;}
 		if (UGenesisSave::Packs(U.Kind)) {RunPack(U,V,Dt);continue;}
 		const double Off=FVector::DistSquared(U.Pos,Eye);
 		if (Off>9000.*9000) continue; // as far as one sees what rides the belts
@@ -621,6 +715,72 @@ void UGenesisSession::LodeTest()
 		Expect(On==Spins.Num()&&Off==0,FString::Printf(TEXT("%s: %d of %d turn while it runs, %d after it has stopped"),Sort,On,Spins.Num(),Off));
 		Expect(bShines&&(bPack?!Lit(1):!Lit(2)&&!Lit(3)),FString::Printf(TEXT("%s: its lamps shine while it runs and are dark after it"),Sort));
 		C->Camera->SetWorldLocation(Eye1);
+	}
+	// The other large machines: all their pieces are there, move while they work and stand when they don't.
+	for (const TCHAR* Sort:{TEXT("Synth"),TEXT("Server"),TEXT("OilRig"),TEXT("Pump"),TEXT("Tank"),TEXT("Windmill")})
+	{
+		AddUnit(Sort,Seat1+FVector(0,0,3000),0,0,0,true);
+		const int32 Last2=S->Units.Num()-1;
+		if (!S->Units[Last2].Big||!Bodies.IsValidIndex(Last2)) {Expect(false,FString::Printf(TEXT("%s: there is no large one"),Sort));continue;}
+		const bool bTank=FCString::Strcmp(Sort,TEXT("Tank"))==0,bMill=FCString::Strcmp(Sort,TEXT("Windmill"))==0;
+		const FVector Eye2=C->Camera->GetComponentLocation();
+		C->Camera->SetWorldLocation(S->Units[Last2].Pos);
+		S->Machines.AddUnique(Last2);
+		auto& V=Bodies[Last2];
+		TArray<UStaticMeshComponent*> Moves;
+		int32 Asked=0,There=0,Beside=0;
+		const FBox Whole=V.Body->GetStaticMeshComponent()->Bounds.GetBox().ExpandBy(60);
+		for (const auto& P:Pieces()) if (P.Of==Sort)
+		{
+			auto* M=V.Lumps.IsValidIndex(Asked)?V.Lumps[Asked].Get():nullptr;
+			Asked++;
+			if (!M) continue;
+			There++;Beside+=!Whole.IsInside(M->Bounds.Origin);
+			if (!P.At.IsZero()) Moves.Add(M);
+		}
+		Expect(Asked>2&&There==Asked&&Beside==0,FString::Printf(TEXT("%s: %d of %d pieces, %d of them beside the machine"),Sort,There,Asked,Beside));
+		auto Moved=[&](bool bRuns,int32 Before1) // how many of them are elsewhere a second later
+		{
+			TArray<FTransform> Was1;int32 N=0;
+			auto& U=S->Units[Last2];
+			U.Live=U.Busy=bRuns;
+			if (bTank&&bRuns) U.Input={{"Water",300}};
+			if (!bRuns) V.Newest=-99;
+			for (int32 J=0;J<Before1+100;J++)
+			{
+				if (J==Before1) for (const auto* M:Moves) Was1.Add(M->GetRelativeTransform());
+				RunWorks(.01f);
+			}
+			for (int32 I=0;I<Moves.Num();I++) N+=!Moves[I]->GetRelativeTransform().Equals(Was1[I],1e-4);
+			return N;
+		};
+		auto Lit=[&](int32 I){if (!V.Lumps.IsValidIndex(I)||!V.Lumps[I].IsValid()) return false;const auto& Its=V.Lumps[I]->GetCustomPrimitiveData().Data;return Its.IsValidIndex(1)&&Its[1]<.05f;};
+		const int32 On=Moved(true,bTank?0:200);
+		const bool bShines=Lit(0)&&Lit(1);
+		const int32 Off=Moved(false,bTank?1500:300);
+		Expect(On==Moves.Num()&&(bMill||Off==0),FString::Printf(TEXT("%s: %d of %d pieces move while it runs, %d after it has stopped"),Sort,On,Moves.Num(),Off));
+		Expect(bShines&&!Lit(0)&&(bTank||!Lit(1)),FString::Printf(TEXT("%s: its lamps shine while it runs and are dark after it"),Sort));
+		if (bTank)
+		{
+			const auto& U=S->Units[Last2];
+			FVector Way;
+			const FVector Ahead1=Gate(U,true,0,Way)-U.Pos,Left=Gate(U,true,1,Way)-U.Pos,Right=Gate(U,true,2,Way)-U.Pos;
+			const double Up=Moves.Num()?Moves[0]->GetRelativeLocation().Z:0;
+			Expect(Ahead1.Equals(FVector(150,0,62),.1)&&Left.Equals(FVector(0,154,62),.1)&&Right.Equals(FVector(0,-154,62),.1)&&FMath::Abs(Up-145)<2,FString::Printf(TEXT("the large tank gives out at its three flanges, and its pointer stands at %.0f cm for three quarters"),Up));
+		}
+		C->Camera->SetWorldLocation(Eye2);
+	}
+	{
+		double Off=0,Most=0,Jump=0,Last3=0;
+		for (int32 J=0;J<=360;J++)
+		{
+			FVector2D Pin,Tail;
+			const double Lean=Beam(J*PI/180,Pin,Tail);
+			Off=FMath::Max(Off,FMath::Abs(FVector2D::Distance(Pin,Tail)-348));Most=FMath::Max(Most,FMath::Abs(Lean));
+			if (J>0) Jump=FMath::Max(Jump,FMath::Abs(Lean-Last3));
+			Last3=Lean;
+		}
+		Expect(Off<.01&&Most>.1&&Most<.5&&Jump<.02,FString::Printf(TEXT("the joints of the large oil well hold together: %.3f cm apart at most, its beam leans up to %.0f degrees"),Off,FMath::RadiansToDegrees(Most)));
 	}
 	while (S->Units.Num()>First) {Unit=S->Units.Num()-1;Remove();}
 	Building="Miner";Fault=NAME_None;Placement=Origin;

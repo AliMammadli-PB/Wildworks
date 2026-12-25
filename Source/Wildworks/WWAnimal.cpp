@@ -6,6 +6,7 @@
 #include "WWSound.h"
 #include "WWStream.h"
 #include "WWBeastAnim.h"
+#include "WWResourceNode.h"
 #include "Animation/AnimationAsset.h"
 #include "AnimationRuntime.h"
 #include "Components/CapsuleComponent.h"
@@ -15,6 +16,10 @@
 #include "EngineUtils.h"
 #include "GameFramework/PlayerController.h"
 #include "Net/UnrealNetwork.h"
+#include "PhysicalMaterials/PhysicalMaterial.h"
+#include "PhysicsEngine/BodyInstance.h"
+#include "PhysicsEngine/ConstraintInstance.h"
+#include "PhysicsEngine/PhysicsAsset.h"
 #include "Sound/SoundBase.h"
 
 TArray<TObjectPtr<USoundBase>> WWLoadSounds(const TCHAR* Prefix, int32 Count);
@@ -243,6 +248,94 @@ bool AWWAnimal::Struck(FVector From)
 	return false;
 }
 
+static constexpr float WWLaidDown = .67f; // the share of every Die clip after which the body lies on the ground (Art/blender/moves.py)
+
+// How hard its joints are drawn to the pose of the clip. In acceleration, so it is the same for a fawn and for a stag.
+void AWWAnimal::Stiffen(float Hold)
+{
+	for (FConstraintInstance* Joint : Body->Constraints) if (Joint) Joint->SetAngularDriveParams(Hold, 2.f * FMath::Sqrt(Hold), 0.f);
+}
+
+// The clip knows only level ground. From the moment the flank is down every part of the body is a weight of its own, held loosely to the clip's
+// last pose: on a slope, over a stone or a step the back, the neck and the legs come down as far as the ground lets them.
+bool AWWAnimal::Slump()
+{
+	const UPhysicsAsset* Parts = Body->GetPhysicsAsset();
+	if (Kind == EWWAnimal::Rabbit || !Parts || Parts->SkeletalBodySetups.Num() < 6) return false; // a hare is too small for it to be seen
+	Stood = Body->GetRelativeTransform();
+	Body->SetCollisionProfileName(TEXT("Ragdoll"));
+	Body->SetCollisionResponseToChannel(ECC_Camera, ECR_Ignore);
+	Body->SetCollisionResponseToChannel(ECC_PhysicsBody, ECR_Ignore); // its own legs lie across each other in the clip, and must not burst apart
+	Body->RecreatePhysicsState(); // the bodies begin where the clip has the bones now
+	Body->bUpdateJointsFromAnimation = true;
+	for (FConstraintInstance* Joint : Body->Constraints)
+	{
+		if (!Joint) continue;
+		// The limits were guessed from the standing pose. A folded leg is far outside them and would be kicked straight.
+		Joint->SetAngularSwing1Motion(ACM_Free); Joint->SetAngularSwing2Motion(ACM_Free); Joint->SetAngularTwistMotion(ACM_Free);
+		Joint->SetAngularDriveMode(EAngularDriveMode::SLERP);
+		Joint->SetAngularDriveAccelerationMode(true);
+		Joint->SetOrientationDriveSLERP(true); Joint->SetAngularVelocityDriveSLERP(true);
+	}
+	Stiffen(300.f);
+	UPhysicalMaterial* Flesh = WWDull(this, 1.f, 0.f);
+	for (FBodyInstance* Part : Body->Bodies)
+	{
+		if (!Part) continue;
+		Part->SetPhysMaterialOverride(Flesh);
+		Part->LinearDamping = .3f; Part->AngularDamping = 2.f; Part->UpdateDampingProperties();
+		Part->SetMaxDepenetrationVelocity(60.f); // a hoof that is in the ground comes out of it slowly
+	}
+	Body->SetSimulatePhysics(true);
+	return Body->IsSimulatingPhysics();
+}
+
+void AWWAnimal::Lie(float Dt)
+{
+	const float Was = Lying, Long = Fall->GetPlayLength();
+	Lying += Dt;
+	if (Was < WWLaidDown * Long && Lying >= WWLaidDown * Long)
+	{
+		SetActorTickInterval(0.f);
+		if (Slump()) Limp = 1;
+		UE_LOG(LogTemp, Display, TEXT("GENESIS %s lies down %s, %d parts"), Def(Kind).Name, Limp ? TEXT("by its weight") : TEXT("by its clip"), Body->Bodies.Num());
+	}
+	if (Limp == 1)
+	{
+		const float Since = Lying - WWLaidDown * Long;
+		if (Since < 1.5f) Stiffen(FMath::GetMappedRangeValueClamped(FVector2f(.3f, 1.3f), FVector2f(300.f, 70.f), Since)); // the last of its strength goes
+		float Most = 0.f;
+		for (const FBodyInstance* Part : Body->Bodies) if (Part && Part->IsValidBodyInstance()) Most = FMath::Max(Most, float(Part->GetUnrealWorldVelocity().Size()));
+		const FVector Centre = Body->Bounds.Origin;
+		FHitResult Over;
+		const FCollisionQueryParams Ask(NAME_None, false, this);
+		// Under the land, or flung away: the clip takes it back, and it lies where it fell.
+		if (Centre.ContainsNaN() || Most > 2500.f || FVector::Dist2D(Centre, GetActorLocation()) > 900.f
+			|| (GetWorld()->LineTraceSingleByChannel(Over, Centre + FVector(0, 0, 400), Centre, ECC_WorldStatic, Ask) && Over.GetActor() && Over.GetActor()->GetClass()->GetName().Contains(TEXT("Landscape")) && Over.ImpactPoint.Z > Centre.Z + 40.))
+		{
+			UE_LOG(LogTemp, Warning, TEXT("GENESIS %s did not lie down: %.0f cm/s, %.0f cm from where it fell"), Def(Kind).Name, Most, FVector::Dist2D(Centre, GetActorLocation()));
+			Limp = 2;
+			Body->SetSimulatePhysics(false);
+			Body->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+			Body->AttachToComponent(RootComponent, FAttachmentTransformRules::KeepWorldTransform);
+			Body->SetRelativeTransform(Stood);
+		}
+		else
+		{
+			Quiet = Most < 6.f ? Quiet + Dt : 0.f;
+			if (Quiet > .6f || Since > 8.f) // a chain of bodies seldom goes to sleep by itself
+			{
+				Limp = 2;
+				Body->bUpdateJointsFromAnimation = false; // it would be woken by every picture
+				Body->PutAllRigidBodiesToSleep();
+				UE_LOG(LogTemp, Display, TEXT("GENESIS %s lies still after %.1f s, %.0f cm from where it fell"), Def(Kind).Name, Since, FVector::Dist2D(Centre, GetActorLocation()));
+			}
+		}
+	}
+	// It is not taken away before somebody's eyes, unless he stays to watch.
+	if (Lying > 90.f || (Lying > 25.f && !Body->WasRecentlyRendered(.5f))) Destroy();
+}
+
 void AWWAnimal::Tick(float Dt)
 {
 	Super::Tick(Dt);
@@ -251,7 +344,7 @@ void AWWAnimal::Tick(float Dt)
 		// It goes down on its side, and is gone after a while.
 		if (Fall)
 		{
-			if ((Lying += Dt) > 25.f) Destroy();
+			Lie(Dt);
 			return;
 		}
 		const float Was = FMath::Min(1.f, Lying / .45f);

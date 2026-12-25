@@ -11,7 +11,9 @@
 #include "Engine/StaticMesh.h"
 #include "Camera/CameraComponent.h"
 #include "Components/AudioComponent.h"
+#include "Components/BoxComponent.h"
 #include "Components/DecalComponent.h"
+#include "PhysicalMaterials/PhysicalMaterial.h"
 #include "EngineUtils.h"
 #include "DrawDebugHelpers.h"
 #include "Components/StaticMeshComponent.h"
@@ -425,6 +427,34 @@ void UGenesisSession::Notch(AWWResourceNode* Tree, FVector At, FVector Normal)
 	Mark->DecalSize=FVector(Girth*.9f,11+9*Deep,6+7*Deep);
 	Mark->MarkRenderStateDirty();
 }
+// A thing put down is thrown for real: a box as big as it is falls, meets the ground, a wall or a machine, and rolls to rest, and the thing is
+// drawn where the box is. The box is a stand-in, because most things have no simple shape that could be moved. It aims at To, the free place
+// that was looked for, so on level ground it comes down there.
+static UBoxComponent* GXHurl(AActor* A,const FVector& From,const FVector& To)
+{
+	const auto* M=A->FindComponentByClass<UStaticMeshComponent>();
+	if(!M||!M->GetStaticMesh())return nullptr;
+	const FBoxSphereBounds Shape=M->GetStaticMesh()->GetBounds();
+	const FVector Size=A->GetActorScale3D().GetAbs();
+	auto* Box=NewObject<UBoxComponent>(A);
+	Box->SetBoxExtent((Shape.BoxExtent*Size).ComponentMax(FVector(2.5))); // a sheet would slip through the ground
+	Box->SetMobility(EComponentMobility::Movable);
+	Box->SetCollisionProfileName(TEXT("PhysicsActor"));
+	for(ECollisionChannel Free:{ECC_Pawn,ECC_Camera,ECC_Visibility})Box->SetCollisionResponseToChannel(Free,ECR_Ignore); // nobody trips over it, and the hand finds the thing itself
+	Box->SetGenerateOverlapEvents(false);
+	Box->SetWorldLocationAndRotation(From+A->GetActorQuat().RotateVector(Shape.Origin*Size),A->GetActorQuat());
+	Box->RegisterComponent();
+	Box->SetUseCCD(true);
+	Box->SetPhysMaterialOverride(WWDull(A,.8f,.18f));
+	Box->SetSimulatePhysics(true);
+	Box->SetMassOverrideInKg(NAME_None,4);
+	Box->SetLinearDamping(.05f);Box->SetAngularDamping(1.2f);
+	const double Fly=.28+.0009*FVector::Dist(From,To);
+	FVector Way=(To-From)/Fly;Way.Z=FMath::Min(Way.Z-.5*A->GetWorld()->GetGravityZ()*Fly,260.);
+	Box->SetPhysicsLinearVelocity(Way);
+	Box->SetPhysicsAngularVelocityInRadians(FQuat(FVector::UpVector,FMath::FRandRange(-.5f,.5f)).RotateVector(FVector::UpVector^(To-From).GetSafeNormal2D())*FMath::FRandRange(2.f,3.5f));
+	return Box;
+}
 void UGenesisSession::DropItem(int32 N)
 {
 	auto& Bag=C->Inventory->GetStacks();
@@ -458,6 +488,9 @@ void UGenesisSession::DropItem(int32 N)
 	const FTransform Eye=C->Camera->GetComponentTransform();
 	Tosses.Add({A,Eye.TransformPosition(FVector(45,18,-22)),A->GetActorLocation(),A->GetActorQuat()});
 	A->GetRootComponent()->SetMobility(EComponentMobility::Movable);
+	// Close to a wall the hand is not on the other side of it.
+	if(FHitResult Wall;C->GetWorld()->LineTraceSingleByChannel(Wall,Eye.GetLocation(),Tosses.Last().From,ECC_WorldStatic,Q))Tosses.Last().From=FMath::Lerp(Eye.GetLocation(),Wall.ImpactPoint,.6);
+	GXHurl(A,Tosses.Last().From,A->GetActorLocation());
 }
 void UGenesisSession::Option(int32 N)
 {
@@ -833,8 +866,42 @@ void UGenesisSession::Tick(float Dt)
 	}
 	for(int32 I=Tosses.Num()-1;I>=0;I--)
 	{
-		// Thrown from the hand it falls in an arc, tumbling, touches down, hops once and lies still.
 		auto& T=Tosses[I];
+		if(auto* Box=T.What.IsValid()?T.What->FindComponentByClass<UBoxComponent>():nullptr) // it falls by its weight: see GXHurl
+		{
+			AActor* A=T.What.Get();
+			const auto* M=A->FindComponentByClass<UStaticMeshComponent>();
+			const FVector Middle=M->GetStaticMesh()->GetBounds().Origin*A->GetActorScale3D().GetAbs(),Flow=Box->GetPhysicsLinearVelocity();
+			const FVector Whirl=Box->GetPhysicsAngularVelocityInRadians();
+			T.Way+=Dt; // seconds here
+			// It rights itself a little on the way, as a thing does that is let go of and not flung: a heap of stones does not end on its head.
+			if(T.Way<1.2f)Box->SetPhysicsAngularVelocityInRadians(Whirl+(Box->GetUpVector()^FVector::UpVector)*FMath::Min(14*Dt,.5f));
+			const FQuat Turn=Box->GetComponentQuat();
+			FVector At=Box->GetComponentLocation();
+			A->SetActorLocationAndRotation(At-Turn.RotateVector(Middle),Turn);
+			const bool bLost=At.ContainsNaN()||At.Z<FMath::Min(T.To.Z,T.From.Z)-500||FVector::Dist2D(At,T.To)>700;
+			if(!bLost&&T.Way<6&&(T.Way<.4f||(Box->RigidBodyIsAwake()&&(Flow.Size()>5||Whirl.Size()>.25))))continue;
+			if(bLost){A->SetActorLocationAndRotation(T.To,T.Turn);At=T.To;}
+			else
+			{
+				// The stand-in rests on the simple shape of what is under it; the eye sees the real one.
+				const FVector Half=M->GetStaticMesh()->GetBounds().BoxExtent*A->GetActorScale3D().GetAbs();
+				const double Foot=At.Z-(FMath::Abs(Turn.GetAxisX().Z)*Half.X+FMath::Abs(Turn.GetAxisY().Z)*Half.Y+FMath::Abs(Turn.GetAxisZ().Z)*Half.Z);
+				FHitResult Under;FCollisionQueryParams Ask(NAME_None,true,C);Ask.AddIgnoredActor(A);
+				double Low=0;
+				if(C->GetWorld()->LineTraceSingleByChannel(Under,At,At-FVector(0,0,300),ECC_WorldStatic,Ask))
+					if(const double Off=Under.ImpactPoint.Z-Foot;Turn.GetUpVector().Z>.97&&FMath::Abs(Off)>.5&&FMath::Abs(Off)<25)Low=Off;
+				A->AddActorWorldOffset(FVector(0,0,Low));
+				At.Z=Foot+Low;
+			}
+			Box->DestroyComponent();
+			// Where it really lies is where it is found again after loading.
+			if(const auto* Lies=Items.FindByPredicate([&](const auto& P){return P.Model.Get()==A;}))
+				if(auto* Drop=S->Drops.FindByPredicate([&](const FGXUnit& U){return U.Id==-Lies->Id;}))Drop->Pos=At;
+			Tosses.RemoveAtSwap(I);
+			continue;
+		}
+		// Without a body it falls in an arc, tumbling, touches down, hops once and lies still.
 		T.Way+=Dt/(.28f+.0009f*float(FVector::Dist(T.From,T.To)));
 		auto* What=T.What.Get();
 		if(!What){Tosses.RemoveAtSwap(I);continue;}

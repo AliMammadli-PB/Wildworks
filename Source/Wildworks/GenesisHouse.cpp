@@ -172,8 +172,8 @@ bool UGenesisSession::HouseSpot(FName K,const FGXUnit& U)
 	HouseWall=Near;
 	const auto* Mesh=Models.Find(Shown(K));
 	const FVector Its1=Mesh&&*Mesh?(*Mesh)->GetBounds().BoxExtent:FVector(1);
-	const float Front=K=="Bed"||Its1.X<=Its1.Y+5?0.f:-90.f; // the head of a bed is to the wall; what is long along its X has a long side to it
-	Yaw=FRotator::NormalizeAxis(U.Yaw+90*Near+180+Front+90*HouseTurn);
+	const float HeadTurn=K=="Bed"||Its1.X<=Its1.Y+5?0.f:-90.f; // the head of a bed is to the wall; what is long along its X has a long side to it
+	Yaw=FRotator::NormalizeAxis(U.Yaw+90*Near+180+HeadTurn+90*HouseTurn);
 	const FQuat Turned=FRotator(0,Yaw-U.Yaw,0).Quaternion();
 	const FVector Size=RoomOf(K,FVector::ZeroVector,Turned,Mid),Ax=Turned.GetAxisX().GetAbs(),Ay=Turned.GetAxisY().GetAbs();
 	double Reach[2];

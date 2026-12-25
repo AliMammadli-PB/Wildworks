@@ -82,7 +82,7 @@ def f():
 
 # ---- bast: ribbons torn from under the bark, dried, tied with one of their own
 def bast(g):
-    own(g); u, v, tone = g.attr('ribbon'); a, b = g.fog(6., 6, .62, stretch=(2, 1, 1)), g.fog(1.6, 7, .68, off=4., stretch=(3, 1, 1)); f = g.fog(.17, 6, .72, stretch=(26, 1, 1)); h = g.fog(.045, 3, .6, stretch=(50, 1, 1)); c = g.mix(g.ramp(tone, .1, .9), (.205, .130, .066), (.46, .345, .205)); c = g.mix(g.mul(g.ramp(a, .42, .64), .6), c, (.225, .115, .052)); c = g.mix(g.mul(g.ramp(f, .50, .72), .65), c, (.60, .49, .32)); c = g.mix(g.mul(g.ramp(f, .47, .30), .75), c, (.085, .046, .022)); c = g.mix(g.mul(g.ramp(b, .60, .72), g.ramp(tone, .6, .2), .75), c, (.060, .036, .022)); c = g.mix(g.mul(g.sub(1, g.ramp(g.hollow(1.2), .15, .8)), .7), c, (.040, .022, .011)); return c, g.ramp(f, .3, .7, .90, .68), 0., g.add(g.mul(f, .075), g.mul(h, .02))
+    own(g); u, v, tone = g.attr('ribbon'); a, b = g.fog(6., 6, .62, stretch=(2, 1, 1)), g.fog(1.6, 7, .68, off=4., stretch=(3, 1, 1)); f = g.fog(.17, 6, .72, stretch=(26, 1, 1)); h = g.fog(.045, 3, .6, stretch=(50, 1, 1)); c = g.mix(g.ramp(tone, .1, .9), (.205, .130, .066), (.46, .345, .205)); c = g.mix(g.mul(g.ramp(a, .42, .64), .6), c, (.225, .115, .052)); c = g.mix(g.mul(g.ramp(f, .50, .72), .65), c, (.60, .49, .32)); c = g.mix(g.mul(g.ramp(f, .47, .30), .75), c, (.085, .046, .022)); c = g.mix(g.mul(g.ramp(b, .60, .72), g.ramp(tone, .6, .2), .75), c, (.060, .036, .022)); c = g.mix(g.mul(g.sub(1, g.ramp(g.hollow(1.2), .15, .8)), .28), c, (.040, .022, .011)); return c, g.ramp(f, .3, .7, .90, .68), 0., g.add(g.mul(f, .075), g.mul(h, .02))
 def ribbon(points, wide, m, twist=0., curl=.3, thick=.05, tone=.5, start=None): # a flat strip, thicker in its middle, its sides turned up a little
     P = [Vector(p) for p in points]; n = len(P); V, A, O = [], [], []; way_ = lambda i: (P[min(i + 1, n - 1)] - P[max(i - 1, 0)]).normalized(); s = Vector(start) if start else way_(0).orthogonal(); L = 0.; q = rnd(0, 200)
     for i in range(n):
@@ -99,11 +99,11 @@ def f():
     for j, x0 in enumerate((-.55, .1, .6)): ribbon([(x0 + .16 * sin(b * 2 + j) + .10 * b / 6.28, (1.82 + .05 * j) * cos(b), 1.72 + (1.42 + .05 * j) * sin(b)) for b in [2 * pi * k / 22 for k in range(23)]], .85 - .12 * j, m, 0., -.12, .06, .12 + .1 * j, (1, 0, 0))
     ribbon(path((-1.15, .85, 2.75), (-.55, .9, 3.28), (.15, .95, 3.42), (.85, .9, 3.28), (1.35, .85, 2.75), n=3), .95, m, 0., -.25, .10, .12, (0, 1, 0)) # the end drawn under itself
     for s in (1, -1): ribbon(path((.2, .9, 3.2), (.2 + s * 1.2, 1.7, 3.5), (.4 + s * 2.4, 2.9, 2.5), (.6 + s * 3.1, 3.7, .9), n=4), lambda t: .75 - .35 * t, m, s * 1.4, .2, .05, .2, (1, 0, 0))
-    goods.bake('Fiber')
+    goods.bake('Fiber', margin=.0016)
 
 # ---- rope: three strands of hemp laid round each other
 def hemp(g):
-    own(g); lie, tone, _ = g.attr('strand'); a, b = g.fog(9., 6, .6), g.fog(1.6, 6, .65, off=4.); f = g.fog(.15, 5, .70, .3, stretch=(14, 1, 1)); c = g.mix(a, (.225, .150, .078), (.36, .265, .155)); c = g.mix(g.mul(g.ramp(f, .50, .70), .60), c, (.56, .455, .305)); c = g.mix(g.mul(g.ramp(f, .46, .30), .65), c, (.090, .056, .028)); c = g.mix(g.mul(g.ramp(b, .55, .70), .35), c, (.150, .100, .055)); c = g.mix(g.mul(g.ramp(lie, .62, .15), .9), c, (.045, .027, .014)); c = g.mix(g.mul(g.sub(1, g.ramp(g.hollow(1.3), .15, .8)), .55), c, (.050, .031, .017)); return c, g.ramp(f, .3, .7, .95, .78), 0., g.add(g.mul(f, .075), g.mul(b, .02))
+    own(g); lie, tone, _ = g.attr('strand'); a, b = g.fog(9., 6, .6), g.fog(1.6, 6, .65, off=4.); f = g.fog(.15, 5, .70, .3, stretch=(14, 1, 1)); c = g.mix(a, (.225, .150, .078), (.36, .265, .155)); c = g.mix(g.mul(g.ramp(f, .50, .70), .60), c, (.56, .455, .305)); c = g.mix(g.mul(g.ramp(f, .46, .30), .65), c, (.090, .056, .028)); c = g.mix(g.mul(g.ramp(b, .55, .70), .35), c, (.150, .100, .055)); c = g.mix(g.mul(g.ramp(lie, .62, .15), .9), c, (.045, .027, .014)); c = g.mix(g.mul(g.sub(1, g.ramp(g.hollow(1.3), .15, .8)), .22), c, (.050, .031, .017)); return c, g.ramp(f, .3, .7, .95, .78), 0., g.add(g.mul(f, .075), g.mul(b, .02))
 def laid_rope(points, r, m, tris, turn=5.6, ring=30, step=.16, hairs_=0): # turn: how many radii of length to one turn of a strand
     P = [Vector(p) for p in points]; L = [0.]; [L.append(L[-1] + (q - p).length) for p, q in zip(P, P[1:])]; n = max(8, int(L[-1] / step / (r / .98))); at_ = [np.interp(np.linspace(0, L[-1], n), L, [p[k] for p in P]) for k in range(3)]; Q = [Vector(p) for p in zip(*at_)]; up = None; V, A, O = [], [], []; sd = rnd(0, 90); wisps = []
     for i, p in enumerate(Q):
@@ -125,7 +125,7 @@ def f(): # a coil, tied in two places with a thinner cord
     end = Vector(q[-1]); q += [tuple(end + Vector(d)) for d in ((-.3, 1.5, .1), (-1.0, 2.9, -.2), (-2.1, 4.1, -.8), (-3.4, 4.9, -1.5))]; laid_rope(path(*q, n=2), .96, m, 6000, hairs_=.007)
     for a in (.62, 3.6): # five turns side by side, and the end tucked under
         c = Vector((cos(a) * 9.35, sin(a) * 8.75, 4.65)); d = Vector((cos(a), sin(a), 0)); e = Vector((-sin(a), cos(a), 0)); laid_rope([c + e * (-1.7 + 3.4 * b / (10 * pi) + .12 * sin(b * 1.3)) + d * 2.55 * cos(b) + Vector((0, 0, 4.95 * sin(b) * (1 - .10 * abs(cos(b)))))  for b in [k * pi / 11 for k in range(111)]], .36, m, 1100, ring=18, step=.3)
-    goods.bake('Rope', reach=.25)
+    goods.bake('Rope', margin=.0016, reach=.25)
 
 # ---- berries: blue under a dull bloom that is rubbed off in places, with the little crown where the flower was
 def berry_(g):
@@ -158,7 +158,7 @@ def f():
 
 # ---- the bed: a sack of straw, a pillow and the turned sheet, of washed, unbleached linen
 def washed(g):
-    a, b, f = g.fog(26., 6, .6), g.fog(6., 7, .64, off=3.), g.fog(.5, 5, .6); fold, tone, _ = g.attr('cloth'); weave = g.photo('rough_linen', 'Diffuse', 26.); w = g.grey(weave); c = g.mix(tone, (.36, .30, .215), (.49, .435, .345)); c = g.mix(g.mul(g.ramp(a, .42, .68), .5), c, (.39, .315, .215)); c = g.mix(g.mul(g.ramp(b, .58, .74), .40), c, (.33, .255, .165)); c = g.mix(g.ramp(w, .20, .55, .42, .0), c, (.20, .15, .095)); c = g.mix(g.ramp(w, .45, .75, .0, .35), c, (.60, .54, .435)); c = g.mix(g.mul(g.ramp(fold, .45, 1.), .30), c, (.25, .19, .125)); c = g.mix(g.mul(g.sub(1, g.ramp(g.hollow(7.), .15, .9)), .55), c, (.115, .080, .050)); return c, .93, 0., g.add(g.mul(w, .10), g.mul(f, .05))
+    a, b, f = g.fog(26., 6, .6), g.fog(6., 7, .64, off=3.), g.fog(.5, 5, .6); fold, tone, _ = g.attr('cloth'); weave = g.photo('rough_linen', 'Diffuse', 26.); w = g.grey(weave); c = g.mix(tone, (.36, .30, .215), (.49, .435, .345)); c = g.mix(g.mul(g.ramp(a, .42, .68), .5), c, (.39, .315, .215)); c = g.mix(g.mul(g.ramp(b, .58, .74), .40), c, (.33, .255, .165)); c = g.mix(g.ramp(w, .20, .55, .42, .0), c, (.20, .15, .095)); c = g.mix(g.ramp(w, .45, .75, .0, .35), c, (.60, .54, .435)); c = g.mix(g.mul(g.ramp(fold, .45, 1.), .30), c, (.25, .19, .125)); c = g.mix(g.mul(g.sub(1, g.ramp(g.hollow(7.), .15, .9)), .22), c, (.115, .080, .050)); return c, .93, 0., g.add(g.mul(w, .10), g.mul(f, .05))
 def cushion(c, half, m, tris, plump, seam=True, tone=.5, deep=1., seg=(300, 190), press=None): # a sewn sack: flat along the seam, drawn in between its corners, creased where it is pulled
     c, (X, Y, Z) = Vector(c), half; A = []; sd = rnd(0, 60)
     def skin(d):
@@ -184,19 +184,19 @@ def f():
     for side in (1, -1):
         for i in range(nu + 1):
             for j in range(nv + 1): p, cr = over(i / nu, j / nv); a, b = over(min(1, i / nu + .01), j / nv)[0], over(i / nu, min(1, j / nv + .003))[0]; n_ = (a - p).cross(b - p) if i < nu and j < nv else Vector((0, 0, 1)) if abs(j / nv - .5) < .36 else Vector((0, 1 if j / nv > .5 else -1, 0)); V.append(tuple(p + n_.normalized() * side * .38)); A.append((cr, .9, 0))
-    c = (nu + 1) * (nv + 1); I = lambda i, j: i * (nv + 1) + j; F = [(I(i, j), I(i + 1, j), I(i + 1, j + 1), I(i, j + 1)) for i in range(nu) for j in range(nv)]; F += [tuple(q + c for q in f_[::-1]) for f_ in F]; rim = [(i, 0) for i in range(nu)] + [(nu, j) for j in range(nv)] + [(i, nv) for i in range(nu, 0, -1)] + [(0, j) for j in range(nv, 0, -1)]; F += [(I(*b), I(*a), c + I(*a), c + I(*b)) for a, b in zip(rim, rim[1:] + rim[:1])]; o = quads(V, F, m, True, 1.4); tag(o, 'cloth', A); o['tris'] = 1900; with_('Bed', 2048, list(got.values()), reach=1.6)
+    c = (nu + 1) * (nv + 1); I = lambda i, j: i * (nv + 1) + j; F = [(I(i, j), I(i + 1, j), I(i + 1, j + 1), I(i, j + 1)) for i in range(nu) for j in range(nv)]; F += [tuple(q + c for q in f_[::-1]) for f_ in F]; rim = [(i, 0) for i in range(nu)] + [(nu, j) for j in range(nv)] + [(i, nv) for i in range(nu, 0, -1)] + [(0, j) for j in range(nv, 0, -1)]; F += [(I(*b), I(*a), c + I(*a), c + I(*b)) for a, b in zip(rim, rim[1:] + rim[:1])]; o = quads(V, F, m, True, 1.4); tag(o, 'cloth', A); o['tris'] = 1900; with_('Bed', 2048, list(got.values()), reach=1.6, margin=.0025, gap='SCALED')
 
 # ---- the coat: its hide creased and worn where arms and body bend
 def hide_(g):
-    fold, _, _ = g.attr('cloth'); a, b, f = g.fog(17., 7, .64), g.fog(4., 7, .68, off=3.), g.fog(.5, 6, .7); grain = g.cells(.42, 'DISTANCE_TO_EDGE', .6); nap = g.fog(1.1, 6, .7, off=12.); c = g.mix(a, (.105, .052, .026), (.215, .118, .062)); c = g.mix(g.mul(g.ramp(b, .50, .72), .55), c, (.29, .175, .100)); c = g.mix(g.mul(g.ramp(b, .44, .28), .5), c, (.060, .030, .017)); c = g.mix(g.mul(g.ramp(nap, .52, .70), .35), c, (.31, .20, .125)); c = g.mix(g.mul(g.ramp(fold, .35, 1.), .5), c, (.052, .027, .016)); c = g.mix(g.mul(g.edge(.7), .5), c, (.36, .245, .160)); c = g.mix(g.mul(g.sub(1, g.ramp(g.hollow(4.), .2, .85)), .6), c, (.034, .017, .010)); return c, g.add(g.ramp(b, .3, .7, .92, .66), g.mul(g.sub(f, .5), .15)), 0., g.add(g.mul(g.ramp(grain, 0, .16), .030), g.add(g.mul(f, .06), g.mul(nap, .05)))
+    fold, _, _ = g.attr('cloth'); a, b, f = g.fog(17., 7, .64), g.fog(4., 7, .68, off=3.), g.fog(.5, 6, .7); grain = g.cells(.42, 'DISTANCE_TO_EDGE', .6); nap = g.fog(1.1, 6, .7, off=12.); c = g.mix(a, (.105, .052, .026), (.215, .118, .062)); c = g.mix(g.mul(g.ramp(b, .50, .72), .55), c, (.29, .175, .100)); c = g.mix(g.mul(g.ramp(b, .44, .28), .5), c, (.060, .030, .017)); c = g.mix(g.mul(g.ramp(nap, .52, .70), .35), c, (.31, .20, .125)); c = g.mix(g.mul(g.ramp(fold, .35, 1.), .5), c, (.052, .027, .016)); c = g.mix(g.mul(g.edge(.7), .5), c, (.36, .245, .160)); c = g.mix(g.mul(g.sub(1, g.ramp(g.hollow(4.), .2, .85)), .24), c, (.034, .017, .010)); return c, g.add(g.ramp(b, .3, .7, .92, .66), g.mul(g.sub(f, .5), .15)), 0., g.add(g.mul(g.ramp(grain, 0, .16), .030), g.add(g.mul(f, .06), g.mul(nap, .05)))
 @piece('Coat')
 def f():
-    got = was('Coat'); o = pull(got, 'leather'); have = sum(len(p.vertices) - 2 for p in o.data.polygons); b = bmesh.new(); b.from_mesh(o.data); bmesh.ops.remove_doubles(b, verts=b.verts, dist=1e-5)
+    got = was('Coat'); o = pull(got, 'leather'); have = sum(len(p.vertices) - 2 for p in o.data.polygons); b = bmesh.new(); b.from_mesh(o.data); bmesh.ops.remove_doubles(b, verts=b.verts, dist=1e-5); back = bmesh.ops.holes_fill(b, edges=[e for e in b.edges if e.is_boundary], sides=0)['faces']; bmesh.ops.triangulate(b, faces=back, ngon_method='BEAUTY'); bmesh.ops.recalc_face_normals(b, faces=b.faces) # it had no back: whoever turned it over looked into an empty shell
     while len(b.verts) < 60000: bmesh.ops.subdivide_edges(b, edges=[e for e in b.edges if e.calc_length() > .006] or b.edges, cuts=1, use_grid_fill=True)
     b.to_mesh(o.data); b.free(); me = o.data; me.materials.clear(); me.materials.append(stuff('coathide', hide_, .15)); me.polygons.foreach_set('use_smooth', [True] * len(me.polygons)); co, A = [], []
     for v in me.vertices:
         p = v.co * 100; arm = min(1, max(0, (abs(p.y) - 26) / 8)); q = Vector((p.x * .045, p.y * (.10 + .10 * arm), 0)); w = Vector((N3(p * .05), N3(p * .05 + Vector((7, 0, 0))), 0)) * .55; c = crease(q + w, 4); c2 = crease((q + w) * 2.3 + Vector((3, 0, 0)), 5); up = max(0, v.normal.z); k = min(1, max(0, p.z / 3)); d = (1.1 * N3((q + w) * 1.4) - 1.15 * c - .5 * c2) * up * k; co += (v.co + v.normal * d * .01)[:]; A.append((min(1, c + .5 * c2), 0, 0))
-    me.vertices.foreach_set('co', co); me.update(); tag(o, 'cloth', A); o['tris'] = max(5200, have); parts.append(o); with_('Coat', 2048, list(got.values()), reach=1.2)
+    me.vertices.foreach_set('co', co); me.update(); tag(o, 'cloth', A); o['tris'] = max(5200, have); parts.append(o); with_('Coat', 2048, list(got.values()), reach=1.2, margin=.0025, gap='SCALED')
 
 # ---- water that is clear over dark wet wood, not paint
 @piece('Water')
@@ -205,7 +205,7 @@ def f():
 
 # ---- the case of the model: anodised metal, turned dull by hands
 def anodised(g):
-    a, b, f = g.fog(9., 7, .62), g.fog(2., 7, .7, off=3.), g.fog(.16, 5, .66); brush = g.fog(.05, 4, .6, stretch=(1, 160, 1)); c = g.mix(a, (.060, .064, .070), (.080, .085, .092)); c = g.mix(g.mul(g.sub(brush, .5), .5), c, (.12, .125, .13)); scar = g.mul(g.ramp(g.do('ABSOLUTE', g.sub(g.fog(2.6, 3, .5, 1.6, 9., (1, 5, 1)), .5)), .0035, .001), g.ramp(g.fog(4., 4, off=22.), .55, .62)); bare = g.top(g.mul(g.edge(.14), g.ramp(b, .42, .56)), g.mul(scar, .7)); c = g.mix(bare, c, (.52, .53, .54)); grime = g.sub(1, g.ramp(g.hollow(1.2), .25, .85)); c = g.mix(g.mul(grime, .6), c, (.020, .018, .015)); return c, g.mix(bare, g.add(g.ramp(b, .3, .7, .42, .58), g.mul(g.sub(brush, .5), .12)), .30), g.mix(grime, .85, .2), g.add(g.mul(f, .003), g.mul(bare, -.006))
+    a, b, f = g.fog(9., 7, .62), g.fog(2., 7, .7, off=3.), g.fog(.16, 5, .66); brush = g.fog(.05, 4, .6, stretch=(1, 160, 1)); c = g.mix(a, (.060, .064, .070), (.080, .085, .092)); c = g.mix(g.mul(g.sub(brush, .5), .5), c, (.12, .125, .13)); scar = g.mul(g.ramp(g.do('ABSOLUTE', g.sub(g.fog(2.6, 3, .5, 1.6, 9., (1, 5, 1)), .5)), .0035, .001), g.ramp(g.fog(4., 4, off=22.), .55, .62)); bare = g.top(g.mul(g.edge(.14), g.ramp(b, .42, .56)), g.mul(scar, .7)); c = g.mix(bare, c, (.52, .53, .54)); grime = g.sub(1, g.ramp(g.hollow(1.2), .25, .85)); c = g.mix(g.mul(grime, .6), c, (.020, .018, .015)); return c, g.mix(bare, g.add(g.ramp(b, .3, .7, .42, .58), g.mul(g.sub(brush, .5), .12)), .30), 1., g.add(g.mul(f, .003), g.mul(bare, -.006))
 @piece('Model')
 def f():
     got = was('Model'); o = pull(got, 'CaseAlu'); o.data.materials.clear(); o.data.materials.append(stuff('anodised', anodised, .06)); parts.append(o); with_('Model', 1024, list(got.values()))

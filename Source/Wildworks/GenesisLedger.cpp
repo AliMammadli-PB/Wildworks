@@ -34,13 +34,13 @@ void UGenesisSession::DrawLedger(AWWHUD& H,float W,float K)
 	auto Place=[](double X,double Y,double Wide,double High){return FBox2D(FVector2D(X,Y),FVector2D(X+Wide,Y+High));};
 	auto Over=[&](const FBox2D& B,const FString& Called,const FString& Says,const FLinearColor& Tint){if (!B.IsInside(Mouse)) return false;TipName=Called;TipSays=Says;TipTint=Tint;return true;};
 	// A plate of steel: its edges keep their width, the middle is stretched. The pictures are drawn at twice the size of the screen.
-	auto Plate=[&](FName Pic,const FBox2D& B,double Rim,double Head)
+	auto Plate=[&](FName Pic,const FBox2D& B,double Rim,double Head,float Seen=1)
 	{
 		UTexture2D* T1=Pictured(Pic);
 		if (!T1||T1->GetSizeX()<1) return false;
 		const double Px=T1->GetSizeX(),Py=T1->GetSizeY();
 		const double Xs[]={B.Min.X,B.Min.X+Rim,B.Max.X-Rim,B.Max.X},Ys[]={B.Min.Y,B.Min.Y+Head,B.Max.Y-Rim,B.Max.Y},Us[]={0,2*Rim/Px,1-2*Rim/Px,1},Vs[]={0,2*Head/Py,1-2*Rim/Py,1};
-		for (int32 I=0;I<9;I++) {const int32 A=I%3,D=I/3;H.DrawTexture(T1,Xs[A]*K,Ys[D]*K,(Xs[A+1]-Xs[A])*K,(Ys[D+1]-Ys[D])*K,Us[A],Vs[D],Us[A+1]-Us[A],Vs[D+1]-Vs[D]);}
+		for (int32 I=0;I<9;I++) {const int32 A=I%3,D=I/3;H.DrawTexture(T1,Xs[A]*K,Ys[D]*K,(Xs[A+1]-Xs[A])*K,(Ys[D+1]-Ys[D])*K,Us[A],Vs[D],Us[A+1]-Us[A],Vs[D+1]-Vs[D],FLinearColor(1,1,1,Seen));}
 		return true;
 	};
 	auto Card=[&](const FBox2D& B,bool bLit=false,bool bShort=false)
@@ -120,7 +120,7 @@ void UGenesisSession::DrawLedger(AWWHUD& H,float W,float K)
 	const int32 Many=Goods.Num(),Across=Many<=1?1:Many<=8?2:Many<=15?3:6,Rows=FMath::Max(1,(Many+Across-1)/Across),KindRows=FMath::Min(2,(Sorts.Num()+7)/8);
 	const bool bSmall=Many>15;
 	const float Least=bSmall?64:84,Fixed=High0+Gap+(KindRows?Gap+KindRows*(Kind0+Gap)-Gap:0);
-	const float SideFixed=(Gift>=0?34+76+28:0)+(bOrders?34+Goal0+28:0)+34+Goal0+28+2*(30+Tape)+14;
+	const float SideFixed=(Gift>=0?34+76+28:0)+(bOrders?34+Goal0+28:0)+34+Goal0+28+2*Tape+10;
 	const float Inside=FMath::Max(Fixed+Rows*(Least+Gap)-Gap,SideFixed);
 	const float High1=FMath::Min((Inside-Fixed+Gap)/Rows-Gap,bSmall?84.f:Many>1?140.f:Many?200.f:400.f); // the cards take what room is left
 	const float GXLedgerH=Inside+124+54,L=(W-GXLedgerW)/2,T=(1080-GXLedgerH)/2,X0=L+56,X1=X0+GXLedgerMain,S0=L+GXLedgerW-56-GXLedgerSide,S1=S0+GXLedgerSide,Top=T+124;
@@ -176,6 +176,7 @@ void UGenesisSession::DrawLedger(AWWHUD& H,float W,float K)
 		}
 		// Used is the filled part, made the light line over it.
 		P.Box(A,Base0,Z-A,1,Dim);
+		if (Newest<2) {Newest=60;for (auto& One:Past) One=FVector2f(Demand,Supply);} // no minute behind it yet: as it stands now
 		float Most=10;
 		for (const auto& One:Past) Most=FMath::Max3(Most,One.X,One.Y);
 		auto At=[&](int32 I,float V){return FVector2D(A+(Z-A)*I/59.,Base0-(High0-98)*V/Most);};
@@ -293,7 +294,8 @@ void UGenesisSession::DrawLedger(AWWHUD& H,float W,float K)
 	// ---- the orders, once the road has ended
 	if (bOrders)
 	{
-		P.Write(GX("Sifarişlər","Orders","Siparişler"),S0,Y,24,Text,Bold);
+		Icon(H,Pictured("LedgerSignMoney")?"LedgerSignMoney":"Truck",S0+18,Y,36,K);
+		Over(Place(S0,Y-18,38,36),GX("Sifarişlər","Orders","Siparişler"),FString(),Smoky);
 		P.Write(FString::Printf(TEXT("+%.0f %%"),100*(S->Boost()-1)),S1,Y,24,Green,Bold,2);
 		Y+=22;
 		const float Wide=(GXLedgerSide-2*Gap)/3;
@@ -330,19 +332,23 @@ void UGenesisSession::DrawLedger(AWWHUD& H,float W,float K)
 			P.Write(FString::Printf(TEXT("+%d"),Goals.Num()-Each),B.GetCenter().X,B.GetCenter().Y-12,30,bOver?Copper:Text,Bold,1);
 			P.Arrow(FVector2D(B.GetCenter().X,B.GetCenter().Y+22),0,8,bOver?Copper:Smoky);
 		}
+		Y+=(Goal0+Gap)*FMath::Max(1,(FMath::Min(Fit,Goals.Num())+4)/5)-Gap+28;
 	}
 	// ---- the messages: the radio, the notes. Those not heard yet are dark
-	Y=T+GXLedgerH-54-2*(30+Tape)-14+10;
+	int32 Heard[2]={0,0};
+	for (int32 I=0;I+1<TaleList().Num();I++) Heard[I>=RadioTales]+=Told(I);
 	for (int32 Side=0;Side<2;Side++)
 	{
-		Sign(Side?"LedgerSignNote":"LedgerSignRadio",Side?GX("Qeydlər","Notes","Notlar"):GX("Radio","Radio","Radyo"),S0,Y-2,30);
-		Y+=20;
-		const float Wide=(GXLedgerSide-6*(RadioTales-1))/RadioTales;
+		// The sign stands before its row.
+		const FName Pic=Side?"LedgerSignNote":"LedgerSignRadio";
+		Icon(H,Pictured(Pic)?Pic:Side?FName("Note"):FName("Receiver"),S0+18,Y+Tape/2,34,K);
+		Over(Place(S0,Y,38,Tape),Side?GX("Qeydlər","Notes","Notlar"):GX("Radio","Radio","Radyo"),FString::Printf(TEXT("%d / %d"),Heard[Side],Side?TaleList().Num()-1-RadioTales:RadioTales),Smoky);
+		const float Lead=46,Wide=(GXLedgerSide-Lead-6*(RadioTales-1))/RadioTales;
 		for (int32 I=Side?RadioTales:0;I<(Side?TaleList().Num()-1:RadioTales);I++)
 		{
 			const int32 N=I-(Side?RadioTales:0);
-			const FBox2D B=Place(S0+(Wide+6)*N,Y,Wide,Tape);
-			if (!Told(I)) {P.Box(B,Hair);continue;}
+			const FBox2D B=Place(S0+Lead+(Wide+6)*N,Y,Wide,Tape);
+			if (!Told(I)) {if (!Plate("LedgerTile",B,10,10,.4f)) P.Box(B,Hair);continue;}
 			GXLedgerSpots.Add({B,I,0});
 			const auto& Tale=TaleList()[TaleOf(I)];
 			const bool bOn=Voice>0&&Speech==TaleOf(I),bOver=Over(B,Tr(Tale.Name[1],Tale.Name[0],Tale.Name[2]),FString(),Smoky);
@@ -352,7 +358,7 @@ void UGenesisSession::DrawLedger(AWWHUD& H,float W,float K)
 			else if (bOver) {P.Pen.Tri(Mid+FVector2D(-6,-8),Mid+FVector2D(9,0),Mid+FVector2D(-6,8),Copper,Copper,Copper);P.Pen.Flush();}
 			else P.Write(FString::FromInt(N+1),Mid.X,Mid.Y,20,Text,Bold,1);
 		}
-		Y+=Tape+24;
+		Y+=Tape+10;
 	}
 	// ---- what lies under the mouse
 	if (!TipName.IsEmpty())

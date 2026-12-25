@@ -16,7 +16,7 @@ then do not look at the answer to their move (slip). Medium and strong know a fe
 |---|---|---|---|---|---|
 | Weak | 300 | 1.3 pawns | 14 % | 33.8 % against Stockfish at 1320 (40 games); 1 % against our medium (100 games) | 1000 |
 | Medium | 1500 | 0.6 pawns | 2 % | 57.5 % against Stockfish at 1500 (60 games): +53, -26 to +137 | 1550 |
-| Strong | 14000 | none | none | 14000 lies between the two below; its own match is still being played | 2300 |
+| Strong | 14000 | none | none | 59.0 % against Stockfish at 2300 (100 games): +63, +7 to +123 | 2300 |
 
 Other sizes against Stockfish at 2300: 12000 positions -14 (-74 to +46, 100 games), 25000 +78 (+20 to +140, 100 games), 120000 +301 (+218 to +430, 80 games).
 

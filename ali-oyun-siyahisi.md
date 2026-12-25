@@ -1,6 +1,6 @@
-# 0.9.6 b13: özün oynayanda baxmalı şeylər
+# 0.9.7 b14: özün oynayanda baxmalı şeylər
 
-Desktopda "Wildworks 0.9.6 b13" qovluğunu aç, içində "OYNA"ya iki dəfə bas. Bütün oyun bu bir qovluqdadır. Saxladığın oyunlar ora kopyalanıb, əslinə toxunulmayıb.
+Desktopda "Wildworks 0.9.7 b14" qovluğunu aç, içində "OYNA"ya iki dəfə bas. Bütün oyun bu bir qovluqdadır. Saxladığın oyunlar ora kopyalanıb, əslinə toxunulmayıb.
 Nə isə başqa cür olsa, nömrəsini və bir cümlə yaz, bacarsan video və ya şəkil at.
 
 Windows ilk açılışda bir dəfə icazə soruşa bilər. "Ləğv et" bassan da oyun işləməlidir.
@@ -11,13 +11,19 @@ Windows ilk açılışda bir dəfə icazə soruşa bilər. "Ləğv et" bassan da
 
 **Sürət:** ayarlara toxunma. Bu build ilk açılışda qrafikanı bir dəfə özü seçir: sənin kartında "Yüksək", DLSS "Keyfiyyət", kadr generasiyası x2. "Kino" və "DLAA" seçimin buna görə dəyişəcək, istəsən geri qoyarsan. Kadr sayını oyun hər dəqiqə öz jurnalına yazır, mən oradan oxuyacağam.
 
+## Build 14-də yeni: dünya tam hazır olanda açılır
+
+104. **Oyuna giriş:** zolaq 1-dən 100 faizə qədər gedir, oyun yalnız 100-də açılır. Bu vaxt xəritə, toxumalar, kölgələr və işıq hazırlanır. Sürətli kompüterdə yarım dəqiqəyə yaxın, ilk dəfə və zəif kompüterdə bir-iki dəqiqə çəkə bilər.
+105. **Açılan kimi bax:** yerində dur, ətrafında bir dövrə fırlan. Bulanıq toxuma, sonradan çıxan ağac və ya ot, sıçrayan kölgə olmamalıdır. Nə sonradan gəlirsə, adını və təxminən neçə metr uzaqda olduğunu yaz, F8 ilə də göndər.
+106. **Uzağa gedəndə:** bu düzəliş düşdüyün yerin ətrafı üçündür. Qaçanda qabaqda nəsə gec gəlirsə, onu ayrıca yaz.
+
 ## Build 13-də yeni: menyudakı donma
 
 96. **Baş menyu:** arxadakı dünya daha çəkilmir, yalnız şəkil görünür. Siçan və düymələr dərhal cavab verməlidir. Ekran qara qalsa və ya şəkil itsə, yaz.
-97. **O biri kompüter (RTX 5060 Ti):** qrafika orada "Kino" pilləsində idi, 0.9.6 onu bir dəfə kartına uyğun edir və menyuda bunu yazır. İstəsən, sonra özün qaldırarsan.
+97. **O biri kompüter (RTX 5060 Ti):** qrafika orada "Kino" pilləsində idi, oyun onu bir dəfə kartına uyğun edir və menyuda bunu yazır. İstəsən, sonra özün qaldırarsan.
 98. **Ekran ölçüsü və Hz:** Ayarlar, Ekran-da iki ayrı sətirdir. "Yenilənmə tezliyi (Hz)" sətrini aç: ekranın bu ölçüdə verdiyi bütün Hz-lər orada olmalıdır.
 99. **Oyunun içində:** o biri kompüterdə oyuna gir, iki dəqiqə gəz. Donsa, F8 ilə göndər: qeyddə indi videokartın yaddaşı da yazılır.
-100. **Oyunun açılışı:** baş menyudan əvvəl "Görüntü hazırlanır" ekranı gəlir və videokart hazır olanda menyu açılır. Yeni kompüterdə və ya sürücü yenilənəndən sonra uzun, sonrakı açılışlarda bir-iki saniyə çəkməlidir. 10 saniyədən sonra Enter ilə keçmək olar.
+100. **Oyunun açılışı:** baş menyudan əvvəl "Görüntü hazırlanır" ekranı gəlir və videokart hazır olanda menyu açılır. Yeni kompüterdə və ya sürücü yenilənəndən sonra uzun, sonrakı açılışlarda bir-iki saniyə çəkməlidir. 20 saniyədən sonra Enter ilə keçmək olar.
 101. **Yükləmə ekranı:** şəkil, solda aşağıda nişan, bir sətir, faiz və nazik zolaq qalıb. Fırlanan nöqtələr, qığılcımlar və fayl sayları çıxarılıb. Xəritə yüklənəndən oyuna keçənə qədər ekran sıçramadan eyni qalmalıdır, zolaq geri getməməlidir.
 102. **Tam ekran:** oyun tam ekranda açılır. Pəncərədə oynayan kompüterdə bir dəfə özü tam ekrana keçir. Pəncərə istəsən, Ayarlar, Ekran, "Pəncərə rejimi".
 103. **Ətraflı ayarlar:** Ayarlar, Ekran-dakı bu sətir bağlıdır. Açanda render miqyası, əlavə kəskinlik və uyğunlaşan ölçü görünür: bunları oyun özü tənzimləyir.
@@ -25,10 +31,10 @@ Windows ilk açılışda bir dəfə icazə soruşa bilər. "Ləğv et" bassan da
 ## Build 12-də yeni: oyuna girəndə donma və qeydlər
 
 91. **Yükləmə ekranı daha uzun qalır:** "Görüntü hazırlanır" yazısı görünür. Oyun yalnız hər şey hazır olanda açılır. Yeni kompüterdə və ya yeni versiyada bir dəfə bir-iki dəqiqə çəkə bilər, sonrakı girişlər qısa olmalıdır.
-92. **Gözləmək istəmirsənsə:** 10 saniyədən sonra Enter bas, dərhal girir. Onda ilk dəqiqələrdə donma ola bilər.
+92. **Gözləmək istəmirsənsə:** 90 saniyədən sonra Enter ilə girmək olur. Onda dünya yarımçıq görünə bilər.
 93. **Girəndən sonra:** ilk iki dəqiqə gəz, ətrafa bax, ağac kəs. Əvvəlki kimi donub açılırsa, hansı anda olduğunu yaz.
 94. **Qeydlər:** hər donma səbəbi ilə faylda yazılır. Oyunun qovluğunda "Saved", "Logs", "Wildworks-tarix.txt". Oyunu açıb-bağlamağın bəsdir, mən oradan oxuya bilərəm.
-95. **O biri kompüter:** launcher-i aç, 0.9.6-ya yenilənsin, oyuna gir. Donsa, F8 bas, "donur" yaz və göndər: qeydlər də mənə gəlir.
+95. **O biri kompüter:** launcher-i aç, 0.9.7-yə yenilənsin, oyuna gir. Donsa, F8 bas, "donur" yaz və göndər: qeydlər də mənə gəlir.
 
 ## Build 11-də yeni: FPS və ekran
 
@@ -64,7 +70,7 @@ Windows ilk açılışda bir dəfə icazə soruşa bilər. "Ləğv et" bassan da
 
 ## Birgə oyun (iki kompüterlə)
 
-İkinizdə də eyni versiya olmalıdır. Saytdakı 0.9.6 ilə masaüstündəki b13 bir-birinə uyğundur, 0.9.5 ilə uyğun deyil.
+İkinizdə də eyni versiya olmalıdır. Saytdakı 0.9.7 ilə masaüstündəki b14 bir-birinə uyğundur, 0.9.6 ilə uyğun deyil.
 
 71. **Dünyanı açmaq:** oyunda Esc, "Dostunla paylaş / LAN", sonra dünyanı dostlara və LAN-a aç. Ekranda kod çıxır. Burada Windows icazə soruşsa, icazə ver, yoxsa dost evdəki şəbəkədən girə bilməz.
 72. **Qoşulmaq:** ikinci kompüterdə əsas menyuda "Birgə oyna". Evdədirsinizsə, dünya siyahıda görünür, uzaqdasınızsa, kodu yaz. Birinci oyunçu onu içəri buraxır.

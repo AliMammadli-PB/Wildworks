@@ -97,9 +97,25 @@ def shining():
     for a, p in ((glow, P.MP_EMISSIVE_COLOR), (skin, P.MP_BASE_COLOR), (rough, P.MP_ROUGHNESS)): assert lib.connect_material_property(a, '', p), p
     lib.recompile_material(m); eal.save_loaded_asset(m, False); return m
 wears['Glow'] = shining()
+def pane():
+    """The clear panes of the synthesiser and the servers: hardly there from the front, a sheen at a slant."""
+    at = f'{works}/M_ClearGlass'
+    if eal.does_asset_exist(at): lib.delete_all_material_expressions(m := u.load_asset(at))
+    else: m = tools.create_asset('M_ClearGlass', works, u.Material, u.MaterialFactoryNew())
+    m.set_editor_property('blend_mode', u.BlendMode.BLEND_TRANSLUCENT); m.set_editor_property('two_sided', True); m.set_editor_property('translucency_lighting_mode', u.TranslucencyLightingMode.TLM_SURFACE_PER_PIXEL_LIGHTING)
+    def new(kind, y, **kw):
+        e = lib.create_material_expression(m, getattr(u, 'MaterialExpression' + kind), -400, y)
+        for k, v in kw.items(): e.set_editor_property(k, v)
+        return e
+    slant = new('Fresnel', 200, exponent=4., base_reflect_fraction=.07)
+    for e, p in ((new('Constant3Vector', 0, constant=u.LinearColor(.02, .03, .028)), P.MP_BASE_COLOR), (new('Constant', 100, r=.06), P.MP_ROUGHNESS), (slant, P.MP_OPACITY)): assert lib.connect_material_property(e, '', p), p
+    lib.recompile_material(m); eal.save_loaded_asset(m, False); return m
+wears['ClearGlass'] = pane()
 arms = {f'Big{part}{side}' for part in ('Turret', 'Arm', 'Fore', 'Grip', 'Held') for side in 'AB'}   # the two robots of the big assembler
 lamps = 'Ready', 'Run', 'Beacon'
-gen = {name + part for name, parts in (('Battery', ('Fan', 'Ready', *(f'Charge{i}' for i in range(1, 6)))), ('BatteryS', ('FanA', 'FanB', 'Ready', *(f'Charge{i}' for i in range(1, 6)))), ('FuelGen', ('FanA', 'FanB', 'Wheel', 'Flap', *lamps)), ('CoalGen', ('Fan', 'Wheel', *lamps)), ('BioGen', ('Fan', 'Wheel', *lamps)), ('Fusion', ('Fan', *lamps))) for part in parts}   # what turns, lifts and shines on the big power plants
+gen = {name + part for name, parts in (('Battery', ('Fan', 'Ready', *(f'Charge{i}' for i in range(1, 6)))), ('BatteryS', ('FanA', 'FanB', 'Ready', *(f'Charge{i}' for i in range(1, 6)))), ('FuelGen', ('FanA', 'FanB', 'Wheel', 'Flap', *lamps)), ('CoalGen', ('Fan', 'Wheel', *lamps)), ('BioGen', ('Fan', 'Wheel', *lamps)), ('Fusion', ('Fan', *lamps)),
+    ('Synth', ('Head', 'FanA', 'FanB', 'Glass', *lamps[:2])), ('Server', ('Carriage', 'FanA', 'FanB', 'FanC', 'FanD', 'Glass', *lamps[:2])), ('Refinery', ('Wheel', 'Fan', *lamps[:2])), ('OilRig', ('Crank', 'Arms', 'Beam', 'Rod', *lamps[:2])),
+    ('Pump', ('Shaft', 'Fan', *lamps[:2])), ('Tank', ('Pointer', *lamps[:2])), ('Wind', ('Rotor', *lamps))) for part in parts}   # what turns, lifts and shines on the big power plants
 kin = {'MinerWheel', 'PressRam', 'PressGuard', 'PressNewRam', 'PressNewGuard', 'SmelterStream', 'SmelterBars', 'SmelterGate', 'AssemblerBigCell'} | arms | gen   # cut out of another model and wearing its sheet
 names = [f.stem[3:] for f, where in files if where == works and f.stem[3:] not in kin]; mother = material(names[0], works) if names else None
 rich = {f.stem[3:] for f, where in files if where == works and grained(f)}; finer = material(names[0], works, grain=skin()) if rich else None   # the sheet of a machine of twelve metres is coarse from near: these have the grain over it

@@ -47,11 +47,12 @@ void UGenesisSession::SpawnUnit(const FGXUnit& U)
 	if (U.Kind=="Platform"||UGenesisSave::Relay(U.Kind)) Prop(U,V);
 	if (U.Kind=="Base") Footing(U,V);
 	// The part that moves (GenesisBelt.cpp, Ride).
-	if (U.Kind=="Windmill") V.Part=Spawn("Rotor",U.Pos+Face.RotateVector(FVector(62,0,742)),U.Yaw,false);
+	const bool bSmall=Shape(U.Kind,U.Big)==U.Kind; // the large ones carry their pieces themselves (DressWorks)
+	if (U.Kind=="Windmill"&&bSmall) V.Part=Spawn("Rotor",U.Pos+Face.RotateVector(FVector(62,0,742)),U.Yaw,false);
 	if (Shape(U.Kind,U.Big)=="MinerBig") DressMiner(U,V);
 	else if (U.Big&&Large(U.Kind)) DressWorks(U,V);
 	else if (U.Kind=="Miner") V.Part=Spawn("Drill",U.Pos+FVector(0,0,120),U.Yaw,false);
-	if (U.Kind=="OilRig") {V.Part=Spawn("Beam",U.Pos+FVector(0,0,252),U.Yaw,false);DressRig(U,V);}
+	if (U.Kind=="OilRig"&&bSmall) {V.Part=Spawn("Beam",U.Pos+FVector(0,0,252),U.Yaw,false);DressRig(U,V);}
 	if (U.Kind=="Forester") V.Part=Spawn("Grab",U.Pos+Face.RotateVector(FVector(-46,34,197)),U.Yaw-67,false);
 	if (V.Part.IsValid()) V.Part->GetStaticMeshComponent()->SetCastShadow(true);
 	if (U.Kind=="Door") V.Part=Spawn("DoorFrame",U.Pos,U.Yaw); // stays while the leaf swings
@@ -633,10 +634,15 @@ void UGenesisSession::LookAt()
 			const double Deep=AWWIsland::Over(C,Placement)-Placement.Z;
 			Valid=Flat&&!Floor&&Deep>22&&Deep<115&&Level(Placement,Yaw,K,45);
 		}
-		else if(K=="Pump")Valid=Flat&&(Ground?Placement.Z<-120:PumpWater(Placement)&&Level(Placement,Yaw,K,26));
+		else if(K=="Pump")Valid=Flat&&(Ground?Placement.Z<-120:PumpWater(Placement)&&Level(Placement,Yaw,Shape(K),26));
 		else if (Flat&&!Seat&&!Level(Placement,Yaw,Shape(K),Shape(K)!=K?Rests(Shape(K)):K=="CableTower"?70:K=="TruckStop"||K=="Greenhouse"?35:K=="OilRig"?20:UGenesisSave::Crate(K)?22:13)) {Valid=false;if (Fault.IsNone()) Fault="Slope";} // a tower's foot goes deep, and a chest stands on skids
 		if (!Seat&&(K=="Miner"||K=="OilRig"||K=="Pump"||K=="Forester")) {Valid&=Flat;if (Floor) Fault="Deck";} // these reach into the ground: a deck is in the way
 		if (K=="Forester") Valid&=Grove(Placement)>=GroveFirs;
+		if (K=="Windmill"&&Shape(K)!=K) // its blades reach five metres to either side
+		{
+			auto Near1=[&](const FGXUnit& U){return U.Kind==K&&FVector::DistSquared2D(U.Pos,Placement)<1000.*1000;};
+			if (S->Units.ContainsByPredicate(Near1)||S->Sites.ContainsByPredicate([&](const FGXSite& P1){return Near1(P1.U);})) {Valid=false;if (Fault.IsNone()) Fault="Blades";}
+		}
 		if (K=="Miner")
 		{
 			const auto* Bed=DepositAt(Placement);
@@ -998,6 +1004,7 @@ FString UGenesisSession::WhyNotHere()
 		if(Of.IsNone()||Off>30000.*30000)return Rock+TEXT(".   C   /   ")+Tr(TEXT("yataqlar"),TEXT("deposits"),TEXT("yataklar"));
 		return Rock+FString::Printf(TEXT(".   %s   %.0f m"),*DepositName(Of),FMath::Sqrt(Off)/100);
 	}
+	if(Fault=="Blades")return Tr(TEXT("Pərləri qonşu turbinə dəyər. Aralarında 10 m saxla"),TEXT("Its blades would strike the turbine beside it. Leave 10 m between them"),TEXT("Kanatları yandaki türbine çarpar. Aralarında 10 m bırak"));
 	if(Fault=="Puddle")return Tr(TEXT("Gölməçədə od yanmaz. Quru yer seç"),TEXT("A fire does not burn in a puddle. Choose a dry place"),TEXT("Su birikintisinde ateş yanmaz. Kuru bir yer seç"));
 	if(Fault=="Water")return Tr(TEXT("Suda qurulmur. Suyun üstündən meydança keçir"),TEXT("Not in water. Lay a deck over it"),TEXT("Suya kurulmaz. Suyun üstüne platform kur"));
 	if(Fault=="Slope"&&Building=="PlayerHouse")return Tr(TEXT("Yer ev üçün maildir. Daha düz yer seç və ya evi döndər"),TEXT("The ground is too steep for the house. Choose a more level place or turn it"),TEXT("Zemin ev için eğimli. Daha düz bir yer seç ya da evi döndür"));

@@ -15,7 +15,7 @@ from steel import _r
 OUT = steel.ROOT / 'Art/genesis/found'
 steel.REAL.update(boxwood=_r((.35, .190, .075), 'polished', 0., (.30, .40), 'brush', 0, .20, .10), ebony=_r((.020, .0155, .0135), 'polished', 0., (.26, .36), 'brush', 0, .12, .20),
     maple=_r((.285, .168, .080), 'polished', 0., (.34, .44), 'brush', 0, .16, .08), walnut=_r((.070, .034, .017), 'polished', 0., (.32, .42), 'brush', 0, .16, .12),
-    plank=_r((.088, .047, .025), 'plain', 0., (.46, .60), 'brush', 0, .26, .14), felt=_r((.012, .034, .021), 'plain', 0., (.90, .97), 'grime', 0, .12, .2), leather=_r((.060, .030, .018), 'rubber', 0., (.44, .62), 'worn', 0, .3, .22))
+    hemp=_r((.30, .215, .125), 'plain', 0., (.84, .95), 'grime', 0, .30, .16), plank=_r((.088, .047, .025), 'plain', 0., (.46, .60), 'brush', 0, .26, .14), felt=_r((.012, .034, .021), 'plain', 0., (.90, .97), 'grime', 0, .12, .2), leather=_r((.060, .030, .018), 'rubber', 0., (.44, .62), 'worn', 0, .3, .22))
 steel.REAL['walnut2'] = dict(steel.REAL['walnut'])
 # The grain of the woods: which way it runs, how large one piece of wood is on either side (no two are of one board), how strong, how fine
 GRAIN = dict(boxwood=('z', None, .45, .30), ebony=('z', None, .6, .22), maple=('y', (6, 6), .55, .34), walnut=('y', (6, 6), .8, .34), walnut2=('x', None, .8, .34), plank=('y', (16.8, 999), .95, .55))
@@ -205,6 +205,11 @@ def N_(W): # carved: its outline, thickest in the middle, the jaw and the eye ra
     q = len(parts); [soft(plate([(-.30, 6.0), (.10, 6.02), (-.02, 6.86)], y - .09, y + .09, W), .05, 2) for y in (-.30, .30)]
 for c, W in (('W', 'boxwood'), ('B', 'ebony')):
     for n, make in dict(Pawn=P_, Knight=N_, Bishop=B_, Rook=R_, Queen=Q_, King=K_).items(): models[n + c] = ((lambda make=make, W=W: make(S(W))), 512)
+
+@model('Rope', 512)
+def f(): # what the lamp over the board hangs on: three strands laid round each other, from the lamp's hook at nought up to the beam, a knot at the hook
+    for j in range(3): tube([(.52 * cos(a), .52 * sin(a), 46.5 * i / 120) for i in range(121) for a in [2 * pi * (j / 3 + 46.5 * i / 120 / 6.2)]], .60, S('hemp'), 10)
+    for z, r in ((1.0, 1.25), (2.1, 1.35), (3.2, 1.2)): tube([(r * cos(a), r * sin(a), z + .5 * a / (2 * pi)) for a in [2 * pi * i / 24 for i in range(27)]], .52, S('hemp'), 10)
 
 def go():
     want = [a for a in (sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else [])]

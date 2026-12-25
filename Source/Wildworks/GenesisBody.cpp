@@ -32,6 +32,27 @@ void GXSettle(UWorld* World)
 	});
 #endif
 }
+#if !UE_BUILD_SHIPPING
+// Every kind that can be felled, by its model.
+static const TCHAR* const GXTrees[]={TEXT("Tree_Acacia"),TEXT("Tree_AcaciaDead"),TEXT("Tree_AcaciaYoung"),TEXT("Tree_Alder"),TEXT("Tree_Apple"),TEXT("Tree_Ash"),TEXT("Tree_Aspen"),TEXT("Tree_AspenAutumn"),TEXT("Tree_Baobab"),TEXT("Tree_BareOld"),
+	TEXT("Tree_Beech"),TEXT("Tree_BeechAutumn"),TEXT("Tree_BeechCopper"),TEXT("Tree_Birch"),TEXT("Tree_BirchAutumn"),TEXT("Tree_BirchSnow"),TEXT("Tree_BlackPine"),TEXT("Tree_Cedar"),TEXT("Tree_CherryBloom"),TEXT("Tree_Chestnut"),
+	TEXT("Tree_CoconutPalm"),TEXT("Tree_Cypress"),TEXT("Tree_DatePalm"),TEXT("Tree_DoumPalm"),TEXT("Tree_DragonTree"),TEXT("Tree_Elm"),TEXT("Tree_FanPalm"),TEXT("Tree_Hawthorn"),TEXT("Tree_Hazel"),TEXT("Tree_Hornbeam"),
+	TEXT("Tree_Ivied"),TEXT("Tree_Joshua"),TEXT("Tree_Juniper"),TEXT("Tree_Larch"),TEXT("Tree_LarchAutumn"),TEXT("Tree_LarchSnow"),TEXT("Tree_Linden"),TEXT("Tree_Magnolia"),TEXT("Tree_Maple"),TEXT("Tree_MapleAutumn"),TEXT("Tree_MapleRed"),
+	TEXT("Tree_Mesquite"),TEXT("Tree_Oak"),TEXT("Tree_OakAutumn"),TEXT("Tree_OakSnow"),TEXT("Tree_Olive"),TEXT("Tree_PaloVerde"),TEXT("Tree_Plane"),TEXT("Tree_Poplar"),TEXT("Tree_RedOak"),TEXT("Tree_Rowan"),TEXT("Tree_RowanSnow"),
+	TEXT("Tree_StonePine"),TEXT("Tree_SweetgumAutumn"),TEXT("Tree_Thuja"),TEXT("Tree_ThujaSnow"),TEXT("Tree_Walnut"),TEXT("Tree_WeepingWillow"),TEXT("Tree_Willow"),TEXT("Tree_Yew"),
+	TEXT("PineA"),TEXT("PineB"),TEXT("PineC"),TEXT("SpruceA"),TEXT("SpruceB"),TEXT("SpruceC"),TEXT("SnowSpruceA")};
+constexpr int32 GXTreeKinds=int32(UE_ARRAY_COUNT(GXTrees));
+// One of them as it stands in the wood: two of wood a blow, felled once it cannot carry itself.
+static AWWResourceNode* GXPlant(UWorld* World,UStaticMesh* Look,const FTransform& At)
+{
+	auto* N=World->SpawnActorDeferred<AWWResourceNode>(AWWResourceNode::StaticClass(),At,nullptr,nullptr,ESpawnActorCollisionHandlingMethod::AlwaysSpawn);
+	N->Mesh->SetStaticMesh(Look);N->Item="Wood";N->RequiredTool=EWWTool::Axe;N->Hits=6;N->YieldPerHit=2;N->TrunkRadius=28;N->FallSeconds=2.6f;
+	N->SpentMesh=LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Props/tree_stump_01/StaticMeshes/tree_stump_01.tree_stump_01"));
+	N->FinishSpawning(At);N->RegrowSeconds=0;
+	GXSettle(World);
+	return N;
+}
+#endif
 // dev: -gxkit -gxtreetest fells one tree of every kind that can be felled, before the player's eyes, and says of each whether it was cut.
 // Three blows at 110 cm, a picture of the notch, then the rest, and a picture of the stump: Saved/Screenshots/tree-<kind>-cut and -stump.
 // With -wwmannequin when the pictures are shown to others. -gxtreeonly=Magnolia: that kind alone.
@@ -41,14 +62,7 @@ void GXSettle(UWorld* World)
 void UGenesisSession::TreeTest(float Dt)
 {
 #if !UE_BUILD_SHIPPING
-	static const TCHAR* Kinds[]={TEXT("Tree_Acacia"),TEXT("Tree_AcaciaDead"),TEXT("Tree_AcaciaYoung"),TEXT("Tree_Alder"),TEXT("Tree_Apple"),TEXT("Tree_Ash"),TEXT("Tree_Aspen"),TEXT("Tree_AspenAutumn"),TEXT("Tree_Baobab"),TEXT("Tree_BareOld"),
-		TEXT("Tree_Beech"),TEXT("Tree_BeechAutumn"),TEXT("Tree_BeechCopper"),TEXT("Tree_Birch"),TEXT("Tree_BirchAutumn"),TEXT("Tree_BirchSnow"),TEXT("Tree_BlackPine"),TEXT("Tree_Cedar"),TEXT("Tree_CherryBloom"),TEXT("Tree_Chestnut"),
-		TEXT("Tree_CoconutPalm"),TEXT("Tree_Cypress"),TEXT("Tree_DatePalm"),TEXT("Tree_DoumPalm"),TEXT("Tree_DragonTree"),TEXT("Tree_Elm"),TEXT("Tree_FanPalm"),TEXT("Tree_Hawthorn"),TEXT("Tree_Hazel"),TEXT("Tree_Hornbeam"),
-		TEXT("Tree_Ivied"),TEXT("Tree_Joshua"),TEXT("Tree_Juniper"),TEXT("Tree_Larch"),TEXT("Tree_LarchAutumn"),TEXT("Tree_LarchSnow"),TEXT("Tree_Linden"),TEXT("Tree_Magnolia"),TEXT("Tree_Maple"),TEXT("Tree_MapleAutumn"),TEXT("Tree_MapleRed"),
-		TEXT("Tree_Mesquite"),TEXT("Tree_Oak"),TEXT("Tree_OakAutumn"),TEXT("Tree_OakSnow"),TEXT("Tree_Olive"),TEXT("Tree_PaloVerde"),TEXT("Tree_Plane"),TEXT("Tree_Poplar"),TEXT("Tree_RedOak"),TEXT("Tree_Rowan"),TEXT("Tree_RowanSnow"),
-		TEXT("Tree_StonePine"),TEXT("Tree_SweetgumAutumn"),TEXT("Tree_Thuja"),TEXT("Tree_ThujaSnow"),TEXT("Tree_Walnut"),TEXT("Tree_WeepingWillow"),TEXT("Tree_Willow"),TEXT("Tree_Yew"),
-		TEXT("PineA"),TEXT("PineB"),TEXT("PineC"),TEXT("SpruceA"),TEXT("SpruceB"),TEXT("SpruceC"),TEXT("SnowSpruceA")};
-	constexpr int32 Many=int32(UE_ARRAY_COUNT(Kinds));
+	constexpr int32 Many=GXTreeKinds;const auto& Kinds=GXTrees;
 	static const FString Only=[]{FString V;FParse::Value(FCommandLine::Get(),TEXT("gxtreeonly="),V);return V;}();
 	static const bool bFall=FParse::Param(FCommandLine::Get(),TEXT("gxtreefall"));
 	static const bool bSlope=FParse::Param(FCommandLine::Get(),TEXT("gxtreeslope"));
@@ -100,11 +114,7 @@ void UGenesisSession::TreeTest(float Dt)
 			ClearWood(Spot,1500);
 		}
 		const FTransform At(Spot);
-		auto* N=C->GetWorld()->SpawnActorDeferred<AWWResourceNode>(AWWResourceNode::StaticClass(),At,nullptr,nullptr,ESpawnActorCollisionHandlingMethod::AlwaysSpawn);
-		N->Mesh->SetStaticMesh(Look);N->Item="Wood";N->RequiredTool=EWWTool::Axe;N->Hits=6;N->YieldPerHit=2;N->TrunkRadius=28;N->FallSeconds=2.6f;
-		N->SpentMesh=LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Props/tree_stump_01/StaticMeshes/tree_stump_01.tree_stump_01"));
-		N->FinishSpawning(At);N->RegrowSeconds=0;
-		GXSettle(C->GetWorld());
+		auto* N=GXPlant(C->GetWorld(),Look,At);
 		Now=N;Blows=Chips=0;Stage=1;Wait=0;
 		const FVector Axis=At.TransformPosition(FVector(N->Trunk->GetRelativeLocation().X,N->Trunk->GetRelativeLocation().Y,0)),Stand=Land(Axis-FVector(N->TrunkRadius+170,0,0));
 		C->GetCharacterMovement()->StopMovementImmediately();
@@ -169,10 +179,164 @@ void UGenesisSession::TreeTest(float Dt)
 	Over(Tree->OwnStump()?Lies:FString(TEXT("it left the stump model")));
 #endif
 }
+// dev: -gxkit -gxtreeqa fells every kind with the player's own axe blows, each in one of six manners, and takes pictures for whoever looks at them
+// afterwards: Saved/Screenshots/qa-<kind>-<manner>-01whole, 02first, 03chips, 04half, 05last, 06fall to 09fall, 10trunk, 11stump, 12end.
+// A at the ground, B at the knee, C at the waist, D as high as he reaches, E spread over four heights, F at the waist from four sides.
+// -gxtreeonly=Birch,Baobab: these alone; -gxtreeall: all six manners on each; -gxtreefrom=10 -gxtreeto=20: a part of the list.
+void UGenesisSession::TreeQA(float Dt)
+{
+#if !UE_BUILD_SHIPPING
+	struct FManner {TCHAR Name;float Side,Turn;float High[4];}; // the side he stands on at first, how far on he goes after each blow, the heights he aims at in turn
+	static const FManner Manners[]={{TEXT('A'),0,0,{15,15,15,15}},{TEXT('B'),90,0,{45,45,45,45}},{TEXT('C'),180,0,{100,100,100,100}},{TEXT('D'),270,0,{195,195,195,195}},{TEXT('E'),0,0,{20,65,110,160}},{TEXT('F'),0,90,{100,100,100,100}}};
+	constexpr int32 Ways=int32(UE_ARRAY_COUNT(Manners));
+	static const bool bEach=FParse::Param(FCommandLine::Get(),TEXT("gxtreeall"));
+	static const TArray<FString> Only=[]{FString V;TArray<FString> L;if (FParse::Value(FCommandLine::Get(),TEXT("gxtreeonly="),V,false)) V.ParseIntoArray(L,TEXT(","));return L;}();
+	static const int32 From=[]{int32 V=0;FParse::Value(FCommandLine::Get(),TEXT("gxtreefrom="),V);return V;}(),To=[]{int32 V=GXTreeKinds;FParse::Value(FCommandLine::Get(),TEXT("gxtreeto="),V);return FMath::Min(V,GXTreeKinds);}();
+	static int32 Turn=0,Stage=0,Landed=0,Misses=0,Bad=0,Seen=0,Falls=0;
+	static float Wait=0,StillFor=0,FirstHit=0,LastHit=0,Rest=0;
+	static bool bSwings=false,bHalf=false,bLast=false;
+	static FVector Spot=FVector::ZeroVector,Aim,Beside,End;static double High=0;
+	static TWeakObjectPtr<AWWResourceNode> Now;
+	static TArray<TPair<float,FString>> Due; // pictures still to be taken, and when: no blow before they are
+	static TArray<FWWStack> Pack;
+	const float Clock=C->GetWorld()->GetTimeSeconds();
+	const int32 Last=To*(bEach?Ways:1);
+	if (!bPlaced||Title||Intro>0||Turn>Last||Clock<8) return;
+	const int32 Kind=bEach?Turn/Ways:Turn;
+	const FManner& How=Manners[Turn%Ways];
+	if (Turn==Last) {Turn++;UE_LOG(LogTemp,Display,TEXT("GENESIS TREE QA %s (%d of %d with a fault)"),Bad||!Seen?TEXT("FAIL"):TEXT("PASS"),Bad,Seen);return;}
+	if (Kind<From||(!Only.IsEmpty()&&!Only.ContainsByPredicate([&](const FString& K){return FString(GXTrees[Kind]).EndsWith(K);}))) {Turn++;return;}
+	const FString Name=GXTrees[Kind];
+	auto Picture=[&](const FString& Of){FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir()/TEXT("Screenshots")/FString::Printf(TEXT("qa-%s-%c-%s.png"),*Name,How.Name,*Of),false,false);};
+	auto Over=[&](const FString& Why)
+	{
+		Bad+=!Why.IsEmpty();Seen++;
+		UE_LOG(LogTemp,Display,TEXT("GENESIS QA %s %c: %s"),*Name,How.Name,Why.IsEmpty()?TEXT("ok"):*(TEXT("FAULT, ")+Why));
+		if (Now.IsValid()) Now->Destroy();
+		C->Inventory->SetStacks(Pack);Due.Reset();Turn++;Stage=0;Wait=0;
+	};
+	auto Look=[&](const FVector& Point){if (auto* PC=Cast<APlayerController>(C->GetController())) PC->SetControlRotation((Point-C->Camera->GetComponentLocation()).Rotation());};
+	auto Stand=[&](const FVector& P)
+	{
+		const FVector Foot=Land(P);
+		C->GetCharacterMovement()->StopMovementImmediately();
+		C->SetActorLocation(FVector(Foot.X,Foot.Y,Foot.Z+C->GetCapsuleComponent()->GetScaledCapsuleHalfHeight()+5),false,nullptr,ETeleportType::TeleportPhysics);
+	};
+	Wait+=Dt;S->Food=90;C->Health=100;
+	auto* Tree=Now.Get();
+	if (Stage==0)
+	{
+		if (Wait<.3f) return;
+		auto* Mesh1=LoadObject<UStaticMesh>(nullptr,*FString::Printf(TEXT("/Game/Genesis/Found/GX_%s/StaticMeshes/GX_%s.GX_%s"),*Name,*Name,*Name));
+		if (Spot.IsZero()) {Spot=Land(C->GetActorLocation()+FVector(900,0,0));ClearWood(Spot,3500);Pack=C->Inventory->GetStacks();}
+		if (!Mesh1) {Over(TEXT("no model"));return;}
+		Tree=GXPlant(C->GetWorld(),Mesh1,FTransform(Spot));
+		Now=Tree;High=Mesh1->GetBounds().BoxExtent.Z*2;
+		Landed=Misses=Falls=0;bSwings=bHalf=bLast=false;FirstHit=LastHit=StillFor=Rest=0;
+		S->Held="Axe";
+		Stand(Spot-FVector(High*.9+500,0,0));
+		Stage=1;Wait=0;return;
+	}
+	if (!Tree) {Over(TEXT("the tree is gone"));return;}
+	const FVector Axis=Stage<3?Tree->GetActorTransform().TransformPosition(FVector(Tree->Trunk->GetRelativeLocation().X,Tree->Trunk->GetRelativeLocation().Y,0)):End;
+	if (!Due.IsEmpty()&&Clock>=Due[0].Key) {Picture(Due[0].Value);Due.RemoveAt(0);return;}
+	if (Stage==1)
+	{
+		Look(Spot+FVector(0,0,High*.45));
+		if (Wait>1.6f) {Picture(TEXT("01whole"));Stage=2;Wait=0;}
+		return;
+	}
+	if (Stage==2) // the blows
+	{
+		if (Wait<.1f) return; // the first picture is taken from where he still stands
+		TArray<FVector> Places;TArray<int32> Blows;int32 Sum=0;
+		Tree->Wounds(Places,Blows);
+		for (int32 N:Blows) Sum+=N;
+		if (Sum>Landed||Tree->bSpent)
+		{
+			Landed=FMath::Max(Sum,Landed+1);bSwings=false;Misses=0;
+			if (Landed==1) FirstHit=Clock;
+			LastHit=Clock;
+			if (Tree->bSpent)
+			{
+				const FVector Way=FRotator(0,Tree->FallYaw,0).Vector();
+				Beside=Spot+Way*High*.3+FVector(-Way.Y,Way.X,0)*FMath::Max(750.,High*.8);
+				Aim=Spot+Way*High*.25+FVector(0,0,High*.25);End=Axis;
+				Stand(Beside);Look(Aim);
+				Due.Reset();
+				for (int32 I=0;I<4;I++) Due.Emplace(Clock+.35f+.8f*I,FString::Printf(TEXT("%02dfall"),6+I));
+				Stage=3;Wait=0;return;
+			}
+			if (Landed==1) Due.Emplace(Clock+.85f,FString(TEXT("02first")));
+			else if (Landed==2) Due.Emplace(Clock+.06f,FString(TEXT("03chips")));
+			else if (!bLast&&Tree->HitsRemaining()<=1) {bLast=true;Due.Emplace(Clock+.85f,FString(TEXT("05last")));}
+			else if (!bHalf&&Tree->LastDeep()>=.45f) {bHalf=true;Due.Emplace(Clock+.85f,FString(TEXT("04half")));}
+		}
+		if (Action>0||!Due.IsEmpty()) return;
+		if (bSwings) {bSwings=false;Misses++;} // that one met nothing
+		if (Misses>16||Landed>90) {Over(Misses>16?FString::Printf(TEXT("after %d blows the axe meets it no more at %.0f cm"),Landed,How.High[Landed%4]):FString(TEXT("it stands after 90 blows")));return;}
+		static const float Off[]={0,6,-6,14,-14,28,-28,45,-45}; // a bush is struck at one of its side stems
+		const FVector Out=FRotator(0,180+How.Side+How.Turn*Landed,0).Vector();
+		const FVector Foot=Axis+Out*(Tree->TrunkRadius+(Misses>8?70.:105.));
+		if (FVector::Dist2D(C->GetActorLocation(),Foot)>25) {Stand(Foot);Wait=-.7f;return;} // and he comes to rest there first
+		Look(FVector(Axis.X,Axis.Y,Spot.Z+How.High[Landed%4])+FVector(-Out.Y,Out.X,0)*Off[Misses%9]);
+		if (!bSwings&&Wait>.25f) {S->Held="Axe";LookAt();Command(20);bSwings=Action>0;Wait=.1f;}
+		return;
+	}
+	const auto* Log=Tree->Fallen();
+	if (Stage==3) // the fall
+	{
+		Look(Aim);
+		const bool bMoves=Log&&(Log->GetPhysicsLinearVelocity().Size()>10||Log->GetPhysicsAngularVelocityInRadians().Size()>.1);
+		if (bMoves) Rest=Wait;
+		if (!Due.IsEmpty()||(Wait<Rest+1.f&&Wait<25.f)||Wait<4.f) return;
+		if (Falls==0) {Falls=1;Aim=Log?Log->GetComponentLocation():Spot;Look(Aim);StillFor=Clock;return;}
+		if (Clock<StillFor+.6f) return;
+		Picture(TEXT("10trunk"));Stage=4;Wait=0;return;
+	}
+	if (Stage==4) // the stump, from the side he struck it last
+	{
+		if (Wait<.1f) return;
+		const double Cut1=Tree->GetActorTransform().TransformPosition(Tree->CutPlace()).Z;
+		if (Falls==1) {Falls=2;Stand(End+FRotator(0,180+How.Side+How.Turn*(Landed-1)+25,0).Vector()*(Tree->TrunkRadius+130));Wait=.1f;}
+		Look(FVector(End.X,End.Y,FMath::Max(Cut1-10,Spot.Z+10)));
+		if (Wait<1.2f) return;
+		Picture(TEXT("11stump"));Stage=5;Wait=0;return;
+	}
+	if (Stage==5) // the end of the trunk where it broke
+	{
+		if (Wait<.1f) return;
+		if (!Log) {Stage=6;return;}
+		const FVector Up=Log->GetUpVector(),Low=Log->GetComponentLocation()-Up*Log->GetScaledCapsuleHalfHeight();
+		if (Falls==2) {Falls=3;Stand(Low-FRotator(0,35,0).RotateVector(Up.GetSafeNormal2D())*(Log->GetScaledCapsuleRadius()+170));Wait=.1f;}
+		Look(Low);
+		if (Wait<1.2f) return;
+		Picture(TEXT("12end"));Stage=6;Wait=0;return;
+	}
+	if (Wait<.2f) return;
+	if (Seen==0&&Log&&Wait<110) return; // with the first one he waits until the trunk is gone
+	if (Seen==0) UE_LOG(LogTemp,Display,TEXT("GENESIS QA the first trunk %s"),Log?TEXT("lies there still after two minutes"):*FString::Printf(TEXT("was gone %.0f s after the last blow"),Clock-LastHit));
+	FString Got;
+	for (const auto& Row:C->Inventory->GetStacks()) if (const int32 More=Row.Count-WWStacks::Count(Pack,Row.Item);More>0) Got+=FString::Printf(TEXT(" %s +%d"),*Row.Item.ToString(),More);
+	UE_LOG(LogTemp,Display,TEXT("GENESIS QA %s %c: %.1f m high, trunk %.0f cm, %d blows in %.1f s, %d cuts, broke at %.0f cm, fell towards %.0f after the last blow from %.0f, at rest after %.1f s,%s"),*Name,How.Name,High/100,Tree->TrunkRadius*2,Landed,LastHit-FirstHit,Tree->CutCount(),
+		Tree->GetActorTransform().TransformPosition(Tree->CutPlace()).Z-Spot.Z,FRotator::NormalizeAxis(Tree->FallYaw),FRotator::NormalizeAxis(How.Side+How.Turn*(Landed-1)),Rest,Got.IsEmpty()?TEXT(" nothing gained"):*Got);
+	// He must not walk through it: across every piece, from the side and at its own height, there is something in his way.
+	int32 Open1=0;
+	for (const auto& P:Tree->Lying())
+	{
+		const FVector At=P->GetComponentLocation(),Side=(FVector::UpVector^P->GetUpVector()).GetSafeNormal()*(P->GetScaledCapsuleRadius()+60);
+		TArray<FHitResult> Met;
+		C->GetWorld()->LineTraceMultiByObjectType(Met,At+Side,At-Side,FCollisionObjectQueryParams(ECC_WorldDynamic),FCollisionQueryParams(NAME_None,false,C));
+		Open1+=!Met.ContainsByPredicate([&](const FHitResult& H){return H.GetComponent()==P&&P->GetCollisionResponseToChannel(ECC_Pawn)==ECR_Block;});
+	}
+	Over(!Tree->OwnStump()?FString(TEXT("it left the stump model")):Rest>=24?FString(TEXT("the trunk did not come to rest")):Log&&(Open1||Tree->Lying().IsEmpty())?FString::Printf(TEXT("he can walk through %d of its %d pieces"),Open1,Tree->Lying().Num()):FString());
+#endif
+}
 void UGenesisSession::BodyTest(float Dt)
 {
 #if !UE_BUILD_SHIPPING
 	if (static const bool bTrees=FParse::Param(FCommandLine::Get(),TEXT("gxtreetest"));bTrees) {TreeTest(Dt);return;}
+	if (static const bool bAsked=FParse::Param(FCommandLine::Get(),TEXT("gxtreeqa"));bAsked) {TreeQA(Dt);return;}
 	// -gxwalk: once the player stands and is free, W goes down for five seconds. With -gxstart, from the title through the film to the first steps.
 	if (static int32 Walk=FParse::Param(FCommandLine::Get(),TEXT("gxwalk"));Walk&&bPlaced&&!Title&&Intro<=0&&!bFilm)
 	{

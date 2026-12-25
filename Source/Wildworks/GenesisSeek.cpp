@@ -131,7 +131,7 @@ void UGenesisSession::DrawSeek(AWWHUD& H,float W,float K,bool bHeld)
 		for (const auto& P:All) SeekRing.AddUnique(P.Kind); // from the nearest on
 		auto Group=[&](FName Kind){return All.FindByPredicate([&](const FGXSpot& P){return P.Kind==Kind;})->Group;};
 		for (int32 I=SeekRing.Num()-1;I>=0&&SeekRing.Num()>14;I--) if (Group(SeekRing[I])==1&&SeekRing[I]!=S->Seek&&SeekRing[I]!="Water"&&SeekRing[I]!="Stream") SeekRing.RemoveAt(I); // no room for all: the farthest places are left out
-		if (SeekRing.Num()>14) SeekRing.SetNum(14);
+		for (int32 I=SeekRing.Num()-1;I>=0&&SeekRing.Num()>14;I--) if (Group(SeekRing[I])!=2&&SeekRing[I]!=S->Seek) SeekRing.RemoveAt(I); // but never what is his own: his bag lay two kilometres off and was not in the ring
 		static const FName First[]={"CopperOre","IronOre","Clay","Coal","Oil","Stone"},After[]={"Water","Stream","Station","Side1","FirRing"},Last[]={"Boat","Truck","Friends","Bag","Mark"};
 		auto Place=[&](FName Kind)
 		{

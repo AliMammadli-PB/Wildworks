@@ -465,6 +465,7 @@ public:
 	void Unbend(int32 I=-1);
 	void BodyTest(float Dt); // GenesisBody.cpp, dev
 	void TreeTest(float Dt);
+	void TreeQA(float Dt);
 	bool Prune(FVector Eye,FVector Way,double Far); // the axe takes a young tree in one blow
 	void Topple(const UStaticMeshComponent* Look,const FTransform& Was,UInstancedStaticMeshComponent* From,int32 Which,AStaticMeshActor* One,FVector Way);
 	int32 Crush(FVector Butt,FVector Top,double Thick);

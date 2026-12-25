@@ -52,6 +52,7 @@ void UGenesisSession::Die(FName By)
 		Drop.Id=S->NextId++;Drop.Kind="Bag";Drop.Pos=At;Drop.Output=C->Inventory->GetStacks();
 		AddPickup("Bag",At,1,-Drop.Id,C->GetActorRotation().Yaw+70);
 		C->Inventory->SetStacks({});
+		S->Seek="Bag"; // the compass points to it until he has it back
 	}
 	S->Held=NAME_None;C->HeldDry=NAME_None;
 	S->Down=true;C->Cry(true);

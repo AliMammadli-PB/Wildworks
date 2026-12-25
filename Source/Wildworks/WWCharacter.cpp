@@ -1051,7 +1051,7 @@ void AWWCharacter::OwuiWatch(float Dt)
 	UE_LOG(LogTemp, Display, TEXT("WW OWUI menu closed"));
 }
 
-// Genesis routes Escape directly to pause, even when placing a building.
+// Escape closes what is open (the pack, a chest, the building list, a ghost); with nothing open it is the pause menu.
 void AWWCharacter::ToggleMenu()
 {
 	if (!WWKeyWait.IsNone()) { WWKeyWait = NAME_None; return; } // Esc: the row keeps the key it had

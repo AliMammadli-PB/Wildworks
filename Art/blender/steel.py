@@ -22,7 +22,7 @@ KIND = dict(
     paint=dict(c=(.135, .160, .172), worn=1.12, dirt=1., r=(.38, .62)), blue=dict(c=(.030, .085, .140), worn=1.05, dirt=.7, r=(.36, .6)), green=dict(c=(.050, .105, .075), worn=1.05, dirt=.75, r=(.38, .62)),
     yellow=dict(c=(.50, .25, .016), worn=1.25, dirt=.8, r=(.38, .62)), jar=dict(c=(.44, .45, .40), worn=0, dirt=.95, r=(.26, .42), oil=0., acid=1), jarsulfur=dict(c=(.46, .36, .11), worn=0, dirt=.95, r=(.26, .42), oil=0., acid=1), yellowsheet=dict(c=(.50, .25, .016), worn=1.25, dirt=.8, r=(.38, .62), sheet=1), rubble=dict(c=(.115, .098, .084), rock=1, worn=0, dirt=.35, r=(.82, .97), oil=0.), red=dict(c=(.30, .028, .016), worn=1.05, dirt=.7, r=(.36, .6)), white=dict(c=(.45, .435, .385), worn=1., dirt=1.05, r=(.35, .6)), dark=dict(c=(.030, .033, .036), worn=.95, dirt=.8, r=(.42, .68)),
     zinc=dict(c=(.42, .435, .44), worn=0, dirt=.5, r=(.32, .52), metal=.92, spangle=.5), steel=dict(c=(.50, .49, .47), worn=0, dirt=.35, r=(.20, .38), metal=.95), cast=dict(c=(.105, .10, .095), worn=.15, dirt=.6, r=(.5, .75), metal=.6),
-    black=dict(c=(.018, .018, .019), worn=0, dirt=.45, r=(.45, .65)), strip=dict(c=(.30, .33, .27), worn=0, dirt=.7, r=(.35, .5)), rubedge=dict(c=(.115, .110, .100), worn=0, dirt=.5, r=(.75, .9)), rubber=dict(c=(.020, .020, .020), worn=0, dirt=.6, r=(.7, .88)), ink=dict(c=(.012, .012, .013), worn=.2, dirt=.3, r=(.4, .6)), sign2=dict(c=(.56, .185, .015), worn=1.05, dirt=.8, r=(.3, .5)), sign=dict(c=(.62, .36, .012), worn=.3, dirt=.45, r=(.35, .5)), alu=dict(c=(.56, .565, .57), worn=0, dirt=.4, r=(.30, .46), metal=.95), brick=dict(c=(.24, .13, .085), worn=0, dirt=.9, r=(.85, .95)), concrete=dict(c=(.30, .29, .27), worn=0, dirt=.95, r=(.82, .95), oil=.38, seep=.10),
+    black=dict(c=(.018, .018, .019), worn=0, dirt=.45, r=(.45, .65)), strip=dict(c=(.30, .33, .27), worn=0, dirt=.7, r=(.35, .5)), rubedge=dict(c=(.115, .110, .100), worn=0, dirt=.5, r=(.75, .9)), rubber=dict(c=(.020, .020, .020), worn=0, dirt=.6, r=(.7, .88)), ink=dict(c=(.012, .012, .013), worn=.2, dirt=.3, r=(.4, .6)), sign2=dict(c=(.56, .185, .015), worn=1.05, dirt=.8, r=(.3, .5)), sign=dict(c=(.62, .36, .012), worn=.3, dirt=.45, r=(.35, .5)), alu=dict(c=(.56, .565, .57), worn=0, dirt=.4, r=(.30, .46), metal=.95), brick=dict(c=(.24, .13, .085), worn=0, dirt=.9, r=(.85, .95)), brick2=dict(c=(.155, .080, .055), worn=0, dirt=1.1, r=(.85, .95)), brick3=dict(c=(.040, .031, .027), worn=0, dirt=.8, r=(.88, .96)), concrete=dict(c=(.30, .29, .27), worn=0, dirt=.95, r=(.82, .95), oil=.38, seep=.10),
     blue2=dict(c=(.10, .125, .14), worn=1.45, dirt=1.25, r=(.45, .7)), yellow2=dict(c=(.46, .235, .018), worn=1.42, dirt=1.15, r=(.42, .68)), zinc2=dict(c=(.33, .34, .335), worn=.78, dirt=.95, r=(.42, .66), metal=.8, spangle=.5), wood3=dict(c=(.235, .185, .135), worn=0, dirt=.6, r=(.75, .95)), grease=dict(c=(.014, .011, .008), worn=0, dirt=.1, r=(.16, .34)),
     weld=dict(c=(.21, .185, .16), worn=0, dirt=.35, r=(.32, .55), metal=.75), bright=dict(c=(.62, .63, .64), worn=0, dirt=.08, r=(.18, .30), metal=.95), tool=dict(c=(.13, .135, .145), worn=0, dirt=.35, r=(.16, .34), metal=.95),
     hot=dict(c=(.17, .125, .10), worn=.35, dirt=.8, r=(.55, .8), metal=.5), lid=dict(c=(.20, .15, .118), worn=.35, dirt=.45, r=(.55, .8), metal=.35, oil=0., soot=((0, 0, .80), (-.54, 0, .60))), crown=dict(c=(.24, .13, .085), worn=0, dirt=.9, r=(.85, .95), soot=((0, .17, .30), (-.147, -.085, .30), (.147, -.085, .30))), gland=dict(c=(.55, .25, .13), worn=0, dirt=.4, r=(.25, .45), metal=.95, soot=((0, .17, .30), (-.147, -.085, .30), (.147, -.085, .30))), coal=dict(c=(.022, .022, .024), worn=0, dirt=.2, r=(.35, .8)), coal2=dict(c=(.022, .022, .024), worn=0, dirt=.2, r=(.35, .8), black=(1.76, 1.93)), hazard=dict(c=(.54, .29, .015), worn=1.2, dirt=.85, r=(.38, .62)), hazard2=dict(c=(.022, .022, .023), worn=1.2, dirt=.85, r=(.38, .62)), copper=dict(c=(.55, .25, .13), worn=0, dirt=.4, r=(.25, .45), metal=.95),
@@ -44,7 +44,7 @@ _m = lambda c, r, grain='paint', worn=.5, metal=.9: _r(c, grain, metal, r, 'smoo
 REAL = dict(paint=_m((.058, .060, .065), (.23, .27)), paint2=_m((.068, .070, .076), (.26, .30)), paint3=_m((.050, .052, .057), (.21, .25)), white=_m((.170, .176, .186), (.40, .45)), gloss=_m((.150, .157, .168), (.24, .28)), panel=_m((.150, .156, .165), (.29, .33), 'brushed'), figure=_p((.40, .41, .42), .3, (.38, .46)), dark=_p((.034, .035, .037), .8, (.58, .68)), blue=_m((.058, .060, .065), (.24, .28)), blue2=_m((.150, .157, .168), (.28, .32)), green=_m((.068, .070, .076), (.25, .29)), red=_p((.33, .026, .016)), yellow=dict(_p((.52, .250, .022)), hand=1), yellow2=_p((.50, .250, .028)), yellowsheet=_m((.150, .156, .165), (.29, .33)), graphite=_p((.045, .047, .050), .8, (.50, .60)),
     sign2=_p((.72, .17, .010), .5), sign=_p((.72, .42, .010), .5), hazard=_p((.66, .34, .010), 1.3), hazard2=_p((.020, .021, .023), 1.3), ink=_r((.010, .010, .011), 'plain', 0., (.42, .55), 'smooth'), black=_r((.020, .020, .021), 'plain', 0., (.42, .56), 'smooth'), strip=_r((.30, .33, .27), 'plain', 0., (.35, .5), 'smooth'),
     cast=_r((.052, .054, .057), 'cast', 0., (.50, .66), 'blot', .35, .6, .16), engine=_r((.052, .054, .057), 'cast', 0., (.46, .62), 'blot', .35, .5, .12), steel=_r((.56, .56, .56), 'brushed', 1., (.27, .35), 'smooth', 0, .25, .02), tool=_r((.40, .405, .41), 'brushed', 1., (.22, .32), 'smooth', 0, .25, .04), alu=_r((.62, .63, .64), 'zinc', 1., (.38, .46), 'smooth', 0, .25, .03),
-    nameplate=_r((.50, .51, .52), 'brushed', 1., (.34, .38), 'smooth', 0, .08, .01), bright=_r((.66, .66, .66), 'polished', 1., (.07, .17), 'smooth', 0, .10, .02), zinc=_r((.50, .52, .54), 'zinc', 1., (.34, .46), 'smooth', 0, .3, .05), zinc2=_r((.44, .46, .48), 'zinc', 1., (.38, .60), 'blot', 0, .4, .16), weld=_r((.30, .28, .26), 'zinc', 1., (.34, .58), 'blot', 0, .3, .30), copper=_r((.80, .40, .25), 'polished', 1., (.22, .42), 'worn', 0, .35, .12), brass=_r((.78, .56, .26), 'polished', 1., (.20, .38), 'worn', 0, .3, .10),
+    blade=_r((.200, .196, .190), 'brushed', 1., (.36, .42), 'smooth', 0, .15, .02), blade2=_r((.095, .088, .078), 'brushed', 1., (.44, .56), 'blot', 0, .5, .08), nameplate=_r((.50, .51, .52), 'brushed', 1., (.34, .38), 'smooth', 0, .08, .01), bright=_r((.66, .66, .66), 'plain', 1., (.10, .14), 'smooth', 0, .03, .0), zinc=_r((.50, .52, .54), 'zinc', 1., (.34, .46), 'smooth', 0, .3, .05), zinc2=_r((.44, .46, .48), 'zinc', 1., (.38, .60), 'blot', 0, .4, .16), weld=_r((.30, .28, .26), 'zinc', 1., (.34, .58), 'blot', 0, .3, .30), copper=_r((.80, .40, .25), 'polished', 1., (.22, .42), 'worn', 0, .35, .12), brass=_r((.78, .56, .26), 'polished', 1., (.20, .38), 'worn', 0, .3, .10),
     hot=_r((.30, .275, .25), 'zinc', 1., (.36, .60), 'worn', 0, .35, .20), tint=_r((.47, .43, .39), 'brushed', 1., (.28, .40), 'worn', 0, .2, .08), rubber=_r((.024, .024, .025), 'rubber', 0., (.70, .88), 'blot', 0, .6, .12), rubedge=_r((.030, .030, .031), 'rubber', 0., (.72, .88), 'blot', 0, .6, .12), concrete=_r((.34, .335, .32), 'concrete', 0., (.74, .92), 'stone', 0, .5, .22))
 GRAIN = ['paint', 'cast', 'brushed', 'polished', 'zinc', 'rubber', 'concrete', 'plain']; TILE = .5   # as in skin.py
 CALM = .10 if NEW else 1.   # how strongly a coat varies over a face
@@ -139,15 +139,20 @@ def real(name, period=None): # one even colour or metal; what lies on it has a c
     def do(op, *a, clamp=False): n = new('ShaderNodeMath'); n.operation = op; n.use_clamp = clamp; [put(v, n.inputs[i]) for i, v in enumerate(a)]; return n.outputs[0]
     def step(v, a, b, lo=0., hi=1.): n = new('ShaderNodeMapRange'); n.interpolation_type = 'SMOOTHSTEP'; [put(q, n.inputs[i]) for i, q in enumerate((v, a, b, lo, hi))]; return n.outputs[0]
     def mix(f, a, b): n = new('ShaderNodeMix'); n.data_type = 'RGBA'; put(f, n.inputs[0]); put(a, n.inputs[6]); put(b, n.inputs[7]); return n.outputs[2]
-    at, geo = new('ShaderNodeTexCoord').outputs['Object'], new('ShaderNodeNewGeometry'); s = new('ShaderNodeSeparateXYZ'); l(at, s.inputs[0]); z = s.outputs[2]
-    def photo(what, size, shift=(0, 0, 0), tall=1.): # metres that one sheet covers; its tones are spread evenly, so > .9 is a tenth of the surface
-        n = new('ShaderNodeTexImage'); n.image = bpy.data.images.load(str(ROOT / 'Art/skin' / f'{what}.jpg'), check_existing=True); n.image.colorspace_settings.name = 'Non-Color'; n.projection = 'BOX'; n.projection_blend = .12; g = new('ShaderNodeMapping'); l(at, g.inputs[0]); q = period * .01 / max(1, round(period * .01 / size)) if period else size
+    at, geo = new('ShaderNodeTexCoord').outputs['Object'], new('ShaderNodeNewGeometry'); s = new('ShaderNodeSeparateXYZ'); l(at, s.inputs[0]); z = s.outputs[2]; spot = at
+    if not period: # each sheet is its own piece of metal: the same stain must not come back panel after panel
+        r_ = new('ShaderNodeVectorMath'); r_.operation = 'SCALE'; r_.inputs[0].default_value = (7.3, 13.1, 5.7); l(geo.outputs['Random Per Island'], r_.inputs['Scale']); a_ = new('ShaderNodeVectorMath'); l(at, a_.inputs[0]); l(r_.outputs[0], a_.inputs[1]); spot = a_.outputs[0]
+    def photo(what, size, shift=(0, 0, 0), tall=1., soft_=.12): # metres that one sheet covers; its tones are spread evenly, so > .9 is a tenth of the surface
+        n = new('ShaderNodeTexImage'); n.image = bpy.data.images.load(str(ROOT / 'Art/skin' / f'{what}.jpg'), check_existing=True); n.image.colorspace_settings.name = 'Non-Color'; n.projection = 'BOX'; n.projection_blend = soft_; g = new('ShaderNodeMapping'); l(spot, g.inputs[0]); q = period * .01 / max(1, round(period * .01 / size)) if period else size
         g.inputs['Scale'].default_value = (1 / q, 1 / size, tall / size); g.inputs['Location'].default_value = shift; l(g.outputs[0], n.inputs[0]); return n.outputs[0]
     def bent(radius, n): b = new('ShaderNodeBevel'); b.samples = 4 if QUICK else n; b.inputs['Radius'].default_value = radius; d = new('ShaderNodeVectorMath'); d.operation = 'DOT_PRODUCT'; l(b.outputs[0], d.inputs[0]); l(geo.outputs['True Normal'], d.inputs[1]); return b, do('SUBTRACT', 1., d.outputs['Value'])
-    def shut(d): a = new('ShaderNodeAmbientOcclusion'); a.samples = 6 if QUICK else 24; a.inputs['Distance'].default_value = d; return a.outputs['AO']
+    def shut(d):
+        a = new('ShaderNodeAmbientOcclusion'); a.samples = 6 if QUICK else 24; a.inputs['Distance'].default_value = d
+        return do('MAXIMUM', a.outputs['AO'], 1.) if name == 'bright' else a.outputs['AO']   # ground rods: something slides along them, and where it stood in the bake it must leave no ring
     near, far = do('SUBTRACT', 1., shut(.055)), shut(.30); n3 = new('ShaderNodeSeparateXYZ'); l(geo.outputs['True Normal'], n3.inputs[0]); up = step(n3.outputs[2], .6, .95)
     bev, _ = bent(.0018, 8); _, wide = bent(.007, 8); convex = do('MULTIPLY', step(wide, .004, .08), step(near, .5, .2)); grime, blot = photo('grime', .9, (.3, .1, .7)), photo('blot', 1.3, (.6, .2, .4)); place = photo('stone', 2.7, (.17, .43, .81))
-    c0 = k['c']; T = k['tone']; tone = photo(k['by'], .22 if 'coat' in k else .8 if k['metal'] else 1.1); base = mix(tone, tuple(v * (1 - T) for v in c0), tuple(min(1., v * (1 + T)) for v in c0)); rough, metal, high = step(tone, 0., 1., *k['r']), k['metal'], 0.
+    # painted sheet: three sizes that never line up; one alone shows from afar as scales
+    c0 = k['c']; T = k['tone']; tone = step(do('ADD', do('MULTIPLY', photo(k['by'], 1.73, (.31, .17, .73), soft_=.5), .46), do('ADD', do('MULTIPLY', photo(k['by'], .61, (.7, .4, .2), soft_=.5), .36), do('MULTIPLY', photo(k['by'], .22, soft_=.5), .18))), .06, .94) if 'coat' in k else photo(k['by'], .8 if k['metal'] else 1.1); base = mix(tone, tuple(v * (1 - T) for v in c0), tuple(min(1., v * (1 + T)) for v in c0)); rough, metal, high = step(tone, 0., 1., *k['r']), k['metal'], 0.
     if k['worn']: # chipped: here and there on an edge, and very seldom a scratch across a face. crisp, bright, a little brown in the oldest ones
         chip = photo('chips', .55, (.2, .5, .1)); w = k['worn']; some = step(place, 1 - .34 * w, 1 - .16 * w); more = do('MULTIPLY', do('MULTIPLY', convex, some), .25)
         if 'hand' in k: more = do('MAXIMUM', more, do('MULTIPLY', up, step(blot, .35, .95, .02, .30)))   # hands on a rail, soles on an edge
@@ -162,13 +167,14 @@ def real(name, period=None): # one even colour or metal; what lies on it has a c
         side = step(do('ABSOLUTE', n3.outputs[2]), .5, .1); run = do('MULTIPLY', do('MULTIPLY', do('MULTIPLY', ray.outputs['Is Hit'], step(ray.outputs['Hit Distance'], 1.1, .03)), side), step(photo('grime', .5, (.1, .6, .2), .07), .55, .95)); base = mix(do('MULTIPLY', run, (.55 if pale else .10 if 'coat' in k else .30) * d), base, (.13, .118, .10)); rough = do('ADD', rough, do('MULTIPLY', run, .04 if 'coat' in k else .14)); veil = do('MULTIPLY', side, step(photo('grime', .8, (.7, .3, .5), .05), .45, 1.)); base = mix(do('MULTIPLY', veil, (.13 if pale else 0.) * d), base, (.17, .155, .135)); rough = do('ADD', rough, do('MULTIPLY', veil, .07 if pale else 0.))
         film = do('MULTIPLY', step(do('SUBTRACT', 1., shut(.14)), .10, .45), step(fine, .30, .90)); base = mix(do('MULTIPLY', film, (.08 if 'coat' in k else .30) * d), base, (.10, .09, .08)); wave = new('ShaderNodeTexNoise'); wave.inputs['Scale'].default_value = 2.6; wave.inputs['Detail'].default_value = 1.; l(at, wave.inputs['Vector']); high = do('ADD', high, do('MULTIPLY', wave.outputs[0], 0. if 'coat' in k else 5.))
     cover = do('MAXIMUM', soil, inside); metal = do('MULTIPLY', metal, do('SUBTRACT', 1., do('MAXIMUM', cover, grease)), clamp=True); rough = do('ADD', do('MULTIPLY', rough, do('SUBTRACT', 1., cover)), do('MULTIPLY', cover, .82)); rough = do('ADD', do('MULTIPLY', rough, do('SUBTRACT', 1., grease)), do('MULTIPLY', grease, .38), clamp=True)
-    bp = new('ShaderNodeBump'); bp.inputs['Strength'].default_value = .6; bp.inputs['Distance'].default_value = .0004; put(high, bp.inputs['Height']); l(bev.outputs[0], bp.inputs['Normal'])
+    bp = new('ShaderNodeBump'); bp.inputs['Strength'].default_value = .6; bp.inputs['Distance'].default_value = .0004; put(high, bp.inputs['Height']); None if name == 'bright' else l(bev.outputs[0], bp.inputs['Normal'])
     b = new('ShaderNodeBsdfPrincipled'); l(base, b.inputs['Base Color']); l(rough, b.inputs['Roughness']); l(metal, b.inputs['Metallic']); l(bp.outputs[0], b.inputs['Normal']); o = new('ShaderNodeOutputMaterial'); l(b.outputs[0], o.inputs[0]); e = new('ShaderNodeEmission'); e.name = 'E'
     orm = new('ShaderNodeCombineColor'); l(far, orm.inputs[0]); l(rough, orm.inputs[1]); l(metal, orm.inputs[2]); m['go'] = 1; WIRE[m.name] = (base, orm.outputs[0], b.outputs[0], e, o); return m
 def weighted(o): # the large faces decide which way a corner looks: flat sheet stays flat, and its rounding runs into it without a line
     bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active = o; q = o.modifiers.new('w', 'WEIGHTED_NORMAL'); q.keep_sharp = True; q.weight = 80; bpy.ops.object.modifier_apply(modifier='w')
 def grain(o): # a second UV, in repeats of the grain's sheet and near nought (half floats), and which grain: red = (number + .5) / 8
     me = o.data; uv = (me.uv_layers.get('Grain') or me.uv_layers.new(name='Grain', do_init=False)).data; col = (me.color_attributes.get('Grain') or me.color_attributes.new('Grain', 'FLOAT_COLOR', 'CORNER')).data; me.color_attributes.active_color_name = 'Grain'; me.color_attributes.render_color_index = me.color_attributes.active_color_index
+    own = [not m.name.startswith('S_') for m in me.materials]
     which = [GRAIN.index(REAL[n]['grain']) if (n := m.name.split('.')[0].replace('S_', '', 1)) in REAL else 7 for m in me.materials]; way = [max(range(3), key=lambda i: abs(p.normal[i]) + .001 * i) for p in me.polygons]; edge = {}; group = list(range(len(me.polygons)))
     def root(i):
         while group[i] != i: group[i] = group[group[i]]; i = group[i]
@@ -183,7 +189,7 @@ def grain(o): # a second UV, in repeats of the grain's sheet and near nought (ha
         i = way[p.index]; j, k = ((1, 2), (0, 2), (0, 1))[i]; q = [(me.vertices[v].co[j] / TILE, me.vertices[v].co[k] / TILE) for v in p.vertices]; at[p.index] = q; g = root(p.index); lo = edge.setdefault(('lo', g), [1e9, 1e9]); lo[0] = min(lo[0], *(a for a, _ in q)); lo[1] = min(lo[1], *(b for _, b in q))
     for p in me.polygons:
         lo = edge[('lo', root(p.index))]
-        for c, (a, b) in zip(p.loop_indices, at[p.index]): uv[c].uv = a - math.floor(lo[0]), b - math.floor(lo[1]); col[c].color = ((which[p.material_index] + .5) / 8, 0, 0, 1)
+        for c, (a, b) in zip(p.loop_indices, at[p.index]): uv[c].uv = a - math.floor(lo[0]), b - math.floor(lo[1]); col[c].color = (1, 1, 1, 1) if own[p.material_index] else ((which[p.material_index] + .5) / 8, 0, 0, 1) # a photographed surface of its own (bark) is multiplied by this in some viewers
 
 # ---- shapes: centimetres; each returns its object. bend: cuts along X, for what the game bends
 parts = []
@@ -203,6 +209,7 @@ def lathe(at, prof, mat, axis='x', n=16, flat=.6): # prof: (radius, how far alon
     V, F = [], []
     for r, h in prof: V += [(h, r * cos(2 * pi * (j + .5) / n), r * sin(2 * pi * (j + .5) / n)) for j in range(n)]
     F = [(i * n + j, i * n + (j + 1) % n, (i + 1) * n + (j + 1) % n, (i + 1) * n + j) for i in range(len(prof) - 1) for j in range(n)] + [tuple(range(n)), tuple(range(len(V) - n, len(V)))]
+    if LOOK == 'real' and prof[0] == prof[-1]: V = V[:-n]; F = [tuple(k % len(V) for k in f) for f in F[:-2]]   # a hoop: open in the middle
     return turn(mesh(V, F, mat, flat), AX[axis], at)
 def plate(outline, a, b, mat, axis='y'): # a flat outline [(x, z)] from y a to b
     o = beam(outline, a, b, mat); o.data.transform(Matrix(((0, 1, 0, 0), (1, 0, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1)))); o.data.flip_normals(); return o
@@ -216,7 +223,7 @@ def set_down(n0, at, yaw=0.): # what was made since n0, at the origin and lookin
     m = Matrix.Translation(Vector(at) * .01) @ Matrix.Rotation(yaw, 4, 'Z'); [o.data.transform(m) for o in parts[n0:]]
 def strut(a, b, prof, mat, up=(0, 0, 1)): # a profile [(side, up)] from a to b, whichever way that goes
     a, b = Vector(a), Vector(b); w = (b - a).normalized(); u = Vector(up); s = u.cross(w); s = s.normalized() if s.length > .05 else Vector((0, 1, 0)); u = w.cross(s); o = beam(prof, 0, (b - a).length, mat)
-    m = Matrix((w, s, u)).transposed().to_4x4(); m.translation = a * .01; o.data.transform(m); return o
+    m = Matrix((w, s, u)).transposed().to_4x4(); m.translation = a * .01; o.data.transform(m); 'yellow' in o.data.materials[0].name and (b - a).length > 30 and max(abs(c) for q in prof for c in q) < 3 and max(q[1] for q in prof) > .55 and ENDS.append((o, len(prof), .01)); return o   # a hand rail (ladders are flatter); its ends are looked at as a pipe's
 def sq(w, h=None): h = h or w; return [(-w / 2, -h / 2), (w / 2, -h / 2), (w / 2, h / 2), (-w / 2, h / 2)]
 def angle(w, t=.7): return [(0, 0), (w, 0), (w, t), (t, t), (t, w), (0, w)]
 def channel(w, h, t=.8): return [(-w / 2, -h / 2), (w / 2, -h / 2), (w / 2, -h / 2 + t), (-w / 2 + t, -h / 2 + t), (-w / 2 + t, h / 2 - t), (w / 2, h / 2 - t), (w / 2, h / 2), (-w / 2, h / 2)]
@@ -227,12 +234,13 @@ def seam(at, size, face, r=.8): # a bead right round a face of a box: at, size a
     for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1), (-1, -1)): v = c.copy(); v[j] += a * size[j] / 2; v[k] += b * size[k] / 2; P.append(v)
     return [weld([a, b], r) for a, b in zip(P, P[1:])]
 def bolt(at, axis, mat, r=1.1, s=1): return lathe(at, [(r * 1.6, 0), (r * 1.6, .25 * s), (r, .25 * s), (r, 1.1 * s)], mat, axis, 6, .4)
+ENDS = [] # (object, points round): both ends of every rod, pipe and cable, for pipes.py
 def tube(pts, r, mat, n=8): # a bent rod or cable
     p = [Vector(q) for q in pts]; V, F, u = [], [], None
     if LOOK == 'real' and n > 5 or r < .6: n = max(n, 9); p = eased(p, r)
     for i, q in enumerate(p):
         w = (p[min(i + 1, len(p) - 1)] - p[max(i - 1, 0)]).normalized(); u = w.orthogonal().normalized() if u is None else (u - w * u.dot(w)).normalized(); v = w.cross(u); V += [q + (u * cos(2 * pi * j / n) + v * sin(2 * pi * j / n)) * r for j in range(n)]
-    F = [(i * n + j, i * n + (j + 1) % n, (i + 1) * n + (j + 1) % n, (i + 1) * n + j) for i in range(len(p) - 1) for j in range(n)] + [tuple(range(n)), tuple(range(len(V) - n, len(V)))]; return mesh(V, F, mat, .9)
+    F = [(i * n + j, i * n + (j + 1) % n, (i + 1) * n + (j + 1) % n, (i + 1) * n + j) for i in range(len(p) - 1) for j in range(n)] + [tuple(range(n)), tuple(range(len(V) - n, len(V)))]; o = mesh(V, F, mat, .9); ENDS.append((o, n, r)); return o
 def eased(p, r): # a pipe is bent over a former, never kinked
     q = [p[0]]
     for a, b, c in zip(p, p[1:], p[2:]):
@@ -305,14 +313,14 @@ def light(name, color, strength): # what glows by itself
 def buried(o): # faces that lie inside another body are never seen: away with them, and with their place in the picture
     from mathutils.bvhtree import BVHTree
     b = bmesh.new(); b.from_mesh(o.data); b.faces.ensure_lookup_table(); t = BVHTree.FromBMesh(b); rng = random.Random(3); ways = [Vector((rng.gauss(0, 1), rng.gauss(0, 1), rng.gauss(0, 1))).normalized() for _ in range(9)]; gone = []
-    def inside(p, n):
+    def inside(p, n, up):
         for w in ways:
-            w = w if w.dot(n) > 0 else -w; at, m, _, _ = t.ray_cast(p + n * 2e-4, w)
+            w = w if w.dot(n) > 0 else -w; at, m, _, _ = t.ray_cast(p + n * up, w)
             if at is None or m.dot(w) < 0: return False
         return True
     for f in b.faces:
-        c = f.calc_center_median()
-        if all(inside(p, f.normal) for p in [c] + [c + (v.co - c) * k for v in f.verts for k in (.93, .5, .75)]): gone.append(f)
+        c = f.calc_center_median(); up = 2e-4 + 1.5 * max(abs((v.co - c).dot(f.normal)) for v in f.verts)   # a twisted face bulges: start above its bulge, or its own body seems to bury it
+        if all(inside(p, f.normal, up) for p in [c] + [c + (v.co - c) * k for v in f.verts for k in (.93, .5, .75)]): gone.append(f)
     n = len(gone); bmesh.ops.delete(b, geom=gone, context='FACES'); b.to_mesh(o.data); b.free(); return n
 def bring_in(path): # models with a surface of their own, metres, which they keep: not baked, but they throw their shade
     old = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=str(path)); new = [o for o in bpy.data.objects if o not in old]
@@ -334,7 +342,7 @@ def glowing(o): # its faces on their cell of the one picture of all that glows (
             u, v = E + u * (1 - 2 * E), E + v * (1 - 2 * E); lay.data[i].uv = ((x0 + u * w) / shine_.N, 1 - (y0 + (1 - v) * h) / shine_.N)
 def glow_skin(out):
     if 'Glow!' in made: return made['Glow!']
-    path = Path(out) / 'Glow_Color.jpg'; shine_.draw(path); m = made['Glow!'] = bpy.data.materials.new('GX_Glow'); m.use_nodes = True; t = m.node_tree; b = t.nodes['Principled BSDF']; n = t.nodes.new('ShaderNodeTexImage'); n.image = bpy.data.images.load(str(path)); t.links.new(n.outputs[0], b.inputs['Base Color']); t.links.new(n.outputs[0], b.inputs['Emission Color']); b.inputs['Emission Strength'].default_value = shine_.STRENGTH; b.inputs['Roughness'].default_value = .14; return m
+    path = Path(out) / 'Glow_Color.jpg'; shine_.draw(path); m = made['Glow!'] = bpy.data.materials.new('GX_Glow'); m.use_nodes = True; t = m.node_tree; b = t.nodes['Principled BSDF']; n = t.nodes.new('ShaderNodeTexImage'); n.image = bpy.data.images.load(str(path)); t.links.new(n.outputs[0], b.inputs['Base Color']); t.links.new(n.outputs[0], b.inputs['Emission Color']); b.inputs['Emission Strength'].default_value = shine_.STRENGTH; b.inputs['Roughness'].default_value = .26; return m
 MOVING = set() # bodies that travel in the game or the film (bigworks.py fills it): what they hold may hang in the air
 def settle(name): # nothing hangs in the air: what touches nothing is set against its neighbour if a finger would fit between them, and held by a bracket if more
     from mathutils.bvhtree import BVHTree
@@ -389,7 +397,7 @@ def settle(name): # nothing hangs in the air: what touches nothing is set agains
 def one(name, out, size=2048): # all parts since the last model, as one with one skin; what glows keeps its own
     LOOK == 'real' and name not in ('SkinPlate', 'Tower', 'DronePort', 'LiftSeg') and settle(name)
     rng = random.Random(7)
-    own = [p for p in parts if p.data.get('own')]; parts[:] = [p for p in parts if p not in own]
+    own = [p for p in parts if p.data.get('own')]; parts[:] = [p for p in parts if p not in own]; LOOK == 'real' and [grain(p) for p in own]
     for p in parts: # two faces in one plane bake each other black: every part grows by its own hair's breadth, at most half a millimetre
         lo, hi = (Vector([f(v.co[i] for v in p.data.vertices) for i in range(3)]) for f in (min, max)); c = (lo + hi) / 2; g = rng.uniform(.00005, .0005); k = [1 + 2 * g / max(h - l, .01) for l, h in zip(lo, hi)]; p.data.transform(Matrix.Translation(c) @ Matrix.Diagonal((*k, 1)) @ Matrix.Translation(-c))
     stands = name not in ('SkinPlate', 'Drill', 'Beam', 'Rotor', 'Grab', 'Blades', 'LiftSeg', 'LiftHead', 'LiftFoot', 'Drone', 'OilCrank', 'OilArms', 'OilRod', 'AsmTurret', 'AsmUpper', 'AsmFore', 'AsmHand'); [setattr(m.node_tree.nodes['GROUND'].outputs[0], 'default_value', float(stands)) for m in made.values() if m.node_tree.nodes.get('GROUND')]

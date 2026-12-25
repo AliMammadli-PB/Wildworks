@@ -1,6 +1,6 @@
 """Pictures of one finished machine as the game shows it: the baked sheet with the fine grain of Art/skin over it, on concrete, under a real sky.
   blender -b --factory-startup -P Art/blender/shots.py -- MODEL.glb OUT_FOLDER SKY.hdr BACKDROP.hdr CONCRETE_FOLDER WIDTH HEIGHT SAMPLES NAME=ex,ey,ez,tx,ty,tz,mm ...
-A view: where the eye is, what it looks at (metres), the lens. SKY gives light and what shines in steel, BACKDROP is seen behind. A model without the second UV is shown without the grain. WW_DAY=.06: at dusk."""
+A view: where the eye is, what it looks at (metres), the lens. SKY gives light and what shines in steel, BACKDROP is seen behind. A model without the second UV is shown without the grain. WW_DAY=.06: at dusk. WW_ROD=x,y: a rod of 1.8 m stands there."""
 import bpy, os, sys
 from math import cos, sin, pi, radians
 from pathlib import Path
@@ -30,11 +30,11 @@ def stage(glb, sky, back, floor, W, H, N): # the machine on its concrete, the sk
         if gpu: c.device = 'GPU'
     except (KeyError, TypeError): pass
 
-    bpy.ops.import_scene.gltf(filepath=glb)
+    for f in glb.split(","): bpy.ops.import_scene.gltf(filepath=f)   # one model, or several at the same place
     for o in [o for o in bpy.data.objects if o.type == 'MESH']:
         for m in o.data.materials:
             if m and 'Glow' in m.name: b = m.node_tree.nodes['Principled BSDF']; b.inputs['Emission Strength'].default_value = 3.
-            elif m and 'grained' not in m and len(o.data.uv_layers) > 1 and o.data.color_attributes: m['grained'] = 1; grained(m, o)
+            elif m and 'grained' not in m and any(n.type == 'TEX_IMAGE' and n.image and n.image.name.split('.')[0].endswith('_Color') for n in m.node_tree.nodes) and len(o.data.uv_layers) > 1 and o.data.color_attributes: m['grained'] = 1; grained(m, o)
 
     m = bpy.data.materials.new('floor'); m.use_nodes = True; t = m.node_tree; l = t.links.new; b = t.nodes['Principled BSDF']; g = t.nodes.new('ShaderNodeMapping'); l(t.nodes.new('ShaderNodeTexCoord').outputs['Object'], g.inputs[0]); g.inputs['Scale'].default_value = (.33,) * 3
     F = {k: next((f for f in Path(floor).iterdir() if k in f.name.lower()), None) for k in ('diff', 'rough', 'nor')}; p = picture(t, F['diff'], False); l(g.outputs[0], p.inputs[0]); h = t.nodes.new('ShaderNodeHueSaturation'); h.inputs['Value'].default_value = .62; h.inputs['Saturation'].default_value = .5; l(p.outputs[0], h.inputs['Color']); l(h.outputs[0], b.inputs['Base Color'])
@@ -44,6 +44,9 @@ def stage(glb, sky, back, floor, W, H, N): # the machine on its concrete, the sk
     w = sc.world = bpy.data.worlds.new('w'); w.use_nodes = True; t = w.node_tree; l = t.links.new; o = next(n for n in t.nodes if n.type == 'OUTPUT_WORLD'); x = t.nodes.new('ShaderNodeMixShader'); l(t.nodes.new('ShaderNodeLightPath').outputs['Is Camera Ray'], x.inputs[0]); l(x.outputs[0], o.inputs[0])
     for i, (f, yaw, power, colour) in enumerate(((sky, 79, .95, .6), (back, 70, 1.2, 1.))):
         e = t.nodes.new('ShaderNodeTexEnvironment'); e.image = bpy.data.images.load(f); g = t.nodes.new('ShaderNodeMapping'); g.inputs['Rotation'].default_value = (0, 0, radians(yaw)); l(t.nodes.new('ShaderNodeTexCoord').outputs['Generated'], g.inputs[0]); l(g.outputs[0], e.inputs[0]); h = t.nodes.new('ShaderNodeHueSaturation'); h.inputs['Saturation'].default_value = colour; l(e.outputs[0], h.inputs['Color']); b = t.nodes.new('ShaderNodeBackground'); b.inputs[1].default_value = power * DAY; l(h.outputs[0], b.inputs[0]); l(b.outputs[0], x.inputs[1 + i])
+    if os.environ.get('WW_ROD'): # a surveyor's rod of 1.8 m, as tall as the player: x,y
+        x, y = map(float, os.environ['WW_ROD'].split(','))
+        for i in range(6): bpy.ops.mesh.primitive_cylinder_add(radius=.035, depth=.3, location=(x, y, .15 + .3 * i)); q = bpy.data.materials.new('rod'); q.use_nodes = True; q.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = ((.6, .03, .02), (.8, .8, .8))[i % 2] + (1,); bpy.context.object.data.materials.append(q)
     cam = sc.camera = bpy.data.objects.new('cam', bpy.data.cameras.new('cam')); sc.collection.objects.link(cam); cam.data.clip_start = .03; r = sc.render; r.resolution_x, r.resolution_y = W, H; r.image_settings.file_format = 'JPEG'; r.image_settings.quality = 94; sc.view_settings.view_transform = 'AgX'; sc.view_settings.look = 'AgX - Medium High Contrast'
     return sc, cam
 if __name__ == '__main__':

@@ -179,8 +179,25 @@ def arm(at, yaw, reach=0.):
     lathe((30, -5, 62), [(4.6, 0), (4.6, 10)], S('dark'), 'y', 16); lathe((30, 0, 50), [(4.4, 0), (4.4, 2), (3.4, 2), (3.4, 9)], S('steel'), 'z', 16); soft(box((30, 0, 48.6), (9, 20, 3), S('alu')), .4); [soft(box((30, s * 7.9, 42), (3.4, 2, 11), S('alu')), .4) for s in (-1, 1)]; [box((30, s * 6.5, 38.4), (3.4, .8, 4), S('rubber')) for s in (-1, 1)]
     hose([(-7, 5, 15), (-14, 7.6, 18), (-16, 8, 32), (-17, 7.4, 54), (-15, 6.4, 80), (0, 6.6, 78), (14, 6.6, 69.6), (24, 6.8, 66.4), (30, 7.8, 60), (30, 7.8, 50)], 1.4, 'black', 10, False); [lathe(p, [(2.4, 0), (2.4, 1.6)], S('black'), 'z', 8) for p in ((-15.8, 7.9, 34), (-17, 7.4, 56), (30, 7.8, 50))]; box((22.2, 4.8, 65.6), (2.6, 6, 3), S('dark')); tube([b + d * .78, b + d * .82], 4.6, S('dark'), 16); lathe((-12.2, 6.9, 17), [(2.4, 0), (2.4, 1.6)], S('black'), 'x', 8)   # from the turret up the arm to the gripper, clipped on the way
     soft(box((-9, 0, 81), (9, 9, 4), S('dark')), .5); lathe((-9, 0, 83), [(2.7, 0), (2.7, 1.6), (2.1, 3)], S('zinc'), 'z', 10); set_down(q, at, yaw)   # the block is where the hose from the roof goes in
-@piece('Assembler')
+# the same arm in four parts for the game to move: each is made about its own joint, looks along +X and hangs in the one before it
+# turret about Z at the arm's foot; upper arm about Y at (0, 0, 33) of the turret; forearm about Y at (-9, 0, 39) of the upper arm; hand about Y at (39, 0, -10) of the forearm
+@piece('AsmTurret', 1024)
 def f():
+    Y = 'sign2'; lathe((0, 0, 9), [(11.6, 0), (12.4, 1), (12.4, 11), (10, 14)], S(Y), 'z', 24); soft(box((0, 0, 26), (15, 20, 10), S(Y)), 2, 2); [soft(plate([(-8.6, 22), (8.6, 22), (8.6, 33), (6, 39.4), (0, 41.6), (-6, 39.4), (-8.6, 33)], s * 10.6 - 1.4, s * 10.6 + 1.4, S(Y)), .5) for s in (-1, 1)]
+    [lathe((0, s * 12, 33), [(6, 0), (6, 1.6 * s), (4, 2.2 * s)], S('dark'), 'y', 18) for s in (-1, 1)]; [ring((0, s * 13.4, 33), 'y', 4.7, 6, b=.5, s=s) for s in (-1, 1)]; motor((-13, 0, 26), (-1, 0, 0), 4.6, 12, 'dark'); hose([(-6, 8, 13), (-13, 10, 14), (-13, 10.6, 24), (-8, 10.4, 29)], 1.3, 'black', 8)
+@piece('AsmUpper', 1024)
+def f():
+    Y = 'sign2'; lathe((0, -9, 0), [(7.4, 0), (8.2, .8), (8.2, 17.2), (7.4, 18)], S(Y), 'y', 22); a, b = Vector((0, 0, 0)), Vector((-9, 0, 39)); d = (b - a).normalized()
+    strut(a, b - d * 6, [(-5, -7), (5, -7), (6, -4), (6, 4), (5, 7), (-5, 7), (-6, 4), (-6, -4)], S(Y), (1, 0, 0)); [soft(box((-9, s * 7.4, 39), (13, 2.4, 13), S(Y), (0, 0, 0)), 1.6) for s in (-1, 1)]; [soft(box(tuple(b - d * 8.4 + Vector((0, s * 6.4, 0))), (12, 4.4, 6), S(Y)), .6) for s in (-1, 1)]
+    [lathe((-9, s * 8.6, 39), [(5, 0), (5, 1.4 * s), (3, 2 * s)], S('dark'), 'y', 16) for s in (-1, 1)]; [ring((-9, s * 10, 39), 'y', 3.9, 6, b=.45, s=s) for s in (-1, 1)]; o = Vector((0, 7.2, 0)); hose([tuple(a.lerp(b, .2) + o), tuple(a.lerp(b, .24) + o * 1.5 + Vector((-2, 0, 0))), tuple(a.lerp(b, .62) + o * 1.5 + Vector((-2, 0, 0))), tuple(a.lerp(b, .68) + o)], 1.2, 'black', 8); tag((-4.4 + 5.6, 0, 22), 0, 6, 4)
+@piece('AsmFore', 1024)
+def f():
+    Y = 'sign2'; lathe((0, -6, 0), [(6, 0), (6.8, .8), (6.8, 11.2), (6, 12)], S(Y), 'y', 20); c = Vector((39, 0, -10)); strut(c * .02, c * .52, [(-5, -5), (5, -5), (5.4, 0), (5, 5), (-5, 5), (-5.4, 0)], S(Y)); tube([c * .5, c * .88], 4, S(Y), 16); [tube([c * t, c * (t + .04)], 4.7, S('dark'), 16) for t in (.60, .78)]
+    motor((-5, 0, 6), (-.9, 0, .4), 4.6, 13, 'dark'); [soft(box((39, s * 4.4, -10), (9, 1.8, 9), S(Y)), .8) for s in (-1, 1)]; soft(box((34.6, 0, -8.9), (4, 10.4, 7), S(Y), (0, .25, 0)), .5); [lathe((39, s * 5.2, -10), [(3.4, 0), (3.4, 1.2 * s), (2, 1.8 * s)], S('dark'), 'y', 16) for s in (-1, 1)]; hose([(3, 5.4, 4), (9, 7.2, 5), (24, 7, 1.2), (31, 5.2, -4)], 1.2, 'black', 8)
+@piece('AsmHand', 1024)
+def f():
+    lathe((0, -3.3, 0), [(4.4, 0), (4.4, 6.6)], S('dark'), 'y', 16); lathe((0, 0, -12), [(4.4, 0), (4.4, 2), (3.4, 2), (3.4, 10)], S('steel'), 'z', 16); soft(box((0, 0, -13.4), (9, 20, 3), S('alu')), .4); [soft(box((0, s * 7.9, -20), (3.4, 2, 11), S('alu')), .4) for s in (-1, 1)]; [box((0, s * 6.5, -23.6), (3.4, .8, 4), S('rubber')) for s in (-1, 1)]; hose([(2.6, 2.6, -4), (6.4, 5, -5), (6, 7, -9), (2.6, 7.4, -12.4)], 1., 'black', 8)
+def cell(arms): # arms: the robots as one still model with the cell; without them the game sets its own on their feet at (26, 60, 60.8) and (-26, -60, 60.8)
     base(134, 200, 12, 'paint'); K = 'paint'; box((0, 0, 61.4), (134, 50, 1), S('rubber'))
     for s in (-1, 1): # two tables with the line between them, drawers and doors under them
         soft(box((0, s * 58, 36), (112, 62, 44), S(K)), .8); soft(box((0, s * 59, 59.4), (120, 66, 3), S('alu')), .4); [box((0, s * (31 + i * 9), 61), (118, 1.5, .5), S('ink')) for i in range(7)]
@@ -188,15 +205,20 @@ def f():
         for x in (-1, 1): strut((x * 60, s * 92, 13), (x * 60, s * 92, 186), sq(7), S('yellow'), (1, 0, 0)); box((x * 60, s * 92, 14), (13, 13, 1.4), S('yellow')); strut((x * 60, s * 74, 180), (x * 60, s * 92, 162), sq(4), S('yellow'), (1, 0, 0)); [box((x * 63.7, s * 92, z), (.4, 5, 40), S('hazard')) for z in (36,)]
         strut((-56.5, s * 92, 183), (56.5, s * 92, 183), sq(7), S('yellow')); box((s * 60, 0, 183), (7, 177, 7), S('yellow'))
         soft(box((0, s * 32, 180), (92, 13, 5), S('white')), .8); box((0, s * 32, 177.3), (86, 9, .5), light('GX_Tube', (.95, .97, 1.), 6.)); [lathe((x, s * 32, 182), [(.5, 0), (.5, 5)], S('zinc'), 'z', 6) for x in (-36, 36)]
-        arm((s * 26, s * 60, 60.8), -s * pi / 2); soft(box((-s * 34, s * 50, 66), (30, 22, 10), S('blue')), .5); box((-s * 34, s * 50, 71.1), (27, 19, .3), S('ink')); [lathe((-s * 34 + i * 6 - 12, s * 50 + j * 6 - 6, 70), [(1.8, 0), (1.8, 2.6)], S(('steel', 'copper', 'zinc')[(i + j) % 3]), 'z', 8) for i in range(5) for j in range(3)]
+        arm((s * 26, s * 60, 60.8), -s * pi / 2) if arms else (lathe((s * 26, s * 60, 60.8), [(16, 0), (16, 2), (12, 3), (12, 9)], S('dark'), 'z', 24), ring((s * 26, s * 60, 62.8), 'z', 14, 8, b=.8)); soft(box((-s * 34, s * 50, 66), (30, 22, 10), S('blue')), .5); box((-s * 34, s * 50, 71.1), (27, 19, .3), S('ink')); [lathe((-s * 34 + i * 6 - 12, s * 50 + j * 6 - 6, 70), [(1.8, 0), (1.8, 2.6)], S(('steel', 'copper', 'zinc')[(i + j) % 3]), 'z', 8) for i in range(5) for j in range(3)]
         [soft(box((x, s * 27.4, 66), (3, 1.2, 9), S('zinc')), .2) for x in (-30, 30)]; box((0, s * 26.6, 69), (100, 1, 3), S('steel'))
     # what is being put together: a motor on its pallet, open at one end, a wheel in one hand and the lid in the other
     soft(box((0, 0, 63.4), (44, 34, 2.6), S('yellow')), .4); [soft(box((x, y, 65.6), (5, 5, 3), S('black')), .5) for x in (-15, 13) for y in (-9, 9)]; motor((12, 0, 77), (-1, 0, 0), 9.4, 25, 'blue'); lathe((-21, 0, 77), [(2, 0), (2, 9)], S('steel'), 'x', 12); lathe((-17, 0, 77), [(8.8, 0), (8.8, 2)], S('copper'), 'x', 24); box((8, 0, 66), (24, 13, 3), S('dark'))
-    for s in (-1, 1): p_ = (s * 26, s * 30); lathe((p_[0], p_[1], 99.2), [(1.6, -1.4), (6.2, -1.4), (6.2, 1.4), (1.6, 1.4)], S('steel' if s > 0 else 'copper'), 'z', 22) if s else None
-    for x in (-24, 24): strut((x, -88, 185), (x, 88, 185), channel(9, 4), S('zinc')); [hose([(x, s * 60, 184), (x + s, s * 62, 172), (s * 26, s * 67.6, 160), (s * 26, s * 69, 145)], 1.5, ends=False) for s in ((-1,) if x < 0 else (1,))]
+    for s in (-1, 1): p_ = (s * 26, s * 30); lathe((p_[0], p_[1], 99.2), [(1.6, -1.4), (6.2, -1.4), (6.2, 1.4), (1.6, 1.4)], S('steel' if s > 0 else 'copper'), 'z', 22) if arms else None
+    for x in (-24, 24): strut((x, -88, 185), (x, 88, 185), channel(9, 4), S('zinc')); [hose([(x, s * 60, 184), (x + s, s * 62, 172), (s * 26, s * 67.6, 160), (s * 26, s * 69, 145)], 1.5, ends=False) for s in (((-1,) if x < 0 else (1,)) if arms else ())]
     mouth(1, 0, 'yellow'); mouth(-1, 0, 'yellow')
     for y in (-64, 64): [box((-61, y + s * 31, 69), (15, 1.2, 15), S('yellow')) for s in (-1, 1)]; box((-61, y, 77.4), (15, 63, 1.2), S('yellow')); lathe((-66, y - 29, 59.6), [(.8, 0), (.8, 1), (2.1, 1), (2.1, 57), (.8, 57), (.8, 58)], S('zinc'), 'y', 12)
     q = len(parts); soft(box((0, 0, 0), (7, 34, 26), S('dark')), 1.); box((3.6, 1, 3), (.3, 28, 15), panel(3)); [lathe((3.5, -12 + i * 5, -9), [(1.5, 0), (1.5, .8), (1., 1.4)], S(('green', 'red', 'yellow', 'zinc', 'zinc')[i]), 'x', 10) for i in range(5)]; set_down(q, (34, 99, 118), pi / 2); strut((34, 94, 118), (60, 92, 118), sq(4), S('dark')); stop((63.6, 92, 104)); tower_light((60, 92, 186.5))
+
+@piece('Assembler')
+def f(): cell(True)
+@piece('AssemblerCell')
+def f(): cell(False)
 
 # ---- where belts meet: a table of rollers in a frame like the belt's own, and what sends the goods their way
 def table(mat, ways):

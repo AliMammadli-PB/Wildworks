@@ -208,6 +208,7 @@ def lathe(at, prof, mat, axis='x', n=16, flat=.6): # prof: (radius, how far alon
     V, F = [], []
     for r, h in prof: V += [(h, r * cos(2 * pi * (j + .5) / n), r * sin(2 * pi * (j + .5) / n)) for j in range(n)]
     F = [(i * n + j, i * n + (j + 1) % n, (i + 1) * n + (j + 1) % n, (i + 1) * n + j) for i in range(len(prof) - 1) for j in range(n)] + [tuple(range(n)), tuple(range(len(V) - n, len(V)))]
+    if LOOK == 'real' and prof[0] == prof[-1]: V = V[:-n]; F = [tuple(k % len(V) for k in f) for f in F[:-2]]   # a hoop: open in the middle
     return turn(mesh(V, F, mat, flat), AX[axis], at)
 def plate(outline, a, b, mat, axis='y'): # a flat outline [(x, z)] from y a to b
     o = beam(outline, a, b, mat); o.data.transform(Matrix(((0, 1, 0, 0), (1, 0, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1)))); o.data.flip_normals(); return o

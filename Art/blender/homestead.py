@@ -29,9 +29,9 @@ def hewn(a, b, w, t, face, kind='Hewn', seed=None, wave=.55): # a timber squared
     def tex(l, v): v = v / (w + t); v = v if v <= 1 else 2 - v; v = c0 + (c1 - c0) * v; return (u0 + l / tile, 1 - v) if along else (v, u0 + l / tile)
     for k in range(n):
         for j in range(8): m = (j + 1) % 8; F.append((k * 8 + j, k * 8 + m, k * 8 + 8 + m, k * 8 + 8 + j)); uv.append([tex(L * k / n, q[j]), tex(L * k / n, q[j + 1]), tex(L * (k + 1) / n, q[j + 1]), tex(L * (k + 1) / n, q[j])])
-    for r0 in (0, n * 8): f = tuple(range(r0, r0 + 8)); F.append(f if r0 else f[::-1]); p = [((x + w / 2) / 62 + .2, (y + t / 2) / 62 + .31) for x, y in ring]; uv.append(p if r0 else p[::-1])
+    for r0 in (0, n * 8): f = tuple(range(r0, r0 + 8)); F.append(f if r0 else f[::-1]); at = endmap(); m_ = max(w, t); p = [at(x / m_, y / m_) for x, y in ring]; uv.append(p if r0 else p[::-1])
     o = shape('hewn', V, F, wood(kind), uv); o.data.materials.append(endgrain()); [setattr(f, 'material_index', 1) for f in o.data.polygons[-2:]]; return o
-endgrain = lambda: once('endgrain', lambda: ph('brown_planks_03', (1.02, .84, .62), .15))
+endgrain = lambda: once('endgrain', lambda: cutend((1.36, 1.24, 1.08)))
 
 def smear(p, q): # clay pushed into a joint and drawn off with the thumb; it has shrunk from the wood in places
     p, q = Vector(p), Vector(q); L = (q - p).length; w = (q - p).normalized(); at = 0.

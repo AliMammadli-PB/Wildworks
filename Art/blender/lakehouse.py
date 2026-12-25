@@ -6,16 +6,18 @@ lamp, bucket, basket and axe are Poly Haven's (CC0). X forward, Y left, Z up, ce
 import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import house
 from posts import *
 from places import logwood, lash
 from island import bare
-pieces.clear()
+pieces.clear(); house.FINE = 2048
 
 X, Y0, Y1, EAVES, RISE = 161., -461., 161., 226., 146.      # the middle of the log walls; how high they are; what the roof rises to its ridge
 R, LAY = 11.5, 19.; Y = (Y0 + Y1) / 2; REACH = 62.          # a log, one course, how far the roof hangs over
 WOOD['Grey'] = ('weathered_brown_planks', True, P1, 200, (.92, .90, .86), .8); WOOD['Floor'] = ('brown_planks_03', False, P2, 200, (.80, .72, .62), .25)
 peeled = lambda: once('peeled', lambda: ph('bark_brown_02', (1.30, 1.16, 1.00), .62))      # barked logs, gone grey-brown
 cut_ = lambda: once('cut', lambda: ph('brown_planks_03', (.95, .86, .74), .25))
+ringed = lambda: once('ringed', lambda: cutend((1.28, 1.18, 1.05)))      # the end of a log, with its rings
 castiron = lambda: rusty('StoveIron', (44, 42, 40), .22, 1024, .55)
 linen = lambda: once('linen', lambda: ph('rough_linen', (.74, .68, .56), .2))
 DOORWAY, PANES = (-46., 46., -30., 190.), (-346., -254., 88., 172.)       # from, to, foot, top: both in the wall at +X
@@ -25,8 +27,11 @@ PANE = []
 def peel(k): return once(f'peeled{k}', lambda: ph('bark_brown_02', ((1.62, 1.46, 1.27), (1.33, 1.19, 1.03), (1.80, 1.68, 1.52), (1.46, 1.25, 1.01))[k], (.62, .55, .72, .45)[k]))   # barked logs, each gone its own way
 def log(a, b, r=R, seed=0.):
     a, b = Vector(a), Vector(b); n = max(2, round((b - a).length / 60)); L = (b - a).length; s = random.uniform(0, 99); thin_ = random.choice((-1, 1)); bow = rnd(-1.1, 1.1); side = (b - a).cross(Vector((0, 0, 1))); side = side.normalized() if side.length > 1 else Vector((1, 0, 0))
-    k = len(parts); pipe([a.lerp(b, i / n) + side * bow * sin(pi * i / n) + Vector((0, 0, rnd(-.8, .8) if 0 < i < n else 0)) for i in range(n + 1)], lambda t: r * (1 + thin_ * .07 * (t - .5) * min(1.6, L / 300) + .035 * sin(t * 9 + s)), peel(random.randrange(4)), 14, (2, rnd(135, 190)), ends=cut_(), lumps=.075)
+    k = len(parts); pipe([a.lerp(b, i / n) + side * bow * sin(pi * i / n) + Vector((0, 0, rnd(-.8, .8) if 0 < i < n else 0)) for i in range(n + 1)], lambda t: r * (1 + thin_ * .07 * (t - .5) * min(1.6, L / 300) + .035 * sin(t * 9 + s)), peel(random.randrange(4)), 14, (2, rnd(135, 190)), ends=ringed(), lumps=.075)
     o = parts[k]; u, v = random.random(), random.random(); d = o.data.uv_layers.active.data; q = np.empty(len(d) * 2, 'f'); d.foreach_get('uv', q); q[0::2] += u; q[1::2] = q[1::2] * thin_ + v; d.foreach_set('uv', q)   # its own piece of the picture
+    for o in parts[k + 1:]: # and each end its own heart
+        at, d = endmap(), o.data.uv_layers.active.data
+        for q in d: q.uv = at(q.uv[0] - .5, q.uv[1] - .5)
     for _ in range(int(L / 90)): # where branches were cut off
         t = random.uniform(.06, .94); w = (b - a).normalized(); x = random.uniform(0, 6.3); u_ = w.orthogonal().normalized(); d_ = u_ * cos(x) + w.cross(u_) * sin(x); turned(a.lerp(b, t) + side * bow * sin(pi * t) + d_ * (r - .9), [(rnd(1.6, 2.6), 0), (1.7, 1.5)], cut_(), d_, 8)
 daub = lambda: once('daub', lambda: ph('brown_mud_03', (1.35, 1.34, 1.30), .55))

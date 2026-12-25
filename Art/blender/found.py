@@ -2,7 +2,7 @@
   python3 Tools/fetch_polyhaven.py && python3 Tools/fetch_ambientcg.py
   blender -b -P Art/blender/found.py [-- names]
 Writes Art/genesis/found/GX_<Name>.glb, one each. Centimetres, Z up, standing on the ground at the origin; roots, sticks and rocks go a little below it. The front of a thing looks along +X."""
-import bpy, math, random, sys
+import bpy, bmesh, math, random, sys
 import numpy as np
 from math import pi, sin, cos
 from pathlib import Path
@@ -429,6 +429,26 @@ def f(): # a deadfall: a slab on a notched stick, a fence of sticks that leads i
     blue = flat('Berry', (.035, .045, .16), .32); [lump(lambda d, c=Vector((14 + rnd(-6, 6), rnd(-7, 7), 1)): c + d * 1.1, blue, (8, 6)) for _ in range(9)]
 
 finished = []
+MEND = ('Station', 'Container', 'IceShed', 'IceCabin', 'LakeHouse', 'PlayerHouse', 'PlayerHouseDoor')   # these are looked through for faults before they are written
+def mend(o): # faces without area go; where two bodies share a plane and look the same way the game flickers between them, so the smaller one steps back a little over a millimetre
+    b = bmesh.new(); b.from_mesh(o.data); bmesh.ops.dissolve_degenerate(b, dist=2e-6, edges=b.edges[:]); b.to_mesh(o.data); b.free(); me = o.data; moved_ = 0
+    for _ in range(8):
+        me.calc_loop_triangles(); V = np.empty(len(me.vertices) * 3, 'f'); me.vertices.foreach_get('co', V); V = V.reshape(-1, 3) * 100.; I = np.empty(len(me.loop_triangles) * 3, int); me.loop_triangles.foreach_get('vertices', I); I = I.reshape(-1, 3)
+        E = np.empty(len(me.edges) * 2, int); me.edges.foreach_get('vertices', E); E = E.reshape(-1, 2); from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components
+        body = connected_components(coo_matrix((np.ones(len(E)), (E[:, 0], E[:, 1])), (len(V), len(V))))[1]; T = V[I]; c = np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]); area = np.linalg.norm(c, axis=1) / 2; N = c / np.maximum(area * 2, 1e-9)[:, None]; D = (N * T[:, 0]).sum(1); whole = np.bincount(body[I[:, 0]], area, body.max() + 1); planes, clash = {}, {}
+        for i in np.where(area > 2)[0]:
+            for q in {round(D[i] * 10), round(D[i] * 10 + .5) + .5}: planes.setdefault((*(round(float(x) * 40) for x in N[i]), q), []).append(i)
+        for v in planes.values():
+            if len(v) < 2 or len(set(body[I[v, 0]])) < 2: continue
+            v = np.array(v); t = T[v]; ax = int(np.argmax(np.abs(N[v[0]]))); k = [x for x in range(3) if x != ax]; r = t[:, :, k]; e, f = r[:, 1] - r[:, 0], r[:, 2] - r[:, 0]; d = e[:, 0] * f[:, 1] - e[:, 1] * f[:, 0]; d = np.where(np.abs(d) < 1e-6, 1e9, d)
+            for a, i in enumerate(v):
+                for w in ((.34, .33, .33), (.7, .15, .15), (.15, .7, .15), (.15, .15, .7), (.9, .05, .05), (.05, .9, .05), (.05, .05, .9)):
+                    p = np.dot(w, r[a]) - r[:, 0]; x, y = (p[:, 0] * f[:, 1] - p[:, 1] * f[:, 0]) / d, (e[:, 0] * p[:, 1] - e[:, 1] * p[:, 0]) / d
+                    for h in v[(x > .01) & (y > .01) & (x + y < .99) & (np.abs(D[v] - D[i]) < .06) & (body[I[v, 0]] != body[I[i, 0]])]: s = min((body[I[g, 0]] for g in (i, h)), key=lambda g: (whole[g], g)); clash[s, tuple(np.round(N[i], 2))] = (N[i], D[i])
+        if not clash: break
+        for (s, _), (n, d) in clash.items(): at = np.where(body == s)[0]; at = at[np.abs(V[at] @ n - d) < .08]; V[at] -= n * .13; moved_ += 1
+        me.vertices.foreach_set('co', (V / 100.).astype('f').ravel()); me.update()
+    print(f'WW mended {o.name}: {moved_} faces stepped back', flush=True)
 def finish(name):
     bpy.ops.object.select_all(action='DESELECT')
     for o in parts: o.select_set(True)
@@ -436,6 +456,7 @@ def finish(name):
     if len(parts) > 1: bpy.ops.object.join()
     o = bpy.context.object; parts.clear(); o.name = o.data.name = 'GX_' + name
     for u in o.data.uv_layers[1:]: o.data.uv_layers.remove(u)
+    if name in MEND: mend(o)
     used = [s.material for s in o.material_slots]; order = list(dict.fromkeys(used)); idx = [order.index(used[p.material_index]) for p in o.data.polygons]
     o.data.materials.clear(); [o.data.materials.append(m) for m in order]; o.data.polygons.foreach_set('material_index', idx)
     b = [Vector(c) * 100 for c in o.bound_box]; lo, hi = ([f(p[i] for p in b) for i in range(3)] for f in (min, max))

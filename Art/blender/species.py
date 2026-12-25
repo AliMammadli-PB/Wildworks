@@ -50,14 +50,24 @@ def blade_of(tones): # for needles and stiff blades: darker at the foot
     for i, c in enumerate(tones): im[:, i * 64:(i + 1) * 64] = ((.55 + .6 * t) * (.86 + .28 * r.random((1, 64))))[..., None] * N.asarray(c) / 255
     tag = str(sum(v * (i + 3) for i, q in enumerate(tones) for v in q)); m = surface('TreeBlade_' + tag, picture(save(im, f'tree_blade_{tag}.jpg')), None, None, k=.6); m.use_backface_culling = False; leaf_made[tones] = m; return m
 def snow_mat(): return once('treesnow', lambda: surface('TreeSnow', picture(save(N.clip(.86 + .05 * (cloud(256, 1.6, seed=3)[..., None] - .5) * N.ones(3) + N.array((-.02, 0, .03)), 0, 1), 'tree_snow.jpg')), None, None, k=.7))
-def birchbark(): # white, with dark lines across and black diamonds low down
-    def make():
-        r = N.random.default_rng(4); n = 1024; f = cloud(n, 1.7, (3, 1), 5); im = N.ones((n, n, 3), 'f') * N.array((.80, .775, .73)); im *= (.84 + .24 * f)[..., None]; h = N.zeros((n, n), 'f'); m = N.zeros((n, n), 'f')
-        for _ in range(420): y, x, w, t = r.integers(n), r.integers(n), int(r.gamma(2, 22)) + 8, int(r.integers(1, 4)); m[N.ix_(N.arange(y, y + t) % n, N.arange(x, x + w) % n)] = r.uniform(.45, .9)
-        yy, xx = N.mgrid[:n, :n]
-        for _ in range(16): y, x, w, t = r.integers(n), r.integers(n), r.uniform(26, 80), r.uniform(12, 46); dy, dx = N.abs((yy - y + n / 2) % n - n / 2), N.abs((xx - x + n / 2) % n - n / 2); m = N.maximum(m, N.clip((1 - dx / w - dy / t + .5 * (f - .5)) * 3, 0, 1))
-        m = nd.gaussian_filter(m, .8, mode='wrap'); im = im * (1 - m[..., None]) + N.array((.13, .115, .10)) * m[..., None]; h = f * 2 - m * 3; gy, gx = N.gradient(h); q = N.dstack([-gx * 1.6, gy * 1.6, N.ones_like(h)]); q /= N.linalg.norm(q, axis=2, keepdims=True)
-        return surface('BirchBark', picture(save(im, 'tree_birch_c.jpg')), picture(save(q * .5 + .5, 'tree_birch_n.jpg'), data=True), None, k=.75)
+def birch_picture(n=2048): # white paper with short dark pores across it, strips that begin to peel, and few scars where a branch was: rough, each of its own shape. Black diamonds with clean edges looked glued on (224)
+    r = N.random.default_rng(4); f, wide, fine, warp, warp2 = cloud(n, 1.7, (3, 1), 5), cloud(n, 2.2, (1, 1), 6), cloud(n, 1., (1, 1), 7), cloud(n, 1.5, (1, 1), 8) - .5, cloud(n, 1.5, (1, 1), 9) - .5
+    paper = cloud(n, 1.3, (9, 1), 10); im = N.array((.84, .82, .78), 'f') * (.82 + .20 * f + .10 * (fine - .5) + .08 * (paper - .5))[..., None]; im *= 1 + N.array((.02, -.02, -.05)) * (N.clip(wide - .55, 0, 1) * 2.)[..., None] # here and there a breath of pink
+    yy, xx = N.mgrid[:n, :n].astype('f'); m, h = N.zeros((n, n), 'f'), .5 * f + .10 * fine + .25 * paper
+    for _ in range(620): # the pores: thin at both ends
+        y, x, L, t, a = r.integers(n), r.integers(n), int(r.gamma(2, 26)) + 14, r.uniform(1., 4.2), r.uniform(.35, .85); i = N.arange(L); half = t * N.sin(N.pi * (i + .5) / L) ** .6; sway = N.cumsum(r.normal(0, .10, L)); k = N.arange(-6, 7)[:, None]
+        q = N.clip(half[None] - N.abs(k - sway[None]) + .5, 0, 1) * a * r.uniform(.75, 1.1, L)[None]; at = N.ix_((y + k[:, 0]) % n, (x + i) % n); m[at] = N.maximum(m[at], q); h[at] += q * .5
+    for _ in range(26): # a strip lets go: a thin shadow under its edge, warm new bark beside it
+        y, x, L, t = r.integers(n), r.integers(n), int(r.uniform(150, 520)), r.uniform(8, 26); i = N.arange(L); s = N.sin(N.pi * i / L) ** .5; e = N.cumsum(r.normal(0, .35, L)); k = N.arange(-4, 34)[:, None]; at = N.ix_((y + k[:, 0]) % n, (x + i) % n); d = k - e[None]
+        new = N.clip(d, 0, 1) * N.clip(t * s[None] - d, 0, 1); im[at] *= 1 - new[..., None] * N.array((.05, .10, .16)); m[at] = N.maximum(m[at], N.clip(1.6 - N.abs(d), 0, 1) * .5 * s[None]); h[at] -= new * .35
+    for _ in range(7): # a branch was here: a dark rough eye and the two folds that hang from it
+        cy, cx, w = r.integers(n), r.integers(n), r.uniform(46, 105); t = w * r.uniform(.26, .42); dy, dx = (yy - cy + n / 2) % n - n / 2 + warp * 58 + (fine - .5) * 9, (xx - cx + n / 2) % n - n / 2 + warp2 * 70 + (fine - .5) * 9
+        eye = 1 - N.hypot(dx / w, dy / t); fold = N.exp(-((dy - N.abs(dx) * .42 - t * .1) / (4.5 + 5 * fine)) ** 2) * N.clip(2.1 - N.abs(dx) / w, 0, 1) * N.clip(N.abs(dx) / w * 2, 0, 1)
+        crack = .55 + .45 * N.clip((fine - .35) * 3, 0, 1); q = N.maximum(N.clip(eye * 3.2, 0, 1) * crack, fold * .75 * N.clip(fine * 2.2 - .3, 0, 1)); m = N.maximum(m, q * .93); im *= 1 - (.22 * N.clip(eye * .8 + .75, 0, 1) ** 2)[..., None]; h += N.clip(eye * 2 + .8, 0, 1) * .8 - N.clip(eye * 3, 0, 1) * (.6 + .9 * fine)
+    m = nd.gaussian_filter(m, .7, mode='wrap'); dark = N.array((.15, .13, .11)) * (.7 + .8 * fine)[..., None]; im = im * (1 - m[..., None]) + dark * m[..., None]; h = nd.gaussian_filter(h - m * .5, .8, mode='wrap')
+    up, side = (N.roll(h, -1, 0) - N.roll(h, 1, 0)) / 2, (N.roll(h, -1, 1) - N.roll(h, 1, 1)) / 2; q = N.dstack([-side * 4.5, up * 4.5, N.ones_like(h)]); return im, q / N.linalg.norm(q, axis=2, keepdims=True)
+def birchbark():
+    def make(): im, q = birch_picture(); return surface('BirchBark', picture(save(im, 'tree_birch_c.jpg')), picture(save(q * .5 + .5, 'tree_birch_n.jpg'), data=True), None, k=.75)
     return once('birchbark', make)
 def bark(kind, gain=None, grey=0.):
     if kind == 'birch': return birchbark()

@@ -861,6 +861,7 @@ bool AWWResourceNode::MeasureCut(FWWCut& Cut, float Reach)
 	UStaticMeshComponent* Bole = bTrue ? Exact.Get() : Mesh.Get();
 	const auto Was = Bole->GetCollisionEnabled();
 	const float Told = Cut.At.A;
+	const FLinearColor Began = Cut.At;
 	Bole->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
 	FCollisionQueryParams Ask; Ask.bTraceComplex = true;
 	TArray<float> Felt;
@@ -919,6 +920,14 @@ bool AWWResourceNode::MeasureCut(FWWCut& Cut, float Reach)
 	if (bFelt) { Cut.At.A = 0.f; for (int32 I = 0; I < GSides; I++) Cut.At.A = FMath::Max(Cut.At.A, Cut.Around[GSides + I] * 1.02f); }
 	Cut.At.A = FMath::Max(Cut.At.A, 3.f);
 	Bole->SetCollisionEnabled(Was);
+	if (!bFelt && bTrue) // the rays found nothing there: then the tree itself, as for every other kind
+	{
+		const TObjectPtr<UStaticMeshComponent> Kept = Exact;
+		Exact = nullptr; Cut.At = Began;
+		const bool bAgain = MeasureCut(Cut, Reach);
+		Exact = Kept;
+		return bAgain;
+	}
 	UE_LOG(LogTemp, Verbose, TEXT("GENESIS tree outline: %s%s, radius %.1f, the collision said %.1f"), bFelt ? TEXT("felt") : TEXT("not felt"), bTrue ? TEXT(" on the true trunk") : TEXT(""), Cut.At.A, Told);
 	return bFelt;
 }

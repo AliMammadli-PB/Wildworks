@@ -512,19 +512,19 @@ void UGenesisSession::DrawSettings(AWWHUD& H,float W,float K)
 	{
 		const FBox2D L=RollBox(All);
 		const bool bBar=GXRolled.Names.Num()>RollMost;
-		const double Edge=L.Max.X-(bBar?16:0);
+		const double EndX=L.Max.X-(bBar?16:0);
 		P.Box(L,Hex(0x10191D));
 		for (int32 N=0;N<RollMost&&GXRolled.Names.IsValidIndex(GXRolled.Top+N);N++)
 		{
 			const int32 I=GXRolled.Top+N;
-			const FBox2D B(FVector2D(L.Min.X,L.Min.Y+RollHigh*N),FVector2D(Edge,L.Min.Y+RollHigh*(N+1)));
+			const FBox2D B(FVector2D(L.Min.X,L.Min.Y+RollHigh*N),FVector2D(EndX,L.Min.Y+RollHigh*(N+1)));
 			if (I==GXRolled.At) P.Box(B,Copper);else if (I%2) P.Box(B,Hair);
 			P.Squeeze(GXRolled.Names[I],B.Min.X+18,B.GetCenter().Y,21,B.GetSize().X-36,I==GXRolled.At?OnEmber:I==GXRolled.Now?Copper:Text,TEXT("Medium"));
 		}
 		if (bBar)
 		{
 			const double High=L.GetSize().Y,Part=double(RollMost)/GXRolled.Names.Num();
-			P.Box(Edge+5,L.Min.Y,6,High,Dim);P.Box(Edge+5,L.Min.Y+High*GXRolled.Top/GXRolled.Names.Num(),6,High*Part,Smoky);
+			P.Box(EndX+5,L.Min.Y,6,High,Dim);P.Box(EndX+5,L.Min.Y+High*GXRolled.Top/GXRolled.Names.Num(),6,High*Part,Smoky);
 		}
 		P.Rim(L,1,Copper);
 	}

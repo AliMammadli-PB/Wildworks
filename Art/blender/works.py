@@ -283,8 +283,8 @@ def f(): # goes under the lowest metre, from -30 to 0: a plate on the ground, th
     for s in (-1, 1):
         lathe((-15.5, s * 29.7, -9), [(2.6, 0), (2.6, 31)], S('zinc'), 'x', 20); lathe((-15, s * 29.7, -9), [(3.4, 0), (3.4, 30)], S('rubber'), 'x', 24); [box((0, s * y, -4.5), (30, 1.2, 9), S('rubber')) for y in (26.9, 32.4)]; lathe((-33, s * 29.7, -9), [(1.5, 0), (1.5, 66)], S('steel'), 'x', 14)
         for x in (-33, 33): soft(box((x * .98, s * 29.7, -9), (6, 12, 12), S('cast')), 1.); [bolt((x * .98 + (3 if x > 0 else -3), s * 29.7 + k, -9 + m), 'x', S('zinc'), .8, 1 if x > 0 else -1) for k in (-4, 4) for m in (-4, 4)]; strut((x * .98, s * 29.7, -28), (x * .98, s * 29.7, -14), sq(5), S('blue2'), (1, 0, 0))
-        box((0, s * 38.4, -14), (69, .8, 24), S('yellow')); box((0, s * 39, -4), (69, .5, 3.6), S('hazard')); slats((-18 * s, s * 38.8, -17), s * pi / 2, 24, 12, 5, 'yellow'); [bolt((x, s * 38.8, z), 'y', S('zinc'), .8, s) for x in (-31, 31) for z in (-23, -9)]
-        box((s * 36.4, 0, -19), (.8, 71, 15), S('yellow')); box((s * 37, 0, -13.4), (.5, 71, 3.6), S('hazard'))
+        box((0, s * 38.4, -14), (69, .8, 24), S('panel')); box((0, s * 39, -4), (69, .5, 3.6), S('hazard')); slats((-18 * s, s * 38.8, -17), s * pi / 2, 24, 12, 5, 'dark'); [bolt((x, s * 38.8, z), 'y', S('zinc'), .8, s) for x in (-31, 31) for z in (-23, -9)]
+        box((s * 36.4, 0, -19), (.8, 71, 15), S('panel')); box((s * 37, 0, -13.4), (.5, 71, 3.6), S('hazard'))
     sign((16, -38.9, -16), -pi / 2, 13, 'mind')
 @piece('LiftHead', 1024)
 def f(): # stands on the highest metre, from 0 up: the wheels that pull, a gearbox and motor to each, a small roof
@@ -294,7 +294,7 @@ def f(): # stands on the highest metre, from 0 up: the wheels that pull, a gearb
         lathe((-46, s * 29.7, 14), [(1.7, 0), (1.7, 80)], S('steel'), 'x', 14); [(soft(box((x, s * 29.7, 14), (6, 11, 12), S('cast')), 1.), strut((x, s * 31, 14), (x, s * 36.4, 14), sq(8, 3), S('blue2'), (1, 0, 0))) for x in (-31, 31)]
         soft(box((-47, s * 29.7, 14), (15, 17, 19), S('blue')), 1.6, 2); lathe((-54.4, s * 29.7, 14), [(5, 0), (5, -1.4)][::-1], S('cast'), 'x', 18); [bolt((-54.6, s * 29.7 + k, 14 + m), 'x', S('zinc'), .8, -1) for k in (-6, 6) for m in (-7, 7)]; motor((-47, s * 29.7, 23.5), (0, 0, 1), 7.4, 27, 'blue'); strut((-47, s * 36, 6), (-35, s * 36, 3), sq(6, 1.4), S('blue2'))
         hose([(-40, s * 29.7, 38), (-33, s * 26, 44), (-31, s * 32, 40), (-32, s * 34, 4)], 1.1, ends=False)
-    soft(box((0, 0, 53), (88, 90, 2.4), S('blue2')), .8); [box((0, s * 45.2, 53), (88, .5, 2.6), S('hazard')) for s in (-1, 1)]; [box((s * 44.2, 0, 53), (.5, 90, 2.6), S('hazard')) for s in (-1, 1)]; beacon((28, -28, 54.2), 3); sign((0, -37.3, 26), -pi / 2, 15, 'mind'); box((0, -36.9, 25), (22, .6, 22), S('blue2'))
+    soft(box((0, 0, 58), (88, 90, 12), S('panel')), 1.6, 2); soft(box((0, 0, 65), (92, 94, 3), S('dark')), .8); [box((0, s * 45.4, 60), (76, .6, 2.2), light('GX_LedGreen', (.1, 1., .3), 4.)) for s in (-1, 1)]; [box((s * 44.4, 0, 60), (.6, 78, 2.2), light('GX_LedGreen', (.1, 1., .3), 4.)) for s in (-1, 1)]; [box((x, y, 52.4), (30, 4, 1), light('GX_Tube', (.95, .97, 1.), 6.)) for x in (0,) for y in (-14, 14)]; [box((0, s * 45.2, 53), (88, .5, 2.6), S('hazard')) for s in (-1, 1)]; [box((s * 44.2, 0, 53), (.5, 90, 2.6), S('hazard')) for s in (-1, 1)]; beacon((28, -28, 66.4), 4); sign((0, -37.3, 26), -pi / 2, 15, 'mind'); box((0, -36.9, 25), (22, .6, 22), S('blue2'))
 
 def go():
     for name, (make, size) in pieces.items():

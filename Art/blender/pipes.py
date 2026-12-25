@@ -5,7 +5,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 names = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
 import importlib, steel, works
-of = importlib.import_module(names.pop(0)) if names and names[0] in ('works', 'plant', 'yard', 'bigworks', 'power') else None; todo = dict(of.pieces) if of else {}
+of = importlib.import_module(names.pop(0)) if names and names[0] in ("works", "plant", "yard", "bigworks", "power", "bigmake", "bigdrill") else None; todo = dict(of.pieces) if of else {}
 import modern, bigworks
 from modern import *
 from mathutils.bvhtree import BVHTree

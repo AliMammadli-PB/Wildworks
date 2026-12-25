@@ -209,6 +209,10 @@ def anodised(g):
     a, b, f = g.fog(9., 7, .62), g.fog(2., 7, .7, off=3.), g.fog(.16, 5, .66); brush = g.fog(.05, 4, .6, stretch=(1, 160, 1)); c = g.mix(a, (.060, .064, .070), (.080, .085, .092)); c = g.mix(g.mul(g.sub(brush, .5), .5), c, (.12, .125, .13)); scar = g.mul(g.ramp(g.do('ABSOLUTE', g.sub(g.fog(2.6, 3, .5, 1.6, 9., (1, 5, 1)), .5)), .0035, .001), g.ramp(g.fog(4., 4, off=22.), .55, .62)); bare = g.top(g.mul(g.edge(.14), g.ramp(b, .42, .56)), g.mul(scar, .7)); c = g.mix(bare, c, (.52, .53, .54)); grime = g.sub(1, g.ramp(g.hollow(1.2), .25, .85)); c = g.mix(g.mul(grime, .6), c, (.020, .018, .015)); return c, g.mix(bare, g.add(g.ramp(b, .3, .7, .42, .58), g.mul(g.sub(brush, .5), .12)), .30), 1., g.add(g.mul(f, .003), g.mul(bare, -.006))
 @piece('Model')
 def f():
-    got = was('Model'); o = pull(got, 'CaseAlu'); o.data.materials.clear(); o.data.materials.append(stuff('anodised', anodised, .06)); parts.append(o); with_('Model', 1024, list(got.values()))
+    got = was('Model'); o = pull(got, 'CaseAlu'); o.data.materials.clear(); o.data.materials.append(stuff('anodised', anodised, .06)); parts.append(o)
+    for x, y, l, w in ((-5.86, 0, .52, 17.44), (5.86, 0, .52, 17.44), (0, -8.46, 11.2, .52), (0, 8.46, 11.2, .52)): goods.soften(goods.box((x, y, 8.02), (l, w, .52), o.data.materials[0]), .09) # a thin frame round the glass
+    s = got['GX_ModelScreen'] if 'GX_ModelScreen' in got else next(v for k, v in got.items() if 'ModelScreen' in k); s.data.materials[0].node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value = .035; b = bmesh.new(); b.from_mesh(s.data); bmesh.ops.subdivide_edges(b, edges=b.edges, cuts=11, use_grid_fill=True) # the glass swells a little and rounds off at its rim, so that the sky runs over it
+    for v in b.verts: x, y = v.co.x / .056, v.co.y / .082; v.co.z += .0020 * (1 - abs(x) ** 6) * (1 - abs(y) ** 6) * (1 - .35 * (x * x + y * y) / 2)
+    b.to_mesh(s.data); b.free(); s.data.polygons.foreach_set('use_smooth', [True] * len(s.data.polygons)); with_('Model', 1024, list(got.values()))
 
 if __name__ == '__main__': run()

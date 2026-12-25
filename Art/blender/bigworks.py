@@ -9,7 +9,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from plant import *
 from bigdrill import rail, grate, lamp, rod, flangebolts
-import works
+import works, steel
 pieces.clear(); Y, K = 'yellow2', 'blue2'
 
 SEEN = (-150, -15) # degrees round the furnace: the part of its wall and lid the film takes away
@@ -315,10 +315,11 @@ def cut(c, keep): # leaves the faces whose body is wanted
     b = bmesh.new(); b.from_mesh(c.data); L = b.faces.layers.int['body']; bmesh.ops.delete(b, geom=[f for f in b.faces if not keep(f[L])], context='FACES'); b.to_mesh(c.data); b.free()
 def alone(p): # wears the sheet of its machine, so no pictures of its own
     bpy.ops.object.select_all(action='DESELECT'); p.hide_set(False); p.select_set(True); bpy.ops.export_scene.gltf(filepath=str(works.OUT / f'{p.name}.glb'), export_format='GLB', use_selection=True, export_apply=True, export_yup=True, export_image_format='NONE')
+LOOSE = {'Lid', 'Electrode', 'Door', 'Stream', 'Mould', 'MouldGate', 'IngotHot', 'IngotSet', 'Ore', 'Tip', 'Ram', 'Head', 'Plate', 'Part', 'Transfer', 'Reel', 'Pallet', 'Guard'} | {N + g for N in 'AB' for g in ('Turret', 'Arm', 'Fore', 'Grip', 'Held')}
 def go(): # as works.go, and taken apart for the film
     for name, (make, size) in pieces.items():
         if works.only and name not in works.only: continue
-        GROUPS.clear(); works.random.seed(sum(map(ord, name))); make(); o = one(name, works.OUT / 'sheets', size); o.hide_set(False)
+        GROUPS.clear(); works.random.seed(sum(map(ord, name))); make(); steel.MOVING = {k[0] for g, k in GROUPS.items() if g in APART.get(name, ()) or g in LOOSE or g.rstrip('0123456789') in LOOSE}; o = one(name, works.OUT / 'sheets', size); o.hide_set(False)
         if os.environ.get('WW_FILM'): film(o, Path(os.environ['WW_FILM']) / f'Film_{name}.glb')
         if name == 'AssemblerBig': # its robots again as models for the game to move, and the cell without them; the still one stays whole until the game does so
             cell = o.copy(); cell.data = o.data.copy(); cell.name = cell.data.name = 'GX_AssemblerBigCell'; bpy.context.scene.collection.objects.link(cell); take = {GROUPS[N + g][0] for N in 'AB' for g in ('Turret', 'Arm', 'Fore', 'Grip', 'Held')}; cut(cell, lambda k: k not in take); cell.data.attributes.remove(cell.data.attributes['body']); alone(cell); bpy.data.objects.remove(cell)

@@ -335,7 +335,57 @@ def glowing(o): # its faces on their cell of the one picture of all that glows (
 def glow_skin(out):
     if 'Glow!' in made: return made['Glow!']
     path = Path(out) / 'Glow_Color.jpg'; shine_.draw(path); m = made['Glow!'] = bpy.data.materials.new('GX_Glow'); m.use_nodes = True; t = m.node_tree; b = t.nodes['Principled BSDF']; n = t.nodes.new('ShaderNodeTexImage'); n.image = bpy.data.images.load(str(path)); t.links.new(n.outputs[0], b.inputs['Base Color']); t.links.new(n.outputs[0], b.inputs['Emission Color']); b.inputs['Emission Strength'].default_value = shine_.STRENGTH; b.inputs['Roughness'].default_value = .14; return m
+MOVING = set() # bodies that travel in the game or the film (bigworks.py fills it): what they hold may hang in the air
+def settle(name): # nothing hangs in the air: what touches nothing is set against its neighbour if a finger would fit between them, and held by a bracket if more
+    from mathutils.bvhtree import BVHTree
+    def body(p): a = p.data.attributes.get('body'); return a.data[0].value if a and len(a.data) else 0
+    P = [p for p in parts if len(p.data.polygons) and body(p) not in MOVING]; T = []; NEAR = .004
+    def take(p):
+        V = [p.matrix_world @ v.co for v in p.data.vertices]; return BVHTree.FromPolygons(V, [tuple(f.vertices) for f in p.data.polygons]), V, [min(v[i] for v in V) - NEAR for i in range(3)], [max(v[i] for v in V) + NEAR for i in range(3)]
+    T = [take(p) for p in P]; up = list(range(len(P)))
+    def root(i):
+        while up[i] != i: up[i] = up[up[i]]; i = up[i]
+        return i
+    def touch(a, b):
+        if T[a][0].overlap(T[b][0]): return True
+        for s, t in ((a, b), (b, a)):
+            tree, _, lo, hi = T[t]; inside = [v for v in T[s][1] if all(lo[i] <= v[i] <= hi[i] for i in range(3))]
+            if any(tree.find_nearest(v, NEAR)[0] is not None for v in inside): return True
+            if inside and len(inside) == len(T[s][1]): # wholly within the other
+                q, n = tree.find_nearest(inside[0])[:2]
+                if (inside[0] - q).dot(n) < 0: return True
+        return False
+    order = sorted(range(len(P)), key=lambda i: T[i][2][0])
+    for k, i in enumerate(order):
+        for j in order[k + 1:]:
+            if T[j][2][0] > T[i][3][0]: break
+            if root(i) != root(j) and all(T[i][2][c] <= T[j][3][c] and T[j][2][c] <= T[i][3][c] for c in (1, 2)) and touch(i, j): up[root(i)] = root(j)
+    sets = {}; [sets.setdefault(root(i), []).append(i) for i in range(len(P))]; sets = sorted(sets.values(), key=len); held = set(sets.pop()) if sets else set(); moved = braced = 0
+    while sets: # the nearest first, so that what hangs on a hanging thing follows it
+        best = None
+        for c in sets:
+            for i in c:
+                for j in held:
+                    lim = best[0] if best else .6
+                    if any(T[i][2][k] - T[j][3][k] > lim or T[j][2][k] - T[i][3][k] > lim for k in range(3)): continue
+                    for s, t, sign in ((i, j, 1), (j, i, -1)):
+                        lo, hi = T[t][2], T[t][3]
+                        for v in T[s][1]:
+                            if any(lo[k] - v[k] > lim or v[k] - hi[k] > lim for k in range(3)): continue
+                            q = T[t][0].find_nearest(v, lim)[0]
+                            if q is not None and (best is None or (q - v).length < best[0]): best = (max((q - v).length, 1e-5), (q - v) * sign, v.copy() if sign > 0 else q.copy(), c); lim = best[0]
+        if not best: print(f'{name}: {len(sets)} pieces hang more than 60 cm from the rest'); break
+        gap, way, at, c = best; sets.remove(c); held.update(c)
+        if gap < .025 and len(c) < len(P) / 4:
+            for i in c: P[i].data.transform(P[i].matrix_world.inverted() @ Matrix.Translation(way * (1 + .0008 / gap)) @ P[i].matrix_world); T[i] = take(P[i])
+            moved += 1
+        else:
+            n = way.normalized(); k = len(parts); strut((at - n * .006) * 100, (at + way + n * .006) * 100, sq(2.2), stuff('dark'), (1, 0, 0) if abs(n.z) > .7 else (0, 0, 1)); braced += 1; b = body(P[c[0]])
+            if b: [q.data.attributes.new('body', 'INT', 'FACE').data.foreach_set('value', [b] * len(q.data.polygons)) for q in parts[k:]]
+            print(f'{name}: a bracket of {gap * 100:.1f} cm at {[round(x * 100) for x in at]} for {P[c[0]].data.materials[0].name}')
+    print(f'{name}: {moved} pieces were set down, {braced} got a bracket')
 def one(name, out, size=2048): # all parts since the last model, as one with one skin; what glows keeps its own
+    LOOK == 'real' and name not in ('SkinPlate', 'Tower', 'DronePort', 'LiftSeg') and settle(name)
     rng = random.Random(7)
     own = [p for p in parts if p.data.get('own')]; parts[:] = [p for p in parts if p not in own]
     for p in parts: # two faces in one plane bake each other black: every part grows by its own hair's breadth, at most half a millimetre

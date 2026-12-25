@@ -194,7 +194,7 @@ bring(SRC.parent / 'ground/Soot_Ground.png', DEST)
 where = f'{DEST}/M_SootGround'
 if eal.does_asset_exist(where): eal.delete_asset(where)
 m = tools.create_asset('M_SootGround', DEST, u.Material, u.MaterialFactoryNew())
-m.set_editor_property('material_domain', u.MaterialDomain.MD_DEFERRED_DECAL); m.set_editor_property('blend_mode', u.BlendMode.BLEND_TRANSLUCENT)
+m.set_editor_property('blend_mode', u.BlendMode.BLEND_TRANSLUCENT); m.set_editor_property('material_domain', u.MaterialDomain.MD_DEFERRED_DECAL)   # in this order, or the engine complains of the mode
 t = lib.create_material_expression(m, u.MaterialExpressionTextureSample, -500, 0); t.set_editor_property('texture', u.load_asset(f'{DEST}/Soot_Ground'))
 r = lib.create_material_expression(m, u.MaterialExpressionConstant, -300, 200); r.set_editor_property('r', .95)
 lib.connect_material_property(t, 'RGB', u.MaterialProperty.MP_BASE_COLOR); lib.connect_material_property(t, 'A', u.MaterialProperty.MP_OPACITY); lib.connect_material_property(r, '', u.MaterialProperty.MP_ROUGHNESS)

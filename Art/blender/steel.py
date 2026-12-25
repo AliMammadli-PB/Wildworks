@@ -245,7 +245,7 @@ def one(name, out, size=2048): # all parts since the last model, as one with one
     own = [p for p in parts if p.data.get('own')]; parts[:] = [p for p in parts if p not in own]
     for p in parts: # two faces in one plane bake each other black: every part grows by its own hair's breadth, at most half a millimetre
         lo, hi = (Vector([f(v.co[i] for v in p.data.vertices) for i in range(3)]) for f in (min, max)); c = (lo + hi) / 2; g = rng.uniform(.00005, .0005); k = [1 + 2 * g / max(h - l, .01) for l, h in zip(lo, hi)]; p.data.transform(Matrix.Translation(c) @ Matrix.Diagonal((*k, 1)) @ Matrix.Translation(-c))
-    stands = name not in ('Drill', 'Beam', 'Rotor', 'Grab', 'Blades', 'LiftSeg', 'Drone', 'OilCrank', 'OilArms', 'OilRod', 'AsmTurret', 'AsmUpper', 'AsmFore', 'AsmHand'); [setattr(m.node_tree.nodes['GROUND'].outputs[0], 'default_value', float(stands)) for m in made.values() if m.node_tree.nodes.get('GROUND')]
+    stands = name not in ('Drill', 'Beam', 'Rotor', 'Grab', 'Blades', 'LiftSeg', 'LiftHead', 'LiftFoot', 'Drone', 'OilCrank', 'OilArms', 'OilRod', 'AsmTurret', 'AsmUpper', 'AsmFore', 'AsmHand'); [setattr(m.node_tree.nodes['GROUND'].outputs[0], 'default_value', float(stands)) for m in made.values() if m.node_tree.nodes.get('GROUND')]
     glow = [p for p in parts if p.data.materials[0].name.startswith('GX_')]; dull = [p for p in parts if p not in glow]; parts.clear(); o = join(dull, 'GX_' + name); n = buried(o); striped(o); unwrap([o], size); m = bake([o], name, size, out)
     for g in glow: glowing(g); wear(g, glow_skin(out))
     wear(o, m); o = join([o] + glow + own, 'GX_' + name); print(f'{name}: {n} faces were buried'); tell(o); o.hide_render = True; o.hide_set(True); return o

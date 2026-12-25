@@ -311,11 +311,20 @@ def f():
     # on top: a rail, the lamp, a ladder up the back corner
     rail([(-50, 84), (-50, -84), (50, -84), (50, 84)], 302, h=52, mat='yellow2'); lamp((50, -84, 362), -pi / 2 + .3, .8); rod((50, -84, 352), (50, -84, 358), 1.6, 'zinc'); tower_light((-50, -84, 354)); beacon((-50, 84, 355), 3.); ladder(58, 108, 92, 350, 0, 'yellow2'); G('Top')
 APART = dict(PressBig=dict(Ram='PressRam', Guard='PressGuard'), SmelterBig=dict(Stream='SmelterStream', IngotSet='SmelterBars', MouldGate='SmelterGate'))
+def cut(c, keep): # leaves the faces whose body is wanted
+    b = bmesh.new(); b.from_mesh(c.data); L = b.faces.layers.int['body']; bmesh.ops.delete(b, geom=[f for f in b.faces if not keep(f[L])], context='FACES'); b.to_mesh(c.data); b.free()
+def alone(p): # wears the sheet of its machine, so no pictures of its own
+    bpy.ops.object.select_all(action='DESELECT'); p.hide_set(False); p.select_set(True); bpy.ops.export_scene.gltf(filepath=str(works.OUT / f'{p.name}.glb'), export_format='GLB', use_selection=True, export_apply=True, export_yup=True, export_image_format='NONE')
 def go(): # as works.go, and taken apart for the film
     for name, (make, size) in pieces.items():
         if works.only and name not in works.only: continue
         GROUPS.clear(); works.random.seed(sum(map(ord, name))); make(); o = one(name, works.OUT / 'sheets', size); o.hide_set(False)
         if os.environ.get('WW_FILM'): film(o, Path(os.environ['WW_FILM']) / f'Film_{name}.glb')
+        if name == 'AssemblerBig': # its robots again as models for the game to move, and the cell without them; the still one stays whole until the game does so
+            cell = o.copy(); cell.data = o.data.copy(); cell.name = cell.data.name = 'GX_AssemblerBigCell'; bpy.context.scene.collection.objects.link(cell); take = {GROUPS[N + g][0] for N in 'AB' for g in ('Turret', 'Arm', 'Fore', 'Grip', 'Held')}; cut(cell, lambda k: k not in take); cell.data.attributes.remove(cell.data.attributes['body']); alone(cell); bpy.data.objects.remove(cell)
+            for N in 'AB':
+                for g in ('Turret', 'Arm', 'Fore', 'Grip', 'Held'):
+                    k, at, yaw = GROUPS[N + g][:3]; p = o.copy(); p.data = o.data.copy(); p.name = p.data.name = f'GX_Big{g}{N}'; bpy.context.scene.collection.objects.link(p); cut(p, lambda q: q == k); p.data.attributes.remove(p.data.attributes['body']); p.data.transform(Matrix.Rotation(-yaw, 4, 'Z') @ Matrix.Translation(Vector(at) * -.01)); alone(p); bpy.data.objects.remove(p); print('ARM', f'Big{g}{N}', [round(v, 1) for v in at], round(yaw, 4))
         if name in APART: # these move in the game: models of their own that wear the machine's sheet, as the wheel of the miner does (bigdrill.py); each hangs at the pivot named in GROUPS
             for g, title in APART[name].items():
                 k, at = GROUPS[g][:2]; ram = o.copy(); ram.data = o.data.copy(); ram.name = ram.data.name = 'GX_' + title; bpy.context.scene.collection.objects.link(ram); ram.hide_set(False)

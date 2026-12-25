@@ -106,9 +106,9 @@ const UGenesisSession::FGXLarge* UGenesisSession::Large(FName K)
 		{"Bio","BioGenBig",406,FVector(40,205,112),FVector(366,-120,440),1.4f,{118,64,-64}},{"Fusion","FusionBig",446,FVector(100,315,112),FVector::ZeroVector,1,{40,64,-64}},
 		// the batteries: no belt goes to them
 		{"Battery","BatteryBig",0,FVector(23,82,112),FVector::ZeroVector},{"BatteryS","BatterySBig",0,FVector(24,104,112),FVector::ZeroVector},
-		// the synthesiser, the servers, the oil well, the pump, the tank and the wind turbine: their sockets stand at the edge of the skid
+		// the synthesiser, the servers, the oil well, the pump, the refinery (coal and filters come in on either side of its way out), the tank and the wind turbine: their sockets stand at the edge of the skid
 		{"Synth","SynthBig",150,FVector(130,186,112),FVector::ZeroVector},{"Server","ServerBig",150,FVector(130,186,112),FVector::ZeroVector},{"OilRig","OilRigBig",230,FVector(212,142,112),FVector::ZeroVector},
-		{"Pump","PumpBig",150,FVector(134,142,112),FVector::ZeroVector},{"Tank","TankBig",150,FVector(134,-142,112),FVector::ZeroVector,1,{0,66.5,-66.5},154},{"Windmill","WindmillBig",0,FVector(-104,92,112),FVector::ZeroVector}};
+		{"Pump","PumpBig",150,FVector(134,142,112),FVector::ZeroVector},{"Refinery","RefineryBig",150,FVector(130,186,112),FVector(122,-168,726),1.4f,{0,66.5,-66.5}},{"Tank","TankBig",150,FVector(134,-142,112),FVector::ZeroVector,1,{0,66.5,-66.5},154},{"Windmill","WindmillBig",0,FVector(-104,92,112),FVector::ZeroVector}};
 	for (const auto& L:List) if (L.Kind==K) return &L;
 	return nullptr;
 }
@@ -121,7 +121,8 @@ TConstArrayView<UGenesisSession::FGXPiece> UGenesisSession::Pieces()
 		{"Server","ServerReady",O,false},{"Server","ServerRun",O,false},{"Server","ServerCarriage",FVector(-8,61,118),false},{"Server","ServerFanA",FVector(-105,-12,259),false},{"Server","ServerFanB",FVector(-35,-12,259),false},{"Server","ServerFanC",FVector(35,-12,259),false},{"Server","ServerFanD",FVector(105,-12,259),false},{"Server","ServerGlass",O,false},
 		{"OilRig","OilRigReady",O,false},{"OilRig","OilRigRun",O,false},{"OilRig","OilRigCrank",FVector(-84,0,116),true},{"OilRig","OilRigArms",FVector(-116,0,464),true},{"OilRig","OilRigBeam",FVector(0,0,504),true},{"OilRig","OilRigRod",FVector(116,0,0),true},
 		{"Pump","PumpReady",O,false},{"Pump","PumpRun",O,false},{"Pump","PumpShaft",FVector(-46,22,149),false},{"Pump","PumpFan",FVector(-46,22,315),false},
-		{"Tank","TankReady",O,false},{"Tank","TankRun",O,false},{"Tank","TankPointer",FVector(134,119,90),false},
+		{"Refinery","RefineryReady",O,false},{"Refinery","RefineryRun",O,false},{"Refinery","RefineryWheel",FVector(-85.5,96,66),false},{"Refinery","RefineryFan",FVector(92,60,316),false},
+		{"Tank","TankReady",O,false},{"Tank","TankRun",O,false},{"Tank","TankPointer",FVector(136,-85,90),false},
 		{"Windmill","WindReady",O,false},{"Windmill","WindRun",O,false},{"Windmill","WindRotor",FVector(146,0,1198),true},{"Windmill","WindBeacon",O,false}};
 	return List;
 }
@@ -450,7 +451,7 @@ void UGenesisSession::RunRig(const FGXUnit& U,FGXVisual& V,float Dt)
 	V.Lumps[0]->SetRelativeLocation(FVector(58,0,-58*Tip));
 	V.Part->SetActorRotation(FRotator(0,U.Yaw,0).Quaternion()*FQuat(FVector::YAxisVector,Tip));
 }
-// The large synthesiser, servers, oil well, pump, tank and wind turbine. The two lamps are first in Lumps, then come the pieces in the order of the table.
+// The large synthesiser, servers, oil well, pump, refinery, tank and wind turbine. The two lamps are first in Lumps, then come the pieces in the order of the table.
 void UGenesisSession::RunKit(const FGXUnit& U,FGXVisual& V,float Dt)
 {
 	if (V.Lumps.Num()<3) return;
@@ -483,7 +484,7 @@ void UGenesisSession::RunKit(const FGXUnit& U,FGXVisual& V,float Dt)
 		const float Holds=float(WWStacks::Count(U.Input,U.Input.IsEmpty()?FName():U.Input[0].Item))/UGenesisSave::TankRoom;
 		if (Dt>0&&FMath::Abs(Holds-V.Drill)<.002f) return;
 		V.Drill=Dt>0?FMath::FInterpTo(V.Drill,Holds,Dt,1.5f):Holds;
-		Put(2,FVector(134,119,90+220*(V.Drill-.5f)));
+		Put(2,FVector(136,-85,90+220*(V.Drill-.73f))); // drawn at 73 %, as its screen says
 		return;
 	}
 	if (Dt>0&&V.Pace<=0) return;
@@ -500,6 +501,7 @@ void UGenesisSession::RunKit(const FGXUnit& U,FGXVisual& V,float Dt)
 		return;
 	}
 	if (U.Kind=="Pump") {for (int32 I:{2,3}) Turn(I,FVector::ZAxisVector,V.Pace*12);return;}
+	if (U.Kind=="Refinery") {Turn(2,FVector::XAxisVector,V.Pace*11);Turn(3,FVector::ZAxisVector,V.Pace*8);return;}
 	const bool bSynth=U.Kind=="Synth";
 	for (int32 I=3;I<(bSynth?5:7);I++) Turn(I,FVector::ZAxisVector,V.Pace*(I%2?9.f:-9.f));
 	V.Drill+=Dt*V.Pace*(bSynth?1.3f:.45f);
@@ -717,7 +719,7 @@ void UGenesisSession::LodeTest()
 		C->Camera->SetWorldLocation(Eye1);
 	}
 	// The other large machines: all their pieces are there, move while they work and stand when they don't.
-	for (const TCHAR* Sort:{TEXT("Synth"),TEXT("Server"),TEXT("OilRig"),TEXT("Pump"),TEXT("Tank"),TEXT("Windmill")})
+	for (const TCHAR* Sort:{TEXT("Synth"),TEXT("Server"),TEXT("OilRig"),TEXT("Pump"),TEXT("Refinery"),TEXT("Tank"),TEXT("Windmill")})
 	{
 		AddUnit(Sort,Seat1+FVector(0,0,3000),0,0,0,true);
 		const int32 Last2=S->Units.Num()-1;
@@ -766,7 +768,7 @@ void UGenesisSession::LodeTest()
 			FVector Way4;
 			const FVector Ahead1=Gate(U,true,0,Way4)-U.Pos,Left=Gate(U,true,1,Way4)-U.Pos,Right=Gate(U,true,2,Way4)-U.Pos;
 			const double Up=Moves.Num()?Moves[0]->GetRelativeLocation().Z:0;
-			Expect(Ahead1.Equals(FVector(150,0,62),.1)&&Left.Equals(FVector(0,154,62),.1)&&Right.Equals(FVector(0,-154,62),.1)&&FMath::Abs(Up-145)<2,FString::Printf(TEXT("the large tank gives out at its three flanges, and its pointer stands at %.0f cm for three quarters"),Up));
+			Expect(Ahead1.Equals(FVector(150,0,62),.1)&&Left.Equals(FVector(0,154,62),.1)&&Right.Equals(FVector(0,-154,62),.1)&&FMath::Abs(Up-94.4)<2,FString::Printf(TEXT("the large tank gives out at its three flanges, and its pointer stands at %.0f cm for three quarters"),Up));
 		}
 		C->Camera->SetWorldLocation(Eye2);
 	}

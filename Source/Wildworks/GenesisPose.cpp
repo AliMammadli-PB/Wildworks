@@ -34,7 +34,7 @@ namespace
 	struct FGXKey
 	{
 		float At;            // the part of the blow this stance belongs to; the first and the last are the tool at rest
-		float Ease;          // how the stance is reached: 0 smoothly, above 1 speeding up, below 1 slowing down
+		float Ease;          // how the stance is reached: 0 smoothly, above 1 speeding up, below 1 slowing down; below 0: goes on at the speed it had and dies away
 		FVector Low;         // the lower hand, or the only one
 		FVector Shaft,Edge;  // where the shaft points, butt to head, and where the edge or face looks
 		float Upper;         // the right hand's place on the shaft, from the butt: it slides up for the wind-up and down with the blow
@@ -59,8 +59,8 @@ namespace
             {"Axe",-90,{-4.41,-.036},1.02f,8,8,{
 				{0,   0,    {44,-16,-13},{.33,.86,.39}, {.73,-.50,.47}, 27,18,38},
 				{.34f,0,    {47,7,-18},  {-.45,.75,.48},{.86,.23,.46},  35,16,39},
-				{.57f,1.7f, {49,-27,-19},{.62,.74,.27}, {.71,-.68,.21}, 24,16,37},
-				{.70f,.5f,  {56,-8,-27}, {.08,-.88,.47},{.81,-.22,-.55},24,19,37},
+				{.57f,1.7f, {51,-32,-12},{.55,.81,.21}, {.78,-.59,.22}, 24,17,36},
+				{.74f,-2,   {49,-41,-35},{.54,-.11,.84},{.34,-.88,-.33},24,15,40},
 				{1,   0,    {44,-16,-13},{.33,.86,.39}, {.73,-.50,.47}, 27,18,38}}},
             // Met by nothing at eye level the pick goes on down, to a low rock before the feet.
 			{"Pick",0,{-1.177,-.88},.50f,-1,6,{
@@ -88,7 +88,7 @@ namespace
 		int I=1;while(I<4&&Progress>H.Keys[I].At)I++;
 		const FGXKey &From=H.Keys[I-1],&To=H.Keys[I];
 		const float T=FMath::Clamp((Progress-From.At)/(To.At-From.At),0.f,1.f);
-		return GXBlend(Of(From),Of(To),To.Ease>0?FMath::Pow(T,To.Ease):FMath::SmoothStep(0.f,1.f,T));
+		return GXBlend(Of(From),Of(To),To.Ease<0?1-FMath::Pow(1-T,-To.Ease):To.Ease>0?FMath::Pow(T,To.Ease):FMath::SmoothStep(0.f,1.f,T));
 	}
 }
 void UGenesisSession::MakeRig()
@@ -481,11 +481,15 @@ void UGenesisSession::Anim(float Dt)
         const FVector Offset((Rotated.X-Hold.Centre.X)*Hold.Width,(Rotated.Y-Hold.Centre.Y)*Hold.Width,Rotated.Z-Hold.Lower);
         const FVector Tip=Stance.Low+Stance.Frame.RotateVector(Offset);
         const float Pass=Bitten>=0?FMath::Min(BiteAt,Progress):Progress;
+        // How far the edge still has to go to the middle, or has gone past it. Only what it is off this way is put right: drawn to the
+        // middle itself, it was there before its time and crawled through the very moment of the hit.
+        auto EdgeY=[&](float When){const FGXStance Drawn2=StanceAt(Hold,When);return (Drawn2.Low+Drawn2.Frame.RotateVector(Offset)).Y;};
+        const double ToGo=EdgeY(Pass)-EdgeY(.57f);
         const float Release=Bitten>=0?1-Back1:1.f;
         const float Level=FMath::SmoothStep(.37f,.51f,Pass)*(1-FMath::SmoothStep(.67f,.86f,Pass))*Release;
         const float Center=FMath::SmoothStep(.48f,.57f,Pass)*(1-FMath::SmoothStep(.57f,.69f,Pass))*Release;
         Stance.Low.Z-=FMath::Clamp(Tip.Z,-14.,14.)*Level;
-        Stance.Low.Y-=FMath::Clamp(Tip.Y,-12.,12.)*Center;
+        Stance.Low.Y-=FMath::Clamp(Tip.Y-ToGo,-12.,12.)*Center;
         if(Bitten>=0)
         {
             // The edge is fast in the wood and the rest of the axe is not: the hands run on a little, the shaft quivers, and then it is

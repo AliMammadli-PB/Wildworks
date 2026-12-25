@@ -16,7 +16,7 @@ from island_ground import lib, eal, tools, KIND, P, ST, custom, node, link, mask
 # begins with: how high the ground climbs its foot (cm), how much moss it takes, how strong the fine grain is
 PROPS = {'rock_07': (16, .9, .5), 'rock_09': (16, .9, .5), 'rock_moss_set': (18, .5, .5), 'boulder_01': (26, .9, .8), 'namaqualand_boulder': (30, .8, .8), 'namaqualand_cliff': (60, .7, 1), 'namaqualand_rocks': (6, .5, .4),
          'rock_face': (60, .8, 1), 'stone_01': (8, .6, .4), 'tree_stump': (16, .9, .3), 'dead_tree_trunk': (14, 1, .3), 'root_cluster': (10, .7, .3), 'single_root': (8, .7, .3), 'dead_quiver_trunk': (10, 0, .3)}
-FOUND = {'RockCliff': (90, .8, 1), 'SeaCliff': (90, .5, 1), 'SeaRock': (60, .4, 1), 'SeaStack': (80, .4, 1), 'MountainRock': (70, .7, 1), 'Rubble': (22, .7, .7), 'ShoreRock': (30, .3, .8), 'StoneGroup': (10, .6, .5), 'WetStones': (12, .5, .5),
+FOUND = {'RockCliff': (90, .8, 1), 'SeaCliff': (90, .5, 1.3), 'SeaRock': (60, .4, 1), 'SeaStack': (80, .4, 1), 'MountainRock': (70, .7, 1), 'Rubble': (22, .7, .7), 'ShoreRock': (30, .3, .8), 'StoneGroup': (10, .6, .5), 'WetStones': (12, .5, .5),
          'Driftwood': (12, .1, .3), 'RootGround': (12, .8, .3)}
 
 STONE = '''#define RAMP(v,from,width) saturate(((v)-(from))/(width))
@@ -32,10 +32,12 @@ float close=saturate(1.3-Depth/420)*Detail;
 [branch] if(close>.01)
 {
   const float z=60.;
+  // no stone is equally rough all over: worn smooth and broken places, a foot or two wide; and where the scan has a crack or an edge of its own the grain gives way to it
+  float worn=lerp(.45,1.2,smoothstep(.34,.64,Nz.SampleGrad(NzSampler,q/130,qx/130,qy/130).g))*(1-.5*smoothstep(.04,.2,1-dot(n,N)));
   float3 dx=DX/z, dy=DY/z, w=P/z;
-  float4 x=F.SampleGrad(FSampler,w.yz,dx.yz,dy.yz), y=F.SampleGrad(FSampler,w.xz+.37,dx.xz,dy.xz), t=F.SampleGrad(FSampler,w.xy+.71,dx.xy,dy.xy);   // from the east, the south and above; three pictures read where there were six
+  float4 x=F.SampleGrad(FSampler,w.yz,dx.yz,dy.yz), y=F.SampleGrad(FSampler,w.xz+.37,dx.xz,dy.xz), t=F.SampleGrad(FSampler,w.xy+.71,dx.xy,dy.xy);   // from the east, the south and above; four pictures read where there were six. h.y: the grains of its minerals, pale and rough or dark and smooth
   float2 h=x.ba*k.x+y.ba*k.y+t.ba*k.z; float2 a=x.rg*2-1, b=y.rg*2-1, c=t.rg*2-1;
-  col*=lerp(1,.36+1.28*h.x,close*.8); rough=saturate(rough+(h.y-.5)*.5*close); n=normalize(n+close*.85*(float3(0,a)*k.x+float3(b.x,0,b.y)*k.y+float3(c,0)*k.z));
+  col*=(1+(h.x-.5)*.75*close*worn)*(1+(h.y-.5)*.7*close); rough=saturate(rough+(h.y-.5)*.45*close); n=normalize(n+close*worn*.75*(float3(0,a)*k.x+float3(b.x,0,b.y)*k.y+float3(c,0)*k.z));
 }
 float up=P.z-GZ, there=step(1e-4,dot(GC,1));   // over the ground under it
 float green=saturate(old*.95+open*(.25+.7*g2.r)+g1.g*.22)*(1-snow)*Moss;

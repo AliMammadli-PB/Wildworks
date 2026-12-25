@@ -1,111 +1,177 @@
 {
  "connections": [
   {
-   "from": "voronoi2_6",
+   "from": "voronoi2_8",
    "from_port": 1,
-   "to": "warp2_8",
+   "to": "warp2_10",
    "to_port": 0
   },
   {
-   "from": "fbm4_7",
+   "from": "fbm4_9",
    "from_port": 0,
-   "to": "warp2_8",
+   "to": "warp2_10",
    "to_port": 1
   },
   {
-   "from": "fbm4_0",
-   "from_port": 0,
-   "to": "stone_9",
+   "from": "voronoi2_11",
+   "from_port": 1,
+   "to": "warp2_13",
    "to_port": 0
   },
   {
-   "from": "shard_fbm_1",
+   "from": "fbm4_12",
    "from_port": 0,
-   "to": "stone_9",
+   "to": "warp2_13",
    "to_port": 1
   },
   {
    "from": "voronoi2_2",
    "from_port": 0,
-   "to": "stone_9",
+   "to": "grain_14",
+   "to_port": 0
+  },
+  {
+   "from": "voronoi2_3",
+   "from_port": 0,
+   "to": "grain_14",
+   "to_port": 1
+  },
+  {
+   "from": "fbm4_7",
+   "from_port": 0,
+   "to": "grain_14",
    "to_port": 2
   },
   {
-   "from": "fbm4_3",
+   "from": "fbm4_6",
    "from_port": 0,
-   "to": "stone_9",
+   "to": "grain_14",
    "to_port": 3
   },
   {
    "from": "fbm4_4",
    "from_port": 0,
-   "to": "stone_9",
+   "to": "grain_14",
    "to_port": 4
-  },
-  {
-   "from": "fbm4_5",
-   "from_port": 0,
-   "to": "stone_9",
-   "to_port": 5
-  },
-  {
-   "from": "warp2_8",
-   "from_port": 0,
-   "to": "stone_9",
-   "to_port": 6
   },
   {
    "from": "fbm4_0",
    "from_port": 0,
-   "to": "rough_10",
+   "to": "stone_15",
    "to_port": 0
   },
   {
-   "from": "fbm4_3",
+   "from": "shard_fbm_1",
    "from_port": 0,
-   "to": "rough_10",
+   "to": "stone_15",
    "to_port": 1
+  },
+  {
+   "from": "grain_14",
+   "from_port": 0,
+   "to": "stone_15",
+   "to_port": 2
+  },
+  {
+   "from": "fbm4_5",
+   "from_port": 0,
+   "to": "stone_15",
+   "to_port": 3
+  },
+  {
+   "from": "warp2_10",
+   "from_port": 0,
+   "to": "stone_15",
+   "to_port": 4
+  },
+  {
+   "from": "fbm4_6",
+   "from_port": 0,
+   "to": "stone_15",
+   "to_port": 5
+  },
+  {
+   "from": "warp2_13",
+   "from_port": 0,
+   "to": "stone_15",
+   "to_port": 6
+  },
+  {
+   "from": "fbm4_7",
+   "from_port": 0,
+   "to": "stone_15",
+   "to_port": 7
+  },
+  {
+   "from": "fbm4_0",
+   "from_port": 0,
+   "to": "minerals_20",
+   "to_port": 0
   },
   {
    "from": "fbm4_4",
    "from_port": 0,
-   "to": "rough_10",
+   "to": "minerals_20",
+   "to_port": 1
+  },
+  {
+   "from": "fbm4_18",
+   "from_port": 0,
+   "to": "minerals_20",
    "to_port": 2
   },
   {
-   "from": "stone_9",
+   "from": "voronoi2_16",
    "from_port": 0,
-   "to": "coarse_11",
+   "to": "minerals_20",
+   "to_port": 3
+  },
+  {
+   "from": "fbm4_19",
+   "from_port": 0,
+   "to": "minerals_20",
+   "to_port": 4
+  },
+  {
+   "from": "voronoi2_17",
+   "from_port": 0,
+   "to": "minerals_20",
+   "to_port": 5
+  },
+  {
+   "from": "stone_15",
+   "from_port": 0,
+   "to": "coarse_21",
    "to_port": 0
   },
   {
-   "from": "stone_9",
+   "from": "stone_15",
    "from_port": 0,
-   "to": "fine_12",
+   "to": "fine_22",
    "to_port": 0
   },
   {
-   "from": "coarse_11",
+   "from": "coarse_21",
    "from_port": 0,
-   "to": "export_13",
+   "to": "export_23",
    "to_port": 0
   },
   {
-   "from": "fine_12",
+   "from": "fine_22",
    "from_port": 0,
-   "to": "export_14",
+   "to": "export_24",
    "to_port": 0
   },
   {
-   "from": "rough_10",
+   "from": "minerals_20",
    "from_port": 0,
-   "to": "export_15",
+   "to": "export_25",
    "to_port": 0
   },
   {
-   "from": "rough_10",
+   "from": "minerals_20",
    "from_port": 0,
-   "to": "material_16",
+   "to": "material_26",
    "to_port": 2
   }
  ],
@@ -157,8 +223,8 @@
    "name": "voronoi2_2",
    "type": "voronoi2",
    "parameters": {
-    "scale_x": 120,
-    "scale_y": 120,
+    "scale_x": 150,
+    "scale_y": 150,
     "stretch_x": 1.0,
     "stretch_y": 1.0,
     "intensity": 1.0,
@@ -171,7 +237,24 @@
    }
   },
   {
-   "name": "fbm4_3",
+   "name": "voronoi2_3",
+   "type": "voronoi2",
+   "parameters": {
+    "scale_x": 64,
+    "scale_y": 64,
+    "stretch_x": 1.0,
+    "stretch_y": 1.0,
+    "intensity": 1.0,
+    "randomness": 1.0
+   },
+   "seed": 0.37,
+   "node_position": {
+    "x": 780,
+    "y": 0
+   }
+  },
+  {
+   "name": "fbm4_4",
    "type": "fbm4",
    "parameters": {
     "noise": 1,
@@ -185,17 +268,17 @@
    },
    "seed": 0.43,
    "node_position": {
-    "x": 780,
+    "x": 1040,
     "y": 0
    }
   },
   {
-   "name": "fbm4_4",
+   "name": "fbm4_5",
    "type": "fbm4",
    "parameters": {
     "noise": 1,
-    "scale_x": 30,
-    "scale_y": 30,
+    "scale_x": 26,
+    "scale_y": 26,
     "folds": 0,
     "iterations": 4,
     "persistence": 0.62,
@@ -204,12 +287,12 @@
    },
    "seed": 0.57,
    "node_position": {
-    "x": 1040,
+    "x": 1300,
     "y": 0
    }
   },
   {
-   "name": "fbm4_5",
+   "name": "fbm4_6",
    "type": "fbm4",
    "parameters": {
     "noise": 1,
@@ -223,16 +306,35 @@
    },
    "seed": 0.61,
    "node_position": {
-    "x": 1300,
+    "x": 1560,
     "y": 0
    }
   },
   {
-   "name": "voronoi2_6",
+   "name": "fbm4_7",
+   "type": "fbm4",
+   "parameters": {
+    "noise": 1,
+    "scale_x": 11,
+    "scale_y": 11,
+    "folds": 0,
+    "iterations": 3,
+    "persistence": 0.55,
+    "lacunarity": 2.0,
+    "offset": 0.0
+   },
+   "seed": 0.67,
+   "node_position": {
+    "x": 0,
+    "y": 190
+   }
+  },
+  {
+   "name": "voronoi2_8",
    "type": "voronoi2",
    "parameters": {
-    "scale_x": 5,
-    "scale_y": 5,
+    "scale_x": 4,
+    "scale_y": 4,
     "stretch_x": 1.0,
     "stretch_y": 1.0,
     "intensity": 1.0,
@@ -240,12 +342,12 @@
    },
    "seed": 0.71,
    "node_position": {
-    "x": 1560,
-    "y": 0
+    "x": 260,
+    "y": 190
    }
   },
   {
-   "name": "fbm4_7",
+   "name": "fbm4_9",
    "type": "fbm4",
    "parameters": {
     "noise": 1,
@@ -259,30 +361,133 @@
    },
    "seed": 0.73,
    "node_position": {
-    "x": 0,
+    "x": 520,
     "y": 190
    }
   },
   {
-   "name": "warp2_8",
+   "name": "warp2_10",
    "type": "warp2",
    "parameters": {
     "mode": 0,
-    "amount": 0.0009
+    "amount": 0.0011
    },
    "seed": 0,
    "node_position": {
-    "x": 260,
+    "x": 780,
     "y": 190
    }
   },
   {
-   "name": "stone_9",
+   "name": "voronoi2_11",
+   "type": "voronoi2",
+   "parameters": {
+    "scale_x": 9,
+    "scale_y": 9,
+    "stretch_x": 1.0,
+    "stretch_y": 1.0,
+    "intensity": 1.0,
+    "randomness": 1.0
+   },
+   "seed": 0.83,
+   "node_position": {
+    "x": 1040,
+    "y": 190
+   }
+  },
+  {
+   "name": "fbm4_12",
+   "type": "fbm4",
+   "parameters": {
+    "noise": 1,
+    "scale_x": 8,
+    "scale_y": 8,
+    "folds": 0,
+    "iterations": 4,
+    "persistence": 0.5,
+    "lacunarity": 2.0,
+    "offset": 0.0
+   },
+   "seed": 0.85,
+   "node_position": {
+    "x": 1300,
+    "y": 190
+   }
+  },
+  {
+   "name": "warp2_13",
+   "type": "warp2",
+   "parameters": {
+    "mode": 0,
+    "amount": 0.0011
+   },
+   "seed": 0,
+   "node_position": {
+    "x": 1560,
+    "y": 190
+   }
+  },
+  {
+   "name": "grain_14",
    "type": "shader",
    "parameters": {},
    "node_position": {
-    "x": 520,
-    "y": 190
+    "x": 0,
+    "y": 380
+   },
+   "shader_model": {
+    "code": "",
+    "instance": "",
+    "name": "grain",
+    "parameters": [],
+    "inputs": [
+     {
+      "name": "a",
+      "label": "a",
+      "type": "f",
+      "default": "0.0"
+     },
+     {
+      "name": "b",
+      "label": "b",
+      "type": "f",
+      "default": "0.0"
+     },
+     {
+      "name": "c",
+      "label": "c",
+      "type": "f",
+      "default": "0.0"
+     },
+     {
+      "name": "d",
+      "label": "d",
+      "type": "f",
+      "default": "0.0"
+     },
+     {
+      "name": "e",
+      "label": "e",
+      "type": "f",
+      "default": "0.0"
+     }
+    ],
+    "outputs": [
+     {
+      "f": "mix((1.0-clamp($a($uv)*1.3,0.0,1.0))*.07,(1.0-clamp($b($uv)*1.3,0.0,1.0))*.10,smoothstep(.48,.62,$c($uv)))*smoothstep(.38,.62,$d($uv))+$e($uv)*.10*smoothstep(.34,.60,$d($uv))",
+      "type": "f"
+     }
+    ],
+    "global": ""
+   }
+  },
+  {
+   "name": "stone_15",
+   "type": "shader",
+   "parameters": {},
+   "node_position": {
+    "x": 260,
+    "y": 380
    },
    "shader_model": {
     "code": "",
@@ -331,11 +536,17 @@
       "label": "g",
       "type": "f",
       "default": "0.0"
+     },
+     {
+      "name": "h",
+      "label": "h",
+      "type": "f",
+      "default": "0.0"
      }
     ],
     "outputs": [
      {
-      "f": "($a($uv)*.30+$b($uv)*.48+(1.0-clamp($c($uv)*1.3,0.0,1.0))*.06+$d($uv)*.09-smoothstep(.56,.80,$e($uv))*.11-(1.0-smoothstep(0.0,.022,$g($uv)))*smoothstep(.55,.68,$f($uv))*.05)",
+      "f": "($a($uv)*.30+$b($uv)*.48+$c($uv)-smoothstep(.60,.80,$d($uv))*.15-(1.0-smoothstep(0.0,.022,$e($uv)))*smoothstep(.46,.58,$f($uv))*.06-(1.0-smoothstep(0.0,.030,$g($uv)))*smoothstep(.56,.66,$h($uv))*.025)",
       "type": "f"
      }
     ],
@@ -343,17 +554,89 @@
    }
   },
   {
-   "name": "rough_10",
+   "name": "voronoi2_16",
+   "type": "voronoi2",
+   "parameters": {
+    "scale_x": 170,
+    "scale_y": 170,
+    "stretch_x": 1.0,
+    "stretch_y": 1.0,
+    "intensity": 1.0,
+    "randomness": 1.0
+   },
+   "seed": 0.41,
+   "node_position": {
+    "x": 520,
+    "y": 380
+   }
+  },
+  {
+   "name": "voronoi2_17",
+   "type": "voronoi2",
+   "parameters": {
+    "scale_x": 330,
+    "scale_y": 330,
+    "stretch_x": 1.0,
+    "stretch_y": 1.0,
+    "intensity": 1.0,
+    "randomness": 1.0
+   },
+   "seed": 0.53,
+   "node_position": {
+    "x": 780,
+    "y": 380
+   }
+  },
+  {
+   "name": "fbm4_18",
+   "type": "fbm4",
+   "parameters": {
+    "noise": 1,
+    "scale_x": 90,
+    "scale_y": 90,
+    "folds": 0,
+    "iterations": 1,
+    "persistence": 0.5,
+    "lacunarity": 2.0,
+    "offset": 0.0
+   },
+   "seed": 0.17,
+   "node_position": {
+    "x": 1040,
+    "y": 380
+   }
+  },
+  {
+   "name": "fbm4_19",
+   "type": "fbm4",
+   "parameters": {
+    "noise": 1,
+    "scale_x": 170,
+    "scale_y": 170,
+    "folds": 0,
+    "iterations": 1,
+    "persistence": 0.5,
+    "lacunarity": 2.0,
+    "offset": 0.0
+   },
+   "seed": 0.29,
+   "node_position": {
+    "x": 1300,
+    "y": 380
+   }
+  },
+  {
+   "name": "minerals_20",
    "type": "shader",
    "parameters": {},
    "node_position": {
-    "x": 780,
-    "y": 190
+    "x": 1560,
+    "y": 380
    },
    "shader_model": {
     "code": "",
     "instance": "",
-    "name": "rough",
+    "name": "minerals",
     "parameters": [],
     "inputs": [
      {
@@ -373,11 +656,29 @@
       "label": "c",
       "type": "f",
       "default": "0.0"
+     },
+     {
+      "name": "d",
+      "label": "d",
+      "type": "f",
+      "default": "0.0"
+     },
+     {
+      "name": "e",
+      "label": "e",
+      "type": "f",
+      "default": "0.0"
+     },
+     {
+      "name": "f",
+      "label": "f",
+      "type": "f",
+      "default": "0.0"
      }
     ],
     "outputs": [
      {
-      "f": "clamp(.5+($a($uv)-.5)*.5+($b($uv)-.5)*.5+smoothstep(.56,.80,$c($uv))*.18,0.0,1.0)",
+      "f": "clamp(.5+($a($uv)-.5)*.35+($b($uv)-.5)*.4+((1.0-smoothstep(.22,.38,$c($uv)))*.28-smoothstep(.64,.80,$c($uv))*.36)*(1.0-smoothstep(.10,.55,$d($uv)))+((1.0-smoothstep(.22,.38,$e($uv)))*.28-smoothstep(.64,.80,$e($uv))*.36)*(1.0-smoothstep(.10,.55,$f($uv)))*.7,0.0,1.0)",
       "type": "f"
      }
     ],
@@ -385,12 +686,12 @@
    }
   },
   {
-   "name": "coarse_11",
+   "name": "coarse_21",
    "type": "shader",
    "parameters": {},
    "node_position": {
-    "x": 1040,
-    "y": 190
+    "x": 0,
+    "y": 570
    },
    "shader_model": {
     "code": "",
@@ -415,12 +716,12 @@
    }
   },
   {
-   "name": "fine_12",
+   "name": "fine_22",
    "type": "shader",
    "parameters": {},
    "node_position": {
-    "x": 1300,
-    "y": 190
+    "x": 260,
+    "y": 570
    },
    "shader_model": {
     "code": "",
@@ -445,7 +746,7 @@
    }
   },
   {
-   "name": "export_13",
+   "name": "export_23",
    "type": "export",
    "parameters": {
     "size": 11,
@@ -454,12 +755,12 @@
    },
    "seed": 0,
    "node_position": {
-    "x": 1560,
-    "y": 190
+    "x": 520,
+    "y": 570
    }
   },
   {
-   "name": "export_14",
+   "name": "export_24",
    "type": "export",
    "parameters": {
     "size": 11,
@@ -468,12 +769,12 @@
    },
    "seed": 0,
    "node_position": {
-    "x": 0,
-    "y": 380
+    "x": 780,
+    "y": 570
    }
   },
   {
-   "name": "export_15",
+   "name": "export_25",
    "type": "export",
    "parameters": {
     "size": 11,
@@ -482,12 +783,12 @@
    },
    "seed": 0,
    "node_position": {
-    "x": 260,
-    "y": 380
+    "x": 1040,
+    "y": 570
    }
   },
   {
-   "name": "material_16",
+   "name": "material_26",
    "type": "material",
    "parameters": {
     "resolution": 1,
@@ -495,8 +796,8 @@
    },
    "seed": 0,
    "node_position": {
-    "x": 520,
-    "y": 380
+    "x": 1300,
+    "y": 570
    }
   }
  ],

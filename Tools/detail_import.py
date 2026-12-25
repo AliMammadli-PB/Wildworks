@@ -39,7 +39,7 @@ SOIL_AT = '''float w=saturate(1.3-Depth/420)*smoothstep(.45,.75,N.z)*(1-smoothst
 [branch] if(w<.01) return float4(0,0,.5,.5);
 float2 at=P.xy/%.1f; float4 d=F.SampleGrad(FSampler,at,DX.xy/%.1f,DY.xy/%.1f);
 return float4((d.rg*2-1)*w, .5+(d.ba-.5)*w);''' % ((SOIL,) * 3)
-LAYS = {P.MP_BASE_COLOR: ('return A*(1+(D.z-.5)*.6);', KIND.CMOT_FLOAT3), P.MP_NORMAL: ('return normalize(float3(A.xy+D.xy*.35*smoothstep(.12,.3,R),max(A.z,.05)));', KIND.CMOT_FLOAT3), P.MP_ROUGHNESS: ('return saturate(A+(D.w-.5)*.4*smoothstep(.12,.3,A));', KIND.CMOT_FLOAT1)}
+LAYS = {P.MP_BASE_COLOR: ('return A*(1+(D.z-.5)*.4);', KIND.CMOT_FLOAT3), P.MP_NORMAL: ('return normalize(float3(A.xy+D.xy*.23*smoothstep(.12,.3,R),max(A.z,.05)));', KIND.CMOT_FLOAT3), P.MP_ROUGHNESS: ('return saturate(A+(D.w-.5)*.27*smoothstep(.12,.3,A));', KIND.CMOT_FLOAT1)}
 
 def lay(path, out=False):
     m = u.load_asset(path); assert m, path

@@ -489,6 +489,8 @@ void UGenesisSession::LayGhost()
 			const double All=FMath::Abs(G.P1.Z-G.P0.Z)+(Pipe?0:60),Bottom=Low.Z-(Pipe?0:30);
 			const int32 Pieces=FMath::Max(1,FMath::RoundToInt32(All/100));
 			for (int32 I=0;I<Pieces;I++) Piece(Pipe?"PipeRise":"LiftSeg",FTransform(Led.WayB.Rotation(),FVector(Low.X,Low.Y,Bottom+All*I/Pieces),FVector(1,1,All/Pieces/100)));
+			if (!Pipe&&Model("LiftFoot")) Piece("LiftFoot",FTransform(Led.WayB.Rotation(),FVector(Low.X,Low.Y,Bottom)));
+			if (!Pipe&&Model("LiftHead")) Piece("LiftHead",FTransform(Led.WayB.Rotation(),FVector(Low.X,Low.Y,Bottom+All)));
 			continue;
 		}
 		const double Size=Sized(G);
@@ -591,7 +593,10 @@ void UGenesisSession::SpawnLink(FGXLink& L)
 			// One piece to the metre, one on the other: a stretched one has stretched bolts and a stretched chain.
 			const double All=Tall+(Pipe?0:60),Bottom=Low.Z-(Pipe?0:30);const int32 Pieces=FMath::Max(1,FMath::RoundToInt32(All/100));
 			for (int32 I=0;I<Pieces;I++) GXPiece(A,Model(Pipe?"PipeRise":"LiftSeg"),FTransform(WayB.Rotation(),FVector(Low.X,Low.Y,Bottom+All*I/Pieces),FVector(1,1,All/Pieces/100)));
-			if (!Pipe) if (const double Down=Under(Low-FVector(0,0,32));Down>4) GXLeg(Low-FVector(0,0,30),WayB.Rotation(),Down+2);
+			const double Foot=!Pipe&&Model("LiftFoot")?30:0; // so far down its foot goes, where there is a model of it; the leg begins under that
+			if (Foot>0) GXPiece(A,Model("LiftFoot"),FTransform(WayB.Rotation(),FVector(Low.X,Low.Y,Bottom)));
+			if (!Pipe&&Model("LiftHead")) GXPiece(A,Model("LiftHead"),FTransform(WayB.Rotation(),FVector(Low.X,Low.Y,Bottom+All)));
+			if (!Pipe) if (const double Down=Under(Low-FVector(0,0,32+Foot));Down>4) GXLeg(Low-FVector(0,0,30+Foot),WayB.Rotation(),Down+2);
 			V.Path.Add(G.P0);V.Path.Add(G.P1);
 			continue;
 		}
@@ -774,6 +779,7 @@ void UGenesisSession::Ride(float Dt)
 		const auto& U=S->Units[I];
 		if (!Part||UGenesisSave::Store(U.Kind)) continue;
 		if (U.Kind=="Windmill") Part->AddActorLocalRotation(FRotator(0,0,Dt*(U.Live||U.Demand<=0?95:20))); // it turns with the wind, whether or not anyone uses it
+		else if (U.Kind=="OilRig"&&Bodies[I].Turns.IsValid()) RunRig(U,Bodies[I],Dt); // it comes to rest by itself
 		else if (!U.Live) continue;
 		else if (U.Kind=="OilRig") Part->SetActorRotation(FRotator(11*FMath::Sin(S->Time*1.9f+U.Id),U.Yaw,0));
 		else if (U.Kind=="Miner"&&U.Big) continue; // Drill

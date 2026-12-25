@@ -313,6 +313,33 @@ void UGenesisSession::DressWorks(const FGXUnit& U,FGXVisual& V)
 	if (V.Turns.IsValid()) V.Turns->SetVisibility(false);
 	if (V.Lumps[0].IsValid()) V.Lumps[0]->SetVisibility(false);
 }
+void UGenesisSession::DressRig(const FGXUnit& U,FGXVisual& V)
+{
+	auto *Crank=Model("OilCrank"),*Arms=Model("OilArms"),*Rod=Model("OilRod");
+	if (!Crank||!Arms||!Rod||!V.Part.IsValid()) return;
+	V.Turns=WWLode::Fix(V.Body.Get(),Crank,FTransform(FVector(-42,0,58)));
+	V.Wheel=WWLode::Fix(V.Body.Get(),Arms,FTransform::Identity);
+	V.Lumps.Reset();V.Lumps.Add(WWLode::Fix(V.Body.Get(),Rod,FTransform::Identity));
+	V.Drill=FMath::Fmod(U.Id*1.7f,2*PI);V.Ride=0; // no two in step
+	RunRig(U,V,0);
+}
+// The crank turns once in three seconds, two arms carry its round to the tail of the beam, and the head of that lifts the rod out of the well and lets it down.
+// What the lengths are, Art/blender/works.py says; at every moment the joints meet.
+void UGenesisSession::RunRig(const FGXUnit& U,FGXVisual& V,float Dt)
+{
+	V.Ride=FMath::FInterpConstantTo(V.Ride,U.Live?1.f:0.f,Dt,.6f); // it is heavy: it takes a second and a half to run up and to stand
+	if ((Dt>0&&V.Ride<=0)||!V.Part.IsValid()||V.Lumps.IsEmpty()||!V.Lumps[0].IsValid()||!V.Wheel.IsValid()) return;
+	V.Drill=FMath::Fmod(V.Drill+Dt*V.Ride*2*PI/3,2*PI);
+	constexpr double TailX=-58,TailZ=-20,Hub=252,Arm=174.7; // the tail joint from the bearing of the beam, how high that is, how long the arms are
+	const double Px=-42+16*FMath::Sin(V.Drill),Pz=58+16*FMath::Cos(V.Drill),Dz=Pz-Hub,D=FMath::Sqrt(Px*Px+Dz*Dz),R=FMath::Sqrt(TailX*TailX+TailZ*TailZ);
+	const double At=FMath::Atan2(Dz,Px)-FMath::Acos(FMath::Clamp((R*R+D*D-Arm*Arm)/(2*R*D),-1.,1.));
+	const double Tip=-FMath::FindDeltaAngleRadians(FMath::Atan2(TailZ,TailX),At); // how far the head is down
+	const double Tx=R*FMath::Cos(At),Tz=Hub+R*FMath::Sin(At);
+	V.Turns->SetRelativeRotation(FQuat(FVector::YAxisVector,V.Drill));
+	V.Wheel->SetRelativeLocationAndRotation(FVector(Tx,0,Tz),FQuat(FVector::YAxisVector,FMath::Atan2(Tx-Px,Tz-Pz)));
+	V.Lumps[0]->SetRelativeLocation(FVector(58,0,-58*Tip));
+	V.Part->SetActorRotation(FRotator(0,U.Yaw,0).Quaternion()*FQuat(FVector::YAxisVector,Tip));
+}
 // In step with what they make. The press: the guard comes down, only then the ram, and up again in the other order; its stroke ends as the plate comes out.
 // The smelter: it pours, the gate of the mould drops, the bars slide out to the belt, the gate comes up.
 void UGenesisSession::RunWorks(float Dt)

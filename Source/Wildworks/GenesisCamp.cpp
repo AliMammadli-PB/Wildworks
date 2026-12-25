@@ -393,9 +393,26 @@ void UGenesisSession::CampTick(float Dt)
 				if(double After=0;FParse::Value(FCommandLine::Get(),TEXT("gxcut="),After)){WireAt=C->GetWorld()->GetTimeSeconds()+After;CutFrom=Wind2;CutTo=Pole;}
 				Eye=FVector(1250,-1900,0);To=FVector(1250,0,150);
 			}
+			if(View==26)
+			{
+				// Things lying as they are dropped, six in a row, a bed behind them and a fire beside them. -gxitem=Gear,Copper only those; -gxshade a deck over them.
+				// One of them close by: -gxby=GX_Gear,-60,0,40,0,-30.
+				FString Which=TEXT("Copper,Ingot,Plate,Gear,Motor,Filter,IronOre,CopperOre,Titanium,Quartz,Sulfur,Sand,Fiber,Rope,Coat,Model");FParse::Value(FCommandLine::Get(),TEXT("gxitem="),Which,false);
+				TArray<FString> Kinds;Which.ParseIntoArray(Kinds,TEXT(","));
+				for(int32 I=0;I<Kinds.Num();I++)
+				{
+					const FName K(*Kinds[I]);
+					if(!Model(K)){UE_LOG(LogTemp,Error,TEXT("GENESIS VIEW no model for %s"),*Kinds[I]);continue;}
+					AddPickup(K,Land(Lay(FVector(150+75*(I/6),(I%6-(FMath::Min(Kinds.Num(),6)-1)*.5)*75,0))),1,-900000-I,Along+15);
+				}
+				Put("Bed",150+75*(Kinds.Num()/6+1)+90,0,0,90);
+				Put("Campfire",230,320);S->Units.Last().Input={{"Wood",5}};
+				if(FParse::Param(FCommandLine::Get(),TEXT("gxshade")))Put("Platform",250,0,300);
+				Eye=FVector(-40,0,0);To=FVector(260,0,10);
+			}
 			// 11 to 14: the crew's places. 15 to 18: the rich beds.
 			const auto& Spots=View>14&&View<19?S->Outer:S->Places;
-			if(const int32 At1=View>18?View-15:View>14?View-15:View-11;View>10&&Spots.IsValidIndex(At1)){const FVector D=Spots[At1].Pos-Here;const double Off=View>14?2600:950;Eye=FVector(D.X-Off,D.Y-Off*.5,0);To=FVector(D.X,D.Y,120);}
+			if(const int32 At1=View>18?View-15:View>14?View-15:View-11;View>10&&View<23&&Spots.IsValidIndex(At1)){const FVector D=Spots[At1].Pos-Here;const double Off=View>14?2600:950;Eye=FVector(D.X-Off,D.Y-Off*.5,0);To=FVector(D.X,D.Y,120);}
 			for(int32 I=0;I<450;I++)S->Simulate(.1f);
 			for(int32 I=N;I<S->Units.Num();I++)UE_LOG(LogTemp,Display,TEXT("GENESIS VIEW %s live %d, in %d kinds, out %d kinds"),*S->Units[I].Kind.ToString(),S->Units[I].Live,S->Units[I].Input.Num(),S->Units[I].Output.Num());
 			for(const auto& L:S->Links)UE_LOG(LogTemp,Display,TEXT("GENESIS VIEW %s %.0f cm carries %d"),*L.Kind.ToString(),L.Length,L.Load.Num());

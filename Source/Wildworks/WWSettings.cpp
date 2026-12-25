@@ -14,6 +14,11 @@
 #include "RHIGlobals.h"
 #include "DynamicRHI.h"
 #include "HAL/IConsoleManager.h"
+#include "Engine/GameViewportClient.h"
+#include "Widgets/SWindow.h"
+#include "GenericPlatform/GenericWindow.h"
+#include "Misc/CoreDelegates.h"
+#include "RHIStats.h"
 #if PLATFORM_WINDOWS
 #include "Windows/AllowWindowsPlatformTypes.h"
 #include <windows.h>
@@ -30,26 +35,90 @@ static int32 DrawnLines(const UGameUserSettings* Settings)
 	return Chosen > 0 && Settings->GetFullscreenMode() != EWindowMode::WindowedFullscreen ? Chosen : Settings->GetDesktopResolution().Y;
 }
 
-// How many pictures a second the main screen shows; 60 where that cannot be asked. Read once: the settings ask for it at every start.
+// The screen the game stands on: how many pictures a second it shows now, and which rates it has at this size. The game may ask for another one while it is open (UseHz). Windows' own
+// setting is never written: the change is a temporary one, and it is taken back when the game closes.
+static int32 HzNow = 0; // 0: not asked yet
+#if PLATFORM_WINDOWS
+static FString HzScreen; // the screen that was changed; empty: none
+static FString GameScreen()
+{
+	const TSharedPtr<SWindow> Window = GEngine && GEngine->GameViewport ? GEngine->GameViewport->GetWindow() : nullptr;
+	const HWND Handle = Window.IsValid() && Window->GetNativeWindow().IsValid() ? HWND(Window->GetNativeWindow()->GetOSWindowHandle()) : nullptr;
+	MONITORINFOEXW Info = {};
+	Info.cbSize = sizeof(Info);
+	return ::GetMonitorInfoW(::MonitorFromWindow(Handle, MONITOR_DEFAULTTOPRIMARY), &Info) ? FString(Info.szDevice) : FString();
+}
+static bool ModeOf(const FString& Screen, DEVMODEW& Mode)
+{
+	Mode = {};
+	Mode.dmSize = sizeof(Mode);
+	return !Screen.IsEmpty() && ::EnumDisplaySettingsExW(*Screen, ENUM_CURRENT_SETTINGS, &Mode, 0);
+}
+static void GiveHzBack()
+{
+	if (HzScreen.IsEmpty()) return;
+	::ChangeDisplaySettingsExW(*HzScreen, nullptr, nullptr, 0, nullptr); // back to what Windows itself has written down
+	HzScreen.Reset(); HzNow = 0;
+}
+#endif
 static int32 ScreenHz()
 {
+	if (HzNow) return HzNow;
+	HzNow = 60;
 #if PLATFORM_WINDOWS
-	static const int32 Hz = []
+	if (DEVMODEW Mode; ModeOf(GameScreen(), Mode) && Mode.dmDisplayFrequency > 1) HzNow = int32(Mode.dmDisplayFrequency); // 0 and 1 mean "the screen's own"
+#endif
+	return HzNow;
+}
+static TArray<int32> ScreenRates() // from the slowest to the fastest
+{
+	TArray<int32> Out;
+#if PLATFORM_WINDOWS
+	const FString Screen = GameScreen();
+	if (DEVMODEW Now; ModeOf(Screen, Now))
 	{
-		DEVMODEW Mode = {};
-		Mode.dmSize = sizeof(Mode);
-		return ::EnumDisplaySettingsW(nullptr, ENUM_CURRENT_SETTINGS, &Mode) && Mode.dmDisplayFrequency > 1 ? int32(Mode.dmDisplayFrequency) : 60; // 0 and 1 mean "the screen's own"
-	}();
-	return Hz;
-#else
-	return 60;
+		DEVMODEW One = {};
+		One.dmSize = sizeof(One);
+		for (int32 I = 0; ::EnumDisplaySettingsExW(*Screen, I, &One, 0); ++I)
+			if (One.dmPelsWidth == Now.dmPelsWidth && One.dmPelsHeight == Now.dmPelsHeight && One.dmBitsPerPel == Now.dmBitsPerPel && !(One.dmDisplayFlags & DM_INTERLACED) && One.dmDisplayFrequency >= 50) Out.AddUnique(int32(One.dmDisplayFrequency));
+	}
+	Out.Sort();
+#endif
+	return Out;
+}
+// Hz 0: the fastest the screen has at this size; -1: as Windows has it; else that one. Only borderless, where the game takes the whole desktop.
+void UWWUserSettings::UseHz()
+{
+#if PLATFORM_WINDOWS
+	static const bool bNever = GIsEditor || FApp::IsUnattended() || FParse::Param(FCommandLine::Get(), TEXT("RenderOffscreen")) || FParse::Param(FCommandLine::Get(), TEXT("wwnohz")); // a run nobody looks at leaves the screen alone
+	if (bNever) return;
+	const FString Screen = GameScreen();
+	if (!HzScreen.IsEmpty() && HzScreen != Screen) GiveHzBack(); // moved to another screen
+	const TArray<int32> Rates = ScreenRates();
+	const int32 Want = Hz < 0 || GetFullscreenMode() != EWindowMode::WindowedFullscreen || Rates.IsEmpty() ? 0 : Rates.Contains(Hz) ? Hz : Rates.Last();
+	if (!Want) { GiveHzBack(); HzNow = 0; return; }
+	DEVMODEW Mode;
+	if (!ModeOf(Screen, Mode)) return;
+	HzNow = 0;
+	if (int32(Mode.dmDisplayFrequency) == Want) return;
+	const int32 Was = int32(Mode.dmDisplayFrequency);
+	Mode.dmDisplayFrequency = Want;
+	Mode.dmFields = DM_PELSWIDTH | DM_PELSHEIGHT | DM_BITSPERPEL | DM_DISPLAYFREQUENCY;
+	const bool bCan = ::ChangeDisplaySettingsExW(*Screen, &Mode, nullptr, CDS_TEST, nullptr) == DISP_CHANGE_SUCCESSFUL && ::ChangeDisplaySettingsExW(*Screen, &Mode, nullptr, CDS_FULLSCREEN, nullptr) == DISP_CHANGE_SUCCESSFUL;
+	if (bCan)
+	{
+		HzScreen = Screen;
+		static bool bWatched = false;
+		if (!bWatched) { bWatched = true; FCoreDelegates::OnPreExit.AddStatic(&GiveHzBack); }
+	}
+	UE_LOG(LogTemp, Display, TEXT("WW screen: %d Hz in Windows, %d asked for while the game is open, %s"), Was, Want, bCan ? TEXT("given") : TEXT("refused"));
 #endif
 }
 // The frames to hold on such a screen, among those the menu offers. A strong card held 60 on a screen of 240 before.
 static int32 HoldFor(int32 Most) { const int32 Hz = ScreenHz(); return FMath::Min(Most, Hz >= 119 ? 120 : Hz >= 85 ? 90 : 60); }
 // A screen of 60 throws made-up frames away, and making them costs drawn ones: there they rest. The choice stays in the menu and the file.
 static bool SlowScreen() { return ScreenHz() < 85; }
-static bool HasDLSS() { return IConsoleManager::Get().FindConsoleVariable(TEXT("r.NGX.DLSS.Enable")) != nullptr; }
+static bool HasDLSS() { return GRHIAdapterName.Contains(TEXT("RTX")) && IConsoleManager::Get().FindConsoleVariable(TEXT("r.NGX.DLSS.Enable")) != nullptr; }
 // Made-up frames need an RTX 40 or 50; only these are given them unasked.
 static bool MakesFrames() { return IConsoleManager::Get().FindConsoleVariable(TEXT("r.Streamline.DLSSG.Enable")) && (GRHIAdapterName.Contains(TEXT("RTX 40")) || GRHIAdapterName.Contains(TEXT("RTX 50"))); }
 
@@ -257,27 +326,40 @@ static void RealityPreset(UWWUserSettings* S)
 	S->AdaptiveFPS = S->Fine > 100 ? 90 : S->DLSS ? 45 : 0; // only the pixels beyond the screen's own are given back for speed; with DLSS all of them are drawn as long as that is no crawl (Adapt)
 }
 
-// Fits the settings to this computer by measuring the game itself.
-static void AutoPreset(UWWUserSettings* S)
+// Fits the settings to this computer: the start goes by the card, its memory, the processor and the screen, and from there Adapt goes by the frame rate.
+struct FFit { int32 Level = 2, DLSS = 0, Hold = 60, FrameGen = 0; };
+static void LightPreset(UWWUserSettings* S);
+static FFit FitOf(const UWWUserSettings* S)
 {
+	FFit F;
 	// Never start a cold map at 125-150% supersampling. Reality remains opt-in.
 	if (StrongCard())
 	{
-		S->SetOverallScalabilityLevel(2);
-		S->SetResolutionScaleValueEx(100.f);
-		S->Fine = 100;
 		// Above Full HD all the pixels are more than the thick wood can pay for: DLSS draws them from fewer. The menu still offers them all.
 		// 2560x1440 had none until build 11.
-		S->DLSS = DrawnLines(S) > 1080 && HasDLSS() ? 2 : 0;
-		S->AdaptiveFPS = HoldFor(90);
-		return;
+		F.DLSS = DrawnLines(S) > 1080 && HasDLSS() ? 2 : 0;
+		F.Hold = HoldFor(90);
+		F.FrameGen = MakesFrames() ? 1 : 0;
+		return F;
 	}
+	// Not the engine's RunHardwareBenchmark; on a Vulkan laptop it scored an RTX 3050 at 13000 (about 50x too high) and chose Epic.
+	// The card's own memory tells a middling card from a weak one, and Adapt() steps on from there by the frame rate the real scene gives.
+	FTextureMemoryStats Card;
+	RHIGetTextureMemoryStats(Card);
+	const double Room = Card.DedicatedVideoMemory > 0 ? double(Card.DedicatedVideoMemory) / (1024. * 1024 * 1024) : 8.; // GB; a card that does not say is taken for a middling one
+	F.Level = Room >= 7.5 ? 2 : Room >= 5 ? 1 : 0;
+	if (FPlatformMisc::NumberOfCores() < 6) F.Level = FMath::Min(F.Level, 1);
+	F.DLSS = HasDLSS() ? F.Level > 0 ? 2 : 3 : 0;
+	F.Hold = F.Level > 0 ? HoldFor(60) : 45;
+	return F;
+}
+static void AutoPreset(UWWUserSettings* S)
+{
+	const FFit F = FitOf(S);
+	if (F.Level == 0) LightPreset(S);
+	else { S->SetOverallScalabilityLevel(F.Level); S->SetResolutionScaleValueEx(100.f); }
 	S->Fine = 100;
-	// ponytail: not the engine's RunHardwareBenchmark; on this Vulkan laptop it scored an RTX 3050 at 13000 (about 50x
-	// too high) and chose Epic. Start at High and let Adapt() step down from the frame rate the real scene gives.
-	S->SetOverallScalabilityLevel(2);
-	S->SetResolutionScaleValueEx(100.f);
-	S->AdaptiveFPS = 45;
+	S->DLSS = F.DLSS; S->AdaptiveFPS = F.Hold; S->FrameGen = F.FrameGen;
 }
 
 static void PerformancePreset(UWWUserSettings* S)
@@ -313,6 +395,7 @@ void UWWUserSettings::Startup()
 	const int32 GrassWas = Grass ? Grass->GetInt() : 1;
 	if (Grass) Grass->Set(0, ECVF_SetByCode);
 	ON_SCOPE_EXIT { if (Grass) Grass->Set(GrassWas, ECVF_SetByCode); };
+	UseHz(); // first: how many frames are worth holding goes by it
 	if (DefaultsVersion < 1)
 	{
 		// Keep expensive lighting below High on first launch. Preserve existing preferences.
@@ -398,10 +481,11 @@ void UWWUserSettings::Startup()
 	}
 	if (DefaultsVersion < 12)
 	{
-		// A screen of 2560x1440 was given no DLSS, and 60 frames were held whatever the screen shows. Once, and only where the settings stand as the game itself left them.
+		// A screen of 2560x1440 was given no DLSS, 60 frames were held whatever the screen shows, and every card but a strong one began alike. Once, and only where the settings stand as the
+		// game itself left them.
 		DefaultsVersion = 12;
 		float N, Mine, Lo, Hi; GetResolutionScaleInformationEx(N, Mine, Lo, Hi);
-		if (StrongCard() && PresetLevel(this) == 2 && Mine >= 99.f && Fine == 100 && AdaptiveFPS == 60 && DLSS == (DrawnLines(this) > 1440 && HasDLSS() ? 2 : 0))
+		if (PresetLevel(this) == 2 && Mine >= 99.f && Fine == 100 && !FrameGen && (StrongCard() ? AdaptiveFPS == 60 && DLSS == (DrawnLines(this) > 1440 && HasDLSS() ? 2 : 0) : AdaptiveFPS == 45 && DLSS == (HasDLSS() ? 2 : 0)))
 		{
 			AutoPreset(this);
 			ApplyNonResolutionSettings();
@@ -411,7 +495,6 @@ void UWWUserSettings::Startup()
 		else if (StrongCard() && HasDLSS() && PresetLevel(this) == 4 && DLSS <= 1)
 		{
 			AutoPreset(this);
-			if (MakesFrames()) FrameGen = 1;
 			Measured = -1;
 			ApplyNonResolutionSettings();
 			UE_LOG(LogTemp, Display, TEXT("WW picture: Cinematic with all the pixels was changed once to High, DLSS %d, made-up frames %d"), DLSS, FrameGen);
@@ -476,7 +559,8 @@ static int32 ModeNow(const UWWUserSettings* S)
 	float N, Scale, Lo, Hi;
 	S->GetResolutionScaleInformationEx(N, Scale, Lo, Hi);
 	const int32 Level = PresetLevel(S), Shade = S->GetShadowQuality(), Skins = S->GetTextureQuality(), Green = S->GetFoliageQuality();
-	if (Scale > 99.f && Level == 2 && S->Fine == 100 && S->AdaptiveFPS == (StrongCard() ? HoldFor(90) : 45)) return 0;
+	if (const FFit F = FitOf(S); S->Fine == 100 && S->DLSS == F.DLSS && S->AdaptiveFPS == F.Hold && S->FrameGen == F.FrameGen
+		&& (F.Level ? Scale > 99.f && Level == F.Level : Shade == 0 && Skins == 1 && Green == 1 && Scale > 66.f && Scale < 68.f)) return 0;
 	if (Scale > 99.f && Level == 3 && S->AdaptiveFPS == (S->Fine > 100 ? 90 : S->DLSS ? 45 : 0)) return 3;
 	if (Scale < 66.f || Scale > 68.f || S->Fine != 100) return -1;
 	return Shade == 0 && Skins == 1 && Green == 1 ? 1 : Shade == 1 && Skins == 2 && Green == 1 ? 2 : -1;
@@ -561,6 +645,7 @@ static void Describe(TArray<FWWSettingRow>& Rows)
 	static const FNote Notes[] = {
 		{ TEXT("Window mode"), TEXT("Fullscreen gives the game the whole screen. Borderless looks the same and lets you change windows at once."), 0, 0, 0 },
 		{ TEXT("Resolution"), TEXT("How many pixels the picture has. Your screen's own size is the sharpest."), 5, 2, 0 },
+		{ TEXT("Refresh rate"), TEXT("How many pictures a second your screen shows. It counts only while the game is open; Windows keeps its own."), 0, 0, 0 },
 		{ TEXT("Resolution scale"), TEXT("Draws the world with fewer pixels and stretches it. The menus and letters stay sharp."), 5, 1, 0 },
 		{ TEXT("Extra sharpness"), TEXT("Draws more pixels than the screen has, so that far leaves and needles stay clean. For strong cards only."), 5, 3, 0 },
 		{ TEXT("FPS limit"), TEXT("The game never draws more frames than this. A lower number keeps the computer cooler and quieter."), 0, 0, 0 },
@@ -632,9 +717,10 @@ static void Describe(TArray<FWWSettingRow>& Rows)
 	auto Has = [](const TCHAR* Var) { return IConsoleManager::Get().FindConsoleVariable(Var) != nullptr; };
 	auto Mute = [&](const TCHAR* L, TFunction<const TCHAR*()> Why) { Row(L)->Idle = MoveTemp(Why); };
 	Mute(TEXT("Resolution"), [S]() -> const TCHAR* { return S()->GetFullscreenMode() == EWindowMode::WindowedFullscreen ? TEXT("Borderless always has the screen's own size. Choose fullscreen or windowed to change it.") : nullptr; });
+	Mute(TEXT("Refresh rate"), [S]() -> const TCHAR* { return S()->GetFullscreenMode() != EWindowMode::WindowedFullscreen ? TEXT("The game can choose it only in the borderless window mode.") : nullptr; });
 	Mute(TEXT("Resolution scale"), [S, Has]() -> const TCHAR* { return S()->DLSS && Has(TEXT("r.NGX.DLSS.Enable")) ? TEXT("DLSS sets it now. Turn DLSS off to set it yourself.") : nullptr; });
 	Mute(TEXT("DLSS"), [Has]() -> const TCHAR* { return Has(TEXT("r.NGX.DLSS.Enable")) ? nullptr : TEXT("It needs an NVIDIA RTX card and its driver."); });
-	Mute(TEXT("Frame generation"), [Has]() -> const TCHAR* { return !Has(TEXT("r.Streamline.DLSSG.Enable")) ? TEXT("It needs an NVIDIA RTX card and its driver.") : SlowScreen() ? TEXT("Windows shows only about 60 pictures a second on this screen, so more could not be seen. Raise it in Windows under Display, Advanced display, if the screen can do more, and start the game again.") : nullptr; });
+	Mute(TEXT("Frame generation"), [Has]() -> const TCHAR* { return !Has(TEXT("r.Streamline.DLSSG.Enable")) ? TEXT("It needs an NVIDIA RTX card and its driver.") : SlowScreen() ? TEXT("The screen shows only about 60 pictures a second now, so more could not be seen. Choose a higher refresh rate above, if the screen has one.") : nullptr; });
 	Mute(TEXT("Voice language"), []() -> const TCHAR* { return UWWUserSettings::Recorded(0) || UWWUserSettings::Recorded(2) ? nullptr : TEXT("Only Azerbaijani has been recorded so far."); });
 	Mute(TEXT("Motion blur"), [S]() -> const TCHAR* { return S()->GetPostProcessingQuality() < 1 ? TEXT("Post-processing at low leaves it out.") : nullptr; });
 	Row(TEXT("Window mode"))->bAsk = Row(TEXT("Resolution"))->bAsk = true;
@@ -687,7 +773,7 @@ const TArray<FWWSettingRow>& WWSettingRows()
 	Head(TEXT("DISPLAY"));
 	Add(TEXT("Window mode"),
 		[S] { const EWindowMode::Type M = S()->GetFullscreenMode(); return WWT(M == EWindowMode::Fullscreen ? TEXT("Fullscreen") : M == EWindowMode::WindowedFullscreen ? TEXT("Borderless") : TEXT("Windowed")); },
-		[S, Video](int32 D) { S()->SetFullscreenMode(EWindowMode::Type(Wrap(int32(S()->GetFullscreenMode()) + D, 3))); Video(); });
+		[S, Video](int32 D) { S()->SetFullscreenMode(EWindowMode::Type(Wrap(int32(S()->GetFullscreenMode()) + D, 3))); Video(); S()->UseHz(); });
 	Add(TEXT("Resolution"),
 		[S] { const FIntPoint R = S()->GetScreenResolution(); return FString::Printf(TEXT("%d x %d"), R.X, R.Y); },
 		[S, Video](int32 D)
@@ -701,6 +787,19 @@ const TArray<FWWSettingRow>& WWSettingRows()
 				if ((List[i] - Now).SizeSquared() < (List[At] - Now).SizeSquared()) At = i;
 			S()->SetScreenResolution(List[Wrap(At + D, List.Num())]);
 			Video();
+		});
+	// By itself the fastest the screen has. The frames that are held go along, where they still stand as the game chose them.
+	Add(TEXT("Refresh rate"),
+		[S] { const TCHAR* How = S()->Hz == 0 ? TEXT("automatic") : S()->Hz < 0 ? TEXT("as in Windows") : nullptr; return How ? FString::Printf(TEXT("%s, %d Hz"), *WWT(How), ScreenHz()) : FString::Printf(TEXT("%d Hz"), S()->Hz); },
+		[S, Saved](int32 D)
+		{
+			TArray<int32> Steps = ScreenRates();
+			Steps.Insert(-1, 0); Steps.Insert(0, 0); // automatic, as in Windows, and then each rate
+			const bool bFitted = ModeNow(S()) == 0;
+			S()->Hz = Steps[Wrap(FMath::Max(0, Steps.Find(S()->Hz)) + D, Steps.Num())];
+			S()->UseHz();
+			if (bFitted) S()->AdaptiveFPS = FitOf(S()).Hold;
+			S()->Adapt(1000); Saved();
 		});
 	Add(TEXT("Resolution scale"),
 		[S] { float N, V, Lo, Hi; S()->GetResolutionScaleInformationEx(N, V, Lo, Hi); return FString::Printf(TEXT("%d %%"), FMath::RoundToInt(V)); },

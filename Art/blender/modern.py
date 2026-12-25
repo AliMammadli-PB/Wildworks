@@ -71,7 +71,7 @@ def steps(at, face, n, w=78, rise=17, go=26): # treads between two cheeks, a rai
     q = len(parts)
     for i in range(n - 1): z = rise * (n - 1 - i); soft(box((go * (i + .5), 0, z - 1.6), (go + 2, w + 2, 3.2), S('zinc')), .3); box((go * (i + 1) - .2, 0, z - .2), (3, w, .9), S('yellow'))
     for s in (-1, 1):
-        e = go * (n - 1); strut((0, s * (w / 2 + 1.6), rise * n - 8), (e + 4, s * (w / 2 + 1.6), 2 + rise - 8), sq(2, 18), S('dark')); tube([(0, s * (w / 2 + 1.6), rise * n + 92), (e, s * (w / 2 + 1.6), rise + 92), (e + 8, s * (w / 2 + 1.6), rise + 84), (e + 8, s * (w / 2 + 1.6), 0)], 2., S('yellow'), 10)
+        e = go * (n - 1); strut((0, s * (w / 2 + 1.6), rise * n - 8), (e + 4, s * (w / 2 + 1.6), 2 + rise - 8), sq(2, 18), S('dark')); tube([(-4, s * (w / 2 + 1.6), rise * n + 70), (-4, s * (w / 2 + 1.6), rise * n + 92), (e, s * (w / 2 + 1.6), rise + 92), (e + 8, s * (w / 2 + 1.6), rise + 84), (e + 8, s * (w / 2 + 1.6), 0)], 2., S('yellow'), 10)
         rod((e * .5, s * (w / 2 + 1.6), rise * n * .5 + 2), (e * .5, s * (w / 2 + 1.6), rise * (n + 1) * .5 + 92), 1.7, 'yellow', 8)
     set_down(q, at, FACE[face])
 # ---- eight fields of half a metre, one for each grain, on a frame: to look at the grain's size and gloss in the game
@@ -108,7 +108,7 @@ def f():
     w_ = len(parts); lathe((187, 46, 86), [(33, 0), (34, 1), (34, 11), (33, 12)], S('dark'), 'x', 48); ring((199, 46, 86), 'x', 30, 12, b=1.2)
     for i in range(18): q = len(parts); box((0, 0, 35.4), (9, 3.4, 4), S('steel' if i % 6 else 'yellow')); [o.data.transform(Matrix.Translation((1.93, .46, .86)) @ Matrix.Rotation(2 * pi * i / 18, 4, 'X')) for o in parts[q:]]
     W_ = parts[w_:];  lathe((200, 46, 86), [(33, 0), (36, 3), (36, 46), (32, 50), (12, 51)], S('white'), 'x', 40); soft(box((226, 46, 128), (40, 44, 16), S('white')), 2, 2)
-    [tube([(60 + i * 23, 18, 112), (60 + i * 23, 8, 104), (60 + i * 23, 6, 96)], 2.4, S('steel'), 10) for i in range(6)]; tube([(52, 6, 94), (186, 6, 94)], 5, S('steel'), 16)
+    [tube([(60 + i * 23, 18, 112), (60 + i * 23, 8, 104), (60 + i * 23, 6, 96)], 2.4, S('steel'), 10) for i in range(6)]; tube([(52, 6, 94), (186, 6, 94)], 5, S('steel'), 16); lathe((50.4, 6, 94), [(1, 0), (6.4, 0), (6.4, 2.4), (1, 2.4)], S('steel'), 'x', 24)
     m = Matrix.Translation((1.46, .40, .32)) @ Matrix.Diagonal((1.02, 1.42, 1.42, 1)) @ Matrix.Translation((-1.46, -.46, -.31)); [o.data.transform(m) for o in parts[e_:]]; rest = [o for o in parts if o not in W_]; parts[:] = rest; G('Body'); parts[:] = W_; G('Wheel', tuple(m @ Vector((1.93, .46, .86)) * 100)); parts[:] = rest + W_; [box((146, y, 280), (210, 13, 3), lit('Tube')) for y in (-46, 20, 86)];box((146, 40, 283), (228, 200, 3), S('white'))
     [strut((A + 6, -72, z), (B - 6, -72, z), sq(3.4, 2.4), S('yellow')) for z in (84, 128)]; [strut((x, -72, F), (x, -72, 129), sq(3.4), S('yellow'), (1, 0, 0)) for x in (A + 78, B - 78)]
     # the roof: covers, the silencer and its stack, two fans that cool it, a rail for those who go up

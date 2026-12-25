@@ -139,9 +139,11 @@ def real(name, period=None): # one even colour or metal; what lies on it has a c
     def do(op, *a, clamp=False): n = new('ShaderNodeMath'); n.operation = op; n.use_clamp = clamp; [put(v, n.inputs[i]) for i, v in enumerate(a)]; return n.outputs[0]
     def step(v, a, b, lo=0., hi=1.): n = new('ShaderNodeMapRange'); n.interpolation_type = 'SMOOTHSTEP'; [put(q, n.inputs[i]) for i, q in enumerate((v, a, b, lo, hi))]; return n.outputs[0]
     def mix(f, a, b): n = new('ShaderNodeMix'); n.data_type = 'RGBA'; put(f, n.inputs[0]); put(a, n.inputs[6]); put(b, n.inputs[7]); return n.outputs[2]
-    at, geo = new('ShaderNodeTexCoord').outputs['Object'], new('ShaderNodeNewGeometry'); s = new('ShaderNodeSeparateXYZ'); l(at, s.inputs[0]); z = s.outputs[2]
+    at, geo = new('ShaderNodeTexCoord').outputs['Object'], new('ShaderNodeNewGeometry'); s = new('ShaderNodeSeparateXYZ'); l(at, s.inputs[0]); z = s.outputs[2]; spot = at
+    if not period: # each sheet is its own piece of metal: the same stain must not come back panel after panel
+        r_ = new('ShaderNodeVectorMath'); r_.operation = 'SCALE'; r_.inputs[0].default_value = (7.3, 13.1, 5.7); l(geo.outputs['Random Per Island'], r_.inputs['Scale']); a_ = new('ShaderNodeVectorMath'); l(at, a_.inputs[0]); l(r_.outputs[0], a_.inputs[1]); spot = a_.outputs[0]
     def photo(what, size, shift=(0, 0, 0), tall=1.): # metres that one sheet covers; its tones are spread evenly, so > .9 is a tenth of the surface
-        n = new('ShaderNodeTexImage'); n.image = bpy.data.images.load(str(ROOT / 'Art/skin' / f'{what}.jpg'), check_existing=True); n.image.colorspace_settings.name = 'Non-Color'; n.projection = 'BOX'; n.projection_blend = .12; g = new('ShaderNodeMapping'); l(at, g.inputs[0]); q = period * .01 / max(1, round(period * .01 / size)) if period else size
+        n = new('ShaderNodeTexImage'); n.image = bpy.data.images.load(str(ROOT / 'Art/skin' / f'{what}.jpg'), check_existing=True); n.image.colorspace_settings.name = 'Non-Color'; n.projection = 'BOX'; n.projection_blend = .12; g = new('ShaderNodeMapping'); l(spot, g.inputs[0]); q = period * .01 / max(1, round(period * .01 / size)) if period else size
         g.inputs['Scale'].default_value = (1 / q, 1 / size, tall / size); g.inputs['Location'].default_value = shift; l(g.outputs[0], n.inputs[0]); return n.outputs[0]
     def bent(radius, n): b = new('ShaderNodeBevel'); b.samples = 4 if QUICK else n; b.inputs['Radius'].default_value = radius; d = new('ShaderNodeVectorMath'); d.operation = 'DOT_PRODUCT'; l(b.outputs[0], d.inputs[0]); l(geo.outputs['True Normal'], d.inputs[1]); return b, do('SUBTRACT', 1., d.outputs['Value'])
     def shut(d):
@@ -229,12 +231,13 @@ def seam(at, size, face, r=.8): # a bead right round a face of a box: at, size a
     for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1), (-1, -1)): v = c.copy(); v[j] += a * size[j] / 2; v[k] += b * size[k] / 2; P.append(v)
     return [weld([a, b], r) for a, b in zip(P, P[1:])]
 def bolt(at, axis, mat, r=1.1, s=1): return lathe(at, [(r * 1.6, 0), (r * 1.6, .25 * s), (r, .25 * s), (r, 1.1 * s)], mat, axis, 6, .4)
+ENDS = [] # (object, points round): both ends of every rod, pipe and cable, for pipes.py
 def tube(pts, r, mat, n=8): # a bent rod or cable
     p = [Vector(q) for q in pts]; V, F, u = [], [], None
     if LOOK == 'real' and n > 5 or r < .6: n = max(n, 9); p = eased(p, r)
     for i, q in enumerate(p):
         w = (p[min(i + 1, len(p) - 1)] - p[max(i - 1, 0)]).normalized(); u = w.orthogonal().normalized() if u is None else (u - w * u.dot(w)).normalized(); v = w.cross(u); V += [q + (u * cos(2 * pi * j / n) + v * sin(2 * pi * j / n)) * r for j in range(n)]
-    F = [(i * n + j, i * n + (j + 1) % n, (i + 1) * n + (j + 1) % n, (i + 1) * n + j) for i in range(len(p) - 1) for j in range(n)] + [tuple(range(n)), tuple(range(len(V) - n, len(V)))]; return mesh(V, F, mat, .9)
+    F = [(i * n + j, i * n + (j + 1) % n, (i + 1) * n + (j + 1) % n, (i + 1) * n + j) for i in range(len(p) - 1) for j in range(n)] + [tuple(range(n)), tuple(range(len(V) - n, len(V)))]; o = mesh(V, F, mat, .9); ENDS.append((o, n, r)); return o
 def eased(p, r): # a pipe is bent over a former, never kinked
     q = [p[0]]
     for a, b, c in zip(p, p[1:], p[2:]):

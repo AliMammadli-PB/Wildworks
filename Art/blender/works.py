@@ -263,7 +263,7 @@ def f(): table('blue', ((1, 0), (0, 1), (0, -1)), True); corners()
 def f(): table('green', ((1, 0),)); corners(); bridge(30, 'green'); [box((30, y, 92), (.6, 13, 34), S('rubber'), (0, random.uniform(-.1, .03), 0)) for y in (-27.2, -13.6, 0, 13.6, 27.2)]; beacon((30, 0, 117), 3.4); sign((35.1, 34, 113), 0, 7, 'mind')
 @piece('Sorter')
 def f(): # a camera and a scanner look at what passes under them
-    table('red', ((1, 0), (0, 1), (0, -1)), True); corners(); bridge(-24, 'red', 108); soft(box((-22, 0, 118), (24, 34, 16), S('dark')), 1.6); lathe((-22, 0, 103), [(6, 0), (6, 3), (5, 3), (5, 8)], S('black'), 'z', 20); lathe((-22, 0, 102.6), [(4.6, 0), (4.6, .5)], screen(), 'z', 18)
+    table('blue2', ((1, 0), (0, 1), (0, -1)), True); corners(); bridge(-24, 'blue2', 108); soft(box((-22, 0, 118), (24, 34, 16), S('dark')), 1.6); lathe((-22, 0, 103), [(6, 0), (6, 3), (5, 3), (5, 8)], S('black'), 'z', 20); lathe((-22, 0, 102.6), [(4.6, 0), (4.6, .5)], screen(), 'z', 18)
     box((-9.8, 0, 119), (.4, 22, 9), panel(1)); [soft(box((-24, s * 26, 101), (8, 20, 5), S('alu')), .5) for s in (-1, 1)]; [box((-24, s * 26, 98.3), (4, 17, .5), light('GX_Tube', (.95, .97, 1.), 6.)) for s in (-1, 1)]; hose([(-32, 10, 120), (-40, 26, 122), (-34, 48, 118), (-29, 60, 100), (-28, 62, 70), (4, 60, 46)], 1.3, ends=False); tag((-18.9, 40, 109), 0, 9, 5); beacon((-24, 48, 113), 2.4)
 
 def lattice(z0, z1): [strut((x * 35, y * 37, z0), (x * 35, y * 37, z1), [(a * y, -b * x) for a, b in angle(7, .8)][::-x * y], S('blue2'), (1, 0, 0)) for x in (-1, 1) for y in (-1, 1)]

@@ -1,0 +1,35 @@
+name: launcher check
+on:
+  push:
+    branches: [scratch/launcher-check]
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-2022
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: { lfs: false }
+      - uses: ilammy/msvc-dev-cmd@v1
+      - name: build
+        shell: cmd
+        working-directory: Tools/launcher
+        run: |
+          copy WildworksLauncher.exe "%RUNNER_TEMP%\older.exe"
+          rc /nologo /fo launcher.res launcher.rc || exit /b 1
+          cl /nologo /utf-8 /O1 /MT /W3 launcher.c launcher.res /Fe:WildworksLauncher.exe /link /SUBSYSTEM:WINDOWS /MANIFEST:NO wininet.lib bcrypt.lib ole32.lib shell32.lib shlwapi.lib uuid.lib user32.lib msimg32.lib gdi32.lib advapi32.lib version.lib || exit /b 1
+          mkdir "%RUNNER_TEMP%\ssh"
+          cl /nologo ssh.c /Fe:"%RUNNER_TEMP%\ssh\ssh.exe" || exit /b 1
+          start "" /wait .\WildworksLauncher.exe --selftest || exit /b 1
+      - uses: actions/upload-artifact@v4
+        with: { name: launcher, path: Tools/launcher/WildworksLauncher.exe }
+      - name: updates
+        shell: pwsh
+        run: |
+          $env:WW_SSH = "$env:RUNNER_TEMP\ssh"
+          python -I Tools/launcher/test_update.py Tools/launcher/WildworksLauncher.exe "$env:RUNNER_TEMP\older.exe"
+          if ($LASTEXITCODE) { exit 1 }
+      - name: Program Files, as a player without administrator rights
+        shell: pwsh
+        run: ./Tools/launcher/check_folder.ps1

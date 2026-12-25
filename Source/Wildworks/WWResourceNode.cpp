@@ -1131,7 +1131,9 @@ void AWWResourceNode::Strike(const FVector& Up, float Dt)
 	const float Fast = To.IsZero() ? Flow.Size() : Flow | To, Force = Fast * FMath::Clamp(Body->GetScaledCapsuleRadius() / 20.f, .7f, 4.f);
 	if (Force < 220.f) return;
 	bMetMan = true;
-	const float Points = FMath::GetMappedRangeValueClamped(FVector2f(220.f, 1500.f), FVector2f(10.f, 80.f), Force);
+	// A common tree must not kill a man in full health, also in hard mode (half as much again): the most it can do goes by its thickness.
+	const float Most = FMath::GetMappedRangeValueClamped(FVector2f(30.f, 60.f), FVector2f(45.f, 80.f), Body->GetScaledCapsuleRadius());
+	const float Points = FMath::GetMappedRangeValueClamped(FVector2f(220.f, 1500.f), FVector2f(10.f, Most), Force);
 	Man->Hurt(Points, Aside * 420.f + FVector(0, 0, 120), OnTree, "Tree");
 	UE_LOG(LogTemp, Display, TEXT("GENESIS tree struck the player %.0f cm from its stump at %.0f cm/s, %.0f kg, %.1f s into the fall, up %.2f: %.0f points"), FVector::Dist2D(OnTree, RestLocation), Fast, Body->GetMass(), Falling, Up.Z, Points);
 }

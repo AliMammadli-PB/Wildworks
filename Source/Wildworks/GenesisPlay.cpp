@@ -458,6 +458,33 @@ static UBoxComponent* GXHurl(AActor* A,const FVector& From,const FVector& To)
 	Box->SetPhysicsAngularVelocityInRadians(FQuat(FVector::UpVector,FMath::FRandRange(-.5f,.5f)).RotateVector(FVector::UpVector^(To-From).GetSafeNormal2D())*FMath::FRandRange(2.f,3.5f));
 	return Box;
 }
+// The rock under them has come apart, or its rubble has sunk away: stones, branches and what was put down there do not stay in the air. Looked at
+// twice, because a piece may lie under them for a moment longer.
+void UGenesisSession::Unseat(FVector Middle,float Wide,float Wait)
+{
+	if(!C||!C->GetWorld())return;
+	for(float More:{0.f,1.2f})
+	{
+		FTimerHandle Soon;
+		C->GetWorldTimerManager().SetTimer(Soon,FTimerDelegate::CreateWeakLambda(this,[this,Middle,Wide]
+		{
+			for(const auto& Lies:Items)
+			{
+				auto* A=Lies.Model.Get();
+				if(!A||Lies.Tree.IsValid()||A->IsHidden()||!A->GetActorEnableCollision()||FVector::DistSquared2D(A->GetActorLocation(),Middle)>FMath::Square(Wide)||FMath::Abs(A->GetActorLocation().Z-Middle.Z)>400)continue;
+				if(Tosses.ContainsByPredicate([A](const FToss& T){return T.What.Get()==A;}))continue;
+				const FBoxSphereBounds Box=A->GetStaticMeshComponent()->Bounds;
+				FHitResult Under;FCollisionQueryParams Ask(NAME_None,true,C);Ask.AddIgnoredActor(A);
+				if(!C->GetWorld()->LineTraceSingleByChannel(Under,Box.Origin,Box.Origin-FVector(0,0,1000),ECC_WorldStatic,Ask)||Under.bStartPenetrating)continue;
+				if(Box.Origin.Z-Box.BoxExtent.Z-Under.ImpactPoint.Z<7)continue; // it still lies on something
+				const FVector From=A->GetActorLocation(),To=From-FVector(0,0,Box.Origin.Z-Box.BoxExtent.Z-Under.ImpactPoint.Z);
+				A->GetRootComponent()->SetMobility(EComponentMobility::Movable);
+				Tosses.Add({A,From,To,A->GetActorQuat()});
+				GXHurl(A,From,To);
+			}
+		}),Wait+More,false);
+	}
+}
 void UGenesisSession::DropItem(int32 N)
 {
 	auto& Bag=C->Inventory->GetStacks();

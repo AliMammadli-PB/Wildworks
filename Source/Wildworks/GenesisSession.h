@@ -217,6 +217,8 @@ public:
 	int32 Habit=-1,HabitWas=-1,HabitOut=0;
 	// How far each hand is up from where it hangs, how much of that is seen in the arm (PoseBody), how much it goes on in line with the forearm, and how long the fists stay up after a blow.
 	float Hoist[2]={0,0},Hanging[2]={0,0},InLine1[2]={0,0},ArmsOpen=0,FistsUp=0,Stride1=0,Squat=0;
+	FVector Heft=FVector::ZeroVector,HeftSpeed=FVector::ZeroVector; // how far the axe's heavy head trails the hands, a turn in degrees about X, Y and Z of the view
+	FQuat HeftSeen=FQuat::Identity,HeftHeld=FQuat::Identity;       // the view and the axe's own turn a frame ago
 	float Drawn1=0,Parted[2]={0,0};FVector ShaftP[2]={FVector(0),FVector(0)};FQuat ShaftQ[2]={FQuat::Identity,FQuat::Identity}; // from empty hands to a tool and back (Anim)
 	float LollIn=0,HabitIn=14,HabitAt=0,HabitUp=0;
 	// E held: what the crosshair passed over is taken, one after another, even if it was passed quickly.

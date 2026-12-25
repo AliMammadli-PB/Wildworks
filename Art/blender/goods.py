@@ -6,7 +6,7 @@ import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from items import *
-import found
+import bmesh, found
 pieces.clear()
 SIZE = 2048
 QUICK = '--quick' in sys.argv
@@ -86,13 +86,28 @@ def filled(im, met, steps=70): # where no ray met the fine body, and round every
         if not new.any(): break
         a[new, :3] = total[new] / count[new][:, None]; has |= new
     a[..., 3] = 1; im.pixels.foreach_set(a.ravel()); im.update()
-def bake(name, size=SIZE, margin=.003, reach=.35, at=(0, 0, 0), gap='FRACTION'): # all that lies in parts becomes one body with one surface; reach: how far in cm the light body may lie from the fine one; at: where the drawing's zero ends up, cm
+def lessened(o, small, k=.2): # islands of the open layout that lie mostly where small() says so shrink
+    b = bmesh.from_edit_mesh(o.data); u = b.loops.layers.uv.active; todo = set(b.faces)
+    while todo:
+        first = todo.pop(); isle, line = [first], [first]
+        while line:
+            for l in line.pop().loops:
+                for q in l.edge.link_loops:
+                    if q.face in todo and {tuple(round(c, 5) for c in x[u].uv) for x in (l, l.link_loop_next)} == {tuple(round(c, 5) for c in x[u].uv) for x in (q, q.link_loop_next)}: todo.discard(q.face); isle.append(q.face); line.append(q.face)
+        if sum(p.calc_area() for p in isle if small(p.calc_center_median() * 100, p.normal)) > .8 * sum(p.calc_area() for p in isle):
+            for p in isle:
+                for l in p.loops: l[u].uv = l[u].uv * k
+    bmesh.update_edit_mesh(o.data)
+def bake(name, size=SIZE, margin=.003, reach=.35, at=(0, 0, 0), gap='FRACTION', cut=None, small=None, split=()): # all that lies in parts becomes one body with one surface; reach: how far in cm the light body may lie from the fine one; at: where the drawing's zero ends up, cm; cut(middle, normal): faces nobody can ever see go; small(middle, normal): faces hardly seen get a fifth of the picture; split: places along X, cm, where a long body is parted so that its pieces lie closer on the picture
     if QUICK: size = 1024
     fine = lowered()
+    if len(fine) > 1: # one body to look at: the bake goes over the whole picture once for each
+        bpy.ops.object.select_all(action='DESELECT'); [o.select_set(True) for o in fine]; bpy.context.view_layer.objects.active = fine[0]; bpy.ops.object.join(); fine = [bpy.context.object]
     bpy.ops.object.select_all(action='DESELECT'); [o.select_set(True) for o in parts]; bpy.context.view_layer.objects.active = parts[0]
     if len(parts) > 1: bpy.ops.object.join()
     o = bpy.context.object; parts[:] = [o]; o.data.uv_layers[0].name = 'UVMap'; [o.data.uv_layers.remove(u) for u in o.data.uv_layers[1:]]
-    u = o.data.uv_layers.new(name='Bake'); o.data.uv_layers.active = u; bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.smart_project(angle_limit=1.15, island_margin=margin, scale_to_bounds=False); bpy.ops.uv.select_all(action='SELECT'); bpy.ops.uv.average_islands_scale(); bpy.ops.uv.pack_islands(margin=margin, margin_method=gap, shape_method='CONCAVE', rotate=True); bpy.ops.object.mode_set(mode='OBJECT')
+    if cut: b = bmesh.new(); b.from_mesh(o.data); bmesh.ops.delete(b, geom=[p for p in b.faces if cut(p.calc_center_median() * 100, p.normal)], context='FACES'); [bmesh.ops.split_edges(b, edges=[e for e in bmesh.ops.bisect_plane(b, geom=[*b.verts, *b.edges, *b.faces], dist=1e-5, plane_co=(x * .01, 0, 0), plane_no=(1, 0, 0))['geom_cut'] if isinstance(e, bmesh.types.BMEdge)]) for x in split]; bmesh.ops.triangulate(b, faces=b.faces); b.to_mesh(o.data); b.free()
+    u = o.data.uv_layers.new(name='Bake'); o.data.uv_layers.active = u; bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.smart_project(angle_limit=1.15, island_margin=margin, scale_to_bounds=False); bpy.ops.uv.select_all(action='SELECT'); bpy.ops.uv.average_islands_scale(); small and lessened(o, small); bpy.ops.uv.pack_islands(margin=margin, margin_method=gap, shape_method='CONCAVE', rotate=True); bpy.ops.object.mode_set(mode='OBJECT')
     ims = {k: bpy.data.images.new(f'T_{name}_{k}', size, size, alpha=bool(fine)) for k in ('Color', 'ORM', 'Normal')}
     for k in ('ORM', 'Normal'): ims[k].colorspace_settings.name = 'Non-Color'
     used = {s.material for q in (fine or [o]) for s in q.material_slots}; clear = [o.data.materials[p.material_index].name in GLASS for p in o.data.polygons]
@@ -137,11 +152,11 @@ def quads(V, F, mat, smooth=True, angle=.6): o = solid(V, F, mat, 40., smooth); 
 def tag(o, name, values): a = o.data.attributes.new(name, 'FLOAT_VECTOR', 'POINT'); a.data.foreach_set('vector', [c for v in values for c in v])
 
 # ---- metals
-def rust(g, amount, size=42.): # photographed rust where the mask says so: its colour, and the mask made ragged by it
-    c = g.photo('rust_coarse_01', size=size); c = g.mix(g.mul(g.ramp(g.fog(.9, 7, .7, off=13.), .45, .7), .55), c, (.045, .022, .014)); return g.hue(c, .95, 1.1), g.ramp(g.add(amount, g.add(g.mul(g.sub(g.fog(.8, 8, .75, .4, 14.), .5), .75), g.mul(g.grey(c), .5))), .40, .60)
+def rust(g, amount, size=42., soft=.10): # photographed rust where the mask says so: its colour, and the mask made ragged by it; soft: how wide it runs out
+    c = g.photo('rust_coarse_01', size=size); c = g.mix(g.mul(g.ramp(g.fog(.9, 7, .7, off=13.), .45, .7), .55), c, (.045, .022, .014)); return g.hue(c, .95, 1.1), g.ramp(g.add(amount, g.add(g.mul(g.sub(g.fog(.8, 8, .75, .4, 14.), .5), .75), g.mul(g.grey(c), .5))), .5 - soft, .5 + soft)
 def cast_iron(g): # a bar out of the mould: grey-black skin with pores, rust in the hollows, bright where bars rub
     a, f = g.fog(6, 8, .65), g.fog(.5, 4); pore = g.ramp(g.cells(.55, warp=.4), .10, .30); some = g.ramp(g.fog(3.2, 3, off=7), .48, .62); pit = g.sub(1, g.mul(g.sub(1, pore), some))
-    c = g.mix(a, (.075, .078, .085), (.20, .20, .205)); c = g.mix(g.mul(g.ramp(f, .4, .7), .35), c, (.27, .27, .27)); rc, rm = rust(g, g.add(g.ramp(g.fog(9, 6, .7, 1., 3.), .34, .66, .10, .62), g.ramp(g.hollow(1.6), .35, .95, .38, 0)))
+    c = g.mix(a, (.075, .078, .085), (.20, .20, .205)); c = g.mix(g.mul(g.ramp(f, .4, .7), .35), c, (.27, .27, .27)); rc, rm = rust(g, g.add(g.ramp(g.fog(9, 6, .7, 1., 3.), .34, .66, .10, .62), g.ramp(g.hollow(1.6), .35, .95, .38, 0)), soft=.022)
     c = g.mix(rm, c, rc); e = g.mul(g.edge(.22), g.ramp(g.fog(1.6, 5, off=2), .36, .56)); c = g.mix(e, c, (.50, .49, .47)); c = g.mix(g.mul(g.sub(1, pit), .7), c, (.03, .022, .018))
     return c, g.mix(e, g.mix(rm, g.ramp(a, .2, .8, .62, .42), .86), .30), g.sub(1, rm), g.add(g.mul(pit, .05), g.add(g.mul(a, .10), g.mul(f, .03)))
 def cast_copper(g): # salmon metal under a skin of dark oxide, that is thin on the ridges and rubbed off the edges
@@ -151,7 +166,7 @@ def cast_copper(g): # salmon metal under a skin of dark oxide, that is thin on t
     return c, g.mix(m, g.ramp(f, .3, .7, .24, .36), g.ramp(b_, .3, .7, .42, .62)), 1., g.add(g.mul(crinkle, .11), g.add(g.mul(pit, .05), g.mul(f, .012)))
 def mill(g): # hot rolled plate: blue-grey scale with the drag of the rollers, rust from the edges in
     a = g.fog(7, 7, .62, off=1.); s = g.fog(1.2, 5, .6, off=3., stretch=(14, 1, 1)); x, y, z = g.xyz; flake = g.mul(g.ramp(g.fog(1.5, 9, .72, .6, 6.), .58, .63), g.ramp(g.fog(6, 3, off=12), .46, .62)); c = g.mix(a, (.085, .092, .105), (.165, .175, .195)); c = g.mix(g.mul(s, .4), c, (.25, .26, .28)); c = g.mix(g.mul(flake, .5), c, (.24, .235, .23))
-    side = g.sub(1, g.ramp(g.hollow(.6), .30, .85)); rim = g.top(g.ramp(g.do('ABSOLUTE', x), 12.4, 15.4), g.ramp(g.do('ABSOLUTE', y), 8.6, 11.4)); rc, rm = rust(g, g.add(g.mul(rim, .52), g.add(g.mul(side, .2), g.ramp(g.fog(5, 6, .7, 1., 8.), .50, .74, 0, .60))), 30.)
+    side = g.sub(1, g.ramp(g.hollow(.6), .30, .85)); rim = g.top(g.ramp(g.do('ABSOLUTE', x), 12.4, 15.4), g.ramp(g.do('ABSOLUTE', y), 8.6, 11.4)); rc, rm = rust(g, g.add(g.mul(rim, .52), g.add(g.mul(side, .2), g.ramp(g.fog(5, 6, .7, 1., 8.), .50, .74, 0, .60))), 30., .022)
     c = g.mix(rm, c, rc); e = g.mul(g.edge(.08), g.ramp(g.fog(1, 4, off=4), .40, .55)); c = g.mix(e, c, (.52, .51, .49)); return c, g.mix(e, g.mix(rm, g.ramp(a, .3, .7, .36, .52), .85), .3), g.mix(e, g.sub(1, rm), 1.), g.add(g.mul(flake, -.012), g.add(g.mul(rm, .02), g.mul(s, .012)))
 def cut_steel(g, tone=(.50, .50, .49)): # off the machine: fine tool marks, a film of oil, first spots of rust
     x, y, z = g.xyz; r = g.do('SQRT', g.add(g.mul(x, x), g.mul(y, y))); rings = g.do('SINE', g.mul(r, 62.)); a, f = g.fog(4, 6, .6), g.fog(.4, 3, stretch=(1, 1, .3)); oil = g.sub(1, g.ramp(g.hollow(1.5), .30, .92)); c = g.mix(a, tuple(v * .82 for v in tone), tone); c = g.mix(g.mul(oil, .4), c, (.045, .036, .028)); spot = g.mul(g.ramp(g.fog(2.2, 8, .7, 0, 5.), .60, .68), .7); c = g.mix(spot, c, (.17, .075, .035)); e = g.edge(.07); c = g.mix(e, c, (.72, .71, .69))

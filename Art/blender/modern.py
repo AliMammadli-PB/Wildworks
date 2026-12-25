@@ -44,6 +44,14 @@ def strip(a, b, face, kind='Calm', w=1.8): # the thin light that tells from afar
 def title(t, at, face, h, mat='figure'): # slim figures, h tall
     c = bpy.data.curves.new('t', 'FONT'); c.body = t; c.size = h * .0137; c.align_x = 'CENTER'; c.align_y = 'CENTER'; c.resolution_u = 8; o = bpy.data.objects.new('t', c); bpy.context.scene.collection.objects.link(o); bpy.context.view_layer.update()
     me = bpy.data.meshes.new_from_object(o); bpy.data.objects.remove(o); q = len(parts); mesh([(0, v.co.x * 100, v.co.y * 100) for v in me.vertices], [tuple(p.vertices) for p in me.polygons], S(mat)); set_down(q, at, FACE[face])
+def plate_(at, face, w, h, *lines): # the maker's plate one can read: (left, right) in each line, engraved
+    q = len(parts); soft(box((.25, 0, 0), (.6, w, h), S('nameplate')), .15); n = len(lines); step = h * .84 / n
+    for i, pair in enumerate(lines):
+        for t, side in [q for q in zip(pair, (-1, 1)) if q[0]]:
+            c = bpy.data.curves.new('t', 'FONT'); c.body = t; c.size = min(step * (.0086 if i == 0 else .0074), w * .88 / (len(pair[0]) + len(pair[1]) + 2) / 64); c.align_x = 'LEFT' if side < 0 else 'RIGHT'; c.align_y = 'CENTER'; c.resolution_u = 2; o = bpy.data.objects.new('t', c); bpy.context.scene.collection.objects.link(o); bpy.context.view_layer.update()
+            me = bpy.data.meshes.new_from_object(o); bpy.data.objects.remove(o); mesh([(.58, v.co.x * 100 + side * w * .44, v.co.y * 100 + h * .42 - step * (i + .5)) for v in me.vertices], [tuple(p.vertices) for p in me.polygons], S('ink'))
+        if i < n - 1: box((.57, 0, h * .42 - step * (i + 1)), (.06, w * .9, h * .012), S('ink'))
+    [lathe((.4, y * w * .475, z * h * .44), [(.4, 0), (.3, .25)], S('steel'), 'x', 6) for y in (-1, 1) for z in (-1, 1)]; set_down(q, at, FACE[face])
 def eye(at): tube(arc(Vector(at) + Vector((-6, 0, 0)), Vector(at) + Vector((0, 0, 17)), Vector(at) + Vector((6, 0, 0)), 10), 1.7, S('dark'), 8); box(Vector(at) + Vector((0, 0, .8)), (22, 8, 1.6), S('dark')) # to lift it by
 def desk(at, face, w=62, h=40, i=1): # a large dark screen in a slim frame, at the height of the eyes
     q = len(parts); soft(box((2.2, 0, 0), (4.4, w, h), S('ink')), 1.4, 2); box((4.5, 0, 1), (.3, w - 6, h - 8), panel(i)); set_down(q, at, FACE[face])
@@ -115,7 +123,7 @@ def f():
     # where one walks: a deck of grating, a rail, steps, the screen beside its door
     D = F + 26; [grate(a, a + 100, -190, -82, D) for a in (-108, -8, 92, 192, 292)]; [strut((x, -186, 26), (x, -186, D - 3), sq(7), S('dark'), (1, 0, 0)) for x in (-104, 0, 96, 192, 288, 388)]; box((142, -186, D - 5), (500, 5, 7), S('dark'))
     rail([(-104, -84), (-104, -186), (302, -186)], D + 2, 100, 'yellow'); rail([(390, -186), (390, -84)], D + 2, 100, 'yellow'); steps((347, -190, 0), "right", 3, 78, 19, 26)
-    desk((-43, y0 - 2.9, 196), 'right', 84, 50, 1); stop((14, y0 - 2.8, 160), -pi / 2); title('01', (-190, y0 - 3.4, 292), 'right', 38); tag((-43, y0 - 2.9, 148), -pi / 2, 20, 13)
+    desk((-43, y0 - 2.9, 196), 'right', 84, 50, 1); stop((14, y0 - 2.8, 160), -pi / 2); title('01', (-190, y0 - 3.4, 292), 'right', 38); plate_((-43, y0 - 2.9, 148), 'right', 20, 13, ('WILDWORKS', '01'), ('FUEL GENERATOR', ''), ('145 kW', '400 V'), ('50 Hz', 'No 01-0145'))
     strip((A + 4, y0 - 12.2, 284.5), (B - 4, y0 - 12.2, 284.5), 'right', 'LedGreen', 2.4); strip((x1 + 3.6, y0 + 8, F + 153), (x1 + 3.6, y1 - 8, F + 153), 'front', 'LedGreen', 2.4); [(soft(box((x1 + 7, y, F + 149), (9, 46, 2.4), S('dark')), .6), box((x1 + 7.4, y, F + 147.5), (5, 42, .8), lit('Tube'))) for y in (y0 + 66, y1 - 66)]; title('145', (x1 + 3.4, 125, 142), 'front', 32); sign((x1 + 3.2, -8, 142), 0, 22)
     [eye((x, y, T + 4.8)) for x in (x0 + 20, x1 - 20) for y in (y0 + 22, y1 - 22)]
     # where the player's wire comes in: on the deck's edge

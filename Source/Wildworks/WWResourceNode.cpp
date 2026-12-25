@@ -1050,6 +1050,8 @@ void AWWResourceNode::Carve(FVector At)
 	if (Whole.IsEmpty()) { Blow = P; Open(); }
 	int32 Into = INDEX_NONE;
     double Best = 1.e12;
+    // A giant is more than a metre thick: a hand up, down or aside is still the same notch, or nobody who keeps the button down would ever get through it.
+    const bool Giant=Hits>10;
     for (int32 I=0; I<Cuts.Num(); ++I)
     {
         const FWWCut& Existing=Cuts[I];
@@ -1058,7 +1060,7 @@ void AWWResourceNode::Carve(FVector At)
         const double Height=FMath::Abs((P.Z-Existing.At.B)*Scale.Z);
         const double Arc=Angle*Existing.At.A*FMath::Abs(Scale.X);
         const double Score=Height*Height+Arc*Arc;
-        if(Height<=FMath::Clamp(Existing.Way.A*FMath::Abs(Scale.Z),3.,7.) && Angle<.65 && Arc<=6. && Score<Best)
+        if(Height<=(Giant?Existing.Way.A*FMath::Abs(Scale.Z)+20.:FMath::Clamp(Existing.Way.A*FMath::Abs(Scale.Z),3.,7.)) && Angle<.65 && Arc<=(Giant?25.:6.) && Score<Best)
         {
             Best=Score;
             Into=I;

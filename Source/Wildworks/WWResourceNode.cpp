@@ -80,14 +80,17 @@ void AWWResourceNode::BeginPlay()
 	WWNearMask(Mesh, true);
 	RestRotation = GetActorRotation();
 	RestLocation = GetActorLocation(); RestScale = GetActorScale3D();
-	// A thick trunk takes as many blows as it is thick: six for a common fir, over twenty for an old giant of two metres.
+	// A trunk takes as many blows as it is thick: four for a thin one, six for a common fir, eight for a stout one, over twenty for an old giant of
+	// two metres. The wood it gives goes with them (Hit). A cut from an older save keeps its blows and is as deep as they make it now (Wound).
+	if (RequiredTool == EWWTool::Axe && TrunkRadius > 0.f)
+		Hits = FMath::RoundToInt32(FMath::GetMappedRangeValueClamped(FVector2f(14.f, 40.f), FVector2f(4.f, 8.f), float(TrunkRadius * RestScale.X)));
 	// What stands at the height of the chest counts: on a giant that is the flare of the model's foot, half as thick again.
 	if (RequiredTool == EWWTool::Axe && !bSpent && TrunkRadius * RestScale.X > 40.f)
 	{
 		FWWCut Chest;
 		Chest.At = FLinearColor(Trunk->GetRelativeLocation().X, Trunk->GetRelativeLocation().Y, 140.f / FMath::Max(float(RestScale.Z), .01f), TrunkRadius);
 		MeasureCut(Chest);
-		Hits = FMath::Max(Hits, FMath::Clamp(FMath::RoundToInt32(6.f * FMath::Pow(Chest.At.A * RestScale.X / 34.f, 1.25f)), 7, 26));
+		Hits = FMath::Max(Hits, FMath::Clamp(FMath::RoundToInt32(6.f * FMath::Pow(Chest.At.A * RestScale.X / 34.f, 1.25f)), 8, 26));
 		Trunk->SetCapsuleRadius(FMath::Max(TrunkRadius, Chest.At.A * .92f)); // nobody walks into the wood
 	}
 	HitsLeft = Hits;

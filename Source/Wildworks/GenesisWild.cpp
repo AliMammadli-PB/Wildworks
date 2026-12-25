@@ -243,7 +243,7 @@ void UGenesisSession::Bend(float Dt)
 			if (!Posts||!M->GetStaticMesh()||!WWYoung(M->GetStaticMesh()->GetPathName())||T.GetScale3D().GetAbsMax()<.005) return;
 			if (FVector::DistSquared2D(T.GetLocation(),Me)>130*130||FMath::Abs(T.GetLocation().Z-Me.Z)>150) return;
 			if (A&&Bends.ContainsByPredicate([&](const FGXBend& X){return X.One==A;})) return;
-			if (Bends.Num()>=12) // what still swings behind him makes way for the one before him
+			if (Bends.Num()>=24) // what still swings behind him makes way for the one before him
 			{
 				int32 Last=-1;double Most=130*130;
 				for (int32 J=0;J<Bends.Num();J++) if (const double D=FVector::DistSquared2D(Bends[J].Was.GetLocation(),Me);!Bends[J].bHeld&&D>Most) {Most=D;Last=J;}
@@ -277,7 +277,9 @@ void UGenesisSession::Bend(float Dt)
 		auto* Loose=X.Model.Get();
 		if (!Loose||(!X.From.IsValid()&&!X.One.IsValid())) {if (Loose) Loose->DestroyComponent();Bends.RemoveAtSwap(I);continue;}
 		const FVector2D D(X.Was.GetLocation()-Me);
-		const double Off=D.Size(),Reach=40;
+		// It is met by its branches first. Asked for the bare stem, he walked through a crown as wide as himself and it did not stir.
+		const FVector Crown=Loose->GetStaticMesh()?Loose->GetStaticMesh()->GetBounds().BoxExtent*X.Was.GetScale3D().GetAbs():FVector::ZeroVector;
+		const double Off=D.Size(),Reach=FMath::Clamp(C->GetCapsuleComponent()->GetScaledCapsuleRadius()+.55*FMath::Min(Crown.X,Crown.Y),40.,80.);
 		if (Off<Reach&&!X.bHeld)
 		{
 			// It goes ahead of the body and out to the side it stands on, and keeps to that way until the body is past.
@@ -291,7 +293,7 @@ void UGenesisSession::Bend(float Dt)
 		if (X.bHeld)
 		{
 			// So far along its way, at the height of the chest, that the stem lies against the body.
-			const double Along=D|X.Way,Out=FMath::Clamp(-Along+FMath::Sqrt(FMath::Max(0.,Along*Along+Reach*Reach-Off*Off)),0.,72.);
+			const double Along=D|X.Way,Out=FMath::Clamp(-Along+FMath::Sqrt(FMath::Max(0.,Along*Along+Reach*Reach-Off*Off)),0.,FMath::Max(72.,Reach));
 			const FVector2D Next=FMath::Vector2DInterpTo(X.At,X.Way*Out,Dt,16);
 			X.Speed=FMath::Lerp(X.Speed,(Next-X.At)/FMath::Max(Dt,.001f),.4);X.At=Next;
 		}

@@ -537,7 +537,7 @@ void UGenesisSession::BodyTest(float Dt)
 		if (Clock<3.6f) return;
 		const float Feet=P.Z-Half-Bare(P);
 		// Past the middle in a straight line and never held off is walked through; round it or over it is not.
-		if (!Case) Expect(Along>40&&Red>8,FString::Printf(TEXT("%s bends and lets a walker through: ends %.0f cm past it, bent %.0f cm at the chest (%d young ones round him, %d of them bent)"),*Told,Along,Red,Sprigs.Num(),Bends.Num()));
+		if (!Case) Expect(Along>40&&Red>8,FString::Printf(TEXT("%s bends and lets a walker through: ends %.0f cm past it, bent %.0f cm at the chest (%d young ones round him, %d of them bent, he came as near as %.0f cm)"),*Told,Along,Red,Sprigs.Num(),Bends.Num(),Close));
 		else Expect(Case==2?!bThrough:Close>Wide*.9f||Over>25,FString::Printf(TEXT("%s stops a walker: never nearer than %.0f cm (body %.0f), ends %.0f cm along, %.0f aside, feet %.0f over the ground when nearest, %.0f at the end"),*Told,Close,Wide,Along,Off,Over,Feet));
 		bBegun=false;Clock=0;if (++Try>=4) Next();
 		return;

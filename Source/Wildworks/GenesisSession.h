@@ -780,6 +780,7 @@ public:
 	// GenesisBelt.cpp
 	FVector Socket(const FGXUnit& U) const; // where a wire goes in
 	FVector Hook(const FGXUnit& U) const; // where it hangs
+	void WireEnds(const FGXUnit& A,const FGXUnit& B,FVector& P,FVector& Q,FVector* In=nullptr) const; // and from where to where a wire between two of them runs (GenesisHouse.cpp)
 	static float PlugYaw(const FGXUnit& U); // and which way its post looks
 	FVector Gate(const FGXUnit& U,bool Out,int32 N,FVector& Way) const;
 	TArray<int32,TInlineAllocator<3>> Doors(const FGXUnit& U,bool Out,bool Pipe) const; // which of its gates a belt or a pipe may use

@@ -143,7 +143,7 @@ void UGenesisSession::Lead(FVector Eye)
 	}
 	if (Led.bWire||Led.bOut) {Led.A=Led.First;Led.WayA=Led.FirstWay;Led.B=End;Led.WayB=EndWay;}
 	else {Led.A=End;Led.WayA=EndWay;Led.B=Led.First;Led.WayB=Led.FirstWay;Led.Lay.Flip();}
-	if (Led.bWire) {Led.A=Hook(From);if (Goal) Led.B=Hook(S->Units[Goal->At]);}
+	if (Led.bWire) {Led.A=Hook(From);if (Goal) WireEnds(From,S->Units[Goal->At],Led.A,Led.B);}
 	Led.Line=Route(Led.A,Led.WayA,Led.B,Led.WayB,Led.bWire,Led.Lay);
 	if (!UGenesisSave::Laid(Building)) return;
 	Led.Longs=Lengths(Led.A,Led.WayA,Led.B,Led.WayB,Led.Lay);
@@ -217,7 +217,12 @@ void UGenesisSession::FindReach(const FGXUnit& Of)
 	// Eight that are near enough, and of those that are not the first two, to see how much is missing.
 	int32 Near=0,Beyond=0;
 	InReach.RemoveAll([&](const FGXReached& X){return X.How==EGXWired::Far?++Beyond>2:++Near>8;});
-	for (auto& X:InReach) if (X.How==EGXWired::Fits) if (X.Met=WireMeets(Hook(Of),Hook(S->Units[X.At]));!X.Met.IsEmpty()) X.How=EGXWired::Barred;
+	for (auto& X:InReach) if (X.How==EGXWired::Fits)
+	{
+		FVector From1,To1;
+		WireEnds(Of,S->Units[X.At],From1,To1);
+		if (X.Met=WireMeets(From1,To1);!X.Met.IsEmpty()) X.How=EGXWired::Barred;
+	}
 }
 // The same in one line, for the bar at the foot of the screen.
 FString UGenesisSession::ReachSays() const
@@ -311,7 +316,9 @@ void UGenesisSession::DrawPorts(AWWHUD& H,float W,float K)
 			if (!S->Units.IsValidIndex(X.At)||(!bAll&&X.How==EGXWired::Fits)) continue; // with the wire in the hand those have their sign already
 			const auto& U=S->Units[X.At];
 			const FLinearColor Tint=X.How==EGXWired::Fits?GXC::HoloFits:X.How==EGXWired::Full?GXC::Muted:GXC::HoloBad,V=FGXPen::Faint(Tint,X.How==EGXWired::Fits?.95f:.7f);
-			const auto Way=Route(Hook(Of),FVector::UpVector,Hook(U),FVector::UpVector,true);
+			FVector From1,To1;
+			WireEnds(Of,U,From1,To1);
+			const auto Way=Route(From1,FVector::UpVector,To1,FVector::UpVector,true);
 			// Whole where it would hang; in pieces where it would not.
 			for (int32 I=1;I<Way.Num();I++)
 			{

@@ -70,7 +70,7 @@ UStaticMesh* UGenesisSession::Model(FName K)
 		if (!Mesh&&(K=="Torch"||K=="ClayLamp")) Mesh=Model("Lantern"); // not brought in yet
 		return Models.Add(K,Mesh).Get();
 	}
-	if (const FString Word=K.ToString();Word.StartsWith(TEXT("BigHouse"))) // his house as it is built now (Art/blender/homestead.py); the small one stays in older saves
+	if (const FString Word=K.ToString();Word.StartsWith(TEXT("BigHouse"))||K=="HouseInnerDoor") // his house as it is built now (Art/blender/homestead.py); the small one stays in older saves
 		return Models.Add(K,LoadObject<UStaticMesh>(nullptr,*FString::Printf(TEXT("/Game/Genesis/Found/GX_%s/StaticMeshes/GX_%s.GX_%s"),*Word,*Word,*Word),nullptr,LOAD_NoWarn|LOAD_Quiet)).Get();
 	if (const FString Word=K.ToString();Word.StartsWith(TEXT("Hang"))||Word.StartsWith(TEXT("Skewer"))||Word.StartsWith(TEXT("FishStick"))||K=="JerkyHand"||K=="JerkyBite"||K=="MeatHand") // what hangs on the trunks, and food on a stick (Art/blender/meal.py); none of them is a must
 		return Models.Add(K,LoadObject<UStaticMesh>(nullptr,*FString::Printf(TEXT("/Game/Genesis/Found/GX_%s/StaticMeshes/GX_%s.GX_%s"),*Word,*Word,*Word),nullptr,LOAD_NoWarn|LOAD_Quiet)).Get();

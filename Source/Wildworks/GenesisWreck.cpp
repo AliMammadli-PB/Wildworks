@@ -201,7 +201,7 @@ void UGenesisSession::DrawWreck(AWWHUD& H,float W,float K)
 			const auto& L=S->Links[I];
 			TArray<FVector> Way;
 			if (Lines.IsValidIndex(I)) Way=Lines[I].Path;
-			if (Way.Num()<2&&S->Units.IsValidIndex(L.A)&&S->Units.IsValidIndex(L.B)) Way=Route(Hook(S->Units[L.A]),FVector::UpVector,Hook(S->Units[L.B]),FVector::UpVector,true);
+			if (Way.Num()<2&&S->Units.IsValidIndex(L.A)&&S->Units.IsValidIndex(L.B)) {FVector From1,To1;WireEnds(S->Units[L.A],S->Units[L.B],From1,To1);Way=Route(From1,FVector::UpVector,To1,FVector::UpVector,true);}
 			double Near=1e18;
 			for (int32 N=0;N<Way.Num();N++)
 			{

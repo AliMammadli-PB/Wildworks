@@ -43,7 +43,8 @@ namespace WWHouse
 		FHole Hatch={},Trap={};       // from above: comes out below. From below: comes out above
 		FVector Fire=FVector::ZeroVector;float FireLook=0; // the wood generator's place in the cellar
 		FVector Pot=FVector::ZeroVector; // and where the smoke of that comes out
-		FVector Lamp=FVector::ZeroVector;  // the cellar's own light
+		TArray<FVector> Lamps;                // the cellar's own light: the hooks it hangs on
+		FVector Knob=FVector::ZeroVector;     // where a cable reaches the house from outside
 		FVector Chess=FVector::ZeroVector; // the table he plays the robot at; the robot sits with its back to the wall behind, he towards +X
 	};
 	constexpr double Clear=14;        // so far the ground stays under the floor
@@ -56,24 +57,29 @@ namespace WWHouse
 			P.Leaves={FLeaf{"PlayerHouseDoor",FVector(243,47.5,0),0,100,95}};
 			return P;
 		}();
-		static const FPlan Large=[] // /mnt/project-files/design/boyuk-ev/olculer.md, its Y turned round; three rooms and the hall below, two under the roof, the cellar
+		static const FPlan Large=[] // Art/genesis/found/models.json, "BigHouse", its points: the Y and every yaw turned round. Three rooms and the hall below, two under the roof, the cellar
 		{
-			FPlan P={-470,700,595,45,125,75,780,860,FVector(-320,-361,5),0,-400,-210,-529,-269,5,FVector(-320,-361,830)};
-			P.Pot=FVector(-320,-447,830);
+			FPlan P={-470,700,595,45,125,75,780,860,FVector(-320,-361,5),0,-400,-210,-529,-269,5,FVector(-320,-361,832)};
+			P.Pot=FVector(-320,-447,826);
+			P.Knob=FVector(-150,-574,238);
 			P.Rooms={FRoom{-85,401,-140,441,0,261,285},FRoom{-401,-95,-140,531,0,261,285},FRoom{-401,55,-531,-150,0,261,285},FRoom{65,401,-531,-150,0,261,285}, // hall, sleep, work, play
-				FRoom{-401,401,-531,-45,290,330,480,104,.56},FRoom{-401,401,-35,531,290,330,480,104,.56},FRoom{-470,310,-545,545,-450,250,300}};
-			P.Keep={FBox(FVector(-50,441,0),FVector(310,535,285)),FBox(FVector(-85,430,0),FVector(35,535,200)), // the stair, and the hatch under it
-				FBox(FVector(290,-70,0),FVector(405,70,210)),FBox(FVector(-46,-245,0),FVector(58,-45,210)),FBox(FVector(170,-245,0),FVector(274,-45,210)),FBox(FVector(-190,26,0),FVector(10,130,210)), // before and behind each door
-				FBox(FVector(-60,430,290),FVector(240,535,390)),FBox(FVector(-160,430,290),FVector(-50,535,490)),FBox(FVector(-52,-135,290),FVector(52,55,500)), // the well of the stair, its head, the door above
-				FBox(FVector(-20,431,-450),FVector(260,549,-150)),FBox(FVector(180,-545,-450),FVector(310,545,-150)), // the stair of the cellar and the bare rock
+				FRoom{-401,401,-35,531,290,300,480,96,.9},FRoom{-401,401,-531,-45,290,300,480,96,.9},FRoom{-470,310,-545,545,-450,253,300}};
+			P.Keep={FBox(FVector(-50,441,0),FVector(401,531,261)),FBox(FVector(-85,360,0),FVector(90,531,200)), // the stair, and the hatch under it
+				FBox(FVector(-60,435,290),FVector(240,531,390)),FBox(FVector(-140,435,290),FVector(-50,531,490)), // the well it comes up through, and its head
+				FBox(FVector(-360,-490,290),FVector(-280,-318,480)),FBox(FVector(-337,-464,0),FVector(-303,-430,261)), // the chimney upstairs, the pipe of the generator below
+				FBox(FVector(300,-65,0),FVector(401,65,210)),FBox(FVector(-50,-235,0),FVector(52,-85,210)),FBox(FVector(166,-235,0),FVector(268,-85,210)), // where each door turns, and before it
+				FBox(FVector(-178,28,0),FVector(-30,122,210)),FBox(FVector(-56,-130,290),FVector(46,20,500)),
+				FBox(FVector(-10,441,-450),FVector(240,531,-175)),FBox(FVector(180,-300,-450),FVector(310,300,-175)), // the stair of the cellar and the bare rock
+				FBox(FVector(-65,418,-450),FVector(-35,448,-175)),FBox(FVector(-65,185,-450),FVector(-35,215,-175)),FBox(FVector(-65,-145,-450),FVector(-35,-115,-175)), // its posts
 				FBox(FVector(-470,-50,-450),FVector(-210,210,-200))}; // the chess table
-			P.Leaves={FLeaf{"PlayerHouseDoor",FVector(410,47.5,0),0,100,95}};
+			P.Leaves={FLeaf{"PlayerHouseDoor",FVector(413,47.5,0),0,100,95},FLeaf{"HouseInnerDoor",FVector(-33,-145,0),90,-100,81},FLeaf{"HouseInnerDoor",FVector(183,-145,0),90,-100,81},
+				FLeaf{"HouseInnerDoor",FVector(-90,117,0),0,-100,81},FLeaf{"HouseInnerDoor",FVector(-39,-40,290),90,-100,81}};
 			P.bCellar=true;
-			P.Hatch=FHole{FVector(-25,486,0),75,FVector(215,486,-450),-90};
+			P.Hatch=FHole{FVector(-25,486,0),75,FVector(238,466,-450),-90};
 			P.Trap=FHole{FVector(0,486,-170),150,FVector(90,400,0),-90};
 			P.Fire=FVector(-358,-427,-450);
 			P.Chess=FVector(-340,80,-450);
-			P.Lamp=FVector(100,330,-176);
+			P.Lamps={FVector(100,-60,-175),FVector(-340,80,-181)};
 			return P;
 		}();
 		return bBig?Large:Small;
@@ -104,6 +110,23 @@ FVector UGenesisSession::HouseMiddle(FVector Where,float Heading,bool bBig)
 double UGenesisSession::HouseWide(bool bBig) {return WWHouse::Of(bBig).Wide;}
 double UGenesisSession::HouseRidge(bool bBig) {return WWHouse::Of(bBig).Ridge;}
 FVector UGenesisSession::HouseChimney(const FGXUnit& U,bool bBelow) {const auto& Its=WWHouse::Of(U);return WWHouse::World(U,bBelow&&Its.bCellar?Its.Pot:Its.Chimney);}
+// A cable that joins what stands in the house, or in its cellar, to something outside does not run through walls and ground: it ends at the knob on the wall,
+// and within the house it goes up behind the boards. In is where it is seen to do so, one for each end; zero: it hangs free.
+void UGenesisSession::WireEnds(const FGXUnit& A,const FGXUnit& B,FVector& P,FVector& Q,FVector* In) const
+{
+	P=Hook(A);Q=Hook(B);
+	auto Home=[&](const FGXUnit& U)->const FGXUnit*
+	{
+		if (UGenesisSave::Laid(U.Kind)||U.Kind=="PlayerHouse") return nullptr;
+		for (const auto& H:S->Units) if (H.Big&&H.Kind=="PlayerHouse"&&FVector::DistSquared2D(H.Pos,U.Pos)<900.*900&&InRoom(H,U.Pos+FVector(0,0,20))) return &H;
+		return nullptr;
+	};
+	const FGXUnit *HA=Home(A),*HB=Home(B);
+	if (In) {In[0]=HA&&HA!=HB?P:FVector::ZeroVector;In[1]=HB&&HA!=HB?Q:FVector::ZeroVector;}
+	if (HA==HB) return;
+	if (HA) P=WWHouse::World(*HA,WWHouse::Of(*HA).Knob);
+	if (HB) Q=WWHouse::World(*HB,WWHouse::Of(*HB).Knob);
+}
 bool UGenesisSession::HouseHolds(FVector Where,float Heading,FVector P,double More,bool bBig)
 {
 	const auto& Its=WWHouse::Of(bBig);
@@ -227,7 +250,8 @@ void UGenesisSession::Hang(const FGXUnit& U,FGXVisual& V)
 		return;
 	}
 	if (auto* Under=Put("BigHouseCellar",FVector::ZeroVector,true)) Under->ComponentTags.Add("Shell");
-	HouseLamp(Put("HangLamp",Its.Lamp,false),"Cellar"); // no day comes in there: one lamp is the house's own, and burns while somebody is below
+	for (const FVector& At:Its.Lamps) HouseLamp(Put("HangLamp",At,false),"Cellar"); // no day comes in there: these are the house's own, and burn while somebody is below
+	Put("BigHouseThings",FVector::ZeroVector,true);Put("BigHouseCellarThings",FVector::ZeroVector,true); // what it is furnished with
 	V.Leaves.Reset();V.Ajar.Reset();
 	for (int32 I=0;I<Its.Leaves.Num();I++)
 	{

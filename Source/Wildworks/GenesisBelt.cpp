@@ -605,7 +605,9 @@ void UGenesisSession::SpawnLink(FGXLink& L)
 	if (L.Kind=="Wire")
 	{
 		// It hangs: the longer the span, the deeper, but never into the ground a pole keeps it from.
-		const FVector P=Hook(U),Q=Hook(W);
+		FVector P,Q,Inside[2];
+		WireEnds(U,W,P,Q,Inside);
+		for (const FVector& From:Inside) if (!From.IsZero()) GXBend(A,Model("WireSeg"),From,FVector(0,0,45),From+FVector(0,0,45),FVector(0,0,45)); // indoors it goes up into the boards
 		const double Far=FVector::Dist(P,Q),Sag=FMath::Min(Far*.05,120.);
 		L.Length=Far;
 		const int32 N=FMath::Clamp(FMath::CeilToInt32(Far/220),2,16);

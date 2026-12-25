@@ -797,6 +797,31 @@ public:
 	struct FGXPort{int32 At;bool Out;int32 N;FVector Pos,Way;bool Open;bool Fits;}; // At: in S->Units. Fits: a click may choose it now
 	TArray<FGXPort> Ports;
 	int32 PortHot=-1; // the one a click would take
+	// What a thing that carries power could be wired to from where it is held.
+	enum class EGXWired:uint8 {Fits,Full,Barred,Far};
+	struct FGXReached{int32 At;double Long,Most;EGXWired How;FString Met;}; // At: in S->Units. Long, Most: cm. Met: what stands in the way of the cable
+	TArray<FGXReached> Reached; // the nearest first
+	TArray<double> ReachRim; // how high the ground is along the edge of the reach, all the way round
+	FVector ReachOf=FVector::ZeroVector;FName ReachKind;double ReachAt=-1;
+	static double WireMost(FName A,FName B) {return A=="Tower"&&B=="Tower"?10000:3000;}
+	void FindReach(const FGXUnit& Of);
+	FString ReachSays() const;
+	// Taking down from afar (GenesisWreck.cpp).
+	struct FGXDoomed{int32 Id=0;bool bPlan=false,bLink=false;FName Kind;int32 From=0,To=0,Out=0,In=0;TWeakObjectPtr<AStaticMeshActor> Shell;}; // Id: of the building or plan. A belt or a wire has none and is known by its ends
+	static constexpr double WreckReach=10000;static constexpr int32 WreckMost=50;
+	bool bWreck=false;
+	float Wrecking=0; // seconds the button has been held
+	FGXDoomed WreckAim;TArray<FGXDoomed> Doomed; // what is looked at, and what is marked
+	bool WreckKey(int32 Key);
+	void WreckTick(float Dt);
+	void StopWreck();
+	FGXDoomed AimWreck();
+	int32 WreckAt(const FGXDoomed& X) const; // where it is now, in S->Units, S->Sites or S->Links
+	void Redden(FGXDoomed& X);
+	TArray<FWWStack> WreckGives(const FGXDoomed& X) const;
+	int32 WreckNow();
+	void DrawWreck(AWWHUD& H,float W,float K);
+	void WreckTest();
 	int32 StartGate=-1;bool StartOut=true; // the gate that was chosen first
 	void FindPorts(FVector Eye);
 	void AimPort(FVector Eye,FVector Way);

@@ -329,6 +329,7 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
 		Box(W/2-2,538,4,4,Text);
 		FString Msg;
 		if(!Planning())DrawSites(H,W,K);
+		if(bWreck)DrawWreck(H,W,K);
 		if(!Planning()&&(C->bBuild||S->Sites.IsValidIndex(Plot)))DrawBuildBar(H,W,K);
 		else if(Items.IsValidIndex(Pickup)&&Pending!="Grab")
 		{

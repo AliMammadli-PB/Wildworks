@@ -3,7 +3,7 @@ import unreal as u
 from pathlib import Path
 root=Path(__file__).resolve().parents[1]/'Art/genesis'
 tasks=[]
-for f in [root/'FieldKit.gltf',*root.glob('*.wav')]:
+for f in [root/'FieldKit.gltf',*(w for w in root.glob('*.wav') if w.stem!='Wind')]:   # the wind is a recording now: real_import.py
     t=u.AssetImportTask()
     t.filename,t.destination_path=str(f),'/Game/Genesis'
     t.automated=t.replace_existing=t.save=True

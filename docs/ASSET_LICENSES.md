@@ -161,6 +161,7 @@ touches or was asked to touch. This file states facts found; it is not legal adv
 - Poly Haven models: cross_pein_hammer, bench_vice_01, wooden_crate_02, cement_bag, wooden_bucket_01, barrel_03, metal_jerrycan_green, compost_bag_02, classic_laptop, dry_branches_medium_01, namaqualand_rocks_01, namaqualand_boulder_03, namaqualand_boulder_04, boulder_01, and the bark of fir_tree_01.
 - Poly Haven surfaces: clay_plaster, bark_brown_02, weathered_brown_planks. ambientCG surfaces: LeafSet001, Rope001, ThatchedRoof001A, TreeEnd001, Clay005.
 - The wreck and what lies on the beach (`island.py`): Poly Haven models lifebuoy, life_jacket, plastic_container, barrel_03, wooden_crate_02, dead_tree_trunk, dead_quiver_trunk, dry_branches_medium_01; surfaces rusty_metal_04, rusty_metal_05, weathered_planks; Rope001. The ship and the containers are our own; the name on the hull is drawn with DejaVu Sans Bold.
+- `GX_Buoy` and `GX_Flotsam3` (`island.py`, 2026-12-25), Poly Haven models, CC0: [ocean_buoy](https://polyhaven.com/a/ocean_buoy), [plastic_crate_02](https://polyhaven.com/a/plastic_crate_02), [plastic_jerrycan](https://polyhaven.com/a/plastic_jerrycan) (the worn label on it is part of its texture), [oil_tin](https://polyhaven.com/a/oil_tin); the boards are weathered_planks.
 - The beds of the far biomes (`island.py`): Poly Haven models namaqualand_boulder_02, _04, _05, namaqualand_rocks_01; surfaces sand_01, mud_cracked_dry_03, brown_mud_03, clay_plaster; the crystals are our own.
 - Rock, coast, fen and wood floor (`Art/blender/nature.py`): Poly Haven models coastal_cliff_01, _02, _04, namaqualand_cliff_02, coast_rocks_03, _05, coast_land_rocks_02, _03, sand_rocks_small_01, pine_roots, root_cluster_02, bark_debris_01, fern_02, moss_01, shrub_sorrel_01, weed_plant_02, dry_branches_medium_01; LeafSet001. Reeds, tussock and dead trees are our own.
 - The island's ground (`Art/island/surfaces`, made by `Tools/ground_surfaces.py`): 19 surfaces from Poly Haven, and Ground037, Ground055S and Ground080 from ambientCG, named as there; all CC0. The grains of sand are our own (`Tools/island_surfaces.py`).
@@ -308,6 +309,12 @@ Voices that were tried. Up to 0.9.0 the game had others (Piper `fahrettin`, Koko
   - LoopWindmill: "MACHAntq-WINDMILL_Windmill turning and creaking_CS_USC", https://archive.org/details/SSE_Library_MACHINES
   - LoopDrone: "R29-06-Mechanical Machine Constant High-Speed Running", https://archive.org/details/Red_Library_Machines_2
   - LoopServer: "MACHHvac_Loud exhaust fan in large interior space_CS_USC", https://archive.org/details/SSE_Library_MACHINES
+  - Fire: "R09-67-Small Crackling Fire", https://archive.org/details/Red_Library_Fire
+  - Wind: "WIND_Steady wind_CS_USC", https://archive.org/details/SSE_Library_WIND
+  - owl: "R01-27-Great Horned Owl Hoot", https://archive.org/details/Red_Library_Animals_Birds
+  - pick_stone: "R26-21-Metal Hand Tools on Stone", https://archive.org/details/Red_Library_Tools
+  - pick_stone: "R29-01-Dig Tunnel with Pick and Shovel", https://archive.org/details/Red_Library_Tools
+- Fire, Wind, owl and pick_stone were added on 2026-12-25, their licence read on that day. Fire and Wind replace the loops made of noise (`Tools/camp_audio.py`, `Tools/genesis_audio.py`) in `/Game/Genesis`.
 
 ## 0.6.0
 - Tank, booster pump, fusion reactor, molecular assembler, forest capsule and their icons: our own, `Art/blender/factory.py`.

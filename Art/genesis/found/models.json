@@ -45,6 +45,8 @@
  "Driftwood3": {"place": "Beach", "bump": "none", "axe": false, "triangles": 5195},
  "Flotsam1": {"place": "Beach", "bump": "none", "axe": false, "triangles": 11194},
  "Flotsam2": {"place": "Beach", "bump": "none", "axe": false, "triangles": 14535},
+ "Flotsam3": {"place": "Beach", "bump": "none", "axe": false, "triangles": 16046},
+ "Buoy": {"place": "Beach", "bump": "block", "axe": false, "note": "lies on its side, 28 cm in the sand; 267 cm long", "triangles": 12240},
  "OutcropClay": {"place": "clay beds", "bump": "block", "axe": false, "note": "cut side to +X; rim 26 cm under the ground", "triangles": 57632},
  "OutcropSand": {"place": "dry land", "bump": "block", "axe": false, "note": "3 m wide, 59 cm high, small stones round its foot", "triangles": 24492},
  "OutcropSulfur": {"place": "mountain slope, dry pan", "bump": "block", "axe": false, "note": "266 x 237, 104 cm over the ground, 25 cm in it", "triangles": 16086},

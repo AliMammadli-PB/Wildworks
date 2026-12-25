@@ -92,7 +92,8 @@ void AWWResourceNode::BeginPlay()
 	}
 	HitsLeft = Hits;
 	// Made by Tools/chop_audio.py. A set that is missing is silent, not an error.
-	HitSounds = RequiredTool == EWWTool::Axe ? WWLoadSounds(TEXT("chop_hit"), 20) : Item == "Clay" ? WWLoadSounds(TEXT("nox_mud_jump"), 5) : Item == "Sand" ? WWLoadSounds(TEXT("nox_sand_jump"), 8) : WWLoadSounds(TEXT("impact_mining"), 5);
+	HitSounds = RequiredTool == EWWTool::Axe ? WWLoadSounds(TEXT("chop_hit"), 20) : Item == "Clay" ? WWLoadSounds(TEXT("nox_mud_jump"), 5) : Item == "Sand" ? WWLoadSounds(TEXT("nox_sand_jump"), 8) : WWLoadSounds(TEXT("pick_stone"), 7);
+	if (HitSounds.IsEmpty() && RequiredTool != EWWTool::Axe && Item != "Clay" && Item != "Sand") HitSounds = WWLoadSounds(TEXT("impact_mining"), 5);
 	BarkSounds = WWLoadSounds(TEXT("chop_bark"), 4);
 	CrackSounds = WWLoadSounds(TEXT("chop_crack"), 4);
 	BranchSounds = WWLoadSounds(TEXT("chop_branch"), 6);

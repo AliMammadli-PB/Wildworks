@@ -35,6 +35,7 @@ MODELS = {
     "medical_box": "1k", "metal_stool_01": "1k",   # the wagon of the ice station (Art/blender/icecabin.py)
     "barrel_stove": "2k", "old_bed_frame": "1k", "pot_enamel_01": "1k", "vintage_oil_lamp": "1k", "wooden_bucket_02": "1k", "wicker_basket_01": "1k",   # the house on the lake (Art/blender/lakehouse.py)
     "painted_wooden_chair_02": "1k", "vintage_radio_transceiver": "2k", "industrial_wall_lamp": "1k", "vintage_binocular": "1k",
+    "ocean_buoy": "2k", "plastic_crate_02": "1k", "plastic_jerrycan": "1k", "oil_tin": "1k",   # what the sea brought (Art/blender/island.py)
     "rubber_boots": "1k", "garden_gloves_01": "1k", "shrub_sorrel_01": "1k", "weed_plant_02": "1k", "searsia_lucida": "1k", "searsia_burchellii": "1k",
 }
 TEXTURES = {"aerial_sand": "2k", "gravelly_sand": "2k", "forrest_ground_01": "2k", "forest_ground_04": "2k", "forest_leaves_04": "2k", "rock_face_03": "2k", "snow_02": "2k",
@@ -46,6 +47,8 @@ TEXTURES = {"aerial_sand": "2k", "gravelly_sand": "2k", "forrest_ground_01": "2k
     "rusty_metal_04": "2k", "rusty_metal_05": "2k", "rust_coarse_01": "1k", "weathered_planks": "1k", "sand_01": "1k", "mud_cracked_dry_03": "1k", "brown_mud_03": "1k",
     # Art/blender/film.py
     "brown_leather": "1k", "rough_linen": "1k", "rock_pitted_mossy": "1k",
+    # the shore cliffs seen near by, for the next round of Tools/stone.py
+    "dark_rock_02": "2k",
     # the bed of the stream (Tools/vale_stream.py)
     "ganges_river_pebbles": "2k"}
 

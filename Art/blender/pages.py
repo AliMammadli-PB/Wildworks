@@ -80,6 +80,7 @@ def turn(f, jpg): # one model onto the tall picture; False if it has nothing tha
         uv /= (glow.N, H); views[a['bufferView']][o:o + a['count'] * 8] = uv.astype('<f4').tobytes()
         if 'min' in a: a['min'], a['max'] = uv.min(0).tolist(), uv.max(0).tolist()
     for m in M: # the picture, if the file carries one
+        j['materials'][m].setdefault('pbrMetallicRoughness', {})['roughnessFactor'] = .26   # a screen that does not catch half the sky
         t = j['materials'][m].get('emissiveTexture') or j['materials'][m].get('pbrMetallicRoughness', {}).get('baseColorTexture')
         if t: im = j['images'][j['textures'][t['index']]['source']]; im['mimeType'] = 'image/jpeg'; views[im['bufferView']] = bytearray(jpg)
     out = bytearray()

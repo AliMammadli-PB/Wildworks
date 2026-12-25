@@ -76,6 +76,7 @@ struct FGXUnit
 	UPROPERTY() bool Held = false; // GENESIS has stopped it: Rein
 	bool Live = false;
 	bool Busy = false; // it did something in the last step
+	int32 Gone = 0, Sent = 0; // how many things it has put on a belt since the game was opened, and by which of its ways the last one went
 	float Calm = 1; // a turbine: what its neighbours leave of the wind. A trap: how little the machines near by frighten the game away
 	float Demand = 0, Supply = 0, Stored = 0; // of its grid
 	int32 Circuit = -1;

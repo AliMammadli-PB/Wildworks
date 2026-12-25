@@ -31,8 +31,9 @@ for a in found:
     if kind_of(a) != 'Texture2D' or str(a.asset_name).startswith(('Stain_', 'GlowRest')): continue
     kind = next((k for k in ('Color', 'Normal', 'ORM', 'Mask') if str(a.asset_name).endswith('_' + k)), None)
     if not kind: u.log_warning(f'WW works: a picture that nobody asked for: {a.asset_name}'); continue
-    x = pic[str(a.asset_name)] = a.get_asset(); x.set_editor_property('srgb', kind == 'Color')   # the importer turns the green of a normal map by itself; it must not be turned twice
-    x.set_editor_property('compression_settings', {'Normal': u.TextureCompressionSettings.TC_NORMALMAP, 'ORM': u.TextureCompressionSettings.TC_MASKS, 'Mask': u.TextureCompressionSettings.TC_MASKS}.get(kind, u.TextureCompressionSettings.TC_DEFAULT)); eal.save_loaded_asset(x, False)
+    x, want = a.get_asset(), {'Normal': u.TextureCompressionSettings.TC_NORMALMAP, 'ORM': u.TextureCompressionSettings.TC_MASKS, 'Mask': u.TextureCompressionSettings.TC_MASKS}.get(kind, u.TextureCompressionSettings.TC_DEFAULT); pic[str(a.asset_name)] = x
+    if x.get_editor_property('srgb') == (kind == 'Color') and x.get_editor_property('compression_settings') == want: continue   # right already: to build them all again took 6 GB at a stroke
+    x.set_editor_property('srgb', kind == 'Color'); x.set_editor_property('compression_settings', want); eal.save_loaded_asset(x, False)   # the importer turns the green of a normal map by itself; it must not be turned twice
 KIND = {'Color': u.MaterialSamplerType.SAMPLERTYPE_COLOR, 'Normal': u.MaterialSamplerType.SAMPLERTYPE_NORMAL, 'ORM': u.MaterialSamplerType.SAMPLERTYPE_MASKS, 'Mask': u.MaterialSamplerType.SAMPLERTYPE_MASKS}
 def grained(f):   # a model with the number of a grain in its colour and a second UV for it (Art/blender/steel.py)
     with f.open('rb') as b: b.seek(12); n = int.from_bytes(b.read(4), 'little'); b.read(4); model = json.loads(b.read(n))
@@ -117,7 +118,8 @@ arms = {f'Big{part}{side}' for part in ('Turret', 'Arm', 'Fore', 'Grip', 'Held')
 lamps = 'Ready', 'Run', 'Beacon'
 gen = {name + part for name, parts in (('Battery', ('Fan', 'Ready', *(f'Charge{i}' for i in range(1, 6)))), ('BatteryS', ('FanA', 'FanB', 'Ready', *(f'Charge{i}' for i in range(1, 6)))), ('FuelGen', ('FanA', 'FanB', 'Wheel', 'Flap', *lamps)), ('CoalGen', ('Fan', 'Wheel', *lamps)), ('BioGen', ('Fan', 'Wheel', *lamps)), ('Fusion', ('Fan', *lamps)),
     ('Synth', ('Head', 'FanA', 'FanB', 'Glass', *lamps[:2])), ('Server', ('Carriage', 'FanA', 'FanB', 'FanC', 'FanD', 'Glass', *lamps[:2])), ('Refinery', ('Wheel', 'Fan', *lamps[:2])), ('OilRig', ('Crank', 'Arms', 'Beam', 'Rod', *lamps[:2])),
-    ('Pump', ('Shaft', 'Fan', *lamps[:2])), ('Tank', ('Pointer', *lamps[:2])), ('Wind', ('Rotor', *lamps))) for part in parts}   # what turns, lifts and shines on the big power plants
+    ('Pump', ('Shaft', 'Fan', *lamps[:2])), ('Tank', ('Pointer', *lamps[:2])), ('Wind', ('Rotor', *lamps)),
+    ('Split', ('Arm', *lamps[:2])), ('Merge', ('RollL', 'RollR', *lamps[:2])), ('Sort', lamps[:2]), ('Tank', ('Level',)), ('Booster', ('Shaft', *lamps[:2])), ('Port', ('Lift', *lamps[:2])), ('Wood', ('Crane', 'Saw', *lamps[:2]))) for part in parts}   # what turns, lifts and shines on the big power plants
 kin = {'MinerWheel', 'PressRam', 'PressGuard', 'PressNewRam', 'PressNewGuard', 'SmelterStream', 'SmelterBars', 'SmelterGate', 'AssemblerBigCell'} | arms | gen   # cut out of another model and wearing its sheet
 names = [f.stem[3:] for f, where in files if where == works and f.stem[3:] not in kin]; mother = material(names[0], works) if names else None
 rich = {f.stem[3:] for f, where in files if where == works and grained(f)}; finer = material(names[0], works, grain=skin()) if rich else None   # the sheet of a machine of twelve metres is coarse from near: these have the grain over it
@@ -131,6 +133,7 @@ no_touch = {'Drill', 'MinerHead', 'MinerAuger', 'MinerWheel', 'PressRam', 'Press
 sms, n = u.get_editor_subsystem(u.StaticMeshEditorSubsystem), 0
 for a in found:
     if kind_of(a) != 'StaticMesh': continue
+    if n % 4 == 3: u.SystemLibrary.execute_console_command(None, 'obj gc')
     mesh = a.get_asset(); short = mesh.get_name()[3:]; n += 1; belt = short.startswith('Belt'); s = sms.get_nanite_settings(mesh)
     if not belt and s.enabled and mesh.get_num_triangles(0) <= 3000: # fresh from the importer it is Nanite already, and what is counted is its small stand-in: the batteries stayed plain
         s.enabled = False; sms.set_nanite_settings(mesh, s, apply_changes=True)

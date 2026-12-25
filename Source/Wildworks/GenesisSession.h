@@ -312,6 +312,7 @@ public:
 	// GenesisWild.cpp: the wide valley round the first wood, what lives in it, hunger, and what the crew left there.
 	void WildTick(float Dt);
 	void FindWild();
+	void SitDown();
 	int32 Herd() const {return FMath::RoundToInt32(14+34*(S->Air-15)/85);} // animals the valley's air keeps
 	// GenesisMeal.cpp: what is eaten, how it looks in the hand, and what roasts over a fire.
 	struct FGXMeal{FName Item;float Food,Health;FName Held[3];float Grip,Face;}; // the model before the first bite, after it, after the second; how far up it is held, cm; its turn, so that the bites are seen
@@ -1196,7 +1197,7 @@ public:
 	UPROPERTY() TArray<TObjectPtr<UInstancedStaticMeshComponent>> Wings;
 	bool FlockOut[5]={};
 	FVector GullAt=FVector::ZeroVector;
-	float GullRest=0,DuckRest=6,FishIn=2,FrogIn=5,LizardIn=2,CricketIn=1,Strolled=0,NextFlush=5000,BellyIn=20,CoughIn=2,RoomClock=0,Fumes=0; // Fumes: how thick the smoke stands in the house, 0 to 1
+	float GullRest=0,DuckRest=6,FishIn=2,FrogIn=5,OwlIn=40,LizardIn=2,CricketIn=1,Strolled=0,NextFlush=5000,BellyIn=20,CoughIn=2,RoomClock=0,Fumes=0; // Fumes: how thick the smoke stands in the house, 0 to 1
 	bool bShut=false,bSooty=false,bScented=false;
 	bool LifeReady();
 	int32 Flying(int32 Kind) const;

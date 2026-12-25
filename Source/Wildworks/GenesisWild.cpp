@@ -23,6 +23,7 @@
 #include "Misc/Paths.h"
 #include "Misc/ScopeExit.h"
 #include "Sound/SoundBase.h"
+#include "UObject/ObjectKey.h"
 #include "UObject/UObjectIterator.h"
 #define GX(A,E,T) Tr(TEXT(A),TEXT(E),TEXT(T))
 
@@ -33,6 +34,22 @@ static const TCHAR* GXVale=TEXT("Genesis_FirVale");
 // The island has hundreds of handfuls of plants: only the ones that reach this far are asked for theirs. Their boxes tell, height aside.
 static bool Close(const UInstancedStaticMeshComponent* T,FVector P,double Reach) {return FBox2D(FVector2D(T->Bounds.GetBox().Min),FVector2D(T->Bounds.GetBox().Max)).ComputeSquaredDistanceToPoint(FVector2D(P))<=Reach*Reach;}
 
+// The same, by where its plants stand and not by the box the engine keeps for it: that one can lag behind while a handful is put in order.
+// Plants shrink and come back but never move, so this is worked out once, and again when their number changes.
+static bool PatchNear(const UInstancedStaticMeshComponent* T,FVector P,double Reach)
+{
+	struct FGXPatch{int32 Count=-1;FBox2D Box{ForceInit};};
+	static TMap<TObjectKey<UInstancedStaticMeshComponent>,FGXPatch> Patches;
+	if (Patches.Num()>1200) for (auto It=Patches.CreateIterator();It;++It) if (!It.Key().ResolveObjectPtr()) It.RemoveCurrent();
+	auto& Patch=Patches.FindOrAdd(TObjectKey<UInstancedStaticMeshComponent>(T));
+	if (const int32 Count=T->GetInstanceCount();Patch.Count!=Count)
+	{
+		Patch.Count=Count;Patch.Box=FBox2D(ForceInit);
+		for (int32 I=0;I<Count;I++) if (FTransform X;T->GetInstanceTransform(I,X,true)) Patch.Box+=FVector2D(X.GetLocation());
+	}
+	return Patch.Box.bIsValid&&Patch.Box.ComputeSquaredDistanceToPoint(FVector2D(P))<=Reach*Reach;
+}
+
 // The painted young trees within Reach, counted one by one. Asked for a sphere, a handful that is being put in order again does not know of all
 // it has, and that is so each time one of them has been taken out: he walked through saplings that did not stir, and the axe went past them.
 static void Sprouts(const TArray<TWeakObjectPtr<UInstancedStaticMeshComponent>>& Of,FVector P,double Reach,TFunctionRef<void(UInstancedStaticMeshComponent*,int32,const FTransform&)> Do)
@@ -40,7 +57,7 @@ static void Sprouts(const TArray<TWeakObjectPtr<UInstancedStaticMeshComponent>>&
 	for (const auto& Weak:Of)
 	{
 		auto* T=Weak.Get();
-		if (!T||!Close(T,P,Reach)||!T->GetStaticMesh()||!WWYoung(T->GetStaticMesh()->GetPathName())) continue;
+		if (!T||!T->GetStaticMesh()||!WWYoung(T->GetStaticMesh()->GetPathName())||!PatchNear(T,P,Reach)) continue;
 		for (int32 I=0;I<T->GetInstanceCount();I++) if (FTransform X;T->GetInstanceTransform(I,X,true)&&FVector::DistSquared2D(X.GetLocation(),P)<Reach*Reach) Do(T,I,X);
 	}
 }
@@ -141,7 +158,7 @@ void UGenesisSession::MakeWay()
 		const int32 Steps=FMath::CeilToInt32(2*Ends/Wide);
 		for (int32 I=0;I<=Steps;I++) {const double Off=-Ends+2*Ends*I/Steps;ClearWood(U.Pos+Lies.RotateVector(FVector(Box.Origin.X+(bAlong?Off:0),Box.Origin.Y+(bAlong?0:Off),0)),Wide*1.3);}
 	}
-	else ClearWood(U.Pos,U.Kind=="Container"||(U.Big&&Large(U.Kind))?270:S->Def(U.Kind)->Power!=0||U.Kind=="Chest"||U.Kind=="Base"||U.Kind=="Floor"||U.Kind=="Bed"||U.Kind=="Bench"||U.Kind=="Kiln"?120:40);
+	else ClearWood(U.Pos,U.Kind=="Container"||(U.Big&&Large(U.Kind)&&!UGenesisSave::Relay(U.Kind))?270:S->Def(U.Kind)->Power!=0||U.Kind=="Chest"||U.Kind=="Base"||U.Kind=="Floor"||U.Kind=="Bed"||U.Kind=="Bench"||U.Kind=="Kiln"?120:40);
 	for (int32 J=0;J<Lines.Num()&&J<S->Links.Num();J++)
 		if (UGenesisSave::Laid(S->Links[J].Kind)) for (int32 I=0;I<Lines[J].Path.Num();I+=2) ClearWood(Lines[J].Path[I],60);
 }
@@ -243,7 +260,7 @@ void UGenesisSession::Bend(float Dt)
 			if (!Posts||!M->GetStaticMesh()||!WWYoung(M->GetStaticMesh()->GetPathName())||T.GetScale3D().GetAbsMax()<.005) return;
 			if (FVector::DistSquared2D(T.GetLocation(),Me)>130*130||FMath::Abs(T.GetLocation().Z-Me.Z)>150) return;
 			if (A&&Bends.ContainsByPredicate([&](const FGXBend& X){return X.One==A;})) return;
-			if (Bends.Num()>=12) // what still swings behind him makes way for the one before him
+			if (Bends.Num()>=24) // what still swings behind him makes way for the one before him
 			{
 				int32 Last=-1;double Most=130*130;
 				for (int32 J=0;J<Bends.Num();J++) if (const double D=FVector::DistSquared2D(Bends[J].Was.GetLocation(),Me);!Bends[J].bHeld&&D>Most) {Most=D;Last=J;}
@@ -277,7 +294,9 @@ void UGenesisSession::Bend(float Dt)
 		auto* Loose=X.Model.Get();
 		if (!Loose||(!X.From.IsValid()&&!X.One.IsValid())) {if (Loose) Loose->DestroyComponent();Bends.RemoveAtSwap(I);continue;}
 		const FVector2D D(X.Was.GetLocation()-Me);
-		const double Off=D.Size(),Reach=40;
+		// It is met by its branches first. Asked for the bare stem, he walked through a crown as wide as himself and it did not stir.
+		const FVector Crown=Loose->GetStaticMesh()?Loose->GetStaticMesh()->GetBounds().BoxExtent*X.Was.GetScale3D().GetAbs():FVector::ZeroVector;
+		const double Off=D.Size(),Reach=FMath::Clamp(C->GetCapsuleComponent()->GetScaledCapsuleRadius()+.55*FMath::Min(Crown.X,Crown.Y),40.,80.);
 		if (Off<Reach&&!X.bHeld)
 		{
 			// It goes ahead of the body and out to the side it stands on, and keeps to that way until the body is past.
@@ -291,7 +310,7 @@ void UGenesisSession::Bend(float Dt)
 		if (X.bHeld)
 		{
 			// So far along its way, at the height of the chest, that the stem lies against the body.
-			const double Along=D|X.Way,Out=FMath::Clamp(-Along+FMath::Sqrt(FMath::Max(0.,Along*Along+Reach*Reach-Off*Off)),0.,72.);
+			const double Along=D|X.Way,Out=FMath::Clamp(-Along+FMath::Sqrt(FMath::Max(0.,Along*Along+Reach*Reach-Off*Off)),0.,FMath::Max(72.,Reach));
 			const FVector2D Next=FMath::Vector2DInterpTo(X.At,X.Way*Out,Dt,16);
 			X.Speed=FMath::Lerp(X.Speed,(Next-X.At)/FMath::Max(Dt,.001f),.4);X.At=Next;
 		}
@@ -466,6 +485,84 @@ void UGenesisSession::FindClay()
 		}
 	}
 	UE_LOG(LogTemp,Display,TEXT("GENESIS clay: %d banks, the nearest %.0f m from the camp"),ClayAt.Num(),ClayAt.IsEmpty()?-1.:FVector::Dist2D(ClayAt[0],Origin)/100);
+}
+
+// The vale's brook was dug after its wood had been painted, and what stood on its banks hung over them: ferns a metre up, a fir, three boulders. Each
+// goes down onto its own ground once, before anybody sees it. Measured like GroundTest measures: on the land, or on the bed laid over it.
+void UGenesisSession::SitDown()
+{
+	auto* Isle=AWWIsland::Of(C);
+	if (Slot!=GXVale||!Isle) return;
+	const double Begun=FPlatformTime::Seconds();
+	int32 Asked=0,Sunk=0;double Most=0;
+	for (const auto& Weak:AWWStream::All(C))
+	{
+		const auto* Brook=Weak.Get();
+		if (!Brook||Brook->Path.IsEmpty()||FMath::Abs(Brook->Path[0].X)>40000||FMath::Abs(Brook->Path[0].Y)>40000) continue; // the vale's own: the rivers of the island were there before their plants
+		FBox2D Strip(ForceInit);
+		for (const FVector4& Q:Brook->Path) Strip+=FVector2D(Q.X,Q.Y);
+		Strip=Strip.ExpandBy(900);
+		TArray<UStaticMeshComponent*> Beds;
+		TInlineComponentArray<UStaticMeshComponent*> Sheets1;
+		Brook->GetComponents(Sheets1);
+		for (auto* One:Sheets1) if (One->ComponentHasTag("StreamBed")) Beds.Add(One);
+		auto Under=[&](FVector P)
+		{
+			double Z=P.Z;
+			if (!Isle->Ground(P.X,P.Y,Z)) return P.Z;
+			for (auto* One:Beds) if (const FBox Of=One->Bounds.GetBox();P.X>Of.Min.X&&P.X<Of.Max.X&&P.Y>Of.Min.Y&&P.Y<Of.Max.Y)
+				if (FHitResult Hit;One->LineTraceComponent(Hit,FVector(P.X,P.Y,Of.Max.Z+100),FVector(P.X,P.Y,Of.Min.Z-100),FCollisionQueryParams(NAME_None,true))) Z=FMath::Max(Z,double(Hit.ImpactPoint.Z));
+			return Z;
+		};
+		// How far the lowest of five places of its foot is over the ground. A trunk stands on its own origin, its branches may hang lower.
+		auto Hangs1=[&](const UStaticMesh* Look,const FTransform& At)
+		{
+			const FBox Box=Look->GetBoundingBox();
+			const FVector Mid=Box.GetCenter(),Half1=Box.GetExtent();
+			const FString Its=Look->GetName();
+			if (!Its.Contains(TEXT("Rock"))&&!Its.Contains(TEXT("Stone"))&&Half1.Z>75&&Box.Min.Z>-Half1.Z*.5) return At.GetLocation().Z-Under(At.GetLocation())+12*FMath::Min(At.GetScale3D().Z,2.);
+			double Least=1e9;
+			for (const FVector2D& Rim:{FVector2D(0,0),FVector2D(1,0),FVector2D(-1,0),FVector2D(0,1),FVector2D(0,-1)})
+			{
+				const FVector P=At.TransformPosition(FVector(Mid.X+Rim.X*Half1.X*.5,Mid.Y+Rim.Y*Half1.Y*.5,Box.Min.Z));
+				Least=FMath::Min(Least,P.Z-Under(P));
+				if (Least<8) break;
+			}
+			return Least;
+		};
+		auto Beside=[&](const FVector& P) {return Strip.IsInside(FVector2D(P))&&Brook->By(P,700);};
+		for (TObjectIterator<UInstancedStaticMeshComponent> T;T;++T)
+		{
+			const UStaticMesh* Look=T->GetStaticMesh();
+			if (T->GetWorld()!=C->GetWorld()||!Look||!T->IsRegistered()||!T->GetOwner()||!T->GetOwner()->GetClass()->GetName().Contains(TEXT("InstancedFoliage"))) continue;
+			for (int32 I=0;I<T->GetInstanceCount();I++)
+			{
+				FTransform At;
+				if (!T->GetInstanceTransform(I,At,true)||At.GetScale3D().GetAbsMax()<.005||!Beside(At.GetLocation())) continue;
+				Asked++;
+				const double Off=Hangs1(Look,At);
+				if (Off<8||Off>200) continue; // more than that is no plant on a bank
+				At.AddToTranslation(FVector(0,0,-Off));
+				T->UpdateInstanceTransform(I,At,true,true,true);
+				Sunk++;Most=FMath::Max(Most,Off);
+			}
+		}
+		for (TActorIterator<AStaticMeshActor> A(C->GetWorld());A;++A)
+		{
+			auto* M=A->GetStaticMeshComponent();
+			const UStaticMesh* Look=M?M->GetStaticMesh():nullptr;
+			if (!Look||A->IsHidden()||!Beside(A->GetActorLocation())) continue;
+			const FString Path1=Look->GetPathName();
+			if (!Path1.Contains(TEXT("fern"))&&!Path1.Contains(TEXT("Branch_"))&&!Path1.Contains(TEXT("rock_moss"))&&!Path1.Contains(TEXT("sapling"))&&!Path1.Contains(TEXT("dead_tree"))&&!Look->FindSocket("Trunk")) continue; // what grew or fell there, nothing anybody built
+			Asked++;
+			const double Off=Hangs1(Look,A->GetActorTransform());
+			if (Off<8||Off>200) continue;
+			M->SetMobility(EComponentMobility::Movable);
+			A->SetActorLocation(A->GetActorLocation()-FVector(0,0,Off));
+			Sunk++;Most=FMath::Max(Most,Off);
+		}
+	}
+	UE_LOG(LogTemp,Display,TEXT("GENESIS brook: %d of %d plants and stones on its banks set down, the highest by %.0f cm, in %.0f ms"),Sunk,Asked,Most,(FPlatformTime::Seconds()-Begun)*1000);
 }
 
 // ---- what is found far out: once, kept in the save, like the beds near by

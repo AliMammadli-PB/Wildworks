@@ -196,7 +196,7 @@ void UGenesisSession::LifeTick(float Dt)
 	}
 
 	// ---- who comes. Asked a few times a minute; none of it is ever saved.
-	GullRest-=Dt;DuckRest-=Dt;FishIn-=Dt;FrogIn-=Dt;
+	GullRest-=Dt;DuckRest-=Dt;FishIn-=Dt;FrogIn-=Dt;OwlIn-=Dt;
 	const int32 On=GroundAt(Me);
 	if (Isle&&Day&&!Deep1&&GullRest<=0)
 	{
@@ -288,6 +288,14 @@ void UGenesisSession::LifeTick(float Dt)
 		if ((Clock>19.5f||Clock<5.5f)&&!Deep1&&Cold<.1f&&(On==2||(Isle&&Isle->ByLake(Me,2500)&&On!=7)))
 			if (const auto Of=WWLoadSounds(TEXT("frog"),4);!Of.IsEmpty())
 				WWSay(C,Of[FMath::RandHelper(Of.Num())],Me+FRotator(0,FMath::FRandRange(0.f,360.f),0).Vector()*FMath::FRandRange(700.f,3000.f)-FVector(0,0,60),EWWReach::Step,FMath::FRandRange(.4f,.8f),FMath::FRandRange(.85f,1.15f));
+	}
+	// An owl, far off among the trees, on a dry night: now and then, never often.
+	if (OwlIn<=0)
+	{
+		OwlIn=FMath::FRandRange(45.f,150.f);
+		if ((Clock>20.5f||Clock<4.5f)&&!Deep1&&!Aboard&&Cold<.1f&&Wet<.1f&&(On==-1||On==1||On==3))
+			if (const auto Of=WWLoadSounds(TEXT("owl"),2);!Of.IsEmpty())
+				WWSay(C,Of[FMath::RandHelper(Of.Num())],Me+FRotator(0,FMath::FRandRange(0.f,360.f),0).Vector()*FMath::FRandRange(2500.f,5000.f)+FVector(0,0,700),EWWReach::Tree,FMath::FRandRange(.5f,.8f),FMath::FRandRange(.94f,1.04f));
 	}
 	// Whoever crashes through the heather puts up what sat in it: one, sometimes a whole covey. Whoever creeps does not.
 	if (Day&&!Deep1&&!Aboard&&!C->bSwim&&!C->Low()&&Pace1>260) Strolled+=Pace1*Dt;

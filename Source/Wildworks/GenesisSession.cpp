@@ -757,6 +757,7 @@ void UGenesisSession::SpawnNodes()
 	}
 	const FGXDeposit* Seam=Deposits.FindByPredicate([](const FGXDeposit& D){return D.Item=="IronOre";});
 	FRandomStream R(4107);
+	SitDown(); // before the map's own trees are made into ones to fell
 	int32 Made=0, Own=0;
 	// Trees the map itself carries, placed by hand in the editor, are trees like any other: each becomes a node to fell.
 	// A tree is a mesh that says where its trunk is (the Trunk socket, Tools/tree_sockets.py).

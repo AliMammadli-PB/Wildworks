@@ -362,6 +362,7 @@ void UGenesisSession::BodyTest(float Dt)
 	static const int32 Last=[]{int32 V=8;FParse::Value(FCommandLine::Get(),TEXT("gxbodylast="),V);return V;}(); // -gxbodyfirst=4 -gxbodylast=5: only the trees
 	static float Clock=0,Over=0;static int32 Case=[]{int32 V=0;FParse::Value(FCommandLine::Get(),TEXT("gxbodyfirst="),V);return V;}(),Try=0,Fail=0;static bool bBegun=false;
 	static FVector Mark,Way;static float Close=0,Before=0,Red=0,Low=0;static FString Told;static FName What;static FVector Trod;static bool bThrough=false;
+	static int32 MostRound=0,MostBent=0;static FString Planted; // a sapling: the most that were known round him and bent on the way, and how it is set out
 	static TWeakObjectPtr<AWWResourceNode> Tree;static TArray<TWeakObjectPtr<AWWResourceNode>> Used;
 	const float Half=C->GetCapsuleComponent()->GetScaledCapsuleHalfHeight(),Wide=C->GetCapsuleComponent()->GetScaledCapsuleRadius();
 	auto* PC=Cast<APlayerController>(C->GetController());
@@ -514,6 +515,9 @@ void UGenesisSession::BodyTest(float Dt)
 					Clear=!C->GetWorld()->SweepTestByChannel(From+FVector(0,0,Half+20),To+FVector(0,0,Half+20),FQuat::Identity,ECC_Pawn,FCollisionShape::MakeCapsule(Wide,Half),Q);
 				}
 				if (!Clear||Skip-->0) continue;
+				MostRound=MostBent=0;Planted=TEXT("set down by itself");
+				if (!Case) for (const auto& Weak:Thicket) if (const auto* Handful=Weak.Get()) for (int32 J=0;J<Handful->GetInstanceCount();J++)
+					if (FTransform T;Handful->GetInstanceTransform(J,T,true)&&T.GetLocation().Equals(X.At,1)) Planted=Handful->Bounds.GetBox().ExpandBy(1).IsInsideXY(X.At)?TEXT("painted"):TEXT("painted, OUTSIDE the engine's box of its handful");
 				Mark=X.At;Told=X.Name;Close=1e6f;Red=0;bBegun=true;Clock=0;Trod=FVector::ZeroVector;bThrough=false;
 				Put(Mark-Way*330,Mark);break;
 			}
@@ -532,12 +536,13 @@ void UGenesisSession::BodyTest(float Dt)
 		}
 		Trod=P;
 		const double Along=(P-Mark)|Way,Off=FMath::Abs((P-Mark)|FVector(-Way.Y,Way.X,0));
+		MostRound=FMath::Max(MostRound,Sprigs.Num());MostBent=FMath::Max(MostBent,Bends.Num());
 		for (const auto& X:Bends) if (!Case&&X.Was.GetLocation().Equals(Mark,30)) Red=FMath::Max(Red,float(X.At.Size()));
 		if (Case==2?(Off<60&&FMath::Abs(Along)<Close):FVector::Dist2D(P,Mark)<Close) {Close=Case==2?FMath::Abs(Along):FVector::Dist2D(P,Mark);Over=P.Z-Half-Bare(P);}
 		if (Clock<3.6f) return;
 		const float Feet=P.Z-Half-Bare(P);
 		// Past the middle in a straight line and never held off is walked through; round it or over it is not.
-		if (!Case) Expect(Along>40&&Red>8,FString::Printf(TEXT("%s bends and lets a walker through: ends %.0f cm past it, bent %.0f cm at the chest (%d young ones round him, %d of them bent)"),*Told,Along,Red,Sprigs.Num(),Bends.Num()));
+		if (!Case) Expect(Along>40&&Red>8,FString::Printf(TEXT("%s bends and lets a walker through: ends %.0f cm past it, bent %.0f cm at the chest (at most %d painted ones round him, %d loose, he came as near as %.0f cm, %s)"),*Told,Along,Red,MostRound,MostBent,Close,*Planted));
 		else Expect(Case==2?!bThrough:Close>Wide*.9f||Over>25,FString::Printf(TEXT("%s stops a walker: never nearer than %.0f cm (body %.0f), ends %.0f cm along, %.0f aside, feet %.0f over the ground when nearest, %.0f at the end"),*Told,Close,Wide,Along,Off,Over,Feet));
 		bBegun=false;Clock=0;if (++Try>=4) Next();
 		return;

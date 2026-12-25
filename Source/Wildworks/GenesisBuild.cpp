@@ -1179,7 +1179,7 @@ bool UGenesisSession::PlaceCut()
 	const FGXLay Lay=Old.Lay();
 	DropLink(CutLink);
 	CutLink=-1;
-	AddUnit(Building,Placement,Yaw);
+	AddUnit(Building,Placement,Yaw,0,0,true);
 	AfterBuilt();
 	const int32 New=S->Units.Last().Id;
 	AddLink(Old.From,New,Old.Kind,Old.Out,0,Lay.Part(0,Before));

@@ -13,7 +13,8 @@ All instances of one stand on one set of shaders: no switches, so nothing is lef
 Run after found_import.py and found_skins.py, and ALWAYS run notch_fx.py after it: the twins of the bark still hang on the old master.
   UnrealEditor-Cmd Wildworks.uproject /Engine/Maps/Entry -ExecutePythonScript=<repo>/Tools/leaf_skins.py -unattended -RenderOffscreen -nosound
 Writes: Content/Materials/M_Default_Wind and Content/Genesis/Found (Base, the plants' Materials, and a texture only if its flags were wrong). Look for "WWL" in the log; "WWL BAD" is a fault.
-  -wwnofinebark   the bark without its fine relief, as it was up to build 8"""
+  -wwnofinebark   the bark without its fine relief, as it was up to build 8
+  -wwbarktrial    changes nothing: builds the bark's fine relief on a material of its own, one cause left out at a time, writes "WWL trial" for each, and throws it away"""
 import sys
 import unreal as u
 from pathlib import Path
@@ -39,10 +40,12 @@ def wire(a, out, b, into): assert lib.connect_material_expressions(a, out, b, in
 def pin(a, out, p): assert lib.connect_material_property(a, out, p), str(p)
 def built(m):
     errors = lib.recompile_material(m)   # 5.x: the compiler's messages, none if all is well
+    if m.get_name() == TRIAL: MESSAGES[:] = [str(e) for e in errors or ()]; return not errors   # never saved
     if errors and TRIES.get(m.get_name(), 0) > 1: u.log_warning(f'WWL {m.get_name()} refused, {len(errors)} messages, the first: {str(errors[0])[:400]}'); return False   # master() has a plainer one; this is not saved
     for e in errors or (): fault(f'{m.get_name()}: {e}')
     eal.save_loaded_asset(m, False); return not errors
 
+TRIAL, MESSAGES = 'M_BarkTrial', []
 MARK = 'WWL near'; CLIP = .3333
 def thin(m, x=-900, y=1200):   # the mask: whole from 80 cm on, gone at 20. Laid over the mask that is there, if there is one
     was, out = lib.get_material_property_input_node(m, P.MP_OPACITY_MASK), lib.get_material_property_input_node_output_name(m, P.MP_OPACITY_MASK)
@@ -64,11 +67,11 @@ def thin(m, x=-900, y=1200):   # the mask: whole from 80 cm on, gone at 20. Laid
     else: wire(whole, '', gate, 'M'); m.set_editor_property('blend_mode', u.BlendMode.BLEND_MASKED); m.set_editor_property('opacity_mask_clip_value', .3333)
     pin(gate, '', P.MP_OPACITY_MASK); return True
 
-def master(name, leaf, rough, card=False, fine=()):   # fine: into which of colour, normal and roughness the trunk's fine relief goes
+def master(name, leaf, rough, card=False, fine=(), without=(), depth=True, guard=True):   # fine: into which of colour, normal and roughness the trunk's fine relief goes
     at = f'{BASE}/{name}'
     if eal.does_asset_exist(at): lib.delete_all_material_expressions(m := u.load_asset(at))   # the same asset again: its instances stay on it
     else: m = tools.create_asset(name, BASE, u.Material, u.MaterialFactoryNew())
-    for k in ('nanite', 'instanced_static_meshes', 'voxels', 'static_lighting'): m.set_editor_property('used_with_' + k, True)
+    for k in ('nanite', 'instanced_static_meshes', 'voxels', 'static_lighting'): m.set_editor_property('used_with_' + k, k not in without)
     def pic(what, y): d = u.load_asset(KINDS[what][0]); assert d, KINDS[what][0]; return new(m, 'TextureSampleParameter2D', -900, y, parameter_name=what, texture=d, sampler_type=KINDS[what][1])
     c, f, tone = pic('BaseColorTexture', 0), new(m, 'VectorParameter', -900, 250, parameter_name='BaseColorFactor', default_value=u.LinearColor(1, 1, 1, 1)), new(m, 'Multiply', -600, 0)
     wire(c, 'RGB', tone, 'A'); wire(f, 'RGB', tone, 'B'); pin(tone, '', P.MP_BASE_COLOR)
@@ -79,7 +82,7 @@ def master(name, leaf, rough, card=False, fine=()):   # fine: into which of colo
     else: pin(r, '', P.MP_ROUGHNESS)
     if fine:   # the trunk's fine relief: between what is there and what goes out, by the trunk's own mapping, so that it falls with the tree
         # Plain nodes only. As Custom nodes that hand over a float3 it did not compile (25 December 2026): "Instructions must be of an allowed type" in FNaniteVertexFactory with the light map policies.
-        # That is a fault of the engine with materials for voxels and static lighting at once, UE-403591: it reads past the end of Verts for the voxels' light map. What sets it off is luck, so bark() tries plainer ones
+        # That is a fault of the engine with materials for voxels and static lighting at once, UE-403591: it reads past the end of Verts for the voxels' light map. Plain nodes alone did not cure it
         def do(kind, x, y, a, b=None, /, **kw):   # a, b: (node, its output)
             e = new(m, kind, x, y, **kw); wire(*a, e, 'A' if kind in ('Add', 'Multiply', 'Subtract', 'AppendVector') else '')
             if b: wire(*b, e, 'B')
@@ -87,8 +90,10 @@ def master(name, leaf, rough, card=False, fine=()):   # fine: into which of colo
         number = lambda name, v, y: (new(m, 'ScalarParameter', -2100, y, parameter_name=name, default_value=v), '')
         at = do('Multiply', -1650, 1300, (new(m, 'TextureCoordinate', -1900, 1300), ''), do('AppendVector', -1900, 1450, number('FineAcross', 2., 1400), number('FineUp', 2., 1500)))
         d = new(m, 'TextureSample', -1450, 1300, texture=detail_import.picture('rock'), sampler_type=S.SAMPLERTYPE_LINEAR_COLOR); wire(*at, d, 'UVs')
-        near = do('Saturate', -1450, 1700, do('Add', -1650, 1700, do('Multiply', -1850, 1700, (new(m, 'PixelDepth', -2100, 1700), ''), const_b=-1 / 420), const_b=1.3))   # 1 at arm's length, 0 five and a half metres off
+        near = do('Saturate', -1450, 1700, do('Add', -1650, 1700, do('Multiply', -1850, 1700, (new(m, 'PixelDepth', -2100, 1700), ''), const_b=-1 / 420), const_b=1.3)) if depth else (new(m, 'Constant', -1450, 1700, r=1.), '')   # 1 at arm's length, 0 five and a half metres off
         near = do('Multiply', -1250, 1700, near, number('Fine', .45, 1800))
+        if guard:   # none of it in the shaders for baked light, the only ones that break: with nought here the compiler is left with the plain bark, which it takes. No light is baked in this game, so they are never drawn
+            c = detail_import.code(m, '#if HQ_TEXTURE_LIGHTMAP || LQ_TEXTURE_LIGHTMAP\nreturn 0;\n#else\nreturn W;\n#endif', u.CustomMaterialOutputType.CMOT_FLOAT1, ['W'], -1050, 1850); wire(*near, c, 'W'); near = c, ''
         part = lambda out, much, y: do('Multiply', -850, y, do('Multiply', -1050, y, do('Subtract', -1250, y, (d, out), const_b=.5), const_b=much), near)   # what a channel says about its middle, by how near the eye is
         was = lambda p: (lib.get_material_property_input_node(m, p), str(lib.get_material_property_input_node_output_name(m, p)))
         if 'colour' in fine: pin(*do('Multiply', -250, 0, was(P.MP_BASE_COLOR), do('Add', -650, 1300, part('B', 1.3, 1300), const_b=1.)), P.MP_BASE_COLOR)
@@ -111,6 +116,15 @@ def bark():   # with all of the fine relief; if the compiler refuses that, witho
     for k, fine in enumerate(ways):
         TRIES['M_FoundBark'] = len(ways) - k; m = master('M_FoundBark', False, True, fine=fine)
         if m: u.log_warning(f'WWL M_FoundBark: fine relief in {", ".join(fine) or "nothing, the plain bark"}'); return m
+def trial():
+    all3 = ('colour', 'normal', 'rough')
+    for what, kw in (('the plain bark, has to pass', {}), ('all of it as it was, has to be refused', dict(fine=all3, guard=False)), ('all of it, but not in the shaders for baked light', dict(fine=all3)), ('without voxels', dict(fine=all3, guard=False, without=('voxels',))), ('without static lighting', dict(fine=all3, guard=False, without=('static_lighting',))),
+                     ('without the distance to the eye', dict(fine=all3, guard=False, depth=False)), ('colour alone', dict(fine=('colour',), guard=False)), ('normal alone', dict(fine=('normal',), guard=False)), ('roughness alone', dict(fine=('rough',), guard=False))):
+        master(TRIAL, False, True, **kw)
+        u.log_warning(f'WWL trial, {what}: {"passed" if not MESSAGES else f"refused, {len(MESSAGES)} messages"}')
+        for e in dict.fromkeys(MESSAGES): u.log_warning(f'WWL trial    {e[:600]}')
+    eal.delete_asset(f'{BASE}/{TRIAL}'); u.log_warning('WWL trial done, nothing was changed')
+if '-wwbarktrial' in u.SystemLibrary.get_command_line().lower(): trial(); sys.exit()
 LEAF, FERN, BARK, CARD = master('M_FoundLeaf', True, False), master('M_FoundFern', True, True), bark(), master('M_FoundCard', True, False, True)
 # whose name says what, first match wins; for leaves also how much of the light comes through, and in what colour
 RULES = (('undergrowth', FERN, (.55, .58, .26)), ('treesnow', LEAF, (.5, .52, .56)), ('palmrib', LEAF, (.12, .12, .06)), ('reedhead', LEAF, (.2, .17, .1)),

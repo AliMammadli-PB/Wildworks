@@ -28,10 +28,10 @@ def mother(name, pics, part, hair):   # hair: strands cut out by the picture's a
         for k, v in kw.items(): e.set_editor_property(k, v)
         return e
     read = lambda what, kind, sampler, y: new('TextureSampleParameter2D', -700, y, parameter_name=what, texture=pic(pics, part, kind), sampler_type=sampler)
-    colour, dull = read('Colour', 'C', S.SAMPLERTYPE_COLOR, 0), new('Constant', -350, 200, r=.35)
+    colour, dull = read('Colour', 'C', S.SAMPLERTYPE_COLOR, 0), new('Constant', -350, 200, r=.18 if hair else .35)   # brighter, the strands mirrored the sky as one grey sheet
     if hair:
         m.set_editor_property('blend_mode', u.BlendMode.BLEND_MASKED); m.set_editor_property('opacity_mask_clip_value', .4)
-        rough = new('Constant', -350, 400, r=.62); ends = [(colour, 'RGB', P.MP_BASE_COLOR), (colour, 'A', P.MP_OPACITY_MASK), (rough, '', P.MP_ROUGHNESS), (dull, '', P.MP_SPECULAR)]
+        rough = new('Constant', -350, 400, r=.8); ends = [(colour, 'RGB', P.MP_BASE_COLOR), (colour, 'A', P.MP_OPACITY_MASK), (rough, '', P.MP_ROUGHNESS), (dull, '', P.MP_SPECULAR)]
     else:
         normal, rough = read('Normals', 'N', S.SAMPLERTYPE_NORMAL, 300), read('Shine', 'R', S.SAMPLERTYPE_MASKS, 600)
         tint, dyed = new('VectorParameter', -700, -250, parameter_name='Tint', default_value=u.LinearColor(1, 1, 1, 1)), new('Multiply', -350, 0)

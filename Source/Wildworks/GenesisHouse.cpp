@@ -45,7 +45,7 @@ namespace WWHouse
 		FVector Pot=FVector::ZeroVector; // and where the smoke of that comes out
 		TArray<FVector> Lamps;                // the cellar's own light: the hooks it hangs on
 		FVector Knob=FVector::ZeroVector;     // where a cable reaches the house from outside
-		FVector Chess=FVector::ZeroVector; // the table he plays the robot at; the robot sits with its back to the wall behind, he towards +X
+		FVector Chess=FVector::ZeroVector; // the table he plays the robot at; the robot sits with its back to the wall behind, he sits towards +X
 	};
 	constexpr double Clear=14;        // so far the ground stays under the floor
 	const FPlan& Of(bool bBig)
@@ -79,7 +79,7 @@ namespace WWHouse
 			P.Trap=FHole{FVector(0,486,-170),150,FVector(90,400,0),-90};
 			P.Fire=FVector(-358,-427,-450);
 			P.Chess=FVector(-340,80,-450);
-			P.Lamps={FVector(100,-60,-175),FVector(-340,80,-181)};
+			P.Lamps={FVector(100,-60,-175)}; // the one over the chess table comes with it
 			return P;
 		}();
 		return bBig?Large:Small;
@@ -252,6 +252,7 @@ void UGenesisSession::Hang(const FGXUnit& U,FGXVisual& V)
 	if (auto* Under=Put("BigHouseCellar",FVector::ZeroVector,true)) Under->ComponentTags.Add("Shell");
 	for (const FVector& At:Its.Lamps) HouseLamp(Put("HangLamp",At,false),"Cellar"); // no day comes in there: these are the house's own, and burn while somebody is below
 	Put("BigHouseThings",FVector::ZeroVector,true);Put("BigHouseCellarThings",FVector::ZeroVector,true); // what it is furnished with
+	ChessDress(U,V,FTransform(FRotator(0,180,0),Its.Chess));
 	V.Leaves.Reset();V.Ajar.Reset();
 	for (int32 I=0;I<Its.Leaves.Num();I++)
 	{
@@ -296,6 +297,7 @@ int32 UGenesisSession::HouseDoor(const FGXUnit& U) const
 }
 FString UGenesisSession::HouseSays(const FGXUnit& U) const
 {
+	if (const FString Table=ChessSays(U);!Table.IsEmpty()) return Table;
 	const int32 Its=HouseDoor(U);
 	const bool Open=Its==0?U.Open:Its>0&&Its<HouseHatch&&((U.Doors>>Its)&1);
 	return Name(U.Kind)+(Its<0?FString():Its==HouseHatch?GX("     E   Zirzəmiyə düş","     E   Go down to the cellar","     E   Bodruma in"):Its==HouseTrap?GX("     E   Yuxarı çıx","     E   Go up","     E   Yukarı çık")
@@ -307,8 +309,10 @@ void UGenesisSession::HouseLeaves(TFunctionRef<void(FName,const FVector&,float)>
 }
 void UGenesisSession::HouseUse(FGXUnit& U)
 {
+	if (HouseGo) return;
+	if (!ChessSays(U).IsEmpty()) {ChessUse(U);return;}
 	const int32 Which=HouseDoor(U);
-	if (Which<0||HouseGo) return;
+	if (Which<0) return;
 	if (Which<HouseHatch)
 	{
 		if (Which==0) U.Open=!U.Open; else U.Doors^=1<<Which;

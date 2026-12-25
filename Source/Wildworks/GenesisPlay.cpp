@@ -591,6 +591,7 @@ void UGenesisSession::Command(int32 Key)
 {
 	if(!bReady)return;
 	if (bFilm) return; // it has its own way out: any key, held
+	if (ChessKey(Key)) return;
 	if (Title && !C->bMenu && Key!=20) { TitleKey(Key); return; }
 	if (bSlots && Key!=20) { SlotKey(Key); return; }
 	if (C->bMenu && Key!=20 && Intro<=0 && MenuKey(Key)) return;
@@ -1095,6 +1096,7 @@ void UGenesisSession::Tick(float Dt)
 	}
 	if(!bFilm&&!bReturn&&DarkFor<=0)ToastTime-=Dt;
 	Voice-=Dt;TalkTick(Dt);
+	ChessTick(Dt);
 	if(!C->bMenu)
 	{
 		S->Time+=Dt;

@@ -227,6 +227,15 @@ public:
 	UPROPERTY() TArray<FWWStack> Auto; // made by machines, ever
 	UPROPERTY() TArray<FGXBed> Beds;
 	UPROPERTY() TArray<int32> Collected;
+	UPROPERTY() TArray<int32> Lifted; // the map's own loose branches and stones that were taken, each by the number of its place, and when: they lie there again after a time, so this list stays short
+	UPROPERTY() TArray<float> LiftedAt;
+	static bool IsLoose(int32 Id) {return Id>=1000000&&Id<1100000000;} // below: what is laid out by number; above: the trail's cells
+	static int32 LooseAt(const FVector& P) // to the centimetre, so that a thing put back has the number it had
+	{
+		uint32 H=uint32(FMath::RoundToInt32(P.X))*0x9E3779B1u^uint32(FMath::RoundToInt32(P.Y))*0x85EBCA77u;
+		H^=H>>15;H*=0x2C1B3C6Du;H^=H>>12;
+		return 1000000+int32(H%1000000000u);
+	}
 	UPROPERTY() TArray<FGXUnit> Drops;
 	UPROPERTY() TArray<FName> Milestones;
 	UPROPERTY() TArray<FGXBed> Outer; // the rich beds far out, found once like the others

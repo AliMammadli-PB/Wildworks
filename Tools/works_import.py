@@ -95,7 +95,10 @@ def shining():
     for a, p in ((glow, P.MP_EMISSIVE_COLOR), (skin, P.MP_BASE_COLOR), (rough, P.MP_ROUGHNESS)): assert lib.connect_material_property(a, '', p), p
     lib.recompile_material(m); eal.save_loaded_asset(m, False); return m
 wears['Glow'] = shining()
-kin = {'MinerWheel', 'PressRam', 'PressGuard', 'SmelterStream', 'SmelterBars', 'SmelterGate'}   # cut out of another model and wearing its sheet
+arms = {f'Big{part}{side}' for part in ('Turret', 'Arm', 'Fore', 'Grip', 'Held') for side in 'AB'}   # the two robots of the big assembler
+lamps = 'Ready', 'Run', 'Beacon'
+gen = {name + part for name, parts in (('Battery', ('Fan', 'Ready', *(f'Charge{i}' for i in range(1, 6)))), ('BatteryS', ('FanA', 'FanB', 'Ready', *(f'Charge{i}' for i in range(1, 6)))), ('FuelGen', ('FanA', 'FanB', 'Wheel', 'Flap', *lamps)), ('CoalGen', ('Fan', 'Wheel', *lamps)), ('BioGen', ('Fan', 'Wheel', *lamps)), ('Fusion', ('Fan', *lamps))) for part in parts}   # what turns, lifts and shines on the big power plants
+kin = {'MinerWheel', 'PressRam', 'PressGuard', 'PressNewRam', 'PressNewGuard', 'SmelterStream', 'SmelterBars', 'SmelterGate', 'AssemblerBigCell'} | arms | gen   # cut out of another model and wearing its sheet
 names = [f.stem[3:] for f, where in files if where == works and f.stem[3:] not in kin]; mother = material(names[0], works) if names else None
 rich = {f.stem[3:] for f, where in files if where == works and grained(f)}; finer = material(names[0], works, grain=skin()) if rich else None   # the sheet of a machine of twelve metres is coarse from near: these have the grain over it
 for name in names: # one material, and a child of it for each machine
@@ -104,11 +107,14 @@ for name in names: # one material, and a child of it for each machine
     wears[name] = mi = tools.create_asset(f'MI_{name}', works, u.MaterialInstanceConstant, u.MaterialInstanceConstantFactoryNew()); lib.set_material_instance_parent(mi, finer if name in rich else mother)
     for k in ('Color', 'Normal', 'ORM'): lib.set_material_instance_texture_parameter_value(mi, k, pic[f'{name}_{k}'])
     eal.save_loaded_asset(mi, False)
-no_touch = {'Drill', 'MinerHead', 'MinerAuger', 'MinerWheel', 'PressRam', 'PressGuard', 'SmelterStream', 'SmelterBars', 'SmelterGate', 'Beam', 'Rotor', 'Grab', 'Blades', 'Plug', 'LiftSeg'}   # these move, or hang where one walks; the rest is walked into as it is
+no_touch = {'Drill', 'MinerHead', 'MinerAuger', 'MinerWheel', 'PressRam', 'PressGuard', 'PressNewRam', 'PressNewGuard', 'SmelterStream', 'SmelterBars', 'SmelterGate', 'Beam', 'Rotor', 'Grab', 'Blades', 'Plug', 'LiftSeg', 'LiftHead', 'OilCrank', 'OilArms', 'OilRod', 'AsmTurret', 'AsmUpper', 'AsmFore', 'AsmHand'} | arms | gen   # these move, or hang where one walks; the rest is walked into as it is
 sms, n = u.get_editor_subsystem(u.StaticMeshEditorSubsystem), 0
 for a in found:
     if kind_of(a) != 'StaticMesh': continue
-    mesh = a.get_asset(); short = mesh.get_name()[3:]; n += 1; belt = short.startswith('Belt'); s = sms.get_nanite_settings(mesh); many = mesh.get_num_triangles(0); want = not belt and many > 3000
+    mesh = a.get_asset(); short = mesh.get_name()[3:]; n += 1; belt = short.startswith('Belt'); s = sms.get_nanite_settings(mesh)
+    if not belt and s.enabled and mesh.get_num_triangles(0) <= 3000: # fresh from the importer it is Nanite already, and what is counted is its small stand-in: the batteries stayed plain
+        s.enabled = False; sms.set_nanite_settings(mesh, s, apply_changes=True)
+    many = mesh.get_num_triangles(0); want = not belt and many > 3000
     if want or s.enabled: # machines are Nanite as before; the bent pieces of a belt are plain ones that grow simpler with distance
         s.enabled = want
         try: s.fallback_target = u.NaniteFallbackTarget.PERCENT_TRIANGLES; s.fallback_percent_triangles = .3 if short in no_touch else 1.

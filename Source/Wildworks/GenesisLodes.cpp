@@ -38,6 +38,40 @@ namespace WWLode
 		M->RegisterComponent();
 		return M;
 	}
+	// A robot of the big assembler: where it stands, its elbow and its wrist as they were baked, from its foot (x out, z up); how far the wrist is over the tip of
+	// the gripper; where that takes a part and where it sets it down; how far out it carries it and how high it lifts it, so that it comes past what stands round it
+	// (measured against the points of the cell, Art/blender/bigworks.py).
+	struct FGXRobot {FVector Foot;FVector2D Elbow,Wrist;double Tip;FVector From,To;double Reach,Lift;};
+	const FGXRobot Robots[]={{{-60,-88,56},{-12,118},{62,124},78,{-10,-74,75},{-44,0,88},68,24},{{58,-90,56},{-20,112},{56,136},30,{-1,-74,75.5},{34,0,82},77,34}};
+	const FVector2D Shoulder(8,62);
+	const TCHAR* const Joints[]={TEXT("Turret"),TEXT("Arm"),TEXT("Fore"),TEXT("Grip"),TEXT("Held")};
+	// The two take turns at the box: T 0 to 1 is one round of the first, the other is half a round behind. It lowers itself onto a part, carries it over, sets it down, waits, comes back.
+	static void Swing(FGXVisual& V,int32 Side,double T)
+	{
+		const auto& R=Robots[Side];
+		auto Way=[T](double A,double B){return FMath::SmoothStep(A,B,T);};
+		const FVector A=R.From-R.Foot,B=R.To-R.Foot;
+		const double Over=Way(.15,.35)-Way(.81,1),Up=1-Way(0,.06)+Way(.08,.16)-Way(.34,.43)+Way(.47,.56);
+		const double Yaw=FMath::Atan2(A.Y,A.X)+FMath::FindDeltaAngleRadians(FMath::Atan2(A.Y,A.X),FMath::Atan2(B.Y,B.X))*Over;
+		const double Out=A.Size2D()+(R.Reach-A.Size2D())*FMath::SmoothStep(0.,.25,Over)+(B.Size2D()-R.Reach)*FMath::SmoothStep(.65,1.,Over);
+		const FVector2D Hand(Out,FMath::Lerp(A.Z,B.Z,Over)+R.Lift*Up+R.Wrist.Y-R.Tip),D=Hand-Shoulder,Upper=R.Elbow-Shoulder,Lower=R.Wrist-R.Elbow;
+		const double L1=Upper.Size(),L2=Lower.Size(),L=D.Size();
+		const double Rise=FMath::Atan2(D.Y,D.X)+FMath::Acos(FMath::Clamp((L1*L1+L*L-L2*L2)/(2*L1*L),-1.,1.));
+		const FVector2D Bend=Shoulder+FVector2D(FMath::Cos(Rise),FMath::Sin(Rise))*L1;
+		const double Fore=FMath::Atan2(Hand.Y-Bend.Y,Hand.X-Bend.X);
+		const FQuat Round(FVector::ZAxisVector,Yaw);
+		auto Set=[&](int32 K,FVector2D At,double Turn)
+		{
+			if (auto* M=V.Lumps[Side*5+K].Get()) M->SetRelativeLocationAndRotation(R.Foot+Round.RotateVector(FVector(At.X,0,At.Y)),Round*FQuat(FVector::YAxisVector,-Turn));
+		};
+		Set(0,FVector2D(0,28),0);
+		Set(1,Shoulder,Rise-FMath::Atan2(Upper.Y,Upper.X));
+		Set(2,Bend,Fore-FMath::Atan2(Lower.Y,Lower.X));
+		Set(3,Hand,0);
+		Set(4,FVector2D(Hand.X,Hand.Y-R.Wrist.Y+R.Tip),0);
+		const bool Holds=T>.07&&T<.45;
+		if (auto* M=V.Lumps[Side*5+4].Get();M&&M->GetVisibleFlag()!=Holds) M->SetVisibility(Holds);
+	}
 	const FVector Ram(0,0,162),Guard(0,96,208),Melt(110,0,98),Mould(135,0,62),Bars(113,0,62.6); // where they rest, as Art/blender/bigworks.py cuts them off
 }
 
@@ -56,7 +90,11 @@ FName UGenesisSession::Shown(FName K) const
 const UGenesisSession::FGXLarge* UGenesisSession::Large(FName K)
 {
 	static const FGXLarge List[]={{"Smelter","SmelterBig",150,FVector(-54,186,112),FVector(-108,-142,560)},{"Assembler","AssemblerBig",150,FVector(-54,186,112),FVector::ZeroVector},{"Press","PressBig",68,FVector(-54,148,66),FVector::ZeroVector},
-		{"FuelGen","FuelGenBig",404,FVector(0,205,112),FVector(296,-58,452),1.6f}};
+		// the power plants: fuel or coal, or water, comes in first, then the water of the coal plant, then the filters
+		{"FuelGen","FuelGenBig",404,FVector(0,205,112),FVector(296,-58,452),1.6f,{44,64,-118}},{"CoalGen","CoalGenBig",346,FVector(0,205,112),FVector(-20,-136,808),1.6f,{10,-75,-160}},
+		{"Bio","BioGenBig",406,FVector(40,205,112),FVector(366,-120,440),1.4f,{118,64,-64}},{"Fusion","FusionBig",446,FVector(100,315,112),FVector::ZeroVector,1,{40,64,-64}},
+		// the batteries: no belt goes to them
+		{"Battery","BatteryBig",0,FVector(23,82,112),FVector::ZeroVector},{"BatteryS","BatterySBig",0,FVector(24,104,112),FVector::ZeroVector}};
 	for (const auto& L:List) if (L.Kind==K) return &L;
 	return nullptr;
 }
@@ -300,6 +338,13 @@ void UGenesisSession::Drill(float Dt)
 		WWPuff(C,U.Pos+FRotator(0,U.Yaw,0).RotateVector(FVector(Hole+FMath::FRandRange(-26.f,26.f),FMath::FRandRange(-26.f,26.f),24)),Dust,1.25f,2,.6f);
 	}
 }
+// Are the robots of the big assembler there, and the cell without them?
+bool UGenesisSession::Robotic()
+{
+	if (!Model("AssemblerBigCell")) return false;
+	for (const TCHAR* K:WWLode::Joints) for (const TCHAR* Side:{TEXT("A"),TEXT("B")}) if (!Model(FName(*FString::Printf(TEXT("Big%s%s"),K,Side)))) return false;
+	return true;
+}
 // The press and the smelter of real size: what moves on them while they work. Models that have not been brought in are left out, and the machine stands as it is.
 void UGenesisSession::DressWorks(const FGXUnit& U,FGXVisual& V)
 {
@@ -307,13 +352,36 @@ void UGenesisSession::DressWorks(const FGXUnit& U,FGXVisual& V)
 	auto Set=[&](TWeakObjectPtr<UStaticMeshComponent>& To,FName K,FVector At){if (auto* Mesh=Model(K)) To=Fix(V.Body.Get(),Mesh,FTransform(At));};
 	V.Lumps.Reset();
 	V.Drill=V.Ride=0;
+	if (U.Kind=="Assembler"&&Robotic())
+	{
+		V.Body->GetStaticMeshComponent()->SetStaticMesh(Model("AssemblerBigCell")); // the same without its two robots
+		V.Lumps.SetNum(10);
+		for (int32 I=0;I<10;I++) Set(V.Lumps[I],FName(*FString::Printf(TEXT("Big%s%s"),Joints[I%5],I<5?TEXT("A"):TEXT("B"))),FVector::ZeroVector);
+		V.Drill=FMath::Frac(U.Id*.37f); // no two in step
+		for (int32 I=0;I<2;I++) Swing(V,I,FMath::Frac(V.Drill+.5*I));
+	}
 	if (U.Kind=="Press") {Set(V.Turns,"PressRam",Ram);Set(V.Wheel,"PressGuard",Guard);}
-	if (U.Kind=="FuelGen") // two fans on the roof, the flywheel, the lid of the stack; the lamps that stand ready, that show it runs, and the beacon (RunGen, GenesisFactory.cpp)
+	if (Plant(U)) // the fans on the roof, the flywheel, the lid of the stack; the lamps that stand ready, that show it runs, and the beacon (RunGen, GenesisFactory.cpp)
 	{
 		V.Lumps.SetNum(5);
-		Set(V.Turns,"FuelGenFanA",FVector(-186,-62,349));Set(V.Lumps[0],"FuelGenFanB",FVector(-52,-62,349));Set(V.Wheel,"FuelGenWheel",FVector(194,-40,110));Set(V.Lumps[1],"FuelGenFlap",FVector(312,-58,453));
-		Set(V.Lumps[2],"FuelGenReady",FVector::ZeroVector);Set(V.Lumps[3],"FuelGenRun",FVector::ZeroVector);Set(V.Lumps[4],"FuelGenBeacon",FVector::ZeroVector);
+		if (U.Kind=="FuelGen") {Set(V.Turns,"FuelGenFanA",FVector(-186,-62,349));Set(V.Lumps[0],"FuelGenFanB",FVector(-52,-62,349));Set(V.Wheel,"FuelGenWheel",FVector(194,-40,110));Set(V.Lumps[1],"FuelGenFlap",FVector(312,-58,453));}
+		if (U.Kind=="CoalGen") {Set(V.Turns,"CoalGenFan",FVector(244,-90,302));Set(V.Wheel,"CoalGenWheel",FVector(192,-34,124));}
+		if (U.Kind=="Bio") {Set(V.Turns,"BioGenFan",FVector(296,-6,312));Set(V.Wheel,"BioGenWheel",FVector(220,-26,92));}
+		if (U.Kind=="Fusion") Set(V.Turns,"FusionFan",FVector(322,-60,402));
+		const FString Its=U.Kind=="Bio"?FString(TEXT("BioGen")):U.Kind.ToString();
+		int32 N=2;
+		for (const TCHAR* Lamps:{TEXT("Ready"),TEXT("Run"),TEXT("Beacon")}) Set(V.Lumps[N++],FName(*(Its+Lamps)),FVector::ZeroVector);
 		V.Pace=0;V.Newest=-99;
+	}
+	if (const bool bSulfur=U.Kind=="BatteryS";bSulfur||U.Kind=="Battery") // its fans, the lamp that says it is on the net, and five that show how full it is, a fifth each
+	{
+		V.Lumps.SetNum(7);
+		if (bSulfur) {Set(V.Turns,"BatterySFanA",FVector(-150,-13,274));Set(V.Lumps[0],"BatterySFanB",FVector(150,-13,274));}
+		else Set(V.Turns,"BatteryFan",FVector(-72,-10,238));
+		const TCHAR* Its=bSulfur?TEXT("BatteryS"):TEXT("Battery");
+		Set(V.Lumps[1],FName(*FString::Printf(TEXT("%sReady"),Its)),FVector::ZeroVector);
+		for (int32 I=1;I<6;I++) Set(V.Lumps[I+1],FName(*FString::Printf(TEXT("%sCharge%d"),Its,I)),FVector::ZeroVector);
+		V.Pace=0;V.Newest=-99;V.Drill=U.Fuel;
 	}
 	if (U.Kind!="Smelter") return;
 	Set(V.Turns,"SmelterStream",Melt);Set(V.Wheel,"SmelterGate",Mould);Set(V.Lumps.AddDefaulted_GetRef(),"SmelterBars",Bars);
@@ -347,6 +415,25 @@ void UGenesisSession::RunRig(const FGXUnit& U,FGXVisual& V,float Dt)
 	V.Lumps[0]->SetRelativeLocation(FVector(58,0,-58*Tip));
 	V.Part->SetActorRotation(FRotator(0,U.Yaw,0).Quaternion()*FQuat(FVector::YAxisVector,Tip));
 }
+// A battery: its fans turn while it takes or gives, and of its five lamps as many shine as it holds fifths. The last one blinks: soon it is empty.
+void UGenesisSession::RunPack(const FGXUnit& U,FGXVisual& V,float Dt)
+{
+	if (V.Lumps.Num()<7) return;
+	const float Clock=C->GetWorld()->GetTimeSeconds();
+	if (FMath::Abs(U.Fuel-V.Drill)>.01f) {V.Drill=U.Fuel;V.Newest=Clock;}
+	V.Pace=FMath::FInterpConstantTo(V.Pace,Clock-V.Newest<1.5f?1.f:0.f,Dt,.4f);
+	if (FVector::DistSquared(U.Pos,C->Camera->GetComponentLocation())>9000.*9000) return;
+	auto Lit=[](TWeakObjectPtr<UStaticMeshComponent>& M,bool bOn) // custom primitive data 1: 1 is dark
+	{
+		if (!M.IsValid()) return;
+		const auto& Now=M->GetCustomPrimitiveData().Data;
+		if (const float Out=bOn?0.f:1.f;!Now.IsValidIndex(1)||Now[1]!=Out) M->SetCustomPrimitiveDataFloat(1,Out);
+	};
+	Lit(V.Lumps[1],U.Live);
+	const float Fifths=5*U.Fuel/(UGenesisSave::Packs(U.Kind)*UGenesisSave::BatterySize);
+	for (int32 I=0;I<5;I++) Lit(V.Lumps[I+2],I>0?Fifths>I:Fifths>1||(Fifths>.02f&&FMath::Frac(Clock*.7f)<.5f));
+	if (V.Pace>0) for (auto* Fan:{&V.Turns,&V.Lumps[0]}) if (Fan->IsValid()) (*Fan)->AddLocalRotation(FQuat(FVector::ZAxisVector,Dt*V.Pace*9.5f));
+}
 // In step with what they make. The press: the guard comes down, only then the ram, and up again in the other order; its stroke ends as the plate comes out.
 // The smelter: it pours, the gate of the mould drops, the bars slide out to the belt, the gate comes up.
 void UGenesisSession::RunWorks(float Dt)
@@ -360,9 +447,10 @@ void UGenesisSession::RunWorks(float Dt)
 	{
 		if (!Bodies.IsValidIndex(I)||!S->Units.IsValidIndex(I)) continue;
 		const auto& U=S->Units[I];
-		if (!U.Big||(U.Kind!="Press"&&U.Kind!="Smelter"&&U.Kind!="FuelGen")) continue;
+		if (!U.Big||(U.Kind!="Press"&&U.Kind!="Smelter"&&U.Kind!="Assembler"&&!UGenesisSave::Packs(U.Kind)&&!Plant(U))) continue;
 		auto& V=Bodies[I];
-		if (U.Kind=="FuelGen") {RunGen(U,V,Dt);continue;}
+		if (Plant(U)) {RunGen(U,V,Dt);continue;}
+		if (UGenesisSave::Packs(U.Kind)) {RunPack(U,V,Dt);continue;}
 		const double Off=FVector::DistSquared(U.Pos,Eye);
 		if (Off>9000.*9000) continue; // as far as one sees what rides the belts
 		const bool Near=Off<4000.*4000;
@@ -370,6 +458,16 @@ void UGenesisSession::RunWorks(float Dt)
 		const auto* R=S->Recipe(U);
 		const float Pace=S->Pace(U)*U.Rich,Long=FMath::Max(.1f,R&&R->Time>0?R->Time:S->Def(U.Kind)->Seconds);
 		const bool Runs=U.Live&&U.Busy;
+		if (U.Kind=="Assembler") // its robots go round once in six seconds; without work they come to a stand where they are
+		{
+			if (V.Lumps.Num()<10) continue;
+			for (auto& M:V.Lumps) if (M.IsValid()&&bool(M->CastShadow)!=Near) M->SetCastShadow(Near);
+			V.Ride=FMath::FInterpConstantTo(V.Ride,Runs?1.f:0.f,Dt,1.6f);
+			if (V.Ride<=0) continue;
+			V.Drill=FMath::Frac(V.Drill+Dt*V.Ride*FMath::Clamp(Pace,.5f,2.f)/6);
+			for (int32 J=0;J<2;J++) Swing(V,J,FMath::Frac(V.Drill+.5*J));
+			continue;
+		}
 		const float T=Runs?FMath::Min(1.f,(U.Progress+Acc*Pace)/Long):0;
 		const float Quick=Runs?FMath::Max(6.f,18*Pace/Long):1.4f; // never a jump: when it stops, it goes back to its rest, and when it goes on, it catches up
 		if (U.Kind=="Press")
@@ -443,6 +541,87 @@ void UGenesisSession::LodeTest()
 	}
 	AddUnit("Press",Seat1+FVector(0,0,3000),0);
 	Expect(!S->Units.Last().Big,TEXT("a press of an older save stays small"));
+	AddUnit("Assembler",Seat1+FVector(0,0,3000),0,0,0,true);
+	if (auto& Robot=S->Units.Last();Robot.Big&&Robotic())
+	{
+		using namespace WWLode;
+		const FVector WasEye=C->Camera->GetComponentLocation();
+		C->Camera->SetWorldLocation(Robot.Pos);
+		S->Machines.AddUnique(S->Units.Num()-1);
+		Robot.Live=Robot.Busy=true;
+		double Loose=0,Miss[4]={9e9,9e9,9e9,9e9},Most=0;FVector Before[2];bool bAll=true;
+		for (int32 J=0;J<800;J++)
+		{
+			RunWorks(.01f);
+			for (int32 Side=0;Side<2;Side++)
+			{
+				const auto& R=Robots[Side];const auto& Of=Bodies.Last().Lumps;
+				auto At=[&](int32 K){return Of.IsValidIndex(Side*5+K)&&Of[Side*5+K].IsValid()?Of[Side*5+K]->GetRelativeLocation():FVector::ZeroVector;};
+				bAll&=Of.Num()==10&&Of[Side*5].IsValid();
+				Loose=FMath::Max3(Loose,FMath::Abs((At(2)-At(1)).Size()-(R.Elbow-Shoulder).Size()),FMath::Abs((At(3)-At(2)).Size()-(R.Wrist-R.Elbow).Size()));
+				const FVector Tip=At(3)-FVector(0,0,R.Wrist.Y-R.Tip);
+				Miss[Side*2]=FMath::Min(Miss[Side*2],(Tip-R.From).Size());Miss[Side*2+1]=FMath::Min(Miss[Side*2+1],(Tip-R.To).Size());
+				if (J>0) Most=FMath::Max(Most,(Tip-Before[Side]).Size());
+				Before[Side]=Tip;
+			}
+		}
+		Expect(bAll,TEXT("the big assembler has its two robots"));
+		Expect(Loose<.1,FString::Printf(TEXT("their joints hold together: %.2f cm apart at most"),Loose));
+		Expect(FMath::Max(FMath::Max(Miss[0],Miss[1]),FMath::Max(Miss[2],Miss[3]))<1,FString::Printf(TEXT("each reaches the box and its pallet: %.1f %.1f %.1f %.1f cm off"),Miss[0],Miss[1],Miss[2],Miss[3]));
+		Expect(Most<4,FString::Printf(TEXT("and none jumps: %.1f cm in a hundredth of a second at most"),Most));
+		Robot.Live=false;
+		for (int32 J=0;J<100;J++) RunWorks(.01f);
+		const float Stands=Bodies.Last().Drill;
+		for (int32 J=0;J<20;J++) RunWorks(.01f);
+		Expect(Bodies.Last().Drill==Stands,TEXT("without power they stand still"));
+		C->Camera->SetWorldLocation(WasEye);
+	}
+	// The large plants and batteries: every part they are dressed with is there, on the machine and not beside it, moves while it runs and stands when it doesn't.
+	for (const TCHAR* Sort:{TEXT("FuelGen"),TEXT("CoalGen"),TEXT("Bio"),TEXT("Fusion"),TEXT("Battery"),TEXT("BatteryS")})
+	{
+		AddUnit(Sort,Seat1+FVector(0,0,3000),0,0,0,true);
+		const int32 Last1=S->Units.Num()-1;
+		if (!S->Units[Last1].Big||!Bodies.IsValidIndex(Last1)) {Expect(false,FString::Printf(TEXT("%s: there is no large one"),Sort));continue;}
+		const bool bPack=UGenesisSave::Packs(Sort)>0;
+		const double Holds=UGenesisSave::Packs(Sort)*UGenesisSave::BatterySize;
+		const FVector Eye1=C->Camera->GetComponentLocation();
+		C->Camera->SetWorldLocation(S->Units[Last1].Pos);
+		S->Machines.AddUnique(Last1);
+		auto& V=Bodies[Last1];
+		TArray<UStaticMeshComponent*> Spins;
+		for (auto* M:{&V.Turns,&V.Wheel}) if (M->IsValid()) Spins.Add(M->Get());
+		if (V.Lumps.Num()&&V.Lumps[0].IsValid()) Spins.Add(V.Lumps[0].Get());
+		int32 Lamps=0,Beside=0;
+		const FBox Whole=V.Body->GetStaticMeshComponent()->Bounds.GetBox().ExpandBy(20);
+		for (int32 I=bPack?1:2;I<V.Lumps.Num();I++) Lamps+=V.Lumps[I].IsValid();
+		for (const auto* M:Spins) Beside+=!Whole.IsInside(M->Bounds.Origin);
+		for (const auto& M:V.Lumps) if (M.IsValid()) Beside+=!Whole.IsInside(M->Bounds.Origin);
+		const int32 Wanted=FCString::Strcmp(Sort,TEXT("FuelGen"))==0?3:FCString::Strcmp(Sort,TEXT("Fusion"))==0||FCString::Strcmp(Sort,TEXT("Battery"))==0?1:2;
+		Expect(Spins.Num()==Wanted&&Lamps==(bPack?6:3),FString::Printf(TEXT("%s: %d of %d turning parts, %d of %d lamps"),Sort,Spins.Num(),Wanted,Lamps,bPack?6:3));
+		Expect(Beside==0,FString::Printf(TEXT("%s: %d of its parts beside the machine"),Sort,Beside));
+		auto Lit=[&](int32 I){if (!V.Lumps.IsValidIndex(I)||!V.Lumps[I].IsValid()) return false;const auto& Its=V.Lumps[I]->GetCustomPrimitiveData().Data;return Its.IsValidIndex(1)&&Its[1]<.05f;};
+		auto Turned=[&](bool bRuns) // how many of the parts are another way round after the last step
+		{
+			TArray<FQuat> Was1;int32 N=0;
+			for (int32 J=0;J<1400;J++)
+			{
+				auto& U=S->Units[Last1];
+				U.Live=U.Busy=bRuns;
+				if (bPack) U.Fuel=bRuns?Holds*(.3+.2*J/1400):U.Fuel;
+				if (!bRuns) V.Newest=-99;
+				if (J==1399) for (const auto* M:Spins) Was1.Add(M->GetRelativeRotation().Quaternion());
+				RunWorks(.01f);
+			}
+			for (int32 I=0;I<Spins.Num();I++) N+=!Spins[I]->GetRelativeRotation().Quaternion().Equals(Was1[I],1e-5);
+			return N;
+		};
+		const int32 On=Turned(true);
+		const bool bShines=bPack?Lit(1)&&Lit(2)&&Lit(3)&&Lit(4)&&!Lit(5)&&!Lit(6):Lit(2)&&Lit(3); // it holds half: three of five
+		const int32 Off=Turned(false);
+		Expect(On==Spins.Num()&&Off==0,FString::Printf(TEXT("%s: %d of %d turn while it runs, %d after it has stopped"),Sort,On,Spins.Num(),Off));
+		Expect(bShines&&(bPack?!Lit(1):!Lit(2)&&!Lit(3)),FString::Printf(TEXT("%s: its lamps shine while it runs and are dark after it"),Sort));
+		C->Camera->SetWorldLocation(Eye1);
+	}
 	while (S->Units.Num()>First) {Unit=S->Units.Num()-1;Remove();}
 	Building="Miner";Fault=NAME_None;Placement=Origin;
 	if (!DepositAt(Origin)) Expect(WhyNotHere().Contains(TEXT(" m"))||!CanMake(*S->Def("Miner")),TEXT("off the beds it says how far the nearest is: ")+WhyNotHere());

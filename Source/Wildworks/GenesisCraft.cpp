@@ -260,7 +260,7 @@ void UGenesisSession::PackTick(APlayerController* PC)
 	{
 		// The right button opens the menu of what it is pressed on, and closes it beside.
 		float X = 0, Y = 0; int32 VW = 0, VH = 0; PC->GetViewportSize(VW, VH);
-		if (!VH || !PC->GetMousePosition(X, Y)) return;
+		if (!VH || !WWMouse(PC, X, Y)) return;
 		X *= 1080.f / VH; Y *= 1080.f / VH;
 		const FLay P = Lay(VW * 1080.f / VH);
 		const auto& Bag = C->Inventory->GetStacks();
@@ -275,7 +275,7 @@ void UGenesisSession::PackTick(APlayerController* PC)
 	const auto& Bag = C->Inventory->GetStacks();
 	const int32 From = Bag.IndexOfByPredicate([&](const FWWStack& T) { return T.Item == PackDrag; });
 	float X = 0, Y = 0; int32 VW = 0, VH = 0; PC->GetViewportSize(VW, VH);
-	if (!C->bPack || ShowSuit || From < 0 || !VH || VW != PackViewport.X || VH != PackViewport.Y || !PC->GetMousePosition(X, Y)) { PackDrag = NAME_None; bPackDrag = false; return; }
+	if (!C->bPack || ShowSuit || From < 0 || !VH || VW != PackViewport.X || VH != PackViewport.Y || !WWMouse(PC, X, Y)) { PackDrag = NAME_None; bPackDrag = false; return; }
 	X *= 1080.f / VH; Y *= 1080.f / VH;
 	const FLay P = Lay(VW * 1080.f / VH);
 	const bool bPages = X >= PackLeafX(P) && X < P.B1 && Y >= P.T + PackSortY && Y < P.T + PackSortY + PackSortH;
@@ -319,7 +319,7 @@ void UGenesisSession::DrawCraft(AWWHUD& H, float W, float K)
 	Craft = FMath::Clamp(Craft, 0, FMath::Max(0, List.Num() - 1));
 	bOnMake = false;
 	float MouseX = -1, MouseY = -1;
-	if (auto* PC = Cast<APlayerController>(C->GetController()); PC && PC->GetMousePosition(MouseX, MouseY)) { MouseX /= K; MouseY /= K; }
+	if (auto* PC = Cast<APlayerController>(C->GetController()); PC && WWMouse(PC, MouseX, MouseY)) { MouseX /= K; MouseY /= K; }
 	int32 Hover = -1;
 	FString Pointed; // what the mouse is on, in words
 	const bool bFree = PackMenu.IsNone(); // the menu lies over the rest

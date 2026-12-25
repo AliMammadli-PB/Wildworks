@@ -189,7 +189,7 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
   const float Z=L.Scale;
   float MX=0,MY=0;
   int Hit=-1;
-  if(auto* PC=Cast<APlayerController>(C->GetController());PC&&PC->GetMousePosition(MX,MY))
+  if(auto* PC=Cast<APlayerController>(C->GetController());PC&&WWMouse(PC,MX,MY))
    Hit=L.Hit(MX/K,MY/K,Entries.Num());
   if(Hit>=0&&Hit!=99&&Hit!=BuildHover)C->Sound(C->UiMove,.2f);
   BuildHover=Hit;
@@ -307,7 +307,7 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
 		{
 			const FVector P=H.Project(At+FVector(0,0,130));
 			const float X=P.X/K,Y=P.Y/K;
-			if(P.Z<=0||X<60||X>W-60||Y<60||Y>1020)return;
+			if(P.Z<=0||X<60||X>W-60||Y<60||Y>1020||(X>W-600&&Y<430))return; // nor over the goals in the corner
 			const FString Far=FString::Printf(TEXT("%s   %d m"),*What,FMath::RoundToInt(float(FVector::Dist2D(At,C->GetActorLocation()))/100));
 			Box(X-2,Y+18,4,16,Tint);Print(Far,X-Far.Len()*4,Y-6,Text,.8f);
 		};

@@ -47,6 +47,13 @@ public:
 	virtual void SaveSettings() override; // the engine writes down what is set, not what was chosen: never the coarser step
 	/** 0 English, 1 Azerbaijani, 2 Turkish. */
 	UPROPERTY(config) int32 Language = 0;
+	/** What is spoken and what is written under it, numbered like Language; -1 goes by Language, as every settings file from before does. */
+	UPROPERTY(config) int32 VoiceLanguage = -1;
+	UPROPERTY(config) int32 SubtitleLanguage = -1;
+	/** The language the voices really have: one without recordings gives way to Azerbaijani, in which all of it was first spoken. */
+	int32 SpokenIn() const;
+	int32 WrittenIn() const { return SubtitleLanguage >= 0 && SubtitleLanguage < 3 ? SubtitleLanguage : FMath::Clamp(Language, 0, 2); }
+	static bool Recorded(int32 Tongue);
 	/** Keys the player moved, as "Crouch=LeftControl"; an action that is not listed is on its default key. */
 	UPROPERTY(config) TArray<FString> KeyBinds;
 	bool KeysChanged = false; // the character maps its keys again
@@ -76,6 +83,10 @@ bool WWBind(FName Id, const FKey& Key);
 FString WWKeyed(const FString& Line);
 /** The action whose row in the menu is waiting for a key, or none. */
 extern FName WWKeyWait;
+/** Where the pointer is, in pixels: the mouse, or the test that plays from a file (GenesisHand.cpp, -gxhand). */
+bool WWMouse(const class APlayerController* PC, float& X, float& Y);
+bool WWByFile();
+void WWHand();
 
 /** One line of the settings menu. A row without Change is a heading: a page of its own, or with bGroup a part of the page. */
 struct FWWSettingRow

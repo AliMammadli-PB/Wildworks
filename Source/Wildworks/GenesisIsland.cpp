@@ -5,6 +5,7 @@
 #include "WWCharacter.h"
 #include "WWInventoryComponent.h"
 #include "WWIsland.h"
+#include "WWResourceNode.h"
 #include "WWStream.h"
 #include "Camera/CameraComponent.h"
 #include "Components/CapsuleComponent.h"
@@ -21,6 +22,7 @@
 #define GX(A,E,T) Tr(TEXT(A),TEXT(E),TEXT(T))
 TArray<TObjectPtr<USoundBase>> WWLoadSounds(const TCHAR* Prefix, int32 Count);
 bool WWYoung(const FString& Mesh);
+FName LooseKind(const FString& N,const FString& Path);
 
 static constexpr int32 GXIsleClay=4100,GXIsleSoft=4400,GXIsleLeft=41000; // ids of what lies there to be picked up
 
@@ -98,6 +100,7 @@ void UGenesisSession::IsleAir(float Dt,int32 GroundNow,float Blow,float Daylight
 	{
 		if (Howls.IsEmpty()) Howls=WWLoadSounds(TEXT("wolf_howl"),3);
 		if (!Howls.IsEmpty()) WWSay(C,Howls[FMath::RandHelper(Howls.Num())],Me+Way*FMath::FRandRange(11000.f,22000.f)+FVector(0,0,800),EWWReach::Tree,.8f,FMath::FRandRange(.92f,1.06f));
+		SelfHowl=C->GetWorld()->GetTimeSeconds();
 		CallIn=FMath::FRandRange(50.f,160.f);
 	}
 	else CallIn=5;
@@ -117,7 +120,8 @@ void UGenesisSession::Sprout(UInstancedStaticMeshComponent* T)
 	const bool Young1=WWYoung(Path);
 	if (Young1||Has(TEXT("rock_moss"))) Join(Thicket);
 	if (Young1||Has(TEXT("fern"))||Has(TEXT("shrub"))||Has(TEXT("bush"))||Has(TEXT("nettle"))||Has(TEXT("reed"))||Has(TEXT("tuft"))||Has(TEXT("tussock"))) Join(C->Plants);
-	if (Has(TEXT("Branch"))||Has(TEXT("WoodWild"))||Has(TEXT("fern"))) Join(Forage);
+	// Stones too: whoever sees a small one lie there wants to pick it up. How large it stands there is asked when it is looked at.
+	if (const FName Kind=LooseKind(M->GetName(),FString());Has(TEXT("fern"))||((Kind=="Branch"||Kind=="Stone")&&M->GetBounds().BoxExtent.GetMax()<170)) {Join(Forage);Sweep(T);}
 	if (!Young1||S->Pruned.IsEmpty()) return;
 	const FBox Box=T->Bounds.GetBox();
 	for (const FVector& P:S->Pruned) if (Box.ComputeSquaredDistanceToPoint(P)<FMath::Square(130.))
@@ -283,6 +287,55 @@ void UGenesisSession::IsleShare(FVector P,float (&Share)[4]) const
 	static const float As[8][4]={{1,0,0,0},{0,1,0,0},{0,0,1,0},{0,0,0,1},{.7f,0,0,.3f},{1,0,0,0},{1,0,0,0},{1,0,0,0}};
 	const int32 G=GroundAt(P);
 	for (int32 J=0;J<4;J++) Share[J]=G<0?(J==0?.6f:J==3?.4f:0.f):As[G][J];
+}
+
+// Part of -gxeratest: a long branch and a group of stones are taken, stay taken, come back after half a day; a boulder is no pickup.
+void UGenesisSession::LooseTest()
+{
+#if !UE_BUILD_SHIPPING
+	auto* Isle=AWWIsland::Of(C);
+	if (!Isle) return;
+	auto Expect=[&](bool Good,const TCHAR* What){if (Good) {UE_LOG(LogTemp,Display,TEXT("GENESIS LOOSE ok: %s"),What);} else {UE_LOG(LogTemp,Error,TEXT("GENESIS LOOSE FAIL: %s"),What);}};
+	auto Mesh=[](const TCHAR* Path){return LoadObject<UStaticMesh>(nullptr,Path);};
+	UStaticMesh* Long=Mesh(TEXT("/Game/Props/dry_branches_medium_01/StaticMeshes/SM_Branch_A.SM_Branch_A"));
+	UStaticMesh* Group=Mesh(TEXT("/Game/Genesis/Found/GX_StoneGroup1/StaticMeshes/GX_StoneGroup1.GX_StoneGroup1"));
+	UStaticMesh* Rock=Mesh(TEXT("/Game/Props/rock_moss_set_02/StaticMeshes/SM_Rock_08.SM_Rock_08"));
+	Expect(Long&&Group&&Rock,TEXT("the models are there"));
+	if (!Long||!Group||!Rock) return;
+	const auto Bag=C->Inventory->GetStacks();const auto Lifted0=S->Lifted;const auto LiftedAt0=S->LiftedAt;const auto Made0=S->Made;const auto Seen0=S->Seen;
+	const float Time0=S->Time;const bool Was=bEndless;
+	const auto Units0=S->Units;const auto Sites0=S->Sites;S->Units.Reset();S->Sites.Reset(); // the camp of the other tests stands here
+	bEndless=false;S->Lifted.Reset();S->LiftedAt.Reset();
+	const FVector Me=C->GetActorLocation();
+	auto Lie=[&](UStaticMesh* M,FVector Off,double Size){return Isle->Sow(M,{FTransform(FRotator(0,30,0),Land(Me+Off)+FVector(0,0,2),FVector(Size))});};
+	auto Look1=[&](UInstancedStaticMeshComponent* T){FHitResult H;H.Component=T;H.Item=0;const int32 Before=Items.Num();Claim(H);return Items.Num()>Before;};
+	auto Hidden=[](UInstancedStaticMeshComponent* T){FTransform At;return T->GetInstanceTransform(0,At,true)&&At.GetScale3D().GetAbsMax()<.005;};
+	auto Take=[&]{Contact=Items.Last().Model.Get();Pending="Grab";Perform();Pending=NAME_None;Contact.Reset();};
+	auto* A=Lie(Long,FVector(150,0,0),1.4);
+	auto* B=Lie(Group,FVector(0,150,0),1.4);
+	auto* D=Lie(Rock,FVector(0,-220,0),1.);
+	Expect(Forage.Contains(A)&&Forage.Contains(B),TEXT("branches and stones that are set out are looked for"));
+	Expect(Look1(A)&&Items.Last().Kind=="Branch"&&Hidden(A),TEXT("a branch of a metre and eighty can be picked up"));
+	C->Inventory->SetStacks({{"Branch",ItemMost}});
+	Take();Expect(S->Lifted.IsEmpty()&&Items.Last().Kind=="Branch"&&C->Inventory->CountOf("Branch")==ItemMost,TEXT("a full pack leaves it on the ground"));
+	C->Inventory->SetStacks({});
+	Take();Expect(C->Inventory->CountOf("Branch")==2&&S->Lifted.Num()==1&&S->LiftedAt.Num()==1,TEXT("it is taken, and the save knows it"));
+	Expect(Look1(B)&&Items.Last().Kind=="Stone",TEXT("a group of small stones too"));
+	LayBack(Me+FVector(5000,0,0));
+	Expect(!Hidden(B)&&S->Lifted.Num()==1&&Hidden(A),TEXT("what was only looked at lies in the map again, what was taken does not"));
+	Expect(Look1(B)&&!Hidden(D),TEXT("and can be looked at again"));
+	Take();Expect(C->Inventory->CountOf("Stone")==3&&S->Lifted.Num()==2,TEXT("three stones from a group"));
+	auto* A1=Lie(Long,FVector(150,0,0),1.4);
+	Expect(Hidden(A1),TEXT("set out anew, as after loading, it is still gone"));
+	Expect(!Look1(D),TEXT("a rock of more than a metre is no pickup"));
+	S->Time+=10000;
+	LayBack(Me);Expect(S->Lifted.Num()==2,TEXT("nothing comes back before his eyes"));
+	LayBack(Me+FVector(5000,0,0));
+	Expect(S->Lifted.IsEmpty()&&S->LiftedAt.IsEmpty()&&!Hidden(A1)&&!Hidden(B),TEXT("after a time it lies there again, and the save forgets it"));
+	for (auto* T:{A,B,D,A1}) if (T) T->DestroyComponent();
+	for (TActorIterator<AWWResourceNode> N(C->GetWorld());N;++N) if (N->Mesh->GetStaticMesh()==Rock&&FVector::DistSquared2D(N->GetActorLocation(),Me+FVector(0,-220,0))<10*10) N->Destroy(); // the rock has become one to mine
+	S->Units=Units0;S->Sites=Sites0;S->Lifted=Lifted0;S->LiftedAt=LiftedAt0;S->Made=Made0;S->Seen=Seen0;S->Time=Time0;bEndless=Was;C->Inventory->SetStacks(Bag);Hush();
+#endif
 }
 
 // Part of -gxeratest: the land has no holes, the beds have room, the water is where it should be and an animal finds a place to live.

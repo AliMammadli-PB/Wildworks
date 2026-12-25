@@ -156,10 +156,10 @@ void UGenesisSession::Select(FName K)
 // Electric Dreams is built from instanced meshes, which can be neither felled nor carried. The moment the player looks at
 // one of its trees or loose stones from arm's reach, that one instance becomes a real tree (axe, falls, leaves a stump)
 // or a stone to pick up with E, and the instance itself is shrunk away.
-// ponytail: not saved, so a felled tree or a taken stone is back after loading; and only trees the map gave collision
-// can be looked at (its far background trees have none).
+// A loose thing that was taken stays taken for as long as a felled tree does (Lifted, LayBack). Only trees the map gave
+// collision can be looked at (its far background trees have none).
 // Path: the mesh's asset path. With it every small plant of the map's plant library counts as leaves, not only the named ones.
-static FName LooseKind(const FString& N,const FString& Path=FString())
+FName LooseKind(const FString& N,const FString& Path=FString()) // and for GenesisIsland.cpp
 {
 	if(N.Contains(TEXT("Ground"))&&!N.Contains(TEXT("GroundCover")))return NAME_None;
 	if(Path.Contains(TEXT("/3D_Plants/"))&&!N.Contains(TEXT("Hornbeam"))&&!N.Contains(TEXT("Moss"))&&!N.Contains(TEXT("Lichen"))&&!N.Contains(TEXT("Palm")))return "Leaf";
@@ -168,6 +168,43 @@ static FName LooseKind(const FString& N,const FString& Path=FString())
 	if(N.Contains(TEXT("Leaves"))||N.Contains(TEXT("Leaf"))||N.Contains(TEXT("Fern"))||N.Contains(TEXT("GroundCover")))return "Leaf";
 	if(N.Contains(TEXT("Stick"))||N.Contains(TEXT("Twig"))||N.Contains(TEXT("Branch"))||N.Contains(TEXT("WoodWild")))return "Branch";
 	return NAME_None;
+}
+// Can one carry it off? Size: its longest side, cm. Of the vale's dry branches one in ten is longer than a metre and a half; a group
+// of stones is one model, each of its stones no larger than a head.
+static bool Handy(FName Kind,const FString& Name,double Size)
+{
+	return !Kind.IsNone()&&Size>1&&Size<(Kind=="Leaf"?420:Kind=="Branch"?240:Name.Contains(TEXT("StoneGroup"))?150:65);
+}
+// How far beside the look a loose thing lies, cm; 1e9: it is not meant. A branch is meant at its ends too, not only at its middle.
+static double Beside(const UStaticMesh* Mesh,const FTransform& At,FName Kind,const FVector& P,const FVector& D,double Far)
+{
+	const FBoxSphereBounds B=Mesh->GetBounds();
+	const FVector Mid=At.TransformPosition(B.Origin),V=Mid-P;
+	const double Along=V.Dot(D);
+	double Off=Along>0&&Along<Far?(V-D*Along).Size():1e9;
+	if(Off>=42)Off=1e9;
+	if(Kind=="Branch"&&V.SizeSquared()<400*400)
+	{
+		const FVector E=B.BoxExtent;
+		const FVector Half=At.TransformVector((E.X>=E.Y&&E.X>=E.Z?FVector(E.X,0,0):E.Y>=E.Z?FVector(0,E.Y,0):FVector(0,0,E.Z))*.9);
+		FVector On,Its;
+		FMath::SegmentDistToSegmentSafe(P+D*15,P+D*FMath::Max(Far,16.),Mid-Half,Mid+Half,On,Its);
+		if(const double Side=FVector::Dist(On,Its);Side<24)Off=FMath::Min(Off,Side);
+	}
+	return Off;
+}
+void UGenesisSession::Sweep(UInstancedStaticMeshComponent* T)
+{
+	if(S->Lifted.IsEmpty())return;
+	for(int32 I=0;I<T->GetInstanceCount();I++)
+	{
+		FTransform At;
+		if(!T->GetInstanceTransform(I,At,true)||At.GetScale3D().GetAbsMax()<.005)continue;
+		const int32 Id=UGenesisSave::LooseAt(At.GetLocation());
+		if(!S->Lifted.Contains(Id))continue;
+		LooseWas.Add(Id,FGXLain{T,I,At});
+		At.SetScale3D(FVector(.001));T->UpdateInstanceTransform(I,At,true,true,true);
+	}
 }
 void UGenesisSession::Claim(const FHitResult& H)
 {
@@ -179,10 +216,10 @@ void UGenesisSession::Claim(const FHitResult& H)
 	const FVector Size=Mesh->GetBounds().BoxExtent*2*At.GetScale3D();
 	const bool Tree=Name.Contains(TEXT("Hornbeam_Forest"))||Name.Contains(TEXT("Hornbeam_Field"));
 	const FName Kind=LooseKind(Name,Mesh->GetPathName());
-	const bool Mine=Kind=="Stone"&&Size.GetAbsMax()>=65&&Size.GetAbsMax()<390
+	const bool Stone=Handy(Kind,Name,Size.GetAbsMax());
+	const bool Mine=!Stone&&Kind=="Stone"&&Size.GetAbsMax()>=65&&Size.GetAbsMax()<390
   &&!Name.Contains(TEXT("Cliff"))&&!Name.Contains(TEXT("Shelf"))&&!Name.Contains(TEXT("Path"))
   &&Size.GetAbs().Z>35;
- const bool Stone=!Kind.IsNone()&&Size.GetAbsMax()<(Kind=="Stone"?65:Kind=="Leaf"?420:150)&&Size.GetAbsMax()>1;
 	if ((!Tree&&!Stone&&!Mine)||At.GetScale3D().GetAbsMax()<.005)return;
 	FTransform Gone=At; Gone.SetScale3D(FVector(.001));
 	if(!Many->UpdateInstanceTransform(H.Item,Gone,true,true,true))return;
@@ -203,13 +240,13 @@ void UGenesisSession::Claim(const FHitResult& H)
 		N->FinishSpawning(At);
 		return;
 	}
+	const int32 Id=UGenesisSave::LooseAt(At.GetLocation());
+	LooseWas.Add(Id,FGXLain{Many,H.Item,At});
+	if(S->Lifted.Contains(Id))return;
 	auto* A=C->GetWorld()->SpawnActor<AStaticMeshActor>(At.GetLocation(),At.Rotator());
 	auto* M=A->GetStaticMeshComponent();
 	M->SetMobility(EComponentMobility::Movable); M->SetStaticMesh(Mesh); A->SetActorScale3D(At.GetScale3D());
 	for (int32 I=0;I<Many->GetNumMaterials();I++) M->SetMaterial(I,Many->GetMaterial(I));
-	M->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
-	const int32 Id=1000000+int32(GetTypeHash(At.GetLocation())%1000000000u);
-	if(S->Collected.Contains(Id)){A->Destroy();return;}
 	M->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	Items.Add({Id,Kind,A,Kind=="Stone"&&Size.GetAbsMax()>25?3:Size.GetAbsMax()>90?2:1});
 }
@@ -320,35 +357,29 @@ void UGenesisSession::LookAt()
 		if(!Ground&&S->Time>=ScanAt)
 		{
 			ScanAt=S->Time+.14f;
-			double Nearest=42;
+			const double Far=Hit?FMath::Min(345.,double(H.Distance)+18):345.;
+			double Nearest=1e9;
 			UInstancedStaticMeshComponent* SelectedMesh=nullptr;
 			int32 Index=-1;
 			for(auto Weak:Forage)if(auto* Mesh=Weak.Get();Mesh&&Mesh->GetStaticMesh()&&Mesh->Bounds.GetBox().ComputeSquaredDistanceToPoint(P)<360*360)
 			{
+				const FString Its=Mesh->GetStaticMesh()->GetName();
+				const FName Kind=LooseKind(Its,Mesh->GetStaticMesh()->GetPathName());
 				for(int32 Id:Mesh->GetInstancesOverlappingSphere(P+D*185,186,true))
 				{
 					FTransform At;
 					if(!Mesh->GetInstanceTransform(Id,At,true)||At.GetScale3D().GetAbsMax()<.005)continue;
-					const auto Bounds=Mesh->GetStaticMesh()->GetBounds().TransformBy(At);
-     const FName Kind=LooseKind(Mesh->GetStaticMesh()->GetName(),Mesh->GetStaticMesh()->GetPathName());
-     if(Bounds.BoxExtent.GetMax()>=(Kind=="Leaf"?210:75)||(Bounds.BoxExtent.GetMax()>=32.5&&Kind=="Stone"))continue;
-     const FVector V=Bounds.Origin-P;
-					const double Along=V.Dot(D),Dist=(V-D*Along).Size();
-					if(Along>15&&Along<345&&(!Hit||Along<H.Distance+18)&&Dist<Nearest)
+					if(!Handy(Kind,Its,(Mesh->GetStaticMesh()->GetBounds().BoxExtent*2*At.GetScale3D()).GetAbsMax()))continue;
+					if(const double Dist=Beside(Mesh->GetStaticMesh(),At,Kind,P,D,Far);Dist<Nearest)
 					{Nearest=Dist;SelectedMesh=Mesh;Index=Id;}
 				}
 			}
 			if(SelectedMesh){FHitResult Loose;Loose.Component=SelectedMesh;Loose.Item=Index;Claim(Loose);}
 		}
-		double Best=42;
-		for(int32 I=0;I<Items.Num();I++) if(auto* A=Items[I].Model.Get())
-		{
-			const FVector V=A->GetStaticMeshComponent()->Bounds.Origin-P;
-			const double Along=V.Dot(D);
-			if(Along<0||Along>345||(Hit&&Along>H.Distance+20))continue;
-			const double Dist=(V-D*Along).Size();
-			if (Dist<Best){Best=Dist; Pickup=I;}
-		}
+		double Best=1e9;
+		const double Far=Hit?FMath::Min(345.,double(H.Distance)+20):345.;
+		for(int32 I=0;I<Items.Num();I++) if(auto* A=Items[I].Model.Get();A&&A->GetStaticMeshComponent()->GetStaticMesh()&&FVector::DistSquared(A->GetActorLocation(),P)<600*600)
+			if(const double Dist=Beside(A->GetStaticMeshComponent()->GetStaticMesh(),A->GetActorTransform(),Items[I].Kind,P,D,Far);Dist<Best){Best=Dist;Pickup=I;}
 	}
 	if(!C->bBuild&&Pickup<0&&Unit<0&&!Cast<AWWResourceNode>(Focus.Get())&&Focus.Get()!=Station.Get())
 	{
@@ -367,7 +398,14 @@ void UGenesisSession::LookAt()
 		if(Hit)Far=FMath::Min(Far,double(H.Distance)+8);
 		if(!C->bBuild&&Items.IsValidIndex(Pickup)&&Items[Pickup].Model.IsValid())Far=FMath::Min(Far,FVector::Dist(P,Items[Pickup].Model->GetStaticMeshComponent()->Bounds.Origin));
 		FVector On,Out;
-		Plot=FindSite(P,D,Far,On,Out);
+		// What lies or grows inside the drawing of a house is behind its face: looked at itself, it is what E takes.
+		bool bThing=false;
+		if(!C->bBuild&&Items.IsValidIndex(Pickup)&&Items[Pickup].Model.IsValid())
+		{
+			const FVector V=Items[Pickup].Model->GetStaticMeshComponent()->Bounds.Origin-P;
+			bThing=Focus.Get()==Items[Pickup].Model.Get()||(V-D*V.Dot(D)).Size()<20;
+		}
+		Plot=bThing?-1:FindSite(P,D,Far,On,Out);
 		if(Plot>=0&&C->bBuild){const FName Its=S->Sites[Plot].U.Kind;if(!Deck(Its)&&!WallPiece(Its)&&!Pitched(Its)&&Its!="Stairs"&&Its!="Ramp")Plot=-1;} // nothing goes on a planned chest: he means the ground behind it
 		if(Plot>=0)
 		{
@@ -452,10 +490,12 @@ void UGenesisSession::LookAt()
 		if (Held1) T=Held1;
 	}
 	const bool Flat=Plot<0&&IsGround(H);
-	const bool bRoom=T&&Plot<0&&K!="Base"&&K!="Stairs"&&K!="PlayerHouse"&&!WallPiece(K)&&InHouse(*T,Aim); // the floor of his own house; it has its walls
+	const bool bGoesIn=T&&Plot<0&&K!="Base"&&K!="Stairs"&&K!="PlayerHouse"&&!WallPiece(K);
+	const bool bFoot=bGoesIn&&InRoom(*T,C->GetActorLocation())&&InRoom(*T,Aim)&&!InHouse(*T,Aim); // indoors he looks at a wall: it goes to its foot
+	const bool bRoom=bGoesIn&&(bFoot||InHouse(*T,Aim)); // the floor of his own house; it has its walls
 	const bool Floor=T&&(Deck(T->Kind)||bRoom);
 	Placement=Aim;
-	Valid=(Flat||Floor)&&H.ImpactNormal.Z>.86;
+	Valid=(Flat||Floor)&&(H.ImpactNormal.Z>.86||bFoot);
 	Fault=Valid?NAME_None:Flat||Floor?FName("Slope"):FName("Stand");
 	if (K=="Socket")
 	{
@@ -1249,7 +1289,7 @@ void UGenesisSession::MakeSolid()
    }
    if(!Remove.IsEmpty())T->RemoveInstances(Remove);
   }
-  if(const FName Kind=LooseKind(N,M->GetPathName());!Kind.IsNone()&&Box.BoxExtent.GetMax()<(Kind=="Leaf"?260:170))Forage.Add(*T);
+  if(const FName Kind=LooseKind(N,M->GetPathName());!Kind.IsNone()&&Box.BoxExtent.GetMax()<(Kind=="Leaf"?260:170)){Forage.Add(*T);Sweep(*T);}
 		const bool Tree=N.Contains(TEXT("Hornbeam"))&&Box.BoxExtent.Z>150;
 		const bool Rock=!Tree&&(N.Contains(TEXT("Boulder"))||N.Contains(TEXT("Rock"))||N.Contains(TEXT("Cliff")))&&Box.BoxExtent.GetMax()>40;
 		if (!Tree&&!Rock) continue;

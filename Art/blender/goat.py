@@ -7,8 +7,8 @@ from math import pi, sin, cos
 from pathlib import Path
 from mathutils import Vector
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import animals as A
-from animals import ART, OUT, Skin, coat, locks, material, picture, shot
+import animals as A, pelt
+from animals import ART, OUT, Skin, coat, material, picture, shot
 ease = lambda x: np.clip(x, 0, 1) ** 2 * (3 - 2 * np.clip(x, 0, 1))
 LONG = {'Backbone.002': .74, **{f'{p}leg_{s}{j}': .80 for p in ('Back', 'Front') for s in 'LR' for j in ('', '.001', '.002')}}   # how much of a bone's length is left
 DROP = .57   # so much nearer the ground it stands
@@ -97,7 +97,7 @@ def whole(name, arm, body, more, fall, look):  # one body on the bones, its clip
 
 def make(look):
     old, arm, body, head, eyes, J = ready('/tmp/goat_plain.glb', 12); sc = bpy.context.scene
-    eyes.data.materials.append(material('GoatEyes', (.018, .010, .004), rough=.05)); s, h = Skin(body), Skin(head)
+    eye = pelt.sockets(head, eyes, .058, (.92, -.36, .12), wide=64, up=34, low=30, tilt=10, reach=2.6, sink=.62, gaze=(.90, -.43, .02)); s, h = Skin(body), Skin(head)
     for q in (s, h): q.leg = q.W[:, [i for i, n in enumerate(q.names) if 'leg' in n]].sum(1)
     lo = s.V[:, 2].min(); top = s.V[np.abs(s.V[:, 1] + .6) < .5][:, 2].max(); nose = h.V[:, 1].min(); nk = J['Backbone.002']; hd = J['Head']; print('WW', dict(lo=lo, back=top, nose=nose, neck=nk, head=hd))
     U = lambda P: (P[:, 2] - lo) / (top - lo)   # 0 the ground, 1 the back
@@ -107,15 +107,21 @@ def make(look):
         c = mix(c, .85 * ease((.47 - u) / .08) * ease((N[:, 1] * -1 + .75) / .5), (52, 38, 28)); c = mix(c, .7 * ease((.44 - u) / .1) * ease((N[:, 1] - .35) / .3), (178, 156, 126)); c = mix(c, .8 * ease((.62 - u) / .1) * ease((-1.45 - y) / .4) * ease((u - .3) / .1), (66, 48, 36))   # legs dark in front, chest dark
         c = mix(c, .85 * ease((.16 - x) / .10) * ease((u - .9) / .06) * (y > nk[1] - .3), (44, 32, 24)); c = mix(c, .85 * ease((y - J['Hip'][1] - .72) / .15) * ease((u - .62) / .06) * (x < .42), (206, 190, 164)); return mix(c, ease((.055 - u) / .02), (38, 30, 25))
     def facial(P, N):
-        c = np.tile([124., 95, 67], (len(P), 1)); t = np.clip((P[:, 1] - nose) / 1.2, 0, 1); x = np.abs(P[:, 0]); c = mix(c, .75 * ease((.13 - x) / .1) * ease((N[:, 2] + .1) / .5) * ease((.8 - t) / .3), (62, 46, 34)); c = mix(c, .55 * ease((.26 - t) / .14), (184, 164, 136)); c = mix(c, .6 * ease((-N[:, 2] - .3) / .4), (90, 68, 50)); c = mix(c, .95 * ease((.055 - (P[:, 1] - nose)) / .03), (30, 24, 22)); return c
-    cb, nb = coat(s, under(s, old[0], fur), 280000, .15, lambda P: P[:, 2] < -99, paint=fur, mix=.05); ch, nh = coat(h, under(h, old[1], facial), 160000, .06, lambda P: P[:, 1] < nose + .05, paint=facial, mix=.02)
-    mb, mh = material('GoatBody', cb, nb), material('GoatHead', ch, nh); body.data.materials.append(mb); head.data.materials.append(mh)
+        c = np.tile([124., 95, 67], (len(P), 1)); t = np.clip((P[:, 1] - nose) / 1.2, 0, 1); x = np.abs(P[:, 0]); c = mix(c, .75 * ease((.13 - x) / .1) * ease((N[:, 2] + .1) / .5) * ease((.8 - t) / .3), (62, 46, 34)); c = mix(c, .55 * ease((.26 - t) / .14), (184, 164, 136)); c = mix(c, .6 * ease((-N[:, 2] - .3) / .4), (90, 68, 50)); return c
+    facial = pelt.rimmed(eye, pelt.snout(facial, nose, h.V[h.V[:, 1].argmin(), 2], wide=.12, deep=.10, dark=(58, 45, 40)))
+    cb, nb = coat(s, under(s, old[0], fur), 280000, .15, lambda P: P[:, 2] < -99, paint=fur, mix=.05); ch, nh = coat(h, under(h, pelt.shrunk(old[1]), facial), 200000, .055, lambda P: (P[:, 1] < nose + .08) | (eye.near(P) < 1.2), paint=facial, mix=.02)
+    mb, mh = material('GoatBody', cb, nb), material('GoatHead', ch, nh); wet = material('GoatSkin', ch, nh, rough=.45); body.data.materials.append(mb); m = head.data.materials; m[0], m[1] = mh, wet
+    for p in head.data.polygons: p.material_index = 1 if p.material_index == 1 or p.center.y < nose + .07 else 0
     def long(P):  # shaggy: longest at the throat, chest, belly and on the thighs, short below the knee
         u = U(P); neck = ease((-P[:, 1] - 1.5) / .5) * ease((u - .55) / .1); return .17 + .20 * neck + .16 * ease((.66 - u) / .1) * ease((u - .38) / .08) + .06 * ease((u - .95) / .05)
     mid = s.V[s.T].mean(1); u = U(mid); on = ease((u - .22) / .12) * (1 - .35 * s.leg[s.T].mean(1)) + .12; m2 = h.V[h.T].mean(1); hw = 1. * (m2[:, 1] > nose + .75)
-    hair = [locks(s, mb, 15000, long, on, wide=.011, lie=.12, bend=False), locks(s, mb, 2600, lambda P: long(P) * 1.25, on * (long(mid) > .27), wide=.016, lie=.15), locks(h, mh, 1500, lambda P: np.full(len(P), .10), hw, wide=.007, lie=.13, bend=False)]
-    # beard: long blades under the chin
-    chin = (m2[:, 1] > nose + .22) * (m2[:, 1] < nose + .55) * (h.N[h.T].mean(1)[:, 2] < -.45) * (np.abs(m2[:, 0]) < .09); flow = h.flow; h.flow = lambda P, N, leg: np.tile([0, .28, -.96], (len(P), 1)) + A.rng.normal(0, .07, (len(P), 3)); hair.append(locks(h, mh, 420, lambda P: np.full(len(P), .40), chin * 1. + 1e-9, wide=.014, lie=.05)); h.flow = flow
+    leg = s.leg[s.T].mean(1) > .5; high = u > .22; shag = (long(mid) > .27) & high; f = pelt.Fur('Goat', 24, .55, .95, 1.25)
+    f.grow(s, 4600, long, (high & ~leg & ~shag) * 1., fur, pelt.lie(s), width=.085, lift=.15, roll=.4, sink=.0045); f.grow(s, 2400, lambda P: long(P) * 1.2, shag * 1., fur, pelt.lie(s), width=.10, lift=.20, roll=.5, sink=.0045); f.grow(s, 1300, lambda P: long(P) * .55, (high & leg) * 1., fur, pelt.lie(s), width=.05, lift=.13, steps=1, sink=.004)
+    f.grow(h, 2200, lambda P: .04 + .05 * ease((P[:, 1] - nose - .5) / .5), ((m2[:, 1] > nose + .34) & (eye.near(m2) > 1.8)) * 1., lambda P, N: facial(P, N) * 1.13, pelt.lie(h), width=.032, lift=.09, steps=1, sink=.001)
+    # beard: long hair under the chin
+    chin = (m2[:, 1] > nose + .20) * (m2[:, 1] < nose + .58) * (h.N[h.T].mean(1)[:, 2] < -.45) * (np.abs(m2[:, 0]) < .09); locks = np.array([[.012, nose + .30], [-.030, nose + .42], [.035, nose + .50]]); lock = lambda P: np.hypot(P[:, None, 0] - locks[:, 0], P[:, None, 1] - locks[:, 1]).argmin(1); off = lambda P: locks[lock(P)] - P[:, :2]   # three locks of different length, each running to a point
+    f.grow(h, 230, lambda P: np.array([.40, .56, .44])[lock(P)] * (1 - 3.2 * np.minimum(np.hypot(*off(P).T), .16)), chin * 1. + 1e-9, lambda P, N: np.tile([74., 56, 42], (len(P), 1)) * (1 + .5 * np.minimum(np.hypot(*off(P).T), .1) / .1)[:, None], lambda P, N: np.concatenate([off(P) * 1.7 + [0, .20], np.full((len(P), 1), -.96)], 1), width=.055, lift=.02, droop=0, roll=1.2, sink=.004, own=.95, free=True)
+    hair = [f.done()[0]] + pelt.balls(eye, material('GoatEyes', pelt.iris(inner=(170, 124, 58), outer=(112, 76, 30), pupil=.20, slot=2.3, edge=.80), rough=.04))
     # horns: up out of the brow, back and out, turned in a little at the ends, with rings
     V, F, UV = [], [], []; n = 12; brow = h.V[(np.abs(h.V[:, 0]) < .12) & (h.V[:, 1] > nose + .72) & (h.V[:, 1] < nose + 1.0)]; z0 = np.percentile(brow[:, 2], 98); y0 = nose + .97; R = 74
     for side in (1, -1):
@@ -131,7 +137,7 @@ def make(look):
     me = bpy.data.meshes.new('horns'); me.from_pydata(V, [], F); b = bmesh.new(); b.from_mesh(me); bmesh.ops.recalc_face_normals(b, faces=b.faces); b.to_mesh(me); b.free(); horns = bpy.data.objects.new('horns', me); sc.collection.objects.link(horns); me.polygons.foreach_set('use_smooth', [True] * len(me.polygons)); l = me.uv_layers.new(name='UVMap')
     li = np.empty(len(me.loops), int); me.loops.foreach_get('vertex_index', li); l.data.foreach_set('uv', np.array(UV)[li].astype('f4').ravel()); r = np.random.default_rng(2); y = np.linspace(1, 0, 512)[:, None]; g = np.repeat(r.normal(0, 1, (512, 1)), 256, 1) * .5 + r.normal(0, 1, (512, 256)) * .5
     c = np.stack([lo_ + (hi - lo_) * (1 - y) for lo_, hi in ((52, 112), (42, 92), (33, 70))], -1) * (1 + .11 * g - .30 * np.maximum(0, -np.cos(2 * np.pi * y * R / 5)))[..., None]; me.materials.append(material('GoatHorns', np.clip(c, 0, 255).astype(np.uint8), rough=.62)); horns.vertex_groups.new(name='Head').add(list(range(len(V))), 1., 'REPLACE')
-    return whole('Goat', arm, body, [head, eyes] + hair + [horns], .62, look)
+    return whole('Goat', arm, body, [head] + hair + [horns], .62, look)
 
 if __name__ == '__main__':
     look = 'look' in sys.argv; arm, o = make(look)

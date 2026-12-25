@@ -8,6 +8,7 @@
 #include "Kismet/KismetSystemLibrary.h"
 #include "Kismet/GameplayStatics.h"
 #include "Misc/App.h"
+#include "Misc/PackageName.h"
 #include "Misc/ScopeExit.h"
 #include "RHIGlobals.h"
 #include "DynamicRHI.h"
@@ -445,7 +446,9 @@ static void Describe(TArray<FWWSettingRow>& Rows)
 		{ TEXT("Foliage"), TEXT("How thick the grass and small plants stand."), 3, 2, 2 },
 		{ TEXT("Shading"), TEXT("How finely the light is worked out on every surface."), 2, 1, 0 },
 		{ TEXT("Motion blur"), TEXT("Smears the picture a little when you turn fast."), 1, 0, 0 },
-		{ TEXT("Language"), TEXT("The language of every text in the game."), 0, 0, 0 },
+		{ TEXT("Language"), TEXT("The language of the menus and of every other text in the game."), 0, 0, 0 },
+		{ TEXT("Voice language"), TEXT("The language Ali, his friends and the radio speak."), 0, 0, 0 },
+		{ TEXT("Subtitle language"), TEXT("The language of the words below while somebody speaks. It need not be that of the voices."), 0, 0, 0 },
 		{ TEXT("Field of view"), TEXT("How wide you see. A wide view helps against dizziness, but things look farther away."), 2, 0, 1 },
 		{ TEXT("Head bob"), TEXT("The view sways with your steps. Turn it off if it makes you dizzy."), 0, 0, 0 },
 		{ TEXT("Animals attack"), TEXT("Off: boars and stags run away and wolves keep their distance."), 0, 0, 0 },
@@ -471,6 +474,8 @@ static void Describe(TArray<FWWSettingRow>& Rows)
 	Back(TEXT("Show FPS"), [](UWWUserSettings* U) { U->bShowFPS = false; });
 	Back(TEXT("Brightness"), [](UWWUserSettings* U) { U->Brightness = .5f; });
 	Back(TEXT("Motion blur"), [](UWWUserSettings* U) { U->bMotionBlur = false; });
+	Back(TEXT("Voice language"), [](UWWUserSettings* U) { U->VoiceLanguage = -1; });
+	Back(TEXT("Subtitle language"), [](UWWUserSettings* U) { U->SubtitleLanguage = -1; });
 	Back(TEXT("Field of view"), [](UWWUserSettings* U) { U->FieldOfView = 90.f; });
 	Back(TEXT("Head bob"), [](UWWUserSettings* U) { U->bHeadBob = true; });
 	Back(TEXT("Animals attack"), [](UWWUserSettings* U) { U->bAnimalsAttack = true; });
@@ -490,9 +495,24 @@ static void Describe(TArray<FWWSettingRow>& Rows)
 	Mute(TEXT("Resolution scale"), [S, Has]() -> const TCHAR* { return S()->DLSS && Has(TEXT("r.NGX.DLSS.Enable")) ? TEXT("DLSS sets it now. Turn DLSS off to set it yourself.") : nullptr; });
 	Mute(TEXT("DLSS"), [Has]() -> const TCHAR* { return Has(TEXT("r.NGX.DLSS.Enable")) ? nullptr : TEXT("It needs an NVIDIA RTX card and its driver."); });
 	Mute(TEXT("Frame generation"), [Has]() -> const TCHAR* { return Has(TEXT("r.Streamline.DLSSG.Enable")) ? nullptr : TEXT("It needs an NVIDIA RTX card and its driver."); });
+	Mute(TEXT("Voice language"), []() -> const TCHAR* { return UWWUserSettings::Recorded(0) || UWWUserSettings::Recorded(2) ? nullptr : TEXT("Only Azerbaijani has been recorded so far."); });
 	Mute(TEXT("Motion blur"), [S]() -> const TCHAR* { return S()->GetPostProcessingQuality() < 1 ? TEXT("Post-processing at low leaves it out.") : nullptr; });
 	Row(TEXT("Window mode"))->bAsk = Row(TEXT("Resolution"))->bAsk = true;
 }
+
+// A language counts as recorded when Ali's first words are there in it; a line it lacks is heard in Azerbaijani (UGenesisSession::Spoken).
+bool UWWUserSettings::Recorded(int32 Tongue)
+{
+	static const TArray<bool> Has = []
+	{
+		TArray<bool> Out;
+		for (const TCHAR* End : { TEXT("EN"), TEXT("AZ"), TEXT("TR") }) Out.Add(FPackageName::DoesPackageExist(FString(TEXT("/Game/Genesis/Self/start_1_")) + End));
+		Out[1] = true;
+		return Out;
+	}();
+	return Has.IsValidIndex(Tongue) && Has[Tongue];
+}
+int32 UWWUserSettings::SpokenIn() const { return Recorded(VoiceLanguage) ? VoiceLanguage : VoiceLanguage < 0 && Recorded(Language) ? Language : 1; }
 
 const TArray<FWWSettingRow>& WWSettingRows()
 {
@@ -627,6 +647,10 @@ const TArray<FWWSettingRow>& WWSettingRows()
 	static const TCHAR* Languages[] = { TEXT("English"), TEXT("Azərbaycanca"), TEXT("Türkçe") };
 	Add(TEXT("Language"), [S] { return FString(Languages[FMath::Clamp(S()->Language, 0, 2)]); },
 		[S, Saved](int32 D) { S()->Language = Wrap(S()->Language + D, 3); Saved(); });
+	Add(TEXT("Voice language"), [S] { return FString(Languages[S()->SpokenIn()]); },
+		[S, Saved](int32 D) { int32 To = S()->SpokenIn(); do To = Wrap(To + D, 3); while (!UWWUserSettings::Recorded(To)); S()->VoiceLanguage = To; Saved(); });
+	Add(TEXT("Subtitle language"), [S] { return S()->SubtitleLanguage < 0 ? WWT(TEXT("as the game")) : FString(Languages[S()->WrittenIn()]); },
+		[S, Saved](int32 D) { S()->SubtitleLanguage = Wrap(FMath::Clamp(S()->SubtitleLanguage, -1, 2) + 1 + D, 4) - 1; Saved(); });
 	Add(TEXT("Field of view"), [S] { return FString::Printf(TEXT("%.0f"), S()->FieldOfView); },
 		[S, Saved](int32 D) { S()->FieldOfView = FMath::Clamp(S()->FieldOfView + D * 5.f, 60.f, 120.f); Saved(); });
 	OnOffRow(TEXT("Head bob"), &UWWUserSettings::bHeadBob);

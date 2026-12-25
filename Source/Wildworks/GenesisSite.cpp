@@ -27,7 +27,11 @@ void UGenesisSession::Holo(AStaticMeshActor* A)
 	auto* Root=A->GetStaticMeshComponent();
 	// What a building gets beside its body when it stands belongs to its drawing too.
 	struct FExtra {FName Of,Has;FVector At;float Turn;};
-	static const FExtra Extras[]={{"Door","DoorFrame",FVector::ZeroVector,0},{"PlayerHouse","PlayerHouseDoor",FVector(243,47.5,0),0},{"PlayerHouse","PlayerHousePanes",FVector::ZeroVector,0},{"Windmill","Rotor",FVector(62,0,742),0},{"OilRig","Beam",FVector(0,0,252),0},{"Forester","Grab",FVector(-46,34,197),-67},{"MinerBig","MinerHead",FVector(-20,0,0),0},{"MinerBig","MinerAuger",FVector(-20,0,0),0},{"MinerBig","MinerWheel",FVector(101,-57,96),0}};
+	static const FExtra Extras[]={{"Door","DoorFrame",FVector::ZeroVector,0},{"PlayerHouse","PlayerHouseDoor",FVector(243,47.5,0),0},{"PlayerHouse","PlayerHousePanes",FVector::ZeroVector,0},{"Windmill","Rotor",FVector(62,0,742),0},{"OilRig","Beam",FVector(0,0,252),0},{"Forester","Grab",FVector(-46,34,197),-67},{"MinerBig","MinerHead",FVector(-20,0,0),0},{"MinerBig","MinerAuger",FVector(-20,0,0),0},{"MinerBig","MinerWheel",FVector(101,-57,96),0},
+		{"PressBig","PressRam",FVector(0,0,162),0},{"PressBig","PressGuard",FVector(0,96,208),0},{"SmelterBig","SmelterGate",FVector(135,0,62),0}, // as in DressWorks
+		{"FuelGenBig","FuelGenFanA",FVector(-186,-62,349),0},{"FuelGenBig","FuelGenFanB",FVector(-52,-62,349),0},{"FuelGenBig","FuelGenWheel",FVector(194,-40,110),0},{"FuelGenBig","FuelGenFlap",FVector(312,-58,453),0},
+		{"CoalGenBig","CoalGenFan",FVector(244,-90,302),0},{"CoalGenBig","CoalGenWheel",FVector(192,-34,124),0},{"BioGenBig","BioGenFan",FVector(296,-6,312),0},{"BioGenBig","BioGenWheel",FVector(220,-26,92),0},{"FusionBig","FusionFan",FVector(322,-60,402),0},
+		{"BatteryBig","BatteryFan",FVector(-72,-10,238),0},{"BatterySBig","BatterySFanA",FVector(-150,-13,274),0},{"BatterySBig","BatterySFanB",FVector(150,-13,274),0}};
 	for (const auto& X:Extras) if (Root->GetStaticMesh()&&Root->GetStaticMesh()==Model(X.Of))
 	{
 		auto* More=NewObject<UStaticMeshComponent>(A);

@@ -9,7 +9,7 @@ from house import *
 from island import rusty, DARK
 pieces.clear()
 WOOD['Tarred'] = ('brown_planks_03', False, P2, 200, (.42, .33, .27), .35)
-grey, bare, green, yellow, blue, red = (lambda: rusty('Zinc', (150, 154, 152), .12, 1024, .45)), (lambda: rusty('Bare', DARK, .55, 1024)), (lambda: rusty('Green', (62, 92, 68), .24, 1024)), (lambda: rusty('Yellow', (196, 146, 34), .24, 1024)), (lambda: rusty('Blue', (44, 84, 112), .24, 1024)), (lambda: rusty('Red', (150, 40, 28), .2, 1024))
+grey, bare, green, yellow, blue, red = (lambda: rusty('Zinc', (150, 154, 152), .12, 1024, .45)), (lambda: rusty('Bare', DARK, .55, 1024)), (lambda: rusty('Green', (62, 92, 68), .24, 1024)), (lambda: rusty('Yellow', (196, 146, 34), .24, 1024)), (lambda: rusty('Gunmetal', (66, 68, 72), .05, 1024, .34)), (lambda: rusty('Red', (150, 40, 28), .2, 1024))
 rubber, white, brown, copper, steel, glass_ = (lambda: once('rubber', lambda: flat('Rubber', (.022, .022, .023), .78))), (lambda: once('white', lambda: flat('Cover', (.62, .60, .54), .42))), (lambda: once('glaze', lambda: flat('Glaze', (.10, .036, .018), .16))), (lambda: once('copper', lambda: flat('CopperBar', (.55, .24, .12), .38, 1.))), (lambda: once('steel', lambda: flat('CleanSteel', (.42, .42, .41), .34, 1.))), (lambda: once('jar', window_glass))
 def turned(at, prof, mat, axis=(0, 0, 1), n=16): # a body on the lathe. prof: (radius, height) from its foot
     at, w = Vector(at), Vector(axis).normalized(); u = w.orthogonal().normalized(); v = w.cross(u); V = [at + (u * cos(2 * pi * i / n) + v * sin(2 * pi * i / n)) * r + w * h for r, h in prof for i in range(n)]
@@ -96,9 +96,10 @@ def f(): # along X; it is bent along its way, so it has rings to bend at
 @piece('PipeRise')
 def f(): turned((0, 0, 0), [(10, i * 25) for i in range(5)], grey(), n=24); flange((0, 0, 3), (0, 0, 1)); flange((0, 0, 97), (0, 0, 1)); turned((0, 0, 48), [(10, 0), (10.5, .4), (10.6, 1.2), (10, 2.2)], bare(), n=24)
 @piece('PipeLeg')
-def f(): # from the pipe's middle down; its foot goes to the ground
-    angle_((-3, -3, -100), (-3, -3, -12), 6.5, grey(), .7); box((0, 0, -12.2), (9, 27, 1.4), grey()); box((0, 0, -98), (18, 18, 2.4), bare()); [pipe([Vector((x, 11.2 * cos(a), 11.2 * sin(a))) for a in [pi * i / 10 for i in range(11)]] , .8, bare(), 6, (.1, 30)) for x in (-2.6, 2.6)]
-    for x in (-2.6, 2.6): [rod((x, s * 11.2, 0), (x, s * 11.2, -14), .8, bare(), 6) for s in (-1, 1)]; [turned((x, s * 11.2, -14.6), [(1.5, 0), (1.5, 1.6)], bare(), n=6) for s in (-1, 1)]
+def f(): # from the pipe's middle down, a hand beside the joint: a post under its middle, a saddle it lies in, a hoop over it; its foot goes to the ground
+    X = 13; box((X, 0, -56), (6, 6, 85), grey()); box((X, 0, -98.4), (22, 22, 1.6), grey()); [bolt((X + a * 8, b * 8, -97.6), (0, 0, 1), 1.3) for a in (-1, 1) for b in (-1, 1)]; [box((X + a * 5, b * 5, -92), (6 if b == 0 else .8, 6 if a == 0 else .8, 11), grey()) for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1))]
+    box((X, 0, -13.6), (9, 27, 1.6), grey()); [box((X, 10.7 * cos(a), 10.7 * sin(a)), (8, 3.6, .9), grey(), (a + pi / 2, 0, 0)) for a in [-pi / 2 + (i - 4) * .27 for i in range(9)]]; [box((X, s * 6, -11.6), (8, 1, 3.4), grey()) for s in (-1, 1)]
+    for x in (X - 2.6, X + 2.6): pipe([Vector((x, 11.2 * cos(a), 11.2 * sin(a))) for a in [pi * i / 10 for i in range(11)]], .8, grey(), 6, (.1, 30)); [(rod((x, s * 11.2, 0), (x, s * 11.2, -16), .8, grey(), 6), turned((x, s * 11.2, -12.8), [(1.5, 0), (1.5, 1.5)], bare(), n=6), turned((x, s * 11.2, -16), [(1.5, 0), (1.5, 1.6)], bare(), n=6)) for s in (-1, 1)]
 @piece('LiftSeg')
 def f(): # one metre of a bucket lift: a frame of angle iron with braces, two chains, a shelf every 50 cm. Open along X, where the belts come in
     for x in (-1, 1):

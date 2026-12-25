@@ -127,6 +127,7 @@ void UGenesisSession::Perform()
 			Self("bag");Feedback(GXT("Hər şeyin geri qayıtdı","You have your things back","Eşyaların geri döndü"));
 			S->Drops.RemoveAll([&](const FGXUnit& U){return U.Id==-P.Id;});
 			P.Model->Destroy();Items.RemoveAt(I);Pickup=-1;
+			if (S->Seek=="Bag"&&!S->Drops.ContainsByPredicate([](const FGXUnit& U){return U.Kind=="Bag";})) S->Seek=NAME_None;
 			return;
 		}
 		if (const int32 Free=RoomFor(P.Kind);P.Id<0&&Free>0&&Free<P.Count) // of a heap he put down himself, as much as goes in
@@ -141,7 +142,8 @@ void UGenesisSession::Perform()
 		}
 		if (!Fits(P.Count,P.Kind)||!C->Inventory->Add(P.Kind,P.Count))return;
 		if (P.Id>0) S->Did(P.Kind,P.Count); // taking up again what one put down is not gathering
-		if(P.Id>0)S->Collected.Add(P.Id);
+		if(UGenesisSave::IsLoose(P.Id)){S->Lifted.Add(P.Id);S->LiftedAt.Add(S->Time);}
+		else if(P.Id>0)S->Collected.Add(P.Id);
 		else S->Drops.RemoveAll([&](const FGXUnit& U){return U.Id==-P.Id;});
 		// Leaves are stripped for fibre on the spot: fibre alone was too rare to make the first rope.
 		const int32 Strands=P.Id>0&&P.Kind=="Leaf"&&RoomFor("Fiber")>=2&&C->Inventory->Add("Fiber",2)?2:0;
@@ -174,7 +176,7 @@ void UGenesisSession::Perform()
 const UGenesisSession::FGXTool& UGenesisSession::Tool(FName Held)
 {
 	static const FGXTool Tools[]={
-		{"Axe",   .77f,.44f,.68f,3.f,185.f,2.6f,.07f,.11f},
+		{"Axe",   .90f,.44f,.68f,3.f,185.f,3.2f,.10f,.20f},
 		{"Pick",  .92f,.44f,.74f,4.f,200.f,3.2f,.15f,.13f},
 		{"Hammer",.68f,.44f,.70f,4.f,150.f,1.6f,.05f,.06f}};
 	for(const FGXTool& T:Tools)if(T.Name==Held)return T;
@@ -262,6 +264,8 @@ void UGenesisSession::Strike()
 			if(!bMet)continue;
 			if(!Cast<AWWResourceNode>(H.GetActor())&&!(S->Held=="Pick"&&TooBig(H.GetActor()))){Barred=H.GetActor();continue;} // a wall, a stone
 			if(TrunkTarget && H.GetActor()==TrunkTarget)continue;
+			// The swing goes far round. A tree beside him is not what he aims at: the nearest bark within twenty degrees of the dot is.
+			if(const auto* Aside=Cast<AWWResourceNode>(H.GetActor());Aside&&Aside->RequiredTool==EWWTool::Axe&&(Dir|View.GetUnitAxis(EAxis::X))<.94){Barred=H.GetActor();continue;}
             if(H.Distance<Best.Distance){Best=H;Way=View.TransformVectorNoScale(Now[I]-Edge[I]).GetSafeNormal();}
 		}
 		if(TrunkTarget && FMath::Lerp(EdgeAt,Progress,float(Step)/Steps)>=.57f && !Best.GetActor())
@@ -540,7 +544,7 @@ void UGenesisSession::Command(int32 Key)
 	{
 		int32 W,H;auto* PC=Cast<APlayerController>(C->GetController());
 		float X,Y;
-		if(PC&&PC->GetMousePosition(X,Y)){PC->GetViewportSize(W,H);if(H)Click(X*1080/H,Y*1080/H,W*1080.f/H);}
+		if(PC&&WWMouse(PC,X,Y)){PC->GetViewportSize(W,H);if(H)Click(X*1080/H,Y*1080/H,W*1080.f/H);}
 		return;
 	}
 	if(Key==15||Key==10||Key==16||Key==17)
@@ -550,7 +554,7 @@ void UGenesisSession::Command(int32 Key)
 		if(C->bPack&&Key==10&&Selected>=0){Selected=-1;return;}
 		const bool Back=Key==10;
 		if (!IsModal()&&!C->bBuild && Key==10) return;
-		const bool Menu=Key==15&&!C->bMenu;
+		const bool Menu=Key==15&&!C->bMenu&&!C->bPack&&!C->bBuild; // out of the pack, a chest, the kiln or the building list Escape leads back to the game
 		const bool Pack=Key==16&&!C->bPack;
 		const bool Build=(Key==17&&!C->bBuild)||((Key==17||Back)&&C->bBuild&&!Building.IsNone());
 		if(Pack||C->bPack){HoverCell=-1;if(Pack)C->Sound(C->UiSelect,.55f);else C->Sound(C->UiBack,.35f);}
@@ -598,6 +602,7 @@ void UGenesisSession::Command(int32 Key)
 			if(K=="Axe"||K=="Pick"){S->Held=K;Command(16);}
 			else if(MealOf(K))EatChosen();
 		}
+		else if(Key==1&&C->bPack)Command(16); // the key that opened the workbench closes it
 		return;
 	}
 	if (Action>0)
@@ -705,7 +710,7 @@ void UGenesisSession::Listen()
 		const auto& Rows=WWSettingRows();
 		float X,Y; int32 VW,VH; PC->GetViewportSize(VW,VH);
 		if(!C->bMenu||!PC->IsInputKeyDown(EKeys::LeftMouseButton)||!Rows.IsValidIndex(Drag)){Drag=-1;UWWUserSettings::Get()->SaveSettings();}
-		else if(VH&&PC->GetMousePosition(X,Y))DragBar(X*1080/VH,VW*1080.f/VH);
+		else if(VH&&WWMouse(PC,X,Y))DragBar(X*1080/VH,VW*1080.f/VH);
 	}
 }
 void UGenesisSession::Checkpoint() {if(!Title){Discover();Orders();}}
@@ -789,7 +794,7 @@ void UGenesisSession::Tick(float Dt)
 	if(const auto* View=C->GetWorld()->GetGameViewport();!bPointer&&!C->bReporting&&View&&View->Viewport&&View->Viewport->IsForegroundWindow())
 	{
 		int32 Wide=0,High=0; float AtX=0,AtY=0; PC->GetViewportSize(Wide,High);
-		if(Wide>0&&(!PC->GetMousePosition(AtX,AtY)||FMath::Abs(AtX-Wide/2)>Wide/4||FMath::Abs(AtY-High/2)>High/4)) PC->SetMouseLocation(Wide/2,High/2);
+		if(Wide>0&&(!WWMouse(PC,AtX,AtY)||FMath::Abs(AtX-Wide/2)>Wide/4||FMath::Abs(AtY-High/2)>High/4)) PC->SetMouseLocation(Wide/2,High/2);
 	}
 	for(int32 I=Tosses.Num()-1;I>=0;I--)
 	{
@@ -823,7 +828,7 @@ void UGenesisSession::Tick(float Dt)
 				if(FTransform T;Many->GetInstanceTransform(I,T,true)&&FVector::DistSquared(T.GetLocation(),P)<640000)UE_LOG(LogTemp,Display,TEXT("GENESIS what: one %s of %s at %s, size %.2f"),*Is,*GetNameSafe(It->GetOwner()),*T.GetLocation().ToCompactString(),T.GetScale3D().Z);
 		}
 	}
-	// Automated regression check for Escape during construction (test worlds only).
+	// Automated regression check: Escape during construction leads back to the game, menu=0 build=0 (test worlds only).
 	if(DevClick==0&&C->GetWorld()->GetTimeSeconds()>2&&FParse::Param(FCommandLine::Get(),TEXT("gxtest"))&&FParse::Param(FCommandLine::Get(),TEXT("gxescbuild")))
 	{
 		DevClick=1;

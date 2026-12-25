@@ -46,6 +46,7 @@ public:
 	float LastWide() const {return Cuts.IsValidIndex(Last) ? float(Cuts[Last].At.A * GetActorScale3D().X) : 0.f;}
 	int32 CutCount() const {return Cuts.Num();}
 	const class UCapsuleComponent* Fallen() const {return Body;} // the felled trunk while it is there
+	const TArray<TObjectPtr<class UCapsuleComponent>>& Lying() const {return Posts;} // and what one walks into once it lies
 	float LastDeep() const {return Cuts.IsValidIndex(Last) ? Cuts[Last].Way.B / FMath::Max(1.6f * Cuts[Last].At.A, .01f) : 0.f;} // 0 to 1
 	/** The blade is worked loose after a blow: wood lets go of it with a small dry creak. Local, heard by the one who struck. */
 	void Released();
@@ -144,6 +145,7 @@ private:
 	void Fit();
 	int32 HitsLeft = 0;
 	float Shake = 0.f;   // seconds of hit shudder left
+	FVector ShakeWay = FVector::ZeroVector; // which way the blow pushed
 	float LandingAngle = 87.f;
 	// The felled trunk: a heavy capsule the physics engine topples, with the tree drawn on it. The actor itself is the stump by then.
 	UPROPERTY() TObjectPtr<class UCapsuleComponent> Body;
@@ -164,6 +166,10 @@ private:
 	UPROPERTY() TObjectPtr<class UDynamicMeshComponent> StumpTop; // the cut wood on the stump that stays
 	bool bStump = false;    // the mesh is drawn only up to the cut
 	FVector Pivot = FVector::ZeroVector, ArmLocal = FVector::ZeroVector; // the hinge the trunk goes over on, and the body's middle from it
+	TArray<FVector4> Spine; // the trunk above the cut as it has grown, in the tree's own space: where its middle runs and how thick it is
+	void Grow();
+	UPROPERTY() TArray<TObjectPtr<class UCapsuleComponent>> Posts; // what one walks into once it lies: along the spine
+	void Harden();
 	float TopSpeed = 0.f, Still = 0.f; // the crown's speed a frame ago; seconds the felled trunk has lain without moving
 	float Lean = 0.f;     // degrees the wounded tree already hangs towards FallYaw
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> Feet; // the roots: they stay as they are when the tree sways, falls or is a stump

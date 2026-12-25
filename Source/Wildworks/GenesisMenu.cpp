@@ -43,7 +43,7 @@ UFont* GXTitleFont()
 // ---- where everything stands. Drawing, clicking and the arrow keys all read it here.
 namespace
 {
-	enum {Resume,SaveGame,LoadGame,Options,TitleScreen,Leave,PauseRows};
+	enum {Resume,SaveGame,LoadGame,Options,Report,TitleScreen,Leave,PauseRows};
 	constexpr double RowsX=96,RowsY=200,RowsWide=1040,RowsEnd=972;
 	struct FGXRow {int32 I;FBox2D B;bool bNarrow;}; // a row of WWSettingRows() and its place; a heading too
 	FBox2D PauseBox(int32 I) {return FBox2D(FVector2D(98,300+64*I),FVector2D(658,364+64*I));}
@@ -113,6 +113,7 @@ void UGenesisSession::PauseChoose()
 	case SaveGame: OpenSlots(false);break;
 	case LoadGame: OpenSlots(true);break;
 	case Options: OpenSettings(true);break;
+	case Report: C->OpenReport();break;
 	case TitleScreen: UGameplayStatics::OpenLevel(C,FName(TEXT("/Game/Maps/AnimQA")),true,TEXT("game=/Script/Wildworks.WWGameMode"));break; // no ?gxplay: the title screen. The game is written as the map ends
 	case Leave: FPlatformMisc::RequestExit(false);break;
 	}
@@ -241,7 +242,7 @@ bool UGenesisSession::MouseMoved(const AWWHUD& H,float K,FVector2D& P)
 {
 	const auto* PC=Cast<APlayerController>(C->GetController());
 	float X,Y;
-	if (!PC||!PC->GetMousePosition(X,Y)) return false;
+	if (!PC||!WWMouse(PC,X,Y)) return false;
 	P=FVector2D(X,Y)/K;
 	const bool bMoved=FVector2D::DistSquared(P,MouseWas)>4;
 	if (bMoved) MouseWas=P;
@@ -284,7 +285,7 @@ void UGenesisSession::DrawPause(AWWHUD& H,float W,float K)
 	P.Across(0,W*.34,0,1080,Dark,Hex(0x080D10,.88f));P.Across(W*.34,W*.6,0,1080,Hex(0x080D10,.88f),Thin);P.Box(W*.6,0,W*.4,1080,Thin);
 	P.Write(GX("Oyun dayanıb","The game is stopped","Oyun durdu"),98,136,26,Copper,TEXT("SemiBold"));
 	P.Write(GX("Fasilə","Paused","Mola"),96,196,84,Text,TEXT("Bold"));
-	const FString Names[]={GX("Oyuna qayıt","Back to the game","Oyuna dön"),GX("Yadda saxla","Save game","Oyunu kaydet"),GX("Oyunu yüklə","Load game","Oyunu yükle"),GX("Ayarlar","Settings","Ayarlar"),GX("Baş menyu","Main menu","Ana menü"),GX("Oyundan çıx","Quit the game","Oyundan çık")};
+	const FString Names[]={GX("Oyuna qayıt","Back to the game","Oyuna dön"),GX("Yadda saxla","Save game","Oyunu kaydet"),GX("Oyunu yüklə","Load game","Oyunu yükle"),GX("Ayarlar","Settings","Ayarlar"),GX("Problem bildir","Report a problem","Sorun bildir"),GX("Baş menyu","Main menu","Ana menü"),GX("Oyundan çıx","Quit the game","Oyundan çık")};
 	for (int32 I=0;I<PauseRows;I++) DrawChoice(P,PauseBox(I),Names[I],I==PauseRow);
 
 	// Where the game stands.
@@ -477,6 +478,31 @@ void UGenesisSession::DrawSettings(AWWHUD& H,float W,float K)
 			At+=P.Cap(Tap.Keys,At,602)+12;At+=P.Write(Tap.Says,At,602,20,Text);
 			Taps.Add({FBox2D(FVector2D(From-8,576),FVector2D(At+8,628)),Tap.Key});At+=44;
 		}
+	}
+}
+// The box itself is the engine's own (AWWCharacter::OpenReport) and lies in the middle of the screen, over this. It says what goes out with the words.
+void UGenesisSession::DrawReport(AWWHUD& H,float W,float K)
+{
+	using namespace GXC;
+	FGXPaint P(H,W,K);
+	const double M=W/2;
+	if (C->bReporting)
+	{
+		P.Box(0,0,W,1080,FLinearColor(0,0,0,.6f));
+		P.Box(M-560,400,1120,300,Hex(0x0B1114,.98f));P.Box(M-560,400,5,300,Copper);
+		P.Write(GX("Problem bildir","Report a problem","Sorun bildir"),M-500,448,38,Text,TEXT("SemiBold"));
+		double Y=600;
+		for (const FString& Line1:P.Lines(GX("Yazdığınla birlikdə oyunun versiyası, sistemin, prosessorun, videokartın, ekran ölçüsü, FPS və oyundakı yerin oyunun serverinə göndərilir.",
+			"What you write goes to the game's server, together with the game's version, your system, processor, graphics card, screen size, FPS and where you are in the game.",
+			"Yazdığınla birlikte oyunun sürümü, sistemin, işlemcin, ekran kartın, ekran boyutu, FPS ve oyundaki yerin oyunun sunucusuna gönderilir."),18,1000)) {P.Write(Line1,M-500,Y,18,Smoky);Y+=26;}
+		double At=M-500;
+		At+=P.Cap(TEXT("Enter"),At,670)+12;At+=P.Write(GX("Göndər","Send","Gönder"),At,670,20,Text)+44;
+		At+=P.Cap(TEXT("Esc"),At,670)+12;P.Write(GX("Ləğv et","Cancel","Vazgeç"),At,670,20,Text);
+	}
+	else if (FPlatformTime::Seconds()<C->ReportStatusUntil)
+	{
+		const float Wide=P.Long(C->ReportStatus,20)+56;
+		P.Box(M-Wide/2,40,Wide,54,Panel);P.Box(M-Wide/2,40,4,54,Copper);P.Write(C->ReportStatus,M,67,20,Text,nullptr,1);
 	}
 }
 // The game stands still while the menu is open, and with it all that hands the settings to the eye. So the menu does it.

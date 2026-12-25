@@ -18,7 +18,7 @@ static bool GXDeck(FName K){return K=="Platform"||K=="Ramp";}
 
 // ---- ports
 static bool GXOtherSide(FName K) {return K=="Windmill"||UGenesisSave::Packs(K)>0;} // their own cable comes out on the right (Art/blender/yard.py, cells.py)
-float UGenesisSession::PlugYaw(const FGXUnit& U) {return U.Yaw+(GXOtherSide(U.Kind)?-90:90);}
+float UGenesisSession::PlugYaw(const FGXUnit& U) {return U.Yaw+(GXOtherSide(U.Kind)&&!(U.Big&&Large(U.Kind))?-90:90);}
 FVector UGenesisSession::Socket(const FGXUnit& U) const
 {
 	const FRotator Face(0,U.Yaw,0);
@@ -49,7 +49,7 @@ FVector UGenesisSession::Gate(const FGXUnit& U,bool Out,int32 N,FVector& Way) co
 	if (U.Kind=="FuelGen"&&!Out&&N==0) At.Y=44; // its filler pipe
 	if (U.Kind=="Greenhouse") {At=Out?FVector(318,0,60):FVector(312,-125,60);Dir=FVector(Out?1:-1,0,0);} // the door is at the other end
 	if (U.Big&&U.Kind=="Miner") At.X=Out?150:-150; // under the hood of its crusher
-	if (const auto* L=U.Big?Large(U.Kind):nullptr) At.X=Out?L->Mouth:-L->Mouth;
+	if (const auto* L=U.Big?Large(U.Kind):nullptr) {At.X=Out?L->Mouth:-L->Mouth;if (!Out&&N>=0&&N<3) At.Y=L->In[N];}
 	if (U.Kind=="Container") At.X=Out?210:-210;
 	if (UGenesisSave::Loose(U.Kind)) At.X=0; // the belt ends over the post itself
 	if (U.Kind=="CableTower") At.X=Out?122:-134; // between its legs

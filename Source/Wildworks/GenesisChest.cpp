@@ -3,6 +3,7 @@
 #include "GenesisSession.h"
 #include "GenesisWare.h"
 #include "WWCharacter.h"
+#include "WWSettings.h"
 #include "WWHUD.h"
 #include "WWInventoryComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -128,7 +129,7 @@ void UGenesisSession::ChestTick(APlayerController* PC)
 	const bool bKiln = U->Kind == "Kiln", bRight = PC->WasInputKeyJustPressed(EKeys::RightMouseButton);
 	if (!bRight && (PackMenuTick(PC) || PackDrag.IsNone())) return;
 	float X = 0, Y = 0; int32 VW = 0, VH = 0; PC->GetViewportSize(VW, VH);
-	if (!VH || !PC->GetMousePosition(X, Y)) { PackDrag = NAME_None; bPackDrag = false; return; }
+	if (!VH || !WWMouse(PC, X, Y)) { PackDrag = NAME_None; bPackDrag = false; return; }
 	X *= 1080.f / VH; Y *= 1080.f / VH;
 	const FChestLay P(VW * 1080.f / VH);
 	const int32 Hit = P.Hit(X, Y, bKiln);
@@ -177,7 +178,7 @@ void UGenesisSession::DrawChest(AWWHUD& H, float W, float K)
 	auto& Brush = Ware.P;
 	const auto& Bag = C->Inventory->GetStacks();
 	float MouseX = -1, MouseY = -1;
-	if (auto* PC = Cast<APlayerController>(C->GetController()); PC && PC->GetMousePosition(MouseX, MouseY)) { MouseX /= K; MouseY /= K; }
+	if (auto* PC = Cast<APlayerController>(C->GetController()); PC && WWMouse(PC, MouseX, MouseY)) { MouseX /= K; MouseY /= K; }
 	const bool bKiln = U->Kind == "Kiln";
 	const int32 Hover = PackMenu.IsNone() ? P.Hit(MouseX, MouseY, bKiln) : -1; // the menu lies over the rest
 	Ware.Window(P.L, P.T, P.Wd, P.H, true);

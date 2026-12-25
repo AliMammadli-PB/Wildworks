@@ -181,18 +181,28 @@ public:
 	bool Lode(const AActor* A) const;
 	FName Shape(FName K,bool bBig=true); // the model of a kind as it is built now
 	FName Shown(FName K) const; // the same, where nothing may be brought in
-	struct FGXLarge{FName Kind,Look;double Mouth;FVector Sock,Flue;float Thick=1;}; // Mouth: from the middle to where a belt goes in and out; Sock: where its wire is plugged in; Flue: where its smoke comes out; Thick: how much more of it than from the small one
+	struct FGXLarge{FName Kind,Look;double Mouth;FVector Sock,Flue;float Thick=1;double In[3]={0,64,-64};}; // Mouth: from the middle to where a belt goes in and out; Sock: where its wire is plugged in; Flue: where its smoke comes out; Thick: how much more of it than from the small one; In: how far to the side its ways in lie
 	double Rests(FName Look) const; // how far the ground may fall away under the corners of a machine at its real size
 	static const FGXLarge* Large(FName K);
 	void DressMiner(const FGXUnit& U,FGXVisual& V);
 	void Drill(float Dt);
 	void DressWorks(const FGXUnit& U,FGXVisual& V); // what moves on the big press and the big smelter
 	void RunWorks(float Dt);
-	void RunGen(const FGXUnit& U,FGXVisual& V,float Dt); // the big generator: how it starts, runs and comes to rest
+	void RunPack(const FGXUnit& U,FGXVisual& V,float Dt);
+	bool Robotic(); // the two robots of the big assembler and its cell without them have been brought in
+	static bool Plant(const FGXUnit& U) {return U.Big&&(U.Kind=="FuelGen"||U.Kind=="CoalGen"||U.Kind=="Bio"||U.Kind=="Fusion");}
+	void RunGen(const FGXUnit& U,FGXVisual& V,float Dt); // a big power plant: how it starts, runs and comes to rest
 	void DressRig(const FGXUnit& U,FGXVisual& V); // the crank, the arms and the rod of the oil well, where there are models of them
 	void RunRig(const FGXUnit& U,FGXVisual& V,float Dt);
 	float DustClock=0;
 	void Claim(const FHitResult& H);
+	struct FGXLain{TWeakObjectPtr<UInstancedStaticMeshComponent> From;int32 At=0;FTransform Was;};
+	TMap<int32,FGXLain> LooseWas;               // where each loose thing that was claimed or taken lay in the map
+	void Sweep(UInstancedStaticMeshComponent* T); // hides those of a handful that have been taken
+	void PutBack(int32 Id);
+	void LayBack(FVector Here);             // what was only looked at goes back into the map behind the player, what was taken after a time
+	bool BuiltOn(FVector At);
+	void LooseTest();
 	bool Gather();
 	bool IsGround(const FHitResult& H) const;
 	int32 TitleMode=0;            // how hard the new game will be, as UGenesisSave::Mode
@@ -226,6 +236,7 @@ public:
 	// How far each hand is up from where it hangs, how much of that is seen in the arm (PoseBody), how much it goes on in line with the forearm, and how long the fists stay up after a blow.
 	float Hoist[2]={0,0},Hanging[2]={0,0},InLine1[2]={0,0},ArmsOpen=0,FistsUp=0,Stride1=0,Squat=0;
 	FVector Heft=FVector::ZeroVector,HeftSpeed=FVector::ZeroVector; // how far the axe's heavy head trails the hands, a turn in degrees about X, Y and Z of the view
+	bool bLeans=false; // the picture leans with a blow of the axe
 	FQuat HeftSeen=FQuat::Identity,HeftHeld=FQuat::Identity;       // the view and the axe's own turn a frame ago
 	float Drawn1=0,Parted[2]={0,0};FVector ShaftP[2]={FVector(0),FVector(0)};FQuat ShaftQ[2]={FQuat::Identity,FQuat::Identity}; // from empty hands to a tool and back (Anim)
 	float LollIn=0,HabitIn=14,HabitAt=0,HabitUp=0;
@@ -461,6 +472,7 @@ public:
 	void Unbend(int32 I=-1);
 	void BodyTest(float Dt); // GenesisBody.cpp, dev
 	void TreeTest(float Dt);
+	void TreeQA(float Dt);
 	bool Prune(FVector Eye,FVector Way,double Far); // the axe takes a young tree in one blow
 	void Topple(const UStaticMeshComponent* Look,const FTransform& Was,UInstancedStaticMeshComponent* From,int32 Which,AStaticMeshActor* One,FVector Way);
 	int32 Crush(FVector Butt,FVector Top,double Thick);
@@ -824,6 +836,18 @@ public:
 	TMap<FName,double> SelfWait; // the few that may wait for the end of a sentence, and since when
 	TMap<FName,double> SelfSince; // since when it is on the screen
 	FName SelfSlip; // the mistake he scolds himself for
+	// The world is heard first, then he: see GXLead in GenesisSelf.cpp
+	UPROPERTY() TObjectPtr<class USoundBase> SelfWave; // chosen, and not begun yet
+	double SelfStart=-1000;                            // when it begins, and the words below it with it
+	TMap<FName,double> SelfDue;                        // what is said of a thing when it is done: a meal, meat on the fire
+	double SelfClap=-1,SelfTrunk=-1,SelfHowl=-1000,SelfFaint=-1; // when the thunder that is on its way is heard; the last blow, while the trunk still falls; a wolf far off; his strength is going
+	float SelfClapOff=0,SelfHunger=100;                // how far that lightning was, in metres; what he was like before the meal
+	FVector SelfTrunkAt=FVector::ZeroVector,SelfUnder=FVector::ZeroVector; // the tree that falls; where he stood when it leaned his way
+	int32 SelfHowlDay=-1;
+	bool bSelfDue=false,bSelfLanded=false,bSelfSnow=false;
+	void SelfFell(FVector Foot);   // the last blow is struck
+	void SelfLanded(FVector Near); // and the trunk lies
+	void SelfThunder();            // counts from the lightning to the clap
 	double SelfRan=-1000; // machines before him were running then
 	float SelfSwam=0;
 	bool bSelfOver=false,bSelfDown=false,bSelfOpen=false; // the fight is over; this blow felled it; the world has been looked over
@@ -966,6 +990,8 @@ public:
 	void Hush();
 	void TalkTick(float Dt);
 	static class USoundBase* Spoken(const TCHAR* Of,const FString& Id);
+	static FString Written(const TCHAR* Az,const TCHAR* En,const TCHAR* Turkish); // like Tr, for what stands below a voice: in the language of the subtitles
+	void DrawReport(AWWHUD& H,float W,float K); // GenesisMenu.cpp: round the box a problem is typed into, and what became of it
 	void DrawTalk(AWWHUD& H,float W,float K);
 	FString Called(const FString& Who) const;
 	bool Fits(const FString& Id) const;

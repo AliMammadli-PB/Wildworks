@@ -33,6 +33,35 @@ for f in filter(due, sorted(src.glob('*.glb'))):
 # The importer's coats stand on materials of the engine's own that may not be worn by a skeleton: the fawn and the rabbit came out in the engine's grey.
 # They get copies of our own that may (as Tools/found_skins.py does for the models that stand still).
 lib, base, ours = u.MaterialEditingLibrary, f'{home}/Base', {}
+# The fur is many small leaves with a picture of hairs on them. The importer's master leaves the opacity mask empty and would paint the gaps between the hairs too.
+P, CLIP = u.MaterialProperty, .42
+def fur():
+    at, white = f'{base}/M_Fur', u.load_asset('/Engine/EngineResources/WhiteSquareTexture')
+    if eal.does_asset_exist(at): lib.delete_all_material_expressions(m := u.load_asset(at))
+    else: m = u.AssetToolsHelpers.get_asset_tools().create_asset('M_Fur', base, u.Material, u.MaterialFactoryNew())
+    for k, v in dict(blend_mode=u.BlendMode.BLEND_MASKED, opacity_mask_clip_value=CLIP, two_sided=False, used_with_skeletal_mesh=True).items(): m.set_editor_property(k, v)
+    def new(kind, y, **kw):
+        e = lib.create_material_expression(m, getattr(u, 'MaterialExpression' + kind), -600, y)
+        for k, v in kw.items(): e.set_editor_property(k, v)
+        return e
+    pic = new('TextureSampleParameter2D', 0, parameter_name='BaseColorTexture', texture=white, sampler_type=u.MaterialSamplerType.SAMPLERTYPE_COLOR)
+    for e, out, to in ((pic, 'RGB', P.MP_BASE_COLOR), (pic, 'A', P.MP_OPACITY_MASK), (new('Constant', 300, r=.72), '', P.MP_ROUGHNESS), (new('Constant', 400, r=.22), '', P.MP_SPECULAR)): assert lib.connect_material_property(e, out, to), str(to)
+    for e in lib.recompile_material(m) or (): u.log_error(f'WW animal fur: {e}')
+    eal.save_loaded_asset(m, False); return m
+FUR, furred = fur(), []
+for d in reg.get_assets_by_path(home, recursive=True):
+    if str(d.asset_class_path.asset_name) != 'MaterialInstanceConstant' or not str(d.asset_name).lower().endswith('fur') or str(d.package_name).startswith(base): continue
+    mi = d.get_asset(); pic = lib.get_material_instance_texture_parameter_value(mi, 'BaseColorTexture'); assert pic and pic.get_name().lower().endswith('fur'), f'{d.asset_name}: {pic}'
+    if not (pic.get_editor_property('do_scale_mips_for_alpha_coverage') and abs(pic.get_editor_property('alpha_coverage_thresholds').w - CLIP) < .001) or pic.get_editor_property('virtual_texture_streaming'):
+        for k, v in dict(virtual_texture_streaming=False, do_scale_mips_for_alpha_coverage=True, alpha_coverage_thresholds=u.Vector4(0, 0, 0, CLIP)).items(): pic.set_editor_property(k, v)   # far off as many hairs as near by
+        eal.save_loaded_asset(pic, False)
+    lib.set_material_instance_parent(mi, FUR); lib.clear_all_material_instance_parameters(mi); o = mi.get_editor_property('base_property_overrides')
+    for k in ('override_blend_mode', 'override_opacity_mask_clip_value', 'override_shading_model', 'override_two_sided'): o.set_editor_property(k, False)
+    mi.set_editor_property('base_property_overrides', o); lib.set_material_instance_texture_parameter_value(mi, 'BaseColorTexture', pic); lib.update_material_instance(mi); eal.save_loaded_asset(mi, False)
+    assert lib.get_material_instance_texture_parameter_value(mi, 'BaseColorTexture') == pic, d.asset_name
+    furred.append(str(d.asset_name))
+assert lib.get_material_property_input_node(FUR, P.MP_OPACITY_MASK), 'the fur has no mask'
+u.log_warning(f'WW animal fur: {len(furred)} of {len(list(src.glob("*.glb")))} {sorted(furred)}')
 def worn(m):
     path = m.get_path_name().split('.')[0]
     if path in ours: return ours[path]

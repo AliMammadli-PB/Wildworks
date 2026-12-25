@@ -373,9 +373,14 @@ void UGenesisSession::CampTick(float Dt)
 			if(View==25)
 			{
 				// Fuel out of a tank into the generator at its real size, and what it drives.
-				const int32 Box=Put("Tank",500,0),Gen=Put("FuelGen",1500,0,0,0,true),Pole=Put("Pole",1500,480),Melt=Put("Smelter",2400,0,0,0,true),Lamp=Put("Lamp",1950,420);
-				Give(Box,"Fuel",200);Give(Gen,"Fuel",20);Give(Melt,"IronOre",40);
-				Tie(Box,Gen,"Pipe");Tie(Gen,Pole);Tie(Pole,Melt);Tie(Pole,Lamp);
+				// -gxplant=CoalGen, Bio or Fusion puts another plant in its place.
+				FString Which=TEXT("FuelGen");FParse::Value(FCommandLine::Get(),TEXT("gxplant="),Which);
+				const bool bCoal=Which==TEXT("CoalGen"),bBio=Which==TEXT("Bio"),bCore=Which==TEXT("Fusion"),bWet=!bCoal&&!bBio;
+				const char *Its=bCoal?"CoalGen":bBio?"Bio":bCore?"Fusion":"FuelGen",*Eats=bCoal?"Coal":bBio?"Biomass":bCore?"Water":"Fuel";
+				const int32 Box=Put(bWet?"Tank":"Chest",500,0),Gen=Put(Its,1500,0,0,0,true),Pole=Put("Pole",1500,480),Melt=Put("Smelter",2400,0,0,0,true),Lamp=Put("Lamp",1950,420);
+				Give(Box,Eats,200);Give(Gen,Eats,16);Give(Melt,"IronOre",40);
+				if(bCoal){const int32 Butt=Put("Tank",500,-420);Give(Butt,"Water",200);Give(Gen,"Water",16);Tie(Butt,Gen,"Pipe");}
+				Tie(Box,Gen,bWet?"Pipe":"Belt");Tie(Gen,Pole);Tie(Pole,Melt);Tie(Pole,Lamp);
 				Eye=FVector(900,-1300,0);To=FVector(1500,0,170);
 			}
 			if(View==24)
@@ -436,13 +441,50 @@ void UGenesisSession::Fell(FVector At,FVector Where)
 	if(S->Cut.ContainsByPredicate([&](const FVector& P){return UGenesisSave::SameTree(P,At);}))return;
 	S->Cut.Add(At);S->CutAt.Add(S->Time);
 	if(S->FirstCut.IsZero())S->FirstCut=S->Cut[0];
-	if(!Self("first.fell")&&S->Seen.Contains("Self.first.fell"))Self("fell");
+	SelfFell(At); // what he says of it he says when it lies (Startle)
 	S->CutWhere.SetNum(S->Cut.Num());S->CutWhere.Last()=Where;
+}
+bool UGenesisSession::BuiltOn(FVector At)
+{
+	bool bBuilt=false;
+	EachPiece([&](const FGXUnit& U)
+	{
+		if(FVector::DistSquared2D(U.Pos,At)>2000*2000)return;
+		FVector Mid1;const FVector Room1=RoomOf(U.Kind,U.Pos,FRotator(0,U.Yaw,0).Quaternion(),Mid1);
+		bBuilt|=FVector::Dist2D(U.Pos,At)<330||FVector::Dist2D(Mid1,At)<Room1.Size2D()+60; // a large thing reaches further than its middle
+	});
+	return bBuilt;
+}
+void UGenesisSession::PutBack(int32 Id)
+{
+	FGXLain X;
+	if(!LooseWas.RemoveAndCopyValue(Id,X)||!X.From.IsValid())return;
+	FTransform Now;
+	if(X.From->GetInstanceTransform(X.At,Now,true)&&Now.GetScale3D().GetAbsMax()<.005&&Now.GetLocation().Equals(X.Was.GetLocation(),4)&&!BuiltOn(X.Was.GetLocation()))
+		X.From->UpdateInstanceTransform(X.At,X.Was,true,true,true);
+}
+void UGenesisSession::LayBack(FVector Here)
+{
+	for(int32 I=Items.Num()-1;I>=0;I--)
+	{
+		if(!UGenesisSave::IsLoose(Items[I].Id)||(Items[I].Model.IsValid()&&FVector::DistSquared2D(Items[I].Model->GetActorLocation(),Here)<1500*1500))continue;
+		PutBack(Items[I].Id);
+		if(Items[I].Model.IsValid())Items[I].Model->Destroy();
+		Items.RemoveAt(I);Pickup=-1;
+	}
+	for(int32 I=S->Lifted.Num()-1;I>=0;I--)
+	{
+		if(!S->LiftedAt.IsValidIndex(I)||S->Time-S->LiftedAt[I]<GXTreeSeconds)continue;
+		if(const FGXLain* X=LooseWas.Find(S->Lifted[I]);X&&X->From.IsValid()&&(FVector::DistSquared2D(X->Was.GetLocation(),Here)<1500*1500||BuiltOn(X->Was.GetLocation())))continue;
+		PutBack(S->Lifted[I]);
+		S->Lifted.RemoveAt(I);S->LiftedAt.RemoveAt(I);
+	}
 }
 // A tree or an ore boulder is back when its time has come, nobody is near enough to see it appear, and nothing was
 // built where it stood.
 void UGenesisSession::GrowBack()
 {
+	LayBack(C->GetActorLocation());
 	if(S->Cut.IsEmpty()||S->CutAt.Num()!=S->Cut.Num())return;
 	for(TActorIterator<AWWResourceNode> A(C->GetWorld());A;++A)
 	{
@@ -451,14 +493,7 @@ void UGenesisSession::GrowBack()
 		const int32 I=S->Cut.IndexOfByPredicate([&](const FVector& P){return UGenesisSave::SameTree(P,At);});
 		if(I<0||S->Time-S->CutAt[I]<(A->Item=="Wood"?GXTreeSeconds:GXOreSeconds))continue;
 		if(FVector::DistSquared2D(At,C->GetActorLocation())<1500*1500)continue;
-		bool bBuilt=false;
-		EachPiece([&](const FGXUnit& U)
-		{
-			if(FVector::DistSquared2D(U.Pos,At)>2000*2000)return;
-			FVector Mid1;const FVector Room1=RoomOf(U.Kind,U.Pos,FRotator(0,U.Yaw,0).Quaternion(),Mid1);
-			bBuilt|=FVector::Dist2D(U.Pos,At)<330||FVector::Dist2D(Mid1,At)<Room1.Size2D()+60; // a large thing reaches further than its middle
-		});
-		if(bBuilt)continue;
+		if(BuiltOn(At))continue;
 		A->Regrow();
 		S->Cut.RemoveAt(I);S->CutAt.RemoveAt(I);if(S->CutWhere.IsValidIndex(I))S->CutWhere.RemoveAt(I);
 	}

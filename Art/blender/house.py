@@ -18,14 +18,38 @@ def shape(name, V, F, mat, uv): o = mesh(name, V, F, mat, [q for f in uv for q i
 # ---- wood. kind: (scan, do its planks run along the picture?, where they part, how wide the picture is in cm, colour, how much of its red is gone)
 P1, P2 = (.038, .115, .191, .268, .346, .422, .500, .576, .654, .730, .808, .886, .964), (.004, .122, .242, .350, .458, .562, .664, .776, .884, .988)
 WOOD = {'Board': ('weathered_brown_planks', True, P1, 200, (1.12, 1.10, 1.06), .5), 'Shake': ('weathered_brown_planks', True, P1, 200, (.72, .72, .72), .78), 'Beam': ('brown_planks_03', False, P2, 200, (.86, .74, .62), 0.)}
+FINE = 1024     # points across a picture of planks two metres wide; a house one lives in sets it to 2048
 def wood(kind):
     f, _, _, _, gain, grey = WOOD[kind]
     def make():
         for k in ('Diffuse', 'nor_gl', 'arm'):
-            p = MADE / f'{f}_{k}_1k.jpg'
-            p.exists() or keep(Image.open(SRC / f / f'{f}_{k}.jpg').convert('RGB').resize((1024, 1024), Image.LANCZOS), p)
-        return surface(kind, picture(MADE / f'{f}_Diffuse_1k.jpg', gain, grey), picture(MADE / f'{f}_nor_gl_1k.jpg', data=True), picture(MADE / f'{f}_arm_1k.jpg', data=True))
+            n = 1024 if k == 'arm' else FINE; p = MADE / f'{f}_{k}_{n // 1024}k.jpg'
+            p.exists() or keep(Image.open(SRC / f / f'{f}_{k}.jpg').convert('RGB').resize((n, n), Image.LANCZOS), p)
+        return surface(kind, picture(MADE / f'{f}_Diffuse_{FINE // 1024}k.jpg', gain, grey), picture(MADE / f'{f}_nor_gl_{FINE // 1024}k.jpg', data=True), picture(MADE / f'{f}_arm_1k.jpg', data=True))
     return once('w' + kind, make)
+def cutend(gain=(1., 1., 1.)): # the end of a timber or a log that has stood in the weather: four of them on one picture, each with its own heart, rings and drying cracks
+    from scipy.ndimage import gaussian_filter as soft
+    paths = [MADE / f'cutend_{k}.jpg' for k in ('c', 'n', 'arm')]
+    if not all(p.exists() for p in paths):
+        r = np.random.default_rng(4); n = 512; C, H = np.zeros((n * 2, n * 2, 3), 'f'), np.zeros((n * 2, n * 2), 'f'); cloud = lambda s: (lambda q: q / q.std())(soft(r.standard_normal((n, n)).astype('f'), s, mode='wrap'))
+        for k in range(4):
+            x, y = np.meshgrid(np.linspace(-1, 1, n), np.linspace(-1, 1, n)); x, y = x - r.uniform(-.28, .28), y - r.uniform(-.28, .28); a = np.arctan2(y, x)
+            R = np.hypot(x, y * r.uniform(.88, 1.12)) + .016 * cloud(46) + .003 * cloud(9) + .012 * np.sin(2 * a + k); edges = np.cumsum(r.uniform(.022, .060, 60)); i = np.clip(np.searchsorted(edges, R.ravel()).reshape(R.shape), 0, 59); lo = np.r_[0, edges][i]; t = np.clip((R - lo) / (edges[i] - lo), 0, 1)
+            late = t ** 3 * (1 - np.clip((t - .93) / .07, 0, 1)) * r.uniform(.6, 1., 60)[i]; crack = np.zeros((n, n), 'f')
+            for j in range(r.integers(9, 14)): # from the heart outward, or in from the rim; widest where the wood dried most
+                b = r.uniform(-pi, pi); near, far = (0., r.uniform(.45, 1.5)) if j < 3 else (r.uniform(.25, .8), 1.7); d = np.abs((a - b + pi) % (2 * pi) - pi + .035 * np.sin(R * 14 + j) + .010 * cloud(5)) * R; wide = (.011 if j < 3 else .008) * r.uniform(.5, 1.5) * np.clip((R - near) / .12, 0, 1) * np.clip((far - R) / .3, 0, 1); crack = np.maximum(crack, np.clip((wide - d) / .006 + .3, 0, 1) * (wide > .001))
+            fine = np.clip(soft(r.standard_normal((n, n)).astype('f'), .8) * 3, -1, 1); damp = np.clip(.5 + .35 * cloud(60), 0, 1); base = np.array([.47, .40, .32], 'f') * (1 - damp[..., None] * .22) + np.array([.02, .02, .025], 'f') * cloud(24)[..., None]
+            c = base * (1 - .52 * late[..., None] + .05 * fine[..., None]) * (1 - .80 * crack[..., None]) * (1 - .22 * np.exp(-(R / .05) ** 2))[..., None]; h = .55 * late + .10 * fine - 2.6 * crack; at = np.s_[(k // 2) * n:(k // 2 + 1) * n, (k % 2) * n:(k % 2 + 1) * n]; C[at], H[at] = c, h
+        gy, gx = np.gradient(soft(H, .7)); N = np.dstack([-gx * 1.6, gy * 1.6, np.ones_like(H)]); N /= np.linalg.norm(N, axis=2, keepdims=True); A = np.dstack([1 - np.clip(-H, 0, 1) * .6, .84 + .10 * np.clip(-H, 0, 1), H * 0])
+        for q, p in zip((C, N * .5 + .5, A), paths): keep(Image.fromarray((np.clip(q, 0, 1) * 255).astype('uint8')), p)
+    return surface('CutEnd', picture(paths[0], gain), picture(paths[1], data=True), picture(paths[2], data=True))
+def endmap(): # one of the four, turned and mirrored by chance: takes -.5 .. .5 across the end
+    i, k, m = random.randrange(4), random.randrange(4), random.choice((-1, 1))
+    def at(x, y):
+        x *= m
+        for _ in range(k): x, y = -y, x
+        return (i % 2 + .5 + x * .94) / 2, (i // 2 + .5 + y * .94) / 2
+    return at
 def iron(): return once('iron', lambda: flat('Iron', (.035, .032, .030), .55, .7))
 def board(a, b, w, t, face, kind='Board', bev=.5, warp=.25): # from a to b (cm), w wide, t thick; face: the way its broad side looks
     a, b, up = Vector(a), Vector(b), Vector(face).normalized(); way = (b - a).normalized(); L = (b - a).length; side = up.cross(way).normalized(); up = way.cross(side); _, along, cuts_, tile, _, _ = WOOD[kind]

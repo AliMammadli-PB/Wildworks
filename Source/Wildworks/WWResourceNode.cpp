@@ -325,6 +325,7 @@ void AWWResourceNode::Throw(FVector At, FVector Out, int32 Count, FLinearColor C
 	}
 }
 
+static constexpr float ShakeLong = .8f; // seconds a struck thing rings
 void AWWResourceNode::MulticastStruck_Implementation(FVector At, FVector From)
 {
 	// The blow, the sound and the splinters are one moment, at the place the blade met the trunk.
@@ -337,7 +338,9 @@ void AWWResourceNode::MulticastStruck_Implementation(FVector At, FVector From)
 	FVector Out = (Where - (bMarked ? Mesh->GetComponentTransform().TransformPosition(FVector(Cuts[Last].At)) : GetActorLocation())).GetSafeNormal2D();
 	if (Out.IsZero()) Out = FVector::UpVector;
 	Say(HitSounds, Where, .85f, bWood ? FMath::GetMappedRangeValueClamped(FVector2f(18.f, 95.f), FVector2f(1.06f, .8f), float(TrunkRadius * RestScale.X)) : 1.f); // a thick trunk answers lower
-	Shake = 0.22f;
+	Shake = ShakeLong;
+	ShakeWay = From.IsZero() ? -Out : (Where - From).GetSafeNormal2D();
+	if (ShakeWay.SizeSquared2D() < .5) ShakeWay = FVector::ForwardVector; // struck from straight above
 	SetActorTickEnabled(true);
 	if (!bWood && (Item == "Clay" || Item == "Sand")) // it gives way: lumps, no dust of stone and no sparks
 	{
@@ -354,11 +357,14 @@ void AWWResourceNode::MulticastStruck_Implementation(FVector At, FVector From)
 		if (Game) Game->Shed(Where + Out * 3.f, 2.f, 7, FLinearColor(1, .62f, .22f), 2); // steel on stone
 		return;
 	}
-	Rain(RestLocation + FVector(0, 0, FMath::Min(480., FullMesh ? FullMesh->GetBounds().BoxExtent.Z * RestScale.Z : 480.)), 130.f, 7, .3f); // the blow runs up the trunk and shakes the crown
+	Rain(RestLocation + FVector(0, 0, FMath::Min(480., FullMesh ? FullMesh->GetBounds().BoxExtent.Z * RestScale.Z : 480.)), 130.f, 12, .4f); // the blow runs up the trunk and shakes the crown
 	const bool bBark = Cuts.IsValidIndex(Last) ? Cuts[Last].Blows <= 1 + Hits / 6 : HitsLeft * 2 > Hits; // the first blows in a place are still going through bark
 	if (bBark) Say(BarkSounds, Where, .55f);
-	Throw(Where, Out, bBark ? 3 : 6, FLinearColor(.72f, .54f, .31f), .45f, 1.f, 240.f, 2.4f);   // split wood
-	Throw(Where, Out, bBark ? 5 : 2, FLinearColor(.12f, .075f, .045f), .3f, .7f, 200.f, 2.f);    // bark
+	// Past him on his right and not into his face: two or three chips of a hand's breadth at most, the rest splinters.
+	const FVector Aside = (Out * .6f + (FVector::UpVector ^ -Out) * .8f).GetSafeNormal();
+	Throw(Where, Aside, bBark ? 2 : 3, FLinearColor(.72f, .54f, .31f), .45f, .75f, 260.f, 2.4f);  // split wood
+	Throw(Where, Aside, bBark ? 5 : 11, FLinearColor(.76f, .59f, .36f), .16f, .4f, 310.f, 1.6f);  // splinters
+	Throw(Where, Aside, bBark ? 5 : 2, FLinearColor(.12f, .075f, .045f), .3f, .7f, 200.f, 2.f);    // bark
 	Throw(Where, Out, 9, FLinearColor(.8f, .64f, .42f), .05f, .14f, 150.f, 1.1f);                // dust and crumbs
 }
 
@@ -411,6 +417,7 @@ void AWWResourceNode::Tick(float Dt)
 		if (!bCracked && Up.Z < .64f) { bCracked = true; Say(BranchSounds, Crown, .8f, Deep, true, Body); } // past fifty degrees the branches start to go
 		// The landing is read from the trunk itself: well over, its top moving fast, and then suddenly not.
 		const float Speed = Body->GetPhysicsLinearVelocityAtPoint(Crown).Size();
+		if (Spine.Num() > 0 && Spine.Num() < 10) Grow(); // one height a frame: all at once would be felt as a hitch
 		if (Landed < 0.f && Up.Z < .5f && TopSpeed > 250.f && Speed < TopSpeed * .6f) Thud();
 		TopSpeed = Speed;
 		if (!bMetMan && Landed < .15f) Strike(Up);
@@ -462,15 +469,18 @@ void AWWResourceNode::Tick(float Dt)
 			// not roll a tonne of wood. It is as solid as it looks as soon as nobody stands in it: something to climb over or go round.
 			// (A short thick one creeps down a slope at ten centimetres a second for ever: that is still, too.)
 			Still = Speed < 20.f && Body->GetPhysicsAngularVelocityInRadians().Size() < .5f ? Still + Dt : 0.f;
-			if (Landed > 1.f && Still > .5f && Landed < Lie && Body->GetCollisionResponseToChannel(ECC_Pawn) != ECR_Block)
+			if (Landed > 1.f && (Still > .5f || Landed > 9.f) && Landed < Lie)
 			{
-				Body->SetSimulatePhysics(false);
-				if (const auto* Near = UGameplayStatics::GetPlayerPawn(this, 0); Near && FMath::PointDistToSegment(Near->GetActorLocation(), Body->GetComponentLocation() - Up * Body->GetScaledCapsuleHalfHeight(), Body->GetComponentLocation() + Up * Body->GetScaledCapsuleHalfHeight()) > Body->GetScaledCapsuleRadius() + 110.f)
-					Body->SetCollisionResponseToChannel(ECC_Pawn, ECR_Block);
+				if (Body->IsSimulatingPhysics()) Body->SetSimulatePhysics(false);
+				Harden();
 			}
 			if (Landed > Lie)
 			{
-				if (Body->GetCollisionEnabled() != ECollisionEnabled::NoCollision) { Body->SetSimulatePhysics(false); Body->SetCollisionEnabled(ECollisionEnabled::NoCollision); }
+				if (Body->GetCollisionEnabled() != ECollisionEnabled::NoCollision)
+				{
+					Body->SetSimulatePhysics(false); Body->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+					for (auto& P : Posts) if (P) P->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+				}
 				Body->AddWorldOffset(FVector(0, 0, -420.f * Dt / Sink));
 			}
 			if (Landed > Lie + Sink) { Falling = -1.f; ShowSpent(); }
@@ -481,8 +491,10 @@ void AWWResourceNode::Tick(float Dt)
 	if (Shake > 0.f)
 	{
 		Shake -= Dt;
-		const float A = FMath::Max(Shake, 0.f) * 5.f; // degrees, dying away
-		SetActorRotation(Hang * (RestRotation + FRotator(FMath::Sin(Shake * 90.f) * A, 0, FMath::Cos(Shake * 70.f) * A)).Quaternion());
+		// It gives the way it was pushed, swings back and rings out: a thin trunk far, a thick one hardly.
+		const float Since = ShakeLong - FMath::Max(Shake, 0.f), Slim = FMath::Clamp(22.f / FMath::Max(1.f, float(TrunkRadius * RestScale.X)), .25f, 1.f);
+		const float A = .6f * Slim * FMath::Exp(-5.f * Since) * FMath::Sin(36.f * Since) * FMath::Min(1.f, Shake * 5.f); // degrees
+		SetActorRotation(Hang * FQuat(FVector::UpVector ^ ShakeWay, FMath::DegreesToRadians(A)) * RestRotation.Quaternion());
 		return;
 	}
 	SetActorRotation(Hang * RestRotation.Quaternion());
@@ -533,8 +545,73 @@ void AWWResourceNode::ClearLog()
 {
 	for (auto& F : LogFaces) if (F) F->DestroyComponent();
 	LogFaces.Reset();
+	for (auto& P : Posts) if (P) P->DestroyComponent();
+	Posts.Reset(); Spine.Reset();
 	if (Log) { Log->DestroyComponent(); Log = nullptr; }
 	if (Body) { Body->DestroyComponent(); Body = nullptr; }
+}
+
+// The next height of the spine. The capsule that falls is a straight pole on the cut, but a palm or an old oak bends away from
+// it by more than its own thickness, and there he walked through the wood he saw. It is felt out on the tree's own mesh, which
+// still stands undrawn over the stump.
+void AWWResourceNode::Grow()
+{
+	const FVector4 Below = Spine.Last(), Before = Spine.Num() > 1 ? Spine[Spine.Num() - 2] : FVector4(Below.X, Below.Y, Below.Z - 1, Below.W);
+	const FBoxSphereBounds Box = FullMesh->GetBounds();
+	const double Rise = FMath::Max((Box.Origin.Z + Box.BoxExtent.Z - Spine[0].Z) * .09, 1.); // up to four fifths: beyond that it is twigs
+	const FVector2D Slant = FVector2D(Below.X - Before.X, Below.Y - Before.Y) / FMath::Max(Below.Z - Before.Z, .01) * Rise;
+	FVector4 Next(Below.X + Slant.X, Below.Y + Slant.Y, Below.Z + Rise, Below.W * .9); // not found: on the way it went
+	if (Mesh->GetStaticMesh() == FullMesh && Below.W > 4)
+	{
+		FWWCut Here;
+		Here.At = FLinearColor(Next.X, Next.Y, Next.Z, Below.W);
+		if (MeasureCut(Here, FMath::Max(2.5, 1 + Rise * .35 / Below.W)) && Here.At.A < Below.W * 1.5 && FVector2D(Here.At.R - Next.X, Here.At.G - Next.Y).Size() < Rise * .45 + Below.W)
+			Next = FVector4(Here.At.R, Here.At.G, Next.Z, FMath::Min(double(Here.At.A), Below.W * 1.1));
+	}
+	Spine.Add(Next);
+}
+
+// It is as solid as it looks, all along the wood; each piece as soon as nobody stands in it.
+void AWWResourceNode::Harden()
+{
+	const FTransform T = Log->GetComponentTransform();
+	const double Wide = T.GetScale3D().X;
+	if (Posts.IsEmpty())
+	{
+		if (Spine.IsEmpty()) return;
+		while (Spine.Num() < 10) Grow();
+		for (int32 I = 0; I + 1 < Spine.Num(); I++)
+		{
+			const FVector A = T.TransformPosition(FVector(Spine[I])), B = T.TransformPosition(FVector(Spine[I + 1]));
+			const double R = (Spine[I].W + Spine[I + 1].W) / 2 * Wide;
+			if (R < 6) break; // the thin end is brushed aside
+			auto* P = NewObject<UCapsuleComponent>(this);
+			P->SetCapsuleSize(R, FMath::Max(FVector::Dist(A, B) / 2 + (I ? R : 0), R));
+			P->SetMobility(EComponentMobility::Movable);
+			P->SetupAttachment(Body);
+			P->SetCollisionProfileName(TEXT("NoCollision"));
+			P->RegisterComponent();
+			P->SetWorldLocationAndRotation((A + B) / 2, FRotationMatrix::MakeFromZ(B - A).ToQuat());
+			Posts.Add(P);
+		}
+		UE_LOG(LogTemp, Display, TEXT("GENESIS trunk lies: %d pieces, %.0f cm thick at the cut and %.0f at the end, bent %.0f cm from straight"), Posts.Num(), Spine[0].W * Wide * 2, Spine.Last().W * Wide * 2,
+			FMath::Sqrt(FMath::Square(Spine.Last().X - Spine[0].X) + FMath::Square(Spine.Last().Y - Spine[0].Y)) * Wide);
+	}
+	const auto* Near = Cast<ACharacter>(UGameplayStatics::GetPlayerPawn(this, 0));
+	const FVector Man = Near ? Near->GetActorLocation() : FVector::ZeroVector;
+	const double Stout = Near ? Near->GetCapsuleComponent()->GetScaledCapsuleRadius() : 0, Tall = Near ? Near->GetCapsuleComponent()->GetScaledCapsuleHalfHeight() - Stout : 0;
+	for (auto& P : Posts)
+	{
+		if (!P || P->GetCollisionEnabled() != ECollisionEnabled::NoCollision) continue;
+		const FVector Run = P->GetUpVector() * (P->GetScaledCapsuleHalfHeight() - P->GetScaledCapsuleRadius() + .1f);
+		FVector X, Y;
+		FMath::SegmentDistToSegmentSafe(P->GetComponentLocation() - Run, P->GetComponentLocation() + Run, Man - FVector(0, 0, Tall + .1), Man + FVector(0, 0, Tall + .1), X, Y);
+		if (Near && FVector::Dist(X, Y) < P->GetScaledCapsuleRadius() + Stout + 3) continue;
+		P->SetCollisionObjectType(ECC_WorldDynamic);
+		P->SetCollisionResponseToAllChannels(ECR_Ignore);
+		P->SetCollisionResponseToChannel(ECC_Pawn, ECR_Block);
+		P->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
+	}
 }
 
 // On a slow computer a frame is long, and the thin trunk's end is through the ground between one and the next: the ground is a skin with
@@ -575,6 +652,8 @@ void AWWResourceNode::Release()
 	const float R = (bCut ? Cuts[Main()].At.A : TrunkRadius) * Scale.X, Tall = FullMesh->GetBounds().BoxExtent.Z * 2.f * Scale.Z;
 	const FVector Heart = Root.TransformPosition(bCut ? FVector(Cuts[Main()].At) : FVector(0, 0, 10));
 	const float Thick = FMath::Max(R * 1.05f, 12.f), Half = FMath::Max((Tall - float(Heart.Z - Root.GetLocation().Z)) * .5f, Thick + 1.f);
+	const FVector Foot1 = Root.InverseTransformPosition(Heart);
+	Spine = { FVector4(Foot1.X, Foot1.Y, Foot1.Z, R / Scale.X) };
 	// It turns over the rim on the side it falls to, so no part of it goes through the stump on the way.
 	Pivot = Heart + Fall * R * .8f;
 	Closed = 0.f;
@@ -1381,7 +1460,7 @@ void AWWResourceNode::Heal()
 
 void AWWResourceNode::Released()
 {
-	if (RequiredTool == EWWTool::Axe && !bSpent) Say(BarkSounds, GetActorLocation() + FVector(0, 0, 130), .28f, 1.4f);
+	if (RequiredTool == EWWTool::Axe && !bSpent) Say(BarkSounds, GetActorLocation() + FVector(0, 0, 130), .45f, 1.25f);
 }
 
 // A stump is as wide as the trunk that stood on it, flare and all, whatever size the stump model was made.

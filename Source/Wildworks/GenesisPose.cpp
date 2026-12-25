@@ -327,7 +327,7 @@ void UGenesisSession::Anim(float Dt)
 	const int32 Doing1=Habit>=0?Habit:HabitOut;
 	// Nobody carries empty hands before the chest. They hang beside the body, loose and mostly out of view, swing against
 	// the legs at a walk, pump at a run, and come up only for something to do; then they sink again.
-	FistsUp=Pending=="Punch"?.72f:FMath::Max(0.f,FistsUp-Dt); // between two blows they stay up
+	FistsUp=Pending=="Punch"?.55f:FMath::Max(0.f,FistsUp-Dt); // between two blows they stay up
 	Stride1=FMath::FInterpTo(Stride1,FMath::Clamp(float(C->GetVelocity().Size2D())/C->WalkSpeed,0.f,1.f),Dt,7);
 	Squat=FMath::FInterpTo(Squat,C->bDuck||bResting||C->Slide>0?1.f:0.f,Dt,7);
 	const FQuat Eye1=FRotator(C->Camera->GetComponentRotation().Pitch,0,0).Quaternion(); // they hang from the shoulders and do not nod with the head
@@ -335,10 +335,10 @@ void UGenesisSession::Anim(float Dt)
 	{
 		const float Sign=Side?-1.f:1.f,Fore=FMath::Sin(C->Stride+(Side?PI:0.f)),Calm1=FMath::Sin(T*2.1f+.9f*Side),Going1=Stride1*(1-Run);
 		// The upper arm from straight down, and how far the elbow is bent, in degrees.
-		const float Upper1=FMath::DegreesToRadians(3+Calm1+(2+15*Fore)*Going1+(4+28*Fore)*Run+9*Squat);
-		const float Whole1=Upper1+FMath::DegreesToRadians(15+1.6f*Calm1+(5+7*Fore)*Going1+(80+12*Fore)*Run+22*Squat);
+		const float Upper1=FMath::DegreesToRadians(-5+Calm1+(1+12*Fore)*Going1+(6+25*Fore)*Run+3*Squat);
+		const float Whole1=Upper1+FMath::DegreesToRadians(14+1.6f*Calm1+(5+6*Fore)*Going1+(76+10*Fore)*Run+16*Squat);
 		// Match the body root offset (-24 cm) at rest. Leave room for the knees when crouched.
-        const FVector Joint1=FVector(-24+10*Run+7*Squat,Sign*(31+2*Run+5*Squat),-24)+29*FVector(FMath::Sin(Upper1),0,-FMath::Cos(Upper1));
+        const FVector Joint1=FVector(-26+10*Run-3*Squat,Sign*(32+2*Run+6*Squat),-22)+29*FVector(FMath::Sin(Upper1),0,-FMath::Cos(Upper1));
 		const FVector Down1=FVector(FMath::Sin(Whole1),-Sign*(.05f+(.24f+.08f*Fore)*Run+.1f*Squat),-FMath::Cos(Whole1)).GetSafeNormal();
 		const FVector Front1(FMath::Cos(Whole1),-Sign*(.45f-.15f*Run+.4f*LollNow[Side].X),FMath::Sin(Whole1)); // the thumb forward, the palm to the thigh
 		const FVector At1=Joint1+34*Down1+FVector(.4f*Loll[Side].X,.4f*Sign*Loll[Side].Y,.35f*Calm1+Exert*FMath::Sin(T*4.2f+Side))+FVector(0,-Lag.Y*3.2f,-Lag.Z*5.5f);
@@ -475,8 +475,8 @@ void UGenesisSession::Anim(float Dt)
 		auto P=Side?FVector(37-Pump*4.5f-2*Run,-19+BobLeft*2.6f-SwayLate.X*.6f-Run,-16.5f+BreathLeft-2.6f*FMath::Abs(BobLeft)+SwayLate.Y*.6f+11*Rise-(1.5f+Swing)*Run)+Weight:Hand;
 		FQuat Q=FQuat::Identity;
 		// How far this hand is up from where it hangs.
-		const bool bWanted=Grab||FistsUp>.02f||Intro>0||(Pending=="Build"&&!Side);
-		Hoist[Side]=OnShaft?1.f:FMath::FInterpTo(Hoist[Side],bWanted?1.f:0.f,Dt,bWanted?13.f:4.5f);
+		const bool bWanted=Grab||FistsUp>.22f||Intro>0||(Pending=="Build"&&!Side);
+		Hoist[Side]=OnShaft?1.f:FMath::FInterpTo(Hoist[Side],bWanted?1.f:0.f,Dt,bWanted?13.f:6.f);
 		const float Hoisted=FMath::SmoothStep(0.f,1.f,Hoist[Side]);
 		if(!Carry&&Pending.IsNone()&&Intro<=0&&Open<=0)
   {
@@ -489,16 +489,16 @@ void UGenesisSession::Anim(float Dt)
         {
             FVector Low1;
             Dangle(Side,Low1,Limp);
-            // Keep the guard outside the chest when looking down.
-            if(FistsUp>0 && !Grab && !Carry && Intro<=0)
+            // Lower through the same guard used on entry.
+            if(!Carry && !Grab && Intro<=0 && (FistsUp>0 || Pending.IsNone()))
             {
-                const float Guard=FMath::SmoothStep(0.f,.24f,FistsUp);
-                const FVector ReadyHand(32+Breath*.65,Sign*22,-15+Breath);
-                P=FMath::Lerp(P,ReadyHand+FVector(6*LookDown,Sign*6*LookDown,11*LookDown),Guard);
+                const float Protect=Pending=="Punch" && bool(Side)!=JabLeft ? Reach*Reach:0.f;
+                P=FVector((Side?33:28)+Breath*.5-3*Protect,Sign*(18+4*LookDown-2*Protect),
+                          -15+Breath+2*Protect+6*LookDown);
             }
             P=FMath::Lerp(Low1,P,Hoisted);
         }
-		if(OnShaft)
+        if(OnShaft)
 		{
 			P=Side?Stance.Low:High;
 			Q=Stance.Frame*FQuat(FVector::UpVector,FMath::DegreesToRadians(Side?Stance.RollL:Stance.RollR))*FRotator(Hold.Slant,0,0).Quaternion();
@@ -525,13 +525,16 @@ void UGenesisSession::Anim(float Dt)
 		}
 		else if(Punch)
 		{
-			// Contact is dispatched at 57% in GenesisPlay.
-            const float Strike=FMath::SmoothStep(.18f,.57f,Progress)*(1-FMath::SmoothStep(.59f,1.f,Progress));
-            const float Load=FMath::SmoothStep(0.f,.18f,Progress)*(1-FMath::SmoothStep(.18f,.42f,Progress));
-            P+=FVector(-5,Sign*3,2)*Load;
-			P=FMath::Lerp(P,FVector(57,Sign*3,0.5+LookDown*3.5),Strike);
-  }
-  const float Extend=Progress<.57f?FMath::SmoothStep(0.f,.57f,Progress):1-FMath::SmoothStep(.57f,1.f,Progress);
+			// Raise, drive, reach at the gameplay contact, then recover.
+            const float Drive=FMath::SmoothStep(.19f,.57f,Progress);
+            const float Recover=FMath::SmoothStep(.57f,1.f,Progress);
+            const float Strike=Drive*(1-Recover);
+            const float Load=FMath::SmoothStep(0.f,.17f,Progress)*(1-FMath::SmoothStep(.17f,.37f,Progress));
+            P+=FVector(-4,Sign*1.5,2)*Load;
+            P=FMath::Lerp(P,FVector((Side?45:47)-4*LookDown,Sign*(3+3*LookDown),-2-4*LookDown),Strike);
+            P+=FVector(0,Sign*2,-3)*(4*Recover*(1-Recover));
+        }
+        const float Extend=Progress<.57f?FMath::SmoothStep(0.f,.57f,Progress):1-FMath::SmoothStep(.57f,1.f,Progress);
   if(Grab)
   {
    const FVector V=C->Camera->GetComponentTransform().InverseTransformPosition(GrabPoint);
@@ -605,8 +608,8 @@ void UGenesisSession::Anim(float Dt)
 		if(Struck&&Blow1) Q=FQuat::Slerp(Q,FRotationMatrix::MakeFromXZ(Palm1,Thumb1).ToQuat(),FMath::SmoothStep(0.f,.2f,Progress)*(1-FMath::SmoothStep(.62f,1.f,Progress)));
 		else if(Punch||Grab)
   {
-   const FVector Axis=Punch?FVector(1,-Sign*.34,.27):FVector(1,-Sign*.23,.12);
-   Q=FQuat::Slerp(Q,FRotationMatrix::MakeFromXZ(Axis,FVector(0,-Sign,.1)).ToQuat(),Extend);
+   const FVector Axis=Punch?FVector(1,-Sign*.14,.04):FVector(1,-Sign*.23,.12);
+   Q=FQuat::Slerp(Q,FRotationMatrix::MakeFromXZ(Axis,FVector(0,-Sign,Punch?.48:.1)).ToQuat(),Extend);
   }
 		if(Dines){P=FMath::Lerp(P,Dine.GetLocation(),EatUp);Q=FQuat::Slerp(Q,Dine.GetRotation(),EatUp);}
 		// A tool put away: the hands leave the place where its shaft was, they do not jump from it.

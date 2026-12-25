@@ -622,10 +622,9 @@ void UGenesisSession::Command(int32 Key)
 		if(S->Held.IsNone())
 		{
 			JabLeft=!JabLeft;
-			// Against something wide both palms push; else never twice the same way.
-			const bool Wide=Cast<AWWResourceNode>(Focus.Get())||Unit>=0;
-			Blow1=Wide&&Blow1!=2?2:(Blow1+1+FMath::RandHelper(3))%4;
-			Action=ActionLength=Blow1==2?.5f:Blow1==0?.38f:.44f;Pending="Punch";bContact=false;
+			// Alternate lead jab and rear cross. Contact stays at 57% of either clip.
+            Blow1=0;
+            Action=ActionLength=JabLeft?.46f:.52f;Pending="Punch";bContact=false;
 			C->Sound(C->SwishSounds,.23f);
 			return;
 		}
@@ -885,7 +884,27 @@ void UGenesisSession::Tick(float Dt)
 		if(Fast!=C->bSprint)C->Sprint(Fast);
 		PC->SetControlRotation(Pan==0?FRotator(-6,0,0):PC->GetControlRotation()+FRotator(0,Pan*Dt,0));
 	}
-	// Map placement and decoder startup are not sustained rendering load.
+	#if !UE_BUILD_SHIPPING
+    // Isolated no-save regression run, sampled after the pose has settled.
+    static const bool CheckHands=FParse::Param(FCommandLine::Get(),TEXT("wwhandqa")) &&
+        FParse::Param(FCommandLine::Get(),TEXT("gxnew")) && FParse::Param(FCommandLine::Get(),TEXT("gxskip")) &&
+        FCString::Strifind(FCommandLine::Get(),TEXT("-wwshot="));
+    if(CheckHands && bPlaced && Intro<=0 && !Title)
+    {
+        static int Frame=0;
+        ++Frame;
+        PC->SetControlRotation(FRotator(Frame<120 || Frame>=245?-87:-15,0,0));
+        if(Frame==50 || Frame==130 || Frame==172 || Frame==295)Command(20);
+        if(Frame>=245 && Frame<340)C->bDuck=true;
+        if(Frame==40 || Frame==110 || Frame==285 || Frame==310 || Frame==320 || Frame==330 || (Frame>=50 && Frame<85 && Frame%3==0) ||
+            (Frame>=130 && Frame<210 && Frame%3==0))
+        {
+            UE_LOG(LogTemp,Display,TEXT("HandQA %d %s %.3f"),Frame,*Pending.ToString(),ActionLength>0?1-Action/ActionLength:0);
+            FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir()/FString::Printf(TEXT("HandsQA/%03d.png"),Frame),true,false);
+        }
+    }
+    #endif
+    // Map placement and decoder startup are not sustained rendering load.
 	if (!bPlaced || bFilm || PlacementStage==2)
 	{
 		Average=.02f; AdaptClock=-1.f;

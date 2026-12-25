@@ -90,7 +90,7 @@ public:
 	UPROPERTY() TObjectPtr<class UMaterialInstanceDynamic> StrokeLook;
 	bool bStroke=false;
 	float Roofed=0;
-	float RoofLook=0; bool bOverhead=false; // something of the island's own is over his head: a house, a wagon, a wreck's deck
+	float RoofLook=0,FireLook=0; bool bOverhead=false; // something of the island's own is over his head: a house, a wagon, a wreck's deck
 	bool Overhead() const;
 	UPROPERTY() TObjectPtr<class UMaterialParameterCollection> Skies; // Wet: how wet the ground is
 	TArray<float> RingAge;

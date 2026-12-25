@@ -57,6 +57,7 @@ struct FGXUnit
 	UPROPERTY() TArray<FWWStack> Output;
 	UPROPERTY() int32 Parent = 0;
 	UPROPERTY() float Fuel = 0;
+	bool Rained = false; // a fire under the open sky in hard rain: its fuel goes twice as fast, but it does not go out (GenesisPose.cpp, WeatherTick)
 	UPROPERTY() float Progress = 0;
 	UPROPERTY() bool Open = false;
 	UPROPERTY() FName Ore; // a Miner: what the bed under it holds

@@ -642,7 +642,7 @@ void UGenesisSave::Simulate(float Step)
 		if (U.Fuel<=0)
 			for (FName K:{FName("Branch"),FName("Wood")})
 				if (Add(U.Input,K,-1)) { U.Fuel+=BurnSeconds(K); break; }
-		U.Fuel=FMath::Max(0.f,U.Fuel-Step);
+		U.Fuel=FMath::Max(0.f,U.Fuel-(U.Rained?2:1)*Step);
 		U.Live=U.Fuel>0;
 		if (U.Live&&!Seen.Contains("FireLit")) Seen.Add("FireLit");
 		const FName Raw=Count(U.Input,"Meat")?FName("Meat"):Count(U.Input,"Fish")?FName("Fish"):FName();
@@ -769,6 +769,11 @@ void UGenesisSave::Test()
 	Expect(Sim->Units.Last().Live&&Sim->Units.Last().Input.IsEmpty(),TEXT("fire lit"));
 	for(int I=0;I<int(BurnSeconds("Branch")*10)+5;I++)Sim->Simulate(.1);
 	Expect(!Sim->Units.Last().Live,TEXT("fire out"));
+	Sim->Units.Last().Input.Add({"Branch",1});Sim->Units.Last().Rained=true;
+	for(int I=0;I<int(BurnSeconds("Branch")*4);I++)Sim->Simulate(.1);
+	const bool bBurns=Sim->Units.Last().Live;
+	for(int I=0;I<int(BurnSeconds("Branch"))+5;I++)Sim->Simulate(.1);
+	Expect(bBurns&&!Sim->Units.Last().Live,TEXT("hard rain does not put a fire out, it burns down twice as fast"));
 	Sim->Units.Pop(); Sim->Connect();
 	{
 		FGXUnit Oven;Oven.Kind="Kiln";Oven.Id=Sim->NextId++;Oven.Input={{"CopperOre",4},{"Wood",3},{"IronOre",2}}; // two of copper, one of iron

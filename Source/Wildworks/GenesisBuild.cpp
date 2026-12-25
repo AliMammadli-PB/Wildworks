@@ -627,6 +627,7 @@ void UGenesisSession::LookAt()
 		if(Seat)Placement=Seat->Seat; // and stands level there
 		if(const auto* Brook=AWWStream::Of(C,Placement);Brook&&!Floor&&Flat&&Brook->By(Placement,30)){Valid=false;Fault="Water";} // nothing is set down in running water; a deck goes over it
 		if(const auto* Isle=AWWIsland::Of(C);Isle&&!Floor&&Flat&&Isle->Depth(Placement)>25){Valid=false;Fault="Water";} // nor in a lake or the sea
+		if(K=="Campfire"&&!Floor&&Flat&&(InWater(Placement)||Wetland(Placement)||(Placement.Z<-95&&(!AWWIsland::Of(C)||AWWIsland::InVale(Placement))))){Valid=false;Fault="Puddle";} // the hollows that fill with water: the same line as for a pump
 		if (K=="FishTrap") // it stands on the bottom, to the knee or to the belt
 		{
 			const double Deep=AWWIsland::Over(C,Placement)-Placement.Z;
@@ -997,6 +998,7 @@ FString UGenesisSession::WhyNotHere()
 		if(Of.IsNone()||Off>30000.*30000)return Rock+TEXT(".   C   /   ")+Tr(TEXT("yataqlar"),TEXT("deposits"),TEXT("yataklar"));
 		return Rock+FString::Printf(TEXT(".   %s   %.0f m"),*DepositName(Of),FMath::Sqrt(Off)/100);
 	}
+	if(Fault=="Puddle")return Tr(TEXT("Gölməçədə od yanmaz. Quru yer seç"),TEXT("A fire does not burn in a puddle. Choose a dry place"),TEXT("Su birikintisinde ateş yanmaz. Kuru bir yer seç"));
 	if(Fault=="Water")return Tr(TEXT("Suda qurulmur. Suyun üstündən meydança keçir"),TEXT("Not in water. Lay a deck over it"),TEXT("Suya kurulmaz. Suyun üstüne platform kur"));
 	if(Fault=="Slope"&&Building=="PlayerHouse")return Tr(TEXT("Yer ev üçün maildir. Daha düz yer seç və ya evi döndər"),TEXT("The ground is too steep for the house. Choose a more level place or turn it"),TEXT("Zemin ev için eğimli. Daha düz bir yer seç ya da evi döndür"));
 	if(Fault=="Slope")return Tr(TEXT("Yer maildir. Düz yer seç və ya meydança qur"),TEXT("The ground is too steep. Choose a level place or build a deck"),TEXT("Zemin eğimli. Düz yer seç ya da platform kur"));

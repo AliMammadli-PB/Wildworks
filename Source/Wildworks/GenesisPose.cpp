@@ -802,6 +802,21 @@ void UGenesisSession::WeatherTick(float Dt)
 		else if (InRoom(U,C->Camera->GetComponentLocation())) {Covered=true;break;}
 	const bool Below1=InMine(C->GetActorLocation());
 	if((RoofLook-=Dt)<=0){RoofLook=.25f;bOverhead=!Below1&&Overhead();}
+	if((FireLook-=Dt)<=0) // hard rain on an open fire: anything solid within four and a half metres over it keeps it off, boughs do not
+	{
+		FireLook=2;
+		for(int32 I=0;I<S->Units.Num();I++)
+		{
+			auto& U=S->Units[I];
+			if(U.Kind!="Campfire")continue;
+			FHitResult H;FCollisionQueryParams Q(NAME_None,false,C);
+			if(Bodies.IsValidIndex(I))for(const auto& Own:{Bodies[I].Body,Bodies[I].Part,Bodies[I].Light})if(Own.IsValid())Q.AddIgnoredActor(Own.Get());
+			const FVector Over1=U.Pos+FVector(0,0,70);
+			const bool bRoofed=C->GetWorld()->LineTraceSingleByChannel(H,Over1,Over1+FVector(0,0,380),ECC_Visibility,Q)&&!Cast<AWWResourceNode>(H.GetActor())&&!Cast<UInstancedStaticMeshComponent>(H.GetComponent());
+			U.Rained=U.Live&&Wet>.7f&&!bRoofed;
+			if(U.Rained&&!S->Seen.Contains("FireRain")&&ToastTime<=0&&FVector::DistSquared(U.Pos,C->GetActorLocation())<1200.*1200){S->Seen.Add("FireRain");Feedback(Tr(TEXT("Güclü yağışda od iki dəfə tez yanır. Üstünü ört"),TEXT("In hard rain a fire burns twice as fast. Put a roof over it"),TEXT("Şiddetli yağmurda ateş iki kat hızlı yanar. Üstünü ört")));}
+		}
+	}
 	Covered|=Below1||bOverhead;
 	const float Hush=Below1?.06f:1.f; // the mountain keeps the weather out
 	// Each side of the valley has its own air: these are how much more or less of a thing there is where the player stands.

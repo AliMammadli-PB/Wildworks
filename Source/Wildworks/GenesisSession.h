@@ -739,6 +739,8 @@ public:
 	void Place();
 	void Remove();
 	void Interact();
+	int32 GivesE(const FGXUnit& U) const;
+	FString TakesE(const FGXUnit& U) const; // the same in words, for the line under the crosshair
 	void UpdateVisuals();
 	void AddUnit(FName Kind,FVector Location,float Heading,int32 Parent=0,int32 Id=0,bool bBig=false);
 	void AddLink(int32 From,int32 To,FName Kind,int32 Out=-1,int32 In=-1,const FGXLay& Lay=FGXLay()); // Out, In: the gates asked for

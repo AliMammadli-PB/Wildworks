@@ -107,8 +107,23 @@ void UGenesisSession::Interact()
 		else Feedback(GXT("Şəbəkə işə düşür","The grid starts","Şebeke açılıyor"));
 		return;
 	}
-	if(S->Def(U->Kind)->Power>0){Option(1);return;}
-	Option(0);
+	if(const int32 N=GivesE(*U);N>=0)Option(N);
+	else if(S->Def(U->Kind)->Power!=0&&U->Kind!="Lamp"&&U->Kind!="Windmill")Feedback(GXT("Burada götürməyə heç nə yoxdur, çantanda da ona lazım olan yoxdur","There is nothing to take here, and nothing in your pack that it needs","Burada alacak bir şey yok, çantanda da ona gereken yok"));
+}
+// What E does at a machine: 0 takes what it has made, 1 gives it what it needs from the pack, -1 when there is neither.
+int32 UGenesisSession::GivesE(const FGXUnit& U) const
+{
+	const bool bStore=UGenesisSave::Store(U.Kind);
+	const float Makes=S->Def(U.Kind)->Power;
+	if(Makes<=0&&!(bStore?U.Input:U.Output).IsEmpty())return 0;
+	if(bStore||UGenesisSave::Relay(U.Kind)||UGenesisSave::Valve(U.Kind))return -1; // these take anything: the whole pack is given only by its own key
+	return C->Inventory->GetStacks().ContainsByPredicate([&](const FWWStack& T){return T.Count>0&&S->Accepts(U,T.Item)&&!S->Full(U,T.Item);})?1:-1;
+}
+FString UGenesisSession::TakesE(const FGXUnit& U) const
+{
+	if(UGenesisSave::Crate(U.Kind))return GXT("     E   Aç","     E   Open","     E   Aç");
+	const int32 N=GivesE(U);
+	return N==0?GXT("     E   Götür","     E   Take","     E   Al"):N==1?GXT("     E   Yüklə","     E   Load","     E   Yükle"):FString();
 }
 void UGenesisSession::Perform()
 {

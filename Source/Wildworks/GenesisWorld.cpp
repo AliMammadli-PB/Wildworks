@@ -530,7 +530,7 @@ void UGenesisSave::Simulate(float Step)
 		auto& U=Units[I];
 		auto& G=Grids[U.Circuit];
 		const float KW=Def(U.Kind)->Power;
-		G.Tripped|=U.Tripped;
+		G.Tripped|=U.Tripped; G.Makers+=KW>0;
 		if (const int32 N=Packs(U.Kind)) {G.Stored+=U.Fuel; G.Room+=N*BatterySize-U.Fuel; G.Cells+=N;}
 		if (U.Held) continue;
 		if (KW<0) G.Demand-=KW*U.Rate()*Less;
@@ -1132,6 +1132,7 @@ void UGenesisSave::Test()
 		Farm->Units[0].Upgrade=true;
 		Farm->Validate();Farm->Connect();Farm->Simulate(.1);
 		Expect(Farm->Units[0].Calm<1&&Farm->Units[2].Calm==1&&Farm->Units[0].Supply<12&&Farm->Grids[Farm->Units[2].Circuit].Firm==0,TEXT("turbines shade each other, wind is never firm"));
+		Expect(Farm->Grids[Farm->Units[2].Circuit].Makers==1,TEXT("a grid knows its generators"));
 		Expect(Farm->Units[0].Mark==2&&!Farm->Units[0].Upgrade,TEXT("an old second mark is kept"));
 	}
 	for(int Count:{100,1000})

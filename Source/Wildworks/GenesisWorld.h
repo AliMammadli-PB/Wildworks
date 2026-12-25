@@ -295,7 +295,7 @@ public:
 	TMap<int32,int32> Index;
 	TArray<TArray<int32>> Routes;
 	TArray<int32> Machines;
-	struct FGrid {float Supply=0, Firm=0, Demand=0, Stored=0, Room=0; int32 Cells=0; bool Tripped=false;}; // Supply is what the generators can give, Firm what of it does not hang on the wind
+	struct FGrid {float Supply=0, Firm=0, Demand=0, Stored=0, Room=0; int32 Cells=0; bool Tripped=false; int32 Makers=0;}; // Supply is what the generators can give, Firm what of it does not hang on the wind, Makers how many generators there are, running or not
 	TArray<FGrid> Grids;
 	const FGenesisDef* Def(FName Key) const;
 	void Connect();

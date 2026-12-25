@@ -110,6 +110,7 @@ FString UGenesisSession::Why(const FGXUnit& U) const
 	}
 	if (!U.Live)
 		return !S->Wires(U.Id)?GX("Elektrikə qoşulmayıb: naqil çək","Not on the grid: run a wire to it","Elektriğe bağlı değil: kablo çek")
+			:U.Supply<=0&&S->Grids.IsValidIndex(U.Circuit)&&!S->Grids[U.Circuit].Makers?GX("Elektrik yoxdur: naqil heç bir generatora çatmır","No power: the wire leads to no generator","Elektrik yok: kablo hiçbir jeneratöre ulaşmıyor")
 			:U.Supply<=0?GX("Elektrik yoxdur: generator işləmir","No power: no generator is running","Elektrik yok: jeneratör çalışmıyor")
 			:FString::Printf(TEXT("%s   %.0f / %.0f kW"),*GX("Elektrik çatmır","Not enough power","Elektrik yetmiyor"),U.Supply,U.Demand);
 	int32 Made=0;
@@ -172,7 +173,13 @@ void UGenesisSession::ColdTest()
 	Soaked=WasWet;S->Strong=Strong;
 	FGXUnit U;U.Kind="Smelter";U.Id=-5;
 	Expect(!Why(U).IsEmpty(),TEXT("a smelter with no wire says so"));
+	{
+		const auto Pack=C->Inventory->GetStacks();
+		C->Inventory->SetStacks({});Expect(GivesE(U)==-1&&TakesE(U).IsEmpty(),TEXT("with nothing to take or to give, the line names no key"));
+		C->Inventory->Add(S->Recipe(U)->Feed[0].Item,2);Expect(GivesE(U)==1,TEXT("with ore in the pack, E loads"));
+		C->Inventory->SetStacks(Pack);
+	}
 	U.Live=true;Expect(Why(U).Contains(Name(S->Recipe(U)->Feed[0].Item)),TEXT("one without ore names the ore"));
-	U.Output.Add({"Ingot",16});Expect(!Why(U).Contains(Name(S->Recipe(U)->Feed[0].Item)),TEXT("a full one asks for a belt"));
+	U.Output.Add({"Ingot",16});Expect(GivesE(U)==0,TEXT("with ingots ready, E takes"));Expect(!Why(U).Contains(Name(S->Recipe(U)->Feed[0].Item)),TEXT("a full one asks for a belt"));
 #endif
 }

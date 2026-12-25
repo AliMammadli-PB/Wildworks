@@ -232,7 +232,8 @@ bool UGenesisSession::Save(bool Wait,const TCHAR* Aside,int32 To)
 	if (!To) To=SlotNo;
 	S->Bag=C->Inventory->GetStacks();
 	S->Location=S->Down?SafePlace():C->bSwim&&!C->Stood.IsZero()?C->Stood:Above(C->GetActorLocation()+FVector(0,0,C->Stoop)); // nobody wakes in deep water, nor ankle-deep in a deck
-	S->View=S->Down?S->SavedView:C->Controller?C->GetControlRotation():C->GetActorRotation(); // when the window is closed the controller is gone first, and the look it kept with it
+	S->View=S->Down?S->SavedView:C->Controller?C->GetControlRotation():C->Camera->bUsePawnControlRotation?C->Camera->GetComponentRotation():C->GetActorRotation(); // when the window is closed the controller is gone first, and the look it kept with it; the body knows only the way it faces, the camera also how high it looked
+	S->View.Roll=0;
 	S->Version=UGenesisSave::Newest;
 	TArray<uint8> Out;
 	if (!UGameplayStatics::SaveGameToMemory(S,Out)) return false;
@@ -334,7 +335,7 @@ void UGenesisSession::Begin(AWWCharacter* Owner)
  if(C->Inventory->CountOf(S->Held)<=0)S->Held=NAME_None; // the tool that was in the hand is in it again
 	if (S->Awakened)
 	{
-		C->TeleportTo(S->Location,S->View,true,true);
+		C->TeleportTo(S->Location,FRotator(0,S->View.Yaw,0),true,true); // the body stands upright, only the look goes up and down
 		C->SetActorLocation(S->Location,false,nullptr,ETeleportType::TeleportPhysics);
 		if (auto* PC=C->GetController()) PC->SetControlRotation(S->View);
 		if (S->Down) Restore(); // left on the screen that dying brings

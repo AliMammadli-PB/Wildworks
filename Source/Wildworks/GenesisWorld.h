@@ -238,8 +238,9 @@ public:
 	UPROPERTY() float CostX = 1; // what is built costs so many times as much, and machines draw so many times the power: chosen with a new game
 	UPROPERTY() float PowerX = 1;
 	UPROPERTY() float Fed = 0; // seconds that dried meat still holds the hunger back
-	UPROPERTY() int32 Mode = 0; // chosen with a new game: 0 as it was meant, 1 calm, 2 hard
-	float Need() const {return Mode==1?0.f:Mode==2?1.5f:1.f;} // how fast hunger and cold take hold
+	UPROPERTY() int32 Mode = 0; // chosen with a new game: 0 as it was meant, 1 calm, 2 hard, 3 creative
+	bool Ample() const {return Mode==3;} // the creative game: every era is open, the pack is never empty and nothing hurts (GenesisStory.cpp, Provide)
+	float Need() const {return Mode==1||Ample()?0.f:Mode==2?1.5f:1.f;} // how fast hunger and cold take hold
 	float Pain() const {return Mode==1?.6f:Mode==2?1.5f:1.f;} // how much a blow or a fall takes
 	UPROPERTY() float Food = 100;
 	UPROPERTY() float Warmth = 100; // 0 to 100: snow, the high ground and wet clothes at night take it, a fire gives it back (GenesisCold.cpp)
@@ -301,11 +302,11 @@ public:
 	float ReinFor=60; int32 JustHeld=0; bool Helpless=false; // seconds since it stopped one; which one, until it has been said; it would have to put the lights out
 	double Head(const FGXUnit& U,bool Lift) const; // how high the liquid in it stands; Lift: how high it can push
 	static float Volume(const FGXLink& L) {return FMath::Max(4.f,L.Length/50);}
-	int32 Age() const {return Milestones.Contains("Genesis")?LastEra+1:Era;} // what may be built: after the end there is one shelf more
+	int32 Age() const {return Ample()||Milestones.Contains("Genesis")?LastEra+1:Era;} // what may be built: after the end there is one shelf more
 	static constexpr int32 LastEra=8;
 	static constexpr int32 GiftEra[4]={2,4,6,8}; // copper, industry, oil, artificial intelligence
 	int32 Gift(int32 I) const {return Gifts.IsValidIndex(I)?Gifts[I]:0;}
-	int32 OpenGift() const {for (int32 I=0;I<4;I++) if (Era>=GiftEra[I]&&!Gift(I)) return I;return -1;} // the one that waits for an answer
+	int32 OpenGift() const {if (Ample()) return -1;for (int32 I=0;I<4;I++) if (Era>=GiftEra[I]&&!Gift(I)) return I;return -1;} // the one that waits for an answer
 	static constexpr int32 SignalFrom[8]={2,5,6,7,4,5,6,8}; // the era from which each of the crew's places is heard
 	bool Signals(int32 Place) const {return Place<8&&Era>=SignalFrom[Place];}
 	static constexpr float BeltGap=110; // cm between two things on a belt
@@ -354,8 +355,8 @@ public:
 	static bool Fires(const FGenesisDef& D,FName Fuel) {return D.Cost.Num()==2&&(Fuel==D.Cost[1].Item||(D.Cost[1].Item=="Wood"&&Fuel=="Coal"));}
 	static TArray<FWWStack> KilnPays(const FGenesisDef& D,const TArray<FWWStack>& Lies); // what one piece takes of what lies in it: coal where the wood has run out
 	// The two drawings that are earned after the end; a world whose GENESIS was woken before that was so has them.
-	bool Kept(FName K) const {return (K=="Seed"&&!Milestones.Contains("Capsule")&&Milestones.Contains("AfterStory"))||(K=="Fusion"&&!Milestones.Contains("Reactor")&&Milestones.Contains("AfterStory"));}
-	bool Knows(const FGenesisDef& D) const {return D.Era<=Age()&&(!D.Page||Found.Contains(D.Page-1))&&!Kept(D.Item);}
+	bool Kept(FName K) const {return !Ample()&&((K=="Seed"&&!Milestones.Contains("Capsule")&&Milestones.Contains("AfterStory"))||(K=="Fusion"&&!Milestones.Contains("Reactor")&&Milestones.Contains("AfterStory")));}
+	bool Knows(const FGenesisDef& D) const {return D.Era<=Age()&&(!D.Page||Ample()||Found.Contains(D.Page-1))&&!Kept(D.Item);}
 	FName Product(const FGXUnit& U) const; // what comes out of it; none for a chest, a splitter or a generator
 	bool Full(const FGXUnit& U,FName K) const; // no room for one more K
 	const FGenesisDef* Learns(const FGXUnit& U,FName K) const; // the known recipe that uses K which an idle machine would take up

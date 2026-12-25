@@ -46,7 +46,7 @@ void UGenesisSession::FriendsTick()
 		FriendSays=-1;AiredLast.Reset();
 		return;
 	}
-	if (!ShortCall()) return;
+	if (!ShortCall()||S->Ample()) return;
 	auto Said=[&](const TCHAR* K){return S->Seen.Contains(FName(K));};
 	WWFriends::FNow N;
 	N.bShort=true;

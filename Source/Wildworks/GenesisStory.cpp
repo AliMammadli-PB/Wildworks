@@ -25,6 +25,25 @@ int32 UGenesisSession::Carried() const
 	for (const auto& T:C->Inventory->GetStacks()) if (T.Item!="Axe"&&T.Item!="Pick"&&T.Item!="Lantern") N+=T.Count;
 	return N;
 }
+// The creative game: nothing is gathered or crafted. All eras are open from the start, and whatever is built, given to a machine or thrown away
+// is back in the pack at once, so that everything else in the game goes on by its own rules: wires, belts, beds of ore.
+void UGenesisSession::Provide()
+{
+	if (!S->Ample()) return;
+	if (!bEndless||S->Era<UGenesisSave::LastEra)
+	{
+		bEndless=true;
+		S->Era=S->Chapter=UGenesisSave::LastEra;
+		S->Heard=FMath::Max(S->Heard,1+UGenesisSave::LastEra); // the messages of the eras are for those who walk through them
+		Sort();
+	}
+	static const TSet<FName> Single={"Axe","Pick","Lantern","Coat","Raft","Rowboat","Truck"},Never={"Station","Burnt","FishBurnt"};
+	for (const auto& D:S->Catalog->Entries)
+	{
+		if ((D.Group!="Raw"&&D.Group!="Craft"&&D.Group!="Part")||Never.Contains(D.Item)) continue;
+		if (const int32 Lack=(Single.Contains(D.Item)?1:ItemMost)-C->Inventory->CountOf(D.Item);Lack>0) C->Inventory->Add(D.Item,Lack);
+	}
+}
 int32 UGenesisSession::RoomFor(FName K) const
 {
 	if (bEndless) return MAX_int32;

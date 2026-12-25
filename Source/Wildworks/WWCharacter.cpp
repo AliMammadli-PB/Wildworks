@@ -415,7 +415,7 @@ void AWWCharacter::Cry(bool bHard)
 // what it was. Hunger takes a little every frame and does none of that (UGenesisSession::WildTick has its own groans).
 bool AWWCharacter::Hurt(float Points, FVector Push, FVector From, FName By)
 {
-	if (!HasAuthority() || (Genesis && !Genesis->Alive())) return false;
+	if (!HasAuthority() || (Genesis && (!Genesis->Alive() || Genesis->S->Ample()))) return false;
 	if (Genesis && Points >= 2.f) Points *= Genesis->S->Pain(); // a blow, not hunger or cold: those have their own measure
 	Health -= Points;
 	SinceHurt = 0.f;

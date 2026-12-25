@@ -107,6 +107,7 @@ bool UGenesisSession::MayLie(FName Id) const
 int32 UGenesisSession::TrailRead() const {int32 N=0;for (FName K:GXTrail) N+=S->Notes.Contains(K);return N;}
 void UGenesisSession::SearchTick()
 {
+	if (S->Ample()) return; // the creative game has no story to follow
 	const auto Morning=[](float T){return FMath::FloorToInt32((T/180+2)/24);}; // how many times it has been six
 	if (!SearchOn())
 	{
@@ -259,7 +260,7 @@ void UGenesisSession::Confess()
 // The friends on the receiver, each once. He hears them; they cannot hear him.
 bool UGenesisSession::Calls()
 {
-	if ((NoSave&&!bNotesTest)||bNote||Voice>0||Intro>0||Sleep>0||IsModal()||C->bMenu||Finale>0||EraShow>0) {CallAt=FMath::Max(CallAt,4.f);return false;}
+	if (S->Ample()||(NoSave&&!bNotesTest)||bNote||Voice>0||Intro>0||Sleep>0||IsModal()||C->bMenu||Finale>0||EraShow>0) {CallAt=FMath::Max(CallAt,4.f);return false;}
 	auto Once=[&](const TCHAR* Which){const FName Done=*(FString(TEXT("Call."))+Which);if (S->Seen.Contains(Done)) return false;S->Seen.Add(Done);return Air(FString(TEXT("call."))+Which);};
 	if (S->Era<=0&&(S->Time<90||!S->Seen.Contains("Call.start")))
 	{

@@ -136,6 +136,7 @@ void UGenesisSession::Pay(const TArray<FWWStack>& Cost)
 		C->Inventory->Add(T.Item,Take(C->Inventory->CountOf(T.Item)));
 		for (int32 Id:NearChests()) if (const int32* At=S->Index.Find(Id)) WWStacks::Add(S->Units[*At].Input,T.Item,Take(WWStacks::Count(S->Units[*At].Input,T.Item)));
 	}
+	Provide();
 }
 FString UGenesisSession::Sources() const
 {

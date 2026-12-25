@@ -312,7 +312,7 @@ void UGenesisSession::LifeTick(float Dt)
 void UGenesisSession::BodySays(float Dt)
 {
 	const FVector Me=C->GetActorLocation(),Mouth=C->Camera->GetComponentLocation();
-	if (S->Food<20&&S->Mode!=1&&(BellyIn-=Dt)<=0)
+	if (S->Food<20&&S->Need()>0&&(BellyIn-=Dt)<=0)
 	{
 		BellyIn=FMath::FRandRange(35.f,80.f);
 		if (const auto Of=WWLoadSounds(TEXT("belly"),3);!Of.IsEmpty()) WWSay(C,Of[FMath::RandHelper(Of.Num())],Me+FVector(0,0,20),EWWReach::Step,.35f,FMath::FRandRange(.42f,.55f));

@@ -86,7 +86,7 @@ int32 UGenesisSession::Reached(const FGXGoal& G) const
 }
 const UGenesisSession::FGXGoal* UGenesisSession::NextGoal() const
 {
-	for (const auto& G:Eras()[S->Era].Goals) if (Reached(G)<G.Count) return &G;
+	if (!S->Ample()) for (const auto& G:Eras()[S->Era].Goals) if (Reached(G)<G.Count) return &G;
 	return nullptr;
 }
 void UGenesisSession::Sort()
@@ -203,8 +203,21 @@ void UGenesisSession::DrawGoals(AWWHUD& H,float W,float K)
 		}
 		P.Pen.Flush();
 	}
-	P.Squeeze(FString::Printf(TEXT("%s, %d / %d"),*Tr(E.Az,E.En,E.Turk),S->Era+1,UGenesisSave::LastEra+1),L,47,22,340,Soft1,TEXT("SemiBold"));
 	P.Write(FString::Printf(TEXT("%02d:%02d"),int32(HourNow),int32(HourNow*60)%60),R,47,22,Text,TEXT("SemiBold"),2);
+	if (S->Ample()) // nothing is asked of whoever plays it so
+	{
+		P.Squeeze(GX("Yaradıcı rejim","Creative mode","Yaratıcı mod"),L,47,30,340,Text,TEXT("SemiBold"));
+		double Low=88;
+		for (const TPair<FString,FString>& Row:{TPair<FString,FString>(WWKeyName(WWKey("Build")),GX("İstədiyini qur, material bitmir","Build what you like, materials never run out","İstediğini kur, malzeme bitmez")),
+			TPair<FString,FString>(WWKeyName(WWKey("Pack")),GX("Çanta: hər şey içindədir","The pack: everything is in it","Çanta: her şey içinde"))})
+		{
+			P.Cap(Row.Key,L,Low,false,26);
+			P.Squeeze(Row.Value,L+FMath::Max(26.f,P.Long(Row.Key,15.6f,TEXT("SemiBold"))+18)+10,Low,18,R-L-80,Soft1);
+			Low+=34;
+		}
+		return;
+	}
+	P.Squeeze(FString::Printf(TEXT("%s, %d / %d"),*Tr(E.Az,E.En,E.Turk),S->Era+1,UGenesisSave::LastEra+1),L,47,22,340,Soft1,TEXT("SemiBold"));
 	const int32 Ages=UGenesisSave::LastEra+1;
 	const float Each=(R-L+4)/Ages;
 	for (int32 I=0;I<Ages;I++) P.Box(L+I*Each,68,Each-4,4,I<S->Era||Ended?Copper:I==S->Era?FGXPen::Faint(Copper,.4f):Dim);
@@ -571,6 +584,20 @@ void UGenesisSession::EraTest()
 		Expect(Speech==3&&Voice>0&&!Speakers.IsEmpty(),TEXT("a radio message speaks"));
 		Hush();
 		Unit=Old;C->Inventory->SetStacks(Bag);bEndless=Was;
+	}
+	{
+		// The creative game, from an empty pack in the first age.
+		const auto Bag=C->Inventory->GetStacks();const auto Miles=S->Milestones;const bool Was=bEndless;const float Whole=C->Health;
+		const int32 Way=S->Mode,Age1=S->Era,Page1=S->Chapter,Told1=S->Heard;
+		S->Milestones.Reset();S->Mode=3;S->Era=0;bEndless=false;C->Inventory->SetStacks({});
+		Provide();
+		FString Shut;int32 Ways1=0;
+		for (const auto& D:S->Catalog->Entries) if (D.Group=="Build"||D.Group=="Link") {Ways1++;if (!S->Knows(D)||!CanMake(D,true)) Shut+=D.Item.ToString()+TEXT(" ");}
+		Expect(Ways1>50&&Shut.IsEmpty(),*FString::Printf(TEXT("a creative game: %d things can be built at once, not: %s"),Ways1,*Shut));
+		Expect(C->Inventory->CountOf("Plate")==ItemMost&&C->Inventory->CountOf("Computer")==ItemMost&&C->Inventory->CountOf("Axe")==1&&RoomFor("Stone")>0,TEXT("and the pack is as full as before"));
+		C->Hurt(500,FVector::ZeroVector,FVector::ZeroVector,"Fall");
+		Expect(C->Health==Whole&&S->Need()==0&&!NextGoal()&&S->OpenGift()<0,TEXT("nothing hurts, no hunger, and nothing is asked"));
+		S->Milestones=Miles;S->Mode=Way;S->Era=Age1;S->Chapter=Page1;S->Heard=Told1;bEndless=Was;C->Inventory->SetStacks(Bag);Sort();
 	}
 	WildTest();
 	ColdTest();

@@ -117,12 +117,12 @@ void AWWAnimal::Snort(FName Why, APawn* To)
 	if (const auto* Man = Cast<AWWCharacter>(To); Man && Man->Genesis) Man->Genesis->Danger(Why, true);
 }
 
-// Whether beasts turn on people at all: a setting, and never in a calm game.
+// Whether beasts turn on people at all: a setting, and never in a calm or a creative game.
 static bool GXAngry(const AActor* A)
 {
 	const APlayerController* PC = A->GetWorld()->GetFirstPlayerController();
 	const auto* Man = PC ? Cast<AWWCharacter>(PC->GetPawn()) : nullptr;
-	return UWWUserSettings::Get()->bAnimalsAttack && !(Man && Man->Genesis && Man->Genesis->S && Man->Genesis->S->Mode == 1);
+	return UWWUserSettings::Get()->bAnimalsAttack && !(Man && Man->Genesis && Man->Genesis->S && Man->Genesis->S->Need() <= 0);
 }
 
 void AWWAnimal::Cry(const TArray<TObjectPtr<USoundBase>>& From, float Pitch)

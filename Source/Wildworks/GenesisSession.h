@@ -129,7 +129,7 @@ public:
 	float Yaw=0, Acc=0, Intro=0, Action=0, ActionLength=0, OpenAmount=0, Spin=0, Equip=0;
 	float Wet=0, Gust=0, Voice=0, ToastTime=0, SinceSave=0, Average=.02f, RotationOffset=0;
 	bool Valid=false, ShowFPS=false, NoSave=false, TestWeather=false, Covered=false, ShowSuit=false;
-	bool bEndless=false; // dev, -gxkit: the pack has no bottom
+	bool bEndless=false; // the pack has no bottom: the creative game; dev, -gxkit
 	bool bLedger=false;  // the factory window is open
 	bool bPointer=false, bReady=false, bRecorded=false, bContact=false;
 	// The title screen: 0 playing, 1 main rows, 2 new game (how to play it), 3 load game (the places), 4 new game with all places taken (pick one).
@@ -936,6 +936,7 @@ public:
 	// What the pack holds: GenesisStory.cpp
 	int32 PackRoom() const;
 	int32 Carried() const;
+	void Provide(); // the creative game: what is open, and what the pack always holds
 	static constexpr int32 ItemMost=250; // no more of one thing than this
 	int32 RoomFor(FName K) const; // how many more of it go in
 	bool Fits(int32 N,FName K);   // and if they do not, he is told why

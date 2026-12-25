@@ -26,13 +26,15 @@ namespace
 		const float Each = (W - 192 - 40) / 2;
 		return FBox2D(FVector2D(96 + I * (Each + 40), 210), FVector2D(96 + I * (Each + 40) + Each, 850));
 	}
-	// Beside the map, for a new game: three ways to play it, and the button that begins.
+	// Beside the map, for a new game: four ways to play it, and the button that begins.
 	struct FGXMode { int32 Mode; const TCHAR *Az, *En, *Tr, *AzNote, *EnNote, *TrNote; };
 	const FGXMode GXModes[] = {
 		{ 1, TEXT("Sakit"), TEXT("Calm"), TEXT("Sakin"), TEXT("Aclıq və soyuq yoxdur, heyvanlar hücum etmir."), TEXT("No hunger, no cold, and no animal attacks."), TEXT("Açlık ve soğuk yok, hayvanlar saldırmaz.") },
 		{ 0, TEXT("Normal"), TEXT("Normal"), TEXT("Normal"), TEXT("Oyun necə düşünülübsə, elə."), TEXT("The game as it was meant."), TEXT("Oyun nasıl düşünüldüyse öyle.") },
-		{ 2, TEXT("Çətin"), TEXT("Hard"), TEXT("Zor"), TEXT("Aclıq, soyuq və zərbələr bir yarım dəfə güclüdür."), TEXT("Hunger, cold and blows are half as strong again."), TEXT("Açlık, soğuk ve darbeler bir buçuk kat güçlü.") } };
-	FBox2D ModeBox(int32 I, float W) { const FBox2D R = CardBox(1, W); return I < 3 ? FBox2D(FVector2D(R.Min.X, 210 + 118 * I), FVector2D(R.Max.X, 316 + 118 * I)) : FBox2D(FVector2D(R.Min.X, 738), FVector2D(R.Max.X, 850)); } // the fourth is the button
+		{ 2, TEXT("Çətin"), TEXT("Hard"), TEXT("Zor"), TEXT("Aclıq, soyuq və zərbələr bir yarım dəfə güclüdür."), TEXT("Hunger, cold and blows are half as strong again."), TEXT("Açlık, soğuk ve darbeler bir buçuk kat güçlü.") },
+		{ 3, TEXT("Yaradıcı"), TEXT("Creative"), TEXT("Yaratıcı"), TEXT("Yığmadan və düzəltmədən istədiyini qur."), TEXT("Build what you like, gather and craft nothing."), TEXT("Toplamadan, üretmeden istediğini kur.") } };
+	constexpr int32 GXWays = UE_ARRAY_COUNT(GXModes);
+	FBox2D ModeBox(int32 I, float W) { const FBox2D R = CardBox(1, W); return I < GXWays ? FBox2D(FVector2D(R.Min.X, 210 + 90 * I), FVector2D(R.Max.X, 292 + 90 * I)) : FBox2D(FVector2D(R.Min.X, 738), FVector2D(R.Max.X, 850)); } // the last is the button
 	FBox2D DialBox(int32 I, int32 N, float W) { const FBox2D R = CardBox(1, W); const float Each = 92, X = R.Max.X - Each * (3 - N); return FBox2D(FVector2D(X + 6, 576 + 74 * I), FVector2D(X + Each, 632 + 74 * I)); } // half, one, double: what building costs, what machines draw
 }
 
@@ -47,6 +49,7 @@ TArray<int32> UGenesisSession::TitleRows() const
 void UGenesisSession::Play(int32 Index, bool Fresh, int32 N, bool bBefore)
 {
 	C->Sound(C->UiSelect, .7f);
+	if (Fresh && TitleMode == 3) TitleCost = TitlePower = 1; // the two dials are not shown for it
 	// The title screen stands in the small test map (GameDefaultMap), so the menu is up in seconds and the two-minute
 	// Electric Dreams load happens once, after the choice. Started straight in a play map, no second load is needed.
 	const bool bHere = UWorld::RemovePIEPrefix(C->GetWorld()->GetOutermost()->GetName()) == Maps[Index].Level;
@@ -54,7 +57,7 @@ void UGenesisSession::Play(int32 Index, bool Fresh, int32 N, bool bBefore)
 	{
 		SlotNo = N;
 		Title = 0;
-		if (Fresh) { S->Mode = TitleMode; S->CostX = GXTimes(TitleCost); S->PowerX = GXTimes(TitlePower); Price(); }
+		if (Fresh) { S->Mode = TitleMode; S->CostX = GXTimes(TitleCost); S->PowerX = GXTimes(TitlePower); Price(); Provide(); S->Awakened |= S->Ample(); }
 		C->ToolMesh->SetVisibility(true);
 		if (S->Awakened)
 		{
@@ -73,7 +76,7 @@ void UGenesisSession::TitleTurn(int32 Way)
 {
 	int32 At = 0;
 	while (GXModes[At].Mode != TitleMode) At++;
-	TitleMode = GXModes[(At + Way + 3) % 3].Mode;
+	TitleMode = GXModes[(At + Way + GXWays) % GXWays].Mode;
 	TitleConfirm = false;
 	C->Sound(C->UiMove, .5f);
 }
@@ -127,14 +130,14 @@ void UGenesisSession::TitleClick(float X, float Y, float W)
 			TitleChoose();
 			return;
 		}
-	for (int32 I = 0; Title == 2 && I < 4; I++)
+	for (int32 I = 0; Title == 2 && I <= GXWays; I++)
 		if (ModeBox(I, W).IsInside(P))
 		{
-			if (I == 3) TitleChoose();
+			if (I == GXWays) TitleChoose();
 			else if (TitleMode != GXModes[I].Mode) { TitleMode = GXModes[I].Mode; TitleConfirm = false; C->Sound(C->UiMove, .5f); }
 			return;
 		}
-	for (int32 I = 0; Title == 2 && I < 2; I++) for (int32 N = 0; N < 3; N++)
+	for (int32 I = 0; Title == 2 && TitleMode != 3 && I < 2; I++) for (int32 N = 0; N < 3; N++)
 		if (DialBox(I, N, W).IsInside(P)) { (I ? TitlePower : TitleCost) = N; TitleConfirm = false; C->Sound(C->UiMove, .5f); return; }
 }
 
@@ -209,12 +212,12 @@ void UGenesisSession::DrawTitle(AWWHUD& H, float W, float K)
 		const int32 Free = FreeSlot();
 		P.Squeeze(Free ? FString::Printf(TEXT("Slot %d "), Free) + GX("boşdur, yeni oyun ora yazılacaq", "is free, the new game goes there", "boş, yeni oyun oraya yazılacak") : GX("Bütün slotlar doludur, birini seçəcəksən", "All slots are taken, you will pick one", "Bütün slotlar dolu, birini seçeceksin"), R.Min.X + 28, R.Max.Y - 28, 19, CW - 56, Free ? Green : Copper);
 	}
-	for (int32 I = 0; I < 4; I++)
+	for (int32 I = 0; I <= GXWays; I++)
 	{
 		const FBox2D R = ModeBox(I, W);
 		const float MW = R.GetSize().X;
 		const bool bOver = R.IsInside(MouseWas);
-		if (I == 3)
+		if (I == GXWays)
 		{
 			P.Box(R, bOver ? Hex(0xFFA25C) : Copper);
 			P.Write(GX("Başla", "Start", "Başla"), R.Min.X + 32, R.GetCenter().Y, 48, OnEmber, TEXT("SemiBold"));
@@ -224,10 +227,18 @@ void UGenesisSession::DrawTitle(AWWHUD& H, float W, float K)
 		P.Box(R, Panel);
 		if (On) { P.Box(R, Glow); P.Box(R.Min.X, R.Min.Y, 5, R.GetSize().Y, Copper); }
 		else if (bOver) P.Box(R, Hair);
-		P.Write(Tr(GXModes[I].Az, GXModes[I].En, GXModes[I].Tr), R.Min.X + 32, R.Min.Y + 36, 34, On ? FLinearColor::White : Hex(0xC3CECD), TEXT("SemiBold"));
-		P.Squeeze(Tr(GXModes[I].AzNote, GXModes[I].EnNote, GXModes[I].TrNote), R.Min.X + 32, R.Min.Y + 76, 19, MW - 60, Smoky);
+		P.Write(Tr(GXModes[I].Az, GXModes[I].En, GXModes[I].Tr), R.Min.X + 32, R.Min.Y + 27, 30, On ? FLinearColor::White : Hex(0xC3CECD), TEXT("SemiBold"));
+		P.Squeeze(Tr(GXModes[I].AzNote, GXModes[I].EnNote, GXModes[I].TrNote), R.Min.X + 32, R.Min.Y + 59, 19, MW - 60, Smoky);
 	}
-	for (int32 I = 0; I < 2; I++)
+	if (TitleMode == 3)
+	{
+		const FBox2D First = DialBox(0, 0, W), Whole = CardBox(1, W);
+		P.Box(Whole.Min.X, First.Min.Y, Whole.GetSize().X, 130, Panel);
+		float Y = First.Min.Y + 28;
+		for (const FString& Note : { GX("Bütün dövrlər və maşınlar açıqdır.", "All eras and all machines are open.", "Bütün çağlar ve makineler açık."), GX("Çanta həmişə doludur, heç nə sənə zərər vermir.", "The pack is always full and nothing can hurt you.", "Çanta hep dolu, hiçbir şey sana zarar vermez."),
+			GX("Maşınlara elektrik və xammal yenə lazımdır.", "Machines still need power and raw material.", "Makinelere elektrik ve ham madde yine gerekli.") }) { P.Squeeze(Note, Whole.Min.X + 32, Y, 19, Whole.GetSize().X - 60, Text); Y += 37; }
+	}
+	for (int32 I = 0; TitleMode != 3 && I < 2; I++)
 	{
 		const FBox2D First = DialBox(I, 0, W), Whole = CardBox(1, W);
 		P.Box(Whole.Min.X, First.Min.Y, Whole.GetSize().X, 56, Panel);

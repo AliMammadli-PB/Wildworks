@@ -198,7 +198,7 @@ void UGenesisSession::DrawSlots(AWWHUD& H,float W,float K)
 			const int32 Ago=(Here.GetDate()-When.GetDate()).GetDays();
 			FString Then=Ago==0?GX("bu gün","today","bugün")+When.ToString(TEXT(" %H:%M")):Ago==1?GX("dünən","yesterday","dün")+When.ToString(TEXT(" %H:%M")):When.ToString(TEXT("%d.%m.%Y"));
 			FString Name1=FString::Printf(TEXT("%s %d, %s %d"),*GX("Dövr","Era","Çağ"),G.Era+1,*GX("gün","day","gün"),FMath::FloorToInt32((G.Time/180+8)/24)+1);
-			if (G.Mode) Name1+=TEXT(", ")+(G.Mode==1?GX("sakit","calm","sakin"):GX("çətin","hard","zor"));
+			if (G.Mode) Name1+=TEXT(", ")+(G.Mode==1?GX("sakit","calm","sakin"):G.Mode==3?GX("yaradıcı","creative","yaratıcı"):GX("çətin","hard","zor"));
 			P.Squeeze(Name1,X+16,R.Max.Y-55,31,Wide-32,FLinearColor::White,TEXT("SemiBold"));
 			P.Write(FString::Printf(TEXT("%d:%02d %s"),int32(G.Time)/3600,int32(G.Time)/60%60,*GX("oynanıb","played","oynandı")),X+16,R.Max.Y-24,18,Hex(0xD3DCDA));
 			if (bPlayed) P.Write(GX("İndiki oyun","This game","Şimdiki oyun"),R.Max.X-16,R.Max.Y-24,18,Green,nullptr,2);

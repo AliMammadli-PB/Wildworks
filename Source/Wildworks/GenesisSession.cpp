@@ -291,7 +291,7 @@ void UGenesisSession::Begin(AWWCharacter* Owner)
 		S=NewObject<UGenesisSave>(this); S->Catalog=Book; if(!S->Validate())return;
 		S->Mode=FCString::Atoi(URL.GetOption(TEXT("gxmode="),TEXT("0")));
 		FParse::Value(Cmd,TEXT("gxmode="),S->Mode); // dev
-		S->Mode=FMath::Clamp(S->Mode,0,2);
+		S->Mode=FMath::Clamp(S->Mode,0,3);
 		S->CostX=GXTimes(FCString::Atoi(URL.GetOption(TEXT("gxcost="),TEXT("1"))));
 		S->PowerX=GXTimes(FCString::Atoi(URL.GetOption(TEXT("gxpower="),TEXT("1"))));
 	}
@@ -323,6 +323,7 @@ void UGenesisSession::Begin(AWWCharacter* Owner)
 	}
 	else Origin=C->Camp+FVector(350,0,0); // the old maps put the player start 3.5 m west of their centre
 	C->Inventory->SetStacks(S->Bag);
+	Provide();
 	bResumed=S->Awakened;
  if(C->Inventory->CountOf(S->Held)<=0)S->Held=NAME_None; // the tool that was in the hand is in it again
 	if (S->Awakened)
@@ -340,7 +341,7 @@ void UGenesisSession::Begin(AWWCharacter* Owner)
 	bDemo=Factory;
 	if (Ground) Populate();
 	if (Arg(TEXT("gxtest"))) S->Test();
-	if (Factory||TestWeather||Arg(TEXT("gxtest"))||Arg(TEXT("gxskip"))) S->Awakened=true;
+	if (Factory||TestWeather||Arg(TEXT("gxtest"))||Arg(TEXT("gxskip"))||(S->Ample()&&!Title)) S->Awakened=true; // the creative game begins on its feet, without the film
 	if (!Title&&!bResumed&&FParse::Value(Cmd,TEXT("gxera="),BeginEra)) S->Awakened=true;
 	if (Title)
 	{

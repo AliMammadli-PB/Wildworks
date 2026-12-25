@@ -910,7 +910,7 @@ void UGenesisSession::WildTick(float Dt)
 	const double Began=FPlatformTime::Seconds();
 	ON_SCOPE_EXIT {if (const double Took=(FPlatformTime::Seconds()-Began)*1000;bCost&&Took>1) UE_LOG(LogTemp,Display,TEXT("GENESIS WILD part %d took %.1f ms"),Part,Took);};
 #endif
-	if (Part==1) {Berries();Grows();FirstTick();if (Slot!=GXVale) WildPart=0;return;}
+	if (Part==1) {Provide();Berries();Grows();FirstTick();if (Slot!=GXVale) WildPart=0;return;}
 	if (Part==2) {IsleTick();MapWalk();if (bScout) MapWalk(&ScoutAt);return;}
 	if (Part==3) {NotesTick();return;}
 	if (Part<8) // two trees at a time are lent and two given back

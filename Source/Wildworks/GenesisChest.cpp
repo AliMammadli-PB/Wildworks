@@ -23,14 +23,14 @@ FGXUnit* UGenesisSession::ChestHere() const
 	const int32* At = ChestOpen ? S->Index.Find(ChestOpen) : nullptr;
 	if (!At || !S->Units.IsValidIndex(*At)) return nullptr;
 	auto& U = S->Units[*At];
-	return U.Id == ChestOpen && (UGenesisSave::Crate(U.Kind) || U.Kind == "Kiln") && FVector::Dist(U.Pos, C->GetActorLocation()) < 700 ? &U : nullptr;
+	return U.Id == ChestOpen && (UGenesisSave::Crate(U.Kind) || Melting(U.Kind)) && FVector::Dist(U.Pos, C->GetActorLocation()) < 700 ? &U : nullptr;
 }
 // N of it into the open chest, or out of it when N is negative; how many went. What does not fit stays where it is.
 int32 UGenesisSession::ChestMove(FName Item, int32 N, bool bTell)
 {
 	auto* U = ChestHere();
 	if (!U || !N || Item.IsNone() || !C->HasAuthority()) return 0;
-	if (U->Kind == "Kiln") return KilnMove(*U, Item, N, bTell);
+	if (Melting(U->Kind)) return KilnMove(*U, Item, N, bTell);
 	if (N < 0)
 	{
 		const int32 Want = FMath::Min(-FMath::Max(N, -MAX_int32), WWStacks::Count(U->Input, Item)), Goes = FMath::Min(Want, RoomFor(Item));
@@ -51,7 +51,7 @@ void UGenesisSession::ChestAll(bool bIn)
 {
 	auto* U = ChestHere();
 	if (!U) return;
-	if (U->Kind == "Kiln") { if (bIn) KilnLoad(); else KilnTake(); return; }
+	if (Melting(U->Kind)) { if (bIn) KilnLoad(); else KilnTake(); return; }
 	const auto Lies = U->Input; // it changes on the way
 	int32 Gone = 0; FName Stuck;
 	for (const auto& T : Lies)
@@ -84,9 +84,11 @@ void UGenesisSession::ChestClick(float X, float Y, float W)
 	if (!U) return;
 	if (!PackMenu.IsNone()) { PackMenuClick(X, Y); return; }
 	const FChestLay P(W);
-	const bool bKiln = U->Kind == "Kiln";
-	const int32 Hit = P.Hit(X, Y, bKiln);
+	const bool bKiln = Melting(U->Kind);
+	const TArray<int32> Choices = bKiln ? KilnChoices(*U) : TArray<int32>();
+	const int32 Hit = P.Hit(X, Y, bKiln, Choices.Num());
 	const auto& Bag = C->Inventory->GetStacks();
+	if (bKiln && Hit >= 30 && Choices.IsValidIndex(Hit - 30)) { KilnPick(Choices[Hit - 30]); return; }
 	if (Hit >= 400) { Command(16); return; }
 	if (Hit == 310 || Hit == 311) { ChestAll(Hit == 311); return; }
 	if (Hit == 312 || Hit == 313)
@@ -112,8 +114,9 @@ FName UGenesisSession::ChestLies(int32 Hit) const
 {
 	const auto* U = ChestHere();
 	if (!U || Hit < 0 || Hit >= 120) return NAME_None;
-	if (U->Kind == "Kiln" && Hit < 100)
+	if (Melting(U->Kind) && Hit < 100)
 	{
+		if (Hit > 2) return NAME_None;
 		const FName Item = KilnLies(*U, Hit);
 		return !Item.IsNone() && WWStacks::Count(Hit == 2 ? U->Output : U->Input, Item) > 0 ? Item : FName();
 	}
@@ -126,7 +129,7 @@ void UGenesisSession::ChestTick(APlayerController* PC)
 	if (!C->bPack) { ChestOpen = 0; PackDrag = NAME_None; bPackDrag = false; return; }
 	const auto* U = ChestHere();
 	if (!U) { Command(16); return; } // it is gone
-	const bool bKiln = U->Kind == "Kiln", bRight = PC->WasInputKeyJustPressed(EKeys::RightMouseButton);
+	const bool bKiln = Melting(U->Kind), bRight = PC->WasInputKeyJustPressed(EKeys::RightMouseButton);
 	if (!bRight && (PackMenuTick(PC) || PackDrag.IsNone())) return;
 	float X = 0, Y = 0; int32 VW = 0, VH = 0; PC->GetViewportSize(VW, VH);
 	if (!VH || !WWMouse(PC, X, Y)) { PackDrag = NAME_None; bPackDrag = false; return; }
@@ -179,10 +182,11 @@ void UGenesisSession::DrawChest(AWWHUD& H, float W, float K)
 	const auto& Bag = C->Inventory->GetStacks();
 	float MouseX = -1, MouseY = -1;
 	if (auto* PC = Cast<APlayerController>(C->GetController()); PC && WWMouse(PC, MouseX, MouseY)) { MouseX /= K; MouseY /= K; }
-	const bool bKiln = U->Kind == "Kiln";
-	const int32 Hover = PackMenu.IsNone() ? P.Hit(MouseX, MouseY, bKiln) : -1; // the menu lies over the rest
+	const bool bKiln = Melting(U->Kind);
+	const TArray<int32> Choices = bKiln ? KilnChoices(*U) : TArray<int32>();
+	const int32 Hover = PackMenu.IsNone() ? P.Hit(MouseX, MouseY, bKiln, Choices.Num()) : -1; // the menu lies over the rest
 	Ware.Window(P.L, P.T, P.Wd, P.H, true);
-	Icon(H, bKiln ? FName("KilnCold") : U->Kind, P.L + 42, P.T + 37, 52, K);
+	Icon(H, U->Kind == "Kiln" ? FName("KilnCold") : U->Kind, P.L + 42, P.T + 37, 52, K);
 	Ware.Heading(Name(U->Kind), P.L + 80, P.T + 38, P.Half - 80);
 	Ware.Sign("PackSignPack", P.Left(true) + 22, P.T + 38, 47);
 	Ware.Heading(GX("Çanta", "Pack", "Çanta"), P.Left(true) + 58, P.T + 38, P.Half - 140);
@@ -218,7 +222,7 @@ void UGenesisSession::DrawChest(AWWHUD& H, float W, float K)
 	const int32 Ids[] = { 310, 312, 311, 313 };
 	const FName Signs[] = { "PackSignPack", "PackSignSort", "PackSignDown", "PackSignSort" };
 	const FString Sort1 = GX("Sırala", "Sort", "Sırala"), Says[] = { bKiln ? GX("Hazır olanı götür", "Take what is done", "Hazır olanı al") : GX("Hamısını götür", "Take everything", "Hepsini al"), Sort1,
-		bKiln ? GX("Filiz və yanacaq qoy", "Put in ore and fuel", "Cevher ve yakıt koy") : GX("Oxşarları yığ", "Lay in the same kinds", "Aynılarını koy"), Sort1 };
+		U->Kind == "Smelter" ? GX("Filizi qoy", "Put in the ore", "Cevheri koy") : bKiln ? GX("Filiz və yanacaq qoy", "Put in ore and fuel", "Cevher ve yakıt koy") : GX("Oxşarları yığ", "Lay in the same kinds", "Aynılarını koy"), Sort1 };
 	for (int32 I = 0; I < 4; I++)
 	{
 		if (bKiln && I == 1) continue;
@@ -235,6 +239,13 @@ void UGenesisSession::DrawChest(AWWHUD& H, float W, float K)
 		Icon(H, PackDrag, MouseX, MouseY, 96, K);
 		if (bBin) Ware.Tip(GX("Zibil qabına", "To the bin", "Çöpe"), MouseX - 60, MouseY - 110);
 		else if (Hover == 500 && !bChestSide) Ware.Tip(GX("Yerə at", "Drop", "Yere bırak") + FString::Printf(TEXT(": %d"), C->Inventory->CountOf(PackDrag)), MouseX, MouseY + 20);
+	}
+	else if (Choices.IsValidIndex(Hover - 30)) // what goes into it, for one
+	{
+		const auto& D = S->Catalog->Entries[Choices[Hover - 30]];
+		FString Says1;
+		for (const auto& One : U->Kind == "Kiln" ? D.Cost : D.Feed) Says1 += (Says1.IsEmpty() ? TEXT("") : TEXT(" + ")) + FString::Printf(TEXT("%d "), One.Count) + Name(One.Item);
+		Ware.Tip(Name(D.Item) + TEXT(": ") + Says1, MouseX, MouseY);
 	}
 	else if (const FName Lies = ChestLies(Hover); !Lies.IsNone() && !(bKiln && Hover < 3)) Ware.Tip(Name(Lies), MouseX, MouseY);
 	else if (Hover == 320) Ware.Tip(GX("Zibil qabı", "Bin", "Çöp kutusu"), MouseX, MouseY - 70);

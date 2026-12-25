@@ -620,7 +620,13 @@ public:
 	bool KilnUses(const FGXUnit& U,FName Item) const; // it can go in beside what lies there now
 	FName KilnLies(const FGXUnit& U,int32 Place) const; // 0 the ore in it, 1 the fuel, 2 what is done
 	int32 KilnMove(FGXUnit& U,FName Item,int32 N,bool bTell);
-	void KilnLoad(); // ore and fuel for it, from the pack and the chests near by
+	void KilnLoad(bool bOnly=false); // ore and fuel for it, from the pack and the chests near by; bOnly: for what was chosen and nothing else
+	static bool Melting(FName K) {return K=="Kiln"||K=="Smelter";} // these two share the window, and what they make is chosen in it
+	TArray<int32> KilnChoices(const FGXUnit& U) const; // the entries it can make now, the oldest first
+	const FGenesisDef* KilnChosen(const FGXUnit& U) const; // none yet: nullptr
+	void KilnPick(int32 Entry); // what does not belong to it comes back to the pack, and what it needs goes in
+	int32 SmelterMove(FGXUnit& U,FName Item,int32 N,bool bTell);
+	void SmelterLoad();
 	void KilnTake();
 	void DrawKiln(struct FGXWare& Ware,const struct FChestLay& P,const FGXUnit& U,int32 Hover,bool bOver);
 	int32 KilnTest(); // how many failed

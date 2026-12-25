@@ -149,7 +149,7 @@
  "Silicon": {"place": "carried", "bump": "none", "axe": false, "note": "a crystal and its slices", "triangles": 2888},
  "Circuit": {"place": "carried", "bump": "none", "axe": false, "triangles": 6856},
  "NeuralChip": {"place": "carried", "bump": "none", "axe": false, "triangles": 4326},
- "Model": {"place": "carried", "bump": "none", "axe": false, "note": "its screen, GX_ModelScreen, glows by itself", "triangles": 2316},
+ "Model": {"place": "carried", "bump": "none", "axe": false, "note": "its screen, GX_ModelScreen, glows by itself", "triangles": 2100},
  "Seed": {"place": "carried", "bump": "none", "axe": false, "note": "a young pine in a pot", "triangles": 54708},
  "Platform": {"place": "built by the player", "bump": "box", "axe": false, "note": "8 x 8 m, its top at 0, 44 cm thick", "triangles": 5252},
  "Ramp": {"place": "built by the player", "bump": "block", "axe": false, "note": "8 m along X, from 0 at -X up to 400 at +X", "triangles": 3980},

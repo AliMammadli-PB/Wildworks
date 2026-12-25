@@ -208,6 +208,8 @@ def f(): # a clean box: a bed of light with wafers on it, a gantry with needles,
     base(136, 136, 12, 'white'); K = 'white'; soft(box((0, 0, 34), (116, 116, 44), S(K)), 1.6); mouth(1, 0, K); mouth(-1, 0, K); [box((x, s * 58.2, 34), (.6, .4, 40), S('ink')) for x in (-20, 20) for s in (-1, 1)]; [slats((s * 40, 58, 34), pi / 2, 26, 28, 8, K) for s in (-1, 1)]; slats((-40, -58, 34), -pi / 2, 26, 28, 8, K)
     for y in (-64, 64): # two more ways in
         lathe((-65, y - 24, 59.4), [(.8, 0), (.8, 1), (2.2, 1), (2.2, 47), (.8, 47), (.8, 48)], S('zinc'), 'y', 12); box((-57, y, 59.6), (16, 46, 1), S('steel')); [soft(box((-58, y + s * 25, 63), (19, 1.2, 12), S('zinc')), .3) for s in (-1, 1)]
+        e = 1 if y > 0 else -1; soft(box((-46.6, y, 69.6), (6, 51.6, 27.6), S(K)), .8); box((-49.7, y, 68.6), (.4, 46, 19), S('ink')); [box((-50 - .4 * (i % 2), y - 19 + 7.6 * i, 68.8), (.4, 7.4, 18.6), S('rubber'), (0, random.uniform(-.04, .04), 0)) for i in range(6)]; box((-49.9, y, 81), (.8, 51.6, 4), S('hazard'))   # what lies on the table goes in behind the strips
+        strut((-52, e * 62, 13), (-52, e * 84, 57), sq(4), S('zinc'), (1, 0, 0)); box((-52, e * 72, 57.8), (22, 32, 1.6), S('zinc')); box((-52, e * 62.6, 13), (9, 8, 1.4), S('zinc')); [bolt((-52 + k, e * 64.6, 13.6), 'z', S('zinc'), .9) for k in (-3, 3)]
     soft(box((0, 0, 97), (82, 108, 5), S('dark')), .8); box((0, 0, 99.8), (62, 84, 1), lit('Bed'))
     for x in (-1, 1):
         for y in (-1, 1): strut((x * 41, y * 54, 56), (x * 41, y * 54, 206), sq(5), S('alu'), (1, 0, 0)); [box((x * 41, y * 54, z), (7, 7, 3), S('zinc')) for z in (100, 203)]

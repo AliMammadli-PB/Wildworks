@@ -5,6 +5,7 @@
 #include "WWCharacter.h"
 #include "WWIsland.h"
 #include "WWResourceNode.h"
+#include "WWStream.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
@@ -20,7 +21,7 @@ void UGenesisSession::GroundTest()
 	if (!bAsked||Now<0||!bPlaced||Title||Intro>0||C->GetWorld()->GetTimeSeconds()<6) return;
 	auto* Isle=AWWIsland::Of(C);
 	if (!Isle) return;
-	struct FSum{int32 All=0,Up=0,Side=0,Drowned=0;double Worst=0;FVector At=FVector::ZeroVector;};
+	struct FSum{int32 All=0,Up=0,Side=0,Drowned=0;double Worst=0,Low=0;FVector At=FVector::ZeroVector;};
 	static TMap<FString,FSum> Sums;
 	static TSet<TWeakObjectPtr<UInstancedStaticMeshComponent>> Done;
 	TArray<FVector> Where=Isle->PlaceAt;
@@ -43,7 +44,7 @@ void UGenesisSession::GroundTest()
 		{
 			All+=X.Value.All;Up+=X.Value.Up;
 			if (X.Value.Up||X.Value.Side||X.Value.Drowned)
-				UE_LOG(LogTemp,Display,TEXT("GENESIS GROUND %s: %d, in the air %d, one side %d, in water %d, worst %.0f cm at %.0f,%.0f,%.0f"),*X.Key,X.Value.All,X.Value.Up,X.Value.Side,X.Value.Drowned,X.Value.Worst,X.Value.At.X,X.Value.At.Y,X.Value.At.Z);
+				UE_LOG(LogTemp,Display,TEXT("GENESIS GROUND %s: %d, in the air %d, one side %d, in water %d, worst %.0f cm at %.0f,%.0f,%.0f, its own box begins at %.1f"),*X.Key,X.Value.All,X.Value.Up,X.Value.Side,X.Value.Drowned,X.Value.Worst,X.Value.At.X,X.Value.At.Y,X.Value.At.Z,X.Value.Low);
 		}
 		UE_LOG(LogTemp,Display,TEXT("GENESIS GROUND TEST %s (%d measured, %d in the air)"),Up?TEXT("FAIL"):TEXT("PASS"),All,Up);
 		return;
@@ -53,6 +54,17 @@ void UGenesisSession::GroundTest()
 		FSum& X=Sums.FindOrAdd(What);
 		X.All++;X.Up+=Least>4;X.Side+=Least<=4&&Most1>45;X.Drowned+=bDrowned;
 		if (Least>X.Worst) {X.Worst=Least;X.At=At;}
+	};
+	// The land is dug metre-wide and too deep along the vale's brook; what one sees and walks on there is the bed laid over it.
+	TArray<UStaticMeshComponent*> Beds;
+	TInlineComponentArray<UStaticMeshComponent*> Sheets1;
+	for (const auto& Weak:AWWStream::All(C)) if (const auto* Brook=Weak.Get()) {Brook->GetComponents(Sheets1);for (auto* One:Sheets1) if (One->ComponentHasTag("StreamBed")) Beds.Add(One);}
+	auto Under=[&](double X,double Y,double& Z)
+	{
+		if (!Isle->Ground(X,Y,Z)) return false;
+		for (auto* One:Beds) if (const FBox Of=One->Bounds.GetBox();X>Of.Min.X&&X<Of.Max.X&&Y>Of.Min.Y&&Y<Of.Max.Y)
+			if (FHitResult Hit;One->LineTraceComponent(Hit,FVector(X,Y,Of.Max.Z+100),FVector(X,Y,Of.Min.Z-100),FCollisionQueryParams(NAME_None,true))) Z=FMath::Max(Z,Hit.ImpactPoint.Z);
+		return true;
 	};
 	Isle->Settle(FVector(Where[Now].X,Where[Now].Y,Land(Where[Now]).Z+170));
 	for (TObjectIterator<UInstancedStaticMeshComponent> M;M;++M)
@@ -65,6 +77,7 @@ void UGenesisSession::GroundTest()
 		const FVector Mid=Box.GetCenter(),Half1=Box.GetExtent();
 		const bool bStone=Its.Contains(TEXT("Rock"))||Its.Contains(TEXT("Stone"))||Its.Contains(TEXT("Cliff"))||Its.Contains(TEXT("Boulder"))||Its.Contains(TEXT("Stack"));
 		const bool bTrunk=!bStone&&Half1.Z>75&&Box.Min.Z>-Half1.Z*.5; // it stands on its own origin; its branches may hang lower
+		if (M->GetInstanceCount()) Sums.FindOrAdd(Its).Low=Box.Min.Z; // over its origin, which is what is set on the land
 		for (int32 I=0;I<M->GetInstanceCount();I++)
 		{
 			FTransform At;double Floor=0;
@@ -73,7 +86,7 @@ void UGenesisSession::GroundTest()
 			for (const FVector2D& Rim:{FVector2D(0,0),FVector2D(1,0),FVector2D(-1,0),FVector2D(0,1),FVector2D(0,-1)})
 			{
 				const FVector P=bTrunk?At.GetLocation()+FVector(Rim.X,Rim.Y,0)*35:At.TransformPosition(FVector(Mid.X+Rim.X*Half1.X*.5,Mid.Y+Rim.Y*Half1.Y*.5,Box.Min.Z));
-				if (!Isle->Ground(P.X,P.Y,Floor)) continue;
+				if (!Under(P.X,P.Y,Floor)) continue;
 				if (!bTrunk||Rim.IsZero()) Least=FMath::Min(Least,P.Z-Floor);
 				Most1=FMath::Max(Most1,P.Z-Floor);
 			}
@@ -105,7 +118,7 @@ void UGenesisSession::GroundTest()
 	{
 		double Floor=0;
 		const FVector P=A->GetActorLocation();
-		if (A->bSpent||A->Item!="Wood"||!A->Mesh->GetStaticMesh()||!Isle->Ground(P.X,P.Y,Floor)) continue;
+		if (A->bSpent||A->Item!="Wood"||!A->Mesh->GetStaticMesh()||!Under(P.X,P.Y,Floor)) continue;
 		Note(TEXT("tree ")+A->Mesh->GetStaticMesh()->GetName(),P.Z-Floor,P.Z-Floor,Isle->Depth(P)>45,P);
 	}
 	Now++;

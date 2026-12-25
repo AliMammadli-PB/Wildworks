@@ -164,7 +164,8 @@ struct FChestLay
 	}
 	// 0..19 a cell of the chest, 100..119 of the pack, 200 and 201 their page buttons,
 	// 310 take all, 311 lay in what is there already, 312 and 313 sort, 320 the bin, 400 close, 500 beside the window, -1 nothing
-	int32 Hit(float X, float Y, bool bKiln) const
+	// In a kiln or a smelter 30 and up: what it can make, of which there are so many.
+	int32 Hit(float X, float Y, bool bKiln, int32 Choices = 0) const
 	{
 		if (X < L || X > L + Wd || Y < T || Y > T + H) return 500;
 		if (Y < T + 70) return X > L + Wd - 74 ? 400 : -1;
@@ -179,7 +180,14 @@ struct FChestLay
 			if (Y >= T + 94 && Y < T + 130 && DX >= Half - 150) return 200 + Side;
 		}
 		if (bKiln) for (int32 I = 0; I < 3; I++) if (FGXPackMenuLay::On(Place(I), X, Y)) return I;
+		for (int32 I = 0; I < Choices; I++) if (FGXPackMenuLay::On(Choice(I, Choices), X, Y)) return 30 + I;
 		return -1;
+	}
+	/** Above the three places of a kiln: one key for each thing it can make. */
+	FBox2D Choice(int32 I, int32 Of) const
+	{
+		const float Wide = FMath::Min(260.f, (Half - 8 * (Of - 1)) / FMath::Max(1, Of));
+		return FGXPackMenuLay::Made(Left(false) + I * (Wide + 8), T + 82, Wide, 56);
 	}
 	// The kiln has three places on its side instead of cells: 0 what is smelted, 1 what it burns, 2 what is done.
 	FBox2D Place(int32 I) const

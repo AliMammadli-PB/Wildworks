@@ -21,7 +21,7 @@ TArray<int32> UGenesisSession::PackMenuRows() const
 	if (ChestOpen)
 	{
 		const auto* U = ChestHere();
-		if (U && (bPackMenuChest || U->Kind != "Kiln" || KilnUses(*U, PackMenu))) Out.Add(MenuOver);
+		if (U && (bPackMenuChest || !Melting(U->Kind) || KilnUses(*U, PackMenu))) Out.Add(MenuOver);
 	}
 	else
 	{
@@ -160,7 +160,7 @@ void UGenesisSession::DrawPackMenu(FGXWare& Ware)
 		Brush.Squeeze(Often[I], (B.Min.X + B.Max.X) / 2, B.Min.Y + 22, 17, B.GetSize().X - 12, Text, nullptr, 1);
 	}
 	// What can be done.
-	const bool bKiln = ChestHere() && ChestHere()->Kind == "Kiln";
+	const bool bKiln = ChestHere() && Melting(ChestHere()->Kind);
 	for (int32 I = 0; I < Rows.Num(); I++)
 	{
 		const FBox2D B = M.Row(I);

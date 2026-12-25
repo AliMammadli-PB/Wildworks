@@ -100,7 +100,7 @@ void UGenesisSession::Sort()
 	static const TMap<FName,int32> Where=[]{
 		TMap<FName,int32> M;
 		const TArray<FName> Sets[ShelfCount]={{"Campfire","SaltRack","Trap","FishTrap","Bench","Chest","Kiln","Bed"},{"PlayerHouse","Base","Wall","Window","Door","Floor","Roof","RoofSlope"},{"Platform","Ramp","Stairs","CableTower","Ropeway","TruckStop","DronePort","Air"},
-			{"Burner","Windmill","Bio","CoalGen","FuelGen","Battery","BatteryS","Fusion"},{"Pole","Wire","Socket","Switch","Tower","Lamp"},
+			{"Burner","Windmill","Bio","CoalGen","FuelGen","Battery","BatteryS","Fusion"},{"Torch","ClayLamp","Pole","Wire","Socket","Switch","Tower","Lamp"},
 			{"Miner","Forester","Smelter","Press","Assembler","Refinery","Server","Synth"},{"Belt","Belt2","Belt3","Splitter","Sorter","Merger","Container"},{"Pump","Pipe","Tank","Booster","OilRig","Greenhouse"}};
 		for (int32 I=0;I<ShelfCount;I++) for (FName K:Sets[I]) M.Add(K,I);
 		return M;}();

@@ -81,6 +81,7 @@ void UGenesisSession::Interact()
 		else {if(C->Inventory->CountOf("Meat")+C->Inventory->CountOf("Fish")>0)Self("roast");Option(1);C->Sound(C->PickSounds,.6f);if(U->Live)Shed(U->Pos+FVector(0,0,45),16,10,FLinearColor(1,.38f,.06f),3);}
 		return;
 	}
+	if (UGenesisSave::Lights(U->Kind)){UseLight(*U);return;}
 	if (U->Kind=="SaltRack")
 	{
 		if(!U->Output.IsEmpty()){Unload(U->Output);Self("take.DriedMeat");}

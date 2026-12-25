@@ -63,6 +63,13 @@ UStaticMesh* UGenesisSession::Model(FName K)
 		Models.Add(K,Mesh);
 		return Mesh;
 	}
+	if (K=="Torch"||K=="ClayLamp"||K=="FluePipe"||K=="FlueCap") // light for the house and the pipe of its kiln (Art/blender/homestead.py)
+	{
+		const TCHAR* Its=K=="Torch"?TEXT("WallTorch"):K=="ClayLamp"?TEXT("ClayLamp"):K=="FluePipe"?TEXT("FluePipe"):TEXT("FlueCap");
+		auto* Mesh=LoadObject<UStaticMesh>(nullptr,*FString::Printf(TEXT("/Game/Genesis/Found/GX_%s/StaticMeshes/GX_%s.GX_%s"),Its,Its,Its),nullptr,LOAD_NoWarn|LOAD_Quiet);
+		if (!Mesh&&(K=="Torch"||K=="ClayLamp")) Mesh=Model("Lantern"); // not brought in yet
+		return Models.Add(K,Mesh).Get();
+	}
 	if (const FString Word=K.ToString();Word.StartsWith(TEXT("Hang"))||Word.StartsWith(TEXT("Skewer"))||Word.StartsWith(TEXT("FishStick"))||K=="JerkyHand"||K=="JerkyBite"||K=="MeatHand") // what hangs on the trunks, and food on a stick (Art/blender/meal.py); none of them is a must
 		return Models.Add(K,LoadObject<UStaticMesh>(nullptr,*FString::Printf(TEXT("/Game/Genesis/Found/GX_%s/StaticMeshes/GX_%s.GX_%s"),*Word,*Word,*Word),nullptr,LOAD_NoWarn|LOAD_Quiet)).Get();
 	if (K=="PressBig"||K=="PressRam"||K=="PressGuard") // the big press as it was built anew (Art/blender/modern.py), once all three of its pieces are there
@@ -108,7 +115,7 @@ UStaticMesh* UGenesisSession::Model(FName K)
 		if (Mesh||(K!="BeltSeg"&&K!="BeltLeg")) {Models.Add(K,Mesh);return Mesh;}
 	}
 	// The machines and joints of rolled steel (Art/blender/works.py, the same script), as far as they have been made.
-	static const TSet<FName> Works={"Miner","Drill","Press","Smelter","Assembler","Splitter","Merger","Sorter","LiftSeg","FuelGen","CoalGen","Bio","Pump","Booster","Tank","OilRig","Beam","Switch","Server","Refinery","Windmill","Rotor","Tower","Forester","Grab","DronePort","Drone","Blades","Synth","Fusion","Battery","BatteryS"};
+	static const TSet<FName> Works={"Miner","Drill","Press","Smelter","Assembler","Splitter","Merger","Sorter","LiftSeg","FuelGen","CoalGen","Bio","Pump","Booster","Tank","OilRig","Beam","Switch","Server","Refinery","Windmill","Rotor","Tower","Forester","Grab","DronePort","Drone","Blades","Synth","Fusion","Battery","BatteryS","Burner"};
 	if (Works.Contains(K))
 		if (auto* Mesh=LoadObject<UStaticMesh>(nullptr,*FString::Printf(TEXT("/Game/Genesis/Works/GX_%s/StaticMeshes/GX_%s.GX_%s"),*K.ToString(),*K.ToString(),*K.ToString()),nullptr,LOAD_NoWarn|LOAD_Quiet)) {if (K=="Tower") TowerWire=2140;Models.Add(K,Mesh);return Mesh;}
 	// The machines with real paint and rust (Tools/machines_import.py), where they have been brought in.
@@ -123,6 +130,7 @@ UStaticMesh* UGenesisSession::Model(FName K)
 		}
 	if (Scanned.Contains(K))
 		if (auto* Mesh=LoadObject<UStaticMesh>(nullptr,*FString::Printf(TEXT("/Game/Genesis/Found/GX_%s/StaticMeshes/GX_%s.GX_%s"),*K.ToString(),*K.ToString(),*K.ToString()))) {Models.Add(K,Mesh);return Mesh;}
+	if (K=="Burner") return Model("Bio"); // until its own body has been brought in
 	if (K=="Bench") Path=TEXT("/Game/Props/WoodenTable_03/StaticMeshes/WoodenTable_03");
 	if (K=="Chest") Path=TEXT("/Game/Props/old_military_crate/StaticMeshes/old_military_crate");
 	if(K=="Hammer")Path=TEXT("/Game/Genesis/Found/GX_HandHammer/StaticMeshes/GX_HandHammer");

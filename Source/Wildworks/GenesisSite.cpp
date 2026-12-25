@@ -89,6 +89,7 @@ void UGenesisSession::AddSite(FName K,FVector Where,float Heading,int32 Parent)
 void UGenesisSession::SpawnSite(const FGXSite& P)
 {
 	auto* A=Spawn(Shape(P.U.Kind,P.U.Big),P.U.Pos,P.U.Yaw,false);
+	if (LampHangs(P.U)) Relamp(A,true);
 	Holo(A);
 	HoloTint(A,GXC::HoloPlan,GXShare(P,S->Def(P.U.Kind)));
 	A->ForEachComponent<UStaticMeshComponent>(false,[](UStaticMeshComponent* M){M->SetCullDistance(12000);});

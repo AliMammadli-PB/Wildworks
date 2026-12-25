@@ -1258,7 +1258,18 @@ public:
 	void VanishLink(int32 Which); // the same for a belt, a pipe or a wire, before DropLink
 	void Appear(int32 Which); // just after a unit was built
 	bool Dissolve(TArrayView<AActor* const> Parts,bool bWood);
-	FVector FlueOf(const FGXUnit& U) const; // GenesisTorch.cpp: where the smoke of this kiln comes out
+	// GenesisTorch.cpp: where the smoke of a kiln comes out; the torch on the wall and the lamp of clay
+	FVector FlueOf(const FGXUnit& U) const;
+	void TendFlues(); // the pipe of a kiln through the roof over it
+	TMap<int32,double> Flues; // how high it ends, by the kiln's number
+	float FlueClock=9;
+	bool LampHangs(const FGXUnit& U) const; // from a ceiling; else it stands
+	bool Relamp(AStaticMeshActor* A,bool bHangs);
+	void AimLight(const FHitResult& H,const FGXUnit* T);
+	void DressTorch(const FGXUnit& U,FGXVisual& V);
+	void TorchTick(float Dt);
+	void UseLight(FGXUnit& U);
+	FString LightSays(const FGXUnit& U) const;
 	void Clatter(const TCHAR* Prefix,int32 Count,const TCHAR* Instead,int32 Others,FVector Spot1,float Loud,float High,bool bFar);
 	void RestTick(float Dt);
 	UPROPERTY() TObjectPtr<UAudioComponent> RestVoice;

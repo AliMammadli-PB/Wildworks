@@ -383,7 +383,7 @@ void UGenesisSession::SelfTick(float Dt)
 	// What was there when the world was opened is no news.
 	const bool bOld=!S->Seen.Contains("Self.on")&&S->Time>30;
 	S->Seen.AddUnique("Self.on");
-	static const TArray<FName> Running={"Campfire","Smelter","Windmill","CoalGen","Bio","FuelGen","Fusion","Lamp","Miner","Press","Assembler","OilRig","Refinery","Server","Synth","Pump","Booster","Greenhouse","Forester",
+	static const TArray<FName> Running={"Campfire","Smelter","Burner","Windmill","CoalGen","Bio","FuelGen","Fusion","Lamp","Miner","Press","Assembler","OilRig","Refinery","Server","Synth","Pump","Booster","Greenhouse","Forester",
 		"Splitter","Merger","Sorter","DronePort","Chest","Wire","Belt","Belt2","Belt3","Pipe","Ropeway","Air"};
 	if (!bSelfOpen)
 	{
@@ -450,10 +450,11 @@ void UGenesisSession::SelfTick(float Dt)
 		}
 		for (FName K:Idle1) if (Runs1.Contains(K)) Self(*(TEXT("build.")+K.ToString()));
 	}
+	if (!S->Seen.Contains("FireLit")&&S->Units.ContainsByPredicate([&](const FGXUnit& U){return U.Kind=="Campfire"&&FVector::DistSquared(U.Pos,Me)<600.*600;})) Self("goal.Campfire"); // laid, and not lit yet
 	// The next thing to do. The first two ages he thinks through aloud, step by step; later the page in the corner is enough, until the
 	// player is stuck on it. And he thinks of it where it can be done.
 	const auto* Want=NextGoal();
-	const FString ThisGoal=Want&&!bEndless?TEXT("goal.")+(Want->Item=="PlayerHouse"?FString(TEXT("House")):Want->Item.ToString()):FString();
+	const FString ThisGoal=Want&&!bEndless?TEXT("goal.")+(Want->Item=="PlayerHouse"?FString(TEXT("House")):Want->Item=="CopperOre"&&!Want->Auto?FString(TEXT("Copper")):Want->Item.ToString()):FString(); // the ore he digs with his own hands: "this is copper"; that he is tired of carrying it he says at the belt
 	if (ThisGoal!=SelfGoal) {SelfGoal=ThisGoal;SelfGoalAt=Now;}
 	if (!ThisGoal.IsEmpty()&&!C->bSwim&&!IsModal()&&!Planning()&&(Much>2||S->Era<=1||Now-SelfGoalAt>300))
 	{
@@ -461,7 +462,7 @@ void UGenesisSession::SelfTick(float Dt)
 		const auto* About=S->Def(Of1);
 		auto Bed1=[&](FName What,double Within){return Deposits.ContainsByPredicate([&](const FGXDeposit& D){return D.Item==What&&FVector::DistSquared2D(D.Pos,Me)<FMath::Square(Within+D.Radius);});};
 		auto Unit1=[&](FName What,double Within){return S->Units.ContainsByPredicate([&](const FGXUnit& U){return (What.IsNone()||U.Kind==What)&&FVector::DistSquared(U.Pos,Me)<Within*Within;});};
-		const bool bHere=Of1=="Wood"?S->Held=="Axe":Of1=="Copper"||Of1=="Miner"?Bed1("CopperOre",1000):Of1=="CopperOre"?Unit1("Miner",2000):Of1=="Coal"?Bed1("Coal",1000):Of1=="OilRig"?Bed1("Oil",1500):Of1=="Pump"?PumpWater(Me)
+		const bool bHere=Of1=="Wood"?S->Held=="Axe":Of1=="Copper"||Of1=="Miner"||(Of1=="CopperOre"&&!Want->Auto)?Bed1("CopperOre",1000):Of1=="CopperOre"?Unit1("Miner",2000):Of1=="Coal"?Bed1("Coal",1000):Of1=="OilRig"?Bed1("Oil",1500):Of1=="Pump"?PumpWater(Me)
 			:Of1=="Windmill"?!Covered&&!InMine(Me):!About||(About->Group!="Build"&&About->Group!="Link")||S->Units.Num()<=3||Unit1(NAME_None,9000);
 		if (bHere) Self(*(Want->Auto&&S->Seen.Contains(*(TEXT("Self.")+ThisGoal))?ThisGoal+TEXT("Auto"):ThisGoal)); // the same thing once more, now by machines
 	}

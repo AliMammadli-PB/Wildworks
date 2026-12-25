@@ -144,6 +144,7 @@ private:
 	void Fit();
 	int32 HitsLeft = 0;
 	float Shake = 0.f;   // seconds of hit shudder left
+	FVector ShakeWay = FVector::ZeroVector; // which way the blow pushed
 	float LandingAngle = 87.f;
 	// The felled trunk: a heavy capsule the physics engine topples, with the tree drawn on it. The actor itself is the stump by then.
 	UPROPERTY() TObjectPtr<class UCapsuleComponent> Body;

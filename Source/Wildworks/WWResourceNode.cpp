@@ -325,6 +325,7 @@ void AWWResourceNode::Throw(FVector At, FVector Out, int32 Count, FLinearColor C
 	}
 }
 
+static constexpr float ShakeLong = .8f; // seconds a struck thing rings
 void AWWResourceNode::MulticastStruck_Implementation(FVector At, FVector From)
 {
 	// The blow, the sound and the splinters are one moment, at the place the blade met the trunk.
@@ -337,7 +338,9 @@ void AWWResourceNode::MulticastStruck_Implementation(FVector At, FVector From)
 	FVector Out = (Where - (bMarked ? Mesh->GetComponentTransform().TransformPosition(FVector(Cuts[Last].At)) : GetActorLocation())).GetSafeNormal2D();
 	if (Out.IsZero()) Out = FVector::UpVector;
 	Say(HitSounds, Where, .85f, bWood ? FMath::GetMappedRangeValueClamped(FVector2f(18.f, 95.f), FVector2f(1.06f, .8f), float(TrunkRadius * RestScale.X)) : 1.f); // a thick trunk answers lower
-	Shake = 0.22f;
+	Shake = ShakeLong;
+	ShakeWay = From.IsZero() ? -Out : (Where - From).GetSafeNormal2D();
+	if (ShakeWay.SizeSquared2D() < .5) ShakeWay = FVector::ForwardVector; // struck from straight above
 	SetActorTickEnabled(true);
 	if (!bWood && (Item == "Clay" || Item == "Sand")) // it gives way: lumps, no dust of stone and no sparks
 	{
@@ -357,7 +360,7 @@ void AWWResourceNode::MulticastStruck_Implementation(FVector At, FVector From)
 	Rain(RestLocation + FVector(0, 0, FMath::Min(480., FullMesh ? FullMesh->GetBounds().BoxExtent.Z * RestScale.Z : 480.)), 130.f, 7, .3f); // the blow runs up the trunk and shakes the crown
 	const bool bBark = Cuts.IsValidIndex(Last) ? Cuts[Last].Blows <= 1 + Hits / 6 : HitsLeft * 2 > Hits; // the first blows in a place are still going through bark
 	if (bBark) Say(BarkSounds, Where, .55f);
-	Throw(Where, Out, bBark ? 3 : 6, FLinearColor(.72f, .54f, .31f), .45f, 1.f, 240.f, 2.4f);   // split wood
+	Throw(Where, Out, bBark ? 5 : 10, FLinearColor(.72f, .54f, .31f), .5f, 1.35f, 270.f, 2.4f);   // split wood
 	Throw(Where, Out, bBark ? 5 : 2, FLinearColor(.12f, .075f, .045f), .3f, .7f, 200.f, 2.f);    // bark
 	Throw(Where, Out, 9, FLinearColor(.8f, .64f, .42f), .05f, .14f, 150.f, 1.1f);                // dust and crumbs
 }
@@ -481,8 +484,10 @@ void AWWResourceNode::Tick(float Dt)
 	if (Shake > 0.f)
 	{
 		Shake -= Dt;
-		const float A = FMath::Max(Shake, 0.f) * 5.f; // degrees, dying away
-		SetActorRotation(Hang * (RestRotation + FRotator(FMath::Sin(Shake * 90.f) * A, 0, FMath::Cos(Shake * 70.f) * A)).Quaternion());
+		// It gives the way it was pushed, swings back and rings out: a thin trunk far, a thick one hardly.
+		const float Since = ShakeLong - FMath::Max(Shake, 0.f), Slim = FMath::Clamp(22.f / FMath::Max(1.f, float(TrunkRadius * RestScale.X)), .25f, 1.f);
+		const float A = 1.f * Slim * FMath::Exp(-5.f * Since) * FMath::Sin(36.f * Since) * FMath::Min(1.f, Shake * 5.f); // degrees
+		SetActorRotation(Hang * FQuat(FVector::UpVector ^ ShakeWay, FMath::DegreesToRadians(A)) * RestRotation.Quaternion());
 		return;
 	}
 	SetActorRotation(Hang * RestRotation.Quaternion());

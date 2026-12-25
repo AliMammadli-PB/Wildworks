@@ -54,14 +54,14 @@ namespace
 	const FGXHold& HoldOf(FName Tool)
 	{
 		static const FGXHold Table[]={
-			// Two-handed cross-body swing: left anchors the butt, right slides down to deliver the blow. The blade goes the way ChatGPT drew it;
-			// each fist now keeps its hold on the shaft: they went round it by 76 and 145 degrees in one blow, and the axe seemed to slip out.
+			// Swung as a woodsman swings (US Forest Service, An Ax to Grind): the left hand stays by the butt, the right one goes up to the
+			// head for the wind-up over the right shoulder and slides down to the left with the blow, which comes from above to the left.
             {"Axe",-90,{-4.41,-.036},1.02f,8,8,{
-				{0,   0,    {44,-16,-13},{.33,.86,.39}, {.73,-.50,.47}, 27,18,38},
-				{.34f,0,    {47,7,-18},  {-.45,.75,.48},{.86,.23,.46},  35,16,39},
-				{.57f,1.7f, {51,-32,-12},{.55,.81,.21}, {.78,-.59,.22}, 24,17,36},
-				{.74f,-2,   {49,-41,-35},{.54,-.11,.84},{.34,-.88,-.33},24,15,40},
-				{1,   0,    {44,-16,-13},{.33,.86,.39}, {.73,-.50,.47}, 27,18,38}}},
+				{0,   0,    {48,-17,-21},{.14,.97,.17}, {.66,-.22,.71}, 36,-8,20},
+				{.36f,0,    {38,6,-17},  {-.38,.38,.84},{.91,.31,.27},  43,-10,19},
+				{.57f,1.9f, {49,-22,-24},{.60,.57,.57}, {.74,-.66,-.11},19,-9,21},
+				{.74f,-2,   {41,-51,-29},{.75,.63,.20}, {.66,-.74,-.12},19,-11,18},
+				{1,   0,    {48,-17,-21},{.14,.97,.17}, {.66,-.22,.71}, 36,-8,20}}},
             // Met by nothing at eye level the pick goes on down, to a low rock before the feet.
 			{"Pick",0,{-1.177,-.88},.50f,-1,6,{
 				{0,   0,    {40,21,-18}, {.12,.10,.99}, {.72,-.69,-.02},66,26,0},
@@ -88,7 +88,24 @@ namespace
 		int I=1;while(I<4&&Progress>H.Keys[I].At)I++;
 		const FGXKey &From=H.Keys[I-1],&To=H.Keys[I];
 		const float T=FMath::Clamp((Progress-From.At)/(To.At-From.At),0.f,1.f);
-		return GXBlend(Of(From),Of(To),To.Ease<0?1-FMath::Pow(1-T,-To.Ease):To.Ease>0?FMath::Pow(T,To.Ease):FMath::SmoothStep(0.f,1.f,T));
+		const float Go=To.Ease<0?1-FMath::Pow(1-T,-To.Ease):To.Ease>0?FMath::Pow(T,To.Ease):FMath::SmoothStep(0.f,1.f,T);
+		FGXStance Now=GXBlend(Of(From),Of(To),Go);
+		// A long tool with its weight at the far end: the hands go first, and the head comes after them like a whip.
+		if(H.Lower>=0&&I<3)Now.Frame=GXBlend(Of(From),Of(To),I==1?FMath::SmoothStep(0.f,1.f,FMath::Pow(T,1.25f)):FMath::Pow(T,To.Ease+.7f)).Frame;
+		return Now;
+	}
+	// The body behind a blow of the axe, as the eyes feel it: it winds up back to the right, drives forward and down to the left,
+	// and the stop in the wood goes through it. Turn is pitch, yaw and roll in degrees, Move is cm in the view.
+	void BodyBehind(float Progress,float Since,FVector& Turn,FVector& Move)
+	{
+		const float Wind=FMath::SmoothStep(.02f,.34f,Progress)*(1-FMath::SmoothStep(.38f,.55f,Progress));
+		const float Drive=FMath::SmoothStep(.40f,.57f,Progress)*(1-FMath::SmoothStep(.62f,1.f,Progress));
+		Turn=FVector(1.,1.8,1.2)*Wind-FVector(1.6,2.,1.8)*Drive;
+		Move=FVector(-3,1.5,1)*Wind+FVector(4,-2,-2)*Drive;
+		if(Since<0)return;
+		const float Rings=FMath::Exp(-12*Since)*FMath::Sin(48*Since);
+		Turn+=FVector(-.7,.5,1.1)*Rings;
+		Move+=FVector(-1.6,0,-.6)*Rings;
 	}
 }
 void UGenesisSession::MakeRig()
@@ -472,7 +489,7 @@ void UGenesisSession::Anim(float Dt)
 	}
 	else{Heft=HeftSpeed=FVector::ZeroVector;HeftHeld=Stance.Frame;}
 	HeftSeen=Eyes1;
-	// Align the actual cutting edge to eye height during the horizontal pass.
+	// The cutting edge is at the middle of the view, at eye height, at the moment of the hit.
     // Move both grips with the mesh, including the paused frame and recoil.
     if(Carry && S->Held=="Axe" && Pending=="Chop" && C->ToolMesh->DoesSocketExist(TEXT("Blade_Center")))
     {
@@ -481,15 +498,13 @@ void UGenesisSession::Anim(float Dt)
         const FVector Offset((Rotated.X-Hold.Centre.X)*Hold.Width,(Rotated.Y-Hold.Centre.Y)*Hold.Width,Rotated.Z-Hold.Lower);
         const FVector Tip=Stance.Low+Stance.Frame.RotateVector(Offset);
         const float Pass=Bitten>=0?FMath::Min(BiteAt,Progress):Progress;
-        // How far the edge still has to go to the middle, or has gone past it. Only what it is off this way is put right: drawn to the
-        // middle itself, it was there before its time and crawled through the very moment of the hit.
-        auto EdgeY=[&](float When){const FGXStance Drawn2=StanceAt(Hold,When);return (Drawn2.Low+Drawn2.Frame.RotateVector(Offset)).Y;};
-        const double ToGo=EdgeY(Pass)-EdgeY(.57f);
-        const float Release=Bitten>=0?1-Back1:1.f;
-        const float Level=FMath::SmoothStep(.37f,.51f,Pass)*(1-FMath::SmoothStep(.67f,.86f,Pass))*Release;
-        const float Center=FMath::SmoothStep(.48f,.57f,Pass)*(1-FMath::SmoothStep(.57f,.69f,Pass))*Release;
-        Stance.Low.Z-=FMath::Clamp(Tip.Z,-14.,14.)*Level;
-        Stance.Low.Y-=FMath::Clamp(Tip.Y-ToGo,-12.,12.)*Center;
+        // Only what the edge is off its own way is put right, steps and breath and all. Drawn to the middle itself, it was there before
+        // its time and crawled through the very moment of the hit.
+        auto EdgeOf=[&](float When){const FGXStance Drawn2=StanceAt(Hold,When);return Drawn2.Low+Drawn2.Frame.RotateVector(Offset);};
+        const FVector OffWay=Tip-EdgeOf(Pass)+EdgeOf(.57f);
+        const float Center=FMath::SmoothStep(.42f,.57f,Pass)*(1-FMath::SmoothStep(.57f,.74f,Pass))*(Bitten>=0?1-Back1:1.f);
+        Stance.Low.Z-=FMath::Clamp(OffWay.Z,-14.,14.)*Center;
+        Stance.Low.Y-=FMath::Clamp(OffWay.Y,-12.,12.)*Center;
         if(Bitten>=0)
         {
             // The edge is fast in the wood and the rest of the axe is not: the hands run on a little, the shaft quivers, and then it is
@@ -497,15 +512,24 @@ void UGenesisSession::Anim(float Dt)
             const FVector Edge1=Stance.Low+Stance.Frame.RotateVector(Offset);
             const FGXTool& Kind=Tool(S->Held);
             const float Since=Bitten,Loose=1-FMath::SmoothStep(.0f,.45f,Away);
-            const float RunOn=3.6f*FMath::SmoothStep(0.f,.06f,Since)*(1-FMath::SmoothStep(Kind.Stop,Kind.Stop+Kind.Pull,Since));
-            const float Quiver=1.5f*FMath::Exp(-13*Since)*FMath::Sin(75*Since);
-            const float Work=3.2f*FMath::SmoothStep(Kind.Stop*.6f,Kind.Stop+Kind.Pull*.8f,Since)*Loose;
-            const FQuat Give1=FQuat(FVector::UpVector,FMath::DegreesToRadians(RunOn+Quiver))*FQuat(FVector::RightVector,FMath::DegreesToRadians(.6f*Quiver-Work));
+            const float RunOn=7.f*FMath::SmoothStep(0.f,.07f,Since)*(1-FMath::SmoothStep(Kind.Stop,Kind.Stop+.12f,Since));
+            const float Quiver=2.4f*FMath::Exp(-11*Since)*FMath::Sin(70*Since);
+            const float Work=8.f*FMath::SmoothStep(Kind.Stop,Kind.Stop+Kind.Pull*.85f,Since)*Loose; // the handle is a lever: it is pressed down to break the edge loose
+            const FQuat Give1=FQuat(FVector::UpVector,FMath::DegreesToRadians(RunOn+Quiver))*FQuat(FVector::RightVector,FMath::DegreesToRadians(.7f*Quiver-Work));
             Stance.Low=Edge1+Give1.RotateVector(Stance.Low-Edge1);Stance.Frame=Give1*Stance.Frame;
+            Stance.Low.X-=5*FMath::Sin(PI*FMath::Clamp(Away*1.6f,0.f,1.f)); // and comes out with a jerk, towards him
         }
     }
     const FVector Along=Stance.Frame.GetUpVector();
 	const FVector High=Two?Stance.Low+Along*(Stance.Upper-Hold.Lower):Stance.Low; // the right hand
+	// Only the picture moves with the body: the aim, and what the edge meets, are read from the camera itself.
+	if(bLeans){C->Camera->ClearAdditiveOffset();bLeans=false;}
+	if(bAxe&&Pending=="Chop"&&Action>0&&UWWUserSettings::Get()->bHeadBob)
+	{
+		FVector Turn1,Move1;BodyBehind(Progress,Bitten,Turn1,Move1);
+		C->Camera->AddAdditiveOffset(FTransform(FRotator(Turn1.X,Turn1.Y,Turn1.Z),Move1),0);
+		bLeans=true;
+	}
 	auto Show=[&](int I,bool Visible){
 		if(ViewParts[I]->IsVisible()!=Visible)ViewParts[I]->SetVisibility(Visible);
 		if(I<2&&Fingers[I]&&Fingers[I]->IsVisible()!=Visible)Fingers[I]->SetVisibility(Visible);

@@ -384,3 +384,12 @@ Our own drawing; colour from Poly Haven brown_mud_03 (CC0).
 
 - `BarlowCondensed-Medium/SemiBold/Bold.ttf`: Barlow Condensed (The Barlow Project Authors, https://github.com/jpt/barlow), SIL Open Font License 1.1. The licence lies beside the files and in `Content/Genesis/Licenses/THIRD_PARTY.txt`.
 - `Title.jpg`: a picture of our own game, the lighthouse at night. For the time being: a larger one without the hand and the HUD is to take its place.
+
+## Large generator: start, loop, stop (Tools/generator_audio.py, 2026-12-25)
+`Art/audio/real/Generator{Start,Loop,Stop}.flac` from the recordings in `Art/audio/src/generator`. Every one is CC0 1.0, read on its page on 2026-12-25; the hum of the mains is made in the script.
+- LoopFuelGen.flac: "G40-14-Diesel Engine", https://archive.org/details/GOLD_TAPE_40_Motors (USC / Sunset Editorial)
+- loop_generator_1.mp3: "Generator (loop)" by YCbCr, https://opengameart.org/content/generator-loop
+- fan_interval.wav: "(defect) motor loop" by qubodup, https://opengameart.org/content/defect-motor-loop
+- qubodup-edev.flac: "Electronic device loop" by qubodup, https://opengameart.org/content/electronic-device-loop
+- sfx100v2_*.ogg: "100 CC0 SFX #2" by rubberduck, https://opengameart.org/content/100-cc0-sfx-2
+- switch_01, slam_03, door_close_03.ogg: "100 CC0 SFX" by rubberduck, https://opengameart.org/content/100-cc0-sfx

@@ -30,7 +30,11 @@ def sign(at, yaw=0., size=9, kind='volt'): # a triangle of yellow with a black m
     else: beam([(-.05 * size, .36 * size), (-.03 * size, 0), (.03 * size, 0), (.05 * size, .36 * size)], .18, .26, S('ink')); box((.22, 0, -.1 * size), (.08, .08 * size, .08 * size), S('ink'))
     set_down(n, at, yaw)
 def tag(at, yaw=0., w=11, h=7): # the maker's plate
-    n = len(parts); soft(box((.1, 0, 0), (.3, w, h), S('alu')), .1); [box((.27, -w * .08 * (i % 2), h * (.26 - .19 * i)), (.06, w * (.78 - .16 * (i % 2)), h * .07), S('ink')) for i in range(4)]; [lathe((.2, y * w * .44, z * h * .4), [(.28, 0), (.2, .2)], S('steel'), 'x', 6) for y in (-1, 1) for z in (-1, 1)]; set_down(n, at, yaw)
+    n = len(parts); box((.2, 0, 0), (.5, w, h), S('nameplate')); r = random.Random(4)
+    for i in range(6): # engraved: words and figures no one can read from here
+        y = -w * .40
+        while y < w * (.34 if i % 2 else .2): d = w * r.uniform(.04, .13); box((.5, y + d / 2, h * (.32 - .13 * i)), (.2, d, h * (.075 if i == 0 else .04)), S('ink')); y += d + w * .02
+    [lathe((.2, y * w * .44, z * h * .4), [(.28, 0), (.2, .2)], S('steel'), 'x', 6) for y in (-1, 1) for z in (-1, 1)]; set_down(n, at, yaw)
 def slats(at, yaw, w, h, n=7, mat='dark'): # a vent of folded blades in a frame
     q = len(parts); box((.1, 0, 0), (.3, w, h), S('ink')); [box((.9, 0, -h / 2 + (i + .5) * h / n), (.25, w - 1.6, h / n * 1.1), S(mat), (0, -.75, 0)) for i in range(n)]
     for s in (-1, 1): box((.8, s * (w / 2), 0), (1.6, 1.2, h + 1.2), S(mat)); box((.8, 0, s * (h / 2)), (1.6, w, 1.2), S(mat))
@@ -77,7 +81,7 @@ def words(t, at, yaw, h, mat='ink'): # painted letters, h tall, looking along +X
     c = bpy.data.curves.new('t', 'FONT'); c.body = t; c.size = h * .0138; c.align_x = 'CENTER'; c.align_y = 'CENTER'; c.resolution_u = 6; o = bpy.data.objects.new('t', c); bpy.context.scene.collection.objects.link(o); bpy.context.view_layer.update()
     me = bpy.data.meshes.new_from_object(o); bpy.data.objects.remove(o); q = len(parts); mesh([(0, v.co.x * 100, v.co.y * 100) for v in me.vertices], [tuple(p.vertices) for p in me.polygons], S(mat)); set_down(q, at, yaw)
 def stop(at, yaw=0.): # the red button under a yellow collar
-    q = len(parts); soft(box((1.6, 0, 0), (3.2, 7, 7), S('yellow')), .4); lathe((3.2, 0, 0), [(1.5, 0), (1.5, 1), (2.6, 1.2), (2.6, 2), (1.6, 2.7)], S('red'), 'x', 14); set_down(q, at, yaw)
+    q = len(parts); soft(box((1.6, 0, 0), (3.2, 7, 7), S('yellow')), .4); lathe((3.2, 0, 0), [(1.5, 0), (1.5, 1), (2.45, 1.1), (2.6, 1.3), (2.6, 1.9), (2.3, 2.4), (1.5, 2.7), (.6, 2.8)], S('red'), 'x', 32); set_down(q, at, yaw)
 def gauge(at, yaw=0., r=4.4): q = len(parts); lathe((0, 0, 0), [(r, 0), (r, 2.6), (r * .9, 2.9), (r * .9, 2.5)], S('steel'), 'x', 20); lathe((2.4, 0, 0), [(r * .89, 0), (r * .89, .15)], S('white'), 'x', 20); box((2.7, r * .18, r * .18), (.12, r * .9, .35), S('ink'), (.8, 0, 0)); [box((2.62, r * .72 * cos(a), r * .72 * sin(a)), (.1, r * .16, .22), S('ink'), (a, 0, 0)) for a in [pi * (-.2 + .2 * i) for i in range(8)]]; set_down(q, at, yaw)
 
 # ---- the miner: a mast of angle steel over the hole, a head with two motors, a screw in its casing, a chute to the belt

@@ -115,9 +115,9 @@ void UGenesisSession::ChessStudy(const FString& File)
 	{
 		WWChess::Take(X.Table.Game,R);
 		const auto End=X.Table.Game.End();
-		const bool bBlack=X.Table.bBlack,bLost=X.bGaveUp||(End==WWChess::EEnd::Mate&&X.Table.Mine());
+		const bool bBlack=X.Table.bBlack,bBeaten=X.bGaveUp||(End==WWChess::EEnd::Mate&&X.Table.Mine());
 		(bBlack?R.White:R.Black)="Robot";(bBlack?R.Black:R.White)="Player";
-		R.Result=bLost?(bBlack?"1-0":"0-1"):End==WWChess::EEnd::Mate?(bBlack?"0-1":"1-0"):"1/2-1/2";
+		R.Result=bBeaten?(bBlack?"1-0":"0-1"):End==WWChess::EEnd::Mate?(bBlack?"0-1":"1-0"):"1/2-1/2";
 	}
 	else
 	{

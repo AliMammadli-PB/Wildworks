@@ -12,11 +12,13 @@ Look is mended besides: the first models turned the head alone, by 127 degrees o
 It prints the ground speed of every clip in cm/s at the size WWAnimal.cpp gives the kind: the numbers of Defs[] there. Needs numpy only."""
 import json, struct, sys
 import numpy as np
-from math import pi, sin, cos, atan2, acos, hypot, radians
+from math import pi, sin, cos, atan2, acos, hypot, radians, sqrt
 from pathlib import Path
 DIR = Path(__file__).resolve().parents[1] / 'genesis/animals'
 SIZE = dict(Stag=.33, Doe=.30, Fawn=.30 * .55, Goat=.27)   # WWAnimal.cpp: Scale
 FPS = 30
+HOCK = .28   # a hock never goes straight: this much bend stays in it
+GLIDE = .035   # how far the shoulder blade slides up under the weight, in leg lengths
 TURN, SHARE = .79, (.14, .66)   # how much is left of the look aside; where the chest and the neck stand when the head has turned by 1
 # seconds: one stride. far: how far it takes the animal, in leg lengths. duty: the share of it a foot is on the ground. at: when each foot comes down
 # (left hind, right hind, left fore, right fore). lift: how high the feet go, hind and fore. low: how much the body sinks, in leg lengths.
@@ -24,6 +26,8 @@ GAITS = dict(
     Walk=dict(seconds=1.13, far=1.28, duty=.64, at=(0., .5, .29, .79), lift=(.075, .095), low=.030),
     Trot=dict(seconds=.60, far=1.95, duty=.42, at=(0., .5, .5, 0.), lift=(.125, .155), low=.035),
     Run=dict(seconds=.4667, far=4.10, duty=.20, at=(0., .11, .58, .46), lift=(.21, .25), low=.075))
+
+def sink(a, way, L): return -.028 * L * min(1., max(0., -a) / .55) * np.array([.67 * way, .73, .15])   # as a row, in the head's own frame once it is multiplied by it
 
 # --- the file --------------------------------------------------------------------------------------------------------
 class Glb:
@@ -118,6 +122,12 @@ class Beast:
         else:                      # gathered at .9, stretched at .4; the head goes out and down as the fore feet land
             b.update(rise=.028 * C(1, .33) + .010 * C(2, .40), pitch=.075 * C(1, .26), bend=.15 * C(1, .92), neck=-.36 - .10 * C(1, .72), head=.26 + .05 * C(1, .72), ears=-.55)
         return b
+    def under(s, w):  # how far ahead of the hip the hind feet work: where the leg has to be pulled least, both as the foot comes down and as it leaves
+        def pulled(m):
+            most = 0.
+            for u in np.arange(24) / 24: s.pose(dict(w, mid=(m, w['mid'][1])), u); most = max(most, s.behind)
+            return most
+        return min(np.arange(w['mid'][0], -.121, -.02), key=lambda m: round(pulled(m), 3))
     def pose(s, w, t):
         T, R = {i: v.copy() for i, v in s.T.items()}, {i: v.copy() for i, v in s.R.items()}; b = s.body(w, t); n = s.id; L = s.leg; turn = {}
         P0, W0 = s.P0, s.W0; sway = roll(b['roll']) @ yaw(b['yaw'])
@@ -125,18 +135,21 @@ class Beast:
         turn['Backbone.002'] = pitch(b['pitch'] * .4 + b['neck']) @ yaw(-b['yaw'] * .4); turn['Head'] = pitch(b['neck'] + b['head'])
         W = {i: W0[i] for i in s.order}
         for k, m in turn.items(): W[n[k]] = m @ W0[n[k]]
-        for k in ('Head_L.001', 'Head_R.001'): W[n[k]] = turn['Head'] @ pitch(b['ears']) @ W0[n[k]]
+        for k in ('Head_L.001', 'Head_R.001'): W[n[k]] = turn['Head'] @ pitch(b['ears']) @ W0[n[k]]; T[n[k]] += sink(b['ears'], 1 if '_L' in k else -1, L) @ W0[n['Head']]   # an ear laid back goes deeper into the head, or daylight shows under it
+        if 'Jaw' in n: W[n['Jaw']] = turn['Head'] @ W0[n['Jaw']]   # the mouth stays shut
         def settle():
             for i in s.order: u = s.up.get(i); R[i] = W[i] if u is None else W[u].T @ W[i]
             return s.world(T, R)[0]
         # the middle of the trunk keeps its place over the ground, whichever way the back bends
         mid = lambda P: (P[n['Backleg_L']] + P[n['Backleg_R']] + P[n['Frontleg_L']] + P[n['Frontleg_R']]) / 4
-        P = settle(); hip = n['Hip']; T[hip] += W[s.up[hip]].T @ (mid(P0) + np.array([0, (b['rise'] - w['low']) * L, 0]) - mid(P)); P = settle(); s.short = 0.
+        P = settle(); hip = n['Hip']; T[hip] += W[s.up[hip]].T @ (mid(P0) + np.array([0, (b['rise'] - w['low']) * L, 0]) - mid(P)); P = settle(); s.short = s.behind = 0.
         for leg, at in zip(s.legs, w['at']):
             z, y, tip = s.foot(leg, w, (t - at) % 1); a, k, c = leg['b']; toe = leg['toe'] + np.array([0, y, z + w['mid'][leg['fore']] * L]); H = pitch(tip); heel = toe + H @ (P0[c] - leg['toe'])
             if leg['fore']: g = np.array([0, 0, .16 * z]); T[a] += W[s.up[a]].T @ g; P = settle()   # the shoulder blade glides with the leg
-            flat = lambda v: np.array([0, v[1], v[2]]); l1, l2 = np.linalg.norm(flat(P0[k] - P0[a])), np.linalg.norm(flat(P0[c] - P0[k])); v = flat(heel - P[a]); r = np.linalg.norm(v); most = (l1 + l2) * .9985
-            if r > most: T[a] += W[s.up[a]].T @ (v / r * (r - most)); s.short = max(s.short, (r - most) / L); P = settle(); v = flat(heel - P[a]); r = np.linalg.norm(v)
+            flat = lambda v: np.array([0, v[1], v[2]]); l1, l2 = np.linalg.norm(flat(P0[k] - P0[a])), np.linalg.norm(flat(P0[c] - P0[k])); v = flat(heel - P[a]); r = np.linalg.norm(v); most = (l1 + l2) * .9985 if leg['fore'] else sqrt(l1 * l1 + l2 * l2 + 2 * l1 * l2 * cos(HOCK))
+            if r > most: T[a] += W[s.up[a]].T @ (v / r * (r - most)); s.short = max(s.short, (r - most) / L); s.behind = max(s.behind, 0 if leg['fore'] else (r - most) / L); P = settle(); v = flat(heel - P[a]); r = np.linalg.norm(v)
+            if leg['fore']:   # and it slides up the ribs under the weight, so the wrist stays nearly straight while the foot stands
+                give = min(GLIDE * L, max(0., np.linalg.norm(flat(P0[c] - P0[a])) - r)) * (1 - ease(y / (.05 * L))); T[a] -= W[s.up[a]].T @ (v / r * give); P = settle(); v = flat(heel - P[a]); r = np.linalg.norm(v)
             q = acos(np.clip((l1 * l1 + r * r - l2 * l2) / (2 * l1 * r), -1, 1)) * (1 if leg['fore'] else -1); d = side(v) + q; knee = np.array([0, sin(d), cos(d)]) * l1
             W[a] = pitch(d - side(P0[k] - P0[a])) @ W0[a]; W[k] = pitch(side(v - knee) - side(P0[c] - P0[k])) @ W0[k]; W[c] = H @ W0[c]; P = settle()
         return T, R, P, W
@@ -167,7 +180,7 @@ class Beast:
     def write(s):
         s.look(); said = []; s.f.drop(list(GAITS)); s.clips = {}
         for name, w in GAITS.items():
-            w = dict(w, name=name, mid=dict(Walk=(.10, .02), Trot=(.10, .03), Run=(.14, .06))[name]); n = round(w['seconds'] * FPS); keys = [s.pose(w, i / n) + (s.short,) for i in range(n + 1)]; s.clips[name] = (w, keys)
+            w = dict(w, name=name, mid=dict(Walk=(.10, .02), Trot=(.10, .03), Run=(.14, .06))[name]); w['mid'] = s.under(w), w['mid'][1]; n = round(w['seconds'] * FPS); keys = [s.pose(w, i / n) + (s.short,) for i in range(n + 1)]; s.clips[name] = (w, keys)
             time = s.f.add([i / FPS for i in range(n + 1)]); a = dict(name=name, channels=[], samplers=[])
             for i in s.joints:
                 Q = np.array([quat(k[1][i]) for k in keys])

@@ -13,7 +13,7 @@ Run after beasts.py, hare.py, animals.py, fawn.py, goat.py and gaits.py, as ofte
 import sys, random
 import numpy as np
 from math import pi, sin, cos, atan2, acos, hypot, exp
-from gaits import Glb, mat, quat, pitch, roll, yaw, side, ease, DIR, FPS
+from gaits import Glb, mat, quat, pitch, roll, yaw, side, ease, sink, DIR, FPS
 SIZE = dict(Stag=.33, Doe=.30, Fawn=.165, Goat=.27, Wolf=1., Boar=1., Rabbit=.029, Hare=.029)   # WWAnimal.cpp: Scale
 PAWS = dict(trunk='Root', loin='Spine', chest='Chest', neck='Neck', head='Head', jaw='Jaw', ears=('Ear_L', 'Ear_R'), tail=('Tail1', 'Tail2', 'Tail3'), hind=('Thigh', 'Shank', 'Foot', 'HToe'), fore=('Upper', 'Fore', 'Hand', 'Toe'), blade='Shoulder')
 HOOVES = dict(trunk='Hip', loin='Backbone', chest='Backbone.001', neck='Backbone.002', head='Head', jaw=None, ears=('Head_L.001', 'Head_R.001'), tail=(), hind=('Backleg', '.001', '.002'), fore=('Frontleg', '.001', '.002'), blade=None)
@@ -128,7 +128,7 @@ class Animal:
         turn = {b['trunk']: B @ pitch(q('bend')), b['loin']: B @ pitch(-q('bend') * .25), b['chest']: B @ roll(q('croll')) @ yaw(q('cyaw')) @ pitch(q('chest') - q('bend') * .75), b['neck']: N @ yaw(q('cyaw') + q('nyaw')) @ pitch(q('chest') * st + q('neck')) @ roll(q('nroll')), b['head']: N @ yaw(q('cyaw') + q('nyaw') + q('hyaw')) @ pitch(q('chest') * st + q('neck') + q('head')) @ roll(q('nroll') + q('hroll'))}
         head = turn[b['head']]
         if b['jaw']: turn[b['jaw']] = head @ yaw(q('grind')) @ pitch(-q('jaw'))
-        for i, e in enumerate(b['ears']): a, o = q('ears', ((0, 0), (0, 0)))[i]; turn[e] = head @ yaw(o * (1, -1)[i]) @ pitch(a)
+        for i, e in enumerate(b['ears']): a, o = q('ears', ((0, 0), (0, 0)))[i]; turn[e] = head @ yaw(o * (1, -1)[i]) @ pitch(a); T[n[e]] = T[n[e]] + (0 if s.paws else sink(a, (1, -1)[i], L) @ s.W0[n[b['head']]])
         k = q('tail', 0.); k = k if isinstance(k, tuple) else (k, k * .5, k * .3); w = q('wag', 0.); w = w if isinstance(w, tuple) else (w * .6, w * 1.2, w * 1.8)
         for i, e in enumerate(b['tail']): turn[e] = turn[b['trunk']] @ yaw(w[i]) @ pitch(-sum(k[:i + 1]))
         for k, m in turn.items(): W[n[k]] = m @ s.W0[n[k]]
@@ -160,6 +160,8 @@ class Animal:
             u1, u2, v = s.P0[c[1]] - s.P0[c[0]], s.P0[c[2]] - s.P0[c[1]], heel - P[c[0]]; r = np.linalg.norm(v); most = (np.linalg.norm(u1) + np.linalg.norm(u2)) * .9985
             if r > most and q('slack'): v = v / r * most; r = most
             if r > most: s.short = max(s.short, (r - most) / L); s.why = (s.nodes[c[0]]['name'], round((r - most) / L, 3), round(z, 2), round(y, 2)); T[c[0]] = T[c[0]] + W[s.up[c[0]]].T @ (v / r * (r - most)); P = settle(); v = heel - P[c[0]]; r = np.linalg.norm(v)
+            if l['fore'] and not s.paws and not q('slack'):   # the shoulder blade slides up under the weight and the wrist stays nearly straight, as in gaits.py
+                give = min(.035 * L, max(0., np.linalg.norm(s.P0[c[2]] - s.P0[c[0]]) - r)) * (1 - ease(max(0., y) / .05)); T[c[0]] = T[c[0]] - W[s.up[c[0]]].T @ (v / r * give); P = settle(); v = heel - P[c[0]]; r = np.linalg.norm(v)
             s.near.append(r / max(1e-9, abs(np.linalg.norm(u1) - np.linalg.norm(u2))))
             # how far the knee bends from where it stands: |u1 + pitch(f) u2| = r, on the side it bends to already
             a, e = u1[1] * u2[1] + u1[2] * u2[2], u1[1] * u2[2] - u1[2] * u2[1]; m = hypot(a, e); g = acos(np.clip(((r * r - u1 @ u1 - u2 @ u2) / 2 - u1[0] * u2[0]) / m, -1, 1)); o = atan2(e, a); f = min((o + g, o - g), key=lambda f: abs((f + pi) % (2 * pi) - pi) + (0 if ((f - o + pi) % (2 * pi) - pi) * ((-o + pi) % (2 * pi) - pi) >= 0 else 9)); K = pitch(f)

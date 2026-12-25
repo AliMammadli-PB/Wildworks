@@ -13,8 +13,8 @@ ease = lambda x: np.clip(x, 0, 1) ** 2 * (3 - 2 * np.clip(x, 0, 1))
 LONG = {'Backbone.002': .74, **{f'{p}leg_{s}{j}': .80 for p in ('Back', 'Front') for s in 'LR' for j in ('', '.001', '.002')}}   # how much of a bone's length is left
 DROP = .57   # so much nearer the ground it stands
 
-def plain(tmp):  # the doe's skin and clips, every pose worked out bone by bone, so that bones may change their length afterwards
-    bpy.ops.wm.open_mainfile(filepath=str(ART / 'oga/doe/doe.blend'), use_scripts=False); arm = next(o for o in bpy.data.objects if o.type == 'ARMATURE'); old = picture('doe-body'), picture('doe-head')
+def plain(tmp, file='doe'):  # the doe's skin and clips, every pose worked out bone by bone, so that bones may change their length afterwards
+    bpy.ops.wm.open_mainfile(filepath=str(ART / f'oga/{file}/{file}.blend'), use_scripts=False); arm = next(o for o in bpy.data.objects if o.type == 'ARMATURE'); old = tuple(picture(q) for q in (('doe-body', 'doe-head') if file == 'doe' else ('body', 'head')))
     for o in list(bpy.data.objects):
         if o != arm and o.parent != arm: bpy.data.objects.remove(o)
     for o in [o for o in bpy.data.objects if o != arm]:

@@ -164,6 +164,8 @@ static const FWWTextRow TextRows[] = {
 	{ TEXT("Fullscreen"), TEXT("Tam ekran"), TEXT("Tam ekran") },
 	{ TEXT("Windowed"), TEXT("Pəncərədə"), TEXT("Pencereli") },
 	{ TEXT("Screen size"), TEXT("Ekran ölçüsü"), TEXT("Çözünürlük") },
+	{ TEXT("Advanced settings"), TEXT("Ətraflı ayarlar"), TEXT("Gelişmiş ayarlar") },
+	{ TEXT("Shows the rows that the game sets by itself: resolution scale, extra sharpness and adaptive resolution."), TEXT("Oyunun özü tənzimlədiyi sətirləri göstərir: render miqyası, əlavə kəskinlik və uyğunlaşan ölçü."), TEXT("Oyunun kendisinin ayarladığı satırları gösterir: çözünürlük ölçeği, ek keskinlik ve uyarlanan çözünürlük.") },
 	{ TEXT("Refresh rate (Hz)"), TEXT("Yenilənmə tezliyi (Hz)"), TEXT("Yenileme hızı (Hz)") },
 	{ TEXT("In a window the screen keeps the rate that Windows has set. Choose fullscreen first."), TEXT("Pəncərə rejimində ekran Windows-un seçdiyi Hz-də qalır. Əvvəl tam ekranı seç."), TEXT("Pencere modunda ekran Windows'un seçtiği Hz'de kalır. Önce tam ekranı seç.") },
 	{ TEXT("Fullscreen gives the game the whole screen, and you can still change windows at once."), TEXT("Tam ekran bütün ekranı oyuna verir, başqa pəncərəyə yenə dərhal keçə bilirsən."), TEXT("Tam ekran bütün ekranı oyuna verir, başka pencereye yine hemen geçebilirsin.") },

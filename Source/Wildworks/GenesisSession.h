@@ -148,7 +148,7 @@ public:
 	// ground is placed around Origin, and only once the pieces around the player have arrived (Populate).
 	FVector Origin=FVector::ZeroVector;
 	bool bPlaced=false, bDemo=false, bResumed=false;
-	float PlaceWait=0;
+	float PlaceWait=0, LoadShown=0; // LoadShown: the share on the loading screen, which never goes back
 	uint8 PlacementStage=0;
 	// Placed, but still behind the loading picture until it can be drawn without stops (GenesisReady.cpp).
 	bool bGetsReady=false;
@@ -755,6 +755,7 @@ public:
 	void DrawSettings(AWWHUD& H,float W,float K);
 	void LiveLook();
 	FString Played(float Seconds) const;
+	void DrawLoading(AWWHUD& H,float W,float K);
 	void DrawChoice(struct FGXPaint& P,const FBox2D& B,const FString& Says,bool On);
 	void DrawTaps(struct FGXPaint& P,float X,std::initializer_list<FGXTap> All);
 	bool TapClick(float X,float Y);

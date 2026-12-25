@@ -60,9 +60,11 @@ namespace
 	TArray<FGXRow> Laid(const TArray<FWWSettingRow>& Rows,int32 Page)
 	{
 		TArray<FGXRow> Out;
+		const bool bAll=UWWUserSettings::Get()->bAllRows;
+		auto Off=[&](int32 I) {return Rows[I].bFine&&!bAll;}; // left out: the game sets it by itself
 		int32 End=Page+1,Cards=0,Plain=0,Grouped=0;
 		bool bGroup=false;
-		for (;End<Rows.Num()&&!IsPage(Rows[End]);End++) {bGroup|=Rows[End].bGroup;if (Rows[End].bCard) Cards++;else (bGroup?Grouped:Plain)++;}
+		for (;End<Rows.Num()&&!IsPage(Rows[End]);End++) if (!Off(End)) {bGroup|=Rows[End].bGroup;if (Rows[End].bCard) Cards++;else (bGroup?Grouped:Plain)++;}
 		double Y=RowsY;
 		if (Cards)
 		{
@@ -73,7 +75,7 @@ namespace
 		if (!Grouped)
 		{
 			const double Step=FMath::Min(50.,(RowsEnd-Y)/FMath::Max(1,Plain));
-			for (int32 I=Page+1;I<End;I++) if (!Rows[I].bCard) {Out.Add({I,FBox2D(FVector2D(RowsX,Y),FVector2D(RowsX+RowsWide,Y+Step)),false});Y+=Step;}
+			for (int32 I=Page+1;I<End;I++) if (!Rows[I].bCard&&!Off(I)) {Out.Add({I,FBox2D(FVector2D(RowsX,Y),FVector2D(RowsX+RowsWide,Y+Step)),false});Y+=Step;}
 			return Out;
 		}
 		// Groups flow into two columns; the second begins with the group that passes the half.
@@ -88,6 +90,7 @@ namespace
 		double At=Y,X=RowsX;
 		for (int32 I=First;I<End;I++)
 		{
+			if (Off(I)) continue;
 			if (I==Break) {At=Y;X+=Wide+40;}
 			else if (Rows[I].bGroup&&I>First) At+=.3*Step;
 			Out.Add({I,FBox2D(FVector2D(X,At),FVector2D(X+Wide,At+Step)),true});At+=Step;

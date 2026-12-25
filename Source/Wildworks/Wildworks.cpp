@@ -9,7 +9,9 @@
 #include "WWSettings.h"
 #include "WWDiary.h"
 #include "Engine/Engine.h"
+#include "Engine/GameViewportClient.h"
 #include "Widgets/Layout/SBorder.h"
+#include "Widgets/Layout/SScaleBox.h"
 #include "Widgets/Text/STextBlock.h"
 #include "Widgets/SBoxPanel.h"
 #include "HAL/FileManager.h"
@@ -72,6 +74,7 @@ class FWildworksModule : public FDefaultGameModuleImpl
 			if (!IsMoviePlayerEnabled()) return;
 			const auto* Settings = GEngine ? Cast<UWWUserSettings>(GEngine->GetGameUserSettings()) : nullptr;
 			const int32 Language = FMath::Clamp(Settings ? Settings->Language : 0, 0, 2);
+			static const TCHAR* Says[] = { TEXT("Loading"), TEXT("Yüklənir"), TEXT("Yükleniyor") };
 			FLoadingScreenAttributes Screen;
 			Screen.bAutoCompleteWhenLoadingCompletes = true;
 			if(!Landscape.IsValid())Landscape.Reset(LoadObject<UTexture2D>(nullptr,TEXT("/Game/Genesis/UI/Rainforest.Rainforest")));
@@ -79,47 +82,32 @@ class FWildworksModule : public FDefaultGameModuleImpl
 			Back.SetResourceObject(Landscape.Get());
 			Mark.SetResourceObject(Emblem.Get());
 			Back.DrawAs=Mark.DrawAs=ESlateBrushDrawType::Image;
+			Back.ImageSize=FVector2f(1672,941); // the picture's own size: it fills the screen without being pulled out of shape
 			const FSlateBrush* White=FCoreStyle::Get().GetBrush("WhiteBrush");
 			const FLinearColor Bone=FLinearColor::FromSRGBColor(FColor(0xE6,0xEC,0xE8)),Ember=FLinearColor::FromSRGBColor(FColor(0xF2,0x8A,0x3C));
+			// Drawn on a sheet 1080 high that is stretched to the screen, whatever its size and the scale of Windows: UGenesisSession::DrawLoading goes on with the same picture, line for line.
+			const FIntPoint Size=GEngine&&GEngine->GameViewport&&GEngine->GameViewport->Viewport?GEngine->GameViewport->Viewport->GetSizeXY():FIntPoint::ZeroValue;
+			const float Wide=Size.X>0&&Size.Y>0?1080.f*Size.X/Size.Y:1920.f,Long=Wide-192;
+			const TSharedRef<SVerticalBox> Shade=SNew(SVerticalBox); // darker towards the foot
+			for (int32 N=1;N<=60;N++) Shade->AddSlot().FillHeight(1)[SNew(SBorder).BorderImage(White).BorderBackgroundColor(FLinearColor(.0018f,.0033f,.0052f,.88f*N/60))];
 			Screen.WidgetLoadingScreen = SNew(SOverlay)
-				+SOverlay::Slot()[SNew(SImage).Image(&Back)]
-				+SOverlay::Slot()[SNew(SBorder).BorderImage(White).BorderBackgroundColor(FLinearColor(.003f,.008f,.01f,.45f)).HAlign(HAlign_Center).VAlign(VAlign_Center)
+				+SOverlay::Slot()[SNew(SScaleBox).Stretch(EStretch::ScaleToFill)[SNew(SImage).Image(&Back)]]
+				+SOverlay::Slot()
 				[
-					SNew(SBox).WidthOverride(210).HeightOverride(210)[SNew(SImage).Image(&Mark).ColorAndOpacity_Lambda([](){
-						return FSlateColor(FLinearColor(1,1,1,.82f+.18f*FMath::Sin(FPlatformTime::Seconds()*2.8)));
-					})]
-				]]
-				// The bar: low and centred, wide enough to watch it fill.
-				+SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Bottom).Padding(0,0,0,86)
-				[
-					SNew(SBox).WidthOverride(980)
+					SNew(SScaleBox).Stretch(EStretch::ScaleToFit)
 					[
-						SNew(SVerticalBox)
-						+SVerticalBox::Slot().AutoHeight()
+						SNew(SBox).WidthOverride(Wide).HeightOverride(1080)
 						[
-							SNew(SHorizontalBox)
-							+SHorizontalBox::Slot().FillWidth(1)[SNew(STextBlock).Font(FCoreStyle::GetDefaultFontStyle("Bold",20)).ColorAndOpacity(Bone).Text_Lambda([Language]()
-							{
-								static const TCHAR* Stages[4][3]={
-									{TEXT("Opening the map file"),TEXT("Xəritə faylı açılır"),TEXT("Harita dosyası açılıyor")},
-									{TEXT("Laying out the regions of the world"),TEXT("Dünyanın bölgələri qurulur"),TEXT("Dünyanın bölgeleri kuruluyor")},
-									{TEXT("Loading cliffs, trees and plants"),TEXT("Qayalar, ağaclar və bitkilər yüklənir"),TEXT("Kayalar, ağaçlar ve bitkiler yükleniyor")},
-									{TEXT("Waking the world"),TEXT("Dünya oyuna hazırlanır"),TEXT("Dünya oyuna hazırlanıyor")}};
-								return FText::FromString(Stages[FMath::Clamp(WWStage.load(),0,3)][Language]);
-							})]
-							+SHorizontalBox::Slot().AutoWidth()[SNew(STextBlock).Font(FCoreStyle::GetDefaultFontStyle("Bold",24)).ColorAndOpacity(Ember).Text_Lambda([]()
+							SNew(SOverlay)
+							+SOverlay::Slot().VAlign(VAlign_Bottom)[SNew(SBox).HeightOverride(420)[Shade]]
+							+SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Top).Padding(96,892,0,0)[SNew(SBox).WidthOverride(84).HeightOverride(84)[SNew(SImage).Image(&Mark)]]
+							+SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Top).Padding(204,916,0,0)[SNew(SBox).HeightOverride(36).VAlign(VAlign_Center)[SNew(STextBlock).Font(FCoreStyle::GetDefaultFontStyle("Regular",18)).ColorAndOpacity(Bone).Text(FText::FromString(Says[Language]))]]
+							+SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Top).Padding(0,916,96,0)[SNew(SBox).HeightOverride(36).VAlign(VAlign_Center)[SNew(STextBlock).Font(FCoreStyle::GetDefaultFontStyle("Regular",18)).ColorAndOpacity(Bone).Text_Lambda([]()
 							{
 								return FText::FromString(FString::Printf(TEXT("%d %%"),FMath::RoundToInt(100*WWLoadShare())));
-							})]
-						]
-						+SVerticalBox::Slot().AutoHeight().Padding(0,12,0,0)
-						[
-							SNew(SBox).HeightOverride(8)
-							[
-								SNew(SOverlay)
-								+SOverlay::Slot()[SNew(SBorder).BorderImage(White).BorderBackgroundColor(FLinearColor::FromSRGBColor(FColor(0x18,0x24,0x2A)))]
-								+SOverlay::Slot().HAlign(HAlign_Left)[SNew(SBox).WidthOverride_Lambda([](){ return FOptionalSize(980*WWLoadShare()); })[SNew(SBorder).BorderImage(White).BorderBackgroundColor(Ember)]]
-							]
+							})]]
+							+SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Top).Padding(96,1000,0,0)[SNew(SBox).WidthOverride(Long).HeightOverride(4)[SNew(SBorder).BorderImage(White).BorderBackgroundColor(FLinearColor(1,1,1,.14f))]]
+							+SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Top).Padding(96,1000,0,0)[SNew(SBox).WidthOverride_Lambda([Long](){ return FOptionalSize(Long*WWLoadShare()); }).HeightOverride(4)[SNew(SBorder).BorderImage(White).BorderBackgroundColor(Ember)]]
 						]
 					]
 				];

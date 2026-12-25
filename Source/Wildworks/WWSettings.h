@@ -28,6 +28,7 @@ public:
 	UPROPERTY(config) bool bHeadBob = true;
 	UPROPERTY(config) bool bAnimalsAttack = true; // off: boars and stags run like a doe, wolves keep away at night too
 	UPROPERTY(config) bool bShowFPS = false;
+	UPROPERTY(config) bool bAllRows = false;    // the settings show also what the game sets by itself (FWWSettingRow::bFine)
 	UPROPERTY(config) bool bInvertY = false;    // the mouse pushed away looks down
 	UPROPERTY(config) bool bMotionBlur = false;
 	/** The picture's single touches. They stand over the quality groups, which set the same things in their own way (OwnTouches). */
@@ -153,6 +154,7 @@ struct FWWSettingRow
 	TFunction<float()> Get;            // a range only: where the value stands, 0..1
 	TFunction<void(float)> Set;        // a range only: put it there (applies at once; the menu saves when the drag ends)
 	bool bGroup = false;
+	bool bFine = false;                // only shown with bAllRows: the game sets it by itself
 	bool bCard = false;                // something that happens once and is shown as a card, side by side with its like
 	TFunction<int32()> Level;          // one of five steps, drawn as notches
 	TFunction<bool()> Switch;          // on or off

@@ -90,6 +90,28 @@ void UGenesisSession::Click(float X,float Y,float W)
 		Selected=-1;
 	}
 }
+// The same picture and line as while the map loads (Wildworks.cpp), which ends at 85 %. Nothing on it that a player has no use for: no counts and no names of what is being loaded.
+void UGenesisSession::DrawLoading(AWWHUD& H,float W,float K)
+{
+	using namespace GXC;
+	FGXPaint P(H,W,K);
+	if (Forest) P.Picture(Forest,FBox2D(FVector2D(0,0),FVector2D(W,1080)));else P.Box(0,0,W,1080,Hex(0x0B1114));
+	P.Down(0,W,660,1080,Hex(0x060A10,0),Hex(0x060A10,.88f));
+	if (Wolf) P.Picture(Wolf,FBox2D(FVector2D(96,892),FVector2D(180,976)));
+	int32 Total=0,Loaded=0;
+	for (const ULevelStreaming* Stream:C->GetWorld()->GetStreamingLevels()) if (Stream&&Stream->ShouldBeLoaded()) {++Total;Loaded+=Stream->IsLevelLoaded();}
+	const float Made=ReadyMost>0?1.f-float(ReadyLeft)/ReadyMost:0.f;
+	const float Now1=bOpens?.85f+.14f*(ReadyMost>0?Made:FMath::Min(ReadyCalm/12.f,1.f)):bGetsReady?.93f+.06f*FMath::Max(Made,ReadyWay/7.f)*(ReadyLeft>0?.6f:1.f):.85f+.08f*(Total>0?float(Loaded)/Total:FMath::Min(PlaceWait/1.5f,1.f));
+	LoadShown=FMath::Max(LoadShown,Now1);
+	P.Write(bGetsReady||bOpens?GX("Görüntü hazırlanır","Preparing the picture","Görüntü hazırlanıyor"):GX("Yüklənir","Loading","Yükleniyor"),204,934,24,Text);
+	P.Write(FString::Printf(TEXT("%d %%"),FMath::RoundToInt(100*LoadShown)),W-96,934,24,Text,nullptr,2);
+	P.Box(96,1000,W-192,4,FLinearColor(1,1,1,.14f));P.Box(96,1000,(W-192)*LoadShown,4,Copper);
+	const double Waited=(bGetsReady||bOpens)&&ReadyFrom>0?FPlatformTime::Seconds()-ReadyFrom:0;
+	if (Waited>5) P.Write(GX("İlk açılışda bir az uzun çəkir","The first time takes a little longer","İlk açılış biraz uzun sürer"),96,1040,18,Smoky);
+	if (Waited<=10) return;
+	const FString Skip=GX("Gözləmədən davam et","Go on without waiting","Beklemeden devam et");
+	P.Write(Skip,W-96,1040,18,Smoky,nullptr,2);P.Cap(TEXT("Enter"),W-108-P.Long(Skip,18),1040,true,28);
+}
 void UGenesisSession::Draw(AWWHUD& H,float W,float K)
 {
 	const FWWStep Step1(TEXT("the words on the screen"));
@@ -104,47 +126,10 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
 	if(C->Dive>0&&!C->Murk)Box(0,0,W,1080,FLinearColor(.006f,.05f,.055f,FMath::Min(.55f,C->Dive/14))); // the eye is under the water, and the picture of it is not there (Tools/under_fx.py)
 	if(!bPlaced||bGetsReady||bOpens||FParse::Param(FCommandLine::Get(),TEXT("gxloadpreview")))
 	{
-		// The streamed map is still arriving around the player: cover the half-built world.
-		const float T=C->GetWorld()->GetRealTimeSeconds();
-		const float Scale=FMath::Max(W/1672.f,1080.f/941.f)*(1.04f+.03f*FMath::Sin(.26f*T));
-		if(Forest)H.DrawTexture(Forest,(W-1672*Scale)*K/2,(1080-941*Scale)*K/2,1672*Scale*K,941*Scale*K,0,0,1,1);
-		Box(0,0,W,1080,Hex(0x071313,.28f));
-		const float EmblemSize=238+9*FMath::Sin(T*2.8f);
-  if(Wolf)H.DrawTexture(Wolf,(W-EmblemSize)*K*.5f,(970-EmblemSize)*K*.5f,EmblemSize*K,EmblemSize*K,0,0,1,1);
-  for(int I=0;I<8;I++){
-   const float Phase=I*PI/4+T*1.8f;
-   Box(W*.5f+146*FMath::Cos(Phase)-3,482+146*FMath::Sin(Phase),6,6,Hex(0xFFAF5A,(I+1)*.12f));
-  }
-		for(int I=0;I<44;I++)
-		{
-			const float A=FMath::Frac(I*.618f+T*(.03f+.001f*(I%13)));
-			Box(FMath::Fmod(I*173.f,W)+20*FMath::Sin(T+I),1080*(1-A),3,3,Hex(0xFFC47A,FMath::Sin(A*PI)));
-		}
-		int32 Total=0,Loaded=0;
-  for(const ULevelStreaming* Stream:C->GetWorld()->GetStreamingLevels())
-  {
-   if(!Stream||!Stream->ShouldBeLoaded())continue;
-   ++Total;
-   if(Stream->IsLevelLoaded())++Loaded;
-  }
-  // The same bar as the map load (Wildworks.cpp), which ends at 85 %: the ground around the player streams in, then
-  // the camp is furnished in one long frame.
-  const bool Arrived=Total>0?Loaded>=Total:PlaceWait>1.5f;
-  const bool bWaits=bGetsReady||bOpens; // for the picture
-  const float Share=bOpens?.85f+.14f*(ReadyMost>0?1.f-float(ReadyLeft)/ReadyMost:0.f):bGetsReady?.93f+.06f*FMath::Max(ReadyMost>0?1.f-float(ReadyLeft)/ReadyMost:0.f,ReadyWay/7.f)*(ReadyLeft>0?.6f:1.f):.85f+.08f*(Total>0?float(Loaded)/Total:FMath::Min(PlaceWait/1.5f,1.f));
-  const float Left=W*.5f-490;
-  Box(Left-24,884,1028,bWaits?156:110,Ink);
-  const double Waited=bWaits&&ReadyFrom>0?FPlatformTime::Seconds()-ReadyFrom:0;
-  if(Waited>6)Print(GX("Yeni kompüterdə və yeni versiyada bir dəfə uzun çəkir","It takes long once on a new computer and with a new version","Yeni bilgisayarda ve yeni sürümde bir kez uzun sürer")
-   +(Waited>10?GX("        Enter    Gözləmədən gir","        Enter    Go in at once","        Enter    Beklemeden gir"):FString()),Left,1002,Muted,.9f);
-  Print(bWaits?GX("Görüntü hazırlanır","Preparing graphics","Görüntü hazırlanıyor")+(ReadyLeft>0?FString::Printf(TEXT("   %d"),ReadyLeft):FString()):Arrived?GX("Ağaclar, daşlar və düşərgə yerləşdirilir","Placing trees, stones and the camp","Ağaçlar, taşlar ve kamp yerleştiriliyor")
-   :Total>0?FString::Printf(TEXT("%s   %d / %d"),*GX("Ətrafdakı ərazi gəlir","The land around you arrives","Çevredeki arazi geliyor"),Loaded,Total)
-   :GX("Ətrafdakı ərazi gəlir","The land around you arrives","Çevredeki arazi geliyor"),Left,902,Text,1.35f);
-  Print(FString::Printf(TEXT("%d %%"),FMath::RoundToInt(100*Share)),Left+900,898,Copper,1.6f);
-  Box(Left,950,980,22,Line);
-  Box(Left,950,980*Share,22,Copper);
+		DrawLoading(H,W,K); // the streamed map is still arriving, or its picture is not ready: cover the half-built world
 		return;
 	}
+	LoadShown=0;
 	if(bFilm){DrawFilm(H,W,K);return;}
 	if(bPhoto){DrawPhoto(H,W,K);return;}
 	if(DrawDead(H,W,K))return;

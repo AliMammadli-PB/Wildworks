@@ -620,6 +620,14 @@ void UWWUserSettings::Startup()
 		Calm([this] { ApplyResolutionSettings(false); });
 		SaveSettings();
 	}
+	// The game opens in full screen. Once for those who have it in a window: there the screen keeps Windows' own rate, and the settings showed none (a player's report, 0.9.5).
+	if (DefaultsVersion < 13 && GetFullscreenMode() == EWindowMode::Windowed && !FApp::IsUnattended() && !FParse::Param(FCommandLine::Get(), TEXT("windowed")))
+	{
+		SetFullscreenMode(EWindowMode::WindowedFullscreen);
+		SetScreenResolution(GetDesktopResolution());
+		Calm([this] { ApplyResolutionSettings(false); });
+		SaveSettings();
+	}
 	UseHz(); // first: how many frames are worth holding goes by it
 	if (DefaultsVersion < 1)
 	{
@@ -958,6 +966,7 @@ static void Describe(TArray<FWWSettingRow>& Rows)
 		{ TEXT("Extra sharpness"), TEXT("Draws more pixels than the screen has, so that far leaves and needles stay clean. For strong cards only."), 5, 3, 0 },
 		{ TEXT("FPS limit"), TEXT("The game never draws more frames than this. A lower number keeps the computer cooler and quieter."), 0, 0, 0 },
 		{ TEXT("VSync (lock to monitor Hz)"), TEXT("Shows a frame only when the screen is ready for it, so the picture never tears. The mouse may feel a little later."), 0, 0, 0 },
+		{ TEXT("Advanced settings"), TEXT("Shows the rows that the game sets by itself: resolution scale, extra sharpness and adaptive resolution."), 0, 0, 0 },
 		{ TEXT("Show FPS"), TEXT("Writes the frames per second at the upper right while you play."), 0, 0, 0 },
 		{ TEXT("Brightness"), TEXT("Lighter or darker for the whole picture. 50 is as the game was made."), 0, 0, 0 },
 		{ TEXT("DLSS"), TEXT("The card draws fewer pixels and rebuilds the rest. Quality looks almost the same and gives far more FPS."), 2, 2, 0 },
@@ -1211,6 +1220,9 @@ const TArray<FWWSettingRow>& WWSettingRows()
 	Add(TEXT("Adaptive resolution"),
 		[S] { return S()->AdaptiveFPS ? FString::Printf(TEXT("%d fps"), S()->AdaptiveFPS) : OnOff(false); },
 		[S, Saved](int32 D) { static const int32 Steps[] = { 0, 30, 45, 60, 90, 120 }; int32 At = 0; for (int32 i = 0; i < 6; ++i) if (Steps[i] == S()->AdaptiveFPS) At = i; S()->AdaptiveFPS = Steps[Wrap(At + D, 6)]; S()->Adapt(1000); Saved(); });
+
+	OnOffRow(TEXT("Advanced settings"), &UWWUserSettings::bAllRows);
+	for (FWWSettingRow& R : Rows) R.bFine = R.Label == TEXT("Resolution scale") || R.Label == TEXT("Extra sharpness") || R.Label == TEXT("Adaptive resolution");
 
 	Head(TEXT("GRAPHICS"));
 	Add(TEXT("Fit to this computer"), [] { return WWT(TEXT("press right arrow")); },

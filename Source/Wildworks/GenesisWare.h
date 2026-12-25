@@ -106,7 +106,7 @@ struct FGXWare
 	{
 		const bool bOver = Now > Most;
 		float At = X + P.Write(Word, X, Y, 18, GXC::Muted) + 8;
-		if (bEndless1) { P.Write(GX("limitsiz", "no limit", "sınırsız"), At, Y, 18, GXC::Text); return; }
+		if (bEndless1) { P.Write(Tr(TEXT("limitsiz"), TEXT("no limit"), TEXT("sınırsız")), At, Y, 18, GXC::Text); return; }
 		At += P.Write(FString::Printf(TEXT("%d / %d"), Now, Most), At, Y, 18, bOver ? GXC::Red : GXC::Text) + 20;
 		if (X + Wide - At > 40) Bar(At, Y - 5, X + Wide - At, 10, float(Now) / FMath::Max(1, Most), bOver ? GXC::Red : GXC::Copper);
 	}

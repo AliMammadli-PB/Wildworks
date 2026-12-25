@@ -184,6 +184,8 @@ private:
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> Dead; // dry twigs round the lower trunk; the first blow brings them down
 	void Strip(bool bLoud);
 	bool bMetMan = false; // this fall has already come down on the player
+	bool bLoose = false;  // off the hinge
+	void KickOff(const FVector& Up);
 	void Strike(const FVector& Up, float Dt);
 	bool bCracked = false, bSwept = false; // the branches have gone; the crown's long rush has been heard
 	float Rush = 0.f, Groan = 1.f; // how far the crown has swept since the air was last heard in it (cm), and the Up.Z the fibres last cried out at

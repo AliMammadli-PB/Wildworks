@@ -453,7 +453,7 @@ void AWWResourceNode::Tick(float Dt)
 		// The last fibres are a hinge: until it is seventy degrees over, the butt stays on the stump and the trunk turns
 		// about it under its own weight, so it comes down where it was sent. Left free from the start, a pole kicks its
 		// foot five metres back, takes another lane than the one picked for it and hangs in a neighbour for half a minute.
-		if (Up.Z > .34f && Landed < 0.f && Falling < 12.f)
+		if (!bLoose && Up.Z > .34f && Landed < 0.f && Falling < 12.f)
 		{
 			// It turns on the wood left at the back of the cut until the mouth has shut, and from there on the lip of the stump.
 			if (Closed > 0.f && Up.Z < FMath::Cos(Closed)) { Closed = 0.f; Pivot = Lip; ArmLocal = Body->GetComponentQuat().UnrotateVector(Body->GetComponentLocation() - Pivot); }
@@ -470,7 +470,16 @@ void AWWResourceNode::Tick(float Dt)
 		else if (!LooseTrunk() && Body->IsSimulatingPhysics())
 		{
 			const FVector Whirl = Body->GetPhysicsAngularVelocityInRadians();
+			if (!bLoose)
+			{
+				// Off the hinge it is a tree again and no even pole: its weight is in the thick end, and over a hollow that end goes down first.
+				bLoose = true;
+				const float Low = Body->GetScaledCapsuleHalfHeight() * .3f;
+				Body->SetCenterOfMass(FVector(0, 0, -Low));
+				Body->SetPhysicsLinearVelocity(Body->GetPhysicsLinearVelocity() - (Whirl ^ Up) * Low);
+			}
 			if (const float Roll = Whirl | Up; FMath::Abs(Roll) > .02f) Body->SetPhysicsAngularVelocityInRadians(Whirl - Up * (Roll * (1.f - FMath::Exp(-8.f * Dt))));
+			KickOff(Up);
 			if (Landed > 3.f) Body->SetLinearDamping(Landed); // a heavy one that still creeps downhill digs itself in
 			Surface();
 		}
@@ -533,7 +542,7 @@ void AWWResourceNode::OnRep_Spent()
 	{
 		Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision); // a falling tree does not block or get chopped
 		Shake = 0.f;
-		Falling = 0.f; Landed = -1.f; bCracked = false; Rush = 0.f; Groan = 1.f; bSwept = false; bMetMan = false;
+		Falling = 0.f; Landed = -1.f; bCracked = false; Rush = 0.f; Groan = 1.f; bSwept = false; bMetMan = false; bLoose = false;
 		Say(CrackSounds, GetActorLocation() + FVector(0, 0, 110), 1.4f, FMath::GetMappedRangeValueClamped(FVector2f(18.f, 95.f), FVector2f(1.08f, .7f), float(TrunkRadius * RestScale.X)), true); // the trunk cracks as it starts to go
 		SetActorTickEnabled(true);
 		return;
@@ -628,6 +637,19 @@ void AWWResourceNode::Harden()
 		P->SetCollisionResponseToChannel(ECC_Pawn, ECR_Block);
 		P->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
 	}
+}
+
+// The end of the trunk goes clear of the stump it came off. Nothing holds the two apart (Release), and it lay down inside its own stump.
+void AWWResourceNode::KickOff(const FVector& Up)
+{
+	if (!bStump || Cuts.IsEmpty()) return;
+	const FWWCut& Cut = Cuts[Main()];
+	const float Stout = Cut.At.A * GetActorScale3D().X;
+	const FVector Way = Up.GetSafeNormal2D(), Off = Body->GetComponentLocation() - Up * Body->GetScaledCapsuleHalfHeight() - GetActorTransform().TransformPosition(FVector(Cut.At));
+	const double Along = Off | Way, Short = Stout * 1.05 + 3. - Along;
+	if (Short <= 0. || Along < -3. * Stout || FMath::Abs(Off.X * Way.Y - Off.Y * Way.X) > Stout + Body->GetScaledCapsuleRadius() || Off.Z > Body->GetScaledCapsuleRadius()) return;
+	const FVector Flow = Body->GetPhysicsLinearVelocity();
+	if (const double Need = FMath::Clamp(Short * 5., 30., 260.) - (Flow | Way); Need > 0.) Body->SetPhysicsLinearVelocity(Flow + Way * Need);
 }
 
 // On a slow computer a frame is long, and the thin trunk's end is through the ground between one and the next: the ground is a skin with

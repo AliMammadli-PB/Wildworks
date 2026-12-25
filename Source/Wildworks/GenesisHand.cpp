@@ -119,6 +119,8 @@ struct FGXHand
 			if (G&&G->bReady&&!G->bGetsReady&&!G->bOpens&&(G->Title!=0)==(Order==TEXT("title"))) return true;
 			if (FPlatformTime::Seconds()-Asked<420) return false;
 			What+=TEXT(" ?? it never came");
+			WWNote(TEXT("HAND the %s never came in seven minutes%s"),*Order,bWhole?TEXT(": the walk ends here"):TEXT(""));
+			if (bWhole) FPlatformMisc::RequestExit(false);
 			return true;
 		}
 		if (Order==TEXT("quit")) {if (Frame==2) FPlatformMisc::RequestExit(false);return Frame>2;}

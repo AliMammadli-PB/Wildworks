@@ -1,6 +1,7 @@
 // Plans: what the player sets down without having all the materials. It stands there as a drawing, tells what it still needs,
 // takes it piece by piece, and is the real building as soon as the last piece is in.
 #include "GenesisSession.h"
+#include "GenesisCoop.h"
 #include "GenesisPaint.h"
 #include "WWCharacter.h"
 #include "WWHUD.h"
@@ -219,6 +220,7 @@ void UGenesisSession::PlotDrop(int32 I)
 {
 	if (Bears(S->Sites[I].U.Id)) {Feedback(GX("Əvvəlcə bunun üstündə duranları sök","First take down what stands on it","Önce bunun üstünde duranları sök"));return;}
 	const auto Back=S->Sites[I].Given;
+	if (auto& Co=FGXCoop::Get();Co.Two()&&!bGuest) Co.Buried.Add(S->Sites[I].U.Id,Back); // the friend may be taking it away in the same moment
 	if (SiteBodies[I].IsValid()) SiteBodies[I]->Destroy();
 	SiteBodies.RemoveAt(I);S->Sites.RemoveAt(I);
 	Plot=-1;

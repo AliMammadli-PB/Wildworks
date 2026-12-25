@@ -2,6 +2,7 @@
 #include "WWCharacter.h"
 #include "WWIsland.h"
 #include "GenesisSession.h"
+#include "GenesisCoop.h"
 #include "WWSettings.h"
 #include "WWSound.h"
 #include "WWStream.h"
@@ -83,7 +84,7 @@ void AWWAnimal::BeginPlay()
 	const FWWAnimalDef& D = Def(Kind);
 	bool bNew = true; // Tools/animals_import.py, with a coat of real hair; else the first models, whose names have no more than these clips
 	const auto* Isle = AWWIsland::Of(this);
-	const TCHAR* Of = Mother.IsValid() ? TEXT("fawn") : Kind == EWWAnimal::Rabbit && Isle && Isle->Biome(GetActorLocation()) == EWWBiome::Snow ? TEXT("hare") : D.Name; // up in the snow it is the white one
+	const TCHAR* Of = Mother.IsValid() || bYoung ? TEXT("fawn") : Kind == EWWAnimal::Rabbit && Isle && Isle->Biome(GetActorLocation()) == EWWBiome::Snow ? TEXT("hare") : D.Name; // up in the snow it is the white one
 	auto Asset = [&](const TCHAR* Suffix) { return bNew ? FString::Printf(TEXT("/Game/Genesis/Animals/%s/%s%s.%s%s"), Of, Of, Suffix, Of, Suffix)
 		: FString::Printf(TEXT("/Game/Props/%s/SkeletalMeshes/%s%s.%s%s"), Of, Of, Suffix, Of, Suffix); };
 	auto Clip = [&](const TCHAR* Suffix) { return LoadObject<UAnimationAsset>(nullptr, *Asset(Suffix), nullptr, LOAD_NoWarn | LOAD_Quiet); };
@@ -94,7 +95,7 @@ void AWWAnimal::BeginPlay()
 	{
 		Body->SetSkeletalMesh(Mesh);
 		Body->SetAnimInstanceClass(UWWBeastAnim::StaticClass());
-		bFawn = Mother.IsValid();
+		bFawn = Mother.IsValid() || bYoung;
 		Body->SetRelativeScale3D(FVector(D.Scale * (bFawn ? .55f : 1.f)));
 		// Whichever way the model was drawn, turn it so its head leads along the actor's +X.
 		const int32 Head = Mesh->GetRefSkeleton().FindBoneIndex("Head");
@@ -130,7 +131,8 @@ static bool GXAngry(const AActor* A)
 {
 	const APlayerController* PC = A->GetWorld()->GetFirstPlayerController();
 	const auto* Man = PC ? Cast<AWWCharacter>(PC->GetPawn()) : nullptr;
-	return UWWUserSettings::Get()->bAnimalsAttack && !(Man && Man->Genesis && Man->Genesis->S && Man->Genesis->S->Need() <= 0);
+	return UWWUserSettings::Get()->bAnimalsAttack && !(Man && Man->Genesis && Man->Genesis->S && (Man->Genesis->S->Mode == 1 || Man->Genesis->S->Ample()))
+		&& !(FGXCoop::Get().Two() && Man && Man->Genesis && Man->Genesis->IsModal()); // with two the world does not stop for an open menu, so the beasts wait
 }
 
 void AWWAnimal::Cry(const TArray<TObjectPtr<USoundBase>>& From, float Pitch)
@@ -210,7 +212,7 @@ void AWWAnimal::Alarm(FVector From)
 	const FVector Here = GetActorLocation();
 	for (TActorIterator<AWWAnimal> A(GetWorld()); A; ++A)
 	{
-		if (*A == this || A->bDead || A->bTame || A->bFleeing || A->Rage > 0.f || !(A->Kind == Kind || (Deer(A->Kind) && Deer(Kind))) || A->Kind == EWWAnimal::Wolf) continue;
+		if (*A == this || A->bDead || A->bTame || A->bEcho || A->bFleeing || A->Rage > 0.f || !(A->Kind == Kind || (Deer(A->Kind) && Deer(Kind))) || A->Kind == EWWAnimal::Wolf) continue;
 		const FVector There = A->GetActorLocation();
 		if (FVector::DistSquared2D(There, Here) > 2600.f * 2600.f) continue;
 		// Away from the danger, and with the others rather than each its own way.
@@ -233,6 +235,7 @@ bool AWWAnimal::Struck(FVector From)
 		return true;
 	}
 	Once(Ache);
+	Doing = uint8((Doing & ~3) + 4) | 2;
 	if (bBold && GXAngry(this))
 	{
 		bLunged = false;
@@ -304,8 +307,8 @@ void AWWAnimal::Lie(float Dt)
 	}
 	if (Limp == 1)
 	{
-		const float Since = Lying - WWLaidDown * Long;
-		if (Since < 1.5f) Stiffen(FMath::GetMappedRangeValueClamped(FVector2f(.3f, 1.3f), FVector2f(300.f, 70.f), Since)); // the last of its strength goes
+		const float Laid = Lying - WWLaidDown * Long;
+		if (Laid < 1.5f) Stiffen(FMath::GetMappedRangeValueClamped(FVector2f(.3f, 1.3f), FVector2f(300.f, 70.f), Laid)); // the last of its strength goes
 		float Most = 0.f;
 		for (const FBodyInstance* Part : Body->Bodies) if (Part && Part->IsValidBodyInstance()) Most = FMath::Max(Most, float(Part->GetUnrealWorldVelocity().Size()));
 		const FVector Centre = Body->Bounds.Origin;
@@ -325,17 +328,85 @@ void AWWAnimal::Lie(float Dt)
 		else
 		{
 			Quiet = Most < 6.f ? Quiet + Dt : 0.f;
-			if (Quiet > .6f || Since > 8.f) // a chain of bodies seldom goes to sleep by itself
+			if (Quiet > .6f || Laid > 8.f) // a chain of bodies seldom goes to sleep by itself
 			{
 				Limp = 2;
 				Body->bUpdateJointsFromAnimation = false; // it would be woken by every picture
 				Body->PutAllRigidBodiesToSleep();
-				UE_LOG(LogTemp, Display, TEXT("GENESIS %s lies still after %.1f s, %.0f cm from where it fell"), Def(Kind).Name, Since, FVector::Dist2D(Centre, GetActorLocation()));
+				UE_LOG(LogTemp, Display, TEXT("GENESIS %s lies still after %.1f s, %.0f cm from where it fell"), Def(Kind).Name, Laid, FVector::Dist2D(Centre, GetActorLocation()));
 			}
 		}
 	}
 	// It is not taken away before somebody's eyes, unless he stays to watch.
 	if (Lying > 90.f || (Lying > 25.f && !Body->WasRecentlyRendered(.5f))) Destroy();
+}
+// ---- two in one world
+void AWWAnimal::Lead(bool bOurs)
+{
+	if (bEcho != bOurs) return;
+	bEcho = !bOurs;
+	if (bOurs)
+	{
+		Since = FPlatformTime::Seconds();
+		Home = Goal = Last = GetActorLocation();
+		Wait = .3f; Pace = float(EchoGo.Size2D()); bFleeing = false; Rage = 0.f;
+		if (Pace > Def(Kind).Walk * 1.8f) { bFleeing = true; Wait = 0.f; Goal += EchoGo.GetSafeNormal2D() * 1200.f; } // it goes on running
+	}
+	else { EchoAt = GetActorLocation(); EchoLook = GetActorRotation(); EchoGo = FVector::ZeroVector; EchoTime = FPlatformTime::Seconds(); Shown = Doing; }
+}
+void AWWAnimal::Talk(FArchive& Ar)
+{
+	FVector3f At(GetActorLocation());
+	FRotator3f Look(GetActorRotation());
+	uint8 What = uint8(Kind), Bits = (bFawn ? 1 : 0) | (bBold ? 2 : 0) | (bDead ? 4 : 0), Hurts = uint8(Wounds);
+	int8 Nod = int8(FMath::Clamp(Look.Pitch, -90.f, 90.f)), Roll = int8(FMath::Clamp(Look.Roll, -90.f, 90.f));
+	Ar << What << Bits << Hurts << Doing << At << Look.Yaw << Nod << Roll;
+}
+AWWAnimal* AWWAnimal::Hear(UGenesisSession& G, FArchive& Ar, int32 Tag)
+{
+	FVector3f At;
+	float Yaw = 0;
+	uint8 What = 0, Bits = 0, Hurts = 0, Does = 0;
+	int8 Lean = 0, Roll = 0;
+	Ar << What << Bits << Hurts << Does << At << Yaw << Lean << Roll;
+	if (Ar.IsError() || What > uint8(EWWAnimal::Goat) || At.ContainsNaN() || !FMath::IsFinite(Yaw)) return nullptr;
+	const FVector Place(At);
+	const FRotator Look(Lean, Yaw, Roll);
+	AWWAnimal* A = nullptr;
+	for (const auto& B : G.Beasts) if (B.IsValid() && B->Tag == Tag) A = B.Get();
+	if (!A)
+	{
+		if (Bits & 4) return nullptr; // it fell before this player came near
+		A = G.Breed(EWWAnimal(What), Place, Yaw, nullptr, (Bits & 1) != 0);
+		if (!A) return nullptr;
+		A->Tag = Tag; A->bEcho = true; A->EchoAt = Place; A->Shown = Does;
+	}
+	if (!A->bEcho)
+	{
+		// Both lead it: they struck it in the same moment. The host's word counts, once it cannot be an old one any more.
+		if (!FGXCoop::Get().Guest() || FPlatformTime::Seconds() - A->Since < 2.5) return A;
+		A->Lead(false);
+	}
+	const double Now = FPlatformTime::Seconds(), Gap = Now - A->EchoTime;
+	A->EchoGo = Gap > .02 && Gap < 1 ? ((Place - A->EchoAt) / Gap).GetClampedToMaxSize(1500) : FVector::ZeroVector;
+	A->EchoAt = Place; A->EchoLook = Look; A->EchoTime = Now;
+	A->bBold = (Bits & 2) != 0; A->Wounds = Hurts; A->Doing = Does;
+	if (A->bDead) return A;
+	if (Bits & 4)
+	{
+		A->bDead = true;
+		A->Bulk->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		A->Cry(A->Yelps);
+		A->Body->Stop();
+		A->Once(A->Fall);
+	}
+	else if (Does != A->Shown)
+	{
+		A->Shown = Does;
+		if ((Does & 3) == 1) { A->Once(A->Strike); A->Cry(A->Snaps); }
+		else { A->Once(A->Ache); A->Cry(A->Yelps); }
+	}
+	return A;
 }
 
 void AWWAnimal::Tick(float Dt)
@@ -359,7 +430,14 @@ void AWWAnimal::Tick(float Dt)
 	const FWWAnimalDef& D = Def(Kind);
 	FVector Loc = GetActorLocation();
 
-	if (HasAuthority() && !bTame)
+	if (bEcho)
+	{
+		// It goes on the way it went until the next word of it, a tenth of a second later.
+		const FVector To = EchoAt + EchoGo * FMath::Min(FPlatformTime::Seconds() - EchoTime, .25);
+		Loc = FVector::DistSquared(Loc, To) > 900.f * 900.f ? To : FMath::VInterpTo(Loc, To, Dt, 9.f);
+		SetActorLocationAndRotation(Loc, FMath::RInterpTo(GetActorRotation(), EchoLook, Dt, 8.f));
+	}
+	else if (HasAuthority() && !bTame)
 	{
 		APawn* Foe = GetWorld()->GetFirstPlayerController() ? GetWorld()->GetFirstPlayerController()->GetPawn() : nullptr;
 		const float Gap = Foe ? FVector::Dist2D(Foe->GetActorLocation(), Loc) : 1.e6f;
@@ -385,12 +463,12 @@ void AWWAnimal::Tick(float Dt)
 			Wait = 0.f;
 			AWWCharacter* Man = Cast<AWWCharacter>(Foe);
 			// The jaws and the tusks come up as it arrives: the blow of the clip lands .45 s after its start.
-			if (!bLunged && Strike && Gap < 150.f + Pace * .4f) { bLunged = true; Once(Strike); Cry(Snaps); }
+			if (!bLunged && Strike && Gap < 150.f + Pace * .4f) { bLunged = true; Once(Strike); Cry(Snaps); Doing = uint8((Doing & ~3) + 4) | 1; }
 			FCollisionQueryParams Way(NAME_None, false, this);
 			if (Man) Way.AddIgnoredActor(Man);
 			const bool bMet = Man && Gap < 150.f && Pace > 250.f && FMath::Abs(Man->GetActorLocation().Z - Loc.Z) < 220.f
 				&& !GetWorld()->LineTraceTestByChannel(Loc + FVector(0, 0, 80), Man->GetActorLocation(), ECC_WorldStatic, Way); // antlers do not go through a wall
-			if (bMet) Man->Hurt(D.Blow, (Man->GetActorLocation() - Loc).GetSafeNormal2D() * D.Push + FVector(0, 0, D.Push * .42f), Loc, D.Name);
+			if (bMet && GXAngry(this)) Man->Hurt(D.Blow, (Man->GetActorLocation() - Loc).GetSafeNormal2D() * D.Push + FVector(0, 0, D.Push * .42f), Loc, D.Name);
 			if (bMet || Rage <= 0.f)
 			{
 				Rage = 0.f; Shy = Kind == EWWAnimal::Wolf ? 7.f : 25.f;

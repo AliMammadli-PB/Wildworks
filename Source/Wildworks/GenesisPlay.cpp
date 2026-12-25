@@ -1,4 +1,5 @@
 #include "GenesisSession.h"
+#include "GenesisCoop.h"
 #include "WWAnimal.h"
 #include "UnrealClient.h"
 #include "Engine/GameViewportClient.h"
@@ -27,7 +28,7 @@
 TArray<TObjectPtr<USoundBase>> WWLoadSounds(const TCHAR* Prefix, int32 Count);
 
 #define GXT(A,E,T) Tr(TEXT(A),TEXT(E),TEXT(T))
-bool UGenesisSession::IsModal() const {return bLedger||bChess||Dead>0||Title>0||C->bMenu||C->bPack||(C->bBuild&&Building.IsNone());}
+bool UGenesisSession::IsModal() const {return bLedger||bChess||Dead>0||Faint>0||Title>0||C->bMenu||C->bPack||(C->bBuild&&Building.IsNone());}
 void UGenesisSession::CycleTool()
 {
 	const bool Axe=C->Inventory->CountOf("Axe")>0,Pick=C->Inventory->CountOf("Pick")>0;
@@ -134,10 +135,12 @@ void UGenesisSession::Perform()
 		{
 			auto* Left=S->Drops.FindByPredicate([&](const FGXUnit& U){return U.Id==-P.Id;});
 			if (!Left) return;
+			if (auto& Co=FGXCoop::Get();Co.Two()&&!bGuest) Co.Buried.Add(P.Id,Left->Output);
 			Unload(Left->Output);
 			C->Sound(C->PickSounds,.9f);
 			if (!Left->Output.IsEmpty()) return; // Unload has said why
-			Self("bag");Feedback(GXT("Hər şeyin geri qayıtdı","You have your things back","Eşyaların geri döndü"));
+			if (const FString Who=WhoseBag(*Left);!Who.IsEmpty()) Feedback(GXT("Əşyaları səndədir: ","You carry the things of ","Eşyaları sende: ")+Who);
+			else {Self("bag");Feedback(GXT("Hər şeyin geri qayıtdı","You have your things back","Eşyaların geri döndü"));}
 			S->Drops.RemoveAll([&](const FGXUnit& U){return U.Id==-P.Id;});
 			P.Model->Destroy();Items.RemoveAt(I);Pickup=-1;
 			if (S->Seek=="Bag"&&!S->Drops.ContainsByPredicate([](const FGXUnit& U){return U.Kind=="Bag";})) S->Seek=NAME_None;
@@ -157,7 +160,11 @@ void UGenesisSession::Perform()
 		if (P.Id>0) S->Did(P.Kind,P.Count); // taking up again what one put down is not gathering
 		if(UGenesisSave::IsLoose(P.Id)){S->Lifted.Add(P.Id);S->LiftedAt.Add(S->Time);}
 		else if(P.Id>0)S->Collected.Add(P.Id);
-		else S->Drops.RemoveAll([&](const FGXUnit& U){return U.Id==-P.Id;});
+		else
+		{
+			S->Drops.RemoveAll([&](const FGXUnit& U){return U.Id==-P.Id;});
+			if (auto& Co=FGXCoop::Get();Co.Two()&&!bGuest) Co.Buried.Add(P.Id,TArray<FWWStack>{FWWStack{P.Kind,P.Count}});
+		}
 		// Leaves are stripped for fibre on the spot: fibre alone was too rare to make the first rope.
 		const int32 Strands=P.Id>0&&P.Kind=="Leaf"&&RoomFor("Fiber")>=2&&C->Inventory->Add("Fiber",2)?2:0;
 		Feedback(FString::Printf(TEXT("+%d   %s"),P.Count,*Name(P.Kind))+(Strands?FString::Printf(TEXT("      +%d   %s"),Strands,*Name("Fiber")):FString()));
@@ -357,6 +364,7 @@ void UGenesisSession::Bite(const FHitResult& H,FVector Way,float Progress)
 		Halt=T.Stop; Bitten=0; // the wrong tool glances off; it does not pass through
 		return;
 	}
+	FGXCoop::Get().Blow(A->GetActorLocation(),H.ImpactPoint,C->GetActorLocation());
 	const int32 More=Extra(A->Given()),Got=A->Given()+More;
 	if(More>0)C->Inventory->Add(A->Item,More);
 	if(Got>0)S->Did(A->Item,Got);
@@ -523,6 +531,7 @@ void UGenesisSession::DropItem(int32 N)
 }
 void UGenesisSession::Option(int32 N)
 {
+	if (auto& Co=FGXCoop::Get();Co.Asks()&&N<2&&!C->bMenu) {Co.Answer(N==0);return;}
 	if (!bReady||bFilm||Intro>0||Sleep>0||Title||C->bMenu||Action>0||bPhoto||!Alive())return;
 	if(bLedger){if(N<2&&S->OpenGift()>=0)TakeGift(N);else Speak(N);return;}
 	if(bAsk){if(N<2)Choose(N);return;}
@@ -592,6 +601,7 @@ void UGenesisSession::Command(int32 Key)
 	if(!bReady)return;
 	if (bFilm) return; // it has its own way out: any key, held
 	if (ChessKey(Key)) return;
+	if (bLobby && Key!=20 && LobbyKey(Key)) return;
 	if (Title && !C->bMenu && Key!=20) { TitleKey(Key); return; }
 	if (bSlots && Key!=20) { SlotKey(Key); return; }
 	if (C->bMenu && Key!=20 && Intro<=0 && MenuKey(Key)) return;
@@ -600,7 +610,9 @@ void UGenesisSession::Command(int32 Key)
 	if (DarkFor>0) return;
 	if (TrackKey(Key)||ShoreKey(Key)) return;
 	if(Sleep>0||Waking>0)return;
+	if(Faint>0){if(Key==9){bLost=true;Faint=0;Die(FaintBy);}return;}
 	if(Dead>0&&Key!=20){DeadKey(Key);return;}
+	if(Key==1&&ByFallen())return; // the hands go to the friend first
 	if(PhotoKey(Key))return;
 	if(NoteKey(Key))return;
 	if(MapKey(Key))return;
@@ -634,12 +646,23 @@ void UGenesisSession::Command(int32 Key)
 		Self("first.save");
 		const bool bKept=SavePoint();
 		Save();Snap();
-		Feedback(NoSave?GXT("Sınaq rejimi","Test mode","Deneme modu"):!bKept?GXT("Saxlanıldı. Ölsən, əvvəl saxladığın yerdə doğulacaqsan","Saved. If you die, you come back to where you saved before","Kaydedildi. Ölürsen daha önce kaydettiğin yerde doğacaksın")
+		Feedback(NoSave&&!bGuest?GXT("Sınaq rejimi","Test mode","Deneme modu"):!bKept?GXT("Saxlanıldı. Ölsən, əvvəl saxladığın yerdə doğulacaqsan","Saved. If you die, you come back to where you saved before","Kaydedildi. Ölürsen daha önce kaydettiğin yerde doğacaksın")
 			:Aboard||C->bSwim?GXT("Saxlanıldı. Ölsən, axırıncı dəfə durduğun quruda doğulacaqsan","Saved. If you die, you come back to where you last stood on land","Kaydedildi. Ölürsen en son bastığın karada doğacaksın")
 			:GXT("Saxlanıldı. Ölsən, bu yerdə doğulacaqsan","Saved. If you die, you come back here","Kaydedildi. Ölürsen burada doğacaksın"));
 		return;
 	}
 	if(Key==14){ShowFPS=!ShowFPS;return;}
+	if(Key==27)
+	{
+		if(!IsModal()&&FGXCoop::Get().Two())
+		{
+			const FVector Eye=C->Camera->GetComponentLocation(),Way=C->Camera->GetForwardVector();
+			FHitResult Hit;FCollisionQueryParams Q(NAME_None,false,C);
+			if(C->GetWorld()->LineTraceSingleByChannel(Hit,Eye,Eye+Way*60000,ECC_Visibility,Q)){FGXCoop::Get().Point(Hit.ImpactPoint+FVector(0,0,20));C->Sound(C->UiMove,.6f);}
+		}
+		return;
+	}
+	if(Key==9&&!IsModal()&&!C->bBuild&&FGXCoop::Get().Two()){FGXCoop::Get().Write();return;}
 	if(Key==7 && TestWeather) {Weather=(Weather+1)%5;return;}
 	if(Key==20 && IsModal())
 	{
@@ -664,7 +687,7 @@ void UGenesisSession::Command(int32 Key)
 		C->BuildPick=-1; Building=NAME_None;StartId=0;
 		if(Preview.IsValid())Preview->Destroy();
 		Preview.Reset(); Page=0; Selected=-1;BagPage=0;ShowSuit=false;ChestOpen=0;
-		if(Menu){Save();Snap();bSettings=false;PauseRow=0;}
+		if(Menu){Save();Snap();bSettings=bLobby=false;PauseRow=0;}
 		if(!Title&&Key==15)
 		{
 			if(auto* PC=Cast<APlayerController>(C->GetController()))
@@ -673,7 +696,7 @@ void UGenesisSession::Command(int32 Key)
 				if(Menu)PC->SetInputMode(FInputModeGameAndUI().SetHideCursorDuringCapture(false));
 				else PC->SetInputMode(FInputModeGameOnly().SetConsumeCaptureMouseDown(false)); // the click that brings the window back is a blow too
 			}
-			UGameplayStatics::SetGamePaused(C,Menu);
+			UGameplayStatics::SetGamePaused(C,FGXCoop::Get().Two()?FGXCoop::Get().bBreak:Menu); // with a friend in it the world goes on
 		}
 		return;
 	}
@@ -817,7 +840,7 @@ void UGenesisSession::Listen()
 		else if(VH&&WWMouse(PC,X,Y))DragBar(X*1080/VH,VW*1080.f/VH);
 	}
 }
-void UGenesisSession::Checkpoint() {if(!Title){Discover();Orders();}}
+void UGenesisSession::Checkpoint() {if(!Title&&!bGuest){Discover();Orders();}} // a guest hears of a new era from the host
 static bool GXClicked=false; // once per run: a click that loads a map must not click again in the new map
 void UGenesisSession::Tick(float Dt)
 {
@@ -915,9 +938,9 @@ void UGenesisSession::Tick(float Dt)
 			const FQuat Turn=Box->GetComponentQuat();
 			FVector At=Box->GetComponentLocation();
 			A->SetActorLocationAndRotation(At-Turn.RotateVector(Middle),Turn);
-			const bool bLost=At.ContainsNaN()||At.Z<FMath::Min(T.To.Z,T.From.Z)-500||FVector::Dist2D(At,T.To)>700;
-			if(!bLost&&T.Way<6&&(T.Way<.4f||(Box->RigidBodyIsAwake()&&(Flow.Size()>5||Whirl.Size()>.25))))continue;
-			if(bLost){A->SetActorLocationAndRotation(T.To,T.Turn);At=T.To;}
+			const bool bAway=At.ContainsNaN()||At.Z<FMath::Min(T.To.Z,T.From.Z)-500||FVector::Dist2D(At,T.To)>700;
+			if(!bAway&&T.Way<6&&(T.Way<.4f||(Box->RigidBodyIsAwake()&&(Flow.Size()>5||Whirl.Size()>.25))))continue;
+			if(bAway){A->SetActorLocationAndRotation(T.To,T.Turn);At=T.To;}
 			else
 			{
 				// The stand-in rests on the simple shape of what is under it; the eye sees the real one.
@@ -989,6 +1012,7 @@ void UGenesisSession::Tick(float Dt)
 		// The world turns slowly behind the menu.
 		PC->SetControlRotation(FRotator(-3,PC->GetControlRotation().Yaw+Dt*2.2f,0));
 		ToastTime-=Dt; S->Time+=Dt*.2f; WeatherTick(Dt);
+		if (static FString Where;Where.IsEmpty()&&FParse::Value(FCommandLine::Get(),TEXT("gxcoopjoin="),Where)) FGXCoop::Get().Call(Where); // dev: joins that friend at once, as if the address had been typed
 		if (bPlaced&&Title&&FParse::Param(FCommandLine::Get(),TEXT("gxclick"))) Play(0,!LastSlot(),LastSlot()?LastSlot():FMath::Max(1,FreeSlot())); // dev: as if Continue (or New game, with no save) was clicked
 		return;
 	}
@@ -1097,11 +1121,12 @@ void UGenesisSession::Tick(float Dt)
 	if(!bFilm&&!bReturn&&DarkFor<=0)ToastTime-=Dt;
 	Voice-=Dt;TalkTick(Dt);
 	ChessTick(Dt);
-	if(!C->bMenu)
+	if(!C->bMenu||FGXCoop::Get().Two())
 	{
 		S->Time+=Dt;
 		Acc+=Dt;
-		while (Acc>=.1f){Acc-=.1f; S->Simulate(.1f);UpdateVisuals();Checkpoint();}
+		auto& Co=FGXCoop::Get();
+		while (Acc>=.1f){Acc-=.1f;Co.Gather();S->Simulate(.1f);Co.Settle();UpdateVisuals();Checkpoint();}
 		Ride(Dt);
 		EraShow-=Dt;
 		if((MeterClock+=Dt)>=1)
@@ -1134,6 +1159,12 @@ void UGenesisSession::Tick(float Dt)
 		}
 	}
 	bool HoldMine=PC->IsInputKeyDown(WWKey("Take")), HoldUse=PC->IsInputKeyDown(WWKey("Strike"));
+	if(ByFallen())
+	{
+		Lifting=HoldMine?Lifting+Dt:0;HoldMine=false;
+		if(Lifting>=4){Lifting=0;FGXCoop::Get().Raise();}
+	}
+	else Lifting=0;
 #if !UE_BUILD_SHIPPING
 	// dev: -gxplaytest plays the three hold-and-chain features through the same lines the keys go through, and writes what
 	// happened to the log: E held over loose things, the left button held at a tree, then a run of slides and jumps.
@@ -1307,10 +1338,10 @@ void UGenesisSession::Tick(float Dt)
 	Tales(Dt);
 	Hum(Dt);
 	RestTick(Dt);
-	Anim(Dt); WeatherTick(Dt);
+	Anim(Dt); MateTick(Dt); CoopPlay(Dt); WeatherTick(Dt);
 	if (bScout||ScoutBody.IsValid()) ScoutTick(Dt);
 	PhotoTick();
-	if(!C->bMenu)DeadTick(Dt); // after the pose: it moves the eye
+	if(!C->bMenu||FGXCoop::Get().Two())DeadTick(Dt); // after the pose: it moves the eye
 	Strike(); // after the pose: the edge is where it was just drawn
 	// The button held swings again as each blow ends; a click during a blow is kept for a quarter second. Neither
 	// survives a menu, the pack, building or a change of tool.

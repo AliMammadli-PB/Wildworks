@@ -7,6 +7,7 @@
 #include "Algo/AnyOf.h"
 #include "Containers/Ticker.h"
 #include "GenesisSession.h"
+#include "GenesisCoop.h"
 #include "WWGameMode.h"
 #include "WWGameState.h"
 #include "WWMachine.h"
@@ -1156,6 +1157,7 @@ void AWWCharacter::SetupPlayerInputComponent(UInputComponent* Input)
 	Key(EKeys::Y, &AWWCharacter::FieldKey, 8);
 	Key(EKeys::Enter, &AWWCharacter::FieldKey, 9);
 	Key(EKeys::RightMouseButton, &AWWCharacter::FieldKey, 10);
+	Key(EKeys::MiddleMouseButton, &AWWCharacter::FieldKey, 27); // two in one world: "there"
 	Key(EKeys::MouseScrollUp, &AWWCharacter::FieldKey, 11);
 	Key(EKeys::MouseScrollDown, &AWWCharacter::FieldKey, 12);
 	Key(EKeys::Escape, &AWWCharacter::ToggleMenu);
@@ -1347,8 +1349,16 @@ void AWWCharacter::TurnGhost() { if (Genesis) { Genesis->Command(18); return; } 
 // A one-line text box in the middle of the screen: Enter sends, Esc cancels.
 void AWWCharacter::OpenReport()
 {
+	if (bReporting) return;
+	OpenBox(WWT(TEXT("What went wrong? Type it here and press Enter")), ReportDraft, [this](const FString& Text) { SendReport(Text); });
+	BoxTitle.Reset();
+}
+
+void AWWCharacter::OpenBox(const FString& Hint, const FString& Was, TFunction<void(const FString&)> Done)
+{
 	APlayerController* PC = Cast<APlayerController>(GetController());
 	if (bReporting || !PC || !GEngine->GameViewport) return;
+	BoxTitle = Hint;
 	TSharedPtr<SEditableTextBox> Box;
 	ReportWidget = SNew(SBox).HAlign(HAlign_Center).VAlign(VAlign_Center)
 	[
@@ -1356,11 +1366,10 @@ void AWWCharacter::OpenReport()
 		[
 			SAssignNew(Box, SEditableTextBox)
 			.Font(FCoreStyle::GetDefaultFontStyle("Regular", 16))
-			.Text(FText::FromString(ReportDraft))
-			.HintText(FText::FromString(WWT(TEXT("What went wrong? Type it here and press Enter"))))
-			.OnTextCommitted_Lambda([this](const FText& T, ETextCommit::Type How)
+			.HintText(FText::FromString(Hint)).Text(FText::FromString(Was)).SelectAllTextWhenFocused(true)
+			.OnTextCommitted_Lambda([this, Done](const FText& T, ETextCommit::Type How)
 			{
-				if (How == ETextCommit::OnEnter && !T.ToString().TrimStartAndEnd().IsEmpty()) SendReport(T.ToString());
+				if (How == ETextCommit::OnEnter && !T.ToString().TrimStartAndEnd().IsEmpty()) Done(T.ToString().TrimStartAndEnd());
 				if (How == ETextCommit::OnEnter || How == ETextCommit::OnCleared) CloseReport();
 			})
 		]
@@ -1431,7 +1440,7 @@ void AWWCharacter::SendReport(const FString& Text)
 void AWWCharacter::MenuNav(int32 Rows, int32 Dir)
 {
 	if (!WWKeyWait.IsNone()) return;
-	if (Genesis) { Genesis->Command(Rows ? (Rows>0 ? 12:11) : (Dir>0 ? 3 : bMenu && !Genesis->bSlots ? 30 : 10)); return; } // 10 is the right mouse button too, and that goes back in a menu
+	if (Genesis) { Genesis->Command(Rows ? (Rows>0 ? 12:11) : (Dir>0 ? 3 : (bMenu || Genesis->bLobby) && !Genesis->bSlots ? 30 : 10)); return; } // 10 is the right mouse button too, and that goes back in a menu
 	if (!bMenu) return;
 	const TArray<FWWSettingRow>& All = WWSettingRows();
 	for (int32 i = 0; Rows && i < All.Num(); ++i) // step over section headings
@@ -1540,6 +1549,6 @@ void AWWCharacter::FieldKey(int32 Value)
 
 void AWWCharacter::EndPlay(const EEndPlayReason::Type Reason)
 {
-	if (Genesis) Genesis->Save(true);
+	if (Genesis) { Genesis->Save(true); FGXCoop::Get().Closing(Genesis); }
 	Super::EndPlay(Reason);
 }

@@ -16,6 +16,7 @@
 #include "Components/StaticMeshComponent.h"
 #include "Kismet/GameplayStatics.h"
 #include "Net/UnrealNetwork.h"
+#include "PhysicalMaterials/PhysicalMaterial.h"
 #include "Sound/SoundBase.h"
 #include "TimerManager.h"
 
@@ -480,6 +481,7 @@ void AWWResourceNode::Tick(float Dt)
 			}
 			if (const float Roll = Whirl | Up; FMath::Abs(Roll) > .02f) Body->SetPhysicsAngularVelocityInRadians(Whirl - Up * (Roll * (1.f - FMath::Exp(-8.f * Dt))));
 			KickOff(Up);
+			Cushion(Up, Dt);
 			if (Landed > 3.f) Body->SetLinearDamping(Landed); // a heavy one that still creeps downhill digs itself in
 			Surface();
 		}
@@ -639,6 +641,41 @@ void AWWResourceNode::Harden()
 	}
 }
 
+UPhysicalMaterial* WWDull(UObject* Of, float Friction, float Bounce)
+{
+	auto* Stuff = NewObject<UPhysicalMaterial>(Of);
+	Stuff->Friction = Stuff->StaticFriction = Friction;
+	Stuff->Restitution = Bounce;
+	Stuff->bOverrideRestitutionCombineMode = true;
+	Stuff->RestitutionCombineMode = EFrictionCombineMode::Min; // whatever it falls on
+	return Stuff;
+}
+
+// The crown comes down before the wood does: its branches bend and break, and take speed out of the fall over the last half metre or so.
+// They only slow it and never push it up, so the trunk still ends on the ground and does not hang over it.
+void AWWResourceNode::Cushion(const FVector& Up, float Dt)
+{
+	const auto* Game = Watcher();
+	if (!Game || !FullMesh || Up.Z > .5f || Landed > 1.5f) return;
+	const FVector Wide = FullMesh->GetBounds().BoxExtent * RestScale;
+	const float Deep = FMath::Min(float(FMath::Min(Wide.X, Wide.Y)) * .35f, 90.f); // of the crown, below the trunk
+	if (Deep < 20.f) return; // a bare pole
+	const float Fresh = 1.f - FMath::Max(Landed, 0.f) / 1.5f; // broken, they hold nothing any more
+	for (const float Far : { .45f, .75f })
+	{
+		const FVector At = Body->GetComponentLocation() + Up * Far * Body->GetScaledCapsuleHalfHeight();
+		const double Floor = Game->Land(At).Z, Gap = At.Z - Body->GetScaledCapsuleRadius() - Floor;
+		if (Floor < -1000000. || Gap > Deep) continue;
+		const float Press = FMath::Clamp(1.f - float(Gap) / Deep, 0.f, 1.f);
+		const double Down = -Body->GetPhysicsLinearVelocityAtPoint(At).Z;
+		if (Down <= 0.) continue;
+		// Half way through the branches at speed: that is the landing, also where the trunk itself is now set down too softly to be heard.
+		if (Landed < 0.f && Press > .5f && Down > 200.) Thud();
+		// .3 of its weight at each of the two places: a push out here turns the trunk as well, and more than that could throw it back.
+		Body->AddImpulseAtLocation(FVector(0, 0, Body->GetMass() * .3 * Down * (1. - FMath::Exp(-9.f * Press * Fresh * Dt))), At);
+	}
+}
+
 // The end of the trunk goes clear of the stump it came off. Nothing holds the two apart (Release), and it lay down inside its own stump.
 void AWWResourceNode::KickOff(const FVector& Up)
 {
@@ -764,6 +801,7 @@ void AWWResourceNode::Release()
 		// Nothing makes a falling trunk turn faster than its own weight does: at most by the root of 3 g / its length, and a little for a knock.
 		Body->SetPhysicsMaxAngularVelocityInRadians(FMath::Max(2.f, 1.5f * FMath::Sqrt(3.f * 980.f / (2.f * Half))));
 	}
+	if (!LooseTrunk()) Body->SetPhysMaterialOverride(WWDull(this, .9f, .03f));
 	Body->SetSimulatePhysics(true);
 	// The weight of green softwood, about 0.8 g a cubic centimetre, for a cone as tall and as thick as this trunk.
 	Body->SetMassOverrideInKg(NAME_None, FMath::Clamp(.0008f * PI * Thick * Thick * Half * 2.f / 3.f, 60.f, 9000.f));

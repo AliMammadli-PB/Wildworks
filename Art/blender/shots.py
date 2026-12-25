@@ -34,7 +34,7 @@ def stage(glb, sky, back, floor, W, H, N): # the machine on its concrete, the sk
     for o in [o for o in bpy.data.objects if o.type == 'MESH']:
         for m in o.data.materials:
             if m and 'Glow' in m.name: b = m.node_tree.nodes['Principled BSDF']; b.inputs['Emission Strength'].default_value = 3.
-            elif m and 'grained' not in m and len(o.data.uv_layers) > 1 and o.data.color_attributes: m['grained'] = 1; grained(m, o)
+            elif m and 'grained' not in m and any(n.type == 'TEX_IMAGE' and n.image and n.image.name.split('.')[0].endswith('_Color') for n in m.node_tree.nodes) and len(o.data.uv_layers) > 1 and o.data.color_attributes: m['grained'] = 1; grained(m, o)
 
     m = bpy.data.materials.new('floor'); m.use_nodes = True; t = m.node_tree; l = t.links.new; b = t.nodes['Principled BSDF']; g = t.nodes.new('ShaderNodeMapping'); l(t.nodes.new('ShaderNodeTexCoord').outputs['Object'], g.inputs[0]); g.inputs['Scale'].default_value = (.33,) * 3
     F = {k: next((f for f in Path(floor).iterdir() if k in f.name.lower()), None) for k in ('diff', 'rough', 'nor')}; p = picture(t, F['diff'], False); l(g.outputs[0], p.inputs[0]); h = t.nodes.new('ShaderNodeHueSaturation'); h.inputs['Value'].default_value = .62; h.inputs['Saturation'].default_value = .5; l(p.outputs[0], h.inputs['Color']); l(h.outputs[0], b.inputs['Base Color'])

@@ -448,6 +448,7 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
 			P.Write(GX("Bu seçim geri qaytarılmır","This cannot be taken back","Bu seçim geri alınamaz"),W/2-398,Y+4,18,Copper);
 		}
 		if(Msg.IsEmpty()&&!Preview.IsValid()&&!C->bBuild&&Plot<0)if(const FString Sea=SeaSays();!Sea.IsEmpty())Msg=WWKeyName(WWKey("Take"))+Sea;
+		if(!Preview.IsValid()&&!C->bBuild)if(const FString Rungs=LadderSays();!Rungs.IsEmpty())Msg=Rungs;
 		if(!Msg.IsEmpty())
 		{
 			DrawNotice(H,Msg,W,K,Preview.IsValid()&&!Valid);

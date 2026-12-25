@@ -35,6 +35,7 @@ touches or was asked to touch. This file states facts found; it is not legal adv
 - `GX_RigTower`, `GX_Column` (`Art/blender/rig.py`): our own shapes; surfaces rusty_metal_04/05, brown_planks_03, weathered_brown_planks, concrete_floor_02, bark_brown_02 from Poly Haven (CC0); the sign is drawn by the script.
 - `GX_Container`, `GX_BeltTray` (`Art/blender/container.py`): our own shapes; paint and rust from rusty_metal_04/05 (Poly Haven, CC0).
 - `GX_PlayerHouse`, `GX_PlayerHousePanes`, `GX_PlayerHouseDoor` (`Art/blender/homestead.py`): our own shapes; surfaces brown_planks_03, weathered_brown_planks, bark_brown_02, rock_pitted_mossy, castle_wall_slates, concrete_floor_02, brown_mud_03 (Poly Haven, CC0), Moss002 (ambientCG, CC0). The cut ends of timbers and logs (`cutend` in `Art/blender/house.py`, also on GX_LakeHouse) are our own picture.
+- `GX_WallTorch`, `GX_ClayLamp`, `GX_HangLamp`, `GX_FluePipe`, `GX_FlueCollar`, `GX_FlueCap` (`Art/blender/lights.py`): our own shapes; the burnt clay (`fired` in `found.py`, also on GX_Kiln and GX_PlayerHouse) is our own picture; bark_brown_02, brown_planks_03, rough_linen, concrete_floor_02, brown_mud_03 (Poly Haven, CC0), Rope001 (ambientCG, CC0).
 - `GX_Heap*` (`Art/blender/heaps.py`): the lumps of `GX_IronOre`, `GX_CopperOre`, `GX_Stone`, `GX_Coal`, `GX_Clay`, `GX_Sand`, `GX_Quartz`, `GX_Titanium`, `GX_Sulfur` and `GX_Salt`, made light; their sources are those of the items. The sulfur heap uses the salt lumps, recoloured.
 - `GX_Chest` (`Art/blender/found.py`): Poly Haven `wooden_crate_02` (CC0), with the letters on it covered by its own wood.
 - `GX_FirCarpet1-3` (`Art/blender/carpet.py`): moss Ground037 (ambientCG) and needles forest_ground_06 (Poly Haven), both CC0, with our own grass and the clumps' sheet. `GX_RootBank` (`Art/blender/bank.py`): Poly Haven root_cluster_01, CC0, levelled.
@@ -414,3 +415,7 @@ M_DustPuff, M_Flame, M_Drop, M_Undone and M_Made are made by the script from its
 `rock.png`, `soil.png`: our own graphs (`rock.ptex`, `soil.ptex` beside them), drawn with Material Maker 1.8 (Rodolphe Suescun and contributors, MIT, https://github.com/RodZill4/material-maker). Only the pictures go into the game, nothing of the program. No photograph or scan is in them.
 
 `cliff.png`, `cliff_far.png`: made from the scan `dark_rock_02` of Poly Haven (https://polyhaven.com/a/dark_rock_02, CC0) by `detail_maps.py --cliff`: its normals, and how light and how rusty it is; worn by the shore's cliffs.
+
+## Mined rocks in pieces (`Art/genesis/rubble`, `Art/blender/rubble.py`, `Tools/rubble_import.py`, 2026-12-25)
+
+`GX_RubbleCopperOre`, `IronOre`, `Clay`, `Sand`, `Salt`, `Sulfur`, `Stone`: our own `GX_Outcrop...` models cut apart by the script, in the same surfaces (Poly Haven, CC0, see above). The fresh breaks `T_Break...` are drawn by the script: nothing from outside.

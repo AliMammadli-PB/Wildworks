@@ -22,11 +22,12 @@
 namespace WWTorch
 {
 	struct FLight {FVector Flame;double Tall;float Candela,Reach;}; // where its flame stands, how high that is, and how far it lights
-	const FLight Wall1{FVector(24,0,34),26,6.5f,1000},Table1{FVector(9,0,9),5,2.8f,700},Hung1{FVector(0,0,-52),6,4.2f,900};
+	const FLight Wall1{FVector(34,0,41),26,6.5f,1000},Table1{FVector(12.9,0,8.6),5,2.8f,700},Hung1{FVector(0,0,-52),4.5,4.8f,950}; // the light of the hanging one is under its arms, or they would lie across the room as shadows
+	const FVector Wicks[]={FVector(40,0,-30.6),FVector(0,40,-29.4),FVector(-40,0,-30.6),FVector(0,-40,-29.4)}; // it has four flames
 	const FLight& Of(FName Kind,bool bHangs) {return Kind=="Torch"?Wall1:bHangs?Hung1:Table1;}
 	constexpr double Low1=95,High1=165; // so high over the floor a torch is hung
-	const FVector ChimneyTop(-200,-150,560),KilnPipe(0,0,150); // the mouth of the chimney of his own house, and of the pipe a kiln has of itself
-	constexpr double OverRoof=60; // so far a pipe stands out of a roof
+	const FVector ChimneyTop(-150,-150,527),KilnPipe(0,0,150); // the mouth of the chimney of his own house, and of the pipe a kiln has of itself
+	constexpr double OverRoof=32,CapMouth=57; // so far a pipe stands out of a roof, and so high over it the hat on it lets the smoke out
 	bool Ceils(FName K) {return K=="RoofSlope"||K=="RoofPeak"||K=="Roof"||K=="Floor";}
 	TArray<FName> Food(FName Kind) {return Kind=="Torch"?TArray<FName>{"Branch","Wood"}:TArray<FName>{"Burnt","FishBurnt","Fish","Meat"};} // a lamp burns fat, and what was burnt at the fire is good enough for it
 }
@@ -54,22 +55,23 @@ void UGenesisSession::TendFlues()
 		AStaticMeshActor* A=Bodies[I].Body.Get();
 		const FVector From=U.Pos+FRotator(0,U.Yaw,0).RotateVector(WWTorch::KilnPipe);
 		FCollisionQueryParams Q;Q.bTraceComplex=true;Q.AddIgnoredActor(A);Q.AddIgnoredActor(C);
-		double Top=0;
+		double Top=0,Roof=0;
 		FHitResult Hit;
 		FVector High=From+FVector(0,0,1500);
 		for (int32 N=0;N<6&&C->GetWorld()->LineTraceSingleByChannel(Hit,High,From,ECC_Visibility,Q);N++) // past the leaves over it to the first roof
 		{
 			const AActor* On=Hit.GetActor();
 			const int32 Its=Bodies.IndexOfByPredicate([&](const FGXVisual& V){return On&&V.Body.Get()==On;});
-			if (RoofTrim.ContainsByPredicate([&](const TWeakObjectPtr<AStaticMeshActor>& R){return On&&R.Get()==On;})||(S->Units.IsValidIndex(Its)&&WWTorch::Ceils(S->Units[Its].Kind))) {Top=Hit.ImpactPoint.Z+WWTorch::OverRoof;break;}
+			if (RoofTrim.ContainsByPredicate([&](const TWeakObjectPtr<AStaticMeshActor>& R){return On&&R.Get()==On;})||(S->Units.IsValidIndex(Its)&&WWTorch::Ceils(S->Units[Its].Kind))) {Roof=Hit.ImpactPoint.Z;Top=Roof+WWTorch::OverRoof;break;}
 			if (On) Q.AddIgnoredActor(On);
 			High=Hit.ImpactPoint;
 		}
+		const double Mouth=Top<=0?0:Top+(Cap?WWTorch::CapMouth:0);
 		const double* Was=Flues.Find(U.Id);
-		if (Was?FMath::Abs(*Was-Top)<3:Top<=0) continue;
+		if (Was?FMath::Abs(*Was-Mouth)<3:Top<=0) continue;
 		for (auto* Part:A->GetComponentsByTag(UStaticMeshComponent::StaticClass(),"Flue")) Part->DestroyComponent();
 		if (Top<=0) {Flues.Remove(U.Id);continue;}
-		Flues.Add(U.Id,Top);
+		Flues.Add(U.Id,Mouth);
 		auto Put=[&](UStaticMesh* Mesh,double Z,double Long)
 		{
 			auto* M=NewObject<UStaticMeshComponent>(A);
@@ -87,6 +89,7 @@ void UGenesisSession::TendFlues()
 		const int32 Many=FMath::Max(1,FMath::CeilToInt32(Whole/100));
 		for (int32 N=0;N<Many;N++) Put(Pipe,WWTorch::KilnPipe.Z+N*Whole/Many,Whole/Many/100);
 		if (Cap) Put(Cap,WWTorch::KilnPipe.Z+Whole,1);
+		if (auto* Collar=Model("FlueCollar")) Put(Collar,WWTorch::KilnPipe.Z+Roof-From.Z,1); // clay round it where it goes through
 	}
 	for (auto It=Flues.CreateIterator();It;++It) if (!There.Contains(It.Key())) It.RemoveCurrent();
 }
@@ -175,16 +178,16 @@ void UGenesisSession::DressTorch(const FGXUnit& U,FGXVisual& V)
 	L->SetCastShadows(false); // the nearest ones get theirs in Shades
 	L->RegisterComponent();
 	L->SetVisibility(false);
-	if (auto* Tongue=Model("Flame"))
+	if (auto* Tongue=Model("Flame")) for (int32 N=0;N<(bHangs?4:1);N++)
 	{
 		auto* Flame=NewObject<UStaticMeshComponent>(A);
 		Flame->SetMobility(EComponentMobility::Movable);
 		Flame->SetStaticMesh(Tongue);
-		if (auto* Fiery=Flame->CreateDynamicMaterialInstance(0)) Fiery->SetScalarParameterValue("Seed",FMath::Frac(U.Id*.37f)*40); // no two in step
+		if (auto* Fiery=Flame->CreateDynamicMaterialInstance(0)) Fiery->SetScalarParameterValue("Seed",FMath::Frac(U.Id*.37f+N*.29f)*40); // no two in step
 		Flame->SetCollisionProfileName("NoCollision");
 		Flame->SetCastShadow(false);
 		Flame->SetupAttachment(Root);
-		Flame->SetRelativeLocation(Its.Flame);
+		Flame->SetRelativeLocation(bHangs?WWTorch::Wicks[N]:Its.Flame);
 		Flame->ComponentTags.Add("Flame");
 		Flame->RegisterComponent();
 		Flame->SetVisibility(false);

@@ -63,13 +63,15 @@ UStaticMesh* UGenesisSession::Model(FName K)
 		Models.Add(K,Mesh);
 		return Mesh;
 	}
-	if (K=="Torch"||K=="ClayLamp"||K=="FluePipe"||K=="FlueCap") // light for the house and the pipe of its kiln (Art/blender/homestead.py)
+	if (K=="Torch"||K=="ClayLamp"||K=="FluePipe"||K=="FlueCollar"||K=="FlueCap") // light for the house and the pipe of its kiln (Art/blender/lights.py)
 	{
-		const TCHAR* Its=K=="Torch"?TEXT("WallTorch"):K=="ClayLamp"?TEXT("ClayLamp"):K=="FluePipe"?TEXT("FluePipe"):TEXT("FlueCap");
-		auto* Mesh=LoadObject<UStaticMesh>(nullptr,*FString::Printf(TEXT("/Game/Genesis/Found/GX_%s/StaticMeshes/GX_%s.GX_%s"),Its,Its,Its),nullptr,LOAD_NoWarn|LOAD_Quiet);
+		const FString Its=K=="Torch"?FString(TEXT("WallTorch")):K.ToString();
+		auto* Mesh=LoadObject<UStaticMesh>(nullptr,*FString::Printf(TEXT("/Game/Genesis/Found/GX_%s/StaticMeshes/GX_%s.GX_%s"),*Its,*Its,*Its),nullptr,LOAD_NoWarn|LOAD_Quiet);
 		if (!Mesh&&(K=="Torch"||K=="ClayLamp")) Mesh=Model("Lantern"); // not brought in yet
 		return Models.Add(K,Mesh).Get();
 	}
+	if (const FString Word=K.ToString();Word.StartsWith(TEXT("BigHouse"))) // his house as it is built now (Art/blender/homestead.py); the small one stays in older saves
+		return Models.Add(K,LoadObject<UStaticMesh>(nullptr,*FString::Printf(TEXT("/Game/Genesis/Found/GX_%s/StaticMeshes/GX_%s.GX_%s"),*Word,*Word,*Word),nullptr,LOAD_NoWarn|LOAD_Quiet)).Get();
 	if (const FString Word=K.ToString();Word.StartsWith(TEXT("Hang"))||Word.StartsWith(TEXT("Skewer"))||Word.StartsWith(TEXT("FishStick"))||K=="JerkyHand"||K=="JerkyBite"||K=="MeatHand") // what hangs on the trunks, and food on a stick (Art/blender/meal.py); none of them is a must
 		return Models.Add(K,LoadObject<UStaticMesh>(nullptr,*FString::Printf(TEXT("/Game/Genesis/Found/GX_%s/StaticMeshes/GX_%s.GX_%s"),*Word,*Word,*Word),nullptr,LOAD_NoWarn|LOAD_Quiet)).Get();
 	if (K=="PressBig"||K=="PressRam"||K=="PressGuard") // the big press as it was built anew (Art/blender/modern.py), once all three of its pieces are there

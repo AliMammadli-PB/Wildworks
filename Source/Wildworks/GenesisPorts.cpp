@@ -196,7 +196,7 @@ void UGenesisSession::FindReach(const FGXUnit& Of)
 		}
 	}
 	ReachKind=Of.Kind;ReachOf=Of.Pos;ReachAt=Now;
-	Reached.Reset();
+	InReach.Reset();
 	const auto* D=S->Def(Of.Kind);
 	if (!D||(D->Power==0&&!UGenesisSave::Grid(Of.Kind))) return;
 	TMap<int32,int32> Wired;
@@ -211,20 +211,20 @@ void UGenesisSession::FindReach(const FGXUnit& Of)
 		const auto& U=S->Units[I];
 		const double Most=WireMost(Of.Kind,U.Kind),Long=FVector::Dist(Of.Pos,U.Pos);
 		if (Long>Most*1.6||U.Id==Of.Id||Tied.Contains(U.Id)||(S->Def(U.Kind)->Power==0&&!UGenesisSave::Grid(U.Kind))) continue;
-		Reached.Add({I,Long,Most,Long>Most?EGXWired::Far:Wired.FindRef(U.Id)>=UGenesisSave::Sockets(U.Kind)?EGXWired::Full:EGXWired::Fits});
+		InReach.Add({I,Long,Most,Long>Most?EGXWired::Far:Wired.FindRef(U.Id)>=UGenesisSave::Sockets(U.Kind)?EGXWired::Full:EGXWired::Fits});
 	}
-	Reached.Sort([](const FGXReached& A,const FGXReached& B){return A.Long<B.Long;});
+	InReach.Sort([](const FGXReached& A,const FGXReached& B){return A.Long<B.Long;});
 	// Eight that are near enough, and of those that are not the first two, to see how much is missing.
 	int32 Near=0,Beyond=0;
-	Reached.RemoveAll([&](const FGXReached& X){return X.How==EGXWired::Far?++Beyond>2:++Near>8;});
-	for (auto& X:Reached) if (X.How==EGXWired::Fits) if (X.Met=WireMeets(Hook(Of),Hook(S->Units[X.At]));!X.Met.IsEmpty()) X.How=EGXWired::Barred;
+	InReach.RemoveAll([&](const FGXReached& X){return X.How==EGXWired::Far?++Beyond>2:++Near>8;});
+	for (auto& X:InReach) if (X.How==EGXWired::Fits) if (X.Met=WireMeets(Hook(Of),Hook(S->Units[X.At]));!X.Met.IsEmpty()) X.How=EGXWired::Barred;
 }
 // The same in one line, for the bar at the foot of the screen.
 FString UGenesisSession::ReachSays() const
 {
 	const FGXReached *First=nullptr,*Beyond=nullptr;
 	int32 N=0;
-	for (const auto& X:Reached)
+	for (const auto& X:InReach)
 	{
 		if (!S->Units.IsValidIndex(X.At)) continue;
 		if (X.How==EGXWired::Fits) {N++;if (!First) First=&X;}
@@ -306,7 +306,7 @@ void UGenesisSession::DrawPorts(AWWHUD& H,float W,float K)
 			if (Flat(Point(I),A)&&Flat(FMath::Lerp(Point(I),Point(I+1),.62),B)) Pen.Line(A,B,2.2,Edge,Edge);
 		}
 		TArray<FVector2D,TInlineAllocator<12>> Said;
-		for (const auto& X:Reached)
+		for (const auto& X:InReach)
 		{
 			if (!S->Units.IsValidIndex(X.At)||(!bAll&&X.How==EGXWired::Fits)) continue; // with the wire in the hand those have their sign already
 			const auto& U=S->Units[X.At];
@@ -657,13 +657,13 @@ void UGenesisSession::PortTest()
 		AddLink(S->Units[At0+2].Id,S->Units[At0+3].Id,"Wire");AddLink(S->Units[At0+2].Id,S->Units[At0+4].Id,"Wire");
 		FGXUnit Held;Held.Kind="Pole";Held.Pos=There;
 		ReachAt=-1;FindReach(Held);
-		auto Its=[&](int32 N){return Reached.FindByPredicate([&](const FGXReached& X){return X.At==At0+N;});};
+		auto Its=[&](int32 N){return InReach.FindByPredicate([&](const FGXReached& X){return X.At==At0+N;});};
 		Expect(Its(0)&&(Its(0)->How==EGXWired::Fits||Its(0)->How==EGXWired::Barred)&&FMath::Abs(Its(0)->Long-1400)<1,TEXT("a pole in the hand is told what its cable reaches"));
 		Expect(Its(1)&&Its(1)->How==EGXWired::Far&&Its(1)->Most==3000,TEXT("and what is four metres too far"));
 		Expect(Its(2)&&Its(2)->How==EGXWired::Full,TEXT("and where no socket is free"));
 		Held.Kind="Tower";ReachAt=-1;FindReach(Held);
 		Expect(Its(1)&&Its(1)->How==EGXWired::Far,TEXT("a tower's cable to a pole is no longer than a pole's"));
-		ReachAt=-1;Reached.Reset();
+		ReachAt=-1;InReach.Reset();
 		while (S->Units.Num()>At0) {Unit=S->Units.Num()-1;Remove();}
 	}
 	{

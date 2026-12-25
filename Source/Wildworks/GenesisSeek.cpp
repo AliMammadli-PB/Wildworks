@@ -14,6 +14,7 @@
 #include "CanvasTypes.h"
 #include "Engine/Canvas.h"
 #include "Engine/Engine.h"
+#include "Engine/StaticMesh.h"
 #include "Engine/StaticMeshActor.h"
 #include "Engine/Texture2D.h"
 #include "Fonts/FontMeasure.h"
@@ -70,6 +71,13 @@ TArray<UGenesisSession::FGXSpot> UGenesisSession::Spots() const
 	{
 		const bool bChart=A->Tags[1]=="chart";
 		Put(bChart?"Chart":"Note",bChart?GX("Xəritə","A chart","Harita"):GX("Qeyd","A note","Not"),A->GetActorLocation(),bChart?"Chart":"Note",1);
+	}
+	// Where he lives: his house; without one near, a bed, or the door of a house of single pieces, as older saves have them.
+	for (const FName K:{FName("PlayerHouse"),FName("Bed"),FName("Door")}) for (const auto& U:S->Units) if (U.Kind==K)
+	{
+		const FVector At=K=="PlayerHouse"?HouseMiddle(U.Pos,U.Yaw):U.Pos;
+		if (K!="PlayerHouse"&&Out.ContainsByPredicate([&](const FGXSpot& P){return P.Kind=="Home"&&FVector::DistSquared2D(P.At,At)<1500.*1500;})) continue;
+		Put("Home",Name("PlayerHouse"),At,"House",2);
 	}
 	if (Friends.IsValid()) Put("Friends",GX("Nigar və Rauf","Nigar and Rauf","Nigar ve Rauf"),Friends->GetActorLocation(),"Friends",2);
 	if (Vessel.IsValid()&&!Aboard) Put("Boat",Name(S->Boat),Vessel->GetActorLocation(),"Boat",2);
@@ -144,7 +152,7 @@ void UGenesisSession::DrawSeek(AWWHUD& H,float W,float K,bool bHeld)
 		auto Group=[&](FName Kind){return All.FindByPredicate([&](const FGXSpot& P){return P.Kind==Kind;})->Group;};
 		for (int32 I=SeekRing.Num()-1;I>=0&&SeekRing.Num()>14;I--) if (Group(SeekRing[I])==1&&SeekRing[I]!=S->Seek&&SeekRing[I]!="Water"&&SeekRing[I]!="Stream") SeekRing.RemoveAt(I); // no room for all: the farthest places are left out
 		for (int32 I=SeekRing.Num()-1;I>=0&&SeekRing.Num()>14;I--) if (Group(SeekRing[I])!=2&&SeekRing[I]!=S->Seek) SeekRing.RemoveAt(I); // but never what is his own: his bag lay two kilometres off and was not in the ring
-		static const FName First[]={"Fiber","Branch","CopperOre","IronOre","Clay","Coal","Oil","Stone"},After[]={"Water","Stream","Station","Side1","FirRing"},Last[]={"Boat","Truck","Friends","Bag","Mark"};
+		static const FName First[]={"Fiber","Branch","CopperOre","IronOre","Clay","Coal","Oil","Stone"},After[]={"Water","Stream","Station","Side1","FirRing"},Last[]={"Home","Boat","Truck","Friends","Bag","Mark"};
 		auto Place=[&](FName Kind)
 		{
 			for (int32 I=0;I<UE_ARRAY_COUNT(First);I++) if (First[I]==Kind) return I;
@@ -258,6 +266,35 @@ void UGenesisSession::DrawSeek(AWWHUD& H,float W,float K,bool bHeld)
 		Pen.Flush();
 		const bool bKnown=S->Seen.Contains("Compass"),bRing=S->Seen.Contains("SeekRing");
 		if (!bKnown||!bRing) Write(!bKnown?WWKeyName(WWKey("Page"))+GX("   saxla: pusula","   hold: compass","   basılı tut: pusula"):WWKeyName(WWKey("Seek"))+GX("   saxla: nə axtarırsan","   hold: what to look for","   basılı tut: ne arıyorsun"),W/2+Half+16,Y,16,SeekWhite,0);
+	}
+
+	// His house is always there to be found: its sign on the compass, and over the roof from forty metres on.
+	const FGXSpot* Home=S->Seek=="Home"?nullptr:All.FindByPredicate([](const FGXSpot& P){return P.Kind=="Home";}); // the nearest; looked for, it has the mark below
+	if (Home&&!bHeld)
+	{
+		const float T=Turn(Home->At),G=Goal?Turn(Goal->At):0; // above the name of what is sought, which begins at Y+60
+		if (FMath::Abs(T)<Room-3) {if (!Goal||FMath::Abs(FMath::FindDeltaAngleDegrees(G,T))/Room*Half>90) Badge(*Home,{W/2+T/Room*Half,Y+30},34,1);}
+		else // which way to turn, further out where what is sought lies to the same side
+		{
+			const float Way1=T<0?-1:1,X=W/2+Way1*(Half+(Goal&&FMath::Abs(G)>=Room&&G*T>0?110:20));
+			Badge(*Home,{X-Way1*26,Y+30},34,1);
+			Pen.Tri({X+Way1*9,Y+30.},{X-Way1*4,Y+22.},{X-Way1*4,Y+38.},SeekWhite,SeekWhite,SeekWhite);Pen.Flush();
+		}
+	}
+	if (Home&&!C->bBuild)
+	{
+		const float Far=float(FVector::Dist(Home->At,Me));
+		const bool bWhole=S->Units.ContainsByPredicate([&](const FGXUnit& U){return U.Kind=="PlayerHouse"&&FVector::DistSquared2D(HouseMiddle(U.Pos,U.Yaw),Home->At)<100;});
+		const auto* Walls=bWhole?Model("PlayerHouse"):nullptr;
+		const double Rise=Walls?Walls->GetBoundingBox().Max.Z+150:450; // over the ridge, however high the house is
+		if (const FVector P=H.Project(Home->At+FVector(0,0,Rise));P.Z>0&&Far>4000)
+		{
+			const FVector2D At(P.X/K,P.Y/K);
+			const float A=.9f*FMath::Clamp((Far-4000)/1000,0.f,1.f)*FMath::Clamp(float((At-FVector2D(W/2,540)).Size()-50)/110,.15f,1.f); // faint where he aims
+			Badge(*Home,At,36,A);
+			const float Its=Long(Metres(Home->At),16,false)/2;Pen.Quad({At.X-Its-6,At.Y+22},{At.X+Its+6,At.Y+22},{At.X+Its+6,At.Y+44},{At.X-Its-6,At.Y+44},Hex(0x0B1114,.72f*A),Hex(0x0B1114,.72f*A));Pen.Flush();
+			Write(Metres(Home->At),At.X,At.Y+33,16,Dimmed(SeekWhite,A));
+		}
 	}
 
 	// ---- the mark over the place itself

@@ -13,6 +13,7 @@
 #include "DynamicMesh/DynamicMesh3.h"
 #include "DynamicMesh/DynamicMeshAttributeSet.h"
 #include "DynamicMesh/MeshNormals.h"
+#include "PhysicsEngine/BodyInstance.h"
 #include "Components/StaticMeshComponent.h"
 #include "Kismet/GameplayStatics.h"
 #include "Net/UnrealNetwork.h"
@@ -73,6 +74,20 @@ void AWWResourceNode::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutL
 	DOREPLIFETIME(AWWResourceNode, FallYaw);
 }
 
+// How the rocks come apart: written by Art/blender/rubble.py.
+struct FWWBroken { const TCHAR* Of; const TCHAR* Kind; bool bSoft; uint32 Foot; TArray<uint32> Touch; };
+static const TArray<FWWBroken>& WWBroken()
+{
+	static const TArray<FWWBroken> List = {
+#include "WWRubble.inl"
+	};
+	return List;
+}
+static const FWWBroken* BrokenOf(const UStaticMesh* Look)
+{
+	return Look ? WWBroken().FindByPredicate([Look](const FWWBroken& B) { return Look->GetName() == B.Of; }) : nullptr;
+}
+
 void AWWResourceNode::BeginPlay()
 {
 	Super::BeginPlay();
@@ -105,6 +120,14 @@ void AWWResourceNode::BeginPlay()
 	SplashSounds = WWLoadSounds(TEXT("splash_big"), 2);
 	if (SplashSounds.IsEmpty()) SplashSounds = WWLoadSounds(TEXT("nox_water_jump"), 8);
 	RushSounds = WWLoadSounds(TEXT("chop_rush"), 3);
+	if (RequiredTool == EWWTool::Pickaxe) // now, not at the first blow, which would wait for them
+	{
+		const FWWBroken* Plan = BrokenOf(FullMesh);
+		const FWWBroken* Any = Plan ? Plan : WWBroken().FindByPredicate([](const FWWBroken& B) { return FCString::Strcmp(B.Kind, TEXT("Stone")) == 0; });
+		for (int32 K = 0; Any && K < Any->Touch.Num(); K++)
+			if (auto* Shape = LoadObject<UStaticMesh>(nullptr, *FString::Printf(TEXT("/Game/Genesis/Rubble/GX_Rubble%s_%02d.GX_Rubble%s_%02d"), Any->Kind, K, Any->Kind, K), nullptr, LOAD_NoWarn | LOAD_Quiet)) Bits.Add(Shape);
+		if (Any && Bits.Num() != Any->Touch.Num()) { Bits.Reset(); UE_LOG(LogTemp, Warning, TEXT("GENESIS %s: its pieces are not there, run Tools/rubble_import.py"), Any->Of); }
+	}
 	Root();
 	if (bSpent) ShowSpent(); // felled before it began (StayFelled)
 }
@@ -191,7 +214,7 @@ bool AWWResourceNode::Hit(UWWInventoryComponent* Harvester, EWWTool Tool, FVecto
 	Gave = RequiredTool != EWWTool::Axe ? YieldPerHit : HitsLeft <= 0 ? FMath::Max(All - Paid, 0) : FMath::Clamp(All - YieldPerHit - Paid, 0, YieldPerHit);
 	Paid += Gave;
 	if (Gave > 0) Harvester->Add(Item, Gave);
-	if (RequiredTool == EWWTool::Pickaxe && HitsLeft > 0) Wear();
+	if (RequiredTool == EWWTool::Pickaxe) Wear(At);
 	// A thick trunk answers on the way: softly at half and at three quarters.
 	if (RequiredTool == EWWTool::Axe && Hits > 10 && HitsLeft > 1)
 		for (int32 Mark : { Hits / 2, Hits / 4 }) if (Before > Mark && HitsLeft <= Mark) { Say(CrackSounds, GetActorLocation() + FVector(0, 0, 150), .22f, .85f, true); break; }
@@ -257,14 +280,203 @@ bool AWWResourceNode::Hit(UWWInventoryComponent* Harvester, EWWTool Tool, FVecto
 	return true;
 }
 
-// A rock grows smaller with every blow, down to two thirds before the last one, and keeps its foot on the ground: it stood there whole and was gone.
-void AWWResourceNode::Wear()
+// A blow takes the rock apart where it lands. It stays as large as it was: the pieces at that place come off and fall, those that nothing holds any more
+// come after them, the ones beside them part a little, and the last blow lets the rest go. What lies about sinks away after a while.
+void AWWResourceNode::Wear(FVector At)
 {
-	const double Part = 1. - .34 * (Hits - HitsLeft) / FMath::Max(Hits, 1);
-	const UStaticMesh* Look = Mesh->GetStaticMesh();
-	const double Foot = Look ? (Look->GetBounds().Origin.Z - Look->GetBounds().BoxExtent.Z) * RestScale.Z : 0.;
-	SetActorScale3D(RestScale * Part);
-	SetActorLocation(RestLocation + FVector(0, 0, FMath::Min(Foot, 0.) * (1. - Part)));
+	const FBoxSphereBounds Rock = Mesh->Bounds;
+	const FVector Heart = Rock.Origin;
+	const bool bLast = HitsLeft <= 0;
+	if (auto* Game = Watcher()) Game->Unseat(Heart, float(Rock.BoxExtent.Size2D()) + 40.f, .3f);
+	if (Bits.IsEmpty() || !FullMesh) return; // not brought in yet: it keeps its size and is gone at the last blow
+	const FWWBroken* Plan = BrokenOf(FullMesh);
+	const bool bSoft = Plan && Plan->bSoft;
+	if (At.IsZero()) At = Heart + FVector(0, 0, Rock.BoxExtent.Z);
+	const FVector Front = (At - Heart).GetSafeNormal2D(); // the side it is worked from
+	const float Across = float(FMath::Min(Rock.BoxExtent.X, Rock.BoxExtent.Y));
+	const int32 Count = Bits.Num();
+	TArray<int32> Out;
+	if (Plan)
+	{
+		if (Shards.IsEmpty())
+		{
+			for (UStaticMesh* Shape : Bits)
+			{
+				auto* Part = NewObject<UStaticMeshComponent>(this);
+				Part->SetStaticMesh(Shape);
+				Part->SetupAttachment(Mesh);
+				Part->SetCollisionProfileName(TEXT("BlockAll"));
+				Part->SetCollisionObjectType(ECC_Destructible); // so that a piece on its way out can pass the ones that stand (Loosen)
+				Part->RegisterComponent();
+				Shards.Add(Part);
+			}
+			Mesh->SetVisibility(false);
+			Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		}
+		TArray<int32> Stand;
+		for (int32 K = 0; K < Count; K++) if (Shards[K]) Stand.Add(K);
+		auto Middle = [&](int32 K) { return Shards[K]->Bounds.Origin; };
+		auto Meet = [&](int32 A, int32 B) { return ((Plan->Touch[A] >> B) & 1u) != 0; };
+		if (bLast) Out = Stand;
+		else if (Stand.Num() > HitsLeft)
+		{
+			int32 First = INDEX_NONE; double Nearest = 1e18;
+			for (int32 K : Stand)
+			{
+				FVector There;
+				const double Gap = Shards[K]->GetClosestPointOnCollision(At, There), Far = FVector::Dist(Middle(K), At), Off = (Gap < 0 ? Far : Gap) + .05 * Far;
+				if (Off < Nearest) { Nearest = Off; First = K; }
+			}
+			Out.Add(First);
+			// About two fifths are kept for the last blow, and there is always something left to strike.
+			const int32 Kept = FMath::Max(1, FMath::RoundToInt32(.38f * Count));
+			const int32 Want = FMath::Clamp(FMath::RoundToInt32(float(Stand.Num() - Kept) / HitsLeft), 1, Stand.Num() - HitsLeft);
+			while (Out.Num() < Want)
+			{
+				int32 Next = INDEX_NONE; double Least = 1e18;
+				for (int32 K : Stand)
+				{
+					if (Out.Contains(K) || !Out.ContainsByPredicate([&](int32 J) { return Meet(K, J); })) continue;
+					const double Cost = FVector::Dist(Middle(K), At) - .3 * (Middle(K).Z - Heart.Z);
+					if (Cost < Least) { Least = Cost; Next = K; }
+				}
+				if (Next == INDEX_NONE) break;
+				Out.Add(Next);
+			}
+			// Nothing hangs in the air: what no longer reaches the ground through its neighbours comes down too.
+			TArray<int32> Firm;
+			for (int32 K : Stand) if (!Out.Contains(K) && ((Plan->Foot >> K) & 1u)) Firm.Add(K);
+			for (int32 I = 0; I < Firm.Num(); I++) for (int32 K : Stand) if (!Out.Contains(K) && !Firm.Contains(K) && Meet(Firm[I], K)) Firm.Add(K);
+			if (Firm.Num() >= HitsLeft) for (int32 K : Stand) if (!Firm.Contains(K)) Out.AddUnique(K);
+		}
+		for (int32 K : Out)
+		{
+			auto* Part = Shards[K].Get();
+			Shards[K] = nullptr;
+			const FVector Its = Part->Bounds.Origin, Size = Part->Bounds.BoxExtent;
+			if (bSoft) // clay and sand do not split: they come away in lumps
+			{
+				Part->DestroyComponent();
+				for (int32 I = 0; I < 2; I++)
+					if (auto* Lump = Crumb(Its + FMath::VRand() * Size * .4, float(RestScale.X) * FMath::FRandRange(.34f, .55f), I == 0))
+						Loosen(Lump, Front * FMath::FRandRange(15.f, 45.f), bLast ? 110.f : 45.f, true);
+				continue;
+			}
+			FVector Way = (Its - Heart).GetSafeNormal2D();
+			Way = (Way * .7 + Front * .5) * FMath::FRandRange(.8f, 1.2f) * (bLast ? 40.f : 80.f);
+			Loosen(Part, Way + FVector(0, 0, bLast ? 5 : 35), bLast ? 120.f : 60.f, false);
+		}
+		// The rock is cracked round the place.
+		for (UStaticMeshComponent* Part : Shards)
+			if (Part)
+				if (const float Close = 1.f - float(FVector::Dist(Part->Bounds.Origin, At)) / FMath::Max(Across * 1.3f, 1.f); Close > 0.f)
+					Part->AddWorldOffset((Part->Bounds.Origin - Heart).GetSafeNormal() * (.8f * Close));
+	}
+	else if (bLast) // a boulder of the map, which was never cut: pieces of its size stand in for it
+	{
+		FBox Made(ForceInit);
+		for (const UStaticMesh* Shape : Bits) Made += Shape->GetBoundingBox();
+		const double Size = FMath::Min(Rock.BoxExtent.X / FMath::Max(Made.GetExtent().X, 1.), FMath::Min(Rock.BoxExtent.Y / FMath::Max(Made.GetExtent().Y, 1.), Rock.BoxExtent.Z / FMath::Max(Made.GetExtent().Z, 1.)));
+		for (UStaticMesh* Shape : Bits)
+		{
+			const FVector Its = Heart + (Shape->GetBounds().Origin - Made.GetCenter()) * Size;
+			if (auto* Part = Crumb(Its, float(Size), true, Shape)) Loosen(Part, (Its - Heart).GetSafeNormal2D() * FMath::FRandRange(25.f, 50.f), 120.f, false);
+		}
+	}
+	// And the small stuff.
+	if (!bSoft)
+		for (int32 I = 0; I < (bLast ? 7 : 4); I++)
+			if (auto* Chip = Crumb(At + Front * 6 + FMath::VRand() * 7, float(RestScale.X) * FMath::FRandRange(.13f, .32f), true))
+				Loosen(Chip, (Front * FMath::FRandRange(.4f, 1.2f) + FMath::VRand() * .5f + FVector(0, 0, .7)) * 130, 40.f, false);
+	if (bLast) WWPuff(this, Heart, FLinearColor(.2f, .185f, .165f, .2f), 1.f, 4);
+	// A moment later it is heard on the ground.
+	FTimerHandle T;
+	GetWorldTimerManager().SetTimer(T, FTimerDelegate::CreateWeakLambda(this, [this, Heart, bLast] { Say(HitSounds, Heart, bLast ? .8f : .4f, bLast ? .55f : .7f); }), .38f, false);
+}
+
+// A piece of the rock's own stone, as small as is asked for, with its middle at At. bFresh: broken on every side.
+UStaticMeshComponent* AWWResourceNode::Crumb(FVector At, float Size, bool bFresh, UStaticMesh* Shape)
+{
+	const FQuat Turn = Shape ? FQuat::Identity : FRotator(FMath::FRandRange(0.f, 360.f), FMath::FRandRange(0.f, 360.f), 0).Quaternion();
+	if (!Shape && !Bits.IsEmpty()) Shape = Bits[FMath::RandHelper(Bits.Num())];
+	if (!Shape) return nullptr;
+	auto* Part = NewObject<UStaticMeshComponent>(this);
+	Part->SetStaticMesh(Shape);
+	if (bFresh)
+		for (int32 I = 0; I < Part->GetNumMaterials(); I++)
+			if (auto* Inside = Part->GetMaterial(I); Inside && Inside->GetName().StartsWith(TEXT("M_Break")))
+			{
+				for (int32 J = 0; J < Part->GetNumMaterials(); J++) Part->SetMaterial(J, Inside);
+				break;
+			}
+	Part->SetWorldTransform(FTransform(Turn, At - Turn.RotateVector(Shape->GetBounds().Origin * Size), FVector(Size)));
+	Part->SetCollisionProfileName(TEXT("BlockAll"));
+	Part->RegisterComponent();
+	return Part;
+}
+
+// It is a body of its own now: it falls by its weight, rolls and comes to rest.
+void AWWResourceNode::Loosen(UStaticMeshComponent* Bit, const FVector& Flow, float Life, bool bSoft)
+{
+	Bit->DetachFromComponent(FDetachmentTransformRules::KeepWorldTransform);
+	// What stood in the soil comes up out of it first: the ground would throw it, or swallow it.
+	const FBoxSphereBounds Box = Bit->Bounds;
+	FHitResult Soil;
+	if (GetWorld()->LineTraceSingleByChannel(Soil, Box.Origin + FVector(0, 0, Box.BoxExtent.Z + 60), Box.Origin - FVector(0, 0, 300), ECC_WorldStatic, FCollisionQueryParams(NAME_None, false, this)) && !Soil.bStartPenetrating)
+		if (const double Rise = Soil.ImpactPoint.Z + 1 - (Box.Origin.Z - Box.BoxExtent.Z); Rise > 0) Bit->AddWorldOffset(FVector(0, 0, FMath::Min(Rise, 120.)));
+	Bit->SetCollisionProfileName(TEXT("PhysicsActor"));
+	for (ECollisionChannel Free : { ECC_Pawn, ECC_Camera, ECC_Visibility, ECC_Destructible }) Bit->SetCollisionResponseToChannel(Free, ECR_Ignore); // nobody trips over it, the pick goes for the rock behind it
+	Bit->SetGenerateOverlapEvents(false);
+	Bit->SetUseCCD(true);
+	Bit->SetPhysMaterialOverride(WWDull(this, bSoft ? .95f : .75f, .05f));
+	Bit->SetSimulatePhysics(true);
+	Bit->SetMassOverrideInKg(NAME_None, float(FMath::Clamp(Box.BoxExtent.X * Box.BoxExtent.Y * Box.BoxExtent.Z * 8 * .5 * .0025, .5, 250.)));
+	Bit->SetLinearDamping(.1f); Bit->SetAngularDamping(bSoft ? 2.5f : .9f);
+	if (auto* Its = Bit->GetBodyInstance()) Its->SetMaxDepenetrationVelocity(60.f); // pieces that fitted into each other move apart, they do not burst
+	Bit->SetPhysicsLinearVelocity(Flow);
+	Bit->SetPhysicsAngularVelocityInRadians((FVector::UpVector ^ Flow.GetSafeNormal2D()) * FMath::FRandRange(.8f, 2.2f));
+	auto& One = Rubble.AddDefaulted_GetRef();
+	One.Bit = Bit; One.Life = Life * FMath::FRandRange(.85f, 1.15f);
+	if (!GetWorldTimerManager().IsTimerActive(RubbleClock)) GetWorldTimerManager().SetTimer(RubbleClock, this, &AWWResourceNode::Settle, 1 / 30.f, true);
+}
+
+void AWWResourceNode::Settle() // runs only while something lies about
+{
+	constexpr float Step = 1 / 30.f;
+	for (int32 I = Rubble.Num() - 1; I >= 0; I--)
+	{
+		auto& One = Rubble[I];
+		auto* Bit = One.Bit.Get();
+		if (!Bit) { Rubble.RemoveAtSwap(I); continue; }
+		One.Age += Step;
+		if (!One.bMeetsRock && One.Age > .5f) { One.bMeetsRock = true; Bit->SetCollisionResponseToChannel(ECC_Destructible, ECR_Block); }
+		if (One.Age < One.Life) continue;
+		const FBoxSphereBounds Box = Bit->Bounds;
+		bool bGone = !Bit->WasRecentlyRendered(1.f); // nobody looks
+		if (!bGone && One.Sunk < 0)
+		{
+			if (Bit->GetPhysicsLinearVelocity().Size() > 5 && One.Age < One.Life + 15) continue;
+			Bit->SetSimulatePhysics(false);
+			Bit->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+			One.Sunk = 0.f;
+		}
+		if (!bGone)
+		{
+			Bit->AddWorldOffset(FVector(0, 0, -9 * Step)); One.Sunk += 9 * Step;
+			bGone = One.Sunk > Box.BoxExtent.Z * 2 + 3;
+		}
+		if (!bGone) continue;
+		if (auto* Game = Watcher(); Game && Box.BoxExtent.GetMax() > 12) Game->Unseat(Box.Origin, float(Box.BoxExtent.Size2D()) + 10.f, .1f); // something may lie on it
+		Bit->DestroyComponent();
+		Rubble.RemoveAtSwap(I);
+	}
+	if (Rubble.IsEmpty()) GetWorldTimerManager().ClearTimer(RubbleClock);
+}
+
+void AWWResourceNode::Mend() // whole again, or gone: none of its pieces stands any more. What has fallen lies on
+{
+	for (UStaticMeshComponent* Part : Shards) if (Part) Part->DestroyComponent();
+	Shards.Reset();
 }
 
 // One of a set, never the one heard last, a little higher or lower and louder or softer each time.
@@ -580,6 +792,7 @@ void AWWResourceNode::ShowSpent()
 	SetActorRotation(RestRotation);
 	if (bSpent && (bStump || Stump())) return; // its own foot stands on, cut where it was cut
 	Heal();
+	Mend();
 	UStaticMesh* Show = bSpent ? SpentMesh.Get() : FullMesh.Get();
 	if (Show) Mesh->SetStaticMesh(Show);
 	Fit();

@@ -590,7 +590,7 @@ void UGenesisSession::Anim(float Dt)
 	FTransform Dine;
 	const bool bDine=EatUp>.001f&&!C->bPack&&!C->bMenu&&Open<.5f&&PoseMeal(Dine,nullptr); // the left hand eats, whatever the right one holds
 	const bool bOneHand=Doing1==1||Doing1==6; // a habit of the right hand alone
-	FTransform Grips[2];bool Reached[2]={false,false},Shafted[2]={false,false};
+	FTransform Grips[2];bool Reaching[2]={false,false},Shafted[2]={false,false};
 	for(int Side=0;Side<2;Side++)
 	{
 		const int Sign=Side?-1:1;
@@ -751,7 +751,7 @@ void UGenesisSession::Anim(float Dt)
 			P=FMath::Lerp(P,ShaftP[Side],From1);Q=FQuat::Slerp(Q,ShaftQ[Side],From1);
 		}
 		Pose(Side,P,Q,FVector(1,Flip,1));
-		Grips[Side]=FTransform(Q,P);Reached[Side]=BareRig;Shafted[Side]=Holding||(Dines&&EatUp>.5f);
+		Grips[Side]=FTransform(Q,P);Reaching[Side]=BareRig;Shafted[Side]=Holding||(Dines&&EatUp>.5f);
 	}
 	Show(Pack,false);
 	Show(Sheet,false);
@@ -760,9 +760,9 @@ void UGenesisSession::Anim(float Dt)
 		// Exactly behind the window (1700 x 860 of a 1080-high screen, centred), so the world stays in view around it.
 		Pose(Sheet,FVector(90,0,0),FQuat::Identity,FVector(.01,1.8*FMath::Min(1700.f,ViewW-60)/ViewW,1.8*860/ViewW));
 		for(int I:{RightHand,LeftHand})Show(I,false); // hands off the window
-		Reached[0]=Reached[1]=false;
+		Reaching[0]=Reaching[1]=false;
 	}
-	if(Ready)PoseBody(Dt,Grips,Reached,Shafted,Intro<=0&&Alive()&&!ShowSuit);
+	if(Ready)PoseBody(Dt,Grips,Reaching,Shafted,Intro<=0&&Alive()&&!ShowSuit);
 	// A point of the craft window (1080-high units) as a place in front of the camera, Depth cm away.
 	auto Hang=[&](FVector2D At,float Depth){return FVector(Depth,(At.X/ViewW-.5)*2*Depth,(540-At.Y)*2*Depth/ViewW-50*(1-Open));};
 	const auto& Bag=C->Inventory->GetStacks();

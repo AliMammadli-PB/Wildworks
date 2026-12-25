@@ -1,0 +1,85 @@
+"""Light for the first house, and a pipe for a kiln under any other roof.
+  blender -b -P Art/blender/lights.py [-- names]      after Tools/fetch_polyhaven.py and Tools/fetch_ambientcg.py; writes Art/genesis/found/GX_<Name>.glb, as found.py does.
+WallTorch: its origin lies on the wall, which is the plane X = 0; it leans out to +X. ClayLamp: its origin under its foot, the spout to +X. HangLamp: its origin at the under side of
+the beam, it hangs down from there. FluePipe: 100 long, its foot at 0, one stands on the next. FlueCollar: goes round the pipe where it leaves a roof. FlueCap: stands on the last
+pipe. None has a flame of its own: the game lights them at the points this file prints. Centimetres, X forward, Y left, Z up."""
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from homestead import *
+from places import rope_
+from found import dark
+pieces.clear()
+char = lambda: once('charred', lambda: ph('bark_brown_02', (.13, .12, .115), .85))
+tallow = lambda: once('tallow', lambda: flat('Tallow', (.17, .105, .04), .30))
+oak = lambda: once('oldwood', lambda: ph('bark_brown_02', (.78, .68, .58), .5))
+def lit(name, *points): print('WW flame of', name, *('(%.1f, %.1f, %.1f)' % tuple(p) for p in points), flush=True)
+
+@piece('WallTorch')
+def f(): # a stave with a head of bark and cord soaked in pitch, in a holder of split oak
+    hewn((2.6, 0, -25), (2.6, 0, 25), 13, 5.2, (1, 0, 0), 'Beam', wave=.3)
+    for z in (-19, 19): turned((5, 0, z), [(1.5, 0), (1.4, .7), (.9, 1.1)], cut_(), (1, 0, 0), 10)      # pegs that hold it to the wall
+    a, b = Vector((8.5, 0, -30)), Vector((30, 0, 34)); way = (b - a).normalized(); at = lambda q: a + way * q; L = (b - a).length
+    for z, reach in ((-14, 14.2), (9, 21.8)): # two arms with a fork at their end, the stave tied into it
+        x = a.x + (z - a.z) * way.x / way.z; hewn((3, 0, z - 1), (x - 1.5, 0, z), 5.4, 5.6, (0, 0, 1), 'Beam', wave=.2)
+        for s in (-1, 1): pipe(path((x - 5, s * 2.2, z), (x, s * 4.2, z + .3), (x + 5.5, s * 3.7, z + .8), n=4), lambda t: 1.7 - .5 * t, oak(), 9, (.3, 40), lumps=.08)
+        lash(at((z - a.z) / way.z), (4.1), way, 3, .55)
+    pipe([at(L * i / 8) + Vector((0, .5 * sin(i * 1.3), 0)) for i in range(9)], lambda t: 2.5 + .35 * t, oak(), 14, (.5, 60), ends=ringed(), lumps=.10)
+    n, S = 30, 7.; V, F, uv = [], [], []; rows = 26; H = 21.      # the head: a strip wound upward, thicker in the middle, burnt from the top
+    side = Vector((0, 1, 0)); out = way.cross(side)
+    for k in range(rows + 1):
+        t = k / rows
+        for i in range(n):
+            q = 2 * pi * i / n; ridge = abs(((t * 6.5 + i / n) % 1) - .5) * 2; r = (3.0 + 2.9 * math.sin(pi * min(1, .16 + t * .80)) ** .7) * (1 - .55 * max(0, t - .86) / .14) + .75 * ridge ** 3 + .55 * noise.noise(Vector((cos(q) * 1.5, sin(q) * 1.5, t * 5 + S))) + .3 * noise.noise(Vector((cos(q) * 5, sin(q) * 5, t * 15)))
+            V.append(at(L - 6 + H * t) + (side * cos(q) + out * sin(q)) * r)
+    for k in range(rows):
+        for i in range(n): j = (i + 1) % n; F.append((k * n + i, k * n + n + i, k * n + n + j, k * n + j)); uv.append([(p / n * .5, (e + .0) / rows * .35) for p, e in ((i, k), (i, k + 1), (i + 1, k + 1), (i + 1, k))])
+    F.append(tuple(range(rows * n, rows * n + n))[::-1]); uv.append([(.5 + .1 * cos(i), .5 + .1 * sin(i)) for i in range(n)][::-1])
+    o = shape('head', V, F, once('wrap', lambda: ph('rough_linen', (.40, .29, .18), .3)), uv); [o.data.materials.append(m) for m in (dark(o.data.materials[0], .45), dark(o.data.materials[0], .2), char())]; o.data.polygons.foreach_set('use_smooth', [True] * len(F)); [setattr(p, 'material_index', max(0, min(3, int((i // n - 9 - 2.4 * sin(i % n * 2 * pi / n * 2) - 3 * noise.noise(Vector((cos(i % n * 2 * pi / n) * 2, sin(i % n * 2 * pi / n) * 2, i // n * .35)))) / 1.5)))) for i, p in enumerate(o.data.polygons)]
+    bpy.context.view_layer.update(); n_ = o.data.polygons[n // 4].normal; c = o.data.polygons[n // 4].center * 100; n_.dot(c - at(L - 5)) < 0 and o.data.flip_normals()
+    lash(at(L - 4), 3.7, way, 3, .5); lit('WallTorch', at(L + 12))
+
+def clay_lamp(p, turn=0., k=1.): # a pinched bowl of burnt clay: tallow, a wick in its spout, soot round it
+    n, S = 40, rnd(0, 99); M = Matrix.Rotation(turn, 3, 'Z'); prof = [(0, 0), (4.0, 0), (4.6, .5), (6.6, 2.0), (7.7, 4.0), (7.9, 5.6), (7.6, 6.2), (7.2, 5.9), (6.9, 4.4), (6.7, 3.9)]; V, F, uv = [], [], []
+    for r_, h in prof:
+        for i in range(n):
+            t = 2 * pi * i / n; e = max(0, cos(t)) ** 9 * min(1, h / 4.4); r = r_ * (1 + .03 * noise.noise(Vector((cos(t) * 1.3, sin(t) * 1.3, h / 5 + S)))) + e * 5.8 * min(1, r_ / 5); V.append(Vector(p) + M @ Vector((cos(t) * r, sin(t) * r * (1 - .10 * e), h + .9 * e * (h > 4))) * k)
+    for q in range(len(prof) - 1):
+        for i in range(n): j = (i + 1) % n; F.append((q * n + i, q * n + j, q * n + n + j, q * n + n + i)); uv.append([(S + e / n, u * .035) for e, u in ((i, q), (i + 1, q), (i + 1, q + 1), (i, q + 1))])
+    clay = once('fired', lambda: fired(FIRED)); o = shape('lamp', V, F, clay, uv); [o.data.materials.append(dark(clay, k_)) for k_ in (.62, .36, .15)]; o.data.polygons.foreach_set('use_smooth', [True] * len(F))
+    for i, f_ in enumerate(o.data.polygons):
+        g = 6.2 - min(i % n, n - 1 - i % n) + 1.1 * noise.noise(Vector((i % n * .7, i // n * .9, S))) - max(0, 4 - i // n) * 1.3; f_.material_index = max(0, min(3, int(g / 1.6)))
+    m = [v for v in V[-n:]]; shape('tallow', [v + Vector((0, 0, .02)) for v in m], [tuple(range(n))], tallow(), [[(v.x / 30, v.y / 30) for v in m]])
+    P = lambda *q: Vector(p) + M @ Vector(q) * k
+    pipe(path(P(3, .6, 4.3), P(7, .1, 4.7), P(11.2, 0, 6.6), P(12.8, 0, 8.0), n=5), lambda t: (.62 - .2 * t) * k, char(), 9, (.2, 10), lumps=.2)
+    pipe(path(P(-7.1, 0, 5.4), P(-10.6, 0, 5.8), P(-11.4, 0, 3.6), P(-9.6, 0, 1.9), P(-6.3, 0, 1.9), n=5), lambda t: .85 * k, clay, 10, (.25, 60), lumps=.08)      # a loop for the finger
+    return P(12.9, 0, 9.3)
+@piece('ClayLamp')
+def f(): lit('ClayLamp', clay_lamp((0, 0, 0)))
+@piece('HangLamp')
+def f(): # a cross of two hewn arms on four cords from a ring of rope over a peg, a clay lamp on each arm
+    z = -40.; hewn((-37, 0, z), (37, 0, z), 7.4, 5.4, (0, 0, 1), 'Beam', wave=.3); hewn((0, -37, z + 1.2), (0, 37, z + 1.2), 7.2, 5.2, (0, 0, 1), 'Beam', wave=.3)
+    turned((0, 0, -7), [(1.7, 0), (2.3, .6), (2.1, 3), (1.7, 7.2)], oak(), n=14); knot = Vector((0, 0, -9.5)); lash((0, 0, -4), 2.6, (0, 0, 1), 3, .5)
+    pipe([knot + Vector((cos(a) * 2.0, sin(a) * 2.0, 1.2 * sin(a * 2))) for a in [i * pi / 8 for i in range(33)]], .8, rope_(), 8, (1, 14)); P = []
+    for i in range(4):
+        a = i * pi / 2; u = Vector((cos(a), sin(a), 0)); top = z + (1.2 if i % 2 else 0) + 2.6; e = u * 19 + Vector((0, 0, top - 1)); pipe(path(Vector((0, 0, -3)) + u * 2.6, knot + u * 2.4, knot.lerp(e, .5) + Vector((0, 0, -.6)), e, n=6), .62, rope_(), 8, (1, 12)); lash(u * 19 + Vector((0, 0, top - 2.6)), 4.3, u, 2, .55)
+        P.append(clay_lamp(u * 29.5 + Vector((0, 0, top - .1)), a, .82))
+    lit('HangLamp', *P)
+@piece('FluePipe')
+def f(): flue(0, 0, 0, 100, l=25., foot=False, lip=False)
+@piece('FlueCollar')
+def f(): # clay laid round the pipe on the roof, deep enough for a steep one
+    n = 40; V, F, uv = [], [], []; prof = [(14.4, 11), (15.6, 12.2), (17.2, 12), (18.8, 10.4), (21, 7.6), (24, 5), (27.5, 2.8), (31, .6), (34, -2), (36.2, -5.4), (37, -10), (36.6, -18), (35, -30)]
+    for r_, h in prof:
+        for i in range(n): t = 2 * pi * i / n; w = r_ * (1 + (.10 * noise.noise(Vector((cos(t) * 1.5, sin(t) * 1.5, 3))) + .03 * noise.noise(Vector((cos(t) * 6, sin(t) * 6, h / 6)))) * (r_ > 20)); V.append(Vector((cos(t) * w, sin(t) * w, h + .6 * noise.noise(Vector((cos(t) * 3, sin(t) * 3, h))))))
+    for q in range(len(prof) - 1):
+        for i in range(n): j = (i + 1) % n; F.append((q * n + i, q * n + n + i, q * n + n + j, q * n + j)); uv.append([(V[v].x / 150, (V[v].y + V[v].z) / 150) for v in F[-1]])
+    o = shape('collar', V, F, once('daubdark', lambda: ph('concrete_floor_02', (.80, .69, .55), .15)), uv); o.data.polygons.foreach_set('use_smooth', [True] * len(F))
+@piece('FlueCap')
+def f(): # the last pipe, a hat of clay on three feet over its mouth
+    flue(0, 0, 0, 50, l=25., foot=False); clay = once('fired', None)
+    for i in range(3): a = i * 2 * pi / 3 + .4; pipe([(cos(a) * 14.2, sin(a) * 14.2, 48), (cos(a) * 15.2, sin(a) * 15.2, 63)], lambda t: 2.0 + .3 * t, clay, 10, (.3, 60), lumps=.08)
+    o = turned((0, 0, 61), [(19.6, 0), (20.6, .5), (20.9, 1.7), (15, 6.4), (8, 10.4), (3.4, 12.6), (3.2, 14.4), (3.6, 16), (2.6, 17.4), (.3, 18)], clay, n=32); turned((0, 0, 60.4), [(.3, 7), (12, 3.4), (19.6, .4)][::-1], once('inpipe', None), n=32)
+    print('WW mouth of FlueCap: 0 0 57', flush=True)
+
+if __name__ == '__main__': run(('FlueCollar',))

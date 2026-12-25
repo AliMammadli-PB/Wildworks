@@ -190,7 +190,17 @@ private:
 	FVector Pivot = FVector::ZeroVector, ArmLocal = FVector::ZeroVector; // the hinge the trunk goes over on, and the body's middle from it
 	TArray<FVector4> Spine; // the trunk above the cut as it has grown, in the tree's own space: where its middle runs and how thick it is
 	void Grow();
-	void Wear();
+	// A rock that is mined keeps its size and comes apart, in the pieces it was cut into beforehand (Art/blender/rubble.py, Tools/rubble_import.py).
+	UPROPERTY() TArray<TObjectPtr<UStaticMesh>> Bits;                // the shapes of its pieces
+	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Shards;     // the ones that still stand, each at its own number; none before the first blow
+	struct FWWLoose {TWeakObjectPtr<UStaticMeshComponent> Bit; float Age = 0.f, Life = 60.f, Sunk = -1.f; bool bMeetsRock = false;};
+	TArray<FWWLoose> Rubble;                                        // what has come off and lies about
+	FTimerHandle RubbleClock;
+	void Wear(FVector At);
+	void Loosen(UStaticMeshComponent* Bit, const FVector& Flow, float Life, bool bSoft);
+	UStaticMeshComponent* Crumb(FVector At, float Size, bool bFresh, UStaticMesh* Shape = nullptr);
+	void Settle();
+	void Mend();
 	UPROPERTY() TArray<TObjectPtr<class UCapsuleComponent>> Posts; // what one walks into once it lies: along the spine
 	void Harden();
 	float TopSpeed = 0.f, Still = 0.f; // the crown's speed a frame ago; seconds the felled trunk has lain without moving

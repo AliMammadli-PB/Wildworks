@@ -384,7 +384,7 @@ void AWWResourceNode::MulticastStruck_Implementation(FVector At, FVector From)
 		Throw(Where, Out, 9, Earth * 1.2f, .08f, .2f, 130.f, 1.3f);
 		return;
 	}
-	WWPuff(this, Where + Out * 6.f, bWood ? FLinearColor(.74f, .62f, .44f, .07f) : FLinearColor(.56f, .53f, .5f, .3f), bWood ? .35f : .8f, bWood ? 2 : 5);
+	WWPuff(this, Where + Out * 6.f, bWood ? FLinearColor(.74f, .62f, .44f, .07f) : FLinearColor(.2f, .185f, .165f, .2f), bWood ? .35f : .45f, bWood ? 2 : 3); // of stone a little of its own dark dust at the point: a big pale cloud hid what he was striking (323)
 	auto* Game = Watcher();
 	if (!bWood)
 	{

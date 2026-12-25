@@ -1,5 +1,5 @@
 """How the deer and the goat go: Walk, Trot and Run for Stag, Doe, Fawn and Goat, written straight into Art/genesis/animals/<Name>.glb.
-Skin, pictures and the other clips stay byte for byte as they are. The first models had one Run, a bound with both hind feet together and the back
+Skin, pictures and the other clips (but for Look) stay byte for byte as they are. The first models had one Run, a bound with both hind feet together and the back
 going up and down by half a metre; slowed down it had to serve as the walk too, and the deer hopped like a kangaroo.
 Where the numbers come from:
   walk   four beats, hind foot first, then the fore foot of the same side; the red deer goes between ambling and cross-walking (inaturalist.org/posts/91548)
@@ -7,6 +7,7 @@ Where the numbers come from:
   run    a gallop: four feet one after another, stretched out in the air after the hind feet and gathered after the fore feet (Hildebrand 1977; Dagg and de Vos)
 A foot on the ground goes back exactly as fast as the animal goes forward, so nothing slides when the clip is played at (speed / its own speed).
 Run after animals.py, fawn.py or goat.py have written their files (they know only the old Run): python Art/blender/gaits.py [Stag Doe Fawn Goat]
+Look is mended besides: the first models turned the head alone, by 127 degrees on a straight neck. Now chest, neck and head share a turn of 100 (SHARE).
 It prints the ground speed of every clip in cm/s at the size WWAnimal.cpp gives the kind: the numbers of Defs[] there. Needs numpy only."""
 import json, struct, sys
 import numpy as np
@@ -15,6 +16,7 @@ from pathlib import Path
 DIR = Path(__file__).resolve().parents[1] / 'genesis/animals'
 SIZE = dict(Stag=.33, Doe=.30, Fawn=.30 * .55, Goat=.27)   # WWAnimal.cpp: Scale
 FPS = 30
+TURN, SHARE = .79, (.14, .66)   # how much is left of the look aside; where the chest and the neck stand when the head has turned by 1
 # seconds: one stride. far: how far it takes the animal, in leg lengths. duty: the share of it a foot is on the ground. at: when each foot comes down
 # (left hind, right hind, left fore, right fore). lift: how high the feet go, hind and fore. low: how much the body sinks, in leg lengths.
 GAITS = dict(
@@ -137,8 +139,32 @@ class Beast:
             q = acos(np.clip((l1 * l1 + r * r - l2 * l2) / (2 * l1 * r), -1, 1)) * (1 if leg['fore'] else -1); d = side(v) + q; knee = np.array([0, sin(d), cos(d)]) * l1
             W[a] = pitch(d - side(P0[k] - P0[a])) @ W0[a]; W[k] = pitch(side(v - knee) - side(P0[c] - P0[k])) @ W0[k]; W[c] = H @ W0[c]; P = settle()
         return T, R, P, W
+    def look(s):  # the look aside goes through the whole neck; the fore legs stay where they stand
+        a = next(a for a in s.f.g['animations'] if a['name'] == 'Look')
+        if a.get('extras', {}).get('shared'): return   # done already
+        C = {(c['target']['node'], c['target']['path']): a['samplers'][c['sampler']] for c in a['channels']}; n = s.id; chest, neck, head = n['Backbone.001'], n['Backbone.002'], n['Head']; legs = n['Frontleg_L'], n['Frontleg_R']
+        end = max(float(s.f.read(q['input']).max()) for q in a['samplers']); m = round(end * FPS); out = {(i, p): [] for i in (chest, neck, head) for p in ('rotation',)} | {(i, p): [] for i in legs for p in ('rotation', 'translation')}; most = 0.
+        def at(q, t):  # between two pictures of the old clip
+            T, V = s.f.read(q['input'])[:, 0], s.f.read(q['output']); j = int(np.clip(np.searchsorted(T, t, 'right') - 1, 0, len(T) - 1)); k = min(j + 1, len(T) - 1); u = (t - T[j]) / (T[k] - T[j]) if k > j and q.get('interpolation') != 'STEP' else 0.; x, y = np.array(V[j], float), np.array(V[k], float); return x + (y if len(x) == 3 or x @ y >= 0 else -y) * u - x * u
+        for i in range(m + 1):
+            T, R = dict(s.T), dict(s.R)
+            for (j, p), q in C.items():
+                if p == 'translation': T[j] = at(q, i * end / m)
+                elif p == 'rotation': R[j] = mat(at(q, i * end / m))
+            P, W = s.world(T, R); way = lambda j: (lambda f: atan2(f[0], f[2]))(W[j] @ s.W0[j].T @ np.array([0, 0, 1.])); full = way(head) * TURN; most = max(most, abs(full)); new = dict(W)
+            for j, k in ((chest, SHARE[0]), (neck, SHARE[1]), (head, 1.)): new[j] = yaw(full * k - way(j)) @ W[j]
+            u = s.up[chest]; out[chest, 'rotation'].append(quat(W[u].T @ new[chest])); out[neck, 'rotation'].append(quat(new[chest].T @ new[neck])); out[head, 'rotation'].append(quat(new[neck].T @ new[head]))
+            for l in legs: out[l, 'rotation'].append(quat(new[chest].T @ W[l])); out[l, 'translation'].append(new[chest].T @ (P[l] - P[chest]))
+        time = s.f.add([i * end / m for i in range(m + 1)])
+        for (j, p), v in out.items():
+            v = np.array(v)
+            if p == 'rotation':
+                for i in range(1, len(v)):
+                    if v[i] @ v[i - 1] < 0: v[i] *= -1
+            C[j, p].update(input=time, interpolation='LINEAR', output=s.f.add(v))
+        a['extras'] = dict(shared=1); print('WW', s.name, f'looks aside by {most * 180 / pi:.0f} degrees')
     def write(s):
-        said = []; s.f.drop(list(GAITS)); s.clips = {}
+        s.look(); said = []; s.f.drop(list(GAITS)); s.clips = {}
         for name, w in GAITS.items():
             w = dict(w, name=name, mid=dict(Walk=(.10, .02), Trot=(.10, .03), Run=(.14, .06))[name]); n = round(w['seconds'] * FPS); keys = [s.pose(w, i / n) + (s.short,) for i in range(n + 1)]; s.clips[name] = (w, keys)
             time = s.f.add([i / FPS for i in range(n + 1)]); a = dict(name=name, channels=[], samplers=[])

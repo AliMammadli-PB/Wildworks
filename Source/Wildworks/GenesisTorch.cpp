@@ -28,6 +28,7 @@ namespace WWTorch
 	constexpr double Low1=95,High1=165; // so high over the floor a torch is hung
 	const FVector KilnPipe(0,0,150); // the mouth of the pipe a kiln has of itself
 	constexpr double OverRoof=32,CapMouth=57; // so far a pipe stands out of a roof, and so high over it the hat on it lets the smoke out
+	double Beam(const FGXUnit& House,double Floor) {return House.Big&&Floor<House.Pos.Z+100?246:150;} // what is fixed higher than this over a floor of his house hangs; under the big one's ceilings there are cupboards nearly as high
 	bool Ceils(FName K) {return K=="RoofSlope"||K=="RoofPeak"||K=="Roof"||K=="Floor";}
 	TArray<FName> Food(FName Kind) {return Kind=="Torch"?TArray<FName>{"Branch","Wood"}:TArray<FName>{"Burnt","FishBurnt","Fish","Meat"};} // a lamp burns fat, and what was burnt at the fire is good enough for it
 }
@@ -104,7 +105,7 @@ bool UGenesisSession::LampHangs(const FGXUnit& U) const
 	if (!On) if (const auto* P=S->Sites.FindByPredicate([&](const FGXSite& X){return X.U.Id==U.Parent;})) On=&P->U;
 	if (!On) return false;
 	const double Up=U.Pos.Z-On->Pos.Z;
-	return On->Kind=="RoofSlope"||On->Kind=="RoofPeak"||(On->Kind=="PlayerHouse"?U.Pos.Z-HouseFloor(*On,U.Pos)>150:WWTorch::Ceils(On->Kind)&&Up<-2);
+	return On->Kind=="RoofSlope"||On->Kind=="RoofPeak"||(On->Kind=="PlayerHouse"?U.Pos.Z-HouseFloor(*On,U.Pos)>WWTorch::Beam(*On,HouseFloor(*On,U.Pos)):WWTorch::Ceils(On->Kind)&&Up<-2);
 }
 // The lamp has two shapes: with a foot, and with chains.
 bool UGenesisSession::Relamp(AStaticMeshActor* A,bool bHung)
@@ -150,7 +151,8 @@ void UGenesisSession::AimLight(const FHitResult& H,const FGXUnit* T)
 	}
 	else if (bShell&&(bHouse||WWTorch::Ceils(T->Kind)))
 	{
-		const bool bOver=!bHouse||Aim.Z>HouseFloor(*T,Aim-FVector(0,0,15))+190;
+		const double Foot=bHouse?HouseFloor(*T,Aim-FVector(0,0,15)):0;
+		const bool bOver=!bHouse||Aim.Z>Foot+FMath::Max(190.,WWTorch::Beam(*T,Foot));
 		FHitResult Hit;
 		if (Out.Z<-.5) bHung=bOver;
 		else if (bOver&&Its) // the side of a beam: from its underside

@@ -173,10 +173,10 @@ def cut_steel(g, tone=(.50, .50, .49)): # off the machine: fine tool marks, a fi
     return c, g.mix(e, g.mix(spot, g.ramp(g.add(a, g.mul(rings, .05)), .3, .7, .24, .40), .7), .2), g.sub(1, g.ramp(spot, .25, .45)), g.add(g.mul(rings, .0035), g.mul(f, .006))
 def black_steel(g): # the forged body between hub and rim
     a, f = g.fog(4, 7, .65), g.fog(.35, 4); c = g.mix(a, (.030, .030, .033), (.095, .093, .092)); rc, rm = rust(g, g.ramp(g.fog(4, 6, .7, .8, 6.), .55, .78, 0, .5), 26.); c = g.mix(rm, c, rc); e = g.mul(g.edge(.12), g.ramp(g.fog(1, 4), .36, .5)); c = g.mix(e, c, (.42, .41, .40)); return c, g.mix(e, g.mix(rm, .55, .85), .32), g.ramp(e, .4, .6), g.add(g.mul(f, .035), g.mul(a, .05))
-def painted(tone, chips=.5, dust=.35): # enamel over cast metal, chipped at the edges, dust and oil in the corners
+def painted(tone, chips=.5, dust=.35, metal=0.): # enamel over cast metal, chipped at the edges, dust and oil in the corners; metal=1: a metallic coat, bare steel where it is worn
     def make(g):
-        a, f = g.fog(8, 6, .6), g.fog(.6, 5, .6); c = g.mix(a, tuple(v * .84 for v in tone), tuple(min(1, v * 1.08) for v in tone)); w = g.top(g.ramp(g.add(g.mul(g.edge(.20), .75), g.mul(g.fog(1.1, 7, .7, off=3), .62)), .72, .80), g.mul(g.ramp(g.fog(2.2, 9, .75, off=9), .655, .675), chips)); deep = g.sub(1, g.ramp(g.hollow(1.8), .25, .9)); c = g.mix(g.mul(deep, .32), c, (.035, .029, .022)); streak = g.ramp(g.fog(2.4, 5, .6, 0, 2., (1, 1, 4)), .5, .72); c = g.mix(g.mul(streak, dust), c, (.17, .145, .11)); c = g.mix(w, c, g.mix(g.fog(.8, 4), (.14, .06, .03), (.36, .34, .32)))
-        return c, g.mix(w, g.add(g.ramp(a, .3, .7, .34, .46), g.mul(streak, .22)), .55), g.ramp(w, .4, .6), g.add(g.mul(f, .012), g.mul(w, -.022))
+        a, f = g.fog(8, 6, .6), g.fog(.6, 5, .6); c = g.mix(a, tuple(v * .84 for v in tone), tuple(min(1, v * 1.08) for v in tone)); w = g.top(g.ramp(g.add(g.mul(g.edge(.20), .75), g.mul(g.fog(1.1, 7, .7, off=3), .62)), .72, .80), g.mul(g.ramp(g.fog(2.2, 9, .75, off=9), .655, .675), chips)); deep = g.sub(1, g.ramp(g.hollow(1.8), .25, .9)); c = g.mix(g.mul(deep, .32), c, (.035, .029, .022)); streak = g.ramp(g.fog(2.4, 5, .6, 0, 2., (1, 1, 4)), .5, .72); c = g.mix(g.mul(streak, dust), c, (.17, .145, .11)); c = g.mix(w, c, g.mix(g.fog(.8, 4), (.14, .06, .03), (.36, .34, .32)) if not metal else g.mix(g.fog(.8, 4), (.30, .29, .28), (.52, .51, .49)))
+        return c, g.mix(w, g.add(g.ramp(a, .3, .7, .34, .46), g.mul(streak, .22)), .55 if not metal else .36), g.ramp(w, .4, .6) if not metal else 1., g.add(g.mul(f, .012), g.mul(w, -.022))
     return make
 def plain_(tone, k=.6, metal=0., grain_=.01, size=.4, dirt=.6):
     def make(g):
@@ -241,9 +241,10 @@ def nameplate():
     im = make()
     def r(g): c = g.pic(im).outputs[0]; s = g.fog(1.2, 6, .7); d = g.ramp(s, .52, .72); return g.mix(g.mul(d, .55), c, (.10, .075, .05)), g.ramp(s, .3, .7, .32, .6), .8, None
     return stuff('nameplate', r, .03)
+MACHINE = (.058, .060, .065) # the black metallic of the machines: steel.REAL['paint']
 @good('Motor')
 def f(): # an induction motor: ribbed housing, end shields, fan cowl, terminal box, foot, shaft with its key
-    paint_ = stuff('motorpaint', painted((.055, .125, .165), .5)); cz = 9.4; ax = (1, 0, 0); x0, x1 = -9.2, 9.6
+    paint_ = stuff('motorpaint', painted(MACHINE, .5, .12, 1.)); cz = 9.4; ax = (1, 0, 0); x0, x1 = -9.2, 9.6
     turned((x0, 0, cz), [(7.0, 0), (7.0, x1 - x0)], paint_, ax, 40)
     for i in range(30):
         a = 2 * pi * i / 30
@@ -252,7 +253,7 @@ def f(): # an induction motor: ribbed housing, end shields, fan cowl, terminal b
     turned((x1 - .3, 0, cz), [(8.3, 0), (8.5, .2), (8.5, 1.6), (8.2, 1.95), (6.2, 2.5), (5.2, 3.3), (3.4, 3.5), (3.2, 4.1), (2.0, 4.15)], paint_, ax, 40)
     turned((x0 + .3, 0, cz), [(8.3, 0), (8.5, .2), (8.5, 1.3), (8.2, 1.5)], paint_, (-1, 0, 0), 40)
     def cowl(g): # sheet metal with slots for the air
-        c, r, m, h = painted((.055, .125, .165), .4)(g); x, y, z = g.xyz; z = g.sub(z, cz); d = g.do('SQRT', g.add(g.mul(y, y), g.mul(z, z))); a = g.do('ARCTAN2', y, z); face = g.ramp(x, -14.35, -14.55); slot = g.mul(g.ramp(g.do('ABSOLUTE', g.sub(g.do('FRACT', g.mul(d, .92)), .5)), .27, .23), g.ramp(g.do('ABSOLUTE', g.sub(g.do('FRACT', g.mul(a, 6 / 2 / pi)), .5)), .43, .41)); hole = g.mul(face, slot, g.ramp(d, 2.0, 2.05), g.ramp(d, 7.0, 6.95)); return g.mix(hole, c, (.004, .004, .004)), g.mix(hole, r, .9), g.mix(hole, m, 0), g.add(h, g.mul(hole, -.22))
+        c, r, m, h = painted(MACHINE, .4, .12, 1.)(g); x, y, z = g.xyz; z = g.sub(z, cz); d = g.do('SQRT', g.add(g.mul(y, y), g.mul(z, z))); a = g.do('ARCTAN2', y, z); face = g.ramp(x, -14.35, -14.55); slot = g.mul(g.ramp(g.do('ABSOLUTE', g.sub(g.do('FRACT', g.mul(d, .92)), .5)), .27, .23), g.ramp(g.do('ABSOLUTE', g.sub(g.do('FRACT', g.mul(a, 6 / 2 / pi)), .5)), .43, .41)); hole = g.mul(face, slot, g.ramp(d, 2.0, 2.05), g.ramp(d, 7.0, 6.95)); return g.mix(hole, c, (.004, .004, .004)), g.mix(hole, r, .9), g.mix(hole, m, 0), g.add(h, g.mul(hole, -.22))
     turned((x0 - .7, 0, cz), [(8.75, 0), (8.8, .15), (8.8, 3.4), (8.3, 4.35), (7.4, 4.75)], stuff('cowl', cowl, .2), (-1, 0, 0), 40)
     turned((x1 + 3.6, 0, cz), [(1.9, 0), (1.9, 1.2), (1.6, 1.3), (1.6, 8.7), (1.42, 8.9)], CUT(), ax, 24); soften(box((x1 + 9.3, 0, cz + 1.62), (5.4, .72, .7), CUT()), .06)
     [(turned((x1 + 1.35, 7.0 * cos(a), cz + 7.0 * sin(a)), [(.62, 0), (.62, .62), (.5, .72)], BLACK(), ax, 6)) for a in (pi / 4, 3 * pi / 4, 5 * pi / 4, 7 * pi / 4)]

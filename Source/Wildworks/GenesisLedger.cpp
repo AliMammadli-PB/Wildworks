@@ -66,10 +66,10 @@ void UGenesisSession::DrawLedger(AWWHUD& H,float W,float K)
 	auto Show=[&](FName Item,double X,double Y,double Size,double Wide,double High)
 	{
 		P.Box(X-Wide/2,Y-High/2,Wide,High,Hex(0x2B3238));
-		if (const auto* Edge=GXLedgerInk().FindByPredicate([&](const FGXInk& V){return V.Of==Item;}))
+		if (const auto* InkOf=GXLedgerInk().FindByPredicate([&](const FGXInk& V){return V.Of==Item;}))
 		{
-			Size=FMath::Min3(Size*1.4,100*(Wide-8)/(Edge->X1-Edge->X0),100*(High-8)/(Edge->Y1-Edge->Y0));
-			X+=Size*(.5-(Edge->X0+Edge->X1)/200.);Y+=Size*(.5-(Edge->Y0+Edge->Y1)/200.);
+			Size=FMath::Min3(Size*1.4,100*(Wide-8)/(InkOf->X1-InkOf->X0),100*(High-8)/(InkOf->Y1-InkOf->Y0));
+			X+=Size*(.5-(InkOf->X0+InkOf->X1)/200.);Y+=Size*(.5-(InkOf->Y0+InkOf->Y1)/200.);
 		}
 		Icon(H,Item,X,Y,Size,K);
 	};

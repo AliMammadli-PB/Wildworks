@@ -188,6 +188,9 @@ void UGenesisSession::DrawSeek(AWWHUD& H,float W,float K,bool bHeld)
 			if (auto* Same=Heaps.FindByPredicate([&](const FHeap& X){return X.P->Kind==P.Kind&&FMath::Abs(X.T-T)<12;})) {Same->N++;Same->bRich|=P.Rich;}
 			else Heaps.Add({&P,T,1,P.Rich});
 		}
+		// What he looks for, and the bag he fell with, never go under in a crowd of nearer things.
+		auto First=[&](const FHeap& X){return X.P->Kind==S->Seek?2:X.P->Kind=="Bag"?1:0;};
+		Heaps.StableSort([&](const FHeap& A,const FHeap& B){return First(A)>First(B);});
 		int32 Best=-1;
 		TArray<int32> Stand;
 		for (int32 I=0;I<Heaps.Num();I++)

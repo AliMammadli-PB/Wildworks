@@ -414,3 +414,7 @@ M_DustPuff, M_Flame, M_Drop, M_Undone and M_Made are made by the script from its
 `rock.png`, `soil.png`: our own graphs (`rock.ptex`, `soil.ptex` beside them), drawn with Material Maker 1.8 (Rodolphe Suescun and contributors, MIT, https://github.com/RodZill4/material-maker). Only the pictures go into the game, nothing of the program. No photograph or scan is in them.
 
 `cliff.png`, `cliff_far.png`: made from the scan `dark_rock_02` of Poly Haven (https://polyhaven.com/a/dark_rock_02, CC0) by `detail_maps.py --cliff`: its normals, and how light and how rusty it is; worn by the shore's cliffs.
+
+## Mined rocks in pieces (`Art/genesis/rubble`, `Art/blender/rubble.py`, `Tools/rubble_import.py`, 2026-12-25)
+
+`GX_RubbleCopperOre`, `IronOre`, `Clay`, `Sand`, `Salt`, `Sulfur`, `Stone`: our own `GX_Outcrop...` models cut apart by the script, in the same surfaces (Poly Haven, CC0, see above). The fresh breaks `T_Break...` are drawn by the script: nothing from outside.

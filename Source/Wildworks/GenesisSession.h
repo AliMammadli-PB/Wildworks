@@ -1084,6 +1084,7 @@ public:
  void AddPickup(FName K,FVector P,int32 N,int32 Key,float Heading);
 	struct FToss{TWeakObjectPtr<AActor> What;FVector From,To;FQuat Turn;float Way=0;};
 	TArray<FToss> Tosses; // dropped things on their way from the hand to the ground
+	void Unseat(FVector Middle,float Wide,float Wait); // what lay on something that has just gone comes down
 	void DropItem(int32 N=0); // of the chosen thing; 0: as many as PackAmount says
 	void Demo();
 	void Checkpoint();

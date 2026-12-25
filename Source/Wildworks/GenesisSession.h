@@ -748,6 +748,7 @@ public:
 	TArray<FGXLobbyRow> LobbyRows();
 	void LobbyLay(TArray<FGXLobbyRow>& Rows,float W) const;
 	void LobbyTell(const FString& Text);
+	FString LobbyNews() const;
 	bool LobbySure(const FString& Id) const;
 	bool LobbyAsks(const FString& Id);
 	bool MenuKey(int32 Key);

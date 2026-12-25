@@ -4,7 +4,6 @@
 #include "GenesisPaint.h"
 #include "GenesisCoop.h"
 #include "WWCharacter.h"
-#include "WWLine.h"
 #include "WWSettings.h"
 #include "WWText.h"
 #include "Camera/CameraComponent.h"
@@ -352,10 +351,10 @@ void UGenesisSession::DrawPause(AWWHUD& H,float W,float K)
 	const FString Names[]={GX("Oyuna qayıt","Back to the game","Oyuna dön"),GX("Dostunla paylaş / LAN","Play with a friend / LAN","Arkadaşınla paylaş / LAN"),GX("Yadda saxla","Save game","Oyunu kaydet"),GX("Oyunu yüklə","Load game","Oyunu yükle"),GX("Ayarlar","Settings","Ayarlar"),GX("Problem bildir","Report a problem","Sorun bildir"),GX("Baş menyu","Main menu","Ana menü"),GX("Oyundan çıx","Quit the game","Oyundan çık")};
 	for (int32 I=0;I<PauseRows;I++) DrawChoice(P,PauseBox(I),Names[I],I==PauseRow);
 
-	if (Co.Role!=FGXCoop::ERole::Alone||!FWWLine::Get().Asks.IsEmpty())
+	if (const FString News=LobbyNews();!News.IsEmpty())
 	{
 		const FBox2D B=PauseBox(Share);
-		P.Squeeze(Co.Role!=FGXCoop::ERole::Alone?Co.Says():GX("Yeni dostluq istəyi var","There is a friend request","Yeni arkadaşlık isteği var"),B.Max.X+20,B.GetCenter().Y,20,FMath::Max(120.,W-96-528-B.Max.X-50),Co.Asks()?Copper:Green);
+		P.Squeeze(News,B.Max.X+20,B.GetCenter().Y,20,FMath::Max(120.,W-96-528-B.Max.X-50),Co.Two()?Green:Copper);
 	}
 
 	// Where the game stands.

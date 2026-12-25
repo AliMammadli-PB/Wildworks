@@ -32,8 +32,18 @@ void UGenesisSession::OpenLobby(bool bOpen)
 	auto& Near=FWWNear::Get();
 	if (!bOpen) {Near.Close();FWWTalk::Get().bTest=false;C->Sound(C->UiBack,.6f);return;}
 	FWWLine::Get().Said.Reset();
+	if (Title) FGXCoop::Get().bStarting=false; // back from the page where the game is picked
 	FGXCoop::Get().Watch();
 	FWWLine::Get().Want();
+}
+// What waits there for the player, in a few words beside the menu's row. Empty: nothing.
+FString UGenesisSession::LobbyNews() const
+{
+	const auto& Co=FGXCoop::Get();
+	const auto& Far=FWWLine::Get();
+	if (Co.Role!=FGXCoop::ERole::Alone) return Co.Says();
+	for (int32 I=Far.Calls.Num()-1;I>=0;I--) if (FPlatformTime::Seconds()-Far.Calls[I].At<180) return FString::Printf(TEXT("%s %s"),*Far.Calls[I].Name,*GX("səni otağa dəvət edir","invites you to their room","seni odaya davet ediyor"));
+	return Far.Asks.IsEmpty()?FString():GX("Yeni dostluq istəyi var","There is a friend request","Yeni arkadaşlık isteği var");
 }
 void UGenesisSession::LobbyTell(const FString& Text)
 {
@@ -54,26 +64,48 @@ TArray<FGXLobbyRow> UGenesisSession::LobbyRows()
 		FGXLobbyRow R;R.Id=Id;R.Says=Says;R.Value=Value;R.Do=MoveTemp(Do);R.bRight=bRight;
 		return Out.Add_GetRef(MoveTemp(R));
 	};
-	const FString Go=GX("Seç","Choose","Seç");
 
-	// ---- the world, his own or the friend's
-	Head(Co.Guest()?GX("Dostunun dünyası","Your friend's world","Arkadaşının dünyası"):GX("Sənin dünyan","Your world","Senin dünyan"));
+	// ---- the room, his own or the friend's. Nothing begins by itself: who is in it waits until the host starts the game.
+	Head(Co.Guest()&&!Co.Friend.IsEmpty()&&(Co.InRoom()||Co.Two())?FString::Printf(TEXT("%s: %s"),*GX("Otaq","Room","Oda"),*Co.Friend):GX("Otaq","Room","Oda"));
 	if (Co.Asks())
 	{
 		auto& R=Add(TEXT("door"),Co.Says(),GX("Burax","Let in","İçeri al"),[] {FGXCoop::Get().Answer(true);});
 		R.bLit=true;R.Other=GX("Rədd et","Refuse","Reddet");R.Else=[] {FGXCoop::Get().Answer(false);};
 	}
 	if (Co.Guest())
-		Add(TEXT("leave"),Co.Two()?GX("Dünyadan çıx","Leave the world","Dünyadan çık"):GX("Qoşulmağı dayandır","Stop joining","Katılmayı durdur"),FString(),[] {FGXCoop::Get().Leave();});
-	else if (Title)
 	{
-		if (const int32 Last=LastSlot())
-			Add(TEXT("open"),GX("Son oyunu aç və dost çağır","Open the last game to a friend","Son oyunu aç, arkadaş çağır"),FString::Printf(TEXT("Slot %d"),Last),[this,Last] {FGXCoop::Get().bOpenNext=true;OpenLobby(false);Play(0,false,Last);});
-		else
-			Add(TEXT("open"),GX("Əvvəl yeni oyun başla","Start a new game first","Önce yeni oyun başlat"),Go,[this] {OpenLobby(false);Title=2;TitleRow=0;});
+		if (Co.InRoom()||Co.Two())
+		{
+			Add(TEXT(""),Co.Friend,GX("host","host","host"),nullptr);
+			Add(TEXT(""),Set->Nick(),GX("sən","you","sen"),nullptr);
+		}
+		Add(TEXT("leave"),Co.Two()?GX("Dünyadan çıx","Leave the world","Dünyadan çık"):Co.InRoom()?GX("Otaqdan çıx","Leave the room","Odadan çık"):GX("Qoşulmağı dayandır","Stop joining","Katılmayı durdur"),FString(),[] {FGXCoop::Get().Leave();});
 	}
 	else
-		Add(TEXT("open"),GX("Dostlara və LAN-a açıq","Open to friends and LAN","Arkadaşlara ve LAN'a açık"),bAlone?GX("Bağlı","Off","Kapalı"):GX("Açıq","On","Açık"),[] {FGXCoop::Get().Switch();}).bLit=!bAlone;
+		Add(TEXT("open"),Title?GX("Otaq aç","Open a room","Oda aç"):GX("Bu dünyanı paylaş / LAN","Share this world / LAN","Bu dünyayı paylaş / LAN"),bAlone?GX("Bağlı","Off","Kapalı"):GX("Açıq","On","Açık"),[] {FGXCoop::Get().Switch();}).bLit=!bAlone;
+	if (Co.Open()&&Co.InRoom())
+	{
+		if (Co.bStarting) Add(TEXT(""),Co.Friend,GX("otaqda gözləyir","waits in the room","odada bekliyor"),nullptr);
+		else
+		{
+			const int32 Last=Title?LastSlot():0;
+			auto& R=Add(TEXT("start"),FString::Printf(TEXT("%s: %s"),*GX("Oyunu başlat","Start the game","Oyunu başlat"),*Co.Friend),!Title?FString():Last?FString::Printf(TEXT("Slot %d"),Last):GX("yeni oyun","new game","yeni oyun"),[this,Last]
+			{
+				FGXCoop::Get().Begin();
+				if (!Title) return;
+				OpenLobby(false);
+				if (Last) Play(0,false,Last);
+				else {Title=2;TitleRow=0;}
+			});
+			R.bLit=true;R.Other=GX("Çıxar","Send away","Çıkar");R.Else=[] {FGXCoop::Get().Answer(false);};
+			if (Last)
+			{
+				Add(TEXT("startnew"),GX("Yeni oyunla başlat","Start with a new game","Yeni oyunla başlat"),FString(),[this] {FGXCoop::Get().Begin();OpenLobby(false);Title=2;TitleRow=0;});
+				Add(TEXT("startold"),GX("Başqa saxlanmış oyunla başlat","Start with another saved game","Başka kayıtlı oyunla başlat"),FString(),[this,Last] {FGXCoop::Get().Begin();OpenLobby(false);Title=3;TitleRow=Last-1;});
+			}
+		}
+	}
+	else if (Co.Open()&&Co.Stage==FGXCoop::EStage::Idle) Add(TEXT(""),GX("Dost gözlənilir: dəvət et, ya da kodu göndər","Waiting for a friend: invite one, or send the code","Arkadaş bekleniyor: davet et ya da kodu gönder"),FString(),nullptr);
 	if (Co.Open())
 	{
 		Add(TEXT("code"),GX("Dostun üçün kod","Code for a friend","Arkadaşın için kod"),!Far.Code.IsEmpty()?Far.Code:Far.Up()?FString(TEXT("...")):GX("server cavab vermir","no answer from the server","sunucu cevap vermiyor"),[this]
@@ -96,7 +128,7 @@ TArray<FGXLobbyRow> UGenesisSession::LobbyRows()
 	// ---- somebody else's
 	if (!Co.Guest())
 	{
-		Head(GX("Dostuna qoşul","Join a friend","Arkadaşına katıl"));
+		Head(GX("Dostunun otağına qoşul","Join a friend's room","Arkadaşının odasına katıl"));
 		Add(TEXT("join"),GX("Kod, ad və ya IP yaz","Type a code, a name or an IP","Kod, ad ya da IP yaz"),FString(),[this]
 		{
 			C->OpenBox(GX("Dostunun kodu, adı və ya IP ünvanı","Your friend's code, name or IP address","Arkadaşının kodu, adı ya da IP adresi"),UWWUserSettings::Get()->LastCall,[](const FString& Where)
@@ -141,6 +173,14 @@ TArray<FGXLobbyRow> UGenesisSession::LobbyRows()
 			};
 		}
 	}
+	Far.Calls.RemoveAll([](const FWWLine::FCall& X){return FPlatformTime::Seconds()-X.At>180;});
+	if (!Co.Guest()) for (const auto& X:Far.Calls)
+	{
+		const FString Who=X.Name;
+		auto Forget=[Who] {FWWLine::Get().Calls.RemoveAll([&](const FWWLine::FCall& Y){return Y.Name==Who;});};
+		auto& R=Add(*(TEXT("call")+Who),FString::Printf(TEXT("%s %s"),*Who,*GX("səni otağa dəvət edir","invites you to their room","seni odaya davet ediyor")),GX("Qəbul et","Accept","Kabul et"),[Who,Forget] {Forget();FGXCoop::Get().Call(Who);});
+		R.bLit=true;R.Other=GX("Rədd et","Refuse","Reddet");R.Else=Forget;
+	}
 	for (const FString& Who:Far.Asks)
 	{
 		auto& R=Add(*(TEXT("ask")+Who),FString::Printf(TEXT("%s %s"),*Who,*GX("dost olmaq istəyir","wants to be friends","arkadaş olmak istiyor")),GX("Qəbul et","Accept","Kabul et"),[Who] {FWWLine::Get().Tell(TEXT("yes"),TEXT("name"),Who);});
@@ -159,14 +199,18 @@ TArray<FGXLobbyRow> UGenesisSession::LobbyRows()
 	{
 		const FString Who=F.Name;
 		const bool bOpen=F.bOpen,bOn=F.bOn;
-		auto& R=Add(*(TEXT("friend")+Who),Who,Co.Two()&&Co.Friend==Who?GX("səninlədir","is with you","seninle"):bOpen?GX("dünyası açıqdır: qoşul","world open: join","dünyası açık: katıl"):bOn?GX("oyundadır: çağır","in the game: call","oyunda: çağır"):GX("oyunda deyil","not in the game","oyunda değil"),[this,Who,bOpen,bOn]
+		auto& R=Add(*(TEXT("friend")+Who),Who,Co.Two()&&Co.Friend==Who?GX("səninlədir","is with you","seninle"):bOpen?GX("otağı açıqdır: qoşul","room open: join","odası açık: katıl"):bOn?GX("oyundadır: otağa dəvət et","in the game: invite","oyunda: odaya davet et"):GX("oyunda deyil","not in the game","oyunda değil"),[this,Who,bOpen,bOn]
 		{
 			auto& It=FGXCoop::Get();
 			if (It.Two()&&It.Friend==Who) return;
-			if (bOpen) It.Call(Who);
-			else if (!bOn) LobbyTell(FString::Printf(TEXT("%s %s"),*Who,*GX("indi oyunda deyil","is not in the game now","şu an oyunda değil")));
-			else if (!It.Open()) LobbyTell(GX("Əvvəl öz dünyanı aç, sonra çağır","Open your world first, then call","Önce dünyanı aç, sonra çağır"));
-			else {FWWLine::Get().Tell(TEXT("call"),TEXT("name"),Who);LobbyTell(FString::Printf(TEXT("%s %s"),*Who,*GX("çağırıldı","was called","çağrıldı")));}
+			if (bOpen) {It.Call(Who);return;}
+			if (!bOn) {LobbyTell(FString::Printf(TEXT("%s %s"),*Who,*GX("indi oyunda deyil","is not in the game now","şu an oyunda değil")));return;}
+			if (It.Guest()) {LobbyTell(GX("Əvvəl bu otaqdan çıx","Leave this room first","Önce bu odadan çık"));return;}
+			if (It.Open()&&It.Stage>=FGXCoop::EStage::Asking) {LobbyTell(GX("Otaq iki nəfərlikdir və doludur","The room is for two, and it is full","Oda iki kişilik ve dolu"));return;}
+			if (!It.Open()) It.Switch(); // whoever invites has a room
+			if (!It.Open()) return;
+			FWWLine::Get().Tell(TEXT("call"),TEXT("name"),Who);
+			LobbyTell(FString::Printf(TEXT("%s: %s"),*Who,*GX("dəvət göndərildi. Qəbul edəndə otağa girəcək","the invitation is sent. Who accepts comes into the room","davet gönderildi. Kabul edince odaya girecek")));
 		});
 		R.bLit=bOpen||bOn;
 		const FString Id=R.Id;
@@ -279,10 +323,10 @@ void UGenesisSession::DrawLobby(AWWHUD& H,float W,float K)
 	FLinearColor Tint=Co.Two()?Green:Co.Role==FGXCoop::ERole::Alone?Smoky:Copper;
 	if (!Far.Said.IsEmpty()) {Says=Far.Said;Tint=Red;}
 	else if (bTold) {Says=LobbySaid;Tint=Copper;}
-	else if (Says==TEXT("-")) Says=GX("Dünya iki nəfərlikdir. Dostuna kodu göndər, ya da onunkunu yaz","A world is for two. Send your friend the code, or type theirs","Dünya iki kişilik. Arkadaşına kodu gönder ya da onunkini yaz");
+	else if (Says==TEXT("-")) Says=GX("Otaq iki nəfərlikdir. Otaq aç və dostunu dəvət et. Oyunu host başladır","A room is for two. Open one and invite a friend. The host starts the game","Oda iki kişilik. Oda aç ve arkadaşını davet et. Oyunu host başlatır");
 	P.Box(98,134,10,10,Tint);
 	P.Squeeze(Says,122,139,22,W-122-96,Tint);
-	if (Co.Open()&&!Co.Two()) P.Squeeze(GX("Windows icazə istəsə, icazə ver: dost bu yolla gəlir","If Windows asks, allow it: that is how a friend comes in","Windows izin isterse izin ver: arkadaşın bu yolla gelir"),122,172,18,W-122-96,Smoky);
+	if (Co.Open()&&Co.Stage<=FGXCoop::EStage::Calling) P.Squeeze(GX("Windows icazə istəsə, icazə ver: dost bu yolla gəlir","If Windows asks, allow it: that is how a friend comes in","Windows izin isterse izin ver: arkadaşın bu yolla gelir"),122,172,18,W-122-96,Smoky);
 
 	auto Rows=LobbyRows();
 	LobbyLay(Rows,W);
@@ -294,7 +338,12 @@ void UGenesisSession::DrawLobby(AWWHUD& H,float W,float K)
 	{
 		const double Mid=R.B.GetCenter().Y,Wide=R.B.GetSize().X;
 		if (R.bHead) {P.Write(R.Says,R.B.Min.X,Mid+4,26,Copper,TEXT("SemiBold"));P.Box(R.B.Min.X,R.B.Max.Y-1,Wide,1,Dim);continue;}
-		if (!R.Do) {P.Squeeze(R.Says,R.B.Min.X+18,Mid,19,Wide-36,Smoky);continue;}
+		if (!R.Do)
+		{
+			P.Squeeze(R.Says,R.B.Min.X+18,Mid,19,R.Value.IsEmpty()?Wide-36:Wide*.55,R.Value.IsEmpty()?Smoky:Text);
+			P.Squeeze(R.Value,R.B.Max.X-16,Mid,19,Wide*.35,Green,nullptr,2);
+			continue;
+		}
 		const bool On=R.Id==LobbyAt;
 		if (On&&!LobbyElse) {P.Across(R.B.Min.X,R.B.Max.X,R.B.Min.Y,R.B.Max.Y-1,Hex(0xF28A3C,.26f),Hex(0xF28A3C,.04f));P.Box(R.B.Min.X,R.B.Min.Y,4,R.B.GetSize().Y-1,Copper);}
 		P.Box(R.B.Min.X,R.B.Max.Y-1,Wide,1,Dim);

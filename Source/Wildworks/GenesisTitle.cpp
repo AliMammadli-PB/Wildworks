@@ -182,7 +182,12 @@ void UGenesisSession::DrawTitle(AWWHUD& H, float W, float K)
 			const FBox2D R = RowBox(I, Last > 0);
 			const FString Says = Tr(Names[Rows[I]][0], Names[Rows[I]][1], Names[Rows[I]][2]);
 			const bool On = I == TitleRow;
-			if (Rows[I] != Continue) { DrawChoice(P, R, Says, On); continue; }
+			if (Rows[I] != Continue)
+			{
+				DrawChoice(P, R, Says, On);
+				if (Rows[I] == JoinFriend) P.Squeeze(LobbyNews(), R.Max.X + 20, R.GetCenter().Y, 20, 620, Copper);
+				continue;
+			}
 			const FGXKept& G = Kept[Last - 1];
 			const FBox2D Seen(R.Min, FVector2D(R.Min.X + 224, R.Max.Y));
 			UTexture2D* Art = SlotArt.IsValidIndex(Last - 1) ? SlotArt[Last - 1].Get() : nullptr;

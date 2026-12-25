@@ -241,7 +241,7 @@ bool UGenesisSession::MouseMoved(const AWWHUD& H,float K,FVector2D& P)
 {
 	const auto* PC=Cast<APlayerController>(C->GetController());
 	float X,Y;
-	if (!PC||!PC->GetMousePosition(X,Y)) return false;
+	if (!PC||!WWMouse(PC,X,Y)) return false;
 	P=FVector2D(X,Y)/K;
 	const bool bMoved=FVector2D::DistSquared(P,MouseWas)>4;
 	if (bMoved) MouseWas=P;

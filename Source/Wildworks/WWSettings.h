@@ -76,6 +76,10 @@ bool WWBind(FName Id, const FKey& Key);
 FString WWKeyed(const FString& Line);
 /** The action whose row in the menu is waiting for a key, or none. */
 extern FName WWKeyWait;
+/** Where the pointer is, in pixels: the mouse, or the test that plays from a file (GenesisHand.cpp, -gxhand). */
+bool WWMouse(const class APlayerController* PC, float& X, float& Y);
+bool WWByFile();
+void WWHand();
 
 /** One line of the settings menu. A row without Change is a heading: a page of its own, or with bGroup a part of the page. */
 struct FWWSettingRow

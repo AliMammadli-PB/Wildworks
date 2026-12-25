@@ -540,7 +540,7 @@ void UGenesisSession::Command(int32 Key)
 	{
 		int32 W,H;auto* PC=Cast<APlayerController>(C->GetController());
 		float X,Y;
-		if(PC&&PC->GetMousePosition(X,Y)){PC->GetViewportSize(W,H);if(H)Click(X*1080/H,Y*1080/H,W*1080.f/H);}
+		if(PC&&WWMouse(PC,X,Y)){PC->GetViewportSize(W,H);if(H)Click(X*1080/H,Y*1080/H,W*1080.f/H);}
 		return;
 	}
 	if(Key==15||Key==10||Key==16||Key==17)
@@ -705,7 +705,7 @@ void UGenesisSession::Listen()
 		const auto& Rows=WWSettingRows();
 		float X,Y; int32 VW,VH; PC->GetViewportSize(VW,VH);
 		if(!C->bMenu||!PC->IsInputKeyDown(EKeys::LeftMouseButton)||!Rows.IsValidIndex(Drag)){Drag=-1;UWWUserSettings::Get()->SaveSettings();}
-		else if(VH&&PC->GetMousePosition(X,Y))DragBar(X*1080/VH,VW*1080.f/VH);
+		else if(VH&&WWMouse(PC,X,Y))DragBar(X*1080/VH,VW*1080.f/VH);
 	}
 }
 void UGenesisSession::Checkpoint() {if(!Title){Discover();Orders();}}
@@ -789,7 +789,7 @@ void UGenesisSession::Tick(float Dt)
 	if(const auto* View=C->GetWorld()->GetGameViewport();!bPointer&&!C->bReporting&&View&&View->Viewport&&View->Viewport->IsForegroundWindow())
 	{
 		int32 Wide=0,High=0; float AtX=0,AtY=0; PC->GetViewportSize(Wide,High);
-		if(Wide>0&&(!PC->GetMousePosition(AtX,AtY)||FMath::Abs(AtX-Wide/2)>Wide/4||FMath::Abs(AtY-High/2)>High/4)) PC->SetMouseLocation(Wide/2,High/2);
+		if(Wide>0&&(!WWMouse(PC,AtX,AtY)||FMath::Abs(AtX-Wide/2)>Wide/4||FMath::Abs(AtY-High/2)>High/4)) PC->SetMouseLocation(Wide/2,High/2);
 	}
 	for(int32 I=Tosses.Num()-1;I>=0;I--)
 	{

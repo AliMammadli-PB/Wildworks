@@ -189,7 +189,7 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
   const float Z=L.Scale;
   float MX=0,MY=0;
   int Hit=-1;
-  if(auto* PC=Cast<APlayerController>(C->GetController());PC&&PC->GetMousePosition(MX,MY))
+  if(auto* PC=Cast<APlayerController>(C->GetController());PC&&WWMouse(PC,MX,MY))
    Hit=L.Hit(MX/K,MY/K,Entries.Num());
   if(Hit>=0&&Hit!=99&&Hit!=BuildHover)C->Sound(C->UiMove,.2f);
   BuildHover=Hit;

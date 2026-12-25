@@ -3,6 +3,7 @@
 #include "GenesisSession.h"
 #include "GenesisWare.h"
 #include "WWCharacter.h"
+#include "WWSettings.h"
 #include "WWHUD.h"
 #include "WWInventoryComponent.h"
 #include "GameFramework/PlayerController.h"
@@ -109,7 +110,7 @@ bool UGenesisSession::PackMenuTick(APlayerController* PC)
 	if (!bPackMenuChest) Selected = C->Inventory->GetStacks().IndexOfByPredicate([&](const FWWStack& T) { return T.Item == PackMenu; });
 	if (!bPackSlide) return true;
 	float X = 0, Y = 0; int32 VW = 0, VH = 0; PC->GetViewportSize(VW, VH);
-	if (!PC->IsInputKeyDown(EKeys::LeftMouseButton) || !VH || !PC->GetMousePosition(X, Y)) { bPackSlide = false; return true; }
+	if (!PC->IsInputKeyDown(EKeys::LeftMouseButton) || !VH || !WWMouse(PC, X, Y)) { bPackSlide = false; return true; }
 	PackMenuN = FGXPackMenuLay(PackMenuAt, 1, ViewW).Many(X * 1080.f / VH, Most); // the bar stands at the same X however many rows there are
 	return true;
 }
@@ -126,7 +127,7 @@ void UGenesisSession::DrawPackMenu(FGXWare& Ware)
 	const int32 N = FMath::Clamp(PackMenuN, 1, Most);
 	const FLinearColor Warn = Hex(0xFF9682);
 	float MouseX = -1, MouseY = -1;
-	if (auto* PC = Cast<APlayerController>(C->GetController()); PC && PC->GetMousePosition(MouseX, MouseY)) { MouseX /= Brush.K; MouseY /= Brush.K; }
+	if (auto* PC = Cast<APlayerController>(C->GetController()); PC && WWMouse(PC, MouseX, MouseY)) { MouseX /= Brush.K; MouseY /= Brush.K; }
 	auto Over = [&](const FBox2D& B) { return !bPackSlide && M.On(B, MouseX, MouseY); };
 	for (int32 I = 3; I > 0; I--) Brush.Box(M.X - 6 * I, M.Y - 6 * I + 6, M.Wide + 12 * I, M.High + 12 * I, FLinearColor(0, 0, 0, .16f)); // it lies above the window
 	if (!Ware.Nine("PackMenu", M.X, M.Y, M.Wide, M.High, .1375f, .1375f, 22)) { Brush.Box(M.X, M.Y, M.Wide, M.High, Hex(0x0B1114)); Ware.Frame(M.X, M.Y, M.Wide, M.High, Copper); }

@@ -56,6 +56,7 @@ void AWWGameMode::InitGameState()
 		}
 #endif
 	bNoSave = UE_BUILD_SHIPPING || FParse::Param(FCommandLine::Get(), TEXT("genesis")); // as in AWWCharacter::BeginPlay
+	WWHand();
 	Loaded = bNoSave ? nullptr : Cast<UWWSaveGame>(UGameplayStatics::LoadGameFromSlot(SaveSlot, 0));
 	if (AWWGameState* GS = GetGameState<AWWGameState>(); GS && Loaded)
 	{

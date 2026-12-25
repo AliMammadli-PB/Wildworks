@@ -187,7 +187,7 @@ bool UGenesisSession::DrawDead(AWWHUD& H,float W,float K)
 		:FString::Printf(TEXT("%s   %s   %d %s"),*GX("Son saxlanan yer:","Last save:","Son kayıt:"),*Off,Ago,*GX("dəqiqə əvvəl","min ago","dakika önce")),540,Muted,1.f);
 	const FString Rows[]={GX("Yenidən doğul","Respawn","Yeniden doğ"),GX("Menyuya qayıt","Return to the menu","Menüye dön")};
 	float MX=0,MY=0;
-	const bool Mouse=UGameplayStatics::GetPlayerController(C,0)&&UGameplayStatics::GetPlayerController(C,0)->GetMousePosition(MX,MY);
+	const bool Mouse=UGameplayStatics::GetPlayerController(C,0)&&WWMouse(UGameplayStatics::GetPlayerController(C,0),MX,MY);
 	for (int32 I=0;I<2;I++)
 	{
 		const FBox2D R=GXDeadBox(I,W);

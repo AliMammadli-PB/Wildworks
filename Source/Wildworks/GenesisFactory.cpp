@@ -146,7 +146,7 @@ void UGenesisSession::DrawLedger(AWWHUD& H,float W,float K)
 			const FBox2D Row1=At0.Gift(Way);
 			float MX=0,MY=0;
 			const auto* PC=Cast<APlayerController>(C->GetController());
-			const bool bOver=PC&&PC->GetMousePosition(MX,MY)&&Row1.IsInside(FVector2D(MX/K,MY/K));
+			const bool bOver=PC&&WWMouse(PC,MX,MY)&&Row1.IsInside(FVector2D(MX/K,MY/K));
 			P.Box(Row1,bOver?Copper:Glow);if (!bOver) P.Box(Row1.Min.X,Row1.Min.Y,4,Row1.GetSize().Y,Copper);
 			P.Squeeze(Tr(Line1[0],Line1[1],Line1[2]),Row1.Min.X+18,Row1.GetCenter().Y,20,Row1.GetSize().X-32,bOver?OnEmber:Text);
 		}

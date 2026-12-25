@@ -123,7 +123,7 @@ void UGenesisSession::DrawSeek(AWWHUD& H,float W,float K,bool bHeld)
 
 	// ---- the ring
 	static const bool bShown=FParse::Param(FCommandLine::Get(),TEXT("gxseek")); // dev: the ring as if its key were held
-	const bool bDown=(bShown||(Own&&Own->IsInputKeyDown(WWKey("Seek"))&&FSlateApplication::Get().IsActive()))&&!C->bBuild&&!IsModal()&&MapUp<=0&&NoteUp<=0;
+	const bool bDown=(bShown||(Own&&Own->IsInputKeyDown(WWKey("Seek"))&&(FSlateApplication::Get().IsActive()||WWByFile())))&&!C->bBuild&&!IsModal()&&MapUp<=0&&NoteUp<=0;
 	if (bDown&&!Seeking())
 	{
 		// The order is always the same, so that the hand learns it: beds, water, the camp, wood, other places, what is the player's own.

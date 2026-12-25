@@ -206,9 +206,10 @@ void UGenesisSession::ChessDress(const FGXUnit& U,FGXVisual& V,const FTransform&
 	}
 	if (auto* Lamp=Model("HangLamp")) // over the board; like the house's own one it burns while somebody is below
 	{
-		auto* M=Put(TEXT("Clock"),Root,FTransform(FVector(0,0,274)),false,false);
+		auto* M=Put(TEXT("Clock"),Root,FTransform(FVector(0,0,228)),false,false);
 		M->SetStaticMesh(Lamp);
-		HouseLamp(M,"Cellar");
+		HouseLamp(M,"Cellar",2); // lower and twice as bright: a dark robot before dark stones
+		Put(TEXT("Rope"),Root,FTransform(FVector(0,0,228)),false,false); // up to the beam
 	}
 	ChessShow(true);
 }

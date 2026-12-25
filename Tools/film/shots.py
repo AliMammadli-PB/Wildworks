@@ -109,7 +109,7 @@ def s05():
 def s06():
     """Night: the plane over a sea of cloud under the moon."""
     S.view_settings.exposure = 0.45
-    sky('qwantani_moonrise_puresky', .60, 88, .03, back=.55, tint=(.7, .82, 1)); glimmer(clouds(-210, -14, 6000, 330, .34, .05, 5.), .028); plane((0, 0, 0), (2, 6, 168)); s = D.lights.new('Moon', 'SUN'); s.energy = 1.6; s.angle = .009; s.color = (.68, .80, 1); o = D.objects.new('Moon', s); S.collection.objects.link(o); o.rotation_euler = (V(0, 0, 0) - V(-.12, 1, .42)).to_track_quat('-Z', 'Y').to_euler(); camera((6.5, -15.5, 3.4), (-1.8, 6, .6), 32, 5.6, (0, 0, 1)); S.cycles.volume_step_rate = 4; S.cycles.volume_max_steps = 256; S.cycles.volume_bounces = 2
+    sky('qwantani_moonrise_puresky', .60, 88, .03, back=.55, tint=(.7, .82, 1)); glimmer(clouds(-210, -14, 6000, 330, .34, .05, 5.), .028); under(-203); plane((0, 0, 0), (2, 6, 168)); s = D.lights.new('Moon', 'SUN'); s.energy = 1.6; s.angle = .009; s.color = (.68, .80, 1); o = D.objects.new('Moon', s); S.collection.objects.link(o); o.rotation_euler = (V(0, 0, 0) - V(-.12, 1, .42)).to_track_quat('-Z', 'Y').to_euler(); camera((6.5, -15.5, 3.4), (-1.8, 6, .6), 32, 5.6, (0, 0, 1)); S.cycles.volume_step_rate = 4; S.cycles.volume_max_steps = 256; S.cycles.volume_bounces = 2
 def chart():
     """The friends' map: our own coast, drawn here."""
     p = '/tmp/chart.png' if os.name != 'nt' else os.path.join(os.environ['TEMP'], 'chart.png'); n = 2048; r = np.random.default_rng(11); h = np.zeros((n, n), 'f')
@@ -132,7 +132,7 @@ def s04():
 def armudu(at):
     """A pear-shaped glass of tea on its saucer."""
     g = D.materials.new('Glass'); g.use_nodes = True; b = g.node_tree.nodes['Principled BSDF']; b.inputs['Transmission Weight'].default_value = 1; b.inputs['Roughness'].default_value = .02; b.inputs['IOR'].default_value = 1.45; tea = D.materials.new('Tea'); tea.use_nodes = True; b = tea.node_tree.nodes['Principled BSDF']; b.inputs['Transmission Weight'].default_value = 1; b.inputs['Base Color'].default_value = (.62, .13, .015, 1); b.inputs['Roughness'].default_value = 0; b.inputs['IOR'].default_value = 1.34; china = simple('China', (.80, .79, .76), .18, 0, .6); gold = metal('Gilt', (.8, .55, .22), .25); a = np.linspace(0, 2 * np.pi, 64, endpoint=False); R = lambda q, up=0.: [np.c_[np.cos(a) * r + at[0], np.sin(a) * r + at[1], np.full(64, z + at[2] + up)] for r, z in q]
-    out = [(.001, .010), (.019, .010), (.0225, .014), (.0250, .024), (.0245, .038), (.0205, .052), (.0200, .058), (.0235, .072), (.0280, .086), (.0290, .092)]; inn = [(.0280, .092), (.0270, .086), (.0222, .072), (.0186, .058), (.0190, .052), (.0230, .038), (.0235, .025), (.0205, .017), (.001, .016)]; loft('Armudu', R(out + inn, -.0045), g, True, False, 1); loft('Tea', R([(.001, .0168), (.0200, .0176), (.0230, .026), (.0226, .038), (.0187, .052), (.0184, .058), (.0216, .071), (.0218, .0725), (.001, .0725)], -.0045), tea, True, False, 1); loft('Saucer', R([(.001, .005), (.030, .005), (.044, .0072), (.056, .0112), (.057, .0118), (.0560, .0098), (.050, .0045), (.044, .0005), (.001, .0005)]), china, True, False, 1); cord('Rim', R([(.0565, .0116)])[0][list(range(64)) + [0]], .0007, gold)
+    out = [(.001, .010), (.019, .010), (.0225, .014), (.0250, .024), (.0245, .038), (.0205, .052), (.0200, .058), (.0235, .072), (.0280, .086), (.0290, .092)]; inn = [(.0280, .092), (.0270, .086), (.0222, .072), (.0186, .058), (.0190, .052), (.0230, .038), (.0235, .025), (.0205, .017), (.001, .016)]; loft('Armudu', R(out + inn, -.0045), g, True, False, 1); loft('Tea', R([(.001, .0168), (.0200, .0176), (.0230, .026), (.0226, .038), (.0187, .052), (.0184, .058), (.0216, .071), (.0218, .0725), (.001, .0725)], -.0045), tea, True, False, 1); loft('Saucer', R([(.001, .0048), (.034, .0048), (.048, .0062), (.0560, .0086), (.0570, .0090), (.0566, .0074), (.0535, .0032), (.0500, .0003), (.001, .0003)]), china, True, False, 1); cord('Rim', R([(.0565, .0088)])[0][list(range(64)) + [0]], .0007, gold)
 BACK = os.environ.get('WWBACK', os.path.join(PH, 'back07.png'))
 def s07b():
     """What one sees through the windows of the cabin: the clouds of shot 6 under the moon. Rendered once (--out, then WWBACK), hung behind shot 7."""
@@ -208,6 +208,9 @@ def s97():
 def glimmer(o, much, colour=(.60, .74, 1, 1)):
     """What light goes round and round inside a cloud: no hollow in it is black."""
     t = o.data.materials[0].node_tree; v = next(n for n in t.nodes if n.type == 'PRINCIPLED_VOLUME'); k = t.nodes.new('ShaderNodeMath'); k.operation = 'MULTIPLY'; k.inputs[1].default_value = much; t.links.new(v.inputs['Density'].links[0].from_socket, k.inputs[0]); t.links.new(k.outputs[0], v.inputs['Emission Strength']); v.inputs['Emission Color'].default_value = colour
+def under(z):
+    """Below the sea of cloud more cloud: where it has a hole one does not look into the dark."""
+    bpy.ops.mesh.primitive_plane_add(size=9000, location=(0, 0, z)); m = D.materials.new('Under'); m.use_nodes = True; t = m.node_tree; e = t.nodes.new('ShaderNodeEmission'); e.inputs[0].default_value = (.60, .74, 1, 1); e.inputs[1].default_value = .115; t.links.new(e.outputs[0], next(n for n in t.nodes if n.type == 'OUTPUT_MATERIAL').inputs[0]); bpy.context.object.name = 'Under'; bpy.context.object.data.materials.append(m)
 def s12():
     """Three parachutes against the moon: navy, rust and olive, already far apart."""
     S.view_settings.exposure = 0.45

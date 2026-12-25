@@ -36,6 +36,7 @@ static const FWWTextRow TextRows[] = {
 	{ TEXT("not in the game"), TEXT("oyunda deyil"), TEXT("oyunda değil") },
 	{ TEXT("{0} wants to be friends"), TEXT("{0} dost olmaq istəyir"), TEXT("{0} arkadaş olmak istiyor") },
 	{ TEXT("{0} invites you to their room"), TEXT("{0} səni otağa dəvət edir"), TEXT("{0} seni odaya davet ediyor") },
+	{ TEXT("{0} cannot come just now"), TEXT("{0} indi gələ bilmir"), TEXT("{0} şu an gelemiyor") },
 	{ TEXT("{0} is your friend now"), TEXT("{0} artıq dostundur"), TEXT("{0} artık arkadaşın") },
 	{ TEXT("{0} is loading the world"), TEXT("{0} dünyanı yükləyir"), TEXT("{0} dünyayı yüklüyor") },
 	{ TEXT("{0} is opening the game"), TEXT("{0} oyunu açır"), TEXT("{0} oyunu açıyor") },

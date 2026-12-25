@@ -136,6 +136,7 @@ void FWWLine::Heard(const FString& Text)
 		Calls.Add({ Who, FPlatformTime::Seconds() });
 		Note = WWF(TEXT("{0} invites you to their room"), Who);
 	}
+	else if (Word == TEXT("nay")) { WWNote(TEXT("co-op: the invitation was declined")); Note = WWF(TEXT("{0} cannot come just now"), Who); }
 	else if (Word == TEXT("no"))
 	{
 		const FString Why = M->GetStringField(TEXT("why"));

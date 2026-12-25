@@ -6,6 +6,7 @@ Where the numbers come from:
   trot   diagonal pairs; about 1.09 * kg^.222 m/s and 3.35 * kg^-.130 strides a second (Heglund and Taylor 1988, J. Exp. Biol. 138: 301)
   run    a gallop: four feet one after another, stretched out in the air after the hind feet and gathered after the fore feet (Hildebrand 1977; Dagg and de Vos)
 A foot on the ground goes back exactly as fast as the animal goes forward, so nothing slides when the clip is played at (speed / its own speed).
+moves.py comes after this one: it gives every clip its eyes and writes Idle, Look, Eat and Die. Run it again whenever this has been run.
 Run after animals.py, fawn.py or goat.py have written their files (they know only the old Run): python Art/blender/gaits.py [Stag Doe Fawn Goat]
 Look is mended besides: the first models turned the head alone, by 127 degrees on a straight neck. Now chest, neck and head share a turn of 100 (SHARE).
 It prints the ground speed of every clip in cm/s at the size WWAnimal.cpp gives the kind: the numbers of Defs[] there. Needs numpy only."""

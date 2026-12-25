@@ -487,6 +487,84 @@ void UGenesisSession::FindClay()
 	UE_LOG(LogTemp,Display,TEXT("GENESIS clay: %d banks, the nearest %.0f m from the camp"),ClayAt.Num(),ClayAt.IsEmpty()?-1.:FVector::Dist2D(ClayAt[0],Origin)/100);
 }
 
+// The vale's brook was dug after its wood had been painted, and what stood on its banks hung over them: ferns a metre up, a fir, three boulders. Each
+// goes down onto its own ground once, before anybody sees it. Measured like GroundTest measures: on the land, or on the bed laid over it.
+void UGenesisSession::SitDown()
+{
+	auto* Isle=AWWIsland::Of(C);
+	if (Slot!=GXVale||!Isle) return;
+	const double Begun=FPlatformTime::Seconds();
+	int32 Asked=0,Sunk=0;double Most=0;
+	for (const auto& Weak:AWWStream::All(C))
+	{
+		const auto* Brook=Weak.Get();
+		if (!Brook||Brook->Path.IsEmpty()||FMath::Abs(Brook->Path[0].X)>40000||FMath::Abs(Brook->Path[0].Y)>40000) continue; // the vale's own: the rivers of the island were there before their plants
+		FBox2D Strip(ForceInit);
+		for (const FVector4& Q:Brook->Path) Strip+=FVector2D(Q.X,Q.Y);
+		Strip=Strip.ExpandBy(900);
+		TArray<UStaticMeshComponent*> Beds;
+		TInlineComponentArray<UStaticMeshComponent*> Sheets1;
+		Brook->GetComponents(Sheets1);
+		for (auto* One:Sheets1) if (One->ComponentHasTag("StreamBed")) Beds.Add(One);
+		auto Under=[&](FVector P)
+		{
+			double Z=P.Z;
+			if (!Isle->Ground(P.X,P.Y,Z)) return P.Z;
+			for (auto* One:Beds) if (const FBox Of=One->Bounds.GetBox();P.X>Of.Min.X&&P.X<Of.Max.X&&P.Y>Of.Min.Y&&P.Y<Of.Max.Y)
+				if (FHitResult Hit;One->LineTraceComponent(Hit,FVector(P.X,P.Y,Of.Max.Z+100),FVector(P.X,P.Y,Of.Min.Z-100),FCollisionQueryParams(NAME_None,true))) Z=FMath::Max(Z,double(Hit.ImpactPoint.Z));
+			return Z;
+		};
+		// How far the lowest of five places of its foot is over the ground. A trunk stands on its own origin, its branches may hang lower.
+		auto Hangs1=[&](const UStaticMesh* Look,const FTransform& At)
+		{
+			const FBox Box=Look->GetBoundingBox();
+			const FVector Mid=Box.GetCenter(),Half1=Box.GetExtent();
+			const FString Its=Look->GetName();
+			if (!Its.Contains(TEXT("Rock"))&&!Its.Contains(TEXT("Stone"))&&Half1.Z>75&&Box.Min.Z>-Half1.Z*.5) return At.GetLocation().Z-Under(At.GetLocation())+12*FMath::Min(At.GetScale3D().Z,2.);
+			double Least=1e9;
+			for (const FVector2D& Rim:{FVector2D(0,0),FVector2D(1,0),FVector2D(-1,0),FVector2D(0,1),FVector2D(0,-1)})
+			{
+				const FVector P=At.TransformPosition(FVector(Mid.X+Rim.X*Half1.X*.5,Mid.Y+Rim.Y*Half1.Y*.5,Box.Min.Z));
+				Least=FMath::Min(Least,P.Z-Under(P));
+				if (Least<8) break;
+			}
+			return Least;
+		};
+		auto Beside=[&](const FVector& P) {return Strip.IsInside(FVector2D(P))&&Brook->By(P,700);};
+		for (TObjectIterator<UInstancedStaticMeshComponent> T;T;++T)
+		{
+			const UStaticMesh* Look=T->GetStaticMesh();
+			if (T->GetWorld()!=C->GetWorld()||!Look||!T->IsRegistered()||!T->GetOwner()||!T->GetOwner()->GetClass()->GetName().Contains(TEXT("InstancedFoliage"))) continue;
+			for (int32 I=0;I<T->GetInstanceCount();I++)
+			{
+				FTransform At;
+				if (!T->GetInstanceTransform(I,At,true)||At.GetScale3D().GetAbsMax()<.005||!Beside(At.GetLocation())) continue;
+				Asked++;
+				const double Off=Hangs1(Look,At);
+				if (Off<8||Off>200) continue; // more than that is no plant on a bank
+				At.AddToTranslation(FVector(0,0,-Off));
+				T->UpdateInstanceTransform(I,At,true,true,true);
+				Sunk++;Most=FMath::Max(Most,Off);
+			}
+		}
+		for (TActorIterator<AStaticMeshActor> A(C->GetWorld());A;++A)
+		{
+			auto* M=A->GetStaticMeshComponent();
+			const UStaticMesh* Look=M?M->GetStaticMesh():nullptr;
+			if (!Look||A->IsHidden()||!Beside(A->GetActorLocation())) continue;
+			const FString Path1=Look->GetPathName();
+			if (!Path1.Contains(TEXT("fern"))&&!Path1.Contains(TEXT("Branch_"))&&!Path1.Contains(TEXT("rock_moss"))&&!Path1.Contains(TEXT("sapling"))&&!Path1.Contains(TEXT("dead_tree"))&&!Look->FindSocket("Trunk")) continue; // what grew or fell there, nothing anybody built
+			Asked++;
+			const double Off=Hangs1(Look,A->GetActorTransform());
+			if (Off<8||Off>200) continue;
+			M->SetMobility(EComponentMobility::Movable);
+			A->SetActorLocation(A->GetActorLocation()-FVector(0,0,Off));
+			Sunk++;Most=FMath::Max(Most,Off);
+		}
+	}
+	UE_LOG(LogTemp,Display,TEXT("GENESIS brook: %d of %d plants and stones on its banks set down, the highest by %.0f cm, in %.0f ms"),Sunk,Asked,Most,(FPlatformTime::Seconds()-Begun)*1000);
+}
+
 // ---- what is found far out: once, kept in the save, like the beds near by
 void UGenesisSession::FindWild()
 {

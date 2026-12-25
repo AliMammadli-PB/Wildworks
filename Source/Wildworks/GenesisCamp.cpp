@@ -414,11 +414,11 @@ void UGenesisSession::CampTick(float Dt)
 			if(View==27)
 			{
 				// The large machines that came last: pump, tank, synthesiser, servers and oil well in a line, two wind turbines behind them.
-				const int32 Wet=Put("Pump",0,0,0,0,true),Butt=Put("Tank",800,0,0,0,true),Synth=Put("Synth",1600,0,0,0,true),Box=Put("Container",2300,0),Rack=Put("Server",3200,0,0,0,true),Well=Put("OilRig",4200,0,0,0,true);
+				const int32 Pump1=Put("Pump",0,0,0,0,true),Butt=Put("Tank",800,0,0,0,true),Synth=Put("Synth",1600,0,0,0,true),Box=Put("Container",2300,0),Rack=Put("Server",3200,0,0,0,true),Well=Put("OilRig",4200,0,0,0,true);
 				const int32 Wind1=Put("Windmill",1000,1500,0,0,true),Wind2=Put("Windmill",3000,1500,0,0,true),Core=Put("Fusion",-1600,300,0,0,true),Low=Put("Pole",1200,480),High=Put("Pole",3600,480);
 				S->Units[S->Index[Core]].Fuel=1e7f;Give(Core,"Water",16);Give(Butt,"Water",250);Give(Synth,"Filter",8);Give(Synth,"Circuit",8);Give(Rack,"NeuralChip",16);
-				Tie(Wet,Butt,"Pipe");Tie(Butt,Synth,"Pipe");Tie(Synth,Box,"Belt");
-				Tie(Core,Low);Tie(Low,High);Tie(Wind1,Low);Tie(Wind2,High);Tie(Low,Wet);Tie(Low,Synth);Tie(High,Rack);Tie(High,Well);
+				Tie(Pump1,Butt,"Pipe");Tie(Butt,Synth,"Pipe");Tie(Synth,Box,"Belt");
+				Tie(Core,Low);Tie(Low,High);Tie(Wind1,Low);Tie(Wind2,High);Tie(Low,Pump1);Tie(Low,Synth);Tie(High,Rack);Tie(High,Well);
 				Eye=FVector(1500,-2300,0);To=FVector(1900,0,350);
 			}
 			// 11 to 14: the crew's places. 15 to 18: the rich beds.

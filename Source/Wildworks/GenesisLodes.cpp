@@ -763,8 +763,8 @@ void UGenesisSession::LodeTest()
 		if (bTank)
 		{
 			const auto& U=S->Units[Last2];
-			FVector Way;
-			const FVector Ahead1=Gate(U,true,0,Way)-U.Pos,Left=Gate(U,true,1,Way)-U.Pos,Right=Gate(U,true,2,Way)-U.Pos;
+			FVector Way4;
+			const FVector Ahead1=Gate(U,true,0,Way4)-U.Pos,Left=Gate(U,true,1,Way4)-U.Pos,Right=Gate(U,true,2,Way4)-U.Pos;
 			const double Up=Moves.Num()?Moves[0]->GetRelativeLocation().Z:0;
 			Expect(Ahead1.Equals(FVector(150,0,62),.1)&&Left.Equals(FVector(0,154,62),.1)&&Right.Equals(FVector(0,-154,62),.1)&&FMath::Abs(Up-145)<2,FString::Printf(TEXT("the large tank gives out at its three flanges, and its pointer stands at %.0f cm for three quarters"),Up));
 		}
@@ -775,7 +775,7 @@ void UGenesisSession::LodeTest()
 		for (int32 J=0;J<=360;J++)
 		{
 			FVector2D Pin,Tail;
-			const double Lean=Beam(J*PI/180,Pin,Tail);
+			const double Lean=WWLode::Beam(J*PI/180,Pin,Tail);
 			Off=FMath::Max(Off,FMath::Abs(FVector2D::Distance(Pin,Tail)-348));Most=FMath::Max(Most,FMath::Abs(Lean));
 			if (J>0) Jump=FMath::Max(Jump,FMath::Abs(Lean-Last3));
 			Last3=Lean;

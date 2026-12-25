@@ -181,6 +181,7 @@ void UGenesisSave::Migrate()
 	for (FName K:{FName("Wood"),FName("Rope"),FName("Campfire"),FName("Bed"),FName("Copper"),FName("Windmill")}) Did(K,50);
 	if (Has("Automatic")) for (FName K:{FName("IronOre"),FName("Ingot"),FName("Plate"),FName("CopperOre"),FName("Coal")}) WWStacks::Add(Auto,K,100);
 	Era=Has("FuelGen")?7:Has("CoalGen")?5:Has("Automatic")?4:Has("Ingot")?3:Has("Roof")||Has("Kiln")?2:Has("Axe")?1:0;
+	if (!Heard&&Era>0) Heard=Era+1; // as above, for those whose era has only just been found out
 }
 const FGenesisDef* UGenesisSave::Recipe(const FGXUnit& U) const
 {

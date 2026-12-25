@@ -16,6 +16,17 @@ namespace
 	struct FGXLedgerSpot {FBox2D Where;int32 Tale,Way;}; // Tale: which message, or -1 and Way is which gift, 2 the next goals
 	TArray<FGXLedgerSpot> GXLedgerSpots;
 	FBox2D GXLedgerAll(ForceInit); // the window itself
+	// Where the machine stands in its picture (Art/genesis/works/Icon_*.png), in hundredths: left, top, right, bottom. So it can fill its plate.
+	struct FGXInk {FName Of;int32 X0,Y0,X1,Y1;};
+	const TArray<FGXInk>& GXLedgerInk()
+	{
+		static const TArray<FGXInk> All={
+		{"Assembler",12,19,85,99},{"Battery",25,11,77,98},{"BatteryS",19,19,86,96},{"Belt",14,27,91,74},{"Bio",16,22,91,94},{"Booster",17,13,81,100},{"Burner",16,14,81,99},
+		{"CoalGen",21,11,81,97},{"Drone",5,29,93,71},{"DronePort",19,13,82,95},{"Forester",18,18,81,99},{"FuelGen",15,22,93,93},{"Fusion",13,22,90,95},{"Merger",22,11,81,97},
+		{"Miner",29,10,73,98},{"OilRig",20,15,81,99},{"Press",26,3,72,99},{"Pump",16,21,79,92},{"Refinery",26,6,75,100},{"Server",16,18,83,99},{"Smelter",21,7,77,100},
+		{"Sorter",18,8,80,99},{"Splitter",23,7,77,99},{"Switch",30,4,70,99},{"Synth",18,13,80,100},{"Tank",20,11,79,99},{"Tower",40,2,59,93},{"Windmill",40,8,69,90}};
+		return All;
+	}
 	int32 GXLedgerTurn=0; // which goals are shown: a page at a time
 }
 void UGenesisSession::DrawLedger(AWWHUD& H,float W,float K)
@@ -52,7 +63,16 @@ void UGenesisSession::DrawLedger(AWWHUD& H,float W,float K)
 		if (bShort) P.Box(B.Min.X,B.Min.Y,4,B.GetSize().Y,Red);
 	};
 	// A picture on a lighter plate: the machines are dark, and so are the cards.
-	auto Show=[&](FName Item,double X,double Y,double Size,double Wide,double High){P.Box(X-Wide/2,Y-High/2,Wide,High,Hex(0x2B3238));Icon(H,Item,X,Y,Size,K);};
+	auto Show=[&](FName Item,double X,double Y,double Size,double Wide,double High)
+	{
+		P.Box(X-Wide/2,Y-High/2,Wide,High,Hex(0x2B3238));
+		if (const auto* Edge=GXLedgerInk().FindByPredicate([&](const FGXInk& V){return V.Of==Item;}))
+		{
+			Size=FMath::Min3(Size*1.4,100*(Wide-8)/(Edge->X1-Edge->X0),100*(High-8)/(Edge->Y1-Edge->Y0));
+			X+=Size*(.5-(Edge->X0+Edge->X1)/200.);Y+=Size*(.5-(Edge->Y0+Edge->Y1)/200.);
+		}
+		Icon(H,Item,X,Y,Size,K);
+	};
 	// A sign in place of a word; the word where the pictures are not there. Its name comes when the mouse is on it.
 	auto Sign=[&](FName Pic,const FString& Called,double X,double Y,float Size)
 	{
@@ -229,9 +249,10 @@ void UGenesisSession::DrawLedger(AWWHUD& H,float W,float K)
 		Show(Item,B.Min.X+(bSmall?40:10+Pic*.6f),Mid,Pic,bSmall?64:Pic*1.2f,bSmall?FMath::Min(High-6,54.f):Pic);
 		const float Its=P.Write(FMath::Abs(Left)<.5f?FString(TEXT("0")):FString::Printf(TEXT("%+.0f"),Left),Rand,Mid,bSmall?(Class1==2?24:30):44,Tint,Bold,2);
 		if (bSmall) continue;
+		// A card that is wider than the others keeps columns as wide as theirs.
 		int32 Most=1,Known=0;
 		for (const auto& Slice:FlowPast) if (const auto* V=Slice.Find(Item)) {Most=FMath::Max3(Most,V->X,V->Y);Known++;}
-		const double Line0=B.Min.X+Pic*1.2+34,Last=Rand-FMath::Max(Its,84.f)-18,Each=(Last-Line0)/12,Tall=(High-20)*.5,Base0=Mid+Tall/2;
+		const double Line0=B.Min.X+Pic*1.2+34,Slim=(GXLedgerMain-Gap*(FMath::Max(Across,2)-1))/FMath::Max(Across,2),Last=FMath::Min(Rand,B.Min.X+Slim-20)-FMath::Max(Its,84.f)-18,Each=(Last-Line0)/12,Tall=(High-20)*.5,Base0=Mid+Tall/2;
 		if (Known<4)
 		{
 			// Too little is known for columns: one level, and a mark where the need is.
@@ -266,7 +287,7 @@ void UGenesisSession::DrawLedger(AWWHUD& H,float W,float K)
 	}
 	Y+=High1*Units+Gap*Rows;
 	// ---- the kinds of machines
-	const int32 Kinds=FMath::Min(Sorts.Num(),8*KindRows),Beside=FMath::Clamp(Kinds,1,8);
+	const int32 Kinds=FMath::Min(Sorts.Num(),8*KindRows),Beside=Kinds<3?4:FMath::Min(Kinds,8); // one or two do not grow over the whole row
 	for (int32 I=0;I<Kinds;I++)
 	{
 		const auto& One=Sorts[I];
@@ -287,11 +308,10 @@ void UGenesisSession::DrawLedger(AWWHUD& H,float W,float K)
 		const float Pic=FMath::Min(Kind0-20,Wide-100),From=B.Min.X+10+Pic+14;
 		Show(One.Kind,B.Min.X+10+Pic/2,B.GetCenter().Y,Pic-8,Pic,Kind0-20);
 		// A lamp for each machine, as many as there is room for: those that work first.
-		const float End=B.Max.X-(Wide>400?120:12);
-		const int32 Most=FMath::Max(1,int32((End-From)/32)),Deep=Wide>400?3:2,Lamps=FMath::Min(One.All,Most*Deep);
-		const double Above=Wide>400?B.GetCenter().Y-16*((Lamps-1)/Most):B.Min.Y+32;
-		for (int32 J=0;J<Lamps;J++) Lamp(FVector2D(From+16+32*(J%Most),Above+32*(J/Most)),36,J<One.Busy?0:Unlit);
-		P.Write(Says,B.Max.X-20,Wide>400?B.GetCenter().Y:B.Max.Y-32,Wide>400?44:32,Text,Bold,2);
+		const float End=B.Max.X-12;
+		const int32 Most=FMath::Max(1,int32((End-From)/32)),Lamps=FMath::Min(One.All,Most*2);
+		for (int32 J=0;J<Lamps;J++) Lamp(FVector2D(From+16+32*(J%Most),B.Min.Y+32+32*(J/Most)),36,J<One.Busy?0:Unlit);
+		P.Write(Says,B.Max.X-20,B.Max.Y-32,32,Text,Bold,2);
 	}
 
 	// ---- at the right: a gift to choose

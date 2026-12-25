@@ -602,6 +602,7 @@ void UGenesisSession::EraTest()
 	WildTest();
 	ColdTest();
 	IsleTest();
+	LooseTest();
 	MineTest();
 	LifeTest();
 	RoadTest();

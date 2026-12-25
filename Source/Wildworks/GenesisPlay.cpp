@@ -141,7 +141,8 @@ void UGenesisSession::Perform()
 		}
 		if (!Fits(P.Count,P.Kind)||!C->Inventory->Add(P.Kind,P.Count))return;
 		if (P.Id>0) S->Did(P.Kind,P.Count); // taking up again what one put down is not gathering
-		if(P.Id>0)S->Collected.Add(P.Id);
+		if(UGenesisSave::IsLoose(P.Id)){S->Lifted.Add(P.Id);S->LiftedAt.Add(S->Time);}
+		else if(P.Id>0)S->Collected.Add(P.Id);
 		else S->Drops.RemoveAll([&](const FGXUnit& U){return U.Id==-P.Id;});
 		// Leaves are stripped for fibre on the spot: fibre alone was too rare to make the first rope.
 		const int32 Strands=P.Id>0&&P.Kind=="Leaf"&&RoomFor("Fiber")>=2&&C->Inventory->Add("Fiber",2)?2:0;

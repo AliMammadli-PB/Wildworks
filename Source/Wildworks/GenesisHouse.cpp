@@ -44,6 +44,8 @@ namespace WWHouse
 		FVector Fire=FVector::ZeroVector;float FireLook=0; // the wood generator's place in the cellar
 		FVector Pot=FVector::ZeroVector; // and where the smoke of that comes out
 		TArray<FVector> Lamps;                // the cellar's own light: the hooks it hangs on
+		TArray<FVector4> Rooms1;              // and that of the rooms above, W: how much of it
+		FVector Torch=FVector::ZeroVector;    // the one at the hatch, where no day comes under the stair
 		FVector Knob=FVector::ZeroVector;     // where a cable reaches the house from outside
 		FVector Chess=FVector::ZeroVector; // the table he plays the robot at; the robot sits with its back to the wall behind, he sits towards +X
 	};
@@ -59,7 +61,7 @@ namespace WWHouse
 		}();
 		static const FPlan Large=[] // Art/genesis/found/models.json, "BigHouse", its points: the Y and every yaw turned round. Three rooms and the hall below, two under the roof, the cellar
 		{
-			FPlan P={-470,700,595,45,125,75,780,860,FVector(-320,-361,5),0,-400,-210,-529,-269,5,FVector(-320,-361,832)};
+			FPlan P={-545,700,595,45,125,75,780,860,FVector(-320,-361,5),0,-400,-210,-529,-269,5,FVector(-320,-361,832)};
 			P.Pot=FVector(-320,-447,826);
 			P.Knob=FVector(-150,-574,238);
 			P.Rooms={FRoom{-85,401,-140,441,0,261,285},FRoom{-401,-95,-140,531,0,261,285},FRoom{-401,55,-531,-150,0,261,285},FRoom{65,401,-531,-150,0,261,285}, // hall, sleep, work, play
@@ -73,11 +75,11 @@ namespace WWHouse
 				FBox(FVector(-65,418,-450),FVector(-35,448,-175)),FBox(FVector(-65,185,-450),FVector(-35,215,-175)),FBox(FVector(-65,-145,-450),FVector(-35,-115,-175)), // its posts
 				FBox(FVector(-470,-50,-450),FVector(-210,210,-200))}; // the chess table
 			// What it is furnished with: "boxes" of BigHouseThings and BigHouseCellarThings in the same file.
-			static const int16 Things[][6]={{61,172,-149,-95,0,212},{-84,-39,197,327,0,213},{326,394,82,150,0,85},{348,384,160,196,0,58},{378,390,-150,-100,-2,152},{-396,-234,-201,-152,0,95},{-218,-173,-249,-203,-1,84},
-				{-224,-56,-166,-150,49,169},{28,54,-456,-296,96,153},{33,47,-358,-323,75,126},{-398,-378,-24,70,157,198},{-396,-348,29,95,0,74},{-111,-96,340,470,156,167},{-139,-101,475,525,0,15},
-				{-390,-315,455,519,0,23},{152,311,-387,-305,0,106},{161,211,-303,-253,0,44},{252,308,-307,-253,0,44},{210,270,-448,-388,0,44},{96,156,-380,-320,0,44},{66,84,-405,-339,140,206},
-				{69,175,-529,-487,0,244},{287,378,-509,-415,0,102},{389,400,-237,-215,92,161},{351,400,-398,-276,0,78},{-68,67,-523,-461,290,388},{-21,29,-458,-406,290,334},{47,78,-500,-471,366,376},
-				{127,222,-360,-287,290,392},{164,228,-508,-410,290,387},{124,175,-498,-453,290,320},{-384,-328,272,328,290,354},{-384,-328,204,260,290,356},{-383,-328,137,191,290,353},{293,375,195,282,290,357},
+			static const int16 Things[][6]={{61,172,-149,-95,0,212},{-84,-39,197,327,0,213},{326,394,82,150,0,85},{348,384,160,196,0,58},{378,390,-150,-100,-2,152},{-395,-234,-201,-152,0,95},{-218,-173,-249,-204,-1,84},
+				{-224,-56,-166,-150,49,169},{28,54,-456,-296,96,153},{34,47,-358,-323,76,125},{-398,-378,-24,70,157,198},{-396,-348,29,95,0,74},{-111,-96,340,470,156,167},{-139,-101,475,525,0,15},
+				{-390,-315,455,519,0,23},{152,312,-387,-305,0,106},{161,211,-303,-253,0,44},{252,308,-307,-253,0,44},{210,270,-448,-388,0,44},{96,156,-380,-320,0,44},{66,84,-405,-339,140,206},
+				{69,175,-529,-487,0,244},{287,378,-509,-415,0,102},{389,400,-237,-215,92,161},{351,400,-398,-276,0,78},{-67,67,-523,-461,290,388},{-21,29,-458,-406,290,334},{47,78,-500,-471,366,376},
+				{127,222,-360,-287,290,392},{164,228,-508,-410,290,387},{124,175,-498,-453,290,320},{-384,-328,272,328,290,354},{-384,-328,204,260,290,356},{-383,-328,137,191,290,353},{293,376,195,283,290,357},
 				{331,389,86,187,290,324},{-376,-328,67,125,290,306},{-224,-112,-541,-495,-450,-344},{-450,-40,510,543,-370,-269},{-1,74,363,437,-450,-363},{77,151,363,437,-450,-363},{59,93,331,365,-450,-401},
 				{-466,-426,452,485,-450,-395}};
 			for (const auto& T:Things) P.Keep.Add(FBox(FVector(T[0],T[2],T[4]),FVector(T[1],T[3],T[5])));
@@ -89,6 +91,8 @@ namespace WWHouse
 			P.Fire=FVector(-358,-427,-450);
 			P.Chess=FVector(-340,80,-450);
 			P.Lamps={FVector(100,-60,-175),FVector(-250,-316,-175)}; // the one over the chess table comes with it
+			P.Rooms1={FVector4(160,90,261,1),FVector4(-250,205,261,1.5),FVector4(-160,-314,261,1),FVector4(230,-314,261,1),FVector4(0,230,593,1.5),FVector4(0,-180,593,1.5)}; // "lamp_hooks"
+			P.Torch=FVector(-83,400,150);
 			return P;
 		}();
 		return bBig?Large:Small;
@@ -260,6 +264,8 @@ void UGenesisSession::Hang(const FGXUnit& U,FGXVisual& V)
 	}
 	if (auto* Under=Put("BigHouseCellar",FVector::ZeroVector,true)) Under->ComponentTags.Add("Shell");
 	for (const FVector& At:Its.Lamps) HouseLamp(Put("HangLamp",At,false),"Cellar"); // no day comes in there: these are the house's own, and burn while somebody is below
+	for (const FVector4& At:Its.Rooms1) HouseLamp(Put("HangLamp",FVector(At),false),"Rooms",float(At.W)); // and these from dusk to dawn; what he hangs up himself comes on top
+	HouseLamp(Put("Torch",Its.Torch,false),"Hatch",.7f,true);
 	Put("BigHouseThings",FVector::ZeroVector,true);Put("BigHouseCellarThings",FVector::ZeroVector,true); // what it is furnished with
 	ChessDress(U,V,FTransform(FRotator(0,180,0),Its.Chess));
 	V.Leaves.Reset();V.Ajar.Reset();
@@ -344,7 +350,10 @@ void UGenesisSession::HouseTick(float Dt)
 		{
 			const FVector Me1=C->GetActorLocation();
 			const bool bBelow=Me1.Z<U.Pos.Z-150&&HouseHolds(U.Pos,U.Yaw,Me1,100,true);
-			for (auto* Part:V.Body->GetComponentsByTag(USceneComponent::StaticClass(),"Cellar")) if (auto* Of=Cast<USceneComponent>(Part);Of->IsVisible()!=bBelow) Of->SetVisibility(bBelow);
+			auto Burn=[&](FName Which,bool bOn){for (auto* Part:V.Body->GetComponentsByTag(USceneComponent::StaticClass(),Which)) if (auto* Of=Cast<USceneComponent>(Part);Of->IsVisible()!=bOn) Of->SetVisibility(bOn);};
+			const double Off=FVector::Dist2D(Me1,U.Pos);
+			const float Now=Hour();
+			Burn("Cellar",bBelow);Burn("Hatch",Off<2000&&!bBelow);Burn("Rooms",Off<9000&&!bBelow&&(Now>18.2f||Now<6.3f)); // the windows are lit when he comes home
 		}
 		bool bMoves=false;
 		for (int32 I=1;I<V.Ajar.Num();I++)

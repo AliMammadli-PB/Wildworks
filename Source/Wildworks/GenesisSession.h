@@ -1332,7 +1332,7 @@ public:
 	void AimLight(const FHitResult& H,const FGXUnit* T);
 	void DressTorch(const FGXUnit& U,FGXVisual& V);
 	void TorchTick(float Dt);
-	void HouseLamp(class UStaticMeshComponent* Lamp,FName Its);
+	void HouseLamp(class UStaticMeshComponent* Lamp,FName Its,float More=1,bool bTorch=false);
 	void UseLight(FGXUnit& U);
 	FString LightSays(const FGXUnit& U) const;
 	void Clatter(const TCHAR* Prefix,int32 Count,const TCHAR* Instead,int32 Others,FVector Spot1,float Loud,float High,bool bFar);

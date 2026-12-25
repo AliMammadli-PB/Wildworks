@@ -141,6 +141,10 @@ void UGenesisSession::Shades()
 		if((S->Units[I].Kind!="Campfire"&&S->Units[I].Kind!="Lamp"&&S->Units[I].Kind!="Kiln"&&!UGenesisSave::Lights(S->Units[I].Kind))||!Bodies[I].Body.IsValid())continue;
 		if(auto* L=Bodies[I].Body->FindComponentByClass<UPointLightComponent>())Lamps.Add(L);
 	}
+	TArray<UPointLightComponent*,TInlineAllocator<16>> Own; // those of his house: without a shadow they would shine through its walls
+	for(int32 I=0;I<S->Units.Num()&&I<Bodies.Num();I++)if(S->Units[I].Kind=="PlayerHouse"&&S->Units[I].Big&&Bodies[I].Body.IsValid())
+		for(FName Which:{FName("Cellar"),FName("Hatch"),FName("Rooms")})for(auto* Part:Bodies[I].Body->GetComponentsByTag(UPointLightComponent::StaticClass(),Which))Own.Add(Cast<UPointLightComponent>(Part));
+	Lamps.Append(Own);
 	bool bDown=false;
 	for(const auto& L:MineLamps)if(L.IsValid()){Lamps.Add(L.Get());bDown|=L->IsVisible()&&FVector::DistSquared(L->GetComponentLocation(),Eye)<4500.*4500;}
 	if(LanternLight)Lamps.Add(LanternLight.Get());
@@ -170,6 +174,7 @@ void UGenesisSession::Shades()
 		if(auto* L=Bodies[I].Body->FindComponentByClass<UPointLightComponent>())
 			Lit.Emplace(S->Units[I].Live?FVector::DistSquared(L->GetComponentLocation(),C->GetActorLocation()):MAX_dbl,L);
 	}
+	for(auto* L:Own)Lit.Emplace(L->IsVisible()?FVector::DistSquared(L->GetComponentLocation(),C->GetActorLocation()):MAX_dbl,L);
 	Lit.Sort([](const auto& X,const auto& Y){return X.Key<Y.Key;});
 	for(int32 I=0;I<Lit.Num();I++)
 	{

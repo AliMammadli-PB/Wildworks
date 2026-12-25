@@ -22,7 +22,7 @@
 namespace WWTorch
 {
 	struct FLight {FVector Flame;double Tall;float Candela,Reach;}; // where its flame stands, how high that is, and how far it lights
-	const FLight Wall1{FVector(34,0,41),26,6.5f,1000},Table1{FVector(12.9,0,8.6),5,2.8f,700},Hung1{FVector(0,0,-52),4.5,4.8f,950}; // the light of the hanging one is under its arms, or they would lie across the room as shadows
+	const FLight Wall1{FVector(34,0,45),26,6.5f,1000},Table1{FVector(12.9,0,8.6),5,2.8f,700},Hung1{FVector(0,0,-52),4.5,4.8f,950}; // the light of the hanging one is under its arms, or they would lie across the room as shadows
 	const FVector Wicks[]={FVector(40,0,-30.6),FVector(0,40,-29.4),FVector(-40,0,-30.6),FVector(0,-40,-29.4)}; // it has four flames
 	const FLight& Of(FName Kind,bool bHung) {return Kind=="Torch"?Wall1:bHung?Hung1:Table1;}
 	constexpr double Low1=95,High1=165; // so high over the floor a torch is hung
@@ -212,20 +212,21 @@ void UGenesisSession::DressTorch(const FGXUnit& U,FGXVisual& V)
 		WWLoop(Crackle);
 	}
 }
-// The light of a lamp that belongs to a house and not to him: its four flames, all of it under one name, dark until somebody comes.
-void UGenesisSession::HouseLamp(UStaticMeshComponent* Lamp,FName Its)
+// The light of a lamp or a torch that belongs to a house and not to him: its flames, all of it under one name, dark until somebody comes.
+void UGenesisSession::HouseLamp(UStaticMeshComponent* Lamp,FName Its,float More,bool bTorch)
 {
 	AActor* A=Lamp?Lamp->GetOwner():nullptr;
 	if (!A) return;
 	Lamp->SetCastShadow(false);
+	const WWTorch::FLight& Fits=bTorch?WWTorch::Wall1:WWTorch::Hung1;
 	auto* L=NewObject<UPointLightComponent>(A);
 	L->SetMobility(EComponentMobility::Movable);
 	L->SetupAttachment(Lamp);
-	L->SetRelativeLocation(WWTorch::Hung1.Flame);
+	L->SetRelativeLocation(Fits.Flame+FVector(bTorch?6:0,0,bTorch?Fits.Tall*.6:0));
 	L->SetIntensityUnits(ELightUnits::Candelas);
-	L->SetIntensity(WWTorch::Hung1.Candela*1.6f);
+	L->SetIntensity(Fits.Candela*1.6f*More);
 	L->SetAttenuationRadius(1200);
-	L->SetLightColor(FLinearColor(1,.7f,.43f));
+	L->SetLightColor(bTorch?FLinearColor(1,.6f,.3f):FLinearColor(1,.7f,.43f));
 	L->SetSourceRadius(4);
 	L->SetCastShadows(true);
 	L->ComponentTags.Add(Its);
@@ -233,8 +234,8 @@ void UGenesisSession::HouseLamp(UStaticMeshComponent* Lamp,FName Its)
 	L->SetVisibility(false);
 	auto* Tongue=Model("Flame");
 	if (!Tongue) return;
-	const double Size=WWTorch::Hung1.Tall/FMath::Max(1.,Tongue->GetBounds().BoxExtent.Z*2);
-	for (int32 N=0;N<4;N++)
+	const double Size=Fits.Tall/FMath::Max(1.,Tongue->GetBounds().BoxExtent.Z*2);
+	for (int32 N=0;N<(bTorch?1:4);N++)
 	{
 		auto* Flame=NewObject<UStaticMeshComponent>(A);
 		Flame->SetMobility(EComponentMobility::Movable);
@@ -243,7 +244,7 @@ void UGenesisSession::HouseLamp(UStaticMeshComponent* Lamp,FName Its)
 		Flame->SetCollisionProfileName("NoCollision");
 		Flame->SetCastShadow(false);
 		Flame->SetupAttachment(Lamp);
-		Flame->SetRelativeLocation(WWTorch::Wicks[N]);
+		Flame->SetRelativeLocation(bTorch?Fits.Flame:WWTorch::Wicks[N]);
 		Flame->SetRelativeScale3D(FVector(Size));
 		Flame->ComponentTags.Add(Its);
 		Flame->RegisterComponent();

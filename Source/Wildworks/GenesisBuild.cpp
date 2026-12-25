@@ -1276,6 +1276,7 @@ void UGenesisSession::MakeSolid()
 		if (T->GetWorld()!=C->GetWorld() || SolidDone.Contains(*T)) continue;
 		SolidDone.Add(*T);
 		if (T->GetOwner()&&T->GetOwner()->IsA<AWWIsland>()) continue; // it makes its own as they should be
+		if (bRooted) {Rooted(*T);Thin(*T);}
 		// Wind sway must not throw away the cached shadow maps: left alone, every swaying plant redraws its shadow pages
 		// every frame and the shadows never settle.
 		if(T->ShadowCacheInvalidationBehavior!=EShadowCacheInvalidationBehavior::Rigid){T->ShadowCacheInvalidationBehavior=EShadowCacheInvalidationBehavior::Rigid;T->MarkRenderStateDirty();}

@@ -460,10 +460,10 @@ void AWWIsland::Mow(const FBox& Under, bool bTrees)
 	using namespace WWPlanting;
 	for (int32 K = 0; K < Tiles.Num(); K++)
 	{
-		if (Kinds()[K].Ways & (Hard | Many) || (!bTrees && (Kinds()[K].Cull <= 0 || Kinds()[K].Ways & Tree))) continue;
+		if (Kinds()[K].Ways & Hard || (!bTrees && (Kinds()[K].Cull <= 0 || Kinds()[K].Ways & Tree))) continue;
 		const double W = Wide(Kinds()[K]);
 		for (int32 Y = FMath::FloorToInt32(Under.Min.Y / W); Y <= FMath::FloorToInt32(Under.Max.Y / W); Y++) for (int32 X = FMath::FloorToInt32(Under.Min.X / W); X <= FMath::FloorToInt32(Under.Max.X / W); X++)
-			if (const FTile* Here = Tiles[K].Find(FIntPoint(X, Y))) for (const auto& C : *Here) if (C.IsValid())
+			if (const FTile* Here = Tiles[K].Find(FIntPoint(X, Y))) for (const auto& C : *Here) if (C.IsValid() && (!(Kinds()[K].Ways & Many) || C->GetCollisionEnabled() == ECollisionEnabled::NoCollision)) // of a group its bushes, not its rocks
 				for (int32 I : C->GetInstancesOverlappingBox(Under, true))
 					if (FTransform At; C->GetInstanceTransform(I, At, true)) { At.SetScale3D(FVector(.001)); C->UpdateInstanceTransform(I, At, true, true, true); }
 	}
@@ -717,7 +717,7 @@ void AWWIsland::PlantGroups(int32 Kind, FIntPoint Tile, FTile& Mine)
 			if (!Piece.Mesh || (Kept.IsValidIndex(Piece.Parent) && !Kept[Piece.Parent])) continue;
 			const FVector Off = Way.RotateVector(FVector(Piece.At.X, Piece.At.Y, 0) * Size);
 			FVector Stand = P + Off;
-			if (!Ground(Stand.X, Stand.Y, Stand.Z) || FMath::Abs(Stand.Z - (Z - (Off.X * Up.X + Off.Y * Up.Y) / Up.Z)) > 40 || (Piece.bHard && Taken && Taken(Stand, 150.f))) continue;
+			if (!Ground(Stand.X, Stand.Y, Stand.Z) || FMath::Abs(Stand.Z - (Z - (Off.X * Up.X + Off.Y * Up.Y) / Up.Z)) > 40 || (Taken && Taken(Stand, Piece.bHard ? 150.f : 70.f))) continue;
 			Kept[Q] = true;
 			const float Scale = Piece.Size * Size;
 			const double Broad = Piece.Mesh->GetBounds().BoxExtent.Size2D() * Scale;

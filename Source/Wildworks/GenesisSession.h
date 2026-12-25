@@ -343,6 +343,9 @@ public:
 	bool OnTrail(FVector P,double Room) const; // something of the trail lies there, or will
 	void ClearWood(FVector At,double Reach);
 	void Tidy(FName K,AActor* Body,bool bIsle=true); // no grass comes through a floor, and no bush through a fire
+	void Rooted(UInstancedStaticMeshComponent* T); // painted plants: a wood to fell, a thicket that bends, or herbs
+	void Thin(UInstancedStaticMeshComponent* T);   // what the map brought in later: nothing of it stands in what is built already
+	bool Built(const FVector& P,double Room=0) const; // is a machine or a house over that place
 	void Dress(class AWWResourceNode* Tree);
 	void Camps();
 	int32 PlaceOf(const AActor* A) const; // which of the crew's places it belongs to, or -1
@@ -531,7 +534,7 @@ public:
 	TArray<TWeakObjectPtr<class AWWAnimal>> Beasts;
 	struct FGXLoan{TWeakObjectPtr<class AWWResourceNode> Tree;TWeakObjectPtr<UInstancedStaticMeshComponent> From;int32 At;FTransform Was;};
 	TArray<FGXLoan> Loans; // trees of the wide wood that are real ones while the player is near
-	TArray<TWeakObjectPtr<UInstancedStaticMeshComponent>> Woods,Thicket,Herbs;
+	TArray<TWeakObjectPtr<UInstancedStaticMeshComponent>> Woods,Thicket,Herbs; bool bRooted=false; // the wild has been gone through once
 	float WildClock=0,BeastClock=0;
 	int32 WildPart=0; // which part of the work of once a second comes next; 0: none until the second is over
 	TArray<TWeakObjectPtr<AStaticMeshActor>> Recorders; // of the crew, with the lamp that blinks

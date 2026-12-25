@@ -455,7 +455,7 @@ void UGenesisSession::RefreshTrail()
   if(FVector::DistSquared2D(Point,C->Camp)<4400*4400)continue;
   FHitResult Hit;
   if(C->GetWorld()->LineTraceSingleByChannel(Hit,Point+FVector(0,0,350),Point-FVector(0,0,850),ECC_WorldStatic,Q)
-   &&!Hit.bStartPenetrating&&Hit.ImpactNormal.Z>.72&&!InWater(Hit.ImpactPoint))
+   &&!Hit.bStartPenetrating&&Hit.ImpactNormal.Z>.72&&!InWater(Hit.ImpactPoint)&&!Built(Hit.ImpactPoint,20))
   {
    const FName Kind=Types[Row][R.RandRange(0,3)];
    AddPickup(Kind,Hit.ImpactPoint,Kind=="Branch"?2:3,Key,R.FRandRange(0,360));if(Key%5<2)HangUp(Items.Last(),Key); // a handful, not one at a time: twelve stones for a kiln were five minutes of stooping

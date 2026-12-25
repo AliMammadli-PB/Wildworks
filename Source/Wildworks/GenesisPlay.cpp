@@ -225,7 +225,21 @@ void UGenesisSession::Strike()
 	const int32 Steps=FMath::Clamp(FMath::CeilToInt32(Turn/FMath::DegreesToRadians(2.)),1,32);
 	const FVector Eye=Eye0;
 	FCollisionQueryParams Ask(NAME_None,true,C);
-	const bool bShow=FParse::Param(FCommandLine::Get(),TEXT("gxblade"));
+	// Resolve an aimed trunk at the blade centre crossing. Grazes and
+    // off-centre hits still use the swept blade. Never aim through an obstruction.
+    FHitResult Aimed;
+    AWWResourceNode* TrunkTarget=nullptr;
+    if(S->Held=="Axe" && EdgeAt<=.57f && !Now[1].IsZero())
+    {
+        const FVector Forward=View.GetUnitAxis(EAxis::X);
+        if(C->GetWorld()->LineTraceSingleByChannel(Aimed,Eye,Eye+Forward*T.Reach,ECC_Visibility,Ask))
+        {
+            auto* Node=Cast<AWWResourceNode>(Aimed.GetActor());
+            if(Node && !Node->bSpent && Node->RequiredTool==EWWTool::Axe && Aimed.Distance>=25)
+                TrunkTarget=Node;
+        }
+    }
+    const bool bShow=FParse::Param(FCommandLine::Get(),TEXT("gxblade"));
 	for(int32 Step=1;Step<=Steps;Step++)
 	{
 		FHitResult Best; Best.Distance=1e9f; FVector Way=FVector::ZeroVector;
@@ -247,9 +261,20 @@ void UGenesisSession::Strike()
 #endif
 			if(!bMet)continue;
 			if(!Cast<AWWResourceNode>(H.GetActor())&&!(S->Held=="Pick"&&TooBig(H.GetActor()))){Barred=H.GetActor();continue;} // a wall, a stone
-			if(H.Distance<Best.Distance){Best=H;Way=View.TransformVectorNoScale(Now[I]-Edge[I]).GetSafeNormal();}
+			if(TrunkTarget && H.GetActor()==TrunkTarget)continue;
+            if(H.Distance<Best.Distance){Best=H;Way=View.TransformVectorNoScale(Now[I]-Edge[I]).GetSafeNormal();}
 		}
-		if(Best.GetActor())
+		if(TrunkTarget && FMath::Lerp(EdgeAt,Progress,float(Step)/Steps)>=.57f && !Best.GetActor())
+        {
+            bStruck=bContact=true;
+            BiteAt=.57f;
+            const FVector SwingWay=View.TransformVectorNoScale(Now[1]-Edge[1]).GetSafeNormal();
+            Edge.Reset();
+            Bite(Aimed,SwingWay,BiteAt);
+            if(Bitten>=0)Action=ActionLength*(1-BiteAt);
+            return;
+        }
+        if(Best.GetActor())
 		{
 #if !UE_BUILD_SHIPPING
 			if(bShow){DrawDebugSphere(C->GetWorld(),Best.ImpactPoint,5,10,FColor::Yellow,false,4.f);DrawDebugLine(C->GetWorld(),Best.ImpactPoint,Best.ImpactPoint+Best.ImpactNormal*30,FColor::Cyan,false,4.f,0,.6f);}
@@ -830,13 +855,15 @@ void UGenesisSession::Tick(float Dt)
  {
   static int32 Frame=0;
   static FVector Start=C->GetActorLocation();
+  static FVector TargetBase=FVector::ZeroVector;
+  static int TestBlows=0;
   if(Frame==0)S->Held="Axe";
   if(Frame>=90&&Frame<152)C->AddMovementInput(FVector::ForwardVector);
   if(Frame==162){
    UE_LOG(LogTemp,Display,TEXT("Grip QA walked %.1f cm"),FVector::Dist2D(Start,C->GetActorLocation()));
    // Pick a clear, walkable spot at a real trunk. Allow the camera to settle before striking.
    double Best=1.e12;
-   FVector Stand,Tree;
+   FVector Stand=FVector::ZeroVector,Tree=FVector::ZeroVector;
    FCollisionQueryParams Query(NAME_None,false,C);
    for(TActorIterator<AWWResourceNode> It(C->GetWorld());It;++It)
    {
@@ -857,17 +884,23 @@ void UGenesisSession::Tick(float Dt)
    }
    if(Best<1.e12){
     C->GetCharacterMovement()->StopMovementImmediately();
-    C->SetActorLocation(Stand,false,nullptr,ETeleportType::TeleportPhysics);
+    C->SetActorLocation(Stand,false,nullptr,ETeleportType::TeleportPhysics); TargetBase=Tree;
     PC->SetControlRotation((Tree+FVector(0,0,152)-Stand-FVector(0,0,60)).Rotation());
    }
   }
+  if(Frame>=170 && !TargetBase.IsZero() && FParse::Param(FCommandLine::Get(),TEXT("wwaxetest")))
+  {
+    const double H=TestBlows==0?152.:TestBlows==1?105.:TestBlows==2?190.:152.;
+    if(Action<=0)PC->SetControlRotation((TargetBase+FVector(0,0,H)-C->Camera->GetComponentLocation()).Rotation());
+  }
   if(Frame>=180&&Action<=0){
    LookAt();
-   if(auto* Node=Cast<AWWResourceNode>(Focus.Get());Node&&!Node->bSpent&&Node->RequiredTool==EWWTool::Axe)Command(20);
+   if(auto* Node=Cast<AWWResourceNode>(Focus.Get());Node&&!Node->bSpent&&Node->RequiredTool==EWWTool::Axe){Command(20);if(Action>0)++TestBlows;}
   }
-  if(Frame>=80&&Frame<365)
+  const bool AxeTest=FParse::Param(FCommandLine::Get(),TEXT("wwaxetest"));
+  if(Frame>=80 && (AxeTest ? (Frame<365 ? Frame%4==0 : Frame%12==0) : Frame<365))
    FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir()/FString::Printf(TEXT("AnimQA/Grip/%04d.png"),Frame-80),true,false);
-  if(++Frame==370)FPlatformMisc::RequestExit(false);
+  if(++Frame==(AxeTest?800:370))FPlatformMisc::RequestExit(false);
  }
 #endif
 	// dev: -wwfilm=frames plays a fixed scene for the camera (WWGameMode saves the frames): two axe swings, the pick,

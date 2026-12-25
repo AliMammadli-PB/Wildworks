@@ -54,15 +54,14 @@ namespace
 	const FGXHold& HoldOf(FName Tool)
 	{
 		static const FGXHold Table[]={
-			// Held as in 7 Days to Die, which Ali asked for: the fist low at the right, the head up beside the view. Back over the right
-			// shoulder till it is out of sight, down to the crosshair within a tenth of a second, held there, and back by the shortest way.
-			{"Axe",-90,{-4.41,-.036},1.02f,-1,8,{
-				{0,   0,    {39,20,-17}, {.14,.10,.99}, {.69,-.72,-.02},22,54,0},
-				{.44f,0,    {35,28,0},   {-.62,.22,.76},{.74,-.16,.65}, 22,54,0},
-				{.57f,2.2f, {59,16,-24}, {.49,-.22,.84},{.46,-.76,-.46},22,51,0},
-				{.72f,.6f,  {50,-3,-20}, {.04,-.99,-.11},{.14,.11,-.98}, 22,61,0},
-				{1,   0,    {39,20,-17}, {.14,.10,.99}, {.69,-.72,-.02},22,54,0}}},
-			// Met by nothing at eye level the pick goes on down, to a low rock before the feet.
+			// Two-handed cross-body swing: left anchors the butt, right slides down to deliver the blow.
+            {"Axe",-90,{-4.41,-.036},1.02f,8,8,{
+				{0,   0,    {41,-12,-16},{.40,.79,.46}, {.5,-.6,.30},  27,-2,30},
+				{.34f,0,    {39,5,-13},  {-.30,.81,.50},{1,.3,.1},     35,-61,-5},
+				{.57f,1.7f, {40,-9,-15}, {.86,.40,.31}, {.41,-1,.04},  24,-72,-100},
+				{.70f,.5f,  {36,-15,-15},{.83,-.46,.30},{-.4,-1,.05},  24,-78,-115},
+				{1,   0,    {41,-12,-16},{.40,.79,.46}, {.5,-.6,.30},  27,-2,30}}},
+            // Met by nothing at eye level the pick goes on down, to a low rock before the feet.
 			{"Pick",0,{-1.177,-.88},.50f,-1,6,{
 				{0,   0,    {40,21,-18}, {.12,.10,.99}, {.72,-.69,-.02},66,26,0},
 				{.44f,0,    {31,29,5},   {-.55,.30,.78},{.80,-.10,.60}, 66,25,0},
@@ -438,7 +437,22 @@ void UGenesisSession::Anim(float Dt)
 			else{Stance.Low+=FVector(-1.5,0,-6.5)*ToyUp;Stance.Frame=FRotator(-9*ToyUp,0,0).Quaternion()*Stance.Frame;}
 		}
 	}
-	const FVector Along=Stance.Frame.GetUpVector();
+	// Align the actual cutting edge to eye height during the horizontal pass.
+    // Move both grips with the mesh, including the paused frame and recoil.
+    if(Carry && S->Held=="Axe" && Pending=="Chop" && C->ToolMesh->DoesSocketExist(TEXT("Blade_Center")))
+    {
+        const FVector Blade=C->ToolMesh->GetSocketTransform(TEXT("Blade_Center"),RTS_Component).GetLocation();
+        const FVector Rotated=FRotator(0,Hold.Yaw,0).RotateVector(Blade);
+        const FVector Offset((Rotated.X-Hold.Centre.X)*Hold.Width,(Rotated.Y-Hold.Centre.Y)*Hold.Width,Rotated.Z-Hold.Lower);
+        const FVector Tip=Stance.Low+Stance.Frame.RotateVector(Offset);
+        const float Pass=Bitten>=0?FMath::Min(BiteAt,Progress):Progress;
+        const float Release=Bitten>=0?1-FMath::SmoothStep(BiteAt,1.f,Progress):1.f;
+        const float Level=FMath::SmoothStep(.37f,.51f,Pass)*(1-FMath::SmoothStep(.67f,.86f,Pass))*Release;
+        const float Center=FMath::SmoothStep(.48f,.57f,Pass)*(1-FMath::SmoothStep(.57f,.69f,Pass))*Release;
+        Stance.Low.Z-=FMath::Clamp(Tip.Z,-14.,14.)*Level;
+        Stance.Low.Y-=FMath::Clamp(Tip.Y,-12.,12.)*Center;
+    }
+    const FVector Along=Stance.Frame.GetUpVector();
 	const FVector High=Two?Stance.Low+Along*(Stance.Upper-Hold.Lower):Stance.Low; // the right hand
 	auto Show=[&](int I,bool Visible){
 		if(ViewParts[I]->IsVisible()!=Visible)ViewParts[I]->SetVisibility(Visible);

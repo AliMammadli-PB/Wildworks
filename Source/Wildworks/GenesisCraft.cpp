@@ -452,7 +452,7 @@ void UGenesisSession::DrawCraft(AWWHUD& H, float W, float K)
 	const float BW = P.B1 - P.B;
 	const int32 Pockets = FMath::Max(1, (Bag.Num() + PackPage - 1) / PackPage);
 	BagPage = FMath::Clamp(BagPage, 0, Pockets - 1);
-	Ware.Room(GX("Yer", "Room", "Yer"), Carried(), PackRoom(), bEndless, P.B + 4, P.T + 109, BW - 8);
+	Ware.Room(GX("Yer", "Room", "Yer"), Carried(), PackRoom(), bEndless ? GX("limitsiz", "no limit", "sınırsız") : FString(), P.B + 4, P.T + 109, BW - 8);
 	const int32 Under = bPackDrag ? InCell(P, MouseX, MouseY) : -1;
 	for (int32 I = 0; I < PackPage; I++)
 	{

@@ -197,7 +197,7 @@ void UGenesisSession::DrawChest(AWWHUD& H, float W, float K)
 		const int32 Pages = FMath::Max(1, (All.Num() + 19) / 20);
 		int32& Leaf1 = bOwn ? BagPage : ChestPage;
 		Leaf1 = FMath::Clamp(Leaf1, 0, Pages - 1);
-		Ware.Room(GX("Yer", "Room", "Yer"), bOwn ? Carried() : ChestSum(All), bOwn ? PackRoom() : UGenesisSave::Capacity(U->Kind), bOwn && bEndless, X0 + 4, P.T + 112, P.Half - 8 - (Pages > 1 ? 164 : 0));
+		Ware.Room(GX("Yer", "Room", "Yer"), bOwn ? Carried() : ChestSum(All), bOwn ? PackRoom() : UGenesisSave::Capacity(U->Kind), bOwn && bEndless ? GX("limitsiz", "no limit", "sınırsız") : FString(), X0 + 4, P.T + 112, P.Half - 8 - (Pages > 1 ? 164 : 0));
 		if (Pages > 1) Ware.Leaf(Leaf1 + 1, Pages, P.Page(bOwn), P.T + 94, 150, 36, Hover == 200 + Side);
 		for (int32 I = 0; I < 20; I++)
 		{

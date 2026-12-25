@@ -3,6 +3,7 @@
 #include "GenesisSession.h"
 #include "WWAnimal.h"
 #include "WWCharacter.h"
+#include "WWDiary.h"
 #include "WWHUD.h"
 #include "WWInventoryComponent.h"
 #include "WWIsland.h"
@@ -575,7 +576,7 @@ struct FGXReader : FMemoryReader // nothing in a message can be longer than the 
 {
 	explicit FGXReader(const TArray<uint8>& From):FMemoryReader(From) {ArMaxSerializeSize=From.Num();}
 };
-static constexpr int32 GXMagic=0x43575757,GXSpeech=4; // GXSpeech goes up when the words change
+static constexpr int32 GXMagic=0x43575757,GXSpeech=5; // GXSpeech goes up when the words change
 static const TCHAR* GXTitleMap=TEXT("/Game/Maps/AnimQA");
 static const TCHAR* GXMode1=TEXT("game=/Script/Wildworks.WWGameMode");
 
@@ -589,14 +590,17 @@ void FGXCoop::Watch()
 	FCoreDelegates::OnPreExit.AddLambda([]{Get().Here.Reset();Get().Leave();FWWTalk::Get().Close();});
 }
 FString FGXCoop::Address() const {if (const auto& Far=FWWLine::Get();Far.bReach) return Far.Ip;const FString Home=FWWWire::Home();return Home.IsEmpty()?FString(TEXT("-")):Home;}
-float FGXCoop::AsksFor() const {return float(30-(FPlatformTime::Seconds()-Since));}
+float FGXCoop::AsksFor() const {return float(60-(FPlatformTime::Seconds()-Since));}
 FString FGXCoop::Says() const
 {
+	const FString Far=TheyLoad>0?FString::Printf(TEXT("  %d %%"),FMath::RoundToInt(TheyLoad*100)):FString();
 	switch (Stage)
 	{
 	case EStage::In: return WWF(TEXT("{0} is here"),Friend);
-	case EStage::Loading: return Guest()?WWT(TEXT("Loading the friend's world")):WWF(TEXT("{0} is on the way"),Friend);
-	case EStage::Asking: return Guest()?WWT(TEXT("Waiting for an answer")):WWF(TEXT("{0} wants to join"),Friend);
+	case EStage::Loading: return Guest()?WWT(TEXT("Loading the friend's world")):WWF(TEXT("{0} is loading the world"),Friend)+Far;
+	case EStage::Asking:
+		if (Guest()) return !bAdmitted?WWT(TEXT("Waiting for an answer")):TheyLoad>=0?WWF(TEXT("{0} is opening the game"),Friend)+Far:WWF(TEXT("You are in {0}'s room. They start the game"),Friend);
+		return !bAdmitted?WWF(TEXT("{0} wants to join"),Friend):bStarting?WWT(TEXT("The game is being opened")):WWF(TEXT("{0} is in the room. You start the game"),Friend);
 	case EStage::Calling: if (Guest()) return WWT(TEXT("Calling"));break;
 	default: break;
 	}
@@ -607,19 +611,12 @@ void FGXCoop::Switch()
 	if (Role!=ERole::Alone) {Leave();return;}
 	auto* G=Here.Get();
 	Told.Reset();
-	if (!G||!G->bPlaced||G->Title) {Told=WWT(TEXT("Open a world first"));return;}
+	if (!G||(!G->bPlaced&&!G->Title)) {Told=WWT(TEXT("Open a world first"));return;}
 	Wire=FWWWire::Listen();
-	if (!Wire) {Told=WWT(TEXT("Another program holds the line"));return;}
-	// Before a world is opened for the first time one copy of its save is put aside.
-	if (G->S->Guests.IsEmpty()&&!G->NoSave)
-	{
-		G->Save(true);
-		const FString Saves=FPaths::ProjectSavedDir()/TEXT("SaveGames")/UGenesisSession::SlotFile(G->Slot,G->SlotNo);
-		IFileManager::Get().Copy(*(Saves+TEXT("_alone.sav")),*(Saves+TEXT(".sav")));
-	}
+	if (!Wire) {Told=WWT(TEXT("Another program holds the line"));WWNote(TEXT("co-op: port %d is taken"),FWWWire::Port);return;}
 	Role=ERole::Host;Go(EStage::Idle);Watch();
 	FWWLine::Get().Open(true);
-	G->Feedback(GX("Dünyan açıqdır. Windows icazə istəsə, icazə ver: dost bu yolla gəlir","Your world is open. If Windows asks, allow it: that is how a friend comes in","Dünyan açık. Windows izin isterse izin ver: arkadaşın bu yolla gelir"));G->ToastTime=8;
+	if (!G->Title) G->Feedback(GX("Otağın açıqdır. Windows icazə istəsə, icazə ver: dost bu yolla gəlir","Your room is open. If Windows asks, allow it: that is how a friend comes in","Odan açık. Windows izin isterse izin ver: arkadaşın bu yolla gelir"));G->ToastTime=8;
 }
 void FGXCoop::Call(const FString& Where)
 {
@@ -645,19 +642,59 @@ void FGXCoop::Tell(EWord Word,TFunctionRef<void(FArchive&)> Fill)
 		Small[0]=First|128;FMemory::Memcpy(&Small[1],&Full,4);
 		if (FCompression::CompressMemory(NAME_Zlib,&Small[5],Size,Out.GetData()+1,Full)) {Small.SetNum(int32(Size)+5);Out=MoveTemp(Small);}
 	}
+	Sent+=Out.Num();
 	Wire->Send(Out);
 }
 void FGXCoop::Refuse(int32 Why)
 {
+	WWNote(TEXT("co-op: refused, reason %d (1 another version, 2 the host said no, 3 not now)"),Why);
 	Tell(EWord::No,[&](FArchive& Ar){FString Ours=WW_VERSION;Ar<<Why<<Ours;});
 	Shut=FPlatformTime::Seconds()+1.5;
 	Go(EStage::Idle);
 }
 void FGXCoop::Answer(bool bYes)
 {
-	if (!Asks()) return;
-	auto* G=Here.Get();
-	if (!bYes||!G) {Told.Reset();Refuse(2);return;}
+	if (!Open()||Stage!=EStage::Asking) return;
+	if (!bYes) {Told.Reset();Refuse(2);}
+	else if (!bAdmitted) Admit();
+	else Begin();
+}
+void FGXCoop::Admit()
+{
+	bAdmitted=true;Go(EStage::Asking);Told.Reset();
+	SayRoom();
+	if (auto* G=Here.Get()) {G->Feedback(Says());G->ToastTime=8;G->C->Sound(G->C->UiSelect,1.f);}
+}
+void FGXCoop::Begin()
+{
+	if (!Open()||!InRoom()||bStarting) return;
+	bStarting=true;
+	WWNote(TEXT("co-op: the host starts the game"));
+	SayRoom();
+}
+void FGXCoop::SayRoom()
+{
+	const auto* G=Here.Get();
+	RoomAt=FPlatformTime::Seconds();
+	Tell(EWord::Room,[&](FArchive& Ar)
+	{
+		FString Name=UWWUserSettings::Get()->Nick();
+		int32 Coat=UWWUserSettings::Get()->Jacket;
+		float Share=bStarting||Stage==EStage::Loading?(G&&!G->Title?FMath::Clamp(G->LoadShown,0.f,1.f):0.f):-1.f;
+		Ar<<Name<<Coat<<Share;
+	});
+}
+void FGXCoop::Hand(UGenesisSession& Ours)
+{
+	auto* G=&Ours;
+	// Before a world is shared for the first time one copy of its save is put aside.
+	if (G->S->Guests.IsEmpty()&&!G->NoSave)
+	{
+		G->Save(true);
+		const FString Saves=FPaths::ProjectSavedDir()/TEXT("SaveGames")/UGenesisSession::SlotFile(G->Slot,G->SlotNo);
+		const bool bKept=IFileManager::Get().Copy(*(Saves+TEXT("_alone.sav")),*(Saves+TEXT(".sav")))==COPY_OK;
+		WWNote(TEXT("co-op: a copy of the save from before is %s"),bKept?TEXT("put aside"):TEXT("NOT there"));
+	}
 	Wire->Most=1<<26;
 	Mine=Heard=UnitAt=LinkAt=0;Buried.Reset();bMyNight=bTheirNight=false;
 	Tell(EWord::World,[&](FArchive& Ar)
@@ -666,6 +703,7 @@ void FGXCoop::Answer(bool bYes)
 		bFirst=!Old;Away.Reset();
 		if (Old&&Old->Era>=0) Away={G->S->Era-Old->Era,G->S->Milestones.Num()-Old->Goals,G->S->Found.Num()-Old->Places};
 		TArray<uint8> Blob=G->WorldFor(Key,Friend);
+		WWNote(TEXT("co-op: the world is handed over, %d KB, %d units"),Blob.Num()/1024,G->S->Units.Num());
 		FString Name=UWWUserSettings::Get()->Nick();
 		int32 Coat=UWWUserSettings::Get()->Jacket;
 		Ar<<Name<<Blob<<bFirst<<Away<<Coat;
@@ -695,6 +733,7 @@ void FGXCoop::Leave(const FString& Why)
 void FGXCoop::Closing(const UGenesisSession* G)
 {
 	if (Here.Get()!=G) return;
+	if (Open()&&G->Title) {Here.Reset();return;} // the room was made on the title screen, and goes along into the world
 	if (Open()||(Guest()&&Stage==EStage::In))
 	{
 		if (Guest()) Me();
@@ -780,6 +819,7 @@ void FGXCoop::Hear(TArray<uint8>& Message)
 		if (!FCompression::UncompressMemory(NAME_Zlib,Out.GetData()+1,Full,&Message[5],Message.Num()-5)) return;
 		Message=MoveTemp(Out);
 	}
+	Got+=Message.Num();
 	FGXReader Ar(Message);
 	Ar.Seek(1);
 	auto* G=Here.Get();
@@ -797,10 +837,14 @@ void FGXCoop::Hear(TArray<uint8>& Message)
 		if (Ar.IsError()||Who.IsEmpty()) {Hang();return;}
 		Key=Who.Left(64);Friend=UWWUserSettings::Clean(Name);
 		if (Theirs!=WW_VERSION) {Refuse(1);Told=WWF(TEXT("{0} has another version of the game"),Friend);return;}
-		if (!G||!G->bPlaced||G->Title||!G->Alive()) {Refuse(3);return;}
+		if (!G||(!G->Title&&(!G->bPlaced||!G->Alive()))) {Refuse(3);return;}
 		Go(EStage::Asking);
 		G->C->Sound(G->C->UiSelect,1.f);
-		if ((bFar&&FWWLine::Get().bFriend)||FParse::Param(FCommandLine::Get(),TEXT("gxcoopopen"))) Answer(true); // a friend from the list does not knock; dev: nobody sits at the door
+		if (const bool bDev=FParse::Param(FCommandLine::Get(),TEXT("gxcoopopen"));bDev||(bFar&&FWWLine::Get().bFriend)||FParse::Param(FCommandLine::Get(),TEXT("gxcooproom"))) // a friend from the list does not knock; dev: nobody sits at the door
+		{
+			Admit();
+			if (bDev) Begin();
+		}
 		return;
 	}
 	case EWord::No:
@@ -808,6 +852,18 @@ void FGXCoop::Hear(TArray<uint8>& Message)
 		int32 Why=0;FString Theirs;
 		Ar<<Why<<Theirs;
 		if (Guest()) Leave(Why==1?WWF(TEXT("Your friend's game is {0}, yours is {1}"),Theirs,FString(WW_VERSION)):Why==2?WWT(TEXT("The friend said no")):WWT(TEXT("The friend cannot let anyone in just now")));
+		return;
+	}
+	case EWord::Room:
+	{
+		FString Name;int32 Coat=0;float Share=-1;
+		Ar<<Name<<Coat<<Share;
+		if (Ar.IsError()||!FMath::IsFinite(Share)) return;
+		TheyLoad=FMath::Min(Share,1.f);
+		if (!Guest()||Stage!=EStage::Asking||bAdmitted) return;
+		bAdmitted=true;Friend=UWWUserSettings::Clean(Name);Jacket=Coat;
+		Go(EStage::Asking);
+		if (G) {G->Feedback(Says());G->ToastTime=8;G->C->Sound(G->C->UiSelect,1.f);}
 		return;
 	}
 	case EWord::World:
@@ -1067,6 +1123,12 @@ void FGXCoop::Go(EStage To)
 		Paid.Reset();
 	}
 	const bool bWent=Stage==EStage::In&&To!=EStage::In&&bBreak;
+	static const TCHAR* const Steps[]={TEXT("nobody"),TEXT("calling"),TEXT("asking"),TEXT("loading"),TEXT("together")};
+	if (Role!=ERole::Alone||Stage!=EStage::Idle)
+		WWNote(TEXT("co-op, %s: %s -> %s%s after %.1f s, over %s; %lld KB out, %lld KB in"),Guest()?TEXT("guest"):Open()?TEXT("host"):TEXT("over"),Steps[int32(Stage)],Steps[int32(To)],To==EStage::Asking&&bAdmitted?TEXT(" (in the room)"):TEXT(""),
+			FPlatformTime::Seconds()-Since,bFar?TEXT("the switchboard"):TEXT("the network"),Sent/1024,Got/1024);
+	if (To!=EStage::Asking) {bAdmitted=bStarting=false;TheyLoad=-1;}
+	if (To<=EStage::Calling) Sent=Got=0;
 	Stage=To;Since=FPlatformTime::Seconds();
 	if (bWent) Stop(false);
 	if (To!=EStage::In) MyPick=TheirPick=NAME_None;
@@ -1081,8 +1143,12 @@ void FGXCoop::Hang()
 bool FGXCoop::Tick(float Dt)
 {
 	auto Age=[&]{return FPlatformTime::Seconds()-Since;};
+	const double Clock1=FPlatformTime::Seconds();
+	if (Clock1-TickAt>3) Grace=Clock1+15;
+	TickAt=Clock1;
+	const bool bWaited=Clock1>Grace; // long enough for a silence to mean something
 	auto& Far=FWWLine::Get();
-	if (!Far.Note.IsEmpty()&&Here.IsValid()) {Here->Feedback(Far.Note);Here->ToastTime=6;Far.Note.Reset();}
+	if (!Far.Note.IsEmpty()&&Here.IsValid()) {Here->Feedback(Far.Note+TEXT(". ")+(Here->Title?GX("Birgə oyna","Play together","Birlikte oyna"):GX("ESC, Dostunla paylaş","ESC, Play with a friend","ESC, Arkadaşınla paylaş")));Here->ToastTime=8;Far.Note.Reset();}
 	if (!Far.Up()&&Far.Quiet()>60&&(Open()||UWWUserSettings::Get()->Nickname.Len()>2)) Far.Want(); // who has a name is on the line: friends see it
 	if (Guest()&&bFar&&!Wire) // the switchboard is asked for that world
 	{
@@ -1097,14 +1163,15 @@ bool FGXCoop::Tick(float Dt)
 	}
 	Talk();
 	FWWNear::Get().Answer(Open()&&Stage==EStage::Idle,UWWUserSettings::Get()->Nick());
-	if (bOpenNext&&Here.IsValid()&&Here->bReady&&Here->bPlaced&&!Here->Title&&!Here->bGuest) {bOpenNext=false;if (Role==ERole::Alone) Switch();}
 	if (!Wire) return true;
 	Wire->Pump();
 	auto* G=Here.Get();
-	const bool bUp=G&&G->bReady&&G->bPlaced&&!G->Title;
+	const bool bUp=G&&G->bReady&&G->bPlaced&&!G->bGetsReady&&!G->Title;
+	if (Wire->Linked()&&(InRoom()||(Guest()&&Stage==EStage::Loading))&&Clock1-RoomAt>2) SayRoom();
+	if (Stage==EStage::In&&Clock1-NoteAt>120) {NoteAt=Clock1;WWNote(TEXT("co-op goes on: %lld KB out, %lld KB in, the friend was heard %.1f s ago"),Sent/1024,Got/1024,Wire->Silence());}
 	if (Guest())
 	{
-		if (Wire->State()==FWWWire::EState::Lost||(Stage==EStage::In&&Wire->Silence()>20))
+		if (Wire->State()==FWWWire::EState::Lost||(Stage==EStage::In&&bWaited&&Wire->Silence()>20)||(InRoom()&&bWaited&&Wire->Silence()>420)) // in the room the host may be loading, and says nothing meanwhile
 		{
 			Leave(Stage==EStage::Calling?WWT(TEXT("Nobody answers at that address")):WWT(TEXT("The line broke. Everything is kept on your friend's PC")));
 			return true;
@@ -1142,7 +1209,7 @@ bool FGXCoop::Tick(float Dt)
 		if (Shut>0) {if (FPlatformTime::Seconds()>Shut) {Shut=0;Hang();}return true;}
 		if (!Wire->Linked()&&(bFar||Stage!=EStage::Idle))
 		{
-			if (Stage>=EStage::Loading)
+			if (Stage>=EStage::Loading||InRoom())
 			{
 				Told=WWF(TEXT("{0} has left"),Friend);
 				if (G) {G->Feedback(Told);G->Self("friend.out");}
@@ -1153,8 +1220,9 @@ bool FGXCoop::Tick(float Dt)
 			return true;
 		}
 		if (Stage==EStage::Idle&&Wire->Linked()) {Wire->Most=4096;Go(EStage::Calling);}
-		if ((Stage==EStage::Calling&&Age()>8)||(Stage==EStage::Loading&&Age()>400)||(Stage==EStage::In&&Wire->Silence()>20)) {Hang();return true;}
-		if (Stage==EStage::Asking&&AsksFor()<=0) Answer(false);
+		if ((Stage==EStage::Calling&&Age()>8)||(Stage==EStage::Loading&&bWaited&&(Wire->Silence()>300||Age()>1500))||(InRoom()&&bWaited&&Wire->Silence()>30)||(Stage==EStage::In&&bWaited&&Wire->Silence()>20)) {Hang();return true;} // a slow PC loads for minutes, and says how far it is
+		if (Asks()&&AsksFor()<=0) Answer(false);
+		if (InRoom()&&bStarting&&bUp&&G->Intro<=0&&!G->bFilm&&G->Alive()) Hand(*G);
 	}
 	TArray<uint8> Message;
 	while (Wire&&Wire->Take(Message)) Hear(Message);
@@ -1190,14 +1258,15 @@ void UGenesisSession::DrawCoop(AWWHUD& H,float W,float K)
 {
 	using namespace GXC;
 	auto& Co=FGXCoop::Get();
-	if (Co.Asks())
+	if (Co.Knocks())
 	{
-		const FString Line1=Co.Says(),Line2=GX("1  Qəbul et        2  Rədd et","1  Let in        2  Refuse","1  Kabul et        2  Reddet");
+		const FString Line1=Co.Says(),Line2=Co.Asks()?GX("1  Otağa burax        2  Rədd et","1  Into the room        2  Refuse","1  Odaya al        2  Reddet"):GX("1  Oyunu başlat        2  Otaqdan çıxar","1  Start the game        2  Send away","1  Oyunu başlat        2  Odadan çıkar");
 		H.DrawRect(Ink,(W/2-300)*K,150*K,600*K,104*K);
-		H.DrawRect(Copper,(W/2-300)*K,150*K,600*K*FMath::Clamp(Co.AsksFor()/30,0.f,1.f),3*K);
+		H.DrawRect(Copper,(W/2-300)*K,150*K,600*K*FMath::Clamp(Co.AsksFor()/60,0.f,1.f),3*K);
 		H.Text(Line1,W/2-272,168,Text,1.1f);
 		H.Text(Line2,W/2-272,210,Muted,.95f);
 	}
+	if (Co.Open()&&(Co.Stage==FGXCoop::EStage::Loading||Co.bStarting)) H.Text(Co.Says(),48,502,Muted,1.f);
 	if (!Co.Two()) return;
 	if (Co.bBreak)
 	{
@@ -1242,10 +1311,22 @@ void UGenesisSession::DrawCoop(AWWHUD& H,float W,float K)
 // ---- dev
 // -gxcoopopen lets a friend in without asking, -gxcoopjoin=127.0.0.1 joins from the title screen: two games on one PC, each with a -saveddirsuffix of
 // its own (Tools/coop.ps1). Both then say every three seconds how their world stands, and with -gxcoopplay one of them does a little of everything.
+// -gxcooproom: the whole way a player takes. The room is opened on the title screen, the friend comes in, and five seconds later a new game is started for both.
+void FGXCoop::DevRoom()
+{
+	static const bool bRoom=FParse::Param(FCommandLine::Get(),TEXT("gxcooproom"));
+	auto* G=Here.Get();
+	if (!bRoom||!G||!G->bPlaced||G->Title!=1) return;
+	static bool bOpened=false;
+	if (!bOpened) {bOpened=true;Switch();UE_LOG(LogTemp,Display,TEXT("GENESIS COOP open: %d at %s"),Open(),*Address());}
+	if (!InRoom()||bStarting||FPlatformTime::Seconds()-Since<5) return;
+	UE_LOG(LogTemp,Display,TEXT("GENESIS COOP room: the friend is in it, the game is started"));
+	Begin();G->Play(0,true,FMath::Max(1,G->FreeSlot()));
+}
 void UGenesisSession::CoopPlay(float Dt)
 {
 	static const bool bOpen=FParse::Param(FCommandLine::Get(),TEXT("gxcoopopen")),bPlay=FParse::Param(FCommandLine::Get(),TEXT("gxcoopplay"));
-	static const bool bSay=bOpen||bPlay||FCString::Strifind(FCommandLine::Get(),TEXT("-gxcoopjoin="));
+	static const bool bHost=bOpen||FParse::Param(FCommandLine::Get(),TEXT("gxcooproom")),bSay=bHost||bPlay||FCString::Strifind(FCommandLine::Get(),TEXT("-gxcoopjoin="));
 	if (!bSay||!bPlaced||Title) return;
 	auto& Co=FGXCoop::Get();
 	static bool bOpened=false;
@@ -1267,7 +1348,7 @@ void UGenesisSession::CoopPlay(float Dt)
 	}
 	// The host's part of the test: it goes to the friend who has fallen and helps them up.
 	static float Lies=0;
-	if (bOpen&&(Co.They.Bits&FGXStand::Hurt))
+	if (bHost&&(Co.They.Bits&FGXStand::Hurt))
 	{
 		if (Lies==0) C->SetActorLocation(Co.They.At+FVector(120,0,110));
 		if ((Lies+=Dt)>2) {UE_LOG(LogTemp,Display,TEXT("GENESIS COOP host: the friend lies, within reach %d"),ByFallen());Co.Raise();Lies=.001f;}

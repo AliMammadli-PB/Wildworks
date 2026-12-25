@@ -132,15 +132,22 @@ public:
 	bool Two() const {return Stage==EStage::In;} // the friend is in the world
 	bool Guest() const {return Role==ERole::Guest;}
 	bool Open() const {return Role==ERole::Host;}
-	bool Asks() const {return Role==ERole::Host&&Stage==EStage::Asking;} // somebody stands at the door
+	bool Asks() const {return Open()&&Stage==EStage::Asking&&!bAdmitted;} // somebody stands at the door
+	/** The friend has come into the host's room and waits there: only the host starts the game. The same on both sides. */
+	bool InRoom() const {return Stage==EStage::Asking&&bAdmitted;}
+	bool Knocks() const {return Open()&&Stage==EStage::Asking&&!bStarting&&AsksFor()>0;} // 1 and 2 answer it without the menu
+	bool bStarting=false; // the host has said go: the friend gets the world as soon as it stands here
+	float TheyLoad=-1; // how far the other one's loading picture is, 0 to 1; -1: they load nothing
+	void Begin();
+	void DevRoom(); // dev: -gxcooproom, a room opened from the title screen, its game started by itself
 	float AsksFor() const; // seconds left to answer
 	bool Fresh() const {return Two()&&FPlatformTime::Seconds()-Since<25;} // just come together
 	bool TheirNight() const {return bTheirNight;}
 	/** The player has lain down. True when the night is to pass now, here. */
 	bool Night();
-	void Switch(); // the row of the menu: lets friends in, or no longer
+	void Switch(); // opens a room, on the title screen or in a world, or closes it
 	void Call(const FString& Where); // an address, a code or a friend's name
-	void Answer(bool bYes);
+	void Answer(bool bYes); // to who knocks: into the room, or not. To who is in it: the game begins, or they go
 	void Leave(const FString& Why=FString()); // ends it, on either side
 	void Closing(const UGenesisSession* G); // that game is going down
 	void Watch(); // from now on, once a frame
@@ -160,7 +167,7 @@ public:
 	double MarkedAt[2]={-99,-99};
 	void Raise(); // helps the friend up
 	void Break(bool bOn); // the world stands still for both, or goes on
-	bool bBreak=false,bOpenNext=false; // bOpenNext: the world that comes up next is opened at once
+	bool bBreak=false;
 	FString BreakBy;
 	void Write(); // a line of text to the friend, for those without a microphone
 	void Me(); // the guest's person, for the host's save
@@ -169,7 +176,7 @@ public:
 	TMap<int32,TArray<FWWStack>> Buried; // by the host: what has been taken down or up here, and what came back for it
 
 private:
-	enum class EWord : uint8 {Hello,No,World,Ready,News,Truth,Stand,Blow,Me,Owe,Night,Bye,Voice,Line,Beasts,Lead,Raise,Break,Pick,Point,Kill};
+	enum class EWord : uint8 {Hello,No,World,Ready,News,Truth,Stand,Blow,Me,Owe,Night,Bye,Voice,Line,Beasts,Lead,Raise,Break,Pick,Point,Kill,Room};
 	TSharedPtr<FWWWire> Wire,Door; // Door: where the host listens, while the friend is on the line of our own switchboard
 	FGXWorld Shadow;
 	FString Key,Told; // who they are to the save; the last thing there was to say
@@ -185,6 +192,12 @@ private:
 	void Tell(EWord Word,TFunctionRef<void(FArchive&)> Fill);
 	void Hear(TArray<uint8>& Message);
 	void Refuse(int32 Why);
+	void Admit();
+	void Hand(UGenesisSession& G); // the world goes over the line
+	void SayRoom(); // who we are, and how far our loading is
+	bool bAdmitted=false;
+	double TickAt=0,Grace=0,RoomAt=0,NoteAt=0; // Grace: a map was being loaded here, and what came meanwhile has yet to be read
+	int64 Sent=0,Got=0; // bytes, for the diary
 	void Truth(UGenesisSession& G,bool bSums);
 	void Herd(UGenesisSession& G,float Dt); // the beasts each side leads
 	void Talk(); // the microphone and the key that opens it

@@ -532,7 +532,7 @@ void UGenesisSession::DropItem(int32 N)
 }
 void UGenesisSession::Option(int32 N)
 {
-	if (auto& Co=FGXCoop::Get();Co.Asks()&&N<2&&!C->bMenu) {Co.Answer(N==0);return;}
+	if (auto& Co=FGXCoop::Get();Co.Knocks()&&N<2&&!C->bMenu) {Co.Answer(N==0);return;}
 	if (!bReady||bFilm||Intro>0||Sleep>0||Title||C->bMenu||Action>0||bPhoto||!Alive())return;
 	if(bLedger){if(N<2&&S->OpenGift()>=0)TakeGift(N);else Speak(N);return;}
 	if(bAsk){if(N<2)Choose(N);return;}
@@ -1018,6 +1018,7 @@ void UGenesisSession::Tick(float Dt)
 		PC->SetControlRotation(FRotator(-3,PC->GetControlRotation().Yaw+Dt*2.2f,0));
 		ToastTime-=Dt; S->Time+=Dt*.2f; WeatherTick(Dt);
 		if (static FString Where;Where.IsEmpty()&&FParse::Value(FCommandLine::Get(),TEXT("gxcoopjoin="),Where)) FGXCoop::Get().Call(Where); // dev: joins that friend at once, as if the address had been typed
+		FGXCoop::Get().DevRoom();
 		if (bPlaced&&Title&&FParse::Param(FCommandLine::Get(),TEXT("gxclick"))) Play(0,!LastSlot(),LastSlot()?LastSlot():FMath::Max(1,FreeSlot())); // dev: as if Continue (or New game, with no save) was clicked
 		return;
 	}

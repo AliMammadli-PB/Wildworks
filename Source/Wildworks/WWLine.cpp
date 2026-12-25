@@ -1,4 +1,5 @@
 #include "WWLine.h"
+#include "WWDiary.h"
 #include "WWSettings.h"
 #include "WWText.h"
 #include "WWWire.h"
@@ -30,16 +31,17 @@ void FWWLine::Want()
 	static bool bWatched = false;
 	if (!bWatched) { bWatched = true; FCoreDelegates::OnPreExit.AddLambda([] { if (Get().Socket) Get().Socket->Close(); Get().Socket.Reset(); }); }
 	Socket = FModuleManager::LoadModuleChecked<FWebSocketsModule>(TEXT("WebSockets")).CreateWebSocket(Where, FString(TEXT("wildworks")));
-	Socket->OnConnected().AddLambda([] { Get().Hello(); });
+	Socket->OnConnected().AddLambda([] { WWNote(TEXT("switchboard: connected")); Get().Hello(); });
 	Socket->OnMessage().AddLambda([](const FString& Text) { Get().Heard(Text); });
 	Socket->OnBinaryMessage().AddLambda([](const void* Data, SIZE_T Size, bool) { if (Get().Wire) Get().Wire->Feed(static_cast<const uint8*>(Data), int32(Size)); });
 	Socket->OnConnectionError().AddLambda([](const FString& Why)
 	{
 		UE_LOG(LogTemp, Display, TEXT("WW line: %s"), *Why);
+		WWNote(TEXT("switchboard: no connection (%s)"), *Why);
 		Get().Said = WWT(TEXT("Our server does not answer. Joining by IP works"));
 		Get().Gone();
 	});
-	Socket->OnClosed().AddLambda([](int32, const FString&, bool) { Get().Gone(); });
+	Socket->OnClosed().AddLambda([](int32 Status, const FString&, bool bClean) { WWNote(TEXT("switchboard: closed, %d%s"), Status, bClean ? TEXT("") : TEXT(", broken off")); Get().Gone(); });
 	Socket->Connect();
 }
 
@@ -50,7 +52,7 @@ void FWWLine::Gone()
 	// The socket is in the middle of telling us: it goes a moment later.
 	if (TSharedPtr<IWebSocket> Old = MoveTemp(Socket)) FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateLambda([Old](float) { return false; }));
 	Socket.Reset();
-	bKnown = bReach = false; Code.Reset(); Friends.Reset(); Asks.Reset(); Joining.Reset();
+	bKnown = bReach = false; Code.Reset(); Friends.Reset(); Asks.Reset(); Calls.Reset(); Joining.Reset();
 	Changed();
 }
 
@@ -105,6 +107,8 @@ void FWWLine::Heard(const FString& Text)
 	if (Word == TEXT("you"))
 	{
 		Name = Who; Ip = M->GetStringField(TEXT("ip"));
+		TArray<FString> Before;
+		for (const auto& F : Friends) Before.Add(F.Name);
 		Friends.Reset(); Asks.Reset();
 		const TArray<TSharedPtr<FJsonValue>>* List = nullptr;
 		if (M->TryGetArrayField(TEXT("friends"), List)) for (const auto& V : *List)
@@ -112,6 +116,7 @@ void FWWLine::Heard(const FString& Text)
 		if (M->TryGetArrayField(TEXT("asks"), List)) for (const auto& V : *List) Asks.Add(V->AsString());
 		const bool bFirst = !bKnown;
 		bKnown = true;
+		if (!bFirst) for (const auto& F : Friends) if (!Before.Contains(F.Name)) Note = WWF(TEXT("{0} is your friend now"), F.Name);
 		if (bFirst && bOpen) Tell(TEXT("open"));
 		if (!Joining.IsEmpty()) Join(FString(Joining));
 	}
@@ -125,10 +130,16 @@ void FWWLine::Heard(const FString& Text)
 	}
 	else if (Word == TEXT("gone")) { if (Wire) Wire->Over(); Wire.Reset(); }
 	else if (Word == TEXT("asked")) Note = WWF(TEXT("{0} wants to be friends"), Who);
-	else if (Word == TEXT("called")) Note = WWF(TEXT("{0} calls you into their world"), Who);
+	else if (Word == TEXT("called"))
+	{
+		Calls.RemoveAll([&](const FCall& X) { return X.Name == Who; });
+		Calls.Add({ Who, FPlatformTime::Seconds() });
+		Note = WWF(TEXT("{0} invites you to their room"), Who);
+	}
 	else if (Word == TEXT("no"))
 	{
 		const FString Why = M->GetStringField(TEXT("why"));
+		WWNote(TEXT("switchboard says no: %s"), *Why);
 		if (Why == TEXT("full")) Said = WWT(TEXT("Two are in that world already"));
 		else if (Why == TEXT("busy")) Said = WWT(TEXT("Too many tries. Wait a minute"));
 		else if (Why == TEXT("who")) Said = WWT(TEXT("Nobody has that name"));

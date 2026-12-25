@@ -30,6 +30,8 @@ public:
 	double Quiet() const { return FPlatformTime::Seconds() - Tried; } // since it was last called
 	TArray<FFriend> Friends;
 	TArray<FString> Asks;
+	struct FCall { FString Name; double At = 0; };
+	TArray<FCall> Calls; // friends who have invited us into their room; an invitation holds for three minutes
 	int32 Stamp = 0; // goes up when the menu has something else to show
 	/** Linked: what the two games say goes over this. Lost when either hangs up. */
 	TSharedPtr<FWWWire> Wire;

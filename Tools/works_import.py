@@ -3,6 +3,7 @@ UGenesisSession::Model takes them before the ones of /Game/Genesis/Machines and 
   UnrealEditor-Cmd Wildworks.uproject /Engine/Maps/Entry -ExecutePythonScript=<repo>/Tools/works_import.py -unattended -RenderOffscreen -nosound
 Every model wears one baked sheet (Color, Normal, ORM) and, where something glows, the importer's own surface for that. The rubber of a belt moves by custom primitive
 data 0: pictures (metres of the model) a second; 0 stands still. GenesisBelt.cpp sets it."""
+import json
 import unreal as u
 from pathlib import Path
 art, belts, works = Path(__file__).resolve().parents[1] / 'Art/genesis', '/Game/Genesis/Belts', '/Game/Genesis/Works'
@@ -30,10 +31,20 @@ for a in found:
     x = pic[str(a.asset_name)] = a.get_asset(); x.set_editor_property('srgb', kind == 'Color')   # the importer turns the green of a normal map by itself; it must not be turned twice
     x.set_editor_property('compression_settings', {'Normal': u.TextureCompressionSettings.TC_NORMALMAP, 'ORM': u.TextureCompressionSettings.TC_MASKS, 'Mask': u.TextureCompressionSettings.TC_MASKS}.get(kind, u.TextureCompressionSettings.TC_DEFAULT)); eal.save_loaded_asset(x, False)
 KIND = {'Color': u.MaterialSamplerType.SAMPLERTYPE_COLOR, 'Normal': u.MaterialSamplerType.SAMPLERTYPE_NORMAL, 'ORM': u.MaterialSamplerType.SAMPLERTYPE_MASKS, 'Mask': u.MaterialSamplerType.SAMPLERTYPE_MASKS}
-def material(sheet, home=belts, runs=False, bent=False):
-    at = f'{home}/M_{sheet}'
+def grained(f):   # a model with the number of a grain in its colour and a second UV for it (Art/blender/steel.py)
+    with f.open('rb') as b: b.seek(12); n = int.from_bytes(b.read(4), 'little'); b.read(4); model = json.loads(b.read(n))
+    return any({'COLOR_0', 'TEXCOORD_1'} <= p['attributes'].keys() for m in model['meshes'] for p in m['primitives'])
+def skin():   # the eight fine grains (Art/blender/skin.py) in one array, in the order of their numbers: R and G normal, B roughness, A colour, .5 is no change
+    home, src, slices = '/Game/Genesis/Grain', sorted((art.parent / 'skin').glob('WorkSkin_*.png')), []; assert len(src) == 8, 'Art/skin: eight grains'
+    a = u.load_asset(f'{home}/TA_WorkSkin') or tools.create_asset('TA_WorkSkin', home, u.Texture2DArray, u.Texture2DArrayFactory())
+    for f in src: assert f.stat().st_size > 1e3, f'{f.name} is only a pointer: git lfs pull'; bring(f, home); x = u.load_asset(f'{home}/{f.stem}'); x.set_editor_property('srgb', False); x.set_editor_property('compression_settings', u.TextureCompressionSettings.TC_BC7); slices.append(x)
+    a.set_editor_property('source_textures', []); a.set_editor_property('source_textures', slices); a.set_editor_property('srgb', False); a.set_editor_property('compression_settings', u.TextureCompressionSettings.TC_BC7)
+    for ax in 'xyz': a.set_editor_property(f'address_{ax}', u.TextureAddress.TA_WRAP)
+    eal.save_loaded_asset(a, False); return a
+def material(sheet, home=belts, runs=False, bent=False, grain=None):
+    at = f'{home}/M_{"Grained" if grain else sheet}'
     if eal.does_asset_exist(at): lib.delete_all_material_expressions(m := u.load_asset(at))
-    else: m = tools.create_asset(f'M_{sheet}', home, u.Material, u.MaterialFactoryNew())
+    else: m = tools.create_asset(at.rsplit('/', 1)[1], home, u.Material, u.MaterialFactoryNew())
     m.set_editor_property('used_with_spline_meshes', bent); m.set_editor_property('used_with_instanced_static_meshes', True); m.set_editor_property('used_with_nanite', not bent)
     def new(kind, x, y, **kw):
         e = lib.create_material_expression(m, getattr(u, 'MaterialExpression' + kind), x, y)
@@ -49,12 +60,24 @@ def material(sheet, home=belts, runs=False, bent=False):
     # The same metre of steel again and again shows; large clouds of dirt that lie in the world, not on the piece, hide it.
     where, flat, size, cloud = new('WorldPosition', -1500, 900), new('ComponentMask', -1300, 900, r=True, g=True, b=False, a=False), new('Multiply', -1100, 900, const_b=1 / 430), new('TextureSample', -900, 900, texture=pic['BeltGrime_Mask'], sampler_type=KIND['Mask'])
     wire(where, '', flat, ''); wire(flat, '', size, 'A'); wire(size, '', cloud, 'UVs')
-    tone, c = new('LinearInterpolate', -500, 800, const_a=.62, const_b=1.12), new('Multiply', -300, 0); wire(cloud, 'R', tone, 'Alpha'); wire(tex['Color'], 'RGB', c, 'A'); wire(tone, '', c, 'B'); pin(c, '', P.MP_BASE_COLOR)
-    dull, r = new('LinearInterpolate', -500, 1000, const_a=1.18, const_b=.95), new('Multiply', -300, 500); wire(cloud, 'R', dull, 'Alpha'); wire(tex['ORM'], 'G', r, 'A'); wire(dull, '', r, 'B'); pin(r, '', P.MP_ROUGHNESS)
+    tone, c = new('LinearInterpolate', -500, 800, const_a=.62, const_b=1.12), new('Multiply', -300, 0); wire(cloud, 'R', tone, 'Alpha'); wire(tex['Color'], 'RGB', c, 'A'); wire(tone, '', c, 'B')
+    dull, r = new('LinearInterpolate', -500, 1000, const_a=1.18, const_b=.95), new('Multiply', -300, 500); wire(cloud, 'R', dull, 'Alpha'); wire(tex['ORM'], 'G', r, 'A'); wire(dull, '', r, 'B'); bump = None
+    if grain:   # from near: which of the eight is in the red of the vertex, one sheet of it covers half a metre, laid on from the side the face looks to (steel.py, grain)
+        red, eight, whole, twice, at3 = new('VertexColor', -1900, 1300), new('Multiply', -1700, 1300, const_b=8.), new('Floor', -1550, 1300), new('TextureCoordinate', -1700, 1200, coordinate_index=1), new('AppendVector', -1400, 1200)
+        fine = new('TextureSample', -1200, 1200, texture=grain, sampler_type=u.MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR); wire(red, 'R', eight, 'A'); wire(eight, '', whole, ''); wire(twice, '', at3, 'A'); wire(whole, '', at3, 'B'); wire(at3, '', fine, 'UVs')
+        way, face, lean, turn, bump = new('VertexNormalWS', -1400, 1500), new('Transform', -1200, 1500, transform_source_type=u.MaterialVectorCoordTransformSource.TRANSFORMSOURCE_WORLD, transform_type=u.MaterialVectorCoordTransform.TRANSFORM_LOCAL), new('Custom', -900, 1400, output_type=u.CustomMaterialOutputType.CMOT_FLOAT3, code=
+            'float2 g=(G.rg-.5)*2; float3 n=abs(N); return n.z>=n.x&&n.z>=n.y?float3(g.x,-g.y,0):n.y>=n.x?float3(g.x,0,g.y):float3(0,-g.x,g.y);'), new('Transform', -700, 1400, transform_source_type=u.MaterialVectorCoordTransformSource.TRANSFORMSOURCE_LOCAL, transform_type=u.MaterialVectorCoordTransform.TRANSFORM_TANGENT), new('Add', -500, 1300)
+        need = []
+        for k in 'GN': i = u.CustomInput(); i.set_editor_property('input_name', k); need.append(i)
+        lean.set_editor_property('inputs', need); wire(way, '', face, ''); wire(fine, 'RGB', lean, 'G'); wire(face, '', lean, 'N'); wire(lean, '', turn, ''); wire(tex['Normal'], 'RGB', bump, 'A'); wire(turn, '', bump, 'B')
+        two, c1, less, r1, held = new('Multiply', -900, 1200, const_b=2.), new('Multiply', -150, 0), new('Subtract', -900, 1100, const_b=.5), new('Add', -150, 500), new('Clamp', 0, 500, min_default=.03, max_default=1.)
+        wire(fine, 'A', two, 'A'); wire(c, '', c1, 'A'); wire(two, '', c1, 'B'); wire(fine, 'B', less, 'A'); wire(r, '', r1, 'A'); wire(less, '', r1, 'B'); wire(r1, '', held, ''); c, r = c1, held
+    pin(c, '', P.MP_BASE_COLOR); pin(r, '', P.MP_ROUGHNESS)
     if runs: # dull rubber, not grey with sky; and its paint, by far the brightest on it, shines a little by itself, so that at night too one sees where it runs. NightGlow 0: not at all
         matt, own, glow, shine = new('Constant', -300, 700, r=.15), new('Multiply', -500, -200), new('ScalarParameter', -500, -350, parameter_name='NightGlow', default_value=.06), new('Multiply', -300, -200)
         wire(tex['Color'], 'RGB', own, 'A'); wire(tex['Color'], 'RGB', own, 'B'); wire(own, '', shine, 'A'); wire(glow, '', shine, 'B'); pin(shine, '', P.MP_EMISSIVE_COLOR); pin(matt, '', P.MP_SPECULAR)
-    pin(tex['Normal'], 'RGB', P.MP_NORMAL); pin(tex['ORM'], 'B', P.MP_METALLIC); pin(tex['ORM'], 'R', P.MP_AMBIENT_OCCLUSION); lib.recompile_material(m); eal.save_loaded_asset(m, False); return m
+    pin(bump, '', P.MP_NORMAL) if bump else pin(tex['Normal'], 'RGB', P.MP_NORMAL)
+    pin(tex['ORM'], 'B', P.MP_METALLIC); pin(tex['ORM'], 'R', P.MP_AMBIENT_OCCLUSION); lib.recompile_material(m); eal.save_loaded_asset(m, False); return m
 wears = {'BeltFrame': material('BeltFrame', bent=True), 'BeltKit': material('BeltKit'), 'BeltRubber': material('BeltRubber', runs=True, bent=True)}
 def shining():
     """What glows on every machine, as the importer would paint it, but it goes out: custom primitive data 1 is 0 while the machine runs and 1 while it stands (UGenesisSession::UpdateVisuals)."""
@@ -74,10 +97,11 @@ def shining():
 wears['Glow'] = shining()
 kin = {'MinerWheel', 'PressRam', 'PressGuard', 'SmelterStream', 'SmelterBars', 'SmelterGate'}   # cut out of another model and wearing its sheet
 names = [f.stem[3:] for f, where in files if where == works and f.stem[3:] not in kin]; mother = material(names[0], works) if names else None
+rich = {f.stem[3:] for f, where in files if where == works and grained(f)}; finer = material(names[0], works, grain=skin()) if rich else None   # the sheet of a machine of twelve metres is coarse from near: these have the grain over it
 for name in names: # one material, and a child of it for each machine
     at = f'{works}/MI_{name}'
     if eal.does_asset_exist(at): eal.delete_asset(at)
-    wears[name] = mi = tools.create_asset(f'MI_{name}', works, u.MaterialInstanceConstant, u.MaterialInstanceConstantFactoryNew()); lib.set_material_instance_parent(mi, mother)
+    wears[name] = mi = tools.create_asset(f'MI_{name}', works, u.MaterialInstanceConstant, u.MaterialInstanceConstantFactoryNew()); lib.set_material_instance_parent(mi, finer if name in rich else mother)
     for k in ('Color', 'Normal', 'ORM'): lib.set_material_instance_texture_parameter_value(mi, k, pic[f'{name}_{k}'])
     eal.save_loaded_asset(mi, False)
 no_touch = {'Drill', 'MinerHead', 'MinerAuger', 'MinerWheel', 'PressRam', 'PressGuard', 'SmelterStream', 'SmelterBars', 'SmelterGate', 'Beam', 'Rotor', 'Grab', 'Blades', 'Plug', 'LiftSeg'}   # these move, or hang where one walks; the rest is walked into as it is
@@ -90,6 +114,7 @@ for a in found:
         try: s.fallback_target = u.NaniteFallbackTarget.PERCENT_TRIANGLES; s.fallback_percent_triangles = .3 if short in no_touch else 1.
         except Exception as e: u.log_warning(f'WW nanite fallback: {e}')
         sms.set_nanite_settings(mesh, s, apply_changes=True)
+    if short in rich: b = sms.get_lod_build_settings(mesh, 0); b.generate_lightmap_u_vs = False; sms.set_lod_build_settings(mesh, 0, b)   # its second UV is the grain's
     sms.remove_collisions(mesh)
     if belt or not want:
         o = u.StaticMeshReductionOptions(); o.auto_compute_lod_screen_size = False; o.reduction_settings = [u.StaticMeshReductionSettings(percent_triangles=p, screen_size=z) for p, z in ((1., 1.), (.45, .24), (.16, .10), (.06, .035))]; sms.set_lods(mesh, o)

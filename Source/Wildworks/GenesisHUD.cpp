@@ -241,6 +241,13 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
    int J=0;
    for(const auto& Need:D.Cost){
     const int Have=Has(Need.Item);
+    if(D.Cost.Num()>5){ // the house takes seven things: two rows of four, the number beside its picture
+     const float CellX=X+16+73*(J%4),CellY=Y+266+41*(J/4);
+     J++;
+     Icon(H,Need.Item,L.Left+(CellX+14)*Z,L.Top+CellY*Z,30*Z,K);
+     Say(FString::Printf(TEXT("%d/%d"),Have,Need.Count),CellX+31,CellY,18,Have>=Need.Count?Green:Red,TEXT("SemiBold"),0,41);
+     continue;
+    }
     const float CX=X+159+Pitch*(J++-.5f*(D.Cost.Num()-1));
     Icon(H,Need.Item,L.Left+CX*Z,L.Top+(Y+274)*Z,48*Z,K);
     Say(FString::Printf(TEXT("%d/%d"),Have,Need.Count),CX,Y+311,22,Have>=Need.Count?Green:Red,TEXT("SemiBold"),1,Pitch-4);

@@ -333,16 +333,27 @@ void UGenesisSession::DrawBuildBar(AWWHUD& H,float W,float K)
 	}
 
 	FGXPaint Paint(H,W,K);
-	const float Pad=26,Tile=48,Between=28,Apart=34,Px=19,Small=17; // nothing smaller than 16
+	const float Pad=26,Apart=34,Px=19,Small=17; // nothing smaller than 16
+	float Tile=48,Between=28,Digit=25;
+	bool bTight=false; // a house of seven things: closer together, and what he has of it stands under the number instead of the name
 	const TCHAR* const Bold=TEXT("SemiBold");
 	const FString Headline=Name(Of);
 	const float Head=FMath::Max(Paint.Long(Headline,34,Bold),Paint.Long(State,Px));
 	auto CapLong=[&](const FString& V){return V==LeftM||V==WheelM?24.f:FMath::Max(32.f,Paint.Long(V,19.2f,Bold)+18);};
 	auto HintLong=[&](const FHint& X){float L=4+Paint.Long(X.Say,Px);for (const auto& V:X.Caps) L+=CapLong(V)+6;return L;};
 	auto NumOf=[](const FCell& X){return FString::Printf(TEXT("%d / %d"),X.Have,X.Need);};
-	auto CellWide=[&](const FCell& X){return Tile+11+FMath::Max(Paint.Long(NumOf(X),25,Bold)+(X.More.IsEmpty()?0:9+Paint.Long(X.More,Small)),Paint.Long(Name(X.Item),Small));};
+	auto CellWide=[&](const FCell& X)
+	{
+		if (bTight) return Tile+9+FMath::Max(Paint.Long(NumOf(X),Digit,Bold),Paint.Long(X.More.IsEmpty()?Name(X.Item):X.More,Small));
+		return Tile+11+FMath::Max(Paint.Long(NumOf(X),Digit,Bold)+(X.More.IsEmpty()?0:9+Paint.Long(X.More,Small)),Paint.Long(Name(X.Item),Small));
+	};
 	float Tiles=0,Row=0;
 	for (const auto& X:Cells) Tiles+=Between+CellWide(X);
+	if (Head+Tiles+20+2*Pad>W-96)
+	{
+		bTight=true;Tile=44;Between=18;Digit=21;Tiles=0;
+		for (const auto& X:Cells) Tiles+=Between+CellWide(X);
+	}
 	for (const auto& X:Keys) Row+=HintLong(X)+(Row>0?Apart:0);
 	const bool bTiles=Head+Tiles+20+2*Pad<=W-96; // a long reason needs the room
 	const float Wide=FMath::Min(W-96,2*Pad+FMath::Max(Head+(bTiles&&!Cells.IsEmpty()?Tiles+20:0),Row)),High=146,Left=(W-Wide)/2;
@@ -363,9 +374,10 @@ void UGenesisSession::DrawBuildBar(AWWHUD& H,float W,float K)
 			Paint.Box(X0,Top+25,Tile,Tile,GXC::Hair);
 			Icon(H,X.Item,X0+Tile/2,Top+25+Tile/2,Tile-4,K);
 			if (bPlan) Paint.Box(X0,Top+25+Tile-3,Tile*float(X.Have)/FMath::Max(1,X.Need),3,bEnough?GXC::HoloFits:GXC::HoloPlan);
-			Paint.Write(Num,X0+Tile+11,Top+37,25,bEnough?GXC::HoloFits:bPlan?GXC::Text:GXC::HoloPlan,Bold); // too few is no "no": it goes down as a plan
-			if (!X.More.IsEmpty()) Paint.Write(X.More,X0+Tile+20+Paint.Long(Num,25,Bold),Top+38,Small,GXC::Smoky);
-			Paint.Write(Name(X.Item),X0+Tile+11,Top+64,Small,GXC::Smoky);
+			const float X2=X0+Tile+(bTight?9:11);
+			Paint.Write(Num,X2,Top+37,Digit,bEnough?GXC::HoloFits:bPlan?GXC::Text:GXC::HoloPlan,Bold); // too few is no "no": it goes down as a plan
+			if (!X.More.IsEmpty()&&!bTight) Paint.Write(X.More,X2+9+Paint.Long(Num,Digit,Bold),Top+38,Small,GXC::Smoky);
+			Paint.Write(bTight&&!X.More.IsEmpty()?X.More:Name(X.Item),X2,Top+64,Small,GXC::Smoky);
 			X0+=CellWide(X)+Between;
 		}
 	}

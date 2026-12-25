@@ -33,6 +33,18 @@ static const TCHAR* GXVale=TEXT("Genesis_FirVale");
 // The island has hundreds of handfuls of plants: only the ones that reach this far are asked for theirs. Their boxes tell, height aside.
 static bool Close(const UInstancedStaticMeshComponent* T,FVector P,double Reach) {return FBox2D(FVector2D(T->Bounds.GetBox().Min),FVector2D(T->Bounds.GetBox().Max)).ComputeSquaredDistanceToPoint(FVector2D(P))<=Reach*Reach;}
 
+// The painted young trees within Reach, counted one by one. Asked for a sphere, a handful that is being put in order again does not know of all
+// it has, and that is so each time one of them has been taken out: he walked through saplings that did not stir, and the axe went past them.
+static void Sprouts(const TArray<TWeakObjectPtr<UInstancedStaticMeshComponent>>& Of,FVector P,double Reach,TFunctionRef<void(UInstancedStaticMeshComponent*,int32,const FTransform&)> Do)
+{
+	for (const auto& Weak:Of)
+	{
+		auto* T=Weak.Get();
+		if (!T||!Close(T,P,Reach)||!T->GetStaticMesh()||!WWYoung(T->GetStaticMesh()->GetPathName())) continue;
+		for (int32 I=0;I<T->GetInstanceCount();I++) if (FTransform X;T->GetInstanceTransform(I,X,true)&&FVector::DistSquared2D(X.GetLocation(),P)<Reach*Reach) Do(T,I,X);
+	}
+}
+
 // ---- the wood. Beyond the first 200 m the firs are foliage, which is cheap and cannot be felled. The ones near the player
 // are lent out as real trees and go back when the player has gone, unless the axe has touched them.
 void UGenesisSession::Dress(AWWResourceNode* Tree)
@@ -228,9 +240,16 @@ void UGenesisSession::Bend(float Dt)
 		BendClock=0;
 		auto Take=[&](const UStaticMeshComponent* M,const FTransform& T,UInstancedStaticMeshComponent* Painted,int32 I,AStaticMeshActor* A)
 		{
-			if (Bends.Num()>=12||!Posts||!M->GetStaticMesh()||!WWYoung(M->GetStaticMesh()->GetPathName())||T.GetScale3D().GetAbsMax()<.005) return;
+			if (!Posts||!M->GetStaticMesh()||!WWYoung(M->GetStaticMesh()->GetPathName())||T.GetScale3D().GetAbsMax()<.005) return;
 			if (FVector::DistSquared2D(T.GetLocation(),Me)>130*130||FMath::Abs(T.GetLocation().Z-Me.Z)>150) return;
 			if (A&&Bends.ContainsByPredicate([&](const FGXBend& X){return X.One==A;})) return;
+			if (Bends.Num()>=12) // what still swings behind him makes way for the one before him
+			{
+				int32 Last=-1;double Most=130*130;
+				for (int32 J=0;J<Bends.Num();J++) if (const double D=FVector::DistSquared2D(Bends[J].Was.GetLocation(),Me);!Bends[J].bHeld&&D>Most) {Most=D;Last=J;}
+				if (Last<0) return;
+				Unbend(Last);
+			}
 			auto* Loose=NewObject<UStaticMeshComponent>(Posts);
 			Loose->SetStaticMesh(M->GetStaticMesh());
 			for (int32 K=0;K<M->GetNumMaterials();K++) Loose->SetMaterial(K,M->GetMaterial(K));
@@ -243,8 +262,12 @@ void UGenesisSession::Bend(float Dt)
 			if (A) A->GetStaticMeshComponent()->SetVisibility(false);
 			else {FTransform Gone=T;Gone.SetScale3D(FVector(.001));Painted->UpdateInstanceTransform(I,Gone,true,true,true);}
 		};
-		for (const auto& Weak:Thicket) if (auto* Painted=Weak.Get();Painted&&Close(Painted,Me,130))
-			for (int32 I:Painted->GetInstancesOverlappingSphere(Me+FVector(0,0,60),160,true)) if (FTransform T;Painted->GetInstanceTransform(I,T,true)) Take(Painted,T,Painted,I,nullptr);
+		if ((SprigsOld+=.1f)>1||FVector::DistSquared2D(Me,SprigsAt)>250*250)
+		{
+			SprigsOld=0;SprigsAt=Me;Sprigs.Reset();
+			Sprouts(Thicket,Me,450,[&](UInstancedStaticMeshComponent* T,int32 I,const FTransform&){Sprigs.Add({T,I});}); // kept for a few steps
+		}
+		for (const auto& G:Sprigs) if (auto* Painted=G.From.Get()) if (FTransform T;Painted->GetInstanceTransform(G.Which,T,true)) Take(Painted,T,Painted,G.Which,nullptr);
 		for (const auto& Weak:Young) if (auto* A=Weak.Get();A&&FVector::DistSquared2D(A->GetActorLocation(),Me)<130*130) Take(A->GetStaticMeshComponent(),A->GetActorTransform(),nullptr,-1,A);
 	}
 	const FVector2D Going(C->GetVelocity());
@@ -330,8 +353,7 @@ int32 UGenesisSession::Crush(FVector Butt,FVector Top,double Thick)
 		Topple(M,T,Painted,I,A,Aside+Along*.7);
 		Broke++;
 	};
-	for (const auto& Weak:TArray<TWeakObjectPtr<UInstancedStaticMeshComponent>>(Thicket)) if (auto* Painted=Weak.Get();Painted&&Close(Painted,Mid,Half+Reach))
-		for (int32 I:Painted->GetInstancesOverlappingSphere(Mid,Half+Reach,true)) if (FTransform T;Painted->GetInstanceTransform(I,T,true)) Try(Painted,T,Painted,I,nullptr);
+	Sprouts(TArray<TWeakObjectPtr<UInstancedStaticMeshComponent>>(Thicket),Mid,Half+Reach,[&](UInstancedStaticMeshComponent* Painted,int32 I,const FTransform& T){Try(Painted,T,Painted,I,nullptr);});
 	for (const auto& Weak:Young) if (auto* A=Weak.Get();A&&FVector::DistSquared2D(A->GetActorLocation(),Mid)<FMath::Square(Half+Reach)) Try(A->GetStaticMeshComponent(),A->GetActorTransform(),nullptr,-1,A);
 	if (Broke) if (const auto Of=WWLoadSounds(TEXT("chop_branch"),3);!Of.IsEmpty()) for (int32 N=0;N<FMath::Min(Broke,3);N++) WWSay(C,Of[FMath::RandHelper(Of.Num())],Butt+(Top-Butt)*FMath::FRandRange(.2f,.9f),EWWReach::Tree,.8f,FMath::FRandRange(.8f,1.1f));
 	return Broke;
@@ -353,8 +375,7 @@ bool UGenesisSession::Prune(FVector Eye,FVector Way,double Far)
 		if (FVector::DistSquared(OnRay,OnStem)>18.*18||Off>=Best) return;
 		Best=Off;From=Painted;Which=I;One=A;Was=T;Look=M;
 	};
-	for (const auto& Weak:Thicket) if (auto* Painted=Weak.Get();Painted&&Close(Painted,Eye,Far+60))
-		for (int32 I:Painted->GetInstancesOverlappingSphere(Eye+Way*Far*.5,Far*.5+60,true)) if (FTransform T;Painted->GetInstanceTransform(I,T,true)) Try(Painted,T,Painted,I,nullptr);
+	Sprouts(Thicket,Eye,Far+60,[&](UInstancedStaticMeshComponent* Painted,int32 I,const FTransform& T){Try(Painted,T,Painted,I,nullptr);});
 	for (const auto& Weak:Young) if (auto* A=Weak.Get();A&&FVector::DistSquared2D(A->GetActorLocation(),Eye)<FMath::Square(Far+100)) Try(A->GetStaticMeshComponent(),A->GetActorTransform(),nullptr,-1,A);
 	if (!Look) return false;
 	FHitResult Before;FCollisionQueryParams Ask(NAME_None,false,C);
@@ -465,9 +486,11 @@ void UGenesisSession::FindWild()
 		if (T->GetWorld()==C->GetWorld()&&T->GetStaticMesh()&&T->GetOwner()&&T->GetOwner()->GetClass()->GetName().Contains(TEXT("InstancedFoliage"))&&!Woods.Contains(*T)&&!T->GetStaticMesh()->GetPathName().Contains(TEXT("rock"))) Herbs.Add(*T);
 	for (const FVector& P:S->Pruned) // the axe has been here
 	{
-		for (const auto& Weak:Thicket) if (auto* Painted=Weak.Get();Painted&&Painted->GetStaticMesh()&&WWYoung(Painted->GetStaticMesh()->GetPathName()))
-			for (int32 I:Painted->GetInstancesOverlappingSphere(P,130,true))
-				if (FTransform T;Painted->GetInstanceTransform(I,T,true)&&UGenesisSave::SameTree(T.GetLocation(),P)) {T.SetScale3D(FVector(.001));Painted->UpdateInstanceTransform(I,T,true,true,true);}
+		Sprouts(Thicket,P,130,[&](UInstancedStaticMeshComponent* Painted,int32 I,const FTransform& T)
+		{
+			if (!UGenesisSave::SameTree(T.GetLocation(),P)) return;
+			FTransform Gone=T;Gone.SetScale3D(FVector(.001));Painted->UpdateInstanceTransform(I,Gone,true,true,true);
+		});
 		for (const auto& Weak:Young) if (auto* A=Weak.Get();A&&A->GetActorLocation().Equals(P,2)) A->Destroy();
 	}
 	auto Free=[&](FVector P,double Room)

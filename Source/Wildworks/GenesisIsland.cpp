@@ -124,9 +124,10 @@ void UGenesisSession::Sprout(UInstancedStaticMeshComponent* T)
 	if (const FName Kind=LooseKind(M->GetName(),FString());Has(TEXT("fern"))||((Kind=="Branch"||Kind=="Stone")&&M->GetBounds().BoxExtent.GetMax()<170)) {Join(Forage);Sweep(T);}
 	if (!Young1||S->Pruned.IsEmpty()) return;
 	const FBox Box=T->Bounds.GetBox();
-	for (const FVector& P:S->Pruned) if (Box.ComputeSquaredDistanceToPoint(P)<FMath::Square(130.))
-		for (int32 I:T->GetInstancesOverlappingSphere(P,130,true))
-			if (FTransform X;T->GetInstanceTransform(I,X,true)&&UGenesisSave::SameTree(X.GetLocation(),P)) {X.SetScale3D(FVector(.001));T->UpdateInstanceTransform(I,X,true,true,true);}
+	TArray<FVector> Cut1;
+	for (const FVector& P:S->Pruned) if (Box.ComputeSquaredDistanceToPoint(P)<FMath::Square(130.)) Cut1.Add(P);
+	if (!Cut1.IsEmpty()) for (int32 I=0;I<T->GetInstanceCount();I++)
+		if (FTransform X;T->GetInstanceTransform(I,X,true)&&Cut1.ContainsByPredicate([&](const FVector& P){return UGenesisSave::SameTree(X.GetLocation(),P);})) {X.SetScale3D(FVector(.001));T->UpdateInstanceTransform(I,X,true,true,true);}
 }
 
 // ---- once, when the world is furnished

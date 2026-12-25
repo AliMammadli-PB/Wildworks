@@ -329,8 +329,15 @@ void UGenesisSession::TreeQA(float Dt)
 	{
 		const FVector At=P->GetComponentLocation(),Side=(FVector::UpVector^P->GetUpVector()).GetSafeNormal()*(P->GetScaledCapsuleRadius()+60);
 		TArray<FHitResult> Met;
+		FHitResult One;
 		C->GetWorld()->LineTraceMultiByObjectType(Met,At+Side,At-Side,FCollisionObjectQueryParams(ECC_WorldDynamic),FCollisionQueryParams(NAME_None,false,C));
-		Open1+=!Met.ContainsByPredicate([&](const FHitResult& H){return H.GetComponent()==P&&P->GetCollisionResponseToChannel(ECC_Pawn)==ECR_Block;});
+		// Two pieces that cover each other are one trunk: any of them in his way will do.
+		const bool bWay=C->GetWorld()->SweepSingleByChannel(One,At+Side,At-Side,FQuat::Identity,ECC_Pawn,FCollisionShape::MakeSphere(4),FCollisionQueryParams(NAME_None,false,C))&&One.GetComponent()&&Tree->Lying().ContainsByPredicate([&](const auto& Q){return Q.Get()==One.GetComponent();});
+		if (bWay||Met.ContainsByPredicate([&](const FHitResult& H){return H.GetComponent()==P&&P->GetCollisionResponseToChannel(ECC_Pawn)==ECR_Block;})) continue;
+		Open1++;
+		FString Seen1;for (const auto& H:Met) Seen1+=TEXT(" ")+GetNameSafe(H.GetComponent());
+		UE_LOG(LogTemp,Display,TEXT("GENESIS QA %s piece %d is open: %.0f cm thick, %.0f long, collision %d, slope %.2f, %.0f cm from him, %.0f over the ground, met%s"),*Name,Tree->Lying().IndexOfByKey(P),P->GetScaledCapsuleRadius()*2,P->GetScaledCapsuleHalfHeight()*2,
+			int32(P->GetCollisionEnabled()),P->GetUpVector().Z,FVector::Dist(At,C->GetActorLocation()),At.Z-Land(At).Z,Met.IsEmpty()?TEXT(" nothing"):*Seen1);
 	}
 	Over(!Tree->OwnStump()?FString(TEXT("it left the stump model")):Rest>=24?FString(TEXT("the trunk did not come to rest")):Log&&(Open1||Tree->Lying().IsEmpty())?FString::Printf(TEXT("he can walk through %d of its %d pieces"),Open1,Tree->Lying().Num()):FString());
 #endif
@@ -530,7 +537,7 @@ void UGenesisSession::BodyTest(float Dt)
 		if (Clock<3.6f) return;
 		const float Feet=P.Z-Half-Bare(P);
 		// Past the middle in a straight line and never held off is walked through; round it or over it is not.
-		if (!Case) Expect(Along>40&&Red>8,FString::Printf(TEXT("%s bends and lets a walker through: ends %.0f cm past it, bent %.0f cm at the chest"),*Told,Along,Red));
+		if (!Case) Expect(Along>40&&Red>8,FString::Printf(TEXT("%s bends and lets a walker through: ends %.0f cm past it, bent %.0f cm at the chest (%d young ones round him, %d of them bent)"),*Told,Along,Red,Sprigs.Num(),Bends.Num()));
 		else Expect(Case==2?!bThrough:Close>Wide*.9f||Over>25,FString::Printf(TEXT("%s stops a walker: never nearer than %.0f cm (body %.0f), ends %.0f cm along, %.0f aside, feet %.0f over the ground when nearest, %.0f at the end"),*Told,Close,Wide,Along,Off,Over,Feet));
 		bBegun=false;Clock=0;if (++Try>=4) Next();
 		return;
@@ -662,8 +669,11 @@ void UGenesisSession::BodyTest(float Dt)
 		static TWeakObjectPtr<AWWAnimal> Stag;
 		if (!bBegun)
 		{
-			for (const auto& Weak:Beasts) if (auto* B=Weak.Get();B&&B->Bold()) {Stag=B;break;}
-			if (!Stag.IsValid()) {Expect(false,TEXT("no bold stag in the valley"));Next();return;}
+			// One may come up against a trunk or a bank on its way and give up: the next one is asked then.
+			int32 Skip=Try;
+			Stag=nullptr;
+			for (const auto& Weak:Beasts) if (auto* B=Weak.Get();B&&B->Bold()&&Skip--<=0) {Stag=B;break;}
+			if (!Stag.IsValid()) {Expect(false,FString::Printf(TEXT("a bold stag warns, then hurts: none of the %d in the valley did"),Try));Next();return;}
 			const FVector At=Stag->GetActorLocation();
 			C->Health=100;Low=100;Red=0;Toast.Reset();Told.Reset();Put(At+Stag->GetActorForwardVector()*800,At);bBegun=true;Clock=0;return;
 		}
@@ -672,6 +682,7 @@ void UGenesisSession::BodyTest(float Dt)
 		if (Clock<9&&Low>99) return;
 		if (Clock<9&&Red<.01f) return;
 		UE_LOG(LogTemp,Display,TEXT("GENESIS BODY stag: warned \"%s\"; health %.0f, red %.2f, line \"%s\""),*Told,Low,Red,*Toast);
+		if (Low>=95&&Try<3) {Try++;bBegun=false;Clock=0;return;}
 		Expect(Low<95&&Red>.5f&&Told!=TEXT("-"),TEXT("a bold stag warns, then hurts"));Next();return;
 	}
 	if (Case==7)

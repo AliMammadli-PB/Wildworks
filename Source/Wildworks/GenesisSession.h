@@ -468,7 +468,10 @@ public:
 	// Young trees bend out of the player's way. At: how far the stem is pushed at the height of the chest, cm.
 	struct FGXBend{TWeakObjectPtr<UStaticMeshComponent> Model;TWeakObjectPtr<UInstancedStaticMeshComponent> From;TWeakObjectPtr<AStaticMeshActor> One;int32 Which=-1;FTransform Was;double High=100;FVector2D At{0,0},Speed{0,0},Way{0,0};bool bHeld=false;};
 	TArray<FGXBend> Bends;
-	float BendClock=0;
+	float BendClock=0,SprigsOld=0;
+	struct FGXSprig{TWeakObjectPtr<UInstancedStaticMeshComponent> From;int32 Which=-1;}; // the painted young trees round him
+	TArray<FGXSprig> Sprigs;
+	FVector SprigsAt{1e9,0,0};
 	void Bend(float Dt);
 	void Unbend(int32 I=-1);
 	void BodyTest(float Dt); // GenesisBody.cpp, dev

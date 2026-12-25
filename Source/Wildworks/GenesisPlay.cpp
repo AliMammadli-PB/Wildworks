@@ -550,7 +550,7 @@ void UGenesisSession::Command(int32 Key)
 		if(C->bPack&&Key==10&&Selected>=0){Selected=-1;return;}
 		const bool Back=Key==10;
 		if (!IsModal()&&!C->bBuild && Key==10) return;
-		const bool Menu=Key==15&&!C->bMenu;
+		const bool Menu=Key==15&&!C->bMenu&&!C->bPack; // out of the pack, a chest or the kiln Escape leads back to the game
 		const bool Pack=Key==16&&!C->bPack;
 		const bool Build=(Key==17&&!C->bBuild)||((Key==17||Back)&&C->bBuild&&!Building.IsNone());
 		if(Pack||C->bPack){HoverCell=-1;if(Pack)C->Sound(C->UiSelect,.55f);else C->Sound(C->UiBack,.35f);}

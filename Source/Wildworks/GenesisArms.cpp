@@ -546,14 +546,14 @@ void UGenesisSession::PoseBody(float Dt,const FTransform* Grip,const bool* Shown
 	if(Ease(B.Swim,C->bSwim,6)>.001f)
 	{
 		if(auto* K=Clip("Swim_Idle_Loop"))Lay("Swim_Idle_Loop",FMath::Fmod(B.Idle,K->Length),B.Swim);
-		if(auto* K=Clip("Swim_Fwd_Loop"))Lay("Swim_Fwd_Loop",FMath::Fmod(B.Idle,K->Length),B.Swim*.55f*FMath::Clamp(V/150,0.f,1.f));
+		if(auto* K=Clip("Swim_Fwd_Loop"))Lay("Swim_Fwd_Loop",FMath::Fmod(B.Idle,K->Length),B.Swim*.92f*FMath::SmoothStep(20.f,105.f,C->bUnder?float(C->GetVelocity().Size()):V)); // half of it left the legs treading before him, as if he walked on the sea
 		if(const int Hips=Body->GetSkinnedAsset()->GetRefSkeleton().FindBoneIndex("pelvis");Hips>0&&B.Neck>=0&&P.IsValidIndex(Hips))
 		{
 			FTransform At=P[B.Neck];
 			for(int Up=B.Parent[B.Neck];Up>=0;Up=B.Parent[Up])At=At*P[Up];
 			FTransform Above=FTransform::Identity;
 			for(int Up=B.Parent[Hips];Up>=0;Up=B.Parent[Up])Above=Above*P[Up];
-			P[Hips].AddToTranslation(Above.InverseTransformVector(B.RestCS[B.Neck].GetLocation()-At.GetLocation())*B.Swim);
+			P[Hips].AddToTranslation(Above.InverseTransformVector(B.RestCS[B.Neck].GetLocation()-FVector(0,0,C->Drawn)-At.GetLocation())*B.Swim);
 		}
 	}
 	// Work: the body above the hips swings with the axe, bends to what is picked up, reaches to what is built.

@@ -72,6 +72,7 @@ void UGenesisSession::Shed(FVector From,float Wide,int32 Count,FLinearColor Tint
 			P->SetGenerateOverlapEvents(false);
 			P->SetCastShadow(false);
 			P->bVisibleInRayTracing=false;
+			P->bDisallowNanite=true; // a drop is see-through, which Nanite does not draw
 			P->SetupAttachment(Tray->GetRootComponent());
 			P->RegisterComponent();
 			One.Part=P;

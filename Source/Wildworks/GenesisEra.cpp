@@ -196,12 +196,13 @@ void UGenesisSession::DrawGoals(AWWHUD& H,float W,float K)
 			G.Item=="Genesis"?FString(TEXT("GENESIS")):Name(G.Item)+(G.Or.IsNone()?FString():FString::Printf(TEXT(" / %d %s"),G.OrCount,*Name(G.Or))),FMath::Min(Reached(G),G.Count),G.Count});
 	}
 
-	// The dark corner: a net of triangles, each point as dark as it is near the corner.
+	// The dark corner: a net of triangles, each point as dark as it is near the corner. No darker than the words need over snow, and no larger than what is written there
+	// (it was .9 and 860 by 600 whatever stood in it: over a bright sea a black blot).
 	{
 		constexpr int32 Nx=10,Ny=8;
-		const double Wide=860,High=600;
+		const double Wide=S->Ample()?640:700,High=FMath::Clamp(GoalsLow+70.,190.,520.);
 		auto At=[&](int32 I,int32 J){return FVector2D(W-Wide*I/Nx,High*J/Ny);};
-		auto Darkness=[&](int32 I,int32 J){const float Off=FMath::Sqrt(FMath::Square(float(I)/Nx)+FMath::Square(float(J)/Ny));return Hex(0x080D10,.9f*(1-FMath::SmoothStep(.45f,1.f,Off)));};
+		auto Darkness=[&](int32 I,int32 J){const float Off=FMath::Sqrt(FMath::Square(float(I)/Nx)+FMath::Square(float(J)/Ny));return Hex(0x080D10,.52f*(1-FMath::SmoothStep(.3f,1.f,Off)));};
 		for (int32 I=0;I<Nx;I++) for (int32 J=0;J<Ny;J++)
 		{
 			P.Pen.Tri(At(I,J),At(I+1,J),At(I+1,J+1),Darkness(I,J),Darkness(I+1,J),Darkness(I+1,J+1));

@@ -28,6 +28,7 @@ class WILDWORKS_API UWWMovement : public UCharacterMovementComponent
 {
 	GENERATED_BODY()
 public:
+	virtual float GetMaxSpeed() const override;
 	virtual bool StepUp(const FVector& GravDir, const FVector& Delta, const FHitResult& Riser, FStepDownResult* OutStepDownResult = nullptr) override;
 	int32 Tell = 0; // dev: so many more things that are touched and steps that are tried go to the log (-gxclimb)
 	/** A running belt carries whoever stands on it. Velocity stays their own: on it one walks, stands and jumps as on the ground. */
@@ -168,6 +169,24 @@ private:
 	bool Ashore(FVector Way, double Level, FVector& To) const;
 	virtual void CalcCamera(float Dt, struct FMinimalViewInfo& Out) override;
 	void LeaveWater();
+	/** Under the surface: down with the crouch key, or by swimming on while looking down; up with the jump key. He holds his breath for three quarters
+	 *  of a minute, then he is carried up. Water never kills. */
+	void DiveTick(float Dt, double Level, const FVector& Feet, double Bed);
+	void Submerge(double Level);         // how it looks and sounds with the eyes under water
+	bool bUnder=false, bGasp=false, bNearWater=false; // gasp: out of breath, on the way up
+	float Breath=1, UnderFor=0, NoDive=0;// what is left of it; seconds under; seconds until he can go down again
+	float Drawn=0, DrawnTo=0;            // how much lower the eyes are than a standing man's: over a shallow bed he lies in the water, cm
+	UPROPERTY(Transient) TObjectPtr<class UMaterialInstanceDynamic> Murk; // Tools/under_fx.py
+	UPROPERTY(Transient) TObjectPtr<class USoundMix> Muffle;
+	bool bMurk=false;
+	/** What is too steep to walk, of earth or rock, is climbed with the hands while he pushes against it; and beside an edge the jump key, held, pulls him up. */
+	bool Climb(float Dt, const FVector& Feet);
+	bool Face(FVector Way, FHitResult& Wall) const; // ground of that kind, right before him
+	void Hold(const FHitResult& Wall);
+	void LetGo();
+	void PullUp(FVector To);
+	float Scaling=0, ScaleBeat=0, Losing=0, Pushed=0; // seconds on the wall, where the arms are in their turn, seconds without a hold, seconds pushed without getting on
+	FVector Grasp=FVector::ZeroVector;   // the way the wall faces
 	float Haul=0, HaulLong=1, Stuck=0;   // how far the pull has come (0 none, to 1), its seconds; how long the swimmer has pushed against something
 	FVector HaulFrom=FVector::ZeroVector, HaulTo=FVector::ZeroVector;
 	FName HeldDry;                       // what the hand held on land

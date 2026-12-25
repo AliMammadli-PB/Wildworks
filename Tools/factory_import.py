@@ -50,6 +50,7 @@ if field:
 
 # A lamp on a machine: only light, of the colour the game gives it.
 m = material('/Game/Genesis/M_Signal')
+m.set_editor_property('used_with_nanite', True)   # a game build cannot add that by itself, and the lamp was drawn in the engine's grey
 m.set_editor_property('shading_model', u.MaterialShadingModel.MSM_UNLIT)
 c = lib.create_material_expression(m, u.MaterialExpressionVectorParameter, -600, 0)
 c.set_editor_property('parameter_name', 'Color'); c.set_editor_property('default_value', u.LinearColor(1, .1, .03, 1))

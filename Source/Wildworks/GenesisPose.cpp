@@ -363,8 +363,9 @@ void UGenesisSession::Anim(float Dt)
 	CosyFor=Cosy?CosyFor+Dt:0;
 	Warming=FMath::FInterpTo(Warming,CosyFor>1.2f?1.f:0.f,Dt,CosyFor>1.2f?2.6f:8.f);
 	// Swimming: the breast stroke, a cycle every two and a half metres; standing in the water they only scull; at a bank they press down on its edge.
-	const float Pace1=float(C->GetVelocity().Size2D()),Going=FMath::Clamp(Pace1/120,0.f,1.f);
-	Swum=FMath::FInterpTo(Swum,C->bSwim?1.f:0.f,Dt,C->bSwim?5.f:7.f);
+	const float Pace1=float(C->bUnder?C->GetVelocity().Size():C->GetVelocity().Size2D()),Going=FMath::Clamp(Pace1/120,0.f,1.f);
+	const bool bArms=C->bSwim||C->Haul>0||C->Scaling>0; // also when they pull him up on dry land
+	Swum=FMath::FInterpTo(Swum,bArms?1.f:0.f,Dt,C->bSwim?5.f:bArms?11.f:7.f);
 	SwimBeat=C->bSwim?FMath::Frac(SwimBeat+Dt*Pace1/250):0;
 	auto Paddle=[&](int Side,FVector& P,FVector& Way1,FVector& Thumb)
 	{
@@ -377,6 +378,13 @@ void UGenesisSession::Anim(float Dt)
 		{
 			const float On=FMath::SmoothStep(0.f,.18f,C->Haul),Push=FMath::SmoothStep(.15f,.8f,C->Haul);
 			P=FMath::Lerp(P,FVector(40-12*Push,18+4*Push,-9-38*Push),On);Way1=FMath::Lerp(Way1,FVector(1,-.25,-.1),On);Thumb=FVector(0,-1,0);
+		}
+		else if(C->Scaling>0) // up earth or rock, one hand after the other: it takes hold over his head, draws down to the ribs, and goes up again a little off the wall
+		{
+			const float Beat1=FMath::Frac(C->ScaleBeat+(Side?.5f:0.f)),Pull=Beat1<.6f?FMath::SmoothStep(0.f,.6f,Beat1):1-FMath::SmoothStep(.6f,1.f,Beat1);
+			P=FMath::Lerp(FVector(47,16,12),FVector(35,19,-25),Pull);
+			if(Beat1>.6f)P.X-=8*FMath::Sin(PI*(Beat1-.6f)/.4f);
+			Way1=FMath::Lerp(FVector(.45,-.12,.88),FVector(.88,-.12,.45),Pull);Thumb=FVector(0,-1,0);
 		}
 		if(Side){P.Y=-P.Y;Way1.Y=-Way1.Y;Thumb.Y=-Thumb.Y;}
 	};

@@ -60,6 +60,7 @@ void UGenesisSession::Holo(AStaticMeshActor* A)
 			MID->SetScalarParameterValue("Pictured",Picture?1.f:0.f);
 			M->SetMaterial(I,MID);
 		}
+		M->bDisallowNanite=true;M->MarkRenderStateDirty(); // Nanite draws nothing see-through: the big house's plan stood there in the engine's grey chequers
 		M->SetCastShadow(false);
 		M->SetRenderCustomDepth(true); // by it the skin finds its nearest layer and the edges
 	});

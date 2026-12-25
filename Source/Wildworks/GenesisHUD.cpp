@@ -96,7 +96,7 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
 		H.Text(V,X,Y,Col,FMath::Max(.82f,Size));
 	};
 	if(!bReady){Print(TEXT("GENESIS   /   Data unavailable"),60,70,Red);return;}
-	if(C->Dive>0)Box(0,0,W,1080,FLinearColor(.006f,.035f,.04f,FMath::Min(.9f,C->Dive/14))); // the eye is under the water
+	if(C->Dive>0&&!C->Murk)Box(0,0,W,1080,FLinearColor(.006f,.05f,.055f,FMath::Min(.55f,C->Dive/14))); // the eye is under the water, and the picture of it is not there (Tools/under_fx.py)
 	// Let the world render behind the loading layer before starting the movie clock.
 	bool bWarmingOpening=false;
 	if(bPlaced && bFilm && !bFilmOn && FilmName=="Opening" && !Ground)
@@ -337,6 +337,14 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
 		Box(W/2-2,538,4,4,Text);
 		FString Msg;
 		if(!Planning())DrawSites(H,W,K);
+		if(C->bSwim&&C->Breath<.985f) // the air he has left; it comes back at the surface
+		{
+			FGXPaint P(H,W,K);
+			const FLinearColor Tone=C->Breath<.3f?GXC::Red:GXC::Text;
+			P.Write(GX("Hava","Air","Hava"),W/2,700,20,Tone,TEXT("SemiBold"),1);
+			P.Box(W/2-122,718,244,12,GXC::Hex(0x05090B,.6f));
+			P.Box(W/2-120,720,240*C->Breath,8,Tone);
+		}
 		if(bWreck)DrawWreck(H,W,K);
 		if(!Planning()&&(C->bBuild||S->Sites.IsValidIndex(Plot)))DrawBuildBar(H,W,K);
 		else if(Items.IsValidIndex(Pickup)&&Pending!="Grab")

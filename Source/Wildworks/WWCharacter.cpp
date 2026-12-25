@@ -37,6 +37,7 @@
 #include "InputModifiers.h"
 #include "Kismet/GameplayStatics.h"
 #include "Sound/SoundBase.h"
+#include "Sound/SoundMix.h"
 #include "Net/UnrealNetwork.h"
 #include "Dom/JsonObject.h"
 #include "Engine/StaticMeshActor.h"
@@ -109,6 +110,15 @@ void UWWMovement::MaybeUpdateBasedMovement(float DeltaSeconds)
 FVector UWWMovement::GetImpartedMovementBaseVelocity() const
 {
 	return Super::GetImpartedMovementBaseVelocity() + FVector(Borne.X, Borne.Y, 0.) * Grip;
+}
+
+// Up a steep slope one goes slowly: at 37 degrees as on the flat, at 58, the steepest that is walked, at two fifths of it. Across it and down it, as before.
+float UWWMovement::GetMaxSpeed() const
+{
+	const float Most = Super::GetMaxSpeed();
+	if (MovementMode != MOVE_Walking || !CurrentFloor.IsWalkableFloor()) return Most;
+	const FVector Out = CurrentFloor.HitResult.ImpactNormal;
+	return Out.Z < .8 && (GetCurrentAcceleration() | Out) < 0. ? Most * FMath::GetMappedRangeValueClamped(FVector2f(.53f, .8f), FVector2f(.4f, 1.f), float(Out.Z)) : Most;
 }
 
 bool UWWMovement::StepUp(const FVector& GravDir, const FVector& Delta, const FHitResult& Riser, FStepDownResult* OutStepDownResult)
@@ -202,7 +212,7 @@ AWWCharacter::AWWCharacter(const FObjectInitializer& ObjectInitializer) : Super(
 	M->JumpZVelocity = 470.f;
 	M->GravityScale = 1.25f;
 	M->MaxStepHeight = 43.f;
-	M->SetWalkableFloorAngle(46.f);
+	M->SetWalkableFloorAngle(58.f); // 46 until 0.9.3 b10: a river's bank threw him back into the water
 	M->bEnablePhysicsInteraction = true; // loose props get shoved aside
 	M->PushForceFactor = 42000.f;
 }
@@ -567,6 +577,7 @@ void AWWCharacter::Tick(float Dt)
 		GetCharacterMovement()->BrakingDecelerationWalking = 2400.f;
 	}
 	Swim(Dt);
+	Drawn = FMath::FInterpTo(Drawn, DrawnTo, Dt, bSwim ? 5.f : 8.f);
 	Crouch = FMath::FInterpTo(Crouch, Slide > 0.f ? 62.f : bDuck ? 46.f : Genesis && Genesis->bResting ? 50.f : 0.f, Dt, Genesis && Genesis->bResting ? 3.f : 11.f);
 	const bool bWalking = M->IsMovingOnGround() && Speed > 40.f && Slide <= 0.f;
 	// Pushing through plants: a rustle about every metre, louder the faster the body goes. Looked up five times a second.
@@ -599,7 +610,7 @@ void AWWCharacter::Tick(float Dt)
 	}
 	Dip = FMath::FInterpTo(Dip, 0.f, Dt, 9.f);
 	if (const float Weak = FMath::Min(1.f, Stumble); Weak > 0.f) Bob += FVector(0, Set->bHeadBob ? 6.f * Weak * FMath::Sin(Stumble * 7.f) : 0.f, -8.f * Weak); // down on the knees and up again, a step to the side
-	Camera->SetRelativeLocation(EyeHeight + Bob + FVector(BodyDrop.X + (Genesis ? .29f*Crouch*FMath::SmoothStep(.4f,.9f,float(-Camera->GetForwardVector().Z)) : 0.f), 0, Stoop - Dip - FMath::Max(Crouch, float(BodyDrop.Z))));
+	Camera->SetRelativeLocation(EyeHeight + Bob + FVector(BodyDrop.X + (Genesis ? .29f*Crouch*FMath::SmoothStep(.4f,.9f,float(-Camera->GetForwardVector().Z)) : 0.f), 0, Stoop - Dip - Drawn - FMath::Max(Crouch, float(BodyDrop.Z))));
 	Camera->PostProcessSettings.MotionBlurAmount = Set->bMotionBlur ? .35f : 0.f;
 	Camera->SetFieldOfView(FMath::FInterpTo(Camera->FieldOfView, Set->FieldOfView + (Slide > 0.f ? 14.f : Speed > WalkSpeed + 50.f ? 7.f : 0.f), Dt, Slide > 0.f ? 10.f : 6.f)); // a slide opens the view wide: speed
 
@@ -710,7 +721,7 @@ bool AWWCharacter::Ashore(FVector Way, double Level, FVector& To) const
 		const FVector P = Here + Way.RotateAngleAxis(Aside, FVector::UpVector) * Far;
 		FHitResult Top;
 		if (!GetWorld()->LineTraceSingleByChannel(Top, FVector(P.X, P.Y, Level + 215.), FVector(P.X, P.Y, Level - 95.), ECC_Pawn, Ask) || Top.bStartPenetrating) continue;
-		if (Top.ImpactNormal.Z < .72 || Top.ImpactPoint.Z > Level + 150.) continue; // too steep to stand on, or out of reach
+		if (Top.ImpactNormal.Z < GetCharacterMovement()->GetWalkableFloorZ() + .02 || Top.ImpactPoint.Z > Level + 150.) continue; // too steep to stand on, or out of reach
 		const FVector Stand = Top.ImpactPoint + FVector(0, 0, Half + 4. + Wide * (1. / Top.ImpactNormal.Z - 1.)), Over(Here.X, Here.Y, FMath::Max(Here.Z, Stand.Z + 8.));
 		if (GetWorld()->OverlapBlockingTestByChannel(Stand, FQuat::Identity, ECC_Pawn, Body, Ask)) continue;
 		if (GetWorld()->SweepTestByChannel(Here, Over, FQuat::Identity, ECC_Pawn, Slim, Ask) || GetWorld()->SweepTestByChannel(Over, Stand + FVector(0, 0, 8), FQuat::Identity, ECC_Pawn, Slim, Ask)) continue; // up beside the bank, then over its edge
@@ -741,22 +752,202 @@ void AWWCharacter::CalcCamera(float Dt, FMinimalViewInfo& Out)
 	Super::CalcCamera(Dt, Out);
 	// The eyes are a hand over the water, and what is nearer than ten centimetres is not drawn: the surface under the chin was cut off there, and the bed lay dry below a straight line.
 	static const float Near1 = [] { float V = 2.f; FParse::Value(FCommandLine::Get(), TEXT("gxnear="), V); return V; }(); // dev: 10 as it was
-	if (bSwim) Out.PerspectiveNearClipPlane = Near1;
-    else if (Genesis && Genesis->S && Genesis->S->Held.IsNone())
-    {
-        // Keep the upper sleeve visible when the shoulder rolls into a bare-hand strike.
-        Out.PerspectiveNearClipPlane = 3.f;
-    }
+	if (bSwim || bNearWater) Out.PerspectiveNearClipPlane = Near1; // also when he drops into a shallow river and his knees give
+	else if (Genesis && Genesis->S && Genesis->S->Held.IsNone())
+	{
+		// Keep the upper sleeve visible when the shoulder rolls into a bare-hand strike.
+		Out.PerspectiveNearClipPlane = 3.f;
+	}
 }
+
+// ---------------------------------------------------------------- climbing with the hands
+// Earth and rock that is too steep to walk on (over 58 degrees) and not quite a wall. Buildings, machines and trees are not climbed so.
+bool AWWCharacter::Face(FVector Way, FHitResult& Wall) const
+{
+	const float Wide = GetCapsuleComponent()->GetScaledCapsuleRadius(), Half = GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
+	const FVector Here = GetActorLocation();
+	if (!GetWorld()->SweepSingleByChannel(Wall, Here, Here + Way * 38., FQuat::Identity, ECC_Pawn, FCollisionShape::MakeCapsule(Wide * .94f, Half * .94f), FCollisionQueryParams(NAME_None, false, this)) || Wall.bStartPenetrating) return false;
+	if (Wall.ImpactNormal.Z >= GetCharacterMovement()->GetWalkableFloorZ() || Wall.ImpactNormal.Z < .1 || (Wall.ImpactNormal | Way) > -.35) return false;
+	const UPrimitiveComponent* What = Wall.GetComponent();
+	if (!What) return false;
+	if (What->GetClass()->GetName().Contains(TEXT("Landscape")) || Cast<AWWIsland>(Wall.GetActor())) return true;
+	const auto* Mesh = Cast<UStaticMeshComponent>(What);
+	const FString Is = Mesh && Mesh->GetStaticMesh() ? Mesh->GetStaticMesh()->GetName() : FString();
+	for (const TCHAR* Stone : { TEXT("Rock"), TEXT("rock"), TEXT("Cliff"), TEXT("cliff"), TEXT("Boulder"), TEXT("boulder"), TEXT("Bank"), TEXT("Stone"), TEXT("stone") }) if (Is.Contains(Stone, ESearchCase::CaseSensitive)) return true;
+	return false;
+}
+void AWWCharacter::Hold(const FHitResult& Wall)
+{
+	auto* M = GetCharacterMovement();
+	if (Genesis) { HeldDry = Genesis->S->Held; Genesis->S->Held = NAME_None; } // both hands on the rock
+	Scaling = .001f; ScaleBeat = Losing = Pushed = 0.f; Hops = 0; Grasp = Wall.ImpactNormal;
+	M->SetMovementMode(MOVE_Flying);
+	M->Velocity = FVector::ZeroVector;
+}
+void AWWCharacter::LetGo()
+{
+	auto* M = GetCharacterMovement();
+	Scaling = Losing = Pushed = 0.f;
+	M->MaxAcceleration = 2600.f;
+	if (M->MovementMode == MOVE_Flying) M->SetMovementMode(MOVE_Falling);
+	if (Genesis && Genesis->S->Held.IsNone()) Genesis->S->Held = HeldDry;
+}
+void AWWCharacter::PullUp(FVector To)
+{
+	HaulFrom = GetActorLocation(); HaulTo = To; Haul = .001f; HaulLong = .75f + float(FMath::Max(0., To.Z - HaulFrom.Z)) / 260.f;
+	if (bSwim) return;
+	if (Genesis) { HeldDry = Genesis->S->Held; Genesis->S->Held = NAME_None; }
+	GetCharacterMovement()->SetMovementMode(MOVE_Flying);
+}
+// On dry land. True while the hands carry him.
+bool AWWCharacter::Climb(float Dt, const FVector& Feet)
+{
+	auto* M = GetCharacterMovement();
+	const FVector Push = GetLastMovementInputVector();
+	const bool bPush = Push.SizeSquared2D() > .05 && !bMenu && !bPack && !bBuild && Slide <= 0.f && !(Genesis && (Genesis->Frozen() || Genesis->IsModal()));
+	const FVector Way = bPush ? Push.GetSafeNormal2D() : FVector::ZeroVector;
+	FHitResult Wall;
+	if (Scaling > 0.f)
+	{
+		if (M->MovementMode != MOVE_Flying) { LetGo(); return false; } // something else has taken him
+		Losing = bPush && Face(Way, Wall) ? 0.f : Losing + Dt;
+		if (Losing <= 0.f) Grasp = Wall.ImpactNormal;
+		if (!bPush || Losing > .12f)
+		{
+			LetGo();
+			M->Velocity = bPush ? Way * 190. + FVector(0, 0, 170) : FVector::ZeroVector; // the wall has ended: over its edge
+			return false;
+		}
+		Scaling += Dt;
+		// One pull after the other, the hands by turns; along the wall as far as he pushes that way.
+		const FVector Up = (FVector::UpVector - Grasp * Grasp.Z).GetSafeNormal(), Flat = Grasp.GetSafeNormal2D();
+		const float Was = ScaleBeat;
+		ScaleBeat += Dt * (bSprint ? 1.05f : .8f);
+		const double Pull = .45 + .75 * FMath::Abs(FMath::Sin(2 * PI * ScaleBeat));
+		M->MaxFlySpeed = 60.f; M->MaxAcceleration = 60.f; // the hands move him, not the legs
+		M->Velocity = Up * (bSprint ? 165. : 125.) * Pull - Grasp * 25. + (Way - Flat * (Way | Flat)) * 70.;
+		if (FMath::FloorToInt(Was * 2.f) != FMath::FloorToInt(ScaleBeat * 2.f))
+		{
+			const auto* Grip = Steps.Find(Grasp.Z < .35 ? "rock_walk" : "dirt_walk");
+			if (Grip) Foot(Grip->List, GetActorLocation() + Way * 40. + FVector(0, 0, 40), .55f, FMath::FRandRange(.85f, 1.f));
+			Dip += 1.2f;
+		}
+		return true;
+	}
+	if (!bPush || Stumble > 0.f || M->Velocity.Z < -520. || !(M->IsFalling() || M->IsMovingOnGround())) { Pushed = 0.f; return false; }
+	Pushed = M->IsFalling() || GetVelocity().Size2D() < 60.f ? Pushed + Dt : 0.f;
+	// Beside an edge, in the jump with its key held: up onto it by the arms.
+	if (M->IsFalling() && bJumpHeld && M->Velocity.Z < 330. && Pushed > .06f && GetVelocity().Size2D() < 120.)
+		if (FVector To; Ashore(Way, Feet.Z - 20., To) && To.Z - GetCapsuleComponent()->GetScaledCapsuleHalfHeight() > Feet.Z + 38.)
+		{
+			PullUp(To);
+			if (const auto* Grip = Steps.Find("dirt_jump")) Foot(Grip->List, GetActorLocation() + Way * 40., .5f, .9f);
+			return true;
+		}
+	if (Pushed > .14f && Face(Way, Wall)) { Hold(Wall); return true; }
+	return false;
+}
+
+// ---------------------------------------------------------------- in the water
 void AWWCharacter::LeaveWater()
 {
 	UCharacterMovementComponent* M = GetCharacterMovement();
-	bSwim = bWorn = false; Dive = Haul = Stuck = 0.f;
+	bSwim = bWorn = bUnder = bGasp = false; Dive = Haul = Stuck = DrawnTo = 0.f;
 	M->MaxAcceleration = 2600.f;
 	M->Velocity.Z = FMath::Min(0., M->Velocity.Z);
 	if (M->MovementMode == MOVE_Flying) M->SetMovementMode(MOVE_Falling);
 	if (Genesis && Genesis->S->Held.IsNone()) Genesis->S->Held = HeldDry;
 	ApplySpeed();
+}
+
+// The eyes go under: the water's colour, its light and its surface from below (Tools/under_fx.py), and the world grows dull to the ear.
+void AWWCharacter::Submerge(double Level)
+{
+	const bool bIn = Dive > 0.f && Camera && IsLocallyControlled();
+	if (bIn && !Murk)
+		if (auto* Look = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Genesis/Island/M_Under.M_Under"), nullptr, LOAD_NoWarn | LOAD_Quiet)) Murk = UMaterialInstanceDynamic::Create(Look, this);
+	if (bIn && !Muffle)
+	{
+		Muffle = NewObject<USoundMix>(this);
+		Muffle->bApplyEQ = true; Muffle->EQPriority = 10.f;
+		auto& Q = Muffle->EQSettings;
+		Q.FrequencyCenter0 = 250.f; Q.Gain0 = 1.1f; Q.Bandwidth0 = 1.f;
+		Q.FrequencyCenter1 = 1100.f; Q.Gain1 = .35f; Q.Bandwidth1 = 1.6f;
+		Q.FrequencyCenter2 = 3200.f; Q.Gain2 = .1f; Q.Bandwidth2 = 2.f;
+		Q.FrequencyCenter3 = 8000.f; Q.Gain3 = .03f; Q.Bandwidth3 = 2.f;
+		Muffle->FadeInTime = .15f; Muffle->FadeOutTime = .3f; Muffle->Duration = -1.f;
+	}
+	if (bIn != bMurk)
+	{
+		bMurk = bIn;
+		if (bIn) UGameplayStatics::PushSoundMixModifier(this, Muffle);
+		else if (Muffle) UGameplayStatics::PopSoundMixModifier(this, Muffle);
+		if (Murk && bIn) Camera->AddOrUpdateBlendable(Murk.Get(), 1.f);
+		else if (Murk) Camera->RemoveBlendable(Murk.Get());
+	}
+	if (!bIn || !Murk) return;
+	const float Hour = Genesis ? Genesis->Hour() : 12.f, High = FMath::Sin((Hour - 6.f) / 12.f * PI);
+	Murk->SetScalarParameterValue("Level", float(Level));
+	Murk->SetScalarParameterValue("Day", FMath::SmoothStep(-.12f, .45f, High));
+	Murk->SetScalarParameterValue("Clock", float(FMath::Fmod(GetWorld()->GetTimeSeconds(), 3600.)));
+}
+
+// Under the surface. Move has already pushed him where he looks; the keys push straight down and up, and without either he rises slowly.
+void AWWCharacter::DiveTick(float Dt, double Level, const FVector& Feet, double Bed)
+{
+	UCharacterMovementComponent* M = GetCharacterMovement();
+	const auto* PC = Cast<APlayerController>(Controller);
+	const bool bKeys = PC && !bMenu && !bPack && !(Genesis && (Genesis->Frozen() || Genesis->IsModal()));
+	const bool bDown = bKeys && PC->IsInputKeyDown(WWKey("Crouch")), bUp = bKeys && bJumpHeld;
+	const auto* Waves = Steps.Find("water_walk");
+	NoDive = FMath::Max(0.f, NoDive - Dt);
+	if (!bUnder)
+	{
+		Breath = FMath::Min(1.f, Breath + Dt / 5.f);
+		const bool bHead = Camera->GetForwardVector().Z < -.62 && (GetLastMovementInputVector() | GetActorForwardVector()) > .5; // on, with the eyes on the bottom
+		if (bWorn || NoDive > 0.f || Breath < .2f || !(bDown || bHead) || !bKeys) return;
+		FHitResult Low;
+		if (GetWorld()->LineTraceSingleByChannel(Low, GetActorLocation(), FVector(Feet.X, Feet.Y, Level - 205.), ECC_Pawn, FCollisionQueryParams(NAME_None, false, this))) return; // no deeper than a man is long
+		bUnder = true; bGasp = false; UnderFor = 0.f; Stroke = 0.f;
+		M->Velocity.Z = -210.;
+		AWWIsland::Splash(this, FVector(Feet.X, Feet.Y, Level + 4.), 10, 1.4f);
+		if (Waves) Foot(Waves->List, FVector(Feet.X, Feet.Y, Level), 1.f, .7f);
+		if (Genesis && !Genesis->S->Seen.Contains("DiveUp"))
+		{
+			Genesis->S->Seen.Add("DiveUp");
+			Genesis->Feedback(WWKeyName(WWKey("Jump")) + Genesis->Tr(TEXT(": yuxarı.   "), TEXT(": up.   "), TEXT(": yukarı.   ")) + WWKeyName(WWKey("Crouch")) + Tr(TEXT(": aşağı.   W baxdığın yerə aparır"), TEXT(": down.   W takes you where you look"), TEXT(": aşağı.   W baktığın yere götürür")));
+			Genesis->ToastTime = 6.f;
+		}
+		return;
+	}
+	UnderFor += Dt;
+	if (!(Genesis && Genesis->S->Ample())) Breath = FMath::Max(0.f, Breath - Dt / (bSprint ? 32.f : 45.f));
+	if (Breath <= 0.f || bWorn) bGasp = true;
+	const double Top = Level - 132.;
+	if (UnderFor > .6f && Feet.Z >= Top - 3. && M->Velocity.Z > -40.) // the head is out
+	{
+		bUnder = false;
+		if (bGasp || Breath < .3f)
+		{
+			NoDive = 4.f;
+			if (Genesis) Genesis->Self("swim.tired");
+		}
+		bGasp = false;
+		AWWIsland::Splash(this, FVector(Feet.X, Feet.Y, Level + 4.), 8, 1.2f);
+		if (Waves) Foot(Waves->List, FVector(Feet.X, Feet.Y, Level), 1.f, 1.05f);
+		return;
+	}
+	M->MaxFlySpeed = bSprint ? 270.f : 190.f;
+	if (bGasp) M->Velocity.Z = FMath::FInterpTo(M->Velocity.Z, 240., Dt, 4.f);
+	else if (bDown != bUp) AddMovementInput(FVector::UpVector, bUp ? 1.f : -1.f);
+	else if (GetLastMovementInputVector().IsNearlyZero()) M->Velocity.Z = FMath::FInterpTo(M->Velocity.Z, UnderFor < .5f ? -120. : 14., Dt, 1.6f);
+	M->Velocity.Z = FMath::Min(M->Velocity.Z, FMath::Max(0., Top - Feet.Z) * 5. + 12.); // not out of it like a cork
+	DrawnTo = 105.f * (1.f - FMath::SmoothStep(15.f, 170.f, float(Feet.Z - Bed))); // he lies along the bottom, his eyes half a metre over it
+	if ((Stroke += GetVelocity().Size() * Dt) > 170.f)
+	{
+		Stroke = 0.f;
+		if (Waves) Foot(Waves->List, Camera->GetComponentLocation(), .4f, .5f);
+	}
 }
 
 void AWWCharacter::Swim(float Dt)
@@ -777,23 +968,31 @@ void AWWCharacter::Swim(float Dt)
 	const FVector Feet = GetActorLocation() - FVector(0, 0, Half);
 	const double Level = AWWIsland::Over(this, Feet);
 	const float Deep = float(FMath::Max(0., Level - Feet.Z));
-	Dive = Level > AWWIsland::Nowhere ? float(FMath::Max(0., Level - Camera->GetComponentLocation().Z)) : 0.f;
+	const double Eyes = Camera->GetComponentLocation().Z;
+	Dive = Level > AWWIsland::Nowhere ? float(FMath::Max(0., Level - Eyes)) : 0.f;
+	bNearWater = Level > AWWIsland::Nowhere && Eyes - Level < 90.;
+	Submerge(Level);
 	if (Tangled != Caught) { Tangled = FMath::Abs(Tangled - Caught) < .04f ? Caught : FMath::Lerp(Tangled, Caught, .2f); ApplySpeed(); } // into the crown of a felled tree, and out of it
 	Caught = 0.f;
 	// Water holds the legs: knee deep, a run is a slow walk.
 	if (const float Now = bSwim ? 0.f : Deep; FMath::Abs(Now - Wade) > 3.f || (Now <= 0.f) != (Wade <= 0.f)) { Wade = Now; ApplySpeed(); }
-	if (M->IsMovingOnGround() && Deep < 120.f) Stood = GetActorLocation();
+	if (M->IsMovingOnGround() && Deep < 100.f) Stood = GetActorLocation();
+	// Chest deep he lets himself onto the water, and gets up where it reaches his hips. It was 142 and 126 cm: off a flat beach he waded upright far out, his
+	// eyes two hands over the sea, and seemed to walk on it.
+	constexpr float Floats = 112.f, Stands = 88.f;
 	const auto* Waves = Steps.Find("water_walk");
 	if (!bSwim)
 	{
-		if (Deep < 142.f || M->MovementMode == MOVE_None || (Genesis && (Genesis->Frozen() || !Genesis->bPlaced))) return;
+		Breath = FMath::Min(1.f, Breath + Dt / 5.f);
+		if (Climb(Dt, Feet)) return;
+		if (Deep < Floats || M->MovementMode == MOVE_None || (Genesis && (Genesis->Frozen() || !Genesis->bPlaced))) return;
 		if (Stood.IsZero()) Stood = Camp;
 		if (const float Fall = -GetVelocity().Z; Fall > 250.f) // in with a splash, and not far under
 		{
 			AWWIsland::Splash(this, FVector(Feet.X, Feet.Y, Level + 4.), 18, 2.4f);
 			if (const auto* Plunge = Steps.Find("water_jump")) Foot(Plunge->List, FVector(Feet.X, Feet.Y, Level), 1.3f, .8f);
 		}
-		bSwim = true; bWorn = false; Afloat = Stroke = Stuck = 0.f; Hops = 0; bDuck = false;
+		bSwim = true; bWorn = bUnder = bGasp = false; Afloat = Stroke = Stuck = 0.f; Hops = 0; bDuck = false;
 		if (Slide > 0.f) { Slide = 0.f; M->GroundFriction = 9.f; M->BrakingDecelerationWalking = 2400.f; }
 		if (Genesis) { HeldDry = Genesis->S->Held; Genesis->S->Held = NAME_None; } // both hands are needed
 		M->SetMovementMode(MOVE_Flying);
@@ -803,24 +1002,32 @@ void AWWCharacter::Swim(float Dt)
 	}
 	FHitResult Floor;
 	FCollisionQueryParams Ask(NAME_None, false, this);
-	const bool bFloor = GetWorld()->LineTraceSingleByChannel(Floor, GetActorLocation(), GetActorLocation() - FVector(0, 0, Half + 60), ECC_Pawn, Ask);
-	if (Level <= AWWIsland::Nowhere || M->MovementMode != MOVE_Flying || (bFloor && Level - Floor.ImpactPoint.Z < 126. && Floor.ImpactNormal.Z > M->GetWalkableFloorZ()))
+	const bool bFloor = GetWorld()->LineTraceSingleByChannel(Floor, GetActorLocation(), GetActorLocation() - FVector(0, 0, Half + 220), ECC_Pawn, Ask);
+	if (Level <= AWWIsland::Nowhere || M->MovementMode != MOVE_Flying || (bFloor && Level - Floor.ImpactPoint.Z < Stands && Floor.ImpactNormal.Z > M->GetWalkableFloorZ()))
 	{
 		LeaveWater();
 		return;
 	}
+	DiveTick(Dt, Level, Feet, bFloor ? Floor.ImpactPoint.Z : Feet.Z - 220.);
 	// A bank too steep to wade up: whoever swims against it, or holds the jump key beside it, is pulled out by the arms.
 	const FVector Push = GetLastMovementInputVector();
 	const bool bPush = Push.SizeSquared2D() > .05 || bWorn;
-	Stuck = bPush && GetVelocity().Size2D() < 60.f ? Stuck + Dt : FMath::Max(0.f, Stuck - 2.f * Dt);
-	if (Stuck > .3f || (bJumpHeld && !bMenu && !bPack))
+	Stuck = bPush && !bUnder && GetVelocity().Size2D() < 60.f ? Stuck + Dt : FMath::Max(0.f, Stuck - 2.f * Dt);
+	if (!bUnder && (Stuck > .3f || (bJumpHeld && !bMenu && !bPack)))
 	{
 		const FVector Way = Push.SizeSquared2D() > .05 ? Push.GetSafeNormal2D() : GetActorForwardVector();
 		if (FVector To; Ashore(Way, Level, To) || (Stuck > 1.5f && (Ashore(Way.RotateAngleAxis(105, FVector::UpVector), Level, To) || Ashore(Way.RotateAngleAxis(-105, FVector::UpVector), Level, To))))
 		{
-			HaulFrom = GetActorLocation(); HaulTo = To; Haul = .001f; HaulLong = .75f + float(FMath::Max(0., To.Z - HaulFrom.Z)) / 260.f;
+			PullUp(To);
 			AWWIsland::Splash(this, FVector(Feet.X, Feet.Y, Level + 4.), 10, 1.5f);
 			if (Waves) Foot(Waves->List, FVector(Feet.X, Feet.Y, Level), 1.f, .85f);
+			return;
+		}
+		if (FHitResult Wall; Stuck > .3f && Face(Way, Wall)) // no ledge within reach, but earth or rock the hands can hold
+		{
+			LeaveWater();
+			Hold(Wall);
+			AWWIsland::Splash(this, FVector(Feet.X, Feet.Y, Level + 4.), 10, 1.5f);
 			return;
 		}
 		if (Stuck > 6.f) // nothing to hold on to anywhere here: the water carries them to the nearest place one can stand
@@ -835,31 +1042,42 @@ void AWWCharacter::Swim(float Dt)
 	}
 	// The eyes a hand over the water (20 cm), up and down with the waves. Over a shallow bed the legs are drawn up: where it lay a little deeper than 126 cm
 	// (too deep to stand, too shallow to hang) the feet were pressed onto it and the swimmer crept along at a tenth of the speed, metres from the shore.
-	const double Bed = bFloor ? Floor.ImpactPoint.Z + 8. + GetCapsuleComponent()->GetScaledCapsuleRadius() * (1. / FMath::Max(.5, Floor.ImpactNormal.Z) - 1.) : Level - 132.;
-	M->Velocity.Z = FMath::Clamp((FMath::Max(Level - 132., Bed) - Feet.Z) * 4., -160., 260.);
-	// How far the nearest shore is, whichever it is: across a lake that is the other bank, not the one the player came from.
+	if (!bUnder)
+	{
+		const double Bed = bFloor ? Floor.ImpactPoint.Z + 8. + GetCapsuleComponent()->GetScaledCapsuleRadius() * (1. / FMath::Max(.5, Floor.ImpactNormal.Z) - 1.) : Level - 132.;
+		M->Velocity.Z = FMath::Clamp((FMath::Max(Level - 132., Bed) - Feet.Z) * 4., -160., 260.);
+		DrawnTo = FMath::Clamp(float(Feet.Z - (Level - 132.)), 0.f, 60.f); // and the eyes come down to the water all the same
+	}
+	// How far the nearest shore is, whichever it is: across a lake that is the other bank, not the one the player came from. A hundred and forty metres are his
+	// own, far enough out for ten metres of water under him; it was sixty.
 	if ((ShoreIn -= Dt) <= 0.f)
 	{
 		ShoreIn = 1.f;
-		const bool bNear = Shore(Level, 200.f, bWorn ? 2500.f : 6000.f, ShoreAt);
+		const bool bNear = Shore(Level, 200.f, bWorn ? 11000.f : 14000.f, ShoreAt);
 		if (bWorn && bNear) bWorn = false; // close enough: the rest is the player's own
 		else if (!bWorn && !bNear && FVector::Dist2D(Stood, Feet) > 3000.) {bWorn = true; Afloat = 0.f;}
 		if (bWorn)
 		{
-			if (!Shore(Level, 2500.f, 40000.f, ShoreAt)) ShoreAt = Stood;
+			if (!Shore(Level, 10000.f, 60000.f, ShoreAt)) ShoreAt = Stood;
 			if (Genesis) Genesis->Danger("Water", false); // it stays up as long as the current draws
 		}
 	}
+	if (Genesis && !bUnder && !bWorn && !Genesis->S->Seen.Contains("DiveHint") && !bFloor && Genesis->ToastTime <= 0.f) // over two metres and a half
+	{
+		Genesis->S->Seen.Add("DiveHint");
+		Genesis->Feedback(WWKeyName(WWKey("Crouch")) + Genesis->Tr(TEXT(" basılı saxla: suya baş vur"), TEXT(" held: dive"), TEXT(" basılı tut: dal")));
+		Genesis->ToastTime = 6.f;
+	}
 #if !UE_BUILD_SHIPPING
-	if (static float Told = 0; (Told -= Dt) <= 0.f) { Told = 3.f; UE_LOG(LogTemp, Display, TEXT("WW swim: eyes %.1f cm over the water at %.0f, bed %.0f under it"), Camera->GetComponentLocation().Z - Level, Level, bFloor ? Level - Floor.ImpactPoint.Z : -1.); }
+	if (static float Told = 0; (Told -= Dt) <= 0.f) { Told = 3.f; UE_LOG(LogTemp, Display, TEXT("WW swim: eyes %.1f cm over the water at %.0f, bed %.0f under it, dives %d, breath %.2f, eyes drawn %.0f"), Camera->GetComponentLocation().Z - Level, Level, bFloor ? Level - Floor.ImpactPoint.Z : -1., int32(bUnder), Breath, Drawn); }
 #endif
-	M->MaxFlySpeed = bWorn ? 330.f : bSprint ? 235.f : 165.f;
+	if (!bUnder) M->MaxFlySpeed = bWorn ? 330.f : bSprint ? 235.f : 165.f;
 	if (bWorn)
 	{
 		AddMovementInput((ShoreAt - GetActorLocation()).GetSafeNormal2D(), 1.f);
 		if ((Afloat = GetVelocity().Size2D() < 60. ? Afloat + Dt : 0.f) > 12.f) TeleportTo(ShoreAt + FVector(0, 0, 10), GetActorRotation()); // something stands in the way
 	}
-	if ((Stroke += GetVelocity().Size2D() * Dt) > 125.f)
+	if (!bUnder && (Stroke += GetVelocity().Size2D() * Dt) > 125.f)
 	{
 		Stroke = 0.f;
 		const FVector At = FVector(Feet.X, Feet.Y, Level) + GetActorForwardVector() * 45.;
@@ -1011,7 +1229,7 @@ void AWWCharacter::Move(const FInputActionValue& V)
 	if (Genesis && Genesis->Frozen()) return;
 	if (bMenu || bPack || (bBuild && BuildPick < 0)) return;
 	const FVector2D A = V.Get<FVector2D>() * (bWorn ? .5 : 1.); // against the current the arms are the weaker
-	AddMovementInput(GetActorForwardVector(), A.Y);
+	AddMovementInput(bUnder ? Camera->GetForwardVector() : GetActorForwardVector(), A.Y); // under water he goes where he looks
 	AddMovementInput(GetActorRightVector(), A.X);
 }
 

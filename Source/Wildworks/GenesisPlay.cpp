@@ -174,7 +174,7 @@ void UGenesisSession::Perform()
 const UGenesisSession::FGXTool& UGenesisSession::Tool(FName Held)
 {
 	static const FGXTool Tools[]={
-		{"Axe",   .77f,.44f,.68f,3.f,185.f,2.6f,.07f,.11f},
+		{"Axe",   .90f,.44f,.68f,3.f,185.f,3.2f,.10f,.20f},
 		{"Pick",  .92f,.44f,.74f,4.f,200.f,3.2f,.15f,.13f},
 		{"Hammer",.68f,.44f,.70f,4.f,150.f,1.6f,.05f,.06f}};
 	for(const FGXTool& T:Tools)if(T.Name==Held)return T;

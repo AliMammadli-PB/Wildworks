@@ -67,7 +67,7 @@ def thin(m, x=-900, y=1200):   # the mask: whole from 80 cm on, gone at 20. Laid
     else: wire(whole, '', gate, 'M'); m.set_editor_property('blend_mode', u.BlendMode.BLEND_MASKED); m.set_editor_property('opacity_mask_clip_value', .3333)
     pin(gate, '', P.MP_OPACITY_MASK); return True
 
-def master(name, leaf, rough, card=False, fine=(), without=(), depth=True):   # fine: into which of colour, normal and roughness the trunk's fine relief goes
+def master(name, leaf, rough, card=False, fine=(), without=(), depth=True, guard=True):   # fine: into which of colour, normal and roughness the trunk's fine relief goes
     at = f'{BASE}/{name}'
     if eal.does_asset_exist(at): lib.delete_all_material_expressions(m := u.load_asset(at))   # the same asset again: its instances stay on it
     else: m = tools.create_asset(name, BASE, u.Material, u.MaterialFactoryNew())
@@ -82,7 +82,7 @@ def master(name, leaf, rough, card=False, fine=(), without=(), depth=True):   # 
     else: pin(r, '', P.MP_ROUGHNESS)
     if fine:   # the trunk's fine relief: between what is there and what goes out, by the trunk's own mapping, so that it falls with the tree
         # Plain nodes only. As Custom nodes that hand over a float3 it did not compile (25 December 2026): "Instructions must be of an allowed type" in FNaniteVertexFactory with the light map policies.
-        # That is a fault of the engine with materials for voxels and static lighting at once, UE-403591: it reads past the end of Verts for the voxels' light map. What sets it off is luck, so bark() tries plainer ones
+        # That is a fault of the engine with materials for voxels and static lighting at once, UE-403591: it reads past the end of Verts for the voxels' light map. Plain nodes alone did not cure it
         def do(kind, x, y, a, b=None, /, **kw):   # a, b: (node, its output)
             e = new(m, kind, x, y, **kw); wire(*a, e, 'A' if kind in ('Add', 'Multiply', 'Subtract', 'AppendVector') else '')
             if b: wire(*b, e, 'B')
@@ -92,6 +92,8 @@ def master(name, leaf, rough, card=False, fine=(), without=(), depth=True):   # 
         d = new(m, 'TextureSample', -1450, 1300, texture=detail_import.picture('rock'), sampler_type=S.SAMPLERTYPE_LINEAR_COLOR); wire(*at, d, 'UVs')
         near = do('Saturate', -1450, 1700, do('Add', -1650, 1700, do('Multiply', -1850, 1700, (new(m, 'PixelDepth', -2100, 1700), ''), const_b=-1 / 420), const_b=1.3)) if depth else (new(m, 'Constant', -1450, 1700, r=1.), '')   # 1 at arm's length, 0 five and a half metres off
         near = do('Multiply', -1250, 1700, near, number('Fine', .45, 1800))
+        if guard:   # none of it in the shaders for baked light, the only ones that break: with nought here the compiler is left with the plain bark, which it takes. No light is baked in this game, so they are never drawn
+            c = detail_import.code(m, '#if HQ_TEXTURE_LIGHTMAP || LQ_TEXTURE_LIGHTMAP\nreturn 0;\n#else\nreturn W;\n#endif', u.CustomMaterialOutputType.CMOT_FLOAT1, ['W'], -1050, 1850); wire(*near, c, 'W'); near = c, ''
         part = lambda out, much, y: do('Multiply', -850, y, do('Multiply', -1050, y, do('Subtract', -1250, y, (d, out), const_b=.5), const_b=much), near)   # what a channel says about its middle, by how near the eye is
         was = lambda p: (lib.get_material_property_input_node(m, p), str(lib.get_material_property_input_node_output_name(m, p)))
         if 'colour' in fine: pin(*do('Multiply', -250, 0, was(P.MP_BASE_COLOR), do('Add', -650, 1300, part('B', 1.3, 1300), const_b=1.)), P.MP_BASE_COLOR)
@@ -116,8 +118,8 @@ def bark():   # with all of the fine relief; if the compiler refuses that, witho
         if m: u.log_warning(f'WWL M_FoundBark: fine relief in {", ".join(fine) or "nothing, the plain bark"}'); return m
 def trial():
     all3 = ('colour', 'normal', 'rough')
-    for what, kw in (('the plain bark, has to pass', {}), ('all of it, has to be refused', dict(fine=all3)), ('without voxels', dict(fine=all3, without=('voxels',))), ('without static lighting', dict(fine=all3, without=('static_lighting',))),
-                     ('without the distance to the eye', dict(fine=all3, depth=False)), ('colour alone', dict(fine=('colour',))), ('normal alone', dict(fine=('normal',))), ('roughness alone', dict(fine=('rough',)))):
+    for what, kw in (('the plain bark, has to pass', {}), ('all of it as it was, has to be refused', dict(fine=all3, guard=False)), ('all of it, but not in the shaders for baked light', dict(fine=all3)), ('without voxels', dict(fine=all3, guard=False, without=('voxels',))), ('without static lighting', dict(fine=all3, guard=False, without=('static_lighting',))),
+                     ('without the distance to the eye', dict(fine=all3, guard=False, depth=False)), ('colour alone', dict(fine=('colour',), guard=False)), ('normal alone', dict(fine=('normal',), guard=False)), ('roughness alone', dict(fine=('rough',), guard=False))):
         master(TRIAL, False, True, **kw)
         u.log_warning(f'WWL trial, {what}: {"passed" if not MESSAGES else f"refused, {len(MESSAGES)} messages"}')
         for e in dict.fromkeys(MESSAGES): u.log_warning(f'WWL trial    {e[:600]}')

@@ -583,6 +583,7 @@ void UGenesisSession::RunWorks(float Dt)
 	{
 		if (!Bodies.IsValidIndex(I)||!S->Units.IsValidIndex(I)) continue;
 		const auto& U=S->Units[I];
+		if (U.Kind=="Burner") {RunBurner(U,Bodies[I],Dt);continue;}
 		if (!U.Big||(U.Kind!="Press"&&U.Kind!="Smelter"&&U.Kind!="Assembler"&&!UGenesisSave::Packs(U.Kind)&&!Plant(U)&&!Kitted(U))) continue;
 		auto& V=Bodies[I];
 		if (Plant(U)) {RunGen(U,V,Dt);continue;}

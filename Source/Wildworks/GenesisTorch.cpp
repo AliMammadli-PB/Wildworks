@@ -26,17 +26,19 @@ namespace WWTorch
 	const FVector Wicks[]={FVector(40,0,-30.6),FVector(0,40,-29.4),FVector(-40,0,-30.6),FVector(0,-40,-29.4)}; // it has four flames
 	const FLight& Of(FName Kind,bool bHangs) {return Kind=="Torch"?Wall1:bHangs?Hung1:Table1;}
 	constexpr double Low1=95,High1=165; // so high over the floor a torch is hung
-	const FVector ChimneyTop(-150,-150,527),KilnPipe(0,0,150); // the mouth of the chimney of his own house, and of the pipe a kiln has of itself
+	const FVector KilnPipe(0,0,150); // the mouth of the pipe a kiln has of itself
 	constexpr double OverRoof=32,CapMouth=57; // so far a pipe stands out of a roof, and so high over it the hat on it lets the smoke out
 	bool Ceils(FName K) {return K=="RoofSlope"||K=="RoofPeak"||K=="Roof"||K=="Floor";}
 	TArray<FName> Food(FName Kind) {return Kind=="Torch"?TArray<FName>{"Branch","Wood"}:TArray<FName>{"Burnt","FishBurnt","Fish","Meat"};} // a lamp burns fat, and what was burnt at the fire is good enough for it
 }
 
 // ---- where the smoke goes
+// A kiln has a pipe of its own; in his house all smoke goes up the chimney. Zero: that of the machine itself.
 FVector UGenesisSession::FlueOf(const FGXUnit& U) const
 {
+	for (const auto& H:S->Units) if (H.Kind=="PlayerHouse"&&InHouse(H,U.Pos)) return HouseChimney(H);
+	if (U.Kind!="Kiln") return FVector::ZeroVector;
 	const FVector Own=U.Pos+FRotator(0,U.Yaw,0).RotateVector(WWTorch::KilnPipe);
-	for (const auto& H:S->Units) if (H.Kind=="PlayerHouse"&&InHouse(H,U.Pos)) return H.Pos+FRotator(0,H.Yaw,0).RotateVector(WWTorch::ChimneyTop);
 	const double* Top=Flues.Find(U.Id);
 	return Top?FVector(Own.X,Own.Y,*Top):Own;
 }
@@ -102,7 +104,7 @@ bool UGenesisSession::LampHangs(const FGXUnit& U) const
 	if (!On) if (const auto* P=S->Sites.FindByPredicate([&](const FGXSite& X){return X.U.Id==U.Parent;})) On=&P->U;
 	if (!On) return false;
 	const double Up=U.Pos.Z-On->Pos.Z;
-	return On->Kind=="RoofSlope"||On->Kind=="RoofPeak"||(On->Kind=="PlayerHouse"?Up>150:WWTorch::Ceils(On->Kind)&&Up<-2);
+	return On->Kind=="RoofSlope"||On->Kind=="RoofPeak"||(On->Kind=="PlayerHouse"?U.Pos.Z-HouseFloor(*On,U.Pos)>150:WWTorch::Ceils(On->Kind)&&Up<-2);
 }
 // The lamp has two shapes: with a foot, and with chains.
 bool UGenesisSession::Relamp(AStaticMeshActor* A,bool bHangs)
@@ -119,7 +121,7 @@ void UGenesisSession::AimLight(const FHitResult& H,const FGXUnit* T)
 	const FVector Out=H.ImpactNormal;
 	const bool bPlan=Plot>=0,bHouse=T&&T->Kind=="PlayerHouse";
 	AStaticMeshActor* Its=!bPlan&&Bodies.IsValidIndex(Unit)?Bodies[Unit].Body.Get():nullptr;
-	const bool bShell=T&&(bPlan||(Its&&H.GetComponent()==Its->GetStaticMeshComponent())); // a door swings, and a pane holds no nail
+	const bool bShell=T&&(bPlan||(Its&&(H.GetComponent()==Its->GetStaticMeshComponent()||(H.GetComponent()&&H.GetComponent()->GetOwner()==Its&&H.GetComponent()->ComponentHasTag("Shell"))))); // a door swings, and a pane holds no nail
 	Placement=Aim;Support=T?T->Id:0;Valid=false;Fault="Stand";
 	FCollisionQueryParams Q;Q.bTraceComplex=true;Q.AddIgnoredActor(C);
 	auto Meets=[&](const FVector& A,const FVector& B,FHitResult& Hit){return C->GetWorld()->LineTraceSingleByChannel(Hit,A,B,ECC_Visibility,Q)&&Hit.GetActor()==Its;};
@@ -128,7 +130,7 @@ void UGenesisSession::AimLight(const FHitResult& H,const FGXUnit* T)
 		if (!bShell||!(bHouse||T->Kind=="Wall"||T->Kind=="Window")||Out.Size2D()<.6) return;
 		Yaw=FRotator::NormalizeAxis(T->Yaw+FMath::GridSnap(FRotator::NormalizeAxis(Out.Rotation().Yaw-T->Yaw),90.));
 		const FVector Way=FRotator(0,Yaw,0).Vector();
-		Placement.Z=FMath::Clamp(Aim.Z,T->Pos.Z+WWTorch::Low1,T->Pos.Z+WWTorch::High1);
+		{const double Foot=bHouse?HouseFloor(*T,Aim+Way*20):T->Pos.Z;Placement.Z=FMath::Clamp(Aim.Z,Foot+WWTorch::Low1,Foot+WWTorch::High1);}
 		if (bPlan) {Valid=true;return;}
 		double Off=-1e18;
 		FHitResult Hit;
@@ -148,7 +150,7 @@ void UGenesisSession::AimLight(const FHitResult& H,const FGXUnit* T)
 	}
 	else if (bShell&&(bHouse||WWTorch::Ceils(T->Kind)))
 	{
-		const bool bOver=!bHouse||Aim.Z>T->Pos.Z+190;
+		const bool bOver=!bHouse||Aim.Z>HouseFloor(*T,Aim-FVector(0,0,15))+190;
 		FHitResult Hit;
 		if (Out.Z<-.5) bHangs=bOver;
 		else if (bOver&&Its) // the side of a beam: from its underside

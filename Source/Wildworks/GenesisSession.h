@@ -197,6 +197,8 @@ public:
 	void RunPack(const FGXUnit& U,FGXVisual& V,float Dt);
 	bool Robotic(); // the two robots of the big assembler and its cell without them have been brought in
 	static bool Plant(const FGXUnit& U) {return U.Big&&(U.Kind=="FuelGen"||U.Kind=="CoalGen"||U.Kind=="Bio"||U.Kind=="Fusion");}
+	void DressBurner(const FGXUnit& U,FGXVisual& V); // the first generator: its flywheel and its fire
+	void RunBurner(const FGXUnit& U,FGXVisual& V,float Dt);
 	void RunGen(const FGXUnit& U,FGXVisual& V,float Dt); // a big power plant: how it starts, runs and comes to rest
 	struct FGXPiece{FName Of,Look;FVector At;bool bCasts;}; // a piece of a large machine: what moves on it, its two lamps (Ready and Run come first), its panes; bCasts: with a shadow
 	static TConstArrayView<FGXPiece> Pieces();

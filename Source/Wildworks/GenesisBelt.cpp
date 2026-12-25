@@ -27,6 +27,7 @@ FVector UGenesisSession::Socket(const FGXUnit& U) const
 	if (UGenesisSave::Relay(U.Kind)&&!(U.Big&&U.Kind=="Booster")) return U.Pos+Face.RotateVector(FVector(-50,57,82)); // on a corner: belts pass at the sides
 	if (U.Kind=="TruckStop") return U.Pos+Face.RotateVector(FVector(-197,16,112)); // on the post at its back
 	if (U.Kind=="CableTower") return U.Pos+Face.RotateVector(FVector(-114,118,112)); // on a leg
+	if (U.Kind=="Burner"&&Models.FindRef("BurnerWheel")) return U.Pos+Face.RotateVector(FVector(-97,104,112)); // on the post at its corner
 	if (U.Kind=="Greenhouse") return U.Pos+Face.RotateVector(FVector(300,208,112));
 	if (U.Big&&U.Kind=="Miner") return U.Pos+Face.RotateVector(FVector(-62,124,112)); // on its own post by the cabinet
 	if (const auto* L=U.Big?Large(U.Kind):nullptr) return U.Pos+Face.RotateVector(L->Sock);
@@ -43,6 +44,7 @@ FVector UGenesisSession::Hook(const FGXUnit& U) const
 		{"FuelGen",FVector(399,79,524)},{"CoalGen",FVector(-159,20,771)},{"Fusion",FVector(188,120,636)},{"Bio",FVector(63,-41,586)},
 		{"Press",FVector(-64,-138,476)},{"Smelter",FVector(157,-120,376)},{"Assembler",FVector(-149,160,398)},{"Miner",FVector(-62,43,726)},
 		{"Synth",FVector(111,-168,456)},{"Server",FVector(96,-133,386)},{"OilRig",FVector(-212,-64,406)},{"Pump",FVector(127,104,356)},{"Refinery",FVector(-6,-176,716)},{"Windmill",FVector(-124,-10,356)},{"Battery",FVector(94,-46,422)},{"BatteryS",FVector(196,-74,458)},{"Booster",FVector(122,-134,426)},{"Forester",FVector(-132,118,446)},{"DronePort",FVector(138,-142,466)}};
+	if (U.Kind=="Burner"&&Models.FindRef("BurnerWheel")) return U.Pos+FRotator(0,U.Yaw,0).RotateVector(FVector(-97,82,252));
 	if (U.Big) for (const auto& One:Heads) if (One.Key==U.Kind) return U.Pos+FRotator(0,U.Yaw,0).RotateVector(One.Value);
 	return Socket(U);
 }

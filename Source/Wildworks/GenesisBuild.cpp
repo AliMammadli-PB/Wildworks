@@ -37,6 +37,7 @@ void UGenesisSession::SpawnUnit(const FGXUnit& U)
 	V.Body=UGenesisSave::Loose(U.Kind)?Spawn(U.Kind,U.Pos+FVector(0,0,48),U.Yaw,false):Spawn(Shape(U.Kind,U.Big),U.Pos,U.Yaw); // the top of a post, the rest comes with its belt
 	Furnish(U,V);
 	const FRotator Face(0,U.Yaw,0);
+	if (U.Kind=="Burner") Model("BurnerWheel"); // Socket asks whether it wears its own body
 	const bool Plugged=S->Def(U.Kind)->Power!=0||UGenesisSave::Packs(U.Kind)>0;
 	if (Plugged&&U.Kind!="Lamp")
 	{
@@ -57,6 +58,7 @@ void UGenesisSession::SpawnUnit(const FGXUnit& U)
 	if (V.Part.IsValid()) V.Part->GetStaticMeshComponent()->SetCastShadow(true);
 	if (U.Kind=="Door") V.Part=Spawn("DoorFrame",U.Pos,U.Yaw); // stays while the leaf swings
 	if (U.Kind=="PlayerHouse") Hang(U,V);
+	if (U.Kind=="Burner") DressBurner(U,V);
 }
 void UGenesisSession::AddLink(int32 From,int32 To,FName Kind,int32 Out,int32 In,const FGXLay& Lay)
 {

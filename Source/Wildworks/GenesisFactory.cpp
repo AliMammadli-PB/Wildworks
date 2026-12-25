@@ -35,7 +35,7 @@ static const FGXTrade* GXTrade(FName Kind)
 	static const FGXTrade List[]={
 		{"Miner","LoopMiner",.55f,FVector::ZeroVector,0},{"Smelter","LoopSmelter",.6f,FVector(0,0,190),1.1f},{"Press","LoopPress",.6f,FVector::ZeroVector,0},
 		{"Assembler","LoopAssembler",.45f,FVector::ZeroVector,0},{"Pump","LoopPump",.45f,FVector::ZeroVector,0},{"OilRig","LoopOilRig",.55f,FVector::ZeroVector,0},
-		{"Refinery","LoopRefinery",.5f,FVector(-58,-46,722),1.2f},{"CoalGen","LoopCoalGen",.7f,FVector(-34,-8,220),1.7f},{"Bio","LoopCoalGen",.4f,FVector(-10,0,203),1.1f},
+		{"Refinery","LoopRefinery",.5f,FVector(-58,-46,722),1.2f},{"CoalGen","LoopCoalGen",.7f,FVector(-34,-8,220),1.7f},{"Bio","LoopCoalGen",.4f,FVector(-10,0,203),1.1f},{"Burner","LoopCoalGen",.26f,FVector(38,-20,250),1.15f},
 		{"FuelGen","LoopFuelGen",.6f,FVector(14,0,176),1.2f},{"Windmill","LoopWindmill",.4f,FVector(0,0,700),0},{"Server","LoopServer",.45f,FVector::ZeroVector,0},
 		{"Booster","LoopPump",.4f,FVector::ZeroVector,0},{"Greenhouse","LoopPump",.18f,FVector::ZeroVector,0},{"Synth","LoopAssembler",.5f,FVector::ZeroVector,0},{"Forester","LoopAssembler",.4f,FVector::ZeroVector,0},{"Fusion","LoopServer",.7f,FVector::ZeroVector,0}};
 	for (const auto& T:List) if (T.Kind==Kind) return &T;
@@ -79,6 +79,44 @@ void UGenesisSession::RunGen(const FGXUnit& U,FGXVisual& V,float Dt)
 	if (Speed<=0) return;
 	for (auto* Fan:{&V.Turns,&V.Lumps[0]}) if (Fan->IsValid()) (*Fan)->AddLocalRotation(FQuat(FVector::ZAxisVector,Dt*Speed*8.4f));
 	if (V.Wheel.IsValid()) V.Wheel->AddLocalRotation(FQuat(FVector::XAxisVector,Dt*Speed*(bDiesel?11.f:9.f)));
+}
+// The wood burner (Art/blender/burner.py): its wheel stands on the shaft behind it, its fire is seen through the slots of the door.
+void UGenesisSession::DressBurner(const FGXUnit& U,FGXVisual& V)
+{
+	auto Put=[&](FName K,FVector At)->UStaticMeshComponent*
+	{
+		auto* Mesh=V.Body.IsValid()?Model(K):nullptr;
+		if (!Mesh) return nullptr;
+		auto* M=NewObject<UStaticMeshComponent>(V.Body.Get());
+		M->SetMobility(EComponentMobility::Movable);
+		M->SetupAttachment(V.Body->GetStaticMeshComponent());
+		M->SetStaticMesh(Mesh);
+		M->SetRelativeLocation(At);
+		M->SetCollisionProfileName("NoCollision");
+		M->RegisterComponent();
+		V.Body->AddInstanceComponent(M);
+		return M;
+	};
+	if (Model("Burner")==Model("Bio")) return; // not brought in yet: another machine stands for it
+	V.Wheel=Put("BurnerWheel",FVector(-36,78,74));
+	V.Lumps.Reset();V.Lumps.Add(Put("BurnerRun",FVector::ZeroVector));
+	V.Pace=0;V.Newest=-99;
+	if (V.Wheel.IsValid()) V.Wheel->SetRelativeRotation(FQuat(FVector::YAxisVector,FMath::Fmod(U.Id*1.7f,2*PI))); // no two in step
+}
+void UGenesisSession::RunBurner(const FGXUnit& U,FGXVisual& V,float Dt)
+{
+	const float Clock=C->GetWorld()->GetTimeSeconds();
+	if (U.Live&&U.Busy) V.Newest=Clock;
+	V.Pace=FMath::FInterpConstantTo(V.Pace,Clock-V.Newest<1.5f?1.f:0.f,Dt,.22f); // the wheel is heavy: it starts slowly and runs on
+	if (FVector::DistSquared(U.Pos,C->Camera->GetComponentLocation())>9000.*9000) return;
+	const float Speed=FMath::SmoothStep(0.f,1.f,V.Pace);
+	if (V.Lumps.Num()&&V.Lumps[0].IsValid()) // its fire breathes
+	{
+		const float Out=1-Speed*(.86f+.14f*FMath::PerlinNoise1D(Clock*5+U.Id*3.7f));
+		const auto& Now=V.Lumps[0]->GetCustomPrimitiveData().Data;
+		if (!Now.IsValidIndex(1)||FMath::Abs(Now[1]-Out)>.02f) V.Lumps[0]->SetCustomPrimitiveDataFloat(1,Out);
+	}
+	if (Speed>0&&V.Wheel.IsValid()) V.Wheel->AddLocalRotation(FQuat(FVector::YAxisVector,Dt*Speed*13));
 }
 void UGenesisSession::Hum(float Dt)
 {
@@ -235,7 +273,13 @@ void UGenesisSession::Smoke()
 			if (bOver) WWPuff(Oven,Top+WindWay()*FMath::Clamp(Gust,0.f,3.f)*75+FVector(0,0,Up*2.4f),FLinearColor(.4f,.41f,.43f,.24f*Low),Thick*1.5f,1,Up);
 			continue;
 		}
-		const FVector At=U.Pos+(T?FRotator(0,U.Yaw,0).RotateVector(Tall?Tall->Flue:T->Flue):FVector(0,0,85));
+		FVector At=U.Pos+(T?FRotator(0,U.Yaw,0).RotateVector(Tall?Tall->Flue:T->Flue):FVector(0,0,85));
+		if (U.Kind=="Burner") // logs burn in it: the smoke of a kiln, and from the cellar it goes up the chimney
+		{
+			const FVector Top=FlueOf(U);
+			WWPuff(Bodies[Lit[N].Value].Body.Get(),Top.IsZero()?At:Top,FLinearColor(.36f,.37f,.39f,.44f),T->Puff,1,90+15*Gust);
+			continue;
+		}
 		const FLinearColor Tint=!T?FLinearColor(.5f,.5f,.5f,.05f):U.Clean>0?FLinearColor(.7f,.74f,.8f,.14f):U.Kind=="CoalGen"?FLinearColor(.06f,.065f,.075f,.6f):U.Kind=="Refinery"?FLinearColor(.66f,.7f,.76f,.32f):FLinearColor(.2f,.22f,.25f,.42f); // a little blue: the low sun turned it red
 		WWPuff(Bodies[Lit[N].Value].Body.Get(),At,Tint,T?T->Puff*(Tall?Tall->Thick:1):.8f,1,85+15*Gust);
 		if (Lit[N].Key>2500.*2500) continue;

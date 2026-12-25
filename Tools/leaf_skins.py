@@ -3,6 +3,8 @@ no light came through a leaf (nearly black against the sky), a leaf before the e
 engine's grey grid, as was a crown for a moment after its tree was felled.
   M_FoundLeaf    one picture; light comes through; thins out from 80 to 20 cm before the eye (not in the shadow, nor for the rays)
   M_FoundFern    the same with normals and roughness: the undergrowth
+  M_FoundCard    M_FoundLeaf cut out by its picture's alpha: the leaves that are flat cards with a picture of a leaf on them (the leaf and the berry
+                 one picks up, the greenhouse's crops). The importer's master has no mask at all and painted the empty part of the card black
   M_FoundBark    picture, normals, roughness; opaque. Tools/notch_fx.py makes the axe's twin of it
   M_Default_Wind the bushes, ferns and fir twigs of /Game/Props: the same thinning laid over the mask they have; their light is left as it was
 The low patches (M_GroundCover) keep no mask: they reach the knee, and a mask on every blade of the ground would be dear.
@@ -34,7 +36,7 @@ def built(m):
     for e in errors or (): fault(f'{m.get_name()}: {e}')
     eal.save_loaded_asset(m, False)
 
-MARK = 'WWL near'
+MARK = 'WWL near'; CLIP = .3333
 def thin(m, x=-900, y=1200):   # the mask: whole from 80 cm on, gone at 20. Laid over the mask that is there, if there is one
     was, out = lib.get_material_property_input_node(m, P.MP_OPACITY_MASK), lib.get_material_property_input_node_output_name(m, P.MP_OPACITY_MASK)
     if was and str(was.get_editor_property('desc')) == MARK: return False   # done on an earlier run
@@ -55,7 +57,7 @@ def thin(m, x=-900, y=1200):   # the mask: whole from 80 cm on, gone at 20. Laid
     else: wire(whole, '', gate, 'M'); m.set_editor_property('blend_mode', u.BlendMode.BLEND_MASKED); m.set_editor_property('opacity_mask_clip_value', .3333)
     pin(gate, '', P.MP_OPACITY_MASK); return True
 
-def master(name, leaf, rough):
+def master(name, leaf, rough, card=False):
     at = f'{BASE}/{name}'
     if eal.does_asset_exist(at): lib.delete_all_material_expressions(m := u.load_asset(at))   # the same asset again: its instances stay on it
     else: m = tools.create_asset(name, BASE, u.Material, u.MaterialFactoryNew())
@@ -72,20 +74,24 @@ def master(name, leaf, rough):
         m.set_editor_property('two_sided', True); m.set_editor_property('shading_model', u.MaterialShadingModel.MSM_TWO_SIDED_FOLIAGE)
         pin(new(m, 'Constant', -300, 220, r=.3), '', P.MP_SPECULAR)
         through, by = new(m, 'VectorParameter', -600, 250, parameter_name='Through', default_value=u.LinearColor(.6, .62, .28, 1)), new(m, 'Multiply', -300, 300)
-        wire(tone, '', by, 'A'); wire(through, 'RGB', by, 'B'); pin(by, '', P.MP_SUBSURFACE_COLOR); thin(m)
+        wire(tone, '', by, 'A'); wire(through, 'RGB', by, 'B'); pin(by, '', P.MP_SUBSURFACE_COLOR)
+        if card: pin(c, 'A', P.MP_OPACITY_MASK); m.set_editor_property('blend_mode', u.BlendMode.BLEND_MASKED); m.set_editor_property('opacity_mask_clip_value', CLIP)   # thin() lays itself over it
+        thin(m)
     built(m); return m
 
-LEAF, FERN, BARK = master('M_FoundLeaf', True, False), master('M_FoundFern', True, True), master('M_FoundBark', False, True)
+LEAF, FERN, BARK, CARD = master('M_FoundLeaf', True, False), master('M_FoundFern', True, True), master('M_FoundBark', False, True), master('M_FoundCard', True, False, True)
 # whose name says what, first match wins; for leaves also how much of the light comes through, and in what colour
 RULES = (('undergrowth', FERN, (.55, .58, .26)), ('treesnow', LEAF, (.5, .52, .56)), ('palmrib', LEAF, (.12, .12, .06)), ('reedhead', LEAF, (.2, .17, .1)),
          ('needles', LEAF, (.42, .46, .22)), ('treeleaf', LEAF, (.62, .65, .28)), ('treeblade', LEAF, (.6, .62, .28)), ('reed', LEAF, (.5, .5, .24)), ('sedge', LEAF, (.5, .5, .24)), ('meadow', LEAF, (.5, .52, .24)),
          ('bark', BARK, None), ('trunk', BARK, None), ('wildwood', BARK, None))
+CARDS, LEAFSET = ('GX_Leaf', 'GX_Berry', 'GX_GreenhouseCrop1', 'GX_GreenhouseCrop2', 'GX_GreenhouseCrop3'), ('leafset', CARD, (.6, .64, .28))   # of these only the leaves: their twigs and fruit stay as they are
 PLANTS = ('GX_Tree_', 'GX_Pine', 'GX_Spruce', 'GX_SnowSpruce', 'GX_FirYoung', 'GX_Reeds', 'GX_Tussock', 'GX_MeadowTuft', 'GX_WoodWild', 'GX_FirCarpet')
 done, left = {}, []
 for d in reg.get_assets_by_path(FOUND, recursive=True):
     where = str(d.package_name); of = where[len(FOUND) + 1:].split('/')[0]; name = str(d.asset_name)
-    if str(d.asset_class_path.asset_name) != 'MaterialInstanceConstant' or where.startswith(BASE) or name.endswith('_Cut') or not (of.startswith(PLANTS) or 'Clump' in of): continue
-    rule = next((r for r in RULES if r[0] in name.lower()), None)
+    if str(d.asset_class_path.asset_name) != 'MaterialInstanceConstant' or where.startswith(BASE) or name.endswith('_Cut') or not (of in CARDS or of.startswith(PLANTS) or 'Clump' in of): continue
+    if of in CARDS and LEAFSET[0] not in name.lower(): continue
+    rule = LEAFSET if of in CARDS else next((r for r in RULES if r[0] in name.lower()), None)
     if not rule: left.append(f'{of}/{name}'); continue
     _, onto, through = rule; mi = d.get_asset()
     # read before the parent goes: what the importer gave it
@@ -98,11 +104,13 @@ for d in reg.get_assets_by_path(FOUND, recursive=True):
     for k in ('override_blend_mode', 'override_opacity_mask_clip_value', 'override_shading_model', *(('override_two_sided',) if through else ())): o.set_editor_property(k, False)
     mi.set_editor_property('base_property_overrides', o)
     for k, t in pics.items():
-        if not t or t.get_path_name().split('.')[0] == KINDS[k][0] or (k != 'BaseColorTexture' and onto == LEAF): continue
+        if not t or t.get_path_name().split('.')[0] == KINDS[k][0] or (k != 'BaseColorTexture' and onto in (LEAF, CARD)): continue
         if isinstance(t, u.Texture2D) and (t.get_editor_property('virtual_texture_streaming') or sort(t) != KINDS[k][1]):   # read the wrong way a picture is replaced by the engine's own
             u.log_warning(f'WWL {t.get_name()} was {sort(t)}, virtual {t.get_editor_property("virtual_texture_streaming")}')
             t.set_editor_property('virtual_texture_streaming', False); t.set_editor_property('srgb', k == 'BaseColorTexture')
             t.set_editor_property('compression_settings', T.TC_NORMALMAP if k == 'NormalTexture' else T.TC_DEFAULT); eal.save_loaded_asset(t, False)
+        if onto == CARD and not (t.get_editor_property('do_scale_mips_for_alpha_coverage') and abs(t.get_editor_property('alpha_coverage_thresholds').w - CLIP) < .001):
+            t.set_editor_property('do_scale_mips_for_alpha_coverage', True); t.set_editor_property('alpha_coverage_thresholds', u.Vector4(0, 0, 0, CLIP)); eal.save_loaded_asset(t, False)   # the smaller pictures keep as much leaf as the large one, or it wastes away with distance
         lib.set_material_instance_texture_parameter_value(mi, k, t)
         if lib.get_material_instance_texture_parameter_value(mi, k) != t: fault(f'{of}/{name} did not take {k}')
     lib.set_material_instance_scalar_parameter_value(mi, 'RoughnessFactor', r); lib.set_material_instance_vector_parameter_value(mi, 'BaseColorFactor', f)
@@ -115,6 +123,8 @@ if not props: fault('M_Default_Wind is missing')
 elif not lib.get_material_property_input_node(props, P.MP_OPACITY_MASK): fault('M_Default_Wind has no mask to lay the thinning over: left as it was')
 elif thin(props, 2000, 2400): built(props)
 for k, v in done.items(): u.log_warning(f'WWL {k}: {len(v)} materials')
+short = [f for f in CARDS if not any(x.startswith(f + '/') for x in done.get('M_FoundCard', ()))]
+if short: fault(f'no leaves found on {short}')
 if left: u.log_warning(f'WWL left as they were: {left}')
 if not any('GX_PalmBark' in x for x in done.get('M_FoundBark', ())): fault('the palms\' bark was not found')
 u.log_warning(f'WWL done, {len(bad)} faults. Now run notch_fx.py')

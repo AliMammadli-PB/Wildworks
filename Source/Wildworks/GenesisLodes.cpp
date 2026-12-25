@@ -57,7 +57,7 @@ const UGenesisSession::FGXLarge* UGenesisSession::Large(FName K)
 {
 	static const FGXLarge List[]={{"Smelter","SmelterBig",150,FVector(-54,186,112),FVector(-108,-142,560)},{"Assembler","AssemblerBig",150,FVector(-54,186,112),FVector::ZeroVector},{"Press","PressBig",68,FVector(-54,148,66),FVector::ZeroVector},
 		// the power plants: fuel or coal, or water, comes in first, then the water of the coal plant, then the filters
-		{"FuelGen","FuelGenBig",404,FVector(0,205,112),FVector(296,-58,452),1.6f,{44,64,-118}},{"CoalGen","CoalGenBig",346,FVector(0,205,112),FVector(-20,-136,808),1.6f,{10,-75,-155}},
+		{"FuelGen","FuelGenBig",404,FVector(0,205,112),FVector(296,-58,452),1.6f,{44,64,-118}},{"CoalGen","CoalGenBig",346,FVector(0,205,112),FVector(-20,-136,808),1.6f,{10,-75,-160}},
 		{"Bio","BioGenBig",406,FVector(40,205,112),FVector(366,-120,440),1.4f,{118,64,-64}},{"Fusion","FusionBig",446,FVector(100,315,112),FVector::ZeroVector,1,{40,64,-64}}};
 	for (const auto& L:List) if (L.Kind==K) return &L;
 	return nullptr;

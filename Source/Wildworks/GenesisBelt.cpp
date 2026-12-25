@@ -63,7 +63,7 @@ FVector UGenesisSession::Gate(const FGXUnit& U,bool Out,int32 N,FVector& Way) co
 	if (U.Big&&U.Kind=="Miner") At.X=Out?150:-150; // under the hood of its crusher
 	if (const auto* L=U.Big?Large(U.Kind):nullptr)
 	{
-		if (Out&&N>0) At.Y=(N==1?1:-1)*L->Flank;
+		if (N>0&&(Out||U.Kind=="Merger")) At.Y=(N==1?1:-1)*L->Flank;
 		else {At.X=Out?L->Mouth:-L->Mouth;if (!Out&&N>=0&&N<3) At.Y=L->In[N];}
 		if (!Out&&N>0&&U.Kind=="Refinery") {At.X=L->Mouth;Dir=FVector(-1,0,0);} // its belts come in beside its way out
 	}

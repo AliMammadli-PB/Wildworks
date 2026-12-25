@@ -108,7 +108,9 @@ const UGenesisSession::FGXLarge* UGenesisSession::Large(FName K)
 		{"Battery","BatteryBig",0,FVector(23,82,112),FVector::ZeroVector},{"BatteryS","BatterySBig",0,FVector(24,104,112),FVector::ZeroVector},
 		// the synthesiser, the servers, the oil well, the pump, the refinery (coal and filters come in on either side of its way out), the tank and the wind turbine: their sockets stand at the edge of the skid
 		{"Synth","SynthBig",150,FVector(130,186,112),FVector::ZeroVector},{"Server","ServerBig",150,FVector(130,186,112),FVector::ZeroVector},{"OilRig","OilRigBig",230,FVector(212,142,112),FVector::ZeroVector},
-		{"Pump","PumpBig",150,FVector(134,142,112),FVector::ZeroVector},{"Refinery","RefineryBig",150,FVector(130,186,112),FVector(122,-168,726),1.4f,{0,66.5,-66.5}},{"Tank","TankBig",150,FVector(134,-142,112),FVector::ZeroVector,1,{0,66.5,-66.5},154},{"Windmill","WindmillBig",0,FVector(-104,92,112),FVector::ZeroVector}};
+		{"Pump","PumpBig",150,FVector(134,142,112),FVector::ZeroVector},{"Refinery","RefineryBig",150,FVector(130,186,112),FVector(122,-168,726),1.4f,{0,66.5,-66.5}},{"Tank","TankBig",150,FVector(134,-142,112),FVector::ZeroVector,1,{0,66.5,-66.5},154},{"Windmill","WindmillBig",0,FVector(-104,92,112),FVector::ZeroVector},
+		// what parts, joins and sorts the belts: as wide as the small ones, so that they go into a running belt the same way; the wire is held where it was (Socket)
+		{"Splitter","SplitterBig",68,FVector(-50,57,82),FVector::ZeroVector},{"Merger","MergerBig",68,FVector(-50,57,82),FVector::ZeroVector},{"Sorter","SorterBig",68,FVector(-50,57,82),FVector::ZeroVector}};
 	for (const auto& L:List) if (L.Kind==K) return &L;
 	return nullptr;
 }
@@ -123,7 +125,10 @@ TConstArrayView<UGenesisSession::FGXPiece> UGenesisSession::Pieces()
 		{"Pump","PumpReady",O,false},{"Pump","PumpRun",O,false},{"Pump","PumpShaft",FVector(-46,22,149),false},{"Pump","PumpFan",FVector(-46,22,315),false},
 		{"Refinery","RefineryReady",O,false},{"Refinery","RefineryRun",O,false},{"Refinery","RefineryWheel",FVector(-85.5,96,66),false},{"Refinery","RefineryFan",FVector(92,60,316),false},
 		{"Tank","TankReady",O,false},{"Tank","TankRun",O,false},{"Tank","TankPointer",FVector(136,-85,90),false},
-		{"Windmill","WindReady",O,false},{"Windmill","WindRun",O,false},{"Windmill","WindRotor",FVector(146,0,1198),true},{"Windmill","WindBeacon",O,false}};
+		{"Windmill","WindReady",O,false},{"Windmill","WindRun",O,false},{"Windmill","WindRotor",FVector(146,0,1198),true},{"Windmill","WindBeacon",O,false},
+		{"Splitter","SplitReady",O,false},{"Splitter","SplitRun",O,false},{"Splitter","SplitArm",FVector(0,0,163),false},
+		{"Merger","MergeReady",O,false},{"Merger","MergeRun",O,false},{"Merger","MergeRollL",FVector(44,-34,94),false},{"Merger","MergeRollR",FVector(44,34,94),false},
+		{"Sorter","SortReady",O,false},{"Sorter","SortRun",O,false}};
 	return List;
 }
 // The foundation of a longer one goes deeper.
@@ -415,7 +420,8 @@ void UGenesisSession::DressWorks(const FGXUnit& U,FGXVisual& V)
 	{
 		for (const auto& P:Pieces()) if (P.Of==U.Kind) {auto& M=V.Lumps.AddDefaulted_GetRef();Set(M,P.Look,P.At);if (P.bCasts&&M.IsValid()) M->SetCastShadow(true);}
 		V.Pace=0;V.Newest=-99;
-		V.Drill=U.Kind=="Tank"?float(WWStacks::Count(U.Input,U.Input.IsEmpty()?FName():U.Input[0].Item))/UGenesisSave::TankRoom:FMath::Fmod(U.Id*1.7f,2*PI); // no two in step
+		V.Ride=U.Gone;
+		V.Drill=UGenesisSave::Relay(U.Kind)?0:U.Kind=="Tank"?float(WWStacks::Count(U.Input,U.Input.IsEmpty()?FName():U.Input[0].Item))/UGenesisSave::TankRoom:FMath::Fmod(U.Id*1.7f,2*PI); // no two in step
 		if (U.Kind=="Windmill"&&V.Lumps[2].IsValid()) V.Lumps[2]->SetRelativeRotation(FQuat(FVector::XAxisVector,V.Drill));
 		RunKit(U,V,0);
 	}
@@ -451,15 +457,16 @@ void UGenesisSession::RunRig(const FGXUnit& U,FGXVisual& V,float Dt)
 	V.Lumps[0]->SetRelativeLocation(FVector(58,0,-58*Tip));
 	V.Part->SetActorRotation(FRotator(0,U.Yaw,0).Quaternion()*FQuat(FVector::YAxisVector,Tip));
 }
-// The large synthesiser, servers, oil well, pump, refinery, tank and wind turbine. The two lamps are first in Lumps, then come the pieces in the order of the table.
+// The large synthesiser, servers, oil well, pump, refinery, tank and wind turbine, and what parts, joins and sorts the belts. The two lamps are first in Lumps, then come the pieces in the order of the table.
 void UGenesisSession::RunKit(const FGXUnit& U,FGXVisual& V,float Dt)
 {
-	if (V.Lumps.Num()<3) return;
-	const bool bMill=U.Kind=="Windmill",bTank=U.Kind=="Tank";
+	if (V.Lumps.Num()<2) return;
+	const bool bMill=U.Kind=="Windmill",bTank=U.Kind=="Tank",bRelay=UGenesisSave::Relay(U.Kind);
 	const float Clock=C->GetWorld()->GetTimeSeconds();
 	const double Off=FVector::DistSquared(U.Pos,C->Camera->GetComponentLocation());
-	if (bMill?U.Live||U.Demand<=0:bTank?!U.Input.IsEmpty():U.Live&&U.Busy) V.Newest=Clock;
-	const bool Runs=Clock-V.Newest<1.5f; // it does not stop for a moment without work
+	if (bMill?U.Live||U.Demand<=0:bTank?!U.Input.IsEmpty():bRelay?U.Live&&float(U.Gone)!=V.Ride:U.Live&&U.Busy) V.Newest=Clock;
+	if (bRelay) V.Ride=U.Gone;
+	const bool Runs=Clock-V.Newest<(bRelay?3.f:1.5f); // it does not stop for a moment without work
 	V.Pace=FMath::FInterpConstantTo(V.Pace,Runs?1.f:bMill?.2f:0.f,Dt,bMill?.12f:.5f); // it turns with the wind, whether or not anyone uses it
 	if (Dt>0&&Off>(bMill?40000.*40000:9000.*9000)) return;
 	auto Dark=[&](int32 I,float Out) // custom primitive data 1: 1 is dark
@@ -488,6 +495,14 @@ void UGenesisSession::RunKit(const FGXUnit& U,FGXVisual& V,float Dt)
 		return;
 	}
 	if (Dt>0&&V.Pace<=0) return;
+	if (bRelay)
+	{
+		if (U.Kind=="Merger") {Turn(2,FVector::ZAxisVector,-8*V.Pace);Turn(3,FVector::ZAxisVector,8*V.Pace);} // between them the load goes forward
+		if (U.Kind!="Splitter"||!V.Lumps.IsValidIndex(2)||!V.Lumps[2].IsValid()) return;
+		V.Drill=FMath::FInterpConstantTo(V.Drill,U.Sent==1?.21f:U.Sent==2?-.21f:0.f,Dt,.6f); // its three arrows lean towards the way the last thing took
+		V.Lumps[2]->SetRelativeRotation(FQuat(FVector::ZAxisVector,V.Drill));
+		return;
+	}
 	if (U.Kind=="OilRig") // seven strokes a minute
 	{
 		V.Drill=FMath::Fmod(V.Drill+Dt*V.Pace*2*PI/8.5f,2*PI);
@@ -719,7 +734,7 @@ void UGenesisSession::LodeTest()
 		C->Camera->SetWorldLocation(Eye1);
 	}
 	// The other large machines: all their pieces are there, move while they work and stand when they don't.
-	for (const TCHAR* Sort:{TEXT("Synth"),TEXT("Server"),TEXT("OilRig"),TEXT("Pump"),TEXT("Refinery"),TEXT("Tank"),TEXT("Windmill")})
+	for (const TCHAR* Sort:{TEXT("Synth"),TEXT("Server"),TEXT("OilRig"),TEXT("Pump"),TEXT("Refinery"),TEXT("Tank"),TEXT("Windmill"),TEXT("Splitter"),TEXT("Merger"),TEXT("Sorter")})
 	{
 		AddUnit(Sort,Seat1+FVector(0,0,3000),0,0,0,true);
 		const int32 Last2=S->Units.Num()-1;
@@ -740,7 +755,7 @@ void UGenesisSession::LodeTest()
 			There++;Beside+=!Whole.IsInside(M->Bounds.Origin);
 			if (!P.At.IsZero()) Moves.Add(M);
 		}
-		Expect(Asked>2&&There==Asked&&Beside==0,FString::Printf(TEXT("%s: %d of %d pieces, %d of them beside the machine"),Sort,There,Asked,Beside));
+		Expect(Asked>1&&There==Asked&&Beside==0,FString::Printf(TEXT("%s: %d of %d pieces, %d of them beside the machine"),Sort,There,Asked,Beside));
 		auto Moved=[&](bool bRuns,int32 Before1) // how many of them are elsewhere a second later
 		{
 			TArray<FTransform> Was1;int32 N=0;
@@ -751,6 +766,7 @@ void UGenesisSession::LodeTest()
 			for (int32 J=0;J<Before1+100;J++)
 			{
 				if (J==Before1) for (const auto* M:Moves) Was1.Add(M->GetRelativeTransform());
+				if (bRuns) {U.Gone++;U.Sent=J/60%3;} // a relay: things pass, now this way, now that
 				RunWorks(.01f);
 			}
 			for (int32 I=0;I<Moves.Num();I++) N+=!Moves[I]->GetRelativeTransform().Equals(Was1[I],1e-4);
@@ -762,6 +778,14 @@ void UGenesisSession::LodeTest()
 		const int32 Off=Moved(false,bTank?1500:300);
 		Expect(On==Moves.Num()&&(bMill||Off==0),FString::Printf(TEXT("%s: %d of %d pieces move while it runs, %d after it has stopped"),Sort,On,Moves.Num(),Off));
 		Expect(bShines&&!Lit(0)&&(bTank||!Lit(1)),FString::Printf(TEXT("%s: its lamps shine while it runs and are dark after it"),Sort));
+		if (UGenesisSave::Relay(Sort))
+		{
+			FVector Way5;
+			const auto& U=S->Units[Last2];
+			const bool bJoins=FCString::Strcmp(Sort,TEXT("Merger"))==0;
+			const FVector Ahead5=Gate(U,true,0,Way5)-U.Pos,Behind5=Gate(U,false,0,Way5)-U.Pos,Side1=Gate(U,!bJoins,1,Way5)-U.Pos,Side2=Gate(U,!bJoins,2,Way5)-U.Pos;
+			Expect(Ahead5.Equals(FVector(68,0,62),.1)&&Behind5.Equals(FVector(-68,0,62),.1)&&Side1.Equals(FVector(0,68,62),.1)&&Side2.Equals(FVector(0,-68,62),.1),FString::Printf(TEXT("%s: the belts meet the large one where they met the small one"),Sort));
+		}
 		if (bTank)
 		{
 			const auto& U=S->Units[Last2];

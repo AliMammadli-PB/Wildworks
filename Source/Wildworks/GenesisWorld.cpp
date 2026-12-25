@@ -712,6 +712,7 @@ void UGenesisSave::Simulate(float Step)
 			const FName K=Take->Item;
 			L.Load.Add({K,L.Load.IsEmpty()?0.f:FMath::Clamp(L.Load.Last().At-BeltGap,0.f,Step*Speed(L))}); // no gap grows wider than it has to
 			Add(From,K,-1);
+			A.Gone++;A.Sent=L.Out;
 			A.Route=(Next+1)%Ports.Num();
 			break;
 		}

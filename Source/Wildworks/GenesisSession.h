@@ -188,6 +188,7 @@ public:
 	void Drill(float Dt);
 	void DressWorks(const FGXUnit& U,FGXVisual& V); // what moves on the big press and the big smelter
 	void RunWorks(float Dt);
+	void RunPack(const FGXUnit& U,FGXVisual& V,float Dt);
 	bool Robotic(); // the two robots of the big assembler and its cell without them have been brought in
 	static bool Plant(const FGXUnit& U) {return U.Big&&(U.Kind=="FuelGen"||U.Kind=="CoalGen"||U.Kind=="Bio"||U.Kind=="Fusion");}
 	void RunGen(const FGXUnit& U,FGXVisual& V,float Dt); // a big power plant: how it starts, runs and comes to rest

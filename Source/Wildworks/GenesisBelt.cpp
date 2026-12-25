@@ -18,7 +18,7 @@ static bool GXDeck(FName K){return K=="Platform"||K=="Ramp";}
 
 // ---- ports
 static bool GXOtherSide(FName K) {return K=="Windmill"||UGenesisSave::Packs(K)>0;} // their own cable comes out on the right (Art/blender/yard.py, cells.py)
-float UGenesisSession::PlugYaw(const FGXUnit& U) {return U.Yaw+(GXOtherSide(U.Kind)?-90:90);}
+float UGenesisSession::PlugYaw(const FGXUnit& U) {return U.Yaw+(GXOtherSide(U.Kind)&&!(U.Big&&Large(U.Kind))?-90:90);}
 FVector UGenesisSession::Socket(const FGXUnit& U) const
 {
 	const FRotator Face(0,U.Yaw,0);

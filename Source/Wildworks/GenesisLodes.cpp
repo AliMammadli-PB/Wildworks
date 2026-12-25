@@ -92,7 +92,9 @@ const UGenesisSession::FGXLarge* UGenesisSession::Large(FName K)
 	static const FGXLarge List[]={{"Smelter","SmelterBig",150,FVector(-54,186,112),FVector(-108,-142,560)},{"Assembler","AssemblerBig",150,FVector(-54,186,112),FVector::ZeroVector},{"Press","PressBig",68,FVector(-54,148,66),FVector::ZeroVector},
 		// the power plants: fuel or coal, or water, comes in first, then the water of the coal plant, then the filters
 		{"FuelGen","FuelGenBig",404,FVector(0,205,112),FVector(296,-58,452),1.6f,{44,64,-118}},{"CoalGen","CoalGenBig",346,FVector(0,205,112),FVector(-20,-136,808),1.6f,{10,-75,-160}},
-		{"Bio","BioGenBig",406,FVector(40,205,112),FVector(366,-120,440),1.4f,{118,64,-64}},{"Fusion","FusionBig",446,FVector(100,315,112),FVector::ZeroVector,1,{40,64,-64}}};
+		{"Bio","BioGenBig",406,FVector(40,205,112),FVector(366,-120,440),1.4f,{118,64,-64}},{"Fusion","FusionBig",446,FVector(100,315,112),FVector::ZeroVector,1,{40,64,-64}},
+		// the batteries: no belt goes to them
+		{"Battery","BatteryBig",0,FVector(23,82,112),FVector::ZeroVector},{"BatteryS","BatterySBig",0,FVector(24,104,112),FVector::ZeroVector}};
 	for (const auto& L:List) if (L.Kind==K) return &L;
 	return nullptr;
 }
@@ -371,6 +373,16 @@ void UGenesisSession::DressWorks(const FGXUnit& U,FGXVisual& V)
 		for (const TCHAR* Lamps:{TEXT("Ready"),TEXT("Run"),TEXT("Beacon")}) Set(V.Lumps[N++],FName(*(Its+Lamps)),FVector::ZeroVector);
 		V.Pace=0;V.Newest=-99;
 	}
+	if (const bool bSulfur=U.Kind=="BatteryS";bSulfur||U.Kind=="Battery") // its fans, the lamp that says it is on the net, and five that show how full it is, a fifth each
+	{
+		V.Lumps.SetNum(7);
+		if (bSulfur) {Set(V.Turns,"BatterySFanA",FVector(-150,-13,274));Set(V.Lumps[0],"BatterySFanB",FVector(150,-13,274));}
+		else Set(V.Turns,"BatteryFan",FVector(-72,-10,238));
+		const TCHAR* Its=bSulfur?TEXT("BatteryS"):TEXT("Battery");
+		Set(V.Lumps[1],FName(*FString::Printf(TEXT("%sReady"),Its)),FVector::ZeroVector);
+		for (int32 I=1;I<6;I++) Set(V.Lumps[I+1],FName(*FString::Printf(TEXT("%sCharge%d"),Its,I)),FVector::ZeroVector);
+		V.Pace=0;V.Newest=-99;V.Drill=U.Fuel;
+	}
 	if (U.Kind!="Smelter") return;
 	Set(V.Turns,"SmelterStream",Melt);Set(V.Wheel,"SmelterGate",Mould);Set(V.Lumps.AddDefaulted_GetRef(),"SmelterBars",Bars);
 	if (V.Turns.IsValid()) V.Turns->SetVisibility(false);
@@ -403,6 +415,25 @@ void UGenesisSession::RunRig(const FGXUnit& U,FGXVisual& V,float Dt)
 	V.Lumps[0]->SetRelativeLocation(FVector(58,0,-58*Tip));
 	V.Part->SetActorRotation(FRotator(0,U.Yaw,0).Quaternion()*FQuat(FVector::YAxisVector,Tip));
 }
+// A battery: its fans turn while it takes or gives, and of its five lamps as many shine as it holds fifths. The last one blinks: soon it is empty.
+void UGenesisSession::RunPack(const FGXUnit& U,FGXVisual& V,float Dt)
+{
+	if (V.Lumps.Num()<7) return;
+	const float Clock=C->GetWorld()->GetTimeSeconds();
+	if (FMath::Abs(U.Fuel-V.Drill)>.01f) {V.Drill=U.Fuel;V.Newest=Clock;}
+	V.Pace=FMath::FInterpConstantTo(V.Pace,Clock-V.Newest<1.5f?1.f:0.f,Dt,.4f);
+	if (FVector::DistSquared(U.Pos,C->Camera->GetComponentLocation())>9000.*9000) return;
+	auto Lit=[](TWeakObjectPtr<UStaticMeshComponent>& M,bool bOn) // custom primitive data 1: 1 is dark
+	{
+		if (!M.IsValid()) return;
+		const auto& Now=M->GetCustomPrimitiveData().Data;
+		if (const float Out=bOn?0.f:1.f;!Now.IsValidIndex(1)||Now[1]!=Out) M->SetCustomPrimitiveDataFloat(1,Out);
+	};
+	Lit(V.Lumps[1],U.Live);
+	const float Fifths=5*U.Fuel/(UGenesisSave::Packs(U.Kind)*UGenesisSave::BatterySize);
+	for (int32 I=0;I<5;I++) Lit(V.Lumps[I+2],I>0?Fifths>I:Fifths>1||(Fifths>.02f&&FMath::Frac(Clock*.7f)<.5f));
+	if (V.Pace>0) for (auto* Fan:{&V.Turns,&V.Lumps[0]}) if (Fan->IsValid()) (*Fan)->AddLocalRotation(FQuat(FVector::ZAxisVector,Dt*V.Pace*9.5f));
+}
 // In step with what they make. The press: the guard comes down, only then the ram, and up again in the other order; its stroke ends as the plate comes out.
 // The smelter: it pours, the gate of the mould drops, the bars slide out to the belt, the gate comes up.
 void UGenesisSession::RunWorks(float Dt)
@@ -416,9 +447,10 @@ void UGenesisSession::RunWorks(float Dt)
 	{
 		if (!Bodies.IsValidIndex(I)||!S->Units.IsValidIndex(I)) continue;
 		const auto& U=S->Units[I];
-		if (!U.Big||(U.Kind!="Press"&&U.Kind!="Smelter"&&U.Kind!="Assembler"&&!Plant(U))) continue;
+		if (!U.Big||(U.Kind!="Press"&&U.Kind!="Smelter"&&U.Kind!="Assembler"&&!UGenesisSave::Packs(U.Kind)&&!Plant(U))) continue;
 		auto& V=Bodies[I];
 		if (Plant(U)) {RunGen(U,V,Dt);continue;}
+		if (UGenesisSave::Packs(U.Kind)) {RunPack(U,V,Dt);continue;}
 		const double Off=FVector::DistSquared(U.Pos,Eye);
 		if (Off>9000.*9000) continue; // as far as one sees what rides the belts
 		const bool Near=Off<4000.*4000;

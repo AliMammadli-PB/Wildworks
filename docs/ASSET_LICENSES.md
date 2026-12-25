@@ -97,8 +97,10 @@ touches or was asked to touch. This file states facts found; it is not legal adv
 
 What has no proof of its licence and is not seen in the game stays out of the package players get:
 the glove and the hands made of it (`Genesis/Hands`, `Genesis/Field/Rig`), the first hand model (`Hands.fbx`), the Techwear outfit (`Outfits`,
-`Genesis/Outfit`), the factory materials (`/Game/Materials`), the pause menu OWUI, and the sounds of Electric Dreams (`Audio/Aud_Source`, `Audio/Soundscape`).
-`Tools/left_out.py` shows whether anything still refers to them. They stay in the project; nothing was deleted.
+`Genesis/Outfit`), the pause menu OWUI, and the sounds of Electric Dreams (`Audio/Aud_Source`, `Metasounds`, `Metasound_Presets`, `Soundscape`): `DirectoriesToNeverCook` in `Config/DefaultGame.ini`.
+The old factory machines' materials (`/Game/Materials/MI_Boiler_01` and the like) were not in the package before either: of that folder only the importer's
+own `M_Default*`, `MI_Default*` and `M_Transmission` are, which the Poly Haven models wear.
+`Tools/left_out.py` shows whether anything still refers to what is left out. They stay in the project; nothing was deleted.
 
 What stays, on Ali's word that it came from their own Fab and ChatGPT accounts: the player's character (Arberry), the ground and the small things
 on it (Electric Dreams, Megascans), and the wolf pictures of the interface. No receipt has been seen.

@@ -36,7 +36,7 @@ namespace WWTorch
 // A kiln has a pipe of its own; in his house all smoke goes up the chimney. Zero: that of the machine itself.
 FVector UGenesisSession::FlueOf(const FGXUnit& U) const
 {
-	for (const auto& H:S->Units) if (H.Kind=="PlayerHouse"&&InHouse(H,U.Pos)) return HouseChimney(H);
+	for (const auto& H:S->Units) if (H.Kind=="PlayerHouse"&&InHouse(H,U.Pos)) return HouseChimney(H,U.Pos.Z<H.Pos.Z-60);
 	if (U.Kind!="Kiln") return FVector::ZeroVector;
 	const FVector Own=U.Pos+FRotator(0,U.Yaw,0).RotateVector(WWTorch::KilnPipe);
 	const double* Top=Flues.Find(U.Id);

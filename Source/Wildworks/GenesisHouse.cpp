@@ -24,7 +24,8 @@
 
 namespace WWHouse
 {
-	struct FRoom {double X0,X1,Y0,Y1,Floor,High,Air;};                // the free floor of a room; so high over it is the lowest beam; so high its air goes
+	// The free floor of a room; so high over it is the lowest beam; so high its air goes; under a roof, how high that is at the side walls and how fast it rises from there.
+	struct FRoom {double X0,X1,Y0,Y1,Floor,High,Air,Eave=0,Rises=0;};
 	struct FLeaf {FName Look;FVector Hinge;float Shut,Swings;double Wide;}; // a door: how it lies in its frame, how far it opens, how wide it is. It runs from its hinge to -Y of itself
 	struct FHole {FVector At;double Reach;FVector Stand;float Look;}; // a way through the floor, seen from one side: its middle, how near one looks at it; where he comes out by it, and which way he looks then
 	struct FPlan
@@ -40,7 +41,9 @@ namespace WWHouse
 		TArray<FLeaf> Leaves;         // the front door first
 		bool bCellar=false;
 		FHole Hatch={},Trap={};       // from above: comes out below. From below: comes out above
-		FVector Fire=FVector::ZeroVector;float FireLook=0; // the wood generator's place, by the chimney's foot
+		FVector Fire=FVector::ZeroVector;float FireLook=0; // the wood generator's place in the cellar
+		FVector Pot=FVector::ZeroVector; // and where the smoke of that comes out
+		FVector Chess=FVector::ZeroVector; // the table he plays the robot at; the robot sits with its back to the wall behind, he towards +X
 	};
 	constexpr double Clear=14;        // so far the ground stays under the floor
 	const FPlan& Of(bool bBig)
@@ -52,15 +55,23 @@ namespace WWHouse
 			P.Leaves={FLeaf{"PlayerHouseDoor",FVector(243,47.5,0),0,100,95}};
 			return P;
 		}();
-		static const FPlan Large=[]
+		static const FPlan Large=[] // /mnt/project-files/design/boyuk-ev/olculer.md, its Y turned round; three rooms and the hall below, two under the roof, the cellar
 		{
-			FPlan P={-380,560,480,45,125,75,730,720,FVector(-230,-300,5),0,-330,-120,-400,-200,5,FVector(-230,-300,800)};
-			P.Rooms={FRoom{-330,330,-430,430,0,250,280},FRoom{-330,330,-430,430,290,230,440},FRoom{-300,300,-400,400,-400,235,250}};
-			P.Leaves={FLeaf{"BigHouseDoor",FVector(345,50,0),0,100,100}};
+			FPlan P={-470,700,595,45,125,75,780,860,FVector(-320,-361,5),0,-400,-210,-529,-269,5,FVector(-320,-361,830)};
+			P.Pot=FVector(-320,-447,830);
+			P.Rooms={FRoom{-85,401,-140,441,0,261,285},FRoom{-401,-95,-140,531,0,261,285},FRoom{-401,55,-531,-150,0,261,285},FRoom{65,401,-531,-150,0,261,285}, // hall, sleep, work, play
+				FRoom{-401,401,-531,-45,290,330,480,104,.56},FRoom{-401,401,-35,531,290,330,480,104,.56},FRoom{-470,310,-545,545,-450,250,300}};
+			P.Keep={FBox(FVector(-50,441,0),FVector(310,535,285)),FBox(FVector(-85,430,0),FVector(35,535,200)), // the stair, and the hatch under it
+				FBox(FVector(290,-70,0),FVector(405,70,210)),FBox(FVector(-46,-245,0),FVector(58,-45,210)),FBox(FVector(170,-245,0),FVector(274,-45,210)),FBox(FVector(-190,26,0),FVector(10,130,210)), // before and behind each door
+				FBox(FVector(-60,430,290),FVector(240,535,390)),FBox(FVector(-160,430,290),FVector(-50,535,490)),FBox(FVector(-52,-135,290),FVector(52,55,500)), // the well of the stair, its head, the door above
+				FBox(FVector(-20,431,-450),FVector(260,549,-150)),FBox(FVector(180,-545,-450),FVector(310,545,-150)), // the stair of the cellar and the bare rock
+				FBox(FVector(-470,-50,-450),FVector(-210,210,-200))}; // the chess table
+			P.Leaves={FLeaf{"PlayerHouseDoor",FVector(410,47.5,0),0,100,95}};
 			P.bCellar=true;
-			P.Hatch=FHole{FVector(-100,330,0),75,FVector(-100,250,-400),-90};
-			P.Trap=FHole{FVector(-100,330,-160),130,FVector(0,250,0),-90};
-			P.Fire=FVector(-190,-260,-400);
+			P.Hatch=FHole{FVector(-25,486,0),75,FVector(215,486,-450),-90};
+			P.Trap=FHole{FVector(0,486,-170),150,FVector(90,400,0),-90};
+			P.Fire=FVector(-358,-427,-450);
+			P.Chess=FVector(-340,80,-450);
 			return P;
 		}();
 		return bBig?Large:Small;
@@ -73,7 +84,11 @@ namespace WWHouse
 	const FRoom* RoomAt(const FPlan& Its,const FVector& In,double More)
 	{
 		const FRoom* Best=nullptr;
-		for (const auto& R:Its.Rooms) if (Over(R,In,More)&&In.Z>R.Floor-10&&In.Z<R.Floor+R.Air&&(!Best||R.Floor>Best->Floor)) Best=&R;
+		for (const double By:{0.,More}) // on the wall between two of them it is the one he stands in
+		{
+			for (const auto& R:Its.Rooms) if (Over(R,In,By)&&In.Z>R.Floor-10&&In.Z<R.Floor+R.Air&&(!Best||R.Floor>Best->Floor)) Best=&R;
+			if (Best) break;
+		}
 		return Best;
 	}
 	FVector2D Runs(const FLeaf& L,float Open) {const FVector D=FRotator(0,L.Shut+L.Swings*Open,0).RotateVector(FVector(0,-1,0));return FVector2D(D.X,D.Y);} // from the hinge to its edge
@@ -86,7 +101,7 @@ FVector UGenesisSession::HouseMiddle(FVector Where,float Heading,bool bBig)
 }
 double UGenesisSession::HouseWide(bool bBig) {return WWHouse::Of(bBig).Wide;}
 double UGenesisSession::HouseRidge(bool bBig) {return WWHouse::Of(bBig).Ridge;}
-FVector UGenesisSession::HouseChimney(const FGXUnit& U) {return WWHouse::World(U,WWHouse::Of(U).Chimney);}
+FVector UGenesisSession::HouseChimney(const FGXUnit& U,bool bBelow) {const auto& Its=WWHouse::Of(U);return WWHouse::World(U,bBelow&&Its.bCellar?Its.Pot:Its.Chimney);}
 bool UGenesisSession::HouseHolds(FVector Where,float Heading,FVector P,double More,bool bBig)
 {
 	const auto& Its=WWHouse::Of(bBig);
@@ -166,10 +181,11 @@ bool UGenesisSession::HouseSpot(FName K,const FGXUnit& U)
 	for (int32 Axis=0;Axis<2;Axis++)
 	{
 		Reach[Axis]=Size.X*Ax[Axis]+Size.Y*Ay[Axis];
-		const double From=(Axis?Room->Y0:Room->X0)+Reach[Axis]+2-Mid[Axis],To=(Axis?Room->Y1:Room->X1)-Reach[Axis]-2-Mid[Axis];
+		const double Under=!Axis&&Room->Rises>0?FMath::Max(0.,(Mid.Z+Size.Z+4-Room->Eave)/Room->Rises):0; // under the roof what is tall stands further in
+		const double From=(Axis?Room->Y0:Room->X0)+Reach[Axis]+2+Under-Mid[Axis],To=(Axis?Room->Y1:Room->X1)-Reach[Axis]-2-Under-Mid[Axis];
 		if (From>To) {In[Axis]=(From+To)/2;bFits=false;continue;} // too big for the room
 		In[Axis]=FMath::Clamp(FMath::GridSnap(In[Axis],10.),From,To);
-		if (Near%2==Axis&&Off[Near]<Reach[Axis]+70) In[Axis]=Near<2?To:From; // against the wall
+		if (Near%2==Axis&&Off[Near]<Reach[Axis]+Under+70) In[Axis]=Near<2?To:From; // against the wall
 	}
 	const double X=In.X+Mid.X,Y=In.Y+Mid.Y;
 	const bool bSlab=Room->Floor==0&&X+Reach[0]>Its.SlabX0&&X-Reach[0]<Its.SlabX1&&Y+Reach[1]>Its.SlabY0&&Y-Reach[1]<Its.SlabY1;

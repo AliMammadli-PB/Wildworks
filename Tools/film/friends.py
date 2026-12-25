@@ -24,7 +24,7 @@ def cuff(e, way, look, long=.045, tight=.86, rows=9, out=.001):
 def pick(c, R, where, r=.12): return next((k for k in sorted(R, key=lambda k: np.linalg.norm(c.rest[k].mean(0) - where)) if np.linalg.norm(c.rest[k].mean(0) - where) < r), None)
 def suit(name, o, co, W, a, kind, pal, frames=(26, 12)):
     """The clothes of one friend: a jacket, a hoodie or a flight suit, and what is sewn on them."""
-    B = a.data.bones; HEAD = W['spine.004'] + W['spine.005'] * 2 + W['spine.006'] * 3; neck = np.array(B['spine.004'].head_local); chest = lambda z: neck[2] - z; low = {'suit': .10}.get(kind, neck[2] - .47); V = lambda *v: Vector(v)
+    B = a.data.bones; HEAD = W['spine.004'] + W['spine.005'] * 2 + W['spine.006'] * 3; neck = np.array(B['spine.004'].head_local); chest = lambda z: neck[2] - z; low = {'suit': .10}.get(kind, neck[2] - pal.get('long', .47)); V = lambda *v: Vector(v)
     pl = [(V(0, neck[1] - .03, neck[2] + .012), V(0, -.42, 1).normalized(), lambda v: abs(v.x) < .13 and v.z > neck[2] - .1)]
     if kind != 'suit': pl.append((V(0, 0, low), V(0, 0, -1), lambda v: abs(v.x) < .27))
     ends = {}
@@ -36,12 +36,17 @@ def suit(name, o, co, W, a, kind, pal, frames=(26, 12)):
     drape(g, o, co, W, a, hold, *frames, grow_=pal.get('grow', .03), bend=pal.get('bend', .4), leash=pal.get('leash', .032), wind=pal.get('wind')); c = Cloth(g, a); g.data.attributes.new('restn', 'FLOAT_VECTOR', 'POINT').data.foreach_set('vector', c.nr.astype('f').ravel()); g.data.materials.clear(); g.data.materials.append(pal['main']); R = rims(g); M = {b.name: np.array(a.pose.bones[b.name].matrix @ b.matrix_local.inverted())[:3, :3] for b in B}
     for s in 'LR': k = pick(c, R, ends[s][0]); cuff(ring(c.p[k], 72), M['forearm.' + s] @ ends[s][1], pal['rib'], .050, pal.get('tight', .70))
     n = pick(c, R, neck + [0, 0, .02], .2); e = ring(c.p[n], 96); raw = e; e0 = e.mean(0); e = e0 + (e - e0) * ([.80, .86, 1] if kind == 'hoodie' else [.90, .92, 1]); mid = e.mean(0); out = unit((e - mid) * [1, 1, .0]); up = M['spine.004'] @ np.array([0, -.12, 1.]); up /= np.linalg.norm(up); way = np.arctan2(e[:, 0] - mid[0], -(e[:, 1] - mid[1])); i0 = int(np.argmin(abs(way))); roll = lambda r, cut: np.roll(r, -i0 - cut, 0)[:len(r) - 2 * cut + 1]; z0 = low + .004
-    if kind != 'suit': h = pick(c, R, np.array([0, neck[1], low]), .2); cuff(ring(c.p[h], 160), np.array([0, 0, -1.]), pal['rib'], .055, .965)
+    if kind != 'suit': h = pick(c, R, np.array([0, neck[1], low]), .2); cuff(ring(c.p[h], 160), np.array([0, 0, -1.]), pal['rib'], .055, pal.get('hem', .965))
     if kind == 'jacket':
         prof = ((-.004, 0, 1), (.014, -.004, 1), (.030, -.009, 1), (.041, -.010, 1), (.046, -.004, 1), (.040, .004, 1), (.018, .011, 1), (-.002, .017, 1), (-.012, .019, 1)); sheet('Collar', [roll(raw - up * .006, 2)] + [roll(e + up * u + out * v, 2) for u, v, _ in prof], pal['main'], .0022, 2, False)
         slider(zipper(c, z0, neck[2] + .006, 0., pal['rib'], pal['metal'])[2], pal['metal'])
         for x in (-.078, .078): pocket(c, x, neck[2] - .235, neck[2] - .115, .092, pal['main'])
         shirt(o, co, W, a, pal['under'], HEAD, neck)
+        if pal.get('back'):   # seen from behind: the seam of the yoke over the shoulder blades and the one down the middle, each a thin welt with its thread
+            for name_, q in (('Yoke', [(x, neck[2] - .135 + .7 * x * x) for x in np.linspace(-.165, .165, 60)]), ('Spine', [(0, z) for z in np.linspace(neck[2] - .140, low + .02, 60)])):
+                q = np.array(q); p, n_ = c.at(c.front(q[:, 0], q[:, 1], 1)); p, n_ = np.array(p), np.array(n_)
+                for _ in range(3): p[1:-1] = (p[:-2] + 2 * p[1:-1] + p[2:]) / 4
+                cord(name_, p + n_ * .0002, .0021, pal['main'])
     if kind == 'suit':
         prof = ((-.004, 0), (.010, -.003), (.024, -.005), (.036, -.003), (.040, .003)); sheet('Collar', [roll(raw - up * .006, 1)] + [roll(e + up * u + out * v, 1) for u, v in prof], pal['main'], .0024, 2, False); z_ = zipper(c, .98, neck[2] + .006, 0., pal['band'], pal['metal'])[2]; placket(z_, pal['main']); slider(z_, pal['metal'])
         for x in (-.075, .075): pocket(c, x, neck[2] - .20, neck[2] - .115, .080, pal['main'], .026)
@@ -55,7 +60,7 @@ def suit(name, o, co, W, a, kind, pal, frames=(26, 12)):
     s = g.modifiers.new('Fine', 'SUBSURF'); s.levels = s.render_levels = 1; return g, c
 def legs(name, o, co, W, a, pal, who, frames):
     """Trousers (not for the flight suit) and laced boots."""
-    B = a.data.bones; feet = W['foot.L'] + W['foot.R'] + W['toe.L'] + W['toe.R']; hip = B['thigh.L'].head_local.z; hands = sum(v for k, v in W.items() if k[:2] == 'f_' or k[:4] in ('hand', 'palm', 'thum', 'fore', 'uppe')); an = B['shin.L'].tail_local.z; top = B['spine.004'].head_local.z - .478
+    B = a.data.bones; feet = W['foot.L'] + W['foot.R'] + W['toe.L'] + W['toe.R']; hip = B['thigh.L'].head_local.z; hands = sum(v for k, v in W.items() if k[:2] == 'f_' or k[:4] in ('hand', 'palm', 'thum', 'fore', 'uppe')); an = B['shin.L'].tail_local.z; top = B['spine.004'].head_local.z - pal.get('waist', .478)
     if who != 'nigar':
         g = garment(name + '_trousers', o, co, W, (4, 5, 6), lambda p, w: (p[:, 2] < hip + .16) & (feet < .97) & (hands < .02), pal.get('legroom', .011), 14, 2, [(Vector((0, 0, top)), Vector((0, 0, 1)), lambda v: v.z > hip), (Vector((0, 0, an + .035)), Vector((0, 0, -1)), lambda v: v.z < .3)], mend=lambda q: abs(q[0]) < .06 and abs(q[2] - hip) < .14); islands(g); drape(g, o, co, W, a, lambda p: np.clip((p[:, 2] - top + .04) / .03, 0, 1), *frames, grow_=pal.get('leggrow', .035), bend=pal.get('legbend', .5), leash=pal.get('legleash', pal.get('leash', .028)), wind=pal.get('legwind', pal.get('wind'))); c = Cloth(g, a); g.data.attributes.new('restn', 'FLOAT_VECTOR', 'POINT').data.foreach_set('vector', c.nr.astype('f').ravel()); g.data.materials.clear(); g.data.materials.append(pal['legs']); q = g.modifiers.new('Fine', 'SUBSURF'); q.levels = q.render_levels = 1
     from scipy.spatial import ConvexHull

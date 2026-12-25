@@ -49,6 +49,24 @@ def bark_look(dark=1.):
     return m
 def haze(at, size, dense, rgb=(.80, .86, .92)):
     bpy.ops.mesh.primitive_cube_add(size=1, location=at); o = bpy.context.object; o.scale = size; m = D.materials.new('Haze'); m.use_nodes = True; t = m.node_tree; t.nodes.clear(); v = t.nodes.new('ShaderNodeVolumeScatter'); v.inputs['Color'].default_value = (*rgb, 1); v.inputs['Density'].default_value = dense; v.inputs['Anisotropy'].default_value = .5; q = t.nodes.new('ShaderNodeOutputMaterial'); t.links.new(v.outputs[0], q.inputs['Volume']); o.data.materials.append(m); return o
+def paint(name, base, band, line):
+    """White lacquer with a coloured band along the hull, faint panel seams, rivets, soot and dirt."""
+    m = D.materials.new(name); m.use_nodes = True; t = m.node_tree; N, L = t.nodes, t.links.new; b = N['Principled BSDF']; c = N.new('ShaderNodeTexCoord'); s = N.new('ShaderNodeSeparateXYZ'); L(c.outputs['Object'], s.inputs[0])
+    def M(op, a, b_=None, clamp=False):
+        k = N.new('ShaderNodeMath'); k.operation = op; k.use_clamp = clamp
+        for i, x in enumerate((a, b_)):
+            if x is None: continue
+            if isinstance(x, (int, float)): k.inputs[i].default_value = x
+            else: L(x, k.inputs[i])
+        return k.outputs[0]
+    def mix(f, a, b_): k = N.new('ShaderNodeMix'); k.data_type = 'RGBA'; L(f, k.inputs[0]); [L(x, k.inputs[i]) if not isinstance(x, tuple) else setattr(k.inputs[i], 'default_value', (*x, 1)) for i, x in ((6, a), (7, b_))]; return k.outputs[2]
+    zc = M('ADD', s.outputs[2], M('MULTIPLY', s.outputs[1], -.035)) if line is not None else None; col = base
+    if line is not None:
+        f = M('LESS_THAN', M('ABSOLUTE', M('SUBTRACT', zc, line)), .085); col = mix(f, base, band); f2 = M('LESS_THAN', M('ABSOLUTE', M('SUBTRACT', zc, line - .125)), .016); col = mix(f2, col, band)
+    n = N.new('ShaderNodeTexNoise'); n.inputs['Scale'].default_value = 3.; n.inputs['Detail'].default_value = 9; n.inputs['Roughness'].default_value = .7; mp = N.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value = (2.2, .5, 2.2); L(c.outputs['Object'], mp.inputs[0]); L(mp.outputs[0], n.inputs[0]); d = M('MULTIPLY', M('SUBTRACT', n.outputs[0], .5), 1.6, True); col = mix(d, col, (.17, .15, .12)); L(col, b.inputs['Base Color'])
+    seams = None
+    for ax, step in ((1, .62), (2, .38)): p = M('ABSOLUTE', M('SUBTRACT', M('FRACT', M('DIVIDE', s.outputs[ax], step)), .5)); k = M('LESS_THAN', p, .006 / step * .5); seams = k if seams is None else M('MAXIMUM', seams, k)
+    u = N.new('ShaderNodeBump'); u.invert = True; u.inputs['Strength'].default_value = .5; u.inputs['Distance'].default_value = .003; L(seams, u.inputs['Height']); L(u.outputs[0], b.inputs['Normal']); r = N.new('ShaderNodeMapRange'); r.inputs[3].default_value, r.inputs[4].default_value = .22, .55; L(n.outputs[0], r.inputs[0]); L(r.outputs[0], b.inputs['Roughness']); b.inputs['Coat Weight'].default_value = .4; return m
 def lighthouse(at, high=26., lit=True):
     """An old tower of white lime with rust runs, a gallery and a lantern."""
     m = paint('Lime', (.62, .61, .57), (.36, .06, .04), None); dark = simple('Iron', (.05, .045, .04), .6, .5); glass = simple('LanternGlass', (.2, .22, .22), .1); a = np.linspace(0, 2 * np.pi, 64, endpoint=False); R = lambda q: [np.c_[np.cos(a) * r, np.sin(a) * r, np.full(64, z)] + np.array(at) for r, z in q]; h = high

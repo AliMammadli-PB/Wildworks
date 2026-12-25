@@ -188,13 +188,19 @@ def make(name, w, look=False):
     laid(body); me = body.data; share = np.empty(len(me.polygons), np.float32); me.attributes['share'].data.foreach_get('value', share); pelt.spread(body, share)
     s = Skin(body); s.leg = s.W[:, [i for i, q in enumerate(s.names) if q[:-2] in ('Fore', 'Hand', 'Toe', 'Shank', 'Foot', 'HToe')]].sum(1); s.flow = lambda P, N, leg: (lambda d: unit(d - N * (d * N).sum(1, keepdims=True)))(w['flow'](P, N) + rng.normal(0, .12, P.shape))
     line = lambda f: lz + (f - la) / (lb - la) * (lw - lz); kind = np.empty(len(me.vertices) * 3, np.float32); me.attributes['ear'].data.foreach_get('vector', kind); kind = kind.reshape(-1, 3); sel = (kind[:, 0] > 0) & ((kind[:, 2] == 1) | (np.abs(kind[:, 1]) < .8)); leaf = pelt.cKDTree(np.concatenate([s.V[sel], s.V[s.T[sel[s.T].all(1)]].mean(1)])); eared = (np.abs(kind).max(1) > 0)[s.T].any(1)
+    on_ear = np.abs(kind).max(1) > 0; near_ear, its = pelt.cKDTree(s.V[on_ear]), kind[on_ear]; ear_skin = pelt.BVHTree.FromPolygons(s.V.tolist(), s.T[on_ear[s.T].all(1)].tolist()); w['vu'] = lambda P: its[near_ear.query(P)[1]][:, :2].T   # how high in the ear (0 to 1) and from its inner edge (-1) to its outer one (1)
     ew = unit(way(w['ears']['face'])); opens = lambda P, N: N[:, 0] * np.sign(P[:, 0]) * ew[0] + N[:, 1] * ew[1] + N[:, 2] * ew[2] > .05   # does this side of the ear look the way it opens
     def mouth(P, N): f, z, x = at(P); return (f > J['Jaw'][0] + 2 * u) & (np.abs(z - line(f)) < 1.5 * u) & (np.abs(N[:, 2]) > .75) & (x < w.get('gape', 3.4))
     bare = lambda P: w['bare'](P, *at(P))
     def paint(P, N, ears=True):  # ears: the leaves that grow beside an ear do not take its colours
         c = w['coat'](P, N); m = mouth(P, N); f, z, x = at(P); c[m & (f < w.get('inner', 1e9))] = w.get('gum', (92, 40, 38)); edge = w.get('lipline', dict(half=.45 * u, back=(J['Jaw'][0] + 5 * u - .01, J['Jaw'][0] + 5 * u))); c = mix(c, (26, 20, 19), np.clip(1.1 - np.abs(z - line(f)) / edge['half'], 0, 1) * soft(f, *edge['back']) * ~(m & (f < w.get('inner', 1e9))) * w.get('lips', 1.)); c = mix(c, (24, 19, 17), eye.liner(P, **w['almond']) if 'almond' in w else np.clip((w.get('liner', 1.30) - eye.near(P)) / .28, 0, 1))
         if w.get('streak'): c = mix(c, (52, 42, 35), np.clip(1.2 - np.hypot((f - eye.f0 - 2.6) / 2.4, (z - eye.z0 + .9 + (f - eye.f0) * .18) / .55), 0, 1) * .8)
-        e = (leaf.query(P)[0] < w.get('leaf', .006)) & (w['earzone'](P) if 'earzone' in w else True) & ears; into = e & opens(P, N); c = mix(c, w['inside'], 1. * into); back = .85 * (e & ~into); c = mix(c, w['outside'], back); return w['tip'](P, c, 1. * e) if 'tip' in w else c
+        e = (leaf.query(P)[0] < w.get('leaf', .006)) & (w['earzone'](P) if 'earzone' in w else True) & ears; into = e & opens(P, N)
+        if 'earlook' in w:   # the ear's own colours: (P, colour so far, height, breadth, this side is the inner one, it is on the ear)
+            d, i = near_ear.query(P); on = np.zeros(len(P))
+            for k in np.flatnonzero((d < 1.6 * w.get('leaf', .006)) & ears).tolist(): h = ear_skin.find_nearest(P[k].tolist(), .0025 * u); on[k] = h[0] is not None and h[1] @ Vector(N[k].tolist()) > .5   # the skull beside the ear keeps its own colour
+            return w['earlook'](P, c, its[i, 0], its[i, 1], opens(P, N), on)
+        c = mix(c, w['inside'], 1. * into); back = .85 * (e & ~into); c = mix(c, w['outside'], back); return w['tip'](P, c, 1. * e) if 'tip' in w else c
     mid, nn = s.V[s.T].mean(1), s.N[s.T].mean(1); base = None if 'groom' in w else pelt.ground(s, paint, A.SIZE, lambda P: bare(P) | (eye.near(P) < 3) | (P[:, 1] < w['fine'])); 
     if 'groom' in w:   # every hair by itself in a picture of its own size, and the grain of the nose
         g = dict(w['groom']); n = g.pop('size'); base = pelt.ground(s, paint, n, lambda P: bare(P) | (eye.near(P) < 3) | (w['close'](P) if 'close' in w else False), 7); col, h, deep = pelt.groomed(s, paint, base, bare=lambda P: bare(P) | (eye.edge(P) < w.get('lash', .16)), length=g.pop('length', w['hair']), flow=w['flow'], **g)

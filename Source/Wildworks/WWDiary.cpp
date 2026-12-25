@@ -152,7 +152,7 @@ namespace
 			WWNote(TEXT("card %s, driver %s of %s, %.0f MB of its own, %s, laid out by %s"), *GRHIAdapterName, *GRHIAdapterUserDriverVersion, *GRHIAdapterDriverDate, double(T.DedicatedVideoMemory) / 1048576.,
 				GRHISupportsRayTracing ? TEXT("ray tracing") : TEXT("no ray tracing"), GDynamicRHI->GetName());
 			WWNote(TEXT("memory %.1f GB, free on the disk of the saves %.0f GB"), double(M.TotalPhysical) / 1073741824., double(Free) / 1073741824.);
-			WWNote(TEXT("the first picture, shaders on the way %d; a card's time of 0 below means that it is not told"), Shaders());
+			WWNote(TEXT("the first picture, shaders on the way %d; a card's time of 0 below means that it is not told"), WWDiary::Shaders());
 			bDiaryHeadDone = true;
 			FScopeLock Hold(&DiaryLock);
 			DiaryHead = DiaryAll.Num();

@@ -38,6 +38,40 @@ namespace WWLode
 		M->RegisterComponent();
 		return M;
 	}
+	// A robot of the big assembler: where it stands, its elbow and its wrist as they were baked, from its foot (x out, z up); how far the wrist is over the tip of
+	// the gripper; where that takes a part and where it sets it down; how far out it carries it and how high it lifts it, so that it comes past what stands round it
+	// (measured against the points of the cell, Art/blender/bigworks.py).
+	struct FGXRobot {FVector Foot;FVector2D Elbow,Wrist;double Tip;FVector From,To;double Reach,Lift;};
+	const FGXRobot Robots[]={{{-60,-88,56},{-12,118},{62,124},78,{-10,-74,75},{-44,0,88},68,24},{{58,-90,56},{-20,112},{56,136},30,{-1,-74,75.5},{34,0,82},77,34}};
+	const FVector2D Shoulder(8,62);
+	const TCHAR* const Joints[]={TEXT("Turret"),TEXT("Arm"),TEXT("Fore"),TEXT("Grip"),TEXT("Held")};
+	// The two take turns at the box: T 0 to 1 is one round of the first, the other is half a round behind. It lowers itself onto a part, carries it over, sets it down, waits, comes back.
+	static void Swing(FGXVisual& V,int32 Side,double T)
+	{
+		const auto& R=Robots[Side];
+		auto Way=[T](double A,double B){return FMath::SmoothStep(A,B,T);};
+		const FVector A=R.From-R.Foot,B=R.To-R.Foot;
+		const double Over=Way(.15,.35)-Way(.81,1),Up=1-Way(0,.06)+Way(.08,.16)-Way(.34,.43)+Way(.47,.56);
+		const double Yaw=FMath::Atan2(A.Y,A.X)+FMath::FindDeltaAngleRadians(FMath::Atan2(A.Y,A.X),FMath::Atan2(B.Y,B.X))*Over;
+		const double Out=A.Size2D()+(R.Reach-A.Size2D())*FMath::SmoothStep(0.,.25,Over)+(B.Size2D()-R.Reach)*FMath::SmoothStep(.65,1.,Over);
+		const FVector2D Hand(Out,FMath::Lerp(A.Z,B.Z,Over)+R.Lift*Up+R.Wrist.Y-R.Tip),D=Hand-Shoulder,Upper=R.Elbow-Shoulder,Lower=R.Wrist-R.Elbow;
+		const double L1=Upper.Size(),L2=Lower.Size(),L=D.Size();
+		const double Rise=FMath::Atan2(D.Y,D.X)+FMath::Acos(FMath::Clamp((L1*L1+L*L-L2*L2)/(2*L1*L),-1.,1.));
+		const FVector2D Bend=Shoulder+FVector2D(FMath::Cos(Rise),FMath::Sin(Rise))*L1;
+		const double Fore=FMath::Atan2(Hand.Y-Bend.Y,Hand.X-Bend.X);
+		const FQuat Round(FVector::ZAxisVector,Yaw);
+		auto Set=[&](int32 K,FVector2D At,double Turn)
+		{
+			if (auto* M=V.Lumps[Side*5+K].Get()) M->SetRelativeLocationAndRotation(R.Foot+Round.RotateVector(FVector(At.X,0,At.Y)),Round*FQuat(FVector::YAxisVector,-Turn));
+		};
+		Set(0,FVector2D(0,28),0);
+		Set(1,Shoulder,Rise-FMath::Atan2(Upper.Y,Upper.X));
+		Set(2,Bend,Fore-FMath::Atan2(Lower.Y,Lower.X));
+		Set(3,Hand,0);
+		Set(4,FVector2D(Hand.X,Hand.Y-R.Wrist.Y+R.Tip),0);
+		const bool Holds=T>.07&&T<.45;
+		if (auto* M=V.Lumps[Side*5+4].Get();M&&M->GetVisibleFlag()!=Holds) M->SetVisibility(Holds);
+	}
 	const FVector Ram(0,0,162),Guard(0,96,208),Melt(110,0,98),Mould(135,0,62),Bars(113,0,62.6); // where they rest, as Art/blender/bigworks.py cuts them off
 }
 
@@ -302,6 +336,13 @@ void UGenesisSession::Drill(float Dt)
 		WWPuff(C,U.Pos+FRotator(0,U.Yaw,0).RotateVector(FVector(Hole+FMath::FRandRange(-26.f,26.f),FMath::FRandRange(-26.f,26.f),24)),Dust,1.25f,2,.6f);
 	}
 }
+// Are the robots of the big assembler there, and the cell without them?
+bool UGenesisSession::Robotic()
+{
+	if (!Model("AssemblerBigCell")) return false;
+	for (const TCHAR* K:WWLode::Joints) for (const TCHAR* Side:{TEXT("A"),TEXT("B")}) if (!Model(FName(*FString::Printf(TEXT("Big%s%s"),K,Side)))) return false;
+	return true;
+}
 // The press and the smelter of real size: what moves on them while they work. Models that have not been brought in are left out, and the machine stands as it is.
 void UGenesisSession::DressWorks(const FGXUnit& U,FGXVisual& V)
 {
@@ -309,6 +350,14 @@ void UGenesisSession::DressWorks(const FGXUnit& U,FGXVisual& V)
 	auto Set=[&](TWeakObjectPtr<UStaticMeshComponent>& To,FName K,FVector At){if (auto* Mesh=Model(K)) To=Fix(V.Body.Get(),Mesh,FTransform(At));};
 	V.Lumps.Reset();
 	V.Drill=V.Ride=0;
+	if (U.Kind=="Assembler"&&Robotic())
+	{
+		V.Body->GetStaticMeshComponent()->SetStaticMesh(Model("AssemblerBigCell")); // the same without its two robots
+		V.Lumps.SetNum(10);
+		for (int32 I=0;I<10;I++) Set(V.Lumps[I],FName(*FString::Printf(TEXT("Big%s%s"),Joints[I%5],I<5?TEXT("A"):TEXT("B"))),FVector::ZeroVector);
+		V.Drill=FMath::Frac(U.Id*.37f); // no two in step
+		for (int32 I=0;I<2;I++) Swing(V,I,FMath::Frac(V.Drill+.5*I));
+	}
 	if (U.Kind=="Press") {Set(V.Turns,"PressRam",Ram);Set(V.Wheel,"PressGuard",Guard);}
 	if (Plant(U)) // the fans on the roof, the flywheel, the lid of the stack; the lamps that stand ready, that show it runs, and the beacon (RunGen, GenesisFactory.cpp)
 	{
@@ -367,7 +416,7 @@ void UGenesisSession::RunWorks(float Dt)
 	{
 		if (!Bodies.IsValidIndex(I)||!S->Units.IsValidIndex(I)) continue;
 		const auto& U=S->Units[I];
-		if (!U.Big||(U.Kind!="Press"&&U.Kind!="Smelter"&&!Plant(U))) continue;
+		if (!U.Big||(U.Kind!="Press"&&U.Kind!="Smelter"&&U.Kind!="Assembler"&&!Plant(U))) continue;
 		auto& V=Bodies[I];
 		if (Plant(U)) {RunGen(U,V,Dt);continue;}
 		const double Off=FVector::DistSquared(U.Pos,Eye);
@@ -377,6 +426,16 @@ void UGenesisSession::RunWorks(float Dt)
 		const auto* R=S->Recipe(U);
 		const float Pace=S->Pace(U)*U.Rich,Long=FMath::Max(.1f,R&&R->Time>0?R->Time:S->Def(U.Kind)->Seconds);
 		const bool Runs=U.Live&&U.Busy;
+		if (U.Kind=="Assembler") // its robots go round once in six seconds; without work they come to a stand where they are
+		{
+			if (V.Lumps.Num()<10) continue;
+			for (auto& M:V.Lumps) if (M.IsValid()&&bool(M->CastShadow)!=Near) M->SetCastShadow(Near);
+			V.Ride=FMath::FInterpConstantTo(V.Ride,Runs?1.f:0.f,Dt,1.6f);
+			if (V.Ride<=0) continue;
+			V.Drill=FMath::Frac(V.Drill+Dt*V.Ride*FMath::Clamp(Pace,.5f,2.f)/6);
+			for (int32 J=0;J<2;J++) Swing(V,J,FMath::Frac(V.Drill+.5*J));
+			continue;
+		}
 		const float T=Runs?FMath::Min(1.f,(U.Progress+Acc*Pace)/Long):0;
 		const float Quick=Runs?FMath::Max(6.f,18*Pace/Long):1.4f; // never a jump: when it stops, it goes back to its rest, and when it goes on, it catches up
 		if (U.Kind=="Press")
@@ -450,6 +509,40 @@ void UGenesisSession::LodeTest()
 	}
 	AddUnit("Press",Seat1+FVector(0,0,3000),0);
 	Expect(!S->Units.Last().Big,TEXT("a press of an older save stays small"));
+	AddUnit("Assembler",Seat1+FVector(0,0,3000),0,0,0,true);
+	if (auto& Robot=S->Units.Last();Robot.Big&&Robotic())
+	{
+		const FVector WasEye=C->Camera->GetComponentLocation();
+		C->Camera->SetWorldLocation(Robot.Pos);
+		S->Machines.AddUnique(S->Units.Num()-1);
+		Robot.Live=Robot.Busy=true;
+		double Loose=0,Miss[4]={9e9,9e9,9e9,9e9},Most=0;FVector Before[2];bool bAll=true;
+		for (int32 J=0;J<800;J++)
+		{
+			RunWorks(.01f);
+			for (int32 Side=0;Side<2;Side++)
+			{
+				const auto& R=Robots[Side];const auto& Of=Bodies.Last().Lumps;
+				auto At=[&](int32 K){return Of.IsValidIndex(Side*5+K)&&Of[Side*5+K].IsValid()?Of[Side*5+K]->GetRelativeLocation():FVector::ZeroVector;};
+				bAll&=Of.Num()==10&&Of[Side*5].IsValid();
+				Loose=FMath::Max3(Loose,FMath::Abs((At(2)-At(1)).Size()-(R.Elbow-Shoulder).Size()),FMath::Abs((At(3)-At(2)).Size()-(R.Wrist-R.Elbow).Size()));
+				const FVector Tip=At(3)-FVector(0,0,R.Wrist.Y-R.Tip);
+				Miss[Side*2]=FMath::Min(Miss[Side*2],(Tip-R.From).Size());Miss[Side*2+1]=FMath::Min(Miss[Side*2+1],(Tip-R.To).Size());
+				if (J>0) Most=FMath::Max(Most,(Tip-Before[Side]).Size());
+				Before[Side]=Tip;
+			}
+		}
+		Expect(bAll,TEXT("the big assembler has its two robots"));
+		Expect(Loose<.1,FString::Printf(TEXT("their joints hold together: %.2f cm apart at most"),Loose));
+		Expect(FMath::Max(FMath::Max(Miss[0],Miss[1]),FMath::Max(Miss[2],Miss[3]))<1,FString::Printf(TEXT("each reaches the box and its pallet: %.1f %.1f %.1f %.1f cm off"),Miss[0],Miss[1],Miss[2],Miss[3]));
+		Expect(Most<4,FString::Printf(TEXT("and none jumps: %.1f cm in a hundredth of a second at most"),Most));
+		Robot.Live=false;
+		for (int32 J=0;J<100;J++) RunWorks(.01f);
+		const float Stands=Bodies.Last().Drill;
+		for (int32 J=0;J<20;J++) RunWorks(.01f);
+		Expect(Bodies.Last().Drill==Stands,TEXT("without power they stand still"));
+		C->Camera->SetWorldLocation(WasEye);
+	}
 	while (S->Units.Num()>First) {Unit=S->Units.Num()-1;Remove();}
 	Building="Miner";Fault=NAME_None;Placement=Origin;
 	if (!DepositAt(Origin)) Expect(WhyNotHere().Contains(TEXT(" m"))||!CanMake(*S->Def("Miner")),TEXT("off the beds it says how far the nearest is: ")+WhyNotHere());

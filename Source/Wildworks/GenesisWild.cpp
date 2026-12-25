@@ -119,6 +119,16 @@ void UGenesisSession::MakeWay()
 {
 	// Only what stands inside a thing: a tree the player has built beside stays.
 	for (const auto& U:S->Units) if (U.Kind=="PlayerHouse") ClearWood(HouseMiddle(U.Pos,U.Yaw),HouseWide);
+	else if (const auto* Look=U.Big&&Large(U.Kind)?Models.Find(Shown(U.Kind)):nullptr;Look&&*Look&&FMath::Abs((*Look)->GetBounds().BoxExtent.X-(*Look)->GetBounds().BoxExtent.Y)>60)
+	{
+		// A long one: circles along it, so that what grows at its sides stays.
+		const auto Box=(*Look)->GetBounds();
+		const FRotator Lies(0,U.Yaw,0);
+		const bool bAlong=Box.BoxExtent.X>Box.BoxExtent.Y;
+		const double Wide=bAlong?Box.BoxExtent.Y:Box.BoxExtent.X,Ends=FMath::Abs(Box.BoxExtent.X-Box.BoxExtent.Y);
+		const int32 Steps=FMath::CeilToInt32(2*Ends/Wide);
+		for (int32 I=0;I<=Steps;I++) {const double Off=-Ends+2*Ends*I/Steps;ClearWood(U.Pos+Lies.RotateVector(FVector(Box.Origin.X+(bAlong?Off:0),Box.Origin.Y+(bAlong?0:Off),0)),Wide*1.3);}
+	}
 	else ClearWood(U.Pos,U.Kind=="Container"||(U.Big&&Large(U.Kind))?270:S->Def(U.Kind)->Power!=0||U.Kind=="Chest"||U.Kind=="Base"||U.Kind=="Floor"||U.Kind=="Bed"||U.Kind=="Bench"||U.Kind=="Kiln"?120:40);
 	for (int32 J=0;J<Lines.Num()&&J<S->Links.Num();J++)
 		if (UGenesisSave::Laid(S->Links[J].Kind)) for (int32 I=0;I<Lines[J].Path.Num();I+=2) ClearWood(Lines[J].Path[I],60);

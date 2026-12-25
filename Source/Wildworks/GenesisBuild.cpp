@@ -592,7 +592,7 @@ void UGenesisSession::LookAt()
 			Valid=Flat&&!Floor&&Deep>22&&Deep<115&&Level(Placement,Yaw,K,45);
 		}
 		else if(K=="Pump")Valid=Flat&&(Ground?Placement.Z<-120:PumpWater(Placement)&&Level(Placement,Yaw,K,26));
-		else if (Flat&&!Seat&&!Level(Placement,Yaw,Shape(K),Shape(K)!=K?22:K=="CableTower"?70:K=="TruckStop"||K=="Greenhouse"?35:K=="OilRig"?20:UGenesisSave::Crate(K)?22:13)) {Valid=false;if (Fault.IsNone()) Fault="Slope";} // a tower's foot goes deep, and a chest stands on skids
+		else if (Flat&&!Seat&&!Level(Placement,Yaw,Shape(K),Shape(K)!=K?Rests(Shape(K)):K=="CableTower"?70:K=="TruckStop"||K=="Greenhouse"?35:K=="OilRig"?20:UGenesisSave::Crate(K)?22:13)) {Valid=false;if (Fault.IsNone()) Fault="Slope";} // a tower's foot goes deep, and a chest stands on skids
 		if (!Seat&&(K=="Miner"||K=="OilRig"||K=="Pump"||K=="Forester")) {Valid&=Flat;if (Floor) Fault="Deck";} // these reach into the ground: a deck is in the way
 		if (K=="Forester") Valid&=Grove(Placement)>=GroveFirs;
 		if (K=="Miner")

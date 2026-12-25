@@ -256,7 +256,7 @@ void UGenesisSession::CampTick(float Dt)
 	}
 	// dev: -gxcampview=N sets a scene for -wwshot: 1 the camp things in front of the player, 2 the oil seep, 3 the running observatory,
 	// 4 a line from ore to plates, 5 a deck with its ramp and a lifted belt, 6 pumps, pipes and plants, 7 the other machines, 8 a house and the grid, 9 a belt that needs a lift, 10 a sorter, drones, a trap and a roast, 11-14 the places, 15-18 the rich beds, 19-22 the four farther places, 23 water on two levels and what comes after the end,
-	// 24 the line from ore to plates with the big machines, on the flattest bed of iron. -gxcut=seconds takes its wire from the wind to the pole away so long after.
+	// 24 the line from ore to plates with the big machines, on the flattest bed of iron, 25 there the large generator, fed by a pipe. -gxcut=seconds takes its wire from the wind to the pole away so long after.
 	static double WireAt=0;static int32 CutFrom=0,CutTo=0;
 	if(WireAt>0&&C->GetWorld()->GetTimeSeconds()>WireAt)
 	{
@@ -352,7 +352,7 @@ void UGenesisSession::CampTick(float Dt)
 				Tie(Fus,Pump);Tie(Fus,Boost1);Tie(Fus,Syn);Tie(Pump,Boost1,"Pipe");Tie(Boost1,High,"Pipe");Tie(Low,Fus,"Pipe");
 				Eye=FVector(300,-1500,0);To=FVector(700,200,250);
 			}
-			if(View==24)
+			if(View==24||View==25) // the flattest bed of iron and the way the line runs from it
 			{
 				const bool bFree=FParse::Param(FCommandLine::Get(),TEXT("wwmannequin")); // pictures anyone may look at: not on the ground of the vale, nor where it runs out
 				double Flat=1e9;
@@ -368,6 +368,18 @@ void UGenesisSession::CampTick(float Dt)
 					if(bFree&&FMath::Max(FMath::Abs(L.Seat.X-6000),FMath::Abs(L.Seat.Y-12000))<34500)High+=1e6;
 					if(High-Low<Flat){Flat=High-Low;From0=L.Seat;Along=15.f*Way;}
 				}
+				UE_LOG(LogTemp,Display,TEXT("GENESIS VIEW the line begins at %s, runs to %.0f degrees, the ground under it differs by %.0f cm"),*From0.ToCompactString(),Along,Flat);
+			}
+			if(View==25)
+			{
+				// Fuel out of a tank into the generator at its real size, and what it drives.
+				const int32 Box=Put("Tank",500,0),Gen=Put("FuelGen",1500,0,0,0,true),Pole=Put("Pole",1500,480),Melt=Put("Smelter",2400,0,0,0,true),Lamp=Put("Lamp",1950,420);
+				Give(Box,"Fuel",200);Give(Gen,"Fuel",20);Give(Melt,"IronOre",40);
+				Tie(Box,Gen,"Pipe");Tie(Gen,Pole);Tie(Pole,Melt);Tie(Pole,Lamp);
+				Eye=FVector(900,-1300,0);To=FVector(1500,0,170);
+			}
+			if(View==24)
+			{
 				const int32 Mine=Put("Miner",0,0,0,0,true),Melt=Put("Smelter",1000,0,0,0,true),Press=Put("Press",1700,0,0,0,true),Box=Put("Container",2500,0),Pole=Put("Pole",1350,420);
 				const int32 Wind1=Put("Windmill",100,1500),Wind2=Put("Windmill",1350,1700),Wind3=Put("Windmill",2600,1500);
 				S->Units[S->Index[Mine]].Ore="IronOre";
@@ -375,7 +387,6 @@ void UGenesisSession::CampTick(float Dt)
 				Tie(Mine,Melt,"Belt");Tie(Melt,Press,"Belt");Tie(Press,Box,"Belt");
 				if(double After=0;FParse::Value(FCommandLine::Get(),TEXT("gxcut="),After)){WireAt=C->GetWorld()->GetTimeSeconds()+After;CutFrom=Wind2;CutTo=Pole;}
 				Eye=FVector(1250,-1900,0);To=FVector(1250,0,150);
-				UE_LOG(LogTemp,Display,TEXT("GENESIS VIEW the line begins at %s, runs to %.0f degrees, the ground under it differs by %.0f cm"),*From0.ToCompactString(),Along,Flat);
 			}
 			// 11 to 14: the crew's places. 15 to 18: the rich beds.
 			const auto& Spots=View>14&&View<19?S->Outer:S->Places;

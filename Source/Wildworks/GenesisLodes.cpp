@@ -55,9 +55,17 @@ FName UGenesisSession::Shown(FName K) const
 // The machines of a factory at their real size, as soon as their models are there. What stands in an older save keeps its small body and its belts.
 const UGenesisSession::FGXLarge* UGenesisSession::Large(FName K)
 {
-	static const FGXLarge List[]={{"Smelter","SmelterBig",150,FVector(-54,186,112),FVector(-108,-142,560)},{"Assembler","AssemblerBig",150,FVector(-54,186,112),FVector::ZeroVector},{"Press","PressBig",68,FVector(-54,148,66),FVector::ZeroVector}};
+	static const FGXLarge List[]={{"Smelter","SmelterBig",150,FVector(-54,186,112),FVector(-108,-142,560)},{"Assembler","AssemblerBig",150,FVector(-54,186,112),FVector::ZeroVector},{"Press","PressBig",68,FVector(-54,148,66),FVector::ZeroVector},
+		{"FuelGen","FuelGenBig",404,FVector(0,205,112),FVector(296,-58,452),1.6f}};
 	for (const auto& L:List) if (L.Kind==K) return &L;
 	return nullptr;
+}
+// The foundation of a longer one goes deeper.
+double UGenesisSession::Rests(FName Look) const
+{
+	const auto* M=Models.Find(Look);
+	const double Long=M&&*M?FMath::Max((*M)->GetBounds().BoxExtent.X,(*M)->GetBounds().BoxExtent.Y):0;
+	return Long>450?80:Long>250?45:22;
 }
 // ---- the beds
 // Lies the ground here well enough? Then how the bed lies on it: half as steep as the ground, since the miner on it stands upright.

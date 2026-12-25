@@ -287,7 +287,7 @@ void UGenesisSession::Hum(float Dt)
 		if (const double D=FVector::DistSquared(U.Pos,Ear);T&&D<Reach)
 		{
 			if (U.Big&&U.Kind=="Press"&&bBlows) {List.Add({Rank(U.Id,D),U.Id,"LoopPump",.3f,U.Pos+FVector(0,0,300)});continue;} // its oil pump; its blows come with its ram (RunWorks)
-			if (!U.Big||U.Kind!="Miner"||!Sounds.Contains("LoopDrill")) {List.Add({Rank(U.Id,D),U.Id,T->Sound,T->Loud,U.Pos+FVector(0,0,T->Flue.Z>400?T->Flue.Z:100)});continue;}
+			if (!U.Big||U.Kind!="Miner"||!Sounds.Contains("LoopDrill")) {List.Add({Rank(U.Id,D),U.Id,T->Sound,T->Loud,U.Pos+FVector(0,0,T->Flue.Z>400?T->Flue.Z:U.Big?150:100)});continue;}
 			// The big miner is heard twice: its auger in the rock, and the crusher that the stones fall into. No more than three of them.
 			const FRotator Face(0,U.Yaw,0);
 			Drills.Add({Rank(U.Id,D),U.Id,"LoopDrill",.75f,U.Pos+Face.RotateVector(FVector(-20,0,40))});
@@ -377,7 +377,7 @@ void UGenesisSession::Smoke()
 		const auto* Tall=U.Big?Large(U.Kind):nullptr;
 		const FVector At=U.Pos+(T?FRotator(0,U.Yaw,0).RotateVector(Tall?Tall->Flue:T->Flue):FVector(0,0,U.Kind=="Kiln"?150:85));
 		const FLinearColor Tint=!T?FLinearColor(.5f,.5f,.5f,.05f):U.Clean>0?FLinearColor(.7f,.74f,.8f,.14f):U.Kind=="CoalGen"?FLinearColor(.06f,.065f,.075f,.6f):U.Kind=="Refinery"?FLinearColor(.66f,.7f,.76f,.32f):FLinearColor(.2f,.22f,.25f,.42f); // a little blue: the low sun turned it red
-		WWPuff(Bodies[Lit[N].Value].Body.Get(),At,Tint,T?T->Puff:.8f,1,85+15*Gust);
+		WWPuff(Bodies[Lit[N].Value].Body.Get(),At,Tint,T?T->Puff*(Tall?Tall->Thick:1):.8f,1,85+15*Gust);
 	}
 }
 

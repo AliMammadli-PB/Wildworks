@@ -181,7 +181,8 @@ public:
 	bool Lode(const AActor* A) const;
 	FName Shape(FName K,bool bBig=true); // the model of a kind as it is built now
 	FName Shown(FName K) const; // the same, where nothing may be brought in
-	struct FGXLarge{FName Kind,Look;double Mouth;FVector Sock,Flue;}; // Mouth: from the middle to where a belt goes in and out; Sock: where its wire is plugged in; Flue: where its smoke comes out
+	struct FGXLarge{FName Kind,Look;double Mouth;FVector Sock,Flue;float Thick=1;}; // Mouth: from the middle to where a belt goes in and out; Sock: where its wire is plugged in; Flue: where its smoke comes out; Thick: how much more of it than from the small one
+	double Rests(FName Look) const; // how far the ground may fall away under the corners of a machine at its real size
 	static const FGXLarge* Large(FName K);
 	void DressMiner(const FGXUnit& U,FGXVisual& V);
 	void Drill(float Dt);

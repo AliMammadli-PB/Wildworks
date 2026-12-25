@@ -18,7 +18,7 @@ def lamp(t, on, off, seed): # a tube that starts: two flashes, then it stays
     if t < on or t > off: return .0
     d = t - on; return 1. if d > .34 else (.8 if d < .05 or .13 < d < .2 else .08)
 # the camera: time, eye, what it looks at (metres)
-WAY = [(0., (13.0, -9.6, 1.9), (.9, -.2, 2.35)), (3.7, (11.0, -9.6, 1.95), (1.2, -.2, 2.55)), (6.2, (5.2, -5.9, 2.0), (1.7, .1, 1.75)), (8., (1.9, -4.3, 1.95), (1.4, .1, 1.5)), (10., (-1.2, -4.3, 1.95), (-.6, -.7, 1.75)), (12.2, (-5.6, -6.4, 2.6), (-1.7, -.9, 1.8)), (14.4, (-8.0, -9.0, 4.6), (-.3, -.2, 2.5)), (18., (-5.6, -10.6, 5.2), (.1, 0., 2.45))]
+WAY = [(0., (13.0, -9.6, 1.9), (.9, -.2, 2.35)), (3.7, (11.0, -9.6, 1.95), (1.2, -.2, 2.55)), (6.2, (5.2, -5.9, 2.0), (1.7, .1, 1.75)), (8., (1.9, -4.3, 1.95), (1.4, .1, 1.5)), (10., (-1.2, -4.3, 1.95), (-.6, -.7, 1.75)), (12.2, (-5.6, -6.4, 2.2), (-1.7, -.9, 1.8)), (14.4, (-8.0, -9.0, 2.7), (-.3, -.2, 2.35)), (18., (-5.6, -10.6, 2.9), (.1, 0., 2.4))]
 def way(t, k): # an even curve through them
     i = max(0, min(len(WAY) - 2, sum(w[0] <= t for w in WAY) - 1)); a, b = WAY[i], WAY[i + 1]; h = b[0] - a[0]; u = (t - a[0]) / h; out = []
     for j in range(3):
@@ -26,7 +26,7 @@ def way(t, k): # an even curve through them
         p, q, m, n = a[k][j], b[k][j], slope(i) * h, slope(i + 1) * h; out.append(p * (1 + 2 * u) * (1 - u) ** 2 + m * u * (1 - u) ** 2 + q * u * u * (3 - 2 * u) + n * u * u * (u - 1))
     return out
 
-CARD, BAY = (6., 9.), 48   # how bright the two cards are, and each tube over the engine (watts)
+CARD, BAY = (6., 9., 7.), 30   # how bright the two cards are, and each tube over the engine (watts)
 def main():
     import bpy
     from mathutils import Vector
@@ -46,7 +46,7 @@ def main():
             if k: q = t.nodes.new('ShaderNodeMath'); q.operation = 'MULTIPLY'; l(k, q.inputs[0]); l(c.outputs[0], q.inputs[1]); k = q.outputs[0]
             else: k = c.outputs[0]
         q = t.nodes.new('ShaderNodeMath'); q.operation = 'MULTIPLY'; l(k, q.inputs[0]); q.inputs[1].default_value = power; e = t.nodes.new('ShaderNodeEmission'); e.inputs[0].default_value = (*tint, 1); l(q.outputs[0], e.inputs[1]); u = t.nodes.new('ShaderNodeOutputMaterial'); l(e.outputs[0], u.inputs[0]); me.materials.append(m)
-    card_('LGT_Card_Side', (-24., -13.), (9., -16.), 0., 11., CARD[0], (1., .96, .91)); card_('LGT_Card_End', (15., -1.), (10., 17.), 0., 11., CARD[1], (.88, .94, 1.))
+    card_('LGT_Card_Side', (-24., -13.), (9., -16.), 0., 11., CARD[0], (1., .96, .91)); card_('LGT_Card_End', (15., -1.), (10., 17.), 0., 11., CARD[1], (.88, .94, 1.)); card_('LGT_Card_Return', (2., -19.), (28., -11.), 0., 11., CARD[2], (1., .96, .91))   # the last one for the way back, from the tank's end
     bay = [lamp_(f'LGT_Bay_{i}', (1.46, y, 2.74), (1.46, y + (.25 if y < 0 else 0), 0), (2., .16), 0, (.96, .98, 1.)) for i, y in enumerate((-.44, .22, .84))]   # what its three tubes give: the engine stands in light
     O = bpy.data.objects; glow = {}
     for k in ('Ready', 'Run', 'Beacon'): # each group of lights has a switch of its own
@@ -67,7 +67,7 @@ def main():
         O['Wheel'].rotation_euler.x = turn['Wheel']; O['FanA'].rotation_euler.z = turn['Fan']; O['FanB'].rotation_euler.z = turn['Fan'] + .4
         want = 0. if t < WHEN['fire'] else min(1., v * 1.15) * (.92 + .05 * sin(2 * pi * 7.3 * t) + .035 * sin(2 * pi * 11.9 * t + 1)); flap += (want - flap) * .55; O['Flap'].rotation_euler.y = 1.02 * flap
         [O[k].keyframe_insert('rotation_euler', frame=f) for k in ('Wheel', 'FanA', 'FanB', 'Flap')]
-        light = dict(Ready=3.4 * lamp(t, WHEN['ready'], 99, 1), Run=5. * lamp(t, WHEN['run'], WHEN['dark'], 2), Beacon=(.2 + 7. * max(0., sin(2 * pi * 1.1 * (t - WHEN['warn']))) ** 3) if WHEN['warn'] < t < WHEN['still'] else .05)
+        light = dict(Ready=3.4 * lamp(t, WHEN['ready'], 99, 1), Run=3.4 * lamp(t, WHEN['run'], WHEN['dark'], 2), Beacon=(.2 + 7. * max(0., sin(2 * pi * 1.1 * (t - WHEN['warn']))) ** 3) if WHEN['warn'] < t < WHEN['still'] else .05)
         for k, a in light.items(): glow[k]['Emission Strength'].default_value = a; glow[k]['Emission Strength'].keyframe_insert('default_value', frame=f)
         for o in bay: o.data.energy = BAY * lamp(t, WHEN['run'], WHEN['dark'], 2); o.data.keyframe_insert('energy', frame=f)
         eye, to = Vector(way(t, 1)), Vector(way(t, 2)); eye += Vector((sin(t * 1.3) * .010, sin(t * 1.7 + 1) * .008, sin(t * 2.1 + 2) * .007)); look = (to - eye).to_track_quat('-Z', 'Y'); cam.location = eye; cam.data.dof.focus_distance = max(2.2, (to - eye).length - .8); cam.data.dof.keyframe_insert('focus_distance', frame=f); cam.rotation_quaternion = look; cam.keyframe_insert('location', frame=f); cam.keyframe_insert('rotation_quaternion', frame=f)

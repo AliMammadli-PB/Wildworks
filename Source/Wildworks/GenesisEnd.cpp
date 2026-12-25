@@ -4,6 +4,7 @@
 // with the one made before the core, the story has four endings. All of it is in S->Milestones, in this order: LampMended, TestFlash, ClearPass, LampLit,
 // Relay, Tracks, Answered, Live, Friends, then Left or Stayed, and End1 to End4. It belongs to the world, not to a player.
 #include "GenesisSession.h"
+#include "GenesisCoop.h"
 #include "WWCharacter.h"
 #include "GenesisPaint.h"
 #include "WWInventoryComponent.h"
@@ -212,7 +213,7 @@ void UGenesisSession::EndUse(int32 What)
 		default: break;
 	}
 }
-// With them, or here: until it is dark, and then the film.
+// With them, or here: until it is dark, and then the film. With two, both have picked the same (FGXCoop::Agree).
 void UGenesisSession::Depart(bool bLeave)
 {
 	auto& M=S->Milestones;
@@ -228,7 +229,7 @@ bool UGenesisSession::ShoreKey(int32 Key)
 	const int32 Choices=S->Seen.Contains("WaitSaid")?2:3;
 	if (bSure)
 	{
-		if (Key==1||Key==9) {if (SureFor<=0) {bShore=bSure=false;Depart(Sure==0);}}
+		if (Key==1||Key==9) {if (SureFor<=0) {bShore=bSure=false;if (FGXCoop::Get().Agree("Boat",Sure==1)) Depart(Sure==0);}}
 		else if (Key==2||Key==10||Key==15) {bSure=false;C->Sound(C->UiBack,.4f);}
 	}
 	else if (Key==11||Key==12) {Sure=(Sure+(Key==11?Choices-1:1))%Choices;C->Sound(C->UiMove,.3f);}

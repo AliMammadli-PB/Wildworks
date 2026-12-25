@@ -47,8 +47,10 @@ FLinearColor DepositTint(FName Item)
 #define GX(A,E,T) Tr(TEXT(A),TEXT(E),TEXT(T))
 void UGenesisSession::Click(float X,float Y,float W)
 {
+	if(Faint>0)return;
 	if(C->bOwuiOpen||!WWKeyWait.IsNone())return;
 	if((Title||C->bMenu)&&TapClick(X,Y))return;
+	if(bLobby){LobbyClick(X,Y,W);return;}
 	if(Title && !C->bMenu){TitleClick(X,Y,W);return;}
 	if(bSlots){SlotClick(X,Y,W);return;}
 	if(Dead>0){DeadClick(X,Y,W);return;}
@@ -175,6 +177,8 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
 	if(SnapTick())return;
 	if(Title||C->bMenu)Taps.Reset();
 	if(Title&&C->bMenu)bSettings=true;
+	if(!Title&&!C->bMenu)bLobby=false;
+	if(bLobby){DrawLobby(H,W,K);return;}
 	if(bSlots){DrawSlots(H,W,K);return;}
 	if(C->bMenu){if(bSettings)DrawSettings(H,W,K);else DrawPause(H,W,K);return;}
 	if(Title){DrawTitle(H,W,K);return;}
@@ -353,6 +357,7 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
     H.DrawRect(GXC::Red,(W/2-58)*K,663*K,116*K,3*K);
     H.Middle(C->Inventory->CountOf(Kind)+Lies>ItemMost?GX("Bundan artıq götürmək olmur","You cannot carry more of it","Bundan fazlası taşınmaz"):GX("Çanta doludur","The pack is full","Çanta dolu"),W/2,672,GXC::Red,1.f);
    }
+			if (Kind=="Bag") if (const auto* Left=S->Drops.FindByPredicate([&](const FGXUnit& U){return U.Id==-Items[Pickup].Id;})) H.Middle(WhoseBag(*Left),W/2,572,GXC::Text,.95f);
   }
 		else if(Station.IsValid()&&Focus.Get()==Station.Get())Msg=TEXT("E    /    ")+(!bCoreAsk()||S->Milestones.Contains("Genesis")?Name("Station"):!S->Seen.Contains("Confession")?GX("Cihazları dinlə","Listen to the instruments","Cihazları dinle"):!CoreFull()?GX("Nüvəyə hissələri ver","Give parts to the core","Çekirdeğe parça ver")+[&]{FString R;for(const auto& N:CoreNeeds())R+=FString::Printf(TEXT("    %s %d/%d"),*Name(N.Item),WWStacks::Count(S->Core,N.Item),N.Count);return R;}():GX("GENESIS-i işə sal","Start GENESIS","GENESIS'i başlat"));
 		else if(!NoteOf(Focus.Get()).IsNone())Msg=bNote?FString():WWKeyName(WWKey("Take"))+(NoteOf(Focus.Get())=="chart"?GX("    /    Xəritəyə bax","    /    Look at the chart","    /    Haritaya bak"):GX("    /    Qeydi oxu","    /    Read the note","    /    Notu oku"));
@@ -579,6 +584,7 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
 			if(X+Wide<W-20)for(int I=0;I<5;I++){X+=P.Cap(Keys[I],X,1010)+10;X+=P.Write(Labels[I],X,1010,18,Text)+30;}
 		}
 	}
+	DrawCoop(H,W,K);
 	if(EraShow>0&&Finale<=0&&!C->bBuild)DrawEra(H,W,K);
 	else if(SideShow>0&&Finale<=0&&!C->bBuild)DrawSide(H,W,K);
 	if(Finale>0)

@@ -2,11 +2,12 @@
 #include "WWSound.h"
 #include "ShaderCompiler.h"
 #include "WWText.h"
+#include "GenesisCoop.h"
+#include "WWTalk.h"
 #include "Components/AudioComponent.h"
 #include "Engine/Engine.h"
 #include "UObject/UObjectIterator.h"
 #include "Kismet/KismetSystemLibrary.h"
-#include "Kismet/GameplayStatics.h"
 #include "Misc/App.h"
 #include "Misc/PackageName.h"
 #include "Misc/ScopeExit.h"
@@ -414,7 +415,7 @@ const TArray<FWWKey>& WWKeys()
 		{ "Strike", TEXT("Use the tool"), EKeys::LeftMouseButton }, { "Take", TEXT("Take and use"), EKeys::E }, { "Tool", TEXT("Change tool"), EKeys::Q }, { "Lamp", TEXT("Lantern"), EKeys::L },
 		{ "Pack", TEXT("Pack and crafting"), EKeys::Tab }, { "Build", TEXT("Build menu"), EKeys::B }, { "Turn", TEXT("Turn what you build"), EKeys::R }, { "Undo", TEXT("Take down"), EKeys::X },
 		{ "Drop", TEXT("Drop"), EKeys::G }, { "Suit", TEXT("Suit"), EKeys::V }, { "Pocket", TEXT("Take down from afar, next pocket"), EKeys::F }, { "Page", TEXT("Next page and compass"), EKeys::C }, { "Seek", TEXT("Choose what to seek"), EKeys::LeftAlt },
-		{ "Eat", TEXT("Eat"), EKeys::H }, { "Copy", TEXT("Copy part of the factory"), EKeys::Z }, { "Ledger", TEXT("Factory window"), EKeys::P }, { "Map", TEXT("Paper map"), EKeys::M }, { "Save", TEXT("Save the game"), EKeys::F5 }, { "Rate", TEXT("Show FPS"), EKeys::F6 }, { "Photo", TEXT("Photo mode"), EKeys::F7 }, { "Report", TEXT("Report a bug"), EKeys::F8 } };
+		{ "Eat", TEXT("Eat"), EKeys::H }, { "Copy", TEXT("Copy part of the factory"), EKeys::Z }, { "Ledger", TEXT("Factory window"), EKeys::P }, { "Map", TEXT("Paper map"), EKeys::M }, { "Save", TEXT("Save the game"), EKeys::F5 }, { "Rate", TEXT("Show FPS"), EKeys::F6 }, { "Photo", TEXT("Photo mode"), EKeys::F7 }, { "Talk", TEXT("Talk to the friend"), EKeys::T }, { "Report", TEXT("Report a bug"), EKeys::F8 } };
 	return Keys;
 }
 FName WWKeyWait;
@@ -438,7 +439,7 @@ FString WWKeyName(const FKey& Key)
 bool WWBind(FName Id, const FKey& Key)
 {
 	// The menus themselves stand on these, so no action can take them.
-	static const FKey Kept[] = { EKeys::Escape, EKeys::F10, EKeys::Enter, EKeys::Up, EKeys::Down, EKeys::Left, EKeys::Right, EKeys::RightMouseButton, EKeys::MouseScrollUp, EKeys::MouseScrollDown,
+	static const FKey Kept[] = { EKeys::Escape, EKeys::F10, EKeys::Enter, EKeys::Up, EKeys::Down, EKeys::Left, EKeys::Right, EKeys::RightMouseButton, EKeys::MiddleMouseButton, EKeys::MouseScrollUp, EKeys::MouseScrollDown,
 		EKeys::One, EKeys::Two, EKeys::Three, EKeys::Four, EKeys::Five, EKeys::Six, EKeys::Seven, EKeys::Eight };
 	if (!Key.IsValid() || Key.IsAnalog() || Key.IsGamepadKey() || Key.IsTouch() || Key == EKeys::AnyKey) return false;
 	for (const FKey& K : Kept) if (K == Key) return false;
@@ -577,6 +578,19 @@ bool UWWUserSettings::Recorded(int32 Tongue)
 	return Has.IsValidIndex(Tongue) && Has[Tongue];
 }
 int32 UWWUserSettings::SpokenIn() const { return Recorded(VoiceLanguage) ? VoiceLanguage : VoiceLanguage < 0 && Recorded(Language) ? Language : 1; }
+FString UWWUserSettings::Clean(const FString& Name)
+{
+	FString Out;
+	for (const TCHAR T : Name) if (FChar::IsAlnum(T) || T > 160 || T == ' ' || T == '-' || T == '_') Out += T;
+	Out = Out.TrimStartAndEnd().Left(16);
+	return Out.IsEmpty() ? WWT(TEXT("Player")) : Out;
+}
+FString UWWUserSettings::Nick() const { return Clean(Nickname); }
+const FString& UWWUserSettings::PersonKey()
+{
+	if (CoopKey.IsEmpty()) { CoopKey = FGuid::NewGuid().ToString(); SaveSettings(); }
+	return CoopKey;
+}
 
 const TArray<FWWSettingRow>& WWSettingRows()
 {
@@ -738,6 +752,16 @@ const TArray<FWWSettingRow>& WWSettingRows()
 	Add(TEXT("Ali talks"), [S] { static const TCHAR* Much[] = { TEXT("Off"), TEXT("only what helps"), TEXT("normal"), TEXT("much") }; return WWT(Much[FMath::Clamp(S()->SelfTalk, 0, 3)]); },
 		[S, Saved](int32 D) { S()->SelfTalk = Wrap(S()->SelfTalk + D, 4); Saved(); });
 	OnOffRow(TEXT("Swearing"), &UWWUserSettings::bRude);
+	// Who plays together is on a page of its own (GenesisLobby.cpp); here is only how one is heard and seen.
+	Head(TEXT("CO-OP"));
+	Add(TEXT("Your jacket, as the friend sees it"), [S] { static const TCHAR* Names[] = { TEXT("green"), TEXT("red"), TEXT("yellow"), TEXT("grey"), TEXT("brown"), TEXT("purple") }; return WWT(Names[FMath::Clamp(S()->Jacket, 0, 5)]); },
+		[S, Saved](int32 D) { S()->Jacket = (FMath::Clamp(S()->Jacket, 0, 5) + (D < 0 ? 5 : 1)) % 6; Saved(); }); // seen from the next time the two come together
+	Add(TEXT("Talking"), [S] { static const TCHAR* Names[] = { TEXT("while the key is held"), TEXT("microphone always open"), TEXT("Off") }; return WWT(Names[FMath::Clamp(S()->TalkMode, 0, 2)]); },
+		[S, Saved](int32 D) { S()->TalkMode = Wrap(S()->TalkMode + D, 3); Saved(); });
+	Add(TEXT("Your microphone"), [S] { return FString::Printf(TEXT("%d %%"), FMath::RoundToInt(S()->TalkVolume * 200)); }, [S, Saved](int32 D) { S()->TalkVolume = FMath::Clamp(S()->TalkVolume + D * .05f, .05f, 1.f); Saved(); });
+	Add(TEXT("The friend's voice"), [S] { return FString::Printf(TEXT("%d %%"), FMath::RoundToInt(S()->FriendVolume * 100)); }, [S, Saved](int32 D) { S()->FriendVolume = FMath::Clamp(S()->FriendVolume + D * .05f, 0.f, 1.f); Saved(); });
+	Add(TEXT("Hear yourself"), [] { return FWWTalk::Get().bTest && FWWTalk::Get().bDeaf ? WWT(TEXT("no microphone found")) : OnOff(FWWTalk::Get().bTest); }, [](int32) { FWWTalk::Get().bTest = !FWWTalk::Get().bTest; FGXCoop::Get().Watch(); });
+	Rows.Last().Switch = [] { return FWWTalk::Get().bTest && !FWWTalk::Get().bDeaf; };
 	// One page for the mouse and every key. A key that is in none of the lists comes under the last heading.
 	Head(TEXT("CONTROLS"));
 	Group(TEXT("Mouse"));
@@ -777,6 +801,8 @@ const TArray<FWWSettingRow>& WWSettingRows()
 	const struct FBar { const TCHAR* Label; float UWWUserSettings::* Of; } Bars[] = { { TEXT("Volume"), &UWWUserSettings::MasterVolume }, { TEXT("Game sounds"), &UWWUserSettings::EffectVolume }, { TEXT("Background: nature"), &UWWUserSettings::NatureVolume },
 		{ TEXT("Music"), &UWWUserSettings::MusicVolume }, { TEXT("Voices: radio, friends"), &UWWUserSettings::VoiceVolume }, { TEXT("Ali's voice"), &UWWUserSettings::SelfVolume } };
 	for (const auto& Bar : Bars) Range(Bar.Label, [S, Of = Bar.Of] { return S()->*Of; }, [S, Of = Bar.Of](float F) { S()->*Of = FMath::RoundToFloat(F * 20.f) / 20.f; S()->Loud(); });
+	Range(TEXT("Your microphone"), [S] { return S()->TalkVolume; }, [S](float F) { S()->TalkVolume = FMath::Max(.05f, FMath::RoundToFloat(F * 20.f) / 20.f); });
+	Range(TEXT("The friend's voice"), [S] { return S()->FriendVolume; }, [S](float F) { S()->FriendVolume = FMath::RoundToFloat(F * 20.f) / 20.f; });
 	Range(TEXT("Brightness"), [S] { return S()->Brightness; }, [S](float F) { S()->Brightness = FMath::RoundToFloat(F * 20.f) / 20.f; S()->Shine(); });
 	Describe(Rows);
 	return Rows;

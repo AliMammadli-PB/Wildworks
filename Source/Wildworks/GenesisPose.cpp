@@ -11,6 +11,7 @@
 #include "WWSound.h"
 #include "WWIsland.h"
 #include "WWStream.h"
+#include "WWTalk.h"
 #include "WWGameState.h"
 #include "WWResourceNode.h"
 #include "Kismet/KismetMaterialLibrary.h"
@@ -146,6 +147,13 @@ FVector UGenesisSession::BladeFlat() const
 {
 	const FQuat Frame=StanceAt(HoldOf(AxeWays[AxeWay]),.57f).Frame;
 	return C->Camera->GetComponentQuat().RotateVector(Frame.GetAxisY());
+}
+// How a tool lies in a hand that is closed round it: in the frame of the grip, X along the fingers and Z out of the fist.
+FTransform GXInHand(FName Tool)
+{
+	const FGXHold& Hold=HoldOf(Tool);
+	const FTransform Hand(FQuat(FVector::UpVector,FMath::DegreesToRadians(Hold.Keys[0].RollR))*FRotator(Hold.Slant,0,0).Quaternion());
+	return FTransform(FRotator(0,Hold.Yaw,0).Quaternion(),-FVector(Hold.Centre.X*Hold.Width,Hold.Centre.Y*Hold.Width,Hold.Keys[0].Upper),FVector(Hold.Width,Hold.Width,1)).GetRelativeTransform(Hand);
 }
 void UGenesisSession::MakeRig()
 {
@@ -939,7 +947,7 @@ void UGenesisSession::WeatherTick(float Dt)
 	if(auto& View=C->Camera->PostProcessSettings;Slot==TEXT("Genesis_FirVale")&&View.bOverride_ColorSaturation)View.ColorSaturation=FVector4(1,1,1,.92f*Here(.85f,.9f,.8f,1.08f)*(1-(Murk>0?.18f:.05f)*Murk)); // WWGameState sets the .92 and leaves it
 	if(Soil){Soil->SetScalarParameterValue("Dryness",1-Wet*.76f);Soil->SetScalarParameterValue("SoilTint",.91f-.45f*Wet);}
 	if(Needle)Needle->SetScalarParameterValue("WindIntensity",Blow*4.8f);
-	WWHush=FMath::FInterpTo(WWHush,(Radio&&Radio->IsPlaying())||(NoteVoice&&NoteVoice->IsPlaying())?.35f:1.f,Dt,4.f);
+	WWHush=FMath::FInterpTo(WWHush,(Radio&&Radio->IsPlaying())||(NoteVoice&&NoteVoice->IsPlaying())||FWWTalk::Get().Heard()?.35f:1.f,Dt,4.f);
 	WWDuck=WWHush*FMath::Max(.002f,WWNature); // never nought: a loop at nought ends
 	if(WindLoop) WindLoop->SetVolumeMultiplier(WWDuck*(Covered?Hush*.1f:.42f)*Blow);
 	if(Rains.Num()==4) // a drizzle, rain, a downpour, and all of it on the roof overhead

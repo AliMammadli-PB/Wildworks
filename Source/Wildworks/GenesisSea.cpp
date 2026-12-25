@@ -1,6 +1,7 @@
 // On the water: a raft of logs, later a boat with a motor; the light of the lamp on the rock, and the boat in which Nigar and Rauf come in.
 // What has to happen before they do is in GenesisEnd.cpp.
 #include "GenesisSession.h"
+#include "GenesisCoop.h"
 #include "WWCharacter.h"
 #include "WWInventoryComponent.h"
 #include "WWIsland.h"
@@ -124,12 +125,12 @@ bool UGenesisSession::SeaUse()
 	}
 	else if (What==2)
 	{
-		Aboard=true;BoatGo=0;OarRun=0;
+		Aboard=true;BoatGo=0;OarRun=0;bRides=MateDrives(S->BoatAt);
 		S->Held=NAME_None;Equip=.32f;
 		C->GetCharacterMovement()->StopMovementImmediately();
 		C->GetCharacterMovement()->SetMovementMode(MOVE_None);
 		C->Sound(C->PickSounds,.4f);
-		if (!S->Milestones.Contains("Boat")) {S->Milestones.Add("Boat");Feedback(GX("W baxdığın yerə aparır.   Shift: sürətli.   E: sahilə çıx","W takes you where you look.   Shift: faster.   E: step ashore","W baktığın yere götürür.   Shift: hızlı.   E: kıyıya çık"));ToastTime=8;}
+		if (!bRides&&!S->Milestones.Contains("Boat")) {S->Milestones.Add("Boat");Feedback(GX("W baxdığın yerə aparır.   Shift: sürətli.   E: sahilə çıx","W takes you where you look.   Shift: faster.   E: step ashore","W baktığın yere götürür.   Shift: hızlı.   E: kıyıya çık"));ToastTime=8;}
 	}
 	else if (What==3) Ashore();
 	else if (What==6||What==7||What==11) MineUse(What);
@@ -155,7 +156,7 @@ void UGenesisSession::Ashore()
 		if (P.Z<-1000000||P.Z-Vessel->GetActorLocation().Z>190||(Afloat(P,Level,Deep)&&Level-P.Z>95)) continue;
 		FCollisionQueryParams Q(NAME_None,false,C);
 		if (C->GetWorld()->OverlapBlockingTestByChannel(P+FVector(0,0,Half+12),FQuat::Identity,ECC_Pawn,FCollisionShape::MakeCapsule(C->GetCapsuleComponent()->GetScaledCapsuleRadius(),Half),Q)) continue;
-		Aboard=false;
+		Aboard=bRides=false;
 		C->SetActorLocation(P+FVector(0,0,Half+6),false,nullptr,ETeleportType::TeleportPhysics);
 		C->GetCharacterMovement()->SetMovementMode(MOVE_Falling);
 		C->Sound(C->PickSounds,.3f);
@@ -173,14 +174,21 @@ void UGenesisSession::SeaTick(float Dt)
 	const auto* X=GXCraftOf(S->Boat);
 	if (Aboard&&(!Vessel.IsValid()||!X||FVector::DistSquared2D(Vessel->GetActorLocation(),C->GetActorLocation())>600.*600)) // carried off some other way: fainted, moved by a test
 	{
-		Aboard=false;
+		Aboard=bRides=false;
 		if (C->GetCharacterMovement()->MovementMode==MOVE_None) C->GetCharacterMovement()->SetMovementMode(MOVE_Falling);
 	}
+	if (bRides&&Aboard&&!MateDrives(S->BoatAt)) {bRides=false;BoatGo=0;} // they stepped ashore, or are gone: the oar is mine
 	if (Vessel.IsValid()&&X&&(Aboard||FVector::DistSquared2D(Vessel->GetActorLocation(),C->GetActorLocation())<15000.*15000))
 	{
 		FVector At=S->BoatAt;
 		float Course=S->BoatYaw;
-		if (Aboard)
+		const bool bTheirs=FGXCoop::Get().Two()&&!(Aboard&&!bRides);
+		if (bTheirs&&FVector::DistSquared2D(Vessel->GetActorLocation(),At)<1200.*1200) // moved by the friend, ten times a second: shown without the steps between
+		{
+			At=FMath::VInterpTo(Vessel->GetActorLocation(),At,Dt,8.f);
+			Course=float(Vessel->GetActorRotation().Yaw)+FMath::FindDeltaAngleDegrees(float(Vessel->GetActorRotation().Yaw),Course)*FMath::Min(1.f,8*Dt);
+		}
+		if (Aboard&&!bRides)
 		{
 			const FVector Push=IsModal()||Frozen()?FVector::ZeroVector:C->GetLastMovementInputVector().GetClampedToMaxSize2D(1);
 			const FVector Bow=FRotator(0,Course,0).Vector();
@@ -215,10 +223,11 @@ void UGenesisSession::SeaTick(float Dt)
 			const FRotator Lie(FMath::RadiansToDegrees(FMath::Atan2(L[0]-L[1],X->Bow*1.6)),Course,FMath::RadiansToDegrees(FMath::Atan2(L[3]-L[2],X->Beam*1.6))*.7);
 			Vessel->SetActorLocationAndRotation(At,FMath::RInterpTo(FRotator(Vessel->GetActorRotation().Pitch,Course,Vessel->GetActorRotation().Roll),Lie,Dt,3.f)); // no teleport: it smears what moves (WWResourceNode, the hinge)
 		}
-		S->BoatAt=At;S->BoatYaw=Course;
+		if (!bTheirs) {S->BoatAt=At;S->BoatYaw=Course;}
+		else if (!Wet1) Vessel->SetActorLocationAndRotation(At,FRotator(0,Course,0),false,nullptr,ETeleportType::TeleportPhysics);
 		if (Aboard)
 		{
-			C->SetActorLocation(Vessel->GetActorTransform().TransformPosition(FVector(X->Go>400?-60:0,0,X->Deck))+FVector(0,0,C->GetCapsuleComponent()->GetScaledCapsuleHalfHeight()));
+			C->SetActorLocation(Vessel->GetActorTransform().TransformPosition(FVector(X->Go>400?(bRides?70:-60):bRides?75:0,0,X->Deck))+FVector(0,0,C->GetCapsuleComponent()->GetScaledCapsuleHalfHeight()),false,nullptr,ETeleportType::TeleportPhysics);
 			if (C->GetCharacterMovement()->MovementMode!=MOVE_None) C->GetCharacterMovement()->SetMovementMode(MOVE_None);
 		}
 		if (X->Go>400&&Aboard&&!BoatHum) if (auto* Hum=Sounds.FindRef("LoopFuelGen").Get()) BoatHum=UGameplayStatics::SpawnSound2D(C,Hum,.001f,1.5f,0,nullptr,false,false);

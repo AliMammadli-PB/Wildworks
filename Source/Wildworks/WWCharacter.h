@@ -48,6 +48,7 @@ class WILDWORKS_API AWWCharacter : public ACharacter
 public:
 	AWWCharacter(const FObjectInitializer& ObjectInitializer);
 	friend class UGenesisSession;
+	friend class FGXCoop;
 	UPROPERTY(Transient) TObjectPtr<class UGenesisSession> Genesis;
 	void FieldKey(int32 Value);
 	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
@@ -112,6 +113,7 @@ public:
 	void OwuiWatch(float Dt);
 	/** Bug report box (F8): open, and the last result to show on the HUD. */
 	bool bReporting = false;
+	FString BoxTitle; // over the box when it asks for something else; empty: it is a report
 	FString ReportStatus;
 	double ReportStatusUntil = 0; // by the clock on the wall: the menu stops the world's
 	void OpenReport();
@@ -123,6 +125,8 @@ public:
 	/** Knocks the view down by this many cm; it springs back. A hit, a landing, a tree crashing nearby. */
 	void Jolt(float Cm) { Dip = FMath::Min(Dip + Cm, 22.f); }
 	void Snag(float By) { Caught = FMath::Max(Caught, By); } // branches hold him: told anew every frame, see Tangled
+	/** One line to type into, over whatever is on the screen. Done gets what was typed, if Enter was pressed on anything. */
+	void OpenBox(const FString& Hint, const FString& Was, TFunction<void(const FString&)> Done);
 
 protected:
 	virtual void SetupPlayerInputComponent(UInputComponent* Input) override;

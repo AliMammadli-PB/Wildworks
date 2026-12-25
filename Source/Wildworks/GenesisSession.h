@@ -815,7 +815,7 @@ public:
 	// What a thing that carries power could be wired to from where it is held.
 	enum class EGXWired:uint8 {Fits,Full,Barred,Far};
 	struct FGXReached{int32 At;double Long,Most;EGXWired How;FString Met;}; // At: in S->Units. Long, Most: cm. Met: what stands in the way of the cable
-	TArray<FGXReached> Reached; // the nearest first
+	TArray<FGXReached> InReach; // the nearest first
 	TArray<double> ReachRim; // how high the ground is along the edge of the reach, all the way round
 	FVector ReachOf=FVector::ZeroVector;FName ReachKind;double ReachAt=-1;
 	static double WireMost(FName A,FName B) {return A=="Tower"&&B=="Tower"?10000:3000;}

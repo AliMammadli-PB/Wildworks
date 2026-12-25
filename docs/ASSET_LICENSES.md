@@ -420,3 +420,9 @@ M_DustPuff, M_Flame, M_Drop, M_Undone and M_Made are made by the script from its
 ## Mined rocks in pieces (`Art/genesis/rubble`, `Art/blender/rubble.py`, `Tools/rubble_import.py`, 2026-12-25)
 
 `GX_RubbleCopperOre`, `IronOre`, `Clay`, `Sand`, `Salt`, `Sulfur`, `Stone`: our own `GX_Outcrop...` models cut apart by the script, in the same surfaces (Poly Haven, CC0, see above). The fresh breaks `T_Break...` are drawn by the script: nothing from outside.
+
+## The chess table and its robot (`Art/genesis/found/GX_Chess*`, `Art/audio/real/chess_*`, 2026-12-25)
+
+- Models: our own, made from nothing by `Art/blender/robotchess.py`; the grain of the woods is drawn by the script, wear and dirt come from `Art/skin` as for the machines (see above). The pieces have the common shape of tournament sets, no maker's model was copied.
+- Sounds: `Tools/chess_audio.py` makes them from sines and noise. No recording.
+- The engine (`Source/Wildworks/ChessBrain.cpp`): written for this game. No code, tables or network of another program is in it. Stockfish 16 (GPL 3) was used on the developer's side only, as an opponent to measure the strength; it is not distributed.

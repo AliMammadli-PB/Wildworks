@@ -11,6 +11,9 @@
 #include "Widgets/Layout/SBorder.h"
 #include "Widgets/Text/STextBlock.h"
 #include "Widgets/SBoxPanel.h"
+#include "HAL/FileManager.h"
+#include "HAL/PlatformMisc.h"
+#include "Misc/Paths.h"
 #include <atomic>
 
 // How far the map load has come. The stage is real: the engine reports each one as it starts. The share inside a stage
@@ -26,6 +29,21 @@ static float WWLoadShare()
 	return FMath::Clamp(.85f*float(FPlatformTime::Seconds()-WWStart)/FMath::Max(WWUsual,5.f),Floor[Stage],Floor[Stage+1]);
 }
 
+// Launchers up to 0.9.4 cannot renew themselves. The new one comes with the game's files, in Launcher/, and is put in the
+// old one's place here; from then on it does this itself (Renew in Tools/launcher/launcher.c). A running program can be renamed.
+static void WWRenewLauncher()
+{
+#if PLATFORM_WINDOWS && UE_BUILD_SHIPPING
+	const FString Root=FPaths::ConvertRelativePathToFull(FPaths::RootDir());
+	const FString New=Root/TEXT("Launcher/WildworksLauncher.exe"),Now=Root/TEXT("WildworksLauncher.exe"),Old=Root/TEXT("WildworksLauncher.old");
+	IFileManager& Files=IFileManager::Get();
+	if (!Files.FileExists(*New)||!Files.FileExists(*Now)) return;
+	if (FPlatformMisc::GetFileVersion(Now)!=TEXT("1.0.0.0")) return;   // every launcher before the first that renews itself says 1.0.0.0
+	if (!Files.Move(*Old,*Now,true)) return;
+	if (Files.Copy(*Now,*New)!=COPY_OK) Files.Move(*Now,*Old,true);
+#endif
+}
+
 // A loading screen for every map load. Electric Dreams takes about two minutes when started from source, and a black
 // window for that long looks like a hang.
 class FWildworksModule : public FDefaultGameModuleImpl
@@ -35,6 +53,7 @@ class FWildworksModule : public FDefaultGameModuleImpl
 	FSlateBrush Back,Mark;
 	virtual void StartupModule() override
 	{
+		WWRenewLauncher();
 		FWorldDelegates::OnPreWorldInitialization.AddLambda([](UWorld*,const UWorld::InitializationValues){ if(WWStage.load()<1)WWStage=1; });
 		FWorldDelegates::OnPostWorldInitialization.AddLambda([](UWorld*,const UWorld::InitializationValues){ if(WWStage.load()<2)WWStage=2; });
 		FWorldDelegates::OnWorldInitializedActors.AddLambda([](const UWorld::FActorsInitializedParams&){ if(WWStage.load()<3)WWStage=3; });

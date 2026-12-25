@@ -381,7 +381,13 @@ void UGenesisSession::BodySays(float Dt)
 	{
 		auto& View=C->Camera->PostProcessSettings;
 		View.bOverride_SceneColorTint=Fumes>0;View.SceneColorTint=FMath::Lerp(FLinearColor::White,FLinearColor(.74f,.68f,.6f),Fumes);
-		View.VignetteIntensity=.25f+.55f*Fumes;
+	}
+	{
+		// The player's own say over the picture; smoke darkens the edge whatever he has chosen.
+		const auto* Set=UWWUserSettings::Get();
+		auto& View=C->Camera->PostProcessSettings;
+		View.VignetteIntensity=(Set->bVignette?.25f:0.f)+.55f*Fumes;
+		View.bOverride_LocalExposureDetailStrength=true;View.LocalExposureDetailStrength=Set->bClarity?1.35f:1.f;
 	}
 	if (Fumes>.4f||bSooty)
 	{

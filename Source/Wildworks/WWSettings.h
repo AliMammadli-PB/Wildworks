@@ -30,6 +30,18 @@ public:
 	UPROPERTY(config) bool bShowFPS = false;
 	UPROPERTY(config) bool bInvertY = false;    // the mouse pushed away looks down
 	UPROPERTY(config) bool bMotionBlur = false;
+	/** The picture's single touches. They stand over the quality groups, which set the same things in their own way (OwnTouches). */
+	UPROPERTY(config) bool bManyCores = true;  // several cores of the processor hand the picture to the card
+	UPROPERTY(config) bool bCastShadows = true;
+	UPROPERTY(config) bool bVignette = true;   // the corners a little darker
+	UPROPERTY(config) bool bBloom = true;
+	UPROPERTY(config) bool bDistortion = true; // water and glass bend what is behind them
+	UPROPERTY(config) bool bClarity = false;   // the small differences of light come out more
+	UPROPERTY(config) bool bSharpen = false;
+	/** How edges are smoothed: 0 automatic, 1 not at all, 2 FXAA, 3 TAA, 4 TSR. DLSS has a way of its own and is off with any of the last four. */
+	UPROPERTY(config) int32 Smoothing = 0;
+	/** How many samples a texture seen at a slant is read with, 1 to 16; 0: as the texture quality has it. */
+	UPROPERTY(config) int32 Slant = 0;
 	UPROPERTY(config) float Brightness = .5f;  // 0 to 1, the middle is the picture as it was made
 	void Shine(); // hands the brightness to the screen
 	/** NVIDIA DLSS: 0 off, 1 DLAA (native), 2 Quality, 3 Balanced, 4 Performance. Does nothing without the plugin or an RTX card. */
@@ -38,7 +50,12 @@ public:
 	UPROPERTY(config) int32 FrameGen = 0;
 	/** The screen's pictures a second while the game is open: 0 the fastest it has, -1 as Windows has it, else that many. */
 	UPROPERTY(config) int32 Hz = 0;
-	void UseHz();
+	/** The screen's size in full screen while the game is open; 0: its own. */
+	UPROPERTY(config) int32 Wide = 0;
+	UPROPERTY(config) int32 High = 0;
+	bool UseHz();
+	FIntVector Shown() const { return FIntVector(Wide, High, Hz); }
+	void ShowAt(FIntVector To); // another one of these, applied and saved
 	/** How finely the picture is drawn, in percent of the resolution above: over 100 it has more pixels than the screen, and every one shown is made of several. */
 	UPROPERTY(config) int32 Fine = 100;
 	// Adaptive resolution: the frame rate the game holds by drawing fewer pixels when it has to. 0 = off.
@@ -133,6 +150,9 @@ struct FWWSettingRow
 	TFunction<bool()> Switch;          // on or off
 	TFunction<void()> Reset;           // back to how the game comes
 	TFunction<const TCHAR*()> Idle;    // why it changes nothing just now, or null
+	TFunction<TArray<FString>()> Names; // one of a list that rolls down: what stands in it,
+	TFunction<int32()> At;             // which of them holds now,
+	TFunction<void(int32)> Pick;       // and take that one
 	FName Key;                         // a key's row: its action
 	const TCHAR* About = nullptr;      // what it does, in a sentence or two (English, a row of WWText.cpp)
 	int32 Load[3] = { 0, 0, 0 };       // how much it asks of the graphics card, its memory and the processor, 0 to 5

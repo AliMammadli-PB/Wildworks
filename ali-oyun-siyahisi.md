@@ -18,10 +18,13 @@ Windows ilk açılışda bir dəfə icazə soruşa bilər. "Ləğv et" bassan da
 98. **Ekran ölçüsü və Hz:** Ayarlar, Ekran-da iki ayrı sətirdir. "Yenilənmə tezliyi (Hz)" sətrini aç: ekranın bu ölçüdə verdiyi bütün Hz-lər orada olmalıdır.
 99. **Oyunun içində:** o biri kompüterdə oyuna gir, iki dəqiqə gəz. Donsa, F8 ilə göndər: qeyddə indi videokartın yaddaşı da yazılır.
 100. **Oyunun açılışı:** baş menyudan əvvəl "Görüntü hazırlanır" ekranı gəlir və videokart hazır olanda menyu açılır. Yeni kompüterdə və ya sürücü yenilənəndən sonra uzun, sonrakı açılışlarda bir-iki saniyə çəkməlidir. 10 saniyədən sonra Enter ilə keçmək olar.
+101. **Yükləmə ekranı:** şəkil, solda aşağıda nişan, bir sətir, faiz və nazik zolaq qalıb. Fırlanan nöqtələr, qığılcımlar və fayl sayları çıxarılıb. Xəritə yüklənəndən oyuna keçənə qədər ekran sıçramadan eyni qalmalıdır, zolaq geri getməməlidir.
+102. **Tam ekran:** oyun tam ekranda açılır. Pəncərədə oynayan kompüterdə bir dəfə özü tam ekrana keçir. Pəncərə istəsən, Ayarlar, Ekran, "Pəncərə rejimi".
+103. **Ətraflı ayarlar:** Ayarlar, Ekran-dakı bu sətir bağlıdır. Açanda render miqyası, əlavə kəskinlik və uyğunlaşan ölçü görünür: bunları oyun özü tənzimləyir.
 
 ## Build 12-də yeni: oyuna girəndə donma və qeydlər
 
-91. **Yükləmə ekranı daha uzun qalır:** "Görüntü hazırlanır" yazısı və qalan sayı görünür. Oyun yalnız hər şey hazır olanda açılır. Yeni kompüterdə və ya yeni versiyada bir dəfə bir-iki dəqiqə çəkə bilər, sonrakı girişlər qısa olmalıdır.
+91. **Yükləmə ekranı daha uzun qalır:** "Görüntü hazırlanır" yazısı görünür. Oyun yalnız hər şey hazır olanda açılır. Yeni kompüterdə və ya yeni versiyada bir dəfə bir-iki dəqiqə çəkə bilər, sonrakı girişlər qısa olmalıdır.
 92. **Gözləmək istəmirsənsə:** 10 saniyədən sonra Enter bas, dərhal girir. Onda ilk dəqiqələrdə donma ola bilər.
 93. **Girəndən sonra:** ilk iki dəqiqə gəz, ətrafa bax, ağac kəs. Əvvəlki kimi donub açılırsa, hansı anda olduğunu yaz.
 94. **Qeydlər:** hər donma səbəbi ilə faylda yazılır. Oyunun qovluğunda "Saved", "Logs", "Wildworks-tarix.txt". Oyunu açıb-bağlamağın bəsdir, mən oradan oxuya bilərəm.

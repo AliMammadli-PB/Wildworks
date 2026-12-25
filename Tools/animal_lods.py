@@ -28,9 +28,9 @@ def tones_of(j, raw, m):   # the fur's picture has every tone in a column of its
 def unit(x): return x / np.maximum(np.linalg.norm(x, axis=1, keepdims=True), 1e-12)
 def welded(P): return np.unique(np.round(P * 1e6).astype(np.int64), axis=0, return_inverse=True)[1].reshape(-1)
 
-def thinner(V, T, keep, wide, bend, tones, seed):   # the leaves: each is one or two squares in a row, seen from one side, with corners of its own
+def thinner(V, T, keep, wide, bend, tones, seed):   # the leaves: each is one to three squares in a row, seen from one side, with corners of its own
     P, UV = V['POSITION'].astype(float), V['TEXCOORD_0']; _, leaf = connected_components(coo_matrix((np.ones(len(T) * 2), (np.r_[T[:, 0], T[:, 1]], np.r_[T[:, 1], T[:, 2]])), (len(P), len(P))), False)
-    many = leaf.max() + 1; assert set(np.bincount(leaf)) <= {4, 6}, 'the leaves of the coat are made in another way now'
+    many = leaf.max() + 1; assert set(np.bincount(leaf)) <= {4, 6, 8}, 'the leaves of the coat are made in another way now'
     stay = np.zeros(many, bool); stay[np.random.default_rng(seed).permutation(many)[:max(1, round(many * keep))]] = True
     row = np.unique(np.stack([leaf, np.round(UV[:, 1] * 1e5).astype(np.int64)], 1), axis=0, return_inverse=True)[1].reshape(-1); count = np.bincount(row); assert (count == 2).all(), 'a row of a leaf has two ends'
     mid = np.stack([np.bincount(row, P[:, k]) / count for k in range(3)], 1)[row]; V = dict(V, POSITION=(mid + (P - mid) * wide).astype(np.float32)); T = T[stay[leaf[T[:, 0]]]]

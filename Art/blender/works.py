@@ -6,7 +6,7 @@ import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from steel import *
-OUT = ROOT / 'Art/genesis/works'; OUT.mkdir(parents=True, exist_ok=True); only = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
+OUT = Path(os.environ.get('WW_OUT') or ROOT / 'Art/genesis/works'); OUT.mkdir(parents=True, exist_ok=True); only = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
 S = stuff; pieces = {}
 def piece(name, size=2048): return lambda f: pieces.setdefault(name, (f, size))
 screen, amber, fire, red_, green_ = [(lambda k: lambda: light(k, (1, 1, 1), 1.))(k) for k in ('GX_Screen', 'GX_Amber', 'GX_Fire', 'GX_LampRed', 'GX_LampGreen')]; panel = lambda i: light(f'GX_Panel{i}', (1, 1, 1), 1.); lit = lambda k: light('GX_' + k, (1, 1, 1), 1.)   # their cells in glow.py

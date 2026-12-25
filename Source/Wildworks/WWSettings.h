@@ -72,6 +72,11 @@ public:
 	// file, the player is told, and it goes back up by itself (Strain). It used to be written over the choice: one busy minute left the game at Low for good.
 	int32 Eased = -1;
 	void Ease(int32 To);
+	bool Simpler(); // one step down at once, or to High from above it: for a picture that crawls before play has begun. False: there is none, or no frame rate is to be held
+	/** The settings were changed at this start because the card cannot hold them; the title says so once. */
+	bool bRefitted = false;
+	void GenRests(); // made-up frames stand down while no world is drawn
+	float PoolShare = 1.f; // of the textures' room in the card's memory, less where that has run over
 	/** The step it had to stay at for minutes on end: the next start begins there and tries to go up again. -1: none. */
 	UPROPERTY(config) int32 Measured = -1;
 	void Chose(); // the player has set something himself: it is drawn as he set it
@@ -161,3 +166,5 @@ struct FWWSettingRow
 	bool bAsk = false;                 // the picture may be lost by it: the menu asks whether to keep it
 };
 const TArray<FWWSettingRow>& WWSettingRows();
+/** How the picture is really drawn now, for the log. */
+FString WWPicture();

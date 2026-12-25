@@ -847,6 +847,7 @@ void UGenesisSession::Tick(float Dt)
 {
 	if(!bReady)return;
 	const FWWStep Step1(TEXT("the game's turn"));
+	TitleRests();
 	// dev: -gxfell=N stands at the nearest tree and strikes it N times, for pictures of the cut and of the fall.
 	// -gxfellat=<cm> how far from the trunk (150), -gxfellside=<cm> how far the aim is off to its side (0).
 	static int32 Fell=[]{int32 V=0;FParse::Value(FCommandLine::Get(),TEXT("gxfell="),V);return V;}();

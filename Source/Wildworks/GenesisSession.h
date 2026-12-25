@@ -153,9 +153,10 @@ public:
 	// Placed, but still behind the loading picture until it can be drawn without stops (GenesisReady.cpp).
 	bool bGetsReady=false;
 	double ReadyFrom=0, ReadyLast=0, ReadyMoved=0, ReadyMean=.05;
-	int32 ReadyCalm=0, ReadyWay=0, ReadyLeft=0, ReadyMost=0;
+	int32 ReadyCalm=0, ReadyWay=0, ReadyLeft=0, ReadyMost=0, ReadySlow=0;
 	FRotator ReadyView=FRotator::ZeroRotator;
 	bool Ready(float Dt);
+	void TitleRests(); // the world behind the title's painted picture is not drawn
 	TArray<TWeakObjectPtr<UStaticMeshComponent>> WaterPlanes;
  bool InWater(const FVector& Feet) const;
  float SolidWait=0; TSet<TWeakObjectPtr<class UInstancedStaticMeshComponent>> SolidDone; void MakeSolid();

@@ -4,6 +4,9 @@
 #include "GenesisSession.h"
 #include "WWCharacter.h"
 #include "WWDiary.h"
+#include "WWSettings.h"
+#include "Engine/Engine.h"
+#include "Engine/GameViewportClient.h"
 #include "GameFramework/PlayerController.h"
 #include "PipelineStateCache.h"
 #include "UObject/UObjectGlobals.h"
@@ -14,6 +17,44 @@ namespace WWReady
 	constexpr double Longest=150,      // seconds; a slow processor with no shader made yet
 		Idle=25,                        // no longer than this when no shader is on the way
 		MayPass=10;                     // from then on Enter goes in at once
+	bool bRests=false;                  // the title's world does
+
+	void Rest(bool bNow)
+	{
+		bRests=bNow;
+		if (GEngine&&GEngine->GameViewport) GEngine->GameViewport->bDisableWorldRendering=bNow;
+		UWWUserSettings::Get()->GenRests();
+	}
+	// A standing picture needs no thousand frames a second. The player's own limit comes back with the world.
+	void Limit(bool bNow)
+	{
+		auto* Most=IConsoleManager::Get().FindConsoleVariable(TEXT("t.MaxFPS"));
+		const float Own=UWWUserSettings::Get()->GetFrameRateLimit(),Want=!bNow?Own:Own>0?FMath::Min(Own,120.f):120.f;
+		if (Most&&!FMath::IsNearlyEqual(Most->GetFloat(),Want)) Most->SetWithCurrentPriority(Want);
+	}
+}
+
+// On the title a painted picture covers the whole screen, and the world behind it was drawn all the same: with everything at Cinematic an RTX 5060 Ti with 8 GB gave three frames a second there
+// (a player's log, 0.9.5), and the menu hardly answered.
+void UGenesisSession::TitleRests()
+{
+	const bool bNow=Title>0&&Title!=9&&!C->bOwuiOpen&&!C->GetWorld()->GetMapName().EndsWith(TEXT("ElectricDreams_Env"));
+	if (bNow!=WWReady::bRests)
+	{
+		static bool bHeard=false;
+		if (!bHeard) FCoreUObjectDelegates::PreLoadMapWithContext.AddLambda([](const FWorldContext&,const FString&) {if (WWReady::bRests) {WWReady::Rest(false);WWReady::Limit(false);}}); // whatever comes next is drawn
+		bHeard=true;
+		WWReady::Rest(bNow);
+		if (!bNow) WWReady::Limit(false);
+		WWNote(TEXT("the world behind the title %s"),bNow?TEXT("is not drawn"):TEXT("is drawn again"));
+	}
+	if (bNow) WWReady::Limit(true); // every frame: the settings page writes its own
+	if (Title==1&&UWWUserSettings::Get()->bRefitted)
+	{
+		UWWUserSettings::Get()->bRefitted=false;
+		Feedback(Tr(TEXT("Qrafika videokartına uyğunlaşdırıldı. İstəsən, Ayarlar, Qrafika-dan dəyiş"),TEXT("The graphics now fit your card. You can change them in Settings, Graphics"),TEXT("Grafik ekran kartına uyarlandı. İstersen Ayarlar, Grafik'ten değiştir")));
+		ToastTime=15;
+	}
 }
 
 bool UGenesisSession::Ready(float Dt)
@@ -25,7 +66,7 @@ bool UGenesisSession::Ready(float Dt)
 	{
 		ReadyFrom=ReadyLast=ReadyMoved=Now1;
 		ReadyView=PC?PC->GetControlRotation():FRotator::ZeroRotator;
-		ReadyMean=.05;ReadyCalm=ReadyWay=ReadyMost=0;
+		ReadyMean=.05;ReadyCalm=ReadyWay=ReadyMost=ReadySlow=0;
 		if (!bGuest) {S->Simulate(.1f);UpdateVisuals();} // the machines wear what they wear at work
 		WWNote(TEXT("the land is there; the picture is made ready, shaders on the way %d, packages %d"),Left,GetNumAsyncPackages());
 	}
@@ -37,6 +78,13 @@ bool UGenesisSession::Ready(float Dt)
 	const bool bEven=Left==0&&GetNumAsyncPackages()==0&&Took<ReadyMean*1.7+.012;
 	ReadyMean=FMath::Lerp(ReadyMean,FMath::Min(Took,.3),.12);
 	ReadyCalm=bEven?ReadyCalm+1:0;
+	// Where the picture crawls though nothing is on the way, it is made simpler here already, not under the player's hands.
+	ReadySlow=Left==0&&GetNumAsyncPackages()==0&&ReadyMean>.09?ReadySlow+1:0;
+	if (ReadySlow>=20&&UWWUserSettings::Get()->Simpler())
+	{
+		ReadySlow=ReadyCalm=ReadyWay=0;ReadyMoved=Now1;
+		PipelineStateCache::PrecachePSOsBoostToHighestPriority(true);
+	}
 	WeatherTick(Dt); // the hour's light and the weather, not the ones the map was saved with
 	const bool bTurns=PC&&!bFilm&&Intro<=0; // the film and the waking have a camera of their own
 	if (ReadyCalm>=(ReadyWay==0||ReadyWay>=WWReady::Ways||!bTurns?12:4)&&ReadyWay<=WWReady::Ways)

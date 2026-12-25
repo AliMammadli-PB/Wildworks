@@ -154,7 +154,8 @@ static void MadeUp(const UWWUserSettings* S)
 {
 	auto* Gen = IConsoleManager::Get().FindConsoleVariable(TEXT("r.Streamline.DLSSG.Enable"));
 	if (!Gen) return;
-	const int32 Frames = !Waiting.IsEmpty() || FPlatformTime::Seconds() < QuietUntil || SlowScreen() ? 0 : FMath::Clamp(S->FrameGen, 0, 3);
+	const bool bNoWorld = GEngine && GEngine->GameViewport && GEngine->GameViewport->bDisableWorldRendering; // nothing to make them from
+	const int32 Frames = bNoWorld || !Waiting.IsEmpty() || FPlatformTime::Seconds() < QuietUntil || SlowScreen() ? 0 : FMath::Clamp(S->FrameGen, 0, 3);
 	if (!Frames && Gen->GetInt()) OffAt = GFrameCounter;
 	if (Gen->GetInt() != (Frames > 0)) Gen->Set(Frames > 0 ? 1 : 0, ECVF_SetByGameSetting);
 	if (auto* Count = IConsoleManager::Get().FindConsoleVariable(TEXT("r.Streamline.DLSSG.FramesToGenerate")); Count && Frames) Count->Set(Frames, ECVF_SetByGameSetting);
@@ -178,6 +179,7 @@ static void Quiet() // none are made up for the next two seconds
 		return false;
 	}), 2.1f);
 }
+void UWWUserSettings::GenRests() { MadeUp(this); }
 void UWWUserSettings::Calm(TFunction<void()> Do)
 {
 	if (Waiting.IsEmpty() && !MakingUp()) { Quiet(); Do(); return; }
@@ -293,6 +295,13 @@ static void PlainTouches(UWWUserSettings* S)
 	S->Smoothing = S->Slant = 0;
 }
 
+// The card's own memory in MB; 0: it does not say.
+static double CardRoom()
+{
+	FTextureMemoryStats Card;
+	RHIGetTextureMemoryStats(Card);
+	return Card.DedicatedVideoMemory > 0 ? double(Card.DedicatedVideoMemory) / 1048576. : 0;
+}
 static void GeometryDetail(const UWWUserSettings* Settings)
 {
 	const auto Drawn = [&](int32 Quality) { return Settings->Eased < 0 ? Quality : FMath::Min(Quality, Settings->Eased); };
@@ -302,7 +311,11 @@ static void GeometryDetail(const UWWUserSettings* Settings)
 		Nanite->Set(1, ECVF_SetByGameSetting);
 	// The scalability groups give textures 400 to 1000 MB, and this map then shows blurred rock that sharpens late.
 	if (auto* Pool = IConsoleManager::Get().FindConsoleVariable(TEXT("r.Streaming.PoolSize")))
-		Pool->Set(Textures >= 3 ? 6000 : Textures == 2 ? 3000 : 1500, ECVF_SetByGameSetting);
+	{
+		// Never more than two fifths of what the card has: 6000 MB were promised to the textures on a card of 8 GB, which holds the shadows, the light and the shapes besides.
+		const double Room = CardRoom(), Asked = Textures >= 3 ? 6000 : Textures == 2 ? 3000 : 1500;
+		Pool->Set(FMath::RoundToInt32(FMath::Max(400., (Room > 0 ? FMath::Min(Asked, Room * .4) : Asked) * Settings->PoolShare)), ECVF_SetByGameSetting);
+	}
 	// Temporal super resolution costs about 11 ms a frame on an RTX 3050 even at its lowest quality (measured with
 	// -wwgpu); below High the plain temporal anti-aliasing upscaler does the job for about a tenth of that.
 	if (auto* Method = IConsoleManager::Get().FindConsoleVariable(TEXT("r.AntiAliasingMethod")))
@@ -357,8 +370,18 @@ void UWWUserSettings::Ease(int32 To)
 		}
 	GeometryDetail(this);
 }
+bool UWWUserSettings::Simpler()
+{
+	const int32 Mine = FMath::Max3(GetShadowQuality(), GetGlobalIlluminationQuality(), GetViewDistanceQuality()), Level = Eased < 0 ? Mine : FMath::Min(Mine, Eased);
+	if (AdaptiveFPS <= 0 || Level <= 0) return false;
+	Ease(Level > 2 ? 2 : Level - 1);
+	Starved = Roomy = Stood = 0; bRose = false;
+	WWNote(TEXT("WW adaptive: too slow behind the loading picture already, drawn at preset %d for now, %d is chosen"), Eased, Mine);
+	return true;
+}
 void UWWUserSettings::Chose()
 {
+	PoolShare = 1.f;
 	Measured = -1; Roomy = Stood = 0; Patience = 40; bRose = false;
 	Starved = -20; // ten seconds before slowness counts against it
 	if (Eased >= 0) Ease(-1);
@@ -368,7 +391,7 @@ bool UWWUserSettings::Strain(float FPS, float Could, bool bMore, bool bFull)
 {
 	++Stood;
 	const bool bLimited = GetFrameRateLimit() > 0.f && FPS > GetFrameRateLimit() * .9f; // the player's own limit is not slowness
-	Starved = Starved < 0 ? Starved + 1 : !bMore && !bLimited && FPS < FMath::Min(AdaptiveFPS * .7f, 40.f) ? Starved + 1 : 0;
+	Starved = Starved < 0 ? Starved + 1 : (!bMore || FPS < 12.f) && !bLimited && FPS < FMath::Min(AdaptiveFPS * .7f, 40.f) ? Starved + 1 : 0;
 	const int32 Mine = FMath::Max3(GetShadowQuality(), GetGlobalIlluminationQuality(), GetViewDistanceQuality()), Level = Eased < 0 ? Mine : FMath::Min(Mine, Eased);
 	if (Starved >= (FPS < 12.f ? 3 : 6) && Level > 0)
 	{
@@ -407,9 +430,25 @@ void UWWUserSettings::Tally()
 		1000 * Took.Num() / All, 1000 * Slow / Worst, Took.Last(), FPlatformTime::ToMilliseconds(RHIGetGPUFrameCycles()), AdaptiveScale, DrawnLines(this), Eased < 0 ? PresetLevel(this) : Eased, DLSS, SlowScreen() ? 0 : FrameGen, AdaptiveFPS, ScreenHz());
 	Took.Reset(); Since = Now;
 }
+static const float DLSSShare[] = { 0, 100, 66.7f, 58, 50 }; // of the screen's width, by the modes of DLSS
 void UWWUserSettings::Adapt(float FPS)
 {
 	const FWWStep Step1(TEXT("fitting the picture"));
+	// More than the card can hold is carried to and fro over the bus in every frame, and each of them takes a third of a second. The textures give way, a quarter at a time.
+	static int32 Full = 0;
+	double Used, May, Beside;
+	Full = WWDiary::CardMemory(Used, May, Beside) && Used > May * .97 ? Full + 1 : 0;
+	if (Full >= 4 && PoolShare > .3f)
+	{
+		Full = 0;
+		PoolShare *= .75f;
+		GeometryDetail(this);
+		WWNote(TEXT("WW picture: the card's memory is full, %.0f of %.0f MB and %.0f beside it; the textures get %.0f %% of their room"), Used, May, Beside, PoolShare * 100);
+	}
+	// With nothing to hold there was no way out of a crawl. Nobody plays at so few frames by choice.
+	static int32 Crawls = 0;
+	Crawls = AdaptiveFPS <= 0 && FPS < 12.f ? Crawls + 1 : 0;
+	if (Crawls >= 6) { Crawls = 0; AdaptiveFPS = 30; WWNote(TEXT("WW adaptive: %.0f fps with nothing to hold; from now on 30 are held"), FPS); }
 	auto* SP = IConsoleManager::Get().FindConsoleVariable(TEXT("r.ScreenPercentage"));
 	if (!SP) return;
 	float N, Mine, Lo, Hi; GetResolutionScaleInformationEx(N, Mine, Lo, Hi);
@@ -419,7 +458,7 @@ void UWWUserSettings::Adapt(float FPS)
 	// it takes first a step of the thrown back light, then goes from the player's own mode to the next one down where the card falls behind (thick wood on a 4K screen), and back where there is room.
 	if (auto* Enable = IConsoleManager::Get().FindConsoleVariable(TEXT("r.NGX.DLSS.Enable")))
 	{
-		static const float Scale[] = { 0, 100, 66.7f, 58, 50 };
+		const float* Scale = DLSSShare;
 		const int32 Mode = FMath::Clamp(DLSS, 0, 4);
 		if (Enable->GetInt() != (Mode > 0)) Enable->Set(Mode > 0 ? 1 : 0, ECVF_SetByGameSetting);
 		if (Mode)
@@ -514,9 +553,7 @@ static FFit FitOf(const UWWUserSettings* S)
 	}
 	// Not the engine's RunHardwareBenchmark; on a Vulkan laptop it scored an RTX 3050 at 13000 (about 50x too high) and chose Epic.
 	// The card's own memory tells a middling card from a weak one, and Adapt() steps on from there by the frame rate the real scene gives.
-	FTextureMemoryStats Card;
-	RHIGetTextureMemoryStats(Card);
-	const double Room = Card.DedicatedVideoMemory > 0 ? double(Card.DedicatedVideoMemory) / (1024. * 1024 * 1024) : 8.; // GB; a card that does not say is taken for a middling one
+	const double Has = CardRoom(), Room = Has > 0 ? Has / 1024 : 8.; // GB; a card that does not say is taken for a middling one
 	F.Level = Room >= 7.5 ? 2 : Room >= 5 ? 1 : 0;
 	if (FPlatformMisc::NumberOfCores() < 6) F.Level = FMath::Min(F.Level, 1);
 	F.DLSS = HasDLSS() ? F.Level > 0 ? 2 : 3 : 0;
@@ -684,6 +721,21 @@ void UWWUserSettings::Startup()
 		}
 		SaveSettings();
 	}
+	if (DefaultsVersion < 13)
+	{
+		// The title stood at three frames a second on an RTX 5060 Ti with 8 GB: everything was at Cinematic (a player's log, 0.9.5), and what such a picture needs that card's memory does not hold.
+		// Once, for every card but a strong one, though it was set by hand; it can be set again, and then it stays.
+		DefaultsVersion = 13;
+		if (!StrongCard() && FMath::Max3(GetShadowQuality(), GetGlobalIlluminationQuality(), FMath::Max(GetReflectionQuality(), GetTextureQuality())) > 3)
+		{
+			WWNote(TEXT("WW picture: Cinematic is more than this card can hold; fitted to it once"));
+			AutoPreset(this);
+			Measured = -1;
+			bRefitted = true;
+			ApplyNonResolutionSettings();
+		}
+		SaveSettings();
+	}
 	WWNote(TEXT("WW picture: preset %d, drawn at %d %% of %d lines, holds %d fps, screen %d Hz, VSync %d, limit %.0f"), PresetLevel(this), Fine, DrawnLines(this), AdaptiveFPS, ScreenHz(), IsVSyncEnabled() ? 1 : 0, GetFrameRateLimit());
 	WWNote(TEXT("WW picture: %s, DLSS %s, set to %d, frame generation %s, set to %d"), *GRHIAdapterName, IConsoleManager::Get().FindConsoleVariable(TEXT("r.NGX.DLSS.Enable")) ? TEXT("here") : TEXT("not installed"), DLSS,
 		IConsoleManager::Get().FindConsoleVariable(TEXT("r.Streamline.DLSSG.Enable")) ? TEXT("here") : TEXT("not installed"), FrameGen);
@@ -705,7 +757,27 @@ void UWWUserSettings::Startup()
 		ApplyNonResolutionSettings();
 	}
 	Ease(AdaptiveFPS > 0 ? Measured : -1);
+	// DLSS holds from the first picture on, not from half a second into play: what is made ready behind the loading picture is then what play needs.
+	if (auto* Enable = IConsoleManager::Get().FindConsoleVariable(TEXT("r.NGX.DLSS.Enable")))
+	{
+		const int32 Mode = FMath::Clamp(DLSS, 0, 4);
+		Enable->Set(Mode > 0 ? 1 : 0, ECVF_SetByGameSetting);
+		if (auto* SP = IConsoleManager::Get().FindConsoleVariable(TEXT("r.ScreenPercentage")); SP && Mode) SP->Set(AdaptiveScale = DLSSShare[Mode], ECVF_SetByGameSetting);
+	}
+	WWNote(TEXT("WW picture: %s"), *WWPicture());
 	Loud();
+}
+
+FString WWPicture()
+{
+	auto Of = [](const FString& Name) { const auto* Var = IConsoleManager::Get().FindConsoleVariable(*Name); return Var ? Var->GetFloat() : -1.f; };
+	static const TCHAR* Groups[] = { TEXT("ViewDistance"), TEXT("Shadow"), TEXT("GlobalIllumination"), TEXT("Reflection"), TEXT("AntiAliasing"), TEXT("Texture"), TEXT("Effects"), TEXT("PostProcess"), TEXT("Foliage"), TEXT("Shading") };
+	FString Steps;
+	for (const TCHAR* One : Groups) Steps += FString::FromInt(FMath::RoundToInt32(Of(FString::Printf(TEXT("sg.%sQuality"), One))));
+	const auto* S = UWWUserSettings::Get();
+	return FString::Printf(TEXT("drawn at %s (distance, shadow, light, mirrors, edges, textures, effects, last touches, plants, shading), %.0f %% of %d lines, DLSS %.0f, made-up frames %.0f, holds %d, limit %.0f, VSync %d, screen %d Hz, %s"),
+		*Steps, Of(TEXT("r.ScreenPercentage")), DrawnLines(S), Of(TEXT("r.NGX.DLSS.Enable")), Of(TEXT("r.Streamline.DLSSG.Enable")), S->AdaptiveFPS, Of(TEXT("t.MaxFPS")), S->IsVSyncEnabled() ? 1 : 0, ScreenHz(),
+		GEngine && GEngine->GameViewport && GEngine->GameViewport->bDisableWorldRendering ? TEXT("no world is drawn") : TEXT("the world is drawn"));
 }
 
 // A loop that hums on by itself with the loudness it was begun with: it is marked, so that the player's own measure reaches it too.
@@ -843,7 +915,19 @@ static FString ShapeName(int32 X, int32 Y)
 	for (const auto& Shape : Shapes) if (FMath::Abs(Is / Shape.Is - 1) < .01) return Shape.Name;
 	return FString::Printf(TEXT("%.2f"), Is);
 }
-static FString ShowName(const FIntVector& V) { return FString::Printf(TEXT("%s   %s   %d Hz"), *SizeName(V.X, V.Y), *ShapeName(V.X, V.Y), V.Z); }
+static TArray<FIntPoint> FullSizes() // that the screen has, the largest first
+{
+	TArray<FIntPoint> Out;
+	for (const FIntVector& V : ScreenShows()) Out.AddUnique(FIntPoint(V.X, V.Y));
+	return Out;
+}
+static TArray<int32> Rates() // that it has at the size it shows now, the fastest first
+{
+	ScreenHz();
+	TArray<int32> Out;
+	for (const FIntVector& V : ScreenShows()) if (V.X == SizeNow.X && V.Y == SizeNow.Y) Out.Add(V.Z);
+	return Out;
+}
 static bool Windowed() { return UWWUserSettings::Get()->GetFullscreenMode() == EWindowMode::Windowed; }
 static TArray<FIntPoint> WindowSizes() // that fit on the screen, the largest first
 {
@@ -863,7 +947,8 @@ static void Describe(TArray<FWWSettingRow>& Rows)
 	struct FNote { const TCHAR* Label; const TCHAR* About; int32 Card, Memory, Cpu; };
 	static const FNote Notes[] = {
 		{ TEXT("Window mode"), TEXT("Fullscreen gives the game the whole screen, and you can still change windows at once."), 0, 0, 0 },
-		{ TEXT("Size and refresh rate"), TEXT("How many pixels the picture has, and how many pictures a second the screen shows. Automatic takes the screen's own size and its highest Hz. Windows keeps its own setting."), 5, 2, 0 },
+		{ TEXT("Screen size"), TEXT("How many pixels the picture has. Automatic takes the screen's own size. Windows keeps its own setting."), 5, 2, 0 },
+		{ TEXT("Refresh rate (Hz)"), TEXT("How many pictures a second the screen shows. Automatic takes the highest it has at this size. Windows keeps its own setting."), 0, 0, 0 },
 		{ TEXT("Resolution scale"), TEXT("Draws the world with fewer pixels and stretches it. The menus and letters stay sharp."), 5, 1, 0 },
 		{ TEXT("Extra sharpness"), TEXT("Draws more pixels than the screen has, so that far leaves and needles stay clean. For strong cards only."), 5, 3, 0 },
 		{ TEXT("FPS limit"), TEXT("The game never draws more frames than this. A lower number keeps the computer cooler and quieter."), 0, 0, 0 },
@@ -950,8 +1035,10 @@ static void Describe(TArray<FWWSettingRow>& Rows)
 	Mute(TEXT("Motion blur"), [S]() -> const TCHAR* { return S()->GetPostProcessingQuality() < 1 ? TEXT("Post-processing at low leaves it out.") : nullptr; });
 	Mute(TEXT("Cast shadows"), [S]() -> const TCHAR* { const auto* Var = IConsoleManager::Get().FindConsoleVariable(TEXT("r.ShadowQuality")); return S()->bCastShadows && Var && !Var->GetInt() ? TEXT("Shadows at low draws none. Raise it first.") : nullptr; });
 	Mute(TEXT("Drawing on many cores"), [Has]() -> const TCHAR* { return Has(TEXT("r.RDG.ParallelExecute")) ? nullptr : TEXT("This version of the game cannot change it."); });
-	Row(TEXT("Window mode"))->bAsk = Row(TEXT("Size and refresh rate"))->bAsk = true;
-	Row(TEXT("Size and refresh rate"))->Reset = [S] { if (!Windowed()) S()->ShowAt(FIntVector::ZeroValue); };
+	Mute(TEXT("Refresh rate (Hz)"), []() -> const TCHAR* { return Windowed() ? TEXT("In a window the screen keeps the rate that Windows has set. Choose fullscreen first.") : nullptr; });
+	Row(TEXT("Window mode"))->bAsk = Row(TEXT("Screen size"))->bAsk = Row(TEXT("Refresh rate (Hz)"))->bAsk = true;
+	Row(TEXT("Screen size"))->Reset = [S] { if (!Windowed()) S()->ShowAt(FIntVector(0, 0, S()->Hz)); };
+	Row(TEXT("Refresh rate (Hz)"))->Reset = [S] { if (!Windowed()) S()->ShowAt(FIntVector(S()->Wide, S()->High, 0)); };
 }
 
 // A language counts as recorded when Ali's first words are there in it; a line it lacks is heard in Azerbaijani (UGenesisSession::Spoken).
@@ -1019,21 +1106,20 @@ const TArray<FWWSettingRow>& WWSettingRows()
 				if (!I) S()->UseHz();
 			});
 		});
-	// In full screen: automatic, as in Windows, and then all that the screen has. In a window only its size.
-	List(TEXT("Size and refresh rate"),
+	// Size and rate each in a row of their own: in one row nobody found the Hz (a player's word, 0.9.5). In a window the size is the window's.
+	List(TEXT("Screen size"),
 		[S]
 		{
 			if (Windowed()) { const FIntPoint R = S()->GetScreenResolution(); return SizeName(R.X, R.Y); }
-			const int32 Now = ScreenHz();
-			const FString Is = SizeName(SizeNow.X, SizeNow.Y) + FString::Printf(TEXT(", %d Hz"), Now);
-			return S()->Hz < 0 ? WWT(TEXT("as in Windows")) + TEXT(", ") + Is : !S()->Hz && !S()->Wide ? WWT(TEXT("automatic")) + TEXT(", ") + Is : Is;
+			ScreenHz();
+			const FString Is = SizeName(SizeNow.X, SizeNow.Y);
+			return S()->Hz < 0 || !S()->Wide ? WWT(TEXT("automatic")) + TEXT(", ") + Is : Is;
 		},
 		[]
 		{
 			TArray<FString> Out;
-			if (Windowed()) { for (const FIntPoint& V : WindowSizes()) Out.Add(SizeName(V.X, V.Y) + TEXT("   ") + ShapeName(V.X, V.Y)); return Out; }
-			Out = { WWT(TEXT("automatic")), WWT(TEXT("as in Windows")) };
-			for (const FIntVector& V : ScreenShows()) Out.Add(ShowName(V));
+			if (!Windowed()) Out.Add(WWT(TEXT("automatic")));
+			for (const FIntPoint& V : Windowed() ? WindowSizes() : FullSizes()) Out.Add(SizeName(V.X, V.Y) + TEXT("   ") + ShapeName(V.X, V.Y));
 			return Out;
 		},
 		[S]
@@ -1046,11 +1132,7 @@ const TArray<FWWSettingRow>& WWSettingRows()
 				for (int32 I = 1; I < All.Num(); ++I) if ((All[I] - Now).SizeSquared() < (All[At] - Now).SizeSquared()) At = I;
 				return At;
 			}
-			if (S()->Hz < 0) return 1;
-			if (!S()->Hz && !S()->Wide) return 0;
-			ScreenHz();
-			const int32 At = ScreenShows().Find(FIntVector(SizeNow.X, SizeNow.Y, HzNow));
-			return At == INDEX_NONE ? 0 : At + 2;
+			return S()->Hz < 0 || !S()->Wide ? 0 : FullSizes().Find(FIntPoint(S()->Wide, S()->High)) + 1; // not found: the first
 		},
 		[S, Video](int32 I)
 		{
@@ -1059,9 +1141,34 @@ const TArray<FWWSettingRow>& WWSettingRows()
 				if (const TArray<FIntPoint> All = WindowSizes(); All.IsValidIndex(I)) { S()->SetScreenResolution(All[I]); UWWUserSettings::Calm(Video); }
 				return;
 			}
-			const TArray<FIntVector> All = ScreenShows();
-			if (I < 2) S()->ShowAt(FIntVector(0, 0, -I));
-			else if (All.IsValidIndex(I - 2)) S()->ShowAt(All[I - 2]);
+			const TArray<FIntPoint> All = FullSizes();
+			if (I == 0) S()->ShowAt(FIntVector(0, 0, S()->Hz));
+			else if (All.IsValidIndex(I - 1)) S()->ShowAt(FIntVector(All[I - 1].X, All[I - 1].Y, FMath::Max(S()->Hz, 0)));
+		});
+	List(TEXT("Refresh rate (Hz)"),
+		[S]
+		{
+			const FString Is = FString::Printf(TEXT("%d Hz"), ScreenHz());
+			return Windowed() || S()->Hz < 0 ? WWT(TEXT("as in Windows")) + TEXT(", ") + Is : !S()->Hz ? WWT(TEXT("automatic")) + TEXT(", ") + Is : Is;
+		},
+		[]
+		{
+			TArray<FString> Out = { WWT(TEXT("automatic")), WWT(TEXT("as in Windows")) };
+			for (const int32 V : Rates()) Out.Add(FString::Printf(TEXT("%d Hz"), V));
+			return Out;
+		},
+		[S]
+		{
+			const int32 At = S()->Hz > 0 ? Rates().Find(ScreenHz()) : INDEX_NONE;
+			return S()->Hz < 0 || Windowed() ? 1 : At == INDEX_NONE ? 0 : At + 2;
+		},
+		[S](int32 I)
+		{
+			if (Windowed()) return;
+			const TArray<int32> All = Rates();
+			if (I == 0) S()->ShowAt(FIntVector(S()->Wide, S()->High, 0));
+			else if (I == 1) S()->ShowAt(FIntVector(0, 0, -1));
+			else if (All.IsValidIndex(I - 2)) S()->ShowAt(FIntVector(S()->Wide, S()->High, All[I - 2]));
 		});
 	Add(TEXT("Resolution scale"),
 		[S] { float N, V, Lo, Hi; S()->GetResolutionScaleInformationEx(N, V, Lo, Hi); return FString::Printf(TEXT("%d %%"), FMath::RoundToInt(V)); },

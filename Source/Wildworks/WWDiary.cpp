@@ -1,4 +1,5 @@
 #include "WWDiary.h"
+#include "WWSettings.h"
 #include "WWVersion.h"
 #include "ContentStreaming.h"
 #include "DynamicRHI.h"
@@ -19,6 +20,13 @@
 #include "RenderTimer.h"
 #include "UObject/UObjectGlobals.h"
 #include <atomic>
+#if PLATFORM_WINDOWS
+#include "Windows/AllowWindowsPlatformTypes.h"
+THIRD_PARTY_INCLUDES_START
+#include <dxgi1_4.h>
+THIRD_PARTY_INCLUDES_END
+#include "Windows/HideWindowsPlatformTypes.h"
+#endif
 
 namespace
 {
@@ -44,7 +52,7 @@ namespace
 	FPSORuntimeCreationStats DiaryShaders; // as they stood at the last frame: how often a frame had to wait for a shader nobody had made ready
 	double DiaryWorst = 0, DiaryLost = 0, DiarySince = 0;
 	int32 DiaryMade = 0;
-	double DiaryBusyAt = -10;
+	double DiaryBusyAt = -10, DiaryMapAt = 0;
 	TMap<FString, FVector2D> DiaryWhy;     // reason: how many, how many seconds
 
 	FString DiaryMemory()
@@ -54,8 +62,10 @@ namespace
 		if (GDynamicRHI) RHIGetTextureMemoryStats(T);
 		constexpr double MB = 1024. * 1024.;
 		const double Over = double(GRHIGlobals.DemotedLocalMemorySize) / MB;
-		return FString::Printf(TEXT("memory %.0f MB of ours, %.0f of %.0f free; textures %.0f of %.0f MB%s"),
-			M.UsedPhysical / MB, M.AvailablePhysical / MB, FPlatformMemory::GetConstants().TotalPhysical / MB, double(T.StreamingMemorySize) / MB, double(T.TexturePoolSize) / MB,
+		double Used, May, Beside;
+		const FString Card = WWDiary::CardMemory(Used, May, Beside) ? FString::Printf(TEXT("; the card's %.0f of %.0f MB, %.0f beside it"), Used, May, Beside) : FString();
+		return FString::Printf(TEXT("memory %.0f MB of ours, %.0f of %.0f free%s; textures %.0f of %.0f MB%s"),
+			M.UsedPhysical / MB, M.AvailablePhysical / MB, FPlatformMemory::GetConstants().TotalPhysical / MB, *Card, double(T.StreamingMemorySize) / MB, double(T.TexturePoolSize) / MB,
 			Over > 0 ? *FString::Printf(TEXT(", THE CARD'S MEMORY IS OVER BY %.0f MB"), Over) : TEXT(""));
 	}
 
@@ -202,18 +212,19 @@ namespace
 					Steps.IsEmpty() ? TEXT("none") : *Steps, Read.Num(), Waits, Files.IsEmpty() ? TEXT("") : TEXT(":"), *Files, Compute + Graphics, Compute, New, Tasks, DiaryTasksWere, Lands, DiaryGarbage * 1000, GetNumAsyncPackages(), *DiaryMemory());
 			}
 		}
-		else if (Took > 0) DiaryMean = FMath::Lerp(DiaryMean, FMath::Min(Took, .5), .05);
+		// What is usual follows the slow frames too, only later: a computer that draws three a second all the time wrote 129 of them down as if each were a stop.
+		if (Took > 0) DiaryMean = FMath::Lerp(DiaryMean, FMath::Min(Took, .5), Took > DiaryMean * 2.2 ? .03 : .05);
 		DiarySteps.Reset(); DiaryOpenStep = INDEX_NONE;
 		DiaryGarbage = 0; DiaryLevels = 0; DiaryTasksWere = Tasks;
-		// How it goes: every ten seconds in the first two minutes of play, then every minute.
-		const double Each = DiaryEnteredAt > 0 && Now - DiaryEnteredAt < 125 ? 10 : 60;
+		// How it goes: every ten seconds in the first two minutes of the title and of play, then every minute.
+		const double Each = Now - FMath::Max(DiaryEnteredAt, DiaryMapAt) < 125 ? 10 : 60;
 		if (Now - DiarySince > Each)
 		{
 			FString Whys;
 			DiaryWhy.ValueSort([](const FVector2D& A, const FVector2D& B) { return A.Y > B.Y; });
 			for (const auto& One : DiaryWhy) Whys += FString::Printf(TEXT("; %s %.0f times, %.1f s"), *One.Key, One.Value.X, One.Value.Y);
-			WWNote(TEXT("%.0f s: %.0f fps, %d long frames, %.1f s in them, the longest %.0f ms%s | shaders waited for %d, on the way %d%s, textures wanted %d, packages %d | %s"),
-				Now - DiarySince, DiaryFrames / (Now - DiarySince), DiaryLong, DiaryLost, DiaryWorst * 1000, *Whys, DiaryMade, Tasks, Shaders.bDriverCacheSuspectedUnhealthy ? TEXT(" (THE DRIVER'S OWN STORE SEEMS BROKEN)") : TEXT(""), IStreamingManager::Get().GetNumWantingResources(), GetNumAsyncPackages(), *DiaryMemory());
+			WWNote(TEXT("%.0f s: %.0f fps, %d long frames, %.1f s in them, the longest %.0f ms%s | shaders waited for %d, on the way %d%s, textures wanted %d, packages %d | card %.1f ms, %s%s | %s"),
+				Now - DiarySince, DiaryFrames / (Now - DiarySince), DiaryLong, DiaryLost, DiaryWorst * 1000, *Whys, DiaryMade, Tasks, Shaders.bDriverCacheSuspectedUnhealthy ? TEXT(" (THE DRIVER'S OWN STORE SEEMS BROKEN)") : TEXT(""), IStreamingManager::Get().GetNumWantingResources(), GetNumAsyncPackages(), FPlatformTime::ToMilliseconds(RHIGetGPUFrameCycles()), *WWPicture(), FApp::HasFocus() ? TEXT("") : TEXT(", ANOTHER WINDOW IS IN FRONT"), *DiaryMemory());
 			DiarySince = Now; DiaryFrames = DiaryLong = DiaryMade = 0; DiaryLost = DiaryWorst = 0; DiaryWhy.Reset();
 		}
 	}
@@ -247,6 +258,34 @@ bool WWDiary::Preparing()
 {
 	const double Now = FPlatformTime::Seconds();
 	return Now - DiaryBusyAt < 2 && (DiaryEnteredAt <= 0 || Now - DiaryEnteredAt < 90);
+}
+
+bool WWDiary::CardMemory(double& Used, double& May, double& Beside)
+{
+#if PLATFORM_WINDOWS
+	// Windows counts for the whole program, whichever hand asks: a second look at the same card tells what the renderer's own would.
+	static IDXGIAdapter3* Card = nullptr; // for as long as the game runs
+	static bool bLooked = false;
+	if (!bLooked && GDynamicRHI && GRHIDeviceId)
+	{
+		bLooked = true;
+		TRefCountPtr<IDXGIFactory4> Factory;
+		if (SUCCEEDED(::CreateDXGIFactory1(__uuidof(IDXGIFactory4), reinterpret_cast<void**>(Factory.GetInitReference()))))
+			for (uint32 I = 0; !Card; ++I)
+			{
+				TRefCountPtr<IDXGIAdapter1> One;
+				if (Factory->EnumAdapters1(I, One.GetInitReference()) != S_OK) break;
+				DXGI_ADAPTER_DESC1 Is;
+				if (SUCCEEDED(One->GetDesc1(&Is)) && Is.VendorId == uint32(GRHIVendorId) && Is.DeviceId == uint32(GRHIDeviceId)) One->QueryInterface(__uuidof(IDXGIAdapter3), reinterpret_cast<void**>(&Card));
+			}
+	}
+	DXGI_QUERY_VIDEO_MEMORY_INFO Own, Shared;
+	if (!Card || FAILED(Card->QueryVideoMemoryInfo(0, DXGI_MEMORY_SEGMENT_GROUP_LOCAL, &Own)) || FAILED(Card->QueryVideoMemoryInfo(0, DXGI_MEMORY_SEGMENT_GROUP_NON_LOCAL, &Shared))) return false;
+	Used = double(Own.CurrentUsage) / 1048576.; May = double(Own.Budget) / 1048576.; Beside = double(Shared.CurrentUsage) / 1048576.;
+	return May > 0;
+#else
+	return false;
+#endif
 }
 
 FString WWDiary::Newest(int32 Most)
@@ -301,7 +340,7 @@ void WWDiary::Open()
 		DiaryEnteredAt = 0;
 		WWNote(TEXT("MAP %s begins, shaders on the way %d"), *FPaths::GetBaseFilename(Map), Shaders());
 	});
-	FCoreUObjectDelegates::PostLoadMapWithWorld.AddLambda([](UWorld* World) { WWNote(TEXT("MAP %s is there, shaders on the way %d | %s"), World ? *World->GetMapName() : TEXT("none"), Shaders(), *DiaryMemory()); });
+	FCoreUObjectDelegates::PostLoadMapWithWorld.AddLambda([](UWorld* World) { DiaryMapAt = FPlatformTime::Seconds(); WWNote(TEXT("MAP %s is there, shaders on the way %d | %s"), World ? *World->GetMapName() : TEXT("none"), Shaders(), *DiaryMemory()); });
 	FCoreDelegates::OnEnginePreExit.AddLambda([] { DiaryClose(TEXT("THE END: closed as it should be")); });
 	FCoreDelegates::OnHandleSystemError.AddLambda([] { bDiaryCrashed = true; FPlatformProcess::Sleep(.7f); }); // the keeper writes it: no lock and no memory may be asked for here, the thread that crashed can hold either
 	DiaryThread = FRunnableThread::Create(DiaryKeeper, TEXT("WWDiary"), 128 * 1024, TPri_BelowNormal);

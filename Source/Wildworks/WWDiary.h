@@ -11,6 +11,7 @@ namespace WWDiary
 	void Entered();                  // the loading picture is gone: from here on a long frame is the player's
 	int32 Shaders();                 // so many are being made ready beside the game, or wait for it
 	bool Preparing();                // shaders are on their way, or a frame waited for one in the last two seconds; never later than 90 s after Entered
+	bool CardMemory(double& Used, double& May, double& Beside); // of the graphics card, in MB: what this game holds, what Windows lets it hold, and what lies in the computer's own memory instead. False: not told
 	FString Newest(int32 Most);      // the head (this computer) and the end, no more than so many characters
 }
 #define WWNote(Format, ...) WWDiary::Line(FString::Printf(Format, ##__VA_ARGS__))

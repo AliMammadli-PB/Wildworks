@@ -25,18 +25,22 @@ def f(): # a stave with a head of bark and cord soaked in pitch, in a holder of 
         for s in (-1, 1): pipe(path((x - 5, s * 2.2, z), (x, s * 4.2, z + .3), (x + 5.5, s * 3.7, z + .8), n=4), lambda t: 1.7 - .5 * t, oak(), 9, (.3, 40), lumps=.08)
         lash(at((z - a.z) / way.z), (4.1), way, 3, .55)
     pipe([at(L * i / 8) + Vector((0, .5 * sin(i * 1.3), 0)) for i in range(9)], lambda t: 2.5 + .35 * t, oak(), 14, (.5, 60), ends=ringed(), lumps=.10)
-    n, S = 30, 7.; V, F, uv = [], [], []; rows = 26; H = 21.      # the head: a strip wound upward, thicker in the middle, burnt from the top
-    side = Vector((0, 1, 0)); out = way.cross(side)
-    for k in range(rows + 1):
-        t = k / rows
+    side = Vector((0, 1, 0)); out = way.cross(side); wrap = once('wrap', lambda: ph('rough_linen', (.46, .34, .22), .3)); burnt = [wrap, dark(wrap, .5), dark(wrap, .22), char()]
+    lump(lambda d: at(L + 4 + d.z * 11.5) + (side * d.x + out * d.y) * (4.4 + .5 * noise.noise(d * 3)), char(), (18, 12))      # what is wound, and round it strips of old cloth soaked in pitch, each turn over the last
+    for S, lean, turns, l0, l1, wide in ((1., 1., 5.4, -7.5, 12., 5.6), (7., -1., 2.6, -5., 9.5, 4.6)):
+        n, m = int(turns * 48), 9; V, F, uv, off = [], [], [], []
+        for i in range(n + 1):
+            t = i / n; q = lean * t * turns * 2 * pi + S; l = L + l0 + (l1 - l0) * t; r0 = 2.9 + 2.5 * math.sin(pi * min(1, .10 + t * .82)) ** .7 + (.9 if S > 2 else 0); u = side * cos(q) + out * sin(q)
+            for j in range(m + 1): e = j / m - .5; w = r0 + .85 * (.5 - e) - .5 * (abs(e) > .45) + .55 * noise.noise(Vector((q * 1.4, e * 3, S))) + .25 * noise.noise(Vector((q * 5, e * 5, S))); V.append(at(l + e * wide * (1 + .25 * noise.noise(Vector((q, S, 4))))) + u * w); off.append(u * .28)
+        K = len(V); V += [v - o for v, o in zip(V, off)]
         for i in range(n):
-            q = 2 * pi * i / n; ridge = abs(((t * 6.5 + i / n) % 1) - .5) * 2; r = (3.0 + 2.9 * math.sin(pi * min(1, .16 + t * .80)) ** .7) * (1 - .55 * max(0, t - .86) / .14) + .75 * ridge ** 3 + .55 * noise.noise(Vector((cos(q) * 1.5, sin(q) * 1.5, t * 5 + S))) + .3 * noise.noise(Vector((cos(q) * 5, sin(q) * 5, t * 15)))
-            V.append(at(L - 6 + H * t) + (side * cos(q) + out * sin(q)) * r)
-    for k in range(rows):
-        for i in range(n): j = (i + 1) % n; F.append((k * n + i, k * n + n + i, k * n + n + j, k * n + j)); uv.append([(p / n * .5, (e + .0) / rows * .35) for p, e in ((i, k), (i, k + 1), (i + 1, k + 1), (i + 1, k))])
-    F.append(tuple(range(rows * n, rows * n + n))[::-1]); uv.append([(.5 + .1 * cos(i), .5 + .1 * sin(i)) for i in range(n)][::-1])
-    o = shape('head', V, F, once('wrap', lambda: ph('rough_linen', (.40, .29, .18), .3)), uv); [o.data.materials.append(m) for m in (dark(o.data.materials[0], .45), dark(o.data.materials[0], .2), char())]; o.data.polygons.foreach_set('use_smooth', [True] * len(F)); [setattr(p, 'material_index', max(0, min(3, int((i // n - 9 - 2.4 * sin(i % n * 2 * pi / n * 2) - 3 * noise.noise(Vector((cos(i % n * 2 * pi / n) * 2, sin(i % n * 2 * pi / n) * 2, i // n * .35)))) / 1.5)))) for i, p in enumerate(o.data.polygons)]
-    bpy.context.view_layer.update(); n_ = o.data.polygons[n // 4].normal; c = o.data.polygons[n // 4].center * 100; n_.dot(c - at(L - 5)) < 0 and o.data.flip_normals()
+            for j in range(m): a_ = i * (m + 1) + j; f_ = (a_, a_ + 1, a_ + m + 2, a_ + m + 1); g = [((i + x) / 48 * .62, (j + y) / m * .12 + S * .1) for x, y in ((0, 0), (0, 1), (1, 1), (1, 0))]; f_, g = (f_, g) if lean < 0 else (f_[::-1], g[::-1]); F += [f_, tuple(v + K for v in f_[::-1])]; uv += [g, g[::-1]]
+        o = shape('strip', V, F, wrap, uv); [o.data.materials.append(x) for x in burnt[1:]]; o.data.polygons.foreach_set('use_smooth', [True] * len(F))
+        if (o.data.polygons[0].normal).dot(off[0]) < 0: o.data.flip_normals()
+        for f_ in o.data.polygons: h = (f_.center * 100 - at(L)).dot(way); f_.material_index = max(0, min(3, int((h + 3.5 + 3.2 * noise.noise(f_.center * 26)) / 2.6)))
+    for q, l, n in ((.6, 13, 8), (2.7, 9, 6)): # two ends that have come loose and hang
+        u = side * cos(q) + out * sin(q); p0 = at(L - 6) + u * 4.6; T = Vector((-u.y, u.x, 0)).normalized(); V = [p0 + u * (1.6 * sin(i / n * 2.6) + .5 * noise.noise(Vector((i, q, 0)))) + Vector((0, 0, -l * i / n)) + T * (e * (3.6 - 1.4 * i / n) + .7 * noise.noise(Vector((i * .7, q, 5)))) for i in range(n + 1) for e in (-.5, 0, .5)]; K = len(V)
+        F = [(i * 3 + j, i * 3 + j + 1, i * 3 + j + 4, i * 3 + j + 3) for i in range(n) for j in range(2)]; F += [tuple(v + K for v in f_[::-1]) for f_ in F]; V += [v - u * .25 for v in V]; o = shape('end', V, F, wrap, [[(v % K % 3 * .02, v % K // 3 * .02) for v in f_] for f_ in F]); o.data.polygons.foreach_set('use_smooth', [True] * len(F))
     lash(at(L - 4), 3.7, way, 3, .5); lit('WallTorch', at(L + 12))
 
 def clay_lamp(p, turn=0., k=1.): # a pinched bowl of burnt clay: tallow, a wick in its spout, soot round it

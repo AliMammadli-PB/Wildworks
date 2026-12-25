@@ -33,6 +33,7 @@ def hewn(a, b, w, t, face, kind='Hewn', seed=None, wave=.55): # a timber squared
     o = shape('hewn', V, F, wood(kind), uv); o.data.materials.append(endgrain()); [setattr(f, 'material_index', 1) for f in o.data.polygons[-2:]]; return o
 endgrain = lambda: once('endgrain', lambda: cutend((1.36, 1.24, 1.08)))
 
+WALL = hewn      # what a wall is laid of: the big house has its own
 def smear(p, q): # clay pushed into a joint and drawn off with the thumb; it has shrunk from the wood in places
     p, q = Vector(p), Vector(q); L = (q - p).length; w = (q - p).normalized(); at = 0.
     while at < L - 4: l = min(L - at, rnd(60, 170)); n = max(2, int(l / 11)); pipe([p + w * (at + l * i / n) + Vector((0, 0, rnd(-.4, .4))) for i in range(n + 1)], lambda t: 2.7 * min(1, .6 + 6 * t, .6 + 6 * (1 - t)), clay_(), 8, (.12, 110), lumps=.10); at += l + rnd(-.5, .7)
@@ -45,7 +46,7 @@ def timbers(along, at, lo, hi, holes, up): # hewn timbers one on the other, thei
         return [(p, q) for p, q in got + [(a, b)] if q - p > 6]
     while (z := -12 + up + k * LAY) < TOP + 2:
         e = 25 if along or z < TOP - 20 else 2      # the last course ends under the roof
-        [hewn(put_(p, z), put_(q, z), LAY - GAP, THICK * rnd(.96, 1.05), face) for p, q in bits(z, LAY / 2 - 2, lo - e - rnd(0, 4), hi + e + rnd(0, 4))]
+        [WALL(put_(p, z), put_(q, z), LAY - GAP, THICK * rnd(.96, 1.05), face) for p, q in bits(z, LAY / 2 - 2, lo - e - rnd(0, 4), hi + e + rnd(0, 4))]
         if z + LAY < TOP + 2: [smear(put_(p, z + LAY / 2, s * (THICK / 2 - 1.9)), put_(q, z + LAY / 2, s * (THICK / 2 - 1.9))) for p, q in bits(z + LAY / 2, 2, lo + 8, hi - 8) for s in (-1, 1)]
         k += 1
     round_wall(along, (at - 3, at + 3), lo, hi, sorted(holes), (-20, TOP + 6), clay_())

@@ -19,6 +19,7 @@ for name, (make, _) in todo.items():
         try: P = [o.matrix_world @ v.co * 100 for v in o.data.vertices]
         except ReferenceError: continue # made and thrown away again
         if (sum(P[:n], Vector()) / n - sum(P[-n:], Vector()) / n).length < 1: continue # a hoop
+        open_, stud = [], len(P) == 2 * n and (P[0] - P[n]).length < 20 * r   # a stud: one free end is how it is
         for ring, next_ in ((P[:n], P[n:2 * n]), (P[-n:], P[-2 * n:-n])):
             c, b = sum(ring, Vector()) / n, sum(next_, Vector()) / n; w = (c - b).normalized()
             if c.z < 1.5: continue # stands on the ground
@@ -32,7 +33,9 @@ for name, (make, _) in todo.items():
                     if who[i] is not o: more += 1 if no.dot(d) > 0 else -1
                     at = p + d * .01
                 inside = inside or more > 0
-            if not inside: loose.setdefault((o.data.materials[0].name, round(r, 1)), []).append([round(q) for q in c])
+            if not inside: open_.append([round(q) for q in c])
+        if stud and any(who[i] is not o for k in range(1, 10) for _, _, i, _ in tree.find_nearest_range(P[0].lerp(P[n], k / 10), GAP)): continue   # a bolt through a flange, a nut before each end
+        if len(open_) > stud: loose.setdefault((o.data.materials[0].name, round(r, 1)), []).extend(open_)
     bad += len(loose); print('PIPES', name, len(steel.ENDS), 'loose:', sum(map(len, loose.values())), flush=True)
     for k, v in loose.items(): print('  LOOSE', name, *k, v[:12], flush=True)
     for o in list(bpy.data.objects): bpy.data.objects.remove(o)

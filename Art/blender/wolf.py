@@ -62,25 +62,6 @@ def flow(P, N):  # which way it lies
     cheek = k((f - 47) / 5) * k((87 - z) / 4) * k((x - 2.5) / 2); d = d * (1 - cheek) + np.stack([s * .42, np.full(len(P), .95), np.full(len(P), -.40)], 1) * cheek; top = k((f - 50) / 5) * k((z - 85.5) / 2.5); d = d * (1 - top) + np.stack([s * .22, np.full(len(P), .95), np.full(len(P), .22)], 1) * top; muzzle = k((f - 64) / 3); d = d * (1 - muzzle) + np.stack([s * .15, np.full(len(P), .95), np.full(len(P), -.18)], 1) * muzzle
     d = np.where(((z > 93.4 - .55 * x) & (z > 89.6) & (f > 48))[:, None], np.stack([s * .25, np.full(len(P), .10), np.ones(len(P))], 1), d); a = .22 * noise(P, .07, 21) + .16 * noise(P, .025, 22); d = unit(d - N * (d * N).sum(1, keepdims=True)); return d * np.cos(a)[:, None] + np.cross(N, d) * np.sin(a)[:, None]
 
-class Agouti(pelt.Fur):
-    """Fur whose hairs are banded as a wolf's: pale below, black at the tip. Rows: 0 plain, 1 half of the hairs black tipped, 2 nearly all, 3 short plain fur for face, ears and legs"""
-    TONES, ROWS, W, H = 16, 4, 128, 512
-    def picture(s, tones):
-        import cv2
-        k = 2; W, H_ = s.W * k, s.H * k; big = np.zeros((s.ROWS * s.H, s.TONES * s.W, 4), np.uint8)
-        for c, tone in enumerate(tones):
-            for r in range(s.ROWS):
-                col = np.zeros((H_, W, 3), np.uint8); col[:] = np.clip(tone * .8, 0, 255); alpha = np.zeros((H_, W), np.uint8); locks = np.sort(rng.uniform(.12, .88, (5, 5, 5, 8)[r])) * W; tall = rng.uniform(.62, 1., len(locks)); n = 16; hairs = (46, 46, 44, 60)[r]
-                for i in range(hairs * 2):
-                    first = i < hairs; x0 = np.clip(rng.normal(.5, .24), .05, .95) * W; j = np.argmin(np.abs(locks - x0) + rng.uniform(0, .10, len(locks)) * W); g = locks[j]; high = tall[j] * (rng.uniform(.70, .98) if not first else rng.uniform(.45, .85)); x1 = np.clip(x0 + (g - x0) * rng.uniform(.45, .95) + rng.normal(0, .02) * W, .03 * W, .97 * W); bow = rng.normal(0, .03) * W; v0 = rng.uniform(0, .12) if i % 3 else 0
-                    shade = rng.normal(.80 if first else 1.04, .13); black = not first and rng.random() < (.06, .50, .85, .05)[r]; start = rng.uniform(.42, .66); wide = rng.uniform(*((2.6, 4.2) if first else (1.6, 3.0))) * k / 2 * s.wide; old = None
-                    for q in range(n + 1):
-                        v = v0 + (1 - v0) * q / n; p = (x0 + (x1 - x0) * v ** 1.3 + bow * sin(pi * v), H_ - 1 - v * high * (H_ - 12))
-                        if old:
-                            light = s.dark + (1.05 - s.dark) * min(1, v / .35); z = tone * shade * light; t = float(soft(np.array(v), start, start + .16)) if black else 0.; z = z * (1 - t) + np.array(BLACK) * rng.uniform(.8, 1.15) * t if black else z * (1 + (.0 if r == 3 else .16) * max(0, v - .5)); z = tuple(float(e) for e in np.clip(z, 0, 255)); a, b = (tuple(int(round(e * 16)) for e in y) for y in (old, p)); w = max(1, int(round(wide * (1 - v ** 2 * .85) * min(1, .4 + v * 5)))); cv2.line(col, a, b, z, w, cv2.LINE_AA, 4); cv2.line(alpha, a, b, 255, w, cv2.LINE_AA, 4)
-                        old = p
-                alpha[:, :6] = alpha[:, -6:] = 0; big[r * s.H:(r + 1) * s.H, c * s.W:(c + 1) * s.W] = np.dstack([cv2.resize(col, (s.W, s.H), interpolation=cv2.INTER_AREA), cv2.resize(alpha, (s.W, s.H), interpolation=cv2.INTER_AREA)])
-        return big
 def tips(P, N): d = saddle(P); q = rng.random(len(P)); return np.where(q < d * 1.15 - .15, 2, np.where(q < d * 1.6 + .10, 1, 0))   # which row a leaf takes
 def eared(f, z, x): return (z > 93.4 - .55 * x) & (z > 89.6) & (f > 48)
 def crown(P): f, z, x = at(P); return ~eared(f, z, x) * soft(f, 50, 55) * soft(z, 84.6, 86.6) * soft(68 - f, 0, 4)   # the grizzled top of the head
@@ -89,24 +70,13 @@ def across(P): f, z, x = at(P); v = ((z - 88.9) / 9.6).clip(0, 1); return .003 +
 def inward(P, N): f, z, x = at(P); s = np.sign(P[:, 0]); return unit(np.stack([s * (.75 + 0 * f), .25 + 0 * f, .55 + .5 * soft(z, 92, 98)], 1))   # the long hairs in the ear run out from its inner edge
 def N_in(P): f, z, x = at(P); return soft(1.3 - np.hypot((x - 6.6) / 1.5, (z - 91.8) / 2.6), 0, .7) * (f > 53.2)   # the dark hollow of the ear
 def rims(P, c, e): f, z, x = at(P); c = mix(c, (74, 60, 52), e * (N_in(P)) * .8); return mix(c, (72, 54, 42), e * soft(z, 95.5, 99.) * .85)
-WOLF.update(unit=1., step=.5, soft=2.2, firm=(51, 57), faces=9000, coat=coat, hair=hair, flow=flow, tip=rims, furs=Agouti, bare=lambda P, f, z, x: (pad(P) < 1.) | (z < 1.), nose=(78.4, 2.25), fine=-.50, groom=dict(size=4096, hairs=1500000, length=under, tip=lambda P: np.maximum(saddle(P) * .7, crown(P) * .4)), almond=dict(wide=.10, fade=.14, duct=.55, tail=1.5), lips=.85, wet=.52, inside=(198, 182, 160), outside=(146, 108, 70), leaf=.0045, clear=2.4, low=8., looks={},
+WOLF.update(unit=1., step=.5, soft=2.2, firm=(51, 57), faces=9000, coat=coat, hair=hair, flow=flow, tip=rims, furs=pelt.Banded, bare=lambda P, f, z, x: (pad(P) < 1.) | (z < 1.), nose=(78.4, 2.25), fine=-.50, groom=dict(size=4096, hairs=1500000, length=under, tip=lambda P: np.maximum(saddle(P) * .7, crown(P) * .4)), almond=dict(wide=.10, fade=.14, duct=.55, tail=1.5), lips=.85, wet=.52, inside=(198, 182, 160), outside=(146, 108, 70), leaf=.0045, clear=2.4, low=8., looks={},
     zones=[dict(f=(48, 84), z=(66, 98), step=.24, faces=13000, share=2.4), dict(f=(22, 41), z=(-1, 9), step=.24, faces=2400, share=1.), dict(f=(-46, -29), z=(-1, 9), step=.24, faces=2200, share=1.)],
     jaw=[((58, 76.6, 2.3), 2.5, (72.3, 75.6, .9), 1.75), ((58, 76.6, 0), 2.6, (74.4, 75.8, 0), 1.9)], lip=((54, 76.2), (77.4, 76.7)), teeth=[((73.8, 77.6, 1.5), (74.3, 75.6, 1.55), .4), ((73., 75.8, 1.3), (73.6, 78., 1.4), .36)] + [((60.5 + i * 2.6, 77.6, 3.2 - i * .24), (60.6 + i * 2.6, 76.7, 3.2 - i * .24), .32) for i in range(5)],
     claws=[((38.4 - abs(d) * 1.1 / 2.1, 2.1, X + d * 1.1), (40.4 - abs(d) * 1.1 / 2.1, .6, X + d * 1.13), .45) for d in (-3.22, -1.07, 1.07, 3.22)] + [((-30.5 - abs(d) * 1.1 / 1.95, 2., H + d * 1.1), (-28.6 - abs(d) * 1.1 / 1.95, .6, H + d * 1.13), .42) for d in (-2.92, -.97, .97, 2.92)],
     where=lambda f, z, x, L: (lambda head: dict(face=head, cheek=head & (L > .0108) & (f < 66), leg=(z < 40) & (f > -46.6), tail=f < -46.6, mane=L > .060))((f > 53) & (z > 70)), hairs=(120, .62, 1., 1.), iris=dict(size=1024, inner=(182, 138, 72), outer=(122, 84, 42), pupil=.185, edge=.68, white=(46, 33, 25), shade=.62), gum=(46, 28, 27), close=lambda P: pad(P) < 1.6, naked=lambda P: np.clip((1.02 - pad(P) + .05 * noise(P, .004, 31)) / .07, 0, 1), moves=lambda m: B.clips(m, True),
     fur=[(6200, 'trunk', .0165, .15, dict(roll=.25, row=tips)), (4300, 'mane', .017, .22, dict(roll=.3, row=tips)), (1200, 'tail', .019, .20, dict(row=tips)), (2300, 'leg', .009, .10, dict(steps=1, row=3)), (4600, 'cheek', .0085, .17, dict(roll=.25, row=grizzle)), (520, 'into', .0055, .10, dict(own=.3, row=3, length=across, flow=inward))])
 
-if __name__ == '__main__' and 'clay' in sys.argv:   # the bare form in grey, to be laid over a photograph: side, quarter, front, head
-    import bpy
-    from mathutils import Vector, Matrix
-    bpy.ops.wm.read_factory_settings(use_empty=True); S = bpy.context.scene; w = WOLF; grey = bpy.data.materials.new('g'); grey.use_nodes = True; grey.node_tree.nodes['Principled BSDF'].inputs[0].default_value = (.35, .33, .30, 1); grey.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value = .8; dark = bpy.data.materials.new('d'); dark.use_nodes = True; dark.node_tree.nodes['Principled BSDF'].inputs[0].default_value = (.02, .015, .01, 1); dark.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value = .1
-    def put(V, F): o = pelt.mesh('m', np.stack([V[:, 2], -V[:, 0], V[:, 1]], 1) / 100, F, mat=grey); return o
-    V, F = B.grown(w['body'], .55, [-62, -1.2, 0], [84, 100, 24], w['cuts']); put(V, F); V, F = B.grown([M('Jaw', a, ra, b, rb, 1.5, (1, .8, 1)) for a, ra, b, rb in w['jaw']], .3, [48, 66, 0], [80, 88, 13]); put(V, F)
-    way = lambda v: np.array([v[2], -v[0], v[1]], float); bvh = pelt.tree(bpy.data.objects['m']); e = dict(w['eye']); eye = pelt.Eye(bvh, B.world(e.pop('at')), way(e.pop('look')), e.pop('r') / 100, gaze=way(e.pop('gaze')), **e); print('WW eye', (eye.h * 100).round(1))
-    for side in (1, -1):
-        eye.lids(side, grey, dark); eye.ball(side, dark); e = dict(w['ears']); o = pelt.ear(B.world(e.pop('root')), way(e.pop('axis')), way(e.pop('face')), e.pop('high') / 100, e.pop('width') / 100, side, e.pop('form'), **e); o.data.materials.append(grey)
-    s = bpy.data.objects.new('Sun', bpy.data.lights.new('Sun', 'SUN')); S.collection.objects.link(s); s.data.energy = 3; s.data.angle = .1; s.rotation_euler = (.75, .3, .5); wd = bpy.data.worlds.new('W'); S.world = wd; wd.use_nodes = True; wd.node_tree.nodes['Background'].inputs[0].default_value = (.55, .6, .68, 1); wd.node_tree.nodes['Background'].inputs[1].default_value = .8
-    r = S.render; r.engine = 'CYCLES'; S.cycles.samples = 12; S.cycles.use_denoising = True; r.resolution_x, r.resolution_y = 900, 640; S.view_settings.view_transform = 'Standard'; c = bpy.data.objects.new('C', bpy.data.cameras.new('C')); S.collection.objects.link(c); S.camera = c; c.data.lens = 85
-    for k, (az, el, d, t) in enumerate(((90, 2, 3.4, (0, -.12, .5)), (38, 8, 3.4, (0, -.1, .5)), (0, 2, 2.6, (0, -.3, .62)), (90, 3, 1.0, (0, -.62, .86)), (35, 6, 1.0, (0, -.62, .86)), (0, 4, 1.05, (0, -.62, .86)))):
-        T = Vector(t); a, b = np.radians(az), np.radians(el); c.location = T + Vector((sin(a) * np.cos(b), -np.cos(a) * np.cos(b), sin(b))) * d; c.rotation_euler = (T - c.location).to_track_quat('-Z', 'Y').to_euler(); r.filepath = f'/tmp/animals/clay_{k}.png'; bpy.ops.render.render(write_still=True)
-elif __name__ == '__main__': B.make('Wolf', WOLF, 'look' in sys.argv)
+if __name__ == '__main__':
+    if 'clay' in sys.argv: B.clay(WOLF, ((90, 2, 3.4, (0, -.12, .5)), (38, 8, 3.4, (0, -.1, .5)), (0, 2, 2.6, (0, -.3, .62)), (90, 3, 1.0, (0, -.62, .86)), (35, 6, 1.0, (0, -.62, .86)), (0, 4, 1.05, (0, -.62, .86))))
+    else: B.make('Wolf', WOLF, 'look' in sys.argv)

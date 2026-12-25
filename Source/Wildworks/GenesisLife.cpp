@@ -11,6 +11,8 @@
 #include "Camera/CameraComponent.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
+#include "Engine/StaticMeshActor.h"
+#include "EngineUtils.h"
 #include "Engine/World.h"
 #include "Misc/CommandLine.h"
 #define GX(A,E,T) Tr(TEXT(A),TEXT(E),TEXT(T))
@@ -67,9 +69,30 @@ void UGenesisSession::Flush(FVector At,int32 Kind,int32 N)
 	if (const auto Of=WWLoadSounds(TEXT("bird_burst"),4);!Of.IsEmpty()) WWSay(C,Of[FMath::RandHelper(Of.Num())],At+FVector(0,0,80),EWWReach::Blow,N>3?1.f:.7f,Kind==GXGrouse?FMath::FRandRange(1.2f,1.4f):FMath::FRandRange(.9f,1.05f));
 }
 // A tree has come down: whatever sat near by is up and away. By day, where grouse live, and not at every tree.
+void UGenesisSession::Unhang()
+{
+	for (TActorIterator<AStaticMeshActor> A(C->GetWorld());A;++A)
+	{
+		auto* M=A->GetStaticMeshComponent();
+		if (const UStaticMesh* Look=M->GetStaticMesh();!Look||Look->GetName()!="CanopyHung") continue;
+		const FVector At=A->GetActorLocation();
+		if (!S->Seen.Contains("CanopyDown")&&!S->Cut.ContainsByPredicate([&](const FVector& P){return FVector::DistSquared2D(P,At)<450.*450;})) return;
+		auto* Low=LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Genesis/Found/CanopyHeath/StaticMeshes/CanopyHeath.CanopyHeath"));
+		if (!Low) return;
+		S->Seen.AddUnique("CanopyDown"); // it stays down when the fir has grown again
+		UMaterialInterface *Silk=M->GetMaterial(0),*Cords=M->GetMaterial(1);
+		M->SetMobility(EComponentMobility::Movable);
+		M->SetStaticMesh(Low);
+		M->SetMaterial(0,Silk);M->SetMaterial(1,Cords);
+		A->SetActorTransform(LieOf(Land(At),A->GetActorRotation().Yaw,1,200,0));
+		UE_LOG(LogTemp,Display,TEXT("GENESIS canopy: its fir is down, it lies at %s"),*A->GetActorLocation().ToCompactString());
+		return;
+	}
+}
 void UGenesisSession::Startle(FVector Near)
 {
 	SelfLanded(Near);
+	Unhang();
 	const double Now1=C->GetWorld()->GetTimeSeconds();
 	const int32 Field1=GroundAt(Near);
 	if (Now1<StartleAt||Hour()<6||Hour()>19||InMine(Near)||Field1==4||Field1==5||Field1==7) return;

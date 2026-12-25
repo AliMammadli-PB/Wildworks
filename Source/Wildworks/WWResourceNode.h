@@ -36,6 +36,9 @@ class WILDWORKS_API AWWResourceNode : public AActor
 
 public:
 	int32 HitsRemaining() const {return HitsLeft;}
+	int32 Given() const {return Gave;} // what the last blow brought
+	/** The most the next blow can bring. */
+	int32 Owed() const {return RequiredTool == EWWTool::Axe && HitsLeft <= 1 ? FMath::Max(YieldPerHit * Hits - Paid, 0) : YieldPerHit;}
 	/** True once the axe has opened a real notch in the trunk (see Carve). */
 	bool Carved() const {return !Cuts.IsEmpty() && !CutSkins.IsEmpty();}
 	bool Marked() const {return !Cuts.IsEmpty();} // cut into somewhere, whether its bark can show it or not
@@ -144,6 +147,7 @@ private:
 	FVector RestScale = FVector::OneVector;
 	void Fit();
 	int32 HitsLeft = 0;
+	int32 Paid = 0, Gave = 0; // the wood it has given so far, and at the last blow
 	float Shake = 0.f;   // seconds of hit shudder left
 	FVector ShakeWay = FVector::ZeroVector; // which way the blow pushed
 	float LandingAngle = 87.f;
@@ -178,7 +182,7 @@ private:
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> Dead; // dry twigs round the lower trunk; the first blow brings them down
 	void Strip(bool bLoud);
 	bool bMetMan = false; // this fall has already come down on the player
-	void Strike(const FVector& Up);
+	void Strike(const FVector& Up, float Dt);
 	bool bCracked = false, bSwept = false; // the branches have gone; the crown's long rush has been heard
 	float Rush = 0.f, Groan = 1.f; // how far the crown has swept since the air was last heard in it (cm), and the Up.Z the fibres last cried out at
  float Falling = -1.f; // seconds into the fall, or -1

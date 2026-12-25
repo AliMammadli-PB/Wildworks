@@ -696,6 +696,7 @@ void UGenesisSession::Populate()
 		}
 		else Scar(*A);
 	}
+	Unhang();
 	FVector At(0,0,-2000000);
 	for (int32 I=0;I<8&&At.Z<-1000000;I++) At=Land(Origin+FVector(1360,420,0).RotateAngleAxis(45*I,FVector::UpVector)); // the next spot round the camp if this one has no ground
 	Station=Spawn("Station",At,197); // its door to the camp

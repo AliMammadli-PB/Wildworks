@@ -178,10 +178,14 @@ void AWWResourceNode::Root()
 bool AWWResourceNode::Hit(UWWInventoryComponent* Harvester, EWWTool Tool, FVector From, FVector At)
 {
 	if (!HasAuthority() || !Harvester || bSpent || Tool != RequiredTool) return false;
-	Harvester->Add(Item, YieldPerHit);
 	MulticastStruck(At, From);
 	const int32 Before = HitsLeft;
 	HitsLeft = Cuts.IsEmpty() ? HitsLeft - 1 : Left(); // it is not the count that fells it but the wood that is gone
+	// A tree holds so much wood and no more, however the blows are spread: what the last one is to give is kept back for it.
+	const int32 All = YieldPerHit * Hits;
+	Gave = RequiredTool != EWWTool::Axe ? YieldPerHit : HitsLeft <= 0 ? FMath::Max(All - Paid, 0) : FMath::Clamp(All - YieldPerHit - Paid, 0, YieldPerHit);
+	Paid += Gave;
+	if (Gave > 0) Harvester->Add(Item, Gave);
 	if (RequiredTool == EWWTool::Pickaxe && HitsLeft > 0) Wear();
 	// A thick trunk answers on the way: softly at half and at three quarters.
 	if (RequiredTool == EWWTool::Axe && Hits > 10 && HitsLeft > 1)
@@ -431,7 +435,7 @@ void AWWResourceNode::Tick(float Dt)
 		if (Spine.Num() > 0 && Spine.Num() < 10) Grow(); // one height a frame: all at once would be felt as a hitch
 		if (Landed < 0.f && Up.Z < .5f && TopSpeed > 250.f && Speed < TopSpeed * .6f) Thud();
 		TopSpeed = Speed;
-		if (!bMetMan && Landed < .15f) Strike(Up);
+		if (Landed < 1.5f) Strike(Up, Dt);
 		// It is heard where it is. The fibres cry out at the hinge as it goes over, and the air is heard in the needles of the
 		// crown, louder the faster it sweeps: a tree that falls away from the ear takes its sound with it.
 		if (!bSwept && Up.Z < .95f) { bSwept = true; Say(RushSounds, Crown, .9f, Deep, true, Body); } // two or three seconds that swell to the landing
@@ -515,6 +519,7 @@ void AWWResourceNode::Tick(float Dt)
 void AWWResourceNode::Regrow()
 {
 	HitsLeft = Hits;
+	Paid = 0;
 	bSpent = false;
 	Falling = -1.f;
 	SetActorEnableCollision(true); // off for one that was loaded as a stump
@@ -1103,27 +1108,32 @@ void AWWResourceNode::Thud()
 		}
 }
 
-// A trunk that comes down on someone. By the stump it moves slowly and only shoves them aside; further out it falls faster
-// than anyone runs, and the thicker it is the worse. It hangs and creaks for one blow and then takes two or three seconds to
-// go over, so whoever steps to the side is never under it.
-void AWWResourceNode::Strike(const FVector& Up)
+// A trunk that comes down on someone. What counts is how fast the wood comes towards him and how heavy it is: a common tree is slow by
+// its stump and only shoves him out from under it, further out it falls faster than anyone runs, and a giant hurts wherever it meets him.
+// Nobody is left inside the wood: as long as it moves over him he is carried out to the side he is on.
+void AWWResourceNode::Strike(const FVector& Up, float Dt)
 {
 	auto* Man = Cast<AWWCharacter>(UGameplayStatics::GetPlayerPawn(this, 0));
-	if (!Man || !HasAuthority()) return;
+	if (!Man || !HasAuthority() || Up.Z > .97f) return; // it has hardly begun
 	const FVector Middle = Body->GetComponentLocation(), End = Up * Body->GetScaledCapsuleHalfHeight(), Stood = Man->GetActorLocation(), Tall(0, 0, 60);
 	FVector OnTree, OnMan;
 	FMath::SegmentDistToSegmentSafe(Middle - End, Middle + End, Stood - Tall, Stood + Tall, OnTree, OnMan);
-	if (FVector::DistSquared(OnTree, OnMan) > FMath::Square(Body->GetScaledCapsuleRadius() + 40.f)) return;
-	const float Fast = Body->GetPhysicsLinearVelocityAtPoint(OnTree).Size();
-	if (Fast < 60.f || Up.Z > .97f) return; // it has hardly begun, or lies
+	const double Gap = FVector::Dist(OnTree, OnMan), Room = Body->GetScaledCapsuleRadius() + 40.;
+	if (Gap > Room) return;
+	FVector Aside = (FVector::UpVector ^ Up).GetSafeNormal2D();
+	if (((Stood - OnTree) | Aside) < 0.) Aside = -Aside;
+	const FVector Out = Aside * FMath::Min(Room - Gap, 450. * Dt);
+	FHitResult Met;
+	Man->AddActorWorldOffset(Out, true, &Met);
+	if (Met.bBlockingHit) Man->AddActorWorldOffset(FVector::VectorPlaneProject(Out, Met.ImpactNormal) * (1.f - Met.Time), true); // along the slope, or along the wall
+	if (bMetMan || Landed > .5f) return;
+	const FVector Flow = Body->GetPhysicsLinearVelocityAtPoint(OnTree), To = (OnMan - OnTree).GetSafeNormal();
+	const float Fast = To.IsZero() ? Flow.Size() : Flow | To, Force = Fast * FMath::Clamp(Body->GetScaledCapsuleRadius() / 20.f, .7f, 4.f);
+	if (Force < 220.f) return;
 	bMetMan = true;
-	FVector Aside = (OnMan - OnTree).GetSafeNormal2D();
-	if (Aside.IsZero()) Aside = FRotator(0, FallYaw + 90.f, 0).Vector();
-	if (Fast < 280.f) { Man->LaunchCharacter(Aside * 260.f, true, false); return; }
-	const float Points = FMath::GetMappedRangeValueClamped(FVector2f(280.f, 1500.f), FVector2f(12.f, 80.f), Fast)
-		* FMath::GetMappedRangeValueClamped(FVector2f(14.f, 60.f), FVector2f(.7f, 1.25f), Body->GetScaledCapsuleRadius());
+	const float Points = FMath::GetMappedRangeValueClamped(FVector2f(220.f, 1500.f), FVector2f(10.f, 80.f), Force);
 	Man->Hurt(Points, Aside * 420.f + FVector(0, 0, 120), OnTree, "Tree");
-	UE_LOG(LogTemp, Display, TEXT("GENESIS tree struck the player %.0f cm from its stump at %.0f cm/s, %.1f s into the fall, up %.2f: %.0f points"), FVector::Dist2D(OnTree, RestLocation), Fast, Falling, Up.Z, Points);
+	UE_LOG(LogTemp, Display, TEXT("GENESIS tree struck the player %.0f cm from its stump at %.0f cm/s, %.0f kg, %.1f s into the fall, up %.2f: %.0f points"), FVector::Dist2D(OnTree, RestLocation), Fast, Body->GetMass(), Falling, Up.Z, Points);
 }
 
 // The cut is real: the trunk's material stops drawing a wedge of it (M_Default_Notch, Tools/notch_fx.py) and two faces of
@@ -1150,7 +1160,9 @@ void AWWResourceNode::Carve(FVector At)
         const double Height=FMath::Abs((P.Z-Existing.At.B)*Scale.Z);
         const double Arc=Angle*Existing.At.A*FMath::Abs(Scale.X);
         const double Score=Height*Height+Arc*Arc;
-        if(Height<=(Giant?Existing.Way.A*FMath::Abs(Scale.Z)+20.:FMath::Clamp(Existing.Way.A*FMath::Abs(Scale.Z),3.,7.)) && Angle<.65 && Arc<=(Giant?25.:6.) && Score<Best)
+        // What meets the open mouth, or its lip, goes into that notch: the bark that is felt there is gone already.
+        const double Mouth=.7*FMath::Acos(FMath::Clamp(1.-Existing.Way.B/FMath::Max(double(Existing.At.A),.01),-1.,1.));
+        if(Height<=FMath::Max(Existing.Way.A*FMath::Abs(Scale.Z),4.)+(Giant?20.:3.) && (Angle<Mouth || (Angle<.65 && Arc<=(Giant?25.:10.))) && Score<Best)
         {
             Best=Score;
             Into=I;
@@ -1291,8 +1303,8 @@ float AWWResourceNode::DepthOf(const FWWCut& Cut, int32 Blows) const
 	return FMath::Min(Full, First + (Full - First) * FMath::Max(Blows - 1, 0) / FMath::Max(Hits - 1, 1));
 }
 
-// What still holds at the deepest cut. Another one helps it only where the two notches meet: at the same height and far in, as when a tree is cut
-// from both sides. Marks round the trunk and marks higher or lower take nothing from it, however many there are.
+// What still holds at the deepest cut. Every other one at that height takes its own wood from it too, from whatever side it came; marks higher
+// or lower take nothing, however many there are.
 float AWWResourceNode::Held(int32 More) const
 {
 	const int32 M = Main(), N = 24;
@@ -1306,8 +1318,8 @@ float AWWResourceNode::Held(int32 More) const
 		for (int32 I = 0; I < Cuts.Num() && !bGone; I++)
 		{
 			const FWWCut& Cut = Cuts[I];
-			if (I != M && (Cut.Way.B < .7f * Cut.At.A || FMath::Abs(Cut.At.B - Cuts[M].At.B) > Cut.Way.A + Cuts[M].Way.A)) continue;
-			bGone = P.X * Cut.Way.R + P.Y * Cut.Way.G > 1.f - (I == M ? DepthOf(Cut, Cut.Blows + More) : Cut.Way.B - .4f * Cut.At.A) / Cut.At.A;
+			if (I != M && FMath::Abs(Cut.At.B - Cuts[M].At.B) > Cut.Way.A + Cuts[M].Way.A) continue;
+			bGone = P.X * Cut.Way.R + P.Y * Cut.Way.G > 1.f - (I == M ? DepthOf(Cut, Cut.Blows + More) : Cut.Way.B) / Cut.At.A;
 		}
 		Wood += !bGone;
 	}
@@ -1450,6 +1462,9 @@ void AWWResourceNode::Wound(const TArray<FVector>& Places, const TArray<int32>& 
 	for (int32 I = 0; I < Places.Num() && I < GCuts && I < Blows.Num(); I++) NewCut(Places[I]).Blows = Blows[I];
 	Deepen();
 	HitsLeft = FMath::Max(Left(), 1);
+	int32 Sum = 0;
+	for (const FWWCut& Cut : Cuts) Sum += Cut.Blows;
+	Paid = YieldPerHit * FMath::Min(Sum, Hits - 1);
 }
 
 // The tree is whole again (or is a stump now): its own materials back, the wound forgotten.

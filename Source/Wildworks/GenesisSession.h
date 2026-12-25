@@ -1187,6 +1187,7 @@ public:
 	void BodySays(float Dt);
 	void LifeTest();
 	void Startle(FVector Near); // birds leave the place where a tree came down
+	void Unhang(); // his own parachute comes down with the first of the firs that hold it
 	double StartleAt=0;
 	// GenesisRest.cpp: what flies off and drifts down, and what he does while nobody touches the keys
 	struct FGXShred{TWeakObjectPtr<UStaticMeshComponent> Part;FVector At=FVector::ZeroVector,Go=FVector::ZeroVector,Size=FVector::OneVector;FRotator Face=FRotator::ZeroRotator,Spin=FRotator::ZeroRotator;float Age=0,Life=0,Ground=0,Sinks=0,Turn=0;int32 Sort1=0;bool bLies=false;};

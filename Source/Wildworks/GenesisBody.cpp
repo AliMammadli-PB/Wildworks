@@ -550,6 +550,7 @@ void UGenesisSession::BodyTest(float Dt)
 				N->FinishSpawning(Spot);
 				const float R=N->TrunkRadius;
 				auto Swing=[&](float Turn,float Up){const FVector Side=FRotator(0,Turn,0).Vector();N->Hit(C->Inventory,EWWTool::Axe,Spot.GetLocation()+Side*150,N->Trunk->GetComponentLocation()*FVector(1,1,0)+FVector(0,0,Spot.GetLocation().Z+Up)+Side*R);};
+				const int32 Had=C->Inventory->CountOf("Wood");
 				for (int32 I=0;I<8;I++) Swing(I*137.f,80.f+I%4*28.f);
 				const bool bStands=!N->bSpent;const int32 Most=N->Hits,Then=N->HitsRemaining();
 				// Saved half cut and loaded again: the same marks, as deep as they were.
@@ -563,6 +564,7 @@ void UGenesisSession::BodyTest(float Dt)
 				}
 				int32 Same=0;
 				for (;Same<60&&!N->bSpent;Same++) Swing(0,80);
+				Expect(C->Inventory->CountOf("Wood")-Had==N->YieldPerHit*N->Hits,FString::Printf(TEXT("%s: %d wood for %d blows, however they were spread"),*Look->GetName(),C->Inventory->CountOf("Wood")-Had,8+Same));
 				Expect(bStands&&Then>=Most-2&&Same==Then&&N->OwnStump(),FString::Printf(TEXT("%s: eight blows in eight places and it stands (%d of %d left), %d more in one place fell it, %s"),*Look->GetName(),Then,Most,Same,N->Carved()||N->OwnStump()?TEXT("cut for real"):TEXT("PAINTED ONLY")));
 				N->Destroy();
 			}
@@ -641,10 +643,17 @@ void UGenesisSession::BodyTest(float Dt)
 		Low=FMath::Min(Low,C->Health);Red=FMath::Max(Red,C->HurtShow);
 		if (Clock<12) return;
 		const float Moved=FVector::Dist2D(C->GetActorLocation(),Mark);
+		if (const auto* Log=Tree.IsValid()?Tree->Fallen():nullptr)
+		{
+			const FVector Span=Log->GetUpVector()*Log->GetScaledCapsuleHalfHeight(),Tall(0,0,60),Me=C->GetActorLocation();
+			FVector X,Y;FMath::SegmentDistToSegmentSafe(Log->GetComponentLocation()-Span,Log->GetComponentLocation()+Span,Me-Tall,Me+Tall,X,Y);
+			Expect(FVector::Dist(X,Y)>Log->GetScaledCapsuleRadius()+15,FString::Printf(TEXT("he is not left inside the trunk that came down on him: %.0f cm from its middle, it is %.0f thick"),FVector::Dist(X,Y),Log->GetScaledCapsuleRadius()));
+		}
+		const bool bHeavy=Tree.IsValid()&&Tree->TrunkRadius*Tree->GetActorScale3D().X>25; // such a one hurts by its stump too
 		UE_LOG(LogTemp,Display,TEXT("GENESIS BODY tree: %s. Health %.0f, red %.2f, moved %.0f cm, line \"%s\""),*Told,Low,Red,Moved,*Toast);
 		bBegun=false;Clock=0;Try++;
 		if (Case==4&&(Low<95||Try>=5)) {Expect(Low<95&&Red>.5f,TEXT("a tree that comes down on the player hurts"));Next();}
-		else if (Case==5&&Try>=2) {Expect(Low>95,TEXT("by the stump it only shoves"));Next();}
+		else if (Case==5&&Try>=2) {Expect(Low>95||bHeavy,TEXT("by the stump a common tree only shoves"));Next();}
 		return;
 	}
 	// 6: a stag that stands its ground. 7: nine metres down.

@@ -234,7 +234,16 @@ void UGenesisSession::Strike()
     if(S->Held=="Axe" && EdgeAt<=.57f && !Now[1].IsZero())
     {
         const FVector Forward=View.GetUnitAxis(EAxis::X);
-        if(C->GetWorld()->LineTraceSingleByChannel(Aimed,Eye,Eye+Forward*T.Reach,ECC_Visibility,Ask))
+        auto Finds=[&](const FVector& To,double Far){return C->GetWorld()->LineTraceSingleByChannel(Aimed,Eye,Eye+To*Far,ECC_Visibility,Ask);};
+        bool bFound=Finds(Forward,T.Reach);
+        // The dot is on a trunk, but higher than he reaches: the cut opens straight below it, as high as the axe comes, not where the blade passes a metre lower.
+        if(!bFound && Forward.Z>0 && Finds(Forward,T.Reach*2) && Cast<AWWResourceNode>(Aimed.GetActor()))
+            for(FRotator Lower=Forward.Rotation();!bFound && Lower.Pitch>0;)
+            {
+                Lower.Pitch-=3;
+                bFound=Finds(Lower.Vector(),T.Reach);
+            }
+        if(bFound)
         {
             auto* Node=Cast<AWWResourceNode>(Aimed.GetActor());
             if(Node && !Node->bSpent && Node->RequiredTool==EWWTool::Axe && Aimed.Distance>=25)
@@ -321,8 +330,8 @@ void UGenesisSession::Bite(const FHitResult& H,FVector Way,float Progress)
 	UE_LOG(LogTemp,Verbose,TEXT("GENESIS swing %d: %s edge met %s at %.0f cm, %.0f%% through, %d blows left"),SwingId,*S->Held.ToString(),*A->GetName(),H.Distance+25,Progress*100,A->HitsRemaining());
 	if(A->bSpent)return;
 	A->RegrowSeconds=0; // the session's own clock brings it back (GrowBack), so that it holds through a save and a night's sleep
-	const int32 More=S->Gift(0)==2?(A->YieldPerHit+(SwingId&1))/2:0; // half as much again: every other blow where one gives one
-	if(A->RequiredTool==(S->Held=="Axe"?EWWTool::Axe:EWWTool::Pickaxe)&&!Fits(A->YieldPerHit+More,A->Item)) // nothing is cut that cannot be carried
+	auto Extra=[&](int32 Of){return S->Gift(0)==2&&Of>0?(Of+(SwingId&1))/2:0;}; // half as much again: every other blow where one gives one
+	if(A->RequiredTool==(S->Held=="Axe"?EWWTool::Axe:EWWTool::Pickaxe)&&!Fits(A->Owed()+Extra(A->Owed()),A->Item)) // nothing is cut that cannot be carried
 	{
 		Halt=T.Stop; Bitten=0;
 		return;
@@ -333,8 +342,9 @@ void UGenesisSession::Bite(const FHitResult& H,FVector Way,float Progress)
 		Halt=T.Stop; Bitten=0; // the wrong tool glances off; it does not pass through
 		return;
 	}
-	C->Inventory->Add(A->Item,More);
-	S->Did(A->Item,A->YieldPerHit+More);
+	const int32 More=Extra(A->Given()),Got=A->Given()+More;
+	if(More>0)C->Inventory->Add(A->Item,More);
+	if(Got>0)S->Did(A->Item,Got);
 	C->Jolt(T.Jolt);
 	Missed=0;
 	HangTick(A);
@@ -346,7 +356,9 @@ void UGenesisSession::Bite(const FHitResult& H,FVector Way,float Progress)
 	}
 	else if(!bSelfDown&&(A->Item!="Wood"||!Self("take.Wood"))&&!Self("first.notch")&&!Self("chop"))Self("again.wood");
 	Halt=T.Stop; Pull=T.Pull;Contact=A; Bitten=0; // the tool stops dead in the wood, then comes out against it
-	Feedback(FString::Printf(TEXT("+%d   %s"),A->YieldPerHit+More,*Name(A->Item))+(A->Strayed()?TEXT("      ")+FString(GXT("Eyni yerə vur","Strike the same place","Aynı yere vur")):FString()));
+	FString Told1=Got>0?FString::Printf(TEXT("+%d   %s"),Got,*Name(A->Item)):FString();
+	if(A->Strayed()||Got<=0)Told1+=(Got>0?TEXT("      "):TEXT(""))+FString(GXT("Eyni yerə vur","Strike the same place","Aynı yere vur"));
+	Feedback(Told1);
 	if(FParse::Param(FCommandLine::Get(),TEXT("gxgripqa")))UE_LOG(LogTemp,Display,TEXT("Grip QA %s remaining %d spent %d"),*A->Item.ToString(),A->HitsRemaining(),int(A->bSpent));
 	if(A->RequiredTool==EWWTool::Axe)
 	{
@@ -367,7 +379,7 @@ void UGenesisSession::Bite(const FHitResult& H,FVector Way,float Progress)
 		{
 			const int32 Big=FMath::Max(1,A->Hits/6); // an old giant has a crown to match
 			Stow("Branch",2*Big);Stow("Leaf",3*Big);Stow("Fiber",2*Big);
-			Feedback(FString::Printf(TEXT("+%d   %s      +%d   %s      +%d   %s"),A->YieldPerHit+More,*Name(A->Item),2*Big,*Name("Branch"),3*Big,*Name("Leaf")));
+			Feedback(FString::Printf(TEXT("+%d   %s      +%d   %s      +%d   %s"),Got,*Name(A->Item),2*Big,*Name("Branch"),3*Big,*Name("Leaf")));
 		}
 	}
 	if(A->RequiredTool==EWWTool::Axe)Notch(A,H.ImpactPoint,H.ImpactNormal);
@@ -406,8 +418,16 @@ void UGenesisSession::DropItem(int32 N)
 	N=FMath::Min(N>0?N:PackAmount(),Bag[Selected].Count);
 	FVector P=C->GetActorLocation()+C->GetActorForwardVector()*120;
 	FHitResult Below; FCollisionQueryParams Q; Q.AddIgnoredActor(C); Q.bTraceComplex=true;
-	// From the player's own height, so that indoors it lies on the floor and not on the roof.
-	P=!Ground&&C->GetWorld()->LineTraceSingleByChannel(Below,P,P-FVector(0,0,6000),ECC_WorldStatic,Q)?Below.ImpactPoint:Land(P);
+	bool bLies=false;
+	// From the player's own height, so that indoors it lies on the floor and not on the roof; beside a trunk, standing or felled, and not in it.
+	if(!Ground)for(float Turn:{0.f,35.f,-35.f,70.f,-70.f,180.f})
+	{
+		const FVector From=C->GetActorLocation()+C->GetActorForwardVector().RotateAngleAxis(Turn,FVector::UpVector)*120;
+		if(!C->GetWorld()->LineTraceSingleByChannel(Below,From,From-FVector(0,0,6000),ECC_WorldStatic,Q))continue;
+		if(const auto* Trunk=Cast<AWWResourceNode>(Below.GetActor());Trunk&&Trunk->RequiredTool==EWWTool::Axe)continue;
+		P=Below.ImpactPoint;bLies=true;break;
+	}
+	if(!bLies)P=Land(P);
 	if (P.Z<(Ground?-125.:-1000000.)||!C->Inventory->Add(K,-N))return;
 	const bool bLast=C->Inventory->CountOf(K)<=0;
 	if(S->Held==K&&bLast) S->Held=NAME_None;

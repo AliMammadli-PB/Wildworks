@@ -54,6 +54,17 @@ def tucked(o, eye, deep):  # where two pieces of the skin meet, the edge of each
     rim = np.unique([v for k, c in use.items() if c == 1 for v in k]).astype(int); P = np.array([me.vertices[i].co for i in rim]).reshape(-1, 3); N = np.array([me.vertices[i].normal for i in rim]).reshape(-1, 3)
     if len(rim):
         for i, p, m, far in zip(rim, P, N, eye.near(P) > 2.6): me.vertices[i].co = p - m * deep / 100 * far
+def alike(objs, eye):  # where the pieces meet they are lit as one skin: near an edge the light direction is taken from all of them; gives back what to set once the edges are tucked in
+    got = []
+    for o in objs:
+        me = o.data; n = len(me.vertices); P, N = np.empty(n * 3), np.empty(n * 3); me.vertices.foreach_get('co', P); me.vertices.foreach_get('normal', N); P, N = P.reshape(-1, 3), N.reshape(-1, 3); use = {}
+        for p in me.polygons:
+            for k in p.edge_keys: use[k] = use.get(k, 0) + 1
+        rim = np.zeros(n, bool); rim[[v for k, c in use.items() if c == 1 for v in k]] = True; E = np.array(list(use)); ring = rim.copy(); ring[E[rim[E].any(1)].ravel()] = True; got.append((P, N, rim, ring & (eye.near(P) > 2.6)))
+    A, B = np.concatenate([P[~r] for P, _, r, _ in got]), np.concatenate([N[~r] for _, N, r, _ in got]); T = pelt.cKDTree(A)
+    for P, N, _, on in got:
+        if on.any(): d, i = T.query(P[on], k=10); N[on] = unit((B[i] / (d[..., None] + 1e-4)).sum(1))
+    return [N for _, N, _, _ in got]
 def places(o): n = len(o.data.vertices); v = np.empty(n * 3); o.data.vertices.foreach_get('co', v); v = v.reshape(-1, 3); return np.stack([-v[:, 1], v[:, 2], v[:, 0]], 1) * 100
 def held(o, parts, soft, firm=None, limb=1.):  # limb: how much narrower than `soft` a leg fades into the trunk and the joints of a foot into each other. each point follows the bones of the muscles it lies on; firm: from where to where forward the skull takes over, so that the lids stay in their places when the neck turns
     P = places(o).astype(np.float32); best = {}
@@ -178,7 +189,7 @@ def make(name, w, look=False):
         if eye is None:   # the first is the head: the sockets are cut out of it, lids laid over them
             W = np.stack([V[:, 2], -V[:, 0], V[:, 1]], 1) / 100; bvh = pelt.BVHTree.FromPolygons(W.tolist(), F.tolist()); e = dict(w['eye']); eye = pelt.Eye(bvh, world(e.pop('at')), way(e.pop('look')), e.pop('r') / 100, gaze=way(e.pop('gaze')), **e); m = W[F].mean(1); m[:, 0] = np.abs(m[:, 0]); V, F = kept(V, F, ~eye.inside(m)); eye.f0, eye.z0 = -eye.h[1] * 100, eye.h[2] * 100; print('WW eye at', (eye.h * 100).round(1))
         out.append((solid(name + 'Part', V, F, q['faces']), q['share']))
-    [tucked(o, eye, .16 * u) for o, _ in out]
+    lit = alike([o for o, _ in out], eye); [tucked(o, eye, w.get('tuck', .16) * u) for o, _ in out]; [o.data.normals_split_custom_set_from_vertices(n.tolist()) for (o, _), n in zip(out, lit)]
     body = out[0][0]; [held(o, parts, w['soft'], w['firm'], w.get('limb', 1.)) for o, _ in out]; wet, dry = bpy.data.materials.new('wet'), bpy.data.materials.new('dry')
     V, F = grown([M('Jaw', a, ra, b, rb, 1.5 * u, (1, .8, 1)) for a, ra, b, rb in w['jaw']], .3 * u, [J['Jaw'][0] - 10 * u, J['JawEnd'][1] - 8 * u, 0], [J['JawEnd'][0] + 6 * u, J['Jaw'][1] + 8 * u, 13 * u]); jaw = solid(name + 'Jaw', V, F, 1600); only(jaw, 'Jaw'); out.append((jaw, 1.6))
     for side in (1, -1): o = eye.lids(side, dry, wet); only(o, 'Head'); out.append((o, 2.2)); e = dict(w['ears']); o = pelt.ear(world(e.pop('root')), way(e.pop('axis')), way(e.pop('face')), e.pop('high') / 100, e.pop('width') / 100, side, e.pop('form'), **{'thick': .0035 * u, **e}); only(o, 'Ear_L' if side > 0 else 'Ear_R'); out.append((o, 1.3))
@@ -188,6 +199,7 @@ def make(name, w, look=False):
     laid(body); me = body.data; share = np.empty(len(me.polygons), np.float32); me.attributes['share'].data.foreach_get('value', share); pelt.spread(body, share)
     s = Skin(body); s.leg = s.W[:, [i for i, q in enumerate(s.names) if q[:-2] in ('Fore', 'Hand', 'Toe', 'Shank', 'Foot', 'HToe')]].sum(1); s.flow = lambda P, N, leg: (lambda d: unit(d - N * (d * N).sum(1, keepdims=True)))(w['flow'](P, N) + rng.normal(0, .12, P.shape))
     line = lambda f: lz + (f - la) / (lb - la) * (lw - lz); kind = np.empty(len(me.vertices) * 3, np.float32); me.attributes['ear'].data.foreach_get('vector', kind); kind = kind.reshape(-1, 3); sel = (kind[:, 0] > 0) & ((kind[:, 2] == 1) | (np.abs(kind[:, 1]) < .8)); leaf = pelt.cKDTree(np.concatenate([s.V[sel], s.V[s.T[sel[s.T].all(1)]].mean(1)])); eared = (np.abs(kind).max(1) > 0)[s.T].any(1)
+    of_ear = (np.abs(kind).max(1) > 0)[s.T].all(1); hollow = kind[s.T, 2].mean(1) < .3; skins = hollow[of_ear]   # the hollow side of an ear is known by its skin, not by where it looks: near the edges both sides look the same way
     on_ear = np.abs(kind).max(1) > 0; near_ear, its = pelt.cKDTree(s.V[on_ear]), kind[on_ear]; ear_skin = pelt.BVHTree.FromPolygons(s.V.tolist(), s.T[on_ear[s.T].all(1)].tolist()); w['vu'] = lambda P: its[near_ear.query(P)[1]][:, :2].T   # how high in the ear (0 to 1) and from its inner edge (-1) to its outer one (1)
     ew = unit(way(w['ears']['face'])); opens = lambda P, N: N[:, 0] * np.sign(P[:, 0]) * ew[0] + N[:, 1] * ew[1] + N[:, 2] * ew[2] > .05   # does this side of the ear look the way it opens
     def mouth(P, N): f, z, x = at(P); return (f > J['Jaw'][0] + 2 * u) & (np.abs(z - line(f)) < 1.5 * u) & (np.abs(N[:, 2]) > .75) & (x < w.get('gape', 3.4))
@@ -197,9 +209,9 @@ def make(name, w, look=False):
         if w.get('streak'): c = mix(c, (52, 42, 35), np.clip(1.2 - np.hypot((f - eye.f0 - 2.6) / 2.4, (z - eye.z0 + .9 + (f - eye.f0) * .18) / .55), 0, 1) * .8)
         e = (leaf.query(P)[0] < w.get('leaf', .006)) & (w['earzone'](P) if 'earzone' in w else True) & ears; into = e & opens(P, N)
         if 'earlook' in w:   # the ear's own colours: (P, colour so far, height, breadth, this side is the inner one, it is on the ear)
-            d, i = near_ear.query(P); on = np.zeros(len(P))
-            for k in np.flatnonzero((d < 1.6 * w.get('leaf', .006)) & ears).tolist(): h = ear_skin.find_nearest(P[k].tolist(), .0025 * u); on[k] = h[0] is not None and h[1] @ Vector(N[k].tolist()) > .5   # the skull beside the ear keeps its own colour
-            return w['earlook'](P, c, its[i, 0], its[i, 1], opens(P, N), on)
+            d, i = near_ear.query(P); on, into = np.zeros(len(P)), opens(P, N)
+            for k in np.flatnonzero((d < 1.6 * w.get('leaf', .006)) & ears).tolist(): h = ear_skin.find_nearest(P[k].tolist(), .0025 * u); on[k] = h[0] is not None and h[1] @ Vector(N[k].tolist()) > .5; into[k] = skins[h[2]] if h[0] is not None else into[k]   # the skull beside the ear keeps its own colour
+            return w['earlook'](P, c, its[i, 0], its[i, 1], into, on)
         c = mix(c, w['inside'], 1. * into); back = .85 * (e & ~into); c = mix(c, w['outside'], back); return w['tip'](P, c, 1. * e) if 'tip' in w else c
     mid, nn = s.V[s.T].mean(1), s.N[s.T].mean(1); base = None if 'groom' in w else pelt.ground(s, paint, A.SIZE, lambda P: bare(P) | (eye.near(P) < 3) | (P[:, 1] < w['fine'])); 
     if 'groom' in w:   # every hair by itself in a picture of its own size, and the grain of the nose
@@ -210,7 +222,7 @@ def make(name, w, look=False):
     else: col, nor = coat(s, base, *w['drawn'], lambda P: bare(P) | (eye.near(P) < 1.15), mix=.003 * u, paint=paint)
     mat = material(name + 'Coat', col, nor); skin = mat.copy(); skin.name = name + 'Skin'; skin.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value = w['wet']; skin.node_tree.nodes['Principled BSDF'].inputs['Specular IOR Level'].default_value = .5; old = np.empty(len(me.polygons), int); me.polygons.foreach_get('material_index', old); names = [m.name if m else '' for m in me.materials]; me.calc_loop_triangles(); poly = np.empty(len(me.loop_triangles), int); me.loop_triangles.foreach_get('polygon_index', poly)
     lids = np.array([q.startswith('wet') for q in names] or [False])[old]; wets = np.zeros(len(me.polygons), bool); wets[poly[bare(mid) | mouth(mid, nn)]] = True; me.materials.clear(); me.materials.append(mat); me.materials.append(skin); me.polygons.foreach_set('material_index', (lids | wets).astype(int))
-    H = w['hair'](mid); f, z, x = at(mid); ok = ~bare(mid) & ~mouth(mid, nn) & (eye.near(mid) > w['clear']) & (z > w['low']); ears = eared; on = w['where'](f, z, x, H); on['face'] = on['face'] & ~ears; on['trunk'] = ~on['face'] & ~on['leg'] & ~on['tail'] & ~ears; on['mane'] = on['mane'] & on['trunk']; on['into'] = ears & opens(mid, nn); on['back'] = ears & ~on['into']; on['cheek'] = on.get('cheek', on['face']) & ~ears; fur = w.get('furs', pelt.Fur)(name, *w['hairs'])
+    H = w['hair'](mid); f, z, x = at(mid); ok = ~bare(mid) & ~mouth(mid, nn) & (eye.near(mid) > w['clear']) & (z > w['low']); ears = eared; on = w['where'](f, z, x, H); on['face'] = on['face'] & ~ears; on['trunk'] = ~on['face'] & ~on['leg'] & ~on['tail'] & ~ears; on['mane'] = on['mane'] & on['trunk']; on['into'] = ears & (hollow & of_ear if 'earlook' in w else opens(mid, nn)) & (w['vu'](mid)[1] > w.get('rim', -9.)); on['back'] = ears & ~on['into']; on['cheek'] = on.get('cheek', on['face']) & ~ears; fur = w.get('furs', pelt.Fur)(name, *w['hairs'])
     for n, part, wide, lift, more in [(*q[:4], dict(q[4])) for q in w['fur']]: (ok & on[part]).any() and fur.grow(s, n, more.pop('length', w['hair']), (ok & on[part]) * 1., paint if part in ('into', 'back') else (lambda P, N: paint(P, N, False)), more.pop('flow', w['flow']), width=wide, lift=lift, sink=.0003 * u if part in ('into', 'back') else .0015, **more)
     more = [fur.done()[0]]; ball = material(name + 'Eyes', pelt.iris(**w['iris']), rough=.04); ball.node_tree.nodes['Principled BSDF'].inputs['Specular IOR Level'].default_value = .5; bone = material(name + 'Teeth', (.50, .42, .29), rough=.35); claw = material(name + 'Claws', (.035, .03, .027), rough=.4)
     for side in (1, -1):

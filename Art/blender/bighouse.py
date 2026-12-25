@@ -26,12 +26,18 @@ BEAMS = (STAIR[1] + 6, -320., -205., -90., 30., WALL1, 232., 314., 494.) # where
 C_X, C_Y, C_TOP, BENEATH = (-470., 310.), 545., -150., -175.      # the cellar: its walls, the top of its ceiling, the lower side of its beams
 CHESS = (-340., -80.)
 LEAF = 84.                                                  # an opening for the inner door
-roof_at = hs.roof_at
+roof_at = hs.roof_at; TIE = 606.; KNEE = (roof_at(0) - 8 - TIE) / (roof_at(0) - roof_at(100)) * 100      # the height of the tie beams upstairs, and how far from the middle the roof comes down to it
 WOOD['Pale'] = ('weathered_brown_planks', True, P1, 200, (1.75, 1.60, 1.42), .42); WOOD['Worn'] = ('weathered_brown_planks', True, P1, 200, (1.42, 1.28, 1.10), .42); # ceiling, floor
 WOOD['Hewn'] = (*WOOD['Hewn'][:4], (1.22, 1.08, .92), .36); WOOD['Fresh'] = (*WOOD['Fresh'][:4], (1.30, 1.17, 1.00), .36)      # less orange than the small house
 def shade(o, k): # the same picture, darker by a factor: no new picture in memory
     if k < .92: o.data.materials[0] = found.dark(o.data.materials[0], round(k * 6) / 6)
     return o
+def damp(m, k, wet): # the same picture, darker, and green where the wood never dries
+    if not wet: return found.dark(m, k)
+    n = f'{m.name}_Damp{wet}{round(k * 100)}'
+    if n not in mats:
+        c = found.dark(m, k).copy(); c.name = n; q = next(x for x in c.node_tree.nodes if x.bl_idname == 'ShaderNodeMix'); q.inputs[7].default_value = (k * (.97, .88)[wet - 1], k * (1.0, .93)[wet - 1], k * (.88, .74)[wet - 1], 1); mats[n] = c
+    return mats[n]
 def bellied(a, b, w, t, face): # a timber of the walls: hewn on its beds, left round on its faces; wet and dark near the ground, bleached under the eaves
     a, b, up = Vector(a), Vector(b), Vector(face).normalized(); way = (b - a).normalized(); L = (b - a).length; side = up.cross(way).normalized(); up = way.cross(side); _, along, cuts_, tile, _, _ = WOOD['Hewn']
     i = random.randrange(len(cuts_) - 1); c0, c1 = cuts_[i] + .006, cuts_[i + 1] - .006; u0, s_ = random.random(), random.uniform(0, 99); n = max(2, round(L / 17)); flip = random.random() < .5
@@ -44,8 +50,10 @@ def bellied(a, b, w, t, face): # a timber of the walls: hewn on its beds, left r
         for j in range(m): e = (j + 1) % m; F.append((k * m + j, k * m + e, k * m + m + e, k * m + m + j)); uv.append([tex(L * k / n, q[j]), tex(L * k / n, q[j + 1]), tex(L * (k + 1) / n, q[j + 1]), tex(L * (k + 1) / n, q[j])])
     for r0 in (0, n * m): f = tuple(range(r0, r0 + m)); F.append(f if r0 else f[::-1]); at = endmap(); p = [at(x / (w + 2), y / (w + 2)) for x, y in ring]; uv.append(p if r0 else p[::-1])
     o = shape('wall', V, F, wood('Hewn'), uv); o.data.materials.append(endgrain()); [setattr(f, 'material_index', 1) for f in o.data.polygons[-2:]]; o.data.polygons.foreach_set('use_smooth', [True] * (len(F) - 2) + [False] * 2); sharp(o, .6)
-    z = (a.z + b.z) / 2; return shade(o, min(1, (.56 if z < 5 else .68 if z < 30 else .80 if z < 54 else .90 if z < 300 else .99) * random.uniform(.90, 1.06)))
+    z = (a.z + b.z) / 2; far = math.copysign(1, a.dot(up)); back = abs(up.x) > .5 and a.x < 0; wet = 2 if z < (30 if back else 5) else 1 if z < (54 if back else 30) else 0; k = min(1, (.54 if z < 5 else .64 if z < 30 else .78 if z < 54 else .90 if z < 300 else .99) * random.uniform(.92, 1.06))
+    o.data.materials.append(damp(wood('Hewn'), round(k * 6) / 6, wet) if wet or k < .92 else wood('Hewn')); [setattr(f, 'material_index', 2) for f in o.data.polygons[:-2] if (f.center * 100 - a).dot(up) * far > 2]; return o      # rain and splashes reach only its outer face
 hs.WALL = bellied
+hs.clay_ = clay_ = lambda: once('bigdaub', lambda: ph('clay_plaster', (1.25, 1.21, 1.12), .74))      # the clay between logs and stones: a dull grey, a little darker than the walls inside
 POINTS = {}
 
 def boards_(z, x0, x1, y0, y1, holes, t=5, kind='Fresh', worn=lambda x, y: 1.): # a floor: boards along Y, cut where there is an opening. holes: x0, x1, y0, y1
@@ -84,23 +92,23 @@ def partition(along, at, lo, hi, z0, top, holes, w=21, kinds=('Fresh', 'Fresh'))
     for p, q, t in holes: # the frame round a doorway stands out on both sides
         for u in (p + 1.2, q - 1.2): board(put_(u, 0, z0), put_(u, 0, t + 1), 17, 3.6, (0, 1, 0) if along else (1, 0, 0), 'Beam', .6, .1)
         board(put_(p - 1.4, 0, t - .8), put_(q + 1.4, 0, t - .8), 17.8, 4, (0, 0, 1), 'Beam', .6, .1); board(put_(p, 0, z0 + .5), put_(q, 0, z0 + .5), 15, 2.6, (0, 0, 1), 'Beam', .7, 0)
-def daubed(along, at, lo, hi, z0, top, holes): # a wall between rooms: timbers with clay between them, limed white long ago; its faces lie where those of partition() lie
-    put_ = lambda u, d, z: (at + d, u, z) if along else (u, at + d, z); face = (1, 0, 0) if along else (0, 1, 0); m = once('limed', lambda: ph('clay_plaster', (1.90, 1.86, 1.75), .74))
+def daubed(along, at, lo, hi, z0, top, holes): # a wall between rooms: timbers with clay between them, limed white long ago; its faces lie where those of partition() lie. top: a number or the height at that place
+    top_ = top if callable(top) else lambda u: top; put_ = lambda u, d, z: (at + d, u, z) if along else (u, at + d, z); face = (1, 0, 0) if along else (0, 1, 0); m = once('limed', lambda: ph('clay_plaster', (1.90, 1.86, 1.75), .74))
     cuts = [lo] + [v for h in sorted(holes) for v in h[:2]] + [hi]; full = list(zip(cuts[::2], cuts[1::2]))
     for a, b, z in [(a, b, z0) for a, b in full] + [(p, q, t) for p, q, t in holes]:
         for s in (-1, 1): # the plaster is a hand's work: a net of points, a little uneven, that shrinks back from the timbers
-            nu, nv = max(1, round((b - a) / 14)), max(1, round((top - z) / 14)); V = [put_(a + (b - a) * i / nu, s * (4.9 + (rnd(-.35, .35) if 0 < i < nu and 0 < j < nv else 0)), z + (top - z) * j / nv) for i in range(nu + 1) for j in range(nv + 1)]
+            nu, nv = max(1, round((b - a) / 14)), max(1, round((max(top_(a), top_(b)) - z) / 14)); V = [put_(a + (b - a) * i / nu, s * (4.9 + (rnd(-.35, .35) if 0 < i < nu and 0 < j < nv else 0)), z + (top_(a + (b - a) * i / nu) - z) * j / nv) for i in range(nu + 1) for j in range(nv + 1)]
             F = [(i * (nv + 1) + j, (i + 1) * (nv + 1) + j, (i + 1) * (nv + 1) + j + 1, i * (nv + 1) + j + 1) for i in range(nu) for j in range(nv)]; F = F if (s > 0) == bool(along) else [f[::-1] for f in F]
             o = shape('daub', V, F, m, [[(V[k][1 if along else 0] * .0062 + s * .31, V[k][2] * .0062) for k in f] for f in F]); [setattr(p, 'use_smooth', True) for p in o.data.polygons]
     tall = (0, 1, 0) if along else (1, 0, 0); T = lambda a, b, wide, wave=.35: hewn(a, b, wide, 12.4, face, wave=wave)       # timbers show on both sides
     for a, b in full:
         n = max(1, round((b - a) / 116)); L = (b - a - 11) / n
-        for i in range(n + 1): u = a + 5.5 + L * i; T(put_(u, 0, z0), put_(u, 0, top), 11)
+        for i in range(n + 1): u = a + 5.5 + L * i; T(put_(u, 0, z0), put_(u, 0, top_(u) - 1), 11)
         T(put_(a, 0, z0 + 6), put_(b, 0, z0 + 6), 12)
         for i in range(n):
             u = a + 5.5 + L * i; T(put_(u, 0, z0 + 92), put_(u + L, 0, z0 + 92), 8.5, .25)
-            if L > 60 and (i == 0 or i == n - 1): p, q = (u + 5, u + L * .62) if i == 0 else (u + L - 5, u + L * .38); T(put_(p, 0, z0 + 176), put_(q, 0, top - 12), 8.5, .25)       # short braces under the rail, only at the ends of a wall
-    T(put_(lo, 0, top - 6), put_(hi, 0, top - 6), 13)
+            if L > 60 and not callable(top) and (i == 0 or i == n - 1): p, q = (u + 5, u + L * .62) if i == 0 else (u + L - 5, u + L * .38); T(put_(p, 0, z0 + 176), put_(q, 0, top - 12), 8.5, .25)       # short braces under the rail, only at the ends of a wall
+    line = [(u, top_(u)) for u in ([lo] + [u for u in (-KNEE, KNEE) if callable(top)] + [hi])]; [T(put_(u, 0, m - 6), put_(v, 0, n_ - 6), 13) for (u, m), (v, n_) in zip(line, line[1:])]
     for p, q, t in holes: # the frame round a doorway, as in partition()
         for u in (p + 1.2, q - 1.2): board(put_(u, 0, z0), put_(u, 0, t + 1), 17, 3.6, tall, 'Beam', .6, .1)
         T(put_(p, 0, t + 5), put_(q, 0, t + 5), 9); board(put_(p - 1.4, 0, t - .8), put_(q + 1.4, 0, t - .8), 17.8, 4, (0, 0, 1), 'Beam', .6, .1); board(put_(p, 0, z0 + .5), put_(q, 0, z0 + .5), 15, 2.6, (0, 0, 1), 'Beam', .7, 0)
@@ -161,8 +169,12 @@ def chimney(r): # both pipes go through a slab in the ceiling; above it a stack 
     while z < top:
         h = r.uniform(15, 21); left = top - z; mats.update({f'stone{n}': m if left > 62 else found.dark(m, .67 if left > 40 else .5 if left > 20 else .33) for n, m in enumerate(warm)})
         for w_, o_, half, off in ((Vector((0, 1, 0)), Vector((1, 0, 0)), hy, hx), (Vector((0, -1, 0)), Vector((-1, 0, 0)), hy, hx), (Vector((-1, 0, 0)), Vector((0, 1, 0)), hx, hy), (Vector((1, 0, 0)), Vector((0, -1, 0)), hx, hy)):
-            e = half + (-6 if (q % 2) == (half == hx) else 6); n = max(2, round(2 * e / 40)); c = [-e] + [-e + 2 * e * (i + r.uniform(-.2, .2)) / n for i in range(1, n)] + [e]
-            for a, b in zip(c, c[1:]): fieldstone(Vector((cx, cy, z + h / 2)) + o_ * (off - 5) + w_ * (a + b) / 2, w_, o_, (b - a) * .54, 12, h * .57, r)
+            e = half + (-6 if (q % 2) == (half == hx) else 6); n = max(2, round(2 * e / 40)); c = [-e] + [-e + 2 * e * (i + r.uniform(-.34, .34)) / n for i in range(1, n)] + [e]
+            for a, b in zip(c, c[1:]): turn = r.uniform(-.16, .16); fieldstone(Vector((cx, cy, z + h / 2 + r.uniform(-1.5, 1.5))) + o_ * (off - 5 + r.uniform(-1.5, 1)) + w_ * (a + b) / 2, w_ * cos(turn) + Vector((0, 0, sin(turn))), o_, (b - a) * .54 * r.uniform(.86, 1.06), 12, h * .57 * r.uniform(.85, 1.1), r)
+            if r.random() < .55 and z + 2 * h < top: u = r.uniform(-.55, .55) * half; turn = r.uniform(-.5, .5); fieldstone(Vector((cx, cy, z + h)) + o_ * (off - 4) + w_ * u, w_ * cos(turn) + Vector((0, 0, sin(turn))), o_, r.uniform(13, 21), 12.5, r.uniform(14, 18), r)      # here and there one that is as high as two
+        if q % 2 == 0 and z + 2 * h < top + 4: # the corners: big ones, laid by turns along either side
+            for sx in (-1, 1):
+                for sy in (-1, 1): lies = (q // 2 + (sx * sy > 0)) % 2; w_, o_ = (Vector((1, 0, 0)), Vector((0, sy, 0))) if lies else (Vector((0, 1, 0)), Vector((sx, 0, 0))); l, d = r.uniform(19, 24), 14; fieldstone(Vector((cx + sx * (hx + 8 - (l if lies else d)), cy + sy * (hy + 8 - (d if lies else l)), z + h)), w_, o_, l, d, h * r.uniform(.88, 1.02), r)
         z += h; q += 1
     for n, m in kept.items(): mats.pop(n, None) if m is None else mats.update({n: m})
     POINTS['smoke'] = None; box((cx, cy, (base + 8 + z) / 2), (2 * hx + 3, 2 * hy + 3, z - base - 11), clay_())
@@ -170,11 +182,21 @@ def chimney(r): # both pipes go through a slab in the ceiling; above it a stack 
     F = [(k * n + i, k * n + (i + 1) % n, k * n + n + (i + 1) % n, k * n + n + i) for k in range(3) for i in range(n)] + [(3 * n + i, 3 * n + (i + 1) % n, 4 * n) for i in range(n)]; o = shape('crown', V, F, clay_(), [[((V[v].x + V[v].z) / 150, V[v].y / 150) for v in f] for f in F]); o.data.polygons.foreach_set('use_smooth', [True] * len(F))
     for y, more in ((y1, 27), (y2, 21)): flue(cx, y, z - 26, z + more, foot=False); turned((cx, y, z - 25), [(12, 0), (12, 1)], once('inpipe', None), n=20)
     # where it leaves the roof: slates let into the stones step by step up both sides, an apron below, a small ridge above that parts the water, clay in the joint
-    k = RISE / HX; way = Vector((1, 0, k)).normalized(); up_ = Vector((-k, 0, 1)).normalized(); on = lambda x, y, h: Vector((x, y, roof_at(abs(x)))) + up_ * h; lead = once('flashing', lambda: ph('concrete_floor_02', (.23, .23, .225), .7))
-    for s in (-1, 1):
-        for i in range(6): x = cx - hx - 9 + i * 14; soften(tilted(on(x, cy + s * (hy + 7), 8.6 + rnd(-.3, .3)) + way * 9, (23, 17, 1.4), way, up_, lead), .4); soften(box((x + 9, cy + s * (hy + 1.6), roof_at(abs(x + 9)) + 21), (15, 2.2, 21), lead, (0, rnd(-.05, .05), 0)), .4)
+    k = RISE / HX; way = Vector((1, 0, k)).normalized(); up_ = Vector((-k, 0, 1)).normalized(); on = lambda x, y, h: Vector((x, y, roof_at(abs(x)))) + up_ * h; lead = once('flashing', lambda: ph('concrete_floor_02', (.47, .43, .38), .75))
+    def sheet(at, l, w, seed, droop=2.2): # beaten by hand to the roof: at: the middle of its upper edge; it runs down from there, its lower edge turned onto the shingles
+        nx, ny = max(4, round(l / 3)), max(4, round(w / 4)); y_ = up_.cross(way); P = lambda i, j, d: Vector(at) - way * (l * i / nx + .9 * noise.noise(Vector((j * .5, seed, 1))) * (i == nx)) + y_ * (w * (j / ny - .5)) + up_ * (.75 * noise.noise(Vector((i * .55, j * .4, seed))) - droop * max(0, i / nx - .75) * 4 * .6 - 1.4 * max(0, abs(j / ny - .5) - .42) * 12 + d)
+        V = [P(i, j, d) for d in (0, -.7) for i in range(nx + 1) for j in range(ny + 1)]; K = (nx + 1) * (ny + 1); c = lambda i, j: i * (ny + 1) + j; F = [(c(i, j), c(i + 1, j), c(i + 1, j + 1), c(i, j + 1)) for i in range(nx) for j in range(ny)]
+        rim = [c(0, j) for j in range(ny)] + [c(i, ny) for i in range(nx)] + [c(nx, j) for j in range(ny, 0, -1)] + [c(i, 0) for i in range(nx, 0, -1)]
+        if (V[F[0][1]] - V[F[0][0]]).cross(V[F[0][2]] - V[F[0][0]]).dot(up_) < 0: F = [f[::-1] for f in F]
+        F += [tuple(v + K for v in f[::-1]) for f in F]; F += [(a, b, b + K, a + K) for a, b in zip(rim, rim[1:] + rim[:1])]
+        o = shape('sheet', V, F, lead, [[(V[v].x / 90, V[v].y / 90) for v in f] for f in F]); bm = bmesh.new(); bm.from_mesh(o.data); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bm.to_mesh(o.data); bm.free(); o.data.polygons.foreach_set('use_smooth', [True] * len(o.data.polygons)); sharp(o, .7)
+    for s in (-1, 1): # both sides: a leaf of lead at every course, and over its outer half the shingle that covers it
+        for i in range(6):
+            x = cx - hx + 14 + i * 13; sheet(on(x, cy + s * (hy + 8), 8.4 + rnd(-.3, .3)), 22, 18, i + s * 9.); soften(box((x - 7, cy + s * (hy + 1.6), roof_at(abs(x - 7)) + 20 + rnd(-1.5, 1.5)), (15, 2., 19), lead, (rnd(-.03, .03), rnd(-.09, .09), 0)), .5)
+            y0, w = cy + s * (hy + 19.5 + rnd(-1.5, 1.5)), 16 + rnd(-1, 2); board(on(x - 26, y0, 9.4), on(x - 2, y0, 7.4), w, 1.8, up_, 'Shake', .35, .3)
         e, f_, g = on(cx + hx + 5, cy, 25), on(cx + hx + 3, cy + s * (hy + 14), 9), on(cx + hx + 46, cy, 9.5); solid([e, f_, g], [(0, 1, 2) if (f_ - e).cross(g - e).z > 0 else (2, 1, 0)], lead, 150)
-    soften(tilted(on(cx - hx - 11, cy, 8.8), (26, 2 * hy + 26, 1.6), way, up_, lead), .5); soften(box((cx - hx - 2.2, cy, roof_at(abs(cx - hx)) + 19), (2.2, 2 * hy + 4, 20), lead), .4)
+    for j, y in enumerate((-1, 0, 1)): sheet(on(cx - hx + 1, cy + y * (hy * .72), 8.9 + .5 * (j % 2)), 24, hy * .72 + 14, 40. + j)      # the apron: three leaves, lapped
+    soften(box((cx - hx - 2.2, cy, roof_at(abs(cx - hx)) + 17), (2.2, 2 * hy + 4, 17), lead), .5)
     c1, c2 = hx + 3, hy + 3; P = [Vector((cx + a * c1, cy + b * c2, roof_at(abs(cx + a * c1)) + 11)) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1), (-1, -1))]; Q = [u.lerp(v, i / 9) for u, v in zip(P, P[1:]) for i in range(9)] + [P[-1]]; pipe(Q, 3.4, clay_(), 10, (.3, 120), lumps=.2)
     flue(cx, y1, 148, base + 4); flue(cx, y2, 1, base + 4, l=26., foot=False); turned((cx, y2, 4.4), [(22, 0), (21.6, 1.8), (18.4, 3.6), (15.5, 4)], clay_(), n=28)
     POINTS['smoke'] = [(cx, y1, round(z + 27)), (cx, y2, round(z + 21))]
@@ -237,7 +259,7 @@ def f():
     hewn((UP1 + 6, STAIR[1] + 2, 0), (UP1 + 6, STAIR[1] + 2, UP - 25), 14, 14, (1, 0, 0)); rail([(UP1 + 6, STAIR[1] + 6, UP), (WELL + 4, STAIR[1] + 6, UP), (WELL + 4, -IN_Y + 8, UP)])
     # the rooms: hall, work, fun, sleep; upstairs two
     daubed(0, WALL1, -IN_X + 1, WALLB, 0., UP - 24, []); daubed(0, WALL1, WALLB, IN_X - 1, 0., UP - 24, [(-36, -36 + LEAF, 206.), (180, 180 + LEAF, 206.)]); daubed(1, WALLB, -IN_Y + 1, WALL1 - 6.4, 0., UP - 24, [(-120, -120 + LEAF, 206.)]); daubed(1, WALLC, WALL1 + 6.4, IN_Y - 1, 0., UP - 24, [])
-    partition(0, WALL2, -IN_X + 1, IN_X - 1, UP, lambda x: roof_at(abs(x)) - 8, [(-42, -42 + LEAF, UP + 206.)])
+    daubed(0, WALL2, -IN_X + 1, IN_X - 1, UP, lambda x: min(TIE, roof_at(abs(x)) - 8), [(-42, -42 + LEAF, UP + 206.)]); partition(0, WALL2, 8 - KNEE, KNEE - 8, TIE, lambda x: roof_at(abs(x)) - 8, [])      # plaster to the height of the tie beams, boards above
     # the roof on its ridge and plates; collars high over the head, for a lamp to hang from
     ridge_ = roof_at(0) - 20; k = RISE / HX; [gable(g) for g in (-1, 1)]
     hewn((0, -HY - 44, ridge_ + 2), (0, HY + 44, ridge_ + 2), 20, 18, (0, 0, 1)); [hewn((s * HX, -HY - 44, TOP + 5), (s * HX, HY + 44, TOP + 5), 15, 17, (0, 0, 1)) for s in (-1, 1)]
@@ -251,6 +273,7 @@ def f():
     x, z = HX + 178, -12. # the step to the porch: treads on solid cheeks, a riser under each
     for i in range(3): board((x + 27.6 + i * 30, -57, z - 16 * (i + 1) - 13), (x + 27.6 + i * 30, 57, z - 16 * (i + 1) - 13), 17, 3.4, (1, 0, 0), 'Deck', .5, .1); box((x + 13 + i * 30, 0, z - 16 * (i + 1) - 24), (28, 104, 36), once('stepdark', lambda: flat('StepShade', (.03, .025, .02), .95)))
     for s in (-1, 1): hewn((x + 2, s * 64, z - 22), (x + 104, s * 64, z - 60), 38, 11, (0, s, 0), 'Fresh', wave=.4)
+    for i, (u, v, w) in enumerate(((-30, 46, 34), (27, 52, 36))): fieldstone(Vector((x + 100 + v * .5, u, -47.5 + i)), Vector((0, 1, 0)), Vector((1, 0, 0)), w, 27, 9, random.Random(31 + i))      # two flat stones where one steps down to the ground
     woodshed()
     p = (-150, HY + 34, 238); hewn((p[0], HY + 6, p[2] - 8), (p[0], HY + 40, p[2] - 8), 9, 9, (0, 0, 1), wave=.2); hewn((p[0], HY + 9, p[2] - 46), (p[0], HY + 32, p[2] - 13), 7, 7, (1, 0, 0), wave=.2) # an arm with a knob of burnt clay: here the cable comes to the house
     turned((p[0], p[1], p[2] - 4), [(3.2, 0), (4.6, .6), (4.4, 2.4), (2.6, 3.4), (2.6, 5), (4.2, 6), (4.4, 7.6), (3, 9.2), (.4, 9.8)], once('fired', None), n=20)

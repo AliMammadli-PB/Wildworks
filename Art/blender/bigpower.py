@@ -87,7 +87,7 @@ def f():
     # where one walks, and what one reads there
     deck(-150, 334, gate=(246, 334)); desk((18, y0 - 2.9, 190), 'right', 84, 50, 1); stop((64, y0 - 2.8, 160), -pi / 2); plate_((18, y0 - 2.9, 142), 'right', 20, 13, ('WILDWORKS', '02'), ('STEAM TURBINE', ''), ('75 kW', '400 V'), ('50 Hz', 'No 02-0075')); title('02', (-94, y0 - 3.4, 306), 'right', 44); title('75', (hx1 + 3.4, 128, 146), 'front', 34); sign((hx1 + 3.2, 0, 142), 0, 22); sign((ex, ey - 41.2, 182), -pi / 2, 22, 'mind')
     strip((A - 8, y0 - 12.2, 238), (B + 8, y0 - 12.2, 238), 'right', 'LedGreen', 2.4); strip((bx0 + 5, y0 - 3.6, 262), (bx0 + 5, y0 - 3.6, 588), 'right', 'LedGreen', 2.4); [shade((hx1 + 3, y, 186), 'front') for y in (2, 128)]; shade((-94, y1 + 3, 254), 'left'); shade((c, y0 - 3, 254), 'right')
-    [eye((x, y, BT + 4.8)) for x in (bx0 + 20, bx1 - 20) for y in (y0 + 22, y1 - 22)]; socket(0); beacon((326, -52, HT + 106), 4); beacon((bx1 - 6, y0 + 6, BT + 106), 4)
+    [eye((x, y, BT + 4.8)) for x in (bx0 + 20, bx1 - 20) for y in (y0 + 22, y1 - 22)]; socket(0); service([(0, -190, 36), (-159, -190, 36), (-159, -43, 36), (-159, -43, 745)], (9, 0, 0)); beacon((326, -52, HT + 106), 4); beacon((bx1 - 6, y0 + 6, BT + 106), 4)
     # ash: a skip under a chute, half full; it, the pit and the elevator stand on one floor of plate
     box((-244, 6, 24), (184, 366, 4), S('blue2')); [strut((x, -178, 13), (x, 178, 13), hbeam(12, 20, 1.6), S('dark')) for x in (-226, -158)]
     [plate([(-218, 34), (-164, 34), (-156, 92), (-226, 92)], y, y + 2, S('panel')) for y in (-170, -92)]; [strut((x, -170, 34 if s < 0 else 92), (x, -90, 34 if s < 0 else 92), sq(5, 4), S('dark')) for x, s in ((-218, -1), (-164, -1), (-226, 1), (-156, 1))]; box((-222, -130, 63), (2, 78, 58), S('panel'), (0, -.137, 0)); box((-160, -130, 63), (2, 78, 58), S('panel'), (0, .137, 0)); box((-191, -130, 36), (54, 78, 3), S('panel')); box((-191, -130, 78), (62, 76, 4), S('coal')); [box((x, -130, 30), (8, 86, 8), S('dark')) for x in (-210, -172)]
@@ -128,7 +128,7 @@ def f():
     desk((361, y0 - 2.9, 182), 'right', 56, 40, 1); stop((361, y0 - 2.8, 142), -pi / 2); q = len(parts); [soft(box((R + 10.4, 0, 176), (2, 70, 46), S('panel')), .8), sign((R + 11.6, 0, 176), 0, 26, 'mind')]; set_down(q, (c, 8, 0), -.62)
     q = len(parts); title('04', (R + 2.6, 0, 322), 'front', 58); set_down(q, (c, 8, 0), -pi / 2 + .02); title('30', (hx1 + 3.4, 128, 150), 'front', 34); sign((hx1 + 3.2, 0, 150), 0, 22)
     strip((A - 8, y0 - 12.2, 248), (B + 4, y0 - 12.2, 248), 'right', 'LedGreen', 2.4); lathe((c, 8, 372), [(R + 1.5, 0), (R + 3.4, 0), (R + 3.4, 2.6), (R + 1.5, 2.6)], lit('LedGreen'), 'z', 96); [shade((hx1 + 3, y, 202), 'front') for y in (2, 128)]; [shade((x, y1 + 3, 202), 'left') for x in (128, 234, 340)]
-    [eye((x, y, HT + 4.8)) for x in (hx0 + 20, hx1 - 20) for y in (y0 + 22, y1 - 22)]; socket(40); beacon((hx1 - 6, y0 + 6, HT + 106), 4)
+    [eye((x, y, HT + 4.8)) for x in (hx0 + 20, hx1 - 20) for y in (y0 + 22, y1 - 22)]; socket(40); service([(40, -190, 36), (63, -190, 36), (63, 41, 36), (63, 41, 560)], (9, 0, 0)); beacon((hx1 - 6, y0 + 6, HT + 106), 4)
     lights(Ready=('LedGreen', 'Panel1'), Run=('Tube',), Beacon=('Amber',))
 
 # ---- the star in a ring: the torus of yard.py's Fusion, three metres wide now, in an open court between two wings; 9 m long, 6 m wide, 6 m high
@@ -163,7 +163,7 @@ def f():
     desk((265, -112.9, 190), 'right', 92, 56, 1); stop((324, -112.8, 160), -pi / 2); plate_((265, -112.9, 146), 'right', 20, 13, ('WILDWORKS', '03'), ('FUSION REACTOR', ''), ('600 kW', '10 kV'), ('50 Hz', 'No 03-0600')); title('03', (-156, -243.4, PZ + 38), 'right', 46); title('600', (439.4, 142, 152), 'front', 34); sign((439.2, 36, 152), 0, 22); sign((379, -113.2, 190), -pi / 2, 22)
     strip((-X + 6, -243.2, PZ + 3), (X - 6, -243.2, PZ + 3), 'right', 'LedGreen', 2.6); [strip((s * (X - 14), -164, F + 40), (s * (X - 14), -164, PZ - 100), 'right', 'LedGreen', 2.4) for s in (-1, 1)]; [shade((439, y, 252), 'front') for y in (-60, 142)]; [shade((x, 297, 252), 'left') for x in (-265, -52, 52, 379)]; shade((379, -113, 252), 'right')
     fan((322, 60, T + 5), 84, 'Fan'); rail([(214, -102), (430, -102), (430, 286), (214, 286)], T + 4, 100, 'dark'); rail([(-214, -102), (-430, -102), (-430, 286), (-214, 286)], T + 4, 100, 'dark'); drum((-400, 60, T + 40), 28, 150, 'steel', 'x', 48); [soft(box((x, 60, T + 12), (14, 54, 18), S('dark')), 1.) for x in (-370, -280)]; [eye((x, y, T + 4.8)) for x in (-420, -224, 224, 420) for y in (-90, 274)]
-    socket(100, -306); beacon((430, -102, T + 106), 4); beacon((-X + 10, -234, PZ + 78), 5)
+    socket(100, -306); service([(100, -300, 36), (188, -300, 36), (188, -120, 36), (188, -120, 610)], (0, -9, 0)); beacon((430, -102, T + 106), 4); beacon((-X + 10, -234, PZ + 78), 5)
     lights(Ready=('LedGreen', 'Panel1'), Run=('Tube', 'Plasma'), Beacon=('Amber',))
 
 # ---- what keeps the current: closed cabinets, their cells behind doors; one bar of five lamps tells from afar how full they are. Battery: 2.6 m long, BatteryS: 4.7 m

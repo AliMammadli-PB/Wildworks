@@ -8,7 +8,7 @@ from math import degrees, sqrt
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from plant import *
-from bigdrill import rail, grate, lamp, rod, flangebolts
+from bigdrill import rail, grate, lamp, rod, flangebolts, service, HEADS, FACE, strip, title
 import works, steel
 pieces.clear(); Y, K = 'yellow2', 'blue2'
 
@@ -37,12 +37,6 @@ def skid(X, W): # runners, cross beams, a deck of plates with their seams, lugs 
     n = 4; [box((-X + (i + .5) * 2 * X / n, (j - .5) * (W - 6), 22.6), (2 * X / n - .8, W - 6.8, 1.2), S('zinc2' if (i + j) % 3 else 'dark')) for i in range(n) for j in (0, 1)]
     [box((s * (X - 7), 0, -13), (6, 2 * W - 12, 26), S('concrete')) for s in (-1, 1)]; [box((0, s * (W - 9), -13), (2 * X - 14, 6, 26), S('concrete')) for s in (-1, 1)] # its footing, for ground that is not quite level
     [box((x, s * (W - 1.2), 17), (52, .5, 8), S('hazard')) for x in (-X + 70, X - 70) for s in (-1, 1)]
-FACE = dict(front=0., left=pi / 2, back=pi, right=-pi / 2)
-def strip(a, b, face, kind='Calm', w=1.8): # the thin light that tells from afar how it does
-    n = Vector((cos(FACE[face]), sin(FACE[face]), 0)); a, b = Vector(a), Vector(b); up = (0, 0, 1) if abs((b - a).normalized().z) < .5 else n; strut(a, b, sq(w + 2.4, 1.6) if up == n else [(-.8, -w / 2 - 1.2), (.8, -w / 2 - 1.2), (.8, w / 2 + 1.2), (-.8, w / 2 + 1.2)], S('ink'), up); d = (b - a).normalized() * 1.2; a, b = a + n * .7 + d, b + n * .7 - d; strut(a, b, sq(w, .6) if up == n else [(-.3, -w / 2), (.3, -w / 2), (.3, w / 2), (-.3, w / 2)], lit(kind), up)
-def title(t, at, face, h, mat='figure'): # slim figures, h tall
-    c = bpy.data.curves.new('t', 'FONT'); c.body = t; c.size = h * .0137; c.align_x = 'CENTER'; c.align_y = 'CENTER'; c.resolution_u = 8; o = bpy.data.objects.new('t', c); bpy.context.scene.collection.objects.link(o); bpy.context.view_layer.update()
-    me = bpy.data.meshes.new_from_object(o); bpy.data.objects.remove(o); q = len(parts); mesh([(0, v.co.x * 100, v.co.y * 100) for v in me.vertices], [tuple(p.vertices) for p in me.polygons], S(mat)); set_down(q, at, FACE[face])
 def stone(at, size, seed, soot=0., yaw=None): # a fire brick: no two alike, a corner gone here and there, black where the smoke licks it
     r = random.Random(seed); o = box((0, 0, 0), [s * r.uniform(.97, 1.01) for s in size], S('brick3' if r.random() < soot else 'brick2' if r.random() < .25 + soot else 'brick'))
     for v in o.data.vertices:
@@ -172,7 +166,7 @@ def f():
     motor((72, -166, 38), (1, 0, 0), 12, 36, 'blue'); lathe((80, -166, 38), [(9, 0), (15, 2), (15, 13), (8, 15)], S('cast'), 'x', 24); box((66, -166, 25.4), (66, 26, 4), S('dark')); pipe([(88, -166, 50), (88, -166, 92), (88, -118, 92), (74, -72, 120), (72, -68, 153)], 3.6, 'red', 12, 14); pipe([(102, -166, 38), (112, -166, 38), (112, -132, 38), (112, -104, 60), (86, -56, 170), (84, -52, 228)], 3.6, 'blue', 12, 14); wheel((88, -175, 72), (0, -1, 0), 8); gauge((88, -170.6, 88), -pi / 2, 5); lathe((88, -174, 72), [(5, 0), (5, 9)], S('cast'), 'y', 16)
     G('Water')
     # who runs it: desk, stop, the plug, spare bars of carbon, an extinguisher
-    cabinet((-104, -156, 23), -pi / 2, 66, 36, 128, K, True); stop((-66, -176, 100), -pi / 2); strut((-66, -172, 23), (-66, -172, 98), sq(5), S(K), (1, 0, 0)); plugpost(); lathe((80, 160, 24), [(8, 0), (8, 40), (5, 47), (2, 48), (2, 53)], S('red'), 'z', 18); box((80, 151, 46), (20, 2, 50), S(K)); sign((-134.4, 106, 92), pi / 2, 12, 'mind'); G('Desk')
+    cabinet((-104, -156, 23), -pi / 2, 66, 36, 128, K, True); stop((-66, -176, 100), -pi / 2); strut((-66, -172, 23), (-66, -172, 98), sq(5), S(K), (1, 0, 0)); plugpost(); lathe((80, 160, 24), [(8, 0), (8, 40), (5, 47), (2, 48), (2, 53)], S('red'), 'z', 18); service([(-66, -160, 26), (-66, -160, 12), (-66, 120, 12), (157, 120, 12), (157, 120, 350)], (-8, 0, 0)); box((80, 151, 46), (20, 2, 50), S(K)); sign((-134.4, 106, 92), pi / 2, 12, 'mind'); G('Desk')
 
 # ---- what the film shows when the wall is taken away; the game never sees it
 def rev(prof, mat, a0=SEEN[1], a1=SEEN[0] + 360, n=45): # a closed outline [(radius, z)] swept round, its two ends closed
@@ -254,7 +248,7 @@ def f():
     [strut((x, y, 23), (x, y, 120), sq(4), S('zinc2'), (1, 0, 0)) for x in (89, 135) for y in (-133, -165)]
     cabinet((-104, -152, 23), -pi / 2, 60, 34, 100, 'paint', False); q = len(parts); soft(box((0, 0, 0), (10, 62, 40), S('dark')), 1.4); box((5.2, 0, 4), (.4, 50, 26), panel(3)); [lathe((5, -22 + i * 8.6, -14), [(2, 0), (2, 1), (1.4, 1.8)], S(('green', 'red', 'yellow', 'zinc', 'zinc', 'black')[i]), 'x', 12) for i in range(6)]; [o.data.transform(Matrix.Rotation(-.34, 4, 'Y')) for o in parts[q:]]; set_down(q, (-104, -152, 146), -pi / 2); box((-104, -148, 126), (30, 16, 10), S('dark')); stop((-68, -172, 100), -pi / 2); strut((-68, -168, 23), (-68, -168, 98), sq(5), S(K), (1, 0, 0)); plugpost()
     for x in (-34, 86): soft(box((x, -178, 80), (9, 9, 114), S(K)), 1.); box((x, -178, 133), (9.5, 9.5, 5), S(Y)); box((x + (4.7 if x < 0 else -4.7), -178, 82), (.6, 4, 92), S('ink')); [box((x + (5 if x < 0 else -5), -178, z), (.4, 1.6, 1.6), lit('LedGreen' if z < 130 else 'LedAmber')) for z in (48, 126, 132)]; box((x, -178, 24.4), (18, 14, 2), S(K))
-    tower_light((138, -178, 317.4)); beacon((-138, -178, 317.4), 3.4); lathe((66, -168, 24), [(8, 0), (8, 40), (5, 47), (2, 48), (2, 53)], S('red'), 'z', 18); G('Front')
+    tower_light((138, -178, 317.4)); beacon((-138, -178, 317.4), 3.4); lathe((66, -168, 24), [(8, 0), (8, 40), (5, 47), (2, 48), (2, 53)], S('red'), 'z', 18); service([(-66, -160, 26), (-66, -160, 12), (-149, -160, 12), (-149, -160, 372)], (9, 0, 0)); G('Front')
 # ---- the press: no longer along the line than the small one, so that it takes its place; four columns, a ram of a ton or two between them, its oil and its pumps behind
 @piece('PressBig', 4096)
 def f():

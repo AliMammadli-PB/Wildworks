@@ -121,7 +121,7 @@ def f():
     strip((A + 4, y0 - 12.2, 284.5), (B - 4, y0 - 12.2, 284.5), 'right', 'LedGreen', 2.4); strip((x1 + 3.6, y0 + 8, F + 153), (x1 + 3.6, y1 - 8, F + 153), 'front', 'LedGreen', 2.4); [(soft(box((x1 + 7, y, F + 149), (9, 46, 2.4), S('dark')), .6), box((x1 + 7.4, y, F + 147.5), (5, 42, .8), lit('Tube'))) for y in (y0 + 66, y1 - 66)]; title('145', (x1 + 3.4, 125, 142), 'front', 32); sign((x1 + 3.2, -8, 142), 0, 22)
     [eye((x, y, T + 4.8)) for x in (x0 + 20, x1 - 20) for y in (y0 + 22, y1 - 22)]
     # where the player's wire comes in: on the deck's edge
-    strut((0, -196, 20), (0, -196, 100), sq(9), S('dark'), (1, 0, 0)); soft(box((0, -198, 112), (30, 14, 34), S('white')), 1.4, 2); lathe((0, -205, 112), [(5, -3), (5, 0)], S('dark'), 'y', 18); beacon((384, -66, T + 106), 4)
+    strut((0, -196, 20), (0, -196, 100), sq(9), S('dark'), (1, 0, 0)); soft(box((0, -198, 112), (30, 14, 34), S('white')), 1.4, 2); lathe((0, -205, 112), [(5, -3), (5, 0)], S('dark'), 'y', 18); beacon((384, -66, T + 106), 4); service([(0, -190, 36), (0, -90, 36), (399, -90, 36), (399, -79, 36), (399, -79, 498)], (-8, 0, 0))
     [(soft(box((x, y1 + 7, F + 209), (46, 9, 2.4), S('dark')), .6), box((x, y1 + 7.4, F + 207.5), (42, 5, .8), lit('Tube'))) for x in (-130, 196)]   # and light where one stands behind it
     al = list(parts); kinds = lambda *k: [o for o in al if o.data.materials[0].name.split('.')[0] in ['GX_' + n for n in k]]
     for name, own in (('Ready', kinds('LedGreen', 'Panel1')), ('Run', kinds('Tube')), ('Beacon', kinds('Amber'))): parts[:] = own; [o.data.attributes.remove(o.data.attributes['body']) for o in own if 'body' in o.data.attributes]; G(name)
@@ -166,7 +166,7 @@ def f():
     # in front: a slim pillar with the screen; the wire of the player comes in on the left
     soft(box((48, -130, 58), (20, 12, 70), S(N)), 2, 2); soft(box((48, -130, 24.6), (32, 26, 3), S(N)), .8); soft(box((48, -129.6, 98), (13, 7, 16), S(N)), 1.); q = len(parts); soft(box((0, 0, 0), (5, 58, 38), S('ink')), 1.6, 2); box((2.65, 0, .6), (.3, 52, 31), panel(1)); box((2.7, 22, 17.6), (.3, 5, 1.6), lit('Calm')); [o.data.transform(Matrix.Rotation(-.5, 4, 'Y')) for o in parts[q:]]; set_down(q, (48, -134, 104), -pi / 2); stop((48, -136, 74), -pi / 2)
     soft(box((0, 60, 94), (54, 1.6, 54), S('white')), .5); soft(box((0, 57, 118), (52, 7, 6), S(N)), .8); box((0, 53.2, 118), (47, .5, 4), lit('Tube'))
-    soft(box((-54, -140, 38), (12, 10, 30), S(N)), 1.); soft(box((-54, -140, 66), (26, 14, 30), S('white')), 1.4, 2); lathe((-54, -147, 66), [(5, -3), (5, 0)], S(N), 'y', 18); G('Front')
+    soft(box((-54, -140, 38), (12, 10, 30), S(N)), 1.); soft(box((-54, -140, 66), (26, 14, 30), S('white')), 1.4, 2); lathe((-54, -147, 66), [(5, -3), (5, 0)], S(N), 'y', 18); service([(-54, -134, 36), (-64, -120, 36), (-64, -94, 36), (-64, -94, 450)], (0, 9, 0)); G('Front')
     rail([(52, 146), (-52, 146), (-52, -84), (52, -84), (52, 146)], 303, h=100, mat=N); ladder(65, 121, 24, 413, 0, N); beacon((-50, -84, 405), 3.); G('Top')
 
 if __name__ == '__main__': bigworks.go()

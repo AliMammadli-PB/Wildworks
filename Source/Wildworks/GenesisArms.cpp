@@ -402,6 +402,7 @@ void UGenesisSession::MakeBody()
 	Wrap(B,1.5f,B.Fist,FVector2D(1.85,0));
 	Wrap(B,1.5f,B.WideGrip,FVector2D(1.65,.30));
 	Body=NewObject<UPoseableMeshComponent>(C);
+	Body->AddTickPrerequisiteActor(C); // C's tick sets the pose and puts the tool in place; drawn before it the hands hung a frame behind the axe
 	Body->SetupAttachment(C->GetCapsuleComponent());
 	Body->SetSkinnedAssetAndUpdate(Skin);
 	Body->SetCollisionEnabled(ECollisionEnabled::NoCollision);
@@ -449,6 +450,7 @@ void UGenesisSession::MakeBody()
 		return K;
 	};
 	Shade=Copy();
+	if(Shade)Shade->AddTickPrerequisiteActor(C);
 	Shade->SetupAttachment(C->GetCapsuleComponent());
 	Shade->SetRelativeTransform(Body->GetRelativeTransform());
 	Shade->SetOwnerNoSee(true);

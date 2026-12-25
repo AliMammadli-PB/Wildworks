@@ -96,7 +96,7 @@ namespace Inside
 			Find(Rooks,RookTo,true,Luck);
 			Find(Bishops,BishopTo,false,Luck);
 			for (int A=0;A<64;++A) for (int B=0;B<64;++B) if (A!=B)
-				for (int S=0;S<2;++S) if (Slide(A,0,S,false)&One(B)) Between[A][B]=Slide(A,One(B),S,false)&Slide(B,One(A),S,false);
+				for (int S=0;S<2;++S) if (Slide(A,0,S!=0,false)&One(B)) Between[A][B]=Slide(A,One(B),S!=0,false)&Slide(B,One(A),S!=0,false);
 			for (auto& K:Keys) for (U64& V:K) V=Next(Luck);
 			for (U64& V:KeyRights) V=Next(Luck);
 			KeyRights[0]=0;

@@ -218,7 +218,7 @@
  "Gull": {"place": "air", "bump": false, "axe": false, "note": "as Grouse; span 131 cm", "triangles": 1328},
  "Duck": {"place": "air", "bump": false, "axe": false, "note": "as Grouse; span 93 cm", "triangles": 1368},
  "DuckSwim": {"place": "water", "bump": false, "axe": false, "note": "the water's face is at z 0; no point colours of use (red 0)", "triangles": 1296},
- "Fish": {"place": "water", "bump": false, "axe": false, "note": "32 cm trout, upright; origin in the middle; point colour red 0 at the nose, 1 at the tail; also the thing in the hand", "triangles": 3172},
+ "Fish": {"place": "water", "bump": false, "axe": false, "note": "32 cm trout, upright; origin in the middle; point colour red 0 at the nose, 1 at the tail; also the thing in the hand", "triangles": 3574},
  "FishRoast": {"place": "in the hand and in the bag", "bump": "none", "axe": false, "note": "on its side, stick along X", "triangles": 5424},
  "FishTrap": {"place": "water bottom", "bump": true, "axe": false, "note": "mouth to +X; origin on the bottom; the stakes go 30 cm into it and stand 74 cm over it", "triangles": 38646},
  "Frog": {"place": "ground", "bump": false, "axe": false, "note": "8 cm, sitting, no bones", "triangles": 7444},

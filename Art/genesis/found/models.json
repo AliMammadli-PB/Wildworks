@@ -417,7 +417,7 @@
  "ChessFinger": {"place": "the chess table in the cellar of the big house (Source/Wildworks/GenesisChess.cpp)", "bump": "none", "axe": false, "note": "hangs from its hinge at 0, pad towards +X", "triangles": 350},
  "ChessFore": {"place": "the chess table in the cellar of the big house (Source/Wildworks/GenesisChess.cpp)", "bump": "none", "axe": false, "note": "elbow at 0, wrist at x 50", "triangles": 4979},
  "ChessHand": {"place": "the chess table in the cellar of the big house (Source/Wildworks/GenesisChess.cpp)", "bump": "none", "axe": false, "note": "hangs from its wrist at 0, fingers at (+-2.1, 0, -9.4)", "triangles": 1148},
- "ChessHead": {"place": "the chess table in the cellar of the big house (Source/Wildworks/GenesisChess.cpp)", "bump": "none", "axe": false, "note": "origin in the joint of its neck, looks +X", "triangles": 7684},
+ "ChessHead": {"place": "the chess table in the cellar of the big house (Source/Wildworks/GenesisChess.cpp)", "bump": "none", "axe": false, "note": "origin in the joint of its neck, looks +X", "triangles": 7630},
  "ChessKingB": {"place": "the chess table in the cellar of the big house (Source/Wildworks/GenesisChess.cpp)", "bump": "none", "axe": false, "note": "a piece, W boxwood, B ebony; foot at 0, looks +X", "triangles": 2978},
  "ChessKingW": {"place": "the chess table in the cellar of the big house (Source/Wildworks/GenesisChess.cpp)", "bump": "none", "axe": false, "note": "a piece, W boxwood, B ebony; foot at 0, looks +X", "triangles": 2978},
  "ChessKnightB": {"place": "the chess table in the cellar of the big house (Source/Wildworks/GenesisChess.cpp)", "bump": "none", "axe": false, "note": "a piece, W boxwood, B ebony; foot at 0, looks +X", "triangles": 3555},

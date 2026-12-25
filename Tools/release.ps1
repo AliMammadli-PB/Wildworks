@@ -6,6 +6,8 @@
 # Two steps on purpose: the packaged game is tried here before it goes out. The editor must be closed for the first.
 param([Parameter(Mandatory)][string]$Version, [string]$Shown = $Version, [switch]$Cooked, [switch]$Publish)
 $ErrorActionPreference = 'Stop'
+$Launcher = Join-Path $PSScriptRoot 'launcher\WildworksLauncher.exe'
+if ((Get-Item $Launcher).VersionInfo.FileVersion -ne [regex]::Match((Get-Content -Raw (Join-Path $PSScriptRoot 'launcher\launcher.rc')), '"FileVersion", "([\d.]+)"').Groups[1].Value) { throw 'The launcher is older than its source: run Tools\launcher\build.bat first.' }
 $Project = Split-Path $PSScriptRoot -Parent
 $UE = 'C:\Users\Cavidan\Epic Games\UE_5.9\Engine'
 $Out = Join-Path (Split-Path $Project -Parent) 'Build'
@@ -39,7 +41,7 @@ if (-not $Publish) {
 	}
 	# The launcher travels with the game, so that players' launchers renew themselves.
 	New-Item -ItemType Directory -Force "$Game\Launcher" | Out-Null
-	Copy-Item (Join-Path $PSScriptRoot 'launcher\WildworksLauncher.exe') "$Game\Launcher\WildworksLauncher.exe"
+	Copy-Item $Launcher "$Game\Launcher\WildworksLauncher.exe"
 	"packaged $Version in $Game ({0:N0} MB)" -f ((Get-ChildItem $Game -Recurse -File | Measure-Object Length -Sum).Sum / 1MB)
 } else {
 	python -I (Join-Path $PSScriptRoot 'publish.py') $Game windows $Version

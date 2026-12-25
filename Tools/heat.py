@@ -11,8 +11,8 @@ m.set_editor_property('blend_mode', u.BlendMode.BLEND_TRANSLUCENT); m.set_editor
 try: m.set_editor_property('output_translucent_velocity', True)   # it rides on a belt
 except Exception as e: u.log_warning(f'WW heat velocity: {e}')
 def view(y): return {'Heat': (node(m, u.MaterialExpressionScalarParameter, -900, y, parameter_name='Heat', default_value=.62), ''), 'N': (node(m, u.MaterialExpressionVertexNormalWS, -900, y + 100), ''), 'V': (node(m, u.MaterialExpressionCameraVectorWS, -900, y + 200), '')}
-HOT = 'float k=saturate(Heat/.62*(.8+.2*saturate(dot(normalize(N),V)))); float o=.75*saturate(k*1.5); '   # its edges cool first; and hot metal is dark but for its own light, or the sun on the grey bar turns the red to pink
-glow = custom(m, HOT + 'return 3.2*k*k*k*float3(1,.05+.38*k,.06*k*k)/max(o,.01);', view(0), -400, 0, KIND.CMOT_FLOAT3)   # the light goes faster than the colour: metal that is dull red gives next to none by day
+HOT = 'float k=saturate(Heat/.62*(.55+.45*saturate(dot(normalize(N),V)))); float o=.88*saturate(k*2); '   # the sides one sees at a slant are darker, as its edges are in the mould; and hot metal is dark but for its own light, or the sun on the grey bar turns the red to pink
+glow = custom(m, HOT + 'return 1.8*k*k*float3(1,.12+.1*k,0)/max(o,.01);', view(0), -400, 0, KIND.CMOT_FLOAT3)   # it begins where the bars in the mould leave off: their picture, decoded, times 3, is 1.7 of red to .3 of green
 veil = custom(m, HOT + 'return o;', view(-500), -400, -500, KIND.CMOT_FLOAT1)
 to, ray, out = node(m, u.MaterialExpressionSubtract, -900, 400), node(m, u.MaterialExpressionNormalize, -700, 400), node(m, u.MaterialExpressionMultiply, -500, 400, const_b=.4)
 for a, b, pin in ((node(m, u.MaterialExpressionCameraPositionWS, -1100, 400), to, 'A'), (node(m, u.MaterialExpressionWorldPosition, -1100, 500), to, 'B'), (to, ray, 'VectorInput'), (ray, out, 'A')):

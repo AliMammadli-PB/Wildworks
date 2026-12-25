@@ -86,13 +86,13 @@ def filled(im, met, steps=70): # where no ray met the fine body, and round every
         if not new.any(): break
         a[new, :3] = total[new] / count[new][:, None]; has |= new
     a[..., 3] = 1; im.pixels.foreach_set(a.ravel()); im.update()
-def bake(name, size=SIZE, margin=.0035, reach=.35, at=(0, 0, 0)): # all that lies in parts becomes one body with one surface; reach: how far in cm the light body may lie from the fine one; at: where the drawing's zero ends up, cm
+def bake(name, size=SIZE, margin=.003, reach=.35, at=(0, 0, 0), gap='FRACTION'): # all that lies in parts becomes one body with one surface; reach: how far in cm the light body may lie from the fine one; at: where the drawing's zero ends up, cm
     if QUICK: size = 1024
     fine = lowered()
     bpy.ops.object.select_all(action='DESELECT'); [o.select_set(True) for o in parts]; bpy.context.view_layer.objects.active = parts[0]
     if len(parts) > 1: bpy.ops.object.join()
     o = bpy.context.object; parts[:] = [o]; o.data.uv_layers[0].name = 'UVMap'; [o.data.uv_layers.remove(u) for u in o.data.uv_layers[1:]]
-    u = o.data.uv_layers.new(name='Bake'); o.data.uv_layers.active = u; bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.smart_project(angle_limit=1.15, island_margin=margin, scale_to_bounds=False); bpy.ops.uv.select_all(action='SELECT'); bpy.ops.uv.average_islands_scale(); bpy.ops.uv.pack_islands(margin=margin, rotate=True); bpy.ops.object.mode_set(mode='OBJECT')
+    u = o.data.uv_layers.new(name='Bake'); o.data.uv_layers.active = u; bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.smart_project(angle_limit=1.15, island_margin=margin, scale_to_bounds=False); bpy.ops.uv.select_all(action='SELECT'); bpy.ops.uv.average_islands_scale(); bpy.ops.uv.pack_islands(margin=margin, margin_method=gap, shape_method='CONCAVE', rotate=True); bpy.ops.object.mode_set(mode='OBJECT')
     ims = {k: bpy.data.images.new(f'T_{name}_{k}', size, size, alpha=bool(fine)) for k in ('Color', 'ORM', 'Normal')}
     for k in ('ORM', 'Normal'): ims[k].colorspace_settings.name = 'Non-Color'
     used = {s.material for q in (fine or [o]) for s in q.material_slots}; clear = [o.data.materials[p.material_index].name in GLASS for p in o.data.polygons]
@@ -143,29 +143,29 @@ def cast_iron(g): # a bar out of the mould: grey-black skin with pores, rust in 
     a, f = g.fog(6, 8, .65), g.fog(.5, 4); pore = g.ramp(g.cells(.55, warp=.4), .10, .30); some = g.ramp(g.fog(3.2, 3, off=7), .48, .62); pit = g.sub(1, g.mul(g.sub(1, pore), some))
     c = g.mix(a, (.075, .078, .085), (.20, .20, .205)); c = g.mix(g.mul(g.ramp(f, .4, .7), .35), c, (.27, .27, .27)); rc, rm = rust(g, g.add(g.ramp(g.fog(9, 6, .7, 1., 3.), .34, .66, .10, .62), g.ramp(g.hollow(1.6), .35, .95, .38, 0)))
     c = g.mix(rm, c, rc); e = g.mul(g.edge(.22), g.ramp(g.fog(1.6, 5, off=2), .36, .56)); c = g.mix(e, c, (.50, .49, .47)); c = g.mix(g.mul(g.sub(1, pit), .7), c, (.03, .022, .018))
-    return c, g.mix(e, g.mix(rm, g.ramp(a, .2, .8, .62, .42), .86), .30), g.mix(e, g.mix(rm, .85, .05), 1.), g.add(g.mul(pit, .05), g.add(g.mul(a, .10), g.mul(f, .03)))
+    return c, g.mix(e, g.mix(rm, g.ramp(a, .2, .8, .62, .42), .86), .30), g.sub(1, rm), g.add(g.mul(pit, .05), g.add(g.mul(a, .10), g.mul(f, .03)))
 def cast_copper(g): # salmon metal under a skin of dark oxide, that is thin on the ridges and rubbed off the edges
     a, b_, f = g.fog(5, 8, .62, .8), g.fog(1.1, 6, .6, 0., 4.), g.fog(.35, 3); x, y, z = g.xyz; crinkle = g.fog(1.5, 3, .5, 1.6, 9., (.45, 1.6, 1)); pore = g.ramp(g.cells(.5, warp=.4), .08, .24); pit = g.sub(1, g.mul(g.sub(1, pore), g.ramp(g.fog(2.5, 3, off=5), .52, .64)))
     ox = g.mul(g.ramp(g.add(g.mul(a, .55), g.add(g.mul(b_, .30), g.mul(f, .18))), .36, .68), .9); c = g.mix(b_, (.62, .27, .16), (.88, .47, .31)); dark = g.mix(g.fog(3, 5, off=2), (.17, .062, .040), (.36, .135, .080)); dark = g.mix(g.ramp(g.fog(4, 4, off=11), .60, .74), dark, (.24, .11, .13))   # here and there the violet of a hot surface
-    e = g.mul(g.edge(.24), g.ramp(b_, .34, .52)); m = g.mul(ox, g.sub(1, e)); c = g.mix(m, c, dark); c = g.mix(g.mul(g.sub(1, pit), .6), c, (.03, .014, .01)); c = g.mix(g.ramp(g.hollow(1.2), .2, .75, .55, 0), c, (.05, .03, .022))
-    return c, g.mix(m, g.ramp(f, .3, .7, .24, .36), g.ramp(b_, .3, .7, .42, .62)), g.mix(m, 1., .72), g.add(g.mul(crinkle, .11), g.add(g.mul(pit, .05), g.mul(f, .012)))
+    e = g.mul(g.edge(.24), g.ramp(b_, .34, .52)); m = g.mul(ox, g.sub(1, e)); c = g.mix(m, c, dark); c = g.mix(g.mul(g.sub(1, pit), .6), c, (.03, .014, .01)); c = g.mix(g.ramp(g.hollow(1.2), .2, .75, .22, 0), c, (.05, .03, .022))
+    return c, g.mix(m, g.ramp(f, .3, .7, .24, .36), g.ramp(b_, .3, .7, .42, .62)), 1., g.add(g.mul(crinkle, .11), g.add(g.mul(pit, .05), g.mul(f, .012)))
 def mill(g): # hot rolled plate: blue-grey scale with the drag of the rollers, rust from the edges in
-    a = g.fog(7, 7, .62, off=1.); s = g.fog(1.2, 5, .6, off=3., stretch=(14, 1, 1)); x, y, z = g.xyz; flake = g.mul(g.ramp(g.fog(1.5, 9, .72, .6, 6.), .58, .63), g.ramp(g.fog(6, 3, off=12), .46, .62)); c = g.mix(a, (.062, .067, .077), (.125, .133, .148)); c = g.mix(g.mul(s, .4), c, (.19, .20, .215)); c = g.mix(g.mul(flake, .5), c, (.24, .235, .23))
+    a = g.fog(7, 7, .62, off=1.); s = g.fog(1.2, 5, .6, off=3., stretch=(14, 1, 1)); x, y, z = g.xyz; flake = g.mul(g.ramp(g.fog(1.5, 9, .72, .6, 6.), .58, .63), g.ramp(g.fog(6, 3, off=12), .46, .62)); c = g.mix(a, (.085, .092, .105), (.165, .175, .195)); c = g.mix(g.mul(s, .4), c, (.25, .26, .28)); c = g.mix(g.mul(flake, .5), c, (.24, .235, .23))
     side = g.sub(1, g.ramp(g.hollow(.6), .30, .85)); rim = g.top(g.ramp(g.do('ABSOLUTE', x), 12.4, 15.4), g.ramp(g.do('ABSOLUTE', y), 8.6, 11.4)); rc, rm = rust(g, g.add(g.mul(rim, .52), g.add(g.mul(side, .2), g.ramp(g.fog(5, 6, .7, 1., 8.), .50, .74, 0, .60))), 30.)
-    c = g.mix(rm, c, rc); e = g.mul(g.edge(.08), g.ramp(g.fog(1, 4, off=4), .40, .55)); c = g.mix(e, c, (.52, .51, .49)); return c, g.mix(e, g.mix(rm, g.ramp(a, .3, .7, .36, .52), .85), .3), g.mix(e, g.mix(rm, .75, .05), 1.), g.add(g.mul(flake, -.012), g.add(g.mul(rm, .02), g.mul(s, .012)))
+    c = g.mix(rm, c, rc); e = g.mul(g.edge(.08), g.ramp(g.fog(1, 4, off=4), .40, .55)); c = g.mix(e, c, (.52, .51, .49)); return c, g.mix(e, g.mix(rm, g.ramp(a, .3, .7, .36, .52), .85), .3), g.mix(e, g.sub(1, rm), 1.), g.add(g.mul(flake, -.012), g.add(g.mul(rm, .02), g.mul(s, .012)))
 def cut_steel(g, tone=(.50, .50, .49)): # off the machine: fine tool marks, a film of oil, first spots of rust
-    x, y, z = g.xyz; r = g.do('SQRT', g.add(g.mul(x, x), g.mul(y, y))); rings = g.do('SINE', g.mul(r, 62.)); a, f = g.fog(4, 6, .6), g.fog(.4, 3, stretch=(1, 1, .3)); oil = g.sub(1, g.ramp(g.hollow(1.5), .30, .92)); c = g.mix(a, tuple(v * .82 for v in tone), tone); c = g.mix(g.mul(oil, .8), c, (.045, .036, .028)); spot = g.mul(g.ramp(g.fog(2.2, 8, .7, 0, 5.), .60, .68), .7); c = g.mix(spot, c, (.17, .075, .035)); e = g.edge(.07); c = g.mix(e, c, (.72, .71, .69))
-    return c, g.mix(e, g.mix(spot, g.ramp(g.add(a, g.mul(rings, .05)), .3, .7, .24, .40), .7), .2), g.mix(spot, 1., .3), g.add(g.mul(rings, .0035), g.mul(f, .006))
+    x, y, z = g.xyz; r = g.do('SQRT', g.add(g.mul(x, x), g.mul(y, y))); rings = g.do('SINE', g.mul(r, 62.)); a, f = g.fog(4, 6, .6), g.fog(.4, 3, stretch=(1, 1, .3)); oil = g.sub(1, g.ramp(g.hollow(1.5), .30, .92)); c = g.mix(a, tuple(v * .82 for v in tone), tone); c = g.mix(g.mul(oil, .4), c, (.045, .036, .028)); spot = g.mul(g.ramp(g.fog(2.2, 8, .7, 0, 5.), .60, .68), .7); c = g.mix(spot, c, (.17, .075, .035)); e = g.edge(.07); c = g.mix(e, c, (.72, .71, .69))
+    return c, g.mix(e, g.mix(spot, g.ramp(g.add(a, g.mul(rings, .05)), .3, .7, .24, .40), .7), .2), g.sub(1, g.ramp(spot, .25, .45)), g.add(g.mul(rings, .0035), g.mul(f, .006))
 def black_steel(g): # the forged body between hub and rim
-    a, f = g.fog(4, 7, .65), g.fog(.35, 4); c = g.mix(a, (.030, .030, .033), (.095, .093, .092)); rc, rm = rust(g, g.ramp(g.fog(4, 6, .7, .8, 6.), .55, .78, 0, .5), 26.); c = g.mix(rm, c, rc); e = g.mul(g.edge(.12), g.ramp(g.fog(1, 4), .36, .5)); c = g.mix(e, c, (.42, .41, .40)); return c, g.mix(e, g.mix(rm, .55, .85), .32), g.mix(e, g.mix(rm, .6, .05), 1.), g.add(g.mul(f, .035), g.mul(a, .05))
+    a, f = g.fog(4, 7, .65), g.fog(.35, 4); c = g.mix(a, (.030, .030, .033), (.095, .093, .092)); rc, rm = rust(g, g.ramp(g.fog(4, 6, .7, .8, 6.), .55, .78, 0, .5), 26.); c = g.mix(rm, c, rc); e = g.mul(g.edge(.12), g.ramp(g.fog(1, 4), .36, .5)); c = g.mix(e, c, (.42, .41, .40)); return c, g.mix(e, g.mix(rm, .55, .85), .32), g.ramp(e, .4, .6), g.add(g.mul(f, .035), g.mul(a, .05))
 def painted(tone, chips=.5, dust=.35): # enamel over cast metal, chipped at the edges, dust and oil in the corners
     def make(g):
-        a, f = g.fog(8, 6, .6), g.fog(.6, 5, .6); c = g.mix(a, tuple(v * .84 for v in tone), tuple(min(1, v * 1.08) for v in tone)); w = g.top(g.ramp(g.add(g.mul(g.edge(.20), .75), g.mul(g.fog(1.1, 7, .7, off=3), .62)), .72, .80), g.mul(g.ramp(g.fog(2.2, 9, .75, off=9), .655, .675), chips)); deep = g.sub(1, g.ramp(g.hollow(1.8), .25, .9)); c = g.mix(g.mul(deep, .75), c, (.035, .029, .022)); streak = g.ramp(g.fog(2.4, 5, .6, 0, 2., (1, 1, 4)), .5, .72); c = g.mix(g.mul(streak, dust), c, (.17, .145, .11)); c = g.mix(w, c, g.mix(g.fog(.8, 4), (.14, .06, .03), (.36, .34, .32)))
-        return c, g.mix(w, g.add(g.ramp(a, .3, .7, .34, .46), g.mul(streak, .22)), .55), g.mul(w, .7), g.add(g.mul(f, .012), g.mul(w, -.022))
+        a, f = g.fog(8, 6, .6), g.fog(.6, 5, .6); c = g.mix(a, tuple(v * .84 for v in tone), tuple(min(1, v * 1.08) for v in tone)); w = g.top(g.ramp(g.add(g.mul(g.edge(.20), .75), g.mul(g.fog(1.1, 7, .7, off=3), .62)), .72, .80), g.mul(g.ramp(g.fog(2.2, 9, .75, off=9), .655, .675), chips)); deep = g.sub(1, g.ramp(g.hollow(1.8), .25, .9)); c = g.mix(g.mul(deep, .32), c, (.035, .029, .022)); streak = g.ramp(g.fog(2.4, 5, .6, 0, 2., (1, 1, 4)), .5, .72); c = g.mix(g.mul(streak, dust), c, (.17, .145, .11)); c = g.mix(w, c, g.mix(g.fog(.8, 4), (.14, .06, .03), (.36, .34, .32)))
+        return c, g.mix(w, g.add(g.ramp(a, .3, .7, .34, .46), g.mul(streak, .22)), .55), g.ramp(w, .4, .6), g.add(g.mul(f, .012), g.mul(w, -.022))
     return make
 def plain_(tone, k=.6, metal=0., grain_=.01, size=.4, dirt=.6):
     def make(g):
-        a, f = g.fog(5, 6), g.fog(size, 4); c = g.mix(a, tuple(v * .8 for v in tone), tone); deep = g.sub(1, g.ramp(g.hollow(1.2), .25, .9)); c = g.mix(g.mul(deep, dirt), c, (.03, .026, .021)); return c, g.ramp(a, .3, .7, k * .85, min(1, k * 1.15)), metal, g.mul(f, grain_)
+        a, f = g.fog(5, 6), g.fog(size, 4); c = g.mix(a, tuple(v * .8 for v in tone), tone); deep = g.sub(1, g.ramp(g.hollow(1.2), .25, .9)); c = g.mix(g.mul(deep, dirt, .45), c, (.03, .026, .021)); return c, g.ramp(a, .3, .7, k * .85, min(1, k * 1.15)), metal, g.mul(f, grain_)
     return make
 IRON_, COPPER_, PLATE_, CUT, BLACK = (lambda: stuff('iron', cast_iron, .28)), (lambda: stuff('copper', cast_copper, .28)), (lambda: stuff('mill', mill, .06)), (lambda: stuff('cut', cut_steel, .05)), (lambda: stuff('black', black_steel, .25))
 
@@ -254,7 +254,7 @@ def f(): # a cartridge for foul air: pleated paper between two pressed caps, a c
     for k, z in enumerate((z0, z1)):
         for i in range(2 * N): out = i % 2 == 0; r = 9.0 if out else 6.7; a = pi * i / N + .012 * n2(i * .7, z); V.append((r * cos(a), r * sin(a), z)); A.append((float(out), r, z))
     M_ = 2 * N; F = [(i, (i + 1) % M_, M_ + (i + 1) % M_, M_ + i) for i in range(M_)]; o = solid(V, F, stuff('paper', paper, .05), 40.); tag(o, 'pleat', A)
-    tin_ = stuff('zinc', lambda g: (lambda s, a: (g.mix(g.ramp(g.hollow(1.), .3, .9, .5, 0), g.mix(s, (.43, .44, .45), (.50, .51, .52)), (.07, .06, .05)), g.ramp(s, .1, .9, .36, .43), .95, g.mul(a, .012)))(g.cells(1.3, out=1), g.fog(.5, 3)), .10); rub = stuff('seal', plain_((.020, .020, .021), .75, 0., .012))
+    tin_ = stuff('zinc', lambda g: (lambda s, a: (g.mix(g.ramp(g.hollow(1.), .3, .9, .2, 0), g.mix(s, (.43, .44, .45), (.50, .51, .52)), (.07, .06, .05)), g.ramp(s, .1, .9, .36, .43), .95, g.mul(a, .012)))(g.cells(1.3, out=1), g.fog(.5, 3)), .10); rub = stuff('seal', plain_((.020, .020, .021), .75, 0., .012))
     turned((0, 0, 0), [(3.0, .55), (3.2, .15), (8.2, .15), (8.6, 0), (9.7, 0), (9.95, .25), (9.95, 1.8), (9.75, 1.95), (9.3, 1.6)], tin_, n=56)
     turned((0, 0, 20.6), [(9.3, .3), (9.75, 0), (9.95, .15), (9.95, 1.75), (9.7, 2.0), (8.6, 2.0), (8.3, 1.75), (7.3, 1.75), (7.0, 2.0), (5.0, 2.0), (4.8, 1.8), (4.5, -3.0)], tin_, n=56); turned((0, 0, 17.6), [(4.55, 0), (.01, .02)], stuff('deep', plain_((.006, .006, .006), .9)), n=32)
     R_ = [(5.35 + .0, 2.0), (5.35, 3.4), (5.6, 3.75), (6.5, 3.75), (6.75, 3.4), (6.75, 2.0)]; turned((0, 0, 20.6), R_, rub, n=48); o = parts[-1]; import bmesh; b = bmesh.new(); b.from_mesh(o.data); bmesh.ops.delete(b, geom=[q for q in b.faces if len(q.verts) > 4], context='FACES'); b.to_mesh(o.data); b.free()

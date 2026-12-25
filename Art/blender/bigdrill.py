@@ -18,9 +18,17 @@ def strip(a, b, face, kind='Calm', w=1.8): # the thin light that tells from afar
     n = Vector((cos(FACE[face]), sin(FACE[face]), 0)); a, b = Vector(a), Vector(b); up = (0, 0, 1) if abs((b - a).normalized().z) < .5 else n; strut(a, b, sq(w + 2.4, 1.6) if up == n else [(-.8, -w / 2 - 1.2), (.8, -w / 2 - 1.2), (.8, w / 2 + 1.2), (-.8, w / 2 + 1.2)], S('ink'), up); d = (b - a).normalized() * 1.2; a, b = a + n * .7 + d, b + n * .7 - d; strut(a, b, sq(w, .6) if up == n else [(-.3, -w / 2), (.3, -w / 2), (.3, w / 2), (-.3, w / 2)], lit(kind), up)
 def title(t, at, face, h, mat='figure'): # slim figures, h tall
     c = bpy.data.curves.new('t', 'FONT'); c.body = t; c.size = h * .0137; c.align_x = 'CENTER'; c.align_y = 'CENTER'; c.resolution_u = 8; o = bpy.data.objects.new('t', c); bpy.context.scene.collection.objects.link(o); bpy.context.view_layer.update()
-    me = bpy.data.meshes.new_from_object(o); bpy.data.objects.remove(o); q = len(parts); mesh([(0, v.co.x * 100, v.co.y * 100) for v in me.vertices], [tuple(p.vertices) for p in me.polygons], S(mat)); set_down(q, at, FACE[face])
+    me = bpy.data.meshes.new_from_object(o); bpy.data.objects.remove(o); q = len(parts); up = {}
+    def root(i):
+        while up.setdefault(i, i) != i: i = up[i]
+        return i
+    for e in me.edges: a, b = map(root, e.vertices); up[a] = b
+    for g in {root(i) for i in range(len(me.vertices))}: # a one is a bare bar in this face: it gets its stroke at the top, so that 11 is not two bars
+        X, Y = zip(*[(v.co.x * 100, v.co.y * 100) for v in me.vertices if root(v.index) == g]); w, x, y = max(X) - min(X), min(X), max(Y)
+        if w < h * .3 and max(Y) - min(Y) > h * .6: s = min(w, h * .14); mesh([(0, x + .2, y), (0, x - h * .15, y - h * .13), (0, x - h * .15, y - h * .13 - s), (0, x + .2, y - s * 1.05)], [(0, 1, 2, 3)], S(mat))
+    mesh([(0, v.co.x * 100, v.co.y * 100) for v in me.vertices], [tuple(p.vertices) for p in me.polygons], S(mat)); set_down(q, at, FACE[face])
 def service(path, way, r=2.6): # the player's wire goes in at the socket; from there a conduit under the deck and up a wall to a head above the roof, where the cable to the pole begins. way: from the pipe to its wall
-    p = [Vector(v) for v in path]; pipe([tuple(v) for v in p], r, 'zinc', 12, 18, False); foot, top = p[-2], p[-1]; w = Vector(way); n = max(2, round((top.z - foot.z - 40) / 95)); K_ = S('dark')
+    p = [Vector(v) for v in path]; pipe([tuple(v) for v in p], r, 'dark', 12, 18, False); foot, top = p[-2], p[-1]; w = Vector(way); n = max(2, round((top.z - foot.z - 40) / 95)); K_ = S('dark')
     for i in range(n): z = foot.z + 40 + (top.z - foot.z - 110) * i / (n - 1); c = Vector((top.x, top.y, z)); lathe(c, [(r, -2), (r + .9, -2), (r + .9, 2), (r, 2)], S('steel'), 'z', 24); w.length > 0 and strut(c + w.normalized() * r, c + w, sq(5, 1.4), K_)
     lathe(top, [(r, -10), (r + 1.4, -10), (r + 1.4, -2), (r + 3.4, -1), (r + 3.4, 1), (1.6, 1)], S('steel'), 'z', 28); lathe(top, [(1.6, 1), (5.4, 2), (5.8, 4), (3, 5.4), (4.9, 8), (5.2, 10), (2.7, 11.4), (4.4, 14), (4.6, 16), (2.2, 17.4), (1.4, 18)], S('brick2'), 'z', 30); lathe(top, [(1.2, 17), (1.2, 25), (2.3, 25), (2.3, 28), (.4, 28.6)], S('copper'), 'z', 20); HEADS.append(tuple(round(v, 1) for v in top + Vector((0, 0, 26))))
 HEADS = [] # where the cable is tied, one for each machine
@@ -121,11 +129,12 @@ def f():
     # beside it: the desk with its screen, spare rods in a rack, a chest for tools, an extinguisher
     cabinet((40, 96, 24), pi / 2, 52, 22, 112, K, True); stop((78, 104, 108), pi / 2); box((74, 100, 108), (22, 3, 14), S('blue2')); box((40, 90, 26), (60, 34, 4), S('dark')); tower_light((22, 92, 138))
     for x in (4, 84): strut((x, -92, 22), (x, -92, 116), sq(7, 7), S('blue2'), (1, 0, 0)); [strut((x, -90, k), (x, -112, k + 4), sq(5, 4), S('blue2')) for k in (52, 78, 104)]
-    for j, k in enumerate((56, 82, 108)): [(lathe((-26 + 5 * i, -99 - i * 9.4, k + 4 + i * 1.4), [(3, 0), (4.4, 2), (4.4, 118), (5.6, 120), (5.6, 130), (3.2, 132)], S('steel' if (i + j) % 2 else 'cast'), 'x', 14)) for i in range(2)]
+    for j, k in enumerate((56, 82, 108)): [(lathe((-24, -99 - i * 9.4, k + 4 + i * 1.4), [(3, 0), (4.4, 2), (4.4, 108), (5.6, 110), (5.6, 120), (3.2, 122)], S('steel' if (i + j) % 2 else 'cast'), 'x', 14)) for i in range(2)]
+    [soft(box((x, -103, 83), (3, 26, 84), S(K)), .6, 2) for x in (-27, 101)]; [strut((-27, -91, k), (101, -91, k), sq(4, 5), S(K)) for k in (46, 120)]; [strut((x, -113.6, k), (x, -113.6, k + 13), sq(3, 5), S(K), (1, 0, 0)) for x in (4, 84) for k in (54, 80, 106)]; [box((x, -116.4, 83), (3.2, .8, 80), S('yellow')) for x in (-27, 101)]   # a plate closes each end, so no rod slides out or meets a shoulder
     soft(box((44, -64, 34), (46, 24, 22), S(K)), 1.); box((44, -64, 45.8), (47, 25, 1.6), S('blue2')); [soft(box((44 + s * 13, -77, 42), (4, 1.6, 6), S('zinc')), .3) for s in (-1, 1)]; lathe((HX + M + 9, 44, 126), [(5, 0), (6.4, 2), (6.4, 36), (4, 41), (1.8, 42), (1.8, 46)], S('red'), 'z', 16); hose([(HX + M + 9, 44, 170), (HX + M + 16, 40, 166), (HX + M + 17, 37, 146)], .9, ends=False); [box((HX + M + 6, 44, z), (8, 14, 2), S('zinc')) for z in (134, 156)]
     sign((HX + M + 2, -36, 252), 0, 11, 'mind'); box((HX + M + 5, 0, 252), (1, 52, 12), S('hazard'))
 
-    service([(-62, -122, 8), (-62, -122, 28), (-62, -43, 28), (-62, -43, 700)], (0, 9, 0))   # from the player's plug up the mast
+    service([(-62, -122, 8), (-62, -122, 28), (-62, -43, 28), (-62, -43, 700)], (0, 9, 0)); soft(box((-62, -115, 14), (16, 24, 20), S(K)), 1., 2)   # from the player's plug up the mast
     soft(box(((x0 + x1) / 2, y0 - 1, z + 50), (62, 2.4, 44), S(K)), .8, 2); title('13', ((x0 + x1) / 2, y0 - 2.4, z + 50), 'right', 32); strip((x0 + 4, y0 - 1, z - 9), (x1 - 4, y0 - 1, z - 9), 'right', 'LedGreen', 2.4)
 @piece('MinerHead')
 def f(): # origin: the hole at the ground with the head right up. Down by 150 at the most

@@ -256,6 +256,8 @@ for data in registry.get_assets_by_path(DEST, recursive=True):
     folder = str(data.package_path).split("/")[3]
     # Needle cards shrink away to bare trunks at a distance unless Nanite keeps their area while simplifying.
     shape = unreal.NaniteShapePreservation.PRESERVE_AREA if folder in LEAFY else unreal.NaniteShapePreservation.NONE
+    if folder in LEAFY and s.shape_preservation == unreal.NaniteShapePreservation.VOXELIZE:
+        shape = s.shape_preservation  # Tools/fir_voxels.py has been here
     if s.enabled != (folder in NANITE) or s.shape_preservation != shape:
         s.enabled, s.shape_preservation = folder in NANITE, shape
         sms.set_nanite_settings(asset, s, apply_changes=True)

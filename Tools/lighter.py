@@ -1,6 +1,6 @@
 """Makes the heavy models of build 9 light without a visible loss. Run last, after animals_import, found_import, found_skins and leaf_skins; what is done already is left alone.
   UnrealEditor-Cmd Wildworks.uproject /Engine/Maps/Entry -ExecutePythonScript=<repo>/Tools/lighter.py -unattended -RenderOffscreen -nosound
-Animals: a wolf is 206 000 triangles, 169 000 of them hair, and the engine's own merging tears the leaves of the coat. Behind the first body stand the three of
+Animals: a wolf is 210 000 triangles, 174 000 of them hair, and the engine's own merging tears the leaves of the coat. Behind the first body stand the three of
 Tools/animal_lods.py. Rays (Lumen's light and reflections) meet the skin alone: a moving coat had to be sorted anew for them in every frame.
 Models that stand still, heavy, without glass, and still plain: Nanite. What one walks into and what rays meet stays the whole mesh, as before."""
 import hashlib, json, struct

@@ -34,6 +34,13 @@ class Eye:
         p = s.h + (s.b * cos(t) + s.u * sin(t) * .86) * s.r * s.reach * k; q = s.bvh.ray_cast(Vector(p + s.g * s.r * 3), Vector(-s.g), s.r * 7)[0]; return np.array(q) if q is not None else p - s.g * s.r * .3 * k
     def inside(s, P, k=.8): d = P - s.h; return (np.hypot(d @ s.b, d @ s.u / .86) < s.r * s.reach * k) & (np.abs(d @ s.g) < s.r * 2.2)
     def near(s, P): Q = np.abs(P[:, :1]) * [1, 0, 0] + P * [0, 1, 1]; return np.linalg.norm(Q - s.h, axis=1) / s.r   # how many eyeballs away, for both sides
+    def edge(s, P):  # how many eyeballs outside the opening itself: 0 within it
+        Q = np.abs(P[:, :1]) * [1, 0, 0] + P * [0, 1, 1]; d = Q - s.c; g = np.maximum(d @ s.g, 1e-6); a, b = np.arctan2(d @ s.b, g), np.arctan2(d @ s.u, g); q = np.sqrt(np.clip(1 - (a / s.wide) ** 2, 0, 1)); held = (np.abs(a) < s.wide) & (b < s.up * q ** 1.35) & (b > -s.low * q ** 1.35) & (np.linalg.norm(d, axis=1) < 2 * s.r)
+        if not hasattr(s, 'line'): s.line = cKDTree(np.array([s.spot(*s.rim(t, 1.), 1.07) for t in np.linspace(0, 2 * pi, 96)]))
+        return np.where(held, 0., s.line.query(Q)[0] / s.r)
+    def liner(s, P, wide=.16, fade=.16, duct=.75, tail=1.5):  # the dark skin of the lids, the tear duct before them and the line that runs back from the outer corner: 0 to 1
+        Q = np.abs(P[:, :1]) * [1, 0, 0] + P * [0, 1, 1] - s.c; a, b = Q @ s.b / s.r, Q @ s.u / s.r; e = sin(s.wide) * 1.07; near = np.abs(Q @ s.g) < 2.2 * s.r; k = np.clip((wide + fade - s.edge(P)) / fade, 0, 1)
+        front = np.clip((1.25 - np.hypot((a + e + duct * .5) / (duct * .75), (b + .10 * duct - (a + e) * .22) / .17)) / .4, 0, 1) * near; back = np.clip((1.2 - np.hypot((a - e - tail * .45) / (tail * .62), (b + .10 - (a - e) * -.10) / .13)) / .6, 0, 1) * near * .8 if tail else 0; return np.maximum(np.maximum(k, front), back)
     def lids(s, side, coatmat, wet, n=36):  # rings from the wet edge out to the face
         V = []; rings = 9
         for k in range(rings):
@@ -60,10 +67,10 @@ class Eye:
         flip = np.cross(V[1] - V[0], V[2] - V[0]) @ g < 0
         if side < 0: V = V * [-1, 1, 1]; flip = not flip
         return mesh('eye', V, [f[::-1] for f in F] if flip else F, U, mat)
-def iris(size=512, inner=(150, 104, 42), outer=(92, 58, 20), pupil=.30, edge=.66, slot=None, white=(60, 44, 34)):  # an eye as seen from ahead; the picture's middle is where it looks. slot: a lying pupil (deer, goat): how much wider than high
+def iris(size=512, inner=(150, 104, 42), outer=(92, 58, 20), pupil=.30, edge=.66, slot=None, white=(60, 44, 34), shade=0.):  # an eye as seen from ahead; the picture's middle is where it looks. slot: a lying pupil (deer, goat): how much wider than high
     y, x = np.mgrid[0:size, 0:size] / (size - 1) * 2 - 1; r = np.hypot(x, y); t = np.arctan2(y, x); g = np.random.default_rng(3); rays = sum(g.uniform(.3, 1) * np.sin(t * k + g.uniform(0, 6)) for k in (17, 29, 41, 57, 83)) / 3; f = np.clip((r - pupil) / (edge - pupil), 0, 1)[..., None]
     c = np.array(inner, float) * (1 - f) + np.array(outer, float) * f; c = c * (1 + .16 * rays[..., None] * (1 - f * .5)); c = c * (1 - .75 * np.clip((r - edge * .82) / (edge * .18), 0, 1))[..., None]; out = np.clip((r - edge) / .04, 0, 1)[..., None]; c = c * (1 - out) + np.array(white, float) * out
-    p = r / pupil if slot is None else np.maximum(np.hypot(x / (pupil * slot), y / pupil), np.abs(y) / pupil * .98); k = np.clip((1.06 - p) / .10, 0, 1)[..., None]; return np.clip(c * (1 - k) + 5 * k, 0, 255).astype(np.uint8)
+    p = r / pupil if slot is None else np.maximum(np.hypot(x / (pupil * slot), y / pupil), np.abs(y) / pupil * .98); k = np.clip((1.06 - p) / .10, 0, 1)[..., None]; c = c * (1 - k) + 5 * k; return np.clip(c * (1 - shade * np.clip((.42 - y) / .5, 0, 1)[..., None] ** 1.5), 0, 255).astype(np.uint8)   # shade: the shadow of the upper lid
 
 # --- ears --------------------------------------------------------------------------------------------------------------
 def ear(root, axis, face, high, width, side, form, wrap=(118, 46), thick=.0035, bend=.0, n=15, m=16):
@@ -88,9 +95,9 @@ def spread(o, share):  # picture layout: each piece as large as its share says (
     if 'flat' in me.attributes: f = np.empty(len(me.vertices) * 3, np.float32); me.attributes['flat'].data.foreach_get('vector', f); f = f.reshape(-1, 3)[v]; on = f[:, 2] > .5; uv[on] = f[on, :2] * scale + np.sign(co[v[on], :1]) * 3
     uv *= np.repeat(share, count)[:, None]; me.uv_layers[0].data.foreach_set('uv', uv.ravel()); bpy.context.view_layer.objects.active = o
     bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.select_all(action='SELECT'); bpy.ops.uv.pack_islands(margin=.0015, rotate=False); bpy.ops.object.mode_set(mode='OBJECT')
-def ground(s, paint, size, near):  # the first layer of the coat's picture: one tone for a face, and every point by itself where near(P) says so
+def ground(s, paint, size, near, over=5):  # the first layer of the coat's picture: one tone for a face, and every point by itself where near(P) says so
     mid, nn = s.V[s.T].mean(1), s.N[s.T].mean(1); C = paint(mid, nn); base = np.zeros((size, size, 3), np.uint8); base[:] = np.median(C, 0); Q = np.stack([s.UV[..., 0], 1 - s.UV[..., 1]], -1) * size
-    for q, c in zip(np.round(Q).astype(np.int32), C.tolist()): cv2.fillConvexPoly(base, q, c); cv2.polylines(base, [q], True, c, 5)
+    for q, c in zip(np.round(Q).astype(np.int32), C.tolist()): cv2.fillConvexPoly(base, q, c); cv2.polylines(base, [q], True, c, over)
     return fine(s, paint, base, near)
 def fine(s, paint, base, near):  # every point of the picture by itself, on the faces near(P) picks
     size = len(base); Q = np.stack([s.UV[..., 0], 1 - s.UV[..., 1]], -1) * size; at, P, N = [], [], []
@@ -109,7 +116,7 @@ class Fur:
         t, q = skin.spots(count, weight); P, N = skin.at(skin.V, t, q), unit(skin.at(skin.N, t, q)); L = length(P) * rng.uniform(.7, 1.2, count); D = flow(P, N) + rng.normal(0, .10, (count, 3)); D = unit(D if free else D - N * (D * N).sum(1, keepdims=True))
         S = np.cross(D, N); a = rng.normal(0, roll, count)[:, None]; S = S * np.cos(a) + N * np.sin(a); S *= (np.minimum(width, L * .55) * rng.uniform(.75, 1.25, count))[:, None] / 2; up = (lift * rng.uniform(.5, 1.5, count) * L)[:, None]; rows = []
         for i in range(steps + 1): k = i / steps; rows.append(P - N * sink + D * (L * k)[:, None] + N * up * (k - droop * k * k) - np.array([0, 0, 1.]) * (L * np.clip(L - .04, 0, .1) * 1.6 * k * k)[:, None])
-        s.jobs.append((skin, t, q, P, N, S, np.stack(rows, 1), np.clip(colour(P, N) * rng.normal(1, .07, (count, 1)), 0, 255), rng.integers(0, s.ROWS, count) if row is None else np.full(count, row), own))
+        s.jobs.append((skin, t, q, P, N, S, np.stack(rows, 1), np.clip(colour(P, N) * rng.normal(1, .07, (count, 1)), 0, 255), rng.integers(0, s.ROWS, count) if row is None else np.asarray(row(P, N)) if callable(row) else np.full(count, row), own))
     def picture(s, tones):  # every tone in its own column: a bundle of hairs, root below
         k = 2; W, H = s.W * k, s.H * k; big = np.zeros((s.ROWS * s.H, s.TONES * s.W, 4), np.uint8)
         for c, tone in enumerate(tones):
@@ -139,6 +146,28 @@ class Fur:
             vg = o.vertex_groups.new(name=g_); on = np.flatnonzero(W[:, j]); val = np.round(W[on, j], 2)
             for x in np.unique(val): vg.add(on[val == x].tolist(), float(x), 'REPLACE')
         return o, m
+
+def islands(UV):  # which piece of the picture each triangle belongs to
+    from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components
+    _, v = np.unique(np.round(UV.reshape(-1, 2) * 1e5).astype(np.int64), axis=0, return_inverse=True); v = v.reshape(-1, 3); n = v.max() + 1; g = coo_matrix((np.ones(len(v) * 2), (np.r_[v[:, 0], v[:, 1]], np.r_[v[:, 1], v[:, 2]])), (n, n)); return connected_components(g, False)[1][v[:, 0]]
+def groomed(s, paint, base, hairs, length, flow, bare, tip=None, black=(40, 36, 33), wide=None, deep=.022, blur=.6):
+    """The coat's picture with every hair drawn by itself, darker at the root, and its normals. length(P): metres; tip(P): the share of black-tipped hairs; wide(P): how many points of the picture a hair is thick; as many hairs go to a place as it has points in the picture"""
+    size = len(base); Q = np.stack([s.UV[..., 0], 1 - s.UV[..., 1]], -1) * size; e1, e2 = Q[:, 1] - Q[:, 0], Q[:, 2] - Q[:, 0]; patch = np.abs(e1[:, 0] * e2[:, 1] - e1[:, 1] * e2[:, 0]); t, q = s.spots(hairs, patch / np.maximum(s.area, 1e-12) * ~(bare(s.V[s.T].mean(1)) & np.all([bare(s.V[s.T[:, k]]) for k in range(3)], 0)))
+    P, N = s.at(s.V, t, q), unit(s.at(s.N, t, q)); on = ~bare(P); t, q, P, N = t[on], q[on], P[on], N[on]; n = len(t); D = flow(P, N) + rng.normal(0, .10, (n, 3)); D = unit(D - N * (D * N).sum(1, keepdims=True)); L = length(P) * rng.uniform(.6, 1.25, n)
+    a, b, c = (s.V[s.T[t][:, k]] for k in range(3)); u1, u2 = b - a, c - a; g11, g12, g22 = (u1 * u1).sum(1), (u1 * u2).sum(1), (u2 * u2).sum(1); d1, d2 = (D * u1).sum(1), (D * u2).sum(1); det = np.maximum(g11 * g22 - g12 ** 2, 1e-14); step = ((g22 * d1 - g12 * d2) / det)[:, None] * e1[t] + ((g11 * d2 - g12 * d1) / det)[:, None] * e2[t]
+    step *= L[:, None]; far = np.linalg.norm(step, axis=1); step *= np.minimum(1, size / 28 / np.maximum(far, 1e-6))[:, None]; A = (Q[t] * q[..., None]).sum(1)
+    own = islands(s.UV); field = np.zeros((size, size), np.int32); [cv2.fillConvexPoly(field, x, i) for x, i in zip(np.round(Q).astype(np.int32), (own + 1).tolist())]; free = np.ones(n)   # a hair ends where its piece of the picture ends: it must not run into the next piece
+    for k in np.linspace(1, .1, 10): x, y = np.clip(A + step * k, 0, size - 1).astype(int).T; there = field[y, x]; free = np.where((there != 0) & (there != own[t] + 1), k - .1, free)
+    step *= free[:, None]; side = np.stack([-step[:, 1], step[:, 0]], 1) * rng.normal(0, .07, (n, 1)); tone = np.clip(rng.normal(1, .13, n), .6, 1.5); col = paint(P + rng.normal(0, .003, P.shape), N) * tone[:, None]
+    ends = rng.random(n) < (tip(P) if tip else 0); root, end = np.clip(col * .70, 0, 255), np.where(ends[:, None], np.array(black) * tone[:, None], np.clip(col * 1.08, 0, 255)); col = np.clip(col, 0, 255); high = np.clip(120 + (tone - 1) * 250 + rng.normal(0, 22, n), 30, 235); w = np.ones(n, int) if wide is None else np.maximum(1, np.round(wide(P))).astype(int)
+    img = np.ascontiguousarray(base.copy()); H = np.full((size, size), 110, np.uint8); K = [np.round((A + step * k + side * sin(pi * k)) * 16).astype(int).tolist() for k in (0, .34, .7, 1.)]; tones = [x.tolist() for x in (root, col, end)]; hs = [np.clip(high * k, 0, 255).tolist() for k in (.55, 1., .9)]; w = w.tolist()
+    for i in range(n):
+        for j in range(3): cv2.line(img, K[j][i], K[j + 1][i], tones[j][i], w[i], cv2.LINE_AA, 4); cv2.line(H, K[j][i], K[j + 1][i], hs[j][i], w[i], cv2.LINE_AA, 4)
+    h = cv2.GaussianBlur(H.astype(np.float32), (0, 0), blur); return img, h, deep
+def normals(h, deep):  # a height picture to a normal picture
+    gx, gy = cv2.Sobel(h, cv2.CV_32F, 1, 0) / 8, cv2.Sobel(h, cv2.CV_32F, 0, 1) / 8; n = np.dstack([-gx * deep, gy * deep, np.ones_like(gx)]); n /= np.linalg.norm(n, axis=2, keepdims=True); return ((n * .5 + .5) * 255).astype(np.uint8)
+def leather(P, cell=.0011):  # the grain of a bare nose: small flat cells with furrows between them, 0 to 255
+    lo, hi = P.min(0), P.max(0); vol = np.prod(np.maximum(hi - lo, cell)); r = np.random.default_rng(5); C = r.uniform(lo, hi, (int(min(4e5, vol / cell ** 3)) + 8, 3)); d = cKDTree(C).query(P, k=2)[0]; return np.clip((d[:, 1] - d[:, 0]) / cell * 330, 0, 150) + 60
 
 # --- for the deer, the fawn and the goat, whose bodies are the CC0 ones: their own eyes and fur ---------------------------------------
 LEFT = .90   # so much of the head's picture stays for the head; the lids have their patches in the strip beside it

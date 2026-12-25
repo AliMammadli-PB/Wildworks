@@ -1,6 +1,6 @@
 """Pictures of one finished machine as the game shows it: the baked sheet with the fine grain of Art/skin over it, on concrete, under a real sky.
   blender -b --factory-startup -P Art/blender/shots.py -- MODEL.glb OUT_FOLDER SKY.hdr BACKDROP.hdr CONCRETE_FOLDER WIDTH HEIGHT SAMPLES NAME=ex,ey,ez,tx,ty,tz,mm ...
-A view: where the eye is, what it looks at (metres), the lens. SKY gives light and what shines in steel, BACKDROP is seen behind. A model without the second UV is shown without the grain. WW_DAY=.06: at dusk."""
+A view: where the eye is, what it looks at (metres), the lens. SKY gives light and what shines in steel, BACKDROP is seen behind. A model without the second UV is shown without the grain. WW_DAY=.06: at dusk. WW_ROD=x,y: a rod of 1.8 m stands there."""
 import bpy, os, sys
 from math import cos, sin, pi, radians
 from pathlib import Path
@@ -44,6 +44,9 @@ def stage(glb, sky, back, floor, W, H, N): # the machine on its concrete, the sk
     w = sc.world = bpy.data.worlds.new('w'); w.use_nodes = True; t = w.node_tree; l = t.links.new; o = next(n for n in t.nodes if n.type == 'OUTPUT_WORLD'); x = t.nodes.new('ShaderNodeMixShader'); l(t.nodes.new('ShaderNodeLightPath').outputs['Is Camera Ray'], x.inputs[0]); l(x.outputs[0], o.inputs[0])
     for i, (f, yaw, power, colour) in enumerate(((sky, 79, .95, .6), (back, 70, 1.2, 1.))):
         e = t.nodes.new('ShaderNodeTexEnvironment'); e.image = bpy.data.images.load(f); g = t.nodes.new('ShaderNodeMapping'); g.inputs['Rotation'].default_value = (0, 0, radians(yaw)); l(t.nodes.new('ShaderNodeTexCoord').outputs['Generated'], g.inputs[0]); l(g.outputs[0], e.inputs[0]); h = t.nodes.new('ShaderNodeHueSaturation'); h.inputs['Saturation'].default_value = colour; l(e.outputs[0], h.inputs['Color']); b = t.nodes.new('ShaderNodeBackground'); b.inputs[1].default_value = power * DAY; l(h.outputs[0], b.inputs[0]); l(b.outputs[0], x.inputs[1 + i])
+    if os.environ.get('WW_ROD'): # a surveyor's rod of 1.8 m, as tall as the player: x,y
+        x, y = map(float, os.environ['WW_ROD'].split(','))
+        for i in range(6): bpy.ops.mesh.primitive_cylinder_add(radius=.035, depth=.3, location=(x, y, .15 + .3 * i)); q = bpy.data.materials.new('rod'); q.use_nodes = True; q.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = ((.6, .03, .02), (.8, .8, .8))[i % 2] + (1,); bpy.context.object.data.materials.append(q)
     cam = sc.camera = bpy.data.objects.new('cam', bpy.data.cameras.new('cam')); sc.collection.objects.link(cam); cam.data.clip_start = .03; r = sc.render; r.resolution_x, r.resolution_y = W, H; r.image_settings.file_format = 'JPEG'; r.image_settings.quality = 94; sc.view_settings.view_transform = 'AgX'; sc.view_settings.look = 'AgX - Medium High Contrast'
     return sc, cam
 if __name__ == '__main__':

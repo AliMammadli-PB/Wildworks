@@ -625,6 +625,11 @@ void UGenesisSession::PoseBody(float Dt,const FTransform* Grip,const bool* Shown
 		const FVector Centre=UsePick?FVector(1.65,Side?-.30:.30,-.85):FVector(1.85,0,-.85);
 		Palm.AddToTranslation(-Centre*Curl[Side]);
 		const FVector Hold=(Grip[Side]*View).GetLocation(),Shaft=View.TransformVectorNoScale(Side&&EatUp>.01f?EatAlong:C->ToolMesh->GetRelativeRotation().Quaternion().GetUpVector());
+		// Eyes turned up leave the shoulders behind them, and the hands stay before the eyes: the arms went past the face and their cut upper
+		// ends stood in the picture. Raised arms follow the eyes up, as shoulders lean back with the head; nothing but the arms is seen there.
+		const double UpBy=FMath::Asin(FMath::Clamp(double(View.TransformVectorNoScale(FVector::ForwardVector).Z),-1.,1.));
+		const FQuat LeanBack(View.TransformVectorNoScale(FVector::RightVector),-UpBy*FMath::SmoothStep(.05f,.45f,float(UpBy))*(1-Hanging[Side]));
+		const FVector Beside=World[J[0]].GetLocation()-View.GetLocation(),Follows=LeanBack.RotateVector(Beside)-Beside;
 		FVector Pole=View.TransformPosition(FVector(0,Side?-20:20,-70)); // under the shoulder: out at 47 the forearms came in sideways
 		// A hanging arm goes straight through that point: its elbow is behind the back, whichever way the eyes look.
 		if(Hanging[Side]>.001f)
@@ -641,7 +646,7 @@ void UGenesisSession::PoseBody(float Dt,const FTransform* Grip,const bool* Shown
         if(Bare && GuardBlend>0)
         {
             // Outward pole in the body's frame, independent of camera pitch.
-            Pole=FMath::Lerp(Pole,World[J[0]].GetLocation()+FVector(Side?20:-20,-23,-80),double(GuardBlend));
+            Pole=FMath::Lerp(Pole,World[J[0]].GetLocation()+Follows+FVector(Side?20:-20,-23,-80),double(GuardBlend));
         }
         const FVector Forward1(0,1,0);
 		auto RestIn=[&](int I,int Next)
@@ -657,6 +662,7 @@ void UGenesisSession::PoseBody(float Dt,const FTransform* Grip,const bool* Shown
 			const FQuat Slid=Give*FQuat(Shaft,Turn1);
 			Hand=FTransform(Slid*Hand.GetRotation(),Hold+Slid.RotateVector(Hand.GetLocation()-Hold));
 			Root=World[J[0]];Joint=World[J[1]];End=World[J[2]];
+			Root.AddToTranslation(Follows);Joint.AddToTranslation(Follows);End.AddToTranslation(Follows);
 			// Follow long reaches with the shoulder before the elbow locks. Stretching the arm used to leave the wrist behind
 			// the tool at the end of a strike. With a tool the elbow stays bent, as anyone's is who works, and opens as the blow lands.
 			const FVector ToHand=Hand.GetLocation()-Root.GetLocation();
@@ -775,7 +781,7 @@ void UGenesisSession::MeasureHands(float& Held)
 	if(!bOn||!Body||!bPlaced||Intro>0||C->GetWorld()->GetTimeSeconds()<6)return;
 	struct FStance{const TCHAR* Name;const TCHAR* Tool;float At;bool Duck;float Pitch;};
 	static const FStance All[]={{TEXT("empty_idle"),TEXT(""),-1,false,0},{TEXT("empty_duck"),TEXT(""),-1,true,0},{TEXT("empty_down"),TEXT(""),-1,false,-60},{TEXT("empty_up"),TEXT(""),-1,false,50},
-		{TEXT("axe_idle"),TEXT("Axe"),-1,false,0},{TEXT("axe_back"),TEXT("Axe"),.36f,false,0},{TEXT("axe_bite"),TEXT("Axe"),.57f,false,0},{TEXT("axe_past"),TEXT("Axe"),.74f,false,0},{TEXT("axe_t20"),TEXT("Axe"),.20f,false,0},{TEXT("axe_t45"),TEXT("Axe"),.45f,false,0},{TEXT("axe_t52"),TEXT("Axe"),.52f,false,0},{TEXT("axe_t85"),TEXT("Axe"),.85f,false,0},{TEXT("axe_duck"),TEXT("Axe"),-1,true,0},{TEXT("axe_down"),TEXT("Axe"),-1,false,-60},
+		{TEXT("axe_idle"),TEXT("Axe"),-1,false,0},{TEXT("axe_back"),TEXT("Axe"),.36f,false,0},{TEXT("axe_bite"),TEXT("Axe"),.57f,false,0},{TEXT("axe_past"),TEXT("Axe"),.74f,false,0},{TEXT("axe_t20"),TEXT("Axe"),.20f,false,0},{TEXT("axe_t45"),TEXT("Axe"),.45f,false,0},{TEXT("axe_t52"),TEXT("Axe"),.52f,false,0},{TEXT("axe_t85"),TEXT("Axe"),.85f,false,0},{TEXT("axe_duck"),TEXT("Axe"),-1,true,0},{TEXT("axe_down"),TEXT("Axe"),-1,false,-60},{TEXT("axe_up"),TEXT("Axe"),-1,false,60},{TEXT("axe_bite_up"),TEXT("Axe"),.57f,false,40},
 		{TEXT("pick_idle"),TEXT("Pick"),-1,false,0},{TEXT("pick_back"),TEXT("Pick"),.34f,false,0},{TEXT("pick_bite"),TEXT("Pick"),.57f,false,0},{TEXT("pick_past"),TEXT("Pick"),.70f,false,0},{TEXT("pick_t20"),TEXT("Pick"),.20f,false,0},{TEXT("pick_t45"),TEXT("Pick"),.45f,false,0},{TEXT("pick_t52"),TEXT("Pick"),.52f,false,0},{TEXT("pick_t85"),TEXT("Pick"),.85f,false,0},{TEXT("pick_duck"),TEXT("Pick"),-1,true,0},{TEXT("pick_down"),TEXT("Pick"),-1,false,-60},
 		{TEXT("hammer_idle"),TEXT("Hammer"),-1,false,0},{TEXT("hammer_back"),TEXT("Hammer"),.34f,false,0},{TEXT("hammer_bite"),TEXT("Hammer"),.57f,false,0}};
 	static int32 N=0;static double Since=0;

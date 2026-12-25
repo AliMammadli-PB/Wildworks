@@ -649,11 +649,11 @@ void UGenesisSession::BodyTest(float Dt)
 			FVector X,Y;FMath::SegmentDistToSegmentSafe(Log->GetComponentLocation()-Span,Log->GetComponentLocation()+Span,Me-Tall,Me+Tall,X,Y);
 			Expect(FVector::Dist(X,Y)>Log->GetScaledCapsuleRadius()+15,FString::Printf(TEXT("he is not left inside the trunk that came down on him: %.0f cm from its middle, it is %.0f thick"),FVector::Dist(X,Y),Log->GetScaledCapsuleRadius()));
 		}
-		const bool bHeavy=Tree.IsValid()&&Tree->TrunkRadius*Tree->GetActorScale3D().X>25; // such a one hurts by its stump too
+		const bool bThick=Tree.IsValid()&&Tree->TrunkRadius*Tree->GetActorScale3D().X>25; // such a one hurts by its stump too
 		UE_LOG(LogTemp,Display,TEXT("GENESIS BODY tree: %s. Health %.0f, red %.2f, moved %.0f cm, line \"%s\""),*Told,Low,Red,Moved,*Toast);
 		bBegun=false;Clock=0;Try++;
 		if (Case==4&&(Low<95||Try>=5)) {Expect(Low<95&&Red>.5f,TEXT("a tree that comes down on the player hurts"));Next();}
-		else if (Case==5&&Try>=2) {Expect(Low>95||bHeavy,TEXT("by the stump a common tree only shoves"));Next();}
+		else if (Case==5&&Try>=2) {Expect(Low>95||bThick,TEXT("by the stump a common tree only shoves"));Next();}
 		return;
 	}
 	// 6: a stag that stands its ground. 7: nine metres down.

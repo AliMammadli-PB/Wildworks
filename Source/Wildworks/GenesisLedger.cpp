@@ -12,7 +12,7 @@
 // Drawing writes down where the gifts and the messages came to lie, and a click looks there.
 namespace
 {
-	constexpr float GXLedgerW=1700,GXLedgerMain=1012,GXLedgerSide=548;
+	constexpr float GXLedgerSide=548;
 	struct FGXLedgerSpot {FBox2D Where;int32 Tale,Way;}; // Tale: which message, or -1 and Way is which gift, 2 the next goals
 	TArray<FGXLedgerSpot> GXLedgerSpots;
 	FBox2D GXLedgerAll(ForceInit); // the window itself
@@ -23,16 +23,18 @@ void UGenesisSession::DrawLedger(AWWHUD& H,float W,float K)
 	using namespace GXC;
 	FGXPaint P(H,W,K);
 	const TCHAR* const Bold=TEXT("SemiBold");
-	constexpr float Gap=8,High0=184,Kind0=104,Goal0=116,Tape=46;
+	constexpr float Gap=8,High0=184,Goal0=116,Tape=46,Head=44,Mark=44; // Head: a line with a sign, Mark: the sign, a quarter of it is air
+	const float GXLedgerW=FMath::Min(1700.f,W-80),GXLedgerMain=GXLedgerW-688;
 	GXLedgerSpots.Reset();
 	FVector2D Mouse(-1,-1);
 	{
 		float MX=0,MY=0;
 		if (const auto* PC=Cast<APlayerController>(C->GetController());PC&&WWMouse(PC,MX,MY)) Mouse=FVector2D(MX/K,MY/K);
 	}
+	FBox2D TipAt(ForceInit);
 	FString TipName,TipSays;FLinearColor TipTint=Smoky;
 	auto Place=[](double X,double Y,double Wide,double High){return FBox2D(FVector2D(X,Y),FVector2D(X+Wide,Y+High));};
-	auto Over=[&](const FBox2D& B,const FString& Called,const FString& Says,const FLinearColor& Tint){if (!B.IsInside(Mouse)) return false;TipName=Called;TipSays=Says;TipTint=Tint;return true;};
+	auto Over=[&](const FBox2D& B,const FString& Called,const FString& Says,const FLinearColor& Tint){if (!B.IsInside(Mouse)) return false;TipAt=B;TipName=Called;TipSays=Says;TipTint=Tint;return true;};
 	// A plate of steel: its edges keep their width, the middle is stretched. The pictures are drawn at twice the size of the screen.
 	auto Plate=[&](FName Pic,const FBox2D& B,double Rim,double Head,float Seen=1)
 	{
@@ -49,12 +51,14 @@ void UGenesisSession::DrawLedger(AWWHUD& H,float W,float K)
 		P.Down(B.Min.X,B.Max.X,B.Min.Y,B.Max.Y,FLinearColor(1,1,1,bLit?.13f:.06f),FLinearColor(1,1,1,bLit?.08f:.025f));
 		if (bShort) P.Box(B.Min.X,B.Min.Y,4,B.GetSize().Y,Red);
 	};
+	// A picture on a lighter plate: the machines are dark, and so are the cards.
+	auto Show=[&](FName Item,double X,double Y,double Size,double Wide,double High){P.Box(X-Wide/2,Y-High/2,Wide,High,Hex(0x2B3238));Icon(H,Item,X,Y,Size,K);};
 	// A sign in place of a word; the word where the pictures are not there. Its name comes when the mouse is on it.
 	auto Sign=[&](FName Pic,const FString& Called,double X,double Y,float Size)
 	{
 		UTexture2D* T1=Pictured(Pic);
 		if (!T1) {P.Write(Called,X,Y,Size*.7f,Text,Bold);return;}
-		H.DrawTexture(T1,X*K,(Y-Size/2)*K,Size*K,Size*K,0,0,1,1);
+		H.DrawTexture(T1,(X-Size/8)*K,(Y-Size/2)*K,Size*K,Size*K,0,0,1,1);
 		Over(Place(X,Y-Size/2,Size,Size),Called,FString(),Smoky);
 	};
 	auto Lamp=[&](FVector2D At,float Size,int32 State) // 0 good, 1 waits, 2 stands
@@ -63,14 +67,15 @@ void UGenesisSession::DrawLedger(AWWHUD& H,float W,float K)
 		else {P.Pen.Disc(At,Size*.28,State==2?Red:State?Copper:Green);P.Pen.Flush();}
 	};
 	// A dial with its needle from -135 to +135 degrees, and a number under the hub.
-	auto Dial=[&](FVector2D At,float Size,FName Face,double Part,const FString& Says,const FLinearColor& Tint)
+	auto Dial=[&](FVector2D At,float Size,FName Face,double Part,const FString& Says,bool bBad)
 	{
+		const FLinearColor Its=bBad?Red:Copper; // the needle is red where the dial is
 		if (UTexture2D* T1=Pictured(Face)) H.DrawTexture(T1,(At.X-Size/2)*K,(At.Y-Size/2)*K,Size*K,Size*K,0,0,1,1);
 		else P.Pen.Arc(At,Size*.42,Size*.46,.75*PI,2.25*PI,Dim);
 		const double A=(-.75+1.5*FMath::Clamp(Part,0.,1.))*PI;
 		const FVector2D Way(FMath::Sin(A),-FMath::Cos(A));
-		P.Pen.Line(At-Way*Size*.08,At+Way*Size*.32,3.4,Copper,Copper);P.Pen.Disc(At,Size*.05,Hex(0x46545A));P.Pen.Disc(At,Size*.022,Hex(0x1A2124));P.Pen.Flush();
-		P.Write(Says,At.X,At.Y+Size*.235,Size*(Says.Len()>4?.13f:.17f),Tint,Bold,1);
+		P.Pen.Line(At-Way*Size*.08,At+Way*Size*.32,3.4,Its,Its);P.Pen.Disc(At,Size*.05,Hex(0x46545A));P.Pen.Disc(At,Size*.022,Hex(0x1A2124));P.Pen.Flush();
+		P.Write(Says,At.X,At.Y+Size*.235,Size*(Says.Len()>4?.13f:.17f),bBad?Red:Text,Bold,1);
 	};
 	auto Bar=[&](double X,double Y,double Wide,double High,double Part,const FLinearColor& V){P.Box(X,Y,Wide,High,Dim);P.Box(X,Y,Wide*FMath::Clamp(Part,0.,1.),High,V);};
 
@@ -108,7 +113,9 @@ void UGenesisSession::DrawLedger(AWWHUD& H,float W,float K)
 	for (const auto& Slice:FlowPast) for (const auto& Two:Slice) Sum.FindOrAdd(Two.Key,FIntPoint(0,0))+=Two.Value;
 	TArray<FName> Goods;
 	for (const auto& One:S->Catalog->Entries) if (Sum.Contains(One.Item)&&Goods.Num()<36) Goods.AddUnique(One.Item);
-	Goods.StableSort([&](const FName& A,const FName& B){auto Short=[&](const FName& V){const FIntPoint N=Sum[V];return N.X<N.Y;};return Short(A)&&!Short(B);}); // what runs out comes first
+	constexpr float Much=30; // so many a minute to spare is a lot; less is in balance and stays quiet
+	auto Rank=[&](const FName& V){const FIntPoint N=Sum[V];const float Left=(N.X-N.Y)/Minutes;return Left<-.5f?0:Left>=Much?1:2;};
+	Goods.StableSort([&](const FName& A,const FName& B){return Rank(A)<Rank(B);}); // what runs out comes first, then what piles up
 	struct FGXAim {const FGXGoal* Of;double Part;};
 	TArray<FGXAim> Goals;
 	for (const auto& Side:SideGoals()) if (Side.Era<=S->Age()&&!S->Kept(Side.Goal.Item)) Goals.Add({&Side.Goal,double(Reached(Side.Goal))/FMath::Max(1,Side.Goal.Count)});
@@ -119,10 +126,13 @@ void UGenesisSession::DrawLedger(AWWHUD& H,float W,float K)
 	// ---- how high it all is
 	const int32 Many=Goods.Num(),Across=Many<=1?1:Many<=8?2:Many<=15?3:6,Rows=FMath::Max(1,(Many+Across-1)/Across),KindRows=FMath::Min(2,(Sorts.Num()+7)/8);
 	const bool bSmall=Many>15;
-	const float Least=bSmall?64:84,Fixed=High0+Gap+(KindRows?Gap+KindRows*(Kind0+Gap)-Gap:0);
-	const float SideFixed=(Gift>=0?34+76+28:0)+(bOrders?34+Goal0+28:0)+34+Goal0+28+2*Tape+10;
-	const float Inside=FMath::Max(Fixed+Rows*(Least+Gap)-Gap,SideFixed);
-	const float High1=FMath::Min((Inside-Fixed+Gap)/Rows-Gap,bSmall?84.f:Many>1?140.f:Many?200.f:400.f); // the cards take what room is left
+	int32 Loud=0;
+	for (const FName& One:Goods) Loud+=Rank(One)<2;
+	const int32 Full0=bSmall?(Loud+Across-1)/Across:Rows; // rows of full height; the quiet ones have two thirds of it
+	const float Kind0=KindRows>1?104:150,Units=Full0+(Rows-Full0)*2/3.f,Least=bSmall?64:84,Fixed=High0+Gap+(KindRows?Gap+KindRows*(Kind0+Gap)-Gap:0);
+	const float SideFixed=(Gift>=0?Head+76+28:0)+(bOrders?Head+Goal0+28:0)+Head+Goal0+28+2*Tape+10;
+	const float Inside=FMath::Max(Fixed+Units*Least+(Rows-1)*Gap,SideFixed);
+	const float High1=FMath::Min((Inside-Fixed-(Rows-1)*Gap)/Units,bSmall?84.f:Many>1?140.f:Many?200.f:400.f); // the cards take what room is left
 	const float GXLedgerH=Inside+124+54,L=(W-GXLedgerW)/2,T=(1080-GXLedgerH)/2,X0=L+56,X1=X0+GXLedgerMain,S0=L+GXLedgerW-56-GXLedgerSide,S1=S0+GXLedgerSide,Top=T+124;
 	GXLedgerAll=Place(L,T,GXLedgerW,GXLedgerH);
 	P.Box(0,0,W,1080,Hex(0x061015,.6f));
@@ -153,13 +163,13 @@ void UGenesisSession::DrawLedger(AWWHUD& H,float W,float K)
 	}
 	// ---- the power
 	{
-		const FBox2D B=Place(X0,Top,604,High0);
+		const FBox2D B=Place(X0,Top,GXLedgerMain-424,High0);
 		const bool bShort=Demand>Supply+.5f;
 		FString Says=FString::Printf(TEXT("%s %.0f kW, %s %.0f kW"),*GX("işlənir","used","harcanan"),Demand,*GX("istehsal","made","üretim"),Supply);
 		if (Supply>Firm) Says+=FString::Printf(TEXT(". %s %.0f kW"),*GX("Külək dayansa, qalan","Without wind","Rüzgâr durursa kalan"),Firm);
 		Card(B,Over(B,GX("Elektrik","Power","Elektrik"),Says,bShort?Red:Smoky),bShort);
 		const float A=X0+190,Z=B.Max.X-24,Base0=B.Max.Y-24;
-		Dial(FVector2D(X0+94,Top+High0/2),160,"LedgerDialLoad",Supply>0?Demand/Supply/1.5:bShort?1:0,FString(),Text);
+		Dial(FVector2D(X0+94,Top+High0/2),160,"LedgerDialLoad",Supply>0?Demand/Supply/1.5:bShort?1:0,FString(),bShort);
 		{
 			const FVector2D At(X0+94,Top+High0/2+38); // a bolt under the hub
 			const FLinearColor Tint=bShort?Red:Supply>0?Copper:Smoky;
@@ -189,35 +199,48 @@ void UGenesisSession::DrawLedger(AWWHUD& H,float W,float K)
 		for (int32 I=61-Newest;I<60;I++) P.Pen.Line(At(I-1,Past[I-1].Y),At(I,Past[I].Y),2.2,Text,Text);
 		P.Pen.Flush();
 	}
-	// ---- the machines, the air: a dial each
+	// ---- the machines, the air: a dial each. They stand apart from the power, because their green is on the other side
 	for (int32 I=0;I<2;I++)
 	{
-		const FBox2D B=Place(X0+612+204*I,Top,196,High0);
+		const FBox2D B=Place(X0+GXLedgerMain-400+204*I,Top,196,High0);
 		const FString Called=I?GX("Vadinin havası","The valley's air","Vadinin havası"):GX("Maşınlar","Machines","Makineler");
 		Card(B,Over(B,Called,I?FString::Printf(TEXT("%+.1f / %s"),S->AirRate,*GX("dəq","min","dk"))+(S->AirRate<0?GX(". Filtr tüstünü saxlayır",". A filter holds the smoke back",". Filtre dumanı tutar"):FString()):FString::Printf(TEXT("%d / %d %s"),Busy,All,*GX("işləyir","working","çalışıyor")),I&&S->AirRate<0?Red:Smoky));
-		Dial(B.GetCenter()+FVector2D(6,2),160,"LedgerDialPart",I?S->Air/100.:All?double(Busy)/All:0,I?FString::Printf(TEXT("%.0f"),S->Air):FString::Printf(TEXT("%d/%d"),Busy,All),Text);
+		const double Part=I?S->Air/100.:All?double(Busy)/All:0;
+		Dial(B.GetCenter()+FVector2D(6,2),160,"LedgerDialPart",Part,I?FString::Printf(TEXT("%.0f"),S->Air):FString::Printf(TEXT("%d/%d"),Busy,All),Part<1/3.&&(I||All));
 		if (Pictured("LedgerSignGear")) Icon(H,I?"LedgerSignLeaf":"LedgerSignGear",B.Min.X+26,B.Min.Y+26,30,K);
 		if (I&&FMath::Abs(S->AirRate)>=.05f) P.Arrow(FVector2D(B.Max.X-22,B.Min.Y+24),S->AirRate<0?1:3,7,S->AirRate<0?Red:Green);
 	}
 	// ---- made and used a minute: a column is what was made in five seconds, the light line over it what was used
 	float Y=Top+High0+Gap;
-	const float Wide1=(GXLedgerMain-Gap*(Across-1))/Across;
 	for (int32 I=0;I<Many;I++)
 	{
 		const FName Item=Goods[I];
 		const FIntPoint N=Sum[Item];
 		const float Made=N.X/Minutes,Used=N.Y/Minutes,Left=Made-Used;
-		const FBox2D B=Place(X0+(Wide1+Gap)*(I%Across),Y+(High1+Gap)*(I/Across),Wide1,High1);
-		const FLinearColor Tint=Left<-.5f?Red:Left>.5f?Green:Smoky;
-		Card(B,Over(B,Name(Item),FString::Printf(TEXT("%s %.0f, %s %.0f"),*GX("dəqiqədə hazır","made a minute","dakikada yapılan"),Made,*GX("sərf","used","harcanan"),Used),Tint),Left<-.5f); // red: it runs out
+		const int32 Row=I/Across,Here=bSmall?Across:FMath::Min(Across,Many-Row*Across),Class1=Rank(Item); // the last row fills the width as well
+		const float Wide1=(GXLedgerMain-Gap*(Here-1))/Here,High=Row<Full0?High1:High1*2/3;
+		const FBox2D B=Place(X0+(Wide1+Gap)*(I%Across),Y+(High1+Gap)*FMath::Min(Row,Full0)+(High1*2/3+Gap)*FMath::Max(0,Row-Full0),Wide1,High);
+		const FLinearColor Tint=Class1==0?Red:Class1==1?Green:FMath::Abs(Left)<.5f?Smoky:Hex(0x8FA89E);
+		const bool bOver=Over(B,Name(Item),FString::Printf(TEXT("%s %.0f, %s %.0f"),*GX("dəqiqədə hazır","made a minute","dakikada yapılan"),Made,*GX("sərf","used","harcanan"),Used),Tint);
+		if (bSmall&&Class1==2&&!bOver) P.Box(B,FLinearColor(1,1,1,.025f));
+		else Card(B,bOver,Class1==0); // red: it runs out
 		const double Mid=B.GetCenter().Y,Rand=B.Max.X-20;
-		const float Pic=bSmall?52:FMath::Min(High1-16,112.f);
-		Icon(H,Item,B.Min.X+(bSmall?38:14+Pic/2),Mid,Pic,K);
-		const float Its=P.Write(FMath::Abs(Left)<.5f?FString(TEXT("0")):FString::Printf(TEXT("%+.0f"),Left),Rand,Mid,bSmall?30:44,Tint,Bold,2);
+		const float Pic=bSmall?FMath::Min(High-6,52.f):FMath::Min(High-20,112.f);
+		Show(Item,B.Min.X+(bSmall?40:10+Pic*.6f),Mid,Pic,bSmall?64:Pic*1.2f,bSmall?FMath::Min(High-6,54.f):Pic);
+		const float Its=P.Write(FMath::Abs(Left)<.5f?FString(TEXT("0")):FString::Printf(TEXT("%+.0f"),Left),Rand,Mid,bSmall?(Class1==2?24:30):44,Tint,Bold,2);
 		if (bSmall) continue;
-		int32 Most=1;
-		for (const auto& Slice:FlowPast) if (const auto* V=Slice.Find(Item)) Most=FMath::Max3(Most,V->X,V->Y);
-		const double Line0=B.Min.X+Pic+34,Last=Rand-FMath::Max(Its,84.f)-18,Each=(Last-Line0)/12,Tall=(High1-20)*.5,Base0=Mid+Tall/2;
+		int32 Most=1,Known=0;
+		for (const auto& Slice:FlowPast) if (const auto* V=Slice.Find(Item)) {Most=FMath::Max3(Most,V->X,V->Y);Known++;}
+		const double Line0=B.Min.X+Pic*1.2+34,Last=Rand-FMath::Max(Its,84.f)-18,Each=(Last-Line0)/12,Tall=(High-20)*.5,Base0=Mid+Tall/2;
+		if (Known<4)
+		{
+			// Too little is known for columns: one level, and a mark where the need is.
+			const double Whole=FMath::Max3(Made,Used,1.f);
+			P.Box(Line0,Mid-9,Last-Line0,18,Dim);
+			P.Box(Line0,Mid-9,(Last-Line0)*Made/Whole,18,FGXPen::Faint(Copper,.6f));
+			if (Used>0) P.Box(Line0+(Last-Line0)*Used/Whole-3,Mid-16,3,32,Text);
+			continue;
+		}
 		P.Box(Line0,Base0,Last-Line0,1,Dim);
 		for (int32 J=0;J<FlowPast.Num()&&J<12;J++) if (const auto* V=FlowPast[J].Find(Item))
 		{
@@ -237,31 +260,47 @@ void UGenesisSession::DrawLedger(AWWHUD& H,float W,float K)
 		{
 			const FBox2D B=Place(X0+(Wide+48)*I,Y,Wide,High1);
 			Card(B,!First[I].IsNone()&&Over(B,Name(First[I]),FString(),Smoky));
-			if (!First[I].IsNone()) Icon(H,First[I],B.GetCenter().X,B.GetCenter().Y,FMath::Min(High1-24,200.f),K);
+			if (!First[I].IsNone()) Show(First[I],B.GetCenter().X,B.GetCenter().Y,FMath::Min(High1-28,200.f),Wide-24,High1-24);
 			if (I) P.Arrow(FVector2D(B.Min.X-24,B.GetCenter().Y),0,10,Copper);
 		}
 	}
-	Y+=(High1+Gap)*Rows;
+	Y+=High1*Units+Gap*Rows;
 	// ---- the kinds of machines
-	for (int32 I=0;I<Sorts.Num()&&I<8*KindRows;I++)
+	const int32 Kinds=FMath::Min(Sorts.Num(),8*KindRows),Beside=FMath::Clamp(Kinds,1,8);
+	for (int32 I=0;I<Kinds;I++)
 	{
 		const auto& One=Sorts[I];
-		const float Wide=(GXLedgerMain-7*Gap)/8;
+		const float Wide=(GXLedgerMain-(Beside-1)*Gap)/Beside;
 		const FBox2D B=Place(X0+(Wide+Gap)*(I%8),Y+(Kind0+Gap)*(I/8),Wide,Kind0);
 		const FLinearColor Tint=One.Busy<One.All?Copper:Green;
 		Card(B,Over(B,Name(One.Kind),One.Busy==One.All?GX("İşləyir","Working","Çalışıyor"):One.Says.IsEmpty()?GX("Gözləyir","Waiting","Bekliyor"):One.Says,Tint));
-		Icon(H,One.Kind,B.Min.X+46,B.GetCenter().Y,80,K);
-		Lamp(FVector2D(B.Max.X-24,B.Min.Y+28),36,One.Busy==One.All?0:One.Busy||One.Says.IsEmpty()?1:2);
-		P.Write(FString::Printf(TEXT("%d/%d"),One.Busy,One.All),B.Max.X-14,B.Max.Y-24,20,Text,Bold,2);
+		const FString Says=FString::Printf(TEXT("%d/%d"),One.Busy,One.All);
+		const int32 Unlit=One.Says.IsEmpty()?1:2;
+		if (Wide<180) // narrow: the lamp and the number share the card with the picture
+		{
+			const float Pic=FMath::Min(Kind0-44,Wide-24);
+			Show(One.Kind,B.GetCenter().X,B.Min.Y+10+Pic/2,Pic,Wide-20,Pic);
+			Lamp(FVector2D(B.Min.X+24,B.Max.Y-20),32,One.Busy==One.All?0:One.Busy?1:Unlit);
+			P.Write(Says,B.Max.X-14,B.Max.Y-20,22,Text,Bold,2);
+			continue;
+		}
+		const float Pic=FMath::Min(Kind0-20,Wide-100),From=B.Min.X+10+Pic+14;
+		Show(One.Kind,B.Min.X+10+Pic/2,B.GetCenter().Y,Pic-8,Pic,Kind0-20);
+		// A lamp for each machine, as many as there is room for: those that work first.
+		const float End=B.Max.X-(Wide>400?120:12);
+		const int32 Most=FMath::Max(1,int32((End-From)/32)),Deep=Wide>400?3:2,Lamps=FMath::Min(One.All,Most*Deep);
+		const double Above=Wide>400?B.GetCenter().Y-16*((Lamps-1)/Most):B.Min.Y+32;
+		for (int32 J=0;J<Lamps;J++) Lamp(FVector2D(From+16+32*(J%Most),Above+32*(J/Most)),36,J<One.Busy?0:Unlit);
+		P.Write(Says,B.Max.X-20,Wide>400?B.GetCenter().Y:B.Max.Y-32,Wide>400?44:32,Text,Bold,2);
 	}
 
 	// ---- at the right: a gift to choose
 	const float Wide5=(GXLedgerSide-4*Gap)/5;
-	Y=Top+12;
+	Y=Top+Head/2-5;
 	if (Gift>=0)
 	{
-		Sign("LedgerSignGift",GX("Hədiyyə","Gift","Hediye"),S0,Y,34);
-		Y+=22;
+		Sign("LedgerSignGift",GX("Hədiyyə","Gift","Hediye"),S0,Y,Mark);
+		Y+=Head/2+5;
 		struct FGXBoon {FName Pic;const TCHAR* Says;};
 		static const FGXBoon Boons[4][2]={{{"Bag",TEXT("+75")},{"Axe",TEXT("+50 %")}},{{"Miner",TEXT("+20 %")},{"Windmill",TEXT("+25 %")}},{{"Cable",TEXT("-15 %")},{"Fuel",TEXT("-25 %")}},{{"Assembler",TEXT("+20 %")},{"Chest",TEXT("60 m")}}}; // GiftText in a picture and a number
 		for (int32 Way=0;Way<2;Way++)
@@ -272,17 +311,17 @@ void UGenesisSession::DrawLedger(AWWHUD& H,float W,float K)
 			const bool bOver=Over(B,Tr(Line1[0],Line1[1],Line1[2]),FString(),Smoky);
 			Card(B,bOver);P.Box(B.Min.X+5,B.Min.Y+5,B.GetSize().X-10,66,Glow);
 			const auto& Boon=Boons[FMath::Clamp(Gift,0,3)][Way];
-			Icon(H,Boon.Pic,B.Min.X+70,B.GetCenter().Y,64,K);
+			Show(Boon.Pic,B.Min.X+58,B.GetCenter().Y,58,84,58);
 			P.Write(Boon.Says,B.Min.X+116,B.GetCenter().Y,36,Copper,Bold);
 		}
-		Y+=76+28+12;
+		Y+=76+28+Head/2-5;
 	}
 	// A tile: the picture, how far it is, and a line that fills.
 	auto Tile=[&](const FBox2D& B,FName Item,int32 Have,int32 Need,const FString& Called,const FString& Says)
 	{
 		const bool bDone=Have>=Need;
 		Card(B,Over(B,Called,Says,bDone?Green:Smoky));
-		Icon(H,Item,B.GetCenter().X,B.Min.Y+46,72,K);
+		Show(Item,B.GetCenter().X,B.Min.Y+44,70,B.GetSize().X-16,72);
 		if (bDone)
 		{
 			const FVector2D At(B.GetCenter().X,B.Max.Y-23);
@@ -294,26 +333,26 @@ void UGenesisSession::DrawLedger(AWWHUD& H,float W,float K)
 	// ---- the orders, once the road has ended
 	if (bOrders)
 	{
-		Icon(H,Pictured("LedgerSignMoney")?"LedgerSignMoney":"Truck",S0+18,Y,36,K);
+		Icon(H,Pictured("LedgerSignMoney")?"LedgerSignMoney":"Truck",S0+17,Y,Mark,K);
 		Over(Place(S0,Y-18,38,36),GX("Sifarişlər","Orders","Siparişler"),FString(),Smoky);
 		P.Write(FString::Printf(TEXT("+%.0f %%"),100*(S->Boost()-1)),S1,Y,24,Green,Bold,2);
-		Y+=22;
+		Y+=Head/2+5;
 		const float Wide=(GXLedgerSide-2*Gap)/3;
 		for (int32 I=0;I<3;I++)
 		{
 			const FGXGoal Order1=Order(I);
 			Tile(Place(S0+(Wide+Gap)*I,Y,Wide,Goal0),Order1.Item,FMath::Min(Filled(I),Order1.Count),Order1.Count,Name(Order1.Item),FString::Printf(TEXT("%s +%.0f %%"),*GX("Maşınlar","Machines","Makineler"),100*(S->Boost()-1)));
 		}
-		Y+=Goal0+28+12;
+		Y+=Goal0+28+Head/2-5;
 	}
 	// ---- the goals
 	{
-		Sign("LedgerSignFlag",GX("Məqsədlər","Goals","Hedefler"),S0,Y,34);
+		Sign("LedgerSignFlag",GX("Məqsədlər","Goals","Hedefler"),S0,Y,Mark);
 		const FString Room=FString::Printf(TEXT("%d / %d"),Carried(),PackRoom());
-		const float Its=P.Write(Room,S1,Y,20,Smoky,Bold,2);
-		Icon(H,"Bag",S1-Its-22,Y-1,32,K);
-		Over(Place(S1-Its-42,Y-16,Its+42,32),GX("Çanta","Pack","Çanta"),GX("Hər məqsəd 25 yer əlavə edir","Each goal makes room for 25 more","Her hedef 25 yer ekler"),Smoky);
-		Y+=22;
+		const float Its=P.Write(Room,S1,Y,22,Text,Bold,2);
+		Icon(H,"Bag",S1-Its-28,Y-1,Mark,K);
+		Over(Place(S1-Its-48,Y-18,Its+48,36),GX("Çanta","Pack","Çanta"),GX("Hər məqsəd 25 yer əlavə edir","Each goal makes room for 25 more","Her hedef 25 yer ekler"),Smoky);
+		Y+=Head/2+5;
 		// One row, or two where the left side makes the window high enough: the last tile leads to the next ones if not all fit.
 		const int32 Fit=Inside-SideFixed>=Goal0+Gap?10:5;
 		const bool bAll=Goals.Num()<=Fit;
@@ -341,9 +380,9 @@ void UGenesisSession::DrawLedger(AWWHUD& H,float W,float K)
 	{
 		// The sign stands before its row.
 		const FName Pic=Side?"LedgerSignNote":"LedgerSignRadio";
-		Icon(H,Pictured(Pic)?Pic:Side?FName("Note"):FName("Receiver"),S0+18,Y+Tape/2,34,K);
+		Icon(H,Pictured(Pic)?Pic:Side?FName("Note"):FName("Receiver"),S0+17,Y+Tape/2,Mark,K);
 		Over(Place(S0,Y,38,Tape),Side?GX("Qeydlər","Notes","Notlar"):GX("Radio","Radio","Radyo"),FString::Printf(TEXT("%d / %d"),Heard[Side],Side?TaleList().Num()-1-RadioTales:RadioTales),Smoky);
-		const float Lead=46,Wide=(GXLedgerSide-Lead-6*(RadioTales-1))/RadioTales;
+		const float Lead=50,Wide=(GXLedgerSide-Lead-6*(RadioTales-1))/RadioTales;
 		for (int32 I=Side?RadioTales:0;I<(Side?TaleList().Num()-1:RadioTales);I++)
 		{
 			const int32 N=I-(Side?RadioTales:0);
@@ -367,7 +406,9 @@ void UGenesisSession::DrawLedger(AWWHUD& H,float W,float K)
 		float Wide=P.Long(TipName,22,Bold);
 		for (const FString& One:Said) Wide=FMath::Max(Wide,P.Long(One,18));
 		const float High=48+24*Said.Num()+(Said.Num()?4:0);
-		const FBox2D B=Place(FMath::Min(Mouse.X+20,double(W-Wide-52)),Mouse.Y+26+High>1072?Mouse.Y-High-14:Mouse.Y+26,Wide+36,High);
+		// Over what it tells of, or beside it where there is no room above: never on it.
+		const bool bAbove=TipAt.Min.Y-12-High>=8,bRight=TipAt.Max.X+12+Wide+36<=W-8;
+		const FBox2D B=bAbove?Place(FMath::Clamp(TipAt.Min.X,8.,FMath::Max(8.,double(W-Wide-44))),TipAt.Min.Y-12-High,Wide+36,High):Place(bRight?TipAt.Max.X+12:TipAt.Min.X-48-Wide,FMath::Min(TipAt.Min.Y,double(1072-High)),Wide+36,High);
 		P.Box(B,Hex(0x05090B,.98f));P.Rim(B,1,Hex(0x3A484C));P.Box(B.Min.X,B.Min.Y,3,High,Copper);
 		P.Write(TipName,B.Min.X+18,B.Min.Y+25,22,Text,Bold);
 		for (int32 N=0;N<Said.Num();N++) P.Write(Said[N],B.Min.X+18,B.Min.Y+54+24*N,18,TipTint);

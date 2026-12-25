@@ -2,7 +2,7 @@
   blender -b -P Art/blender/container.py      after Tools/fetch_polyhaven.py; writes Art/genesis/found/GX_Container.glb and its icon.
 Our own shape; paint and rust are CC0 photographs. X forward, Y left, Z up, centimetres; 0 is the ground.
 The game's ports count on these: a port's face at X -210 (in, blue) and X 210 (out, orange), its opening Y -36..36, Z 44..112; a belt's top is at 62 and it goes 14 in.
-Nothing stands behind a face above 62 for 80 cm: the container's own rollers, their tops at 61.6, begin 18 behind it and run into the dark, where goods appear and vanish.
+Nothing solid stands behind a face above 62 for 80 cm, only strips of rubber hang there and goods pass through them: the container's own rollers, their tops at 61.6, begin where the belt ends, 14 behind it, and run into the dark, where goods appear and vanish.
 BeltTray is the steel tub that loose goods ride in on a belt: 44 along X, 40 wide, 16 tall, its underside at 0."""
 import sys
 from pathlib import Path
@@ -12,6 +12,9 @@ pieces.clear()
 
 BX, BY, LOW, TOP, FACE = 165., 110., 16., 222., 210.
 wall, frame_, dark, mark = (lambda: rusty('Hold', (112, 142, 124), .13, 2048, .5, .35)), (lambda: rusty('HoldFrame', (70, 74, 74), .13, 1024, .5, .35)), (lambda: once('holddark', lambda: flat('HoldDark', (.018, .018, .018), .85))), (lambda: rusty('HoldMark', (214, 208, 190), .16, 1024, .55))
+worn = lambda: rusty('HoldMotor', (104, 112, 116), .05, 512, .3, .25)   # the motors: painted, a little rubbed
+glass = lambda: once('holdlamp', lambda: flat('HoldLamp', (.86, .27, .015), .16))
+rubber = lambda: once('holdrubber', lambda: flat('HoldRubber', (.020, .020, .021), .8))
 orange = lambda: rusty('HoldOut', (212, 104, 30), .12, 1024)
 blue = lambda: rusty('HoldIn', (44, 100, 152), .2, 1024, .55, .45)
 def soften(o, r): # two cuts to an edge are enough here
@@ -67,6 +70,14 @@ def f():
             rod((e * 6.5, sy * (BY + .5), z0 + 1), (e * 6.5, sy * (BY + .5), z1 - 1), 1.6, grey(), 12)   # the bar that locks it
             for z in (38, 92, 146, 200): bar((e * 6.5, sy * (BY - .4), z), (7.5, 4.6, 4.5), frame_(), .7)
             bar((e * 14.5, sy * (BY + 2.4), 108), (22, 1.5, 3.6), bare(), .5); bar((e * 24, sy * (BY - .6), 108), (3.4, 6.4, 7.5), frame_(), .6); rod((e * 6.5, sy * (BY + .5), 104), (e * 6.5, sy * (BY + .5), 112), 2.5, bare(), 10)
+        # what stands on it: a white plate with a crate on it weights sprayed on a door as on any container
+        face = Matrix(((-sy, 0, 0, 0), (0, 0, sy, 0), (0, 1, 0, 0), (0, 0, 0, 1))); right = -sy
+        def words(t, size, x, y, z, mat): # upright on this side, its middle at x, z
+            c = bpy.data.curves.new('t', 'FONT'); c.body = t; c.size = size * .01; c.align_x = 'CENTER'; c.align_y = 'CENTER'; c.resolution_u = 3; c.space_character = 1.12; o = bpy.data.objects.new('t', c); bpy.context.scene.collection.objects.link(o); bpy.context.view_layer.update(); me = bpy.data.meshes.new_from_object(o); bpy.data.objects.remove(o); me.transform(Matrix.Translation(Vector((x, y, z)) * .01) @ face)
+            solid_([v.co * 100 for v in me.vertices], [tuple(p.vertices) for p in me.polygons], mat)
+        x = -106; y = sy * (BY + .4); bar((x, y - sy * .9, 172), (38, 1.8, 36), mark(), .5); [bolt((x + a, y, 172 + b), n, .8) for a in (-16, 16) for b in (-15, 15)]
+        k = x; [box((k + a, y + sy * .1, 172 + b), q, dark()) for a, b, q in ((0, 10.2, (23, .3, 2.6)), (0, -10.2, (23, .3, 2.6)), (-10.2, 0, (2.6, .3, 22)), (10.2, 0, (2.6, .3, 22)))]; [box((k, y + sy * .1, 172), (27, .3, 2.2), dark(), (0, d * pi / 4, 0)) for d in (-1, 1)]
+        X = 26.6; words('MAX 24000 KG', 4.6, X, sy * (BY - 1.6) + sy * .12, 180, mark()); words('TARA 2200 KG', 4.6, X, sy * (BY - 1.6) + sy * .12, 171.5, mark()); words('33.2 M3', 4.6, X, sy * (BY - 1.6) + sy * .12, 163, mark())
         looks(n); [arrow((x, sy * (BY + .15 - 1.75 + .15), 128), (1, 0, 0), (0, 0, 1), 3.4, mark()) for x in (-118, -112, -106, 94, 100, 106)]
     # ---- the roof: two hatches, ribs between them, eyes to lift it by
     box((0, 0, TOP - 7), (2 * BX - 22, 2 * BY - 22, 3), wall())
@@ -101,14 +112,16 @@ def f():
         [bolt((s * (FACE - 1.3), y, 117), n, 1.3) for y in (-24, 0, 24)]
         # the way in: plates, then rollers from 18 behind the face into the dark
         d0, d1 = s * (FACE - 8), s * (FACE - 84)
-        for e in (-1, 1): box(((d0 + d1) / 2, e * 36.8, 78), (abs(d1 - d0), 1.2, 69), bare()); box((s * (FACE - 51), e * 33.8, 68), (66, 1.4, 7), bare())
-        box(((d0 + d1) / 2, 0, 113), (abs(d1 - d0), 73, 1.6), bare()); box(((d0 + d1) / 2, 0, 43.4), (abs(d1 - d0), 73, 1.6), bare()); box((d1, 0, 78), (2, 74, 70), dark())
-        for i in range(7): turned((s * (FACE - 22 - i * 9.4), -35, 58), [(1, -1), (1, 0), (3.6, 0), (3.6, 70), (1, 70), (1, 71)], bare(), (0, 1, 0), 16)
+        for e in (-1, 1): box(((d0 + d1) / 2, e * 36.8, 78), (abs(d1 - d0), 1.2, 69), grey()); box((s * (FACE - 51), e * 33.8, 68), (66, 1.4, 7), mark())
+        box(((d0 + d1) / 2, 0, 113), (abs(d1 - d0), 73, 1.6), grey()); box(((d0 + d1) / 2, 0, 43.4), (abs(d1 - d0), 73, 1.6), bare()); box((d1, 0, 78), (2, 74, 70), dark())
+        for i in range(7): turned((s * (FACE - 18.2 - i * 9.4), -35, 58), [(1, -1), (1, 0), (3.6, 0), (3.6, 70), (1, 70), (1, 71)], grey(), (0, 1, 0), 16)
+        [bar((s * (FACE - 11), -30.6 + i * 10.2, 99 + (i * 7 % 3) * .7), (.7, 9.6, 27), rubber(), .3, (0, s * (.05 + .03 * (i * 5 % 4)), 0)) for i in range(7)]; bar((s * (FACE - 11), 0, 112.4), (3, 72, 3), grey(), .5)   # strips that keep the rain out
         # the drive on one cheek, a lamp on the hood, arrows along the flow
-        q = Vector((s * (BX + 20), -49, 62)); bar(q + Vector((0, -6, 0)), (24, 12, 26), grey(), 1.6); turned(q + Vector((0, -12, 0)), [(9.5, 0), (9.5, 21), (8.6, 22.4), (6, 23)], grey(), (0, -1, 0), 24); [box(q + Vector((10.4 * cos(a), -22.5, 10.4 * sin(a))), (3, 17, .7), grey(), (0, -a, 0)) for a in [i * pi / 8 for i in range(16)]]
+        q = Vector((s * (BX + 20), -49, 62)); bar(q + Vector((0, -6, 0)), (24, 12, 26), worn(), 1.6); turned(q + Vector((0, -12, 0)), [(9.5, 0), (9.5, 21), (8.6, 22.4), (6, 23)], worn(), (0, -1, 0), 24); [box(q + Vector((10.4 * cos(a), -22.5, 10.4 * sin(a))), (3, 17, .7), worn(), (0, -a, 0)) for a in [i * pi / 8 for i in range(16)]]
         pipe(path(q + Vector((0, -16, 9)), q + Vector((0, -17, 22)), q + Vector((-s * 14, -12, 34)), (s * (BX - 2), -66, 100), n=5), 1.1, dark(), 8, (.1, 30))
         bar((s * (BX - 2.5), -68, 106), (9, 14, 18), grey(), .8); [bolt((s * (BX + 1.8), -68 + d, 106 + d), n, .8) for d in (-5, 5)]
-        turned((s * (FACE - 20), 34, 124), [(4.6, 0), (4.6, 2.4), (3.7, 2.6), (3.5, 8), (1.6, 9.8)], rim(), n=18); [pipe([Vector((s * (FACE - 20), 34, 125)) + Vector((5.6 * cos(a) * sin(t), 5.6 * sin(a) * sin(t), 10.8 * cos(t))) for t in [pi / 2 * (1 - i / 6) for i in range(7)]], .35, bare(), 6, (.1, 30)) for a in (0, pi / 2, pi, 3 * pi / 2)]
+        c = Vector((s * (FACE - 20), 34, 124.5)); turned(c, [(6.6, -2), (6.6, 1.2), (6, 1.8), (4.8, 1.8)], frame_(), n=20); turned(c, [(4.6, 1.8)] + [(R + (.28 if k % 2 else 0), 2.4 + k * .62) for k, R in enumerate([4.3] * 12)] + [(4.1, 10.2), (3.2, 11.8), (1.6, 12.6)], glass(), n=20)   # a ribbed dome that lights up orange when the sun is on it
+        [pipe([c + Vector((6.1 * cos(a) * min(1, sin(t) * 1.25), 6.1 * sin(a) * min(1, sin(t) * 1.25), 1.2 + 13.4 * cos(t))) for t in [pi / 2 * (1 - i / 7) for i in range(8)]], .42, grey(), 6, (.1, 30)) for a in [i * pi / 3 for i in range(6)]]; pipe([c + Vector((6.15 * cos(a), 6.15 * sin(a), 6.4)) for a in [i * pi / 9 for i in range(19)]], .36, grey(), 6, (.1, 30))
         looks((0, 1, 0)); [arrow((s * 180 + d, 49.15, 84), (1, 0, 0), (0, 0, 1), 9, mark()) for d in (-11, 0, 11)]
         looks((0, -1, 0)); [arrow((s * 180 + d, -49.15, 97), (1, 0, 0), (0, 0, 1), 7, mark()) for d in (-9, 0, 9)]
         for e in (-1, 1): prism([(s * (BX - 2), 14), (s * (BX + 34), 34), (s * (BX + 34), 42), (s * (BX - 2), 42)], e * 53 - 1, e * 53 + 1, frame_(), .4)
@@ -123,4 +136,4 @@ def f():
         for x in (-9.5, 0, 9.5): solid([(x + a, s * y, z) for a, y, z in ((-1.6, 16.7, 2), (1.6, 16.7, 2), (1.6, 18.5, 13.4), (-1.6, 18.5, 13.4), (-.8, 17.8, 2.6), (.8, 17.8, 2.6), (.8, 19.5, 12.8), (-.8, 19.5, 12.8))], [f if s < 0 else f[::-1] for f in ((4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7))], m, 90.)
         pipe([(s * 19.4, -6, 9), (s * 21.2, -5.4, 8.6), (s * 21.2, 5.4, 8.6), (s * 19.4, 6, 9)], .65, bare(), 6, (.1, 30))
 
-if __name__ == '__main__': run(('BeltTray',))
+if __name__ == '__main__': run(('Container', 'BeltTray'))

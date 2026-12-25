@@ -27,8 +27,8 @@ def rubber():
     t = (v * 8 - 1.1 * abs(u - .5)) % 1; rib = sm(t, .04, .12) * sm(t, .42, .30) * sm(abs(u - .5), .47, .43); foot = (sm(t, .0, .05) * sm(t, .16, .06) + sm(t, .30, .40) * sm(t, .56, .44)) * (1 - rib)   # eight ribs to the metre, in a shallow V that points the way it runs; worn pale on top, dust at their feet
     c = c * (1 - .35 * foot[..., None]) + np.array((.20, .165, .12), 'f') * .28 * (foot * (.4 + .9 * f))[..., None]; c += np.array((.045, .044, .042), 'f') * (rib * (.35 + .9 * g) * (.4 + .6 * track))[..., None]
     # so that one sees that it runs, and which way: two painted arrows to the metre, and a line along each edge. The paint is worn where goods lie, and it is what the game lets shine a little at night
-    q = (v * 2 - .56 * abs(u - .5)) % 1; arrow = sm(q, .30, .306) * sm(q, .434, .428) * sm(abs(u - .5), .188, .184); line = sm(abs(u - .5), .388, .391) * sm(abs(u - .5), .433, .43)
-    paint = np.clip(arrow + line, 0, 1) * np.clip(1.12 - .55 * sm(f, .56, .8) - .35 * sm(g, .6, .85) * arrow - .8 * marks, .12, 1); c = c * (1 - paint[..., None]) + paint[..., None] * (np.array((.62, .34, .03), 'f') * arrow[..., None] + np.array((.60, .57, .48), 'f') * (1 - arrow)[..., None]) * (.86 + .14 * weave)[..., None]
+    q = (v * 2 - .56 * abs(u - .5)) % 1; arrow = sm(q, .29, .2925) * sm(q, .4425, .44) * sm(abs(u - .5), .200, .198); line = sm(abs(u - .5), .388, .390) * sm(abs(u - .5), .433, .431)
+    chips = sm(clouds(H, W, .75, 1, 12) * .75 + g * .25, .70, .715); paint = np.clip(arrow + line, 0, 1) * np.clip(1.08 - .75 * chips - .18 * sm(g, .6, .85) * arrow - .8 * marks, .10, 1); c = c * (1 - paint[..., None]) + paint[..., None] * (np.array((.62, .34, .03), 'f') * arrow[..., None] + np.array((.60, .57, .48), 'f') * (1 - arrow)[..., None]) * (.86 + .14 * weave)[..., None]
     h = weave * (1 - .55 * worn) * .9 + f * .5 - marks * .9 + rib * 7; k = 2.2 * W / 1024; dx, dy = (np.roll(h, -1, 1) - np.roll(h, 1, 1)) * k, (np.roll(h, -1, 0) - np.roll(h, 1, 0)) * k; n = np.dstack([-dx, dy, np.ones_like(h)]); n /= np.linalg.norm(n, axis=-1, keepdims=True)
     r = np.clip(.93 - .10 * worn + .12 * dust - .08 * marks - .18 * paint, 0, 1); srgb = lambda a: np.where(a < .0031308, a * 12.92, 1.055 * np.clip(a, 1e-6, 1) ** (1 / 2.4) - .055); keep = lambda a, k: Image.fromarray((np.clip(a, 0, 1) * 255).astype('u1')).save(OUT / f'sheets/BeltRubber_{k}.jpg', quality=93)
     keep(srgb(c), 'Color'); keep(n * .5 + .5, 'Normal'); keep(np.dstack([np.ones_like(r), r, np.zeros_like(r)]), 'ORM'); keep(np.repeat(clouds(512, 512, 1.5, 1, 5)[..., None], 3, -1), 'x'); (OUT / 'sheets/BeltRubber_x.jpg').replace(OUT / 'BeltGrime_Mask.jpg'); m = sheet('BeltRubber', OUT / 'sheets'); m.node_tree.nodes['Principled BSDF'].inputs['Specular IOR Level'].default_value = .15; return m   # dull, else the sky lies on it and it is as grey as the ground
@@ -50,7 +50,7 @@ def seg():
     hold = group('hold')
     lathe((-37.5, -26.6, -3.7), [(.7, 0), (.7, .5), (2.6, .5), (2.6, 52.7), (.7, 52.7), (.7, 53.2)], S('zinc'), 'y', 9); roll = group('roll')
     lathe((0, -26.6, -12.6), [(2, .8), (2, 52.4)], S('zinc'), 'y', 8); box((-25, 0, -13), (4, 53.2, 3), S('paint')); under = group('under')
-    one = [side, hold, roll, under]; unwrap(one)
+    one = [side, hold, roll, under]; unwrap(one, 2048)
     more = [copy(side, mirror), copy(hold, shift(50)), copy(hold, mirror), copy(hold, shift(50) @ mirror)] + [copy(roll, shift(x)) for x in (25, 50, 75)] + [copy(under, Matrix.Identity(4))][:0]
     v, f = [], []; band = beam([(23.6, -.95), (23.6, -.15), (23.2, 0), (-23.2, 0), (-23.6, -.15), (-23.6, -.95)], -50, 50, S('rubber'), CUT, .9); back = beam([(23.4, -10.6), (23.4, -9.9), (-23.4, -9.9), (-23.4, -10.6)], -50, 50, S('rubber'), CUT); parts.clear(); loop = [band, back]
     ghosts = [copy(o, shift(s)) for o in one + more + loop for s in (-100, 100)]   # its neighbours, only for their shade
@@ -73,10 +73,19 @@ def leg(H, name): # two posts on levelling feet, tied across; from z 0 down to -
     for a, b in zip(levels, levels[1:]): h = b - a - 6; box((-1.9, 0, (a + b) / 2), (.6, math.hypot(44, h), 3.2), p('paint'), (math.atan2(h, 44), 0, 0)); 
     o = join(list(parts), 'GX_' + name); parts.clear(); return o
 S2 = lambda k: stuff(k)
-def drive(): # under the belt: side plates, three drums the belt goes round, a geared motor and the guard of its chain
+def drive(): # under the belt: side plates cut open so that one sees the rubber go in and come out, three drums the belt goes round, a geared motor and the guard of its chain
     p = S2; parts.clear()
-    for s in (-1, 1): plate([(-23, -14.5), (23, -14.5), (23, -22), (13, -37), (-13, -37), (-23, -22)], s * 25.4 - .4, s * 25.4 + .4, p('paint')); [bolt((x, s * 25.8, -17), 'y', p('zinc'), .9, s) for x in (-19, 0, 19)]; lathe((0, s * 25.8, -27), [(4.6, 0), (4.6, 1.2 * s), (3, 2.2 * s), (1.3, 2.2 * s), (1.3, 3 * s)], p('cast'), 'y', 16); [lathe((x, s * 25.8, -20.5), [(2.2, 0), (2.2, 1 * s), (.9, 1 * s), (.9, 1.8 * s)], p('zinc'), 'y', 10) for x in (-14, 14)]
-    lathe((0, -25, -27), [(7, 0), (7, 50)], p('rubber'), 'y', 24); [lathe((x, -25, -20.5), [(3.2, 0), (3.2, 50)], p('zinc'), 'y', 14) for x in (-14, 14)]
+    for s in (-1, 1): plate([(-23, -14.5), (23, -14.5), (23, -17.2), (17.4, -18), (16.8, -22.6), (11.2, -22.6), (10.6, -18), (7, -18), (3.6, -30.4), (-3.6, -30.4), (-7, -18), (-10.6, -18), (-11.2, -22.6), (-16.8, -22.6), (-17.4, -18), (-23, -17.2)], s * 25.4 - .5, s * 25.4 + .5, p('paint')); [bolt((x, s * 25.8, -17), 'y', p('zinc'), .9, s) for x in (-19, 0, 19)]; lathe((0, s * 25.8, -27), [(4.6, 0), (4.6, 1.2 * s), (3, 2.2 * s), (1.3, 2.2 * s), (1.3, 3 * s)], p('cast'), 'y', 36); [lathe((x, s * 25.8, -20.5), [(2.2, 0), (2.2, 1 * s), (.9, 1 * s), (.9, 1.8 * s)], p('zinc'), 'y', 28) for x in (-14, 14)]
+    lathe((0, -25, -27), [(6.2, 0), (7, .8), (7, 49.2), (6.2, 50)], p('steel'), 'y', 40); [lathe((x, -25, -20.5), [(3.2, 0), (3.2, 50)], p('zinc'), 'y', 28) for x in (-14, 14)]
+    # the rubber itself: down from the way back over the first small drum, round the big one, up over the other
+    def round_(c, R, a0, a1, n): return [(c[0] + R * cos(a0 + (a1 - a0) * i / n), c[1] + R * sin(a0 + (a1 - a0) * i / n)) for i in range(n + 1)]
+    way = [(-24, -10.2)] + round_((-14, -20.5), 3.7, pi * .62, -pi * .10, 10) + round_((0, -27), 7.5, pi * .86, pi * 2.14, 32) + round_((14, -20.5), 3.7, pi * 1.10, pi * .38, 10) + [(24, -10.2)]
+    n = len(way); mesh([(x, y, z) for y in (-23.4, 23.4) for x, z in way], [(i, i + 1, n + i + 1, n + i) for i in range(n - 1)], p('rubber'), .9); o = parts[-1]; t = o.modifiers.new('t', 'SOLIDIFY'); t.thickness, t.offset = .008, 0; bpy.context.view_layer.objects.active = o; o.select_set(True); bpy.ops.object.modifier_apply(modifier='t')
+    mid = lambda i: (Vector((*way[min(i + 1, n - 1)], 0)) - Vector((*way[max(i - 1, 0)], 0))).normalized()
+    for s in (-1, 1): # its two white lines, and the edge rubbed grey, so that one sees the rubber go round
+        for a, b, k, mat in ((18.6, 19.9, .47, 'strip'), (22.5, 23.6, .47, 'rubedge')):
+            for side in (-1, 1): Q = [(x - mid(i).y * k * side, z + mid(i).x * k * side) for i, (x, z) in enumerate(way)]; mesh([(x, s * y, z) for y in (a, b) for x, z in Q], [(i, i + 1, n + i + 1, n + i) for i in range(n - 1)], p(mat), .9)
+        mesh([(x - mid(i).y * k, s * 23.75, z + mid(i).x * k) for k in (-.47, .47) for i, (x, z) in enumerate(way)], [(i, i + 1, n + i + 1, n + i) for i in range(n - 1)], p('rubedge'), .9)
     box((22, 0, -30.5), (12, 50, 1), p('paint'))                                                                                    # the shelf of the motor
     lathe((23.5, -20, -24.2), [(4.6, 0), (5.9, .6), (5.9, 4), (5.2, 4.2)], p('blue'), 'y', 20); lathe((23.5, -16, -24.2), [(5.2, 0), (5.2, 19), (6, 19), (6, 20.6)], p('blue'), 'y', 20); [box((23.5 + 5.7 * cos(a), -6.8, -24.2 + 5.7 * sin(a)), (1.5, 18, .5), p('blue'), (0, -a, 0)) for a in [i * pi / 8 for i in range(16)]]
     box((23.5, -7, -17.2), (6.5, 8, 4), p('dark')); box((23.5, 10, -24.4), (13, 11, 12), p('blue')); [bolt((23.5 + x, 15.5, -24.4 + z), 'y', p('zinc'), .8) for x in (-4.8, 4.8) for z in (-4.4, 4.4)]; lathe((23.5, 15.5, -24.4), [(3, 0), (3, 2.5), (1.4, 2.5), (1.4, 10)], p('cast'), 'y', 12)
@@ -87,5 +96,5 @@ def drive(): # under the belt: side plates, three drums the belt goes round, a g
 if __name__ == '__main__':
     a = seg(); a.location.y = 5; legs = [leg(48, 'BeltLegS'), leg(100, 'BeltLeg'), leg(220, 'BeltLegL')]; d = drive(); kit = legs + [d]
     for i, o in enumerate(kit): o.data.transform(shift(120 * i)); o.data.update()   # apart, so that they throw no shade on one another
-    unwrap(kit); m = bake(kit, 'BeltKit', 2048, OUT / 'sheets'); [(o.data.transform(shift(-120 * i)), wear(o, m)) for i, o in enumerate(kit)]; a.location.y = 0
+    unwrap(kit, 2048); m = bake(kit, 'BeltKit', 2048, OUT / 'sheets'); [(o.data.transform(shift(-120 * i)), wear(o, m)) for i, o in enumerate(kit)]; a.location.y = 0
     bpy.context.view_layer.update(); [tell(o) for o in [a] + kit]; send([a] + kit, OUT / 'Belts.glb')

@@ -56,22 +56,23 @@ def material(sheet, home=belts, runs=False, bent=False):
         wire(tex['Color'], 'RGB', own, 'A'); wire(tex['Color'], 'RGB', own, 'B'); wire(own, '', shine, 'A'); wire(glow, '', shine, 'B'); pin(shine, '', P.MP_EMISSIVE_COLOR); pin(matt, '', P.MP_SPECULAR)
     pin(tex['Normal'], 'RGB', P.MP_NORMAL); pin(tex['ORM'], 'B', P.MP_METALLIC); pin(tex['ORM'], 'R', P.MP_AMBIENT_OCCLUSION); lib.recompile_material(m); eal.save_loaded_asset(m, False); return m
 wears = {'BeltFrame': material('BeltFrame', bent=True), 'BeltKit': material('BeltKit'), 'BeltRubber': material('BeltRubber', runs=True, bent=True)}
-kin = {'MinerWheel'}   # cut out of another model and wearing its sheet
 def shining():
     """What glows on every machine, as the importer would paint it, but it goes out: custom primitive data 1 is 0 while the machine runs and 1 while it stands (UGenesisSession::UpdateVisuals)."""
     at = f'{works}/M_Glow'
     if eal.does_asset_exist(at): lib.delete_all_material_expressions(m := u.load_asset(at))
     else: m = tools.create_asset('M_Glow', works, u.Material, u.MaterialFactoryNew())
+    shine = next(a.get_asset() for a in found if str(a.asset_name) == 'Glow_Color' and '/GX_SmelterBig/' in str(a.package_name))   # the newest: older models have the picture of their day, with fewer cells on it, the rest where they were
     m.set_editor_property('used_with_nanite', True); m.set_editor_property('used_with_instanced_static_meshes', True); made = []
     def new(kind, **kw):
         e = lib.create_material_expression(m, getattr(u, 'MaterialExpression' + kind), -900 + 200 * (len(made) % 4), 200 * (len(made) // 4)); made.append(e)
         for k, v in kw.items(): e.set_editor_property(k, v)
         return e
-    t, dark, on, glow, dim, skin, rough = new('TextureSample', texture=pic['Glow_Color'], sampler_type=KIND['Color']), new('ScalarParameter', parameter_name='Dark', default_value=0., use_custom_primitive_data=True, primitive_data_index=1), new('LinearInterpolate', const_a=3., const_b=0.), new('Multiply'), new('LinearInterpolate', const_a=1., const_b=.22), new('Multiply'), new('Constant', r=.28)
+    t, dark, on, glow, dim, skin, rough = new('TextureSample', texture=shine, sampler_type=KIND['Color']), new('ScalarParameter', parameter_name='Dark', default_value=0., use_custom_primitive_data=True, primitive_data_index=1), new('LinearInterpolate', const_a=3., const_b=0.), new('Multiply'), new('LinearInterpolate', const_a=1., const_b=.22), new('Multiply'), new('Constant', r=.28)
     for a, out, b, into in ((dark, '', on, 'Alpha'), (dark, '', dim, 'Alpha'), (t, 'RGB', glow, 'A'), (on, '', glow, 'B'), (t, 'RGB', skin, 'A'), (dim, '', skin, 'B')): assert lib.connect_material_expressions(a, out, b, into), into
     for a, p in ((glow, P.MP_EMISSIVE_COLOR), (skin, P.MP_BASE_COLOR), (rough, P.MP_ROUGHNESS)): assert lib.connect_material_property(a, '', p), p
     lib.recompile_material(m); eal.save_loaded_asset(m, False); return m
-if 'Glow_Color' in pic: wears['Glow'] = shining()
+wears['Glow'] = shining()
+kin = {'MinerWheel', 'PressRam', 'PressGuard', 'SmelterStream', 'SmelterBars', 'SmelterGate'}   # cut out of another model and wearing its sheet
 names = [f.stem[3:] for f, where in files if where == works and f.stem[3:] not in kin]; mother = material(names[0], works) if names else None
 for name in names: # one material, and a child of it for each machine
     at = f'{works}/MI_{name}'
@@ -79,7 +80,7 @@ for name in names: # one material, and a child of it for each machine
     wears[name] = mi = tools.create_asset(f'MI_{name}', works, u.MaterialInstanceConstant, u.MaterialInstanceConstantFactoryNew()); lib.set_material_instance_parent(mi, mother)
     for k in ('Color', 'Normal', 'ORM'): lib.set_material_instance_texture_parameter_value(mi, k, pic[f'{name}_{k}'])
     eal.save_loaded_asset(mi, False)
-no_touch = {'Drill', 'MinerHead', 'MinerAuger', 'MinerWheel', 'Beam', 'Rotor', 'Grab', 'Blades', 'Plug', 'LiftSeg'}   # these move, or hang where one walks; the rest is walked into as it is
+no_touch = {'Drill', 'MinerHead', 'MinerAuger', 'MinerWheel', 'PressRam', 'PressGuard', 'SmelterStream', 'SmelterBars', 'SmelterGate', 'Beam', 'Rotor', 'Grab', 'Blades', 'Plug', 'LiftSeg'}   # these move, or hang where one walks; the rest is walked into as it is
 sms, n = u.get_editor_subsystem(u.StaticMeshEditorSubsystem), 0
 for a in found:
     if kind_of(a) != 'StaticMesh': continue
@@ -97,7 +98,7 @@ for a in found:
         [wears.setdefault(str(s.material_slot_name).replace('GX_', '', 1), s.material_interface) for s in u.load_asset(at).static_materials if s.material_interface]
     for i, slot in enumerate(mesh.static_materials):
         name = str(slot.material_slot_name) if str(slot.material_slot_name).startswith('GX_') else slot.material_interface.get_name() if slot.material_interface else ''
-        if name == 'GX_Glow' and slot.material_interface: wears.setdefault('Glow', slot.material_interface)   # one picture and one material for all that glows (Art/blender/glow.py), not one for each file
+        if name == 'GX_Glow' and slot.material_interface and short not in kin: wears.setdefault('Glow', slot.material_interface)   # one picture and one material for all that glows (Art/blender/glow.py), not one for each file
         fit = wears.get(name.replace('GX_', '', 1))
         if fit: mesh.set_material(i, fit)
         else: assert not belt, f'{short}: nothing for {name}'   # what glows keeps the importer's

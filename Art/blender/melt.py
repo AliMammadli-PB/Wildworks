@@ -1,4 +1,4 @@
-"""The melt in the opened smelter of the film, cut flat a little before its electrodes: white hot at their tips, orange, dark red towards the wall, under a crust of slag. The game never sees it.
+"""The melt in the opened smelter of the film, cut flat a little before its electrodes: white hot at their tips, orange, dark red towards the wall, under a skin of slag that drifts. The game never sees it.
   python Art/blender/melt.py <folder>       needs bpy, numpy, scipy and Pillow
 Writes there Film_Melt.glb (the object Melt, same origin as Film_SmelterBig.glb) and melt/0001.jpg to 0192.jpg: its picture in slow swirl, 8 seconds at 24 a second, the end runs into the beginning."""
 import sys, bpy, numpy as np
@@ -19,16 +19,16 @@ def glow(t): # how hot, 0 to 1, as a colour
 def half(z): return np.interp(z, [52.4, 56.4, 66.4, 72.4, 124.4], [20, 49, 64, 66, 66])
 x = np.linspace(-R, R, W, dtype='f')[None]; z = np.linspace(TOP, LOW, FH, dtype='f')[:, None]; y = np.linspace(R, CUT, TH, dtype='f')[:, None]
 fw = np.sqrt(np.maximum(half(z) ** 2 - CUT ** 2, 1)) - abs(x); fw = np.minimum(fw, z - LOW); tw = R - np.hypot(x, y)
-fa, fb, fc, ta, tb, tc = Stir(FH, W, 1.9), Stir(FH, W, 1.9), Stir(FH, W, 1.35), Stir(TH, W, 1.9), Stir(TH, W, 1.9), Stir(TH, W, 1.3)
-crust = Stir(FH, W, 1.9).at(0)[:1]; seeds = [(r * np.cos(a), r * np.sin(a)) for r, a in zip(np.sqrt(rng.uniform(.10, 1, 90)) * 68, rng.uniform(-.4, pi + .4, 90))]
-drift = rng.integers(1, 3, 90) * rng.choice([-1, 1], 90)
+fa, fb, fc, ta, tb, tc = Stir(FH, W, 2.7), Stir(FH, W, 2.7), Stir(FH, W, 2.2), Stir(TH, W, 1.9), Stir(TH, W, 1.9), Stir(TH, W, 1.3)
+crust = Stir(FH, W, 1.9).at(0)[:1]; tw_, tz_, td = Stir(TH, W, 2.1), Stir(TH, W, 1.7), Stir(TH, W, 1.6)
 def frame(t):
     a, b = fa.at(t), fb.at(t); X, Z = x + 7 * a, z + 7 * b; d = np.min([np.hypot(X - tx, (Z - TOP - 3) * .8) * (1 if ty < 0 else 1.25) for tx, ty in TIPS], 0)
-    hot = .92 * np.exp(-(d / 32) ** 1.3) + .25 + .055 * fc.at(t) + .05 * a; hot *= .42 + .58 * sm(fw + 3 * b, 0, 24)
+    hot = .92 * np.exp(-(d / 32) ** 1.3) + .33 + .035 * fc.at(t) + .05 * a; hot *= .42 + .58 * sm(fw + 3 * b, 0, 24)
     deep = 2.6 + 1.2 * crust + 2.2 * sm(np.min([abs(x - tx) for tx, ty in TIPS[1:]], 0), 14, 40); skin = sm(TOP - z, deep + 1.4, deep); hot = hot * (1 - skin * sm(np.min([abs(x - tx) for tx, ty in TIPS[1:]], 0), 7, 13) * .86)
-    a, b = ta.at(t), tb.at(t); X, Y = x + 5 * a, y + 5 * b; d = np.min([np.hypot(X - tx, Y - ty) for tx, ty in TIPS], 0); top = .92 * np.exp(-(d / 22) ** 1.5) + .30 + .06 * tc.at(t) + .06 * a
-    q = np.sort(np.stack([np.hypot(x + 2.2 * a - sx - 1.6 * np.sin(2 * pi * n * t), y + 2.2 * b - sy - 1.6 * np.cos(2 * pi * n * t)) for (sx, sy), n in zip(seeds, drift)]), 0); gap = q[1] - q[0]
-    plate = sm(gap, .5, 2.2) * sm(d, 13, 24); top = top * (1 - .84 * plate) * (.55 + .45 * sm(tw, 0, 14)); return glow(np.clip(np.vstack([hot, top]), 0, 1)), np.vstack([np.zeros((FH, W)), plate])
+    # above: a skin of slag, thick and dull in floes, thin and red between, torn open round the electrodes where it is white hot below
+    a, b = ta.at(t), tb.at(t); X, Y = x + 5 * a, y + 5 * b; d = np.min([np.hypot(X - tx, Y - ty) for tx, ty in TIPS], 0); below = .80 * np.exp(-(d / 24) ** 1.4) + .40 + .05 * a
+    u, v = tw_.at(t), tz_.at(t); fold = np.exp(-(abs(td.at(t) + .7 * u) / .10) ** 2); thick = sm(tc.at(t) * .55 + .9 * u + .35 * v, -.85, .55) * sm(d + 5 * v, 9, 24)
+    top = below * (1 - thick * (.74 + .10 * np.tanh(v))) + .13 * fold * thick * (1 - .6 * sm(d, 25, 50)); top *= .50 + .50 * sm(tw + 3 * b, 0, 16); return glow(np.clip(np.vstack([hot, top]), 0, 1)), np.vstack([np.zeros((FH, W)), thick])
 srgb = lambda a: np.where(a < .0031308, a * 12.92, 1.055 * np.clip(a, 1e-6, 1) ** (1 / 2.4) - .055)
 def save(i): im, _ = frame(i / N); f = OUT / f'melt/{i + 1:04d}.jpg'; Image.fromarray((srgb(im) * 255 + .5).astype('u1')).save(f, quality=92); return f
 first = save(0); plate = frame(0)[1][FH:]

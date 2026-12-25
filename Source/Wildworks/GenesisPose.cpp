@@ -342,6 +342,7 @@ void UGenesisSession::Anim(float Dt)
 	SeaTick(Dt);
 	RoadTick(Dt);
 	MineTick(Dt);
+	HouseTick(Dt);
 	const float Paper=FMath::SmoothStep(0.f,1.f,MapUp); // both hands hold the map
 	const float Leaf=FMath::SmoothStep(0.f,1.f,NoteUp); // or a page
 	const bool Carry=!S->Held.IsNone()&&Open<.1f&&!C->bBuild&&Intro<=0&&MapUp<.12f&&NoteUp<.12f;

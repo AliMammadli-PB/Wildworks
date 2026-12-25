@@ -73,6 +73,7 @@ struct FGXUnit
 	UPROPERTY() float Rich = 1; // a miner or a well on one of the wide outer beds gives more
 	UPROPERTY() float Clean = 0; // seconds the filter in its chimney still lasts
 	UPROPERTY() float Over = 0; // a campfire: for how many seconds what is done has been left over the flames with nothing raw beside it
+	UPROPERTY() int32 Doors = 0; // the player's house: those of its inner doors that stand open, a bit each
 	UPROPERTY() bool Held = false; // GENESIS has stopped it: Rein
 	bool Live = false;
 	bool Busy = false; // it did something in the last step

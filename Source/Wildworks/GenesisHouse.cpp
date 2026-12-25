@@ -1,127 +1,333 @@
 // The player's own house (Art/blender/homestead.py): the first one he builds, and the one thing without which no age follows the Neolithic.
-// It is one unit with a room in it. The shell is its body, the glass hangs on that, the leaf of the door is its part. Its numbers are those
-// of the model, in centimetres from the middle of the floor, the door towards +X.
+// There are two of it. The one built now (FGXUnit::Big) has two floors, doors between its rooms and a cellar; the small one of one room stays in older saves
+// as it is, with what stands in it. Either is one unit: the shell is its body, glass, cellar and doors hang on that (the small one's door is its part).
+// What the game has to know of them stands in one FPlan each, in centimetres from the middle of the floor, the front door towards +X.
+// The cellar lies wholly under the ground, and the ground has no hole: its hatch and its trapdoor stay shut, and E takes him through in a moment of dark.
 #include "GenesisSession.h"
 #include "WWCharacter.h"
 #include "WWInventoryComponent.h"
 #include "WWIsland.h"
+#include "WWSettings.h"
 #include "WWStream.h"
 #include "Camera/CameraComponent.h"
+#include "Camera/PlayerCameraManager.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMeshActor.h"
 #include "Engine/World.h"
+#include "GameFramework/CharacterMovementComponent.h"
+#include "GameFramework/PlayerController.h"
 #if WITH_EDITOR
 #include "StaticMeshCompiler.h"
 #endif
+#define GX(A,E,T) Tr(TEXT(A),TEXT(E),TEXT(T))
 
 namespace WWHouse
 {
-	constexpr double RoomX=231,RoomY=311,Beams=233;           // half the free floor, and the height of the beams over it
-	constexpr double Back=-300,Front=510,Side=385;            // the whole of it on the ground, with porch and steps
-	constexpr double Clear=14;                                // so far the ground stays under the floor
-	constexpr double Step=45,Deepest=125,StepMost=75;         // the ground the model was drawn for; how far its stones reach down; how deep the ground may lie before the lowest step
-	constexpr double SlabX0=-230,SlabX1=-54,SlabY0=-242,SlabY1=-58,SlabHigh=5; // the stone under the hood
-	constexpr double Swings=100;                              // the door, outwards
-	const FVector Hinge(243,47.5,0),Hearth(-150,-150,SlabHigh);
+	struct FRoom {double X0,X1,Y0,Y1,Floor,High,Air;};                // the free floor of a room; so high over it is the lowest beam; so high its air goes
+	struct FLeaf {FName Look;FVector Hinge;float Shut,Swings;double Wide;}; // a door: how it lies in its frame, how far it opens, how wide it is. It runs from its hinge to -Y of itself
+	struct FHole {FVector At;double Reach;FVector Stand;float Look;}; // a way through the floor, seen from one side: its middle, how near one looks at it; where he comes out by it, and which way he looks then
+	struct FPlan
+	{
+		double Back,Front,Side;       // the whole of it on the ground, with porch and steps
+		double Step,Deepest,StepMost; // the ground the model was drawn for; how far its stones reach down; how deep the ground may lie before the lowest step
+		double Ridge,Wide;            // how high it is; round its middle no plant stays
+		FVector Hearth;float Mouth;   // the kiln's own place, and which way its mouth looks there
+		double SlabX0,SlabX1,SlabY0,SlabY1,SlabHigh; // the stone round it
+		FVector Chimney;              // where the smoke comes out
+		TArray<FRoom> Rooms;          // the ground floor first
+		TArray<FBox> Keep;            // nothing is set down here: stairs, the hatch, the way of a door
+		TArray<FLeaf> Leaves;         // the front door first
+		bool bCellar=false;
+		FHole Hatch={},Trap={};       // from above: comes out below. From below: comes out above
+		FVector Fire=FVector::ZeroVector;float FireLook=0; // the wood generator's place, by the chimney's foot
+	};
+	constexpr double Clear=14;        // so far the ground stays under the floor
+	const FPlan& Of(bool bBig)
+	{
+		static const FPlan Small=[]
+		{
+			FPlan P={-300,510,385,45,125,75,440,500,FVector(-150,-150,5),0,-230,-54,-242,-58,5,FVector(-150,-150,527)};
+			P.Rooms={FRoom{-231,231,-311,311,0,233,440}};
+			P.Leaves={FLeaf{"PlayerHouseDoor",FVector(243,47.5,0),0,100,95}};
+			return P;
+		}();
+		static const FPlan Large=[]
+		{
+			FPlan P={-380,560,480,45,125,75,730,720,FVector(-230,-300,5),0,-330,-120,-400,-200,5,FVector(-230,-300,800)};
+			P.Rooms={FRoom{-330,330,-430,430,0,250,280},FRoom{-330,330,-430,430,290,230,440},FRoom{-300,300,-400,400,-400,235,250}};
+			P.Leaves={FLeaf{"BigHouseDoor",FVector(345,50,0),0,100,100}};
+			P.bCellar=true;
+			P.Hatch=FHole{FVector(-100,330,0),75,FVector(-100,250,-400),-90};
+			P.Trap=FHole{FVector(-100,330,-160),130,FVector(0,250,0),-90};
+			P.Fire=FVector(-190,-260,-400);
+			return P;
+		}();
+		return bBig?Large:Small;
+	}
+	const FPlan& Of(const FGXUnit& U) {return Of(U.Big);}
 	FVector Local(const FGXUnit& U,FVector P) {return FRotator(0,U.Yaw,0).UnrotateVector(P-U.Pos);}
+	FVector World(const FGXUnit& U,FVector In) {return U.Pos+FRotator(0,U.Yaw,0).RotateVector(In);}
+	bool Over(const FRoom& R,const FVector& In,double More) {return In.X>R.X0-More&&In.X<R.X1+More&&In.Y>R.Y0-More&&In.Y<R.Y1+More;}
+	// The room P is in, as the house has it, or that whose floor or wall it lies on.
+	const FRoom* RoomAt(const FPlan& Its,const FVector& In,double More)
+	{
+		const FRoom* Best=nullptr;
+		for (const auto& R:Its.Rooms) if (Over(R,In,More)&&In.Z>R.Floor-10&&In.Z<R.Floor+R.Air&&(!Best||R.Floor>Best->Floor)) Best=&R;
+		return Best;
+	}
+	FVector2D Runs(const FLeaf& L,float Open) {const FVector D=FRotator(0,L.Shut+L.Swings*Open,0).RotateVector(FVector(0,-1,0));return FVector2D(D.X,D.Y);} // from the hinge to its edge
 }
 
-FVector UGenesisSession::HouseMiddle(FVector Where,float Heading)
+FVector UGenesisSession::HouseMiddle(FVector Where,float Heading,bool bBig)
 {
-	return Where+FRotator(0,Heading,0).RotateVector(FVector((WWHouse::Back+WWHouse::Front)/2,0,0));
+	const auto& Its=WWHouse::Of(bBig);
+	return Where+FRotator(0,Heading,0).RotateVector(FVector((Its.Back+Its.Front)/2,0,0));
 }
-bool UGenesisSession::HouseHolds(FVector Where,float Heading,FVector P,double More)
+double UGenesisSession::HouseWide(bool bBig) {return WWHouse::Of(bBig).Wide;}
+double UGenesisSession::HouseRidge(bool bBig) {return WWHouse::Of(bBig).Ridge;}
+FVector UGenesisSession::HouseChimney(const FGXUnit& U) {return WWHouse::World(U,WWHouse::Of(U).Chimney);}
+bool UGenesisSession::HouseHolds(FVector Where,float Heading,FVector P,double More,bool bBig)
 {
+	const auto& Its=WWHouse::Of(bBig);
 	const FVector In=FRotator(0,Heading,0).UnrotateVector(P-Where);
-	return In.X>WWHouse::Back-More&&In.X<WWHouse::Front+More&&FMath::Abs(In.Y)<WWHouse::Side+More;
+	return In.X>Its.Back-More&&In.X<Its.Front+More&&FMath::Abs(In.Y)<Its.Side+More;
 }
 bool UGenesisSession::InHouse(const FGXUnit& U,FVector P)
 {
 	if (U.Kind!="PlayerHouse") return false;
+	const auto& Its=WWHouse::Of(U);
 	const FVector In=WWHouse::Local(U,P);
-	return FMath::Abs(In.X)<=WWHouse::RoomX&&FMath::Abs(In.Y)<=WWHouse::RoomY&&In.Z>-3&&In.Z<WWHouse::SlabHigh+6;
+	return Its.Rooms.ContainsByPredicate([&](const WWHouse::FRoom& R){return WWHouse::Over(R,In,.01)&&In.Z>R.Floor-3&&In.Z<R.Floor+Its.SlabHigh+6;});
 }
 bool UGenesisSession::InRoom(const FGXUnit& U,FVector P)
 {
-	if (U.Kind!="PlayerHouse") return false;
-	const FVector In=WWHouse::Local(U,P);
-	return FMath::Abs(In.X)<=WWHouse::RoomX+10&&FMath::Abs(In.Y)<=WWHouse::RoomY+10&&In.Z>-10&&In.Z<440;
+	return U.Kind=="PlayerHouse"&&WWHouse::RoomAt(WWHouse::Of(U),WWHouse::Local(U,P),10)!=nullptr;
+}
+double UGenesisSession::HouseFloor(const FGXUnit& U,FVector P)
+{
+	const auto* R=WWHouse::RoomAt(WWHouse::Of(U),WWHouse::Local(U,P),40);
+	return U.Pos.Z+(R?R->Floor:0);
 }
 // The floor lies over the highest ground under it, and its stones must reach the lowest. Before the steps the ground may not fall away.
-FName UGenesisSession::HouseSits(FVector& At,float Heading) const
+FName UGenesisSession::HouseSits(FVector& At,float Heading,bool bBig) const
 {
+	const auto& Its=WWHouse::Of(bBig);
 	const FRotator Lies(0,Heading,0);
 	const auto* Isle=AWWIsland::Of(C);
 	double Top=-1e9,Low=1e9;
 	bool bWet=false;
-	for (double X:{WWHouse::Back,-100.,105.,310.,WWHouse::Front}) for (double Y:{-WWHouse::Side,-190.,0.,190.,WWHouse::Side})
+	const int32 Rows=bBig?6:4;
+	for (int32 I=0;I<=Rows;I++) for (int32 J=0;J<=Rows;J++)
 	{
-		const FVector P=Land(At+Lies.RotateVector(FVector(X,Y,0)));
+		const FVector P=Land(At+Lies.RotateVector(FVector(FMath::Lerp(Its.Back,Its.Front,double(I)/Rows),FMath::Lerp(-Its.Side,Its.Side,double(J)/Rows),0)));
 		Top=FMath::Max(Top,P.Z);Low=FMath::Min(Low,P.Z);
 		const auto* Brook=AWWStream::Of(C,P);
 		bWet|=(Brook&&Brook->By(P,30))||(Isle&&Isle->Depth(P)>0);
 	}
-	const double Foot=Land(At+Lies.RotateVector(FVector(WWHouse::Front-30,0,0))).Z;
-	At.Z=FMath::Max(Top+WWHouse::Clear,Foot+WWHouse::Step);
+	const double Foot=Land(At+Lies.RotateVector(FVector(Its.Front-30,0,0))).Z;
+	At.Z=FMath::Max(Top+WWHouse::Clear,Foot+Its.Step);
 	if (Low<-1000000) return "Stand";
 	if (bWet) return "Water";
-	return At.Z-Low>WWHouse::Deepest||At.Z-Foot>WWHouse::StepMost?FName("Slope"):FName();
+	return At.Z-Low>Its.Deepest||At.Z-Foot>Its.StepMost?FName("Slope"):FName();
 }
-// In the room every hand's breadth counts, as in one of parts (Aim): finer steps, and what is aimed at a wall is moved in from it until it fits.
+// Every thing has its own place or its own way to stand. The kiln goes on the hearth and nowhere else, the wood generator to the foot of the chimney.
+// What else is set down turns its back to the nearest wall and stands against it when it is aimed near; R turns it a quarter on from there.
 bool UGenesisSession::HouseSpot(FName K,const FGXUnit& U)
 {
+	const auto& Its=WWHouse::Of(U);
 	const FRotator Lies(0,U.Yaw,0);
-	FVector In=WWHouse::Local(U,Aim),Mid;
-	if (K=="Kiln"&&In.X>WWHouse::SlabX0-5&&In.X<WWHouse::SlabX1&&In.Y>WWHouse::SlabY0-5&&In.Y<WWHouse::SlabY1)
+	const bool bBelow=WWHouse::Local(U,C->GetActorLocation()).Z<-60;
+	if (K=="Kiln"||(K=="Burner"&&Its.bCellar))
 	{
-		Yaw=U.Yaw; // its mouth to the room, its pipe under the hood
-		Placement=U.Pos+Lies.RotateVector(WWHouse::Hearth);
+		const bool bKiln=K=="Kiln";
+		if (bKiln==bBelow||(bKiln&&HouseFloor(U,C->GetActorLocation())>U.Pos.Z+100)) return false; // he is on another floor
+		Yaw=FRotator::NormalizeAxis(U.Yaw+(bKiln?Its.Mouth:Its.FireLook));
+		Placement=WWHouse::World(U,bKiln?Its.Hearth:Its.Fire);
 		return true;
 	}
+	if (K=="Campfire") return false; // it is a house of wood
+	FVector In=WWHouse::Local(U,Aim),Mid;
+	const auto* Room=InHouse(U,Aim)?WWHouse::RoomAt(Its,In,40):WWHouse::RoomAt(Its,WWHouse::Local(U,C->GetActorLocation()),40); // the foot of a wall is that of the room he is in
+	if (!Room) return false;
+	const double Off[]={Room->X1-In.X,Room->Y1-In.Y,In.X-Room->X0,In.Y-Room->Y0}; // to the walls at +X, +Y, -X, -Y
+	int32 Near=0;
+	for (int32 I=1;I<4;I++) if (Off[I]<Off[Near]) Near=I;
+	if (HouseWall>=0&&HouseWall<4&&Off[HouseWall]<Off[Near]+20) Near=HouseWall; // in a corner it does not turn to and fro
+	HouseWall=Near;
+	const auto* Mesh=Models.Find(Shown(K));
+	const FVector Its1=Mesh&&*Mesh?(*Mesh)->GetBounds().BoxExtent:FVector(1);
+	const float Front=K=="Bed"||Its1.X<=Its1.Y+5?0.f:-90.f; // the head of a bed is to the wall; what is long along its X has a long side to it
+	Yaw=FRotator::NormalizeAxis(U.Yaw+90*Near+180+Front+90*HouseTurn);
 	const FQuat Turned=FRotator(0,Yaw-U.Yaw,0).Quaternion();
 	const FVector Size=RoomOf(K,FVector::ZeroVector,Turned,Mid),Ax=Turned.GetAxisX().GetAbs(),Ay=Turned.GetAxisY().GetAbs();
 	double Reach[2];
+	bool bFits=true;
 	for (int32 Axis=0;Axis<2;Axis++)
 	{
 		Reach[Axis]=Size.X*Ax[Axis]+Size.Y*Ay[Axis];
-		const double Most=(Axis?WWHouse::RoomY:WWHouse::RoomX)-Reach[Axis]-2;
-		In[Axis]=Most<0?-Mid[Axis]:FMath::Clamp(FMath::GridSnap(In[Axis],10.),-Most-Mid[Axis],Most-Mid[Axis]);
-		if (Most<0) {Placement=U.Pos+Lies.RotateVector(FVector(In.X,In.Y,0));return false;} // too big for the room
+		const double From=(Axis?Room->Y0:Room->X0)+Reach[Axis]+2-Mid[Axis],To=(Axis?Room->Y1:Room->X1)-Reach[Axis]-2-Mid[Axis];
+		if (From>To) {In[Axis]=(From+To)/2;bFits=false;continue;} // too big for the room
+		In[Axis]=FMath::Clamp(FMath::GridSnap(In[Axis],10.),From,To);
+		if (Near%2==Axis&&Off[Near]<Reach[Axis]+70) In[Axis]=Near<2?To:From; // against the wall
 	}
 	const double X=In.X+Mid.X,Y=In.Y+Mid.Y;
-	const bool bSlab=X+Reach[0]>WWHouse::SlabX0&&X-Reach[0]<WWHouse::SlabX1&&Y+Reach[1]>WWHouse::SlabY0&&Y-Reach[1]<WWHouse::SlabY1;
-	In.Z=bSlab?WWHouse::SlabHigh:0;
-	Placement=U.Pos+Lies.RotateVector(In);
-	return In.Z+Mid.Z+Size.Z<WWHouse::Beams;
+	const bool bSlab=Room->Floor==0&&X+Reach[0]>Its.SlabX0&&X-Reach[0]<Its.SlabX1&&Y+Reach[1]>Its.SlabY0&&Y-Reach[1]<Its.SlabY1;
+	In.Z=Room->Floor+(bSlab?Its.SlabHigh:0);
+	Placement=WWHouse::World(U,In);
+	const FBox Takes(FVector(X-Reach[0],Y-Reach[1],In.Z+3),FVector(X+Reach[0],Y+Reach[1],In.Z+3+2*Size.Z));
+	for (const auto& Free:Its.Keep) bFits&=!Free.Intersect(Takes);
+	if (Its.bCellar&&K!="Burner"&&Room->Floor<0) bFits&=!FBox(Its.Fire+FVector(-120,-115,0),Its.Fire+FVector(120,115,240)).Intersect(Takes); // that place is kept for the generator
+	return bFits&&In.Z-Room->Floor+Mid.Z+Size.Z<Room->High;
 }
 void UGenesisSession::Hang(const FGXUnit& U,FGXVisual& V)
 {
-	if (V.Body.IsValid()) if (auto* Glass=Model("PlayerHousePanes"))
+	if (!V.Body.IsValid()) return;
+	auto Put=[&](FName K,const FVector& At,bool bSolid)->UStaticMeshComponent*
 	{
-		auto* Panes=NewObject<UStaticMeshComponent>(V.Body.Get());
-		Panes->SetMobility(EComponentMobility::Movable);
-		Panes->SetupAttachment(V.Body->GetStaticMeshComponent());
-		Panes->SetStaticMesh(Glass);
-		Panes->SetCollisionProfileName("NoCollision");
-		Panes->SetCastShadow(false);
-		Panes->RegisterComponent();
-		V.Body->AddInstanceComponent(Panes);
+		auto* Mesh=Model(K);
+		if (!Mesh) return nullptr;
+		auto* M=NewObject<UStaticMeshComponent>(V.Body.Get());
+		M->SetMobility(EComponentMobility::Movable);
+		M->SetupAttachment(V.Body->GetStaticMeshComponent());
+		M->SetStaticMesh(Mesh);
+		M->SetRelativeLocation(At);
+		M->SetGenerateOverlapEvents(false);
+		M->SetCollisionProfileName(bSolid?"BlockAll":"NoCollision");
+		M->SetCastShadow(bSolid);
+		M->RegisterComponent();
+		V.Body->AddInstanceComponent(M);
+		return M;
+	};
+	const auto& Its=WWHouse::Of(U);
+	Put(U.Big?"BigHousePanes":"PlayerHousePanes",FVector::ZeroVector,false);
+	if (!U.Big)
+	{
+		V.Part=Spawn("PlayerHouseDoor",U.Pos,U.Yaw);
+		V.Part->GetStaticMeshComponent()->SetCastShadow(true);
+		SwingDoor(U,V,true); // it was made in the middle of the room, and a body that is only moved gets there with the next step of the physics
+		return;
 	}
-	V.Part=Spawn("PlayerHouseDoor",U.Pos,U.Yaw);
-	V.Part->GetStaticMeshComponent()->SetCastShadow(true);
-	SwingDoor(U,V,true); // it was made in the middle of the room, and a body that is only moved gets there with the next step of the physics
+	if (auto* Under=Put("BigHouseCellar",FVector::ZeroVector,true)) Under->ComponentTags.Add("Shell");
+	V.Leaves.Reset();V.Ajar.Reset();
+	for (int32 I=0;I<Its.Leaves.Num();I++)
+	{
+		V.Leaves.Add(Put(Its.Leaves[I].Look,Its.Leaves[I].Hinge,true));
+		V.Ajar.Add(I?(U.Doors>>I)&1?1.f:0.f:U.Progress);
+	}
+	SwingDoor(U,V,true);
 }
 void UGenesisSession::SwingDoor(const FGXUnit& U,FGXVisual& V,bool bAtOnce) const
 {
-	if (V.Part.IsValid()) V.Part->SetActorLocationAndRotation(U.Pos+FRotator(0,U.Yaw,0).RotateVector(WWHouse::Hinge),FRotator(0,U.Yaw+U.Progress*WWHouse::Swings,0),false,nullptr,bAtOnce?ETeleportType::TeleportPhysics:ETeleportType::None);
+	const auto& Its=WWHouse::Of(U);
+	const auto How=bAtOnce?ETeleportType::TeleportPhysics:ETeleportType::None;
+	if (V.Part.IsValid()) V.Part->SetActorLocationAndRotation(WWHouse::World(U,Its.Leaves[0].Hinge),FRotator(0,U.Yaw+U.Progress*Its.Leaves[0].Swings,0),false,nullptr,How);
+	for (int32 I=0;I<V.Leaves.Num()&&I<Its.Leaves.Num();I++) if (V.Leaves[I].IsValid())
+		V.Leaves[I]->SetRelativeRotation(FRotator(0,Its.Leaves[I].Shut+(I?V.Ajar[I]:U.Progress)*Its.Leaves[I].Swings,0),false,nullptr,How);
 }
-bool UGenesisSession::AtHouseDoor(const FGXUnit& U) const
+// The door he looks at, or its frame: 0 the front door, then those inside; HouseHatch and HouseTrap: the way down and the way up. -1: none.
+int32 UGenesisSession::HouseDoor(const FGXUnit& U) const
 {
+	const auto& Its=WWHouse::Of(U);
 	const int32* At=S->Index.Find(U.Id);
-	if (At&&Bodies.IsValidIndex(*At)&&Focus.IsValid()&&Bodies[*At].Part.Get()==Focus.Get()) return true;
-	const FVector In=WWHouse::Local(U,Aim); // or at its frame
-	return FMath::Abs(In.X-WWHouse::Hinge.X)<60&&FMath::Abs(In.Y)<75&&In.Z>-15&&In.Z<230;
+	const auto* V=At&&Bodies.IsValidIndex(*At)?&Bodies[*At]:nullptr;
+	if (V&&V->Part.IsValid()&&V->Part.Get()==Focus.Get()) return 0;
+	const FVector In=WWHouse::Local(U,Aim),Me=WWHouse::Local(U,C->GetActorLocation());
+	if (Its.bCellar)
+	{
+		if (Me.Z>-60&&FVector::Dist(In,Its.Hatch.At)<Its.Hatch.Reach) return HouseHatch;
+		if (Me.Z<-60&&FVector::Dist(In,Its.Trap.At)<Its.Trap.Reach) return HouseTrap;
+	}
+	int32 Best=-1;
+	double Close1=26;
+	for (int32 I=0;I<Its.Leaves.Num();I++)
+	{
+		const auto& L=Its.Leaves[I];
+		if (In.Z<L.Hinge.Z-15||In.Z>L.Hinge.Z+230) continue;
+		const FVector2D P(In.X-L.Hinge.X,In.Y-L.Hinge.Y);
+		const float Open=I?V&&V->Ajar.IsValidIndex(I)?V->Ajar[I]:0.f:U.Progress;
+		for (const FVector2D& D:{WWHouse::Runs(L,0),WWHouse::Runs(L,Open)}) // its frame, and where it stands
+			if (const double Far=(P-D*FMath::Clamp(P|D,0.,L.Wide)).Size();Far<Close1) {Close1=Far;Best=I;}
+	}
+	return Best;
+}
+FString UGenesisSession::HouseSays(const FGXUnit& U) const
+{
+	const int32 Its=HouseDoor(U);
+	const bool Open=Its==0?U.Open:Its>0&&Its<HouseHatch&&((U.Doors>>Its)&1);
+	return Name(U.Kind)+(Its<0?FString():Its==HouseHatch?GX("     E   Zirzəmiyə düş","     E   Go down to the cellar","     E   Bodruma in"):Its==HouseTrap?GX("     E   Yuxarı çıx","     E   Go up","     E   Yukarı çık")
+		:Open?GX("     E   Qapını bağla","     E   Close the door","     E   Kapıyı kapat"):GX("     E   Qapını aç","     E   Open the door","     E   Kapıyı aç"))+(Its<HouseHatch?GX("     X   Sök","     X   Take down","     X   Sök"):FString());
+}
+void UGenesisSession::HouseLeaves(TFunctionRef<void(FName,const FVector&,float)> Each)
+{
+	for (const auto& L:WWHouse::Of(true).Leaves) Each(L.Look,L.Hinge,L.Shut);
+}
+void UGenesisSession::HouseUse(FGXUnit& U)
+{
+	const int32 Which=HouseDoor(U);
+	if (Which<0||HouseGo) return;
+	if (Which<HouseHatch)
+	{
+		if (Which==0) U.Open=!U.Open; else U.Doors^=1<<Which;
+		Clatter(TEXT("door_creak"),2,TEXT("creak"),3,WWHouse::World(U,WWHouse::Of(U).Leaves[Which].Hinge)+FVector(0,0,110),.5f,1.f,false);
+		return;
+	}
+	HouseGo=Which==HouseHatch?1:-1;HouseIn=U.Id;HouseDark=0;
+	C->GetCharacterMovement()->StopMovementImmediately();
+	if (auto* PC=Cast<APlayerController>(C->GetController());PC&&PC->PlayerCameraManager) PC->PlayerCameraManager->StartCameraFade(0,1,.45f,FLinearColor::Black,false,true);
+	Clatter(TEXT("door_creak"),2,TEXT("creak"),3,C->GetActorLocation(),.55f,.8f,false);
+}
+void UGenesisSession::HouseTick(float Dt)
+{
+	for (int32 N=0;N<S->Units.Num()&&N<Bodies.Num();N++) // the doors inside
+	{
+		const auto& U=S->Units[N];
+		if (U.Kind!="PlayerHouse"||!U.Big) continue;
+		auto& V=Bodies[N];
+		bool bMoves=false;
+		for (int32 I=1;I<V.Ajar.Num();I++)
+		{
+			const float Was=V.Ajar[I],To=(U.Doors>>I)&1?1.f:0.f;
+			if (Was==To) continue;
+			V.Ajar[I]=FMath::FInterpConstantTo(Was,To,Dt,2.2f);bMoves=true;
+			if (V.Ajar[I]<=0) Clatter(TEXT("door_shut"),3,TEXT("impact_wood_heavy"),5,WWHouse::World(U,WWHouse::Of(U).Leaves[I].Hinge)+FVector(0,0,110),.45f,1.05f,false);
+		}
+		if (bMoves) SwingDoor(U,V);
+	}
+	auto Light=[&]{if (auto* PC=Cast<APlayerController>(C->GetController());PC&&PC->PlayerCameraManager) PC->PlayerCameraManager->StartCameraFade(1,0,.7f,FLinearColor::Black,false,false);};
+	auto Goes=[&](const FGXUnit& U,const WWHouse::FHole& By)
+	{
+		C->GetCharacterMovement()->StopMovementImmediately();
+		C->SetActorLocation(WWHouse::World(U,By.Stand)+FVector(0,0,C->GetCapsuleComponent()->GetScaledCapsuleHalfHeight()+4),false,nullptr,ETeleportType::TeleportPhysics);
+		if (auto* PC=C->GetController()) PC->SetControlRotation(FRotator(0,U.Yaw+By.Look,0));
+	};
+	if (HouseGo&&(HouseDark+=Dt)>.55f)
+	{
+		const auto* U=S->Units.FindByPredicate([&](const FGXUnit& X){return X.Id==HouseIn&&X.Kind=="PlayerHouse";});
+		const int32 Way=HouseGo;
+		HouseGo=0;
+		if (U&&Alive()) {const auto& Its=WWHouse::Of(*U);Goes(*U,Way>0?Its.Hatch:Its.Trap);}
+		if (Alive()) Light();
+		Clatter(TEXT("door_shut"),3,TEXT("impact_wood_heavy"),5,C->GetActorLocation(),.5f,.9f,false);
+	}
+	// Whoever is under the ground by a house and yet not in its cellar has fallen out of it, or it was taken down over him.
+	if ((HouseLook-=Dt)>0||HouseGo||!Alive()||C->bSwim) return;
+	HouseLook=1;
+	const FVector Me=C->GetActorLocation();
+	const FGXUnit* By=nullptr;
+	for (const auto& U:S->Units)
+		if (U.Kind=="PlayerHouse"&&U.Big&&Me.Z<U.Pos.Z-150&&HouseHolds(U.Pos,U.Yaw,Me,300,true)) // no ground lies so deep under its floor
+		{
+			if (InRoom(U,Me)) {HouseSunk=0;bCellar=true;return;}
+			By=&U;
+		}
+	if (!By&&!bCellar) {HouseSunk=0;return;}
+	const FVector Top=Land(Me);
+	if (Top.Z<-1000000||Me.Z>Top.Z-60||InMine(Me)) {HouseSunk=0;bCellar=false;return;}
+	if (++HouseSunk<2) return;
+	HouseSunk=0;bCellar=false;
+	if (By) Goes(*By,WWHouse::Of(*By).Trap);
+	else C->SetActorLocation(Top+FVector(0,0,C->GetCapsuleComponent()->GetScaledCapsuleHalfHeight()+6),false,nullptr,ETeleportType::TeleportPhysics);
 }
 
 // Part of -gxeratest: he can afford it with a stone axe, it stands on the land, he walks in by the door, and his things fit into it.
@@ -140,9 +346,15 @@ void UGenesisSession::HouseTest()
 		const auto* Of=S->Def(T.Item);
 		bReach&=Of&&Of->Era<=1&&Of->Requires.IsNone()&&T.Item!="Clay"&&!T.Item.ToString().EndsWith(TEXT("Ore"))&&T.Item!="Coal"; // these want a pickaxe
 	}
-	Expect(bReach&&Weighs<=250&&WWStacks::Count(D->Cost,"Rope")>4,TEXT("the stone axe is enough for all of it, and the pack holds it at once"));
-	Expect(Model("PlayerHouse")&&Model("PlayerHouseDoor")&&Model("PlayerHousePanes"),TEXT("its models are there"));
+	Expect(bReach&&Weighs>250&&Weighs<=500&&WWStacks::Count(D->Cost,"Rope")>4,TEXT("the stone axe is enough for all of it, and it takes two loads"));
+	Expect(Model("PlayerHouse")&&Model("PlayerHouseDoor")&&Model("PlayerHousePanes"),TEXT("the models of the small one are there"));
+	const bool bBig=Shape("PlayerHouse")!="PlayerHouse";
+	const auto& Its=WWHouse::Of(bBig);
+	bool bAll=bBig&&Model("BigHousePanes")&&Model("BigHouseCellar");
+	for (const auto& L:Its.Leaves) bAll&=Model(L.Look)!=nullptr;
+	Expect(bAll,TEXT("and those of the big one"));
 	if (!Model("PlayerHouse")||!Model("PlayerHouseDoor")) return;
+	const auto& Down=Its.Rooms[0];
 
 	const FVector Here=C->GetActorLocation();
 	const float Head=30;
@@ -151,7 +363,7 @@ void UGenesisSession::HouseTest()
 	for (int32 I=0;I<500&&!bFound;I++)
 	{
 		Spot=Land(Here+FRotator(0,137.5f*I,0).Vector()*(1200+40.*I));
-		if (Spot.Z<-1000000||!HouseSits(Spot,Head).IsNone()) continue;
+		if (Spot.Z<-1000000||!HouseSits(Spot,Head,bBig).IsNone()) continue;
 		FVector Mid;
 		const FQuat R=FRotator(0,Head,0).Quaternion();
 		const FVector Half=RoomOf("PlayerHouse",Spot,R,Mid);
@@ -168,37 +380,53 @@ void UGenesisSession::HouseTest()
 	AddUnit("PlayerHouse",Spot,Head);
 	const FGXUnit U=S->Units.Last();
 	auto At=[&](double X,double Y,double Z){return U.Pos+FRotator(0,Head,0).RotateVector(FVector(X,Y,Z));};
-	Expect(Bodies.Last().Body.IsValid()&&Bodies.Last().Part.IsValid(),TEXT("it has a body and a door"));
-	Expect(InHouse(U,At(0,0,0))&&InHouse(U,At(-220,300,0))&&!InHouse(U,At(300,0,0))&&!InHouse(U,At(0,0,200)),TEXT("its floor is known"));
-	Expect(InRoom(U,At(0,0,165))&&!InRoom(U,At(380,0,165)),TEXT("under its roof he is indoors, on the porch not"));
+	Expect(Bodies.Last().Body.IsValid()&&(Bodies.Last().Part.IsValid()||(Bodies.Last().Leaves.Num()==Its.Leaves.Num()&&Bodies.Last().Leaves[0].IsValid())),TEXT("it has a body and a door"));
+	Expect(InHouse(U,At(Down.X1-60,0,0))&&InHouse(U,At(Down.X0+8,Down.Y1-11,0))&&!InHouse(U,At(Its.Front-60,0,0))&&!InHouse(U,At(Down.X1-60,0,200)),TEXT("its floor is known"));
+	for (const auto& R:Its.Rooms) Expect(InHouse(U,At(R.X1-20,R.Y1-20,R.Floor))&&InRoom(U,At(R.X1-20,R.Y1-20,R.Floor+165))&&FMath::Abs(HouseFloor(U,At(R.X1-20,R.Y1-20,R.Floor+1))-U.Pos.Z-R.Floor)<1,*FString::Printf(TEXT("so is that of the room at %.0f"),R.Floor));
+	Expect(InRoom(U,At(Down.X1-60,0,165))&&!InRoom(U,At(Its.Front-80,0,165)),TEXT("under its roof he is indoors, on the porch not"));
 	const float Radius=C->GetCapsuleComponent()->GetScaledCapsuleRadius(),Tall=C->GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
 	const auto Man=FCollisionShape::MakeCapsule(Radius,Tall);
 	FCollisionQueryParams Q1;Q1.AddIgnoredActor(C);
 	FHitResult H1;
-	auto Walks=[&]{return !C->GetWorld()->SweepSingleByChannel(H1,At(360,0,Tall+8),At(100,0,Tall+8),FQuat::Identity,ECC_Pawn,Man,Q1);};
-	Expect(C->GetWorld()->LineTraceSingleByChannel(H1,At(0,60,160),At(0,60,-60),ECC_Visibility,Q1)&&FMath::Abs(H1.ImpactPoint.Z-U.Pos.Z)<4,TEXT("he stands on its floor"));
-	Expect(C->GetWorld()->LineTraceSingleByChannel(H1,At(0,60,160),At(0,60,700),ECC_Visibility,Q1),TEXT("the roof is over his head"));
+	const FVector Sill=Its.Leaves[0].Hinge-FVector(0,Its.Leaves[0].Wide/2,0);
+	auto Walks=[&]{return !C->GetWorld()->SweepSingleByChannel(H1,At(Sill.X+117,Sill.Y,Tall+8),At(Sill.X-143,Sill.Y,Tall+8),FQuat::Identity,ECC_Pawn,Man,Q1);};
+	Expect(C->GetWorld()->LineTraceSingleByChannel(H1,At(Sill.X-100,Sill.Y,160),At(Sill.X-100,Sill.Y,-60),ECC_Visibility,Q1)&&FMath::Abs(H1.ImpactPoint.Z-U.Pos.Z)<4,TEXT("he stands on its floor"));
+	Expect(C->GetWorld()->LineTraceSingleByChannel(H1,At(Sill.X-100,Sill.Y,160),At(Sill.X-100,Sill.Y,900),ECC_Visibility,Q1),TEXT("the roof is over his head"));
 #if WITH_EDITOR
-	UStaticMesh* Leaf=Model("PlayerHouseDoor"); // the editor may still be building it, and until then it has no body
+	UStaticMesh* Leaf=Model(Its.Leaves[0].Look); // the editor may still be building it, and until then it has no body
 	FStaticMeshCompilingManager::Get().FinishCompilation(MakeArrayView(&Leaf,1));
 	if (Bodies.Last().Part.IsValid()) Bodies.Last().Part->GetStaticMeshComponent()->RecreatePhysicsState();
+	if (Bodies.Last().Leaves.Num()&&Bodies.Last().Leaves[0].IsValid()) Bodies.Last().Leaves[0]->RecreatePhysicsState();
 #endif
 	Expect(!Walks(),TEXT("the shut door stops him"));
 	S->Units.Last().Progress=1;SwingDoor(S->Units.Last(),Bodies.Last(),true);
 	Expect(Walks(),TEXT("through the open one he walks in"));
 	S->Units.Last().Progress=0;SwingDoor(S->Units.Last(),Bodies.Last(),true);
-	Yaw=Head;Aim=At(-150,-150,5);
-	Expect(HouseSpot("Kiln",U)&&FVector::Dist(Placement,At(-150,-150,5))<1,TEXT("the kiln goes on the hearth"));
+	const FVector Was1=C->GetActorLocation();
+	auto Stands=[&](const FVector& In){C->SetActorLocation(At(In.X,In.Y,In.Z+Tall+4),false,nullptr,ETeleportType::TeleportPhysics);};
+	Stands(FVector(Sill.X-100,Sill.Y,0));
+	Yaw=Head;Aim=At(Down.X1-60,40,0);
+	Expect(HouseSpot("Kiln",U)&&FVector::Dist(Placement,WWHouse::World(U,Its.Hearth))<1,TEXT("the kiln goes on the hearth, wherever he looks"));
+	Expect(!HouseSpot("Campfire",U),TEXT("no open fire in a house of wood"));
+	if (Its.bCellar)
+	{
+		Expect(!HouseSpot("Burner",U),TEXT("the wood generator is not for the living room"));
+		Stands(Its.Hatch.Stand);Aim=At(Its.Hatch.Stand.X,Its.Hatch.Stand.Y,Its.Hatch.Stand.Z);
+		Expect(InRoom(U,C->GetActorLocation())&&HouseSpot("Burner",U),TEXT("below it has its place"));
+		Stands(Its.Trap.Stand);
+		Expect(InRoom(U,C->GetActorLocation()),TEXT("above the hatch he is in the house"));
+	}
 	for (FName K:{FName("Bed"),FName("Chest"),FName("Bench")})
 	{
 		FVector Mid;
-		Yaw=Head;Aim=At(225,300,0);
+		Yaw=Head;HouseTurn=0;HouseWall=-1;Aim=At(Down.X1-6,Down.Y1-11,0);
 		const bool bFits=Model(K)&&HouseSpot(K,U);
 		const FVector Half=RoomOf(K,Placement,FRotator(0,Yaw,0).Quaternion(),Mid);
 		Expect(bFits&&!Blocked(Mid+FVector(0,0,4),FRotator(0,Yaw,0).Quaternion(),Half-FVector(1,1,4),Q1),*FString::Printf(TEXT("%s fits into the corner, clear of the walls"),*K.ToString()));
 	}
-	Aim=At(0,0,0);
+	Aim=At(Down.X1-60,0,0);
 	Expect(!HouseSpot("Windmill",U),TEXT("a windmill does not"));
+	C->SetActorLocation(Was1,false,nullptr,ETeleportType::TeleportPhysics);
 	C->Inventory->SetStacks({});
 	Unit=S->Units.Num()-1;Remove();
 	bool bBack=S->Units.Num()==Had&&Bodies.Num()==Had;
@@ -207,3 +435,4 @@ void UGenesisSession::HouseTest()
 	C->Inventory->SetStacks(Bag);S->Made=Made1;S->Milestones=Miles;Unit=WasUnit;Yaw=WasYaw;Aim=WasAim;Placement=WasPlace;
 #endif
 }
+#undef GX

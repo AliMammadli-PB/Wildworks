@@ -89,11 +89,13 @@ namespace WWLode
 // How the machine of a kind looks that is built now. The small miner is what older saves have standing.
 FName UGenesisSession::Shape(FName K,bool bBig)
 {
+	if (K=="PlayerHouse") return bBig&&Model("BigHouse")?FName("BigHouse"):K;
 	if (const auto* L=bBig?Large(K):nullptr;L&&Model(L->Look)) return L->Look;
 	return K=="Miner"&&bBig&&Model("MinerBig")&&Model("MinerHead")&&Model("MinerAuger")?FName("MinerBig"):K;
 }
 FName UGenesisSession::Shown(FName K) const
 {
+	if (K=="PlayerHouse") return Models.FindRef("BigHouse")?FName("BigHouse"):K;
 	if (const auto* L=Large(K);L&&Models.FindRef(L->Look)) return L->Look;
 	return K=="Miner"&&Models.FindRef("MinerBig")&&Models.FindRef("MinerHead")&&Models.FindRef("MinerAuger")?FName("MinerBig"):K;
 }

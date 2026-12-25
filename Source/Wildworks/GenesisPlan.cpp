@@ -89,7 +89,7 @@ bool UGenesisSession::PlanSpot(int32 I,FVector& At) const
 	if (PlanLow[I]) At.Z=Floor.Z;
 	const float Heading=U.Yaw+PlanTurn;
 	bool Good=true;
-	if (K=="PlayerHouse") {if (!HouseSits(At,Heading).IsNone()) return false;}
+	if (K=="PlayerHouse") {if (!HouseSits(At,Heading,U.Big).IsNone()) return false;}
 	const FGXLode* Rock=K=="Miner"&&PlanLow[I]?LodeFor(At):nullptr;
 	if (Rock&&FVector::DistSquared2D(Rock->Seat,At)<450.*450) At=Rock->Seat; // each miner goes to the bed of rock beside its place
 	else if (Rock) return false;

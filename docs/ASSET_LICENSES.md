@@ -93,6 +93,20 @@ touches or was asked to touch. This file states facts found; it is not legal adv
 2. Where did `Art/user/hands` come from and what is its licence? If unknown, it needs replacing before release.
 3. Check the Fab flag and licence of the factory models in `Content/Meshes`.
 
+## Left out of the public game (Ali's choice, 2026-12-25)
+
+What has no proof of its licence and is not seen in the game stays out of the package players get:
+the glove and the hands made of it (`Genesis/Hands`, `Genesis/Field/Rig`), the first hand model (`Hands.fbx`), the Techwear outfit (`Outfits`,
+`Genesis/Outfit`), the factory materials (`/Game/Materials`), the pause menu OWUI, and the sounds of Electric Dreams (`Audio/Aud_Source`, `Audio/Soundscape`).
+`Tools/left_out.py` shows whether anything still refers to them. They stay in the project; nothing was deleted.
+
+What stays, on Ali's word that it came from their own Fab and ChatGPT accounts: the player's character (Arberry), the ground and the small things
+on it (Electric Dreams, Megascans), and the wolf pictures of the interface. No receipt has been seen.
+
+NVIDIA DLSS and Streamline: the notice is in `Content/Genesis/Licenses/THIRD_PARTY.txt`. The RTX SDKs license (the text of 23 January 2023 was read) also asks for the
+NVIDIA marks on the splash screen and in the credits (6.1b), and to be told before a commercial release (supplement, 3): only the owner can do that,
+at https://developer.nvidia.com/sw-notification.
+
 ## Quaternius Universal Animation Library 1 and 2 (added 2026-12-21)
 
 - Source: https://opengameart.org/content/universal-animation-library and .../universal-animation-library-2 (author's own uploads; also quaternius.com). Free "Standard" versions only; the paid Pro/Source tiers were not bought.

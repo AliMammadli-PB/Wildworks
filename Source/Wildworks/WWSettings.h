@@ -42,6 +42,7 @@ public:
 	UPROPERTY(config) int32 AdaptiveFPS = 0;
 	float AdaptiveScale = 0; // the render scale it is using now, in percent; 0 = the player's own
 	void Adapt(float FPS);
+	void Tally(); // called every frame of play; writes one line a minute into the log
 	// The light that things throw on one another is drawn a step coarser for now, because the card falls behind (Adapt): a tenth faster, and hardly seen.
 	bool bLean = false;
 	void Lean(bool bOn);

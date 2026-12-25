@@ -13,6 +13,7 @@ address, no voice, no word of what is said.
                  drop               hang up
                  ask/yes/no/block/end name     friends: ask, accept, refuse, block, end it
                  call name          tell that friend my world is open
+                 nay name           I was called and am not coming just now
                  forget             my name and everything with it is deleted
   here -> game   you name ip friends asks      after hi, and whenever any of it changes; friends: [{name, on, open}]
                  taken              somebody else has that name
@@ -21,6 +22,7 @@ address, no voice, no word of what is said.
                  gone               the other one hung up
                  no why             nobody (no such world), full, busy (tried too often), who (no such name), name (not a name)
                  asked/called name  somebody asks to be friends / has opened a world and calls
+                 nay name           the friend I called is not coming just now
 """
 import asyncio, base64, hashlib, json, os, secrets, sqlite3, struct, sys, time
 
@@ -248,6 +250,11 @@ class Game:
         f, book = await self.named_one(m), self.hall.book
         if f and self.code and book.how(self.who, f) == "friend" and f in self.hall.up and not self.hall.often(self.who, "call", 10, 60):
             await self.hall.up[f].say("called", name=book.name(self.who))
+
+    async def do_nay(self, m):
+        f, book = await self.named_one(m), self.hall.book
+        if f and book.how(self.who, f) == "friend" and f in self.hall.up and self.hall.up[f].code and not self.hall.often(self.who, "nay", 10, 60):
+            await self.hall.up[f].say("nay", name=book.name(self.who))
 
     async def do_forget(self, m):
         near = self.hall.book.friends(self.who)

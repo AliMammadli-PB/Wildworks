@@ -25,7 +25,7 @@ What happens on the way is in the diary (`Saved/Logs/Wildworks-*.txt`, lines "co
 
 ## Known limits
 
-- The host is not told when an invitation is refused: it lapses after three minutes.
+- An invitation nobody answers lapses after three minutes, and the host is not told of that.
 - A room is closed when the host leaves a world for the title screen.
 
 - Two players. The chess board has the game of whoever sits at it.

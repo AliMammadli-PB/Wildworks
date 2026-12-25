@@ -74,6 +74,7 @@ async def play():
     while not m["friends"]: m = await b.until("you")
     ok(m["friends"] == [{"name": "Kənan", "on": True, "open": True}], "a friend is seen, and that the world is open")
     a.say("call", name="Leyla"); ok((await b.until("called"))["name"] == "Kənan", "a friend can be called")
+    b.say("nay", name="Kənan"); ok((await a.until("nay"))["name"] == "Leyla", "and can say that they are not coming")
     b.say("join", name="Kənan"); await b.until("line"); ok((await a.until("line"))["friend"] is True, "and comes in by name")
     b.say("drop"); await a.until("gone")
     a.say("shut"); m = await b.until("you"); ok(m["friends"][0]["open"] is False, "the friend sees when it is closed")

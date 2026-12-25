@@ -179,7 +179,7 @@ TArray<FGXLobbyRow> UGenesisSession::LobbyRows()
 		const FString Who=X.Name;
 		auto Forget=[Who] {FWWLine::Get().Calls.RemoveAll([&](const FWWLine::FCall& Y){return Y.Name==Who;});};
 		auto& R=Add(*(TEXT("call")+Who),FString::Printf(TEXT("%s %s"),*Who,*GX("səni otağa dəvət edir","invites you to their room","seni odaya davet ediyor")),GX("Qəbul et","Accept","Kabul et"),[Who,Forget] {Forget();FGXCoop::Get().Call(Who);});
-		R.bLit=true;R.Other=GX("Rədd et","Refuse","Reddet");R.Else=Forget;
+		R.bLit=true;R.Other=GX("Rədd et","Refuse","Reddet");R.Else=[Who,Forget] {Forget();FWWLine::Get().Tell(TEXT("nay"),TEXT("name"),Who);};
 	}
 	for (const FString& Who:Far.Asks)
 	{

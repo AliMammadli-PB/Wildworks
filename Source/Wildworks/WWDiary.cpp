@@ -33,7 +33,7 @@ namespace
 	int32 DiaryFlushes = 0, DiaryLevels = 0;
 	std::atomic<double> DiaryBeat{ 0 };    // when the running frame began
 	std::atomic<const TCHAR*> DiaryNow{ nullptr }; // the step it is in
-	std::atomic<bool> bDiaryEnds{ false };
+	std::atomic<bool> bDiaryEnds{ false }, bDiaryCrashed{ false };
 	double DiaryStart = 0, DiaryEnteredAt = 0, DiaryGarbage = 0, DiaryGarbageBegan = 0;
 
 	// Game thread only
@@ -99,6 +99,11 @@ namespace
 					}
 					WWDiary::Line(FString::Printf(TEXT("STILL IN ONE FRAME for %.1f s; in \"%s\", newest file \"%s\", packages on the way %d, shaders on the way %d"),
 						Stood, In ? In : TEXT("the engine"), *Read, GetNumAsyncPackages(), WWDiary::Shaders()));
+				}
+				if (bDiaryCrashed.exchange(false))
+				{
+					const TCHAR* In = DiaryNow;
+					WWDiary::Line(FString::Printf(TEXT("CRASH in \"%s\""), In ? In : TEXT("the engine")));
 				}
 				DiaryWrite(File);
 			}
@@ -191,9 +196,9 @@ namespace
 				for (const FDiaryStep& One : DiarySteps)
 					if (One.Took > .004) Steps += FString::Printf(TEXT("%s%s%s %.0f%s"), Steps.IsEmpty() ? TEXT("") : TEXT(", "), *FString::ChrN(One.Deep, TEXT('>')), One.Name, One.Took * 1000, One.Times > 1 ? *FString::Printf(TEXT(" (%d times)"), One.Times) : TEXT(""));
 				for (int32 I = 0; I < FMath::Min(4, Read.Num()); ++I) Files += (I ? TEXT(", ") : TEXT(" ")) + Read[I];
-				WWNote(TEXT("LONG %.0f ms (usual %.0f)%s: %s | game %.0f, drawing %.0f, card %.0f | our steps: %s | files read %d, waits for them %d%s%s | shaders waited for %d (%d compute) of %d made in the frame, on the way %d, before %d | land %d | tidying %.0f ms | packages %d | %s"),
+				WWNote(TEXT("LONG %.0f ms (usual %.0f)%s: %s | game %.0f, drawing %.0f, handing over %.0f, card %.0f | our steps: %s | files read %d, waits for them %d%s%s | shaders waited for %d (%d compute) of %d made in the frame, on the way %d, before %d | land %d | tidying %.0f ms | packages %d | %s"),
 					Took * 1000, DiaryMean * 1000, DiaryEnteredAt > 0 ? *FString::Printf(TEXT(" %.1f s in play"), Now - DiaryEnteredAt) : TEXT(""), *Why,
-					FPlatformTime::ToMilliseconds(GGameThreadTime), FPlatformTime::ToMilliseconds(GRenderThreadTime), Card * 1000,
+					FPlatformTime::ToMilliseconds(GGameThreadTime), FPlatformTime::ToMilliseconds(GRenderThreadTime), FPlatformTime::ToMilliseconds(GRHIThreadTime), Card * 1000,
 					Steps.IsEmpty() ? TEXT("none") : *Steps, Read.Num(), Waits, Files.IsEmpty() ? TEXT("") : TEXT(":"), *Files, Compute + Graphics, Compute, New, Tasks, DiaryTasksWere, Lands, DiaryGarbage * 1000, GetNumAsyncPackages(), *DiaryMemory());
 			}
 		}
@@ -275,7 +280,7 @@ void WWDiary::Open()
 	DiaryKeeper = new FDiaryKeeper;
 	DiaryKeeper->File = Files.CreateFileWriter(*(Folder / FString::Printf(TEXT("Wildworks-%s.txt"), *FDateTime::Now().ToString(TEXT("%Y%m%d-%H%M%S")))), FILEWRITE_AllowRead | FILEWRITE_Silent);
 	WWNote(TEXT("Wildworks %s, %s build, %s, %s"), WW_VERSION, LexToString(FApp::GetBuildConfiguration()), *FPlatformMisc::GetOSVersion(), *FDateTime::Now().ToString(TEXT("%Y-%m-%d %H:%M")));
-	if (bCut) Line(TEXT("the last start did not end by itself: it crashed, was ended by force, or the computer went off"));
+	if (bCut) Line(TEXT("the last start did not end by itself: it crashed, was ended by force, the computer went off, or it is still open"));
 	FCoreDelegates::OnBeginFrame.AddStatic(&DiaryFrame);
 	FCoreDelegates::OnSyncLoadPackage.AddLambda([](const FString& What)
 	{
@@ -298,7 +303,7 @@ void WWDiary::Open()
 	});
 	FCoreUObjectDelegates::PostLoadMapWithWorld.AddLambda([](UWorld* World) { WWNote(TEXT("MAP %s is there, shaders on the way %d | %s"), World ? *World->GetMapName() : TEXT("none"), Shaders(), *DiaryMemory()); });
 	FCoreDelegates::OnEnginePreExit.AddLambda([] { DiaryClose(TEXT("THE END: closed as it should be")); });
-	FCoreDelegates::OnHandleSystemError.AddLambda([] { Line(TEXT("CRASH")); FPlatformProcess::Sleep(.7f); }); // the keeper writes it; nothing here may wait for a thread that is no more
+	FCoreDelegates::OnHandleSystemError.AddLambda([] { bDiaryCrashed = true; FPlatformProcess::Sleep(.7f); }); // the keeper writes it: no lock and no memory may be asked for here, the thread that crashed can hold either
 	DiaryThread = FRunnableThread::Create(DiaryKeeper, TEXT("WWDiary"), 128 * 1024, TPri_BelowNormal);
 }
 

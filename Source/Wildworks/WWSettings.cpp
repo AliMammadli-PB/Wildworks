@@ -97,7 +97,7 @@ static void Fronted(bool)
 		if (HzScreen.IsEmpty() || !ModeOf(HzScreen, Now) || !ModeOf(HzScreen, Own, ENUM_REGISTRY_SETTINGS) || (Now.dmPelsWidth == Own.dmPelsWidth && Now.dmPelsHeight == Own.dmPelsHeight)) return false; // another rate alone disturbs nobody
 		UWWUserSettings::Calm([]
 		{
-			if (bGone || (FSlateApplication::IsInitialized() && FSlateApplication::Get().IsActive())) return; // back already
+			if (bScreenLeft || (FSlateApplication::IsInitialized() && FSlateApplication::Get().IsActive())) return; // back already
 			if (const TSharedPtr<SWindow> Window = GameWindow()) Window->Minimize();
 			GiveHzBack();
 		});

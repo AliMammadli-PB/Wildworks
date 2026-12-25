@@ -315,7 +315,7 @@ void UGenesisSession::ChessTick(float Dt)
 	if (X.Sets.IsEmpty()) {X.Forget();return;}
 	const FVector Me=C->GetActorLocation();
 	const FGXChess::FSet* By=Mine1;
-	if (!By) for (const auto& T:X.Sets) if (FVector::DistSquared(T.Root->GetComponentLocation(),Me)<900.*900) By=&T;
+	if (!By) for (const auto& T:X.Sets) if (const FVector Off=Me-T.Root->GetComponentLocation();Off.Size2D()<900&&FMath::Abs(Off.Z)<250) By=&T; // not from the room above it
 	if (!By) return; // nobody is there to see it: it waits with its move
 	const FTransform Its=By->Root->GetComponentTransform();
 	auto& T=X.Table;

@@ -5,6 +5,7 @@
 #include "WWSettings.h"
 #include "WWSound.h"
 #include "WWStream.h"
+#include "WWBeastAnim.h"
 #include "Animation/AnimationAsset.h"
 #include "AnimationRuntime.h"
 #include "Components/CapsuleComponent.h"
@@ -19,16 +20,16 @@
 TArray<TObjectPtr<USoundBase>> WWLoadSounds(const TCHAR* Prefix, int32 Count);
 
 // Per kind: asset name, size against the model's own units, flee distance, walking and fleeing speed (cm/s), the ground speed the run, the walk and
-// the trot were made for at that size (0: it has none; Art/blender/gaits.py prints them for the deer and the goat), what it does at rest; then how many blows it takes, where they meet it, what it leaves and what its own blow takes.
+// the trot were made for at that size (0: it has none; Art/blender/gaits.py prints them for the deer and the goat, GAITS in moves.py has the others), what it does at rest; then how many blows it takes, where they meet it, what it leaves and what its own blow takes.
 struct FWWAnimalDef { const TCHAR* Name; float Scale, Fear, Walk, Flee, Gait, Stride, Trot; const TCHAR* Rests[3]; int32 Wounds; float Middle, Girth; int32 Meat, Hide; float Blow, Push; };
 static const FWWAnimalDef& Def(EWWAnimal Kind)
 {
 	static const FWWAnimalDef Defs[] = {
-		{ TEXT("rabbit"), 0.029f, 450.f, 110.f, 620.f, 290.f, 0.f, 0.f, { TEXT("Idle"), TEXT("Look"), TEXT("Eat") }, 1, 14.f, 42.f, 1, 0, 0.f, 0.f },
+		{ TEXT("rabbit"), 0.029f, 450.f, 110.f, 620.f, 345.f, 80.f, 0.f, { TEXT("Idle"), TEXT("Look"), TEXT("Eat") }, 1, 14.f, 42.f, 1, 0, 0.f, 0.f },
 		{ TEXT("stag"), 0.33f, 900.f, 110.f, 900.f, 822.f, 106.f, 304.f, { TEXT("Idle"), TEXT("Look"), TEXT("Eat") }, 3, 75.f, 68.f, 4, 2, 20.f, 620.f },
 		{ TEXT("doe"), 0.30f, 900.f, 110.f, 900.f, 835.f, 107.f, 309.f, { TEXT("Idle"), TEXT("Look"), TEXT("Eat") }, 3, 75.f, 68.f, 3, 1, 0.f, 0.f },
-		{ TEXT("wolf"), 1.f, 1500.f, 100.f, 780.f, 665.f, 100.f, 0.f, { TEXT("Idle"), TEXT("Look"), TEXT("Look") }, 3, 48.f, 62.f, 2, 1, 11.f, 260.f },
-		{ TEXT("boar"), 1.f, 650.f, 74.f, 640.f, 560.f, 74.f, 0.f, { TEXT("Idle"), TEXT("Eat"), TEXT("Eat") }, 4, 45.f, 66.f, 5, 1, 17.f, 560.f },
+		{ TEXT("wolf"), 1.f, 1500.f, 100.f, 780.f, 665.f, 100.f, 285.f, { TEXT("Idle"), TEXT("Look"), TEXT("Look") }, 3, 48.f, 62.f, 2, 1, 11.f, 260.f },
+		{ TEXT("boar"), 1.f, 650.f, 74.f, 640.f, 560.f, 74.f, 210.f, { TEXT("Idle"), TEXT("Eat"), TEXT("Eat") }, 4, 45.f, 66.f, 5, 1, 17.f, 560.f },
 		{ TEXT("goat"), 0.27f, 1100.f, 90.f, 760.f, 601.f, 77.f, 222.f, { TEXT("Eat"), TEXT("Look"), TEXT("Eat") }, 2, 60.f, 60.f, 3, 2, 0.f, 0.f },
 	};
 	return Defs[int32(Kind)];
@@ -87,6 +88,7 @@ void AWWAnimal::BeginPlay()
 	if (Mesh)
 	{
 		Body->SetSkeletalMesh(Mesh);
+		Body->SetAnimInstanceClass(UWWBeastAnim::StaticClass());
 		bFawn = Mother.IsValid();
 		Body->SetRelativeScale3D(FVector(D.Scale * (bFawn ? .55f : 1.f)));
 		// Whichever way the model was drawn, turn it so its head leads along the actor's +X.
@@ -129,12 +131,17 @@ void AWWAnimal::Cry(const TArray<TObjectPtr<USoundBase>>& From, float Pitch)
 {
 	if (!From.IsEmpty()) WWSay(this, From[FMath::RandHelper(From.Num())], GetActorLocation() + GetActorForwardVector() * 60 + FVector(0, 0, Def(Kind).Middle + 50.f), EWWReach::Step, 1.f, Pitch * FMath::FRandRange(.92f, 1.06f));
 }
+void AWWAnimal::Play(UAnimationAsset* What, bool bLoop, float Over)
+{
+	if (auto* Beast = Cast<UWWBeastAnim>(Body->GetAnimInstance())) Beast->Go(What, bLoop, Over);
+	else Body->PlayAnimation(What, bLoop);
+	Playing = What;
+}
 void AWWAnimal::Once(UAnimationAsset* What)
 {
 	if (!What) return;
-	Body->PlayAnimation(What, false);
+	Play(What, false, .1f); // a blow and a wound come fast
 	Body->SetPlayRate(1.f);
-	Playing = What;
 	Act = What->GetPlayLength();
 }
 
@@ -330,7 +337,7 @@ void AWWAnimal::Tick(float Dt)
 			{
 				bThirst = false;
 				Wait = FMath::FRandRange(10.f, 22.f); // head down
-				if (Rests[2]) { Body->PlayAnimation(Rests[2], true); Playing = Rests[2]; Still = 1.f; }
+				if (Rests[2]) { Play(Rests[2], true, .4f); Still = 1.f; }
 			}
 			else if (Kind == EWWAnimal::Stag || Kind == EWWAnimal::Doe)
 				if (const auto* Man = Cast<AWWCharacter>(Foe); Man && Man->Genesis && Man->Genesis->S) // at first light the deer go down to the water
@@ -348,10 +355,11 @@ void AWWAnimal::Tick(float Dt)
 		{
 			// It gathers speed and loses it, turns in an arc, and goes the way it faces: no sliding sideways to the goal.
 			// A deer that is no longer followed comes down from the gallop through the trot to the walk, and does not stop dead.
-			const float Bolt = Trot && Rage <= 0.f ? FMath::Min(D.Flee, (To.Size() - 70.f) * 2.f + D.Walk) : D.Flee;
+			const bool bDeer = Kind == EWWAnimal::Stag || Kind == EWWAnimal::Doe || Kind == EWWAnimal::Goat;
+			const float Bolt = bDeer && Trot && Rage <= 0.f ? FMath::Min(D.Flee, (To.Size() - 70.f) * 2.f + D.Walk) : D.Flee;
 			// The deer and the goat turn as something with weight: the turn begins and ends softly, and while the way lies to the side or behind
 			// they step round slowly before they are off. A charge keeps its own measure.
-			const bool bHeavy = Trot && Rage <= 0.f;
+			const bool bHeavy = bDeer && Trot && Rage <= 0.f;
 			const float Aside = FMath::FindDeltaAngleDegrees(GetActorRotation().Yaw, To.Rotation().Yaw + (Dodge > 0.f ? 75.f * Veer : 0.f));
 			const float Swift = bHeavy ? FMath::GetMappedRangeValueClamped(FVector2f(35.f, 110.f), FVector2f(1.f, .25f), FMath::Abs(Aside)) : 1.f;
 			const float Most = bFleeing ? 230.f : 100.f;
@@ -442,9 +450,8 @@ void AWWAnimal::Tick(float Dt)
 		// From one gait to another it goes on with the same foot: every one of them begins as the left hind foot comes down.
 		const bool bOn = Playing && (Playing == Walk || Playing == Trot || Playing == Run) && Want == Move;
 		const float Part = bOn && Playing->GetPlayLength() > 0.f ? Body->GetPosition() / Playing->GetPlayLength() : 0.f;
-		Body->PlayAnimation(Want, true);
+		Play(Want, true, bOn ? .22f : Want == Move ? (bFleeing ? .14f : .25f) : .4f);
 		if (bOn) Body->SetPosition(Part * Want->GetPlayLength(), false);
-		Playing = Want;
 	}
 	const float Own = Playing == Walk ? Amble : Playing == Trot ? Jog : Playing == Run ? Dash : 0.f;
 	Body->SetPlayRate(!Playing || Own <= 0.f ? 1.f : FMath::Clamp(Going / Own, Playing == Run ? .45f : .5f, Playing == Walk ? 2.3f : 1.8f));

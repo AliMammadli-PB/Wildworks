@@ -1,0 +1,88 @@
+LogTemp: Display: GENESIS GROUND SM_Branch_A: 6150, in the air 1755, one side 0, in water 0, worst 8 cm at -18615,-52453,3105
+LogTemp: Display: GENESIS GROUND SM_Rock_08: 8024, in the air 25, one side 8, in water 0, worst 27 cm at 11070,13965,284
+LogTemp: Display: GENESIS GROUND SM_Rock_07: 88, in the air 25, one side 0, in water 0, worst 30 cm at 11059,14027,282
+LogTemp: Display: GENESIS GROUND SM_Rock_05: 5132, in the air 24, one side 51, in water 0, worst 20 cm at 9831,13662,-35
+LogTemp: Display: GENESIS GROUND SM_Rock_13: 2960, in the air 24, one side 62, in water 0, worst 34 cm at 11041,13946,282
+LogTemp: Display: GENESIS GROUND actor GX_WetStones2: 77, in the air 24, one side 0, in water 0, worst 42 cm at 114421,-8893,-660
+LogTemp: Display: GENESIS GROUND SM_Rock_01: 6325, in the air 23, one side 51, in water 0, worst 28 cm at 10536,13969,84
+LogTemp: Display: GENESIS GROUND SM_Rock_03: 7553, in the air 23, one side 25, in water 0, worst 23 cm at 11816,13904,445
+LogTemp: Display: GENESIS GROUND SM_Rock_09: 4836, in the air 21, one side 0, in water 0, worst 19 cm at 13723,14326,882
+LogTemp: Display: GENESIS GROUND SM_Rock_04: 4803, in the air 21, one side 57, in water 0, worst 18 cm at 12286,13828,556
+LogTemp: Display: GENESIS GROUND SM_Rock_02: 3943, in the air 20, one side 52, in water 0, worst 19 cm at -6393,14595,-146
+LogTemp: Display: GENESIS GROUND SM_Rock_06: 1925, in the air 20, one side 0, in water 0, worst 26 cm at 10031,13693,-13
+LogTemp: Display: GENESIS GROUND SM_Rock_10: 6946, in the air 19, one side 24, in water 0, worst 22 cm at 9624,13449,-54
+LogTemp: Display: GENESIS GROUND SM_Rock_12: 5042, in the air 17, one side 0, in water 0, worst 23 cm at 13066,14087,715
+LogTemp: Display: GENESIS GROUND SM_Rock_11: 70, in the air 12, one side 0, in water 0, worst 21 cm at 9824,13605,-46
+LogTemp: Display: GENESIS GROUND actor GX_WetStones1: 81, in the air 12, one side 0, in water 0, worst 26 cm at 124956,-6158,-1037
+LogTemp: Display: GENESIS GROUND dead_quiver_trunk: 768, in the air 10, one side 0, in water 0, worst 7 cm at 123457,44631,4391
+LogTemp: Display: GENESIS GROUND actor GX_TapeShutter: 9, in the air 9, one side 0, in water 0, worst 20 cm at 6059,12024,71
+LogTemp: Display: GENESIS GROUND actor GX_CrewLamp: 6, in the air 6, one side 0, in water 0, worst 5 cm at -156393,133750,1805
+LogTemp: Display: GENESIS GROUND actor GX_HangLeaf: 6, in the air 6, one side 0, in water 0, worst 117 cm at 1517,6749,130
+LogTemp: Display: GENESIS GROUND actor GX_Titanium: 5, in the air 5, one side 0, in water 0, worst 7 cm at 54236,-67331,2850
+LogTemp: Display: GENESIS GROUND actor GX_MineShaftUp: 4, in the air 4, one side 0, in water 0, worst 1282 cm at 51294,-67457,4629
+LogTemp: Display: GENESIS GROUND actor GX_Driftwood2: 7, in the air 3, one side 0, in water 0, worst 50 cm at -98885,41884,-1285
+LogTemp: Display: GENESIS GROUND actor GX_HangBranch: 3, in the air 3, one side 0, in water 0, worst 88 cm at 6997,7203,130
+LogTemp: Display: GENESIS GROUND actor GX_Quartz: 3, in the air 3, one side 0, in water 0, worst 7 cm at 51526,-65043,2857
+LogTemp: Display: GENESIS GROUND actor SM_Branch_B: 22, in the air 2, one side 0, in water 0, worst 69 cm at 10762,13726,325
+LogTemp: Display: GENESIS GROUND actor GX_HangBerry: 2, in the air 2, one side 0, in water 0, worst 114 cm at 1181,7190,134
+LogTemp: Display: GENESIS GROUND actor GX_BoardLamp: 2, in the air 2, one side 0, in water 0, worst 63 cm at -156362,133782,1865
+LogTemp: Display: GENESIS GROUND actor GX_MineCartAxle: 2, in the air 2, one side 0, in water 0, worst 17 cm at 51520,-64467,2862
+LogTemp: Display: GENESIS GROUND actor GX_MineRoom: 2, in the air 2, one side 0, in water 0, worst 13 cm at 51540,-64639,2973
+LogTemp: Display: GENESIS GROUND actor dead_quiver_branch_01: 16, in the air 1, one side 0, in water 0, worst 75 cm at 9162,13256,62
+LogTemp: Display: GENESIS GROUND tree SM_Fir_B: 154, in the air 1, one side 0, in water 0, worst 38 cm at 4414,14099,-27
+LogTemp: Display: GENESIS GROUND tree SM_Fir_A: 158, in the air 1, one side 0, in water 0, worst 87 cm at -1074,13546,-18
+LogTemp: Display: GENESIS GROUND actor GX_Badge: 1, in the air 1, one side 0, in water 0, worst 5 cm at 52922,-66796,2978
+LogTemp: Display: GENESIS GROUND actor GX_BadgeBoard: 1, in the air 1, one side 0, in water 0, worst 112 cm at 52944,-66780,2979
+LogTemp: Display: GENESIS GROUND actor GX_Gear: 3, in the air 1, one side 0, in water 0, worst 7 cm at 52855,-65755,2843
+LogTemp: Display: GENESIS GROUND actor GX_MineCart: 1, in the air 1, one side 0, in water 0, worst 14 cm at 51535,-64436,2888
+LogTemp: Display: GENESIS GROUND actor power_box_01: 4, in the air 1, one side 0, in water 0, worst 24 cm at 25081,1699,74
+LogTemp: Display: GENESIS GROUND actor metal_toolbox: 4, in the air 1, one side 0, in water 0, worst 24 cm at -5938,-3542,63
+LogTemp: Display: GENESIS GROUND actor dead_tree_trunk: 38, in the air 1, one side 0, in water 0, worst 13 cm at 3301,13751,1
+LogTemp: Display: GENESIS GROUND actor nettle_plant_tall_b: 9, in the air 1, one side 0, in water 0, worst 6 cm at 1752,13698,2
+LogTemp: Display: GENESIS GROUND actor GX_Computer: 1, in the air 1, one side 0, in water 0, worst 24 cm at 24961,1669,61
+LogTemp: Display: GENESIS GROUND actor GX_MineCartLoad: 1, in the air 1, one side 0, in water 0, worst 33 cm at 51536,-64437,2913
+LogTemp: Display: GENESIS GROUND actor GX_Cable: 3, in the air 1, one side 0, in water 0, worst 8 cm at 52451,-65978,2850
+LogTemp: Display: GENESIS GROUND actor nettle_plant_small_b: 11, in the air 1, one side 0, in water 0, worst 52 cm at 9043,13143,40
+LogTemp: Display: GENESIS GROUND actor dead_tree_trunk_02: 37, in the air 1, one side 0, in water 0, worst 40 cm at -7950,14781,95
+LogTemp: Display: GENESIS GROUND actor GX_Server: 1, in the air 1, one side 0, in water 0, worst 24 cm at 25221,1639,157
+LogTemp: Display: GENESIS GROUND actor SM_NoteSheet: 2, in the air 1, one side 0, in water 0, worst 18 cm at -6113,-3124,159
+LogTemp: Display: GENESIS GROUND actor GX_ShipBridge: 1, in the air 1, one side 0, in water 0, worst 32 cm at -100884,38443,-470
+LogTemp: Display: GENESIS GROUND actor GX_Coal: 37, in the air 1, one side 0, in water 0, worst 7 cm at 51295,-66137,2848
+LogTemp: Display: GENESIS GROUND actor SM_Fern_B: 9, in the air 1, one side 0, in water 0, worst 44 cm at 5283,13582,25
+LogTemp: Display: GENESIS GROUND actor GX_Rope: 6, in the air 1, one side 0, in water 0, worst 7 cm at 52015,-66745,2845
+LogTemp: Display: GENESIS GROUND actor SM_Fern_D: 8, in the air 1, one side 0, in water 0, worst 73 cm at 10388,9433,101
+LogTemp: Display: GENESIS GROUND actor SM_FirSapling_A: 6, in the air 1, one side 0, in water 0, worst 13 cm at 6742,13339,47
+LogTemp: Display: GENESIS GROUND actor Cube: 2, in the air 1, one side 0, in water 0, worst 88 cm at -60594,79144,-957
+LogTemp: Display: GENESIS GROUND actor GX_BarkBitB: 11, in the air 1, one side 0, in water 0, worst 20 cm at -100415,38336,-1345
+LogTemp: Display: GENESIS GROUND actor GX_Filter: 1, in the air 1, one side 0, in water 0, worst 9 cm at 54055,-67699,2858
+LogTemp: Display: GENESIS GROUND actor nettle_plant_medium_a: 14, in the air 1, one side 0, in water 0, worst 79 cm at 5193,13608,8
+LogTemp: Display: GENESIS GROUND actor GX_Miner: 1, in the air 1, one side 0, in water 0, worst 1613 cm at 51506,-66564,4821
+LogTemp: Display: GENESIS GROUND actor GX_FilterBox: 1, in the air 1, one side 0, in water 0, worst 18 cm at -6112,-3202,78
+LogTemp: Display: GENESIS GROUND tree SM_Fir_C: 157, in the air 1, one side 0, in water 0, worst 24 cm at 2977,14006,-28
+LogTemp: Display: GENESIS GROUND actor CanopyHung: 1, in the air 1, one side 0, in water 0, worst 121 cm at 9165,9727,401
+LogTemp: Display: GENESIS GROUND actor GX_LakeHousePanes: 1, in the air 1, one side 0, in water 0, worst 15 cm at -71000,-48440,2215
+LogTemp: Display: GENESIS GROUND actor GX_ContainerRed: 1, in the air 1, one side 0, in water 0, worst 5 cm at -97747,39277,-842
+LogTemp: Display: GENESIS GROUND actor GX_Clay: 88, in the air 1, one side 0, in water 0, worst 6 cm at -7774,14528,-22
+LogTemp: Display: GENESIS GROUND actor GX_FilterLever: 1, in the air 1, one side 0, in water 0, worst 57 cm at -6100,-3202,119
+LogTemp: Display: GENESIS GROUND actor GX_IceCabinDoor: 1, in the air 1, one side 0, in water 0, worst 7 cm at -33653,-78550,7942
+LogTemp: Display: GENESIS GROUND actor GX_PlaneTail: 1, in the air 1, one side 0, in water 0, worst 27 cm at 90569,65835,4754
+LogTemp: Display: GENESIS GROUND actor portable_generator: 4, in the air 1, one side 0, in water 0, worst 24 cm at -5648,-3422,78
+LogTemp: Display: GENESIS GROUND actor GX_RelaySwitch: 1, in the air 1, one side 0, in water 0, worst 102 cm at -156369,133745,1790
+LogTemp: Display: GENESIS GROUND actor SM_Fern_C: 11, in the air 1, one side 0, in water 0, worst 23 cm at 7945,13178,15
+LogTemp: Display: GENESIS GROUND actor GX_WreckBow: 1, in the air 1, one side 0, in water 0, worst 13 cm at -99109,40316,-698
+LogTemp: Display: GENESIS GROUND actor GX_PlaneDoor: 1, in the air 1, one side 0, in water 0, worst 6 cm at 90938,66085,4686
+LogTemp: Display: GENESIS GROUND actor GX_Stairs: 1, in the air 1, one side 0, in water 0, worst 8 cm at 26141,31890,594
+LogTemp: Display: GENESIS GROUND actor GX_Sulfur: 9, in the air 1, one side 0, in water 0, worst 6 cm at 54020,-67128,2848
+LogTemp: Display: GENESIS GROUND shrub_02_c: 6901, in the air 0, one side 9, in water 0, worst 0 cm at 0,0,0
+LogTemp: Display: GENESIS GROUND GX_PineYoungA: 5524, in the air 0, one side 3, in water 0, worst 0 cm at 0,0,0
+LogTemp: Display: GENESIS GROUND SM_Fern_B: 16475, in the air 0, one side 2, in water 0, worst 0 cm at 0,0,0
+LogTemp: Display: GENESIS GROUND SM_FirSapling_A: 3980, in the air 0, one side 12, in water 0, worst 0 cm at 0,0,0
+LogTemp: Display: GENESIS GROUND SM_FirSapling_B: 6234, in the air 0, one side 46, in water 0, worst 0 cm at 0,0,0
+LogTemp: Display: GENESIS GROUND SM_FirSapling_C: 4262, in the air 0, one side 48, in water 0, worst 0 cm at 0,0,0
+LogTemp: Display: GENESIS GROUND GX_PineYoungB: 5224, in the air 0, one side 1, in water 0, worst 0 cm at 0,0,0
+LogTemp: Display: GENESIS GROUND GX_Tree_StonePine: 130, in the air 0, one side 33, in water 0, worst 0 cm at 0,0,0
+LogTemp: Display: GENESIS GROUND GX_SeaCliff3: 3, in the air 0, one side 1, in water 0, worst 0 cm at 0,0,0
+LogTemp: Display: GENESIS GROUND GX_SeaRock2: 41, in the air 0, one side 5, in water 0, worst 0 cm at 0,0,0
+LogTemp: Display: GENESIS GROUND GX_SeaRock1: 47, in the air 0, one side 1, in water 0, worst 0 cm at 0,0,0
+LogTemp: Display: GENESIS GROUND GX_Reeds3: 1964, in the air 0, one side 1, in water 0, worst 0 cm at 0,0,0
+LogTemp: Display: GENESIS GROUND TEST FAIL (1012434 measured, 2169 in the air)

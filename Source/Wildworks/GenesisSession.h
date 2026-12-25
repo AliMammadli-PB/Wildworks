@@ -160,6 +160,9 @@ public:
 	TArray<FVector,TInlineAllocator<3>> Edge; // where the edge's three points were last frame, as directions from the eye
 	float EdgeAt=0, BiteAt=0; // how far through the blow the edge was last frame, and where it bit
 	int32 SwingId=0; // every swing has its own number: one swing, one bite
+	int32 AxeWay=0; // which of the axe's blows it is (GenesisPose.cpp, HoldOf): 0 aslant over the shoulder, 1 steeply down, 2 level, 3 rising
+	void NextAxeWay();
+	FVector BladeFlat() const; // square to the flat of the axe as it goes in, in the world: how its mark slants
 	float Pull=0, Queued=0;
 	bool bHoldSpent=false,bWasWindow=false; // the button that is down was pressed in a window, or he has eaten since: it strikes again only after it was let go
 	bool bStruck=false, bSwished=false;

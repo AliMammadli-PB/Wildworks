@@ -19,8 +19,8 @@ PLACES = {'G': [('Kiln', -320, 361, 0), ('Bench', -130, 494, 180), ('Chest', 30,
                 ('Chest', -65, -520, 0), ('Chest', -445, -395, -90), ('Chest', -445, -285, -90), ('SaltRack', 30, 210, 0)]}
 # lights: model, x, y, height over that floor, turn. A torch looks along its +X from the wall, a hanging lamp hangs from its origin on the hooks of bighouse.py
 LIGHTS = {'G': [('WallTorch', 400, -80, 172, 180), ('WallTorch', -83, 60, 168, 0), ('WallTorch', -83, -345, 168, 0), ('HangLamp', 160, -90, 261, 0),
-                ('WallTorch', 53, 262, 168, 180), ('HangLamp', -160, 314, 261, 0), ('HangLamp', 230, 314, 261, 0), ('WallTorch', 400, 254, 172, 180), ('ClayLamp', 262, 362, 76, 200), ('HangLamp', -250, -205, 261, 0), ('ClayLamp', -372, -58, 54, 20)],
-          'U': [('HangLamp', 0, -230, 303, 0), ('HangLamp', 0, 180, 303, 0), ('ClayLamp', 44, 512, 76, 200), ('WallTorch', 95, 47, 165, 90), ('WallTorch', 100, 33, 165, -90), ('WallTorch', -196, 529, 150, -90), ('WallTorch', -200, -529, 150, 90)],
+                ('WallTorch', 53, 262, 168, 180), ('HangLamp', -160, 314, 261, 0), ('HangLamp', 230, 314, 261, 0), ('WallTorch', 400, 254, 172, 180), ('ClayLamp', 262, 362, 76, 200), ('HangLamp', -250, -205, 261, 0), ('ClayLamp', -372, -58, 54, 20), ('WallTorch', -97, -275, 168, 180), ('HangLamp', 335, 494, 261, 0)],
+          'U': [('HangLamp', 0, -230, 303, 0), ('HangLamp', 0, 180, 303, 0), ('ClayLamp', 44, 512, 76, 200), ('WallTorch', 95, 47, 165, 90), ('WallTorch', 100, 33, 165, -90), ('WallTorch', -196, 529, 150, -90), ('WallTorch', -200, -529, 150, 90), ('WallTorch', 196, 529, 150, -90), ('HangLamp', 0, 330, 303, 0)],
           'C': [('WallTorch', 306, -330, 165, 180), ('WallTorch', -246, 541, 175, -90), ('WallTorch', -466, -225, 175, 0), ('WallTorch', -20, -541, 175, 90), ('HangLamp', 100, 60, 275, 0), ('HangLamp', -250, 316, 275, 0)]}
 
 marks, BOXES = [], {}

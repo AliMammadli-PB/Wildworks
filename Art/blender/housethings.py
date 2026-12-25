@@ -19,8 +19,8 @@ PLACES = {'G': [('Kiln', -320, 361, 0), ('Bench', -130, 494, 180), ('Chest', 30,
                 ('Chest', -65, -520, 0), ('Chest', -445, -395, -90), ('Chest', -445, -285, -90), ('SaltRack', 30, 210, 0)]}
 # lights: model, x, y, height over that floor, turn. A torch looks along its +X from the wall, a hanging lamp hangs from its origin on the hooks of bighouse.py
 LIGHTS = {'G': [('WallTorch', 400, -80, 172, 180), ('WallTorch', -83, 60, 168, 0), ('WallTorch', -83, -345, 168, 0), ('HangLamp', 160, -90, 261, 0),
-                ('WallTorch', 53, 262, 168, 180), ('HangLamp', -160, 314, 261, 0), ('HangLamp', 230, 314, 261, 0), ('WallTorch', 400, 254, 172, 180), ('ClayLamp', 262, 362, 76, 200), ('HangLamp', -250, -205, 261, 0), ('ClayLamp', -372, -58, 54, 20)],
-          'U': [('HangLamp', 0, -230, 303, 0), ('HangLamp', 0, 180, 303, 0), ('ClayLamp', 44, 512, 76, 200), ('WallTorch', 95, 47, 165, 90), ('WallTorch', 100, 33, 165, -90)],
+                ('WallTorch', 53, 262, 168, 180), ('HangLamp', -160, 314, 261, 0), ('HangLamp', 230, 314, 261, 0), ('WallTorch', 400, 254, 172, 180), ('ClayLamp', 262, 362, 76, 200), ('HangLamp', -250, -205, 261, 0), ('ClayLamp', -372, -58, 54, 20), ('WallTorch', -97, -275, 168, 180), ('HangLamp', 335, 494, 261, 0)],
+          'U': [('HangLamp', 0, -230, 303, 0), ('HangLamp', 0, 180, 303, 0), ('ClayLamp', 44, 512, 76, 200), ('WallTorch', 95, 47, 165, 90), ('WallTorch', 100, 33, 165, -90), ('WallTorch', -196, 529, 150, -90), ('WallTorch', -200, -529, 150, 90), ('WallTorch', 196, 529, 150, -90), ('HangLamp', 0, 330, 303, 0)],
           'C': [('WallTorch', 306, -330, 165, 180), ('WallTorch', -246, 541, 175, -90), ('WallTorch', -466, -225, 175, 0), ('WallTorch', -20, -541, 175, 90), ('HangLamp', 100, 60, 275, 0), ('HangLamp', -250, 316, 275, 0)]}
 
 marks, BOXES = [], {}
@@ -142,7 +142,7 @@ def kilim2(v, u): # two borders round a dark field with one row of large diamond
     e = np.minimum(np.minimum(u, 1 - u) * 1.4, np.minimum(v, 1 - v)); d = np.abs((u * 3) % 1 - .5) * 2; f = np.abs(v - .5) * 2.6; m = np.floor((d + f) * 9) / 9; c = np.where(m < .3, 2, np.where(m < .55, 0, np.where(m < .8, 1, 4))); t = ((u * 40).astype(int) + (v * 28).astype(int)) % 2; c = np.where(e < .17, 1, c); c = np.where((e < .13) & (e > .08) & (t == 0), 3, c); c = np.where((e < .19) & (e > .17), 2, c); return np.where(e < .035, 0, c)
 def curtains(along, at, out, a, b, z0, z1): # linen on a rod before a window, each half drawn to its side and tied. at: the wall; out: the way into the room; a, b, z0, z1: the opening
     cloth = woven('Curtain', 64, 112, linen_, 5); put_ = lambda u, d, z: (at + out * d, u, z) if along else (u, at + out * d, z); zr = z1 + 9
-    pipe([put_(a - 15, 7, zr), put_((a + b) / 2, 7, zr - .8), put_(b + 15, 7, zr)], 1.3, peel(1), 9, (.4, 120), ends=cut_(), lumps=.06); [pipe([put_(u, -1, zr - 1), put_(u, 8.5, zr + 1.2)], 1., wood('Fresh'), 7, (.05, 200)) for u in (a - 11, b + 11)]
+    pipe([put_(a - 15, 7, zr), put_((a + b) / 2, 7, zr - .8), put_(b + 15, 7, zr)], 1.3, peel(1), 9, (.4, 120), ends=cut_(), lumps=.06); [hewn(put_(u, -1, zr - 2.4), put_(u, 9.5, zr - 1.6), 2.2, 2.2, (0, 0, 1), 'Fresh', wave=.1) for u in (a - 11, b + 11)]
     for s, e in ((1, a - 10), (-1, b + 10)):
         n, m = 40, 22; q = rnd(0, 9); L = zr - z0 + 7; P = []
         for j in range(m + 1):
@@ -186,7 +186,7 @@ def shelf(a, b, z, deep, wall, brackets=2, inset=.1): # a plank on hewn brackets
     a, b, w = Vector((*a, z)), Vector((*b, z)), Vector((*wall, 0)); n = (b - a).normalized(); board(a + w * deep / 2, b + w * deep / 2, deep, 3.6, (0, 0, 1), 'Fresh', .6, .2)
     for i in range(brackets): p = a.lerp(b, inset + (1 - 2 * inset) * i / max(1, brackets - 1)); board(p + w * 2 - Vector((0, 0, 28)), p + w * (deep * .86) - Vector((0, 0, 2.6)), 5, 4.6, n, 'Beam', .4, 0); board(p + w * 1.8 - Vector((0, 0, 32)), p + w * 1.8 - Vector((0, 0, 2)), 7, 3.6, w, 'Beam', .4, 0)
 def pegs(a, b, z, wall, n): # a rail with whittled pegs
-    a, b, w = Vector((*a, z)), Vector((*b, z)), Vector((*wall, 0)); board(a + w * 1.6, b + w * 1.6, 11, 3, w, 'Fresh', .5, .1); out = [a.lerp(b, (i + .5) / n) for i in range(n)]; [pipe([p + w * 2.6, p + w * 9 + Vector((0, 0, 1.6)), p + w * 14 + Vector((0, 0, 4))], lambda t: 1.5 - .3 * t, wood('Fresh'), 9, (.05, 200)) for p in out]; return [p + w * 11 + Vector((0, 0, 1)) for p in out]
+    a, b, w = Vector((*a, z)), Vector((*b, z)), Vector((*wall, 0)); board(a + w * 1.6, b + w * 1.6, 11, 3, w, 'Fresh', .5, .1); out = [a.lerp(b, (i + .5) / n) for i in range(n)]; [hewn(p + w * 2.6, p + w * 14 + Vector((0, 0, 3.6)), 2.7, 2.7, (0, 0, 1), 'Fresh', wave=.12) for p in out]; return [p + w * 11 + Vector((0, 0, 1)) for p in out]
 def seat(at, turn, W, D, H): # a bench of one thick board on four legs that go through it
     k = len(parts); [board((-W / 2 + rnd(-1, 1), s * D / 4, H - 2.4), (W / 2 + rnd(-1, 1), s * D / 4, H - 2.4), D / 2 - .5, 4.8, (0, 0, 1), 'Fresh', .9, .3) for s in (-1, 1)]
     for x in (-1, 1): board((x * (W / 2 - 16), -D / 2 + 1, H - 7), (x * (W / 2 - 16), D / 2 - 1, H - 7), 8, 4.4, (1, 0, 0), 'Beam', .5, 0); [leg((x * (W / 2 - 16), s * (D / 2 - 5), H - 5), (x * (W / 2 - 9), s * (D / 2 - 1), 0)) for s in (-1, 1)]
@@ -284,7 +284,7 @@ def f():
     [o.data.transform(Matrix.Translation(Vector((66.4, 372, 173)) * .01)) for o in parts[j:]]; thing('dartboard', (66.8, 372, 173), 90, 1.06, 4200)
     dart((71, 372 + 4, 173 + 9), 8); dart((71, 372 - 11, 173 + 2), -6); dart((71, 372 + 2, 173 - 5), 3)
     M('bookcase'); bookcase((122, 508), 0)
-    M('rocking chair'); thing('Rockingchair_01', (340, 470, -10), -42, 1.02, 7000); M('ukulele'); thing('Ukulele_01', (394, 226, 92), -90, 1.25, 5200); [pipe([(400, 226 + s * 3.4, 158), (389, 226 + s * 3.4, 160)], .9, wood('Fresh'), 7, (.05, 200)) for s in (-1, 1)]; M('bench'); thing('painted_wooden_bench', (375, 338, 0), -90, (1.05, 1., .88))
+    M('rocking chair'); thing('Rockingchair_01', (340, 470, -10), -42, 1.02, 7000); M('ukulele'); thing('Ukulele_01', (394, 226, 92), -90, 1.25, 5200); [hewn((400, 226 + s * 3.4, 158), (389, 226 + s * 3.4, 160), 1.8, 1.8, (0, 0, 1), 'Fresh', wave=.1) for s in (-1, 1)]; M('bench'); thing('painted_wooden_bench', (375, 338, 0), -90, (1.05, 1., .88))
     M('picture'); drawing('Wolf', (343, 530, 162), (0, -1), 60); M('picture'); drawing('Goat', (66.4, 262, 160), (1, 0), 52, False, 1.6)
     # ---- the upper floor: a desk under the window with the map of the island, portraits, stores where the roof is low
     T = 76.; k = len(parts); M('desk'); table((0, 492, 0), 0, 134, 62, 76); own('PaperMap', (-8, 493, T + .2), radians(94), .98); thing('seadogs_compass', (24, 482, T), -30, 1.3, 5200); thing('wooden_candlestick', (-54, 512, T), 0, 1., 1200); M('stool'); thing('wooden_stool_01', (4, 432, 0), 12, 1., 2600)

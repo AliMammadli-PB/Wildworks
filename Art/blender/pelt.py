@@ -1,0 +1,138 @@
+"""What makes an animal look alive close by, for beasts.py, hare.py and the deer: eyes that sit under lids, cupped ears, and fur of cards
+(a picture of many tapered hairs on a small bent leaf) that takes the colour of the coat it grows from. Places are in metres, facing -Y, as in the finished animal."""
+import bpy, numpy as np, cv2
+from math import sin, cos, tan, pi, radians
+from mathutils import Vector
+from mathutils.bvhtree import BVHTree
+from PIL import Image
+from pathlib import Path
+from scipy.spatial import cKDTree
+rng = np.random.default_rng(11)
+unit = lambda v: v / np.maximum(np.linalg.norm(v, axis=-1, keepdims=True), 1e-9)
+
+def noise(P, size, seed=0, n=24):  # soft uneven spots about `size` across, from -1 to 1
+    r = np.random.default_rng(seed); k = unit(r.normal(0, 1, (n, 3))) * r.uniform(.6, 1.6, (n, 1)) * 2 * pi / size; return np.clip(np.sin(P @ k.T + r.uniform(0, 2 * pi, n)).sum(1) / n ** .5 * .9, -1, 1)
+def mesh(name, V, F, uv=None, mat=None):
+    me = bpy.data.meshes.new(name); me.from_pydata([tuple(map(float, v)) for v in V], [], [tuple(map(int, f)) for f in F]); o = bpy.data.objects.new(name, me); bpy.context.scene.collection.objects.link(o)
+    l = me.uv_layers.new(name='UVMap')
+    if uv is not None: idx = np.empty(len(me.loops), int); me.loops.foreach_get('vertex_index', idx); l.data.foreach_set('uv', np.asarray(uv, np.float32)[idx].ravel())
+    if mat: me.materials.append(mat)
+    me.polygons.foreach_set('use_smooth', [True] * len(me.polygons)); return o
+def tree(o): me = o.data; return BVHTree.FromPolygons([v.co.copy() for v in me.vertices], [tuple(p.vertices) for p in me.polygons])
+
+# --- eyes --------------------------------------------------------------------------------------------------------------
+class Eye:
+    """One eye of a pair, given for the left side (+X). at: a point inside the head behind the eye; look: which way it looks; both as places in the world.
+    wide, up, low: half of the opening in degrees; tilt: how much the outer corner stands higher; gaze: where the pupil looks, when not straight out of the lids; reach: how far the lids run out over the face, in eyeballs."""
+    def __init__(s, bvh, at, look, r, wide=62, up=38, low=30, tilt=12, reach=2.1, sink=.66, gaze=None):
+        s.r, s.g = r, unit(np.array(look, float)); s.bvh = bvh; hit = bvh.ray_cast(Vector(at), Vector(s.g))[0]; assert hit is not None, 'no skin before the eye'
+        s.h = np.array(hit); b = np.array([0, 1., 0]); b = unit(b - s.g * (b @ s.g)); u = np.cross(b, s.g); u = u if u[2] > 0 else -u; t = radians(tilt); s.b, s.u = b * cos(t) + u * sin(t), u * cos(t) - b * sin(t)
+        s.c = s.h - s.g * r * sink; s.gaze = unit(np.array(gaze, float)) if gaze is not None else s.g; s.wide, s.up, s.low, s.reach = radians(wide), radians(up), radians(low), reach
+    def spot(s, a, b, k): d = s.g + s.b * tan(a) + s.u * tan(b); return s.c + unit(d) * s.r * k
+    def rim(s, t, k): q = sin(t); return s.wide * cos(t) * k, (s.up if q > 0 else -s.low) * abs(q) ** 1.35 * k
+    def skin(s, t, k):  # the face k of the way out to where the lids end
+        p = s.h + (s.b * cos(t) + s.u * sin(t) * .86) * s.r * s.reach * k; q = s.bvh.ray_cast(Vector(p + s.g * s.r * 3), Vector(-s.g), s.r * 7)[0]; return np.array(q) if q is not None else p - s.g * s.r * .3 * k
+    def inside(s, P, k=.8): d = P - s.h; return (np.hypot(d @ s.b, d @ s.u / .86) < s.r * s.reach * k) & (np.abs(d @ s.g) < s.r * 2.2)
+    def near(s, P): Q = np.abs(P[:, :1]) * [1, 0, 0] + P * [0, 1, 1]; return np.linalg.norm(Q - s.h, axis=1) / s.r   # how many eyeballs away, for both sides
+    def lids(s, side, coatmat, wet, n=36):  # rings from the wet edge out to the face
+        V = []; rings = 9
+        for k in range(rings):
+            for j in range(n):
+                t = 2 * pi * j / n; fold = .10 * max(0, sin(t)) * abs(sin(t))   # the upper lid is the thicker one
+                if k == 0: p = s.spot(*s.rim(t, .97), .95)
+                elif k == 1: p = s.spot(*s.rim(t, 1.), 1.07)
+                elif k == 2: p = s.spot(*s.rim(t, 1.07), 1.13 + fold * .6)
+                elif k == 3: p = s.spot(*s.rim(t, 1.2), 1.15 + fold)
+                else:
+                    out = (.62, .74, .87, 1., 1.16)[k - 4]; q = s.skin(t, out); w = (.42, .74, .93, 1, 1)[k - 4]; a, b = s.rim(t, 1.2 + .22 * (k - 3)); p = s.spot(min(a, 1.25) if a > 0 else max(a, -1.25), b, 1.12) * (1 - w) + q * w; p = p + s.g * s.r * (0, .0, .015, .02, -.10)[k - 4]
+                V.append(p)
+        F = [(k * n + j, k * n + (j + 1) % n, k * n + n + (j + 1) % n, k * n + n + j) for k in range(rings - 1) for j in range(n)]; V = np.array(V)
+        c = np.cross(V[F[n * 5][1]] - V[F[n * 5][0]], V[F[n * 5][3]] - V[F[n * 5][0]]); flip = c @ s.g < 0
+        if side < 0: V = V * [-1, 1, 1]; flip = not flip
+        if flip: F = [f[::-1] for f in F]
+        o = mesh('lids', V, F); far = np.cumsum([s.wide * s.r * .9] + [np.linalg.norm(V[(k + 1) * n:(k + 2) * n] - V[k * n:(k + 1) * n], axis=1).mean() for k in range(rings - 1)]); flat = np.array([(far[k] * cos(2 * pi * j / n), far[k] * sin(2 * pi * j / n) * side, 1.) for k in range(rings) for j in range(n)], np.float32); o.data.attributes.new('flat', 'FLOAT_VECTOR', 'POINT').data.foreach_set('vector', flat.ravel()); o.data.materials.append(coatmat); o.data.materials.append(wet); o.data.polygons.foreach_set('material_index', [1 if i < 2 * n else 0 for i in range(len(F))]); return o
+    def ball(s, side, mat, n=28, m=14):
+        g = s.gaze; b = unit(s.b - g * (s.b @ g)); u = np.cross(g, b); V, U = [s.c + g * s.r], [(.5, .5)]
+        for i in range(1, m):
+            a = i / (m - 1) * pi * .72
+            for j in range(n): t = 2 * pi * j / n; x, y = sin(a) * cos(t), sin(a) * sin(t); V.append(s.c + (b * x + u * y + g * cos(a)) * s.r); q = min(1, a / (pi / 2)); U.append((.5 + .49 * q * cos(t), .5 + .49 * q * sin(t)))
+        F = [(0, 1 + j, 1 + (j + 1) % n) for j in range(n)] + [(1 + (i - 1) * n + j, 1 + i * n + j, 1 + i * n + (j + 1) % n, 1 + (i - 1) * n + (j + 1) % n) for i in range(1, m - 1) for j in range(n)]; V = np.array(V)
+        flip = np.cross(V[1] - V[0], V[2] - V[0]) @ g < 0
+        if side < 0: V = V * [-1, 1, 1]; flip = not flip
+        return mesh('eye', V, [f[::-1] for f in F] if flip else F, U, mat)
+def iris(size=512, inner=(150, 104, 42), outer=(92, 58, 20), pupil=.30, edge=.66, slot=None, white=(60, 44, 34)):  # an eye as seen from ahead; the picture's middle is where it looks. slot: a lying pupil (deer, goat): how much wider than high
+    y, x = np.mgrid[0:size, 0:size] / (size - 1) * 2 - 1; r = np.hypot(x, y); t = np.arctan2(y, x); g = np.random.default_rng(3); rays = sum(g.uniform(.3, 1) * np.sin(t * k + g.uniform(0, 6)) for k in (17, 29, 41, 57, 83)) / 3; f = np.clip((r - pupil) / (edge - pupil), 0, 1)[..., None]
+    c = np.array(inner, float) * (1 - f) + np.array(outer, float) * f; c = c * (1 + .16 * rays[..., None] * (1 - f * .5)); c = c * (1 - .75 * np.clip((r - edge * .82) / (edge * .18), 0, 1))[..., None]; out = np.clip((r - edge) / .04, 0, 1)[..., None]; c = c * (1 - out) + np.array(white, float) * out
+    p = r / pupil if slot is None else np.maximum(np.hypot(x / (pupil * slot), y / pupil), np.abs(y) / pupil * .98); k = np.clip((1.06 - p) / .10, 0, 1)[..., None]; return np.clip(c * (1 - k) + 5 * k, 0, 255).astype(np.uint8)
+
+# --- ears --------------------------------------------------------------------------------------------------------------
+def ear(root, axis, face, high, width, side, form, wrap=(118, 46), thick=.0035, bend=.0, n=15, m=16):
+    """A cupped leaf with two skins. root: middle of its foot; axis: the way it stands; face: the way it opens; form(v): share of the width at height v; wrap: how far it closes at the foot and at the tip (degrees)."""
+    a = unit(np.array(axis, float)); f = np.array(face, float); f = unit(f - a * (f @ a)); s = np.cross(a, f); V, kind = [], []
+    for skin in (0, 1):   # inside, outside
+        for i in range(m):
+            v = -.12 + 1.12 * i / (m - 1); w = width / 2 * form(max(v, 0)); q = radians(wrap[0] + (wrap[1] - wrap[0]) * max(0, min(1, v * 1.25)) ** .7); r = w / max(sin(min(q, pi / 2)), .3)
+            for j in range(n):
+                u = -1 + 2 * j / (n - 1); h = q * u; out = thick * (1 - u ** 4) * (1 - .6 * max(v, 0)) * skin * 1.
+                V.append(np.array(root) + a * high * v + s * (r + out) * sin(h) - f * ((r + out) * cos(h) - r * cos(q)) + f * bend * max(v, 0) ** 2); kind.append((max(v, 0), u, skin))
+    F = [(k * m * n + i * n + j, k * m * n + i * n + j + 1, k * m * n + i * n + n + j + 1, k * m * n + i * n + n + j)[:: 1 if k else -1] for k in (0, 1) for i in range(m - 1) for j in range(n - 1)]; g = m * n
+    F += [(i * n, i * n + n, g + i * n + n, g + i * n) for i in range(m - 1)] + [(i * n + n - 1, g + i * n + n - 1, g + i * n + 2 * n - 1, i * n + 2 * n - 1) for i in range(m - 1)] + [(g - n + j, g - n + j + 1, 2 * g - n + j + 1, 2 * g - n + j) for j in range(n - 1)]
+    V = np.array(V); k = g + (m // 2) * n + n // 2; q = next(p for p in F if k in p); flip = np.cross(V[q[1]] - V[q[0]], V[q[2]] - V[q[0]]) @ -f < 0
+    if side < 0: V = V * [-1, 1, 1]; flip = not flip
+    o = mesh('ear', V, [p[::-1] for p in F] if flip else F); at = o.data.attributes.new('ear', 'FLOAT_VECTOR', 'POINT'); at.data.foreach_set('vector', np.array(kind, np.float32).ravel()); return o
+
+# --- fur of cards --------------------------------------------------------------------------------------------------------
+def spread(o, share):  # picture layout: each piece as large as its share says (per face), the lids as one round patch, then packed anew
+    me = o.data; n = len(me.loops); uv = np.empty(n * 2, np.float32); me.uv_layers[0].data.foreach_get('uv', uv); uv = uv.reshape(-1, 2); v = np.empty(n, int); me.loops.foreach_get('vertex_index', v); count = np.empty(len(me.polygons), int); me.polygons.foreach_get('loop_total', count); co = np.empty(len(me.vertices) * 3, np.float32); me.vertices.foreach_get('co', co); co = co.reshape(-1, 3)
+    me.calc_loop_triangles(); L = np.array([t.loops for t in me.loop_triangles]); a, b, c = (uv[L[:, k]] for k in range(3)); A, B, C = (co[v[L[:, k]]] for k in range(3)); d1, d2 = b - a, c - a; scale = (np.abs(d1[:, 0] * d2[:, 1] - d1[:, 1] * d2[:, 0]).sum() / np.linalg.norm(np.cross(B - A, C - A), axis=1).sum()) ** .5
+    if 'flat' in me.attributes: f = np.empty(len(me.vertices) * 3, np.float32); me.attributes['flat'].data.foreach_get('vector', f); f = f.reshape(-1, 3)[v]; on = f[:, 2] > .5; uv[on] = f[on, :2] * scale + np.sign(co[v[on], :1]) * 3
+    uv *= np.repeat(share, count)[:, None]; me.uv_layers[0].data.foreach_set('uv', uv.ravel()); bpy.context.view_layer.objects.active = o
+    bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.select_all(action='SELECT'); bpy.ops.uv.pack_islands(margin=.0015, rotate=False); bpy.ops.object.mode_set(mode='OBJECT')
+def ground(s, paint, size, near):  # the first layer of the coat's picture: one tone for a face, and every point by itself where near(P) says so
+    mid, nn = s.V[s.T].mean(1), s.N[s.T].mean(1); C = paint(mid, nn); base = np.zeros((size, size, 3), np.uint8); base[:] = np.median(C, 0); Q = np.stack([s.UV[..., 0], 1 - s.UV[..., 1]], -1) * size; fine = near(mid)
+    for q, c in zip(np.round(Q).astype(np.int32), C.tolist()): cv2.fillConvexPoly(base, q, c); cv2.polylines(base, [q], True, c, 5)
+    at, P, N = [], [], []
+    for t in np.flatnonzero(fine):
+        q = Q[t]; lo, hi = np.floor(q.min(0) - 2).astype(int), np.ceil(q.max(0) + 2).astype(int); x, y = (v.ravel() for v in np.meshgrid(np.arange(lo[0], hi[0] + 1), np.arange(lo[1], hi[1] + 1))); a, b, c = q; d = (b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1])
+        if abs(d) < 1e-6: continue
+        u = ((x + .5 - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (y + .5 - a[1])) / d; v = ((b[0] - a[0]) * (y + .5 - a[1]) - (x + .5 - a[0]) * (b[1] - a[1])) / d; e = 1.6 / max(1., abs(d) ** .5); k = (u > -e) & (v > -e) & (u + v < 1 + e) & (x >= 0) & (y >= 0) & (x < size) & (y < size); w = np.stack([1 - u - v, u, v], 1)[k]; at.append(np.stack([y[k], x[k]], 1)); P.append(w @ s.V[s.T[t]]); N.append(w @ s.N[s.T[t]])
+    if at: at, P, N = np.concatenate(at), np.concatenate(P), np.concatenate(N); base[at[:, 0], at[:, 1]] = np.clip(paint(P, unit(N)), 0, 255)
+    return base
+class Fur:
+    TONES, ROWS, W, H = 16, 2, 128, 512
+    def __init__(s, name, hairs=30, dark=.55, tip=.62, wide=1.): s.name, s.hairs, s.dark, s.tip, s.wide, s.jobs = name, hairs, dark, tip, wide, []
+    def grow(s, skin, count, length, weight, colour, flow, width=.012, lift=.30, droop=.25, roll=.6, steps=2, row=None, own=.15):
+        """count leaves on a Skin; length(P), weight per triangle, colour(P, N) as in the coat, flow(P, N): which way it lies. lift: how far the tip stands off (share of the length); droop: how much of that it loses again; own: how much a leaf is lit by its own lie and not the skin's"""
+        t, q = skin.spots(count, weight); P, N = skin.at(skin.V, t, q), unit(skin.at(skin.N, t, q)); L = length(P) * rng.uniform(.7, 1.2, count); D = flow(P, N) + rng.normal(0, .10, (count, 3)); D = unit(D - N * (D * N).sum(1, keepdims=True))
+        S = np.cross(D, N); a = rng.normal(0, roll, count)[:, None]; S = S * np.cos(a) + N * np.sin(a); S *= (np.minimum(width, L * .55) * rng.uniform(.75, 1.25, count))[:, None] / 2; up = (lift * rng.uniform(.5, 1.5, count) * L)[:, None]; rows = []
+        for i in range(steps + 1): k = i / steps; rows.append(P - N * .0015 + D * (L * k)[:, None] + N * up * (k - droop * k * k) - np.array([0, 0, 1.]) * (L * np.clip(L - .04, 0, .1) * 1.6 * k * k)[:, None])
+        s.jobs.append((skin, t, q, P, N, S, np.stack(rows, 1), np.clip(colour(P, N) * rng.normal(1, .07, (count, 1)), 0, 255), rng.integers(0, s.ROWS, count) if row is None else np.full(count, row), own))
+    def picture(s, tones):  # every tone in its own column: a bundle of hairs, root below
+        k = 2; W, H = s.W * k, s.H * k; big = np.zeros((s.ROWS * s.H, s.TONES * s.W, 4), np.uint8)
+        for c, tone in enumerate(tones):
+            for r in range(s.ROWS):
+                col = np.zeros((H, W, 3), np.uint8); col[:] = np.clip(tone * .8, 0, 255); alpha = np.zeros((H, W), np.uint8); tips = rng.uniform(.2, .8, 5) * W
+                for i in range(s.hairs * 2):
+                    first = i < s.hairs; x0 = rng.uniform(.10, .90) * W; g = tips[rng.integers(0, 5)]; high = rng.uniform(.45, .98) if first else rng.uniform(.25, .7); x1 = x0 + (g - x0) * rng.uniform(.2, .8) + rng.normal(0, .05) * W; x1 = np.clip(x1, .06 * W, .94 * W); bow = rng.normal(0, .05) * W; shade = rng.normal(1, .16) * (1. if first else .82); wide = rng.uniform(2., 3.8) * s.wide * k / 2; n = 14; old = None
+                    for j in range(n + 1):
+                        v = j / n; p = (x0 + (x1 - x0) * v ** 1.3 + bow * sin(pi * v), H - 1 - v * high * H)
+                        if old: light = (s.dark + (1.06 - s.dark) * min(1, v / .25)) * (1 if v < .72 else 1 - (1 - s.tip) * (v - .72) / .28); z = tuple(float(q) for q in np.clip(tone * shade * light, 0, 255)); a, b = (tuple(int(round(e * 16)) for e in q) for q in (old, p)); w = max(1, int(round(wide * (1 - v ** 2.2 * .85)))); cv2.line(col, a, b, z, w, cv2.LINE_AA, 4); cv2.line(alpha, a, b, 255, w, cv2.LINE_AA, 4)
+                        old = p
+                alpha[:, :6] = alpha[:, -6:] = 0; big[r * s.H:(r + 1) * s.H, c * s.W:(c + 1) * s.W] = np.dstack([cv2.resize(col, (s.W, s.H), interpolation=cv2.INTER_AREA), cv2.resize(alpha, (s.W, s.H), interpolation=cv2.INTER_AREA)])
+        return big
+    def done(s):  # all leaves as one mesh, both faces drawn, lit as the skin below them; returns (object, material)
+        col = np.concatenate([j[7] for j in s.jobs]); pick = col[rng.choice(len(col), min(len(col), 6000), replace=False)].astype(np.float32); _, _, tones = cv2.kmeans(pick, s.TONES, None, (cv2.TERM_CRITERIA_EPS + cv2.TERM_CRITERIA_MAX_ITER, 40, .5), 2, cv2.KMEANS_PP_CENTERS); near = cKDTree(tones).query(col)[1]
+        p = Path('/tmp/animals'); p.mkdir(exist_ok=True); p /= s.name + 'Fur.png'; Image.fromarray(s.picture(tones)).save(p); img = bpy.data.images.load(str(p)); img.pack(); m = bpy.data.materials.new(s.name + 'Fur'); m.use_nodes = True; nt = m.node_tree; b = nt.nodes['Principled BSDF']; b.inputs['Roughness'].default_value = .72; b.inputs['Specular IOR Level'].default_value = .22
+        t = nt.nodes.new('ShaderNodeTexImage'); t.image = img; g = nt.nodes.new('ShaderNodeMath'); g.operation = 'GREATER_THAN'; g.inputs[1].default_value = .42; nt.links.new(t.outputs[0], b.inputs['Base Color']); nt.links.new(t.outputs[1], g.inputs[0]); nt.links.new(g.outputs[0], b.inputs['Alpha']); m.use_backface_culling = True
+        V, F, NN, UV, W = [], [], [], [], []; base = 0; i0 = 0; names = s.jobs[0][0].names
+        for skin, t_, q, P, N, S, R, c, row, own in s.jobs:
+            n, m_ = len(P), R.shape[1]; k = np.linspace(0, 1, m_); tone = near[i0:i0 + n]; i0 += n; taper = 1 - .25 * k
+            v = np.stack([R - S[:, None] * taper[None, :, None], R + S[:, None] * taper[None, :, None]], 2).reshape(n, -1, 3); u0 = (tone + .03) / s.TONES; u1 = (tone + .97) / s.TONES; swap = rng.random(n) < .5; u0, u1 = np.where(swap, u1, u0), np.where(swap, u0, u1); v0 = 1 - (row + 1) / s.ROWS + .002; hh = 1 / s.ROWS - .004
+            uv = np.stack([np.stack([np.repeat(u0[:, None], m_, 1), np.repeat(u1[:, None], m_, 1)], 2), np.repeat((v0[:, None] + hh * k)[:, :, None], 2, 2)], -1).reshape(n, -1, 2); a = np.array([[2 * j, 2 * j + 1, 2 * j + 3, 2 * j + 2] for j in range(m_ - 1)]); f = (np.arange(n)[:, None, None] * 2 * m_ + a).reshape(-1, 4) + base
+            total = n * 2 * m_; V += [v.reshape(-1, 3), v.reshape(-1, 3)]; UV += [uv.reshape(-1, 2)] * 2; F += [f, f[:, ::-1] + total]; G = unit(np.cross(S, R[:, -1] - R[:, 0])); G *= np.sign((G * N).sum(1, keepdims=True) + 1e-9); first = np.sign((np.cross(v[:, 1] - v[:, 0], v[:, 3] - v[:, 0]) * G).sum(1, keepdims=True)); NN += [np.repeat(unit(N * (1 - own) + G * own * first), 2 * m_, 0), np.repeat(unit(N * (1 - own) - G * own * first), 2 * m_, 0)]; w = np.repeat(skin.at(skin.W, t_, q), 2 * m_, 0); W += [w, w]; base += 2 * total
+        V, F, NN, UV, W = map(np.concatenate, (V, F, NN, UV, W)); o = mesh('fur', V, F, UV, m); o.data.normals_split_custom_set_from_vertices([tuple(x) for x in NN.tolist()])
+        W[W < .03] = 0; W /= np.maximum(W.sum(1, keepdims=True), 1e-6)
+        for j, g_ in enumerate(names):
+            vg = o.vertex_groups.new(name=g_); on = np.flatnonzero(W[:, j]); val = np.round(W[on, j], 2)
+            for x in np.unique(val): vg.add(on[val == x].tolist(), float(x), 'REPLACE')
+        return o, m

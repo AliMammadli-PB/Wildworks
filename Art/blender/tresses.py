@@ -24,6 +24,11 @@ class File:   # a .glb that is only added to
     def put(s, A, like, target=34962): A = np.asarray(A); a = {'bufferView': s.view(A.tobytes(), target), 'componentType': like, 'count': len(A), 'type': {1: 'SCALAR', 2: 'VEC2', 3: 'VEC3', 4: 'VEC4'}[A.shape[1]]}; s.j['accessors'].append(a); return len(s.j['accessors']) - 1
     def part(s, word): m = s.j['materials']; return next(p for p in s.j['meshes'][0]['primitives'] if m[p['material']]['name'].endswith(word))
     def picture(s, name): i = next(i for i in s.j['images'] if i['name'].endswith(name)); v = s.j['bufferViews'][i['bufferView']]; o = v.get('byteOffset', 0); return Image.open(io.BytesIO(bytes(s.b[o:o + v['byteLength']]))), i
+    def paint(s, name, im): _, i = s.picture(name); q = io.BytesIO(); Image.fromarray(im).save(q, 'PNG'); i['bufferView'] = s.view(q.getvalue()); i['mimeType'] = 'image/png'
+    def rough(s, zones):   # the head's roughness anew; zones(X, Y, colour): pairs of a mask and the value from 0 to 1
+        im = np.asarray(s.picture('_head_R')[0].convert('RGB')).copy(); c = np.asarray(s.picture('_head_C')[0].convert('RGB').resize(im.shape[1::-1])).astype(float); Y, X = (np.mgrid[:im.shape[0], :im.shape[1]] + .5) / im.shape[0]
+        for m, v in zones(X, Y, c): m = cv2.GaussianBlur(m.astype(np.float32), (0, 0), 1.5); im[..., 1] = im[..., 1] * (1 - m) + 255 * v * m
+        s.paint('_head_R', im)
     def save(s, path):   # packed anew, without what nothing points to any more
         old, s.b = s.b, bytearray()
         for v in s.j['bufferViews']: o = v.get('byteOffset', 0); d = old[o:o + v['byteLength']]; s.b += b'\0' * (-len(s.b) % 4); v['byteOffset'] = len(s.b); s.b += d
@@ -48,7 +53,7 @@ class Groom:
     def __init__(s, scalp): s.s, s.out = scalp, []
     def strands(s, roots, length, flow, height, width, segs=5, clump=None, pull=.5, wave=(.0, .03), row=None, over=.010, flick=.35, roll=.25, stray=.12, tuck=.55, least=.5, wild=.26, facet=1., foot=.8):
         """Strips from the roots. length(P), height(P), width(P): metres; flow(P, N): the way hair lies there; clump: points whose own line draws the strips near it, wild: how much these lines differ; wave: how far and how long it swings; over: how far past the hairline it may reach; tuck: how much of its height the tip gives back, flick: how much that differs; least: a strip that the hairline would cut to less of its length than this is left out; facet: how much the strips differ in the light they catch, foot: how broad a strip begins"""
-        S = s.s; P0 = S.P[roots]; n = len(P0); L = length(P0) * rng.uniform(.75, 1.15, n)
+        S = s.s; P0 = S.P[roots]; n = len(P0); stray = stray(P0) if callable(stray) else stray; L = length(P0) * rng.uniform(.75, 1.15, n)
         if clump is None: c = None; phase = rng.uniform(0, 2 * pi, n); turn = rng.normal(0, stray, n)
         else: C0 = S.P[clump]; c = cKDTree(C0).query(P0)[1]; q = rng.uniform(0, 2 * pi, len(C0)); a = rng.normal(0, wild, len(C0)); phase = q[c] + rng.normal(0, .4, n); turn = a[c] + rng.normal(0, stray, n)
         def walk(P, L, phase, turn, fine=12):  # along the head, each step set back on it; also how far it has gone past the hairline
@@ -62,7 +67,7 @@ class Groom:
         for _ in range(2 if segs < 7 else 9): path[:, 1:-1] = path[:, 1:-1] * .5 + (path[:, 2:] + path[:, :-2]) * .25   # no sharp bends
         flat, N, _ = S.at(path.reshape(-1, 3), 24); path, N = flat.reshape(n, -1, 3), N.reshape(n, -1, 3)
         for _ in range(6): N[:, 1:-1] = N[:, 1:-1] * .5 + (N[:, 2:] + N[:, :-2]) * .25   # the head has facets, the hair over it has none
-        N = unit(N); H = height(P0) * rng.uniform(.65, 1.25, n); rise = (1 - np.clip(1 - k / .55, 0, 1) ** 2)[None] * (1 + (flick * rng.normal(0, 1., n) - tuck)[:, None] * (np.clip(k / .55 - 1, 0, 1)[None] / .82) ** 1.8); R = path + N * (H[:, None] * rise - .0012 * (1 - k)[None])[..., None]
+        N = unit(N); H = height(P0) * rng.uniform(.65, 1.25, n); bob = flick(P0) if callable(flick) else flick; rise = (1 - np.clip(1 - k / .55, 0, 1) ** 2)[None] * (1 + (bob * rng.normal(0, 1., n) - tuck)[:, None] * (np.clip(k / .55 - 1, 0, 1)[None] / .82) ** 1.8); R = path + N * (H[:, None] * rise - .0012 * (1 - k)[None])[..., None]
         for _ in range(0 if segs < 7 else 3): R[:, 1:-1] = R[:, 1:-1] * .5 + (R[:, 2:] + R[:, :-2]) * .25
         T = unit(np.gradient(R, axis=1)); B = unit(np.cross(T, N)); r = rng.normal(0, roll, n)[:, None, None]; B = B * np.cos(r) + N * np.sin(r); w = (width(P0) if callable(width) else np.full(n, width)) * rng.uniform(.6, 1.35, n); half = w[:, None] / 2 * np.interp(k, [0, .3, 1], [foot, 1, .82])[None]; G = unit(np.cross(B, T)); G *= np.sign((G * N).sum(-1, keepdims=True) + 1e-9)
         s.out.append(dict(R=R, B=B, half=half, N=unit(N * .8 + G * .35 + B * rng.normal(0, .42 * facet, n)[:, None, None] + T * (.22 * (.5 - k)[None] + rng.normal(0, .20 * facet, n)[:, None])[..., None]), G=G, C=S.C[roots], root=roots, row=rng.integers(0, s.ROWS, n) if row is None else np.full(n, row), H=H)); return s
@@ -86,10 +91,10 @@ class Groom:
                         old = p
                 alpha[:, :8] = alpha[:, -8:] = 0; big[r * s.H:(r + 1) * s.H, c * s.W:(c + 1) * s.W] = np.dstack([cv2.resize(col, (s.W, s.H), interpolation=cv2.INTER_AREA), cv2.resize(alpha, (s.W, s.H), interpolation=cv2.INTER_AREA)])
         return big
-    def gather(s, tones):  # all strips as one mesh. Low strips take the darker tones: light does not reach them
+    def gather(s, tones, even=0.):  # even: how much the painted light and shade under the strips is left out, from 0 to 1. all strips as one mesh. Low strips take the darker tones: light does not reach them
         S = s.s; V, N, UV, F, RT, base = [], [], [], [], [], 0; lum = tones @ (.3, .59, .11)
         for g in s.out:
-            n, m = g['R'].shape[:2]; k = np.linspace(0, 1, m); want = np.minimum(g['C'] @ (.3, .59, .11) * 1.3, np.quantile(lum, .75)) * rng.normal(1, .12, n) * (.80 + .30 * np.argsort(np.argsort(g['H'])) / n); t = np.abs(want[:, None] - lum[None]).argmin(1); half = s.COLS // 2; col = np.where(g['row'] == 0, t + half * rng.integers(0, 2, n), np.where(g['row'] == 1, t, t + half)); g['row'] = np.minimum(g['row'], 1); u0, u1 = (col + .04) / s.COLS, (col + .96) / s.COLS; swap = rng.random(n) < .5; u0, u1 = np.where(swap, u1, u0), np.where(swap, u0, u1); v1 = (g['row'] + 1) / s.ROWS - .002; v = v1[:, None] - (1 / s.ROWS - .004) * k
+            n, m = g['R'].shape[:2]; k = np.linspace(0, 1, m); want = g['C'] @ (.3, .59, .11); want = np.minimum((want + (np.quantile(S.C[S.on > .9] @ (.3, .59, .11), .6) - want) * even) * 1.3, np.quantile(lum, .75)) * rng.normal(1, .12, n) * (.80 + .22 * even + (.30 - .20 * even) * np.argsort(np.argsort(g['H'])) / n); t = np.abs(want[:, None] - lum[None]).argmin(1); half = s.COLS // 2; col = np.where(g['row'] == 0, t + half * rng.integers(0, 2, n), np.where(g['row'] == 1, t, t + half)); g['row'] = np.minimum(g['row'], 1); u0, u1 = (col + .04) / s.COLS, (col + .96) / s.COLS; swap = rng.random(n) < .5; u0, u1 = np.where(swap, u1, u0), np.where(swap, u0, u1); v1 = (g['row'] + 1) / s.ROWS - .002; v = v1[:, None] - (1 / s.ROWS - .004) * k
             a, b = (g['R'] + q * g['B'] * g['half'][..., None] for q in (-1, 1)); X = np.stack([a, b], 2).reshape(-1, 3); q = np.arange(m - 1)[:, None] * 2 + np.array([0, 1, 3, 2]); f = (np.arange(n)[:, None, None] * 2 * m + q).reshape(-1, 4) + base; c = np.cross(X[f[:, 1] - base] - X[f[:, 0] - base], X[f[:, 2] - base] - X[f[:, 0] - base]); turn = (c * np.repeat(g['G'][:, :-1].reshape(-1, 3), 1, 0)).sum(1) < 0; f[turn] = f[turn][:, ::-1]
             V.append(X); N.append(np.repeat(g['N'].reshape(-1, 3), 2, 0)); UV.append(np.stack([np.stack([np.repeat(u0[:, None], m, 1), np.repeat(u1[:, None], m, 1)], 2), np.repeat(v[:, :, None], 2, 2)], -1).reshape(-1, 2)); F.append(f); RT.append(np.repeat(g['root'], 2 * m)); base += len(X)
         V, N, UV, F, RT = map(np.concatenate, (V, N, UV, F, RT)); F = np.concatenate([F[:, [0, 1, 2]], F[:, [0, 2, 3]]]); return V, unit(N), UV, F, RT
@@ -147,18 +152,19 @@ def mate(f):
     rounder(f, ('_body', '_head', '_Jacket'), lambda P: (P[:, 2] > 1.38) & (np.abs(P[:, 0]) < .27))
     lum = lambda s: s.C @ (.3, .59, .11); x = lambda s: s.uv[:, 0] % 1; y = lambda s: s.uv[:, 1] % 1
     S = Scalp(f, lambda s: (lum(s) < 88) & ~((np.abs(x(s) - .5) < .145) & (y(s) > .165)) & ~((np.abs(x(s) - .5) < .26) & (y(s) > .335)) & (y(s) < .47) & (s.P[:, 2] > 1.60)); g = Groom(S); crown = np.array([-.010, .072, 1.772])
-    top = lambda P: step(P[:, 2], 1.705, 1.765); front = lambda P: step(P[:, 1], .0, -.075) * top(P); nape = lambda P: step(P[:, 2], 1.675, 1.635)
+    top = lambda P: step(P[:, 2], 1.705, 1.765) * (.06 + .94 * step(S.N[S.near.query(P)[1], 2], .15, .60)); front = lambda P: step(P[:, 1], .0, -.075) * top(P); nape = lambda P: step(P[:, 2], 1.675, 1.635)
     def flow(P, N):
         d = unit(P - crown); d = d - N * (d * N).sum(1, keepdims=True); r = np.linalg.norm(P - crown, axis=1); a = .75 * np.exp(-(r / .045) ** 2); d = unit(d); d = d * np.cos(a)[:, None] + np.cross(N, d) * np.sin(a)[:, None]; d = unit(d) + np.array([1., 0, 0]) * (top(P) * (.6 * step(P[:, 1], .05, -.03) + .30 * step(P[:, 1], -.04, -.09)))[:, None] + np.array([0, 0, -.75]) * (1 - top(P))[:, None] + np.array([0, .30, 0]) * (nape(P) + .6 * step(np.abs(P[:, 0]), .06, .08) * step(P[:, 2], 1.72, 1.68))[:, None]
         t = .42 * noise(P, .07, 4); d = unit(d); return d * np.cos(t)[:, None] + np.cross(N, d) * np.sin(t)[:, None]
-    length = lambda P: .027 + .032 * top(P) + .006 * front(P) - .006 * nape(P); height = lambda P: (.0042 + .0085 * top(P) + .0055 * front(P)) * (.40 + .60 * step(S.inward(P), .0, .022)); over = lambda P: .004 + .011 * front(P); c = S.scatter(lambda P: .014 + .006 * top(P))
+    length = lambda P: .019 + .038 * top(P) + .006 * front(P) - .002 * nape(P); calm = lambda v: lambda P: v * (.22 + .78 * top(P)); height = lambda P: (.0026 + .0095 * top(P) + .0055 * front(P)) * (.40 + .60 * step(S.inward(P), .0, .022)); over = lambda P: .004 + .011 * front(P); c = S.scatter(lambda P: .014 + .006 * top(P))
     g.strands(S.scatter(.0095, least=.45, thin=.004), lambda P: length(P) * .62, flow, lambda P: height(P) * .38, .011, 3, None, over=over, roll=.15, flick=.1, least=.3)     # the low layer: closes the scalp
-    g.strands(S.scatter(.0078, thin=.009), length, flow, lambda P: height(P) * .75, lambda P: .0078 + .0012 * top(P) - .0035 * front(P), 8, c, .40, (.14, .06), over=over)                           # the locks
-    g.strands(S.scatter(.0082, thin=.014), lambda P: length(P) * 1.05, flow, lambda P: height(P) * 1.18, lambda P: .0050 + .0006 * top(P) - .0014 * front(P), 9, c, .50, (.16, .06), over=over, flick=.5, tuck=.35)     # the outline
-    g.strands(S.scatter(.0170), lambda P: length(P) * .95, flow, lambda P: height(P) * 1.35, .0046, 9, None, 0, (.18, .06), row=1, over=over, flick=.6, stray=.35, tuck=0)  # loose ones
+    g.strands(S.scatter(.0078, thin=.009), length, flow, lambda P: height(P) * .75, lambda P: .0062 + .0010 * top(P) - .0028 * front(P), 8, c, .40, (.14, .06), over=over, flick=calm(.35))                           # the locks
+    g.strands(S.scatter(.0082, thin=.014), lambda P: length(P) * 1.05, flow, lambda P: height(P) * 1.18, lambda P: .0040 + .0004 * top(P) - .0008 * front(P), 9, c, .50, (.16, .06), over=over, flick=calm(.5), tuck=.35)     # the outline
+    fine = S.scatter(.0072); fine = fine[top(S.P[fine]) > .25]; g.strands(fine, length, flow, lambda P: height(P) * 1.22, .0030, 9, c, .35, (.18, .06), row=1, over=over, flick=.5, stray=.22, tuck=.25)   # thin locks over the broad ones
+    g.strands(S.scatter(.0170), lambda P: length(P) * .95, flow, lambda P: height(P) * 1.35, .0036, 9, None, 0, (.18, .06), row=1, over=over, flick=calm(.6), stray=calm(.35), tuck=0)  # loose ones
     rim = S.scatter(.0050, least=.45); rim = rim[S.on[rim] < .9]; g.strands(rim, lambda P: .013 + .013 * front(P), flow, lambda P: .0020 + .0050 * front(P), .0048, 4, None, 0, (.2, .04), row=1, over=lambda P: over(P) * 1.1, flick=.45, stray=.30, tuck=.25, least=.6)     # the hairline: narrow and thin
     rim = S.scatter(.0036, least=.22); rim = rim[S.on[rim] < .85]; g.strands(rim, lambda P: .011 + .011 * front(P), flow, lambda P: .0014 + .0030 * front(P), .0065, 3, None, 0, (.25, .04), row=2, over=lambda P: over(P) * 1.3, flick=.5, stray=.45, tuck=.2, least=.5)     # and single short hairs before it
-    t = tones_of(S); add(f, [(S, g.gather(t))], g.picture(t), 'GX_Mate', 'm027')
+    t = tones_of(S); add(f, [(S, g.gather(t, .75))], g.picture(t), 'GX_Mate', 'm027')
 
 # --- Nigar: combed back into a tail ---------------------------------------------------------------------------------------------------
 def nigar(f):
@@ -170,8 +176,9 @@ def nigar(f):
     g.strands(S.scatter(.0105, least=.45, thin=.004), long(.060), flow, lambda P: high(P) * .5, .010, 4, None, over=no, roll=.08, flick=.1, tuck=.4, stray=.03, facet=.3, foot=.4)
     g.strands(S.scatter(.0090, least=.42, thin=.010), long(.100), flow, high, .0085, 6, c, .15, (.03, .10), over=no, roll=.09, flick=.2, tuck=.5, stray=.03, wild=.04, facet=.3, foot=.3)
     g.strands(S.scatter(.0100, least=.42, thin=.014), long(.090), flow, lambda P: high(P) * 1.35, .0058, 6, c, .20, (.04, .09), row=1, over=no, roll=.12, flick=.3, tuck=.5, stray=.05, wild=.05, facet=.35, foot=.3)
-    far = lambda q: q[away(S.P[q]) > .05]; rim = far(S.scatter(.0030, least=.36)); rim = rim[S.inward(S.P[rim]) < .013]; g.strands(rim, lambda P: .042 + 0 * P[:, 0], flow, lambda P: .0014 + 0 * P[:, 0], .0052, 5, None, 0, (.08, .04), row=1, over=no, roll=.08, flick=.3, tuck=.4, stray=.08, facet=.25)   # the hairline
-    rim = far(S.scatter(.0034, least=.10)); rim = rim[S.on[rim] < .85]; g.strands(rim, lambda P: .017 + 0 * P[:, 0], flow, lambda P: .0011 + 0 * P[:, 0], .0070, 3, None, 0, (.22, .03), row=2, over=no, roll=.12, flick=.6, tuck=.3, stray=.26, facet=.3)   # baby hairs before it, at the brow, the temples and the nape
+    far = lambda q: q[away(S.P[q]) > .05]; rim = far(S.scatter(.0027, least=.14)); rim = rim[S.inward(S.P[rim]) < .013]; g.strands(rim, lambda P: .042 + 0 * P[:, 0], flow, lambda P: .0014 + 0 * P[:, 0], .0052, 5, None, 0, (.08, .04), row=1, over=no, roll=.08, flick=.3, tuck=.4, stray=.08, facet=.25)   # the hairline
+    f.rough(lambda X, Y, c: [((c @ (.3, .59, .11) < 96) & (Y < .47) & ~((np.abs(X - .5) < .15) & (Y > .19)), 1.)])
+    rim = far(S.scatter(.0026, least=.05)); rim = rim[S.on[rim] < .85]; g.strands(rim, lambda P: .016 + 0 * P[:, 0], flow, lambda P: .0014 + 0 * P[:, 0], .0062, 3, None, 0, (.22, .03), row=2, over=no, roll=.12, flick=.8, tuck=.2, stray=.42, facet=.3)   # baby hairs before it, at the brow, the temples and the nape
     fly = S.scatter(.030); g.strands(fly, long(.060), flow, lambda P: .0052 + 0 * P[:, 0], .004, 6, None, 0, (.30, .05), row=1, over=no, flick=.8, tuck=.1, stray=.22, facet=.25, roll=.1)   # single hairs that came loose
     # the tail: the same hair, hanging from the tie
     Q = Scalp(f, lambda s: np.linalg.norm(s.P - tie, axis=1) > .014, 60000, lambda x, y: (x > .45) & (y > .58)); Q.on[(Q.P[:, 1] < tie[1] - .002)] = 0; h = Groom(Q); h.H = 1024
@@ -193,9 +200,13 @@ def rauf(f):
     g.strands(deep(S.scatter(.0055, least=.45), .006), one(.014), flow, one(.0016), slim(.007), 3, None, over=same(.0015), roll=.12, flick=.1, least=.6)
     g.strands(deep(S.scatter(.0052, thin=.005), .009), one(.019), flow, one(.0030), slim(.0062), 4, c, .4, (.12, .04), over=same(.0025), flick=.4, tuck=.45, least=.7)
     g.strands(deep(S.scatter(.0072, thin=.008), .010), one(.020), flow, one(.0042), slim(.0048), 4, c, .4, (.2, .04), row=1, over=same(.003), flick=.7, tuck=.3, stray=.2, least=.7)
-    rim = S.scatter(.0034, least=.40); rim = rim[S.on[rim] < .9]; g.strands(rim, one(.009), flow, one(.0011), .0034, 3, None, 0, (.1, .03), row=1, over=same(.003), roll=.1, flick=.3, stray=.2, tuck=.3, least=.6)
-    fine = S.scatter(.0024, least=.35); fine = fine[burn(fine)]; g.strands(fine, one(.010), flow, one(.0010), .0040, 3, None, 0, (.12, .03), row=2, over=same(.003), roll=.1, flick=.4, stray=.22, tuck=.3, least=.5)   # the sideburn: short single hairs, dense
-    rim = S.scatter(.0026, least=.12); rim = rim[S.on[rim] < .9]; g.strands(rim, one(.010), flow, one(.0008), .0050, 2, None, 0, (.1, .03), row=2, over=same(.006), roll=.1, flick=.3, stray=.30, tuck=.3, least=.5)
-    t = tones_of(S, gain=1.15); add(f, [(S, g.gather(t))], g.picture(t), 'GX_Rauf', 'm022')
-WHO = {'GX_Mate': mate, 'GX_NigarAfloat': nigar, 'GX_RaufAfloat': rauf}
+    rim = S.scatter(.0034, least=.40); rim = rim[(S.on[rim] < .9) & ~burn(rim)]; g.strands(rim, one(.009), flow, one(.0011), .0034, 3, None, 0, (.1, .03), row=1, over=same(.003), roll=.1, flick=.3, stray=.2, tuck=.3, least=.6)
+    fine = S.scatter(.0021, least=.30); fine = fine[burn(fine)]; g.strands(fine, same(.0085), flow, same(.0010), .0045, 4, None, 0, (.10, .03), row=2, over=same(.0025), roll=.05, flick=.15, stray=.16, tuck=.1, least=.5, facet=.2)   # the sideburn: short single hairs, dense
+    rim = S.scatter(.0026, least=.12); rim = rim[(S.on[rim] < .9) & ~burn(rim)]; g.strands(rim, one(.010), flow, one(.0008), .0050, 2, None, 0, (.1, .03), row=2, over=same(.006), roll=.1, flick=.3, stray=.30, tuck=.3, least=.5)
+    B = Scalp(f, lambda s: (s.C @ (.3, .59, .11) < 78) & (x(s) < .10) & (y(s) > .375) & (y(s) < .56) & ~((x(s) < .048) & (y(s) > .385) & (y(s) < .432)), 60000, lambda x, y: (np.abs(x - .5) < .12) & (y > .36) & (y < .58)); h = Groom(B)   # moustache and chin: short single hairs, down and a little outward
+    def grown(P, N): d = np.stack([np.sign(P[:, 0]) * np.minimum(np.abs(P[:, 0]) / .02, 1) * .45, np.full(len(P), -.25), -np.ones(len(P))], 1); d = unit(d - N * (d * N).sum(1, keepdims=True)); t = .35 * noise(P, .012, 8); return d * np.cos(t)[:, None] + np.cross(N, d) * np.sin(t)[:, None]
+    h.strands(B.scatter(.0019, least=.35), lambda P: .0072 + 0 * P[:, 0], grown, lambda P: .0014 + 0 * P[:, 0], .0040, 3, None, 0, (.12, .02), row=2, over=lambda P: .0015 + 0 * P[:, 0], roll=.2, flick=.5, stray=.25, tuck=0, least=.4, facet=.5)
+    t = tones_of(S, gain=1.15); add(f, [(S, g.gather(t)), (B, h.gather(t))], g.picture(t, late=.45), 'GX_Rauf', 'm022')
+    eye = lambda X, Y: np.hypot(X - .189, Y - .716) < .061; f.rough(lambda X, Y, c: [((X > .198) & (Y > .69) & ~eye(X, Y) | (Y < .22) & ((X < .285) | (X > .695)), .84)])   # the cap is cloth; the wet of the eyeball used to run over it
+WHO = {'GX_Mate': mate, 'GX_NigarAfloat': nigar, 'GX_RaufAfloat': rauf, 'GX_Nigar': nigar, 'GX_Rauf': rauf}   # the same heads, standing and in the water
 if __name__ == '__main__': a, b = sys.argv[1:3]; f = File(a); assert 'hair' not in f.j['asset'].get('extras', {}), 'this one has its hair already'; WHO[Path(a).stem](f); f.j['asset']['extras'] = {'hair': 'tresses.py'}; f.save(b)

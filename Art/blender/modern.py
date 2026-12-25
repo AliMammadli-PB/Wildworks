@@ -30,12 +30,13 @@ def bowed(o, n=6): # no sheet is flat: up to two millimetres in at its middle, n
     for i in range(n):
         for j in range(n): b.faces.new((at[i][j], at[i + 1][j], at[i + 1][j + 1], at[i][j + 1])).smooth = True
     b.to_mesh(me); b.free(); return o
+DOORS = []   # where each door is, its yaw and size, for doors.py
 def wall(face, at, cols, rows): # covers side by side: at = the lower corner on their left as one looks at them; cols [width], rows [(height, [kind, ...])] from below
     yaw = FACE[face]; R = Matrix.Rotation(yaw, 3, 'Z'); z = at[2]
     for h, kinds in rows:
         y = 0
         for w, k in zip(cols, kinds):
-            if k: q = len(parts); k, _, m = k.partition(':'); cover(w, h, k, m or 'paint'); set_down(q, Vector((at[0], at[1], z + h / 2)) + R @ Vector((0, y + w / 2, 0)), yaw)
+            if k: q = len(parts); k, _, m = k.partition(':'); cover(w, h, k, m or 'paint'); k == 'door' and DOORS.append((Vector((at[0], at[1], z + h / 2)) + R @ Vector((0, y + w / 2, 0)), yaw, w, h)); set_down(q, Vector((at[0], at[1], z + h / 2)) + R @ Vector((0, y + w / 2, 0)), yaw)
             y += w
         z += h
 def strip(a, b, face, kind='Calm', w=1.8): # the thin light that tells from afar how it does

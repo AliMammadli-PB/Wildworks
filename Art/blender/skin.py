@@ -21,10 +21,10 @@ def masks(src):
 def grains(src):
     # sprayed paint is a skin of low round bumps, sand-cast iron the same but steeper: both have the even bumps of the rubber's scan, softened
     #       normal from, how steep; roughness from, how much; colour from, how much
-    want = dict(paint=('Rubber004', .008, 'Metal061B', .020, None, 0), cast=('Rubber004', .045, 'Metal046B', .060, 'Metal046B', .060), brushed=('Metal009', .005, 'Metal009', .028, 'Metal009', .015), polished=('Metal049A', .006, 'Metal061B', .030, None, 0),
+    want = dict(paint=('Rubber004', .0024, 'Metal061B', .012, None, 0), cast=('Rubber004', .045, 'Metal046B', .060, 'Metal046B', .060), brushed=('Metal009', .005, 'Metal009', .028, 'Metal009', .015), polished=('Metal049A', .006, 'Metal061B', .030, None, 0),
                 zinc=('Metal061B', .030, 'Metal055A', .070, 'Metal061B', .030), rubber=('Rubber004', .160, 'Rubber004', .050, 'Rubber004', .040), concrete=('Concrete034', .170, 'Concrete034', .060, 'Concrete034', .060), plain=None); out = []
     def fine(a, s, r=24): a = a - wide(a, r); return np.clip(a / max(a.std(), 1e-6) * s, -.49, .49)
-    FLAKE = np.clip(np.random.default_rng(5).normal(0, .055, (1024, 1024)), -.12, .2).astype(np.float32)   # the metal in the paint glints, half a millimetre each
+    FLAKE = np.clip(np.random.default_rng(5).normal(0, .018, (1024, 1024)), -.04, .07).astype(np.float32)   # the metal in the paint glints, half a millimetre each
     for k in LAYERS:
         if not want[k]: out.append(np.full((1024, 1024, 4), .5, np.float32)); continue
         n, a, r, b, c, d = want[k]; N = scan(src, n, 'NormalGL', 512 if k == 'cast' else 1024); N = np.tile(N, (2, 2, 1)) if k == 'cast' else N; soft = dict(paint=2.2, cast=.8).get(k, 0); X, Y = ((wide(N[..., i], soft) if soft else N[..., i]) - wide(N[..., i], 24) for i in (0, 1)); s = max(np.hypot(X, Y).std(), 1e-6)

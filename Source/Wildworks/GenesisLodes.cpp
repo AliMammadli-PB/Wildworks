@@ -576,6 +576,52 @@ void UGenesisSession::LodeTest()
 		Expect(Bodies.Last().Drill==Stands,TEXT("without power they stand still"));
 		C->Camera->SetWorldLocation(WasEye);
 	}
+	// The large plants and batteries: every part they are dressed with is there, on the machine and not beside it, moves while it runs and stands when it doesn't.
+	for (const TCHAR* Sort:{TEXT("FuelGen"),TEXT("CoalGen"),TEXT("Bio"),TEXT("Fusion"),TEXT("Battery"),TEXT("BatteryS")})
+	{
+		AddUnit(Sort,Seat1+FVector(0,0,3000),0,0,0,true);
+		const int32 Last1=S->Units.Num()-1;
+		if (!S->Units[Last1].Big||!Bodies.IsValidIndex(Last1)) {Expect(false,FString::Printf(TEXT("%s: there is no large one"),Sort));continue;}
+		const bool bPack=UGenesisSave::Packs(Sort)>0;
+		const double Holds=UGenesisSave::Packs(Sort)*UGenesisSave::BatterySize;
+		const FVector Eye1=C->Camera->GetComponentLocation();
+		C->Camera->SetWorldLocation(S->Units[Last1].Pos);
+		S->Machines.AddUnique(Last1);
+		auto& V=Bodies[Last1];
+		TArray<UStaticMeshComponent*> Spins;
+		for (auto* M:{&V.Turns,&V.Wheel}) if (M->IsValid()) Spins.Add(M->Get());
+		if (V.Lumps.Num()&&V.Lumps[0].IsValid()) Spins.Add(V.Lumps[0].Get());
+		int32 Lamps=0,Beside=0;
+		const FBox Whole=V.Body->GetStaticMeshComponent()->Bounds.GetBox().ExpandBy(20);
+		for (int32 I=bPack?1:2;I<V.Lumps.Num();I++) Lamps+=V.Lumps[I].IsValid();
+		for (const auto* M:Spins) Beside+=!Whole.IsInside(M->Bounds.Origin);
+		for (const auto& M:V.Lumps) if (M.IsValid()) Beside+=!Whole.IsInside(M->Bounds.Origin);
+		const int32 Wanted=FCString::Strcmp(Sort,TEXT("FuelGen"))==0?3:FCString::Strcmp(Sort,TEXT("Fusion"))==0||FCString::Strcmp(Sort,TEXT("Battery"))==0?1:2;
+		Expect(Spins.Num()==Wanted&&Lamps==(bPack?6:3),FString::Printf(TEXT("%s: %d of %d turning parts, %d of %d lamps"),Sort,Spins.Num(),Wanted,Lamps,bPack?6:3));
+		Expect(Beside==0,FString::Printf(TEXT("%s: %d of its parts beside the machine"),Sort,Beside));
+		auto Lit=[&](int32 I){if (!V.Lumps.IsValidIndex(I)||!V.Lumps[I].IsValid()) return false;const auto& Its=V.Lumps[I]->GetCustomPrimitiveData().Data;return Its.IsValidIndex(1)&&Its[1]<.05f;};
+		auto Turned=[&](bool bRuns) // how many of the parts are another way round after the last step
+		{
+			TArray<FQuat> Was1;int32 N=0;
+			for (int32 J=0;J<1400;J++)
+			{
+				auto& U=S->Units[Last1];
+				U.Live=U.Busy=bRuns;
+				if (bPack) U.Fuel=bRuns?Holds*(.3+.2*J/1400):U.Fuel;
+				if (!bRuns) V.Newest=-99;
+				if (J==1399) for (const auto* M:Spins) Was1.Add(M->GetRelativeRotation().Quaternion());
+				RunWorks(.01f);
+			}
+			for (int32 I=0;I<Spins.Num();I++) N+=!Spins[I]->GetRelativeRotation().Quaternion().Equals(Was1[I],1e-5);
+			return N;
+		};
+		const int32 On=Turned(true);
+		const bool bShines=bPack?Lit(1)&&Lit(2)&&Lit(3)&&Lit(4)&&!Lit(5)&&!Lit(6):Lit(2)&&Lit(3); // it holds half: three of five
+		const int32 Off=Turned(false);
+		Expect(On==Spins.Num()&&Off==0,FString::Printf(TEXT("%s: %d of %d turn while it runs, %d after it has stopped"),Sort,On,Spins.Num(),Off));
+		Expect(bShines&&(bPack?!Lit(1):!Lit(2)&&!Lit(3)),FString::Printf(TEXT("%s: its lamps shine while it runs and are dark after it"),Sort));
+		C->Camera->SetWorldLocation(Eye1);
+	}
 	while (S->Units.Num()>First) {Unit=S->Units.Num()-1;Remove();}
 	Building="Miner";Fault=NAME_None;Placement=Origin;
 	if (!DepositAt(Origin)) Expect(WhyNotHere().Contains(TEXT(" m"))||!CanMake(*S->Def("Miner")),TEXT("off the beds it says how far the nearest is: ")+WhyNotHere());

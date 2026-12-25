@@ -1412,7 +1412,7 @@ bool AWWResourceNode::Stump()
 // its weight is heard and felt, bark and twigs jump along it.
 void AWWResourceNode::LogHit(UPrimitiveComponent* Self, AActor* Other, UPrimitiveComponent* OtherPart, FVector Impulse, const FHitResult& Hit)
 {
-	if (Body && Impulse.Size() > Body->GetMass() * 120.f && Body->GetUpVector().Z < .55f) Thud();
+	if (Body && Body->IsSimulatingPhysics() && Body->GetUpVector().Z < .55f && Impulse.Size() > Body->GetMass() * 120.f) Thud();
 }
 
 void AWWResourceNode::Thud()

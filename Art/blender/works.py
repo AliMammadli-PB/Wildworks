@@ -52,13 +52,13 @@ def hose(pts, r=1.5, mat='black', n=7, ends=True): # through points, smooth, wit
     for i in range(1, len(e) - 2): a, b, c, d = e[i - 1:i + 3]; out += [.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t ** 3) for t in [k / 5 for k in range(5)]]
     out.append(p[-1]); tube(out, r, S(mat), n)
     if ends:
-        for a, b in ((out[0], out[1]), (out[-1], out[-2])): w = (b - a).normalized(); tube([a - w * .6, a + w * r * 2.8], r * 1.3, S('zinc'), 8); tube([a + w * r * .4, a + w * r * 1.5], r * 1.75, S('zinc'), 6)
+        for a, b in ((out[0], out[1]), (out[-1], out[-2])): w = (b - a).normalized(); tube([a - w * .6, a + w * r * 2.8], r * 1.3, S('zinc'), 20); tube([a + w * r * .4, a + w * r * 1.5], r * 1.75, S('zinc'), 6)
 def pipe(pts, r, mat='zinc', bend=8, n=14, flanges=True): # straight lengths and elbows
     p = [Vector(v) for v in pts]; out = [p[0]]
     for i in range(1, len(p) - 1): a, c = (p[i - 1] - p[i]), (p[i + 1] - p[i]); k = min(bend, a.length * .48, c.length * .48); out += arc(p[i] + a.normalized() * k, p[i], p[i] + c.normalized() * k, 6)
     out.append(p[-1]); tube(out, r, S(mat), n)
     if flanges:
-        for a, b in ((p[0], p[1]), (p[-1], p[-2])): w = (b - a).normalized(); tube([a, a + w * 1.6], r * 1.65, S(mat), 20); tube([a + w * 1.8, a + w * 3.4], r * 1.65, S(mat), 20); u = w.orthogonal().normalized(); v = w.cross(u); [tube([a + (u * cos(t) + v * sin(t)) * r * 1.36 - w * .7, a + (u * cos(t) + v * sin(t)) * r * 1.36 + w * 4.2], .7, S('steel'), 6) for t in [2 * pi * i / 8 for i in range(8)]]
+        for a, b in ((p[0], p[1]), (p[-1], p[-2])): w = (b - a).normalized(); tube([a, a + w * 1.6], r * 1.65, S(mat), 40); tube([a + w * 1.8, a + w * 3.4], r * 1.65, S(mat), 40); u = w.orthogonal().normalized(); v = w.cross(u); [tube([a + (u * cos(t) + v * sin(t)) * r * 1.36 - w * .7, a + (u * cos(t) + v * sin(t)) * r * 1.36 + w * 4.2], .7, S('steel'), 6) for t in [2 * pi * i / 8 for i in range(8)]]
 def mouth(side, y=0, mat='paint', high=33): # where a belt runs in (-1) or out (1): a folded hood, a roller, strips of rubber
     q = len(parts); z0 = 60.4; x0, x1 = 47, 68
     for s in (-1, 1): soft(box((57.5, s * 34, z0 - 4 + (high + 8) / 2), (21, 1.4, high + 8), S(mat)), .25); box((67.2, s * 35.6, z0 - 4 + (high + 8) / 2), (1.4, 4, high + 8), S(mat)); bolts((67.9, s * 35.8, z0 + high / 2), 'x', 0, high - 4, 1, 3, r=.65)
@@ -66,8 +66,9 @@ def mouth(side, y=0, mat='paint', high=33): # where a belt runs in (-1) or out (
     lathe((62, -31, z0 - .6), [(.8, 0), (.8, 1), (2.2, 1), (2.2, 61), (.8, 61), (.8, 62)], S('zinc'), 'y', 12); box((54, 0, z0 + high + .6), (3, 66, 3), S('zinc')); [box((54.4 + .5 * (i % 2), -28.5 + i * 9.5, z0 + high / 2 + 1), (.45, 9.3, high - 1.5), S('rubber'), (0, random.uniform(-.05, .05), 0)) for i in range(7)]
     set_down(q, (0, y, 0), 0 if side > 0 else pi)
 def beacon(at, r=2.6): # a ribbed dome in a cage of wire
-    [tube([Vector(at) + Vector((cos(a) * r * k, sin(a) * r * k, z)) for k, z in ((1.3, 1.2), (1.34, 5.4), (.95, 8.4), (0, 9.2))], .28, S('zinc'), 5) for a in [pi / 2 * i + .4 for i in range(4)]]; tube([Vector(at) + Vector((cos(a) * r * 1.34, sin(a) * r * 1.34, 5)) for a in [2 * pi * i / 14 for i in range(15)]], .25, S('zinc'), 4)
-    lathe(at, [(r * 1.2, 0), (r * 1.2, 1.2), (r, 1.2), (r, 2)], S('black'), 'z', 14); lathe(Vector(at) + Vector((0, 0, 2)), [(r * .94, 0), (r, .6), (r * .92, 1.2), (r, 1.9), (r * .92, 2.6), (r, 3.3), (r * .9, 4.3), (r * .66, 5.6), (r * .2, 6.2)], amber(), 'z', 16)
+    at = Vector(at); q = r / 2.6; up = lambda k, z, a=0.: at + Vector((cos(a) * r * k, sin(a) * r * k, z * q))   # its foot goes 2 cm into what it stands on, a flange with four bolts, the cage welded to the flange
+    [tube([up(k, z, a) for k, z in ((1.36, .5), (1.36, 5.4), (.95, 8.4), (0, 9.2))], .24 * q, S('zinc'), 6) for a in [pi / 2 * i + .4 for i in range(4)]]; tube([up(1.36, 5, 2 * pi * i / 24) for i in range(25)], .22 * q, S('zinc'), 6)
+    lathe(at, [(r * 1.25, -2), (r * 1.75, -.1), (r * 1.75, .7 * q), (r * 1.1, .8 * q), (r, 1.2 * q), (r, 2 * q)], S('black'), 'z', 32); [bolt(up(1.56, .7, pi / 2 * i + 1.2), 'z', S('zinc'), .3 * q) for i in range(4)]; lathe(at + Vector((0, 0, 2 * q)), [(r * k, z * q) for k, z in ((.94, 0), (1, .6), (.92, 1.2), (1, 1.9), (.92, 2.6), (1, 3.3), (.9, 4.3), (.66, 5.6), (.2, 6.2))], amber(), 'z', 28)
 def tower_light(at): # red, amber, green on a stalk
     at = Vector(at); lathe(at, [(1.1, 0), (1.1, 12)], S('alu'), 'z', 10); [lathe(at + Vector((0, 0, 12 + i * 5)), [(2.2, 0), (2.35, .7), (2.15, 1.4), (2.35, 2.1), (2.15, 2.8), (2.35, 3.5), (2.2, 4.6)], m, 'z', 14) for i, m in enumerate((green_(), amber(), red_()))]; [lathe(at + Vector((0, 0, 11.4 + i * 5)), [(2.5, 0), (2.5, .7)], S('black'), 'z', 14) for i in range(4)]
 def lens(at, yaw, r, mat, lit_=None): # a signal lamp: a rim, coloured glass, its core brighter

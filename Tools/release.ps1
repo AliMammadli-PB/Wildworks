@@ -6,6 +6,8 @@
 # Two steps on purpose: the packaged game is tried here before it goes out. The editor must be closed for the first.
 param([Parameter(Mandatory)][string]$Version, [string]$Shown = $Version, [switch]$Cooked, [switch]$Publish)
 $ErrorActionPreference = 'Stop'
+$Launcher = Join-Path $PSScriptRoot 'launcher\WildworksLauncher.exe'
+if ((Get-Item $Launcher).VersionInfo.FileVersion -ne [regex]::Match((Get-Content -Raw (Join-Path $PSScriptRoot 'launcher\launcher.rc')), '"FileVersion", "([\d.]+)"').Groups[1].Value) { throw 'The launcher is older than its source: run Tools\launcher\build.bat first.' }
 $Project = Split-Path $PSScriptRoot -Parent
 $UE = 'C:\Users\Cavidan\Epic Games\UE_5.9\Engine'
 $Out = Join-Path (Split-Path $Project -Parent) 'Build'
@@ -26,11 +28,20 @@ if (-not $Publish) {
 		if ($LASTEXITCODE) { Get-Content "$Out\windows-build.log" -Tail 30; throw 'editor build failed' }
 	}
 	& "$UE\Build\BatchFiles\RunUAT.bat" BuildCookRun "-project=$Project\Wildworks.uproject" -platform=Win64 -clientconfig=Shipping -nocompileeditor `
-		-build $(if ($Cooked) { '-skipcook' } else { '-cook' }) -stage -pak -archive "-archivedirectory=$Out" -nop4 -utf8output -unattended *> "$Out\windows.log"
+		-build $(if ($Cooked) { '-skipcook' } else { '-cook' }) -stage -pak -prereqs -archive "-archivedirectory=$Out" -nop4 -utf8output -unattended *> "$Out\windows.log"
 	if ($LASTEXITCODE) { Get-Content "$Out\windows.log" -Tail 40; throw 'packaging failed' }
 	Rename-Item (Join-Path $Out 'Windows') 'Wildworks-Windows'
 	Get-ChildItem $Game -Recurse -Include 'Manifest_*.txt', '*.pdb', 'sl.imgui.*' | Remove-Item -Force   # debug symbols: players never need them
 	Get-ChildItem $Game -Recurse -Directory -Filter Development | Where-Object FullName -Match 'DLSS|Streamline|NGX' | Remove-Item -Recurse -Force   # NVIDIA's own test files, not for handing on
+	# Microsoft's Visual C++ package: the setup and Wildworks.exe install it on a computer that lacks it. -prereqs should have put it there.
+	$Redist = 'Engine\Extras\Redist\en-us\vc_redist.x64.exe'
+	if (-not (Test-Path "$Game\$Redist")) {
+		New-Item -ItemType Directory -Force (Split-Path "$Game\$Redist") | Out-Null
+		Copy-Item (Join-Path (Split-Path $UE -Parent) $Redist) "$Game\$Redist"
+	}
+	# The launcher travels with the game, so that players' launchers renew themselves.
+	New-Item -ItemType Directory -Force "$Game\Launcher" | Out-Null
+	Copy-Item $Launcher "$Game\Launcher\WildworksLauncher.exe"
 	"packaged $Version in $Game ({0:N0} MB)" -f ((Get-ChildItem $Game -Recurse -File | Measure-Object Length -Sum).Sum / 1MB)
 } else {
 	python -I (Join-Path $PSScriptRoot 'publish.py') $Game windows $Version

@@ -1,14 +1,18 @@
 // Wildworks setup and launcher for Windows. One program, three jobs:
-//   Wildworks-Setup.exe      asks once where to (%LOCALAPPDATA%\Programs\Wildworks unless changed, no admin rights), installs itself there, then updates
+//   Wildworks-Setup.exe      asks once where to (Program Files\Wildworks unless changed; Windows asks for permission once), installs itself there, then updates
 //   WildworksLauncher.exe    a window with one big button: Play, or Update while the files are not the published version;
 //                            a settings page (language, how the game opens); never downloads unasked
 //   ... --uninstall          removes the game, its shortcuts and its "Installed apps" entry (saves are kept)
 // Update protocol, shared with Wildworks.sh: <base>/manifest.txt is "version X" then "sha256 mode path" per file;
-// each file is at <base>/objects/<sha256>.
+// each file is at <base>/objects/<sha256>. A big file also has <base>/parts/<sha256> (made by publish.py): what it is made
+// of, piece by piece. The new file is put together from the pieces the old one already has, and only the others are
+// downloaded, as ranges of the object. Every piece is checked, and the whole file after it; without a list, or when
+// something does not fit, the rest of the file is simply downloaded.
 // Every start checks the files themselves, never only "the manifest I saved last time": a saved manifest with no
 // files behind it is how 0.2.1 setups ended up with "Wildworks.exe is missing" forever.
-// Build: Tools\launcher\build.bat      Check: WildworksLauncher.exe --selftest (exit code 0)
-// ponytail: the launcher does not update itself; when its protocol changes, re-upload Wildworks-Setup.exe.
+// A newer launcher arrives as Launcher\WildworksLauncher.exe with the game's files and takes this one's place (Renew).
+// It is told by the version number: raise it in launcher.rc with every change, or nobody gets it.
+// Build: Tools\launcher\build.bat      Check: WildworksLauncher.exe --selftest (exit code 0), Tools/launcher/test_update.py
 #define UNICODE
 #define _UNICODE
 #define COBJMACROS
@@ -20,6 +24,8 @@
 #include <shlwapi.h>
 #include <wininet.h>
 #include <bcrypt.h>
+#include <aclapi.h>
+#include <sddl.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -34,7 +40,7 @@
 // ---------------------------------------------------------------- text (en, az, tr always together)
 enum { T_TAG, T_WHERE, T_NEEDS, T_DESKTOP, T_INSTALL, T_CANCEL, T_RETRY, T_CLOSE, T_PLAY, T_CONNECT, T_CHECK, T_GET,
 	T_NEW, T_NEW_SIZE, T_UPDATE, T_UPTODATE, T_OFFLINE, T_REPAIR, T_SETTINGS, T_BACK,
-	T_S_LANG, T_S_SCREEN, T_S_AFTER, T_S_VERIFY, T_S_FOLDER, T_SCREEN0, T_SCREEN1, T_SCREEN2, T_AFTER0, T_AFTER1, T_E_NET, T_E_LIST, T_E_DISK, T_E_DAMAGED, T_E_START, T_E_BUSY, T_UN_ASK, T_UN_DONE, T_UN_LEFT, T_CHANGE, T_FREE, T_E_ROOM, T_E_FOLDER, T_UN_BUSY, T_FIRST, T_FIRST_SIZE, T_COUNT };
+	T_S_LANG, T_S_SCREEN, T_S_AFTER, T_S_VERIFY, T_S_FOLDER, T_SCREEN0, T_SCREEN1, T_SCREEN2, T_AFTER0, T_AFTER1, T_E_NET, T_E_LIST, T_E_DISK, T_E_DAMAGED, T_E_START, T_E_BUSY, T_UN_ASK, T_UN_DONE, T_UN_LEFT, T_CHANGE, T_FREE, T_E_ROOM, T_E_FOLDER, T_UN_BUSY, T_FIRST, T_FIRST_SIZE, T_RUNTIME, T_E_ADMIN, T_COUNT };
 static const WCHAR* Text[T_COUNT][3] = {
 	{ L"Co-op factory game · test build", L"Birgə oynanan fabrik oyunu · test versiyası", L"Birlikte oynanan fabrika oyunu · test sürümü" },
 	{ L"Wildworks will be installed here:", L"Wildworks bura quraşdırılacaq:", L"Wildworks buraya kurulacak:" },
@@ -82,12 +88,15 @@ static const WCHAR* Text[T_COUNT][3] = {
 	{ L"Wildworks is running. Close it, then remove it.", L"Wildworks açıqdır. Əvvəl onu bağla, sonra sil.", L"Wildworks açık. Önce kapat, sonra kaldır." },
 	{ L"Install Wildworks %hs", L"Wildworks %hs quraşdır", L"Wildworks %hs kur" },
 	{ L"download: %s", L"yüklənəcək: %s", L"indirilecek: %s" },
+	{ L"Installing Microsoft Visual C++", L"Microsoft Visual C++ quraşdırılır", L"Microsoft Visual C++ kuruluyor" },
+	{ L"Windows did not give permission for this folder. Try again and choose Yes, or choose another folder:", L"Windows bu qovluğa icazə vermədi. Yenidən cəhd et və \"Bəli\" seç, ya da başqa qovluq seç:", L"Windows bu klasöre izin vermedi. Tekrar dene ve \"Evet\"i seç ya da başka bir klasör seç:" },
 };
 static int Lang;
 static const WCHAR* T(int id) { return Text[id][Lang]; }
 
 // ---------------------------------------------------------------- state
-typedef struct { char sum[65]; WCHAR path[400]; INT64 size; int need; } Entry;    // one manifest line
+typedef struct { unsigned char sum[16]; DWORD len; INT64 at, from; } Part;         // a piece of a big file; from: where the old file has it, -1 nowhere
+typedef struct { char sum[65], had[65]; WCHAR path[400]; INT64 size, cost; int need, nparts; Part* parts; } Entry;    // one manifest line; had: the sum of the file on disk; cost: bytes to download
 typedef struct { char sum[65]; WCHAR path[400]; INT64 size, mtime; } Known;       // a file this launcher verified before
 static Entry Files[MAX_FILES]; static int NFiles;
 static Known Seen[MAX_FILES]; static int NSeen;
@@ -190,7 +199,8 @@ static void MakeDirsFor(WCHAR* path)
 // that includes the game's own program: an empty or half-written list must never count as "nothing to do".
 static int Parse(char* text)
 {
-	NFiles = 0; Version[0] = 0; int game = 0;
+	while (NFiles) free(Files[--NFiles].parts);
+	Version[0] = 0; int game = 0;
 	for (char* line = strtok(text, "\r\n"); line; line = strtok(0, "\r\n"))
 	{
 		char sum[65], mode[8], path[400];
@@ -243,13 +253,13 @@ static void Remember(const Entry* e)
 	strcpy(k->sum, e->sum); Stat(p, &k->size, &k->mtime);
 }
 // Is this file on disk exactly what the manifest names?
-static int Have(const Entry* e)
+static int Have(Entry* e)
 {
-	WCHAR p[600]; INT64 size, mtime; char now[65]; Full(e->path, p);
+	WCHAR p[600]; INT64 size, mtime; Full(e->path, p); e->had[0] = 0;
 	if (!Stat(p, &size, &mtime)) return 0;
 	const Known* k = FindSeen(e->path);
-	if (k && k->size == size && k->mtime == mtime && !strcmp(k->sum, e->sum)) return 1;
-	return Sha256(p, now) && !strcmp(now, e->sum);
+	if (k && k->size == size && k->mtime == mtime) { strcpy(e->had, k->sum); return !strcmp(k->sum, e->sum); }   // known to be another version: no need to read 10 GB to see it
+	return Sha256(p, e->had) && !strcmp(e->had, e->sum);
 }
 
 static INT64 FreeSpace(void)   // on the disk of the install folder, which may not exist yet
@@ -264,10 +274,11 @@ static INT64 FreeSpace(void)   // on the disk of the install folder, which may n
 static void Size(LONGLONG bytes, WCHAR out[32]);
 
 // ---------------------------------------------------------------- network
-// Opens a GET that starts at byte `from`. length is what the server will still send (-1 unknown).
-static HINTERNET Get(const char* url, INT64 from, DWORD* status, INT64* length)
+// Opens a GET of the bytes from `from` up to `to` (0: to the end). length is what the server will still send (-1 unknown).
+static HINTERNET Get(const char* url, INT64 from, INT64 to, DWORD* status, INT64* length)
 {
-	char range[64] = ""; if (from > 0) sprintf(range, "Range: bytes=%lld-\r\n", from);
+	char range[96] = "";
+	if (to > 0) sprintf(range, "Range: bytes=%lld-%lld\r\n", from, to - 1); else if (from > 0) sprintf(range, "Range: bytes=%lld-\r\n", from);
 	const DWORD flags = INTERNET_FLAG_RELOAD | INTERNET_FLAG_NO_CACHE_WRITE | INTERNET_FLAG_KEEP_CONNECTION | (strncmp(url, "https", 5) ? 0 : INTERNET_FLAG_SECURE);
 	HINTERNET h = InternetOpenUrlA(Net, url, range[0] ? range : 0, range[0] ? (DWORD)-1 : 0, flags, 0);
 	if (!h) return 0;
@@ -277,33 +288,216 @@ static HINTERNET Get(const char* url, INT64 from, DWORD* status, INT64* length)
 	return h;
 }
 
+// How big is it? Asked with a request for its first byte, so that nobody sends 10 GB for an answer. -1: not to be had.
+static INT64 AskSize(const char* url)
+{
+	DWORD status, n; INT64 size; char range[96] = "", *all; DWORD len = sizeof range;
+	HINTERNET h = Get(url, 0, 1, &status, &size);
+	if (!h) return -1;
+	if (status == 206) size = HttpQueryInfoA(h, HTTP_QUERY_CONTENT_RANGE, range, &len, 0) && (all = strchr(range, '/')) != 0 ? _atoi64(all + 1) : -1;
+	else if (status != 200) size = -1;
+	if (status == 206) InternetReadFile(h, range, 1, &n);   // read to its end, the connection serves the next question too
+	InternetCloseHandle(h);
+	return size;
+}
+
 static int FetchManifest(void)
 {
 	char url[600]; DWORD status, n; INT64 length; int got = 0;
 	sprintf(url, "%s/manifest.txt?t=%lu", Base, GetTickCount()); ManifestText[0] = 0;
-	HINTERNET h = Get(url, 0, &status, &length);
+	HINTERNET h = Get(url, 0, 0, &status, &length);
 	if (!h) return 0;
 	while (status == 200 && got < (int)sizeof ManifestText - 1 && InternetReadFile(h, ManifestText + got, sizeof ManifestText - 1 - got, &n) && n) got += n;
 	InternetCloseHandle(h); ManifestText[got] = 0;
 	return status == 200 && got > 0 && (length < 0 || length == got);
 }
 
-// Downloads one file into <path>.part (continuing a part left by an earlier try), checks it, then moves it into place.
+// ---------------------------------------------------------------- pieces of a big file
+#define PIECED (32 << 20)      // files from this size on may have a list of pieces; publish.py has the same number
+#define PIECE_MAX (4 << 20)
+#define NEAR_BY (256 << 10)    // two missing stretches closer than this are one request: a request costs more than these bytes
+
+static void Digest16(const void* data, DWORD len, unsigned char out[16])
+{
+	static BCRYPT_ALG_HANDLE alg; unsigned char d[32];
+	if (!alg) BCryptOpenAlgorithmProvider(&alg, BCRYPT_SHA256_ALGORITHM, 0, 0);
+	BCRYPT_HASH_HANDLE h; BCryptCreateHash(alg, &h, 0, 0, 0, 0, 0);
+	BCryptHashData(h, (PUCHAR)data, len, 0); BCryptFinishHash(h, d, 32, 0); BCryptDestroyHash(h);
+	memcpy(out, d, 16);
+}
+
+// The list: "WWPARTS1", how many (4 bytes), then for each its length (4 bytes) and the first 16 bytes of its sha256.
+static Part* ReadParts(const unsigned char* b, INT64 size, int* count, INT64* whole)
+{
+	DWORD n; *whole = 0;
+	if (size < 12 || memcmp(b, "WWPARTS1", 8)) return 0;
+	memcpy(&n, b + 8, 4);
+	if (!n || n > 4000000 || size != 12 + 20 * (INT64)n) return 0;
+	Part* p = (Part*)malloc(n * sizeof(Part)); if (!p) return 0;
+	for (DWORD i = 0; i < n; ++i)
+	{
+		memcpy(&p[i].len, b + 12 + 20 * (INT64)i, 4); memcpy(p[i].sum, b + 16 + 20 * (INT64)i, 16);
+		if (!p[i].len || p[i].len > PIECE_MAX) { free(p); return 0; }
+		p[i].at = *whole; p[i].from = -1; *whole += p[i].len;
+	}
+	*count = (int)n;
+	return p;
+}
+static Part* FetchParts(const char* sum, int* count, INT64* whole)
+{
+	char url[600]; DWORD status, n; INT64 length; Part* p = 0;
+	sprintf(url, "%s/parts/%s", Base, sum);
+	HINTERNET h = Get(url, 0, 0, &status, &length);
+	if (!h) return 0;
+	if (status == 200 && length > 12 && length < (100 << 20))
+	{
+		unsigned char* b = (unsigned char*)malloc((size_t)length); INT64 got = 0;
+		while (b && got < length && !Cancel && InternetReadFile(h, b + got, (DWORD)(length - got), &n) && n) got += n;
+		if (b && got == length) p = ReadParts(b, got, count, whole);
+		free(b);
+	}
+	InternetCloseHandle(h);
+	return p;
+}
+static int BySum(const void* a, const void* b) { return memcmp(((const Part*)a)->sum, ((const Part*)b)->sum, 16); }
+
+// From the missing piece i on: the piece after the last one of this request.
+static int Stretch(const Entry* e, int i)
+{
+	int end = i + 1; INT64 between = 0;
+	for (int j = i; j < e->nparts; ++j)
+		if (e->parts[j].from < 0) { end = j + 1; between = 0; }
+		else if ((between += e->parts[j].len) > NEAR_BY) break;
+	return end;
+}
+static int PartAt(const Entry* e, INT64 pos)
+{
+	int a = 0, b = e->nparts;
+	while (a < b) { const int m = (a + b) / 2; if (e->parts[m].at + e->parts[m].len <= pos) a = m + 1; else b = m; }
+	return a;
+}
+// What is still to be downloaded when the first `pos` bytes of the new file are there.
+static INT64 Left(Entry* e, INT64 pos)
+{
+	if (!e->parts) return e->size - pos;
+	INT64 sum = 0; int i = PartAt(e, pos);
+	if (i < e->nparts && e->parts[i].at < pos) e->parts[i].from = -1;   // begun in the middle: the rest of it can only come from the server
+	while (i < e->nparts)
+	{
+		if (e->parts[i].from >= 0) { ++i; continue; }
+		const int end = Stretch(e, i); const INT64 to = end < e->nparts ? e->parts[end].at : e->size;
+		sum += to - max(e->parts[i].at, pos); i = end;
+	}
+	return sum;
+}
+// Which pieces of the new file does the one on disk have? The lists of both tell, without reading 10 GB of it.
+static void Plan(Entry* e)
+{
+	WCHAR p[600]; INT64 size, mtime, whole; int n = 0, nold = 0, found = 0; Part* old = 0; const Known* k = FindSeen(e->path);
+	e->cost = e->size; Full(e->path, p);
+	if (e->size < PIECED || !Stat(p, &size, &mtime)) return;
+	Part* parts = FetchParts(e->sum, &n, &whole);
+	if (!parts || whole != e->size) { free(parts); return; }
+	const char* was[3] = { e->had, k ? k->sum : "", e->sum };   // the last: a damaged file of this very version still has most of its pieces
+	for (int i = 0; i < 3 && !old && !Cancel; ++i) if (was[i][0]) old = FetchParts(was[i], &nold, &whole);
+	if (!old) { free(parts); return; }
+	qsort(old, nold, sizeof *old, BySum);
+	for (int i = 0; i < n; ++i)
+	{
+		const Part* o = (const Part*)bsearch(&parts[i], old, nold, sizeof *old, BySum);
+		if (o && o->len == parts[i].len && o->at + o->len <= size) { parts[i].from = o->at; ++found; }
+	}
+	free(old);
+	e->parts = parts; e->nparts = n; e->cost = Left(e, 0);
+	Note("%ls: %d of %d pieces are here already, %lld of %lld bytes to download", e->path, found, n, e->cost, e->size);
+}
+// Give up on pieces: the rest of the file comes whole.
+static void Whole(Entry* e)
+{
+	if (!e->parts) return;
+	free(e->parts); e->parts = 0; e->nparts = 0;
+	InterlockedExchangeAdd64(&TotalBytes, e->size - e->cost); e->cost = e->size;
+}
+static int ReadAt(HANDLE f, INT64 at, void* buf, DWORD len)
+{
+	LARGE_INTEGER to; DWORD n; to.QuadPart = at;
+	return SetFilePointerEx(f, to, 0, FILE_BEGIN) && ReadFile(f, buf, len, &n, 0) && n == len;
+}
+// Goes on with <path>.part from its end. The part is always a true beginning of the new file, so a broken try is
+// continued by the next one, with pieces or without. 1: all there; 0: the connection broke; -1: cannot write.
+static int Assemble(Entry* e, const char* url, const WCHAR* path, const WCHAR* part)
+{
+	INT64 pos = 0, mtime; int result = 1; DWORD n, wrote, tick = 0; WCHAR s[512]; unsigned char now[16];
+	Stat(part, &pos, &mtime); Left(e, pos);
+	HANDLE old = CreateFileW(path, GENERIC_READ, FILE_SHARE_READ, 0, OPEN_EXISTING, 0, 0);
+	HANDLE out = CreateFileW(part, FILE_APPEND_DATA, FILE_SHARE_READ, 0, OPEN_ALWAYS, FILE_ATTRIBUTE_NORMAL, 0);
+	char* buf = (char*)malloc(PIECE_MAX); const WCHAR* name = wcsrchr(e->path, L'\\'); name = name ? name + 1 : e->path;
+	if (out == INVALID_HANDLE_VALUE) result = -1;
+	for (int i = PartAt(e, pos); result == 1 && i < e->nparts && !Cancel; )
+	{
+		Part* p = &e->parts[i];
+		if (GetTickCount() - tick > 300) { tick = GetTickCount(); _snwprintf(s, 511, L"%s · %d%%", name, (int)(pos * 100 / e->size)); s[511] = 0; Say(0, s); }
+		if (p->from >= 0)
+		{
+			if (old != INVALID_HANDLE_VALUE && ReadAt(old, p->from, buf, p->len)) Digest16(buf, p->len, now); else memset(now, 0, 16);
+			if (memcmp(now, p->sum, 16)) { const INT64 was = Left(e, pos); p->from = -1; const INT64 more = Left(e, pos) - was; e->cost += more; InterlockedExchangeAdd64(&TotalBytes, more); continue; }   // damaged on this disk: download it
+			if (!WriteFile(out, buf, p->len, &wrote, 0) || wrote != p->len) { result = -1; break; }
+			pos += p->len; ++i; continue;
+		}
+		const int end = Stretch(e, i); const INT64 to = end < e->nparts ? e->parts[end].at : e->size; DWORD status; INT64 length;
+		HINTERNET h = Get(url, pos, to, &status, &length);
+		if (!h) { Note("no connection for %ls (%lu)", e->path, GetLastError()); result = 0; break; }
+		if (status != 206) { InternetCloseHandle(h); Note("http %lu for a piece of %ls", status, e->path); if (status == 200) Whole(e); result = 0; break; }
+		while (pos < to && !Cancel && InternetReadFile(h, buf, (DWORD)min(to - pos, 1 << 18), &n) && n)
+		{
+			if (!WriteFile(out, buf, n, &wrote, 0) || wrote != n) { result = -1; break; }
+			pos += n; InterlockedExchangeAdd64(&DoneBytes, n);
+		}
+		InternetCloseHandle(h);
+		if (result == 1 && pos < to) { if (!Cancel) Note("connection dropped in %ls at %lld", e->path, pos); result = 0; }
+		i = end;
+	}
+	free(buf); if (old != INVALID_HANDLE_VALUE) CloseHandle(old); if (out != INVALID_HANDLE_VALUE) CloseHandle(out);
+	return Cancel && result > 0 ? 0 : result;
+}
+
+// The unfinished file carries the sum it is to have: the beginning of one version is no beginning of the next.
+static void PartName(const Entry* e, WCHAR out[620]) { WCHAR p[600]; Full(e->path, p); _snwprintf(out, 619, L"%s.%.8hs.part", p, e->sum); out[619] = 0; }
+static void DropOldParts(const Entry* e)
+{
+	WCHAR p[620], mine[620], one[620]; WIN32_FIND_DATAW d; Full(e->path, p); PartName(e, mine);
+	wcscat(p, L".*part"); HANDLE h = FindFirstFileW(p, &d);
+	if (h == INVALID_HANDLE_VALUE) return;
+	PathRemoveFileSpecW(p);
+	do { _snwprintf(one, 619, L"%s\\%s", p, d.cFileName); one[619] = 0; if (_wcsicmp(one, mine)) DeleteFileW(one); } while (FindNextFileW(h, &d));
+	FindClose(h);
+}
+
+// Downloads one file into <path>.<sum>.part (continuing a part left by an earlier try), checks it, then moves it into place.
 static int Fetch(Entry* e)
 {
 	WCHAR path[600], part[620]; char url[600], now[65]; int damaged = 0;
-	Full(e->path, path); _snwprintf(part, 619, L"%s.part", path); MakeDirsFor(path);
+	Full(e->path, path); PartName(e, part); MakeDirsFor(path);
 	sprintf(url, "%s/objects/%s", Base, e->sum);
-	const LONGLONG before = DoneBytes;
+	const LONGLONG before = DoneBytes; LONGLONG reached = -1;
 	for (int tries = 0; tries < 6 && !Cancel; ++tries)
 	{
 		INT64 have = 0, mtime, length; DWORD status, n, wrote;
 		Stat(part, &have, &mtime);
 		if (e->size > 0 && have > e->size) { DeleteFileW(part); have = 0; }
-		InterlockedExchange64(&DoneBytes, before + have);
+		InterlockedExchange64(&DoneBytes, before + e->cost - Left(e, have));
+		if (have > reached + (1 << 20)) tries = 0;   // it does get on: a weak connection may drop as often as it likes
+		reached = have;
+		if (e->parts && have < e->size)
+		{
+			const int all = Assemble(e, url, path, part);
+			if (all < 0) return Fail(T_E_DISK, path, 0);
+			if (!all) { if (!Cancel) Sleep(1000); continue; }
+			Stat(part, &have, &mtime);
+		}
 		if (!(e->size > 0 && have == e->size))
 		{
-			HINTERNET h = Get(url, have, &status, &length);
+			HINTERNET h = Get(url, have, 0, &status, &length);
 			if (!h) { Note("no connection for %ls (%lu)", e->path, GetLastError()); Sleep(1500); continue; }
 			if (status == 416 || (have > 0 && status == 200)) { InternetCloseHandle(h); DeleteFileW(part); continue; }   // server will not continue the part
 			if (status != 200 && status != 206) { InternetCloseHandle(h); Note("http %lu for %ls", status, e->path); Sleep(1500); continue; }
@@ -320,6 +514,7 @@ static int Fetch(Entry* e)
 			if (Cancel) return 0;
 			if (length >= 0 && got != length) { Note("connection dropped in %ls at %lld of %lld", e->path, got, length); Sleep(1000); continue; }
 		}
+		if (e->size > (256 << 20)) Say(T(T_CHECK), wcsrchr(path, L'\\') + 1);
 		if (Sha256(part, now) && !strcmp(now, e->sum))
 		{
 			if (!MoveFileExW(part, path, MOVEFILE_REPLACE_EXISTING)) return Fail(T_E_BUSY, path, 0);
@@ -328,6 +523,7 @@ static int Fetch(Entry* e)
 		}
 		if (Cancel) return 0;
 		Note("damaged download of %ls (%s)", e->path, now); DeleteFileW(part);
+		Whole(e); reached = -1;
 		if (++damaged == 3) return Fail(T_E_DAMAGED, e->path, 0);
 	}
 	return Cancel ? 0 : Fail(T_E_NET, 0, 0);
@@ -337,6 +533,45 @@ static int Installed(void)
 {
 	WCHAR p[600]; INT64 a, b; Full(L"Wildworks.exe", p);
 	return Stat(p, &a, &b) && FindSeen(L"Wildworks.exe");
+}
+
+static UINT64 FileVersion(const WCHAR* path)   // 0 when it has none
+{
+	DWORD none, n = GetFileVersionInfoSizeW(path, &none); UINT64 v = 0; VS_FIXEDFILEINFO* i; UINT len;
+	void* b = n ? malloc(n) : 0;
+	if (b && GetFileVersionInfoW(path, 0, n, b) && VerQueryValueW(b, L"\\", (void**)&i, &len)) v = (UINT64)i->dwFileVersionMS << 32 | i->dwFileVersionLS;
+	free(b);
+	return v;
+}
+// A newer launcher came with the game: it takes this one's place and is there the next time. A running program can be renamed.
+static void Renew(void)
+{
+	WCHAR from[600], to[600], old[600];
+	Full(L"Launcher\\WildworksLauncher.exe", from); Full(L"WildworksLauncher.exe", to); Full(L"WildworksLauncher.old", old);
+	if (FileVersion(from) <= FileVersion(to)) return;
+	if (!MoveFileExW(to, old, MOVEFILE_REPLACE_EXISTING)) return;
+	if (CopyFileW(from, to, FALSE)) Note("new launcher"); else { MoveFileExW(old, to, MOVEFILE_REPLACE_EXISTING); Note("new launcher: not copied"); }
+}
+// Runs a program with administrator rights and waits for it. Windows shows its question itself.
+static int RunAs(const WCHAR* exe, const WCHAR* args, int show, DWORD* code)
+{
+	SHELLEXECUTEINFOW x = { sizeof x }; x.fMask = SEE_MASK_NOCLOSEPROCESS | SEE_MASK_NOASYNC; x.hwnd = Wnd; x.lpVerb = L"runas"; x.lpFile = exe; x.lpParameters = args; x.nShow = show;
+	if (!ShellExecuteExW(&x) || !x.hProcess) return 0;
+	WaitForSingleObject(x.hProcess, INFINITE); GetExitCodeProcess(x.hProcess, code); CloseHandle(x.hProcess);
+	return 1;
+}
+// The Microsoft Visual C++ package the game needs comes with its files. When it is refused here, Wildworks.exe asks again by itself.
+static void Runtime(void)
+{
+	static const WCHAR* name[4] = { L"Installed", L"Major", L"Minor", L"Bld" }; DWORD v[4] = { 0 }, code = 0, n; WCHAR p[600];
+	Full(L"Engine\\Extras\\Redist\\en-us\\vc_redist.x64.exe", p);
+	const UINT64 want = FileVersion(p) >> 16;   // major, minor, build
+	if (!want) return;
+	for (int i = 0; i < 4; ++i) { n = 4; RegGetValueW(HKEY_LOCAL_MACHINE, L"SOFTWARE\\Microsoft\\VisualStudio\\14.0\\VC\\Runtimes\\x64", name[i], RRF_RT_REG_DWORD, 0, &v[i], &n); }
+	if (v[0] && ((UINT64)v[1] << 32 | v[2] << 16 | v[3]) >= want) return;
+	Say(T(T_RUNTIME), 0); CoInitialize(0);
+	if (RunAs(p, L"/install /passive /norestart", SW_SHOWNORMAL, &code)) Note("Visual C++ installed: %lu", code); else Note("Visual C++ not installed: %lu", GetLastError());
+	CoUninitialize();
 }
 
 static void Register(void);
@@ -368,14 +603,12 @@ static int Update(void)
 	Note("version %s: %d files, %d to download", Version, NFiles, need);
 	if (need)
 	{
-		LONGLONG total = 0;
+		LONGLONG total = 0, disk = 0;
 		for (int i = 0; i < NFiles && !Cancel; ++i) if (Files[i].need)   // ask for each size first, so the bar shows real bytes
 		{
-			char url[600]; DWORD status; sprintf(url, "%s/objects/%s", Base, Files[i].sum);
-			HINTERNET h = Get(url, 0, &status, &Files[i].size);
-			if (h) InternetCloseHandle(h);
-			if (!h || status != 200 || Files[i].size < 0) { Files[i].size = 0; total = -1; break; }
-			total += Files[i].size;
+			char url[600]; sprintf(url, "%s/objects/%s", Base, Files[i].sum);
+			if ((Files[i].size = AskSize(url)) < 0) { for (int j = 0; j < NFiles; ++j) { free(Files[j].parts); Files[j].parts = 0; Files[j].size = Files[j].cost = 0; } total = -1; break; }
+			Plan(&Files[i]); total += Files[i].cost; disk += Files[i].size;
 		}
 		InterlockedExchange64(&DoneBytes, 0); InterlockedExchange64(&TotalBytes, total > 0 ? total : 0);
 		if (Cancel) return 0;
@@ -383,8 +616,8 @@ static int Update(void)
 		if (!SetupMode && !Agreed) { Note("version %s over %s: waiting for the player", Version, OldVersion); return 2; }
 		{   // parts of an earlier try are already on the disk
 			INT64 have = 0, size, mtime; WCHAR p[620], more[32];
-			for (int i = 0; i < NFiles; ++i) if (Files[i].need) { Full(Files[i].path, p); wcscat(p, L".part"); if (Stat(p, &size, &mtime)) have += size; }
-			const INT64 room = FreeSpace(), want = total - have + (200 << 20);
+			for (int i = 0; i < NFiles; ++i) if (Files[i].need) { DropOldParts(&Files[i]); PartName(&Files[i], p); if (Stat(p, &size, &mtime)) have += size; }
+			const INT64 room = FreeSpace(), want = disk - have + (200 << 20);
 			if (total > 0 && room >= 0 && room < want) { Size(want - room, more); return Fail(T_E_ROOM, more, 0); }
 		}
 		_snwprintf(text, 299, T(T_GET), Version); Say(text, 0);
@@ -392,7 +625,7 @@ static int Update(void)
 		for (int i = 0; i < NFiles; ++i) if (Files[i].need)
 		{
 			if (Cancel) return 0;
-			const WCHAR* name = wcsrchr(Files[i].path, L'\\'); Say(0, name ? name + 1 : Files[i].path);
+			const WCHAR* name = wcsrchr(Files[i].path, L'\\'); Say(text, name ? name + 1 : Files[i].path);
 			if (!Fetch(&Files[i])) return 0;
 			if (total <= 0) { InterlockedExchange64(&TotalBytes, need); InterlockedExchange64(&DoneBytes, ++done); }
 		}
@@ -409,6 +642,8 @@ static int Update(void)
 	WCHAR p[600]; Full(L"manifest.txt", p); FILE* f = _wfopen(p, L"wb");
 	if (f) { fputs(ManifestText, f); fclose(f); }
 	Full(L".manifest.new", p); DeleteFileW(p);   // left by the 0.2.1 launcher
+	Renew();
+	if (need || SetupMode) Runtime();
 	Register();
 	return 1;
 }
@@ -504,11 +739,46 @@ static int Running(const WCHAR* dir)
 	return 0;
 }
 
+static int Writable(void)
+{
+	WCHAR p[600]; Full(L"write.tmp", p);
+	HANDLE f = CreateFileW(p, GENERIC_WRITE, 0, 0, CREATE_ALWAYS, FILE_FLAG_DELETE_ON_CLOSE, 0);
+	if (f == INVALID_HANDLE_VALUE) return 0;
+	CloseHandle(f);
+	return 1;
+}
+// "--make-folder <dir> <sid>", with administrator rights: makes the game's folder in a place like Program Files and lets
+// this one player change it, so that no later update has to ask. Only for a folder of our own: new, empty or an install.
+static int MakeFolder(const WCHAR* dir, const WCHAR* who)
+{
+	WCHAR p[MAX_PATH + 40]; PSID sid; PACL was, acl; PSECURITY_DESCRIPTOR sd; EXPLICIT_ACCESSW a = { 0 };
+	if (wcslen(dir) > 200 || PathIsRelativeW(dir) || _wcsicmp(PathFindFileNameW(dir), APP) || !ConvertStringSidToSidW(who, &sid)) return 1;
+	_snwprintf(p, MAX_PATH + 39, L"%s\\", dir); MakeDirsFor(p);
+	const DWORD is = GetFileAttributesW(dir);
+	_snwprintf(p, MAX_PATH + 39, L"%s\\WildworksLauncher.exe", dir);
+	if (is == INVALID_FILE_ATTRIBUTES || (is & FILE_ATTRIBUTE_REPARSE_POINT) || (!PathIsDirectoryEmptyW(dir) && GetFileAttributesW(p) == INVALID_FILE_ATTRIBUTES)) return 2;
+	if (GetNamedSecurityInfoW((WCHAR*)dir, SE_FILE_OBJECT, DACL_SECURITY_INFORMATION, 0, 0, &was, 0, &sd)) return 3;
+	a.grfAccessPermissions = FILE_GENERIC_READ | FILE_GENERIC_WRITE | FILE_GENERIC_EXECUTE | DELETE; a.grfAccessMode = GRANT_ACCESS;
+	a.grfInheritance = SUB_CONTAINERS_AND_OBJECTS_INHERIT; a.Trustee.TrusteeForm = TRUSTEE_IS_SID; a.Trustee.ptstrName = (WCHAR*)sid;
+	if (SetEntriesInAclW(1, &a, was, &acl)) return 4;
+	return SetNamedSecurityInfoW((WCHAR*)dir, SE_FILE_OBJECT, DACL_SECURITY_INFORMATION, 0, 0, acl, 0) ? 5 : 0;
+}
+static int AskFolder(void)
+{
+	HANDLE t; char b[256]; DWORD n, code = 1; WCHAR* sid; WCHAR args[700];
+	if (!OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &t)) return 0;
+	const int ok = GetTokenInformation(t, TokenUser, b, sizeof b, &n) && ConvertSidToStringSidW(((TOKEN_USER*)b)->User.Sid, &sid);
+	CloseHandle(t); if (!ok) return 0;
+	_snwprintf(args, 699, L"--make-folder \"%s\" %s", Dir, sid); args[699] = 0; LocalFree(sid);
+	return RunAs(Self, args, SW_HIDE, &code) && !code;
+}
+
 static int Install(void)
 {
 	WCHAR exe[600], parent[MAX_PATH];
 	_snwprintf(parent, MAX_PATH - 1, L"%s\\", Dir); MakeDirsFor(parent);
 	Full(L"WildworksLauncher.exe", exe);
+	if (!Writable() && !(AskFolder() && Writable())) return Fail(T_E_ADMIN, Dir, 0);
 	if (GetFileAttributesW(Dir) == INVALID_FILE_ATTRIBUTES) return Fail(T_E_FOLDER, Dir, 0);
 	if (!Log) { WCHAR p[600]; Full(L"launcher.log", p); Log = _wfopen(p, L"wb"); }
 	if (_wcsicmp(Self, exe) && !CopyFileW(Self, exe, FALSE) && GetLastError() != ERROR_SHARING_VIOLATION) return Fail(GetLastError() == ERROR_ACCESS_DENIED ? T_E_FOLDER : T_E_DISK, Dir, 0);
@@ -837,7 +1107,11 @@ static int SelfTest(void)
 	WCHAR kept[MAX_PATH]; wcscpy(kept, Dir);
 	UseFolder(L"D:\\Games"); const int into = !wcscmp(Dir, L"D:\\Games\\Wildworks"); UseFolder(L"D:\\Games\\Wildworks\\"); const int same = !wcscmp(Dir, L"D:\\Games\\Wildworks");
 	UseFolder(L"D:\\"); const int root = !wcscmp(Dir, L"D:\\Wildworks"); wcscpy(Dir, kept);
-	return !(into && same && root && FreeSpace() > 0 && !strcmp(h, "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad")
+	unsigned char list[52] = "WWPARTS1", d[16]; const unsigned char sum16[16] = { 0xba, 0x78, 0x16, 0xbf, 0x8f, 0x01, 0xcf, 0xea, 0x41, 0x41, 0x40, 0xde, 0x5d, 0xae, 0x22, 0x23 };
+	list[8] = 2; list[12] = 3; list[32] = 5; int n = 0; INT64 whole; Part* two = ReadParts(list, 52, &n, &whole);
+	const int listed = two && n == 2 && whole == 8 && two[1].at == 3 && !ReadParts(list, 51, &n, &whole); free(two);
+	Digest16("abc", 3, d);
+	return !(into && same && root && listed && !memcmp(d, sum16, 16) && FreeSpace() > 0 && !strcmp(h, "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad")
 		&& SafePath("Engine/a.dll") && !SafePath("../x") && !SafePath("C:\\x") && !SafePath("/x") && !SafePath("")
 		&& Parse(good) == 2 && !strcmp(Version, "1.2") && !wcscmp(Files[1].path, L"Engine\\a b.dll")
 		&& Parse(empty) == -1 && Parse(cut) == -1 && Parse(nogame) == -1 && Parse(escape) == -1);
@@ -853,6 +1127,8 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE prev, PWSTR line, int show)
 	wcscpy(Dir, Self); *wcsrchr(Dir, L'\\') = 0;
 	if (argc > 1 && !wcscmp(argv[1], L"--selftest")) return SelfTest();
 	if (argc > 1 && !wcscmp(argv[1], L"--uninstall")) return Uninstall(0);
+	if (argc > 2 && !wcscmp(argv[1], L"--renew-test")) { wcsncpy(Dir, argv[2], MAX_PATH - 1); Renew(); return 0; }
+	if (argc > 3 && !wcscmp(argv[1], L"--make-folder")) return MakeFolder(argv[2], argv[3]);
 	if (argc > 2 && !wcscmp(argv[1], L"--uninstall-from")) { CoInitialize(0); return Uninstall(argv[2]); }
 
 	const WCHAR* name = wcsrchr(Self, L'\\');
@@ -861,9 +1137,9 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE prev, PWSTR line, int show)
 	if (SetupMode)
 	{
 		if (_wgetenv(L"WW_INSTALL_DIR")) wcsncpy(Dir, _wgetenv(L"WW_INSTALL_DIR"), MAX_PATH - 1);   // for testing
-		else { SHGetFolderPathW(0, CSIDL_LOCAL_APPDATA, 0, 0, Dir); wcscat(Dir, L"\\Programs\\Wildworks"); }   // not ...\Local\Wildworks: the game keeps its saves there
-		WCHAR was[MAX_PATH]; DWORD n = sizeof was;   // installed before: the same place again
-		if (!_wgetenv(L"WW_INSTALL_DIR") && !RegGetValueW(HKEY_CURRENT_USER, UNINSTALL_KEY, L"InstallLocation", RRF_RT_REG_SZ, 0, was, &n) && was[0]) UseFolder(was);
+		else { SHGetFolderPathW(0, CSIDL_PROGRAM_FILES, 0, 0, Dir); wcscat(Dir, L"\\Wildworks"); }   // never ...\Local\Wildworks: the game keeps its saves there
+		WCHAR was[MAX_PATH]; DWORD n = sizeof was;   // installed before and still there: the same place again
+		if (!_wgetenv(L"WW_INSTALL_DIR") && !RegGetValueW(HKEY_CURRENT_USER, UNINSTALL_KEY, L"InstallLocation", RRF_RT_REG_SZ, 0, was, &n) && was[0] && GetFileAttributesW(was) != INVALID_FILE_ATTRIBUTES) UseFolder(was);
 	}
 	// One launcher per install folder. Two at once used to write over each other's downloads.
 	WCHAR mutex[MAX_PATH + 32]; _snwprintf(mutex, MAX_PATH + 31, L"WildworksLauncher:%s", Dir);
@@ -879,7 +1155,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE prev, PWSTR line, int show)
 	static char base[600];
 	if (_wgetenv(L"WW_UPDATE_URL")) { WideCharToMultiByte(CP_UTF8, 0, _wgetenv(L"WW_UPDATE_URL"), -1, base, 600, 0, 0); Base = base; }
 	Net = InternetOpenA("WildworksLauncher", INTERNET_OPEN_TYPE_PRECONFIG, 0, 0, 0);
-	if (!SetupMode) { WCHAR p[600]; Full(L"launcher.log", p); Log = _wfopen(p, L"wb"); }
+	if (!SetupMode) { WCHAR p[600]; Full(L"launcher.log", p); Log = _wfopen(p, L"wb"); Full(L"WildworksLauncher.old", p); DeleteFileW(p); }
 
 	WNDCLASSW wc = { 0 }; wc.lpfnWndProc = Proc; wc.hInstance = inst; wc.lpszClassName = L"WildworksLauncher";
 	wc.hIcon = LoadIconW(inst, MAKEINTRESOURCEW(1)); wc.hCursor = LoadCursorW(0, IDC_ARROW);

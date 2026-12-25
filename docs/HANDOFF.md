@@ -559,3 +559,7 @@ Plan: oyun dizaynerinin yazısı `design/spec-after-0.7.0.md` (layihə qovluğun
 - **7 Days to Die üslubu (Alinin xahişi, 2026-12-24):** balta və külüng indi bir əllə tutulur (`HoldOf`-da `Lower`=-1): yumruq sağda aşağıda, alətin başı yuxarıda. Geri çəkiləndə
   ekrandan çıxır (`.44`), nişanın üstünə düşür (`.57`), orada bir az çox qalır (`Stop` .13 və .15) və ən qısa yolla qayıdır. Zərbədə qollar açılır (`ArmsOpen`).
   Yuxarıda yazılan "iki əlli" tutuş artıq yoxdur; geri qaytarmaq üçün `HoldOf`-un əvvəlki cədvəli 638be951-dədir. Oyunda hələ baxılmayıb.
+- **Baltanın əldə oturması (fix/axe-grip, 2026-12-25):** ChatGPT-nin iki əlli baltası qalır, ağızın yolu da eynidir. Düzələn: yumruqlar zərbə vaxtı sapın ətrafında 76 və 145 dərəcə fırlanırdı
+  (`HoldOf`, `RollR`/`RollL`), balta əldən çıxan kimi görünürdü; indi bir neçə dərəcədir. Alətin başı ağırdır (`Heft`): baxış dönəndə geridə qalır, bir az o yana keçib sakitləşir, dayananda da tam donmur.
+  Ağaca dəyəndə ağız yerində qalır, sap titrəyir və əllər onu çıxarır (`RunOn`, `Quiver`, `Work`, hamısı ağızın ətrafında); əvvəl dörddə bir saniyə heç nə tərpənmirdi. `Stop` yenə .07-dir.
+  Yalnız balta dəyişib. Oyunun kodu ayrıca proqramda işlədilib ölçülüb; Unreal-da yığılmayıb, oyunda baxılmayıb.

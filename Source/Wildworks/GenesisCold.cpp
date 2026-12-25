@@ -175,7 +175,7 @@ void UGenesisSession::ColdTest()
 	Expect(!Why(U).IsEmpty(),TEXT("a smelter with no wire says so"));
 	{
 		const auto Pack=C->Inventory->GetStacks();
-		C->Inventory->SetStacks({});Expect(GivesE(U)==-1&&TakesE(U).IsEmpty(),TEXT("with nothing to take or to give, the line names no key"));
+		C->Inventory->SetStacks({});Expect(GivesE(U)==-1&&!TakesE(U).IsEmpty(),TEXT("with nothing to take or to give, E still opens the smelter"));
 		C->Inventory->Add(S->Recipe(U)->Feed[0].Item,2);Expect(GivesE(U)==1,TEXT("with ore in the pack, E loads"));
 		C->Inventory->SetStacks(Pack);
 	}

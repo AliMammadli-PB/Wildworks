@@ -629,7 +629,7 @@ void UGenesisSave::Simulate(float Step)
 		if (U.Kind=="Kiln") // the wood was paid with the ore: it burns as long as something lies in it
 		{
 			const auto* D=Smelts(U.Input,U.Recipe);
-			U.Live=U.Busy=D!=nullptr;U.Recipe=D?D->Item:NAME_None;
+			U.Live=U.Busy=D!=nullptr;if (D) U.Recipe=D->Item; // cold, it remembers what was chosen
 			if (!D) {U.Progress=0;continue;}
 			U.Progress+=Step;
 			if (U.Progress<SmeltSeconds) continue;

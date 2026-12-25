@@ -109,6 +109,7 @@ void UGenesisSession::Interact()
 		else Feedback(GXT("Şəbəkə işə düşür","The grid starts","Şebeke açılıyor"));
 		return;
 	}
+	if (U->Kind=="Smelter"){OpenChest(U->Id);return;} // what it melts is chosen there
 	if(const int32 N=GivesE(*U);N>=0)Option(N);
 	else if(S->Def(U->Kind)->Power!=0&&U->Kind!="Lamp"&&U->Kind!="Windmill")Feedback(GXT("Burada götürməyə heç nə yoxdur, çantanda da ona lazım olan yoxdur","There is nothing to take here, and nothing in your pack that it needs","Burada alacak bir şey yok, çantanda da ona gereken yok"));
 }
@@ -123,7 +124,7 @@ int32 UGenesisSession::GivesE(const FGXUnit& U) const
 }
 FString UGenesisSession::TakesE(const FGXUnit& U) const
 {
-	if(UGenesisSave::Crate(U.Kind))return GXT("     E   Aç","     E   Open","     E   Aç");
+	if(UGenesisSave::Crate(U.Kind)||U.Kind=="Smelter")return GXT("     E   Aç","     E   Open","     E   Aç");
 	const int32 N=GivesE(U);
 	return N==0?GXT("     E   Götür","     E   Take","     E   Al"):N==1?GXT("     E   Yüklə","     E   Load","     E   Yükle"):FString();
 }

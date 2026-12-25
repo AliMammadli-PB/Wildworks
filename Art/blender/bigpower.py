@@ -24,11 +24,11 @@ def deck(x0, x1, y0=-190, y1=-82, D=F + 26, gate=None): # grating one walks on, 
     g = gate or (x1, x1); rail([(x0 + 2, y1 - 2), (x0 + 2, y0 + 4), (g[0], y0 + 4)], D + 2, 100, 'yellow'); gate and rail([(x1 - 2, y0 + 4), (x1 - 2, y1 - 2)], D + 2, 100, 'yellow'); gate and steps(((g[0] + g[1]) / 2, y0, 0), 'right', 3, g[1] - g[0] - 10, 19, 26)
 def socket(x, y=-196): strut((x, y, 20), (x, y, 100), sq(9), S('dark'), (1, 0, 0)); soft(box((x, y - 2, 112), (30, 14, 34), S('white')), 1.4, 2); lathe((x, y - 9, 112), [(5, -3), (5, 0)], S('dark'), 'y', 18)   # where the player's wire comes in
 def shade(at, face): q = len(parts); soft(box((5, 0, 1), (10, 46, 7), S('dark')), .8, 2); box((10.2, 0, .6), (.8, 40, 2.8), lit('Tube')); set_down(q, at, FACE[face])   # a lamp over a door: one kind everywhere, its glass to the front
-def wall(face, at, cols, rows): # behind, where no sun comes, no two doors side by side are of the same dark
+def wall(face, at, cols, rows): # behind, where no sun comes, two doors side by side are never quite of the same dark
     if face in ('left', 'back'):
         for r in [r for _, r in rows]:
             for i, k in enumerate(r):
-                if k == 'door' and (i == 0 or r[i - 1] != 'door:panel'): r[i] = 'door:panel'
+                if k == 'door': r[i] = 'door:paint2' if i == 0 or r[i - 1] != 'door:paint2' else 'door:paint3'
     modern_wall(face, at, cols, rows)
 def pit(px0, px1, py, what, grain=(7, 15), n=90): # the belt drops its load into an open bin
     [plate([(px0, 30), (px1, 30), (px1, 116), (px0, 116)], py + s * 58 - 1.4, py + s * 58 + 1.4, S('panel')) for s in (-1, 1)]; [strut((x, py + s * 60, 30), (x, py + s * 60, 116), sq(5, 4), S('dark'), (1, 0, 0)) for s in (-1, 1) for x in (px0 + 4, (px0 + px1) / 2, px1 - 4)]; [strut((px0, py + s * 59, 117), (px1, py + s * 59, 117), sq(7, 5), S('yellow')) for s in (-1, 1)]
@@ -106,7 +106,7 @@ def f():
     [lathe((c, 8, z), [(R + .6, -4), (R + 3, -4), (R + 3, 4), (R + .6, 4)], S('dark'), 'z', 96) for z in (151, 265)]; [bolt((c + (R + 3) * cos(a), 8 + (R + 3) * sin(a), z), 'x' if abs(cos(a)) > .7 else 'y', S('zinc'), 1.4, 1 if (cos(a) if abs(cos(a)) > .7 else sin(a)) > 0 else -1) for z in (151, 265) for a in [2 * pi * (i + .5) / n for i in range(n)]]
     lathe((c, 8, 378), [(R + 6, 0), (R + 6, 7), (R - 2, 10), (120, 52), (60, 74), (34, 80), (34, 92)], S('steel'), 'z', 96); [strut((c + 34 * cos(a), 8 + 34 * sin(a), 460), (c + (R - 2) * cos(a), 8 + (R - 2) * sin(a), 389), sq(3, 2), S('steel')) for a in [2 * pi * i / 12 for i in range(12)]]; lathe((c, 8, 466), [(40, 0), (40, 6), (26, 12), (26, 30), (30, 30), (30, 34), (10, 38)], S('dark'), 'z', 48); motor((c, 8, 502), (0, 0, 1), 15, 40, 'white')
     top = [(c + (R - 4) * cos(a), 8 + (R - 4) * sin(a)) for a in [-.25 + (2 * pi - .55) * i / 16 for i in range(17)]]; rail(top, 384, 100, 'dark'); ladder(c - R - 9, 8, 30, 484, pi, 'yellow'); [strut((c - R - 9, 8 + s * 9, z), (c - R + 2, 8 + s * 9, z), sq(3, 2), S('dark')) for s in (-1, 1) for z in (90, 210, 330)]
-    q = len(parts); lathe((R - 2, 0, 196), [(44, 0), (44, 8), (40, 9)], S('dark'), 'x', 56); lathe((R + 6, 0, 196), [(46, 0), (46, 5), (0, 9)], S('panel'), 'x', 56); ring((R + 11.4, 0, 196), 'x', 41, 20, b=1.6); [soft(box((R + 13, s * 34, 196), (4, 5, 60), S('steel')), 1) for s in (-1, 1)]; set_down(q, (c, 8, 0), 2.15)   # the hatch
+    q = len(parts); lathe((R - 2, 0, 196), [(44, 0), (44, 8), (40, 9)], S('dark'), 'x', 56); lathe((R + 6, 0, 196), [(46, 0), (46, 6), (35, 6), (33, 7), (26, 11), (12, 13), (0, 13.4)], S('paint2'), 'x', 56); ring((R + 12, 0, 196), 'x', 40.5, 20, b=1.9); lathe((R + 19, 0, 196), [(5, 0), (5, 5), (3, 7)], S('dark'), 'x', 24); wheel((R + 27, 0, 196), (1, 0, 0), 12, 'dark'); [soft(box((R + 12, 40, 196 + k * 20), (6, 26, 6), S('dark')), .8) for k in (-1, 1)]; lathe((R + 12, 53, 168), [(3.2, 0), (3.2, 56)], S('steel'), 'z', 20); set_down(q, (c, 8, 0), 2.15)   # the hatch
     q = len(parts); soft(box((R + 2, 0, 196), (6, 17, 150), S('dark')), 1.4); box((R + 5.2, 0, 196), (.6, 8, 134), lit('Level')); set_down(q, (c, 8, 0), -1.38)
     # what it is fed with: chips in a bin, a screw that lifts them in through the side
     pit(-398, -306, -118, 'wood', (4, 11), 110); a, b = Vector((-330, -118, 62)), Vector((-216, -92, 236)); strut(a, b, [(17 * cos(t), 17 * sin(t)) for t in [2 * pi * i / 28 for i in range(28)]], S('steel')); [strut(a.lerp(b, k), a.lerp(b, k + .03), [(20 * cos(t), 20 * sin(t)) for t in [2 * pi * i / 28 for i in range(28)]], S('dark')) for k in (.2, .5, .8)]; motor(tuple(a.lerp(b, -.04)), tuple((a - b).normalized()), 13, 30, 'white'); strut((-262, -103, 28), (-262, -103, 158), sq(8), S('dark'), (1, 0, 0))
@@ -161,5 +161,30 @@ def f():
     fan((322, 60, T + 5), 84, 'Fan'); rail([(214, -102), (430, -102), (430, 286), (214, 286)], T + 4, 100, 'dark'); rail([(-214, -102), (-430, -102), (-430, 286), (-214, 286)], T + 4, 100, 'dark'); drum((-400, 60, T + 40), 28, 150, 'steel', 'x', 48); [soft(box((x, 60, T + 12), (14, 54, 18), S('dark')), 1.) for x in (-370, -280)]; [eye((x, y, T + 4.8)) for x in (-420, -224, 224, 420) for y in (-90, 274)]
     socket(100, -306); beacon((430, -102, T + 106), 4); beacon((-X + 10, -234, PZ + 78), 5)
     lights(Ready=('LedGreen', 'Panel1'), Run=('Tube', 'Plasma'), Beacon=('Amber',))
+
+# ---- what keeps the current: closed cabinets, their cells behind doors; one bar of five lamps tells from afar how full they are. Battery: 2.6 m long, BatteryS: 4.7 m
+def store(no, X, y0, y1, T, cols, mid, fans): # cols: the doors left and right of the middle; mid: how wide the middle is
+    ground(X + 12, y0 - 20, y1 + 20, deep=60); house(-X, X, y0, y1, T); roof(-X, X, y0, y1, T, max(2, round(2 * X / 120))); h = T - F - 4; top = 66; low = h - top
+    wall('right', (-X, y0, F + 2), cols, [(low, ['door'] * len(cols)), (top, ['vent'] * len(cols))]); wall('right', (mid / 2, y0, F + 2), cols, [(low, ['door'] * len(cols)), (top, ['vent'] * len(cols))]); n = round(2 * X / 110); wall('left', (X, y1, F + 2), [2 * X / n] * n, [(low, ['door'] * n), (top, ['vent', 'plain'] * n)])
+    # the middle stands out a hand: the bar, a small screen, the red button
+    soft(box((0, y0 - 5, F + 2 + h / 2), (mid - 2, 14, h), S('panel')), 1.2, 2); yf = y0 - 12; bz, bh = T - 24, 27; soft(box((0, yf - 1, bz - 2.5 * bh + 1), (23, 4, 5 * bh + 8), S('ink')), 1.2, 2); [box((0, yf - 2.6, bz - 5 * bh + i * bh), (24, 1.6, 1.4), S('dark')) for i in range(6)]; tag((0, yf - .2, F + 14), -pi / 2, 18, 11); stop((mid / 2 - 10, yf, F + 14), -pi / 2)
+    title(no, (-mid / 2 - cols[0] / 2 + 5, y0 - 3.4, F + 2 + low * .60), 'right', 30); sign((X - cols[0] / 2 + 14, y0 - 3.2, F + 2 + low * .60), -pi / 2, 20)
+    # it sheds its heat at both ends: upright ribs before a dark plate
+    for s in (-1, 1): box((s * (X + 1), (y0 + y1) / 2, T / 2 + 12), (3, y1 - y0 - 14, h - 14), S('dark')); m = int((y1 - y0 - 22) / 7); [soft(box((s * (X + 9), (y0 + y1) / 2 + (i - (m - 1) / 2) * 7, T / 2 + 12), (15, 1.5, h - 22), S('panel')), .4) for i in range(m)]; [strut((s * (X + 14), y0 + 8, z), (s * (X + 14), y1 - 8, z), sq(3, 5), S('dark')) for z in (F + 24, T - 18)]
+    # the poles on the roof, thick cables down to the post where the player's wire comes in
+    [fan((x, (y0 + y1) / 2 + 6, T + 5), 30, 'Fan' + (str(i) if len(fans) > 1 else '')) for i, x in enumerate(fans)]; px = mid / 2 + 24; soft(box((px, y0 + 30, T + 12), (46, 30, 16), S('dark')), 1.4, 2); q = T + 20
+    for s in (-1, 1):
+        x = px + s * 11; lathe((x, y0 + 30, q), [(5, 0), (5, 3), (3.4, 4), (3.4, 9), (4.6, 10), (4.6, 12)], S('red' if s < 0 else 'black'), 'z', 28); lathe((x, y0 + 30, q + 12), [(2, 0), (2, 5)], S('copper'), 'z', 20); soft(box((x, y0 + 26, q + 13.2), (7, 15, 1.4), S('copper')), .4); lathe((x, y0 + 30, q + 14), [(3.4, 0), (3.4, 2.6)], S('zinc'), 'z', 6)
+        lathe((x, y0 + 20, q + 13.2), [(2.9, 0), (2.9, -9)], S('zinc'), 'y', 20); hose([(x, y0 + 13, q + 13.2), (x, y0 - 6, q + 10), (x + (0 - s) * 2, y0 - 22, T - 16), (px + s * 4.5, y0 - 24, 170), (px + s * 4.5, y0 - 24, 128)], 2.7, 'black', 16)
+    socket(px, y0 - 24); [soft(box((px, y0 - 15 + 1, z), (18, 26, 4), S('dark')), .6) for z in (T - 34, 150)]
+    strip((-X + 6, y0 - 3.6, T - 1), (-mid / 2 - 4, y0 - 3.6, T - 1), 'right', 'LedGreen', 2.2); strip((mid / 2 + 4, y0 - 3.6, T - 1), (X - 6, y0 - 3.6, T - 1), 'right', 'LedGreen', 2.2); [eye((s * (X - 18), y, T + 4.8)) for s in (-1, 1) for y in (y0 + 14, y1 - 14)]
+    lights(Ready=('LedGreen',)); [(box((0, yf - 3.4, bz - (4.5 - i) * bh), (16, 1.2, bh - 4), lit('LedGreen')), G(f'Charge{i + 1}')) for i in range(5)]
+CHARGE = lambda n: {f'Charge{i}': f'{n}Charge{i}' for i in range(1, 6)}
+bigworks.APART['BatteryBig'] = dict(Fan='BatteryFan', Ready='BatteryReady', **CHARGE('Battery'))
+@piece('BatteryBig', 2048)
+def f(): store('05', 118, -56, 64, 226, [84], 68, (-62,))
+bigworks.APART['BatterySBig'] = dict(Fan0='BatterySFanA', Fan1='BatterySFanB', Ready='BatterySReady', **CHARGE('BatteryS'))
+@piece('BatterySBig', 4096)
+def f(): store('06', 222, -78, 92, 262, [92, 92], 76, (-130, 160))
 
 if __name__ == '__main__': bigworks.go()

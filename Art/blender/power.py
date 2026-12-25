@@ -9,7 +9,7 @@ from house import *
 from island import rusty, DARK
 pieces.clear()
 WOOD['Tarred'] = ('brown_planks_03', False, P2, 200, (.42, .33, .27), .35)
-grey, bare, green, yellow, blue, red = (lambda: rusty('Zinc', (150, 154, 152), .12, 1024, .45)), (lambda: rusty('Bare', DARK, .55, 1024)), (lambda: rusty('Green', (62, 92, 68), .24, 1024)), (lambda: rusty('Yellow', (196, 146, 34), .24, 1024)), (lambda: rusty('Blue', (44, 84, 112), .24, 1024)), (lambda: rusty('Red', (150, 40, 28), .2, 1024))
+grey, bare, green, yellow, blue, red = (lambda: rusty('Zinc', (150, 154, 152), .12, 1024, .45)), (lambda: rusty('Bare', DARK, .55, 1024)), (lambda: rusty('Green', (62, 92, 68), .24, 1024)), (lambda: rusty('Yellow', (196, 146, 34), .24, 1024)), (lambda: rusty('Gunmetal', (66, 68, 72), .05, 1024, .34)), (lambda: rusty('Red', (150, 40, 28), .2, 1024))
 rubber, white, brown, copper, steel, glass_ = (lambda: once('rubber', lambda: flat('Rubber', (.022, .022, .023), .78))), (lambda: once('white', lambda: flat('Cover', (.62, .60, .54), .42))), (lambda: once('glaze', lambda: flat('Glaze', (.10, .036, .018), .16))), (lambda: once('copper', lambda: flat('CopperBar', (.55, .24, .12), .38, 1.))), (lambda: once('steel', lambda: flat('CleanSteel', (.42, .42, .41), .34, 1.))), (lambda: once('jar', window_glass))
 def turned(at, prof, mat, axis=(0, 0, 1), n=16): # a body on the lathe. prof: (radius, height) from its foot
     at, w = Vector(at), Vector(axis).normalized(); u = w.orthogonal().normalized(); v = w.cross(u); V = [at + (u * cos(2 * pi * i / n) + v * sin(2 * pi * i / n)) * r + w * h for r, h in prof for i in range(n)]

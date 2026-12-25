@@ -10,6 +10,10 @@ namespace UE::Geometry { class FDynamicMesh3; }
 
 /** Soft balls of dust. With Rise (cm a second) it is smoke: it goes up from a chimney and lasts longer. */
 void WWPuff(AActor* Owner, FVector At, FLinearColor Color, float Size, int32 Count, float Rise = 0.f);
+void WWSplash(AActor* Whose, FVector At, int32 Drops, float Size); // thrown water, At on its surface
+
+/** What a thing is made of where it falls: wood and flesh are dull, and the engine's own surface throws a trunk back like a rubber ball. */
+class UPhysicalMaterial* WWDull(UObject* Of, float Friction, float Bounce);
 
 /** The found plants' leaves thin out before the eye (Tools/leaf_skins.py). bOnlyNear: their mask is asked for within three metres, and past
  *  that they are drawn as the solid shapes they are, or every leaf of the wood would pay for it. false: everywhere, as a cut in the bark needs. */
@@ -186,6 +190,7 @@ private:
 	bool bMetMan = false; // this fall has already come down on the player
 	bool bLoose = false;  // off the hinge
 	void KickOff(const FVector& Up);
+	void Cushion(const FVector& Up, float Dt);
 	void Strike(const FVector& Up, float Dt);
 	bool bCracked = false, bSwept = false; // the branches have gone; the crown's long rush has been heard
 	float Rush = 0.f, Groan = 1.f; // how far the crown has swept since the air was last heard in it (cm), and the Up.Z the fibres last cried out at

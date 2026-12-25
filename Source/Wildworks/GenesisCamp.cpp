@@ -93,6 +93,7 @@ void UGenesisSession::Furnish(const FGXUnit& U,FGXVisual& V)
 	auto* Flame=NewObject<UStaticMeshComponent>(A);
 	Flame->SetMobility(EComponentMobility::Movable);
 	Flame->SetStaticMesh(Model("Flame"));
+	if(auto* Fiery=Flame->CreateDynamicMaterialInstance(0))Fiery->SetScalarParameterValue("Seed",FMath::Frac(U.Id*.37f)*40); // no two fires in step
 	Flame->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	Flame->SetCastShadow(false);
 	Flame->SetupAttachment(Root);
@@ -409,6 +410,16 @@ void UGenesisSession::CampTick(float Dt)
 				Put("Campfire",230,320);S->Units.Last().Input={{"Wood",5}};
 				if(FParse::Param(FCommandLine::Get(),TEXT("gxshade")))Put("Platform",250,0,300);
 				Eye=FVector(-40,0,0);To=FVector(260,0,10);
+			}
+			if(View==27)
+			{
+				// The large machines that came last: pump, tank, synthesiser, servers and oil well in a line, two wind turbines behind them.
+				const int32 Wet=Put("Pump",0,0,0,0,true),Butt=Put("Tank",800,0,0,0,true),Synth=Put("Synth",1600,0,0,0,true),Box=Put("Container",2300,0),Rack=Put("Server",3200,0,0,0,true),Well=Put("OilRig",4200,0,0,0,true);
+				const int32 Wind1=Put("Windmill",1000,1500,0,0,true),Wind2=Put("Windmill",3000,1500,0,0,true),Core=Put("Fusion",-1600,300,0,0,true),Low=Put("Pole",1200,480),High=Put("Pole",3600,480);
+				S->Units[S->Index[Core]].Fuel=1e7f;Give(Core,"Water",16);Give(Butt,"Water",250);Give(Synth,"Filter",8);Give(Synth,"Circuit",8);Give(Rack,"NeuralChip",16);
+				Tie(Wet,Butt,"Pipe");Tie(Butt,Synth,"Pipe");Tie(Synth,Box,"Belt");
+				Tie(Core,Low);Tie(Low,High);Tie(Wind1,Low);Tie(Wind2,High);Tie(Low,Wet);Tie(Low,Synth);Tie(High,Rack);Tie(High,Well);
+				Eye=FVector(1500,-2300,0);To=FVector(1900,0,350);
 			}
 			// 11 to 14: the crew's places. 15 to 18: the rich beds.
 			const auto& Spots=View>14&&View<19?S->Outer:S->Places;
@@ -784,10 +795,10 @@ void UGenesisSession::CampTest()
 	for(const auto& M:Mud)for(double X=-M.W;X<=M.W;X+=100)for(double Y=-M.W;Y<=M.W;Y+=100)
 	{
 		const FVector P=Land(FVector(M)+FVector(X,Y,0));
-		Wet2+=Wetland(P)&&Level(P,0,"Pump",26);
+		Wet2+=Wetland(P)&&Level(P,0,Shape("Pump"),26);
 	}
 	if(const auto* Bed=Deposits.FindByPredicate([](const FGXDeposit& D){return D.Item=="Oil";}))
-		for(double X=-600;X<=600;X+=100)for(double Y=-600;Y<=600;Y+=100){const FVector P=Land(Bed->Pos+FVector(X,Y,0));Wells+=FVector::Dist2D(P,Bed->Pos)<=600&&Level(P,0,"OilRig",20);}
+		for(double X=-600;X<=600;X+=100)for(double Y=-600;Y<=600;Y+=100){const FVector P=Land(Bed->Pos+FVector(X,Y,0));Wells+=FVector::Dist2D(P,Bed->Pos)<=600&&Level(P,0,Shape("OilRig"),20);}
 	UE_LOG(LogTemp,Display,TEXT("GENESIS CAMP places: %d for a pump in %d hollows, %d for a well"),Wet2,Mud.Num(),Wells);
 	Expect(Mud.IsEmpty()||Wet2>=12,TEXT("a pump has somewhere to stand"));
 	Expect(Deposits.IsEmpty()||Slot!=TEXT("Genesis_FirVale")||Wells>=8,TEXT("a well has somewhere to stand"));
@@ -805,7 +816,7 @@ void UGenesisSession::CampTest()
 			{
 				const FVector Bank=Land(P+Over*Side*(Brook->Path[I].W+FMath::Max(Brook->Banks[I].X,Brook->Banks[I].Y)+90));
 				Drier+=!InWater(Bank)&&Bank.Z>P.Z;
-				Pumps+=Wetland(Bank)&&Level(Bank,0,"Pump",26);
+				Pumps+=Wetland(Bank)&&Level(Bank,0,Shape("Pump"),26);
 			}
 		}
 		UE_LOG(LogTemp,Display,TEXT("GENESIS CAMP stream: %d of %d places wet in the middle, %d of %d banks dry, %d for a pump"),Wetter,Rows,Drier,Rows*2,Pumps);

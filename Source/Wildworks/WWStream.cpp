@@ -89,8 +89,7 @@ void AWWStream::Splash(AActor* Whose, FVector At, int32 Drops, float Size) const
 	const int32 I = Near(At, Across);
 	if (I < 0) return;
 	At.Z = Path[I].Z + 4.;
-	WWPuff(Whose, At, FLinearColor(.78f, .85f, .88f, .16f), Size, Drops);                // the sheet that is thrown up
-	WWPuff(Whose, At, FLinearColor(.92f, .96f, 1.f, .5f), Size * .16f, Drops * 2, 1.f); // and the drops out of it
+	WWSplash(Whose, At, Drops, Size);
 }
 
 void AWWStream::Rain(float Wet)

@@ -41,7 +41,8 @@ FVector UGenesisSession::Hook(const FGXUnit& U) const
 {
 	static const TPair<FName,FVector> Heads[]={
 		{"FuelGen",FVector(399,79,524)},{"CoalGen",FVector(-159,20,771)},{"Fusion",FVector(188,120,636)},{"Bio",FVector(63,-41,586)},
-		{"Press",FVector(-64,-138,476)},{"Smelter",FVector(157,-120,376)},{"Assembler",FVector(-149,160,398)},{"Miner",FVector(-62,43,726)}};
+		{"Press",FVector(-64,-138,476)},{"Smelter",FVector(157,-120,376)},{"Assembler",FVector(-149,160,398)},{"Miner",FVector(-62,43,726)},
+		{"Synth",FVector(111,-168,456)},{"Server",FVector(96,-133,386)},{"OilRig",FVector(-212,-64,406)},{"Pump",FVector(127,104,356)},{"Windmill",FVector(-124,-10,356)}};
 	if (U.Big) for (const auto& One:Heads) if (One.Key==U.Kind) return U.Pos+FRotator(0,U.Yaw,0).RotateVector(One.Value);
 	return Socket(U);
 }
@@ -60,7 +61,11 @@ FVector UGenesisSession::Gate(const FGXUnit& U,bool Out,int32 N,FVector& Way) co
 	if (U.Kind=="FuelGen"&&!Out&&N==0) At.Y=44; // its filler pipe
 	if (U.Kind=="Greenhouse") {At=Out?FVector(318,0,60):FVector(312,-125,60);Dir=FVector(Out?1:-1,0,0);} // the door is at the other end
 	if (U.Big&&U.Kind=="Miner") At.X=Out?150:-150; // under the hood of its crusher
-	if (const auto* L=U.Big?Large(U.Kind):nullptr) {At.X=Out?L->Mouth:-L->Mouth;if (!Out&&N>=0&&N<3) At.Y=L->In[N];}
+	if (const auto* L=U.Big?Large(U.Kind):nullptr)
+	{
+		if (Out&&N>0) At.Y=(N==1?1:-1)*L->Flank;
+		else {At.X=Out?L->Mouth:-L->Mouth;if (!Out&&N>=0&&N<3) At.Y=L->In[N];}
+	}
 	if (U.Kind=="Container") At.X=Out?210:-210;
 	if (UGenesisSave::Loose(U.Kind)) At.X=0; // the belt ends over the post itself
 	if (U.Kind=="CableTower") At.X=Out?122:-134; // between its legs

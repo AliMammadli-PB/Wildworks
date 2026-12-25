@@ -6,6 +6,7 @@
 #include "WWSound.h"
 #include "WWStream.h"
 #include "WWBeastAnim.h"
+#include "WWResourceNode.h"
 #include "Animation/AnimationAsset.h"
 #include "AnimationRuntime.h"
 #include "Components/CapsuleComponent.h"
@@ -15,6 +16,10 @@
 #include "EngineUtils.h"
 #include "GameFramework/PlayerController.h"
 #include "Net/UnrealNetwork.h"
+#include "PhysicalMaterials/PhysicalMaterial.h"
+#include "PhysicsEngine/BodyInstance.h"
+#include "PhysicsEngine/ConstraintInstance.h"
+#include "PhysicsEngine/PhysicsAsset.h"
 #include "Sound/SoundBase.h"
 
 TArray<TObjectPtr<USoundBase>> WWLoadSounds(const TCHAR* Prefix, int32 Count);
@@ -28,7 +33,7 @@ static const FWWAnimalDef& Def(EWWAnimal Kind)
 		{ TEXT("rabbit"), 0.029f, 450.f, 110.f, 620.f, 345.f, 80.f, 0.f, { TEXT("Idle"), TEXT("Look"), TEXT("Eat") }, 1, 14.f, 42.f, 1, 0, 0.f, 0.f },
 		{ TEXT("stag"), 0.33f, 900.f, 110.f, 900.f, 822.f, 106.f, 304.f, { TEXT("Idle"), TEXT("Look"), TEXT("Eat") }, 3, 75.f, 68.f, 4, 2, 20.f, 620.f },
 		{ TEXT("doe"), 0.30f, 900.f, 110.f, 900.f, 835.f, 107.f, 309.f, { TEXT("Idle"), TEXT("Look"), TEXT("Eat") }, 3, 75.f, 68.f, 3, 1, 0.f, 0.f },
-		{ TEXT("wolf"), 1.f, 1500.f, 100.f, 780.f, 665.f, 100.f, 285.f, { TEXT("Idle"), TEXT("Look"), TEXT("Look") }, 3, 48.f, 62.f, 2, 1, 11.f, 260.f },
+		{ TEXT("wolf"), 1.f, 1500.f, 100.f, 780.f, 665.f, 100.f, 285.f, { TEXT("Idle"), TEXT("Look"), TEXT("Look") }, 3, 57.f, 72.f, 2, 1, 11.f, 260.f },
 		{ TEXT("boar"), 1.f, 650.f, 74.f, 640.f, 560.f, 74.f, 210.f, { TEXT("Idle"), TEXT("Eat"), TEXT("Eat") }, 4, 45.f, 66.f, 5, 1, 17.f, 560.f },
 		{ TEXT("goat"), 0.27f, 1100.f, 90.f, 760.f, 601.f, 77.f, 222.f, { TEXT("Eat"), TEXT("Look"), TEXT("Eat") }, 2, 60.f, 60.f, 3, 2, 0.f, 0.f },
 	};
@@ -93,8 +98,8 @@ void AWWAnimal::BeginPlay()
 		Body->SetRelativeScale3D(FVector(D.Scale * (bFawn ? .55f : 1.f)));
 		// Whichever way the model was drawn, turn it so its head leads along the actor's +X.
 		const int32 Head = Mesh->GetRefSkeleton().FindBoneIndex("Head");
-		if (Head != INDEX_NONE)
-			Body->SetRelativeRotation(FRotator(0, -FAnimationRuntime::GetComponentSpaceTransformRefPose(Mesh->GetRefSkeleton(), Head).GetLocation().Rotation().Yaw, 0));
+		if (Head != INDEX_NONE) Drawn = -float(FAnimationRuntime::GetComponentSpaceTransformRefPose(Mesh->GetRefSkeleton(), Head).GetLocation().Rotation().Yaw);
+		Body->SetRelativeRotation(FRotator(0, Drawn, 0));
 	}
 	Run = Clip(TEXT("Run"));
 	Fall = Clip(TEXT("Die"));
@@ -102,12 +107,13 @@ void AWWAnimal::BeginPlay()
 	if (D.Trot > 0.f) Trot = Clip(TEXT("Trot"));
 	for (const TCHAR* Rest : D.Rests) Rests.Add(Clip(Rest));
 	Home = Goal = Last = GetActorLocation();
+	Faced = GetActorRotation().Yaw;
 	bBold = bWild && ((Kind == EWWAnimal::Stag && FMath::RandBool()) || Kind == EWWAnimal::Boar);
 	if (Kind == EWWAnimal::Rabbit) Bulk->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	else if (Kind == EWWAnimal::Stag) Snorts = WWLoadSounds(TEXT("stag_snort"), 3);
 	else if (Kind == EWWAnimal::Boar) Snorts = Yelps = WWLoadSounds(TEXT("boar"), 2);
 	else if (Kind == EWWAnimal::Wolf) { Snorts = WWLoadSounds(TEXT("wolf_growl"), 3); Snaps = WWLoadSounds(TEXT("wolf_snap"), 3); Yelps = WWLoadSounds(TEXT("wolf_yelp"), 2); }
-	if (Kind == EWWAnimal::Wolf || Kind == EWWAnimal::Boar || Kind == EWWAnimal::Goat) { Bulk->SetCapsuleSize(24.f, 38.f); Bulk->SetRelativeLocation(FVector(0, 0, 40)); }
+	if (Kind == EWWAnimal::Wolf || Kind == EWWAnimal::Boar || Kind == EWWAnimal::Goat) { const bool bBig = Kind == EWWAnimal::Wolf; Bulk->SetCapsuleSize(bBig ? 28.f : 24.f, bBig ? 45.f : 38.f); Bulk->SetRelativeLocation(FVector(0, 0, bBig ? 47 : 40)); }
 	Veer = FMath::RandBool() ? 1.f : -1.f;
 	Wait = FMath::FRandRange(0.f, 4.f);
 }
@@ -243,6 +249,94 @@ bool AWWAnimal::Struck(FVector From)
 	return false;
 }
 
+static constexpr float WWLaidDown = .67f; // the share of every Die clip after which the body lies on the ground (Art/blender/moves.py)
+
+// How hard its joints are drawn to the pose of the clip. In acceleration, so it is the same for a fawn and for a stag.
+void AWWAnimal::Stiffen(float Hold)
+{
+	for (FConstraintInstance* Joint : Body->Constraints) if (Joint) Joint->SetAngularDriveParams(Hold, 2.f * FMath::Sqrt(Hold), 0.f);
+}
+
+// The clip knows only level ground. From the moment the flank is down every part of the body is a weight of its own, held loosely to the clip's
+// last pose: on a slope, over a stone or a step the back, the neck and the legs come down as far as the ground lets them.
+bool AWWAnimal::Slump()
+{
+	const UPhysicsAsset* Parts = Body->GetPhysicsAsset();
+	if (Kind == EWWAnimal::Rabbit || !Parts || Parts->SkeletalBodySetups.Num() < 6) return false; // a hare is too small for it to be seen
+	Stood = Body->GetRelativeTransform();
+	Body->SetCollisionProfileName(TEXT("Ragdoll"));
+	Body->SetCollisionResponseToChannel(ECC_Camera, ECR_Ignore);
+	Body->SetCollisionResponseToChannel(ECC_PhysicsBody, ECR_Ignore); // its own legs lie across each other in the clip, and must not burst apart
+	Body->RecreatePhysicsState(); // the bodies begin where the clip has the bones now
+	Body->bUpdateJointsFromAnimation = true;
+	for (FConstraintInstance* Joint : Body->Constraints)
+	{
+		if (!Joint) continue;
+		// The limits were guessed from the standing pose. A folded leg is far outside them and would be kicked straight.
+		Joint->SetAngularSwing1Motion(ACM_Free); Joint->SetAngularSwing2Motion(ACM_Free); Joint->SetAngularTwistMotion(ACM_Free);
+		Joint->SetAngularDriveMode(EAngularDriveMode::SLERP);
+		Joint->SetAngularDriveAccelerationMode(true);
+		Joint->SetOrientationDriveSLERP(true); Joint->SetAngularVelocityDriveSLERP(true);
+	}
+	Stiffen(300.f);
+	UPhysicalMaterial* Flesh = WWDull(this, 1.f, 0.f);
+	for (FBodyInstance* Part : Body->Bodies)
+	{
+		if (!Part) continue;
+		Part->SetPhysMaterialOverride(Flesh);
+		Part->LinearDamping = .3f; Part->AngularDamping = 2.f; Part->UpdateDampingProperties();
+		Part->SetMaxDepenetrationVelocity(60.f); // a hoof that is in the ground comes out of it slowly
+	}
+	Body->SetSimulatePhysics(true);
+	return Body->IsSimulatingPhysics();
+}
+
+void AWWAnimal::Lie(float Dt)
+{
+	const float Was = Lying, Long = Fall->GetPlayLength();
+	Lying += Dt;
+	if (Was < WWLaidDown * Long && Lying >= WWLaidDown * Long)
+	{
+		SetActorTickInterval(0.f);
+		if (Slump()) Limp = 1;
+		UE_LOG(LogTemp, Display, TEXT("GENESIS %s lies down %s, %d parts"), Def(Kind).Name, Limp ? TEXT("by its weight") : TEXT("by its clip"), Body->Bodies.Num());
+	}
+	if (Limp == 1)
+	{
+		const float Since = Lying - WWLaidDown * Long;
+		if (Since < 1.5f) Stiffen(FMath::GetMappedRangeValueClamped(FVector2f(.3f, 1.3f), FVector2f(300.f, 70.f), Since)); // the last of its strength goes
+		float Most = 0.f;
+		for (const FBodyInstance* Part : Body->Bodies) if (Part && Part->IsValidBodyInstance()) Most = FMath::Max(Most, float(Part->GetUnrealWorldVelocity().Size()));
+		const FVector Centre = Body->Bounds.Origin;
+		FHitResult Over;
+		const FCollisionQueryParams Ask(NAME_None, false, this);
+		// Under the land, or flung away: the clip takes it back, and it lies where it fell.
+		if (Centre.ContainsNaN() || Most > 2500.f || FVector::Dist2D(Centre, GetActorLocation()) > 900.f
+			|| (GetWorld()->LineTraceSingleByChannel(Over, Centre + FVector(0, 0, 400), Centre, ECC_WorldStatic, Ask) && Over.GetActor() && Over.GetActor()->GetClass()->GetName().Contains(TEXT("Landscape")) && Over.ImpactPoint.Z > Centre.Z + 40.))
+		{
+			UE_LOG(LogTemp, Warning, TEXT("GENESIS %s did not lie down: %.0f cm/s, %.0f cm from where it fell"), Def(Kind).Name, Most, FVector::Dist2D(Centre, GetActorLocation()));
+			Limp = 2;
+			Body->SetSimulatePhysics(false);
+			Body->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+			Body->AttachToComponent(RootComponent, FAttachmentTransformRules::KeepWorldTransform);
+			Body->SetRelativeTransform(Stood);
+		}
+		else
+		{
+			Quiet = Most < 6.f ? Quiet + Dt : 0.f;
+			if (Quiet > .6f || Since > 8.f) // a chain of bodies seldom goes to sleep by itself
+			{
+				Limp = 2;
+				Body->bUpdateJointsFromAnimation = false; // it would be woken by every picture
+				Body->PutAllRigidBodiesToSleep();
+				UE_LOG(LogTemp, Display, TEXT("GENESIS %s lies still after %.1f s, %.0f cm from where it fell"), Def(Kind).Name, Since, FVector::Dist2D(Centre, GetActorLocation()));
+			}
+		}
+	}
+	// It is not taken away before somebody's eyes, unless he stays to watch.
+	if (Lying > 90.f || (Lying > 25.f && !Body->WasRecentlyRendered(.5f))) Destroy();
+}
+
 void AWWAnimal::Tick(float Dt)
 {
 	Super::Tick(Dt);
@@ -251,7 +345,7 @@ void AWWAnimal::Tick(float Dt)
 		// It goes down on its side, and is gone after a while.
 		if (Fall)
 		{
-			if ((Lying += Dt) > 25.f) Destroy();
+			Lie(Dt);
 			return;
 		}
 		const float Was = FMath::Min(1.f, Lying / .45f);
@@ -269,7 +363,7 @@ void AWWAnimal::Tick(float Dt)
 		APawn* Foe = GetWorld()->GetFirstPlayerController() ? GetWorld()->GetFirstPlayerController()->GetPawn() : nullptr;
 		const float Gap = Foe ? FVector::Dist2D(Foe->GetActorLocation(), Loc) : 1.e6f;
 		Shy = FMath::Max(0.f, Shy - Dt);
-		Dodge = FMath::Max(0.f, Dodge - Dt);
+		Swerve = FMath::FInterpTo(Swerve, 0.f, Dt, .35f);
 		Haste = 0.f;
 		const bool bStalk = Kind == EWWAnimal::Wolf && Stalk(Cast<AWWCharacter>(Foe), Gap);
 		const bool bStand = bBold && Shy <= 0.f && Rage <= 0.f && Gap < (Kind == EWWAnimal::Boar ? 800.f : 1000.f) && GXAngry(this);
@@ -311,7 +405,7 @@ void AWWAnimal::Tick(float Dt)
 				const float Seen = D.Fear * (Man && Man->Low() ? .2f : 1.f), Smelt = Nose(P);
 				if (Off >= FMath::Max(Seen, Smelt)) continue;
 				if (Off >= Seen && !bFleeing) Man->Genesis->Scented();
-				Goal = Loc + (Loc - P->GetActorLocation()).GetSafeNormal2D() * 1100.f;
+				Goal = Loc + (Loc - P->GetActorLocation()).GetSafeNormal2D().RotateAngleAxis(Swerve, FVector::UpVector) * 1100.f; // aside where straight away is no way out
 				if (!bFleeing) Alarm(P->GetActorLocation());
 				bFleeing = true;
 				Wait = 0.f;
@@ -326,6 +420,7 @@ void AWWAnimal::Tick(float Dt)
 		{
 			bFleeing = false;
 			Pace = Spin = 0.f;
+			Guide.Drop();
 			Wait = FMath::FRandRange(1.f, 6.f);
 			Goal = Home + FVector(FMath::FRandRange(-1200.f, 1200.f), FMath::FRandRange(-1200.f, 1200.f), 0);
 			if (const auto* Dam = Mother.Get(); Dam && !Dam->bDead)
@@ -357,38 +452,62 @@ void AWWAnimal::Tick(float Dt)
 			// A deer that is no longer followed comes down from the gallop through the trot to the walk, and does not stop dead.
 			const bool bDeer = Kind == EWWAnimal::Stag || Kind == EWWAnimal::Doe || Kind == EWWAnimal::Goat;
 			const float Bolt = bDeer && Trot && Rage <= 0.f ? FMath::Min(D.Flee, (To.Size() - 70.f) * 2.f + D.Walk) : D.Flee;
-			// The deer and the goat turn as something with weight: the turn begins and ends softly, and while the way lies to the side or behind
-			// they step round slowly before they are off. A charge keeps its own measure.
-			const bool bHeavy = bDeer && Trot && Rage <= 0.f;
-			const float Aside = FMath::FindDeltaAngleDegrees(GetActorRotation().Yaw, To.Rotation().Yaw + (Dodge > 0.f ? 75.f * Veer : 0.f));
-			const float Swift = bHeavy ? FMath::GetMappedRangeValueClamped(FVector2f(35.f, 110.f), FVector2f(1.f, .25f), FMath::Abs(Aside)) : 1.f;
-			const float Most = bFleeing ? 230.f : 100.f;
-			Spin = bHeavy ? FMath::FInterpTo(Spin, FMath::Clamp(Aside * 5.f, -Most, Most), Dt, 9.f) : 0.f;
-			Pace = FMath::FInterpConstantTo(Pace, Swift * (bFleeing ? Bolt : FMath::Min(FMath::Max(Haste, D.Walk), To.Size() + 40.f)), Dt, bFleeing ? D.Flee * 2.2f : FMath::Max(Haste, D.Walk) * 1.6f);
-			const float Yaw = bHeavy ? GetActorRotation().Yaw + Spin * Dt : FMath::FixedTurn(GetActorRotation().Yaw, To.Rotation().Yaw + (Dodge > 0.f ? 75.f * Veer : 0.f), (Rage > 0.f ? 105.f : bFleeing ? 400.f : 170.f) * Dt /* a charge can be sidestepped */);
-			// A trunk, a stone, a machine or a bank in the way: one that is driven goes round it on the nearer free side, one that only
-			// wanders thinks of another place. Asked as something that walks: a stick that can only be picked up is no obstacle.
+			// A trunk, a stone, a machine, a belt or a bank in the way: it sees them ahead, passes them on the nearer free side, and looks for a way
+			// round where there is none (WWWay.h). Asked as something that walks: a stick that can only be picked up is no obstacle.
 			FCollisionQueryParams Params;
 			Params.AddIgnoredActor(this);
 			if (Foe) Params.AddIgnoredActor(Foe);
-			const auto* Isle = AWWIsland::Of(this);
 			const float Steep = Rage > 0.f ? .45f : .6f;
 			auto Open = [&](const FVector& At, FHitResult& Hit)
 			{
 				return (GetWorld()->LineTraceSingleByChannel(Hit, At + FVector(0, 0, 130), At - FVector(0, 0, 800), ECC_Pawn, Params)
 						|| GetWorld()->LineTraceSingleByChannel(Hit, At + FVector(0, 0, 400), At - FVector(0, 0, 800), ECC_Pawn, Params))
 					&& Hit.GetActor() && (bWild ? Hit.GetActor()->GetClass()->GetName().Contains(TEXT("Landscape")) : Hit.GetActor()->IsA<AStaticMeshActor>())
-					&& Hit.ImpactNormal.Z > Steep && (!Isle || Isle->Depth(Hit.ImpactPoint) < 35.f); // and it does not go into deep water
+					&& Hit.ImpactNormal.Z > Steep && AWWIsland::Over(this, Hit.ImpactPoint) - Hit.ImpactPoint.Z < 35.; // and it does not go into deep water, be it sea, lake or stream
 			};
 			const bool bDriven = bStalk || bFleeing || Rage > 0.f;
 			const FVector Was = Loc;
+			const float Room = Kind == EWWAnimal::Rabbit ? 14.f : bFawn ? 24.f : bDeer ? 38.f : 34.f, High = Kind == EWWAnimal::Rabbit ? 34.f : bFawn ? 95.f : bDeer ? 150.f : 100.f;
+			auto Free = [&](const FVector& From, const FVector2D& P, double& Z, bool bWay) // the whole of it, not only its feet
+			{
+				FHitResult Hit;
+				const float Shin = Kind == EWWAnimal::Rabbit ? 12.f : 24.f; // what lies low across the way: a belt, a pipe, a sill
+				auto Crossed = [&] { return GetWorld()->LineTraceSingleByChannel(Hit, From + FVector(0, 0, Shin), FVector(P.X, P.Y, Z + Shin), ECC_Pawn, Params) && Hit.GetActor() && !Hit.GetActor()->GetClass()->GetName().Contains(TEXT("Landscape")); };
+				if (bWay) return !Crossed();
+				if (!Open(FVector(P.X, P.Y, Z), Hit)) return false;
+				Z = Hit.ImpactPoint.Z;
+				const FVector Foot = Hit.ImpactPoint;
+				if (Crossed()) return false;
+				const float Lift = Room * (Rage > 0.f ? 1.3f : 1.f), // a slope does not touch its flanks
+					 Half = FMath::Max(Room, (High - Lift) * .5f);
+				return !GetWorld()->OverlapBlockingTestByChannel(Foot + FVector(0, 0, Lift + Half), FQuat::Identity, ECC_Pawn, FCollisionShape::MakeCapsule(Room, Half), Params);
+			};
+			static uint64 Frame = 0; static int32 Asks = 0; // all of them together: so many places in a frame
+			if (Frame != GFrameCounter) { Frame = GFrameCounter; Asks = 48; }
+			int32 Mine = FMath::Clamp(Asks, 0, 24);
+			const int32 Had = Mine;
+			const float Wish = Guide.Lead(Loc, float(GetActorRotation().Yaw), Rage > 0.f && Foe ? Foe->GetActorLocation() : Goal /* what stands behind the man is no obstacle on the way to him */, Pace, Dt, bDriven, Kind == EWWAnimal::Rabbit ? 60.f : 100.f, Mine, Free);
+			Asks -= Had - Mine;
+			if (Guide.bLost)
+			{
+				if (!bDriven) { Goal = Loc; bThirst = false; Guide.Drop(); return Settle(Dt, D); } // it thinks of another place
+				Swerve = FMath::Abs(Swerve) < 20.f ? Veer * 80.f : FMath::Clamp(Swerve * -1.4f, -160.f, 160.f); // a cliff, water or a wall behind it: off to a side, then to the other
+				if (bStalk) Veer = -Veer; // round him the other way
+				else if (Rage <= 0.f) Goal = Loc + (Goal - Loc).GetSafeNormal2D().RotateAngleAxis(Swerve, FVector::UpVector) * 1100.f;
+			}
+			// It turns as something with weight, and slows for a bend. A charge keeps its own measure: it can be sidestepped.
+			const float Aside = FMath::FindDeltaAngleDegrees(float(GetActorRotation().Yaw), Wish);
+			const float Gain = bFleeing ? D.Flee * 2.2f : FMath::Max(Haste, D.Walk) * 1.6f;
+			const float Pull = Guide.bHold ? 0.f : Guide.Safe(bFleeing ? Bolt : FMath::Min(FMath::Max(Haste, D.Walk), To.Size() + 40.f), Gain);
+			FWWGuide::Turn(Aside, Dt, Pull, Gain, Kind == EWWAnimal::Rabbit ? 2600.f : Kind == EWWAnimal::Wolf ? 1700.f : Kind == EWWAnimal::Boar ? 1300.f : 1500.f,
+				Rage > 0.f ? 105.f : !bFleeing ? 120.f : Kind == EWWAnimal::Rabbit ? 400.f : Kind == EWWAnimal::Wolf ? 260.f : 230.f, Spin, Pace);
+			const float Yaw = GetActorRotation().Yaw + Spin * Dt;
 			const float Stride = Pace * Dt;
 			float Course = Yaw;
 			bool bFree = false;
 			FHitResult Ground; // keeps its feet on the terrain
 			for (const float Off : { 0.f, 40.f, -40.f, 80.f, -80.f })
 			{
-				if (Off != 0.f && !bDriven) break;
 				Course = Yaw + Off * Veer;
 				const FVector Dir = FRotator(0, Course, 0).Vector();
 				FHitResult Ahead;
@@ -404,7 +523,6 @@ void AWWAnimal::Tick(float Dt)
 				Loc.Z = Ground.ImpactPoint.Z;
 				// The body lies along the slope it stands on.
 				float Head = Yaw + FMath::FindDeltaAngleDegrees(Yaw, Course) * FMath::Min(1.f, 7.f * Dt);
-				if (bHeavy) Head = FMath::FixedTurn(GetActorRotation().Yaw, Head, Most * 1.2f * Dt);
 				FRotator Lie = FMath::RInterpTo(GetActorRotation(), FRotationMatrix::MakeFromZX(Ground.ImpactNormal, FRotator(0, Head, 0).Vector()).Rotator(), Dt, 5.f);
 				Lie.Yaw = Head;
 				SetActorLocationAndRotation(Loc, Lie);
@@ -412,17 +530,17 @@ void AWWAnimal::Tick(float Dt)
 			else
 			{
 				Loc = Was;
-				if (bStalk || Rage > 0.f)
-				{
-					if (Dodge <= 0.f) { Veer = -Veer; Dodge = .9f; } // shut in on all sides: it turns away for a moment, then the other way
-					Pace = FMath::Max(Pace * .92f, 160.f);
-					SetActorRotation(FRotator(0, Yaw, 0));
-				}
-				else Goal = Loc;
+				Pace *= FMath::Max(0.f, 1.f - 4.f * Dt); // held fast for this moment: it goes on turning, and the guide looks for the way
+				SetActorRotation(FRotator(0, Yaw, 0));
 			}
 		}
 	}
+	Settle(Dt, D);
+}
 
+void AWWAnimal::Settle(float Dt, const FWWAnimalDef& D)
+{
+	const FVector Loc = GetActorLocation();
 	// Animation follows what the animal is seen to do, on every machine: walk, trot and run keep pace with the ground
 	// covered, and after a stop it stands, looks around or grazes.
 	if (bWild) // far ones think five times a second
@@ -432,8 +550,14 @@ void AWWAnimal::Tick(float Dt)
 	}
 	const float Speed = Dt > 0.f ? FVector::Dist2D(GetActorLocation(), Last) / Dt : 0.f;
 	Last = GetActorLocation();
-	Still = Speed > 15.f ? 0.f : Still + Dt;
-	Going = FMath::FInterpTo(Going, Speed, Dt, 10.f);
+	// One that turns on the spot steps round, as far as its feet are from its middle; and one that runs through a bend leans into it.
+	const float Facing = GetActorRotation().Yaw, Round = Dt > 0.f ? FMath::FindDeltaAngleDegrees(Faced, Facing) / Dt : 0.f;
+	Faced = Facing;
+	const float Step = FMath::Max(Speed, FMath::Abs(Round) > 12.f ? FMath::DegreesToRadians(FMath::Min(FMath::Abs(Round), 260.f)) * D.Girth * .6f : 0.f);
+	Still = Step > 15.f ? 0.f : Still + Dt;
+	Going = FMath::FInterpTo(Going, Step, Dt, 10.f);
+	Lean = FMath::FInterpTo(Lean, FMath::Clamp(FMath::RadiansToDegrees(FMath::Atan(Speed * FMath::DegreesToRadians(Round) / 980.f)) * .4f, -11.f, 11.f), Dt, 6.f);
+	Body->SetRelativeRotation((FRotator(0, 0, Lean).Quaternion() * FRotator(0, Drawn, 0).Quaternion()).Rotator());
 	if ((Act -= Dt) > 0.f) return;
 	const float Size = bFawn ? .55f : 1.f; // short legs: the same step covers less ground
 	const float Amble = D.Stride * Size, Jog = D.Trot * Size, Dash = D.Gait * Size;

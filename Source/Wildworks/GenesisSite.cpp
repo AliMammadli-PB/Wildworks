@@ -32,17 +32,19 @@ void UGenesisSession::Holo(AStaticMeshActor* A)
 		{"FuelGenBig","FuelGenFanA",FVector(-186,-62,349),0},{"FuelGenBig","FuelGenFanB",FVector(-52,-62,349),0},{"FuelGenBig","FuelGenWheel",FVector(194,-40,110),0},{"FuelGenBig","FuelGenFlap",FVector(312,-58,453),0},
 		{"CoalGenBig","CoalGenFan",FVector(244,-90,302),0},{"CoalGenBig","CoalGenWheel",FVector(192,-34,124),0},{"BioGenBig","BioGenFan",FVector(296,-6,312),0},{"BioGenBig","BioGenWheel",FVector(220,-26,92),0},{"FusionBig","FusionFan",FVector(322,-60,402),0},
 		{"BatteryBig","BatteryFan",FVector(-72,-10,238),0},{"BatterySBig","BatterySFanA",FVector(-150,-13,274),0},{"BatterySBig","BatterySFanB",FVector(150,-13,274),0}};
-	for (const auto& X:Extras) if (Root->GetStaticMesh()&&Root->GetStaticMesh()==Model(X.Of))
+	auto Add=[&](FName Look,const FVector& At,float Heading)
 	{
 		auto* More=NewObject<UStaticMeshComponent>(A);
 		More->SetMobility(EComponentMobility::Movable);
 		More->SetupAttachment(Root);
-		More->SetStaticMesh(Model(X.Has));
-		More->SetRelativeLocationAndRotation(X.At,FRotator(0,X.Turn,0));
+		More->SetStaticMesh(Model(Look));
+		More->SetRelativeLocationAndRotation(At,FRotator(0,Heading,0));
 		More->SetCollisionProfileName("NoCollision");
 		More->RegisterComponent();
 		A->AddInstanceComponent(More);
-	}
+	};
+	for (const auto& X:Extras) if (Root->GetStaticMesh()&&Root->GetStaticMesh()==Model(X.Of)) Add(X.Has,X.At,X.Turn);
+	for (const auto& P:Pieces()) if (!P.At.IsZero()&&Root->GetStaticMesh()&&Root->GetStaticMesh()==Model(Large(P.Of)->Look)) Add(P.Look,P.At,0);
 	auto* Skin=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Genesis/M_Hologram.M_Hologram"),nullptr,LOAD_NoWarn|LOAD_Quiet);
 	if (!Skin) Skin=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Genesis/M_Preview.M_Preview")); // not made yet
 	A->ForEachComponent<UStaticMeshComponent>(false,[&](UStaticMeshComponent* M)

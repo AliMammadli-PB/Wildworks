@@ -366,7 +366,7 @@ void UGenesisSession::IsleTest()
 		if (D.Key.IsNone()) continue;
 		int32 Room=0;
 		for (double X=-D.Radius;X<=D.Radius;X+=300) for (double Y=-D.Radius;Y<=D.Radius;Y+=300)
-			if (X*X+Y*Y<D.Radius*D.Radius) {const FVector P=Land(D.Pos+FVector(X,Y,0));Room+=!InWater(P)&&Level(P,0,D.Item=="Oil"?"OilRig":"Miner",D.Item=="Oil"?20:13);}
+			if (X*X+Y*Y<D.Radius*D.Radius) {const FVector P=Land(D.Pos+FVector(X,Y,0));Room+=!InWater(P)&&Level(P,0,D.Item=="Oil"?Shape("OilRig"):FName("Miner"),D.Item=="Oil"?20:13);}
 		Expect(Room>=8,FString::Printf(TEXT("bed %s has room for %d machines"),*D.Key.ToString(),Room));
 	}
 	FVector Sea=FVector(-190000,-190000,0);

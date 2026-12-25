@@ -20,7 +20,8 @@ HOOVES = dict(trunk='Hip', loin='Backbone', chest='Backbone.001', neck='Backbone
 # speed: cm/s. at: when each foot comes down (left hind, right hind, left fore, right fore). duty: the share of the stride a foot is on the ground, hind and fore. lift: how high it goes, hind and fore, in leg lengths.
 WOLF = dict(Walk=dict(speed=100, seconds=1.0667, duty=(.61, .58), at=(0., .5, .27, .77), lift=(.10, .12), low=.03), Trot=dict(speed=285, seconds=.6, duty=(.40, .36), at=(0., .5, .5, 0.), lift=(.16, .19), low=.05), Run=dict(speed=665, seconds=.4667, duty=(.20, .17), at=(0., .12, .60, .48), lift=(.26, .28), low=.10))
 BOAR = dict(Walk=dict(speed=74, seconds=.80, duty=(.61, .58), at=(0., .5, .27, .77), lift=(.11, .12), low=.03), Trot=dict(speed=210, seconds=.4333, duty=(.42, .38), at=(0., .5, .5, 0.), lift=(.17, .19), low=.04), Run=dict(speed=560, seconds=.40, duty=(.18, .155), at=(0., .11, .58, .47), lift=(.24, .26), low=.08))
-HARE = dict(Walk=dict(speed=80, seconds=.4667, duty=(.38, .26), at=(0., .03, .50, .62), lift=(.14, .20), low=.0), Run=dict(speed=345, seconds=.40, duty=(.105, .08), at=(0., .05, .56, .68), lift=(.20, .30), low=.0))
+HARE = dict(Walk=dict(speed=80, seconds=.4667, duty=(.38, .26), at=(0., .03, .50, .62), lift=(.14, .20), low=.0), Run=dict(speed=345, seconds=.40, duty=(1 / 12, 1 / 12), at=(0., 1 / 12, 7 / 12, 9 / 12), lift=(.36, .36), low=.0))
+PRINT = .09   # leg lengths: between those two pictures the foot goes through an arc, half of it above the ground and half below
 GAITS = dict(Wolf=WOLF, Boar=BOAR, Rabbit=HARE, Hare=HARE)
 S = lambda t, k=1., p=0.: sin(2 * pi * (k * t + p))
 C = lambda t, k=1., p=0.: cos(2 * pi * (k * t - p))   # highest at p
@@ -176,10 +177,11 @@ class Animal:
     def foot(s, w, l, u):
         d = w['duty'][l['fore']]; far = w['speed'] / s.cm * w['seconds'] / s.leg; reach = far * d; up = w['lift'][l['fore']]; hop = s.name in ('Rabbit', 'Hare'); push = dict(Walk=-.55, Trot=-.70, Run=-.85)[w['name']]; mid = w['mid'][l['fore']]
         long = hop and not l['fore']   # the hind foot of a hare lies on the ground up to the heel
-        if long: push = dict(Walk=-.50, Run=-.72)[w['name']]
-        if u < d: k = u / d; return 0., 0., reach * (.5 - k) + mid, push * ease((k - .5) / .5)
+        if long: push = dict(Walk=-.50, Run=-.55)[w['name']]
+        bound = hop and w['name'] == 'Run'   # one foot stands for a single picture of the clip: it comes down on one and leaves on the next, and is well clear of the ground on the one after
+        if u < d - 1e-6: k = u / d; return 0., PRINT if bound else 0., reach * (.5 - k) + mid, push * ease((k - .5) / .5)
         k = (u - d) / (1 - d); m = -min(far * (1 - d), dict(Walk=1.1 if hop else 2.0, Trot=1.3, Run=.9)[w['name']] * reach); z = -reach / 2 * (2 * k ** 3 - 3 * k ** 2 + 1) + m * (k ** 3 - 2 * k ** 2 + k) + reach / 2 * (3 * k ** 2 - 2 * k ** 3) + m * (k ** 3 - k ** 2)   # it is drawn back already as it meets the ground
-        curl = dict(Walk=(-.75, -1.0), Trot=(-.95, -1.35), Run=(-1.15, -1.55))[w['name']][l['fore']] if not long else -.32; return 0., up * sin(pi * k ** .85) ** 1.25, z + mid, push * (1 - ease(k / .4)) + curl * ease(k / .35) * (1 - ease((k - .45) / .5))
+        curl = dict(Walk=(-.75, -1.0), Trot=(-.95, -1.35), Run=(-1.15, -1.55))[w['name']][l['fore']] if not long else -.32; return 0., PRINT + up * sin(pi * np.clip(k, 0, 1)) ** .55 if bound else up * sin(pi * k ** .85) ** 1.25, z + mid, push * (1 - ease(k / .4)) + curl * ease(k / .35) * (1 - ease((k - .45) / .5))
     def print_(s, w, n, mid):  # a wolf sets the hind foot into the print of the fore foot of that side: where the hind feet work for that
         gap = (s.legs[2]['tip'][2] - s.legs[0]['tip'][2]) / s.leg; far = w['speed'] / s.cm * n / s.leg; later = (w['at'][0] - w['at'][2]) % 1; want = gap + mid[1] + far * (w['duty'][1] - w['duty'][0]) / 2 - far * later; print('WW', s.name, f'hind print off by {(want - mid[0]) * s.leg * s.cm:.0f} cm before'); return (float(np.clip(want, mid[0] - .06, mid[0] + .06)), mid[1])
     def gait(s, w, t):

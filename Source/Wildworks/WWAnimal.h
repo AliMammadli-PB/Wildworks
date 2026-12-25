@@ -57,10 +57,11 @@ private:
 	bool bTold = false; // it has given its warning
 	UPROPERTY() TObjectPtr<UAnimationAsset> Run;
 	UPROPERTY() TObjectPtr<UAnimationAsset> Walk;   // these only where the model has them
-	UPROPERTY() TObjectPtr<UAnimationAsset> Trot;   // the deer and the goat
+	UPROPERTY() TObjectPtr<UAnimationAsset> Trot;   // all but the rabbit
 	UPROPERTY() TObjectPtr<UAnimationAsset> Strike;
 	UPROPERTY() TObjectPtr<UAnimationAsset> Ache;
 	UPROPERTY() TObjectPtr<UAnimationAsset> Fall;
+	void Play(UAnimationAsset* What, bool bLoop, float Over); // goes over to it in so many seconds (WWBeastAnim.h)
 	void Once(UAnimationAsset* What);
 	bool Stalk(class AWWCharacter* Man, float Gap); // true while a wolf is after somebody
 	void Cry(const TArray<TObjectPtr<class USoundBase>>& From, float Pitch = 1.f);

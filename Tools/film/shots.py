@@ -142,7 +142,7 @@ def s05():
 def s06():
     """Night: the plane over a sea of cloud under the moon."""
     S.view_settings.exposure = 0.45
-    sky('qwantani_moonrise_puresky', .60, 88, .03, back=.55, tint=(.7, .82, 1)); glimmer(clouds(-210, -14, 6000, 330, .34, .05, 5., .52), .028); under(-203); plane((0, 0, 0), (2, 6, 168)); s = D.lights.new('Moon', 'SUN'); s.energy = 1.6; s.angle = .009; s.color = (.68, .80, 1); o = D.objects.new('Moon', s); S.collection.objects.link(o); o.rotation_euler = (V(0, 0, 0) - V(-.12, 1, .42)).to_track_quat('-Z', 'Y').to_euler(); camera((6.5, -15.5, 3.4), (-1.8, 6, .6), 32, 5.6, (0, 0, 1)); S.cycles.volume_step_rate = 4; S.cycles.volume_max_steps = 256; S.cycles.volume_bounces = 2
+    sky('qwantani_moonrise_puresky', .60, 88, .03, back=.55, tint=(.7, .82, 1)); glimmer(clouds(-210, -14, 6000, 330, .34, .05, 5., .52), .028); under(-203); plane((0, 0, 0), (2, 6, 168)); s = D.lights.new('Moon', 'SUN'); s.energy = 1.6; s.angle = .009; s.color = (.68, .80, 1); o = D.objects.new('Moon', s); S.collection.objects.link(o); o.rotation_euler = (V(0, 0, 0) - V(-.12, 1, .42)).to_track_quat('-Z', 'Y').to_euler(); camera((6.5, -15.5, 3.4), (-1.8, 6, .6), 32, 5.6, (0, 0, 1)); S.cycles.sample_clamp_indirect = .6; S.cycles.sample_clamp_direct = 1.2; S.cycles.volume_step_rate = 4; S.cycles.volume_max_steps = 256; S.cycles.volume_bounces = 2
 def chart():
     """The friends' map: our own coast, drawn here."""
     p = '/tmp/chart.png' if os.name != 'nt' else os.path.join(os.environ['TEMP'], 'chart.png'); n = 2048; r = np.random.default_rng(11); h = np.zeros((n, n), 'f')

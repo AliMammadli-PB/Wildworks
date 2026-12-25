@@ -38,7 +38,7 @@ class Sheet:
         cloud = np.clip(.55 * n(420, 260) + .30 * n(120, 60) + .15 * n(30, 14) - .42, 0, 1); d = np.clip(1.05 * tail * soot + .60 * cloud + 1.0 * G(s.dirt, 14) * (.55 + .9 * n(300, 24)) + .55 * gaussian_filter(gap, 3) + .22 * riv, 0, .92)
         C = np.empty((s.h, s.w, 3), 'f'); C[:] = s.base; t = G(s.tint, .6)[..., None]; C = C * (1 - t) + np.array(BLUE, 'f') * t; C *= (1 - .05 * n(900, 500))[..., None]; g = np.array((.060, .050, .040), 'f'); C = C * (1 - d[..., None] * .62) + g * d[..., None] * .62; C *= (1 - .80 * np.clip(gap, 0, 1))[..., None]; S_ = G(s.seal, .6)[..., None]; C = C * (1 - S_) + np.array(INK, 'f') * S_
         C = np.where(C <= .0031308, 12.92 * C, 1.055 * np.maximum(C, 1e-6) ** (1 / 2.4) - .055); H = np.clip(.45 - .40 * gaussian_filter(gap, .7) + .34 * riv + .30 * gaussian_filter(bead, 3) + .10 * S_[..., 0], 0, 1); R = np.clip(.30 + .55 * d + .25 * S_[..., 0], 0, 1); X = np.stack([H, R, G(s.glass, .6)], -1); out = []
-        for a, e in ((C, 'c'), (X, 'x')): p = os.path.join(tempfile.gettempdir(), f'plane_{tag}_{e}.png'); Image.fromarray((np.clip(a, 0, 1) * 255 + .5).astype('u1')).save(p, compress_level=3); out.append(p)
+        for a, e in ((C, 'c'), (X, 'x')): p = os.path.join(tempfile.gettempdir(), f'plane_{tag}_{e}.png'); q = p + f'.{os.getpid()}'; Image.fromarray((np.clip(a, 0, 1) * 255 + .5).astype('u1')).save(q, 'PNG', compress_level=3); os.replace(q, p); out.append(p)   # whole at once: two shots may be built side by side
         return out
 def ring2(u, v, r, n=20): a = np.linspace(0, 2 * np.pi, n + 1); return np.c_[u + r * np.cos(a), v + r * np.sin(a)].tolist()
 def soft(p, r, n=8):
@@ -153,7 +153,7 @@ def seat(x, y, look):
     f = lambda n, q, r: sharp(loft(n, [np.c_[[(x + sx * w * (1 - e), y + yy + sy * d * (1 - e), z) for sx, sy in ((1, 1), (-1, 1), (-1, -1), (1, -1))]] for z, w, d, yy, e in q], look, level=0), 80); f('Seat', [(.86, .21, .22, 0, .1), (.88, .22, .24, 0, 0), (.99, .22, .24, 0, 0), (1.01, .21, .23, 0, .1)], 0); f('SeatBack', [(.98, .20, .06, .25, 0), (1.30, .21, .06, .31, 0), (1.52, .16, .05, .36, 0), (1.55, .14, .03, .365, .1)], 0); f('SeatHead', [(1.58, .12, .045, .37, .1), (1.62, .13, .055, .375, 0), (1.74, .12, .05, .39, 0), (1.76, .10, .03, .39, .1)], 0)
 def rider(x, y, cloth, skin_, hair, cans=None):
     ball((x, y + .02, 1.20), (.185, .125, .27), cloth); ball((x, y + .02, 1.38), (.225, .11, .10), cloth); ball((x, y - .015, 1.50), (.055, .055, .10), skin_); ball((x, y - .035, 1.625), (.076, .095, .115), skin_); ball((x, y + .018, 1.668), (.083, .092, .097), hair)
-    for s in (-1, 1): cord('Sleeve', np.array([(x + s * .20, y + .02, 1.39), (x + s * .25, y - .10, 1.18), (x + s * .13, y - .36, 1.20)]), .048, cloth)
+    for s in (-1, 1): cord('Sleeve', np.array([(x + s * .185, y + .02, 1.39), (x + s * .195, y - .10, 1.18), (x + s * .12, y - .36, 1.20)]), .048, cloth)
     if cans: [ball((x + s * .088, y - .02, 1.625), (.022, .042, .05), cans) for s in (-1, 1)]; cord('Band', np.array([(x + math.cos(a) * .092, y - .015, 1.63 + math.sin(a) * .135) for a in np.linspace(0, math.pi, 16)]), .008, cans)
 def nose(white, dark, hull):
     """Two mouths for the cooling air beside the propeller and one below, cut out of the bowl."""

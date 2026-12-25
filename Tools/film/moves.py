@@ -260,7 +260,7 @@ def main():
                         for c in bag.fcurves:
                             for p in c.keyframe_points: p.interpolation = 'LINEAR'
         S.frame_start, S.frame_end = T0, T0 + N - 1; print('keyed', N, 'frames', round(time.time() - t0), 's', flush=True)
-        r = S.render; r.engine = 'CYCLES'; w, h = map(int, opt('size', '960x402').split('x')); r.resolution_x, r.resolution_y, r.resolution_percentage = w, h, 100; c = S.cycles; c.samples = int(opt('samples', 24)); c.use_adaptive_sampling = True; c.adaptive_threshold = .02; c.use_denoising = True; c.denoising_prefilter = 'ACCURATE'; c.max_bounces = 8; c.transparent_max_bounces = 24; c.sample_clamp_indirect = 4; S.view_settings.view_transform = 'AgX'; S.view_settings.look = 'AgX - Medium High Contrast'; r.image_settings.file_format = 'PNG'; r.use_motion_blur = '--sharp' not in a and '--draft' not in a; r.motion_blur_shutter = .5; r.use_persistent_data = True
+        r = S.render; r.engine = 'CYCLES'; w, h = map(int, opt('size', '960x402').split('x')); r.resolution_x, r.resolution_y, r.resolution_percentage = w, h, 100; c = S.cycles; c.samples = int(opt('samples', 24)); c.use_adaptive_sampling = True; c.adaptive_threshold = .02; c.use_denoising = True; c.denoising_prefilter = 'ACCURATE'; c.max_bounces = 8; c.transparent_max_bounces = 24; c.sample_clamp_indirect = min(4, c.sample_clamp_indirect); S.view_settings.view_transform = 'AgX'; S.view_settings.look = 'AgX - Medium High Contrast'; r.image_settings.file_format = 'PNG'; r.use_motion_blur = '--sharp' not in a and '--draft' not in a; r.motion_blur_shutter = .5; r.use_persistent_data = True
         for o in D.objects:
             m = o.modifiers.get('Fine')
             if m and m.render_levels > 2: m.render_levels = 2

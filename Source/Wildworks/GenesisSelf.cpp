@@ -582,7 +582,7 @@ void UGenesisSession::DrawSelf(AWWHUD& H,float W)
 {
 	if (!SelfLines().IsValidIndex(SelfLine)||C->GetWorld()->GetTimeSeconds()>SelfEnd||C->GetWorld()->GetTimeSeconds()<SelfStart||Voice>0||bFilm||Title>0||!Alive()) return;
 	const auto& L=SelfLines()[SelfLine];
-	if (static double Shown=-1;Shown!=SelfStart) {Shown=SelfStart;GXTime(C->GetWorld()->GetTimeSeconds(),FString::Printf(TEXT("words %s"),L.Id));}
+	if (static double Shown1=-1;Shown1!=SelfStart) {Shown1=SelfStart;GXTime(C->GetWorld()->GetTimeSeconds(),FString::Printf(TEXT("words %s"),L.Id));}
 	Subtitle(H,W,Written(L.Az,L.En,L.Tr));
 }
 // dev: -gxselftest. Every line can be chosen, none twice running, pain cuts in, teaching comes once and waits its turn, the switches hold.

@@ -50,26 +50,26 @@ def f():
     top = 604
     for x in (-1, 1):
         for y in (-1, 1):
-            strut((HX + x * M, y * M, 22), (HX + x * M, y * M, top), [(a * y, -b * x) for a, b in angle(13, 1.5)][::-x * y], S(Y), (1, 0, 0)); box((HX + x * (M - 5), y * (M - 5), 23.6), (30, 30, 2.4), S(Y)); [bolt((HX + x * (M - 5) + a * 11, y * (M - 5) + b * 11, 24.8), 'z', S('zinc'), 1.5) for a in (-1, 1) for b in (-1, 1) if (a, b) != (-x, -y)]
-            plate([(HX + x * M, 26), (HX + x * (M + 17), 26), (HX + x * M, 58)][::x], y * M - .8, y * M + .8, S(Y)); [bolt((HX + x * (M + .8), y * (M - 7), z), 'x', S('zinc'), 1.1, x) for z in (246, 262, 368, 384, 484, 500)]
+            strut((HX + x * M, y * M, 22), (HX + x * M, y * M, top), [(a * y, -b * x) for a, b in angle(13, 1.5)][::-x * y], S('blue2'), (1, 0, 0)); box((HX + x * (M - 5), y * (M - 5), 23.6), (30, 30, 2.4), S('blue2')); [bolt((HX + x * (M - 5) + a * 11, y * (M - 5) + b * 11, 24.8), 'z', S('zinc'), 1.5) for a in (-1, 1) for b in (-1, 1) if (a, b) != (-x, -y)]
+            plate([(HX + x * M, 26), (HX + x * (M + 17), 26), (HX + x * M, 58)][::x], y * M - .8, y * M + .8, S('blue2')); [bolt((HX + x * (M + .8), y * (M - 7), z), 'x', S('zinc'), 1.1, x) for z in (246, 262, 368, 384, 484, 500)]
     levels = (252, 374, 490, 598)
-    for z in levels: [strut((HX - M, y * M, z), (HX + M, y * M, z), channel(9, 13), S(Y)) for y in (-1, 1)]; strut((HX - M, -M, z), (HX - M, M, z), channel(9, 13), S(Y))
-    for z in (252, 598): strut((HX + M, -M, z), (HX + M, M, z), channel(9, 13), S(Y))
+    for z in levels: [strut((HX - M, y * M, z), (HX + M, y * M, z), channel(9, 13), S('blue2')) for y in (-1, 1)]; strut((HX - M, -M, z), (HX - M, M, z), channel(9, 13), S('blue2'))
+    for z in (252, 598): strut((HX + M, -M, z), (HX + M, M, z), channel(9, 13), S('blue2'))
     for lo, hi in zip(levels, levels[1:]):
         for y in (-1, 1): # crossed angles with a plate where they meet
-            for a, b in ((-1, 1), (1, -1)): strut((HX + a * (M - 4), y * (M + 1.2 + (1.3 if a > 0 else 0)), lo + 9), (HX + b * (M - 4), y * (M + 1.2 + (1.3 if a > 0 else 0)), hi - 9), sq(1.1, 8), S(Y), (0, y, 0)) if False else strut((HX + a * (M - 4), y * (M + 1.2 + (1.3 if a > 0 else 0)), lo + 9), (HX + b * (M - 4), y * (M + 1.2 + (1.3 if a > 0 else 0)), hi - 9), sq(1.1, 8), S(Y))
-            lathe((HX, y * M + y * 3, (lo + hi) / 2), [(9, 0), (9, 1.2 * y)][::y], S(Y), 'y', 8); [bolt((HX + p, y * M + y * 4.2, (lo + hi) / 2 + q), 'y', S('zinc'), 1., y) for p, q in ((-5, 0), (5, 0), (0, 5), (0, -5))]
-        for a, b in ((-1, 1), (1, -1)): strut((HX - M - 1.2 - (1.3 if a > 0 else 0), a * (M - 4), lo + 9), (HX - M - 1.2 - (1.3 if a > 0 else 0), b * (M - 4), hi - 9), sq(8, 1.1), S(Y), (1, 0, 0))
+            for a, b in ((-1, 1), (1, -1)): strut((HX + a * (M - 4), y * (M + 1.2 + (1.3 if a > 0 else 0)), lo + 9), (HX + b * (M - 4), y * (M + 1.2 + (1.3 if a > 0 else 0)), hi - 9), sq(1.1, 8), S('blue2'), (0, y, 0)) if False else strut((HX + a * (M - 4), y * (M + 1.2 + (1.3 if a > 0 else 0)), lo + 9), (HX + b * (M - 4), y * (M + 1.2 + (1.3 if a > 0 else 0)), hi - 9), sq(1.1, 8), S('blue2'))
+            lathe((HX, y * M + y * 3, (lo + hi) / 2), [(9, 0), (9, 1.2 * y)][::y], S('blue2'), 'y', 8); [bolt((HX + p, y * M + y * 4.2, (lo + hi) / 2 + q), 'y', S('zinc'), 1., y) for p, q in ((-5, 0), (5, 0), (0, 5), (0, -5))]
+        for a, b in ((-1, 1), (1, -1)): strut((HX - M - 1.2 - (1.3 if a > 0 else 0), a * (M - 4), lo + 9), (HX - M - 1.2 - (1.3 if a > 0 else 0), b * (M - 4), hi - 9), sq(8, 1.1), S('blue2'), (1, 0, 0))
     for y in (-1, 1): # below the platform: knees, and one long brace on each side
-        [strut((HX + x * (M - 2), y * (M + 1.5), 196), (HX + x * 14, y * (M + 1.5), 246), angle(7, 1), S(Y)) for x in (-1, 1)]; strut((HX - M + 4, y * (M + 1.5), 34), (HX + M - 4, y * (M + 1.5), 118), sq(1.2, 9), S(Y)); strut((HX - M + 2, y * M, 122), (HX + M - 2, y * M, 122), angle(8, 1), S(Y))
+        [strut((HX + x * (M - 2), y * (M + 1.5), 196), (HX + x * 14, y * (M + 1.5), 246), angle(7, 1), S('blue2')) for x in (-1, 1)]; strut((HX - M + 4, y * (M + 1.5), 34), (HX + M - 4, y * (M + 1.5), 118), sq(1.2, 9), S('blue2')); strut((HX - M + 2, y * M, 122), (HX + M - 2, y * M, 122), angle(8, 1), S('blue2'))
     for y in (-1, 1): # the rails the head runs on
-        strut((HX + 40, y * 47, 232), (HX + 40, y * 47, 600), hbeam(7, 8, 1.2), S('steel'), (1, 0, 0)); [strut((HX + 40, y * 47, z), (HX + 40, y * M, z), sq(6, 8), S(Y)) for z in (262, 374, 490, 588)]
+        strut((HX + 40, y * 47, 232), (HX + 40, y * 47, 600), hbeam(7, 8, 1.2), S('steel'), (1, 0, 0)); [strut((HX + 40, y * 47, z), (HX + 40, y * M, z), sq(6, 8), S('blue2')) for z in (262, 374, 490, 588)]
     # the crown: two wheels with their ropes, a cap against the rain, a lamp for whatever flies
     for x in (-24, 24): strut((HX + x, -M, 611), (HX + x, M, 611), hbeam(10, 14, 1.4), S('dark'))
     for y in (-22, 22):
         lathe((HX - 14, y, 628), [(5, 0), (5, 1), (19, 1), (19, 2.5), (16.5, 4), (16.5, 5.5), (19, 7), (19, 8.5), (5, 8.5), (5, 9.5)], S('cast'), 'y', 32); [box((HX - 14 + cos(a) * 11, y + 4.7, 628 + sin(a) * 11), (13, 9.6, 2.4), S('cast'), (0, -a, 0)) for a in ()]; [soft(box((HX - 14, y + k, 622), (15, 2, 30), S('dark')), .5) for k in (-3, 12.4)]; bolt((HX - 14, y + 13.4, 628), 'y', S('zinc'), 2.2)
         [rod((HX - 14 + e * 17.6, y + 4.7, 628), (HX - 14 + e * 17.6, y + 4.7, 118 if e < 0 else 560), .8, 'zinc', 6) for e in (-1, 1)]
-    soft(box((HX - 14, 4, 652), (54, 74, 2), S(Y), (0, .06, 0)), .5); [rod((HX - 14 + a * 24, 4 + b * 34, 617), (HX - 14 + a * 24, 4 + b * 34, 652), 1.4, 'zinc') for a in (-1, 1) for b in (-1, 1)]; beacon((HX - 14, 4, 653), 3.6); rod((HX + 40, 48, 600), (HX + 40, 48, 690), 1., 'zinc', 6); lathe((HX + 40, 48, 690), [(1.8, 0), (1.2, 5)], S('red'), 'z', 8)
+    soft(box((HX - 14, 4, 652), (54, 74, 2), S('blue2'), (0, .06, 0)), .5); [rod((HX - 14 + a * 24, 4 + b * 34, 617), (HX - 14 + a * 24, 4 + b * 34, 652), 1.4, 'zinc') for a in (-1, 1) for b in (-1, 1)]; beacon((HX - 14, 4, 653), 3.6); rod((HX + 40, 48, 600), (HX + 40, 48, 690), 1., 'zinc', 6); lathe((HX + 40, 48, 690), [(1.8, 0), (1.2, 5)], S('red'), 'z', 8)
     # the platform round it, its rail, the ladder in its hoops
     z = 262; x0, x1, y0, y1 = HX - 112, HX + M + 8, -112, 112
     [strut((x0 + 2, y, z - 12), (x1 - 2, y, z - 12), channel(8, 14), S('dark')) for y in (y0 + 3, y1 - 3)]; [strut((x, y0 + 3, z - 12), (x, y1 - 3, z - 12), channel(8, 14), S('dark')) for x in (x0 + 3, HX - M, HX + M)]
@@ -86,7 +86,7 @@ def f():
     tube([(HX + (C + 1.5) * cos(a), (C + 1.5) * sin(a), 68) for a in [pi * .3 + i * pi * 1.4 / 24 for i in range(25)]], 1.7, S('blue'), 8); [lathe((HX + 46 * cos(a), 46 * sin(a), 64), [(.8, 0), (1.5, 1), (1.5, 4)], S('copper'), 'z', 8) for a in [pi * .36 + i * pi * 1.28 / 8 for i in range(9)]]; [rod((HX + C * cos(a), C * sin(a), 58), (HX + (C + 1.5) * cos(a), (C + 1.5) * sin(a), 68), 1., 'zinc', 6) for a in (pi * .4, pi * .8, pi * 1.2, pi * 1.6)]
     # what comes up slides onto a trough with a ribbed belt that carries it into the crusher; the pieces that ride there are the game's (GenesisLodes.cpp), of the ore that is dug
     a, b = Vector((HX + 40, 0, 27)), Vector((88, 0, 126)); d = (b - a).normalized(); up = Vector((-d.z, 0, d.x))
-    for s in (-1, 1): strut(a + Vector((0, s * 25, 6)), b + Vector((0, s * 25, 6)), channel(4, 22, 1.), S(Y)); [bolt(a.lerp(b, k) + Vector((0, s * 27.2, 6)), 'y', S('zinc'), 1.1, s) for k in (.06, .28, .5, .72, .94)]; strut(a.lerp(b, .55) + Vector((0, s * 25, -6)), (54, s * 32, 23), sq(6, 6), S(Y)); strut(a.lerp(b, .55) + Vector((0, s * 25, -6)), (24, s * 32, 23), sq(4, 4), S(Y))
+    for s in (-1, 1): strut(a + Vector((0, s * 25, 6)), b + Vector((0, s * 25, 6)), channel(4, 22, 1.), S('blue2')); [bolt(a.lerp(b, k) + Vector((0, s * 27.2, 6)), 'y', S('zinc'), 1.1, s) for k in (.06, .28, .5, .72, .94)]; strut(a.lerp(b, .55) + Vector((0, s * 25, -6)), (54, s * 32, 23), sq(6, 6), S(Y)); strut(a.lerp(b, .55) + Vector((0, s * 25, -6)), (24, s * 32, 23), sq(4, 4), S(Y))
     strut(a + up * 2, b + up * 2, sq(45, 2.2), S('rubber')); strut(a - up * 8, b - up * 8, sq(45, 1.6), S('rubber')); [strut(a.lerp(b, k) + up * 4.6 - d * .8, a.lerp(b, k) + up * 4.6 + d * .8, sq(43, 4), S('rubber')) for k in [i / 9 for i in range(1, 9)]]; [lathe(p + Vector((0, -23, 0)) - up * 3, [(4.6, 0), (4.6, 46)], S('zinc'), 'y', 16) for p in (a, a.lerp(b, .5), b)]
     pm = a.lerp(b, .72); motor((pm.x, -32, pm.z), (0, -1, 0), 8, 27, 'blue'); soft(strut((pm.x, -28.6, pm.z), (b.x, -28.6, b.z), sq(3.4, 15), S('hazard')), .5); [lathe((e.x, -30.6, e.z), [(2.4, 0), (2.4, -1)], S('zinc'), 'y', 10) for e in (pm, b)]   # what drives it: a small motor, its chain under a guard
     lumps(lambda R: (lambda t, r: (HX + r * cos(t), r * sin(t), R.uniform(25, 29)))(R.uniform(-1., 1.), R.uniform(35, 48)), 20, (2.6, 6), 6)

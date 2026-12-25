@@ -8,7 +8,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from bigworks import *
 import bigworks, works
 pieces.clear()
-bigworks.APART['FuelGenBig'] = dict(FanA='FuelGenFanA', FanB='FuelGenFanB', Wheel='FuelGenWheel', Flap='FuelGenFlap', Beacon='FuelGenBeacon', Ready='FuelGenReady', Run='FuelGenRun')   # what turns, and what lights up by itself, in the game
+bigworks.APART['PressNew'] = dict(Ram='PressNewRam', Guard='PressNewGuard'); bigworks.APART['FuelGenBig'] = dict(FanA='FuelGenFanA', FanB='FuelGenFanB', Wheel='FuelGenWheel', Flap='FuelGenFlap', Beacon='FuelGenBeacon', Ready='FuelGenReady', Run='FuelGenRun')   # what turns, and what lights up by itself, in the game
 SEAM = 1.2   # the dark line between two covers
 FACE = dict(front=0., left=pi / 2, back=pi, right=-pi / 2)
 
@@ -24,9 +24,9 @@ def cover(w, h, kind='plain', mat='paint'): # one cover, its back at x 0, its mi
     if kind == 'door': # a sunk handle, two hinges
         y = -w / 2 + 11; z = min(0, 6 - h * .04); soft(box((3.4, y, z), (1.2, 8, 26), S('dark')), .3); soft(strut((5.2, y, z - 9), (5.2, y, z + 9), sq(1.8, 1.4), S('alu'), (1, 0, 0)), .3); [box((4.5, y, z + s * 8), (1.6, 1.6, 1.6), S('alu')) for s in (-1, 1)]; lathe((3.2, y, z - 16.5), [(1.5, 0), (1.5, .5), (1.2, .7)], S('steel'), 'x', 14)
         [lathe((3.2, w / 2 - 2.6, s * h * .36 - 5), [(1.5, 0), (1.5, 10)], S('dark'), 'z', 12) for s in (-1, 1)]
-def bowed(o, n=6): # no sheet is flat: up to three millimetres out or in at its middle, so that each one mirrors another piece of the sky
+def bowed(o, n=6): # no sheet is flat: up to two millimetres in at its middle, never out, or it would swallow what is written on it, so that each one mirrors another piece of the sky
     me = o.data; b = bmesh.new(); b.from_mesh(me); f = max(b.faces, key=lambda f: f.calc_area() * (f.normal.x > .9)); q = [v.co.copy() for v in f.verts]; (y0, y1), (z0, z1) = ((min(c[i] for c in q), max(c[i] for c in q)) for i in (1, 2)); x = q[0].x; bmesh.ops.delete(b, geom=[f], context='FACES_ONLY')
-    a, s, t = random.choice((-1, 1)) * random.uniform(.0014, .0030), random.uniform(-.25, .25), random.uniform(-.25, .25); at = [[b.verts.new((x + a * (1 - u * u) * (1 - v * v) * (1 + s * u + t * v), (y0 + y1) / 2 + u * (y1 - y0) / 2, (z0 + z1) / 2 + v * (z1 - z0) / 2)) for v in [2 * j / n - 1 for j in range(n + 1)]] for u in [2 * i / n - 1 for i in range(n + 1)]]
+    a, s, t = -random.uniform(.0005, .0022), random.uniform(-.25, .25), random.uniform(-.25, .25); at = [[b.verts.new((x + a * (1 - u * u) * (1 - v * v) * (1 + s * u + t * v), (y0 + y1) / 2 + u * (y1 - y0) / 2, (z0 + z1) / 2 + v * (z1 - z0) / 2)) for v in [2 * j / n - 1 for j in range(n + 1)]] for u in [2 * i / n - 1 for i in range(n + 1)]]
     for i in range(n):
         for j in range(n): b.faces.new((at[i][j], at[i + 1][j], at[i + 1][j + 1], at[i][j + 1])).smooth = True
     b.to_mesh(me); b.free(); return o
@@ -130,7 +130,7 @@ def f():
     K, N = 'paint', 'dark'; W = 152
     for s in (-1, 1): strut((-66, s * (W - 9), 11), (66, s * (W - 9), 11), hbeam(16, 22, 1.8), S(N)); box((0, s * (W - 9), -13), (126, 6, 26), S('concrete')); box((s * 60, 0, -13), (6, 2 * W - 12, 26), S('concrete'))
     [strut((x, -W + 16, 12), (x, W - 16, 12), hbeam(12, 18, 1.4), S(N)) for x in (-60, 0, 60)]; [soft(box((0, y, 22.6), (131, 100, 1.4), S('zinc')), .3) for y in (-101, 0, 101)]; box((0, -W + .4, 21.6), (131, 1.4, 3.4), S('yellow')); G('Skid')
-    soft(box((0, 0, 40), (90, 164, 34), S(N)), 1.8, 2); [(lambda q: (cover(w, 30, 'plain', K), set_down(q, at, a)))(len(parts)) for w, at, a in ((90, (0, 82, 41), pi / 2),)]; q = len(parts); cover(90, 30, 'hatch', K); set_down(q, (0, -82, 41), -pi / 2)
+    soft(box((0, 0, 40), (90, 164, 34), S(N)), 1.8, 2); [(lambda q: (cover(w, 30, 'plain', 'panel'), set_down(q, at, a)))(len(parts)) for w, at, a in ((90, (0, 82, 41), pi / 2),)]; q = len(parts); cover(90, 30, 'hatch', 'panel'); set_down(q, (0, -82, 41), -pi / 2)
     for s in (-1, 1): soft(box((0, s * 45, 58), (92, 34, 5), S('steel')), .5); [box((0, s * y, 60.7), (92, 2, .5), S('ink')) for y in (36, 46, 56)]
     box((0, 0, 60.4), (92, 50, .9), S('rubber')); [lathe((x, -25, 57.4), [(2.4, 0), (2.4, 50)], S('zinc'), 'y', 12) for x in (-40, -30, 30, 40)]; soft(box((0, 0, 59.4), (48, 58, 5), S('tool')), .8); [soft(box((x, 0, 62.3), (3.4, 40, 1.6), S('tool')), .6) for x in (-12, -4, 4, 12)]; [lathe((x * 19, y * 23, 61), [(2, 0), (2, 17), (1.2, 18.4)], S('steel'), 'z', 14) for x in (-1, 1) for y in (-1, 1)]; G('Bed')
     for x in (-1, 1):
@@ -142,7 +142,7 @@ def f():
     strip((-48, -90.6, 243.4), (48, -90.6, 243.4), 'right', 'LedGreen', 2.4); strip((54.6, -84, 243.4), (54.6, 84, 243.4), 'front', 'LedGreen', 2.4); title('10', (-30, -89.1, 273), 'right', 30); sign((32, -89.2, 272), -pi / 2, 16, 'mind')
     box((0, 0, 334), (70, 140, 62), S(N)); wall('right', (-35, -70, 303), [70], [(62, ['vent'])]); wall('left', (35, 70, 303), [70], [(62, ['plain'])]); wall('front', (35, -70, 303), [70, 70], [(62, ['vent', 'vent'])]); wall('back', (-35, 70, 303), [70, 70], [(62, ['vent', 'vent'])]); soft(box((0, 0, 367), (80, 150, 4), S(K)), 1., 2)
     lathe((0, 0, 232), [(27, 0), (27, 11)], S(N), 'z', 40); [lathe((0, s * 54, 236), [(11, 0), (11, 7)], S(N), 'z', 24) for s in (-1, 1)]; [box((0, s * 40, 240.6), (60, 5, 2), lit('Tube')) for s in (-1, 1)]; G('Crown')
-    z = 162; soft(box((0, 0, z), (90, 162, 34), S(N)), 2.4, 2); [(lambda q: (cover(w, h, 'plain', K), set_down(q, at, a)))(len(parts)) for w, h, at, a in ((56, 17, (0, -81, z + 6), -pi / 2), (56, 17, (0, 81, z + 6), pi / 2), (76, 17, (45, 0, z + 6), 0), (76, 17, (-45, 0, z + 6), pi))]; soft(box((0, 0, z - 10.4), (96, 168, 9), S('steel')), .9, 2); bolts((0, 84, z - 10.4), 'y', 78, 0, 5, 1, 'zinc', 1.5, 1); [bolts((s * 48, 0, z - 10.4), 'x', 92, 0, 6, 1, 'zinc', 1.5, s) for s in (-1, 1)]; box((0, -84.2, z - 10.8), (95, 1., 8.4), S('yellow'))
+    z = 162; soft(box((0, 0, z), (90, 162, 34), S(N)), 2.4, 2); [(lambda q: (cover(w, h, 'plain', 'panel'), set_down(q, at, a)))(len(parts)) for w, h, at, a in ((56, 17, (0, -81, z + 6), -pi / 2), (56, 17, (0, 81, z + 6), pi / 2), (76, 17, (45, 0, z + 6), 0), (76, 17, (-45, 0, z + 6), pi))]; soft(box((0, 0, z - 10.4), (96, 168, 9), S('steel')), .9, 2); bolts((0, 84, z - 10.4), 'y', 78, 0, 5, 1, 'zinc', 1.5, 1); [bolts((s * 48, 0, z - 10.4), 'x', 92, 0, 6, 1, 'zinc', 1.5, s) for s in (-1, 1)]; box((0, -84.2, z - 10.8), (95, 1., 8.4), S('yellow'))
     for x in (-1, 1):
         for y in (-1, 1): lathe((x * 37, y * 66, z - 24), [(11, 0), (13.6, 1.4), (13.6, 45), (11, 47)], S(N), 'z', 40); lathe((x * 37, y * 66, z + 23), [(10.2, 0), (10.2, 1.4), (9.7, 1.8)], S('grease'), 'z', 40)
     lathe((0, 0, z + 17), [(24, 0), (24, 5), (22, 7), (15.6, 7), (15.6, 122)], S('bright'), 'z', 40); [lathe((0, s * 54, z + 17), [(9, 0), (9, 4), (5, 5), (5, 122)], S('bright'), 'z', 22) for s in (-1, 1)]

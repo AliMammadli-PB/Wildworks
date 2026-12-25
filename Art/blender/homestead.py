@@ -1,4 +1,4 @@
-"""The player's own house, the first he builds: one room of hewn timbers with clay between them, a porch under the same roof, a hearth with a smoke hood that waits for his kiln.
+"""The player's own house, the first he builds: one room of hewn timbers with clay between them, a porch under the same roof, a hearth under a clay pipe that waits for his kiln.
   python Art/blender/homestead.py [-- names]      after Tools/fetch_polyhaven.py; writes Art/genesis/found/GX_<Name>.glb.
 PlayerHouse: the origin is in the middle of the room, the floor's top at 0, the door to +X; the ground lies about 45 below, the stones go down to -125. PlayerHousePanes: its glass, same
 origin. PlayerHouseDoor: the leaf, its origin at the foot of its hinge; shut it stands at DOOR in the house and reaches to +Y, it swings outwards. The room is empty on purpose: bed,
@@ -140,28 +140,42 @@ def hearth(r): # flat stones for the kiln to stand on, a hood of clay over them 
         d = min(x1 - u, rnd(38, 52)); v = y0 - w
         while v < y0 + w - 8: l = min(y0 + w - v, rnd(40, 66)); l = y0 + w - v if y0 + w - v - l < 18 else l; soften(box((u + d / 2, v + l / 2, 1.4), (d - 1.4, l - 1.4, 7.), once('hearth', lambda: ph('castle_wall_slates', (.74, .71, .66), .3))), 1.1); v += l
         u += d
-    cx, cs = -HX + 46, 31.; z0, z1 = 196., 272.; ring = lambda x_, X_, h, z: [(x_, y0 - h, z), (X_, y0 - h, z), (X_, y0 + h, z), (x_, y0 + h, z)]
-    N = 11; V, F, uv = [], [], []; per = 10 # its four sides, a little uneven under the hand that smeared them
-    for k in range(N + 1):
-        t = k / N; s = t ** .8; X_ = -HX + 128 + (cx + cs - 7 + HX - 128) * s; h = 74 + (cs - 7 - 74) * s; z = z0 + (z1 - z0) * t; q = ring(-HX + 9, X_, h, z); P = [Vector(q[i]).lerp(Vector(q[(i + 1) % 4]), j / per) for i in range(4) for j in range(per)]
-        for i, p in enumerate(P): d = Vector((p.x - cx, p.y - y0, 0)).normalized(); V.append(p + d * (1.5 * noise.noise(p / 17) + .6 * noise.noise(p / 6)) * (0 if i // per == 3 else 1))
-    M = 4 * per
-    for k in range(N):
-        for i in range(M): j = (i + 1) % M; F.append((k * M + i, k * M + j, k * M + M + j, k * M + M + i)); uv.append([((i + a) * 118 / per / 150, (k + b) * 9 / 150) for a, b in ((0, 0), (1, 0), (1, 1), (0, 1))])
-    o = shape('hood', V, F, clay_(), uv); o.data.polygons.foreach_set('use_smooth', [True] * len(F)); sharp(o, .8)
-    V2 = [Vector((cx + (v.x - cx) * .93, y0 + (v.y - y0) * .93, v.z)) for v in V]; shape('hood', V2, [q[::-1] for q in F], once('soot', lambda: ph('brown_mud_03', (.22, .21, .20), .8)), [q[::-1] for q in uv])
-    X_ = -HX + 128; [hewn((-HX + 6, y0 + s * 74, z0 - 3), (X_ + 9, y0 + s * 74, z0 - 3), 13, 11, (0, 0, 1)) for s in (-1, 1)]; hewn((X_, y0 - 90, z0 - 3), (X_, y0 + 90, z0 - 3), 14, 13, (0, 0, 1)); [hewn((-HX + 9, y0 + s * 74, z0 - 66), (X_ - 14, y0 + s * 74, z0 - 9), 9, 9, (0, 1, 0), wave=.3) for s in (-1, 1)]
-    z = 248.; q = 0
+    # a pipe of burnt clay from the kiln straight up: through a slab that lies on two timbers from beam to gable, inside a chimney of field stones, and out of its top
+    cx, cs, sl = KILN[0], 31., 262.
+    for s in (-1, 1): hewn((cx + s * 31, 99, sl - 7), (cx + s * 31, HY + 3, sl - 7), 13, 14, (0, 0, 1))
+    holed((cx, y0), 41, 16.5, sl, sl + 8, once('slab', lambda: ph('castle_wall_slates', (.80, .76, .70), .3))); turned((cx, y0, sl - 2.4), [(16.2, 0), (20.5, .4), (21.5, 1.6), (20.5, 3.2)], clay_(), n=28)      # clay pressed round the pipe where it goes through
+    z = sl + 8; q = 0
     while z < roof_at(0) + 46:
         h = r.uniform(15, 20)
         for i in range(4):
             w_, o_ = ((Vector((1, 0, 0)), Vector((0, -1, 0))), (Vector((0, 1, 0)), Vector((1, 0, 0))), (Vector((-1, 0, 0)), Vector((0, 1, 0))), (Vector((0, -1, 0)), Vector((-1, 0, 0))))[i]; m = r.uniform(-9, 9) + (8 if q % 2 else -8)
             for a, b in ((-cs - (6 if q % 2 else -6), m), (m, cs + (-6 if q % 2 else 6))): fieldstone(Vector((cx, y0, z + h / 2)) + o_ * (cs - 5) + w_ * (a + b) / 2, w_, o_, (b - a) * .54, 12, h * .57, r)
         z += h; q += 1
-    box((cx, y0, (250 + z) / 2), (cs * 2 + 3, cs * 2 + 3, z - 252), clay_()); box((cx, y0, z + .4), (cs * 2 - 16, cs * 2 - 16, 1), black_())      # clay between the stones; the mouth of the flue
+    holed((cx, y0), cs + 1.5, 16.5, sl + 7, z - 3, clay_())      # clay between the stones
+    n = 28; crown = [[Vector((cx + cos(a) * R * k, y0 + sin(a) * R * k, z + h + .5 * noise.noise(Vector((cos(a) * 2, sin(a) * 2, h))))) for a in [2 * pi * i / n for i in range(n)] for k in [1 if R < 20 else min(1.3, 1 / max(abs(cos(a)), abs(sin(a))))]] for R, h in ((cs + 1, -6), (cs, 0), (24., 3.4), (15., 5.6))]      # sloped off to the sides, so that rain runs away from the pot
+    V = [v for ring in crown for v in ring]; F = [(k * n + i, k * n + (i + 1) % n, k * n + n + (i + 1) % n, k * n + n + i) for k in range(3) for i in range(n)]; o = shape('crown', V, F, clay_(), [[((V[v].x + V[v].z) / 150, V[v].y / 150) for v in f] for f in F]); o.data.polygons.foreach_set('use_smooth', [True] * len(F))
+    flue(cx, y0, KILN[2] + 143, z + 27)
     c = cs + 7; q = [Vector((cx + a * c, y0 + b * c, roof_at(cx + a * c) + 11)) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1), (-1, -1))]; Q = [u.lerp(v, i / 7) for u, v in zip(q, q[1:]) for i in range(7)] + [q[-1]]; pipe(Q, 7.5, clay_(), 12, (.4, 120), lumps=.16)      # and round its foot, so that no rain runs in
-    for s in (-1, 1): soften(box((cx, y0 + s * 25, z + 7), (10, 9, 14), once('hearth', None)), 1.); soften(box((cx + s * 25, y0, z + 7), (9, 10, 14), once('hearth', None)), 1.)
-    soften(box((cx, y0, z + 16), (cs * 2 + 14, cs * 2 + 12, 5.4), once('hearth', None)), 1.4)
+    print(f'WW mouth of the flue: {cx:.0f} {y0:.0f} {z + 27:.1f}', flush=True)
+def holed(at, half, R, z0, z1, mat, n=32): # a square block with a round hole through it
+    A = [2 * pi * i / n + pi / 4 for i in range(n)]; out = [(cos(a) * k, sin(a) * k) for a in A for k in [half / max(abs(cos(a)), abs(sin(a)))]]; in_ = [(cos(a) * R, sin(a) * R) for a in A]
+    V = [Vector((at[0] + x, at[1] + y, z)) for ring, z in ((out, z0), (out, z1), (in_, z1), (in_, z0)) for x, y in ring]; F = [(k * n + i, k * n + (i + 1) % n, (k + 1) % 4 * n + (i + 1) % n, (k + 1) % 4 * n + i) for k in range(4) for i in range(n)]; uv = []
+    for k, f in enumerate(F): uv.append([((V[v].x if abs(V[f[0]].y - at[1]) > half - .1 and k < n else V[v].y) / 150, V[v].z / 150) if k // n % 2 == 0 else (V[v].x / 150, V[v].y / 150) for v in f])
+    o = shape('holed', V, F, mat, uv); sharp(o); return o
+def flue(x, y, z0, z1, R=13.4, l=27., n=28, foot=True, lip=True): # pipes of burnt clay stood one in the collar of the next, none quite like another; the lowest reaches over the kiln's own
+    pipes = max(2, round((z1 - z0) / l)); l = (z1 - z0) / pipes; clay, soot = once('fired', lambda: fired(FIRED)), once('inpipe', lambda: ph('brown_mud_03', (.16, .15, .15), .8))
+    for k in range(pipes):
+        a, last, first = z0 + k * l, lip and k == pipes - 1, foot and k == 0; dx, dy, S = rnd(-.4, .4), rnd(-.4, .4), rnd(0, 99); wide = R + rnd(-.3, .3)
+        prof = [(wide + (3.6 if first else 2.3), -1.2), (wide + (4.2 if first else 2.9), .2), (wide + (4.0 if first else 2.8), 4.2), (wide + (2.6 if first else 1.6), 6.2), (wide + .6, 7.4), (wide + .15, 9.2), (wide, l * .5), (wide - .2, l - 1)] + ([(wide + .4, l - 5), (wide + 2.4, l - 3.4), (wide + 2.8, l - 1.2), (wide + 1.6, l), (wide - 1., l - .4), (wide - 1.8, l - 3)] if last else [])
+        if last: prof.pop(7)
+        D = [0.]; [D.append(D[-1] + math.hypot(b[0] - a_[0], b[1] - a_[1])) for a_, b in zip(prof, prof[1:])]; u0, v0 = rnd(0, 1), rnd(0, 1); V, F, uv = [], [], []
+        for r_, h in prof:
+            for i in range(n): t = 2 * pi * i / n; w = r_ * (1 + .022 * noise.noise(Vector((cos(t) * 1.2, sin(t) * 1.2, h / 14 + S)))); V.append(Vector((x + dx + cos(t) * w, y + dy + sin(t) * w, a + h + .35 * noise.noise(Vector((cos(t), sin(t), S))))))
+        for q in range(len(prof) - 1):
+            for i in range(n): j = (i + 1) % n; F.append((q * n + i, q * n + j, q * n + n + j, q * n + n + i)); uv.append([(u0 + p / n * 2, v0 + D[e] / 60) for p, e in ((i, q), (i + 1, q), (i + 1, q + 1), (i, q + 1))])
+        o = shape('flue', V, F, clay, uv); o.data.polygons.foreach_set('use_smooth', [True] * len(F))
+    top = [Vector((x + cos(2 * pi * i / n) * (R - 1.7), y + sin(2 * pi * i / n) * (R - 1.7), z)) for z in (z0 - 1, z1 - 2.6) for i in range(n)]; shape('inpipe', top, [(i, i + n, (i + 1) % n + n, (i + 1) % n) for i in range(n)], soot, [[(i / n * 1.5, 0), (i / n * 1.5, 3), ((i + 1) / n * 1.5, 3), ((i + 1) / n * 1.5, 0)] for i in range(n)])      # open from end to end, black with soot
+    if foot: turned((x, y, z0 - 1), [(R - 1.7, .1), (R + 3.4, 0)], soot, n=n)
 
 def room(): # what belongs to the walls: a shelf and a row of pegs. The rest is the player's
     z = 156; board((-HX + 22, -90, z), (-HX + 22, 34, z), 24, 3.4, (0, 0, 1), 'Fresh', .6, .2); [board((-HX + 10, y, z - 26), (-HX + 30, y, z - 3), 4.4, 4.4, (0, 1, 0), 'Beam', .4, 0) for y in (-76, 20)]

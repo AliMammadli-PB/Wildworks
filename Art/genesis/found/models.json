@@ -141,7 +141,7 @@
  "Blanket": {"place": "on the ground at a camp", "bump": "none", "axe": false, "note": "190 x 78, its head at -X", "triangles": 13776},
  "DryRack": {"place": "built by the player", "bump": "box", "axe": false, "note": "170 long along X; the poles go 4 cm into the ground", "triangles": 17740},
  "Bed": {"place": "built by the player", "bump": "box", "axe": false, "note": "takes the place of CampKit's, same size and way", "triangles": 32975},
- "Kiln": {"place": "built by the player", "bump": "box", "axe": false, "note": "mouth to +X; soot round the mouth and on the chimney; the live coals are the surface Fire", "triangles": 39970},
+ "Kiln": {"place": "built by the player", "bump": "box", "axe": false, "note": "mouth to +X; soot round the mouth and on the chimney; the live coals are the surface Fire", "triangles": 42546},
  "Wood": {"place": "carried", "bump": "none", "axe": false, "triangles": 2680},
  "Plank": {"place": "carried", "bump": "none", "axe": false, "triangles": 756},
  "Copper": {"place": "carried", "bump": "none", "axe": false, "note": "three cast bars", "triangles": 2640},
@@ -401,7 +401,13 @@
  "Shingle5": {"place": "shore and river, where the ground shows pebbles", "bump": "none", "axe": false, "note": "set out by the ground (Tools/island_ground.py); its rim lies under the ground", "triangles": 4480},
  "Shingle6": {"place": "shore and river, where the ground shows pebbles", "bump": "none", "axe": false, "note": "set out by the ground (Tools/island_ground.py); its rim lies under the ground", "triangles": 4480},
  "Shingle7": {"place": "shore and river, where the ground shows pebbles", "bump": "none", "axe": false, "note": "set out by the ground (Tools/island_ground.py); its rim lies under the ground", "triangles": 4480},
- "PlayerHouse": {"place": "built by the player, the first house", "bump": "mesh", "axe": false, "note": "Nanite on (no glass, no door in it). Origin in the middle of the floor, floor flat at 0, door to +X, ground 45 below, stones to -129; room X -231..231, Y -311..311; kiln at (-150, 150, 5) here, Y -150 in Unreal, mouth to +X", "triangles": 350336},
+ "PlayerHouse": {"place": "built by the player, the first house", "bump": "mesh", "axe": false, "note": "Nanite on (no glass, no door in it). Origin in the middle of the floor, floor flat at 0, door to +X, ground 45 below, stones to -129; room X -231..231, Y -311..311; kiln at (-150, 150, 5) here, Y -150 in Unreal, mouth to +X", "triangles": 351000},
+ "WallTorch": {"place": "built by the player, on a wall", "bump": "block", "axe": false, "note": "origin on the wall (the plane X 0), leans to +X; 80 high, foot -31; flame at (34, 0, 45); no flame in it", "triangles": 4048},
+ "ClayLamp": {"place": "built by the player, on a table or shelf", "bump": "block", "axe": false, "note": "origin under the foot, spout to +X; flame at (12.9, 0, 9.3)", "triangles": 1458},
+ "HangLamp": {"place": "built by the player, under a beam", "bump": "block", "axe": false, "note": "origin at the beam's under side, hangs 45 down; flames at (40, 0, -30), (0, 40, -29), (-40, 0, -30), (0, -40, -29)", "triangles": 9440},
+ "FluePipe": {"place": "over a kiln under a roof of parts", "bump": "block", "axe": false, "note": "100 long, foot at 0, one stands on the next; the kiln's own pipe ends 150 over its foot", "triangles": 1624},
+ "FlueCollar": {"place": "where that pipe leaves a roof", "bump": "none", "axe": false, "note": "origin in the pipe's middle on the roof; reaches 30 down for a steep roof", "triangles": 960},
+ "FlueCap": {"place": "on the last pipe", "bump": "block", "axe": false, "note": "78 high; smoke at (0, 0, 57)", "triangles": 2052},
  "PlayerHousePanes": {"place": "PlayerHouse, same transform", "bump": "none", "axe": false, "note": "glass: ClearPane, no Nanite", "triangles": 10},
  "PlayerHouseDoor": {"place": "PlayerHouse, (243, -47.5, 0); in Unreal (243, 47.5, 0)", "bump": "block", "axe": false, "note": "origin at the foot of the hinge; shut it reaches to +Y here (-Y in Unreal); swings outwards by 100", "triangles": 1064}
 }

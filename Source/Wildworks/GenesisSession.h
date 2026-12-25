@@ -153,8 +153,8 @@ public:
 	uint8 PlacementStage=0;
 	// Placed, but still behind the loading picture until it can be drawn without stops (GenesisReady.cpp).
 	bool bGetsReady=false;
-	double ReadyFrom=0, ReadyLast=0, ReadyMoved=0, ReadyMean=.05, ReadyLookAt=0, ReadyEnd=0, ReadyBusy=0, ReadyCount=0;
-	int32 ReadyCalm=0, ReadyWay=0, ReadyLeft=0, ReadyMost=0, ReadySlow=0, ReadyWants=0, ReadySeen=0, ReadyPoor=0, ReadyLeast=0, ReadyRest=0, ReadyStuck=0;
+	double ReadyFrom=0, ReadyLast=0, ReadyMoved=0, ReadyMean=.05, ReadyLookAt=0, ReadyEnd=0, ReadyBusy=0, ReadyCount=0, ReadyGrew=0;
+	int32 ReadyCalm=0, ReadyWay=0, ReadyLeft=0, ReadyMost=0, ReadySlow=0, ReadyWants=0, ReadySeen=0, ReadyPoor=0, ReadyLeast=0, ReadyRest=0, ReadyStuck=0, ReadyGrass=0;
 	const TCHAR* ReadyLate=nullptr; // what came last
 	float ReadyShare=0; // of this last part of the way
 	FRotator ReadyView=FRotator::ZeroRotator;

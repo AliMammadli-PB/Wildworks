@@ -122,7 +122,7 @@ void UGenesisSession::ReadyLook(FMinimalViewInfo& Out) const
 	Out.Rotation=WWReady::Look(ReadyWay,ReadyView.Yaw);
 }
 
-// What is on the way and can be counted: shaders, packages, pieces of land, grass that is being sown (a few tufts a frame) and what textures and shapes have been asked for and not come yet.
+// What is on the way and can be counted: shaders, packages, pieces of land, grass that is being sown (a few pieces a frame) and what textures and shapes have been asked for and not come yet.
 // The engine has no number for Nanite's pages, for shadows and for the light that Lumen gathers: for these every look is drawn for a while after all else is there.
 bool UGenesisSession::Ready(float Dt)
 {
@@ -133,15 +133,15 @@ bool UGenesisSession::Ready(float Dt)
 	auto* Lands=World->GetSubsystem<ULandscapeSubsystem>();
 	const int32 Left=WWDiary::Shaders(),Packs=GetNumAsyncPackages();
 	const bool bLand=!Cells||Cells->IsAllStreamingCompleted();
-	int32 Grass=0;
-	for (TActorIterator<ALandscapeProxy> A(World);A;++A) Grass+=A->AsyncFoliageTasks.Num();
+	int32 Grass=0; // pieces sown. Its tasks are over within the frame while it is hurried, so only the growing number tells that more is to come; those left behind are dropped again
+	for (TActorIterator<ALandscapeProxy> A(World);A;++A) Grass+=A->FoliageCache.CachedGrassComps.Num();
 	auto Next=[&]
 	{
 		ReadyWay++;ReadyCalm=ReadySeen=0;ReadyLookAt=ReadyMoved=ReadyBusy=Now1;ReadyLeast=MAX_int32;
 	};
 	if (ReadyFrom<=0)
 	{
-		ReadyFrom=ReadyLast=Now1;ReadyEnd=ReadyCount=0;
+		ReadyFrom=ReadyLast=Now1;ReadyEnd=ReadyCount=0;ReadyGrass=0;ReadyGrew=Now1;
 		ReadyView=PC?PC->GetControlRotation():FRotator::ZeroRotator;
 		ReadyMean=.05;ReadyWay=ReadyMost=ReadySlow=ReadyPoor=ReadyLeft=ReadyRest=ReadyStuck=0;ReadyLate=TEXT("nothing");
 		if (!bGuest) {S->Simulate(.1f);UpdateVisuals();} // the machines wear what they wear at work
@@ -153,13 +153,16 @@ bool UGenesisSession::Ready(float Dt)
 	{
 		ReadyCount=Now1;ReadyWants=0;
 		for (TObjectIterator<UStreamableRenderAsset> A;A;++A) ReadyWants+=A->HasPendingInitOrStreaming();
-		if (ReadyMost==0&&ReadyWay==1&&ReadySeen==0) WWNote(TEXT("the land is there; the picture is made ready: shaders on the way %d, packages %d, grass %d, textures and shapes %d"),Left,Packs,Grass,ReadyWants);
+		if (ReadyMost==0&&ReadyWay==1&&ReadySeen==0) WWNote(TEXT("the land is there; the picture is made ready: shaders on the way %d, packages %d, pieces of grass %d, textures and shapes %d"),Left,Packs,Grass,ReadyWants);
 	}
 	const double Took=Now1-ReadyLast,Been=Now1-ReadyFrom,Here=Now1-ReadyLookAt;
 	ReadyLast=Now1;ReadySeen++;
-	const TCHAR* Late=Left>0?TEXT("shaders"):Packs>0?TEXT("packages"):!bLand?TEXT("land"):Grass>0?TEXT("grass"):ReadyWants>ReadyRest?TEXT("textures and shapes"):nullptr;
+	if (Grass>ReadyGrass) ReadyGrew=Now1;
+	ReadyGrass=Grass;
+	const bool bSows=Now1-ReadyGrew<.5;
+	const TCHAR* Late=Left>0?TEXT("shaders"):Packs>0?TEXT("packages"):!bLand?TEXT("land"):bSows?TEXT("grass"):ReadyWants>ReadyRest?TEXT("textures and shapes"):nullptr;
 	if (Late) {ReadyBusy=Now1;ReadyLate=Late;}
-	if (Left!=ReadyLeft||ReadyWants<ReadyLeast||Packs>0||Grass>0||!bLand) ReadyMoved=Now1;
+	if (Left!=ReadyLeft||ReadyWants<ReadyLeast||Packs>0||bSows||!bLand) ReadyMoved=Now1;
 	ReadyLeft=Left;ReadyLeast=FMath::Min(ReadyLeast,ReadyWants);ReadyMost=FMath::Max(ReadyMost,Left);
 	const bool bOwn=ReadyWay>WWReady::Looks,bFirst=ReadyWay<=WWReady::Round+2;
 	// Even: no frame much longer than the ones before it. A slow computer has long frames all the time and is ready all the same.
@@ -179,7 +182,7 @@ bool UGenesisSession::Ready(float Dt)
 	// Where the store of textures is full something is always wanted, and some cards never have even frames: there the look goes on when for three seconds nothing has changed.
 	const double Least=bOwn?5:bFirst?1.2:.6;
 	const bool bDone=Here>=Least&&ReadySeen>=(bOwn?60:bFirst?20:10)&&ReadyCalm>=8&&Now1-ReadyBusy>=.5,
-		bNoMore=Here>=Least+3&&ReadySeen>=20&&Left==0&&Packs==0&&Grass==0&&bLand&&Now1-ReadyMoved>3,bStuck=Here>(ReadyWay==1?120:15);
+		bNoMore=Here>=Least+3&&ReadySeen>=20&&Left==0&&Packs==0&&!bSows&&bLand&&Now1-ReadyMoved>3,bStuck=Here>(ReadyWay==1?120:15);
 	if (!bDone&&(bNoMore||bStuck)&&ReadyEnd<=0) {ReadyPoor++;ReadyRest=FMath::Max(ReadyRest,ReadyWants);} // what does not come is not waited for at every look anew
 	const float Part=bDone?1.f:ReadyWay==1&&Left>0?.9f*(1.f-float(Left)/FMath::Max(1,ReadyMost)):float(FMath::Min(Here/(Least+1),.95));
 	if (ReadyEnd<=0) ReadyShare=FMath::Lerp(WWReady::Behind(ReadyWay),WWReady::Behind(ReadyWay+1),Part);
@@ -194,8 +197,8 @@ bool UGenesisSession::Ready(float Dt)
 	if (ReadyEnd<=0)
 	{
 		auto& Store=IStreamingManager::Get().GetRenderAssetStreamingManager();
-		WWNote(TEXT("ready after %.1f s behind the loading picture: %s; last on the way were %s, %.1f s ago; at most %d shaders at once, %d of %d looks not seen to the end; still wanted: shaders %d, packages %d, grass %d, textures and shapes %d%s; the textures ask for %.0f of %.0f MB; a frame takes %.0f ms"),
-			Been,Why,ReadyLate,Now1-ReadyBusy,ReadyMost,ReadyPoor,WWReady::Looks+1,Left,Packs,Grass,ReadyWants,bLand?TEXT(""):TEXT(", land"),double(Store.GetRequiredPoolSize())/1048576,double(Store.GetPoolSize())/1048576,ReadyMean*1000);
+		WWNote(TEXT("ready after %.1f s behind the loading picture: %s; last on the way were %s, %.1f s ago; at most %d shaders at once, %d of %d looks not seen to the end; still wanted: shaders %d, packages %d, textures and shapes %d%s; pieces of grass %d; the textures ask for %.0f of %.0f MB; a frame takes %.0f ms"),
+			Been,Why,ReadyLate,Now1-ReadyBusy,ReadyMost,ReadyPoor,WWReady::Looks+1,Left,Packs,ReadyWants,bLand?TEXT(""):TEXT(", land"),Grass,double(Store.GetRequiredPoolSize())/1048576,double(Store.GetPoolSize())/1048576,ReadyMean*1000);
 	}
 	if (!Filled(Now1)) return false;
 	PipelineStateCache::PrecachePSOsBoostToHighestPriority(false);

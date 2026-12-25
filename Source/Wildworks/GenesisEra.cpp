@@ -19,7 +19,7 @@ const TArray<UGenesisSession::FGXEra>& UGenesisSession::Eras()
 			{"Axe",1,false,SAY("Daş və budaq topla, Tab ilə balta hazırla","Gather stone and branches, make an axe with Tab","Taş ve dal topla, Tab ile balta yap")},
 			{"Wood",8,false,SAY("Baltanı götür (2) və ağaca vur","Take the axe (2) and strike a tree","Baltayı al (2) ve ağaca vur")}}},
 		{SAY("Neolit dövrü","Neolithic","Neolitik Çağ"),{
-			{"PlayerHouse",1,false,SAY("B: öz evini tik. Material çatmasa planı qoy, sonra E ilə hissə-hissə əlavə et","B: build your own house. Short of materials, set the plan and add them bit by bit with E","B: kendi evini kur. Malzeme yetmezse planı koy, sonra E ile azar azar ekle")},
+			{"PlayerHouse",1,false,SAY("B: öz evini tik. Bir çantaya sığmır: planı qoy, bir yük gətir, plana klik et, sonra qalanı üçün qayıt","B: build your own house. It is more than one pack holds: set the plan, bring a load, click the plan, then go back for the rest","B: kendi evini kur. Bir çantaya sığmaz: planı koy, bir yük getir, plana tıkla, sonra kalanı için dön")},
 			{"Bench",1,false,SAY("B: iş masası qur. Külüng, kabel, lövhə və maşın hissələri yalnız onun yanında düzəlir (E)","B: build a workbench. Pickaxe, cable, plates and machine parts are made only there (E)","B: tezgah kur. Kazma, kablo, levha ve makine parçaları yalnız orada yapılır (E)")},
 			{"Pick",1,false,SAY("İş masasında E ilə külüng düzəlt. Filizi o çıxarır","Make a pickaxe at the workbench with E. It breaks ore out of the rock","Tezgahta E ile kazma yap. Cevheri o çıkarır")},
 			{"Bed",1,false,SAY("Çarpayı qur. Gecə E ilə səhərə qədər yat","Build a bed. At night E sleeps until morning","Yatak kur. Gece E ile sabaha kadar uyu")},

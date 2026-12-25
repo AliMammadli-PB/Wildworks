@@ -79,6 +79,7 @@ TArray<UGenesisSession::FGXSpot> UGenesisSession::Spots() const
 		if (K!="PlayerHouse"&&Out.ContainsByPredicate([&](const FGXSpot& P){return P.Kind=="Home"&&FVector::DistSquared2D(P.At,At)<1500.*1500;})) continue;
 		Put("Home",Name("PlayerHouse"),At,"House",2);
 	}
+	for (const auto& P:S->Sites) if (P.U.Kind=="PlayerHouse") Put("Home",GX("Evinin planı","The plan of your house","Evinin planı"),HouseMiddle(P.U.Pos,P.U.Yaw),"House",2); // to find it again with the next load
 	if (Friends.IsValid()) Put("Friends",GX("Nigar və Rauf","Nigar and Rauf","Nigar ve Rauf"),Friends->GetActorLocation(),"Friends",2);
 	if (Vessel.IsValid()&&!Aboard) Put("Boat",Name(S->Boat),Vessel->GetActorLocation(),"Boat",2);
 	for (int32 N=0;N<S->Trucks.Num();N++) if (N!=Driving) Put("Truck",Name("Truck"),S->Trucks[N].Pos,"Truck",2);

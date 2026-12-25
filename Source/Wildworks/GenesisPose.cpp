@@ -274,7 +274,8 @@ void UGenesisSession::Anim(float Dt)
 	if(Bitten>=0)Bitten+=Dt;
 	const float Rise=Intro>0?FMath::Sin((10-Intro)*PI*.1f):0.f;
 	// Cold or wet, standing before a fire with nothing in the hands: they go out to it, and both warm up twice as fast.
-	const bool Cosy=bHearth&&!Carry&&!bEating&&Pending.IsNone()&&Speed<.08f&&Open<=0&&Paper<=0&&Leaf<=0&&Intro<=0&&!C->bBuild&&!C->bSwim&&(S->Warmth<92||Soaked>.04f||Cold>.25f||Night())
+	const float LookDown = FMath::SmoothStep(.42f,.88f,float(-C->Camera->GetForwardVector().Z));
+	const bool Cosy=LookDown<.25f&&bHearth&&!Carry&&!bEating&&Pending.IsNone()&&Speed<.08f&&Open<=0&&Paper<=0&&Leaf<=0&&Intro<=0&&!C->bBuild&&!C->bSwim&&(S->Warmth<92||Soaked>.04f||Cold>.25f||Night())
 		&&(C->Camera->GetForwardVector().GetSafeNormal2D()|(HearthAt-C->GetActorLocation()).GetSafeNormal2D())>.7;
 	CosyFor=Cosy?CosyFor+Dt:0;
 	Warming=FMath::FInterpTo(Warming,CosyFor>1.2f?1.f:0.f,Dt,CosyFor>1.2f?2.6f:8.f);
@@ -298,7 +299,7 @@ void UGenesisSession::Anim(float Dt)
 	};
 	// Empty hands are never quite the same twice: how they hang changes every few seconds, and whoever stands still for a while finds something to do with them.
 	EatTick(Dt);
-	const bool Idle1=!Carry&&EatUp<.01f&&Pending.IsNone()&&Speed<.12f&&Open<=0&&Paper<=0&&Leaf<=0&&Intro<=0&&!C->bBuild&&!C->bSwim&&Warming<.01f&&C->Slide<=0&&C->OnGround>.3f;
+	const bool Idle1=LookDown<.25f&&!Carry&&EatUp<.01f&&Pending.IsNone()&&Speed<.12f&&Open<=0&&Paper<=0&&Leaf<=0&&Intro<=0&&!C->bBuild&&!C->bSwim&&Warming<.01f&&C->Slide<=0&&C->OnGround>.3f;
 	if((LollIn-=Dt)<=0)
 	{
 		LollIn=FMath::FRandRange(3.5f,7.f);
@@ -326,7 +327,7 @@ void UGenesisSession::Anim(float Dt)
 	const int32 Doing1=Habit>=0?Habit:HabitOut;
 	// Nobody carries empty hands before the chest. They hang beside the body, loose and mostly out of view, swing against
 	// the legs at a walk, pump at a run, and come up only for something to do; then they sink again.
-	FistsUp=Pending=="Punch"?2.2f:FMath::Max(0.f,FistsUp-Dt); // between two blows they stay up
+	FistsUp=Pending=="Punch"?.72f:FMath::Max(0.f,FistsUp-Dt); // between two blows they stay up
 	Stride1=FMath::FInterpTo(Stride1,FMath::Clamp(float(C->GetVelocity().Size2D())/C->WalkSpeed,0.f,1.f),Dt,7);
 	Squat=FMath::FInterpTo(Squat,C->bDuck||bResting||C->Slide>0?1.f:0.f,Dt,7);
 	const FQuat Eye1=FRotator(C->Camera->GetComponentRotation().Pitch,0,0).Quaternion(); // they hang from the shoulders and do not nod with the head
@@ -334,9 +335,10 @@ void UGenesisSession::Anim(float Dt)
 	{
 		const float Sign=Side?-1.f:1.f,Fore=FMath::Sin(C->Stride+(Side?PI:0.f)),Calm1=FMath::Sin(T*2.1f+.9f*Side),Going1=Stride1*(1-Run);
 		// The upper arm from straight down, and how far the elbow is bent, in degrees.
-		const float Upper1=FMath::DegreesToRadians(3+Calm1+(2+15*Fore)*Going1+(4+28*Fore)*Run+16*Squat);
-		const float Whole1=Upper1+FMath::DegreesToRadians(15+1.6f*Calm1+(5+7*Fore)*Going1+(80+12*Fore)*Run+38*Squat);
-		const FVector Joint1=FVector(1,Sign*(25+2*Run),-27)+29*FVector(FMath::Sin(Upper1),0,-FMath::Cos(Upper1));
+		const float Upper1=FMath::DegreesToRadians(3+Calm1+(2+15*Fore)*Going1+(4+28*Fore)*Run+9*Squat);
+		const float Whole1=Upper1+FMath::DegreesToRadians(15+1.6f*Calm1+(5+7*Fore)*Going1+(80+12*Fore)*Run+22*Squat);
+		// Match the body root offset (-24 cm) at rest. Leave room for the knees when crouched.
+        const FVector Joint1=FVector(-24+10*Run+7*Squat,Sign*(31+2*Run+5*Squat),-24)+29*FVector(FMath::Sin(Upper1),0,-FMath::Cos(Upper1));
 		const FVector Down1=FVector(FMath::Sin(Whole1),-Sign*(.05f+(.24f+.08f*Fore)*Run+.1f*Squat),-FMath::Cos(Whole1)).GetSafeNormal();
 		const FVector Front1(FMath::Cos(Whole1),-Sign*(.45f-.15f*Run+.4f*LollNow[Side].X),FMath::Sin(Whole1)); // the thumb forward, the palm to the thigh
 		const FVector At1=Joint1+34*Down1+FVector(.4f*Loll[Side].X,.4f*Sign*Loll[Side].Y,.35f*Calm1+Exert*FMath::Sin(T*4.2f+Side))+FVector(0,-Lag.Y*3.2f,-Lag.Z*5.5f);
@@ -473,7 +475,7 @@ void UGenesisSession::Anim(float Dt)
 		auto P=Side?FVector(37-Pump*4.5f-2*Run,-19+BobLeft*2.6f-SwayLate.X*.6f-Run,-16.5f+BreathLeft-2.6f*FMath::Abs(BobLeft)+SwayLate.Y*.6f+11*Rise-(1.5f+Swing)*Run)+Weight:Hand;
 		FQuat Q=FQuat::Identity;
 		// How far this hand is up from where it hangs.
-		const bool bWanted=Grab||FistsUp>0||Intro>0||(Pending=="Build"&&!Side);
+		const bool bWanted=Grab||FistsUp>.02f||Intro>0||(Pending=="Build"&&!Side);
 		Hoist[Side]=OnShaft?1.f:FMath::FInterpTo(Hoist[Side],bWanted?1.f:0.f,Dt,bWanted?13.f:4.5f);
 		const float Hoisted=FMath::SmoothStep(0.f,1.f,Hoist[Side]);
 		if(!Carry&&Pending.IsNone()&&Intro<=0&&Open<=0)
@@ -483,7 +485,19 @@ void UGenesisSession::Anim(float Dt)
    P+=FVector(Loll[Side].X,Sign*Loll[Side].Y,Loll[Side].Z)*(1-.6f*Run);
   }
 		FQuat Limp=FQuat::Identity;
-		if(!OnShaft){FVector Low1;Dangle(Side,Low1,Limp);P=FMath::Lerp(Low1,P,Hoisted);}
+		if(!OnShaft)
+        {
+            FVector Low1;
+            Dangle(Side,Low1,Limp);
+            // Keep the guard outside the chest when looking down.
+            if(FistsUp>0 && !Grab && !Carry && Intro<=0)
+            {
+                const float Guard=FMath::SmoothStep(0.f,.24f,FistsUp);
+                const FVector ReadyHand(32+Breath*.65,Sign*22,-15+Breath);
+                P=FMath::Lerp(P,ReadyHand+FVector(6*LookDown,Sign*6*LookDown,11*LookDown),Guard);
+            }
+            P=FMath::Lerp(Low1,P,Hoisted);
+        }
 		if(OnShaft)
 		{
 			P=Side?Stance.Low:High;
@@ -506,13 +520,16 @@ void UGenesisSession::Anim(float Dt)
 		if(Struck&&Blow1)
 		{
 			const float On=FMath::SmoothStep(0.f,.16f,Progress)*(1-FMath::SmoothStep(.62f,1.f,Progress)),Go=FMath::SmoothStep(.1f,.57f,Progress);
-			P=FMath::Lerp(P,Blow1==1?FMath::Lerp(FVector(36,Sign*31,-7),FVector(59,-Sign*4,-3),Go):Blow1==2?FMath::Lerp(FVector(28,Sign*11,-12),FVector(63,Sign*9,-4),Go):FMath::Lerp(FVector(42,Sign*32,-2),FVector(54,-Sign*15,-6),Go),On);
+			P=FMath::Lerp(P,Blow1==1?FMath::Lerp(FVector(36,Sign*31,-7),FVector(55,-Sign*3,-3+LookDown*6),Go):Blow1==2?FMath::Lerp(FVector(28,Sign*11,-12),FVector(55,Sign*11,-4+LookDown*6),Go):FMath::Lerp(FVector(42,Sign*32,-2),FVector(54,-Sign*15,-6),Go),On);
 			Palm1=Blow1==1?FVector(.55+.3*Go,-Sign*.8,.12):Blow1==2?FVector(.3,Sign*.06,.95):FVector(.92,-Sign*.55*Go,.12);Thumb1=Blow1==2?FVector(.1,-Sign,.1):FVector(-.1,0,1);
 		}
 		else if(Punch)
 		{
-			const float Strike=Progress<.57f?FMath::SmoothStep(.08f,.57f,Progress):1-FMath::SmoothStep(.57f,1.f,Progress);
-			P=FMath::Lerp(P,FVector(64,Sign*3,-2),Strike);
+			// Contact is dispatched at 57% in GenesisPlay.
+            const float Strike=FMath::SmoothStep(.18f,.57f,Progress)*(1-FMath::SmoothStep(.59f,1.f,Progress));
+            const float Load=FMath::SmoothStep(0.f,.18f,Progress)*(1-FMath::SmoothStep(.18f,.42f,Progress));
+            P+=FVector(-5,Sign*3,2)*Load;
+			P=FMath::Lerp(P,FVector(57,Sign*3,0.5+LookDown*3.5),Strike);
   }
   const float Extend=Progress<.57f?FMath::SmoothStep(0.f,.57f,Progress):1-FMath::SmoothStep(.57f,1.f,Progress);
   if(Grab)
@@ -526,7 +543,7 @@ void UGenesisSession::Anim(float Dt)
 		if(Busy>.001f){FVector In2;Fidget(Side,In2,Way2,Thumb2,Close2);P=FMath::Lerp(P,In2+FVector(0,-C->Sway.X*.4f,C->Sway.Y*.4f+Breath*.5f),Busy);}
 		const bool Dines=Side&&bDine;
 		const float TargetCurl=Dines&&EatUp>.3f?1.f:Busy>.3f?Close2:Struck&&!Punch?.1f:Grab?.88f*FMath::SmoothStep(.35f,.6f,Progress)*(1-FMath::SmoothStep(.8f,1.f,Progress)):(Punch||Holding)?1.f:FMath::Clamp(.27f+.2f*Run+.4f*FMath::Min(1.f,FistsUp)-.16f*Reach*Hoisted-.13f*Warming-.17f*Swum+(.045f*FMath::Sin(T*1.9f+Side)+LollNow[Side].Y*(1-Warming))*(1-Swum),0.f,1.f);
-		Curl[Side]=Punch?FMath::SmoothStep(0.f,.18f,Progress):FMath::FInterpTo(Curl[Side],TargetCurl,Dt,Holding?20:11);
+		Curl[Side]=Punch?FMath::Max(Curl[Side],FMath::SmoothStep(0.f,.24f,Progress)):FMath::FInterpTo(Curl[Side],TargetCurl,Dt,Holding?20:11);
 		if(auto* F=Fingers[Side].Get())
 		{
 			const auto& Ref=F->GetSkinnedAsset()->GetRefSkeleton();

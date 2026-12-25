@@ -556,7 +556,7 @@ void AWWCharacter::Tick(float Dt)
 	}
 	Dip = FMath::FInterpTo(Dip, 0.f, Dt, 9.f);
 	if (const float Weak = FMath::Min(1.f, Stumble); Weak > 0.f) Bob += FVector(0, Set->bHeadBob ? 6.f * Weak * FMath::Sin(Stumble * 7.f) : 0.f, -8.f * Weak); // down on the knees and up again, a step to the side
-	Camera->SetRelativeLocation(EyeHeight + Bob + FVector(BodyDrop.X, 0, Stoop - Dip - FMath::Max(Crouch, float(BodyDrop.Z))));
+	Camera->SetRelativeLocation(EyeHeight + Bob + FVector(BodyDrop.X + (Genesis ? .29f*Crouch*FMath::SmoothStep(.4f,.9f,float(-Camera->GetForwardVector().Z)) : 0.f), 0, Stoop - Dip - FMath::Max(Crouch, float(BodyDrop.Z))));
 	Camera->PostProcessSettings.MotionBlurAmount = Set->bMotionBlur ? .35f : 0.f;
 	Camera->SetFieldOfView(FMath::FInterpTo(Camera->FieldOfView, Set->FieldOfView + (Slide > 0.f ? 14.f : Speed > WalkSpeed + 50.f ? 7.f : 0.f), Dt, Slide > 0.f ? 10.f : 6.f)); // a slide opens the view wide: speed
 

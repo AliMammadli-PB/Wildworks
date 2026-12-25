@@ -159,7 +159,7 @@ public:
 	float ReadyShare=0; // of this last part of the way
 	FRotator ReadyView=FRotator::ZeroRotator;
 	bool Ready(float Dt);
-	bool Filled(double Now1);
+	bool BarFull(double Now1);
 	void ReadyLook(struct FMinimalViewInfo& Out) const;
 	bool bOpens=false; // the program has just begun: the title itself waits behind the loading picture
 	void Opening();

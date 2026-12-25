@@ -76,7 +76,7 @@ void UGenesisSession::Opening()
 		ReadyShare=.96f*(ReadyMost>0?1.f-float(Left)/ReadyMost:FMath::Min(ReadyCalm/12.f,1.f));
 		return;
 	}
-	if (!Filled(Now1)&&!bPass) return;
+	if (!BarFull(Now1)&&!bPass) return;
 	PipelineStateCache::PrecachePSOsBoostToHighestPriority(false);
 	bOver=true;bOpens=false;ReadyFrom=ReadyEnd=0;
 	WWNote(TEXT("the title is open after %.1f s behind the loading picture%s; at most %d shaders on the way at once, a frame takes %.0f ms"),Been,bPass?TEXT(", the player did not want to wait"):TEXT(""),ReadyMost,ReadyMean*1000);
@@ -107,7 +107,7 @@ void UGenesisSession::TitleRests()
 }
 
 // The bar is seen to reach its end before the picture goes.
-bool UGenesisSession::Filled(double Now1)
+bool UGenesisSession::BarFull(double Now1)
 {
 	ReadyShare=1;
 	if (ReadyEnd<=0) ReadyEnd=Now1;
@@ -200,7 +200,7 @@ bool UGenesisSession::Ready(float Dt)
 		WWNote(TEXT("ready after %.1f s behind the loading picture: %s; last on the way were %s, %.1f s ago; at most %d shaders at once, %d of %d looks not seen to the end; still wanted: shaders %d, packages %d, textures and shapes %d%s; pieces of grass %d; the textures ask for %.0f of %.0f MB; a frame takes %.0f ms"),
 			Been,Why,ReadyLate,Now1-ReadyBusy,ReadyMost,ReadyPoor,WWReady::Looks+1,Left,Packs,ReadyWants,bLand?TEXT(""):TEXT(", land"),Grass,double(Store.GetRequiredPoolSize())/1048576,double(Store.GetPoolSize())/1048576,ReadyMean*1000);
 	}
-	if (!Filled(Now1)) return false;
+	if (!BarFull(Now1)) return false;
 	PipelineStateCache::PrecachePSOsBoostToHighestPriority(false);
 	if (Lands) Lands->PrioritizeGrassCreation(false);
 	bGetsReady=false;ReadyFrom=ReadyEnd=0;

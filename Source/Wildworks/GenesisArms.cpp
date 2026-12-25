@@ -355,6 +355,15 @@ void UGenesisSession::MakeBody()
 		FGXPose Closed;
 		Sample(B,*Hold,0,Closed);
 		B.Knuckles=Closed;
+        // Use the clenched fingers of the striking hand from each clip.
+        for(int Side=0;Side<2;Side++)
+        {
+            const FGXClip* StrikeClip=B.Clips.Find(Side?"Punch_Jab":"Punch_Cross");
+            if(!StrikeClip)continue;
+            FGXPose ContactPose;
+            Sample(B,*StrikeClip,StrikeClip->Length*.48f,ContactPose);
+            for(int I:B.Digits[Side])B.Knuckles[I]=ContactPose[I];
+        }
 		for(int Side=0;Side<2;Side++)
 		{
 			for(int I:B.Digits[Side])B.Fist[I]=Closed[I];
@@ -554,7 +563,10 @@ void UGenesisSession::PoseBody(float Dt,const FTransform* Grip,const bool* Shown
 		if(B.Doing=="Punch")
 		{
 			const FName Hit=JabLeft?"Punch_Jab":"Punch_Cross";
-			if(auto* K=Clip(Hit))Lay(Hit,Done*K->Length,B.Act,true);
+			// Avoid bringing the collar through the eyes on downward strikes.
+            const float Down=FMath::SmoothStep(.32f,.86f,float(-C->Camera->GetForwardVector().Z));
+            const float Chest=FMath::SmoothStep(0.f,.34f,Done)*(1-FMath::SmoothStep(.60f,1.f,Done));
+            if(auto* K=Clip(Hit))Lay(Hit,Done*K->Length,B.Act*Chest*(.54f-.50f*Down),true);
 		}
 		else if(B.Doing=="Chop")
 		{
@@ -569,14 +581,14 @@ void UGenesisSession::PoseBody(float Dt,const FTransform* Grip,const bool* Shown
 	}
 	// Fingers: loose at rest, closed round a tool or into a running fist.
 	const bool UsePick=S->Held=="Pick"&&C->ToolMesh->IsVisible();
-	const FGXPose& Closed=Pending=="Punch"?B.Knuckles:UsePick?B.WideGrip:B.Fist;
+	const FGXPose& Closed=(Pending=="Punch" || (FistsUp>.01f && S->Held.IsNone()))?B.Knuckles:UsePick?B.WideGrip:B.Fist;
 	for(int Side=0;Side<2;Side++)for(int I:B.Digits[Side])
 		P[I].SetRotation(FQuat::Slerp(B.Loose[I].GetRotation(),Closed[I].GetRotation(),Curl[Side]));
 	// The arms: shoulder, elbow and wrist solved to the grip in front of the camera.
 	TArray<FTransform> World;World.SetNum(P.Num());
 	for(int I=0;I<P.Num();I++)World[I]=B.Parent[I]<0?P[I]:P[I]*World[B.Parent[I]];
-	// Neutralise the idle clip's stagger without changing ankle height or foot rotation.
-    const float Plant=Ease(B.Standing,Landed && !C->bSwim && !C->bDuck && !bResting && C->Slide<=0 && V<8,10);
+	// Neutralise the idle clip's stagger with a planted ankle.
+    const float Plant=Ease(B.Standing,Landed && !C->bSwim && !bResting && C->Slide<=0 && V<8,10);
     if(Plant>.001f && Landed && !C->bSwim)
     {
         for(int Foot:B.Feet)
@@ -586,10 +598,15 @@ void UGenesisSession::PoseBody(float Dt,const FTransform* Grip,const bool* Shown
             if(Hip<0 || B.Parent[Hip]!=B.Pelvis || B.Pelvis<0)continue;
             FTransform Upper=World[Hip],Lower=World[Knee],Ankle=World[Foot];
             FVector Goal=Ankle.GetLocation();
-            Goal.Y=FMath::Lerp(Goal.Y,Foot==B.Feet[0]?-4.:3.,double(Plant));
+            // In the crouch clip the rear foot is balanced on the toes. Bring it
+            // under the knee and roll the heel down as the leg comes forward.
+            const bool Rear=Foot==B.Feet[0];
+            const double DuckWeight=double(Plant)*B.Duck;
+            Goal.Y=FMath::Lerp(Goal.Y,Rear?-1.-3.*B.Duck:2.+12.*B.Duck,double(Plant));
+            if(Rear)Goal.Z-=5.5*DuckWeight;
             const FVector Pole=Upper.GetLocation()+FVector(0,100,-35);
             AnimationCore::SolveTwoBoneIK(Upper,Lower,Ankle,Pole,Goal,false,1.,1.);
-            Ankle.SetRotation(World[Foot].GetRotation());
+            Ankle.SetRotation(FQuat(FVector::ForwardVector,Rear?.72*DuckWeight:0.)*World[Foot].GetRotation());
             P[Hip]=Upper.GetRelativeTransform(World[B.Pelvis]);
             P[Knee]=Lower.GetRelativeTransform(Upper);
             P[Foot]=Ankle.GetRelativeTransform(Lower);
@@ -617,7 +634,14 @@ void UGenesisSession::PoseBody(float Dt,const FTransform* Grip,const bool* Shown
 		FQuat Forearm;     // the forearm with its thumb side where the elbow's hinge puts it
 		FGXWrist Asked;    // what the hand's place asks of forearm and wrist
 		// How the bones lie in the T pose, and how the hand bone lies in the frame of its grip.
-		const FVector Forward1(0,1,0);
+		const float GuardBlend=FMath::SmoothStep(0.f,.22f,FistsUp);
+        const bool Bare=!OnShaft[Side] && (GuardBlend>0 || Hanging[Side]>.98f);
+        if(Bare && GuardBlend>0)
+        {
+            // Outward pole in the body's frame, independent of camera pitch.
+            Pole=FMath::Lerp(Pole,World[J[0]].GetLocation()+FVector(Side?20:-20,-23,-80),double(GuardBlend));
+        }
+        const FVector Forward1(0,1,0);
 		auto RestIn=[&](int I,int Next)
 		{
 			const FVector Way=B.RestCS[Next].GetLocation()-B.RestCS[I].GetLocation();
@@ -634,11 +658,17 @@ void UGenesisSession::PoseBody(float Dt,const FTransform* Grip,const bool* Shown
 			// Follow long reaches with the shoulder before the elbow locks. Stretching the arm used to leave the wrist behind
 			// the tool at the end of a strike. With a tool the elbow stays bent, as anyone's is who works, and opens as the blow lands.
 			const FVector ToHand=Hand.GetLocation()-Root.GetLocation();
-			const double ReachLimit=(OnShaft[Side]?.9+.08*ArmsOpen:.96)*((Joint.GetLocation()-Root.GetLocation()).Size()+
+			const double ReachLimit=(OnShaft[Side]?.9+.08*ArmsOpen:.96-.05*GuardBlend)*((Joint.GetLocation()-Root.GetLocation()).Size()+
 				(End.GetLocation()-Joint.GetLocation()).Size());
 			if(ToHand.Size()>ReachLimit)
 			{
-				const FVector Follow=ToHand-ToHand.GetSafeNormal()*ReachLimit;
+				FVector Follow=ToHand-ToHand.GetSafeNormal()*ReachLimit;
+                if(Bare)
+                {
+                    const FVector Allowed=Follow.GetClampedToMaxSize(3.+2.*GuardBlend);
+                    Hand.AddToTranslation(Allowed-Follow);
+                    Follow=Allowed;
+                }
 				Root.AddToTranslation(Follow);
 				Joint.AddToTranslation(Follow);
 				End.AddToTranslation(Follow);
@@ -676,7 +706,8 @@ void UGenesisSession::PoseBody(float Dt,const FTransform* Grip,const bool* Shown
 			const float Soft=FMath::Min(Dt,.025f),Rate=Round?22.f:12.f;Turn=FMath::FInterpTo(Turn,T,Soft,Rate);Out=FMath::FInterpTo(Out,O,Soft,Rate); // a slow frame must not snap the hand round
 			UE_LOG(LogTemp,VeryVerbose,TEXT("GENESIS slide %d blow %.2f turn %.0f to %.0f, elbow %.0f to %.0f, %.0f us"),Side,Action>0?1-Action/ActionLength:0.f,FMath::RadiansToDegrees(Turn),FMath::RadiansToDegrees(T),FMath::RadiansToDegrees(Out),FMath::RadiansToDegrees(O),(FPlatformTime::Seconds()-Began)*1e6);
 		}
-		Solve(OnShaft[Side]?Turn:0,Out,FQuat::Identity);
+		if(Bare)Out=FMath::Clamp(Out,-.24,.24);
+        Solve(OnShaft[Side]?Turn:0,Out,FQuat::Identity);
 		if(!OnShaft[Side]&&InLine1[Side]>.001f)
 		{
 			// A hand that hangs goes on along its forearm, a little bent, whatever the swing of the arm does. A fist is held straighter still.

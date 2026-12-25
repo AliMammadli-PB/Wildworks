@@ -699,6 +699,11 @@ void AWWCharacter::CalcCamera(float Dt, FMinimalViewInfo& Out)
 	// The eyes are a hand over the water, and what is nearer than ten centimetres is not drawn: the surface under the chin was cut off there, and the bed lay dry below a straight line.
 	static const float Near1 = [] { float V = 2.f; FParse::Value(FCommandLine::Get(), TEXT("gxnear="), V); return V; }(); // dev: 10 as it was
 	if (bSwim) Out.PerspectiveNearClipPlane = Near1;
+    else if (Genesis && Genesis->S && Genesis->S->Held.IsNone())
+    {
+        // Keep the upper sleeve visible when the shoulder rolls into a bare-hand strike.
+        Out.PerspectiveNearClipPlane = 3.f;
+    }
 }
 void AWWCharacter::LeaveWater()
 {

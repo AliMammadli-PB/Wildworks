@@ -17,6 +17,7 @@ Windows ilk açılışda bir dəfə icazə soruşa bilər. "Ləğv et" bassan da
 97. **O biri kompüter (RTX 5060 Ti):** qrafika orada "Kino" pilləsində idi, 0.9.6 onu bir dəfə kartına uyğun edir və menyuda bunu yazır. İstəsən, sonra özün qaldırarsan.
 98. **Ekran ölçüsü və Hz:** Ayarlar, Ekran-da iki ayrı sətirdir. "Yenilənmə tezliyi (Hz)" sətrini aç: ekranın bu ölçüdə verdiyi bütün Hz-lər orada olmalıdır.
 99. **Oyunun içində:** o biri kompüterdə oyuna gir, iki dəqiqə gəz. Donsa, F8 ilə göndər: qeyddə indi videokartın yaddaşı da yazılır.
+100. **Oyunun açılışı:** baş menyudan əvvəl "Görüntü hazırlanır" ekranı gəlir və videokart hazır olanda menyu açılır. Yeni kompüterdə və ya sürücü yenilənəndən sonra uzun, sonrakı açılışlarda bir-iki saniyə çəkməlidir. 10 saniyədən sonra Enter ilə keçmək olar.
 
 ## Build 12-də yeni: oyuna girəndə donma və qeydlər
 

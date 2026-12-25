@@ -7,6 +7,7 @@ enum class EWWAnimal : uint8;
 class AWWCharacter;
 class AWWHUD;
 class AStaticMeshActor;
+namespace WWChess {struct FMove;}
 class UStaticMeshComponent;
 class UAudioComponent;
 
@@ -990,7 +991,12 @@ public:
 	void ChessPick(int32 Sq);
 	void ChessDo(int32 Which); // a button
 	int32 ChessSquare() const; // the one under the pointer, or -1
+	void ChessHold(); // a piece of the flat board that hangs on the pointer is let go
+	bool ChessPlay(int32 Sq,bool bDropped);
+	void ChessGoes(WWChess::FMove M,bool bSlides);
+	void ChessSlide(WWChess::FMove M,bool bSlides);
 	void ChessDraw(AWWHUD& H);
+	void ChessFlat(AWWHUD& H,const FVector2D& Mouse,int32& On); // the board as it is drawn over the picture, with its own panel
 	FVector RoomOf(FName K,FVector Where,const FQuat& R,FVector& Middle) const; // the half size of the box that has to be free for it, and the middle of that
 	const FGXUnit* PieceOf(int32 Id) const; // of what stands or is planned
 	template<class F> void EachPiece(F Do) const {for (const auto& U:S->Units) Do(U);for (const auto& P:S->Sites) Do(P.U);}

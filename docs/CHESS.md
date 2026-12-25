@@ -35,6 +35,12 @@ Centimetres. Nought is the table's middle on the floor, the player sits at -X, t
 A move is shown by one hand: what is taken goes first to the felt at the robot's right, then its own piece moves; castling moves both, a pawn that arrives is
 changed as it is set down. The left hand strikes the clock. The clock does not end the game: it only counts.
 
+## The flat board
+
+When he sits down a flat board opens (`ChessFlat`), as on the sites where people play: drag or click, dots where a piece may go, the last move, letters in the corners, what was taken, the moves in a list.
+The robot is seen beside it and does with its hands what is played there, 1.9 times as fast. A move made while its hand is still over the table waits in `Next1` until the hand is away.
+The key of "Page" (or the button) shows the table itself, and one plays on that. The pieces are drawn by `Art/blender/chessmen2d.py`: `Icon_Chess*.png`.
+
 ## Saved
 
-`UGenesisSave::Chess`: `2|on level black helped|seconds seconds|nine numbers|e2e4 e7e5 ...`. The nine are won, lost, drawn for each level. A game with a move taken back is not counted.
+`UGenesisSave::Chess`: `2|on level black helped solid|seconds seconds|nine numbers|e2e4 e7e5 ...`. The nine are won, lost, drawn for each level. A game with a move taken back is not counted.

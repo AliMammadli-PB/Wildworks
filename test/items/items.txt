@@ -1,0 +1,7 @@
+day     mean 85.5, middle under 5 of 255: 0.14 %
+shade   mean 81.0, middle under 5 of 255: 0.00 %
+night   mean 15.4, middle under 5 of 255: 21.51 %
+gear    mean 87.1, middle under 5 of 255: 0.07 %
+copper  mean 89.6, middle under 5 of 255: 0.01 %
+ingot   mean 88.0, middle under 5 of 255: 0.44 %
+quartz  mean 89.7, middle under 5 of 255: 0.06 %

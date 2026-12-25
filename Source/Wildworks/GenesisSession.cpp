@@ -572,7 +572,9 @@ void UGenesisSession::Populate()
 		// A saved place is a good one: from above it, a player who saved indoors would be put on the roof.
 		FHitResult Hit; FCollisionQueryParams Q; Q.AddIgnoredActor(C);
 		const FVector P=C->GetActorLocation();
-		if (C->GetWorld()->LineTraceSingleByChannel(Hit,P+FVector(0,0,bResumed?0:300),P-FVector(0,0,8000),ECC_WorldStatic,Q)
+		const double Tall1=C->GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
+		if ((bResumed&&C->GetWorld()->LineTraceSingleByChannel(Hit,P,P-FVector(0,0,Tall1+25),ECC_Pawn,Q)&&Hit.GetComponent()&&Hit.GetComponent()->ComponentHasTag("Belt")) // saved on a belt, or in one from when they could be walked through
+			|| C->GetWorld()->LineTraceSingleByChannel(Hit,P+FVector(0,0,bResumed?0:300),P-FVector(0,0,8000),ECC_WorldStatic,Q)
 			|| C->GetWorld()->LineTraceSingleByChannel(Hit,P+FVector(0,0,200000),P-FVector(0,0,200000),ECC_WorldStatic,Q))
 			C->SetActorLocation(Hit.ImpactPoint+FVector(0,0,C->GetCapsuleComponent()->GetScaledCapsuleHalfHeight()+4),false,nullptr,ETeleportType::TeleportPhysics);
 		else UE_LOG(LogTemp,Error,TEXT("Genesis: no ground under the player at %s"),*P.ToCompactString());

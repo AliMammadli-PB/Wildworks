@@ -5,6 +5,7 @@
 #include "WWIsland.h"
 #include "WWResourceNode.h"
 #include "Camera/CameraComponent.h"
+#include "Components/BoxComponent.h"
 #include "Components/SplineMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/OverlapResult.h"
@@ -531,6 +532,60 @@ void UGenesisSession::LayGhost()
 	}
 	HoloTint(A,bBad?GXC::HoloBad:GXC::HoloFits);
 }
+// What one stands on: boxes just under the rubber, each as long as the way runs straight, and a column round a lift. Only a body
+// meets them: an eye, a builder's ray and whatever asks for the ground go through as before.
+static void GXTread(AStaticMeshActor* A,const TArray<FVector>& Path)
+{
+	for (int32 I=0;I+1<Path.Num();)
+	{
+		const auto Straight=[&](int32 To){for (int32 K=I+1;K<To;K++) if (FMath::PointDistToSegment(Path[K],Path[I],Path[To])>.6) return false;return true;};
+		int32 J=I+1;
+		while (J+1<Path.Num()&&Straight(J+1)) J++;
+		const FVector P=Path[I],Way=Path[J]-P;
+		I=J;
+		const double Long=Way.Size();
+		if (Long<1) continue;
+		const bool bRise=FMath::Abs(Way.Z)>.9*Long;
+		auto* B=NewObject<UBoxComponent>(A,MakeUniqueObjectName(A,UBoxComponent::StaticClass(),"BeltMetal")); // a foot sounds on it by its name (AWWCharacter::SurfaceSound)
+		B->SetMobility(EComponentMobility::Movable);
+		B->InitBoxExtent(bRise?FVector(36,36,Long/2+30):FVector(Long/2+1,31,9));
+		B->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
+		B->SetCollisionObjectType(ECC_WorldDynamic);
+		B->SetCollisionResponseToAllChannels(ECR_Ignore);
+		B->SetCollisionResponseToChannel(ECC_Pawn,ECR_Block);
+		B->SetGenerateOverlapEvents(false);
+		B->CanCharacterStepUpOn=ECB_Yes;
+		B->ComponentTags.Add("Belt");
+		B->SetupAttachment(A->GetRootComponent());
+		const FRotator Lie=bRise?FRotator::ZeroRotator:FRotationMatrix::MakeFromXZ(Way,FVector::UpVector).Rotator();
+		B->SetWorldLocationAndRotation(P+Way/2-(bRise?FVector::ZeroVector:Lie.RotateVector(FVector(0,0,9))),Lie);
+		B->RegisterComponent();
+	}
+}
+// How far a running belt takes whoever stands on it in Dt: along its way and round its bends, on the side of it they stand on.
+FVector UGenesisSession::Carried(const UPrimitiveComponent* Floor,FVector Feet,float Dt) const
+{
+	if (!Floor||!Floor->ComponentHasTag("Belt")) return FVector::ZeroVector;
+	const auto* V=Lines.FindByPredicate([&](const FGXVisual& X){return X.Body.Get()==Floor->GetOwner();});
+	if (!V||V->Pace<=0||V->Path.Num()<2) return FVector::ZeroVector;
+	const auto& Path=V->Path;
+	const auto Way=[&](int32 J){return (Path[J+1]-Path[J]).GetSafeNormal();};
+	int32 K=0;
+	double Best=1e18;
+	FVector At=Path[0];
+	for (int32 J=0;J+1<Path.Num();J++)
+	{
+		const FVector P=FMath::ClosestPointOnSegment(Feet,Path[J],Path[J+1]);
+		if (const double D=FVector::DistSquared(P,Feet);D<Best) {Best=D;K=J;At=P;}
+	}
+	const FVector Was=Way(K);
+	if (FMath::Abs(Was.Z)>.9) return FVector::ZeroVector; // on the head of a lift
+	FVector To=At;
+	double Left=V->Pace*Dt;
+	for (;K+2<Path.Num()&&Left>FVector::Dist(To,Path[K+1])&&FMath::Abs(Way(K+1).Z)<=.9;K++) {Left-=FVector::Dist(To,Path[K+1]);To=Path[K+1];}
+	const FVector Now=Way(K).IsZero()?Was:Way(K),Off=(Feet-At)*FVector(1,1,0);
+	return To+Now*Left-At+FQuat::FindBetweenVectors(Was*FVector(1,1,0),Now*FVector(1,1,0)).RotateVector(Off)-Off;
+}
 void UGenesisSession::SpawnLink(FGXLink& L)
 {
 	auto& V=Lines.AddDefaulted_GetRef();
@@ -654,6 +709,7 @@ void UGenesisSession::SpawnLink(FGXLink& L)
 		const FVector Here=End->Pos+FVector(0,0,48);
 		if (const double Down=Under(Here);Down>8&&Down<3000) GXLeg(Here,FRotator(0,End->Yaw,0),Down);
 	}
+	if (!Pipe) GXTread(A,V.Path);
 	// A container has rollers of its own behind its mouths: things go on over them and are gone, or come, in the dark.
 	if (!Pipe&&U.Kind=="Container") V.Path.Insert(P-WayA*40,0);
 	if (!Pipe&&W.Kind=="Container") V.Path.Add(Q+WayB*40);
@@ -866,7 +922,7 @@ bool UGenesisSession::Blocked(FVector Centre,FQuat R,FVector Half,const FCollisi
 	TArray<FOverlapResult> Met;
 	C->GetWorld()->OverlapMultiByChannel(Met,Centre,R,ECC_Pawn,FCollisionShape::MakeBox(Half),Q);
 	for (const auto& O:Met)
-		if (O.bBlockingHit&&O.GetActor()&&!O.GetActor()->GetClass()->GetName().Contains(TEXT("Landscape"))) {if (By) *By=O.GetActor();return true;}
+		if (O.bBlockingHit&&O.GetActor()&&!O.GetActor()->GetClass()->GetName().Contains(TEXT("Landscape"))&&!(O.GetComponent()&&O.GetComponent()->ComponentHasTag("Belt"))) // belts are asked about by their way, not by what one stands on {if (By) *By=O.GetActor();return true;}
 	return false;
 }
 // Where the next platform or ramp goes: on the free side of a deck the player looks at (or past), above one when raised by

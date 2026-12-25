@@ -58,7 +58,7 @@ for(int i=0;i<8;i++)
 {
   if(w[i].z<=0)continue;
   float2 q=LP.xy-a[i].xy;
-  if(dot(q,q)>a[i].w*a[i].w*4)continue;
+  if(dot(q,q)>a[i].w*a[i].w*(LP.z>a[i].z?1.7:4))continue;   // over the cut only as far as the bark: a bough that grows out of its mouth lost its foot and hung in the air. Under it the trunk is wider
   float t=dot(q,w[i].xy)-(a[i].w-w[i].z);
   if(t>0&&abs(LP.z-a[i].z)<w[i].w*t/w[i].z)return -1;
 }

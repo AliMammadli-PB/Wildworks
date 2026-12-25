@@ -96,7 +96,7 @@ FString UGenesisSession::Why(const FGXUnit& U) const
 	const auto* D=S->Def(U.Kind);
 	if (U.Held) return GX("GENESIS: Bunu mən dayandırmışam. Filtr qoy, yaxud havanın {back} olmasını gözlə.","GENESIS: I stopped this one. Fit a filter, or wait until the air is back to {back}.","GENESIS: Bunu ben durdurdum. Filtre tak ya da havanın {back} olmasını bekle.").Replace(TEXT("{back}"),*FString::FromInt(int32(UGenesisSave::ReinBack)));
 	if (UGenesisSave::Store(U.Kind)) return S->Full(U,NAME_None)?GX("Doludur: boşalt və ya birini də qur","It is full: empty it or build another","Dolu: boşalt ya da bir tane daha kur"):FString();
-	if (!D||U.Busy||D->Power==0||UGenesisSave::Relay(U.Kind)||UGenesisSave::Store(U.Kind)||UGenesisSave::Valve(U.Kind)||UGenesisSave::Grid(U.Kind)||U.Kind=="Lamp"||U.Kind=="Windmill") return FString();
+	if (!D||U.Busy||D->Power==0||((UGenesisSave::Relay(U.Kind)||UGenesisSave::Valve(U.Kind))&&U.Live)||UGenesisSave::Store(U.Kind)||UGenesisSave::Grid(U.Kind)||U.Kind=="Lamp"||U.Kind=="Windmill") return FString();
 	if (U.Tripped) return FString(); // the panel has its own line for the fuse
 	auto Lacks=[&](const TArray<FName>& Any){FString R;for (FName K:Any) R+=(R.IsEmpty()?TEXT(""):TEXT(", "))+Name(K);return GX("Çatmır: ","Missing: ","Eksik: ")+R;};
 	auto Has1=[&](FName K){return WWStacks::Count(U.Input,K)>0;};

@@ -879,6 +879,7 @@ public:
 	void RoadShow(const FString& What);
 	void RoadTest();
 	void Ride(float Dt);
+	FVector Carried(const class UPrimitiveComponent* Floor,FVector Feet,float Dt) const; // how far a running belt takes whoever stands on it (UWWMovement)
 	void Prop(const FGXUnit& U,FGXVisual& V);
 	void Footing(const FGXUnit& U,FGXVisual& V);
 	void ShowValid();

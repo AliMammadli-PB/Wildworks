@@ -30,6 +30,12 @@ class WILDWORKS_API UWWMovement : public UCharacterMovementComponent
 public:
 	virtual bool StepUp(const FVector& GravDir, const FVector& Delta, const FHitResult& Riser, FStepDownResult* OutStepDownResult = nullptr) override;
 	int32 Tell = 0; // dev: so many more things that are touched and steps that are tried go to the log (-gxclimb)
+	/** A running belt carries whoever stands on it. Velocity stays their own: on it one walks, stands and jumps as on the ground. */
+	virtual void MaybeUpdateBasedMovement(float DeltaSeconds) override;
+	virtual FVector GetImpartedMovementBaseVelocity() const override;
+	FVector Borne = FVector::ZeroVector; // what the belt underfoot runs at, cm a second,
+	float Grip = 0.f;                    // and how much of it they have: they pick it up, and lose it, in a fifth of a second
+	bool bFlew = false;
 protected:
 	virtual void HandleImpact(const FHitResult& Hit, float TimeSlice = 0.f, const FVector& MoveDelta = FVector::ZeroVector) override;
 };

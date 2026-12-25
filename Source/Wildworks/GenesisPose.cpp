@@ -540,7 +540,7 @@ void UGenesisSession::Anim(float Dt)
 	};
 	const bool Ready=Body!=nullptr;
 	const bool BareRig=Ready&&!Fingers[0];
-	C->ToolMesh->SetVisibility(Carry&&!C->bMenu&&!C->bPack);
+	C->ToolMesh->SetVisibility(Carry&&!C->bMenu&&!C->bPack&&(!Body||(Intro<=0&&Alive()&&!Body->IsPSOPrecaching()))); // not before the hand that holds it: right after loading the body is not drawn yet
 	if(Carry)
 	{
 		C->ToolMesh->SetStaticMesh(Model(S->Held));

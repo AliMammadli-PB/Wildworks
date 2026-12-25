@@ -86,6 +86,31 @@ void UWWMovement::HandleImpact(const FHitResult& Hit, float TimeSlice, const FVe
 	Super::HandleImpact(Hit, TimeSlice, MoveDelta);
 }
 
+void UWWMovement::MaybeUpdateBasedMovement(float DeltaSeconds)
+{
+	Super::MaybeUpdateBasedMovement(DeltaSeconds);
+	const auto* Me = Cast<AWWCharacter>(CharacterOwner);
+	if (DeltaSeconds <= 0.f || !Me || !Me->Genesis || !UpdatedComponent) return;
+	if (!IsMovingOnGround()) { Grip = 0.f; bFlew = true; return; } // in the air what they had of it is in their own speed
+	const FVector Shift = Me->Genesis->Carried(CurrentFloor.HitResult.GetComponent(), GetActorFeetLocation(), DeltaSeconds);
+	const bool bOn = !Shift.IsZero();
+	if (bOn) Borne = Shift / DeltaSeconds;
+	else Borne.Z = 0.;
+	if (bFlew && bOn) { Grip = 1.f; Velocity -= FVector(Borne.X, Borne.Y, 0.); } // come down on it: what is left is what they do on it
+	bFlew = false;
+	Grip = FMath::FInterpConstantTo(Grip, bOn ? 1.f : 0.f, DeltaSeconds, 5.f);
+	if (Grip <= 0.f) return;
+	const FVector Move = Borne * DeltaSeconds * Grip;
+	FHitResult Hit;
+	SafeMoveUpdatedComponent(Move, UpdatedComponent->GetComponentQuat(), true, Hit);
+	if (Hit.IsValidBlockingHit()) SlideAlongSurface(Move, 1.f - Hit.Time, Hit.Normal, Hit, true);
+}
+
+FVector UWWMovement::GetImpartedMovementBaseVelocity() const
+{
+	return Super::GetImpartedMovementBaseVelocity() + FVector(Borne.X, Borne.Y, 0.) * Grip;
+}
+
 bool UWWMovement::StepUp(const FVector& GravDir, const FVector& Delta, const FHitResult& Riser, FStepDownResult* OutStepDownResult)
 {
 	const double Far = Delta.Size2D();

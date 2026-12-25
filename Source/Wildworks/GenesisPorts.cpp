@@ -512,6 +512,17 @@ void UGenesisSession::PortTest()
 		S->Links.Last().Load={{"IronOre",300.f}};
 		Join(End,Box1,"Belt",0,0,Lay);
 		Expect(S->Links.Num()==Belts+1&&!S->Index.Contains(End)&&S->Links.Last().From==From&&S->Links.Last().To==Box1&&S->Links.Last().Via.Num()==1&&S->Links.Last().Forms.Num()==2&&S->Links.Last().Load.Num()==1,TEXT("the two are one belt over the post, and the ore is still on it"));
+		{
+			auto& V=Lines.Last();
+			const FVector Foot=Home+FVector(1100,-3000,62);
+			FHitResult Under1;
+			const bool bHolds=C->GetWorld()->SweepSingleByChannel(Under1,Foot+FVector(0,0,150),Foot-FVector(0,0,40),FQuat::Identity,ECC_Pawn,FCollisionShape::MakeSphere(30),FCollisionQueryParams(NAME_None,false,C));
+			const float Was1=V.Pace;
+			V.Pace=220;const FVector Shift=Carried(Under1.GetComponent(),Foot,.5f);
+			V.Pace=0;const FVector Rest1=Carried(Under1.GetComponent(),Foot,.5f);
+			V.Pace=Was1;
+			Expect(bHolds&&FMath::Abs(Under1.ImpactPoint.Z-Foot.Z)<1&&Shift.Equals(FVector(110,0,0),1)&&Rest1.IsZero(),TEXT("one stands on a belt, and it takes them along while it runs"));
+		}
 		C->Inventory->Add("Plate",20);C->Inventory->Add("Plank",20);
 		const FVector Eye1=Home+FVector(1100,-3300,250);
 		Building="Splitter";

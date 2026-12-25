@@ -359,7 +359,7 @@ void UGenesisSession::BodyTest(float Dt)
 	static const int32 Cut=[]{int32 V=0;FParse::Value(FCommandLine::Get(),TEXT("gxprune="),V);return V;}();
 	static const FString Show=[]{FString V;FParse::Value(FCommandLine::Get(),TEXT("gxshow="),V);return V;}();
 	if ((!bBody&&!Cut&&Show.IsEmpty())||!bPlaced||Title||Intro>0) return;
-	static const int32 Last=[]{int32 V=7;FParse::Value(FCommandLine::Get(),TEXT("gxbodylast="),V);return V;}(); // -gxbodyfirst=4 -gxbodylast=5: only the trees
+	static const int32 Last=[]{int32 V=8;FParse::Value(FCommandLine::Get(),TEXT("gxbodylast="),V);return V;}(); // -gxbodyfirst=4 -gxbodylast=5: only the trees
 	static float Clock=0,Over=0;static int32 Case=[]{int32 V=0;FParse::Value(FCommandLine::Get(),TEXT("gxbodyfirst="),V);return V;}(),Try=0,Fail=0;static bool bBegun=false;
 	static FVector Mark,Way;static float Close=0,Before=0,Red=0,Low=0;static FString Told;static FName What;static FVector Trod;static bool bThrough=false;
 	static TWeakObjectPtr<AWWResourceNode> Tree;static TArray<TWeakObjectPtr<AWWResourceNode>> Used;
@@ -693,6 +693,43 @@ void UGenesisSession::BodyTest(float Dt)
 		UE_LOG(LogTemp,Display,TEXT("GENESIS BODY fall of 9 m: health %.0f, red %.2f, line \"%s\""),Low,Red,*Toast);
 		Expect(Low<90&&Red>.5f&&!Toast.IsEmpty(),TEXT("a fall hurts and is explained"));
 		Next();
+	}
+	// 8: a running belt with a bend in it takes along whoever stands on it, as fast as it runs, and up to the chest at its end.
+	if (Case==8)
+	{
+		static int32 Had=0;static float Began=0;
+		auto On=[&](FVector P,double& Beside)->double
+		{
+			const auto& V=Lines.Last();double Best=1e18,Far=0;
+			for (int32 I=0;I+1<V.Path.Num();I++) {const FVector Q=FMath::ClosestPointOnSegment(P,V.Path[I],V.Path[I+1]);if (const double D=FVector::DistSquared(P,Q);D<Best) {Best=D;Far=V.Along[I]+FVector::Dist(V.Path[I],Q);}}
+			Beside=FMath::Sqrt(Best);return Far;
+		};
+		if (!bBegun)
+		{
+			if (Clock<1) return;
+			Had=S->Units.Num();
+			FVector At=Origin+FVector(900,-1500,0);
+			double Top=-1e9;
+			for (int32 X=-1;X<=11;X+=3) for (int32 Y=-1;Y<=11;Y+=3) Top=FMath::Max(Top,Land(At+FVector(X*100,Y*100,0)).Z);
+			At.Z=Top+60;
+			AddUnit("Chest",At,0);AddUnit("Chest",At+FVector(1000,1000,0),90);
+			AddLink(S->Units[Had].Id,S->Units[Had+1].Id,"Belt");
+			const auto& V=Lines.Last();
+			int32 I=0;while (I+1<V.Path.Num()&&V.Along[I]<120) I++;
+			Began=V.Along[I];Low=0;Red=0;
+			C->GetCharacterMovement()->StopMovementImmediately();
+			C->SetActorLocation(V.Path[I]+FVector(0,0,Half+3),false,nullptr,ETeleportType::TeleportPhysics);
+			bBegun=true;Clock=0;return;
+		}
+		double Beside=0;
+		const double Far=On(C->GetActorLocation()-FVector(0,0,Half),Beside);
+		if (Clock<4) {Low=FMath::Max(Low,float(Beside));Red=FMath::Max(Red,float(C->GetVelocity().Size2D()));Close=float(Far);Over=Clock;return;}
+		if (Clock<9) return;
+		Expect(FMath::Abs((Close-Began)/Over-220)<25&&Low<25,FString::Printf(TEXT("a belt carries who stands on it: %.0f cm in %.1f s round a bend, never more than %.0f cm off its middle, own speed %.0f"),Close-Began,Over,Low,Red));
+		Expect(Beside<60&&Lines.Last().Along.Last()-Far<160&&C->GetCharacterMovement()->IsMovingOnGround(),FString::Printf(TEXT("and leaves them standing at its end: %.0f cm before it, %.0f cm beside"),Lines.Last().Along.Last()-Far,Beside));
+		while (S->Units.Num()>Had) {Unit=S->Units.Num()-1;Remove();}
+		Unit=-1;Put(Origin,Origin+FVector(100,0,0));
+		Next();return;
 	}
 	// 9: three wolves at night. Without a light they bite, a lantern stops it, and the death of one sends the others off.
 	if (Case==9)

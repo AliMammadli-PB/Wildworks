@@ -15,7 +15,7 @@ const TArray<UGenesisSession::FGXEra>& UGenesisSession::Eras()
 {
 	static const TArray<FGXEra> List={
 		{SAY("Mezolit dövrü","Mesolithic","Mezolitik Çağ"),{
-			{"Rope",1,false,SAY("Yerdəki yarpaqlı bitkiləri E ilə yığ, lif onlardadır. Tab: çantada ip hazırla","Pick leafy plants with E, they hold the fibre. Tab: make rope in the pack","Yerdeki yapraklı bitkileri E ile topla, lif onlarda. Tab: çantada ip yap")},
+			{"Rope",1,false,SAY("Yerdəki girdə yarpaqlı bitkiləri E ilə yığ, lif onlardadır. Tab: çantada ip hazırla","Pick the round-leaved plants with E, they hold the fibre. Tab: make rope in the pack","Yerdeki yuvarlak yapraklı bitkileri E ile topla, lif onlarda. Tab: çantada ip yap")},
 			{"Axe",1,false,SAY("Daş və budaq topla, Tab ilə balta hazırla","Gather stone and branches, make an axe with Tab","Taş ve dal topla, Tab ile balta yap")},
 			{"Wood",8,false,SAY("Baltanı götür (2) və ağaca vur","Take the axe (2) and strike a tree","Baltayı al (2) ve ağaca vur")},
 			{"Campfire",1,false,SAY("B: tonqal qur, odun at. Nigar tüstünü görsün","B: build a campfire and feed it wood. Let Nigar see the smoke","B: kamp ateşi kur, odun at. Nigar dumanı görsün")}}},

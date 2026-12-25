@@ -19,6 +19,21 @@ def slight(b, along, side):  # narrow in the chest and the neck, thin legs with 
     if b == 'Head': return along * (1.12 if along[1] > 0 else .76), side * (1.18, 1.12, 1.18)
     return along, side
 
+def young(objs, eye, J, forward=.64):  # the finished fawn drawn younger: a short small muzzle, a round brow, large eyes and ears, thin shanks with thick knees
+    soft = lambda v, a, b: ease((v - a) / (b - a)); h = np.array(eye.h, float); start = h[1] - .06; legs = [[np.array(J[f'{q}leg_L{j}'], float) for j in ('', '.001', '.002')] for q in ('Front', 'Back')]
+    for o in objs:
+        n = len(o.data.vertices); V = np.empty(n * 3, np.float32); o.data.vertices.foreach_get('co', V); P = V.reshape(-1, 3).astype(float); side = np.where(P[:, 0] < 0, -1., 1.); P[:, 0] = np.abs(P[:, 0])
+        k = soft(P[:, 1], start + .10, start - .02) * (P[:, 2] > 1.2); d = np.maximum(0, start - P[:, 1]) * (P[:, 2] > 1.2); P[:, 1] += d * (1 - forward); axis = h[2] - .22 - d * .42; g = 1 - .10 * soft(d, 0, .5); P[:, 0] *= g; P[:, 2] = axis + (P[:, 2] - axis) * g
+        O = P - [0, h[1] + .10, h[2] + .27]; brow = np.exp(-(np.hypot(O[:, 0] * .8, np.hypot(O[:, 1], O[:, 2])) / .30) ** 2); P += brow[:, None] * np.array([0, -.035, .085])
+        O = P - h; r = np.linalg.norm(O, axis=1); P += O * (.34 * np.exp(-(r / .17) ** 4))[:, None]
+        e = (soft(P[:, 2], h[2] + .10, h[2] + .32) * soft(P[:, 0], .20, .32) * (P[:, 1] > h[1] + .1))[:, None]; P += (P - np.array(J['Head_L.001'])) * .17 * e
+        best, foot, along, which = np.full(n, 1e9), P.copy(), np.zeros(n), np.zeros(n, int)
+        for i, line in enumerate(legs):
+            for a, b in ((line[0], line[1]), (line[1], line[2]), (line[2], line[2] + [0, -.10, -.45])):
+                t = np.clip((P - a) @ (b - a) / ((b - a) @ (b - a)), 0, 1); q = a + t[:, None] * (b - a); r = np.linalg.norm(P - q, axis=1); on = r < best; best[on] = r[on]; foot[on] = q[on]; which[on] = i
+        knee = np.array([l[1][2] for l in legs])[which]; pastern = np.array([l[2][2] for l in legs])[which]; g = -.17 + .30 * np.exp(-((P[:, 2] - knee) / .20) ** 2) + .20 * np.exp(-((P[:, 2] - pastern) / .14) ** 2); g *= soft(P[:, 2], .25, -.55) * soft(P[:, 2], -2.78, -2.62); O = P - foot; O[:, 2] *= .3; P += O * g[:, None]
+        P[:, 0] *= side; o.data.vertices.foreach_set('co', P.astype(np.float32).ravel()); o.data.update()
+
 def make(look):
     old, arm, body, head, eyes, J = ready('/tmp/fawn_plain.glb', 21, LONG=LONG, DROP=2.85 * (1 - LEG) - .06, build=slight)
     eye = pelt.sockets(head, eyes, .066, (.90, -.42, .08), wide=66, up=42, low=36, tilt=8, reach=2.1, sink=.58, gaze=(.86, -.50, .04)); s, h = Skin(body), Skin(head)
@@ -50,8 +65,9 @@ def make(look):
     for p in head.data.polygons: p.material_index = 1 if p.material_index == 1 or p.center.y < nose + .10 else 0
     mid = s.V[s.T].mean(1); u = U(mid); on = ease((u - .30) / .12) * (1 - .6 * s.leg[s.T].mean(1)) + .05; m2 = h.V[h.T].mean(1)   # a soft short coat, a little longer under the belly and at the tail
     leg = s.leg[s.T].mean(1) > .5; high = u > .24; long = lambda P: .085 + .04 * ease((.72 - U(P)) / .1) + .06 * ease((P[:, 1] - hip[1] - .6) / .2) * (U(P) > .5); f = pelt.Fur('Fawn', 30, .76, .9, .95)
-    f.grow(s, 6400, long, (high & ~leg) * 1., fur, pelt.lie(s), width=.055, lift=.15, roll=.35, sink=.0045); f.grow(s, 1200, lambda P: np.full(len(P), .06), (high & leg) * 1., fur, pelt.lie(s), width=.04, lift=.12, steps=1, sink=.003); f.grow(h, 2200, lambda P: .032 + .03 * ease((P[:, 1] - nose - .5) / .5), ((m2[:, 1] > nose + .36) & (eye.near(m2) > 1.7)) * 1., facial, pelt.lie(h), width=.028, lift=.09, steps=1, sink=.001)
+    f.grow(s, 6400, long, (high & ~leg) * 1., fur, pelt.lie(s), width=.055, lift=.15, roll=.35, sink=.0045); f.grow(s, 1200, lambda P: np.full(len(P), .06), (high & leg) * 1., fur, pelt.lie(s), width=.04, lift=.12, steps=1, sink=.003); f.grow(h, 2200, lambda P: .032 + .03 * ease((P[:, 1] - nose - .5) / .5), ((m2[:, 1] > nose + .36) & (eye.near(m2) > 1.7)) * 1., lambda P, N: facial(P, N) * 1.13, pelt.lie(h), width=.028, lift=.09, steps=1, sink=.001)
     hair = [f.done()[0]] + pelt.balls(eye, material('FawnEyes', pelt.iris(inner=(58, 38, 24), outer=(32, 21, 14), pupil=.34, slot=1.7, edge=.84), rough=.03))
+    young([body, head] + hair, eye, J)
     return whole('Fawn', arm, body, [head] + hair, FALL, look)
 
 FALL = -.30

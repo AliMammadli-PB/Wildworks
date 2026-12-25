@@ -1,7 +1,7 @@
-"""Wolf and boar, all our own: bodies grown from muscles and bones laid out in centimetres, their own skeletons and clips, and the hair of animals.py.
+"""The machinery for the wolf, the boar and the rabbits (wolf.py, boar.py, hare.py): bodies grown from muscles and bones laid out in centimetres, their own skeletons and clips, and the hair of animals.py.
 Eyes under lids, cupped ears and fur of cards come from pelt.py.
 Clips: Idle, Look, Walk, Run, Attack, Eat, Howl (the wolf), Hurt, Die. They face -Y like the deer; real size in metres; feet at the ground.
-The wolf's own measures and colours are in wolf.py. Run: python Art/blender/beasts.py [-- look]; writes Art/genesis/animals/Boar.glb. look: a few pictures to /tmp/animals instead."""
+make() writes Art/genesis/animals/<Name>.glb; clay() draws the bare form in grey."""
 import sys, math
 from math import sin, cos, pi, atan2, acos, hypot
 import numpy as np, bpy, cv2
@@ -20,22 +20,6 @@ def ring(bone, c, lean, high, wide, half, round_, k):  # a disc that looks forwa
     ax, up = np.array([cos(lean), -sin(lean), 0], np.float32), np.array([sin(lean), cos(lean), 0], np.float32); c_ = np.array(c, np.float32)
     def f(P): Q = P - c_; l, v, x = np.abs(Q @ ax) - half + round_, Q @ up, Q[..., 2]; q = (np.hypot(v / high, x / wide) - 1) * min(high, wide) + round_; return np.hypot(np.maximum(l, 0), np.maximum(q, 0)) + np.minimum(np.maximum(l, q), 0) - round_
     return dict(M(bone, c, max(high, wide), tuple(np.array(c) + .01), max(high, wide), k), f=f)
-BOAR = dict(
-    joints=dict(Root=(-46, 54, 0), Spine=(-22, 58, 0), Chest=(8, 60, 0), Neck=(36, 62, 0), Head=(54, 60, 0), HeadEnd=(95, 41, 0), Jaw=(61, 48, 0), JawEnd=(88, 37.5, 0), Ear=(53, 69, 7), EarEnd=(50, 82, 10), Tail1=(-62, 58, 0), Tail2=(-66.5, 49, 0), Tail3=(-68.5, 41, 0), TailEnd=(-69.5, 32, 0),
-                Shoulder=(24, 66, 8), Upper=(35, 47, 11), Fore=(26.5, 37, 10.5), Hand=(29.5, 17.5, 10), Toe=(31, 5.5, 10), ToeEnd=(36, 2, 10), Thigh=(-46, 50, 8), Shank=(-34, 34, 10.5), Foot=(-52, 20, 9.5), HToe=(-48, 5.5, 9.5), HToeEnd=(-43, 2, 9.5)),
-    body=[M('Chest', (24, 56, 0), 21.5, (-8, 55, 0), 19.5, 5, (1, 1, .68)), M('Chest', (27, 70, 0), 12.5, (4, 68, 0), 10, 8, (1, 1, .58)), M('Spine', (-8, 55, 0), 19.5, (-36, 53.5, 0), 16, 6, (1, 1, .72)), M('Root', (-36, 53.5, 0), 16, (-52, 51.5, 0), 11.5, 6, (1, 1, .76)), M('Neck', (32, 61, 0), 20.5, (52, 58.5, 0), 16.5, 6, (1, 1, .7)),
-          # the head is a wedge: a third of the animal, straight from the brow to the snout, deep at the jowls
-          M('Head', (55, 60, 0), 12.4, (68.5, 55.2, 0), 8.8, 4, (1, 1, .76)), M('Head', (57, 51.5, 4.2), 9, (71, 46.8, 2.8), 6., 4, (1, 1, .82)), M('Head', (69, 53, 0), 8.2, (90.5, 43.4, 0), 4.7, 3, (1, 1, .84)), M('Head', (66, 61, 0), 2.6, (91, 46.3, 0), 1.9, 2.5, (1, 1, 1.5)), M('Head', (65, 61.4, 4.4), 2.3, (72.4, 58., 4.), 1.4, 2.), M('Head', (80, 44.6, 3.5), 2.7, (87.5, 42.2, 3.), 1.9, 1.8), M('Head', (66, 52.5, 6.2), 3.4, (74, 50.5, 5), 2.2, 3),
-          ring('Head', (93.8, 41.5, 0), .46, 4.3, 3.95, 1.1, .5, .7),
-          M('Shoulder', (24, 62, 8.5), 9, (35, 48, 9.8), 8.6, 6, (1, 1, .7)), M('Upper', (35, 48, 10.2), 7.8, (27.4, 38, 10.5), 5.8, 4, (1, 1, .82)), M('Upper', (24, 50, 9.6), 7, (25, 38.5, 10.4), 4, 4, (1, 1, .72)), M('Fore', (26.8, 37, 10.5), 5.2, (29., 22, 10), 3.2, 2.5, (1, 1, .85)), M('Hand', (29.2, 19.2, 10), 3.35, (29.7, 16.4, 10), 3.05, 1.5), M('Hand', (29.7, 16.4, 10), 2.75, (31, 7.6, 10), 2.75, 1.2), M('Hand', (28, 7.8, 11.8), 1.25, (26.7, 5., 12.2), .75, .6), M('Hand', (28, 7.8, 8.2), 1.25, (26.7, 5., 7.8), .75, .6),
-          M('Thigh', (-46, 49, 7), 13.2, (-35, 36, 9.6), 7.4, 6, (1, 1, .68)), M('Thigh', (-54, 47, 6.6), 7.4, (-46, 33, 9.6), 3.8, 4, (1, 1, .7)), M('Shank', (-34.5, 35, 9.9), 6, (-50.5, 21.5, 9.5), 3.1, 3, (1, 1, .82)), M('Shank', (-45, 32, 9.8), 2.6, (-53.6, 22.6, 9.5), 1.6, 2.5), M('Foot', (-52, 20.4, 9.5), 3.1, (-51.2, 16.6, 9.5), 2.8, 1.5, (1.1, 1, .88)), M('Foot', (-51.2, 16.6, 9.5), 2.6, (-48.3, 7.6, 9.5), 2.6, 1.2), M('Foot', (-50.5, 8.2, 11.2), 1.25, (-51.8, 5.4, 11.6), .75, .6), M('Foot', (-50.5, 8.2, 7.8), 1.25, (-51.8, 5.4, 7.4), .75, .6),
-          M('Tail1', (-60, 58, 0), 2.2, (-66.5, 49, 0), 1.3, 2), M('Tail2', (-66.5, 49, 0), 1.3, (-68.5, 41, 0), 1.1, 1), M('Tail3', (-68.5, 41, 0), 1.1, (-69.5, 34, 0), .8, 1)]
-         + [q for b, f, x in (('Toe', 31, 10), ('HToe', -48.2, 9.5)) for d in (-1.45, 1.45) for q in (M(b, (f + .2, 6.4, x + d), 1.95, (f + 2.4, 2.4, x + d * 1.2), 2.05, .25), M(b, (f + 2.4, 1.6, x + d * 1.2), 1.9, (f + 5., .9, x + d * 1.02), 1.0, .25), M(b, (f - .2, 1.6, x + d * 1.2), 1.7, (f + 1.6, 1.4, x + d * 1.2), 1.9, .25))],
-    cuts=[((96.2, 40.7, 1.65), .78, (92.6, 42.2, 1.5), .5, .25), ((96.4, 41.2, 1.9), .5, (94.4, 42.4, 2.3), .4, .25), ((66, 48., 9.6), .3, (91.4, 38.2, 4.), .3, .4), ((80, 47.6, 5.6), .5, (89, 44., 4.4), .5, 1.4)],
-    eye=dict(at=(68.5, 57., 1.5), look=(.45, .16, .88), gaze=(.60, .02, .80), r=1.2, wide=60, up=32, low=28, tilt=8, reach=2.5, sink=.62), nose=(93.1, 4.6), ears=dict(root=(54.6, 67.6, 7.), axis=(-.22, 1, .50), face=(.62, .0, .78), high=14.5, width=11, wrap=(118, 50), form=lambda v: (1 - v ** 2.4) ** .72 * (1 + .22 * sin(pi * min(1, v * 1.35)))),
-    zones=[dict(f=(56, 100), z=(30, 76), step=.27, faces=11000, share=1.7), dict(f=(22, 42), z=(-1, 9.4), step=.24, faces=2200, share=1.), dict(f=(-57, -38), z=(-1, 9.4), step=.24, faces=2200, share=1.)], faces=8000,
-    jaw=[((62, 47.6, 4.8), 4.8, (86, 39.6, 1.6), 2.7), ((62, 47, 0), 4.4, (88, 39.4, 0), 2.9)], lip=((54, 52.5), (97, 35.8)), teeth=[], tusk=[(81, 40.6, 3.2), (83.6, 41.2, 5.2), (85.4, 42.9, 6.2), (85.6, 45.2, 6.6), (84.4, 47.4, 6.5)],
-    claws=[])
 SIDES = ('Shoulder', 'Upper', 'Fore', 'Hand', 'Toe', 'Thigh', 'Shank', 'Foot', 'HToe', 'Ear')
 CHAIN = [('Root', 'Spine', None), ('Spine', 'Chest', 'Root'), ('Chest', 'Neck', 'Spine'), ('Neck', 'Head', 'Chest'), ('Head', 'HeadEnd', 'Neck'), ('Jaw', 'JawEnd', 'Head'), ('Ear', 'EarEnd', 'Head'), ('Tail1', 'Tail2', 'Root'), ('Tail2', 'Tail3', 'Tail1'), ('Tail3', 'TailEnd', 'Tail2'),
          ('Shoulder', 'Upper', 'Chest'), ('Upper', 'Fore', 'Shoulder'), ('Fore', 'Hand', 'Upper'), ('Hand', 'Toe', 'Fore'), ('Toe', 'ToeEnd', 'Hand'), ('Thigh', 'Shank', 'Root'), ('Shank', 'Foot', 'Thigh'), ('Foot', 'HToe', 'Shank'), ('HToe', 'HToeEnd', 'Foot')]
@@ -93,18 +77,6 @@ def tusk(line, r, bone, side, mat, n=8):  # a curved tooth, thinner and thinner
 # --- colours ---------------------------------------------------------------------------------------------------------
 def mix(a, b, t): return a + (np.array(b, float) - a) * np.clip(t, 0, 1)[:, None]
 def at(P): return -P[:, 1] * 100, P[:, 2] * 100, np.abs(P[:, 0]) * 100   # forward, up, side in centimetres
-def boar_coat(P, N):
-    f, z, x = at(P); n1, n2, n3 = noise(P, .25, 4), noise(P, .08, 5), noise(P * [1, .35, 1], .03, 6); w = 4 * n1 + 2 * n2
-    c = np.tile(np.array([86, 68, 51.]), (len(P), 1)); c = mix(c, (50, 41, 34), (z + w - 63) / 11 * (f < 58)); c = mix(c, (116, 94, 71), np.clip((n3 * .5 + n1 * .8) * .7, 0, .55) * (z > 34)); c = mix(c, (108, 88, 66), (46 - z + w) / 12 * (f > -50) * (z > 33) * .7); c = mix(c, (30, 25, 22), (33 - z + w * .5) / 8)
-    c = mix(c, (128, 108, 84), np.clip(1.5 - np.hypot((f - 69) / 9, (z - 47) / 5), 0, 1) * (f > 54) * .8); c = mix(c, (112, 98, 82), (f > 66) * np.clip((z + f * .47 - 88.5) / 2, 0, 1) * np.clip((3.6 - x) / 1.5, 0, 1) * .55); c = mix(c, (46, 38, 33), (f - 80) / 9); c = mix(c, (122, 98, 72), np.clip(1.3 - np.hypot(f - 71, z - 54.5) / 3, 0, 1) * (x > 3) * .6); return mix(c, np.clip(np.array([56, 44, 40]) * (1 + .22 * noise(P, .012, 8) + .14 * noise(P, .004, 9))[:, None], 0, 255), np.clip((f - 92.8) / .4, 0, 1))
-def boar_hair(P): f, z, x = at(P); r = .052 + .062 * np.clip((z - 70) / 8, 0, 1) * np.clip(1 - x / 8, 0, 1) * (f < 60) * (f > -40); r = np.where(z < 34, .012 + .014 * np.clip((z - 14) / 18, 0, 1), r); r = np.where(f < -61.5, np.where(z < 43, .085, .014), r); face = np.clip((f - 58) / 9, 0, 1); return np.where(z > 70.5 + (f < 48) * 99, .034, r * (1 - face) + np.clip(.04 - (f - 64) * .0014, .008, .04) * face)
-def wolf_flow(P, N):  # which way the hair lies
-    f, z, x = at(P); s = np.sign(P[:, 0]); d = np.stack([s * .10, np.full(len(P), .95), np.full(len(P), -.42)], 1); k = lambda t: np.clip(t, 0, 1)[:, None]
-    d = d * (1 - k((46 - z) / 8)) + np.array([0, .10, -1.]) * k((46 - z) / 8); front = k((f - 46) / 8) * k((80 - z) / 8); d = d * (1 - front) + np.array([0, .15, -1.]) * front; tail = (f < -52)[:, None]; d = np.where(tail, np.array([0, .42, -.9]), d)
-    cheek = k((f - 60) / 6) * k((92 - z) / 5) * k((x - 2.5) / 2); d = d * (1 - cheek) + np.stack([s * .5, np.full(len(P), .9), np.full(len(P), -.45)], 1) * cheek; top = k((f - 64) / 6) * k((z - 90) / 3); d = d * (1 - top) + np.stack([s * .18, np.full(len(P), .95), np.full(len(P), .28)], 1) * top; return np.where((z > 97.2)[:, None], np.stack([s * .3, np.full(len(P), .12), np.ones(len(P))], 1), d)
-def boar_flow(P, N):
-    f, z, x = at(P); s = np.sign(P[:, 0]); d = np.stack([s * .06, np.full(len(P), .95), np.full(len(P), -.5)], 1); k = lambda t: np.clip(t, 0, 1)[:, None]
-    d = d * (1 - k((38 - z) / 8)) + np.array([0, .10, -1.]) * k((38 - z) / 8); crest = k((z - 70) / 6) * k((8 - x) / 4); d = d * (1 - crest) + np.stack([s * .12, np.full(len(P), .9), np.full(len(P), .42)], 1) * crest; d = np.where((f < -61.5)[:, None], np.array([0, .12, -1.]), d); d = np.where((f > 60)[:, None], np.stack([s * .25, np.full(len(P), .95), np.full(len(P), -.05)], 1), d); return np.where(((z > 71) & (f > 46) & (x > 5))[:, None], np.stack([s * .5, np.full(len(P), .28), np.ones(len(P))], 1), d)
 
 def soft(v, a, b): t = np.clip((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t)
 def stouter(f, z, x, J, chains, more, foot, top):  # thicker limbs: every point goes away from its bone; foot: how much wider the paw, top: where it begins (two heights)
@@ -187,15 +159,11 @@ def clips(m, w):  # w: wolf or not
     m.clip('Die', 1.2, die)
 
 # What each is dressed in. where: the parts of the body by place (forward, up, side in cm, length of hair); fur: (leaves, part, width, lift, more); bare: skin without hair
-BOAR.update(unit=1., step=.5, soft=2.8, firm=(57, 66), coat=boar_coat, hair=boar_hair, flow=boar_flow, bare=lambda P, f, z, x: (f > 93.1) | (z < 5.2), fine=.12 - .931, drawn=(700000, .022), wet=.52, inside=(74, 60, 52), outside=(40, 32, 28), clear=2.3, low=9.,
-    where=lambda f, z, x, H: dict(face=f > 60, leg=(z < 36) & (f > -61), tail=f < -61.5, mane=H > .075), hairs=(20, .5, 1.25, 1.35), iris=dict(inner=(74, 46, 26), outer=(40, 24, 14), pupil=.36), moves=lambda m: clips(m, False),
-    fur=[(4400, 'trunk', .028, .17, dict(roll=.4)), (1300, 'mane', .026, .42, {}), (160, 'tail', .014, .30, {}), (1100, 'leg', .016, .14, dict(steps=1)), (2400, 'face', .012, .20, dict(steps=1)), (700, 'back', .014, .25, dict(steps=1, own=.8)), (300, 'into', .012, .3, dict(steps=1, own=.8))])
-
-def make(name, w, look):
+def make(name, w, look=False):
     bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; sc.render.fps = FPS; J, parts, u = w['joints'], w['body'], w['unit']; (la, lz), (lb, lw) = w['lip']; way = lambda v: np.array([v[2], -v[0], v[1]], float); allp = np.array([q[e] for q in parts for e in 'ab']); out, eye = [], None
     def kept(V, F, on): F = F[on]; used = np.unique(F); new = np.zeros(len(V), int); new[used] = np.arange(len(used)); return V[used], new[F]
     # the head and the feet are grown finer than the rest; the pieces lie over one another a little where they meet
-    V, F = grown(parts, w['step'], [allp[:, 0].min() - 20 * u, -1.2 * u, 0], [allp[:, 0].max() + 6 * u, allp[:, 1].max() + 14 * u, 26 * u], w['cuts']); mid = V[F].mean(1); lap = .7 * u; stay = np.ones(len(F), bool); front = max(q['f'][1] for q in w['zones'])
+    V, F = grown(parts, w['step'], [allp[:, 0].min() - 20 * u, -1.2 * u, 0], [allp[:, 0].max() + 6 * u, allp[:, 1].max() + 20 * u, 26 * u], w['cuts']); mid = V[F].mean(1); lap = .7 * u; stay = np.ones(len(F), bool); front = max(q['f'][1] for q in w['zones'])
     for q in w['zones']: (f0, f1), (z0, z1) = q['f'], q['z']; stay &= ~((mid[:, 0] > f0 + lap) & (mid[:, 0] < f1 - lap * (f1 < front)) & (mid[:, 1] < z1 - lap) & (mid[:, 1] > z0 + lap * (z0 > 0)))
     out.append((solid(name, *kept(V, F, stay), w['faces']), 1.))
     for q in w['zones']:
@@ -223,7 +191,7 @@ def make(name, w, look):
     if 'groom' in w:   # every hair by itself in a picture of its own size, and the grain of the nose
         g = dict(w['groom']); n = g.pop('size'); base = pelt.ground(s, paint, n, lambda P: bare(P) | (eye.near(P) < 3) | (w['close'](P) if 'close' in w else False), 7); col, h, deep = pelt.groomed(s, paint, base, bare=lambda P: bare(P) | (eye.edge(P) < w.get('lash', .16)), length=g.pop('length', w['hair']), flow=w['flow'], **g)
         if 'naked' in w:   # the bare nose laid over the ends of the hairs, with its grain; naked(P): 0 to 1
-            m = pelt.fine(s, lambda P, N: np.repeat(255 * w['naked'](P)[:, None], 3, 1), np.zeros((n, n, 3), np.uint8), w['close'])[..., 0].astype(np.float32) / 255; g = pelt.fine(s, lambda P, N: np.repeat(pelt.leather(P)[:, None], 3, 1), np.full((n, n, 3), 110, np.uint8), w['close'])[..., 0].astype(np.float32); col = np.clip(col * (1 - m[..., None]) + base * m[..., None], 0, 255).astype(np.uint8); h = h * (1 - m) + g * m
+            m = pelt.fine(s, lambda P, N: np.repeat(255 * w['naked'](P)[:, None], 3, 1), np.zeros((n, n, 3), np.uint8), w['close'])[..., 0].astype(np.float32) / 255; g = pelt.fine(s, lambda P, N: np.repeat(pelt.leather(P, w.get('grain', .0011))[:, None], 3, 1), np.full((n, n, 3), 110, np.uint8), w['close'])[..., 0].astype(np.float32); col = np.clip(col * (1 - m[..., None]) + base * m[..., None], 0, 255).astype(np.uint8); h = h * (1 - m) + g * m
         nor = pelt.normals(h, deep)
     else: col, nor = coat(s, base, *w['drawn'], lambda P: bare(P) | (eye.near(P) < 1.15), mix=.003 * u, paint=paint)
     mat = material(name + 'Coat', col, nor); skin = mat.copy(); skin.name = name + 'Skin'; skin.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value = w['wet']; skin.node_tree.nodes['Principled BSDF'].inputs['Specular IOR Level'].default_value = .5; old = np.empty(len(me.polygons), int); me.polygons.foreach_get('material_index', old); names = [m.name if m else '' for m in me.materials]; me.calc_loop_triangles(); poly = np.empty(len(me.loop_triangles), int); me.loop_triangles.foreach_get('polygon_index', poly)
@@ -259,15 +227,9 @@ def clay(w, views):  # the bare form in grey, to be laid beside a photograph; vi
     bpy.ops.wm.read_factory_settings(use_empty=True); S = bpy.context.scene; u = w['unit']; allp = np.array([q[e] for q in w['body'] for e in 'ab'])
     def plain(name, c, rough): m = bpy.data.materials.new(name); m.use_nodes = True; q = m.node_tree.nodes['Principled BSDF']; q.inputs[0].default_value = (*c, 1); q.inputs['Roughness'].default_value = rough; return m
     grey, dark = plain('g', (.35, .33, .30), .8), plain('d', (.02, .015, .01), .1); put = lambda V, F: pelt.mesh('m', np.stack([V[:, 2], -V[:, 0], V[:, 1]], 1) / 100, F, mat=grey); way = lambda v: np.array([v[2], -v[0], v[1]], float)
-    put(*grown(w['body'], .55 * u, [allp[:, 0].min() - 20 * u, -1.2 * u, 0], [allp[:, 0].max() + 6 * u, allp[:, 1].max() + 14 * u, 26 * u], w['cuts'])); J = np.array([q[k] for q in w['jaw'] for k in (0, 2)]); put(*grown([M('Jaw', a, ra, b_, rb, 1.5 * u, (1, .8, 1)) for a, ra, b_, rb in w['jaw']], .3 * u, [J[:, 0].min() - 10 * u, J[:, 1].min() - 8 * u, 0], [J[:, 0].max() + 6 * u, J[:, 1].max() + 8 * u, 13 * u]))
+    put(*grown(w['body'], .55 * u, [allp[:, 0].min() - 20 * u, -1.2 * u, 0], [allp[:, 0].max() + 6 * u, allp[:, 1].max() + 20 * u, 26 * u], w['cuts'])); J = np.array([q[k] for q in w['jaw'] for k in (0, 2)]); put(*grown([M('Jaw', a, ra, b_, rb, 1.5 * u, (1, .8, 1)) for a, ra, b_, rb in w['jaw']], .3 * u, [J[:, 0].min() - 10 * u, J[:, 1].min() - 8 * u, 0], [J[:, 0].max() + 6 * u, J[:, 1].max() + 8 * u, 13 * u]))
     e = dict(w['eye']); eye = pelt.Eye(pelt.tree(bpy.data.objects['m']), world(e.pop('at')), way(e.pop('look')), e.pop('r') / 100, gaze=way(e.pop('gaze')), **e); print('WW eye', (eye.h * 100).round(1))
     for side in (1, -1): eye.lids(side, grey, dark); eye.ball(side, dark); e = dict(w['ears']); pelt.ear(world(e.pop('root')), way(e.pop('axis')), way(e.pop('face')), e.pop('high') / 100, e.pop('width') / 100, side, e.pop('form'), **{'thick': .0035 * u, **e}).data.materials.append(grey)
     s = bpy.data.objects.new('Sun', bpy.data.lights.new('Sun', 'SUN')); S.collection.objects.link(s); s.data.energy = 3; s.data.angle = .1; s.rotation_euler = (.75, .3, .5); wd = bpy.data.worlds.new('W'); S.world = wd; wd.use_nodes = True; wd.node_tree.nodes['Background'].inputs[0].default_value = (.55, .6, .68, 1); wd.node_tree.nodes['Background'].inputs[1].default_value = .8
     r = S.render; r.engine = 'CYCLES'; S.cycles.samples = 12; S.cycles.use_denoising = True; r.resolution_x, r.resolution_y = 900, 640; S.view_settings.view_transform = 'Standard'; c = bpy.data.objects.new('C', bpy.data.cameras.new('C')); S.collection.objects.link(c); S.camera = c; c.data.lens = 85; c.data.clip_start = .01
     for k, (az, el, d, t) in enumerate(views): T = Vector(t); a, b_ = np.radians(az), np.radians(el); c.location = T + Vector((sin(a) * cos(b_), -cos(a) * cos(b_), sin(b_))) * d; c.rotation_euler = (T - c.location).to_track_quat('-Z', 'Y').to_euler(); r.filepath = f'/tmp/animals/clay_{k}.png'; bpy.ops.render.render(write_still=True)
-
-if __name__ == '__main__':
-    args = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
-    for n in ('Boar',):
-        arm, o = make(n, BOAR, 'look' in args)
-        if 'look' in args: A.shot(arm, o, f'/tmp/animals/{n}.png'); A.shot(arm, o, f'/tmp/animals/{n}_run.png', 'Run', 5, view=(1, -.35, .12), zoom=.85)

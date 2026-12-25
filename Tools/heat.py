@@ -14,7 +14,9 @@ def view(y): return {'Heat': (node(m, u.MaterialExpressionScalarParameter, -900,
 HOT = 'float k=saturate(Heat/.62*(.8+.2*saturate(dot(normalize(N),V)))); float o=.75*saturate(k*1.5); '   # its edges cool first; and hot metal is dark but for its own light, or the sun on the grey bar turns the red to pink
 glow = custom(m, HOT + 'return 3.2*k*k*k*float3(1,.05+.38*k,.06*k*k)/max(o,.01);', view(0), -400, 0, KIND.CMOT_FLOAT3)   # the light goes faster than the colour: metal that is dull red gives next to none by day
 veil = custom(m, HOT + 'return o;', view(-500), -400, -500, KIND.CMOT_FLOAT1)
-out = custom(m, 'return N*.15;', {'N': (node(m, u.MaterialExpressionVertexNormalWS, -900, 400), '')}, -400, 400, KIND.CMOT_FLOAT3)   # a hair above the bar's own skin
+to, ray, out = node(m, u.MaterialExpressionSubtract, -900, 400), node(m, u.MaterialExpressionNormalize, -700, 400), node(m, u.MaterialExpressionMultiply, -500, 400, const_b=.4)
+for a, b, pin in ((node(m, u.MaterialExpressionCameraPositionWS, -1100, 400), to, 'A'), (node(m, u.MaterialExpressionWorldPosition, -1100, 500), to, 'B'), (to, ray, 'VectorInput'), (ray, out, 'A')):
+    assert lib.connect_material_expressions(a, '', b, pin), pin   # 4 mm nearer to the eye than the bar: along its normals the shell would gape at every edge
 assert lib.connect_material_property(glow, '', P.MP_EMISSIVE_COLOR) and lib.connect_material_property(veil, '', P.MP_OPACITY) and lib.connect_material_property(out, '', P.MP_WORLD_POSITION_OFFSET)
 lib.recompile_material(m); eal.save_loaded_asset(m, False)
 u.log_warning('WW heat ok')

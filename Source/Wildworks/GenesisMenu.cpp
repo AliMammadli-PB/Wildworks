@@ -97,25 +97,25 @@ namespace
 	// The part of a row where its value is moved: notches, a bar, or the two arrows.
 	FBox2D TrackOf(const FBox2D& B,bool bNarrow) {return FBox2D(FVector2D(B.Max.X-(bNarrow?250:450),B.Min.Y),FVector2D(B.Max.X-(bNarrow?92:136),B.Max.Y));}
 	// The list that has rolled down from a row. What stands in it is asked once, when it opens: the screen takes its time to name all it has.
-	struct FGXRoll {int32 Row=-1,At=0,Now=0,Top=0;TArray<FString> Names;} Roll;
+	struct FGXRoll {int32 Row=-1,At=0,Now=0,Top=0;TArray<FString> Names;} GXRolled;
 	constexpr int32 RollMost=12;constexpr double RollHigh=40;
 	void Unroll(const FWWSettingRow& R,int32 I)
 	{
-		Roll.Names=R.Names();
-		if (Roll.Names.IsEmpty()) return;
-		Roll.Row=I;Roll.At=Roll.Now=FMath::Clamp(R.At(),0,Roll.Names.Num()-1);
-		Roll.Top=FMath::Clamp(Roll.At-RollMost/2,0,FMath::Max(0,Roll.Names.Num()-RollMost));
+		GXRolled.Names=R.Names();
+		if (GXRolled.Names.IsEmpty()) return;
+		GXRolled.Row=I;GXRolled.At=GXRolled.Now=FMath::Clamp(R.At(),0,GXRolled.Names.Num()-1);
+		GXRolled.Top=FMath::Clamp(GXRolled.At-RollMost/2,0,FMath::Max(0,GXRolled.Names.Num()-RollMost));
 	}
 	void RollTo(int32 At) // and the lines that are seen go along
 	{
-		Roll.At=FMath::Clamp(At,0,Roll.Names.Num()-1);
-		Roll.Top=FMath::Clamp(Roll.Top,Roll.At-RollMost+1,Roll.At);
+		GXRolled.At=FMath::Clamp(At,0,GXRolled.Names.Num()-1);
+		GXRolled.Top=FMath::Clamp(GXRolled.Top,GXRolled.At-RollMost+1,GXRolled.At);
 	}
 	FBox2D RollBox(const TArray<FGXRow>& All) // under its row, or over it where there is no room
 	{
-		const FGXRow* Its=All.FindByPredicate([](const FGXRow& R){return R.I==Roll.Row;});
+		const FGXRow* Its=All.FindByPredicate([](const FGXRow& R){return R.I==GXRolled.Row;});
 		if (!Its) return FBox2D(FVector2D::ZeroVector,FVector2D::ZeroVector);
-		const double High=RollHigh*FMath::Min(RollMost,Roll.Names.Num()),From=TrackOf(Its->B,Its->bNarrow).Min.X-20;
+		const double High=RollHigh*FMath::Min(RollMost,GXRolled.Names.Num()),From=TrackOf(Its->B,Its->bNarrow).Min.X-20;
 		const double Y=Its->B.Max.Y+High>990?Its->B.Min.Y-High:Its->B.Max.Y;
 		return FBox2D(FVector2D(From,Y),FVector2D(Its->B.Max.X,Y+High));
 	}
@@ -126,7 +126,7 @@ namespace
 // ---- keys and clicks
 void UGenesisSession::OpenSettings(bool bOpen)
 {
-	bSettings=bOpen;Roll.Row=-1;
+	bSettings=bOpen;GXRolled.Row=-1;
 	if (Title) C->bMenu=bOpen;
 	if (bOpen) return;
 	WWKeyWait=NAME_None;Drag=-1;
@@ -170,7 +170,7 @@ void UGenesisSession::Turn(int32 I,int32 Way)
 	const FIntPoint Had=Set->GetScreenResolution();
 	const EWindowMode::Type Mode=Set->GetFullscreenMode();
 	const FIntVector Show=Set->Shown();
-	if (Rows[I].Pick&&Roll.Row==I) {const int32 At=Roll.At;Roll.Row=-1;if (At!=Roll.Now) Rows[I].Pick(At);}
+	if (Rows[I].Pick&&GXRolled.Row==I) {const int32 At=GXRolled.At;GXRolled.Row=-1;if (At!=GXRolled.Now) Rows[I].Pick(At);}
 	else Rows[I].Change(Way);
 	C->Sound(C->UiMove,.45f);
 	if (Rows[I].bAsk&&(Had!=Set->GetScreenResolution()||Mode!=Set->GetFullscreenMode()||Show!=Set->Shown()))
@@ -205,12 +205,12 @@ bool UGenesisSession::MenuKey(int32 Key)
 		return true;
 	}
 	const auto& Rows=WWSettingRows();
-	if (Roll.Row>=0)
+	if (GXRolled.Row>=0)
 	{
-		if (Key==11||Key==12) {RollTo(Roll.At+(Key==12?1:-1));C->Sound(C->UiMove,.35f);}
-		else if (Key==27||Key==28) {RollTo(Roll.At+(Key==28?RollMost:-RollMost));C->Sound(C->UiMove,.35f);}
-		else if (Key==9) Turn(Roll.Row,1);
-		else if (Key==15||Key==10||Key==30) {Roll.Row=-1;C->Sound(C->UiBack,.4f);}
+		if (Key==11||Key==12) {RollTo(GXRolled.At+(Key==12?1:-1));C->Sound(C->UiMove,.35f);}
+		else if (Key==27||Key==28) {RollTo(GXRolled.At+(Key==28?RollMost:-RollMost));C->Sound(C->UiMove,.35f);}
+		else if (Key==9) Turn(GXRolled.Row,1);
+		else if (Key==15||Key==10||Key==30) {GXRolled.Row=-1;C->Sound(C->UiBack,.4f);}
 		return true;
 	}
 	if (Key==15||Key==10) {OpenSettings(false);return true;}
@@ -262,12 +262,12 @@ void UGenesisSession::MenuClick(float X,float Y,float W)
 		return;
 	}
 	const auto& Rows=WWSettingRows();
-	if (Roll.Row>=0) // one of the list, a page of it on the bar at its right, or beside it: it rolls up again
+	if (GXRolled.Row>=0) // one of the list, a page of it on the bar at its right, or beside it: it rolls up again
 	{
-		const FBox2D L=RollBox(Laid(Rows,TopOf(Rows,Roll.Row)));
-		if (!L.IsInside(P)) {Roll.Row=-1;C->Sound(C->UiBack,.4f);return;}
-		if (Roll.Names.Num()>RollMost&&X>L.Max.X-22) {RollTo(FMath::RoundToInt32((Y-L.Min.Y)/L.GetSize().Y*(Roll.Names.Num()-1)));return;}
-		RollTo(Roll.Top+int32((Y-L.Min.Y)/RollHigh));Turn(Roll.Row,1);
+		const FBox2D L=RollBox(Laid(Rows,TopOf(Rows,GXRolled.Row)));
+		if (!L.IsInside(P)) {GXRolled.Row=-1;C->Sound(C->UiBack,.4f);return;}
+		if (GXRolled.Names.Num()>RollMost&&X>L.Max.X-22) {RollTo(FMath::RoundToInt32((Y-L.Min.Y)/L.GetSize().Y*(GXRolled.Names.Num()-1)));return;}
+		RollTo(GXRolled.Top+int32((Y-L.Min.Y)/RollHigh));Turn(GXRolled.Row,1);
 		return;
 	}
 	for (int32 I=0;I<PageBoxes.Num();I++) if (PageBoxes[I].IsInside(P)) {OpenPage(Pages(Rows)[I]);return;}
@@ -399,10 +399,10 @@ void UGenesisSession::DrawSettings(AWWHUD& H,float W,float K)
 	FVector2D Mouse;
 	if (MouseMoved(H,K,Mouse)&&Drag<0&&WWKeyWait.IsNone()&&KeepUntil<=0)
 	{
-		if (Roll.Row>=0)
+		if (GXRolled.Row>=0)
 		{
 			const FBox2D L=RollBox(All);
-			if (L.IsInside(Mouse)&&Mouse.X<L.Max.X-22) RollTo(Roll.Top+int32((Mouse.Y-L.Min.Y)/RollHigh));
+			if (L.IsInside(Mouse)&&Mouse.X<L.Max.X-22) RollTo(GXRolled.Top+int32((Mouse.Y-L.Min.Y)/RollHigh));
 		}
 		else for (const FGXRow& R:All) if (Rows[R.I].Change&&R.B.IsInside(Mouse)) C->MenuRow=R.I;
 	}
@@ -492,9 +492,9 @@ void UGenesisSession::DrawSettings(AWWHUD& H,float W,float K)
 		else if (Row.Names) // one of a list: a field with an arrow down
 		{
 			const FBox2D Field(FVector2D(T.Min.X-20,B.Min.Y+4),FVector2D(B.Max.X,B.Max.Y-4));
-			P.Box(Field,On||Roll.Row==R.I?Dim:Hair);
+			P.Box(Field,On||GXRolled.Row==R.I?Dim:Hair);
 			P.Squeeze(Value,Field.Min.X+18,Y,22,Field.GetSize().X-70,Word,TEXT("Medium"));
-			P.Arrow(FVector2D(Right-8,Y),Roll.Row==R.I?3:1,6,bIdle?Word:On?Copper:Smoky);
+			P.Arrow(FVector2D(Right-8,Y),GXRolled.Row==R.I?3:1,6,bIdle?Word:On?Copper:Smoky);
 		}
 		else // one of several: an arrow at either side
 		{
@@ -504,23 +504,23 @@ void UGenesisSession::DrawSettings(AWWHUD& H,float W,float K)
 		}
 	}
 
-	if (Roll.Row>=0&&TopOf(Rows,Roll.Row)==Open) // over the rows below it
+	if (GXRolled.Row>=0&&TopOf(Rows,GXRolled.Row)==Open) // over the rows below it
 	{
 		const FBox2D L=RollBox(All);
-		const bool bBar=Roll.Names.Num()>RollMost;
+		const bool bBar=GXRolled.Names.Num()>RollMost;
 		const double Edge=L.Max.X-(bBar?16:0);
 		P.Box(L,Hex(0x10191D));
-		for (int32 N=0;N<RollMost&&Roll.Names.IsValidIndex(Roll.Top+N);N++)
+		for (int32 N=0;N<RollMost&&GXRolled.Names.IsValidIndex(GXRolled.Top+N);N++)
 		{
-			const int32 I=Roll.Top+N;
+			const int32 I=GXRolled.Top+N;
 			const FBox2D B(FVector2D(L.Min.X,L.Min.Y+RollHigh*N),FVector2D(Edge,L.Min.Y+RollHigh*(N+1)));
-			if (I==Roll.At) P.Box(B,Copper);else if (I%2) P.Box(B,Hair);
-			P.Squeeze(Roll.Names[I],B.Min.X+18,B.GetCenter().Y,21,B.GetSize().X-36,I==Roll.At?OnEmber:I==Roll.Now?Copper:Text,TEXT("Medium"));
+			if (I==GXRolled.At) P.Box(B,Copper);else if (I%2) P.Box(B,Hair);
+			P.Squeeze(GXRolled.Names[I],B.Min.X+18,B.GetCenter().Y,21,B.GetSize().X-36,I==GXRolled.At?OnEmber:I==GXRolled.Now?Copper:Text,TEXT("Medium"));
 		}
 		if (bBar)
 		{
-			const double High=L.GetSize().Y,Part=double(RollMost)/Roll.Names.Num();
-			P.Box(Edge+5,L.Min.Y,6,High,Dim);P.Box(Edge+5,L.Min.Y+High*Roll.Top/Roll.Names.Num(),6,High*Part,Smoky);
+			const double High=L.GetSize().Y,Part=double(RollMost)/GXRolled.Names.Num();
+			P.Box(Edge+5,L.Min.Y,6,High,Dim);P.Box(Edge+5,L.Min.Y+High*GXRolled.Top/GXRolled.Names.Num(),6,High*Part,Smoky);
 		}
 		P.Rim(L,1,Copper);
 	}
@@ -558,7 +558,7 @@ void UGenesisSession::DrawSettings(AWWHUD& H,float W,float K)
 		P.Write(Fast,W-64-Z-18-A,73,18,Green);P.Write(Live,W-82,73,18,Text,nullptr,2);
 	}
 	const bool bOnce=Chosen.bCard||!Chosen.Key.IsNone()||Chosen.Names;
-	const FGXTap Pick{TEXT("Up|Down"),GX("Seç","Select","Seç"),0},Way{TEXT("Left|Right"),GX("Dəyiş","Change","Değiştir"),0},Do{TEXT("Enter"),Chosen.Names?(Roll.Row>=0?GX("Bunu götür","Take this one","Bunu al"):GX("Siyahını aç","Open the list","Listeyi aç")):Chosen.bCard?GX("Tətbiq et","Apply","Uygula"):GX("Düyməni dəyiş","Change the key","Tuşu değiştir"),9},
+	const FGXTap Pick{TEXT("Up|Down"),GX("Seç","Select","Seç"),0},Way{TEXT("Left|Right"),GX("Dəyiş","Change","Değiştir"),0},Do{TEXT("Enter"),Chosen.Names?(GXRolled.Row>=0?GX("Bunu götür","Take this one","Bunu al"):GX("Siyahını aç","Open the list","Listeyi aç")):Chosen.bCard?GX("Tətbiq et","Apply","Uygula"):GX("Düyməni dəyiş","Change the key","Tuşu değiştir"),9},
 		Back{TEXT("Backspace"),GX("İlkin qiymət","First value","İlk değer"),Chosen.Reset?29:0},Out{TEXT("Esc"),GX("Geri","Back","Geri"),15};
 	if (Chosen.Reset) DrawTaps(P,96,{Pick,bOnce?Do:Way,Back,Out});else DrawTaps(P,96,{Pick,bOnce?Do:Way,Out});
 

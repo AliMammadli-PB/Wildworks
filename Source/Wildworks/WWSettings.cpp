@@ -44,7 +44,7 @@ static int32 HzNow = 0; // 0: not asked yet
 static FIntPoint SizeNow = FIntPoint::ZeroValue;
 #if PLATFORM_WINDOWS
 static FString HzScreen; // the screen that was changed; empty: none
-static bool bGone = false; // the game is closing
+static bool bScreenLeft = false; // the game is closing
 static TSharedPtr<SWindow> GameWindow() { return GEngine && GEngine->GameViewport ? GEngine->GameViewport->GetWindow() : nullptr; }
 static bool ScreenInfo(MONITORINFOEXW& Info)
 {
@@ -74,7 +74,7 @@ static void FillScreen()
 	{
 		MONITORINFOEXW Info;
 		const TSharedPtr<SWindow> Window = GameWindow();
-		if (bGone || !Window.IsValid() || Window->IsWindowMinimized() || UWWUserSettings::Get()->GetFullscreenMode() == EWindowMode::Windowed || !ScreenInfo(Info)) return false;
+		if (bScreenLeft || !Window.IsValid() || Window->IsWindowMinimized() || UWWUserSettings::Get()->GetFullscreenMode() == EWindowMode::Windowed || !ScreenInfo(Info)) return false;
 		const FVector2D At(Info.rcMonitor.left, Info.rcMonitor.top), Size(Info.rcMonitor.right - Info.rcMonitor.left, Info.rcMonitor.bottom - Info.rcMonitor.top);
 		const FVector2D Was(Window->GetSizeInScreen());
 		if (!Was.Equals(Size, 1.) || !FVector2D(Window->GetPositionInScreen()).Equals(At, 1.)) Window->ReshapeWindow(At, Size);
@@ -86,12 +86,12 @@ static void FillScreen()
 static void Fronted(bool)
 {
 	static bool bWaits = false;
-	if (bWaits || bGone) return;
+	if (bWaits || bScreenLeft) return;
 	bWaits = true;
 	FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateLambda([](float)
 	{
 		bWaits = false;
-		if (bGone || !FSlateApplication::IsInitialized()) return false;
+		if (bScreenLeft || !FSlateApplication::IsInitialized()) return false;
 		if (FSlateApplication::Get().IsActive()) { UWWUserSettings::Get()->UseHz(); return false; }
 		DEVMODEW Now, Own;
 		if (HzScreen.IsEmpty() || !ModeOf(HzScreen, Now) || !ModeOf(HzScreen, Own, ENUM_REGISTRY_SETTINGS) || (Now.dmPelsWidth == Own.dmPelsWidth && Now.dmPelsHeight == Own.dmPelsHeight)) return false; // another rate alone disturbs nobody
@@ -143,7 +143,7 @@ bool UWWUserSettings::UseHz()
 {
 #if PLATFORM_WINDOWS
 	static const bool bNever = GIsEditor || FApp::IsUnattended() || FParse::Param(FCommandLine::Get(), TEXT("RenderOffscreen")) || FParse::Param(FCommandLine::Get(), TEXT("wwnohz")); // a run nobody looks at leaves the screen alone
-	if (bNever || bGone) return true;
+	if (bNever || bScreenLeft) return true;
 	const FString Screen = GameScreen();
 	if (!HzScreen.IsEmpty() && HzScreen != Screen) GiveHzBack(); // moved to another screen
 	DEVMODEW Now, Own;
@@ -176,7 +176,7 @@ bool UWWUserSettings::UseHz()
 		if (!bWatched)
 		{
 			bWatched = true;
-			FCoreDelegates::OnPreExit.AddLambda([] { GiveHzBack(); bGone = true; });
+			FCoreDelegates::OnPreExit.AddLambda([] { GiveHzBack(); bScreenLeft = true; });
 			FCoreDelegates::OnHandleSystemError.AddStatic(&GiveHzBack); // a crash too
 			if (FSlateApplication::IsInitialized()) FSlateApplication::Get().OnApplicationActivationStateChanged().AddStatic(&Fronted);
 		}
@@ -200,7 +200,7 @@ static int32 PresetLevel(const UGameUserSettings* S);
 static int32 ModeNow(const UWWUserSettings* S);
 
 // One thing of the picture set by hand over what its quality group says; bMine false: as the group has it again. A group that is applied anew writes over it, so this is called after each.
-static void Own(const TCHAR* Name, bool bMine, float To = 0)
+static void OwnVar(const TCHAR* Name, bool bMine, float To = 0)
 {
 	static TMap<FString, TPair<float, float>> Held; // what the group had, and what stands there instead
 	IConsoleVariable* Var = IConsoleManager::Get().FindConsoleVariable(Name);
@@ -216,13 +216,13 @@ static void Own(const TCHAR* Name, bool bMine, float To = 0)
 // Vignette and clarity are not here: they belong to the camera (UGenesisSession::BodySays).
 static void OwnTouches(const UWWUserSettings* S)
 {
-	Own(TEXT("r.RDG.ParallelExecute"), !S->bManyCores, 0);
-	Own(TEXT("r.ShadowQuality"), !S->bCastShadows, 0);
-	Own(TEXT("r.BloomQuality"), !S->bBloom, 0);
-	Own(TEXT("r.DisableDistortion"), !S->bDistortion, 1);
-	Own(TEXT("r.Tonemapper.Sharpen"), S->bSharpen, .7f);
-	Own(TEXT("r.MaxAnisotropy"), S->Slant > 0, S->Slant);
-	Own(TEXT("r.VT.MaxAnisotropy"), S->Slant > 0, S->Slant);
+	OwnVar(TEXT("r.RDG.ParallelExecute"), !S->bManyCores, 0);
+	OwnVar(TEXT("r.ShadowQuality"), !S->bCastShadows, 0);
+	OwnVar(TEXT("r.BloomQuality"), !S->bBloom, 0);
+	OwnVar(TEXT("r.DisableDistortion"), !S->bDistortion, 1);
+	OwnVar(TEXT("r.Tonemapper.Sharpen"), S->bSharpen, .7f);
+	OwnVar(TEXT("r.MaxAnisotropy"), S->Slant > 0, S->Slant);
+	OwnVar(TEXT("r.VT.MaxAnisotropy"), S->Slant > 0, S->Slant);
 }
 // All of them as the game comes: every one of the four ways of the graphics page begins so.
 static void PlainTouches(UWWUserSettings* S)

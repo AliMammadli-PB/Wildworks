@@ -14,7 +14,14 @@ namespace Teach
 #include "ChessWords.inl"
 	};
 	const FOpening Openings[]={
+#ifdef _MSC_VER   // a move's sign written as three octal digits may have a digit after it: that is meant, and three is the most C++ reads
+#pragma warning(push)
+#pragma warning(disable: 4125)
+#endif
 #include "ChessBook.inl"
+#ifdef _MSC_VER
+#pragma warning(pop)
+#endif
 	};
 	const std::unordered_map<std::string,const FWords*>& ById()
 	{

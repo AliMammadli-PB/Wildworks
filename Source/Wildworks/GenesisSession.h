@@ -196,6 +196,13 @@ public:
 	void RunRig(const FGXUnit& U,FGXVisual& V,float Dt);
 	float DustClock=0;
 	void Claim(const FHitResult& H);
+	struct FGXLain{TWeakObjectPtr<UInstancedStaticMeshComponent> From;int32 At=0;FTransform Was;};
+	TMap<int32,FGXLain> LooseWas;               // where each loose thing that was claimed or taken lay in the map
+	void Sweep(UInstancedStaticMeshComponent* T); // hides those of a handful that have been taken
+	void PutBack(int32 Id);
+	void LayBack(FVector Here);             // what was only looked at goes back into the map behind the player, what was taken after a time
+	bool BuiltOn(FVector At);
+	void LooseTest();
 	bool Gather();
 	bool IsGround(const FHitResult& H) const;
 	int32 TitleMode=0;            // how hard the new game will be, as UGenesisSave::Mode

@@ -52,6 +52,9 @@ bool UGenesisSave::Validate()
 	// Saves from before things grew back: their clock starts now.
 	while (CutAt.Num()<Cut.Num()) CutAt.Add(Time);
 	CutAt.SetNum(Cut.Num());
+	while (LiftedAt.Num()<Lifted.Num()) LiftedAt.Add(Time);
+	LiftedAt.SetNum(Lifted.Num());
+	Collected.RemoveAll([](int32 Id){return IsLoose(Id);}); // up to 0.9.3 these were kept for good, under other numbers
 	Migrate();
 	Mend();
 	return Def("Bio") && Def("Miner") && Def("Belt");

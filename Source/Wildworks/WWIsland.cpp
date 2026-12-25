@@ -119,6 +119,11 @@ namespace WWPlanting // named, and opened only in the functions that use it: oth
 			{ { TEXT("shrub_02/shrub_02_a"), TEXT("shrub_02/shrub_02_c"), TEXT("shrub_03/shrub_03_a"), TEXT("shrub_03/shrub_03_c"), TEXT("shrub_04/shrub_04") }, 900, { 0, 0, .14f, .18f, .2f, .2f, 0, 0, .12f, 0 }, .8f, 1.5f, 9000, .75f, 2, Shade | Clumps | Vale },
 			// and the groups
 			{ {}, 2500, {}, 1, 1, 26000, .78f, 0, Many },
+			// Loose branches, twigs and stones. They were grass of the ground, of which nobody can pick up a single blade, and looked the same as those that can be taken.
+			// At the end of the list, because what grows where hangs on the number of its row.
+			{ { TEXT("dry_branches_medium_01/SM_Branch_A"), TEXT("dry_branches_medium_01/SM_Branch_B"), TEXT("dry_branches_medium_01/SM_Branch_C") }, 380, { 0, 0, 0, .72f, .14f, 0, 0, 0, 0, 0 }, .6f, 1.2f, 3000, .7f, 2, Lies },
+			{ { TEXT("GX_TwigClump1"), TEXT("GX_TwigClump2"), TEXT("GX_TwigClump3") }, 260, { 0, 0, 0, .55f, 0, 0, 0, 0, 0, 0 }, .8f, 1.5f, 4600, .7f, 1, Lies },
+			{ { TEXT("namaqualand_rocks_01/namaqualand_rocks_02_a"), TEXT("namaqualand_rocks_01/namaqualand_rocks_02_b"), TEXT("namaqualand_rocks_01/namaqualand_rocks_02_c"), TEXT("namaqualand_rocks_01/namaqualand_rocks_02_d") }, 196, { 0, .15f, 0, 0, 0, 0, .28f, .32f, .55f, .1f }, .31f, .89f, 3200, .6f, 2, Lies },
 		};
 		return List;
 	}
@@ -331,6 +336,11 @@ void AWWIsland::BeginPlay()
 	// dev: what the relief of pebbles and rubble costs (Tools/look.ps1 -Sets dlss,nostones); only this run's copy of the two sorts is emptied
 	if (FParse::Param(FCommandLine::Get(), TEXT("wwnostones"))) for (const TCHAR* Sort : { TEXT("/Game/Genesis/Island/GT_IsleShingle.GT_IsleShingle"), TEXT("/Game/Genesis/Island/GT_IsleScree.GT_IsleScree") })
 		if (auto* Grass = LoadObject<ULandscapeGrassType>(nullptr, Sort)) Grass->GrassVarieties.Reset();
+	// The grass that the last rows of the list have taken the place of; again only this run's copy. Not inside the editor, where the asset itself would be changed.
+	static const TPair<const TCHAR*, const TCHAR*> Moved[] = { { TEXT("IsleLitter"), TEXT("SM_Branch") }, { TEXT("IsleFloor"), TEXT("TwigClump") }, { TEXT("IslePebble"), TEXT("") } }; // "": all of it
+	if (!GIsEditor) for (const auto& Sort : Moved)
+		if (auto* Grass = LoadObject<ULandscapeGrassType>(nullptr, *FString::Printf(TEXT("/Game/Genesis/Island/GT_%s.GT_%s"), Sort.Key, Sort.Key)))
+			Grass->GrassVarieties.RemoveAll([&](const FGrassVariety& V) { return !*Sort.Value || (V.GrassMesh && V.GrassMesh->GetName().Contains(Sort.Value)); });
 	// Every model is fetched now and held. Fetched at the first tile that wanted it, it stopped the walk into each new wood, and again
 	// whenever the last tile of its kind had been left behind and the engine had thrown it out.
 	const double Fetching = FPlatformTime::Seconds();

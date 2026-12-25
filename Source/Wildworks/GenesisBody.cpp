@@ -193,9 +193,9 @@ void UGenesisSession::TreeQA(float Dt)
 	static const TArray<FString> Only=[]{FString V;TArray<FString> L;if (FParse::Value(FCommandLine::Get(),TEXT("gxtreeonly="),V,false)) V.ParseIntoArray(L,TEXT(","));return L;}();
 	static const int32 From=[]{int32 V=0;FParse::Value(FCommandLine::Get(),TEXT("gxtreefrom="),V);return V;}(),To=[]{int32 V=GXTreeKinds;FParse::Value(FCommandLine::Get(),TEXT("gxtreeto="),V);return FMath::Min(V,GXTreeKinds);}();
 	static int32 Turn=0,Stage=0,Landed=0,Misses=0,Bad=0,Seen=0,Falls=0;
-	static float Wait=0,StillFor=0,FirstHit=0,LastHit=0,Rest=0;
+	static float Wait=0,QuietFor=0,FirstHit=0,LastHit=0,Rest=0;
 	static bool bSwings=false,bHalf=false,bLast=false;
-	static FVector Spot=FVector::ZeroVector,Aim,Beside,End;static double High=0;
+	static FVector Spot=FVector::ZeroVector,AimAt,Beside,End;static double High=0;
 	static TWeakObjectPtr<AWWResourceNode> Now;
 	static TArray<TPair<float,FString>> Due; // pictures still to be taken, and when: no blow before they are
 	static TArray<FWWStack> Pack;
@@ -232,7 +232,7 @@ void UGenesisSession::TreeQA(float Dt)
 		if (!Mesh1) {Over(TEXT("no model"));return;}
 		Tree=GXPlant(C->GetWorld(),Mesh1,FTransform(Spot));
 		Now=Tree;High=Mesh1->GetBounds().BoxExtent.Z*2;
-		Landed=Misses=Falls=0;bSwings=bHalf=bLast=false;FirstHit=LastHit=StillFor=Rest=0;
+		Landed=Misses=Falls=0;bSwings=bHalf=bLast=false;FirstHit=LastHit=QuietFor=Rest=0;
 		S->Held="Axe";
 		Stand(Spot-FVector(High*.9+500,0,0));
 		Stage=1;Wait=0;return;
@@ -261,8 +261,8 @@ void UGenesisSession::TreeQA(float Dt)
 			{
 				const FVector Way=FRotator(0,Tree->FallYaw,0).Vector();
 				Beside=Spot+Way*High*.3+FVector(-Way.Y,Way.X,0)*FMath::Max(750.,High*.8);
-				Aim=Spot+Way*High*.25+FVector(0,0,High*.25);End=Axis;
-				Stand(Beside);Look(Aim);
+				AimAt=Spot+Way*High*.25+FVector(0,0,High*.25);End=Axis;
+				Stand(Beside);Look(AimAt);
 				Due.Reset();
 				for (int32 I=0;I<4;I++) Due.Emplace(Clock+.35f+.8f*I,FString::Printf(TEXT("%02dfall"),6+I));
 				Stage=3;Wait=0;return;
@@ -286,12 +286,12 @@ void UGenesisSession::TreeQA(float Dt)
 	const auto* Log=Tree->Fallen();
 	if (Stage==3) // the fall
 	{
-		Look(Aim);
+		Look(AimAt);
 		const bool bMoves=Log&&(Log->GetPhysicsLinearVelocity().Size()>10||Log->GetPhysicsAngularVelocityInRadians().Size()>.1);
 		if (bMoves) Rest=Wait;
 		if (!Due.IsEmpty()||(Wait<Rest+1.f&&Wait<25.f)||Wait<4.f) return;
-		if (Falls==0) {Falls=1;Aim=Log?Log->GetComponentLocation():Spot;Look(Aim);StillFor=Clock;return;}
-		if (Clock<StillFor+.6f) return;
+		if (Falls==0) {Falls=1;AimAt=Log?Log->GetComponentLocation():Spot;Look(AimAt);QuietFor=Clock;return;}
+		if (Clock<QuietFor+.6f) return;
 		Picture(TEXT("10trunk"));Stage=4;Wait=0;return;
 	}
 	if (Stage==4) // the stump, from the side he struck it last

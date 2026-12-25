@@ -31,11 +31,11 @@ static const FWWAnimalDef& Def(EWWAnimal Kind)
 {
 	static const FWWAnimalDef Defs[] = {
 		{ TEXT("rabbit"), 0.029f, 450.f, 110.f, 620.f, 345.f, 80.f, 0.f, { TEXT("Idle"), TEXT("Look"), TEXT("Eat") }, 1, 14.f, 42.f, 1, 0, 0.f, 0.f },
-		{ TEXT("stag"), 0.33f, 900.f, 110.f, 900.f, 822.f, 106.f, 304.f, { TEXT("Idle"), TEXT("Look"), TEXT("Eat") }, 3, 75.f, 68.f, 4, 2, 20.f, 620.f },
-		{ TEXT("doe"), 0.30f, 900.f, 110.f, 900.f, 835.f, 107.f, 309.f, { TEXT("Idle"), TEXT("Look"), TEXT("Eat") }, 3, 75.f, 68.f, 3, 1, 0.f, 0.f },
+		{ TEXT("stag"), 0.33f, 900.f, 110.f, 900.f, 909.f, 117.f, 336.f, { TEXT("Idle"), TEXT("Look"), TEXT("Eat") }, 3, 75.f, 68.f, 4, 2, 20.f, 620.f },
+		{ TEXT("doe"), 0.30f, 900.f, 110.f, 900.f, 833.f, 107.f, 308.f, { TEXT("Idle"), TEXT("Look"), TEXT("Eat") }, 3, 75.f, 68.f, 3, 1, 0.f, 0.f },
 		{ TEXT("wolf"), 1.f, 1500.f, 100.f, 780.f, 665.f, 100.f, 285.f, { TEXT("Idle"), TEXT("Look"), TEXT("Look") }, 3, 57.f, 72.f, 2, 1, 11.f, 260.f },
 		{ TEXT("boar"), 1.f, 650.f, 74.f, 640.f, 560.f, 74.f, 210.f, { TEXT("Idle"), TEXT("Eat"), TEXT("Eat") }, 4, 45.f, 66.f, 5, 1, 17.f, 560.f },
-		{ TEXT("goat"), 0.27f, 1100.f, 90.f, 760.f, 601.f, 77.f, 222.f, { TEXT("Eat"), TEXT("Look"), TEXT("Eat") }, 2, 60.f, 60.f, 3, 2, 0.f, 0.f },
+		{ TEXT("goat"), 0.27f, 1100.f, 90.f, 760.f, 608.f, 78.f, 225.f, { TEXT("Eat"), TEXT("Look"), TEXT("Eat") }, 2, 60.f, 60.f, 3, 2, 0.f, 0.f },
 	};
 	return Defs[int32(Kind)];
 }
@@ -559,7 +559,7 @@ void AWWAnimal::Settle(float Dt, const FWWAnimalDef& D)
 	Lean = FMath::FInterpTo(Lean, FMath::Clamp(FMath::RadiansToDegrees(FMath::Atan(Speed * FMath::DegreesToRadians(Round) / 980.f)) * .4f, -11.f, 11.f), Dt, 6.f);
 	Body->SetRelativeRotation((FRotator(0, 0, Lean).Quaternion() * FRotator(0, Drawn, 0).Quaternion()).Rotator());
 	if ((Act -= Dt) > 0.f) return;
-	const float Size = bFawn ? .55f : 1.f; // short legs: the same step covers less ground
+	const float Size = bFawn ? .60f : 1.f; // short legs: the same step covers less ground. Its own clips go at 64, 185 and 501 cm/s
 	const float Amble = D.Stride * Size, Jog = D.Trot * Size, Dash = D.Gait * Size;
 	UAnimationAsset* Move = Run;
 	if (Trot) // the one it is in is kept a little beyond its bounds, or it would change to and fro. One that bolts gallops from the first leap

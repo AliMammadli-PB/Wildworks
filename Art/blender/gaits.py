@@ -27,7 +27,7 @@ GAITS = dict(
     Trot=dict(seconds=.60, far=1.95, duty=.42, at=(0., .5, .5, 0.), lift=(.125, .155), low=.035),
     Run=dict(seconds=.4667, far=4.10, duty=.20, at=(0., .11, .58, .46), lift=(.21, .25), low=.075))
 
-def sink(a, way, L): return -.028 * L * min(1., max(0., -a) / .55) * np.array([.67 * way, .73, .15])   # as a row, in the head's own frame once it is multiplied by it
+def sink(a, way, L): return -.022 * L * min(1., max(0., -a) / .55) * np.array([.67 * way, .73, .15])   # as a row, in the head's own frame once it is multiplied by it
 
 # --- the file --------------------------------------------------------------------------------------------------------
 class Glb:

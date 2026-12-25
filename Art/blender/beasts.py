@@ -210,7 +210,7 @@ def make(name, w, look=False):
         e = (leaf.query(P)[0] < w.get('leaf', .006)) & (w['earzone'](P) if 'earzone' in w else True) & ears; into = e & opens(P, N)
         if 'earlook' in w:   # the ear's own colours: (P, colour so far, height, breadth, this side is the inner one, it is on the ear)
             d, i = near_ear.query(P); on, into = np.zeros(len(P)), opens(P, N)
-            for k in np.flatnonzero((d < 1.6 * w.get('leaf', .006)) & ears).tolist(): h = ear_skin.find_nearest(P[k].tolist(), .0025 * u); on[k] = h[0] is not None and h[1] @ Vector(N[k].tolist()) > .5; into[k] = skins[h[2]] if h[0] is not None else into[k]   # the skull beside the ear keeps its own colour
+            for k in np.flatnonzero((d < 3.5 * w.get('leaf', .006)) & ears).tolist(): h = ear_skin.find_nearest(P[k].tolist(), .0025 * u); on[k] = h[0] is not None and h[1] @ Vector(N[k].tolist()) > .5; into[k] = skins[h[2]] if h[0] is not None else into[k]   # the skull beside the ear keeps its own colour
             return w['earlook'](P, c, its[i, 0], its[i, 1], into, on)
         c = mix(c, w['inside'], 1. * into); back = .85 * (e & ~into); c = mix(c, w['outside'], back); return w['tip'](P, c, 1. * e) if 'tip' in w else c
     mid, nn = s.V[s.T].mean(1), s.N[s.T].mean(1); base = None if 'groom' in w else pelt.ground(s, paint, A.SIZE, lambda P: bare(P) | (eye.near(P) < 3) | (P[:, 1] < w['fine'])); 

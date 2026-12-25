@@ -111,7 +111,10 @@ no_touch = {'Drill', 'MinerHead', 'MinerAuger', 'MinerWheel', 'PressRam', 'Press
 sms, n = u.get_editor_subsystem(u.StaticMeshEditorSubsystem), 0
 for a in found:
     if kind_of(a) != 'StaticMesh': continue
-    mesh = a.get_asset(); short = mesh.get_name()[3:]; n += 1; belt = short.startswith('Belt'); s = sms.get_nanite_settings(mesh); many = mesh.get_num_triangles(0); want = not belt and many > 3000
+    mesh = a.get_asset(); short = mesh.get_name()[3:]; n += 1; belt = short.startswith('Belt'); s = sms.get_nanite_settings(mesh)
+    if not belt and s.enabled and mesh.get_num_triangles(0) <= 3000: # fresh from the importer it is Nanite already, and what is counted is its small stand-in: the batteries stayed plain
+        s.enabled = False; sms.set_nanite_settings(mesh, s, apply_changes=True)
+    many = mesh.get_num_triangles(0); want = not belt and many > 3000
     if want or s.enabled: # machines are Nanite as before; the bent pieces of a belt are plain ones that grow simpler with distance
         s.enabled = want
         try: s.fallback_target = u.NaniteFallbackTarget.PERCENT_TRIANGLES; s.fallback_percent_triangles = .3 if short in no_touch else 1.

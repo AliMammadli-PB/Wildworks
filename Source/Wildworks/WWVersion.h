@@ -1,2 +1,2 @@
 // Written by Tools/release.ps1.
-#define WW_VERSION TEXT("0.9.3 b8")
+#define WW_VERSION TEXT("0.9.3 b9")

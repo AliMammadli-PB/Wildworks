@@ -64,12 +64,12 @@ def laid(o):  # both sides share nothing; islands by the way they look
     for q in bpy.context.selected_objects: q.select_set(False)
     o.select_set(True); bpy.context.view_layer.objects.active = o; bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.smart_project(angle_limit=1.25, island_margin=.004); bpy.ops.object.mode_set(mode='OBJECT'); o.data.uv_layers[0].name = 'UVMap'
 def places(o): n = len(o.data.vertices); v = np.empty(n * 3); o.data.vertices.foreach_get('co', v); v = v.reshape(-1, 3); return np.stack([-v[:, 1], v[:, 2], v[:, 0]], 1) * 100
-def held(o, parts, soft, firm=None):  # each point follows the bones of the muscles it lies on; firm: from where to where forward the skull takes over, so that the lids stay in their places when the neck turns
+def held(o, parts, soft, firm=None, limb=1.):  # limb: how much narrower than `soft` a leg fades into the trunk and the joints of a foot into each other. each point follows the bones of the muscles it lies on; firm: from where to where forward the skull takes over, so that the lids stay in their places when the neck turns
     P = places(o).astype(np.float32); best = {}
     for q in parts:
         for side in ((1, 'L'), (-1, 'R')) if q['bone'] in SIDES else ((0, ''),):
             Q = P * np.array([1, 1, side[0] or 1], np.float32); b = q['bone'] + ('_' + side[1] if side[1] else ''); d = cone(Q, q['a'], q['ra'], q['b'], q['rb'], q['s']); best[b] = np.minimum(best.get(b, 1e3), d)
-    names = list(best); D = np.stack([best[b] for b in names], 1); W = np.exp(-(D - D.min(1, keepdims=True)) / soft); W[W < .03] = 0; W /= W.sum(1, keepdims=True)
+    names = list(best); D = np.stack([best[b] for b in names], 1); leg = np.array([b[:-2] in SIDES for b in names]); end = np.array([b[:-2] in ('Hand', 'Toe', 'Foot', 'HToe') for b in names]); own = D.argmin(1); width = np.where(end[own][:, None], soft * min(1, limb * .8), np.where((leg[None] & ~leg[own][:, None]), soft * limb, soft)); W = np.exp(-(D - D.min(1, keepdims=True)) / width); W[W < .03] = 0; W /= W.sum(1, keepdims=True)
     order = np.argsort(-W, 1)[:, 4:]; np.put_along_axis(W, order, 0, 1); W /= W.sum(1, keepdims=True)
     if firm and 'Head' in best: k = np.clip((P[:, 0] - firm[0]) / (firm[1] - firm[0]), 0, 1); k = k * k * (3 - 2 * k); W *= 1 - k[:, None]; W[:, names.index('Head')] += k
     for j, b in enumerate(names):
@@ -203,7 +203,7 @@ def make(name, w, look):
         if eye is None:   # the first is the head: the sockets are cut out of it, lids laid over them
             W = np.stack([V[:, 2], -V[:, 0], V[:, 1]], 1) / 100; bvh = pelt.BVHTree.FromPolygons(W.tolist(), F.tolist()); e = dict(w['eye']); eye = pelt.Eye(bvh, world(e.pop('at')), way(e.pop('look')), e.pop('r') / 100, gaze=way(e.pop('gaze')), **e); m = W[F].mean(1); m[:, 0] = np.abs(m[:, 0]); V, F = kept(V, F, ~eye.inside(m)); eye.f0, eye.z0 = -eye.h[1] * 100, eye.h[2] * 100; print('WW eye at', (eye.h * 100).round(1))
         out.append((solid(name + 'Part', V, F, q['faces']), q['share']))
-    body = out[0][0]; [held(o, parts, w['soft'], w['firm']) for o, _ in out]; wet, dry = bpy.data.materials.new('wet'), bpy.data.materials.new('dry')
+    body = out[0][0]; [held(o, parts, w['soft'], w['firm'], w.get('limb', 1.)) for o, _ in out]; wet, dry = bpy.data.materials.new('wet'), bpy.data.materials.new('dry')
     V, F = grown([M('Jaw', a, ra, b, rb, 1.5 * u, (1, .8, 1)) for a, ra, b, rb in w['jaw']], .3 * u, [J['Jaw'][0] - 10 * u, J['JawEnd'][1] - 8 * u, 0], [J['JawEnd'][0] + 6 * u, J['Jaw'][1] + 8 * u, 13 * u]); jaw = solid(name + 'Jaw', V, F, 1600); only(jaw, 'Jaw'); out.append((jaw, 1.6))
     for side in (1, -1): o = eye.lids(side, dry, wet); only(o, 'Head'); out.append((o, 2.2)); e = dict(w['ears']); o = pelt.ear(world(e.pop('root')), way(e.pop('axis')), way(e.pop('face')), e.pop('high') / 100, e.pop('width') / 100, side, e.pop('form'), **{'thick': .0035 * u, **e}); only(o, 'Ear_L' if side > 0 else 'Ear_R'); out.append((o, 1.3))
     for o, share in out: o.data.attributes.new('share', 'FLOAT', 'FACE').data.foreach_set('value', [share] * len(o.data.polygons)); o.data.uv_layers or o.data.uv_layers.new(name='UVMap')
@@ -221,7 +221,7 @@ def make(name, w, look):
         e = leaf.query(P)[0] < w.get('leaf', .006); into = e & opens(P, N); c = mix(c, w['inside'], 1. * into); back = .85 * (e & ~into); c = mix(c, w['outside'], back); return w['tip'](P, c, 1. * e) if 'tip' in w else c
     mid, nn = s.V[s.T].mean(1), s.N[s.T].mean(1); base = None if 'groom' in w else pelt.ground(s, paint, A.SIZE, lambda P: bare(P) | (eye.near(P) < 3) | (P[:, 1] < w['fine'])); 
     if 'groom' in w:   # every hair by itself in a picture of its own size, and the grain of the nose
-        g = dict(w['groom']); n = g.pop('size'); base = pelt.ground(s, paint, n, lambda P: bare(P) | (eye.near(P) < 3) | (w['close'](P) if 'close' in w else False), 7); col, h, deep = pelt.groomed(s, paint, base, bare=lambda P: bare(P) | (eye.edge(P) < .16), length=g.pop('length', w['hair']), flow=w['flow'], **g)
+        g = dict(w['groom']); n = g.pop('size'); base = pelt.ground(s, paint, n, lambda P: bare(P) | (eye.near(P) < 3) | (w['close'](P) if 'close' in w else False), 7); col, h, deep = pelt.groomed(s, paint, base, bare=lambda P: bare(P) | (eye.edge(P) < w.get('lash', .16)), length=g.pop('length', w['hair']), flow=w['flow'], **g)
         if 'naked' in w:   # the bare nose laid over the ends of the hairs, with its grain; naked(P): 0 to 1
             m = pelt.fine(s, lambda P, N: np.repeat(255 * w['naked'](P)[:, None], 3, 1), np.zeros((n, n, 3), np.uint8), w['close'])[..., 0].astype(np.float32) / 255; g = pelt.fine(s, lambda P, N: np.repeat(pelt.leather(P)[:, None], 3, 1), np.full((n, n, 3), 110, np.uint8), w['close'])[..., 0].astype(np.float32); col = np.clip(col * (1 - m[..., None]) + base * m[..., None], 0, 255).astype(np.uint8); h = h * (1 - m) + g * m
         nor = pelt.normals(h, deep)
@@ -236,7 +236,7 @@ def make(name, w, look):
         for i, (a, b, r) in enumerate(w['teeth']): more.append(spike(a, b, r, 'Jaw' if i == 1 else 'Head', side, bone))
         if 'tusk' in w: more.append(tusk(w['tusk'], .85, 'Jaw', side, bone))
         for a, b, r in w['claws']: more.append(spike(a, b, r, ('Toe' if a[0] > 0 else 'HToe') + ('_L' if side > 0 else '_R'), side, claw))
-        for i, (a, b, r) in enumerate(w.get('whiskers', [])): more.append(spike(a, b, r, 'Head', side, (claw, bone)[i % 2], 3))
+        for line in w.get('whiskers', []): more.append(tusk(line, w.get('whisker', .012), 'Head', side, bone, 3))
     if 'pull' in w: J = {k: tuple(float(q[0]) for q in w['pull'](*(np.array([c], float) for c in v), w['joints'])) for k, v in J.items()}
     arm = rig(name, J)
     with bpy.context.temp_override(active_object=body, selected_objects=[body] + more, selected_editable_objects=[body] + more): bpy.ops.object.join()
@@ -254,6 +254,17 @@ def make(name, w, look):
         arm.animation_data.action = bpy.data.actions['Idle']; sc.frame_set(0)
         bpy.ops.export_scene.gltf(filepath=str(OUT / f'{name}.glb'), export_format='GLB', export_image_format='JPEG', export_jpeg_quality=88, export_animations=True, export_animation_mode='ACTIONS', export_force_sampling=True, export_anim_single_armature=True)
     return arm, body
+
+def clay(w, views):  # the bare form in grey, to be laid beside a photograph; views: (round, up, how far, at what) in degrees and metres; pictures to /tmp/animals/clay_<n>.png
+    bpy.ops.wm.read_factory_settings(use_empty=True); S = bpy.context.scene; u = w['unit']; allp = np.array([q[e] for q in w['body'] for e in 'ab'])
+    def plain(name, c, rough): m = bpy.data.materials.new(name); m.use_nodes = True; q = m.node_tree.nodes['Principled BSDF']; q.inputs[0].default_value = (*c, 1); q.inputs['Roughness'].default_value = rough; return m
+    grey, dark = plain('g', (.35, .33, .30), .8), plain('d', (.02, .015, .01), .1); put = lambda V, F: pelt.mesh('m', np.stack([V[:, 2], -V[:, 0], V[:, 1]], 1) / 100, F, mat=grey); way = lambda v: np.array([v[2], -v[0], v[1]], float)
+    put(*grown(w['body'], .55 * u, [allp[:, 0].min() - 20 * u, -1.2 * u, 0], [allp[:, 0].max() + 6 * u, allp[:, 1].max() + 14 * u, 26 * u], w['cuts'])); J = np.array([q[k] for q in w['jaw'] for k in (0, 2)]); put(*grown([M('Jaw', a, ra, b_, rb, 1.5 * u, (1, .8, 1)) for a, ra, b_, rb in w['jaw']], .3 * u, [J[:, 0].min() - 10 * u, J[:, 1].min() - 8 * u, 0], [J[:, 0].max() + 6 * u, J[:, 1].max() + 8 * u, 13 * u]))
+    e = dict(w['eye']); eye = pelt.Eye(pelt.tree(bpy.data.objects['m']), world(e.pop('at')), way(e.pop('look')), e.pop('r') / 100, gaze=way(e.pop('gaze')), **e); print('WW eye', (eye.h * 100).round(1))
+    for side in (1, -1): eye.lids(side, grey, dark); eye.ball(side, dark); e = dict(w['ears']); pelt.ear(world(e.pop('root')), way(e.pop('axis')), way(e.pop('face')), e.pop('high') / 100, e.pop('width') / 100, side, e.pop('form'), **{'thick': .0035 * u, **e}).data.materials.append(grey)
+    s = bpy.data.objects.new('Sun', bpy.data.lights.new('Sun', 'SUN')); S.collection.objects.link(s); s.data.energy = 3; s.data.angle = .1; s.rotation_euler = (.75, .3, .5); wd = bpy.data.worlds.new('W'); S.world = wd; wd.use_nodes = True; wd.node_tree.nodes['Background'].inputs[0].default_value = (.55, .6, .68, 1); wd.node_tree.nodes['Background'].inputs[1].default_value = .8
+    r = S.render; r.engine = 'CYCLES'; S.cycles.samples = 12; S.cycles.use_denoising = True; r.resolution_x, r.resolution_y = 900, 640; S.view_settings.view_transform = 'Standard'; c = bpy.data.objects.new('C', bpy.data.cameras.new('C')); S.collection.objects.link(c); S.camera = c; c.data.lens = 85; c.data.clip_start = .01
+    for k, (az, el, d, t) in enumerate(views): T = Vector(t); a, b_ = np.radians(az), np.radians(el); c.location = T + Vector((sin(a) * cos(b_), -cos(a) * cos(b_), sin(b_))) * d; c.rotation_euler = (T - c.location).to_track_quat('-Z', 'Y').to_euler(); r.filepath = f'/tmp/animals/clay_{k}.png'; bpy.ops.render.render(write_still=True)
 
 if __name__ == '__main__':
     args = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []

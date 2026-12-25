@@ -2,7 +2,7 @@
 They sit on long flat hind feet with a round back, the eye stands high at the side of the head under lids, the ears are cupped leaves.
 Laid out in the centimetres they have in the game and brought at the end to the units WWAnimal.cpp knows them by (.029 of a metre each).
 Clips: Idle, Look (up on the haunches), Eat, Run (a bound of hind feet and fore feet), Die.
-Run: python Art/blender/hare.py [-- look Rabbit Hare]; writes Art/genesis/animals/<Name>.glb."""
+Run: python Art/blender/hare.py [Rabbit] [Hare] [clay]; clay: only the grey form, to /tmp/animals. Writes Art/genesis/animals/<Name>.glb."""
 import sys
 import numpy as np
 from math import sin, pi
@@ -10,45 +10,57 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import beasts as B, animals as A
 from beasts import M, at, ease, mix, noise, step
+import pelt
+rng = np.random.default_rng(23)
 
-def shape(ear, leg=1.):  # ear: how long; leg: the hare stands higher
-    toe = lambda bone, f, z, x, gap, r, l: [M(bone, (f - abs(d) * .3, z, x + d), r, (f + l - abs(d) * .5, z * .72, x + d * 1.15), r * .8, .12) for d in (-gap * 1.5, -gap * .5, gap * .5, gap * 1.5)]
-    return dict(unit=.36, step=.2, scale=100 / 2.9, soft=.9, firm=(12.6, 15.2),
-        joints=dict(Root=(-11, 12.5, 0), Spine=(-5, 14.5, 0), Chest=(4, 13, 0), Neck=(10, 14.5, 0), Head=(13.2, 18.2, 0), HeadEnd=(21.5, 17.4, 0), Jaw=(15, 17, 0), JawEnd=(20, 15.7, 0), Ear=(12.6, 21, 1.4), EarEnd=(11, 21 + ear, 2.8), Tail1=(-18.8, 12.2, 0), Tail2=(-20.6, 13.6, 0), Tail3=(-21.4, 15, 0), TailEnd=(-21.8, 16.4, 0),
-                    Shoulder=(8.2, 13.6, 2.4), Upper=(10.4, 9.2, 3), Fore=(7.2, 7.4, 3.1), Hand=(8.7, 2.3, 2.6), Toe=(9.3, .9, 2.6), ToeEnd=(11.4, .6, 2.6), Thigh=(-12, 11.6, 3), Shank=(-4.4, 7.2, 4.8), Foot=(-14.4, 2.1, 3.9), HToe=(-6, .9, 3.9), HToeEnd=(-2.8, .6, 3.9)),
-        body=[M('Chest', (5.6, 12.2, 0), 4.9, (-2, 13., 0), 6., 1.6, (1, 1, .84)), M('Spine', (-2, 13., 0), 6., (-9, 12.4, 0), 7.1, 2, (1, 1, .86)), M('Root', (-9, 12.4, 0), 7.1, (-14.2, 10.6, 0), 5.9, 2, (1, 1, .9)), M('Chest', (6.4, 10.2, 0), 3.3, (8.8, 13.6, 0), 3.6, 3.4, (1, 1, 1.1)), M('Neck', (8.2, 13.8, 0), 4., (12.6, 17.4, 0), 3.1, 2.2, (1, 1, .88)),
-              # the head: a long oval, bowed from the brow to the nose, full cheeks, the split lip
-              M('Head', (13.4, 18.9, 0), 2.75, (16.6, 18.9, 0), 2.45, 1, (1, 1, .86)), M('Head', (14.2, 17.2, 1.1), 2.2, (17.4, 17., .8), 1.65, 1), M('Head', (16.4, 18.6, 0), 2.3, (19.9, 17.4, 0), 1.55, .9, (1, 1, .92)), M('Head', (16.6, 20., 0), 1.5, (19.6, 18.3, 0), 1.05, 1.4), M('Head', (19.2, 16.7, .62), .95, (20.3, 16.6, .45), .78, .3), M('Head', (20.6, 17.6, 0), .55, (21., 17.45, 0), .42, .3, (1, .85, 1.35)), M('Head', (14.2, 20.4, 1.35), .8, (17.6, 19.9, 1.25), .5, .8),
-              M('Shoulder', (6.8, 13.2, 2.4), 3.3, (8.5, 9.7, 2.8), 2.45, 2.8, (1, 1, .8)), M('Upper', (8.7, 9.2, 2.9), 2.1, (7.5, 6.6, 3.05), 1.65, 2.4, (1, 1, .9)), M('Fore', (7.2, 7.3, 3.1), 1.6, (8.5, 2.6, 2.65), .98, 1., (1, 1, .9)), M('Hand', (8.6, 2.5, 2.6), .95, (9.3, 1.2, 2.6), .92, .5), M('Toe', (9.2, .95, 2.6), .95, (10.4, .8, 2.6), .85, .4, (1, .9, 1.15)),
-              # the haunch is the widest place, the hind foot lies flat from the heel to the toes
-              M('Thigh', (-12.2, 10.2, 3.3), 5.5, (-6.4, 8.2, 4.9), 3.3, 1.8, (1, 1, .72)), M('Shank', (-5, 7.3, 4.9), 2.25, (-13.4, 3., 4.), 1.2, 1.3, (1, 1, .86)), M('Foot', (-14.3, 1.9, 3.9), 1.3, (-7, 1.15, 3.9), 1.2, .6, (1, .86, 1.12)), M('HToe', (-6.6, 1.05, 3.9), 1.22, (-4.4, .9, 3.9), 1.05, .5, (1, .8, 1.15)),
-              M('Tail1', (-18.2, 11.8, 0), 1.2, (-20.6, 13.6, 0), 1.5, .5), M('Tail2', (-20.6, 13.6, 0), 1.5, (-21.4, 15, 0), 1.4, .5), M('Tail3', (-21.4, 15, 0), 1.4, (-21.7, 15.8, 0), .95, .5)] + toe('Toe', 10.2, .85, 2.6, .52, .46, 1.1) + toe('HToe', -4.6, .9, 3.9, .62, .55, 1.5),
-        cuts=[((21.6, 17.35, .42), .12, (20.8, 17.55, .62), .16, .1), ((21.3, 17., .0), .05, (20.4, 15.8, 0), .12, .12), ((14.6, 19.2, 3.), .25, (17., 18.8, 2.7), .2, .7)],
-        eye=dict(at=(16., 19.05, .3), look=(.24, .12, .96), gaze=(.34, .04, .94), r=.80, wide=66, up=47, low=40, tilt=8, reach=1.9, sink=.58), ears=dict(root=(12.9, 20.4, 1.25), axis=(-.24, 1, .23), face=(.66, 0, .75), high=ear, width=3.5, wrap=(150, 62), form=lambda v: (1 - v ** 3.4) ** .6 * (.58 + .42 * sin(pi / 2 * min(1, v / .45))), bend=.004),
-        zones=[dict(f=(11.4, 23), z=(12, 25), step=.1, faces=9000, share=1.8), dict(f=(5.6, 13), z=(-1, 3.2), step=.1, faces=2400, share=1.), dict(f=(-17, -1), z=(-1, 3.4), step=.11, faces=3000, share=1.)], faces=8000,
-        jaw=[((15.2, 16.4, .7), .95, (19.4, 15.9, .2), .62), ((15.2, 16.2, 0), .9, (19.8, 15.9, 0), .66)], lip=((14, 16.7), (21, 16.1)), teeth=[], claws=[((11. - abs(d) * .5, .55, 2.6 + d * 1.15), (11.9 - abs(d) * .5, .18, 2.6 + d * 1.2), .13) for d in (-.78, -.26, .26, .78)] + [((-3.1 - abs(d) * .5, .6, 3.9 + d * 1.15), (-2. - abs(d) * .5, .2, 3.9 + d * 1.2), .15) for d in (-.93, -.31, .31, .93)],
-        whiskers=[((19.6 - .25 * (i % 3), 16.5 + .28 * (i // 3), 1.25), (19.4 + (i % 3) * 1.3 - 2.4, 15.2 + 1.35 * (i // 3) + .3 * (i % 3), 6.4 - .5 * (i % 3)), .036) for i in range(9)] + [((16.2, 20.4, 2.2), (15., 22.6, 4.6), .028), ((16.6, 20.3, 2.1), (16.4, 22.8, 4.2), .028)],
-        fine=-.17, wet=.45, clear=1.45, low=.5, lips=.55, gape=.8, leaf=.0044, liner=1.12, drawn=(700000, .010), swing=.018, hairs=(30, .62, .8, 1.15),
-        bare=lambda P, f, z, x: (np.hypot(np.hypot((f - 21.) / .5, (z - 17.45) / .42), x / .72) < 1) | ((np.abs(x) < .10) & (f > 20.) & (z < 17.2) & (z > 16.1)), where=lambda f, z, x, H: dict(face=(f > 13.4) & (z > 14), leg=((f > 5) & (z < 7.4)) | ((f < 5) & (z < 3.4)), tail=scut(f, z, x), mane=(f > 7) & (z < 16)),
-        iris=dict(inner=(82, 52, 31), outer=(48, 29, 17), pupil=.46, edge=.80), moves=hops,
-        fur=[(4600, 'trunk', .0105, .16, dict(roll=.35)), (1300, 'mane', .010, .15, dict(roll=.4)), (420, 'tail', .011, .45, {}), (1500, 'leg', .0065, .14, dict(steps=1)), (2600, 'face', .0050, .15, dict(steps=1)), (620, 'back', .0050, .10, dict(steps=1, own=.8)), (260, 'into', .0045, .15, dict(steps=1, own=.8))])
-
-def scut(f, z, x): return (np.hypot(np.hypot((f + 20.9) / 2.2, (z - 14.4) / 2.5), x / 1.9) < 1) & (z + f * .55 > 1.7)   # the little tail
+near = lambda f: f if f > 3 else 3 + (f - 3) * .88   # the hind part drawn up under the body, as a rabbit sits
+def shape(ear):  # ear: how long
+    toe = lambda bone, f, z, x, gap, r, l: [M(bone, (f - abs(d) * .3, z, x + d), r, (f + l - abs(d) * .5, z * .72, x + d * 1.12), r * .8, .16) for d in (-gap * 1.5, -gap * .5, gap * .5, gap * 1.5)]
+    w = dict(unit=.36, step=.2, scale=100 / 2.9, soft=1.1, limb=.45, firm=(12.0, 14.6),
+        joints=dict(Root=(-11, 12.5, 0), Spine=(-5, 14.5, 0), Chest=(4, 13, 0), Neck=(9.4, 14.8, 0), Head=(12.6, 18.2, 0), HeadEnd=(20.8, 17.2, 0), Jaw=(14.4, 16.6, 0), JawEnd=(19.2, 15.3, 0), Ear=(12.4, 20.8, 1.4), EarEnd=(11, 20.8 + ear, 2.8), Tail1=(-18.2, 9.6, 0), Tail2=(-19.4, 10.8, 0), Tail3=(-19.5, 12., 0), TailEnd=(-19.2, 13.2, 0),
+                    Shoulder=(7.6, 13.6, 2.6), Upper=(9.8, 9.2, 3.2), Fore=(6.8, 7.2, 3.2), Hand=(8.7, 2.3, 2.6), Toe=(9.3, .9, 2.6), ToeEnd=(11.4, .6, 2.6), Thigh=(-12, 11.2, 3.2), Shank=(-4., 6.6, 5.2), Foot=(-14.4, 2.1, 4.2), HToe=(-6, .9, 4.2), HToeEnd=(-2.8, .6, 4.2)),
+        body=[  # one even arch from the nape to the rump, highest over the hips; a deep soft breast
+              M('Chest', (5.2, 12.2, 0), 5.9, (-2, 12.7, 0), 6.7, 2.4, (1, 1, .84)), M('Spine', (-2, 12.7, 0), 6.7, (-8.6, 12.9, 0), 7.5, 2.4, (1, 1, .90)), M('Root', (-8.6, 12.9, 0), 7.5, (-14.4, 9.8, 0), 6.4, 2.4, (1, 1, .98)), M('Chest', (6., 10.6, 0), 4.2, (8.6, 13.8, 0), 4.3, 3.4, (1, 1, 1.)), M('Chest', (8.4, 15.6, 0), 3.5, (-1, 15.4, 0), 4.6, 3, (1, 1, .9)), M('Neck', (6.8, 14.2, 0), 5., (12., 17.6, 0), 3.8, 2.6, (1, 1, .90)),
+              # the head: short and deep, bowed from the brow down to a blunt nose, full cheeks, the split lip
+              M('Head', (13., 18.7, 0), 3.0, (15.9, 18.7, 0), 2.7, 1, (1, 1, .86)), M('Head', (13.8, 16.9, 1.3), 2.5, (16.8, 16.6, 1.0), 1.95, 1.2), M('Head', (15.9, 18.3, 0), 2.6, (18.9, 17.0, 0), 1.85, 1.2, (1, 1, .86)), M('Head', (16., 19.8, 0), 1.7, (18.7, 18.0, 0), 1.25, 1.4), M('Head', (18.4, 16.2, .68), 1.0, (19.6, 16.2, .5), .88, .4), M('Head', (19.7, 17.1, 0), .72, (20.2, 16.95, 0), .55, .4, (1, .85, 1.3)), M('Head', (13.9, 20.0, 1.5), .8, (16.8, 19.9, 1.4), .55, 1.),
+              M('Shoulder', (6.2, 13., 2.6), 3.7, (8.0, 9.6, 3.), 2.8, 2.8, (1, 1, .8)), M('Upper', (8.2, 9.2, 3.1), 2.4, (7.2, 6.6, 3.1), 1.85, 2.4, (1, 1, .9)), M('Fore', (7., 7.2, 3.15), 1.75, (8.5, 2.6, 2.65), 1.0, 1.2, (1, 1, .9)), M('Hand', (8.6, 2.5, 2.6), .98, (9.3, 1.2, 2.6), .95, .5), M('Toe', (9.2, .95, 2.6), .95, (10.4, .8, 2.6), .85, .4, (1, .9, 1.15)),
+              # the haunch is the widest place, big and round down to the foot; the hind foot lies flat from the heel to the toes
+              M('Thigh', (-12.4, 9.8, 3.5), 5.9, (-6.6, 7.8, 4.9), 4.3, 2.2, (1, 1, .76)), M('Thigh', (-13, 6.8, 4.2), 3.8, (-6.4, 5.4, 5.0), 3., 2, (1, 1, .8)), M('Shank', (-5, 6., 5.1), 2.3, (-13.4, 3.2, 4.3), 1.9, 1.3, (1, 1, .86)), M('Foot', (-14.3, 1.9, 4.2), 1.45, (-7, 1.15, 4.2), 1.3, .6, (1, .86, 1.12)), M('HToe', (-6.6, 1.05, 4.2), 1.3, (-4.4, .9, 4.2), 1.1, .5, (1, .8, 1.15)),
+              M('Tail1', (-17.8, 9.4, 0), 1.2, (-19.3, 10.8, 0), 1.5, .5), M('Tail2', (-19.3, 10.8, 0), 1.5, (-19.4, 12., 0), 1.4, .5), M('Tail3', (-19.4, 12., 0), 1.4, (-19.1, 12.8, 0), .95, .5)] + toe('Toe', 10.2, .85, 2.6, .52, .46, 1.1) + toe('HToe', -4.6, .9, 4.2, .62, .56, 1.5),
+        cuts=[((20.7, 16.75, .30), .10, (20.0, 17.2, .74), .15, .1), ((20.6, 16.6, .0), .05, (19.7, 15.2, 0), .12, .12)],
+        eye=dict(at=(15.2, 18.9, .3), look=(.26, .10, .96), gaze=(.36, .02, .93), r=.86, wide=62, up=46, low=40, tilt=10, reach=1.9, sink=.62), ears=dict(root=(12.5, 20.2, 1.35), axis=(-.20, 1, .20), face=(.62, 0, .78), high=ear, width=3.7, wrap=(160, 66), thick=.0021, n=19, m=22, form=lambda v: (1 - v ** 3.) ** .55 * (.50 + .50 * sin(pi / 2 * min(1, v / .55))), bend=.004),
+        zones=[dict(f=(11., 23), z=(12, 25), step=.1, faces=9000, share=2.2), dict(f=(5.6, 13), z=(-1, 3.2), step=.1, faces=2400, share=1.), dict(f=(-17, -.4), z=(-1, 3.4), step=.11, faces=3000, share=1.)], faces=8000,
+        jaw=[((14.6, 15.9, .7), 1.1, (18.6, 15.3, .2), .72), ((14.6, 15.7, 0), 1.0, (19.0, 15.3, 0), .72)], lip=((13.4, 15.6), (20.2, 15.5)), teeth=[], claws=[((11. - abs(d) * .5, .55, 2.6 + d * 1.12), (11.8 - abs(d) * .5, .18, 2.6 + d * 1.18), .11) for d in (-.78, -.26, .26, .78)] + [((-3.1 - abs(d) * .5, .6, 4.2 + d * 1.12), (-2.1 - abs(d) * .5, .2, 4.2 + d * 1.18), .13) for d in (-.93, -.31, .31, .93)],
+        whiskers=[[(18.9 - .3 * (i % 4), 16.3 + .27 * (i // 4), 1.45), (18.7 + (i % 4) * .5 - .9, 16.3 + .55 * (i // 4), 3.4), (18.2 + (i % 4) * 1.2 - 2.6, 15.6 + .75 * (i // 4) - .25 * (i % 2), 5.4 - .3 * (i % 3)), (17.4 + (i % 4) * 1.6 - 3.8, 14.0 + 1.0 * (i // 4), 6.8 - .4 * (i % 3))] for i in range(12)] + [[(15.8, 20.3, 2.1), (15.4, 21.4, 3.), (14.6, 22.2, 4.2)], [(16.3, 20.2, 2.), (16.2, 21.4, 2.8), (15.8, 22.4, 3.8)]],
+        almond=dict(wide=.05, fade=.09, duct=.3, tail=0), gum=(70, 44, 40), lash=.34, wet=.55, clear=1.9, low=.5, lips=.55, gape=.8, leaf=.0030, swing=.018, hairs=(120, .82, 1., .9), furs=type('Coney', (pelt.Banded,), dict(black=(66, 54, 42))),
+        groom=dict(size=2048, hairs=700000, length=lambda P: np.minimum(length(P), .011) * .9, tip=lambda P: ticked(P) * .45, black=(74, 60, 46), deep=.018), close=lambda P: slit(P) < 2.4, naked=lambda P: np.clip((1.05 - slit(P)) / .25, 0, 1),
+        bare=lambda P, f, z, x: slit(P) < .9, where=lambda f, z, x, H: (lambda head: dict(face=head, cheek=head & (H > .0062) & (f < 17.4), leg=((f > 4.6) & (z < 7.4)) | ((f < 4.6) & (z < 3.2)), tail=scut(f, z, x), mane=(f > 6.4) & (z < 16)))((f > 12.2) & (z > 14.4 + .5 * (f - 13))),
+        iris=dict(size=512, inner=(116, 66, 38), outer=(72, 40, 24), pupil=.36, edge=.76, white=(36, 24, 18), shade=.4), moves=hops,
+        fur=[(9000, 'trunk', .0056, .12, dict(steps=1, roll=.25, row=ticks, vary=.03)), (3600, 'mane', .0054, .13, dict(steps=1, roll=.3, row=ticks, vary=.03)), (560, 'tail', .0070, .30, dict(row=3, vary=.03)), (1900, 'leg', .0040, .10, dict(steps=1, row=3, vary=.03)), (4200, 'cheek', .0040, .13, dict(steps=1, row=3, vary=.03)), (240, 'into', .0024, .06, dict(steps=1, own=.4, row=3, flow=rimward, length=lambda P: .0072 * np.clip((25.6 - at(P)[1]) / 2.5, .12, 1)))])
+    draw = lambda p: (near(p[0]), *p[1:]); w['joints'] = {k: draw(v) for k, v in w['joints'].items()}; w['claws'] = [(draw(a), draw(b), r) for a, b, r in w['claws']]
+    for q in w['body']: q['a'], q['b'] = draw(q['a']), draw(q['b'])
+    return w
+def slit(P): f, z, x = at(P); t = ((x - .26) / .40).clip(0, 1); return np.where(f > 18.9, np.minimum(np.hypot(x - .26 - .40 * t, z - 16.78 - .30 * t) / .12, np.hypot(x / .035, np.maximum(0, np.abs(z - 16.1) - .55) / .1)), 9)   # the slits of the nostrils and the split under them: below 1
+def ticked(P): f, z, x = at(P); n1, n2 = noise(P, .05, 41), noise(P, .014, 42); back = np.clip((z + .8 * n1 - 11) / 6, 0, 1) * (f < 13); return np.clip(.10 + .55 * back + .35 * np.clip((f - 12.6) / 1.5, 0, 1) * np.clip((z - 18.6) / 1.2, 0, 1) + .12 * n2, 0, 1) * (z > 5)   # how many hairs have dark tips
+def ticks(P, N): d = ticked(P); q = rng.random(len(P)); return np.where(q < d * .5, 2, np.where(q < d * 1.3, 1, 0))
+def rimward(P, N): f, z, x = at(P); s = np.sign(P[:, 0]); return B.unit(np.stack([s * .35 + 0 * f, .1 + 0 * f, 1. + 0 * f], 1))
+def scut(f, z, x): return (np.hypot(np.hypot((f + 16.7) / 2., (z - 11.2) / 2.4), x / 1.9) < 1) & (f < -15.2)   # the little tail
 def length(P):
-    f, z, x = at(P); r = np.full(len(P), .018); r = np.where(scut(f, z, x), .020, r); leg = np.maximum(np.clip((7.6 - z) / 2, 0, 1) * (f > 5), np.clip((4 - z) / 1.2, 0, 1) * (f < 5)); r = r * (1 - leg) + .007 * leg; r = r * (1 - .5 * np.clip((11.5 - z) / 3, 0, 1) * (f > 5)); face = np.clip((f - 12.8) / 2, 0, 1) * (z > 14); r = r * (1 - face) + np.clip(.011 - (f - 15) * .0011, .0035, .011) * face; return np.where(z > 21.8, .0045, r)
+    f, z, x = at(P); k = lambda t: np.clip(t, 0, 1); r = np.full(len(P), .017); r = np.where(scut(f, z, x), .015, r); leg = np.maximum(k((8. - z) / 4) * (f > 4.6), k((3.8 - z) / 1.6) * (f < 4.6)); r = r * (1 - leg) + .006 * leg
+    face = k((f - 10.6) / 3.4) * k((z - 12.8) / 2.4); head = .0056 + .0100 * k((16.8 - f) / 4) * k((19.6 - z) / 2) + .004 * k((15.4 - f) / 3); r = r * (1 - face) + head * face; r = r * (1 - k((f - 15.5) / 2) * .45); return np.where(z > 21.9, .0036, r)
 def flow(P, N):
     f, z, x = at(P); s = np.sign(P[:, 0]); n = len(P); k = lambda t: np.clip(t, 0, 1)[:, None]; d = np.stack([s * .12, np.full(n, .95), np.full(n, -.38)], 1)
-    leg = np.maximum(k((8 - z) / 2) * (f > 5)[:, None], k((4.4 - z) / 1.4) * (f < 5)[:, None]); d = d * (1 - leg) + np.array([0, .25, -1.]) * leg; foot = ((z < 2.6) & (f < 5) & (f > -14))[:, None]; d = np.where(foot, np.array([0, -1., -.1]), d); breast = k((f - 7.5) / 2) * k((16 - z) / 2); d = d * (1 - breast) + np.array([0, .3, -1.]) * breast; tail = scut(f, z, x)[:, None]; d = np.where(tail, np.array([0, .55, .75]), d)
-    top = k((f - 12.6) / 2) * k((z - 17.4) / 1.2); d = d * (1 - top) + np.stack([s * .15, np.full(n, .95), np.full(n, .22)], 1) * top; return np.where((z > 21.6)[:, None], np.stack([s * .23, np.full(n, .24), np.ones(n)], 1), d)
-def summer(P, N):  # grey-brown with dark ticks, rust at the nape, pale rings about the eyes, white below
-    f, z, x = at(P); n1, n2, n3 = noise(P, .07, 1), noise(P, .02, 2), noise(P * [1, .4, 1], .0055, 3); w = .5 * n1 + .3 * n2
-    c = np.tile(np.array([138, 116, 90.]), (len(P), 1)); c = mix(c, (98, 79, 60), (z + w - 13.6) / 3 * (f < 13)); c = mix(c, (66, 54, 43), np.clip(n3 * .6 - .12, 0, .26) * (z > 8)); c = mix(c, (158, 132, 100), np.clip(-n3 * 1.1 - .3, 0, .45)); c = mix(c, (146, 104, 68), np.clip(1.5 - np.hypot(f - 9.6, z - 17.6) / 2.2, 0, 1) * .65); c = mix(c, (150, 127, 100), np.clip((f - 6.5) / 3, 0, 1) * np.clip((15.5 - z) / 3, 0, 1) * .75)
-    c = mix(c, (150, 122, 90), np.clip((8 - z) / 3, 0, 1) * .8); belly = np.clip((8.2 - z + w) / 1.6, 0, 1) * np.clip((z - 5.6) / 1.2, 0, 1) * np.clip((4.4 - x) / 1.4, 0, 1) * np.clip((9 - f) / 2, 0, 1); c = mix(c, (222, 212, 196), belly); c = mix(c, (190, 168, 138), np.clip((2.4 - x) / .6, 0, 1) * (z < 7) * (f > 5)); c = mix(c, (176, 150, 116), np.clip((2.2 - z) / 1, 0, 1))
-    face = np.clip((f - 13) / 1.2, 0, 1) * (z > 14); c = mix(c, (134, 113, 89), face); c = mix(c, (108, 90, 70), face * np.clip((z - 19.4 + w) / 1, 0, 1) * .7); c = mix(c, (212, 200, 182), face * np.clip((16.7 - z + .4 * n2) / 1.1, 0, 1)); c = mix(c, (196, 180, 154), np.clip(1.5 - np.hypot(f - 16.3, (z - 19.2) * 1.05) / 1.35, 0, 1) * (x > 1.6) * .85); c = mix(c, (190, 172, 146), np.clip((f - 19.3) / .7, 0, 1) * np.clip((17.6 - z) / .6, 0, 1))
-    tail = scut(f, z, x); c = mix(c, (232, 226, 214), 1. * tail); c = mix(c, (74, 60, 48), 1. * tail * (N[:, 1] < -.1)); return nose(P, c)
-def nose(P, c): f, z, x = at(P); c = mix(c, (134, 92, 82), (1.12 - np.hypot(np.hypot((f - 21.) / .5, (z - 17.45) / .42), x / .72)) / .12); return mix(c, (88, 58, 52), np.clip((.12 - x) / .05, 0, 1) * (f > 20.) * (z < 17.1) * (z > 16.1))
-def winter(P, N):  # white with a breath of grey and cream, the ears tipped black
-    f, z, x = at(P); n1, n2, n3 = noise(P, .08, 4), noise(P, .02, 5), noise(P * [1, .4, 1], .01, 6); c = np.tile(np.array([228, 224, 216.]), (len(P), 1)); c = mix(c, (198, 188, 172), np.clip(.25 + .3 * n1 + .1 * n3, 0, .5) * np.clip((z - 9) / 5, 0, 1)); c = mix(c, (176, 160, 138), np.clip((f - 13) / 1.5, 0, 1) * np.clip((z - 18.6 + .4 * n2) / 1.2, 0, 1) * .55); c = mix(c, (214, 200, 178), np.clip((2.4 - z) / 1.5, 0, 1) * .6); return nose(P, c)
+    leg = np.maximum(k((8 - z) / 2) * (f > 4.6)[:, None], k((4. - z) / 1.4) * (f < 4.6)[:, None]); d = d * (1 - leg) + np.array([0, .25, -1.]) * leg; foot = ((z < 2.4) & (f < 4.6) & (f > -11.6))[:, None]; d = np.where(foot, np.array([0, -1., -.1]), d); breast = k((f - 6.5) / 2) * k((16 - z) / 2); d = d * (1 - breast) + np.array([0, .3, -1.]) * breast; tail = scut(f, z, x)[:, None]; d = np.where(tail, np.array([0, .22, .95]), d)
+    top = k((f - 12.2) / 2) * k((z - 17.2) / 1.2); d = d * (1 - top) + np.stack([s * .15, np.full(n, .95), np.full(n, .22)], 1) * top; d = np.where((z > 21.6)[:, None], np.stack([s * .23, np.full(n, .24), np.ones(n)], 1), d); a = .20 * noise(P, .03, 51) + .14 * noise(P, .010, 52); d = B.unit(d - N * (d * N).sum(1, keepdims=True)); return d * np.cos(a)[:, None] + np.cross(N, d) * np.sin(a)[:, None]
+def summer(P, N):  # sandy, greyer over the back, with fine dark ticks; a soft rust at the nape, pale rings about the eyes, white below
+    f, z, x = at(P); k = lambda t: np.clip(t, 0, 1); n1, n2, n3 = noise(P, .05, 1), noise(P, .016, 2), noise(P * [1, .4, 1], .0055, 3); w = .7 * n1 + .35 * n2
+    c = np.tile(np.array([176, 151, 117.]), (len(P), 1)); c = mix(c, (138, 117, 88), k((z + w - 11.5) / 5) * (f < 12.5) * .9); c = mix(c, (118, 98, 74), k((z + w - 16.2) / 2.5) * (f < 11) * .5); c = c * (1 + .08 * n3 + .05 * n2)[:, None]; c = mix(c, (176, 130, 86), k(1.6 - np.hypot(np.hypot(f - 10.2, z - 19.2) / 2.0, x / 2.)) * .45)
+    c = mix(c, (150, 122, 86), k((f - 5.5) / 3) * k((15.5 - z) / 3) * k((z - 6) / 3) * .55); c = mix(c, (182, 152, 112), k((7.5 - z) / 3) * .7); belly = k((7.4 - z + w) / 2) * k((z - 2.6) / 1.2) * k((4.2 - x) / 1.6) * k((6 - f) / 2); c = mix(c, (226, 217, 202), belly); c = mix(c, (204, 186, 158), k((2.5 - x) / .8) * (z < 7) * (f > 4.6) * .8); c = mix(c, (190, 166, 132), k((2.2 - z) / 1) * .6)
+    face = k((f - 12.4) / 1.4) * k((z - 13.8) / 1); c = mix(c, (170, 143, 110), face); c = mix(c, (150, 126, 97), face * k((z - 18.8 + w) / 1.4) * .7); c = mix(c, (208, 194, 168), face * k((15.9 - z + .3 * n2) / 1.1)); ring = np.hypot(f - 15.7, z - 19.05); c = mix(c, (214, 198, 172), k((1.75 - ring) / .6) * k(x - 1.4) * .7); c = mix(c, (184, 160, 124), k((f - 18.) / 1.2) * .5); c = c * (1 + .10 * n3 * face)[:, None]
+    tail = 1. * scut(f, z, x); c = mix(c, (234, 229, 218), tail); c = mix(c, (92, 76, 58), tail * k(-N[:, 1] * 3)); return nose(P, c)
+def nose(P, c): return mix(c, (70, 48, 42), np.clip((1.15 - slit(P)) / .4, 0, 1))
+def winter(P, N):  # white with the faintest cream
+    f, z, x = at(P); k = lambda t: np.clip(t, 0, 1); n1, n2 = noise(P, .06, 4), noise(P, .018, 5); c = np.tile(np.array([232, 229, 222.]), (len(P), 1)); c = mix(c, (222, 214, 200), k(.35 + .35 * n1 + .15 * n2) * k((z - 6) / 6)); c = mix(c, (212, 200, 180), k((f - 13) / 2) * k((z - 18.4 + .4 * n2) / 1.6) * .6); c = mix(c, (216, 204, 184), k((2.4 - z) / 1.5) * .5); return nose(P, c)
 
 def hops(m):
     S = lambda t, k=1, p=0.: sin(2 * pi * (k * t + p)); half = 4.7; z = m.J['Root'][1]; H = (0, 0, 0)
@@ -64,11 +76,12 @@ def hops(m):
         k = ease(t, (0, 0), (.62, 1)); q = ease(t, (0, 0), (.3, 1)); leg = lambda i: (lambda u: [-.1 * k, .4 * u * k + .4 * q * (1 - k), -.35 * u * k, -.4 * k, -.4 * k, -.35 * u * k, .45 * k, .5 * u * k, -.3 * k])(.6 + .4 * i); return dict(move=(1.5 * k, -(z - half) * ease(t, (0, 0), (.25, .1), (.6, 1)) + .4 * sin(pi * min(1, max(0, (t - .62) / .2)))), roll=1.5 * ease(t, (0, 0), (.12, .1), (.6, 1)), spine=.18 * k, neck=-.1 * k, head=.25 * k, jaw=.10 * k, ears=-.5 * k, limp=[leg(0), leg(1)])
     m.clip('Die', .9, die)
 
-def tip(P, c, ear): return mix(c, (22, 19, 18), np.clip((at(P)[1] - 28.1) / .6, 0, 1) * ear)   # black on both sides of both ears
-RABBIT = shape(8.6); RABBIT.update(coat=summer, hair=length, flow=flow, inside=(178, 148, 130), outside=(122, 102, 80))
-HARE = shape(11.2); HARE.update(coat=winter, hair=lambda P: length(P) * 1.15, flow=flow, inside=(222, 200, 186), outside=(206, 194, 178), tip=tip)
+def hollow(P, c, e, skin):  # the bare skin deep in the ear, fur towards its rim
+    f, z, x = at(P); return mix(c, skin, e * np.clip(1.5 - np.abs(x - 2.0 - (z - 20.6) * .19) / .75, 0, 1) * (N_ear(P)))
+def N_ear(P): z = at(P)[1]; return np.clip((z - 21.2) / 1., 0, 1) * np.clip((27.6 - z) / 1.5, 0, 1)
+RABBIT = shape(7.8); RABBIT.update(coat=summer, hair=length, flow=flow, inside=(170, 142, 116), outside=(152, 128, 98), tip=lambda P, c, e: mix(hollow(P, c, e, (150, 108, 90)), (84, 68, 54), np.clip((at(P)[1] - 27.) / .8, 0, 1) * e * .7))
+HARE = shape(9.4); HARE.update(coat=winter, hair=lambda P: length(P) * 1.1, flow=flow, inside=(226, 208, 194), outside=(224, 217, 206), tip=lambda P, c, e: mix(hollow(P, c, e, (206, 168, 154)), (26, 23, 21), np.clip((at(P)[1] - 27.7) / .7, 0, 1) * e), hairs=(120, .93, 1., .9), furs=pelt.Banded)   # black on both sides of both ears
+HARE['groom'] = dict(HARE['groom'], tip=None, root=.87, deep=.013); HARE['fur'] = [(*q[:4], {**q[4], 'row': 3 if q[1] in ('leg', 'cheek', 'into') else 0}) for q in HARE['fur']]
 if __name__ == '__main__':
-    args = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
-    for n in [a for a in args if a in ('Rabbit', 'Hare')] or ('Rabbit', 'Hare'):
-        arm, o = B.make(n, dict(Rabbit=RABBIT, Hare=HARE)[n], 'look' in args)
-        if 'look' in args: A.shot(arm, o, f'/tmp/animals/{n}.png'); A.shot(arm, o, f'/tmp/animals/{n}_run.png', 'Run', 5, view=(1, -.35, .12))
+    if 'clay' in sys.argv: B.clay(RABBIT, ((90, 2, 1.15, (0, 0, .13)), (38, 10, 1.15, (0, 0, .13)), (150, 20, 1.15, (0, 0, .12)), (90, 3, .42, (0, -.155, .19)), (35, 6, .42, (0, -.155, .19)), (0, 4, .5, (0, -.15, .18)))); sys.exit()
+    for n in [a for a in sys.argv if a in ('Rabbit', 'Hare')] or ('Rabbit', 'Hare'): B.make(n, dict(Rabbit=RABBIT, Hare=HARE)[n], 'look' in sys.argv)

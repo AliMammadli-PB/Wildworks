@@ -8,7 +8,7 @@ from pathlib import Path
 art, belts, works = Path(__file__).resolve().parents[1] / 'Art/genesis', '/Game/Genesis/Belts', '/Game/Genesis/Works'
 lib, tools, eal, P = u.MaterialEditingLibrary, u.AssetToolsHelpers.get_asset_tools(), u.EditorAssetLibrary, u.MaterialProperty
 files = [(art / 'belts/Belts.glb', '/Game/Genesis')] + [(f, works) for f in sorted((art / 'works').glob('GX_*.glb'))]
-for f, _ in files: assert f.stat().st_size > 1e4, f'{f.name} is only a pointer: git lfs pull'
+for f, _ in files: assert f.stat().st_size > 1e3, f'{f.name} is only a pointer: git lfs pull'
 def bring(f, where):
     t = u.AssetImportTask(); t.filename, t.destination_path = str(f), where
     t.automated = t.replace_existing = t.save = True; tools.import_asset_tasks([t])

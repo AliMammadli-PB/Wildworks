@@ -11,12 +11,13 @@ from power import *
 pieces.clear()
 
 BX, BY, LOW, TOP, FACE = 165., 110., 16., 222., 210.
-wall, frame_, dark, mark = (lambda: rusty('Hold', (112, 142, 124), .13, 2048, .5, .35)), (lambda: rusty('HoldFrame', (70, 74, 74), .13, 1024, .5, .35)), (lambda: once('holddark', lambda: flat('HoldDark', (.018, .018, .018), .85))), (lambda: rusty('HoldMark', (214, 208, 190), .16, 1024, .55))
-worn = lambda: rusty('HoldMotor', (104, 112, 116), .05, 512, .3, .25)   # the motors: painted, a little rubbed
+wall, frame_, dark, mark = (lambda: rusty('Hold', (42, 44, 47), -.8, 2048, .34, .20)), (lambda: rusty('HoldFrame', (72, 75, 79), -.8, 1024, .36, .22)), (lambda: once('holddark', lambda: flat('HoldDark', (.018, .018, .018), .85))), (lambda: rusty('HoldMark', (150, 152, 154), -.6, 1024, .55))
+worn = lambda: rusty('HoldMotor', (66, 68, 72), -.8, 512, .3, .2)   # the motors: painted, a little rubbed
+bare, grey = (lambda: rusty('HoldBare', (58, 60, 64), -.8, 1024, .34, .2)), (lambda: rusty('HoldZinc', (140, 144, 146), -.8, 1024, .40, .15))   # as on the machines: dark steel and zinc, no rust
 glass = lambda: once('holdlamp', lambda: flat('HoldLamp', (.86, .27, .015), .16))
 rubber = lambda: once('holdrubber', lambda: flat('HoldRubber', (.020, .020, .021), .8))
-orange = lambda: rusty('HoldOut', (212, 104, 30), .12, 1024)
-blue = lambda: rusty('HoldIn', (44, 100, 152), .2, 1024, .55, .45)
+orange = lambda: rusty('HoldOut', (212, 104, 30), -.6, 1024)
+blue = lambda: rusty('HoldIn', (44, 100, 152), -.6, 1024, .45, .25)
 def soften(o, r): # two cuts to an edge are enough here
     m = o.modifiers.new('b', 'BEVEL'); m.width = r * .01; m.segments = 2; m.limit_method = 'NONE'; bpy.context.view_layer.objects.active = o; bpy.ops.object.modifier_apply(modifier='b'); o.data.polygons.foreach_set('use_smooth', [True] * len(o.data.polygons)); o.modifiers.new('n', 'WEIGHTED_NORMAL'); bpy.ops.object.modifier_apply(modifier='n'); return o
 def bar(at, size, mat, r=1.2, turn=(0, 0, 0)): return soften(box(at, size, mat, turn), r)

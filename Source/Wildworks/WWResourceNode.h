@@ -117,6 +117,7 @@ private:
 	int32 Left() const;
 	FWWCut& NewCut(FVector Place);
 	bool MeasureCut(FWWCut& Cut, float Reach = 3.5f);
+	void TrueTrunk();
 	bool Seek(FWWCut& Cut) const;
 	bool Lies(const FWWCut& Cut) const;
 public:
@@ -138,6 +139,7 @@ private:
 	void Rain(FVector At, float Wide, int32 Count, float Loud);
 
 	UPROPERTY() TObjectPtr<UStaticMesh> FullMesh;
+	UPROPERTY() TObjectPtr<UStaticMeshComponent> Exact; // the scanned trunk, only for the rays of MeasureCut
 	UPROPERTY() TArray<TObjectPtr<USoundBase>> HitSounds;
 	UPROPERTY() TArray<TObjectPtr<USoundBase>> FallSounds;
 	UPROPERTY() TArray<TObjectPtr<USoundBase>> BarkSounds;

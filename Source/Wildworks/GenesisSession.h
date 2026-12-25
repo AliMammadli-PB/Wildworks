@@ -398,7 +398,7 @@ public:
 	void ColdShow(const FString& What);
 	FString Why(const FGXUnit& U) const;
 	float Soaked=0,ColdLook=0,BreathIn=2; // how wet the clothes are; until the fires near by are looked for again; until the next breath is seen
-	bool bByFire=false,bByLamp=false,bHearth=false;
+	bool bByFire=false,bByLamp=false,bHearth=false,bCampNear=false; // the last: a burning campfire within seven metres, where wounds heal faster
 	FVector HearthAt=FVector::ZeroVector; // the open fire within reach of the hands
 	float SoakShown=0; // what the clothes were last told
 	float Swum=0,SwimBeat=0; // how far the hands are given to swimming; where in the stroke they are, 0 to 1

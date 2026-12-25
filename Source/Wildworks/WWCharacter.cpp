@@ -501,7 +501,7 @@ void AWWCharacter::Tick(float Dt)
 {
 	Super::Tick(Dt);
 	HurtShow = FMath::Max(0.f, HurtShow - Dt / 1.1f);
-	if (HasAuthority() && (SinceHurt += Dt) > 5.f) Health = FMath::Min(100.f, Health + 6.f * Heal * Dt);
+	if (HasAuthority() && (SinceHurt += Dt) > HealAfter) Health = FMath::Min(100.f, Health + HealEach * Heal * Dt);
 	if (UAnimSingleNodeInstance* Legs = GetMesh()->GetSingleNodeInstance())
 		Legs->SetBlendSpacePosition(FVector(GetVelocity().Size2D(), 0, 0));
 	if (!IsLocallyControlled()) return;

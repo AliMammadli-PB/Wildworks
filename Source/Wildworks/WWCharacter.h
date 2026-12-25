@@ -68,6 +68,7 @@ public:
 	void StartSlide();
 	/** How well a wound mends: the Genesis session lowers it with hunger. */
 	float Heal = 1.f;
+	float HealAfter = 5.f, HealEach = 6.f; // seconds after the last blow, and points a second (UGenesisSession::WildTick)
 	/** Takes health away. True when that was the last of it. */
 	bool Hurt(float Points, FVector Push = FVector::ZeroVector, FVector From = FVector::ZeroVector, FName By = NAME_None);
 	/** The player's own voice. Not oftener than twice a second. */

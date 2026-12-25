@@ -31,12 +31,13 @@ void UGenesisSession::ColdTick(float Dt)
 	const int32 On=GroundAt(Me);
 	if ((ColdLook-=Dt)<=0)
 	{
-		ColdLook=.5f;bByFire=bByLamp=bHearth=false;
+		ColdLook=.5f;bByFire=bByLamp=bHearth=bCampNear=false;
 		double Near=270.*270;
 		for (const auto& U:S->Units)
 		{
 			bByLamp|=U.Live&&(U.Kind=="Campfire"||U.Kind=="Lamp"||U.Kind=="Kiln")&&FVector::DistSquared(U.Pos,Me)<1400.*1400;
 			bByFire|=U.Live&&(U.Kind=="Campfire"||U.Kind=="Kiln"||U.Kind=="Smelter"||U.Kind=="CoalGen"||U.Kind=="Bio")&&FVector::DistSquared(U.Pos,Me)<480.*480;
+			bCampNear|=U.Live&&U.Kind=="Campfire"&&FVector::DistSquared(U.Pos,Me)<700.*700;
 			if (const double Far=FVector::DistSquared2D(U.Pos,Me);U.Live&&U.Kind=="Campfire"&&Far<Near&&FMath::Abs(U.Pos.Z-Me.Z)<200) {Near=Far;bHearth=true;HearthAt=U.Pos;}
 		}
 	}

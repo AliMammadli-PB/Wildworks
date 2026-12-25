@@ -1217,6 +1217,12 @@ public:
 	void Shed(FVector From,float Wide,int32 Count,FLinearColor Tint,int32 Sort1);
 	void ShedTick(float Dt);
 	static bool CrownOf(const FString& Tree,FLinearColor& Tint,int32& Sort1);
+	// GenesisVanish.cpp: what is taken down comes apart in half a second, what is built lights up from the foot to the top
+	void Vanish(int32 Which); // just before the unit is erased: takes its actors over, so that the one who erases it finds none
+	void VanishLink(int32 Which); // the same for a belt, a pipe or a wire, before DropLink
+	void Appear(int32 Which); // just after a unit was built
+	bool Dissolve(TArrayView<AActor* const> Parts,bool bWood);
+	FVector FlueOf(const FGXUnit& U) const; // GenesisTorch.cpp: where the smoke of this kiln comes out
 	void Clatter(const TCHAR* Prefix,int32 Count,const TCHAR* Instead,int32 Others,FVector Spot1,float Loud,float High,bool bFar);
 	void RestTick(float Dt);
 	UPROPERTY() TObjectPtr<UAudioComponent> RestVoice;

@@ -569,6 +569,23 @@ std::string FBoard::Spoken(FMove M) const
 	return Out;
 }
 void FGame::Do(FMove M) {Told.push_back(Now.Spoken(M));Seen.push_back(Now.Key);Now.Do(M);}
+std::string FGame::Pgn(const std::string& White,const std::string& Black,const std::string& Day,const std::string& Result) const
+{
+	std::string Out;
+	const auto Head=[&Out](const char* Name,const std::string& Is){Out+=std::string("[")+Name+" \""+Is+"\"]\n";};
+	Head("Event","Wildworks");Head("Site","?");Head("Date",Day);Head("Round","-");Head("White",White);Head("Black",Black);Head("Result",Result);
+	Out+="\n";
+	size_t Wide=0; // no line is longer than 80
+	const auto Word=[&](const std::string& W)
+	{
+		if (Wide&&Wide+1+W.size()>79) {Out+="\n";Wide=0;}
+		if (Wide) {Out+=" ";Wide++;}
+		Out+=W;Wide+=W.size();
+	};
+	for (size_t I=0;I<Told.size();I++) {if (I%2==0) Word(std::to_string(I/2+1)+".");Word(Told[I]);}
+	Word(Result);
+	return Out+"\n";
+}
 EEnd FGame::End() const
 {
 	if (Now.Legal().empty()) return Now.Check()?EEnd::Mate:EEnd::Stalemate;

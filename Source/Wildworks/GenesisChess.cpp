@@ -21,6 +21,9 @@
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/PlayerController.h"
 #include "InputCoreTypes.h"
+#include "Misc/DateTime.h"
+#include "Misc/FileHelper.h"
+#include "Misc/Paths.h"
 #define GX(A,E,T) Tr(TEXT(A),TEXT(E),TEXT(T))
 
 // One search, away from the game's thread. Whoever does not want its answer any more says stop and lets go of it.
@@ -30,6 +33,7 @@ struct FGXChessMind
 	WWChess::FThought Found;
 	std::shared_ptr<WWChess::FMind> Head; // it remembers from move to move what it has seen; only one search at a time is in it
 };
+static const int32 ChessElo[3]={1000,1550,2300}; // docs/CHESS.md
 struct FGXChess
 {
 	struct FSet // one for each house that has the table; all of them show the same game
@@ -83,6 +87,7 @@ struct FGXChess
 	~FGXChess() {Forget();}
 	FSet* Of(int32 Unit) {return Sets.FindByPredicate([&](const FSet& X){return X.Unit==Unit&&X.Root.IsValid();});}
 	void Read(const FString& From);
+	void Record(const char* Result) const;
 	FString Write() const;
 };
 namespace WWTable
@@ -119,6 +124,16 @@ namespace WWTable
 }
 
 // ---- what is written into the save: "2|on level black helped solid|spent spent|nine numbers|e2e4 e7e5 ..."
+// Every game that ends stays as a file of its own, Saved/Chess/robot-2026-12-25-213000.pgn: chess sites and programs open it as it is.
+void FGXChess::Record(const char* Result) const
+{
+	if (Table.Game.Told.size()<2) return; // nothing was played
+	static const char* const Its[3]={"Robot, weak (about 1000)","Robot, medium (about 1550)","Robot, strong (about 2300)"};
+	const std::string Robot=Its[Level1],He="Player";
+	const FDateTime Now1=FDateTime::Now();
+	const std::string Text1=Table.Game.Pgn(Table.bBlack?Robot:He,Table.bBlack?He:Robot,TCHAR_TO_UTF8(*Now1.ToString(TEXT("%Y.%m.%d"))),Result);
+	FFileHelper::SaveStringToFile(FString(UTF8_TO_TCHAR(Text1.c_str())),*(FPaths::ProjectSavedDir()/TEXT("Chess")/(TEXT("robot-")+Now1.ToString(TEXT("%Y-%m-%d-%H%M%S"))+TEXT(".pgn"))),FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
+}
 FString FGXChess::Write() const
 {
 	const bool bGoing=bOn&&!bOver;
@@ -390,6 +405,7 @@ void UGenesisSession::ChessTick(float Dt)
 	{
 		const bool bMate=!X.bGaveUp&&T.Game.End()==WWChess::EEnd::Mate,bWon=bMate&&!T.Mine();
 		X.bOver=true;X.Forget();
+		X.Record(bMate||X.bGaveUp?(bWon!=T.bBlack?"1-0":"0-1"):"1/2-1/2");
 		if (!X.bHelped) X.Score1[X.Level1][bWon?0:bMate||X.bGaveUp?1:2]++;
 		if (bMate||X.bGaveUp) T.LayDown((bWon?!T.bBlack:T.bBlack)?1:0);
 		C->Sound(bWon?C->UiSelect:C->UiBack,.6f);
@@ -594,6 +610,7 @@ void UGenesisSession::ChessDo(int32 Which)
 	else if (Which==White||Which==Black) {X.bNextBlack=Which==Black;C->Sound(C->UiMove,.35f);}
 	else if (Which==Start)
 	{
+		if (bGoing) X.Record(X.bGaveUp?(T.bBlack?"1-0":"0-1"):"*"); // a new one is begun over it
 		X.Forget();X.Head.reset();
 		X.Level1=X.NextLevel;X.bOn=true;X.bOver=X.bHelped=X.bGaveUp=X.bAsk=false;
 		X.Spent[0]=X.Spent[1]=0;X.LetGo();X.Next1=WWChess::FMove();X.SlideAge=9;
@@ -796,7 +813,6 @@ void UGenesisSession::ChessDraw(AWWHUD& H)
 	};
 	auto Field=[](double X0,double Y0,double Wide,double High){return FBox2D(FVector2D(X0,Y0),FVector2D(X0+Wide,Y0+High));};
 	const FString Levels[3]={GX("Zəif","Weak","Zayıf"),GX("Orta","Medium","Orta"),GX("Güclü","Strong","Güçlü")};
-	static const int32 Elo[3]={1000,1550,2300};
 	const bool bGoing=X.bOn&&!X.bOver;
 
 	if (X.bFlat) {ChessFlat(H,Mouse,On);}
@@ -811,7 +827,7 @@ void UGenesisSession::ChessDraw(AWWHUD& H)
 			const FBox2D B=Field(X0+34,Y0+126+I*70,Wide-68,60);
 			Button(Weak+I,B,FString(),X.NextLevel==I,true);
 			P.Write(Levels[I],B.Min.X+20,B.GetCenter().Y,24,GXC::Text,Bold);
-			P.Write(FString::Printf(TEXT("%s %d Elo"),*GX("təxminən","about","yaklaşık"),Elo[I]),B.Min.X+150,B.GetCenter().Y,19,X.NextLevel==I?GXC::Copper:GXC::Muted);
+			P.Write(FString::Printf(TEXT("%s %d Elo"),*GX("təxminən","about","yaklaşık"),ChessElo[I]),B.Min.X+150,B.GetCenter().Y,19,X.NextLevel==I?GXC::Copper:GXC::Muted);
 			const auto& Won=X.Score1[I];
 			if (Won[0]+Won[1]+Won[2]) P.Write(FString::Printf(TEXT("%d : %d : %d"),Won[0],Won[2],Won[1]),B.Max.X-18,B.GetCenter().Y,19,GXC::Muted,nullptr,2);
 		}
@@ -830,7 +846,7 @@ void UGenesisSession::ChessDraw(AWWHUD& H)
 		const double X0=36,Y0=36,Wide=330,High=430;
 		P.Box(Field(X0,Y0,Wide,High),GXC::Panel);P.Box(X0,Y0,4,High,GXC::Copper);
 		P.Write(GX("Robot","Robot","Robot"),X0+24,Y0+34,24,GXC::Text,Bold);
-		P.Write(FString::Printf(TEXT("%s, %d"),*Levels[X.Level1],Elo[X.Level1]),X0+110,Y0+35,17,GXC::Muted);
+		P.Write(FString::Printf(TEXT("%s, %d"),*Levels[X.Level1],ChessElo[X.Level1]),X0+110,Y0+35,17,GXC::Muted);
 		P.Write(Watch(X.Spent[1]),X0+Wide-22,Y0+34,22,bGoing&&!T.Mine()?GXC::Copper:GXC::Muted,Bold,2);
 		P.Write(GX("Sən","You","Sen"),X0+24,Y0+70,24,GXC::Text,Bold);
 		P.Write(T.bBlack?GX("qara","black","siyah"):GX("ağ","white","beyaz"),X0+110,Y0+71,17,GXC::Muted);

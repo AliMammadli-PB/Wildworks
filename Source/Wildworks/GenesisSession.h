@@ -296,6 +296,7 @@ public:
 	void Lantern();
 	void Furnish(const FGXUnit& U,FGXVisual& V); // the light, flame and sound of a campfire or a lamp
 	void CampTick(float Dt);
+	void Grub(); // the stumps under a house or a great machine
 	void GrowBack();
 	void Fell(FVector At,FVector Where=FVector::ZeroVector); // remembers that what stood there is gone, and since when
 	float GrowClock=0;

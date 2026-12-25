@@ -766,6 +766,7 @@ void AWWResourceNode::Regrow()
 	bSpent = false;
 	Falling = -1.f;
 	SetActorEnableCollision(true); // off for one that was loaded as a stump
+	SetActorHiddenInGame(false);   // and one that was grubbed up for a house
 	OnRep_Spent();
 }
 

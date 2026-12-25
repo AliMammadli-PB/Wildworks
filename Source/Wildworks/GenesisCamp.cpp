@@ -512,8 +512,25 @@ void UGenesisSession::LayBack(FVector Here)
 }
 // A tree or an ore boulder is back when its time has come, nobody is near enough to see it appear, and nothing was
 // built where it stood.
+void UGenesisSession::Grub()
+{
+	for(const auto& U:S->Units)
+	{
+		if(!U.Big||FVector::DistSquared2D(U.Pos,C->GetActorLocation())>8000.*8000)continue;
+		const FQuat R=FRotator(0,U.Yaw,0).Quaternion();
+		FVector Mid1;const FVector Half1=RoomOf(U.Kind,U.Pos,R,Mid1);
+		for(TActorIterator<AWWResourceNode> A(C->GetWorld());A;++A)
+		{
+			if(!A->bSpent||A->Item!="Wood"||A->Fallen()||A->IsHidden())continue;
+			const FVector Off=R.UnrotateVector(A->GetActorLocation()-Mid1).GetAbs();
+			if(Off.X>Half1.X+15||Off.Y>Half1.Y+15||Off.Z>Half1.Z+400)continue;
+			A->SetActorHiddenInGame(true);A->SetActorEnableCollision(false); // Regrow shows it again, once the thing over it is gone
+		}
+	}
+}
 void UGenesisSession::GrowBack()
 {
+	Grub();
 	LayBack(C->GetActorLocation());
 	if(S->Cut.IsEmpty()||S->CutAt.Num()!=S->Cut.Num())return;
 	for(TActorIterator<AWWResourceNode> A(C->GetWorld());A;++A)

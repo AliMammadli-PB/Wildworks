@@ -686,6 +686,9 @@ void UGenesisSession::LookAt()
 		for (int32 I=0;I<S->Units.Num()&&I<Bodies.Num();I++) if (const FName Of=S->Units[I].Kind;(Pitched(Of)||WallPiece(Of)||Of=="Roof"||Of=="Floor")&&FVector::DistSquared(S->Units[I].Pos,Placement)<700*700) Check.AddIgnoredActor(Bodies[I].Body.Get());
 		for (const auto& A:RoofTrim) if (A.IsValid()) Check.AddIgnoredActor(A.Get());
 	}
+	// Whoever wants to build here has felled what stood here: the stumps do not keep a house or a great machine from its place, they are grubbed up when it stands (Grub).
+	if (K=="PlayerHouse"||Large(K)) for (TActorIterator<AWWResourceNode> A(C->GetWorld());A;++A)
+		if (A->bSpent&&A->Item=="Wood"&&FVector::DistSquared2D(A->GetActorLocation(),Middle)<FMath::Square(Half.Size2D()+200)) Check.AddIgnoredActor(*A);
 	AActor* By=nullptr;
 	if (Blocked(Middle,R,Half,Check,&By)) {if (Valid) {Fault="Taken";FaultBy=By;}Valid=false;}
 	FaultPlot=PlotAt(K,Placement,Yaw,Support);

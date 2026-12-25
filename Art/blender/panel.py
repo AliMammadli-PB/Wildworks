@@ -124,11 +124,14 @@ def sign(name):  # in the manner of the pack's signs: bone and copper, thick, se
     if name == 'Gift':
         shape([(-42, -50), (42, -50), (42, 14), (-42, 14)], 0, 22, bone, 2.6); shape([(-48, 12), (48, 12), (48, 32), (-48, 32)], 0, 27, bone, 2.6); shape([(-8, -50), (8, -50), (8, 32), (-8, 32)], 14, 31, copper, 1.6)
         for s in (-1, 1): shape([(s * x, y) for x, y in ((2, 32), (30, 36), (36, 50), (22, 56), (6, 44))][::s], 6, 20, copper, 2.2)
+    if name == 'Money': # a note, and coins before it
+        shape([(-56, -16), (50, -16), (50, 44), (-56, 44)], 0, 8, bone, 1.8); shape([(-49, -9), (43, -9), (43, 37), (-49, 37)], 7, 10, dark, .6, [[(-45, -5), (-45, 33), (39, 33), (39, -5)]]); shape(round_(14, x=-14, y=14), 7, 11, copper, .9)
+        for x, y, z in ((4, -34, 10), (34, -26, 19)): shape(round_(24, x=x, y=y), z, z + 9, copper, 2, [round_(17, x=x, y=y)[::-1]]); shape(round_(18, x=x, y=y), z, z + 6, copper, 1); shape([(x - 3, y - 9), (x + 3, y - 9), (x + 3, y + 9), (x - 3, y + 9)], z + 4, z + 10, bone, .7)
     draw('LedgerSign' + name)
 
 if __name__ == '__main__':
     parts = {'window': window, 'tile': lambda: tile('LedgerTile'), 'lit': lambda: tile('LedgerTileLit', look='lit'), 'short': lambda: tile('LedgerTileShort', look='short'),
              'load': lambda: gauge('LedgerDialLoad', ((0, .5334, GREEN), (.5334, .6667, AMBER), (.6667, 1, RED))), 'part': lambda: gauge('LedgerDialPart', ((0, .35, RED), (.35, .7, AMBER), (.7, 1, GREEN))), 'needle': needle,
-             'green': lambda: lamp('LedgerLampGreen', '39E08E', True), 'amber': lambda: lamp('LedgerLampAmber', 'FF9A2E', True), 'red': lambda: lamp('LedgerLampRed', 'FF3B24', True), 'off': lambda: lamp('LedgerLampOff', '39454B', False), **{'sign' + n: lambda n=n: sign(n) for n in ('Bolt', 'Gear', 'Leaf', 'Flag', 'Radio', 'Note', 'Gift')}}
+             'green': lambda: lamp('LedgerLampGreen', '39E08E', True), 'amber': lambda: lamp('LedgerLampAmber', 'FF9A2E', True), 'red': lambda: lamp('LedgerLampRed', 'FF3B24', True), 'off': lambda: lamp('LedgerLampOff', '39454B', False), **{'sign' + n: lambda n=n: sign(n) for n in ('Bolt', 'Gear', 'Leaf', 'Flag', 'Radio', 'Note', 'Gift', 'Money')}}
     for k, f in parts.items():
         if not ONLY or k in ONLY: f()

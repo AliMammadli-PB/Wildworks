@@ -26,6 +26,12 @@ MODELS = {
     "metal_jerrycan_green": "1k", "compost_bag_02": "1k", "classic_laptop": "1k", "namaqualand_boulder_03": "2k",
     # the island (Art/blender/island.py)
     "lifebuoy": "1k", "life_jacket": "1k", "plastic_container": "1k",
+    # what stands in the player's big house (Art/blender/housethings.py)
+    "Rockingchair_01": "1k", "WoodenTable_01": "1k", "wooden_stool_01": "1k", "wooden_stool_02": "1k", "wine_barrel_01": "1k", "wicker_basket_02": "1k", "wooden_bowl_01": "1k", "wooden_bowl_02": "1k",
+    "wooden_cutting_board": "1k", "brass_pot_01": "1k", "brass_pot_02": "1k", "brass_pan_01": "1k", "ceramic_pot": "1k", "wooden_candlestick": "1k", "wooden_lantern_01": "1k", "wooden_bookshelf_worn": "1k",
+    "hand_plane_no4": "1k", "handsaw_wood": "1k", "rusted_spade_01": "1k", "vintage_hand_drill": "1k", "wooden_broom": "1k", "seadogs_compass": "1k", "wooden_ladder": "1k", "book_encyclopedia_set_01": "1k", "metal_jug": "1k",
+    "dartboard": "1k", "Ukulele_01": "1k", "sungka_board": "1k", "chess_set": "1k", "painted_wooden_bench": "1k", "hanging_picture_frame_01": "1k", "hanging_picture_frame_02": "1k", "hanging_picture_frame_03": "1k",
+    "fancy_picture_frame_01": "1k", "dutch_ship_medium": "1k", "mantel_clock_01": "1k", "vintage_suitcase": "1k", "fishermans_hat": "1k", "wine_bottles_01": "1k", "brass_goblets": "1k", "spinning_wheel_01": "1k", "small_wooden_table_01": "1k",
     # rock, coast and wood floor of the island (Art/blender/nature.py)
     "coastal_cliff_01": "4k", "coastal_cliff_02": "4k", "coastal_cliff_04": "4k", "namaqualand_cliff_02": "4k",
     "coast_rocks_03": "4k", "coast_rocks_05": "2k", "coast_land_rocks_02": "2k", "coast_land_rocks_03": "2k", "sand_rocks_small_01": "2k",

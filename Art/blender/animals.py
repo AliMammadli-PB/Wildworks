@@ -9,6 +9,7 @@ from pathlib import Path
 from mathutils import Vector
 from PIL import Image
 from scipy.spatial import cKDTree
+import sys; sys.path.insert(0, str(Path(__file__).resolve().parent)); import pelt
 ART = Path(__file__).resolve().parents[1]; OUT = ART / 'genesis/animals'; OUT.mkdir(parents=True, exist_ok=True)
 SIZE = 2048
 # tones: dark, middle, light of the coat; antlers: how much of their old size is left
@@ -105,20 +106,23 @@ def make(name, look):
         V = parts['Horns'].data.vertices; root = Vector((0, sum(v.co.y for v in V if v.co.z < min(q.co.z for q in V) + .25) / max(1, sum(1 for v in V if v.co.z < min(q.co.z for q in V) + .25)), min(q.co.z for q in V)))
         for v in V: v.co = root + (v.co - root) * w['antlers']
         a = old['Antlers'].astype(np.float32); L = a.mean(2, keepdims=True); L = (L - L.min()) / (L.max() - L.min()); parts['Horns'].data.materials.append(material(name + 'Antlers', np.clip(np.array([48, 33, 22]) + L * np.array([150, 128, 98]), 0, 255).astype(np.uint8), rough=.6))
-    parts['Eyes'].data.materials.append(material(name + 'Eyes', (.012, .007, .004), rough=.06))
     if name == 'Stag':  # his back sagged between withers and rump
         for v in parts['Body'].data.vertices:
             k = max(0, 1 - abs(v.co.y - .05) / 1.3); v.co.z += .13 * k * k * (3 - 2 * k) * min(1, max(0, (v.co.z - 3.1) / .7))
-    body, head = Skin(parts['Body']), Skin(parts['Head']); lo = body.V[:, 2].min(); nose = head.V[:, 1].min()
+    eye = pelt.sockets(parts['Head'], parts.pop('Eyes'), .062, (.90, -.42, .08), wide=64, up=36, low=30, tilt=10, reach=2.2, sink=.60, gaze=(.86, -.50, .04)); body, head = Skin(parts['Body']), Skin(parts['Head']); lo = body.V[:, 2].min(); nose = head.V[:, 1].min()
     hoof = lambda P: P[:, 2] < lo + .2
-    cb, nb = coat(body, graded(old[w['body']], w['tones']), 260000, .10, lambda P: P[:, 2] < -99, hoof); ch, nh = coat(head, graded(old[w['head']], w['tones'], .3), 160000, .055, lambda P: P[:, 1] < nose + .13, mix=.02)
-    mb, mh = material(name + 'Body', cb, nb), material(name + 'Head', ch, nh); parts['Body'].data.materials.append(mb); parts['Head'].data.materials.append(mh)
+    skin, face = graded(old[w['body']], w['tones']), pelt.shrunk(graded(old[w['head']], w['tones'], .3)); far_ = eye.near(head.V[head.T].mean(1)) > 2.; T = head.T, head.UV, head.area; head.T, head.UV, head.area = head.T[far_], head.UV[far_], head.area[far_]; seen = pelt.rimmed(eye, pelt.seen(head, face)); tip = head.V[head.V[:, 1].argmin(), 2]; seen = pelt.snout(seen, nose, tip) if name == 'Doe' else seen; head.T, head.UV, head.area = T
+    face = pelt.fine(head, seen, np.clip(cv2.resize(face.astype(np.float32), (SIZE, SIZE), interpolation=cv2.INTER_CUBIC), 0, 255).astype(np.uint8), lambda P: (eye.near(P) < 3.) | ((P[:, 1] < nose + .3) & (name == 'Doe')))
+    cb, nb = coat(body, skin, 260000, .10, lambda P: P[:, 2] < -99, hoof); ch, nh = coat(head, face, 200000, .05, lambda P: (P[:, 1] < nose + .13) | (eye.near(P) < 1.2), mix=.012)
+    mb, mh, wet = material(name + 'Body', cb, nb), material(name + 'Head', ch, nh), material(name + 'Skin', ch, nh, rough=.4); parts['Body'].data.materials.append(mb); m = parts['Head'].data.materials; m[0], m[1] = mh, wet; ball = material(name + 'Eyes', pelt.iris(inner=(74, 47, 28), outer=(40, 25, 16), pupil=.30, slot=1.9, edge=.80), rough=.04)
+    for p in parts['Head'].data.polygons: p.material_index = 1 if p.material_index == 1 or p.center.y < nose + .10 else 0
     # how long the hair is: the throat and neck longest, then the belly's line and the rump, the back short
     def long(P):
-        neck = np.clip((-P[:, 1] - 1.2) / .6, 0, 1) * np.clip((P[:, 2] - 2.4) / .5, 0, 1); under = np.clip((-1.7 - P[:, 1]) / .9 + (3.9 - P[:, 2]) / 1.6, 0, 1); return .12 + w['mane'] * neck * (.35 + .65 * under) + .05 * np.clip((2.6 - P[:, 2]) / .5, 0, 1)
-    mid = body.V[body.T].mean(1); far = long(mid) > .2; on = (mid[:, 2] > lo + 1.) * (1 - .6 * body.leg[body.T].mean(1)); mh_ = head.V[head.T].mean(1); hw = (mh_[:, 1] > nose + .85) * 1.
-    hair = [locks(body, mb, 13000, long, on * ~far + .15 * far, wide=.0085, lie=.13, bend=False), locks(head, mh, 1800, lambda P: np.full(len(P), .07), hw, wide=.006, lie=.15, bend=False)]   # the face carries none
-    if w['mane']: hair.append(locks(body, mb, 3000, long, far * 1., wide=.017, lie=.2))
+        neck = np.clip((-P[:, 1] - 1.2) / .6, 0, 1) * np.clip((P[:, 2] - 2.4) / .5, 0, 1); under = np.clip((-1.7 - P[:, 1]) / .9 + (3.9 - P[:, 2]) / 1.6, 0, 1); return .12 + w['mane'] * neck * (.35 + .65 * under) + .05 * np.clip((2.6 - P[:, 2]) / .5, 0, 1) + .10 * np.clip((P[:, 1] - 1.95) / .2, 0, 1) * (P[:, 2] > 3.)
+    mid = body.V[body.T].mean(1); high = mid[:, 2] > lo + 1.; far = (long(mid) > .22) & high; leg = body.leg[body.T].mean(1) > .5; mh_ = head.V[head.T].mean(1); hw = (mh_[:, 1] > nose + .42) & (eye.near(mh_) > 1.7); colour = pelt.seen(body, skin); fur = pelt.Fur(name, 30, .72, .85, 1.05); lie = pelt.lie(body), pelt.lie(head)
+    fur.grow(body, 4600, long, (high & ~far & ~leg) * 1., colour, lie[0], width=.085, lift=.15, roll=.35, sink=.0045); fur.grow(body, 1100, lambda P: long(P) * .6, (high & leg) * 1., colour, lie[0], width=.05, lift=.12, steps=1, sink=.0045)
+    if far.any(): fur.grow(body, 2600 if w['mane'] else 300, long, far * 1., colour, lie[0], width=.10, lift=.24, roll=.5, sink=.0045)
+    fur.grow(head, 2200, lambda P: .035 + .035 * np.clip((P[:, 1] - nose - .5) / .5, 0, 1), hw * 1., seen, lie[1], width=.030, lift=.09, steps=1, sink=.001); hair = [fur.done()[0]] + pelt.balls(eye, ball)
     for h in hair: m = h.modifiers.new('Armature', 'ARMATURE'); m.object = arm; h.parent = arm; h.matrix_parent_inverse = parts['Body'].matrix_parent_inverse.copy(); h.matrix_basis = parts['Body'].matrix_basis.copy()
     allp = list(parts.values()) + hair
     with bpy.context.temp_override(active_object=allp[0], selected_objects=allp, selected_editable_objects=allp): bpy.ops.object.join()

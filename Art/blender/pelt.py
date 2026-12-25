@@ -89,10 +89,12 @@ def spread(o, share):  # picture layout: each piece as large as its share says (
     uv *= np.repeat(share, count)[:, None]; me.uv_layers[0].data.foreach_set('uv', uv.ravel()); bpy.context.view_layer.objects.active = o
     bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.select_all(action='SELECT'); bpy.ops.uv.pack_islands(margin=.0015, rotate=False); bpy.ops.object.mode_set(mode='OBJECT')
 def ground(s, paint, size, near):  # the first layer of the coat's picture: one tone for a face, and every point by itself where near(P) says so
-    mid, nn = s.V[s.T].mean(1), s.N[s.T].mean(1); C = paint(mid, nn); base = np.zeros((size, size, 3), np.uint8); base[:] = np.median(C, 0); Q = np.stack([s.UV[..., 0], 1 - s.UV[..., 1]], -1) * size; fine = near(mid)
+    mid, nn = s.V[s.T].mean(1), s.N[s.T].mean(1); C = paint(mid, nn); base = np.zeros((size, size, 3), np.uint8); base[:] = np.median(C, 0); Q = np.stack([s.UV[..., 0], 1 - s.UV[..., 1]], -1) * size
     for q, c in zip(np.round(Q).astype(np.int32), C.tolist()): cv2.fillConvexPoly(base, q, c); cv2.polylines(base, [q], True, c, 5)
-    at, P, N = [], [], []
-    for t in np.flatnonzero(fine):
+    return fine(s, paint, base, near)
+def fine(s, paint, base, near):  # every point of the picture by itself, on the faces near(P) picks
+    size = len(base); Q = np.stack([s.UV[..., 0], 1 - s.UV[..., 1]], -1) * size; at, P, N = [], [], []
+    for t in np.flatnonzero(near(s.V[s.T].mean(1))):
         q = Q[t]; lo, hi = np.floor(q.min(0) - 2).astype(int), np.ceil(q.max(0) + 2).astype(int); x, y = (v.ravel() for v in np.meshgrid(np.arange(lo[0], hi[0] + 1), np.arange(lo[1], hi[1] + 1))); a, b, c = q; d = (b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1])
         if abs(d) < 1e-6: continue
         u = ((x + .5 - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (y + .5 - a[1])) / d; v = ((b[0] - a[0]) * (y + .5 - a[1]) - (x + .5 - a[0]) * (b[1] - a[1])) / d; e = 1.6 / max(1., abs(d) ** .5); k = (u > -e) & (v > -e) & (u + v < 1 + e) & (x >= 0) & (y >= 0) & (x < size) & (y < size); w = np.stack([1 - u - v, u, v], 1)[k]; at.append(np.stack([y[k], x[k]], 1)); P.append(w @ s.V[s.T[t]]); N.append(w @ s.N[s.T[t]])
@@ -101,11 +103,11 @@ def ground(s, paint, size, near):  # the first layer of the coat's picture: one 
 class Fur:
     TONES, ROWS, W, H = 16, 2, 128, 512
     def __init__(s, name, hairs=30, dark=.55, tip=.62, wide=1.): s.name, s.hairs, s.dark, s.tip, s.wide, s.jobs = name, hairs, dark, tip, wide, []
-    def grow(s, skin, count, length, weight, colour, flow, width=.012, lift=.30, droop=.25, roll=.6, steps=2, row=None, own=.15):
-        """count leaves on a Skin; length(P), weight per triangle, colour(P, N) as in the coat, flow(P, N): which way it lies. lift: how far the tip stands off (share of the length); droop: how much of that it loses again; own: how much a leaf is lit by its own lie and not the skin's"""
-        t, q = skin.spots(count, weight); P, N = skin.at(skin.V, t, q), unit(skin.at(skin.N, t, q)); L = length(P) * rng.uniform(.7, 1.2, count); D = flow(P, N) + rng.normal(0, .10, (count, 3)); D = unit(D - N * (D * N).sum(1, keepdims=True))
+    def grow(s, skin, count, length, weight, colour, flow, width=.012, lift=.30, droop=.25, roll=.6, steps=2, row=None, own=.15, sink=.0015, free=False):
+        """count leaves on a Skin; length(P), weight per triangle, colour(P, N) as in the coat, flow(P, N): which way it lies. lift: how far the tip stands off (share of the length); droop: how much of that it loses again; own: how much a leaf is lit by its own lie and not the skin's; sink: how deep it is rooted; free: it hangs and does not lie on the skin"""
+        t, q = skin.spots(count, weight); P, N = skin.at(skin.V, t, q), unit(skin.at(skin.N, t, q)); L = length(P) * rng.uniform(.7, 1.2, count); D = flow(P, N) + rng.normal(0, .10, (count, 3)); D = unit(D if free else D - N * (D * N).sum(1, keepdims=True))
         S = np.cross(D, N); a = rng.normal(0, roll, count)[:, None]; S = S * np.cos(a) + N * np.sin(a); S *= (np.minimum(width, L * .55) * rng.uniform(.75, 1.25, count))[:, None] / 2; up = (lift * rng.uniform(.5, 1.5, count) * L)[:, None]; rows = []
-        for i in range(steps + 1): k = i / steps; rows.append(P - N * .0015 + D * (L * k)[:, None] + N * up * (k - droop * k * k) - np.array([0, 0, 1.]) * (L * np.clip(L - .04, 0, .1) * 1.6 * k * k)[:, None])
+        for i in range(steps + 1): k = i / steps; rows.append(P - N * sink + D * (L * k)[:, None] + N * up * (k - droop * k * k) - np.array([0, 0, 1.]) * (L * np.clip(L - .04, 0, .1) * 1.6 * k * k)[:, None])
         s.jobs.append((skin, t, q, P, N, S, np.stack(rows, 1), np.clip(colour(P, N) * rng.normal(1, .07, (count, 1)), 0, 255), rng.integers(0, s.ROWS, count) if row is None else np.full(count, row), own))
     def picture(s, tones):  # every tone in its own column: a bundle of hairs, root below
         k = 2; W, H = s.W * k, s.H * k; big = np.zeros((s.ROWS * s.H, s.TONES * s.W, 4), np.uint8)
@@ -124,15 +126,42 @@ class Fur:
         col = np.concatenate([j[7] for j in s.jobs]); pick = col[rng.choice(len(col), min(len(col), 6000), replace=False)].astype(np.float32); _, _, tones = cv2.kmeans(pick, s.TONES, None, (cv2.TERM_CRITERIA_EPS + cv2.TERM_CRITERIA_MAX_ITER, 40, .5), 2, cv2.KMEANS_PP_CENTERS); near = cKDTree(tones).query(col)[1]
         p = Path('/tmp/animals'); p.mkdir(exist_ok=True); p /= s.name + 'Fur.png'; Image.fromarray(s.picture(tones)).save(p); img = bpy.data.images.load(str(p)); img.pack(); m = bpy.data.materials.new(s.name + 'Fur'); m.use_nodes = True; nt = m.node_tree; b = nt.nodes['Principled BSDF']; b.inputs['Roughness'].default_value = .72; b.inputs['Specular IOR Level'].default_value = .22
         t = nt.nodes.new('ShaderNodeTexImage'); t.image = img; g = nt.nodes.new('ShaderNodeMath'); g.operation = 'GREATER_THAN'; g.inputs[1].default_value = .42; nt.links.new(t.outputs[0], b.inputs['Base Color']); nt.links.new(t.outputs[1], g.inputs[0]); nt.links.new(g.outputs[0], b.inputs['Alpha']); m.use_backface_culling = True
-        V, F, NN, UV, W = [], [], [], [], []; base = 0; i0 = 0; names = s.jobs[0][0].names
+        V, F, NN, UV, W = [], [], [], [], []; base = 0; i0 = 0; names = list(dict.fromkeys(g for j in s.jobs for g in j[0].names))
         for skin, t_, q, P, N, S, R, c, row, own in s.jobs:
             n, m_ = len(P), R.shape[1]; k = np.linspace(0, 1, m_); tone = near[i0:i0 + n]; i0 += n; taper = 1 - .25 * k
             v = np.stack([R - S[:, None] * taper[None, :, None], R + S[:, None] * taper[None, :, None]], 2).reshape(n, -1, 3); u0 = (tone + .03) / s.TONES; u1 = (tone + .97) / s.TONES; swap = rng.random(n) < .5; u0, u1 = np.where(swap, u1, u0), np.where(swap, u0, u1); v0 = 1 - (row + 1) / s.ROWS + .002; hh = 1 / s.ROWS - .004
             uv = np.stack([np.stack([np.repeat(u0[:, None], m_, 1), np.repeat(u1[:, None], m_, 1)], 2), np.repeat((v0[:, None] + hh * k)[:, :, None], 2, 2)], -1).reshape(n, -1, 2); a = np.array([[2 * j, 2 * j + 1, 2 * j + 3, 2 * j + 2] for j in range(m_ - 1)]); f = (np.arange(n)[:, None, None] * 2 * m_ + a).reshape(-1, 4) + base
-            total = n * 2 * m_; V += [v.reshape(-1, 3), v.reshape(-1, 3)]; UV += [uv.reshape(-1, 2)] * 2; F += [f, f[:, ::-1] + total]; G = unit(np.cross(S, R[:, -1] - R[:, 0])); G *= np.sign((G * N).sum(1, keepdims=True) + 1e-9); first = np.sign((np.cross(v[:, 1] - v[:, 0], v[:, 3] - v[:, 0]) * G).sum(1, keepdims=True)); NN += [np.repeat(unit(N * (1 - own) + G * own * first), 2 * m_, 0), np.repeat(unit(N * (1 - own) - G * own * first), 2 * m_, 0)]; w = np.repeat(skin.at(skin.W, t_, q), 2 * m_, 0); W += [w, w]; base += 2 * total
+            total = n * 2 * m_; V += [v.reshape(-1, 3), v.reshape(-1, 3)]; UV += [uv.reshape(-1, 2)] * 2; F += [f, f[:, ::-1] + total]; G = unit(np.cross(S, R[:, -1] - R[:, 0])); G *= np.sign((G * N).sum(1, keepdims=True) + 1e-9); first = np.sign((np.cross(v[:, 1] - v[:, 0], v[:, 3] - v[:, 0]) * G).sum(1, keepdims=True)); NN += [np.repeat(unit(N * (1 - own) + G * own * first), 2 * m_, 0), np.repeat(unit(N * (1 - own) - G * own * first), 2 * m_, 0)]; w = np.zeros((n, len(names)), np.float32); w[:, [names.index(g) for g in skin.names]] = skin.at(skin.W, t_, q); w = np.repeat(w, 2 * m_, 0); W += [w, w]; base += 2 * total
         V, F, NN, UV, W = map(np.concatenate, (V, F, NN, UV, W)); o = mesh('fur', V, F, UV, m); o.data.normals_split_custom_set_from_vertices([tuple(x) for x in NN.tolist()])
         W[W < .03] = 0; W /= np.maximum(W.sum(1, keepdims=True), 1e-6)
         for j, g_ in enumerate(names):
             vg = o.vertex_groups.new(name=g_); on = np.flatnonzero(W[:, j]); val = np.round(W[on, j], 2)
             for x in np.unique(val): vg.add(on[val == x].tolist(), float(x), 'REPLACE')
         return o, m
+
+# --- for the deer, the fawn and the goat, whose bodies are the CC0 ones: their own eyes and fur ---------------------------------------
+LEFT = .90   # so much of the head's picture stays for the head; the lids have their patches in the strip beside it
+def shrunk(a): n = len(a); k = int(round(n * LEFT)); out = np.zeros_like(a); out[:] = np.median(a.reshape(-1, a.shape[2]), 0); out[n - k:, :k] = cv2.resize(a, (k, k), interpolation=cv2.INTER_AREA); return out
+def sockets(head, eyes, r, look, **how):  # the old eyes go, new ones under lids stand in their places; the head's layout makes room. Gives the Eye
+    V = np.array([v.co for v in eyes.data.vertices]); c = V[V[:, 0] > 0].mean(0); both = BVHTree.FromPolygons([v.co.copy() for m in (head.data, eyes.data) for v in m.vertices], [tuple(p.vertices) for p in head.data.polygons] + [tuple(i + len(head.data.vertices) for i in p.vertices) for p in eyes.data.polygons]); g = unit(np.array(look, float)); e = Eye(both, c - g * .12, g, r, **how); print('WW eye', e.h.round(3), 'was', c.round(3))
+    import bmesh
+    me = head.data; b = bmesh.new(); b.from_mesh(me); M = np.array([f.calc_center_median() for f in b.faces]); M[:, 0] = np.abs(M[:, 0]); b.faces.ensure_lookup_table(); bmesh.ops.delete(b, geom=[b.faces[i] for i in np.flatnonzero(e.inside(M))], context='FACES'); b.to_mesh(me); b.free(); l = me.uv_layers[0]; l.name = 'UVMap'; uv = np.empty(len(me.loops) * 2, np.float32); l.data.foreach_get('uv', uv); l.data.foreach_set('uv', uv * LEFT)
+    dry, wet = (bpy.data.materials.get(n) or bpy.data.materials.new(n) for n in ('dry', 'wet')); me.materials.clear(); me.materials.append(dry); me.materials.append(wet); lids = []
+    for side in (1, -1):
+        o = e.lids(side, dry, wet); m = o.data; f = np.empty(len(m.vertices) * 3, np.float32); m.attributes['flat'].data.foreach_get('vector', f); f = f.reshape(-1, 3)[:, :2]; f = f / np.abs(f).max() * .045 + ((1 + LEFT) / 2, .06 if side > 0 else .17); v = np.empty(len(m.loops), int); m.loops.foreach_get('vertex_index', v); m.uv_layers[0].data.foreach_set('uv', f[v].ravel()); m.attributes.remove(m.attributes['flat']); o.vertex_groups.new(name='Head').add(list(range(len(m.vertices))), 1., 'REPLACE'); o.matrix_world = head.matrix_world; lids.append(o)
+    with bpy.context.temp_override(active_object=head, selected_objects=[head] + lids, selected_editable_objects=[head] + lids): bpy.ops.object.join()
+    bpy.data.objects.remove(eyes); return e
+def balls(e, mat):
+    out = [e.ball(side, mat) for side in (1, -1)]; [o.vertex_groups.new(name='Head').add(list(range(len(o.data.vertices))), 1., 'REPLACE') for o in out]; return out
+def seen(s, img):  # the colours of a picture asked for by place
+    t, q = s.spots(150000); uv = (s.UV[t] * q[..., None]).sum(1); soft = cv2.GaussianBlur(np.clip(img, 0, 255).astype(np.uint8), (0, 0), 9); n = len(soft); x, y = np.clip((uv * [1, -1] + [0, 1]) * n, 0, n - 1).astype(int).T; col = soft[y, x].astype(float); near = cKDTree(s.at(s.V, t, q)); return lambda P, N: col[near.query(P, k=16)[1]].mean(1)
+def rimmed(e, paint, dark=(26, 20, 17)):  # the same colours with the dark skin of the lids and the tear duct
+    def f(P, N):
+        c = paint(P, N); k = np.clip((1.24 - e.near(P)) / .22, 0, 1)[:, None]; Q = np.abs(P[:, :1]) * [1, 0, 0] + P * [0, 1, 1] - e.h; a, b = Q @ e.b / e.r, Q @ e.u / e.r; duct = np.clip(1.25 - np.hypot((a + 1.75) / .75, (b + .28 + (a + 1.4) * -.25) / .26), 0, 1)[:, None] * .85 * (np.abs(Q @ e.g) < 3 * e.r)[:, None]; k = np.maximum(k, duct); return c * (1 - k) + np.array(dark, float) * k
+    return f
+def lie(s):  # which way the hair of an animals.Skin lies, asked for by place alone
+    near = cKDTree(s.V); return lambda P, N: s.flow(P, N, s.leg[near.query(P)[1]])
+def snout(paint, nose, high, wide=.13, deep=.17, dark=(40, 32, 29)):  # the bare black nose with its nostrils; nose: how far ahead its tip is, high: at what height
+    def f(P, N):
+        c = paint(P, N); y, z, x = P[:, 1] - nose, P[:, 2] - high, np.abs(P[:, 0]); k = np.clip((1.12 - np.hypot(np.hypot(x / wide, y / deep), z / .15)) / .22, 0, 1)[:, None]; c = c * (1 - k) + np.array(dark, float) * k; h = np.clip(1.3 - np.hypot(np.hypot((x - wide * .62) / .034, (y - deep * .36) / .05), (z + .005 - (x - wide * .62) * .5) / .024), 0, 1)[:, None]; return c * (1 - h) + np.array([7, 5, 5.]) * h
+    return f

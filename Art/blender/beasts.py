@@ -161,13 +161,13 @@ class Mover:  # poses in the side view: every bone's turn is a pitch (radians, n
         at['Spine'] = at['Root'] + s.turned(J['Spine'] - J['Root'], p['Root']); at['Chest'] = at['Spine'] + s.turned(J['Chest'] - J['Spine'], p['Spine']); on = lambda b, j: at[b] + s.turned(J[j] - J[b], p[b])
         for b in ('Root', 'Spine', 'Chest'): A[b] = X(p[b])
         A['Neck'] = Z(neckyaw) @ X(p['Chest'] + neck); A['Head'] = Z(neckyaw + yaw) @ X(p['Chest'] + neck + head); A['Jaw'] = A['Head'] @ X(-jaw)
-        for t in ('_L', '_R'): A['Ear' + t] = A['Head'] @ X(ears)
+        for t in ('_L', '_R'): A['Ear' + t] = A['Head'] @ X(-ears)   # above nought: pricked forward, below: laid back
         q = p['Root']
         for i, b in enumerate(('Tail1', 'Tail2', 'Tail3')): q -= tail[i]; A[b] = Z(wag * (i + 1) * .6) @ X(q)
         for i, t in enumerate(('_L', '_R')):
             (ff, fz, fa), (hf, hz, ha) = (feet or REST)[i], (feet or REST)[i + 2]
             if limp is not None: turn = dict(zip(('Shoulder', 'Upper', 'Fore', 'Hand', 'Toe', 'Thigh', 'Shank', 'Foot', 'HToe'), limp[i])); [A.__setitem__(b + t, X(p['Chest' if j < 5 else 'Root'] + v)) for j, (b, v) in enumerate(turn.items())]; continue
-            sh = p['Chest'] + np.clip(-ff * .006, -.25, .25); top = on('Chest', 'Shoulder'); base = top + s.turned(J['Upper'] - J['Shoulder'], sh); u, l = s.limb(('Upper', 'Fore', 'Hand', 'Toe'), base, 0, J['Toe'] + (ff, fz), fa, -1); A['Shoulder' + t], A['Upper' + t], A['Fore' + t], A['Hand' + t], A['Toe' + t] = X(sh), X(u), X(l), X(fa), X(min(0, fa) * .5 + max(0, fa) * .2)
+            sh = p['Chest'] + np.clip(-ff * getattr(s, 'swing', .006), -.25, .25); top = on('Chest', 'Shoulder'); base = top + s.turned(J['Upper'] - J['Shoulder'], sh); u, l = s.limb(('Upper', 'Fore', 'Hand', 'Toe'), base, 0, J['Toe'] + (ff, fz), fa, -1); A['Shoulder' + t], A['Upper' + t], A['Fore' + t], A['Hand' + t], A['Toe' + t] = X(sh), X(u), X(l), X(fa), X(min(0, fa) * .5 + max(0, fa) * .2)
             u, l = s.limb(('Thigh', 'Shank', 'Foot', 'HToe'), on('Root', 'Thigh'), 0, J['HToe'] + (hf, hz), ha, 1); A['Thigh' + t], A['Shank' + t], A['Foot' + t], A['HToe' + t] = X(u), X(l), X(ha), X(min(0, ha) * .5 + max(0, ha) * .2)
         for b, m in A.items():
             m = R @ m; up = s.up[b]; m0 = (R @ A[up]) if up else Matrix.Identity(3); B = s.B[b]; pb = s.arm.pose.bones[b]; k = (B.inverted() @ m0.inverted() @ m @ B).to_quaternion(); old = getattr(s, 'last', {}).get(b)
@@ -208,65 +208,71 @@ def clips(m, w):  # w: wolf or not
         return dict(move=(6 * k, -(z - half) * ease(t, (0, 0), (.25, .07), (.6, 1)) + b), roll=1.5 * ease(t, (0, 0), (.15, .08), (.6, 1)), neck=-.35 * k, head=.15 * k, jaw=.16 * k, tail=(.35 * k, .15 * k, 0), ears=-.3 * k, limp=[leg(0), leg(1)])
     m.clip('Die', 1.2, die)
 
-def make(name, look):
-    bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; sc.render.fps = FPS; w = WOLF if name == 'Wolf' else BOAR; wolf = name == 'Wolf'; J = w['joints']; parts = w['body']; (la, lz), (lb, lw) = w['lip']; way = lambda v: np.array([v[2], -v[0], v[1]], float)
-    allp = np.array([q[e] for q in parts for e in 'ab']); top = [allp[:, 0].max() + 6, allp[:, 1].max() + 14, 26]; out = []
+# What each is dressed in. where: the parts of the body by place (forward, up, side in cm, length of hair); fur: (leaves, part, width, lift, more); bare: skin without hair
+WOLF.update(unit=1., step=.5, soft=2.2, firm=(64, 72), coat=wolf_coat, hair=wolf_hair, flow=wolf_flow, bare=lambda P, f, z, x: (pad(P) < 1.) | (z < 1.), fine=.12 - .902, drawn=(700000, .016), wet=.38, streak=True, inside=(206, 188, 160), outside=(134, 96, 64), clear=1.8, low=9., looks=dict(Idle=.05, Walk=.20, Hurt=.10),
+    where=lambda f, z, x, H: dict(face=f > 66, leg=(z < 47) & (f > -51.5), tail=f < -52, mane=H > .058), hairs=(34, .66, .74, 1.), iris=dict(inner=(196, 146, 66), outer=(140, 92, 34), pupil=.25), moves=lambda m: clips(m, True),
+    fur=[(4200, 'trunk', .032, .15, dict(roll=.35)), (1700, 'mane', .034, .26, dict(roll=.45)), (900, 'tail', .032, .34, {}), (1500, 'leg', .018, .16, dict(steps=1)), (2600, 'face', .012, .16, dict(steps=1)), (520, 'back', .012, .10, dict(steps=1, own=.8)), (300, 'into', .012, .22, dict(steps=1, own=.8))])
+BOAR.update(unit=1., step=.5, soft=2.8, firm=(57, 66), coat=boar_coat, hair=boar_hair, flow=boar_flow, bare=lambda P, f, z, x: (f > 93.1) | (z < 5.2), fine=.12 - .931, drawn=(700000, .022), wet=.52, inside=(74, 60, 52), outside=(40, 32, 28), clear=2.3, low=9.,
+    where=lambda f, z, x, H: dict(face=f > 60, leg=(z < 36) & (f > -61), tail=f < -61.5, mane=H > .075), hairs=(20, .5, 1.25, 1.35), iris=dict(inner=(74, 46, 26), outer=(40, 24, 14), pupil=.36), moves=lambda m: clips(m, False),
+    fur=[(4400, 'trunk', .028, .17, dict(roll=.4)), (1300, 'mane', .026, .42, {}), (160, 'tail', .014, .30, {}), (1100, 'leg', .016, .14, dict(steps=1)), (2400, 'face', .012, .20, dict(steps=1)), (700, 'back', .014, .25, dict(steps=1, own=.8)), (300, 'into', .012, .3, dict(steps=1, own=.8))])
+
+def make(name, w, look):
+    bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; sc.render.fps = FPS; J, parts, u = w['joints'], w['body'], w['unit']; (la, lz), (lb, lw) = w['lip']; way = lambda v: np.array([v[2], -v[0], v[1]], float); allp = np.array([q[e] for q in parts for e in 'ab']); out, eye = [], None
+    def kept(V, F, on): F = F[on]; used = np.unique(F); new = np.zeros(len(V), int); new[used] = np.arange(len(used)); return V[used], new[F]
     # the head and the feet are grown finer than the rest; the pieces lie over one another a little where they meet
-    V, F = grown(parts, .5, [allp[:, 0].min() - 20, -1.2, 0], top, w['cuts']); mid = V[F].mean(1); lap = .7
-    for q in w['zones']: gone = (mid[:, 0] > q['f'][0] + lap) & (mid[:, 0] < q['f'][1] - lap * (q['f'][1] < 90)) & (mid[:, 1] < q['z'][1] - lap) & (mid[:, 1] > q['z'][0] + lap * (q['z'][0] > 0)); F = F[~gone]; mid = V[F].mean(1)
-    used = np.unique(F); new = np.zeros(len(V), int); new[used] = np.arange(len(used)); out.append((solid(name, V[used], new[F], w['faces']), 1.)); eye = None
+    V, F = grown(parts, w['step'], [allp[:, 0].min() - 20 * u, -1.2 * u, 0], [allp[:, 0].max() + 6 * u, allp[:, 1].max() + 14 * u, 26 * u], w['cuts']); mid = V[F].mean(1); lap = .7 * u; stay = np.ones(len(F), bool); front = max(q['f'][1] for q in w['zones'])
+    for q in w['zones']: (f0, f1), (z0, z1) = q['f'], q['z']; stay &= ~((mid[:, 0] > f0 + lap) & (mid[:, 0] < f1 - lap * (f1 < front)) & (mid[:, 1] < z1 - lap) & (mid[:, 1] > z0 + lap * (z0 > 0)))
+    out.append((solid(name, *kept(V, F, stay), w['faces']), 1.))
     for q in w['zones']:
-        V, F = grown(parts, q['step'], [q['f'][0], q['z'][0] if q['z'][0] > 0 else -1.2, 0], [q['f'][1], q['z'][1], 22], w['cuts'])
+        V, F = grown(parts, q['step'], [q['f'][0], q['z'][0] if q['z'][0] > 0 else -1.2 * u, 0], [q['f'][1], q['z'][1], 22 * u], w['cuts'])
         if eye is None:   # the first is the head: the sockets are cut out of it, lids laid over them
-            W_ = np.stack([V[:, 2], -V[:, 0], V[:, 1]], 1) / 100; bvh = pelt.BVHTree.FromPolygons(W_.tolist(), F.tolist()); e = dict(w['eye']); eye = pelt.Eye(bvh, world(e.pop('at')), way(e.pop('look')), e.pop('r') / 100, gaze=way(e.pop('gaze')), **e); m = W_[F].mean(1); m[:, 0] = np.abs(m[:, 0]); F = F[~eye.inside(m)]; used = np.unique(F); new = np.zeros(len(V), int); new[used] = np.arange(len(used)); V, F = V[used], new[F]; eye.f0, eye.z0 = -eye.h[1] * 100, eye.h[2] * 100; print('WW eye at', (eye.h * 100).round(1))
+            W = np.stack([V[:, 2], -V[:, 0], V[:, 1]], 1) / 100; bvh = pelt.BVHTree.FromPolygons(W.tolist(), F.tolist()); e = dict(w['eye']); eye = pelt.Eye(bvh, world(e.pop('at')), way(e.pop('look')), e.pop('r') / 100, gaze=way(e.pop('gaze')), **e); m = W[F].mean(1); m[:, 0] = np.abs(m[:, 0]); V, F = kept(V, F, ~eye.inside(m)); eye.f0, eye.z0 = -eye.h[1] * 100, eye.h[2] * 100; print('WW eye at', (eye.h * 100).round(1))
         out.append((solid(name + 'Part', V, F, q['faces']), q['share']))
-    body = out[0][0]; [held(o, parts, 2.2 if wolf else 2.8, (64, 72) if wolf else (57, 66)) for o, _ in out]
-    jawp = [M('Jaw', a, ra, b, rb, 1.5, (1, .8, 1)) for a, ra, b, rb in w['jaw']]; V, F = grown(jawp, .3, [J['Jaw'][0] - 10, J['JawEnd'][1] - 8, 0], [J['JawEnd'][0] + 6, J['Jaw'][1] + 8, 13]); jaw = solid(name + 'Jaw', V, F, 1600); only(jaw, 'Jaw'); out.append((jaw, 1.6)); wet = bpy.data.materials.new('wet'); dry = bpy.data.materials.new('dry')
-    for side in (1, -1):
-        o = eye.lids(side, dry, wet); only(o, 'Head'); out.append((o, 2.2)); e = dict(w['ears']); o = pelt.ear(world(e.pop('root')), way(e.pop('axis')), way(e.pop('face')), e.pop('high') / 100, e.pop('width') / 100, side, e.pop('form'), **e); only(o, 'Ear_L' if side > 0 else 'Ear_R'); out.append((o, 1.3))
+    body = out[0][0]; [held(o, parts, w['soft'], w['firm']) for o, _ in out]; wet, dry = bpy.data.materials.new('wet'), bpy.data.materials.new('dry')
+    V, F = grown([M('Jaw', a, ra, b, rb, 1.5 * u, (1, .8, 1)) for a, ra, b, rb in w['jaw']], .3 * u, [J['Jaw'][0] - 10 * u, J['JawEnd'][1] - 8 * u, 0], [J['JawEnd'][0] + 6 * u, J['Jaw'][1] + 8 * u, 13 * u]); jaw = solid(name + 'Jaw', V, F, 1600); only(jaw, 'Jaw'); out.append((jaw, 1.6))
+    for side in (1, -1): o = eye.lids(side, dry, wet); only(o, 'Head'); out.append((o, 2.2)); e = dict(w['ears']); o = pelt.ear(world(e.pop('root')), way(e.pop('axis')), way(e.pop('face')), e.pop('high') / 100, e.pop('width') / 100, side, e.pop('form'), thick=.0035 * u, **e); only(o, 'Ear_L' if side > 0 else 'Ear_R'); out.append((o, 1.3))
     for o, share in out: o.data.attributes.new('share', 'FLOAT', 'FACE').data.foreach_set('value', [share] * len(o.data.polygons)); o.data.uv_layers or o.data.uv_layers.new(name='UVMap')
     objs = [o for o, _ in out]
     with bpy.context.temp_override(active_object=body, selected_objects=objs, selected_editable_objects=objs): bpy.ops.object.join()
     laid(body); me = body.data; share = np.empty(len(me.polygons), np.float32); me.attributes['share'].data.foreach_get('value', share); pelt.spread(body, share)
-    s = Skin(body); s.leg = s.W[:, [i for i, q in enumerate(s.names) if q[:-2] in ('Fore', 'Hand', 'Toe', 'Shank', 'Foot', 'HToe')]].sum(1); paint0, hair, way_ = (wolf_coat, wolf_hair, wolf_flow) if wolf else (boar_coat, boar_hair, boar_flow); s.flow = lambda P, N, leg: (lambda d: unit(d - N * (d * N).sum(1, keepdims=True)))(way_(P, N) + rng.normal(0, .12, P.shape))
-    line = lambda f: lz + (f - la) / (lb - la) * (lw - lz); kind = np.zeros((len(me.vertices), 3), np.float32); me.attributes['ear'].data.foreach_get('vector', kind.ravel()) if 'ear' in me.attributes else None; tmp = np.empty(len(me.vertices) * 3, np.float32); me.attributes['ear'].data.foreach_get('vector', tmp); kind = tmp.reshape(-1, 3)
-    inner = pelt.cKDTree(s.V[(kind[:, 0] > 0) & (kind[:, 2] == 0) & (np.abs(kind[:, 1]) < .8)]); outer = pelt.cKDTree(s.V[(kind[:, 0] > 0) & (kind[:, 2] == 1)])
-    ew = unit(way(w['ears']['face'])); open_ = lambda P, N: N[:, 0] * np.sign(P[:, 0]) * ew[0] + N[:, 1] * ew[1] + N[:, 2] * ew[2]   # does this side of the ear look the way it opens
-    def mouth(P, N): f, z, x = at(P); return (f > J['Jaw'][0] + 2) & (np.abs(z - line(f)) < 1.5) & (np.abs(N[:, 2]) > .75) & (x < 3.4)
-    def leather(P): f, z, x = at(P); return (pad(P) < 1. if wolf else f > w['nose'][0]) | (~np.array([wolf]).repeat(len(P)) & (z < 5.2) & (f > (0 if wolf else -99))) | ((z < 1.) & wolf)
+    s = Skin(body); s.leg = s.W[:, [i for i, q in enumerate(s.names) if q[:-2] in ('Fore', 'Hand', 'Toe', 'Shank', 'Foot', 'HToe')]].sum(1); s.flow = lambda P, N, leg: (lambda d: unit(d - N * (d * N).sum(1, keepdims=True)))(w['flow'](P, N) + rng.normal(0, .12, P.shape))
+    line = lambda f: lz + (f - la) / (lb - la) * (lw - lz); kind = np.empty(len(me.vertices) * 3, np.float32); me.attributes['ear'].data.foreach_get('vector', kind); kind = kind.reshape(-1, 3); leaf = pelt.cKDTree(s.V[(kind[:, 0] > 0) & ((kind[:, 2] == 1) | (np.abs(kind[:, 1]) < .8))])
+    ew = unit(way(w['ears']['face'])); opens = lambda P, N: N[:, 0] * np.sign(P[:, 0]) * ew[0] + N[:, 1] * ew[1] + N[:, 2] * ew[2] > .05   # does this side of the ear look the way it opens
+    def mouth(P, N): f, z, x = at(P); return (f > J['Jaw'][0] + 2 * u) & (np.abs(z - line(f)) < 1.5 * u) & (np.abs(N[:, 2]) > .75) & (x < w.get('gape', 3.4))
+    bare = lambda P: w['bare'](P, *at(P))
     def paint(P, N):
-        c = paint0(P, N); m = mouth(P, N); c[m] = (92, 40, 38); f, z, x = at(P); k = np.clip(1.1 - np.abs(z - line(f)) / .45, 0, 1) * (f > J['Jaw'][0] + 5) * ~m; c = mix(c, (26, 20, 19), k); d = eye.near(P); c = mix(c, (24, 19, 17), np.clip((1.30 - d) / .28, 0, 1)); c = mix(c, (52, 42, 35), np.clip(1.2 - np.hypot((f - eye.f0 - 2.6) / 2.4, (z - eye.z0 + .9 + (f - eye.f0) * .18) / .55), 0, 1) * .8 * wolf)
-        e = np.minimum(inner.query(P)[0], outer.query(P)[0]) < .006; into = e & (open_(P, N) > .05); c = mix(c, (206, 188, 160) if wolf else (74, 60, 52), 1. * into); return mix(c, (134, 96, 64) if wolf else (40, 32, 28), .85 * (e & ~into))
-    mid, nn = s.V[s.T].mean(1), s.N[s.T].mean(1); base = pelt.ground(s, paint, A.SIZE, lambda P: leather(P) | (eye.near(P) < 3) | (P[:, 1] < -.01 * w['nose'][0] + .12))
-    lid = lambda P: eye.near(P) < 1.15; bare = lambda P: leather(P) | lid(P); col, nor = coat(s, base, 700000, .016 if wolf else .022, bare, mix=.003, paint=paint)
-    mat = material(name + 'Coat', col, nor); skin = material(name + 'Skin', col, nor, rough=.38 if wolf else .52); skin.node_tree.nodes['Principled BSDF'].inputs['Specular IOR Level'].default_value = .5; old = np.empty(len(me.polygons), int); me.polygons.foreach_get('material_index', old); names = [m.name if m else '' for m in me.materials]; me.calc_loop_triangles(); poly = np.empty(len(me.loop_triangles), int); me.loop_triangles.foreach_get('polygon_index', poly); wetp = np.array([q.startswith('wet') for q in names] or [False])[old]; soft = np.zeros(len(me.polygons), bool); soft[poly[leather(mid) | mouth(mid, nn)]] = True; me.materials.clear(); me.materials.append(mat); me.materials.append(skin); me.polygons.foreach_set('material_index', (wetp | soft).astype(int))
-    # the fur: long hair on trunk and neck, short on face and legs, a fringe on the ears
-    H = hair(mid); f, z, x = at(mid); ok = ~leather(mid) & ~mouth(mid, nn) & (eye.near(mid) > (1.8 if wolf else 2.3)) & (z > 9); ears = np.minimum(inner.query(mid)[0], outer.query(mid)[0]) < .004; into = ears & (open_(mid, nn) > .05); face = (f > (66 if wolf else 60)) & ~ears; leg = (z < (47 if wolf else 36)) & (f > (-51.5 if wolf else -61)); tail = f < (-52 if wolf else -61.5); trunk = ~face & ~leg & ~tail & ~ears; mane = trunk & (H > (.058 if wolf else .075)); fur = pelt.Fur(name, *((34, .66, .74, 1.) if wolf else (20, .5, 1.25, 1.35)))
-    g = lambda n, on, wide, lift, **k: fur.grow(s, n, hair, (ok & on) * 1., paint, way_, width=wide, lift=lift, **k) if (ok & on).any() else None
-    if wolf: g(4200, trunk, .032, .15, roll=.35), g(1700, mane, .034, .26, roll=.45), g(900, tail, .032, .34), g(1500, leg, .018, .16, steps=1), g(2600, face, .012, .16, steps=1), g(520, ears & ~into, .012, .10, steps=1, own=.8), g(300, into, .012, .22, steps=1, own=.8)
-    else: g(4400, trunk, .028, .17, roll=.4), g(1300, mane, .026, .42), g(160, tail & (z < 45), .014, .30), g(1100, leg, .016, .14, steps=1), g(2400, face, .012, .20, steps=1), g(700, ears & ~into, .014, .25, steps=1, own=.8), g(300, into, .012, .3, steps=1, own=.8)
-    leaves, _ = fur.done(); more = [leaves]
-    white = material(name + 'Eyes', pelt.iris(inner=(196, 146, 66), outer=(140, 92, 34), pupil=.25) if wolf else pelt.iris(inner=(74, 46, 26), outer=(40, 24, 14), pupil=.36), rough=.04); white.node_tree.nodes['Principled BSDF'].inputs['Specular IOR Level'].default_value = .5; bone = material(name + 'Teeth', (.50, .42, .29), rough=.35); claw = material(name + 'Claws', (.035, .03, .027), rough=.4)
+        c = w['coat'](P, N); m = mouth(P, N); c[m] = (92, 40, 38); f, z, x = at(P); c = mix(c, (26, 20, 19), np.clip(1.1 - np.abs(z - line(f)) / (.45 * u), 0, 1) * (f > J['Jaw'][0] + 5 * u) * ~m * w.get('lips', 1.)); c = mix(c, (24, 19, 17), np.clip((w.get('liner', 1.30) - eye.near(P)) / .28, 0, 1))
+        if w.get('streak'): c = mix(c, (52, 42, 35), np.clip(1.2 - np.hypot((f - eye.f0 - 2.6) / 2.4, (z - eye.z0 + .9 + (f - eye.f0) * .18) / .55), 0, 1) * .8)
+        e = leaf.query(P)[0] < w.get('leaf', .006); into = e & opens(P, N); c = mix(c, w['inside'], 1. * into); back = .85 * (e & ~into); return mix(c, w['outside'], back) if not callable(w['outside']) else w['outside'](P, c, back)
+    mid, nn = s.V[s.T].mean(1), s.N[s.T].mean(1); base = pelt.ground(s, paint, A.SIZE, lambda P: bare(P) | (eye.near(P) < 3) | (P[:, 1] < w['fine'])); col, nor = coat(s, base, *w['drawn'], lambda P: bare(P) | (eye.near(P) < 1.15), mix=.003 * u, paint=paint)
+    mat, skin = material(name + 'Coat', col, nor), material(name + 'Skin', col, nor, rough=w['wet']); skin.node_tree.nodes['Principled BSDF'].inputs['Specular IOR Level'].default_value = .5; old = np.empty(len(me.polygons), int); me.polygons.foreach_get('material_index', old); names = [m.name if m else '' for m in me.materials]; me.calc_loop_triangles(); poly = np.empty(len(me.loop_triangles), int); me.loop_triangles.foreach_get('polygon_index', poly)
+    lids = np.array([q.startswith('wet') for q in names] or [False])[old]; wets = np.zeros(len(me.polygons), bool); wets[poly[bare(mid) | mouth(mid, nn)]] = True; me.materials.clear(); me.materials.append(mat); me.materials.append(skin); me.polygons.foreach_set('material_index', (lids | wets).astype(int))
+    H = w['hair'](mid); f, z, x = at(mid); ok = ~bare(mid) & ~mouth(mid, nn) & (eye.near(mid) > w['clear']) & (z > w['low']); ears = leaf.query(mid)[0] < w.get('leaf', .006) * .7; on = w['where'](f, z, x, H); on['face'] = on['face'] & ~ears; on['trunk'] = ~on['face'] & ~on['leg'] & ~on['tail'] & ~ears; on['mane'] = on['mane'] & on['trunk']; on['into'] = ears & opens(mid, nn); on['back'] = ears & ~on['into']; fur = pelt.Fur(name, *w['hairs'])
+    for n, part, wide, lift, more in w['fur']: (ok & on[part]).any() and fur.grow(s, n, w['hair'], (ok & on[part]) * 1., paint, w['flow'], width=wide, lift=lift, sink=.0003 * u if part in ('into', 'back') else .0015, **more)
+    more = [fur.done()[0]]; ball = material(name + 'Eyes', pelt.iris(**w['iris']), rough=.04); ball.node_tree.nodes['Principled BSDF'].inputs['Specular IOR Level'].default_value = .5; bone = material(name + 'Teeth', (.50, .42, .29), rough=.35); claw = material(name + 'Claws', (.035, .03, .027), rough=.4)
     for side in (1, -1):
-        o = eye.ball(side, white); only(o, 'Head'); more.append(o)
-        for i, (a, b, r) in enumerate(w['teeth']): more.append(spike(a, b, r, 'Jaw' if (i == 1 or not wolf) else 'Head', side, bone))
+        o = eye.ball(side, ball); only(o, 'Head'); more.append(o)
+        for i, (a, b, r) in enumerate(w['teeth']): more.append(spike(a, b, r, 'Jaw' if i == 1 else 'Head', side, bone))
         if 'tusk' in w: more.append(tusk(w['tusk'], .85, 'Jaw', side, bone))
         for a, b, r in w['claws']: more.append(spike(a, b, r, ('Toe' if a[0] > 0 else 'HToe') + ('_L' if side > 0 else '_R'), side, claw))
+        for a, b, r in w.get('whiskers', []): more.append(spike(a, b, r, 'Head', side, claw, 3))
     arm = rig(name, J)
     with bpy.context.temp_override(active_object=body, selected_objects=[body] + more, selected_editable_objects=[body] + more): bpy.ops.object.join()
-    body.name = body.data.name = 'SK_' + name; m = body.modifiers.new('Armature', 'ARMATURE'); m.object = arm; body.parent = arm; mv = Mover(arm, J); mv.low = dict(Idle=.05, Walk=.20, Hurt=.10) if wolf else {}; clips(mv, wolf); body.data.calc_loop_triangles(); [body.data.attributes.remove(body.data.attributes[q]) for q in ('share', 'ear', 'flat') if q in body.data.attributes]; print('WW', name, len(body.data.loop_triangles), 'triangles', [round(x, 2) for x in body.dimensions], [a.name for a in bpy.data.actions])
+    body.name = body.data.name = 'SK_' + name; m = body.modifiers.new('Armature', 'ARMATURE'); m.object = arm; body.parent = arm; mv = Mover(arm, J); mv.low, mv.swing = w.get('looks', {}), w.get('swing', .006); w['moves'](mv); [body.data.attributes.remove(body.data.attributes[q]) for q in ('share', 'ear', 'flat') if q in body.data.attributes]
+    if w.get('scale'):   # to the units the game knows this animal by
+        k = w['scale']; arm.data.transform(Matrix.Scale(k, 4)); body.data.transform(Matrix.Scale(k, 4))
+        for a in bpy.data.actions:
+            for c in a.layers[0].strips[0].channelbags[0].fcurves:
+                if c.data_path.endswith('location'):
+                    for q in c.keyframe_points: q.co.y *= k; q.handle_left.y *= k; q.handle_right.y *= k
+    body.data.calc_loop_triangles(); print('WW', name, len(body.data.loop_triangles), 'triangles', [round(x, 2) for x in body.dimensions], [a.name for a in bpy.data.actions])
     if not look:
         arm.animation_data.action = bpy.data.actions['Idle']; sc.frame_set(0)
         bpy.ops.export_scene.gltf(filepath=str(OUT / f'{name}.glb'), export_format='GLB', export_image_format='JPEG', export_jpeg_quality=88, export_animations=True, export_animation_mode='ACTIONS', export_force_sampling=True, export_anim_single_armature=True)
     return arm, body
 
 if __name__ == '__main__':
-    args = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []; look = 'look' in args
-    if 'moves' in args:  # small pictures of every clip
-        n = args[-1]; arm, o = make(n, True)
-        for c, fr in (('Look', (30, 74)), ('Walk', (0, 8, 15, 23)), ('Run', (0, 3, 6, 9)), ('Attack', (8, 13, 17)), ('Eat', (60,)), ('Hurt', (4,)), ('Die', (9, 18, 36))) + ((('Howl', (60,)),) if n == 'Wolf' else ()):
-            for q in fr: A.shot(arm, o, f'/tmp/animals/m_{n}_{c}_{q:02}.png', c, q, view=(1, -.3, .1) if c != 'Look' else (.6, -1, .15), res=(380, 300), aim=(0, -.1, .5), zoom=.9, samples=10)
-        sys.exit()
+    args = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
     for n in [a for a in args if a in ('Wolf', 'Boar')] or ('Wolf', 'Boar'):
-        arm, o = make(n, look)
-        if look: A.shot(arm, o, f'/tmp/animals/{n}.png'); A.shot(arm, o, f'/tmp/animals/{n}_run.png', 'Run', 5, view=(1, -.35, .12), zoom=.85)
+        arm, o = make(n, dict(Wolf=WOLF, Boar=BOAR)[n], 'look' in args)
+        if 'look' in args: A.shot(arm, o, f'/tmp/animals/{n}.png'); A.shot(arm, o, f'/tmp/animals/{n}_run.png', 'Run', 5, view=(1, -.35, .12), zoom=.85)

@@ -1,4 +1,4 @@
-"""Brings the animals with a coat of real hair (Art/genesis/animals, made by Art/blender/animals.py and beasts.py) into /Game/Genesis/Animals/<kind>:
+"""Brings the animals with a coat of real hair (Art/genesis/animals, made by Art/blender/animals.py and beasts.py, the deer's gaits by gaits.py) into /Game/Genesis/Animals/<kind>:
 <kind>, <kind>Idle, <kind>Run ... as WWAnimal.cpp asks for them, with lighter ones for further off.
   UnrealEditor-Cmd Wildworks.uproject /Engine/Maps/Entry -ExecutePythonScript=<repo>/Tools/animals_import.py -unattended -RenderOffscreen -nosound"""
 import sys
@@ -9,7 +9,7 @@ from since import due
 src, home = Path(__file__).resolve().parents[1] / 'Art/genesis/animals', '/Game/Genesis/Animals'
 eal, reg = u.EditorAssetLibrary, u.AssetRegistryHelpers.get_asset_registry()
 skel = u.get_editor_subsystem(u.SkeletalMeshEditorSubsystem)
-CLIPS = ('Idle', 'Look', 'Eat', 'Run', 'Walk', 'Attack', 'Hurt', 'Howl', 'Die')
+CLIPS = ('Idle', 'Look', 'Eat', 'Run', 'Walk', 'Trot', 'Attack', 'Hurt', 'Howl', 'Die')
 for f in filter(due, sorted(src.glob('*.glb'))):
     assert f.stat().st_size > 1e6, f'{f.name} is only a pointer: git lfs pull'
     kind = f.stem.lower(); where, raw = f'{home}/{kind}', f'{home}/{kind}/In'

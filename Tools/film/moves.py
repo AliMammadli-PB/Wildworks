@@ -67,7 +67,7 @@ def m02():
 SMILE_ = lambda k: shots.SMILE(k)
 def m03():
     """The hand comes up into the light, the key swings on its ring and settles."""
-    S = bpy.context.scene; still('s03'); a = Actor('nigar', .003); p = shots.grasp(a.e, 'R')[0]; k = group('KeySwing', p, named('Ring', 'Bow', 'Blade', 'Tooth')); K = k.matrix_basis.copy(); cam = Shaken(S.camera); cam.c.data.dof.keyframe_insert('focus_distance', frame=T0); far = cam.c.data.dof.focus_distance
+    S = bpy.context.scene; still('s03'); a = Actor('nigar', .003); p = shots.grasp(a.e, 'R')[0]; k = group('KeySwing', p, named('Ring', 'Blade', 'Mill', 'Tag', 'TagStitch')); K = k.matrix_basis.copy(); cam = Shaken(S.camera); cam.c.data.dof.keyframe_insert('focus_distance', frame=T0); far = cam.c.data.dof.focus_distance
     def frame(f, t):
         low = 1 - ease(t / .9); go = V(.03 * low, .05 * low, -.20 * low) + V(nz(t, 201, .7), nz(t, 202, .6), nz(t, 203, .8)) * .004; flick = bump_(t, 2.3, .12, .02, .2); go += V(0, 0, .008 * flick); sw = 15 * math.exp(-1.0 * t) * math.sin(t * 6.283 * 1.9 + .6) + 9 * jolt(t, 2.42, 1.9, 1.2) + 1.0 * nz(t, 204, .8); br = breathe(t, 3.)
         a.play(f, more=plus(quiet(t, 205, .7), dict(spine__006=(-3 * low, 3 * ease((t - 2.2) / .8), 0))), breath=br, hands=shifted(a.hands, R=tuple(go))); world(f, k, Matrix.Translation(go) @ K @ spin(.5 * sw, sw, 14 * math.exp(-.7 * t) * math.sin(t * 5) + 6 * nz(t, 206, .5)))

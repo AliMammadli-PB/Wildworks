@@ -82,14 +82,38 @@ def islands(g):
     import bmesh
     n, l = connected_components(graph([tuple(p.vertices) for p in g.data.polygons], len(g.data.vertices)), False); big = np.bincount(l).argmax()
     if n > 1: b = bmesh.new(); b.from_mesh(g.data); b.verts.ensure_lookup_table(); bmesh.ops.delete(b, geom=[b.verts[int(i)] for i in np.where(l != big)[0]], context='VERTS'); b.to_mesh(g.data); b.free()
+def stitches(name, path, normal, look, step=.0036, long=.0026, r=.00036):
+    """A row of thread along a path on the cloth: each stitch a small spindle that sinks in at both ends."""
+    path, normal = np.asarray(path, float), np.asarray(normal, float); l = np.r_[0, np.cumsum(np.linalg.norm(np.diff(path, axis=0), axis=1))]; at = lambda q, u: np.array([np.interp(u, l, q[:, k]) for k in range(3)]); V_, F_ = [], []
+    for u in np.arange(step / 2, l[-1] - long, step):
+        a, b = at(path, u), at(path, u + long); d = (b - a) / max(1e-9, np.linalg.norm(b - a)); n = at(normal, u); n = n - d * (n @ d); n /= np.linalg.norm(n); side = np.cross(d, n); o = len(V_)
+        for t, k in ((0, .35), (.22, .9), (.5, 1.), (.78, .9), (1, .35)): c = a + (b - a) * t + n * r * (1.6 * math.sin(math.pi * t) - .5); V_ += [c + (side * math.cos(q) + n * math.sin(q)) * r * k for q in np.arange(6) * math.pi / 3]
+        F_ += [(o + i * 6 + j, o + i * 6 + (j + 1) % 6, o + i * 6 + 6 + (j + 1) % 6, o + i * 6 + 6 + j) for i in range(4) for j in range(6)]
+    m = D.meshes.new(name); m.from_pydata([tuple(v) for v in V_], [], F_); m.shade_smooth(); m.materials.append(look); o = D.objects.new(name, m); bpy.context.scene.collection.objects.link(o); return o
 def cap(sk, look, brim):
-    """A peaked cap on the skull: six panels, a button, a curved peak."""
-    p, n = sk[0], sk[1]; top = p[:, 2].max(); mid = np.array([0, .062, 0]); L = []; from_ = top - .072; tree = near_tree(p); ang = np.linspace(0, 2 * np.pi, 72, endpoint=False)
+    """A worn peaked cap: six panels sewn with two rows of thread at every seam, eyelets, a covered button, a hem, a stitched peak with a rubbed edge. The front stands up, the back has gone soft."""
+    p, n = sk[0], sk[1]; top = p[:, 2].max(); mid = np.array([0, .062, 0]); from_ = top - .072; A, T = 360, 34; ang = np.linspace(0, 2 * np.pi, A, endpoint=False); rng = np.random.default_rng(12); thread = simple_thread('CapThread', (.060, .095, .190)); pale = simple_thread('CapRub', (.105, .130, .190))
     k = p[(abs(p[:, 2] - from_) < .012)]; rx, ry0, ry1 = abs(k[:, 0]).max() + .006, k[:, 1].min() - .006, k[:, 1].max() + .007; mid[1] = (ry0 + ry1) / 2; ry = (ry1 - ry0) / 2
-    for t in np.linspace(0, 1, 14): h = from_ - .016 + (top + .005 - from_ + .016) * np.sin(t * 1.5708) ** 1.0; s = max(.02, np.cos(t * 1.5708) ** .62); seam = 1 - .0045 * np.exp(-((ang / (np.pi / 3) + .5) % 1 - .5) ** 2 * 260) * (t > .05); L.append(np.c_[np.sin(ang) * rx * s * seam, mid[1] - np.cos(ang) * ry * s * seam, np.full(72, h) - .010 * np.cos(ang) * -(1 - t) * .8])
-    c = sheet('Cap', L, look, .0022, 2); a2 = np.linspace(-1.02, 1.02, 40); e = np.c_[np.sin(a2) * rx * 1.005, mid[1] - np.cos(a2) * ry * 1.005, np.full(40, from_ - .012)]; rows = [(e - [0, mid[1], 0]) * [.975, .975, 1] + [0, mid[1], .022], (e - [0, mid[1], 0]) * [.99, .99, 1] + [0, mid[1], .012]]   # the peak is sewn up inside the band
-    for t in np.linspace(0, 1, 9): reach = .070 * np.sqrt(np.maximum(0, 1 - (a2 / 1.022) ** 2)); rows.append(e + np.c_[np.sin(a2) * .010 * t, -reach * t, -.0150 * (abs(a2) / 1.02) ** 2 * np.sqrt(np.maximum(0, 1 - (a2 / 1.022) ** 2)) * (.4 + t) * 1.6 - .008 * t * t + .008])
-    b = sheet('Peak', rows, brim, .0030, 2, False); bpy.ops.mesh.primitive_uv_sphere_add(radius=.006, location=(0, mid[1], top + .0075)); u = bpy.context.object; u.scale.z = .5; u.data.materials.append(look); return [c, b, u]
+    waves = [(rng.integers(2, 9), rng.uniform(2, 7), rng.uniform(0, 6.283), rng.uniform(.4, 1.)) for _ in range(12)]; back = np.clip((-np.cos(ang) + .35) / 1.1, 0, 1); near = abs(((ang / (np.pi / 3) + .5) % 1) - .5) * (np.pi / 3); L = []
+    for t in np.r_[0, .012, .03, np.linspace(.055, 1, T - 3)]:
+        h = from_ - .016 + (top + .006 - from_ + .016) * np.sin(t * 1.5708); s = max(.012, np.cos(t * 1.5708) ** .60); arc = near * rx * s; w = sum(a * np.cos(m * ang + q + v * t * 3) for m, v, q, a in waves) / 4.5; soft_ = (.0004 + .0030 * back) * np.sin(np.pi * min(1, t * 1.15)) ** .8
+        out = w * soft_ - .0011 * np.exp(-(arc / .0011) ** 2) * (t > .02) + .0009 * np.exp(-((arc - .0050) / .0032) ** 2) + .0005 * np.exp(-((arc - .0045) / .003) ** 2) * np.sin(t * 95 + 5 * w) + (.0012 if t <= .03 else 0)
+        L.append(np.c_[np.sin(ang) * (rx * s + out), mid[1] - np.cos(ang) * (ry * s + out), np.full(A, h) + .010 * np.cos(ang) * (1 - t) * .8 - .0035 * back * t * (1 - t) * 4 + w * soft_ * .6])
+    c = sheet('Cap', L, look, .0016, 1); R = np.array(L); C = np.array([0, mid[1], from_ - .01]); lift = .0019; H = [c]
+    def on(i, a): q = (a % (2 * np.pi)) / (2 * np.pi) * A; a0 = int(q) % A; return R[i, a0] * (1 - q % 1) + R[i, (a0 + 1) % A] * (q % 1)
+    def face(q): v = q - C; v = v / np.array([rx, ry, .085]) ** 2; return v / np.linalg.norm(v, axis=-1, keepdims=True)
+    for j in range(6):
+        for side in (-1, 1): q = np.array([on(i, j * np.pi / 3 + side * .0052 / max(.02, rx * max(.012, np.cos(i_t * 1.5708) ** .60))) for i, i_t in enumerate(np.r_[0, .012, .03, np.linspace(.055, 1, T - 3)]) if .03 <= i_t < .93]); H.append(stitches('CapStitch', q + face(q) * lift, face(q), thread))
+        e = on(int(T * .56), (j + .5) * np.pi / 3); f = face(e); u = np.cross(f, (0, 0, 1)); u /= np.linalg.norm(u); v = np.cross(f, u); a = np.linspace(0, 2 * np.pi, 21)[:-1]; ring_ = lambda r, z: e + f * (lift + z) + (np.outer(np.cos(a), u) + np.outer(np.sin(a), v)) * r; H.append(sheet('Eyelet', [ring_(r, z) for r, z in ((.0046, -.0008), (.0043, .0004), (.0036, .0009), (.0027, .0005), (.0022, -.0006))], thread, 0, 1)); H.append(sheet('EyeletHole', [ring_(r, -.0001) for r in (.0026, .0002)], plain_dark(), 0, 0))
+    for i in (4, 6): q = np.concatenate([R[i], R[i][:1]]); H.append(stitches('CapStitch', q + face(q) * lift, face(q), thread))
+    a2 = np.linspace(-1.02, 1.02, 90); half = np.sqrt(np.maximum(0, 1 - (a2 / 1.022) ** 2)); e = np.c_[np.sin(a2) * rx * 1.005, mid[1] - np.cos(a2) * ry * 1.005, np.full(90, from_ - .012)]; rows = [(e - [0, mid[1], 0]) * [.975, .975, 1] + [0, mid[1], .022], (e - [0, mid[1], 0]) * [.99, .99, 1] + [0, mid[1], .012]]   # the peak is sewn up inside the band
+    brow = lambda t: e + np.c_[np.sin(a2) * .010 * t, -.070 * half * t, -.0150 * (abs(a2) / 1.02) ** 2 * half * (.4 + t) * 1.6 - .008 * t * t + .008 + .0006 * np.sin(a2 * 7 + 2 * t) * t]
+    for t in np.linspace(0, 1, 16): rows.append(brow(t))
+    H.append(sheet('Peak', rows, brim, .0026, 1, False)); up = np.tile([0, -.12, 1.], (90, 1))
+    for t in (.16, .33, .50, .67, .84): q = brow(t); H += [stitches('CapStitch', (q + up * .0030)[5:-5], up[5:-5], thread), stitches('CapStitch', (q - up * .0004)[5:-5], -up[5:-5], thread)]
+    q = brow(1.) + [0, 0, .0013]; a = np.linspace(0, 2 * np.pi, 13)[:-1]; tube = [q[i] + np.outer(np.cos(a), [0, -1, 0]) * .0019 + np.outer(np.sin(a), [0, 0, 1]) * .0023 for i in range(2, 88)]; H.append(sheet('PeakEdge', tube, pale, 0, 0))
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=.0078, segments=48, ring_count=24, location=(0, mid[1], top + .0085)); u = bpy.context.object; u.name = 'CapButton'; u.scale.z = .42; u.data.materials.append(look); [r.data.foreach_set('vector', [x for v in u.data.vertices for x in v.co]) for r in (u.data.attributes.new('rest', 'FLOAT_VECTOR', 'POINT'),)]; u.data.shade_smooth(); return H + [u]
+def simple_thread(name, rgb): m = D.materials.new(name); m.use_nodes = True; b = m.node_tree.nodes['Principled BSDF']; b.inputs['Base Color'].default_value = (*rgb, 1); b.inputs['Roughness'].default_value = .7; b.inputs['Sheen Weight'].default_value = .08; return m
 def mood(co, m):
     for k, v in m.items(): morph(co, k, v, 'L3')
 _pal = {}
@@ -101,7 +125,7 @@ def palette(who):
     C = cloth_look; tape = C('Tape', 'hessian_230', (.02, .02, .016), .06); brass = metal('Brass'); under = C('Under' + who, 'cotton_jersey', {'ali': (.10, .10, .10), 'nigar': (.45, .43, .38), 'rauf': (.3, .3, .3)}[who], .15, .8, .15)
     if who == 'ali': p = dict(main=C('Olive', 'stretch_poplin', (.085, .090, .045), .30, 1.3, .45, seams=True), rib=C('RibA', 'ribbed_corduroy', (.030, .032, .022), .10, 1.4, .2, turn=True))
     if who == 'nigar': p = dict(main=C('Orange', 'terlenka', (.52, .125, .022), .27, 1.2, .4, seams=True), rib=C('RibN', 'terlenka', (.42, .10, .02), .27, 1.2, .3), band=C('ZipBand', 'hessian_230', (.03, .028, .024), .06), tight=.62, grow=.035)
-    if who == 'rauf': p = dict(main=C('Blue', 'jogging_melange', (.035, .075, .165), .27, 1.5, .35, seams=True, creased=.6), rib=C('RibR', 'ribbed_corduroy', (.030, .062, .135), .09, 1.2, .2, turn=True), cord=C('CordR', 'hessian_230', (.5, .5, .46), .05), cap=C('CapR', 'stretch_poplin', (.028, .060, .150), .22, 1.2, .25), grow=.045, bend=.6, leash=.036, tight=.62)
+    if who == 'rauf': p = dict(main=C('Blue', 'jogging_melange', (.035, .075, .165), .27, 1.5, .35, seams=True, creased=.6), rib=C('RibR', 'ribbed_corduroy', (.030, .062, .135), .09, 1.2, .2, turn=True), cord=C('CordR', 'hessian_230', (.5, .5, .46), .05), cap=C('CapR', 'stretch_poplin', (.030, .057, .132), .22, 1.7, .5, creased=.5), grow=.045, bend=.6, leash=.036, tight=.62)
     p.update(legs=C('Legs' + who, 'denim_fabric', (.055, .060, .072) if who == 'ali' else (.10, .085, .062), .22, 1.2, .35, creased=.35), boot=boot_look(who), sole=C('Sole' + who, 'hessian_230', (.016, .015, .014), .1, 1., .2), tape=tape, metal=brass, under=under); _pal[who] = p; return p
 WIND = {}    # who -> the way the air pulls the hair, in the body's own axes
 MESSY = {}   # who -> 0..1: the wind, a fall and wet ground got into the hair

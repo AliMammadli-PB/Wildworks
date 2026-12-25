@@ -1,7 +1,7 @@
 """The works of today: machines inside clean covers, large, with doors, steps and screens at the size of people.
   blender -b -P Art/blender/modern.py [-- names]       WW_QUICK=1: a look only
 Writes Art/genesis/works/GX_<Name>.glb, as works.py does. Centimetres, X forward, Blender's Y: in the game it is -Y.
-Three colours to a machine: light covers (paint, white), a frame of graphite (dark), one accent (yellow) where hands and feet must take care."""
+Three darks to a machine: covers of black metallic (paint), gunmetal (white, gloss, panel), a flat black frame (dark); one accent (yellow) where hands and feet must take care."""
 import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -12,7 +12,7 @@ SEAM = 1.2   # the dark line between two covers
 FACE = dict(front=0., left=pi / 2, back=pi, right=-pi / 2)
 
 def cover(w, h, kind='plain', mat='paint'): # one cover, its back at x 0, its middle at y 0, z 0, looking along +X
-    w, h = w - SEAM, h - SEAM
+    w, h = w - SEAM, h - SEAM; mat = 'panel' if kind in ('vent', 'grille') else mat
     if kind in ('vent', 'grille'): # blades in a frame of graphite, the dark behind them
         box((.4, 0, 0), (.8, w - 4, h - 4), S('ink')); [soft(box((1.8, s * (w / 2 - 2.4), 0), (3.6, 4.8, h), S(mat)), .8, 2) for s in (-1, 1)]; [soft(box((1.8, 0, s * (h / 2 - 2.4)), (3.6, w - 9.6, 4.8), S(mat)), .8, 2) for s in (-1, 1)]
         n = max(3, round((h - 9.6) / 7.5)); d = (h - 9.6) / n; [box((1.5, 0, -(h - 9.6) / 2 + (i + .5) * d), (.7, w - 9.6, d * 1.12), S('dark'), (0, -.62, 0)) for i in range(n)]
@@ -33,7 +33,7 @@ def wall(face, at, cols, rows): # covers side by side: at = the lower corner on 
         z += h
 def strip(a, b, face, kind='Calm', w=1.8): # the thin light that tells from afar how it does
     n = Vector((cos(FACE[face]), sin(FACE[face]), 0)); a, b = Vector(a), Vector(b); up = (0, 0, 1) if abs((b - a).normalized().z) < .5 else n; strut(a, b, sq(w + 2.4, 1.6) if up == n else [(-.8, -w / 2 - 1.2), (.8, -w / 2 - 1.2), (.8, w / 2 + 1.2), (-.8, w / 2 + 1.2)], S('ink'), up); d = (b - a).normalized() * 1.2; a, b = a + n * .7 + d, b + n * .7 - d; strut(a, b, sq(w, .6) if up == n else [(-.3, -w / 2), (.3, -w / 2), (.3, w / 2), (-.3, w / 2)], lit(kind), up)
-def title(t, at, face, h, mat='dark'): # slim figures, h tall
+def title(t, at, face, h, mat='figure'): # slim figures, h tall
     c = bpy.data.curves.new('t', 'FONT'); c.body = t; c.size = h * .0137; c.align_x = 'CENTER'; c.align_y = 'CENTER'; c.resolution_u = 8; o = bpy.data.objects.new('t', c); bpy.context.scene.collection.objects.link(o); bpy.context.view_layer.update()
     me = bpy.data.meshes.new_from_object(o); bpy.data.objects.remove(o); q = len(parts); mesh([(0, v.co.x * 100, v.co.y * 100) for v in me.vertices], [tuple(p.vertices) for p in me.polygons], S(mat)); set_down(q, at, FACE[face])
 def eye(at): tube(arc(Vector(at) + Vector((-6, 0, 0)), Vector(at) + Vector((0, 0, 17)), Vector(at) + Vector((6, 0, 0)), 10), 1.7, S('dark'), 8); box(Vector(at) + Vector((0, 0, .8)), (22, 8, 1.6), S('dark')) # to lift it by
@@ -60,7 +60,7 @@ def steps(at, face, n, w=78, rise=17, go=26): # treads between two cheeks, a rai
 @piece('SkinPlate', 2048)
 def f():
     box((0, 0, 4), (412, 62, 8), S('dark'))
-    for i, k in enumerate(('yellow', 'cast', 'steel', 'bright', 'zinc', 'rubber', 'concrete', 'black')): soft(box((-178.5 + i * 51, 0, 10), (50, 50, 5), S(k)), .5, 2); words(str(i), (-178.5 + i * 51, -31.1, 4), -pi / 2, 5, 'white')
+    for i, k in enumerate(('yellow', 'cast', 'steel', 'bright', 'zinc', 'rubber', 'concrete', 'black')): soft(box((-178.5 + i * 51, 0, 10), (50, 50, 5), S(k)), .5, 2); words(str(i), (-178.5 + i * 51, -31.1, 4), -pi / 2, 5, 'figure')
 
 # ---- burning oil: a V of twelve cylinders in a house that keeps its noise in; 8 m long, 4 m wide
 @piece('FuelGenBig', 4096)
@@ -71,13 +71,13 @@ def f():
     frame(x0, x1, y0, y1, F, T); A, B = 30, 262   # the bay, along X
     box(((x0 + A) / 2, 59, 184), (A - x0 - 20, 248, 300), S('white')); box(((B + x1) / 2, 59, 184), (x1 - B - 20, 248, 300), S('white')); box((146, 146, 184), (232, 6, 300), S('white')); box((146, 59, T - 7), (232, 252, 6), S('dark')); box((146, 50, F + 1), (232, 230, 2), S('zinc'))
     [soft(box((x, -66, 184), (12, 18, 306), S('dark')), 1.) for x in (A, B)]; soft(box((146, -66, 308), (244, 18, 58), S('dark')), 1.)
-    wall('right', (x0, y0, F + 2), [146, 146], [(66, ['vent', '']), (144, ['plain', '']), (92, ['plain', 'plain:dark'])]); wall('right', (x0 + 146, y0, F + 2), [146], [(210, ['door:dark'])])
+    wall('right', (x0, y0, F + 2), [146, 146], [(66, ['vent', '']), (144, ['plain', '']), (92, ['plain', 'plain:panel'])]); wall('right', (x0 + 146, y0, F + 2), [146], [(210, ['door:panel'])])
     wall('right', (B, y0, F + 2), [130], [(210, ['door']), (92, ['vent'])]); wall('right', (A, y0 - 9, 282), [116, 116], [(52, ['plain', 'plain'])])
     wall('left', (x1, y1, F + 2), [130, 131, 131, 131, 131], [(46, ['plain', 'vent', 'vent', 'vent', 'plain']), (164, ['door', 'door', 'door', 'door', 'door']), (92, ['vent', 'plain', 'plain', 'plain', 'vent'])])
     wall('front', (x1, y0, F + 2), [133, 133], [(150, ['door', 'door']), (152, ['vent', 'vent'])]); wall('back', (x0, y1, F + 2), [133, 133], [(302, ['', 'plain'])])
     box((65, 190.6, 184), (640, 2.4, 298), S('ink')); box((146, -78, 308), (230, 11, 48), S('dark'))   # what the covers are screwed to
     # the hood its air comes in through
-    soft(box((-325, 118, 146), (126, 148, 228), S('dark')), 1.); wall('back', (-388, 192, 34), [148], [(224, ['vent'])]); wall('left', (-262, 192, 34), [126], [(224, ['vent'])]); wall('right', (-388, 44, 34), [126], [(224, ['plain:dark'])]); soft(plate([(-394, 260), (-262, 260), (-262, 306), (-276, 306), (-394, 270)], 42, 194, S('dark')), 1.2, 2)
+    soft(box((-325, 118, 146), (126, 148, 228), S('dark')), 1.); wall('back', (-388, 192, 34), [148], [(224, ['vent'])]); wall('left', (-262, 192, 34), [126], [(224, ['vent'])]); wall('right', (-388, 44, 34), [126], [(224, ['plain:panel'])]); soft(plate([(-394, 260), (-262, 260), (-262, 306), (-276, 306), (-394, 270)], 42, 194, S('dark')), 1.2, 2)
     # the engine in the bay, clean, lit from above
     e_ = len(parts); [strut((44, y, 40), (244, y, 40), hbeam(14, 18, 2), S('dark')) for y in (18, 74)]
     soft(box((116, 46, 78), (136, 50, 54), S('white')), 3, 2); soft(box((116, 46, 52), (122, 46, 16), S('engine')), 2)
@@ -89,7 +89,7 @@ def f():
     drum((52, 46, 176), 11, 128, 'steel', 'x', 40); [tube([(66 + i * 34, 46, 166), (66 + i * 34, 46, 98)], 6, S('engine'), 24) for i in range(4)]
     lathe((186, 46, 86), [(38, 0), (38, 14), (34, 16)], S('dark'), 'x', 40); ring((202, 46, 86), 'x', 31, 12, b=1.2); lathe((200, 46, 86), [(33, 0), (36, 3), (36, 46), (32, 50), (12, 51)], S('white'), 'x', 40); soft(box((226, 46, 128), (40, 44, 16), S('white')), 2, 2)
     [tube([(60 + i * 23, 18, 112), (60 + i * 23, 8, 104), (60 + i * 23, 6, 96)], 2.4, S('steel'), 10) for i in range(6)]; tube([(52, 6, 94), (186, 6, 94)], 5, S('steel'), 16)
-    m = Matrix.Translation((1.46, .40, .32)) @ Matrix.Diagonal((1.02, 1.42, 1.42, 1)) @ Matrix.Translation((-1.46, -.46, -.31)); [o.data.transform(m) for o in parts[e_:]]; [box((146, y, 280), (210, 9, 3), lit('Tube')) for y in (-46, 20, 86)]; box((146, 40, 283), (228, 200, 3), S('white'))
+    m = Matrix.Translation((1.46, .40, .32)) @ Matrix.Diagonal((1.02, 1.42, 1.42, 1)) @ Matrix.Translation((-1.46, -.46, -.31)); [o.data.transform(m) for o in parts[e_:]]; [box((146, y, 280), (210, 13, 3), lit('Tube')) for y in (-46, 20, 86)]; box((146, 40, 283), (228, 200, 3), S('white'))
     [strut((A + 6, -72, z), (B - 6, -72, z), sq(3.4, 2.4), S('yellow')) for z in (84, 128)]; [strut((x, -72, F), (x, -72, 129), sq(3.4), S('yellow'), (1, 0, 0)) for x in (A + 78, B - 78)]
     # the roof: covers, the silencer and its stack, two fans that cool it, a rail for those who go up
     for i in range(5): soft(box((x0 + 65.4 + i * 130.8, 59, T + 2.4), (129.4, 268, 4.8), S('paint')), 1., 2)
@@ -97,8 +97,8 @@ def f():
     [strut((x, 58, T + 4), (x, 58, T + 22), hbeam(56, 14, 2), S('dark'), (1, 0, 0)) for x in (90, 214)]; drum((52, 58, T + 48), 31, 200, 'steel', 'x', 64); [lathe((x, 58, T + 48), [(31.6, -2.4), (31.6, 2.4)], S('dark'), 'x', 44) for x in (90, 214)]
     pipe([(250, 58, T + 48), (296, 58, T + 48), (296, 58, 452)], 14, 'tint', 26, 28, False); lathe((296, 58, 440), [(15.4, 0), (15.4, 3)], S('dark'), 'z', 28); lathe((296, 58, 451.8), [(12.6, 0), (12.6, .4)], S('ink'), 'z', 28); tube([(70, 58, T + 4), (70, 58, T + 24)], 13, S('steel'), 24)
     rail([(-254, -66), (384, -66), (384, 184), (-254, 184)], T + 4, 100, 'dark'); ladder(-262 + 40, 192 + 9, 6, T + 100, pi / 2, 'dark'); [strut((-222 + s * 9, 201, T + 102), (-222 + s * 9, 183, T + 102), sq(3, 1), S('dark')) for s in (-1, 1)]
-    # its fuel: a white tank on saddles, in at the back, a filter, a glass
-    drum((-386, -138, 118), 52, 250, 'gloss', 'x', 72, .22); [lathe((x, -138, 118), [(51.8, -.8), (52.45, -.3), (52.45, .3), (51.8, .8)], S('gloss'), 'x', 72) for x in (-373, -261, -149)]; strut((-373, -138, 170.1), (-149, -138, 170.1), sq(1.2, .7), S('gloss')); [(soft(box((x, -138, 48), (22, 84, 44), S('dark')), 2, 2), lathe((x, -138, 118), [(51.6, -4.4), (52.5, -4.4), (52.5, 4.4), (51.6, 4.4)], S('steel'), 'x', 72), lathe((x, -138, 118), [(51.8, -5.4), (52.2, -5.4), (52.2, 5.4), (51.8, 5.4)], S('rubber'), 'x', 72)) for x in (-326, -196)]; [box((-261, -138, 27), (260, 108, 3), S('dark'))]
+    # its fuel: a tank on saddles, in at the back, a filter, a glass
+    drum((-386, -138, 118), 52, 250, 'gloss', 'x', 72, .22); [lathe((x, -138, 118), [(51.8, -1.3), (52.5, -1.), (52.95, -.4), (52.95, .4), (52.5, 1.), (51.8, 1.3)], S('gloss'), 'x', 72) for x in (-373, -261, -149)]; strut((-373, -138, 170.1), (-149, -138, 170.1), sq(1.2, .7), S('gloss')); [(soft(box((x, -138, 48), (22, 84, 44), S('dark')), 2, 2), lathe((x, -138, 118), [(51.6, -4.4), (52.5, -4.4), (52.5, 4.4), (51.6, 4.4)], S('steel'), 'x', 72), lathe((x, -138, 118), [(51.8, -5.4), (52.2, -5.4), (52.2, 5.4), (51.8, 5.4)], S('rubber'), 'x', 72)) for x in (-326, -196)]; [box((-261, -138, 27), (260, 108, 3), S('dark'))]
     port((-404, -44, 62), (-1, 0, 0), 14, 8, 'steel'); pipe([(-390, -44, 62), (-300, -44, 62), (-300, -72, 62), (-300, -100, 94)], 5.4, 'steel', 14, 18, False); wheel((-352, -44, 76), (0, 0, 1), 8, 'yellow'); lathe((-352, -44, 62), [(8, -9), (8, 9)], S('dark'), 'x', 32); lathe((-352, -44, 66), [(1.6, 0), (1.6, 11)], S('steel'), 'z', 14); lathe((-261, -138, 169), [(17, 0), (17, 5), (15, 6)], S('dark'), 'z', 28); soft(box((-236, -138, 173), (12, 12, 10), S('alu')), 1.); [soft(box((-338, -190.4, 118), (6, 3, 62), S('dark')), .8), box((-338, -192.1, 118), (3, .5, 54), lit('Level'))]; sign((-261, -189.9, 118), -pi / 2, 22, 'mind')
     # where one walks: a deck of grating, a rail, steps, the screen beside its door
     D = F + 26; [grate(a, a + 100, -190, -82, D) for a in (-108, -8, 92, 192, 292)]; [strut((x, -186, 26), (x, -186, D - 3), sq(7), S('dark'), (1, 0, 0)) for x in (-104, 0, 96, 192, 288, 388)]; box((142, -186, D - 5), (500, 5, 7), S('dark'))

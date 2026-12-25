@@ -24,9 +24,10 @@ def grains(src):
     want = dict(paint=('Rubber004', .008, 'Metal061B', .020, None, 0), cast=('Rubber004', .045, 'Metal046B', .060, 'Metal046B', .060), brushed=('Metal009', .008, 'Metal009', .055, 'Metal009', .030), polished=('Metal049A', .006, 'Metal061B', .030, None, 0),
                 zinc=('Metal061B', .030, 'Metal055A', .070, 'Metal061B', .030), rubber=('Rubber004', .160, 'Rubber004', .050, 'Rubber004', .040), concrete=('Concrete034', .170, 'Concrete034', .060, 'Concrete034', .060), plain=None); out = []
     def fine(a, s, r=24): a = a - wide(a, r); return np.clip(a / max(a.std(), 1e-6) * s, -.49, .49)
+    FLAKE = np.clip(np.random.default_rng(5).normal(0, .055, (1024, 1024)), -.12, .2).astype(np.float32)   # the metal in the paint glints, half a millimetre each
     for k in LAYERS:
         if not want[k]: out.append(np.full((1024, 1024, 4), .5, np.float32)); continue
         n, a, r, b, c, d = want[k]; N = scan(src, n, 'NormalGL', 512 if k == 'cast' else 1024); N = np.tile(N, (2, 2, 1)) if k == 'cast' else N; soft = dict(paint=2.2, cast=.8).get(k, 0); X, Y = ((wide(N[..., i], soft) if soft else N[..., i]) - wide(N[..., i], 24) for i in (0, 1)); s = max(np.hypot(X, Y).std(), 1e-6)
-        out.append(np.stack([.5 + np.clip(X / s * a / 2, -.49, .49), .5 + np.clip(Y / s * a / 2, -.49, .49), .5 + fine(scan(src, r, 'Roughness').mean(2), b), .5 + (fine(scan(src, c, 'Color').mean(2), d) if c else 0 * X)], 2))
+        out.append(np.stack([.5 + np.clip(X / s * a / 2, -.49, .49), .5 + np.clip(Y / s * a / 2, -.49, .49), .5 + fine(scan(src, r, 'Roughness').mean(2), b), .5 + (fine(scan(src, c, 'Color').mean(2), d) if c else FLAKE if k == 'paint' else 0 * X)], 2))
     for k, a in zip(LAYERS, out): Image.fromarray((a * 255 + .5).astype(np.uint8), 'RGBA').save(HERE / f'WorkSkin_{LAYERS.index(k)}_{k}.png')
 if __name__ == '__main__': masks(Path(sys.argv[1])); grains(Path(sys.argv[1]))

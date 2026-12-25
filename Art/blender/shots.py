@@ -1,11 +1,11 @@
 """Pictures of one finished machine as the game shows it: the baked sheet with the fine grain of Art/skin over it, on concrete, under a real sky.
   blender -b --factory-startup -P Art/blender/shots.py -- MODEL.glb OUT_FOLDER SKY.hdr BACKDROP.hdr CONCRETE_FOLDER WIDTH HEIGHT SAMPLES NAME=ex,ey,ez,tx,ty,tz,mm ...
-A view: where the eye is, what it looks at (metres), the lens. SKY gives light and what shines in steel, BACKDROP is seen behind. A model without the second UV is shown without the grain."""
-import bpy, sys
+A view: where the eye is, what it looks at (metres), the lens. SKY gives light and what shines in steel, BACKDROP is seen behind. A model without the second UV is shown without the grain. WW_DAY=.06: at dusk."""
+import bpy, os, sys
 from math import cos, sin, pi, radians
 from pathlib import Path
 from mathutils import Vector
-glb, out, sky, back, floor, *n = sys.argv[sys.argv.index('--') + 1:]; W, H, N = map(int, n[:3]); SKIN = Path(__file__).resolve().parents[1] / 'skin'
+glb, out, sky, back, floor, *n = sys.argv[sys.argv.index('--') + 1:]; W, H, N = map(int, n[:3]); DAY = float(os.environ.get('WW_DAY', 1)); SKIN = Path(__file__).resolve().parents[1] / 'skin'
 bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; sc.render.engine = 'CYCLES'; c = sc.cycles; c.samples = N; c.use_denoising = True; c.max_bounces = 6; c.sample_clamp_indirect = 6
 try:
     P = bpy.context.preferences.addons['cycles'].preferences; P.compute_device_type = 'OPTIX'; P.get_devices(); gpu = [d for d in P.devices if d.type == 'OPTIX']
@@ -41,7 +41,7 @@ if F['nor']: p = picture(t, F['nor'], True); l(g.outputs[0], p.inputs[0]); q = t
 bpy.ops.mesh.primitive_plane_add(size=60); bpy.context.object.data.materials.append(m)
 w = sc.world = bpy.data.worlds.new('w'); w.use_nodes = True; t = w.node_tree; l = t.links.new; o = next(n for n in t.nodes if n.type == 'OUTPUT_WORLD'); x = t.nodes.new('ShaderNodeMixShader'); l(t.nodes.new('ShaderNodeLightPath').outputs['Is Camera Ray'], x.inputs[0]); l(x.outputs[0], o.inputs[0])
 for i, (f, yaw, power, colour) in enumerate(((sky, 79, .95, .6), (back, 70, 1.2, 1.))):
-    e = t.nodes.new('ShaderNodeTexEnvironment'); e.image = bpy.data.images.load(f); g = t.nodes.new('ShaderNodeMapping'); g.inputs['Rotation'].default_value = (0, 0, radians(yaw)); l(t.nodes.new('ShaderNodeTexCoord').outputs['Generated'], g.inputs[0]); l(g.outputs[0], e.inputs[0]); h = t.nodes.new('ShaderNodeHueSaturation'); h.inputs['Saturation'].default_value = colour; l(e.outputs[0], h.inputs['Color']); b = t.nodes.new('ShaderNodeBackground'); b.inputs[1].default_value = power; l(h.outputs[0], b.inputs[0]); l(b.outputs[0], x.inputs[1 + i])
+    e = t.nodes.new('ShaderNodeTexEnvironment'); e.image = bpy.data.images.load(f); g = t.nodes.new('ShaderNodeMapping'); g.inputs['Rotation'].default_value = (0, 0, radians(yaw)); l(t.nodes.new('ShaderNodeTexCoord').outputs['Generated'], g.inputs[0]); l(g.outputs[0], e.inputs[0]); h = t.nodes.new('ShaderNodeHueSaturation'); h.inputs['Saturation'].default_value = colour; l(e.outputs[0], h.inputs['Color']); b = t.nodes.new('ShaderNodeBackground'); b.inputs[1].default_value = power * DAY; l(h.outputs[0], b.inputs[0]); l(b.outputs[0], x.inputs[1 + i])
 cam = sc.camera = bpy.data.objects.new('cam', bpy.data.cameras.new('cam')); sc.collection.objects.link(cam); cam.data.clip_start = .03; r = sc.render; r.resolution_x, r.resolution_y = W, H; r.image_settings.file_format = 'JPEG'; r.image_settings.quality = 94; sc.view_settings.view_transform = 'AgX'; sc.view_settings.look = 'AgX - Medium High Contrast'
 for v in n[3:]:
     name, q = v.split('='); q = [float(k) for k in q.split(',')]; cam.location = q[:3]; cam.data.lens = q[6]; cam.rotation_euler = (Vector(q[3:6]) - Vector(q[:3])).to_track_quat('-Z', 'Y').to_euler(); r.filepath = str(Path(out) / f'{name}.jpg'); bpy.ops.render.render(write_still=True); print('SHOT', r.filepath, flush=True)

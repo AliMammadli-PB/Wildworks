@@ -16,6 +16,9 @@ STRENGTH = 3.
 def fog(h, w, a, seed):
     r = np.random.default_rng(seed); fy, fx = np.fft.fftfreq(h)[:, None] * h, np.fft.rfftfreq(w)[None] * w; f = np.hypot(fx, fy); f[0, 0] = 1; q = np.fft.irfft2(np.fft.rfft2(r.standard_normal((h, w))) / f ** a, (h, w)); return np.clip((q - q.mean()) / q.std() * .2 + .5, 0, 1)
 def font(size):
+    for face in ('DejaVuSansMono-Bold.ttf', 'consolab.ttf'):
+        try: return ImageFont.truetype(face, size)
+        except OSError: pass
     try: return ImageFont.truetype('DejaVuSansMono-Bold.ttf', size)
     except OSError: return ImageFont.load_default(size)
 def panel(i): # numbers, needles, curves; no words, so that they fit every language

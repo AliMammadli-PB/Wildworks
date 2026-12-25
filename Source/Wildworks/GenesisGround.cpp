@@ -52,7 +52,8 @@ void UGenesisSession::GroundTest()
 	auto Note=[&](const FString& What,double Least,double Most1,bool bDrowned,const FVector& At)
 	{
 		FSum& X=Sums.FindOrAdd(What);
-		X.All++;X.Up+=Least>4;X.Side+=Least<=4&&Most1>45;X.Drowned+=bDrowned;
+		const double Rest=What.StartsWith(TEXT("SM_Branch"))?10:4; // in a heap one twig lies across another
+		X.All++;X.Up+=Least>Rest;X.Side+=Least<=Rest&&Most1>45;X.Drowned+=bDrowned;
 		if (Least>X.Worst) {X.Worst=Least;X.At=At;}
 	};
 	// The land is dug metre-wide and too deep along the vale's brook; what one sees and walks on there is the bed laid over it.

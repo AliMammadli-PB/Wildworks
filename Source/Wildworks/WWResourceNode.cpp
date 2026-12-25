@@ -357,11 +357,14 @@ void AWWResourceNode::MulticastStruck_Implementation(FVector At, FVector From)
 		if (Game) Game->Shed(Where + Out * 3.f, 2.f, 7, FLinearColor(1, .62f, .22f), 2); // steel on stone
 		return;
 	}
-	Rain(RestLocation + FVector(0, 0, FMath::Min(480., FullMesh ? FullMesh->GetBounds().BoxExtent.Z * RestScale.Z : 480.)), 130.f, 7, .3f); // the blow runs up the trunk and shakes the crown
+	Rain(RestLocation + FVector(0, 0, FMath::Min(480., FullMesh ? FullMesh->GetBounds().BoxExtent.Z * RestScale.Z : 480.)), 130.f, 12, .4f); // the blow runs up the trunk and shakes the crown
 	const bool bBark = Cuts.IsValidIndex(Last) ? Cuts[Last].Blows <= 1 + Hits / 6 : HitsLeft * 2 > Hits; // the first blows in a place are still going through bark
 	if (bBark) Say(BarkSounds, Where, .55f);
-	Throw(Where, Out, bBark ? 5 : 10, FLinearColor(.72f, .54f, .31f), .5f, 1.35f, 270.f, 2.4f);   // split wood
-	Throw(Where, Out, bBark ? 5 : 2, FLinearColor(.12f, .075f, .045f), .3f, .7f, 200.f, 2.f);    // bark
+	// Past him on his right and not into his face: two or three chips of a hand's breadth at most, the rest splinters.
+	const FVector Aside = (Out * .6f + (FVector::UpVector ^ -Out) * .8f).GetSafeNormal();
+	Throw(Where, Aside, bBark ? 2 : 3, FLinearColor(.72f, .54f, .31f), .45f, .75f, 260.f, 2.4f);  // split wood
+	Throw(Where, Aside, bBark ? 5 : 11, FLinearColor(.76f, .59f, .36f), .16f, .4f, 310.f, 1.6f);  // splinters
+	Throw(Where, Aside, bBark ? 5 : 2, FLinearColor(.12f, .075f, .045f), .3f, .7f, 200.f, 2.f);    // bark
 	Throw(Where, Out, 9, FLinearColor(.8f, .64f, .42f), .05f, .14f, 150.f, 1.1f);                // dust and crumbs
 }
 
@@ -486,7 +489,7 @@ void AWWResourceNode::Tick(float Dt)
 		Shake -= Dt;
 		// It gives the way it was pushed, swings back and rings out: a thin trunk far, a thick one hardly.
 		const float Since = ShakeLong - FMath::Max(Shake, 0.f), Slim = FMath::Clamp(22.f / FMath::Max(1.f, float(TrunkRadius * RestScale.X)), .25f, 1.f);
-		const float A = 1.f * Slim * FMath::Exp(-5.f * Since) * FMath::Sin(36.f * Since) * FMath::Min(1.f, Shake * 5.f); // degrees
+		const float A = .6f * Slim * FMath::Exp(-5.f * Since) * FMath::Sin(36.f * Since) * FMath::Min(1.f, Shake * 5.f); // degrees
 		SetActorRotation(Hang * FQuat(FVector::UpVector ^ ShakeWay, FMath::DegreesToRadians(A)) * RestRotation.Quaternion());
 		return;
 	}
@@ -1386,7 +1389,7 @@ void AWWResourceNode::Heal()
 
 void AWWResourceNode::Released()
 {
-	if (RequiredTool == EWWTool::Axe && !bSpent) Say(BarkSounds, GetActorLocation() + FVector(0, 0, 130), .28f, 1.4f);
+	if (RequiredTool == EWWTool::Axe && !bSpent) Say(BarkSounds, GetActorLocation() + FVector(0, 0, 130), .45f, 1.25f);
 }
 
 // A stump is as wide as the trunk that stood on it, flare and all, whatever size the stump model was made.

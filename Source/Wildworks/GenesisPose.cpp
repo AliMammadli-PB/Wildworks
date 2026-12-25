@@ -103,7 +103,7 @@ namespace
 		Turn=FVector(1.,1.8,1.2)*Wind-FVector(1.6,2.,1.8)*Drive;
 		Move=FVector(-3,1.5,1)*Wind+FVector(4,-2,-2)*Drive;
 		if(Since<0)return;
-		const float Rings=FMath::Exp(-12*Since)*FMath::Sin(48*Since);
+		const float Rings=1.6f*FMath::Exp(-16*Since)*FMath::Sin(26*Since); // one short jolt, and still again
 		Turn+=FVector(-.7,.5,1.1)*Rings;
 		Move+=FVector(-1.6,0,-.6)*Rings;
 	}

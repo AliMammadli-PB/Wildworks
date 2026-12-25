@@ -207,17 +207,17 @@ class Animal:
         boar = s.name == 'Boar'; far = dict(Boar=.75, Wolf=1.05).get(s.name, 1.15); side_ = lambda t: line(t, (.45, 0), (1.15, 1), (2.15, 1.), (2.35, .92), (2.9, .95), (3.75, -.72), (4.8, -.75), (5.6, 0)); a = side_(t) * far; up = line(t, (.3, 0), (.9, 1), (5., 1), (5.8, 0)); near = side_(t + .22); d = near - side_(t)
         ear = lambda o: (.10 * up + .3 * flick(t, 2.55 + o * 1.9), .5 * np.clip(side_(t + .35) * (1, -1)[o], -.35, 1) * up); return dict(move=(-.02 * a, .012 * up, 0), chest=.02 * up, cyaw=.14 * a, neck=(.02 if boar else .10) * up, head=-.06 * up + .012 * S(t, .7) * up, nyaw=.50 * a, hyaw=.36 * side_(t - .07) * far, hroll=-.06 * a, air=.5 - .5 * C(t / D, 3), gaze=(np.clip(1.1 * d + .10 * S(t, .45) * up, -.32, .32), 0), lid=blinks(t, .42, 2.98, 5.15), ears=(ear(0), ear(1)), tail=(.10 if s.name == 'Wolf' else .05) * up, wag=.04 * S(t, .8) * up)
     def eat(s, t, D):
-        far = .30 if s.name in ('Fawn', 'Goat') else 0.   # long legs and a short neck: one fore foot steps ahead and the other back, and the withers come down between them
+        far = dict(Fawn=.38, Goat=.30).get(s.name, 0.)   # long legs and a short neck: one fore foot steps ahead and the other back, and the withers come down between them
         wide = lambda a, b: [(0, 0, 0, 0)] * 2 + [(.35 * far * a, .10 * sin(pi * a) if far else 0, far * a, -.5 * sin(pi * a) if far else 0), (-.35 * far * b, .08 * sin(pi * b) if far else 0, -far * b, -.5 * sin(pi * b) if far else 0)]
-        by = .22 if far else 0.   # the head goes down beside the leg that stands ahead
+        by = dict(Fawn=.13, Goat=.22).get(s.name, 0.)   # the head goes down beside the leg that stands ahead
         if not hasattr(s, 'down'):   # how far the neck goes for the mouth to be at the ground
             s.down = dict(Wolf=dict(move=(0, -.11, 0), pitch=-.08, chest=-.10, face=-.95, fall=1.5), Boar=dict(move=(0, -.06, 0), pitch=-.05, chest=-.06, head=.05, fall=1.2), Rabbit=dict(move=(0, -.10, .10), pitch=-.13, chest=-.16, head=.12, fall=1.5), Hare=dict(move=(0, -.10, .10), pitch=-.13, chest=-.16, head=.12, fall=1.5)).get(s.name, dict(move=(0, .0, -.03), pitch=-.02, chest=-.05, face=-1.12, fall=1.7 if s.name == 'Fawn' else 1.85))
             m = s.skull; fall = s.down.pop('fall')
             face = s.down.pop('face', None); nod = lambda a: s.down['head'] if face is None else face - s.down['pitch'] - s.down['chest'] + a   # the face of a grazing deer hangs a little ahead of its mouth, however low the neck
-            for _ in range(9):   # a short neck: the withers come down too, as far as it takes
+            for _ in range(16):   # a short neck: the withers come down too, as far as it takes
                 q = dict(s.down, steady=1., feet=wide(1, 1), nyaw=-by); f = lambda a: s.lowest(dict(q, neck=-a, head=nod(a)), m); A = np.linspace(0, fall, 14); F = [f(a) for a in A]; k = next((i for i, v in enumerate(F) if v < .006 * s.leg), None); s.neck = s.solve(f, A[k - 1], A[k], .006 * s.leg) if k else A[int(np.argmin(F))]; s.gap = f(s.neck) * s.cm
-                if s.gap < (.03 if face is None else .09) * s.leg * s.cm: break
-                s.down.update(chest=s.down['chest'] - .035, pitch=s.down['pitch'] - .015, move=(0, s.down['move'][1] - .008, s.down['move'][2]))
+                if s.gap < (.03 if face is None else .13 if s.name == 'Fawn' else .09) * s.leg * s.cm: break
+                young = s.name == 'Fawn'; s.down.update(chest=s.down['chest'] - (.018 if young else .035), pitch=s.down['pitch'] - (.026 if young else .015), move=(0, s.down['move'][1] - (.010 if young else .008), s.down['move'][2]))   # the fawn leans down from the hips more than in its neck, and is content with the tips of the grass
             s.down['head'] = nod(s.neck)
         d = s.down; big = not s.paws; k = line(t, (.15, 0), (1.35 if big else .95, 1), (D - 1.35, 1), (D - .1, 0)); lead = line(t, (.0, 0), (1.15 if big else .8, 1), (D - 1.6 if big else D - 1.25, 1), (D - .2, 0)); wolf, boar = s.name == 'Wolf', s.name == 'Boar'; hop = s.name in ('Rabbit', 'Hare')
         busy = k ** 4; tug = max(0, S(t, .62)) ** 3 * busy; aside = (.13 * S(t, .23) + .05 * S(t, .57)) * busy; chew = S(t, 3.6 if hop else 1.9) * busy
@@ -248,9 +248,9 @@ class Animal:
         for again in range(2):   # the second time on the ground that the shoulder and the legs have found
             low = s.lowest(made(outs, 0), on) if again else low; best = None
             for ny in np.linspace(-.9, .9, 13):
-                for turned in np.linspace(-1.1, 1.1, 9) if s.horn.any() else (0., .25, -.25):
-                    for nod in (-.25, .05, .35) if s.horn.any() else (.05,):
-                        q = dict(made(outs, ny), hroll=turned, head=nod); T, R, P, W = s.pose(q); X = s.skinned(P, W, s.skull)[:, 1] - s.ground - low; h = X[face[s.skull]].mean() / s.leg; deep = max(0., -X.min() / s.leg - .012); score = h + 8 * deep + .035 * abs(turned) + .03 * abs(ny)
+                for turned in np.linspace(-1.5, 1.5, 13) if s.horn.any() else (0., .25, -.25):
+                    for nod in (-.55, -.25, .05, .35, .65) if s.horn.any() else (.05,):
+                        q = dict(made(outs, ny), hroll=turned, head=nod); T, R, P, W = s.pose(q); X = s.skinned(P, W, s.skull)[:, 1] - s.ground - low; h = X[face[s.skull]].mean() / s.leg + (.5 * X[s.horn[s.skull]].mean() / s.leg if s.horn.any() else 0.); deep = max(0., -X.min() / s.leg - .012); score = h + 8 * deep + .035 * abs(turned) + .03 * abs(ny)
                         if best is None or score < best[0]: best = score, q, ny
             q = best[1]; near = [(abs(s.lowest(dict(q, **{k: made(outs, v)[k] for k in ('nyaw', 'hyaw')}), s.skull) - low), v) for v in best[2] + np.linspace(-.2, .2, 41)]; v = min(near)[1]; q.update({k: made(outs, v)[k] for k in ('nyaw', 'hyaw')})   # and down by the last centimetres
         # the ear on the side it lies on folds away from the ground, no more than it must

@@ -349,7 +349,7 @@ Our own shapes. Surfaces, all CC0: Poly Haven rusty_metal_04, rusty_metal_05, co
 The CC0 animals of Cestmir Dammer (kelgar.org, OpenGameArt; Art/oga/deer1, Art/oga/doe): their bodies, bones, clips and pictures. The coat, its hair and the colours are made by our script.
 
 ## Rabbit and white hare (Art/blender/hare.py)
-The CC0 rabbit of Cestmir Dammer (kelgar.org, OpenGameArt; Art/oga/rabbit): its body, bones, clips and picture. The coat, its hair, the hare's colours, nose and ear tips are made by our script.
+All our own since 0.9.3 build 8: bodies, skeletons, clips, coats and fur are made by the script (hare.py, beasts.py, pelt.py). Before that they were the CC0 rabbit of Cestmir Dammer (kelgar.org, OpenGameArt; Art/oga/rabbit).
 
 ## Mountain goat (Art/blender/goat.py)
 Grown out of the CC0 doe of Cestmir Dammer (kelgar.org, OpenGameArt; Art/oga/doe): its body, bones and clips, with other proportions. Horns, beard, coat, hair and colours are our own.

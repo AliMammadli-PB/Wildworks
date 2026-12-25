@@ -338,6 +338,7 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
    Icon(H,Kind,W/2+20,628,58,K);
    const int32 Lies=Items[Pickup].Count,Free=Kind=="Bag"?1:RoomFor(Kind);
    if(Lies>1)P.Write(FString::Printf(TEXT("×%d"),Lies),W/2+68,628,24,GXC::Text,TEXT("SemiBold"));
+   if(Kind=="Leaf"&&Items[Pickup].Id>0&&RoomFor("Fiber")>=2){Icon(H,"Fiber",W/2+146,628,50,K);P.Write(TEXT("×2"),W/2+176,628,24,GXC::Text,TEXT("SemiBold"));} // stripped on the spot
    if(Free<(Items[Pickup].Id<0?1:Lies)) // seen before the hand goes out
    {
     H.DrawRect(GXC::Red,(W/2-58)*K,663*K,116*K,3*K);

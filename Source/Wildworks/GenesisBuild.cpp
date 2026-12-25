@@ -392,6 +392,7 @@ void UGenesisSession::LookAt()
 		if(Unit<0)FindLink(P,D,Far);
 	}
 	Valid=bDraft=false; Support=0;
+	if (!Hit) {Fault="Far";FaultBy=nullptr;FaultPlot=-1;} // nothing within reach: the reason of the last place is not the reason of this one
 	{
 		// A plan has no body to meet: whichever is nearer, it or the thing behind it, is what is looked at.
 		double Far=C->bBuild?1050:450;

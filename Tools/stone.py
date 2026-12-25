@@ -68,7 +68,8 @@ def kind_of(t):   # how a material has to read a picture
 def look(first):
     """The skin itself. first: colour, normals, (occlusion, roughness, metal) of any one of the models, so that the readers fit."""
     m = new('M_Stone', u.Material, u.MaterialFactoryNew()); lib.delete_all_material_expressions(m)
-    for k, v in dict(tangent_space_normal=False, used_with_nanite=True, used_with_instanced_static_meshes=True).items(): m.set_editor_property(k, v)
+    # It knows by itself how wet it is. The rain's own skin over all things (rain_fx.py, M_WetSkin) came on top of that and made it molten black plastic: of what is laid over it only the relief counts.
+    for k, v in dict(tangent_space_normal=False, used_with_nanite=True, used_with_instanced_static_meshes=True, material_decal_response=u.MaterialDecalResponse.MDR_NORMAL).items(): m.set_editor_property(k, v)
     t = isle.pictures(); vt = ground_vt.textures(); where = near(m); K = u.RuntimeVirtualTextureMaterialType
     obj = lambda k, kind: node(m, u.MaterialExpressionTextureObject, texture=t[k], sampler_type=kind)
     read = lambda name, pic: node(m, u.MaterialExpressionTextureSampleParameter2D, parameter_name=name, texture=pic, sampler_type=kind_of(pic))

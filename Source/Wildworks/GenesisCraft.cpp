@@ -128,6 +128,7 @@ UTexture2D* UGenesisSession::Pictured(FName Item) // a picture made from its mod
 void UGenesisSession::Icon(AWWHUD& H,FName Item,float X,float Y,float Size,float K)
 {
  if(Item=="Belt2"||Item=="Belt3"){Icon(H,"Belt",X,Y,Size,K);H.Text(Item=="Belt2"?TEXT("II"):TEXT("III"),X+Size*.22f,Y+FMath::Min(Size*.1f,Size*.5f-20),GXC::Copper,.9f);return;}
+ if(Item=="Air")Item="Drone"; // the line two ports fly on is chosen by its drone
  if(auto* Own=Pictured(Item)){H.DrawTexture(Own,(X-Size/2)*K,(Y-Size/2)*K,Size*K,Size*K,0,0,1,1);return;} // its own picture, made from its model
  // These have no picture of their own, only a tile on the build sheets; without it their name was drawn over the text beside.
  if(const int32 Tile=Item=="Bench"?0:Item=="Chest"?1:Item=="Wire"?12:Item=="Belt"?16:Item=="Pipe"?21:-1;Tile>=0&&SiteKit[Tile/16])
@@ -387,6 +388,7 @@ void UGenesisSession::DrawCraft(AWWHUD& H, float W, float K)
 		const bool bRaw = Dish1 && Dish1->Health < 0;
 		if (Dish1) // what it does for him
 			Brush.Squeeze(GX("Aclıq", "Hunger", "Açlık") + FString::Printf(TEXT("  %+.0f"), Dish1->Food) + (Dish1->Health == 0 ? FString() : TEXT("     ") + GX("Can", "Health", "Can") + FString::Printf(TEXT("  %+.0f"), Dish1->Health)), MX, P.T + 495, 18, MW, bRaw ? Red : Green);
+		else if (Item == "Truck") Brush.Squeeze(GX("Yük maşını dayanacağının önündə E ilə yerə qoyulur", "Put it down with E in front of a truck stop", "Kamyon durağının önünde E ile indirilir"), MX, P.T + 495, 17, MW, Copper);
 		else if (Lies >= ItemMost && !bEndless) Brush.Write(GX("Dolu: bundan artıq götürmək olmur", "Full: no more of it can be carried", "Dolu: bundan fazlası taşınamaz"), MX, P.T + 495, 17, Copper);
 		else Brush.Squeeze(GX("Sağ klik: istədiyin qədərini at və ya sil", "Right click: drop or destroy as many as you like", "Sağ tık: istediğin kadarını at ya da yok et"), MX, P.T + 495, 17, MW, Muted);
 		// How many the buttons below take.

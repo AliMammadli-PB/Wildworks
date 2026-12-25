@@ -882,6 +882,7 @@ public:
 	void SelfTick(float Dt);
 	void SelfBreak(float Fade);
 	void DrawSelf(AWWHUD& H,float W);
+	FString SelfWords() const; // what he is saying just now
 	void SelfTest();
 	void DevClayAndSound();
 	UPROPERTY() TObjectPtr<UAudioComponent> SelfVoice;
@@ -997,6 +998,17 @@ public:
 	void ChessSlide(WWChess::FMove M,bool bSlides);
 	void ChessDraw(AWWHUD& H);
 	void ChessFlat(AWWHUD& H,const FVector2D& Mouse,int32& On); // the board as it is drawn over the picture, with its own panel
+	void ChessMood(float Dt); // what he thinks of the game while he plays it, aloud
+	// GenesisCoach.cpp: a game that has been played is gone through, on the same flat board
+	void ChessStudy(const FString& File); // empty: the one that has just been played here
+	void ChessTeach(float Dt);
+	void ChessGo(int32 Ply,bool bTold);   // to the position after so many moves
+	void ChessTry(WWChess::FMove M,bool bSlides);
+	bool ChessAsk(int32 Which);           // a button; true: it was one of its own
+	void ChessOld();                      // looks for the games that are kept
+	void ChessMarks(struct FGXPaint& P);  // arrows and badges on the board, and the bar beside it
+	void ChessReview(AWWHUD& H,struct FGXPaint& P,const FVector2D& Mouse,int32& On);
+	void ChessBubble(struct FGXPaint& P,const FString& Who,const FString& Said); // beside the flat board
 	FVector RoomOf(FName K,FVector Where,const FQuat& R,FVector& Middle) const; // the half size of the box that has to be free for it, and the middle of that
 	const FGXUnit* PieceOf(int32 Id) const; // of what stands or is planned
 	template<class F> void EachPiece(F Do) const {for (const auto& U:S->Units) Do(U);for (const auto& P:S->Sites) Do(P.U);}

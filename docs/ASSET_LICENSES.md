@@ -428,3 +428,8 @@ M_DustPuff, M_Flame, M_Drop, M_Undone and M_Made are made by the script from its
 - Pictures of the pieces for the flat board (`Icon_Chess*.png`): drawn point by point in `Art/blender/chessmen2d.py`, our own. Nothing of any chess site or font is in them.
 - Sounds: `Tools/chess_audio.py` makes them from sines and noise. No recording.
 - The engine (`Source/Wildworks/ChessBrain.cpp`): written for this game. No code, tables or network of another program is in it. Stockfish 16 (GPL 3) was used on the developer's side only, as an opponent to measure the strength; it is not distributed.
+
+## The analysis of a chess game, 2026-12-25
+- `Art/chess/*.tsv`: the openings, from https://github.com/lichess-org/chess-openings, CC0. The Azerbaijani names are ours (`Tools/chess/openings.py`).
+- `Art/genesis/coach/*_AZ.flac`: our own text (`Tools/chess/words.py`), spoken by the ElevenLabs library voice "Aslan - Azerbaijani Narrator" (model eleven_v4) on the owner's paid account, cut by `Tools/coach_voice.py`.
+- Stockfish and python-chess only measured how good the analysis is (`Tools/chess/coach_match.py`). Nothing of them is in the game.

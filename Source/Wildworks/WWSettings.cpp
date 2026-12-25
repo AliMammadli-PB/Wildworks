@@ -406,6 +406,16 @@ void UWWUserSettings::Startup()
 			AutoPreset(this);
 			ApplyNonResolutionSettings();
 		}
+		// Everything at Cinematic with all the pixels, or more, is for taking pictures: it began at 27 frames on an RTX 5080. Played with, it is changed once too, though it was set by hand;
+		// it can be set again, and then it stays.
+		else if (StrongCard() && HasDLSS() && PresetLevel(this) == 4 && DLSS <= 1)
+		{
+			AutoPreset(this);
+			if (MakesFrames()) FrameGen = 1;
+			Measured = -1;
+			ApplyNonResolutionSettings();
+			UE_LOG(LogTemp, Display, TEXT("WW picture: Cinematic with all the pixels was changed once to High, DLSS %d, made-up frames %d"), DLSS, FrameGen);
+		}
 		SaveSettings();
 	}
 	UE_LOG(LogTemp, Display, TEXT("WW picture: preset %d, drawn at %d %% of %d lines, holds %d fps, screen %d Hz, VSync %d, limit %.0f"), PresetLevel(this), Fine, DrawnLines(this), AdaptiveFPS, ScreenHz(), IsVSyncEnabled() ? 1 : 0, GetFrameRateLimit());

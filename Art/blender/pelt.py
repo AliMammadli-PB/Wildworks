@@ -78,7 +78,7 @@ def ear(root, axis, face, high, width, side, form, wrap=(118, 46), thick=.0035, 
     a = unit(np.array(axis, float)); f = np.array(face, float); f = unit(f - a * (f @ a)); s = np.cross(a, f); V, kind = [], []
     for skin in (0, 1):   # inside, outside
         for i in range(m):
-            v = -.12 + 1.12 * i / (m - 1); w = width / 2 * form(max(v, 0)); q = radians(wrap[0] + (wrap[1] - wrap[0]) * max(0, min(1, v * 1.25)) ** .7); r = w / max(sin(min(q, pi / 2)), .3)
+            v = -.12 + 1.12 * (1 - (1 - i / (m - 1)) ** 1.35); w = width / 2 * form(max(v, 0)); q = radians(wrap[0] + (wrap[1] - wrap[0]) * max(0, min(1, v * 1.25)) ** .7); r = w / max(sin(min(q, pi / 2)), .3)
             for j in range(n):
                 u = -1 + 2 * j / (n - 1); h = q * u; out = thick * (1 - u ** 4) * (1 - .6 * max(v, 0)) * skin * 1.
                 V.append(np.array(root) + a * high * v + s * (r + out) * sin(h) - f * ((r + out) * cos(h) - r * cos(q)) + f * bend * max(v, 0) ** 2); kind.append((max(v, 0), u, skin))

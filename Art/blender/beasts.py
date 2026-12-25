@@ -47,6 +47,13 @@ def solid(name, V, F, faces):  # to a Blender mesh in metres, made lighter and s
 def laid(o):  # both sides share nothing; islands by the way they look
     for q in bpy.context.selected_objects: q.select_set(False)
     o.select_set(True); bpy.context.view_layer.objects.active = o; bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.smart_project(angle_limit=1.25, island_margin=.004); bpy.ops.object.mode_set(mode='OBJECT'); o.data.uv_layers[0].name = 'UVMap'
+def tucked(o, eye, deep):  # where two pieces of the skin meet, the edge of each dives under the other: no ledge to be seen. The edge of the eye's socket stays
+    me = o.data; n = len(me.polygons); use = {}
+    for p in me.polygons:
+        for k in p.edge_keys: use[k] = use.get(k, 0) + 1
+    rim = np.unique([v for k, c in use.items() if c == 1 for v in k]).astype(int); P = np.array([me.vertices[i].co for i in rim]).reshape(-1, 3); N = np.array([me.vertices[i].normal for i in rim]).reshape(-1, 3)
+    if len(rim):
+        for i, p, m, far in zip(rim, P, N, eye.near(P) > 2.6): me.vertices[i].co = p - m * deep / 100 * far
 def places(o): n = len(o.data.vertices); v = np.empty(n * 3); o.data.vertices.foreach_get('co', v); v = v.reshape(-1, 3); return np.stack([-v[:, 1], v[:, 2], v[:, 0]], 1) * 100
 def held(o, parts, soft, firm=None, limb=1.):  # limb: how much narrower than `soft` a leg fades into the trunk and the joints of a foot into each other. each point follows the bones of the muscles it lies on; firm: from where to where forward the skull takes over, so that the lids stay in their places when the neck turns
     P = places(o).astype(np.float32); best = {}
@@ -171,6 +178,7 @@ def make(name, w, look=False):
         if eye is None:   # the first is the head: the sockets are cut out of it, lids laid over them
             W = np.stack([V[:, 2], -V[:, 0], V[:, 1]], 1) / 100; bvh = pelt.BVHTree.FromPolygons(W.tolist(), F.tolist()); e = dict(w['eye']); eye = pelt.Eye(bvh, world(e.pop('at')), way(e.pop('look')), e.pop('r') / 100, gaze=way(e.pop('gaze')), **e); m = W[F].mean(1); m[:, 0] = np.abs(m[:, 0]); V, F = kept(V, F, ~eye.inside(m)); eye.f0, eye.z0 = -eye.h[1] * 100, eye.h[2] * 100; print('WW eye at', (eye.h * 100).round(1))
         out.append((solid(name + 'Part', V, F, q['faces']), q['share']))
+    [tucked(o, eye, .16 * u) for o, _ in out]
     body = out[0][0]; [held(o, parts, w['soft'], w['firm'], w.get('limb', 1.)) for o, _ in out]; wet, dry = bpy.data.materials.new('wet'), bpy.data.materials.new('dry')
     V, F = grown([M('Jaw', a, ra, b, rb, 1.5 * u, (1, .8, 1)) for a, ra, b, rb in w['jaw']], .3 * u, [J['Jaw'][0] - 10 * u, J['JawEnd'][1] - 8 * u, 0], [J['JawEnd'][0] + 6 * u, J['Jaw'][1] + 8 * u, 13 * u]); jaw = solid(name + 'Jaw', V, F, 1600); only(jaw, 'Jaw'); out.append((jaw, 1.6))
     for side in (1, -1): o = eye.lids(side, dry, wet); only(o, 'Head'); out.append((o, 2.2)); e = dict(w['ears']); o = pelt.ear(world(e.pop('root')), way(e.pop('axis')), way(e.pop('face')), e.pop('high') / 100, e.pop('width') / 100, side, e.pop('form'), **{'thick': .0035 * u, **e}); only(o, 'Ear_L' if side > 0 else 'Ear_R'); out.append((o, 1.3))
@@ -184,7 +192,7 @@ def make(name, w, look=False):
     def mouth(P, N): f, z, x = at(P); return (f > J['Jaw'][0] + 2 * u) & (np.abs(z - line(f)) < 1.5 * u) & (np.abs(N[:, 2]) > .75) & (x < w.get('gape', 3.4))
     bare = lambda P: w['bare'](P, *at(P))
     def paint(P, N):
-        c = w['coat'](P, N); m = mouth(P, N); c[m] = w.get('gum', (92, 40, 38)); f, z, x = at(P); c = mix(c, (26, 20, 19), np.clip(1.1 - np.abs(z - line(f)) / (.45 * u), 0, 1) * (f > J['Jaw'][0] + 5 * u) * ~m * w.get('lips', 1.)); c = mix(c, (24, 19, 17), eye.liner(P, **w['almond']) if 'almond' in w else np.clip((w.get('liner', 1.30) - eye.near(P)) / .28, 0, 1))
+        c = w['coat'](P, N); m = mouth(P, N); f, z, x = at(P); c[m & (f < w.get('inner', 1e9))] = w.get('gum', (92, 40, 38)); edge = w.get('lipline', dict(half=.45 * u, back=(J['Jaw'][0] + 5 * u - .01, J['Jaw'][0] + 5 * u))); c = mix(c, (26, 20, 19), np.clip(1.1 - np.abs(z - line(f)) / edge['half'], 0, 1) * soft(f, *edge['back']) * ~(m & (f < w.get('inner', 1e9))) * w.get('lips', 1.)); c = mix(c, (24, 19, 17), eye.liner(P, **w['almond']) if 'almond' in w else np.clip((w.get('liner', 1.30) - eye.near(P)) / .28, 0, 1))
         if w.get('streak'): c = mix(c, (52, 42, 35), np.clip(1.2 - np.hypot((f - eye.f0 - 2.6) / 2.4, (z - eye.z0 + .9 + (f - eye.f0) * .18) / .55), 0, 1) * .8)
         e = leaf.query(P)[0] < w.get('leaf', .006); into = e & opens(P, N); c = mix(c, w['inside'], 1. * into); back = .85 * (e & ~into); c = mix(c, w['outside'], back); return w['tip'](P, c, 1. * e) if 'tip' in w else c
     mid, nn = s.V[s.T].mean(1), s.N[s.T].mean(1); base = None if 'groom' in w else pelt.ground(s, paint, A.SIZE, lambda P: bare(P) | (eye.near(P) < 3) | (P[:, 1] < w['fine'])); 

@@ -54,6 +54,8 @@ public:
 	UPROPERTY(config) int32 Wide = 0;
 	UPROPERTY(config) int32 High = 0;
 	bool UseHz();
+	/** Does something that changes the size or rate of window or screen. While the card makes frames up that has crashed Unreal games, so those rest first, and come back a little later. */
+	static void Calm(TFunction<void()> Do);
 	FIntVector Shown() const { return FIntVector(Wide, High, Hz); }
 	void ShowAt(FIntVector To); // another one of these, applied and saved
 	/** How finely the picture is drawn, in percent of the resolution above: over 100 it has more pixels than the screen, and every one shown is made of several. */

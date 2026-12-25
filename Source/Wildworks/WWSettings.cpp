@@ -95,8 +95,12 @@ static void Fronted(bool)
 		if (FSlateApplication::Get().IsActive()) { UWWUserSettings::Get()->UseHz(); return false; }
 		DEVMODEW Now, Own;
 		if (HzScreen.IsEmpty() || !ModeOf(HzScreen, Now) || !ModeOf(HzScreen, Own, ENUM_REGISTRY_SETTINGS) || (Now.dmPelsWidth == Own.dmPelsWidth && Now.dmPelsHeight == Own.dmPelsHeight)) return false; // another rate alone disturbs nobody
-		if (const TSharedPtr<SWindow> Window = GameWindow()) Window->Minimize();
-		GiveHzBack();
+		UWWUserSettings::Calm([]
+		{
+			if (bGone || (FSlateApplication::IsInitialized() && FSlateApplication::Get().IsActive())) return; // back already
+			if (const TSharedPtr<SWindow> Window = GameWindow()) Window->Minimize();
+			GiveHzBack();
+		});
 		return false;
 	}), .4f);
 }
@@ -138,6 +142,60 @@ static TArray<FIntVector> ScreenShows()
 #endif
 	return Out;
 }
+// Made-up frames and a window that changes its size do not go together: Unreal 5.6 was reported to crash in ResizeBuffers when the size was changed with them on
+// (forums.developer.nvidia.com, topic 359208). So they are switched off, some frames go by until the card has let go of them, then the change is made, and two seconds later they are on again.
+static bool SlowScreen();
+static TArray<TFunction<void()>> Waiting; // changes that wait for it
+static double QuietUntil = 0;
+static uint64 OffAt = 0; // the frame in which they were switched off last
+static bool bGenBack = false;
+static void MadeUp(const UWWUserSettings* S)
+{
+	auto* Gen = IConsoleManager::Get().FindConsoleVariable(TEXT("r.Streamline.DLSSG.Enable"));
+	if (!Gen) return;
+	const int32 Frames = !Waiting.IsEmpty() || FPlatformTime::Seconds() < QuietUntil || SlowScreen() ? 0 : FMath::Clamp(S->FrameGen, 0, 3);
+	if (!Frames && Gen->GetInt()) OffAt = GFrameCounter;
+	if (Gen->GetInt() != (Frames > 0)) Gen->Set(Frames > 0 ? 1 : 0, ECVF_SetByGameSetting);
+	if (auto* Count = IConsoleManager::Get().FindConsoleVariable(TEXT("r.Streamline.DLSSG.FramesToGenerate")); Count && Frames) Count->Set(Frames, ECVF_SetByGameSetting);
+	if (auto* Reflex = IConsoleManager::Get().FindConsoleVariable(TEXT("t.Streamline.Reflex.Enable")); Reflex && Frames) Reflex->Set(1, ECVF_SetByGameSetting); // made-up frames add delay; Reflex takes it back
+}
+static bool MakingUp()
+{
+	const auto* Gen = IConsoleManager::Get().FindConsoleVariable(TEXT("r.Streamline.DLSSG.Enable"));
+	return Gen && (Gen->GetInt() || (OffAt && GFrameCounter < OffAt + 8));
+}
+static void Quiet() // none are made up for the next two seconds
+{
+	QuietUntil = FPlatformTime::Seconds() + 2;
+	if (!bGenBack) return; // in play Adapt switches them on by itself
+	FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateLambda([](float)
+	{
+		if (IsEngineExitRequested()) return false;
+		if (FPlatformTime::Seconds() < QuietUntil || !Waiting.IsEmpty()) return false; // a later change has its own
+		bGenBack = false;
+		MadeUp(UWWUserSettings::Get());
+		return false;
+	}), 2.1f);
+}
+void UWWUserSettings::Calm(TFunction<void()> Do)
+{
+	if (Waiting.IsEmpty() && !MakingUp()) { Quiet(); Do(); return; }
+	Waiting.Add(MoveTemp(Do));
+	if (Waiting.Num() > 1) return;
+	bGenBack = true;
+	MadeUp(Get());
+	UE_LOG(LogTemp, Display, TEXT("WW screen: made-up frames rest while the size or rate changes"));
+	FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateLambda([](float)
+	{
+		if (IsEngineExitRequested()) return false;
+		if (GFrameCounter < OffAt + 8) return true;
+		const TArray<TFunction<void()>> Now = MoveTemp(Waiting);
+		Waiting.Reset();
+		Quiet();
+		for (const TFunction<void()>& One : Now) One();
+		return false;
+	}));
+}
 // Hz 0: the fastest the screen has at that size; -1: the screen as Windows has it; else that one. Wide and High 0: the screen's own size. Only in full screen. False: the screen would not take it.
 bool UWWUserSettings::UseHz()
 {
@@ -160,6 +218,8 @@ bool UWWUserSettings::UseHz()
 	HzNow = 0;
 	const FIntVector Was(Now.dmPelsWidth, Now.dmPelsHeight, Now.dmDisplayFrequency);
 	if (Was == Want) return true;
+	if (MakingUp()) { Calm([this] { UseHz(); }); return true; } // the first start, a new map, back from another window
+	Quiet();
 	bool bCan = true;
 	if (Want == FIntVector(Own.dmPelsWidth, Own.dmPelsHeight, Own.dmDisplayFrequency) && !HzScreen.IsEmpty()) GiveHzBack();
 	else
@@ -352,13 +412,7 @@ void UWWUserSettings::Adapt(float FPS)
 	if (!SP) return;
 	float N, Mine, Lo, Hi; GetResolutionScaleInformationEx(N, Mine, Lo, Hi);
 	Mine *= FMath::Clamp(Fine, 100, 200) / 100.f; // the upscaler gathers up to twice the screen's width and height
-	if (auto* Gen = IConsoleManager::Get().FindConsoleVariable(TEXT("r.Streamline.DLSSG.Enable")))
-	{
-		const int32 Frames = SlowScreen() ? 0 : FMath::Clamp(FrameGen, 0, 3);
-		if (Gen->GetInt() != (Frames > 0)) Gen->Set(Frames > 0 ? 1 : 0, ECVF_SetByGameSetting);
-		if (auto* Count = IConsoleManager::Get().FindConsoleVariable(TEXT("r.Streamline.DLSSG.FramesToGenerate")); Count && Frames) Count->Set(Frames, ECVF_SetByGameSetting);
-		if (auto* Reflex = IConsoleManager::Get().FindConsoleVariable(TEXT("t.Streamline.Reflex.Enable")); Reflex && Frames) Reflex->Set(1, ECVF_SetByGameSetting); // made-up frames add delay; Reflex takes it back
-	}
+	MadeUp(this);
 	// DLSS draws fewer pixels and rebuilds the rest, so it owns the render scale; the adaptive steps below stand down. With a frame rate to hold,
 	// it takes first a step of the thrown back light, then goes from the player's own mode to the next one down where the card falls behind (thick wood on a 4K screen), and back where there is room.
 	if (auto* Enable = IConsoleManager::Get().FindConsoleVariable(TEXT("r.NGX.DLSS.Enable")))
@@ -518,7 +572,7 @@ void UWWUserSettings::Startup()
 		const FIntPoint Had = GetScreenResolution(), Own = GetDesktopResolution();
 		if (Had.X > 0 && Had != Own) { Wide = Had.X; High = Had.Y; }
 		SetFullscreenMode(EWindowMode::WindowedFullscreen);
-		ApplyResolutionSettings(false);
+		Calm([this] { ApplyResolutionSettings(false); });
 		SaveSettings();
 	}
 	UseHz(); // first: how many frames are worth holding goes by it
@@ -685,10 +739,13 @@ void UWWUserSettings::ShowAt(FIntVector To)
 	const bool bFitted = ModeNow(this) == 0;
 	const FIntVector Was = Shown();
 	Wide = To.X; High = To.Y; Hz = To.Z;
-	if (!UseHz()) { Wide = Was.X; High = Was.Y; Hz = Was.Z; UseHz(); }
-	if (bFitted) { const FFit F = FitOf(this); DLSS = F.DLSS; AdaptiveFPS = F.Hold; }
-	Adapt(1000);
-	SaveSettings();
+	Calm([this, bFitted, Was]
+	{
+		if (!UseHz()) { Wide = Was.X; High = Was.Y; Hz = Was.Z; UseHz(); }
+		if (bFitted) { const FFit F = FitOf(this); DLSS = F.DLSS; AdaptiveFPS = F.Hold; }
+		Adapt(1000);
+		SaveSettings();
+	});
 }
 
 // Which of the four ways of the graphics page the settings stand at now, as those ways leave them: 0 fitted to this computer, 1 light, 2 fast, 3 real, -1 none.
@@ -952,9 +1009,12 @@ const TArray<FWWSettingRow>& WWSettingRows()
 		[S, Video](int32 I)
 		{
 			S()->SetFullscreenMode(I ? EWindowMode::Windowed : EWindowMode::WindowedFullscreen);
-			if (I) S()->UseHz(); // the screen's own size first, then the window on it
-			Video();
-			if (!I) S()->UseHz();
+			UWWUserSettings::Calm([S, Video, I]
+			{
+				if (I) S()->UseHz(); // the screen's own size first, then the window on it
+				Video();
+				if (!I) S()->UseHz();
+			});
 		});
 	// In full screen: automatic, as in Windows, and then all that the screen has. In a window only its size.
 	List(TEXT("Size and refresh rate"),
@@ -993,7 +1053,7 @@ const TArray<FWWSettingRow>& WWSettingRows()
 		{
 			if (Windowed())
 			{
-				if (const TArray<FIntPoint> All = WindowSizes(); All.IsValidIndex(I)) { S()->SetScreenResolution(All[I]); Video(); }
+				if (const TArray<FIntPoint> All = WindowSizes(); All.IsValidIndex(I)) { S()->SetScreenResolution(All[I]); UWWUserSettings::Calm(Video); }
 				return;
 			}
 			const TArray<FIntVector> All = ScreenShows();

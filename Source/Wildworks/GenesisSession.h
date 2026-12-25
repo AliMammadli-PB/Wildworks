@@ -903,6 +903,8 @@ public:
 	float SelfClapOff=0,SelfHunger=100;                // how far that lightning was, in metres; what he was like before the meal
 	FVector SelfTrunkAt=FVector::ZeroVector,SelfUnder=FVector::ZeroVector; // the tree that falls; where he stood when it leaned his way
 	int32 SelfHowlDay=-1;
+	void SelfHouse(); // the plan of his house: it is set, a load is in it, it nears its end
+	int32 SelfLaid=-2;double SelfLaidAt=-1; // pieces in it when it was last looked (-2 not looked yet, -1 no plan), and when the last one went in
 	bool bSelfDue=false,bSelfLanded=false,bSelfSnow=false;
 	void SelfFell(FVector Foot);   // the last blow is struck
 	void SelfLanded(FVector Near); // and the trunk lies

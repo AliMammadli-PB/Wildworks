@@ -27,7 +27,7 @@
 TArray<TObjectPtr<USoundBase>> WWLoadSounds(const TCHAR* Prefix, int32 Count);
 
 #define GXT(A,E,T) Tr(TEXT(A),TEXT(E),TEXT(T))
-bool UGenesisSession::IsModal() const {return bLedger||Dead>0||Title>0||C->bMenu||C->bPack||(C->bBuild&&Building.IsNone());}
+bool UGenesisSession::IsModal() const {return bLedger||bChess||Dead>0||Title>0||C->bMenu||C->bPack||(C->bBuild&&Building.IsNone());}
 void UGenesisSession::CycleTool()
 {
 	const bool Axe=C->Inventory->CountOf("Axe")>0,Pick=C->Inventory->CountOf("Pick")>0;

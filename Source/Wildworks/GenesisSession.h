@@ -259,7 +259,7 @@ public:
 	TArray<FGXFlight> Flights; // taken, and on its way into the hand
 	void HangUp(FGXPickup& I,int32 Key);
 	void HangTick(const AActor* Shaken=nullptr);
-	bool Frozen() const {return Intro>0||Title>0||Sleep>0||bFilm||bPhoto||bTracks||bShore||bReturn||DarkFor>0||!Alive();}
+	bool Frozen() const {return Intro>0||Title>0||Sleep>0||bFilm||bPhoto||bTracks||bShore||bReturn||DarkFor>0||bChess||!Alive();}
 	// GenesisFilm.cpp: the films, and lying where the opening one leaves the player
 	UPROPERTY() TObjectPtr<class UMediaPlayer> FilmPlayer;
 	UPROPERTY() TObjectPtr<class UMediaTexture> FilmPicture;
@@ -975,6 +975,21 @@ public:
 	void Hang(const FGXUnit& U,FGXVisual& V); // its door and its glass
 	void SwingDoor(const FGXUnit& U,FGXVisual& V,bool bAtOnce=false) const; // at once: put there, not swung
 	void HouseTest();
+	// GenesisChess.cpp: the table in its cellar and the robot that plays at it. At: the middle of the table on the floor, the player at -X of it, the robot at +X.
+	TSharedPtr<struct FGXChess> Chess;
+	bool bChess=false; // he sits at it: the pointer is free, and his keys go to the game
+	void ChessDress(const FGXUnit& U,FGXVisual& V,const FTransform& At);
+	void ChessShow(bool bAll);
+	FString ChessSays(const FGXUnit& U) const; // the line under the crosshair; empty: he does not look at the table
+	void ChessUse(FGXUnit& U);
+	void ChessRise();
+	void ChessKeep(); // the game as it stands goes into the save
+	void ChessTick(float Dt);
+	bool ChessKey(int32 Key); // true: it was meant for the table
+	void ChessPick(int32 Sq);
+	void ChessDo(int32 Which); // a button
+	int32 ChessSquare() const; // the one under the pointer, or -1
+	void ChessDraw(AWWHUD& H);
 	FVector RoomOf(FName K,FVector Where,const FQuat& R,FVector& Middle) const; // the half size of the box that has to be free for it, and the middle of that
 	const FGXUnit* PieceOf(int32 Id) const; // of what stands or is planned
 	template<class F> void EachPiece(F Do) const {for (const auto& U:S->Units) Do(U);for (const auto& P:S->Sites) Do(P.U);}

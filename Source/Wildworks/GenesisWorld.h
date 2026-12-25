@@ -286,6 +286,7 @@ public:
 	UPROPERTY() float Strong = 0; // seconds a hot meal still carries the player: quicker blows, wounds that close twice as fast
 	UPROPERTY() float Air = 60; // the valley's, 15 to 100: smoke brings it down, it comes back by itself. It is seen and heard, and slows nothing
 	UPROPERTY() int32 AirSaid = 0; // which of the two lines about it have been said; 4: that GENESIS cannot stop the smoke without the lights going out
+	UPROPERTY() FString Chess; // the game against the robot in the cellar, move by move, and how often who has won (GenesisChess.cpp)
 	float AirRate = 0; // what it gains a minute now
 	UPROPERTY() int32 Path = 0; // how GENESIS was woken: 1 it leads the machines, 2 it obeys the hand
 	UPROPERTY() TArray<int32> Gifts; // at each of GiftEra: 0 not chosen yet, 1 or 2 which of the two was taken

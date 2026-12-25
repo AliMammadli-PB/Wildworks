@@ -915,7 +915,7 @@ void AWWCharacter::DiveTick(float Dt, double Level, const FVector& Feet, double 
 		if (Genesis && !Genesis->S->Seen.Contains("DiveUp"))
 		{
 			Genesis->S->Seen.Add("DiveUp");
-			Genesis->Feedback(WWKeyName(WWKey("Jump")) + Genesis->Tr(TEXT(": yuxarı.   "), TEXT(": up.   "), TEXT(": yukarı.   ")) + WWKeyName(WWKey("Crouch")) + Tr(TEXT(": aşağı.   W baxdığın yerə aparır"), TEXT(": down.   W takes you where you look"), TEXT(": aşağı.   W baktığın yere götürür")));
+			Genesis->Feedback(WWKeyName(WWKey("Jump")) + Genesis->Tr(TEXT(": yuxarı.   "), TEXT(": up.   "), TEXT(": yukarı.   ")) + WWKeyName(WWKey("Crouch")) + Genesis->Tr(TEXT(": aşağı.   W baxdığın yerə aparır"), TEXT(": down.   W takes you where you look"), TEXT(": aşağı.   W baktığın yere götürür")));
 			Genesis->ToastTime = 6.f;
 		}
 		return;

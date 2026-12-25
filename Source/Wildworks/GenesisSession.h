@@ -32,7 +32,7 @@ struct FGXVisual
 	int32 Spits=-1; // a campfire: what its sticks show now (GenesisMeal.cpp)
 	TWeakObjectPtr<class UStaticMeshComponent> Turns,Wheel; // the big miner (GenesisLodes.cpp): its auger, the wheel of its crusher, the ore on its trough. The big press: its ram and its guard. The big smelter: the melt, the gate of the mould, the bars. The oil well: its crank, its arms, its rod
 	TArray<TWeakObjectPtr<class UStaticMeshComponent>> Lumps;
-	float Drill=0,Ride=0; // how far it is through one bite, and how far the trough has run; or how far down ram or gate, and guard, are; all 0 to 1. Of the oil well: the angle of its crank, and how fast that turns, 0 to 1
+	float Drill=0,Ride=0; // how far it is through one bite, and how far the trough has run; or how far down ram or gate, and guard, are; all 0 to 1. Of the oil well: the angle of its crank, and how fast that turns, 0 to 1. Of the big generator: Ride 1 while it runs, Pace how far it has run up, Fresh how long since it began or ended, Newest when it last gave power
 };
 struct FGXPickup
 {
@@ -188,6 +188,7 @@ public:
 	void Drill(float Dt);
 	void DressWorks(const FGXUnit& U,FGXVisual& V); // what moves on the big press and the big smelter
 	void RunWorks(float Dt);
+	void RunGen(const FGXUnit& U,FGXVisual& V,float Dt); // the big generator: how it starts, runs and comes to rest
 	void DressRig(const FGXUnit& U,FGXVisual& V); // the crank, the arms and the rod of the oil well, where there are models of them
 	void RunRig(const FGXUnit& U,FGXVisual& V,float Dt);
 	float DustClock=0;

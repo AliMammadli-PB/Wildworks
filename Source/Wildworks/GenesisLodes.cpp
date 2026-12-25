@@ -308,6 +308,13 @@ void UGenesisSession::DressWorks(const FGXUnit& U,FGXVisual& V)
 	V.Lumps.Reset();
 	V.Drill=V.Ride=0;
 	if (U.Kind=="Press") {Set(V.Turns,"PressRam",Ram);Set(V.Wheel,"PressGuard",Guard);}
+	if (U.Kind=="FuelGen") // two fans on the roof, the flywheel, the lid of the stack; the lamps that stand ready, that show it runs, and the beacon (RunGen, GenesisFactory.cpp)
+	{
+		V.Lumps.SetNum(5);
+		Set(V.Turns,"FuelGenFanA",FVector(-186,-62,349));Set(V.Lumps[0],"FuelGenFanB",FVector(-52,-62,349));Set(V.Wheel,"FuelGenWheel",FVector(194,-40,110));Set(V.Lumps[1],"FuelGenFlap",FVector(312,-58,453));
+		Set(V.Lumps[2],"FuelGenReady",FVector::ZeroVector);Set(V.Lumps[3],"FuelGenRun",FVector::ZeroVector);Set(V.Lumps[4],"FuelGenBeacon",FVector::ZeroVector);
+		V.Pace=0;V.Newest=-99;
+	}
 	if (U.Kind!="Smelter") return;
 	Set(V.Turns,"SmelterStream",Melt);Set(V.Wheel,"SmelterGate",Mould);Set(V.Lumps.AddDefaulted_GetRef(),"SmelterBars",Bars);
 	if (V.Turns.IsValid()) V.Turns->SetVisibility(false);
@@ -353,8 +360,9 @@ void UGenesisSession::RunWorks(float Dt)
 	{
 		if (!Bodies.IsValidIndex(I)||!S->Units.IsValidIndex(I)) continue;
 		const auto& U=S->Units[I];
-		if (!U.Big||(U.Kind!="Press"&&U.Kind!="Smelter")) continue;
+		if (!U.Big||(U.Kind!="Press"&&U.Kind!="Smelter"&&U.Kind!="FuelGen")) continue;
 		auto& V=Bodies[I];
+		if (U.Kind=="FuelGen") {RunGen(U,V,Dt);continue;}
 		const double Off=FVector::DistSquared(U.Pos,Eye);
 		if (Off>9000.*9000) continue; // as far as one sees what rides the belts
 		const bool Near=Off<4000.*4000;

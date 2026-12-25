@@ -234,6 +234,45 @@ static const FGXTrade* GXTrade(FName Kind)
 	for (const auto& T:List) if (T.Kind==Kind) return &T;
 	return nullptr;
 }
+static float GXPitch(int64 Key) {return .94f+.12f*(GetTypeHash(Key)%97)/96.f;} // no two of a kind in step
+static bool GXStarts() // has the big generator a voice of its own: five and a half seconds of starting, a loop, four seconds of running down?
+{
+	static const bool Has=!WWLoadSounds(TEXT("gen_start"),1).IsEmpty()&&!WWLoadSounds(TEXT("gen_stop"),1).IsEmpty();
+	return Has;
+}
+void UGenesisSession::RunGen(const FGXUnit& U,FGXVisual& V,float Dt)
+{
+	const float Clock=C->GetWorld()->GetTimeSeconds();
+	const double Off=FVector::DistSquared(U.Pos,C->Camera->GetComponentLocation());
+	if (U.Live&&U.Busy) V.Newest=Clock;
+	const bool Runs=Clock-V.Newest<1.5f; // what is asked of it comes and goes; it does not stop for a moment without
+	V.Fresh+=Dt;
+	if (Runs!=(V.Ride>0))
+	{
+		V.Ride=Runs;V.Fresh=0;
+		if (Clock<15&&Runs) {V.Fresh=99;V.Pace=1;} // it was running when he came
+		else if (GXStarts()&&Off<9000.*9000) WWSay(C,WWLoadSounds(Runs?TEXT("gen_start"):TEXT("gen_stop"),1)[0],U.Pos+FVector(0,0,150),EWWReach::Machine,.6f,GXPitch(U.Id));
+	}
+	const bool Turning=Runs&&V.Fresh>1.6f; // first the starter
+	V.Pace=FMath::FInterpConstantTo(V.Pace,Turning?1.f:0.f,Dt,Turning?.3f:.25f);
+	if (Off>9000.*9000||V.Lumps.Num()<5) return;
+	auto Dark=[](TWeakObjectPtr<UStaticMeshComponent>& M,float Out) // custom primitive data 1, as UpdateVisuals gives it to the whole machine
+	{
+		if (!M.IsValid()) return;
+		const auto& Now=M->GetCustomPrimitiveData().Data;
+		if (!Now.IsValidIndex(1)||FMath::Abs(Now[1]-Out)>.01f) M->SetCustomPrimitiveDataFloat(1,Out);
+	};
+	Dark(V.Lumps[2],U.Live?0:1);
+	Dark(V.Lumps[3],Turning?0:1);
+	const float Blink=FMath::Frac(Clock*.8f+U.Id*.37f);
+	Dark(V.Lumps[4],Runs?1-FMath::SmoothStep(0.f,.08f,Blink)*(1-FMath::SmoothStep(.3f,.45f,Blink)):1);
+	const float Speed=FMath::SmoothStep(0.f,1.f,V.Pace);
+	if (V.Lumps[1].IsValid()) // the gas holds the lid of its stack open, and it trembles on it
+		V.Lumps[1]->SetRelativeRotation(FQuat(FVector::YAxisVector,FMath::DegreesToRadians(Speed*(56+1.6f*FMath::Sin(Clock*23+U.Id)+1.1f*FMath::Sin(Clock*37)))));
+	if (Speed<=0) return;
+	for (auto* Fan:{&V.Turns,&V.Lumps[0]}) if (Fan->IsValid()) (*Fan)->AddLocalRotation(FQuat(FVector::ZAxisVector,Dt*Speed*8.4f));
+	if (V.Wheel.IsValid()) V.Wheel->AddLocalRotation(FQuat(FVector::XAxisVector,Dt*Speed*11.f));
+}
 void UGenesisSession::Hum(float Dt)
 {
 	if (!bPlaced||(HumClock+=Dt)<.5f) return;
@@ -283,11 +322,12 @@ void UGenesisSession::Hum(float Dt)
 	for (int32 I:S->Machines)
 	{
 		const auto& U=S->Units[I];
-		const auto* T=GXTrade(U.Kind)&&Goes(U.Id,U.Live&&U.Busy)?GXTrade(U.Kind):nullptr;
+		const bool bOwn=U.Big&&U.Kind=="FuelGen"&&GXStarts()&&Sounds.Contains("LoopGenBig")&&Bodies.IsValidIndex(I); // its loop comes in where its start ends, and goes as its stop begins
+		const auto* T=GXTrade(U.Kind)&&(bOwn?Bodies[I].Ride>0&&Bodies[I].Fresh>5:Goes(U.Id,U.Live&&U.Busy))?GXTrade(U.Kind):nullptr;
 		if (const double D=FVector::DistSquared(U.Pos,Ear);T&&D<Reach)
 		{
 			if (U.Big&&U.Kind=="Press"&&bBlows) {List.Add({Rank(U.Id,D),U.Id,"LoopPump",.3f,U.Pos+FVector(0,0,300)});continue;} // its oil pump; its blows come with its ram (RunWorks)
-			if (!U.Big||U.Kind!="Miner"||!Sounds.Contains("LoopDrill")) {List.Add({Rank(U.Id,D),U.Id,T->Sound,T->Loud,U.Pos+FVector(0,0,T->Flue.Z>400?T->Flue.Z:U.Big?150:100)});continue;}
+			if (!U.Big||U.Kind!="Miner"||!Sounds.Contains("LoopDrill")) {List.Add({Rank(U.Id,D),U.Id,bOwn?FName("LoopGenBig"):T->Sound,T->Loud,U.Pos+FVector(0,0,T->Flue.Z>400?T->Flue.Z:U.Big?150:100)});continue;}
 			// The big miner is heard twice: its auger in the rock, and the crusher that the stones fall into. No more than three of them.
 			const FRotator Face(0,U.Yaw,0);
 			Drills.Add({Rank(U.Id,D),U.Id,"LoopDrill",.75f,U.Pos+Face.RotateVector(FVector(-20,0,40))});
@@ -344,7 +384,7 @@ void UGenesisSession::Hum(float Dt)
 		VoiceOf[Free]=Heard.Key;
 		Say->SetSound(Wave);
 		Say->SetWorldLocation(Heard.At);
-		Say->SetPitchMultiplier(.94f+.12f*(GetTypeHash(Heard.Key)%97)/96.f); // no two of a kind in step
+		Say->SetPitchMultiplier(GXPitch(Heard.Key));
 		Say->FadeIn(.6f,Heard.Loud,Wave->GetDuration()<100?FMath::FRandRange(0.f,Wave->GetDuration()*.9f):0.f);
 	}
 	if (UE_LOG_ACTIVE(LogTemp,VeryVerbose)) // dev: what is heard now

@@ -598,9 +598,9 @@ void UGenesisSession::DrawReport(AWWHUD& H,float W,float K)
 		const bool bReport=C->BoxTitle.IsEmpty(); // or a line of another kind: a name, a code, a word to the friend
 		P.Squeeze(bReport?GX("Problem bildir","Report a problem","Sorun bildir"):C->BoxTitle,M-500,448,38,1000,Text,TEXT("SemiBold"));
 		double Y=600;
-		if (bReport) for (const FString& Line1:P.Lines(GX("Yazdığınla birlikdə oyunun versiyası, sistemin, prosessorun, videokartın, ekran ölçüsü, FPS və oyundakı yerin oyunun serverinə göndərilir.",
-			"What you write goes to the game's server, together with the game's version, your system, processor, graphics card, screen size, FPS and where you are in the game.",
-			"Yazdığınla birlikte oyunun sürümü, sistemin, işlemcin, ekran kartın, ekran boyutu, FPS ve oyundaki yerin oyunun sunucusuna gönderilir."),18,1000)) {P.Write(Line1,M-500,Y,18,Smoky);Y+=26;}
+		if (bReport) for (const FString& Line1:P.Lines(GX("Yazdığınla birlikdə oyunun versiyası, sistemin, prosessorun, videokartın, ekran ölçüsü, FPS, oyundakı yerin və oyunun donma qeydləri oyunun serverinə göndərilir.",
+			"What you write goes to the game's server, together with the game's version, your system, processor, graphics card, screen size, FPS, where you are in the game and the game's log of its stops.",
+			"Yazdığınla birlikte oyunun sürümü, sistemin, işlemcin, ekran kartın, ekran boyutu, FPS, oyundaki yerin ve oyunun donma kayıtları oyunun sunucusuna gönderilir."),18,1000)) {P.Write(Line1,M-500,Y,18,Smoky);Y+=26;}
 		double At=M-500;
 		At+=P.Cap(TEXT("Enter"),At,670)+12;At+=P.Write(bReport?GX("Göndər","Send","Gönder"):GX("Təsdiq","Confirm","Onayla"),At,670,20,Text)+44;
 		At+=P.Cap(TEXT("Esc"),At,670)+12;P.Write(GX("Ləğv et","Cancel","Vazgeç"),At,670,20,Text);

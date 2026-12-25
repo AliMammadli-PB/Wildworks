@@ -1,4 +1,5 @@
 #include "GenesisSession.h"
+#include "WWDiary.h"
 #include "Algo/Reverse.h"
 #include "GenesisCoop.h"
 #include "PhysicsEngine/BodySetup.h"
@@ -71,6 +72,7 @@ void UGenesisSession::AddLink(int32 From,int32 To,FName Kind,int32 Out,int32 In,
 }
 void UGenesisSession::UpdateVisuals()
 {
+	const FWWStep Step1(TEXT("the machines' look"));
 	for(int32 I:S->Machines)
 	{
 		const auto& U=S->Units[I];auto& V=Bodies[I];
@@ -1294,6 +1296,7 @@ bool UGenesisSession::InWater(const FVector& Feet) const
 }
 void UGenesisSession::MakeSolid()
 {
+	const FWWStep Step1(TEXT("making the land solid"));
 	int32 Made=0;
 	for (TObjectIterator<UInstancedStaticMeshComponent> T; T; ++T)
 	{

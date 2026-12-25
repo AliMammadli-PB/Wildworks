@@ -1,4 +1,6 @@
 #include "GenesisSession.h"
+#include "WWDiary.h"
+#include "PipelineStateCache.h"
 #include "GenesisCoop.h"
 #include "WWText.h"
 #include "Async/Async.h"
@@ -57,6 +59,7 @@ UStaticMesh* UGenesisSession::Model(FName K)
 {
 	if (K.IsNone()) return nullptr;
 	if (auto* M=Models.Find(K)) return M->Get();
+	const FWWStep Step1(TEXT("a model read"));
 	if (const FString Word=K.ToString();Word.StartsWith(TEXT("TrailBranch"))&&Word.Len()==12) // four of them, broken off and grown over with moss
 	{
 		const FString Wild=TEXT("GX_WoodWild")+Word.Right(1);
@@ -243,10 +246,11 @@ bool UGenesisSession::Save(bool Wait,const TCHAR* Aside,int32 To)
 {
 	if (bGuest) {FGXCoop::Get().Me();return true;} // the friend's PC keeps it
 	if (!bReady||NoSave||Title||!S||!IsValid(C->Inventory)) return false;
+	const FWWStep Step1(TEXT("saving"));
 	if (!To) To=SlotNo;
 	S->Bag=C->Inventory->GetStacks();
 	S->Location=S->Down?SafePlace():C->bSwim&&!C->Stood.IsZero()?C->Stood:Above(C->GetActorLocation()+FVector(0,0,C->Stoop)); // nobody wakes in deep water, nor ankle-deep in a deck
-	S->View=S->Down?S->SavedView:C->Controller?C->GetControlRotation():C->Camera->bUsePawnControlRotation?C->Camera->GetComponentRotation():C->GetActorRotation(); // when the window is closed the controller is gone first, and the look it kept with it; the body knows only the way it faces, the camera also how high it looked
+	S->View=S->Down?S->SavedView:bGetsReady&&ReadyFrom>0?ReadyView:C->Controller?C->GetControlRotation():C->Camera->bUsePawnControlRotation?C->Camera->GetComponentRotation():C->GetActorRotation(); // when the window is closed the controller is gone first, and the look it kept with it; the body knows only the way it faces, the camera also how high it looked
 	S->View.Roll=0;
 	S->Version=UGenesisSave::Newest;
 	TArray<uint8> Out;
@@ -270,6 +274,7 @@ bool UGenesisSession::Save(bool Wait,const TCHAR* Aside,int32 To)
 }
 void UGenesisSession::Begin(AWWCharacter* Owner)
 {
+	const FWWStep Step1(TEXT("the world's beginning"));
 	GXWritten(); // the map before this one may still be writing
 	C=Owner;
 	Stillness(false); // it may have been left in the four seconds without a sound
@@ -435,6 +440,8 @@ void UGenesisSession::Begin(AWWCharacter* Owner)
 	if (Arg(TEXT("gxended"))) S->Milestones.AddUnique("Genesis"); // dev: after the end, with the orders
 	if (int32 Tale=0;FParse::Value(Cmd,TEXT("gxtale="),Tale)) Speak(Tale); // dev: that radio message at once
 	bReady=true;
+	PipelineStateCache::PrecachePSOsBoostToHighestPriority(!Title); // until the loading picture goes (GenesisReady.cpp)
+	WWNote(TEXT("%s: era %d, %d buildings, %d links"),Title?TEXT("the title"):bGuest?TEXT("a friend's world"):bResumed?TEXT("a saved world"):TEXT("a new world"),S->Era,S->Units.Num(),S->Links.Num());
 	UE_LOG(LogTemp,Display,TEXT("GENESIS ready. %d definitions, %d collectibles, %d buildings"),Book->Entries.Num(),Items.Num(),Bodies.Num());
 }
 
@@ -446,6 +453,7 @@ static FVector2D GXTrailSpot(FRandomStream& R,int X,int Y) // where in its cell 
 // Trail cells use a separate save ID range and do not consume the camp RNG.
 void UGenesisSession::RefreshTrail()
 {
+ const FWWStep Step1(TEXT("things on the way"));
  const FVector Here=C->GetActorLocation();
  constexpr int32 First=1100000000;
  TSet<int32> Active;
@@ -586,6 +594,7 @@ void UGenesisSession::Demo()
 // ground around the player has loaded.
 void UGenesisSession::Populate()
 {
+	const FWWStep Step1(TEXT("placing the camp"));
 	// Keep streamed worlds behind the loading screen while each stage runs.
 	bPlaced=Ground != nullptr || PlacementStage==2;
 	GAreScreenMessagesEnabled=false; // the engine's red development warnings (Lumen and ray tracing budgets) are not for the player
@@ -753,6 +762,7 @@ void UGenesisSession::Populate()
 		UE_LOG(LogTemp,Display,TEXT("GENESIS claim test: %d trees, %d stones"),Trees,Items.Num()-Was);
 	}
 	UE_LOG(LogTemp,Display,TEXT("GENESIS placed. %d collectibles, station at %s"),Items.Num(),*At.ToCompactString());
+	bGetsReady=!Title;
 	int32 Standing=0,Things=0;
 	for (const auto& B:Bodies) Standing+=B.Body.IsValid();
 	for (const auto& T:C->Inventory->GetStacks()) Things+=T.Count;
@@ -764,6 +774,7 @@ void UGenesisSession::Populate()
 // A save loaded far from the camp finds no ground there (those pieces are not streamed in) and so no nodes, until the next start near the camp.
 void UGenesisSession::SpawnNodes()
 {
+	const FWWStep Step1(TEXT("trees and rocks"));
 	auto Mesh=[](const TCHAR* Folder,const TCHAR* Name){return LoadObject<UStaticMesh>(nullptr,*FString::Printf(TEXT("/Game/Props/%s/StaticMeshes/%s.%s"),Folder,Name,Name));};
 	struct FKind{FName Item;EWWTool Tool;int32 Hits,Yield,Count;float Near,Far,Trunk,Sink,Small,Big;TArray<UStaticMesh*> Meshes;UStaticMesh* Spent;};
 	const FKind Kinds[]={

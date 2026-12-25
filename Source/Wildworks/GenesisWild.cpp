@@ -1,6 +1,7 @@
 // The wide valley round the first wood: its trees, the rich beds far out, the animals and berries that feed the player, hunger,
 // and the eight places the crew left behind, each with a note by Sevda Quliyeva and another way to make something.
 #include "GenesisSession.h"
+#include "WWDiary.h"
 #include "GenesisCoop.h"
 #include "WWAnimal.h"
 #include "WWCharacter.h"
@@ -89,6 +90,7 @@ void UGenesisSession::Scar(AWWResourceNode* Tree)
 }
 void UGenesisSession::Lend(FVector At,double Reach,int32 Most)
 {
+	const FWWStep Step1(TEXT("trees to fell"));
 	for (const auto& Weak:Woods)
 	{
 		auto* Wood=Weak.Get();
@@ -248,7 +250,7 @@ FString UGenesisSession::SideName(int32 I) const
 	return I==0?GX("Daşlı çöl","Stony heath","Taşlı bozkır"):I==1?GX("Qoca meşə","Old wood","Yaşlı orman"):I==2?GX("Bataqlıq","The fen","Bataklık"):I==3?GX("Çəmən","The meadow","Çayır")
 		:I==4?GX("Sahil","The shore","Kıyı"):I==5?GX("Quru torpaq","Dry land","Kurak topraklar"):I==6?GX("Dağ","The mountain","Dağ"):GX("Qarlıq","The snow","Karlı topraklar");
 }
-bool UGenesisSession::Prowl() const {return Night()&&Alive()&&!Title&&!bFilm&&Intro<=0&&!C->bSwim&&FVector::DistSquared2D(C->GetActorLocation(),Origin)>9000.*9000;}
+bool UGenesisSession::Prowl() const {return !bGetsReady&&Night()&&Alive()&&!Title&&!bFilm&&Intro<=0&&!C->bSwim&&FVector::DistSquared2D(C->GetActorLocation(),Origin)>9000.*9000;}
 // ---- what is painted on the land and yet stands in the way: a stone its own size. Young trees do not: they bend (Bend).
 // What does not come up to the hip is pushed through, with a rustle (AWWCharacter::Greenery).
 void UGenesisSession::Stand(FVector Here)
@@ -808,6 +810,7 @@ void UGenesisSession::ValeTrees()
 // Moss, needles, patches and young firs on the ground between them (the rows marked Vale in WWIsland.cpp).
 void UGenesisSession::ValeFloor()
 {
+	const FWWStep Step1(TEXT("the vale's floor"));
 	auto* Isle=AWWIsland::Of(C);
 	if (!Isle||Slot!=GXVale||FParse::Param(FCommandLine::Get(),TEXT("gxoldvale"))) return;
 	Isle->SideOf=[this](FVector P,float Draw)
@@ -990,6 +993,7 @@ void UGenesisSession::Carve(int32 N,int32 Skins)
 }
 void UGenesisSession::Berries()
 {
+	const FWWStep Step1(TEXT("berries"));
 	const int32 Day=int32((S->Time/180+8)/24);
 	if (Slot!=GXVale||Day==BerryDay) return;
 	BerryDay=Day;

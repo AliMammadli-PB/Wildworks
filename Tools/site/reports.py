@@ -13,7 +13,10 @@ def clean(body):
     """The stored form of a report, or None if it says nothing."""
     text = str(body.get("text", "")).strip()[:5000]
     info = body.get("info") if isinstance(body.get("info"), dict) else {}
-    return {"text": text, "info": {str(k)[:40]: str(v)[:400] for k, v in list(info.items())[:30]}} if text else None
+    out = {"text": text, "info": {str(k)[:40]: str(v)[:400] for k, v in list(info.items())[:30]}}
+    if body.get("log"):  # what the game wrote about its own stops (WWDiary.cpp)
+        out["log"] = str(body["log"])[:80_000]
+    return out if text else None
 
 
 def allowed(ip, now):
@@ -31,11 +34,12 @@ def page():
     out = ["<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'>"
            "<title>Wildworks reports</title><style>body{font:15px/1.5 system-ui,sans-serif;margin:24px;background:#14181a;color:#e6e6e0}"
            "article{border:1px solid #333b3d;border-radius:6px;padding:14px 16px;margin:0 0 14px;background:#1b2022}"
-           "time{color:#f0b84a}p{white-space:pre-wrap;margin:8px 0;font-size:17px}small{color:#9aa3a3;display:block;overflow-wrap:anywhere}</style>"
+           "time{color:#f0b84a}pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px}p{white-space:pre-wrap;margin:8px 0;font-size:17px}small{color:#9aa3a3;display:block;overflow-wrap:anywhere}</style>"
            f"<h1>Wildworks reports ({len(rows)})</h1>"]
     for r in reversed(rows):  # ponytail: whole file on one page; add paging/delete past a few thousand reports
         info = " · ".join(f"{e(k)}: {e(v)}" for k, v in r.get("info", {}).items())
-        out.append(f"<article><time>{e(r.get('time', ''))}</time> <small>{e(r.get('ip', ''))}</small><p>{e(r['text'])}</p><small>{info}</small></article>")
+        log = f"<details><summary>log</summary><pre>{e(r['log'])}</pre></details>" if r.get("log") else ""
+        out.append(f"<article><time>{e(r.get('time', ''))}</time> <small>{e(r.get('ip', ''))}</small><p>{e(r['text'])}</p><small>{info}</small>{log}</article>")
     return "".join(out).encode()
 
 

@@ -1,6 +1,7 @@
 // What runs between machines, and the decks they stand on: belts and pipes that bend from port to port and climb by a lift,
 // wires that hang, the things that ride, and raised platforms with their columns. The rules of it are in GenesisWorld.cpp.
 #include "GenesisSession.h"
+#include "WWDiary.h"
 #include "WWCharacter.h"
 #include "WWIsland.h"
 #include "WWResourceNode.h"
@@ -778,6 +779,7 @@ static void GXGlow(FGXVisual& V,UStaticMesh* Bar,const FTransform& At,float Heat
 }
 void UGenesisSession::Ride(float Dt)
 {
+	const FWWStep Step1(TEXT("belts"));
 	UStaticMesh* Basin=Model("BeltTray");
 	int32 Used=0;
 	const FVector Eye=C->Camera->GetComponentLocation();

@@ -1,4 +1,5 @@
 #include "WWIsland.h"
+#include "WWDiary.h"
 
 #include "Camera/PlayerCameraManager.h"
 #include "Components/AudioComponent.h"
@@ -326,6 +327,7 @@ void AWWIsland::Lay()
 
 void AWWIsland::BeginPlay()
 {
+	const FWWStep Step1(TEXT("the island's beginning"));
 	using namespace WWPlanting;
 	Super::BeginPlay();
 	if (Sheets.IsEmpty()) Lay();
@@ -436,6 +438,7 @@ bool AWWIsland::WaitsFor(int32 Kind, FIntPoint Tile, FVector At) const // is the
 
 void AWWIsland::Look(FVector At)
 {
+	const FWWStep Step1(TEXT("which plants are near"));
 	using namespace WWPlanting;
 	Queue.Reset();
 	for (int32 K = 0; K < Kinds().Num(); K++)
@@ -546,6 +549,7 @@ double AWWIsland::Loose(const UStaticMesh* Mesh, const FTransform& At) const
 
 void AWWIsland::Plant(int32 Kind, FIntPoint Tile)
 {
+	const FWWStep Step1(TEXT("planting"));
 	using namespace WWPlanting;
 	const FWWKind& K = Kinds()[Kind];
 	auto& Mine = Tiles[Kind].Add(Tile);

@@ -7,6 +7,7 @@
 #include "Widgets/SOverlay.h"
 #include "Widgets/Layout/SBox.h"
 #include "WWSettings.h"
+#include "WWDiary.h"
 #include "Engine/Engine.h"
 #include "Widgets/Layout/SBorder.h"
 #include "Widgets/Text/STextBlock.h"
@@ -53,6 +54,7 @@ class FWildworksModule : public FDefaultGameModuleImpl
 	FSlateBrush Back,Mark;
 	virtual void StartupModule() override
 	{
+		WWDiary::Open();
 		WWRenewLauncher();
 		FWorldDelegates::OnPreWorldInitialization.AddLambda([](UWorld*,const UWorld::InitializationValues){ if(WWStage.load()<1)WWStage=1; });
 		FWorldDelegates::OnPostWorldInitialization.AddLambda([](UWorld*,const UWorld::InitializationValues){ if(WWStage.load()<2)WWStage=2; });

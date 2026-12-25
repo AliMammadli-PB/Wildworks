@@ -150,8 +150,12 @@ public:
 	bool bPlaced=false, bDemo=false, bResumed=false;
 	float PlaceWait=0;
 	uint8 PlacementStage=0;
-	double OpeningWarmStart=0, OpeningLastFrame=0;
-	int32 OpeningStableFrames=0;
+	// Placed, but still behind the loading picture until it can be drawn without stops (GenesisReady.cpp).
+	bool bGetsReady=false;
+	double ReadyFrom=0, ReadyLast=0, ReadyMoved=0, ReadyMean=.05;
+	int32 ReadyCalm=0, ReadyWay=0, ReadyLeft=0, ReadyMost=0;
+	FRotator ReadyView=FRotator::ZeroRotator;
+	bool Ready(float Dt);
 	TArray<TWeakObjectPtr<UStaticMeshComponent>> WaterPlanes;
  bool InWater(const FVector& Feet) const;
  float SolidWait=0; TSet<TWeakObjectPtr<class UInstancedStaticMeshComponent>> SolidDone; void MakeSolid();
@@ -267,7 +271,7 @@ public:
 	TArray<FGXFlight> Flights; // taken, and on its way into the hand
 	void HangUp(FGXPickup& I,int32 Key);
 	void HangTick(const AActor* Shaken=nullptr);
-	bool Frozen() const {return Intro>0||Title>0||Sleep>0||bFilm||bPhoto||bTracks||bShore||bReturn||DarkFor>0||bChess||!Alive();}
+	bool Frozen() const {return bGetsReady||Intro>0||Title>0||Sleep>0||bFilm||bPhoto||bTracks||bShore||bReturn||DarkFor>0||bChess||!Alive();}
 	// GenesisFilm.cpp: the films, and lying where the opening one leaves the player
 	UPROPERTY() TObjectPtr<class UMediaPlayer> FilmPlayer;
 	UPROPERTY() TObjectPtr<class UMediaTexture> FilmPicture;

@@ -1,4 +1,5 @@
 #include "WWSettings.h"
+#include "WWDiary.h"
 #include "WWSound.h"
 #include "ShaderCompiler.h"
 #include "WWText.h"
@@ -78,7 +79,7 @@ static void FillScreen()
 		const FVector2D At(Info.rcMonitor.left, Info.rcMonitor.top), Size(Info.rcMonitor.right - Info.rcMonitor.left, Info.rcMonitor.bottom - Info.rcMonitor.top);
 		const FVector2D Was(Window->GetSizeInScreen());
 		if (!Was.Equals(Size, 1.) || !FVector2D(Window->GetPositionInScreen()).Equals(At, 1.)) Window->ReshapeWindow(At, Size);
-		UE_LOG(LogTemp, Display, TEXT("WW screen: the window was %.0f x %.0f, the screen is %.0f x %.0f"), Was.X, Was.Y, Size.X, Size.Y);
+		WWNote(TEXT("WW screen: the window was %.0f x %.0f, the screen is %.0f x %.0f"), Was.X, Was.Y, Size.X, Size.Y);
 		return false;
 	}), .3f);
 }
@@ -184,7 +185,7 @@ void UWWUserSettings::Calm(TFunction<void()> Do)
 	if (Waiting.Num() > 1) return;
 	bGenBack = true;
 	MadeUp(Get());
-	UE_LOG(LogTemp, Display, TEXT("WW screen: made-up frames rest while the size or rate changes"));
+	WWNote(TEXT("WW screen: made-up frames rest while the size or rate changes"));
 	FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateLambda([](float)
 	{
 		if (IsEngineExitRequested()) return false;
@@ -241,7 +242,7 @@ bool UWWUserSettings::UseHz()
 			if (FSlateApplication::IsInitialized()) FSlateApplication::Get().OnApplicationActivationStateChanged().AddStatic(&Fronted);
 		}
 	}
-	UE_LOG(LogTemp, Display, TEXT("WW screen: %d x %d at %d Hz until now, %d x %d at %d Hz asked for while the game is open, %s"), Was.X, Was.Y, Was.Z, Want.X, Want.Y, Want.Z, bCan ? TEXT("given") : TEXT("refused"));
+	WWNote(TEXT("WW screen: %d x %d at %d Hz until now, %d x %d at %d Hz asked for while the game is open, %s"), Was.X, Was.Y, Was.Z, Want.X, Want.Y, Want.Z, bCan ? TEXT("given") : TEXT("refused"));
 	if (bCan && (Was.X != Want.X || Was.Y != Want.Y)) FillScreen();
 	return bCan;
 #else
@@ -374,7 +375,7 @@ bool UWWUserSettings::Strain(float FPS, float Could, bool bMore, bool bFull)
 		if (bRose && Stood < 240) Patience = FMath::Min(Patience * 2, 1200); // it went up and could not stay there: the next try comes later
 		Ease(FPS < 12.f && Level > 2 ? 2 : Level - 1);
 		Starved = Roomy = Stood = 0; bRose = false;
-		UE_LOG(LogTemp, Display, TEXT("WW adaptive: %.0f fps under the %d target, drawn at preset %d for now, %d is chosen"), FPS, AdaptiveFPS, Eased, Mine);
+		WWNote(TEXT("WW adaptive: %.0f fps under the %d target, drawn at preset %d for now, %d is chosen"), FPS, AdaptiveFPS, Eased, Mine);
 		return true;
 	}
 	if (Eased < 0) return false;
@@ -384,7 +385,7 @@ bool UWWUserSettings::Strain(float FPS, float Could, bool bMore, bool bFull)
 	{
 		Ease(Eased + 1 >= Mine ? -1 : Eased + 1);
 		Roomy = Stood = 0; bRose = true;
-		UE_LOG(LogTemp, Display, TEXT("WW adaptive: %.0f fps, room again, drawn at preset %d, %d is chosen"), FPS, Eased < 0 ? Mine : Eased, Mine);
+		WWNote(TEXT("WW adaptive: %.0f fps, room again, drawn at preset %d, %d is chosen"), FPS, Eased < 0 ? Mine : Eased, Mine);
 	}
 	if (Eased != Measured && (Eased < 0 ? Measured >= 0 : Stood >= 600)) { Measured = Eased; SaveSettings(); } // five minutes are no passing slowness
 	return false;
@@ -402,12 +403,13 @@ void UWWUserSettings::Tally()
 	const int32 Slow = Took.Num() / 100;
 	double All = 0, Worst = 0;
 	for (int32 I = 0; I < Took.Num(); ++I) { All += Took[I]; if (I >= Took.Num() - Slow) Worst += Took[I]; }
-	UE_LOG(LogTemp, Display, TEXT("WW minute: %.0f fps, 1%% low %.0f, longest %.0f ms, card %.1f ms now, %.0f %% of %d lines, preset %d, DLSS %d, made-up frames %d, holds %d, screen %d Hz"),
+	WWNote(TEXT("WW minute: %.0f fps, 1%% low %.0f, longest %.0f ms, card %.1f ms now, %.0f %% of %d lines, preset %d, DLSS %d, made-up frames %d, holds %d, screen %d Hz"),
 		1000 * Took.Num() / All, 1000 * Slow / Worst, Took.Last(), FPlatformTime::ToMilliseconds(RHIGetGPUFrameCycles()), AdaptiveScale, DrawnLines(this), Eased < 0 ? PresetLevel(this) : Eased, DLSS, SlowScreen() ? 0 : FrameGen, AdaptiveFPS, ScreenHz());
 	Took.Reset(); Since = Now;
 }
 void UWWUserSettings::Adapt(float FPS)
 {
+	const FWWStep Step1(TEXT("fitting the picture"));
 	auto* SP = IConsoleManager::Get().FindConsoleVariable(TEXT("r.ScreenPercentage"));
 	if (!SP) return;
 	float N, Mine, Lo, Hi; GetResolutionScaleInformationEx(N, Mine, Lo, Hi);
@@ -435,14 +437,14 @@ void UWWUserSettings::Adapt(float FPS)
 				Room = (Down || bLean) && Able > AdaptiveFPS * 1.1f * Dearer ? Room + 1 : 0;
 				if (Late >= 4 && (bLight || Mode + Down < Lowest))
 				{
-					if (bLight) { Lean(true); UE_LOG(LogTemp, Display, TEXT("WW DLSS: the light a step coarser, %.0f fps, %d to hold"), FPS, AdaptiveFPS); }
+					if (bLight) { Lean(true); WWNote(TEXT("WW DLSS: the light a step coarser, %.0f fps, %d to hold"), FPS, AdaptiveFPS); }
 					else Down++;
 					Late = Room = 0;
 				}
 				else if (Room >= 12)
 				{
 					if (Down) Down--;
-					else { Lean(false); UE_LOG(LogTemp, Display, TEXT("WW DLSS: the light as chosen, %.0f fps, %d to hold"), FPS, AdaptiveFPS); }
+					else { Lean(false); WWNote(TEXT("WW DLSS: the light as chosen, %.0f fps, %d to hold"), FPS, AdaptiveFPS); }
 					Late = Room = 0;
 				}
 				else if (bLean) Lean(true); // the menu may have set it anew
@@ -452,7 +454,7 @@ void UWWUserSettings::Adapt(float FPS)
 			if (const float Share = Scale[Mode + Down]; AdaptiveScale != Share)
 			{
 				SP->Set(AdaptiveScale = Share, ECVF_SetByGameSetting);
-				UE_LOG(LogTemp, Display, TEXT("WW DLSS: %.0f %% of the screen's width, %.0f fps, %d to hold"), Share, FPS, AdaptiveFPS);
+				WWNote(TEXT("WW DLSS: %.0f %% of the screen's width, %.0f fps, %d to hold"), Share, FPS, AdaptiveFPS);
 			}
 			return;
 		}
@@ -560,6 +562,7 @@ static int32 PresetLevel(const UGameUserSettings* S);
 
 void UWWUserSettings::Startup()
 {
+	const FWWStep Step1(TEXT("the settings at the start"));
 	// A change of the grass's density makes the engine sow it all anew at once, round every camera; while the map loads there is none,
 	// and then it sowed the whole island: 14 million tufts, a stop of over a second and a third of the frames in the wood.
 	auto* Grass = IConsoleManager::Get().FindConsoleVariable(TEXT("grass.Enable"));
@@ -677,12 +680,12 @@ void UWWUserSettings::Startup()
 			AutoPreset(this);
 			Measured = -1;
 			ApplyNonResolutionSettings();
-			UE_LOG(LogTemp, Display, TEXT("WW picture: Cinematic with all the pixels was changed once to High, DLSS %d, made-up frames %d"), DLSS, FrameGen);
+			WWNote(TEXT("WW picture: Cinematic with all the pixels was changed once to High, DLSS %d, made-up frames %d"), DLSS, FrameGen);
 		}
 		SaveSettings();
 	}
-	UE_LOG(LogTemp, Display, TEXT("WW picture: preset %d, drawn at %d %% of %d lines, holds %d fps, screen %d Hz, VSync %d, limit %.0f"), PresetLevel(this), Fine, DrawnLines(this), AdaptiveFPS, ScreenHz(), IsVSyncEnabled() ? 1 : 0, GetFrameRateLimit());
-	UE_LOG(LogTemp, Display, TEXT("WW picture: %s, DLSS %s, set to %d, frame generation %s, set to %d"), *GRHIAdapterName, IConsoleManager::Get().FindConsoleVariable(TEXT("r.NGX.DLSS.Enable")) ? TEXT("here") : TEXT("not installed"), DLSS,
+	WWNote(TEXT("WW picture: preset %d, drawn at %d %% of %d lines, holds %d fps, screen %d Hz, VSync %d, limit %.0f"), PresetLevel(this), Fine, DrawnLines(this), AdaptiveFPS, ScreenHz(), IsVSyncEnabled() ? 1 : 0, GetFrameRateLimit());
+	WWNote(TEXT("WW picture: %s, DLSS %s, set to %d, frame generation %s, set to %d"), *GRHIAdapterName, IConsoleManager::Get().FindConsoleVariable(TEXT("r.NGX.DLSS.Enable")) ? TEXT("here") : TEXT("not installed"), DLSS,
 		IConsoleManager::Get().FindConsoleVariable(TEXT("r.Streamline.DLSSG.Enable")) ? TEXT("here") : TEXT("not installed"), FrameGen);
 	FParse::Value(FCommandLine::Get(), TEXT("wwlang="), Language); // dev: force a language for one run
 	if (FParse::Param(FCommandLine::Get(), TEXT("wwperf")))

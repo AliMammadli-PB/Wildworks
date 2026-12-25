@@ -1,4 +1,5 @@
 #include "GenesisSession.h"
+#include "WWDiary.h"
 #include "PipelineStateCache.h"
 #include "Engine/LevelStreaming.h"
 #include "WWCharacter.h"
@@ -90,6 +91,7 @@ void UGenesisSession::Click(float X,float Y,float W)
 }
 void UGenesisSession::Draw(AWWHUD& H,float W,float K)
 {
+	const FWWStep Step1(TEXT("the words on the screen"));
 	using namespace GXC;
 	if(bReady)Listen();
 	auto Box=[&](float X,float Y,float Width,float Height,FLinearColor Color){H.DrawRect(Color,X*K,Y*K,Width*K,Height*K);};
@@ -99,18 +101,7 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
 	};
 	if(!bReady){Print(TEXT("GENESIS   /   Data unavailable"),60,70,Red);return;}
 	if(C->Dive>0&&!C->Murk)Box(0,0,W,1080,FLinearColor(.006f,.05f,.055f,FMath::Min(.55f,C->Dive/14))); // the eye is under the water, and the picture of it is not there (Tools/under_fx.py)
-	// Let the world render behind the loading layer before starting the movie clock.
-	bool bWarmingOpening=false;
-	if(bPlaced && bFilm && !bFilmOn && FilmName=="Opening" && !Ground)
-	{
-		const double Now=FPlatformTime::Seconds();
-		if(!OpeningWarmStart) OpeningWarmStart=Now;
-		OpeningStableFrames=Now-OpeningLastFrame < .08 ? OpeningStableFrames+1 : 0;
-		OpeningLastFrame=Now;
-		bWarmingOpening=Now-OpeningWarmStart < 8.0 &&
-			(OpeningStableFrames < 5 || PipelineStateCache::GetNumActivePipelinePrecompileTasks()>0);
-	}
-	if(!bPlaced||bWarmingOpening||FParse::Param(FCommandLine::Get(),TEXT("gxloadpreview")))
+	if(!bPlaced||bGetsReady||FParse::Param(FCommandLine::Get(),TEXT("gxloadpreview")))
 	{
 		// The streamed map is still arriving around the player: cover the half-built world.
 		const float T=C->GetWorld()->GetRealTimeSeconds();
@@ -138,10 +129,13 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
   // The same bar as the map load (Wildworks.cpp), which ends at 85 %: the ground around the player streams in, then
   // the camp is furnished in one long frame.
   const bool Arrived=Total>0?Loaded>=Total:PlaceWait>1.5f;
-  const float Share=.85f+.14f*(Total>0?float(Loaded)/Total:FMath::Min(PlaceWait/1.5f,1.f));
+  const float Share=bGetsReady?.93f+.06f*FMath::Max(ReadyMost>0?1.f-float(ReadyLeft)/ReadyMost:0.f,ReadyWay/7.f)*(ReadyLeft>0?.6f:1.f):.85f+.08f*(Total>0?float(Loaded)/Total:FMath::Min(PlaceWait/1.5f,1.f));
   const float Left=W*.5f-490;
-  Box(Left-24,884,1028,110,Ink);
-  Print(bWarmingOpening?GX("Görüntü hazırlanır","Preparing graphics","Görüntü hazırlanıyor"):Arrived?GX("Ağaclar, daşlar və düşərgə yerləşdirilir","Placing trees, stones and the camp","Ağaçlar, taşlar ve kamp yerleştiriliyor")
+  Box(Left-24,884,1028,bGetsReady?156:110,Ink);
+  const double Waited=bGetsReady&&ReadyFrom>0?FPlatformTime::Seconds()-ReadyFrom:0;
+  if(Waited>6)Print(GX("Yeni kompüterdə və yeni versiyada bir dəfə uzun çəkir","It takes long once on a new computer and with a new version","Yeni bilgisayarda ve yeni sürümde bir kez uzun sürer")
+   +(Waited>10?GX("        Enter    Gözləmədən gir","        Enter    Go in at once","        Enter    Beklemeden gir"):FString()),Left,1002,Muted,.9f);
+  Print(bGetsReady?GX("Görüntü hazırlanır","Preparing graphics","Görüntü hazırlanıyor")+(ReadyLeft>0?FString::Printf(TEXT("   %d"),ReadyLeft):FString()):Arrived?GX("Ağaclar, daşlar və düşərgə yerləşdirilir","Placing trees, stones and the camp","Ağaçlar, taşlar ve kamp yerleştiriliyor")
    :Total>0?FString::Printf(TEXT("%s   %d / %d"),*GX("Ətrafdakı ərazi gəlir","The land around you arrives","Çevredeki arazi geliyor"),Loaded,Total)
    :GX("Ətrafdakı ərazi gəlir","The land around you arrives","Çevredeki arazi geliyor"),Left,902,Text,1.35f);
   Print(FString::Printf(TEXT("%d %%"),FMath::RoundToInt(100*Share)),Left+900,898,Copper,1.6f);

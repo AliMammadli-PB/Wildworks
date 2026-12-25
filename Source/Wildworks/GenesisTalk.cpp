@@ -2,6 +2,7 @@
 // few parts, one voice after another, written by Tools/talk_lines.py from Ali's script. A part with a recording
 // (/Game/Genesis/Tale/<id>_<AZ|EN|TR>) lasts as long as it; one without is only read.
 #include "GenesisSession.h"
+#include "WWDiary.h"
 #include "WWCharacter.h"
 #include "GenesisPaint.h"
 #include "WWSettings.h"
@@ -41,6 +42,7 @@ bool UGenesisSession::Fits(const FString& Id) const
 // A scene begins, and whatever was being said is cut off. False: there is none of that name.
 bool UGenesisSession::Air(const FString& Scene,bool bFirst)
 {
+	const FWWStep Step1(TEXT("a talk begins"));
 	TArray<int32> Next;
 	const int32 Without=UWWUserSettings::Get()->bRude?-1:1;
 	for (int32 I=0;I<UE_ARRAY_COUNT(GXParts);I++) if (const auto& P=GXParts[I];Scene==P.Scene&&(bFirst||!P.After)&&P.Rude!=Without&&Fits(P.Id)) Next.Add(I);

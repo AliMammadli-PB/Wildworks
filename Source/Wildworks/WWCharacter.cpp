@@ -1,4 +1,5 @@
 #include "WWCharacter.h"
+#include "WWDiary.h"
 #if PLATFORM_WINDOWS
 #include "Windows/AllowWindowsPlatformTypes.h"
 #include <windows.h>
@@ -1415,6 +1416,7 @@ void AWWCharacter::SendReport(const FString& Text)
 	FJsonObject Body;
 	Body.SetStringField(TEXT("text"), Text);
 	Body.SetObjectField(TEXT("info"), Info);
+	Body.SetStringField(TEXT("log"), WWDiary::Newest(60000)); // this computer, the way into the world and the newest long frames (WWDiary.h)
 	FString Json;
 	FJsonSerializer::Serialize(MakeShared<FJsonObject>(Body), TJsonWriterFactory<>::Create(&Json));
 

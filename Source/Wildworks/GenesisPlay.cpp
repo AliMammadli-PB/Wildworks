@@ -1,4 +1,5 @@
 #include "GenesisSession.h"
+#include "WWDiary.h"
 #include "GenesisCoop.h"
 #include "WWAnimal.h"
 #include "UnrealClient.h"
@@ -845,6 +846,7 @@ static bool GXClicked=false; // once per run: a click that loads a map must not 
 void UGenesisSession::Tick(float Dt)
 {
 	if(!bReady)return;
+	const FWWStep Step1(TEXT("the game's turn"));
 	// dev: -gxfell=N stands at the nearest tree and strikes it N times, for pictures of the cut and of the fall.
 	// -gxfellat=<cm> how far from the trunk (150), -gxfellside=<cm> how far the aim is off to its side (0).
 	static int32 Fell=[]{int32 V=0;FParse::Value(FCommandLine::Get(),TEXT("gxfell="),V);return V;}();
@@ -899,6 +901,7 @@ void UGenesisSession::Tick(float Dt)
 	}
 	if(bPlaced)Trim();
 	if(bPlaced&&!Ground&&(SolidWait+=Dt)>2){ SolidWait=0; MakeSolid(); RefreshTrail(); Pickup=-1; } // more of the map streams in as the player walks
+	if(bGetsReady&&!Ready(Dt))return;
 	// Fir Vale alone is played on a square around ValeX, ValeY. Round the island there is the sea.
 	if(Slot==TEXT("Genesis_FirVale"))
 	{
@@ -1106,7 +1109,7 @@ void UGenesisSession::Tick(float Dt)
     }
     #endif
     // Map placement and decoder startup are not sustained rendering load.
-	if (!bPlaced || bFilm || PlacementStage==2)
+	if (!bPlaced || bFilm || PlacementStage==2 || WWDiary::Preparing()) // nor is a frame that waited for a shader: a simpler picture would need others again
 	{
 		Average=.02f; AdaptClock=-1.f;
 		if (bPlaced) PlacementStage=3;

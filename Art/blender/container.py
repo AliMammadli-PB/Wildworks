@@ -8,16 +8,22 @@ import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from power import *
+from island import mats, cloud, big, save, picture, surface, flat
 pieces.clear()
 
 BX, BY, LOW, TOP, FACE = 165., 110., 16., 222., 210.
-wall, frame_, dark, mark = (lambda: rusty('Hold', (42, 44, 47), -.8, 2048, .34, .20)), (lambda: rusty('HoldFrame', (72, 75, 79), -.8, 1024, .36, .22)), (lambda: once('holddark', lambda: flat('HoldDark', (.018, .018, .018), .85))), (lambda: rusty('HoldMark', (150, 152, 154), -.6, 1024, .55))
-worn = lambda: rusty('HoldMotor', (66, 68, 72), -.8, 512, .3, .2)   # the motors: painted, a little rubbed
-bare, grey = (lambda: rusty('HoldBare', (58, 60, 64), -.8, 1024, .34, .2)), (lambda: rusty('HoldZinc', (140, 144, 146), -.8, 1024, .40, .15))   # as on the machines: dark steel and zinc, no rust
+def coat(name, color, metal=.9, rough=.27, wave=1.): # the paint of the machines (steel.py REAL): metal in it, even, its sheet never quite flat, so that the sky bends in it. No rust, no peeling
+    if name not in mats:
+        n = 512; h, f = big(cloud(256, 2.8, seed=len(name)), n), big(cloud(256, 1.2, seed=len(name) + 9), n)[..., None]; k = 900. * wave / 64; dx, dy = (np.roll(h, -1, 1) - np.roll(h, 1, 1)) * k * .06, (np.roll(h, -1, 0) - np.roll(h, 1, 0)) * k * .06; m = np.dstack([-dx, dy, np.ones_like(h)]); m /= np.linalg.norm(m, axis=-1, keepdims=True)
+        mats[name] = surface(name, picture(save(np.array(color, 'f') / 255 * (.96 + .08 * f), name + '_c.jpg')), picture(save(m * .5 + .5, name + '_n.jpg'), data=True), picture(save(np.repeat(np.clip(rough - .03 + .06 * f, 0, 1), 3, -1), name + '_r.jpg'), data=True), metal=metal)
+    return mats[name]
+wall, frame_, dark, mark = (lambda: coat('Hold', (68, 69, 72))), (lambda: coat('HoldFrame', (104, 106, 110), .9, .32)), (lambda: once('holddark', lambda: flat('HoldDark', (.018, .018, .018), .85))), (lambda: coat('HoldMark', (138, 140, 143), .2, .45, .3))
+worn = lambda: coat('HoldMotor', (100, 102, 106), .9, .32, .3)   # the motors
+bare, grey = (lambda: coat('HoldBare', (84, 85, 88), .9, .34, .3)), (lambda: coat('HoldZinc', (134, 137, 140), 1., .42, .3))   # as on the machines: dark steel, and castings a step lighter than the frame
 glass = lambda: once('holdlamp', lambda: flat('HoldLamp', (.86, .27, .015), .16))
 rubber = lambda: once('holdrubber', lambda: flat('HoldRubber', (.020, .020, .021), .8))
-orange = lambda: rusty('HoldOut', (212, 104, 30), -.6, 1024)
-blue = lambda: rusty('HoldIn', (44, 100, 152), -.6, 1024, .45, .25)
+orange = lambda: coat('HoldOut', (206, 98, 26), 0., .36, .4)
+blue = lambda: coat('HoldIn', (40, 94, 146), 0., .36, .4)
 def soften(o, r): # two cuts to an edge are enough here
     m = o.modifiers.new('b', 'BEVEL'); m.width = r * .01; m.segments = 2; m.limit_method = 'NONE'; bpy.context.view_layer.objects.active = o; bpy.ops.object.modifier_apply(modifier='b'); o.data.polygons.foreach_set('use_smooth', [True] * len(o.data.polygons)); o.modifiers.new('n', 'WEIGHTED_NORMAL'); bpy.ops.object.modifier_apply(modifier='n'); return o
 def bar(at, size, mat, r=1.2, turn=(0, 0, 0)): return soften(box(at, size, mat, turn), r)
@@ -76,7 +82,7 @@ def f():
         def words(t, size, x, y, z, mat): # upright on this side, its middle at x, z
             c = bpy.data.curves.new('t', 'FONT'); c.body = t; c.size = size * .01; c.align_x = 'CENTER'; c.align_y = 'CENTER'; c.resolution_u = 3; c.space_character = 1.12; o = bpy.data.objects.new('t', c); bpy.context.scene.collection.objects.link(o); bpy.context.view_layer.update(); me = bpy.data.meshes.new_from_object(o); bpy.data.objects.remove(o); me.transform(Matrix.Translation(Vector((x, y, z)) * .01) @ face)
             solid_([v.co * 100 for v in me.vertices], [tuple(p.vertices) for p in me.polygons], mat)
-        x = -106; y = sy * (BY + .4); bar((x, y - sy * .9, 172), (38, 1.8, 36), mark(), .5); [bolt((x + a, y, 172 + b), n, .8) for a in (-16, 16) for b in (-15, 15)]
+        x = -106; y = sy * (BY + .4); bar((x, y - sy * .9, 172), (38, 1.8, 36), grey(), .5); [bolt((x + a, y, 172 + b), n, .8) for a in (-16, 16) for b in (-15, 15)]
         k = x; [box((k + a, y + sy * .1, 172 + b), q, dark()) for a, b, q in ((0, 10.2, (23, .3, 2.6)), (0, -10.2, (23, .3, 2.6)), (-10.2, 0, (2.6, .3, 22)), (10.2, 0, (2.6, .3, 22)))]; [box((k, y + sy * .1, 172), (27, .3, 2.2), dark(), (0, d * pi / 4, 0)) for d in (-1, 1)]
         X = 26.6; words('MAX 24000 KG', 4.6, X, sy * (BY - 1.6) + sy * .12, 180, mark()); words('TARA 2200 KG', 4.6, X, sy * (BY - 1.6) + sy * .12, 171.5, mark()); words('33.2 M3', 4.6, X, sy * (BY - 1.6) + sy * .12, 163, mark())
         looks(n); [arrow((x, sy * (BY + .15 - 1.75 + .15), 128), (1, 0, 0), (0, 0, 1), 3.4, mark()) for x in (-118, -112, -106, 94, 100, 106)]
@@ -110,6 +116,7 @@ def f():
         # its collar, by whose colour one knows which way it works
         for e in (-1, 1): prism([(s * (FACE - 9), 34), (s * FACE, 34), (s * FACE, 122), (s * (FACE - 9), 122)], e * 36, e * 51, rim(), 1.4); [bolt((s * (FACE - .1 - 1.2), e * 45.5, z), n, 1.3) for z in (40, 64, 90, 116)]
         for a, b in ((34, 44), (112, 122)): prism([(s * (FACE - 9), a), (s * FACE, a), (s * FACE, b), (s * (FACE - 9), b)], -36.4, 36.4, rim(), 1.4)
+        bar((s * (FACE - 4.7), 0, 44.1), (9.2, 70, .8), grey(), .2)   # bare steel on the lower lip, where goods slide
         [bolt((s * (FACE - 1.3), y, 117), n, 1.3) for y in (-24, 0, 24)]
         # the way in: plates, then rollers from 18 behind the face into the dark
         d0, d1 = s * (FACE - 8), s * (FACE - 84)

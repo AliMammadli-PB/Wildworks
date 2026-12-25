@@ -24,9 +24,9 @@ def keep(im, p, q=93): t = p.with_name(f'{os.getpid()}_{p.name}'); im.save(t, qu
 def rust(n): # the rust alone, without the rest of blue paint in the photograph
     c = photo('rusty_metal_05', 'Diffuse', n); d = photo('rusty_metal_04', 'Diffuse', n); blue = ramp(c[..., 2] - c[..., 0], -.12, .02)[..., None]; return c * (1 - blue) + np.array([.34, .2, .13], 'f') * (.7 + c[..., :1] * .6) * blue, ramp(d.mean(-1), .22, .52)   # and where paint would still hold on
 def rusty(name, color, worn, n=2048, k=.5, grime=.25):
-    """A tile of painted steel, 2.5 m; worn: below 0 no rust at all, 0 new .. 1 bare"""
+    """A tile of painted steel, 2.5 m; worn: 0 new .. 1 bare"""
     if 'rusty_' + name not in mats:
-        r, hold = rust(n); f = big(cloud(1024, 1.35, seed=len(name) + int(abs(worn) * 100)), n); keep = ramp(hold * .55 + f * .8 - worn * 1.25, -.05, .06); halo = ramp(hold * .4 + f * .8 - worn * 1.25, .0, .28)[..., None]; keep = keep[..., None]
+        r, hold = rust(n); f = big(cloud(1024, 1.35, seed=len(name) + int(worn * 100)), n); keep = ramp(hold * .55 + f * .8 - worn * 1.25, -.05, .06); halo = ramp(hold * .4 + f * .8 - worn * 1.25, .0, .28)[..., None]; keep = keep[..., None]
         p = np.array(color, 'f') / 255 * (1 - grime * big(cloud(1024, 1.5, (2.5, .5), 3), n)[..., None]); p = p * halo + (p * .55 + np.array([.40, .22, .11], 'f') * .45) * (1 - halo)
         nm = photo('rusty_metal_04', 'nor_gl', n // 2) * .5 + photo('rusty_metal_05', 'nor_gl', n // 2) * .5; ro = np.repeat((.84 - (.84 - k) * keep), 3, -1)[::2, ::2]
         mats['rusty_' + name] = surface('Steel' + name, picture(save(r * (1 - keep) + p * keep, name + '_c.jpg')), picture(save(nm, name + '_n.jpg'), data=True), picture(save(ro, name + '_r.jpg'), data=True))

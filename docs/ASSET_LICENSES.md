@@ -103,9 +103,10 @@ the glove and the hands made of it (`Genesis/Hands`, `Genesis/Field/Rig`), the f
 What stays, on Ali's word that it came from their own Fab and ChatGPT accounts: the player's character (Arberry), the ground and the small things
 on it (Electric Dreams, Megascans), and the wolf pictures of the interface. No receipt has been seen.
 
-NVIDIA DLSS and Streamline: the notice is in `Content/Genesis/Licenses/THIRD_PARTY.txt`. The RTX SDKs license (the text of 23 January 2023 was read) also asks for the
-NVIDIA marks on the splash screen and in the credits (6.1b), and to be told before a commercial release (supplement, 3): only the owner can do that,
-at https://developer.nvidia.com/sw-notification.
+NVIDIA DLSS and Streamline: the notice is in `Content/Genesis/Licenses/THIRD_PARTY.txt` and on the title screen. The RTX SDKs license that lies in the plugin
+(14 March 2024) lets their DLLs go out inside a game, not the tools for developers (1c): `sl.imgui` and the "Development" folders are taken out of the public package
+(`Tools/release.ps1`). Its supplement also asks for the NVIDIA marks on the splash screen and in the credits (7.1b), each use shown to NVIDIA two weeks before (7.2c), and to be
+told before a commercial release (4). Only the owner can do these, at https://developer.nvidia.com/sw-notification. Not done.
 
 ## Quaternius Universal Animation Library 1 and 2 (added 2026-12-21)
 

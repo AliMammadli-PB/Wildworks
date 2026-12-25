@@ -415,6 +415,10 @@ public:
 	bool bByFire=false,bByLamp=false,bHearth=false,bCampNear=false; // the last: a burning campfire within seven metres, where wounds heal faster
 	FVector HearthAt=FVector::ZeroVector; // the open fire within reach of the hands
 	float SoakShown=0; // what the clothes were last told
+	float RungUp[4]={0,0,0,0},RungLift[4]={0,0,0,0}; // on a ladder: how far each limb (LadderLimb: hands, then feet) is given to it, and how far it is off its rung
+	FVector RungAt[4]={FVector::ZeroVector,FVector::ZeroVector,FVector::ZeroVector,FVector::ZeroVector},RungThumb[2]={FVector::UpVector,FVector::UpVector},RungAhead=FVector::ForwardVector; // where that is, as the eyes have it; in the world, where each thumb points and which way the ladder is
+	FQuat RungTurn[2]={FQuat::Identity,FQuat::Identity};
+	void RungTick(float Dt);
 	float Swum=0,SwimBeat=0; // how far the hands are given to swimming; where in the stroke they are, 0 to 1
 	float Warming=0,CosyFor=0; // how far the empty hands are out to it; how long the player has stood so
 	bool Lit() const {return bLantern||bByLamp||Covered;} // wolves do not come into the light, nor under a roof

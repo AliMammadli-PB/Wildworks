@@ -1275,7 +1275,22 @@ FWWCut& AWWResourceNode::NewCut(FVector Place)
 	FVector2D Side = FVector2D(Place.X - Cut.At.R, Place.Y - Cut.At.G).GetSafeNormal();
 	if (Side.IsZero()) Side = FVector2D(1, 0);
 	Cut.Way = FLinearColor(Side.X, Side.Y, 0, 0);
+	Bare(Cut);
 	return Cut;
+}
+
+// The skirt of the roots stands round the foot of the trunk and is not cut by the notch: struck there, the stump was a tube in a loose ring.
+// It goes down to under the lip of the cut.
+void AWWResourceNode::Bare(const FWWCut& Cut)
+{
+	if (!Feet || !Feet->GetStaticMesh()) return;
+	FVector Size = Feet->GetComponentScale();
+	const FBoxSphereBounds Box = Feet->GetStaticMesh()->GetBounds();
+	const double High = Box.Origin.Z + Box.BoxExtent.Z, Under = Mesh->GetComponentTransform().TransformPosition(FVector(Cut.At.R, Cut.At.G, Cut.At.B)).Z - 14. - Feet->GetComponentLocation().Z;
+	if (High <= 0. || Under >= High * Size.Z) return;
+	if (Skirt <= 0.f) Skirt = Size.Z;
+	Size.Z = FMath::Max(Under / High, Skirt * .3);
+	Feet->SetWorldScale3D(Size);
 }
 
 // The deepest: where it will break.
@@ -1484,6 +1499,12 @@ void AWWResourceNode::Heal()
 	for (auto& F : Faces) if (F) F->DestroyComponent();
 	Faces.Reset();
 	Cuts.Reset(); Last = 0;
+	if (Feet && Skirt > 0.f)
+	{
+		const FVector Size = Feet->GetComponentScale();
+		Feet->SetWorldScale3D(FVector(Size.X, Size.Y, Skirt));
+		Skirt = 0.f;
+	}
 }
 
 void AWWResourceNode::Released()

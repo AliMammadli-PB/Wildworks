@@ -179,6 +179,8 @@ private:
 	float Lean = 0.f;     // degrees the wounded tree already hangs towards FallYaw
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> Feet; // the roots: they stay as they are when the tree sways, falls or is a stump
 	void Root();
+	void Bare(const FWWCut& Cut);
+	float Skirt = 0.f; // how high the roots were before a cut brought them down, or 0
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> Dead; // dry twigs round the lower trunk; the first blow brings them down
 	void Strip(bool bLoud);
 	bool bMetMan = false; // this fall has already come down on the player

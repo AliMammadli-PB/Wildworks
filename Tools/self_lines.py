@@ -11,6 +11,7 @@ known |= {'wrong', 'friend.in', 'friend.out', 'friend.down', 'see.sea', 'see.lak
 items = set(re.findall(r"^add\('(\w+)'", (ROOT / 'Tools/genesis_catalog.py').read_text(encoding='utf-8'), re.M)) | set('Stone Branch Fiber Leaf Clay IronOre CopperOre Coal'.split())
 goals = set(re.findall(r'^\t+\{"(\w+)",\d+,(?:true|false),SAY', (SRC / 'GenesisEra.cpp').read_text(encoding='utf-8'), re.M))
 known |= {f'goal.{g}{a}' for g in goals for a in ('', 'Auto')} | {f'{h}.{i}' for h in ('take', 'make', 'build', 'again') for i in items}
+known |= {'chess.' + s for s in 'sit slip blunder lost took good gift pressed losing winning long win lose resign draw'.split()}
 known |= {'story.' + s for s in 'radio knock cup knot letter boot saved sugarless logbook ownvoice confess lever lasttape genesis relay six answer everynight'.split()}
 LOST = {'169', '433', '435', '436'}  # what he says of friends who may be dead (design/ilkin/qaydalar.md): not once they have answered
 wrong, ids, out = [], set(), []

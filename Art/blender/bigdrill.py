@@ -138,7 +138,7 @@ def f(): # origin as the head's; turns about Z
 
 def wheel(): # the flywheel of the crusher turns in the game: cut out of the finished model, it goes on wearing that one's sheet
     import numpy as N
-    out = ROOT / 'Art/genesis/works'; bpy.ops.wm.read_factory_settings(use_empty=True); bpy.ops.import_scene.gltf(filepath=str(out / 'GX_MinerBig.glb')); save = dict(export_format='GLB', export_yup=True, use_selection=True, export_animations=False)
+    out = ROOT / 'Art/genesis/works'; bpy.ops.wm.read_factory_settings(use_empty=True); bpy.ops.import_scene.gltf(filepath=str(out / 'GX_MinerBig.glb')); save = dict(export_format='GLB', export_yup=True, export_vertex_color='ACTIVE', use_selection=True, export_animations=False)
     for o in [o for o in bpy.data.objects if o.type == 'MESH']:
         me = o.data; co = N.empty(len(me.vertices) * 3, 'f'); me.vertices.foreach_get('co', co); co = co.reshape(-1, 3) * 100; one, w = N.unique(N.round(co, 2), axis=0, return_inverse=True); w = w.ravel(); up = list(range(len(one)))
         def root(a):

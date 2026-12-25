@@ -10,7 +10,6 @@ import bigworks, works
 pieces.clear()
 bigworks.APART['PressNew'] = dict(Ram='PressNewRam', Guard='PressNewGuard'); bigworks.APART['FuelGenBig'] = dict(FanA='FuelGenFanA', FanB='FuelGenFanB', Wheel='FuelGenWheel', Flap='FuelGenFlap', Beacon='FuelGenBeacon', Ready='FuelGenReady', Run='FuelGenRun')   # what turns, and what lights up by itself, in the game
 SEAM = 1.2   # the dark line between two covers
-FACE = dict(front=0., left=pi / 2, back=pi, right=-pi / 2)
 
 def cover(w, h, kind='plain', mat='paint'): # one cover, its back at x 0, its middle at y 0, z 0, looking along +X
     w, h = w - SEAM, h - SEAM; mat = 'panel' if kind in ('vent', 'grille') else mat
@@ -39,11 +38,6 @@ def wall(face, at, cols, rows): # covers side by side: at = the lower corner on 
             if k: q = len(parts); k, _, m = k.partition(':'); cover(w, h, k, m or 'paint'); k == 'door' and DOORS.append((Vector((at[0], at[1], z + h / 2)) + R @ Vector((0, y + w / 2, 0)), yaw, w, h)); set_down(q, Vector((at[0], at[1], z + h / 2)) + R @ Vector((0, y + w / 2, 0)), yaw)
             y += w
         z += h
-def strip(a, b, face, kind='Calm', w=1.8): # the thin light that tells from afar how it does
-    n = Vector((cos(FACE[face]), sin(FACE[face]), 0)); a, b = Vector(a), Vector(b); up = (0, 0, 1) if abs((b - a).normalized().z) < .5 else n; strut(a, b, sq(w + 2.4, 1.6) if up == n else [(-.8, -w / 2 - 1.2), (.8, -w / 2 - 1.2), (.8, w / 2 + 1.2), (-.8, w / 2 + 1.2)], S('ink'), up); d = (b - a).normalized() * 1.2; a, b = a + n * .7 + d, b + n * .7 - d; strut(a, b, sq(w, .6) if up == n else [(-.3, -w / 2), (.3, -w / 2), (.3, w / 2), (-.3, w / 2)], lit(kind), up)
-def title(t, at, face, h, mat='figure'): # slim figures, h tall
-    c = bpy.data.curves.new('t', 'FONT'); c.body = t; c.size = h * .0137; c.align_x = 'CENTER'; c.align_y = 'CENTER'; c.resolution_u = 8; o = bpy.data.objects.new('t', c); bpy.context.scene.collection.objects.link(o); bpy.context.view_layer.update()
-    me = bpy.data.meshes.new_from_object(o); bpy.data.objects.remove(o); q = len(parts); mesh([(0, v.co.x * 100, v.co.y * 100) for v in me.vertices], [tuple(p.vertices) for p in me.polygons], S(mat)); set_down(q, at, FACE[face])
 def plate_(at, face, w, h, *lines): # the maker's plate one can read: (left, right) in each line, engraved
     q = len(parts); soft(box((.25, 0, 0), (.6, w, h), S('nameplate')), .15); n = len(lines); step = h * .84 / n
     for i, pair in enumerate(lines):
@@ -110,7 +104,7 @@ def f():
     W_ = parts[w_:];  lathe((200, 46, 86), [(33, 0), (36, 3), (36, 46), (32, 50), (12, 51)], S('white'), 'x', 40); soft(box((226, 46, 128), (40, 44, 16), S('white')), 2, 2)
     [tube([(60 + i * 23, 18, 112), (60 + i * 23, 8, 104), (60 + i * 23, 6, 96)], 2.4, S('steel'), 10) for i in range(6)]; tube([(52, 6, 94), (186, 6, 94)], 5, S('steel'), 16); lathe((50.4, 6, 94), [(1, 0), (6.4, 0), (6.4, 2.4), (1, 2.4)], S('steel'), 'x', 24)
     m = Matrix.Translation((1.46, .40, .32)) @ Matrix.Diagonal((1.02, 1.42, 1.42, 1)) @ Matrix.Translation((-1.46, -.46, -.31)); [o.data.transform(m) for o in parts[e_:]]; rest = [o for o in parts if o not in W_]; parts[:] = rest; G('Body'); parts[:] = W_; G('Wheel', tuple(m @ Vector((1.93, .46, .86)) * 100)); parts[:] = rest + W_; [box((146, y, 280), (210, 13, 3), lit('Tube')) for y in (-46, 20, 86)];box((146, 40, 283), (228, 200, 3), S('white'))
-    [strut((A + 6, -72, z), (B - 6, -72, z), sq(3.4, 2.4), S('yellow')) for z in (84, 128)]; [strut((x, -72, F), (x, -72, 129), sq(3.4), S('yellow'), (1, 0, 0)) for x in (A + 78, B - 78)]
+    [strut((A + 6, -72, z), (B - 6, -72, z), sq(3.4, 2.4), S('yellow')) for z in (84, 128)]; [strut((x, -72, F), (x, -72, 129), sq(3.4), S('yellow'), (1, 0, 0)) for x in (A + 7.6, A + 78, B - 78, B - 7.6)]; [(box((x, -72, F + .5), (9, 7, 1), S('yellow')), [bolt((x + s * 3, -72, F + 1), 'z', S('zinc'), .8) for s in (-1, 1)]) for x in (A + 7.6, A + 78, B - 78, B - 7.6)]
     # the roof: covers, the silencer and its stack, two fans that cool it, a rail for those who go up
     for i in range(5): soft(box((x0 + 65.4 + i * 130.8, 59, T + 2.4), (129.4, 268, 4.8), S('paint')), 1., 2)
     [fan((x, 62, T + 4), 58, n) for x, n in ((-186, 'FanA'), (-52, 'FanB'))]

@@ -243,7 +243,7 @@ static const FWWTextRow TextRows[] = {
 	{ TEXT("for now"), TEXT("indilik"), TEXT("şimdilik") },
 	{ TEXT("Looks at your graphics card and sets every row below for it."), TEXT("Videokartına baxır və aşağıdakı ayarların hamısını ona uyğun qoyur."), TEXT("Ekran kartına bakar ve aşağıdaki bütün ayarları ona göre yapar.") },
 	{ TEXT("For a weak computer: plain shadows and light, thin grass, fewer pixels."), TEXT("Zəif kompüter üçün: sadə kölgə və işıq, seyrək ot, az nöqtə."), TEXT("Zayıf bilgisayar için: basit gölge ve ışık, seyrek ot, daha az nokta.") },
-	{ TEXT("More FPS first: medium detail and two thirds of the pixels."), TEXT("Əsas olan FPS-dir: orta detal və nöqtələrin üçdə ikisi."), TEXT("Önce FPS: orta detay ve noktaların üçte ikisi.") },
+	{ TEXT("More FPS first: medium detail and fewer pixels. An RTX 40 or 50 also adds frames of its own."), TEXT("Əsas olan FPS-dir: orta detal və daha az nöqtə. RTX 40 və 50 özündən kadr da əlavə edir."), TEXT("Önce FPS: orta detay ve daha az nokta. RTX 40 ve 50 kendi karelerini de ekler.") },
 	{ TEXT("Everything at its finest. For a strong graphics card."), TEXT("Hər şey ən yüksəkdə. Güclü videokart üçündür."), TEXT("Her şey en yüksekte. Güçlü ekran kartı için.") },
 	{ TEXT("Moves all the rows below together, one step at a time."), TEXT("Aşağıdakı ayarların hamısını birlikdə bir pillə dəyişir."), TEXT("Aşağıdaki ayarların hepsini birlikte bir basamak değiştirir.") },
 	{ TEXT("How far trees, rocks and houses keep their fine shape."), TEXT("Ağac, daş və evlərin nə qədər uzaqda tam detallı qaldığı."), TEXT("Ağaç, kaya ve evlerin ne kadar uzakta ayrıntılı kaldığı.") },

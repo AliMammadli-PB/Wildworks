@@ -14,6 +14,11 @@
 #include "RHIGlobals.h"
 #include "DynamicRHI.h"
 #include "HAL/IConsoleManager.h"
+#if PLATFORM_WINDOWS
+#include "Windows/AllowWindowsPlatformTypes.h"
+#include <windows.h>
+#include "Windows/HideWindowsPlatformTypes.h"
+#endif
 
 UWWUserSettings* UWWUserSettings::Get() { return CastChecked<UWWUserSettings>(GEngine->GetGameUserSettings()); }
 
@@ -24,6 +29,27 @@ static int32 DrawnLines(const UGameUserSettings* Settings)
 	const int32 Chosen = Settings->GetScreenResolution().Y;
 	return Chosen > 0 && Settings->GetFullscreenMode() != EWindowMode::WindowedFullscreen ? Chosen : Settings->GetDesktopResolution().Y;
 }
+
+// How many pictures a second the main screen shows; 60 where that cannot be asked. Read once: the settings ask for it at every start.
+static int32 ScreenHz()
+{
+#if PLATFORM_WINDOWS
+	static const int32 Hz = []
+	{
+		DEVMODEW Mode = {};
+		Mode.dmSize = sizeof(Mode);
+		return ::EnumDisplaySettingsW(nullptr, ENUM_CURRENT_SETTINGS, &Mode) && Mode.dmDisplayFrequency > 1 ? int32(Mode.dmDisplayFrequency) : 60; // 0 and 1 mean "the screen's own"
+	}();
+	return Hz;
+#else
+	return 60;
+#endif
+}
+// The frames to hold on such a screen, among those the menu offers. A strong card held 60 on a screen of 240 before.
+static int32 HoldFor(int32 Most) { const int32 Hz = ScreenHz(); return FMath::Min(Most, Hz >= 119 ? 120 : Hz >= 85 ? 90 : 60); }
+static bool HasDLSS() { return IConsoleManager::Get().FindConsoleVariable(TEXT("r.NGX.DLSS.Enable")) != nullptr; }
+// Made-up frames need an RTX 40 or 50; only these are given them unasked.
+static bool MakesFrames() { return IConsoleManager::Get().FindConsoleVariable(TEXT("r.Streamline.DLSSG.Enable")) && (GRHIAdapterName.Contains(TEXT("RTX 40")) || GRHIAdapterName.Contains(TEXT("RTX 50"))); }
 
 static void GeometryDetail(const UWWUserSettings* Settings)
 {
@@ -107,7 +133,7 @@ bool UWWUserSettings::Strain(float FPS, float Could, bool bMore, bool bFull)
 	}
 	if (Eased < 0) return false;
 	// Up again: with half as many frames to spare after twenty seconds, with just enough after a minute.
-	Roomy = bFull && (bLimited || FPS > FMath::Min(AdaptiveFPS * .9f, 50.f)) && Could > AdaptiveFPS * .97f ? Roomy + (Could > AdaptiveFPS * 1.5f ? 3 : 1) : 0;
+	Roomy = bFull && (bLimited || FPS > FMath::Min(AdaptiveFPS * .9f, 50.f)) && Could > FMath::Min(AdaptiveFPS, 60) * .97f ? Roomy + (Could > FMath::Min(AdaptiveFPS, 60) * 1.5f ? 3 : 1) : 0; // 60 is room enough, also where 120 are asked for
 	if (Roomy >= Patience * 3)
 	{
 		Ease(Eased + 1 >= Mine ? -1 : Eased + 1);
@@ -219,9 +245,10 @@ static void AutoPreset(UWWUserSettings* S)
 		S->SetOverallScalabilityLevel(2);
 		S->SetResolutionScaleValueEx(100.f);
 		S->Fine = 100;
-		// All the pixels of a 4K screen are more than the thick wood can pay for: DLSS draws them from fewer. The menu still offers them all.
-		S->DLSS = DrawnLines(S) > 1440 && IConsoleManager::Get().FindConsoleVariable(TEXT("r.NGX.DLSS.Enable")) ? 2 : 0;
-		S->AdaptiveFPS = 60;
+		// Above Full HD all the pixels are more than the thick wood can pay for: DLSS draws them from fewer. The menu still offers them all.
+		// 2560x1440 had none until build 11.
+		S->DLSS = DrawnLines(S) > 1080 && HasDLSS() ? 2 : 0;
+		S->AdaptiveFPS = HoldFor(90);
 		return;
 	}
 	S->Fine = 100;
@@ -238,6 +265,11 @@ static void PerformancePreset(UWWUserSettings* S)
 	S->SetOverallScalabilityLevel(1);
 	S->SetTextureQuality(2);
 	S->SetResolutionScaleValueEx(67.f);
+	if (!StrongCard()) return;
+	// As many frames as the screen can show: DLSS Balanced, and one made-up frame per drawn one where the card can.
+	if (HasDLSS()) S->DLSS = 3;
+	if (MakesFrames()) S->FrameGen = 1;
+	S->AdaptiveFPS = HoldFor(120);
 }
 
 // For a weak card: no bounced light and plain shadows, but the grass stays, or the forest floor would be bare.
@@ -343,7 +375,19 @@ void UWWUserSettings::Startup()
 		}
 		SaveSettings();
 	}
-	UE_LOG(LogTemp, Display, TEXT("WW picture: preset %d, drawn at %d %% of %d lines, holds %d fps"), PresetLevel(this), Fine, DrawnLines(this), AdaptiveFPS);
+	if (DefaultsVersion < 12)
+	{
+		// A screen of 2560x1440 was given no DLSS, and 60 frames were held whatever the screen shows. Once, and only where the settings stand as the game itself left them.
+		DefaultsVersion = 12;
+		float N, Mine, Lo, Hi; GetResolutionScaleInformationEx(N, Mine, Lo, Hi);
+		if (StrongCard() && PresetLevel(this) == 2 && Mine >= 99.f && Fine == 100 && AdaptiveFPS == 60 && DLSS == (DrawnLines(this) > 1440 && HasDLSS() ? 2 : 0))
+		{
+			AutoPreset(this);
+			ApplyNonResolutionSettings();
+		}
+		SaveSettings();
+	}
+	UE_LOG(LogTemp, Display, TEXT("WW picture: preset %d, drawn at %d %% of %d lines, holds %d fps, screen %d Hz, VSync %d, limit %.0f"), PresetLevel(this), Fine, DrawnLines(this), AdaptiveFPS, ScreenHz(), IsVSyncEnabled() ? 1 : 0, GetFrameRateLimit());
 	UE_LOG(LogTemp, Display, TEXT("WW picture: %s, DLSS %s, set to %d, frame generation %s, set to %d"), *GRHIAdapterName, IConsoleManager::Get().FindConsoleVariable(TEXT("r.NGX.DLSS.Enable")) ? TEXT("here") : TEXT("not installed"), DLSS,
 		IConsoleManager::Get().FindConsoleVariable(TEXT("r.Streamline.DLSSG.Enable")) ? TEXT("here") : TEXT("not installed"), FrameGen);
 	FParse::Value(FCommandLine::Get(), TEXT("wwlang="), Language); // dev: force a language for one run
@@ -401,7 +445,7 @@ static int32 ModeNow(const UWWUserSettings* S)
 	float N, Scale, Lo, Hi;
 	S->GetResolutionScaleInformationEx(N, Scale, Lo, Hi);
 	const int32 Level = PresetLevel(S), Shade = S->GetShadowQuality(), Skins = S->GetTextureQuality(), Green = S->GetFoliageQuality();
-	if (Scale > 99.f && Level == 2 && S->Fine == 100 && S->AdaptiveFPS == (StrongCard() ? 60 : 45)) return 0;
+	if (Scale > 99.f && Level == 2 && S->Fine == 100 && S->AdaptiveFPS == (StrongCard() ? HoldFor(90) : 45)) return 0;
 	if (Scale > 99.f && Level == 3 && S->AdaptiveFPS == (S->Fine > 100 ? 90 : S->DLSS ? 45 : 0)) return 3;
 	if (Scale < 66.f || Scale > 68.f || S->Fine != 100) return -1;
 	return Shade == 0 && Skins == 1 && Green == 1 ? 1 : Shade == 1 && Skins == 2 && Green == 1 ? 2 : -1;
@@ -497,7 +541,7 @@ static void Describe(TArray<FWWSettingRow>& Rows)
 		{ TEXT("Adaptive resolution"), TEXT("Holds this many FPS by drawing fewer pixels, and a simpler picture if that is not enough. Both come back by themselves."), 0, 0, 0 },
 		{ TEXT("Fit to this computer"), TEXT("Looks at your graphics card and sets every row below for it."), 0, 0, 0 },
 		{ TEXT("Light mode (weak PC)"), TEXT("For a weak computer: plain shadows and light, thin grass, fewer pixels."), 1, 1, 1 },
-		{ TEXT("Performance mode"), TEXT("More FPS first: medium detail and two thirds of the pixels."), 2, 2, 2 },
+		{ TEXT("Performance mode"), TEXT("More FPS first: medium detail and fewer pixels. An RTX 40 or 50 also adds frames of its own."), 2, 2, 2 },
 		{ TEXT("Reality mode"), TEXT("Everything at its finest. For a strong graphics card."), 5, 4, 3 },
 		{ TEXT("Preset"), TEXT("Moves all the rows below together, one step at a time."), 0, 0, 0 },
 		{ TEXT("View distance"), TEXT("How far trees, rocks and houses keep their fine shape."), 2, 2, 3 },

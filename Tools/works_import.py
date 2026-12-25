@@ -16,6 +16,7 @@ def bring(f, where):
 for f, where in files + [(art / 'belts/BeltGrime_Mask.jpg', belts)]: bring(f, where)
 for f in sorted((art / 'works').glob('Icon_*.png')): # for the building menu; after found_import.py and machines_import.py, which have older ones of the same names
     bring(f, '/Game/Genesis/UI'); x = u.load_asset('/Game/Genesis/UI/' + f.stem); x.set_editor_property('lod_group', u.TextureGroup.TEXTUREGROUP_UI); x.set_editor_property('never_stream', True); eal.save_loaded_asset(x, False)
+bring(art / 'works/GlowRest.png', works); rest = u.load_asset(f'{works}/GlowRest')   # what glows, with every reading at nought (Art/blender/glow.py rest): M_Glow shows it on a machine that stands
 for f in sorted((art / 'works').glob('Stain_*.png')): # what machines leave on the ground: a decal each, laid by UGenesisSession::Furnish
     bring(f, works); at = f'{works}/M_{f.stem}'
     if eal.does_asset_exist(at): eal.delete_asset(at)
@@ -25,7 +26,7 @@ for f in sorted((art / 'works').glob('Stain_*.png')): # what machines leave on t
 reg = u.AssetRegistryHelpers.get_asset_registry(); found = [a for h in (belts, works) for a in reg.get_assets_by_path(h, recursive=True)]; kind_of = lambda a: str(a.asset_class_path.asset_name)
 pic = {}
 for a in found:
-    if kind_of(a) != 'Texture2D' or str(a.asset_name).startswith('Stain_'): continue
+    if kind_of(a) != 'Texture2D' or str(a.asset_name).startswith(('Stain_', 'GlowRest')): continue
     kind = next((k for k in ('Color', 'Normal', 'ORM', 'Mask') if str(a.asset_name).endswith('_' + k)), None)
     if not kind: u.log_warning(f'WW works: a picture that nobody asked for: {a.asset_name}'); continue
     x = pic[str(a.asset_name)] = a.get_asset(); x.set_editor_property('srgb', kind == 'Color')   # the importer turns the green of a normal map by itself; it must not be turned twice
@@ -90,8 +91,9 @@ def shining():
         e = lib.create_material_expression(m, getattr(u, 'MaterialExpression' + kind), -900 + 200 * (len(made) % 4), 200 * (len(made) // 4)); made.append(e)
         for k, v in kw.items(): e.set_editor_property(k, v)
         return e
-    t, dark, on, glow, dim, skin, rough = new('TextureSample', texture=shine, sampler_type=KIND['Color']), new('ScalarParameter', parameter_name='Dark', default_value=0., use_custom_primitive_data=True, primitive_data_index=1), new('LinearInterpolate', const_a=3., const_b=0.), new('Multiply'), new('LinearInterpolate', const_a=1., const_b=.22), new('Multiply'), new('Constant', r=.28)
-    for a, out, b, into in ((dark, '', on, 'Alpha'), (dark, '', dim, 'Alpha'), (t, 'RGB', glow, 'A'), (on, '', glow, 'B'), (t, 'RGB', skin, 'A'), (dim, '', skin, 'B')): assert lib.connect_material_expressions(a, out, b, into), into
+    low, t, dark, on, glow, dim, skin, rough = new('TextureSample', texture=rest, sampler_type=KIND['Color']), new('TextureSample', texture=shine, sampler_type=KIND['Color']), new('ScalarParameter', parameter_name='Dark', default_value=0., use_custom_primitive_data=True, primitive_data_index=1), new('LinearInterpolate', const_a=3., const_b=0.), new('Multiply'), new('LinearInterpolate', const_a=1., const_b=.22), new('Multiply'), new('Constant', r=.28)
+    now = new('LinearInterpolate')
+    for a, out, b, into in ((dark, '', on, 'Alpha'), (dark, '', dim, 'Alpha'), (t, 'RGB', now, 'A'), (low, 'RGB', now, 'B'), (dark, '', now, 'Alpha'), (now, '', glow, 'A'), (on, '', glow, 'B'), (now, '', skin, 'A'), (dim, '', skin, 'B')): assert lib.connect_material_expressions(a, out, b, into), into
     for a, p in ((glow, P.MP_EMISSIVE_COLOR), (skin, P.MP_BASE_COLOR), (rough, P.MP_ROUGHNESS)): assert lib.connect_material_property(a, '', p), p
     lib.recompile_material(m); eal.save_loaded_asset(m, False); return m
 wears['Glow'] = shining()

@@ -478,7 +478,7 @@ void UGenesisSession::RunWorks(float Dt)
 			if (Above<.94f&&V.Drill>=.94f&&Off<3000.*3000) Clatter(TEXT("press_hit"),3,nullptr,0,U.Pos+FVector(0,0,90),.7f,1.f,true); // Tools/press_audio.py
 			V.Ride=FMath::FInterpConstantTo(V.Ride,Span(.45f,.75f,X)-Span(1.6f,1.9f,X),Dt,Quick);
 			Move(V.Turns,Ram-FVector(0,0,56*V.Drill));
-			Move(V.Wheel,Guard-FVector(0,0,110*V.Ride));
+			Move(V.Wheel,Guard-FVector(0,0,100*V.Ride));
 			continue;
 		}
 		V.Drill=FMath::FInterpConstantTo(V.Drill,Span(.56f,.66f,T)-Span(.92f,.99f,T),Dt,Quick);

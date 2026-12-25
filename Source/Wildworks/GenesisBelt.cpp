@@ -709,7 +709,22 @@ void UGenesisSession::SpawnLink(FGXLink& L)
 		const FVector Here=End->Pos+FVector(0,0,48);
 		if (const double Down=Under(Here);Down>8&&Down<3000) GXLeg(Here,FRotator(0,End->Yaw,0),Down);
 	}
-	if (!Pipe) GXTread(A,V.Path);
+	if (!Pipe)
+	{
+		GXTread(A,V.Path);
+		// Laid through where he stands: he finds himself on it, or beside it.
+		const double High=C->GetSimpleCollisionHalfHeight(),Stout=C->GetSimpleCollisionRadius();
+		const FVector Foot=C->GetActorLocation()-FVector(0,0,High);
+		for (int32 I=1;bPlaced&&I<V.Path.Num();I++)
+		{
+			const FVector On1=FMath::ClosestPointOnSegment(FVector(Foot.X,Foot.Y,V.Path[I].Z),V.Path[I-1],V.Path[I]);
+			const double Off=FVector::Dist2D(On1,Foot);
+			if (Off>=31+Stout||On1.Z<=Foot.Z+2||On1.Z-18>=Foot.Z+2*High) continue;
+			if (Off<45) C->SetActorLocation(FVector(Foot.X,Foot.Y,On1.Z+High+3),false,nullptr,ETeleportType::TeleportPhysics);
+			else C->SetActorLocation(C->GetActorLocation()+(Foot-On1).GetSafeNormal2D()*(33+Stout-Off),true);
+			break;
+		}
+	}
 	// A container has rollers of its own behind its mouths: things go on over them and are gone, or come, in the dark.
 	if (!Pipe&&U.Kind=="Container") V.Path.Insert(P-WayA*40,0);
 	if (!Pipe&&W.Kind=="Container") V.Path.Add(Q+WayB*40);

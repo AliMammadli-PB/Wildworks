@@ -1,6 +1,6 @@
-// The last part of the way into the world: the land and the camp are there, the picture is not yet. A computer that opens the game for the first time makes hundreds of shaders
-// the moment something is first seen, and reads textures and shapes from the disk; all of it used to happen under the player's hands. Now it happens behind the loading picture:
-// the eye is turned once round, everything round the camp is drawn, and the picture goes when nothing is on the way any more and the frames come evenly.
+// The last part of the way into the world: the land and the camp are there, the picture is not yet. Shaders are made the moment something is first seen, textures and shapes come from the disk
+// when they are first drawn, shadows and the light thrown back from the ground build up over some seconds. All of it happens behind the loading picture: the eye is turned round twice and down to
+// the ground, each look stays until nothing is on the way for it any more, and at last the player's own look stands still until light and shadow have settled. That may take a minute or two.
 #include "GenesisSession.h"
 #include "WWCharacter.h"
 #include "WWDiary.h"
@@ -8,15 +8,26 @@
 #include "Engine/Engine.h"
 #include "Engine/GameViewportClient.h"
 #include "GameFramework/PlayerController.h"
+#include "Camera/CameraTypes.h"
+#include "ContentStreaming.h"
 #include "PipelineStateCache.h"
+#include "WorldPartition/WorldPartitionSubsystem.h"
 #include "UObject/UObjectGlobals.h"
 
 namespace WWReady
 {
-	constexpr int32 Ways=6;            // so many looks round, sixty degrees apart
-	constexpr double Longest=150,      // seconds; a slow processor with no shader made yet
-		Idle=25,                        // no longer than this when no shader is on the way
-		MayPass=10;                     // from then on Enter goes in at once
+	constexpr int32 Round=8, Looks=2*Round+2; // eight looks round, two down to the ground, eight round again to see that nothing new comes; then the player's own (Looks+1)
+	constexpr double Longest=240,      // seconds; a slow processor with no shader made yet, a slow disk
+		MayPass=90,                     // the way out of a start that hangs: from then on Enter goes in as it is
+		TitleLongest=150, TitleIdle=25, TitlePass=20;
+	/** Where the eye looks at step N, 1 to Looks. */
+	FRotator Look(int32 N,double Yaw)
+	{
+		if (N==Round+1||N==Round+2) return FRotator(-50,Yaw+(N==Round+1?0:180),0);
+		return FRotator(-6,Yaw+360./Round*(N>Round?N-Round-2:N-1),0);
+	}
+	/** The share of the whole way that is done when step N begins: the first look makes most of the shaders, the last waits for the light. */
+	float Behind(int32 N) {return N<=1?0.f:N>Looks+1?1.f:.3f+.5f*float(N-2)/(Looks-1);}
 	bool bRests=false;                  // the title's world does
 
 	void Rest(bool bNow)
@@ -54,10 +65,15 @@ void UGenesisSession::Opening()
 	ReadyLeft=Left;ReadyMost=FMath::Max(ReadyMost,Left);
 	ReadyCalm=bPlaced&&Left==0&&GetNumAsyncPackages()==0&&Took<ReadyMean*1.7+.012?ReadyCalm+1:0;
 	ReadyMean=FMath::Lerp(ReadyMean,FMath::Min(Took,.3),.12);
-	const bool bPass=Been>WWReady::MayPass&&PC&&PC->WasInputKeyJustPressed(EKeys::Enter);
-	if ((ReadyCalm<12||Been<1.5)&&!bPass&&Been<WWReady::Longest&&(Been<WWReady::Idle||Now1-ReadyMoved<WWReady::Idle/2)) return;
+	const bool bPass=Been>WWReady::TitlePass&&PC&&PC->WasInputKeyJustPressed(EKeys::Enter);
+	if (ReadyEnd<=0&&(ReadyCalm<12||Been<1.5)&&!bPass&&Been<WWReady::TitleLongest&&(Been<WWReady::TitleIdle||Now1-ReadyMoved<WWReady::TitleIdle/2))
+	{
+		ReadyShare=.96f*(ReadyMost>0?1.f-float(Left)/ReadyMost:FMath::Min(ReadyCalm/12.f,1.f));
+		return;
+	}
+	if (!Filled(Now1)&&!bPass) return;
 	PipelineStateCache::PrecachePSOsBoostToHighestPriority(false);
-	bOver=true;bOpens=false;ReadyFrom=0;
+	bOver=true;bOpens=false;ReadyFrom=ReadyEnd=0;
 	WWNote(TEXT("the title is open after %.1f s behind the loading picture%s; at most %d shaders on the way at once, a frame takes %.0f ms"),Been,bPass?TEXT(", the player did not want to wait"):TEXT(""),ReadyMost,ReadyMean*1000);
 }
 
@@ -85,51 +101,79 @@ void UGenesisSession::TitleRests()
 	}
 }
 
+// The bar is seen to reach its end before the picture goes.
+bool UGenesisSession::Filled(double Now1)
+{
+	ReadyShare=1;
+	if (ReadyEnd<=0) ReadyEnd=Now1;
+	return LoadShown>=.995f||Now1-ReadyEnd>1.5;
+}
+
+// While the picture is made ready the camera looks where Ready wants it, whatever the film, the waking or the player's body do with it.
+void UGenesisSession::ReadyLook(FMinimalViewInfo& Out) const
+{
+	if (!bGetsReady||ReadyFrom<=0||ReadyWay<1||ReadyWay>WWReady::Looks) return;
+	Out.Location=C->GetActorLocation()+FVector(0,0,64);
+	Out.Rotation=WWReady::Look(ReadyWay,ReadyView.Yaw);
+}
+
 bool UGenesisSession::Ready(float Dt)
 {
 	auto* PC=Cast<APlayerController>(C->GetController());
 	const double Now1=FPlatformTime::Seconds();
-	const int32 Left=WWDiary::Shaders();
-	if (!ReadyFrom)
+	auto& Streams=IStreamingManager::Get();
+	auto* Cells=C->GetWorld()->GetSubsystem<UWorldPartitionSubsystem>();
+	const int32 Left=WWDiary::Shaders(),Packs=GetNumAsyncPackages(),Wants=Streams.GetNumWantingResources();
+	const bool bLand=!Cells||Cells->IsAllStreamingCompleted();
+	auto Next=[&]
 	{
-		ReadyFrom=ReadyLast=ReadyMoved=Now1;
+		ReadyWay++;ReadyCalm=0;ReadyLookAt=ReadyMoved=Now1;ReadyWants=MAX_int32;ReadySeen=Streams.GetNumWantingResourcesID();
+	};
+	if (ReadyFrom<=0)
+	{
+		ReadyFrom=ReadyLast=Now1;ReadyEnd=0;
 		ReadyView=PC?PC->GetControlRotation():FRotator::ZeroRotator;
-		ReadyMean=.05;ReadyCalm=ReadyWay=ReadyMost=ReadySlow=0;
+		ReadyMean=.05;ReadyWay=ReadyMost=ReadySlow=ReadyPoor=ReadyLeft=0;
 		if (!bGuest) {S->Simulate(.1f);UpdateVisuals();} // the machines wear what they wear at work
-		WWNote(TEXT("the land is there; the picture is made ready, shaders on the way %d, packages %d"),Left,GetNumAsyncPackages());
+		PipelineStateCache::PrecachePSOsBoostToHighestPriority(true);
+		WWNote(TEXT("the land is there; the picture is made ready, shaders on the way %d, packages %d, textures and shapes wanted %d"),Left,Packs,Wants);
+		Next();
 	}
-	const double Took=Now1-ReadyLast,Been=Now1-ReadyFrom;
+	const double Took=Now1-ReadyLast,Been=Now1-ReadyFrom,Here=Now1-ReadyLookAt;
 	ReadyLast=Now1;
-	if (Left!=ReadyLeft) ReadyMoved=Now1;
-	ReadyLeft=Left;ReadyMost=FMath::Max(ReadyMost,Left);
+	if (Left!=ReadyLeft||Wants<ReadyWants||Packs>0||!bLand) ReadyMoved=Now1;
+	ReadyLeft=Left;ReadyWants=FMath::Min(ReadyWants,Wants);ReadyMost=FMath::Max(ReadyMost,Left);
+	const bool bOwn=ReadyWay>WWReady::Looks,bNothing=Left==0&&Packs==0&&bLand;
 	// Even: no frame much longer than the ones before it. A slow computer has long frames all the time and is ready all the same.
-	const bool bEven=Left==0&&GetNumAsyncPackages()==0&&Took<ReadyMean*1.7+.012;
+	const bool bEven=bNothing&&Wants==0&&Streams.GetNumWantingResourcesID()!=ReadySeen&&Took<ReadyMean*1.7+.012;
 	ReadyMean=FMath::Lerp(ReadyMean,FMath::Min(Took,.3),.12);
 	ReadyCalm=bEven?ReadyCalm+1:0;
 	// Where the picture crawls though nothing is on the way, it is made simpler here already, not under the player's hands.
-	ReadySlow=Left==0&&GetNumAsyncPackages()==0&&ReadyMean>.09?ReadySlow+1:0;
+	ReadySlow=bNothing&&ReadyMean>.09?ReadySlow+1:0;
 	if (ReadySlow>=20&&UWWUserSettings::Get()->Simpler())
 	{
-		ReadySlow=ReadyCalm=ReadyWay=0;ReadyMoved=Now1;
-		PipelineStateCache::PrecachePSOsBoostToHighestPriority(true);
+		ReadySlow=ReadyWay=0;Next();
+		WWNote(TEXT("the picture crawls, %.0f ms a frame: it is made simpler and looked at anew"),ReadyMean*1000);
+		return false;
 	}
 	WeatherTick(Dt); // the hour's light and the weather, not the ones the map was saved with
-	const bool bTurns=PC&&!bFilm&&Intro<=0; // the film and the waking have a camera of their own
-	if (ReadyCalm>=(ReadyWay==0||ReadyWay>=WWReady::Ways||!bTurns?12:4)&&ReadyWay<=WWReady::Ways)
-	{
-		ReadyCalm=0;
-		ReadyWay=bTurns?ReadyWay+1:WWReady::Ways+1;
-	}
-	if (bTurns) PC->SetControlRotation(ReadyWay>0&&ReadyWay<WWReady::Ways?FRotator(-6,ReadyView.Yaw+360./WWReady::Ways*ReadyWay,0):ReadyView);
+	// A look has been seen when nothing came for some frames; its light and shadow want a moment besides, the player's own look some seconds. Where the store of textures is full something is
+	// always wanted, and some cards never have even frames: there the look goes on when for some seconds nothing has changed.
+	const double Least=bOwn?5:ReadyWay<=WWReady::Round+2?1.2:.6,Still=Now1-ReadyMoved;
+	const bool bDone=Here>=Least&&ReadyCalm>=(bOwn?20:8),bNoMore=Here>=Least+3&&bNothing&&Still>3,bStuck=Here>(ReadyWay==1?120:15);
+	if (!bDone&&(bNoMore||bStuck)&&ReadyEnd<=0) ReadyPoor++;
+	const float Part=bDone?1.f:ReadyWay==1&&Left>0?.9f*(1.f-float(Left)/FMath::Max(1,ReadyMost)):float(FMath::Min(Here/(Least+1),.95));
+	if (ReadyEnd<=0) ReadyShare=FMath::Lerp(WWReady::Behind(ReadyWay),WWReady::Behind(ReadyWay+1),Part);
+	if ((bDone||bNoMore||bStuck)&&!bOwn) Next();
 	const bool bPass=Been>WWReady::MayPass&&PC&&PC->WasInputKeyJustPressed(EKeys::Enter);
-	const TCHAR* Why=ReadyWay>WWReady::Ways?TEXT("all of it is there"):bPass?TEXT("the player did not want to wait"):
-		Been>WWReady::Longest?TEXT("it took too long"):Been>WWReady::Idle&&Now1-ReadyMoved>WWReady::Idle/2?TEXT("nothing more came, the frames are uneven all the same"):nullptr;
-	if (!Why) return false;
-	if (bTurns) PC->SetControlRotation(ReadyView);
+	const TCHAR* Why=bOwn&&bDone?TEXT("all of it is there"):bOwn&&(bNoMore||bStuck)?TEXT("nothing more came"):bPass?TEXT("the player did not want to wait"):Been>WWReady::Longest?TEXT("it took too long"):nullptr;
+	if (ReadyEnd<=0&&!Why) return false;
+	if (ReadyEnd<=0) WWNote(TEXT("ready after %.1f s behind the loading picture: %s; at most %d shaders on the way at once, %d of %d looks not seen to the end, still wanted: shaders %d, packages %d, textures and shapes %d%s; a frame takes %.0f ms"),
+		Been,Why,ReadyMost,ReadyPoor,WWReady::Looks+1,Left,Packs,Wants,bLand?TEXT(""):TEXT(", land"),ReadyMean*1000);
+	if (!Filled(Now1)) return false;
 	PipelineStateCache::PrecachePSOsBoostToHighestPriority(false);
-	bGetsReady=false;ReadyFrom=0;
+	bGetsReady=false;ReadyFrom=ReadyEnd=0;
 	Average=.02f;AdaptClock=-3.f;
-	WWNote(TEXT("ready after %.1f s behind the loading picture: %s; at most %d shaders on the way at once, a frame takes %.0f ms"),Been,Why,ReadyMost,ReadyMean*1000);
 	WWDiary::Entered();
 	return true;
 }

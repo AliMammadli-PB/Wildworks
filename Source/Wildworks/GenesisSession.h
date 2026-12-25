@@ -149,13 +149,17 @@ public:
 	FVector Origin=FVector::ZeroVector;
 	bool bPlaced=false, bDemo=false, bResumed=false;
 	float PlaceWait=0, LoadShown=0; // LoadShown: the share on the loading screen, which never goes back
+	double LoadSeen=0;
 	uint8 PlacementStage=0;
 	// Placed, but still behind the loading picture until it can be drawn without stops (GenesisReady.cpp).
 	bool bGetsReady=false;
-	double ReadyFrom=0, ReadyLast=0, ReadyMoved=0, ReadyMean=.05;
-	int32 ReadyCalm=0, ReadyWay=0, ReadyLeft=0, ReadyMost=0, ReadySlow=0;
+	double ReadyFrom=0, ReadyLast=0, ReadyMoved=0, ReadyMean=.05, ReadyLookAt=0, ReadyEnd=0;
+	int32 ReadyCalm=0, ReadyWay=0, ReadyLeft=0, ReadyMost=0, ReadySlow=0, ReadyWants=0, ReadySeen=0, ReadyPoor=0;
+	float ReadyShare=0; // of this last part of the way
 	FRotator ReadyView=FRotator::ZeroRotator;
 	bool Ready(float Dt);
+	bool Filled(double Now1);
+	void ReadyLook(struct FMinimalViewInfo& Out) const;
 	bool bOpens=false; // the program has just begun: the title itself waits behind the loading picture
 	void Opening();
 	void TitleRests(); // the world behind the title's painted picture is not drawn

@@ -100,15 +100,19 @@ void UGenesisSession::DrawLoading(AWWHUD& H,float W,float K)
 	if (Wolf) P.Picture(Wolf,FBox2D(FVector2D(96,892),FVector2D(180,976)));
 	int32 Total=0,Loaded=0;
 	for (const ULevelStreaming* Stream:C->GetWorld()->GetStreamingLevels()) if (Stream&&Stream->ShouldBeLoaded()) {++Total;Loaded+=Stream->IsLevelLoaded();}
-	const float Made=ReadyMost>0?1.f-float(ReadyLeft)/ReadyMost:0.f;
-	const float Now1=bOpens?.85f+.14f*(ReadyMost>0?Made:FMath::Min(ReadyCalm/12.f,1.f)):bGetsReady?.93f+.06f*FMath::Max(Made,ReadyWay/7.f)*(ReadyLeft>0?.6f:1.f):.85f+.08f*(Total>0?float(Loaded)/Total:FMath::Min(PlaceWait/1.5f,1.f));
-	LoadShown=FMath::Max(LoadShown,Now1);
+	// One way from 1 to 100: the map's load ends at 50, the land round the player arrives until 56, the picture is made ready until 100. The bar runs after it and never stands quite still.
+	const double Now1=FPlatformTime::Seconds();
+	const float Pace=float(FMath::Min(Now1-LoadSeen,.1)),Goal1=bOpens?.5f+.5f*ReadyShare:bGetsReady?.56f+.44f*ReadyShare:.5f+.06f*(Total>0?float(Loaded)/Total:FMath::Min(PlaceWait/1.5f,1.f));
+	LoadSeen=Now1;
+	LoadShown=FMath::Max(LoadShown,.5f);
+	if (Goal1>LoadShown) LoadShown=FMath::Min(Goal1,LoadShown+(Goal1-LoadShown)*3*Pace+.03f*Pace);
 	P.Write(bGetsReady||bOpens?GX("Görüntü hazırlanır","Preparing the picture","Görüntü hazırlanıyor"):GX("Yüklənir","Loading","Yükleniyor"),204,934,24,Text);
 	P.Write(FString::Printf(TEXT("%d %%"),FMath::RoundToInt(100*LoadShown)),W-96,934,24,Text,nullptr,2);
 	P.Box(96,1000,W-192,4,FLinearColor(1,1,1,.14f));P.Box(96,1000,(W-192)*LoadShown,4,Copper);
-	const double Waited=(bGetsReady||bOpens)&&ReadyFrom>0?FPlatformTime::Seconds()-ReadyFrom:0;
-	if (Waited>5) P.Write(GX("İlk açılışda bir az uzun çəkir","The first time takes a little longer","İlk açılış biraz uzun sürer"),96,1040,18,Smoky);
-	if (Waited<=10) return;
+	const double Waited=(bGetsReady||bOpens)&&ReadyFrom>0?Now1-ReadyFrom:0;
+	if (Waited>5) P.Write(bOpens?GX("İlk açılışda bir az uzun çəkir","The first time takes a little longer","İlk açılış biraz uzun sürer")
+		:GX("Xəritə, kölgələr və işıq hazırlanır. Bir-iki dəqiqə çəkə bilər","The land, the shadows and the light are made ready. It may take a minute or two","Harita, gölgeler ve ışık hazırlanıyor. Bir iki dakika sürebilir"),96,1040,18,Smoky);
+	if (Waited<=(bOpens?20:90)) return; // the same as TitlePass and MayPass in GenesisReady.cpp
 	const FString Skip=GX("Gözləmədən davam et","Go on without waiting","Beklemeden devam et");
 	P.Write(Skip,W-96,1040,18,Smoky,nullptr,2);P.Cap(TEXT("Enter"),W-108-P.Long(Skip,18),1040,true,28);
 }

@@ -143,7 +143,7 @@ namespace WWPlanting // named, and opened only in the functions that use it: oth
 	// The waves: how long (cm), how high (cm), which way they run (degrees; the wind stands in from the west). The same numbers are in the
 	// sea's material (Tools/island_build.py), or a swimmer would bob beside the water.
 	constexpr double Waves[4][3] = { { 3400, 21, -8 }, { 2100, 12, 24 }, { 1300, 7, -37 }, { 760, 3.2, 11 } };
-	constexpr double CX = 6000, CY = 12000, Half = 26000; // Fir Vale has its own wood
+	constexpr double ValeX = 6000, ValeY = 12000, Half = 26000; // Fir Vale has its own wood
 
 	/** Where a scanned rock ends below: it is an open sheet, and at the ends of a cliff its edge lies metres above the foot in its middle; and of a boulder, which is round below, the underside of its outline (Tools/rock_feet.py). */
 	struct FWWFeet { const TCHAR* Name; FVector Least, Most; TArray<FVector> At; };
@@ -432,7 +432,7 @@ bool AWWIsland::WaitsFor(int32 Kind, FIntPoint Tile, FVector At) const // is the
 	using namespace WWPlanting;
 	const double W = Wide(Kinds()[Kind]);
 	const FBox2D Box(FVector2D(Tile.X, Tile.Y) * W, FVector2D(Tile.X + 1, Tile.Y + 1) * W);
-	if (Kinds()[Kind].Ways & Vale && (!SideOf || !Box.Intersect(FBox2D(FVector2D(CX - Half, CY - Half), FVector2D(CX + Half, CY + Half))))) return false;
+	if (Kinds()[Kind].Ways & Vale && (!SideOf || !Box.Intersect(FBox2D(FVector2D(ValeX - Half, ValeY - Half), FVector2D(ValeX + Half, ValeY + Half))))) return false;
 	return Box.ComputeSquaredDistanceToPoint(FVector2D(At)) < FMath::Square(double(Kinds()[Kind].Cull));
 }
 
@@ -575,7 +575,7 @@ void AWWIsland::Plant(int32 Kind, FIntPoint Tile)
 	{
 		FWWChance R(Kind + 1, I, J);
 		const double X = (I + .5 + Stray * (R() - .5f)) * K.Pitch, Y = (J + .5 + Stray * (R() - .5f)) * K.Pitch;
-		if (const double In = Half - FMath::Max(FMath::Abs(X - CX), FMath::Abs(Y - CY)); K.Ways & Vale ? In < 60 : In > (K.Ways & Faces ? -2500 : -60)) continue;
+		if (const double In = Half - FMath::Max(FMath::Abs(X - ValeX), FMath::Abs(Y - ValeY)); K.Ways & Vale ? In < 60 : In > (K.Ways & Faces ? -2500 : -60)) continue;
 		FVector P(X, Y, 0);
 		const EWWBiome Here = K.Ways & Vale ? SideOf(P, R()) : Biome(P);
 		float Chance = K.Want[int32(Here)];
@@ -708,7 +708,7 @@ void AWWIsland::PlantGroups(int32 Kind, FIntPoint Tile, FTile& Mine)
 		FWWChance R(1000 + G, I, J);
 		// Each sort has squares of its own, set off from the others', so that the same one never lies close to itself.
 		const double X = (I + FMath::Frac(G * .618) + .4 * R()) * K.Pitch, Y = (J + FMath::Frac(G * .414 + .3) + .4 * R()) * K.Pitch;
-		if (FMath::Max(FMath::Abs(X - CX), FMath::Abs(Y - CY)) < Half + 300) continue;
+		if (FMath::Max(FMath::Abs(X - ValeX), FMath::Abs(Y - ValeY)) < Half + 300) continue;
 		const EWWBiome Here = Biome(FVector(X, Y, 0));
 		if (!Group.Want.IsValidIndex(int32(Here))) continue;
 		const float Thick = FMath::PerlinNoise2D(FVector2D(X, Y) / 4100.); // a third of the land is thick with them, a third nearly open

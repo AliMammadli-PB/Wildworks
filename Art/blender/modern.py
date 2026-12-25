@@ -48,7 +48,7 @@ def plate_(at, face, w, h, *lines): # the maker's plate one can read: (left, rig
     [lathe((.4, y * w * .475, z * h * .44), [(.4, 0), (.3, .25)], S('steel'), 'x', 6) for y in (-1, 1) for z in (-1, 1)]; set_down(q, at, FACE[face])
 def eye(at): tube(arc(Vector(at) + Vector((-6, 0, 0)), Vector(at) + Vector((0, 0, 17)), Vector(at) + Vector((6, 0, 0)), 10), 1.7, S('dark'), 8); box(Vector(at) + Vector((0, 0, .8)), (22, 8, 1.6), S('dark')) # to lift it by
 def desk(at, face, w=62, h=40, i=1): # a large dark screen in a slim frame, at the height of the eyes
-    q = len(parts); soft(box((2.2, 0, 0), (4.4, w, h), S('ink')), 1.4, 2); box((4.5, 0, 1), (.3, w - 6, h - 8), panel(i)); set_down(q, at, FACE[face])
+    q = len(parts); soft(box((2.2, 0, 0), (4.4, w, h), S('ink')), 1.4, 2); box((4.5, 0, 1), (.3, w - 6, h - 8), panel(i)); [box((4.6, s * (w / 2 - 2.6), 1), (.7, .9, h - 6.4), S('ink')) for s in (-1, 1)]; [box((4.6, 0, 1 + s * (h / 2 - 3.6)), (.7, w - 4.4, .9), S('ink')) for s in (-1, 1)]; set_down(q, at, FACE[face])
 def fan(at, r, name): # a wide fan under its guard, looking up
     lathe(at, [(r + 7, 0), (r + 7, 5), (r + 1, 16), (r - 1.4, 16), (r - 1.4, 1)], S('dark'), 'z', 48); lathe(Vector(at) + Vector((0, 0, .6)), [(r - 1.4, 0), (r - 1.4, .5)], S('ink'), 'z', 40); lathe(Vector(at) + Vector((0, 0, 4)), [(r * .22, -3.6), (r * .22, 7), (r * .13, 9)], S('dark'), 'z', 24)
     G('Body')
@@ -142,7 +142,7 @@ def f():
     # the crown behind six covers; over the cylinders a hood that lets their warmth out
     box((0, 0, 272), (100, 172, 54), S(N)); soft(box((0, 0, 243.4), (108, 180, 4), S(N)), .8); soft(box((0, 0, 301), (108, 180, 4), S(N)), .8)
     for face, at, c in (('right', (-50, -86, 246), [100]), ('front', (50, -86, 246), [86, 86]), ('back', (-50, 86, 246), [86, 86])): wall(face, at, c, [(54, ['plain' if len(c) == 1 else 'plain', 'plain'][:len(c)])])
-    strip((-48, -90.6, 243.4), (48, -90.6, 243.4), 'right', 'LedGreen', 2.4); strip((54.6, -84, 243.4), (54.6, 84, 243.4), 'front', 'LedGreen', 2.4); title('10', (-30, -89.1, 273), 'right', 30); sign((32, -89.2, 272), -pi / 2, 16, 'mind')
+    strip((-48, -90.6, 243.4), (48, -90.6, 243.4), 'right', 'LedGreen', 2.4); strip((54.6, -84, 243.4), (54.6, 84, 243.4), 'front', 'LedGreen', 2.4); title('10', (-25, -89.1, 273), 'right', 30); sign((32, -89.2, 272), -pi / 2, 16, 'mind')
     box((0, 0, 334), (70, 140, 62), S(N)); wall('right', (-35, -70, 303), [70], [(62, ['vent'])]); wall('left', (35, 70, 303), [70], [(62, ['plain'])]); wall('front', (35, -70, 303), [70, 70], [(62, ['vent', 'vent'])]); wall('back', (-35, 70, 303), [70, 70], [(62, ['vent', 'vent'])]); soft(box((0, 0, 367), (80, 150, 4), S(K)), 1., 2)
     lathe((0, 0, 232), [(27, 0), (27, 11)], S(N), 'z', 40); [lathe((0, s * 54, 236), [(11, 0), (11, 7)], S(N), 'z', 24) for s in (-1, 1)]; [box((0, s * 40, 240.6), (60, 5, 2), lit('Tube')) for s in (-1, 1)]; G('Crown')
     z = 162; soft(box((0, 0, z), (90, 162, 34), S(N)), 2.4, 2); [(lambda q: (cover(w, h, 'plain', 'panel'), set_down(q, at, a)))(len(parts)) for w, h, at, a in ((56, 17, (0, -81, z + 6), -pi / 2), (56, 17, (0, 81, z + 6), pi / 2), (76, 17, (45, 0, z + 6), 0), (76, 17, (-45, 0, z + 6), pi))]; soft(box((0, 0, z - 10.4), (96, 168, 9), S('steel')), .9, 2); bolts((0, 84, z - 10.4), 'y', 78, 0, 5, 1, 'zinc', 1.5, 1); [bolts((s * 48, 0, z - 10.4), 'x', 92, 0, 6, 1, 'zinc', 1.5, s) for s in (-1, 1)]; box((0, -84.2, z - 10.8), (95, 1., 8.4), S('yellow'))

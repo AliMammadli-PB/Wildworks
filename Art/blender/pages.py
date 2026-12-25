@@ -58,7 +58,7 @@ def grove(p): [(p.line([(x, 200), (x, 200 - 34 * k)], C if on * p.live else D, 5
 PAGE = dict(steam=steam, plasma=plasma, gas=gas, force=force, heat=heat, depth=depth, atoms=atoms, load=load, towers=towers, stroke=stroke, flow=flow, tank=tank, wind=wind, grove=grove)
 BIG = ('steam', 'plasma', 'gas', 'force', 'heat', 'depth', 'atoms', 'load'); CELL = {n: (384 * (i % 2), 1024 + 256 * (i // 2), 384, 256) for i, n in enumerate(BIG)} | {n: (768, 1024 + 170 * i, 256, 170) for i, n in enumerate([n for n in PAGE if n not in BIG])}
 OWN = dict(CoalGenBig='steam', CoalGenReady='steam', FusionBig='plasma', FusionReady='plasma', BioGenBig='gas', BioGenReady='gas', PressNew='force', SmelterBig='heat', MinerBig='depth', SynthBig='atoms', SynthReady='atoms', ServerBig='load', ServerReady='load', RefineryBig='towers', RefineryReady='towers',
-           OilRigBig='stroke', OilRigReady='stroke', PumpBig='flow', PumpReady='flow', BoosterBig='flow', BoosterReady='flow', TankBig='tank', TankReady='tank', WindmillBig='wind', WindmillReady='wind', ForesterBig='grove', ForesterReady='grove')
+           OilRigBig='stroke', OilRigReady='stroke', PumpBig='flow', PumpReady='flow', BoosterBig='flow', BoosterReady='flow', TankBig='tank', TankReady='tank', WindmillBig='wind', WindReady='wind', ForesterBig='grove', ForesterReady='grove')
 SCREENS = [glow.CELL[f'GX_Panel{i}'] for i in range(3)]   # the fourth, the plan of a line, is the assembler's own
 def atlas(live=1.):
     a = np.zeros((H, glow.N, 3), 'uint8')

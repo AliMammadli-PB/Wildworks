@@ -27,6 +27,9 @@ def title(t, at, face, h, mat='figure'): # slim figures, h tall
         X, Y = zip(*[(v.co.x * 100, v.co.y * 100) for v in me.vertices if root(v.index) == g]); w, x, y = max(X) - min(X), min(X), max(Y)
         if w < h * .3 and max(Y) - min(Y) > h * .6: s = min(w, h * .14); mesh([(0, x + .2, y), (0, x - h * .15, y - h * .13), (0, x - h * .15, y - h * .13 - s), (0, x + .2, y - s * 1.05)], [(0, 1, 2, 3)], S(mat))
     mesh([(0, v.co.x * 100, v.co.y * 100) for v in me.vertices], [tuple(p.vertices) for p in me.polygons], S(mat)); set_down(q, at, FACE[face])
+def round_on(objs): # figures laid round a tank whose axis is Z through the middle: what was sideways becomes a way along its skin
+    for o in objs:
+        for v in o.data.vertices: r, a = v.co.x, v.co.y / v.co.x; v.co.x, v.co.y = r * cos(a), r * sin(a)
 def service(path, way, r=2.6): # the player's wire goes in at the socket; from there a conduit under the deck and up a wall to a head above the roof, where the cable to the pole begins. way: from the pipe to its wall
     p = [Vector(v) for v in path]; pipe([tuple(v) for v in p], r, 'dark', 12, 18, False); foot, top = p[-2], p[-1]; w = Vector(way); n = max(2, round((top.z - foot.z - 40) / 95)); K_ = S('dark')
     for i in range(n): z = foot.z + 40 + (top.z - foot.z - 110) * i / (n - 1); c = Vector((top.x, top.y, z)); lathe(c, [(r, -2), (r + .9, -2), (r + .9, 2), (r, 2)], S('steel'), 'z', 24); w.length > 0 and strut(c + w.normalized() * r, c + w, sq(5, 1.4), K_)

@@ -10,7 +10,7 @@ N = 1024
 CELL = dict(GX_Panel0=(0, 0, 384, 256), GX_Panel1=(384, 0, 384, 256), GX_Panel2=(0, 256, 384, 256), GX_Panel3=(384, 256, 384, 256), GX_Coals=(0, 512, 384, 256), GX_Molten=(384, 512, 384, 256), GX_Bed=(0, 768, 384, 256),
             GX_Amber=(768, 0, 64, 256), GX_LampRed=(832, 0, 64, 256), GX_LampGreen=(896, 0, 64, 256), GX_Dim=(960, 0, 64, 256), GX_Screen=(768, 256, 64, 64), GX_Tube=(832, 256, 64, 64), GX_Fire=(896, 256, 64, 64), GX_LedGreen=(768, 320, 64, 64), GX_LedAmber=(832, 320, 64, 64), GX_LedRed=(896, 320, 64, 64),
             GX_Plasma=(384, 768, 384, 64), GX_Level=(768, 384, 64, 256), GX_Lens=(832, 384, 64, 64), GX_Heat=(384, 832, 384, 128), GX_Ember=(896, 384, 128, 128), GX_Tip=(832, 512, 64, 256), GX_Bar=(896, 512, 128, 128),
-            GX_Peep=(896, 640, 128, 128), GX_Kiln=(768, 768, 256, 256))
+            GX_Calm=(960, 256, 64, 64), GX_CalmAmber=(960, 320, 64, 64), GX_Peep=(896, 640, 128, 128), GX_Kiln=(768, 768, 256, 256))
 STRENGTH = 3.
 
 def fog(h, w, a, seed):
@@ -49,7 +49,7 @@ def draw(path):
     for k, v in dict(GX_Coals=coals(256, 384), GX_Molten=molten(256, 384), GX_Amber=lamp(256, 64, (.95, .34, .03), .8), GX_LampRed=lamp(256, 64, (.75, .05, .025), .55), GX_LampGreen=lamp(256, 64, (.05, .55, .16), .75)).items(): put(k, v ** .75)
     put('GX_Dim', (np.linspace(.62, .06, 256)[:, None, None] * np.array((1, .20, .03))) * np.ones((1, 64, 1)))
     y, x = np.mgrid[0:256, 0:384]; grid = np.where((x % 48 < 2) | (y % 32 < 2), .45, 1.); put('GX_Bed', (np.array((.30, .52, .50)) * (.72 + .5 * (fog(256, 384, 1.7, 21) - .5))[..., None] * grid[..., None]))
-    for k, c in dict(GX_Screen=(.10, .40, .34), GX_Tube=(.95, .96, 1), GX_Fire=(1., .42, .08), GX_LedGreen=(.12, .85, .25), GX_LedAmber=(.95, .45, .06), GX_LedRed=(.9, .08, .05)).items(): put(k, c)
+    for k, c in dict(GX_Screen=(.10, .40, .34), GX_Tube=(.95, .96, 1), GX_Fire=(1., .42, .08), GX_LedGreen=(.12, .85, .25), GX_LedAmber=(.95, .45, .06), GX_LedRed=(.9, .08, .05), GX_Calm=(.05, .30, .15), GX_CalmAmber=(.36, .17, .03)).items(): put(k, c)
     y, x = np.mgrid[0:64, 0:384]; f, g = fog(64, 384, 1.5, 31), fog(64, 384, 1.1, 32); wave = .5 + (f - .5) * .55 + .05 * np.sin(x / 9.); core = np.exp(-((y / 63 - wave) / (.10 + .16 * g)) ** 2) * np.clip(.10 + 1.5 * (np.roll(f, 90, 1) - .15), .12, 1); veil = np.exp(-((y / 63 - .5) / .34) ** 2) * (.22 + .45 * g)   # the star: a crooked thread, bright in places, in a violet haze behind sooty glass
     put('GX_Plasma', np.clip(core[..., None] * np.array((1., .80, .95)) + veil[..., None] * np.array((.50, .16, .62)), 0, 1) * np.clip(1.15 - np.abs(y / 63 - .5) * 1.7, .1, 1)[..., None])
     y, x = np.mgrid[0:256, 0:64]; u, v = x / 63, y / 255; f, g = [np.broadcast_to(q.mean(1, keepdims=True), (256, 64)) for q in (fog(256, 64, 1.5, 41), fog(256, 64, 1., 42))]; top = .34; wet = v > top; a_ = np.where(wet[..., None], np.array((.020, .20, .165)) * (.55 + .5 * (1 - v) + .5 * (f - .5))[..., None], np.array((.150, .185, .180)) * (.8 + .6 * (f - .5))[..., None]); a_ += np.exp(-((v - top) / .006) ** 2)[..., None] * np.array((.14, .24, .22))   # a gauge glass: what is in it, its skin, the light along the tube, scale and dirt

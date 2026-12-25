@@ -90,7 +90,7 @@ void UWWUserSettings::Adapt(float FPS)
 				// How much longer a frame would take one mode up: six tenths of its time go with the number of pixels.
 				const float Dearer = Down ? 1 + .6f * (FMath::Square(Scale[Mode + Down - 1] / Scale[Mode + Down]) - 1) : 1.1f;
 				const bool bLight = !bLean && GetGlobalIlluminationQuality() > 2;
-				Late = Able < AdaptiveFPS * .94f ? Late + 1 : 0;
+				Late = Able < AdaptiveFPS * .97f ? Late + 1 : 0; // at .94 a thick wood stayed at 56 of 60 for good
 				Room = (Down || bLean) && Able > AdaptiveFPS * 1.1f * Dearer ? Room + 1 : 0;
 				if (Late >= 4 && (bLight || Mode + Down < Lowest))
 				{

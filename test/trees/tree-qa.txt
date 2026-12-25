@@ -1,0 +1,63 @@
+Build 8 (fb91d856), 24 of the 67 kinds, preset 2, hidden, 25 Dec 2026. Sheets close-1.jpg (first 12) and close-2.jpg: 05last, 08fall, 11stump, 12end.
+
+GENESIS QA the first trunk was gone 85 s after the last blow
+GENESIS QA Tree_Acacia A: 7.7 m high, trunk 39 cm, 6 blows in 7.1 s, 1 cuts, broke at 41 cm, fell towards -177 after the last blow from 0, at rest after 5.0 s, Branch +2 Fiber +2 Leaf +3 Wood +12
+GENESIS QA Tree_Acacia A: ok
+GENESIS QA Tree_AcaciaDead B: 6.9 m high, trunk 35 cm, 7 blows in 8.6 s, 2 cuts, broke at 60 cm, fell towards -91 after the last blow from 90, at rest after 5.2 s, Branch +2 Fiber +2 Leaf +3 Wood +14
+GENESIS QA Tree_AcaciaDead B: ok
+GENESIS QA Tree_AcaciaYoung C: 4.1 m high, trunk 18 cm, 6 blows in 7.3 s, 1 cuts, broke at 104 cm, fell towards 24 after the last blow from 180, at rest after 4.2 s, Branch +2 Fiber +2 Leaf +3 Wood +12
+GENESIS QA Tree_AcaciaYoung C: ok
+GENESIS QA Tree_Alder D: 11.4 m high, trunk 18 cm, 6 blows in 7.2 s, 1 cuts, broke at 192 cm, fell towards 45 after the last blow from -90, at rest after 5.6 s, Branch +2 Fiber +2 Leaf +3 Wood +12
+GENESIS QA Tree_Alder D: ok
+GENESIS QA Tree_Apple E: 5.7 m high, trunk 15 cm, 21 blows in 24.4 s, 5 cuts, broke at 31 cm, fell towards -156 after the last blow from 0, at rest after 5.0 s, Branch +2 Fiber +2 Leaf +3 Wood +42
+GENESIS QA Tree_Apple E: FAULT, he can walk through 7 of its 9 pieces
+GENESIS QA Tree_Ash F: 14.9 m high, trunk 43 cm, 13 blows in 27.3 s, 4 cuts, broke at 112 cm, fell towards -171 after the last blow from 0, at rest after 7.1 s, Branch +2 Fiber +2 Leaf +3 Wood +26
+GENESIS QA Tree_Ash F: FAULT, he can walk through 3 of its 9 pieces
+GENESIS QA Tree_Aspen A: 12.8 m high, trunk 26 cm, 6 blows in 7.5 s, 1 cuts, broke at 32 cm, fell towards 176 after the last blow from 0, at rest after 6.7 s, Branch +2 Fiber +2 Leaf +3 Wood +12
+GENESIS QA Tree_Aspen A: FAULT, he can walk through 2 of its 9 pieces
+GENESIS QA Tree_AspenAutumn B: 12.6 m high, trunk 26 cm, 6 blows in 7.3 s, 1 cuts, broke at 57 cm, fell towards -92 after the last blow from 90, at rest after 6.0 s, Branch +2 Fiber +2 Leaf +3 Wood +12
+GENESIS QA Tree_AspenAutumn B: ok
+GENESIS QA Tree_Baobab C: 12.4 m high, trunk 286 cm, 26 blows in 30.8 s, 1 cuts, broke at 133 cm, fell towards 2 after the last blow from 180, at rest after 6.0 s, Branch +8 Fiber +8 Leaf +12 Wood +52
+GENESIS QA Tree_Baobab C: ok
+GENESIS QA Tree_BareOld D: 12.4 m high, trunk 58 cm, 6 blows in 7.3 s, 1 cuts, broke at 186 cm, fell towards 88 after the last blow from -90, at rest after 5.8 s, Branch +2 Fiber +2 Leaf +3 Wood +12
+GENESIS QA Tree_BareOld D: FAULT, he can walk through 1 of its 9 pieces
+GENESIS QA Tree_Beech E: 16.0 m high, trunk 52 cm, 21 blows in 24.1 s, 4 cuts, broke at 55 cm, fell towards -176 after the last blow from 0, at rest after 6.7 s, Branch +2 Fiber +2 Leaf +3 Wood +42
+GENESIS QA Tree_Beech E: FAULT, he can walk through 6 of its 9 pieces
+GENESIS QA Tree_BeechAutumn F: 16.0 m high, trunk 53 cm, 14 blows in 28.7 s, 4 cuts, broke at 112 cm, fell towards 179 after the last blow from 90, at rest after 6.7 s, Branch +2 Fiber +2 Leaf +3 Wood +28
+GENESIS QA Tree_BeechAutumn F: FAULT, he can walk through 6 of its 9 pieces
+GENESIS QA Tree_BeechCopper A: 16.0 m high, trunk 53 cm, 6 blows in 7.4 s, 1 cuts, broke at 54 cm, fell towards 179 after the last blow from 0, at rest after 7.0 s, Branch +2 Fiber +2 Leaf +3 Wood +12
+GENESIS QA Tree_BeechCopper A: FAULT, he can walk through 5 of its 9 pieces
+GENESIS QA Tree_Birch B: 13.7 m high, trunk 26 cm, 6 blows in 7.7 s, 1 cuts, broke at 57 cm, fell towards -88 after the last blow from 90, at rest after 7.7 s, Branch +2 Fiber +2 Leaf +3 Wood +12
+GENESIS QA Tree_Birch B: ok
+GENESIS QA Tree_BirchAutumn C: 13.9 m high, trunk 26 cm, 6 blows in 7.8 s, 1 cuts, broke at 107 cm, fell towards 2 after the last blow from 180, at rest after 6.5 s, Branch +2 Fiber +2 Leaf +3 Wood +12
+GENESIS QA Tree_BirchAutumn C: FAULT, he can walk through 3 of its 9 pieces
+GENESIS QA Tree_BirchSnow D: 14.0 m high, trunk 26 cm, 6 blows in 7.4 s, 1 cuts, broke at 190 cm, fell towards 93 after the last blow from -90, at rest after 6.7 s, Branch +2 Fiber +2 Leaf +3 Wood +12
+GENESIS QA Tree_BirchSnow D: FAULT, he can walk through 2 of its 9 pieces
+GENESIS QA Tree_BlackPine E: 12.6 m high, trunk 39 cm, 21 blows in 28.7 s, 4 cuts, broke at 48 cm, fell towards 172 after the last blow from 0, at rest after 22.9 s, Branch +2 Fiber +2 Leaf +3 Wood +42
+GENESIS QA Tree_BlackPine E: FAULT, he can walk through 2 of its 9 pieces
+GENESIS QA Tree_Cedar F: 16.2 m high, trunk 61 cm, 15 blows in 38.5 s, 4 cuts, broke at 116 cm, fell towards -92 after the last blow from 180, at rest after 25.6 s, Branch +2 Fiber +2 Leaf +3 Wood +30
+GENESIS QA Tree_Cedar F: FAULT, the trunk did not come to rest
+GENESIS QA Tree_CherryBloom A: 7.6 m high, trunk 32 cm, 6 blows in 8.5 s, 1 cuts, broke at 36 cm, fell towards -177 after the last blow from 0, at rest after 15.3 s, Branch +2 Fiber +2 Leaf +3 Wood +12
+GENESIS QA Tree_CherryBloom A: FAULT, he can walk through 1 of its 9 pieces
+GENESIS QA Tree_Chestnut B: 15.1 m high, trunk 62 cm, 6 blows in 8.3 s, 1 cuts, broke at 76 cm, fell towards -84 after the last blow from 90, at rest after 15.9 s, Branch +2 Fiber +2 Leaf +3 Wood +12
+GENESIS QA Tree_Chestnut B: ok
+GENESIS QA Tree_CoconutPalm C: 14.5 m high, trunk 24 cm, 6 blows in 8.4 s, 1 cuts, broke at 110 cm, fell towards 38 after the last blow from 180, at rest after 14.8 s, Branch +2 Fiber +2 Leaf +3 Wood +12
+GENESIS QA Tree_CoconutPalm C: ok
+GENESIS QA Tree_Cypress D: 13.6 m high, trunk 13 cm, 6 blows in 8.8 s, 1 cuts, broke at 192 cm, fell towards 121 after the last blow from -90, at rest after 12.8 s, Branch +2 Fiber +2 Leaf +3 Wood +12
+GENESIS QA Tree_Cypress D: FAULT, he can walk through 1 of its 2 pieces
+GENESIS QA Tree_DatePalm E: 10.3 m high, trunk 34 cm, 21 blows in 29.5 s, 4 cuts, broke at 47 cm, fell towards 173 after the last blow from 0, at rest after 13.7 s, Branch +2 Fiber +2 Leaf +3 Wood +42
+GENESIS QA Tree_DatePalm E: FAULT, he can walk through 1 of its 9 pieces
+GENESIS QA Tree_DoumPalm F: 6.9 m high, trunk 24 cm, 13 blows in 31.2 s, 4 cuts, broke at 106 cm, fell towards -167 after the last blow from 0, at rest after 13.4 s, Branch +2 Fiber +2 Leaf +3 Wood +26
+GENESIS QA Tree_DoumPalm F: FAULT, he can walk through 4 of its 9 pieces
+
+What the pictures show, by eye (only faults and what could not be seen; not named = nothing wrong seen)
+Acacia, Aspen, Beech, BeechCopper, CherryBloom, DatePalm: in 11stump the end of the trunk lies over or against its own stump and hides part of the face.
+AcaciaDead, AspenAutumn, Birch, Chestnut: the trunk's end lies close against the foot of the stump.
+Ash, BeechAutumn, DoumPalm: in 12end the trunk leans against the side of its own stump.
+Alder, Cypress: 12end is black or full of leaves, the end cannot be judged.
+Apple: leaves cover 11stump; 05last is in shade, two notches one above the other.
+Baobab: the thick end stands against the stump, 12end is filled by the face; whether it hangs in the air cannot be judged from it.
+Cedar: a straight seam runs across the ring pattern of the stump and of the trunk's end; the trunk did not come to rest (log).
+Beech, BlackPine, DatePalm: a second notch above the first in 05last.
+CoconutPalm: 12end sees the trunk's end against the sky, in the air.
+Ring with a loose tube in it: seen on none of the 24. A bough without its root at the notch: seen on none.

@@ -111,7 +111,7 @@ void UGenesisSession::AimPort(FVector Eye,FVector Way)
 	}
 	if (Least<.03) PortHot=Best;
 	else if (Here>=0) PortHot=Here;
-	else if (!bKnown&&Least<(!StartId?.12:bBend&&FVector::Dist(Ports[Best].Pos,Eye)>FVector::Dist(BendAt,Eye)+300?.06:.24)) PortHot=Best; // a machine that is looked at and does not fit keeps the click, and says why
+	else if (!bKnown&&Best>=0&&Least<(!StartId?.12:bBend&&FVector::Dist(Ports[Best].Pos,Eye)>FVector::Dist(BendAt,Eye)+300?.06:.24)) PortHot=Best; // a machine that is looked at and does not fit keeps the click, and says why
 	if (PortHot>=0) {Unit=Ports[PortHot].At;bBend=false;}
 	Lead(Eye);
 }
@@ -527,6 +527,8 @@ void UGenesisSession::PortTest()
 	Building="Belt";StartId=Id(0);StartOut=true;StartGate=0;Focus=Bodies[Row].Body.Get();Pickup=-1;Unit=-1;Aim=Home+FVector(500,-600,0);BeltUp=100;
 	AimBend(Home+FVector(200,-300,170));
 	Expect(bBend&&FMath::Abs(BendAt.Z-Aim.Z-162)<1,TEXT("a post is offered on the ground, as high as the wheel says"));
+	P=Look1(Home+FVector(200,-300,170),Home+FVector(-2000,-2600,0)); // every end that fits is behind him: this closed the game in 0.9.3 b7
+	Expect(!P&&bBend&&Led.bSure,TEXT("and also where no end that fits lies ahead"));
 	BeltUp=0;bBend=false;
 	Building="Wire";StartId=0;
 	P=Look1(Home+FVector(-300,-300,170),Socket(S->Units[Row]));

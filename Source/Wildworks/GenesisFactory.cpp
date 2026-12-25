@@ -418,6 +418,9 @@ void UGenesisSession::Smoke()
 		const FVector At=U.Pos+(T?FRotator(0,U.Yaw,0).RotateVector(Tall?Tall->Flue:T->Flue):FVector(0,0,U.Kind=="Kiln"?150:85));
 		const FLinearColor Tint=!T?FLinearColor(.5f,.5f,.5f,.05f):U.Clean>0?FLinearColor(.7f,.74f,.8f,.14f):U.Kind=="CoalGen"?FLinearColor(.06f,.065f,.075f,.6f):U.Kind=="Refinery"?FLinearColor(.66f,.7f,.76f,.32f):FLinearColor(.2f,.22f,.25f,.42f); // a little blue: the low sun turned it red
 		WWPuff(Bodies[Lit[N].Value].Body.Get(),At,Tint,T?T->Puff*(Tall?Tall->Thick:1):.8f,1,85+15*Gust);
+		if (Lit[N].Key>2500.*2500) continue;
+		if (U.Kind=="Campfire"&&FMath::FRand()<.6f) Shed(U.Pos+FVector(0,0,38),12,3,FLinearColor(1,.45f,.08f),3); // now and then a few embers go up with the smoke
+		if (const auto& Pour=Bodies[Lit[N].Value].Turns;U.Big&&U.Kind=="Smelter"&&Pour.IsValid()&&Pour->GetVisibleFlag()) Shed(U.Pos+FRotator(0,U.Yaw,0).RotateVector(FVector(110,0,66)),5,12,FLinearColor(1,.62f,.22f),2); // iron spits where it runs into the mould
 	}
 }
 

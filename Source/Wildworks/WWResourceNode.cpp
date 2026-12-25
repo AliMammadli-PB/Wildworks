@@ -281,6 +281,10 @@ void WWPuff(AActor* Owner, FVector At, FLinearColor Color, float Size, int32 Cou
 	UStaticMesh* Ball = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Sphere.Sphere"));
 	UMaterialInterface* Smoke = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Props/FX/M_DustPuff.M_DustPuff"));
 	if (!Owner || !Ball || !Smoke) return;
+	// Smoke goes with the wind; dust and spray hang lower and feel a third of it.
+	const auto* Man = Cast<AWWCharacter>(UGameplayStatics::GetPlayerPawn(Owner, 0));
+	const UGenesisSession* Game = Man ? Man->Genesis.Get() : nullptr;
+	const FVector Drift = Game && Game->S ? Game->WindWay() * FMath::Clamp(Game->Gust, 0.f, 3.f) * (Rise > 20.f ? 34.f : 11.f) : FVector::ZeroVector;
 	for (int32 I = 0; I < Count; I++)
 	{
 		auto* P = NewObject<UStaticMeshComponent>(Owner);
@@ -289,16 +293,19 @@ void WWPuff(AActor* Owner, FVector At, FLinearColor Color, float Size, int32 Cou
 		P->SetCastShadow(false);
 		P->SetUsingAbsoluteLocation(true); P->SetUsingAbsoluteRotation(true); P->SetUsingAbsoluteScale(true);
 		P->SetupAttachment(Owner->GetRootComponent());
-		P->SetBoundsScale(4.f); // it swells in the material
+		// It swells and travels in the material, up to three seconds of its way: with bounds of four balls a column went out as soon as its chimney left the picture.
+		const float Big = Size * FMath::FRandRange(.22f, .4f);
+		P->SetBoundsScale(FMath::Max(4.f, (55.f * Size + 50.f * Big + float((Drift + FVector(0, 0, Rise > 0.f ? Rise : 24.f)).Size()) * 3.f) / FMath::Max(50.f * Big, 1.f)));
 		P->RegisterComponent();
 		P->SetWorldLocation(At + FMath::VRand() * Size * (Rise > 0.f ? 5.f : 22.f));
-		P->SetWorldScale3D(FVector(Size * FMath::FRandRange(.22f, .4f)));
+		P->SetWorldScale3D(FVector(Big));
 		if (auto* Skin = P->CreateDynamicMaterialInstance(0, Smoke))
 		{
 			Skin->SetScalarParameterValue("Born", Owner->GetWorld()->GetTimeSeconds() + I * .03f);
 			Skin->SetScalarParameterValue("Life", Rise > 0.f ? FMath::FRandRange(2.6f, 3.2f) : FMath::FRandRange(1.f, 1.5f) * (Size > 1.5f ? 2.f : 1.f));
 			if (Rise > 0.f) Skin->SetScalarParameterValue("Rise", Rise);
 			Skin->SetScalarParameterValue("Grow", 55.f * Size);
+			Skin->SetVectorParameterValue("Drift", FLinearColor(float(Drift.X), float(Drift.Y), 0.f, 0.f));
 			Skin->SetVectorParameterValue("Color", Color);
 		}
 		FTimerHandle Gone;
@@ -306,9 +313,17 @@ void WWPuff(AActor* Owner, FVector At, FLinearColor Color, float Size, int32 Cou
 	}
 }
 
+// Thrown water: a thin sheet of spray, and drops that fly their own arcs and fall back in (GenesisRest.cpp, sort 5).
+void WWSplash(AActor* Whose, FVector At, int32 Drops, float Size)
+{
+	WWPuff(Whose, At, FLinearColor(.78f, .85f, .88f, .16f), Size, FMath::Max(2, Drops * 2 / 3));
+	const auto* Man = Cast<AWWCharacter>(UGameplayStatics::GetPlayerPawn(Whose, 0));
+	if (Man && Man->Genesis) Man->Genesis->Shed(At, 9.f * Size, FMath::Min(Drops * 2, 36), FLinearColor(.62f, .72f, .76f, .6f), 5);
+}
+
 // Splinters: six shapes of split wood (Tools/chop_art.py), each thrown its own way, spinning, and gone in a moment.
-// ponytail: thrown bodies, not a Niagara system: the project's effects are all made in code and a Niagara asset
-// cannot be authored from a script. Swap in a system here if one is made by hand.
+// ponytail: thrown bodies, not a Niagara system: the project's effects are all made in code. 5.9 has an experimental editor library that
+// builds systems (UNiagaraExternalEditUtilities); what of it a script can reach, Tools/niagara_probe.py tells. Swap in a system here once one is made.
 void AWWResourceNode::Throw(FVector At, FVector Out, int32 Count, FLinearColor Color, float Small, float Big, float Speed, float Seconds)
 {
 	UMaterialInterface* Base = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Props/FX/M_Chip.M_Chip"));

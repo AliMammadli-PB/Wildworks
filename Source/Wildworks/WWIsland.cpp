@@ -231,8 +231,7 @@ double AWWIsland::Over(const UObject* World, FVector P)
 
 void AWWIsland::Splash(AActor* Whose, FVector At, int32 Drops, float Size)
 {
-	WWPuff(Whose, At, FLinearColor(.78f, .85f, .88f, .16f), Size, Drops);                // the sheet that is thrown up
-	WWPuff(Whose, At, FLinearColor(.92f, .96f, 1.f, .5f), Size * .16f, Drops * 2, 1.f); // and the drops out of it
+	WWSplash(Whose, At, Drops, Size);
 }
 
 bool AWWIsland::ByLake(FVector P, double Room) const

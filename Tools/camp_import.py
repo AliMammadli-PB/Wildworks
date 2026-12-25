@@ -21,32 +21,9 @@ for f in sorted(src.glob('Icon_*.png')):
     x.set_editor_property('lod_group', u.TextureGroup.TEXTUREGROUP_UI); x.set_editor_property('never_stream', True)
     eal.save_loaded_asset(x, False)
 
-# The flame: light with no surface. Yellow at the foot, red at the tip, thin at the edges, licking upwards.
-m = u.load_asset('/Game/Genesis/M_Flame') or tools.create_asset('M_Flame', '/Game/Genesis', u.Material, u.MaterialFactoryNew())
-lib.delete_all_material_expressions(m)
-m.set_editor_property('blend_mode', u.BlendMode.BLEND_ADDITIVE)
-m.set_editor_property('shading_model', u.MaterialShadingModel.MSM_UNLIT)
-m.set_editor_property('two_sided', True)
-code = lib.create_material_expression(m, u.MaterialExpressionCustom, -500, 0)
-code.set_editor_property('output_type', u.CustomMaterialOutputType.CMOT_FLOAT3)
-code.set_editor_property('code', 'float h=saturate(P.z/46); float3 c=lerp(float3(1,.42,.09),float3(1,.10,.008),h); return c*pow(saturate(1-F),1.6)*(1-.65*h)*Power;')
-move = lib.create_material_expression(m, u.MaterialExpressionCustom, -500, 400)
-move.set_editor_property('output_type', u.CustomMaterialOutputType.CMOT_FLOAT3)
-move.set_editor_property('code', 'float h=saturate(P.z/46); return float3(sin(T*9-P.z*.16),cos(T*7.3-P.z*.13),.5*sin(T*13))*h*h*5;')
-def pin(name):
-    i = u.CustomInput(); i.set_editor_property('input_name', name); return i
-code.set_editor_property('inputs', [pin('P'), pin('F'), pin('Power')])
-move.set_editor_property('inputs', [pin('P'), pin('T')])
-at = lib.create_material_expression(m, u.MaterialExpressionLocalPosition, -900, 0)
-edge = lib.create_material_expression(m, u.MaterialExpressionFresnel, -900, 200)
-power = lib.create_material_expression(m, u.MaterialExpressionScalarParameter, -900, 300)
-power.set_editor_property('parameter_name', 'Power'); power.set_editor_property('default_value', 6.)
-clock = lib.create_material_expression(m, u.MaterialExpressionTime, -900, 500)
-for a, b, name in ((at, code, 'P'), (edge, code, 'F'), (power, code, 'Power'), (at, move, 'P'), (clock, move, 'T')):
-    assert lib.connect_material_expressions(a, '', b, name), name
-assert lib.connect_material_property(code, '', u.MaterialProperty.MP_EMISSIVE_COLOR)
-assert lib.connect_material_property(move, '', u.MaterialProperty.MP_WORLD_POSITION_OFFSET)
-lib.recompile_material(m); eal.save_loaded_asset(m, False)
+# The flame's material is made by Tools/air_fx.py.
+import sys; sys.path.insert(0, str(Path(__file__).resolve().parent)); import air_fx; air_fx.flame()
+m = u.load_asset('/Game/Genesis/M_Flame')
 
 sms = u.get_editor_subsystem(u.StaticMeshEditorSubsystem)
 for name in ('Campfire', 'Bed', 'Lamp', 'Lantern', 'Flame', 'Seep'):

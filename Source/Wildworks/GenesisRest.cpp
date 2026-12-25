@@ -18,7 +18,7 @@
 #include "Sound/SoundBase.h"
 TArray<TObjectPtr<USoundBase>> WWLoadSounds(const TCHAR* Prefix, int32 Count); // WWCharacter.cpp
 
-static constexpr int32 GXShreds=72;        // as many as are ever in the air together; the oldest gives way
+static constexpr int32 GXShreds=130;       // as many as are ever in the air together; the oldest gives way
 static constexpr double GXShredFar=3500;   // further off nobody can see one
 
 // One of a set, at its place. A set that is not in the game yet gives way to the second one, and without that to silence.
@@ -35,7 +35,7 @@ void UGenesisSession::Clatter(const TCHAR* Prefix,int32 Count,const TCHAR* Inste
 	WWSay(C,Of[Now1],Spot1,bFar?EWWReach::Blow:EWWReach::Step,Loud*FMath::FRandRange(.88f,1.f),High*FMath::FRandRange(.94f,1.06f));
 }
 
-// Sort: 0 needles, 1 leaves, 2 sparks, 3 embers, 4 tufts and clods. None at the lowest effects setting, fewer at the middle ones, none far away.
+// Sort: 0 needles, 1 leaves, 2 sparks, 3 embers, 4 tufts and clods, 5 drops of water. None at the lowest effects setting, fewer at the middle ones, none far away.
 void UGenesisSession::Shed(FVector From,float Wide,int32 Count,FLinearColor Tint,int32 Sort1)
 {
 	const int32 Fine=FMath::Min(UWWUserSettings::Get()->GetVisualEffectQuality(),3);
@@ -49,12 +49,12 @@ void UGenesisSession::Shed(FVector From,float Wide,int32 Count,FLinearColor Tint
 		Tray=Fresh;Shreds.Reset();ShredNext=0;
 	}
 	const bool bGlows=Sort1==2||Sort1==3;
-	auto* Skin=LoadObject<UMaterialInterface>(nullptr,bGlows?TEXT("/Game/Genesis/M_Signal.M_Signal"):TEXT("/Game/Props/FX/M_Chip.M_Chip"));
+	auto* Skin=LoadObject<UMaterialInterface>(nullptr,bGlows?TEXT("/Game/Genesis/M_Signal.M_Signal"):Sort1==5?TEXT("/Game/Props/FX/M_Drop.M_Drop"):TEXT("/Game/Props/FX/M_Chip.M_Chip"));
 	if (!Skin) return;
 	// The ground is felt a little to the player's side: straight below hangs the trunk's own block, four metres tall.
 	const FVector Beside=From+(C->GetActorLocation()-From).GetSafeNormal2D()*(Wide+60);
 	FHitResult Floor1;
-	const float Ground1=C->GetWorld()->LineTraceSingleByChannel(Floor1,Beside,Beside-FVector(0,0,3000),ECC_WorldStatic,FCollisionQueryParams(NAME_None,false,C))?float(Floor1.ImpactPoint.Z):float(From.Z)-600;
+	const float Ground1=Sort1==5?float(From.Z)-4:C->GetWorld()->LineTraceSingleByChannel(Floor1,Beside,Beside-FVector(0,0,3000),ECC_WorldStatic,FCollisionQueryParams(NAME_None,false,C))?float(Floor1.ImpactPoint.Z):float(From.Z)-600;
 	for (int32 I=0;I<FMath::Max(1,Count*Fine/3);I++)
 	{
 		if (Shreds.Num()<GXShreds) {Shreds.AddDefaulted();ShredNext=Shreds.Num()-1;}
@@ -78,7 +78,7 @@ void UGenesisSession::Shed(FVector From,float Wide,int32 Count,FLinearColor Tint
 		}
 		auto* Dyed=Cast<UMaterialInstanceDynamic>(One.Part->GetMaterial(0));
 		if (!Dyed||Dyed->Parent!=Skin) {Dyed=UMaterialInstanceDynamic::Create(Skin,One.Part.Get());One.Part->SetMaterial(0,Dyed);}
-		Dyed->SetVectorParameterValue("Color",bGlows?Tint:Tint*FMath::FRandRange(.7f,1.2f));
+		Dyed->SetVectorParameterValue("Color",bGlows||Sort1==5?Tint:Tint*FMath::FRandRange(.7f,1.2f));
 		One.Sort1=Sort1;One.Age=0;One.Ground=Ground1;One.bLies=false;
 		One.At=From+FMath::VRand()*Wide*FMath::Sqrt(FMath::FRand());
 		One.Turn=FMath::FRandRange(0.f,6.28f);
@@ -92,9 +92,10 @@ void UGenesisSession::Shed(FVector From,float Wide,int32 Count,FLinearColor Tint
 		case 1:One.Size=FVector(.5,.7,.2)*Big;One.Go=Out*40;One.Sinks=FMath::FRandRange(70.f,120.f);break;
 		case 2:One.Size=FVector(.22,.045,.2)*Big;One.Go=Out*FMath::FRandRange(120.f,380.f)+FVector(0,0,90);One.Sinks=0;break;
 		case 3:One.Size=FVector(.07,.07,.2)*Big;One.Go=FVector(Out.X*35,Out.Y*35,FMath::FRandRange(90.f,190.f));One.Sinks=0;break;
+		case 5:One.Size=FVector(.16,.05,.4)*Big*FMath::FRandRange(.6f,1.3f);One.At.Z=From.Z+2;One.Go=FVector(Out.X,Out.Y,0)*FMath::FRandRange(30.f,60.f+Wide*7)+FVector(0,0,FMath::FRandRange(110.f,190.f+Wide*7));One.Sinks=0;break;
 		default:One.Size=FVector(.3,.3,.4)*Big;One.Go=Out*110+FVector(0,0,70);One.Sinks=FMath::FRandRange(260.f,420.f);
 		}
-		One.Life=Sort1==2?FMath::FRandRange(.16f,.42f):Sort1==3?FMath::FRandRange(.7f,1.5f):FMath::Min(9.f,1.6f+float(FMath::Max(0.,One.At.Z-Ground1))/One.Sinks);
+		One.Life=Sort1==2?FMath::FRandRange(.18f,.7f):Sort1==5?1.2f:Sort1==3?FMath::FRandRange(.7f,1.5f):FMath::Min(9.f,1.6f+float(FMath::Max(0.,One.At.Z-Ground1))/One.Sinks);
 		One.Part->SetWorldTransform(FTransform(One.Face,One.At,One.Size));
 		One.Part->SetVisibility(true);
 	}
@@ -108,15 +109,25 @@ void UGenesisSession::ShedTick(float Dt)
 		if (One.Age>=One.Life||!One.Part.IsValid()) continue;
 		if ((One.Age+=Dt)>=One.Life) {One.Part->SetVisibility(false);continue;}
 		if (One.bLies) {if (One.Life-One.Age>.4f) continue;}
-		else if (One.Sort1==2) One.Go.Z-=980*Dt;
+		else if (One.Sort1==2||One.Sort1==5) One.Go.Z-=980*Dt;
 		else if (One.Sort1==3) One.Go+=(Breeze*.5+FVector(FMath::Sin(One.Turn+One.Age*5)*30,FMath::Cos(One.Turn+One.Age*4)*30,20))*Dt;
 		else One.Go=FMath::VInterpTo(One.Go,Breeze+FVector(FMath::Sin(One.Turn+One.Age*2.6f)*34,FMath::Cos(One.Turn+One.Age*2.1f)*34,-One.Sinks),Dt,3);
 		if (!One.bLies)
 		{
 			One.At+=One.Go*Dt;One.Face+=One.Spin*Dt;
-			if (One.At.Z<One.Ground+1) {One.At.Z=One.Ground+1;if (One.Sort1!=3) {One.bLies=true;One.Face=FRotator(0,One.Face.Yaw,0);}}
+			if (One.Sort1==5&&One.At.Z<One.Ground) {One.Age=One.Life;One.Part->SetVisibility(false);continue;} // back in the water
+			if (One.Sort1==2&&One.At.Z<One.Ground+1) {One.At.Z=One.Ground+1;One.Go*=FVector(.55,.55,-.38);} // a spark springs once or twice
+			else if (One.At.Z<One.Ground+1) {One.At.Z=One.Ground+1;if (One.Sort1!=3) {One.bLies=true;One.Face=FRotator(0,One.Face.Yaw,0);}}
 		}
-		One.Part->SetWorldTransform(FTransform(One.Sort1==2?One.Go.Rotation():One.Face,One.At,One.Size*FMath::Clamp((One.Life-One.Age)/(One.Sort1==2?.15f:.4f),.05f,1.f)));
+		const bool bFlies=One.Sort1==2||One.Sort1==5; // drawn out along its way, the quicker the longer
+		const FVector Long(bFlies?FMath::Clamp(One.Go.Size()/260,.45,1.8):1,1,1);
+		if (One.Sort1==2||One.Sort1==3) // white-hot first, then yellow, then a dull red
+			if (auto* Hot=Cast<UMaterialInstanceDynamic>(One.Part->GetMaterial(0)))
+			{
+				const float Cool=One.Age/One.Life,Lit=(One.Sort1==2?2.2f:1.3f)*FMath::Square(1.15f-Cool);
+				Hot->SetVectorParameterValue("Color",FLinearColor(Lit,Lit*FMath::Lerp(One.Sort1==2?.74f:.45f,.12f,Cool),Lit*(One.Sort1==2?.34f:.08f)*FMath::Square(1-Cool)));
+			}
+		One.Part->SetWorldTransform(FTransform(bFlies?One.Go.Rotation():One.Face,One.At,One.Size*Long*FMath::Clamp((One.Life-One.Age)/(One.Sort1==2?.15f:.4f),.05f,1.f)));
 	}
 }
 

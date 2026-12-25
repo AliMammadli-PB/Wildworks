@@ -398,3 +398,6 @@ Our own drawing; colour from Poly Haven brown_mud_03 (CC0).
 - qubodup-edev.flac: "Electronic device loop" by qubodup, https://opengameart.org/content/electronic-device-loop
 - sfx100v2_*.ogg: "100 CC0 SFX #2" by rubberduck, https://opengameart.org/content/100-cc0-sfx-2
 - switch_01, slam_03, door_close_03.ogg: "100 CC0 SFX" by rubberduck, https://opengameart.org/content/100-cc0-sfx
+
+## Air effects (Tools/air_fx.py, 2026-12-25)
+M_DustPuff, M_Flame and M_Drop are made by the script from its own code: no pictures, nothing from outside.

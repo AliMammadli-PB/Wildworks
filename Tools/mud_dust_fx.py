@@ -1,8 +1,7 @@
 """Mud and dust, made in the editor (open editor: exec(open(r'<repo>/Tools/mud_dust_fx.py').read()), or headless).
   M_MudPatch  a decal of wet brown mud (Poly Haven brown_mud_02, CC0: Art/polyhaven/brown_mud_02) that fades out at its rim;
               Tools/vale_square.py lays it in the hollow of Fir Vale.
-  M_DustPuff  a soft ball of dust that swells, drifts up and thins out by itself from the moment it is born (Born = the world
-              time it was made, set by the game): what a pick knocks off a rock and a falling tree throws up."""
+The dust itself, M_DustPuff, is made by Tools/air_fx.py."""
 import unreal as u
 from pathlib import Path
 FX = '/Game/Props/FX'
@@ -54,31 +53,5 @@ assert lib.connect_material_property(dark, '', u.MaterialProperty.MP_BASE_COLOR)
 assert lib.connect_material_property(wet, '', u.MaterialProperty.MP_ROUGHNESS) and lib.connect_material_property(rim, '', u.MaterialProperty.MP_OPACITY)
 lib.recompile_material(m); eal.save_loaded_asset(m, False)
 
-d = make('M_DustPuff')
-lib.delete_all_material_expressions(d)
-d.set_editor_property('blend_mode', u.BlendMode.BLEND_TRANSLUCENT)
-d.set_editor_property('translucency_lighting_mode', u.TranslucencyLightingMode.TLM_VOLUMETRIC_NON_DIRECTIONAL)
-time = node(d, u.MaterialExpressionTime, -1400, 0)
-born = node(d, u.MaterialExpressionScalarParameter, -1400, 150, parameter_name='Born', default_value=0.0)
-life = node(d, u.MaterialExpressionScalarParameter, -1400, 300, parameter_name='Life', default_value=1.3)
-rise = node(d, u.MaterialExpressionScalarParameter, -1400, 750, parameter_name='Rise', default_value=24.0)   # cm a second it goes up; smoke is given more
-grow = node(d, u.MaterialExpressionScalarParameter, -1400, 450, parameter_name='Grow', default_value=55.0)
-color = node(d, u.MaterialExpressionVectorParameter, -1400, 600, parameter_name='Color', default_value=u.LinearColor(.55, .52, .48, .5))
-age = custom(d, 'return max(T-B,0);', u.CustomMaterialOutputType.CMOT_FLOAT1, ['T', 'B'], -1000, 50)
-assert lib.connect_material_expressions(time, '', age, 'T') and lib.connect_material_expressions(born, '', age, 'B')
-swell = custom(d, 'float a=min(Age,3); return N*G*(1-exp(-a*3.2))+float3(0,0,R*a);', u.CustomMaterialOutputType.CMOT_FLOAT3, ['N', 'Age', 'G', 'R'], -600, 0)
-thin = custom(d, 'float f=saturate(dot(normalize(N),normalize(V))); return A*f*f*saturate(1-Age/L)*saturate(Age*14);', u.CustomMaterialOutputType.CMOT_FLOAT1, ['N', 'V', 'Age', 'L', 'A'], -600, 400)
-assert lib.connect_material_expressions(node(d, u.MaterialExpressionVertexNormalWS, -1000, -150), '', swell, 'N')
-assert lib.connect_material_expressions(age, '', swell, 'Age') and lib.connect_material_expressions(grow, '', swell, 'G') and lib.connect_material_expressions(rise, '', swell, 'R')
-assert lib.connect_material_expressions(node(d, u.MaterialExpressionPixelNormalWS, -1000, 350), '', thin, 'N')
-assert lib.connect_material_expressions(node(d, u.MaterialExpressionCameraVectorWS, -1000, 500), '', thin, 'V')
-assert lib.connect_material_expressions(age, '', thin, 'Age') and lib.connect_material_expressions(life, '', thin, 'L') and lib.connect_material_expressions(color, 'A', thin, 'A')
-soft = node(d, u.MaterialExpressionDepthFade, -300, 400, fade_distance_default=45.0)   # no hard line where it meets a trunk or the ground
-assert lib.connect_material_expressions(thin, '', soft, 'Opacity')
-assert lib.connect_material_property(color, '', u.MaterialProperty.MP_BASE_COLOR) and lib.connect_material_property(soft, '', u.MaterialProperty.MP_OPACITY)
-assert lib.connect_material_property(swell, '', u.MaterialProperty.MP_WORLD_POSITION_OFFSET)
-rough1 = node(d, u.MaterialExpressionConstant, -600, 700, r=1.0)
-assert lib.connect_material_property(rough1, '', u.MaterialProperty.MP_ROUGHNESS)
-lib.recompile_material(d); eal.save_loaded_asset(d, False)
-FX_RESULT = 'WW mud and dust: M_MudPatch, M_DustPuff'
+FX_RESULT = 'WW mud: M_MudPatch'
 u.log_warning(FX_RESULT)

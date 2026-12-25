@@ -1,0 +1,5 @@
+GENESIS trunk lies: 9 pieces, 30 cm thick at the cut and 12 at the end, bent 50 cm from straight
+GENESIS QA the first trunk was gone 86 s after the last blow
+GENESIS QA Tree_Birch B: 13.7 m high, trunk 26 cm, 6 blows in 7.3 s, 1 cuts, broke at 57 cm, fell towards -92 after the last blow from 90, at rest after 6.1 s, Branch +2 Fiber +2 Leaf +3 Wood +12
+GENESIS QA Tree_Birch B: ok
+GENESIS TREE QA PASS (0 of 1 with a fault)

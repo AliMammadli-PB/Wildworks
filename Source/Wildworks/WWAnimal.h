@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
+#include "WWWay.h"
 #include "WWAnimal.generated.h"
 
 UENUM()
@@ -67,7 +68,11 @@ private:
 	void Cry(const TArray<TObjectPtr<class USoundBase>>& From, float Pitch = 1.f);
 	float Act = 0.f;    // seconds left of a movement that is played once
 	float Haste = 0.f;  // the pace it wants, when it is neither walking nor bolting
-	float Dodge = 0.f, Veer = 0.f; // round a trunk: seconds left, and by how many degrees
+	float Veer = 0.f;   // the side it takes first
+	float Swerve = 0.f; // how far aside it flees, degrees: straight away was no way out
+	FWWGuide Guide;     // the way round what stands between it and its goal
+	void Settle(float Dt, const struct FWWAnimalDef& D); // the clip and the lean that go with what it does
+	float Faced = 0.f, Lean = 0.f, Drawn = 0.f; // its heading a tick ago; into the bend, degrees; which way the model was drawn
 	bool bLunged = false;
 	UPROPERTY() TArray<TObjectPtr<UAnimationAsset>> Rests; // standing, looking around, grazing
 	UPROPERTY() TObjectPtr<UAnimationAsset> Playing;

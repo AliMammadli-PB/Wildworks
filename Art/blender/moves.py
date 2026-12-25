@@ -18,7 +18,7 @@ SIZE = dict(Stag=.33, Doe=.30, Fawn=.165, Goat=.27, Wolf=1., Boar=1., Rabbit=.02
 PAWS = dict(trunk='Root', loin='Spine', chest='Chest', neck='Neck', head='Head', jaw='Jaw', ears=('Ear_L', 'Ear_R'), tail=('Tail1', 'Tail2', 'Tail3'), hind=('Thigh', 'Shank', 'Foot', 'HToe'), fore=('Upper', 'Fore', 'Hand', 'Toe'), blade='Shoulder')
 HOOVES = dict(trunk='Hip', loin='Backbone', chest='Backbone.001', neck='Backbone.002', head='Head', jaw=None, ears=('Head_L.001', 'Head_R.001'), tail=(), hind=('Backleg', '.001', '.002'), fore=('Frontleg', '.001', '.002'), blade=None)
 # speed: cm/s. at: when each foot comes down (left hind, right hind, left fore, right fore). duty: the share of the stride a foot is on the ground, hind and fore. lift: how high it goes, hind and fore, in leg lengths.
-WOLF = dict(Walk=dict(speed=100, seconds=.9667, duty=(.61, .58), at=(0., .5, .27, .77), lift=(.10, .12), low=.03), Trot=dict(speed=285, seconds=.5333, duty=(.40, .36), at=(0., .5, .5, 0.), lift=(.16, .19), low=.05), Run=dict(speed=665, seconds=.4333, duty=(.20, .17), at=(0., .12, .60, .48), lift=(.26, .28), low=.10))
+WOLF = dict(Walk=dict(speed=100, seconds=1.0667, duty=(.61, .58), at=(0., .5, .27, .77), lift=(.10, .12), low=.03), Trot=dict(speed=285, seconds=.6, duty=(.40, .36), at=(0., .5, .5, 0.), lift=(.16, .19), low=.05), Run=dict(speed=665, seconds=.4667, duty=(.20, .17), at=(0., .12, .60, .48), lift=(.26, .28), low=.10))
 BOAR = dict(Walk=dict(speed=74, seconds=.80, duty=(.61, .58), at=(0., .5, .27, .77), lift=(.11, .12), low=.03), Trot=dict(speed=210, seconds=.4333, duty=(.42, .38), at=(0., .5, .5, 0.), lift=(.17, .19), low=.04), Run=dict(speed=560, seconds=.40, duty=(.18, .155), at=(0., .11, .58, .47), lift=(.24, .26), low=.08))
 HARE = dict(Walk=dict(speed=80, seconds=.4667, duty=(.38, .26), at=(0., .03, .50, .62), lift=(.14, .20), low=.0), Run=dict(speed=345, seconds=.40, duty=(.105, .08), at=(0., .05, .56, .68), lift=(.20, .30), low=.0))
 GAITS = dict(Wolf=WOLF, Boar=BOAR, Rabbit=HARE, Hare=HARE)
@@ -117,7 +117,7 @@ class Animal:
     def gaze(s, p):  # the local turns of the four bones: gaze is (to its left, up), lid 0 open to 1 shut
         out = {}; rest = lambda n: mat(s.nodes[s.id[n]]['rotation'])
         for i, t in enumerate(('_L', '_R')):
-            a, b = p.get('gaze', (0, 0)); shut = p.get('lid', 0.) if not isinstance(p.get('lid'), tuple) else p['lid'][i]; out[s.id['Eye' + t]] = rest('Eye' + t) @ yaw(np.clip(a, -.32, .32)) @ pitch(np.clip(b, -.2, .2)); out[s.id['Lid' + t]] = rest('Lid' + t) @ about(s.axis[t], -s.OPEN * (1 - shut))
+            a, b = p.get('gaze', (0, 0)); shut = p.get('lid', 0.) if not isinstance(p.get('lid'), tuple) else p['lid'][i]; out[s.id['Eye' + t]] = rest('Eye' + t) @ yaw(np.clip(a, -.32, .32) * (.4 if s.name == 'Wolf' else 1)) @ pitch(np.clip(b, -.2, .2)); out[s.id['Lid' + t]] = rest('Lid' + t) @ about(s.axis[t], -s.OPEN * (1 - shut))
         return out
 
     # --- a pose -----------------------------------------------------------------------------------------------------------
@@ -194,8 +194,8 @@ class Animal:
 
     # --- standing, looking, eating ----------------------------------------------------------------------------------------
     def idle(s, t, D):  # breathing, the weight from one side to the other, a glance, an ear, the tail
-        hop, wolf, boar = s.name in ('Rabbit', 'Hare'), s.name == 'Wolf', s.name == 'Boar'; inn = line(t, (0, 0), (.5, 1), (D - .5, 1), (D, 0)); br = (14 if hop else 3 if not boar else 4); air = S(t / D, br * (2 if hop else 1)) * inn; lean = line(t, (.7, 0), (1.7, 1), (3.9, 1), (5.2, -.9), (6.8, -.9), (D - .1, 0))
-        aside = lambda t: line(t, (.9, 0), (1.35, .52), (2.9, .46), (3.3, -.08), (5.0, -.10), (5.45, -.44), (6.7, -.38), (7.2, 0)) * (.8 if boar else 1); lift = line(t, (.9, 0), (1.5, .10), (2.9, .09), (3.9, -.16), (6.0, -.14), (7.2, 0)) * inn * (.6 if boar else 1); ear = lambda o: (.6 * lift + .35 * flick(t, 2.3 + o * 3.4, 2) + .30 * flick(t, 6.1 - o * 4.9), line(t, (.7 + o * .5, 0), (1.0 + o * .5, .38), (2.7 - o * .3, .35), (3.1, -.05), (4.4 + o, 0), (4.7 + o, .3), (6.6, .25), (7.2, 0)) * (1. if not boar else .5))
+        hop, wolf, boar = s.name in ('Rabbit', 'Hare'), s.name == 'Wolf', s.name == 'Boar'; inn = line(t, (0, 0), (.5, 1), (D - .5, 1), (D, 0)); br = (14 if hop else 4 if boar else 2 if wolf else 3); air = S(t / D, br * (2 if hop else 1)) * inn; lean = line(t, (.7, 0), (1.7, 1), (3.9, 1), (5.2, -.9), (6.8, -.9), (D - .1, 0))
+        aside = lambda t: line(t, (.9, 0), (1.35, .52), (2.9, .46), (3.3, -.08), (5.0, -.10), (5.45, -.44), (6.7, -.38), (7.2, 0)) * (.8 if boar or wolf else 1); lift = line(t, (.9, 0), (1.5, .10), (2.9, .09), (3.9, -.16), (6.0, -.14), (7.2, 0)) * inn * (.6 if boar else 1); ear = lambda o: (.6 * lift + .35 * flick(t, 2.3 + o * 3.4, 2) + .30 * flick(t, 6.1 - o * 4.9), line(t, (.7 + o * .5, 0), (1.0 + o * .5, .38), (2.7 - o * .3, .35), (3.1, -.05), (4.4 + o, 0), (4.7 + o, .3), (6.6, .25), (7.2, 0)) * (1. if not boar else .5))
         up = lambda a, b: sin(pi * np.clip((t - a) / (b - a), 0, 1)); fore = [(0, .0 if hop else .13 * up(a, a + .62) ** 1.3, .03 * up(a, a + .62) * (not hop), -.75 * up(a - .02, a + .56) * (not hop)) for a in (5.6, 3.0)]   # with the weight on the other side a fore foot is taken up and set down again
         cud = 0 if s.paws else line(t, (3.4, 0), (3.8, 1), (5.2, 1), (5.5, 0))   # a deer chews the cud as it stands, the jaw going round
         sw = line(t, (2.4, 0), (2.8, 1), (3.9, 1), (4.5, 0)) if not boar else line(t, (.6, 0), (.9, 1), (2.6, 1), (3., 0), (5., 0), (5.2, 1), (6.4, 1), (6.9, 0))
@@ -255,7 +255,7 @@ class Animal:
         e = s.lies; q = t / D; hop = s.name in ('Rabbit', 'Hare'); give = ease(q / .40); over = .14 * ease(q / .30) + .86 * np.clip((q - .16) / .50, 0, 1) ** 1.35; neck = np.clip((q - .32) / .42, 0, 1) ** 1.8; knock = lambda a, h: h * sin(pi * np.clip((q - a) / .11, 0, 1)); air = sin(pi * min(1, q / .75))
         p = dict(roll=e['roll'] * over - knock(.67, .05), pitch=(-.05 if hop else -.17) * sin(pi * min(1, q / .62)), steady=.4 + .6 * over, neck=e['neck'] * neck + .16 * air, head=e['head'] * neck - .10 * air, nyaw=e['nyaw'] * neck - knock(.74, .10) * np.sign(e['nyaw']), hyaw=e['hyaw'] * neck, jaw=e['jaw'] * neck, tail=e['tail'] * neck, ears=((-.30 * give + knock(.80, .25), 0), (-.30 * give + (e['ear'][0] + .30) * neck, e['ear'][1] * neck)), lid=.6 * ease((q - .5) / .35), hroll=e['hroll'] * neck, croll=.20 * sin(pi * np.clip((q - .12) / .52, 0, 1)), air=.5 * (1 - ease((q - .6) / .3)), slack=1, move=(-.22 * over, s.sunk * np.clip(q / .67, 0, 1) ** 1.35, .06 * give), feet=[(0, 0, 0, 0)] * 4)
         T, R, P, W = s.pose(p)
-        if q == 0: s.hold = [None] * 4
+        if q == 0: s.hold = [None] * 4; s.turned = {}   # which way round a bone goes to its end is settled once
         for n, l in enumerate(s.legs):   # folded as far as it goes, a leg stays so
             c = l['b'] + ([l['blade']] if l.get('blade') is not None else [])
             if s.hold[n] is None and s.near[n] < 1.7: s.hold[n] = {i: (T[i], R[i]) for i in c}
@@ -264,11 +264,11 @@ class Animal:
         for l in s.legs:
             u = ease((q - (.30 if l['fore'] else .36) + (.05 if l['side'] == '_R' else 0)) / .34)
             for c in l['b'] + ([l['blade']] if l.get('blade') is not None else []):
-                x, y = quat(R[c]), quat(R2[c]); y = y if x @ y >= 0 else -y; R[c] = mat(x + (y - x) * u); T[c] = T[c] + (T2[c] - T[c]) * u
+                x, y = quat(R[c]), quat(R2[c]); px, py = s.turned.get(c, (x, y if x @ y >= 0 else -y)); x = x if x @ px >= 0 else -x; y = y if y @ py >= 0 else -y; s.turned[c] = x, y; R[c] = mat(x + (y - x) * u); T[c] = T[c] + (T2[c] - T[c]) * u
         if q <= .3: s.aside = [0.] * 4
         for n, l in enumerate(s.legs) if q > .3 else ():   # a leg that would go into the ground swings out from under the body, away from the side it falls on
             c = l['b'][0]; on = s.part(*(s.nodes[i]['name'] for i in l['b'][1:])); R0 = R[c]
-            for a in sorted((x for x in np.arange(0, 35) * .04 if x < s.aside[n] + .30), key=lambda a: abs(a - s.aside[n] * .6)):   # as near as may be to where it was a moment ago
+            for a in sorted((x for x in np.arange(0, 35) * .04 if x < s.aside[n] + .18), key=lambda a: abs(a - s.aside[n] * .6)):   # as near as may be to where it was a moment ago
                 P, W = s.world(T, R); R[c] = W[s.up[c]].T @ roll(a) @ W[s.up[c]] @ R0; P, W = s.world(T, R)
                 if s.skinned(P, W, on)[:, 1].min() - s.ground > -.012 * s.leg: s.aside[n] = a; break
             else: s.aside[n] += .26; R[c] = W[s.up[c]].T @ roll(s.aside[n]) @ W[s.up[c]] @ R0

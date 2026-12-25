@@ -86,12 +86,12 @@ def mix(a, b, t): return a + (np.array(b, float) - a) * np.clip(t, 0, 1)[:, None
 def at(P): return -P[:, 1] * 100, P[:, 2] * 100, np.abs(P[:, 0]) * 100   # forward, up, side in centimetres
 
 def soft(v, a, b): t = np.clip((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t)
-def stouter(f, z, x, J, chains, more, foot, top):  # thicker limbs: every point goes away from its bone; foot: how much wider the paw, top: where it begins (two heights)
+def stouter(f, z, x, J, chains, more, foot, top, reach=None):  # thicker limbs: every point goes away from its bone; foot: how much wider the paw, top: where it begins (two heights); reach: how far from the bone it ends (full to the first, none from the second), so that the belly between two legs is not torn
     P = np.stack([f, z, x], 1); best, at_ = np.full(len(P), 1e9), P.copy()
     for names in chains:
         for a, b in zip(names, names[1:]):
             a, b = np.array(J[a], float), np.array(J[b], float); d = b - a; q = a + np.clip((P - a) @ d / (d @ d), 0, 1)[:, None] * d; r = np.linalg.norm(P - q, axis=1); on = r < best; best[on] = r[on]; at_[on] = q[on]
-    k = 1 - soft(z, *top); paw = 1 - soft(z, 7, 12); g = 1 + more * k * (1 - paw) + foot * paw; O = P - at_; return at_[:, 0] + O[:, 0] * g, at_[:, 1] + O[:, 1] * np.where(z > 12, g, 1 + (g - 1) * soft(z, 9, 12)), at_[:, 2] + O[:, 2] * g
+    k = 1 - soft(z, *top); paw = 1 - soft(z, 7, 12); g = 1 + (more * k * (1 - paw) + foot * paw) * (1 if reach is None else 1 - soft(best, *reach)); O = P - at_; return at_[:, 0] + O[:, 0] * g, at_[:, 1] + O[:, 1] * np.where(z > 12, g, 1 + (g - 1) * soft(z, 9, 12)), at_[:, 2] + O[:, 2] * g
 # --- bones and clips ---------------------------------------------------------------------------------------------------
 def rig(name, J):
     a = bpy.data.armatures.new(name + 'Rig'); o = bpy.data.objects.new('Armature', a); bpy.context.scene.collection.objects.link(o); bpy.context.view_layer.objects.active = o; bpy.ops.object.mode_set(mode='EDIT')
@@ -191,10 +191,10 @@ def make(name, w, look=False):
     ew = unit(way(w['ears']['face'])); opens = lambda P, N: N[:, 0] * np.sign(P[:, 0]) * ew[0] + N[:, 1] * ew[1] + N[:, 2] * ew[2] > .05   # does this side of the ear look the way it opens
     def mouth(P, N): f, z, x = at(P); return (f > J['Jaw'][0] + 2 * u) & (np.abs(z - line(f)) < 1.5 * u) & (np.abs(N[:, 2]) > .75) & (x < w.get('gape', 3.4))
     bare = lambda P: w['bare'](P, *at(P))
-    def paint(P, N):
+    def paint(P, N, ears=True):  # ears: the leaves that grow beside an ear do not take its colours
         c = w['coat'](P, N); m = mouth(P, N); f, z, x = at(P); c[m & (f < w.get('inner', 1e9))] = w.get('gum', (92, 40, 38)); edge = w.get('lipline', dict(half=.45 * u, back=(J['Jaw'][0] + 5 * u - .01, J['Jaw'][0] + 5 * u))); c = mix(c, (26, 20, 19), np.clip(1.1 - np.abs(z - line(f)) / edge['half'], 0, 1) * soft(f, *edge['back']) * ~(m & (f < w.get('inner', 1e9))) * w.get('lips', 1.)); c = mix(c, (24, 19, 17), eye.liner(P, **w['almond']) if 'almond' in w else np.clip((w.get('liner', 1.30) - eye.near(P)) / .28, 0, 1))
         if w.get('streak'): c = mix(c, (52, 42, 35), np.clip(1.2 - np.hypot((f - eye.f0 - 2.6) / 2.4, (z - eye.z0 + .9 + (f - eye.f0) * .18) / .55), 0, 1) * .8)
-        e = leaf.query(P)[0] < w.get('leaf', .006); into = e & opens(P, N); c = mix(c, w['inside'], 1. * into); back = .85 * (e & ~into); c = mix(c, w['outside'], back); return w['tip'](P, c, 1. * e) if 'tip' in w else c
+        e = (leaf.query(P)[0] < w.get('leaf', .006)) & (w['earzone'](P) if 'earzone' in w else True) & ears; into = e & opens(P, N); c = mix(c, w['inside'], 1. * into); back = .85 * (e & ~into); c = mix(c, w['outside'], back); return w['tip'](P, c, 1. * e) if 'tip' in w else c
     mid, nn = s.V[s.T].mean(1), s.N[s.T].mean(1); base = None if 'groom' in w else pelt.ground(s, paint, A.SIZE, lambda P: bare(P) | (eye.near(P) < 3) | (P[:, 1] < w['fine'])); 
     if 'groom' in w:   # every hair by itself in a picture of its own size, and the grain of the nose
         g = dict(w['groom']); n = g.pop('size'); base = pelt.ground(s, paint, n, lambda P: bare(P) | (eye.near(P) < 3) | (w['close'](P) if 'close' in w else False), 7); col, h, deep = pelt.groomed(s, paint, base, bare=lambda P: bare(P) | (eye.edge(P) < w.get('lash', .16)), length=g.pop('length', w['hair']), flow=w['flow'], **g)
@@ -205,7 +205,7 @@ def make(name, w, look=False):
     mat = material(name + 'Coat', col, nor); skin = mat.copy(); skin.name = name + 'Skin'; skin.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value = w['wet']; skin.node_tree.nodes['Principled BSDF'].inputs['Specular IOR Level'].default_value = .5; old = np.empty(len(me.polygons), int); me.polygons.foreach_get('material_index', old); names = [m.name if m else '' for m in me.materials]; me.calc_loop_triangles(); poly = np.empty(len(me.loop_triangles), int); me.loop_triangles.foreach_get('polygon_index', poly)
     lids = np.array([q.startswith('wet') for q in names] or [False])[old]; wets = np.zeros(len(me.polygons), bool); wets[poly[bare(mid) | mouth(mid, nn)]] = True; me.materials.clear(); me.materials.append(mat); me.materials.append(skin); me.polygons.foreach_set('material_index', (lids | wets).astype(int))
     H = w['hair'](mid); f, z, x = at(mid); ok = ~bare(mid) & ~mouth(mid, nn) & (eye.near(mid) > w['clear']) & (z > w['low']); ears = eared; on = w['where'](f, z, x, H); on['face'] = on['face'] & ~ears; on['trunk'] = ~on['face'] & ~on['leg'] & ~on['tail'] & ~ears; on['mane'] = on['mane'] & on['trunk']; on['into'] = ears & opens(mid, nn); on['back'] = ears & ~on['into']; on['cheek'] = on.get('cheek', on['face']) & ~ears; fur = w.get('furs', pelt.Fur)(name, *w['hairs'])
-    for n, part, wide, lift, more in [(*q[:4], dict(q[4])) for q in w['fur']]: (ok & on[part]).any() and fur.grow(s, n, more.pop('length', w['hair']), (ok & on[part]) * 1., paint, more.pop('flow', w['flow']), width=wide, lift=lift, sink=.0003 * u if part in ('into', 'back') else .0015, **more)
+    for n, part, wide, lift, more in [(*q[:4], dict(q[4])) for q in w['fur']]: (ok & on[part]).any() and fur.grow(s, n, more.pop('length', w['hair']), (ok & on[part]) * 1., paint if part in ('into', 'back') else (lambda P, N: paint(P, N, False)), more.pop('flow', w['flow']), width=wide, lift=lift, sink=.0003 * u if part in ('into', 'back') else .0015, **more)
     more = [fur.done()[0]]; ball = material(name + 'Eyes', pelt.iris(**w['iris']), rough=.04); ball.node_tree.nodes['Principled BSDF'].inputs['Specular IOR Level'].default_value = .5; bone = material(name + 'Teeth', (.50, .42, .29), rough=.35); claw = material(name + 'Claws', (.035, .03, .027), rough=.4)
     for side in (1, -1):
         o = eye.ball(side, ball); only(o, 'Head'); more.append(o)
@@ -214,10 +214,14 @@ def make(name, w, look=False):
         for a, b, r in w['claws']: more.append(spike(a, b, r, ('Toe' if a[0] > 0 else 'HToe') + ('_L' if side > 0 else '_R'), side, claw))
         for line in w.get('whiskers', []): more.append(tusk(line, w.get('whisker', .012), 'Head', side, bone, 3))
     if 'pull' in w: J = {k: tuple(float(q[0]) for q in w['pull'](*(np.array([c], float) for c in v), w['joints'])) for k, v in J.items()}
+    if 'extra' in w: more += w['extra']()
+    if 'frame' in w:   # on bones and clips that are there already
+        with bpy.context.temp_override(active_object=body, selected_objects=[body] + more, selected_editable_objects=[body] + more): bpy.ops.object.join()
+        [body.data.attributes.remove(body.data.attributes[q]) for q in ('share', 'ear', 'flat') if q in body.data.attributes]; return w['frame'](body)
     arm = rig(name, J)
     with bpy.context.temp_override(active_object=body, selected_objects=[body] + more, selected_editable_objects=[body] + more): bpy.ops.object.join()
     if 'pull' in w:
-        me = body.data; P = np.empty(len(me.vertices) * 3, np.float32); me.vertices.foreach_get('co', P); P = P.reshape(-1, 3).astype(float); f, z, x = w['pull'](*at(P), w['joints']); me.vertices.foreach_set('co', (np.stack([np.where(P[:, 0] < 0, -x, x), -f, z], 1) / 100).astype(np.float32).ravel()); me.update()
+        me = body.data; NL = np.empty(len(me.loops) * 3, np.float32); me.corner_normals.foreach_get('vector', NL); P = np.empty(len(me.vertices) * 3, np.float32); me.vertices.foreach_get('co', P); P = P.reshape(-1, 3).astype(float); f, z, x = w['pull'](*at(P), w['joints']); me.vertices.foreach_set('co', (np.stack([np.where(P[:, 0] < 0, -x, x), -f, z], 1) / 100).astype(np.float32).ravel()); me.update(); g = np.empty(len(me.polygons) * 3, np.float32); me.polygons.foreach_get('normal', g); many = np.empty(len(me.polygons), int); me.polygons.foreach_get('loop_total', many); me.normals_split_custom_set(pelt.facing(NL.reshape(-1, 3).astype(float), np.repeat(g.reshape(-1, 3), many, 0).astype(float)).tolist())   # the light on the hair stays as it was, and no leaf turns away from it
     body.name = body.data.name = 'SK_' + name; m = body.modifiers.new('Armature', 'ARMATURE'); m.object = arm; body.parent = arm; mv = Mover(arm, J); mv.low, mv.swing = w.get('looks', {}), w.get('swing', .006); w['moves'](mv); [body.data.attributes.remove(body.data.attributes[q]) for q in ('share', 'ear', 'flat') if q in body.data.attributes]
     if w.get('scale'):   # to the units the game knows this animal by
         k = w['scale']; arm.data.transform(Matrix.Scale(k, 4)); body.data.transform(Matrix.Scale(k, 4))

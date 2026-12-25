@@ -14,6 +14,8 @@ def pic(pics, part, kind):
     p.set_editor_property('srgb', kind == 'C')
     p.set_editor_property('compression_settings', {'C': u.TextureCompressionSettings.TC_DEFAULT, 'N': u.TextureCompressionSettings.TC_NORMALMAP, 'R': u.TextureCompressionSettings.TC_MASKS}[kind])
     if kind == 'N': p.set_editor_property('flip_green_channel', True)   # glTF has them for OpenGL
+    if part == 'opacity':   # as many strands from afar as close by: the smaller sizes of the picture keep its cut-out share
+        p.set_editor_property('do_scale_mips_for_alpha_coverage', True); p.set_editor_property('alpha_coverage_thresholds', u.Vector4(0, 0, 0, .4))
     p.set_editor_property('virtual_texture_streaming', False); eal.save_loaded_asset(p, False); return p
 
 def mother(name, pics, part, hair):   # hair: strands cut out by the picture's alpha, no other pictures

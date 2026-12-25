@@ -23,6 +23,7 @@
 #include "Misc/Paths.h"
 #include "Misc/ScopeExit.h"
 #include "Sound/SoundBase.h"
+#include "UObject/ObjectKey.h"
 #include "UObject/UObjectIterator.h"
 #define GX(A,E,T) Tr(TEXT(A),TEXT(E),TEXT(T))
 
@@ -33,6 +34,22 @@ static const TCHAR* GXVale=TEXT("Genesis_FirVale");
 // The island has hundreds of handfuls of plants: only the ones that reach this far are asked for theirs. Their boxes tell, height aside.
 static bool Close(const UInstancedStaticMeshComponent* T,FVector P,double Reach) {return FBox2D(FVector2D(T->Bounds.GetBox().Min),FVector2D(T->Bounds.GetBox().Max)).ComputeSquaredDistanceToPoint(FVector2D(P))<=Reach*Reach;}
 
+// The same, by where its plants stand and not by the box the engine keeps for it: that one can lag behind while a handful is put in order.
+// Plants shrink and come back but never move, so this is worked out once, and again when their number changes.
+static bool PatchNear(const UInstancedStaticMeshComponent* T,FVector P,double Reach)
+{
+	struct FGXPatch{int32 Count=-1;FBox2D Box{ForceInit};};
+	static TMap<TObjectKey<UInstancedStaticMeshComponent>,FGXPatch> Patches;
+	if (Patches.Num()>1200) for (auto It=Patches.CreateIterator();It;++It) if (!It.Key().ResolveObjectPtr()) It.RemoveCurrent();
+	auto& Patch=Patches.FindOrAdd(TObjectKey<UInstancedStaticMeshComponent>(T));
+	if (const int32 Count=T->GetInstanceCount();Patch.Count!=Count)
+	{
+		Patch.Count=Count;Patch.Box=FBox2D(ForceInit);
+		for (int32 I=0;I<Count;I++) if (FTransform X;T->GetInstanceTransform(I,X,true)) Patch.Box+=FVector2D(X.GetLocation());
+	}
+	return Patch.Box.bIsValid&&Patch.Box.ComputeSquaredDistanceToPoint(FVector2D(P))<=Reach*Reach;
+}
+
 // The painted young trees within Reach, counted one by one. Asked for a sphere, a handful that is being put in order again does not know of all
 // it has, and that is so each time one of them has been taken out: he walked through saplings that did not stir, and the axe went past them.
 static void Sprouts(const TArray<TWeakObjectPtr<UInstancedStaticMeshComponent>>& Of,FVector P,double Reach,TFunctionRef<void(UInstancedStaticMeshComponent*,int32,const FTransform&)> Do)
@@ -40,7 +57,7 @@ static void Sprouts(const TArray<TWeakObjectPtr<UInstancedStaticMeshComponent>>&
 	for (const auto& Weak:Of)
 	{
 		auto* T=Weak.Get();
-		if (!T||!Close(T,P,Reach)||!T->GetStaticMesh()||!WWYoung(T->GetStaticMesh()->GetPathName())) continue;
+		if (!T||!T->GetStaticMesh()||!WWYoung(T->GetStaticMesh()->GetPathName())||!PatchNear(T,P,Reach)) continue;
 		for (int32 I=0;I<T->GetInstanceCount();I++) if (FTransform X;T->GetInstanceTransform(I,X,true)&&FVector::DistSquared2D(X.GetLocation(),P)<Reach*Reach) Do(T,I,X);
 	}
 }

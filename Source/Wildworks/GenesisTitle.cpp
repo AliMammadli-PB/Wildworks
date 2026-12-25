@@ -197,6 +197,7 @@ void UGenesisSession::DrawTitle(AWWHUD& H, float W, float K)
 		if (SaveLost) P.Write(GX("Saxlanmış oyunlardan biri açılmır: faylı zədələnib", "One of the saved games cannot be opened: its file is damaged", "Kayıtlı oyunlardan biri açılmıyor: dosyası bozulmuş"), 98, 956, 19, Red);
 		else if (Kept.ContainsByPredicate([](const FGXKept& G) { return G.bNewer; })) P.Write(GX("Saxlanmış oyunlardan biri daha yeni versiyanındır, burada açılmır", "One of the saved games is from a newer version and cannot be opened here", "Kayıtlı oyunlardan biri daha yeni bir sürümden, burada açılmıyor"), 98, 956, 19, Copper);
 		P.Write(Version, W - 64, 1026, 18, Smoky, nullptr, 2);
+		P.Write(TEXT("NVIDIA DLSS © NVIDIA Corporation"), W - 64, 1050, 14, Smoky, nullptr, 2); // its licence wants to be named where the game names itself
 		Told();
 		DrawTaps(P, 96, { { TEXT("Up|Down"), GX("Seç", "Select", "Seç"), 0 }, { TEXT("Enter"), GX("Təsdiq", "Confirm", "Onayla"), 9 } });
 		return;

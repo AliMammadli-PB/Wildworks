@@ -161,6 +161,7 @@ public:
 	float EdgeAt=0, BiteAt=0; // how far through the blow the edge was last frame, and where it bit
 	int32 SwingId=0; // every swing has its own number: one swing, one bite
 	float Pull=0, Queued=0;
+	bool bHoldSpent=false,bWasWindow=false; // the button that is down was pressed in a window, or he has eaten since: it strikes again only after it was let go
 	bool bStruck=false, bSwished=false;
 	FName Swung;
 	TWeakObjectPtr<const AActor> Barred; // what else the edge met in this swing
@@ -320,6 +321,7 @@ public:
 	void Eat(FName What=NAME_None,int32 Most=1); // none: the best thing in the pack
 	void EatChosen();            // the thing chosen in the craft window
 	void EatTick(float Dt);
+	bool MouthFull() const;      // he eats, and no beast is near: a click strikes nothing
 	bool PoseMeal(FTransform& Hand,class UStaticMeshComponent* Shown); // where the left hand is while it eats, and the food in it
 	FGXUnit* FireHere() const;   // the nearest campfire within reach
 	FString Dishes(const FGXUnit& U) const; // what lies ready on a campfire, for the line on the screen

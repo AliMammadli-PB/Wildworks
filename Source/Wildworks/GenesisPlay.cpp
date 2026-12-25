@@ -713,6 +713,7 @@ void UGenesisSession::Command(int32 Key)
 	if(Key==1)Interact();
 	if(Key==2){Undoing=.001f;UndoUnit=Unit;UndoLink=Link;UndoPlot=Plot;} // a tap took down a full chest: it has to be held
 	if(Key==19)CycleTool();
+	if(Key==20&&MouthFull())return;
 	if(Key==20)
 	{
 		if(S->Sites.IsValidIndex(Plot)) // a click on a plan puts in all he carries for it
@@ -1281,7 +1282,11 @@ void UGenesisSession::Tick(float Dt)
 	// survives a menu, the pack, building or a change of tool.
 	if(Queued>0)Queued-=Dt;
 	if(IsModal()||C->bMenu||C->bPack||C->bBuild||Frozen()||S->Held!=Swung)Queued=0; // a click meant for another tool or another moment is forgotten
-	if(Action<=0&&!S->Held.IsNone()&&(Queued>0||HoldUse)&&!bMap&&!bNote&&!IsModal()&&!C->bMenu&&!C->bPack&&!C->bBuild&&!Frozen()){Queued=0;Command(20);}
+	const bool bWindow=IsModal()||C->bMenu||C->bPack;
+	if(!HoldUse)bHoldSpent=false;
+	else if(bWindow||bWasWindow||bEating)bHoldSpent=true; // "Eat" is clicked, the pack closes, and the button is still down: that was no blow
+	bWasWindow=bWindow;
+	if(Action<=0&&!S->Held.IsNone()&&(Queued>0||(HoldUse&&!bHoldSpent))&&!bMap&&!bNote&&!IsModal()&&!C->bMenu&&!C->bPack&&!C->bBuild&&!Frozen()){Queued=0;Command(20);}
 	if((SinceSave+=Dt)>45.f && !NoSave)Save();
 	if(ShowFPS)
 	{

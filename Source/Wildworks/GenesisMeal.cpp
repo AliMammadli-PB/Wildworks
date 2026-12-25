@@ -4,6 +4,7 @@
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/StaticMeshActor.h"
+#include "WWAnimal.h"
 #include "WWCharacter.h"
 #include "WWInventoryComponent.h"
 #define GX(A,E,T) Tr(TEXT(A),TEXT(E),TEXT(T))
@@ -13,7 +14,7 @@
 // and nobody who is busy building has to eat more than once in three quarters of an hour.
 static constexpr float GXHotMeal=480;
 // The bites, in seconds after the food came up, and how long all of it takes.
-static constexpr float GXBiteAt[]={.75f,1.4f,2.05f},GXMealLong=2.75f;
+static constexpr float GXBiteAt[]={.4f,1.05f,1.7f},GXMealLong=2.4f; // the first at once: who has clicked waits for it
 static bool GXRoasted(FName K){return K=="Roast"||K=="FishRoast";}
 static bool GXCharred(FName K){return K=="Burnt"||K=="FishBurnt";}
 
@@ -70,6 +71,11 @@ void UGenesisSession::EatChosen()
 	Selected=-1;
 	if (C->bPack) Command(16); // the window closes: one sees oneself eat
 }
+// With food in the hand nobody strikes, unless something that bites stands near: then the meal is dropped for the blow.
+bool UGenesisSession::MouthFull() const
+{
+	return bEating&&!Beasts.ContainsByPredicate([&](const auto& B){return B.IsValid()&&!B->bDead&&(B->Kind==EWWAnimal::Wolf||B->Kind==EWWAnimal::Boar||B->Kind==EWWAnimal::Stag)&&FVector::DistSquared(B->GetActorLocation(),C->GetActorLocation())<1200.*1200;});
+}
 // ---- in the hand. It comes up from below, goes to the mouth three times, and what is left is dropped. The food has done its
 // work already when this begins, so nothing is lost if a blow, a fall into the water or a menu breaks it off.
 void UGenesisSession::EatTick(float Dt)
@@ -82,7 +88,7 @@ void UGenesisSession::EatTick(float Dt)
 		{
 			const float Was=EatFor;
 			EatFor+=Dt;
-			for (float At1:GXBiteAt) if (Was<At1&&EatFor>=At1) Clatter(TEXT("eat"),3,TEXT("pickup"),3,C->Camera->GetComponentLocation()-FVector(0,0,12),.6f,1.f,false);
+			for (float At1:GXBiteAt) if (Was<At1&&EatFor>=At1) Clatter(TEXT("eat"),3,TEXT("pickup"),3,C->Camera->GetComponentLocation()-FVector(0,0,12),.95f,1.f,false);
 			if (EatFor>=GXMealLong) bEating=false;
 		}
 	}
@@ -101,7 +107,7 @@ bool UGenesisSession::PoseMeal(FTransform& Hand,UStaticMeshComponent* Shown)
 		if (Off<1) Bite1=FMath::Max(Bite1,FMath::SmoothStep(0.f,1.f,1-Off));
 		if (EatFor>=At1) Bitten1++;
 	}
-	const float Below=1-FMath::SmoothStep(0.f,.4f,EatFor)+FMath::SmoothStep(GXMealLong-.4f,GXMealLong-.05f,EatFor);
+	const float Below=1-FMath::SmoothStep(0.f,.25f,EatFor)+FMath::SmoothStep(GXMealLong-.4f,GXMealLong-.05f,EatFor);
 	const bool bStick=M->Grip>10;
 	const FVector Rest1=bStick?FVector(34,-15,-20):FVector(31,-11,-15),Lips=bStick?FVector(27,-13,-28):FVector(20,-5,-17);
 	const FVector P1=FMath::Lerp(Rest1,Lips,double(Bite1))-FVector(0,0,34*Below)+FVector(0,-C->Sway.X*.4,C->Sway.Y*.4);

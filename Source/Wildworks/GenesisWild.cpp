@@ -1099,6 +1099,13 @@ void UGenesisSession::WildTest()
 	S->Food=10;S->Strong=0;C->Inventory->SetStacks({{"Meat",1},{"Burnt",1}});C->Health=60;Eat();
 	Expect(S->Food==25&&C->Health==60&&S->Strong==0&&C->Inventory->CountOf("Meat")==1,TEXT("burnt meat fills a little, before raw meat, and gives no strength"));
 	S->Food=10;C->Inventory->SetStacks({{"Meat",3}});Eat("Meat",3);Expect(C->Inventory->CountOf("Meat")==2,TEXT("raw meat one at a time"));
+	if (!IsModal()&&!C->bPack&&Action<=0)
+	{
+		S->Food=10;C->Inventory->SetStacks({{"Berry",1}});Eat("Berry");
+		if (MouthFull()) {Command(20);Expect(bEating&&Action<=0,TEXT("a click does not strike while he eats"));}
+		for (int32 I=0;I<60&&bEating;I++) EatTick(.05f);
+		Expect(!bEating&&C->Inventory->CountOf("Berry")==0,TEXT("the meal comes to its end"));
+	}
 	{
 		// The button in the pack puts raw meat on a fire that stands near, with the wood it takes.
 		const auto Made0=S->Made;const float Time0=S->Time;

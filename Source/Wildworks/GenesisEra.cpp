@@ -126,6 +126,7 @@ void UGenesisSession::Discover()
 	EraShow=9;Craft=0;
 	C->Sound(C->UiSelect,1.f);C->Sound(C->ForgeSounds,.9f);
 	UE_LOG(LogTemp,Display,TEXT("GENESIS era %d"),S->Era);
+	Jot(FString::Printf(TEXT("era,%d"),S->Era+1));
 	Save();
 }
 void UGenesisSession::Cycle()

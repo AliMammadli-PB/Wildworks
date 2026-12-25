@@ -263,12 +263,13 @@ bool UGenesisSession::Save(bool Wait,const TCHAR* Aside,int32 To)
 			Feedback(Tr(TEXT("Yaddaş xətası"),TEXT("Save failed"),TEXT("Kayıt hatası")));
 			return false;
 		}
+	if (Wait||*Aside||!Good) WWNote(TEXT("saved%s: place %d, %d kB, the one before it %s"),*Aside?TEXT(" aside"):TEXT(""),To,Out.Num()/1024,Good?TEXT("is written"):TEXT("COULD NOT BE WRITTEN"));
 	GXWriting=Async(EAsyncExecution::ThreadPool,[Out=MoveTemp(Out),File=SlotFile(Slot,To)+Aside]()
 	{
 		return WriteSave(File,Out);
 	});
 	if (Wait) Good&=GXWritten();
-	if (!Good) Feedback(Tr(TEXT("Yaddaş xətası"),TEXT("Save failed"),TEXT("Kayıt hatası")));
+	if (!Good) {WWNote(TEXT("SAVING FAILED"));Feedback(Tr(TEXT("Yaddaş xətası"),TEXT("Save failed"),TEXT("Kayıt hatası")));}
 	if (!*Aside&&To==SlotNo) SinceSave=0;
 	return Good;
 }
@@ -441,6 +442,7 @@ void UGenesisSession::Begin(AWWCharacter* Owner)
 	if (int32 Tale=0;FParse::Value(Cmd,TEXT("gxtale="),Tale)) Speak(Tale); // dev: that radio message at once
 	bReady=true;
 	PipelineStateCache::PrecachePSOsBoostToHighestPriority(!Title); // until the loading picture goes (GenesisReady.cpp)
+	WWDiary::Where=[Me=TWeakObjectPtr<UGenesisSession>(this)] {const auto* G=Me.Get();return G&&IsValid(G->C)?G->Whereabouts():FString();};
 	WWNote(TEXT("%s: era %d, %d buildings, %d links"),Title?TEXT("the title"):bGuest?TEXT("a friend's world"):bResumed?TEXT("a saved world"):TEXT("a new world"),S->Era,S->Units.Num(),S->Links.Num());
 	UE_LOG(LogTemp,Display,TEXT("GENESIS ready. %d definitions, %d collectibles, %d buildings"),Book->Entries.Num(),Items.Num(),Bodies.Num());
 }

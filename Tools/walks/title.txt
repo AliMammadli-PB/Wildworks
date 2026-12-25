@@ -1,0 +1,7 @@
+# A minute on the title. -wwpreset=4 shows it at the highest quality without saving that.
+# Wildworks -genesis -saveddirsuffix=<name> -wwlang=1 -RenderOffscreen -resx=1920 -resy=1080 -wwpreset=4 -gxhandfile=<this file>
+title
+say
+wait 60
+say
+quit

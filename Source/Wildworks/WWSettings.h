@@ -81,6 +81,7 @@ public:
 	float PoolShare = 1.f; // of the textures' room in the card's memory, less where that has run over
 	/** The step it had to stay at for minutes on end: the next start begins there and tries to go up again. -1: none. */
 	UPROPERTY(config) int32 Measured = -1;
+	void Told(); // to the diary: all of them once, then what was changed
 	void Chose(); // the player has set something himself: it is drawn as he set it
 	virtual void SaveSettings() override; // the engine writes down what is set, not what was chosen: never the coarser step
 private:

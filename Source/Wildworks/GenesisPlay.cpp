@@ -600,6 +600,9 @@ void UGenesisSession::Option(int32 N)
 void UGenesisSession::Command(int32 Key)
 {
 	if(!bReady)return;
+	static const TCHAR* Names[]={TEXT("?"),TEXT("Take"),TEXT("Undo"),TEXT("Page"),TEXT("Suit"),TEXT("Drop"),TEXT("Pocket"),TEXT("Weather"),TEXT("Hour"),TEXT("Enter"),TEXT("right button"),TEXT("up"),TEXT("down"),TEXT("Save"),TEXT("Rate"),TEXT("Escape"),
+		TEXT("Pack"),TEXT("Build"),TEXT("Turn"),TEXT("Tool"),TEXT("Strike"),TEXT("Lamp"),TEXT("Ledger"),TEXT("Eat"),TEXT("Copy"),TEXT("Map"),TEXT("Photo"),TEXT("There"),TEXT("28"),TEXT("29"),TEXT("left")};
+	WWDiary::Did(Names[Key>0&&Key<int32(UE_ARRAY_COUNT(Names))?Key:0]);
 	if (bFilm) return; // it has its own way out: any key, held
 	if (bOpens) return;
 	if (ChessKey(Key)) return;

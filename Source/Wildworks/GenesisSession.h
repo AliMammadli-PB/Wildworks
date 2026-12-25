@@ -160,6 +160,11 @@ public:
 	FRotator ReadyView=FRotator::ZeroRotator;
 	bool Ready(float Dt);
 	bool BarFull(double Now1);
+	bool Weighs(double Took); // what of the picture a slow card is slow at
+	int32 WeighAt=-1, WeighFrame=0;
+	float WeighWas=0;
+	double WeighSum=0;
+	FString WeighTold;
 	void ReadyLook(struct FMinimalViewInfo& Out) const;
 	bool bOpens=false; // the program has just begun: the title itself waits behind the loading picture
 	void Opening();
@@ -1440,6 +1445,7 @@ public:
 	UPROPERTY() TObjectPtr<class UPointLightComponent> MateLamp;
 	TSharedPtr<FGXMate> MateRig;
 	void MateTick(float Dt);
+	FString Whereabouts() const;
 	void Feedback(const FString& Text) { Toast=Text; ToastTime=3.f; ToastSum.Reset(); }
 	FString WhyNot(const FGenesisDef& D) const; // in words: what keeps it from being made here and now
 	bool CanMake(const FGenesisDef& D,bool Charge=false);

@@ -208,7 +208,7 @@ void UWWUserSettings::Calm(TFunction<void()> Do)
 bool UWWUserSettings::UseHz()
 {
 #if PLATFORM_WINDOWS
-	static const bool bNever = GIsEditor || FApp::IsUnattended() || FParse::Param(FCommandLine::Get(), TEXT("RenderOffscreen")) || FParse::Param(FCommandLine::Get(), TEXT("wwnohz")); // a run nobody looks at leaves the screen alone
+	static const bool bNever = GIsEditor || FApp::IsUnattended(), bOnlySays = FParse::Param(FCommandLine::Get(), TEXT("RenderOffscreen")) || FParse::Param(FCommandLine::Get(), TEXT("wwnohz")); // a run nobody looks at leaves the screen alone
 	if (bNever || bScreenLeft) return true;
 	const FString Screen = GameScreen();
 	if (!HzScreen.IsEmpty() && HzScreen != Screen) GiveHzBack(); // moved to another screen
@@ -222,6 +222,22 @@ bool UWWUserSettings::UseHz()
 		const FIntVector* Best = Wide > 0 ? Has(Wide, High) : nullptr; // another screen may not have that size
 		if (!Best) Best = Has(Want.X, Want.Y);
 		if (Best) Want = Hz > 0 && All.Contains(FIntVector(Best->X, Best->Y, Hz)) ? FIntVector(Best->X, Best->Y, Hz) : *Best;
+		static FString Told;
+		if (Told != Screen)
+		{
+			Told = Screen;
+			FString Has1;
+			for (int32 I = 0; I < All.Num(); ++I) Has1 += (I && All[I].X == All[I - 1].X && All[I].Y == All[I - 1].Y) ? FString::Printf(TEXT("/%d"), All[I].Z) : FString::Printf(TEXT(" %dx%d@%d"), All[I].X, All[I].Y, All[I].Z);
+			WWNote(TEXT("WW screen: Windows has it at %dx%d@%d; it can%s"), Own.dmPelsWidth, Own.dmPelsHeight, Own.dmDisplayFrequency, *Has1);
+		}
+	}
+	if (bOnlySays)
+	{
+		DEVMODEW Mode = Now;
+		Mode.dmPelsWidth = Want.X; Mode.dmPelsHeight = Want.Y; Mode.dmDisplayFrequency = Want.Z;
+		Mode.dmFields = DM_PELSWIDTH | DM_PELSHEIGHT | DM_BITSPERPEL | DM_DISPLAYFREQUENCY;
+		WWNote(TEXT("WW screen: a run without a window changes nothing; with one it would ask for %dx%d@%d, and the screen would %s"), Want.X, Want.Y, Want.Z, ::ChangeDisplaySettingsExW(*Screen, &Mode, nullptr, CDS_TEST, nullptr) == DISP_CHANGE_SUCCESSFUL ? TEXT("take it") : TEXT("REFUSE it"));
+		return true;
 	}
 	HzNow = 0;
 	const FIntVector Was(Now.dmPelsWidth, Now.dmPelsHeight, Now.dmDisplayFrequency);
@@ -347,6 +363,34 @@ void UWWUserSettings::Lean(bool bOn)
 	const int32 Mine = Eased < 0 ? GetGlobalIlluminationQuality() : FMath::Min(GetGlobalIlluminationQuality(), Eased), Want = bOn ? FMath::Min(Mine, 2) : Mine;
 	if (auto* Light = IConsoleManager::Get().FindConsoleVariable(TEXT("sg.GlobalIlluminationQuality")); Light && Light->GetInt() != Want) Light->SetWithCurrentPriority(Want);
 }
+using FGroupOf = int32 (UGameUserSettings::*)() const;
+void UWWUserSettings::Told()
+{
+	// The diary has them all once and then every one that is changed; no words, for those are names and addresses.
+	static TMap<FName, FString> Were;
+	const bool bFirst = Were.IsEmpty();
+	FString Changed;
+	for (TFieldIterator<FProperty> One(GetClass()); One; ++One)
+	{
+		if (!One->HasAnyPropertyFlags(CPF_Config) || !(One->IsA<FNumericProperty>() || One->IsA<FBoolProperty>())) continue;
+		FString Is;
+		One->ExportTextItem_InContainer(Is, this, nullptr, nullptr, PPF_None);
+		FString& Was = Were.FindOrAdd(One->GetFName());
+		if (Was != Is) Changed += bFirst ? FString::Printf(TEXT(" %s %s"), *One->GetName(), *Is) : FString::Printf(TEXT(" %s %s, was %s;"), *One->GetName(), *Is, *Was);
+		Was = Is;
+	}
+	for (int32 I = 0; I < 10; ++I) // the quality groups are no properties
+	{
+		static const FGroupOf Of[] = { &UGameUserSettings::GetViewDistanceQuality, &UGameUserSettings::GetShadowQuality, &UGameUserSettings::GetGlobalIlluminationQuality, &UGameUserSettings::GetReflectionQuality, &UGameUserSettings::GetAntiAliasingQuality,
+			&UGameUserSettings::GetTextureQuality, &UGameUserSettings::GetVisualEffectQuality, &UGameUserSettings::GetPostProcessingQuality, &UGameUserSettings::GetFoliageQuality, &UGameUserSettings::GetShadingQuality };
+		static const TCHAR* Called[] = { TEXT("distance"), TEXT("shadows"), TEXT("light"), TEXT("mirrors"), TEXT("edges"), TEXT("textures"), TEXT("effects"), TEXT("last touches"), TEXT("plants"), TEXT("shading") };
+		const FString Is = FString::FromInt((this->*Of[I])());
+		FString& Was = Were.FindOrAdd(Called[I]);
+		if (Was != Is) Changed += bFirst ? FString::Printf(TEXT(" %s %s"), Called[I], *Is) : FString::Printf(TEXT(" %s %s, was %s;"), Called[I], *Is, *Was);
+		Was = Is;
+	}
+	if (!Changed.IsEmpty()) WWNote(TEXT("WW settings%s:%s"), bFirst ? TEXT("") : TEXT(" changed"), *Changed);
+}
 void UWWUserSettings::SaveSettings()
 {
 	const bool bWas = bLean;
@@ -354,6 +398,7 @@ void UWWUserSettings::SaveSettings()
 	if (Held >= 0) Ease(-1);
 	if (bWas) Lean(false);
 	Super::SaveSettings();
+	Told();
 	if (Held >= 0) Ease(Held);
 	if (bWas) Lean(true);
 }
@@ -778,6 +823,7 @@ void UWWUserSettings::Startup()
 		if (auto* SP = IConsoleManager::Get().FindConsoleVariable(TEXT("r.ScreenPercentage")); SP && Mode) SP->Set(AdaptiveScale = DLSSShare[Mode], ECVF_SetByGameSetting);
 	}
 	WWNote(TEXT("WW picture: %s"), *WWPicture());
+	Told();
 	Loud();
 }
 

@@ -5,6 +5,7 @@
 #include "WWCharacter.h"
 #include "WWDiary.h"
 #include "WWSettings.h"
+#include "WWVersion.h"
 #include "Engine/Engine.h"
 #include "Engine/GameViewportClient.h"
 #include "GameFramework/PlayerController.h"
@@ -16,6 +17,7 @@
 #include "LandscapeSubsystem.h"
 #include "PipelineStateCache.h"
 #include "WorldPartition/WorldPartitionSubsystem.h"
+#include "Misc/ConfigCacheIni.h"
 #include "UObject/UObjectGlobals.h"
 #include "UObject/UObjectIterator.h"
 
@@ -104,6 +106,45 @@ void UGenesisSession::TitleRests()
 		Feedback(Tr(TEXT("Qrafika videokartına uyğunlaşdırıldı. İstəsən, Ayarlar, Qrafika-dan dəyiş"),TEXT("The graphics now fit your card. You can change them in Settings, Graphics"),TEXT("Grafik ekran kartına uyarlandı. İstersen Ayarlar, Grafik'ten değiştir")));
 		ToastTime=15;
 	}
+	static bool bTold=false;
+	if (Title==1&&!bOpens&&!bTold&&ToastTime<=0)
+	{
+		bTold=true;
+		if (WWDiary::Cut())
+		{
+			Feedback(Tr(TEXT("Keçən dəfə oyun yarımçıq bağlandı. Problemi bildirsən, oyunun qeydləri də göndərilir"),TEXT("Last time the game did not close by itself. If you report the problem, the game's notes are sent with it"),TEXT("Geçen sefer oyun yarıda kapandı. Sorunu bildirirsen oyunun kayıtları da gönderilir")));
+			ToastTime=12;
+		}
+	}
+}
+
+// A computer on which the picture crawls tells in its diary what takes the time: behind the loading picture each part of it is made coarse for some frames, one after the other, and the frames are
+// timed. Once for each version. True while it goes on.
+bool UGenesisSession::Weighs(double Took)
+{
+	static const TCHAR* Parts[]={TEXT("nothing"),TEXT("r.ScreenPercentage"),TEXT("sg.ShadowQuality"),TEXT("sg.GlobalIlluminationQuality"),TEXT("sg.ReflectionQuality"),TEXT("sg.ShadingQuality"),TEXT("sg.EffectsQuality"),TEXT("sg.PostProcessQuality"),TEXT("sg.ViewDistanceQuality")};
+	constexpr int32 Settle=5,Count=5,Most=UE_ARRAY_COUNT(Parts);
+	if (WeighAt>=Most) return false;
+	if (WeighAt<0)
+	{
+		FString Had;
+		if (GConfig) GConfig->GetString(TEXT("Wildworks"),TEXT("Weighed"),Had,GGameUserSettingsIni);
+		if (Had==WW_VERSION) {WeighAt=Most;return false;}
+		if (GConfig) {GConfig->SetString(TEXT("Wildworks"),TEXT("Weighed"),WW_VERSION,GGameUserSettingsIni);GConfig->Flush(false,GGameUserSettingsIni);}
+		WeighAt=WeighFrame=0;WeighSum=0;WeighTold.Reset();
+	}
+	auto* Part=IConsoleManager::Get().FindConsoleVariable(Parts[WeighAt]);
+	if (WeighFrame==0&&Part) {WeighWas=Part->GetFloat();Part->SetWithCurrentPriority(WeighAt==1?FMath::Max(25.f,WeighWas*.5f):0.f);}
+	if (++WeighFrame>Settle) WeighSum+=Took;
+	if (WeighFrame<Settle+Count) return true;
+	if (Part) Part->SetWithCurrentPriority(WeighWas);
+	WeighTold+=FString::Printf(TEXT("%s %s %.0f ms"),WeighAt?TEXT(","):TEXT(""),WeighAt==0?TEXT("as it is"):WeighAt==1?TEXT("half the pixels"):*FString(Parts[WeighAt]).Mid(3).Replace(TEXT("Quality"),TEXT(" lowest")),WeighSum/Count*1000);
+	WeighFrame=0;WeighSum=0;
+	if (++WeighAt<Most) return true;
+	double Used=0,May=0,Beside=0;
+	WWDiary::CardMemory(Used,May,Beside);
+	WWNote(TEXT("WHAT TAKES THE TIME, a frame with:%s | the card's memory %.0f of %.0f MB, %.0f beside it | %s"),*WeighTold,Used,May,Beside,*WWPicture());
+	return false;
 }
 
 // The bar is seen to reach its end before the picture goes.
@@ -171,6 +212,7 @@ bool UGenesisSession::Ready(float Dt)
 	ReadyCalm=bEven?ReadyCalm+1:0;
 	// Where the picture crawls though nothing is on the way, it is made simpler here already, not under the player's hands.
 	ReadySlow=!Late&&ReadyMean>.09?ReadySlow+1:0;
+	if ((ReadySlow>=20||WeighFrame>0)&&Weighs(Took)) return false;
 	if (ReadySlow>=20&&UWWUserSettings::Get()->Simpler())
 	{
 		WWNote(TEXT("the picture crawls, %.0f ms a frame: it is made simpler and looked at anew"),ReadyMean*1000);

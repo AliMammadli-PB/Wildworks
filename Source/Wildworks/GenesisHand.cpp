@@ -5,10 +5,14 @@
 //   face 90 -5        turn the mouse until the view looks there (yaw, pitch)      turn 30 0     the same, from where it looks now
 //   go 12.5 -40 [30]  walk there with W (metres), at most so many seconds; stops where it no longer gets on
 //   at 960 540        lay the pointer there, in a picture 1080 high                click 960 540 [RMB]       drag 400 300 700 300 [0.5]
+//   world / title     wait until the loading picture is gone and he stands in the world, or on the title
 //   wheel -1          wait 5          shot name  (Saved/Hand/name.png)             say (where he stands)     quit
+// -gxhandfile=<file> takes all the orders from that file instead and plays them in one go, the way a person would: the game never stands still between them,
+// so its frames can be read in the diary (Tools/walks has such files). A file without quit at its end leaves the game running.
 // Keys by the engine's names (W, E, One, SpaceBar, LeftControl, Escape, Tab) or LMB, RMB, or @Take for the key that action is on.
 #include "GenesisSession.h"
 #include "WWCharacter.h"
+#include "WWDiary.h"
 #include "WWSettings.h"
 #include "Containers/Ticker.h"
 #include "Engine/Engine.h"
@@ -25,12 +29,12 @@ struct FGXHand
 {
 	TArray<FString> Orders,Words; // all that were read; the words of the one in hand
 	int32 Next=0,Frame=0;         // the next order; frames since the one in hand began
-	bool bBusy=false;
+	bool bBusy=false,bWhole=false; // all of them are there already
 	float Clock=0,Since=0;        // seconds in it; seconds without getting on
 	FVector2D Pointer=FVector2D(960,540); // in a picture 1080 high
 	FRotator Goal=FRotator::ZeroRotator,Before=FRotator::ZeroRotator;
 	FVector2D Pushed=FVector2D::ZeroVector;
-	double PerDegree=5,Best=0;    // counts of the mouse for a degree, learned from the turn before
+	double PerDegree=5,Best=0,Asked=0;    // counts of the mouse for a degree, learned from the turn before
 
 	static FString Folder() {return FPaths::ProjectSavedDir()/TEXT("Hand");}
 	static APlayerController* Player()
@@ -67,6 +71,7 @@ struct FGXHand
 	}
 	void Read()
 	{
+		if (bWhole) return;
 		FString All;
 		const FString File=Folder()/TEXT("in.txt");
 		if (!IFileManager::Get().FileExists(*File)||!FFileHelper::LoadFileToString(All,*File)) return;
@@ -96,10 +101,18 @@ struct FGXHand
 		const auto* C=Cast<AWWCharacter>(PC->GetPawn());
 		if (Order==TEXT("wait")) return Clock>=Number(1,1);
 		if (Order==TEXT("say")) return true;
+		if (Order==TEXT("world")||Order==TEXT("title")) // until the loading picture is gone and he stands there; seven minutes at most
+		{
+			const auto* G=C?C->Genesis.Get():nullptr;
+			if (G&&G->bReady&&!G->bGetsReady&&!G->bOpens&&(G->Title!=0)==(Order==TEXT("title"))) return true;
+			if (FPlatformTime::Seconds()-Asked<420) return false;
+			What+=TEXT(" ?? it never came");
+			return true;
+		}
 		if (Order==TEXT("quit")) {if (Frame==2) FPlatformMisc::RequestExit(false);return Frame>2;}
 		if (Order==TEXT("shot"))
 		{
-			if (Frame==1) FScreenshotRequest::RequestScreenshot(Folder()/(Word(1)+TEXT(".png")),true,false);
+			if (Frame==1) FScreenshotRequest::RequestScreenshot(Folder()/(FPaths::MakeValidFileName(Word(1))+TEXT(".png")),true,false);
 			return Frame>5;
 		}
 		if (Order==TEXT("tap")||Order==TEXT("hold")||Order==TEXT("down")||Order==TEXT("up"))
@@ -174,9 +187,10 @@ struct FGXHand
 		if (!bBusy)
 		{
 			// Nothing to do: the whole game stands still here, on the thread it runs on, until the file grows.
-			for (Read();!Orders.IsValidIndex(Next);Read()) {if (IsEngineExitRequested()) return false;FThreadHeartBeat::Get().HeartBeat();FPlatformProcess::Sleep(.05f);}
+			if (bWhole&&!Orders.IsValidIndex(Next)) return false;
+			for (Read();!Orders.IsValidIndex(Next);Read()) {WWDiary::Rest();if (IsEngineExitRequested()) return false;FThreadHeartBeat::Get().HeartBeat();FPlatformProcess::Sleep(.05f);}
 			Orders[Next].ParseIntoArrayWS(Words);
-			bBusy=true;Frame=0;Clock=Since=0;Dt=0;
+			bBusy=true;Asked=FPlatformTime::Seconds();Frame=0;Clock=Since=0;Dt=0;
 		}
 		Dt=FMath::Min(Dt,.1f);Clock+=Dt;Since+=Dt;++Frame;
 		FString What=Orders.IsValidIndex(Next)?Orders[Next]:FString();
@@ -192,8 +206,15 @@ static FGXHand* GXHand=nullptr;
 void WWHand()
 {
 #if !UE_BUILD_SHIPPING
-	if (GXHand||!FParse::Param(FCommandLine::Get(),TEXT("gxhand"))) return;
+	FString Whole;
+	const bool bWhole=FParse::Value(FCommandLine::Get(),TEXT("gxhandfile="),Whole);
+	if (GXHand||(!bWhole&&!FParse::Param(FCommandLine::Get(),TEXT("gxhand")))) return;
 	GXHand=new FGXHand;
+	if (bWhole)
+	{
+		GXHand->bWhole=true;
+		if (!FFileHelper::LoadFileToStringArray(GXHand->Orders,*Whole)) UE_LOG(LogTemp,Error,TEXT("GENESIS hand cannot read %s"),*Whole);
+	}
 	IFileManager::Get().MakeDirectory(*FGXHand::Folder(),true);
 	IFileManager::Get().Delete(*(FGXHand::Folder()/TEXT("in.txt"))); // the orders of the run before
 	IFileManager::Get().Delete(*(FGXHand::Folder()/TEXT("out.txt")));

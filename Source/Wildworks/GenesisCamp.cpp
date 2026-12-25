@@ -93,6 +93,7 @@ void UGenesisSession::Furnish(const FGXUnit& U,FGXVisual& V)
 	auto* Flame=NewObject<UStaticMeshComponent>(A);
 	Flame->SetMobility(EComponentMobility::Movable);
 	Flame->SetStaticMesh(Model("Flame"));
+	if(auto* Fiery=Flame->CreateDynamicMaterialInstance(0))Fiery->SetScalarParameterValue("Seed",FMath::Frac(U.Id*.37f)*40); // no two fires in step
 	Flame->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	Flame->SetCastShadow(false);
 	Flame->SetupAttachment(Root);

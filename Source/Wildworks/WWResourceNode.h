@@ -10,6 +10,7 @@ namespace UE::Geometry { class FDynamicMesh3; }
 
 /** Soft balls of dust. With Rise (cm a second) it is smoke: it goes up from a chimney and lasts longer. */
 void WWPuff(AActor* Owner, FVector At, FLinearColor Color, float Size, int32 Count, float Rise = 0.f);
+void WWSplash(AActor* Whose, FVector At, int32 Drops, float Size); // thrown water, At on its surface
 
 /** What a thing is made of where it falls: wood and flesh are dull, and the engine's own surface throws a trunk back like a rubber ball. */
 class UPhysicalMaterial* WWDull(UObject* Of, float Friction, float Bounce);

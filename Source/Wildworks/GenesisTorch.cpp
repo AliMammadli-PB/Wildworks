@@ -177,7 +177,7 @@ void UGenesisSession::DressTorch(const FGXUnit& U,FGXVisual& V)
 	L->SetIntensityUnits(ELightUnits::Candelas);
 	L->SetIntensity(Its.Candela);
 	L->SetAttenuationRadius(Its.Reach);
-	L->SetLightColor(U.Kind=="Torch"?FLinearColor(1,.5f,.19f):FLinearColor(1,.58f,.25f));
+	L->SetLightColor(U.Kind=="Torch"?FLinearColor(1,.6f,.3f):FLinearColor(1,.7f,.43f)); // about 2500 and 3000 K: redder ones paint a room of wood in one colour
 	L->SetSourceRadius(U.Kind=="Torch"?5:2);
 	L->SetCastShadows(false); // the nearest ones get theirs in Shades
 	L->RegisterComponent();
@@ -225,7 +225,7 @@ void UGenesisSession::HouseLamp(UStaticMeshComponent* Lamp,FName Its)
 	L->SetIntensityUnits(ELightUnits::Candelas);
 	L->SetIntensity(WWTorch::Hung1.Candela*1.6f);
 	L->SetAttenuationRadius(1200);
-	L->SetLightColor(FLinearColor(1,.62f,.3f));
+	L->SetLightColor(FLinearColor(1,.7f,.43f));
 	L->SetSourceRadius(4);
 	L->SetCastShadows(true);
 	L->ComponentTags.Add(Its);

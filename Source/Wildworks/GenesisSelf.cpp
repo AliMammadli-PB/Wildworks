@@ -97,6 +97,12 @@ static float GXLead(FName On)
 	const float* Lead=Of.Find(On);
 	return Lead?*Lead:0;
 }
+// dev: -gxselftimes. When a thing is seen and heard, when he begins, and when the words stand below: seconds of the world's clock.
+static void GXTime(double At,const FString& What)
+{
+	static const bool bTell=FParse::Param(FCommandLine::Get(),TEXT("gxselftimes"));
+	if (bTell) UE_LOG(LogTemp,Display,TEXT("GENESIS SELF TIME %.2f %s"),At,*What);
+}
 // What is said when a thing is done, not when it is begun: seconds until it is looked at again.
 static float GXAfter(FName On) {return On=="roast"?5.f:On=="eat"?.5f:0.f;}
 // Is this very line true just now? What it names has to be there: a fire, a second wolf, a windmill. Another of its kind is taken otherwise.
@@ -284,6 +290,8 @@ bool UGenesisSession::Utter(FName On,int32 Rank)
 	else if (Wave&&Loud>0) SelfVoice=UGameplayStatics::SpawnSound2D(C,Wave,Loud,1,0,nullptr,false,false);
 	const float Long=Wave?Wave->GetDuration():FMath::Max(1.6f,.9f+.065f*Written(L.Az,L.En,L.Tr).Len());
 	SelfEnd=Now+Lead1+Long+.25;
+	GXTime(Now,FString::Printf(TEXT("event %s: takes %s, to begin at %.2f, %s"),*On.ToString(),L.Id,SelfStart,Wave?TEXT("recorded"):TEXT("words only")));
+	if (Lead1<=0&&SelfVoice) GXTime(Now,FString::Printf(TEXT("voice %s"),L.Id));
 	if (bSelfTest) UE_LOG(LogTemp,Display,TEXT("GENESIS SELF says %s (%s), %.1f s"),L.Id,*On.ToString(),Long);
 	return true;
 }
@@ -291,6 +299,7 @@ bool UGenesisSession::Utter(FName On,int32 Rank)
 void UGenesisSession::SelfFell(FVector Foot)
 {
 	SelfTrunk=C->GetWorld()->GetTimeSeconds();SelfTrunkAt=Foot;
+	GXTime(SelfTrunk,TEXT("tree: the last blow"));
 }
 void UGenesisSession::SelfLanded(FVector Near)
 {
@@ -298,6 +307,7 @@ void UGenesisSession::SelfLanded(FVector Near)
 	if (SelfTrunk<0||FVector::DistSquared2D(Near,SelfTrunkAt)>5000.*5000) return; // another's
 	const bool bLate=Now-SelfTrunk>20,bHit1=SelfBlow>SelfTrunk; // it came down on him: he has other things to say
 	SelfTrunk=-1;
+	GXTime(Now,TEXT("tree: it lies"));
 	if (bLate||bHit1) return;
 	bSelfLanded=true;
 	if (!Self("first.fell")&&S->Seen.Contains("Self.first.fell")&&!Self("fell")) Self("again.wood");
@@ -310,7 +320,11 @@ void UGenesisSession::SelfThunder()
 	for (const auto& R:Rolls)
 	{
 		const float Off=float(R.Value.Size());
-		if (Off<2500&&(SelfClap<0||Now+R.Key<SelfClap-.05)) {SelfClap=Now+R.Key;SelfClapOff=Off;}
+		if (Off<2500&&(SelfClap<0||Now+R.Key<SelfClap-.05))
+		{
+			SelfClap=Now+R.Key;SelfClapOff=Off;
+			GXTime(SelfClap-Off/343,FString::Printf(TEXT("flash, %.0f m off, to be heard at %.2f"),Off,SelfClap));
+		}
 	}
 	if (SelfClap<0||Now<SelfClap) return;
 	const bool bHeard=Now-SelfClap<1.5&&!InMine(C->GetActorLocation());
@@ -328,6 +342,7 @@ void UGenesisSession::SelfTick(float Dt)
 	if (SelfWave&&Now>=SelfStart)
 	{
 		if (const float Loud=UWWUserSettings::Get()->SelfVolume;Loud>0) SelfVoice=UGameplayStatics::SpawnSound2D(C,SelfWave,Loud,1,0,nullptr,false,false);
+		if (SelfVoice&&SelfLines().IsValidIndex(SelfLine)) GXTime(Now,FString::Printf(TEXT("voice %s"),SelfLines()[SelfLine].Id));
 		SelfWave=nullptr;
 	}
 	const FVector Me=C->GetActorLocation();
@@ -567,6 +582,7 @@ void UGenesisSession::DrawSelf(AWWHUD& H,float W)
 {
 	if (!SelfLines().IsValidIndex(SelfLine)||C->GetWorld()->GetTimeSeconds()>SelfEnd||C->GetWorld()->GetTimeSeconds()<SelfStart||Voice>0||bFilm||Title>0||!Alive()) return;
 	const auto& L=SelfLines()[SelfLine];
+	if (static double Shown=-1;Shown!=SelfStart) {Shown=SelfStart;GXTime(C->GetWorld()->GetTimeSeconds(),FString::Printf(TEXT("words %s"),L.Id));}
 	Subtitle(H,W,Written(L.Az,L.En,L.Tr));
 }
 // dev: -gxselftest. Every line can be chosen, none twice running, pain cuts in, teaching comes once and waits its turn, the switches hold.

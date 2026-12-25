@@ -24,7 +24,7 @@ void UGenesisSession::CopyAround()
 {
 	const auto* Middle=Target();
 	if (!Middle) return;
-	if (S->Era<3) {Feedback(GX("Köçürmə Dəmir dövründə açılır","Copying opens in the Iron Age","Kopyalama Demir Çağında açılır"));return;}
+	if (S->Era<3) {Feedback(GX("Kopyalama Dəmir dövründə açılır","Copying opens in the Iron Age","Kopyalama Demir Çağında açılır"));return;}
 	DropPlan();
 	const FVector From=Middle->Pos;
 	auto Part=[&](const FGXUnit& U){return U.Kind!="Socket"&&(S->Def(U.Kind)->Power!=0||UGenesisSave::Grid(U.Kind)||UGenesisSave::Store(U.Kind)||U.Kind=="Tank"||GXRaised(U.Kind));};

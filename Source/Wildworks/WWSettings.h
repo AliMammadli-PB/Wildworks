@@ -44,7 +44,19 @@ public:
 	// The light that things throw on one another is drawn a step coarser for now, because the card falls behind (Adapt): a tenth faster, and hardly seen.
 	bool bLean = false;
 	void Lean(bool bOn);
+	// Where fewer pixels were not enough, no quality group is drawn higher than this step for now; -1: all as chosen. The choice itself stays in the menu and in the
+	// file, the player is told, and it goes back up by itself (Strain). It used to be written over the choice: one busy minute left the game at Low for good.
+	int32 Eased = -1;
+	void Ease(int32 To);
+	/** The step it had to stay at for minutes on end: the next start begins there and tries to go up again. -1: none. */
+	UPROPERTY(config) int32 Measured = -1;
+	void Chose(); // the player has set something himself: it is drawn as he set it
 	virtual void SaveSettings() override; // the engine writes down what is set, not what was chosen: never the coarser step
+private:
+	bool Strain(float FPS, float Could, bool bMore, bool bFull);
+	int32 Starved = 0, Roomy = 0, Patience = 40, Stood = 0; // in half seconds
+	bool bRose = false;
+public:
 	/** 0 English, 1 Azerbaijani, 2 Turkish. */
 	UPROPERTY(config) int32 Language = 0;
 	/** What is spoken and what is written under it, numbered like Language; -1 goes by Language, as every settings file from before does. */

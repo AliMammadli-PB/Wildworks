@@ -24,23 +24,25 @@ static int32 DrawnLines(const UGameUserSettings* Settings)
 	return Chosen > 0 && Settings->GetFullscreenMode() != EWindowMode::WindowedFullscreen ? Chosen : Settings->GetDesktopResolution().Y;
 }
 
-static void GeometryDetail(const UGameUserSettings* Settings)
+static void GeometryDetail(const UWWUserSettings* Settings)
 {
+	const auto Drawn = [&](int32 Quality) { return Settings->Eased < 0 ? Quality : FMath::Min(Quality, Settings->Eased); };
+	const int32 Textures = Drawn(Settings->GetTextureQuality());
 	// Always on: Electric Dreams is built for Nanite, and without it the fallback meshes cost 280 ms a frame on an RTX 5080.
 	if (auto* Nanite = IConsoleManager::Get().FindConsoleVariable(TEXT("r.Nanite")))
 		Nanite->Set(1, ECVF_SetByGameSetting);
 	// The scalability groups give textures 400 to 1000 MB, and this map then shows blurred rock that sharpens late.
 	if (auto* Pool = IConsoleManager::Get().FindConsoleVariable(TEXT("r.Streaming.PoolSize")))
-		Pool->Set(Settings->GetTextureQuality() >= 3 ? 6000 : Settings->GetTextureQuality() == 2 ? 3000 : 1500, ECVF_SetByGameSetting);
+		Pool->Set(Textures >= 3 ? 6000 : Textures == 2 ? 3000 : 1500, ECVF_SetByGameSetting);
 	// Temporal super resolution costs about 11 ms a frame on an RTX 3050 even at its lowest quality (measured with
 	// -wwgpu); below High the plain temporal anti-aliasing upscaler does the job for about a tenth of that.
 	if (auto* Method = IConsoleManager::Get().FindConsoleVariable(TEXT("r.AntiAliasingMethod")))
-		Method->Set(Settings->GetAntiAliasingQuality() >= 2 ? 4 : 2, ECVF_SetByGameSetting);
+		Method->Set(Drawn(Settings->GetAntiAliasingQuality()) >= 2 ? 4 : 2, ECVF_SetByGameSetting);
 	// This Nanite variable is not a scalability ini key in UE 5.9.
 	if (auto* Pixels = IConsoleManager::Get().FindConsoleVariable(TEXT("r.Nanite.MaxPixelsPerEdge")))
 	{
 		const float Detail[] = { 4.f, 2.5f, 1.5f, 1.f };
-		Pixels->Set(Detail[FMath::Clamp(Settings->GetViewDistanceQuality(), 0, 3)], ECVF_SetByGameSetting);
+		Pixels->Set(Detail[FMath::Clamp(Drawn(Settings->GetViewDistanceQuality()), 0, 3)], ECVF_SetByGameSetting);
 	}
 }
 
@@ -50,15 +52,69 @@ static void GeometryDetail(const UGameUserSettings* Settings)
 void UWWUserSettings::Lean(bool bOn)
 {
 	bLean = bOn;
-	const int32 Chose = GetGlobalIlluminationQuality(), Want = bOn ? FMath::Min(Chose, 2) : Chose;
+	const int32 Mine = Eased < 0 ? GetGlobalIlluminationQuality() : FMath::Min(GetGlobalIlluminationQuality(), Eased), Want = bOn ? FMath::Min(Mine, 2) : Mine;
 	if (auto* Light = IConsoleManager::Get().FindConsoleVariable(TEXT("sg.GlobalIlluminationQuality")); Light && Light->GetInt() != Want) Light->SetWithCurrentPriority(Want);
 }
 void UWWUserSettings::SaveSettings()
 {
 	const bool bWas = bLean;
+	const int32 Held = Eased;
+	if (Held >= 0) Ease(-1);
 	if (bWas) Lean(false);
 	Super::SaveSettings();
+	if (Held >= 0) Ease(Held);
 	if (bWas) Lean(true);
+}
+void UWWUserSettings::Ease(int32 To)
+{
+	using FQuality = int32 (UGameUserSettings::*)() const;
+	static const TPair<const TCHAR*, FQuality> Groups[] = {
+		{ TEXT("sg.ViewDistanceQuality"), &UGameUserSettings::GetViewDistanceQuality }, { TEXT("sg.ShadowQuality"), &UGameUserSettings::GetShadowQuality },
+		{ TEXT("sg.GlobalIlluminationQuality"), &UGameUserSettings::GetGlobalIlluminationQuality }, { TEXT("sg.ReflectionQuality"), &UGameUserSettings::GetReflectionQuality },
+		{ TEXT("sg.AntiAliasingQuality"), &UGameUserSettings::GetAntiAliasingQuality }, { TEXT("sg.TextureQuality"), &UGameUserSettings::GetTextureQuality },
+		{ TEXT("sg.EffectsQuality"), &UGameUserSettings::GetVisualEffectQuality }, { TEXT("sg.PostProcessQuality"), &UGameUserSettings::GetPostProcessingQuality },
+		{ TEXT("sg.FoliageQuality"), &UGameUserSettings::GetFoliageQuality }, { TEXT("sg.ShadingQuality"), &UGameUserSettings::GetShadingQuality } };
+	Eased = To;
+	for (const auto& Group : Groups)
+		if (auto* Var = IConsoleManager::Get().FindConsoleVariable(Group.Key))
+		{
+			const int32 Mine = (this->*Group.Value)(), Want = To < 0 ? Mine : FMath::Min(Mine, To);
+			if (Var->GetInt() != Want) Var->SetWithCurrentPriority(Want);
+		}
+	GeometryDetail(this);
+}
+void UWWUserSettings::Chose()
+{
+	Measured = -1; Roomy = Stood = 0; Patience = 40; bRose = false;
+	Starved = -20; // ten seconds before slowness counts against it
+	if (Eased >= 0) Ease(-1);
+}
+// The last thing to give way. bMore: there are still pixels to give back first; bFull: none are being given back now. True when the picture has just been made simpler.
+bool UWWUserSettings::Strain(float FPS, float Could, bool bMore, bool bFull)
+{
+	++Stood;
+	const bool bLimited = GetFrameRateLimit() > 0.f && FPS > GetFrameRateLimit() * .9f; // the player's own limit is not slowness
+	Starved = Starved < 0 ? Starved + 1 : !bMore && !bLimited && FPS < FMath::Min(AdaptiveFPS * .7f, 40.f) ? Starved + 1 : 0;
+	const int32 Mine = FMath::Max3(GetShadowQuality(), GetGlobalIlluminationQuality(), GetViewDistanceQuality()), Level = Eased < 0 ? Mine : FMath::Min(Mine, Eased);
+	if (Starved >= (FPS < 12.f ? 3 : 6) && Level > 0)
+	{
+		if (bRose && Stood < 240) Patience = FMath::Min(Patience * 2, 1200); // it went up and could not stay there: the next try comes later
+		Ease(FPS < 12.f && Level > 2 ? 2 : Level - 1);
+		Starved = Roomy = Stood = 0; bRose = false;
+		UE_LOG(LogTemp, Display, TEXT("WW adaptive: %.0f fps under the %d target, drawn at preset %d for now, %d is chosen"), FPS, AdaptiveFPS, Eased, Mine);
+		return true;
+	}
+	if (Eased < 0) return false;
+	// Up again: with half as many frames to spare after twenty seconds, with just enough after a minute.
+	Roomy = bFull && (bLimited || FPS > FMath::Min(AdaptiveFPS * .9f, 50.f)) && Could > AdaptiveFPS * .97f ? Roomy + (Could > AdaptiveFPS * 1.5f ? 3 : 1) : 0;
+	if (Roomy >= Patience * 3)
+	{
+		Ease(Eased + 1 >= Mine ? -1 : Eased + 1);
+		Roomy = Stood = 0; bRose = true;
+		UE_LOG(LogTemp, Display, TEXT("WW adaptive: %.0f fps, room again, drawn at preset %d, %d is chosen"), FPS, Eased < 0 ? Mine : Eased, Mine);
+	}
+	if (Eased != Measured && (Eased < 0 ? Measured >= 0 : Stood >= 600)) { Measured = Eased; SaveSettings(); } // five minutes are no passing slowness
+	return false;
 }
 void UWWUserSettings::Adapt(float FPS)
 {
@@ -106,7 +162,9 @@ void UWWUserSettings::Adapt(float FPS)
 					Late = Room = 0;
 				}
 				else if (bLean) Lean(true); // the menu may have set it anew
+				Strain(FPS, Able, Able < AdaptiveFPS * .97f && (bLight || Mode + Down < Lowest), !Down && !bLean);
 			}
+			else if (AdaptiveFPS <= 0 && Eased >= 0) Ease(-1);
 			if (const float Share = Scale[Mode + Down]; AdaptiveScale != Share)
 			{
 				SP->Set(AdaptiveScale = Share, ECVF_SetByGameSetting);
@@ -116,6 +174,7 @@ void UWWUserSettings::Adapt(float FPS)
 		}
 	}
 	if (bLean) Lean(false);
+	if (AdaptiveFPS <= 0 && Eased >= 0) Ease(-1);
 	if (AdaptiveFPS <= 0) { if (AdaptiveScale != Mine) SP->Set(AdaptiveScale = Mine, ECVF_SetByGameSetting); return; }
 	if (!AdaptiveScale) AdaptiveScale = Mine;
 	if (GShaderCompilingManager && GShaderCompilingManager->IsCompiling()) return; // slowness that passes by itself must not blur the picture
@@ -125,26 +184,8 @@ void UWWUserSettings::Adapt(float FPS)
 	// Drop excess pixels immediately when the GPU is far behind.
 	const float Next = Could < 20.f && AdaptiveFPS >= 30 ? Least : FMath::Clamp(AdaptiveScale + (Could < AdaptiveFPS * .92f ? -5.f : Could > AdaptiveFPS * 1.2f ? 5.f : 0.f), Least, Mine);
 	if (Next != AdaptiveScale) SP->Set(AdaptiveScale = Next, ECVF_SetByGameSetting);
-	// Fewer pixels were not enough: after three seconds at the lowest scale and still far under the target, drop every
-	// quality group one level and start over. It only ever steps down; raising is the player's choice in the menu.
-	static int32 Starved = 0;
-	// Not while shaders are still being compiled (the first start from source): that slowness passes by itself.
-	const bool bCompiling = GShaderCompilingManager && GShaderCompilingManager->IsCompiling();
-	const bool bMorePixels = Next > Least && Could < AdaptiveFPS * .92f; // still something to give back before the quality goes
-	const bool bLimited = GetFrameRateLimit() > 0.f && FPS > GetFrameRateLimit() * .9f; // the player's own limit is not slowness
-	Starved = !bCompiling && !bMorePixels && !bLimited && FPS < FMath::Min(AdaptiveFPS * .7f, 40.f) ? Starved + 1 : 0;
-	const int32 Level = FMath::Max3(GetShadowQuality(), GetGlobalIlluminationQuality(), GetViewDistanceQuality());
-	if (Starved >= (FPS < 12.f ? 3 : 6) && Level > 0)
-	{
-		Starved = 0; AdaptiveScale = Mine;
-		const int32 TargetLevel = FPS < 12.f && Level > 2 ? 2 : Level - 1;
-		SetOverallScalabilityLevel(TargetLevel);
-		SetResolutionScaleValueEx(FMath::Min(Mine, 100.f));
-		if (Fine > 100) { Fine = 100; Mine = FMath::Min(Mine, 100.f); }
-		ApplyNonResolutionSettings(); GeometryDetail(this); SaveSettings();
-		SP->Set(Mine, ECVF_SetByGameSetting);
-		UE_LOG(LogTemp, Display, TEXT("WW adaptive: %.0f fps under the %d target, preset lowered to %d"), FPS, AdaptiveFPS, TargetLevel);
-	}
+	// Fewer pixels were not enough: after three seconds at the lowest scale and still far under the target every quality group goes down one step, for now.
+	if (Strain(FPS, Could, Next > Least && Could < AdaptiveFPS * .92f, Next >= Mine)) SP->Set(AdaptiveScale = Mine, ECVF_SetByGameSetting);
 }
 
 // A card that holds the full detail with pixels to spare. By its name: the engine's own benchmark cannot be trusted (below).
@@ -290,6 +331,17 @@ void UWWUserSettings::Startup()
 		if (StrongCard() && !DLSS && AdaptiveFPS == 90 && DrawnLines(this) > 1440 && IConsoleManager::Get().FindConsoleVariable(TEXT("r.NGX.DLSS.Enable"))) { DLSS = 2; Fine = 100; AdaptiveFPS = 60; }
 		SaveSettings();
 	}
+	if (DefaultsVersion < 11)
+	{
+		// Slowness that passed by was written over the chosen quality (Strain). Once: a strong card found at Low or Medium gets back what it had at first.
+		DefaultsVersion = 11;
+		if (StrongCard() && !DLSS && AdaptiveFPS > 0 && PresetLevel(this) >= 0 && PresetLevel(this) < 2)
+		{
+			AutoPreset(this);
+			ApplyNonResolutionSettings();
+		}
+		SaveSettings();
+	}
 	UE_LOG(LogTemp, Display, TEXT("WW picture: preset %d, drawn at %d %% of %d lines, holds %d fps"), PresetLevel(this), Fine, DrawnLines(this), AdaptiveFPS);
 	UE_LOG(LogTemp, Display, TEXT("WW picture: %s, DLSS %s, set to %d, frame generation %s, set to %d"), *GRHIAdapterName, IConsoleManager::Get().FindConsoleVariable(TEXT("r.NGX.DLSS.Enable")) ? TEXT("here") : TEXT("not installed"), DLSS,
 		IConsoleManager::Get().FindConsoleVariable(TEXT("r.Streamline.DLSSG.Enable")) ? TEXT("here") : TEXT("not installed"), FrameGen);
@@ -310,7 +362,7 @@ void UWWUserSettings::Startup()
 		if (FParse::Value(FCommandLine::Get(), TEXT("wwscale="), Scale)) { SetResolutionScaleValueEx(FMath::Min(Scale, 100.f)); Fine = FMath::Clamp(FMath::RoundToInt(Scale), 100, 200); }
 		ApplyNonResolutionSettings();
 	}
-	GeometryDetail(this);
+	Ease(AdaptiveFPS > 0 ? Measured : -1);
 	Loud();
 }
 
@@ -429,7 +481,7 @@ static void Describe(TArray<FWWSettingRow>& Rows)
 		{ TEXT("Brightness"), TEXT("Lighter or darker for the whole picture. 50 is as the game was made."), 0, 0, 0 },
 		{ TEXT("DLSS"), TEXT("The card draws fewer pixels and rebuilds the rest. Quality looks almost the same and gives far more FPS."), 2, 2, 0 },
 		{ TEXT("Frame generation"), TEXT("The card adds frames of its own between the drawn ones. Motion is smoother, the mouse is not faster."), 2, 3, 1 },
-		{ TEXT("Adaptive resolution"), TEXT("Holds this many FPS by drawing fewer pixels for a moment when the wood is thick."), 0, 0, 0 },
+		{ TEXT("Adaptive resolution"), TEXT("Holds this many FPS by drawing fewer pixels, and a simpler picture if that is not enough. Both come back by themselves."), 0, 0, 0 },
 		{ TEXT("Fit to this computer"), TEXT("Looks at your graphics card and sets every row below for it."), 0, 0, 0 },
 		{ TEXT("Light mode (weak PC)"), TEXT("For a weak computer: plain shadows and light, thin grass, fewer pixels."), 1, 1, 1 },
 		{ TEXT("Performance mode"), TEXT("More FPS first: medium detail and two thirds of the pixels."), 2, 2, 2 },
@@ -521,7 +573,7 @@ const TArray<FWWSettingRow>& WWSettingRows()
 	auto S = [] { return UWWUserSettings::Get(); };
 	auto Head = [](const TCHAR* L) { Rows.Add({ L, nullptr, nullptr }); };
 	auto Add = [](const TCHAR* L, TFunction<FString()> V, TFunction<void(int32)> C) { Rows.Add({ L, MoveTemp(V), MoveTemp(C) }); };
-	auto Video = [S] { S()->ApplySettings(false); GeometryDetail(S()); };       // applies and saves
+	auto Video = [S] { S()->Chose(); S()->ApplySettings(false); GeometryDetail(S()); };       // applies and saves
 	auto Saved = [S] { S()->SaveSettings(); };
 
 	auto Group = [](const TCHAR* L) { Rows.Add({ L, nullptr, nullptr }); Rows.Last().bGroup = true; };
@@ -612,7 +664,7 @@ const TArray<FWWSettingRow>& WWSettingRows()
 	for (FWWSettingRow& R : Rows) if (R.Change && R.Value() == WWT(TEXT("press right arrow"))) R.bCard = true;
 	static const TCHAR* Levels[] = { TEXT("Low"), TEXT("Medium"), TEXT("High"), TEXT("Epic"), TEXT("Cinematic") };
 	Add(TEXT("Preset"),
-		[S] { const int32 L = PresetLevel(S()); return WWT(L >= 0 ? Levels[L] : TEXT("Custom")); },
+		[S] { const int32 L = PresetLevel(S()), Now = S()->Eased; const FString Mine = WWT(L >= 0 ? Levels[L] : TEXT("Custom")); return Now >= 0 && (L < 0 || Now < L) ? Mine + TEXT(", ") + WWT(TEXT("for now")) + TEXT(" ") + WWT(Levels[Now]) : Mine; },
 		[S, Video](int32 D)
 		{
 			float N, Scale, Lo, Hi; S()->GetResolutionScaleInformationEx(N, Scale, Lo, Hi);

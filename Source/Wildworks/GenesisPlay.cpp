@@ -983,7 +983,14 @@ void UGenesisSession::Tick(float Dt)
 		Average=.02f; AdaptClock=-1.f;
 		if (bPlaced) PlacementStage=3;
 	}
-	else if((AdaptClock+=Dt)>.5f&&!Title){AdaptClock=0;UWWUserSettings::Get()->Adapt(1/FMath::Max(Average,.001f));}
+	else if((AdaptClock+=Dt)>.5f&&!Title)
+	{
+		auto* Set=UWWUserSettings::Get();
+		const int32 Drawn=Set->Eased;
+		AdaptClock=0;Set->Adapt(1/FMath::Max(Average,.001f));
+		if(Set->Eased>=0&&(Drawn<0||Set->Eased<Drawn))Feedback(GXT("Kompüter çatdırmır: görüntü indilik sadələşdi, yük azalanda özü qayıdacaq","The computer falls behind: the picture is simpler for now and comes back by itself","Bilgisayar yetişemiyor: görüntü şimdilik sadeleşti, yük azalınca kendiliğinden döner"));
+		else if(Set->Eased<0&&Drawn>=0)Feedback(GXT("Görüntü yenə seçdiyin kimidir","The picture is as you chose it again","Görüntü yine seçtiğin gibi"));
+	}
 	if(!bFilm&&!bReturn&&DarkFor<=0)ToastTime-=Dt;
 	Voice-=Dt;TalkTick(Dt);
 	if(!C->bMenu)

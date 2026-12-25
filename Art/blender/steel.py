@@ -151,7 +151,8 @@ def real(name, period=None): # one even colour or metal; what lies on it has a c
         return do('MAXIMUM', a.outputs['AO'], 1.) if name == 'bright' else a.outputs['AO']   # ground rods: something slides along them, and where it stood in the bake it must leave no ring
     near, far = do('SUBTRACT', 1., shut(.055)), shut(.30); n3 = new('ShaderNodeSeparateXYZ'); l(geo.outputs['True Normal'], n3.inputs[0]); up = step(n3.outputs[2], .6, .95)
     bev, _ = bent(.0018, 8); _, wide = bent(.007, 8); convex = do('MULTIPLY', step(wide, .004, .08), step(near, .5, .2)); grime, blot = photo('grime', .9, (.3, .1, .7)), photo('blot', 1.3, (.6, .2, .4)); place = photo('stone', 2.7, (.17, .43, .81))
-    c0 = k['c']; T = k['tone']; tone = photo(k['by'], .22 if 'coat' in k else .8 if k['metal'] else 1.1); base = mix(tone, tuple(v * (1 - T) for v in c0), tuple(min(1., v * (1 + T)) for v in c0)); rough, metal, high = step(tone, 0., 1., *k['r']), k['metal'], 0.
+    # painted sheet: three sizes that never line up; one alone shows from afar as scales
+    c0 = k['c']; T = k['tone']; tone = step(do('ADD', do('MULTIPLY', photo(k['by'], 1.73, (.31, .17, .73)), .46), do('ADD', do('MULTIPLY', photo(k['by'], .61, (.7, .4, .2)), .36), do('MULTIPLY', photo(k['by'], .22), .18))), .06, .94) if 'coat' in k else photo(k['by'], .8 if k['metal'] else 1.1); base = mix(tone, tuple(v * (1 - T) for v in c0), tuple(min(1., v * (1 + T)) for v in c0)); rough, metal, high = step(tone, 0., 1., *k['r']), k['metal'], 0.
     if k['worn']: # chipped: here and there on an edge, and very seldom a scratch across a face. crisp, bright, a little brown in the oldest ones
         chip = photo('chips', .55, (.2, .5, .1)); w = k['worn']; some = step(place, 1 - .34 * w, 1 - .16 * w); more = do('MULTIPLY', do('MULTIPLY', convex, some), .25)
         if 'hand' in k: more = do('MAXIMUM', more, do('MULTIPLY', up, step(blot, .35, .95, .02, .30)))   # hands on a rail, soles on an edge
@@ -312,14 +313,14 @@ def light(name, color, strength): # what glows by itself
 def buried(o): # faces that lie inside another body are never seen: away with them, and with their place in the picture
     from mathutils.bvhtree import BVHTree
     b = bmesh.new(); b.from_mesh(o.data); b.faces.ensure_lookup_table(); t = BVHTree.FromBMesh(b); rng = random.Random(3); ways = [Vector((rng.gauss(0, 1), rng.gauss(0, 1), rng.gauss(0, 1))).normalized() for _ in range(9)]; gone = []
-    def inside(p, n):
+    def inside(p, n, up):
         for w in ways:
-            w = w if w.dot(n) > 0 else -w; at, m, _, _ = t.ray_cast(p + n * 2e-4, w)
+            w = w if w.dot(n) > 0 else -w; at, m, _, _ = t.ray_cast(p + n * up, w)
             if at is None or m.dot(w) < 0: return False
         return True
     for f in b.faces:
-        c = f.calc_center_median()
-        if all(inside(p, f.normal) for p in [c] + [c + (v.co - c) * k for v in f.verts for k in (.93, .5, .75)]): gone.append(f)
+        c = f.calc_center_median(); up = 2e-4 + 1.5 * max(abs((v.co - c).dot(f.normal)) for v in f.verts)   # a twisted face bulges: start above its bulge, or its own body seems to bury it
+        if all(inside(p, f.normal, up) for p in [c] + [c + (v.co - c) * k for v in f.verts for k in (.93, .5, .75)]): gone.append(f)
     n = len(gone); bmesh.ops.delete(b, geom=gone, context='FACES'); b.to_mesh(o.data); b.free(); return n
 def bring_in(path): # models with a surface of their own, metres, which they keep: not baked, but they throw their shade
     old = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=str(path)); new = [o for o in bpy.data.objects if o not in old]

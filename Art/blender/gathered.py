@@ -211,8 +211,8 @@ def anodised(g):
 def f():
     got = was('Model'); o = pull(got, 'CaseAlu'); o.data.materials.clear(); o.data.materials.append(stuff('anodised', anodised, .06)); parts.append(o)
     for x, y, l, w in ((-5.86, 0, .52, 17.44), (5.86, 0, .52, 17.44), (0, -8.46, 11.2, .52), (0, 8.46, 11.2, .52)): goods.soften(goods.box((x, y, 8.02), (l, w, .52), o.data.materials[0]), .09) # a thin frame round the glass
-    s = got['GX_ModelScreen'] if 'GX_ModelScreen' in got else next(v for k, v in got.items() if 'ModelScreen' in k); s.data.materials[0].node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value = .035; b = bmesh.new(); b.from_mesh(s.data); bmesh.ops.subdivide_edges(b, edges=b.edges, cuts=11, use_grid_fill=True) # the glass swells a little and rounds off at its rim, so that the sky runs over it
-    for v in b.verts: x, y = v.co.x / .056, v.co.y / .082; v.co.z += .0020 * (1 - abs(x) ** 6) * (1 - abs(y) ** 6) * (1 - .35 * (x * x + y * y) / 2)
+    s = got['GX_ModelScreen'] if 'GX_ModelScreen' in got else next(v for k, v in got.items() if 'ModelScreen' in k); s.data.materials[0].node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value = .10; b = bmesh.new(); b.from_mesh(s.data); bmesh.ops.subdivide_edges(b, edges=b.edges, cuts=5, use_grid_fill=True) # the glass is all but flat, half a millimetre higher in its middle: one calm piece of sky lies on it
+    for v in b.verts: x, y = v.co.x / .056, v.co.y / .082; v.co.z += .0004 * (1 - (x * x + y * y) / 2)
     b.to_mesh(s.data); b.free(); s.data.polygons.foreach_set('use_smooth', [True] * len(s.data.polygons)); with_('Model', 1024, list(got.values()))
 
 if __name__ == '__main__': run()

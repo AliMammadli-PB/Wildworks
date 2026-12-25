@@ -43,4 +43,6 @@ The key of "Page" (or the button) shows the table itself, and one plays on that.
 
 ## Saved
 
-`UGenesisSave::Chess`: `2|on level black helped solid|seconds seconds|nine numbers|e2e4 e7e5 ...`. The nine are won, lost, drawn for each level. A game with a move taken back is not counted.
+`UGenesisSave::Chess`: `2|on level black helped solid|seconds seconds|nine numbers|e2e4 e7e5 ...`. The nine are won, lost, drawn for each level. A game with a move taken back is not counted. The moves are in it only while the game goes on.
+
+Each game that ends, by mate, draw or resigning, is also written as a file of its own, `Saved/Chess/robot-<day>-<time>.pgn` (`FGXChess::Record`, `FGame::Pgn`); so is one that a new game is begun over, with the result `*`. Lichess and other sites open it as it is.

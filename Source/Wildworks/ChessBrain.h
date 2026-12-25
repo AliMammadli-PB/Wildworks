@@ -62,6 +62,7 @@ namespace WWChess
 		void Begin() {Now=FBoard::Start();Seen.clear();Told.clear();}
 		void Do(FMove M);
 		EEnd End() const;
+		std::string Pgn(const std::string& White,const std::string& Black,const std::string& Day,const std::string& Result) const; // as chess sites read it; Day: 2026.12.25, Result: 1-0, 0-1, 1/2-1/2, or * for one that was left
 	};
 	struct FLevel
 	{

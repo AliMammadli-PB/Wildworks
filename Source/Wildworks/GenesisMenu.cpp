@@ -187,8 +187,12 @@ void UGenesisSession::Keep(bool bYes)
 	if (bYes) return;
 	auto* Set=UWWUserSettings::Get();
 	Set->SetScreenResolution(KeepSize);Set->SetFullscreenMode(EWindowMode::Type(KeepMode));
-	if (KeepMode==int32(EWindowMode::Windowed)) Set->UseHz(); // the screen first, then the window on it
-	Set->ApplyResolutionSettings(false);Set->ShowAt(KeepShow); // saves too
+	UWWUserSettings::Calm([Set]
+	{
+		if (Set->GetFullscreenMode()==EWindowMode::Windowed) Set->UseHz(); // the screen first, then the window on it
+		Set->ApplyResolutionSettings(false);
+	});
+	Set->ShowAt(KeepShow); // saves too
 }
 // 27, 28 and 29: the page before, the next one, back to the first value; 30 the left arrow.
 // True: it was meant for the menu. False for the Escape that closes it, and for what works everywhere.

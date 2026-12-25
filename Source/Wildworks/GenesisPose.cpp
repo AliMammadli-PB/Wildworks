@@ -226,6 +226,8 @@ void UGenesisSession::MakeRig()
 }
 void UGenesisSession::Anim(float Dt)
 {
+	// The camera takes the player's pitch only when the picture is made, after this, and carries the tool with it; the arms were solved to where it looked a frame ago.
+	if(C->Camera->bUsePawnControlRotation)C->Camera->SetWorldRotation(C->GetViewRotation());
 	const float T=S->Time;
 	const float Speed=FMath::Clamp(float(C->GetVelocity().Size2D())/C->SprintSpeed,0.f,1.f);
 	Run=FMath::FInterpTo(Run,FMath::GetMappedRangeValueClamped(FVector2D(C->WalkSpeed+40,C->SprintSpeed-60),FVector2D(0,1),float(C->GetVelocity().Size2D())),Dt,5);

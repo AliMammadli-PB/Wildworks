@@ -49,6 +49,14 @@ void UGenesisSession::DrawLedger(AWWHUD& H,float W,float K)
 		P.Down(B.Min.X,B.Max.X,B.Min.Y,B.Max.Y,FLinearColor(1,1,1,bLit?.13f:.06f),FLinearColor(1,1,1,bLit?.08f:.025f));
 		if (bShort) P.Box(B.Min.X,B.Min.Y,4,B.GetSize().Y,Red);
 	};
+	// A sign in place of a word; the word where the pictures are not there. Its name comes when the mouse is on it.
+	auto Sign=[&](FName Pic,const FString& Called,double X,double Y,float Size)
+	{
+		UTexture2D* T1=Pictured(Pic);
+		if (!T1) {P.Write(Called,X,Y,Size*.7f,Text,Bold);return;}
+		H.DrawTexture(T1,X*K,(Y-Size/2)*K,Size*K,Size*K,0,0,1,1);
+		Over(Place(X,Y-Size/2,Size,Size),Called,FString(),Smoky);
+	};
 	auto Lamp=[&](FVector2D At,float Size,int32 State) // 0 good, 1 waits, 2 stands
 	{
 		if (UTexture2D* T1=Pictured(State==2?"LedgerLampRed":State?"LedgerLampAmber":"LedgerLampGreen")) H.DrawTexture(T1,(At.X-Size/2)*K,(At.Y-Size/2)*K,Size*K,Size*K,0,0,1,1);
@@ -187,7 +195,7 @@ void UGenesisSession::DrawLedger(AWWHUD& H,float W,float K)
 		const FString Called=I?GX("Vadinin havası","The valley's air","Vadinin havası"):GX("Maşınlar","Machines","Makineler");
 		Card(B,Over(B,Called,I?FString::Printf(TEXT("%+.1f / %s"),S->AirRate,*GX("dəq","min","dk"))+(S->AirRate<0?GX(". Filtr tüstünü saxlayır",". A filter holds the smoke back",". Filtre dumanı tutar"):FString()):FString::Printf(TEXT("%d / %d %s"),Busy,All,*GX("işləyir","working","çalışıyor")),I&&S->AirRate<0?Red:Smoky));
 		Dial(B.GetCenter()+FVector2D(6,2),160,"LedgerDialPart",I?S->Air/100.:All?double(Busy)/All:0,I?FString::Printf(TEXT("%.0f"),S->Air):FString::Printf(TEXT("%d/%d"),Busy,All),Text);
-		Icon(H,I?"Leaf":"Gear",B.Min.X+26,B.Min.Y+26,32,K);
+		if (Pictured("LedgerSignGear")) Icon(H,I?"LedgerSignLeaf":"LedgerSignGear",B.Min.X+26,B.Min.Y+26,30,K);
 		if (I&&FMath::Abs(S->AirRate)>=.05f) P.Arrow(FVector2D(B.Max.X-22,B.Min.Y+24),S->AirRate<0?1:3,7,S->AirRate<0?Red:Green);
 	}
 	// ---- made and used a minute: a column is what was made in five seconds, the light line over it what was used
@@ -251,7 +259,7 @@ void UGenesisSession::DrawLedger(AWWHUD& H,float W,float K)
 	Y=Top+12;
 	if (Gift>=0)
 	{
-		P.Write(GX("Hədiyyə","Gift","Hediye"),S0,Y,24,Text,Bold);
+		Sign("LedgerSignGift",GX("Hədiyyə","Gift","Hediye"),S0,Y,34);
 		Y+=22;
 		struct FGXBoon {FName Pic;const TCHAR* Says;};
 		static const FGXBoon Boons[4][2]={{{"Bag",TEXT("+75")},{"Axe",TEXT("+50 %")}},{{"Miner",TEXT("+20 %")},{"Windmill",TEXT("+25 %")}},{{"Cable",TEXT("-15 %")},{"Fuel",TEXT("-25 %")}},{{"Assembler",TEXT("+20 %")},{"Chest",TEXT("60 m")}}}; // GiftText in a picture and a number
@@ -298,7 +306,7 @@ void UGenesisSession::DrawLedger(AWWHUD& H,float W,float K)
 	}
 	// ---- the goals
 	{
-		P.Write(GX("Məqsədlər","Goals","Hedefler"),S0,Y,24,Text,Bold);
+		Sign("LedgerSignFlag",GX("Məqsədlər","Goals","Hedefler"),S0,Y,34);
 		const FString Room=FString::Printf(TEXT("%d / %d"),Carried(),PackRoom());
 		const float Its=P.Write(Room,S1,Y,20,Smoky,Bold,2);
 		Icon(H,"Bag",S1-Its-22,Y-1,32,K);
@@ -327,7 +335,7 @@ void UGenesisSession::DrawLedger(AWWHUD& H,float W,float K)
 	Y=T+GXLedgerH-54-2*(30+Tape)-14+10;
 	for (int32 Side=0;Side<2;Side++)
 	{
-		P.Write(Side?GX("Qeydlər","Notes","Notlar"):GX("Radio","Radio","Radyo"),S0,Y,20,Text,Bold);
+		Sign(Side?"LedgerSignNote":"LedgerSignRadio",Side?GX("Qeydlər","Notes","Notlar"):GX("Radio","Radio","Radyo"),S0,Y-2,30);
 		Y+=20;
 		const float Wide=(GXLedgerSide-6*(RadioTales-1))/RadioTales;
 		for (int32 I=Side?RadioTales:0;I<(Side?TaleList().Num()-1:RadioTales);I++)

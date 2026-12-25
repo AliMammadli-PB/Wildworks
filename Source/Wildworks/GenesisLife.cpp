@@ -356,7 +356,7 @@ void UGenesisSession::BodySays(float Dt)
 		for (const auto& U:S->Units)
 		{
 			if (!U.Live) continue;
-			if ((U.Kind=="Campfire"||U.Kind=="Kiln")&&FVector::DistSquared(U.Pos,Me)<750.*750) Fire=&U;
+			if ((U.Kind=="Campfire"||(U.Kind=="Kiln"&&FlueOf(U).Z<U.Pos.Z+220))&&FVector::DistSquared(U.Pos,Me)<750.*750) Fire=&U; // a chimney takes its smoke out
 			bSooty|=U.Busy&&UGenesisSave::Smoky(U.Kind)&&WWStacks::Count(U.Input,"Filter")==0&&FVector::DistSquared(U.Pos,Me)<900.*900;
 		}
 		if (Fire&&Covered&&!InMine(Me))

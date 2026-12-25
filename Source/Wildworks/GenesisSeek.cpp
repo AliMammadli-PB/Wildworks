@@ -40,20 +40,32 @@ TArray<UGenesisSession::FGXSpot> UGenesisSession::Spots() const
 	TArray<FGXSpot> Out;
 	const FVector Me=C->GetActorLocation();
 	auto Put=[&](FName Kind,const FString& Label,FVector At,FName Sign,int32 Group,bool bRich=false){Out.Add({Kind,Label,At,Sign,Group,bRich});};
-	for (const auto& D:Deposits) if (D.Key.IsNone()||S->Seen.Contains(D.Key)) Put(D.Item,DepositName(D.Item),D.Pos,NAME_None,0,D.Rich>1);
-	if (const FVector* Near=NearClay()) Put("Clay",DepositName("Clay"),*Near,NAME_None,0); // by the water, as long as any is left there
-	if (Station.IsValid()) Put("Station",Name("Station"),Station->GetActorLocation(),"Station",1);
+	// Not everything at once: a thing is shown from the age that has a use for it. The map keeps all that has been found. Plan: design/erken-oyun/plan.md.
+	const int32 Age=S->Age();
+	static const TMap<FName,int32> From={{"CopperOre",2},{"Stone",2},{"IronOre",3},{"Salt",3},{"Coal",4},{"Sand",5},{"Sulfur",6},{"Oil",6},{"Quartz",7},{"Titanium",7}};
+	const bool bPick=Age>1||WWStacks::Count(S->Made,"Pick")>0,bAxe=Age>0||WWStacks::Count(S->Made,"Axe")>0;
+	auto Ripe=[&](FName K){const int32* At=From.Find(K);return K=="Clay"?bPick:!At||Age>=*At;};
+	if (Age<2) // what the first tools and the house are made of, the nearest of each on the ground
+		for (FName K:{FName("Fiber"),FName("Stone"),FName("Branch")})
+		{
+			const FGXPickup* Near=nullptr;double Off=1e18;
+			for (const auto& I:Items) if ((I.Kind==K||(K=="Fiber"&&I.Kind=="Leaf"))&&I.Id>0&&I.Model.IsValid()) if (const double Far=FVector::DistSquared2D(I.Model->GetActorLocation(),Me);Far<Off) {Off=Far;Near=&I;}
+			if (Near) Put(K,Name(K),Near->Model->GetActorLocation(),NAME_None,1);
+		}
+	for (const auto& D:Deposits) if (Ripe(D.Item)&&(D.Key.IsNone()||D.Item=="Salt"||S->Seen.Contains(D.Key))) Put(D.Item,DepositName(D.Item),D.Pos,NAME_None,0,D.Rich>1);
+	if (const FVector* Near=bPick?NearClay():nullptr) Put("Clay",DepositName("Clay"),*Near,NAME_None,0); // by the water, as long as any is left there
+	if (Station.IsValid()&&(Age>=5||S->Recording)) Put("Station",Name("Station"),Station->GetActorLocation(),"Station",1);
 	if (const auto* Isle=AWWIsland::Of(C)) for (int32 N=0;N<Isle->PlaceAt.Num();N++) if (const FName K=Isle->PlaceKind[N];S->Seen.Contains(K))
 		Put(K,PlaceName(K),Isle->PlaceAt[N],K=="Peak"?"Peak":K=="LakeHouse"||K=="ReedHuts"||K=="IceStation"||K=="FilterHouse"?"House":K=="FirRing"?"Wood":K=="Plane"?"Plane":K=="Wreck"?"Boat":"Place",1);
 	for (int32 N=0;N<S->Places.Num();N++) if (S->Places[N].Radius>0&&!S->Found.Contains(N)&&S->Signals(N)) Put("Signal",GX("Naməlum siqnal","Unknown signal","Bilinmeyen sinyal"),S->Places[N].Pos,"Signal",1); // what has been found needs no pointer
 	for (int32 I=0;I<4;I++) if (!Marks[I].IsZero()&&(S->Sides&(1<<I))) Put(*FString::Printf(TEXT("Side%d"),I),SideName(I),Marks[I],I==1?"Wood":"Place",1);
-	if (!Mud.IsEmpty()) Put("Water",GX("Su","Water","Su"),FVector(Mud[0]),"Water",1);
-	if (const auto* Brook=AWWStream::Of(C,Me)) {double Across;const int32 I=Brook->Near(Me,Across);if (I>=0&&Across>500) Put("Stream",GX("Dərə","Stream","Dere"),FVector(Brook->Path[I]),"Stream",1);}
+	if (!Mud.IsEmpty()&&Age>=4) Put("Water",GX("Su","Water","Su"),FVector(Mud[0]),"Water",1);
+	if (const auto* Brook=bPick?AWWStream::Of(C,Me):nullptr) {double Across;const int32 I=Brook->Near(Me,Across);if (I>=0&&Across>500) Put("Stream",GX("Dərə","Stream","Dere"),FVector(Brook->Path[I]),"Stream",1);}
 	if (FVector Bush;WantsBerries(Bush)) Put("Berry",Name("Berry"),Bush,NAME_None,1);
 	const AWWAnimal* Game=nullptr; // what can be hunted: the nearest of them, as far as one would see or hear it
 	double Off=40000.*40000;
 	for (const auto& Weak:Beasts) if (const auto* A=Weak.Get();A&&!A->bDead&&A->Meat()>0&&A->Kind!=EWWAnimal::Wolf) if (const double Far=FVector::DistSquared2D(A->GetActorLocation(),Me);Far<Off) {Off=Far;Game=A;}
-	if (Game) Put("Meat",GX("Ov heyvanı","Game to hunt","Av hayvanı"),Game->GetActorLocation(),NAME_None,1);
+	if (Game&&bAxe) Put("Meat",GX("Ov heyvanı","Game to hunt","Av hayvanı"),Game->GetActorLocation(),NAME_None,1);
 	for (const auto& Laid:NotesLaid) if (const auto* A=Laid.Get();A&&!S->Notes.Contains(A->Tags[1])&&FVector::DistSquared2D(A->GetActorLocation(),Me)<4500.*4500&&InMine(A->GetActorLocation())==InMine(Me))
 	{
 		const bool bChart=A->Tags[1]=="chart";
@@ -132,7 +144,7 @@ void UGenesisSession::DrawSeek(AWWHUD& H,float W,float K,bool bHeld)
 		auto Group=[&](FName Kind){return All.FindByPredicate([&](const FGXSpot& P){return P.Kind==Kind;})->Group;};
 		for (int32 I=SeekRing.Num()-1;I>=0&&SeekRing.Num()>14;I--) if (Group(SeekRing[I])==1&&SeekRing[I]!=S->Seek&&SeekRing[I]!="Water"&&SeekRing[I]!="Stream") SeekRing.RemoveAt(I); // no room for all: the farthest places are left out
 		for (int32 I=SeekRing.Num()-1;I>=0&&SeekRing.Num()>14;I--) if (Group(SeekRing[I])!=2&&SeekRing[I]!=S->Seek) SeekRing.RemoveAt(I); // but never what is his own: his bag lay two kilometres off and was not in the ring
-		static const FName First[]={"CopperOre","IronOre","Clay","Coal","Oil","Stone"},After[]={"Water","Stream","Station","Side1","FirRing"},Last[]={"Boat","Truck","Friends","Bag","Mark"};
+		static const FName First[]={"Fiber","Branch","CopperOre","IronOre","Clay","Coal","Oil","Stone"},After[]={"Water","Stream","Station","Side1","FirRing"},Last[]={"Boat","Truck","Friends","Bag","Mark"};
 		auto Place=[&](FName Kind)
 		{
 			for (int32 I=0;I<UE_ARRAY_COUNT(First);I++) if (First[I]==Kind) return I;

@@ -1,0 +1,261 @@
+// Light in the house before there is any current: a torch on the wall and a lamp of clay, on a table or hung from the ceiling. They burn down,
+// and are fed and put out with one key. And where the smoke of a kiln comes out: over the roof it stands under.
+// The numbers are those of the models (Art/blender/homestead.py), in centimetres, the flame of a torch towards +X from the wall.
+#include "GenesisSession.h"
+#include "WWCharacter.h"
+#include "WWInventoryComponent.h"
+#include "WWResourceNode.h"
+#include "WWSettings.h"
+#include "WWSound.h"
+#include "Camera/CameraComponent.h"
+#include "Components/AudioComponent.h"
+#include "Components/PointLightComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "Engine/StaticMesh.h"
+#include "Engine/StaticMeshActor.h"
+#include "Engine/World.h"
+#include "Materials/MaterialInstanceDynamic.h"
+#include "Sound/SoundAttenuation.h"
+#include "Sound/SoundWave.h"
+#define GX(A,E,T) Tr(TEXT(A),TEXT(E),TEXT(T))
+
+namespace WWTorch
+{
+	struct FLight {FVector Flame;double Tall;float Candela,Reach;}; // where its flame stands, how high that is, and how far it lights
+	const FLight Wall1{FVector(24,0,34),26,6.5f,1000},Table1{FVector(9,0,9),5,2.8f,700},Hung1{FVector(0,0,-52),6,4.2f,900};
+	const FLight& Of(FName Kind,bool bHangs) {return Kind=="Torch"?Wall1:bHangs?Hung1:Table1;}
+	constexpr double Low1=95,High1=165; // so high over the floor a torch is hung
+	const FVector ChimneyTop(-200,-150,560),KilnPipe(0,0,150); // the mouth of the chimney of his own house, and of the pipe a kiln has of itself
+	constexpr double OverRoof=60; // so far a pipe stands out of a roof
+	bool Ceils(FName K) {return K=="RoofSlope"||K=="RoofPeak"||K=="Roof"||K=="Floor";}
+	TArray<FName> Food(FName Kind) {return Kind=="Torch"?TArray<FName>{"Branch","Wood"}:TArray<FName>{"Burnt","FishBurnt","Fish","Meat"};} // a lamp burns fat, and what was burnt at the fire is good enough for it
+}
+
+// ---- where the smoke goes
+FVector UGenesisSession::FlueOf(const FGXUnit& U) const
+{
+	const FVector Own=U.Pos+FRotator(0,U.Yaw,0).RotateVector(WWTorch::KilnPipe);
+	for (const auto& H:S->Units) if (H.Kind=="PlayerHouse"&&InHouse(H,U.Pos)) return H.Pos+FRotator(0,H.Yaw,0).RotateVector(WWTorch::ChimneyTop);
+	const double* Top=Flues.Find(U.Id);
+	return Top?FVector(Own.X,Own.Y,*Top):Own;
+}
+// A kiln under a roof he has built himself gets as much pipe as it takes to stand out of it. Looked at again now and then: the roof may come later, or go.
+void UGenesisSession::TendFlues()
+{
+	auto *Pipe=Model("FluePipe"),*Cap=Model("FlueCap");
+	if (!Pipe) return; // not brought in yet
+	TSet<int32> There;
+	for (int32 I=0;I<S->Units.Num()&&I<Bodies.Num();I++)
+	{
+		const auto& U=S->Units[I];
+		if (U.Kind!="Kiln"||!Bodies[I].Body.IsValid()) continue;
+		There.Add(U.Id);
+		if (FVector::DistSquared(U.Pos,C->GetActorLocation())>9000.*9000||S->Units.ContainsByPredicate([&](const FGXUnit& H){return H.Kind=="PlayerHouse"&&InHouse(H,U.Pos);})) continue;
+		AStaticMeshActor* A=Bodies[I].Body.Get();
+		const FVector From=U.Pos+FRotator(0,U.Yaw,0).RotateVector(WWTorch::KilnPipe);
+		FCollisionQueryParams Q;Q.bTraceComplex=true;Q.AddIgnoredActor(A);Q.AddIgnoredActor(C);
+		double Top=0;
+		FHitResult Hit;
+		FVector High=From+FVector(0,0,1500);
+		for (int32 N=0;N<6&&C->GetWorld()->LineTraceSingleByChannel(Hit,High,From,ECC_Visibility,Q);N++) // past the leaves over it to the first roof
+		{
+			const AActor* On=Hit.GetActor();
+			const int32 Its=Bodies.IndexOfByPredicate([&](const FGXVisual& V){return On&&V.Body.Get()==On;});
+			if (RoofTrim.ContainsByPredicate([&](const TWeakObjectPtr<AStaticMeshActor>& R){return On&&R.Get()==On;})||(S->Units.IsValidIndex(Its)&&WWTorch::Ceils(S->Units[Its].Kind))) {Top=Hit.ImpactPoint.Z+WWTorch::OverRoof;break;}
+			if (On) Q.AddIgnoredActor(On);
+			High=Hit.ImpactPoint;
+		}
+		const double* Was=Flues.Find(U.Id);
+		if (Was?FMath::Abs(*Was-Top)<3:Top<=0) continue;
+		for (auto* Part:A->GetComponentsByTag(UStaticMeshComponent::StaticClass(),"Flue")) Part->DestroyComponent();
+		if (Top<=0) {Flues.Remove(U.Id);continue;}
+		Flues.Add(U.Id,Top);
+		auto Put=[&](UStaticMesh* Mesh,double Z,double Long)
+		{
+			auto* M=NewObject<UStaticMeshComponent>(A);
+			M->SetMobility(EComponentMobility::Movable);
+			M->SetupAttachment(A->GetStaticMeshComponent());
+			M->SetStaticMesh(Mesh);
+			M->SetRelativeLocation(FVector(WWTorch::KilnPipe.X,WWTorch::KilnPipe.Y,Z));
+			M->SetRelativeScale3D(FVector(1,1,Long));
+			M->SetCollisionProfileName("NoCollision");
+			M->ComponentTags.Add("Flue");
+			M->RegisterComponent();
+			A->AddInstanceComponent(M);
+		};
+		const double Whole=Top-From.Z;
+		const int32 Many=FMath::Max(1,FMath::CeilToInt32(Whole/100));
+		for (int32 N=0;N<Many;N++) Put(Pipe,WWTorch::KilnPipe.Z+N*Whole/Many,Whole/Many/100);
+		if (Cap) Put(Cap,WWTorch::KilnPipe.Z+Whole,1);
+	}
+	for (auto It=Flues.CreateIterator();It;++It) if (!There.Contains(It.Key())) It.RemoveCurrent();
+}
+
+// ---- torch and lamp
+bool UGenesisSession::LampHangs(const FGXUnit& U) const
+{
+	if (U.Kind!="ClayLamp"||U.Parent<=0) return false;
+	const FGXUnit* On=S->Units.FindByPredicate([&](const FGXUnit& X){return X.Id==U.Parent;});
+	if (!On) if (const auto* P=S->Sites.FindByPredicate([&](const FGXSite& X){return X.U.Id==U.Parent;})) On=&P->U;
+	if (!On) return false;
+	const double Up=U.Pos.Z-On->Pos.Z;
+	return On->Kind=="RoofSlope"||On->Kind=="RoofPeak"||(On->Kind=="PlayerHouse"?Up>150:WWTorch::Ceils(On->Kind)&&Up<-2);
+}
+// The lamp has two shapes: with a foot, and with chains.
+bool UGenesisSession::Relamp(AStaticMeshActor* A,bool bHangs)
+{
+	auto* Mesh=Model(bHangs?"HangLamp":"ClayLamp");
+	if (!A||!Mesh||A->GetStaticMeshComponent()->GetStaticMesh()==Mesh) return false;
+	A->GetStaticMeshComponent()->EmptyOverrideMaterials();
+	A->GetStaticMeshComponent()->SetStaticMesh(Mesh);
+	return true;
+}
+// Where it would hang or stand: a torch on a wall, looked at; a lamp on what is level, or from the ceiling when that is looked at.
+void UGenesisSession::AimLight(const FHitResult& H,const FGXUnit* T)
+{
+	const FVector Out=H.ImpactNormal;
+	const bool bPlan=Plot>=0,bHouse=T&&T->Kind=="PlayerHouse";
+	AStaticMeshActor* Its=!bPlan&&Bodies.IsValidIndex(Unit)?Bodies[Unit].Body.Get():nullptr;
+	const bool bShell=T&&(bPlan||(Its&&H.GetComponent()==Its->GetStaticMeshComponent())); // a door swings, and a pane holds no nail
+	Placement=Aim;Support=T?T->Id:0;Valid=false;Fault="Stand";
+	FCollisionQueryParams Q;Q.bTraceComplex=true;Q.AddIgnoredActor(C);
+	auto Meets=[&](const FVector& A,const FVector& B,FHitResult& Hit){return C->GetWorld()->LineTraceSingleByChannel(Hit,A,B,ECC_Visibility,Q)&&Hit.GetActor()==Its;};
+	if (Building=="Torch")
+	{
+		if (!bShell||!(bHouse||T->Kind=="Wall"||T->Kind=="Window")||Out.Size2D()<.6) return;
+		Yaw=FRotator::NormalizeAxis(T->Yaw+FMath::GridSnap(FRotator::NormalizeAxis(Out.Rotation().Yaw-T->Yaw),90.));
+		const FVector Way=FRotator(0,Yaw,0).Vector();
+		Placement.Z=FMath::Clamp(Aim.Z,T->Pos.Z+WWTorch::Low1,T->Pos.Z+WWTorch::High1);
+		if (bPlan) {Valid=true;return;}
+		double Off=-1e18;
+		FHitResult Hit;
+		for (double Up:{-12.,0.,12.}) // timbers are round: its iron lies on the foremost
+			if (const FVector P=Placement+FVector(0,0,Up);Meets(P+Way*45,P-Way*45,Hit)) Off=FMath::Max(Off,(Hit.ImpactPoint-Placement)|Way);
+		if (Off<-1e17) return;
+		Placement+=Way*Off;
+		Valid=true;
+		return;
+	}
+	bool bHangs=false;
+	if (Out.Z>.86)
+	{
+		const auto* D=T?S->Def(T->Kind):nullptr;
+		static const TSet<FName> Not={"Campfire","Kiln","Trap","FishTrap","SaltRack","Bed","Torch","ClayLamp"};
+		Valid=!T?IsGround(H):D&&D->Power==0&&D->Group=="Build"&&!Not.Contains(T->Kind)&&!UGenesisSave::Relay(T->Kind)&&!UGenesisSave::Valve(T->Kind)&&!UGenesisSave::Loose(T->Kind)&&!UGenesisSave::Grid(T->Kind);
+	}
+	else if (bShell&&(bHouse||WWTorch::Ceils(T->Kind)))
+	{
+		const bool bOver=!bHouse||Aim.Z>T->Pos.Z+190;
+		FHitResult Hit;
+		if (Out.Z<-.5) bHangs=bOver;
+		else if (bOver&&Its) // the side of a beam: from its underside
+			if (const FVector P=Aim-Out.GetSafeNormal2D()*5;Meets(P-FVector(0,0,60),P+FVector(0,0,30),Hit)&&Hit.ImpactNormal.Z<-.5) {Placement=Hit.ImpactPoint;bHangs=true;}
+		Valid=bHangs;
+	}
+	if (Preview.IsValid()&&Relamp(Preview.Get(),bHangs)) Holo(Preview.Get());
+}
+void UGenesisSession::DressTorch(const FGXUnit& U,FGXVisual& V)
+{
+	AStaticMeshActor* A=V.Body.Get();
+	if (!A) return;
+	auto* Root=A->GetStaticMeshComponent();
+	const bool bHangs=LampHangs(U);
+	if (U.Kind=="ClayLamp") Relamp(A,bHangs);
+	Root->SetCollisionResponseToChannel(ECC_Pawn,ECR_Ignore); // he does not bump his head on it
+	const auto& Its=WWTorch::Of(U.Kind,bHangs);
+	auto* L=NewObject<UPointLightComponent>(A);
+	L->SetMobility(EComponentMobility::Movable);
+	L->SetupAttachment(Root);
+	L->SetRelativeLocation(Its.Flame+FVector(U.Kind=="Torch"?6:0,0,Its.Tall*.6));
+	L->SetIntensityUnits(ELightUnits::Candelas);
+	L->SetIntensity(Its.Candela);
+	L->SetAttenuationRadius(Its.Reach);
+	L->SetLightColor(U.Kind=="Torch"?FLinearColor(1,.5f,.19f):FLinearColor(1,.58f,.25f));
+	L->SetSourceRadius(U.Kind=="Torch"?5:2);
+	L->SetCastShadows(false); // the nearest ones get theirs in Shades
+	L->RegisterComponent();
+	L->SetVisibility(false);
+	if (auto* Tongue=Model("Flame"))
+	{
+		auto* Flame=NewObject<UStaticMeshComponent>(A);
+		Flame->SetMobility(EComponentMobility::Movable);
+		Flame->SetStaticMesh(Tongue);
+		if (auto* Fiery=Flame->CreateDynamicMaterialInstance(0)) Fiery->SetScalarParameterValue("Seed",FMath::Frac(U.Id*.37f)*40); // no two in step
+		Flame->SetCollisionProfileName("NoCollision");
+		Flame->SetCastShadow(false);
+		Flame->SetupAttachment(Root);
+		Flame->SetRelativeLocation(Its.Flame);
+		Flame->ComponentTags.Add("Flame");
+		Flame->RegisterComponent();
+		Flame->SetVisibility(false);
+	}
+	if (auto* Wave=U.Kind=="Torch"?Sounds.FindRef("Fire").Get():nullptr)
+	{
+		auto* Near=NewObject<USoundAttenuation>(A);
+		Near->Attenuation.AttenuationShapeExtents=FVector(40);
+		Near->Attenuation.FalloffDistance=500;
+		auto* Crackle=NewObject<UAudioComponent>(A);
+		Crackle->SetupAttachment(Root);
+		Crackle->bAutoActivate=false;
+		Crackle->SetSound(Wave);
+		Crackle->AttenuationSettings=Near;
+		Crackle->SetVolumeMultiplier(.16f);
+		Crackle->SetPitchMultiplier(1.25f);
+		Crackle->RegisterComponent();
+		WWLoop(Crackle);
+	}
+}
+void UGenesisSession::TorchTick(float Dt)
+{
+	if ((FlueClock+=Dt)>2) {FlueClock=0;TendFlues();}
+	const float Clock=C->GetWorld()->GetTimeSeconds();
+	const auto* Tongue=Model("Flame");
+	const double High=Tongue?FMath::Max(1.,Tongue->GetBounds().BoxExtent.Z*2):1;
+	for (int32 I=0;I<S->Units.Num()&&I<Bodies.Num();I++)
+	{
+		const auto& U=S->Units[I];
+		if (!UGenesisSave::Lights(U.Kind)||!Bodies[I].Body.IsValid()) continue;
+		AStaticMeshActor* A=Bodies[I].Body.Get();
+		auto* L=A->FindComponentByClass<UPointLightComponent>();
+		if (!L) continue;
+		if (L->IsVisible()!=U.Live)
+		{
+			L->SetVisibility(U.Live);
+			if (auto* Crackle=A->FindComponentByClass<UAudioComponent>()) {if (U.Live) Crackle->Play(FMath::FRandRange(0.f,5.f));else Crackle->FadeOut(.3f,0);}
+			for (auto* Part:A->GetComponentsByTag(UStaticMeshComponent::StaticClass(),"Flame")) Cast<UStaticMeshComponent>(Part)->SetVisibility(U.Live);
+		}
+		if (!U.Live||FVector::DistSquared(U.Pos,C->GetActorLocation())>6000.*6000) continue;
+		const bool bTorch=U.Kind=="Torch";
+		const auto& Its=WWTorch::Of(U.Kind,L->GetRelativeLocation().Z<0);
+		const float Low=FMath::Clamp(U.Fuel/40.f,.35f,1.f),Restless=bTorch?1.f:.45f; // it sinks before it goes out; a small flame hardly stirs in a room
+		const float Flick=(1+Restless*(.12f*FMath::PerlinNoise1D(Clock*7+U.Id*9.7f)+.1f*FMath::PerlinNoise1D(Clock*2.3f+U.Id*3.1f)))*Low;
+		L->SetIntensity(Its.Candela*Flick);
+		const float Size=float(Its.Tall/High);
+		for (auto* Part:A->GetComponentsByTag(UStaticMeshComponent::StaticClass(),"Flame")) Cast<UStaticMeshComponent>(Part)->SetRelativeScale3D(FVector(Size*(.8f+.2f*Low),Size*(.8f+.2f*Low),Size*Flick));
+	}
+}
+// E: lights it, with as much as it takes from the pack, or puts it out.
+void UGenesisSession::UseLight(FGXUnit& U)
+{
+	const FVector At=U.Pos+FRotator(0,U.Yaw,0).RotateVector(WWTorch::Of(U.Kind,LampHangs(U)).Flame);
+	if (U.Live) {U.Open=true;U.Live=false;C->Sound(C->UiBack,.3f);WWPuff(C,At,FLinearColor(.5f,.5f,.52f,.07f),.2f,1,40);return;}
+	const float Had=U.Fuel;
+	for (FName K:WWTorch::Food(U.Kind)) while (U.Fuel+UGenesisSave::LightSeconds(K)<=UGenesisSave::LightMost&&C->Inventory->CountOf(K)>0&&C->Inventory->Add(K,-1)) U.Fuel+=UGenesisSave::LightSeconds(K);
+	if (U.Fuel<=0)
+	{
+		Feedback(U.Kind=="Torch"?GX("Yanacaq bitib: budaq və ya odun lazımdır","It has burnt down: it needs a branch or a log","Yakıtı bitti: dal ya da odun gerekli"):GX("Yağı bitib: ət və ya balıq lazımdır, yanmışı da olar","The fat is gone: it needs meat or fish, burnt will do","Yağı bitti: et ya da balık gerekli, yanmışı da olur"));
+		C->Sound(C->UiBack,.5f);
+		return;
+	}
+	if (U.Fuel>Had) C->Sound(C->PickSounds,.5f);
+	U.Open=false;U.Live=true;
+	if (U.Kind=="Torch") Shed(At,8,6,FLinearColor(1,.45f,.08f),3);
+	C->Sound(C->UiSelect,.4f);
+}
+FString UGenesisSession::LightSays(const FGXUnit& U) const
+{
+	const int32 Left=FMath::CeilToInt32(U.Fuel);
+	return Name(U.Kind)+(Left>0?FString::Printf(TEXT("   %d:%02d"),Left/60,Left%60):GX("   sönüb","   burnt down","   söndü"))
+		+(U.Live?GX("     E   Söndür","     E   Put out","     E   Söndür"):GX("     E   Yandır","     E   Light","     E   Yak"))+GX("     X   Sök","     X   Take down","     X   Sök");
+}
+#undef GX

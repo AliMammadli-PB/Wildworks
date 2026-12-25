@@ -35,8 +35,8 @@ void UGenesisSession::ColdTick(float Dt)
 		double Near=270.*270;
 		for (const auto& U:S->Units)
 		{
-			bByLamp|=U.Live&&(U.Kind=="Campfire"||U.Kind=="Lamp"||U.Kind=="Kiln")&&FVector::DistSquared(U.Pos,Me)<1400.*1400;
-			bByFire|=U.Live&&(U.Kind=="Campfire"||U.Kind=="Kiln"||U.Kind=="Smelter"||U.Kind=="CoalGen"||U.Kind=="Bio")&&FVector::DistSquared(U.Pos,Me)<480.*480;
+			bByLamp|=U.Live&&(U.Kind=="Campfire"||U.Kind=="Lamp"||U.Kind=="Kiln"||UGenesisSave::Lights(U.Kind))&&FVector::DistSquared(U.Pos,Me)<1400.*1400;
+			bByFire|=U.Live&&(U.Kind=="Campfire"||U.Kind=="Kiln"||U.Kind=="Smelter"||U.Kind=="CoalGen"||U.Kind=="Bio"||(U.Kind=="Burner"&&U.Busy))&&FVector::DistSquared(U.Pos,Me)<480.*480;
 			bCampNear|=U.Live&&U.Kind=="Campfire"&&FVector::DistSquared(U.Pos,Me)<700.*700;
 			if (const double Far=FVector::DistSquared2D(U.Pos,Me);U.Live&&U.Kind=="Campfire"&&Far<Near&&FMath::Abs(U.Pos.Z-Me.Z)<200) {Near=Far;bHearth=true;HearthAt=U.Pos;}
 		}
@@ -105,7 +105,7 @@ FString UGenesisSession::Why(const FGXUnit& U) const
 		if (U.Live) return GX("Dayanıb: heç kim enerji istəmir","Idle: nothing asks for power","Boşta: kimse enerji istemiyor");
 		TArray<FName> Out;
 		if (U.Kind=="CoalGen") {if (!Has1("Coal")) Out.Add("Coal");if (!Has1("Water")) Out.Add("Water");}
-		else Out.Add(U.Kind=="FuelGen"?FName("Fuel"):U.Kind=="Bio"?FName("Biomass"):FName("Water"));
+		else Out.Add(U.Kind=="FuelGen"?FName("Fuel"):U.Kind=="Bio"?FName("Biomass"):U.Kind=="Burner"?FName("Wood"):FName("Water"));
 		return Out.IsEmpty()?FString():Lacks(Out);
 	}
 	if (!U.Live)
@@ -175,7 +175,7 @@ void UGenesisSession::ColdTest()
 	Expect(!Why(U).IsEmpty(),TEXT("a smelter with no wire says so"));
 	{
 		const auto Pack=C->Inventory->GetStacks();
-		C->Inventory->SetStacks({});Expect(GivesE(U)==-1&&TakesE(U).IsEmpty(),TEXT("with nothing to take or to give, the line names no key"));
+		C->Inventory->SetStacks({});Expect(GivesE(U)==-1&&!TakesE(U).IsEmpty(),TEXT("with nothing to take or to give, E still opens the smelter"));
 		C->Inventory->Add(S->Recipe(U)->Feed[0].Item,2);Expect(GivesE(U)==1,TEXT("with ore in the pack, E loads"));
 		C->Inventory->SetStacks(Pack);
 	}

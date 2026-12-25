@@ -62,6 +62,27 @@ namespace
 				{.57f,2.3f, {49,-22,-24},{.60,.57,.57}, {.74,-.66,-.11},19,-9,21},
 				{.74f,-2,   {41,-51,-29},{.75,.63,.20}, {.66,-.74,-.12},19,-11,18},
 				{1,   0,    {48,-17,-21},{.14,.97,.17}, {.66,-.22,.71}, 36,-8,20}}},
+			// Steeply down, to the upper lip of the cut: the head goes up over the brow first.
+            {"AxeDown",-90,{-4.41,-.036},1.02f,8,8,{
+				{0,   0,    {48,-17,-21},{.14,.97,.17}, {.66,-.22,.71}, 36,-8,20},
+				{.36f,0,   {57,-13,2},{-.55,.78,.30},{.49,.01,.87},41,-10,21},
+				{.57f,2.3f,{55,-22,-33},{.39,.57,.72},{.85,-.52,-.06},19,-7,20},
+				{.74f,-2,  {39,-44,-25},{.72,.62,-.30},{.65,-.76,-.01},19,-9,21},
+				{1,   0,    {48,-17,-21},{.14,.97,.17}, {.66,-.22,.71}, 36,-8,20}}},
+			// Level from the right, as a trunk is cut from the side.
+            {"AxeLevel",-90,{-4.41,-.036},1.02f,8,8,{
+				{0,   0,    {48,-17,-21},{.14,.97,.17}, {.66,-.22,.71}, 36,-8,20},
+				{.36f,0,   {49,3,-9},{-.55,.78,.31},{.83,.47,.31},41,-11,17},
+				{.57f,2.3f,{47,-24,-16},{.57,.77,.29},{.73,-.64,.24},19,-11,22},
+				{.74f,-2,  {41,-42,-37},{.45,-.29,.84},{.43,-.76,-.49},19,-11,18},
+				{1,   0,    {48,-17,-21},{.14,.97,.17}, {.66,-.22,.71}, 36,-8,20}}},
+			// Drawn back low by the right hip and up to the left, to the lower lip.
+            {"AxeUp",-90,{-4.41,-.036},1.02f,8,8,{
+				{0,   0,    {48,-17,-21},{.14,.97,.17}, {.66,-.22,.71}, 36,-8,20},
+				{.36f,0,   {42,-6,-24},{-.12,.99,.05},{.99,.11,.07},41,-7,19},
+				{.57f,2.3f,{44,-28,-6},{.62,.78,.02},{.68,-.55,.48},19,-8,19},
+				{.74f,-2,  {41,-42,-35},{.18,-.20,.96},{.37,-.89,-.26},19,-9,18},
+				{1,   0,    {48,-17,-21},{.14,.97,.17}, {.66,-.22,.71}, 36,-8,20}}},
             // Met by nothing at eye level the pick goes on down, to a low rock before the feet.
 			{"Pick",0,{-1.177,-.88},.50f,-1,6,{
 				{0,   0,    {40,21,-18}, {.12,.10,.99}, {.72,-.69,-.02},66,26,0},
@@ -78,6 +99,8 @@ namespace
 		for(const FGXHold& H:Table)if(H.Name==Tool)return H;
 		return Table[0];
 	}
+	// The axe is not swung twice running the same way. All of them begin and end at the same rest and meet the wood at the same moment.
+	const FName AxeWays[]={"Axe","AxeDown","AxeLevel","AxeUp"};
 	FGXStance GXBlend(const FGXStance& A,const FGXStance& B,float W)
 	{
 		return {FMath::Lerp(A.Low,B.Low,double(W)),FQuat::Slerp(A.Frame,B.Frame,W),FMath::Lerp(A.Upper,B.Upper,W),FMath::Lerp(A.RollR,B.RollR,W),FMath::Lerp(A.RollL,B.RollL,W)};
@@ -96,17 +119,33 @@ namespace
 	}
 	// The body behind a blow of the axe, as the eyes feel it: it winds up back to the right, drives forward and down to the left,
 	// and the stop in the wood goes through it. Turn is pitch, yaw and roll in degrees, Move is cm in the view.
-	void BodyBehind(float Progress,float Since,FVector& Turn,FVector& Move)
+	void BodyBehind(int32 Way,float Progress,float Since,FVector& Turn,FVector& Move)
 	{
+		static const FVector Turns[]={{1,1,1},{2,.45,.6},{.2,1.4,.9},{-.9,1.2,-.7}},Moves[]={{1,1,1},{1,.5,1.7},{1,1.4,.2},{1,1.2,-1}}; // each of AxeWays leans its own way
 		const float Wind=FMath::SmoothStep(.02f,.34f,Progress)*(1-FMath::SmoothStep(.38f,.55f,Progress));
 		const float Drive=FMath::SmoothStep(.40f,.57f,Progress)*(1-FMath::SmoothStep(.62f,1.f,Progress));
-		Turn=FVector(1.,1.8,1.2)*Wind-FVector(1.6,2.,1.8)*Drive;
-		Move=FVector(-3,1.5,1)*Wind+FVector(4,-2,-2)*Drive;
+		Turn=(FVector(1.,1.8,1.2)*Wind-FVector(1.6,2.,1.8)*Drive)*Turns[Way];
+		Move=(FVector(-3,1.5,1)*Wind+FVector(4,-2,-2)*Drive)*Moves[Way];
 		if(Since<0)return;
 		const float Rings=1.6f*FMath::Exp(-16*Since)*FMath::Sin(26*Since); // one short jolt, and still again
 		Turn+=FVector(-.7,.5,1.1)*Rings;
 		Move+=FVector(-1.6,0,-.6)*Rings;
 	}
+}
+void UGenesisSession::NextAxeWay()
+{
+	static const int32 Asked=[]{int32 V=-1;FParse::Value(FCommandLine::Get(),TEXT("gxaxeway="),V);return V;}(); // dev: always that one
+	if(Asked>=0){AxeWay=Asked%4;return;}
+	if(!SwingId){AxeWay=0;return;} // the first is the one everybody expects
+	const double Up=C->Camera->GetForwardVector().Z;
+	int32 Next=AxeWay;
+	for(int32 Try=0;Try<12&&(Next==AxeWay||(Next==1&&Up>.35)||(Next==3&&Up<-.55));Try++)Next=FMath::RandHelper(4); // nobody strikes down over his head or up at his own feet
+	AxeWay=Next;
+}
+FVector UGenesisSession::BladeFlat() const
+{
+	const FQuat Frame=StanceAt(HoldOf(AxeWays[AxeWay]),.57f).Frame;
+	return C->Camera->GetComponentQuat().RotateVector(Frame.GetAxisY());
 }
 void UGenesisSession::MakeRig()
 {
@@ -287,7 +326,8 @@ void UGenesisSession::Anim(float Dt)
 	static float Held=[]{float V=-1;FParse::Value(FCommandLine::Get(),TEXT("gxhold="),V);return V;}();
 	MeasureHands(Held);
 	static const int32 HeldBlow=[]{int32 V=-1;FParse::Value(FCommandLine::Get(),TEXT("gxblow="),V);return V;}(); // dev: with -gxhold, that blow of the bare hand (Blow1) instead
-	if(Held>=0&&Intro<=0){Pending=HeldBlow<0?"Chop":"Punch";if(HeldBlow>=0){Blow1=HeldBlow;S->Held=NAME_None;}ActionLength=1;Action=FMath::Max(.001f,1-Held);}
+	static const int32 HeldWay=[]{int32 V=-1;FParse::Value(FCommandLine::Get(),TEXT("gxaxeway="),V);return FMath::Min(V,3);}();
+	if(Held>=0&&Intro<=0){if(HeldWay>=0)AxeWay=HeldWay;Pending=HeldBlow<0?"Chop":"Punch";if(HeldBlow>=0){Blow1=HeldBlow;S->Held=NAME_None;}ActionLength=1;Action=FMath::Max(.001f,1-Held);}
 	const float Progress=Action>0?1-Action/ActionLength:0;
 	const float Reach=FMath::Sin(Progress*PI);
 	if(Bitten>=0)Bitten+=Dt;
@@ -423,7 +463,7 @@ void UGenesisSession::Anim(float Dt)
 	if(Pending=="Build")Hand+=FVector(14,-21,22)*Reach;
 	// The tool: at rest across the body, or somewhere along its blow. One that bit goes back out the way it came in,
 	// from the very place where it stopped; one that met nothing carries on round.
-	const FGXHold& Hold=HoldOf(S->Held);
+	const FGXHold& Hold=HoldOf(S->Held=="Axe"?AxeWays[AxeWay]:S->Held);
 	Drawn1=Carry?FMath::Min(1.f,Drawn1+Dt/.3f):0.f; // a tool taken into empty hands comes up from below with them
 	const bool Two=Hold.Lower>=0;
 	FGXStance Stance;
@@ -526,7 +566,7 @@ void UGenesisSession::Anim(float Dt)
 	if(bLeans){C->Camera->ClearAdditiveOffset();bLeans=false;}
 	if(bAxe&&Pending=="Chop"&&Action>0&&UWWUserSettings::Get()->bHeadBob)
 	{
-		FVector Turn1,Move1;BodyBehind(Progress,Bitten,Turn1,Move1);
+		FVector Turn1,Move1;BodyBehind(AxeWay,Progress,Bitten,Turn1,Move1);
 		C->Camera->AddAdditiveOffset(FTransform(FRotator(Turn1.X,Turn1.Y,Turn1.Z),Move1),0);
 		bLeans=true;
 	}

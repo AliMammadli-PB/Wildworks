@@ -180,10 +180,10 @@ void AWWResourceNode::Root()
 	Feet->SetWorldTransform(FTransform(FRotationMatrix::MakeFromZX(Slope, FRotator(0, RestRotation.Yaw + 40.f * Kind, 0).Vector()).ToQuat(), FVector(Middle.X, Middle.Y, Base.Z), FVector(Wide, Wide, High) / 30.));
 }
 
-bool AWWResourceNode::Hit(UWWInventoryComponent* Harvester, EWWTool Tool, FVector From, FVector At)
+bool AWWResourceNode::Hit(UWWInventoryComponent* Harvester, EWWTool Tool, FVector From, FVector At, FVector Flat)
 {
 	if (!HasAuthority() || !Harvester || bSpent || Tool != RequiredTool) return false;
-	MulticastStruck(At, From);
+	MulticastStruck(At, From, Flat);
 	const int32 Before = HitsLeft;
 	HitsLeft = Cuts.IsEmpty() ? HitsLeft - 1 : Left(); // it is not the count that fells it but the wood that is gone
 	// A tree holds so much wood and no more, however the blows are spread: what the last one is to give is kept back for it.
@@ -361,13 +361,13 @@ void AWWResourceNode::Throw(FVector At, FVector Out, int32 Count, FLinearColor C
 }
 
 static constexpr float ShakeLong = .8f; // seconds a struck thing rings
-void AWWResourceNode::MulticastStruck_Implementation(FVector At, FVector From)
+void AWWResourceNode::MulticastStruck_Implementation(FVector At, FVector From, FVector Flat)
 {
 	// The blow, the sound and the splinters are one moment, at the place the blade met the trunk.
 	const bool bWood = RequiredTool == EWWTool::Axe;
 	const FVector Where = At.IsZero() ? GetActorLocation() + FVector(0, 0, bWood ? 120.f : 60.f) : At;
 	Strip(true);
-	Carve(At);
+	Carve(At, Flat);
 	// Away from the wood that was struck: a palm that leans, or one stem of many, stands a metre from the tree's own middle.
 	const bool bMarked = bWood && !At.IsZero() && Cuts.IsValidIndex(Last);
 	FVector Out = (Where - (bMarked ? Mesh->GetComponentTransform().TransformPosition(FVector(Cuts[Last].At)) : GetActorLocation())).GetSafeNormal2D();
@@ -384,7 +384,7 @@ void AWWResourceNode::MulticastStruck_Implementation(FVector At, FVector From)
 		Throw(Where, Out, 9, Earth * 1.2f, .08f, .2f, 130.f, 1.3f);
 		return;
 	}
-	WWPuff(this, Where + Out * 6.f, bWood ? FLinearColor(.74f, .62f, .44f, .07f) : FLinearColor(.56f, .53f, .5f, .3f), bWood ? .35f : .8f, bWood ? 2 : 5);
+	WWPuff(this, Where + Out * 6.f, bWood ? FLinearColor(.74f, .62f, .44f, .07f) : FLinearColor(.2f, .185f, .165f, .2f), bWood ? .35f : .45f, bWood ? 2 : 3); // of stone a little of its own dark dust at the point: a big pale cloud hid what he was striking (323)
 	auto* Game = Watcher();
 	if (!bWood)
 	{
@@ -801,6 +801,7 @@ void AWWResourceNode::Release()
 	{
 		LogFaces.Add(Cap(Log, true));
 		for (int32 I = 0; I < Cuts.Num(); I++) if (I != Main()) for (bool bUpper : { true, false }) LogFaces.Add(Face(Log, I, bUpper, 1.f));
+		LogFaces.Add(GashFaces(Log, 1.f));
 	}
 	else
 	{
@@ -844,7 +845,7 @@ float FWWCut::Rim(const FVector2D& Q, float Up) const
 	float A = FMath::Atan2(Q.Y, Q.X) / (2.f * PI); A = (A - FMath::FloorToFloat(A)) * GSides;
 	const int32 I = FMath::FloorToInt32(A);
 	auto Level = [&](int32 L) { return FMath::Lerp(Around[L * GSides + I % GSides], Around[L * GSides + (I + 1) % GSides], A - I); };
-	const float T = FMath::Clamp(Up / Step, -1.f, 1.f);
+	const float T = FMath::Clamp((Up + Rise) / Step, -1.f, 1.f);
 	return FMath::Lerp(Level(1), Level(T < 0.f ? 0 : 2), FMath::Abs(T));
 }
 
@@ -1032,8 +1033,8 @@ void AWWResourceNode::Trim(UE::Geometry::FDynamicMesh3& M, int32 Own, float Side
 		bool bCut = false;
 		if (Side != 0.f)
 		{
-			const double Z = Cuts[Main()].At.B;
-			auto Above = [Z](const FVector3d& P) { return P.Z - Z; };
+			const FWWCut& Mid = Cuts[Main()];
+			auto Above = [&Mid](const FVector3d& P) { return P.Z - Mid.At.B - Mid.Slant(P.X, P.Y); };
 			FPoly Kept = Clip(Whole3, Above, Side);
 			if (Kept.Num() != 3 || Above(Whole3[0].P) * Side < 0 || Above(Whole3[1].P) * Side < 0 || Above(Whole3[2].P) * Side < 0) { bCut = true; Left = { Kept }; }
 		}
@@ -1043,8 +1044,8 @@ void AWWResourceNode::Trim(UE::Geometry::FDynamicMesh3& M, int32 Own, float Side
 			if (I == Own || Cut.Way.B <= 0.f) continue;
 			// Its wedge is where both of these are above nothing.
 			auto Open1 = [&Cut](const FVector3d& P) { return Cut.Way.A * ((P.X - Cut.At.R) * Cut.Way.R + (P.Y - Cut.At.G) * Cut.Way.G - (Cut.At.A - Cut.Way.B)) / Cut.Way.B; };
-			auto Low = [&](const FVector3d& P) { return Open1(P) - (P.Z - Cut.At.B); };
-			auto High = [&](const FVector3d& P) { return Open1(P) + (P.Z - Cut.At.B); };
+			auto Low = [&](const FVector3d& P) { return Open1(P) - (P.Z - Cut.At.B - Cut.Slant(P.X, P.Y)); };
+			auto High = [&](const FVector3d& P) { return Open1(P) + (P.Z - Cut.At.B - Cut.Slant(P.X, P.Y)); };
 			TArray<FPoly> Next;
 			for (const FPoly& P : Left)
 			{
@@ -1112,9 +1113,10 @@ UDynamicMeshComponent* AWWResourceNode::Cap(UStaticMeshComponent* On, bool bLog)
 	{
 		const float A = 2.f * PI * I / GSides;
 		const FVector2D Dir(FMath::Cos(A), FMath::Sin(A));
-		const float Out = Cut.Rim(Dir, Height(Dir * Cut.Rim(Dir, 0.f), 1.f)); // as wide as the bark is where the slope comes out
+		const double Tilt = Cut.Slant(Cut.At.R + Dir.X, Cut.At.G + Dir.Y); // for each cm outwards
+		const float Level = Cut.Rim(Dir, 0.f), Out = Cut.Rim(Dir, Height(Dir * Level, 1.f) + Tilt * Level); // as wide as the bark is where the slope comes out
 		const FVector2D Q = Dir * Out * Rho * .998f;
-		M.AppendVertex(FVector3d(Cut.At.R + Q.X, Cut.At.G + Q.Y, Cut.At.B + Height(Q, Rho)));
+		M.AppendVertex(FVector3d(Cut.At.R + Q.X, Cut.At.G + Q.Y, Cut.At.B + Height(Q, Rho) + Tilt * Out * Rho));
 		UV->AppendElement(FVector2f(.5f + .5f * Rho * FMath::Cos(A), .5f + .5f * Rho * FMath::Sin(A)));
 	};
 	Point(0, 0);
@@ -1160,6 +1162,7 @@ bool AWWResourceNode::Stump()
 	const FWWCut& Cut = Cuts[Main()];
 	for (auto& Skin : CutSkins) Skin->SetScalarParameterValue("Keep", -1.f);
 	for (int32 I = 0; I < Cuts.Num(); I++) if (I != Main()) for (bool bUpper : { true, false }) Faces.Add(Face(Mesh, I, bUpper, -1.f)); // the marks lower down stay on the stump
+	Faces.Add(GashFaces(Mesh, -1.f));
 	for (int32 I = 0; I < Mesh->GetNumMaterials(); I++) if (!CutSlots.Contains(I)) Mesh->SetMaterial(I, Gone); // needles and twigs went with the crown
 	StumpTop = Cap(Mesh, false);
 	Mesh->SetVisibility(true);
@@ -1258,7 +1261,7 @@ void AWWResourceNode::Strike(const FVector& Up, float Dt)
 // and blows in another place add nothing to it: also on a tree whose bark has no twin and shows only a painted mark. Those went by the number
 // of blows alone up to 0.8.0, wherever they landed.
 // ponytail: blows left are not replicated, so a co-op client would see the depth lag; replicate HitsLeft when co-op is done.
-void AWWResourceNode::Carve(FVector At)
+void AWWResourceNode::Carve(FVector At, FVector Flat)
 {
 	if (RequiredTool != EWWTool::Axe || bSpent || At.IsZero() || !Mesh->GetStaticMesh()) return;
 	const FVector P = Mesh->GetComponentTransform().InverseTransformPosition(At), Scale = Mesh->GetComponentScale();
@@ -1270,14 +1273,14 @@ void AWWResourceNode::Carve(FVector At)
     for (int32 I=0; I<Cuts.Num(); ++I)
     {
         const FWWCut& Existing=Cuts[I];
-        const FVector2D Dir=FVector2D(P.X-Existing.At.R,P.Y-Existing.At.G).GetSafeNormal();
+        const FVector2D Dir=MouthWay(Existing,P);
         const double Angle=FMath::Acos(FMath::Clamp(Dir|FVector2D(Existing.Way.R,Existing.Way.G),-1.,1.));
-        const double Height=FMath::Abs((P.Z-Existing.At.B)*Scale.Z);
+        const double Height=FMath::Abs((P.Z-Existing.At.B-Existing.Slant(P.X,P.Y))*Scale.Z);
         const double Arc=Angle*Existing.At.A*FMath::Abs(Scale.X);
         const double Score=Height*Height+Arc*Arc;
         // What meets the open mouth, or its lip, goes into that notch: the bark that is felt there is gone already.
-        const double Mouth=.7*FMath::Acos(FMath::Clamp(1.-Existing.Way.B/FMath::Max(double(Existing.At.A),.01),-1.,1.));
-        if(Height<=FMath::Max(Existing.Way.A*FMath::Abs(Scale.Z),4.)+(Giant?20.:3.) && (Angle<Mouth || (Angle<.65 && Arc<=(Giant?25.:10.))) && Score<Best)
+        const double Agape=.7*FMath::Acos(FMath::Clamp(1.-Existing.Way.B/FMath::Max(double(Existing.At.A),.01),-1.,1.));
+        if(Height<=FMath::Max(Existing.Way.A*FMath::Abs(Scale.Z),4.)+(Giant?20.:3.) && (Angle<Agape || (Angle<.65 && Arc<=(Giant?25.:10.))) && Score<Best)
         {
             Best=Score;
             Into=I;
@@ -1299,16 +1302,68 @@ void AWWResourceNode::Carve(FVector At)
         }
         NewCut(P);
         Into=Cuts.Num()-1;
+        Cuts[Into].Lean=LeanOf(Cuts[Into],Flat); // the first blow in a place leaves the slant of its blade
     }
     if(FParse::Param(FCommandLine::Get(),TEXT("wwaxetest")))
         UE_LOG(LogTemp,Display,TEXT("AxeQA hit %s slot %d count %d height %.2f local %.2f"),*At.ToString(),Into,Cuts.Num(),P.Z,Cuts[Into].At.B);
     FWWCut& Cut = Cuts[Into];
 	Last = Into;
 	// Every blow in the same cut pulls its mouth a little to where that blow came in.
-	const FVector2D Was(Cut.Way.R, Cut.Way.G), To = FVector2D(P.X - Cut.At.R, P.Y - Cut.At.G).GetSafeNormal();
+	const FVector2D Was(Cut.Way.R, Cut.Way.G), To = MouthWay(Cut, P);
 	if (const FVector2D Now = (Was * Cut.Blows + To).GetSafeNormal(); Cut.Blows && (Was | To) > 0.f && !Now.IsZero()) { Cut.Way.R = Now.X; Cut.Way.G = Now.Y; }
-	Cut.Blows++;
+	// The mouth takes the middle of the slants that made it, as a woodsman's does; each blow's own is left beside it.
+	if (Cut.Blows)
+	{
+		FWWCut Here = Cut; Here.Way.R = To.X; Here.Way.G = To.Y;
+		const float Own = LeanOf(Here, Flat);
+		Cut.Lean = (Cut.Lean * Cut.Blows + Own) / (Cut.Blows + 1);
+		Cut.Blows++;
+		Grown(Cut);
+		Here.At = Cut.At; Here.Way.B = Cut.Way.B; Here.Way.A = Cut.Way.A;
+		if (bSlants && !Flat.IsNearlyZero()) Gash(Here, P, Own);
+	}
+	else Cut.Blows++;
 	Deepen();
+}
+
+// Which way the mouth of a cut looks that was struck at P. The edge comes from the striker's right and stops at P, so the wood is open from
+// there to the right, where the head of the axe is: a mouth right round P lay for half of it where the blade had never been.
+FVector2D AWWResourceNode::MouthWay(const FWWCut& Cut, const FVector& P) const
+{
+	const FVector2D Out = FVector2D(P.X - Cut.At.R, P.Y - Cut.At.G).GetSafeNormal(), Right(Out.Y, -Out.X);
+	const double Turn = FMath::Min(.35, 7. / FMath::Max(double(Cut.At.A) * Mesh->GetComponentScale().X, 1.));
+	return Out * FMath::Cos(Turn) + Right * FMath::Sin(Turn);
+}
+
+// The slant of a cut whose mouth looks Cut.Way, made by a blade that goes in square to Flat (in the world).
+float AWWResourceNode::LeanOf(const FWWCut& Cut, const FVector& Flat) const
+{
+	if (!bSlants || Flat.IsNearlyZero()) return 0.f;
+	const FTransform T = Mesh->GetComponentTransform();
+	FVector N = T.InverseTransformVectorNoScale(Flat);
+	if (N.Z < 0.) N = -N;
+	const FVector Size1 = T.GetScale3D();
+	return float(FMath::Clamp(-(N.Y * Cut.Way.R - N.X * Cut.Way.G) / FMath::Max(N.Z, .1), -.8, .8) * Size1.X / FMath::Max(Size1.Z, .01));
+}
+
+// One blow into a cut that is open already: a short gash where the blade went in. In the mouth itself there is no bark left to mark, so
+// there it takes the lip: a blow from above the upper one, a level or a rising one the lower.
+void AWWResourceNode::Gash(const FWWCut& In, const FVector& P, float Rises)
+{
+	const FVector Scale = Mesh->GetComponentScale();
+	const float Wide = FMath::Max(float(Scale.X), .01f), Tall = FMath::Max(float(Scale.Z), .01f);
+	double Over = P.Z - In.At.B; // from the middle of the mouth
+	const float Edge1 = In.Way.A * .95f + 2.5f / Tall * FMath::Frac(In.Blows * .618f);
+	if (FMath::Abs(Over) < Edge1) Over = Rises < -.3f ? Edge1 : -Edge1; // it falls to the striker's left: struck from above
+	FWWCut G = In;
+	G.Place = P; G.Lean = Rises; G.Rise = Over; G.At.B = In.At.B + Over;
+	const FVector2D Side(G.Way.R, G.Way.G);
+	G.At.A = G.Rim(Side, 0.f);
+	const float Half = FMath::Min(8.f / Wide, .7f * G.At.A); // the blade is a hand and a half long
+	G.Way.B = G.At.A - FMath::Sqrt(FMath::Square(G.At.A) - FMath::Square(Half)) + .5f / Wide;
+	G.Way.A = 1.1f / Tall;
+	if (Gashes.Num() >= GCuts) Gashes.RemoveAt(0);
+	Gashes.Add(MoveTemp(G));
 }
 
 // The first blow: the bark goes over to its twin that can be cut.
@@ -1355,6 +1410,7 @@ bool AWWResourceNode::Open()
         GetWorldTimerManager().SetTimer(Timer,Ready,.016f,true);
     }
     WWNearMask(Mesh, false); // the notch and the stump are cut out by a mask, and have to be seen from afar
+	float Known = 0.f; bSlants = CutSkins[0]->GetScalarParameterValue(FMaterialParameterInfo(TEXT("Slants")), Known) && Known > .5f;
 	return true;
 }
 
@@ -1386,7 +1442,7 @@ FWWCut& AWWResourceNode::NewCut(FVector Place)
 		}
 		else if (!bFelt) { Cut.At = Told; Cut.Around.Init(Told.A, 3 * GSides); }
 	}
-	FVector2D Side = FVector2D(Place.X - Cut.At.R, Place.Y - Cut.At.G).GetSafeNormal();
+	FVector2D Side = MouthWay(Cut, Place);
 	if (Side.IsZero()) Side = FVector2D(1, 0);
 	Cut.Way = FLinearColor(Side.X, Side.Y, 0, 0);
 	Bare(Cut);
@@ -1423,6 +1479,21 @@ void AWWResourceNode::Tell(UMaterialInstanceDynamic* Skin) const
 		Skin->SetVectorParameterValue(*FString::Printf(TEXT("CutWay%d"), I), Cuts.IsValidIndex(I) ? Cuts[I].Way : FLinearColor(0, 0, 0, 0));
 	}
 	if (!Cuts.IsEmpty()) Skin->SetScalarParameterValue("KeepAt", Cuts[Main()].At.B);
+	if (!bSlants) return;
+	auto Slope = [](const FWWCut& Cut) { return FVector2D(-Cut.Lean * Cut.Way.G, Cut.Lean * Cut.Way.R); }; // how much it rises along x and y
+	for (int32 I = 0; I < GCuts; I++)
+	{
+		Skin->SetVectorParameterValue(*FString::Printf(TEXT("GashAt%d"), I), Gashes.IsValidIndex(I) ? Gashes[I].At : FLinearColor(0, 0, 0, 0));
+		Skin->SetVectorParameterValue(*FString::Printf(TEXT("GashWay%d"), I), Gashes.IsValidIndex(I) ? Gashes[I].Way : FLinearColor(0, 0, 0, 0));
+	}
+	for (int32 I = 0; I < GCuts; I += 2) for (const auto& [Name, Of] : { TPair<const TCHAR*, const TArray<FWWCut>*>(TEXT("CutLean"), &Cuts), TPair<const TCHAR*, const TArray<FWWCut>*>(TEXT("GashLean"), &Gashes) })
+	{
+		const FVector2D A = Of->IsValidIndex(I) ? Slope((*Of)[I]) : FVector2D::ZeroVector, B = Of->IsValidIndex(I + 1) ? Slope((*Of)[I + 1]) : FVector2D::ZeroVector;
+		Skin->SetVectorParameterValue(*FString::Printf(TEXT("%s%d"), Name, I / 2), FLinearColor(A.X, A.Y, B.X, B.Y));
+	}
+	if (Cuts.IsEmpty()) return;
+	const FVector2D Main1 = Slope(Cuts[Main()]); // the trunk parts along the slant of its deepest cut
+	Skin->SetVectorParameterValue("KeepLean", FLinearColor(Main1.X, Main1.Y, Cuts[Main()].At.R, Cuts[Main()].At.G));
 }
 
 // The wounds as deep as the blows so far have made them: the first goes in a hand's breadth, and all of a tree's blows in
@@ -1465,14 +1536,18 @@ int32 AWWResourceNode::Left() const
 	return More;
 }
 
-void AWWResourceNode::Deepen()
+void AWWResourceNode::Grown(FWWCut& Cut) const
 {
 	const FVector Scale = Mesh->GetComponentScale();
-	const float Size = FMath::Max(float(Scale.X), .01f);
+	Cut.Way.B = DepthOf(Cut, Cut.Blows);
+	Cut.Way.A = OpenTall(Cut.Way.B * FMath::Max(float(Scale.X), .01f)) / FMath::Max(float(Scale.Z), .01f);
+}
+
+void AWWResourceNode::Deepen()
+{
 	for (FWWCut& Cut : Cuts)
 	{
-		Cut.Way.B = DepthOf(Cut, Cut.Blows);
-		Cut.Way.A = OpenTall(Cut.Way.B * Size) / FMath::Max(float(Scale.Z), .01f);
+		Grown(Cut);
 		UE_LOG(LogTemp, Verbose, TEXT("GENESIS tree cut on %s: at %.1f, radius %.1f, from %.2f %.2f, %d blows, deep %.1f tall %.1f"), *GetName(), Cut.At.B, Cut.At.A, Cut.Way.R, Cut.Way.G, Cut.Blows, Cut.Way.B, Cut.Way.A);
 	}
 	for (auto& Skin : CutSkins) if (Skin) Tell(Skin);
@@ -1480,24 +1555,45 @@ void AWWResourceNode::Deepen()
 	for (auto& F : Faces) if (F) F->DestroyComponent();
 	Faces.Reset();
 	for (int32 I = 0; I < Cuts.Num(); I++) for (bool bUpper : { true, false }) Faces.Add(Face(Mesh, I, bUpper, 0.f));
+	Faces.Add(GashFaces(Mesh, 0.f));
 }
 
 // One of the two faces of a wound: from the back of the wedge out to the bark, and no further. Its edge is the outline
 // that was felt out (MeasureCut), so nothing stands out past a trunk that is not round.
 UDynamicMeshComponent* AWWResourceNode::Face(USceneComponent* On, int32 Which, bool bUpper, float Part)
 {
+	if (!On || Cuts[Which].Way.B <= 0.f) return nullptr;
+	UE::Geometry::FDynamicMesh3 M;
+	M.EnableAttributes();
+	if (!Wedge(M, Cuts[Which], bUpper, 24, 6, 40)) return nullptr;
+	Trim(M, Which, Part);
+	return Wood(On, MoveTemp(M));
+}
+
+// Both sides of all the gashes in one piece, without what the big cuts have taken since.
+UDynamicMeshComponent* AWWResourceNode::GashFaces(USceneComponent* On, float Part)
+{
+	if (!On || Gashes.IsEmpty()) return nullptr;
+	UE::Geometry::FDynamicMesh3 M;
+	M.EnableAttributes();
+	for (const FWWCut& G : Gashes) for (bool bUpper : { true, false }) Wedge(M, G, bUpper, 8, 2, 12);
+	Trim(M, INDEX_NONE, Part);
+	return M.TriangleCount() ? Wood(On, MoveTemp(M)) : nullptr;
+}
+
+bool AWWResourceNode::Wedge(UE::Geometry::FDynamicMesh3& M, const FWWCut& Cut, bool bUpper, int32 Across, int32 Rows, int32 Fine) const
+{
 	using namespace UE::Geometry;
-	const int32 Across = 24, Rows = 6;
-	const FWWCut& Cut = Cuts[Which];
-	if (!On || Cut.Way.B <= 0.f) return nullptr;
+	const int32 First1 = M.MaxVertexID(), FirstUV = M.Attributes()->PrimaryUV()->MaxElementID();
+	if (Cut.Way.B <= 0.f) return false;
 	const FVector2D Side(Cut.Way.R, Cut.Way.G), Wing(-Side.Y, Side.X);
 	const float R = Cut.At.A, Back = R - Cut.Way.B, Out = R * 1.4f, Size = FMath::Max(float(Mesh->GetComponentScale().X), .01f);
 	auto Up = [&](float S) { return (bUpper ? 1.f : -1.f) * Cut.Way.A * (S - Back) / Cut.Way.B; };
-	auto In = [&](float V, float S) { const FVector2D Q = Wing * V + Side * S; return Q.Size() <= Cut.Rim(Q, Up(S)); };
+	auto In = [&](float V, float S) { const FVector2D Q = Wing * V + Side * S; return Q.Size() <= Cut.Rim(Q, Up(S) + Cut.Lean * V); };
 	// Along one line towards the mouth: the first and the last place that is wood.
 	auto Span = [&](float V, float& From, float& To)
 	{
-		const int32 N = 40; int32 First = -1, End = -1;
+		const int32 N = Fine; int32 First = -1, End = -1;
 		auto S = [&](int32 I) { return FMath::Lerp(Back, Out, float(I) / N); };
 		for (int32 I = 0; I <= N; I++) if (In(V, S(I))) { if (First < 0) First = I; End = I; }
 		if (First < 0) return false;
@@ -1510,10 +1606,9 @@ UDynamicMeshComponent* AWWResourceNode::Face(USceneComponent* On, int32 Which, b
 	for (int32 E = 0; E < 2; E++)
 	{
 		const float Way = E ? 1.f : -1.f;
-		for (int32 I = 70; I > 0; I--) if (Span(Way * Out * I / 70.f, A, B)) { Ends[E] = Way * Out * I / 70.f; break; }
+		const int32 Finest = Fine + 30;
+		for (int32 I = Finest; I > 0; I--) if (Span(Way * Out * I / Finest, A, B)) { Ends[E] = Way * Out * I / Finest; break; }
 	}
-	FDynamicMesh3 M;
-	M.EnableAttributes();
 	auto* UV = M.Attributes()->PrimaryUV();
 	for (int32 I = 0; I <= Across; I++)
 	{
@@ -1523,9 +1618,9 @@ UDynamicMeshComponent* AWWResourceNode::Face(USceneComponent* On, int32 Which, b
 		{
 			const float S = FMath::Lerp(A, B, float(K) / Rows);
 			const FVector2D Q = Wing * V + Side * S;
-			const float Rho = Q.Size() / FMath::Max(Cut.Rim(Q, Up(S)), .01f);
+			const float Rho = Q.Size() / FMath::Max(Cut.Rim(Q, Up(S) + Cut.Lean * V), .01f);
 			const float Rough = K && K < Rows ? (FMath::PerlinNoise2D(Q * Size * .55) + .6f * FMath::PerlinNoise2D(Q * Size * 1.7)) * .3f / Size : 0.f;
-			M.AppendVertex(FVector3d(Cut.At.R + Q.X, Cut.At.G + Q.Y, Cut.At.B + Up(S) + Rough * FMath::Min(1.f, (S - Back) * Size / 3.f)));
+			M.AppendVertex(FVector3d(Cut.At.R + Q.X, Cut.At.G + Q.Y, Cut.At.B + Up(S) + Cut.Lean * V + Rough * FMath::Min(1.f, (S - Back) * Size / 3.f)));
 			const FVector2D To = Q.GetSafeNormal() * Rho * .5;
 			UV->AppendElement(FVector2f(.5f + To.X, .5f + To.Y));
 		}
@@ -1533,8 +1628,8 @@ UDynamicMeshComponent* AWWResourceNode::Face(USceneComponent* On, int32 Which, b
 	auto Tri = [&](int32 P, int32 Q, int32 S)
 	{
 		const FIndex3i T = bUpper ? FIndex3i(P, Q, S) : FIndex3i(P, S, Q); // the upper one looks down, the lower one up
-		const int32 Id = M.AppendTriangle(T);
-		if (Id >= 0) UV->SetTriangle(Id, T);
+		const int32 Id = M.AppendTriangle(FIndex3i(First1 + T.A, First1 + T.B, First1 + T.C));
+		if (Id >= 0) UV->SetTriangle(Id, FIndex3i(FirstUV + T.A, FirstUV + T.B, FirstUV + T.C));
 	};
 	for (int32 I = 0; I < Across; I++)
 		for (int32 K = 0; K < Rows; K++)
@@ -1542,14 +1637,14 @@ UDynamicMeshComponent* AWWResourceNode::Face(USceneComponent* On, int32 Which, b
 			const int32 P = I * (Rows + 1) + K, Q = P + Rows + 1;
 			Tri(P, P + 1, Q + 1); Tri(P, Q + 1, Q);
 		}
-	Trim(M, Which, Part);
-	return Wood(On, MoveTemp(M));
+	return true;
 }
 
-void AWWResourceNode::Wounds(TArray<FVector>& Places, TArray<int32>& Blows) const
+void AWWResourceNode::Wounds(TArray<FVector>& Places, TArray<int32>& Blows, TArray<float>* Leans) const
 {
 	Places.Reset(); Blows.Reset();
-	for (const FWWCut& Cut : Cuts) { Places.Add(Cut.Place); Blows.Add(Cut.Blows); }
+	if (Leans) Leans->Reset();
+	for (const FWWCut& Cut : Cuts) { Places.Add(Cut.Place); Blows.Add(Cut.Blows); if (Leans) Leans->Add(Cut.Lean); }
 }
 
 // A grown fir carries its dead lower branches for years. They stand where the axe goes in, so they would hide the cut.
@@ -1584,13 +1679,13 @@ void AWWResourceNode::Strip(bool bLoud)
 	Dead->DestroyComponent(); Dead = nullptr;
 }
 
-void AWWResourceNode::Wound(const TArray<FVector>& Places, const TArray<int32>& Blows)
+void AWWResourceNode::Wound(const TArray<FVector>& Places, const TArray<int32>& Blows, const TArray<float>& Leans)
 {
 	if (bSpent || Places.IsEmpty() || !Cuts.IsEmpty() || RequiredTool != EWWTool::Axe) return;
 	Strip(false);
 	Blow = Places[0];
 	Open();
-	for (int32 I = 0; I < Places.Num() && I < GCuts && I < Blows.Num(); I++) NewCut(Places[I]).Blows = Blows[I];
+	for (int32 I = 0; I < Places.Num() && I < GCuts && I < Blows.Num(); I++) { FWWCut& Cut = NewCut(Places[I]); Cut.Blows = Blows[I]; Cut.Lean = bSlants && Leans.IsValidIndex(I) ? Leans[I] : 0.f; }
 	Deepen();
 	HitsLeft = FMath::Max(Left(), 1);
 	int32 Sum = 0;
@@ -1612,7 +1707,7 @@ void AWWResourceNode::Heal()
 	if (!bSpent) Blow = FVector::ZeroVector;
 	for (auto& F : Faces) if (F) F->DestroyComponent();
 	Faces.Reset();
-	Cuts.Reset(); Last = 0;
+	Cuts.Reset(); Gashes.Reset(); Last = 0;
 	if (Feet && Skirt > 0.f)
 	{
 		const FVector Size = Feet->GetComponentScale();

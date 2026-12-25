@@ -53,7 +53,7 @@ void UGenesisSession::SpawnUnit(const FGXUnit& U)
 	else if (U.Big&&Large(U.Kind)) DressWorks(U,V);
 	else if (U.Kind=="Miner") V.Part=Spawn("Drill",U.Pos+FVector(0,0,120),U.Yaw,false);
 	if (U.Kind=="OilRig"&&bSmall) {V.Part=Spawn("Beam",U.Pos+FVector(0,0,252),U.Yaw,false);DressRig(U,V);}
-	if (U.Kind=="Forester") V.Part=Spawn("Grab",U.Pos+Face.RotateVector(FVector(-46,34,197)),U.Yaw-67,false);
+	if (U.Kind=="Forester"&&bSmall) V.Part=Spawn("Grab",U.Pos+Face.RotateVector(FVector(-46,34,197)),U.Yaw-67,false);
 	if (V.Part.IsValid()) V.Part->GetStaticMeshComponent()->SetCastShadow(true);
 	if (U.Kind=="Door") V.Part=Spawn("DoorFrame",U.Pos,U.Yaw); // stays while the leaf swings
 	if (U.Kind=="PlayerHouse") Hang(U,V);
@@ -337,6 +337,7 @@ void UGenesisSession::LookAt()
 	if(Planning()||!C->bBuild){Led=FGXLed();LayGhost();}
 	Plot=-1;
 	if(Planning()){Unit=Pickup=Link=-1;Focus=nullptr;AimPlan();return;}
+	if(bWreck){Unit=Pickup=Link=-1;Focus=nullptr;return;} // WreckTick looks for itself, and much farther
 	Link=-1;
 	FHitResult H;
 	FCollisionQueryParams Q;Q.AddIgnoredActor(C);Q.bTraceComplex=true;
@@ -505,6 +506,7 @@ void UGenesisSession::LookAt()
 		Valid=T&&(T->Kind=="Wall"||T->Kind=="Window")&&FMath::Abs(H.ImpactNormal.Z)<.3;
 		if (Valid) {Support=T->Id;Yaw=H.ImpactNormal.Rotation().Yaw;}
 	}
+	else if (UGenesisSave::Lights(K)) AimLight(H,T);
 	else if (K=="PlayerHouse")
 	{
 		// The door looks at the player, and the house stands as far off as it must for him not to be inside it.
@@ -758,9 +760,11 @@ void UGenesisSession::AfterBuilt()
 	Clatter(bWood?TEXT("build_set"):TEXT("impact_generic_light"),bWood?5:3,TEXT("impact_wood_heavy"),5,U.Pos+FVector(0,0,30),.8f,bWood?1.f:.7f,true);
 	if (U.Parent<=0&&K!="FishTrap") WWPuff(C,U.Pos+FVector(0,0,8),FLinearColor(.42f,.36f,.28f,.1f),1.1f,3);
 	if (K=="Miner") if (const auto* Bed=DepositAt(U.Pos)) {U.Ore=Bed->Item;U.Rich=Bed->Rich;}
+	if (UGenesisSave::Lights(K)) U.Fuel=UGenesisSave::LightFirst;
 	S->Milestones.AddUnique(K);
 	if (K=="PlayerHouse") S->Milestones.AddUnique("Roof");
 	if (Pitched(K)) {S->Did("Roof");S->Milestones.AddUnique("Roof");} // a roof is a roof
+	Appear(S->Units.Num()-1);
 }
 void UGenesisSession::Place()
 {
@@ -1009,6 +1013,8 @@ FString UGenesisSession::WhyNotHere()
 	if(Fault=="Water")return Tr(TEXT("Suda qurulmur. Suyun üstündən meydança keçir"),TEXT("Not in water. Lay a deck over it"),TEXT("Suya kurulmaz. Suyun üstüne platform kur"));
 	if(Fault=="Slope"&&Building=="PlayerHouse")return Tr(TEXT("Yer ev üçün maildir. Daha düz yer seç və ya evi döndər"),TEXT("The ground is too steep for the house. Choose a more level place or turn it"),TEXT("Zemin ev için eğimli. Daha düz bir yer seç ya da evi döndür"));
 	if(Fault=="Slope")return Tr(TEXT("Yer maildir. Düz yer seç və ya meydança qur"),TEXT("The ground is too steep. Choose a level place or build a deck"),TEXT("Zemin eğimli. Düz yer seç ya da platform kur"));
+	if(Building=="Torch")return Tr(TEXT("Məşəl divardan asılır, divara bax"),TEXT("A torch hangs on a wall, look at one"),TEXT("Meşale duvara asılır, duvara bak"));
+	if(Building=="ClayLamp")return Tr(TEXT("Lampa masaya, sandığa və ya döşəməyə qoyulur, tavana baxsan asılır"),TEXT("The lamp goes on a table, a chest or the floor, or hangs from the ceiling you look at"),TEXT("Lamba masaya, sandığa ya da zemine konur, tavana bakarsan asılır"));
 	if(Building=="Socket")return Tr(TEXT("Rozetka divardan asılır, divara bax"),TEXT("A socket hangs on a wall, look at one"),TEXT("Priz duvara asılır, duvara bak"));
 	if(WallPiece(Building)||Building=="Stairs")return Tr(TEXT("Evin bünövrəsinin üstündə qurulur, bünövrəyə bax"),TEXT("It stands on the foundation of a house, look at one"),TEXT("Evin temelinin üstüne kurulur, temele bak"));
 	if(Pitched(Building)||Building=="Roof"||Building=="Floor")return Tr(TEXT("Divarın üstünə qoyulur, divara və ya otağın döşəməsinə bax"),TEXT("It lies on walls, look at one or at the floor of the room"),TEXT("Duvarın üstüne konur, duvara ya da odanın zeminine bak"));
@@ -1058,6 +1064,7 @@ void UGenesisSession::Remove()
 	S->Did(U.Kind,-1); // a goal counts what stands: one trap set three times is one trap
 	if(!UGenesisSave::Valve(U.Kind)){Return(U.Input);Return(U.Output);} // what stood in a tank runs out on the ground
 	for(int32 I=2;I<=U.Mark;I++)Return(UGenesisSave::MarkCost(I,U.Light));
+	Vanish(Unit);
 	Erase(Bodies[Unit]);Bodies.RemoveAt(Unit);S->Units.RemoveAt(Unit);
 	S->Connect(); Unit=-1;
 }
@@ -1071,6 +1078,7 @@ void UGenesisSession::EraseLink(int32 I)
 	for(const auto& T:S->Def(L.Kind)->Cost)Stow(T.Item,T.Count*(1+L.Via.Num()));
 	S->Did(L.Kind,-1);
 	for(const auto& Item:L.Load)Stow(Item.Item,1); // a liquid is lost with its pipe
+	VanishLink(I);
 	DropLink(I);
 	DropEnds();
 }
@@ -1276,6 +1284,7 @@ void UGenesisSession::MakeSolid()
 		if (T->GetWorld()!=C->GetWorld() || SolidDone.Contains(*T)) continue;
 		SolidDone.Add(*T);
 		if (T->GetOwner()&&T->GetOwner()->IsA<AWWIsland>()) continue; // it makes its own as they should be
+		if (bRooted) {Rooted(*T);Thin(*T);}
 		// Wind sway must not throw away the cached shadow maps: left alone, every swaying plant redraws its shadow pages
 		// every frame and the shadows never settle.
 		if(T->ShadowCacheInvalidationBehavior!=EShadowCacheInvalidationBehavior::Rigid){T->ShadowCacheInvalidationBehavior=EShadowCacheInvalidationBehavior::Rigid;T->MarkRenderStateDirty();}

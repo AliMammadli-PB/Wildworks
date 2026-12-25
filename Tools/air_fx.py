@@ -1,4 +1,4 @@
-"""What hangs, burns and splashes in the air: M_DustPuff (dust, smoke, steam, breath), M_Flame (the camp fire) and M_Drop (thrown water).
+"""What hangs, burns and splashes in the air: M_DustPuff (dust, smoke, steam, breath), M_Flame (the camp fire) M_Drop (thrown water), M_Undone and M_Made (what is taken down, what is built).
 Needs nothing but the editor; imports nothing:
   UnrealEditor-Cmd Wildworks.uproject /Engine/Maps/Entry -ExecutePythonScript=<repo>/Tools/air_fx.py -unattended -RenderOffscreen -nosound
 Run it after mud_dust_fx or camp_import has made the project from nothing; both leave these materials to this script."""
@@ -34,6 +34,18 @@ float3 c=lerp(float3(1,.09,.006),float3(1,.36,.05),saturate(heat*1.5-.15)); c=le
 return c*body*(1-.45*h)*Power;'''
 LICK = '''float h=saturate(P.z/46), t=T+Seed;
 return float3(sin(t*9-P.z*.16)+.6*sin(t*15.7-P.z*.31),cos(t*7.3-P.z*.13)+.6*cos(t*13.1-P.z*.27),1.1*sin(t*13)+1.6*sin(t*5.1))*h*h*4.2;'''
+
+# A thing that is taken down goes dark and is eaten away from the top to the foot; Edge is how near a point is to going. One that was just built
+# gets a line of the same light that runs up it once, laid over its own look. Both run from Born by themselves.
+WHEN = '''float done=saturate((T-Born)/max(Life,.01)), h=saturate((W.z-Foot)/max(Tall,1)); float3 q=W*.13;
+float w=dot(sin(q),cos(q.yzx)); q=q*2.7+w; w+=.5*dot(sin(q),cos(q.yzx));
+'''
+LEFT = WHEN + 'float left=.08+.86*(1-h)-done*1.16+w*.05;\n'
+GONE = LEFT + 'return left;'
+EDGE = LEFT + 'return Color*(exp(-max(left,0)*16)*3.2+.05);'
+MADE = WHEN + '''float past=done*1.35-h+w*.03; float lit=step(0,past)*(exp(-past*26)*1.6+exp(-past*6)*.35);
+float rim=pow(1-saturate(abs(dot(normalize(N),normalize(V)))),2);
+return Color*lit*(.55+rim)*smoothstep(0,.2,1-done);'''
 
 def new(path):
     folder, name = path.rsplit('/', 1)
@@ -86,6 +98,29 @@ def drop():
     color = node(m, u.MaterialExpressionVectorParameter, -600, 0, parameter_name='Color', default_value=u.LinearColor(.62, .72, .76, .6))
     done(m, (color, '', P.MP_BASE_COLOR), (color, 'A', P.MP_OPACITY), (node(m, u.MaterialExpressionConstant, -600, 300, r=.08), '', P.MP_ROUGHNESS))
 
+def timed(m):
+    m.set_editor_property('used_with_spline_meshes', True)   # belts, pipes and wires go the same way
+    place = custom(m, 'return WSDemote(W);', {'W': (node(m, u.MaterialExpressionWorldPosition, -1200, -200), '')}, KIND.CMOT_FLOAT3, -900, -200)
+    pins = {'W': (place, ''), 'T': (node(m, u.MaterialExpressionTime, -900, 0), ''), 'Born': number(m, 'Born', 0., 300), 'Life': number(m, 'Life', .6, 400), 'Foot': number(m, 'Foot', 0., 500), 'Tall': number(m, 'Tall', 100., 600)}
+    return pins, {'Color': (node(m, u.MaterialExpressionVectorParameter, -1400, 700, parameter_name='Color', default_value=u.LinearColor(1, .36, .11, 1)), '')}
+def bright(m, look):   # as bright by day as at night (hologram.py does the same)
+    eye = node(m, u.MaterialExpressionEyeAdaptationInverse, -200, 0); assert lib.connect_material_expressions(look, '', eye, ''); return eye
+
+def undone():
+    m = new('/Game/Genesis/M_Undone')
+    m.set_editor_property('blend_mode', u.BlendMode.BLEND_MASKED); m.set_editor_property('opacity_mask_clip_value', .0001); m.set_editor_property('two_sided', True); m.set_editor_property('used_with_nanite', True)
+    pins, color = timed(m)
+    edge, gone = custom(m, EDGE, pins | color, KIND.CMOT_FLOAT3, -500, 0), custom(m, GONE, pins, KIND.CMOT_FLOAT1, -500, 300)
+    flat = lambda v, y: node(m, u.MaterialExpressionConstant, -400, y, r=v)
+    done(m, (bright(m, edge), '', P.MP_EMISSIVE_COLOR), (gone, '', P.MP_OPACITY_MASK), (flat(.035, 500), '', P.MP_BASE_COLOR), (flat(.9, 600), '', P.MP_METALLIC), (flat(.45, 700), '', P.MP_ROUGHNESS))
+
+def made():
+    m = new('/Game/Genesis/M_Made')
+    m.set_editor_property('blend_mode', u.BlendMode.BLEND_ADDITIVE); m.set_editor_property('shading_model', u.MaterialShadingModel.MSM_UNLIT); m.set_editor_property('two_sided', False)
+    pins, color = timed(m)
+    look = custom(m, MADE, pins | color | {'N': (node(m, u.MaterialExpressionPixelNormalWS, -900, 100), ''), 'V': (node(m, u.MaterialExpressionCameraVectorWS, -900, 200), '')}, KIND.CMOT_FLOAT3, -500, 0)
+    done(m, (bright(m, look), '', P.MP_EMISSIVE_COLOR))
+
 if __name__ == '__main__':
-    dust(); flame(); drop()
+    dust(); flame(); drop(); undone(); made()
     u.log_warning('WW air done')

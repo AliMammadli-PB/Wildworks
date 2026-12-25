@@ -214,7 +214,7 @@ void UGenesisSession::Smoke()
 		if (!U.Live||!Bodies[I].Body.IsValid()||(!Fire&&!U.Busy)) continue;
 		const auto* T=GXTrade(U.Kind);
 		if (!Fire&&(!T||T->Puff<=0)) continue;
-		if (const double D=FVector::DistSquared(U.Pos,Eye);D<6000.*6000) Lit.Emplace(D,I);
+		if (const double D=FVector::DistSquared(U.Pos,Eye);D<FMath::Square(U.Kind=="Kiln"?15000.:6000.)) Lit.Emplace(D,I); // the smoke over his own roof is seen from far off
 	}
 	Lit.Sort([](const auto& A,const auto& B){return A.Key<B.Key;});
 	for (int32 N=0;N<FMath::Min(Lit.Num(),3+3*Quality);N++)
@@ -222,7 +222,20 @@ void UGenesisSession::Smoke()
 		const auto& U=S->Units[Lit[N].Value];
 		const auto* T=GXTrade(U.Kind);
 		const auto* Tall=U.Big?Large(U.Kind):nullptr;
-		const FVector At=U.Pos+(T?FRotator(0,U.Yaw,0).RotateVector(Tall?Tall->Flue:T->Flue):FVector(0,0,U.Kind=="Kiln"?150:85));
+		if (U.Kind=="Kiln") // wood smoke, pale but thick: the thin breath of an open fire was all it had, and nobody saw it (312)
+		{
+			const FVector Top=FlueOf(U);
+			auto* Oven=Bodies[Lit[N].Value].Body.Get();
+			const bool bOver=Top.Z>U.Pos.Z+220; // out of a chimney over the roof
+			const bool bIn=!bOver&&S->Units.ContainsByPredicate([&](const FGXUnit& H){return InRoom(H,Top);});
+			const float Low=U.Input.IsEmpty()?.6f:1.f; // it only burns down
+			const float Up=bIn?22.f:95+12*Gust,Thick=bIn?.4f:bOver?1.5f:1.f;
+			WWPuff(Oven,Top,FLinearColor(.38f,.39f,.41f,(bIn?.09f:.46f)*Low),Thick,1,Up);
+			// A puff lives three seconds; where it ends a wider and thinner one goes on, so that the column stands twice as high.
+			if (bOver) WWPuff(Oven,Top+WindWay()*FMath::Clamp(Gust,0.f,3.f)*75+FVector(0,0,Up*2.4f),FLinearColor(.4f,.41f,.43f,.24f*Low),Thick*1.5f,1,Up);
+			continue;
+		}
+		const FVector At=U.Pos+(T?FRotator(0,U.Yaw,0).RotateVector(Tall?Tall->Flue:T->Flue):FVector(0,0,85));
 		const FLinearColor Tint=!T?FLinearColor(.5f,.5f,.5f,.05f):U.Clean>0?FLinearColor(.7f,.74f,.8f,.14f):U.Kind=="CoalGen"?FLinearColor(.06f,.065f,.075f,.6f):U.Kind=="Refinery"?FLinearColor(.66f,.7f,.76f,.32f):FLinearColor(.2f,.22f,.25f,.42f); // a little blue: the low sun turned it red
 		WWPuff(Bodies[Lit[N].Value].Body.Get(),At,Tint,T?T->Puff*(Tall?Tall->Thick:1):.8f,1,85+15*Gust);
 		if (Lit[N].Key>2500.*2500) continue;

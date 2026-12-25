@@ -233,7 +233,7 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
    Draw1(D.Item,X+159,Y+100,On?186:172);
    P.Cap(FString::FromInt(I+1),L.Left+(X+14)*Z,L.Top+(Y+28)*Z,false,28*Z);
    if(D.Power)Say(FString::Printf(TEXT("%+.0f kW"),D.Power),X+304,Y+28,20,D.Power>0?Green:GXC::Smoky,TEXT("SemiBold"),2);
-   const FString Does=D.Item=="Bench"?GX("Alət və hissələr burada düzəlir","Tools and parts are made here","Alet ve parçalar burada yapılır"):D.Item=="Kiln"?GX("Filiz burada külçəyə əriyir","Ore is smelted into ingots here","Cevher burada külçe olur"):FString();
+   const FString Does=D.Item=="Bench"?GX("Alət və hissələr burada düzəlir","Tools and parts are made here","Alet ve parçalar burada yapılır"):D.Item=="Kiln"?GX("Filiz burada külçəyə əriyir","Ore is smelted into ingots here","Cevher burada külçe olur"):D.Item=="Torch"?GX("Divardan asılır, budaqla yanır","Hangs on a wall, burns branches","Duvara asılır, dalla yanar"):D.Item=="ClayLamp"?GX("Masaya qoyulur və ya tavandan asılır","On a table or from the ceiling","Masaya konur ya da tavana asılır"):FString();
    Say(Name(D.Item),X+16,Y+(Does.IsEmpty()?214:197),26,Ready||On?FLinearColor::White:Hex(0xC3CECD),TEXT("SemiBold"),0,288);
    if(!Does.IsEmpty())Say(Does,X+16,Y+222,18,GXC::Smoky,nullptr,0,288);
    Slab(X+14,Y+242,290,1,GXC::Dim);
@@ -329,6 +329,7 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
 		Box(W/2-2,538,4,4,Text);
 		FString Msg;
 		if(!Planning())DrawSites(H,W,K);
+		if(bWreck)DrawWreck(H,W,K);
 		if(!Planning()&&(C->bBuild||S->Sites.IsValidIndex(Plot)))DrawBuildBar(H,W,K);
 		else if(Items.IsValidIndex(Pickup)&&Pending!="Grab")
 		{
@@ -374,6 +375,7 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
 				if(const int32 In=S->InKiln(*U))Msg=Name(U->Kind)+FString::Printf(TEXT("     %s %d   %.0f %%"),*Name(U->Recipe),In,100*U->Progress/UGenesisSave::SmeltSeconds)+GX("     E   Aç","     E   Open","     E   Aç");
 				if(!U->Output.IsEmpty())Msg=Name(U->Kind)+GX("     Hazırdır: ","     Done: ","     Hazır: ")+Name(U->Output[0].Item)+FString::Printf(TEXT(" %d"),U->Output[0].Count)+GX("     E   Aç","     E   Open","     E   Aç");
 			}
+			if(UGenesisSave::Lights(U->Kind))Msg=LightSays(*U);
 			if(U->Kind=="Bed")Msg=Name(U->Kind)+GX("     E   Səhərə qədər yat     X   Sök","     E   Sleep until morning     X   Take down","     E   Sabaha kadar uyu     X   Sök");
 			if(U->Kind=="Campfire")
 			{

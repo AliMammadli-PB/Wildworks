@@ -89,6 +89,7 @@ void UGenesisSession::AddSite(FName K,FVector Where,float Heading,int32 Parent)
 void UGenesisSession::SpawnSite(const FGXSite& P)
 {
 	auto* A=Spawn(Shape(P.U.Kind,P.U.Big),P.U.Pos,P.U.Yaw,false);
+	if (LampHangs(P.U)) Relamp(A,true);
 	Holo(A);
 	HoloTint(A,GXC::HoloPlan,GXShare(P,S->Def(P.U.Kind)));
 	A->ForEachComponent<UStaticMeshComponent>(false,[](UStaticMeshComponent* M){M->SetCullDistance(12000);});
@@ -321,6 +322,7 @@ void UGenesisSession::DrawBuildBar(AWWHUD& H,float W,float K)
 			const bool bShown=Preview.IsValid()&&!Preview->IsHidden();
 			Mark=!bShown?GXC::Muted:!Valid?GXC::HoloBad:bDraft?GXC::HoloPlan:GXC::HoloFits;
 			State=!bShown?GX("Yer seç","Choose a place","Yer seç"):!Valid?WhyNotHere():bDraft?GX("Plan kimi qoyulur, materialı sonra əlavə edərsən","Goes down as a plan, add the materials later","Plan olarak konur, malzemeyi sonra eklersin"):GX("Qurula bilər","It fits here","Kurulabilir");
+			if (bShown&&Valid&&(D->Power!=0||UGenesisSave::Grid(Of))) State+=TEXT("     ")+ReachSays();
 			if (Valid) Keys.Add({{Strikes},bDraft?GX("Planı qoy","Set the plan","Planı koy"):GX("Qur","Build","Kur")});
 			Keys.Add({{WheelM,Turns},GX("Döndər","Turn","Döndür")});
 			const FString Runs=WWKeyName(WWKey("Run"));

@@ -246,6 +246,7 @@ bool AWWAnimal::Struck(FVector From)
 	bFleeing = true;
 	Wait = 0.f;
 	Pace = Def(Kind).Flee * .6f;
+	Wind.Hit();
 	return false;
 }
 
@@ -414,6 +415,9 @@ void AWWAnimal::Tick(float Dt)
 		{
 			Goal = Dam->GetActorLocation(); Haste = D.Walk * 2.4f; Wait = 0.f; // it has been left behind
 		}
+		const bool bPrey = Kind == EWWAnimal::Stag || Kind == EWWAnimal::Doe; // the others are slower than a running man as it is
+		Wind.Tick(Dt, bFleeing && Rage <= 0.f && Pace > D.Flee * .4f);
+		const float Flee = D.Flee * (bPrey && Rage <= 0.f ? Wind.Share(Wounds) : 1.f);
 		const FVector To = (Goal - Loc) * FVector(1, 1, 0);
 		if ((Wait -= Dt) > 0.f) {}
 		else if (To.Size() < 70.f)
@@ -451,7 +455,7 @@ void AWWAnimal::Tick(float Dt)
 			// It gathers speed and loses it, turns in an arc, and goes the way it faces: no sliding sideways to the goal.
 			// A deer that is no longer followed comes down from the gallop through the trot to the walk, and does not stop dead.
 			const bool bDeer = Kind == EWWAnimal::Stag || Kind == EWWAnimal::Doe || Kind == EWWAnimal::Goat;
-			const float Bolt = bDeer && Trot && Rage <= 0.f ? FMath::Min(D.Flee, (To.Size() - 70.f) * 2.f + D.Walk) : D.Flee;
+			const float Bolt = bDeer && Trot && Rage <= 0.f ? FMath::Min(Flee, (To.Size() - 70.f) * 2.f + D.Walk) : Flee;
 			// A trunk, a stone, a machine, a belt or a bank in the way: it sees them ahead, passes them on the nearer free side, and looks for a way
 			// round where there is none (WWWay.h). Asked as something that walks: a stick that can only be picked up is no obstacle.
 			FCollisionQueryParams Params;

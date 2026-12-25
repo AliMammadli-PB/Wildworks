@@ -79,6 +79,7 @@ void UGenesisSession::Furnish(const FGXUnit& U,FGXVisual& V)
 		if(auto* Mark=UGameplayStatics::SpawnDecalAttached(Skin,FVector(24,Wide,Wide),Mesh,NAME_None,V.Body->GetActorLocation(),FRotator(-90,V.Body->GetActorRotation().Yaw+90.f*(U.Id%4),0),EAttachLocation::KeepWorldPosition))Mark->SetFadeScreenSize(.012f);
 		return;
 	}
+	if(UGenesisSave::Lights(U.Kind)){DressTorch(U,V);return;}
 	const bool Oven=U.Kind=="Kiln",Fire=U.Kind=="Campfire"||Oven;
 	if((!Fire&&U.Kind!="Lamp")||!V.Body.IsValid())return;
 	AStaticMeshActor* A=V.Body.Get();
@@ -137,7 +138,7 @@ void UGenesisSession::Shades()
 	TArray<UPointLightComponent*,TInlineAllocator<32>> Lamps; // all that may throw one; the headlights and the lighthouse stand inside their own glass and are left out
 	for(int32 I=0;I<S->Units.Num()&&I<Bodies.Num();I++)
 	{
-		if((S->Units[I].Kind!="Campfire"&&S->Units[I].Kind!="Lamp"&&S->Units[I].Kind!="Kiln")||!Bodies[I].Body.IsValid())continue;
+		if((S->Units[I].Kind!="Campfire"&&S->Units[I].Kind!="Lamp"&&S->Units[I].Kind!="Kiln"&&!UGenesisSave::Lights(S->Units[I].Kind))||!Bodies[I].Body.IsValid())continue;
 		if(auto* L=Bodies[I].Body->FindComponentByClass<UPointLightComponent>())Lamps.Add(L);
 	}
 	bool bDown=false;
@@ -165,7 +166,7 @@ void UGenesisSession::Shades()
 	TArray<TPair<double,UPointLightComponent*>> Lit;
 	for(int32 I=0;I<S->Units.Num()&&I<Bodies.Num();I++)
 	{
-		if((S->Units[I].Kind!="Campfire"&&S->Units[I].Kind!="Lamp")||!Bodies[I].Body.IsValid())continue;
+		if((S->Units[I].Kind!="Campfire"&&S->Units[I].Kind!="Lamp"&&!UGenesisSave::Lights(S->Units[I].Kind))||!Bodies[I].Body.IsValid())continue;
 		if(auto* L=Bodies[I].Body->FindComponentByClass<UPointLightComponent>())
 			Lit.Emplace(S->Units[I].Live?FVector::DistSquared(L->GetComponentLocation(),C->GetActorLocation()):MAX_dbl,L);
 	}
@@ -183,6 +184,7 @@ void UGenesisSession::CampTick(float Dt)
 {
 	if(!bPlaced)return;
 	if((ShadeClock+=Dt)>.5f){ShadeClock=0;Shades();HouseLight();}
+	TorchTick(Dt);
 	const float Clock=C->GetWorld()->GetTimeSeconds();
 	for(int32 I=0;I<S->Units.Num()&&I<Bodies.Num();I++)
 	{

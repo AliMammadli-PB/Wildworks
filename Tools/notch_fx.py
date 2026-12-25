@@ -1,6 +1,7 @@
 """The axe's cut as real geometry. Run headless (Tools are run with UnrealEditor-Cmd -ExecutePythonScript).
   M_Default_Notch  a copy of M_Default that stops drawing up to eight wedges of the trunk (CutAt0-7, CutWay0-7: set per tree by
                    AWWResourceNode::Carve, in the tree's own local space, so the notch stays on a trunk that falls).
+                   Each slants as the blade did (CutLean0-3), and up to eight single blows leave a gash of their own (GashAt, GashWay, GashLean).
                    Keep: 1 draws only what is above KeepAt (the felled trunk), -1 only what is below (the stump).
                    The inside of the bark, seen past the edge of the cut wood, is wood too.
   <trunk>_Cut      a twin of every trunk and bark material instance under /Game/Props and of the found trees, on that parent. The bark of
@@ -41,6 +42,8 @@ def vec(m, name, x, y, v=(0, 0, 0, 0)):
     assert lib.connect_material_expressions(p, 'RGB', a, 'A') and lib.connect_material_expressions(p, 'A', a, 'B')
     return a
 
+# The mask's inputs: A, W, L the eight cuts (place and radius, way and size, slant: two cuts to a parameter); B, V, M the gashes of single blows.
+KINDS, NAMES = [('A', 8), ('W', 8), ('L', 4), ('B', 8), ('V', 8), ('M', 4)], dict(A='CutAt', W='CutWay', L='CutLean', B='GashAt', V='GashWay', M='GashLean')
 reg = u.AssetRegistryHelpers.get_asset_registry()
 for d in [*reg.get_assets_by_path('/Game/Props', recursive=True), *reg.get_assets_by_path('/Game/Genesis/Found', recursive=True)]:   # start clean: the twins, then their parent
     if str(d.asset_name).endswith('_Cut') and str(d.asset_class_path.asset_name) == 'MaterialInstanceConstant': eal.delete_asset(str(d.package_name))
@@ -52,17 +55,18 @@ def notched(SRC, DST):
   m.set_editor_property('opacity_mask_clip_value', .5)
   m.set_editor_property('used_with_nanite', True); m.set_editor_property('used_with_voxels', True)   # the found trees are voxels from afar
   m.set_editor_property('two_sided', True)   # with a wedge gone the inside of the trunk can be seen past the faces' edges
-  mask = custom(m, '''if(K!=0&&(LP.z-H)*K<0)return -1;
-float4 a[8]={A0,A1,A2,A3,A4,A5,A6,A7},w[8]={W0,W1,W2,W3,W4,W5,W6,W7};
-for(int i=0;i<8;i++)
+  mask = custom(m, '''if(K!=0&&(LP.z-H-dot(LP.xy-KL.zw,KL.xy))*K<0)return -1;
+float4 a[16]={A0,A1,A2,A3,A4,A5,A6,A7,B0,B1,B2,B3,B4,B5,B6,B7},w[16]={W0,W1,W2,W3,W4,W5,W6,W7,V0,V1,V2,V3,V4,V5,V6,V7},l[8]={L0,L1,L2,L3,M0,M1,M2,M3};
+for(int i=0;i<16;i++)
 {
   if(w[i].z<=0)continue;
   float2 q=LP.xy-a[i].xy;
   if(dot(q,q)>a[i].w*a[i].w*(LP.z>a[i].z?1.7:4))continue;   // over the cut only as far as the bark: a bough that grows out of its mouth lost its foot and hung in the air. Under it the trunk is wider
   float t=dot(q,w[i].xy)-(a[i].w-w[i].z);
-  if(t>0&&abs(LP.z-a[i].z)<w[i].w*t/w[i].z)return -1;
+  float2 s=i%2?l[i/2].zw:l[i/2].xy;   // how the cut slants: its rise along x and y, by the blade that made it
+  if(t>0&&abs(LP.z-a[i].z-dot(q,s))<w[i].w*t/w[i].z)return -1;
 }
-return 1;''', u.CustomMaterialOutputType.CMOT_FLOAT1, ['LP', 'K', 'H'] + [f'{k}{i}' for i in range(8) for k in 'AW'], -900, 1400)
+return 1;''', u.CustomMaterialOutputType.CMOT_FLOAT1, ['LP', 'K', 'H', 'KL'] + [f'{k}{i}' for k, n in KINDS for i in range(n)], -900, 1400)
   keep = lib.create_material_expression(m, u.MaterialExpressionScalarParameter, -1500, 2100)
   keep.set_editor_property('parameter_name', 'Keep'); keep.set_editor_property('default_value', 0.)
   assert lib.connect_material_expressions(keep, '', mask, 'K')
@@ -70,10 +74,14 @@ return 1;''', u.CustomMaterialOutputType.CMOT_FLOAT1, ['LP', 'K', 'H'] + [f'{k}{
   keepat.set_editor_property('parameter_name', 'KeepAt'); keepat.set_editor_property('default_value', 0.)
   assert lib.connect_material_expressions(keepat, '', mask, 'H')
   assert lib.connect_material_expressions(local(m, -1300, 1400), '', mask, 'LP')
-  for i in range(8):
-      assert lib.connect_material_expressions(vec(m, f'CutAt{i}', -2100, 1400 + 420 * i), '', mask, f'A{i}')
-      assert lib.connect_material_expressions(vec(m, f'CutWay{i}', -2100, 1600 + 420 * i), '', mask, f'W{i}')
-  assert lib.connect_material_property(mask, '', u.MaterialProperty.MP_OPACITY_MASK)
+  for at, (k, n) in enumerate(KINDS):
+      for i in range(n): assert lib.connect_material_expressions(vec(m, f'{NAMES[k]}{i}', -2100 - 500 * at, 1400 + 210 * i), '', mask, f'{k}{i}')
+  assert lib.connect_material_expressions(vec(m, 'KeepLean', -1500, 2300), '', mask, 'KL')
+  says = lib.create_material_expression(m, u.MaterialExpressionScalarParameter, -1500, 2500)   # read by AWWResourceNode::Open: this bark can show a slanting cut
+  says.set_editor_property('parameter_name', 'Slants'); says.set_editor_property('default_value', 1.)
+  kept = custom(m, 'return M*(S>0?1:1);', u.CustomMaterialOutputType.CMOT_FLOAT1, ['M', 'S'], -500, 1400)   # joined to the mask, or the compiler would drop the number
+  assert lib.connect_material_expressions(mask, '', kept, 'M') and lib.connect_material_expressions(says, '', kept, 'S')
+  assert lib.connect_material_property(kept, '', u.MaterialProperty.MP_OPACITY_MASK)
   was, out = lib.get_material_property_input_node(m, u.MaterialProperty.MP_BASE_COLOR), lib.get_material_property_input_node_output_name(m, u.MaterialProperty.MP_BASE_COLOR)
   if was:
       inner = custom(m, 'return S<0?float3(.42,.28,.15):C;', u.CustomMaterialOutputType.CMOT_FLOAT3, ['C', 'S'], -300, 1100)

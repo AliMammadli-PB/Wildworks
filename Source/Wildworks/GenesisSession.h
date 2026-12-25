@@ -160,7 +160,11 @@ public:
 	TArray<FVector,TInlineAllocator<3>> Edge; // where the edge's three points were last frame, as directions from the eye
 	float EdgeAt=0, BiteAt=0; // how far through the blow the edge was last frame, and where it bit
 	int32 SwingId=0; // every swing has its own number: one swing, one bite
+	int32 AxeWay=0; // which of the axe's blows it is (GenesisPose.cpp, HoldOf): 0 aslant over the shoulder, 1 steeply down, 2 level, 3 rising
+	void NextAxeWay();
+	FVector BladeFlat() const; // square to the flat of the axe as it goes in, in the world: how its mark slants
 	float Pull=0, Queued=0;
+	bool bHoldSpent=false,bWasWindow=false; // the button that is down was pressed in a window, or he has eaten since: it strikes again only after it was let go
 	bool bStruck=false, bSwished=false;
 	FName Swung;
 	TWeakObjectPtr<const AActor> Barred; // what else the edge met in this swing
@@ -185,6 +189,7 @@ public:
 	struct FGXLarge{FName Kind,Look;double Mouth;FVector Sock,Flue;float Thick=1;double In[3]={0,64,-64};double Flank=68;}; // Mouth: from the middle to where a belt goes in and out; Sock: where its wire is plugged in; Flue: where its smoke comes out; Thick: how much more of it than from the small one; In: how far to the side its ways in lie; Flank: how far out its ways out at the sides
 	double Rests(FName Look) const; // how far the ground may fall away under the corners of a machine at its real size
 	static const FGXLarge* Large(FName K);
+	static double PadOf(const FGXUnit& U) {return U.Big?330:176;} // how high over the ground a drone stands on its port
 	void DressMiner(const FGXUnit& U,FGXVisual& V);
 	void Drill(float Dt);
 	void DressWorks(const FGXUnit& U,FGXVisual& V); // what moves on the big press and the big smelter
@@ -329,6 +334,7 @@ public:
 	bool bEating=false;
 	FName EatItem;
 	float EatFor=0,EatUp=0;
+	float EatLife=0; // his health a frame ago
 	FVector EatAlong=FVector::UpVector; // the way the stick in the left hand points, seen from the eyes
 	void Hunt(class AWWAnimal* A);
 	bool Prey(FVector Eye,FVector Way,double Far); // strikes the animal that stands in the way of a blow
@@ -341,6 +347,9 @@ public:
 	bool OnTrail(FVector P,double Room) const; // something of the trail lies there, or will
 	void ClearWood(FVector At,double Reach);
 	void Tidy(FName K,AActor* Body,bool bIsle=true); // no grass comes through a floor, and no bush through a fire
+	void Rooted(UInstancedStaticMeshComponent* T); // painted plants: a wood to fell, a thicket that bends, or herbs
+	void Thin(UInstancedStaticMeshComponent* T);   // what the map brought in later: nothing of it stands in what is built already
+	bool Built(const FVector& P,double Room=0) const; // is a machine or a house over that place
 	void Dress(class AWWResourceNode* Tree);
 	void Camps();
 	int32 PlaceOf(const AActor* A) const; // which of the crew's places it belongs to, or -1
@@ -529,7 +538,7 @@ public:
 	TArray<TWeakObjectPtr<class AWWAnimal>> Beasts;
 	struct FGXLoan{TWeakObjectPtr<class AWWResourceNode> Tree;TWeakObjectPtr<UInstancedStaticMeshComponent> From;int32 At;FTransform Was;};
 	TArray<FGXLoan> Loans; // trees of the wide wood that are real ones while the player is near
-	TArray<TWeakObjectPtr<UInstancedStaticMeshComponent>> Woods,Thicket,Herbs;
+	TArray<TWeakObjectPtr<UInstancedStaticMeshComponent>> Woods,Thicket,Herbs; bool bRooted=false; // the wild has been gone through once
 	float WildClock=0,BeastClock=0;
 	int32 WildPart=0; // which part of the work of once a second comes next; 0: none until the second is over
 	TArray<TWeakObjectPtr<AStaticMeshActor>> Recorders; // of the crew, with the lamp that blinks
@@ -620,7 +629,13 @@ public:
 	bool KilnUses(const FGXUnit& U,FName Item) const; // it can go in beside what lies there now
 	FName KilnLies(const FGXUnit& U,int32 Place) const; // 0 the ore in it, 1 the fuel, 2 what is done
 	int32 KilnMove(FGXUnit& U,FName Item,int32 N,bool bTell);
-	void KilnLoad(); // ore and fuel for it, from the pack and the chests near by
+	void KilnLoad(bool bOnly=false); // ore and fuel for it, from the pack and the chests near by; bOnly: for what was chosen and nothing else
+	static bool Melting(FName K) {return K=="Kiln"||K=="Smelter";} // these two share the window, and what they make is chosen in it
+	TArray<int32> KilnChoices(const FGXUnit& U) const; // the entries it can make now, the oldest first
+	const FGenesisDef* KilnChosen(const FGXUnit& U) const; // none yet: nullptr
+	void KilnPick(int32 Entry); // what does not belong to it comes back to the pack, and what it needs goes in
+	int32 SmelterMove(FGXUnit& U,FName Item,int32 N,bool bTell);
+	void SmelterLoad();
 	void KilnTake();
 	void DrawKiln(struct FGXWare& Ware,const struct FChestLay& P,const FGXUnit& U,int32 Hover,bool bOver);
 	int32 KilnTest(); // how many failed
@@ -797,6 +812,31 @@ public:
 	struct FGXPort{int32 At;bool Out;int32 N;FVector Pos,Way;bool Open;bool Fits;}; // At: in S->Units. Fits: a click may choose it now
 	TArray<FGXPort> Ports;
 	int32 PortHot=-1; // the one a click would take
+	// What a thing that carries power could be wired to from where it is held.
+	enum class EGXWired:uint8 {Fits,Full,Barred,Far};
+	struct FGXReached{int32 At;double Long,Most;EGXWired How;FString Met;}; // At: in S->Units. Long, Most: cm. Met: what stands in the way of the cable
+	TArray<FGXReached> Reached; // the nearest first
+	TArray<double> ReachRim; // how high the ground is along the edge of the reach, all the way round
+	FVector ReachOf=FVector::ZeroVector;FName ReachKind;double ReachAt=-1;
+	static double WireMost(FName A,FName B) {return A=="Tower"&&B=="Tower"?10000:3000;}
+	void FindReach(const FGXUnit& Of);
+	FString ReachSays() const;
+	// Taking down from afar (GenesisWreck.cpp).
+	struct FGXDoomed{int32 Id=0;bool bPlan=false,bLink=false;FName Kind;int32 From=0,To=0,Out=0,In=0;TWeakObjectPtr<AStaticMeshActor> Shell;}; // Id: of the building or plan. A belt or a wire has none and is known by its ends
+	static constexpr double WreckReach=10000;static constexpr int32 WreckMost=50;
+	bool bWreck=false;
+	float Wrecking=0; // seconds the button has been held
+	FGXDoomed WreckAim;TArray<FGXDoomed> Doomed; // what is looked at, and what is marked
+	bool WreckKey(int32 Key);
+	void WreckTick(float Dt);
+	void StopWreck();
+	FGXDoomed AimWreck();
+	int32 WreckAt(const FGXDoomed& X) const; // where it is now, in S->Units, S->Sites or S->Links
+	void Redden(FGXDoomed& X);
+	TArray<FWWStack> WreckGives(const FGXDoomed& X) const;
+	int32 WreckNow();
+	void DrawWreck(AWWHUD& H,float W,float K);
+	void WreckTest();
 	int32 StartGate=-1;bool StartOut=true; // the gate that was chosen first
 	void FindPorts(FVector Eye);
 	void AimPort(FVector Eye,FVector Way);
@@ -1217,6 +1257,23 @@ public:
 	void Shed(FVector From,float Wide,int32 Count,FLinearColor Tint,int32 Sort1);
 	void ShedTick(float Dt);
 	static bool CrownOf(const FString& Tree,FLinearColor& Tint,int32& Sort1);
+	// GenesisVanish.cpp: what is taken down comes apart in half a second, what is built lights up from the foot to the top
+	void Vanish(int32 Which); // just before the unit is erased: takes its actors over, so that the one who erases it finds none
+	void VanishLink(int32 Which); // the same for a belt, a pipe or a wire, before DropLink
+	void Appear(int32 Which); // just after a unit was built
+	bool Dissolve(TArrayView<AActor* const> Parts,bool bWood);
+	// GenesisTorch.cpp: where the smoke of a kiln comes out; the torch on the wall and the lamp of clay
+	FVector FlueOf(const FGXUnit& U) const;
+	void TendFlues(); // the pipe of a kiln through the roof over it
+	TMap<int32,double> Flues; // how high it ends, by the kiln's number
+	float FlueClock=9;
+	bool LampHangs(const FGXUnit& U) const; // from a ceiling; else it stands
+	bool Relamp(AStaticMeshActor* A,bool bHangs);
+	void AimLight(const FHitResult& H,const FGXUnit* T);
+	void DressTorch(const FGXUnit& U,FGXVisual& V);
+	void TorchTick(float Dt);
+	void UseLight(FGXUnit& U);
+	FString LightSays(const FGXUnit& U) const;
 	void Clatter(const TCHAR* Prefix,int32 Count,const TCHAR* Instead,int32 Others,FVector Spot1,float Loud,float High,bool bFar);
 	void RestTick(float Dt);
 	UPROPERTY() TObjectPtr<UAudioComponent> RestVoice;

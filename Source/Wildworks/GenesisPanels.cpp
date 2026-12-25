@@ -163,7 +163,8 @@ float UGenesisSession::DrawMachine(AWWHUD& H,const FGXUnit& U,float W,float K)
 		else {Key(TEXT("1"),GX("Götür","Take","Al"));Key(TEXT("2"),GX("Yüklə","Load","Yükle"));Key(TEXT("3"),GX("Boşalt","Empty","Boşalt"));}
 		if (U.Kind=="TruckStop") Key(TEXT("5"),U.Open?GX("Yük maşınını doldursun","Load trucks instead","Kamyonu yüklesin"):GX("Yük maşınını boşaltsın","Empty trucks instead","Kamyonu boşaltsın"));
 		if (U.Kind=="Sorter") Key(TEXT("5"),GX("Süzgəci dəyiş","Change the filter","Filtreyi değiştir"));
-		if (const auto* Can=S->Makes.Find(U.Kind);Can&&Can->FilterByPredicate([&](int32 I){return S->Knows(S->Catalog->Entries[I]);}).Num()>1) Key(TEXT("5"),GX("Resepti dəyiş","Change recipe","Tarifi değiştir"));
+		if (U.Kind=="Smelter"&&!U.Tripped) Key(WWKeyName(WWKey("Take")),GX("Nə əritsin, seç","Choose what to smelt","Ne eritsin, seç"));
+		else if (const auto* Can=S->Makes.Find(U.Kind);Can&&Can->FilterByPredicate([&](int32 I){return S->Knows(S->Catalog->Entries[I]);}).Num()>1) Key(TEXT("5"),GX("Resepti dəyiş","Change recipe","Tarifi değiştir"));
 		// ---- the next mark: what it takes, and how much of that is in the pack
 		if (bMarked&&U.Mark<(S->Era>=7?3:2))
 		{

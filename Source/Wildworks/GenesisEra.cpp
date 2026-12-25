@@ -17,8 +17,7 @@ const TArray<UGenesisSession::FGXEra>& UGenesisSession::Eras()
 		{SAY("Mezolit dövrü","Mesolithic","Mezolitik Çağ"),{
 			{"Rope",1,false,SAY("Yerdəki girdə yarpaqlı bitkiləri E ilə yığ, lif onlardadır. Tab: çantada ip hazırla","Pick the round-leaved plants with E, they hold the fibre. Tab: make rope in the pack","Yerdeki yuvarlak yapraklı bitkileri E ile topla, lif onlarda. Tab: çantada ip yap")},
 			{"Axe",1,false,SAY("Daş və budaq topla, Tab ilə balta hazırla","Gather stone and branches, make an axe with Tab","Taş ve dal topla, Tab ile balta yap")},
-			{"Wood",8,false,SAY("Baltanı götür (2) və ağaca vur","Take the axe (2) and strike a tree","Baltayı al (2) ve ağaca vur")},
-			{"Campfire",1,false,SAY("B: tonqal qur, odun at. Nigar tüstünü görsün","B: build a campfire and feed it wood. Let Nigar see the smoke","B: kamp ateşi kur, odun at. Nigar dumanı görsün")}}},
+			{"Wood",8,false,SAY("Baltanı götür (2) və ağaca vur","Take the axe (2) and strike a tree","Baltayı al (2) ve ağaca vur")}}},
 		{SAY("Neolit dövrü","Neolithic","Neolitik Çağ"),{
 			{"PlayerHouse",1,false,SAY("B: öz evini tik. Material çatmasa planı qoy, sonra E ilə hissə-hissə əlavə et","B: build your own house. Short of materials, set the plan and add them bit by bit with E","B: kendi evini kur. Malzeme yetmezse planı koy, sonra E ile azar azar ekle")},
 			{"Bench",1,false,SAY("B: iş masası qur","B: build a workbench","B: tezgah kur")},
@@ -26,18 +25,21 @@ const TArray<UGenesisSession::FGXEra>& UGenesisSession::Eras()
 			{"Bed",1,false,SAY("Çarpayı qur. Gecə E ilə səhərə qədər yat","Build a bed. At night E sleeps until morning","Yatak kur. Gece E ile sabaha kadar uyu")},
 			{"Kiln",1,false,SAY("Daş və gildən soba tik (B). Gili dərənin qırağında külünglə qaz","Build a kiln of stone and clay (B). Dig the clay by the stream with a pickaxe","Taş ve kilden ocak kur (B). Kili dere kenarında kazmayla kaz")}}},
 		{SAY("Mis dövrü","Copper Age","Bakır Çağı"),{
-			{"Copper",12,false,SAY("Mis filizini qaz, E ilə sobaya filiz və odun qoy: generator, kabel və mədən üçün. C: yataqların yeri","Mine copper ore, put ore and wood into the kiln with E: for the turbine, cable and miner. C: where the deposits are","Bakır cevheri kaz, E ile ocağa cevher ve odun koy: türbin, kablo ve maden için. C: yatakların yeri")},
-			{"Cable",4,false,SAY("İş masasında E ilə misdən kabel düzəlt: üçü generatora, biri xəttə","Make copper cable at the workbench with E: three for the turbine, one for the line","Tezgahta E ile bakırdan kablo yap: üçü türbine, biri hatta")},
-			{"Windmill",1,false,SAY("Külək generatoru qur: ilk elektrik","Build a wind turbine: the first electricity","Rüzgâr türbini kur: ilk elektrik")},
-			{"Miner",1,false,SAY("Mədəni mis yatağının üstündə qur, xətlə generatora qoş","Place a miner on the copper bed and wire it to the turbine","Madeni bakır yatağına kur, hatla türbine bağla")},
+			{"CopperOre",12,false,SAY("Əvvəl metalı tap: yaşıl daşlı mis yatağı. Külünglə vur","First find metal: the copper bed with green stones. Strike it with the pickaxe","Önce metali bul: yeşil taşlı bakır yatağı. Kazmayla vur")},
+			{"Copper",18,false,SAY("Filizi sobada əllə ərit: E ilə filiz və odun qoy. Generator, kabel və mədən üçün","Melt the ore by hand in the kiln: ore and wood with E. For the generator, cable and miner","Cevheri ocakta elle erit: E ile cevher ve odun koy. Jeneratör, kablo ve maden için")},
+			{"Cable",5,false,SAY("İş masasında E ilə misdən kabel düzəlt: ikisi generatora, ikisi mədənə, biri xəttə","Make copper cable at the workbench with E: two for the generator, two for the miner, one for the line","Tezgahta E ile bakırdan kablo yap: ikisi jeneratöre, ikisi madene, biri hatta")},
+			{"Burner",1,false,SAY("Odun generatoru qur, içinə E ilə odun at: ilk elektrik","Build a wood generator and feed it logs with E: the first electricity","Odun jeneratörü kur, içine E ile odun at: ilk elektrik")},
+			{"Miner",1,false,SAY("Mədəni mis yatağının üstündə qur, xətlə generatora qoş","Place a miner on the copper bed and wire it to the generator","Madeni bakır yatağına kur, hatla jeneratöre bağla")},
 			{"Chest",1,false,SAY("Sandıq qur: mədənin filizi ora yığılacaq","Build a chest: the miner's ore will gather in it","Sandık kur: madenin cevheri orada birikecek")},
-			{"CopperOre",60,true,SAY("Mədəndən sandığa konveyer çək, filiz özü yığılsın","Run a belt from the miner to a chest and let it fill","Madenden sandığa bant çek, cevher kendi biriksin")}}},
+			{"CopperOre",60,true,SAY("Mədəndən sandığa konveyer çək, filiz özü yığılsın","Run a belt from the miner to a chest and let it fill","Madenden sandığa bant çek, cevher kendi biriksin")},
+			{"Windmill",1,false,SAY("Külək generatoru qur: odun daşımadan elektrik","Build a wind turbine: electricity without carrying wood","Rüzgâr türbini kur: odun taşımadan elektrik")}}},
 		{SAY("Dəmir dövrü","Iron Age","Demir Çağı"),{
-			{"Ingot",7,false,SAY("Dəmir filizini qaz, E ilə sobaya filiz və odun qoy: dişli, əritmə sobası və pres üçün","Mine iron ore, put ore and wood into the kiln with E: for gears, the smelter and the press","Demir cevheri kaz, E ile ocağa cevher ve odun koy: dişli, dökümcü ve pres için")},
+			{"Ingot",14,false,SAY("Dəmir filizini qaz, E ilə sobaya filiz və odun qoy: dişli, əritmə sobası və pres üçün","Mine iron ore, put ore and wood into the kiln with E: for gears, the smelter and the press","Demir cevheri kaz, E ile ocağa cevher ve odun koy: dişli, dökümcü ve pres için")},
 			{"Gear",2,false,SAY("İş masasında külçədən lövhə, lövhədən dişli düzəlt","At the workbench turn ingots into plates and plates into gears","Tezgahta külçeden levha, levhadan dişli yap")},
 			{"Smelter",1,false,SAY("Əritmə sobası qur. Güc çatmırsa, 12 m aralı daha bir generator","Build a smelter. Short of power, add a turbine 12 m away","Dökümcü kur. Güç yetmezse 12 m öteye bir türbin daha")},
 			{"Press",1,false,SAY("Pres külçəni özü lövhə edir","A press turns ingots into plates by itself","Pres külçeyi kendisi levha yapar")},
-			{"Plate",150,true,SAY("Zəncir: mədən, əritmə sobası, pres, sandıq","The chain: miner, smelter, press, chest","Zincir: maden, dökümcü, pres, sandık")}}},
+			{"Plate",150,true,SAY("Zəncir: mədən, əritmə sobası, pres, sandıq","The chain: miner, smelter, press, chest","Zincir: maden, dökümcü, pres, sandık")},
+			{"Battery",1,false,SAY("Batareya qur: artıq güc onu doldurur, çatmayanda qaytarır. Duz cənubdakı laqunun kənarındadır","Build a battery: spare power fills it, and it gives it back when power runs short. Salt lies by the lagoon in the south","Batarya kur: fazla güç onu doldurur, yetmeyince geri verir. Tuz güneydeki lagünün kıyısında"),"Windmill",3}}},
 		{SAY("Sənaye inqilabı","Industrial Revolution","Sanayi Devrimi"),{
 			{"Coal",200,true,SAY("Kömür yatağında mədən qur","Place a miner on the coal bed","Kömür yatağına maden kur")},
 			{"Pump",1,false,SAY("Palçıqlı çökəklikdə və ya dərənin kənarında su nasosu qur","Place a pump in the muddy hollow or beside the stream","Çamurlu çukura ya da derenin kenarına su pompası kur")},
@@ -48,7 +50,6 @@ const TArray<UGenesisSession::FGXEra>& UGenesisSession::Eras()
 			{"Assembler",1,false,SAY("Yığım maşını hissələri birləşdirir. 5: resept","An assembler puts parts together. 5: recipe","Montaj makinesi parçaları birleştirir. 5: tarif")},
 			{"Gear",120,true,SAY("Yığım maşınına lövhə ver: dişli özü hazırlanır","Feed an assembler plates: gears make themselves","Montaj makinesine levha ver: dişli kendi yapılır")},
 			{"Cable",200,true,SAY("Mis külçə verilən yığım maşını kabel hazırlayır","An assembler fed with copper makes cable","Bakır verilen montaj makinesi kablo yapar")},
-			{"Battery",1,false,SAY("Batareya artıq gücü saxlayır, çatmayanda verir","A battery keeps spare power and gives it back","Batarya fazla gücü saklar, gerekince verir"),"CoalGen",3},
 			{"Motor",60,true,SAY("Dişli və kabeldən mühərrik yığ","Assemble motors from gears and cable","Dişli ve kablodan motor yap")},
 			{"Station",1,false,SAY("Səsin gəldiyi yerə get və köhnə yazını dinlə","Go to where the voice came from and play the old recording","Sesin geldiği yere git ve eski kaydı dinle")}}},
 		{SAY("Neft dövrü","Oil Age","Petrol Çağı"),{
@@ -74,9 +75,12 @@ int32 UGenesisSession::Reached(const FGXGoal& G) const
 	const auto Of=[&](FName K){return WWStacks::Count(S->Made,K);};
 	if (G.Item=="Campfire"&&S->LastFire<=0&&!S->Seen.Contains("FireLit")) return 0; // a heap of cold branches is no fire
 	if (G.Item=="PlayerHouse"&&S->HouseAt>=0) return G.Count; // whoever met the goal of the house by its older rule is past it
-	if (G.Item=="Copper"&&!G.Auto&&Of("Windmill")>0) return G.Count; // four were asked for once: whoever has built with them is past it
-	if (G.Item=="Cable"&&!G.Auto&&Of("Windmill")>0) return G.Count; // the same: two were asked for, and four are needed
-	if (G.Item=="Ingot"&&!G.Auto&&(Of("Smelter")>0||Of("Press")>0)) return G.Count; // four, and seven are needed
+	const bool bMill=Of("Windmill")>0; // it came first once: whoever has one is past the ore, the bars, the cable and the wood generator that lead to it now
+	if (bMill&&!G.Auto&&(G.Item=="CopperOre"||G.Item=="Copper"||G.Item=="Cable"||G.Item=="Burner")) return G.Count;
+	if (G.Item=="CopperOre"&&!G.Auto&&Of("Copper")>0) return G.Count; // who has bars has found the ore
+	// Fewer were asked for before build 10: met then is met now.
+	if (!G.Auto&&((G.Item=="Copper"&&S->Seen.Contains("Goal.2.Copper"))||(G.Item=="Cable"&&S->Seen.Contains("Goal.2.Cable"))||(G.Item=="Ingot"&&S->Seen.Contains("Goal.3.Ingot")))) return G.Count;
+	if (G.Item=="Ingot"&&!G.Auto&&(Of("Smelter")>0||Of("Press")>0)) return G.Count; // seven, and fourteen are needed
 	if (G.Item=="Chest"&&G.Count==1&&WWStacks::Count(S->Auto,"CopperOre")>=60) return G.Count;
 	const auto& Done=G.Auto?S->Auto:S->Made;
 	// The first ore must come in by itself: dug and carried off by hand it stops one short, until a belt runs into a chest.
@@ -96,7 +100,7 @@ void UGenesisSession::Sort()
 	static const TMap<FName,int32> Where=[]{
 		TMap<FName,int32> M;
 		const TArray<FName> Sets[ShelfCount]={{"Campfire","SaltRack","Trap","FishTrap","Bench","Chest","Kiln","Bed"},{"PlayerHouse","Base","Wall","Window","Door","Floor","Roof","RoofSlope"},{"Platform","Ramp","Stairs","CableTower","Ropeway","TruckStop","DronePort","Air"},
-			{"Windmill","Bio","CoalGen","FuelGen","Battery","BatteryS","Fusion"},{"Pole","Wire","Socket","Switch","Tower","Lamp"},
+			{"Burner","Windmill","Bio","CoalGen","FuelGen","Battery","BatteryS","Fusion"},{"Torch","ClayLamp","Pole","Wire","Socket","Switch","Tower","Lamp"},
 			{"Miner","Forester","Smelter","Press","Assembler","Refinery","Server","Synth"},{"Belt","Belt2","Belt3","Splitter","Sorter","Merger","Container"},{"Pump","Pipe","Tank","Booster","OilRig","Greenhouse"}};
 		for (int32 I=0;I<ShelfCount;I++) for (FName K:Sets[I]) M.Add(K,I);
 		return M;}();
@@ -454,7 +458,19 @@ void UGenesisSession::EraTest()
 		const auto Takes=Needs(Bars);WWStacks::Add(S->Made,"Copper",4);const auto Later=Needs(Bars);
 		Expect(Takes.Num()>0&&Later.Num()==Takes.Num()&&Later[0].Need<Takes[0].Need,TEXT("the bars name their ore, and less of it once some are made"));
 		WWStacks::Add(S->Made,"Windmill",1);Expect(Reached(Bars)==Bars.Count&&Needs(Bars).IsEmpty(),TEXT("whoever has a turbine is past the bars"));
+		const auto& Fire1=*Eras()[2].Goals.FindByPredicate([](const FGXGoal& G){return G.Item=="Burner";});
+		Expect(Reached(Fire1)==Fire1.Count,TEXT("and past the wood generator that comes before it now"));
 		S->Made.Reset();
+		Expect(!Eras()[0].Goals.ContainsByPredicate([](const FGXGoal& G){return G.Item=="Campfire";})&&Eras()[1].Goals[0].Item=="PlayerHouse",TEXT("the house comes first, not a fire on the ground"));
+		for (FName K:{FName("Burner"),FName("Windmill"),FName("Pole"),FName("Miner"),FName("Battery")}) if (const auto* D=S->Def(K)) Expect(!WWStacks::Count(D->Cost,"Wood")&&!WWStacks::Count(D->Cost,"Plank"),*FString::Printf(TEXT("no wood in %s"),*K.ToString()));
+		// The ring opens with the ages.
+		auto Shows=[&](FName K){return Spots().ContainsByPredicate([&](const FGXSpot& P){return P.Kind==K;});};
+		auto Lies=[&](FName K){return Deposits.ContainsByPredicate([&](const FGXDeposit& D){return D.Item==K&&(D.Key.IsNone()||S->Seen.Contains(D.Key));});};
+		const int32 Age2=S->Era;
+		S->Era=0;Expect(!Shows("CopperOre")&&!Shows("IronOre")&&!Shows("Clay")&&!Shows("Oil")&&!Shows("Station"),TEXT("at first the ring shows neither metal nor clay nor the observatory"));
+		S->Era=2;Expect(Shows("CopperOre")==Lies("CopperOre")&&!Shows("IronOre"),TEXT("copper in the Copper Age, iron not yet"));
+		S->Era=3;Expect(Shows("IronOre")==Lies("IronOre")&&!Shows("Oil"),TEXT("iron in the Iron Age, oil not yet"));
+		S->Era=Age2;
 	}
 	for (int32 E=0;E<UGenesisSave::LastEra;E++)
 	{

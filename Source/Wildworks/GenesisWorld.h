@@ -178,6 +178,7 @@ struct FGXWound // a tree that was cut and still stands
 	UPROPERTY() FVector Tree = FVector::ZeroVector;
 	UPROPERTY() TArray<FVector> Places;
 	UPROPERTY() TArray<int32> Blows;
+	UPROPERTY() TArray<float> Leans; // how each of them slants; saves before 0.9.3 b10 have none, and their cuts are level
 };
 
 USTRUCT()
@@ -337,11 +338,11 @@ public:
 	static constexpr float TruckPace=750;
 	void Haul(FGXTruck& T,float Step);
 	static int32 FlyLoad(FName K) {return K=="Air"?DroneLoad:200;}
-	static constexpr float DroneSpeed=2000, TrapSeconds=240, FishSeconds=200, CookSeconds=20, SmeltSeconds=4;
+	static constexpr float DroneSpeed=2000, TrapSeconds=240, FishSeconds=200, CookSeconds=20, SmeltSeconds=8;
 	static constexpr float CharSeconds=180,CharNext=10; // so long after the last piece is done the first one burns, and then one after the other
 	static constexpr int32 CookMost=20; // pieces over a campfire
 	static constexpr int32 SmeltMost=10; // pieces a kiln holds
-	static constexpr int32 DroneLoad=100,TankRoom=400;
+	static constexpr int32 DroneLoad=100,TankRoom=400,BurnerRoom=20;
 	static constexpr float PipeMost=10; // units a second through a short full pipe
 	static float Speed(const FGXLink& L); // cm a second of a belt, by its mark
 	static float PerMinute(const FGXLink& L) {return 60*Speed(L)/BeltGap;}
@@ -378,6 +379,9 @@ public:
 	static bool Moves(const FGXLink& L); // a belt: is there anything on it that can still move on, or is it empty? Its rubber stands when all of it queues
 	void Mend(); // belts of older saves that were laid from a chest to a miner, and so ran the wrong way
 	static bool Liquid(FName K) {return K=="Water"||K=="Oil"||K=="Fuel";}
+	static bool Lights(FName K) {return K=="Torch"||K=="ClayLamp";} // burns without current and is fed by hand (GenesisTorch.cpp). Its Fuel is in seconds, Open: put out
+	static constexpr float LightMost=2400,LightFirst=1200; // forty minutes at most, the length of a night; a new one burns for twenty
+	static float LightSeconds(FName K) {return K=="Wood"||K=="Burnt"?1200.f:K=="Meat"?1800.f:K=="Fish"||K=="FishBurnt"?900.f:600.f;}
 	static float BurnSeconds(FName K) {return K=="Wood"?300.f:120.f;} // one log or one branch on a campfire
 	bool Validate();
 	void Test();

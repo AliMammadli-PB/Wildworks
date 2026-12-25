@@ -19,12 +19,12 @@ static bool GXDeck(FName K){return K=="Platform"||K=="Ramp";}
 
 // ---- ports
 static bool GXOtherSide(FName K) {return K=="Windmill"||UGenesisSave::Packs(K)>0;} // their own cable comes out on the right (Art/blender/yard.py, cells.py)
-float UGenesisSession::PlugYaw(const FGXUnit& U) {return U.Yaw+(GXOtherSide(U.Kind)&&!(U.Big&&Large(U.Kind))?-90:90);}
+float UGenesisSession::PlugYaw(const FGXUnit& U) {const auto* L=U.Big?Large(U.Kind):nullptr;return U.Yaw+((L?L->Sock.Y<0:GXOtherSide(U.Kind))?-90:90);}
 FVector UGenesisSession::Socket(const FGXUnit& U) const
 {
 	const FRotator Face(0,U.Yaw,0);
 	if (U.Kind=="Lamp") return U.Pos+Face.RotateVector(FVector(10,0,131)); // the iron box on its post
-	if (UGenesisSave::Relay(U.Kind)) return U.Pos+Face.RotateVector(FVector(-50,57,82)); // on a corner: belts pass at the sides
+	if (UGenesisSave::Relay(U.Kind)&&!(U.Big&&U.Kind=="Booster")) return U.Pos+Face.RotateVector(FVector(-50,57,82)); // on a corner: belts pass at the sides
 	if (U.Kind=="TruckStop") return U.Pos+Face.RotateVector(FVector(-197,16,112)); // on the post at its back
 	if (U.Kind=="CableTower") return U.Pos+Face.RotateVector(FVector(-114,118,112)); // on a leg
 	if (U.Kind=="Greenhouse") return U.Pos+Face.RotateVector(FVector(300,208,112));
@@ -42,7 +42,7 @@ FVector UGenesisSession::Hook(const FGXUnit& U) const
 	static const TPair<FName,FVector> Heads[]={
 		{"FuelGen",FVector(399,79,524)},{"CoalGen",FVector(-159,20,771)},{"Fusion",FVector(188,120,636)},{"Bio",FVector(63,-41,586)},
 		{"Press",FVector(-64,-138,476)},{"Smelter",FVector(157,-120,376)},{"Assembler",FVector(-149,160,398)},{"Miner",FVector(-62,43,726)},
-		{"Synth",FVector(111,-168,456)},{"Server",FVector(96,-133,386)},{"OilRig",FVector(-212,-64,406)},{"Pump",FVector(127,104,356)},{"Refinery",FVector(-6,-176,716)},{"Windmill",FVector(-124,-10,356)},{"Battery",FVector(94,-46,422)},{"BatteryS",FVector(196,-74,458)}};
+		{"Synth",FVector(111,-168,456)},{"Server",FVector(96,-133,386)},{"OilRig",FVector(-212,-64,406)},{"Pump",FVector(127,104,356)},{"Refinery",FVector(-6,-176,716)},{"Windmill",FVector(-124,-10,356)},{"Battery",FVector(94,-46,422)},{"BatteryS",FVector(196,-74,458)},{"Booster",FVector(122,-134,426)},{"Forester",FVector(-132,118,446)},{"DronePort",FVector(138,-142,466)}};
 	if (U.Big) for (const auto& One:Heads) if (One.Key==U.Kind) return U.Pos+FRotator(0,U.Yaw,0).RotateVector(One.Value);
 	return Socket(U);
 }
@@ -76,7 +76,7 @@ FVector UGenesisSession::Gate(const FGXUnit& U,bool Out,int32 N,FVector& Way) co
 }
 TArray<int32,TInlineAllocator<3>> UGenesisSession::Doors(const FGXUnit& U,bool Out,bool Pipe) const
 {
-	if (U.Kind=="Container"||UGenesisSave::Loose(U.Kind)) return {0}; // in at one end, out at the other
+	if (U.Kind=="Container"||UGenesisSave::Loose(U.Kind)||(U.Big&&U.Kind=="DronePort")) return {0}; // in at one end, out at the other
 	const bool Wide=U.Kind=="Tank"||(Out?U.Kind=="Splitter"||U.Kind=="Sorter":U.Kind=="Merger"||U.Kind=="Smelter"||U.Kind=="Assembler"||U.Kind=="Synth"||UGenesisSave::Store(U.Kind));
 	if (Wide) return {0,1,2};
 	if (!Out&&UGenesisSave::Smoky(U.Kind))
@@ -429,7 +429,7 @@ FVector UGenesisSession::DroneAt(const FGXLink& L,float Travel,float& Heading) c
 		Heading=(To-From).Rotation().Yaw;
 		return RopeAt(From,To,FMath::Clamp((Travel<=All?Travel:2*All-Travel)/All,0.,1.),-170);
 	}
-	const FVector Pad(0,0,176),P=S->Units[L.A].Pos+Pad,Q=S->Units[L.B].Pos+Pad;
+	const FVector P=S->Units[L.A].Pos+FVector(0,0,PadOf(S->Units[L.A])),Q=S->Units[L.B].Pos+FVector(0,0,PadOf(S->Units[L.B]));
 	const double Far=FMath::Max(1.f,L.Length),Way=Travel<=Far?Travel:2*Far-Travel;
 	const double High=FMath::Min(2600.,Far*.5)*FMath::SmoothStep(0.,FMath::Min(1800.,Far*.5),FMath::Min(Way,Far-Way));
 	Heading=(Travel<=Far?Q-P:P-Q).Rotation().Yaw;
@@ -628,9 +628,11 @@ void UGenesisSession::SpawnLink(FGXLink& L)
 		L.Length=FVector::Dist(U.Pos,W.Pos);
 		float Heading=0;
 		const FVector At=DroneAt(L,L.Travel,Heading);
-		V.Part=Spawn("Drone",At,Heading,false);
+		const bool bLarge=U.Big&&Model("DroneBig")&&Model("BladesBig");
+		const double Arm=bLarge?84:52;
+		V.Part=Spawn(bLarge?"DroneBig":"Drone",At,Heading,false);
 		V.Part->GetStaticMeshComponent()->SetCastShadow(true);
-		for (int32 I=0;I<4;I++) GXPiece(V.Part.Get(),Model("Blades"),FTransform(FRotator(0,40*I,0),At+FRotator(0,Heading,0).RotateVector(FVector(I&1?52:-52,I&2?52:-52,31))),false);
+		for (int32 I=0;I<4;I++) GXPiece(V.Part.Get(),Model(bLarge?"BladesBig":"Blades"),FTransform(FRotator(0,40*I,0),At+FRotator(0,Heading,0).RotateVector(FVector(I&1?Arm:-Arm,I&2?Arm:-Arm,bLarge?54:31))),false);
 		return;
 	}
 	const bool Pipe=L.Kind=="Pipe";
@@ -855,7 +857,8 @@ void UGenesisSession::Ride(float Dt)
 			continue;
 		}
 		A->SetActorLocationAndRotation(At,FRotator(Goes&&FMath::Abs(At.Z-A->GetActorLocation().Z)<20?-9:0,FMath::FixedTurn(A->GetActorRotation().Yaw,Heading,260*Dt),0));
-		if (Flying||!L.Load.IsEmpty()) for (const auto& Blade:A->GetStaticMeshComponent()->GetAttachChildren()) if (Blade) Blade->AddLocalRotation(FRotator(0,Dt*1700,0));
+		if (Flying||!L.Load.IsEmpty()) for (const auto& Blade:A->GetStaticMeshComponent()->GetAttachChildren())
+			if (Blade) {const FVector Arm=Blade->GetRelativeLocation();Blade->AddLocalRotation(FRotator(0,Dt*(Arm.X*Arm.Y>0?1700:-1700),0));} // neighbours turn against each other
 	}
 	for (int32 I=Used;I<Riders.Num();I++) if (Riders[I].IsValid()) Riders[I]->SetActorHiddenInGame(true);
 	Drill(Dt);RunWorks(Dt);
@@ -910,6 +913,7 @@ bool UGenesisSession::AimCut(FVector Eye,FVector Way,double Far)
 // ---- decks
 void UGenesisSession::Prop(const FGXUnit& U,FGXVisual& V) // the column that carries a platform
 {
+	if (U.Big&&U.Kind=="Booster") return; // on its own foundation
 	if (UGenesisSave::Relay(U.Kind)) // set into a belt that runs high: on two of the belt's legs
 	{
 		const double Room=Under(U.Pos+FVector(0,0,12))-12;

@@ -284,6 +284,7 @@ bool UGenesisSave::Takes(const FGXUnit& U,bool Pipe) const
 	if (Relay(U.Kind)) return !Pipe;
 	if (Store(U.Kind)||U.Kind=="CoalGen") return true;
 	if (U.Kind=="Bio") return !Pipe;
+	if (U.Kind=="Burner") return false; // logs go in by hand only
 	if (!Pipe&&Smoky(U.Kind)) if (const auto* Net=Def("Filter");Net&&Knows(*Net)) return true;
 	if (U.Kind=="FuelGen"||U.Kind=="Fusion") return Pipe;
 	if (Def(U.Kind)->Power==0) return false;
@@ -337,6 +338,7 @@ bool UGenesisSave::Accepts(const FGXUnit& U,FName K) const
 {
 	if (K.IsNone()) return false;
 	if (U.Kind=="Bio") return K=="Leaf"||K=="Wood"||K=="Biomass";
+	if (U.Kind=="Burner") return K=="Wood"||K=="Branch";
 	if (K=="Filter"&&Smoky(U.Kind)) return true;
 	if (U.Kind=="CoalGen") return K=="Coal"||K=="Water";
 	if (U.Kind=="FuelGen") return K=="Fuel";
@@ -361,6 +363,7 @@ bool UGenesisSave::Full(const FGXUnit& U,FName K) const
 	if (U.Kind=="Tank") return Amount(U.Input)>=TankRoom;
 	if (K=="Filter"&&Smoky(U.Kind)) return WWStacks::Count(U.Input,K)>=8;
 	if (U.Kind=="CoalGen") return WWStacks::Count(U.Input,K)>=16; // or the coal, there first, leaves no room for the water
+	if (U.Kind=="Burner") return Amount(U.Input)>=BurnerRoom;
 	if (U.Kind=="Sorter") return WWStacks::Count(U.Input,K)>=4; // a thing with nowhere to go must not stop the others
 	if (U.Kind=="Campfire"&&(K=="Meat"||K=="Fish")&&WWStacks::Count(U.Input,"Meat")+WWStacks::Count(U.Input,"Fish")>=CookMost) return true; // the rest is for the wood
 	// Each part of a recipe has its own room, so that one part arriving fast cannot shut the others out.
@@ -376,6 +379,11 @@ static float Charge(FGXUnit& U,TMap<FName,FIntPoint>* Used=nullptr) // Used: bur
 		if (Has("Biomass")) return Use("Biomass",1500);
 		if (Has("Wood")) return Use("Wood",720);
 		if (Has("Leaf")) return Use("Leaf",300);
+	}
+	if (U.Kind=="Burner") // with one miner a log lasts 48 seconds, and full it burns for sixteen minutes
+	{
+		if (Has("Wood")) return Use("Wood",240);
+		if (Has("Branch")) return Use("Branch",60);
 	}
 	if (U.Kind=="CoalGen" && Has("Water") && Has("Coal"))
 	{
@@ -629,7 +637,7 @@ void UGenesisSave::Simulate(float Step)
 		if (U.Kind=="Kiln") // the wood was paid with the ore: it burns as long as something lies in it
 		{
 			const auto* D=Smelts(U.Input,U.Recipe);
-			U.Live=U.Busy=D!=nullptr;U.Recipe=D?D->Item:NAME_None;
+			U.Live=U.Busy=D!=nullptr;if (D) U.Recipe=D->Item; // cold, it remembers what was chosen
 			if (!D) {U.Progress=0;continue;}
 			U.Progress+=Step;
 			if (U.Progress<SmeltSeconds) continue;
@@ -638,6 +646,7 @@ void UGenesisSave::Simulate(float Step)
 			Add(U.Output,D->Item,1);Did(D->Item);Milestones.AddUnique(D->Item);
 			continue;
 		}
+		if (Lights(U.Kind)) {U.Live=!U.Open&&U.Fuel>0;if (U.Live) U.Fuel=FMath::Max(0.f,U.Fuel-Step);continue;}
 		if (U.Kind!="Campfire") continue;
 		if (U.Fuel<=0)
 			for (FName K:{FName("Branch"),FName("Wood")})

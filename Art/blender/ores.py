@@ -104,11 +104,11 @@ def f():
 
 # ---- ilmenite: heavy, black, with a dull metal shine and pale grit between
 def ilmenite(g):
-    own(g); a, f = g.fog(2.8, 7, .65), g.fog(.3, 6, .72); face = g.cells(.55, warp=1.1, out=1); s = g.mix(.55, g.grey(face), g.fog(.9, 7, .7, 1.2, 6.)); s = g.grey(s); c = g.mix(s, (.024, .025, .029), (.074, .077, .087)); grit = g.ramp(g.fog(1.3, 8, .74, .5, 9.), .575, .63); c = g.mix(g.mul(g.ramp(g.fog(4, 5, off=14.), .55, .7), .5), c, (.095, .060, .045)); c = g.mix(g.mul(grit, .85), c, g.mix(f, (.20, .185, .165), (.46, .44, .40))); c = dusty(g, c, (.05, .044, .04), .20); e = g.mul(g.edge(.10), .5); c = g.mix(e, c, (.20, .20, .215))
-    return c, g.mix(grit, g.ramp(g.add(s, g.mul(f, .3)), .3, 1.0, .16, .46), .85), 0., g.add(g.mul(f, .035), g.add(g.mul(s, .07), g.mul(grit, -.02)))
+    own(g); a, f = g.fog(2.8, 7, .65), g.fog(.3, 6, .72); face = g.cells(.42, warp=.5, out=1); s = g.mix(.65, g.grey(face), g.fog(.9, 7, .7, 1.2, 6.)); s = g.grey(s); lit = g.mul(g.ramp(g.grey(g.cells(.30, warp=.3, out=1)), .66, .72), g.ramp(g.fog(1.7, 5, .7, off=31.), .50, .60)); chip = g.ramp(g.cells(.75, 'DISTANCE_TO_EDGE', .9), .0, .16); c = g.mix(s, (.021, .021, .024), (.060, .060, .066)); grit = g.ramp(g.fog(1.3, 8, .74, .5, 9.), .575, .63); c = g.mix(g.mul(g.ramp(g.fog(4, 5, off=14.), .55, .7), .5), c, (.095, .060, .045)); c = g.mix(g.mul(grit, .85), c, g.mix(f, (.20, .185, .165), (.46, .44, .40))); c = dusty(g, c, (.05, .044, .04), .20); e = g.mul(g.edge(.10), .5); c = g.mix(e, c, (.20, .20, .215))
+    return c, g.mix(lit, g.mix(grit, g.ramp(g.add(s, g.mul(f, .3)), .3, 1.0, .54, .74), .85), .24), 0., g.add(g.mul(f, .07), g.add(g.mul(s, .10), g.add(g.mul(chip, .05), g.mul(grit, -.02))))
 @good('Titanium')
 def f():
-    def one(s, i): rock((s * rnd(.95, 1.1), s * rnd(.8, .95), s * rnd(.68, .86)), stuff('ilmenite', ilmenite, 0), int(150 + 85 * s), 16, None, .74, .02, .006, 4 if s > 6 else 0, None, .45, grit=.25)
+    def one(s, i): rock((s * rnd(.95, 1.1), s * rnd(.8, .95), s * rnd(.68, .86)), stuff('ilmenite', ilmenite, 0), int(150 + 85 * s), 11, None, .70, .035, .022, 14 if s > 6 else 5, None, .45, grit=.9, notch=7 if s > 6 else 3)
     heap_(one, SIZES)
 
 # ---- salt: breaks into steps with square corners, milky, some of it red with clay
@@ -150,19 +150,20 @@ def f():
 
 # ---- sulphur: yellow crusts and crystals in grey rock full of holes
 def sulphur(g):
-    own(g); a, f = g.fog(3, 7, .66), g.fog(.32, 6, .72); c = g.mix(a, (.20, .185, .165), (.42, .395, .35)); lie = g.add(g.fog(4.2, 7, .66, .6, 5.), g.mul(g.sub(1, g.ramp(g.hollow(1.8), .3, .95)), .18)); y_ = g.ramp(lie, .43, .50); knob = g.cells(.6, warp=.4); tone = g.mix(g.fog(1.4, 6, .66, off=9.), (.47, .315, .040), (.72, .57, .115)); tone = g.mix(g.mul(g.ramp(knob, .1, .5), .3), tone, (.86, .74, .26)); c = g.mix(y_, c, tone); c = g.mix(g.mul(g.ramp(g.fog(2.2, 5, off=19.), .60, .72), .5), c, (.34, .13, .035)); c = dusty(g, c, (.17, .11, .035), .20); e = g.mul(g.edge(.1), .4); c = g.mix(e, c, g.mix(y_, (.5, .48, .44), (.88, .77, .30))); return c, g.mix(y_, g.ramp(f, .3, .7, .78, .94), g.ramp(f, .3, .7, .36, .62)), 0., g.add(g.mul(f, .07), g.add(g.mul(a, .14), g.mul(y_, g.sub(.14, g.mul(knob, .16)))))
-def brimstone(g): own(g); v = g.fog(.9, 7, .7, .8); c = g.mix(v, (.54, .36, .035), (.80, .65, .110)); c = dusty(g, c, (.30, .16, .01), .24, .7); e = g.mul(g.edge(.05), .6); return g.mix(e, c, (.92, .82, .35)), g.ramp(v, .3, .7, .14, .34), 0., g.mul(v, .03)
+    own(g); a, f = g.fog(3, 7, .66), g.fog(.32, 6, .72); c = g.mix(a, (.20, .185, .165), (.42, .395, .35)); lie = g.add(g.fog(4.2, 7, .66, .6, 5.), g.mul(g.sub(1, g.ramp(g.hollow(1.8), .3, .95)), .18)); y_ = g.ramp(lie, .43, .50); pore = g.mul(g.ramp(g.cells(.17, warp=.8), .34, .16), g.ramp(g.fog(1.5, 6, .7, off=23.), .44, .58)); crumb = g.cells(.11, warp=.6); break_ = g.ramp(g.cells(1.1, 'DISTANCE_TO_EDGE', .9), 0., .09); tone = g.mix(g.fog(1.4, 7, .70, off=9.), (.60, .44, .035), (.80, .67, .095)); tone = g.mix(g.mul(g.ramp(g.fog(.8, 7, .74, off=41.), .52, .70), .55), tone, (.83, .78, .34)); tone = g.mix(g.mul(pore, .75), tone, (.36, .235, .020)); c = g.mix(y_, c, tone); c = g.mix(g.mul(g.ramp(g.fog(2.2, 5, off=19.), .60, .72), .5), c, (.34, .13, .035)); c = dusty(g, c, (.17, .11, .035), .20); e = g.mul(g.edge(.1), .4); c = g.mix(e, c, g.mix(y_, (.5, .48, .44), (.88, .77, .30))); return c, g.mix(y_, g.ramp(f, .3, .7, .78, .94), g.ramp(f, .3, .7, .36, .62)), 0., g.add(g.mul(f, .07), g.add(g.mul(a, .14), g.mul(y_, g.add(.07, g.add(g.mul(pore, -.075), g.add(g.mul(crumb, -.035), g.mul(break_, .035)))))))
+def brimstone(g): # clear as resin: light yellow where it is thin, amber where it is thick, with veils inside
+    own(g); v = g.fog(.7, 7, .7, .8); deep = g.sub(1, g.ramp(g.hollow(.7, True), .15, .9)); veil = g.ramp(v, .50, .66); c = g.mix(g.mul(deep, .7), (.86, .74, .10), (.74, .53, .030)); c = g.mix(g.mul(veil, .55), c, (.88, .80, .30)); e = g.mul(g.edge(.035), .5); c = g.mix(e, c, (.93, .88, .48)); GLASS['S_brimstone'] = g.do('MINIMUM', 1., g.add(.66, g.add(g.mul(veil, .28), g.mul(e, .25)))); return c, g.ramp(v, .3, .7, .13, .25), 0., g.mul(v, .010)
 @good('Sulfur')
 def f():
     m, y = stuff('sulphur', sulphur, 0), stuff('brimstone', brimstone, .02)
-    for s in SIZES: rock((s * rnd(.95, 1.1), s * rnd(.8, .95), s * rnd(.66, .84)), m, int(140 + 75 * s), 12, None, .72, .06, .02, 4 if s > 6 else 0, None, .65)
+    for s in SIZES: rock((s * rnd(.95, 1.1), s * rnd(.8, .95), s * rnd(.66, .84)), m, int(140 + 75 * s), 14, None, .66, .055, .030, 9 if s > 6 else 2, None, .65, grit=1., notch=4 if s > 6 else 0)
     settle(15.5); big = sorted(parts, key=lambda o: -max(o.dimensions))[:5]
     for o in big: # nests of small crystals, two pyramids foot to foot with their points cut
         F = [(p.center.copy(), p.normal.copy()) for p in o.data.polygons if p.normal.z > -.1]
         for _ in range(3):
-            at = random.choice(F)[0]; near = [q for q in F if (q[0] - at).length < .021]
-            for c, n in random.sample(near, min(len(near), 13)):
-                r = rnd(.32, .85); d = (n + way() * .7).normalized(); P = [((sx * .81, sy, h), r) for sx in (-1, 1) for sy in (-1, 1) for h in (.53, -.53)] + [((0, 0, 1), r * rnd(1.1, 1.6)), ((0, 0, -1), r * 1.5)]; k = cut_body(P, y); k.data.transform(Matrix.Translation(c + d * r * .003) @ d.to_track_quat('Z', 'Y').to_matrix().to_4x4())
+            at = random.choice(F)[0]; near = [q for q in F if (q[0] - at).length < .019]
+            for c, n in random.sample(near, min(len(near), 14)):
+                r = rnd(.55, 1.) if random.random() < .25 else rnd(.20, .48); d = (n + way() * .7).normalized(); P = [((sx * .81, sy, h), r) for sx in (-1, 1) for sy in (-1, 1) for h in (.53, -.53)] + [((sx * .81, sy, h), r * 1.18) for sx in (-1, 1) for sy in (-1, 1) for h in (1.25, -1.25)] + [((0, 0, 1), r * rnd(1.45, 1.9)), ((0, 0, -1), r * 1.5)]; k = cut_body(P, y); k.data.transform(Matrix.Translation(c + d * r * .003) @ d.to_track_quat('Z', 'Y').to_matrix().to_4x4())
     seat()
 
 # ---- sand: a shovelful let run out, steep where it slid, thin at its foot

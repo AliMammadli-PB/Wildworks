@@ -184,7 +184,8 @@ def f():
     for side in (1, -1):
         for i in range(nu + 1):
             for j in range(nv + 1): p, cr = over(i / nu, j / nv); a, b = over(min(1, i / nu + .01), j / nv)[0], over(i / nu, min(1, j / nv + .003))[0]; n_ = (a - p).cross(b - p) if i < nu and j < nv else Vector((0, 0, 1)) if abs(j / nv - .5) < .36 else Vector((0, 1 if j / nv > .5 else -1, 0)); V.append(tuple(p + n_.normalized() * side * .38)); A.append((cr, .9, 0))
-    c = (nu + 1) * (nv + 1); I = lambda i, j: i * (nv + 1) + j; F = [(I(i, j), I(i + 1, j), I(i + 1, j + 1), I(i, j + 1)) for i in range(nu) for j in range(nv)]; F += [tuple(q + c for q in f_[::-1]) for f_ in F]; rim = [(i, 0) for i in range(nu)] + [(nu, j) for j in range(nv)] + [(i, nv) for i in range(nu, 0, -1)] + [(0, j) for j in range(nv, 0, -1)]; F += [(I(*b), I(*a), c + I(*a), c + I(*b)) for a, b in zip(rim, rim[1:] + rim[:1])]; o = quads(V, F, m, True, 1.4); tag(o, 'cloth', A); o['tris'] = 1900; with_('Bed', 2048, list(got.values()), reach=1.6, margin=.0025, gap='SCALED')
+    c = (nu + 1) * (nv + 1); I = lambda i, j: i * (nv + 1) + j; F = [(I(i, j), I(i + 1, j), I(i + 1, j + 1), I(i, j + 1)) for i in range(nu) for j in range(nv)]; F += [tuple(q + c for q in f_[::-1]) for f_ in F]; rim = [(i, 0) for i in range(nu)] + [(nu, j) for j in range(nv)] + [(i, nv) for i in range(nu, 0, -1)] + [(0, j) for j in range(nv, 0, -1)]; F += [(I(*b), I(*a), c + I(*a), c + I(*b)) for a, b in zip(rim, rim[1:] + rim[:1])]; o = quads(V, F, m, True, 1.4); tag(o, 'cloth', A); o['tris'] = 1900; with_('Bed', 2048, list(got.values()), reach=1.6, margin=.0015, split=(-20, 35),
+        cut=lambda c, n: 46 < c.z < 54 and -22 < c.x < 88 and abs(c.y) < 38 and n.z > .5, small=lambda c, n: n.z < -.6) # what lies under the blanket, and what looks to the ground
 
 # ---- the coat: its hide creased and worn where arms and body bend
 def hide_(g):

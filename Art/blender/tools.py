@@ -7,7 +7,7 @@ import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from goods import *
-import goods
+import goods, math
 pieces.clear()
 N_ = noise.noise
 
@@ -81,6 +81,9 @@ def f(): # a storm lantern, burning: the scan's brass as it is, clear glass, and
         m = o.data.materials[0]; m.name = 'GX_Lantern' if 'glass' not in o.name else 'old'; m.surface_render_method = 'DITHERED'
         if 'glass' in o.name: o.data.materials.clear(); o.data.materials.append(glass)
         put(o, (0, 0, 0), (0, 0, 0), k)
+    o = next(o for o in got if 'glass' not in o.name); b = bmesh.new(); b.from_mesh(o.data); u = b.loops.layers.uv.active # the scan's ring has five corners: a round one in its place, of the same brass
+    old = [v for v in b.verts if .220 < v.co.z < .2546 and abs(v.co.y) < .0016 and abs(v.co.x) < .0162]; tint = [l[u].uv.copy() for v in old for l in v.link_loops]; tint = tint[len(tint) // 2]; bmesh.ops.delete(b, geom=old, context='VERTS'); b.to_mesh(o.data); b.free()
+    r = pipe([(-.60, 0, 21.95), (-.60, 0, 22.3), *[(1.46 * math.sin(a), 0, 23.86 - 1.46 * math.cos(a)) for a in [-.42 - (2 * pi - .84) * i / 23 for i in range(24)]], (.60, 0, 22.3), (.60, 0, 21.95)], .11, o.data.materials[0], 8); [setattr(l, 'uv', tint) for l in r.data.uv_layers.active.data]
     turned((0, 0, 6.4), [(.62, 0), (.62, 1.0), (.42, 1.15)], got[0].data.materials[0] if 'glass' not in got[0].name else got[1].data.materials[0], n=12); lump(lambda d: Vector((d.x * .78 * (1 - .45 * max(0, d.z)), d.y * .42 * (1 - .45 * max(0, d.z)), 9.0 + d.z * (2.5 if d.z > 0 else 1.45))), glow, (14, 12))
 
 if __name__ == '__main__': run()

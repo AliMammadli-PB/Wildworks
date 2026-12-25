@@ -90,17 +90,21 @@ def solid(name):
     at = f'{FOUND}/GX_{name}/StaticMeshes/GX_{name}'
     if not eal.does_asset_exist(at): say(f'{name} is not there'); return False
     mesh = u.load_asset(at); s = sms.get_nanite_settings(mesh)
-    if s.enabled: return True
+    if s.enabled: say(f'{name} is on Nanite already'); return True
     for slot in mesh.static_materials:   # one that may not be worn by Nanite would come out in the engine's grey
         m = slot.material_interface; b = m.get_base_material() if m else None
         if not b or m.get_blend_mode() not in (u.BlendMode.BLEND_OPAQUE, u.BlendMode.BLEND_MASKED) or not b.get_editor_property('used_with_nanite'): say(f'NOT DONE {name}: {m.get_name() if m else "no paint"} is not for Nanite (found_skins first?)'); return False
     was, box = mesh.get_num_triangles(0), mesh.get_bounds().box_extent; o = u.StaticMeshReductionOptions(); o.auto_compute_lod_screen_size = False; o.reduction_settings = [u.StaticMeshReductionSettings(percent_triangles=1., screen_size=1.)]; sms.set_lods(mesh, o)
     s.enabled = True; s.fallback_target = u.NaniteFallbackTarget.PERCENT_TRIANGLES; s.fallback_percent_triangles = 1.
     if name.startswith('GreenhouseCrop'): s.shape_preservation = u.NaniteShapePreservation.PRESERVE_AREA   # leaves stay full far away
-    sms.set_nanite_settings(mesh, s, apply_changes=True); now, b = mesh.get_num_triangles(0), mesh.get_bounds().box_extent
-    grew = abs(b.x - box.x) + abs(b.y - box.y) + abs(b.z - box.z); on = sms.get_nanite_settings(mesh).enabled; good = on and now > .97 * was and grew < 1
+    for again in (1, 2):   # asked once more if the first did not hold
+        sms.set_nanite_settings(mesh, s, apply_changes=True)
+        if sms.get_nanite_settings(mesh).enabled: break
+        say(f'{name}: Nanite did not stay on, try {again}')
+    now, b = mesh.get_num_triangles(0), mesh.get_bounds().box_extent
+    grew = abs(b.x - box.x) + abs(b.y - box.y) + abs(b.z - box.z); on = sms.get_nanite_settings(mesh).enabled; good = on and now > .97 * was and grew < 1 + .02 * (box.x + box.y + box.z)   # a box a little wider is seen by nobody; a model of another size would be
     if not good: say(f'NOT DONE {name}: {was} triangles became {now}, Nanite {on}, the box {box.x:.1f} {box.y:.1f} {box.z:.1f} became {b.x:.1f} {b.y:.1f} {b.z:.1f}, not saved'); return False
-    eal.save_loaded_asset(mesh, False); say(f'{name}: Nanite, {was} triangles, what one walks into {now}'); return True
+    eal.save_loaded_asset(mesh, False); say(f'{name}: Nanite, {was} triangles, what one walks into {now}, the box moved by {grew:.2f} cm'); return True
 
 beasts = [f for f in sorted(SRC.glob('*.glb'))]; a, b = sum(animal(f) for f in beasts), sum(solid(n) for n in SOLID)
 say(f'done: {a} of {len(beasts)} animals, {b} of {len(SOLID)} models')

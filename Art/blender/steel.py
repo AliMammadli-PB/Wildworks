@@ -376,6 +376,8 @@ def settle(name): # nothing hangs in the air: what touches nothing is set agains
                             if q is not None and (best is None or (q - v).length < best[0]): best = (max((q - v).length, 1e-5), (q - v) * sign, v.copy() if sign > 0 else q.copy(), c); lim = best[0]
         if not best: print(f'{name}: {len(sets)} pieces hang more than 60 cm from the rest'); break
         gap, way, at, c = best; sets.remove(c); held.update(c)
+        flat = sorted(max(T[i][3][k] for i in c) - min(T[i][2][k] for i in c) - 2 * NEAR for k in range(3))
+        if gap < .012 and flat[0] < .015 and flat[1] > 4 * flat[0]: continue # a sign or a title before a sheet that bows: pushed on, the sheet would swallow it
         if gap < .025 and len(c) < len(P) / 4:
             for i in c: P[i].data.transform(P[i].matrix_world.inverted() @ Matrix.Translation(way * (1 + .0008 / gap)) @ P[i].matrix_world); T[i] = take(P[i])
             moved += 1

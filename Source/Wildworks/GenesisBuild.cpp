@@ -337,6 +337,7 @@ void UGenesisSession::LookAt()
 	if(Planning()||!C->bBuild){Led=FGXLed();LayGhost();}
 	Plot=-1;
 	if(Planning()){Unit=Pickup=Link=-1;Focus=nullptr;AimPlan();return;}
+	if(bWreck){Unit=Pickup=Link=-1;Focus=nullptr;return;} // WreckTick looks for itself, and much farther
 	Link=-1;
 	FHitResult H;
 	FCollisionQueryParams Q;Q.AddIgnoredActor(C);Q.bTraceComplex=true;
@@ -761,6 +762,9 @@ void UGenesisSession::AfterBuilt()
 	S->Milestones.AddUnique(K);
 	if (K=="PlayerHouse") S->Milestones.AddUnique("Roof");
 	if (Pitched(K)) {S->Did("Roof");S->Milestones.AddUnique("Roof");} // a roof is a roof
+#if __has_include("GenesisVanish.cpp") // comes with feature/b10-vanish
+	Appear(S->Units.Num()-1);
+#endif
 }
 void UGenesisSession::Place()
 {
@@ -1058,6 +1062,9 @@ void UGenesisSession::Remove()
 	S->Did(U.Kind,-1); // a goal counts what stands: one trap set three times is one trap
 	if(!UGenesisSave::Valve(U.Kind)){Return(U.Input);Return(U.Output);} // what stood in a tank runs out on the ground
 	for(int32 I=2;I<=U.Mark;I++)Return(UGenesisSave::MarkCost(I,U.Light));
+#if __has_include("GenesisVanish.cpp") // comes with feature/b10-vanish
+	Vanish(Unit);
+#endif
 	Erase(Bodies[Unit]);Bodies.RemoveAt(Unit);S->Units.RemoveAt(Unit);
 	S->Connect(); Unit=-1;
 }
@@ -1071,6 +1078,9 @@ void UGenesisSession::EraseLink(int32 I)
 	for(const auto& T:S->Def(L.Kind)->Cost)Stow(T.Item,T.Count*(1+L.Via.Num()));
 	S->Did(L.Kind,-1);
 	for(const auto& Item:L.Load)Stow(Item.Item,1); // a liquid is lost with its pipe
+#if __has_include("GenesisVanish.cpp") // comes with feature/b10-vanish
+	VanishLink(I);
+#endif
 	DropLink(I);
 	DropEnds();
 }

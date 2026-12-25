@@ -590,6 +590,7 @@ void UGenesisSession::Command(int32 Key)
 		if(Key==20){PlacePlan();return;}
 		if(Key!=13&&Key!=14&&Key!=21&&Key!=23){DropPlan();C->Sound(C->UiBack,.35f);if(Key==24||Key==10||Key==15)return;}
 	}
+	if(WreckKey(Key))return;
 	if(Key==24){if(!IsModal()&&!C->bBuild&&Action<=0)CopyAround();return;}
 	if(Key==22){if(!IsModal()&&!C->bBuild&&!Title){bLedger=true;C->Sound(C->UiSelect,.55f);}return;}
 	if(Key==21){if(!IsModal())Lantern();return;}
@@ -1209,6 +1210,7 @@ void UGenesisSession::Tick(float Dt)
  }
 #endif
  if(!IsModal())LookAt();
+ WreckTick(Dt);
  PlotTick(Dt,HoldMine);
  if(!HoldMine){Swept.Reset();Tried.Reset();}
  if(!IsModal()&&!C->bBuild&&Action<=0&&HoldMine)

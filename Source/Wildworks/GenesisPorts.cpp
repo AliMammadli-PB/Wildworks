@@ -60,8 +60,7 @@ void UGenesisSession::FindPorts(FVector Eye)
 		{
 			if (KW==0&&!UGenesisSave::Grid(U.Kind)) continue;
 			const bool bOpen=Wired.FindRef(U.Id)<UGenesisSave::Sockets(U.Kind);
-			const double Long1=From&&From->Kind=="Tower"&&U.Kind=="Tower"?10000:3000;
-			Ports.Add({I,true,0,Socket(U),FVector::UpVector,bOpen,bOpen&&!bFirst&&!Tied.Contains(U.Id)&&(!From||FVector::Dist(From->Pos,U.Pos)<=Long1)});
+			Ports.Add({I,true,0,Socket(U),FVector::UpVector,bOpen,bOpen&&!bFirst&&!Tied.Contains(U.Id)&&(!From||FVector::Dist(From->Pos,U.Pos)<=WireMost(From->Kind,U.Kind))});
 			continue;
 		}
 		if (KW==0&&!UGenesisSave::Crate(U.Kind)&&U.Kind!="Tank"&&!UGenesisSave::Loose(U.Kind)) continue;
@@ -181,10 +180,68 @@ void UGenesisSession::AimBend(FVector Eye)
 	if (const double Down=Under(FVector(BendAt.X,BendAt.Y,Aim.Z+150));Down>=0&&Down<600) BendAt.Z=Aim.Z+150-Down+62+BeltUp; // the ground there, and not where he looks
 }
 
+// What a thing that carries power could be wired to from where it stands or is held: by the same distances, sockets and rocks that a click on the wire asks for.
+void UGenesisSession::FindReach(const FGXUnit& Of)
+{
+	const double Now=C->GetWorld()->GetTimeSeconds();
+	if (ReachKind==Of.Kind&&Now>=ReachAt&&Now-ReachAt<(FVector::DistSquared(ReachOf,Of.Pos)<9?.5:.08)) return; // rays into the rocks and the ground, not in every frame
+	const double Rim=WireMost(Of.Kind,Of.Kind);
+	if (ReachKind!=Of.Kind||ReachRim.IsEmpty()||FVector::DistSquared(ReachOf,Of.Pos)>=9)
+	{
+		ReachRim.SetNum(48);
+		for (int32 I=0;I<ReachRim.Num();I++)
+		{
+			const double Z=Land(Of.Pos+FRotator(0,I*360./ReachRim.Num(),0).Vector()*Rim).Z;
+			ReachRim[I]=FMath::Abs(Z-Of.Pos.Z)<Rim?Z:Of.Pos.Z; // off the edge of the island
+		}
+	}
+	ReachKind=Of.Kind;ReachOf=Of.Pos;ReachAt=Now;
+	Reached.Reset();
+	const auto* D=S->Def(Of.Kind);
+	if (!D||(D->Power==0&&!UGenesisSave::Grid(Of.Kind))) return;
+	TMap<int32,int32> Wired;
+	TSet<int32> Tied;
+	for (const auto& L:S->Links) if (L.Kind=="Wire")
+	{
+		Wired.FindOrAdd(L.From)++;Wired.FindOrAdd(L.To)++;
+		if (Of.Id&&(L.From==Of.Id||L.To==Of.Id)) Tied.Add(L.From==Of.Id?L.To:L.From);
+	}
+	for (int32 I=0;I<S->Units.Num();I++)
+	{
+		const auto& U=S->Units[I];
+		const double Most=WireMost(Of.Kind,U.Kind),Long=FVector::Dist(Of.Pos,U.Pos);
+		if (Long>Most*1.6||U.Id==Of.Id||Tied.Contains(U.Id)||(S->Def(U.Kind)->Power==0&&!UGenesisSave::Grid(U.Kind))) continue;
+		Reached.Add({I,Long,Most,Long>Most?EGXWired::Far:Wired.FindRef(U.Id)>=UGenesisSave::Sockets(U.Kind)?EGXWired::Full:EGXWired::Fits});
+	}
+	Reached.Sort([](const FGXReached& A,const FGXReached& B){return A.Long<B.Long;});
+	// Eight that are near enough, and of those that are not the first two, to see how much is missing.
+	int32 Near=0,Beyond=0;
+	Reached.RemoveAll([&](const FGXReached& X){return X.How==EGXWired::Far?++Beyond>2:++Near>8;});
+	for (auto& X:Reached) if (X.How==EGXWired::Fits) if (X.Met=WireMeets(Hook(Of),Hook(S->Units[X.At]));!X.Met.IsEmpty()) X.How=EGXWired::Barred;
+}
+// The same in one line, for the bar at the foot of the screen.
+FString UGenesisSession::ReachSays() const
+{
+	const FGXReached *First=nullptr,*Beyond=nullptr;
+	int32 N=0;
+	for (const auto& X:Reached)
+	{
+		if (!S->Units.IsValidIndex(X.At)) continue;
+		if (X.How==EGXWired::Fits) {N++;if (!First) First=&X;}
+		else if (!Beyond||(Beyond->How==EGXWired::Far&&X.How!=EGXWired::Far)) Beyond=&X;
+	}
+	auto Long=[](const FGXReached& X){return FString::Printf(TEXT("%d / %.0f m"),FMath::CeilToInt32(X.Long/100),X.Most/100);};
+	if (First) return GX("Kabel çatır: ","Cable reaches: ","Kablo yetişir: ")+FString::Printf(TEXT("%d"),N)+GX("   Ən yaxını: ","   Nearest: ","   En yakını: ")+Name(S->Units[First->At].Kind)+TEXT("  ")+Long(*First);
+	if (!Beyond) return GX("Yaxında elektrik yoxdur","No power near by","Yakında elektrik yok");
+	const FString Its=Name(S->Units[Beyond->At].Kind);
+	return Beyond->How==EGXWired::Far?GX("Kabel çatmır: ","Too far for a cable: ","Kablo yetişmez: ")+Its+TEXT("  ")+Long(*Beyond)
+		:Beyond->How==EGXWired::Full?GX("Boş yuva yoxdur: ","No free socket: ","Boş priz yok: ")+Its
+		:GX("Kabelin yolu bağlıdır: ","The cable's way is barred: ","Kablonun yolu kapalı: ")+Beyond->Met;
+}
 void UGenesisSession::DrawPorts(AWWHUD& H,float W,float K)
 {
 	const bool bPlacing=Preview.IsValid()&&!Preview->IsHidden();
-	if (Ports.IsEmpty()&&!bPlacing&&!bBend) return;
+	if (Ports.IsEmpty()&&!bPlacing&&!bBend&&!(Building=="Wire"&&StartId)) return;
 	const FVector Eye=C->Camera->GetComponentLocation();
 	const float Beat=.5f+.5f*FMath::Sin(C->GetWorld()->GetTimeSeconds()*5);
 	FGXPen Pen{H.Canvas->Canvas,K,{}};
@@ -237,6 +294,45 @@ void UGenesisSession::DrawPorts(AWWHUD& H,float W,float K)
 	};
 	auto Grown1=[&](const FVector& At){return FMath::Clamp(FVector::Dist(At,Eye)/650,1.,2.2);}; // far ones are drawn larger than they are, or they could not be told apart
 
+	// How far a cable goes from here: the edge of it on the ground, and a line to all that it would come to. Over everything, as if seen through the hills.
+	auto Around=[&](const FGXUnit& Of,bool bAll)
+	{
+		const double Rim=WireMost(Of.Kind,Of.Kind);
+		const FLinearColor Edge=FGXPen::Faint(GXC::HoloFits,.55f);
+		for (int32 I=0;I<ReachRim.Num();I++)
+		{
+			auto Point=[&](int32 N){N%=ReachRim.Num();FVector At=Of.Pos+FRotator(0,N*360./ReachRim.Num(),0).Vector()*Rim;At.Z=ReachRim[N]+12;return At;};
+			FVector2D A,B;
+			if (Flat(Point(I),A)&&Flat(FMath::Lerp(Point(I),Point(I+1),.62),B)) Pen.Line(A,B,2.2,Edge,Edge);
+		}
+		TArray<FVector2D,TInlineAllocator<12>> Said;
+		for (const auto& X:Reached)
+		{
+			if (!S->Units.IsValidIndex(X.At)||(!bAll&&X.How==EGXWired::Fits)) continue; // with the wire in the hand those have their sign already
+			const auto& U=S->Units[X.At];
+			const FLinearColor Tint=X.How==EGXWired::Fits?GXC::HoloFits:X.How==EGXWired::Full?GXC::Muted:GXC::HoloBad,V=FGXPen::Faint(Tint,X.How==EGXWired::Fits?.95f:.7f);
+			const auto Way=Route(Hook(Of),FVector::UpVector,Hook(U),FVector::UpVector,true);
+			// Whole where it would hang; in pieces where it would not.
+			for (int32 I=1;I<Way.Num();I++)
+			{
+				const int32 Cuts=X.How==EGXWired::Fits?1:FMath::Clamp(FMath::CeilToInt32(FVector::Dist(Way[I-1],Way[I])/160),1,40);
+				for (int32 N=0;N<Cuts;N++)
+				{
+					FVector2D A,B;
+					if (Flat(FMath::Lerp(Way[I-1],Way[I],double(N)/Cuts),A)&&Flat(FMath::Lerp(Way[I-1],Way[I],(N+(Cuts>1?.55:1.))/Cuts),B)) Pen.Line(A,B,X.How==EGXWired::Fits?3.:2.,V,V);
+				}
+			}
+			FVector2D At;
+			if (!Flat(Hook(U),At)) continue;
+			Spark(At,X.How==EGXWired::Fits?14:11,Tint);
+			if (Said.ContainsByPredicate([&](const FVector2D& Q){return FMath::Abs(Q.X-At.X)<150&&FMath::Abs(Q.Y-At.Y)<32;})) continue;
+			Said.Add(At);
+			Say(X.How==EGXWired::Full?GX("Yuva yoxdur","No socket free","Priz yok"):X.How==EGXWired::Barred?X.Met
+				:X.How==EGXWired::Fits?FString::Printf(TEXT("%d m"),FMath::CeilToInt32(X.Long/100)):FString::Printf(TEXT("%d / %.0f m"),FMath::CeilToInt32(X.Long/100),X.Most/100),At-FVector2D(0,46),Tint,.86f);
+		}
+		Pen.Flush();
+	};
+
 	// A machine about to be set down shows its own, so that it can be turned to the others first.
 	if (bPlacing)
 	{
@@ -252,8 +348,11 @@ void UGenesisSession::DrawPorts(AWWHUD& H,float W,float K)
 					const FVector At=Gate(New,bOut,N,Way);
 					Arrow(At,Way,bOut,FGXPen::Faint(bOut?GXC::Copper:GXPortLook::In,.85f),1);
 				}
-		FVector2D P;
-		if ((D->Power!=0||UGenesisSave::Grid(Building))&&Flat(Socket(New),P)) Spark(P,11,GXPortLook::Wire);
+		if (D->Power!=0||UGenesisSave::Grid(Building))
+		{
+			FindReach(New);Around(New,true);
+			if (FVector2D P;Flat(Hook(New),P)) Spark(P,11,GXPortLook::Wire);
+		}
 		Pen.Flush();
 		return;
 	}
@@ -262,6 +361,7 @@ void UGenesisSession::DrawPorts(AWWHUD& H,float W,float K)
 	const auto* Hot=Ports.IsValidIndex(PortHot)?&Ports[PortHot]:nullptr;
 	const int32* Begun=StartId?S->Index.Find(StartId):nullptr;
 	const FGXUnit* From=Begun&&S->Units.IsValidIndex(*Begun)?&S->Units[*Begun]:nullptr;
+	if (bWire&&From) {FindReach(*From);Around(*From,false);}
 
 	// The box round the machine that would be taken: which one it is, when it stands behind another. And in red round the one that is in the way.
 	const int32* Stops=Led.bOk&&Led.MetBy?S->Index.Find(Led.MetBy):nullptr;
@@ -549,6 +649,24 @@ void UGenesisSession::PortTest()
 	P=Look1(Home+FVector(-300,300,170),Socket(S->Units[Row+3]));
 	Expect(P&&P->At==Row+3,TEXT("and then that of the turbine"));
 	{
+		// What a pole in the hand would reach: a free one, one too far, and one with every socket taken.
+		const int32 At0=S->Units.Num();
+		const FVector There=Home+FVector(30000,0,0);
+		AddUnit("Pole",There+FVector(1400,0,0),0);AddUnit("Pole",There+FVector(0,3400,0),0);AddUnit("Switch",There+FVector(-900,0,0),0);
+		AddUnit("Lamp",There+FVector(-1000,300,0),0);AddUnit("Lamp",There+FVector(-1000,-300,0),0);
+		AddLink(S->Units[At0+2].Id,S->Units[At0+3].Id,"Wire");AddLink(S->Units[At0+2].Id,S->Units[At0+4].Id,"Wire");
+		FGXUnit Held;Held.Kind="Pole";Held.Pos=There;
+		ReachAt=-1;FindReach(Held);
+		auto Its=[&](int32 N){return Reached.FindByPredicate([&](const FGXReached& X){return X.At==At0+N;});};
+		Expect(Its(0)&&(Its(0)->How==EGXWired::Fits||Its(0)->How==EGXWired::Barred)&&FMath::Abs(Its(0)->Long-1400)<1,TEXT("a pole in the hand is told what its cable reaches"));
+		Expect(Its(1)&&Its(1)->How==EGXWired::Far&&Its(1)->Most==3000,TEXT("and what is four metres too far"));
+		Expect(Its(2)&&Its(2)->How==EGXWired::Full,TEXT("and where no socket is free"));
+		Held.Kind="Tower";ReachAt=-1;FindReach(Held);
+		Expect(Its(1)&&Its(1)->How==EGXWired::Far,TEXT("a tower's cable to a pole is no longer than a pole's"));
+		ReachAt=-1;Reached.Reset();
+		while (S->Units.Num()>At0) {Unit=S->Units.Num()-1;Remove();}
+	}
+	{
 		FGXLink L;L.Kind="Belt";L.Length=300;
 		const bool bEmpty=UGenesisSave::Moves(L);
 		L.Load={{"Stone",300.f},{"Stone",190.f}};const bool bQueue=UGenesisSave::Moves(L);
@@ -558,6 +676,7 @@ void UGenesisSession::PortTest()
 	Building=NAME_None;StartId=0;
 	while (S->Units.Num()>Row) {Unit=S->Units.Num()-1;Remove();}
 	Expect(S->Links.Num()==Tied&&Lines.Num()==Tied,TEXT("all taken down again"));
+	WreckTest();
 	C->Inventory->SetStacks(Pack);
 	Building=Was;StartId=WasStart;Unit=WasUnit;StartGate=WasGate;StartOut=bWasOut;Ports.Reset();PortHot=-1;Aim=WasAim;Focus=nullptr;Placement=WasPlace;Yaw=WasYaw;CutLink=-1;
 #endif

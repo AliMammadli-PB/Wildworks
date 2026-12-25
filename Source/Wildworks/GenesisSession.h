@@ -156,6 +156,8 @@ public:
 	int32 ReadyCalm=0, ReadyWay=0, ReadyLeft=0, ReadyMost=0, ReadySlow=0;
 	FRotator ReadyView=FRotator::ZeroRotator;
 	bool Ready(float Dt);
+	bool bOpens=false; // the program has just begun: the title itself waits behind the loading picture
+	void Opening();
 	void TitleRests(); // the world behind the title's painted picture is not drawn
 	TArray<TWeakObjectPtr<UStaticMeshComponent>> WaterPlanes;
  bool InWater(const FVector& Feet) const;

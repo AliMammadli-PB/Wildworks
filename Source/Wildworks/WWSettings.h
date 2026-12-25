@@ -75,7 +75,8 @@ public:
 	bool Simpler(); // one step down at once, or to High from above it: for a picture that crawls before play has begun. False: there is none, or no frame rate is to be held
 	/** The settings were changed at this start because the card cannot hold them; the title says so once. */
 	bool bRefitted = false;
-	void GenRests(); // made-up frames stand down while no world is drawn
+	/** Made-up frames stand down before the world stops being drawn: the card hears of it only with a drawn world. True: it has let go of them, now the world may rest. False again: they may come back. */
+	bool GenRests(bool bRest);
 	float PoolShare = 1.f; // of the textures' room in the card's memory, less where that has run over
 	/** The step it had to stay at for minutes on end: the next start begins there and tries to go up again. -1: none. */
 	UPROPERTY(config) int32 Measured = -1;

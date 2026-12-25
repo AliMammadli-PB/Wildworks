@@ -107,6 +107,7 @@ void UGenesisSession::EndFilm()
 	FilmSound=FilmVoice=nullptr; FilmPlayer=nullptr; FilmPicture=nullptr; FilmStills.Reset();
 	FilmSay.Reset(); FilmWho.Reset(); FilmName="Opening";
 	if (GEngine&&GEngine->GameViewport) GEngine->GameViewport->bDisableWorldRendering=false;
+	UWWUserSettings::Get()->GenRests(false);
 	FilmHush(false);
 	UE_LOG(LogTemp,Display,TEXT("GENESIS film %s over at %.1f s%s"),*Was.ToString(),FilmAt,Seen?TEXT(""):TEXT(": it did not play"));
 	if (Was!="Opening") FilmOver(Was);
@@ -184,7 +185,7 @@ void UGenesisSession::DrawFilm(AWWHUD& H,float W,float K)
 		T=Now-FilmBegan;
 		if (FilmAt<=0) Noise(0);
 		FilmAt=FMath::Max(T,.001f);
-		if (GEngine&&GEngine->GameViewport) GEngine->GameViewport->bDisableWorldRendering=true;
+		if (GEngine&&GEngine->GameViewport) GEngine->GameViewport->bDisableWorldRendering=UWWUserSettings::Get()->GenRests(true);
 		if (!FilmStills.IsEmpty())
 		{
 			// The next one comes through the last, and all move in slowly.
@@ -221,7 +222,7 @@ void UGenesisSession::DrawFilm(AWWHUD& H,float W,float K)
 		if (T<FilmAt-1||T>=Long-.06f||(!FilmPlayer->IsPlaying()&&Now-FilmMoved>.3)||Now-FilmMoved>4) { FilmShut=0; EndFilm(); return; }
 		FilmAt=FMath::Max(T,FilmAt);
 		// The world behind it rests, and is drawn again for the last seconds, so that its light has settled when the film ends on it.
-		if (GEngine&&GEngine->GameViewport) GEngine->GameViewport->bDisableWorldRendering=T<Long-4;
+		if (GEngine&&GEngine->GameViewport) GEngine->GameViewport->bDisableWorldRendering=T<Long-4&&UWWUserSettings::Get()->GenRests(true);
 		const float Wide=FMath::Max(W,1920.f),High=Wide*9/16; // fills the window; what is over goes off its edges
 		H.DrawTexture(FilmPicture,(W-Wide)*K/2,(1080-High)*K/2,Wide*K,High*K,0,0,1,1,FLinearColor::White,BLEND_Opaque);
 		const float Close=FMath::SmoothStep(Long-.14f,Long-.02f,T); // a blink, and the game's own picture is there when the eyes open

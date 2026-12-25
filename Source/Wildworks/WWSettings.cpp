@@ -150,11 +150,11 @@ static TArray<TFunction<void()>> Waiting; // changes that wait for it
 static double QuietUntil = 0;
 static uint64 OffAt = 0; // the frame in which they were switched off last
 static bool bGenBack = false;
+static bool bNoWorld = false; // it is not drawn, or will not be in a moment: there is nothing to make them from (GenRests)
 static void MadeUp(const UWWUserSettings* S)
 {
 	auto* Gen = IConsoleManager::Get().FindConsoleVariable(TEXT("r.Streamline.DLSSG.Enable"));
 	if (!Gen) return;
-	const bool bNoWorld = GEngine && GEngine->GameViewport && GEngine->GameViewport->bDisableWorldRendering; // nothing to make them from
 	const int32 Frames = bNoWorld || !Waiting.IsEmpty() || FPlatformTime::Seconds() < QuietUntil || SlowScreen() ? 0 : FMath::Clamp(S->FrameGen, 0, 3);
 	if (!Frames && Gen->GetInt()) OffAt = GFrameCounter;
 	if (Gen->GetInt() != (Frames > 0)) Gen->Set(Frames > 0 ? 1 : 0, ECVF_SetByGameSetting);
@@ -179,7 +179,12 @@ static void Quiet() // none are made up for the next two seconds
 		return false;
 	}), 2.1f);
 }
-void UWWUserSettings::GenRests() { MadeUp(this); }
+bool UWWUserSettings::GenRests(bool bRest)
+{
+	bNoWorld = bRest;
+	if (bRest) MadeUp(this); // in play Adapt switches them on again by itself
+	return !MakingUp();
+}
 void UWWUserSettings::Calm(TFunction<void()> Do)
 {
 	if (Waiting.IsEmpty() && !MakingUp()) { Quiet(); Do(); return; }

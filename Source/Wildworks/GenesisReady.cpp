@@ -23,7 +23,6 @@ namespace WWReady
 	{
 		bRests=bNow;
 		if (GEngine&&GEngine->GameViewport) GEngine->GameViewport->bDisableWorldRendering=bNow;
-		UWWUserSettings::Get()->GenRests();
 	}
 	// A standing picture needs no thousand frames a second. The player's own limit comes back with the world.
 	void Limit(bool bNow)
@@ -34,16 +33,45 @@ namespace WWReady
 	}
 }
 
+// The program has just begun. The engine makes the shaders ready that every picture needs, some thousands on a computer that sees the game for the first time or has a new driver, and until then
+// the title waits behind the loading picture. Once for each start; on later ones the driver has them and it is over in a moment.
+void UGenesisSession::Opening()
+{
+	static bool bOver=false;
+	if (bOver||Title!=1) {bOpens=false;return;}
+	auto* PC=Cast<APlayerController>(C->GetController());
+	const double Now1=FPlatformTime::Seconds();
+	const int32 Left=WWDiary::Shaders();
+	if (!bOpens)
+	{
+		bOpens=true;
+		ReadyFrom=ReadyLast=ReadyMoved=Now1;ReadyMean=.05;ReadyCalm=ReadyMost=0;
+		PipelineStateCache::PrecachePSOsBoostToHighestPriority(true);
+	}
+	const double Took=Now1-ReadyLast,Been=Now1-ReadyFrom;
+	ReadyLast=Now1;
+	if (Left!=ReadyLeft) ReadyMoved=Now1;
+	ReadyLeft=Left;ReadyMost=FMath::Max(ReadyMost,Left);
+	ReadyCalm=bPlaced&&Left==0&&GetNumAsyncPackages()==0&&Took<ReadyMean*1.7+.012?ReadyCalm+1:0;
+	ReadyMean=FMath::Lerp(ReadyMean,FMath::Min(Took,.3),.12);
+	const bool bPass=Been>WWReady::MayPass&&PC&&PC->WasInputKeyJustPressed(EKeys::Enter);
+	if ((ReadyCalm<12||Been<1.5)&&!bPass&&Been<WWReady::Longest&&(Been<WWReady::Idle||Now1-ReadyMoved<WWReady::Idle/2)) return;
+	PipelineStateCache::PrecachePSOsBoostToHighestPriority(false);
+	bOver=true;bOpens=false;ReadyFrom=0;
+	WWNote(TEXT("the title is open after %.1f s behind the loading picture%s; at most %d shaders on the way at once, a frame takes %.0f ms"),Been,bPass?TEXT(", the player did not want to wait"):TEXT(""),ReadyMost,ReadyMean*1000);
+}
+
 // On the title a painted picture covers the whole screen, and the world behind it was drawn all the same: with everything at Cinematic an RTX 5060 Ti with 8 GB gave three frames a second there
 // (a player's log, 0.9.5), and the menu hardly answered.
 void UGenesisSession::TitleRests()
 {
 	const bool bNow=Title>0&&Title!=9&&!C->bOwuiOpen&&!C->GetWorld()->GetMapName().EndsWith(TEXT("ElectricDreams_Env"));
-	if (bNow!=WWReady::bRests)
+	Opening();
+	static bool bHeard=false;
+	if (bNow&&!bHeard) FCoreUObjectDelegates::PreLoadMapWithContext.AddLambda([](const FWorldContext&,const FString&) {UWWUserSettings::Get()->GenRests(false);WWReady::Rest(false);WWReady::Limit(false);}); // whatever comes next is drawn
+	bHeard|=bNow;
+	if (bNow!=WWReady::bRests&&(UWWUserSettings::Get()->GenRests(bNow)||!bNow)) // back from play it takes some frames
 	{
-		static bool bHeard=false;
-		if (!bHeard) FCoreUObjectDelegates::PreLoadMapWithContext.AddLambda([](const FWorldContext&,const FString&) {if (WWReady::bRests) {WWReady::Rest(false);WWReady::Limit(false);}}); // whatever comes next is drawn
-		bHeard=true;
 		WWReady::Rest(bNow);
 		if (!bNow) WWReady::Limit(false);
 		WWNote(TEXT("the world behind the title %s"),bNow?TEXT("is not drawn"):TEXT("is drawn again"));

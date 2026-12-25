@@ -601,6 +601,7 @@ void UGenesisSession::Command(int32 Key)
 {
 	if(!bReady)return;
 	if (bFilm) return; // it has its own way out: any key, held
+	if (bOpens) return;
 	if (ChessKey(Key)) return;
 	if (bLobby && Key!=20 && LobbyKey(Key)) return;
 	if (Title && !C->bMenu && Key!=20) { TitleKey(Key); return; }

@@ -39,8 +39,8 @@ FVector UGenesisSession::Socket(const FGXUnit& U) const
 FVector UGenesisSession::Hook(const FGXUnit& U) const
 {
 	static const TPair<FName,FVector> Heads[]={
-		{"FuelGen",FVector(399,79,524)},{"CoalGen",FVector(-159,43,771)},{"Fusion",FVector(188,120,636)},{"Bio",FVector(63,-41,586)},
-		{"Press",FVector(-64,94,476)},{"Smelter",FVector(157,-120,376)},{"Assembler",FVector(-149,160,398)},{"Miner",FVector(-62,43,726)}};
+		{"FuelGen",FVector(399,79,524)},{"CoalGen",FVector(-159,20,771)},{"Fusion",FVector(188,120,636)},{"Bio",FVector(63,-41,586)},
+		{"Press",FVector(-64,-138,476)},{"Smelter",FVector(157,-120,376)},{"Assembler",FVector(-149,160,398)},{"Miner",FVector(-62,43,726)}};
 	if (U.Big) for (const auto& One:Heads) if (One.Key==U.Kind) return U.Pos+FRotator(0,U.Yaw,0).RotateVector(One.Value);
 	return Socket(U);
 }

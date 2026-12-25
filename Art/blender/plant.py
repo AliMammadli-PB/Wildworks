@@ -9,6 +9,12 @@ pieces.clear()
 
 def port(at, way, L=16, r=8, mat='zinc'): # where a pipe of the player's joins: its flange looks along way
     at, w = Vector(at), Vector(way); pipe([at, at - w * L], r, mat)
+def wrap(q, r): # what was made since q, flat on a drum's side at +X, bent round it
+    for o in parts[q:]:
+        b = bmesh.new(); b.from_mesh(o.data)
+        for i in range(-9, 10): bmesh.ops.bisect_plane(b, geom=b.verts[:] + b.edges[:] + b.faces[:], dist=1e-6, plane_co=(0, i * .015, 0), plane_no=(0, 1, 0))
+        for v in b.verts: a = v.co.y / (r * .01); v.co = (v.co.x * cos(a), v.co.x * sin(a), v.co.z)
+        b.to_mesh(o.data); b.free()
 def seam_ring(at, axis, r, b=.7): lathe(at, [(r - .3, -b), (r + b * .7, -b * .3), (r + b * .7, b * .3), (r - .3, b)], S('weld'), axis, 40) # a bead round a drum
 def bands(at, axis, r, zs, mat='steel', w=1.6): # hoops round a drum, with their locks
     i = 'xyz'.index(axis)
@@ -122,7 +128,7 @@ def f(): # a tall motor on a volute; up from the ground, out at the front; a pre
     # its tank
     drum((32, -38, 16), 18, 94, K, n=36); [strut((32 + 13 * cos(a), -38 + 13 * sin(a), 10), (32 + 13 * cos(a), -38 + 13 * sin(a), 26), sq(4), S('dark'), (1, 0, 0)) for a in (.8, 2.9, 5.0)]; bands((32, -38, 0), 'z', 18, (38, 88), K); tag((50.2, -38, 66), 0, 12, 8); lathe((32, -38, 109), [(4, 0), (4, 3), (1.4, 4), (1.4, 7)], S('steel'), 'z', 14); tube([(32, -22, 24), (32, -12, 24), (34, -4, 30), (36, 2, 40)], 3, S('zinc'), 12)
     gauge((41, -1, 82), 0, 5.4); lathe((38, -1, 69), [(1.3, 0), (1.3, 10)], S('copper'), 'z', 8); lathe((36, -1, 78), [(1.6, 0), (1.6, 6)], S('copper'), 'x', 8)
-    cabinet((34, 42, 11), pi / 2, 34, 18, 82, 'paint', True); hose([(26, 34, 84), (18, 30, 96), (6, 10, 100), (0, 0, 96)], 1.5); stop((50.8, 42, 80)); [box((s * 63.6, 0, 6), (.5, 60, 6), S('hazard')) for s in (-1, 1)]
+    cabinet((34, 42, 11), pi / 2, 34, 18, 82, 'paint', True); hose([(26, 34, 84), (18, 30, 96), (6, 10, 100), (0, 0, 96)], 1.5); stop((50.8, 42, 80)); [box((s * 64.2, 0, 6), (.5, 60, 6), S('hazard')) for s in (-1, 1)]
 @piece('Booster', 1024)
 def f(): # a pump in the line: a split casing between two flanges, its motor above
     base(126, 96, 10, 'paint'); K = 'blue'; port((-68, 0, 62), (-1, 0, 0), 26, 8.6); port((68, 0, 62), (1, 0, 0), 26, 8.6)
@@ -132,49 +138,66 @@ def f(): # a pump in the line: a split casing between two flanges, its motor abo
     lathe((0, 0, 86), [(12, 0), (12, 6), (17, 7), (17, 10)], S('cast'), 'z', 24); motor((0, 0, 96), (0, 0, 1), 16, 44, 'yellow'); gauge((-43, -2.4, 86), -pi / 2, 5); tube([(-43, 0, 70), (-43, 0, 88)], 1.2, S('copper'), 7); gauge((43, -2.4, 86), -pi / 2, 5); tube([(43, 0, 70), (43, 0, 88)], 1.2, S('copper'), 7)
     cabinet((34, 38, 11), pi / 2, 28, 12, 50, 'paint', vent=False); hose([(28, 38, 61), (26, 36, 80), (20, 20, 100), (14, 4, 106)], 1.4); [box((s * 62.6, 0, 6), (.5, 50, 6), S('hazard')) for s in (-1, 1)]
 @piece('Tank')
-def f(): # stands on a skirt; a main round its foot with six flanges, a ladder, a glass that shows the level
-    base(128, 128, 10, 'zinc'); R = 48; lathe((0, 0, 10), [(46, 0), (46, 14)], S('dark'), 'z', 48); [box((46.6 * cos(a), 46.6 * sin(a), 17), (3, 1.4, 14), S('dark'), (0, 0, a)) for a in [2 * pi * i / 16 for i in range(16)]]
+def f(): # stands on a skirt; six flanges where the game joins pipes: three ways in at -X, out at +X and both sides, a ladder, a glass that shows the level
+    base(128, 128, 10, 'zinc'); box((0, 0, 11), (118, 118, 1.2), S('dark')); R = 48; lathe((0, 0, 11.4), [(46, 0), (53, 0), (53, 1.6), (46, 1.6)], S('dark'), 'z', 48); ring((0, 0, 13), 'z', 50.4, 16, b=1.2); lathe((0, 0, 10), [(46, 0), (46, 14)], S('dark'), 'z', 48); [box((46.6 * cos(a), 46.6 * sin(a), 17), (3, 1.4, 14), S('dark'), (0, 0, a)) for a in [2 * pi * i / 16 for i in range(16)]]
     lathe((0, 0, 23), [(36, 0), (44, 2), (R, 7), (R, 303), (44, 312), (30, 320), (10, 324)], S('white'), 'z', 56)
     for z in (96, 170, 244): lathe((0, 0, z), [(R, 0), (R + .5, .3), (R + .5, 1.7), (R, 2)], S('white'), 'z', 56)
     lathe((0, 0, 345), [(9, 0), (9, 4)], S('white'), 'z', 24); lathe((0, 0, 340), [(12, 0), (12, 2), (12, 8), (3, 10)], S('zinc'), 'z', 24); ring((0, 0, 348), 'z', 10, 8, b=.8); pipe([(20, 0, 338), (20, 0, 366), (32, 0, 366), (32, 0, 356)], 2.8, 'zinc', 5, 12, False)
-    for s in (-1, 1): port((s * 68, 0, 62), (s, 0, 0), 24, 8); port((0, s * 68, 62), (0, s, 0), 24, 8); [(port((s * 68, y, 62), (s, 0, 0), 14, 7), pipe([(s * 55, y, 62), (s * 44, y, 62), (s * 30, y * .5, 62)], 7, 'zinc', 9, 16, False)) for y in (-64, 64)]; wheel((s * 52, 0, 78), (0, 0, 1), 6); lathe((s * 52, 0, 66), [(4, 0), (4, 6), (1, 6), (1, 11)], S('cast'), 'z', 12)
+    for s in (-1, 1): port((s * 68, 0, 62), (s, 0, 0), 24, 8); port((0, s * 68, 62), (0, s, 0), 24, 8); [(port((s * 68, y, 62), (s, 0, 0), 14, 7), pipe([(s * 55, y, 62), (s * 44, y, 62), (s * 30, y * .5, 62)], 7, 'zinc', 9, 16, False)) for y in (-64, 64) if s < 0]; wheel((s * 52, 0, 78), (0, 0, 1), 6); lathe((s * 52, 0, 66), [(4, 0), (4, 6), (1, 6), (1, 11)], S('cast'), 'z', 12)
     [strut((.7071 * a - .7071 * v, .7071 * a + .7071 * v, z0), (.7071 * b - .7071 * v, .7071 * b + .7071 * v, z1), sq(3, 1), S('yellow')) for v in (-9, 9) for a, z0, b, z1 in ((55, 342, 36, 337),)]; ladder(39, 40, 12, 352, pi / 4); [tube([Vector((39 + .7071 * (u * 1. ) - .7071 * v, 40 + .7071 * u + .7071 * v, z)) for u, v in [(0, 9), (12, 17), (28, 14), (34, 0), (28, -14), (12, -17), (0, -9)]], .9, S('yellow'), 5) for z in (150, 200, 250, 300, 344)]; [strut((39 + .7071 * u - .7071 * v, 40 + .7071 * u + .7071 * v, 150), (39 + .7071 * u - .7071 * v, 40 + .7071 * u + .7071 * v, 344), sq(2, .5), S('yellow')) for u, v in ((28, 14), (34, 0), (28, -14))]
     # sheets welded up and down between the seams, a patch where it once leaked, iron to stiffen it, clips for a cable
     for i, z in enumerate((30, 98, 172, 246)): [box((cos(a) * (R + .1), sin(a) * (R + .1), z + 33), (.7, 1.3, 65), S('white'), (0, 0, a)) for a in [i * .9 + 2 * pi * k / 3 for k in range(3)]]
-    for a, z, w, h in ((-1.55, 136, 24, 30), (2.7, 210, 18, 22), (.1, 268, 16, 18)): q = len(parts); m = 5; [box((cos(t) * (R + .7), sin(t) * (R + .7), z), (.9, w / m + .5, h), S('white' if z > 200 else 'zinc2'), (0, 0, t)) for t in [(j - 2) * w / m / R for j in range(m)]]; [bolt((R * cos(t) + 1.0 * cos(t), (R + 1.0) * sin(t), z + k), 'x', S('zinc2'), .8) for t in (-.42 * w / R, 0, .42 * w / R) for k in (-h * .42, h * .42)]; set_down(q, (0, 0, 0), a)
+    for a, z, w, h in ((-1.55, 143, 24, 30), (2.7, 210, 18, 22), (.1, 268, 16, 18)): q = len(parts); m = 5; [box((cos(t) * (R + .7), sin(t) * (R + .7), z), (.9, w / m + .5, h), S('white' if z > 200 else 'zinc2'), (0, 0, t)) for t in [(j - 2) * w / m / R for j in range(m)]]; [bolt((R * cos(t) + 1.0 * cos(t), (R + 1.0) * sin(t), z + k), 'x', S('zinc2'), .8) for t in (-.42 * w / R, 0, .42 * w / R) for k in (-h * .42, h * .42)]; set_down(q, (0, 0, 0), a)
     lathe((0, 0, 284), [(R, 0), (R + 3, 0), (R + 3, .9), (R, .9)], S('zinc2'), 'z', 56); [plate([(R - .4, 284), (R + 2.8, 284), (R - .4, 278)], -.4, .4, S('zinc2')).data.transform(Matrix.Rotation(k * pi / 6, 4, 'Z')) for k in range(12)]
-    q = len(parts); lathe((R - 2, 0, 52), [(19, 0), (19, 4), (22, 4), (22, 6), (22, 8.4), (20.5, 9), (4, 9.6)], S('zinc2'), 'x', 32); ring((R + 6.6, 0, 52), 'x', 20.4, 14, b=1.1); [tube([(R + 7, y, 52), (R + 11, y, 52), (R + 11, y + 6 * (1 if y > 0 else -1) * -1, 52), (R + 7, y + 6 * (1 if y > 0 else -1) * -1, 52)], .8, S('steel'), 6) for y in (-8, 8)]; tube([(R - 9, -23.4, 74), (R + 9, -23.4, 74), (R + 9, 0, 76), (R + 9, 0, 71)], 1.4, S('zinc2'), 8); set_down(q, (0, 0, 0), -1.18)
+    q = len(parts); lathe((R - 2, 0, 52), [(19, 0), (19, 4), (22, 4), (22, 6), (22, 8.4), (20.5, 9), (4, 9.6)], S('zinc2'), 'x', 32); ring((R + 6.6, 0, 52), 'x', 20.4, 14, b=1.1); [tube([(R + 7, y, 52), (R + 11, y, 52), (R + 11, y + 6 * (1 if y > 0 else -1) * -1, 52), (R + 7, y + 6 * (1 if y > 0 else -1) * -1, 52)], .8, S('steel'), 6) for y in (-8, 8)]; tube([(R - 9, -23.4, 74), (R + 9, -23.4, 74), (R + 9, 0, 76), (R + 9, 0, 71)], 1.4, S('zinc2'), 8); set_down(q, (0, 0, 48), -1.18)
     [seam_ring((0, 0, z), 'z', R + .1, .6) for z in (62, 133, 207)]
     # the glass
-    q = len(parts); lathe((R + 7, 0, 60), [(2.4, 0), (2.4, 236)], lit('Level'), 'z', 12); [(tube([(R - 2, 0, z), (R + 7, 0, z)], 1.6, S('zinc'), 8), lathe((R + 7, 0, z - 3), [(3.4, 0), (3.4, 6)], S('zinc'), 'z', 12)) for z in (60, 119, 178, 237, 296)]; box((R + 5.4, 9, 178), (.6, 11, 236), S('alu')); [words(str(25 * i), (R + 5.8, 11.2, 66 + 56 * i), 0, 3.8) for i in range(5)]; [box((R + 5.8, 6.4 if i % 4 else 5.6, 66 + i * 14), (.3, 2 if i % 4 else 3.6, .8), S('ink')) for i in range(17)]; set_down(q, (0, 0, 0), -2.25); q = len(parts); sign((R + .3, 0, 232), 0, 24, 'mind'); tag((R + .4, 0, 200), 0, 18, 11); set_down(q, (0, 0, 0), -.62); gauge((36, -36, 130), -pi / 4, 6)
+    q = len(parts); lathe((R + 7, 0, 60), [(2.4, 0), (2.4, 236)], lit('Level'), 'z', 12); [(tube([(R - 2, 0, z), (R + 7, 0, z)], 1.6, S('zinc'), 8), lathe((R + 7, 0, z - 3), [(3.4, 0), (3.4, 6)], S('zinc'), 'z', 12)) for z in (60, 119, 178, 237, 296)]; box((R + 5.4, 9, 178), (.6, 11, 236), S('alu')); [words(str(25 * i), (R + 5.8, 11.2, 66 + 56 * i), 0, 3.8) for i in range(5)]; [box((R + 5.8, 6.4 if i % 4 else 5.6, 66 + i * 14), (.3, 2 if i % 4 else 3.6, .8), S('ink')) for i in range(17)]; set_down(q, (0, 0, 0), -2.25); q = len(parts); sign((R + .1, 0, 221), 0, 22, 'mind'); tag((R + .1, 0, 197), 0, 18, 9); wrap(q, R); set_down(q, (0, 0, 0), -.66); gauge((36, -36, 136), -pi / 4, 6)
 
 # ---- oil: a pumpjack. Its beam is a model of its own and rocks about Y at (0, 0, 252)
 @piece('OilRig')
 def f():
-    soft(box((0, 0, 1), (136, 124, 14), S('concrete')), 1.8); soft(box((0, 0, 10.4), (130, 100, 7.2), S('concrete')), 1.2); [(lathe((x, y, 8), [(2.6, 0), (2.6, 5)], S('zinc'), 'z', 6, .4)) for x in (-60, 60) for y in (-55, 55)]; K = 'green'
+    soft(box((0, 0, 1), (136, 124, 14), S('concrete')), 1.8); soft(box((0, 0, 10.4), (138, 108, 7.2), S('concrete')), 1.2); [(lathe((x, y, 8), [(2.6, 0), (2.6, 5)], S('zinc'), 'z', 6, .4)) for x in (-60, 60) for y in (-58.4, 58.4)]; K = 'green'
     for s in (-1, 1): strut((-66, s * 22, 20), (62, s * 22, 20), hbeam(9, 12), S('dark')); [bolt((x, s * 27, 14.2), 'z', S('zinc'), 1.4) for x in (-50, -20, 10, 40)]
     for x in (-60, -28, 28): strut((x, -22, 20), (x, 22, 20), hbeam(8, 11), S('dark'))
     for s in (-1, 1): # the post
-        for x in (-26, 28): strut((x, s * 28, 26), (x * .16, s * 8, 240), angle(8, 1), S(K), (0, -s, 0)); box((x, s * 27, 27), (14, 12, 2), S(K)); [bolt((x + k, s * 31, 28), 'z', S('zinc'), 1.) for k in (-4, 4)]
-        for z in (70, 120, 170): t = (z - 26) / 214; a = 26 * (1 - t) + 4 * t; b = 28 - 20 * t; strut((-a, s * b, z), (a, s * b, z), angle(5, .7), S(K)); t2 = (z + 50 - 26) / 214; a2 = 26 * (1 - t2) + 4 * t2; b2 = 28 - 20 * t2; strut((-a, s * b, z), (a2, s * b2, z + 50), sq(.7, 4.4), S(K)); strut((a, s * b, z), (a, -s * b, z), angle(4, .6), S(K)) if s > 0 else strut((-a, s * b, z), (-a, -s * b, z), angle(4, .6), S(K))
+        for x in (-26, 28): w = -s if x < 0 else s; strut((x, s * 28, 26), (x * .16, s * 8, 240), [(u * w, v) for u, v in angle(8, 1)], S(K), (0, -s, 0)); box((x, s * 27, 27), (14, 12, 2), S(K)); [bolt((x + k, s * 31, 28), 'z', S('zinc'), 1.) for k in (-4, 4)]
+        leg = lambda x, z: x * (1 - .84 * (z - 26) / 214); deep = lambda z: 28 - 20 * (z - 26) / 214   # where a leg's outer edge is at a height
+        for z in (70, 120, 170): # bars flush with the legs, a brace to the next bar, a small plate with two bolts on every joint
+            l_, r_, d_ = leg(-26, z), leg(28, z), deep(z); strut((l_ + .6, s * (d_ + .4), z), (r_ - .6, s * (d_ + .4), z), sq(.9, 5), S(K)); e = r_ + .4 if s > 0 else l_ - .4; strut((e, .6 - d_, z), (e, d_ - .6, z), sq(.9, 4), S(K)); [bolt((e + s * .5, q * (d_ - 3), z), 'x', S('zinc'), .8, s) for q in (-1, 1)]
+            if z < 170: u_ = z + 50; strut((l_ + 4, s * (d_ + 1.1), z + 1), (leg(28, u_) - 4, s * (deep(u_) + 1.1), u_ - 1), sq(.7, 4.4), S(K))
+            for x in (l_ + 4.4, r_ - 4.4): box((x, s * (d_ + 1.8), z), (8, .8, 9 if z < 170 else 6.4), S(K)); [bolt((x + k, s * (d_ + 2.2), z + k * (1 if x < 0 else -1)), 'y', S('zinc'), .9, s) for k in (-2, 2)]
     box((0, 0, 241), (18, 26, 3), S(K)); [soft(box((0, s * 11, 249), (13, 6, 15), S('cast')), 1.5) for s in (-1, 1)]; lathe((0, -15, 252), [(3.6, 0), (3.6, 30)], S('steel'), 'y', 16)
     [tube([(28 - i * 1.98 + 1.4, -7, 40 + i * 17), (28 - i * 1.98 + 1.4, 7, 40 + i * 17)], .9, S('yellow'), 6) for i in range(11)]; [strut((30, s * 7, 26), (7.2, s * 7, 226), sq(2.6, 1), S('yellow'), (0, 1, 0)) for s in (-1, 1)]
     # gearbox, cranks with their weights, the rods up to the beam's tail
-    soft(box((-44, 0, 34), (34, 32, 18), S('dark')), .8); soft(box((-45, 0, 56), (33, 29, 27), S(K)), 3, 2); box((-45, 0, 57), (37, 33, 2), S(K)); [bolt((-45 + x, s * 15.4, 58), 'z', S('zinc'), .8) for x in (-14, -5, 5, 14) for s in (-1, 1)]; lathe((-45, -30, 58), [(5, 0), (5, 60)], S('steel'), 'y', 18); [lathe((-45, s * 14.4, 58), [(9, 0), (9, s * 3), (7, s * 4)], S('cast'), 'y', 20) for s in (-1, 1)]
-    for s in (-1, 1): plate([(-50, 48), (-40, 48), (-42, 92), (-55, 92)], s * 25 - 2.4, s * 25 + 2.4, S('cast')); soft(plate([(-70, 42), (-64, 28), (-54, 23), (-36, 23), (-26, 28), (-20, 42), (-30, 50), (-60, 50)], s * 26 - 5.5, s * 26 + 5.5, S('yellow')), .8); box((-45, s * 31.7, 37), (38, .5, 7), S('hazard')); [bolt((x, s * 31.6, 46), 'y', S('zinc'), 1.6, s) for x in (-56, -45, -34)]; strut((-51, s * 30, 84), (-58, s * 12, 214), hbeam(4.4, 5), S(K), (1, 0, 0)); lathe((-51, s * 27, 84), [(5, 0), (5, s * 6)], S('steel'), 'y', 16)
-    strut((-58, -14, 214), (-58, 14, 214), hbeam(7, 8), S(K)); tube([(-58, 0, 214), (-58, 0, 244)], 1.8, S('steel'), 10)
+    soft(box((-44, 0, 34), (34, 32, 18), S('dark')), .8); soft(box((-45, 0, 56), (33, 29, 27), S(K)), 3, 2); box((-45, 0, 57), (37, 33, 2), S(K)); [bolt((-45 + x, s * 15.4, 58), 'z', S('zinc'), .8) for x in (-14, -5, 5, 14) for s in (-1, 1)]; lathe((-42, -36, 58), [(4.4, 0), (4.4, 72)], S('steel'), 'y', 18); [lathe((-42, s * 14.4, 58), [(9, 0), (9, s * 3), (7, s * 4)], S('cast'), 'y', 20) for s in (-1, 1)]
     motor((-16, 14, 42), (0, -1, 0), 9, 28, 'blue'); soft(box((-16, 0, 29), (22, 34, 6), S('dark')), .5); soft(box((-30, -17, 50), (52, 5, 26), S('yellow')), 2, 2); [slats((x, -19.6, 50), -pi / 2, 14, 12, 4, 'yellow') for x in (-42, -20)]
     # the well's head
-    lathe((58, 0, 13), [(14, 0), (14, 3), (9, 3), (9, 20), (14, 20), (14, 23), (14, 26), (8, 26), (8, 38)], S('cast'), 'z', 26); ring((58, 0, 39), 'z', 11.6, 8, b=1.); lathe((58, 0, 50), [(8, 0), (10, 3), (10, 21), (7, 24), (7, 28), (9.6, 28), (9.6, 32), (4, 33), (4, 42), (5.6, 42), (5.6, 46), (2, 47)], S('red'), 'z', 24); lathe((58, 0, 96), [(1.7, 0), (1.7, 126)], S('steel'), 'z', 12)
+    lathe((58, 0, 13), [(14, 0), (14, 3), (9, 3), (9, 20), (14, 20), (14, 23), (14, 26), (8, 26), (8, 38)], S('cast'), 'z', 26); ring((58, 0, 39), 'z', 11.6, 8, b=1.); lathe((58, 0, 50), [(8, 0), (10, 3), (10, 21), (7, 24), (7, 28), (9.6, 28), (9.6, 32), (4, 33), (4, 42), (5.6, 42), (5.6, 46), (2, 47)], S('red'), 'z', 24)
     pipe([(58, 0, 62), (62, 0, 62)], 8, 'zinc', 4, 16, False); lathe((64.4, 0, 62), [(13, 0), (13, 1.6), (13, 3.6)], S('zinc'), 'x', 22); ring((67, 0, 62), 'x', 10.8, 8, b=.7); pipe([(58, 8, 62), (58, 22, 62), (58, 22, 30)], 3.4, 'zinc', 6, 12); wheel((58, -15, 74), (0, -1, 0), 7); wheel((58, 20, 78), (0, 0, 1), 5.5); lathe((58, 20, 64), [(2.6, 0), (2.6, 6), (1, 6), (1, 10)], S('cast'), 'z', 10); gauge((67.4, 0, 86), 0, 4)
-    cabinet((26, 38, 14), pi / 2, 28, 14, 62, 'paint', True, False); hose([(20, 34, 16), (8, 30, 17), (-8, 18, 26), (-14, 8, 32)], 1.4, ends=False); [strut((-65, s * 42, 14), (-65, s * 42, 94), sq(4), S('yellow'), (1, 0, 0)) for s in (-1, 1)]; [strut((-65, -40, z), (-65, 40, z), sq(3), S('yellow')) for z in (54, 92)]; sign((-66.8, 0, 73), pi, 18, 'mind'); box((-66, 0, 73), (.8, 26, 24), S('yellow')); [strut((-63, s * 42, z), (-28, s * 42, z), sq(3), S('yellow')) for s in (-1, 1) for z in (54, 92)]; [strut((-26, s * 42, 14), (-26, s * 42, 94), sq(4), S('yellow'), (1, 0, 0)) for s in (-1, 1)]
+    cabinet((26, 38, 14), pi / 2, 28, 14, 62, 'paint', True, False); hose([(20, 34, 16), (8, 30, 17), (-8, 18, 26), (-14, 8, 32)], 1.4, ends=False); [strut((x, s * 50.6, 14), (x, s * 50.6, 94), sq(3.4), S('yellow'), (1, 0, 0)) for s in (-1, 1) for x in (-67.4, -14)]; [strut((-67.4, -50, z), (-67.4, 50, z), sq(2.6), S('yellow')) for z in (54, 92)]; [strut((-67, s * 50.6, z), (-14, s * 50.6, z), sq(2.6), S('yellow')) for s in (-1, 1) for z in (54, 92)]; box((-68.4, 0, 73), (.8, 26, 24), S('yellow')); sign((-69.2, 0, 73), pi, 18, 'mind')
 @piece('Beam', 1024)
-def f(): # the head is an arc round the pivot, so that the rod goes straight
+def f(): # rocks about Y at (0, 0, 252); the head is an arc round the pivot, so that the rod goes straight
     K = 'green'; strut((-63, 0, 1), (48, 0, 1), hbeam(16, 25, 2.), S(K)); [plate([(x - .7, -10.2), (x + .7, -10.2), (x + .7, 12.2), (x - .7, 12.2)], -7.4, 7.4, S(K)) for x in (-52, -36, -18, 18, 36)]; [weld([(-62, s * 7.9, 1 + e * 11.2), (47, s * 7.9, 1 + e * 11.2)], .7) for s in (-1, 1) for e in (-1, 1)]; box((-2, 0, 14.2), (60, 18, 1.4), S(K)); box((-2, 0, -12.2), (40, 18, 1.4), S('cast')); soft(box((0, 0, -7), (15, 15, 9), S('cast')), 1.5); lathe((0, -10, 0), [(5, 0), (5, 20)], S('cast'), 'y', 18)
-    for s in (-1, 1): plate([(60 * cos(a), 60 * sin(a)) for a in [-.74 + 1.48 * i / 16 for i in range(17)]] + [(48, 34), (40, 9), (40, -9), (48, -34)], s * 6 - .6, s * 6 + .6, S(K))
-    V = [(r * cos(a), y, r * sin(a)) for a in [-.74 + 1.48 * i / 16 for i in range(17)] for r, y in ((60, -7.6), (62, -7.6), (62, 7.6), (60, 7.6))]; mesh(V, [(i * 4 + j, i * 4 + (j + 1) % 4, i * 4 + 4 + (j + 1) % 4, i * 4 + 4 + j) for i in range(16) for j in range(4)] + [(0, 1, 2, 3), (64, 65, 66, 67)], S('strip')); [strut((46, -5.6, z), (46, 5.6, z), angle(4, .6), S(K)) for z in (-26, 24)]
-    [tube([(62.8 * cos(a), y, 62.8 * sin(a)) for a in [.72 - .72 * i / 8 for i in range(9)]] + [(60.4, y, -20), (59, y, -44)], .7, S('steel'), 6) for y in (-3.4, 3.4)]; soft(box((58.6, 0, -46), (5, 13, 5), S('cast')), .6)
-    lathe((-58, -13, -4), [(4, 0), (4, 26)], S('steel'), 'y', 14); [soft(box((-58, s * 10.5, -2), (9, 5, 11), S('cast')), 1) for s in (-1, 1)]; [box((-9, s * 1.35, 1), (16, .3, 9), S('white')) for s in (-1, 1)]
+    for s in (-1, 1): plate([(55.2 * cos(a), 55.2 * sin(a)) for a in [-.74 + 1.48 * i / 16 for i in range(17)]] + [(43, 32), (38, 9), (38, -9), (43, -32)], s * 6 - .6, s * 6 + .6, S(K))
+    V = [(r * cos(a), y, r * sin(a)) for a in [-.74 + 1.48 * i / 16 for i in range(17)] for r, y in ((55.2, -7.6), (57.2, -7.6), (57.2, 7.6), (55.2, 7.6))]; mesh(V, [(i * 4 + j, i * 4 + (j + 1) % 4, i * 4 + 4 + (j + 1) % 4, i * 4 + 4 + j) for i in range(16) for j in range(4)] + [(0, 1, 2, 3), (64, 65, 66, 67)], S('strip')); [strut((42, -5.6, z), (42, 5.6, z), angle(4, .6), S(K)) for z in (-26, 24)]
+    [tube([(58 * cos(a), y, 58 * sin(a)) for a in [.72 - 1.06 * i / 14 for i in range(15)]], .7, S('steel'), 6) for y in (-3.4, 3.4)]   # laid on the head; below it they belong to the rod, for they stay upright
+    [soft(box((-58, s * 6, -14.6), (11, 3, 13), S('cast')), .6) for s in (-1, 1)]; soft(box((-58, 0, -11), (15, 16, 2), S('cast')), .4); lathe((-58, -9, -20), [(3, 0), (3, 18)], S('steel'), 'y', 14); [lathe((-58, s * 7.5, -20), [(5.6, 0), (5.6, 1.6 * s)], S('cast'), 'y', 16) for s in (-1, 1)]; [box((-9, s * 1.35, 1), (16, .3, 9), S('white')) for s in (-1, 1)]
+@piece('OilCrank', 1024)
+def f(): # turns about Y at (-42, 0, 58); the pin 16 above the shaft, the weights across from it
+    for s in (-1, 1):
+        lathe((0, s * 32.6, 0), [(7.4, 0), (7.4, s * 6)], S('cast'), 'y', 20); soft(plate([(-6, -6), (6, -6), (5, 20), (-5, 20)], s * 34 - 1.4, s * 34 + 3.4, S('cast')), .4) if s > 0 else soft(plate([(-6, -6), (6, -6), (5, 20), (-5, 20)], -37.4, -32.6, S('cast')), .4)
+        soft(plate([(23 * cos(a), 23 * sin(a)) for a in [pi + .2 + (pi - .4) * i / 14 for i in range(15)]], min(s * 32.8, s * 38.8), max(s * 32.8, s * 38.8), S('yellow')), .6); [bolt((x, s * 38.8, -10), 'y', S('zinc'), 1.5, s) for x in (-10, 0, 10)]; box((0, s * 38.9, -16.4), (22, .3, 5), S('hazard')); bolt((0, s * 38.8, 0), 'y', S('zinc'), 2.2, s)
+        lathe((0, s * 34, 16), [(2.6, 0), (2.6, s * 12)], S('steel'), 'y', 14)
+@piece('OilArms', 1024)
+def f(): # hangs from the beam's tail, turns about Y there, (-58, 0, 232); its lower bearings hold the crank's pins 174.7 below
+    K = 'green'; strut((0, -45, 0), (0, 45, 0), hbeam(8, 9), S(K)); lathe((0, -5.6, 0), [(6, 0), (6, 11.2)], S('cast'), 'y', 18)
+    for s in (-1, 1):
+        strut((0, s * 42.4, -4), (0, s * 42.4, -168), hbeam(4.6, 5.4), S(K), (1, 0, 0)); lathe((0, s * 42.4 - 2.6, -174.7), [(5.6, 0), (6, .5), (6, 4.7), (5.6, 5.2)], S('cast'), 'y', 20); soft(box((0, s * 42.4, -167), (8, 5, 6), S('cast')), .5); box((0, s * 42.4, -7), (9, 7, 1.6), S(K)); [bolt((e * 3, s * 42.4, -7.8), 'z', S('zinc'), .9, -1) for e in (-1, 1)]; lathe((0, s * 45, -174.7), [(3.4, 0), (3.4, s * 1.2)], S('zinc'), 'y', 6)
+@piece('OilRod', 1024)
+def f(): # goes up and down by 58 cm for each radian of the beam; made where it stands when the beam lies level, about (58, 0, 0)
+    lathe((0, 0, 74), [(1.7, 0), (1.7, 134), (1.2, 135)], S('steel'), 'z', 12); soft(box((0, 0, 202), (6, 13, 6), S('cast')), .6)
+    for y in (-3.4, 3.4): tube([(0, y, 204), (0, y, 253)], .7, S('steel'), 6); lathe((0, y, 205), [(1.5, 0), (1.5, 3), (1, 4)], S('zinc'), 'z', 8)
 
 # ---- small power
 @piece('Switch', 1024)
@@ -184,13 +207,18 @@ def f(): # a lever in a box on a post
     soft(box((11, 8, 88), (2.6, 15, 30), S('yellow')), .5); box((12.4, 8, 88), (.4, 5, 24), S('ink')); [lathe((12, 8 + s * 5, 92), [(3, 0), (3, 2.4)], S('steel'), 'x', 12) for s in (-1, 1)]; [strut((14, 8 + s * 5, 92), (18, 8 + s * 5, 107), sq(2, 1), S('steel'), (0, 1, 0)) for s in (-1, 1)]; lathe((18, 0, 107), [(2, 0), (2.3, .6), (2.3, 15.4), (2, 16)], S('red'), 'y', 14)
     [box((12.6, 8, z), (.2, 9, 2.4), S(m)) for z, m in ((101, 'green'), (77, 'red'))]; lens((10.5, -14, 74), 0, 1.7, 'green', 'LedGreen'); lens((10.5, -7, 74), 0, 1.7, 'red')
     [hose([(-2, s * 13, 61), (-2, s * 13, 40), (-2, s * 11, 16), (-2, s * 9, 6)], 1.9, 'black', 8, False) for s in (-1, 1)]; [lathe((-2, s * 13, 57), [(2.8, 0), (2.8, 5)], S('black'), 'z', 10) for s in (-1, 1)]; [lathe((0, s * 11, 116), [(3.2, 0), (3.4, 1), (2, 2), (3.2, 3.4), (2, 4.4), (2.8, 6), (1, 7)], S('red'), 'z', 14) for s in (-1, 1)]
+def cords(y, z, ports, sag): # patch cords: out of the sockets, hanging a little, into the duct at the right
+    c = random.choice(('blue', 'yellow', 'white', 'red'))
+    for i, k in enumerate(ports):
+        a, b = Vector((2, y - 11 + 2.6 * k, z)), Vector((4.6, y + 15.9, z - 1.2 - .9 * i - random.uniform(0, 1.5))); p = arc(a + Vector((2.6, .3, -.3)), (6.2, (a.y + b.y) / 2, min(a.z, b.z) - sag - random.uniform(0, 1.4)), b, 7)
+        tube([a, *p], .42, S(c if i % 3 else 'blue'), 6); soft(box(a + Vector((.6, 0, 0)), (1.6, 1.1, 1.1), S('white')), .2)
 @piece('Server')
 def f(): # three racks on each side of an aisle of belts; cold air comes in at the doors, warm air leaves by the fans on top
     base(132, 128, 12, 'paint'); soft(box((0, 0, 108), (105, 112, 190), S('black')), .8); mouth(-1, 0, 'dark'); mouth(1, 0, 'dark')
     for s in (-1, 1):
         q = len(parts)
         for i in range(3):
-            y = -36 + 36 * i; [soft(box((1.4, y + k * 16.9, 108), (3, 1.8, 186), S('dark')), .3) for k in (-1, 1)]; box((1.4, y, 200), (3, 33, 3), S('dark')); box((1.4, y, 15.4), (3, 33, 3), S('dark')); z = 20.
+            y = -36 + 36 * i; [soft(box((1.4, y + k * 16.9, 108), (3, 1.8, 186), S('dark')), .3) for k in (-1, 1)]; box((1.4, y, 200), (3, 33, 3), S('dark')); box((1.4, y, 15.4), (3, 33, 3), S('dark')); z = 20.; [(soft(box((4.6, y + k * 17.1, 108), (3.4, 2.9, 184), S('black')), .5), [box((6.35, y + k * 17.1, 20 + 8 * j), (.2, 1.8, 4.6), S('ink')) for j in range(23)]) for k in ((-1, 1) if i == 0 else (1,))]   # a duct on every post; the cords go into it
             while z < 192:
                 kind = random.choice('bbbbsdf'); h = {'b': 8.8, 's': 4.4, 'd': 8.8, 'f': 4.4}[kind]; w = 31
                 if kind == 'f': box((.3, y, z + h / 2), (.8, w, h - .4), S('dark'))
@@ -198,13 +226,13 @@ def f(): # three racks on each side of an aisle of belts; cold air comes in at t
                     soft(box((.9, y, z + h / 2), (2, w, h - .5), S('alu' if kind == 's' else 'dark')), .2); [box((2, y + k * 14.4, z + h / 2), (1.2, 1, h * .66), S('zinc')) for k in (-1, 1)]
                     if kind == 'd': [box((2.1, y - 11 + 3.65 * k, z + h / 2), (.6, 3.2, h - 1.6), S('zinc' if k % 2 else 'steel')) for k in range(7)]
                     elif kind == 'b': slats((1.7, y - 3, z + h / 2), 0, 17, h - 2.4, 5, 'black'); box((2., y + 10, z + h / 2 + 1), (.3, 4.4, 2.6), S('ink'))
-                    else: [box((2., y - 11 + 2.6 * k, z + h / 2), (.3, 2, 1.8), S('ink')) for k in range(9)]; [tube([(2, y - 11 + 2.6 * k, z + h / 2), (5, y - 11 + 2.6 * k, z + h / 2 - 1), (5.4, y - 6 + 2.4 * k, z + h / 2 - 5), (4, y + 15.4, z + h / 2 - 8 - k)], .35, S(('blue', 'yellow', 'red')[k % 3]), 4) for k in (0, 1, 3, 4, 6)]
+                    else: [box((2., y - 11 + 2.6 * k, z + h / 2), (.3, 2, 1.8), S('ink')) for k in range(9)]; cords(y, z + h / 2, random.choice(((0, 1, 2, 3), (1, 3, 4, 7), (0, 2, 5, 6, 8), (4, 5, 6))), random.choice((2.5, 5., 8.)))
                     [box((2.15, y + 9 + 1.5 * k, z + h * .28), (.35, .7, .7), lit(random.choice(('LedGreen', 'LedGreen', 'Screen', 'LedGreen', 'LedAmber')))) for k in range(3)]
                 z += h
         set_down(q, (0, s * 56.4, 0), s * pi / 2)
     for x in (-30, 30): lathe((x, 0, 203), [(25, 0), (24, 7), (22.6, 7), (22.6, 1)], S('dark'), 'z', 36); lathe((x, 0, 203.4), [(22, 0), (22, .4)], S('ink'), 'z', 30); lathe((x, 0, 204), [(6, 0), (6, 3.4), (4, 4.4)], S('red'), 'z', 18); [strut((x + 5 * cos(a), 5 * sin(a), 206), (x + 21 * cos(a), 21 * sin(a), 206), sq(9, .5), S('alu'), (.3 * -sin(a), .3 * cos(a), 1)) for a in [2 * pi * i / 7 for i in range(7)]]; [tube([(x + r * cos(t), r * sin(t), 210) for t in [2 * pi * i / 24 for i in range(25)]], .4, S('zinc'), 4) for r in (6, 11, 16, 21)]; [box((x, 0, 209.6), (46, .8, .8), S('zinc'), (0, 0, a)) for a in (.4, 1.97)]
     for y in (-46, 46): # trays of cable over the racks
-        [strut((-55, y + s * 8, 213), (55, y + s * 8, 213), sq(.8, 6), S('zinc')) for s in (-1, 1)]; [box((x, y, 210.4), (2, 16, .6), S('zinc')) for x in range(-50, 51, 12)]; [strut((x, y, 203), (x, y, 210), sq(3), S('zinc')) for x in (-44, 44)]; [tube([(-56, y - 5 + 2.4 * k, 211.8 + (k % 2)), (-20, y - 5 + 2.3 * k + random.uniform(-1, 1), 212), (20, y - 5 + 2.4 * k + random.uniform(-1, 1), 212 + (k % 2)), (56, y - 5 + 2.4 * k, 212)], 1.1, S(('blue', 'black', 'yellow', 'black', 'blue')[k]), 6) for k in range(5)]
+        [strut((-55, y + s * 8, 213), (55, y + s * 8, 213), sq(.8, 6), S('zinc')) for s in (-1, 1)]; [box((x, y, 210.4), (2, 16, .6), S('zinc')) for x in range(-40, 41, 10)]; [strut((x, y, 203), (x, y, 210), sq(3), S('zinc')) for x in (-44, 44)]; [tube([(-49.6, y - 5 + 2.4 * k, 201), (-49.6, y - 5 + 2.4 * k, 208), (-47.6, y - 5 + 2.4 * k, 211.4), (-43, y - 5 + 2.4 * k, 212), (-20, y - 5 + 2.3 * k + random.uniform(-1, 1), 212), (20, y - 5 + 2.4 * k + random.uniform(-1, 1), 212 + (k % 2)), (43, y - 5 + 2.4 * k, 212), (47.6, y - 5 + 2.4 * k, 211.4), (49.6, y - 5 + 2.4 * k, 208), (49.6, y - 5 + 2.4 * k, 201)], 1.1, S(('blue', 'black', 'yellow', 'black', 'blue')[k]), 6) for k in range(5)]; [soft(box((e * 49.6, y, 203.6), (5, 14, 2.4), S('black')), .5) for e in (-1, 1)]
     for s in (-1, 1): # the ends of the aisle: a frame, a grille over it, two doors beside the screen, sheets with vents at the belts; gaps, hinges, locks and screws between them
         q = len(parts); F = 52.4; K = 'paint'; [soft(box((F + 1.2, k * 54, 108), (3.4, 4.4, 189), S('dark')), .5) for k in (-1, 1)]; [soft(box((F + 1.0, 0, z), (3, 104, 3.2), S('dark')), .4) for z in (201, 158.6, 99.4)]; box((F + 1.0, 0, 15), (3, 104, 4), S('dark'))
         soft(box((F + .8, 0, 180), (2.2, 102, 38), S(K)), .5); slats((F + 1.9, 0, 180), 0, 74, 27, 9, 'dark'); [bolts((F + 1.9, k * 45, 180), 'x', 9, 32, 2, 4, 'zinc', .7) for k in (-1, 1)]

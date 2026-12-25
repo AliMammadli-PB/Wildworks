@@ -10,9 +10,9 @@ $editor = Join-Path $Engine 'Engine\Binaries\Win64\UnrealEditor-Cmd.exe'
 # name, more arguments. py: plain Python (numpy, scipy, pillow), no editor.
 $steps = @(
     @('py:island_make', ''), @('py:island_surfaces', ''),
-    @('ui_import', ''), @('interface_import', ''), @('factory_import', '-wwfield'), @('machines_import', ''), @('people_import', ''), @('found_import', ''), @('found_skins', ''), @('leaf_skins', ''), @('works_import', ''), @('tool_sockets', ''), @('fir_bark', '-wwfoot'), @('roots_import', ''), @('vale_stream', '-wwlook'), @('animals_import', ''), @('lighter', ''),
+    @('ui_import', ''), @('interface_import', ''), @('factory_import', '-wwfield'), @('machines_import', ''), @('people_import', ''), @('found_import', ''), @('found_skins', ''), @('detail_import', ''), @('leaf_skins', ''), @('works_import', ''), @('tool_sockets', ''), @('fir_bark', '-wwfoot'), @('roots_import', ''), @('vale_stream', '-wwlook'), @('animals_import', ''), @('lighter', ''),
     @('real_import', ''), @('audio_import', ''), @('map_import', ''), @('rain_fx', ''), @('air_fx', ''), @('heat', ''), @('genesis_catalog', ''),
-    @('island_ground', ''), @('plains_ground', '-wwisland'), @('island_water', ''), @('stone', ''), @('film_import', ''), @('tree_sockets', ''), @('notch_fx', ''), @('island_build', ''))
+    @('island_ground', ''), @('plains_ground', '-wwisland'), @('detail_import', ''), @('island_water', ''), @('stone', ''), @('film_import', ''), @('tree_sockets', ''), @('notch_fx', ''), @('island_build', ''))
 $on = $From -eq ''
 foreach ($s in $steps) {
     $name = $s[0] -replace '^py:', ''

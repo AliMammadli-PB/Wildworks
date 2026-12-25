@@ -401,3 +401,7 @@ Our own drawing; colour from Poly Haven brown_mud_03 (CC0).
 
 ## Air effects (Tools/air_fx.py, 2026-12-25)
 M_DustPuff, M_Flame and M_Drop are made by the script from its own code: no pictures, nothing from outside.
+
+## Fine relief of rock and soil (`Art/detail`, `Tools/detail_maps.py`)
+
+`rock.png`, `soil.png`: our own graphs (`rock.ptex`, `soil.ptex` beside them), drawn with Material Maker 1.8 (Rodolphe Suescun and contributors, MIT, https://github.com/RodZill4/material-maker). Only the pictures go into the game, nothing of the program. No photograph or scan is in them.

@@ -1,0 +1,506 @@
+{
+ "connections": [
+  {
+   "from": "voronoi2_6",
+   "from_port": 1,
+   "to": "warp2_8",
+   "to_port": 0
+  },
+  {
+   "from": "fbm4_7",
+   "from_port": 0,
+   "to": "warp2_8",
+   "to_port": 1
+  },
+  {
+   "from": "fbm4_0",
+   "from_port": 0,
+   "to": "stone_9",
+   "to_port": 0
+  },
+  {
+   "from": "shard_fbm_1",
+   "from_port": 0,
+   "to": "stone_9",
+   "to_port": 1
+  },
+  {
+   "from": "voronoi2_2",
+   "from_port": 0,
+   "to": "stone_9",
+   "to_port": 2
+  },
+  {
+   "from": "fbm4_3",
+   "from_port": 0,
+   "to": "stone_9",
+   "to_port": 3
+  },
+  {
+   "from": "fbm4_4",
+   "from_port": 0,
+   "to": "stone_9",
+   "to_port": 4
+  },
+  {
+   "from": "fbm4_5",
+   "from_port": 0,
+   "to": "stone_9",
+   "to_port": 5
+  },
+  {
+   "from": "warp2_8",
+   "from_port": 0,
+   "to": "stone_9",
+   "to_port": 6
+  },
+  {
+   "from": "fbm4_0",
+   "from_port": 0,
+   "to": "rough_10",
+   "to_port": 0
+  },
+  {
+   "from": "fbm4_3",
+   "from_port": 0,
+   "to": "rough_10",
+   "to_port": 1
+  },
+  {
+   "from": "fbm4_4",
+   "from_port": 0,
+   "to": "rough_10",
+   "to_port": 2
+  },
+  {
+   "from": "stone_9",
+   "from_port": 0,
+   "to": "coarse_11",
+   "to_port": 0
+  },
+  {
+   "from": "stone_9",
+   "from_port": 0,
+   "to": "fine_12",
+   "to_port": 0
+  },
+  {
+   "from": "coarse_11",
+   "from_port": 0,
+   "to": "export_13",
+   "to_port": 0
+  },
+  {
+   "from": "fine_12",
+   "from_port": 0,
+   "to": "export_14",
+   "to_port": 0
+  },
+  {
+   "from": "rough_10",
+   "from_port": 0,
+   "to": "export_15",
+   "to_port": 0
+  },
+  {
+   "from": "rough_10",
+   "from_port": 0,
+   "to": "material_16",
+   "to_port": 2
+  }
+ ],
+ "label": "Graph",
+ "name": "rock",
+ "node_position": {
+  "x": 0,
+  "y": 0
+ },
+ "nodes": [
+  {
+   "name": "fbm4_0",
+   "type": "fbm4",
+   "parameters": {
+    "noise": 1,
+    "scale_x": 9,
+    "scale_y": 9,
+    "folds": 0,
+    "iterations": 7,
+    "persistence": 0.58,
+    "lacunarity": 2.0,
+    "offset": 0.0
+   },
+   "seed": 0.11,
+   "node_position": {
+    "x": 0,
+    "y": 0
+   }
+  },
+  {
+   "name": "shard_fbm_1",
+   "type": "shard_fbm",
+   "parameters": {
+    "sharp": 0.6,
+    "sx": 10,
+    "sy": 10,
+    "folds": 0,
+    "iter": 6,
+    "per": 0.58,
+    "off": 0
+   },
+   "seed": 0.23,
+   "node_position": {
+    "x": 260,
+    "y": 0
+   }
+  },
+  {
+   "name": "voronoi2_2",
+   "type": "voronoi2",
+   "parameters": {
+    "scale_x": 120,
+    "scale_y": 120,
+    "stretch_x": 1.0,
+    "stretch_y": 1.0,
+    "intensity": 1.0,
+    "randomness": 1.0
+   },
+   "seed": 0.31,
+   "node_position": {
+    "x": 520,
+    "y": 0
+   }
+  },
+  {
+   "name": "fbm4_3",
+   "type": "fbm4",
+   "parameters": {
+    "noise": 1,
+    "scale_x": 95,
+    "scale_y": 95,
+    "folds": 0,
+    "iterations": 3,
+    "persistence": 0.5,
+    "lacunarity": 2.0,
+    "offset": 0.0
+   },
+   "seed": 0.43,
+   "node_position": {
+    "x": 780,
+    "y": 0
+   }
+  },
+  {
+   "name": "fbm4_4",
+   "type": "fbm4",
+   "parameters": {
+    "noise": 1,
+    "scale_x": 30,
+    "scale_y": 30,
+    "folds": 0,
+    "iterations": 4,
+    "persistence": 0.62,
+    "lacunarity": 2.0,
+    "offset": 0.0
+   },
+   "seed": 0.57,
+   "node_position": {
+    "x": 1040,
+    "y": 0
+   }
+  },
+  {
+   "name": "fbm4_5",
+   "type": "fbm4",
+   "parameters": {
+    "noise": 1,
+    "scale_x": 5,
+    "scale_y": 5,
+    "folds": 0,
+    "iterations": 3,
+    "persistence": 0.5,
+    "lacunarity": 2.0,
+    "offset": 0.0
+   },
+   "seed": 0.61,
+   "node_position": {
+    "x": 1300,
+    "y": 0
+   }
+  },
+  {
+   "name": "voronoi2_6",
+   "type": "voronoi2",
+   "parameters": {
+    "scale_x": 5,
+    "scale_y": 5,
+    "stretch_x": 1.0,
+    "stretch_y": 1.0,
+    "intensity": 1.0,
+    "randomness": 1.0
+   },
+   "seed": 0.71,
+   "node_position": {
+    "x": 1560,
+    "y": 0
+   }
+  },
+  {
+   "name": "fbm4_7",
+   "type": "fbm4",
+   "parameters": {
+    "noise": 1,
+    "scale_x": 8,
+    "scale_y": 8,
+    "folds": 0,
+    "iterations": 4,
+    "persistence": 0.5,
+    "lacunarity": 2.0,
+    "offset": 0.0
+   },
+   "seed": 0.73,
+   "node_position": {
+    "x": 0,
+    "y": 190
+   }
+  },
+  {
+   "name": "warp2_8",
+   "type": "warp2",
+   "parameters": {
+    "mode": 0,
+    "amount": 0.0009
+   },
+   "seed": 0,
+   "node_position": {
+    "x": 260,
+    "y": 190
+   }
+  },
+  {
+   "name": "stone_9",
+   "type": "shader",
+   "parameters": {},
+   "node_position": {
+    "x": 520,
+    "y": 190
+   },
+   "shader_model": {
+    "code": "",
+    "instance": "",
+    "name": "stone",
+    "parameters": [],
+    "inputs": [
+     {
+      "name": "a",
+      "label": "a",
+      "type": "f",
+      "default": "0.0"
+     },
+     {
+      "name": "b",
+      "label": "b",
+      "type": "f",
+      "default": "0.0"
+     },
+     {
+      "name": "c",
+      "label": "c",
+      "type": "f",
+      "default": "0.0"
+     },
+     {
+      "name": "d",
+      "label": "d",
+      "type": "f",
+      "default": "0.0"
+     },
+     {
+      "name": "e",
+      "label": "e",
+      "type": "f",
+      "default": "0.0"
+     },
+     {
+      "name": "f",
+      "label": "f",
+      "type": "f",
+      "default": "0.0"
+     },
+     {
+      "name": "g",
+      "label": "g",
+      "type": "f",
+      "default": "0.0"
+     }
+    ],
+    "outputs": [
+     {
+      "f": "($a($uv)*.30+$b($uv)*.48+(1.0-clamp($c($uv)*1.3,0.0,1.0))*.06+$d($uv)*.09-smoothstep(.56,.80,$e($uv))*.11-(1.0-smoothstep(0.0,.022,$g($uv)))*smoothstep(.55,.68,$f($uv))*.05)",
+      "type": "f"
+     }
+    ],
+    "global": ""
+   }
+  },
+  {
+   "name": "rough_10",
+   "type": "shader",
+   "parameters": {},
+   "node_position": {
+    "x": 780,
+    "y": 190
+   },
+   "shader_model": {
+    "code": "",
+    "instance": "",
+    "name": "rough",
+    "parameters": [],
+    "inputs": [
+     {
+      "name": "a",
+      "label": "a",
+      "type": "f",
+      "default": "0.0"
+     },
+     {
+      "name": "b",
+      "label": "b",
+      "type": "f",
+      "default": "0.0"
+     },
+     {
+      "name": "c",
+      "label": "c",
+      "type": "f",
+      "default": "0.0"
+     }
+    ],
+    "outputs": [
+     {
+      "f": "clamp(.5+($a($uv)-.5)*.5+($b($uv)-.5)*.5+smoothstep(.56,.80,$c($uv))*.18,0.0,1.0)",
+      "type": "f"
+     }
+    ],
+    "global": ""
+   }
+  },
+  {
+   "name": "coarse_11",
+   "type": "shader",
+   "parameters": {},
+   "node_position": {
+    "x": 1040,
+    "y": 190
+   },
+   "shader_model": {
+    "code": "",
+    "instance": "",
+    "name": "coarse",
+    "parameters": [],
+    "inputs": [
+     {
+      "name": "a",
+      "label": "a",
+      "type": "f",
+      "default": "0.0"
+     }
+    ],
+    "outputs": [
+     {
+      "f": "floor(clamp($a($uv),0.0,1.0)*255.0)/255.0",
+      "type": "f"
+     }
+    ],
+    "global": ""
+   }
+  },
+  {
+   "name": "fine_12",
+   "type": "shader",
+   "parameters": {},
+   "node_position": {
+    "x": 1300,
+    "y": 190
+   },
+   "shader_model": {
+    "code": "",
+    "instance": "",
+    "name": "fine",
+    "parameters": [],
+    "inputs": [
+     {
+      "name": "a",
+      "label": "a",
+      "type": "f",
+      "default": "0.0"
+     }
+    ],
+    "outputs": [
+     {
+      "f": "fract(clamp($a($uv),0.0,1.0)*255.0)",
+      "type": "f"
+     }
+    ],
+    "global": ""
+   }
+  },
+  {
+   "name": "export_13",
+   "type": "export",
+   "parameters": {
+    "size": 11,
+    "format": 0,
+    "suffix": "rock_h"
+   },
+   "seed": 0,
+   "node_position": {
+    "x": 1560,
+    "y": 190
+   }
+  },
+  {
+   "name": "export_14",
+   "type": "export",
+   "parameters": {
+    "size": 11,
+    "format": 0,
+    "suffix": "rock_l"
+   },
+   "seed": 0,
+   "node_position": {
+    "x": 0,
+    "y": 380
+   }
+  },
+  {
+   "name": "export_15",
+   "type": "export",
+   "parameters": {
+    "size": 11,
+    "format": 0,
+    "suffix": "rock_r"
+   },
+   "seed": 0,
+   "node_position": {
+    "x": 260,
+    "y": 380
+   }
+  },
+  {
+   "name": "material_16",
+   "type": "material",
+   "parameters": {
+    "resolution": 1,
+    "size": 11
+   },
+   "seed": 0,
+   "node_position": {
+    "x": 520,
+    "y": 380
+   }
+  }
+ ],
+ "parameters": {},
+ "seed": 0,
+ "type": "graph"
+}

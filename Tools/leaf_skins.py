@@ -5,14 +5,19 @@ engine's grey grid, as was a crown for a moment after its tree was felled.
   M_FoundFern    the same with normals and roughness: the undergrowth
   M_FoundCard    M_FoundLeaf cut out by its picture's alpha: the leaves that are flat cards with a picture of a leaf on them (the leaf and the berry
                  one picks up, the greenhouse's crops). The importer's master has no mask at all and painted the empty part of the card black
-  M_FoundBark    picture, normals, roughness; opaque. Tools/notch_fx.py makes the axe's twin of it
+  M_FoundBark    picture, normals, roughness; opaque. Tools/notch_fx.py makes the axe's twin of it. Nearer than five metres it has a grain of its
+                 own (Material Maker, Tools/detail_maps.py): the scans lie 1.1 m high on a trunk, a millimetre to a pixel. FINE says how close and how strong on which
   M_Default_Wind the bushes, ferns and fir twigs of /Game/Props: the same thinning laid over the mask they have; their light is left as it was
 The low patches (M_GroundCover) keep no mask: they reach the knee, and a mask on every blade of the ground would be dear.
 All instances of one stand on one set of shaders: no switches, so nothing is left to be built the first time a tree falls.
 Run after found_import.py and found_skins.py, and ALWAYS run notch_fx.py after it: the twins of the bark still hang on the old master.
   UnrealEditor-Cmd Wildworks.uproject /Engine/Maps/Entry -ExecutePythonScript=<repo>/Tools/leaf_skins.py -unattended -RenderOffscreen -nosound
 Writes: Content/Materials/M_Default_Wind and Content/Genesis/Found (Base, the plants' Materials, and a texture only if its flags were wrong). Look for "WWL" in the log; "WWL BAD" is a fault."""
+import sys
 import unreal as u
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import detail_import
 eal, lib, tools, reg = u.EditorAssetLibrary, u.MaterialEditingLibrary, u.AssetToolsHelpers.get_asset_tools(), u.AssetRegistryHelpers.get_asset_registry()
 FOUND = '/Game/Genesis/Found'; BASE = FOUND + '/Base'; GLTF = '/InterchangeAssets/gltf/Textures'
 P, S, T = u.MaterialProperty, u.MaterialSamplerType, u.TextureCompressionSettings
@@ -70,6 +75,14 @@ def master(name, leaf, rough, card=False):
         pin(pic('NormalTexture', 600), 'RGB', P.MP_NORMAL); o = pic('MetallicRoughnessTexture', 850); by = new(m, 'Multiply', -600, 500)
         wire(o, 'G', by, 'A'); wire(r, '', by, 'B'); pin(by, '', P.MP_ROUGHNESS)
     else: pin(r, '', P.MP_ROUGHNESS)
+    if rough and not leaf:   # the trunk's fine relief: between what is there and what goes out, by the trunk's own mapping, so that it falls with the tree
+        uv, times, at = new(m, 'TextureCoordinate', -1700, 1300), new(m, 'AppendVector', -1500, 1400), new(m, 'Multiply', -1300, 1300)
+        wire(new(m, 'ScalarParameter', -1750, 1400, parameter_name='FineAcross', default_value=2.), '', times, 'A'); wire(new(m, 'ScalarParameter', -1750, 1500, parameter_name='FineUp', default_value=2.), '', times, 'B'); wire(uv, '', at, 'A'); wire(times, '', at, 'B')
+        d = new(m, 'TextureSample', -1100, 1300, texture=detail_import.picture('rock'), sampler_type=S.SAMPLERTYPE_LINEAR_COLOR); wire(at, '', d, 'UVs')
+        near = detail_import.code(m, 'return saturate(1.3-Depth/420)*Fine;', u.CustomMaterialOutputType.CMOT_FLOAT1, ['Depth', 'Fine'], -1100, 1600); wire(new(m, 'PixelDepth', -1300, 1600), '', near, 'Depth'); wire(new(m, 'ScalarParameter', -1300, 1700, parameter_name='Fine', default_value=.55), '', near, 'Fine')
+        for p, text, kind, y in ((P.MP_BASE_COLOR, 'return A*(1+(D.b-.5)*1.3*W);', 'CMOT_FLOAT3', 0), (P.MP_NORMAL, 'return normalize(float3(A.xy+(D.rg*2-1)*W,max(A.z,.05)));', 'CMOT_FLOAT3', 600), (P.MP_ROUGHNESS, 'return saturate(A+(E-.5)*.4*W);', 'CMOT_FLOAT1', 500)):
+            was, out = lib.get_material_property_input_node(m, p), str(lib.get_material_property_input_node_output_name(m, p)); last = p == P.MP_ROUGHNESS
+            c = detail_import.code(m, text, getattr(u.CustomMaterialOutputType, kind), ['A', 'E' if last else 'D', 'W'], -250, y); wire(was, out, c, 'A'); wire(d, 'A' if last else 'RGB', c, 'E' if last else 'D'); wire(near, '', c, 'W'); pin(c, '', p)
     if leaf:
         m.set_editor_property('two_sided', True); m.set_editor_property('shading_model', u.MaterialShadingModel.MSM_TWO_SIDED_FOLIAGE)
         pin(new(m, 'Constant', -300, 220, r=.3), '', P.MP_SPECULAR)
@@ -84,6 +97,10 @@ LEAF, FERN, BARK, CARD = master('M_FoundLeaf', True, False), master('M_FoundFern
 RULES = (('undergrowth', FERN, (.55, .58, .26)), ('treesnow', LEAF, (.5, .52, .56)), ('palmrib', LEAF, (.12, .12, .06)), ('reedhead', LEAF, (.2, .17, .1)),
          ('needles', LEAF, (.42, .46, .22)), ('treeleaf', LEAF, (.62, .65, .28)), ('treeblade', LEAF, (.6, .62, .28)), ('reed', LEAF, (.5, .5, .24)), ('sedge', LEAF, (.5, .5, .24)), ('meadow', LEAF, (.5, .52, .24)),
          ('bark', BARK, None), ('trunk', BARK, None), ('wildwood', BARK, None))
+# Of the fine relief: how many of it to one repeat of the trunk's own picture, across and up, and how strong. The first that fits; the rest 2, 2, .55. Measured on the models:
+# the trees' bark lies 1.1 m high and .5 to 1.3 m wide, the pines' scanned trunks 2.1 m, the spruces' .7 m. Smooth barks get little of it; young trees and dead wood, whose pictures are fine enough, none
+FINE = (('firyoung', (3, 3, 0)), ('pineyoung', (3, 3, 0)), ('spruceyoung', (3, 3, 0)), ('wildwood', (3, 3, 0)), ('pinetrunk', (4, 4, .55)), ('pinebark', (2, 2, .3)), ('sprucetrunk', (1, 1, .45)), ('palmbark', (1, 1, .25)), ('baobab', (4, 4, .3)),
+        *((k, (2, 2, .25)) for k in ('birchbark', 'bark005', 'bark007', 'bark008', 'bark009', 'bark010')))
 CARDS, LEAFSET = ('GX_Leaf', 'GX_Berry', 'GX_GreenhouseCrop1', 'GX_GreenhouseCrop2', 'GX_GreenhouseCrop3'), ('leafset', CARD, (.6, .64, .28))   # of these only the leaves: their twigs and fruit stay as they are
 PLANTS = ('GX_Tree_', 'GX_Pine', 'GX_Spruce', 'GX_SnowSpruce', 'GX_FirYoung', 'GX_Reeds', 'GX_Tussock', 'GX_MeadowTuft', 'GX_WoodWild', 'GX_FirCarpet')
 done, left = {}, []
@@ -114,6 +131,8 @@ for d in reg.get_assets_by_path(FOUND, recursive=True):
         lib.set_material_instance_texture_parameter_value(mi, k, t)
         if lib.get_material_instance_texture_parameter_value(mi, k) != t: fault(f'{of}/{name} did not take {k}')
     lib.set_material_instance_scalar_parameter_value(mi, 'RoughnessFactor', r); lib.set_material_instance_vector_parameter_value(mi, 'BaseColorFactor', f)
+    if onto == BARK:
+        for k, v in zip(('FineAcross', 'FineUp', 'Fine'), next((v for w, v in FINE if w in f'{of}/{name}'.lower()), (2, 2, .55))): lib.set_material_instance_scalar_parameter_value(mi, k, float(v))
     if through: lib.set_material_instance_vector_parameter_value(mi, 'Through', u.LinearColor(*through, 1))
     lib.update_material_instance(mi); eal.save_loaded_asset(mi, False); done.setdefault(onto.get_name(), []).append(f'{of}/{name}')
     if not pics.get('BaseColorTexture') and 'palmrib' not in name.lower() and 'reedhead' not in name.lower(): fault(f'{of}/{name} has no picture')

@@ -2,16 +2,16 @@
   - at its foot the ground it stands on, in that ground's own colour and relief, whatever lies there (Tools/ground_vt.py), with a ragged edge, and earth splashed up above it
   - moss on what faces up where the land is damp and green, snow where snow lies; both known from the two maps the ground itself is drawn from (island_ground.py)
   - wet and dark along rivers and the sea, and in the rain (MPC_Weather)
-  - a fine grain of its own nearer than four metres, where the scan runs out of pixels
+  - a fine grain of its own nearer than five metres, where the scan runs out of pixels: broken stone, drawn with Material Maker (Tools/detail_maps.py). Before, it was the scan with lichen, on every rock
 The models' slots are given an instance <old>_Stone beside the old one; running it again finds the old one and makes it anew.
-  before it: found_import.py, found_skins.py, island_ground.py
+  before it: found_import.py, found_skins.py, island_ground.py, detail_import.py
 UnrealEditor-Cmd Wildworks.uproject /Engine/Maps/Entry -ExecutePythonScript=<repo>/Tools/stone.py -unattended -RenderOffscreen -nosound
   -wwstonelook    only makes the skin itself again, not the instances"""
 import sys
 import unreal as u
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import island_ground as isle, ground_vt, rain_fx
+import island_ground as isle, ground_vt, rain_fx, detail_import
 from island_ground import lib, eal, tools, KIND, P, ST, custom, node, link, mask, near, new, DEST
 # begins with: how high the ground climbs its foot (cm), how much moss it takes, how strong the fine grain is
 PROPS = {'rock_07': (16, .9, .5), 'rock_09': (16, .9, .5), 'rock_moss_set': (18, .5, .5), 'boulder_01': (26, .9, .8), 'namaqualand_boulder': (30, .8, .8), 'namaqualand_cliff': (60, .7, 1), 'namaqualand_rocks': (6, .5, .4),
@@ -31,11 +31,11 @@ float3 k=pow(abs(N)+1e-3,4); k/=k.x+k.y+k.z;
 float close=saturate(1.3-Depth/420)*Detail;
 [branch] if(close>.01)
 {
-  const float z=62, e=10;
+  const float z=60.;
   float3 dx=DX/z, dy=DY/z, w=P/z;
-  float3 h=A.SampleGrad(ASampler,float3(w.yz,e),dx.yz,dy.yz).rgb*k.x+A.SampleGrad(ASampler,float3(w.xz,e),dx.xz,dy.xz).rgb*k.y+A.SampleGrad(ASampler,float3(w.xy,e),dx.xy,dy.xy).rgb*k.z;
-  float2 a=UnpackNormalMap(B.SampleGrad(BSampler,float3(w.yz,e),dx.yz,dy.yz)).xy, b=UnpackNormalMap(B.SampleGrad(BSampler,float3(w.xz,e),dx.xz,dy.xz)).xy, c=UnpackNormalMap(B.SampleGrad(BSampler,float3(w.xy,e),dx.xy,dy.xy)).xy;
-  col*=lerp(1,.62+.76*h.b,close*.75); rough=saturate(rough+(h.g-.65)*.3*close); n=normalize(n+close*.55*(float3(0,a)*k.x+float3(b.x,0,b.y)*k.y+float3(c,0)*k.z));
+  float4 x=F.SampleGrad(FSampler,w.yz,dx.yz,dy.yz), y=F.SampleGrad(FSampler,w.xz+.37,dx.xz,dy.xz), t=F.SampleGrad(FSampler,w.xy+.71,dx.xy,dy.xy);   // from the east, the south and above; three pictures read where there were six
+  float2 h=x.ba*k.x+y.ba*k.y+t.ba*k.z; float2 a=x.rg*2-1, b=y.rg*2-1, c=t.rg*2-1;
+  col*=lerp(1,.36+1.28*h.x,close*.8); rough=saturate(rough+(h.y-.5)*.5*close); n=normalize(n+close*.85*(float3(0,a)*k.x+float3(b.x,0,b.y)*k.y+float3(c,0)*k.z));
 }
 float up=P.z-GZ, there=step(1e-4,dot(GC,1));   // over the ground under it
 float green=saturate(old*.95+open*(.25+.7*g2.r)+g1.g*.22)*(1-snow)*Moss;
@@ -85,6 +85,7 @@ def look(first):
     pins = {'P': (where, ''), 'N': (node(m, u.MaterialExpressionVertexNormalWS), ''), 'NW': (turn, ''), 'DX': (link(where, node(m, u.MaterialExpressionDDX)), ''), 'DY': (link(where, node(m, u.MaterialExpressionDDY)), ''), 'Depth': (node(m, u.MaterialExpressionPixelDepth), ''),
             'Col': (tint, ''), 'Arm': (arm, 'RGB'), 'GC': (ground, 'BaseColor'), 'GN': (ground, 'Normal'), 'GR': (ground, 'Roughness'), 'GZ': (height, 'WorldHeight'), 'Wet': (rain_fx.wetness(m), ''),
             'G1': (obj('ground1', ST.SAMPLERTYPE_LINEAR_COLOR), ''), 'G2': (obj('ground2', ST.SAMPLERTYPE_LINEAR_COLOR), ''), 'Nz': (obj('noise', ST.SAMPLERTYPE_MASKS), ''), 'C': (obj('c', ST.SAMPLERTYPE_COLOR), ''), 'B': (obj('n', ST.SAMPLERTYPE_NORMAL), ''), 'A': (obj('arh', ST.SAMPLERTYPE_LINEAR_COLOR), ''),
+            'F': (node(m, u.MaterialExpressionTextureObject, texture=detail_import.picture('rock'), sampler_type=ST.SAMPLERTYPE_LINEAR_COLOR), ''),
             'Foot': (number('Foot', 16.), ''), 'Moss': (number('Moss', .8), ''), 'Detail': (number('Detail', .5), ''), 'Rough': (number('Rough', 1.), ''), 'Shade': (number('Shade', 1.), ''), 'Metal': (number('Metal', 0.), '')}
     c = custom(m, STONE, KIND.CMOT_FLOAT3, list(pins), [('Nor', KIND.CMOT_FLOAT3), ('Arh', KIND.CMOT_FLOAT3)])
     for n, (e, out) in pins.items(): link(e, c, n, out)

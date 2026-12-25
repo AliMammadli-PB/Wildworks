@@ -1210,6 +1210,22 @@ public:
 	void SwimTest(float Dt);
 	void GroundTest(); // GenesisGround.cpp
 	void SeaShow(const FString& What);
+	// GenesisLadder.cpp: the ladders on the machines
+	int32 LadderStage=0,LadderOn=0,LadderBeat=-1; // 0 on none; 1 taking hold, 2 on the rungs, 3 over the edge onto the deck, 4 from the deck back onto them; whose it is; the last rung heard
+	double LadderAt=0;float LadderFor=0,LadderYaw=0; // how high the feet are, cm from the machine's foot; how long this stage has lasted; where he looked when it began
+	FVector LadderFrom=FVector::ZeroVector,LadderWas=FVector::ZeroVector;
+	FName LadderHeld; // the tool he put away for it
+	TWeakObjectPtr<AStaticMeshActor> LadderBody;
+	bool Climbing() const {return LadderStage>0;}
+	int32 LadderKey(int32* Which=nullptr) const;
+	FName LadderLook(const FGXUnit& U) const;
+	FString LadderSays() const;
+	bool LadderUse();
+	void LadderOff();
+	void LadderStep(float Loud);
+	void LadderTick(float Dt);
+	float LadderLimb(int32 Limb,FVector& At,FVector& Along,float& Lift) const; // for the pose: where each hand and foot holds
+	FVector LadderEye(const FVector& At) const;
 	// GenesisMine.cpp: the closed shaft and what lies under it
 	bool bMine=false;
 	FTransform MineFoot;FVector MineMouth=FVector::ZeroVector; // the foot of the shaft; the entrance on the ground

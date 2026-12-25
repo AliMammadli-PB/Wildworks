@@ -8,6 +8,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from ores import *
 from food import along, flesh_body, SLITS
 import goods
+from mathutils.bvhtree import BVHTree
 pieces.clear()
 N3 = noise.noise
 BEFORE = 'fa47ee3'
@@ -42,39 +43,39 @@ def crease(p, k=6.): return (1 - min(1, abs(N3(p)) * 2.2)) ** k # 1 on a thin cr
 
 # ---- a brown trout, fresh from the water, upright; nose to +X. It also swims: the red of its point colours says how far a point swings
 def fresh(g):
-    kind, u, v = g.attr('trout'); x, y, z = g.xyz; a, b, f = g.fog(3.4, 7, .62), g.fog(.9, 7, .68, off=5.), g.fog(.22, 5, .66); scale_ = g.cells(.23, stretch=(1.3, 1, 1)); high = g.add(z, g.mul(g.sub(a, .5), 1.3))
+    kind, u, v = g.attr('trout'); x, y, z = g.xyz; a, b, f = g.fog(3.4, 7, .62), g.fog(.9, 7, .68, off=5.), g.fog(.22, 5, .66); scale_ = g.cells(.105, stretch=(1.7, 1, 1)); high = g.add(z, g.mul(g.sub(a, .5), 1.3))
     c = g.mix(g.ramp(high, -2.4, -.9), (.60, .54, .41), g.mix(b, (.27, .185, .065), (.40, .29, .115))); c = g.mix(g.ramp(high, -.5, 1.5), c, g.mix(b, (.095, .078, .030), (.175, .135, .050))); c = g.mix(g.ramp(high, 1.2, 2.7), c, g.mix(b, (.020, .020, .012), (.055, .046, .021)))
     head = g.ramp(x, 9.6, 11.2); c = g.mix(g.mul(head, g.ramp(high, -1.4, .4), .55), c, (.060, .049, .022)); c = g.mix(g.mul(head, g.ramp(g.fog(1.4, 5, off=8.), .5, .62), .35), c, (.36, .26, .10))
     def dots(size, r, off, lot): # some of the cells carry a spot, each of its own size
         d = g.new('TexVoronoi'); w = g.scaled((1 / size, 1 / size * .22, 1 / size * 1.08), (off, off * .6, off * .2)); n = g.new('TexNoise'); g.put(n.inputs['Vector'], g.scaled(1 / size * 1.4)); n.inputs['Scale'].default_value = 1; s = g.new('VectorMath', operation='MULTIPLY_ADD'); g.put(s.inputs[0], n.outputs[1]); s.inputs[1].default_value = (.34,) * 3; g.put(s.inputs[2], w); g.put(d.inputs['Vector'], s.outputs[0]); d.inputs['Scale'].default_value = 1; q = g.new('SeparateColor'); g.put(q.inputs[0], d.outputs['Color'])
         r_ = g.mul(r, g.ramp(q.outputs[1], 0, 1, .55, 1.15)); far = d.outputs['Distance']; on = g.ramp(q.outputs[0], lot, lot + .01); return g.mul(on, g.ramp(g.sub(far, r_), .035, -.045)), g.mul(on, g.ramp(g.sub(far, r_), .17, .03))
-    side = g.mul(g.ramp(high, -1.7, -.6), g.ramp(kind, .4, .1)); s1, h1 = dots(1.02, .20, 0., .30); s2, h2 = dots(1.30, .15, 37., .45); low = g.mul(g.ramp(high, 1.0, .3), g.ramp(x, 9., 7.5)); c = g.mix(g.mul(h1, side, g.ramp(high, 2.3, .8), .5), c, (.42, .34, .19)); c = g.mix(g.mul(s1, side, .93), c, g.mix(f, (.010, .008, .006), (.030, .020, .012))); c = g.mix(g.mul(h2, side, low, .55), c, (.46, .38, .25)); c = g.mix(g.mul(s2, side, low, .9), c, (.34, .045, .016))
-    line = g.mul(g.ramp(g.do('ABSOLUTE', g.sub(z, g.add(.28, g.mul(x, .012)))), .11, .02), g.ramp(x, 9.4, 8.6), g.ramp(kind, .4, .1)); c = g.mix(g.mul(line, .42), c, (.050, .038, .018)); shell = g.mul(g.ramp(scale_, .28, .55), g.ramp(x, 10.4, 9.2)); c = g.mix(g.mul(shell, .30), c, g.hue(c, 1., .45)); silver = g.mul(g.ramp(scale_, .30, .08), g.ramp(b, .42, .66), g.ramp(high, 1.8, .2)); c = g.mix(g.mul(silver, .34), c, (.66, .60, .46))
+    side = g.mul(g.ramp(high, -1.7, -.6), g.ramp(kind, .4, .1)); s1, h1 = dots(.80, .19, 0., .22); s2, h2 = dots(1.15, .13, 37., .30); low = g.mul(g.ramp(high, 1.0, .3), g.ramp(x, 9., 7.5)); c = g.mix(g.mul(h1, side, g.ramp(high, 1.6, .2), .26), c, (.42, .34, .19)); c = g.mix(g.mul(s1, side, .93), c, g.mix(f, (.010, .008, .006), (.030, .020, .012))); c = g.mix(g.mul(h2, side, low, .55), c, (.46, .38, .25)); c = g.mix(g.mul(s2, side, low, .9), c, (.34, .045, .016))
+    line = g.mul(g.ramp(g.do('ABSOLUTE', g.sub(z, g.add(.28, g.mul(x, .012)))), .11, .02), g.ramp(x, 9.4, 8.6), g.ramp(kind, .4, .1)); c = g.mix(g.mul(line, .42), c, (.050, .038, .018)); shell = g.mul(g.ramp(scale_, .28, .55), g.ramp(x, 10.4, 9.2)); c = g.mix(g.mul(shell, .16), c, g.hue(c, 1., .55)); silver = g.mul(g.ramp(b, .38, .70), g.ramp(high, 1.2, -.4)); c = g.mix(g.mul(silver, .30), c, (.66, .60, .46))
     c = g.mix(g.mul(g.sub(1, g.ramp(g.hollow(.7), .25, .85)), .6), c, (.050, .022, .012))
-    fin, eye = g.ramp(kind, .5, .9), g.ramp(kind, 1.5, 1.9); ray = g.do('ABSOLUTE', g.do('SINE', g.mul(u, pi))); web = g.mix(v, (.150, .100, .040), (.285, .170, .066)); web = g.mix(g.mul(g.ramp(z, -.5, -2.2), .75), web, (.40, .205, .070)); web = g.mix(g.mul(g.ramp(ray, .55, .1), .60), web, (.050, .036, .018)); web = g.mix(g.mul(g.ramp(z, .5, 2.4), g.ramp(g.cells(.62, warp=.4), .30, .20), .85), web, (.016, .012, .008)); c = g.mix(fin, c, web)
-    iris = g.mix(g.fog(.10, 4), (.21, .145, .045), (.52, .40, .16)); iris = g.mix(g.ramp(u, .30, .06), iris, (.018, .014, .010)); iris = g.mix(g.ramp(u, .50, .56), iris, (.004, .004, .005)); c = g.mix(eye, c, iris)
-    r = g.add(g.ramp(b, .3, .7, .22, .40), g.mul(shell, .10)); r = g.mix(fin, r, .42); r = g.mix(eye, r, .09); return c, r, 0., g.mul(g.sub(1, eye), g.add(g.mul(shell, -.010), g.add(g.mul(f, .004), g.mul(fin, ray, .05))))
+    fin, eye = g.ramp(kind, .5, .9), g.ramp(kind, 1.5, 1.9); ray = g.do('ABSOLUTE', g.do('SINE', g.mul(u, pi, 2.))); web = g.mix(v, (.090, .066, .032), (.200, .145, .075)); web = g.mix(g.mul(g.ramp(z, -.5, -2.2), .75), web, (.27, .145, .060)); web = g.mix(g.mul(g.ramp(ray, .50, .1), .38), web, (.050, .036, .018)); web = g.mix(g.mul(g.ramp(z, .5, 2.4), g.ramp(g.cells(.62, warp=.4), .30, .20), .85), web, (.016, .012, .008)); c = g.mix(fin, c, web)
+    iris = g.mix(g.fog(.10, 4), (.075, .050, .018), (.200, .135, .048)); iris = g.mix(g.ramp(u, .34, .08), iris, (.016, .013, .010)); iris = g.mix(g.mul(g.ramp(u, .31, .36), .6), iris, (.36, .25, .085)); iris = g.mix(g.ramp(u, .37, .42), iris, (.004, .004, .005)); c = g.mix(eye, c, iris)
+    r = g.add(g.ramp(b, .3, .7, .22, .40), g.mul(shell, .10)); r = g.mix(fin, r, .42); r = g.mix(eye, r, .06); return c, r, 0., g.mul(g.sub(1, eye), g.add(g.mul(shell, -.0035), g.add(g.mul(f, .003), g.mul(fin, ray, .016))))
 @piece('Fish')
 def f():
     m = stuff('fresh', fresh, 0); nx, n = 340, 132; V, A = [], []; EYE = (13.05, .62)
     for i in range(nx + 1):
-        x = -13.0 + 29.1 * (i / nx); q = min(x, 15.75); H, Z = along(q, 1), along(q, 2) * 1.04; nose = max(0, (x - 15.0) / 1.1); round_ = math.sqrt(max(.0, 1 - nose ** 2.6)); H *= round_; Z *= round_
+        x = -13.0 + 29.1 * (i / nx); q = min(x, 15.75); H, Z = along(q, 1) * (1 + .15 * math.exp(-((x - 3) / 7.) ** 2)), along(q, 2) * 1.04; nose = max(0, (x - 14.1) / 2.0); round_ = math.sqrt(max(.0, 1 - nose ** 2.6)); H *= round_; Z *= round_
         for j in range(n):
             t = 2 * pi * j / n; c_, s_ = cos(t), sin(t); z = H * math.copysign(abs(c_) ** .95, c_) * (.96 if c_ > 0 else 1.); y = Z * math.copysign(abs(s_) ** .90, s_); d = 0.; flank = abs(s_) ** .5; p = Vector((x, y, z))
             g_ = x - (10.1 - .17 * (z + .1) ** 2); ins = max(0, 1 - ((z + .15) / 2.1) ** 4) * flank; d += .13 * ins * (1 / (1 + math.exp(-min(50, g_ * 14)))) * math.exp(-max(0, g_) / 1.7) - .17 * ins * math.exp(-((g_ + .13) / .12) ** 2); d -= .045 * math.exp(-((x - 11.7 + .16 * z * z) / .10) ** 2) * ins
-            e = math.hypot(x - EYE[0], z - EYE[1]); d += .055 * math.exp(-((e - .60) / .10) ** 2) * flank - .10 * math.exp(-((e - .50) / .06) ** 2) * flank + (.13 * max(0, 1 - (e / .50) ** 2) ** .5 * flank if e < .5 else 0)
+            e = math.hypot(x - EYE[0], z - EYE[1]); d += .025 * math.exp(-((e - .60) / .10) ** 2) * flank - .10 * math.exp(-((e - .50) / .06) ** 2) * flank + (.13 * max(0, 1 - (e / .50) ** 2) ** .5 * flank if e < .5 else 0)
             mouth = z + .42 - .13 * (x - 13); in_ = 1 / (1 + math.exp(-(x - 12.9) * 8)); d -= .24 * math.exp(-(mouth / .085) ** 2) * in_ * max(flank, .4); d += .05 * math.exp(-((mouth - .22) / .13) ** 2) * in_ * flank; d -= .10 * math.exp(-(math.hypot(x - 14.55, z - .62) / .13) ** 2) * flank
             d += (.035 * N3(p * .7) + .012 * N3(p * 2.1)) * (1 if e > .6 else 0); nrm = Vector((0, s_ / max(Z, .2), c_ / max(H, .2))).normalized(); p += nrm * d * min(1, H); V.append(tuple(p)); eye = e < .47 and flank > .5; A.append((2. if eye else 0., 1 - e / .47 if eye else 0., 0.))
     F = [(i * n + j, i * n + (j + 1) % n, (i + 1) * n + (j + 1) % n, (i + 1) * n + j) for i in range(nx) for j in range(n)] + [tuple(range(n))[::-1], tuple(range(nx * n, nx * n + n))]; o = quads(V, F, m, True, 3.); tag(o, 'trout', A); o['tris'] = 1900
-    def fin(foot, ends, rays, out=(0, 1, 0), wave=.12, thick=.075, tris=150): # skin between rays; every ray splits before the edge, and the edge is a little ragged
+    def fin(foot, ends, rays, out=(0, 1, 0), wave=.17, thick=.030, tris=150): # skin between rays; every ray splits before the edge, and the edge is a little ragged
         foot, ends = path(*foot, n=10), path(*ends, n=10); K, R = 12, 4 * rays; pick = lambda P, t: P[min(len(P) - 2, int(t * (len(P) - 1)))].lerp(P[min(len(P) - 1, int(t * (len(P) - 1)) + 1)], t * (len(P) - 1) - min(len(P) - 2, int(t * (len(P) - 1)))); out = Vector(out); V, A = [], []; sd = rnd(0, 50)
         for side in (1, -1):
             for i in range(R + 1):
-                t = i / R; a, b = pick(foot, t), pick(ends, t); long = 1 - .05 * abs(cos(pi * t * rays)) + .05 * N3(Vector((t * rays * .8, sd, 0)))
-                for k in range(K + 1): s = k / K; p = a.lerp(b, s * long); V.append(tuple(p + out * (wave * s * N3(Vector((t * 3.2, s * 2.2, sd))) * 2.4 + side * thick * (1 - .72 * s) * (.8 + .2 * abs(sin(pi * t * rays)))))); A.append((1., t * rays * (1 + .0 * s), s))
+                t = i / R; a, b = pick(foot, t), pick(ends, t); long = 1 - .022 * abs(cos(pi * t * rays)) + .06 * N3(Vector((t * rays * .8, sd, 0)))
+                for k in range(K + 1): s = k / K; p = a.lerp(b, s * long); V.append(tuple(p + out * (wave * s * N3(Vector((t * 3.2, s * 2.2, sd))) * 2.4 + side * thick * (1 - .72 * s) * (.9 + .1 * abs(sin(pi * t * rays)))))); A.append((1., t * rays * (1 + .0 * s), s))
         c = (R + 1) * (K + 1); I = lambda i, k: i * (K + 1) + k; F = [(I(i, k), I(i + 1, k), I(i + 1, k + 1), I(i, k + 1)) for i in range(R) for k in range(K)]; F = F + [tuple(q + c for q in f_[::-1]) for f_ in F]; E = [I(0, k) for k in range(K + 1)] + [I(i, K) for i in range(1, R + 1)] + [I(R, k) for k in range(K - 1, -1, -1)]; F += [(a_, b_, b_ + c, a_ + c) for a_, b_ in zip(E, E[1:])]; o = quads(V, F, m, True, 1.2); tag(o, 'trout', A); o['tris'] = tris; bm = bmesh.new(); bm.from_mesh(o.data); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bm.to_mesh(o.data); bm.free()
     fin([(-12.5, 0, 1.0), (-12.9, 0, .5), (-13., 0, 0), (-12.9, 0, -.5), (-12.5, 0, -1.0)], [(-16.0, 0, 3.55), (-16.1, 0, 2.6), (-15.55, 0, .1), (-16.0, 0, -2.5), (-15.9, 0, -3.35)], 17, tris=260)
-    fin([(3.5, 0, 2.6), (1.4, 0, 2.65), (-1.1, 0, 2.3)], [(2.2, 0, 4.7), (1.3, 0, 5.25), (-.4, 0, 4.9), (-2.3, 0, 3.6), (-2.5, 0, 3.0)], 11, tris=220); fin([(-7.5, 0, 1.35), (-8.4, 0, 1.15)], [(-8.5, 0, 2.35), (-9.3, 0, 2.6), (-9.55, 0, 1.95)], 4, tris=60)
+    fin([(3.5, 0, 2.6), (1.4, 0, 2.65), (-1.1, 0, 2.3)], [(2.2, 0, 4.7), (1.3, 0, 5.25), (-.4, 0, 4.9), (-2.3, 0, 3.6), (-2.5, 0, 3.0)], 11, tris=220); fin([(-7.5, 0, 1.35), (-8.4, 0, 1.15)], [(-8.5, 0, 2.35), (-9.3, 0, 2.6), (-9.55, 0, 1.95)], 4, tris=60, wave=.02)
     fin([(-5.8, 0, -1.65), (-7.1, 0, -1.4), (-8.4, 0, -1.15)], [(-6.9, 0, -3.6), (-7.9, 0, -4.05), (-9.1, 0, -3.1), (-9.5, 0, -2.0)], 9, tris=160)
     for s in (1, -1):
         fin([(8.7, 1.25 * s, -2.0), (8.5, 1.45 * s, -1.65), (8.2, 1.55 * s, -1.25)], [(6.6, 2.2 * s, -3.75), (5.2, 2.9 * s, -3.8), (4.4, 3.1 * s, -3.0), (4.7, 2.7 * s, -1.9)], 10, (0, .75, .66 * s), tris=170); fin([(-.7, .55 * s, -2.55), (-1.2, .75 * s, -2.45), (-1.7, .85 * s, -2.3)], [(-2.2, 1.3 * s, -4.1), (-3.2, 1.7 * s, -4.15), (-3.8, 1.8 * s, -3.4), (-3.4, 1.5 * s, -2.8)], 7, (0, .8, .6 * s), tris=120)
@@ -144,7 +145,14 @@ def f():
     for c, s in at:
         P.append((c, s * rnd(.80, 1.10), 1. if random.random() < .82 else rnd(0, .5)))
         if random.random() < .45: a = rnd(0, 6.28); P.append((c + Vector((cos(a), sin(a), rnd(-.7, .2))).normalized() * s * 1.75, s * rnd(.65, .95), 1. if random.random() < .7 else rnd(0, .6)))
-    berries(P, stuff('berry', berry_, 0)); with_('Berry', 1024, list(got.values()), reach=.12)
+    m = stuff('berry', berry_, 0); wood = next(o for k, o in got.items() if 'bark' in k); tree = BVHTree.FromObject(wood, bpy.context.evaluated_depsgraph_get()); hung = [] # every berry hangs on a stalk of its own: some had stood in the air
+    for c, s, ripe in P:
+        to = tree.find_nearest(c * .01)[0] * 100; far = (c - to).length; way_ = (c - to) / max(far, 1e-6)
+        if far > s * 2.3: far = s * rnd(1.5, 2.3); c = to + way_ * far
+        hung.append((c, s, ripe))
+        if far > s * 1.02: o = pipe(path(to - way_ * .03, to.lerp(c, .5) + Vector((0, 0, .10 * far)), c - way_ * s * .85, n=3), .045, m, 5); tag(o, 'berry', [(.0, 1., 0)] * len(o.data.vertices)); mark(o, Vector((0, 0, 0)))
+    P = hung
+    berries(P, m); with_('Berry', 1024, list(got.values()), reach=.12)
 
 # ---- the trap: a slab of split stone in the place of one that had been stretched
 def slate(g): # grey stone in thin beds, lichen on what lay open

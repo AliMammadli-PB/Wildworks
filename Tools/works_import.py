@@ -117,7 +117,8 @@ arms = {f'Big{part}{side}' for part in ('Turret', 'Arm', 'Fore', 'Grip', 'Held')
 lamps = 'Ready', 'Run', 'Beacon'
 gen = {name + part for name, parts in (('Battery', ('Fan', 'Ready', *(f'Charge{i}' for i in range(1, 6)))), ('BatteryS', ('FanA', 'FanB', 'Ready', *(f'Charge{i}' for i in range(1, 6)))), ('FuelGen', ('FanA', 'FanB', 'Wheel', 'Flap', *lamps)), ('CoalGen', ('Fan', 'Wheel', *lamps)), ('BioGen', ('Fan', 'Wheel', *lamps)), ('Fusion', ('Fan', *lamps)),
     ('Synth', ('Head', 'FanA', 'FanB', 'Glass', *lamps[:2])), ('Server', ('Carriage', 'FanA', 'FanB', 'FanC', 'FanD', 'Glass', *lamps[:2])), ('Refinery', ('Wheel', 'Fan', *lamps[:2])), ('OilRig', ('Crank', 'Arms', 'Beam', 'Rod', *lamps[:2])),
-    ('Pump', ('Shaft', 'Fan', *lamps[:2])), ('Tank', ('Pointer', *lamps[:2])), ('Wind', ('Rotor', *lamps))) for part in parts}   # what turns, lifts and shines on the big power plants
+    ('Pump', ('Shaft', 'Fan', *lamps[:2])), ('Tank', ('Pointer', *lamps[:2])), ('Wind', ('Rotor', *lamps)),
+    ('Split', ('Arm', *lamps[:2])), ('Merge', ('RollL', 'RollR', *lamps[:2])), ('Sort', lamps[:2]), ('Tank', ('Level',)), ('Booster', ('Shaft', *lamps[:2])), ('Port', ('Lift', *lamps[:2])), ('Wood', ('Crane', 'Saw', *lamps[:2]))) for part in parts}   # what turns, lifts and shines on the big power plants
 kin = {'MinerWheel', 'PressRam', 'PressGuard', 'PressNewRam', 'PressNewGuard', 'SmelterStream', 'SmelterBars', 'SmelterGate', 'AssemblerBigCell'} | arms | gen   # cut out of another model and wearing its sheet
 names = [f.stem[3:] for f, where in files if where == works and f.stem[3:] not in kin]; mother = material(names[0], works) if names else None
 rich = {f.stem[3:] for f, where in files if where == works and grained(f)}; finer = material(names[0], works, grain=skin()) if rich else None   # the sheet of a machine of twelve metres is coarse from near: these have the grain over it

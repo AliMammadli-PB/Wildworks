@@ -307,8 +307,8 @@ void AWWAnimal::Lie(float Dt)
 	}
 	if (Limp == 1)
 	{
-		const float Since = Lying - WWLaidDown * Long;
-		if (Since < 1.5f) Stiffen(FMath::GetMappedRangeValueClamped(FVector2f(.3f, 1.3f), FVector2f(300.f, 70.f), Since)); // the last of its strength goes
+		const float Laid = Lying - WWLaidDown * Long;
+		if (Laid < 1.5f) Stiffen(FMath::GetMappedRangeValueClamped(FVector2f(.3f, 1.3f), FVector2f(300.f, 70.f), Laid)); // the last of its strength goes
 		float Most = 0.f;
 		for (const FBodyInstance* Part : Body->Bodies) if (Part && Part->IsValidBodyInstance()) Most = FMath::Max(Most, float(Part->GetUnrealWorldVelocity().Size()));
 		const FVector Centre = Body->Bounds.Origin;
@@ -328,12 +328,12 @@ void AWWAnimal::Lie(float Dt)
 		else
 		{
 			Quiet = Most < 6.f ? Quiet + Dt : 0.f;
-			if (Quiet > .6f || Since > 8.f) // a chain of bodies seldom goes to sleep by itself
+			if (Quiet > .6f || Laid > 8.f) // a chain of bodies seldom goes to sleep by itself
 			{
 				Limp = 2;
 				Body->bUpdateJointsFromAnimation = false; // it would be woken by every picture
 				Body->PutAllRigidBodiesToSleep();
-				UE_LOG(LogTemp, Display, TEXT("GENESIS %s lies still after %.1f s, %.0f cm from where it fell"), Def(Kind).Name, Since, FVector::Dist2D(Centre, GetActorLocation()));
+				UE_LOG(LogTemp, Display, TEXT("GENESIS %s lies still after %.1f s, %.0f cm from where it fell"), Def(Kind).Name, Laid, FVector::Dist2D(Centre, GetActorLocation()));
 			}
 		}
 	}
@@ -359,8 +359,8 @@ void AWWAnimal::Talk(FArchive& Ar)
 	FVector3f At(GetActorLocation());
 	FRotator3f Look(GetActorRotation());
 	uint8 What = uint8(Kind), Bits = (bFawn ? 1 : 0) | (bBold ? 2 : 0) | (bDead ? 4 : 0), Hurts = uint8(Wounds);
-	int8 Lean = int8(FMath::Clamp(Look.Pitch, -90.f, 90.f)), Roll = int8(FMath::Clamp(Look.Roll, -90.f, 90.f));
-	Ar << What << Bits << Hurts << Doing << At << Look.Yaw << Lean << Roll;
+	int8 Nod = int8(FMath::Clamp(Look.Pitch, -90.f, 90.f)), Roll = int8(FMath::Clamp(Look.Roll, -90.f, 90.f));
+	Ar << What << Bits << Hurts << Doing << At << Look.Yaw << Nod << Roll;
 }
 AWWAnimal* AWWAnimal::Hear(UGenesisSession& G, FArchive& Ar, int32 Tag)
 {

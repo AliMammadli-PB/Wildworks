@@ -19,7 +19,7 @@ namespace
   { TEXT("/Game/Maps/Island"), TEXT("Genesis_FirVale"), TEXT("Ada"), TEXT("The island"), TEXT("Ada"),
    TEXT("Küknar dərəsi, çaylar, bataqlıq, quru torpaq və qarlı dağ."), TEXT("Fir Vale, rivers, a fen, dry land and a snowy mountain."), TEXT("Köknar vadisi, nehirler, bataklık, kurak topraklar ve karlı dağ.") },
 	};
-	enum { Continue, NewGame, LoadGame, Join, Settings, Report, Quit };
+	enum { Continue, NewGame, LoadGame, JoinFriend, Settings, Report, Quit };
 	// Layout, in 1080-high units. Shared by drawing and clicking.
 	// The first row is a card with the picture of the last game, when there is one.
 	FBox2D RowBox(int32 I, bool bCard) { return bCard && !I ? FBox2D(FVector2D(98, 350), FVector2D(658, 476)) : FBox2D(FVector2D(98, (bCard ? 440 : 360) + 64 * I), FVector2D(658, (bCard ? 504 : 424) + 64 * I)); }
@@ -44,7 +44,7 @@ TArray<int32> UGenesisSession::TitleRows() const
 {
 	TArray<int32> Rows;
 	if (LastSlot()) Rows.Add(Continue);
-	Rows.Append({ NewGame, LoadGame, Join, Settings, Report, Quit });
+	Rows.Append({ NewGame, LoadGame, JoinFriend, Settings, Report, Quit });
 	return Rows;
 }
 
@@ -109,7 +109,7 @@ void UGenesisSession::TitleChoose()
 		case Continue: Play(0, false, LastSlot()); break; // the one saved last
 		case NewGame: Title = 2; TitleRow = 0; break;
 		case LoadGame: Title = 3; TitleRow = FMath::Max(0, LastSlot() - 1); break;
-		case Join: OpenLobby(true); break;
+		case JoinFriend: OpenLobby(true); break;
 		case Settings: OpenSettings(true); break;
 		case Report: C->OpenReport(); break;
 		case Quit: FPlatformMisc::RequestExit(false); break;

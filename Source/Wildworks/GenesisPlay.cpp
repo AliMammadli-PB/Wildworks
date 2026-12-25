@@ -938,9 +938,9 @@ void UGenesisSession::Tick(float Dt)
 			const FQuat Turn=Box->GetComponentQuat();
 			FVector At=Box->GetComponentLocation();
 			A->SetActorLocationAndRotation(At-Turn.RotateVector(Middle),Turn);
-			const bool bLost=At.ContainsNaN()||At.Z<FMath::Min(T.To.Z,T.From.Z)-500||FVector::Dist2D(At,T.To)>700;
-			if(!bLost&&T.Way<6&&(T.Way<.4f||(Box->RigidBodyIsAwake()&&(Flow.Size()>5||Whirl.Size()>.25))))continue;
-			if(bLost){A->SetActorLocationAndRotation(T.To,T.Turn);At=T.To;}
+			const bool bAway=At.ContainsNaN()||At.Z<FMath::Min(T.To.Z,T.From.Z)-500||FVector::Dist2D(At,T.To)>700;
+			if(!bAway&&T.Way<6&&(T.Way<.4f||(Box->RigidBodyIsAwake()&&(Flow.Size()>5||Whirl.Size()>.25))))continue;
+			if(bAway){A->SetActorLocationAndRotation(T.To,T.Turn);At=T.To;}
 			else
 			{
 				// The stand-in rests on the simple shape of what is under it; the eye sees the real one.

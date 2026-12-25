@@ -441,7 +441,7 @@ void UGenesisSession::Fell(FVector At,FVector Where)
 	if(S->Cut.ContainsByPredicate([&](const FVector& P){return UGenesisSave::SameTree(P,At);}))return;
 	S->Cut.Add(At);S->CutAt.Add(S->Time);
 	if(S->FirstCut.IsZero())S->FirstCut=S->Cut[0];
-	if(!Self("first.fell")&&S->Seen.Contains("Self.first.fell"))Self("fell");
+	SelfFell(At); // what he says of it he says when it lies (Startle)
 	S->CutWhere.SetNum(S->Cut.Num());S->CutWhere.Last()=Where;
 }
 // A tree or an ore boulder is back when its time has come, nobody is near enough to see it appear, and nothing was

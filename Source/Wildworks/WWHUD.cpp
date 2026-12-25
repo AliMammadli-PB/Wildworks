@@ -59,6 +59,7 @@ void AWWHUD::DrawHUD()
 	if (C->Genesis)
 	{
 		C->Genesis->Draw(*this,W,Canvas->ClipY/1080.f);
+		C->Genesis->DrawReport(*this,W,Canvas->ClipY/1080.f);
 		return;
 	}
 	const auto& Objectives = WWRules::Objectives();
@@ -258,7 +259,7 @@ void AWWHUD::DrawHUD()
 		Panel(W / 2 - 520, H / 2 - 74, 1040, 44);
 		Text(WWT(TEXT("BUG REPORT      Enter send      Esc cancel")), W / 2 - 504, H / 2 - 66, Amber, 0.85f);
 	}
-	if (Now < C->ReportStatusUntil) Text(C->ReportStatus, W / 2 - 160, H / 2 + 60, Good);
+	if (FPlatformTime::Seconds() < C->ReportStatusUntil) Text(C->ReportStatus, W / 2 - 160, H / 2 + 60, Good);
 
 	if (C->bMenu && !C->bOwuiOpen)
 	{

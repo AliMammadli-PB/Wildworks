@@ -49,6 +49,9 @@
 #include "Interfaces/IHttpRequest.h"
 #include "Interfaces/IHttpResponse.h"
 #include "Serialization/JsonSerializer.h"
+#include "Framework/Application/SlateApplication.h"
+#include "Misc/App.h"
+#include "Styling/CoreStyle.h"
 #include "Widgets/Input/SEditableTextBox.h"
 #include "Widgets/Layout/SBox.h"
 
@@ -427,7 +430,7 @@ bool AWWCharacter::Hurt(float Points, FVector Push, FVector From, FName By)
 		static const TMap<FName, FName> Words = { { "Fall", "hurt.fall" }, { "Tree", "hurt.tree" }, { "Boar", "hurt.boar" }, { "Stag", "hurt.deer" }, { "Wolf", "hurt.wolf" }, { "Goat", "hurt.goat" } };
 		const FName* Word = Words.Find(By);
 		const bool bSaid = Genesis && ((Word && Genesis->Self(*Word)) || Genesis->Self(Points >= 15.f ? "hurt.hard" : "hurt.light"));
-		if (!bSaid || !Genesis->SelfVoice) Cry(Points >= 15.f);
+		if (!bSaid || (!Genesis->SelfVoice && !Genesis->SelfWave)) Cry(Points >= 15.f);
 		if (Genesis && !By.IsNone()) Genesis->Danger(By, false);
 	}
 	if (Health > 0.f)
@@ -1092,6 +1095,8 @@ void AWWCharacter::OpenReport()
 		SNew(SBox).WidthOverride(1000.f)
 		[
 			SAssignNew(Box, SEditableTextBox)
+			.Font(FCoreStyle::GetDefaultFontStyle("Regular", 16))
+			.Text(FText::FromString(ReportDraft))
 			.HintText(FText::FromString(WWT(TEXT("What went wrong? Type it here and press Enter"))))
 			.OnTextCommitted_Lambda([this](const FText& T, ETextCommit::Type How)
 			{
@@ -1111,7 +1116,14 @@ void AWWCharacter::CloseReport()
 	bReporting = false;
 	if (GEngine->GameViewport && ReportWidget.IsValid()) GEngine->GameViewport->RemoveViewportWidgetContent(ReportWidget.ToSharedRef());
 	ReportWidget.Reset();
-	if (APlayerController* PC = Cast<APlayerController>(GetController())) PC->SetInputMode(FInputModeGameOnly());
+	APlayerController* PC = Cast<APlayerController>(GetController());
+	if (!PC) return;
+	// Opened from a menu, it gives the mouse back to the menu, and the keys to the game's window.
+	const bool bMenus = Genesis && Genesis->IsModal();
+	if (bMenus) PC->SetInputMode(FInputModeGameAndUI().SetHideCursorDuringCapture(false).SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock));
+	else PC->SetInputMode(FInputModeGameOnly().SetConsumeCaptureMouseDown(false));
+	PC->bShowMouseCursor = bMenus;
+	FSlateApplication::Get().SetAllUserFocusToGameViewport();
 }
 
 // The text plus what is needed to reproduce it: build, machine, where the player stood.
@@ -1126,7 +1138,7 @@ void AWWCharacter::SendReport(const FString& Text)
 	Info->SetStringField(TEXT("cpu"), FPlatformMisc::GetCPUBrand());
 	Info->SetStringField(TEXT("gpu"), GRHIAdapterName);
 	Info->SetStringField(TEXT("resolution"), FString::Printf(TEXT("%dx%d"), Res.X, Res.Y));
-	Info->SetStringField(TEXT("fps"), FString::Printf(TEXT("%.0f"), 1.f / FMath::Max(GetWorld()->GetDeltaSeconds(), 0.0001f)));
+	Info->SetStringField(TEXT("fps"), FString::Printf(TEXT("%.0f"), 1.f / FMath::Max(float(FApp::GetDeltaTime()), 0.0001f)));
 	Info->SetStringField(TEXT("position"), GetActorLocation().ToCompactString());
 	Info->SetStringField(TEXT("objective"), FString::FromInt(GS ? GS->Objective : -1));
 	Info->SetStringField(TEXT("role"), HasAuthority() ? TEXT("host") : TEXT("client"));
@@ -1146,12 +1158,14 @@ void AWWCharacter::SendReport(const FString& Text)
 	{
 		const bool bSent = bOk && Res.IsValid() && Res->GetResponseCode() == 200;
 		UE_LOG(LogTemp, Display, TEXT("WW report %s (%d)"), bSent ? TEXT("sent") : TEXT("FAILED"), Res.IsValid() ? Res->GetResponseCode() : 0);
-		ReportStatus = WWT(bSent ? TEXT("Report sent. Thank you!") : TEXT("Report could not be sent (no connection?)"));
-		ReportStatusUntil = GetWorld()->GetTimeSeconds() + 5.f;
+		if (bSent) ReportDraft.Reset();
+		ReportStatus = WWT(bSent ? TEXT("Report sent. Thank you!") : TEXT("Report could not be sent (no connection?). Your words are kept."));
+		ReportStatusUntil = FPlatformTime::Seconds() + 5;
 	});
+	ReportDraft = Text;
 	Req->ProcessRequest();
 	ReportStatus = WWT(TEXT("Sending report..."));
-	ReportStatusUntil = GetWorld()->GetTimeSeconds() + 15.f;
+	ReportStatusUntil = FPlatformTime::Seconds() + 15;
 }
 
 void AWWCharacter::MenuNav(int32 Rows, int32 Dir)

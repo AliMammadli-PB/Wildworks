@@ -69,6 +69,7 @@ void UGenesisSession::Flush(FVector At,int32 Kind,int32 N)
 // A tree has come down: whatever sat near by is up and away. By day, where grouse live, and not at every tree.
 void UGenesisSession::Startle(FVector Near)
 {
+	SelfLanded(Near);
 	const double Now1=C->GetWorld()->GetTimeSeconds();
 	const int32 Field1=GroundAt(Near);
 	if (Now1<StartleAt||Hour()<6||Hour()>19||InMine(Near)||Field1==4||Field1==5||Field1==7) return;

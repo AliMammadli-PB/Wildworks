@@ -829,6 +829,18 @@ public:
 	TMap<FName,double> SelfWait; // the few that may wait for the end of a sentence, and since when
 	TMap<FName,double> SelfSince; // since when it is on the screen
 	FName SelfSlip; // the mistake he scolds himself for
+	// The world is heard first, then he: see GXLead in GenesisSelf.cpp
+	UPROPERTY() TObjectPtr<class USoundBase> SelfWave; // chosen, and not begun yet
+	double SelfStart=-1000;                            // when it begins, and the words below it with it
+	TMap<FName,double> SelfDue;                        // what is said of a thing when it is done: a meal, meat on the fire
+	double SelfClap=-1,SelfTrunk=-1,SelfHowl=-1000,SelfFaint=-1; // when the thunder that is on its way is heard; the last blow, while the trunk still falls; a wolf far off; his strength is going
+	float SelfClapOff=0,SelfHunger=100;                // how far that lightning was, in metres; what he was like before the meal
+	FVector SelfTrunkAt=FVector::ZeroVector,SelfUnder=FVector::ZeroVector; // the tree that falls; where he stood when it leaned his way
+	int32 SelfHowlDay=-1;
+	bool bSelfDue=false,bSelfLanded=false,bSelfSnow=false;
+	void SelfFell(FVector Foot);   // the last blow is struck
+	void SelfLanded(FVector Near); // and the trunk lies
+	void SelfThunder();            // counts from the lightning to the clap
 	double SelfRan=-1000; // machines before him were running then
 	float SelfSwam=0;
 	bool bSelfOver=false,bSelfDown=false,bSelfOpen=false; // the fight is over; this blow felled it; the world has been looked over
@@ -971,6 +983,8 @@ public:
 	void Hush();
 	void TalkTick(float Dt);
 	static class USoundBase* Spoken(const TCHAR* Of,const FString& Id);
+	static FString Written(const TCHAR* Az,const TCHAR* En,const TCHAR* Turkish); // like Tr, for what stands below a voice: in the language of the subtitles
+	void DrawReport(AWWHUD& H,float W,float K); // GenesisMenu.cpp: round the box a problem is typed into, and what became of it
 	void DrawTalk(AWWHUD& H,float W,float K);
 	FString Called(const FString& Who) const;
 	bool Fits(const FString& Id) const;

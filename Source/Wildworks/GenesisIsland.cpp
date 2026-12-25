@@ -98,6 +98,7 @@ void UGenesisSession::IsleAir(float Dt,int32 GroundNow,float Blow,float Daylight
 	{
 		if (Howls.IsEmpty()) Howls=WWLoadSounds(TEXT("wolf_howl"),3);
 		if (!Howls.IsEmpty()) WWSay(C,Howls[FMath::RandHelper(Howls.Num())],Me+Way*FMath::FRandRange(11000.f,22000.f)+FVector(0,0,800),EWWReach::Tree,.8f,FMath::FRandRange(.92f,1.06f));
+		SelfHowl=C->GetWorld()->GetTimeSeconds();
 		CallIn=FMath::FRandRange(50.f,160.f);
 	}
 	else CallIn=5;

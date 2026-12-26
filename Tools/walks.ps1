@@ -43,7 +43,7 @@ foreach ($w in $all) {
         elseif ($s -match '^\d+ (FAILED .*|.*\?\?.*)$') { $sum += "      $about  >  $s"; }
     }
     $long | Select-Object -First 6 | ForEach-Object { $sum += '      ' + $_.Substring(0, [Math]::Min(260, $_.Length)).Trim() }
-    $notes | Where-Object { $_ -match 'STILL IN ONE FRAME|CRASH|SAVING FAILED|DOMINO \?\?' } | Select-Object -First 8 | ForEach-Object { $sum += '      ' + $_.Substring(0, [Math]::Min(300, $_.Length)).Trim() }
+    $notes | Where-Object { $_ -match 'STILL IN ONE FRAME|CRASH|SAVING FAILED|DOMINO \?\?|Chess: the engine' } | Select-Object -First 8 | ForEach-Object { $sum += '      ' + $_.Substring(0, [Math]::Min(300, $_.Length)).Trim() }
     $sum | Set-Content "$Out\result.txt" -Encoding UTF8
     }
 }

@@ -54,6 +54,9 @@ def bellied(a, b, w, t, face): # a timber of the walls: hewn on its beds, left r
     o.data.materials.append(damp(wood('Hewn'), round(k * 6) / 6, wet) if wet or k < .92 else wood('Hewn')); [setattr(f, 'material_index', 2) for f in o.data.polygons[:-2] if (f.center * 100 - a).dot(up) * far > 2]; return o      # rain and splashes reach only its outer face
 hs.WALL = bellied
 hs.clay_ = clay_ = lambda: once('bigdaub', lambda: ph('clay_plaster', (1.25, 1.21, 1.12), .74))      # the clay between logs and stones: a dull grey, a little darker than the walls inside
+hs.STEP = 15.      # the porch lies 33 over the ground: two treads of 15, the lower one a hand's breadth of wood over the grass
+TONES = ((.58, .545, .485), (.51, .48, .43), (.63, .59, .52))
+def stony(): mats.update({f'stone{n}': ph('rock_pitted_mossy', g, .82) for n, g in enumerate(TONES)})      # the stones of the walls: one kind of rock, no two quite alike
 POINTS = {}
 
 def boards_(z, x0, x1, y0, y1, holes, t=5, kind='Fresh', worn=lambda x, y: 1.): # a floor: boards along Y, cut where there is an opening. holes: x0, x1, y0, y1
@@ -125,7 +128,7 @@ def grid(name, at, nu, nv, mat, tile): # a skin over a net of points; at(i, j) i
 
 @piece('BigHouseCellar')
 def f():
-    r = random.Random(12); (X0, X1), Y = C_X, C_Y; X = X1; mid, wide = (X0 + X1) / 2, X1 - X0; mortar = clay_(); top = C_TOP - 4
+    stony(); r = random.Random(12); (X0, X1), Y = C_X, C_Y; X = X1; mid, wide = (X0 + X1) / 2, X1 - X0; mortar = clay_(); top = C_TOP - 4
     masonry((X1, -Y), (X0, -Y), (0, 1), DOWN - 6, top, r); masonry((X0, -Y), (X0, Y), (1, 0), DOWN - 6, top, r); masonry((X0, Y), (X1, Y), (0, -1), DOWN - 6, top, r); zc, h = (DOWN - 20 + C_TOP) / 2, C_TOP - DOWN + 20
     for at, size in (((mid, -Y - 5, zc), (wide + 80, 8, h)), ((mid, Y + 5, zc), (wide + 80, 8, h)), ((X0 - 5, 0, zc), (8, 2 * Y, h)), ((X1 + 34, 0, zc), (8, 2 * Y + 20, h)), ((mid + 14, 0, C_TOP - .5), (wide + 84, 2 * Y + 20, 1))): box(at, size, mortar)
     def rock(u, v): # the bare rock: blocks between joints that dip to one side, no two alike
@@ -241,7 +244,7 @@ def woodshed(): # against the back wall: split wood under a small roof of its ow
 
 @piece('BigHouse')
 def f():
-    PANE.clear(); r = random.Random(8); c = ((HX, -HY), (HX, HY), (-HX, HY), (-HX, -HY)); [stones(c[i], c[(i + 1) % 4], r) for i in range(4)]
+    stony(); PANE.clear(); r = random.Random(8); c = ((HX, -HY), (HX, HY), (-HX, HY), (-HX, -HY)); [stones(c[i], c[(i + 1) % 4], r) for i in range(4)]
     for along, at in ((1, HX), (1, -HX), (0, HY), (0, -HY)):
         h = HY if along else HX; timbers(along, at, -h, h, [w[2] for w in WINDOWS if w[:2] == (along, at)] + ([DOORWAY] if (along, at) == (1, HX) else []), 0 if along else LAY / 2)
     for along, at, hole in WINDOWS: window(along, at, hole)
@@ -271,9 +274,8 @@ def f():
     at2, up2 = slope((HX + FRONT, roof_at(HX + FRONT)), (HX + 9, 265.8), 9, 2.3); board((HX + 12, -HY - 40, 274), (HX + 12, HY + 40, 274), 14, 3, (1, 0, .5), 'Beam', .5, .1); hs.porch_(r); hs.TOP = TOP
     chimney(r); hs.room()
     x, z = HX + 178, -12. # the step to the porch: treads on solid cheeks, a riser under each
-    for i in range(3): board((x + 27.6 + i * 30, -57, z - 16 * (i + 1) - 13), (x + 27.6 + i * 30, 57, z - 16 * (i + 1) - 13), 17, 3.4, (1, 0, 0), 'Deck', .5, .1); box((x + 13 + i * 30, 0, z - 16 * (i + 1) - 24), (28, 104, 36), once('stepdark', lambda: flat('StepShade', (.03, .025, .02), .95)))
+    for i in range(3): board((x + 27.6 + i * 30, -57, z - 15 * (i + 1) - 13), (x + 27.6 + i * 30, 57, z - 15 * (i + 1) - 13), 17, 3.4, (1, 0, 0), 'Deck', .5, .1); box((x + 13 + i * 30, 0, z - 15 * (i + 1) - 24), (28, 104, 36), once('stepdark', lambda: flat('StepShade', (.03, .025, .02), .95)))
     for s in (-1, 1): hewn((x + 2, s * 64, z - 22), (x + 104, s * 64, z - 60), 38, 11, (0, s, 0), 'Fresh', wave=.4)
-    for i, (u, v, w) in enumerate(((-30, 46, 34), (27, 52, 36))): fieldstone(Vector((x + 100 + v * .5, u, -47.5 + i)), Vector((0, 1, 0)), Vector((1, 0, 0)), w, 27, 9, random.Random(31 + i))      # two flat stones where one steps down to the ground
     woodshed()
     p = (-150, HY + 34, 238); hewn((p[0], HY + 6, p[2] - 8), (p[0], HY + 40, p[2] - 8), 9, 9, (0, 0, 1), wave=.2); hewn((p[0], HY + 9, p[2] - 46), (p[0], HY + 32, p[2] - 13), 7, 7, (1, 0, 0), wave=.2) # an arm with a knob of burnt clay: here the cable comes to the house
     turned((p[0], p[1], p[2] - 4), [(3.2, 0), (4.6, .6), (4.4, 2.4), (2.6, 3.4), (2.6, 5), (4.2, 6), (4.4, 7.6), (3, 9.2), (.4, 9.8)], once('fired', None), n=20)

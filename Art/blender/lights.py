@@ -85,14 +85,38 @@ def f(): # a cross of two hewn arms on four cords from a ring of rope over a peg
     lit('HangLamp', *P)
 @piece('FluePipe')
 def f(): flue(0, 0, 0, 100, l=25., foot=False, lip=False)
+COLLAR = [(14.4, 10.6), (15.0, 11.9), (16.4, 12.5), (18.0, 12.0), (19.6, 10.4), (21.6, 8.0), (24.2, 5.8), (27.4, 3.9), (30.6, 2.0), (33.4, -.6), (35.4, -4.2), (36.5, -9), (36.8, -15), (36.4, -22), (35.4, -30)]      # from the pipe outward and down
+def pressed(): # clay worked round a pipe by hand: how deep the fingers went, and its picture: turns along X, from the pipe (top) to the lower edge along Y
+    from scipy.ndimage import gaussian_filter as soft, map_coordinates as at_; from PIL import Image; W, H, r = 2048, 1024, np.random.default_rng(9)
+    P = np.array(COLLAR, 'f'); d = np.r_[0, np.cumsum(np.hypot(*np.diff(P, axis=0).T))]; full = d[-1]; s_ = (np.arange(H) + .5) / H * full; R = np.interp(s_, d, P[:, 0]); turn = np.arange(W) / W * 2 * pi; T, S = np.meshgrid(turn, s_); round_ = R[:, None]      # centimetres down from the mouth, and out from the middle
+    X, Y = np.cos(T) * round_, np.sin(T) * round_; Z = np.interp(s_, d, P[:, 1])[:, None] * np.ones_like(T)
+    def cloud(s, n=160, size=90.): v = np.random.default_rng(int(s * 100)).standard_normal((n, n, 48)).astype('f'); v = soft(v, s, mode='wrap'); v = (v - v.mean()) / v.std(); return at_(v, [(q / size * n) for q in (X, Y, Z)], order=1, mode='grid-wrap')      # a cloud in space has no seam round the pipe
+    G = np.zeros((H, W), 'f')      # the fingers: hands of four, drawn down and outward, each pushing a rim before it
+    for row, (s0, long) in enumerate(((8.2, 4.4), (16.5, 5.), (26, 5.4), (36, 5.4), (46, 5.))):
+        here = float(np.interp(s0, s_, R)); hands = max(5, round(2 * pi * here / 14.5))
+        for h in range(hands):
+            a0, lean, by = (h + r.uniform(-.2, .2) + row * .5) / hands * 2 * pi, r.uniform(-.55, .55), s0 + r.uniform(-2.6, 2.6)
+            for f in range(4):
+                off = (f - 1.5) * 2.25; u = ((T - a0 + pi) % (2 * pi) - pi) * round_ - off; v = S - by - (1.0 if f in (1, 2) else 0) + .0; q = u - lean * v; deep = r.uniform(.45, 1.1) * (.8 if f == 3 else 1)
+                G += -1.0 * deep * np.exp(-(q / .95) ** 4 * .7) * np.exp(-np.abs(v / (long * .55)) ** 3) + .42 * deep * np.exp(-((v - long * .62) / .9) ** 2) * np.exp(-(q / 1.2) ** 2) + .22 * np.exp(-((np.abs(q) - 1.25) / .35) ** 2) * np.exp(-np.abs(v / (long * .5)) ** 3)
+    G = np.clip(G, -1.45, .9) * np.clip((S - 2.2) / 2.5, 0, 1); lumps = .42 * cloud(9.) + .18 * cloud(3.); deepness = .70 * G + lumps * np.clip(S / 8, 0, 1)
+    made = SRC / 'made'; made.mkdir(exist_ok=True); cloudy = cloud(5.); fine = soft(r.standard_normal((H, W)).astype('f'), (2.4, 1.1), mode=('nearest', 'wrap')); fine /= fine.std(); grit = np.clip(cloud(.62) - 2.0, 0, 1); web = cloud(4.2); hair = np.clip(1 - np.abs(web + .5 * cloud(1.6)) / .035, 0, 1) * np.clip(cloud(6.) - .5, 0, 1) * .7; draw = soft(r.standard_normal((H, W)).astype('f'), (40, 1.6), mode=('nearest', 'wrap')); draw /= draw.std()
+    tone = np.clip(.5 + .22 * cloudy + .25 * G, 0, 1)[..., None]; c = np.array([.35, .27, .195], 'f') * (1 - tone) + np.array([.53, .43, .325], 'f') * tone; c = c * (1 + .035 * fine + .045 * draw)[..., None] * (1 - .62 * hair - .15 * np.clip(-G, 0, 1))[..., None] + grit[..., None] * .10
+    soot = np.clip((9.5 - S + 3.2 * cloudy + 1.4 * draw) / 8., 0, 1) ** 1.2; streak = np.clip(.8 * cloud(3.1) + .6 * draw - .55, 0, 1) * np.clip((30 - S) / 20, 0, 1) * .5; dark_ = np.clip(soot + streak * (1 - soot), 0, .94)[..., None]; c = c * (1 - dark_) + np.array([.055, .052, .05], 'f') * dark_
+    low = np.clip((S - 36 + 3 * cloudy) / 12, 0, 1)[..., None]; c = c * (1 - .28 * low * np.array([1., .9, 1.05], 'f'))      # damp at the foot
+    h = .62 * G + .022 * fine + .03 * draw + .16 * grit * 2 - .35 * hair; step = np.array([full / H, 1.]); gy = np.gradient(h, axis=0) / (full / H); gx = (np.roll(h, -1, 1) - np.roll(h, 1, 1)) / 2 / (2 * pi * round_ / W); N = np.dstack([-gx * .8, gy * .8, np.ones_like(h)]); N /= np.linalg.norm(N, axis=2, keepdims=True); A = np.dstack([np.clip(1 + .35 * np.minimum(G, 0) - .5 * hair, 0, 1), np.clip(.86 + .05 * soot + .04 * fine - .10 * low[..., 0], 0, 1), h * 0])
+    for k, v in zip(('c', 'n', 'arm'), (c, N * .5 + .5, A)): Image.fromarray((np.clip(v, 0, 1) * 255).astype('uint8')).save(made / f'pressed_{k}.jpg', quality=93)
+    return deepness, d, surface('PressedClay', *(picture(made / f'pressed_{k}.jpg', data=k != 'c') for k in ('c', 'n', 'arm')))
 @piece('FlueCollar')
-def f(): # clay laid round the pipe on the roof, deep enough for a steep one
-    n = 40; V, F, uv = [], [], []; prof = [(14.4, 11), (15.6, 12.2), (17.2, 12), (18.8, 10.4), (21, 7.6), (24, 5), (27.5, 2.8), (31, .6), (34, -2), (36.2, -5.4), (37, -10), (36.6, -18), (35, -30)]
-    for r_, h in prof:
-        for i in range(n): t = 2 * pi * i / n; w = r_ * (1 + (.10 * noise.noise(Vector((cos(t) * 1.5, sin(t) * 1.5, 3))) + .03 * noise.noise(Vector((cos(t) * 6, sin(t) * 6, h / 6)))) * (r_ > 20)); V.append(Vector((cos(t) * w, sin(t) * w, h + .6 * noise.noise(Vector((cos(t) * 3, sin(t) * 3, h))))))
-    for q in range(len(prof) - 1):
-        for i in range(n): j = (i + 1) % n; F.append((q * n + i, q * n + n + i, q * n + n + j, q * n + j)); uv.append([(V[v].x / 150, (V[v].y + V[v].z) / 150) for v in F[-1]])
-    o = shape('collar', V, F, once('daubdark', lambda: ph('concrete_floor_02', (.80, .69, .55), .15)), uv); o.data.polygons.foreach_set('use_smooth', [True] * len(F))
+def f(): # clay laid round the pipe on the roof, deep enough for a steep one: pressed on by hand, finger by finger, black where the smoke comes past
+    deep, d, clay = pressed(); full = d[-1]; n, m = 128, 46; V, F, uv = [], [], []; P = [Vector((r_, h)) for r_, h in COLLAR]
+    def on(s): k = max(0, min(len(P) - 2, int(np.searchsorted(d, s) - 1))); t = (s - d[k]) / (d[k + 1] - d[k]); a, b, c, e = P[max(0, k - 1)], P[k], P[k + 1], P[min(len(P) - 1, k + 2)]; return .5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - e) * t * t + (3 * b - a - 3 * c + e) * t ** 3)
+    for q in range(m + 1):
+        s = full * q / m; p, a, b = on(s), on(max(0, s - .4)), on(min(full, s + .4)); out = Vector((-(b - a).y, (b - a).x)).normalized(); out = out if out.y > 0 or out.x > 0 else -out
+        for i in range(n): g = float(deep[min(1023, int(s / full * 1024)), int(i / n * 2048) % 2048]); t = 2 * pi * i / n; w = p + out * g; V.append(Vector((cos(t) * w.x, sin(t) * w.x, w.y)))
+    for q in range(m):
+        for i in range(n): j = (i + 1) % n; F.append((q * n + i, q * n + n + i, q * n + n + j, q * n + j)); uv.append([(i / n, 1 - q / m), (i / n, 1 - (q + 1) / m), ((i + 1) / n, 1 - (q + 1) / m), ((i + 1) / n, 1 - q / m)])
+    o = shape('collar', V, F, clay, uv); o.data.polygons.foreach_set('use_smooth', [True] * len(F))
 @piece('FlueCap')
 def f(): # the last pipe, a hat of clay on three feet over its mouth
     flue(0, 0, 0, 50, l=25., foot=False); clay = once('fired', None)

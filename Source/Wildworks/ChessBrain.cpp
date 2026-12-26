@@ -609,7 +609,7 @@ long long Count(const FBoard& B,int Depth)
 
 struct FMind::FInner
 {
-	static constexpr int Size=1<<19; // 8 MB
+	const U64 Size; // of what it remembers, 16 bytes each
 	struct FPly {FBoard B;FList L;int Rank[256];FMove Killer[2],Tried[64];int Eval=0;FMove By;};
 	std::vector<FEntry> Table;
 	std::vector<FPly> Plies;
@@ -624,7 +624,7 @@ struct FMind::FInner
 	FMove Best,Not;
 
 	void Dig(const FGame& G,int To,FThought& Out);
-	FInner() : Table(Size),Plies(Deepest+8) {Forget();}
+	explicit FInner(int Bits) : Size(U64(1)<<Bits),Table(size_t(1)<<Bits),Plies(Deepest+8) {Forget();}
 	void Forget() {std::memset(History,0,sizeof(History));for (auto& A:Reply) for (auto& B:A) for (auto& M:B) M=FMove();}
 	bool Over()
 	{
@@ -836,7 +836,7 @@ struct FMind::FInner
 		return Top;
 	}
 };
-FMind::FMind() : In(new FInner) {}
+FMind::FMind(int Bits) : In(new FInner(Bits)) {}
 FMind::~FMind() {}
 const FLevel& Level(int I)
 {
@@ -880,12 +880,12 @@ FStudy FMind::Study(const FGame& G,int Nodes,const std::atomic<bool>* Stop,FMove
 	// How it goes on stands in what it remembers.
 	FBoard B=G.Now;
 	std::vector<U64> Been{B.Key};
-	for (FMove M=Out.Best;!M.None()&&Out.Line.size()<12;)
+	for (FMove M=Out.Best;!M.None()&&Out.Line.size()<14;)
 	{
 		Out.Line.push_back(M);B.Do(M);
 		if (std::count(Been.begin(),Been.end(),B.Key)) break;
 		Been.push_back(B.Key);
-		const FEntry& E=I.Table[B.Key&(FInner::Size-1)];
+		const FEntry& E=I.Table[B.Key&(I.Size-1)];
 		M=FMove();
 		if (E.Key==B.Key&&E.Move) for (FMove O:B.Legal()) if (O.Bits==E.Move) M=O;
 	}

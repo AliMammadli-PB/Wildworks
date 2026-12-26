@@ -20,7 +20,7 @@ int main(int Num,char** Arg)
 	const int Nodes=Num>2?std::atoi(Arg[2]):250000,Language=Num>3?std::atoi(Arg[3]):0;
 	const bool bTable=Num>4&&!std::strcmp(Arg[4],"-t");
 	const auto From=std::chrono::steady_clock::now();
-	Review(R,Nodes,nullptr,nullptr);
+	Review(R,Nodes,nullptr,nullptr,bTable?1:4);
 	const double Took=std::chrono::duration<double>(std::chrono::steady_clock::now()-From).count();
 	static const char* const Names[]={"-","book","forced","brilliant","great","best","fine","good","slip","missed","error","blunder"};
 	const bool bRobot=R.White.compare(0,5,"Robot")==0||R.Black.compare(0,5,"Robot")==0;

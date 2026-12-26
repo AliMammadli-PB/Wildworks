@@ -35,6 +35,8 @@ def cover(folder):   # what the patches of ground cover are made of: light comes
     def wire(a, out, b, into): assert lib.connect_material_expressions(a, out, b, into), f'{a.get_name()} to {into}'
     def pin(a, out, p): assert lib.connect_material_property(a, out, p), p
     t = new('TextureSample', -700, 0, texture=pic); pin(t, 'RGB', P.MP_BASE_COLOR); pin(new('Constant', -300, 150, r=.86), '', P.MP_ROUGHNESS); pin(new('Constant', -300, 220, r=.3), '', P.MP_SPECULAR)
+    # The engine turns the normal over on the back of a two sided face. The blades' normals look up on purpose, so half of them looked into the ground and were black, most of all the skirt of a bush. Turned twice it stays
+    side, over = new('TwoSidedSign', -700, -260), new('Multiply', -300, -200); wire(new('Constant3Vector', -500, -160, constant=u.LinearColor(0, 0, 1)), '', over, 'A'); wire(side, '', over, 'B'); pin(over, '', P.MP_NORMAL)
     through, tint = new('Multiply', -300, 300), new('Constant3Vector', -500, 380, constant=u.LinearColor(.46, .46, .22)); wire(t, 'RGB', through, 'A'); wire(tint, '', through, 'B'); pin(through, '', P.MP_SUBSURFACE_COLOR)
     uv, v, tip = new('TextureCoordinate', -1300, 600), new('ComponentMask', -1100, 600, r=False, g=True, b=False, a=False), new('OneMinus', -900, 600); wire(uv, '', v, ''); wire(v, '', tip, '')   # its picture has the foot below, the tip above
     wind = new('MaterialFunctionCall', -500, 600); wind.set_material_function(u.load_asset('/Engine/Functions/Engine_MaterialFunctions01/WorldPositionOffset/SimpleGrassWind'))

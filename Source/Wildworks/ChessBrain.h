@@ -77,7 +77,7 @@ namespace WWChess
 	class FMind
 	{
 	public:
-		FMind();
+		explicit FMind(int Bits=19); // 19: 8 MB of memory, each more is twice as much
 		~FMind();
 		FThought Think(const FGame& G,const FLevel& L,uint64_t Seed,const std::atomic<bool>* Stop,double Seconds=0);
 		// Looks at a position as well as it can, with no level of its own. Not: a move it has to do without (there must be another).

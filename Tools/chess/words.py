@@ -122,6 +122,41 @@ found|Düzdür, tapdın.|Right, you found it.|Doğru, buldun.
 notyet|Yox, bir də fikirləş.|No, think again.|Hayır, bir daha düşün.
 matenow|Bu, matdır.|That is mate.|Bu, mat.
 done|Vəssalam. Gələn oyunda bunları yadda saxla.|That is all. Remember these in the next game.|Hepsi bu. Gelecek oyunda bunları aklında tut.
+reply|Rəqib belə cavab verir:|Your opponent answers:|Rakip şöyle cevap verir:
+use|Davamına bax.|Look how it goes on.|Devamına bak.
+won0|Nəticədə bir piyada qazanırsan.|In the end you win a pawn.|Sonunda bir piyon kazanırsın.
+won1|Nəticədə bir fiqur qazanırsan.|In the end you win a piece.|Sonunda bir taş kazanırsın.
+won3|Nəticədə top qazanırsan.|In the end you win a rook.|Sonunda bir kale kazanırsın.
+won4|Nəticədə vəzir qazanırsan.|In the end you win a queen.|Sonunda vezir kazanırsın.
+lost0|Nəticədə bir piyada itirirsən.|In the end you lose a pawn.|Sonunda bir piyon kaybedersin.
+lost1|Nəticədə bir fiqur itirirsən.|In the end you lose a piece.|Sonunda bir taş kaybedersin.
+lost3|Nəticədə top itirirsən.|In the end you lose a rook.|Sonunda bir kale kaybedersin.
+lost4|Nəticədə vəzirini itirirsən.|In the end you lose your queen.|Sonunda vezirini kaybedersin.
+wat1|Diqqət et, atın hücum altındadır.|Careful, your knight is under attack.|Dikkat et, atın saldırı altında.
+wat2|Diqqət et, filin hücum altındadır.|Careful, your bishop is under attack.|Dikkat et, filin saldırı altında.
+wat3|Diqqət et, topun hücum altındadır.|Careful, your rook is under attack.|Dikkat et, kalen saldırı altında.
+wat4|Diqqət et, vəzirin hücum altındadır.|Careful, your queen is under attack.|Dikkat et, vezirin saldırı altında.
+thr1|İndi rəqibin atına hücum edirsən.|Now you attack the knight.|Şimdi rakibin atına saldırıyorsun.
+thr2|İndi rəqibin filinə hücum edirsən.|Now you attack the bishop.|Şimdi rakibin filine saldırıyorsun.
+thr3|İndi rəqibin topuna hücum edirsən.|Now you attack the rook.|Şimdi rakibin kalesine saldırıyorsun.
+thr4|İndi rəqibin vəzirinə hücum edirsən.|Now you attack the queen.|Şimdi rakibin vezirine saldırıyorsun.
+plan_out|Planın budur: atları və filləri oyuna çıxart, sonra rokirovka et.|Your plan: bring out knights and bishops, then castle.|Planın şu: atları ve filleri oyuna çıkar, sonra rok at.
+plan_castle|Planın budur: rokirovka et, şahı gizlət, sonra mərkəzdə oyna.|Your plan: castle, hide the king, then play in the centre.|Planın şu: rok at, şahı gizle, sonra merkezde oyna.
+plan_storm|Şahlar ayrı cinahlardadır. Planın budur: piyadaları rəqibin şahına tərəf sür və birinci hücum et.|The kings stand on opposite sides. Your plan: push the pawns at the enemy king and attack first.|Şahlar ayrı kanatlarda. Planın şu: piyonları rakibin şahına sür ve önce sen saldır.
+plan_attack|Rəqibin şahı açıqdır. Planın budur: vəziri və topu ora yönəlt, hücuma keç.|The enemy king is open. Your plan: turn queen and rook there and attack.|Rakibin şahı açıkta. Planın şu: veziri ve kaleyi oraya yönelt, saldırıya geç.
+plan_guard|Şahın açıq qalıb. Planın budur: əvvəlcə onu qoru, sonra vəzirləri dəyişməyə çalış.|Your king is open. Your plan: guard it first, then try to trade queens.|Şahın açıkta kaldı. Planın şu: önce onu koru, sonra vezirleri değişmeye çalış.
+plan_pass|Planın budur: açıq yolu olan piyadanı irəli apar, fiqurlarla ona dayaq ol.|Your plan: push the passed pawn and support it with the pieces.|Planın şu: önü açık piyonu ilerlet, taşlarla onu destekle.
+plan_rookpass|Planın budur: topu piyadanın arxasına qoy və onu irəli apar.|Your plan: put the rook behind the pawn and push it.|Planın şu: kaleyi piyonun arkasına koy ve onu ilerlet.
+plan_stop|Planın budur: əvvəlcə rəqibin qaçan piyadasını saxla.|Your plan: first stop the running pawn.|Planın şu: önce rakibin kaçan piyonunu durdur.
+plan_weak|Rəqibin tək qalmış piyadası zəifdir. Planın budur: onun qabağını kəs, sonra hamılıqla ona hücum et.|Your opponent has a pawn that stands alone. Your plan: block it, then attack it with everything.|Rakibin yalnız kalan piyonu zayıf. Planın şu: önünü kes, sonra hep birlikte ona saldır.
+plan_file|Planın budur: topu açıq sütuna keçir, orada ağa sən ol.|Your plan: bring a rook to the open file and rule it.|Planın şu: kaleyi açık sütuna geçir, orada hâkim ol.
+plan_seventh|Topun açıq sütundadır. Planın budur: onunla rəqibin düşərgəsinə gir.|Your rook has the open file. Your plan: enter the enemy camp with it.|Kalen açık sütunda. Planın şu: onunla rakibin kampına gir.
+plan_bishops|İki filin var. Planın budur: oyunu aç ki, fillər uzağa vursun.|You have both bishops. Your plan: open the game, so that they strike far.|İki filin var. Planın şu: oyunu aç ki filler uzağa vursun.
+plan_wing|Vəzir cinahında piyadaların çoxdur. Planın budur: onları birlikdə irəli sür.|You have more pawns on the queen's side. Your plan: push them together.|Vezir kanadında piyonların fazla. Planın şu: onları birlikte ilerlet.
+plan_centre|Planın budur: mərkəzi möhkəm saxla və ən zəif duran fiqurunu yaxşı xanaya keçir.|Your plan: hold the centre and improve your worst piece.|Planın şu: merkezi sağlam tut ve en kötü duran taşını iyi bir kareye geçir.
+plan_trade|Üstünsən. Planın budur: fiqurları dəyiş, oyunu sadələşdir və tələsmə.|You are ahead. Your plan: trade pieces, keep it simple and take your time.|Üstünsün. Planın şu: taşları değiş, oyunu sadeleştir ve acele etme.
+plan_hold|Geridəsən. Planın budur: fiqurları dəyişmə, oyunu çətinləşdir və fürsət gözlə.|You are behind. Your plan: do not trade, make it hard and wait for a chance.|Geridesin. Planın şu: taş değişme, oyunu zorlaştır ve fırsat bekle.
+plan_king|Planın budur: şahı mərkəzə gətir və piyadalara kömək et.|Your plan: bring the king to the centre and help the pawns.|Planın şu: şahı merkeze getir ve piyonlara yardım et.
 '''
 for f in 'abcdefgh':
     for r in '12345678': ROWS += f'{f}{r}|{f}{r}|{f}{r}|{f}{r}\n'
@@ -145,4 +180,23 @@ English Opening|Ağ mərkəzə yan tərəfdən nəzarət edir.|White controls th
 King's Gambit Accepted|Ağ sürətli hücum üçün piyada qurban verir.|White gives a pawn for a fast attack.|Beyaz hızlı bir hücum için piyon feda eder.
 London System|Ağ möhkəm qala qurur, filini isə qabaqcadan çıxarır.|White builds a firm wall, with the bishop outside it.|Beyaz sağlam bir duvar kurar, filini de önceden dışarı çıkarır.
 Queen's Pawn Game|Ağ mərkəzi tutur və sakit, möhkəm oyun qurur.|White takes the centre and builds a calm, solid game.|Beyaz merkezi tutar ve sakin, sağlam bir oyun kurar.
+Petrov's Defense|Qara simmetrik cavab verir və bərabərlik axtarır.|Black answers in kind and seeks equality.|Siyah simetrik cevap verir ve eşitlik arar.
+Scotch Game|Ağ mərkəzi dərhal açır və fiqurlarına yer qazanır.|White opens the centre at once and gains room for its pieces.|Beyaz merkezi hemen açar ve taşlarına yer kazanır.
+Four Knights Game|Hər iki tərəf atları çıxarır, oyun sakit və bərabərdir.|Both sides bring out the knights; the game is calm and even.|İki taraf da atlarını çıkarır, oyun sakin ve dengelidir.
+Vienna Game|Ağ əvvəl atı çıxarır, sonra f piyadası ilə hücuma hazırlaşır.|White brings out the knight first and prepares an attack with the f-pawn.|Beyaz önce atı çıkarır, sonra f piyonuyla saldırıya hazırlanır.
+Philidor Defense|Qara mərkəzi möhkəm tutur, amma yeri dardır.|Black holds the centre firmly, but has little room.|Siyah merkezi sağlam tutar ama yeri dardır.
+Pirc Defense|Qara mərkəzi verir, sonra onu uzaqdan fil ilə vurur.|Black gives up the centre and strikes it from afar with the bishop.|Siyah merkezi verir, sonra onu uzaktan filiyle vurur.
+Modern Defense|Qara fili uzun diaqonala qoyur və mərkəzi sonra dağıdır.|Black puts the bishop on the long diagonal and breaks the centre later.|Siyah fili uzun çapraza koyar ve merkezi sonra yıkar.
+Dutch Defense|Qara şah cinahında yer tutur və hücum istəyir.|Black takes room on the king's side and wants to attack.|Siyah şah kanadında yer tutar ve saldırmak ister.
+Grünfeld Defense|Qara ağa böyük mərkəz verir, sonra onu fiqurlarla dağıdır.|Black lets White have a big centre and then breaks it with pieces.|Siyah beyaza büyük bir merkez verir, sonra onu taşlarla yıkar.
+Benoni Defense|Qara vəzir cinahında piyadalarla oynayır, ağ isə mərkəzdə.|Black plays with pawns on the queen's side, White in the centre.|Siyah vezir kanadında piyonlarla, beyaz ise merkezde oynar.
+Catalan Opening|Ağ fil uzun diaqonaldan vəzir cinahına təzyiq edir.|The white bishop presses on the queen's side from the long diagonal.|Beyaz fil uzun çaprazdan vezir kanadına baskı yapar.
+Réti Opening|Ağ mərkəzə piyada ilə yox, fiqurlarla nəzarət edir.|White controls the centre with pieces, not with pawns.|Beyaz merkezi piyonla değil, taşlarla denetler.
+Alekhine Defense|Qara ağın piyadalarını irəli çəkir ki, sonra onlara hücum etsin.|Black lures the white pawns forward to attack them later.|Siyah beyazın piyonlarını öne çeker, sonra onlara saldırır.
+Queen's Indian Defense|Qara fil ilə e dörd xanasına nəzarət edir.|Black controls e4 with the bishop.|Siyah filiyle e4 karesini denetler.
+Semi-Slav Defense|Qara möhkəm üçbucaq qurur və zərbə üçün vaxt gözləyir.|Black builds a firm triangle and waits for the moment to strike.|Siyah sağlam bir üçgen kurar ve vurmak için vakit bekler.
+Indian Defense|Qara atı çıxarır və hələ planını gizli saxlayır.|Black brings out a knight and keeps its plan hidden for now.|Siyah atını çıkarır ve planını henüz gizli tutar.
+Queen's Gambit|Ağ yan piyadanı verir ki, mərkəzi alsın.|White offers a side pawn to win the centre.|Beyaz merkezi almak için yan piyonunu verir.
+King's Pawn Game|Ağ mərkəzi tutur, filə və vəzirə yol açır.|White takes the centre and opens the way for bishop and queen.|Beyaz merkezi tutar, file ve vezire yol açar.
+Zukertort Opening|Ağ atı çıxarır və mərkəz planını hələ gizlədir.|White brings out a knight and does not show yet what it plans in the centre.|Beyaz atını çıkarır ve merkez planını henüz gizler.
 '''

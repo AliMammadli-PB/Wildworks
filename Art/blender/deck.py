@@ -50,7 +50,7 @@ def f(): # hangs with the column under a high deck: a collar and four stays to t
         [bolt((x * 158 + (u * 11 if x else u * 7), y * 158 + (v * 7 if x else v * 11), 2.7), 'z', S('zinc'), 1.4, -1) for u in (-1, 1) for v in (-1, 1)]
 @piece('ColumnFoot', 1024)
 def f(): # where the column stands: its plate on a bed of mortar, four anchors, two ribs; 0 is the ground, on a deck nothing comes through
-    soft(box((0, 0, -5), (104, 104, 18), S('concrete')), 1., 2); soft(box((0, 0, 5.4), (88, 88, 3.2), S('dark')), .3); [(bolt((x * 36, y * 36, 7), 'z', S('zinc'), 3.4), rod((x * 36, y * 36, 7), (x * 36, y * 36, 14), 1.7, 'zinc', 12)) for x in (-1, 1) for y in (-1, 1)]
+    soft(box((0, 0, -5), (104, 104, 18), S('concrete')), 1., 2); soft(box((0, 0, 5.4), (88, 88, 3.2), S('dark')), .3); [(lathe((x * 36, y * 36, 7), [(0, 0), (5.6, 0), (5.6, .8), (0, .8)], S('zinc'), 'z', 28), bolt((x * 36, y * 36, 7.8), 'z', S('zinc'), 3.2, 2.6), rod((x * 36, y * 36, 7), (x * 36, y * 36, 14), 1.7, 'zinc', 12)) for x in (-1, 1) for y in (-1, 1)]
     [soft(strut((x * 26, y * 20, 7), (x * 41, y * 20, 7), [(-.8, 0), (.8, 0), (.8, 16), (-.8, 16)], S('dark')), .2) for x in (-1, 1) for y in (-1, 1)]
 def whole(o, name): # four of the quarter; the ends that meet on an axis go
     b = bmesh.new(); b.from_mesh(o.data); gone = [f for f in b.faces if any(all(abs(v.co[i]) < .0013 for v in f.verts) and abs(f.normal[i]) > .9 for i in (0, 1))]; bmesh.ops.delete(b, geom=gone, context='FACES'); b.to_mesh(o.data); b.free(); D = lambda x, y: Matrix.Diagonal((x, y, 1, 1))

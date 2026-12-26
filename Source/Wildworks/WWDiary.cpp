@@ -10,6 +10,7 @@
 #include "HAL/RunnableThread.h"
 #include "Misc/App.h"
 #include "Misc/CoreDelegates.h"
+#include "Misc/DelayedAutoRegister.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
 #include "Misc/ScopeLock.h"
@@ -409,7 +410,12 @@ FString WWDiary::Newest(int32 Most)
 
 void WWDiary::Open()
 {
-	if (DiaryKeeper || IsRunningCommandlet() || GIsEditor) return;
+	if (IsRunningCommandlet() || GIsEditor) return;
+	if (DiaryKeeper) // begun early, see below: this is the game's own module, and the engine stands
+	{
+		WWNote(TEXT("the engine stands, drawing through %s on %s"), GDynamicRHI ? GDynamicRHI->GetName() : TEXT("nothing"), *GRHIAdapterName);
+		return;
+	}
 	DiaryStart = DiarySince = FPlatformTime::Seconds();
 	IFileManager& Files = IFileManager::Get();
 	const FString Folder = FPaths::ProjectSavedDir() / TEXT("Logs");
@@ -421,6 +427,10 @@ void WWDiary::Open()
 		FString Last;
 		bDiaryCut = FFileHelper::LoadFileToString(Last, *(Folder / Old.Last()), FFileHelper::EHashOptions::None, FILEREAD_AllowWrite) && !Last.Contains(TEXT("THE END"));
 		if (bDiaryCut) DiaryBefore = Last.Right(14000);
+		TArray<FString> Told; // the launcher sees how the game's first minutes end (Watch in Tools/launcher/launcher.c); of its log only that line, the others name folders
+		if (bDiaryCut && FFileHelper::LoadFileToStringArray(Told, *(FPaths::RootDir() / TEXT("launcher.log"))))
+			for (int32 I = Told.Num() - 1; I >= 0; --I)
+				if (Told[I].Contains(TEXT("the game ended"))) { DiaryBefore += TEXT("\nthe launcher, last of all: ") + Told[I]; break; }
 	}
 	for (int32 I = 0; I < Old.Num() - 9; ++I) Files.Delete(*(Folder / Old[I]), false, true, true);
 	DiaryKeeper = new FDiaryKeeper;
@@ -455,6 +465,12 @@ void WWDiary::Open()
 #endif
 	DiaryThread = FRunnableThread::Create(DiaryKeeper, TEXT("WWDiary"), 128 * 1024, TPri_BelowNormal);
 }
+
+// The engine's own beginning, the graphics card's included, went unwritten: where the game closed before its module started, nothing was left but an empty folder. Only in the packaged game,
+// where the module is a part of the program: as a library of its own it would start a thread while Windows still loads it, and both would wait for ever.
+#if IS_MONOLITHIC
+static FDelayedAutoRegisterHelper DiaryEarly(EDelayedRegisterRunPhase::IniSystemReady, [] { WWDiary::Open(); });
+#endif
 
 FWWStep::FWWStep(const TCHAR* Name)
 {

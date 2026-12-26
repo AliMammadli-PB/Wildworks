@@ -31,16 +31,20 @@
 #include <string.h>
 #include <math.h>
 #include <wchar.h>
+#include <sys/types.h>
+#include <sys/stat.h>
 
 #define APP L"Wildworks"
 #define UNINSTALL_KEY L"Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\Wildworks"
 #define WM_DONE (WM_APP + 1)
+#define WM_GAME (WM_APP + 2)
+#define WATCH_MS 180000   // so long the launcher stays behind the game, unseen
 #define MAX_FILES 4096
 
 // ---------------------------------------------------------------- text (en, az, tr always together)
 enum { T_TAG, T_WHERE, T_NEEDS, T_DESKTOP, T_INSTALL, T_CANCEL, T_RETRY, T_CLOSE, T_PLAY, T_CONNECT, T_CHECK, T_GET,
 	T_NEW, T_NEW_SIZE, T_UPDATE, T_UPTODATE, T_OFFLINE, T_REPAIR, T_SETTINGS, T_BACK,
-	T_S_LANG, T_S_SCREEN, T_S_AFTER, T_S_VERIFY, T_S_FOLDER, T_SCREEN0, T_SCREEN1, T_SCREEN2, T_AFTER0, T_AFTER1, T_E_NET, T_E_LIST, T_E_DISK, T_E_DAMAGED, T_E_START, T_E_BUSY, T_UN_ASK, T_UN_DONE, T_UN_LEFT, T_CHANGE, T_FREE, T_E_ROOM, T_E_FOLDER, T_UN_BUSY, T_FIRST, T_FIRST_SIZE, T_RUNTIME, T_E_ADMIN, T_COUNT };
+	T_S_LANG, T_S_SCREEN, T_S_AFTER, T_S_VERIFY, T_S_FOLDER, T_SCREEN0, T_SCREEN1, T_SCREEN2, T_AFTER0, T_AFTER1, T_E_NET, T_E_LIST, T_E_DISK, T_E_DAMAGED, T_E_START, T_E_BUSY, T_UN_ASK, T_UN_DONE, T_UN_LEFT, T_CHANGE, T_FREE, T_E_ROOM, T_E_FOLDER, T_UN_BUSY, T_FIRST, T_FIRST_SIZE, T_RUNTIME, T_E_ADMIN, T_E_CLOSED, T_COUNT };
 static const WCHAR* Text[T_COUNT][3] = {
 	{ L"Co-op factory game · test build", L"Birgə oynanan fabrik oyunu · test versiyası", L"Birlikte oynanan fabrika oyunu · test sürümü" },
 	{ L"Wildworks will be installed here:", L"Wildworks bura quraşdırılacaq:", L"Wildworks buraya kurulacak:" },
@@ -90,6 +94,7 @@ static const WCHAR* Text[T_COUNT][3] = {
 	{ L"download: %s", L"yüklənəcək: %s", L"indirilecek: %s" },
 	{ L"Installing Microsoft Visual C++", L"Microsoft Visual C++ quraşdırılır", L"Microsoft Visual C++ kuruluyor" },
 	{ L"Windows did not give permission for this folder. Try again and choose Yes, or choose another folder:", L"Windows bu qovluğa icazə vermədi. Yenidən cəhd et və \"Bəli\" seç, ya da başqa qovluq seç:", L"Windows bu klasöre izin vermedi. Tekrar dene ve \"Evet\"i seç ya da başka bir klasör seç:" },
+	{ L"The game closed by itself soon after it started. Update the graphics card's driver and try again.", L"Oyun açılandan az sonra öz-özünə bağlandı. Videokartın drayverini yenilə və yenidən cəhd et.", L"Oyun açıldıktan kısa süre sonra kendiliğinden kapandı. Ekran kartı sürücüsünü güncelle ve tekrar dene." },
 };
 static int Lang;
 static const WCHAR* T(int id) { return Text[id][Lang]; }
@@ -107,6 +112,7 @@ static const char* Base = "https://playmint.tr/game/builds/windows";
 static WCHAR Dir[MAX_PATH], Self[MAX_PATH];
 static HINTERNET Net;
 static FILE* Log;
+static HANDLE Game;   // the game this launcher started, for its first minutes
 
 enum { PAGE_WELCOME, PAGE_WORK, PAGE_ERROR, PAGE_READY, PAGE_ASK };
 static HWND Wnd; static int Page, SetupMode, Silent, WantDesktop = 1, Hover = -1, Dpi = 96;
@@ -124,11 +130,18 @@ static void Say(const WCHAR* status, const WCHAR* detail)
 	wcsncpy(Detail, detail ? detail : L"", 511);
 	LeaveCriticalSection(&Lock);
 }
+static void Full(const WCHAR* rel, WCHAR out[600]) { _snwprintf(out, 599, L"%s\\%s", Dir, rel); out[599] = 0; }
 static void Note(const char* f, ...)
 {
 	if (!Log) return;
 	SYSTEMTIME t; GetLocalTime(&t); va_list a; va_start(a, f);
 	fprintf(Log, "%02d:%02d:%02d ", t.wHour, t.wMinute, t.wSecond); vfprintf(Log, f, a); fputc('\n', Log); fflush(Log); va_end(a);
+}
+static void OpenLog(void)   // the starts before this one stay in it: a game that closed at once leaves no other trace
+{
+	WCHAR p[600]; struct _stat64 s; SYSTEMTIME t; Full(L"launcher.log", p);
+	Log = _wfopen(p, !_wstat64(p, &s) && s.st_size < 200000 ? L"ab" : L"wb"); GetLocalTime(&t);
+	Note("---- %04d-%02d-%02d", t.wYear, t.wMonth, t.wDay);
 }
 static int Fail(int text, const WCHAR* about, DWORD code)
 {
@@ -141,7 +154,6 @@ static int Fail(int text, const WCHAR* about, DWORD code)
 }
 
 // ---------------------------------------------------------------- files
-static void Full(const WCHAR* rel, WCHAR out[600]) { _snwprintf(out, 599, L"%s\\%s", Dir, rel); out[599] = 0; }
 
 // launcher.ini beside the game: the launcher's own settings.
 static void Options(int save)
@@ -648,6 +660,15 @@ static int Update(void)
 	return 1;
 }
 
+// The game writes a diary of its own (Saved\Logs), but one that closes before it has begun that tells nobody why. So its first minutes are watched from here.
+static DWORD WINAPI Watch(void* unused)
+{
+	DWORD code = 0; const ULONGLONG from = GetTickCount64(); const int over = WaitForSingleObject(Game, WATCH_MS) == WAIT_OBJECT_0; (void)unused;
+	if (over) { GetExitCodeProcess(Game, &code); Note("the game ended after %lu s, code 0x%08lx", (DWORD)((GetTickCount64() - from) / 1000), code); }
+	else Note("the game has run for %d s", WATCH_MS / 1000);
+	PostMessageW(Wnd, WM_GAME, code, 0);
+	return 0;
+}
 static int StartGame(void)
 {
 	WCHAR exe[600], cmd[700]; STARTUPINFOW si = { sizeof si }; PROCESS_INFORMATION pi; Full(L"Wildworks.exe", exe);
@@ -655,7 +676,9 @@ static int StartGame(void)
 	Note("starting %ls", cmd);
 	if (_wgetenv(L"WW_NO_RUN")) return 1;
 	if (!CreateProcessW(exe, cmd, 0, 0, FALSE, 0, 0, Dir, &si, &pi)) return Fail(T_E_START, exe, GetLastError());
-	CloseHandle(pi.hThread); CloseHandle(pi.hProcess);
+	CloseHandle(pi.hThread);
+	if (Game) CloseHandle(pi.hProcess);   // a second one beside the first is not watched
+	else { Game = pi.hProcess; CloseHandle(CreateThread(0, 0, Watch, 0, 0, 0)); }
 	return 1;
 }
 
@@ -780,7 +803,7 @@ static int Install(void)
 	Full(L"WildworksLauncher.exe", exe);
 	if (!Writable() && !(AskFolder() && Writable())) return Fail(T_E_ADMIN, Dir, 0);
 	if (GetFileAttributesW(Dir) == INVALID_FILE_ATTRIBUTES) return Fail(T_E_FOLDER, Dir, 0);
-	if (!Log) { WCHAR p[600]; Full(L"launcher.log", p); Log = _wfopen(p, L"wb"); }
+	if (!Log) OpenLog();
 	if (_wcsicmp(Self, exe) && !CopyFileW(Self, exe, FALSE) && GetLastError() != ERROR_SHARING_VIOLATION) return Fail(GetLastError() == ERROR_ACCESS_DENIED ? T_E_FOLDER : T_E_DISK, Dir, 0);
 	Shortcut(CSIDL_PROGRAMS, exe, 1); Shortcut(CSIDL_DESKTOPDIRECTORY, exe, WantDesktop);
 	Register();
@@ -1027,6 +1050,7 @@ static void Press(int id)
 	{
 		if (!StartGame()) Page = PAGE_ERROR;
 		else if (OptKeep) ShowWindow(Wnd, SW_MINIMIZE);
+		else if (Game) ShowWindow(Wnd, SW_HIDE);
 		else DestroyWindow(Wnd);
 	}
 }
@@ -1087,6 +1111,15 @@ static LRESULT CALLBACK Proc(HWND w, UINT m, WPARAM wp, LPARAM lp)
 		if (Cancel || (wp == 1 && Silent)) { DestroyWindow(w); return 0; }
 		Page = !wp ? PAGE_ERROR : wp == 2 ? PAGE_ASK : PAGE_READY;
 		FlashWindow(w, TRUE);
+		return 0;
+	case WM_GAME:   // its first minutes are over, or it is
+		CloseHandle(Game); Game = 0;
+		if (wp)
+		{
+			WCHAR about[700], log[600]; Full(L"launcher.log", log); _snwprintf(about, 699, L"0x%08lX\n%s", (DWORD)wp, log); about[699] = 0;
+			Fail(T_E_CLOSED, about, 0); Opt = 0; Page = PAGE_ERROR; ShowWindow(w, SW_SHOWNORMAL); FlashWindow(w, TRUE);
+		}
+		else if (!IsWindowVisible(w)) DestroyWindow(w);
 		return 0;
 	case WM_CLOSE:
 		if (Page == PAGE_WORK) { Cancel = 1; Say(T(T_CANCEL), 0); return 0; }   // the worker answers with WM_DONE; parts stay for next time
@@ -1155,7 +1188,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE prev, PWSTR line, int show)
 	static char base[600];
 	if (_wgetenv(L"WW_UPDATE_URL")) { WideCharToMultiByte(CP_UTF8, 0, _wgetenv(L"WW_UPDATE_URL"), -1, base, 600, 0, 0); Base = base; }
 	Net = InternetOpenA("WildworksLauncher", INTERNET_OPEN_TYPE_PRECONFIG, 0, 0, 0);
-	if (!SetupMode) { WCHAR p[600]; Full(L"launcher.log", p); Log = _wfopen(p, L"wb"); Full(L"WildworksLauncher.old", p); DeleteFileW(p); }
+	if (!SetupMode) { WCHAR p[600]; OpenLog(); Full(L"WildworksLauncher.old", p); DeleteFileW(p); }
 
 	WNDCLASSW wc = { 0 }; wc.lpfnWndProc = Proc; wc.hInstance = inst; wc.lpszClassName = L"WildworksLauncher";
 	wc.hIcon = LoadIconW(inst, MAKEINTRESOURCEW(1)); wc.hCursor = LoadCursorW(0, IDC_ARROW);

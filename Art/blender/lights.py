@@ -95,16 +95,18 @@ def pressed(): # clay worked round a pipe by hand: how deep the fingers went, an
     for row, (s0, long) in enumerate(((8.2, 4.4), (16.5, 5.), (26, 5.4), (36, 5.4), (46, 5.))):
         here = float(np.interp(s0, s_, R)); hands = max(5, round(2 * pi * here / 14.5))
         for h in range(hands):
-            a0, lean, by = (h + r.uniform(-.2, .2) + row * .5) / hands * 2 * pi, r.uniform(-.55, .55), s0 + r.uniform(-2.6, 2.6)
-            for f in range(4):
-                off = (f - 1.5) * 2.25; u = ((T - a0 + pi) % (2 * pi) - pi) * round_ - off; v = S - by - (1.0 if f in (1, 2) else 0) + .0; q = u - lean * v; deep = r.uniform(.45, 1.1) * (.8 if f == 3 else 1)
-                G += -1.0 * deep * np.exp(-(q / .95) ** 4 * .7) * np.exp(-np.abs(v / (long * .55)) ** 3) + .42 * deep * np.exp(-((v - long * .62) / .9) ** 2) * np.exp(-(q / 1.2) ** 2) + .22 * np.exp(-((np.abs(q) - 1.25) / .35) ** 2) * np.exp(-np.abs(v / (long * .5)) ** 3)
+            if r.random() < .42: continue
+            size, only = r.uniform(.6, 1.35), r.integers(1, 5)
+            a0, lean, by = (h + r.uniform(-.2, .2) + row * .5) / hands * 2 * pi, r.uniform(-.9, .9), s0 + r.uniform(-4.5, 4.5)
+            for f in range(only):
+                off = (f - 1.5) * 2.25; u = ((T - a0 + pi) % (2 * pi) - pi) * round_ - off; v = S - by - (1.0 if f in (1, 2) else 0) + .0; q = u - lean * v; deep = r.uniform(.4, 1.25) * (.8 if f == 3 else 1)
+                G += -1.0 * deep * np.exp(-(q / .95) ** 4 * .7) * np.exp(-np.abs(v / (long * size * .55)) ** 3) + .42 * deep * np.exp(-((v - long * size * .62) / .9) ** 2) * np.exp(-(q / 1.2) ** 2) + .22 * np.exp(-((np.abs(q) - 1.25) / .35) ** 2) * np.exp(-np.abs(v / (long * size * .5)) ** 3)
     G = np.clip(G, -1.45, .9) * np.clip((S - 2.2) / 2.5, 0, 1); lumps = .42 * cloud(9.) + .18 * cloud(3.); deepness = .70 * G + lumps * np.clip(S / 8, 0, 1)
     made = SRC / 'made'; made.mkdir(exist_ok=True); cloudy = cloud(5.); fine = soft(r.standard_normal((H, W)).astype('f'), (2.4, 1.1), mode=('nearest', 'wrap')); fine /= fine.std(); grit = np.clip(cloud(.62) - 2.0, 0, 1); web = cloud(4.2); hair = np.clip(1 - np.abs(web + .5 * cloud(1.6)) / .035, 0, 1) * np.clip(cloud(6.) - .5, 0, 1) * .7; draw = soft(r.standard_normal((H, W)).astype('f'), (40, 1.6), mode=('nearest', 'wrap')); draw /= draw.std()
-    tone = np.clip(.5 + .22 * cloudy + .25 * G, 0, 1)[..., None]; c = np.array([.35, .27, .195], 'f') * (1 - tone) + np.array([.53, .43, .325], 'f') * tone; c = c * (1 + .035 * fine + .045 * draw)[..., None] * (1 - .62 * hair - .15 * np.clip(-G, 0, 1))[..., None] + grit[..., None] * .10
+    tone = np.clip(.5 + .24 * cloudy + .03 * G, 0, 1)[..., None]; c = np.array([.35, .27, .195], 'f') * (1 - tone) + np.array([.53, .43, .325], 'f') * tone; c = c * (1 + .035 * fine + .045 * draw)[..., None] * (1 - .62 * hair - .03 * np.clip(-G, 0, 1))[..., None] + grit[..., None] * .10
     soot = np.clip((9.5 - S + 3.2 * cloudy + 1.4 * draw) / 8., 0, 1) ** 1.2; streak = np.clip(.8 * cloud(3.1) + .6 * draw - .55, 0, 1) * np.clip((30 - S) / 20, 0, 1) * .5; dark_ = np.clip(soot + streak * (1 - soot), 0, .94)[..., None]; c = c * (1 - dark_) + np.array([.055, .052, .05], 'f') * dark_
     low = np.clip((S - 36 + 3 * cloudy) / 12, 0, 1)[..., None]; c = c * (1 - .28 * low * np.array([1., .9, 1.05], 'f'))      # damp at the foot
-    h = .62 * G + .022 * fine + .03 * draw + .16 * grit * 2 - .35 * hair; step = np.array([full / H, 1.]); gy = np.gradient(h, axis=0) / (full / H); gx = (np.roll(h, -1, 1) - np.roll(h, 1, 1)) / 2 / (2 * pi * round_ / W); N = np.dstack([-gx * .8, gy * .8, np.ones_like(h)]); N /= np.linalg.norm(N, axis=2, keepdims=True); A = np.dstack([np.clip(1 + .35 * np.minimum(G, 0) - .5 * hair, 0, 1), np.clip(.86 + .05 * soot + .04 * fine - .10 * low[..., 0], 0, 1), h * 0])
+    h = 1.0 * G + .022 * fine + .03 * draw + .16 * grit * 2 - .35 * hair; step = np.array([full / H, 1.]); gy = np.gradient(h, axis=0) / (full / H); gx = (np.roll(h, -1, 1) - np.roll(h, 1, 1)) / 2 / (2 * pi * round_ / W); N = np.dstack([-gx * .8, gy * .8, np.ones_like(h)]); N /= np.linalg.norm(N, axis=2, keepdims=True); A = np.dstack([np.clip(1 + .14 * np.minimum(G, 0) - .5 * hair, 0, 1), np.clip(.86 + .05 * soot + .04 * fine - .10 * low[..., 0], 0, 1), h * 0])
     for k, v in zip(('c', 'n', 'arm'), (c, N * .5 + .5, A)): Image.fromarray((np.clip(v, 0, 1) * 255).astype('uint8')).save(made / f'pressed_{k}.jpg', quality=93)
     return deepness, d, surface('PressedClay', *(picture(made / f'pressed_{k}.jpg', data=k != 'c') for k in ('c', 'n', 'arm')))
 @piece('FlueCollar')

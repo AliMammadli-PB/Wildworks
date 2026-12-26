@@ -119,20 +119,21 @@ def masonry_(): # the wall of laid stones. In the photograph one pale block and 
             keep(Image.fromarray((np.clip(c * (1 - k) + c * mean * .92 / low * k, 0, 1) * 255).astype('uint8')), p, 95)
         return surface('Masonry', picture(p, (1., .97, .92)), picture(SRC / f / f'{f}_nor_gl.jpg', data=True), picture(SRC / f / f'{f}_arm.jpg', data=True))
     return once('masonry', make)
-def laid(at, along, out, a, b, c, r): # one stone that is really there: a long, b deep, c high (halves), its edges broken
+def laid(at, along, out, a, b, c, r, square=.34): # one stone that is really there: a long, b deep, c high (halves), its edges broken
     S = Vector((r.uniform(0, 99), r.uniform(0, 99), 0)); w, o, cuts = Vector(along), Vector(out), [(Vector([r.gauss(0, 1) for _ in range(3)]).normalized(), r.uniform(1.0, 1.25)) for _ in range(8)]
     def f(q):
-        p = Vector([math.copysign(abs(x) ** .34, x) for x in q])
+        p = Vector([math.copysign(abs(x) ** square, x) for x in q])
         for n, d in cuts: k = p.dot(n) - d; p = p - n * k * .85 if k > 0 else p
         p *= 1 + .05 * noise.noise(q * 2.6 + S) + .025 * noise.noise(q * 7 + S); return Vector(at) + w * p.x * a + o * p.y * b + Vector((0, 0, p.z * c))
     k = r.randrange(2); o = lump(f, once(f'laid{k}', lambda: ph('rock_pitted_mossy', ((.74, .69, .585), (.87, .79, .655))[k], .8)), (16, 10), tile=1.7); b = bmesh.new(); b.from_mesh(o.data)
     for e in b.edges: e.smooth = len(e.link_faces) == 2 and e.calc_face_angle(4) < .6
     b.to_mesh(o.data); b.free(); return o
 def corners(z0, z1, courses, few, seed): # the corners are of large stones laid by turns along either side; a few more, larger than the rest, in each wall
-    r = random.Random(seed); h = (z1 - z0) / courses
+    r = random.Random(seed)
     for sx in (-1, 1):
         for sy in (-1, 1):
-            for k in range(courses): lies = (k + (sx * sy > 0)) % 2; l, d = r.uniform(21, 28), r.uniform(12, 15); hx, hy = (l, d) if lies else (d, l); laid((sx * (150.9 - hx), sy * (150.9 - hy), z0 + (k + .5) * h), (1, 0, 0), (0, 1, 0), hx, hy, h * .5 - .4, r)
+            cut = np.cumsum([0] + [r.uniform(.72, 1.35) for _ in range(courses)]); cut = z0 + cut / cut[-1] * (z1 - z0)      # courses of unequal height
+            for k in range(courses): h = cut[k + 1] - cut[k]; lies = (k + (sx * sy > 0)) % 2; l, d = r.uniform(31, 43) if lies == (sx > 0) else r.uniform(17, 25), r.uniform(12, 18); hx, hy = (l, d) if lies else (d, l); laid((sx * (150.9 - hx), sy * (150.9 - hy), (cut[k] + cut[k + 1]) / 2), (1, 0, 0), (0, 1, 0), hx, hy, h * .5 - .4, r, .2)
     for side in range(4):
         got = []; way, out = ((1, 0, 0), (0, 1, 0)) if side % 2 else ((0, 1, 0), (1, 0, 0)); s = 1 if side < 2 else -1
         while len(got) < few:

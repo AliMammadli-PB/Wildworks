@@ -146,7 +146,7 @@ for f in sorted(SRC.glob('GX_*.glb')) + sorted(CLOTH.values()):
     e, c = mesh.get_bounds().box_extent, mesh.get_bounds().origin
     u.log_warning(f'WW found {name}: {2 * e.x:.0f} x {2 * e.y:.0f} x {2 * e.z:.0f} cm, foot at {c.z - e.z:.0f}, {tris} triangles, {mesh.get_num_lods()} lods, {mesh.get_num_sections(0)} parts')
 # The timber pieces of a house: every wall is the same mesh, and three in a row looked printed. M_Timber begins the picture of the planks somewhere else on each piece, always along the grain
-# (across it the planks would no longer lie on the boards), and makes a piece up to 8 percent lighter or darker. The chance comes from where the piece stands, in whole centimetres, so it is the
+# (across it the planks would no longer lie on the boards), and makes a piece up to 14 percent lighter or darker. The chance comes from where the piece stands, in whole centimetres, so it is the
 # same in every frame and after every load. The door's leaf is left out: it swings, and with it the point that is asked. Done anew only where it is not done; a second run changes nothing.
 TIMBER, GRAIN = ('Wall', 'Window', 'DoorFrame', 'Floor', 'Base', 'Roof', 'RoofSlope', 'RoofPeak', 'RoofRidge', 'RoofBack', 'GableSlope', 'GablePeak', 'Stairs'), dict(board=(1, 0), shake=(1, 0), beam=(0, 1))
 def timber():
@@ -166,7 +166,7 @@ def timber():
         way = new('VectorParameter', -1700, 200, parameter_name='Along', default_value=u.LinearColor(1, 0, 0, 0)); way2 = new('ComponentMask', -1500, 200, r=True, g=True, b=False, a=False); wire(way, 'RGB', way2, '')
         uv = do('Add', -1100, 100, new('TextureCoordinate', -1300, 0), do('Multiply', -1300, 150, chance, way2))
         def pic(k, y): e = new('TextureSampleParameter2D', -900, y, parameter_name=k, texture=u.load_asset(kinds[k][0]), sampler_type=kinds[k][1]); wire(uv, '', e, 'UVs'); return e
-        tone = do('Add', -900, -250, do('Multiply', -1100, -250, do('Frac', -1300, -250, do('Multiply', -1500, -250, chance, const_b=7.31)), const_b=.16), const_b=.92)
+        tone = do('Add', -900, -250, do('Multiply', -1100, -250, do('Frac', -1300, -250, do('Multiply', -1500, -250, chance, const_b=7.31)), const_b=.28), const_b=.86)
         c, f, t, o = pic('BaseColorTexture', 0), new('VectorParameter', -900, 250, parameter_name='BaseColorFactor', default_value=u.LinearColor(1, 1, 1, 1)), new('Multiply', -600, 0), pic('MetallicRoughnessTexture', 850)
         wire(c, 'RGB', t, 'A'); wire(f, 'RGB', t, 'B'); pin(do('Multiply', -350, 0, t, tone), '', P.MP_BASE_COLOR); pin(pic('NormalTexture', 600), 'RGB', P.MP_NORMAL)
         r = new('Multiply', -600, 500); wire(o, 'G', r, 'A'); wire(new('ScalarParameter', -900, 450, parameter_name='RoughnessFactor', default_value=1.), '', r, 'B'); pin(r, '', P.MP_ROUGHNESS); pin(o, 'R', P.MP_AMBIENT_OCCLUSION)

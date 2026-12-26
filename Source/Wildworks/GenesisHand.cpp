@@ -63,7 +63,7 @@ struct FGXHand
 	{
 		const FRotator Now=PC->GetControlRotation();
 		const double Moved=FMath::Abs(FRotator::NormalizeAxis(Now.Yaw-Before.Yaw))+FMath::Abs(FRotator::NormalizeAxis(Now.Pitch-Before.Pitch));
-		if (const double Asked=FMath::Abs(Pushed.X)+FMath::Abs(Pushed.Y);Asked>1&&Moved>.05) PerDegree=FMath::Clamp(FMath::Lerp(PerDegree,Asked/Moved,.5),.2,200.);
+		if (const double Pushed1=FMath::Abs(Pushed.X)+FMath::Abs(Pushed.Y);Pushed1>1&&Moved>.05) PerDegree=FMath::Clamp(FMath::Lerp(PerDegree,Pushed1/Moved,.5),.2,200.);
 		Before=Now;
 		const double Yaw=FRotator::NormalizeAxis(Goal.Yaw-Now.Yaw),Pitch=FRotator::NormalizeAxis(Goal.Pitch-Now.Pitch);
 		if (FMath::Abs(Yaw)<.4&&FMath::Abs(Pitch)<.4) {Pushed=FVector2D::ZeroVector;return true;}

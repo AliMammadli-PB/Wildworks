@@ -14,6 +14,7 @@
 //   give Wood 20      hour 21      sky 2 (-1: the game's own again)      set health|food|warmth 40      put Kiln [3]  (built so many metres before him)
 //   load Kiln Wood 10           into the nearest one of that kind                     link Belt Chest Press    from the nearest one to the nearest other
 //   place 12.5 -40 3.1 [90]     set down just there, as say tells it: under the ground, in a house      in PlayerHouse 1 2 .5 [90]   the same, from the middle of the nearest one and turned with it
+//   on Belt [.5]      set down on top of the nearest one, half the way along it, looking the way it runs
 //   craft Plank 10    the hands (or the bench he stands at) make so many               era 4       did Burner [3]      what the goals count
 //   chase Stag 30     runs after the nearest one, at most so many seconds (down LeftShift before it)      slow 40    every frame takes so many ms longer; slow 0: no more
 // near knows: Tree, Log (a felled trunk: beside it, square to it), Sapling, Rock, Animal or a kind of them (Stag, Wolf, ...), what a node gives (CopperOre, Clay), what lies about (Branch, Berry),
@@ -138,6 +139,7 @@ struct FGXHand
 	// of the tree that near took him to, or he looks at: radius girth (cm, at the last cut) blows left cuts, log (cm a second: how fast the felled trunk goes; none: there is none) spin (degrees a second),
 	// weather (0 clear 1 breeze 2 rain 3 fog 4 wind), var:<console variable>, ring:<kind> (1: the ring of Alt shows it),
 	// has:<item> (in the pack) carried (all of it) made:<item> (by hand, ever) auto:<item> (by machines), unit:<kind> (built; unit:* all) links sites drops lifted trees (felled), bin:<kind>:<item> (what the nearest one of that kind holds),
+	// of the nearest one of a kind: live:<kind> tripped:<kind> (0 or 1), charge:<kind> (a battery, percent), supply:<kind> demand:<kind> stored:<kind> (of the grid it hangs on, kW),
 	// beast[:<kind>] (metres to the nearest), far:<kind> (as near looks for it), worst (ms of the longest frame since the mark) long (how many over 100 ms) fps;
 	// 0 or 1: title menu pack build ledger map note chess domino dead sleeps swims under eats modal valid lamp film lobby settings two speaks (the robot, in the analysis). study: 0 there is none, 1 the list of old games, 2 it thinks, 3 it is done; ply: the move that stands there.
 	// Words: held, toast, focus (what the crosshair is on), goal (what the next one asks for), seek (what the compass points to), said (which line he spoke last), screen (all that is written there: expect screen has naqil).
@@ -184,6 +186,16 @@ struct FGXHand
 		{
 			const FGXUnit* U=Nearest(G,Named,Me);
 			return U?Num(WWStacks::Count(U->Input,*In)+WWStacks::Count(U->Output,*In)):FString(TEXT("none"));
+		}
+		static const TSet<FString> OfUnit={TEXT("live"),TEXT("tripped"),TEXT("charge"),TEXT("supply"),TEXT("demand"),TEXT("stored")};
+		if (OfUnit.Contains(K))
+		{
+			const FGXUnit* U=Nearest(G,Named,Me);
+			if (!U) return TEXT("none");
+			if (K==TEXT("live")) return Yes(U->Live);
+			if (K==TEXT("tripped")) return Yes(U->Tripped);
+			if (K==TEXT("charge")) return Num(100*U->Fuel/FMath::Max(1.,double(UGenesisSave::Packs(U->Kind)*UGenesisSave::BatterySize)));
+			return Num(K==TEXT("supply")?U->Supply:K==TEXT("demand")?U->Demand:U->Stored);
 		}
 		if (K==TEXT("beast")||K==TEXT("far"))
 		{
@@ -423,12 +435,30 @@ struct FGXHand
 			}
 			if (Order==TEXT("did")) {G->S->Did(*Word(1),int32(Number(2,1)));G->S->Milestones.AddUnique(*Word(1));return true;}
 			// Set down at once, and again after a second and two: far from here the ground arrives a little later.
-			if (Order==TEXT("stand")||Order==TEXT("near")||Order==TEXT("place")||Order==TEXT("in"))
+			if (Order==TEXT("stand")||Order==TEXT("near")||Order==TEXT("place")||Order==TEXT("in")||Order==TEXT("on"))
 			{
 				if (Frame==1)
 				{
 					Since=0;
-					if (Order==TEXT("place")||Order==TEXT("in"))
+					if (Order==TEXT("on"))
+					{
+						const FVector Me=C->GetActorLocation(); const FName K(*Word(1)); FVector To=FVector::ZeroVector,Way=FVector::ZeroVector;
+						for (int32 I=0;I<G->S->Links.Num()&&I<G->Lines.Num();I++)
+						{
+							const auto& Path=G->Lines[I].Path;
+							if (G->S->Links[I].Kind!=K||Path.Num()<2) continue;
+							double Long=0;
+							for (int32 J=0;J+1<Path.Num();J++) Long+=FVector::Dist(Path[J],Path[J+1]);
+							double Left=Long*FMath::Clamp(Number(2,.5),0.,1.); int32 J=0;
+							for (;J+2<Path.Num()&&Left>FVector::Dist(Path[J],Path[J+1]);J++) Left-=FVector::Dist(Path[J],Path[J+1]);
+							const FVector Its1=(Path[J+1]-Path[J]).GetSafeNormal(),At1=Path[J]+Its1*Left;
+							if (Way.IsZero()||FVector::DistSquared(At1,Me)<FVector::DistSquared(To,Me)) {To=At1;Way=Its1;}
+						}
+						if (Way.IsZero()) {What+=TEXT(" ?? there is none");++Wrong;WWNote(TEXT("HAND FAILED %s"),*What);return true;}
+						Set=To+FVector(0,0,C->GetCapsuleComponent()->GetScaledCapsuleHalfHeight()+6);LookTo=FVector::ZeroVector;
+						PC->SetControlRotation(FRotator(-20,Way.Rotation().Yaw,0));
+					}
+					else if (Order==TEXT("place")||Order==TEXT("in"))
 					{
 						const FGXUnit* House=Order==TEXT("in")?Nearest(G,*Word(1),C->GetActorLocation()):nullptr;
 						if (Order==TEXT("in")&&!House) {What+=TEXT(" ?? there is none");++Wrong;WWNote(TEXT("HAND FAILED %s"),*What);return true;}

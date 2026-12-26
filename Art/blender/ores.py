@@ -17,9 +17,9 @@ def own(g): # the surface follows the lump, not the heap: a point's place in the
 def body(me, m, name='lump'):
     me.materials.append(m); u = me.uv_layers.new(name='UVMap'); me.polygons.foreach_set('use_smooth', [True] * len(me.polygons)); o = bpy.data.objects.new(name, me); sc.collection.objects.link(o); parts.append(o); return o
 def mark(o, off): tag(o, 'own', [tuple(v.co * 100 + off) for v in o.data.vertices]); return o
-def rock(dims, m, tris=2200, cuts=9, form=None, low=.72, coarse=.05, fine=.02, dent=0., turn=None, crisp=.75, melt=0., notch=0, coat=None, grit=1.):
+def rock(dims, m, tris=2200, cuts=9, form=None, low=.72, coarse=.05, fine=.02, dent=0., turn=None, crisp=.75, melt=0., notch=0, coat=None, grit=1., fineness=None):
     """A broken lump. form: planes (normal, distance of 1) it always has; cuts: more of them at random; dent: hollows like shells where a blow took a flake; turn: what moves its points afterwards; melt: made anew from cells of this size in cm, which rounds its corners as rain does; notch: square corners broken out. It stays fine: goods.bake makes the light one"""
-    grit *= .3 if melt else 1.; b = bmesh.new(); bmesh.ops.create_icosphere(b, subdivisions=7 if max(dims) > 5 else 5, radius=1); me = bpy.data.meshes.new('lump'); b.to_mesh(me); b.free(); n = len(me.vertices); D = np.empty(n * 3); me.vertices.foreach_get('co', D); D = D.reshape(-1, 3)
+    grit *= .3 if melt else 1.; b = bmesh.new(); bmesh.ops.create_icosphere(b, subdivisions=fineness or (7 if max(dims) > 5 else 5), radius=1); me = bpy.data.meshes.new('lump'); b.to_mesh(me); b.free(); n = len(me.vertices); D = np.empty(n * 3); me.vertices.foreach_get('co', D); D = D.reshape(-1, 3)
     P = [(Vector(a).normalized(), k) for a, k in (form or [])] + [(way(), rnd(low, 1.)) for _ in range(cuts)]; r = np.full(n, 1.25)
     for a, k in P: q = D @ np.array(a); r = np.minimum(r, np.where(q > .05, k / np.maximum(q, .05), 9))
     for _ in range(int(dent)): c = np.array(way()); s = rnd(.32, .6); q = np.linalg.norm(D - c, axis=1) / s; r -= np.where(q < 1, .13 * s * (1 - q * q), 0)

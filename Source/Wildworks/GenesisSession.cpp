@@ -122,6 +122,7 @@ UStaticMesh* UGenesisSession::Model(FName K)
 		auto* Mesh=LoadObject<UStaticMesh>(nullptr,*FString::Printf(TEXT("/Game/Genesis/Belts/StaticMeshes/GX_%s.GX_%s"),*K.ToString(),*K.ToString()),nullptr,LOAD_NoWarn|LOAD_Quiet);
 		if (Mesh||(K!="BeltSeg"&&K!="BeltLeg")) {Models.Add(K,Mesh);return Mesh;}
 	}
+	if (K=="Battery"||K=="BatteryS") if (auto* Mesh=Model("BatteryHBig")) {Models.Add(K,Mesh);return Mesh;} // the small blue one from before there were large machines, in an old save: the steel case of the house battery fits its place
 	// The machines and joints of rolled steel (Art/blender/works.py, the same script), as far as they have been made.
 	static const TSet<FName> Works={"Miner","Drill","Press","Smelter","Assembler","Splitter","Merger","Sorter","LiftSeg","FuelGen","CoalGen","Bio","Pump","Booster","Tank","OilRig","Beam","Switch","Server","Refinery","Windmill","Rotor","Tower","Forester","Grab","DronePort","Drone","Blades","Synth","Fusion","Battery","BatteryS","Burner","Platform","Ramp","Column"};
 	if (Works.Contains(K))

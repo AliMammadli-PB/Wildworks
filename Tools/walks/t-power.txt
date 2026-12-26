@@ -26,7 +26,13 @@ wait 1
 say
 expect +links = 1
 tap Escape
-wait 12
+wait 2
+# 164: eight asked for, six made, no battery
+expect supply:Smelter = 6
+expect demand:Smelter = 8
+wait 10
+expect tripped:Smelter = 1
+expect live:Smelter = 0
 near Smelter 1.8
 wait 1
 tap E

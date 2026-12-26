@@ -1,0 +1,67 @@
+# 169, 170 and 176: one foundation, walls where he looks, a bed that fits between them, a roof.
+# Wildworks /Game/Maps/AnimQA -genesis -gxskip -gxkit -gxnofilm -saveddirsuffix=<name> -wwlang=1 -wwmannequin -RenderOffscreen -resx=1920 -resy=1080 -gxhandfile=<this file>
+world
+wait 3
+face 0 -22
+tap B
+tap Down
+tap Two
+wait 1
+expect valid = 1
+tap LMB
+wait 2
+expect unit:Base = 1
+tap Escape
+near Base 0.2
+hold W 0.4
+wait 1
+tap B
+tap Three
+face 0 -30
+wait 1
+tap LMB
+wait 2
+# 169: a wall on the side he looks to
+expect unit:Wall = 1
+face 90 -30
+wait 1
+tap LMB
+wait 2
+expect unit:Wall = 2
+face -90 -30
+wait 1
+tap LMB
+wait 2
+expect unit:Wall = 3
+tap RMB
+wait 1
+tap Seven
+wait 1
+face 180 40
+wait 1
+tap LMB
+wait 1
+# 170: not over the open side with the sky behind it, but it says where a roof goes
+expect unit:Roof = 0
+expect toast has divara
+face 0 0
+wait 1
+tap LMB
+wait 2
+# 170: looking at a wall it is laid
+expect unit:Roof = 1
+tap RMB
+wait 1
+tap Up
+tap Eight
+wait 1
+face 0 -40
+wait 1
+say
+# 176: the bed fits into the room
+expect valid = 1
+tap LMB
+wait 2
+expect unit:Bed = 1
+tap Escape
+quit

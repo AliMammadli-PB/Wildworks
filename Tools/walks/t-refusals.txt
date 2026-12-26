@@ -1,0 +1,49 @@
+# 151, 297, 256 and 206: why a building cannot stand there is said every time, and what is missing is named.
+# Wildworks -genesis -saveddirsuffix=<name> -wwlang=1 -wwmannequin -RenderOffscreen -resx=1920 -resy=1080 -gxstart -gxnofilm -gxera=3 -gxhandfile=<this file>
+world
+wait 3
+stand 700 210 0
+face 0 -20
+tap B
+# the shelf of the machines
+tap Up 3
+tap One
+wait 1
+expect valid = 0
+tap LMB
+wait .3
+# 151: the first time
+expect toast has filiz qayasının
+await 20 toast lacks filiz qayasının
+tap LMB
+wait .3
+# 151: and the second
+expect toast has filiz qayasının
+face 0 25
+wait .5
+tap LMB
+wait .3
+# 297: nothing within reach: that is what it says, not the refusal before
+expect toast has uzaqdır
+tap Escape
+wait 1
+mark sites unit:Bench
+tap B
+tap Down 3
+tap Five
+face 0 -30
+wait 1
+tap LMB
+wait 2
+tap Escape
+say
+# 256: without wood and stone it becomes a plan, it is not refused
+expect +sites = 1
+expect +unit:Bench = 0
+face 0 -30
+wait 6
+tap LMB
+wait .3
+# 206: a click on the plan names what it still needs
+expect toast has Odun
+quit

@@ -1,0 +1,28 @@
+# 154 and 205: a belt may not run through what stands between its two ends. Chest, tank and press in one line, the tank in the middle.
+# Wildworks /Game/Maps/AnimQA -genesis -gxskip -gxkit -gxnofilm -saveddirsuffix=<name> -wwlang=1 -wwmannequin -RenderOffscreen -resx=1920 -resy=1080 -gxhandfile=<this file>
+world
+wait 3
+give Plank 50
+face 0 0
+put Chest 6
+put Tank 15
+put Press 25
+wait 2
+tap B
+tap Up 2
+tap One
+wait 1
+near Chest 1.8
+wait 1
+mark links
+tap LMB
+wait 1
+near Press 1.8
+wait 1
+tap LMB
+wait 1
+say
+# 154: refused, since the straight way goes through the tank, and it says why
+expect +links = 0
+expect toast !=
+quit

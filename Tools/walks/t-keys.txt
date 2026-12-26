@@ -1,0 +1,41 @@
+# 246, 233 and 245: Escape closes the pack and the building list, Enter opens the row of the pause, F5 saves.
+# Wildworks -genesis -saveddirsuffix=<name> -wwlang=1 -wwmannequin -RenderOffscreen -resx=1920 -resy=1080 -gxstart -gxnofilm -gxhandfile=<this file>
+world
+wait 3
+tap Tab
+wait 1
+expect pack = 1
+tap Escape
+wait 1
+# 246
+expect pack = 0
+expect menu = 0
+tap B
+wait 1
+expect build = 1
+tap Escape
+wait 1
+# 246
+expect build = 0
+expect menu = 0
+tap Escape
+wait 1
+expect menu = 1
+tap Down 4
+tap Enter
+wait 1
+# 233: the fifth row, the settings
+expect settings = 1
+tap Escape
+wait 1
+expect settings = 0
+tap Escape
+wait 1
+expect menu = 0
+mark
+tap F5
+wait 1
+# 245: it saves. That the picture stays as it was is on the list of pictures
+expect toast has Saxlanıldı
+expect worst < 250
+quit

@@ -1,0 +1,44 @@
+# 337 and 243: the first four minutes of a new game without a stop of more than a quarter of a second. Once with an empty folder of shaders, once more after it.
+# Wildworks -genesis -saveddirsuffix=<name> -wwlang=1 -wwmannequin -RenderOffscreen -resx=1920 -resy=1080 -gxstart -gxnofilm -gxhandfile=<this file>
+world
+mark
+wait 10
+# 337: standing, right behind the loading picture
+expect worst < 250
+mark
+hold W 2
+# 243: the first step
+expect worst < 250
+mark
+turn 90 0
+turn 90 0
+turn 90 0
+turn 90 0
+wait 30
+# 337: looking round
+expect worst < 250
+mark
+down W
+wait 30
+turn 80 0
+wait 30
+down LeftShift
+turn 60 0
+wait 40
+up LeftShift
+up W
+# 337: on foot
+expect worst < 250
+expect long <= 2
+expect fps > 40
+mark
+tap Tab
+wait 2
+tap Tab
+tap Escape
+wait 2
+tap Escape
+wait 2
+# 337: windows
+expect worst < 250
+quit

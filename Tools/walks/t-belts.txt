@@ -1,0 +1,169 @@
+# 284, the crash: a belt or a pipe begun at a machine and held over empty ground. If the game dies there is no HAND RESULT at all.
+# Wildworks /Game/Maps/AnimQA -genesis -gxskip -gxkit -gxnofilm -saveddirsuffix=<name> -wwlang=1 -wwmannequin -RenderOffscreen -resx=1920 -resy=1080 -gxhandfile=<this file>
+world
+wait 3
+give Plank 50
+give Copper 50
+face 0 0
+put Chest 12
+face 60 0
+put Miner 14
+face 120 0
+put Press 14
+face 180 0
+put Container 14
+face 240 0
+put Tank 14
+wait 2
+expect unit:* >= 5
+tap B
+# the shelf of the belts: two up from the first
+tap Up 2
+tap Escape
+wait 1
+
+near Chest 1.8
+wait 1
+tap B
+tap One
+wait 1
+tap LMB
+wait 1
+turn 120 -8
+wait 1
+turn 100 6
+wait 1
+turn 60 -20
+wheel 2
+wait 1
+wheel -2
+wait 1
+say
+tap Escape
+wait 1
+# 284: the game goes on after a belt from a Chest was held over empty ground
+expect build = 0
+
+near Miner 1.8
+wait 1
+tap B
+tap One
+wait 1
+tap LMB
+wait 1
+turn 120 -8
+wait 1
+turn 100 6
+wait 1
+turn 60 -20
+wheel 2
+wait 1
+wheel -2
+wait 1
+say
+tap Escape
+wait 1
+# 284: the game goes on after a belt from a Miner was held over empty ground
+expect build = 0
+
+near Press 1.8
+wait 1
+tap B
+tap One
+wait 1
+tap LMB
+wait 1
+turn 120 -8
+wait 1
+turn 100 6
+wait 1
+turn 60 -20
+wheel 2
+wait 1
+wheel -2
+wait 1
+say
+tap Escape
+wait 1
+# 284: the game goes on after a belt from a Press was held over empty ground
+expect build = 0
+
+near Container 1.8
+wait 1
+tap B
+tap One
+wait 1
+tap LMB
+wait 1
+turn 120 -8
+wait 1
+turn 100 6
+wait 1
+turn 60 -20
+wheel 2
+wait 1
+wheel -2
+wait 1
+say
+tap Escape
+wait 1
+# 284: the game goes on after a belt from a Container was held over empty ground
+expect build = 0
+
+tap B
+# the shelf of the liquids: one further
+tap Down
+tap Escape
+wait 1
+
+near Tank 1.8
+wait 1
+tap B
+tap Two
+wait 1
+tap LMB
+wait 1
+turn 120 -8
+wait 1
+turn 100 6
+wait 1
+turn 60 -20
+wheel 2
+wait 1
+wheel -2
+wait 1
+say
+tap Escape
+wait 1
+# 284: the game goes on after a pipe from a Tank was held over empty ground
+expect build = 0
+
+# 284: and with a single chest on open ground, far from the rest
+face 0 0
+put Chest 6
+tap B
+tap Up
+tap Escape
+
+near Chest 1.8
+wait 1
+tap B
+tap One
+wait 1
+tap LMB
+wait 1
+turn 120 -8
+wait 1
+turn 100 6
+wait 1
+turn 60 -20
+wheel 2
+wait 1
+wheel -2
+wait 1
+say
+tap Escape
+wait 1
+# 284: the game goes on after a belt from a Chest was held over empty ground
+expect build = 0
+quit

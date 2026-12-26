@@ -157,7 +157,7 @@ FString UGenesisSession::Whereabouts() const
 	const FVector P=C->GetActorLocation()/100;
 	const float H=Hour();
 	return FString::Printf(TEXT("at %.0f %.0f %.0f m, day %d %02d:%02d, weather %d, era %d, %d buildings, %d links, %d things about%s%s"),P.X,P.Y,P.Z,int32((S->Time/180+8)/24)+1,int32(H),int32(H*60)%60,Weather,S->Era,S->Units.Num(),S->Links.Num(),Items.Num(),
-		bChess?TEXT(", at the chess board"):C->bMenu?TEXT(", in the menu"):C->bPack?TEXT(", in the pack"):C->bBuild?TEXT(", building"):Title?TEXT(", on the title"):C->bSwim?TEXT(", swimming"):TEXT(""),FGXCoop::Get().Two()?(bGuest?TEXT(", a friend's guest"):TEXT(", with a friend")):TEXT(""));
+		bChess?TEXT(", at the chess board"):bDomino?TEXT(", at the dominoes"):C->bMenu?TEXT(", in the menu"):C->bPack?TEXT(", in the pack"):C->bBuild?TEXT(", building"):Title?TEXT(", on the title"):C->bSwim?TEXT(", swimming"):TEXT(""),FGXCoop::Get().Two()?(bGuest?TEXT(", a friend's guest"):TEXT(", with a friend")):TEXT(""));
 }
 void UGenesisSession::Jot(const FString& What) const
 {

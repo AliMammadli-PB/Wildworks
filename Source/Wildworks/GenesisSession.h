@@ -288,7 +288,7 @@ public:
 	TArray<FGXFlight> Flights; // taken, and on its way into the hand
 	void HangUp(FGXPickup& I,int32 Key);
 	void HangTick(const AActor* Shaken=nullptr);
-	bool Frozen() const {return bGetsReady||Intro>0||Title>0||Sleep>0||bFilm||bPhoto||bTracks||bShore||bReturn||DarkFor>0||bChess||!Alive();}
+	bool Frozen() const {return bGetsReady||Intro>0||Title>0||Sleep>0||bFilm||bPhoto||bTracks||bShore||bReturn||DarkFor>0||bChess||bDomino||!Alive();}
 	// GenesisFilm.cpp: the films, and lying where the opening one leaves the player
 	UPROPERTY() TObjectPtr<class UMediaPlayer> FilmPlayer;
 	UPROPERTY() TObjectPtr<class UMediaTexture> FilmPicture;
@@ -1070,6 +1070,23 @@ public:
 	void ChessMarks(struct FGXPaint& P);  // arrows and badges on the board, and the bar beside it
 	void ChessReview(AWWHUD& H,struct FGXPaint& P,const FVector2D& Mouse,int32& On);
 	void ChessBubble(struct FGXPaint& P,const FString& Who,const FString& Said); // beside the flat board
+	// GenesisDomino.cpp: the other table down there, "101" and "Telefon". At as for the chess table; bHigher: no beam is over it, its lamp hangs from the ceiling.
+	TSharedPtr<struct FGXDomino> Domino;
+	bool bDomino=false; // he sits at it
+	void DominoDress(const FGXUnit& U,FGXVisual& V,const FTransform& At,bool bHigher);
+	void DominoShow(bool bAll);
+	FString DominoSays(const FGXUnit& U) const;
+	void DominoUse(FGXUnit& U);
+	void DominoRise();
+	void DominoKeep();
+	void DominoGoes(); // what he has chosen is done on the table
+	void DominoTick(float Dt);
+	bool DominoKey(int32 Key);
+	void DominoDo(int32 Which); // a button, a tile, an end of the chain
+	void DominoDraw(AWWHUD& H);
+	void DominoFlat(AWWHUD& H,struct FGXPaint& P,const FVector2D& Mouse,int32& On);
+	void DominoMarks(AWWHUD& H,struct FGXPaint& P,const FVector2D& Mouse,int32& On);
+	void DominoStone(AWWHUD& H,struct FGXPaint& P,int32 T,const FVector2D& Mid,const FVector2D& D,double Px,double Face,const FLinearColor& Tint);
 	FVector RoomOf(FName K,FVector Where,const FQuat& R,FVector& Middle) const; // the half size of the box that has to be free for it, and the middle of that
 	const FGXUnit* PieceOf(int32 Id) const; // of what stands or is planned
 	template<class F> void EachPiece(F Do) const {for (const auto& U:S->Units) Do(U);for (const auto& P:S->Sites) Do(P.U);}

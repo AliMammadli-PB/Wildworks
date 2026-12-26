@@ -446,6 +446,11 @@ M_DustPuff, M_Flame, M_Drop, M_Undone and M_Made are made by the script from its
 - Sounds: `Tools/chess_audio.py` makes them from sines and noise. No recording.
 - The engine (`Source/Wildworks/ChessBrain.cpp`): written for this game. No code, tables or network of another program is in it. Stockfish 16 (GPL 3) was used on the developer's side only, as an opponent to measure the strength; it is not distributed.
 
+## The domino table (`Art/genesis/found/GX_Domino*`, `Icon_Domino*`, `Art/audio/real/domino_*`, 2026-12-26)
+- Models and pictures: our own, made from nothing by `Art/blender/dominoset.py`; wear and dirt from `Art/skin` as for the machines. The robot, the stool and the rope are those of the chess table.
+- Sounds: `Tools/domino_audio.py` makes them from sines and noise. No recording.
+- Rules: `docs/DOMINO.md` names its sources. Rules only; the code is written for this game.
+
 ## The analysis of a chess game, 2026-12-25
 - `Art/chess/*.tsv`: the openings, from https://github.com/lichess-org/chess-openings, CC0. The Azerbaijani names are ours (`Tools/chess/openings.py`).
 - `Art/genesis/coach/*_AZ.flac`: our own text (`Tools/chess/words.py`), spoken by the ElevenLabs library voice "Aslan - Azerbaijani Narrator" (model eleven_v4) on the owner's paid account, cut by `Tools/coach_voice.py`.

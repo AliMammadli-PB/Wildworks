@@ -29,7 +29,7 @@
 TArray<TObjectPtr<USoundBase>> WWLoadSounds(const TCHAR* Prefix, int32 Count);
 
 #define GXT(A,E,T) Tr(TEXT(A),TEXT(E),TEXT(T))
-bool UGenesisSession::IsModal() const {return bLedger||bChess||Dead>0||Faint>0||Title>0||C->bMenu||C->bPack||(C->bBuild&&Building.IsNone());}
+bool UGenesisSession::IsModal() const {return bLedger||bChess||bDomino||Dead>0||Faint>0||Title>0||C->bMenu||C->bPack||(C->bBuild&&Building.IsNone());}
 void UGenesisSession::CycleTool()
 {
 	const bool Axe=C->Inventory->CountOf("Axe")>0,Pick=C->Inventory->CountOf("Pick")>0;
@@ -602,7 +602,7 @@ void UGenesisSession::Command(int32 Key)
 	if(!bReady)return;
 	if (bFilm) return; // it has its own way out: any key, held
 	if (bOpens) return;
-	if (ChessKey(Key)) return;
+	if (ChessKey(Key)||DominoKey(Key)) return;
 	if (bLobby && Key!=20 && LobbyKey(Key)) return;
 	if (Title && !C->bMenu && Key!=20) { TitleKey(Key); return; }
 	if (bSlots && Key!=20) { SlotKey(Key); return; }
@@ -1127,6 +1127,7 @@ void UGenesisSession::Tick(float Dt)
 	if(!bFilm&&!bReturn&&DarkFor<=0)ToastTime-=Dt;
 	Voice-=Dt;TalkTick(Dt);
 	ChessTick(Dt);
+	DominoTick(Dt);
 	if(!C->bMenu||FGXCoop::Get().Two())
 	{
 		S->Time+=Dt;

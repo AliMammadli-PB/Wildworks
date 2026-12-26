@@ -169,6 +169,7 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
 	if(Title){DrawTitle(H,W,K);return;}
 	if(bLedger){DrawLedger(H,W,K);return;}
 	if(bChess){ChessDraw(H);return;}
+	if(bDomino){DominoDraw(H);return;}
 	if(C->bPack&&ChestOpen){DrawChest(H,W,K);return;}
 	if(C->bPack&&!ShowSuit){DrawCraft(H,W,K);return;}
 	// Pause, pack and construction have separate input and drawing paths.

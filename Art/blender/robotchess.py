@@ -28,7 +28,7 @@ def grained(m):
         for i, v in enumerate((a, b, c)): v is None or (setattr(n.inputs[i], 'default_value', v) if isinstance(v, (int, float)) else l(v, n.inputs[i]))
         return n.outputs[0]
     x, y, z = [do('MULTIPLY', q, 100.) for q in (lambda q: (l(new('ShaderNodeTexCoord').outputs['Object'], q.inputs[0]), q.outputs)[1])(new('ShaderNodeSeparateXYZ'))]
-    piece = do('ADD', do('MULTIPLY', do('FLOOR', do('DIVIDE', do('ADD', x, 0. if cut[0] == 6 else 42.), cut[0])), 7.13), do('MULTIPLY', do('FLOOR', do('DIVIDE', y, cut[1])), 3.71)) if cut else 0.
+    piece = do('ADD', do('MULTIPLY', do('FLOOR', do('DIVIDE', do('ADD', x, cut[2] if len(cut) > 2 else 0. if cut[0] == 6 else 42.), cut[0])), 7.13), do('MULTIPLY', do('FLOOR', do('DIVIDE', do('ADD', y, cut[3]) if len(cut) > 2 else y, cut[1])), 3.71)) if cut else 0.
     def fog(across, along, detail, off=0., bend=0.):
         n = new('ShaderNodeTexNoise'); n.noise_dimensions = '4D'; n.inputs['Scale'].default_value = 1; n.inputs['Detail'].default_value = detail; n.inputs['Distortion'].default_value = bend; c = new('ShaderNodeCombineXYZ')
         for i, (q, a) in enumerate(zip((x, y, z), 'xyz')): l(do('DIVIDE', q, along if a == way else across), c.inputs[i])

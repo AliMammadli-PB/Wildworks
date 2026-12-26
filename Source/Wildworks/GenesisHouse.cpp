@@ -48,8 +48,10 @@ namespace WWHouse
 		FVector Torch=FVector::ZeroVector;    // the one at the hatch, where no day comes under the stair
 		FVector Knob=FVector::ZeroVector;     // where a cable reaches the house from outside
 		FVector Chess=FVector::ZeroVector; // the table he plays the robot at; the robot sits with its back to the wall behind, he sits towards +X
+		FVector Domino=FVector::ZeroVector,Domino2=FVector::ZeroVector; // the domino table, the robot towards +X; and where it goes in a house of an older game that has something standing there
 	};
 	constexpr double Clear=14;        // so far the ground stays under the floor
+	FBox DominoBox() {return FBox(FVector(-25,10,-450),FVector(175,150,-200));}
 	const FPlan& Of(bool bBig)
 	{
 		static const FPlan Small=[]
@@ -73,7 +75,7 @@ namespace WWHouse
 				FBox(FVector(-178,28,0),FVector(-30,122,210)),FBox(FVector(-56,-130,290),FVector(46,20,500)),
 				FBox(FVector(-10,441,-450),FVector(240,531,-175)),FBox(FVector(180,-300,-450),FVector(310,300,-175)), // the stair of the cellar and the bare rock
 				FBox(FVector(-65,418,-450),FVector(-35,448,-175)),FBox(FVector(-65,185,-450),FVector(-35,215,-175)),FBox(FVector(-65,-145,-450),FVector(-35,-115,-175)), // its posts
-				FBox(FVector(-470,-50,-450),FVector(-210,210,-200))}; // the chess table
+				FBox(FVector(-470,-50,-450),FVector(-210,210,-200)),DominoBox()}; // the chess table, the domino table
 			// What it is furnished with: "boxes" of BigHouseThings and BigHouseCellarThings in the same file.
 			static const int16 Things[][6]={{61,172,-149,-95,0,212},{-84,-39,197,327,0,213},{326,394,82,150,0,85},{348,384,160,196,0,58},{378,390,-150,-100,-2,152},{-396,-234,-201,-152,0,95},{-237,-174,-248,-203,-1,93},
 				{-224,-56,-166,-150,49,169},{28,54,-456,-296,96,153},{34,47,-358,-324,75,125},{-398,-378,-24,70,157,198},{-396,-348,29,95,0,74},{-111,-96,340,470,156,167},{-139,-101,475,525,0,15},
@@ -90,6 +92,7 @@ namespace WWHouse
 			P.Trap=FHole{FVector(0,486,-170),150,FVector(90,400,0),-90};
 			P.Fire=FVector(-358,-427,-450);
 			P.Chess=FVector(-340,80,-450);
+			P.Domino=FVector(75,80,-450);P.Domino2=FVector(-135,-300,-450);
 			P.Lamps={FVector(100,-60,-175),FVector(-250,-316,-175),FVector(110,-316,-175)}; // the one over the chess table comes with it
 			P.Rooms1={FVector4(160,90,261,1),FVector4(-250,205,261,1.5),FVector4(-160,-314,261,1),FVector4(230,-314,261,1),FVector4(0,230,593,1.5),FVector4(0,-180,593,1.5)}; // "lamp_hooks"
 			P.Torch=FVector(-83,400,150);
@@ -268,6 +271,9 @@ void UGenesisSession::Hang(const FGXUnit& U,FGXVisual& V)
 	HouseLamp(Put("Torch",Its.Torch,false),"Hatch",.7f,true);
 	Put("BigHouseThings",FVector::ZeroVector,true);Put("BigHouseCellarThings",FVector::ZeroVector,true); // what it is furnished with
 	ChessDress(U,V,FTransform(FRotator(0,180,0),Its.Chess));
+	bool bTaken=false;
+	for (const auto& Other:S->Units) bTaken|=Other.Id!=U.Id&&WWHouse::DominoBox().ExpandBy(FVector(30,30,20)).IsInside(WWHouse::Local(U,Other.Pos));
+	DominoDress(U,V,FTransform(bTaken?Its.Domino2:Its.Domino),bTaken);
 	V.Leaves.Reset();V.Ajar.Reset();
 	for (int32 I=0;I<Its.Leaves.Num();I++)
 	{
@@ -313,6 +319,7 @@ int32 UGenesisSession::HouseDoor(const FGXUnit& U) const
 FString UGenesisSession::HouseSays(const FGXUnit& U) const
 {
 	if (const FString Table=ChessSays(U);!Table.IsEmpty()) return Table;
+	if (const FString Table=DominoSays(U);!Table.IsEmpty()) return Table;
 	const int32 Its=HouseDoor(U);
 	const bool Open=Its==0?U.Open:Its>0&&Its<HouseHatch&&((U.Doors>>Its)&1);
 	return Name(U.Kind)+(Its<0?FString():Its==HouseHatch?GX("     E   Zirzəmiyə düş","     E   Go down to the cellar","     E   Bodruma in"):Its==HouseTrap?GX("     E   Yuxarı çıx","     E   Go up","     E   Yukarı çık")
@@ -326,6 +333,7 @@ void UGenesisSession::HouseUse(FGXUnit& U)
 {
 	if (HouseGo) return;
 	if (!ChessSays(U).IsEmpty()) {ChessUse(U);return;}
+	if (!DominoSays(U).IsEmpty()) {DominoUse(U);return;}
 	const int32 Which=HouseDoor(U);
 	if (Which<0) return;
 	if (Which<HouseHatch)

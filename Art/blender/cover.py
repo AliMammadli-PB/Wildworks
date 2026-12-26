@@ -13,16 +13,17 @@ N = np
 # ---- one picture: a column for each kind of blade, its foot below
 TONES = dict( # foot, middle, tip (0..255)
     grass1=((44, 52, 20), (74, 96, 32), (112, 128, 52)), grass2=((40, 46, 18), (62, 84, 28), (92, 112, 42)), grass3=((58, 60, 26), (98, 110, 44), (140, 142, 72)), straw=((92, 78, 46), (146, 126, 78), (182, 162, 108)),
-    heath1=((52, 44, 28), (84, 92, 42), (122, 126, 66)), heath2=((54, 42, 28), (92, 84, 46), (124, 104, 66)), bloom=((62, 50, 32), (128, 80, 98), (172, 112, 138)), faded=((66, 52, 36), (124, 88, 64), (164, 126, 100)),
+    heath1=((62, 46, 30), (84, 92, 42), (122, 126, 66)), heath2=((64, 46, 30), (92, 84, 46), (124, 104, 66)), bloom=((70, 50, 34), (128, 80, 98), (172, 112, 138)), faded=((66, 52, 36), (124, 88, 64), (164, 126, 100)),
     sedge1=((92, 84, 48), (112, 112, 52), (142, 128, 66)), sedge2=((74, 74, 38), (92, 102, 44), (128, 122, 58)), rust=((94, 66, 38), (142, 98, 54), (168, 128, 78)), white=((196, 192, 176), (226, 222, 206), (238, 234, 220)),
     leaf1=((34, 48, 22), (52, 74, 32), (70, 94, 42)), leaf2=((44, 54, 26), (66, 82, 38), (94, 108, 54)), yellow=((190, 148, 22), (214, 172, 30), (226, 190, 52)), stem=((70, 52, 34), (88, 66, 42), (96, 76, 50)))
 COL = {k: i for i, k in enumerate(TONES)}
+WOODY = ('heath1', 'heath2', 'bloom', 'faded')   # heather is a shrub: down in it one sees brown wood, not a black hole
 def cover():
     def make():
         n, w = 1024, 64; t = N.linspace(1, 0, n)[:, None]; im = N.zeros((n, n, 3), 'f'); r = N.random.default_rng(3)
         for i, (a, b, c) in enumerate(TONES.values()):
             a, b, c = (N.array(q, 'f') / 255 for q in (a, b, c)); k = N.where(t < .5, a + (b - a) * t * 2, b + (c - b) * (t * 2 - 1)); vein = N.convolve(r.random(w), N.ones(5) / 5, 'same')[None, :, None]; im[:, i * w:(i + 1) * w] = k[:, None] * (.72 + .56 * vein)
-        im[-72:] *= N.concatenate([N.linspace(1, .2, 32), N.full(40, .2)])[:, None, None]   # the lowest rows: the dark inside of a bush, broad enough to stay dark in the small mips
+        for i, k in enumerate(TONES): low = .62 if k in WOODY else .2; im[-72:, i * w:(i + 1) * w] *= N.concatenate([N.linspace(1, low, 32), N.full(40, low)])[:, None, None]   # the lowest rows: the dark inside of a bush, broad enough to stay dark in the small mips
         im *= (.86 + .28 * cloud(n, .9, seed=6))[..., None]; m = surface('GroundCover', picture(save(im, 'cover_c.jpg')), None, None, k=.86); m.use_backface_culling = False; return m
     return once('cover', make)
 
@@ -39,6 +40,7 @@ class Field: # gathers triangles, then becomes one body
         for i in range(seg + 1):
             t = i / seg; k = (w * (.55 + .45 * min(1, t * 4)) * (1 - t ** 2) * .5)[:, None]; rows += [p - S * k, p + S * k] if i < seg else [p]; g = g + b / seg * (.35 + 1.3 * t); p = p + (W * N.sin(g)[:, None] + N.array((0, 0, 1.)) * N.cos(g)[:, None]) * (long / seg)[:, None]
         m = 2 * seg + 1; V = N.stack(rows, 1).reshape(-1, 3); T = [q for i in range(seg - 1) for q in ((2 * i, 2 * i + 1, 2 * i + 3), (2 * i, 2 * i + 3, 2 * i + 2))] + [(2 * seg - 2, 2 * seg - 1, 2 * seg)]; T = (N.array(T)[None] + N.arange(n)[:, None, None] * m).reshape(-1, 3)
+        T = T[:, ::-1]   # a blade that leans out shows its upper side: that is its front. The other way round it was seen from behind, its normal turned over, and the whole skirt of a bush was black
         c = N.array([COL[k] for k in tones])[r.integers(0, len(tones), n)]; u0 = (c + r.uniform(.1, .75, n)) / 16; U = N.stack([N.stack([u0 + (.008 if j % 2 else 0), u0 * 0 + min(.985, .015 + (j // 2) / seg)], 1) for j in range(m)], 1).reshape(-1, 2)
         f.add(V, T, U, N.repeat(W * .28 + N.array((0, 0, 1.)), m, 0)); return p, g, a, long
     def leaves(f, C, D, long, wide, tones, v=(.2, .9), fold=.25): # small pointed leaves: C where each is fixed, D the way it points; two triangles

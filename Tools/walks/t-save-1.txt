@@ -12,4 +12,6 @@ tap F5
 wait 2
 expect toast has Saxlanıldı
 say
+# 260: the weather, by its number: it is to be the same in the results of t-save-1 and t-save-2
+expect weather >= 0
 quit

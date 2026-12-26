@@ -1,0 +1,86 @@
+# 263, 326, 327 and 330: the big house: its floors, the hatch, the kiln on its hearth, a bed by the wall, its sign.
+# Wildworks -genesis -saveddirsuffix=<name> -wwlang=1 -wwmannequin -RenderOffscreen -resx=1920 -resy=1080 -gxstart -gxnofilm -gxera=1 -gxhandfile=<this file>
+world
+wait 3
+# far from the chests by the camp, which would pay for it
+stand 700 210 0
+give Wood 120
+give Plank 65
+give Stone 50
+give Branch 10
+give Rope 15
+give Leaf 30
+give Fiber 20
+face 0 -10
+tap B
+tap Down
+tap One
+wait 2
+expect valid = 1
+tap LMB
+wait 4
+tap Escape
+expect unit:PlayerHouse = 1
+# 327: the upper floor holds him
+in PlayerHouse -1 2 3.95 180
+wait 1
+say
+expect above > 200
+give Plank 4
+give Leaf 8
+in PlayerHouse -1.8 4.2 3.95 180
+tap B
+tap Up
+tap Eight
+turn 0 -45
+wait 1.5
+say
+# 263: a bed by the wall, on a floor that is level
+expect valid = 1
+tap LMB
+wait 2
+tap Escape
+expect unit:Bed = 1
+# 327: the hatch goes down, and the cellar holds him
+in PlayerHouse 0.2 4 0.95 117
+turn 0 -55
+wait 1
+expect screen has Zirzəmiyə düş
+tap E
+wait 4
+say
+expect above < -150
+turn -95 26
+wait 1
+expect screen has Yuxarı çıx
+tap E
+wait 4
+expect above > -50
+give Stone 12
+give Clay 5
+in PlayerHouse -1.5 -2.5 0.95 0
+tap B
+tap Seven
+turn 0 -40
+wait 1.5
+say
+# 326: he looks away from the hearth, and it still goes there
+expect valid = 1
+tap LMB
+wait 2
+tap Escape
+expect unit:Kiln = 1
+expect far:Kiln > 1.5
+expect far:Kiln < 2.6
+# 330: a hundred metres off the ring and the compass know the house
+stand 600 210 0
+down @Seek
+wait 1
+expect ring:Home = 1
+up @Seek
+wait 1
+down @Page
+wait 1.5
+expect screen has Evim
+up @Page
+quit

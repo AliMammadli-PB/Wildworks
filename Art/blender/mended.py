@@ -5,7 +5,7 @@ import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from ores import *
-import goods, ores, heaps, camping
+import goods, ores, heaps, camping, cv2
 from island import disc, n2
 pieces.clear()
 
@@ -27,7 +27,7 @@ def charcoal(g, hearth=False): # hearth: the heart of a camp fire, hot where its
 def hot_(g): # near the middle of the fire
     n = g.new('NewGeometry'); p = g.new('SeparateXYZ'); g.put(p.inputs[0], n.outputs['Position']); return g.ramp(g.mul(100., g.do('SQRT', g.add(g.mul(p.outputs[0], p.outputs[0]), g.mul(p.outputs[1], p.outputs[1])))), 19., 5.)
 def cinders(g): # fine grey ash with crumbs of coal in it, warm where a coal lies on it
-    a, b, f = g.fog(5, 6, .62), g.fog(1.1, 6, .7), g.fog(.14, 5, .72); c = g.mix(a, (.105, .100, .095), (.25, .24, .228)); c = g.mix(g.mul(g.ramp(b, .5, .75), .5), c, (.36, .35, .335)); crumb = g.do('MAXIMUM', g.mul(g.ramp(g.cells(.36, warp=.7), .34, .24), g.ramp(g.fog(1.9, 5, off=5.), .46, .58)), g.mul(g.ramp(g.cells(.95, warp=.9), .36, .28), g.ramp(g.fog(3.1, 5, off=15.), .48, .58))); c = g.mix(crumb, c, g.mix(f, (.010, .0095, .009), (.050, .047, .045))); c = g.mix(g.mul(g.sub(1, g.ramp(g.hollow(1.6), .3, .9)), .6), c, (.045, .040, .037))
+    a, b, f = g.fog(5, 6, .62), g.fog(1.1, 6, .7), g.fog(.14, 5, .72); c = g.mix(a, (.105, .100, .095), (.25, .24, .228)); c = g.mix(g.mul(g.ramp(b, .5, .75), .5), c, (.36, .35, .335)); where = g.new('NewGeometry'); at = g.new('SeparateXYZ'); g.put(at.inputs[0], where.outputs['Position']); out = g.mul(100., g.do('SQRT', g.add(g.mul(at.outputs[0], at.outputs[0]), g.mul(at.outputs[1], at.outputs[1])))); near = g.top(g.ramp(g.add(out, g.mul(g.sub(a, .5), 9.)), 19., 11.), g.mul(g.sub(1, g.ramp(g.hollow(2.4), .45, .95)), .9)); crumb = g.do('MAXIMUM', g.mul(g.ramp(g.cells(.36, warp=.7), .34, .24), g.ramp(g.fog(1.9, 5, off=5.), .46, .58)), g.mul(g.ramp(g.cells(.95, warp=.9), .36, .28), g.ramp(g.fog(3.1, 5, off=15.), .48, .58))); crumb = g.mul(crumb, g.top(near, g.ramp(g.fog(2.6, 3, off=44.), .59, .66, 0., .8))); c = g.mix(crumb, c, g.mix(f, (.010, .0095, .009), (.050, .047, .045))); c = g.mix(g.mul(g.sub(1, g.ramp(g.hollow(1.6), .3, .9)), .6), c, (.045, .040, .037))
     h = g.mul(g.sub(1, g.ramp(g.hollow(1.3), .12, .55)), g.ramp(b, .35, .6)); goods.GLOW[g.m.name] = g.mix(h, (0., 0., 0.), (.34, .030, .002)); return c, .96, 0., g.add(g.mul(f, .05), g.add(g.mul(b, .10), g.mul(crumb, .10)))
 def coal_bits(sizes, m): # broken from burnt branches: longer than wide, flat where they split along the grain, square where they snapped
     for s in sizes:
@@ -95,9 +95,9 @@ def f(): # a ledge of it with a lower shoulder, what broke off lying at its foot
 # ---- the same ore in the tub that rides on a belt: lumps of GX_IronOre's own stone
 @good('HeapIronOre', size=1024, reach=.6)
 def f():
-    random.seed(5); heaps.random.seed(5); m = stuff('iron ore', iron, 0)
-    def one(s, tris, fineness): return rock((s * rnd(.95, 1.1), s * rnd(.8, .95), s * rnd(.66, .84)), m, tris, 10, [((0, 0, 1), .66), ((0, .1, -1), .7)], .70, .035, .022, 6, None, .5, grit=.85, notch=4, fineness=fineness)
-    L = [one(12.4 * (1 - .42 * i / 28) * rnd(.9, 1.1), 92, 6) for i in range(28)]; heaps.fall(L)
+    random.seed(9); heaps.random.seed(9); m = stuff('iron ore', iron, 0); e = lambda: rnd(-.35, .35)
+    def one(s, tris, fineness): return rock((s * rnd(.95, 1.1), s * rnd(.8, .95), s * rnd(.66, .84)), m, tris, 7, [((e(), e(), 1), rnd(.60, .70)), ((e(), e(), -1), rnd(.62, .74)), ((1, e(), e()), rnd(.62, .80)), ((-1, e(), e()), rnd(.62, .80)), ((e(), 1, e()), rnd(.60, .78)), ((e(), -1, e()), rnd(.60, .78))], .66, .022, .018, 5, None, .75, grit=.8, notch=4, fineness=fineness) # broken on every side, no lump is left round
+    L = [one(13.7 * (1 - .42 * i / 31) * rnd(.9, 1.1), 83, 6) for i in range(31)]; heaps.fall(L)
     for i in range(24): o = one(rnd(1.8, 4.), 16, 4); scatter(o, (rnd(-16, 16), rnd(-14, 14), rnd(1., 7.)), (rnd(0, 6), rnd(0, 6), 0)); heaps.within(o)
 
 # ---- wheels
@@ -159,39 +159,48 @@ def goods_cloud(beta, seed): return cloud(1024, beta, seed=seed)
 def crust(): # salt that dried in the sun: coarse white grains, blisters, sand blown over it, hair cracks
     def make():
         n = 2048; a, b, f, h = (cloud(n, q, seed=s_) for q, s_ in ((1.8, 21), (1.2, 22), (.6, 23), (.25, 24))); w = cloud(n, 1.7, seed=25); gy, gx = np.gradient(w); hair = np.clip(1 - np.abs(w - .5) / (np.hypot(gx, gy) + 1e-5) / 1.6, 0, 1) * np.clip((a - .42) * 6, 0, 1); w = cloud(n, 1.5, seed=26); gy, gx = np.gradient(w); hair = np.maximum(hair, .7 * np.clip(1 - np.abs(w - .47) / (np.hypot(gx, gy) + 1e-5) / 1.2, 0, 1) * np.clip((b - .5) * 6, 0, 1))
-        sand = np.clip((a * .8 + b * .6 - .88) * 4.5, 0, 1) * (.35 + .65 * f); c = (.70 + .16 * b + .09 * f)[..., None] * np.array([1., .985, .955]); c = c * (1 - .55 * sand[..., None]) + np.array([.42, .33, .225]) * (.55 * sand[..., None]); c *= (1 - .62 * hair)[..., None]; z = b * 7 + f * 3.4 + h * 1.2 - hair * 1.4; nx, ny = np.roll(z, 1, 1) - np.roll(z, -1, 1), np.roll(z, -1, 0) - np.roll(z, 1, 0); v = np.stack([nx * 1.6, ny * 1.6, np.ones_like(z)], 2); v /= np.linalg.norm(v, axis=2, keepdims=True); return surface('SaltPan', picture(save(c, 'saltpan_c.jpg')), picture(save(v * .5 + .5, 'saltpan_n.jpg'), data=True), None, k=.72)
+        sand = np.clip((a * .8 + b * .6 - .78) * 4.5, 0, 1) * (.35 + .65 * f); c = (.70 + .16 * b + .09 * f)[..., None] * np.array([1., .985, .955]); c = c * (1 - .62 * sand[..., None]) + np.array([.42, .33, .225]) * (.62 * sand[..., None]); c *= (1 - .62 * hair)[..., None]; z = b * 7 + f * 3.4 + h * 1.2 - hair * 1.4; nx, ny = np.roll(z, 1, 1) - np.roll(z, -1, 1), np.roll(z, -1, 0) - np.roll(z, 1, 0); v = np.stack([nx * 1.6, ny * 1.6, np.ones_like(z)], 2); v /= np.linalg.norm(v, axis=2, keepdims=True); return surface('SaltPan', picture(save(c, 'saltpan_c.jpg')), picture(save(v * .5 + .5, 'saltpan_n.jpg'), data=True), None, k=.72)
     return once('SaltPan', make)
 def crystal(): return once('SaltCrystal', lambda: flat('SaltCrystal', (.62, .59, .57), .22))
 @piece('OutcropSalt')
-def f(): # the crust broke into plates with raised rims; round the edge they thin out and lie loose, in the middle the ground pushed them up against each other
-    from scipy.spatial import Voronoi
-    r = random.Random(14); top = crust(); bed = lambda x, y, t: 6.4 * (1 - t ** 2.6) - 6. * t ** 9 + 1.6 * n2(x * .03, y * .03, 2) + .7 * n2(x * .11, y * .11, 5); d = disc(bed, 138, brine(), 84, 22, 110.); P = []
-    while len(P) < 105:
-        p = (r.uniform(-175, 175), r.uniform(-175, 175)); q = math.hypot(p[0] - 6, p[1] + 4); k = 15 if q < 40 else 27
-        if all(math.hypot(p[0] - a, p[1] - b) > k for a, b in P) or r.random() < .0004: P.append(p)
-        elif r.random() < .002: P.append((r.uniform(-175, 175), 260 + len(P)))
-    bpy.context.view_layer.update(); vor = Voronoi(np.array(P + [(900 * cos(a), 900 * sin(a)) for a in (0, 1, 2, 3, 4, 5)]))
-    for i, c in enumerate(P):
-        R = vor.regions[vor.point_region[i]]; far = math.hypot(*c)
-        if -1 in R or not R or far > 141 + 9 * n2(c[0] * .05, c[1] * .05, 9): continue
-        W = [Vector((*vor.vertices[j], 0)) for j in R]; mid = Vector((*c, 0)); W.sort(key=lambda p: math.atan2(p.y - c[1], p.x - c[0])); size = sum((p - mid).length for p in W) / len(W)
-        if size > 60: continue
-        core = max(0, 1 - math.hypot(c[0] - 6, c[1] + 4) / 46); rim = max(0, (far - 92) / 45); shrink = 1 - (1.5 + 5 * rim * r.random()) / size; t = r.uniform(4.6, 6.6) * (1 - .30 * rim); lean = .52 * core * r.uniform(.6, 1.2) + .13 * rim * r.random() + .025; a = math.atan2(c[1] + 4, c[0] - 6) if core else r.uniform(0, 6.3); hz = lambda x, y: bed(x, y, min(1, math.hypot(x, y) / 138)); up = Vector((hz(c[0] - 9, c[1]) - hz(c[0] + 9, c[1]), hz(c[0], c[1] - 9) - hz(c[0], c[1] + 9), 18)).normalized(); rot = Matrix.Rotation(-lean, 3, Vector((-sin(a), cos(a), 0))) @ Vector((0, 0, 1)).rotation_difference(up).to_matrix(); at = Vector((c[0], c[1], bed(c[0], c[1], min(1, far / 138)) + t * .30 + 7.5 * core)); u0 = r.uniform(0, 5)
-        m = max(3, int(size / 7.)); L = []
-        for p, q in zip(W, W[1:] + W[:1]):
-            for j in range(m if (q - p).length > 9 else 2): k = j / (m if (q - p).length > 9 else 2); s_ = p.lerp(q, k) - mid; s_ *= shrink * (1 - .06 * (abs(2 * k - 1) ** 6)); s_ += s_.normalized() * (2.0 * n2(s_.x * .11 + u0, s_.y * .11) + 1.0 * n2(s_.x * .35, s_.y * .35 + u0)); L.append(s_)
-        lift = lambda q: (lambda h_: h_[1].z * 100 if h_[0] else -9.)(d.ray_cast(Vector((q.x, q.y, 200)) * .01, Vector((0, 0, -1)))); at.z += max(0, max(lift(w_) - w_.z for w_ in [at + rot @ (p * e) for p in L for e in (.4, .75, 1.)]) - t * .15) # no plate goes under the bed it lies on
-        n = len(L); rings = [(.55, .42, 0), (.80, .50, 0), (.91, .80, 0), (.97, .84, 0), (1.01, .50, 1), (.985, .05, 1), (1.03, -.22, 1), (.95, -.50, 1)]; V, UV = [Vector((0, 0, t * .5))], [(c[0] / 95, c[1] / 95)]
-        run_ = [0.]; [run_.append(run_[-1] + (q_ - p_).length) for p_, q_ in zip(L, L[1:])]
-        for e, z, drop in rings:
-            for jj, p in enumerate(L): q = p * e; q += Vector((n2(q.y * .22, z * 3, u0), n2(q.x * .22, z * 3, u0 + 4), 0)) * (1.1 if e > .95 else 0); q.z = t * z + .55 * n2(q.x * .09 + u0, q.y * .09) + .28 * n2(q.x * .3, q.y * .3, u0); V.append(q); UV.append((run_[jj] / 95 + u0, (t * z + c[1]) / 95) if drop else ((c[0] + q.x) / 95, (c[1] + q.y) / 95))
-        F = [(0, 1 + j, 1 + (j + 1) % n) for j in range(n)] + [(1 + g_ * n + j, 1 + (g_ + 1) * n + j, 1 + (g_ + 1) * n + (j + 1) % n, 1 + g_ * n + (j + 1) % n) for g_ in range(len(rings) - 1) for j in range(n)]; uv_ = []
-        for fc in F: # the sides go on where the top ends, on a picture of their own
-            tops, sides_ = [v for v in fc if v < 1 + 4 * n], [v for v in fc if v >= 1 + 4 * n]
-            for v in fc: j = (v - 1) % n; j_ = n if j == 0 and any((w - 1) % n == n - 1 for w in fc if w) else j; whole = run_[-1] + (L[0] - L[-1]).length; rs = whole if j_ == n else run_[j]; g_ = (v - 1) // n; uv_.append(((rs / 95 + u0), (t * rings[g_][1] + c[1]) / 95) if sides_ else UV[v])
-        o = mesh('plate', [at + rot @ q for q in V], F, top, uv_); parts.append(o); sharp(o, .75)
-    bpy.context.view_layer.update()
-    for _ in range(90): a, q = r.uniform(0, 6.3), r.gauss(1.0, .35); s = r.uniform(.9, 3.2); x, y = (6 + 34 * q * cos(a), -4 + 30 * q * sin(a)) if r.random() < .55 else (128 * cos(a) * r.uniform(.8, 1.05), 128 * sin(a) * r.uniform(.8, 1.05)); hit = d.ray_cast(Vector((x, y, 200)) * .01, Vector((0, 0, -1))); hit[0] and soften(box((x, y, hit[1].z * 100 + s * .3), (s, s * r.uniform(.7, 1), s * r.uniform(.6, 1)), crystal(), (r.uniform(-.5, .5), r.uniform(-.5, .5), a), 40), .12)
+def f(): # one crust, not plates: pans of every size between seams where it grew upwards and crumbled; it thins out into the ground in rags. In the middle the seams burst and stood slabs of it on end
+    from scipy.spatial import cKDTree
+    r = random.Random(14); rr = np.random.default_rng(14); top = crust(); R = 138; bed = lambda x, y, t: 6.4 * (1 - t ** 2.6) - 6. * t ** 9 + 1.6 * n2(x * .03, y * .03, 2) + .7 * n2(x * .11, y * .11, 5); d = disc(bed, R, brine(), 84, 22, 110.)
+    P = [] # the pans: from ten to sixty centimetres across
+    for size, tries in ((52, 60), (34, 160), (20, 260), (11, 240)):
+        for _ in range(tries):
+            p = (r.uniform(-165, 165), r.uniform(-165, 165))
+            if all(math.hypot(p[0] - a, p[1] - b_) > (size + s) * .5 for a, b_, s in P): P.append((*p, size))
+    C = np.array(P); n = 330; g = np.linspace(-150, 150, n); X, Y = np.meshgrid(g, g); F_ = lambda beta, seed, reach: (lambda c: c[np.ix_((np.arange(n) * 1024 * 300 / n / reach).astype(int) % 1024, (np.arange(n) * 1024 * 300 / n / reach).astype(int) % 1024)])(cloud(1024, beta, seed=seed)) - .5
+    a, b, c, e = F_(2., 31, 300), F_(1.6, 32, 300), F_(1.2, 33, 300), cv2.GaussianBlur(F_(.7, 34, 300), (0, 0), .9) * 1.6; wx, wy = X + 15 * b + 7 * c, Y + 15 * F_(1.6, 35, 300) + 7 * F_(1.2, 36, 300)
+    k = 8; D, I = cKDTree(C[:, :2]).query(np.c_[wx.ravel(), wy.ravel()], k=k); pw = D ** 2 - (C[I, 2] * .5) ** 2; o_ = np.argsort(pw, 1); i0 = np.take_along_axis(I, o_[:, :1], 1); p0 = np.take_along_axis(pw, o_[:, :1], 1); far = np.linalg.norm(C[I, :2] - C[i0, :2], axis=2); edge = np.where(far > 1e-6, (pw - p0) / (2 * np.maximum(far, 1e-6)), 1e9).min(1).reshape(n, n); size = C[i0[:, 0], 2].reshape(n, n); own_ = rr.random(len(C))[i0[:, 0]].reshape(n, n) # how far to the nearest seam
+    far = np.hypot(X, Y); core = np.clip(1 - np.hypot(X - 6, Y + 4) / 62, 0, 1); grow = np.clip(.62 + 1.7 * a + .7 * core, .22, 1.3) # some seams stand high, some hardly
+    wide = 3.4 + 2.4 * grow; seam = np.exp(-(np.sqrt(edge ** 2 + .5) / wide) ** 1.15); thin = np.clip(1 - edge / 1.1, 0, 1) * np.clip(c * 5 + .3, 0, 1); pan = np.clip(edge / (size * .5), 0, 1)
+    h = 2.5 + 7.2 * grow * seam * (1 + 1.1 * c + .5 * e) - 1.6 * thin * grow + (own_ - .5) * 1.5 - .7 * np.sin(np.clip(edge / 14, 0, 1) * pi) + 1.6 * c * (.35 + seam) + .8 * e * (.25 + 1.1 * seam) + 3.5 * core ** 1.3
+    gone = np.clip((far + 46 * a + 36 * b + 16 * c - 96) / 34, 0, 1.4); h = h * (1 - np.clip(gone, 0, 1)) - 3.4 * gone ** 1.5 + .5 * seam * (gone < 1); gap = np.clip((F_(1.7, 38, 300) - .25) * 9, 0, 1) * (1 - core); h -= 4.2 * gap # it runs out in rags, and here and there the sand looks through
+    base = np.array([[bed(x, y, min(1., math.hypot(x, y) / R)) for x in g] for y in g]); H = base + h; keep = h > -1.1; idx = -np.ones((n, n), int); full = keep[:-1, :-1] | keep[1:, :-1] | keep[:-1, 1:] | keep[1:, 1:]; full &= (far[:-1, :-1] < 134); V, F = [], []
+    use = np.zeros((n, n), bool); use[:-1, :-1] |= full; use[1:, :-1] |= full; use[:-1, 1:] |= full; use[1:, 1:] |= full; idx[use] = np.arange(use.sum()); jit = rr.normal(0, .16, (n, n, 2)); V = [(X[i, j] + jit[i, j, 0], Y[i, j] + jit[i, j, 1], max(H[i, j], base[i, j] - 2.5)) for i, j in zip(*np.nonzero(use))]
+    F = [(idx[i, j], idx[i, j + 1], idx[i + 1, j + 1], idx[i + 1, j]) for i, j in zip(*np.nonzero(full))]; o = mesh('crust', [Vector(v) for v in V], [tuple(int(q) for q in f_) for f_ in F], top, [(V[int(q)][0] / 95, V[int(q)][1] / 95) for f_ in F for q in f_]); parts.append(o); o.data.polygons.foreach_set('use_smooth', [True] * len(o.data.polygons))
+    bpy.context.view_layer.objects.active = o; q = o.modifiers.new('light', 'DECIMATE'); q.ratio = 25000 / (2 * len(F)); bpy.ops.object.modifier_apply(modifier='light'); bpy.context.view_layer.update()
+    down = lambda x, y: (lambda s: s[1].z * 100 if s[0] else bed(x, y, 1.))(o.ray_cast(Vector((x, y, 200)) * .01, Vector((0, 0, -1))))
+    def slab(at, s, t, rot): # a torn piece of the crust: its top white and bubbled, its broken side in coarse grains
+        m, u0 = 26, r.uniform(0, 5); cut = [(r.uniform(0, 6.28), r.uniform(.55, .95)) for _ in range(6)]; L = [min([1.15] + [q_ / max(.05, cos(2 * pi * j / m - a_)) for a_, q_ in cut if cos(2 * pi * j / m - a_) > .05]) * s * (1 + .10 * n2(j * .9, u0 * 9)) for j in range(m)]; way_ = [Vector((cos(2 * pi * j / m), sin(2 * pi * j / m), 0)) for j in range(m)]
+        rows = [(.45, .50), (.80, .52), (.96, .46), (1.02, .22), (.98, -.10), (.93, -.42), (.60, -.5)]; V = [Vector((0, 0, t * .5))]; V += [w_ * l * e_ + Vector((0, 0, t * z_ + .5 * n2(w_.x * l * e_ * .25 + u0, w_.y * l * e_ * .25) + .25 * n2(w_.x * l * e_ * .8, w_.y * l * e_ * .8, u0))) + w_ * (.8 * n2(j * .8, z_ * 4, u0) if e_ > .9 else 0) for e_, z_ in rows for j, (w_, l) in enumerate(zip(way_, L))]; V.append(Vector((0, 0, -t * .5)))
+        F = [(0, 1 + j, 1 + (j + 1) % m) for j in range(m)] + [(1 + i * m + j, 1 + (i + 1) * m + j, 1 + (i + 1) * m + (j + 1) % m, 1 + i * m + (j + 1) % m) for i in range(len(rows) - 1) for j in range(m)] + [(len(V) - 1, 1 + (len(rows) - 1) * m + (j + 1) % m, 1 + (len(rows) - 1) * m + j) for j in range(m)]
+        uv = []
+        for f_ in F:
+            side = all(1 + 2 * m <= v < 1 + 6 * m for v in f_); wrap = side and any((v - 1) % m == m - 1 for v in f_)
+            for v in f_: j = (v - 1) % m; uv.append((((j + (m if wrap and j == 0 else 0)) * s * 6.28 / m / 95 + u0, V[v].z / 95 + u0) if side else ((V[v].x + at[0]) / 95 + u0, (V[v].y + at[1]) / 95)))
+        p = mesh('slab', [Vector(at) + rot @ v for v in V], F, top, uv); parts.append(p); sharp(p, .8)
+    seams = [(X[i, j], Y[i, j]) for i, j in zip(*np.nonzero((edge < 1.2) & (core > .22)))]; r.shuffle(seams); done = []
+    for x, y in seams:
+        if len(done) > 17: break
+        q = math.hypot(x - 6, y + 4)
+        if any(math.hypot(x - u, y - v) < 13 for u, v in done): continue
+        s = r.uniform(7., 15.) * (1 - q / 130); a_ = math.atan2(y + 4, x - 6) + r.uniform(-.7, .7); lean = r.uniform(.45, 1.15); rot = Matrix.Rotation(-lean, 3, Vector((-sin(a_), cos(a_), 0))) @ Matrix.Rotation(r.uniform(0, 6.28), 3, 'Z'); slab((x, y, down(x, y) + s * .42 * sin(lean) - .8), s, r.uniform(2.6, 4.2), rot); done.append((x, y))
+    spots = [(X[i, j], Y[i, j]) for i, j in zip(*np.nonzero((edge < 4) & (gone < .7) & (grow > .55)))]; r.shuffle(spots)
+    for x, y in spots[:110]: s = min(4.2, 1.1 + r.expovariate(1.1)); rock((s * r.uniform(1, 1.4), s, s * r.uniform(.6, .9)), top, 0, 7, None, .66, .08, .05, fineness=1); p = parts[-1]; p.data.transform(Matrix.Translation(Vector((x, y, down(x, y) + s * .16)) * .01) @ Matrix.Rotation(r.uniform(0, 6.28), 4, 'Z'))
+    for _ in range(60): a_, q = r.uniform(0, 6.3), r.gauss(1.0, .35); s = r.uniform(.8, 2.4); x, y = 6 + 34 * q * cos(a_), -4 + 30 * q * sin(a_); soften(box((x, y, down(x, y) + s * .25), (s, s * r.uniform(.7, 1), s * r.uniform(.6, 1)), crystal(), (r.uniform(-.5, .5), r.uniform(-.5, .5), a_), 40), .12)
 
 # ---- a dry branch: it fell with its fork, lost most of its bark and split as it dried
 def weathered(g):

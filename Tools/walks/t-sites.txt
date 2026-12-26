@@ -1,0 +1,67 @@
+# 177, 178, 120 and 250: a miner on the clay and on the copper, a pump in the muddy hollow by the first camp, a plant beside the plan of a house.
+# Wildworks -genesis -saveddirsuffix=<name> -wwlang=1 -wwmannequin -RenderOffscreen -resx=1920 -resy=1080 -gxstart -gxnofilm -gxera=5 -gxhandfile=<this file>
+world
+wait 3
+stand 62 129
+near Clay 5
+give Stone 40
+give Copper 40
+give Cable 20
+tap B
+tap Up 3
+tap One
+wait 2
+say
+# 177
+expect valid = 1
+tap LMB
+wait 2
+expect unit:Miner = 1
+tap Escape
+stand 86 80
+near CopperOre 5
+tap B
+tap One
+wait 2
+say
+# 178
+expect valid = 1
+tap LMB
+wait 2
+expect unit:Miner = 2
+tap Escape
+give Gear 2
+give Plate 2
+# 120: the compass knows the water by the camp
+near Water 3
+tap B
+# the shelf of the liquids
+tap Down 2
+tap One
+wait 2
+say
+expect valid = 1
+tap LMB
+wait 2
+expect unit:Pump = 1
+tap Escape
+stand 700 210 0
+give Wood 5
+tap B
+tap Up 6
+tap One
+face 0 -10
+wait 1
+tap LMB
+wait 2
+tap Escape
+expect sites = 1
+near Leaf 1
+wait 1
+mark has:Leaf
+tap E
+wait 2
+# 250: E takes the plant and not the plan
+expect +has:Leaf >= 1
+expect sites = 1
+quit

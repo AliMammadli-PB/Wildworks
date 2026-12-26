@@ -6,6 +6,7 @@
 #include "DominoTable.h"
 #include "GenesisPaint.h"
 #include "WWCharacter.h"
+#include "WWDiary.h"
 #include "WWHUD.h"
 #include "WWSettings.h"
 #include "WWSound.h"
@@ -13,6 +14,7 @@
 #include "Camera/CameraActor.h"
 #include "Camera/CameraComponent.h"
 #include "CanvasItem.h"
+#include "Components/CapsuleComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/StaticMeshActor.h"
@@ -20,6 +22,8 @@
 #include "Engine/World.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/PlayerController.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
 #include "TextureResource.h"
 #define GX(A,E,T) Tr(TEXT(A),TEXT(E),TEXT(T))
 
@@ -42,6 +46,7 @@ struct FGXDomino
 	FString Kept;                     // what the save says, as it was last read or written
 	int32 Kind1=0,NextKind=0,Level1=1,NextLevel=1;
 	bool bOn=false;                   // a match lies there
+	double Took=0;bool bWhole1=false; // seconds he sat over it; it was begun in this session, so that they are all of them
 	int32 Score1[2][3][2]={};         // of each game and level: matches won, lost
 	TSharedPtr<FGXDominoMind,ESPMode::ThreadSafe> Mind;
 	float Waited=0,Least=1;           // how long it has thought, or somebody could not go on; how long it takes at the least
@@ -72,7 +77,18 @@ struct FGXDomino
 	void Forget() {if (Mind) Mind->bStop=true;Mind.Reset();Waited=0;}
 	~FGXDomino() {Forget();}
 	FSet* Of(int32 Unit) {return Sets.FindByPredicate([&](const FSet& X){return X.Unit==Unit&&X.Root.IsValid();});}
-	void Count1() {if (bOn&&Table.M.Winner>=0) Score1[Kind1][Level1][Table.M.Winner?1:0]++;} // called once, right after what ended it
+	FString Which1() const {static const TCHAR* const L[]={TEXT("weak"),TEXT("medium"),TEXT("strong")};return FString::Printf(TEXT("%s, %s robot"),Kind1?TEXT("Telefon to 365"):TEXT("101"),L[Level1]);} // for the diary
+	void Note1(const TCHAR* How) const
+	{
+		const auto& M=Table.M;
+		WWNote(TEXT("DOMINO %s: %s, player %d robot %d, %d hands, %.0f s at the table%s"),How,*Which1(),M.Score[0],M.Score[1],M.Hands,Took,bWhole1?TEXT(""):TEXT(" since the save was opened"));
+	}
+	void Count1() // called once, right after what ended it
+	{
+		if (!bOn||Table.M.Winner<0) return;
+		Score1[Kind1][Level1][Table.M.Winner?1:0]++;
+		Note1(Table.M.Winner?TEXT("the robot won"):Table.M.bStraight?TEXT("the player won with 35"):TEXT("the player won"));
+	}
 	void Tell(const FString& Said) {Told1=Said;ToldAge=0;}
 	void Read(const FString& From);
 	FString Write() const;
@@ -121,7 +137,7 @@ void FGXDomino::Read(const FString& From)
 {
 	Forget();
 	Kept=From;
-	bOn=false;LetGo();Next1=WWDomino::FPut();NextSlot=-1;ToldAge=99;
+	bOn=false;LetGo();Next1=WWDomino::FPut();NextSlot=-1;ToldAge=99;Took=0;bWhole1=false;
 	for (auto& K:Score1) for (auto& L:K) for (int32& N:L) N=0;
 	Table.Begin(WWDomino::Hundred,1);Table.Finish();
 	TArray<FString> Parts,Words;
@@ -301,6 +317,10 @@ void UGenesisSession::DominoTick(float Dt)
 	if (bDomino&&(!Mine1||!X.Eye.IsValid()||!Alive()||Title>0||C->bMenu||C->Health<X.Health1-.5f)) {DominoRise();Mine1=nullptr;} // the house is gone, or something bites: he is on his feet at once
 	if (bDomino) X.Health1=C->Health;
 	if (X.Sets.IsEmpty()) {X.Forget();return;}
+	if (bDomino&&X.Going()&&!X.bAsk) X.Took+=Dt;
+#if !UE_BUILD_SHIPPING
+	DominoPlays(Dt);
+#endif
 	const FVector Me=C->GetActorLocation();
 	const FGXDomino::FSet* By=Mine1;
 	if (!By) for (const auto& T:X.Sets) if (const FVector Off=Me-T.Root->GetComponentLocation();Off.Size2D()<900&&FMath::Abs(Off.Z)<250) By=&T; // not from the room above it
@@ -445,9 +465,11 @@ void UGenesisSession::DominoDo(int32 Which)
 	else if (Which==To101||Which==To365) {X.NextKind=Which-To101;C->Sound(C->UiMove,.35f);}
 	else if (Which==Start)
 	{
-		X.Forget();X.LetGo();X.Next1=WWDomino::FPut();X.NextSlot=-1;X.ToldAge=99;
+		if (X.bOn&&T.M.Winner<0) X.Note1(TEXT("given up"));
+		X.Forget();X.LetGo();X.Next1=WWDomino::FPut();X.NextSlot=-1;X.ToldAge=99;X.Took=0;X.bWhole1=true;
 		X.Level1=X.NextLevel;X.Kind1=X.NextKind;X.bOn=true;X.bAsk=false;
 		T.Begin(X.Kind1,FPlatformTime::Cycles64()|1);
+		WWNote(TEXT("DOMINO begins: %s"),*X.Which1());
 		C->Sound(C->UiSelect,.5f);
 		DominoKeep();
 	}
@@ -472,6 +494,70 @@ void UGenesisSession::DominoDo(int32 Which)
 		X.LetGo();
 	}
 }
+
+// ---- for a test that nobody watches (Tools/walks/domino.txt)
+bool UGenesisSession::DominoOver() const {return Domino&&Domino->bOn&&Domino->Table.M.Winner>=0&&!Domino->Table.Busy();}
+#if !UE_BUILD_SHIPPING
+// -gxshow=domino: a big house is put up on the nearest place that has room for it, and he stands in its cellar before the table. Nothing is saved from then on.
+void UGenesisSession::DominoStand()
+{
+	const FVector Here=C->GetActorLocation();
+	const float Head=30;
+	const bool bBig1=Shape("PlayerHouse")!="PlayerHouse";
+	FVector Spot=FVector::ZeroVector;
+	bool bFound=false;
+	for (int32 I=0;I<500&&!bFound&&bBig1;I++) // as HouseTest looks for one
+	{
+		Spot=Land(Here+FRotator(0,137.5f*I,0).Vector()*(1200+40.*I));
+		if (Spot.Z<-1000000||!HouseSits(Spot,Head,bBig1).IsNone()) continue;
+		FVector Mid;
+		const FVector Half=RoomOf("PlayerHouse",Spot,FRotator(0,Head,0).Quaternion(),Mid);
+		FCollisionQueryParams Q;Q.AddIgnoredActor(C);
+		bFound=!Blocked(Mid,FRotator(0,Head,0).Quaternion(),Half,Q)&&PlotAt("PlayerHouse",Spot,Head,0)<0;
+	}
+	if (!bFound) {WWNote(TEXT("DOMINO ?? there is no %s"),bBig1?TEXT("room for the house"):TEXT("model of the big house"));return;}
+	NoSave=true;
+	AddUnit("PlayerHouse",Spot,Head,0,0,true);
+	const auto* T=Domino?Domino->Of(S->Units.Last().Id):nullptr;
+	if (!T) {WWNote(TEXT("DOMINO ?? the house has no table: its models were not brought in"));return;}
+	const FTransform Its=T->Root->GetComponentTransform();
+	const float Tall=C->GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
+	const FVector To1=Its.TransformPosition(FVector(-140,0,Tall+4));
+	C->GetCharacterMovement()->StopMovementImmediately();
+	C->SetActorLocation(To1,false,nullptr,ETeleportType::TeleportPhysics);
+	if (auto* PC=C->GetController()) PC->SetControlRotation((Its.TransformPosition(FVector(0,0,WWDomino::Desk))-Its.TransformPosition(FVector(-140,0,165))).Rotation());
+	FCollisionQueryParams Q1;Q1.AddIgnoredActor(C);
+	const bool bFree=!C->GetWorld()->OverlapBlockingTestByChannel(To1,FQuat::Identity,ECC_Pawn,FCollisionShape::MakeCapsule(C->GetCapsuleComponent()->GetScaledCapsuleRadius()-1,Tall-1),Q1);
+	WWNote(TEXT("DOMINO he stands before the table, %.0f m from where he was%s"),FVector::Dist2D(To1,Here)/100,bFree?TEXT(""):TEXT(" ?? and something is in his way there"));
+}
+// -gxdominoplays: once a match has begun his tiles are played for him, by what the table offers on the screen, as a pointer would choose it. Beginning and ending are left to whoever tests.
+void UGenesisSession::DominoPlays(float Dt)
+{
+	using namespace WWFelt;
+	static const bool bPlays=FParse::Param(FCommandLine::Get(),TEXT("gxdominoplays"));
+	static float Idle1=0,Lacks1=0;
+	if (!bPlays||!bDomino) return;
+	auto& X=*Domino;
+	S->Food=S->Warmth=100; // it takes many minutes
+	const bool bNext=X.bOn&&X.Table.M.bEnded&&X.Table.M.Winner<0&&!X.Table.Busy()&&!X.bAsk;
+	if (!bNext&&(!X.Free()||X.Table.Busy()||X.Table.M.Now.MustPass())) {Idle1=0;return;}
+	if ((Idle1+=Dt)<(bNext?3.f:.5f)) return;
+	Idle1=0;
+	int32 Which=NextHand;
+	if (!bNext)
+	{
+		const auto P=WWDomino::Think(X.Table.M,0,uint64(FPlatformTime::Cycles64()));
+		if (P.None()) {Which=LSlot;while (Which<LSlot+WWDomino::Tiles-1&&X.Table.M.Now.Market[Which-LSlot]<0) Which++;}
+		else Which=X.Chosen==P.Tile?End+P.Arm:LTile+P.Tile;
+		if (X.Chosen>=0&&X.Chosen!=P.Tile) for (const auto& G:Goes(X.Table.M.Now,X.Chosen)) Which=End+G.Arm; // the tile is taken up already: it goes to one of its ends
+	}
+	if (!X.Spots.ContainsByPredicate([&](const TPair<FBox2D,int32>& One){return One.Value==Which;}))
+	{
+		if ((Lacks1+=1)<=5) WWNote(TEXT("DOMINO ?? the screen does not offer %d"),Which);
+	}
+	DominoDo(Which);
+}
+#endif
 
 // ---- a tile on the screen: Mid its middle, D towards its higher number, Px so many units to a centimetre; Face: 1 looks at him, 0 on its edge, -1 its back
 void UGenesisSession::DominoStone(AWWHUD& H,struct FGXPaint& P,int32 T,const FVector2D& Mid,const FVector2D& D,double Px,double Face,const FLinearColor& Tint)

@@ -7,6 +7,7 @@
 //   at 960 540        lay the pointer there, in a picture 1080 high                click 960 540 [RMB]       drag 400 300 700 300 [0.5]
 //   world / title     wait until the loading picture is gone and he stands in the world, or on the title
 //   var sg.ShadowQuality 1      set a console variable
+//   match 900         wait until the match of dominoes he sits at has been won, at most so many seconds (with -gxdominoplays)
 //   wheel -1          wait 5          shot name  (Saved/Hand/name.png)             say (where he stands)     quit
 // -gxhandfile=<file> takes all the orders from that file instead and plays them in one go, the way a person would: the game never stands still between them,
 // so its frames can be read in the diary (Tools/walks has such files). A file without quit at its end leaves the game running.
@@ -103,6 +104,15 @@ struct FGXHand
 		const auto* C=Cast<AWWCharacter>(PC->GetPawn());
 		if (Order==TEXT("wait")) return Clock>=Number(1,1);
 		if (Order==TEXT("say")) return true;
+		if (Order==TEXT("match"))
+		{
+			const auto* G=C?C->Genesis.Get():nullptr;
+			if (!G||!G->bDomino) {What+=TEXT(" ?? he does not sit at the table");WWNote(TEXT("HAND ?? he does not sit at the table"));return true;}
+			if (G->DominoOver()) return true;
+			if (Clock<Number(1,900)) return false;
+			What+=TEXT(" ?? it is not over");WWNote(TEXT("HAND ?? the match is not over after %.0f s"),Clock);
+			return true;
+		}
 		if (Order==TEXT("var")) // what a change of the picture costs shows in the diary's next long frame
 		{
 			if (auto* Var=IConsoleManager::Get().FindConsoleVariable(*Word(1)))

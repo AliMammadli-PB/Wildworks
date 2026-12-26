@@ -1,0 +1,51 @@
+# A whole match of 101 and one of Telefon (to 365) at the table in the cellar, fifteen to twenty-five minutes. Pictures in Saved/Hand, the matches in the diary ("DOMINO").
+# Wildworks -genesis -saveddirsuffix=<name> -wwlang=1 -wwmannequin -RenderOffscreen -resx=1920 -resy=1080 -gxstart -gxnofilm -gxshow=domino -gxdominoplays -gxhandfile=<this file>
+# -gxshow=domino puts up the big house and stands him in its cellar before the table; nothing is saved from then on. -gxdominoplays plays his tiles and goes on to the next hand;
+# what is pressed here is the rest: sitting down, the choice, the start, the other view, the next match, getting up. A line with ?? in the diary or in Saved/Hand/out.txt is a fault.
+world
+wait 14
+say
+shot domino_01_stands
+tap E
+wait 3
+shot domino_02_choice
+# 101, the medium robot
+click 814 336
+click 960 655
+wait 1
+tap Enter
+wait 5
+shot domino_03_101_begins
+wait 30
+shot domino_04_101_flat
+tap @Page
+wait 12
+shot domino_05_101_table
+wait 12
+shot domino_06_101_table
+tap @Page
+match 1500
+wait 3
+shot domino_07_101_over
+tap Enter
+wait 2
+# Telefon, the medium robot
+click 1106 336
+click 960 655
+wait 1
+shot domino_08_choice
+tap Enter
+wait 35
+shot domino_09_telefon_flat
+tap @Page
+wait 15
+shot domino_10_telefon_table
+tap @Page
+match 1500
+wait 3
+shot domino_11_telefon_over
+tap Escape
+wait 3
+say
+shot domino_12_up
+quit

@@ -1082,6 +1082,9 @@ public:
 	void DominoGoes(); // what he has chosen is done on the table
 	void DominoTick(float Dt);
 	bool DominoKey(int32 Key);
+	bool DominoOver() const; // a match lies there and has been won
+	void DominoStand(); // dev: -gxshow=domino
+	void DominoPlays(float Dt); // dev: -gxdominoplays
 	void DominoDo(int32 Which); // a button, a tile, an end of the chain
 	void DominoDraw(AWWHUD& H);
 	void DominoFlat(AWWHUD& H,struct FGXPaint& P,const FVector2D& Mouse,int32& On);

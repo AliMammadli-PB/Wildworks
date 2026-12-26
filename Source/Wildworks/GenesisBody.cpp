@@ -375,7 +375,7 @@ void UGenesisSession::BodyTest(float Dt)
 		for (const auto& Weak:Thicket) if (auto* P=Weak.Get();P&&P->GetStaticMesh()) for (int32 I=0;I<P->GetInstanceCount();I++) if (FTransform T;P->GetInstanceTransform(I,T,true)&&T.GetScale3D().GetAbsMax()>.005) Do(P->GetStaticMesh(),T);
 		for (const auto& Weak:Young) if (auto* A=Weak.Get()) Do(A->GetStaticMeshComponent()->GetStaticMesh(),A->GetActorTransform());
 	};
-	// -gxshow=thin|giant|stump|cut|sapling|pruned|clay|hurt|beasts|raft|boat|lamp|friends|deer|glass|mine stands the player before one of those, for -wwshot. -gxshowside=degrees picks the side.
+	// -gxshow=thin|giant|stump|cut|sapling|pruned|clay|hurt|beasts|raft|boat|lamp|friends|deer|glass|mine|domino stands the player before one of those, for -wwshot. -gxshowside=degrees picks the side.
 	if (!Show.IsEmpty())
 	{
 		static bool bShown=false;
@@ -424,6 +424,7 @@ void UGenesisSession::BodyTest(float Dt)
 		if (Show==TEXT("board")||Show==TEXT("tracks")||Show==TEXT("lamp2")||Show==TEXT("layer")||(Show.Len()==4&&Show.StartsWith(TEXT("end")))) {EndShow(Show);return;}
 		if (Show==TEXT("hearth")||Show==TEXT("footing")) {ColdShow(Show);return;}
 		if (Show==TEXT("truck")||Show==TEXT("cab")||Show==TEXT("rope")) {RoadShow(Show);return;}
+		if (Show==TEXT("domino")) {DominoStand();return;}
 		if (Show==TEXT("clay")) {if (ClayAt.Num()) Face(ClayAt[0]+Side*420,ClayAt[0]);return;}
 		if (Show==TEXT("sapling")||Show==TEXT("pruned"))
 		{

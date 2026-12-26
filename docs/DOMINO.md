@@ -30,3 +30,7 @@ Weak: three moves in ten at random, otherwise by rough rules with a lot of chanc
 
 ## Tests
 `Tools/domino/domino_test.cpp` (rules, layout, strength) and `Tools/domino/table_test.cpp` (tiles never lost, hands always in reach). How to compile them is said at their heads; neither needs the engine.
+
+## A test that nobody watches
+
+`Tools/walks/domino.txt` has the command line in its head. `-gxshow=domino` puts up a big house in a new game and stands the player in its cellar before the table (nothing is saved from then on). `-gxdominoplays` plays his tiles, by what the screen offers him, and goes on to the next hand; the order `match 1500` of `-gxhandfile` waits until the match is won. In the diary each match has a line at its beginning and one at its end ("DOMINO"): game, robot, points, hands, seconds at the table. The first two switches and the orders are not in the Shipping build, the diary is.

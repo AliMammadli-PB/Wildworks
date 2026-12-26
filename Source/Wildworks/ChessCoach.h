@@ -18,7 +18,7 @@ namespace WWChess
 		FMove Best;                   // what was best instead
 		std::vector<FMove> Line,After; // how it would have gone on from there, and how it goes on now
 		int Book=-1;                  // the opening it is known from (Opening), as long as it is one
-		std::string Why,For;          // what was wrong with it; what speaks for the best move
+		std::string Why,For,Does;     // what was wrong with it; what speaks for the best move; what a good one does
 	};
 	struct FReview
 	{
@@ -40,11 +40,16 @@ namespace WWChess
 	void Take(const FGame& G,FReview& Out); // the moves of a game that was played here
 	double Chances(int Score);              // of the side the score is for, out of 100
 	// Nodes: how long each position is looked at. Done counts positions, of Steps.size()+1.
-	bool Review(FReview& R,int Nodes,const std::atomic<bool>* Stop,std::atomic<int>* Done);
+	bool Review(FReview& R,int Nodes,const std::atomic<bool>* Stop,std::atomic<int>* Done,int Threads=1);
+	void Judge(FReview& R,int I,const FStudy& Was,const FStudy& Is); // one move, by what was seen before and after it
+	bool Try(FReview& R,FMove M,FMind& Mind,int Nodes,const std::atomic<bool>* Stop,FStudy& Is); // one more move at the end of R, and judges it; Is: the position that arises
 	const char* Reason(const FReview& R,int I,FMove M,const std::vector<FMove>& Line,int Score); // what speaks for M instead of move I; Score: for the mover
 
 	// What it says, as names of sentences and of their parts.
+	// A name that begins with # is not spoken: it says what the board shows from there on. "#b3": three moves of Line after the position before the move; "#a3": three of After, after it; "#.": the board as it stood.
 	typedef std::vector<std::string> FSpeech;
+	struct FScene {FBoard Board;FMove Last;bool bShown=false;};
+	FScene Scene(const FReview& R,int I,const std::string& Sign);
 	void Say(FSpeech& Out,const FBoard& B,FMove M);                  // "knight takes", "f3"
 	FSpeech Speech(const FReview& R,int I,int Me,bool bRobot);       // to move I; Me: the side that is taught; bRobot: the other one is the robot itself
 	FSpeech Greeting(const FReview& R,int Me),Farewell(const FReview& R,int Me);

@@ -23,6 +23,7 @@ struct FGXChessWork // on another thread
 	WWChess::FReview R;
 	WWChess::FStudy Found; // of a single position, for what the player tries himself
 	WWChess::FGame Game;
+	std::vector<WWChess::FMove> Own;
 	std::shared_ptr<WWChess::FMind> Head;
 };
 typedef TSharedPtr<FGXChessWork,ESPMode::ThreadSafe> FGXWork;
@@ -47,6 +48,11 @@ struct FGXCoach
 	// What it says
 	WWChess::FSpeech Says;
 	int32 Clip=0;                     // the next of them to be heard
+	WWChess::FReview Tried;           // the game with what he tries in it, when the talk is of that
+	bool bTried=false;
+	WWChess::FScene Show;             // a line that it plays on the board while it speaks
+	const WWChess::FReview& Of() const {return bTried?Tried:R;}
+	int32 OfMove() const {return bTried?int32(Tried.Steps.size())-1:At-1;}
 	float Rest1=0;                    // until then, seconds
 	bool bVoice=true,bSpeaks=false,bTour=false;
 	int32 Stage=0;                    // of the round through the game: 0 the greeting, 1 the moves, 2 the farewell
@@ -58,15 +64,9 @@ struct FGXCoach
 
 	WWChess::FBoard Board() const {WWChess::FBoard B=R.At(At);for (const auto M:Own) B.Do(M);return B;}
 	bool Ready() const {return bOn&&R.bDone;}
-	// While it tells of the better move, the board stands as it was before the bad one.
-	bool Before() const
-	{
-		if (!bSpeaks||!Own.empty()||At<1) return false;
-		for (int32 I=0;I<Clip&&I<int32(Says.size());I++) if (Says[size_t(I)].compare(0,6,"better")==0) return true;
-		return false;
-	}
-	void Quiet() {if (auto* A=Sound1.Get()) A->FadeOut(.08f,0);Sound1.Reset();bSpeaks=false;Clip=0;Rest1=0;}
-	void Drop() {if (Live) Live->bStop=true;if (Live&&!Live->bDone) Head.reset();Live.Reset();bSees=false;}
+	bool Before() const {return Show.bShown;} // while it plays a line, the board shows that instead of where he is
+	void Quiet() {if (auto* A=Sound1.Get()) A->FadeOut(.08f,0);Sound1.Reset();bSpeaks=false;Clip=0;Rest1=0;Show=WWChess::FScene();}
+	void Drop() {if (Live) Live->bStop=true;if (Live&&!Live->bDone) Head.reset();Live.Reset();bSees=false;bTried=false;}
 	void Close() {Quiet();Drop();if (Work) Work->bStop=true;Work.Reset();bOn=bList=bTour=bFind=false;Own.clear();Told1=0;}
 	~FGXCoach() {if (Work) Work->bStop=true;if (Live) Live->bStop=true;}
 };
@@ -119,7 +119,7 @@ struct FGXChess
 	bool bAgain=false;                // it was the chosen one already: let go where it stood, it is chosen no longer
 	WWChess::FMove Slides;            // on the flat board a piece is on its way
 	float SlideAge=9;
-	WWChess::FBoard Seen() const {if (Coach.bOn) return Coach.Before()?Coach.R.At(Coach.At-1):Coach.Board();auto B=Table.Game.Now;if (!Next1.None()) B.Do(Next1);return B;} // as the flat board has it
+	WWChess::FBoard Seen() const {if (Coach.bOn) return Coach.Before()?Coach.Show.Board:Coach.Board();auto B=Table.Game.Now;if (!Next1.None()) B.Do(Next1);return B;} // as the flat board has it
 	bool Free() const {if (Coach.bOn) return Coach.R.bDone&&!Coach.bList&&Pawn1.None();return bOn&&!bOver&&!bAsk&&!bGaveUp&&Pawn1.None()&&Next1.None()&&Table.Mine()&&(bFlat||!Table.Busy());} // he may move
 	void LetGo() {Chosen=Hover=Carried=-1;Pawn1=WWChess::FMove();}
 	TArray<TPair<FBox2D,int32>> Spots;

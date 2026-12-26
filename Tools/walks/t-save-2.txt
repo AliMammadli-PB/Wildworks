@@ -1,4 +1,5 @@
 # 55 and 184, the second half: "Continue" on the title, after t-save-1, with the same -saveddirsuffix.
+# keeps the save of t-save-1
 # Wildworks -genesis -saveddirsuffix=<name> -wwlang=1 -wwmannequin -RenderOffscreen -resx=1920 -resy=1080 -gxhandfile=<this file>
 title
 wait 2
@@ -12,6 +13,9 @@ expect x > 695
 expect x < 705
 expect y > 205
 expect y < 215
-# 184 and 285 need the facts yaw and pitch: "looks 40 -35" has to stand in this line
-say
+# 184 and 285: he looks where he looked when he saved
+expect yaw > 38
+expect yaw < 42
+expect pitch > -37
+expect pitch < -33
 quit

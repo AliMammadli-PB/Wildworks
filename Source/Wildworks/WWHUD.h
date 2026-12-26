@@ -4,6 +4,13 @@
 #include "GameFramework/HUD.h"
 #include "WWHUD.generated.h"
 
+/** dev: whatever is written on the screen is told here, so that a hidden test can read it (GenesisHand.cpp). */
+#if UE_BUILD_SHIPPING
+inline void WWWrote(const FString&) {}
+#else
+void WWWrote(const FString& Words);
+#endif
+
 /** Everything on screen, drawn straight to the canvas: objective, money, inventory, prompts, radio. */
 UCLASS()
 class WILDWORKS_API AWWHUD : public AHUD

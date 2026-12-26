@@ -12,8 +12,13 @@
 // To set the scene, where walking there is not what is tried:
 //   stand 12.5 -40 [90]         set down on the ground there, looking that way        near Tree [1.8]     before the nearest one, so many metres off, looking at it
 //   give Wood 20      hour 21      sky 2 (-1: the game's own again)      set health|food|warmth 40      put Kiln [3]  (built so many metres before him)
-//   load Kiln Wood 10           into the nearest one of that kind
-// near knows: Tree, Rock, Animal or a kind of them (Stag, Wolf, ...), what a node gives (CopperOre, Clay), what lies about (Branch, Berry), what is built (Chest), the beds, and all the compass shows.
+//   load Kiln Wood 10           into the nearest one of that kind                     link Belt Chest Press    from the nearest one to the nearest other
+//   place 12.5 -40 3.1 [90]     set down just there, as say tells it: under the ground, in a house      in PlayerHouse 1 2 .5 [90]   the same, from the middle of the nearest one and turned with it
+//   craft Plank 10    the hands (or the bench he stands at) make so many               era 4       did Burner [3]      what the goals count
+//   chase Stag 30     runs after the nearest one, at most so many seconds (down LeftShift before it)      slow 40    every frame takes so many ms longer; slow 0: no more
+// near knows: Tree, Log (a felled trunk: beside it, square to it), Sapling, Rock, Animal or a kind of them (Stag, Wolf, ...), what a node gives (CopperOre, Clay), what lies about (Branch, Berry),
+// what is built (Chest), the beds, and all the compass shows.
+//   read              writes down every word that stands on the screen
 // And to judge what came of it (Fact, below, has the list of what can be asked):
 //   mark [has:Wood]   from here on the frames are counted anew, and +has:Wood is what has come to it since
 //   expect +has:Wood >= 3       expect toast has qapı       expect worst < 250       await 20 beast < 12     (waits for it, twenty seconds at most)
@@ -30,7 +35,9 @@
 #include "WWResourceNode.h"
 #include "WWSettings.h"
 #include "Camera/CameraComponent.h"
+#include "Components/AudioComponent.h"
 #include "Components/CapsuleComponent.h"
+#include "Components/InstancedStaticMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Containers/Ticker.h"
 #include "Engine/Engine.h"
@@ -46,6 +53,9 @@
 #include "UnrealClient.h"
 
 #if !UE_BUILD_SHIPPING
+static TArray<FString> GXWords; // the words on the screen, in the order they were written there
+static uint64 GXWordsAt=0;      // in which frame
+bool WWYoung(const FString& Mesh); // GenesisWild.cpp
 struct FGXHand
 {
 	TArray<FString> Orders,Words; // all that were read; the words of the one in hand
@@ -60,6 +70,9 @@ struct FGXHand
 	double Worst=0,Sum=0,Last=0; int32 Frames=0,Slow=0; // the frames since the last mark
 	TMap<FString,double> Marked;
 	FVector Set=FVector::ZeroVector,LookTo=FVector::ZeroVector; // where he is set down, and what at
+	FVector Outward=FVector::ForwardVector;                      // from there to him
+	TWeakObjectPtr<AWWResourceNode> Tree;                        // the one near took him to last
+	double Drag=0;                                               // slow
 
 	static FString Folder() {return FPaths::ProjectSavedDir()/TEXT("Hand");}
 	static APlayerController* Player()
@@ -120,10 +133,13 @@ struct FGXHand
 		FFileHelper::SaveStringToFile(Line+LINE_TERMINATOR,*(Folder()/TEXT("out.txt")),FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM,&IFileManager::Get(),FILEWRITE_Append);
 	}
 	// What can be asked, by its name. Numbers: health food warmth hour day time era, x y z (metres), speed, climb (cm a second upwards), above (cm from his feet down to the ground),
+	// yaw pitch (where he looks), across (metres from what near took him to: below 0 he has come through it), pruned (young trees cut) bent (how many lean away just now), ride (1: a belt carries him), voices (that speak at once),
+	// of the tree that near took him to, or he looks at: radius girth (cm, at the last cut) blows left cuts, log (cm a second: how fast the felled trunk goes; none: there is none) spin (degrees a second),
+	// weather (0 clear 1 breeze 2 rain 3 fog 4 wind), var:<console variable>, ring:<kind> (1: the ring of Alt shows it),
 	// has:<item> (in the pack) carried (all of it) made:<item> (by hand, ever) auto:<item> (by machines), unit:<kind> (built; unit:* all) links sites drops lifted trees (felled), bin:<kind>:<item> (what the nearest one of that kind holds),
 	// beast[:<kind>] (metres to the nearest), far:<kind> (as near looks for it), worst (ms of the longest frame since the mark) long (how many over 100 ms) fps;
 	// 0 or 1: title menu pack build ledger map note chess domino dead sleeps swims under eats modal valid lamp film lobby settings two.
-	// Words: held, toast, hint, focus (what the crosshair is on), goal (what the next one asks for).
+	// Words: held, toast, focus (what the crosshair is on), goal (what the next one asks for), seek (what the compass points to), said (which line he spoke last), screen (all that is written there: expect screen has naqil).
 	FString Fact(const AWWCharacter* C,const FString& Asks) const
 	{
 		const UGenesisSession* G=C?C->Genesis.Get():nullptr;
@@ -202,7 +218,44 @@ struct FGXHand
 		if (K==TEXT("goal")) {const auto* Next1=G->NextGoal();return Next1?Next1->Item.ToString():FString(TEXT("none"));}
 		if (K==TEXT("held")) return G->S->Held.ToString();
 		if (K==TEXT("toast")) return G->ToastTime>0?G->Toast:FString();
-		if (K==TEXT("hint")) return G->Hint;
+		if (K==TEXT("yaw")) return Num(FRotator::NormalizeAxis(C->GetControlRotation().Yaw));
+		if (K==TEXT("pitch")) return Num(FRotator::NormalizeAxis(C->GetControlRotation().Pitch));
+		if (K==TEXT("across")) return Num((Me-LookTo)|Outward/100);
+		if (K==TEXT("pruned")) return Num(G->S->Pruned.Num());
+		if (K==TEXT("bent")) {int32 N=0;for (const auto& X:G->Bends) N+=X.At.Size()>10?1:0;return Num(N);}
+		if (K==TEXT("ride")) {const auto* Under=C->GetMovementBase();return Yes(Under&&Under->ComponentHasTag("Belt"));}
+		if (K==TEXT("weather")) return Num(G->Weather<0?G->ClearFor>0?0:G->Spell()%5:G->Weather);
+		if (K==TEXT("ring")) return Yes(G->SeekRing.Contains(Named));
+		if (K==TEXT("seek")) return G->S->Seek.ToString();
+		if (K==TEXT("screen")) return FString::Join(Screen(),TEXT(" "));
+		if (K==TEXT("said")) return UGenesisSession::SelfLines().IsValidIndex(G->SelfLine)?FString(UGenesisSession::SelfLines()[G->SelfLine].Id):FString(TEXT("none"));
+		if (K==TEXT("voices"))
+		{
+			int32 N=0;
+			for (const UAudioComponent* One:{G->SelfVoice.Get(),G->NoteVoice.Get(),G->Radio.Get(),G->FilmVoice.Get(),G->RestVoice.Get()}) N+=One&&One->IsPlaying()?1:0;
+			for (const auto& One:G->Voices) N+=One&&One->IsPlaying()?1:0;
+			return Num(N);
+		}
+		if (K==TEXT("var")) {const auto* Var=IConsoleManager::Get().FindConsoleVariable(*Of);return Var?Var->GetString():FString(TEXT("none"));}
+		static const TSet<FString> OfTree={TEXT("radius"),TEXT("girth"),TEXT("blows"),TEXT("left"),TEXT("cuts"),TEXT("log"),TEXT("spin")};
+		if (OfTree.Contains(K))
+		{
+			const auto* T=Tree.IsValid()?Tree.Get():Cast<AWWResourceNode>(G->Focus.Get());
+			if (!T) return TEXT("none");
+			if (K==TEXT("radius")) return Num(T->TrunkRadius*T->GetActorScale3D().X);
+			if (K==TEXT("girth")) return Num(T->LastWide());
+			if (K==TEXT("left")) return Num(T->HitsRemaining());
+			if (K==TEXT("cuts")) return Num(T->CutCount());
+			if (K==TEXT("blows"))
+			{
+				TArray<FVector> Places; TArray<int32> Each; int32 N=0;
+				T->Wounds(Places,Each);
+				for (int32 One:Each) N+=One;
+				return Num(N);
+			}
+			auto* Falls=const_cast<UCapsuleComponent*>(T->Fallen()); // it does not say its speed to a const
+			return !Falls?FString(TEXT("none")):Num(K==TEXT("log")?Falls->GetPhysicsLinearVelocity().Size():Falls->GetPhysicsAngularVelocityInDegrees().Size());
+		}
 		if (K==TEXT("focus"))
 		{
 			if (G->Items.IsValidIndex(G->Pickup)) return G->Items[G->Pickup].Kind.ToString();
@@ -212,23 +265,45 @@ struct FGXHand
 		}
 		return TEXT("?");
 	}
+	static TArray<FString> Screen() {return GXWordsAt+3<GFrameCounter?TArray<FString>():GXWords;}
 	static const FGXUnit* Nearest(const UGenesisSession* G,FName Kind,const FVector& Me)
 	{
 		const FGXUnit* One=nullptr;
 		for (const auto& U:G->S->Units) if (U.Kind==Kind&&(!One||FVector::DistSquared(U.Pos,Me)<FVector::DistSquared(One->Pos,Me))) One=&U;
 		return One;
 	}
-	// The nearest thing of that name: where a man would look at it, and how far its body reaches from there, cm.
-	static bool Find(const UGenesisSession* G,const FString& What,const FVector& Me,FVector& At,double& Room)
+	// The nearest thing of that name: where a man would look at it, and how far its body reaches from there, cm. Its: the tree, where it is one; Along: how a felled trunk lies.
+	static bool Find(const UGenesisSession* G,const FString& What,const FVector& Me,FVector& At,double& Room,AWWResourceNode** Its=nullptr,FVector* Along=nullptr)
 	{
 		double Off=1e18; const FName K(*What);
-		auto Take=[&](const FVector& P,double Wide){if (const double D=FVector::DistSquared2D(P,Me);D<Off) {Off=D;At=P;Room=Wide;}};
+		auto Take=[&](const FVector& P,double Wide){if (const double D=FVector::DistSquared2D(P,Me);D<Off) {Off=D;At=P;Room=Wide;return true;}return false;};
+		if (What==TEXT("Log"))
+		{
+			for (TActorIterator<AWWResourceNode> A(G->C->GetWorld());A;++A)
+				if (const UCapsuleComponent* Falls=A->Fallen()) if (Take(Falls->GetComponentLocation(),Falls->GetScaledCapsuleRadius()))
+				{
+					if (Its) *Its=*A;
+					if (Along) *Along=Falls->GetUpVector();
+				}
+			return Off<1e18;
+		}
+		if (What==TEXT("Sapling"))
+		{
+			const auto One=[&](const UStaticMesh* M,const FTransform& T)
+			{
+				if (!M||!WWYoung(M->GetPathName())||T.GetScale3D().GetAbsMax()<.005) return;
+				if (const double High=M->GetBounds().BoxExtent.Z*2*T.GetScale3D().Z;High>130) Take(T.GetLocation()+FVector(0,0,100),10);
+			};
+			for (const auto& Weak:G->Thicket) if (const auto* P=Weak.Get()) for (int32 I=0;I<P->GetInstanceCount();I++) if (FTransform T;P->GetInstanceTransform(I,T,true)) One(P->GetStaticMesh(),T);
+			for (const auto& Weak:G->Young) if (const auto* A=Weak.Get()) One(A->GetStaticMeshComponent()->GetStaticMesh(),A->GetActorTransform());
+			return Off<1e18;
+		}
 		const bool bTree=What==TEXT("Tree"),bRock=What==TEXT("Rock"),bAnimal=What==TEXT("Animal");
 		for (TActorIterator<AWWResourceNode> A(G->C->GetWorld());A;++A)
 			if (!A->bSpent&&(bTree?A->RequiredTool==EWWTool::Axe&&A->TrunkRadius>0:bRock?A->RequiredTool==EWWTool::Pickaxe:A->TrunkRadius<=0&&A->Item==K))
 			{
 				const FBoxSphereBounds B=A->Mesh->Bounds;
-				if (bTree) Take(A->GetActorLocation()+FVector(0,0,115),A->TrunkRadius*A->GetActorScale3D().X);
+				if (bTree) {if (Take(A->GetActorLocation()+FVector(0,0,115),A->TrunkRadius*A->GetActorScale3D().X)&&Its) *Its=*A;}
 				else Take(FVector(B.Origin.X,B.Origin.Y,B.Origin.Z),FMath::Min(B.BoxExtent.X,B.BoxExtent.Y));
 			}
 		for (TActorIterator<AWWAnimal> A(G->C->GetWorld());A;++A)
@@ -265,8 +340,9 @@ struct FGXHand
 	}
 	void SetDown(APlayerController* PC,AWWCharacter* C,const UGenesisSession* G)
 	{
-		const double Down=G->Land(Set).Z; // far below any map where there is no ground yet
 		C->GetCharacterMovement()->StopMovementImmediately();
+		if (Set.Z!=0) {C->SetActorLocation(Set,false,nullptr,ETeleportType::TeleportPhysics);return;} // place, in
+		const double Down=G->Land(Set).Z; // far below any map where there is no ground yet
 		C->SetActorLocation(FVector(Set.X,Set.Y,Down<-15000?C->GetActorLocation().Z+500:Down+C->GetCapsuleComponent()->GetScaledCapsuleHalfHeight()+4),false,nullptr,ETeleportType::TeleportPhysics);
 		if (!LookTo.IsZero()) PC->SetControlRotation((LookTo-C->Camera->GetComponentLocation()).Rotation());
 	}
@@ -316,19 +392,56 @@ struct FGXHand
 				if (!U||!WWStacks::Add(U->Input,*Word(2),int32(Number(3,1)))) What+=TEXT(" ?? no");
 				return true;
 			}
+			if (Order==TEXT("link"))
+			{
+				const FGXUnit *From=Nearest(G,*Word(2),C->GetActorLocation()),*To=Nearest(G,*Word(3),C->GetActorLocation());
+				if (From&&To&&From!=To) G->AddLink(From->Id,To->Id,*Word(1));
+				else What+=TEXT(" ?? there are not both");
+				return true;
+			}
+			if (Order==TEXT("craft"))
+			{
+				const auto* D=G->S->Def(*Word(1));
+				if (Frame==1) Best=0;
+				if (!D||Best>=Number(2,1)) {if (!D) What+=TEXT(" ?? no such thing");return true;}
+				if (G->Action>0) return false;
+				if (!G->CanMake(*D)) {What+=TEXT(" ?? ")+G->WhyNot(*D);return true;}
+				G->Make(*D);Best++;
+				return false;
+			}
+			if (Order==TEXT("era"))
+			{
+				const int32 N=FMath::Clamp(int32(Number(1)),0,UGenesisSave::LastEra);
+				for (int32 E=0;E<N;E++) {G->Meet(E);G->S->EraAt[E+1]=G->S->Time;}
+				G->S->Era=G->S->Chapter=G->S->Heard=N;
+				G->Sort();
+				return true;
+			}
+			if (Order==TEXT("did")) {G->S->Did(*Word(1),int32(Number(2,1)));G->S->Milestones.AddUnique(*Word(1));return true;}
 			// Set down at once, and again after a second and two: far from here the ground arrives a little later.
-			if (Order==TEXT("stand")||Order==TEXT("near"))
+			if (Order==TEXT("stand")||Order==TEXT("near")||Order==TEXT("place")||Order==TEXT("in"))
 			{
 				if (Frame==1)
 				{
 					Since=0;
-					if (Order==TEXT("stand")) {Set=FVector(Number(1)*100,Number(2)*100,0);LookTo=FVector::ZeroVector;if (Words.Num()>3) PC->SetControlRotation(FRotator(0,Number(3),0));}
+					if (Order==TEXT("place")||Order==TEXT("in"))
+					{
+						const FGXUnit* House=Order==TEXT("in")?Nearest(G,*Word(1),C->GetActorLocation()):nullptr;
+						if (Order==TEXT("in")&&!House) {What+=TEXT(" ?? there is none");++Wrong;WWNote(TEXT("HAND FAILED %s"),*What);return true;}
+						const int32 N=House?2:1; const FRotator Way(0,House?House->Yaw:0,0);
+						Set=(House?House->Pos:FVector::ZeroVector)+Way.RotateVector(FVector(Number(N),Number(N+1),Number(N+2))*100);
+						if (Set.Z==0) Set.Z=.1; // 0: SetDown looks for the ground
+						LookTo=FVector::ZeroVector;
+						if (Words.Num()>N+3) PC->SetControlRotation(FRotator(0,Way.Yaw+Number(N+3),0));
+					}
+					else if (Order==TEXT("stand")) {Set=FVector(Number(1)*100,Number(2)*100,0);LookTo=FVector::ZeroVector;if (Words.Num()>3) PC->SetControlRotation(FRotator(0,Number(3),0));}
 					else
 					{
-						const FVector Me=C->GetActorLocation(); FVector At; double Room=0;
-						if (!Find(G,Word(1),Me,At,Room)) {What+=TEXT(" ?? there is none");++Wrong;WWNote(TEXT("HAND FAILED %s"),*What);return true;}
-						const FVector Out=(Me-At).GetSafeNormal2D(1e-4,FVector::ForwardVector);
-						Set=At+Out*(Room+Number(2,1.8)*100);LookTo=At;
+						const FVector Me=C->GetActorLocation(); FVector At,Along=FVector::ZeroVector; double Room=0; AWWResourceNode* Its=nullptr;
+						if (!Find(G,Word(1),Me,At,Room,&Its,&Along)) {What+=TEXT(" ?? there is none");++Wrong;WWNote(TEXT("HAND FAILED %s"),*What);return true;}
+						Tree=Its;Outward=(Me-At).GetSafeNormal2D(1e-4,FVector::ForwardVector);
+						if (const FVector Square=(Along^FVector::UpVector).GetSafeNormal();!Square.IsZero()) Outward=Square*((Square|Outward)<0?-1.:1.);
+						Set=At+Outward*(Room+Number(2,1.8)*100);Set.Z=0;LookTo=At;
 					}
 					SetDown(PC,C,G);
 					return false;
@@ -338,6 +451,8 @@ struct FGXHand
 			}
 		}
 		if (Order==TEXT("say")) return true;
+		if (Order==TEXT("read")) {What+=TEXT(" : ")+FString::Join(Screen(),TEXT(" / "));return true;}
+		if (Order==TEXT("slow")) {Drag=FMath::Clamp(Number(1),0.,1000.);return true;}
 		if (Order==TEXT("match"))
 		{
 			const auto* G=C?C->Genesis.Get():nullptr;
@@ -427,6 +542,17 @@ struct FGXHand
 			What+=TEXT(" ?? did not get there");
 			return true;
 		}
+		if (Order==TEXT("chase")&&C)
+		{
+			if (Frame==1) {Before=PC->GetControlRotation();Pushed=FVector2D::ZeroVector;Press(PC,WWKey("Forward"),true);}
+			const FVector Me=C->GetActorLocation(); FVector At; double Room=0;
+			const bool bAny=C->Genesis&&Find(C->Genesis.Get(),Word(1),Me,At,Room);
+			const double Left=bAny?FVector::Dist2D(At,Me)-Room:1e9;
+			if (bAny&&Left>220&&Clock<Number(2,30)) {Goal=FRotator(-6,(At-Me).Rotation().Yaw,0);Turn(PC);return false;}
+			Press(PC,WWKey("Forward"),false);
+			What+=!bAny?FString(TEXT(" ?? there is none")):FString::Printf(TEXT("%s, %.1f m from it after %.1f s"),Left>220?TEXT(" ?? it got away"):TEXT(" : caught up"),Left/100,Clock);
+			return true;
+		}
 		if (Order==TEXT("go")&&C)
 		{
 			const FVector2D To(Number(1)*100,Number(2)*100),Me(C->GetActorLocation()); const double Left=FVector2D::Distance(To,Me);
@@ -449,6 +575,7 @@ struct FGXHand
 		const double Now=FPlatformTime::Seconds(),Took=Last>0?Now-Last:0;
 		Last=Now;
 		if (!PC||!PC->GetPawn()) return true; // a map is being loaded
+		if (Drag>0) FPlatformProcess::Sleep(float(Drag/1000));
 		if (Took>0) {++Frames;Sum+=Took;Worst=FMath::Max(Worst,Took);Slow+=Took>.1?1:0;}
 		if (!bBusy)
 		{
@@ -467,6 +594,12 @@ struct FGXHand
 	}
 };
 static FGXHand* GXHand=nullptr;
+void WWWrote(const FString& Words)
+{
+	if (!GXHand) return;
+	if (GXWordsAt!=GFrameCounter) {GXWords.Reset();GXWordsAt=GFrameCounter;}
+	if (!Words.IsEmpty()) GXWords.Add(Words.Replace(TEXT("\x04D8"),TEXT("\x018F"),ESearchCase::CaseSensitive)); // the twin of a letter the font lacks: WWHUD.cpp
+}
 #endif
 
 void WWHand()

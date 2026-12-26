@@ -1,6 +1,7 @@
 # Plays the hidden walks (Tools\walks\*.txt) one after the other in the packaged game, windowless and at low priority, and says of each what did not hold. Development builds only.
 #   powershell -ExecutionPolicy Bypass -File Tools\walks.ps1 -Exe <...\Wildworks.exe> [-Only walk,axe] [-Not domino,groups] [-Minutes 25] [-Keep]
-# The start line of a walk stands in its head: "# Wildworks -genesis ... -gxhandfile=<this file>". Each begins with an empty save folder of its own (Saved_walks), -Keep leaves the saves of the one before.
+# The start line of a walk stands in its head: "# Wildworks -genesis ... -gxhandfile=<this file>"; with several of them it is played once for each.
+# Each begins without any save (Saved_walks), unless its head says "# keeps the save of <the walk before>" or -Keep is given.
 # What came of it: Saved_walks is copied to <-Out>\<walk> (out.txt, the diary, the pictures), and one table to <-Out>\result.txt. Only the programs started here are ever stopped.
 param([Parameter(Mandatory)][string]$Exe, [string[]]$Only = @(), [string[]]$Not = @(), [int]$Minutes = 25, [switch]$Keep, [string]$Out = '')
 $ErrorActionPreference = 'Stop'
@@ -13,10 +14,13 @@ if (-not (Test-Path (Join-Path $game 'Content'))) { throw "$Exe is not the progr
 $all = Get-ChildItem "$PSScriptRoot\walks\*.txt" | Where-Object { (-not $Only.Count -or $Only -contains $_.BaseName) -and $Not -notcontains $_.BaseName } | Sort-Object { $_.BaseName -like 't-*' }, BaseName
 $sum = @("exe $((Get-FileHash $Exe).Hash.Substring(0, 8)), $(Get-Date -Format 'yyyy-MM-dd HH:mm')")
 foreach ($w in $all) {
-    $line = Get-Content $w.FullName -Encoding UTF8 | Where-Object { $_ -like '# Wildworks *' } | Select-Object -First 1
-    if (-not $line) { $sum += "$($w.BaseName)   NO START LINE"; continue }
+    $head = Get-Content $w.FullName -Encoding UTF8 | Where-Object { $_ -like '#*' }
+    $lines = @($head | Where-Object { $_ -like '# Wildworks *' }); $n = 0
+    if (-not $lines.Count) { $sum += "$($w.BaseName)   NO START LINE"; continue }
+    foreach ($line in $lines) {
+    $n++; $called = $w.BaseName + $(if ($lines.Count -gt 1) { "-$n" })
     $flags = $line.Substring(12).Replace('<name>', $name).Replace('<this file>', "`"$($w.FullName)`"")
-    if (-not $Keep -and (Test-Path "$saved\SaveGames")) { Get-ChildItem "$saved\SaveGames" -File | Remove-Item -Force }
+    if (-not $Keep -and -not ($head -like '# keeps the save of *') -and (Test-Path "$saved\SaveGames")) { Get-ChildItem "$saved\SaveGames" -File | Remove-Item -Force }
     if (Test-Path "$saved\Hand") { Get-ChildItem "$saved\Hand" -File | Remove-Item -Force }
     $t = Get-Date
     $p = Start-Process $Exe "$flags -unattended -nosplash" -PassThru -WindowStyle Hidden
@@ -24,7 +28,7 @@ foreach ($w in $all) {
     try { $p.PriorityClass = 'BelowNormal' } catch {}
     $late = -not $p.WaitForExit($Minutes * 60000)
     if ($late) { Stop-Process -Id $p.Id -Force; $p.WaitForExit() }
-    $to = Join-Path $Out $w.BaseName; New-Item -ItemType Directory -Force $to | Out-Null
+    $to = Join-Path $Out $called; New-Item -ItemType Directory -Force $to | Out-Null
     if (Test-Path "$saved\Hand") { Copy-Item "$saved\Hand\*" $to -Force }
     $diary = Get-ChildItem "$saved\Logs\Wildworks-*.txt" -ErrorAction SilentlyContinue | Where-Object { $_.LastWriteTime -ge $t } | Sort-Object LastWriteTime | Select-Object -Last 1
     $notes = @(); if ($diary) { Copy-Item $diary.FullName "$to\diary.txt" -Force; $notes = @(Get-Content $diary.FullName -Encoding UTF8) }
@@ -32,7 +36,7 @@ foreach ($w in $all) {
     $end = $said | Where-Object { $_ -match 'HAND RESULT' } | Select-Object -Last 1
     $play = -1; for ($i = 0; $i -lt $notes.Count; $i++) { if ($notes[$i] -match 'IN PLAY') { $play = $i; break } }
     $long = @(if ($play -ge 0) { $notes[$play..($notes.Count - 1)] | Where-Object { $_ -match '\bLONG \d+ ms' } })
-    $sum += "$($w.BaseName)   $(if ($late) { "STOPPED after $Minutes minutes" } elseif ($end -match 'HAND RESULT ([^|]*)') { $Matches[1].Trim() } else { 'NOT FINISHED' }), exit $($p.ExitCode), $([int]((Get-Date) - $t).TotalSeconds) s, long frames in play: $($long.Count)"
+    $sum += "$called   $(if ($late) { "STOPPED after $Minutes minutes" } elseif ($end -match 'HAND RESULT ([^|]*)') { $Matches[1].Trim() } else { 'NOT FINISHED' }), exit $($p.ExitCode), $([int]((Get-Date) - $t).TotalSeconds) s, long frames in play: $($long.Count)"
     $about = ''
     foreach ($s in $said) {
         if ($s -match '^\d+ (#.*?) \|') { $about = $Matches[1] }
@@ -41,5 +45,6 @@ foreach ($w in $all) {
     $long | Select-Object -First 6 | ForEach-Object { $sum += '      ' + $_.Substring(0, [Math]::Min(260, $_.Length)).Trim() }
     $notes | Where-Object { $_ -match 'STILL IN ONE FRAME|CRASH|SAVING FAILED|DOMINO \?\?' } | Select-Object -First 8 | ForEach-Object { $sum += '      ' + $_.Substring(0, [Math]::Min(300, $_.Length)).Trim() }
     $sum | Set-Content "$Out\result.txt" -Encoding UTF8
+    }
 }
 $sum

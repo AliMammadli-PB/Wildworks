@@ -703,7 +703,7 @@ public:
 	void TitleClick(float X,float Y,float W);
 	void DrawTitle(AWWHUD& H,float W,float K);
 	void Play(int32 Index,bool Fresh,int32 N,bool bBefore=false); // N: the place
-	FString Toast,Slot,Hint;
+	FString Toast,Slot;
 	FRandomStream Random{8523};
 	TArray<float> Samples;
 	float Benchmark=0;

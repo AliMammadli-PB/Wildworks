@@ -456,7 +456,7 @@ void UGenesisSession::HouseTest()
 	const auto Miles=S->Milestones;
 	const int32 Had=S->Units.Num(),WasUnit=Unit;
 	const float WasYaw=Yaw;const FVector WasAim=Aim,WasPlace=Placement;
-	AddUnit("PlayerHouse",Spot,Head);
+	AddUnit("PlayerHouse",Spot,Head,0,0,bBig);
 	const FGXUnit U=S->Units.Last();
 	auto At=[&](double X,double Y,double Z){return U.Pos+FRotator(0,Head,0).RotateVector(FVector(X,Y,Z));};
 	Expect(Bodies.Last().Body.IsValid()&&(Bodies.Last().Part.IsValid()||(Bodies.Last().Leaves.Num()==Its.Leaves.Num()&&Bodies.Last().Leaves[0].IsValid())),TEXT("it has a body and a door"));

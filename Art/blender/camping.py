@@ -68,8 +68,7 @@ def f(): # a ring of stones, black on the side of the fire; logs burnt to a poin
     for i in range(3): a = i * 2.2 + .5; charred([(cos(a) * -20 + 8 * sin(a) * t, sin(a) * -20 - 8 * cos(a) * t + 0, 4.4) for t in (0,)] + [(cos(a) * (-20 + 11 * t), sin(a) * (-20 + 11 * t), 4.6 + .4 * t) for t in (1, 2, 3)], lambda t: 3. * (1 - .35 * abs(2 * t - 1) ** 3), 10, .34)
     coals(46, 21, (1.3, 3.)); coals(16, 33, (.7, 1.5), 1.)
 def acg_end(): return once('cut', lambda: acg('TreeEnd001', (.9, .78, .62)))
-@piece('Embers')
-def f(): coals(34, 15, (1.2, 2.9)); disc(lambda x, y, t: 1.6 * (1 - t ** 2) + .1, 20, ash(), 24, 5, 60.)   # a heap 40 cm across, for the mouth of a kiln or a forge
+# Embers: Art/blender/mended.py
 @piece('CookPot')
 def f(): # stands over the campfire, its middle at the fire's: three poles, a chain, an iron pot, soup and a ladle
     top = Vector((0, 0, 128))

@@ -283,8 +283,7 @@ def crag(kind, how, name, size, turn=0., tris=9000):
     if how: paint(got, how, 'Outcrop' + name, 2048, big=4.5)
 @piece('OutcropStone')
 def f(): crag('boulder_01', None, 'Stone', (1.15, 1.05, 1.45))
-@piece('OutcropIronOre')
-def f(): crag('namaqualand_boulder_03', iron, 'IronOre', (.8, .72, 1.02))
+# OutcropIronOre: Art/blender/mended.py
 @piece('OutcropCopperOre')
 def f(): crag('namaqualand_boulder_04', copper, 'CopperOre', 1.)
 @piece('OutcropCoal')

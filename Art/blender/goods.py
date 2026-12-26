@@ -61,6 +61,7 @@ class G:
         n = s.new('TexImage', image=im); u = s.new('UVMap', uv_map='UVMap'); s.put(n.inputs[0], u.outputs[0]); return n
 KNOWN = {}
 GLASS = {}   # materials one can see into, by name: how much of the light each point stops. They come out as a second, blended surface on the same pictures
+GLOW = {}    # what burns, by name: the light it gives, 0..1; the strength of it is the 5 of all live coals (GenesisCamp.cpp, GXEmber)
 def stuff(name, recipe, soft=.12):
     """A material from a recipe. soft: how far its edges are rounded in the normals, cm"""
     if name in KNOWN: return KNOWN[name][0]
@@ -112,6 +113,7 @@ def bake(name, size=SIZE, margin=.003, reach=.35, at=(0, 0, 0), gap='FRACTION', 
     for k in ('ORM', 'Normal'): ims[k].colorspace_settings.name = 'Non-Color'
     used = {s.material for q in (fine or [o]) for s in q.material_slots}; clear = [o.data.materials[p.material_index].name in GLASS for p in o.data.polygons]
     if any(clear): ims['Clear'] = bpy.data.images.new(f'T_{name}_Clear', size, size, alpha=bool(fine)); ims['Clear'].colorspace_settings.name = 'Non-Color'
+    if any(m.name in GLOW for m in used): ims['Glow'] = bpy.data.images.new(f'T_{name}_Glow', size, size, alpha=bool(fine))
     sc.cycles.samples = 4 if QUICK else 5; row = {m: (c, r, k) for m, c, r, k in KNOWN.values()}
     for kind, im in ims.items():
         for m in used:
@@ -121,6 +123,7 @@ def bake(name, size=SIZE, margin=.003, reach=.35, at=(0, 0, 0), gap='FRACTION', 
                 e = g.new('Emission')
                 g.put(e.inputs[0], c)
                 if kind == 'Clear': g.put(e.inputs[0], GLASS.get(m.name, 1.))
+                if kind == 'Glow': g.put(e.inputs[0], GLOW.get(m.name, (0., 0., 0.)))
                 if kind == 'ORM': q = g.new('CombineColor'); g.put(q.inputs[0], g.ramp(g.hollow(3.), 0, 1, .25, 1)); g.put(q.inputs[1], r); g.put(q.inputs[2], k); g.put(e.inputs[0], q.outputs[0])
                 g.put(out.inputs[0], e.outputs[0])
             to = g.new('TexImage', image=im); t.nodes.active = to
@@ -140,6 +143,7 @@ def bake(name, size=SIZE, margin=.003, reach=.35, at=(0, 0, 0), gap='FRACTION', 
     for a in ('diffuse', 'glossy', 'transmission', 'volume_scatter', 'shadow'): setattr(o, 'visible_' + a, True)
     m = bpy.data.materials.new('GX_' + name); m.use_nodes = True; t = m.node_tree; b = t.nodes['Principled BSDF']; g = G(m); tex = lambda k: g.new('TexImage', image=ims[k]).outputs[0]
     g.put(b.inputs['Base Color'], tex('Color')); s = g.new('SeparateColor'); g.put(s.inputs[0], tex('ORM')); g.put(b.inputs['Roughness'], s.outputs[1]); g.put(b.inputs['Metallic'], s.outputs[2]); n = g.new('NormalMap'); g.put(n.inputs['Color'], tex('Normal')); g.put(b.inputs['Normal'], n.outputs[0])
+    if 'Glow' in ims: g.put(b.inputs['Emission Color'], tex('Glow')); b.inputs['Emission Strength'].default_value = 5
     o.data.materials.clear(); o.data.materials.append(m); o.data.polygons.foreach_set('material_index', [0] * len(o.data.polygons))
     if any(clear): n = m.copy(); n.name = f'GX_{name}Glass'; q = next(q for q in n.node_tree.nodes if q.type == 'TEX_IMAGE' and q.image == ims['Color']); q.image = seen; n.node_tree.links.new(q.outputs[1], n.node_tree.nodes['Principled BSDF'].inputs['Alpha']); n.surface_render_method = 'BLENDED'; n.use_backface_culling = True; o.data.materials.append(n); o.data.polygons.foreach_set('material_index', [int(c) for c in clear])
     o.data.uv_layers.remove(o.data.uv_layers['UVMap']); o.data.uv_layers[0].name = 'UVMap'; o.data.transform(Matrix.Translation(Vector(at) / 100))

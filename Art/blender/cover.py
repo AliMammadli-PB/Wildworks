@@ -17,6 +17,9 @@ TONES = dict( # foot, middle, tip (0..255)
     sedge1=((92, 84, 48), (112, 112, 52), (142, 128, 66)), sedge2=((74, 74, 38), (92, 102, 44), (128, 122, 58)), rust=((94, 66, 38), (142, 98, 54), (168, 128, 78)), white=((196, 192, 176), (226, 222, 206), (238, 234, 220)),
     leaf1=((34, 48, 22), (52, 74, 32), (70, 94, 42)), leaf2=((44, 54, 26), (66, 82, 38), (94, 108, 54)), yellow=((190, 148, 22), (214, 172, 30), (226, 190, 52)), stem=((70, 52, 34), (88, 66, 42), (96, 76, 50)))
 COL = {k: i for i, k in enumerate(TONES)}
+# How much of its colour each keeps, in light. The blades used to be lit from below on their backs (Tools/found_import.py, cover), and the tones above were chosen by eye in that half light: rightly lit, meadow and sedge
+# were twice as bright as they had been in the game. The game takes this picture from the first patch, so it holds for all
+KEEP = dict.fromkeys(TONES, .47) | dict.fromkeys(('sedge1', 'sedge2', 'rust'), .43) | dict.fromkeys(('leaf1', 'leaf2', 'stem'), .8) | dict.fromkeys(('heath1', 'heath2', 'bloom', 'faded'), .66)
 WOODY = ('heath1', 'heath2', 'bloom', 'faded')   # heather is a shrub: down in it one sees brown wood, not a black hole
 def cover():
     def make():
@@ -24,6 +27,7 @@ def cover():
         for i, (a, b, c) in enumerate(TONES.values()):
             a, b, c = (N.array(q, 'f') / 255 for q in (a, b, c)); k = N.where(t < .5, a + (b - a) * t * 2, b + (c - b) * (t * 2 - 1)); vein = N.convolve(r.random(w), N.ones(5) / 5, 'same')[None, :, None]; im[:, i * w:(i + 1) * w] = k[:, None] * (.72 + .56 * vein)
         for i, k in enumerate(TONES): low = .62 if k in WOODY else .2; im[-72:, i * w:(i + 1) * w] *= N.concatenate([N.linspace(1, low, 32), N.full(40, low)])[:, None, None]   # the lowest rows: the dark inside of a bush, broad enough to stay dark in the small mips
+        im *= N.repeat([KEEP[k] ** (1 / 2.2) for k in TONES], w)[None, :, None]
         im *= (.86 + .28 * cloud(n, .9, seed=6))[..., None]; m = surface('GroundCover', picture(save(im, 'cover_c.jpg')), None, None, k=.86); m.use_backface_culling = False; return m
     return once('cover', make)
 

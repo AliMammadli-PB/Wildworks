@@ -3,6 +3,8 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdlib>
+#include <functional>
+#include <thread>
 #include <unordered_map>
 
 namespace WWChess
@@ -134,14 +136,15 @@ namespace Teach
 		return N>1&&(!B.Hit(Sq,1-Who)||B.Hit(Sq,Who));
 	}
 	// How the material stands for Who when a line has been played as far as it is told, and nothing is being taken any more.
-	int Settles(FBoard B,const std::vector<FMove>& Line,int Who,size_t Far=8)
+	int Settles(FBoard B,const std::vector<FMove>& Line,int Who,size_t Far=8,FBoard* Rest=nullptr)
 	{
 		int Out=Ahead(B,Who);
+		if (Rest) *Rest=B;
 		for (size_t I=0;I<Line.size()&&I<Far+2;++I)
 		{
 			B.Do(Line[I]);
 			const bool bGoesOn=I+1<Line.size()&&Taken(B,Line[I+1])!=Nothing;
-			if (!bGoesOn&&(I+1<Line.size()||!Hangs(B,1-B.Turn).Worth)) {Out=Ahead(B,Who);if (I+1>=Far) break;}
+			if (!bGoesOn&&(I+1<Line.size()||!Hangs(B,1-B.Turn).Worth)) {Out=Ahead(B,Who);if (Rest) *Rest=B;if (I+1>=Far) break;}
 		}
 		return Out;
 	}
@@ -233,6 +236,57 @@ namespace Teach
 		if (Runner(A,1-Me)>=4&&Runner(A,1-Me)>Runner(B,1-Me)) return "runs";
 		if (Taken(B,S.Move)!=Nothing&&Ahead(B,Me)<=-200) return "swaps";
 		return "drift";
+	}
+	// Work that is cut into N parts, and which of the threads takes which: each has a head of its own.
+	void Share(int N,int Threads,const std::function<void(int,int)>& Do)
+	{
+		std::vector<std::thread> All;
+		for (int T=1;T<Threads;++T) All.emplace_back([&,T]{Do(T,N);});
+		Do(0,N);
+		for (std::thread& T:All) T.join();
+	}
+	bool Joined(const FBoard& B,int Who,int File) {for (int S=0;S<64;++S) if (std::abs((S&7)-File)==1&&B.Side(S)==Who&&B.Piece(S)==Pawn) return true;return false;}
+	int Shield(const FBoard& B,int Who) // pawns that still stand before its king
+	{
+		const int At=B.KingAt(Who);
+		int N=0;
+		for (int S=0;S<64;++S) if (B.Side(S)==Who&&B.Piece(S)==Pawn&&std::abs((S&7)-(At&7))<=1&&Up(Who,S)>Up(Who,At)&&Up(Who,S)<=Up(Who,At)+2) ++N;
+		return N;
+	}
+	// What to aim at from here on. Name of a sentence.
+	std::string Plan(const FBoard& B,int Me,int Score,int Ply) // Ply: how far the game is
+	{
+		const int He=1-Me,Mine=B.KingAt(Me),His=B.KingAt(He),Lead=Ahead(B,Me);
+		const auto Has1=[&](int Who,int K){return Tally(B.Of[Who][K]);};
+		if (Score>29000||Score<-29000||B.Legal().empty()) return "";
+		if (Ending(B))
+		{
+			for (int S=0;S<64;++S) if (B.Side(S)==Me&&B.Piece(S)==Pawn&&Up(Me,S)>=3&&Passed(B,S)) return Has1(Me,Rook)?"plan_rookpass":"plan_pass";
+			if (Runner(B,He)>=4) return "plan_stop";
+			if (Lead>=200) return "plan_trade";
+			return "plan_king";
+		}
+		if (Lead>=250&&Score>=150) return "plan_trade";
+		if (Lead<=-250&&Score<=-150) return "plan_hold";
+		if (Ply<24&&AtHome(B,Me)>=2) return "plan_out";
+		if ((B.Rights&(Me?12:3))&&Up(Me,Mine)==0) return "plan_castle";
+		const bool bFar=std::abs((Mine&7)-(His&7))>=4;
+		if (bFar&&Has1(He,Queen)&&Has1(Me,Queen)) return "plan_storm";
+		if (Has1(Me,Queen)&&Shield(B,He)<=1&&Has1(Me,Rook)+Has1(Me,Knight)+Has1(Me,Bishop)>=2) return "plan_attack";
+		if (Has1(He,Queen)&&Shield(B,Me)<=1) return "plan_guard";
+		for (int S=0;S<64;++S) if (B.Side(S)==Me&&B.Piece(S)==Pawn&&Up(Me,S)>=4&&Passed(B,S)) return "plan_pass";
+		for (int S=0;S<64;++S) if (B.Side(S)==He&&B.Piece(S)==Pawn&&!Joined(B,He,S&7)&&Up(He,S)<5) return "plan_weak";
+		if (Has1(Me,Rook)) for (int F=0;F<8;++F)
+		{
+			bool bOpen=true,bThere=false;
+			for (int S=F;S<64;S+=8) {if (B.Piece(S)==Pawn&&B.Side(S)>=0) bOpen=false;if (B.Side(S)==Me&&B.Piece(S)==Rook) bThere=true;}
+			if (bOpen) return bThere?"plan_seventh":"plan_file";
+		}
+		if (Has1(Me,Bishop)>1&&Has1(He,Bishop)<2) return "plan_bishops";
+		int Left[2]={0,0};
+		for (int S=0;S<64;++S) if (B.Side(S)>=0&&B.Piece(S)==Pawn&&(S&7)<3) ++Left[B.Side(S)];
+		if (Left[Me]>Left[He]&&(Mine&7)>4) return "plan_wing";
+		return "plan_centre";
 	}
 	double Middle(const std::vector<double>& V) {double N=0;for (double X:V) N+=X;return V.empty()?0:N/double(V.size());}
 }
@@ -368,70 +422,115 @@ const char* Reason(const FReview& R,int I,FMove M,const std::vector<FMove>& Line
 	return K!=Pawn&&Tally(S1)>Tally(Strikes(B,M.From()))+1?"gactive":"";
 }
 
-bool Review(FReview& R,int Nodes,const std::atomic<bool>* Stop,std::atomic<int>* Done)
+void Judge(FReview& R,int I,const FStudy& Was,const FStudy& Is)
+{
+	FStep& S=R.Steps[size_t(I)];
+	const FBoard A=Made(S.Before,S.Move);
+	const int Me=S.Before.Turn;
+	S.Score=Me?Is.Score:-Is.Score;S.Win=Chances(S.Score);
+	if (A.Legal().empty()) S.Win=A.Check()?(Me?0:100):50;
+	S.Best=Was.Best;S.Line=Was.Line;S.After=Is.Line;
+	const double Before1=Chances(Was.Score),After1=Me?100-S.Win:S.Win;
+	S.Loss=S.Move==S.Best?0:std::max(0.,Before1-After1);
+	// The openings, as long as the moves are known ones.
+	const auto& Books=Shelf();
+	S.Book=-1;
+	if (I>0?R.Steps[size_t(I)-1].Book!=-1:R.Start.Key==FBoard::Start().Key) if (const auto F=Books.find(A.Key);F!=Books.end()) S.Book=F->second>=0?F->second:I>0?R.Steps[size_t(I)-1].Book:-2; // -2: on the way to one
+	S.For.clear();S.Does.clear();S.Why.clear();
+	if (!S.Best.None()) S.For=Reason(R,I,S.Best,S.Line,Was.Score);
+	const size_t Can=S.Before.Legal().size();
+	EGrade& G=S.Grade;
+	if (Can==1) G=EGrade::Forced;
+	else if (S.Move==S.Best||S.Loss<.5) G=EGrade::Best;
+	else if (S.Loss<2) G=EGrade::Fine;
+	else if (S.Loss<5) G=EGrade::Good;
+	else if (S.Loss<10) G=EGrade::Slip;
+	else if (S.Loss<20) G=EGrade::Error;
+	else G=EGrade::Blunder;
+	// A mate that was let go, or walked into, is seen in the chances only while they were not clear anyway.
+	if (Was.Score>29000&&Is.Score>-29000&&G<EGrade::Slip&&After1<99&&Can>1) G=EGrade::Slip;
+	if (S.Book!=-1&&S.Loss<10) G=EGrade::Book;
+	// The other side had just erred, and this gives it back.
+	if (G>=EGrade::Error&&I>0&&R.Steps[size_t(I)-1].Loss>=10&&After1>=100-(I>1?(Me?100-R.Steps[size_t(I)-2].Win:R.Steps[size_t(I)-2].Win):50)-60&&After1>=35&&Before1>=60) G=EGrade::Missed;
+	if (S.Move==S.Best) S.Does=S.For;
+	else if (G<EGrade::Slip) {std::vector<FMove> L{S.Move};L.insert(L.end(),S.After.begin(),S.After.end());S.Does=Reason(R,I,S.Move,L,-Is.Score);}
+	if (G>=EGrade::Slip) S.Why=Wrong(R,I,Was.Score,-Is.Score);
+}
+// Was it more than just the best move? It takes one more look, at what would have been without it. False: there is nothing to ask.
+static bool Shines(const FReview& R,int I,bool& bOffer,bool& bPlain)
+{
+	const FStep& S=R.Steps[size_t(I)];
+	const int Me=S.Before.Turn;
+	const double After1=Me?100-S.Win:S.Win;
+	if (S.Grade!=EGrade::Best||!(S.Move==S.Best)||After1<40) return false;
+	// Something is offered that may be taken.
+	const int Got=Taken(S.Before,S.Move)==Nothing?0:Price[Taken(S.Before,S.Move)];
+	const FBoard A=Made(S.Before,S.Move);
+	const FHang H=Hangs(A,Me);
+	bOffer=H.Worth>=200&&H.By.Kind()!=Passing&&A.Piece(H.By.To())!=Pawn&&H.Worth-Got>=200&&After1>=50;
+	bPlain=S.For=="gsave"||S.For=="gback"||S.For=="gtake"||(Got&&(Gains(S.Before,S.Move,80)||(I>0&&R.Steps[size_t(I)-1].Move.To()==S.Move.To()))); // to take what lies there, or to take back, is no feat
+	return bOffer||(!bPlain&&!S.Before.Check());
+}
+static void Crown(FStep& S,double Was,double Next1,bool bOffer,bool bPlain) // both for the mover: with the move, and with the best of the others
+{
+	if (bOffer&&Next1<90) S.Grade=EGrade::Brilliant;
+	else if (!bPlain&&Was-Next1>=12&&Next1<85) S.Grade=EGrade::Great;
+}
+// A line that ends early, because the head had forgotten the rest, is thought through to its end.
+static void Finish(FMind& Mind,FGame G,std::vector<FMove>& L,int Nodes,const std::atomic<bool>* Stop)
+{
+	constexpr size_t Long=12;
+	for (const FMove M:L) G.Do(M);
+	while (!L.empty()&&L.size()<Long&&G.End()==EEnd::Going&&!(Stop&&*Stop))
+	{
+		const FStudy More=Mind.Study(G,Nodes,Stop);
+		if (More.Line.empty()) return;
+		for (const FMove M:More.Line) if (L.size()<Long) {L.push_back(M);G.Do(M);}
+	}
+}
+static void Finish(FMind& Mind,const FReview& R,int I,FStep& S,int Nodes,const std::atomic<bool>* Stop)
+{
+	if (S.Grade<EGrade::Good&&S.Grade!=EGrade::Brilliant) return;
+	if (!(S.Best==S.Move)) Finish(Mind,R.Game(I),S.Line,Nodes,Stop);
+	Finish(Mind,R.Game(I+1),S.After,Nodes,Stop);
+}
+bool Review(FReview& R,int Nodes,const std::atomic<bool>* Stop,std::atomic<int>* Done,int Threads)
 {
 	const int N=int(R.Steps.size());
-	FMind Mind;
+	Threads=std::clamp(Threads,1,8);
+	std::vector<std::unique_ptr<FMind>> Minds;
+	for (int T=0;T<Threads;++T) Minds.push_back(std::make_unique<FMind>(21));
 	std::vector<FStudy> At(size_t(N)+1);
-	// From the end back: what comes later is remembered when its turn comes to be judged.
-	for (int I=N;I>=0;--I)
+	const auto Quits=[&]{return Stop&&*Stop;};
+	// Each takes a stretch of the game, from its end back: what comes later is remembered when its turn comes to be judged.
+	Share(N+1,Threads,[&](int T,int All){for (int I=All*(T+1)/Threads-1;I>=All*T/Threads&&!Quits();--I) {At[size_t(I)]=Minds[size_t(T)]->Study(R.Game(I),Nodes,Stop);if (Done) ++*Done;}});
+	if (Quits()) return false;
+	const int First=R.Start.Turn?-At[0].Score:At[0].Score;
+	R.First=Chances(First);
+	for (int I=0;I<N;++I) Judge(R,I,At[size_t(I)],At[size_t(I)+1]);
+	std::atomic<int> Next{0};
+	Share(N,Threads,[&](int T,int All)
 	{
-		At[size_t(I)]=Mind.Study(R.Game(I),Nodes,Stop);
-		if (Stop&&*Stop) return false;
-		if (Done) ++*Done;
-	}
-	const auto Side=[&](int I){return I<N?int(R.Steps[size_t(I)].Before.Turn):1-int(R.Steps.empty()?1:R.Steps.back().Before.Turn);};
-	const auto White=[&](int I){const int V=At[size_t(I)].Score;return Side(I)?-V:V;};
-	R.First=Chances(White(0));
-	const auto& Books=Shelf();
-	bool bKnown=R.Start.Key==FBoard::Start().Key;
+		for (int I;(I=Next++)<All&&!Quits();)
+		{
+			FMind& Mind=*Minds[size_t(T)];
+			FStep& S=R.Steps[size_t(I)];
+			bool bOffer=false,bPlain=false;
+			if (Shines(R,I,bOffer,bPlain))
+			{
+				const FStudy Other=Mind.Study(R.Game(I),Nodes/3,Stop,S.Best);
+				if (!Quits()) Crown(S,Chances(At[size_t(I)].Score),Chances(Other.Score),bOffer,bPlain);
+			}
+			Finish(Mind,R,I,S,Nodes/6,Stop);
+		}
+	});
+	if (Quits()) return false;
 	int Name=-1;
 	for (int I=0;I<N;++I)
 	{
 		FStep& S=R.Steps[size_t(I)];
-		const FStudy& Was=At[size_t(I)];
-		const FStudy& Is=At[size_t(I)+1];
-		const FBoard A=Made(S.Before,S.Move);
-		const int Me=S.Before.Turn;
-		S.Score=White(I+1);S.Win=Chances(S.Score);
-		if (A.Legal().empty()) S.Win=A.Check()?(Me?0:100):50;
-		S.Best=Was.Best;S.Line=Was.Line;S.After=Is.Line;
-		const double Before1=Chances(Was.Score),After1=Me?100-S.Win:S.Win;
-		S.Loss=S.Move==S.Best?0:std::max(0.,Before1-After1);
-		if (const auto F=Books.find(A.Key);bKnown&&F!=Books.end()) {if (F->second>=0) Name=F->second;S.Book=Name;}
-		else bKnown=false;
-		if (!S.Best.None()) S.For=Reason(R,I,S.Best,S.Line,Was.Score);
-		const size_t Can=S.Before.Legal().size();
-		EGrade& G=S.Grade;
-		if (Can==1) G=EGrade::Forced;
-		else if (S.Move==S.Best||S.Loss<.5) G=EGrade::Best;
-		else if (S.Loss<2) G=EGrade::Fine;
-		else if (S.Loss<5) G=EGrade::Good;
-		else if (S.Loss<10) G=EGrade::Slip;
-		else if (S.Loss<20) G=EGrade::Error;
-		else G=EGrade::Blunder;
-		// A mate that was let go, or walked into, is seen in the chances only while they were not clear anyway.
-		if (Was.Score>29000&&Is.Score>-29000&&G<EGrade::Slip&&After1<99&&Can>1) G=EGrade::Slip;
-		if (bKnown&&S.Loss<10) G=EGrade::Book;
-		// The other side had just erred, and this gives it back.
-		if (G>=EGrade::Error&&I>0&&R.Steps[size_t(I)-1].Loss>=10&&After1>=100-(I>1?(Me?100-R.Steps[size_t(I)-2].Win:R.Steps[size_t(I)-2].Win):50)-60&&After1>=35&&Before1>=60) G=EGrade::Missed;
-		if (G==EGrade::Best&&S.Move==S.Best&&After1>=40)
-		{
-			// Something is offered that may be taken.
-			const int Got=Taken(S.Before,S.Move)==Nothing?0:Price[Taken(S.Before,S.Move)];
-			const FHang H=Hangs(A,Me);
-			const bool bOffer=H.Worth>=200&&H.By.Kind()!=Passing&&A.Piece(H.By.To())!=Pawn&&H.Worth-Got>=200&&After1>=50;
-			const bool bPlain=S.For=="gsave"||S.For=="gback"||S.For=="gtake"||(Got&&(Gains(S.Before,S.Move,80)||(I>0&&R.Steps[size_t(I)-1].Move.To()==S.Move.To()))); // to take what lies there, or to take back, is no feat
-			if (bOffer||(!bPlain&&!S.Before.Check()))
-			{
-				const double Next1=Chances(Mind.Study(R.Game(I),Nodes/3,Stop,S.Best).Score);
-				if (Stop&&*Stop) return false;
-				if (bOffer&&Next1<90) G=EGrade::Brilliant;
-				else if (!bPlain&&Before1-Next1>=12&&Next1<85) G=EGrade::Great;
-			}
-		}
-		if (G>=EGrade::Slip) S.Why=Wrong(R,I,Was.Score,-Is.Score);
-		R.Counts[Me][int(G)]++;
+		if (S.Book>=0) Name=S.Book;
+		R.Counts[S.Before.Turn][int(S.Grade)]++;
 	}
 	R.Book=Name;
 	// How exact each has played, as Lichess counts it: moves in a stormy part of the game weigh more. https://lichess.org/page/accuracy
@@ -459,6 +558,33 @@ bool Review(FReview& R,int Nodes,const std::atomic<bool>* Stop,std::atomic<int>*
 	return true;
 }
 
+bool Try(FReview& R,FMove M,FMind& Mind,int Nodes,const std::atomic<bool>* Stop,FStudy& Is)
+{
+	const int I=int(R.Steps.size());
+	const FStudy Was=Mind.Study(R.Game(I),Nodes,Stop);
+	Put(R,M);
+	Is=Mind.Study(R.Game(I+1),Nodes,Stop);
+	if (Stop&&*Stop) return false;
+	Judge(R,I,Was,Is);
+	bool bOffer=false,bPlain=false;
+	if (Shines(R,I,bOffer,bPlain)) {const FStudy Other=Mind.Study(R.Game(I),Nodes/3,Stop,M);Crown(R.Steps.back(),Chances(Was.Score),Chances(Other.Score),bOffer,bPlain);}
+	FStep S=R.Steps.back();
+	Finish(Mind,R,I,S,Nodes/6,Stop);
+	R.Steps.back()=S;
+	return !(Stop&&*Stop);
+}
+FScene Scene(const FReview& R,int I,const std::string& Sign)
+{
+	FScene Out;
+	if (I<0||I>=int(R.Steps.size())||Sign.size()<3||Sign[0]!='#') return Out;
+	const FStep& S=R.Steps[size_t(I)];
+	const bool bAfter=Sign[1]=='a';
+	const std::vector<FMove>& L=bAfter?S.After:S.Line;
+	Out.bShown=true;Out.Board=bAfter?Made(S.Before,S.Move):S.Before;
+	for (int N=std::atoi(Sign.c_str()+2),J=0;J<N&&J<int(L.size());++J) {Out.Last=L[size_t(J)];Out.Board.Do(Out.Last);}
+	return Out;
+}
+
 // ---- what is said
 void Say(FSpeech& Out,const FBoard& B,FMove M)
 {
@@ -468,6 +594,39 @@ void Say(FSpeech& Out,const FBoard& B,FMove M)
 	Out.push_back(std::string{char('a'+(M.To()&7)),char('1'+(M.To()>>3))});
 	if (M.Becomes()!=Nothing) Out.push_back(By("p",M.Becomes()));
 }
+// A line is played on the board and named move by move, until it has come to rest.
+// Me: whose material is counted; it does not stop before what the line wins or loses has happened.
+static FBoard Play(FSpeech& Out,FBoard B,const std::vector<FMove>& L,int Me,char Which,const char* Reply)
+{
+	const size_t Least=Which=='a'?3:6,Most=Which=='a'?10:12;
+	const int Ends=Settles(B,L,Me,12);
+	for (size_t I=0;I<L.size()&&I<Most;++I)
+	{
+		if (I>=Least&&Taken(B,L[I])==Nothing&&!B.Check()&&Ahead(B,Me)==Ends) break;
+		if (I==1&&Reply) Out.push_back(Reply);
+		Out.push_back(std::string("#")+Which+std::to_string(I+1));
+		Say(Out,B,L[I]);
+		B.Do(L[I]);
+	}
+	return B;
+}
+// What Who has less of when the line is over, by name; nothing when it was a trade of unlike pieces that has no simple name.
+static std::string Told(const char* What,const FBoard& B,const std::vector<FMove>& L,int Who)
+{
+	FBoard Rest;
+	const int Much=Ahead(B,Who)-Settles(B,L,Who,12,&Rest);
+	if (Much<80) return "";
+	int Less[King+1]={};
+	for (int Sq=0;Sq<64;++Sq)
+	{
+		if (B.Side(Sq)>=0) Less[B.Piece(Sq)]+=B.Side(Sq)==Who?1:-1;
+		if (Rest.Side(Sq)>=0) Less[Rest.Piece(Sq)]-=Rest.Side(Sq)==Who?1:-1;
+	}
+	const int Light=Less[Knight]+Less[Bishop];
+	const int K=Less[Queen]>0?4:Less[Rook]>0?3:Light>0?1:Less[Pawn]>0?0:-1,Its[5]={100,330,0,500,950};
+	return K>=0&&std::abs(Much-Its[K])<=(K?170:120)?By(What,K):"";
+}
+static const char* Stands(int Score) {return Score>=300?"up3":Score>=120?"up2":Score>=40?"up1":Score>-40?"even":Score>-120?"down1":Score>-300?"down2":"down3";}
 FSpeech Speech(const FReview& R,int I,int Me,bool bRobot)
 {
 	FSpeech Out;
@@ -476,36 +635,80 @@ FSpeech Speech(const FReview& R,int I,int Me,bool bRobot)
 	const auto Add=[&](const std::string& Id){if (!Id.empty()) Out.push_back(Id);};
 	const auto Either=[&](const char* Id,int Num1){Out.push_back(By(Id,1+int((S.Before.Key>>9)%uint64_t(Num1))));}; // not always in the same words, but always the same to the same move
 	const FBoard A=Made(S.Before,S.Move);
-	const FStep* Next1=I+1<int(R.Steps.size())?&R.Steps[size_t(I)+1]:nullptr;
-	const bool bLeaves=S.Book<0&&I>0&&R.Steps[size_t(I)-1].Book>=0;
+	const FStep* Last=I>0?&R.Steps[size_t(I)-1]:nullptr;
+	const bool bMate=A.Legal().empty()&&A.Check(),bLeaves=S.Book==-1&&Last&&Last->Book!=-1;
+	const int Sc=Me?-S.Score:S.Score; // how it stands for him
+	const auto Name=[&](int J){for (;J>=0;--J) if (R.Steps[size_t(J)].Book>=0) return Openings[R.Steps[size_t(J)].Book].Family;return -1;};
+	// An opening gets its name when it is reached, and what it is about.
+	if (S.Book>=0) if (const int F=Openings[S.Book].Family;F>=0&&F!=Name(I-1)) {Add("opening");Add("open"+std::to_string(F));if (Known("idea"+std::to_string(F))) Add("idea"+std::to_string(F));return Out;}
+	const auto Aim=[&](const FBoard& B,int Score) // what to do now; not the same twice in a row
+	{
+		const std::string P=Plan(B,Me,Score,I);
+		if (P.empty()) return;
+		for (int J=I-1;J>=0&&J>=I-4;--J) if (Plan(Made(R.Steps[size_t(J)].Before,R.Steps[size_t(J)].Move),Me,Me?-R.Steps[size_t(J)].Score:R.Steps[size_t(J)].Score,J)==P&&S.Grade<EGrade::Slip) {if (Out.empty()) Add(Stands(Score));return;}
+		Add(P);
+	};
+	const auto Warn=[&](int Who,const char* What) // a piece of Who's stands to be taken
+	{
+		if (A.Check()&&A.Turn==Who) return false;
+		const FHang H=Hangs(A,Who);
+		const int K=H.Worth>=200&&H.By.Kind()!=Passing?A.Piece(H.By.To()):int(Pawn);
+		if (K==Pawn||K>Queen) return false;
+		Add(By(What,K));
+		return true;
+	};
+	// The line that is better, to its end, what it brings, and the plan after it.
+	const auto Shows=[&](const FStep& X)
+	{
+		const FBoard End=Play(Out,X.Before,X.Line,Me,'b',"reply");
+		const int Won=Settles(X.Before,X.Line,Me,12)-Ahead(X.Before,Me);
+		if (End.Legal().empty()&&End.Check()) {Add("matenow");return;}
+		if (Known(X.For)&&X.For!="matenow") Add(X.For);
+		if (X.For!="gtake"||Won>=250) Add(Told("won",X.Before,X.Line,1-Me));
+		Aim(End,Won);
+	};
 	if (S.Before.Turn!=Me)
 	{
 		const std::string Who=bRobot?"my":"his";
-		if (A.Legal().empty()&&A.Check()) {Add("matenow");return Out;}
+		if (bMate) {Add("matenow");return Out;}
 		if (bLeaves) Add("left_book");
 		switch (S.Grade)
 		{
-		case EGrade::Best: case EGrade::Great: case EGrade::Brilliant:
-			if (S.Grade!=EGrade::Best) Add(Who+"best");
-			for (const char* Its:{"gmate","gfork","gcastle","gout","gcentre","gline","gactive","grun","gsave"}) if (S.Move==S.Best&&S.For==Its) Add(S.For); // the others speak to the one who moves
-			break;
 		case EGrade::Slip: if (!bRobot) Add("hisslip");break;
 		case EGrade::Missed: case EGrade::Error: case EGrade::Blunder:
 			Add(Who+(S.Grade==EGrade::Blunder?"blunder":"error"));
-			if (Next1&&!Next1->Best.None()) {Say(Out,Next1->Before,Next1->Best);Add(Next1->For);} // how it can be used
+			if (!S.After.empty())
+			{
+				Add("use");
+				const FBoard End=Play(Out,A,S.After,Me,'a',"reply");
+				if (End.Legal().empty()&&End.Check()) {Add("matenow");Add("#.");return Out;}
+				Add(Told("won",A,S.After,1-Me));
+				Aim(End,Sc);Add("#.");
+			}
+			return Out;
+		default:
+			if (S.Grade==EGrade::Great||S.Grade==EGrade::Brilliant) Add(Who+"best");
+			for (const char* Its:{"gmate","gfork","gcastle","gout","gcentre","gline","gactive","grun","gsave","gcheck","gking"}) if (S.Does==Its) Add(S.Does); // the others speak to the one who moves
 			break;
-		default: break;
 		}
+		if (!Warn(Me,"wat")&&!Warn(1-Me,"thr")) {if (S.Book==-1) Aim(A,Sc);else if (Out.empty()) Add("book1");}
 		return Out;
 	}
+	if (bMate) {Add("matenow");Either("best",3);return Out;}
+	const auto Good1=[&]
+	{
+		const FHang H=A.Check()?FHang():Hangs(A,1-Me);
+		if (!S.Does.empty()&&!(S.Does=="gchase"&&H.Worth>=200)) Add(S.Does); // it is said more exactly in a moment
+		if (!Warn(1-Me,"thr")) Aim(A,Sc);
+	};
 	switch (S.Grade)
 	{
-	case EGrade::Book: Add("book1");return Out;
-	case EGrade::Forced: Add("forced");return Out;
-	case EGrade::Brilliant: Add("brilliant");if (S.For=="gmate"||S.For=="matenow") Add(S.For);return Out;
-	case EGrade::Great: Add("great");Add(S.For);return Out;
-	case EGrade::Best: if (S.For=="matenow") Add("matenow");Either("best",3);if (S.For!="matenow") Add(S.Move==S.Best?S.For:"");return Out;
-	case EGrade::Fine: Add("fine1");return Out;
+	case EGrade::Book: if (!S.Does.empty()) Add(S.Does);else Add("book1");return Out;
+	case EGrade::Forced: Add("forced");Aim(A,Sc);return Out;
+	case EGrade::Brilliant: Add("brilliant");Add("use");Play(Out,A,S.After,Me,'a',"reply");Add("#.");Aim(A,Sc);return Out;
+	case EGrade::Great: Add("great");Good1();return Out;
+	case EGrade::Best: Either("best",3);Good1();return Out;
+	case EGrade::Fine: Add("fine1");Good1();return Out;
 	case EGrade::Good: Add("fine2");break;
 	case EGrade::Slip: if (bLeaves) Add("left_book");Either("slip",2);break;
 	case EGrade::Missed: Add("missed");break;
@@ -514,14 +717,24 @@ FSpeech Speech(const FReview& R,int I,int Me,bool bRobot)
 	default: return Out;
 	}
 	Add(S.Why);
-	const bool bShows=S.Why=="mated"||S.Why=="backrank"||S.Why=="forked"||S.Why=="opened"||S.Why=="pinned"||S.Why=="later"||S.Why.compare(0,3,"put")==0||S.Why.compare(0,4,"left")==0||S.Why.compare(0,4,"save")==0;
-	if (bShows&&!S.After.empty()) {Add("answers");Say(Out,A,S.After.front());}
+	const int Lost=Ahead(S.Before,Me)-Settles(A,S.After,Me,12);
+	const bool bShows=S.Why=="mated"||S.Why=="backrank"||S.Why=="forked"||S.Why=="opened"||S.Why=="pinned"||S.Why=="later"||S.Why.compare(0,3,"put")==0||S.Why.compare(0,4,"left")==0||S.Why.compare(0,4,"save")==0||(S.Grade>=EGrade::Error&&Lost>=80);
+	if (bShows&&!S.After.empty())
+	{
+		Add("answers");
+		const FBoard End=Play(Out,A,S.After,Me,'a',nullptr);
+		std::vector<FMove> Whole{S.Move};
+		Whole.insert(Whole.end(),S.After.begin(),S.After.end());
+		if (End.Legal().empty()&&End.Check()) Add("matenow");
+		else Add(Told("lost",S.Before,Whole,Me));
+	}
 	if (!S.Best.None()&&!(S.Best==S.Move))
 	{
+		Add("#b0");
 		if (S.Grade==EGrade::Good) Add("better1");
 		else Either("better",3);
-		Say(Out,S.Before,S.Best);
-		if (!(S.For=="gmate"&&S.Why=="nomate")) Add(S.For);
+		Shows(S);
+		Add("#.");
 	}
 	return Out;
 }
@@ -564,22 +777,23 @@ FSpeech Farewell(const FReview& R,int Me)
 std::string Words(const FSpeech& S,int Language)
 {
 	std::string Out;
+	const auto Move1=[&](size_t I){return I<S.size()&&((S[I].size()==2&&(S[I][0]=='p'||S[I][0]=='x')&&S[I][1]<'6')||S[I]=="short"||S[I]=="long");}; // a piece's name, or castling
 	for (size_t I=0;I<S.size();++I)
 	{
 		const auto F=ById().find(S[I]);
-		if (F==ById().end()) continue;
+		if (F==ById().end()) continue; // also what only the board is told
 		std::string W=F->second->Said[Language];
-		const bool bPiece=S[I].size()==2&&(S[I][0]=='p'||S[I][0]=='x')&&S[I][1]<'6',bSquare=S[I].size()==2&&!bPiece;
+		const bool bHead=Move1(I),bSquare=S[I].size()==2&&!bHead,bBecame=bHead&&I>0&&S[I-1].size()==2&&!Move1(I-1)&&S[I-1][0]!='#';
 		if (!Out.empty()) Out+=" ";
-		if ((bPiece||S[I]=="short"||S[I]=="long")&&(Out.size()<2||Out[Out.size()-2]=='.')&&!W.empty())
+		if (bHead&&(Out.size()<2||Out[Out.size()-2]=='.')&&!W.empty())
 		{
 			if (W[0]>='a'&&W[0]<='z') W[0]=char(W[0]-32);
 			else if (W.compare(0,2,"\305\237")==0) W[1]='\236'; // the letter that the king begins with
 		}
 		Out+=W;
-		const bool bBecomes=bSquare&&I+1<S.size()&&S[I+1].size()==2&&S[I+1][0]=='p';
-		if (bBecomes) Out+=",";
-		else if (bSquare||S[I]=="short"||S[I]=="long"||(bPiece&&I>0&&S[I-1].size()==2)) Out+=".";
+		if (!bSquare&&!bBecame&&S[I]!="short"&&S[I]!="long") continue;
+		if (bSquare&&Move1(I+1)) Out+=","; // it becomes a queen
+		else Out+=I+1<S.size()&&S[I+1][0]=='#'&&Move1(I+2)?",":"."; // the line goes on
 	}
 	return Out;
 }

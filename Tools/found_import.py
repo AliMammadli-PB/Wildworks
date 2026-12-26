@@ -59,7 +59,7 @@ def wings(name, mesh):   # birds and fish: the red of the vertices says how far 
         x = next((q for q in pics if q.get_name().endswith(word)), None)
         if not x: return None
         c = x.get_editor_property('compression_settings'); return new('TextureSample', -700, y, texture=x, sampler_type=S.SAMPLERTYPE_NORMAL if c == T.TC_NORMALMAP else S.SAMPLERTYPE_MASKS if c == T.TC_MASKS else S.SAMPLERTYPE_COLOR if x.get_editor_property('srgb') else S.SAMPLERTYPE_LINEAR_COLOR)
-    bumps, orm = more('_Normal', -300), more('_ORM', 250)
+    bumps, orm = more('_Normal', -300), more('_ORM', 250) or more('_Rough', 250)   # a bird has roughness alone, with nothing in the other two: that is the shine of its eyes
     if bumps: lib.connect_material_property(bumps, 'RGB', P.MP_NORMAL)
     if orm: lib.connect_material_property(orm, 'G', P.MP_ROUGHNESS); lib.connect_material_property(orm, 'R', P.MP_AMBIENT_OCCLUSION)
     else: lib.connect_material_property(new('Constant', -300, 150, r=.8), '', P.MP_ROUGHNESS)

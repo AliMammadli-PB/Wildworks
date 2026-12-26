@@ -10,14 +10,20 @@
 #include "Engine/GameViewportClient.h"
 #include "GameFramework/PlayerController.h"
 #include "Camera/CameraTypes.h"
+#include "Components/PointLightComponent.h"
 #include "ContentStreaming.h"
+#include "Engine/AssetManager.h"
+#include "Engine/ObjectLibrary.h"
+#include "Engine/StreamableManager.h"
 #include "Engine/StreamableRenderAsset.h"
 #include "EngineUtils.h"
 #include "LandscapeProxy.h"
 #include "LandscapeSubsystem.h"
 #include "PipelineStateCache.h"
 #include "WorldPartition/WorldPartitionSubsystem.h"
+#include "Misc/CommandLine.h"
 #include "Misc/ConfigCacheIni.h"
+#include "Misc/Parse.h"
 #include "UObject/UObjectGlobals.h"
 #include "UObject/UObjectIterator.h"
 
@@ -124,6 +130,48 @@ void UGenesisSession::TitleRests()
 	}
 }
 
+// Sounds, icons and small models were read from the disk in the very frame that first asked for them: a bird, a stove pipe, all the pictures of the pack when it is opened. They are some
+// tens of megabytes together, and are fetched while the loading picture is there.
+void UGenesisSession::Fetch()
+{
+	if (Soon.IsValid()) return;
+	auto* Library=UObjectLibrary::CreateLibrary(UObject::StaticClass(),false,true);
+	Library->LoadAssetDataFromPaths({TEXT("/Game/Audio"),TEXT("/Game/Genesis")});
+	TArray<FAssetData> All;
+	Library->GetAssetDataList(All);
+	TArray<FSoftObjectPath> Want;
+	for (const FAssetData& One:All)
+	{
+		const FString Its=One.AssetName.ToString(),In=One.PackagePath.ToString();
+		if (In==TEXT("/Game/Audio")||(In==TEXT("/Game/Genesis")&&Its.StartsWith(TEXT("M_")))||(In==TEXT("/Game/Genesis/UI")&&(Its.StartsWith(TEXT("Icon_"))||Its.StartsWith(TEXT("Glyph_"))))) Want.Add(One.GetSoftObjectPath());
+	}
+	for (const TCHAR* Its:{TEXT("FluePipe"),TEXT("FlueCap"),TEXT("FlueCollar"),TEXT("Torch"),TEXT("Grouse"),TEXT("Gull"),TEXT("Duck"),TEXT("DuckSwim"),TEXT("Lizard"),TEXT("LizardRun"),TEXT("BadgeBoard"),TEXT("Badge")})
+		Want.Add(FSoftObjectPath(FString::Printf(TEXT("/Game/Genesis/Found/GX_%s/StaticMeshes/GX_%s.GX_%s"),Its,Its,Its)));
+	WWNote(TEXT("fetched before play: %d sounds, icons, skins and small models"),Want.Num());
+	Soon=UAssetManager::GetStreamableManager().RequestAsyncLoad(MoveTemp(Want));
+}
+
+// The first lamp that throws a shadow needs shaders of its own, and so does the way of drawing many lamps at night (Shades): made in play, each stopped the game, .7 s on an RTX 5080. A small lamp
+// stands in every look but the player's own, in the first round with the plain way, after it with the other.
+extern UPointLightComponent* GXLight(AActor* On,USceneComponent* To,FVector At,float Candela,float Reach,FLinearColor Tint);
+void UGenesisSession::TryLamp()
+{
+	const int32 Quality=UWWUserSettings::Get()->GetShadowQuality();
+	const bool bLast=ReadyWay>WWReady::Looks;
+	if (!bLast&&!ReadyLamp.IsValid()&&Quality>=2)
+	{
+		ReadyLamp=GXLight(C,C->GetRootComponent(),FVector::ZeroVector,11,900,FLinearColor(1,.7f,.4f));
+		ReadyLamp->SetAbsolute(true,true,true);
+		ReadyLamp->SetCastShadows(true);
+	}
+	if (bLast&&ReadyLamp.IsValid()) {ReadyLamp->DestroyComponent();ReadyLamp.Reset();Shades();HouseLight();} // as the world itself wants it
+	if (bLast||!ReadyLamp.IsValid()) return;
+	ReadyLamp->SetWorldLocation(C->GetActorLocation()+FVector(0,0,64)+WWReady::Look(ReadyWay,ReadyView.Yaw).Vector()*260+FVector(0,0,-30));
+	static IConsoleVariable* const Many=IConsoleManager::Get().FindConsoleVariable(TEXT("r.MegaLights.Allowed"));
+	const int32 Want=Quality>=3&&ReadyWay>WWReady::Round+2&&!FParse::Param(FCommandLine::Get(),TEXT("wwnomega"))?1:0;
+	if (Many&&Many->GetInt()!=Want) Many->Set(Want,ECVF_SetByGameSetting);
+}
+
 // A computer on which the picture crawls tells in its diary what takes the time: behind the loading picture each part of it is made coarse for some frames, one after the other, and the frames are
 // timed. Once for each version. True while it goes on.
 bool UGenesisSession::Weighs(double Took)
@@ -192,6 +240,7 @@ bool UGenesisSession::Ready(float Dt)
 		ReadyView=PC?PC->GetControlRotation():FRotator::ZeroRotator;
 		ReadyMean=.05;ReadyWay=ReadyMost=ReadySlow=ReadyPoor=ReadyLeft=ReadyRest=ReadyStuck=0;ReadyLate=TEXT("nothing");
 		if (!bGuest) {S->Simulate(.1f);UpdateVisuals();} // the machines wear what they wear at work
+		Fetch();Shades();HouseLight();
 		if (auto* Set=UWWUserSettings::Get();Set->Thinned!=Set->Eased) Set->Ease(Set->Eased,true); // what would stop the game in play is done now
 		PipelineStateCache::PrecachePSOsBoostToHighestPriority(true);
 		if (Lands) Lands->PrioritizeGrassCreation(true); // four times as many at once
@@ -226,6 +275,7 @@ bool UGenesisSession::Ready(float Dt)
 		ReadySlow=ReadyWay=0;Next();
 		return false;
 	}
+	TryLamp();
 	WeatherTick(Dt); // the hour's light and the weather, not the ones the map was saved with
 	// A look has been seen when all was there for half a second of even frames and it has been drawn often enough for its shapes, shadows and light; the player's own look stands some seconds.
 	// Where the store of textures is full something is always wanted, and some cards never have even frames: there the look goes on when for three seconds nothing has changed.

@@ -160,6 +160,10 @@ public:
 	FRotator ReadyView=FRotator::ZeroRotator;
 	bool Ready(float Dt);
 	bool BarFull(double Now1);
+	void Fetch(); // what play would read from the disk at its first need, a file at a time
+	TSharedPtr<struct FStreamableHandle> Soon; // keeps it
+	void TryLamp(); // the shaders of a lamp's shadow are made ready with the rest
+	TWeakObjectPtr<class UPointLightComponent> ReadyLamp;
 	bool Weighs(double Took); // what of the picture a slow card is slow at
 	int32 WeighAt=-1, WeighFrame=0;
 	float WeighWas=0;

@@ -1,11 +1,11 @@
 """What looked like a toy from near by, made anew: live coals, the iron ore that stands out of the ground, the heap of it that rides on a belt, two wheels, a bed of salt, a dry branch.
   blender -b -P Art/blender/mended.py [-- names]      after Tools/fetch_polyhaven.py; writes Art/genesis/found/GX_<Name>.glb, as found.py does.
-Each wears one baked surface (goods.py), but the salt, whose pictures repeat. These take the place of the pieces of the same names in heaps.py, road.py, wreck.py, beds.py and nature.py: do not run those for them. Our own shapes; centimetres."""
+Each wears one baked surface (goods.py), but the salt, whose pictures repeat. These take the place of the pieces of the same names in camping.py, heaps.py, road.py, wreck.py, beds.py and nature.py: do not run those for them. Our own shapes; centimetres."""
 import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from ores import *
-import goods, ores, heaps
+import goods, ores, heaps, camping
 from island import disc, n2
 pieces.clear()
 
@@ -14,15 +14,18 @@ def real(g): # where a point lies in the whole thing, and which way its skin loo
 def scatter(o, at, turn): o.data.transform(Matrix.Translation(Vector(at) * .01) @ Euler_(*turn)); o.data.update(); return o
 
 # ---- live coals
-def charcoal(g): # wood that burned: its grain is still there, shrunk apart across it into small blocks; ash lies on top, and fire looks out of the deepest cracks
+def charcoal(g, hearth=False): # hearth: the heart of a camp fire, hot where its logs meet however high that is; wood that burned: its grain is still there, shrunk apart across it into small blocks; ash lies on top, and fire looks out of the deepest cracks
     own(g); z, up = real(g); a, b, f = g.fog(2.2, 6, .65), g.fog(.7, 6, .7, off=9.), g.fog(.16, 5, .7); grain = g.fog(.17, 5, .7, off=3., stretch=(16, 1, 1)); ring = g.fog(.42, 3, .6, off=8., stretch=(26, 1, 1))
     check = g.do('MINIMUM', g.cells(1., 'DISTANCE_TO_EDGE', .35, (4.2, .8, .8)), g.mul(g.cells(1., 'DISTANCE_TO_EDGE', .30, (.75, 1.9, 1.9)), 1.3)); wide = g.ramp(a, .32, .72, .008, .075); split = g.sub(1, g.ramp(check, .0, wide)); near = g.sub(1, g.ramp(check, 0., .26)); open_ = g.hollow(1.1); shut = g.sub(1, g.ramp(open_, .25, .80))
     c = g.mix(grain, (.0065, .0062, .0062), (.034, .032, .031)); c = g.mix(g.mul(g.ramp(ring, .55, .7), .5), c, (.060, .058, .058)); c = g.mix(split, c, (.004, .0035, .003))
     lie = g.add(g.mul(up, .62), g.add(g.mul(g.sub(a, .5), 1.5), g.mul(g.sub(b, .5), .9))); ash_ = g.mul(g.ramp(lie, .26, .84), g.sub(1, g.mul(split, .70)), g.ramp(f, .22, .55, .45, 1.)); film = g.mul(g.ramp(b, .45, .7), .22)
+    if hearth: ash_ = g.mul(ash_, .78)
     c = g.mix(film, c, (.17, .165, .16)); c = g.mix(ash_, c, g.mix(f, (.15, .145, .138), (.38, .37, .355)))
-    alive = g.ramp(g.fog(3.6, 4, .55, off=21.), .47, .66); low = g.ramp(z, 5., .8); heat = g.add(g.mul(split, alive, g.ramp(low, 0, 1, .45, .95), g.ramp(b, .30, .60, .35, 1.)), g.mul(shut, low, g.ramp(b, .40, .66), .62)); heat = g.add(heat, g.mul(near, alive, low, .20)); heat = g.mul(g.do('MINIMUM', heat, 1.), g.sub(1, g.mul(ash_, .85)))
+    alive = g.ramp(g.fog(3.6, 4, .55, off=21.), .47, .66); low = g.ramp(z, 5., .8); low = g.top(low, hot_(g)) if hearth else low; heat = g.add(g.mul(split, alive, g.ramp(low, 0, 1, .45, .95), g.ramp(b, .30, .60, .35, 1.)), g.mul(shut, low, g.ramp(b, .40, .66), .62)); heat = g.add(heat, g.mul(near, alive, low, .20)); heat = g.mul(g.do('MINIMUM', heat, 1.), g.sub(1, g.mul(ash_, .85)))
     r = g.new('ValToRGB'); g.put(r.inputs[0], heat); e = r.color_ramp.elements; e[0].position, e[0].color = .10, (0, 0, 0, 1); e[1].position, e[1].color = 1., (1., .30, .045, 1); [setattr(r.color_ramp.elements.new(p), 'color', (*q, 1)) for p, q in ((.35, (.10, .006, .0005)), (.65, (.52, .060, .004)))]; goods.GLOW[g.m.name] = r.outputs[0]
     return c, g.mix(ash_, g.ramp(grain, .3, .7, .55, .78), .96), 0., g.add(g.mul(split, -.10), g.add(g.mul(grain, .035), g.add(g.mul(ash_, g.add(.02, g.mul(f, .03))), g.mul(ring, .025))))
+def hot_(g): # near the middle of the fire
+    n = g.new('NewGeometry'); p = g.new('SeparateXYZ'); g.put(p.inputs[0], n.outputs['Position']); return g.ramp(g.mul(100., g.do('SQRT', g.add(g.mul(p.outputs[0], p.outputs[0]), g.mul(p.outputs[1], p.outputs[1])))), 19., 5.)
 def cinders(g): # fine grey ash with crumbs of coal in it, warm where a coal lies on it
     a, b, f = g.fog(5, 6, .62), g.fog(1.1, 6, .7), g.fog(.14, 5, .72); c = g.mix(a, (.105, .100, .095), (.25, .24, .228)); c = g.mix(g.mul(g.ramp(b, .5, .75), .5), c, (.36, .35, .335)); crumb = g.do('MAXIMUM', g.mul(g.ramp(g.cells(.36, warp=.7), .34, .24), g.ramp(g.fog(1.9, 5, off=5.), .46, .58)), g.mul(g.ramp(g.cells(.95, warp=.9), .36, .28), g.ramp(g.fog(3.1, 5, off=15.), .48, .58))); c = g.mix(crumb, c, g.mix(f, (.010, .0095, .009), (.050, .047, .045))); c = g.mix(g.mul(g.sub(1, g.ramp(g.hollow(1.6), .3, .9)), .6), c, (.045, .040, .037))
     h = g.mul(g.sub(1, g.ramp(g.hollow(1.3), .12, .55)), g.ramp(b, .35, .6)); goods.GLOW[g.m.name] = g.mix(h, (0., 0., 0.), (.34, .030, .002)); return c, .96, 0., g.add(g.mul(f, .05), g.add(g.mul(b, .10), g.mul(crumb, .10)))
@@ -34,6 +37,26 @@ def f():
     random.seed(11); bed = lambda x, y, t: .75 * (1 - t ** 2.2) + .28 * n2(x * .32, y * .32) + .12 * n2(x * 1.1, y * 1.1, 4) - .75 * t ** 5 + .1; m = stuff('charcoal', charcoal, 0); sizes = [rnd(3.4, 4.6) for _ in range(13)] + [rnd(2.2, 3.4) for _ in range(20)] + [rnd(1., 2.) for _ in range(28)]; coal_bits(sizes, m); L = list(parts)
     settle(11.5, .7); [o.data.update() for o in parts]; d = disc(bed, 18.8, stuff('cinders', cinders, 0), 128, 54, 60.); d['tris'] = 900
 pieces['Embers'] = lambda make=pieces['Embers']: (make(), setattr(parts[0].data.materials[0], 'name', 'GX_Ember')) # the name the game looks for to light it
+
+def burnt(points, radius, sides, lumps): # what is left of a log: charcoal from the bark inwards, thinner to its point, parted into blocks
+    q = path(*points, n=12) if len(points) > 2 else [Vector(p) for p in points]; k, n = len(q), 56; L = [0.]; [L.append(L[-1] + (b - a).length) for a, b in zip(q, q[1:])]; off = Vector((rnd(0, 300), rnd(0, 300), rnd(0, 300))); up = (q[1] - q[0]).orthogonal().normalized(); V, own_ = [], []; fine = max(2, int(L[-1] / k / .35)); Q = [(i, j / fine) for i in range(k - 1) for j in range(fine)] + [(k - 2, 1.)]
+    for i, f_ in Q:
+        w = (q[i + 1] - q[i]).normalized(); w = w.lerp((q[min(i + 2, k - 1)] - q[i + 1]).normalized() if i + 2 < k else w, f_ * .5).normalized(); up = (up - w * up.dot(w)).normalized(); s = w.cross(up); l = L[i] + (L[i + 1] - L[i]) * f_; t = l / L[-1]; r = radius(t) * 1.07 * (1 if t < .985 else .55); p = q[i].lerp(q[i + 1], f_)
+        for j in range(n): a = 2 * pi * j / n; c_ = Vector((l * .16, cos(a) * r * .32, sin(a) * r * .32)) + off; e = 1 + .20 * noise.noise(c_ * .9) + .10 * noise.noise(c_ * 2.6) - .13 * max(0, 1 - abs(noise.noise(Vector((l * .05, cos(a) * 1.9, sin(a) * 1.9)) + off)) * 7); V.append(p + (up * cos(a) + s * sin(a)) * r * e); own_.append((l + off.x, cos(a) * r * e + off.y, sin(a) * r * e + off.z))
+    N_ = len(Q); F = [(i * n + j, i * n + (j + 1) % n, (i + 1) * n + (j + 1) % n, (i + 1) * n + j) for i in range(N_ - 1) for j in range(n)] + [tuple(range(n))[::-1], tuple(range((N_ - 1) * n, N_ * n))]; o = upright(quads(V, F, stuff('hearth', hearth, 0), True, 3.)); tag(o, 'own', own_); o['tris'] = 620; return o
+def hearth(g): return charcoal(g, True)
+LAID = []
+def strewn(n, r, size, z=1.5): # coals in the ash of a camp fire, each sunk a little in it, none in another
+    bed = parts[0]; bpy.context.view_layer.update()
+    for _ in range(n):
+        s = rnd(*size) * 1.55
+        for _ in range(40):
+            a, q = rnd(0, 2 * pi), r * math.sqrt(rnd(0, 1)); x, y = q * cos(a), q * sin(a)
+            if all(math.hypot(x - u, y - v) > (s + w) * .52 for u, v, w in LAID): break
+        LAID.append((x, y, s)); m = len(parts); coal_bits([s], stuff('hearth', hearth, 0)); o = parts[m]; o['tris'] = int(24 + 22 * s); o.data.transform(Euler_(rnd(-.3, .3), rnd(-.3, .3), rnd(0, 6.28))); hit = bed.ray_cast(Vector((x, y, 200)) * .01, Vector((0, 0, -1))); low = min(v.co.z for v in o.data.vertices) * 100; o.data.transform(Matrix.Translation((x * .01, y * .01, ((hit[1].z * 100 if hit[0] else 1.) - low - s * .16) * .01)))
+@piece('Campfire')
+def f(): # the ring of stones, the logs and the ash are those of camping.py; all that burns wears one baked surface, GX_Ember, which the game lights
+    camping.charred, camping.coals = burnt, strewn; LAID.clear(); goods.KNOWN.clear(); camping.campfire(); rest = [o for o in parts if not o.data.materials[0].name.startswith('S_')]; parts[:] = [o for o in parts if o not in rest]; goods.bake('Campfire', reach=.5); parts[0].data.materials[0].name = 'GX_Ember'; parts[:] = rest + parts
 
 # ---- iron ore in the ground: banded stone that parts along its beds and breaks across them in blocks
 def lode(g):
@@ -51,10 +74,14 @@ def shelves(p, off): # every bed ends a little further in or out than the next, 
 WITHIN = [] # the blocks, as bodies one can ask for their skin
 def hidden(p, n): # under the ground, or inside another block
     if p.z < -7.5: return True
-    for t in WITHIN:
-        q, m_, _, d = t.find_nearest(p * .01)
-        if d > .035 and (p * .01 - q).dot(m_) < 0: return True
-    return False
+    p = p * .01; near = [t.find_nearest(p)[3] for t in WITHIN]; its = near.index(min(near)); return any(d > .03 and all(crossed(t, p, w) % 2 for w in (Vector((.31, .22, 1)), Vector((-.9, .35, .2)), Vector((.4, -1, .1)))) for i, (t, d) in enumerate(zip(WITHIN, near)) if i != its)
+def crossed(t, p, w): # how often a line from here passes the skin: an odd number from inside
+    n, w = 0, w.normalized()
+    while n < 60:
+        q = t.ray_cast(p, w)[0]
+        if q is None: break
+        n += 1; p = q + w * 1e-5
+    return n
 @good('OutcropIronOre', size=4096, reach=5., margin=.0015, cut=hidden)
 def f(): # a ledge of it with a lower shoulder, what broke off lying at its foot
     random.seed(23); m = stuff('lode', lode, 0); e = lambda k=.12: rnd(-k, k)

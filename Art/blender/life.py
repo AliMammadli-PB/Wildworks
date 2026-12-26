@@ -41,6 +41,7 @@ class Sheet:
             y = (512 + i * 64) * K; a = s.img[y:y + 64 * K, 960 * K:]; a[:] = N.clip(N.array(colours.get(n, (20, 14, 10))) + s.r.normal(0, 4, a.shape), 0, 255)
     def surface(s, name, k=.8, bump=.03, wet=None):
         im = cv2.resize(s.img, (S, S), interpolation=cv2.INTER_AREA); H = cv2.resize(cv2.GaussianBlur(s.high.astype('f4'), (0, 0), K * .6), (S, S), interpolation=cv2.INTER_AREA); gx, gy = cv2.Sobel(H, cv2.CV_32F, 1, 0) / 8, cv2.Sobel(H, cv2.CV_32F, 0, 1) / 8
+        if bump > .05: k_ = N.ones((S, S), 'f4'); k_[:, :BODY[2]] = N.interp(N.arange(S) / S, [0, .28, .48], [.16, .30, 1])[:, None]; gx, gy = gx * k_, gy * k_ # on a bird's head they are as fine as hair
         n = N.dstack([-gx * bump, gy * bump, N.ones_like(gx)]); n /= N.linalg.norm(n, axis=2, keepdims=True); got = []
         for a, what in ((im, 'Color'), (((n * .5 + .5) * 255).astype(N.uint8), 'Normal')):
             i = bpy.data.images.new(f'T_{name}_{what}', S, S)
@@ -67,10 +68,10 @@ class Shape:
             for j in range(sides): a = 2 * pi * j / sides; y, z = sin(a) * c[2], -cos(a); z *= c[3] if z > 0 else c[4]; r.append((c[0] - w[1] * z, y, c[1] + w[0] * z))
             P.append(r); UV.append([at(box)(j / sides, 1 - t) for j in range(sides + 1)])
         s.grid(P, UV, close=True); s.line = lambda t: F(t)
-    def feather(s, foot, end, wide, top, under, up=(0, 0, 1), flap=None, bow=0., blunt=.45, n=3): # a blade seen from both sides
-        foot, end, up = Vector(foot), Vector(end), Vector(up); way = end - foot; side = way.cross(up).normalized(); up = side.cross(way).normalized(); T = [0, .45, .86, 1][:n + 1]; w = [.55, 1., .82, blunt]
+    def feather(s, foot, end, wide, top, under, up=(0, 0, 1), flap=None, bow=0., blunt=.45, n=5): # a blade seen from both sides, its middle standing a little higher than its sides, its end round
+        foot, end, up = Vector(foot), Vector(end), Vector(up); way = end - foot; side = way.cross(up).normalized(); up = side.cross(way).normalized(); T = [0, .30, .62, .86, .96, 1][:n + 1]; w = [.55, .95, 1., .86, .5 + .3 * blunt, blunt * .55]
         for z, cell, flip in ((.04, top, 1), (-.04, under, -1)):
-            P = [[foot + way * t + up * (z - bow * t * t * way.length) + side * flip * e * wide / 2 * k for e in (-1, 1)] for t, k in zip(T, w)]; s.grid(P, [[at(CELL(cell))(.5 + .48 * e * k, .01 + .98 * t) for e in (-1, 1)] for t, k in zip(T, w)], flap)
+            E = (-1, 0, 1) if flip > 0 else (-1, 1); P = [[foot + way * t + up * (z - bow * t * t * way.length + (.075 * wide * k * (1 - abs(e)) if flip > 0 else 0)) + side * flip * e * wide / 2 * k for e in E] for t, k in zip(T, w)]; s.grid(P, [[at(CELL(cell))(.5 + .48 * e * k, .01 + .98 * t) for e in E] for t, k in zip(T, w)], flap)
     def ball(s, c, r, name, n=7, m=4, rot=None): # an eye and the like
         P = [[Vector(c) + Vector((sin(b) * cos(a) * r[0], cos(b) * r[1], sin(b) * sin(a) * r[2])) for a in [2 * pi * j / n for j in range(n)]] for b in [.02 + (pi - .04) * i / m for i in range(m + 1)]]; s.grid(P, [[dot(name)(j / n, i / m) for j in range(n + 1)] for i in range(m + 1)], close=True)
     def rod(s, a, b, r, R, name, n=5, flat_=1.): # a leg, a toe
@@ -87,10 +88,10 @@ def wing(s, semi, root, chord, x0, z0, wrist=.46, forward=.16, tipx=-.55, sec=8,
     """One open wing on the left (Y over 0) and its mirror. semi: half the span; x0, z0: the front edge at the shoulder"""
     i, j = s.now(); flap = lambda q: float(N.clip((q[1] - root) / (semi - root), 0, 1)); y = lambda t: root * .55 + (semi - root * .55) * t
     lead = PchipInterpolator([0, wrist, .8, 1], [x0, x0 + forward * chord, x0 - .02 * chord, x0 + tipx * chord * .8]); deep = PchipInterpolator([0, wrist, .9], [.62 * chord, .5 * chord, .16 * chord]); z = lambda t: z0 + arch * semi * sin(pi * min(1, t * 1.1)) * .5
-    T = [k / 8 * .9 for k in range(9)]; prof = [(1., .10), (.55, .75), (.14, .8), (0, 0), (.2, -.35), (1., -.12)]; P, UV = [], []
+    T = [k / 14 * .9 for k in range(15)]; q_ = N.array([(1., .10), (.55, .75), (.14, .8), (0, 0), (.2, -.35), (1., -.12)]); fine_ = PchipInterpolator([0, 1, 2, 3, 4, 5], q_)([0, .5, 1, 1.5, 2, 2.35, 2.7, 3, 3.5, 4, 5]); prof = [tuple(q) for q in fine_]; P, UV = [], []; over, below = N.interp([0, .5, 1, 1.5, 2, 2.35, 2.7, 3], [0, 1, 2, 3], [.98, .55, .14, .01]), N.interp([3, 3.5, 4, 5], [3, 4, 5], [.01, .2, .98])
     for t in T:
         d, th = float(deep(t)), thick * chord * (1 - .7 * t); P.append([(float(lead(t)) - a * d, y(t), z(t) + b * th) for a, b in prof])
-    s.grid([r[:4] for r in P], [[at(TOP)(.01 + .98 * t / .9, a) for a in (.98, .55, .14, .01)] for t in T], flap); s.grid([r[3:] for r in P], [[at(UNDER)(.01 + .98 * t / .9, a) for a in (.01, .2, .98)] for t in T], flap)
+    s.grid([r[:8] for r in P], [[at(TOP)(.01 + .98 * t / .9, a) for a in over] for t in T], flap); s.grid([r[7:] for r in P], [[at(UNDER)(.01 + .98 * t / .9, a) for a in below] for t in T], flap)
     te = x0 - chord
     for k in range(sec): t = .03 + (wrist + .02) * k / (sec - 1); foot = (float(lead(t)) - .4 * float(deep(t)), y(t), z(t) + .012 * chord); s.feather(foot, (te + .03 * chord * sin(k * 2.1), y(t) + .04 * chord, z(t) - .02 * chord), (y(wrist) - y(0)) / sec * 2.1, 1, 3, flap=flap, bow=.03, blunt=.6)
     A, B, C = (N.array(q) for q in ((te, y(wrist + .04)), (te * .82 + .18 * lead(1), y(.88)), (float(lead(1)), semi)))
@@ -119,10 +120,10 @@ def f(): # a willow grouse between winter and summer: brown barred back and neck
     s.plumes(BODY, body, lambda v: (30 - 15 * v, 24 - 13 * v)); c = lambda u, v: (white, (186, 176, 160)) if u > .16 or r.random() < .5 else (brown, dark); s.plumes(TOP, lambda u, v: c(u, v), lambda v: (22, 34 - 16 * v)); s.plumes(UNDER, lambda u, v: ((214, 210, 202), (176, 170, 160)), lambda v: (22, 34 - 16 * v))
     s.quill(CELL(0), tip((222, 218, 208), (214, 208, 196), .8)); s.quill(CELL(1), lambda a, b: (224, 219, 208)); s.quill(CELL(2), lambda a, b: (196, 193, 186)); s.quill(CELL(3), lambda a, b: (200, 197, 190)); s.quill(CELL(4), tip((34, 27, 23), (206, 198, 184), .93)); s.quill(CELL(5), tip((40, 33, 29), (200, 192, 178), .93))
     s.plain(dict(beak=(30, 26, 24), leg=(214, 208, 196), comb=(168, 26, 16))); g = Shape()
-    g.loft([(-13, .6, .6, .5, .6), (-11, .5, 2.6, 1.6, 1.9), (-6, .2, 4.8, 3.5, 4.1), (0, 0, 5.6, 4.3, 5.1), (5, .3, 5., 4., 4.6), (8.6, 1.3, 3.2, 2.9, 3.2), (11.4, 2.2, 2.35, 2.2, 2.3), (13.8, 2.8, 2.3, 2.2, 2.), (15.8, 2.7, 1.7, 1.6, 1.4), (17.2, 2.2, .6, .7, .6)], 14, 19, BODY)
+    g.loft([(-13, .6, .6, .5, .6), (-11, .5, 2.6, 1.6, 1.9), (-6, .2, 4.8, 3.5, 4.1), (0, 0, 5.6, 4.3, 5.1), (5, .3, 5., 4., 4.6), (8.6, 1.3, 3.2, 2.9, 3.2), (11.4, 2.2, 2.35, 2.2, 2.3), (13.8, 2.8, 2.3, 2.2, 2.), (15.8, 2.7, 1.7, 1.6, 1.4), (17.2, 2.2, .6, .7, .6)], 28, 38, BODY)
     wing(g, 31, 4, 14, 6.2, 2.6, forward=.12, tipx=-.62, sec=7, prim=8, arch=.05); tail(g, -9.5, .5, 9.5, 8, 5.2, .42)
     i, j = g.now(); g.ball((14.6, 1.72, 3.4), (.44, .28, .44), 'eye'); g.ball((14.5, 1.5, 4.25), (.85, .22, .26), 'comb', 6, 3); g.rod((-3, 1.7, -4.), (-9.5, 1.5, -2.6), .85, .4, 'leg'); g.rod((-9.3, 1.5, -2.7), (-12, 1.6, -2.2), .5, .12, 'leg'); g.mirror(i, j)
-    g.rod((16.6, 0, 2.35), (18.8, 0, 1.5), .75, .12, 'beak', 6); g.done(s.surface('Grouse'), 'Grouse')
+    g.rod((16.6, 0, 2.35), (18.8, 0, 1.5), .75, .12, 'beak', 6); g.done(s.surface('Grouse', bump=.075), 'Grouse')
 @piece('Gull')
 def f(): # a herring gull: white, the mantle grey, black fingers with white ends
     s = Sheet(4); white, grey_ = (236, 236, 232), (150, 160, 168)
@@ -130,10 +131,10 @@ def f(): # a herring gull: white, the mantle grey, black fingers with white ends
     def finger(c, k): return lambda a, b: [N.where((b > .93) | ((b > .82) & (b < .875) & (N.abs(a) < .8)), 232, N.where(b > .52 + .1 * a, d, q)) for q, d in zip(c, k)]
     s.quill(CELL(0), finger((146, 155, 163), (24, 23, 24))); s.quill(CELL(1), tip((150, 160, 168), (236, 236, 232), .86)); s.quill(CELL(2), finger((206, 210, 212), (62, 60, 60))); s.quill(CELL(3), lambda a, b: (222, 225, 226)); s.quill(CELL(4), lambda a, b: (238, 238, 234)); s.quill(CELL(5), lambda a, b: (226, 228, 228))
     s.plain(dict(beak=(222, 172, 52), beak2=(196, 48, 26), leg=(206, 150, 140), eye=(26, 22, 16))); g = Shape()
-    g.loft([(-20, .8, .7, .6, .7), (-16, .6, 3., 1.8, 2.4), (-8, .1, 5.4, 3.8, 5.), (0, 0, 6.3, 4.8, 6.1), (8, .4, 5.7, 4.6, 5.4), (13.5, 1.3, 3.9, 3.5, 3.9), (18, 2., 3., 2.9, 3.), (21.6, 2.4, 2.9, 2.8, 2.6), (24.6, 2.1, 2.1, 1.9, 1.8), (26.4, 1.7, .9, 1., .9)], 14, 19, BODY)
+    g.loft([(-20, .8, .7, .6, .7), (-16, .6, 3., 1.8, 2.4), (-8, .1, 5.4, 3.8, 5.), (0, 0, 6.3, 4.8, 6.1), (8, .4, 5.7, 4.6, 5.4), (13.5, 1.3, 3.9, 3.5, 3.9), (18, 2., 3., 2.9, 3.), (21.6, 2.4, 2.9, 2.8, 2.6), (24.6, 2.1, 2.1, 1.9, 1.8), (26.4, 1.7, .9, 1., .9)], 28, 38, BODY)
     wing(g, 65, 4.6, 16.5, 8.5, 3.4, wrist=.44, forward=.34, tipx=-.95, sec=9, prim=8, arch=.045, thick=.12); tail(g, -14.5, .7, 14, 7, 6., .3)
     i, j = g.now(); g.ball((23, 2.28, 3.1), (.55, .3, .55), 'eye', 6); g.rod((-8, 1.8, -4.4), (-20, 1.6, -2.2), .5, .4, 'leg', 4); g.rod((-20, 1.6, -2.2), (-25, 1.9, -1.8), .6, 1.3, 'leg', 4, .25); g.mirror(i, j)
-    g.rod((25.6, 0, 1.8), (30, 0, 1.5), 1., .75, 'beak', 6); g.rod((30, 0, 1.5), (31.6, 0, .7), .75, .15, 'beak', 6); g.ball((29.6, 0, .95), (.7, .62, .4), 'beak2', 5, 2); g.done(s.surface('Gull'), 'Gull')
+    g.rod((25.6, 0, 1.8), (30, 0, 1.5), 1., .75, 'beak', 6); g.rod((30, 0, 1.5), (31.6, 0, .7), .75, .15, 'beak', 6); g.ball((29.6, 0, .95), (.7, .62, .4), 'beak2', 5, 2); g.done(s.surface('Gull', bump=.075), 'Gull')
 
 GREEN = (22, 62, 42)
 def drake(s, swim=False): # the picture of a mallard drake
@@ -148,22 +149,22 @@ def drake(s, swim=False): # the picture of a mallard drake
         if v < .21: return (24, 26, 26), (14, 16, 16)
         return (mixc(brown, (90, 76, 62), r.random()), (142, 126, 108)) if back < .42 else (silver, (128, 124, 116))
     s.plumes(BODY, body, lambda v: (26 - 15 * v, 20 - 12 * v)); s.plumes(TOP, lambda u, v: (mixc((122, 112, 102), (106, 96, 88), r.random()), (148, 138, 126)), lambda v: (20, 34 - 18 * v)); s.plumes(UNDER, lambda u, v: ((214, 212, 206), (188, 184, 176)), lambda v: (20, 34 - 18 * v))
-    def mirror_(a, b): o = [N.where(b < .42, 118, q) for q in (24, 48, 104)]; return [N.where((b > .93) | ((b > .36) & (b < .42)), 232, N.where((b > .84) & (b <= .93) | ((b > .42) & (b < .5)), 16, q)) for q in o]
+    def mirror_(a, b): o = [N.where(b < .42, 118, q) for q in (26, 46, 86)]; return [N.where((b > .93) | ((b > .36) & (b < .42)), 232, N.where((b > .84) & (b <= .93) | ((b > .42) & (b < .5)), 16, q)) for q in o]
     s.quill(CELL(0), tip((112, 102, 92), (84, 74, 66), .6, .3)); s.quill(CELL(1), mirror_); s.quill(CELL(2), lambda a, b: (176, 172, 166)); s.quill(CELL(3), lambda a, b: (196, 193, 187)); s.quill(CELL(4), tip((204, 198, 188), (226, 222, 214), .5, .3)); s.quill(CELL(5), lambda a, b: (208, 204, 196))
     s.plain(dict(beak=(186, 164, 58), beak2=(38, 34, 28), leg=(206, 96, 34)))
 @piece('Duck')
 def f(): # a mallard drake in flight, neck stretched
     s = Sheet(5); drake(s); g = Shape()
-    g.loft([(-21, 1., .8, .6, .8), (-17, .8, 3.2, 2., 2.6), (-9, .2, 6., 4.2, 5.4), (0, 0, 6.9, 5., 6.3), (7, .4, 5.9, 4.6, 5.4), (12, 1.3, 3.7, 3.2, 3.6), (16, 2., 2.6, 2.4, 2.5), (20, 2.6, 2.7, 2.6, 2.5), (23.6, 2.8, 2.6, 2.7, 2.4), (26.2, 2.3, 1.7, 1.6, 1.5), (27.4, 2., 1.2, .9, .9)], 14, 19, BODY)
+    g.loft([(-21, 1., .8, .6, .8), (-17, .8, 3.2, 2., 2.6), (-9, .2, 6., 4.2, 5.4), (0, 0, 6.9, 5., 6.3), (7, .4, 5.9, 4.6, 5.4), (12, 1.3, 3.7, 3.2, 3.6), (16, 2., 2.6, 2.4, 2.5), (20, 2.6, 2.7, 2.6, 2.5), (23.6, 2.8, 2.6, 2.7, 2.4), (26.2, 2.3, 1.7, 1.6, 1.5), (27.4, 2., 1.2, .9, .9)], 28, 38, BODY)
     wing(g, 46, 5, 15, 8, 3.2, wrist=.47, forward=.2, tipx=-.7, sec=9, prim=8, arch=.04, thick=.12); tail(g, -16.5, 1., 10, 7, 6., .4)
     i, j = g.now(); g.ball((23.6, 2.3, 3.6), (.5, .3, .5), 'eye', 6); g.rod((-9, 2.4, -4.6), (-17, 2., -3), .55, .4, 'leg', 4); g.rod((-17, 2, -3), (-22, 2.4, -2.4), .6, 1.7, 'leg', 4, .2); g.mirror(i, j)
-    bill(g, 26.6, 2.1, 5.4); g.done(s.surface('Duck'), 'Duck')
+    bill(g, 26.6, 2.1, 5.4); g.done(s.surface('Duck', bump=.075), 'Duck')
 def bill(g, x, z, long): # flat and round in front
     P = [[(x + long * t, w * cos(a), z - .9 * t + (h * sin(a) if sin(a) > 0 else h * .5 * sin(a))) for a in [2 * pi * j / 8 for j in range(8)]] for t, w, h in ((0, 1.25, 1.35), (.35, 1.1, .85), (.75, 1.35, .5), (.95, 1.05, .35), (1, .3, .1))]; g.grid(P, [[dot('beak')(j / 8, t) for j in range(9)] for t in (0, .3, .6, .9, 1)], close=True); g.ball((x + long * .97, 0, z - .82), (.45, .4, .25), 'beak2', 5, 2)
 @piece('DuckSwim')
 def f(): # the drake on the water: the water's face is at zero
     s = Sheet(6); drake(s, True); g = Shape()
-    g.loft([(-24, 6.4, .7, .5, .6), (-20, 5.2, 3.4, 1.9, 2.8), (-13, 3.4, 6.6, 4.6, 5.8), (-4, 2.4, 8., 6.2, 7.2), (6, 2.6, 7.6, 5.9, 6.9), (12, 4.2, 5.6, 5., 5.4), (14.2, 8.6, 3.4, 3.4, 3.3), (14.4, 13., 2.25, 2.1, 2.2), (15.2, 16.4, 2.35, 2.3, 2.3), (17.4, 18.9, 2.75, 2.5, 2.8), (20.4, 18.9, 2.5, 2.4, 2.2), (22.6, 18., 1.5, 1.3, 1.3)], 16, 25, BODY)
+    g.loft([(-24, 6.4, .7, .5, .6), (-20, 5.2, 3.4, 1.9, 2.8), (-13, 3.4, 6.6, 4.6, 5.8), (-4, 2.4, 8., 6.2, 7.2), (6, 2.6, 7.6, 5.9, 6.9), (12, 4.2, 5.6, 5., 5.4), (14.2, 8.6, 3.4, 3.4, 3.3), (14.4, 13., 2.25, 2.1, 2.2), (15.2, 16.4, 2.35, 2.3, 2.3), (17.4, 18.9, 2.75, 2.5, 2.8), (20.4, 18.9, 2.5, 2.4, 2.2), (22.6, 18., 1.5, 1.3, 1.3)], 28, 46, BODY)
     i, j = g.now(); P, UV = [], []   # a folded wing, laid to the side
     for t in N.linspace(0, 1, 9):
         A_ = (-1, -.55, 0, .5, 1, 1.25); x = 9 - 29 * t; h = 4.9 * sin(pi * min(1, .12 + t * .9)) ** .7 + .3; z = 6. + .9 * t + 1.6 * t * t; y = 7.1 * (1 - .8 * t ** 3.2) + .9 * sin(pi * t) + .3; P.append([(x, y * (1 - .55 * a * a if a > 0 else 1 - .12 * a * a) - .5 * abs(a), z + h * a * (.72 if a > 0 else .9) if a <= 1 else z + h * .72 - 2.2) for a in A_]); UV.append([at(TOP)(.02 + .96 * t, .03 + .94 * (.5 - min(a, 1) / 2)) for a in A_])
@@ -171,7 +172,7 @@ def f(): # the drake on the water: the water's face is at zero
     for k in range(3): g.feather((-9 - k, 5.9 - .7 * k, 8.4 + .7 * k), (-25.5 + 1.2 * k, 1.2 + .5 * k, 10.2 + .7 * k), 3., 0, 2, up=(-.1, .75, .6), bow=.02)
     g.mirror(i, j)
     tail(g, -19, 6.4, 9, 7, 5.4, .42, up=.16); P = [(-20 - 3 * sin(a) * 1.2, 0, 8.2 + 2.2 * (1 - cos(a))) for a in (0, .7, 1.4, 2.2, 3.1)]; [g.rod(a, b, .45, .4, 'beak2', 4) for a, b in zip(P, P[1:])]
-    bill(g, 21.8, 17.9, 5.2); g.done(s.surface('DuckSwim'), 'DuckSwim')
+    bill(g, 21.8, 17.9, 5.2); g.done(s.surface('DuckSwim', bump=.075), 'DuckSwim')
 
 # ---- the trout
 def troutskin(s, roast):

@@ -1,0 +1,50 @@
+# 72 and 295: three young trees: he walks through each, it bends, and the axe cuts it.
+# Wildworks -genesis -saveddirsuffix=<name> -wwlang=1 -wwmannequin -RenderOffscreen -resx=1920 -resy=1080 -gxstart -gxnofilm -gxera=1 -gxhandfile=<this file>
+world
+wait 3
+tap Two
+wait 1
+expect held = Axe
+near Sapling 1.5
+down W
+# 295: it bends when he comes
+await 3 bent >= 1
+wait 1.5
+up W
+# 72: he is through it
+expect across < 0
+near Sapling 1.1
+mark pruned
+tap LMB
+wait 2.5
+# 295: and the axe finds it
+expect +pruned >= 1
+near Sapling 1.5
+down W
+# 295: it bends when he comes
+await 3 bent >= 1
+wait 1.5
+up W
+# 72: he is through it
+expect across < 0
+near Sapling 1.1
+mark pruned
+tap LMB
+wait 2.5
+# 295: and the axe finds it
+expect +pruned >= 1
+near Sapling 1.5
+down W
+# 295: it bends when he comes
+await 3 bent >= 1
+wait 1.5
+up W
+# 72: he is through it
+expect across < 0
+near Sapling 1.1
+mark pruned
+tap LMB
+wait 2.5
+# 295: and the axe finds it
+expect +pruned >= 1
+quit

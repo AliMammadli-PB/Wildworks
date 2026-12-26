@@ -1,0 +1,70 @@
+# 227, 280, 283, 251 and 296: two trees, their blows, their one cut, and the trunk on the ground.
+# Wildworks -genesis -saveddirsuffix=<name> -wwlang=1 -wwmannequin -RenderOffscreen -resx=1920 -resy=1080 -gxstart -gxnofilm -gxera=1 -gxhandfile=<this file>
+world
+wait 3
+tap Two
+wait 1
+expect held = Axe
+near Tree 1.2
+say
+# 280: the radius of this trunk, cm; the blows it takes go with it: up to 14 four, 27 six, 40 eight, a giant up to 26
+expect radius > 0
+expect left >= 4
+expect left <= 26
+mark trees
+tap LMB
+wait 1.6
+tap LMB
+wait 1.6
+tap LMB
+wait 1.6
+# 283: three blows at one mark are one cut
+expect cuts = 1
+down LMB
+await 60 +trees >= 1
+up LMB
+# 280: so many it took
+expect blows >= 4
+expect blows <= 26
+wait 10
+# 227: ten seconds later the trunk lies still
+expect log < 5
+expect spin < 5
+near Log 1.5
+say
+# 251 and 296: he does not walk through it. Right only where the trunk is higher than 43 cm (girth, the radius, over 21): a lower one is stepped over
+expect girth > 21
+hold W 3
+expect across > 0
+near Tree 1.2
+say
+# 280: the radius of this trunk, cm; the blows it takes go with it: up to 14 four, 27 six, 40 eight, a giant up to 26
+expect radius > 0
+expect left >= 4
+expect left <= 26
+mark trees
+tap LMB
+wait 1.6
+tap LMB
+wait 1.6
+tap LMB
+wait 1.6
+# 283: three blows at one mark are one cut
+expect cuts = 1
+down LMB
+await 60 +trees >= 1
+up LMB
+# 280: so many it took
+expect blows >= 4
+expect blows <= 26
+wait 10
+# 227: ten seconds later the trunk lies still
+expect log < 5
+expect spin < 5
+near Log 1.5
+say
+# 251 and 296: he does not walk through it. Right only where the trunk is higher than 43 cm (girth, the radius, over 21): a lower one is stepped over
+expect girth > 21
+hold W 3
+expect across > 0
+quit

@@ -1,0 +1,15 @@
+# 291: the computer falls behind: the game says that the picture is simpler for now, and that it is back. Only where a frame rate is held: "holds 0" in the diary means that this was not tried.
+# Wildworks -genesis -saveddirsuffix=<name> -wwlang=1 -wwmannequin -RenderOffscreen -resx=1920 -resy=1080 -gxstart -gxnofilm -gxera=1 -gxhandfile=<this file>
+world
+wait 20
+mark var:sg.ShadowQuality var:sg.ViewDistanceQuality
+slow 110
+# 291: it says so
+await 60 toast has görüntü indilik sadələşdi
+slow 0
+# 291: and it comes back by itself, and says that too
+await 170 toast has yenə seçdiyin
+wait 2
+expect +var:sg.ShadowQuality = 0
+expect +var:sg.ViewDistanceQuality = 0
+quit

@@ -112,7 +112,9 @@ float grain=sandy*saturate(1-(Depth-260)/700);
   col*=lerp(1,g,grain*.85); nor.xy+=mul(float2x2(.82,-.57,.57,.82),gn.xy)*grain*.6; o.g=lerp(o.g,ga2.g,grain*.8); o.r*=lerp(1,ga2.r,grain*.5);
 }
 { float3 sc=saturate(col*1.22); col=lerp(col,lerp(dot(sc,.3333)*float3(.96,1,1.05),sc,.35),sn); }   // snow is white, blue in its hollows; the scans carry a brown grain
-float cl=RAMP(1-N.z+(b-.5)*.14,.23,.1)*(1-sand);
+// Sand lies no steeper than 34 degrees: on the beach the rock comes out sooner than inland (from 33 degrees, whole at 42; inland 40 and 48), and is as whole there. It was held back by as much
+// as the map said beach, so that a bank of fifty degrees wore half its pebbles, laid on from above and drawn out
+float cl=RAMP(1-N.z+(b-.5)*.14,lerp(.23,.16,sand),.1);
 [branch] if(cl>.01)   // steep: rock, from the east, from the south, and from above with its beds laid across the slope. From the sides alone a slope of forty degrees was drawn askew, in long streaks
 {
   float e=dry>.4?12:10, z=420, sx=N.x<0?-1:1, sy=N.y<0?-1:1; float3 k3=pow(abs(N)+1e-3,6); k3/=dot(k3,1);
@@ -136,11 +138,11 @@ float cl=RAMP(1-N.z+(b-.5)*.14,.23,.1)*(1-sand);
   col=lerp(col,c1*lerp(.8,1.12,n60.r),g); nor=lerp(nor,b3*float3(1.3,1.3,1),g); o=lerp(o,r1,g);
 }
 col*=lerp(lerp(.84,1,sn),lerp(1.12,1.03,sn),Nz.SampleGrad(NzSampler,P/41000,DX/41000,DY/41000).r*.6+n60.g*.4);
-float soak=saturate(max(max(bank,fen*.75*RAMP(wet,.3,.3)),sand*RAMP(-Z,1330,50)))*(1-sn);   // wet ground is darker and shines
+float soak=saturate(max(max(bank,fen*.75*RAMP(wet,.3,.3)),sand*RAMP(-Z,1330,50)))*(1-sn)*(1-.6*cl);   // wet ground is darker and shines; rock drinks little of it
 float pool=fen*RAMP(.55-o.b+wet*.25,.38,.08)*RAMP(n12.g,.44,.1);
 col*=lerp(1,.52,soak); col=lerp(col,float3(.012,.011,.008),pool*.8);
 nor=lerp(nor,float3(0,0,1),max(pool,far*.45));
-float rainy=saturate(Wet)*(1-sn);
+float rainy=saturate(Wet)*(1-sn), still=pool;   // still: standing water, the only thing here as smooth as a mirror
 [branch] if(rainy>.02)   // what rain does besides making it dark (that is done for every ground alike, further on): mud, puddles, water running down
 {
   float level=RAMP(N.z,.962,.03)*(1-saturate(cl*3)), dip=n12.g*.5+n3.b*.34+(1-o.b)*.26;   // where water gathers
@@ -158,14 +160,14 @@ float rainy=saturate(Wet)*(1-sn);
     float age=frac(T*.9+h.z), now=floor(T*.9+h.z); float2 v=frac(cell)-(.3+.4*frac(h.xy+now*float2(.37,.71))); float l=length(v), e=(l-age*.3)/.035;
     ring+=v/max(l,.01)*exp(-e*e)*sin(e*3)*(1-age)*step(h.x,Rain);
   }
-  col=lerp(col,col*.42,pud); o.g=lerp(o.g,.09,pud); o.r=lerp(o.r,1,pud); nor=lerp(nor,float3(ring*.45*saturate(1-Depth/1600),1),pud);
+  col=lerp(col,col*.42,pud); o.g=lerp(o.g,.09,pud); o.r=lerp(o.r,1,pud); nor=lerp(nor,float3(ring*.45*saturate(1-Depth/1600),1),pud); still=max(still,pud);
   float run=saturate(cl*2)*rainy; [branch] if(run>.05)   // a film of water runs down the rock
   {
     float2 side=float2(dot(P,normalize(float2(-N.y,N.x)+1e-4)),Z); float f1=Nz.SampleLevel(NzSampler,float2(side.x/210,(side.y+T*70)/2600),0).g, f2=Nz.SampleLevel(NzSampler,float2(side.x/90,(side.y+T*110)/900),0).r;
-    float g=RAMP(f1*.6+f2*.4,.47,.12)*run; o.g=lerp(o.g,.16,g); col*=1-.28*g;
+    float g=RAMP(f1*.6+f2*.4,.57,.1)*run; o.g=lerp(o.g,.6,g); col*=1-.28*g;   // narrow runs. The rain's own shine (x .42) comes on top: at .16 it made them .07, foil
   }
 }
-Nor=normalize(nor); Arh=float3(o.r,lerp(lerp(o.g,o.g*.55,soak),.06,pool),1);
+Nor=normalize(nor); Arh=float3(o.r,lerp(max(lerp(o.g,o.g*.55,soak),.57*rainy*(1-still)),.06,pool),1);   // x .42 in full rain: nothing but standing water is smoother than .24
 return col;'''
 GRASS = LAND.replace('NZ(9000)', 'Nz.SampleLevel(NzSampler,P/9000,0).rgb').replace('NZ(1900)', 'Nz.SampleLevel(NzSampler,P/1900,0).rgb').replace('NZ(520)', 'Nz.SampleLevel(NzSampler,P/520,0).rgb') + '''
 float soft=(1-hi)*(1-saturate(snow*1.6))*(1-stones)*(1-RAMP(wet,.86,.1)*(1-fen)), bare=1-RAMP(snow,.12,.2);

@@ -279,7 +279,7 @@ bool UGenesisSession::Ready(float Dt)
 	WeatherTick(Dt); // the hour's light and the weather, not the ones the map was saved with
 	// A look has been seen when all was there for half a second of even frames and it has been drawn often enough for its shapes, shadows and light; the player's own look stands some seconds.
 	// Where the store of textures is full something is always wanted, and some cards never have even frames: there the look goes on when for three seconds nothing has changed.
-	const double Least=bOwn?5:bFirst?1.2:.6;
+	const double Least=bOwn?4:bFirst?.8:.4; // of seconds; on a slow card the frames below decide
 	const bool bDone=Here>=Least&&ReadySeen>=(bOwn?60:bFirst?20:10)&&ReadyCalm>=8&&Now1-ReadyBusy>=.5,
 		bNoMore=Here>=Least+3&&ReadySeen>=20&&Left==0&&Packs==0&&!bSows&&bLand&&Now1-ReadyMoved>3,bStuck=Here>(ReadyWay==1?120:15);
 	if (!bDone&&(bNoMore||bStuck)&&ReadyEnd<=0) {ReadyPoor++;ReadyRest=FMath::Max(ReadyRest,ReadyWants);} // what does not come is not waited for at every look anew

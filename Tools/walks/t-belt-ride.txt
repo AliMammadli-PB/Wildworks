@@ -1,0 +1,61 @@
+# 301, 304 and 165: a running belt takes him along, without a leap, and says that it uses 1 kW.
+# Wildworks /Game/Maps/AnimQA -genesis -gxskip -gxkit -gxnofilm -saveddirsuffix=<name> -wwlang=1 -wwmannequin -RenderOffscreen -resx=1920 -resy=1080 -gxhandfile=<this file>
+world
+wait 3
+face 0 0
+put Chest 4
+load Chest Ingot 60
+put Container 20
+link Belt Chest Container
+face 90 0
+put Splitter 28
+put Container 6
+link Belt2 Container Splitter
+face 180 0
+put Smelter 5
+face 200 0
+put Merger 12
+link Belt3 Smelter Merger
+wait 1
+expect links = 3
+on Belt .15
+expect ride = 1
+mark x y
+wait 2
+say
+# 301: 2.2 metres a second to where the belt runs, and no key was pressed
+expect ride = 1
+expect +x > 3
+expect +x < 6
+expect +y > -0.5
+expect +y < 0.5
+on Belt2 .1
+expect ride = 1
+mark x y
+wait .5
+# 304: 4.4 metres a second on the fast one: two and a half in half a second and not a leap of four more
+expect +y > 1
+expect +y < 3.5
+expect +x > -0.5
+expect +x < 0.5
+mark x y
+wait .5
+# 304: 4.4 metres a second on the fast one: two and a half in half a second and not a leap of four more
+expect +y > 1
+expect +y < 3.5
+expect +x > -0.5
+expect +x < 0.5
+mark x y
+wait .5
+# 304: 4.4 metres a second on the fast one: two and a half in half a second and not a leap of four more
+expect +y > 1
+expect +y < 3.5
+expect +x > -0.5
+expect +x < 0.5
+on Belt3 .4
+turn 0 -30
+wait 1
+read
+# 165: a belt that a machine drives
+expect screen has 1 kW
+quit

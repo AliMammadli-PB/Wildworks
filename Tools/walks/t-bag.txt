@@ -1,0 +1,36 @@
+# 262 and 132: he dies far from the camp; the compass shows from there where his bag is.
+# Wildworks -genesis -saveddirsuffix=<name> -wwlang=1 -wwmannequin -RenderOffscreen -resx=1920 -resy=1080 -gxstart -gxnofilm -gxera=2 -gxhandfile=<this file>
+world
+wait 3
+stand 700 210 0
+give Wood 5
+mark drops
+set food 0
+set health 1
+await 30 dead = 1
+wait 4
+read
+# 132: how far, and how much higher or lower. The second only where the camp lies ten metres and more off in height: see z in the two lines of say
+expect screen has m uzaqda
+say
+expect screen has m aşağıda
+click 960 670
+await 15 dead = 0
+wait 6
+say
+# 262: he wakes far from it
+expect x < 500
+expect +drops >= 1
+# from the camp the bag lies a little south of east
+face 12 0
+down @Page
+wait 1.5
+read
+expect screen has Çantan
+up @Page
+wait 1
+down @Seek
+wait 1
+expect ring:Bag = 1
+up @Seek
+quit

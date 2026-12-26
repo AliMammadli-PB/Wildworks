@@ -18,4 +18,6 @@ expect yaw > 38
 expect yaw < 42
 expect pitch > -37
 expect pitch < -33
+# 260: the weather, by its number: it is to be the same in the results of t-save-1 and t-save-2
+expect weather >= 0
 quit

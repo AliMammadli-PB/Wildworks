@@ -1,0 +1,35 @@
+# 317: a battery fills from what is spare and gives it back when the generator is not enough. How long the ages take and what the socket is made of are not tried here.
+# Wildworks /Game/Maps/AnimQA -genesis -gxskip -gxkit -gxnofilm -saveddirsuffix=<name> -wwlang=1 -wwmannequin -RenderOffscreen -resx=1920 -resy=1080 -gxhandfile=<this file>
+world
+wait 3
+face 0 0
+put Burner 7
+load Burner Wood 20
+face 60 0
+put BatteryH 7
+face 120 0
+put Smelter 8
+load Smelter CopperOre 40
+wait 1
+expect charge:BatteryH = 0
+link Wire Burner BatteryH
+# 317: six kilowatts for forty seconds, of 6000 kW seconds
+wait 40
+expect live:Burner = 1
+expect charge:BatteryH > 2
+expect charge:BatteryH < 7
+link Wire BatteryH Smelter
+wait 2
+mark charge:BatteryH
+# 317: the smelter asks for eight, the generator makes six: the battery gives the rest
+expect supply:Smelter = 6
+expect demand:Smelter = 8
+expect live:Smelter = 1
+expect tripped:Smelter = 0
+wait 20
+expect live:Smelter = 1
+expect +charge:BatteryH < 0
+# 317: empty, the fuse goes
+await 180 tripped:Smelter = 1
+expect charge:BatteryH < 1
+quit

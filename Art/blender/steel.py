@@ -45,7 +45,7 @@ REAL = dict(paint=_m((.058, .060, .065), (.23, .27)), paint2=_m((.068, .070, .07
     sign2=_p((.72, .17, .010), .5), sign=_p((.72, .42, .010), .5), hazard=_p((.66, .34, .010), 1.3), hazard2=_p((.020, .021, .023), 1.3), ink=_r((.010, .010, .011), 'plain', 0., (.42, .55), 'smooth'), black=_r((.020, .020, .021), 'plain', 0., (.42, .56), 'smooth'), strip=_r((.30, .33, .27), 'plain', 0., (.35, .5), 'smooth'),
     cast=_r((.052, .054, .057), 'cast', 0., (.50, .66), 'blot', .35, .6, .16), engine=_r((.052, .054, .057), 'cast', 0., (.46, .62), 'blot', .35, .5, .12), steel=_r((.56, .56, .56), 'brushed', 1., (.27, .35), 'smooth', 0, .25, .02), tool=_r((.40, .405, .41), 'brushed', 1., (.22, .32), 'smooth', 0, .25, .04), alu=_r((.62, .63, .64), 'zinc', 1., (.38, .46), 'smooth', 0, .25, .03),
     blade=_r((.200, .196, .190), 'brushed', 1., (.36, .42), 'smooth', 0, .15, .02), blade2=_r((.095, .088, .078), 'brushed', 1., (.44, .56), 'blot', 0, .5, .08), nameplate=_r((.50, .51, .52), 'brushed', 1., (.34, .38), 'smooth', 0, .08, .01), bright=_r((.66, .66, .66), 'plain', 1., (.10, .14), 'smooth', 0, .03, .0), zinc=_r((.50, .52, .54), 'zinc', 1., (.34, .46), 'smooth', 0, .3, .05), zinc2=_r((.44, .46, .48), 'zinc', 1., (.38, .60), 'blot', 0, .4, .16), weld=_r((.30, .28, .26), 'zinc', 1., (.34, .58), 'blot', 0, .3, .30), copper=_r((.80, .40, .25), 'polished', 1., (.22, .42), 'worn', 0, .35, .12), brass=_r((.78, .56, .26), 'polished', 1., (.20, .38), 'worn', 0, .3, .10),
-    hot=_r((.30, .275, .25), 'zinc', 1., (.36, .60), 'worn', 0, .35, .20), tint=_r((.47, .43, .39), 'brushed', 1., (.28, .40), 'worn', 0, .2, .08), rubber=_r((.024, .024, .025), 'rubber', 0., (.70, .88), 'blot', 0, .6, .12), rubedge=_r((.030, .030, .031), 'rubber', 0., (.72, .88), 'blot', 0, .6, .12), concrete=_r((.34, .335, .32), 'concrete', 0., (.74, .92), 'stone', 0, .5, .22), field1=_r((.105, .100, .094), 'concrete', 0., (.78, .93), 'stone', 0, .5, .24), field2=_r((.150, .142, .130), 'concrete', 0., (.78, .93), 'stone', 0, .5, .24), field3=_r((.075, .073, .071), 'concrete', 0., (.74, .90), 'stone', 0, .5, .20), clay=_r((.120, .078, .050), 'concrete', 0., (.86, .96), 'stone', 0, .5, .16))
+    hot=_r((.30, .275, .25), 'zinc', 1., (.36, .60), 'worn', 0, .35, .20), tint=_r((.47, .43, .39), 'brushed', 1., (.28, .40), 'worn', 0, .2, .08), rubber=_r((.024, .024, .025), 'rubber', 0., (.70, .88), 'blot', 0, .6, .12), rubedge=_r((.030, .030, .031), 'rubber', 0., (.72, .88), 'blot', 0, .6, .12), concrete=_r((.34, .335, .32), 'concrete', 0., (.74, .92), 'stone', 0, .5, .22), slab=_r((.128, .129, .131), 'plain', 0., (.62, .90), 'stone', 0, .55, .22) | dict(scan=('concrete_floor_02', 2.4, .42)), field1=_r((.105, .100, .094), 'concrete', 0., (.78, .93), 'stone', 0, .5, .24), field2=_r((.150, .142, .130), 'concrete', 0., (.78, .93), 'stone', 0, .5, .24), field3=_r((.075, .073, .071), 'concrete', 0., (.74, .90), 'stone', 0, .5, .20), clay=_r((.120, .078, .050), 'concrete', 0., (.86, .96), 'stone', 0, .5, .16))
 GRAIN = ['paint', 'cast', 'brushed', 'polished', 'zinc', 'rubber', 'concrete', 'plain']; TILE = .5   # as in skin.py
 CALM = .10 if NEW else 1.   # how strongly a coat varies over a face
 made = {}
@@ -153,6 +153,9 @@ def real(name, period=None): # one even colour or metal; what lies on it has a c
     bev, _ = bent(.0018, 8); _, wide = bent(.007, 8); convex = do('MULTIPLY', step(wide, .004, .08), step(near, .5, .2)); grime, blot = photo('grime', .9, (.3, .1, .7)), photo('blot', 1.3, (.6, .2, .4)); place = photo('stone', 2.7, (.17, .43, .81))
     # painted sheet: three sizes that never line up; one alone shows from afar as scales
     c0 = k['c']; T = k['tone']; tone = step(do('ADD', do('MULTIPLY', photo(k['by'], 1.73, (.31, .17, .73), soft_=.5), .46), do('ADD', do('MULTIPLY', photo(k['by'], .61, (.7, .4, .2), soft_=.5), .36), do('MULTIPLY', photo(k['by'], .22, soft_=.5), .18))), .06, .94) if 'coat' in k else photo(k['by'], .8 if k['metal'] else 1.1); base = mix(tone, tuple(v * (1 - T) for v in c0), tuple(min(1., v * (1 + T)) for v in c0)); rough, metal, high = step(tone, 0., 1., *k['r']), k['metal'], 0.
+    if 'scan' in k: # a photograph laid as large as the real thing gives the light and dark, not its colour: (which, metres, how much of it)
+        n = new('ShaderNodeTexImage'); n.image = bpy.data.images.load(str(ROOT / 'Art/polyhaven' / k['scan'][0] / f"{k['scan'][0]}_Diffuse.jpg"), check_existing=True); n.projection = 'BOX'; n.projection_blend = .1; g = new('ShaderNodeMapping'); l(spot, g.inputs[0]); g.inputs['Scale'].default_value = (1 / k['scan'][1],) * 3; l(g.outputs[0], n.inputs[0])
+        lum = new('ShaderNodeRGBToBW'); l(n.outputs[0], lum.inputs[0]); w = new('ShaderNodeVectorMath'); w.operation = 'SCALE'; l(base, w.inputs[0]); l(do('ADD', 1 - k['scan'][2], do('MULTIPLY', lum.outputs[0], k['scan'][2] * SCAN)), w.inputs['Scale']); base = w.outputs[0]; high = do('MULTIPLY', lum.outputs[0], 9.); rough = do('SUBTRACT', rough, do('MULTIPLY', step(blot, .72, .95), .22))   # here and there soles and wheels have polished it
     if k['worn']: # chipped: here and there on an edge, and very seldom a scratch across a face. crisp, bright, a little brown in the oldest ones
         chip = photo('chips', .55, (.2, .5, .1)); w = k['worn']; some = step(place, 1 - .34 * w, 1 - .16 * w); more = do('MULTIPLY', do('MULTIPLY', convex, some), .25)
         if 'hand' in k: more = do('MAXIMUM', more, do('MULTIPLY', up, step(blot, .35, .95, .02, .30)))   # hands on a rail, soles on an edge
@@ -278,13 +281,15 @@ def unwrap(objs, size=2048): # all of them on one sheet, eight pixels apart (fou
                 for i in p.loop_indices: uv[i].uv.x += 3.
     bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT')
     bpy.ops.uv.select_all(action='SELECT'); bpy.ops.uv.average_islands_scale(); LOOK == 'real' and spare(objs); bpy.ops.uv.pack_islands(rotate=True, margin=margin, margin_method='FRACTION', shape_method='CONCAVE'); bpy.ops.object.mode_set(mode='OBJECT')
+SPARE = {'concrete': .3}   # what needs fewer pixels, by the beginning of its name
+SCAN = 6.5   # one over the mean of such a photograph
 def spare(objs): # a slab of plain concrete needs few pixels, its grain comes from the game: the sheet belongs to the machine
     bpy.ops.object.mode_set(mode='OBJECT')
     for o in objs:
-        few = {i for i, m in enumerate(o.data.materials) if m and m.name.startswith('S_concrete')}; uv = o.data.uv_layers.active.data
+        few = {i: q for i, m in enumerate(o.data.materials) for k, q in SPARE.items() if m and m.name.startswith('S_' + k)}; uv = o.data.uv_layers.active.data
         for p in o.data.polygons:
             if p.material_index in few:
-                for i in p.loop_indices: uv[i].uv *= .3
+                for i in p.loop_indices: uv[i].uv *= few[p.material_index]
     bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.select_all(action='SELECT')
 def copy(o, m): # a copy moved by a matrix, or mirrored
     c = o.copy(); c.data = o.data.copy(); c.data.transform(m); m.determinant() < 0 and c.data.flip_normals(); sc.collection.objects.link(c); return c
@@ -400,7 +405,7 @@ def one(name, out, size=2048): # all parts since the last model, as one with one
     own = [p for p in parts if p.data.get('own')]; parts[:] = [p for p in parts if p not in own]; LOOK == 'real' and [grain(p) for p in own]
     for p in parts: # two faces in one plane bake each other black: every part grows by its own hair's breadth, at most half a millimetre
         lo, hi = (Vector([f(v.co[i] for v in p.data.vertices) for i in range(3)]) for f in (min, max)); c = (lo + hi) / 2; g = rng.uniform(.00005, .0005); k = [1 + 2 * g / max(h - l, .01) for l, h in zip(lo, hi)]; p.data.transform(Matrix.Translation(c) @ Matrix.Diagonal((*k, 1)) @ Matrix.Translation(-c))
-    stands = name not in ('SkinPlate', 'Drill', 'Beam', 'Rotor', 'Grab', 'Blades', 'LiftSeg', 'LiftHead', 'LiftFoot', 'Drone', 'OilCrank', 'OilArms', 'OilRod', 'AsmTurret', 'AsmUpper', 'AsmFore', 'AsmHand'); [setattr(m.node_tree.nodes['GROUND'].outputs[0], 'default_value', float(stands)) for m in made.values() if m.node_tree.nodes.get('GROUND')]
+    stands = name not in ('SkinPlate', 'Drill', 'Beam', 'Rotor', 'Grab', 'Blades', 'LiftSeg', 'LiftHead', 'LiftFoot', 'Drone', 'OilCrank', 'OilArms', 'OilRod', 'AsmTurret', 'AsmUpper', 'AsmFore', 'AsmHand', 'Platform', 'Ramp', 'Column'); [setattr(m.node_tree.nodes['GROUND'].outputs[0], 'default_value', float(stands)) for m in made.values() if m.node_tree.nodes.get('GROUND')]
     glow = [p for p in parts if p.data.materials[0].name.startswith('GX_')]; dull = [p for p in parts if p not in glow]; parts.clear(); o = join(dull, 'GX_' + name); n = buried(o); striped(o); unwrap([o], size); LOOK == 'real' and (weighted(o), grain(o)); m = bake([o], name, size, out)
     for g in glow: LOOK == 'real' and grain(g); glowing(g); wear(g, glow_skin(out))
     wear(o, m); o = join([o] + glow + own, 'GX_' + name); print(f'{name}: {n} faces were buried'); tell(o); o.hide_render = True; o.hide_set(True); return o

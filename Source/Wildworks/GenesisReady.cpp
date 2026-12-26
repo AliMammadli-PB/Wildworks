@@ -100,6 +100,12 @@ void UGenesisSession::TitleRests()
 		WWNote(TEXT("the world behind the title %s"),bNow?TEXT("is not drawn"):TEXT("is drawn again"));
 	}
 	if (bNow) WWReady::Limit(true); // every frame: the settings page writes its own
+	if (bNow) // with Reflex on, the limit is left to the card, and a card that draws nothing does not keep it: 860 frames a second behind the loading picture, while shaders wait for the processor
+	{
+		static double Last=0;
+		if (const double Early=Last+(bOpens?1/60.:1/125.)-FPlatformTime::Seconds();Early>.001) FPlatformProcess::Sleep(float(Early));
+		Last=FPlatformTime::Seconds();
+	}
 	if (Title==1&&UWWUserSettings::Get()->bRefitted)
 	{
 		UWWUserSettings::Get()->bRefitted=false;

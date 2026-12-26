@@ -41,6 +41,7 @@ class Sheet:
             y = (512 + i * 64) * K; a = s.img[y:y + 64 * K, 960 * K:]; a[:] = N.clip(N.array(colours.get(n, (20, 14, 10))) + s.r.normal(0, 4, a.shape), 0, 255)
     def surface(s, name, k=.8, bump=.03, wet=None):
         im = cv2.resize(s.img, (S, S), interpolation=cv2.INTER_AREA); H = cv2.resize(cv2.GaussianBlur(s.high.astype('f4'), (0, 0), K * .6), (S, S), interpolation=cv2.INTER_AREA); gx, gy = cv2.Sobel(H, cv2.CV_32F, 1, 0) / 8, cv2.Sobel(H, cv2.CV_32F, 0, 1) / 8
+        if bump > .05: k_ = N.ones((S, S), 'f4'); k_[:, :BODY[2]] = N.interp(N.arange(S) / S, [0, .28, .48], [.16, .30, 1])[:, None]; gx, gy = gx * k_, gy * k_ # on a bird's head they are as fine as hair
         n = N.dstack([-gx * bump, gy * bump, N.ones_like(gx)]); n /= N.linalg.norm(n, axis=2, keepdims=True); got = []
         for a, what in ((im, 'Color'), (((n * .5 + .5) * 255).astype(N.uint8), 'Normal')):
             i = bpy.data.images.new(f'T_{name}_{what}', S, S)

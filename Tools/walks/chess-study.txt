@@ -1,0 +1,54 @@
+# The analysis of a finished game at the chess table in the cellar, two minutes. Pictures in Saved/Hand; the diary must say "Chess: the engine is open" and, after it is closed, "Chess: the engine is closed, ... thousand positions a second".
+# Wildworks -genesis -saveddirsuffix=<name> -wwlang=1 -wwmannequin -RenderOffscreen -resx=1920 -resy=1080 -gxstart -gxnofilm -gxshow=chess -gxhandfile=<this file>
+# -gxshow=chess puts up the big house, stands him in its cellar before the chess table and leaves a finished game (walk.pgn) in Saved/Chess, the newest of the list; nothing is saved from then on.
+# If the engine cannot start, the diary has "Chess: the engine ... our own thinks" with the reason, and the analysis goes on all the same.
+world
+wait 14
+say
+shot chess_01_stands
+tap E
+wait 3
+expect chess = 1
+shot chess_02_choice
+# old games
+click 1620 789
+wait 1
+expect study = 1
+shot chess_03_list
+mark
+click 1680 128
+wait 1
+shot chess_04_thinks
+await 40 study = 3
+shot chess_05_greets
+expect worst < 250
+# the first moves, with the wheel's buttons: forward, forward, back
+click 1725 834
+wait 2
+expect ply = 1
+expect speaks = 1
+shot chess_06_first_move
+click 1725 834
+wait 1
+click 1635 834
+wait 2
+expect ply = 1
+# to the next mistake: the better line is played on the board
+click 1590 940
+wait 7
+expect speaks = 1
+shot chess_07_line
+wait 5
+shot chess_08_line
+wait 15
+shot chess_09_plan
+# closes the analysis, and the engine with it
+click 1801 992
+wait 2
+expect study = 0
+shot chess_10_closed
+tap Escape
+wait 3
+expect chess = 0
+say
+quit

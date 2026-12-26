@@ -35,6 +35,8 @@ def cover(folder):   # what the patches of ground cover are made of: light comes
     def wire(a, out, b, into): assert lib.connect_material_expressions(a, out, b, into), f'{a.get_name()} to {into}'
     def pin(a, out, p): assert lib.connect_material_property(a, out, p), p
     t = new('TextureSample', -700, 0, texture=pic); pin(t, 'RGB', P.MP_BASE_COLOR); pin(new('Constant', -300, 150, r=.86), '', P.MP_ROUGHNESS); pin(new('Constant', -300, 220, r=.3), '', P.MP_SPECULAR)
+    # The engine turns the normal over on the back of a two sided face. The blades' normals look up on purpose, so half of them looked into the ground and were black, most of all the skirt of a bush. Turned twice it stays
+    side, over = new('TwoSidedSign', -700, -260), new('Multiply', -300, -200); wire(new('Constant3Vector', -500, -160, constant=u.LinearColor(0, 0, 1)), '', over, 'A'); wire(side, '', over, 'B'); pin(over, '', P.MP_NORMAL)
     through, tint = new('Multiply', -300, 300), new('Constant3Vector', -500, 380, constant=u.LinearColor(.46, .46, .22)); wire(t, 'RGB', through, 'A'); wire(tint, '', through, 'B'); pin(through, '', P.MP_SUBSURFACE_COLOR)
     uv, v, tip = new('TextureCoordinate', -1300, 600), new('ComponentMask', -1100, 600, r=False, g=True, b=False, a=False), new('OneMinus', -900, 600); wire(uv, '', v, ''); wire(v, '', tip, '')   # its picture has the foot below, the tip above
     wind = new('MaterialFunctionCall', -500, 600); wind.set_material_function(u.load_asset('/Engine/Functions/Engine_MaterialFunctions01/WorldPositionOffset/SimpleGrassWind'))
@@ -143,6 +145,62 @@ for f in sorted(SRC.glob('GX_*.glb')) + sorted(CLOTH.values()):
     eal.save_loaded_asset(mesh, False); n += 1
     e, c = mesh.get_bounds().box_extent, mesh.get_bounds().origin
     u.log_warning(f'WW found {name}: {2 * e.x:.0f} x {2 * e.y:.0f} x {2 * e.z:.0f} cm, foot at {c.z - e.z:.0f}, {tris} triangles, {mesh.get_num_lods()} lods, {mesh.get_num_sections(0)} parts')
+# The timber pieces of a house: every wall is the same mesh, and three in a row looked printed. M_Timber begins the picture of the planks somewhere else on each piece, always along the grain
+# (across it the planks would no longer lie on the boards), and makes a piece up to 14 percent lighter or darker. The chance comes from where the piece stands, in whole centimetres, so it is the
+# same in every frame and after every load. The door's leaf is left out: it swings, and with it the point that is asked. Done anew only where it is not done; a second run changes nothing.
+TIMBER, GRAIN = ('Wall', 'Window', 'DoorFrame', 'Floor', 'Base', 'Roof', 'RoofSlope', 'RoofPeak', 'RoofRidge', 'RoofBack', 'GableSlope', 'GablePeak', 'Stairs'), dict(board=(1, 0), shake=(1, 0), beam=(0, 1))
+def timber():
+    at, mark = f'{DEST}/Base/M_Timber', '1'; P, S, G = u.MaterialProperty, u.MaterialSamplerType, '/InterchangeAssets/gltf/Textures'
+    kinds = dict(BaseColorTexture=(f'{G}/T_White_srgb', S.SAMPLERTYPE_COLOR), NormalTexture=(f'{G}/T_Generic_N', S.SAMPLERTYPE_NORMAL), MetallicRoughnessTexture=(f'{G}/T_White_Linear', S.SAMPLERTYPE_LINEAR_COLOR))
+    m = u.load_asset(at) if eal.does_asset_exist(at) else tools.create_asset('M_Timber', f'{DEST}/Base', u.Material, u.MaterialFactoryNew())
+    if eal.get_metadata_tag(m, 'WWTimber') != mark:
+        lib.delete_all_material_expressions(m); [m.set_editor_property(f'used_with_{k}', True) for k in ('nanite', 'instanced_static_meshes')]
+        def new(kind, x, y, **kw):
+            e = lib.create_material_expression(m, getattr(u, 'MaterialExpression' + kind), x, y); [e.set_editor_property(k, v) for k, v in kw.items()]; return e
+        def wire(a, out, b, into): assert lib.connect_material_expressions(a, out, b, into), f'{a.get_name()} to {b.get_name()}.{into}'
+        def pin(a, out, p): assert lib.connect_material_property(a, out, p), str(p)
+        def do(kind, x, y, a, b=None, **kw):
+            e = new(kind, x, y, **kw); wire(a, '', e, 'A' if b else ''); b and wire(b, '', e, 'B'); return e
+        whole = do('Round', -2500, 0, new('ObjectPositionWS', -2700, 0)); step = new('Constant3Vector', -2700, 200, constant=u.LinearColor(.00206, .002516, .0019, 0))   # three metres on, the next piece, is far from this one's number
+        part = do('Frac', -2100, 0, do('Multiply', -2300, 0, whole, step)); chance = do('Frac', -1700, 0, do('DotProduct', -1900, 0, part, new('Constant3Vector', -2100, 200, constant=u.LinearColor(1, 1, 1, 0))))
+        way = new('VectorParameter', -1700, 200, parameter_name='Along', default_value=u.LinearColor(1, 0, 0, 0)); way2 = new('ComponentMask', -1500, 200, r=True, g=True, b=False, a=False); wire(way, 'RGB', way2, '')
+        uv = do('Add', -1100, 100, new('TextureCoordinate', -1300, 0), do('Multiply', -1300, 150, chance, way2))
+        def pic(k, y): e = new('TextureSampleParameter2D', -900, y, parameter_name=k, texture=u.load_asset(kinds[k][0]), sampler_type=kinds[k][1]); wire(uv, '', e, 'UVs'); return e
+        tone = do('Add', -900, -250, do('Multiply', -1100, -250, do('Frac', -1300, -250, do('Multiply', -1500, -250, chance, const_b=7.31)), const_b=.28), const_b=.86)
+        c, f, t, o = pic('BaseColorTexture', 0), new('VectorParameter', -900, 250, parameter_name='BaseColorFactor', default_value=u.LinearColor(1, 1, 1, 1)), new('Multiply', -600, 0), pic('MetallicRoughnessTexture', 850)
+        wire(c, 'RGB', t, 'A'); wire(f, 'RGB', t, 'B'); pin(do('Multiply', -350, 0, t, tone), '', P.MP_BASE_COLOR); pin(pic('NormalTexture', 600), 'RGB', P.MP_NORMAL)
+        r = new('Multiply', -600, 500); wire(o, 'G', r, 'A'); wire(new('ScalarParameter', -900, 450, parameter_name='RoughnessFactor', default_value=1.), '', r, 'B'); pin(r, '', P.MP_ROUGHNESS); pin(o, 'R', P.MP_AMBIENT_OCCLUSION)
+        errors = lib.recompile_material(m)
+        if errors: [u.log_error(f'WW timber: {e}') for e in errors]; return u.log_error('WW timber: M_Timber does not compile, the pieces keep what they wear')
+        eal.set_metadata_tag(m, 'WWTimber', mark); eal.save_loaded_asset(m, False)
+    done, was, odd = 0, 0, []
+    for name in TIMBER:
+        path = f'{DEST}/GX_{name}/StaticMeshes/GX_{name}'
+        if not eal.does_asset_exist(path): odd.append(f'{name} is not there'); continue
+        for slot in u.load_asset(path).static_materials:
+            mi = slot.material_interface; way = next((v for k, v in GRAIN.items() if mi and k in mi.get_name().lower()), None)
+            if not way or not isinstance(mi, u.MaterialInstanceConstant): continue
+            if mi.get_editor_property('parent') == m: was += 1; continue
+            has, numbers, colours = ({str(x) for x in names(mi)} for names in (lib.get_texture_parameter_names, lib.get_scalar_parameter_names, lib.get_vector_parameter_names))
+            pics = {k: lib.get_material_instance_texture_parameter_value(mi, k) for k in kinds if k in has}   # read before the parent goes
+            if not pics.get('BaseColorTexture'): odd.append(f'{name}/{mi.get_name()} has no picture under the name we know'); continue
+            rough = lib.get_material_instance_scalar_parameter_value(mi, 'RoughnessFactor') if 'RoughnessFactor' in numbers else 1.
+            tint = lib.get_material_instance_vector_parameter_value(mi, 'BaseColorFactor') if 'BaseColorFactor' in colours else u.LinearColor(1, 1, 1, 1)
+            wrong = []
+            for k, t in pics.items():
+                if k == 'BaseColorTexture' or not isinstance(t, u.Texture2D): continue
+                sort = t.get_editor_property('compression_settings'); want = u.TextureCompressionSettings.TC_NORMALMAP if k == 'NormalTexture' else u.TextureCompressionSettings.TC_DEFAULT
+                if sort != want or t.get_editor_property('srgb') or t.get_editor_property('virtual_texture_streaming'): wrong.append((t, want))
+            lib.set_material_instance_parent(mi, m); lib.clear_all_material_instance_parameters(mi)
+            for t, want in wrong: t.set_editor_property('compression_settings', want); t.set_editor_property('srgb', False); t.set_editor_property('virtual_texture_streaming', False); eal.save_loaded_asset(t, False)
+            for k, t in pics.items():
+                if t: lib.set_material_instance_texture_parameter_value(mi, k, t)
+            lib.set_material_instance_scalar_parameter_value(mi, 'RoughnessFactor', rough); lib.set_material_instance_vector_parameter_value(mi, 'BaseColorFactor', tint)
+            lib.set_material_instance_vector_parameter_value(mi, 'Along', u.LinearColor(*way, 0, 0)); lib.update_material_instance(mi); eal.save_loaded_asset(mi, False); done += 1
+            if lib.get_material_instance_texture_parameter_value(mi, 'BaseColorTexture') != pics['BaseColorTexture']: odd.append(f'{name}/{mi.get_name()} did not take its picture')
+    u.log_warning(f'WW timber: {done} materials onto M_Timber, {was} were there already'); [u.log_error(f'WW timber: {s}') for s in odd]
+try: timber()
+except Exception as e: u.log_error(f'WW timber: stopped, the pieces not done yet keep what they wear: {type(e).__name__} {e}')   # the rest of this script does not wait for it
 # The carpets of the fir wood wear two pictures that other models brought already: theirs are dropped, so that each lies in memory once.
 worn = dict(Undergrowth=f'{DEST}/GX_FernClump1/StaticMeshes/GX_FernClump1', GroundCover=f'{DEST}/GX_WoodPatch1/StaticMeshes/GX_WoodPatch1')
 for f in sorted(SRC.glob('GX_FirCarpet*.glb')):

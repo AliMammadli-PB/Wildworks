@@ -29,6 +29,7 @@ void AWWHUD::Text(const FString& S, float X, float Y, FLinearColor Color, float 
  const FString Said=WWKeyed(S).Replace(TEXT("\x018F"),TEXT("\x04D8"),ESearchCase::CaseSensitive);
  FCanvasTextItem Item(FVector2D(FMath::RoundToFloat(X*K),FMath::RoundToFloat(Y*K)),FText::FromString(Said),Face,Color);
  Canvas->DrawItem(Item);
+ WWWrote(Said);
 }
 
 void AWWHUD::Middle(const FString& S, float X, float Y, FLinearColor Color, float Size)
@@ -39,6 +40,7 @@ void AWWHUD::Middle(const FString& S, float X, float Y, FLinearColor Color, floa
 	Item.bCentreX = true;
 	Item.EnableShadow(FLinearColor(0, 0, 0, .85f), FVector2D(2 * K, 2 * K));
 	Canvas->DrawItem(Item);
+	WWWrote(S);
 }
 
 void AWWHUD::Panel(float X, float Y, float W, float H)

@@ -1,0 +1,34 @@
+# 333, 161 and 331: he swims in the lake, dives and comes up; saved in the water he wakes on land; he gets out on the shore and stays there.
+# Wildworks -genesis -saveddirsuffix=<name> -wwlang=1 -wwmannequin -RenderOffscreen -resx=1920 -resy=1080 -gxstart -gxnofilm -gxera=1 -gxhandfile=<this file>
+world
+wait 3
+stand -850 -640 0
+wait 8
+# 333
+expect swims = 1
+mark z
+face 0 -70
+hold W 4
+# 333: he goes down
+expect under = 1
+expect +z < -1
+face 0 70
+hold W 6
+face 0 0
+await 15 under = 0
+expect swims = 1
+tap F5
+wait .5
+# 161: it says that he wakes where he last stood on land
+expect toast has quruda
+stand -781 -739
+wait 4
+go -750 -784 60
+wait 1
+hold W 4
+# 331: on this shore. The steep one of the video is another place
+expect swims = 0
+wait 6
+expect swims = 0
+say
+quit

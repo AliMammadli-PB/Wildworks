@@ -1,0 +1,41 @@
+# 328 and 329: the house costs 120 logs and 65 planks, one log less makes a plan; after it the goal is the workbench.
+# Wildworks -genesis -saveddirsuffix=<name> -wwlang=1 -wwmannequin -RenderOffscreen -resx=1920 -resy=1080 -gxstart -gxnofilm -gxera=1 -gxhandfile=<this file>
+world
+wait 3
+# far from the chests by the camp, which would pay for it
+stand 700 210 0
+# 329
+expect goal = PlayerHouse
+give Wood 119
+give Plank 65
+give Stone 50
+give Branch 10
+give Rope 15
+give Leaf 30
+give Fiber 20
+face 0 -10
+tap B
+tap Down
+tap One
+wait 2
+say
+expect valid = 1
+tap LMB
+wait 3
+# 328: one log is missing
+expect unit:PlayerHouse = 0
+expect sites = 1
+tap Escape
+give Wood 1
+# a plan is reached from four and a half metres
+hold W 0.8
+face 0 0
+wait 1
+tap LMB
+wait 4
+# 328: now it stands
+expect unit:PlayerHouse = 1
+expect has:Wood = 0
+# 329: he is told to build the workbench
+await 15 goal = Bench
+quit

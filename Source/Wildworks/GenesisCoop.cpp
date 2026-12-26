@@ -616,7 +616,7 @@ void FGXCoop::Switch()
 	if (!Wire) {Told=WWT(TEXT("Another program holds the line"));WWNote(TEXT("co-op: port %d is taken"),FWWWire::Port);return;}
 	Role=ERole::Host;Go(EStage::Idle);Watch();
 	FWWLine::Get().Open(true);
-	if (!G->Title) G->Feedback(GX("Otağın açıqdır. Windows icazə istəsə, icazə ver: dost bu yolla gəlir","Your room is open. If Windows asks, allow it: that is how a friend comes in","Odan açık. Windows izin isterse izin ver: arkadaşın bu yolla gelir"));G->ToastTime=8;
+	if (!G->Title) {G->Feedback(GX("Otağın açıqdır. Windows icazə istəsə, icazə ver: dost bu yolla gəlir","Your room is open. If Windows asks, allow it: that is how a friend comes in","Odan açık. Windows izin isterse izin ver: arkadaşın bu yolla gelir"));G->ToastTime=8;}
 }
 void FGXCoop::Call(const FString& Where)
 {

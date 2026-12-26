@@ -50,6 +50,7 @@ public:
 	AWWCharacter(const FObjectInitializer& ObjectInitializer);
 	friend class UGenesisSession;
 	friend class FGXCoop;
+	friend struct FGXHand; // dev: GenesisHand.cpp
 	UPROPERTY(Transient) TObjectPtr<class UGenesisSession> Genesis;
 	void FieldKey(int32 Value);
 	virtual void EndPlay(const EEndPlayReason::Type Reason) override;

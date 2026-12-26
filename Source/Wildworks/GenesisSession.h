@@ -160,6 +160,10 @@ public:
 	FRotator ReadyView=FRotator::ZeroRotator;
 	bool Ready(float Dt);
 	bool BarFull(double Now1);
+	void Fetch(); // what play would read from the disk at its first need, a file at a time
+	TSharedPtr<struct FStreamableHandle> Soon; // keeps it
+	void TryLamp(); // the shaders of a lamp's shadow are made ready with the rest
+	TWeakObjectPtr<class UPointLightComponent> ReadyLamp;
 	bool Weighs(double Took); // what of the picture a slow card is slow at
 	int32 WeighAt=-1, WeighFrame=0;
 	float WeighWas=0;
@@ -284,7 +288,7 @@ public:
 	TArray<FGXFlight> Flights; // taken, and on its way into the hand
 	void HangUp(FGXPickup& I,int32 Key);
 	void HangTick(const AActor* Shaken=nullptr);
-	bool Frozen() const {return bGetsReady||Intro>0||Title>0||Sleep>0||bFilm||bPhoto||bTracks||bShore||bReturn||DarkFor>0||bChess||!Alive();}
+	bool Frozen() const {return bGetsReady||Intro>0||Title>0||Sleep>0||bFilm||bPhoto||bTracks||bShore||bReturn||DarkFor>0||bChess||bDomino||!Alive();}
 	// GenesisFilm.cpp: the films, and lying where the opening one leaves the player
 	UPROPERTY() TObjectPtr<class UMediaPlayer> FilmPlayer;
 	UPROPERTY() TObjectPtr<class UMediaTexture> FilmPicture;
@@ -699,7 +703,7 @@ public:
 	void TitleClick(float X,float Y,float W);
 	void DrawTitle(AWWHUD& H,float W,float K);
 	void Play(int32 Index,bool Fresh,int32 N,bool bBefore=false); // N: the place
-	FString Toast,Slot,Hint;
+	FString Toast,Slot;
 	FRandomStream Random{8523};
 	TArray<float> Samples;
 	float Benchmark=0;
@@ -1066,6 +1070,27 @@ public:
 	void ChessMarks(struct FGXPaint& P);  // arrows and badges on the board, and the bar beside it
 	void ChessReview(AWWHUD& H,struct FGXPaint& P,const FVector2D& Mouse,int32& On);
 	void ChessBubble(struct FGXPaint& P,const FString& Who,const FString& Said); // beside the flat board
+	// GenesisDomino.cpp: the other table down there, "101" and "Telefon". At as for the chess table; bHigher: no beam is over it, its lamp hangs from the ceiling.
+	TSharedPtr<struct FGXDomino> Domino;
+	bool bDomino=false; // he sits at it
+	void DominoDress(const FGXUnit& U,FGXVisual& V,const FTransform& At,bool bHigher);
+	void DominoShow(bool bAll);
+	FString DominoSays(const FGXUnit& U) const;
+	void DominoUse(FGXUnit& U);
+	void DominoRise();
+	void DominoKeep();
+	void DominoGoes(); // what he has chosen is done on the table
+	void DominoTick(float Dt);
+	bool DominoKey(int32 Key);
+	bool DominoOver() const; // a match lies there and has been won
+	class USceneComponent* ChessForWalk(int32 House); // dev: the chess table of that house, and a finished game to be gone through
+	void DominoStand(bool bChess1=false); // dev: -gxshow=domino|chess
+	void DominoPlays(float Dt); // dev: -gxdominoplays
+	void DominoDo(int32 Which); // a button, a tile, an end of the chain
+	void DominoDraw(AWWHUD& H);
+	void DominoFlat(AWWHUD& H,struct FGXPaint& P,const FVector2D& Mouse,int32& On);
+	void DominoMarks(AWWHUD& H,struct FGXPaint& P,const FVector2D& Mouse,int32& On);
+	void DominoStone(AWWHUD& H,struct FGXPaint& P,int32 T,const FVector2D& Mid,const FVector2D& D,double Px,double Face,const FLinearColor& Tint);
 	FVector RoomOf(FName K,FVector Where,const FQuat& R,FVector& Middle) const; // the half size of the box that has to be free for it, and the middle of that
 	const FGXUnit* PieceOf(int32 Id) const; // of what stands or is planned
 	template<class F> void EachPiece(F Do) const {for (const auto& U:S->Units) Do(U);for (const auto& P:S->Sites) Do(P.U);}

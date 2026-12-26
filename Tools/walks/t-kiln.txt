@@ -1,0 +1,46 @@
+# 225, 320 and 265: the kiln of the Iron Age takes iron and copper, what is chosen can be changed, 1 does not empty it.
+# Wildworks -genesis -saveddirsuffix=<name> -wwlang=1 -wwmannequin -RenderOffscreen -resx=1920 -resy=1080 -gxstart -gxnofilm -gxera=3 -gxhandfile=<this file>
+world
+wait 3
+stand 700 210 0
+give IronOre 20
+give CopperOre 20
+give Wood 40
+face 0 0
+put Kiln 3
+near Kiln 1.4
+wait 1
+tap E
+wait 1
+expect pack = 1
+# the second key above its three places: iron
+click 540 220
+wait 1
+# 225: the ore and the fuel go in
+expect bin:Kiln:IronOre >= 2
+expect bin:Kiln:Wood >= 1
+# 225: and iron comes out
+await 60 bin:Kiln:Ingot >= 1
+tap Escape
+wait 1
+expect pack = 0
+near Kiln 1.4
+wait 1
+tap One
+wait 1
+# 265: 1 beside the kiln does not stop the melt
+expect bin:Kiln:IronOre >= 1
+tap E
+wait 1
+mark has:IronOre
+# the first key: copper
+click 272 220
+wait 1
+# 320: the iron ore comes back into the pack, copper goes in
+expect bin:Kiln:IronOre = 0
+expect +has:IronOre >= 1
+expect bin:Kiln:CopperOre >= 2
+# 320: copper comes out
+await 60 bin:Kiln:Copper >= 1
+tap Escape
+quit

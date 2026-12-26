@@ -317,6 +317,7 @@ public:
 	UPROPERTY() float Air = 60; // the valley's, 15 to 100: smoke brings it down, it comes back by itself. It is seen and heard, and slows nothing
 	UPROPERTY() int32 AirSaid = 0; // which of the two lines about it have been said; 4: that GENESIS cannot stop the smoke without the lights going out
 	UPROPERTY() FString Chess; // the game against the robot in the cellar, move by move, and how often who has won (GenesisChess.cpp)
+	UPROPERTY() FString Domino; // the same of the domino table (GenesisDomino.cpp)
 	float AirRate = 0; // what it gains a minute now
 	UPROPERTY() TArray<FGXPerson> Guests; // friends who have played in this world (GenesisCoop.cpp)
 	FGXPerson Person() const;

@@ -1,0 +1,22 @@
+# 157: a campfire with meat and without wood says what it needs.
+# Wildworks -genesis -saveddirsuffix=<name> -wwlang=1 -wwmannequin -RenderOffscreen -resx=1920 -resy=1080 -gxstart -gxnofilm -gxera=1 -gxhandfile=<this file>
+world
+wait 3
+stand 700 210 0
+face 0 0
+put Campfire 3
+load Campfire Meat 2
+near Campfire 1
+wait 1
+tap E
+wait .5
+# 157
+expect toast has odun lazımdır
+give Wood 3
+wait 1
+tap E
+wait 1
+expect bin:Campfire:Wood >= 1
+# 157: with wood it roasts
+await 90 bin:Campfire:Roast >= 1
+quit

@@ -631,8 +631,8 @@ void UGenesisSession::ChessFlat(AWWHUD& H,const FVector2D& Mouse,int32& On)
 
 	// Squares, the last move, the chosen piece, a king in check; the letters and numbers stand in the corners.
 	P.Box(BoardLeft-8,BoardTop-8,Side+16,Side+16,GXC::Hex(0x17100B));
-	const int32 Shown1=Co.At-(Co.Before()?1:0);
-	const WWChess::FMove Last1=Co.bOn?(!Co.Own.empty()?Co.Own.back():Shown1>0?Co.R.Steps[size_t(Shown1)-1].Move:WWChess::FMove()):!X.Next1.None()?X.Next1:T.Moves.empty()?WWChess::FMove():T.Moves.back();
+	const int32 Shown1=Co.At;
+	const WWChess::FMove Last1=Co.bOn?(Co.Before()?Co.Show.Last:!Co.Own.empty()?Co.Own.back():Shown1>0?Co.R.Steps[size_t(Shown1)-1].Move:WWChess::FMove()):!X.Next1.None()?X.Next1:T.Moves.empty()?WWChess::FMove():T.Moves.back();
 	const int32 Struck=bShown&&B.Check()?B.KingAt(B.Turn):-1;
 	for (int32 Sq=0;Sq<64;Sq++)
 	{

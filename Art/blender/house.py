@@ -110,24 +110,57 @@ def flooring(z, t): # boards along Y, some of them in two lengths
         for a, b in zip(cuts_, cuts_[1:]): board((x, a + .15, z - t / 2), (x, b - .15, z - t / 2), d - .35, t, (0, 0, 1), warp=.06); [nail((x + e * d * .28, y, z - .12), (0, 0, 1), .5) for y in ([a + 7, b - 7] + [q for q in (-100, 0, 100) if a + 20 < q < b - 20]) for e in (-1, 1)]
 @piece('Floor')
 def f(): flooring(0, 5); plate(-4.9); [board((-141.5, y, -7.5), (141.5, y, -7.5), 11, 4.9, (0, 0, 1), 'Beam', .6, 0) for y in (-100, 0, 100)]
+def masonry_(): # the wall of laid stones. In the photograph one pale block and two orange ones catch the eye again and again: they take the colour of the others here
+    def make():
+        from scipy.ndimage import gaussian_filter as soft; p = MADE / 'masonry_c.jpg'; f = 'castle_wall_slates'
+        if not p.exists():
+            c = np.asarray(Image.open(SRC / f / f'{f}_Diffuse.jpg').convert('RGB'), 'f') / 255; low = soft(c, (16, 16, 0), mode='wrap'); wide = soft(c, (34, 34, 0), mode='wrap'); mean = c.mean((0, 1)); L = wide.mean(2)
+            pale = np.clip((L - L.mean() - 2.2 * L.std()) / (1.2 * L.std()), 0, 1); warm = low[..., 0] - low[..., 2]; warm = np.clip((warm - warm.mean() - 2.6 * warm.std()) / (1.4 * warm.std()), 0, 1); k = np.clip(soft(np.maximum(pale, warm), 9, mode='wrap') * 1.7, 0, 1)[..., None]
+            keep(Image.fromarray((np.clip(c * (1 - k) + c * mean * .92 / low * k, 0, 1) * 255).astype('uint8')), p, 95)
+        return surface('Masonry', picture(p, (1., .97, .92)), picture(SRC / f / f'{f}_nor_gl.jpg', data=True), picture(SRC / f / f'{f}_arm.jpg', data=True))
+    return once('masonry', make)
+def laid(at, along, out, a, b, c, r, square=.34): # one stone that is really there: a long, b deep, c high (halves), its edges broken
+    S = Vector((r.uniform(0, 99), r.uniform(0, 99), 0)); w, o, cuts = Vector(along), Vector(out), [(Vector([r.gauss(0, 1) for _ in range(3)]).normalized(), r.uniform(1.0, 1.25)) for _ in range(8)]
+    def f(q):
+        p = Vector([math.copysign(abs(x) ** square, x) for x in q])
+        for n, d in cuts: k = p.dot(n) - d; p = p - n * k * .85 if k > 0 else p
+        p *= 1 + .05 * noise.noise(q * 2.6 + S) + .025 * noise.noise(q * 7 + S); return Vector(at) + w * p.x * a + o * p.y * b + Vector((0, 0, p.z * c))
+    k = r.randrange(2); o = lump(f, once(f'laid{k}', lambda: ph('rock_pitted_mossy', ((.74, .69, .585), (.87, .79, .655))[k], .8)), (16, 10), tile=1.7); b = bmesh.new(); b.from_mesh(o.data)
+    for e in b.edges: e.smooth = len(e.link_faces) == 2 and e.calc_face_angle(4) < .6
+    b.to_mesh(o.data); b.free(); return o
+def corners(z0, z1, courses, few, seed): # the corners are of large stones laid by turns along either side; a few more, larger than the rest, in each wall
+    r = random.Random(seed)
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            cut = np.cumsum([0] + [r.uniform(.72, 1.35) for _ in range(courses)]); cut = z0 + cut / cut[-1] * (z1 - z0)      # courses of unequal height
+            for k in range(courses): h = cut[k + 1] - cut[k]; lies = (k + (sx * sy > 0)) % 2; l, d = r.uniform(31, 43) if lies == (sx > 0) else r.uniform(17, 25), r.uniform(12, 18); hx, hy = (l, d) if lies else (d, l); laid((sx * (150.9 - hx), sy * (150.9 - hy), (cut[k] + cut[k + 1]) / 2), (1, 0, 0), (0, 1, 0), hx, hy, h * .5 - .4, r, .2)
+    for side in range(4):
+        got = []; way, out = ((1, 0, 0), (0, 1, 0)) if side % 2 else ((0, 1, 0), (1, 0, 0)); s = 1 if side < 2 else -1
+        while len(got) < few:
+            a, c = r.uniform(12, 23), r.uniform(7, 10); u, z = r.uniform(-92, 92), r.uniform(z0 + c + 2, z1 - c - 2)
+            if any(abs(u - p) < a + q + 6 and abs(z - m) < c + n + 4 for p, q, m, n in got): continue
+            got.append((u, a, z, c)); laid(Vector(way) * u + Vector(out) * s * 144.4 + Vector((0, 0, z)), way, out, a, 6., c, r)
+SIDES = (0., .37, .71, .18)      # where the picture begins on each side of the wall
 @piece('Base')
 def f(): # a wall of laid stones under a floor of boards
-    flooring(0, 6); stone_ = once('masonry', lambda: ph('castle_wall_slates', (1., .97, .92))); n = 24; V, F, uv = [], [], []
+    flooring(0, 6); stone_ = masonry_(); n = 24; V, F, uv = [], [], []
     ring = [(-1 + 2 * i / n, -1) for i in range(n)] + [(1, -1 + 2 * i / n) for i in range(n)] + [(1 - 2 * i / n, 1) for i in range(n)] + [(-1, 1 - 2 * i / n) for i in range(n)]; N = len(ring)
-    for k, z in enumerate((-6, -9, -28, -47, -66)): V += [(x * (148.2 + (0 if abs(x) < 1 and not k else .9) - (.8 if not k else 0)) + (n1 := noise.noise(Vector((x * 9, y * 9, z * .06)))) * (1.3 if abs(x) == 1 else 0) * bool(k), y * (149.1 - (.8 if not k else 0)) + n1 * (1.3 if abs(y) == 1 else 0) * bool(k), z) for x, y in ring]
+    for k, z in enumerate((-6, -9, -28, -47, -66)): V += [(x * (148.2 + (0 if abs(x) < 1 and not k else .9) - (.8 if not k else 0)) + (n1 := noise.noise(Vector((x * 9, y * 9, z * .06)))) * (1.3 if abs(x) == 1 else 0) * bool(k), y * (149.1 - (.8 if not k else 0)) + n1 * (1.3 if abs(y) == 1 else 0) * bool(k), z) for x, y in [(x * .972, y * .972) if abs(x) == abs(y) == 1 and k else (x, y) for x, y in ring]]
     for k in range(4):
-        for i in range(N): j = (i + 1) % N; F.append((k * N + j, k * N + i, (k + 1) * N + i, (k + 1) * N + j)[::-1]); z0, z1 = (-6, -9, -28, -47, -66)[k:k + 2]; u0, u1 = i * 299 / n / 200, (i + 1) * 299 / n / 200; uv.append([(u1, z0 / 200), (u0, z0 / 200), (u0, z1 / 200), (u1, z1 / 200)][::-1])
+        for i in range(N): j = (i + 1) % N; F.append((k * N + j, k * N + i, (k + 1) * N + i, (k + 1) * N + j)[::-1]); z0, z1 = (-6, -9, -28, -47, -66)[k:k + 2]; u0, u1 = (i * 299 / n / 200 + SIDES[i // n], (i + 1) * 299 / n / 200 + SIDES[i // n]); uv.append([(u1, z0 / 200), (u0, z0 / 200), (u0, z1 / 200), (u1, z1 / 200)][::-1])
     F.append(tuple(range(N))); uv.append([(x * .74, y * .74) for x, y in ring]); shape('masonry', V, F, stone_, uv)
+    corners(-61, -8, 2, 2, 5)
 @piece('Footing')
 def f(): # the same wall, two metres more of it, for a floor on a slope: set where the Base is; the next one stands 200 lower, and the stones go on
-    stone_ = once('masonry', lambda: ph('castle_wall_slates', (1., .97, .92))); n = 24; V, F, uv = [], [], []; Z = (-60, -72, -97, -122, -147, -172, -197, -222, -248, -260)
+    stone_ = masonry_(); n = 24; V, F, uv = [], [], []; Z = (-60, -72, -97, -122, -147, -172, -197, -222, -248, -260)
     ring = [(-1 + 2 * i / n, -1) for i in range(n)] + [(1, -1 + 2 * i / n) for i in range(n)] + [(1 - 2 * i / n, 1) for i in range(n)] + [(-1, 1 - 2 * i / n) for i in range(n)]; N = len(ring)
     for k, z in enumerate(Z):
         end = k in (0, len(Z) - 1)
-        for x, y in ring: b = 0 if end else noise.noise(Vector((x * 9, y * 9, z * .06))); V.append((x * (147.6 if end else 149.2) + (b * 1.5 if abs(x) == 1 else 0), y * (147.6 if end else 149.2) + (b * 1.5 if abs(y) == 1 else 0), z))
+        for x, y in [(x * .972, y * .972) if abs(x) == abs(y) == 1 else (x, y) for x, y in ring]: b = 0 if end else noise.noise(Vector((x * 9, y * 9, z * .06))); V.append((x * (147.6 if end else 149.2) + (b * 1.5 if abs(x) == 1 else 0), y * (147.6 if end else 149.2) + (b * 1.5 if abs(y) == 1 else 0), z))
     for k in range(len(Z) - 1):
-        for i in range(N): j = (i + 1) % N; F.append((k * N + j, k * N + i, (k + 1) * N + i, (k + 1) * N + j)[::-1]); u0, u1 = i * 299 / n / 200, (i + 1) * 299 / n / 200; uv.append([(u1, Z[k] / 200), (u0, Z[k] / 200), (u0, Z[k + 1] / 200), (u1, Z[k + 1] / 200)][::-1])
+        for i in range(N): j = (i + 1) % N; F.append((k * N + j, k * N + i, (k + 1) * N + i, (k + 1) * N + j)[::-1]); u0, u1 = (i * 299 / n / 200 + SIDES[i // n], (i + 1) * 299 / n / 200 + SIDES[i // n]); uv.append([(u1, Z[k] / 200), (u0, Z[k] / 200), (u0, Z[k + 1] / 200), (u1, Z[k + 1] / 200)][::-1])
     shape('masonry', V, F, stone_, uv)
+    corners(-260, -60, 8, 6, 7)
 @piece('Stairs')
 def f(): # up along +X, a storey high
     for s in (-1, 1): board((-150, s * 68, -7), (150, s * 68, 293), 26, 6.4, (0, s, 0), 'Beam', .9, 0)

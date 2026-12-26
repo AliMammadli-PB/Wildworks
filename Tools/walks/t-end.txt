@@ -1,0 +1,13 @@
+# 119: the film of each of the four endings comes. It is played four times, once for each start line.
+# Wildworks -genesis -saveddirsuffix=<name> -wwlang=1 -wwmannequin -RenderOffscreen -resx=1920 -resy=1080 -gxskip -gxfilm -gxshow=end1 -gxhandfile=<this file>
+# Wildworks -genesis -saveddirsuffix=<name> -wwlang=1 -wwmannequin -RenderOffscreen -resx=1920 -resy=1080 -gxskip -gxfilm -gxshow=end2 -gxhandfile=<this file>
+# Wildworks -genesis -saveddirsuffix=<name> -wwlang=1 -wwmannequin -RenderOffscreen -resx=1920 -resy=1080 -gxskip -gxfilm -gxshow=end3 -gxhandfile=<this file>
+# Wildworks -genesis -saveddirsuffix=<name> -wwlang=1 -wwmannequin -RenderOffscreen -resx=1920 -resy=1080 -gxskip -gxfilm -gxshow=end4 -gxhandfile=<this file>
+world
+# 119: whether it is black is seen in the pictures
+await 60 film = 1
+wait 6
+shot end_a
+wait 10
+shot end_b
+quit

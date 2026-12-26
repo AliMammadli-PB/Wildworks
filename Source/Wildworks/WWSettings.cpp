@@ -394,15 +394,16 @@ void UWWUserSettings::Told()
 void UWWUserSettings::SaveSettings()
 {
 	const bool bWas = bLean;
-	const int32 Held = Eased;
-	if (Held >= 0) Ease(-1);
+	const int32 Held = Eased, Thin = Thinned;
+	const bool bCoarse = Held >= 0 || Thin >= 0;
+	if (bCoarse) Ease(-1, true); // and back below: the engine looks at what has changed only once a frame, so this builds nothing anew
 	if (bWas) Lean(false);
 	Super::SaveSettings();
 	Told();
-	if (Held >= 0) Ease(Held);
+	if (bCoarse) { Thinned = Thin; Ease(Held); }
 	if (bWas) Lean(true);
 }
-void UWWUserSettings::Ease(int32 To)
+void UWWUserSettings::Ease(int32 To, bool bUnseen)
 {
 	using FQuality = int32 (UGameUserSettings::*)() const;
 	static const TPair<const TCHAR*, FQuality> Groups[] = {
@@ -412,10 +413,13 @@ void UWWUserSettings::Ease(int32 To)
 		{ TEXT("sg.EffectsQuality"), &UGameUserSettings::GetVisualEffectQuality }, { TEXT("sg.PostProcessQuality"), &UGameUserSettings::GetPostProcessingQuality },
 		{ TEXT("sg.FoliageQuality"), &UGameUserSettings::GetFoliageQuality }, { TEXT("sg.ShadingQuality"), &UGameUserSettings::GetShadingQuality } };
 	Eased = To;
+	if (bUnseen) Thinned = To;
 	for (const auto& Group : Groups)
 		if (auto* Var = IConsoleManager::Get().FindConsoleVariable(Group.Key))
 		{
-			const int32 Mine = (this->*Group.Value)(), Want = To < 0 ? Mine : FMath::Min(Mine, To);
+			const bool bStops = Group.Value == &UGameUserSettings::GetVisualEffectQuality || Group.Value == &UGameUserSettings::GetFoliageQuality;
+			const int32 At = bStops ? Thinned : To >= 0 && Group.Value == &UGameUserSettings::GetTextureQuality ? FMath::Max(To, 2) : To; // below High all virtual textures are made anew; their room shrinks by itself (GeometryDetail)
+			const int32 Mine = (this->*Group.Value)(), Want = At < 0 ? Mine : FMath::Min(Mine, At);
 			if (Var->GetInt() != Want) Var->SetWithCurrentPriority(Want);
 		}
 	GeometryDetail(this);
@@ -424,7 +428,7 @@ bool UWWUserSettings::Simpler()
 {
 	const int32 Mine = FMath::Max3(GetShadowQuality(), GetGlobalIlluminationQuality(), GetViewDistanceQuality()), Level = Eased < 0 ? Mine : FMath::Min(Mine, Eased);
 	if (AdaptiveFPS <= 0 || Level <= 0) return false;
-	Ease(Level > 2 ? 2 : Level - 1);
+	Ease(Level > 2 ? 2 : Level - 1, true);
 	Starved = Roomy = Stood = 0; bRose = false;
 	WWNote(TEXT("WW adaptive: too slow behind the loading picture already, drawn at preset %d for now, %d is chosen"), Eased, Mine);
 	return true;
@@ -434,7 +438,7 @@ void UWWUserSettings::Chose()
 	PoolShare = 1.f;
 	Measured = -1; Roomy = Stood = 0; Patience = 40; bRose = false;
 	Starved = -20; // ten seconds before slowness counts against it
-	if (Eased >= 0) Ease(-1);
+	if (Eased >= 0 || Thinned >= 0) Ease(-1, true);
 }
 // The last thing to give way. bMore: there are still pixels to give back first; bFull: none are being given back now. True when the picture has just been made simpler.
 bool UWWUserSettings::Strain(float FPS, float Could, bool bMore, bool bFull)
@@ -814,7 +818,7 @@ void UWWUserSettings::Startup()
 		if (FParse::Value(FCommandLine::Get(), TEXT("wwscale="), Scale)) { SetResolutionScaleValueEx(FMath::Min(Scale, 100.f)); Fine = FMath::Clamp(FMath::RoundToInt(Scale), 100, 200); }
 		ApplyNonResolutionSettings();
 	}
-	Ease(AdaptiveFPS > 0 ? Measured : -1);
+	Ease(AdaptiveFPS > 0 ? Measured : -1, true);
 	// DLSS holds from the first picture on, not from half a second into play: what is made ready behind the loading picture is then what play needs.
 	if (auto* Enable = IConsoleManager::Get().FindConsoleVariable(TEXT("r.NGX.DLSS.Enable")))
 	{

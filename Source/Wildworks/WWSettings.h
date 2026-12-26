@@ -72,7 +72,8 @@ public:
 	// Where fewer pixels were not enough, no quality group is drawn higher than this step for now; -1: all as chosen. The choice itself stays in the menu and in the
 	// file, the player is told, and it goes back up by itself (Strain). It used to be written over the choice: one busy minute left the game at Low for good.
 	int32 Eased = -1;
-	void Ease(int32 To);
+	void Ease(int32 To, bool bUnseen = false);
+	int32 Thinned = -1; // the same for Effects and Foliage: a step there builds the whole world's drawing anew and sows all the grass, so it is taken only while the loading picture hides it
 	bool Simpler(); // one step down at once, or to High from above it: for a picture that crawls before play has begun. False: there is none, or no frame rate is to be held
 	/** The settings were changed at this start because the card cannot hold them; the title says so once. */
 	bool bRefitted = false;

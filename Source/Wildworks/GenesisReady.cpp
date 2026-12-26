@@ -122,7 +122,7 @@ void UGenesisSession::TitleRests()
 // timed. Once for each version. True while it goes on.
 bool UGenesisSession::Weighs(double Took)
 {
-	static const TCHAR* Parts[]={TEXT("nothing"),TEXT("r.ScreenPercentage"),TEXT("sg.ShadowQuality"),TEXT("sg.GlobalIlluminationQuality"),TEXT("sg.ReflectionQuality"),TEXT("sg.ShadingQuality"),TEXT("sg.EffectsQuality"),TEXT("sg.PostProcessQuality"),TEXT("sg.ViewDistanceQuality")};
+	static const TCHAR* Parts[]={TEXT("nothing"),TEXT("r.ScreenPercentage"),TEXT("sg.ShadowQuality"),TEXT("sg.GlobalIlluminationQuality"),TEXT("sg.ReflectionQuality"),TEXT("sg.ShadingQuality"),TEXT("sg.PostProcessQuality"),TEXT("sg.ViewDistanceQuality")};
 	constexpr int32 Settle=5,Count=5,Most=UE_ARRAY_COUNT(Parts);
 	if (WeighAt>=Most) return false;
 	if (WeighAt<0)
@@ -186,6 +186,7 @@ bool UGenesisSession::Ready(float Dt)
 		ReadyView=PC?PC->GetControlRotation():FRotator::ZeroRotator;
 		ReadyMean=.05;ReadyWay=ReadyMost=ReadySlow=ReadyPoor=ReadyLeft=ReadyRest=ReadyStuck=0;ReadyLate=TEXT("nothing");
 		if (!bGuest) {S->Simulate(.1f);UpdateVisuals();} // the machines wear what they wear at work
+		if (auto* Set=UWWUserSettings::Get();Set->Thinned!=Set->Eased) Set->Ease(Set->Eased,true); // what would stop the game in play is done now
 		PipelineStateCache::PrecachePSOsBoostToHighestPriority(true);
 		if (Lands) Lands->PrioritizeGrassCreation(true); // four times as many at once
 		Next();

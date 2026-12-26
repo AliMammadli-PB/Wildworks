@@ -55,8 +55,8 @@
 #include "UnrealClient.h"
 
 #if !UE_BUILD_SHIPPING
-static TArray<FString> GXWords; // the words on the screen, in the order they were written there
-static uint64 GXWordsAt=0;      // in which frame
+static TArray<FString> GXWritten; // the words on the screen, in the order they were written there
+static uint64 GXWrittenAt=0;      // in which frame
 bool WWYoung(const FString& Mesh); // GenesisWild.cpp
 struct FGXHand
 {
@@ -281,7 +281,7 @@ struct FGXHand
 		}
 		return TEXT("?");
 	}
-	static TArray<FString> Screen() {return GXWordsAt+3<GFrameCounter?TArray<FString>():GXWords;}
+	static TArray<FString> Screen() {return GXWrittenAt+3<GFrameCounter?TArray<FString>():GXWritten;}
 	static const FGXUnit* Nearest(const UGenesisSession* G,FName Kind,const FVector& Me)
 	{
 		const FGXUnit* One=nullptr;
@@ -631,8 +631,8 @@ static FGXHand* GXHand=nullptr;
 void WWWrote(const FString& Words)
 {
 	if (!GXHand) return;
-	if (GXWordsAt!=GFrameCounter) {GXWords.Reset();GXWordsAt=GFrameCounter;}
-	if (!Words.IsEmpty()) GXWords.Add(Words.Replace(TEXT("\x04D8"),TEXT("\x018F"),ESearchCase::CaseSensitive)); // the twin of a letter the font lacks: WWHUD.cpp
+	if (GXWrittenAt!=GFrameCounter) {GXWritten.Reset();GXWrittenAt=GFrameCounter;}
+	if (!Words.IsEmpty()) GXWritten.Add(Words.Replace(TEXT("\x04D8"),TEXT("\x018F"),ESearchCase::CaseSensitive)); // the twin of a letter the font lacks: WWHUD.cpp
 }
 #endif
 

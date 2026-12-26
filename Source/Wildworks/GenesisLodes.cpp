@@ -432,6 +432,12 @@ void UGenesisSession::DressWorks(const FGXUnit& U,FGXVisual& V)
 		if (U.Kind=="Windmill"&&V.Lumps[2].IsValid()) V.Lumps[2]->SetRelativeRotation(FQuat(FVector::XAxisVector,V.Drill));
 		RunKit(U,V,0);
 	}
+	// What fills a slope under the long ones (Art/blender/footings.py). On a deck it would hang out below.
+	if (U.Kind=="BatteryS"||Plant(U))
+	{
+		const bool bDeck=S->Units.ContainsByPredicate([&](const FGXUnit& D){const FVector At=FRotator(0,D.Yaw,0).UnrotateVector(U.Pos-D.Pos);return D.Kind=="Platform"&&FMath::Abs(At.X)<=400&&FMath::Abs(At.Y)<=400&&FMath::Abs(At.Z)<30;});
+		if (auto* Mesh=bDeck?nullptr:Model(FName(*((U.Kind=="Bio"?FString(TEXT("BioGen")):U.Kind.ToString())+TEXT("Foot"))))) Fix(V.Body.Get(),Mesh,FTransform::Identity);
+	}
 	if (U.Kind!="Smelter") return;
 	Set(V.Turns,"SmelterStream",Melt);Set(V.Wheel,"SmelterGate",Mould);Set(V.Lumps.AddDefaulted_GetRef(),"SmelterBars",Bars);
 	if (V.Turns.IsValid()) V.Turns->SetVisibility(false);

@@ -942,6 +942,9 @@ void UGenesisSession::Prop(const FGXUnit& U,FGXVisual& V) // the column that car
 	const double Down=Under(U.Pos-FVector(0,0,GXSlab+4));
 	if (Down<20) return;
 	GXPiece(V.Body.Get(),Model("Column"),FTransform(FRotator(0,U.Yaw,0),U.Pos-FVector(0,0,GXSlab),FVector(1,1,(Down+10)/100)));
+	const double Long=Down+4; // from under the deck to what it stands on
+	if (auto* Foot=Long>60?Model("ColumnFoot"):nullptr) GXPiece(V.Body.Get(),Foot,FTransform(FRotator(0,U.Yaw,0),U.Pos-FVector(0,0,GXSlab+Long)));
+	if (auto* Head=Long>260?Model("ColumnHead"):nullptr) GXPiece(V.Body.Get(),Head,FTransform(FRotator(0,U.Yaw,0),U.Pos-FVector(0,0,GXSlab))); // the stays of a high one
 }
 void UGenesisSession::Footing(const FGXUnit& U,FGXVisual& V) // the wall under a house on a slope: the floor brings the first 66 cm of it itself
 {

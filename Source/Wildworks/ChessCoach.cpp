@@ -238,10 +238,10 @@ namespace Teach
 		return "drift";
 	}
 	// Work that is cut into N parts, and which of the threads takes which: each has a head of its own.
-	void Share(int N,int Threads,const std::function<void(int,int)>& Do)
+	void Share(int N,int Threads,void (*Calm)(),const std::function<void(int,int)>& Do)
 	{
 		std::vector<std::thread> All;
-		for (int T=1;T<Threads;++T) All.emplace_back([&,T]{Do(T,N);});
+		for (int T=1;T<Threads;++T) All.emplace_back([&,T]{if (Calm) Calm();Do(T,N);});
 		Do(0,N);
 		for (std::thread& T:All) T.join();
 	}
@@ -494,22 +494,23 @@ static void Finish(FMind& Mind,const FReview& R,int I,FStep& S,int Nodes,const s
 	if (!(S.Best==S.Move)) Finish(Mind,R.Game(I),S.Line,Nodes,Stop);
 	Finish(Mind,R.Game(I+1),S.After,Nodes,Stop);
 }
-bool Review(FReview& R,int Nodes,const std::atomic<bool>* Stop,std::atomic<int>* Done,int Threads)
+bool Review(FReview& R,int Nodes,const std::atomic<bool>* Stop,std::atomic<int>* Done,int Threads,const FElder& Elder,void (*Calm)())
 {
 	const int N=int(R.Steps.size());
-	Threads=std::clamp(Threads,1,8);
+	Threads=Elder?1:std::clamp(Threads,1,8);
 	std::vector<std::unique_ptr<FMind>> Minds;
 	for (int T=0;T<Threads;++T) Minds.push_back(std::make_unique<FMind>(21));
+	Minds[0]->Elder=Elder;
 	std::vector<FStudy> At(size_t(N)+1);
 	const auto Quits=[&]{return Stop&&*Stop;};
 	// Each takes a stretch of the game, from its end back: what comes later is remembered when its turn comes to be judged.
-	Share(N+1,Threads,[&](int T,int All){for (int I=All*(T+1)/Threads-1;I>=All*T/Threads&&!Quits();--I) {At[size_t(I)]=Minds[size_t(T)]->Study(R.Game(I),Nodes,Stop);if (Done) ++*Done;}});
+	Share(N+1,Threads,Calm,[&](int T,int All){for (int I=All*(T+1)/Threads-1;I>=All*T/Threads&&!Quits();--I) {At[size_t(I)]=Minds[size_t(T)]->Study(R.Game(I),Nodes,Stop);if (Done) ++*Done;}});
 	if (Quits()) return false;
 	const int First=R.Start.Turn?-At[0].Score:At[0].Score;
 	R.First=Chances(First);
 	for (int I=0;I<N;++I) Judge(R,I,At[size_t(I)],At[size_t(I)+1]);
 	std::atomic<int> Next{0};
-	Share(N,Threads,[&](int T,int All)
+	Share(N,Threads,Calm,[&](int T,int All)
 	{
 		for (int I;(I=Next++)<All&&!Quits();)
 		{

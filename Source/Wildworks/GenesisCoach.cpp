@@ -13,7 +13,6 @@
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
 #include "HAL/FileManager.h"
-#include "HAL/PlatformMisc.h"
 #include "InputCoreTypes.h"
 #include "Kismet/GameplayStatics.h"
 #include "Misc/FileHelper.h"
@@ -92,7 +91,7 @@ namespace WWLesson
 		Co.Drop();
 		if (Co.Own.empty()) return;
 		Co.Live=MakeShared<FGXChessWork,ESPMode::ThreadSafe>();
-		if (!Co.Head) Co.Head=std::make_shared<WWChess::FMind>(21);
+		if (!Co.Head) {Co.Head=std::make_shared<WWChess::FMind>(21);Co.Head->Elder=Master();}
 		Co.Live->Head=Co.Head;Co.Live->R=Co.R;Co.Live->R.Steps.resize(size_t(Co.At));Co.Live->Own=Co.Own;
 		AsyncTask(ENamedThreads::AnyBackgroundThreadNormalTask,[Its=Co.Live]
 		{
@@ -137,7 +136,7 @@ void UGenesisSession::ChessStudy(const FString& File)
 	Co.R=R;Co.File=File;Co.At=0;Co.Bar=50;Co.Says.clear();Co.Stage=0;Co.bOn=true;
 	Co.Work=MakeShared<FGXChessWork,ESPMode::ThreadSafe>();
 	Co.Work->R=R;
-	AsyncTask(ENamedThreads::AnyBackgroundThreadNormalTask,[Its=Co.Work]{Its->bDone=WWChess::Review(Its->R,1000000,&Its->bStop,&Its->Seen1,FMath::Clamp(FPlatformMisc::NumberOfCores()-2,1,6));});
+	AsyncTask(ENamedThreads::AnyBackgroundThreadNormalTask,[Its=Co.Work]{Its->bDone=WWChess::Review(Its->R,1000000,&Its->bStop,&Its->Seen1,WWLesson::Crew(),WWLesson::Master(),&WWLesson::Calm);});
 	C->Sound(C->UiSelect,.5f);
 }
 void UGenesisSession::ChessOld()

@@ -53,7 +53,11 @@ A sixth number after `solid`: 1 if the robot's voice is muted in the analysis.
 ## The analysis
 
 "Analiz et" after a game, or "Köhnə oyunları analiz et" before one (every `.pgn` in `Saved/Chess`, the newest first). `ChessCoach.*` thinks (no Unreal in it), `GenesisCoach.cpp` shows and speaks.
-Every position is looked at with 1000000 nodes on several threads (`Review`, two cores are left to the game), about fifteen seconds with four threads for a game of 47 moves. The score becomes a chance of winning as on Lichess; what a move loses of it makes its grade: from 5 points inexact, from 10 a mistake, from 20 a blunder.
+The Caissa engine thinks (`GenesisMaster.cpp` starts `Content/Genesis/Chess/caissa.exe`, `ChessMaster.*` talks to it): 400000 positions each, about fifteen seconds with four threads for a game of 47 moves.
+It is a program of its own with no window, below the game's priority, 64 MB of memory for what it has seen, two cores left to the game and at most 6 threads (3 below 8 cores). It is asked on a thread of its own, is started when an analysis begins,
+is ended when that is closed, and Windows ends it when the game is gone. If the file is missing, the processor has no AVX2, it does not start within ten seconds or says nothing for three, our own head thinks on: 1000000 positions (`Review`).
+The diary says that it opened or did not, with the error's number, and how many positions a second it saw. It has no code for networks. `Tools/chess/caissa.sh` builds it. The robot at the table still plays with our own head.
+Its file is not signed: a virus scanner may block it. The score becomes a chance of winning as on Lichess; what a move loses of it makes its grade: from 5 points inexact, from 10 a mistake, from 20 a blunder.
 Beside the board stands the bar, on it the badge of the move, a green arrow for the right move and a red one for the answer that punishes the bad one. The panel has the accuracy, the opening (3865 names), the course of the game, the moves.
 "Robot izah etsin": the robot goes through the game by itself. "Özüm tapım": the board goes back and he looks for the better move. Any piece can be moved to try something out: that move is judged like one of the game (`Try`), and the robot says what it thinks of it and what the answer is.
 Keys: left and right or the wheel, Home, End, Space for the round, Esc closes.
@@ -67,5 +71,5 @@ During the game Ali talks to himself instead (`ChessMood`, the `chess.` lines in
 
 Against Stockfish 16 at 400000 nodes, 9 games of players of 1320 to 2070, 764 moves: the loss differs by 1.8 points on average, the best move is the same in 59 %. Of 64 mistakes it calls 42 mistakes and 13 inexact; of its own 66 mistakes Stockfish finds 9 good.
 
-    g++ -std=c++20 -O2 -ISource/Wildworks Tools/chess/coach_test.cpp Source/Wildworks/ChessCoach.cpp Source/Wildworks/ChessBrain.cpp -o /tmp/coach && /tmp/coach game.pgn
+    g++ -std=c++20 -O2 -ISource/Wildworks Tools/chess/coach_test.cpp Source/Wildworks/ChessCoach.cpp Source/Wildworks/ChessBrain.cpp Source/Wildworks/ChessMaster.cpp -o /tmp/coach && /tmp/coach game.pgn
     python Tools/chess/coach_match.py /tmp/coach 9 1000000

@@ -1,6 +1,7 @@
 // What the chess table (GenesisChess.cpp) and the analysis of a game (GenesisCoach.cpp) share.
 #pragma once
 #include "GenesisSession.h"
+#include "GenesisMaster.h"
 #include "ChessCoach.h"
 #include "ChessTable.h"
 #include "Camera/CameraActor.h"
@@ -67,7 +68,7 @@ struct FGXCoach
 	bool Before() const {return Show.bShown;} // while it plays a line, the board shows that instead of where he is
 	void Quiet() {if (auto* A=Sound1.Get()) A->FadeOut(.08f,0);Sound1.Reset();bSpeaks=false;Clip=0;Rest1=0;Show=WWChess::FScene();}
 	void Drop() {if (Live) Live->bStop=true;if (Live&&!Live->bDone) Head.reset();Live.Reset();bSees=false;bTried=false;}
-	void Close() {Quiet();Drop();if (Work) Work->bStop=true;Work.Reset();bOn=bList=bTour=bFind=false;Own.clear();Told1=0;}
+	void Close() {Quiet();Drop();if (Work) Work->bStop=true;Work.Reset();Head.reset();bOn=bList=bTour=bFind=false;Own.clear();Told1=0;}
 	~FGXCoach() {if (Work) Work->bStop=true;if (Live) Live->bStop=true;}
 };
 // What Ali thinks aloud during the game. His own judgement comes from the same head, and has nothing to do with how strong the robot plays.

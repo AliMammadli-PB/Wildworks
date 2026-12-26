@@ -869,6 +869,11 @@ FStudy FMind::Study(const FGame& G,int Nodes,const std::atomic<bool>* Stop,FMove
 	FThought Found;
 	for (FMove M:G.Now.Legal()) if (!(M==Not)) {Found.Move=M;break;}
 	if (Found.Move.None()) {Out.Score=G.Now.Check()?-Mated:0;return Out;}
+	if (Elder)
+	{
+		if (Elder(G,Nodes,Stop,Not,Out)) return Out;
+		Elder=nullptr;
+	}
 	FInner& I=*In;
 	I.Limit=Nodes;I.Fog=0;I.Salt=0;I.Stop=Stop;I.bTimed=false;I.Not=Not;
 	// Who only plays may call a position that comes back a draw. Who judges may not: only its third time is one.

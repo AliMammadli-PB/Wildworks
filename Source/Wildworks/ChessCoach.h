@@ -40,7 +40,8 @@ namespace WWChess
 	void Take(const FGame& G,FReview& Out); // the moves of a game that was played here
 	double Chances(int Score);              // of the side the score is for, out of 100
 	// Nodes: how long each position is looked at. Done counts positions, of Steps.size()+1.
-	bool Review(FReview& R,int Nodes,const std::atomic<bool>* Stop,std::atomic<int>* Done,int Threads=1);
+	// Elder: who thinks instead of our own head; it has threads of its own, so that one of ours is enough. Calm: what each thread that is started here does first.
+	bool Review(FReview& R,int Nodes,const std::atomic<bool>* Stop,std::atomic<int>* Done,int Threads=1,const FElder& Elder=nullptr,void (*Calm)()=nullptr);
 	void Judge(FReview& R,int I,const FStudy& Was,const FStudy& Is); // one move, by what was seen before and after it
 	bool Try(FReview& R,FMove M,FMind& Mind,int Nodes,const std::atomic<bool>* Stop,FStudy& Is); // one more move at the end of R, and judges it; Is: the position that arises
 	const char* Reason(const FReview& R,int I,FMove M,const std::vector<FMove>& Line,int Score); // what speaks for M instead of move I; Score: for the mover

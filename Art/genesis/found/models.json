@@ -216,7 +216,7 @@
  "CableTower": {"place": "road, cable way, coast", "bump": "mesh", "axe": false, "note": "9.3 m; the ropes run along X at z 930, y 170 and -170; foot 90 cm in the ground", "triangles": 14628},
  "CableCabin": {"place": "road, cable way, coast", "bump": "mesh", "axe": false, "note": "the rope is the origin, it rides along X, its arm is on +Y: on a tower it goes to y 170 as it is and to y -170 turned by 180 degrees; floor 340 cm under the rope; leave 4 m under the rope free", "triangles": 39760},
  "MotorBoat": {"place": "road, cable way, coast", "bump": "mesh", "axe": false, "note": "water at zero, bow to +X; floor over the water; the driver sits at y 36, x 14", "triangles": 55208},
- "Grouse": {"place": "air", "bump": false, "axe": false, "note": "flying, wings open flat; origin in the middle of the body; linear point colour red 0 on the body, 0..1 shoulder to wing tip", "triangles": 4008},
+ "Grouse": {"place": "air", "bump": false, "axe": false, "note": "flying, wings open flat; origin in the middle of the body; linear point colour red 0 on the body, 0..1 shoulder to wing tip", "triangles": 4400},
  "Gull": {"place": "air", "bump": false, "axe": false, "note": "as Grouse; span 131 cm", "triangles": 4750},
  "Duck": {"place": "air", "bump": false, "axe": false, "note": "as Grouse; span 93 cm", "triangles": 5226},
  "DuckSwim": {"place": "water", "bump": false, "axe": false, "note": "the water's face is at z 0; no point colours of use (red 0)", "triangles": 5358},

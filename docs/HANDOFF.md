@@ -1,7 +1,26 @@
-# Wildworks — davam üçün xülasə (2026-12-21)
+# Wildworks: davam üçün xülasə (son yeniləmə 2026-12-26)
 
 Bu faylı yeni Claude sessiyasına ver: "docs/HANDOFF.md oxu və davam et".
 İstifadəçi Azərbaycan/Türk dilində yazır; Azərbaycanca cavab ver.
+
+## 0.9.7 (budaq `try/b15`, 26 dekabr 2026: birləşdirilib, Windows-da hələ yığılmayıb)
+Saytda 0.9.6 (`98f40ccb`, main) var. Ali (26 dekabr): hər şey kompüterdə sınansın, problem qalmayanda sayta qoyulsun, ən sonda bütün mənbə main-ə göndərilsin.
+İçində nə var, qısaca (oyunçuya görünən siyahı: `Tools/site/index.html`, NEWS):
+- **Gündəlik (`WWDiary.*`)**: oyun nə vaxt, harada və niyə dayandı, çökmənin yeri, son hərəkət. Hər 0.5 s-dən uzun dayanma "STILL IN ONE FRAME" sətridir. `Tools/where.py <gündəlik> <exe və pdb qovluğu>` ünvanların adını deyir. Qeydlər yalnız F8 / "Problem bildir" ilə gedir.
+- **Açılış (`GenesisReady.cpp`)**: dünya şəkli tam hazır olanda açılır, faiz 1-100. Bahalı qrafika qrupları (Effects, Foliage) yalnız yükləmə şəklinin arxasında dəyişir: oyun vaxtı dəyişəndə hər şeyi yenidən qurur və 0.5-1 s dayandırır.
+- **Şahmat (`docs/CHESS.md`)**: analizi ayrıca proqram edir, `Content/Genesis/Chess/caissa.exe` (Caissa 2.0, MIT, özümüz yığmışıq: `Tools/chess/caissa.sh`). Susanda və ya açılmayanda öz mühərrikimiz davam edir. Robotun oyunu əvvəlki kimidir.
+- **Domino, 101 və Telefon (`docs/DOMINO.md`)**, **otaq və dostluq (`docs/COOP.md`)**: dəvəti qəbul etmək oyunu başlatmır, yalnız host başladır.
+- **Sahil, qaya, kollar, taxtanın naxışı (`M_Timber`), qara platforma, yeni filiz qayaları, közlər, təkərlər.**
+
+**İdxal.** Dəyişmiş `.glb` yenidən gətiriləndə köhnə şəkillərini saxlayır. Əvvəl adları ilə `python Tools/stale.py --drop <adlar>`, sonra `found_import.py`, `found_skins.py`, `lumen_cards.py`, `real_import.py`, `audio_import.py`, `works_import.py`, `island_ground.py`, `plains_ground.py -wwisland`, `detail_import.py`, `stone.py`, ən sonda `lighter.py`. Sonra `stale.py --lost`. `stale.py --drop` adsız işlədilsə, ağcaqayınlar və mədənin girişi də silinib yenidən gətirilir.
+
+**Gizli sınaq.** Oyunu heç kim görmədən, siçana və klaviaturaya toxunmadan oynayır (Shipping-də yoxdur):
+- `Tools/walks/*.txt` gəzintilərdir: hərəsinin başında sınadığı şeyin izahı və oyunu açan sətir var. Əmrlərin və sorğuların siyahısı `Source/Wildworks/GenesisHand.cpp`-nin başındadır.
+- `powershell -File Tools\walks.ps1 -Exe <Wildworks.exe> [-Only walk,axe] [-Not domino]` hamısını növbə ilə oynadır, `result.txt`-də hər gəzinti üçün düz, səhv, çıxış kodu və uzun kadrlar yazılır.
+- `t-*.txt` Testerin nömrələridir (`tekrar-siyahisi.md`): 247 nömrədən 82-si. Qalanına ya şəkil, ya qulaq, ya da insan lazımdır.
+- Qaydaların sınağı əvvəlki kimidir: `Tools\check.ps1`, `Tools\coop.ps1 -Room [-Line]`.
+
+**Yığmaq və yayım.** `Tools\release.ps1 <versiya> [-Cooked] [-Publish]`, geri qaytarmaq: `python -I Tools\publish.py --back windows 0.9.6`. Eyni cook ilə yeni versiya oyunçuya təxminən 190 MB-dır, yeni cook ilə 10 GB-a qədər: ona görə model və material dəyişiklikləri bir cook-a yığılır.
 
 ## Yeni qrafika (`feature/new-look`, 0.9.3-dən ayrılıb, yalnız kod, kompilyasiya olunmayıb, FPS ölçülməyib)
 Ali (24 dekabr, 05:53 UTC): bitmiş bütün işlər son versiyaya yığılsın, sual verilməsin. Söndürmək: `-wwnomega -wwnostones`. Daşlar yalnız Küknar vadisinin kvadratından kənardadır (sahil, dağ).

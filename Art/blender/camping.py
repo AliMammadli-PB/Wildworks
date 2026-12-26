@@ -54,8 +54,8 @@ def coals(n, r, size, z=1.5):
         o = lump(lambda d, c=Vector((rr * cos(a), rr * sin(a), z + rnd(0, 2.5))), s=rnd(*size), q=rnd(0, 50): c + Vector((d.x * 1.25, d.y, d.z * .75)) * s * (1 + .25 * noise.noise(d * 1.6 + Vector((q, 0, 0)))), ember(), (9, 6), 1.)
         for q in o.data.uv_layers[0].data: q.uv = (.13 + (1 - q.uv[1]) * .74, q.uv[0] * .4 + a)   # from its top to its foot as on a log: ash above, fire below
 
-@piece('Campfire')
-def f(): # a ring of stones, black on the side of the fire; logs burnt to a point in the middle; ash and live coals. The flame stands at its middle
+# Campfire: made by Art/blender/mended.py, with burnt wood and coals of its own
+def campfire(): # a ring of stones, black on the side of the fire; logs burnt to a point in the middle; ash and live coals. The flame stands at its middle
     disc(lambda x, y, t: (3.2 * (1 - t) ** .7 + 1.2 * n2(x / 9, y / 9)) * (1 - t ** 6) - .8 * t ** 6 + .1, 44, ash(), 40, 12, 60.)
     for i in range(11): a = i * 2 * pi / 11 + rnd(-.06, .06); fieldstone(((44 + rnd(-2, 2)) * cos(a), (44 + rnd(-2, 2)) * sin(a), 7 + rnd(-1, 2)), rnd(24, 31), a + pi / 2 + rnd(-.3, .3), rnd(.8, 1.))
     bpy.context.view_layer.update()

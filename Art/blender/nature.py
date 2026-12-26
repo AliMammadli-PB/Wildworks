@@ -18,16 +18,79 @@ def dug_in(o, reach, deep): # a scan of stones brings the sheet of ground they l
         for k in p.edge_keys: seen[k] = seen.get(k, 0) + 1
     rim = np.array(sorted({v for k, c in seen.items() if c == 1 for v in k})); d, near = cKDTree(V[rim, :2]).query(V[:, :2], k=6); z = V[rim, 2][near].mean(1); t = np.clip(1 - d.min(1) / reach, 0, 1)
     V[:, 2] -= t * t * (3 - 2 * t) * np.maximum(z - V[:, 2].min(), 0) + t ** 1.6 * deep; o.data.vertices.foreach_set('co', V.ravel()); o.data.update(); return o
+def fbm(P, size, octaves=4): # slow noise of -1..1 over points, in metres
+    out, a, w = np.zeros(len(P)), 1., 0.
+    for k in range(octaves):
+        n = np.array([noise.noise(Vector(q)) for q in (P * 2 ** k / size + 17.3 * k).tolist()]); out += a * n * 1.6; w += a; a *= .5
+    return np.clip(out / w, -1, 1)
+@piece('ShoreRock1')
+def f():
+    # The sheet the stones lie on was bent down within 2.6 m: a smooth steep cloth hung round the stones, its picture running straight down it. Now it goes down over 5 m,
+    # breaks into blocks on its way, and wears a real rock face there (Poly Haven rock_face_03), laid on from the sides, in the scan's own colours
+    from scipy.spatial import cKDTree
+    o = one('coast_rocks_03', 60000); me = o.data; n = len(me.vertices); z0 = min(v.co.z for v in me.vertices); old = np.empty(n * 3, 'f'); me.vertices.foreach_get('co', old); old = old.reshape(-1, 3).copy()
+    seen = {}
+    for p in me.polygons:
+        for k in p.edge_keys: seen[k] = seen.get(k, 0) + 1
+    rim = np.array(sorted({v for k, c in seen.items() if c == 1 for v in k})); q, near = cKDTree(old[rim, :2]).query(old[:, :2], k=24); d = q[:, 0]
+    d = d + .9 * fbm(old * (1, 1, 0), 3.4, 3) * np.clip(d / 1.5, 0, 1) * np.clip((6 - d) / 2, 0, 1)   # where it begins to fall wanders in and out by a metre
+    t = np.clip(1 - d / 5., 0, 1); V = old.copy(); low = V[:, 2].min(); V[:, 2] -= t * t * (3 - 2 * t) * np.maximum(old[rim, 2][near].mean(1) - low, 0) + t ** 1.5 * 1.7
+    flank = np.clip(t * 3.2, 0, 1) * np.clip(d / .5, 0, 1)   # broken rock, none at the very rim: it lies in the ground
+    near = cKDTree(old[:, :2]).query(old[:, :2], k=160)[1]; stone = np.clip((old[:, 2] - np.percentile(old[near, 2], 25, axis=1) - .10) / .14, 0, 1); stone = stone[near[:, :24]].max(1)   # the stones that lie on it are moved whole, or they would be pulled out into leaves (each following its own top was tried: they stood on streaked columns)
+    out = V[:, :2] - (V.min(0) + V.max(0))[:2] / 2; out /= np.linalg.norm(out, axis=1, keepdims=True) + 1e-6; r = np.random.default_rng(5)
+    def blocks(size): # the face breaks into blocks: each stands out or back as one, and leans its own way
+        lo, hi = V.min(0) - size, V.max(0) + size; k = int(np.prod((hi - lo) / size) * 1.6); P = r.uniform(lo, hi, (k, 3)); e = (1, 1, 1.7); own = cKDTree(P * e).query((V + .16 * size * fbm(V, size, 2)[:, None]) * e)[1]
+        return r.uniform(-1, 1, k)[own] + ((V - P[own]) / size * r.uniform(-1.1, 1.1, (k, 3))[own]).sum(1)
+    push = flank * (.32 * fbm(V, 5., 2) + (1 - stone) * (.17 * blocks(1.5) + .07 * blocks(.6))); V[:, :2] += out * push[:, None]; V[:, 2] += flank * (1 - stone) * .05 * blocks(.9)
+    me.vertices.foreach_set('co', V.ravel()); me.update()
+    wear = me.attributes.new('flank', 'FLOAT', 'POINT'); wear.data.foreach_set('value', (np.clip(t * 2.6 - .12, 0, 1) * (1 - .85 * stone)).astype('f'))
+    put(o, (0, 0, -z0 * 100 - 6)); c = [sum(Vector(b)[i] for b in o.bound_box) / 8 for i in (0, 1)]; put(o, (-c[0] * 100, -c[1] * 100, 0)); faced(o, 'ShoreRock1', 'rock_face_03', 3.4)
+def faced(o, name, kind, wide, size=4096):
+    """Bakes a photographed rock onto the part of a scan its attribute 'flank' names, to the unwrap the scan has: colour, normals, (occlusion, roughness, metal).
+    kind: the rock, wide: metres of one picture of it. The colour stays the scan's at large: only what is finer than half a metre comes from the photograph"""
+    m = o.data.materials[0]; t = m.node_tree; new, l = t.nodes.new, t.links.new; pics = {k: next(n for n in t.nodes if n.type == 'TEX_IMAGE' and n.image and k in (n.image.name + n.image.filepath).lower().replace('\\', '/').rsplit('/', 1)[-1]).image for k in ('_diff', '_nor', '_arm')}
+    def small(im, k): # a picture blurred by making it small; read smoothly it gives the slow colour
+        c = im.copy(); c.scale(k, k); c.pack(); return c
+    def math_(op, a, b, clamp=False):
+        n = new('ShaderNodeMath'); n.operation = op; n.use_clamp = clamp
+        for i, q in enumerate((a, b)): (setattr(n.inputs[i], 'default_value', q) if isinstance(q, (int, float)) else l(q, n.inputs[i]))
+        return n.outputs[0]
+    def vec(op, a, b):
+        n = new('ShaderNodeVectorMath'); n.operation = op
+        for i, q in enumerate((a, b)): (setattr(n.inputs[i], 'default_value', q) if isinstance(q, tuple) else l(q, n.inputs[i]))
+        return n.outputs[0]
+    def mix(f, a, b): n = new('ShaderNodeMix'); n.data_type = 'RGBA'; l(f, n.inputs[0]); l(a, n.inputs[6]); l(b, n.inputs[7]); return n.outputs[2]
+    place = new('ShaderNodeMapping'); l(new('ShaderNodeNewGeometry').outputs['Position'], place.inputs['Vector']); place.inputs['Scale'].default_value = (1 / wide,) * 3
+    def box(im): n = new('ShaderNodeTexImage'); n.image = im; n.projection = 'BOX'; n.projection_blend = .35; l(place.outputs[0], n.inputs['Vector']); return n.outputs['Color']
+    def own(im): n = new('ShaderNodeTexImage'); n.image = im; n.interpolation = 'Cubic'; return n.outputs['Color']
+    d = SRC / kind; load = lambda k, data: picture(d / f'{kind}_{k}.jpg', data=data); colour, arm = load('Diffuse', False), load('arm', True)
+    a = np.empty(len(colour.pixels), 'f'); colour.pixels.foreach_get(a); lin = a.reshape(-1, 4)[:, :3]; lin = np.where(lin < .04045, lin / 12.92, ((lin + .055) / 1.055) ** 2.4); mean = float(lin.mean())
+    at = new('ShaderNodeAttribute'); at.attribute_name = 'flank'; grey = new('ShaderNodeRGBToBW'); l(box(colour), grey.inputs[0]); rel = math_('DIVIDE', grey.outputs[0], mean)
+    w = math_('ADD', at.outputs['Fac'], math_('MULTIPLY', math_('MULTIPLY', math_('SUBTRACT', rel, 1.), .5), math_('MULTIPLY', math_('MULTIPLY', at.outputs['Fac'], math_('SUBTRACT', 1., at.outputs['Fac'])), 4.)), True)   # its edge follows the stone's own pits
+    slow = own(small(pics['_diff'], 128)); hue = new('ShaderNodeVectorMath'); hue.operation = 'SCALE'; l(slow, hue.inputs[0]); l(math_('POWER', rel, 1.15), hue.inputs['Scale'])
+    col = mix(w, own(pics['_diff']), hue.outputs[0]); rough = mix(w, own(pics['_arm']), box(arm))
+    nm = new('ShaderNodeNormalMap'); l(own(pics['_nor']), nm.inputs['Color']); fine = new('ShaderNodeRGBToBW'); l(box(small(colour, 768)), fine.inputs[0]); high = fine.outputs[0]; bump = new('ShaderNodeBump'); bump.inputs['Strength'].default_value = .9; bump.inputs['Distance'].default_value = .16; l(high, bump.inputs['Height'])
+    nn = new('ShaderNodeMix'); nn.data_type = 'VECTOR'; l(w, nn.inputs[0]); l(nm.outputs[0], nn.inputs[4]); l(bump.outputs[0], nn.inputs[5])
+    out = next(n for n in t.nodes if n.type == 'OUTPUT_MATERIAL'); shine = new('ShaderNodeEmission'); body = new('ShaderNodeBsdfDiffuse'); l(nn.outputs[1], body.inputs['Normal'])
+    bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active = o; sc.cycles.samples = 1; made = {}
+    for k, q in (('Color', col), ('Normal', None), ('Arm', rough)):
+        im = made[k] = bpy.data.images.new(f'T_{name}_{k}', size, size)
+        if k != 'Color': im.colorspace_settings.name = 'Non-Color'
+        to = new('ShaderNodeTexImage'); to.image = im; t.nodes.active = to
+        if q: l(q, shine.inputs['Color']); l(shine.outputs[0], out.inputs['Surface']); bpy.ops.object.bake(type='EMIT', margin=8)
+        else: l(body.outputs[0], out.inputs['Surface']); bpy.ops.object.bake(type='NORMAL', normal_space='TANGENT', margin=8)
+        im.pack()
+    s = surface(name, made['Color'], made['Normal'], made['Arm']); o.data.materials.clear(); o.data.materials.append(s); o.data.polygons.foreach_set('material_index', [0] * len(o.data.polygons))
 def rock(kind, tris, pick=None, size=1., cliff=False, sink=.03, rim=None):
     o = one(kind, tris, pick=pick); cliff and facing(o)
     if rim: # its height is counted from where the ground was
         z0 = min(v.co.z for v in o.data.vertices); dug_in(o, *rim); put(o, (0, 0, -z0 * 100 - 6)); c = [sum(Vector(b)[i] for b in o.bound_box) / 8 for i in (0, 1)]; put(o, (-c[0] * 100, -c[1] * 100, 0)); put(o, size=size); return
     put(middle(o, (.5, .5, sink)), (0, 0, 0), (0, 0, 0), size)
 for name, a in dict(SeaCliff1=('coastal_cliff_01', 90000), SeaCliff2=('coastal_cliff_02', 90000), SeaCliff3=('coastal_cliff_04', 120000), RockCliff=('namaqualand_cliff_02', 60000)).items(): pieces[name] = lambda a=a: rock(*a, cliff=True)
-for name, a in dict(ShoreRock1=('coast_rocks_03', 60000, None, 1., False, .03, (2.6, 1.6)), ShoreRock2=('coast_rocks_05', 24000, None, 1., False, .03, (.55, .5)), Rubble1=('coast_land_rocks_02', 40000, None, 1., False, .03, (1.1, .75)), Rubble2=('coast_land_rocks_03', 40000, None, 1., False, .03, (1.1, .75)), Rubble3=('sand_rocks_small_01', 24000, None, 1., False, .03, (.6, .4)), RootGround1=('pine_roots', 12000, 'pine_roots_a'), RootGround2=('pine_roots', 12000, 'pine_roots_b'), ).items(): pieces[name] = lambda a=a: rock(*a)
+for name, a in dict(ShoreRock2=('coast_rocks_05', 24000, None, 1., False, .03, (.55, .5)), Rubble1=('coast_land_rocks_02', 40000, None, 1., False, .03, (1.1, .75)), Rubble2=('coast_land_rocks_03', 40000, None, 1., False, .03, (1.1, .75)), Rubble3=('sand_rocks_small_01', 24000, None, 1., False, .03, (.6, .4)), RootGround1=('pine_roots', 12000, 'pine_roots_a'), RootGround2=('pine_roots', 12000, 'pine_roots_b'), ).items(): pieces[name] = lambda a=a: rock(*a)
 @piece('RootGround3')
 def f(): # the scan is of red earth; ours is the soil of the wood
-    rock('root_cluster_02', 14000, 'root_cluster_02_a'); paint(parts[:], lambda old, fog, mix: (mix(.8, old, mix(fog(8, 7), (.030, .022, .014), (.085, .066, .045))), .92), 'RootGround3', 2048, big=3.)
+    rock('root_cluster_02', 14000, 'root_cluster_02_a', rim=(.42, .07)); paint(parts[:], lambda old, fog, mix: (mix(.8, old, mix(fog(8, 7), (.030, .022, .014), (.085, .066, .045))), .92), 'RootGround3', 2048, big=3.)
 for c in 'abcd': pieces['BarkBit' + c.upper()] = lambda c=c: rock('bark_debris_01', 700, 'bark_debris_01_' + c)
 
 # ---- the fen

@@ -20,10 +20,12 @@ namespace WWChess
 		// As FMind::Study. False: it does not answer any more, and Out is as it was.
 		bool Study(const FGame& G,int Nodes,const std::atomic<bool>* Stop,FMove Not,FStudy& Out);
 	private:
+		bool Ask(const FGame& G,int Nodes,const std::atomic<bool>* Stop,FMove Not,FStudy& Out);
 		bool Line(std::string& Out,double Seconds,const std::atomic<bool>* Stop=nullptr); // the next line it says
 		bool Until(const char* Word,double Seconds);
 		std::unique_ptr<FWire> Wire;
 		std::string Kept;
+		int Crew=1;
 		bool bReady=false,bTold=false; // bTold: it was told to stop
 	};
 }

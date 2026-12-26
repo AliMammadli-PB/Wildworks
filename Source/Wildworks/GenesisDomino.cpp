@@ -499,7 +499,8 @@ void UGenesisSession::DominoDo(int32 Which)
 bool UGenesisSession::DominoOver() const {return Domino&&Domino->bOn&&Domino->Table.M.Winner>=0&&!Domino->Table.Busy();}
 #if !UE_BUILD_SHIPPING
 // -gxshow=domino: a big house is put up on the nearest place that has room for it, and he stands in its cellar before the table. Nothing is saved from then on.
-void UGenesisSession::DominoStand()
+// -gxshow=chess: the same before the chess table (Tools/walks/chess-study.txt).
+void UGenesisSession::DominoStand(bool bChess1)
 {
 	const FVector Here=C->GetActorLocation();
 	const float Head=30;
@@ -519,8 +520,9 @@ void UGenesisSession::DominoStand()
 	NoSave=true;
 	AddUnit("PlayerHouse",Spot,Head,0,0,true);
 	const auto* T=Domino?Domino->Of(S->Units.Last().Id):nullptr;
-	if (!T) {WWNote(TEXT("DOMINO ?? the house has no table: its models were not brought in"));return;}
-	const FTransform Its=T->Root->GetComponentTransform();
+	USceneComponent* Root1=bChess1?ChessForWalk(S->Units.Last().Id):T?T->Root.Get():nullptr;
+	if (!Root1) {WWNote(TEXT("DOMINO ?? the house has no table: its models were not brought in"));return;}
+	const FTransform Its=Root1->GetComponentTransform();
 	const float Tall=C->GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
 	const FVector To1=Its.TransformPosition(FVector(-140,0,Tall+4));
 	C->GetCharacterMovement()->StopMovementImmediately();

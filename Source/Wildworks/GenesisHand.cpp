@@ -27,6 +27,7 @@
 // so its frames can be read in the diary (Tools/walks has such files). A file without quit at its end leaves the game running.
 // Keys by the engine's names (W, E, One, SpaceBar, LeftControl, Escape, Tab) or LMB, RMB, or @Take for the key that action is on.
 #include "GenesisSession.h"
+#include "GenesisChess.h"
 #include "GenesisCoop.h"
 #include "WWAnimal.h"
 #include "WWCharacter.h"
@@ -138,7 +139,7 @@ struct FGXHand
 	// weather (0 clear 1 breeze 2 rain 3 fog 4 wind), var:<console variable>, ring:<kind> (1: the ring of Alt shows it),
 	// has:<item> (in the pack) carried (all of it) made:<item> (by hand, ever) auto:<item> (by machines), unit:<kind> (built; unit:* all) links sites drops lifted trees (felled), bin:<kind>:<item> (what the nearest one of that kind holds),
 	// beast[:<kind>] (metres to the nearest), far:<kind> (as near looks for it), worst (ms of the longest frame since the mark) long (how many over 100 ms) fps;
-	// 0 or 1: title menu pack build ledger map note chess domino dead sleeps swims under eats modal valid lamp film lobby settings two.
+	// 0 or 1: title menu pack build ledger map note chess domino dead sleeps swims under eats modal valid lamp film lobby settings two speaks (the robot, in the analysis). study: 0 there is none, 1 the list of old games, 2 it thinks, 3 it is done; ply: the move that stands there.
 	// Words: held, toast, focus (what the crosshair is on), goal (what the next one asks for), seek (what the compass points to), said (which line he spoke last), screen (all that is written there: expect screen has naqil).
 	FString Fact(const AWWCharacter* C,const FString& Asks) const
 	{
@@ -205,6 +206,9 @@ struct FGXHand
 		if (K==TEXT("note")) return Yes(G->bNote);
 		if (K==TEXT("chess")) return Yes(G->bChess);
 		if (K==TEXT("domino")) return Yes(G->bDomino);
+		if (K==TEXT("study")) {const auto* X=G->Chess.Get();return Num(!X||!X->Coach.bOn?0:X->Coach.bList?1:!X->Coach.R.bDone?2:3);}
+		if (K==TEXT("ply")) return Num(G->Chess?G->Chess->Coach.At:0);
+		if (K==TEXT("speaks")) return Yes(G->Chess&&G->Chess->Coach.bSpeaks);
 		if (K==TEXT("dead")) return Yes(!G->Alive());
 		if (K==TEXT("sleeps")) return Yes(G->Sleep>0);
 		if (K==TEXT("eats")) return Yes(G->bEating);

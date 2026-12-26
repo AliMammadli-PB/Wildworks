@@ -20,6 +20,8 @@ then do not look at the answer to their move (slip). Medium and strong know a fe
 
 Other sizes against Stockfish at 2300: 12000 positions -14 (-74 to +46, 100 games), 25000 +78 (+20 to +140, 100 games), 120000 +301 (+218 to +430, 80 games).
 The size that the analysis uses, 1000000 positions, against Stockfish at 2800: -35 (-118 to +45, 40 games: +9 =18 -13), so about 2750 on the same scale. It is not a 4000 engine.
+Caissa 2.0 with 400000 positions, as the analysis asks it now, measured 2026-12-26: against Stockfish 16 at 3190, the highest its `UCI_Elo` goes (150000 positions), +30 =9 -1 in 40 games: +319 (+225 to +478), so about 3500 on the same scale.
+Against Stockfish 16 in full with 400000 positions too: +2 =29 -9 in 40 games: -61 (-118 to -8). 4000 was not measured and is not claimed.
 
 The scale is Stockfish 16's own `UCI_Elo` (150000 positions a move, so that a busy computer does not change it). That is a scale among programs: it is an estimate
 for people, and no measurement against them was made. Weak is the least certain: its two matches give about 1200 and about 750, and 1000 lies between.
@@ -69,7 +71,8 @@ says what it brings and what the plan is (`Plan`: attack, passed pawn, open file
 The robot speaks only here. Its sentences are put together from 316 recorded pieces (`/Game/Genesis/Coach`), by `Tools/chess/words.py` through `Tools/coach_lines.py`, which writes `ChessWords.inl` and `ChessBook.inl`.
 During the game Ali talks to himself instead (`ChessMood`, the `chess.` lines in `Tools/ali.json`): the same head judges his moves, and that has nothing to do with the robot's strength.
 
-Against Stockfish 16 at 400000 nodes, 9 games of players of 1320 to 2070, 764 moves: the loss differs by 1.8 points on average, the best move is the same in 59 %. Of 64 mistakes it calls 42 mistakes and 13 inexact; of its own 66 mistakes Stockfish finds 9 good.
+With Caissa, against Stockfish 16 at 400000 nodes, 9 games, 678 moves: the loss differs by 0.9 points on average, the best move is the same in 70 %. Of 43 mistakes it calls 38 mistakes and 4 inexact; of its own 43 Stockfish finds none good.
+Our own head by itself, 9 games of players of 1320 to 2070, 764 moves: the loss differs by 1.8 points on average, the best move is the same in 59 %. Of 64 mistakes it calls 42 mistakes and 13 inexact; of its own 66 mistakes Stockfish finds 9 good.
 
     g++ -std=c++20 -O2 -ISource/Wildworks Tools/chess/coach_test.cpp Source/Wildworks/ChessCoach.cpp Source/Wildworks/ChessBrain.cpp Source/Wildworks/ChessMaster.cpp -o /tmp/coach && /tmp/coach game.pgn
     python Tools/chess/coach_match.py /tmp/coach 9 1000000

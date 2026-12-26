@@ -6,7 +6,7 @@
 namespace WWChess
 {
 static constexpr double Starts=10; // seconds: a virus scanner may want to read it first. While it thinks, three of silence are the end
-FMaster::FMaster(std::unique_ptr<FWire> To,int Threads) : Wire(std::move(To))
+FMaster::FMaster(std::unique_ptr<FWire> To,int Threads) : Wire(std::move(To)),Crew(Threads)
 {
 	if (!Wire||!Wire->Send("uci")||!Until("uciok",Starts)) return;
 	bReady=Wire->Send("setoption name Threads value "+std::to_string(Threads))&&Wire->Send("setoption name Hash value 64")&&Wire->Send("isready")&&Until("readyok",Starts);
@@ -37,6 +37,21 @@ bool FMaster::Until(const char* Word,double Seconds)
 	return false;
 }
 bool FMaster::Study(const FGame& G,int Nodes,const std::atomic<bool>* Stop,FMove Not,FStudy& Out)
+{
+	if (!bReady) return false;
+	FStudy Found;
+	if (!Ask(G,Nodes,Stop,Not,Found)) return false;
+	// Near a mate, or with one move to choose from, its threads can be done before the first of them has told what they found (Caissa 2.0). Alone it always tells.
+	if (Crew>1&&Found.Depth<8&&!(Stop&&*Stop))
+	{
+		bReady=Wire->Send("setoption name Threads value 1");
+		if (!Ask(G,Nodes,Stop,Not,Found)) return false;
+		bReady=Wire->Send("setoption name Threads value "+std::to_string(Crew));
+	}
+	Out=Found;
+	return true;
+}
+bool FMaster::Ask(const FGame& G,int Nodes,const std::atomic<bool>* Stop,FMove Not,FStudy& Out)
 {
 	if (!bReady) return false;
 	std::string Only;

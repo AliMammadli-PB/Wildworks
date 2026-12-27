@@ -452,7 +452,7 @@ Plan: oyun dizaynerinin yazısı `design/spec-after-0.7.0.md` (layihə qovluğun
 - FPS limiti 90, AdaptiveFPS 45 (köhnə kompüterin `GameUserSettings.ini`-sində; repoda yoxdur).
 
 ## Windows kompüterinə köçüd (2026-12-20/21, ikinci sessiya)
-- İş indi Windows-dadır (Ryzen 7 9800X3D, RTX 5080). UE 5.9: `C:\Users\Cavidan\Epic Games\UE_5.9`, kompilyator: VS 2022 Build Tools
+- İş indi Windows-dadır (Ryzen 7 9800X3D, RTX 5080). UE 5.9: `%USERPROFILE%\Epic Games\UE_5.9`, kompilyator: VS 2022 Build Tools
   (+ .NET Framework 4.8.1 Developer Pack, onsuz UBT "SwarmInterface" xətası verir).
 - **Xəritə: yalnız Electric Dreams** (`/Game/Levels/ElectricDreams_Env`, slot `Genesis_Dreams`). Köhnə meşə və Səhra menyudan çıxarılıb.
   Epic-in "Electric Dreams Env" nümunəsi (Fab, 56 GB) repoda **yoxdur**: onu Fab-dan UE 5.9 üçün endir, sonra

@@ -4,7 +4,7 @@
 # -Picture: with the free ground and the mannequin, for Saved_coopguest\Coop.png (the host as the guest sees them).
 # -Line: not by address but by the code of our switchboard, which runs here for as long as this takes (Server\line.py).
 # -Room: the way a player takes. The host opens a room on the title screen, the guest comes into it, and only then the host starts a new game; both load it (-Minutes 40).
-param([string]$Engine = 'C:\Users\Cavidan\Epic Games\UE_5.9', [int]$Minutes = 12, [switch]$Picture, [switch]$Line, [switch]$Room)
+param([string]$Engine = "$env:USERPROFILE\Epic Games\UE_5.9", [int]$Minutes = 12, [switch]$Picture, [switch]$Line, [switch]$Room)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot; $logs = Join-Path $root 'Saved\check'; New-Item -ItemType Directory -Force $logs | Out-Null
 $small = "-game -RenderOffscreen -ResX=$(if ($Picture) { 1280 } else { 640 }) -ResY=$(if ($Picture) { 720 } else { 360 }) -nosound -nosplash -unattended -genesis -wwmannequin"

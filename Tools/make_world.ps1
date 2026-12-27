@@ -3,7 +3,7 @@
 #   ... -Since <commit>          found_import, animals_import, real_import and audio_import bring in only what of Art has changed since then
 #   ... -From island_ground      goes on from that step        ... -Only machines_import,genesis_catalog      just these
 # It stops at the first step that fails. Logs: Saved\make_world\<step>.log; what matters of them is printed.
-param([string]$Engine = 'C:\Users\Cavidan\Epic Games\UE_5.9', [string]$From = '', [string[]]$Only = @(), [int]$Minutes = 60, [string]$Since = '')
+param([string]$Engine = "$env:USERPROFILE\Epic Games\UE_5.9", [string]$From = '', [string[]]$Only = @(), [int]$Minutes = 60, [string]$Since = '')
 $ErrorActionPreference = 'Stop'
 $Only = @($Only | ForEach-Object { $_ -split ',' })   # with -File a list comes as one word
 $root = Split-Path $PSScriptRoot; $logs = Join-Path $root 'Saved\make_world'; New-Item -ItemType Directory -Force $logs | Out-Null

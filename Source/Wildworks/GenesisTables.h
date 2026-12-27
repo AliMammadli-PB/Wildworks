@@ -34,6 +34,7 @@ public:
 	void ChessDraw(AWWHUD& H);
 	void ChessFlat(AWWHUD& H,const FVector2D& Mouse,int32& On); // the board as it is drawn over the picture, with its own panel
 	void ChessMood(float Dt); // what he thinks of the game while he plays it, aloud
+	void ChessPlays(float Dt); // dev: -gxchessplays
 	// GenesisCoach.cpp: a game that has been played is gone through, on the same flat board
 	void ChessStudy(const FString& File); // empty: the one that has just been played here
 	void ChessTeach(float Dt);

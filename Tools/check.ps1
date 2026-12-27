@@ -3,7 +3,7 @@
 #   ... -NoBuild -Only era,body                                                    just these, with the code as it is
 #   ... -NoBuild -Only none -Shows hearth,footing,truck                            only pictures: Saved\Screenshots\show-<name>.png, free ground and the mannequin
 # A test is over when its last line is in the log or its time is up; only the programs started here are ever stopped.
-param([string]$Engine = 'C:\Users\Cavidan\Epic Games\UE_5.9', [switch]$NoBuild, [string[]]$Only = @(), [string[]]$Shows = @(), [int]$Shot = 35, [string]$Map = '/Game/Maps/Island')
+param([string]$Engine = "$env:USERPROFILE\Epic Games\UE_5.9", [switch]$NoBuild, [string[]]$Only = @(), [string[]]$Shows = @(), [int]$Shot = 35, [string]$Map = '/Game/Maps/Island')
 $ErrorActionPreference = 'Stop'
 $Only = @($Only | ForEach-Object { $_ -split ',' }); $Shows = @($Shows | ForEach-Object { $_ -split ',' })   # with -File a list comes as one word
 $root = Split-Path $PSScriptRoot; $logs = Join-Path $root 'Saved\check'; New-Item -ItemType Directory -Force $logs | Out-Null

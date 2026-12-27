@@ -12,7 +12,7 @@
 # Pictures: Saved_look\Screenshots\<name>-<place>-<set>.png, the table: Saved\look\<name>.csv. The vale's own ground, the hands and the figure are shown to no AI:
 # pictures to be looked at come from the free ground (plains_ground.py -wwground=cc0 -wwgroundonly) or from places outside the vale; the figure is the mannequin here.
 param([Parameter(Mandatory)][string]$Name, [string[]]$Places = @(), [string[]]$Sets = @('epic'), [double]$Hour = 12, [int[]]$Turn = @(), [int]$Shot = 40, [string]$More = '', [string]$Base = 'epic',
-    [int]$X = 1920, [int]$Y = 1080, [string]$Engine = 'C:\Users\Cavidan\Epic Games\UE_5.9', [string]$Map = '/Game/Maps/Island', [switch]$Profile, [int]$Factory = 0, [switch]$Stroll, [switch]$Rain, [switch]$Lamps)
+    [int]$X = 1920, [int]$Y = 1080, [string]$Engine = "$env:USERPROFILE\Epic Games\UE_5.9", [string]$Map = '/Game/Maps/Island', [switch]$Profile, [int]$Factory = 0, [switch]$Stroll, [switch]$Rain, [switch]$Lamps)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot; $out = Join-Path $root 'Saved\look'; New-Item -ItemType Directory -Force $out | Out-Null
 # metres, and the direction looked in (yaw, pitch). The list of test\qrafika-noqteleri.md in the project's files.

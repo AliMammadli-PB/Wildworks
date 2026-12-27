@@ -1,0 +1,20 @@
+# He plays a game of chess by himself, to be filmed: the order of things at the board, and up again.
+# Wildworks -genesis -saveddirsuffix=<name> -wwlang=1 -wwmannequin -RenderOffscreen -resx=1920 -resy=1080 -gxstart -gxnofilm -gxshow=chess -gxchessplays -gxhandfile=<this file>
+# With -gxshow=chess a finished game lies there; sitting down asks for the next one. -gxchessplays makes his moves, the best he sees himself. Nothing is saved from then on.
+world
+wait 14
+tap E
+wait 3
+shot chess_film_01_choice
+tap Enter
+wait 60
+shot chess_film_02_flat
+tap @Page
+wait 60
+shot chess_film_03_table
+rise
+wait 2
+expect chess = 0
+pan 90 6
+shot chess_film_04_up
+quit

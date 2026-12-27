@@ -3,11 +3,13 @@
 // as they are added to the end of it, presses the same keys a player would, and writes what came of each to Saved/Hand/out.txt. Not in the Shipping build.
 //   tap E [3]         press and let go (so many times)        hold W 2.5    hold down so many seconds      down LeftShift / up LeftShift
 //   face 90 -5        turn the mouse until the view looks there (yaw, pitch)      turn 30 0     the same, from where it looks now
+//   pan 90 6 [-5]     the view goes round by so many degrees in so many seconds, softly and evenly, for a film (and so many up)
 //   go 12.5 -40 [30]  walk there with W (metres), at most so many seconds; stops where it no longer gets on
 //   at 960 540        lay the pointer there, in a picture 1080 high                click 960 540 [RMB]       drag 400 300 700 300 [0.5]
 //   world / title     wait until the loading picture is gone and he stands in the world, or on the title
 //   var sg.ShadowQuality 1      set a console variable
-//   match 900         wait until the match of dominoes he sits at has been won, at most so many seconds (with -gxdominoplays)
+//   rise              he gets up from the chess board or the dominoes
+//   match 900         wait until the match of dominoes he sits at has been won, at most so many seconds (with -gxdominoplays; -gxchessplays makes his moves at the chess board)
 //   wheel -1          wait 5          shot name  (Saved/Hand/name.png)             say (where he stands)     quit
 // To set the scene, where walking there is not what is tried:
 //   stand 12.5 -40 [90]         set down on the ground there, looking that way        near Tree [1.8]     before the nearest one, so many metres off, looking at it
@@ -487,6 +489,13 @@ struct FGXHand
 		if (Order==TEXT("say")) return true;
 		if (Order==TEXT("read")) {What+=TEXT(" : ")+FString::Join(Screen(),TEXT(" / "));return true;}
 		if (Order==TEXT("slow")) {Drag=FMath::Clamp(Number(1),0.,1000.);return true;}
+		if (Order==TEXT("rise"))
+		{
+			const auto* G=C?C->Genesis.Get():nullptr;
+			if (!G||(!G->Tables->bChess&&!G->Tables->bDomino)) {What+=TEXT(" ?? he does not sit at a table");return true;}
+			G->Tables->ChessRise();G->Tables->DominoRise(); // each only from its own
+			return true;
+		}
 		if (Order==TEXT("match"))
 		{
 			const auto* G=C?C->Genesis.Get():nullptr;
@@ -562,6 +571,13 @@ struct FGXHand
 			if (Clock<Long+.1f) return false;
 			Press(PC,EKeys::LeftMouseButton,false);
 			return true;
+		}
+		if (Order==TEXT("pan"))
+		{
+			if (Frame==1) Before=PC->GetControlRotation();
+			const double Part=FMath::Min(1.,Clock/FMath::Max(.1,Number(2,5))),Soft=Part*Part*(3-2*Part);
+			PC->SetControlRotation(FRotator(FMath::Clamp(FRotator::NormalizeAxis(Before.Pitch)+Number(3)*Soft,-85.,85.),Before.Yaw+Number(1)*Soft,0));
+			return Part>=1;
 		}
 		if (Order==TEXT("face")||Order==TEXT("turn"))
 		{

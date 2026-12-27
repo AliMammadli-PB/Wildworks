@@ -21,8 +21,10 @@
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/PlayerController.h"
 #include "InputCoreTypes.h"
+#include "Misc/CommandLine.h"
 #include "Misc/DateTime.h"
 #include "Misc/FileHelper.h"
+#include "Misc/Parse.h"
 #include "Misc/Paths.h"
 #define GX(A,E,T) Home.Tr(TEXT(A),TEXT(E),TEXT(T))
 
@@ -347,7 +349,13 @@ void FGXTables::ChessTick(float Dt)
 	if (X.Head&&!X.Mind&&(!bChess||X.bOver)) X.Head.reset(); // nobody plays: the engine beside the game is ended
 
 	if (bChess&&X.Coach.bOn) ChessTeach(Dt);
-	else if (bChess&&X.bOn&&!X.bOver&&!X.bGaveUp&&!X.bAsk) ChessMood(Dt);
+	else if (bChess&&X.bOn&&!X.bOver&&!X.bGaveUp&&!X.bAsk)
+	{
+		ChessMood(Dt);
+#if !UE_BUILD_SHIPPING
+		ChessPlays(Dt);
+#endif
+	}
 
 	// Its head: on what its hand is about; over the board while it thinks; at him, now and then, while he does.
 	X.BlinkIn-=Dt;
@@ -444,6 +452,21 @@ void FGXTables::ChessMood(float Dt)
 	}
 	if (T.Mine()&&X.Next1.None()&&!T.Busy()&&(M.Long1+=Dt)>50&&Home.Self("chess.long")) M.Long1=10;
 }
+#if !UE_BUILD_SHIPPING
+// -gxchessplays: once a game has begun his moves are made for him, the ones he himself holds for the best (ChessMood). Beginning and ending are left to whoever tests or films it.
+void FGXTables::ChessPlays(float Dt)
+{
+	static const bool bPlays=FParse::Param(FCommandLine::Get(),TEXT("gxchessplays"));
+	static float Thinks1=0;
+	auto& X=*Chess;
+	if (!bPlays||!X.Free()||X.Table.Busy()) {Thinks1=0;return;}
+	S->Food=S->Warmth=100; // it takes many minutes
+	const size_t Ply1=X.Table.Moves.size();
+	if ((Thinks1+=Dt)<1.5f||X.Mood.Best.size()<=Ply1||X.Mood.Best[Ply1].None()) return;
+	Thinks1=0;
+	ChessGoes(X.Mood.Best[Ply1],true);
+}
+#endif
 // The square under the pointer: that of the piece it lies on, or the bare one. While one is chosen, where it may go counts first: what it can take under the pointer, then the bare square, also if a piece hides them.
 int32 FGXTables::ChessSquare() const
 {

@@ -9,7 +9,7 @@ $ErrorActionPreference = 'Stop'
 $Launcher = Join-Path $PSScriptRoot 'launcher\WildworksLauncher.exe'
 if ((Get-Item $Launcher).VersionInfo.FileVersion -ne [regex]::Match((Get-Content -Raw (Join-Path $PSScriptRoot 'launcher\launcher.rc')), '"FileVersion", "([\d.]+)"').Groups[1].Value) { throw 'The launcher is older than its source: run Tools\launcher\build.bat first.' }
 $Project = Split-Path $PSScriptRoot -Parent
-$UE = 'C:\Users\Cavidan\Epic Games\UE_5.9\Engine'
+$UE = "$env:USERPROFILE\Epic Games\UE_5.9\Engine"
 $Out = Join-Path (Split-Path $Project -Parent) 'Build'
 $Game = Join-Path $Out 'Wildworks-Windows'
 if (-not $Publish) {

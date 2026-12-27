@@ -1,4 +1,6 @@
-# Wildworks
+# 23:16 Yeddi Diş Adası
+
+(Əvvəlki adı Wildworks. Layihə faylı, modul və qovluq adları elə qalıb.)
 
 Birinci şəxs görünüşlü, döyüşsüz zavod və sağ qalma oyunu. Əliboş adaya düşürsən, daş baltadan süni intellektə qədər doqquz dövr keçirsən, zavod qurursan və vadinin havasını
 təmizləyirsən. Tək və ya iki nəfər oynanır. Dillər: Azərbaycan, ingilis, türk. Unreal Engine 5.9, C++.
@@ -59,9 +61,9 @@ Bu, oyunu `..\Build\Wildworks-Windows` qovluğuna yığır və heç nə göndər
 
 Ekrandakı hər mətn üç dildə yazılır: `GX("az","en","tr")` və ya `WWText.cpp`-də bir sətir.
 
-# Wildworks
+# 23:16 Isle of Seven Teeth
 
-A first-person survival and automation game in Unreal Engine 5.9 (C++). The game itself, with its installer, is at https://playmint.tr/game.
+A first-person survival and automation game in Unreal Engine 5.9 (C++). The game itself, with its installer, is at https://playmint.tr/game. It was called Wildworks before; the project file, the module and the folders keep that name.
 
 ### Building it from this repository
 

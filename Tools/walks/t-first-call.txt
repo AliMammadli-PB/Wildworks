@@ -1,5 +1,5 @@
 # 185 and 143: the first ninety seconds in the pack, and Nigar still calls afterwards; nobody speaks over another.
-# Wildworks -genesis -saveddirsuffix=<name> -wwlang=1 -wwmannequin -RenderOffscreen -resx=1920 -resy=1080 -gxstart -gxnofilm -gxhandfile=<this file>
+# Wildworks -genesis -gxoldtale -saveddirsuffix=<name> -wwlang=1 -wwmannequin -RenderOffscreen -resx=1920 -resy=1080 -gxstart -gxnofilm -gxhandfile=<this file>
 world
 wait 5
 tap Tab

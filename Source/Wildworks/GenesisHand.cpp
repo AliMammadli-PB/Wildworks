@@ -77,6 +77,7 @@ struct FGXHand
 	double Worst=0,Sum=0,Last=0; int32 Frames=0,Slow=0; // the frames since the last mark
 	TMap<FString,double> Marked;
 	FVector Set=FVector::ZeroVector,LookTo=FVector::ZeroVector; // where he is set down, and what at
+	FVector SpotAt=FVector::ZeroVector; double SpotOut=0;        // a place of the story he is set down at, and how far from it
 	FVector Outward=FVector::ForwardVector;                      // from there to him
 	TWeakObjectPtr<AWWResourceNode> Tree;                        // the one near took him to last
 	double Drag=0;                                               // slow
@@ -366,10 +367,32 @@ struct FGXHand
 		What=(bGood?TEXT("ok "):TEXT("FAILED "))+What+TEXT(" : it is ")+Is;
 		if (!bGood) WWNote(TEXT("HAND %s"),*What);
 	}
+	// A thing of the story may lie under a roof or beside a wall: he comes to it on the side where the ground is at its own height and nothing stands between.
+	void SpotSide(const AWWCharacter* C)
+	{
+		const FCollisionQueryParams Not(SCENE_QUERY_STAT(HandSpot),true,C);
+		const double Stands=C->GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
+		for (int32 I=0;I<8;I++)
+		{
+			const FVector To=SpotAt+FRotator(0,45*((I+1)/2)*(I%2?1:-1),0).RotateVector(Outward)*SpotOut;
+			FHitResult Foot1,Between;
+			if (!C->GetWorld()->LineTraceSingleByChannel(Foot1,FVector(To.X,To.Y,SpotAt.Z+170),FVector(To.X,To.Y,SpotAt.Z-250),ECC_Visibility,Not)||Foot1.bStartPenetrating) continue;
+			if (C->GetWorld()->LineTraceSingleByChannel(Between,Foot1.ImpactPoint+FVector(0,0,165),SpotAt+FVector(0,0,40),ECC_Visibility,Not)&&FVector::Dist2D(Between.ImpactPoint,SpotAt)>100) continue;
+			Set=Foot1.ImpactPoint+FVector(0,0,Stands+4);
+			return;
+		}
+		Set=SpotAt+Outward*SpotOut+FVector(0,0,Stands+20); // not there yet, or shut in: at its height
+	}
 	void SetDown(APlayerController* PC,AWWCharacter* C,const UGenesisSession* G)
 	{
 		C->GetCharacterMovement()->StopMovementImmediately();
-		if (Set.Z!=0) {C->SetActorLocation(Set,false,nullptr,ETeleportType::TeleportPhysics);return;} // place, in
+		if (!SpotAt.IsZero()) SpotSide(C);
+		if (Set.Z!=0) // place, in, a place of the story
+		{
+			C->SetActorLocation(Set,false,nullptr,ETeleportType::TeleportPhysics);
+			if (!LookTo.IsZero()) PC->SetControlRotation((LookTo-C->Camera->GetComponentLocation()).Rotation());
+			return;
+		}
 		const double Down=G->Land(Set).Z; // far below any map where there is no ground yet
 		C->SetActorLocation(FVector(Set.X,Set.Y,Down<-15000?C->GetActorLocation().Z+500:Down+C->GetCapsuleComponent()->GetScaledCapsuleHalfHeight()+4),false,nullptr,ETeleportType::TeleportPhysics);
 		if (!LookTo.IsZero()) PC->SetControlRotation((LookTo-C->Camera->GetComponentLocation()).Rotation());
@@ -455,7 +478,7 @@ struct FGXHand
 			{
 				if (Frame==1)
 				{
-					Since=0;
+					Since=0;SpotAt=FVector::ZeroVector;
 					if (Order==TEXT("on"))
 					{
 						const FVector Me=C->GetActorLocation(); const FName K(*Word(1)); FVector To=FVector::ZeroVector,Way=FVector::ZeroVector;
@@ -492,6 +515,7 @@ struct FGXHand
 						Tree=Its;Outward=(Me-At).GetSafeNormal2D(1e-4,FVector::ForwardVector);
 						if (const FVector Square=(Along^FVector::UpVector).GetSafeNormal();!Square.IsZero()) Outward=Square*((Square|Outward)<0?-1.:1.);
 						Set=At+Outward*(Room+Number(2,1.8)*100);Set.Z=0;LookTo=At;
+						if (Word(1).StartsWith(TEXT("spot:"))) {SpotAt=At;SpotOut=Room+Number(2,1.8)*100;}
 					}
 					SetDown(PC,C,G);
 					return false;

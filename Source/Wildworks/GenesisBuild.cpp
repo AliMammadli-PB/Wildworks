@@ -638,6 +638,8 @@ void UGenesisSession::LookAt()
 				{Unit=I;Focus=Bodies[I].Body.Get();}
 		if(Unit<0)FindLink(P,D,Far);
 	}
+	// What the story has put there comes first: with a plant or the trunk behind it under the eye, E took the leaves and the words for the thing itself were not shown. Only the lighthouse door waits its turn.
+	if (!C->bBuild&&!Ground&&Signal->Reach()>50) {Focus=nullptr;Unit=Pickup=Link=-1;}
 	Valid=bDraft=false; Support=0;
 	if (!Hit) {Fault="Far";FaultBy=nullptr;FaultPlot=-1;} // nothing within reach: the reason of the last place is not the reason of this one
 	LookPlan(P,D,Hit,H);

@@ -1134,7 +1134,7 @@ void UGenesisSession::FitTick(float Dt)
 		auto* Set=UWWUserSettings::Get();
 		const int32 Drawn=Set->Eased;
 		AdaptClock=0;Set->Adapt(1/FMath::Max(Average,.001f));
-		if(Set->Eased>=0&&(Drawn<0||Set->Eased<Drawn))Feedback(GXT("Kompüter çatdırmır: görüntü indilik sadələşdi, yük azalanda özü qayıdacaq","The computer falls behind: the picture is simpler for now and comes back by itself","Bilgisayar yetişemiyor: görüntü şimdilik sadeleşti, yük azalınca kendiliğinden döner"));
+		if(Set->Eased>=0&&(Drawn<0||Set->Eased<Drawn))Feedback(GXT("Kompüter çatdırmır: görüntü indilik sadələşdi, yük azalandan sonra menyunu açanda qayıdacaq","The computer falls behind: the picture is simpler for now and comes back when you open the menu after the load has eased","Bilgisayar yetişemiyor: görüntü şimdilik sadeleşti, yük azaldıktan sonra menüyü açınca geri döner"));
 		else if(Set->Eased<0&&Drawn>=0)Feedback(GXT("Görüntü yenə seçdiyin kimidir","The picture is as you chose it again","Görüntü yine seçtiğin gibi"));
 	}
 }

@@ -480,9 +480,11 @@ void UWWUserSettings::Ease(int32 To, bool bUnseen)
 			if (Var->GetInt() == Want) continue;
 			const double Began = FPlatformTime::Seconds();
 			Var->SetWithCurrentPriority(Want);
-			if (const double Took = (FPlatformTime::Seconds() - Began) * 1000; Took > 15) WWNote(TEXT("WW picture: %s to %d stood the game for %.0f ms"), Group.Key, Want, Took);
+			if (const double Took = (FPlatformTime::Seconds() - Began) * 1000; Took > 15) WWNote(TEXT("WW picture: %s to %d stood the game for %.0f ms"), Group.Key, Want, Took); // which of them does is not known yet (T170)
 		}
+	const double Last = FPlatformTime::Seconds();
 	GeometryDetail(this);
+	if (const double Took = (FPlatformTime::Seconds() - Last) * 1000; Took > 15) WWNote(TEXT("WW picture: the rest of the step to %d stood the game for %.0f ms"), To, Took);
 }
 void UWWUserSettings::Rise()
 {
@@ -503,6 +505,7 @@ void UWWUserSettings::Rise()
 		Roomy = Stood = 0; Starved = -8; bRose = true;
 		WWNote(TEXT("WW adaptive: drawn at preset %d again, %d is chosen"), Eased < 0 ? Mine : Eased, Mine);
 	}
+	else if (Eased >= 0) WWNote(TEXT("WW adaptive: hidden, but no room for a step up yet: %d of %d"), Roomy, Patience * 3);
 	bRises = bLightRises = false;
 }
 bool UWWUserSettings::Simpler()
@@ -528,7 +531,8 @@ bool UWWUserSettings::Strain(float FPS, float Could, bool bMore, bool bFull)
 	const bool bLimited = GetFrameRateLimit() > 0.f && FPS > GetFrameRateLimit() * .9f; // the player's own limit is not slowness
 	Starved = Starved < 0 ? Starved + 1 : (!bMore || FPS < 12.f) && !bLimited && FPS < FMath::Min(AdaptiveFPS * .7f, 40.f) ? Starved + 1 : 0;
 	const int32 Mine = FMath::Max3(GetShadowQuality(), GetGlobalIlluminationQuality(), GetViewDistanceQuality()), Level = Eased < 0 ? Mine : FMath::Min(Mine, Eased);
-	if (Starved >= (FPS < 12.f ? 3 : 6) && Level > 0)
+	// The step itself stands the game for .9 s (b23, T170), and another program may only pass by: three seconds of a crawl, six of slow frames, twelve of ones that can still be played with.
+	if (Starved >= (FPS < 12.f ? 6 : FPS < 25.f ? 12 : 24) && Level > 0)
 	{
 		if (bRose && Stood < 240) Patience = FMath::Min(Patience * 2, 1200); // it went up and could not stay there: the next try comes later
 		Ease(FPS < 12.f && Level > 2 ? 2 : Level - 1);
@@ -552,7 +556,7 @@ bool UWWUserSettings::Strain(float FPS, float Could, bool bMore, bool bFull)
 	// Going up stands the game for a second (757 to 1513 ms in b20), so it waits until something hides it (Rise) or the next world is made ready (Fit).
 	// Once seen, it stays until the card really falls behind: b23 had room eight times in an hour, and never in the half second in which the menu was opened (T171).
 	const bool bWas = bRises;
-	bRises = Roomy >= Patience * 3 || (bRises && Starved < 2);
+	bRises = Roomy >= Patience * 3 || (bRises && Starved < 4);
 	if (bRises && !bWas) WWNote(TEXT("WW adaptive: %.0f fps, room again; the picture goes up when it is hidden next"), FPS);
 	if (Eased != Measured && Stood >= 600) { Measured = Eased; SaveSettings(); } // five minutes are no passing slowness
 	return false;
@@ -727,7 +731,7 @@ void UWWUserSettings::Adapt(float FPS)
 				const float Dearer = Down ? 1 + .6f * (FMath::Square(Scale[Mode + Down - 1] / Scale[Mode + Down]) - 1) : 1.1f;
 				// Another quality group stands the game for a third of a second and more (b16); other pixels do not. So in the first seconds only these give way.
 				const bool bLight = !bLean && GetGlobalIlluminationQuality() > 2 && !WWDiary::Settling();
-				if (Able < AdaptiveFPS) bLightRises = false;
+				if (Late >= 2) bLightRises = false; // not for a single long frame
 				Late = Able < AdaptiveFPS * .97f ? Late + 1 : 0; // at .94 a thick wood stayed at 56 of 60 for good
 				Room = (Down || bLean) && Able > AdaptiveFPS * 1.1f * Dearer ? Room + 1 : 0;
 				if (Late >= 4 && (bLight || Mode + Down < Lowest))
